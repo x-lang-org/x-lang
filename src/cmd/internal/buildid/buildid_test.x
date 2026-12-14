@@ -22,7 +22,7 @@ const NEW_ID = "bcdefghijklmnopqrstuvwxyza.2345678901234567890123456789012345678
 export function test_read_file(mutable t: &testing::T) {
     let (mutable f, err) = os::create_temp("", "buildid-test-")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let tmp = f.name()
     defer os::remove(tmp)
@@ -31,58 +31,58 @@ export function test_read_file(mutable t: &testing::T) {
     for name in files {
         let (f, mutable err) = obscuretestdata::decode_to_temp_file("testdata/" + name)
         if err != nil {
-            t.common.errorf("obscuretestdata.DecodeToTempFile(testdata/%s): %v", name, err)
+            t.errorf("obscuretestdata.DecodeToTempFile(testdata/%s): %v", name, err)
             continue
         }
         defer os::remove(f)
         let mutable id: string = ""
         (id, err) = read_file(f)
         if id != EXPECTED_ID or err != nil {
-            t.common.errorf("ReadFile(testdata/%s) = %q, %v, want %q, nil", f, id, err, EXPECTED_ID)
+            t.errorf("ReadFile(testdata/%s) = %q, %v, want %q, nil", f, id, err, EXPECTED_ID)
         }
         let old = read_size
         read_size = 2048
         (id, err) = read_file(f)
         read_size = old
         if id != EXPECTED_ID or err != nil {
-            t.common.errorf("ReadFile(%s) [readSize=2k] = %q, %v, want %q, nil", f, id, err, EXPECTED_ID)
+            t.errorf("ReadFile(%s) [readSize=2k] = %q, %v, want %q, nil", f, id, err, EXPECTED_ID)
         }
         let mutable data: [byte] = nil
         (data, err) = os::read_file(f)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable m: [int64] = nil
         (m, _, err) = find_and_hash(bytes::new_reader(data), EXPECTED_ID, 1024)
         if err != nil {
-            t.common.errorf("FindAndHash(%s): %v", f, err)
+            t.errorf("FindAndHash(%s): %v", f, err)
             continue
         }
         {
             let err = os::write_file(tmp, data, 0o666)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
         }
         let mutable tf: &os::File = nil
         (tf, err) = os::open_file(tmp, os::O_WRONLY, 0)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         err = rewrite(tf, m, NEW_ID)
         let err2 = tf.close()
         if err != nil {
-            t.common.errorf("Rewrite(%s): %v", f, err)
+            t.errorf("Rewrite(%s): %v", f, err)
             continue
         }
         if err2 != nil {
-            t.common.fatal(err2)
+            t.fatal(err2)
         }
         (id, err) = read_file(tmp)
         if id != NEW_ID or err != nil {
-            t.common.errorf("ReadFile(%s after Rewrite) = %q, %v, want %q, nil", f, id, err, NEW_ID)
+            t.errorf("ReadFile(%s after Rewrite) = %q, %v, want %q, nil", f, id, err, NEW_ID)
         }
         if strings::contains(name, "elf") {
             if data[elf::EI_CLASS] as elf::Class != elf::ELFCLASS64 {
@@ -96,7 +96,7 @@ export function test_read_file(mutable t: &testing::T) {
             {
                 let err = binary::read(bytes::new_reader(data), order, &hdr)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     continue
                 }
             }
@@ -110,7 +110,7 @@ export function test_read_file(mutable t: &testing::T) {
                     {
                         let err = binary::read(bytes::new_reader(data[phoff..]), order, &phdr)
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                             i += 1
                             continue
                         }
@@ -127,13 +127,13 @@ export function test_read_file(mutable t: &testing::T) {
             {
                 let err = os::write_file(tmp, data, 0o666)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     continue
                 }
             }
             let (id, err) = read_file(tmp)
             if id != "" or err != nil {
-                t.common.errorf("ReadFile with zero ELF Align = %q, %v, want %q, nil", id, err, "")
+                t.errorf("ReadFile with zero ELF Align = %q, %v, want %q, nil", id, err, "")
                 continue
             }
         }
@@ -150,12 +150,12 @@ export function test_find_and_hash(mutable t: &testing::T) {
     }
     let mutable num_error = 0
     let errorf = function(msg: string, args: [any]...) {
-        t.common.errorf(msg, args...)
+        t.errorf(msg, args...)
         {
             num_error += 1
             if num_error > 20 {
-                t.common.logf("stopping after too many errors")
-                t.common.fail_now()
+                t.logf("stopping after too many errors")
+                t.fail_now()
             }
         }
     }
@@ -221,13 +221,13 @@ export function test_excluded_reader(mutable t: &testing::T) {
         for res in test.results {
             let (n, err) = r.read(p)
             if err != nil {
-                t.common.errorf("read failed: %v", err)
+                t.errorf("read failed: %v", err)
             }
             if n != res.length() {
-                t.common.errorf("unexpected number of bytes read: want %d, got %d", res.length(), n)
+                t.errorf("unexpected number of bytes read: want %d, got %d", res.length(), n)
             }
             if p[..<n] as string != res {
-                t.common.errorf("unexpected bytes: want %q, got %q", res, p[..<n])
+                t.errorf("unexpected bytes: want %q, got %q", res, p[..<n])
             }
         }
     }
@@ -237,6 +237,6 @@ export function test_empty_id(mutable t: &testing::T) {
     let r = strings::new_reader("aha!")
     let (matches, hash, err) = find_and_hash(r, "", 1000)
     if matches != nil or hash != ([byte; 32])::zero() or err == nil or not strings::contains(err.error(), "no id") {
-        t.common.errorf("FindAndHash: want nil, [32]byte{}, no id specified, got %v, %v, %v", matches, hash, err)
+        t.errorf("FindAndHash: want nil, [32]byte{}, no id specified, got %v, %v, %v", matches, hash, err)
     }
 }

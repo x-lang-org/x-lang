@@ -12,7 +12,7 @@ export function test_err_code_string(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = tt.err.string()
         if got != tt.want {
-            t.common.errorf("%d. Error = %q; want %q", i, got, tt.want)
+            t.errorf("%d. Error = %q; want %q", i, got, tt.want)
         }
     }
 }

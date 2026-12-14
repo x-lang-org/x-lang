@@ -74,7 +74,7 @@ function (mutable check: &Checker).struct_type(mutable styp: &Struct, e: &syntax
     let mutable fields: [&Var] = nil
     let mutable tags: [string] = nil
     let mutable fset: Objset = nil
-    let mutable typ: Type = nil
+    let mutable typ_1: Type = nil
     let mutable tag: string = ""
     let add = function(mutable ident: &syntax::Name, embedded: boolean) {
         if tag != "" and tags == nil {
@@ -83,9 +83,9 @@ function (mutable check: &Checker).struct_type(mutable styp: &Struct, e: &syntax
         if tags != nil {
             tags = tags.appending(tag)
         }
-        let pos = ident.expr.node.pos()
+        let pos = ident.pos()
         let name = ident.value
-        let mutable fld = new_field(pos, check.pkg, name, typ, embedded)
+        let mutable fld = new_field(pos, check.pkg, name, typ_1, embedded)
         fld.object.set_export_flag(ident.export_flag)
         if name == "_" or check.declare_in_set(&fset, pos, fld) {
             fields = fields.appending(fld)
@@ -93,14 +93,14 @@ function (mutable check: &Checker).struct_type(mutable styp: &Struct, e: &syntax
         }
     }
     let add_invalid = function(ident: &syntax::Name) {
-        typ = typ[INVALID]
+        typ_1 = typ[INVALID]
         tag = ""
         add(ident, true)
     }
     let mutable prev: syntax::Expr = nil
     for (i, f) in e.field_list {
         if i == 0 or f.type != prev {
-            typ = check.var_type(f.type)
+            typ_1 = check.var_type(f.type)
             prev = f.type
         }
         tag = ""
@@ -119,7 +119,7 @@ function (mutable check: &Checker).struct_type(mutable styp: &Struct, e: &syntax
                 continue
             }
             add(name, true)
-            let embedded_typ = typ
+            let embedded_typ = typ_1
             let embedded_pos = pos
             check.later(function() {
                 let (t, is_ptr) = deref(embedded_typ)

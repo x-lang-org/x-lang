@@ -7,6 +7,7 @@ module gcm
 
 import crypto.internal.fips140
 import crypto.internal.fips140.aes
+import unsafe as _
 
 // CounterKDF implements a KDF in Counter Mode instantiated with CMAC-AES,
 // according to NIST SP 800-108 Revision 1 Update 1, Section 4.1.
@@ -20,6 +21,7 @@ export struct CounterKDF {
     mac: CMAC,
 }
 
+//go:linkname new_counter_kdf crypto/internal/fips140/aes/gcm.NewCounterKDF
 // new_counter_kdf creates a new CounterKDF with the given key.
 export function new_counter_kdf(b: &aes::Block) -> &CounterKDF {
     return &CounterKDF { mac: *new_cmac(b) }
@@ -29,7 +31,7 @@ export function new_counter_kdf(b: &aes::Block) -> &CounterKDF {
 export function (mutable kdf: &CounterKDF).derive_key(label: byte, context: [byte; 12]) -> [byte; 32] {
     fips140::record_approved()
     let output: [byte; 32] = ([byte; 32])::zero()
-    let mutable input: [byte; 16] = ([byte; 16])::zero()
+    let mutable input: [byte; aes::BLOCK_SIZE] = ([byte; 16])::zero()
     input[2] = label
     input[4..].copy_from(context[..])
     input[1] = 0x01

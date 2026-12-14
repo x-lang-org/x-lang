@@ -16,20 +16,20 @@ export function test_truncate_writer(mutable t: &testing::T) {
         let tw = truncate_writer(buf, tt.trunc)
         let (n, err) = tw.write(tt.in as [byte])
         if err != nil {
-            t.common.errorf("Unexpected error %v for\n\t%+v", err, tt)
+            t.errorf("Unexpected error %v for\n\t%+v", err, tt)
         }
         {
             let g = buf.string()
             let w = tt.want
             if g != w {
-                t.common.errorf("got %q, expected %q", g, w)
+                t.errorf("got %q, expected %q", g, w)
             }
         }
         {
             let g = n
             let w = tt.n
             if g != w {
-                t.common.errorf("read %d bytes, but expected to have read %d bytes for\n\t%+v", g, w, tt)
+                t.errorf("read %d bytes, but expected to have read %d bytes for\n\t%+v", g, w, tt)
             }
         }
     }

@@ -35,7 +35,7 @@ let edit_print = cmd_edit.flag.bool("print", false, "")
 
 let edit_module = cmd_edit.flag.string("module", "", "")
 
-let mutable edits: [(&modfile::File) -> unit] = nil
+let mutable edits: [(&modfile::File) -> unit]
 
 type FlagFunc = (string) -> unit
 

@@ -7,7 +7,7 @@
 module runtime
 
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import unsafe
 
 struct Mstats {
@@ -27,11 +27,11 @@ struct Mstats {
     gc_cpu_fraction: float,
     last_gc_nanotime: uint64,
     last_heap_in_use: uint64,
-    last_scan_stats: [SizeClassScanStats; 68],
+    last_scan_stats: [SizeClassScanStats; gc_pkg::NUM_SIZE_CLASSES],
     enablegc: boolean,
 }
 
-let mutable memstats = Mstats {}
+let mutable memstats: Mstats
 
 // A MemStats records statistics about the memory allocator.
 export struct MemStats {
@@ -86,6 +86,7 @@ function init() {
     }
 }
 
+//go:linkname read_mem_stats runtime.ReadMemStats
 // read_mem_stats populates m with memory allocator statistics.
 // The returned memory allocator statistics are up to date as of the
 // call to ReadMemStats. This is in contrast with a heap profile,
@@ -100,6 +101,7 @@ export function read_mem_stats(m: &MemStats) {
     start_the_world(stw)
 }
 
+//go:linkname double_check_read_mem_stats runtime.doubleCheckReadMemStats
 // double_check_read_mem_stats controls a double-check mode for ReadMemStats that
 // ensures consistency between the values that ReadMemStats is using and the
 // runtime-internal stats.
@@ -116,15 +118,15 @@ function readmemstats_m(mutable stats: &MemStats) {
     let mutable n_malloc = cons_stats.large_alloc_count
     let mutable total_free = cons_stats.large_free
     let mutable n_free = cons_stats.large_free_count
-    let mutable by_size: [struct { export size: uint32, export mallocs: uint64, export frees: uint64 }; 68] = ([struct { export size: uint32, export mallocs: uint64, export frees: uint64 }; 68])::zero()
+    let mutable by_size: [struct { export size: uint32, export mallocs: uint64, export frees: uint64 }; gc_pkg::NUM_SIZE_CLASSES] = ([struct { export size: uint32, export mallocs: uint64, export frees: uint64 }; 68])::zero()
     for i in 0..<by_size.length() {
-        by_size[i].size = gc::size_class_to_size[i] as uint32
+        by_size[i].size = gc_pkg::size_class_to_size[i] as uint32
         let a = cons_stats.small_alloc_count[i]
-        total_alloc += a * (gc::size_class_to_size[i] as uint64)
+        total_alloc += a * (gc_pkg::size_class_to_size[i] as uint64)
         n_malloc += a
         by_size[i].mallocs = a
         let f = cons_stats.small_free_count[i]
-        total_free += f * (gc::size_class_to_size[i] as uint64)
+        total_free += f * (gc_pkg::size_class_to_size[i] as uint64)
         n_free += f
         by_size[i].frees = f
     }
@@ -206,13 +208,14 @@ function readmemstats_m(mutable stats: &MemStats) {
     stats.by_size[..].copy_from(by_size[..])
 }
 
-//go:linkname readGCStats runtime/debug.readGCStats
+//go:linkname read_gc_stats runtime/debug.readGCStats
 function read_gc_stats(pauses: &[uint64]) {
     systemstack(function() {
         read_gc_stats_m(pauses)
     })
 }
 
+//go:linkname read_gc_stats_m runtime.readGCStats_m
 // read_gc_stats_m must be called on the system stack because it acquires the heap
 // lock. See mheap for details.
 //go:systemstack
@@ -305,10 +308,10 @@ struct HeapStatsDelta {
     tiny_alloc_count: uint64,
     large_alloc: uint64,
     large_alloc_count: uint64,
-    small_alloc_count: [uint64; 68],
+    small_alloc_count: [uint64; gc_pkg::NUM_SIZE_CLASSES],
     large_free: uint64,
     large_free_count: uint64,
-    small_free_count: [uint64; 68],
+    small_free_count: [uint64; gc_pkg::NUM_SIZE_CLASSES],
 }
 
 // HeapStatsDelta.merge adds in the deltas from b into a.

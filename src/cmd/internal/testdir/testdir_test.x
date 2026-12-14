@@ -33,23 +33,23 @@ import testing
 import time
 import unicode
 
-let all_codegen = flag::bool("all_codegen", default_all_code_gen(), "run all goos/goarch for codegen")
+let all_codegen = flag::bool_val("all_codegen", default_all_code_gen(), "run all goos/goarch for codegen")
 
-let run_skips = flag::bool("run_skips", false, "run skipped tests (ignore skip and build tags)")
+let run_skips = flag::bool_val("run_skips", false, "run skipped tests (ignore skip and build tags)")
 
-let linkshared = flag::bool("linkshared", false, "")
+let linkshared = flag::bool_val("linkshared", false, "")
 
-let update_errors = flag::bool("update_errors", false, "update error messages in test file based on compiler output")
+let update_errors = flag::bool_val("update_errors", false, "update error messages in test file based on compiler output")
 
-let runoutput_limit = flag::int("l", default_run_output_limit(), "number of parallel runoutput tests to run")
+let runoutput_limit = flag::int_val("l", default_run_output_limit(), "number of parallel runoutput tests to run")
 
-let force = flag::bool("f", false, "ignore expected-failure test lists")
+let force = flag::bool_val("f", false, "ignore expected-failure test lists")
 
-let target = flag::string("target", "", "cross-compile tests for `goos/goarch`")
+let target = flag::string_val("target", "", "cross-compile tests for `goos/goarch`")
 
-let shard = flag::int("shard", 0, "shard index to run. Only applicable if -shards is non-zero.")
+let shard = flag::int_val("shard", 0, "shard index to run. Only applicable if -shards is non-zero.")
 
-let shards = flag::int("shards", 0, "number of shards. If 0, all tests are run. This is used by the continuous build.")
+let shards = flag::int_val("shards", 0, "number of shards. If 0, all tests are run. This is used by the continuous build.")
 
 // default_all_code_gen returns the default value of the -all_codegen
 // flag. By default, we prefer to be fast (returning false), except on
@@ -60,19 +60,19 @@ function default_all_code_gen() -> boolean {
 }
 
 // Package-scoped variables that are initialized at the start of Test.
-let mutable go_tool: string = ""
+let mutable go_tool: string
 
-let mutable goos: string = ""
+let mutable goos: string
 
-let mutable goarch: string = ""
+let mutable goarch: string
 
-let mutable cgo_enabled: boolean = false
+let mutable cgo_enabled: boolean
 
-let mutable go_experiment: string = ""
+let mutable go_experiment: string
 
-let mutable go_debug: string = ""
+let mutable go_debug: string
 
-let mutable tmp_dir: string = ""
+let mutable tmp_dir: string
 
 // dirs are the directories to look for *.go files in.
 // TODO(bradfitz): just use all directories?
@@ -86,36 +86,36 @@ let dirs = [
 // a full name like "Test/fixedbugs/bug000.go" ('/'-separated relative path).
 export function test(mutable t: &testing::T) {
     if *target != "" {
-        let (goos, goarch, ok) = strings::cut(*target, "/")
+        let (goos_1, goarch_1, ok) = strings::cut(*target, "/")
         if not ok {
-            t.common.fatalf("bad -target flag %q, expected goos/goarch", *target)
+            t.fatalf("bad -target flag %q, expected goos/goarch", *target)
         }
-        t.setenv("GOOS", goos)
-        t.setenv("GOARCH", goarch)
+        t.setenv("GOOS", goos_1)
+        t.setenv("GOARCH", goarch_1)
     }
     go_tool = testenv::go_tool_path(t)
     let mutable cmd = exec::command(go_tool, "env", "-json")
     let (stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatal("StdoutPipe:", err)
+        t.fatal("StdoutPipe:", err)
     }
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal("Start:", err)
+            t.fatal("Start:", err)
         }
     }
     let mutable env = struct { export goos: string, export goarch: string, export goexperiment: string, export godebug: string, export cgo_enabled: string } {}
     {
         let err = json::new_decoder(stdout).decode(&env)
         if err != nil {
-            t.common.fatal("Decode:", err)
+            t.fatal("Decode:", err)
         }
     }
     {
         let err = cmd.wait()
         if err != nil {
-            t.common.fatal("Wait:", err)
+            t.fatal("Wait:", err)
         }
     }
     goos = env.goos
@@ -123,7 +123,7 @@ export function test(mutable t: &testing::T) {
     (cgo_enabled, _) = strconv::parse_bool(env.cgo_enabled)
     go_experiment = env.goexperiment
     go_debug = env.godebug
-    tmp_dir = t.common.temp_dir()
+    tmp_dir = t.temp_dir()
     let common = TestCommon { goroot_test_dir: filepath::join(testenv::goroot(t), "test"), runoutput_gate: Channel<boolean>::new(*runoutput_limit) }
     {
         let (_, err) = os::stat(common.goroot_test_dir)
@@ -131,7 +131,7 @@ export function test(mutable t: &testing::T) {
             {
                 let (_, err) = os::stat(filepath::join(testenv::goroot(t), "VERSION"))
                 if err == nil {
-                    t.common.skipf("skipping: GOROOT/test not present")
+                    t.skipf("skipping: GOROOT/test not present")
                 }
             }
         }
@@ -146,12 +146,12 @@ export function test(mutable t: &testing::T) {
                 let want_error = test.expect_fail() and not (*force)
                 if test_error != nil {
                     if want_error {
-                        t.common.log(test_error.error() + " (expected)")
+                        t.log(test_error.error() + " (expected)")
                     } else {
-                        t.common.fatal(test_error)
+                        t.fatal(test_error)
                     }
                 } else if want_error {
-                    t.common.fatal("unexpected success")
+                    t.fatal("unexpected success")
                 }
             })
         }
@@ -170,9 +170,9 @@ function shard_match(name: string) -> boolean {
 function go_files(mutable t: &testing::T, dir: string) -> [string] {
     let (files, err) = os::read_dir(filepath::join(testenv::goroot(t), "test", dir))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let mutable names = []
+    let mutable names: [string] = []
     for file in files {
         let name = file.name()
         if not strings::has_prefix(name, ".") and strings::has_suffix(name, ".go") and shard_match(name) {
@@ -358,7 +358,7 @@ struct GoDirPkg {
 function go_dir_packages(mutable t: &testing::T, dir: string, singlefilepkgs: boolean) -> [&GoDirPkg] {
     let (files, err) = go_dir_files(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable pkgs: [&GoDirPkg] = nil
     let mutable m = ({string: &GoDirPkg})::new()
@@ -366,7 +366,7 @@ function go_dir_packages(mutable t: &testing::T, dir: string, singlefilepkgs: bo
         let name = file.name()
         let (pkgname, err) = get_package_name_from_source(filepath::join(dir, name))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let (mutable p, ok) = m[pkgname]
         if singlefilepkgs or not ok {
@@ -487,9 +487,9 @@ let err_timeout = errors::new("command exceeded time limit")
 function (mutable t: Test).run() -> Error {
     let (src_bytes, mutable err) = os::read_file(filepath::join(t.test_common.goroot_test_dir, t.go_file_name()))
     if err != nil {
-        t.t.common.fatal("reading test case .go file:", err)
+        t.fatal("reading test case .go file:", err)
     } else if bytes::has_prefix(src_bytes, ['\n']) {
-        t.t.common.fatal(".go file source starts with a newline")
+        t.fatal(".go file source starts with a newline")
     }
     let src = src_bytes as string
     let mutable action: string = ""
@@ -505,7 +505,7 @@ function (mutable t: Test).run() -> Error {
         }
     }
     if action == "" {
-        t.t.common.fatalf("execution recipe not found in GOROOT/test/%s", t.go_file_name())
+        t.fatalf("execution recipe not found in GOROOT/test/%s", t.go_file_name())
     }
     let (mutable header, _, ok) = strings::cut(src, "\npackage")
     if not ok {
@@ -514,7 +514,7 @@ function (mutable t: Test).run() -> Error {
     {
         let (ok, why) = should_test(header, goos, goarch)
         if not ok {
-            t.t.common.skip(why)
+            t.skip(why)
         }
     }
     let mutable args: [string] = nil
@@ -527,7 +527,7 @@ function (mutable t: Test).run() -> Error {
     let mutable f: [string] = nil
     (f, err) = split_quoted(action)
     if err != nil {
-        t.t.common.fatal("invalid test recipe:", err)
+        t.fatal("invalid test recipe:", err)
     }
     if f.length() > 0 {
         action = f[0]
@@ -551,10 +551,10 @@ function (mutable t: Test).run() -> Error {
             if *run_skips {
                 break
             }
-            t.t.common.skip("skip")
+            t.skip("skip")
         }
         _ => {
-            t.t.common.fatalf("unknown pattern: %q", action)
+            t.fatalf("unknown pattern: %q", action)
         }
     }
     let mutable goexp = go_experiment
@@ -576,14 +576,14 @@ function (mutable t: Test).run() -> Error {
                 let mutable err: Error = nil
                 (tim, err) = strconv::atoi(args[0])
                 if err != nil {
-                    t.t.common.fatalf("need number of seconds for -t timeout, got %s instead", args[0])
+                    t.fatalf("need number of seconds for -t timeout, got %s instead", args[0])
                 }
                 {
                     let s = os::getenv("GO_TEST_TIMEOUT_SCALE")
                     if s != "" {
                         let (timeout_scale, err) = strconv::atoi(s)
                         if err != nil {
-                            t.t.common.fatalf("failed to parse $GO_TEST_TIMEOUT_SCALE = %q as integer: %v", s, err)
+                            t.fatalf("failed to parse $GO_TEST_TIMEOUT_SCALE = %q as integer: %v", s, err)
                         }
                         tim *= timeout_scale
                     }
@@ -628,14 +628,14 @@ function (mutable t: Test).run() -> Error {
             flags = flags.appending("-d=ssa/check/on")
         }
     }
-    let temp_dir = t.t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     err = os::mkdir(filepath::join(temp_dir, "test"), 0o755)
     if err != nil {
-        t.t.common.fatal(err)
+        t.fatal(err)
     }
     err = os::write_file(filepath::join(temp_dir, t.go_file), src_bytes, 0o644)
     if err != nil {
-        t.t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable run_in_dir = temp_dir
     let mutable temp_dir_is_gopath = false
@@ -696,7 +696,7 @@ function (mutable t: Test).run() -> Error {
         let filename = filepath::join(temp_dir, "importcfg")
         let err = os::write_file(filename, cfg as [byte], 0o644)
         if err != nil {
-            t.t.common.fatal(err)
+            t.fatal(err)
         }
         return filename
     }
@@ -747,13 +747,13 @@ function (mutable t: Test).run() -> Error {
                     let err = cmd.run()
                     if err != nil {
                         last_err = err
-                        t.t.common.log(env, "\n", cmd.stderr)
+                        t.log(env, "\n", cmd.stderr)
                     }
                 }
                 let err = t.asm_check(buf.string(), long, env, ops[env])
                 if err != nil {
                     last_err = err
-                    t.t.common.log(err)
+                    t.log(err)
                 }
             }
             if last_err != nil {
@@ -837,7 +837,7 @@ function (mutable t: Test).run() -> Error {
             {
                 let longdir = filepath::join(t.test_common.goroot_test_dir, t.go_dir_name())
                 let pkgs = go_dir_packages(t.t, longdir, singlefilepkgs)
-                let mutable ldflags = []
+                let mutable ldflags: [string] = []
                 for (i, fl) in flags {
                     if fl == "-ldflags" {
                         ldflags = flags[i + 1..]
@@ -873,7 +873,7 @@ function (mutable t: Test).run() -> Error {
         "rundir" => {
             let longdir = filepath::join(t.test_common.goroot_test_dir, t.go_dir_name())
             let pkgs = go_dir_packages(t.t, longdir, singlefilepkgs)
-            let mutable ldflags = []
+            let mutable ldflags: [string] = []
             for (i, fl) in flags {
                 if fl == "-ldflags" {
                     ldflags = flags[i + 1..]
@@ -914,7 +914,7 @@ function (mutable t: Test).run() -> Error {
             {
                 let err = overlay_dir(gopath_src_dir, src_dir)
                 if err != nil {
-                    t.t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable mod_version = gomodvers
@@ -925,7 +925,7 @@ function (mutable t: Test).run() -> Error {
             {
                 let err = os::write_file(filepath::join(gopath_src_dir, "go.mod"), mod_file as [byte], 0o666)
                 if err != nil {
-                    t.t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable cmd = [go_tool, "run", t.go_gcflags()]
@@ -951,7 +951,7 @@ function (mutable t: Test).run() -> Error {
             let longdir = filepath::join(t.test_common.goroot_test_dir, t.go_dir_name())
             let (files, mutable err) = os::read_dir(longdir)
             if err != nil {
-                t.t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable gos: [string] = nil
             let mutable asms: [string] = nil
@@ -970,7 +970,7 @@ function (mutable t: Test).run() -> Error {
                 {
                     let err = os::write_file(empty_hdr_file, nil, 0o666)
                     if err != nil {
-                        t.t.common.fatalf("write empty go_asm.h: %v", err)
+                        t.fatalf("write empty go_asm.h: %v", err)
                     }
                 }
                 let mutable cmd = [go_tool, "tool", "asm", "-p=main", "-gensymabis", "-o", "symabis"]
@@ -1097,7 +1097,7 @@ function (mutable t: Test).run() -> Error {
             {
                 let err = os::write_file(tfile, out, 0o666)
                 if err != nil {
-                    t.t.common.fatalf("write tempfile: %v", err)
+                    t.fatalf("write tempfile: %v", err)
                 }
             }
             cmd = [go_tool, "run", t.go_gcflags()]
@@ -1125,7 +1125,7 @@ function (mutable t: Test).run() -> Error {
             let tfile = filepath::join(temp_dir, "tmp__.go")
             err = os::write_file(tfile, out, 0o666)
             if err != nil {
-                t.t.common.fatalf("write tempfile: %v", err)
+                t.fatalf("write tempfile: %v", err)
             }
             let mutable cmdline = [
                 go_tool, "tool", "compile", "-importcfg=" + stdlib_importcfg_file(), "-p=p", "-d=panic",
@@ -1146,7 +1146,7 @@ function (mutable t: Test).run() -> Error {
             return t.error_check(out as string, false, tfile, "tmp__.go")
         }
         _ => {
-            t.t.common.fatalf("unimplemented action %q", action)
+            t.fatalf("unimplemented action %q", action)
             panic("unreachable")
         }
     }
@@ -1222,7 +1222,7 @@ function (mutable t: Test).error_check(out_str: string, want_auto: boolean, full
     let err: Error = nil
     defer function() {
         if testing::verbose() and err != nil {
-            t.t.common.logf("gc output:\n%s", out_str)
+            t.logf("gc output:\n%s", out_str)
         }
     }()
     let mutable errs: [Error] = nil
@@ -1459,7 +1459,7 @@ function (mutable t: Test).wanted_errors(file: string, short: string) -> [Wanted
         let all = m[1]
         let mm = err_quotes_rx.find_all_string_submatch(all, -1)
         if mm == nil {
-            t.t.common.fatalf("%s:%d: invalid errchk line: %s", t.go_file_name(), line_num, line)
+            t.fatalf("%s:%d: invalid errchk line: %s", t.go_file_name(), line_num, line)
         }
         for m in mm {
             let rx = line_rx.replace_all_string_func(m[1], function(m: string) -> string {
@@ -1478,7 +1478,7 @@ function (mutable t: Test).wanted_errors(file: string, short: string) -> [Wanted
                 let mutable err: Error = nil
                 (re, err) = regexp::compile(rx)
                 if err != nil {
-                    t.t.common.fatalf("%s:%d: invalid regexp \"%s\" in ERROR line: %v", t.go_file_name(), line_num, rx, err)
+                    t.fatalf("%s:%d: invalid regexp \"%s\" in ERROR line: %v", t.go_file_name(), line_num, rx, err)
                 }
                 cache[rx] = re
             }
@@ -1588,7 +1588,7 @@ function (mutable t: Test).wanted_asm_opcodes(fn: string) -> AsmChecks {
     let mutable comment = ""
     let (src, err) = os::read_file(fn)
     if err != nil {
-        t.t.common.fatal(err)
+        t.fatal(err)
     }
     for (i, line) in strings::split(src as string, "\n") {
         let matches = rx_asm_comment.find_string_submatch(line)
@@ -1624,7 +1624,7 @@ function (mutable t: Test).wanted_asm_opcodes(fn: string) -> AsmChecks {
             {
                 let (_, ok) = arch_variants[arch]
                 if not ok {
-                    t.t.common.fatalf("%s:%d: unsupported architecture: %v", t.go_file_name(), i + 1, arch)
+                    t.fatalf("%s:%d: unsupported architecture: %v", t.go_file_name(), i + 1, arch)
                 }
             }
             let mutable envs = ([BuildEnv])::with_capacity(4)
@@ -1661,12 +1661,12 @@ function (mutable t: Test).wanted_asm_opcodes(fn: string) -> AsmChecks {
                 }
                 let (rxsrc, mutable err) = strconv::unquote(m)
                 if err != nil {
-                    t.t.common.fatalf("%s:%d: error unquoting string: %v", t.go_file_name(), i + 1, err)
+                    t.fatalf("%s:%d: error unquoting string: %v", t.go_file_name(), i + 1, err)
                 }
                 let mutable oprx: &regexp::Regexp = nil
                 (oprx, err) = regexp::compile("^" + rxsrc)
                 if err != nil {
-                    t.t.common.fatalf("%s:%d: %v", t.go_file_name(), i + 1, err)
+                    t.fatalf("%s:%d: %v", t.go_file_name(), i + 1, err)
                 }
                 for env in envs {
                     if ops[env] == nil {
@@ -1679,11 +1679,11 @@ function (mutable t: Test).wanted_asm_opcodes(fn: string) -> AsmChecks {
         if last_used > 0 {
             let tail = comment[last_used..]
             if possible_opcode_rx.match_string(tail) {
-                t.t.common.errorf("%s:%d: possible unused assembly pattern: %v", t.go_file_name(), i + 1, tail)
+                t.errorf("%s:%d: possible unused assembly pattern: %v", t.go_file_name(), i + 1, tail)
             } else if strings::count(comment, "\"") % 2 != 0 or strings::count(comment, "`") % 2 != 0 {
-                t.t.common.errorf("%s:%d: unbalanced quotes: %v", t.go_file_name(), i + 1, comment)
+                t.errorf("%s:%d: unbalanced quotes: %v", t.go_file_name(), i + 1, comment)
             } else if strings::contains(comment, "\",") or strings::contains(comment, "`,") {
-                t.t.common.errorf("%s:%d: comma separator - use space instead: %v", t.go_file_name(), i + 1, comment)
+                t.errorf("%s:%d: comma separator - use space instead: %v", t.go_file_name(), i + 1, comment)
             }
         }
         comment = ""
@@ -1745,7 +1745,7 @@ function (mutable t: Test).asm_check(out_str: string, fn: string, env: BuildEnv,
         let func_idx = line_func_map[o.fileline]
         if func_idx != 0 and func_idx != last_function {
             let func_lines = lines[function_markers[func_idx]..<function_markers[func_idx + 1]]
-            t.t.common.log(strings::join(func_lines, "\n"))
+            t.log(strings::join(func_lines, "\n"))
             last_function = func_idx
         }
         if o.negative {
@@ -1772,16 +1772,16 @@ function default_run_output_limit() -> integer {
 
 export function test_should_test(mutable t: &testing::T) {
     if *shard != 0 {
-        t.common.skipf("nothing to test on shard index %d", *shard)
+        t.skipf("nothing to test on shard index %d", *shard)
     }
     let assert = function(ok: boolean, _: string) {
-        t.common.helper()
+        t.helper()
         if not ok {
-            t.common.error("test case failed")
+            t.error("test case failed")
         }
     }
     let assert_not = function(ok: boolean, _: string) {
-        t.common.helper()
+        t.helper()
         assert(not ok, "")
     }
     assert(should_test("// +build linux", "linux", "arm"))
@@ -1894,27 +1894,27 @@ function split_quoted(s: string) -> ([string], Error) {
     let mutable quoted = false
     let mutable quote = '\x00'
     let mutable i = 0
-    for rune in s {
+    for rune_val in s {
         when {
             escaped => {
                 escaped = false
             }
-            rune == '\\' => {
+            rune_val == '\\' => {
                 escaped = true
                 continue
             }
             quote != '\x00' => {
-                if rune == quote {
+                if rune_val == quote {
                     quote = '\x00'
                     continue
                 }
             }
-            rune == '"' or rune == '\'' => {
+            rune_val == '"' or rune_val == '\'' => {
                 quoted = true
-                quote = rune
+                quote = rune_val
                 continue
             }
-            unicode::is_space(rune) => {
+            unicode::is_space(rune_val) => {
                 if quoted or i > 0 {
                     quoted = false
                     args = args.appending(arg[..<i] as string)
@@ -1923,7 +1923,7 @@ function split_quoted(s: string) -> ([string], Error) {
                 continue
             }
         }
-        arg[i] = rune
+        arg[i] = rune_val
         i += 1
     }
     if quoted or i > 0 {

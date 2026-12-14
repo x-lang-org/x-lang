@@ -28,7 +28,7 @@ import "github.com/google/pprof/internal/binutils"
 import "github.com/google/pprof/internal/plugin"
 import "github.com/google/pprof/internal/symbolz"
 import "github.com/google/pprof/profile"
-import "github.com/ianlancetaylor/demangle"
+import "github.com/ianlancetaylor/demangle" as demangle_pkg
 
 // Symbolizer implements the plugin.Symbolize interface.
 export struct Symbolizer {
@@ -278,16 +278,16 @@ export function demangle(prof: &profile::Profile, force: boolean, demangler_mode
     }
 }
 
-function demangler_mode_to_options(demangler_mode: string) -> [demangle::Option] {
+function demangler_mode_to_options(demangler_mode: string) -> [demangle_pkg::Option] {
     when demangler_mode is {
         "" => {
-            return [demangle::NO_PARAMS, demangle::NO_ENCLOSING_PARAMS, demangle::NO_TEMPLATE_PARAMS]
+            return [demangle_pkg::NO_PARAMS, demangle_pkg::NO_ENCLOSING_PARAMS, demangle_pkg::NO_TEMPLATE_PARAMS]
         }
         "templates" => {
-            return [demangle::NO_PARAMS, demangle::NO_ENCLOSING_PARAMS]
+            return [demangle_pkg::NO_PARAMS, demangle_pkg::NO_ENCLOSING_PARAMS]
         }
         "full" => {
-            return [demangle::NO_CLONES]
+            return [demangle_pkg::NO_CLONES]
         }
         "none" => {
             return []
@@ -296,12 +296,12 @@ function demangler_mode_to_options(demangler_mode: string) -> [demangle::Option]
     panic(fmt::sprintf("unknown demanglerMode %s", demangler_mode))
 }
 
-function demangle_single_function(mutable fn: &profile::Function, opts: [demangle::Option]) {
+function demangle_single_function(mutable fn: &profile::Function, opts: [demangle_pkg::Option]) {
     if fn.name != "" and fn.system_name != fn.name {
         return
     }
     {
-        let demangled = demangle::filter(fn.system_name, opts...)
+        let demangled = demangle_pkg::filter(fn.system_name, opts...)
         if demangled != fn.system_name {
             fn.name = demangled
             return
@@ -309,7 +309,7 @@ function demangle_single_function(mutable fn: &profile::Function, opts: [demangl
     }
     if strings::has_prefix(fn.system_name, "_") {
         {
-            let demangled = demangle::filter(fn.system_name[1..], opts...)
+            let demangled = demangle_pkg::filter(fn.system_name[1..], opts...)
             if demangled != fn.system_name[1..] {
                 fn.name = demangled
                 return
@@ -320,10 +320,10 @@ function demangle_single_function(mutable fn: &profile::Function, opts: [demangl
     if looks_like_demangled_c_plus_plus(name) {
         for o in opts {
             when o is {
-                demangle::NO_PARAMS => {
+                demangle_pkg::NO_PARAMS => {
                     name = remove_matching(name, '(', ')')
                 }
-                demangle::NO_TEMPLATE_PARAMS => {
+                demangle_pkg::NO_TEMPLATE_PARAMS => {
                     name = remove_matching(name, '<', '>')
                 }
             }

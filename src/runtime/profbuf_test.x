@@ -15,6 +15,7 @@ import testing
 import time
 import unsafe
 
+//go:linkname test_prof_buf runtime.TestProfBuf
 export function test_prof_buf(mutable t: &testing::T) {
     const HDR_SIZE = 2
     let write = function(t: &testing::T, b: &ProfBuf, mutable tag: unsafe::Pointer, now: int64, hdr: [uint64], stk: [uintptr]) {
@@ -23,10 +24,10 @@ export function test_prof_buf(mutable t: &testing::T) {
     let read = function(mutable t: &testing::T, b: &ProfBuf, data: [uint64], tags: [unsafe::Pointer]) {
         let (rdata, rtags, eof) = b.read(prof_buf_non_blocking)
         if not slices::equal(rdata, data) or not slices::equal(rtags, tags) {
-            t.common.fatalf("unexpected profile read:\nhave data %#x\nwant data %#x\nhave tags %#x\nwant tags %#x", rdata, data, rtags, tags)
+            t.fatalf("unexpected profile read:\nhave data %#x\nwant data %#x\nhave tags %#x\nwant tags %#x", rdata, data, rtags, tags)
         }
         if eof {
-            t.common.fatalf("unexpected eof")
+            t.fatalf("unexpected eof")
         }
     }
     let read_block = function(mutable t: &testing::T, b: &ProfBuf, data: [uint64], tags: [unsafe::Pointer]) -> () -> unit {
@@ -35,7 +36,7 @@ export function test_prof_buf(mutable t: &testing::T) {
             let eof = data == nil
             let (rdata, rtags, reof) = b.read(prof_buf_blocking)
             if not slices::equal(rdata, data) or not slices::equal(rtags, tags) or reof != eof {
-                t.common.errorf("unexpected profile read:\nhave data %#x\nwant data %#x\nhave tags %#x\nwant tags %#x\nhave eof=%v, want %v", rdata, data, rtags, tags, reof, eof)
+                t.errorf("unexpected profile read:\nhave data %#x\nwant data %#x\nhave tags %#x\nwant tags %#x\nhave eof=%v, want %v", rdata, data, rtags, tags, reof, eof)
             }
             c.send(1)
         }() }
@@ -47,15 +48,15 @@ export function test_prof_buf(mutable t: &testing::T) {
     let read_eof = function(mutable t: &testing::T, b: &ProfBuf) {
         let (mutable rdata, mutable rtags, mutable eof) = b.read(prof_buf_blocking)
         if rdata != nil or rtags != nil or not eof {
-            t.common.errorf("unexpected profile read: %#x, %#x, eof=%v; want nil, nil, eof=true", rdata, rtags, eof)
+            t.errorf("unexpected profile read: %#x, %#x, eof=%v; want nil, nil, eof=true", rdata, rtags, eof)
         }
         (rdata, rtags, eof) = b.read(prof_buf_non_blocking)
         if rdata != nil or rtags != nil or not eof {
-            t.common.errorf("unexpected profile read (non-blocking): %#x, %#x, eof=%v; want nil, nil, eof=true", rdata, rtags, eof)
+            t.errorf("unexpected profile read (non-blocking): %#x, %#x, eof=%v; want nil, nil, eof=true", rdata, rtags, eof)
         }
     }
     let mutable my_tags = ([byte])::with_length(100)
-    t.common.logf("myTags is %p", &my_tags[0])
+    t.logf("myTags is %p", &my_tags[0])
     t.run("BasicWriteRead", function(t: &testing::T) {
         let b = new_prof_buf(2, 11, 1)
         write(t, b, (&my_tags[0]) as unsafe::Pointer, 1, [2, 3], [4, 5, 6, 7, 8, 9])
@@ -187,6 +188,7 @@ export function test_prof_buf(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_prof_buf_double_wakeup runtime.TestProfBufDoubleWakeup
 export function test_prof_buf_double_wakeup(t: &testing::T) {
     let b = new_prof_buf(2, 16, 2)
     concurrently { function() {
@@ -203,6 +205,7 @@ export function test_prof_buf_double_wakeup(t: &testing::T) {
     }
 }
 
+//go:linkname test_prof_buf_wakeup runtime.TestProfBufWakeup
 export function test_prof_buf_wakeup(mutable t: &testing::T) {
     let b = new_prof_buf(2, 16, 2)
     let mutable wg = sync::WaitGroup {}
@@ -211,7 +214,7 @@ export function test_prof_buf_wakeup(mutable t: &testing::T) {
         loop {
             let (rdata, _, eof) = b.read(prof_buf_blocking)
             if read == 0 and rdata.length() < 8 {
-                t.common.errorf("first wake up at less than half full, got %x", rdata)
+                t.errorf("first wake up at less than half full, got %x", rdata)
             }
             read += rdata.length()
             if eof {
@@ -239,6 +242,7 @@ export function test_prof_buf_wakeup(mutable t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname await_blocked_goroutine runtime.awaitBlockedGoroutine
 // see also runtime/pprof tests
 function await_blocked_goroutine(state: string, f_name: string) {
     let re = fmt::sprintf("(?m)^goroutine \\d+ \\[%s.*\\]:\\n(?:.+\\n\\t.+\\n)*runtime_test\\.%s", regexp::quote_meta(state), f_name)

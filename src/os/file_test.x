@@ -10,15 +10,17 @@ import io.fs
 import os as .
 import path.filepath
 import testing
+import unsafe as _
 
+//go:linkname test_dir_fs_read_link os.TestDirFSReadLink
 export function test_dir_fs_read_link(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let root = t.common.temp_dir()
+    let root = t.temp_dir()
     let subdir = filepath::join(root, "dir")
     {
         let err = mkdir(subdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let links = {
@@ -33,7 +35,7 @@ export function test_dir_fs_read_link(mutable t: &testing::T) {
         {
             let err = symlink(oldname, newname)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -49,37 +51,38 @@ export function test_dir_fs_read_link(mutable t: &testing::T) {
     for (name, want) in want {
         let (got, err) = fs::read_link(fsys, name)
         if got != want or err != nil {
-            t.common.errorf("fs.ReadLink(fsys, %q) = %q, %v; want %q, <nil>", name, got, err, want)
+            t.errorf("fs.ReadLink(fsys, %q) = %q, %v; want %q, <nil>", name, got, err, want)
         }
     }
     const NONESUCH = "dir/nonesuch"
     let (_, err) = fs::read_link(fsys, NONESUCH)
     if err == nil {
-        t.common.fatal("fs.ReadLink of nonexistent file succeeded")
+        t.fatal("fs.ReadLink of nonexistent file succeeded")
     }
     let (pe, ok) = try_as<&PathError>(err)
     if not ok {
-        t.common.fatalf("fs.ReadLink error type = %T; want *PathError", err)
+        t.fatalf("fs.ReadLink error type = %T; want *PathError", err)
     }
     if pe.path != NONESUCH {
-        t.common.errorf("fs.ReadLink(%q) error path = %q; want %q", NONESUCH, pe.path, NONESUCH)
+        t.errorf("fs.ReadLink(%q) error path = %q; want %q", NONESUCH, pe.path, NONESUCH)
     }
 }
 
+//go:linkname test_dir_fs_lstat os.TestDirFSLstat
 export function test_dir_fs_lstat(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let root = t.common.temp_dir()
+    let root = t.temp_dir()
     let subdir = filepath::join(root, "dir")
     {
         let err = mkdir(subdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = symlink("dir", filepath::join(root, "link"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let fsys = dir_fs(root)
@@ -91,43 +94,44 @@ export function test_dir_fs_lstat(mutable t: &testing::T) {
             got = info.mode().type()
         }
         if got != want or err != nil {
-            t.common.errorf("fs.Lstat(fsys, %q).Mode().Type() = %v, %v; want %v, <nil>", name, got, err, want)
+            t.errorf("fs.Lstat(fsys, %q).Mode().Type() = %v, %v; want %v, <nil>", name, got, err, want)
         }
     }
     const NONESUCH = "dir/nonesuch"
     let (_, err) = fs::lstat(fsys, NONESUCH)
     if err == nil {
-        t.common.fatal("fs.Lstat of nonexistent file succeeded")
+        t.fatal("fs.Lstat of nonexistent file succeeded")
     }
     let (pe, ok) = try_as<&PathError>(err)
     if not ok {
-        t.common.fatalf("fs.Lstat error type = %T; want *PathError", err)
+        t.fatalf("fs.Lstat error type = %T; want *PathError", err)
     }
     if pe.path != NONESUCH {
-        t.common.errorf("fs.Lstat(%q) error path = %q; want %q", NONESUCH, pe.path, NONESUCH)
+        t.errorf("fs.Lstat(%q) error path = %q; want %q", NONESUCH, pe.path, NONESUCH)
     }
 }
 
+//go:linkname test_dir_fs_walk_dir os.TestDirFSWalkDir
 export function test_dir_fs_walk_dir(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let root = t.common.temp_dir()
+    let root = t.temp_dir()
     let subdir = filepath::join(root, "dir")
     {
         let err = mkdir(subdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = symlink("dir", filepath::join(root, "link"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = write_file(filepath::join(root, "dir", "a"), nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let fsys = dir_fs(root)
@@ -139,29 +143,29 @@ export function test_dir_fs_walk_dir(mutable t: &testing::T) {
             {
                 let (want, ok) = want_types[path]
                 if not ok {
-                    t.common.errorf("Unexpected path %q in walk", path)
+                    t.errorf("Unexpected path %q in walk", path)
                 } else {
                     {
                         let got = entry.type()
                         if got != want {
-                            t.common.errorf("%s entry type = %v; want %v", path, got, want)
+                            t.errorf("%s entry type = %v; want %v", path, got, want)
                         }
                     }
                 }
             }
             if err != nil {
-                t.common.errorf("%s: %v", path, err)
+                t.errorf("%s: %v", path, err)
             }
             return nil
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         for path in want_types.keys() {
             {
                 let got = marks[path]
                 if got != 1 {
-                    t.common.errorf("%s visited %d times; expected 1", path, got)
+                    t.errorf("%s visited %d times; expected 1", path, got)
                 }
             }
         }
@@ -174,29 +178,29 @@ export function test_dir_fs_walk_dir(mutable t: &testing::T) {
             {
                 let (want, ok) = want_types[path]
                 if not ok {
-                    t.common.errorf("Unexpected path %q in walk", path)
+                    t.errorf("Unexpected path %q in walk", path)
                 } else {
                     {
                         let got = entry.type()
                         if got != want {
-                            t.common.errorf("%s entry type = %v; want %v", path, got, want)
+                            t.errorf("%s entry type = %v; want %v", path, got, want)
                         }
                     }
                 }
             }
             if err != nil {
-                t.common.errorf("%s: %v", path, err)
+                t.errorf("%s: %v", path, err)
             }
             return nil
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         for path in want_types.keys() {
             {
                 let got = marks[path]
                 if got != 1 {
-                    t.common.errorf("%s visited %d times; expected 1", path, got)
+                    t.errorf("%s visited %d times; expected 1", path, got)
                 }
             }
         }

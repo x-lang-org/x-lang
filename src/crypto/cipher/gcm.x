@@ -214,14 +214,14 @@ export function (g: &GcmFallback).seal(dst: [byte], nonce: [byte], plaintext: [b
     if alias::any_overlap(out, additional_data) {
         panic("crypto/cipher: invalid buffer overlap of output and additional data")
     }
-    let mutable h: [byte; 16] = ([byte; 16])::zero()
-    let mutable counter: [byte; 16] = ([byte; 16])::zero()
-    let mutable tag_mask: [byte; 16] = ([byte; 16])::zero()
+    let mutable h: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
+    let mutable counter: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
+    let mutable tag_mask: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     g.cipher.encrypt(h[..], h[..])
     derive_counter(&h, &counter, nonce)
     gcm_counter_crypt_generic(g.cipher, tag_mask[..], tag_mask[..], &counter)
     gcm_counter_crypt_generic(g.cipher, out, plaintext, &counter)
-    let tag: [byte; 16] = ([byte; 16])::zero()
+    let tag: [byte; GCM_TAG_SIZE] = ([byte; 16])::zero()
     gcm_auth(tag[..], &h, &tag_mask, out[..<plaintext.length()], additional_data)
     out[plaintext.length()..].copy_from(tag[..])
     return ret
@@ -249,15 +249,15 @@ export function (g: &GcmFallback).open(dst: [byte], nonce: [byte], mutable ciphe
     if alias::any_overlap(out, additional_data) {
         panic("crypto/cipher: invalid buffer overlap of output and additional data")
     }
-    let mutable h: [byte; 16] = ([byte; 16])::zero()
-    let mutable counter: [byte; 16] = ([byte; 16])::zero()
-    let mutable tag_mask: [byte; 16] = ([byte; 16])::zero()
+    let mutable h: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
+    let mutable counter: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
+    let mutable tag_mask: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     g.cipher.encrypt(h[..], h[..])
     derive_counter(&h, &counter, nonce)
     gcm_counter_crypt_generic(g.cipher, tag_mask[..], tag_mask[..], &counter)
     let tag = ciphertext[ciphertext.length() - g.tag_size..]
     ciphertext = ciphertext[..<ciphertext.length() - g.tag_size]
-    let expected_tag: [byte; 16] = ([byte; 16])::zero()
+    let expected_tag: [byte; GCM_TAG_SIZE] = ([byte; 16])::zero()
     gcm_auth(expected_tag[..], &h, &tag_mask, ciphertext, additional_data)
     if subtle::constant_time_compare(expected_tag[..<g.tag_size], tag) != 1 {
         out.clear()
@@ -267,7 +267,7 @@ export function (g: &GcmFallback).open(dst: [byte], nonce: [byte], mutable ciphe
     return (ret, nil)
 }
 
-function derive_counter(h: &[byte; 16], mutable counter: &[byte; 16], nonce: [byte]) {
+function derive_counter(h: &[byte; GCM_BLOCK_SIZE], mutable counter: &[byte; GCM_BLOCK_SIZE], nonce: [byte]) {
     if nonce.length() == GCM_STANDARD_NONCE_SIZE {
         counter[..].copy_from(nonce)
         counter[GCM_BLOCK_SIZE - 1] = 1
@@ -279,8 +279,8 @@ function derive_counter(h: &[byte; 16], mutable counter: &[byte; 16], nonce: [by
     }
 }
 
-function gcm_counter_crypt_generic(b: Block, mutable out: [byte], mutable src: [byte], counter: &[byte; 16]) {
-    let mask: [byte; 16] = ([byte; 16])::zero()
+function gcm_counter_crypt_generic(b: Block, mutable out: [byte], mutable src: [byte], counter: &[byte; GCM_BLOCK_SIZE]) {
+    let mask: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     while src.length() >= GCM_BLOCK_SIZE {
         b.encrypt(mask[..], counter[..])
         gcm_inc32(counter)
@@ -295,12 +295,12 @@ function gcm_counter_crypt_generic(b: Block, mutable out: [byte], mutable src: [
     }
 }
 
-function gcm_inc32(counter_block: &[byte; 16]) {
+function gcm_inc32(counter_block: &[byte; GCM_BLOCK_SIZE]) {
     let ctr = counter_block[counter_block.length() - 4..]
     byteorder::be_put_uint32(ctr, byteorder::be_uint32(ctr) + 1)
 }
 
-function gcm_auth(out: [byte], h: &[byte; 16], tag_mask: &[byte; 16], ciphertext: [byte], additional_data: [byte]) {
+function gcm_auth(out: [byte], h: &[byte; GCM_BLOCK_SIZE], tag_mask: &[byte; GCM_BLOCK_SIZE], ciphertext: [byte], additional_data: [byte]) {
     let len_block = ([byte])::with_length(16)
     byteorder::be_put_uint64(len_block[..<8], (additional_data.length() as uint64) * 8)
     byteorder::be_put_uint64(len_block[8..], (ciphertext.length() as uint64) * 8)

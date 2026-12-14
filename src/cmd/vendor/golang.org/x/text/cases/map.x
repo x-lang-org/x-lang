@@ -32,7 +32,7 @@ const MAX_IGNORABLE = 30
 const SUPPORTED = "und af az el lt nl tr"
 
 function init() {
-    let mutable tags = []
+    let mutable tags: [language::Tag] = []
     for s in strings::split(SUPPORTED, " ") {
         tags = tags.appending(language::must_parse(s))
     }
@@ -40,9 +40,9 @@ function init() {
     supported = language::new_coverage(tags)
 }
 
-let mutable matcher: &internal::InheritanceMatcher = nil
+let mutable matcher: &internal::InheritanceMatcher
 
-export let mutable supported: language::Coverage = nil
+export let mutable supported: language::Coverage
 
 // Some uppercase mappers are stateless, so we can precompute the
 // Transformers and save a bit on runtime allocations.
@@ -130,7 +130,7 @@ function make_title(t: language::Tag, o: Options) -> transform::SpanningTransfor
     let x = &title_infos[i]
     let mutable lower = x.lower
     if o.no_lower {
-        lower = &Context::copy
+        lower = (&Context)::copy
     } else if not o.ignore_final_sigma {
         lower = final_sigma(lower)
     }
@@ -332,7 +332,7 @@ export function (t: UndLowerCaser).span(src: [byte], at_eof: boolean) -> (intege
 // casing requires different treatment for the first and subsequent characters
 // of a word, most notably to handle the Greek final Sigma.
 struct LowerCaser {
-    und_lower_ignore_sigma_caser: UndLowerIgnoreSigmaCaser,
+    export und_lower_ignore_sigma_caser: UndLowerIgnoreSigmaCaser,
     context: Context,
     first: MapFunc,
     mid_word: MapFunc,

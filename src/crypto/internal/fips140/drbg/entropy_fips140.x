@@ -23,9 +23,9 @@ import "crypto/internal/entropy/v1.0.0" as entropy
 // It should end up in the .noptrbss section, and become backed by physical pages
 // at first use. This ensures that programs that do not use the FIPS 140-3 module
 // do not incur any memory use or initialization penalties.
-let mutable memory: entropy::ScratchBuffer = entropy::ScratchBuffer::zero()
+let mutable memory: entropy::ScratchBuffer
 
-function get_entropy() -> &[byte; 48] {
+function get_entropy() -> &[byte; SEED_SIZE] {
     let mutable retries: integer = 0
     let (mutable seed, mutable err) = entropy::seed(&memory)
     while err != nil {

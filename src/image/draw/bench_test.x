@@ -84,7 +84,7 @@ function bench(mutable b: &testing::B, dcm: color::Model, scm: color::Model, mcm
                 }
                 dst = dst1
             } else {
-                b.common.fatal("unknown destination color model", dcm)
+                b.fatal("unknown destination color model", dcm)
             }
         }
     }
@@ -218,7 +218,7 @@ function bench(mutable b: &testing::B, dcm: color::Model, scm: color::Model, mcm
             }
         }
         _ => {
-            b.common.fatal("unknown source color model", scm)
+            b.fatal("unknown source color model", scm)
         }
     }
     let mutable mask: image::Image = nil
@@ -246,7 +246,7 @@ function bench(mutable b: &testing::B, dcm: color::Model, scm: color::Model, mcm
             mask = mask1
         }
         _ => {
-            b.common.fatal("unknown mask color model", mcm)
+            b.fatal("unknown mask color model", mcm)
         }
     }
     b.start_timer()

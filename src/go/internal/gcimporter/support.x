@@ -61,9 +61,9 @@ function (s: &FakeFileSet).set_lines() {
     }
 }
 
-let mutable fake_lines: [integer] = nil
+let mutable fake_lines: [integer]
 
-let mutable fake_lines_once = sync::Once {}
+let mutable fake_lines_once: sync::Once
 
 // See cmd/compile/internal/noder.derivedInfo.
 struct DerivedInfo {

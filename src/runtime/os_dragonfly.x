@@ -79,10 +79,11 @@ const HW_NCPU = 3
 
 const HW_PAGESIZE = 7
 
-let mutable sigset_all = Sigset { bits: [~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32)] }
+let mutable sigset_all = Sigset { bits: ([uint32; 4]) { ~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32) } }
 
+//go:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
-    let mutable mib: [uint32; 2] = [CTL_HW, HW_NCPU]
+    let mutable mib = ([uint32; 2]) { CTL_HW, HW_NCPU }
     let mutable out = 0 as uint32
     let mutable nout = unsafe::sizeof(out)
     let ret = sysctl(&mib[0], 2, (&out) as unsafe::Pointer as &byte, &nout, nil, 0)
@@ -92,8 +93,9 @@ function get_cpu_count() -> int32 {
     return 1
 }
 
+//go:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
-    let mutable mib: [uint32; 2] = [CTL_HW, HW_PAGESIZE]
+    let mutable mib = ([uint32; 2]) { CTL_HW, HW_PAGESIZE }
     let mutable out = 0 as uint32
     let mutable nout = unsafe::sizeof(out)
     let ret = sysctl(&mib[0], 2, (&out) as unsafe::Pointer as &byte, &nout, nil, 0)
@@ -172,6 +174,7 @@ function osinit() {
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
+//go:linkname read_random runtime.readRandom
 //go:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
@@ -247,6 +250,7 @@ function getsig(i: uint32) -> uintptr {
     return sa.sa_sigaction
 }
 
+//go:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
 //go:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
@@ -267,14 +271,17 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
 function (c: &Sigctxt).fixsigcode(sig: uint32) {
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
+//go:linkname valid_sigprof runtime.validSIGPROF
 //go:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
@@ -286,7 +293,7 @@ function sysargs(argc: int32, argv: &&byte) {
         n += 1
     }
     n += 1
-    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 268435456]
+    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 1 << 28]
     let pairs = sysauxv(auxvp[..])
     auxv = auxvp[..<pairs * 2].clip()
 }
@@ -321,6 +328,7 @@ function raise(sig: uint32) {
     lwp_kill(-1, lwp_gettid(), sig as integer)
 }
 
+//go:linkname signal_m runtime.signalM
 function signal_m(mp: &M, sig: integer) {
     lwp_kill(-1, mp.procid as int32, sig)
 }
@@ -329,6 +337,7 @@ function signal_m(mp: &M, sig: integer) {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
+//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
 //go:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")

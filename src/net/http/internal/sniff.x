@@ -59,7 +59,7 @@ function is_tt(b: byte) -> boolean {
 }
 
 interface SniffSig {
-    function match(data: [byte], first_non_ws: integer) -> string
+    private function match(data: [byte], first_non_ws: integer) -> string
 }
 
 // Data matching the table in section 6.

@@ -293,7 +293,7 @@ function slice(mutable item: reflect::Value, indexes: [reflect::Value]...) -> (r
             return (reflect::Value {}, fmt::errorf("can't slice item of type %s", item.type()))
         }
     }
-    let mutable idx: [integer; 3] = [0, item.len()]
+    let mutable idx = ([integer; 3]) { 0, item.len() }
     for (i, index) in indexes {
         let (x, err) = index_arg(index, cap)
         if err != nil {
@@ -383,6 +383,7 @@ function call(name: string, mutable fn: reflect::Value, args: [reflect::Value]..
 // any. If the call panics, the panic value is returned as an error.
 function safe_call(fun: reflect::Value, args: [reflect::Value]) -> (reflect::Value, Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let r = recover()

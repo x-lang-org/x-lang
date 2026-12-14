@@ -42,12 +42,12 @@ export function test_runtime_types_present(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
     must_have_dwarf(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, "package main; func main() { }", NO_OPT)
     defer f.file.close()
     let (dwarf, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let want = {
         "internal/abi.Type": true,
@@ -63,7 +63,7 @@ export function test_runtime_types_present(mutable t: &testing::T) {
     }
     let found = find_types(t, dwarf, want)
     if found.length() != want.length() {
-        t.common.errorf("found %v, want %v", found, want)
+        t.errorf("found %v, want %v", found, want)
     }
 }
 
@@ -75,7 +75,7 @@ function find_types(mutable t: &testing::T, mutable dw: &dwarf::Data, want: {str
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             when entry.tag is {
                 dwarf::TAG_TYPEDEF => {
@@ -136,58 +136,58 @@ function gobuild(mutable t: &testing::T, dir: string, testfile: string, gcflags:
     {
         let err = os::write_file(src, testfile as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", gcflags, "-o", dst, src)
     let (b, mutable err) = cmd.combined_output()
     if b.length() != 0 {
-        t.common.logf("## build output:\n%s", b)
+        t.logf("## build output:\n%s", b)
     }
     if err != nil {
-        t.common.fatalf("build error: %v", err)
+        t.fatalf("build error: %v", err)
     }
     let mutable f: &objfilepkg::File = nil
     (f, err) = objfilepkg::open(dst)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return &BuiltFile { file: f, path: dst }
 }
 
 function gobuild_testdata(mutable t: &testing::T, pkg_dir: string, gcflags: string) -> &BuiltFile {
-    let dst = filepath::join(t.common.temp_dir(), "out.exe")
+    let dst = filepath::join(t.temp_dir(), "out.exe")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", gcflags, "-o", dst)
     cmd.dir = pkg_dir
     {
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("build: %s\n", b)
-            t.common.fatalf("build error: %v", err)
+            t.logf("build: %s\n", b)
+            t.fatalf("build error: %v", err)
         }
     }
     let (f, err) = objfilepkg::open(dst)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return &BuiltFile { file: f, path: dst }
 }
 
 // Helper to build a snippet of source for examination with dwtest.Examiner.
 function gobuild_and_examine(mutable t: &testing::T, source: string, gcflags: string) -> (&dwarf::Data, &dwtest::Examiner) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, source, gcflags)
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF in program %q: %v", source, err)
+        t.fatalf("error reading DWARF in program %q: %v", source, err)
     }
     let rdr = d.reader()
     let mutable ex = &dwtest::Examiner {}
     {
         let err = ex.populate(rdr)
         if err != nil {
-            t.common.fatalf("error populating DWARF examiner for program %q: %v", source, err)
+            t.fatalf("error populating DWARF examiner for program %q: %v", source, err)
         }
     }
     return (d, ex)
@@ -196,14 +196,14 @@ function gobuild_and_examine(mutable t: &testing::T, source: string, gcflags: st
 function find_subprogram_die(mutable t: &testing::T, mutable ex: &dwtest::Examiner, sym: string) -> &dwarf::Entry {
     let dies = ex.named(sym)
     if dies.length() == 0 {
-        t.common.fatalf("unable to locate DIE for %s", sym)
+        t.fatalf("unable to locate DIE for %s", sym)
     }
     if dies.length() != 1 {
-        t.common.fatalf("more than one %s DIE: %+v", sym, dies)
+        t.fatalf("more than one %s DIE: %+v", sym, dies)
     }
     let die = dies[0]
     if die.tag != dwarf::TAG_SUBPROGRAM {
-        t.common.fatalf("unexpected tag %v on %s DIE", die.tag, sym)
+        t.fatalf("unexpected tag %v on %s DIE", die.tag, sym)
     }
     return die
 }
@@ -218,19 +218,19 @@ export function test_embedded_struct_marker(mutable t: &testing::T) {
         "main.Bar": { "Foo": true, "name": false },
         "main.Baz": { "Foo": true, "name": false },
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     {
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             when entry.tag is {
                 dwarf::TAG_STRUCT_TYPE => {
@@ -246,10 +246,10 @@ export function test_embedded_struct_marker(mutable t: &testing::T) {
                     }
                     let (got_members, err) = find_members(rdr)
                     if err != nil {
-                        t.common.fatalf("error reading DWARF: %v", err)
+                        t.fatalf("error reading DWARF: %v", err)
                     }
                     if not reflect::deep_equal(got_members, want_members) {
-                        t.common.errorf("type %v: got map[member]embedded = %+v, want %+v", name, want_members, got_members)
+                        t.errorf("type %v: got map[member]embedded = %+v, want %+v", name, want_members, got_members)
                     }
                     want.remove(name)
                 }
@@ -258,7 +258,7 @@ export function test_embedded_struct_marker(mutable t: &testing::T) {
         }
     }
     if want.length() != 0 {
-        t.common.errorf("failed to check all expected types: missing types = %+v", want)
+        t.errorf("failed to check all expected types: missing types = %+v", want)
     }
 }
 
@@ -295,19 +295,19 @@ export function test_sizes(mutable t: &testing::T) {
     // DWARF sizes should never be -1.
     // See issue #21097
     const PROG = "\npackage main\nvar x func()\nvar y [4]func()\nfunc main() {\n\tx = nil\n\ty[0] = nil\n}\n"
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     {
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             when entry.tag is {
                 dwarf::TAG_ARRAY_TYPE | dwarf::TAG_POINTER_TYPE | dwarf::TAG_STRUCT_TYPE | dwarf::TAG_BASE_TYPE | dwarf::TAG_SUBROUTINE_TYPE | dwarf::TAG_TYPEDEF => {
@@ -319,10 +319,10 @@ export function test_sizes(mutable t: &testing::T) {
             }
             let (typ, err) = d.type(entry.offset)
             if err != nil {
-                t.common.fatalf("can't read type: %v", err)
+                t.fatalf("can't read type: %v", err)
             }
             if typ.size() < 0 {
-                t.common.errorf("subzero size %s %s %T", typ, entry.tag, typ)
+                t.errorf("subzero size %s %s %T", typ, entry.tag, typ)
             }
             (entry, err) = rdr.next()
         }
@@ -335,19 +335,19 @@ export function test_field_overlap(mutable t: &testing::T) {
     // This test grew out of issue 21094, where specific sudog<T> DWARF types
     // had elem fields set to values instead of pointers.
     const PROG = "\npackage main\n\nvar c chan string\n\nfunc main() {\n\tc <- \"foo\"\n}\n"
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     {
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             if entry.tag != dwarf::TAG_STRUCT_TYPE {
                 (entry, err) = rdr.next()
@@ -355,7 +355,7 @@ export function test_field_overlap(mutable t: &testing::T) {
             }
             let (typ, err) = d.type(entry.offset)
             if err != nil {
-                t.common.fatalf("can't read type: %v", err)
+                t.fatalf("can't read type: %v", err)
             }
             let mutable s = assert_as<&dwarf::StructType>(typ)
             {
@@ -370,7 +370,7 @@ export function test_field_overlap(mutable t: &testing::T) {
                     }
                     if end > limit {
                         let name = assert_as<string>(entry.val(dwarf::ATTR_NAME))
-                        t.common.fatalf("field %s.%s overlaps next field", name, s.field[i].name)
+                        t.fatalf("field %s.%s overlaps next field", name, s.field[i].name)
                     }
                     i += 1
                 }
@@ -404,22 +404,22 @@ export function test_subprogram_decl_file_line(mutable t: &testing::T) {
             let main_idx = ex.idx_from_offset(maindie.offset)
             let (file_idx, file_idx_ok) = try_as<int64>(maindie.val(dwarf::ATTR_DECL_FILE))
             if not file_idx_ok {
-                t.common.errorf("missing or invalid DW_AT_decl_file for main")
+                t.errorf("missing or invalid DW_AT_decl_file for main")
             }
             let (file, err) = ex.file_ref(d, main_idx, file_idx)
             if err != nil {
-                t.common.fatalf("FileRef: %v", err)
+                t.fatalf("FileRef: %v", err)
             }
             let base = filepath::base(file)
             if base != tc.file {
-                t.common.errorf("DW_AT_decl_file for main is %v, want %v", base, tc.file)
+                t.errorf("DW_AT_decl_file for main is %v, want %v", base, tc.file)
             }
             let (line, line_ok) = try_as<int64>(maindie.val(dwarf::ATTR_DECL_LINE))
             if not line_ok {
-                t.common.errorf("missing or invalid DW_AT_decl_line for main")
+                t.errorf("missing or invalid DW_AT_decl_line for main")
             }
             if line != tc.line {
-                t.common.errorf("DW_AT_decl_line for main is %v, want %d", line, tc.line)
+                t.errorf("DW_AT_decl_line for main is %v, want %d", line, tc.line)
             }
         })
     }
@@ -446,14 +446,14 @@ export function test_var_decl_line(mutable t: &testing::T) {
                 }
             }
             if i_entry == nil {
-                t.common.fatalf("didn't find DW_TAG_variable for i in main.main")
+                t.fatalf("didn't find DW_TAG_variable for i in main.main")
             }
             let (line, line_ok) = try_as<int64>(i_entry.val(dwarf::ATTR_DECL_LINE))
             if not line_ok {
-                t.common.errorf("missing or invalid DW_AT_decl_line for i")
+                t.errorf("missing or invalid DW_AT_decl_line for i")
             }
             if line != tc.line {
-                t.common.errorf("DW_AT_decl_line for i is %v, want %d", line, tc.line)
+                t.errorf("DW_AT_decl_line for i is %v, want %d", line, tc.line)
             }
         })
     }
@@ -490,47 +490,47 @@ export function test_inlined_routine_call_file_line(mutable t: &testing::T) {
                     continue
                 }
                 if found {
-                    t.common.fatalf("Found multiple inlined subroutines, expect only one")
+                    t.fatalf("Found multiple inlined subroutines, expect only one")
                 }
                 found = true
                 let (ooff, origin_ok) = try_as<dwarf::Offset>(child.val(dwarf::ATTR_ABSTRACT_ORIGIN))
                 if not origin_ok {
-                    t.common.fatalf("no abstract origin attr for inlined subroutine at offset %v", child.offset)
+                    t.fatalf("no abstract origin attr for inlined subroutine at offset %v", child.offset)
                 }
                 let mutable origin_die = ex.entry_from_offset(ooff)
                 if origin_die == nil {
-                    t.common.fatalf("can't locate origin DIE at off %v", ooff)
+                    t.fatalf("can't locate origin DIE at off %v", ooff)
                 }
                 let (name, ok) = try_as<string>(origin_die.val(dwarf::ATTR_NAME))
                 if not ok {
-                    t.common.fatalf("no name attr for inlined subroutine at offset %v", child.offset)
+                    t.fatalf("no name attr for inlined subroutine at offset %v", child.offset)
                 }
                 if name != "main.inlined" {
-                    t.common.fatalf("expected inlined routine %s got %s", "main.cand", name)
+                    t.fatalf("expected inlined routine %s got %s", "main.cand", name)
                 }
                 let (cf, cf_ok) = try_as<int64>(child.val(dwarf::ATTR_CALL_FILE))
                 if not cf_ok {
-                    t.common.fatalf("no call_file attr for inlined subroutine at offset %v", child.offset)
+                    t.fatalf("no call_file attr for inlined subroutine at offset %v", child.offset)
                 }
                 let (file, err) = ex.file_ref(d, main_idx, cf)
                 if err != nil {
-                    t.common.errorf("FileRef: %v", err)
+                    t.errorf("FileRef: %v", err)
                     continue
                 }
                 let base = filepath::base(file)
                 if base != tc.file {
-                    t.common.errorf("bad call_file attribute, found '%s', want '%s'", file, tc.file)
+                    t.errorf("bad call_file attribute, found '%s', want '%s'", file, tc.file)
                 }
                 let (cl, cl_ok) = try_as<int64>(child.val(dwarf::ATTR_CALL_LINE))
                 if not cl_ok {
-                    t.common.fatalf("no call_line attr for inlined subroutine at offset %v", child.offset)
+                    t.fatalf("no call_line attr for inlined subroutine at offset %v", child.offset)
                 }
                 if cl != tc.line {
-                    t.common.errorf("bad call_line attribute, found %d, want %d", cl, tc.line)
+                    t.errorf("bad call_line attribute, found %d, want %d", cl, tc.line)
                 }
             }
             if not found {
-                t.common.fatalf("not enough inlined subroutines found in main.main")
+                t.fatalf("not enough inlined subroutines found in main.main")
             }
         })
     }
@@ -552,28 +552,28 @@ export function test_inlined_routine_args_vars(mutable t: &testing::T) {
             continue
         }
         if found {
-            t.common.fatalf("Found multiple inlined subroutines, expect only one")
+            t.fatalf("Found multiple inlined subroutines, expect only one")
         }
         found = true
         let (ooff, origin_ok) = try_as<dwarf::Offset>(child.val(dwarf::ATTR_ABSTRACT_ORIGIN))
         if not origin_ok {
-            t.common.fatalf("no abstract origin attr for inlined subroutine at offset %v", child.offset)
+            t.fatalf("no abstract origin attr for inlined subroutine at offset %v", child.offset)
         }
         let mutable origin_die = ex.entry_from_offset(ooff)
         if origin_die == nil {
-            t.common.fatalf("can't locate origin DIE at off %v", ooff)
+            t.fatalf("can't locate origin DIE at off %v", ooff)
         }
         let (name, ok) = try_as<string>(origin_die.val(dwarf::ATTR_NAME))
         if not ok {
-            t.common.fatalf("no name attr for inlined subroutine at offset %v", child.offset)
+            t.fatalf("no name attr for inlined subroutine at offset %v", child.offset)
         }
         if name != "main.cand" {
-            t.common.fatalf("expected inlined routine %s got %s", "main.cand", name)
+            t.fatalf("expected inlined routine %s got %s", "main.cand", name)
         }
         let abs_fcn_idx = ex.idx_from_offset(ooff)
         let abs_fcn_child_dies = ex.children(abs_fcn_idx)
         if abs_fcn_child_dies.length() != 2 {
-            t.common.fatalf("expected abstract function: expected 2 children, got %d children", abs_fcn_child_dies.length())
+            t.fatalf("expected abstract function: expected 2 children, got %d children", abs_fcn_child_dies.length())
         }
         let mutable formal_count = 0
         for abs_child in abs_fcn_child_dies {
@@ -581,10 +581,10 @@ export function test_inlined_routine_args_vars(mutable t: &testing::T) {
                 formal_count += 1
                 continue
             }
-            t.common.fatalf("abstract function child DIE: expected formal, got %v", abs_child.tag)
+            t.fatalf("abstract function child DIE: expected formal, got %v", abs_child.tag)
         }
         if formal_count != 2 {
-            t.common.fatalf("abstract function DIE: expected 2 formals, got %d", formal_count)
+            t.fatalf("abstract function DIE: expected 2 formals, got %d", formal_count)
         }
         let mutable omap = ({dwarf::Offset: boolean})::new()
         let inl_idx = ex.idx_from_offset(child.offset)
@@ -592,19 +592,19 @@ export function test_inlined_routine_args_vars(mutable t: &testing::T) {
         for k in inl_child_dies {
             let (ooff, origin_ok) = try_as<dwarf::Offset>(k.val(dwarf::ATTR_ABSTRACT_ORIGIN))
             if not origin_ok {
-                t.common.fatalf("no abstract origin attr for child of inlined subroutine at offset %v", k.offset)
+                t.fatalf("no abstract origin attr for child of inlined subroutine at offset %v", k.offset)
             }
             {
                 let (_, found) = omap[ooff]
                 if found {
-                    t.common.fatalf("duplicate abstract origin at child of inlined subroutine at offset %v", k.offset)
+                    t.fatalf("duplicate abstract origin at child of inlined subroutine at offset %v", k.offset)
                 }
             }
             omap[ooff] = true
         }
     }
     if not found {
-        t.common.fatalf("not enough inlined subroutines found in main.main")
+        t.fatalf("not enough inlined subroutines found in main.main")
     }
 }
 
@@ -614,14 +614,14 @@ function abstract_origin_sanity(mutable t: &testing::T, pkg_dir: string, flags: 
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let rdr = d.reader()
     let mutable ex = dwtest::Examiner {}
     {
         let err = ex.populate(rdr)
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
     }
     let mutable abscount = 0
@@ -634,11 +634,11 @@ function abstract_origin_sanity(mutable t: &testing::T, pkg_dir: string, flags: 
         let origin_die = ex.entry_from_offset(ooff)
         if origin_die == nil {
             ex.dump_entry(i, false, 0)
-            t.common.fatalf("unresolved abstract origin ref in DIE at offset 0x%x\n", die.offset)
+            t.fatalf("unresolved abstract origin ref in DIE at offset 0x%x\n", die.offset)
         }
         let pidx = ex.idx_from_offset(die.offset)
         if pidx < 0 {
-            t.common.fatalf("can't locate DIE id")
+            t.fatalf("can't locate DIE id")
         }
         let kids = ex.children(pidx)
         for kid in kids {
@@ -652,25 +652,25 @@ function abstract_origin_sanity(mutable t: &testing::T, pkg_dir: string, flags: 
             let child_origin_die = ex.entry_from_offset(kooff)
             if child_origin_die == nil {
                 ex.dump_entry(i, false, 0)
-                t.common.fatalf("unresolved abstract origin ref in DIE at offset %x", kid.offset)
+                t.fatalf("unresolved abstract origin ref in DIE at offset %x", kid.offset)
             }
             let coidx = ex.idx_from_offset(child_origin_die.offset)
             let child_origin_parent = ex.parent(coidx)
             if child_origin_parent != origin_die {
                 ex.dump_entry(i, false, 0)
-                t.common.fatalf("unexpected parent of abstract origin DIE at offset %v", child_origin_die.offset)
+                t.fatalf("unexpected parent of abstract origin DIE at offset %v", child_origin_die.offset)
             }
         }
     }
     if abscount == 0 {
-        t.common.fatalf("no abstract origin refs found, something is wrong")
+        t.fatalf("no abstract origin refs found, something is wrong")
     }
 }
 
 export function test_abstract_origin_sanity(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if testing::short() {
-        t.common.skip("skipping test in short mode.")
+        t.skip("skipping test in short mode.")
     }
     must_have_dwarf(t)
     abstract_origin_sanity(t, "testdata/httptest", OPT_ALL_INL4)
@@ -680,7 +680,7 @@ export function test_abstract_origin_sanity_issue25459(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     must_have_dwarf(t)
     if runtime::GOARCH != "amd64" and runtime::GOARCH != "386" {
-        t.common.skip("skipping on not-amd64 not-386; location lists not supported")
+        t.skip("skipping on not-amd64 not-386; location lists not supported")
     }
     abstract_origin_sanity(t, "testdata/issue25459", DEFAULT_OPT)
 }
@@ -704,7 +704,7 @@ export function test_runtime_type_attr_external(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     must_have_dwarf(t)
     if runtime::GOOS == "aix" {
-        t.common.skip("-linkmode=external not supported on aix")
+        t.skip("-linkmode=external not supported on aix")
     }
     test_runtime_type_attr(t, "-ldflags=-linkmode=external")
 }
@@ -712,22 +712,22 @@ export function test_runtime_type_attr_external(mutable t: &testing::T) {
 function test_runtime_type_attr(mutable t: &testing::T, flags: string) {
     t.parallel()
     const PROG = "\npackage main\n\nimport \"unsafe\"\n\ntype X struct{ _ int }\n\nfunc main() {\n\tvar x interface{} = &X{}\n\tp := *(*uintptr)(unsafe.Pointer(&x))\n\tprint(p)\n\tf(nil)\n}\n//go:noinline\nfunc f(x *X) { // Make sure that there is dwarf recorded for *X.\n}\n"
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, flags)
     defer f.file.close()
     let (out, mutable err) = testenv::command(t, f.path).combined_output()
     if err != nil {
-        t.common.fatalf("could not run test program: %v", err)
+        t.fatalf("could not run test program: %v", err)
     }
     let mutable addr: uint64 = 0
     (addr, err) = strconv::parse_uint(out as string, 10, 64)
     if err != nil {
-        t.common.fatalf("could not parse type address from program output %q: %v", out, err)
+        t.fatalf("could not parse type address from program output %q: %v", out, err)
     }
     let mutable symbols: [objfilepkg::Sym] = nil
     (symbols, err) = f.file.symbols()
     if err != nil {
-        t.common.fatalf("error reading symbols: %v", err)
+        t.fatalf("error reading symbols: %v", err)
     }
     let mutable types: &objfilepkg::Sym = nil
     for sym in symbols {
@@ -737,34 +737,34 @@ function test_runtime_type_attr(mutable t: &testing::T, flags: string) {
         }
     }
     if types == nil {
-        t.common.fatal("couldn't find runtime.types in symbols")
+        t.fatal("couldn't find runtime.types in symbols")
     }
     let mutable d: &dwarf::Data = nil
     (d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let rdr = d.reader()
     let mutable ex = dwtest::Examiner {}
     {
         let err = ex.populate(rdr)
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
     }
     let mutable dies = ex.named("*main.X")
     if dies.length() != 1 {
-        t.common.fatalf("wanted 1 DIE named *main.X, found %v", dies.length())
+        t.fatalf("wanted 1 DIE named *main.X, found %v", dies.length())
     }
     let rt_attr = dies[0].val(intdwarf::DW_AT_GO_RUNTIME_TYPE)
     if rt_attr == nil {
-        t.common.fatalf("*main.X DIE had no runtime type attr. DIE: %v", dies[0])
+        t.fatalf("*main.X DIE had no runtime type attr. DIE: %v", dies[0])
     }
     if platform::default_pie(runtime::GOOS, runtime::GOARCH, false) {
         return
     }
     if assert_as<uint64>(rt_attr) + types.addr != addr {
-        t.common.errorf("DWARF type offset was %#x+%#x, but test program said %#x", assert_as<uint64>(rt_attr), types.addr, addr)
+        t.errorf("DWARF type offset was %#x+%#x, but test program said %#x", assert_as<uint64>(rt_attr), types.addr, addr)
     }
 }
 
@@ -772,13 +772,13 @@ export function test_issue27614(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     must_have_dwarf(t)
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     const PROG = "package main\n\nimport \"fmt\"\n\ntype astruct struct {\n\tX int\n}\n\ntype bstruct struct {\n\tX float32\n}\n\nvar globalptr *astruct\nvar globalvar astruct\nvar bvar0, bvar1, bvar2 bstruct\n\nfunc main() {\n\tfmt.Println(globalptr, globalvar, bvar0, bvar1, bvar2)\n}\n"
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable data, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable rdr = data.reader()
     let mutable astruct_type_die: &dwarf::Entry = nil
@@ -790,7 +790,7 @@ export function test_issue27614(mutable t: &testing::T) {
     loop {
         let (mutable e, err) = rdr.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if e == nil {
             break
@@ -837,26 +837,26 @@ export function test_issue27614(mutable t: &testing::T) {
     {
         let off = typedieof(ptrastruct_type_die)
         if off != astruct_type_die.offset {
-            t.common.errorf("type attribute of *main.astruct references %#x, not main.astruct DIE at %#x\n", off, astruct_type_die.offset)
+            t.errorf("type attribute of *main.astruct references %#x, not main.astruct DIE at %#x\n", off, astruct_type_die.offset)
         }
     }
     {
         let off = typedieof(globalptr_die)
         if off != ptrastruct_type_die.offset {
-            t.common.errorf("type attribute of main.globalptr references %#x, not *main.astruct DIE at %#x\n", off, ptrastruct_type_die.offset)
+            t.errorf("type attribute of main.globalptr references %#x, not *main.astruct DIE at %#x\n", off, ptrastruct_type_die.offset)
         }
     }
     {
         let off = typedieof(globalvar_die)
         if off != astruct_type_die.offset {
-            t.common.errorf("type attribute of main.globalvar1 references %#x, not main.astruct DIE at %#x\n", off, astruct_type_die.offset)
+            t.errorf("type attribute of main.globalvar1 references %#x, not main.astruct DIE at %#x\n", off, astruct_type_die.offset)
         }
     }
     for i in 0..<bvar_die.length() {
         {
             let off = typedieof(bvar_die[i])
             if off != bstruct_type_die.offset {
-                t.common.errorf("type attribute of main.bvar%d references %#x, not main.bstruct DIE at %#x\n", i, off, bstruct_type_die.offset)
+                t.errorf("type attribute of main.bvar%d references %#x, not main.bstruct DIE at %#x\n", i, off, bstruct_type_die.offset)
             }
         }
     }
@@ -866,19 +866,19 @@ export function test_static_tmp(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     must_have_dwarf(t)
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     const PROG = "package main\n\nvar stmp_0 string\nvar a []int\n\nfunc init() {\n\ta = []int{ 7 }\n}\n\nfunc main() {\n\tprintln(a[0])\n}\n"
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable d, mutable err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     loop {
         let (mutable e, err) = rdr.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if e == nil {
             break
@@ -891,7 +891,7 @@ export function test_static_tmp(mutable t: &testing::T) {
             continue
         }
         if strings::contains(name, "stmp") {
-            t.common.errorf("statictmp variable found in debug_info: %s at %x", name, e.offset)
+            t.errorf("statictmp variable found in debug_info: %s at %x", name, e.offset)
         }
     }
     if not testenv::can_internal_link(false) {
@@ -900,11 +900,11 @@ export function test_static_tmp(mutable t: &testing::T) {
     let mutable syms: [objfilepkg::Sym] = nil
     (syms, err) = f.file.symbols()
     if err != nil {
-        t.common.fatalf("error reading symbols: %v", err)
+        t.fatalf("error reading symbols: %v", err)
     }
     for sym in syms {
         if strings::contains(sym.name, "stmp") {
-            t.common.errorf("statictmp variable found in symbol table: %s", sym.name)
+            t.errorf("statictmp variable found in symbol table: %s", sym.name)
         }
     }
 }
@@ -915,20 +915,20 @@ export function test_package_name_attr(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     must_have_dwarf(t)
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     const PROG = "package main\nfunc main() {\nprintln(\"hello world\")\n}\n"
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     let mutable runtime_unit_seen = false
     loop {
         let (mutable e, err) = rdr.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if e == nil {
             break
@@ -945,11 +945,11 @@ export function test_package_name_attr(mutable t: &testing::T) {
         let (pn, ok) = try_as<string>(e.val(DWARF_ATTR_GO_PACKAGE_NAME))
         if not ok {
             let (name, _) = try_as<string>(e.val(dwarf::ATTR_NAME))
-            t.common.errorf("found compile unit without package name: %s", name)
+            t.errorf("found compile unit without package name: %s", name)
         }
         if pn == "" {
             let (name, _) = try_as<string>(e.val(dwarf::ATTR_NAME))
-            t.common.errorf("found compile unit with empty package name: %s", name)
+            t.errorf("found compile unit with empty package name: %s", name)
         } else {
             if pn == "runtime" {
                 runtime_unit_seen = true
@@ -957,7 +957,7 @@ export function test_package_name_attr(mutable t: &testing::T) {
         }
     }
     if not runtime_unit_seen {
-        t.common.errorf("no package name for runtime unit")
+        t.errorf("no package name for runtime unit")
     }
 }
 
@@ -965,7 +965,7 @@ export function test_macho_issue32233(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     if runtime::GOOS != "darwin" {
-        t.common.skip("skipping; test only interesting on darwin")
+        t.skip("skipping; test only interesting on darwin")
     }
     let mutable f = gobuild_testdata(t, "testdata/issue32233/main", DEFAULT_OPT)
     f.file.close()
@@ -974,27 +974,27 @@ export function test_macho_issue32233(mutable t: &testing::T) {
 export function test_windows_issue36495(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping: test only on windows")
+        t.skip("skipping: test only on windows")
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let prog = "\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n  fmt.Println(\"Hello World\")\n}"
     let mutable f = gobuild(t, dir, prog, NO_OPT)
     defer f.file.close()
     let (mutable exe, mutable err) = pe::open(f.path)
     if err != nil {
-        t.common.fatalf("error opening pe file: %v", err)
+        t.fatalf("error opening pe file: %v", err)
     }
     defer exe.close()
     let mutable dw: &dwarf::Data = nil
     (dw, err) = exe.dwarf()
     if err != nil {
-        t.common.fatalf("error parsing DWARF: %v", err)
+        t.fatalf("error parsing DWARF: %v", err)
     }
     let mutable rdr = dw.reader()
     loop {
         let (e, mutable err) = rdr.next()
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
         if e == nil {
             break
@@ -1005,7 +1005,7 @@ export function test_windows_issue36495(mutable t: &testing::T) {
         let mutable lnrdr: &dwarf::LineReader = nil
         (lnrdr, err) = dw.line_reader(e)
         if err != nil {
-            t.common.fatalf("error creating DWARF line reader: %v", err)
+            t.fatalf("error creating DWARF line reader: %v", err)
         }
         if lnrdr != nil {
             let mutable lne = dwarf::LineEntry {}
@@ -1015,10 +1015,10 @@ export function test_windows_issue36495(mutable t: &testing::T) {
                     break
                 }
                 if err != nil {
-                    t.common.fatalf("error reading next DWARF line: %v", err)
+                    t.fatalf("error reading next DWARF line: %v", err)
                 }
                 if strings::contains(lne.file.name, "\\") {
-                    t.common.errorf("filename should not contain backslash: %v", lne.file.name)
+                    t.errorf("filename should not contain backslash: %v", lne.file.name)
                 }
             }
         }
@@ -1032,16 +1032,16 @@ export function test_issue38192(mutable t: &testing::T) {
     t.parallel()
     let mutable f = gobuild_testdata(t, "testdata/issue38192", DEFAULT_OPT)
     defer f.file.close()
-    let mutable rows = []
+    let mutable rows: [dwarf::LineEntry] = []
     let (mutable dw, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error parsing DWARF: %v", err)
+        t.fatalf("error parsing DWARF: %v", err)
     }
     let mutable rdr = dw.reader()
     loop {
         let (mutable e, mutable err) = rdr.next()
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
         if e == nil {
             break
@@ -1056,7 +1056,7 @@ export function test_issue38192(mutable t: &testing::T) {
         let mutable lnrdr: &dwarf::LineReader = nil
         (lnrdr, err) = dw.line_reader(e)
         if err != nil {
-            t.common.fatalf("error creating DWARF line reader: %v", err)
+            t.fatalf("error creating DWARF line reader: %v", err)
         }
         if lnrdr != nil {
             let mutable lne = dwarf::LineEntry {}
@@ -1066,7 +1066,7 @@ export function test_issue38192(mutable t: &testing::T) {
                     break
                 }
                 if err != nil {
-                    t.common.fatalf("error reading next DWARF line: %v", err)
+                    t.fatalf("error reading next DWARF line: %v", err)
                 }
                 if not strings::has_suffix(lne.file.name, "ld/testdata/issue38192/oneline.s") {
                     continue
@@ -1088,17 +1088,17 @@ export function test_issue38192(mutable t: &testing::T) {
     let mutable failed = false
     if pcs.length() < 2 {
         failed = true
-        t.common.errorf("not enough line table rows for main.singleInstruction (got %d, wanted > 1", pcs.length())
+        t.errorf("not enough line table rows for main.singleInstruction (got %d, wanted > 1", pcs.length())
     }
     if not line8seen {
         failed = true
-        t.common.errorf("line table does not contain correct line for main.singleInstruction")
+        t.errorf("line table does not contain correct line for main.singleInstruction")
     }
     if not failed {
         return
     }
     for (i, r) in rows {
-        t.common.logf("row %d: A=%x F=%s L=%d\n", i, r.address, r.file.name, r.line)
+        t.logf("row %d: A=%x F=%s L=%d\n", i, r.address, r.file.name, r.line)
     }
 }
 
@@ -1110,7 +1110,7 @@ export function test_issue39757(mutable t: &testing::T) {
     defer f.file.close()
     let (syms, mutable err) = f.file.symbols()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable addr: uint64 = 0
     for sym in syms {
@@ -1120,40 +1120,40 @@ export function test_issue39757(mutable t: &testing::T) {
         }
     }
     if addr == 0 {
-        t.common.fatal("cannot find main.main in symbols")
+        t.fatal("cannot find main.main in symbols")
     }
     let mutable dw: &dwarf::Data = nil
     (dw, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error parsing DWARF: %v", err)
+        t.fatalf("error parsing DWARF: %v", err)
     }
     let rdr = dw.reader()
     let mutable ex = &dwtest::Examiner {}
     {
         let err = ex.populate(rdr)
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
     }
     let maindie = find_subprogram_die(t, ex, "main.main")
     let (lowpc, highpc, perr) = dwtest::subprog_lo_and_high_pc(maindie)
     if perr != nil {
-        t.common.fatalf("main.main DIE malformed: %v", perr)
+        t.fatalf("main.main DIE malformed: %v", perr)
     }
-    t.common.logf("lo=0x%x hi=0x%x\n", lowpc, highpc)
+    t.logf("lo=0x%x hi=0x%x\n", lowpc, highpc)
     let main_idx = ex.idx_from_offset(maindie.offset)
     let cuentry = ex.parent(main_idx)
     if cuentry == nil {
-        t.common.fatalf("main.main DIE appears orphaned")
+        t.fatalf("main.main DIE appears orphaned")
     }
     let (mutable lnrdr, lerr) = dw.line_reader(cuentry)
     if lerr != nil {
-        t.common.fatalf("error creating DWARF line reader: %v", err)
+        t.fatalf("error creating DWARF line reader: %v", err)
     }
     if lnrdr == nil {
-        t.common.fatalf("no line table for main.main compilation unit")
+        t.fatalf("no line table for main.main compilation unit")
     }
-    let mutable rows = []
+    let mutable rows: [dwarf::LineEntry] = []
     let mutable mainrows = 0
     let mutable lne = dwarf::LineEntry {}
     loop {
@@ -1163,21 +1163,21 @@ export function test_issue39757(mutable t: &testing::T) {
         }
         rows = rows.appending(lne)
         if err != nil {
-            t.common.fatalf("error reading next DWARF line: %v", err)
+            t.fatalf("error reading next DWARF line: %v", err)
         }
         if lne.address < lowpc or lne.address > highpc {
             continue
         }
         if not strings::has_suffix(lne.file.name, "issue39757main.go") {
-            t.common.errorf("found row with file=%s (not issue39757main.go)", lne.file.name)
+            t.errorf("found row with file=%s (not issue39757main.go)", lne.file.name)
         }
         mainrows += 1
     }
     f.file.close()
     if mainrows < 3 {
-        t.common.errorf("not enough line table rows for main.main (got %d, wanted > 3", mainrows)
+        t.errorf("not enough line table rows for main.main (got %d, wanted > 3", mainrows)
         for (i, r) in rows {
-            t.common.logf("row %d: A=%x F=%s L=%d\n", i, r.address, r.file.name, r.line)
+            t.logf("row %d: A=%x F=%s L=%d\n", i, r.address, r.file.name, r.line)
         }
     }
 }
@@ -1193,13 +1193,13 @@ export function test_issue42484(mutable t: &testing::T) {
     let mutable last_line: integer = 0
     let (mutable dw, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error parsing DWARF: %v", err)
+        t.fatalf("error parsing DWARF: %v", err)
     }
     let mutable rdr = dw.reader()
     loop {
         let (e, mutable err) = rdr.next()
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
         if e == nil {
             break
@@ -1210,7 +1210,7 @@ export function test_issue42484(mutable t: &testing::T) {
         let mutable lnrdr: &dwarf::LineReader = nil
         (lnrdr, err) = dw.line_reader(e)
         if err != nil {
-            t.common.fatalf("error creating DWARF line reader: %v", err)
+            t.fatalf("error creating DWARF line reader: %v", err)
         }
         if lnrdr != nil {
             let mutable lne = dwarf::LineEntry {}
@@ -1220,13 +1220,13 @@ export function test_issue42484(mutable t: &testing::T) {
                     break
                 }
                 if err != nil {
-                    t.common.fatalf("error reading next DWARF line: %v", err)
+                    t.fatalf("error reading next DWARF line: %v", err)
                 }
                 if lne.end_sequence {
                     continue
                 }
                 if lne.address == last_addr and (lne.file.name != last_file or lne.line != last_line) {
-                    t.common.errorf("address %#x is assigned to both %s:%d and %s:%d", last_addr, last_file, last_line, lne.file.name, lne.line)
+                    t.errorf("address %#x is assigned to both %s:%d and %s:%d", last_addr, last_file, last_line, lne.file.name, lne.line)
                 }
                 last_addr = lne.address
                 last_file = lne.file.name
@@ -1291,7 +1291,7 @@ export function test_output_param_abbrev_and_attr(mutable t: &testing::T) {
     let found = process_params(abcdie, ex)
     let expected = "[c1:0:1 c2:1:1 c3:2:1 d1:3:1 d2:4:1 d3:5:1 d4:6:1 f1:7:1 f2:8:1 f3:9:1 g1:10:1 r1:11:2 r2:12:2 r3:13:2 r4:14:2 r5:15:2 r6:16:2]"
     if found != expected {
-        t.common.errorf("param check failed, wanted:\n%s\ngot:\n%s\n", expected, found)
+        t.errorf("param check failed, wanted:\n%s\ngot:\n%s\n", expected, found)
     }
 }
 
@@ -1300,12 +1300,12 @@ export function test_dict_index(mutable t: &testing::T) {
     must_have_dwarf(t)
     t.parallel()
     const PROG = "\npackage main\n\nimport \"fmt\"\n\ntype CustomInt int\n\nfunc testfn[T any](arg T) {\n\tvar mapvar = make(map[int]T)\n\tmapvar[0] = arg\n\tfmt.Println(arg, mapvar)\n}\n\nfunc main() {\n\ttestfn(CustomInt(3))\n}\n"
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, NO_OPT)
     defer f.file.close()
     let (mutable d, err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     let mutable found = false
@@ -1313,7 +1313,7 @@ export function test_dict_index(mutable t: &testing::T) {
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             let (name, _) = try_as<string>(entry.val(dwarf::ATTR_NAME))
             if strings::has_prefix(name, "main.testfn") {
@@ -1324,14 +1324,14 @@ export function test_dict_index(mutable t: &testing::T) {
         }
     }
     if not found {
-        t.common.fatalf("could not find main.testfn")
+        t.fatalf("could not find main.testfn")
     }
-    let mutable offs = []
+    let mutable offs: [dwarf::Offset] = []
     {
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             if entry.tag == 0 {
                 break
@@ -1346,18 +1346,18 @@ export function test_dict_index(mutable t: &testing::T) {
         }
     }
     if offs.length() != 2 {
-        t.common.errorf("wrong number of variables found in main.testfn %d", offs.length())
+        t.errorf("wrong number of variables found in main.testfn %d", offs.length())
     }
     for off in offs {
         rdr.seek(off)
         let (mutable entry, err) = rdr.next()
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
         {
             let (_, ok) = try_as<int64>(entry.val(intdwarf::DW_AT_GO_DICT_INDEX))
             if not ok {
-                t.common.errorf("could not find DW_AT_go_dict_index attribute offset %#x (%T)", off, entry.val(intdwarf::DW_AT_GO_DICT_INDEX))
+                t.errorf("could not find DW_AT_go_dict_index attribute offset %#x (%T)", off, entry.val(intdwarf::DW_AT_GO_DICT_INDEX))
             }
         }
     }
@@ -1366,16 +1366,16 @@ export function test_dict_index(mutable t: &testing::T) {
     {
         let err = ex.populate(rdr)
         if err != nil {
-            t.common.fatalf("error reading DWARF: %v", err)
+            t.fatalf("error reading DWARF: %v", err)
         }
     }
     for type_name in ["main.CustomInt", "map[int]main.CustomInt"] {
         let mutable dies = ex.named(type_name)
         if dies.length() != 1 {
-            t.common.errorf("wanted 1 DIE named %s, found %v", type_name, dies.length())
+            t.errorf("wanted 1 DIE named %s, found %v", type_name, dies.length())
         }
         if assert_as<uint64>(dies[0].val(intdwarf::DW_AT_GO_RUNTIME_TYPE)) == 0 {
-            t.common.errorf("type %s does not have DW_AT_go_runtime_type", type_name)
+            t.errorf("type %s does not have DW_AT_go_runtime_type", type_name)
         }
     }
 }
@@ -1392,7 +1392,7 @@ export function test_optimized_out_param_handling(mutable t: &testing::T) {
         let die = find_subprogram_die(t, ex, which)
         let found_params = process_params(die, ex)
         if found_params != tc.expected {
-            t.common.errorf("check failed for testcase %s -- wanted:\n%s\ngot:%s\n", tc.tag, tc.expected, found_params)
+            t.errorf("check failed for testcase %s -- wanted:\n%s\ngot:%s\n", tc.tag, tc.expected, found_params)
         }
     }
 }
@@ -1402,12 +1402,12 @@ export function test_issue54320(mutable t: &testing::T) {
     must_have_dwarf(t)
     t.parallel()
     const PROG = "\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Printf(\"Hello world\\n\");\n}\n"
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, "-ldflags=-debugtramp=2")
     defer f.file.close()
     let (mutable d, mutable err) = f.file.dwarf()
     if err != nil {
-        t.common.fatalf("error reading DWARF: %v", err)
+        t.fatalf("error reading DWARF: %v", err)
     }
     let mutable rdr = d.reader()
     let mutable found = false
@@ -1416,7 +1416,7 @@ export function test_issue54320(mutable t: &testing::T) {
         (entry, err) = rdr.next()
         while entry != nil {
             if err != nil {
-                t.common.fatalf("error reading DWARF: %v", err)
+                t.fatalf("error reading DWARF: %v", err)
             }
             if entry.tag != dwarf::TAG_COMPILE_UNIT {
                 (entry, err) = rdr.next()
@@ -1432,12 +1432,12 @@ export function test_issue54320(mutable t: &testing::T) {
         }
     }
     if not found {
-        t.common.fatalf("could not find main compile unit")
+        t.fatalf("could not find main compile unit")
     }
     let mutable lr: &dwarf::LineReader = nil
     (lr, err) = d.line_reader(entry)
     if err != nil {
-        t.common.fatalf("error obtaining linereader: %v", err)
+        t.fatalf("error obtaining linereader: %v", err)
     }
     let mutable le = dwarf::LineEntry {}
     found = false
@@ -1448,7 +1448,7 @@ export function test_issue54320(mutable t: &testing::T) {
                 if err == io::eof {
                     break
                 }
-                t.common.fatalf("error reading linentry: %v", err)
+                t.fatalf("error reading linentry: %v", err)
             }
         }
         if le.file == nil {
@@ -1461,7 +1461,7 @@ export function test_issue54320(mutable t: &testing::T) {
         }
     }
     if not found {
-        t.common.errorf("no LPT entries for test.go")
+        t.errorf("no LPT entries for test.go")
     }
 }
 
@@ -1472,17 +1472,17 @@ export function test_zero_sized_variable(mutable t: &testing::T) {
     must_have_dwarf(t)
     t.parallel()
     if testing::short() {
-        t.common.skip("skipping test in short mode.")
+        t.skip("skipping test in short mode.")
     }
     for opt in [NO_OPT, DEFAULT_OPT] {
         t.run(opt, function(mutable t: &testing::T) {
             let (_, mutable ex) = gobuild_and_examine(t, ZERO_SIZED_VAR_PROG, opt)
             let abcs = ex.named("zeroSizedVariable")
             if abcs.length() == 0 {
-                t.common.fatalf("unable to locate DIE for zeroSizedVariable")
+                t.fatalf("unable to locate DIE for zeroSizedVariable")
             }
             if abcs.length() != 1 {
-                t.common.fatalf("more than one zeroSizedVariable DIE")
+                t.fatalf("more than one zeroSizedVariable DIE")
             }
         })
     }
@@ -1493,7 +1493,7 @@ export function test_consistent_go_kind_and_runtime_type(mutable t: &testing::T)
     must_have_dwarf(t)
     t.parallel()
     if testing::short() {
-        t.common.skip("skipping test in short mode.")
+        t.skip("skipping test in short mode.")
     }
     let (_, mutable ex) = gobuild_and_examine(t, ZERO_SIZED_VAR_PROG, DEFAULT_OPT)
     let mutable types_checked = 0
@@ -1516,16 +1516,16 @@ export function test_consistent_go_kind_and_runtime_type(mutable t: &testing::T)
                 failures += 1
                 if failures <= 10 {
                     let idx = ex.idx_from_offset(die.offset)
-                    t.common.logf("type DIE has DW_AT_go_runtime_type but invalid DW_AT_go_kind:\n")
+                    t.logf("type DIE has DW_AT_go_runtime_type but invalid DW_AT_go_kind:\n")
                     ex.dump_entry(idx, false, 0)
                 }
-                t.common.errorf("bad type DIE at offset %d\n", die.offset)
+                t.errorf("bad type DIE at offset %d\n", die.offset)
             }
         }
     }
     if types_checked == 0 {
-        t.common.fatalf("something went wrong, 0 types checked")
+        t.fatalf("something went wrong, 0 types checked")
     } else {
-        t.common.logf("%d types checked\n", types_checked)
+        t.logf("%d types checked\n", types_checked)
     }
 }

@@ -37,7 +37,7 @@ export function test_format_interface_unexported_method_uses_go_mode_for_signatu
     let old_ptr = ptr_size
     let old_reg = reg_size
     let old_max = max_width
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         local_pkg = old_local
         (ptr_size, reg_size, max_width) = (old_ptr, old_reg, old_max)
     })
@@ -57,10 +57,10 @@ export function test_format_interface_unexported_method_uses_go_mode_for_signatu
     // Go syntax should qualify T with the package name, not the linker prefix / path.
     const WANT = "lib.T"
     if not strings::contains(got, WANT) {
-        t.common.fatalf("formatted type missing %q:\n%s", WANT, got)
+        t.fatalf("formatted type missing %q:\n%s", WANT, got)
     }
     if strings::contains(got, "example.com/lib.T") {
-        t.common.fatalf("formatted type should not use import path to qualify T (found example.com/lib.T):\n%s", got)
+        t.fatalf("formatted type should not use import path to qualify T (found example.com/lib.T):\n%s", got)
     }
 }
 
@@ -70,7 +70,7 @@ export function test_ssa_compare(mutable t: &testing::T) {
         for y in a {
             let c = x.compare(y)
             if (x == y and c != CM_PEQ) or (x != y and c == CM_PEQ) {
-                t.common.errorf("%s compare %s == %d\n", x.extra, y.extra, c)
+                t.errorf("%s compare %s == %d\n", x.extra, y.extra, c)
             }
         }
     }

@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/runtime/lock_wasip1.go
 module runtime
 
+import unsafe as _
+
 const MUTEX_UNLOCKED = 0
 
 const MUTEX_LOCKED = 1
@@ -18,9 +20,11 @@ const MUTEX_M_LOCKS_DELTA = 16
 
 struct MWaitList {}
 
+//go:linkname lock_verify_m_size runtime.lockVerifyMSize
 function lock_verify_m_size() {
 }
 
+//go:linkname mutex_contended runtime.mutexContended
 function mutex_contended(l: &Mutex) -> boolean {
     return false
 }
@@ -100,10 +104,12 @@ function notetsleepg(n: &Note, ns: int64) -> boolean {
     }
 }
 
+//go:linkname before_idle runtime.beforeIdle
 function before_idle(_: int64, _: int64) -> (&G, boolean) {
     return (nil, false)
 }
 
+//go:linkname check_timeouts runtime.checkTimeouts
 function check_timeouts() {
 }
 

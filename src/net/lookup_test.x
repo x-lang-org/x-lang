@@ -18,7 +18,6 @@ import sync
 import sync.atomic
 import testing
 import time
-import "golang.org/x/net/dns/dnsmessage"
 import internal.singleflight
 
 let mutable go_resolver = Resolver { prefer_go: true }
@@ -64,16 +63,16 @@ let lookup_google_srv_tests: [struct { service: string, proto: string, name: str
     target: "google.com.",
 }]
 
-let backoff_duration: [time::Duration; 3] = [time::SECOND, 5 * time::SECOND, 30 * time::SECOND]
+let backoff_duration = ([time::Duration; 3]) { time::SECOND, 5 * time::SECOND, 30 * time::SECOND }
 
 export function test_lookup_google_srv(mutable t: &testing::T) {
     t.parallel()
     must_have_external_network(t)
     if runtime::GOOS == "ios" {
-        t.common.skip("no resolv.conf on iOS")
+        t.skip("no resolv.conf on iOS")
     }
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     let mutable attempts = 0
     {
@@ -85,24 +84,24 @@ export function test_lookup_google_srv(mutable t: &testing::T) {
                 testenv::skip_flaky_net(t)
                 if attempts < backoff_duration.length() {
                     let dur = backoff_duration[attempts]
-                    t.common.logf("backoff %v after failure %v\n", dur, err)
+                    t.logf("backoff %v after failure %v\n", dur, err)
                     time::sleep(dur)
                     attempts += 1
                     i -= 1
                     i += 1
                     continue
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if srvs.length() == 0 {
-                t.common.error("got no record")
+                t.error("got no record")
             }
             if not has_suffix_fold(cname, tt.cname) {
-                t.common.errorf("got %s; want %s", cname, tt.cname)
+                t.errorf("got %s; want %s", cname, tt.cname)
             }
             for srv in srvs {
                 if not has_suffix_fold(srv.target, tt.target) {
-                    t.common.errorf("got %v; want a record containing %s", srv, tt.target)
+                    t.errorf("got %v; want a record containing %s", srv, tt.target)
                 }
             }
             i += 1
@@ -116,10 +115,10 @@ export function test_lookup_gmail_mx(mutable t: &testing::T) {
     t.parallel()
     must_have_external_network(t)
     if runtime::GOOS == "ios" {
-        t.common.skip("no resolv.conf on iOS")
+        t.skip("no resolv.conf on iOS")
     }
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     let mutable attempts = 0
     {
@@ -131,21 +130,21 @@ export function test_lookup_gmail_mx(mutable t: &testing::T) {
                 testenv::skip_flaky_net(t)
                 if attempts < backoff_duration.length() {
                     let dur = backoff_duration[attempts]
-                    t.common.logf("backoff %v after failure %v\n", dur, err)
+                    t.logf("backoff %v after failure %v\n", dur, err)
                     time::sleep(dur)
                     attempts += 1
                     i -= 1
                     i += 1
                     continue
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if mxs.length() == 0 {
-                t.common.error("got no record")
+                t.error("got no record")
             }
             for mx in mxs {
                 if not has_suffix_fold(mx.host, tt.host) {
-                    t.common.errorf("got %v; want a record containing %s", mx, tt.host)
+                    t.errorf("got %v; want a record containing %s", mx, tt.host)
                 }
             }
             i += 1
@@ -159,10 +158,10 @@ export function test_lookup_gmail_ns(mutable t: &testing::T) {
     t.parallel()
     must_have_external_network(t)
     if runtime::GOOS == "ios" {
-        t.common.skip("no resolv.conf on iOS")
+        t.skip("no resolv.conf on iOS")
     }
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     let mutable attempts = 0
     {
@@ -174,21 +173,21 @@ export function test_lookup_gmail_ns(mutable t: &testing::T) {
                 testenv::skip_flaky_net(t)
                 if attempts < backoff_duration.length() {
                     let dur = backoff_duration[attempts]
-                    t.common.logf("backoff %v after failure %v\n", dur, err)
+                    t.logf("backoff %v after failure %v\n", dur, err)
                     time::sleep(dur)
                     attempts += 1
                     i -= 1
                     i += 1
                     continue
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if nss.length() == 0 {
-                t.common.error("got no record")
+                t.error("got no record")
             }
             for ns in nss {
                 if not has_suffix_fold(ns.host, tt.host) {
-                    t.common.errorf("got %v; want a record containing %s", ns, tt.host)
+                    t.errorf("got %v; want a record containing %s", ns, tt.host)
                 }
             }
             i += 1
@@ -200,15 +199,15 @@ let lookup_gmail_txt_tests: [struct { name: string, txt: string, host: string }]
 
 export function test_lookup_gmail_txt(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("skipping on plan9; see https://golang.org/issue/29722")
+        t.skip("skipping on plan9; see https://golang.org/issue/29722")
     }
     t.parallel()
     must_have_external_network(t)
     if runtime::GOOS == "ios" {
-        t.common.skip("no resolv.conf on iOS")
+        t.skip("no resolv.conf on iOS")
     }
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     let mutable attempts = 0
     {
@@ -220,22 +219,22 @@ export function test_lookup_gmail_txt(mutable t: &testing::T) {
                 testenv::skip_flaky_net(t)
                 if attempts < backoff_duration.length() {
                     let dur = backoff_duration[attempts]
-                    t.common.logf("backoff %v after failure %v\n", dur, err)
+                    t.logf("backoff %v after failure %v\n", dur, err)
                     time::sleep(dur)
                     attempts += 1
                     i -= 1
                     i += 1
                     continue
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if txts.length() == 0 {
-                t.common.error("got no record")
+                t.error("got no record")
             }
             if not slices::contains_func(txts, function(txt: string) -> boolean {
                 return strings::contains(txt, tt.txt) and (strings::has_suffix(txt, tt.host) or strings::has_suffix(txt, tt.host + "."))
             }) {
-                t.common.errorf("got %v; want a record containing %s, %s", txts, tt.txt, tt.host)
+                t.errorf("got %v; want a record containing %s, %s", txts, tt.txt, tt.host)
             }
             i += 1
         }
@@ -247,20 +246,20 @@ let lookup_google_public_dns_addr_tests = ["8.8.8.8", "8.8.4.4", "2001:4860:4860
 export function test_lookup_google_public_dns_addr(mutable t: &testing::T) {
     must_have_external_network(t)
     if not supports_i_pv4() or not supports_i_pv6() or not (*test_i_pv4) or not (*test_i_pv6) {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     defer dns_wait_group.wait()
     for ip in lookup_google_public_dns_addr_tests {
         let (names, err) = lookup_addr(ip)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if names.length() == 0 {
-            t.common.error("got no record")
+            t.error("got no record")
         }
         for name in names {
             if not has_suffix_fold(name, ".google.com.") and not has_suffix_fold(name, ".google.") {
-                t.common.errorf("got %q; want a record ending in .google.com. or .google.", name)
+                t.errorf("got %q; want a record ending in .google.com. or .google.", name)
             }
         }
     }
@@ -268,52 +267,52 @@ export function test_lookup_google_public_dns_addr(mutable t: &testing::T) {
 
 export function test_lookup_i_pv6_link_local_addr(mutable t: &testing::T) {
     if not supports_i_pv6() or not (*test_i_pv6) {
-        t.common.skip("IPv6 is required")
+        t.skip("IPv6 is required")
     }
     defer dns_wait_group.wait()
     let (addrs, err) = lookup_host("localhost")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not slices::contains(addrs, "fe80::1%lo0") {
-        t.common.skipf("not supported on %s", runtime::GOOS)
+        t.skipf("not supported on %s", runtime::GOOS)
     }
     {
         let (_, err) = lookup_addr("fe80::1%lo0")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
 export function test_lookup_i_pv6_link_local_addr_with_zone(mutable t: &testing::T) {
     if not supports_i_pv6() or not (*test_i_pv6) {
-        t.common.skip("IPv6 is required")
+        t.skip("IPv6 is required")
     }
     let (ipaddrs, mutable err) = default_resolver.lookup_ip_addr(context::background(), "fe80::1%lo0")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     for addr in ipaddrs {
         {
             let e = "lo0"
             let a = addr.zone
             if e != a {
-                t.common.errorf("wrong zone: want %q, got %q", e, a)
+                t.errorf("wrong zone: want %q, got %q", e, a)
             }
         }
     }
     let mutable addrs: [string] = nil
     (addrs, err) = default_resolver.lookup_host(context::background(), "fe80::1%lo0")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     for addr in addrs {
         {
             let e = "fe80::1%lo0"
             let a = addr
             if e != a {
-                t.common.errorf("wrong host: want %q got %q", e, a)
+                t.errorf("wrong host: want %q got %q", e, a)
             }
         }
     }
@@ -321,7 +320,7 @@ export function test_lookup_i_pv6_link_local_addr_with_zone(mutable t: &testing:
 
 export function test_lookup_net_ip_preserves_zone(mutable t: &testing::T) {
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         test_hook_lookup_ip = orig_test_hook_lookup_ip
     })
     defer dns_wait_group.wait()
@@ -333,15 +332,15 @@ export function test_lookup_net_ip_preserves_zone(mutable t: &testing::T) {
         }
         return (nil, new_dns_error(err_no_such_host, host, ""))
     }
-    let (ips, err) = default_resolver.lookup_net_ip(t.common.context(), "ip", NAME)
+    let (ips, err) = default_resolver.lookup_net_ip(t.context(), "ip", NAME)
     if err != nil {
-        t.common.fatalf("DefaultResolver.LookupNetIP() failed: %v", err)
+        t.fatalf("DefaultResolver.LookupNetIP() failed: %v", err)
     }
     if ips.length() == 0 {
-        t.common.fatal("DefaultResolver.LookupNetIP() returned no IPs")
+        t.fatal("DefaultResolver.LookupNetIP() returned no IPs")
     }
     if ips[0] != want {
-        t.common.errorf("DefaultResolver.LookupNetIP() = %v, want %v", ips[0], want)
+        t.errorf("DefaultResolver.LookupNetIP() = %v, want %v", ips[0], want)
     }
 }
 
@@ -357,7 +356,7 @@ export function test_lookup_cname(mutable t: &testing::T) {
     must_have_external_network(t)
     testenv::skip_flaky_net(t)
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     defer dns_wait_group.wait()
     let mutable attempts = 0
@@ -370,17 +369,17 @@ export function test_lookup_cname(mutable t: &testing::T) {
                 testenv::skip_flaky_net(t)
                 if attempts < backoff_duration.length() {
                     let dur = backoff_duration[attempts]
-                    t.common.logf("backoff %v after failure %v\n", dur, err)
+                    t.logf("backoff %v after failure %v\n", dur, err)
                     time::sleep(dur)
                     attempts += 1
                     i -= 1
                     i += 1
                     continue
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not has_suffix_fold(cname, tt.cname) {
-                t.common.errorf("got %s; want a record containing %s", cname, tt.cname)
+                t.errorf("got %s; want a record containing %s", cname, tt.cname)
             }
             i += 1
         }
@@ -393,20 +392,20 @@ export function test_lookup_google_host(mutable t: &testing::T) {
     must_have_external_network(t)
     testenv::skip_flaky_net(t)
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     defer dns_wait_group.wait()
     for tt in lookup_google_host_tests {
         let (addrs, err) = lookup_host(tt.name)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if addrs.length() == 0 {
-            t.common.error("got no record")
+            t.error("got no record")
         }
         for addr in addrs {
             if parse_ip(addr) == nil {
-                t.common.errorf("got %q; want a literal IP address", addr)
+                t.errorf("got %q; want a literal IP address", addr)
             }
         }
     }
@@ -418,12 +417,12 @@ export function test_lookup_long_txt(mutable t: &testing::T) {
     defer dns_wait_group.wait()
     let (txts, err) = lookup_txt("golang.rsc.io")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     slices::sort(txts)
     let want = [strings::repeat("abcdefghijklmnopqrstuvwxyABCDEFGHJIKLMNOPQRSTUVWXY", 10), "gophers rule"]
     if not slices::equal(txts, want) {
-        t.common.fatalf("LookupTXT golang.rsc.io incorrect\nhave %q\nwant %q", txts, want)
+        t.fatalf("LookupTXT golang.rsc.io incorrect\nhave %q\nwant %q", txts, want)
     }
 }
 
@@ -433,20 +432,20 @@ export function test_lookup_google_ip(mutable t: &testing::T) {
     must_have_external_network(t)
     testenv::skip_flaky_net(t)
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     defer dns_wait_group.wait()
     for tt in lookup_google_ip_tests {
         let (ips, err) = lookup_ip(tt.name)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if ips.length() == 0 {
-            t.common.error("got no record")
+            t.error("got no record")
         }
         for ip in ips {
             if ip.to4() == nil and ip.to16() == nil {
-                t.common.errorf("got %v; want an IP address", ip)
+                t.errorf("got %v; want an IP address", ip)
             }
         }
     }
@@ -471,24 +470,24 @@ export function test_reverse_address(mutable t: &testing::T) {
     for (i, tt) in rev_addr_tests {
         let (a, err) = reverseaddr(tt.addr)
         if tt.err_prefix.length() > 0 and err == nil {
-            t.common.errorf("#%d: expected %q, got <nil> (error)", i, tt.err_prefix)
+            t.errorf("#%d: expected %q, got <nil> (error)", i, tt.err_prefix)
             continue
         }
         if tt.err_prefix.length() == 0 and err != nil {
-            t.common.errorf("#%d: expected <nil>, got %q (error)", i, err)
+            t.errorf("#%d: expected <nil>, got %q (error)", i, err)
         }
         if err != nil and (assert_as<&DNSError>(err)).err != tt.err_prefix {
-            t.common.errorf("#%d: expected %q, got %q (mismatched error)", i, tt.err_prefix, (assert_as<&DNSError>(err)).err)
+            t.errorf("#%d: expected %q, got %q (mismatched error)", i, tt.err_prefix, (assert_as<&DNSError>(err)).err)
         }
         if a != tt.reverse {
-            t.common.errorf("#%d: expected %q, got %q (reverse address)", i, tt.reverse, a)
+            t.errorf("#%d: expected %q, got %q (reverse address)", i, tt.reverse, a)
         }
     }
 }
 
 export function test_dns_flood(mutable t: &testing::T) {
     if not (*test_dns_flood_inner) {
-        t.common.skip("test disabled; use -dnsflood to enable")
+        t.skip("test disabled; use -dnsflood to enable")
     }
     defer dns_wait_group.wait()
     let mutable n = 5000
@@ -524,7 +523,7 @@ export function test_dns_flood(mutable t: &testing::T) {
         while i < 2 * n {
             wait race {
                 deadline.receive() => {
-                    t.common.fatal("deadline exceeded")
+                    t.fatal("deadline exceeded")
                 }
                 let err = c.receive() => {
                     when err is {
@@ -553,12 +552,12 @@ export function test_dns_flood(mutable t: &testing::T) {
             i += 1
         }
     }
-    t.common.logf("%v succeeded, %v failed (%v timeout, %v temporary, %v other, %v unknown)", qstats.succeeded, qstats.failed, qstats.timeout, qstats.temporary, qstats.other, qstats.unknown)
+    t.logf("%v succeeded, %v failed (%v timeout, %v temporary, %v other, %v unknown)", qstats.succeeded, qstats.failed, qstats.timeout, qstats.temporary, qstats.other, qstats.unknown)
 }
 
 export function test_lookup_dots_with_local_source(mutable t: &testing::T) {
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     must_have_external_network(t)
     defer dns_wait_group.wait()
@@ -570,7 +569,7 @@ export function test_lookup_dots_with_local_source(mutable t: &testing::T) {
         let (names, err) = lookup_addr("127.0.0.1")
         fixup()
         if err != nil {
-            t.common.logf("#%d: %v", i, err)
+            t.logf("#%d: %v", i, err)
             continue
         }
         let mutable mode = "netgo"
@@ -588,9 +587,9 @@ export function test_lookup_dots_with_local_source(mutable t: &testing::T) {
                         continue 'loop
                     }
                 }
-                t.common.errorf("%s: got %s; want %s", mode, name, name[..<name.length() - 1])
+                t.errorf("%s: got %s; want %s", mode, name, name[..<name.length() - 1])
             } else if strings::contains(name, ".") and not strings::has_suffix(name, ".") {
-                t.common.errorf("%s: got %s; want name ending with trailing dot", mode, name)
+                t.errorf("%s: got %s; want name ending with trailing dot", mode, name)
             }
         }
     }
@@ -603,10 +602,10 @@ export function test_lookup_dots_with_remote_source(mutable t: &testing::T) {
     must_have_external_network(t)
     testenv::skip_flaky_net(t)
     if not supports_i_pv4() or not (*test_i_pv4) {
-        t.common.skip("IPv4 is required")
+        t.skip("IPv4 is required")
     }
     if runtime::GOOS == "ios" {
-        t.common.skip("no resolv.conf on iOS")
+        t.skip("no resolv.conf on iOS")
     }
     defer dns_wait_group.wait()
     {
@@ -628,11 +627,11 @@ export function test_lookup_dots_with_remote_source(mutable t: &testing::T) {
 function test_dots(mutable t: &testing::T, mode: string) {
     let (names, mutable err) = lookup_addr("8.8.8.8")
     if err != nil {
-        t.common.errorf("LookupAddr(8.8.8.8): %v (mode=%v)", err, mode)
+        t.errorf("LookupAddr(8.8.8.8): %v (mode=%v)", err, mode)
     } else {
         for name in names {
             if not has_suffix_fold(name, ".google.com.") and not has_suffix_fold(name, ".google.") {
-                t.common.errorf("LookupAddr(8.8.8.8) = %v, want names ending in .google.com or .google with trailing dot (mode=%v)", names, mode)
+                t.errorf("LookupAddr(8.8.8.8) = %v, want names ending in .google.com or .google with trailing dot (mode=%v)", names, mode)
                 break
             }
         }
@@ -640,18 +639,18 @@ function test_dots(mutable t: &testing::T, mode: string) {
     let mutable cname: string = ""
     (cname, err) = lookup_cname("www.mit.edu")
     if err != nil {
-        t.common.errorf("LookupCNAME(www.mit.edu, mode=%v): %v", mode, err)
+        t.errorf("LookupCNAME(www.mit.edu, mode=%v): %v", mode, err)
     } else if not strings::has_suffix(cname, ".") {
-        t.common.errorf("LookupCNAME(www.mit.edu) = %v, want cname ending in . with trailing dot (mode=%v)", cname, mode)
+        t.errorf("LookupCNAME(www.mit.edu) = %v, want cname ending in . with trailing dot (mode=%v)", cname, mode)
     }
     let mutable mxs: [&MX] = nil
     (mxs, err) = lookup_mx("google.com")
     if err != nil {
-        t.common.errorf("LookupMX(google.com): %v (mode=%v)", err, mode)
+        t.errorf("LookupMX(google.com): %v (mode=%v)", err, mode)
     } else {
         for mx in mxs {
             if not has_suffix_fold(mx.host, ".google.com.") {
-                t.common.errorf("LookupMX(google.com) = %v, want names ending in .google.com. with trailing dot (mode=%v)", mx_string(mxs), mode)
+                t.errorf("LookupMX(google.com) = %v, want names ending in .google.com. with trailing dot (mode=%v)", mx_string(mxs), mode)
                 break
             }
         }
@@ -659,11 +658,11 @@ function test_dots(mutable t: &testing::T, mode: string) {
     let mutable nss: [&NS] = nil
     (nss, err) = lookup_ns("google.com")
     if err != nil {
-        t.common.errorf("LookupNS(google.com): %v (mode=%v)", err, mode)
+        t.errorf("LookupNS(google.com): %v (mode=%v)", err, mode)
     } else {
         for ns in nss {
             if not has_suffix_fold(ns.host, ".google.com.") {
-                t.common.errorf("LookupNS(google.com) = %v, want names ending in .google.com. with trailing dot (mode=%v)", ns_string(nss), mode)
+                t.errorf("LookupNS(google.com) = %v, want names ending in .google.com. with trailing dot (mode=%v)", ns_string(nss), mode)
                 break
             }
         }
@@ -671,14 +670,14 @@ function test_dots(mutable t: &testing::T, mode: string) {
     let mutable srvs: [&SRV] = nil
     (cname, srvs, err) = lookup_srv("ldap", "tcp", "google.com")
     if err != nil {
-        t.common.errorf("LookupSRV(ldap, tcp, google.com): %v (mode=%v)", err, mode)
+        t.errorf("LookupSRV(ldap, tcp, google.com): %v (mode=%v)", err, mode)
     } else {
         if not has_suffix_fold(cname, ".google.com.") {
-            t.common.errorf("LookupSRV(ldap, tcp, google.com) returned cname=%v, want name ending in .google.com. with trailing dot (mode=%v)", cname, mode)
+            t.errorf("LookupSRV(ldap, tcp, google.com) returned cname=%v, want name ending in .google.com. with trailing dot (mode=%v)", cname, mode)
         }
         for srv in srvs {
             if not has_suffix_fold(srv.target, ".google.com.") {
-                t.common.errorf("LookupSRV(ldap, tcp, google.com) returned addrs=%v, want names ending in .google.com. with trailing dot (mode=%v)", srv_string(srvs), mode)
+                t.errorf("LookupSRV(ldap, tcp, google.com) returned addrs=%v, want names ending in .google.com. with trailing dot (mode=%v)", srv_string(srvs), mode)
                 break
             }
         }
@@ -754,7 +753,7 @@ export function test_lookup_port(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" => {
             if NET_GO_BUILD_TAG {
-                t.common.skipf("not supported on %s without cgo; see golang.org/issues/14576", runtime::GOOS)
+                t.skipf("not supported on %s without cgo; see golang.org/issues/14576", runtime::GOOS)
             }
         }
         _ => {
@@ -764,13 +763,13 @@ export function test_lookup_port(mutable t: &testing::T) {
     for tt in tests {
         let (port, err) = lookup_port(tt.network, tt.name)
         if port != tt.port or (err == nil) != tt.ok {
-            t.common.errorf("LookupPort(%q, %q) = %d, %v; want %d, error=%t", tt.network, tt.name, port, err, tt.port, not tt.ok)
+            t.errorf("LookupPort(%q, %q) = %d, %v; want %d, error=%t", tt.network, tt.name, port, err, tt.port, not tt.ok)
         }
         if err != nil {
             {
                 let perr = parse_lookup_port_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
         }
@@ -797,7 +796,7 @@ export function test_lookup_port_minimal(mutable t: &testing::T) {
     for tt in tests {
         let (port, err) = lookup_port(tt.network, tt.name)
         if port != tt.port or err != nil {
-            t.common.errorf("LookupPort(%q, %q) = %d, %v; want %d, error=nil", tt.network, tt.name, port, err, tt.port)
+            t.errorf("LookupPort(%q, %q) = %d, %v; want %d, error=nil", tt.network, tt.name, port, err, tt.port)
         }
     }
 }
@@ -815,7 +814,7 @@ export function test_lookup_protocol_minimal(mutable t: &testing::T) {
     for tt in tests {
         let (got, err) = lookup_protocol(context::background(), tt.name)
         if got != tt.want or err != nil {
-            t.common.errorf("LookupProtocol(%q) = %d, %v; want %d, error=nil", tt.name, got, err, tt.want)
+            t.errorf("LookupProtocol(%q) = %d, %v; want %d, error=nil", tt.name, got, err, tt.want)
         }
     }
 }
@@ -830,13 +829,13 @@ export function test_lookup_non_ldh(mutable t: &testing::T) {
     }
     let (addrs, err) = lookup_host("!!!.###.bogus..domain.")
     if err == nil {
-        t.common.fatalf("lookup succeeded: %v", addrs)
+        t.fatalf("lookup succeeded: %v", addrs)
     }
     if not strings::has_suffix(err.error(), err_no_such_host.error()) {
-        t.common.fatalf("lookup error = %v, want %v", err, err_no_such_host)
+        t.fatalf("lookup error = %v, want %v", err, err_no_such_host)
     }
     if not (assert_as<&DNSError>(err)).is_not_found {
-        t.common.fatalf("lookup error = %v, want true", (assert_as<&DNSError>(err)).is_not_found)
+        t.fatalf("lookup error = %v, want true", (assert_as<&DNSError>(err)).is_not_found)
     }
 }
 
@@ -855,13 +854,13 @@ export function test_lookup_context_cancel(mutable t: &testing::T) {
             unblock_lookup.receive() => {
             }
             _ => {
-                t.common.logf("starting concurrent LookupIPAddr")
+                t.logf("starting concurrent LookupIPAddr")
                 dns_wait_group.add(1)
                 concurrently { function() {
                     defer dns_wait_group.done()
                     let (_, err) = default_resolver.lookup_ip_addr(context::background(), host)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }() }
                 time::sleep(1 * time::MILLISECOND)
@@ -872,18 +871,18 @@ export function test_lookup_context_cancel(mutable t: &testing::T) {
         {
             let err = ctx.err()
             if err != nil {
-                t.common.logf("testHookLookupIP canceled")
+                t.logf("testHookLookupIP canceled")
                 return (nil, err)
             }
         }
-        t.common.logf("testHookLookupIP performing lookup")
+        t.logf("testHookLookupIP performing lookup")
         return fn(ctx, network, host)
     }
     let (_, err) = default_resolver.lookup_ip_addr(lookup_ctx, "google.com")
     {
         let (dns_err, ok) = try_as<&DNSError>(err)
         if not ok or dns_err.err != err_canceled.error() {
-            t.common.errorf("unexpected error from canceled, blocked LookupIPAddr: %v", err)
+            t.errorf("unexpected error from canceled, blocked LookupIPAddr: %v", err)
         }
     }
     unblock_lookup.close()
@@ -918,7 +917,7 @@ export function test_lookup_host_cancel(mutable t: &testing::T) {
     const N = 600
     let (_, mutable err) = lookup_host(GOOGLE)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (ctx, cancel) = context::with_cancel(context::background())
     cancel()
@@ -927,7 +926,7 @@ export function test_lookup_host_cancel(mutable t: &testing::T) {
         while i < N {
             let (addr, err) = default_resolver.lookup_host(ctx, INVALID_DOMAIN)
             if err == nil {
-                t.common.fatalf("LookupHost(%q): returns %v, but should fail", INVALID_DOMAIN, addr)
+                t.fatalf("LookupHost(%q): returns %v, but should fail", INVALID_DOMAIN, addr)
             }
             time::sleep(time::MILLISECOND * 1)
             i += 1
@@ -935,7 +934,7 @@ export function test_lookup_host_cancel(mutable t: &testing::T) {
     }
     (_, err) = lookup_host(GOOGLE)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -989,28 +988,8 @@ export function (self_recv: LookupCustomResolver).lookup_txt(ctx: context::Conte
     return self_recv.resolver.lookup_txt(ctx, name)
 }
 
-function (self_recv: LookupCustomResolver).exchange(ctx: context::Context, server: string, q: dnsmessage::Question, timeout: time::Duration, use_tcp: boolean, ad: boolean) -> (dnsmessage::Parser, dnsmessage::Header, Error) {
-    return self_recv.resolver.exchange(ctx, server, q, timeout, use_tcp, ad)
-}
-
 function (self_recv: LookupCustomResolver).get_lookup_group() -> &singleflight::Group {
     return self_recv.resolver.get_lookup_group()
-}
-
-function (self_recv: LookupCustomResolver).go_lookup_cname(ctx: context::Context, host: string, order: HostLookupOrder, conf: &DnsConfig) -> (string, Error) {
-    return self_recv.resolver.go_lookup_cname(ctx, host, order, conf)
-}
-
-function (self_recv: LookupCustomResolver).go_lookup_host_order(ctx: context::Context, name: string, order: HostLookupOrder, conf: &DnsConfig) -> ([string], Error) {
-    return self_recv.resolver.go_lookup_host_order(ctx, name, order, conf)
-}
-
-function (self_recv: LookupCustomResolver).go_lookup_ip(ctx: context::Context, network: string, host: string, order: HostLookupOrder, conf: &DnsConfig) -> ([IPAddr], Error) {
-    return self_recv.resolver.go_lookup_ip(ctx, network, host, order, conf)
-}
-
-function (self_recv: LookupCustomResolver).go_lookup_ipcname_order(ctx: context::Context, network: string, name: string, order: HostLookupOrder, conf: &DnsConfig) -> ([IPAddr], dnsmessage::Name, Error) {
-    return self_recv.resolver.go_lookup_ipcname_order(ctx, network, name, order, conf)
 }
 
 function (self_recv: LookupCustomResolver).go_lookup_mx(ctx: context::Context, name: string) -> ([&MX], Error) {
@@ -1019,10 +998,6 @@ function (self_recv: LookupCustomResolver).go_lookup_mx(ctx: context::Context, n
 
 function (self_recv: LookupCustomResolver).go_lookup_ns(ctx: context::Context, name: string) -> ([&NS], Error) {
     return self_recv.resolver.go_lookup_ns(ctx, name)
-}
-
-function (self_recv: LookupCustomResolver).go_lookup_ptr(ctx: context::Context, addr: string, order: HostLookupOrder, conf: &DnsConfig) -> ([string], Error) {
-    return self_recv.resolver.go_lookup_ptr(ctx, addr, order, conf)
 }
 
 function (self_recv: LookupCustomResolver).go_lookup_srv(ctx: context::Context, service: string, proto: string, name: string) -> (string, [&SRV], Error) {
@@ -1037,26 +1012,6 @@ function (self_recv: LookupCustomResolver).internet_addr_list(ctx: context::Cont
     return self_recv.resolver.internet_addr_list(ctx, net, addr)
 }
 
-function (self_recv: LookupCustomResolver).lookup(ctx: context::Context, name: string, qtype: dnsmessage::Type, conf: &DnsConfig) -> (dnsmessage::Parser, string, Error) {
-    return self_recv.resolver.lookup(ctx, name, qtype, conf)
-}
-
-function (self_recv: LookupCustomResolver).lookup_addr_inner(ctx: context::Context, addr: string) -> ([string], Error) {
-    return self_recv.resolver.lookup_addr_inner(ctx, addr)
-}
-
-function (self_recv: LookupCustomResolver).lookup_cname_inner(ctx: context::Context, name: string) -> (string, Error) {
-    return self_recv.resolver.lookup_cname_inner(ctx, name)
-}
-
-function (self_recv: LookupCustomResolver).lookup_host_inner(ctx: context::Context, host: string) -> ([string], Error) {
-    return self_recv.resolver.lookup_host_inner(ctx, host)
-}
-
-function (self_recv: LookupCustomResolver).lookup_ip_inner(ctx: context::Context, network: string, host: string) -> ([IPAddr], Error) {
-    return self_recv.resolver.lookup_ip_inner(ctx, network, host)
-}
-
 function (self_recv: LookupCustomResolver).lookup_ip_addr_inner(ctx: context::Context, network: string, host: string) -> ([IPAddr], Error) {
     return self_recv.resolver.lookup_ip_addr_inner(ctx, network, host)
 }
@@ -1065,40 +1020,16 @@ function (self_recv: LookupCustomResolver).lookup_ip_addr_list(ctx: context::Con
     return self_recv.resolver.lookup_ip_addr_list(ctx, network, host)
 }
 
-function (self_recv: LookupCustomResolver).lookup_mx_inner(ctx: context::Context, name: string) -> ([&MX], Error) {
-    return self_recv.resolver.lookup_mx_inner(ctx, name)
-}
-
-function (self_recv: LookupCustomResolver).lookup_ns_inner(ctx: context::Context, name: string) -> ([&NS], Error) {
-    return self_recv.resolver.lookup_ns_inner(ctx, name)
-}
-
-function (self_recv: LookupCustomResolver).lookup_port_inner(ctx: context::Context, network: string, service: string) -> (integer, Error) {
-    return self_recv.resolver.lookup_port_inner(ctx, network, service)
-}
-
-function (self_recv: LookupCustomResolver).lookup_srv_inner(ctx: context::Context, service: string, proto: string, name: string) -> (string, [&SRV], Error) {
-    return self_recv.resolver.lookup_srv_inner(ctx, service, proto, name)
-}
-
-function (self_recv: LookupCustomResolver).lookup_txt_inner(ctx: context::Context, name: string) -> ([string], Error) {
-    return self_recv.resolver.lookup_txt_inner(ctx, name)
-}
-
-function (self_recv: LookupCustomResolver).prefer_go() -> boolean {
-    return self_recv.resolver.prefer_go()
+function (self_recv: LookupCustomResolver).prefer_go_inner() -> boolean {
+    return self_recv.resolver.prefer_go_inner()
 }
 
 function (self_recv: LookupCustomResolver).resolve_addr_list(ctx: context::Context, op: string, network: string, addr: string, hint: Addr) -> (AddrList, Error) {
     return self_recv.resolver.resolve_addr_list(ctx, op, network, addr, hint)
 }
 
-function (self_recv: LookupCustomResolver).strict_errors() -> boolean {
-    return self_recv.resolver.strict_errors()
-}
-
-function (self_recv: LookupCustomResolver).try_one_name(ctx: context::Context, cfg: &DnsConfig, name: string, qtype: dnsmessage::Type) -> (dnsmessage::Parser, string, Error) {
-    return self_recv.resolver.try_one_name(ctx, cfg, name, qtype)
+function (self_recv: LookupCustomResolver).strict_errors_inner() -> boolean {
+    return self_recv.resolver.strict_errors_inner()
 }
 
 function (mutable lcr: &LookupCustomResolver).dial() -> (context::Context, string, string) -> (Conn, Error) {
@@ -1115,7 +1046,7 @@ function (mutable lcr: &LookupCustomResolver).dial() -> (context::Context, strin
 export function test_concurrent_prefer_go_resolvers_dial(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("skip on %v", runtime::GOOS)
+            t.skipf("skip on %v", runtime::GOOS)
         }
     }
     testenv::must_have_external_network(t)
@@ -1134,17 +1065,17 @@ export function test_concurrent_prefer_go_resolvers_dial(mutable t: &testing::T)
             defer wg.done()
             let (_, err) = r.lookup_ip_addr(context::background(), "google.com")
             if err != nil {
-                t.common.errorf("lookup failed for resolver %d: %q", index, err)
+                t.errorf("lookup failed for resolver %d: %q", index, err)
             }
         }(resolver.resolver, i) }
     }
     wg.wait()
-    if t.common.failed() {
-        t.common.fail_now()
+    if t.failed() {
+        t.fail_now()
     }
     for (i, resolver) in resolvers {
         if not resolver.dialed {
-            t.common.errorf("custom resolver %d not dialed during lookup", i)
+            t.errorf("custom resolver %d not dialed during lookup", i)
         }
     }
 }
@@ -1168,7 +1099,7 @@ export function test_ip_version(mutable t: &testing::T) {
         {
             let version = ip_version(tt.network)
             if version != tt.version {
-                t.common.errorf("Family for: %s. Expected: %s, Got: %s", tt.network, tt.version as string, version as string)
+                t.errorf("Family for: %s. Expected: %s, Got: %s", tt.network, tt.version as string, version as string)
             }
         }
     }
@@ -1192,7 +1123,7 @@ export function test_lookup_ip_addr_preserves_context_values(mutable t: &testing
             let g = ctx_.value(kv.key)
             let w = kv.value
             if not reflect::deep_equal(g, w) {
-                t.common.errorf("Value lookup:\n\tGot:  %v\n\tWant: %v", g, w)
+                t.errorf("Value lookup:\n\tGot:  %v\n\tWant: %v", g, w)
             }
         }
         return (want_i_ps, nil)
@@ -1202,10 +1133,10 @@ export function test_lookup_ip_addr_preserves_context_values(mutable t: &testing
     for (i, resolver) in resolvers {
         let (got_i_ps, err) = resolver.lookup_ip_addr(ctx, "golang.org")
         if err != nil {
-            t.common.errorf("Resolver #%d: unexpected error: %v", i, err)
+            t.errorf("Resolver #%d: unexpected error: %v", i, err)
         }
         if not reflect::deep_equal(got_i_ps, want_i_ps) {
-            t.common.errorf("#%d: mismatched IPAddr results\n\tGot: %v\n\tWant: %v", i, got_i_ps, want_i_ps)
+            t.errorf("#%d: mismatched IPAddr results\n\tGot: %v\n\tWant: %v", i, got_i_ps, want_i_ps)
         }
     }
 }
@@ -1221,9 +1152,9 @@ export function test_lookup_ip_addr_concurrent_calls_for_networks(mutable t: &te
         ["udp", "golang.org"], ["udp", "golang.org"]
     ]
     let results = {
-        ["udp", "golang.org"]: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }],
-        ["udp4", "golang.org"]: [IPAddr { ip: i_pv4(127, 0, 0, 1) }],
-        ["udp6", "golang.org"]: [IPAddr { ip: i_pv6loopback }],
+        ([string; 2]) { "udp", "golang.org" }: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }],
+        ([string; 2]) { "udp4", "golang.org" }: [IPAddr { ip: i_pv4(127, 0, 0, 1) }],
+        ([string; 2]) { "udp6", "golang.org" }: [IPAddr { ip: i_pv6loopback }],
     }
     let mutable calls = 0 as int32
     let wait_ch = Channel<struct {}>::new()
@@ -1238,7 +1169,7 @@ export function test_lookup_ip_addr_concurrent_calls_for_networks(mutable t: &te
                 return (nil, ctx.err())
             }
         }
-        return (results[[network, host]], nil)
+        return (results[([string; 2]) { network, host }], nil)
     }
     let (ctx, cancel) = context::with_timeout(context::background(), 10 * time::SECOND)
     defer cancel()
@@ -1251,11 +1182,11 @@ export function test_lookup_ip_addr_concurrent_calls_for_networks(mutable t: &te
             defer wg.done()
             let (got_i_ps, err) = default_resolver.lookup_ip_addr_inner(ctx, network, host)
             if err != nil {
-                t.common.errorf("lookupIPAddr(%v, %v): unexpected error: %v", network, host, err)
+                t.errorf("lookupIPAddr(%v, %v): unexpected error: %v", network, host, err)
             }
-            let want_i_ps = results[[network, host]]
+            let want_i_ps = results[([string; 2]) { network, host }]
             if not reflect::deep_equal(got_i_ps, want_i_ps) {
-                t.common.errorf("lookupIPAddr(%v, %v): mismatched IPAddr results\n\tGot: %v\n\tWant: %v", network, host, got_i_ps, want_i_ps)
+                t.errorf("lookupIPAddr(%v, %v): mismatched IPAddr results\n\tGot: %v\n\tWant: %v", network, host, got_i_ps, want_i_ps)
             }
         }() }
     }
@@ -1266,10 +1197,10 @@ export function test_lookup_ip_addr_concurrent_calls_for_networks(mutable t: &te
 export function test_resolver_lookup_ip_with_empty_host(mutable t: &testing::T) {
     let (_, err) = default_resolver.lookup_ip(context::background(), "ip", "")
     if err == nil {
-        t.common.fatal("DefaultResolver.LookupIP for empty host success, want no host error")
+        t.fatal("DefaultResolver.LookupIP for empty host success, want no host error")
     }
     if not strings::has_suffix(err.error(), err_no_such_host.error()) {
-        t.common.fatalf("lookup error = %v, want %v", err, err_no_such_host)
+        t.fatalf("lookup error = %v, want %v", err, err_no_such_host)
     }
 }
 
@@ -1283,14 +1214,14 @@ export function test_with_unexpired_values_preserved(mutable t: &testing::T) {
         let g = ctx.value(key)
         let w = value
         if g != w {
-            t.common.errorf("Lookup before expiry: Got %v Want %v", g, w)
+            t.errorf("Lookup before expiry: Got %v Want %v", g, w)
         }
     }
     cancel()
     {
         let g = ctx.value(key)
         if g != nil {
-            t.common.errorf("Lookup after expiry: Got %v want nil", g)
+            t.errorf("Lookup after expiry: Got %v want nil", g)
         }
     }
 }
@@ -1311,17 +1242,17 @@ export function test_resolver_lookup_ip(mutable t: &testing::T) {
         t.run("implementation: " + impl.name, function(mutable t: &testing::T) {
             let fixup = impl.fn()
             if fixup == nil {
-                t.common.skip("not supported")
+                t.skip("not supported")
             }
             defer fixup()
             for network in ["ip", "ip4", "ip6"] {
                 t.run("network: " + network, function(mutable t: &testing::T) {
                     when {
                         network == "ip4" and not v4_ok => {
-                            t.common.skip("IPv4 is not supported")
+                            t.skip("IPv4 is not supported")
                         }
                         network == "ip6" and not v6_ok => {
-                            t.common.skip("IPv6 is not supported")
+                            t.skip("IPv6 is not supported")
                         }
                     }
                     // google.com has both A and AAAA records.
@@ -1329,7 +1260,7 @@ export function test_resolver_lookup_ip(mutable t: &testing::T) {
                     let (ips, err) = default_resolver.lookup_ip(context::background(), network, HOST)
                     if err != nil {
                         testenv::skip_flaky_net(t)
-                        t.common.fatalf("DefaultResolver.LookupIP(%q, %q): failed with unexpected error: %v", network, HOST, err)
+                        t.fatalf("DefaultResolver.LookupIP(%q, %q): failed with unexpected error: %v", network, HOST, err)
                     }
                     let mutable v4_addrs: [netip::Addr] = nil
                     let mutable v6_addrs: [netip::Addr] = nil
@@ -1343,25 +1274,25 @@ export function test_resolver_lookup_ip(mutable t: &testing::T) {
                                     v6_addrs = v6_addrs.appending(addr)
                                 }
                             } else {
-                                t.common.fatalf("IP=%q is neither IPv4 nor IPv6", ip)
+                                t.fatalf("IP=%q is neither IPv4 nor IPv6", ip)
                             }
                         }
                     }
                     if network == "ip4" or (network == "ip" and v4_ok) {
                         if v4_addrs.length() == 0 {
-                            t.common.errorf("DefaultResolver.LookupIP(%q, %q): no IPv4 addresses", network, HOST)
+                            t.errorf("DefaultResolver.LookupIP(%q, %q): no IPv4 addresses", network, HOST)
                         }
                     }
                     if network == "ip6" or (network == "ip" and v6_ok) {
                         if v6_addrs.length() == 0 {
-                            t.common.errorf("DefaultResolver.LookupIP(%q, %q): no IPv6 addresses", network, HOST)
+                            t.errorf("DefaultResolver.LookupIP(%q, %q): no IPv6 addresses", network, HOST)
                         }
                     }
                     if network == "ip6" and v4_addrs.length() > 0 {
-                        t.common.errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv4 addresses: %v", network, HOST, v4_addrs)
+                        t.errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv4 addresses: %v", network, HOST, v4_addrs)
                     }
                     if network == "ip4" and v6_addrs.length() > 0 {
-                        t.common.errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv6 or IPv4-mapped IPv6 addresses: %v", network, HOST, v6_addrs)
+                        t.errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv6 or IPv4-mapped IPv6 addresses: %v", network, HOST, v6_addrs)
                     }
                 })
             }
@@ -1383,21 +1314,21 @@ export function test_dns_timeout(mutable t: &testing::T) {
     }
     test_hook_lookup_ip = timeout_hook
     let check_err = function(err: Error) {
-        t.common.helper()
+        t.helper()
         if err == nil {
-            t.common.error("expected an error")
+            t.error("expected an error")
         } else {
             {
                 let (mutable dnserr, ok) = try_as<&DNSError>(err)
                 if not ok {
-                    t.common.errorf("got error type %T, want %T", err, nil as &DNSError)
+                    t.errorf("got error type %T, want %T", err, nil as &DNSError)
                 } else if not dnserr.is_timeout {
-                    t.common.errorf("got error %#v, want IsTimeout == true", dnserr)
+                    t.errorf("got error %#v, want IsTimeout == true", dnserr)
                 } else {
                     {
                         let is_timeout = dnserr.timeout()
                         if not is_timeout {
-                            t.common.errorf("got err.Timeout() == %t, want true", is_timeout)
+                            t.errorf("got err.Timeout() == %t, want true", is_timeout)
                         }
                     }
                 }
@@ -1444,7 +1375,7 @@ export function test_dns_timeout(mutable t: &testing::T) {
 
 export function test_lookup_no_data(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("not supported on plan9")
+        t.skip("not supported on plan9")
     }
     must_have_external_network(t)
     test_lookup_no_data_inner(t, "default resolver")
@@ -1463,7 +1394,7 @@ function test_lookup_no_data_inner(mutable t: &testing::T, prefix: string) {
     loop {
         let (_, err) = lookup_host("golang.rsc.io.")
         if err == nil {
-            t.common.errorf("%v: unexpected success", prefix)
+            t.errorf("%v: unexpected success", prefix)
             return
         }
         let (dns_err, ok) = errors::as_type<&DNSError>(err)
@@ -1471,11 +1402,11 @@ function test_lookup_no_data_inner(mutable t: &testing::T, prefix: string) {
             let mutable succeeded = true
             if not dns_err.is_not_found {
                 succeeded = false
-                t.common.logf("%v: IsNotFound is set to false", prefix)
+                t.logf("%v: IsNotFound is set to false", prefix)
             }
             if dns_err.err != err_no_such_host.error() {
                 succeeded = false
-                t.common.logf("%v: error message is not equal to: %v", prefix, err_no_such_host.error())
+                t.logf("%v: error message is not equal to: %v", prefix, err_no_such_host.error())
             }
             if succeeded {
                 return
@@ -1484,12 +1415,12 @@ function test_lookup_no_data_inner(mutable t: &testing::T, prefix: string) {
         testenv::skip_flaky_net(t)
         if attempts < backoff_duration.length() {
             let dur = backoff_duration[attempts]
-            t.common.logf("%v: backoff %v after failure %v\n", prefix, dur, err)
+            t.logf("%v: backoff %v after failure %v\n", prefix, dur, err)
             time::sleep(dur)
             attempts += 1
             continue
         }
-        t.common.errorf("%v: unexpected error: %v", prefix, err)
+        t.errorf("%v: unexpected error: %v", prefix, err)
         return
     }
 }
@@ -1500,7 +1431,7 @@ export function test_lookup_port_not_found(t: &testing::T) {
         {
             let (dns_err, ok) = errors::as_type<&DNSError>(err)
             if not ok or not dns_err.is_not_found {
-                t.common.fatalf("unexpected error: %v", err)
+                t.fatalf("unexpected error: %v", err)
             }
         }
     })
@@ -1521,7 +1452,7 @@ export function test_lookup_port_different_network(t: &testing::T) {
         {
             let (dns_err, ok) = errors::as_type<&DNSError>(err)
             if not ok or not dns_err.is_not_found {
-                t.common.fatalf("unexpected error: %v", err)
+                t.fatalf("unexpected error: %v", err)
             }
         }
     })
@@ -1531,7 +1462,7 @@ export function test_lookup_port_empty_network_string(t: &testing::T) {
     all_resolvers(t, function(mutable t: &testing::T) {
         let (_, err) = lookup_port("", tcp_only_service)
         if err != nil {
-            t.common.fatalf("unexpected error: %v", err)
+            t.fatalf("unexpected error: %v", err)
         }
     })
 }
@@ -1540,7 +1471,7 @@ export function test_lookup_port_ip_network_string(t: &testing::T) {
     all_resolvers(t, function(mutable t: &testing::T) {
         let (_, err) = lookup_port("ip", tcp_only_service)
         if err != nil {
-            t.common.fatalf("unexpected error: %v", err)
+            t.fatalf("unexpected error: %v", err)
         }
     })
 }
@@ -1587,7 +1518,7 @@ export function test_lookup_no_such_host(mutable t: &testing::T) {
                 loop {
                     let err = v.query()
                     if err == nil {
-                        t.common.errorf("unexpected success")
+                        t.errorf("unexpected success")
                         return
                     }
                     {
@@ -1596,11 +1527,11 @@ export function test_lookup_no_such_host(mutable t: &testing::T) {
                             let mutable succeeded = true
                             if not dns_err.is_not_found {
                                 succeeded = false
-                                t.common.log("IsNotFound is set to false")
+                                t.log("IsNotFound is set to false")
                             }
                             if dns_err.err != err_no_such_host.error() {
                                 succeeded = false
-                                t.common.logf("error message is not equal to: %v", err_no_such_host.error())
+                                t.logf("error message is not equal to: %v", err_no_such_host.error())
                             }
                             if succeeded {
                                 return
@@ -1610,12 +1541,12 @@ export function test_lookup_no_such_host(mutable t: &testing::T) {
                     testenv::skip_flaky_net(t)
                     if attempts < backoff_duration.length() {
                         let dur = backoff_duration[attempts]
-                        t.common.logf("backoff %v after failure %v\n", dur, err)
+                        t.logf("backoff %v after failure %v\n", dur, err)
                         time::sleep(dur)
                         attempts += 1
                         continue
                     }
-                    t.common.errorf("unexpected error: %v", err)
+                    t.errorf("unexpected error: %v", err)
                     return
                 }
             })
@@ -1625,7 +1556,7 @@ export function test_lookup_no_such_host(mutable t: &testing::T) {
 
 export function test_dns_error_unwrap(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("skipping on plan9")
+        t.skip("skipping on plan9")
     }
     let mutable r_deadline_excceeded = &Resolver { prefer_go: true, dial: function(ctx: context::Context, network: string, address: string) -> (Conn, Error) {
         return (nil, context::deadline_exceeded)
@@ -1635,16 +1566,16 @@ export function test_dns_error_unwrap(mutable t: &testing::T) {
     } }
     let (_, mutable err) = r_deadline_excceeded.lookup_host(context::background(), "test.go.dev")
     if not errors::is(err, context::deadline_exceeded) {
-        t.common.errorf("errors.Is(err, context.DeadlineExceeded) = false; want = true")
+        t.errorf("errors.Is(err, context.DeadlineExceeded) = false; want = true")
     }
     (_, err) = r_cancelled.lookup_host(context::background(), "test.go.dev")
     if not errors::is(err, context::canceled) {
-        t.common.errorf("errors.Is(err, context.Canceled) = false; want = true")
+        t.errorf("errors.Is(err, context.Canceled) = false; want = true")
     }
     let (ctx, cancel) = context::with_cancel(context::background())
     cancel()
     (_, err) = go_resolver.lookup_host(ctx, "text.go.dev")
     if not errors::is(err, context::canceled) {
-        t.common.errorf("errors.Is(err, context.Canceled) = false; want = true")
+        t.errorf("errors.Is(err, context.Canceled) = false; want = true")
     }
 }

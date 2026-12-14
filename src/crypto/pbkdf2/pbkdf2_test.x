@@ -106,10 +106,10 @@ function test_hash(mutable t: &testing::T, h: () -> hash::Hash, hash_name: strin
     for (i, v) in vectors {
         let (o, err) = pbkdf2::key(h, v.password, v.salt as [byte], v.iter, v.output.length())
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         if not bytes::equal(o, v.output) {
-            t.common.errorf("%s %d: expected %x, got %x", hash_name, i, v.output, o)
+            t.errorf("%s %d: expected %x, got %x", hash_name, i, v.output, o)
         }
     }
 }
@@ -122,7 +122,7 @@ export function test_with_hmacsha256(t: &testing::T) {
     test_hash(t, sha256::new, "SHA256", sha256_test_vectors)
 }
 
-let mutable sink: uint8 = 0
+let mutable sink: uint8
 
 function benchmark(mutable b: &testing::B, h: () -> hash::Hash) {
     let mutable err: Error = nil
@@ -133,7 +133,7 @@ function benchmark(mutable b: &testing::B, h: () -> hash::Hash) {
         while i < b.n {
             (password, err) = pbkdf2::key(h, password as string, salt, 4096, password.length())
             if err != nil {
-                b.common.error(err)
+                b.error(err)
             }
             i += 1
         }
@@ -151,58 +151,58 @@ export function benchmark_hmacsha256(b: &testing::B) {
 
 export function test_pbkdf2_service_indicator(mutable t: &testing::T) {
     if boring::ENABLED {
-        t.common.skip("in BoringCrypto mode PBKDF2 is not from the Go FIPS module")
+        t.skip("in BoringCrypto mode PBKDF2 is not from the Go FIPS module")
     }
     let good_salt: [byte] = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10]
     fips140::reset_service_indicator()
     let (_, mutable err) = pbkdf2::key(sha256::new, "password", good_salt, 1, 32)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if not fips140::service_indicator() {
-        t.common.error("FIPS service indicator should be set")
+        t.error("FIPS service indicator should be set")
     }
     fips140::reset_service_indicator()
     (_, err) = pbkdf2::key(sha256::new, "password", good_salt[..<8], 1, 32)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if fips140::service_indicator() {
-        t.common.error("FIPS service indicator should not be set")
+        t.error("FIPS service indicator should not be set")
     }
     fips140::reset_service_indicator()
     (_, err) = pbkdf2::key(sha256::new, "password", good_salt, 1, 10)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if fips140::service_indicator() {
-        t.common.error("FIPS service indicator should not be set")
+        t.error("FIPS service indicator should not be set")
     }
 }
 
 export function test_max_key_length(mutable t: &testing::T) {
     let mutable key_size = ((1 << 63) - 1) as int64
     if key_size as integer as int64 != key_size {
-        t.common.skip("cannot be replicated on platforms where int is 31 bits")
+        t.skip("cannot be replicated on platforms where int is 31 bits")
     }
     let (_, mutable err) = pbkdf2::key(sha256::new, "password", "salt" as [byte], 1, key_size as integer)
     if err == nil {
-        t.common.fatal("expected pbkdf2.Key to fail with extremely large keyLength")
+        t.fatal("expected pbkdf2.Key to fail with extremely large keyLength")
     }
     key_size = (((1 << 32) - 1) as int64) * (sha256::SIZE + 1)
     (_, err) = pbkdf2::key(sha256::new, "password", "salt" as [byte], 1, key_size as integer)
     if err == nil {
-        t.common.fatal("expected pbkdf2.Key to fail with extremely large keyLength")
+        t.fatal("expected pbkdf2.Key to fail with extremely large keyLength")
     }
 }
 
 export function test_zero_key_length(mutable t: &testing::T) {
     let (_, mutable err) = pbkdf2::key(sha256::new, "password", "salt" as [byte], 1, 0)
     if err == nil {
-        t.common.fatal("expected pbkdf2.Key to fail with zero keyLength")
+        t.fatal("expected pbkdf2.Key to fail with zero keyLength")
     }
     (_, err) = pbkdf2::key(sha256::new, "password", "salt" as [byte], 1, -1)
     if err == nil {
-        t.common.fatal("expected pbkdf2.Key to fail with negative keyLength")
+        t.fatal("expected pbkdf2.Key to fail with negative keyLength")
     }
 }

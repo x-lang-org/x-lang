@@ -15,7 +15,7 @@ import os.exec
 import testing
 import text.template
 
-let flag_fix = flag::bool("fix", false, "if true, fix out-of-date generated files")
+let flag_fix = flag::bool_val("fix", false, "if true, fix out-of-date generated files")
 
 // test_generated verifies that zosarch.go is up to date,
 // or regenerates it if the -fix flag is set.
@@ -28,10 +28,10 @@ export function test_generated(mutable t: &testing::T) {
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
             if ok and ee.stderr.length() > 0 {
-                t.common.logf("stderr:\n%s", ee.stderr)
+                t.logf("stderr:\n%s", ee.stderr)
             }
         }
-        t.common.fatalf("%v: %v", cmd, err)
+        t.fatalf("%v: %v", cmd, err)
     }
     struct ListEntry {
         export goos: string,
@@ -44,28 +44,28 @@ export function test_generated(mutable t: &testing::T) {
     {
         let err = json::unmarshal(out, &entries)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable tmpl_out = &bytes::Buffer {}
     let mutable tmpl = template::must(template::new("zosarch").parse(ZOSARCH_TMPL))
     err = tmpl.execute(tmpl_out, entries)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     cmd = testenv::command(t, "gofmt")
     cmd.stdin = bytes::new_reader(tmpl_out.bytes())
     let mutable want: [byte] = nil
     (want, err) = cmd.output()
     if err != nil {
-        t.common.logf("stdin:\n%s", tmpl_out.bytes())
+        t.logf("stdin:\n%s", tmpl_out.bytes())
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
             if ok and ee.stderr.length() > 0 {
-                t.common.logf("stderr:\n%s", ee.stderr)
+                t.logf("stderr:\n%s", ee.stderr)
             }
         }
-        t.common.fatalf("%v: %v", cmd, err)
+        t.fatalf("%v: %v", cmd, err)
     }
     let mutable got: [byte] = nil
     (got, err) = os::read_file("zosarch.go")
@@ -74,16 +74,16 @@ export function test_generated(mutable t: &testing::T) {
     }
     if not (*flag_fix) {
         if err != nil {
-            t.common.log(err)
+            t.log(err)
         } else {
-            t.common.logf("diff:\n%s", diff::diff("zosarch.go", got, "want", want))
+            t.logf("diff:\n%s", diff::diff("zosarch.go", got, "want", want))
         }
-        t.common.fatalf("zosarch.go is missing or out of date; to regenerate, run\ngo generate internal/platform")
+        t.fatalf("zosarch.go is missing or out of date; to regenerate, run\ngo generate internal/platform")
     }
     {
         let err = os::write_file("zosarch.go", want, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }

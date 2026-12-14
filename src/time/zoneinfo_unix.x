@@ -11,12 +11,15 @@
 module time
 
 import syscall
+import unsafe as _
 
+//go:linkname platform_zone_sources time.platformZoneSources
 // Many systems use /usr/share/zoneinfo, Solaris 2 has
 // /usr/share/lib/zoneinfo, IRIX 6 has /usr/lib/locale/TZ,
 // NixOS has /etc/zoneinfo.
 let platform_zone_sources = ["/usr/share/zoneinfo/", "/usr/share/lib/zoneinfo/", "/usr/lib/locale/TZ/", "/etc/zoneinfo"]
 
+//go:linkname init_local time.initLocal
 function init_local() {
     let (mutable tz, ok) = syscall::getenv("TZ")
     when {

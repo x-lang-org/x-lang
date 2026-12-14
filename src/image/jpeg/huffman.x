@@ -19,11 +19,11 @@ const LUT_SIZE = 8
 // Huffman is a Huffman decoder, specified in section C.
 struct Huffman {
     n_codes: int32,
-    lut: [uint16; 256],
-    vals: [uint8; 256],
-    min_codes: [int32; 16],
-    max_codes: [int32; 16],
-    vals_indices: [int32; 16],
+    lut: [uint16; 1 << LUT_SIZE],
+    vals: [uint8; MAX_N_CODES],
+    min_codes: [int32; MAX_CODE_LENGTH],
+    max_codes: [int32; MAX_CODE_LENGTH],
+    vals_indices: [int32; MAX_CODE_LENGTH],
 }
 
 // err_short_huffman_data means that an unexpected EOF occurred while decoding
@@ -107,7 +107,7 @@ function (mutable d: &Decoder).process_dht(mutable n: integer) -> Error {
         }
         let mutable h = &d.huff[tc][th]
         h.n_codes = 0
-        let mutable n_codes: [int32; 16] = ([int32; 16])::zero()
+        let mutable n_codes: [int32; MAX_CODE_LENGTH] = ([int32; 16])::zero()
         for i in 0..<n_codes.length() {
             n_codes[i] = d.tmp[i + 1] as int32
             h.n_codes += n_codes[i]

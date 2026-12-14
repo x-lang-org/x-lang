@@ -12,7 +12,9 @@ import math.rand.v2 as rand
 import runtime
 import strings
 import testing
+import unsafe as _
 
+//go:linkname cmp_tests math/big.cmpTests
 let cmp_tests: [struct { x: Nat, y: Nat, r: integer }] = [
     struct { x: Nat, y: Nat, r: integer } { x: nil, y: nil, r: 0 },
     struct { x: Nat, y: Nat, r: integer } { x: nil, y: nil as Nat, r: 0 },
@@ -30,11 +32,12 @@ let cmp_tests: [struct { x: Nat, y: Nat, r: integer }] = [
     struct { x: Nat, y: Nat, r: integer } { x: [34986, 41, 105, 1957], y: [56, 7458, 104, 1957], r: 1 }
 ]
 
+//go:linkname test_cmp math/big.TestCmp
 export function test_cmp(mutable t: &testing::T) {
     for (i, a) in cmp_tests {
         let r = a.x.cmp(a.y)
         if r != a.r {
-            t.common.errorf("#%d got r = %v; want %v", i, r, a.r)
+            t.errorf("#%d got r = %v; want %v", i, r, a.r)
         }
     }
 }
@@ -49,6 +52,7 @@ struct ArgNN {
     y: Nat,
 }
 
+//go:linkname sum_nn math/big.sumNN
 let sum_nn: [ArgNN] = [
     ArgNN {}, ArgNN { z: [1], x: nil, y: [1] },
     ArgNN { z: [1111111110], x: [123456789], y: [987654321] },
@@ -57,6 +61,7 @@ let sum_nn: [ArgNN] = [
     ArgNN { z: [0, 0, 0, 1], x: [0, 0, M], y: [0, 0, 1] }
 ]
 
+//go:linkname prod_nn math/big.prodNN
 let prod_nn = prod_tests().extend(prod_nn_extra)
 
 function permute<E>(x: [E]) {
@@ -67,6 +72,7 @@ function permute<E>(x: [E]) {
     x.copy_from(out)
 }
 
+//go:linkname test_mul_inner math/big.testMul
 // test_mul_inner returns the product of x and y using the grade-school algorithm,
 // as a reference implementation.
 function test_mul_inner(x: Nat, y: Nat) -> Nat {
@@ -89,6 +95,7 @@ function test_mul_inner(x: Nat, y: Nat) -> Nat {
     return z.norm()
 }
 
+//go:linkname prod_tests math/big.prodTests
 function prod_tests() -> [ArgNN] {
     let mutable tests: [ArgNN] = nil
     for size in 0..<10 {
@@ -124,6 +131,7 @@ function prod_tests() -> [ArgNN] {
     return tests
 }
 
+//go:linkname prod_nn_extra math/big.prodNNExtra
 let prod_nn_extra: [ArgNN] = [
     ArgNN { z: nil, x: [991], y: nil }, ArgNN { z: [991], x: [991], y: [1] },
     ArgNN { z: [991 * 991], x: [991], y: [991] },
@@ -142,6 +150,7 @@ let prod_nn_extra: [ArgNN] = [
     ArgNN { z: nat_from_string(strings::repeat("1", 20000)), x: nat_from_string("1" + strings::repeat("0", 9999) + "1"), y: nat_from_string(strings::repeat("1", 10000)) }
 ]
 
+//go:linkname nat_from_string math/big.natFromString
 function nat_from_string(s: string) -> Nat {
     let (x, _, _, err) = (nil as Nat).scan(strings::new_reader(s), 0, false)
     if err != nil {
@@ -150,40 +159,44 @@ function nat_from_string(s: string) -> Nat {
     return x
 }
 
+//go:linkname test_set math/big.TestSet
 export function test_set(mutable t: &testing::T) {
     for a in sum_nn {
         let z = (nil as Nat).set(a.z)
         if z.cmp(a.z) != 0 {
-            t.common.errorf("got z = %v; want %v", z, a.z)
+            t.errorf("got z = %v; want %v", z, a.z)
         }
     }
 }
 
+//go:linkname test_fun_nn math/big.testFunNN
 function test_fun_nn(mutable t: &testing::T, msg: string, f: FunNN, a: ArgNN) {
     let z = f(nil, a.x, a.y)
     if z.cmp(a.z) != 0 {
-        t.common.errorf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z)
+        t.errorf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z)
     }
 }
 
+//go:linkname test_fun_snn math/big.testFunSNN
 function test_fun_snn(mutable t: &testing::T, msg: string, f: FunSNN, a: ArgNN) {
-    t.common.helper()
+    t.helper()
     let mutable stk = get_stack()
     defer stk.free()
     let z = f(nil, stk, a.x, a.y)
     if z.cmp(a.z) != 0 {
-        t.common.fatalf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z)
+        t.fatalf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z)
     }
 }
 
 function set_during_test<V>(mutable t: &testing::T, mutable p: &V, v: V) {
     let old = *p
     *p = v
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         *p = old
     })
 }
 
+//go:linkname test_add math/big.TestAdd
 export function test_add(t: &testing::T) {
     for a in sum_nn {
         test_fun_nn(t, "add", Nat::add, a)
@@ -192,6 +205,7 @@ export function test_add(t: &testing::T) {
     }
 }
 
+//go:linkname test_sub math/big.TestSub
 export function test_sub(t: &testing::T) {
     for a in sum_nn {
         (a.x, a.z) = (a.z, a.x)
@@ -201,6 +215,7 @@ export function test_sub(t: &testing::T) {
     }
 }
 
+//go:linkname test_nat_mul math/big.TestNatMul
 export function test_nat_mul(mutable t: &testing::T) {
     t.run("Basic", function(t: &testing::T) {
         set_during_test(t, &karatsuba_threshold, 1e9)
@@ -230,6 +245,7 @@ export function test_nat_mul(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_sqr math/big.testSqr
 function test_sqr(mutable t: &testing::T, x: Nat) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -238,10 +254,11 @@ function test_sqr(mutable t: &testing::T, x: Nat) {
     got = got.sqr(stk, x)
     want = want.mul(stk, x, x)
     if got.cmp(want) != 0 {
-        t.common.errorf("basicSqr(%v), got %v, want %v", x, got, want)
+        t.errorf("basicSqr(%v), got %v, want %v", x, got, want)
     }
 }
 
+//go:linkname test_nat_sqr math/big.TestNatSqr
 export function test_nat_sqr(mutable t: &testing::T) {
     t.run("Basic", function(t: &testing::T) {
         set_during_test(t, &basic_sqr_threshold, 0)
@@ -273,6 +290,7 @@ export function test_nat_sqr(mutable t: &testing::T) {
     })
 }
 
+//go:linkname mul_ranges_n math/big.mulRangesN
 let mul_ranges_n: [struct { a: uint64, b: uint64, prod: string }] = [
     struct { a: uint64, b: uint64, prod: string } { a: 0, b: 0, prod: "0" },
     struct { a: uint64, b: uint64, prod: string } { a: 1, b: 1, prod: "1" },
@@ -292,17 +310,19 @@ let mul_ranges_n: [struct { a: uint64, b: uint64, prod: string }] = [
     struct { a: uint64, b: uint64, prod: string } { a: math::MAX_UINT64 - 3, b: math::MAX_UINT64, prod: "115792089237316195360799967654821100226821973275796746098729803619699194331160" }
 ]
 
+//go:linkname test_mul_range_n math/big.TestMulRangeN
 export function test_mul_range_n(mutable t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
     for (i, r) in mul_ranges_n {
         let prod = (nil as Nat).mul_range(stk, r.a, r.b).utoa(10) as string
         if prod != r.prod {
-            t.common.errorf("#%d: got %s; want %s", i, prod, r.prod)
+            t.errorf("#%d: got %s; want %s", i, prod, r.prod)
         }
     }
 }
 
+//go:linkname alloc_bytes math/big.allocBytes
 // alloc_bytes returns the number of bytes allocated by invoking f.
 function alloc_bytes(f: () -> unit) -> uint64 {
     let mutable stats = runtime::MemStats {}
@@ -313,6 +333,7 @@ function alloc_bytes(f: () -> unit) -> uint64 {
     return stats.total_alloc - t
 }
 
+//go:linkname test_mul_unbalanced math/big.TestMulUnbalanced
 // test_mul_unbalanced tests that multiplying numbers of different lengths
 // does not cause deep recursion and in turn allocate too much memory.
 // Test case for issue 3807.
@@ -329,11 +350,12 @@ export function test_mul_unbalanced(mutable t: &testing::T) {
     {
         let ratio = alloc_size / (input_size as uint64)
         if ratio > 10 {
-            t.common.errorf("multiplication uses too much memory (%d > %d times the size of inputs)", alloc_size, ratio)
+            t.errorf("multiplication uses too much memory (%d > %d times the size of inputs)", alloc_size, ratio)
         }
     }
 }
 
+//go:linkname rnd_nat math/big.rndNat
 // rnd_nat returns a random nat value >= 0 of (usually) n words in length.
 // In extremely unlikely cases it may be smaller than n words if the top-
 // most words are 0.
@@ -341,6 +363,7 @@ function rnd_nat(n: integer) -> Nat {
     return (rnd_v(n) as Nat).norm()
 }
 
+//go:linkname rnd_nat1 math/big.rndNat1
 // rnd_nat1 is like rndNat but the result is guaranteed to be > 0.
 function rnd_nat1(n: integer) -> Nat {
     let x = (rnd_v(n) as Nat).norm()
@@ -350,6 +373,7 @@ function rnd_nat1(n: integer) -> Nat {
     return x
 }
 
+//go:linkname benchmark_nat_mul_inner math/big.benchmarkNatMul
 function benchmark_nat_mul_inner(mutable b: &testing::B, nwords: integer) {
     let x = rnd_nat(nwords)
     let y = rnd_nat(nwords)
@@ -365,8 +389,10 @@ function benchmark_nat_mul_inner(mutable b: &testing::B, nwords: integer) {
     }
 }
 
+//go:linkname mul_bench_sizes math/big.mulBenchSizes
 let mul_bench_sizes = [10, 100, 1000, 10000, 100000]
 
+//go:linkname benchmark_nat_mul math/big.BenchmarkNatMul
 export function benchmark_nat_mul(mutable b: &testing::B) {
     for n in mul_bench_sizes {
         if is_race_builder and n > 1e3 {
@@ -378,13 +404,14 @@ export function benchmark_nat_mul(mutable b: &testing::B) {
     }
 }
 
+//go:linkname test_nlz math/big.TestNLZ
 export function test_nlz(mutable t: &testing::T) {
     let mutable x: Word = B >> 1
     {
         let mutable i = 0
         while i <= W {
             if nlz(x) as integer != i {
-                t.common.errorf("failed at %x: got %d want %d", x, nlz(x), i)
+                t.errorf("failed at %x: got %d want %d", x, nlz(x), i)
             }
             x >>= 1
             i += 1
@@ -398,6 +425,7 @@ struct ShiftTest {
     out: Nat,
 }
 
+//go:linkname left_shift_tests math/big.leftShiftTests
 let left_shift_tests: [ShiftTest] = [
     ShiftTest { in: nil, shift: 0, out: nil }, ShiftTest { in: nil, shift: 1, out: nil },
     ShiftTest { in: nat_one, shift: 0, out: nat_one },
@@ -406,19 +434,21 @@ let left_shift_tests: [ShiftTest] = [
     ShiftTest { in: [1 << (W - 1), 0], shift: 1, out: [0, 1] }
 ]
 
+//go:linkname test_shift_left math/big.TestShiftLeft
 export function test_shift_left(mutable t: &testing::T) {
     for (i, test) in left_shift_tests {
         let mutable z: Nat = nil
         z = z.lsh(test.in, test.shift)
         for (j, d) in test.out {
             if j >= z.length() or z[j] != d {
-                t.common.errorf("#%d: got: %v want: %v", i, z, test.out)
+                t.errorf("#%d: got: %v want: %v", i, z, test.out)
                 break
             }
         }
     }
 }
 
+//go:linkname right_shift_tests math/big.rightShiftTests
 let right_shift_tests: [ShiftTest] = [
     ShiftTest { in: nil, shift: 0, out: nil }, ShiftTest { in: nil, shift: 1, out: nil },
     ShiftTest { in: nat_one, shift: 0, out: nat_one },
@@ -428,19 +458,21 @@ let right_shift_tests: [ShiftTest] = [
     ShiftTest { in: [2, 1, 1], shift: 1, out: [(1 << (W - 1)) + 1, 1 << (W - 1)] }
 ]
 
+//go:linkname test_shift_right math/big.TestShiftRight
 export function test_shift_right(mutable t: &testing::T) {
     for (i, test) in right_shift_tests {
         let mutable z: Nat = nil
         z = z.rsh(test.in, test.shift)
         for (j, d) in test.out {
             if j >= z.length() or z[j] != d {
-                t.common.errorf("#%d: got: %v want: %v", i, z, test.out)
+                t.errorf("#%d: got: %v want: %v", i, z, test.out)
                 break
             }
         }
     }
 }
 
+//go:linkname benchmark_zero_shifts math/big.BenchmarkZeroShifts
 export function benchmark_zero_shifts(mutable b: &testing::B) {
     let x = rnd_nat(800)
     b.run("Lsh", function(b: &testing::B) {
@@ -489,10 +521,13 @@ struct ModWTest {
     out: string,
 }
 
+//go:linkname mod_w_tests32 math/big.modWTests32
 let mod_w_tests32: [ModWTest] = [ModWTest { in: "23492635982634928349238759823742", dividend: "252341", out: "220170" }]
 
+//go:linkname mod_w_tests64 math/big.modWTests64
 let mod_w_tests64: [ModWTest] = [ModWTest { in: "6527895462947293856291561095690465243862946", dividend: "524326975699234", out: "375066989628668" }]
 
+//go:linkname run_mod_w_tests math/big.runModWTests
 function run_mod_w_tests(mutable t: &testing::T, tests: [ModWTest]) {
     for (i, test) in tests {
         let (in, _) = (&Int {}).set_string(test.in, 10)
@@ -500,11 +535,12 @@ function run_mod_w_tests(mutable t: &testing::T, tests: [ModWTest]) {
         let (out, _) = (&Int {}).set_string(test.out, 10)
         let r = in.abs_field.mod_w(d.abs_field[0])
         if r != out.abs_field[0] {
-            t.common.errorf("#%d failed: got %d want %s", i, r, out)
+            t.errorf("#%d failed: got %d want %s", i, r, out)
         }
     }
 }
 
+//go:linkname test_mod_w math/big.TestModW
 export function test_mod_w(t: &testing::T) {
     if W >= 32 {
         run_mod_w_tests(t, mod_w_tests32)
@@ -514,6 +550,7 @@ export function test_mod_w(t: &testing::T) {
     }
 }
 
+//go:linkname montgomery_tests math/big.montgomeryTests
 let montgomery_tests: [struct { x: string, y: string, m: string, k0: uint64, out32: string, out64: string }] = [struct { x: string, y: string, m: string, k0: uint64, out32: string, out64: string } {
     x: "0xffffffffffffffffffffffffffffffffffffffffffffffffe",
     y: "0xffffffffffffffffffffffffffffffffffffffffffffffffe",
@@ -572,6 +609,7 @@ let montgomery_tests: [struct { x: string, y: string, m: string, k0: uint64, out
     out64: "0x92fcad4b5c0d52f451aec609b15da8e5e5626c4eaa88723bdeac9d25ca9b961269400410ca208a16af9c2fb07d799c32fe2f3cc5422f9711078d51a3797eb18e691295293284d8f5e69caf6decddfe1df6",
 }]
 
+//go:linkname test_montgomery math/big.TestMontgomery
 export function test_montgomery(mutable t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -589,11 +627,11 @@ export function test_montgomery(mutable t: &testing::T) {
         }
         if x.cmp(m) > 0 {
             let (_, r) = (nil as Nat).div(stk, nil, x, m)
-            t.common.errorf("#%d: x > m (0x%s > 0x%s; use 0x%s)", i, x.utoa(16), m.utoa(16), r.utoa(16))
+            t.errorf("#%d: x > m (0x%s > 0x%s; use 0x%s)", i, x.utoa(16), m.utoa(16), r.utoa(16))
         }
         if y.cmp(m) > 0 {
             let (_, r) = (nil as Nat).div(stk, nil, x, m)
-            t.common.errorf("#%d: y > m (0x%s > 0x%s; use 0x%s)", i, y.utoa(16), m.utoa(16), r.utoa(16))
+            t.errorf("#%d: y > m (0x%s > 0x%s; use 0x%s)", i, y.utoa(16), m.utoa(16), r.utoa(16))
         }
         let mutable out: Nat = nil
         if W == 32 {
@@ -606,23 +644,24 @@ export function test_montgomery(mutable t: &testing::T) {
         let mi = &Int { abs_field: m }
         let p = (&Int {}).mod((&Int {}).mul(xi, (&Int {}).mul(yi, (&Int {}).mod_inverse((&Int {}).lsh(one, (m.length() as uint) * W), mi))), mi)
         if out.cmp(p.abs_field.norm()) != 0 {
-            t.common.errorf("#%d: out in table=0x%s, computed=0x%s", i, out.utoa(16), p.abs_field.norm().utoa(16))
+            t.errorf("#%d: out in table=0x%s, computed=0x%s", i, out.utoa(16), p.abs_field.norm().utoa(16))
         }
         let mutable k = (&Int {}).mod(&Int { abs_field: m }, b)
         k = (&Int {}).sub(b, k)
         k = (&Int {}).mod(k, b)
         let k0 = (&Int {}).mod_inverse(k, b).uint64() as Word
         if k0 != test.k0 as Word {
-            t.common.errorf("#%d: k0 in table=%#x, computed=%#x\n", i, test.k0, k0)
+            t.errorf("#%d: k0 in table=%#x, computed=%#x\n", i, test.k0, k0)
         }
         let mutable z = (nil as Nat).montgomery(x, y, m, k0, m.length())
         z = z.norm()
         if z.cmp(out) != 0 {
-            t.common.errorf("#%d: got 0x%s want 0x%s", i, z.utoa(16), out.utoa(16))
+            t.errorf("#%d: got 0x%s want 0x%s", i, z.utoa(16), out.utoa(16))
         }
     }
 }
 
+//go:linkname exp_nn_tests math/big.expNNTests
 let exp_nn_tests: [struct { x: string, y: string, m: string, out: string }] = [struct { x: string, y: string, m: string, out: string } { x: "0", y: "0", m: "0", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "0", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "1", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "2", y: "1", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "2", y: "2", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "10", y: "100000000000", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } {
     x: "0x8000000000000000",
     y: "2",
@@ -655,6 +694,7 @@ let exp_nn_tests: [struct { x: string, y: string, m: string, out: string }] = [s
     out: "0xa3f94c08b0b90e87af637cacc9383f7ea032352b8961fc036a52b659b6c9b33491b335ffd74c927f64ddd62cfca0001",
 }]
 
+//go:linkname test_exp_nn math/big.TestExpNN
 export function test_exp_nn(mutable t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -668,11 +708,12 @@ export function test_exp_nn(mutable t: &testing::T) {
         }
         let z = (nil as Nat).exp_nn(stk, x, y, m, false)
         if z.cmp(out) != 0 {
-            t.common.errorf("#%d got %s want %s", i, z.utoa(10), out.utoa(10))
+            t.errorf("#%d got %s want %s", i, z.utoa(10), out.utoa(10))
         }
     }
 }
 
+//go:linkname fuzz_exp_mont math/big.FuzzExpMont
 export function fuzz_exp_mont(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, x1: uint, x2: uint, x3: uint, y1: uint, y2: uint, y3: uint, m1: uint, m2: uint, m3: uint) {
         if m1 == 0 and m2 == 0 and m3 == 0 {
@@ -684,11 +725,12 @@ export function fuzz_exp_mont(mutable f: &testing::F) {
         let mutable out = (&Int {}).exp(x, y, m)
         let want = (&Int {}).exp_slow(x, y, m)
         if out.cmp(want) != 0 {
-            t.common.errorf("x = %#x\ny=%#x\nz=%#x\nout=%#x\nwant=%#x\ndc: 16o 16i %X %X %X |p", x, y, m, out, want, x, y, m)
+            t.errorf("x = %#x\ny=%#x\nz=%#x\nout=%#x\nwant=%#x\ndc: 16o 16i %X %X %X |p", x, y, m, out, want, x, y, m)
         }
     })
 }
 
+//go:linkname benchmark_exp3_power math/big.BenchmarkExp3Power
 export function benchmark_exp3_power(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -730,21 +772,24 @@ function fibo(n: integer) -> Nat {
     return f1
 }
 
+//go:linkname fibo_nums math/big.fiboNums
 let fibo_nums = [
     "0", "55", "6765", "832040", "102334155", "12586269025", "1548008755920",
     "190392490709135", "23416728348467685", "2880067194370816120", "354224848179261915075"
 ]
 
+//go:linkname test_fibo math/big.TestFibo
 export function test_fibo(mutable t: &testing::T) {
     for (i, want) in fibo_nums {
         let n = i * 10
         let got = fibo(n).utoa(10) as string
         if got != want {
-            t.common.errorf("fibo(%d) failed: got %s want %s", n, got, want)
+            t.errorf("fibo(%d) failed: got %s want %s", n, got, want)
         }
     }
 }
 
+//go:linkname benchmark_fibo math/big.BenchmarkFibo
 export function benchmark_fibo(b: &testing::B) {
     {
         let mutable i = 0
@@ -760,6 +805,7 @@ export function benchmark_fibo(b: &testing::B) {
     }
 }
 
+//go:linkname bit_tests math/big.bitTests
 let bit_tests: [struct { x: string, i: uint, want: uint }] = [
     struct { x: string, i: uint, want: uint } { x: "0", i: 0, want: 0 },
     struct { x: string, i: uint, want: uint } { x: "0", i: 1, want: 0 },
@@ -778,18 +824,20 @@ let bit_tests: [struct { x: string, i: uint, want: uint }] = [
     struct { x: string, i: uint, want: uint } { x: "0x3" + strings::repeat("0", 32), i: 130, want: 0 }
 ]
 
+//go:linkname test_bit math/big.TestBit
 export function test_bit(mutable t: &testing::T) {
     for (i, test) in bit_tests {
         let x = nat_from_string(test.x)
         {
             let got = x.bit(test.i)
             if got != test.want {
-                t.common.errorf("#%d: %s.bit(%d) = %v; want %v", i, test.x, test.i, got, test.want)
+                t.errorf("#%d: %s.bit(%d) = %v; want %v", i, test.x, test.i, got, test.want)
             }
         }
     }
 }
 
+//go:linkname sticky_tests math/big.stickyTests
 let sticky_tests: [struct { x: string, i: uint, want: uint }] = [
     struct { x: string, i: uint, want: uint } { x: "0", i: 0, want: 0 },
     struct { x: string, i: uint, want: uint } { x: "0", i: 1, want: 0 },
@@ -805,13 +853,14 @@ let sticky_tests: [struct { x: string, i: uint, want: uint }] = [
     struct { x: string, i: uint, want: uint } { x: "0x1" + strings::repeat("0", 100), i: 401, want: 1 }
 ]
 
+//go:linkname test_sticky math/big.TestSticky
 export function test_sticky(mutable t: &testing::T) {
     for (i, test) in sticky_tests {
         let x = nat_from_string(test.x)
         {
             let got = x.sticky(test.i)
             if got != test.want {
-                t.common.errorf("#%d: %s.sticky(%d) = %v; want %v", i, test.x, test.i, got, test.want)
+                t.errorf("#%d: %s.sticky(%d) = %v; want %v", i, test.x, test.i, got, test.want)
             }
         }
         if test.want == 1 {
@@ -821,7 +870,7 @@ export function test_sticky(mutable t: &testing::T) {
                     {
                         let got = x.sticky(test.i + d)
                         if got != 1 {
-                            t.common.errorf("#%d: %s.sticky(%d) = %v; want %v", i, test.x, test.i + d, got, 1)
+                            t.errorf("#%d: %s.sticky(%d) = %v; want %v", i, test.x, test.i + d, got, 1)
                         }
                     }
                     d += 1
@@ -831,6 +880,7 @@ export function test_sticky(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_nat_sqr_inner math/big.benchmarkNatSqr
 function benchmark_nat_sqr_inner(mutable b: &testing::B, nwords: integer) {
     let x = rnd_nat(nwords)
     let z: Nat = nil
@@ -845,8 +895,10 @@ function benchmark_nat_sqr_inner(mutable b: &testing::B, nwords: integer) {
     }
 }
 
+//go:linkname sqr_bench_sizes math/big.sqrBenchSizes
 let sqr_bench_sizes = [1, 2, 3, 5, 8, 10, 20, 30, 50, 80, 100, 200, 300, 500, 800, 1000, 10000, 100000]
 
+//go:linkname benchmark_nat_sqr math/big.BenchmarkNatSqr
 export function benchmark_nat_sqr(mutable b: &testing::B) {
     for n in sqr_bench_sizes {
         if is_race_builder and n > 1e3 {
@@ -858,6 +910,7 @@ export function benchmark_nat_sqr(mutable b: &testing::B) {
     }
 }
 
+//go:linkname sub_mod2_n_tests math/big.subMod2NTests
 let sub_mod2_n_tests: [struct { x: string, y: string, n: uint, z: string }] = [struct { x: string, y: string, n: uint, z: string } { x: "1", y: "2", n: 0, z: "0" }, struct { x: string, y: string, n: uint, z: string } { x: "1", y: "0", n: 1, z: "1" }, struct { x: string, y: string, n: uint, z: string } { x: "0", y: "1", n: 1, z: "1" }, struct { x: string, y: string, n: uint, z: string } { x: "3", y: "5", n: 3, z: "6" }, struct { x: string, y: string, n: uint, z: string } { x: "5", y: "3", n: 3, z: "2" }, struct { x: string, y: string, n: uint, z: string } {
     x: "36893488147419103232",
     y: "73786976294838206463",
@@ -870,6 +923,7 @@ let sub_mod2_n_tests: [struct { x: string, y: string, n: uint, z: string }] = [s
     z: "36893488147419103231",
 }]
 
+//go:linkname test_nat_sub_mod2_n math/big.TestNatSubMod2N
 export function test_nat_sub_mod2_n(mutable t: &testing::T) {
     for mode in ["noalias", "aliasX", "aliasY"] {
         t.run(mode, function(mutable t: &testing::T) {
@@ -890,19 +944,20 @@ export function test_nat_sub_mod2_n(mutable t: &testing::T) {
                 }
                 z = z.sub_mod2_n(x, y, tt.n)
                 if z.cmp(want) != 0 {
-                    t.common.fatalf("subMod2N(%d, %d, %d) = %d, want %d", x0, y0, tt.n, z, want)
+                    t.fatalf("subMod2N(%d, %d, %d) = %d, want %d", x0, y0, tt.n, z, want)
                 }
                 if mode != "aliasX" and x.cmp(x0) != 0 {
-                    t.common.fatalf("subMod2N(%d, %d, %d) modified x", x0, y0, tt.n)
+                    t.fatalf("subMod2N(%d, %d, %d) modified x", x0, y0, tt.n)
                 }
                 if mode != "aliasY" and y.cmp(y0) != 0 {
-                    t.common.fatalf("subMod2N(%d, %d, %d) modified y", x0, y0, tt.n)
+                    t.fatalf("subMod2N(%d, %d, %d) modified y", x0, y0, tt.n)
                 }
             }
         })
     }
 }
 
+//go:linkname benchmark_nat_set_bytes math/big.BenchmarkNatSetBytes
 export function benchmark_nat_set_bytes(mutable b: &testing::B) {
     const MAX_LENGTH = 128
     let lengths = [8, 24, MAX_LENGTH, 7, 23, MAX_LENGTH - 1]
@@ -921,6 +976,7 @@ export function benchmark_nat_set_bytes(mutable b: &testing::B) {
     }
 }
 
+//go:linkname test_nat_div math/big.TestNatDiv
 export function test_nat_div(mutable t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -943,15 +999,16 @@ export function test_nat_div(mutable t: &testing::T) {
             let mutable r: Nat = nil
             (q, r) = q.div(stk, r, x, b)
             if q.cmp(a) != 0 {
-                t.common.fatalf("wrong quotient: got %s; want %s for %s/%s", q.utoa(10), a.utoa(10), x.utoa(10), b.utoa(10))
+                t.fatalf("wrong quotient: got %s; want %s for %s/%s", q.utoa(10), a.utoa(10), x.utoa(10), b.utoa(10))
             }
             if r.cmp(c) != 0 {
-                t.common.fatalf("wrong remainder: got %s; want %s for %s/%s", r.utoa(10), c.utoa(10), x.utoa(10), b.utoa(10))
+                t.fatalf("wrong remainder: got %s; want %s for %s/%s", r.utoa(10), c.utoa(10), x.utoa(10), b.utoa(10))
             }
         }
     }
 }
 
+//go:linkname test_issue37499 math/big.TestIssue37499
 // test_issue37499 triggers the edge case of divBasic where
 // the inaccurate estimate of the first word's quotient
 // happens at the very beginning of the loop.
@@ -966,11 +1023,12 @@ export function test_issue37499(mutable t: &testing::T) {
     {
         let s = q.utoa(16) as string
         if s != "fffffffffffffffffffffffffffffffffffffffffffffffb" {
-            t.common.fatalf("incorrect quotient: %s", s)
+            t.fatalf("incorrect quotient: %s", s)
         }
     }
 }
 
+//go:linkname test_issue42552 math/big.TestIssue42552
 // test_issue42552 triggers an edge case of recursive division
 // where the first division loop is never entered, and correcting
 // the remainder takes exactly two iterations in the final loop.

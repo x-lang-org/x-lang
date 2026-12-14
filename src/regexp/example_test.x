@@ -207,7 +207,7 @@ export function example_regexp_expand() {
     let content = "\n\t# comment line\n\toption1: value1\n\toption2: value2\n\n\t# another comment line\n\toption3: value3\n" as [byte]
     let mutable pattern = regexp::must_compile("(?m)(?P<key>\\w+):\\s+(?P<value>\\w+)$")
     let template = "$key=$value\n" as [byte]
-    let mutable result = []
+    let mutable result: [byte] = []
     for submatches in pattern.find_all_submatch_index(content, -1) {
         result = pattern.expand(result, template, content, submatches)
     }
@@ -218,7 +218,7 @@ export function example_regexp_expand_string() {
     let content = "\n\t# comment line\n\toption1: value1\n\toption2: value2\n\n\t# another comment line\n\toption3: value3\n"
     let mutable pattern = regexp::must_compile("(?m)(?P<key>\\w+):\\s+(?P<value>\\w+)$")
     let template = "$key=$value\n"
-    let mutable result = []
+    let mutable result: [byte] = []
     for submatches in pattern.find_all_string_submatch_index(content, -1) {
         result = pattern.expand_string(result, template, content, submatches)
     }

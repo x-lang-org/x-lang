@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_riscv64.go
 module cpu
 
+import unsafe as _
+
 export const CACHE_LINE_PAD_SIZE = 64
 
 function doinit() {
@@ -26,6 +28,7 @@ function doinit() {
     os_init()
 }
 
+//go:linkname is_set internal/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

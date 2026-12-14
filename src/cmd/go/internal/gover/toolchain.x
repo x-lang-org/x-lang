@@ -50,7 +50,7 @@ function maybe_toolchain_version(name: string) -> string {
 
 // startup records the information that went into the startup-time version switch.
 // It is initialized by switchGoToolchain.
-export let mutable startup = struct { export gotoolchain: string, export auto_file: string, export auto_go_version: string, export auto_toolchain: string } {}
+export let mutable startup: struct { export gotoolchain: string, export auto_file: string, export auto_go_version: string, export auto_toolchain: string }
 
 // A TooNewError explains that a module is too new for this version of Go.
 export struct TooNewError {

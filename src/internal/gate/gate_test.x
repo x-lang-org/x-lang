@@ -15,7 +15,7 @@ export function test_gate_lock_and_unlock(mutable t: &testing::T) {
     {
         let set = g.lock()
         if set {
-            t.common.errorf("g.Lock of never-locked gate: true, want false")
+            t.errorf("g.Lock of never-locked gate: true, want false")
         }
     }
     let unlockedc = Channel<struct {}>::new()
@@ -25,14 +25,14 @@ export function test_gate_lock_and_unlock(mutable t: &testing::T) {
         {
             let set = g.lock()
             if not set {
-                t.common.errorf("g.Lock of set gate: false, want true")
+                t.errorf("g.Lock of set gate: false, want true")
             }
         }
         wait race {
             unlockedc.receive() => {
             }
             _ => {
-                t.common.errorf("g.Lock succeeded while gate was held")
+                t.errorf("g.Lock succeeded while gate was held")
             }
         }
         g.unlock(false)
@@ -44,7 +44,7 @@ export function test_gate_lock_and_unlock(mutable t: &testing::T) {
     {
         let set = g.lock()
         if set {
-            t.common.errorf("g.Lock of unset gate: true, want false")
+            t.errorf("g.Lock of unset gate: true, want false")
         }
     }
 }
@@ -56,7 +56,7 @@ export function test_gate_wait_and_lock(mutable t: &testing::T) {
     {
         let err = g.wait_and_lock(ctx)
         if err != context::deadline_exceeded {
-            t.common.fatalf("g.WaitAndLock = %v, want context.DeadlineExceeded", err)
+            t.fatalf("g.WaitAndLock = %v, want context.DeadlineExceeded", err)
         }
     }
     let mutable set = false
@@ -69,17 +69,17 @@ export function test_gate_wait_and_lock(mutable t: &testing::T) {
     {
         let err = g.wait_and_lock(context::background())
         if err != nil {
-            t.common.fatalf("g.WaitAndLock = %v, want nil", err)
+            t.fatalf("g.WaitAndLock = %v, want nil", err)
         }
     }
     if not set {
-        t.common.fatalf("g.WaitAndLock returned before gate was set")
+        t.fatalf("g.WaitAndLock returned before gate was set")
     }
     g.unlock(true)
     {
         let err = g.wait_and_lock(ctx)
         if err != nil {
-            t.common.fatalf("g.WaitAndLock = %v, want nil", err)
+            t.fatalf("g.WaitAndLock = %v, want nil", err)
         }
     }
 }
@@ -89,21 +89,21 @@ export function test_gate_lock_if_set(mutable t: &testing::T) {
     {
         let locked = g.lock_if_set()
         if locked {
-            t.common.fatalf("g.LockIfSet of unset gate = %v, want false", locked)
+            t.fatalf("g.LockIfSet of unset gate = %v, want false", locked)
         }
     }
     g.lock()
     {
         let locked = g.lock_if_set()
         if locked {
-            t.common.fatalf("g.LockIfSet of locked gate = %v, want false", locked)
+            t.fatalf("g.LockIfSet of locked gate = %v, want false", locked)
         }
     }
     g.unlock(true)
     {
         let locked = g.lock_if_set()
         if not locked {
-            t.common.fatalf("g.LockIfSet of set gate = %v, want true", locked)
+            t.fatalf("g.LockIfSet of set gate = %v, want true", locked)
         }
     }
 }

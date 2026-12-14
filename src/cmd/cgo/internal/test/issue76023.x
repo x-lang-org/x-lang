@@ -12,6 +12,6 @@ import testing
 function issue76023(mutable t: &testing::T) {
     let r = c::issue76023()
     if r != 0 {
-        t.common.error("found __gotest_cgo_null_api")
+        t.error("found __gotest_cgo_null_api")
     }
 }

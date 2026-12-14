@@ -17,7 +17,7 @@ import testing
 export function test_testdata(mutable t: &testing::T) {
     let (files, _) = filepath::glob("testdata/*.txt")
     if files.length() == 0 {
-        t.common.fatalf("no testdata")
+        t.fatalf("no testdata")
     }
     let mutable p = Parser {}
     p.words = { "italicword": "", "linkedword": "https://example.com/linkedword" }
@@ -41,16 +41,16 @@ export function test_testdata(mutable t: &testing::T) {
             let mutable pr = Printer {}
             let (a, err) = txtar::parse_file(file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if a.comment.length() > 0 {
                 let err = json::unmarshal(a.comment, &pr)
                 if err != nil {
-                    t.common.fatalf("unmarshaling top json: %v", err)
+                    t.fatalf("unmarshaling top json: %v", err)
                 }
             }
             if a.files.length() < 1 or a.files[0].name != "input" {
-                t.common.fatalf("first file is not %q", "input")
+                t.fatalf("first file is not %q", "input")
             }
             let d = p.parse(strip_dollars(a.files[0].data) as string)
             for f in a.files[1..] {
@@ -76,11 +76,11 @@ export function test_testdata(mutable t: &testing::T) {
                         out = pr.text(d)
                     }
                     _ => {
-                        t.common.fatalf("unknown output file %q", f.name)
+                        t.fatalf("unknown output file %q", f.name)
                     }
                 }
                 if out as string != want as string {
-                    t.common.errorf("%s: %s", file, diff::diff(f.name, want, "have", out))
+                    t.errorf("%s: %s", file, diff::diff(f.name, want, "have", out))
                 }
             }
         })
@@ -94,98 +94,101 @@ function dump(d: &Doc) -> [byte] {
 }
 
 function dump_to(out: &bytes::Buffer, indent: integer, x: any) {
-    when x is {
-        _ => {
-            fmt::fprintf(out, "?%T", x)
-        }
-        &Doc as x => {
-            fmt::fprintf(out, "Doc")
-            dump_to(out, indent + 1, x.content)
-            if x.links.length() > 0 {
-                dump_nl(out, indent + 1)
-                fmt::fprintf(out, "Links")
-                dump_to(out, indent + 2, x.links)
+    {
+        let x = x
+        when x is {
+            _ => {
+                fmt::fprintf(out, "?%T", x)
             }
-            fmt::fprintf(out, "\n")
-        }
-        [&LinkDef] as x => {
-            for def in x {
-                dump_nl(out, indent)
-                dump_to(out, indent, def)
+            &Doc as x => {
+                fmt::fprintf(out, "Doc")
+                dump_to(out, indent + 1, x.content)
+                if x.links.length() > 0 {
+                    dump_nl(out, indent + 1)
+                    fmt::fprintf(out, "Links")
+                    dump_to(out, indent + 2, x.links)
+                }
+                fmt::fprintf(out, "\n")
             }
-        }
-        &LinkDef as x => {
-            fmt::fprintf(out, "LinkDef Used:%v Text:%q URL:%s", x.used, x.text, x.url)
-        }
-        [Block] as x => {
-            for blk in x {
-                dump_nl(out, indent)
-                dump_to(out, indent, blk)
-            }
-        }
-        &Heading as x => {
-            fmt::fprintf(out, "Heading")
-            dump_to(out, indent + 1, x.text)
-        }
-        &List as x => {
-            fmt::fprintf(out, "List ForceBlankBefore=%v ForceBlankBetween=%v", x.force_blank_before, x.force_blank_between)
-            dump_to(out, indent + 1, x.items)
-        }
-        [&ListItem] as x => {
-            for item in x {
-                dump_nl(out, indent)
-                dump_to(out, indent, item)
-            }
-        }
-        &ListItem as x => {
-            fmt::fprintf(out, "Item Number=%q", x.number)
-            dump_to(out, indent + 1, x.content)
-        }
-        &Paragraph as x => {
-            fmt::fprintf(out, "Paragraph")
-            dump_to(out, indent + 1, x.text)
-        }
-        &Code as x => {
-            fmt::fprintf(out, "Code")
-            dump_to(out, indent + 1, x.text)
-        }
-        [Text] as x => {
-            for t in x {
-                dump_nl(out, indent)
-                dump_to(out, indent, t)
-            }
-        }
-        Plain as x => {
-            if not strings::contains(x as string, "\n") {
-                fmt::fprintf(out, "Plain %q", x as string)
-            } else {
-                fmt::fprintf(out, "Plain")
-                dump_to(out, indent + 1, x as string)
-            }
-        }
-        Italic as x => {
-            if not strings::contains(x as string, "\n") {
-                fmt::fprintf(out, "Italic %q", x as string)
-            } else {
-                fmt::fprintf(out, "Italic")
-                dump_to(out, indent + 1, x as string)
-            }
-        }
-        string as x => {
-            for line in strings::split_after(x, "\n") {
-                if line != "" {
+            [&LinkDef] as x => {
+                for def in x {
                     dump_nl(out, indent)
-                    fmt::fprintf(out, "%q", line)
+                    dump_to(out, indent, def)
                 }
             }
-        }
-        &Link as x => {
-            fmt::fprintf(out, "Link %q", x.url)
-            dump_to(out, indent + 1, x.text)
-        }
-        &DocLink as x => {
-            fmt::fprintf(out, "DocLink pkg:%q, recv:%q, name:%q", x.import_path, x.recv, x.name)
-            dump_to(out, indent + 1, x.text)
+            &LinkDef as x => {
+                fmt::fprintf(out, "LinkDef Used:%v Text:%q URL:%s", x.used, x.text, x.url)
+            }
+            [Block] as x => {
+                for blk in x {
+                    dump_nl(out, indent)
+                    dump_to(out, indent, blk)
+                }
+            }
+            &Heading as x => {
+                fmt::fprintf(out, "Heading")
+                dump_to(out, indent + 1, x.text)
+            }
+            &List as x => {
+                fmt::fprintf(out, "List ForceBlankBefore=%v ForceBlankBetween=%v", x.force_blank_before, x.force_blank_between)
+                dump_to(out, indent + 1, x.items)
+            }
+            [&ListItem] as x => {
+                for item in x {
+                    dump_nl(out, indent)
+                    dump_to(out, indent, item)
+                }
+            }
+            &ListItem as x => {
+                fmt::fprintf(out, "Item Number=%q", x.number)
+                dump_to(out, indent + 1, x.content)
+            }
+            &Paragraph as x => {
+                fmt::fprintf(out, "Paragraph")
+                dump_to(out, indent + 1, x.text)
+            }
+            &Code as x => {
+                fmt::fprintf(out, "Code")
+                dump_to(out, indent + 1, x.text)
+            }
+            [Text] as x => {
+                for t in x {
+                    dump_nl(out, indent)
+                    dump_to(out, indent, t)
+                }
+            }
+            Plain as x => {
+                if not strings::contains(x as string, "\n") {
+                    fmt::fprintf(out, "Plain %q", x as string)
+                } else {
+                    fmt::fprintf(out, "Plain")
+                    dump_to(out, indent + 1, x as string)
+                }
+            }
+            Italic as x => {
+                if not strings::contains(x as string, "\n") {
+                    fmt::fprintf(out, "Italic %q", x as string)
+                } else {
+                    fmt::fprintf(out, "Italic")
+                    dump_to(out, indent + 1, x as string)
+                }
+            }
+            string as x => {
+                for line in strings::split_after(x, "\n") {
+                    if line != "" {
+                        dump_nl(out, indent)
+                        fmt::fprintf(out, "%q", line)
+                    }
+                }
+            }
+            &Link as x => {
+                fmt::fprintf(out, "Link %q", x.url)
+                dump_to(out, indent + 1, x.text)
+            }
+            &DocLink as x => {
+                fmt::fprintf(out, "DocLink pkg:%q, recv:%q, name:%q", x.import_path, x.recv, x.name)
+                dump_to(out, indent + 1, x.text)
+            }
         }
     }
 }

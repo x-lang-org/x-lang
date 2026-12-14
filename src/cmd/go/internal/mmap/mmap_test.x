@@ -18,9 +18,9 @@ export function test_mmap(mutable t: &testing::T) {
     let want = "This file is shorter than 4096 bytes.\n" as [byte]
     let (data, _, err) = mmap(f)
     if err != nil {
-        t.common.fatalf("calling Mmap: %v", err)
+        t.fatalf("calling Mmap: %v", err)
     }
     if not bytes::equal(data.data, want) {
-        t.common.fatalf("mmapped data slice: got %q; want %q", data.data, want)
+        t.fatalf("mmapped data slice: got %q; want %q", data.data, want)
     }
 }

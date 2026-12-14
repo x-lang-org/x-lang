@@ -188,7 +188,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             if not ldr.sym_type(s).is_data() {
                 break
             }
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 ld::adddynsym(ldr, target, syms, targ)
                 let mutable rel = ldr.make_symbol_updater(syms.rel)
                 rel.add_addr_plus(target.arch, s, r.reloc.off() as int64)
@@ -587,7 +587,7 @@ function addpltreloc(mutable ldr: &loader::Loader, mutable plt: &loader::SymbolB
     r.reloc.set_add((ldr.sym_got(s) as int64) - 8)
     plt.set_reachable(true)
     plt.set_size(plt.size() + 4)
-    plt.ext_sym_payload.grow(plt.size())
+    plt.grow(plt.size())
 }
 
 function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, syms: &ld::ArchSyms, s: loader::Sym) {
@@ -595,7 +595,7 @@ function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
         return
     }
     ld::adddynsym(ldr, target, syms, s)
-    if target.is_elf() {
+    if target.is_elf_inner() {
         let mutable plt = ldr.make_symbol_updater(syms.plt)
         let mutable got = ldr.make_symbol_updater(syms.gotplt)
         let mutable rel = ldr.make_symbol_updater(syms.rel_plt)
@@ -622,7 +622,7 @@ function addgotsyminternal(mutable target: &ld::Target, mutable ldr: &loader::Lo
     let mutable got = ldr.make_symbol_updater(syms.got)
     ldr.set_got(s, got.size() as int32)
     got.add_addr_plus(target.arch, s, 0)
-    if target.is_elf() {
+    if target.is_elf_inner() {
     } else {
         ldr.errorf(s, "addgotsyminternal: unsupported binary format")
     }

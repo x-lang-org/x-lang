@@ -20,17 +20,7 @@ function div(a: int32, b: int32) -> int32 {
 }
 
 // bit_count counts the number of bits needed to hold an integer.
-let bit_count: [byte; 256] = [
-    0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-    5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8
-]
+let bit_count = ([byte; 256]) { 0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 }
 
 type QuantIndex = integer
 
@@ -44,15 +34,7 @@ const N_QUANT_INDEX: QuantIndex = 2
 // encoder copies and scales the tables according to its quality parameter.
 // The values are derived from section K.1 of the spec, after converting from
 // natural to zig-zag order.
-let unscaled_quant: [[byte; 64]; 2] = [[
-    16, 11, 12, 14, 12, 10, 16, 14, 13, 14, 18, 17, 16, 19, 24, 40, 26, 24, 22, 22, 24, 49, 35,
-    37, 29, 40, 58, 51, 61, 60, 57, 51, 56, 55, 64, 72, 92, 78, 64, 68, 87, 69, 55, 56, 80,
-    109, 81, 87, 95, 98, 103, 104, 103, 62, 77, 113, 121, 112, 100, 120, 92, 101, 103, 99
-], [
-    17, 18, 18, 24, 21, 24, 47, 26, 26, 47, 99, 66, 56, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99,
-    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
-    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99
-]]
+let unscaled_quant = ([[byte; BLOCK_SIZE]; N_QUANT_INDEX]) { ([byte; 64]) { 16, 11, 12, 14, 12, 10, 16, 14, 13, 14, 18, 17, 16, 19, 24, 40, 26, 24, 22, 22, 24, 49, 35, 37, 29, 40, 58, 51, 61, 60, 57, 51, 56, 55, 64, 72, 92, 78, 64, 68, 87, 69, 55, 56, 80, 109, 81, 87, 95, 98, 103, 104, 103, 62, 77, 113, 121, 112, 100, 120, 92, 101, 103, 99 }, ([byte; 64]) { 17, 18, 18, 24, 21, 24, 47, 26, 26, 47, 99, 66, 56, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99 } }
 
 type HuffIndex = integer
 
@@ -79,7 +61,7 @@ struct HuffmanSpec {
 // The AC tables have 162 decoded values: bytes that pack a 4-bit Run and a
 // 4-bit Size. There are 16 valid Runs and 10 valid Sizes, plus two special R|S
 // cases: 0|0 (meaning EOB) and F|0 (meaning ZRL).
-let the_huffman_spec: [HuffmanSpec; 4] = [HuffmanSpec { count: [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], value: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }, HuffmanSpec { count: [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], value: [
+let the_huffman_spec = ([HuffmanSpec; N_HUFF_INDEX]) { HuffmanSpec { count: ([byte; 16]) { 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0 }, value: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }, HuffmanSpec { count: ([byte; 16]) { 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125 }, value: [
     0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61,
     0x07, 0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08, 0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52,
     0xd1, 0xf0, 0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x25,
@@ -91,7 +73,7 @@ let the_huffman_spec: [HuffmanSpec; 4] = [HuffmanSpec { count: [0, 1, 5, 1, 1, 1
     0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3,
     0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8,
     0xe9, 0xea, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa
-] }, HuffmanSpec { count: [0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], value: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }, HuffmanSpec { count: [0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], value: [
+] }, HuffmanSpec { count: ([byte; 16]) { 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0 }, value: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }, HuffmanSpec { count: ([byte; 16]) { 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119 }, value: [
     0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21, 0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61,
     0x71, 0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91, 0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33,
     0x52, 0xf0, 0x15, 0x62, 0x72, 0xd1, 0x0a, 0x16, 0x24, 0x34, 0xe1, 0x25, 0xf1, 0x17, 0x18,
@@ -103,7 +85,7 @@ let the_huffman_spec: [HuffmanSpec; 4] = [HuffmanSpec { count: [0, 1, 5, 1, 1, 1
     0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca,
     0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7,
     0xe8, 0xe9, 0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa
-] }]
+] } }
 
 // HuffmanLUT is a compiled look-up table representation of a huffmanSpec.
 // Each value maps to a uint32 of which the 8 most significant bits hold the
@@ -141,7 +123,7 @@ function (mutable h: &HuffmanLUT).init(s: HuffmanSpec) {
 }
 
 // the_huffman_lut are compiled representations of theHuffmanSpec.
-let mutable the_huffman_lut: [HuffmanLUT; 4] = ([HuffmanLUT; 4])::zero()
+let mutable the_huffman_lut: [HuffmanLUT; 4]
 
 function init() {
     for (i, s) in the_huffman_spec {
@@ -161,7 +143,7 @@ struct Encoder {
     buf: [byte; 16],
     bits: uint32,
     n_bits: uint32,
-    quant: [[byte; 64]; 2],
+    quant: [[byte; BLOCK_SIZE]; N_QUANT_INDEX],
 }
 
 function (mutable e: &Encoder).flush() {
@@ -502,58 +484,61 @@ function (mutable e: &Encoder).write_sos(m: image::Image) {
     let mutable prev_dc_cb: int32 = 0
     let mutable prev_dc_cr: int32 = 0
     let bounds = m.bounds()
-    when m is {
-        &image::Gray as m => {
-            {
-                let mutable y = bounds.min.y
-                while y < bounds.max.y {
-                    {
-                        let mutable x = bounds.min.x
-                        while x < bounds.max.x {
-                            let p = image::pt(x, y)
-                            gray_to_y(m, p, &b)
-                            prev_dcy = e.write_block(&b, 0, prev_dcy)
-                            x += 8
+    {
+        let m = m
+        when m is {
+            &image::Gray as m => {
+                {
+                    let mutable y = bounds.min.y
+                    while y < bounds.max.y {
+                        {
+                            let mutable x = bounds.min.x
+                            while x < bounds.max.x {
+                                let p = image::pt(x, y)
+                                gray_to_y(m, p, &b)
+                                prev_dcy = e.write_block(&b, 0, prev_dcy)
+                                x += 8
+                            }
                         }
+                        y += 8
                     }
-                    y += 8
                 }
             }
-        }
-        _ => {
-            let (rgba, _) = try_as<&image::RGBA>(m)
-            let (ycbcr, _) = try_as<&image::YCbCr>(m)
-            {
-                let mutable y = bounds.min.y
-                while y < bounds.max.y {
-                    {
-                        let mutable x = bounds.min.x
-                        while x < bounds.max.x {
-                            {
-                                let mutable i = 0
-                                while i < 4 {
-                                    let x_off = (i & 1) * 8
-                                    let y_off = (i & 2) * 4
-                                    let p = image::pt(x + x_off, y + y_off)
-                                    if rgba != nil {
-                                        rgba_to_y_cb_cr(rgba, p, &b, &cb[i], &cr[i])
-                                    } else if ycbcr != nil {
-                                        y_cb_cr_to_y_cb_cr(ycbcr, p, &b, &cb[i], &cr[i])
-                                    } else {
-                                        to_y_cb_cr(m, p, &b, &cb[i], &cr[i])
+            _ => {
+                let (rgba, _) = try_as<&image::RGBA>(m)
+                let (ycbcr, _) = try_as<&image::YCbCr>(m)
+                {
+                    let mutable y = bounds.min.y
+                    while y < bounds.max.y {
+                        {
+                            let mutable x = bounds.min.x
+                            while x < bounds.max.x {
+                                {
+                                    let mutable i = 0
+                                    while i < 4 {
+                                        let x_off = (i & 1) * 8
+                                        let y_off = (i & 2) * 4
+                                        let p = image::pt(x + x_off, y + y_off)
+                                        if rgba != nil {
+                                            rgba_to_y_cb_cr(rgba, p, &b, &cb[i], &cr[i])
+                                        } else if ycbcr != nil {
+                                            y_cb_cr_to_y_cb_cr(ycbcr, p, &b, &cb[i], &cr[i])
+                                        } else {
+                                            to_y_cb_cr(m, p, &b, &cb[i], &cr[i])
+                                        }
+                                        prev_dcy = e.write_block(&b, 0, prev_dcy)
+                                        i += 1
                                     }
-                                    prev_dcy = e.write_block(&b, 0, prev_dcy)
-                                    i += 1
                                 }
+                                scale(&b, &cb)
+                                prev_dc_cb = e.write_block(&b, 1, prev_dc_cb)
+                                scale(&b, &cr)
+                                prev_dc_cr = e.write_block(&b, 1, prev_dc_cr)
+                                x += 16
                             }
-                            scale(&b, &cb)
-                            prev_dc_cb = e.write_block(&b, 1, prev_dc_cb)
-                            scale(&b, &cr)
-                            prev_dc_cr = e.write_block(&b, 1, prev_dc_cr)
-                            x += 16
                         }
+                        y += 16
                     }
-                    y += 16
                 }
             }
         }

@@ -18,42 +18,45 @@ import go.types
 function escape(mutable info: &types::Info, root: ast::Node, f: (&types::Var, boolean) -> unit) {
     let mutable lvalue: (ast::Expr, boolean) -> unit = nil
     lvalue = function(e: ast::Expr, escapes: boolean) {
-        when e is {
-            &ast::Ident as e => {
-                {
-                    let (v, ok) = try_as<&types::Var>(info.uses[e])
-                    if ok {
-                        if not is_pkg_level(v) {
-                            f(v, escapes)
+        {
+            let e = e
+            when e is {
+                &ast::Ident as e => {
+                    {
+                        let (v, ok) = try_as<&types::Var>(info.uses[e])
+                        if ok {
+                            if not is_pkg_level(v) {
+                                f(v, escapes)
+                            }
                         }
                     }
                 }
-            }
-            &ast::ParenExpr as e => {
-                lvalue(e.x, escapes)
-            }
-            &ast::IndexExpr as e => {
-                {
-                    let (_, ok) = try_as<&types::Array>(info.type_of(e.x).underlying())
-                    if ok {
-                        lvalue(e.x, escapes)
+                &ast::ParenExpr as e => {
+                    lvalue(e.x, escapes)
+                }
+                &ast::IndexExpr as e => {
+                    {
+                        let (_, ok) = try_as<&types::Array>(info.type_of(e.x).underlying())
+                        if ok {
+                            lvalue(e.x, escapes)
+                        }
                     }
                 }
-            }
-            &ast::SelectorExpr as e => {
-                {
-                    let (_, ok) = try_as<&types::Struct>(info.type_of(e.x).underlying())
-                    if ok {
-                        lvalue(e.x, escapes)
+                &ast::SelectorExpr as e => {
+                    {
+                        let (_, ok) = try_as<&types::Struct>(info.type_of(e.x).underlying())
+                        if ok {
+                            lvalue(e.x, escapes)
+                        }
                     }
                 }
-            }
-            &ast::StarExpr => {
-            }
-            &ast::CompositeLit => {
-            }
-            _ => {
-                panic(fmt::sprintf("&x on %T", e))
+                &ast::StarExpr => {
+                }
+                &ast::CompositeLit => {
+                }
+                _ => {
+                    panic(fmt::sprintf("&x on %T", e))
+                }
             }
         }
     }
@@ -70,7 +73,7 @@ function escape(mutable info: &types::Info, root: ast::Node, f: (&types::Var, bo
                     if ok {
                         {
                             let (mutable seln, ok) = info.selections[sel]
-                            if ok and seln.kind() == types::METHOD_VAL and is_pointer((assert_as<&types::Signature>(seln.obj().type().underlying())).recv().object.type()) {
+                            if ok and seln.kind() == types::METHOD_VAL and is_pointer((assert_as<&types::Signature>(seln.obj().type().underlying())).recv().type()) {
                                 let (t_arg, indirect) = effective_receiver(seln)
                                 if not indirect and not is_pointer(t_arg) {
                                     lvalue(sel.x, true)

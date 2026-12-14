@@ -93,24 +93,24 @@ struct TestCase2<In1, In2, Out> {
 }
 
 function test1<In, Out>(mutable t: &testing::T, tests: [TestCase1<In, Out>], name: string, f: (In) -> Out) {
-    t.common.helper()
+    t.helper()
     for tt in tests {
         {
             let out = f(tt.in)
             if not reflect::deep_equal(out, tt.out) {
-                t.common.errorf("%s(%v) = %v, want %v", name, tt.in, out, tt.out)
+                t.errorf("%s(%v) = %v, want %v", name, tt.in, out, tt.out)
             }
         }
     }
 }
 
 function test2<In1, In2, Out>(mutable t: &testing::T, tests: [TestCase2<In1, In2, Out>], name: string, f: (In1, In2) -> Out) {
-    t.common.helper()
+    t.helper()
     for tt in tests {
         {
             let out = f(tt.in1, tt.in2)
             if not reflect::deep_equal(out, tt.out) {
-                t.common.errorf("%s(%+v, %+v) = %+v, want %+v", name, tt.in1, tt.in2, out, tt.out)
+                t.errorf("%s(%+v, %+v) = %+v, want %+v", name, tt.in1, tt.in2, out, tt.out)
             }
         }
     }

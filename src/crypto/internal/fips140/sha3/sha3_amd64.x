@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/crypto/internal/fips140/sha3/sha3_amd64.go
 module sha3
 
+import unsafe as _
+
+//go:linkname keccak_f1600 crypto/internal/fips140/sha3.keccakF1600
 //go:noescape
 extern function keccak_f1600(a: &[byte; 200])
 

@@ -7,7 +7,9 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname fcntl internal/syscall/unix.Fcntl
 export function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     return (0, syscall::ENOSYS)
 }

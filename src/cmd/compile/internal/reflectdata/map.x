@@ -65,7 +65,7 @@ export function map_group_type(mutable t: &types::Type) -> &types::Type {
     return group
 }
 
-let mutable cached_map_table_type: &types::Type = nil
+let mutable cached_map_table_type: &types::Type
 
 // map_table_type returns a type interchangeable with internal/runtime/maps.table.
 // Make sure this stays in sync with internal/runtime/maps/table.go.
@@ -84,8 +84,8 @@ function map_table_type() -> &types::Type {
     ]
     let mutable n = ir::new_decl_name_at(src::no_x_pos, ir::OTYPE, ir::pkgs.internal_maps.lookup("table"))
     let mutable table = types::new_named(n)
-    n.mini_expr.set_type(table)
-    n.mini_expr.mini_node.set_typecheck(1)
+    n.set_type(table)
+    n.set_typecheck(1)
     table.set_underlying(types::new_struct(fields))
     types::calc_size(table)
     {
@@ -98,7 +98,7 @@ function map_table_type() -> &types::Type {
     return table
 }
 
-let mutable cached_map_type: &types::Type = nil
+let mutable cached_map_type: &types::Type
 
 // map_type returns a type interchangeable with internal/runtime/maps.Map.
 // Make sure this stays in sync with internal/runtime/maps/map.go.
@@ -119,8 +119,8 @@ export function map_type() -> &types::Type {
     ]
     let mutable n = ir::new_decl_name_at(src::no_x_pos, ir::OTYPE, ir::pkgs.internal_maps.lookup("Map"))
     let mutable m = types::new_named(n)
-    n.mini_expr.set_type(m)
-    n.mini_expr.mini_node.set_typecheck(1)
+    n.set_type(m)
+    n.set_typecheck(1)
     m.set_underlying(types::new_struct(fields))
     types::calc_size(m)
     {
@@ -133,7 +133,7 @@ export function map_type() -> &types::Type {
     return m
 }
 
-let mutable cached_map_iter_type: &types::Type = nil
+let mutable cached_map_iter_type: &types::Type
 
 // map_iter_type returns a type interchangeable with internal/runtime/maps.Iter.
 // Make sure this stays in sync with internal/runtime/maps/table.go.
@@ -157,8 +157,8 @@ export function map_iter_type() -> &types::Type {
     ]
     let mutable n = ir::new_decl_name_at(src::no_x_pos, ir::OTYPE, ir::pkgs.internal_maps.lookup("Iter"))
     let mutable iter = types::new_named(n)
-    n.mini_expr.set_type(iter)
-    n.mini_expr.mini_node.set_typecheck(1)
+    n.set_type(iter)
+    n.set_typecheck(1)
     iter.set_underlying(types::new_struct(fields))
     types::calc_size(iter)
     {

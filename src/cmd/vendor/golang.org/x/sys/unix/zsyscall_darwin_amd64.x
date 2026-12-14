@@ -5,9 +5,9 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/zsyscall_darwin_amd64.go
 module unix
 
-import syscall
 import unsafe
 
+//go:linkname getgroups_inner golang.org/x/sys/unix.getgroups
 function getgroups_inner(ngid: integer, gid: &Gid_t) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -19,8 +19,9 @@ function getgroups_inner(ngid: integer, gid: &Gid_t) -> (integer, Error) {
     return (n, err)
 }
 
-let mutable libc_getgroups_trampoline_addr: uintptr = 0
+let mutable libc_getgroups_trampoline_addr: uintptr
 
+//go:linkname setgroups_inner golang.org/x/sys/unix.setgroups
 function setgroups_inner(ngid: integer, gid: &Gid_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_setgroups_trampoline_addr, ngid as uintptr, gid as unsafe::Pointer as uintptr, 0)
@@ -30,8 +31,9 @@ function setgroups_inner(ngid: integer, gid: &Gid_t) -> Error {
     return err
 }
 
-let mutable libc_setgroups_trampoline_addr: uintptr = 0
+let mutable libc_setgroups_trampoline_addr: uintptr
 
+//go:linkname wait4_inner golang.org/x/sys/unix.wait4
 function wait4_inner(pid: integer, wstatus: &C_int, options: integer, rusage: &Rusage) -> (integer, Error) {
     let mutable wpid: integer = 0
     let mutable err: Error = nil
@@ -43,8 +45,9 @@ function wait4_inner(pid: integer, wstatus: &C_int, options: integer, rusage: &R
     return (wpid, err)
 }
 
-let mutable libc_wait4_trampoline_addr: uintptr = 0
+let mutable libc_wait4_trampoline_addr: uintptr
 
+//go:linkname accept_inner golang.org/x/sys/unix.accept
 function accept_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -56,8 +59,9 @@ function accept_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (i
     return (fd, err)
 }
 
-let mutable libc_accept_trampoline_addr: uintptr = 0
+let mutable libc_accept_trampoline_addr: uintptr
 
+//go:linkname bind_inner golang.org/x/sys/unix.bind
 function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_bind_trampoline_addr, s as uintptr, addr as uintptr, addrlen as uintptr)
@@ -67,8 +71,9 @@ function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Erro
     return err
 }
 
-let mutable libc_bind_trampoline_addr: uintptr = 0
+let mutable libc_bind_trampoline_addr: uintptr
 
+//go:linkname connect_inner golang.org/x/sys/unix.connect
 function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_connect_trampoline_addr, s as uintptr, addr as uintptr, addrlen as uintptr)
@@ -78,8 +83,9 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
     return err
 }
 
-let mutable libc_connect_trampoline_addr: uintptr = 0
+let mutable libc_connect_trampoline_addr: uintptr
 
+//go:linkname socket_inner golang.org/x/sys/unix.socket
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -91,7 +97,7 @@ function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer
     return (fd, err)
 }
 
-let mutable libc_socket_trampoline_addr: uintptr = 0
+let mutable libc_socket_trampoline_addr: uintptr
 
 function getsockopt(s: integer, level: integer, name: integer, val: unsafe::Pointer, vallen: &Socklen) -> Error {
     let mutable err: Error = nil
@@ -102,7 +108,7 @@ function getsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
-let mutable libc_getsockopt_trampoline_addr: uintptr = 0
+let mutable libc_getsockopt_trampoline_addr: uintptr
 
 function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Pointer, vallen: uintptr) -> Error {
     let mutable err: Error = nil
@@ -113,8 +119,9 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
-let mutable libc_setsockopt_trampoline_addr: uintptr = 0
+let mutable libc_setsockopt_trampoline_addr: uintptr
 
+//go:linkname getpeername_inner golang.org/x/sys/unix.getpeername
 function getpeername_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_getpeername_trampoline_addr, fd as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr)
@@ -124,8 +131,9 @@ function getpeername_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen)
     return err
 }
 
-let mutable libc_getpeername_trampoline_addr: uintptr = 0
+let mutable libc_getpeername_trampoline_addr: uintptr
 
+//go:linkname getsockname_inner golang.org/x/sys/unix.getsockname
 function getsockname_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_getsockname_trampoline_addr, fd as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr)
@@ -135,8 +143,9 @@ function getsockname_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen)
     return err
 }
 
-let mutable libc_getsockname_trampoline_addr: uintptr = 0
+let mutable libc_getsockname_trampoline_addr: uintptr
 
+//go:linkname shutdown golang.org/x/sys/unix.Shutdown
 export function shutdown(s: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_shutdown_trampoline_addr, s as uintptr, how as uintptr, 0)
@@ -146,8 +155,9 @@ export function shutdown(s: integer, how: integer) -> Error {
     return err
 }
 
-let mutable libc_shutdown_trampoline_addr: uintptr = 0
+let mutable libc_shutdown_trampoline_addr: uintptr
 
+//go:linkname socketpair_inner golang.org/x/sys/unix.socketpair
 function socketpair_inner(domain: integer, typ: integer, proto: integer, fd: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall6(libc_socketpair_trampoline_addr, domain as uintptr, typ as uintptr, proto as uintptr, fd as unsafe::Pointer as uintptr, 0, 0)
@@ -157,8 +167,9 @@ function socketpair_inner(domain: integer, typ: integer, proto: integer, fd: &[i
     return err
 }
 
-let mutable libc_socketpair_trampoline_addr: uintptr = 0
+let mutable libc_socketpair_trampoline_addr: uintptr
 
+//go:linkname recvfrom_inner golang.org/x/sys/unix.recvfrom
 function recvfrom_inner(fd: integer, mutable p: [byte], flags: integer, from: &RawSockaddrAny, fromlen: &Socklen) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -176,8 +187,9 @@ function recvfrom_inner(fd: integer, mutable p: [byte], flags: integer, from: &R
     return (n, err)
 }
 
-let mutable libc_recvfrom_trampoline_addr: uintptr = 0
+let mutable libc_recvfrom_trampoline_addr: uintptr
 
+//go:linkname sendto_inner golang.org/x/sys/unix.sendto
 function sendto_inner(s: integer, mutable buf: [byte], flags: integer, to: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -193,8 +205,9 @@ function sendto_inner(s: integer, mutable buf: [byte], flags: integer, to: unsaf
     return err
 }
 
-let mutable libc_sendto_trampoline_addr: uintptr = 0
+let mutable libc_sendto_trampoline_addr: uintptr
 
+//go:linkname recvmsg_inner golang.org/x/sys/unix.recvmsg
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -206,8 +219,9 @@ function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
-let mutable libc_recvmsg_trampoline_addr: uintptr = 0
+let mutable libc_recvmsg_trampoline_addr: uintptr
 
+//go:linkname sendmsg_inner golang.org/x/sys/unix.sendmsg
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -219,8 +233,9 @@ function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
-let mutable libc_sendmsg_trampoline_addr: uintptr = 0
+let mutable libc_sendmsg_trampoline_addr: uintptr
 
+//go:linkname kevent_inner golang.org/x/sys/unix.kevent
 function kevent_inner(kq: integer, change: unsafe::Pointer, nchange: integer, event: unsafe::Pointer, nevent: integer, timeout: &Timespec) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -232,8 +247,9 @@ function kevent_inner(kq: integer, change: unsafe::Pointer, nchange: integer, ev
     return (n, err)
 }
 
-let mutable libc_kevent_trampoline_addr: uintptr = 0
+let mutable libc_kevent_trampoline_addr: uintptr
 
+//go:linkname utimes_inner golang.org/x/sys/unix.utimes
 function utimes_inner(path: string, timeval: &[Timeval; 2]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -248,8 +264,9 @@ function utimes_inner(path: string, timeval: &[Timeval; 2]) -> Error {
     return err
 }
 
-let mutable libc_utimes_trampoline_addr: uintptr = 0
+let mutable libc_utimes_trampoline_addr: uintptr
 
+//go:linkname futimes_inner golang.org/x/sys/unix.futimes
 function futimes_inner(fd: integer, timeval: &[Timeval; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_futimes_trampoline_addr, fd as uintptr, timeval as unsafe::Pointer as uintptr, 0)
@@ -259,8 +276,9 @@ function futimes_inner(fd: integer, timeval: &[Timeval; 2]) -> Error {
     return err
 }
 
-let mutable libc_futimes_trampoline_addr: uintptr = 0
+let mutable libc_futimes_trampoline_addr: uintptr
 
+//go:linkname poll_inner golang.org/x/sys/unix.poll
 function poll_inner(fds: &PollFd, nfds: integer, timeout: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -272,8 +290,9 @@ function poll_inner(fds: &PollFd, nfds: integer, timeout: integer) -> (integer, 
     return (n, err)
 }
 
-let mutable libc_poll_trampoline_addr: uintptr = 0
+let mutable libc_poll_trampoline_addr: uintptr
 
+//go:linkname madvise golang.org/x/sys/unix.Madvise
 export function madvise(mutable b: [byte], behav: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -289,8 +308,9 @@ export function madvise(mutable b: [byte], behav: integer) -> Error {
     return err
 }
 
-let mutable libc_madvise_trampoline_addr: uintptr = 0
+let mutable libc_madvise_trampoline_addr: uintptr
 
+//go:linkname mlock golang.org/x/sys/unix.Mlock
 export function mlock(mutable b: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -306,8 +326,9 @@ export function mlock(mutable b: [byte]) -> Error {
     return err
 }
 
-let mutable libc_mlock_trampoline_addr: uintptr = 0
+let mutable libc_mlock_trampoline_addr: uintptr
 
+//go:linkname mlockall golang.org/x/sys/unix.Mlockall
 export function mlockall(flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_mlockall_trampoline_addr, flags as uintptr, 0, 0)
@@ -317,8 +338,9 @@ export function mlockall(flags: integer) -> Error {
     return err
 }
 
-let mutable libc_mlockall_trampoline_addr: uintptr = 0
+let mutable libc_mlockall_trampoline_addr: uintptr
 
+//go:linkname mprotect golang.org/x/sys/unix.Mprotect
 export function mprotect(mutable b: [byte], prot: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -334,8 +356,9 @@ export function mprotect(mutable b: [byte], prot: integer) -> Error {
     return err
 }
 
-let mutable libc_mprotect_trampoline_addr: uintptr = 0
+let mutable libc_mprotect_trampoline_addr: uintptr
 
+//go:linkname msync golang.org/x/sys/unix.Msync
 export function msync(mutable b: [byte], flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -351,8 +374,9 @@ export function msync(mutable b: [byte], flags: integer) -> Error {
     return err
 }
 
-let mutable libc_msync_trampoline_addr: uintptr = 0
+let mutable libc_msync_trampoline_addr: uintptr
 
+//go:linkname munlock golang.org/x/sys/unix.Munlock
 export function munlock(mutable b: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -368,8 +392,9 @@ export function munlock(mutable b: [byte]) -> Error {
     return err
 }
 
-let mutable libc_munlock_trampoline_addr: uintptr = 0
+let mutable libc_munlock_trampoline_addr: uintptr
 
+//go:linkname munlockall golang.org/x/sys/unix.Munlockall
 export function munlockall() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_munlockall_trampoline_addr, 0, 0, 0)
@@ -379,7 +404,7 @@ export function munlockall() -> Error {
     return err
 }
 
-let mutable libc_munlockall_trampoline_addr: uintptr = 0
+let mutable libc_munlockall_trampoline_addr: uintptr
 
 function closedir(dir: uintptr) -> Error {
     let mutable err: Error = nil
@@ -390,7 +415,7 @@ function closedir(dir: uintptr) -> Error {
     return err
 }
 
-let mutable libc_closedir_trampoline_addr: uintptr = 0
+let mutable libc_closedir_trampoline_addr: uintptr
 
 function readdir_r(dir: uintptr, entry: &Dirent, result: &&Dirent) -> Errno {
     let mutable res: Errno = 0
@@ -399,8 +424,9 @@ function readdir_r(dir: uintptr, entry: &Dirent, result: &&Dirent) -> Errno {
     return res
 }
 
-let mutable libc_readdir_r_trampoline_addr: uintptr = 0
+let mutable libc_readdir_r_trampoline_addr: uintptr
 
+//go:linkname pipe_inner golang.org/x/sys/unix.pipe
 function pipe_inner(p: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_pipe_trampoline_addr, p as unsafe::Pointer as uintptr, 0, 0)
@@ -410,8 +436,9 @@ function pipe_inner(p: &[int32; 2]) -> Error {
     return err
 }
 
-let mutable libc_pipe_trampoline_addr: uintptr = 0
+let mutable libc_pipe_trampoline_addr: uintptr
 
+//go:linkname getxattr_inner golang.org/x/sys/unix.getxattr
 function getxattr_inner(path: string, attr: string, dest: &byte, size: integer, position: uint32, options: integer) -> (integer, Error) {
     let mutable sz: integer = 0
     let mutable err: Error = nil
@@ -433,8 +460,9 @@ function getxattr_inner(path: string, attr: string, dest: &byte, size: integer, 
     return (sz, err)
 }
 
-let mutable libc_getxattr_trampoline_addr: uintptr = 0
+let mutable libc_getxattr_trampoline_addr: uintptr
 
+//go:linkname fgetxattr_inner golang.org/x/sys/unix.fgetxattr
 function fgetxattr_inner(fd: integer, attr: string, dest: &byte, size: integer, position: uint32, options: integer) -> (integer, Error) {
     let mutable sz: integer = 0
     let mutable err: Error = nil
@@ -451,8 +479,9 @@ function fgetxattr_inner(fd: integer, attr: string, dest: &byte, size: integer, 
     return (sz, err)
 }
 
-let mutable libc_fgetxattr_trampoline_addr: uintptr = 0
+let mutable libc_fgetxattr_trampoline_addr: uintptr
 
+//go:linkname setxattr_inner golang.org/x/sys/unix.setxattr
 function setxattr_inner(path: string, attr: string, data: &byte, size: integer, position: uint32, options: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -472,8 +501,9 @@ function setxattr_inner(path: string, attr: string, data: &byte, size: integer, 
     return err
 }
 
-let mutable libc_setxattr_trampoline_addr: uintptr = 0
+let mutable libc_setxattr_trampoline_addr: uintptr
 
+//go:linkname fsetxattr_inner golang.org/x/sys/unix.fsetxattr
 function fsetxattr_inner(fd: integer, attr: string, data: &byte, size: integer, position: uint32, options: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -488,8 +518,9 @@ function fsetxattr_inner(fd: integer, attr: string, data: &byte, size: integer, 
     return err
 }
 
-let mutable libc_fsetxattr_trampoline_addr: uintptr = 0
+let mutable libc_fsetxattr_trampoline_addr: uintptr
 
+//go:linkname removexattr_inner golang.org/x/sys/unix.removexattr
 function removexattr_inner(path: string, attr: string, options: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -509,8 +540,9 @@ function removexattr_inner(path: string, attr: string, options: integer) -> Erro
     return err
 }
 
-let mutable libc_removexattr_trampoline_addr: uintptr = 0
+let mutable libc_removexattr_trampoline_addr: uintptr
 
+//go:linkname fremovexattr_inner golang.org/x/sys/unix.fremovexattr
 function fremovexattr_inner(fd: integer, attr: string, options: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -525,8 +557,9 @@ function fremovexattr_inner(fd: integer, attr: string, options: integer) -> Erro
     return err
 }
 
-let mutable libc_fremovexattr_trampoline_addr: uintptr = 0
+let mutable libc_fremovexattr_trampoline_addr: uintptr
 
+//go:linkname listxattr_inner golang.org/x/sys/unix.listxattr
 function listxattr_inner(path: string, dest: &byte, size: integer, options: integer) -> (integer, Error) {
     let mutable sz: integer = 0
     let mutable err: Error = nil
@@ -543,8 +576,9 @@ function listxattr_inner(path: string, dest: &byte, size: integer, options: inte
     return (sz, err)
 }
 
-let mutable libc_listxattr_trampoline_addr: uintptr = 0
+let mutable libc_listxattr_trampoline_addr: uintptr
 
+//go:linkname flistxattr_inner golang.org/x/sys/unix.flistxattr
 function flistxattr_inner(fd: integer, dest: &byte, size: integer, options: integer) -> (integer, Error) {
     let mutable sz: integer = 0
     let mutable err: Error = nil
@@ -556,7 +590,7 @@ function flistxattr_inner(fd: integer, dest: &byte, size: integer, options: inte
     return (sz, err)
 }
 
-let mutable libc_flistxattr_trampoline_addr: uintptr = 0
+let mutable libc_flistxattr_trampoline_addr: uintptr
 
 function utimensat(dirfd: integer, path: string, times: &[Timespec; 2], flags: integer) -> Error {
     let mutable err: Error = nil
@@ -572,7 +606,7 @@ function utimensat(dirfd: integer, path: string, times: &[Timespec; 2], flags: i
     return err
 }
 
-let mutable libc_utimensat_trampoline_addr: uintptr = 0
+let mutable libc_utimensat_trampoline_addr: uintptr
 
 function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     let mutable val: integer = 0
@@ -585,8 +619,9 @@ function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     return (val, err)
 }
 
-let mutable libc_fcntl_trampoline_addr: uintptr = 0
+let mutable libc_fcntl_trampoline_addr: uintptr
 
+//go:linkname kill_inner golang.org/x/sys/unix.kill
 function kill_inner(pid: integer, signum: integer, posix: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_kill_trampoline_addr, pid as uintptr, signum as uintptr, posix as uintptr)
@@ -596,7 +631,7 @@ function kill_inner(pid: integer, signum: integer, posix: integer) -> Error {
     return err
 }
 
-let mutable libc_kill_trampoline_addr: uintptr = 0
+let mutable libc_kill_trampoline_addr: uintptr
 
 function ioctl(fd: integer, req: uint, arg: uintptr) -> Error {
     let mutable err: Error = nil
@@ -607,8 +642,9 @@ function ioctl(fd: integer, req: uint, arg: uintptr) -> Error {
     return err
 }
 
-let mutable libc_ioctl_trampoline_addr: uintptr = 0
+let mutable libc_ioctl_trampoline_addr: uintptr
 
+//go:linkname ioctl_ptr golang.org/x/sys/unix.ioctlPtr
 function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_ioctl_trampoline_addr, fd as uintptr, req as uintptr, arg as uintptr)
@@ -618,6 +654,7 @@ function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error {
     return err
 }
 
+//go:linkname renamex_np_inner golang.org/x/sys/unix.renamexNp
 function renamex_np_inner(from: string, to: string, flag: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -637,8 +674,9 @@ function renamex_np_inner(from: string, to: string, flag: uint32) -> Error {
     return err
 }
 
-let mutable libc_renamex_np_trampoline_addr: uintptr = 0
+let mutable libc_renamex_np_trampoline_addr: uintptr
 
+//go:linkname renameatx_np_inner golang.org/x/sys/unix.renameatxNp
 function renameatx_np_inner(fromfd: integer, from: string, tofd: integer, to: string, flag: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -658,8 +696,9 @@ function renameatx_np_inner(fromfd: integer, from: string, tofd: integer, to: st
     return err
 }
 
-let mutable libc_renameatx_np_trampoline_addr: uintptr = 0
+let mutable libc_renameatx_np_trampoline_addr: uintptr
 
+//go:linkname sysctl_inner golang.org/x/sys/unix.sysctl
 function sysctl_inner(mutable mib: [C_int], old: &byte, oldlen: &uintptr, new: &byte, newlen: uintptr) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -675,7 +714,7 @@ function sysctl_inner(mutable mib: [C_int], old: &byte, oldlen: &uintptr, new: &
     return err
 }
 
-let mutable libc_sysctl_trampoline_addr: uintptr = 0
+let mutable libc_sysctl_trampoline_addr: uintptr
 
 function pthread_chdir_np(path: string) -> Error {
     let mutable err: Error = nil
@@ -691,7 +730,7 @@ function pthread_chdir_np(path: string) -> Error {
     return err
 }
 
-let mutable libc_pthread_chdir_np_trampoline_addr: uintptr = 0
+let mutable libc_pthread_chdir_np_trampoline_addr: uintptr
 
 function pthread_fchdir_np(fd: integer) -> Error {
     let mutable err: Error = nil
@@ -702,8 +741,9 @@ function pthread_fchdir_np(fd: integer) -> Error {
     return err
 }
 
-let mutable libc_pthread_fchdir_np_trampoline_addr: uintptr = 0
+let mutable libc_pthread_fchdir_np_trampoline_addr: uintptr
 
+//go:linkname connectx_inner golang.org/x/sys/unix.connectx
 function connectx_inner(fd: integer, endpoints: &SaEndpoints, associd: SaeAssocID, flags: uint32, mutable iov: [Iovec], n: &uintptr, connid: &SaeConnID) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -719,8 +759,9 @@ function connectx_inner(fd: integer, endpoints: &SaEndpoints, associd: SaeAssocI
     return err
 }
 
-let mutable libc_connectx_trampoline_addr: uintptr = 0
+let mutable libc_connectx_trampoline_addr: uintptr
 
+//go:linkname sendfile_inner golang.org/x/sys/unix.sendfile
 function sendfile_inner(infd: integer, outfd: integer, offset: int64, len: &int64, hdtr: unsafe::Pointer, flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall6(libc_sendfile_trampoline_addr, infd as uintptr, outfd as uintptr, offset as uintptr, len as unsafe::Pointer as uintptr, hdtr as uintptr, flags as uintptr)
@@ -730,7 +771,7 @@ function sendfile_inner(infd: integer, outfd: integer, offset: int64, len: &int6
     return err
 }
 
-let mutable libc_sendfile_trampoline_addr: uintptr = 0
+let mutable libc_sendfile_trampoline_addr: uintptr
 
 function shmat(id: integer, addr: uintptr, flag: integer) -> (uintptr, Error) {
     let mutable ret: uintptr = 0
@@ -743,7 +784,7 @@ function shmat(id: integer, addr: uintptr, flag: integer) -> (uintptr, Error) {
     return (ret, err)
 }
 
-let mutable libc_shmat_trampoline_addr: uintptr = 0
+let mutable libc_shmat_trampoline_addr: uintptr
 
 function shmctl(id: integer, cmd: integer, buf: &SysvShmDesc) -> (integer, Error) {
     let mutable result: integer = 0
@@ -756,7 +797,7 @@ function shmctl(id: integer, cmd: integer, buf: &SysvShmDesc) -> (integer, Error
     return (result, err)
 }
 
-let mutable libc_shmctl_trampoline_addr: uintptr = 0
+let mutable libc_shmctl_trampoline_addr: uintptr
 
 function shmdt(addr: uintptr) -> Error {
     let mutable err: Error = nil
@@ -767,7 +808,7 @@ function shmdt(addr: uintptr) -> Error {
     return err
 }
 
-let mutable libc_shmdt_trampoline_addr: uintptr = 0
+let mutable libc_shmdt_trampoline_addr: uintptr
 
 function shmget(key: integer, size: integer, flag: integer) -> (integer, Error) {
     let mutable id: integer = 0
@@ -780,8 +821,9 @@ function shmget(key: integer, size: integer, flag: integer) -> (integer, Error) 
     return (id, err)
 }
 
-let mutable libc_shmget_trampoline_addr: uintptr = 0
+let mutable libc_shmget_trampoline_addr: uintptr
 
+//go:linkname access golang.org/x/sys/unix.Access
 export function access(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -796,8 +838,9 @@ export function access(path: string, mode: uint32) -> Error {
     return err
 }
 
-let mutable libc_access_trampoline_addr: uintptr = 0
+let mutable libc_access_trampoline_addr: uintptr
 
+//go:linkname adjtime golang.org/x/sys/unix.Adjtime
 export function adjtime(delta: &Timeval, olddelta: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_adjtime_trampoline_addr, delta as unsafe::Pointer as uintptr, olddelta as unsafe::Pointer as uintptr, 0)
@@ -807,8 +850,9 @@ export function adjtime(delta: &Timeval, olddelta: &Timeval) -> Error {
     return err
 }
 
-let mutable libc_adjtime_trampoline_addr: uintptr = 0
+let mutable libc_adjtime_trampoline_addr: uintptr
 
+//go:linkname chdir golang.org/x/sys/unix.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -823,8 +867,9 @@ export function chdir(path: string) -> Error {
     return err
 }
 
-let mutable libc_chdir_trampoline_addr: uintptr = 0
+let mutable libc_chdir_trampoline_addr: uintptr
 
+//go:linkname chflags golang.org/x/sys/unix.Chflags
 export function chflags(path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -839,8 +884,9 @@ export function chflags(path: string, flags: integer) -> Error {
     return err
 }
 
-let mutable libc_chflags_trampoline_addr: uintptr = 0
+let mutable libc_chflags_trampoline_addr: uintptr
 
+//go:linkname chmod golang.org/x/sys/unix.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -855,8 +901,9 @@ export function chmod(path: string, mode: uint32) -> Error {
     return err
 }
 
-let mutable libc_chmod_trampoline_addr: uintptr = 0
+let mutable libc_chmod_trampoline_addr: uintptr
 
+//go:linkname chown golang.org/x/sys/unix.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -871,8 +918,9 @@ export function chown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
-let mutable libc_chown_trampoline_addr: uintptr = 0
+let mutable libc_chown_trampoline_addr: uintptr
 
+//go:linkname chroot golang.org/x/sys/unix.Chroot
 export function chroot(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -887,8 +935,9 @@ export function chroot(path: string) -> Error {
     return err
 }
 
-let mutable libc_chroot_trampoline_addr: uintptr = 0
+let mutable libc_chroot_trampoline_addr: uintptr
 
+//go:linkname clock_gettime golang.org/x/sys/unix.ClockGettime
 export function clock_gettime(clockid: int32, time: &Timespec) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_clock_gettime_trampoline_addr, clockid as uintptr, time as unsafe::Pointer as uintptr, 0)
@@ -898,8 +947,9 @@ export function clock_gettime(clockid: int32, time: &Timespec) -> Error {
     return err
 }
 
-let mutable libc_clock_gettime_trampoline_addr: uintptr = 0
+let mutable libc_clock_gettime_trampoline_addr: uintptr
 
+//go:linkname close golang.org/x/sys/unix.Close
 export function close(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_close_trampoline_addr, fd as uintptr, 0, 0)
@@ -909,8 +959,9 @@ export function close(fd: integer) -> Error {
     return err
 }
 
-let mutable libc_close_trampoline_addr: uintptr = 0
+let mutable libc_close_trampoline_addr: uintptr
 
+//go:linkname clonefile golang.org/x/sys/unix.Clonefile
 export function clonefile(src: string, dst: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -930,8 +981,9 @@ export function clonefile(src: string, dst: string, flags: integer) -> Error {
     return err
 }
 
-let mutable libc_clonefile_trampoline_addr: uintptr = 0
+let mutable libc_clonefile_trampoline_addr: uintptr
 
+//go:linkname clonefileat golang.org/x/sys/unix.Clonefileat
 export function clonefileat(src_dirfd: integer, src: string, dst_dirfd: integer, dst: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -951,8 +1003,9 @@ export function clonefileat(src_dirfd: integer, src: string, dst_dirfd: integer,
     return err
 }
 
-let mutable libc_clonefileat_trampoline_addr: uintptr = 0
+let mutable libc_clonefileat_trampoline_addr: uintptr
 
+//go:linkname dup golang.org/x/sys/unix.Dup
 export function dup(fd: integer) -> (integer, Error) {
     let mutable nfd: integer = 0
     let mutable err: Error = nil
@@ -964,8 +1017,9 @@ export function dup(fd: integer) -> (integer, Error) {
     return (nfd, err)
 }
 
-let mutable libc_dup_trampoline_addr: uintptr = 0
+let mutable libc_dup_trampoline_addr: uintptr
 
+//go:linkname dup2 golang.org/x/sys/unix.Dup2
 export function dup2(from: integer, to: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_dup2_trampoline_addr, from as uintptr, to as uintptr, 0)
@@ -975,8 +1029,9 @@ export function dup2(from: integer, to: integer) -> Error {
     return err
 }
 
-let mutable libc_dup2_trampoline_addr: uintptr = 0
+let mutable libc_dup2_trampoline_addr: uintptr
 
+//go:linkname exchangedata golang.org/x/sys/unix.Exchangedata
 export function exchangedata(path1: string, path2: string, options: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -996,15 +1051,17 @@ export function exchangedata(path1: string, path2: string, options: integer) -> 
     return err
 }
 
-let mutable libc_exchangedata_trampoline_addr: uintptr = 0
+let mutable libc_exchangedata_trampoline_addr: uintptr
 
+//go:linkname exit golang.org/x/sys/unix.Exit
 export function exit(code: integer) {
     syscall_syscall(libc_exit_trampoline_addr, code as uintptr, 0, 0)
     return
 }
 
-let mutable libc_exit_trampoline_addr: uintptr = 0
+let mutable libc_exit_trampoline_addr: uintptr
 
+//go:linkname faccessat golang.org/x/sys/unix.Faccessat
 export function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1019,8 +1076,9 @@ export function faccessat(dirfd: integer, path: string, mode: uint32, flags: int
     return err
 }
 
-let mutable libc_faccessat_trampoline_addr: uintptr = 0
+let mutable libc_faccessat_trampoline_addr: uintptr
 
+//go:linkname fchdir golang.org/x/sys/unix.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fchdir_trampoline_addr, fd as uintptr, 0, 0)
@@ -1030,8 +1088,9 @@ export function fchdir(fd: integer) -> Error {
     return err
 }
 
-let mutable libc_fchdir_trampoline_addr: uintptr = 0
+let mutable libc_fchdir_trampoline_addr: uintptr
 
+//go:linkname fchflags golang.org/x/sys/unix.Fchflags
 export function fchflags(fd: integer, flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fchflags_trampoline_addr, fd as uintptr, flags as uintptr, 0)
@@ -1041,8 +1100,9 @@ export function fchflags(fd: integer, flags: integer) -> Error {
     return err
 }
 
-let mutable libc_fchflags_trampoline_addr: uintptr = 0
+let mutable libc_fchflags_trampoline_addr: uintptr
 
+//go:linkname fchmod golang.org/x/sys/unix.Fchmod
 export function fchmod(fd: integer, mode: uint32) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fchmod_trampoline_addr, fd as uintptr, mode as uintptr, 0)
@@ -1052,8 +1112,9 @@ export function fchmod(fd: integer, mode: uint32) -> Error {
     return err
 }
 
-let mutable libc_fchmod_trampoline_addr: uintptr = 0
+let mutable libc_fchmod_trampoline_addr: uintptr
 
+//go:linkname fchmodat golang.org/x/sys/unix.Fchmodat
 export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1068,8 +1129,9 @@ export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: inte
     return err
 }
 
-let mutable libc_fchmodat_trampoline_addr: uintptr = 0
+let mutable libc_fchmodat_trampoline_addr: uintptr
 
+//go:linkname fchown golang.org/x/sys/unix.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fchown_trampoline_addr, fd as uintptr, uid as uintptr, gid as uintptr)
@@ -1079,8 +1141,9 @@ export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     return err
 }
 
-let mutable libc_fchown_trampoline_addr: uintptr = 0
+let mutable libc_fchown_trampoline_addr: uintptr
 
+//go:linkname fchownat golang.org/x/sys/unix.Fchownat
 export function fchownat(dirfd: integer, path: string, uid: integer, gid: integer, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1095,8 +1158,9 @@ export function fchownat(dirfd: integer, path: string, uid: integer, gid: intege
     return err
 }
 
-let mutable libc_fchownat_trampoline_addr: uintptr = 0
+let mutable libc_fchownat_trampoline_addr: uintptr
 
+//go:linkname fclonefileat golang.org/x/sys/unix.Fclonefileat
 export function fclonefileat(src_dirfd: integer, dst_dirfd: integer, dst: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1111,8 +1175,9 @@ export function fclonefileat(src_dirfd: integer, dst_dirfd: integer, dst: string
     return err
 }
 
-let mutable libc_fclonefileat_trampoline_addr: uintptr = 0
+let mutable libc_fclonefileat_trampoline_addr: uintptr
 
+//go:linkname flock golang.org/x/sys/unix.Flock
 export function flock(fd: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_flock_trampoline_addr, fd as uintptr, how as uintptr, 0)
@@ -1122,8 +1187,9 @@ export function flock(fd: integer, how: integer) -> Error {
     return err
 }
 
-let mutable libc_flock_trampoline_addr: uintptr = 0
+let mutable libc_flock_trampoline_addr: uintptr
 
+//go:linkname fpathconf golang.org/x/sys/unix.Fpathconf
 export function fpathconf(fd: integer, name: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -1135,8 +1201,9 @@ export function fpathconf(fd: integer, name: integer) -> (integer, Error) {
     return (val, err)
 }
 
-let mutable libc_fpathconf_trampoline_addr: uintptr = 0
+let mutable libc_fpathconf_trampoline_addr: uintptr
 
+//go:linkname fsync golang.org/x/sys/unix.Fsync
 export function fsync(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fsync_trampoline_addr, fd as uintptr, 0, 0)
@@ -1146,8 +1213,9 @@ export function fsync(fd: integer) -> Error {
     return err
 }
 
-let mutable libc_fsync_trampoline_addr: uintptr = 0
+let mutable libc_fsync_trampoline_addr: uintptr
 
+//go:linkname ftruncate golang.org/x/sys/unix.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_ftruncate_trampoline_addr, fd as uintptr, length as uintptr, 0)
@@ -1157,8 +1225,9 @@ export function ftruncate(fd: integer, length: int64) -> Error {
     return err
 }
 
-let mutable libc_ftruncate_trampoline_addr: uintptr = 0
+let mutable libc_ftruncate_trampoline_addr: uintptr
 
+//go:linkname getcwd golang.org/x/sys/unix.Getcwd
 export function getcwd(mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1176,8 +1245,9 @@ export function getcwd(mutable buf: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-let mutable libc_getcwd_trampoline_addr: uintptr = 0
+let mutable libc_getcwd_trampoline_addr: uintptr
 
+//go:linkname getdtablesize golang.org/x/sys/unix.Getdtablesize
 export function getdtablesize() -> integer {
     let mutable size: integer = 0
     let (r0, _, _) = syscall_syscall(libc_getdtablesize_trampoline_addr, 0, 0, 0)
@@ -1185,8 +1255,9 @@ export function getdtablesize() -> integer {
     return size
 }
 
-let mutable libc_getdtablesize_trampoline_addr: uintptr = 0
+let mutable libc_getdtablesize_trampoline_addr: uintptr
 
+//go:linkname getegid golang.org/x/sys/unix.Getegid
 export function getegid() -> integer {
     let mutable egid: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_getegid_trampoline_addr, 0, 0, 0)
@@ -1194,8 +1265,9 @@ export function getegid() -> integer {
     return egid
 }
 
-let mutable libc_getegid_trampoline_addr: uintptr = 0
+let mutable libc_getegid_trampoline_addr: uintptr
 
+//go:linkname geteuid golang.org/x/sys/unix.Geteuid
 export function geteuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_geteuid_trampoline_addr, 0, 0, 0)
@@ -1203,8 +1275,9 @@ export function geteuid() -> integer {
     return uid
 }
 
-let mutable libc_geteuid_trampoline_addr: uintptr = 0
+let mutable libc_geteuid_trampoline_addr: uintptr
 
+//go:linkname getgid golang.org/x/sys/unix.Getgid
 export function getgid() -> integer {
     let mutable gid: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_getgid_trampoline_addr, 0, 0, 0)
@@ -1212,8 +1285,9 @@ export function getgid() -> integer {
     return gid
 }
 
-let mutable libc_getgid_trampoline_addr: uintptr = 0
+let mutable libc_getgid_trampoline_addr: uintptr
 
+//go:linkname getpgid golang.org/x/sys/unix.Getpgid
 export function getpgid(pid: integer) -> (integer, Error) {
     let mutable pgid: integer = 0
     let mutable err: Error = nil
@@ -1225,8 +1299,9 @@ export function getpgid(pid: integer) -> (integer, Error) {
     return (pgid, err)
 }
 
-let mutable libc_getpgid_trampoline_addr: uintptr = 0
+let mutable libc_getpgid_trampoline_addr: uintptr
 
+//go:linkname getpgrp golang.org/x/sys/unix.Getpgrp
 export function getpgrp() -> integer {
     let mutable pgrp: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_getpgrp_trampoline_addr, 0, 0, 0)
@@ -1234,8 +1309,9 @@ export function getpgrp() -> integer {
     return pgrp
 }
 
-let mutable libc_getpgrp_trampoline_addr: uintptr = 0
+let mutable libc_getpgrp_trampoline_addr: uintptr
 
+//go:linkname getpid golang.org/x/sys/unix.Getpid
 export function getpid() -> integer {
     let mutable pid: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_getpid_trampoline_addr, 0, 0, 0)
@@ -1243,8 +1319,9 @@ export function getpid() -> integer {
     return pid
 }
 
-let mutable libc_getpid_trampoline_addr: uintptr = 0
+let mutable libc_getpid_trampoline_addr: uintptr
 
+//go:linkname getppid golang.org/x/sys/unix.Getppid
 export function getppid() -> integer {
     let mutable ppid: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_getppid_trampoline_addr, 0, 0, 0)
@@ -1252,8 +1329,9 @@ export function getppid() -> integer {
     return ppid
 }
 
-let mutable libc_getppid_trampoline_addr: uintptr = 0
+let mutable libc_getppid_trampoline_addr: uintptr
 
+//go:linkname getpriority golang.org/x/sys/unix.Getpriority
 export function getpriority(which: integer, who: integer) -> (integer, Error) {
     let mutable prio: integer = 0
     let mutable err: Error = nil
@@ -1265,8 +1343,9 @@ export function getpriority(which: integer, who: integer) -> (integer, Error) {
     return (prio, err)
 }
 
-let mutable libc_getpriority_trampoline_addr: uintptr = 0
+let mutable libc_getpriority_trampoline_addr: uintptr
 
+//go:linkname getrlimit golang.org/x/sys/unix.Getrlimit
 export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_getrlimit_trampoline_addr, which as uintptr, lim as unsafe::Pointer as uintptr, 0)
@@ -1276,8 +1355,9 @@ export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     return err
 }
 
-let mutable libc_getrlimit_trampoline_addr: uintptr = 0
+let mutable libc_getrlimit_trampoline_addr: uintptr
 
+//go:linkname getrusage golang.org/x/sys/unix.Getrusage
 export function getrusage(who: integer, rusage: &Rusage) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_getrusage_trampoline_addr, who as uintptr, rusage as unsafe::Pointer as uintptr, 0)
@@ -1287,8 +1367,9 @@ export function getrusage(who: integer, rusage: &Rusage) -> Error {
     return err
 }
 
-let mutable libc_getrusage_trampoline_addr: uintptr = 0
+let mutable libc_getrusage_trampoline_addr: uintptr
 
+//go:linkname getsid golang.org/x/sys/unix.Getsid
 export function getsid(pid: integer) -> (integer, Error) {
     let mutable sid: integer = 0
     let mutable err: Error = nil
@@ -1300,8 +1381,9 @@ export function getsid(pid: integer) -> (integer, Error) {
     return (sid, err)
 }
 
-let mutable libc_getsid_trampoline_addr: uintptr = 0
+let mutable libc_getsid_trampoline_addr: uintptr
 
+//go:linkname gettimeofday golang.org/x/sys/unix.Gettimeofday
 export function gettimeofday(tp: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_gettimeofday_trampoline_addr, tp as unsafe::Pointer as uintptr, 0, 0)
@@ -1311,8 +1393,9 @@ export function gettimeofday(tp: &Timeval) -> Error {
     return err
 }
 
-let mutable libc_gettimeofday_trampoline_addr: uintptr = 0
+let mutable libc_gettimeofday_trampoline_addr: uintptr
 
+//go:linkname getuid golang.org/x/sys/unix.Getuid
 export function getuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = syscall_raw_syscall(libc_getuid_trampoline_addr, 0, 0, 0)
@@ -1320,8 +1403,9 @@ export function getuid() -> integer {
     return uid
 }
 
-let mutable libc_getuid_trampoline_addr: uintptr = 0
+let mutable libc_getuid_trampoline_addr: uintptr
 
+//go:linkname issetugid golang.org/x/sys/unix.Issetugid
 export function issetugid() -> boolean {
     let mutable tainted: boolean = false
     let (r0, _, _) = syscall_raw_syscall(libc_issetugid_trampoline_addr, 0, 0, 0)
@@ -1329,8 +1413,9 @@ export function issetugid() -> boolean {
     return tainted
 }
 
-let mutable libc_issetugid_trampoline_addr: uintptr = 0
+let mutable libc_issetugid_trampoline_addr: uintptr
 
+//go:linkname kqueue golang.org/x/sys/unix.Kqueue
 export function kqueue() -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -1342,8 +1427,9 @@ export function kqueue() -> (integer, Error) {
     return (fd, err)
 }
 
-let mutable libc_kqueue_trampoline_addr: uintptr = 0
+let mutable libc_kqueue_trampoline_addr: uintptr
 
+//go:linkname lchown golang.org/x/sys/unix.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1358,8 +1444,9 @@ export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
-let mutable libc_lchown_trampoline_addr: uintptr = 0
+let mutable libc_lchown_trampoline_addr: uintptr
 
+//go:linkname link golang.org/x/sys/unix.Link
 export function link(path: string, link: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1379,8 +1466,9 @@ export function link(path: string, link: string) -> Error {
     return err
 }
 
-let mutable libc_link_trampoline_addr: uintptr = 0
+let mutable libc_link_trampoline_addr: uintptr
 
+//go:linkname linkat golang.org/x/sys/unix.Linkat
 export function linkat(pathfd: integer, path: string, linkfd: integer, link: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1400,8 +1488,9 @@ export function linkat(pathfd: integer, path: string, linkfd: integer, link: str
     return err
 }
 
-let mutable libc_linkat_trampoline_addr: uintptr = 0
+let mutable libc_linkat_trampoline_addr: uintptr
 
+//go:linkname listen golang.org/x/sys/unix.Listen
 export function listen(s: integer, backlog: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_listen_trampoline_addr, s as uintptr, backlog as uintptr, 0)
@@ -1411,8 +1500,9 @@ export function listen(s: integer, backlog: integer) -> Error {
     return err
 }
 
-let mutable libc_listen_trampoline_addr: uintptr = 0
+let mutable libc_listen_trampoline_addr: uintptr
 
+//go:linkname mkdir golang.org/x/sys/unix.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1427,8 +1517,9 @@ export function mkdir(path: string, mode: uint32) -> Error {
     return err
 }
 
-let mutable libc_mkdir_trampoline_addr: uintptr = 0
+let mutable libc_mkdir_trampoline_addr: uintptr
 
+//go:linkname mkdirat golang.org/x/sys/unix.Mkdirat
 export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1443,8 +1534,9 @@ export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     return err
 }
 
-let mutable libc_mkdirat_trampoline_addr: uintptr = 0
+let mutable libc_mkdirat_trampoline_addr: uintptr
 
+//go:linkname mkfifo golang.org/x/sys/unix.Mkfifo
 export function mkfifo(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1459,8 +1551,9 @@ export function mkfifo(path: string, mode: uint32) -> Error {
     return err
 }
 
-let mutable libc_mkfifo_trampoline_addr: uintptr = 0
+let mutable libc_mkfifo_trampoline_addr: uintptr
 
+//go:linkname mknod golang.org/x/sys/unix.Mknod
 export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1475,8 +1568,9 @@ export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     return err
 }
 
-let mutable libc_mknod_trampoline_addr: uintptr = 0
+let mutable libc_mknod_trampoline_addr: uintptr
 
+//go:linkname mount golang.org/x/sys/unix.Mount
 export function mount(fs_type: string, dir: string, flags: integer, data: unsafe::Pointer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1496,8 +1590,9 @@ export function mount(fs_type: string, dir: string, flags: integer, data: unsafe
     return err
 }
 
-let mutable libc_mount_trampoline_addr: uintptr = 0
+let mutable libc_mount_trampoline_addr: uintptr
 
+//go:linkname open golang.org/x/sys/unix.Open
 export function open(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -1514,8 +1609,9 @@ export function open(path: string, mode: integer, perm: uint32) -> (integer, Err
     return (fd, err)
 }
 
-let mutable libc_open_trampoline_addr: uintptr = 0
+let mutable libc_open_trampoline_addr: uintptr
 
+//go:linkname openat golang.org/x/sys/unix.Openat
 export function openat(dirfd: integer, path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -1532,8 +1628,9 @@ export function openat(dirfd: integer, path: string, mode: integer, perm: uint32
     return (fd, err)
 }
 
-let mutable libc_openat_trampoline_addr: uintptr = 0
+let mutable libc_openat_trampoline_addr: uintptr
 
+//go:linkname pathconf golang.org/x/sys/unix.Pathconf
 export function pathconf(path: string, name: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -1550,8 +1647,9 @@ export function pathconf(path: string, name: integer) -> (integer, Error) {
     return (val, err)
 }
 
-let mutable libc_pathconf_trampoline_addr: uintptr = 0
+let mutable libc_pathconf_trampoline_addr: uintptr
 
+//go:linkname pread_inner golang.org/x/sys/unix.pread
 function pread_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1569,8 +1667,9 @@ function pread_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer,
     return (n, err)
 }
 
-let mutable libc_pread_trampoline_addr: uintptr = 0
+let mutable libc_pread_trampoline_addr: uintptr
 
+//go:linkname pwrite_inner golang.org/x/sys/unix.pwrite
 function pwrite_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1588,8 +1687,9 @@ function pwrite_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer
     return (n, err)
 }
 
-let mutable libc_pwrite_trampoline_addr: uintptr = 0
+let mutable libc_pwrite_trampoline_addr: uintptr
 
+//go:linkname read_inner golang.org/x/sys/unix.read
 function read_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1607,8 +1707,9 @@ function read_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-let mutable libc_read_trampoline_addr: uintptr = 0
+let mutable libc_read_trampoline_addr: uintptr
 
+//go:linkname readlink golang.org/x/sys/unix.Readlink
 export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1631,8 +1732,9 @@ export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) 
     return (n, err)
 }
 
-let mutable libc_readlink_trampoline_addr: uintptr = 0
+let mutable libc_readlink_trampoline_addr: uintptr
 
+//go:linkname readlinkat golang.org/x/sys/unix.Readlinkat
 export function readlinkat(dirfd: integer, path: string, mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1655,8 +1757,9 @@ export function readlinkat(dirfd: integer, path: string, mutable buf: [byte]) ->
     return (n, err)
 }
 
-let mutable libc_readlinkat_trampoline_addr: uintptr = 0
+let mutable libc_readlinkat_trampoline_addr: uintptr
 
+//go:linkname rename golang.org/x/sys/unix.Rename
 export function rename(from: string, to: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1676,8 +1779,9 @@ export function rename(from: string, to: string) -> Error {
     return err
 }
 
-let mutable libc_rename_trampoline_addr: uintptr = 0
+let mutable libc_rename_trampoline_addr: uintptr
 
+//go:linkname renameat golang.org/x/sys/unix.Renameat
 export function renameat(fromfd: integer, from: string, tofd: integer, to: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1697,8 +1801,9 @@ export function renameat(fromfd: integer, from: string, tofd: integer, to: strin
     return err
 }
 
-let mutable libc_renameat_trampoline_addr: uintptr = 0
+let mutable libc_renameat_trampoline_addr: uintptr
 
+//go:linkname revoke golang.org/x/sys/unix.Revoke
 export function revoke(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1713,8 +1818,9 @@ export function revoke(path: string) -> Error {
     return err
 }
 
-let mutable libc_revoke_trampoline_addr: uintptr = 0
+let mutable libc_revoke_trampoline_addr: uintptr
 
+//go:linkname rmdir golang.org/x/sys/unix.Rmdir
 export function rmdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1729,8 +1835,9 @@ export function rmdir(path: string) -> Error {
     return err
 }
 
-let mutable libc_rmdir_trampoline_addr: uintptr = 0
+let mutable libc_rmdir_trampoline_addr: uintptr
 
+//go:linkname seek golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
@@ -1742,8 +1849,9 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (newoffset, err)
 }
 
-let mutable libc_lseek_trampoline_addr: uintptr = 0
+let mutable libc_lseek_trampoline_addr: uintptr
 
+//go:linkname select golang.org/x/sys/unix.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1755,8 +1863,9 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return (n, err)
 }
 
-let mutable libc_select_trampoline_addr: uintptr = 0
+let mutable libc_select_trampoline_addr: uintptr
 
+//go:linkname setattrlist golang.org/x/sys/unix.Setattrlist
 export function setattrlist(path: string, attrlist: &Attrlist, mutable attr_buf: [byte], options: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1777,8 +1886,9 @@ export function setattrlist(path: string, attrlist: &Attrlist, mutable attr_buf:
     return err
 }
 
-let mutable libc_setattrlist_trampoline_addr: uintptr = 0
+let mutable libc_setattrlist_trampoline_addr: uintptr
 
+//go:linkname setegid golang.org/x/sys/unix.Setegid
 export function setegid(egid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_setegid_trampoline_addr, egid as uintptr, 0, 0)
@@ -1788,8 +1898,9 @@ export function setegid(egid: integer) -> Error {
     return err
 }
 
-let mutable libc_setegid_trampoline_addr: uintptr = 0
+let mutable libc_setegid_trampoline_addr: uintptr
 
+//go:linkname seteuid golang.org/x/sys/unix.Seteuid
 export function seteuid(euid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_seteuid_trampoline_addr, euid as uintptr, 0, 0)
@@ -1799,8 +1910,9 @@ export function seteuid(euid: integer) -> Error {
     return err
 }
 
-let mutable libc_seteuid_trampoline_addr: uintptr = 0
+let mutable libc_seteuid_trampoline_addr: uintptr
 
+//go:linkname setgid golang.org/x/sys/unix.Setgid
 export function setgid(gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_setgid_trampoline_addr, gid as uintptr, 0, 0)
@@ -1810,8 +1922,9 @@ export function setgid(gid: integer) -> Error {
     return err
 }
 
-let mutable libc_setgid_trampoline_addr: uintptr = 0
+let mutable libc_setgid_trampoline_addr: uintptr
 
+//go:linkname setlogin golang.org/x/sys/unix.Setlogin
 export function setlogin(name: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1826,8 +1939,9 @@ export function setlogin(name: string) -> Error {
     return err
 }
 
-let mutable libc_setlogin_trampoline_addr: uintptr = 0
+let mutable libc_setlogin_trampoline_addr: uintptr
 
+//go:linkname setpgid golang.org/x/sys/unix.Setpgid
 export function setpgid(pid: integer, pgid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_setpgid_trampoline_addr, pid as uintptr, pgid as uintptr, 0)
@@ -1837,8 +1951,9 @@ export function setpgid(pid: integer, pgid: integer) -> Error {
     return err
 }
 
-let mutable libc_setpgid_trampoline_addr: uintptr = 0
+let mutable libc_setpgid_trampoline_addr: uintptr
 
+//go:linkname setpriority golang.org/x/sys/unix.Setpriority
 export function setpriority(which: integer, who: integer, prio: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_setpriority_trampoline_addr, which as uintptr, who as uintptr, prio as uintptr)
@@ -1848,8 +1963,9 @@ export function setpriority(which: integer, who: integer, prio: integer) -> Erro
     return err
 }
 
-let mutable libc_setpriority_trampoline_addr: uintptr = 0
+let mutable libc_setpriority_trampoline_addr: uintptr
 
+//go:linkname setprivexec golang.org/x/sys/unix.Setprivexec
 export function setprivexec(flag: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_setprivexec_trampoline_addr, flag as uintptr, 0, 0)
@@ -1859,8 +1975,9 @@ export function setprivexec(flag: integer) -> Error {
     return err
 }
 
-let mutable libc_setprivexec_trampoline_addr: uintptr = 0
+let mutable libc_setprivexec_trampoline_addr: uintptr
 
+//go:linkname setregid golang.org/x/sys/unix.Setregid
 export function setregid(rgid: integer, egid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_setregid_trampoline_addr, rgid as uintptr, egid as uintptr, 0)
@@ -1870,8 +1987,9 @@ export function setregid(rgid: integer, egid: integer) -> Error {
     return err
 }
 
-let mutable libc_setregid_trampoline_addr: uintptr = 0
+let mutable libc_setregid_trampoline_addr: uintptr
 
+//go:linkname setreuid golang.org/x/sys/unix.Setreuid
 export function setreuid(ruid: integer, euid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_setreuid_trampoline_addr, ruid as uintptr, euid as uintptr, 0)
@@ -1881,8 +1999,9 @@ export function setreuid(ruid: integer, euid: integer) -> Error {
     return err
 }
 
-let mutable libc_setreuid_trampoline_addr: uintptr = 0
+let mutable libc_setreuid_trampoline_addr: uintptr
 
+//go:linkname setsid golang.org/x/sys/unix.Setsid
 export function setsid() -> (integer, Error) {
     let mutable pid: integer = 0
     let mutable err: Error = nil
@@ -1894,8 +2013,9 @@ export function setsid() -> (integer, Error) {
     return (pid, err)
 }
 
-let mutable libc_setsid_trampoline_addr: uintptr = 0
+let mutable libc_setsid_trampoline_addr: uintptr
 
+//go:linkname settimeofday golang.org/x/sys/unix.Settimeofday
 export function settimeofday(tp: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_settimeofday_trampoline_addr, tp as unsafe::Pointer as uintptr, 0, 0)
@@ -1905,8 +2025,9 @@ export function settimeofday(tp: &Timeval) -> Error {
     return err
 }
 
-let mutable libc_settimeofday_trampoline_addr: uintptr = 0
+let mutable libc_settimeofday_trampoline_addr: uintptr
 
+//go:linkname setuid golang.org/x/sys/unix.Setuid
 export function setuid(uid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_raw_syscall(libc_setuid_trampoline_addr, uid as uintptr, 0, 0)
@@ -1916,8 +2037,9 @@ export function setuid(uid: integer) -> Error {
     return err
 }
 
-let mutable libc_setuid_trampoline_addr: uintptr = 0
+let mutable libc_setuid_trampoline_addr: uintptr
 
+//go:linkname symlink golang.org/x/sys/unix.Symlink
 export function symlink(path: string, link: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1937,8 +2059,9 @@ export function symlink(path: string, link: string) -> Error {
     return err
 }
 
-let mutable libc_symlink_trampoline_addr: uintptr = 0
+let mutable libc_symlink_trampoline_addr: uintptr
 
+//go:linkname symlinkat golang.org/x/sys/unix.Symlinkat
 export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1958,8 +2081,9 @@ export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -
     return err
 }
 
-let mutable libc_symlinkat_trampoline_addr: uintptr = 0
+let mutable libc_symlinkat_trampoline_addr: uintptr
 
+//go:linkname sync golang.org/x/sys/unix.Sync
 export function sync() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_sync_trampoline_addr, 0, 0, 0)
@@ -1969,8 +2093,9 @@ export function sync() -> Error {
     return err
 }
 
-let mutable libc_sync_trampoline_addr: uintptr = 0
+let mutable libc_sync_trampoline_addr: uintptr
 
+//go:linkname truncate golang.org/x/sys/unix.Truncate
 export function truncate(path: string, length: int64) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1985,8 +2110,9 @@ export function truncate(path: string, length: int64) -> Error {
     return err
 }
 
-let mutable libc_truncate_trampoline_addr: uintptr = 0
+let mutable libc_truncate_trampoline_addr: uintptr
 
+//go:linkname umask golang.org/x/sys/unix.Umask
 export function umask(newmask: integer) -> integer {
     let mutable oldmask: integer = 0
     let (r0, _, _) = syscall_syscall(libc_umask_trampoline_addr, newmask as uintptr, 0, 0)
@@ -1994,8 +2120,9 @@ export function umask(newmask: integer) -> integer {
     return oldmask
 }
 
-let mutable libc_umask_trampoline_addr: uintptr = 0
+let mutable libc_umask_trampoline_addr: uintptr
 
+//go:linkname undelete golang.org/x/sys/unix.Undelete
 export function undelete(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2010,8 +2137,9 @@ export function undelete(path: string) -> Error {
     return err
 }
 
-let mutable libc_undelete_trampoline_addr: uintptr = 0
+let mutable libc_undelete_trampoline_addr: uintptr
 
+//go:linkname unlink golang.org/x/sys/unix.Unlink
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2026,8 +2154,9 @@ export function unlink(path: string) -> Error {
     return err
 }
 
-let mutable libc_unlink_trampoline_addr: uintptr = 0
+let mutable libc_unlink_trampoline_addr: uintptr
 
+//go:linkname unlinkat golang.org/x/sys/unix.Unlinkat
 export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2042,8 +2171,9 @@ export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error 
     return err
 }
 
-let mutable libc_unlinkat_trampoline_addr: uintptr = 0
+let mutable libc_unlinkat_trampoline_addr: uintptr
 
+//go:linkname unmount golang.org/x/sys/unix.Unmount
 export function unmount(path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2058,8 +2188,9 @@ export function unmount(path: string, flags: integer) -> Error {
     return err
 }
 
-let mutable libc_unmount_trampoline_addr: uintptr = 0
+let mutable libc_unmount_trampoline_addr: uintptr
 
+//go:linkname write_inner golang.org/x/sys/unix.write
 function write_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -2077,8 +2208,9 @@ function write_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-let mutable libc_write_trampoline_addr: uintptr = 0
+let mutable libc_write_trampoline_addr: uintptr
 
+//go:linkname mmap_inner golang.org/x/sys/unix.mmap
 function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flag: integer, fd: integer, pos: int64) -> (uintptr, Error) {
     let mutable ret: uintptr = 0
     let mutable err: Error = nil
@@ -2090,8 +2222,9 @@ function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flag: integer
     return (ret, err)
 }
 
-let mutable libc_mmap_trampoline_addr: uintptr = 0
+let mutable libc_mmap_trampoline_addr: uintptr
 
+//go:linkname munmap_inner golang.org/x/sys/unix.munmap
 function munmap_inner(addr: uintptr, length: uintptr) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_munmap_trampoline_addr, addr as uintptr, length as uintptr, 0)
@@ -2101,8 +2234,9 @@ function munmap_inner(addr: uintptr, length: uintptr) -> Error {
     return err
 }
 
-let mutable libc_munmap_trampoline_addr: uintptr = 0
+let mutable libc_munmap_trampoline_addr: uintptr
 
+//go:linkname readv_inner golang.org/x/sys/unix.readv
 function readv_inner(fd: integer, mutable iovecs: [Iovec]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -2120,8 +2254,9 @@ function readv_inner(fd: integer, mutable iovecs: [Iovec]) -> (integer, Error) {
     return (n, err)
 }
 
-let mutable libc_readv_trampoline_addr: uintptr = 0
+let mutable libc_readv_trampoline_addr: uintptr
 
+//go:linkname preadv_inner golang.org/x/sys/unix.preadv
 function preadv_inner(fd: integer, mutable iovecs: [Iovec], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -2139,8 +2274,9 @@ function preadv_inner(fd: integer, mutable iovecs: [Iovec], offset: int64) -> (i
     return (n, err)
 }
 
-let mutable libc_preadv_trampoline_addr: uintptr = 0
+let mutable libc_preadv_trampoline_addr: uintptr
 
+//go:linkname writev_inner golang.org/x/sys/unix.writev
 function writev_inner(fd: integer, mutable iovecs: [Iovec]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -2158,8 +2294,9 @@ function writev_inner(fd: integer, mutable iovecs: [Iovec]) -> (integer, Error) 
     return (n, err)
 }
 
-let mutable libc_writev_trampoline_addr: uintptr = 0
+let mutable libc_writev_trampoline_addr: uintptr
 
+//go:linkname pwritev_inner golang.org/x/sys/unix.pwritev
 function pwritev_inner(fd: integer, mutable iovecs: [Iovec], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -2177,8 +2314,9 @@ function pwritev_inner(fd: integer, mutable iovecs: [Iovec], offset: int64) -> (
     return (n, err)
 }
 
-let mutable libc_pwritev_trampoline_addr: uintptr = 0
+let mutable libc_pwritev_trampoline_addr: uintptr
 
+//go:linkname fstat golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fstat64_trampoline_addr, fd as uintptr, stat as unsafe::Pointer as uintptr, 0)
@@ -2188,8 +2326,9 @@ export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return err
 }
 
-let mutable libc_fstat64_trampoline_addr: uintptr = 0
+let mutable libc_fstat64_trampoline_addr: uintptr
 
+//go:linkname fstatat golang.org/x/sys/unix.Fstatat
 export function fstatat(fd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2204,8 +2343,9 @@ export function fstatat(fd: integer, path: string, stat: &Stat_t, flags: integer
     return err
 }
 
-let mutable libc_fstatat64_trampoline_addr: uintptr = 0
+let mutable libc_fstatat64_trampoline_addr: uintptr
 
+//go:linkname fstatfs golang.org/x/sys/unix.Fstatfs
 export function fstatfs(fd: integer, stat: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall_syscall(libc_fstatfs64_trampoline_addr, fd as uintptr, stat as unsafe::Pointer as uintptr, 0)
@@ -2215,8 +2355,9 @@ export function fstatfs(fd: integer, stat: &Statfs_t) -> Error {
     return err
 }
 
-let mutable libc_fstatfs64_trampoline_addr: uintptr = 0
+let mutable libc_fstatfs64_trampoline_addr: uintptr
 
+//go:linkname getfsstat_inner golang.org/x/sys/unix.getfsstat
 function getfsstat_inner(buf: unsafe::Pointer, size: uintptr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -2228,8 +2369,9 @@ function getfsstat_inner(buf: unsafe::Pointer, size: uintptr, flags: integer) ->
     return (n, err)
 }
 
-let mutable libc_getfsstat64_trampoline_addr: uintptr = 0
+let mutable libc_getfsstat64_trampoline_addr: uintptr
 
+//go:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2244,7 +2386,7 @@ export function lstat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
-let mutable libc_lstat64_trampoline_addr: uintptr = 0
+let mutable libc_lstat64_trampoline_addr: uintptr
 
 function ptrace1(request: integer, pid: integer, addr: uintptr, data: uintptr) -> Error {
     let mutable err: Error = nil
@@ -2255,8 +2397,9 @@ function ptrace1(request: integer, pid: integer, addr: uintptr, data: uintptr) -
     return err
 }
 
-let mutable libc_ptrace_trampoline_addr: uintptr = 0
+let mutable libc_ptrace_trampoline_addr: uintptr
 
+//go:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2271,8 +2414,9 @@ export function stat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
-let mutable libc_stat64_trampoline_addr: uintptr = 0
+let mutable libc_stat64_trampoline_addr: uintptr
 
+//go:linkname statfs golang.org/x/sys/unix.Statfs
 export function statfs(path: string, stat: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -2287,4 +2431,163 @@ export function statfs(path: string, stat: &Statfs_t) -> Error {
     return err
 }
 
-let mutable libc_statfs64_trampoline_addr: uintptr = 0
+let mutable libc_statfs64_trampoline_addr: uintptr
+
+//go:cgo_import_dynamic libc_getgroups getgroups "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setgroups setgroups "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_wait4 wait4 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_accept accept "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_bind bind "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_connect connect "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_socket socket "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getsockopt getsockopt "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setsockopt setsockopt "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getpeername getpeername "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getsockname getsockname "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_shutdown shutdown "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_socketpair socketpair "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_recvfrom recvfrom "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sendto sendto "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_recvmsg recvmsg "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sendmsg sendmsg "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_kevent kevent "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_utimes utimes "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_futimes futimes "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_poll poll "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_madvise madvise "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mlock mlock "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mlockall mlockall "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mprotect mprotect "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_msync msync "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_munlock munlock "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_munlockall munlockall "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_closedir closedir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_readdir_r readdir_r "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pipe pipe "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getxattr getxattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fgetxattr fgetxattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setxattr setxattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fsetxattr fsetxattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_removexattr removexattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fremovexattr fremovexattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_listxattr listxattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_flistxattr flistxattr "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_utimensat utimensat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fcntl fcntl "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_kill kill "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_ioctl ioctl "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_renamex_np renamex_np "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_renameatx_np renameatx_np "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pthread_chdir_np pthread_chdir_np "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pthread_fchdir_np pthread_fchdir_np "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_connectx connectx "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sendfile sendfile "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_shmat shmat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_shmctl shmctl "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_shmdt shmdt "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_shmget shmget "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_access access "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_adjtime adjtime "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_chdir chdir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_chflags chflags "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_chmod chmod "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_chown chown "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_chroot chroot "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_clock_gettime clock_gettime "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_close close "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_clonefile clonefile "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_clonefileat clonefileat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_dup dup "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_dup2 dup2 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_exchangedata exchangedata "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_exit exit "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_faccessat faccessat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fchdir fchdir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fchflags fchflags "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fchmod fchmod "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fchmodat fchmodat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fchown fchown "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fchownat fchownat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fclonefileat fclonefileat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_flock flock "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fpathconf fpathconf "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fsync fsync "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_ftruncate ftruncate "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getcwd getcwd "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getdtablesize getdtablesize "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getegid getegid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_geteuid geteuid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getgid getgid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getpgid getpgid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getpgrp getpgrp "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getpid getpid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getppid getppid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getpriority getpriority "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getrlimit getrlimit "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getrusage getrusage "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getsid getsid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_gettimeofday gettimeofday "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getuid getuid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_issetugid issetugid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_kqueue kqueue "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_lchown lchown "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_link link "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_linkat linkat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_listen listen "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mkdir mkdir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mkdirat mkdirat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mkfifo mkfifo "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mknod mknod "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mount mount "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_open open "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_openat openat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pathconf pathconf "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pread pread "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pwrite pwrite "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_read read "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_readlink readlink "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_readlinkat readlinkat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_rename rename "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_renameat renameat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_revoke revoke "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_rmdir rmdir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_lseek lseek "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_select select "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setattrlist setattrlist "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setegid setegid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_seteuid seteuid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setgid setgid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setlogin setlogin "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setpgid setpgid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setpriority setpriority "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setprivexec setprivexec "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setregid setregid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setreuid setreuid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setsid setsid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_settimeofday settimeofday "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_setuid setuid "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_symlink symlink "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_symlinkat symlinkat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sync sync "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_truncate truncate "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_umask umask "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_undelete undelete "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_unlink unlink "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_unlinkat unlinkat "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_unmount unmount "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_write write "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_mmap mmap "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_munmap munmap "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_readv readv "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_preadv preadv "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_writev writev "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pwritev pwritev "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fstat64 fstat64 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fstatat64 fstatat64 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_fstatfs64 fstatfs64 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_getfsstat64 getfsstat64 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_lstat64 lstat64 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_ptrace ptrace "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_stat64 stat64 "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_statfs64 statfs64 "/usr/lib/libSystem.B.dylib"

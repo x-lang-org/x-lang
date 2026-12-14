@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/dim.go
 module math
 
+import unsafe as _
+
+//go:linkname dim math.Dim
 // dim returns the maximum of x-y or 0.
 // Special cases are:
 // Dim(+Inf, +Inf) = NaN
@@ -18,6 +21,7 @@ export function dim(x: float, y: float) -> float {
     return v
 }
 
+//go:linkname max math.Max
 // max returns the larger of x or y.
 // Special cases are:
 // Max(x, +Inf) = Max(+Inf, x) = +Inf
@@ -33,6 +37,7 @@ export function max(x: float, y: float) -> float {
     return max_inner(x, y)
 }
 
+//go:linkname max_inner math.max
 function max_inner(x: float, y: float) -> float {
     when {
         is_inf(x, 1) or is_inf(y, 1) => {
@@ -54,6 +59,7 @@ function max_inner(x: float, y: float) -> float {
     return y
 }
 
+//go:linkname min math.Min
 // min returns the smaller of x or y.
 // Special cases are:
 // Min(x, -Inf) = Min(-Inf, x) = -Inf
@@ -68,6 +74,7 @@ export function min(x: float, y: float) -> float {
     return min_inner(x, y)
 }
 
+//go:linkname min_inner math.min
 function min_inner(x: float, y: float) -> float {
     when {
         is_inf(x, -1) or is_inf(y, -1) => {

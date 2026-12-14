@@ -48,21 +48,21 @@ export function (b: &Buffer).string() -> string {
 function write(mutable t: &testing::T, testname: string, w: &Writer, src: string) {
     let (written, err) = io::write_string(w, src)
     if err != nil {
-        t.common.errorf("--- test: %s\n--- src:\n%q\n--- write error: %v\n", testname, src, err)
+        t.errorf("--- test: %s\n--- src:\n%q\n--- write error: %v\n", testname, src, err)
     }
     if written != src.length() {
-        t.common.errorf("--- test: %s\n--- src:\n%q\n--- written = %d, len(src) = %d\n", testname, src, written, src.length())
+        t.errorf("--- test: %s\n--- src:\n%q\n--- written = %d, len(src) = %d\n", testname, src, written, src.length())
     }
 }
 
 function verify(mutable t: &testing::T, testname: string, mutable w: &Writer, mutable b: &Buffer, src: string, expected: string) {
     let err = w.flush()
     if err != nil {
-        t.common.errorf("--- test: %s\n--- src:\n%q\n--- flush error: %v\n", testname, src, err)
+        t.errorf("--- test: %s\n--- src:\n%q\n--- flush error: %v\n", testname, src, err)
     }
     let res = b.string()
     if res != expected {
-        t.common.errorf("--- test: %s\n--- src:\n%q\n--- found:\n%q\n--- expected:\n%q\n", testname, src, res, expected)
+        t.errorf("--- test: %s\n--- src:\n%q\n--- found:\n%q\n--- expected:\n%q\n", testname, src, res, expected)
     }
 }
 
@@ -599,10 +599,10 @@ function want_panic_string(mutable t: &testing::T, want: string) {
             let (got, ok) = try_as<string>(e)
             when {
                 not ok => {
-                    t.common.errorf("got %v (%T), want panic string", e, e)
+                    t.errorf("got %v (%T), want panic string", e, e)
                 }
                 got != want => {
-                    t.common.errorf("wrong panic message: got %q, want %q", got, want)
+                    t.errorf("wrong panic message: got %q, want %q", got, want)
                 }
             }
         }
@@ -616,7 +616,7 @@ export function test_panic_during_flush(mutable t: &testing::T) {
     w.init(p, 0, 0, 5, ' ', 0)
     io::write_string(w, "a")
     w.flush()
-    t.common.errorf("failed to panic during Flush")
+    t.errorf("failed to panic during Flush")
 }
 
 export function test_panic_during_write(mutable t: &testing::T) {
@@ -625,14 +625,14 @@ export function test_panic_during_write(mutable t: &testing::T) {
     let mutable w = &Writer {}
     w.init(p, 0, 0, 5, ' ', 0)
     io::write_string(w, "a\n\n")
-    t.common.errorf("failed to panic during Write")
+    t.errorf("failed to panic during Write")
 }
 
 export function benchmark_table(mutable b: &testing::B) {
-    for w in [1, 10, 100] {
+    for w in ([integer; 3]) { 1, 10, 100 } {
         let mutable line = bytes::repeat("a\t" as [byte], w)
         line = line.appending('\n')
-        for h in [10, 1000, 100000] {
+        for h in ([integer; 3]) { 10, 1000, 100000 } {
             b.run(fmt::sprintf("%dx%d", w, h), function(mutable b: &testing::B) {
                 b.run("new", function(mutable b: &testing::B) {
                     b.report_allocs()
@@ -676,7 +676,7 @@ export function benchmark_table(mutable b: &testing::B) {
 }
 
 export function benchmark_pyramid(mutable b: &testing::B) {
-    for x in [10, 100, 1000] {
+    for x in ([integer; 3]) { 10, 100, 1000 } {
         let line = bytes::repeat("a\t" as [byte], x)
         b.run(fmt::sprintf("%d", x), function(mutable b: &testing::B) {
             b.report_allocs()
@@ -702,10 +702,10 @@ export function benchmark_pyramid(mutable b: &testing::B) {
 
 export function benchmark_ragged(mutable b: &testing::B) {
     let mutable lines: [[byte]; 8] = ([[byte]; 8])::zero()
-    for (i, w) in [6, 2, 9, 5, 5, 7, 3, 8] {
+    for (i, w) in ([integer; 8]) { 6, 2, 9, 5, 5, 7, 3, 8 } {
         lines[i] = bytes::repeat("a\t" as [byte], w)
     }
-    for h in [10, 100, 1000] {
+    for h in ([integer; 3]) { 10, 100, 1000 } {
         b.run(fmt::sprintf("%d", h), function(mutable b: &testing::B) {
             b.report_allocs()
             {

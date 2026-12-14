@@ -32,17 +32,17 @@ export function test_main(mutable m: &testing::M) {
 export function test_temp_dir_in_cleanup(mutable t: &testing::T) {
     let mutable dir: string = ""
     t.run("test", function(mutable t: &testing::T) {
-        t.common.cleanup(function() {
-            dir = t.common.temp_dir()
+        t.cleanup(function() {
+            dir = t.temp_dir()
         })
-        _ = t.common.temp_dir()
+        _ = t.temp_dir()
     })
     let (fi, err) = os::stat(dir)
     if fi != nil {
-        t.common.fatalf("Directory %q from user Cleanup still exists", dir)
+        t.fatalf("Directory %q from user Cleanup still exists", dir)
     }
     if not os::is_not_exist(err) {
-        t.common.fatalf("Unexpected error: %v", err)
+        t.fatalf("Unexpected error: %v", err)
     }
 }
 
@@ -52,12 +52,12 @@ export function test_temp_dir_in_benchmark(mutable t: &testing::T) {
             {
                 let mutable i = 0
                 while i < b.n {
-                    _ = b.common.temp_dir()
+                    _ = b.temp_dir()
                     i += 1
                 }
             }
         }) {
-            t.common.fatal("Sub test failure in a benchmark")
+            t.fatal("Sub test failure in a benchmark")
         }
     })
 }
@@ -78,7 +78,7 @@ export function test_temp_dir(mutable t: &testing::T) {
 
 function test_temp_dir_inner(mutable t: &testing::T) {
     let dir_ch = Channel<string>::new(1)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         wait race {
             let dir = dir_ch.receive() => {
                 let (fi, err) = os::stat(dir)
@@ -86,49 +86,49 @@ function test_temp_dir_inner(mutable t: &testing::T) {
                     return
                 }
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
-                t.common.errorf("directory %q still exists: %v, isDir=%v", dir, fi, fi.is_dir())
+                t.errorf("directory %q still exists: %v, isDir=%v", dir, fi, fi.is_dir())
             }
             _ => {
-                if not t.common.failed() {
-                    t.common.fatal("never received dir channel")
+                if not t.failed() {
+                    t.fatal("never received dir channel")
                 }
             }
         }
     })
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     if dir == "" {
-        t.common.fatal("expected dir")
+        t.fatal("expected dir")
     }
-    let dir2 = t.common.temp_dir()
+    let dir2 = t.temp_dir()
     if dir == dir2 {
-        t.common.fatal("subsequent calls to TempDir returned the same directory")
+        t.fatal("subsequent calls to TempDir returned the same directory")
     }
     if filepath::dir(dir) != filepath::dir(dir2) {
-        t.common.fatalf("calls to TempDir do not share a parent; got %q, %q", dir, dir2)
+        t.fatalf("calls to TempDir do not share a parent; got %q, %q", dir, dir2)
     }
     dir_ch.send(dir)
     let (fi, mutable err) = os::stat(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not fi.is_dir() {
-        t.common.errorf("dir %q is not a dir", dir)
+        t.errorf("dir %q is not a dir", dir)
     }
     let mutable files: [os::DirEntry] = nil
     (files, err) = os::read_dir(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if files.length() > 0 {
-        t.common.errorf("unexpected %d files in TempDir: %v", files.length(), files)
+        t.errorf("unexpected %d files in TempDir: %v", files.length(), files)
     }
     let glob = filepath::join(dir, "*.txt")
     {
         let (_, err) = filepath::glob(glob)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -138,24 +138,24 @@ export function test_temp_dir_gotmpdir(mutable t: &testing::T) {
     {
         let err = os::mkdir_all(custom_tmp_dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer os::remove_all(custom_tmp_dir)
     t.setenv("GOTMPDIR", custom_tmp_dir)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     if dir == "" {
-        t.common.fatal("expected dir")
+        t.fatal("expected dir")
     }
     if not strings::has_prefix(dir, custom_tmp_dir) {
-        t.common.errorf("TempDir did not use GOTMPDIR: got %q, want prefix %q", dir, custom_tmp_dir)
+        t.errorf("TempDir did not use GOTMPDIR: got %q, want prefix %q", dir, custom_tmp_dir)
     }
     let (fi, err) = os::stat(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not fi.is_dir() {
-        t.common.errorf("dir %q is not a dir", dir)
+        t.errorf("dir %q is not a dir", dir)
     }
 }
 
@@ -184,7 +184,7 @@ export function test_setenv(mutable t: &testing::T) {
             {
                 let err = os::setenv(test.key, test.initial_value)
                 if err != nil {
-                    t.common.fatalf("unable to set env: got %v", err)
+                    t.fatalf("unable to set env: got %v", err)
                 }
             }
         } else {
@@ -193,15 +193,15 @@ export function test_setenv(mutable t: &testing::T) {
         t.run(test.name, function(mutable t: &testing::T) {
             t.setenv(test.key, test.new_value)
             if os::getenv(test.key) != test.new_value {
-                t.common.fatalf("unexpected value after t.Setenv: got %s, want %s", os::getenv(test.key), test.new_value)
+                t.fatalf("unexpected value after t.Setenv: got %s, want %s", os::getenv(test.key), test.new_value)
             }
         })
         let (got, exists) = os::lookup_env(test.key)
         if got != test.initial_value {
-            t.common.fatalf("unexpected value after t.Setenv cleanup: got %s, want %s", got, test.initial_value)
+            t.fatalf("unexpected value after t.Setenv cleanup: got %s, want %s", got, test.initial_value)
         }
         if exists != test.initial_value_exists {
-            t.common.fatalf("unexpected value after t.Setenv cleanup: got %t, want %t", exists, test.initial_value_exists)
+            t.fatalf("unexpected value after t.Setenv cleanup: got %t, want %t", exists, test.initial_value_exists)
         }
     }
 }
@@ -211,7 +211,7 @@ function expect_parallel_conflict(mutable t: &testing::T) {
     {
         let got = recover()
         if got != want {
-            t.common.fatalf("expected panic; got %#v want %q", got, want)
+            t.fatalf("expected panic; got %#v want %q", got, want)
         }
     }
 }
@@ -267,7 +267,7 @@ export function test_setenv_with_parallel_grand_parent_before(t: &testing::T) {
 }
 
 function t_chdir(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
 }
 
 export function test_chdir_with_parallel_after(t: &testing::T) {
@@ -289,13 +289,13 @@ export function test_chdir_with_parallel_grand_parent_before(t: &testing::T) {
 export function test_chdir(mutable t: &testing::T) {
     let (old_dir, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::chdir(old_dir)
     let mutable tmp: string = ""
-    (tmp, err) = filepath::eval_symlinks(t.common.temp_dir())
+    (tmp, err) = filepath::eval_symlinks(t.temp_dir())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable rel: string = ""
     (rel, err) = filepath::rel(old_dir, tmp)
@@ -310,18 +310,18 @@ export function test_chdir(mutable t: &testing::T) {
     }] {
         t.run(tc.name, function(mutable t: &testing::T) {
             if tc.dir == "skip" {
-                t.common.skipf("skipping test because there is no relative path between %s and %s", old_dir, tmp)
+                t.skipf("skipping test because there is no relative path between %s and %s", old_dir, tmp)
             }
             if not filepath::is_abs(tc.pwd) {
-                t.common.fatalf("Bad tc.pwd: %q (must be absolute)", tc.pwd)
+                t.fatalf("Bad tc.pwd: %q (must be absolute)", tc.pwd)
             }
             t.chdir(tc.dir)
             let (new_dir, err) = os::getwd()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if new_dir != tc.pwd {
-                t.common.fatalf("failed to chdir to %q: getwd: got %q, want %q", tc.dir, new_dir, tc.pwd)
+                t.fatalf("failed to chdir to %q: getwd: got %q, want %q", tc.dir, new_dir, tc.pwd)
             }
             when runtime::GOOS is {
                 "windows" | "plan9" => {
@@ -330,7 +330,7 @@ export function test_chdir(mutable t: &testing::T) {
                     {
                         let pwd = os::getenv("PWD")
                         if pwd != tc.pwd {
-                            t.common.fatalf("PWD: got %q, want %q", pwd, tc.pwd)
+                            t.fatalf("PWD: got %q, want %q", pwd, tc.pwd)
                         }
                     }
                 }
@@ -341,10 +341,10 @@ export function test_chdir(mutable t: &testing::T) {
         })
         let (new_dir, err) = os::getwd()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if new_dir != old_dir {
-            t.common.fatalf("failed to restore wd to %s: getwd: %s", old_dir, new_dir)
+            t.fatalf("failed to restore wd to %s: getwd: %s", old_dir, new_dir)
         }
     }
 }
@@ -366,47 +366,47 @@ let testing_prog = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nf
 
 export function test_testing(mutable t: &testing::T) {
     if not testing::testing() {
-        t.common.errorf("testing.Testing() == %t, want %t", testing::testing(), true)
+        t.errorf("testing.Testing() == %t, want %t", testing::testing(), true)
     }
     if not testing_true_in_init {
-        t.common.errorf("testing.Testing() called by init function == %t, want %t", testing_true_in_init, true)
+        t.errorf("testing.Testing() called by init function == %t, want %t", testing_true_in_init, true)
     }
     if not testing_true_in_package_var_init {
-        t.common.errorf("testing.Testing() variable initialized as %t, want %t", testing_true_in_package_var_init, true)
+        t.errorf("testing.Testing() variable initialized as %t, want %t", testing_true_in_package_var_init, true)
     }
     if testing::short() {
-        t.common.skip("skipping building a binary in short mode")
+        t.skip("skipping building a binary in short mode")
     }
     testenv::must_have_go_run(t)
-    let fn = filepath::join(t.common.temp_dir(), "x.go")
+    let fn = filepath::join(t.temp_dir(), "x.go")
     {
         let err = os::write_file(fn, testing_prog as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "run", fn)
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%v failed: %v\n%s", cmd, err, out)
+        t.fatalf("%v failed: %v\n%s", cmd, err, out)
     }
     let s = bytes::trim_space(out) as string
     if s != "false" {
-        t.common.errorf("in non-test testing.Test() returned %q, want %q", s, "false")
+        t.errorf("in non-test testing.Test() returned %q, want %q", s, "false")
     }
 }
 
 // run_test runs a helper test with -test.v, ignoring its exit status.
 // runTest both logs and returns the test output.
 function run_test(mutable t: &testing::T, test: string, args: [string]...) -> [byte] {
-    t.common.helper()
+    t.helper()
     testenv::must_have_exec(t)
     let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + test + "$", "-test.bench=" + test, "-test.v", "-test.parallel=2", "-test.benchtime=2x")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     cmd.args = cmd.args.extend(args)
     let (out, err) = cmd.combined_output()
-    t.common.logf("%v: %v\n%s", cmd, err, out)
+    t.logf("%v: %v\n%s", cmd, err, out)
     return out
 }
 
@@ -437,7 +437,7 @@ export function test_race_reports(mutable t: &testing::T) {
         want = 1
     }
     if c != want {
-        t.common.errorf("got %d race reports, want %d", c, want)
+        t.errorf("got %d race reports, want %d", c, want)
     }
 }
 
@@ -449,7 +449,7 @@ export function test_race_name(mutable t: &testing::T) {
     }
     let out = run_test(t, "TestRaceName")
     if regexp::must_compile("=== NAME\\s*$").match(out) {
-        t.common.errorf("incorrectly reported test with no name")
+        t.errorf("incorrectly reported test with no name")
     }
 }
 
@@ -479,7 +479,7 @@ export function test_race_sub_reports(mutable t: &testing::T) {
         want_report = 3
     }
     if c_report != want_report {
-        t.common.errorf("got %d race reports, want %d", c_report, want_report)
+        t.errorf("got %d race reports, want %d", c_report, want_report)
     }
     let c_fail = bytes::count(out, "--- FAIL:" as [byte])
     let mutable want_fail = 0
@@ -487,13 +487,13 @@ export function test_race_sub_reports(mutable t: &testing::T) {
         want_fail = 4
     }
     if c_fail != want_fail {
-        t.common.errorf("got %d \"--- FAIL:\" lines, want %d", c_report, want_report)
+        t.errorf("got %d \"--- FAIL:\" lines, want %d", c_report, want_report)
     }
 }
 
 export function test_race_in_cleanup(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
-        t.common.cleanup(do_race)
+        t.cleanup(do_race)
         t.parallel()
         t.run("sub", function(mutable t: &testing::T) {
             t.parallel()
@@ -507,7 +507,7 @@ export function test_race_in_cleanup(mutable t: &testing::T) {
         want_report = 1
     }
     if c_report != want_report {
-        t.common.errorf("got %d race reports, want %d", c_report, want_report)
+        t.errorf("got %d race reports, want %d", c_report, want_report)
     }
     let c_fail = bytes::count(out, "--- FAIL:" as [byte])
     let mutable want_fail = 0
@@ -515,7 +515,7 @@ export function test_race_in_cleanup(mutable t: &testing::T) {
         want_fail = 1
     }
     if c_fail != want_fail {
-        t.common.errorf("got %d \"--- FAIL:\" lines, want %d", c_report, want_report)
+        t.errorf("got %d \"--- FAIL:\" lines, want %d", c_report, want_report)
     }
 }
 
@@ -538,7 +538,7 @@ export function test_deep_subtest_race(mutable t: &testing::T) {
         want = 2
     }
     if c != want {
-        t.common.errorf("got %d race reports, want %d", c, want)
+        t.errorf("got %d race reports, want %d", c, want)
     }
 }
 
@@ -573,7 +573,7 @@ export function test_race_during_parallel_fails_all_subtests(mutable t: &testing
         want = 2
     }
     if c != want {
-        t.common.errorf("got %d race reports, want %d", c, want)
+        t.errorf("got %d race reports, want %d", c, want)
     }
 }
 
@@ -592,7 +592,7 @@ export function test_race_before_parallel(mutable t: &testing::T) {
         want = 1
     }
     if c != want {
-        t.common.errorf("got %d race reports, want %d", c, want)
+        t.errorf("got %d race reports, want %d", c, want)
     }
 }
 
@@ -601,14 +601,14 @@ export function test_race_before_tests(mutable t: &testing::T) {
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_RACE_BEFORE_TESTS=1")
     let (out, _) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     let c = bytes::count(out, "race detected outside of test execution" as [byte])
     let mutable want = 0
     if race::ENABLED {
         want = 1
     }
     if c != want {
-        t.common.errorf("got %d race reports; want %d", c, want)
+        t.errorf("got %d race reports; want %d", c, want)
     }
 }
 
@@ -620,7 +620,7 @@ export function test_benchmark_race(mutable t: &testing::T) {
         want = 1
     }
     if c != want {
-        t.common.errorf("got %d race reports; want %d", c, want)
+        t.errorf("got %d race reports; want %d", c, want)
     }
 }
 
@@ -632,13 +632,13 @@ export function test_benchmark_race_b_loop(mutable t: &testing::T) {
         want = 1
     }
     if c != want {
-        t.common.errorf("got %d race reports; want %d", c, want)
+        t.errorf("got %d race reports; want %d", c, want)
     }
 }
 
 export function benchmark_racy(mutable b: &testing::B) {
     if os::getenv("GO_WANT_HELPER_PROCESS") != "1" {
-        b.common.skipf("skipping intentionally-racy benchmark")
+        b.skipf("skipping intentionally-racy benchmark")
     }
     {
         let mutable i = 0
@@ -651,7 +651,7 @@ export function benchmark_racy(mutable b: &testing::B) {
 
 export function benchmark_b_loop_racy(mutable b: &testing::B) {
     if os::getenv("GO_WANT_HELPER_PROCESS") != "1" {
-        b.common.skipf("skipping intentionally-racy benchmark")
+        b.skipf("skipping intentionally-racy benchmark")
     }
     while b.loop() {
         do_race()
@@ -666,13 +666,13 @@ export function test_benchmark_sub_race(mutable t: &testing::T) {
         want = 3
     }
     if c != want {
-        t.common.errorf("got %d race reports; want %d", c, want)
+        t.errorf("got %d race reports; want %d", c, want)
     }
 }
 
 export function benchmark_sub_racy(mutable b: &testing::B) {
     if os::getenv("GO_WANT_HELPER_PROCESS") != "1" {
-        b.common.skipf("skipping intentionally-racy benchmark")
+        b.skipf("skipping intentionally-racy benchmark")
     }
     b.run("non-racy", function(b: &testing::B) {
         let mutable tot = 0
@@ -729,14 +729,14 @@ export function test_running_tests(mutable t: &testing::T) {
     }
     let mutable timeout = 10 * time::MILLISECOND
     loop {
-        let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.common.name() + "$", "-test.timeout=" + timeout.string(), "-test.parallel=4")
+        let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.name() + "$", "-test.timeout=" + timeout.string(), "-test.parallel=4")
         cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
         let (out, err) = cmd.combined_output()
-        t.common.logf("%v:\n%s", cmd, out)
+        t.logf("%v:\n%s", cmd, out)
         {
             let (_, ok) = try_as<&exec::ExitError>(err)
             if not ok {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let want = ["TestRunningTests/outer0/inner0", "TestRunningTests/outer0/inner1", "TestRunningTests/outer1/inner0", "TestRunningTests/outer1/inner1"]
@@ -745,11 +745,11 @@ export function test_running_tests(mutable t: &testing::T) {
             break
         }
         if ok {
-            t.common.logf("found running tests:\n%s\nwant:\n%s", strings::join(got, "\n"), strings::join(want, "\n"))
+            t.logf("found running tests:\n%s\nwant:\n%s", strings::join(got, "\n"), strings::join(want, "\n"))
         } else {
-            t.common.logf("no running tests found")
+            t.logf("no running tests found")
         }
-        t.common.logf("retrying with longer timeout")
+        t.logf("retrying with longer timeout")
         timeout *= 2
     }
 }
@@ -761,7 +761,7 @@ export function test_running_tests_in_cleanup(mutable t: &testing::T) {
             let mutable i = 0
             while i < 2 {
                 t.run(fmt::sprintf("outer%d", i), function(mutable t: &testing::T) {
-                    t.common.cleanup(function() {
+                    t.cleanup(function() {
                         loop {
                             time::sleep(1 * time::MILLISECOND)
                         }
@@ -782,14 +782,14 @@ export function test_running_tests_in_cleanup(mutable t: &testing::T) {
     }
     let mutable timeout = 10 * time::MILLISECOND
     loop {
-        let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.common.name() + "$", "-test.timeout=" + timeout.string())
+        let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.name() + "$", "-test.timeout=" + timeout.string())
         cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
         let (out, err) = cmd.combined_output()
-        t.common.logf("%v:\n%s", cmd, out)
+        t.logf("%v:\n%s", cmd, out)
         {
             let (_, ok) = try_as<&exec::ExitError>(err)
             if not ok {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let want = ["TestRunningTestsInCleanup", "TestRunningTestsInCleanup/outer0"]
@@ -798,11 +798,11 @@ export function test_running_tests_in_cleanup(mutable t: &testing::T) {
             break
         }
         if ok {
-            t.common.logf("found running tests:\n%s\nwant:\n%s", strings::join(got, "\n"), strings::join(want, "\n"))
+            t.logf("found running tests:\n%s\nwant:\n%s", strings::join(got, "\n"), strings::join(want, "\n"))
         } else {
-            t.common.logf("no running tests found")
+            t.logf("no running tests found")
         }
-        t.common.logf("retrying with longer timeout")
+        t.logf("retrying with longer timeout")
         timeout *= 2
     }
 }
@@ -857,39 +857,39 @@ export function test_concurrent_run(mutable t: &testing::T) {
 
 export function test_parent_run(mutable t1: &testing::T) {
     t1.run("outer", function(mutable t2: &testing::T) {
-        t2.common.log("Hello outer!")
+        t2.log("Hello outer!")
         t1.run("not_inner", function(mutable t3: &testing::T) {
-            t3.common.log("Hello inner!")
+            t3.log("Hello inner!")
         })
     })
 }
 
 export function test_context(mutable t: &testing::T) {
-    let ctx = t.common.context()
+    let ctx = t.context()
     {
         let err = ctx.err()
         if err != nil {
-            t.common.fatalf("expected non-canceled context, got %v", err)
+            t.fatalf("expected non-canceled context, got %v", err)
         }
     }
     let mutable inner_ctx: context::Context = nil
     t.run("inner", function(mutable t: &testing::T) {
-        inner_ctx = t.common.context()
+        inner_ctx = t.context()
         {
             let err = inner_ctx.err()
             if err != nil {
-                t.common.fatalf("expected inner test to not inherit canceled context, got %v", err)
+                t.fatalf("expected inner test to not inherit canceled context, got %v", err)
             }
         }
     })
     t.run("inner2", function(mutable t: &testing::T) {
         if not errors::is(inner_ctx.err(), context::canceled) {
-            t.common.fatal("expected context of sibling test to be canceled after its test function finished")
+            t.fatal("expected context of sibling test to be canceled after its test function finished")
         }
     })
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         if not errors::is(ctx.err(), context::canceled) {
-            t.common.fatal("expected context canceled before cleanup")
+            t.fatal("expected context canceled before cleanup")
         }
     })
 }
@@ -897,14 +897,14 @@ export function test_context(mutable t: &testing::T) {
 // test_attr_example is used by TestAttrSet,
 // and also serves as a convenient test to run that sets an attribute.
 export function test_attr_example(mutable t: &testing::T) {
-    t.common.attr("key", "value")
+    t.attr("key", "value")
 }
 
 export function test_attr_set(mutable t: &testing::T) {
     let out = run_test(t, "TestAttrExample") as string
     let want = "=== ATTR  TestAttrExample key value\n"
     if not strings::contains(out, want) {
-        t.common.errorf("expected output containing %q, got:\n%q", want, out)
+        t.errorf("expected output containing %q, got:\n%q", want, out)
     }
 }
 
@@ -920,7 +920,7 @@ export function test_attr_invalid(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         for (i, test) in tests {
             t.run(fmt::sprint(i), function(mutable t: &testing::T) {
-                t.common.attr(test.key, test.value)
+                t.attr(test.key, test.value)
             })
         }
         return
@@ -929,7 +929,7 @@ export function test_attr_invalid(mutable t: &testing::T) {
     for i in 0..<tests.length() {
         let want = fmt::sprintf("--- FAIL: TestAttrInvalid/%v ", i)
         if not strings::contains(out, want) {
-            t.common.errorf("expected output containing %q, got:\n%q", want, out)
+            t.errorf("expected output containing %q, got:\n%q", want, out)
         }
     }
 }
@@ -937,45 +937,45 @@ export function test_attr_invalid(mutable t: &testing::T) {
 const ARTIFACT_CONTENT = "It belongs in a museum.\n"
 
 export function test_artifact_dir_example(mutable t: &testing::T) {
-    os::write_file(filepath::join(t.common.artifact_dir(), "artifact"), ARTIFACT_CONTENT as [byte], 0o666)
+    os::write_file(filepath::join(t.artifact_dir(), "artifact"), ARTIFACT_CONTENT as [byte], 0o666)
 }
 
 export function test_artifact_dir_default(mutable t: &testing::T) {
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     t.chdir(temp_dir)
     let out = run_test(t, "TestArtifactDirExample", "-test.artifacts")
     check_artifact_dir(t, out, "TestArtifactDirExample", temp_dir)
 }
 
 export function test_artifact_dir_specified(mutable t: &testing::T) {
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     let out = run_test(t, "TestArtifactDirExample", "-test.artifacts", "-test.outputdir=" + temp_dir)
     check_artifact_dir(t, out, "TestArtifactDirExample", temp_dir)
 }
 
 export function test_artifact_dir_no_artifacts(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     let out = run_test(t, "TestArtifactDirExample") as string
     if strings::contains(out, "=== ARTIFACTS") {
-        t.common.errorf("expected output with no === ARTIFACTS, got\n%q", out)
+        t.errorf("expected output with no === ARTIFACTS, got\n%q", out)
     }
     let (ents, err) = os::read_dir(".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for e in ents {
-        t.common.errorf("unexpected file in current directory after test: %v", e.name())
+        t.errorf("unexpected file in current directory after test: %v", e.name())
     }
 }
 
 export function test_artifact_dir_subtest_example(mutable t: &testing::T) {
     t.run("Subtest", function(mutable t: &testing::T) {
-        os::write_file(filepath::join(t.common.artifact_dir(), "artifact"), ARTIFACT_CONTENT as [byte], 0o666)
+        os::write_file(filepath::join(t.artifact_dir(), "artifact"), ARTIFACT_CONTENT as [byte], 0o666)
     })
 }
 
 export function test_artifact_dir_in_subtest(mutable t: &testing::T) {
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     let out = run_test(t, "TestArtifactDirSubtestExample/Subtest", "-test.artifacts", "-test.outputdir=" + temp_dir)
     check_artifact_dir(t, out, "TestArtifactDirSubtestExample/Subtest", temp_dir)
 }
@@ -983,32 +983,32 @@ export function test_artifact_dir_in_subtest(mutable t: &testing::T) {
 export function test_artifact_dir_long_test_name_example(mutable t: &testing::T) {
     let name = strings::repeat("x", 256)
     t.run(name, function(mutable t: &testing::T) {
-        os::write_file(filepath::join(t.common.artifact_dir(), "artifact"), ARTIFACT_CONTENT as [byte], 0o666)
+        os::write_file(filepath::join(t.artifact_dir(), "artifact"), ARTIFACT_CONTENT as [byte], 0o666)
     })
 }
 
 export function test_artifact_dir_with_long_test_name(mutable t: &testing::T) {
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     let out = run_test(t, "TestArtifactDirLongTestNameExample", "-test.artifacts", "-test.outputdir=" + temp_dir)
     check_artifact_dir(t, out, "TestArtifactDirLongTestNameExample/\\w+", temp_dir)
 }
 
 export function test_artifact_dir_consistent(mutable t: &testing::T) {
-    let a = t.common.artifact_dir()
-    let b = t.common.artifact_dir()
+    let a = t.artifact_dir()
+    let b = t.artifact_dir()
     if a != b {
-        t.common.errorf("t.ArtifactDir is not consistent between calls: %q, %q", a, b)
+        t.errorf("t.ArtifactDir is not consistent between calls: %q, %q", a, b)
     }
 }
 
 export function test_artifact_directory_paths(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     t.parallel()
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(temp_dir, "go.mod"), "module example.com/testmod\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let write_tmpl = function(pkg_dir: string, content: string) {
@@ -1016,13 +1016,13 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
         {
             let err = os::mkdir_all(full_dir, 0o777)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = os::write_file(filepath::join(full_dir, "a_test.go"), content as [byte], 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -1035,7 +1035,7 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
     cmd = testenv::clean_cmd_env(cmd)
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%v failed: %v\n%s", cmd, err, out)
+        t.fatalf("%v failed: %v\n%s", cmd, err, out)
     }
     let tests: [struct { name: string, want_prefix: string }] = [
         struct { name: string, want_prefix: string } { name: "TestRootNiceName", want_prefix: "TestRootNiceName" },
@@ -1049,7 +1049,7 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
         let mutable re = regexp::must_compile("=== ARTIFACTS " + tt.name + " ([^\\n]+)")
         let match = re.find_submatch(out)
         if match == nil {
-            t.common.errorf("expected output matching %q, got\n%q", re, out)
+            t.errorf("expected output matching %q, got\n%q", re, out)
             continue
         }
         let artifact_dir = match[1] as string
@@ -1057,36 +1057,36 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
         let want_suffix_pattern = "_artifacts/" + tt.want_prefix + "/[^/]+$"
         let mutable want_regex = regexp::must_compile(want_suffix_pattern)
         if not want_regex.match_string(slash_dir) {
-            t.common.errorf("artifact directory for %s: got %s, want suffix matching %s", tt.name, slash_dir, want_suffix_pattern)
+            t.errorf("artifact directory for %s: got %s, want suffix matching %s", tt.name, slash_dir, want_suffix_pattern)
         }
     }
 }
 
 function check_artifact_dir(mutable t: &testing::T, out: [byte], test_name: string, output_dir: string) {
-    t.common.helper()
+    t.helper()
     let mutable re = regexp::must_compile("=== ARTIFACTS " + test_name + " ([^\\n]+)")
     let match = re.find_submatch(out)
     if match == nil {
-        t.common.fatalf("expected output matching %q, got\n%q", re, out)
+        t.fatalf("expected output matching %q, got\n%q", re, out)
     }
     let artifact_dir = match[1] as string
     let (rel_dir, mutable err) = filepath::rel(output_dir, artifact_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not filepath::is_local(rel_dir) {
-        t.common.fatalf("want artifact directory contained in %q, got %q", output_dir, artifact_dir)
+        t.fatalf("want artifact directory contained in %q, got %q", output_dir, artifact_dir)
     }
     for part in strings::split(rel_dir, os::PATH_SEPARATOR as string) {
         const MAX_SIZE = 64
         if part.length() > MAX_SIZE {
-            t.common.errorf("artifact directory %q contains component >%v characters long: %q", rel_dir, MAX_SIZE, part)
+            t.errorf("artifact directory %q contains component >%v characters long: %q", rel_dir, MAX_SIZE, part)
         }
     }
     let mutable got: [byte] = nil
     (got, err) = os::read_file(filepath::join(artifact_dir, "artifact"))
     if err != nil or got as string != ARTIFACT_CONTENT {
-        t.common.errorf("reading artifact in %q: got %q, %v; want %q", artifact_dir, got, err, ARTIFACT_CONTENT)
+        t.errorf("reading artifact in %q: got %q, %v; want %q", artifact_dir, got, err, ARTIFACT_CONTENT)
     }
 }
 
@@ -1095,16 +1095,16 @@ export function test_benchmark_b_loop_iteration_correct(mutable t: &testing::T) 
     let mutable c = bytes::count(out, "Printing from BenchmarkBLoopPrint" as [byte])
     let mutable want = 2
     if c != want {
-        t.common.errorf("got %d loop iterations; want %d", c, want)
+        t.errorf("got %d loop iterations; want %d", c, want)
     }
     c = bytes::count(out, "Ramping up from BenchmarkBLoopPrint" as [byte])
     want = 1
     if c != want {
-        t.common.errorf("got %d loop rampup; want %d", c, want)
+        t.errorf("got %d loop rampup; want %d", c, want)
     }
     let mutable re = regexp::must_compile("BenchmarkBLoopPrint(-[0-9]+)?\\s+2\\s+[0-9]+\\s+ns/op")
     if not re.match(out) {
-        t.common.error("missing benchmark output")
+        t.error("missing benchmark output")
     }
 }
 
@@ -1113,33 +1113,33 @@ export function test_benchmark_bn_iteration_correct(mutable t: &testing::T) {
     let mutable c = bytes::count(out, "Printing from BenchmarkBNPrint" as [byte])
     let mutable want = 3
     if c != want {
-        t.common.errorf("got %d loop iterations; want %d", c, want)
+        t.errorf("got %d loop iterations; want %d", c, want)
     }
     c = bytes::count(out, "Ramping up from BenchmarkBNPrint" as [byte])
     want = 2
     if c != want {
-        t.common.errorf("got %d loop rampup; want %d", c, want)
+        t.errorf("got %d loop rampup; want %d", c, want)
     }
 }
 
 export function benchmark_b_loop_print(mutable b: &testing::B) {
-    b.common.logf("Ramping up from BenchmarkBLoopPrint")
+    b.logf("Ramping up from BenchmarkBLoopPrint")
     while b.loop() {
-        b.common.logf("Printing from BenchmarkBLoopPrint")
+        b.logf("Printing from BenchmarkBLoopPrint")
     }
 }
 
 export function benchmark_bn_print(mutable b: &testing::B) {
-    b.common.logf("Ramping up from BenchmarkBNPrint")
+    b.logf("Ramping up from BenchmarkBNPrint")
     {
         let mutable i = 0
         while i < b.n {
-            b.common.logf("Printing from BenchmarkBNPrint")
+            b.logf("Printing from BenchmarkBNPrint")
             i += 1
         }
     }
 }
 
 export function test_artifact_dir(mutable t: &testing::T) {
-    t.common.log(t.common.artifact_dir())
+    t.log(t.artifact_dir())
 }

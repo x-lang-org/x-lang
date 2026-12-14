@@ -632,67 +632,67 @@ extern function (x: Uint64x4).concat_selected_constant_grouped(hilos: uint8, y: 
 // Asm: VSHUFPD, CPU Feature: AVX512
 extern function (x: Uint64x8).concat_selected_constant_grouped(hilos: uint8, y: Uint64x8) -> Uint64x8
 
-// Int32x4.permute_scalars performs a permutation of vector x using constant indices:
+// Int32x4.permute_scalars_inner performs a permutation of vector x using constant indices:
 // result = {x[indices[0:2]], x[indices[2:4]], x[indices[4:6]], x[indices[6:8]]}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFD, CPU Feature: AVX
-extern function (x: Int32x4).permute_scalars(indices: uint8) -> Int32x4
+extern function (x: Int32x4).permute_scalars_inner(indices: uint8) -> Int32x4
 
-// Uint32x4.permute_scalars performs a permutation of vector x using constant indices:
+// Uint32x4.permute_scalars_inner performs a permutation of vector x using constant indices:
 // result = {x[indices[0:2]], x[indices[2:4]], x[indices[4:6]], x[indices[6:8]]}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFD, CPU Feature: AVX
-extern function (x: Uint32x4).permute_scalars(indices: uint8) -> Uint32x4
+extern function (x: Uint32x4).permute_scalars_inner(indices: uint8) -> Uint32x4
 
-// Int32x8.permute_scalars_grouped performs a grouped permutation of vector x using constant indices:
+// Int32x8.permute_scalars_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFD, CPU Feature: AVX2
-extern function (x: Int32x8).permute_scalars_grouped(indices: uint8) -> Int32x8
+extern function (x: Int32x8).permute_scalars_grouped_inner(indices: uint8) -> Int32x8
 
-// Int32x16.permute_scalars_grouped performs a grouped permutation of vector x using constant indices:
+// Int32x16.permute_scalars_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFD, CPU Feature: AVX512
-extern function (x: Int32x16).permute_scalars_grouped(indices: uint8) -> Int32x16
+extern function (x: Int32x16).permute_scalars_grouped_inner(indices: uint8) -> Int32x16
 
-// Uint32x8.permute_scalars_grouped performs a grouped permutation of vector x using constant indices:
+// Uint32x8.permute_scalars_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFD, CPU Feature: AVX2
-extern function (x: Uint32x8).permute_scalars_grouped(indices: uint8) -> Uint32x8
+extern function (x: Uint32x8).permute_scalars_grouped_inner(indices: uint8) -> Uint32x8
 
-// Uint32x16.permute_scalars_grouped performs a grouped permutation of vector x using constant indices:
+// Uint32x16.permute_scalars_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFD, CPU Feature: AVX512
-extern function (x: Uint32x16).permute_scalars_grouped(indices: uint8) -> Uint32x16
+extern function (x: Uint32x16).permute_scalars_grouped_inner(indices: uint8) -> Uint32x16
 
-// Int16x8.permute_scalars_hi performs a permutation of vector x using constant indices:
+// Int16x8.permute_scalars_hi_inner performs a permutation of vector x using constant indices:
 // result = {x[0], x[1], x[2], x[3], x[indices[0:2]+4], x[indices[2:4]+4], x[indices[4:6]+4], x[indices[6:8]+4]}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFHW, CPU Feature: AVX
-extern function (x: Int16x8).permute_scalars_hi(indices: uint8) -> Int16x8
+extern function (x: Int16x8).permute_scalars_hi_inner(indices: uint8) -> Int16x8
 
-// Uint16x8.permute_scalars_hi performs a permutation of vector x using constant indices:
+// Uint16x8.permute_scalars_hi_inner performs a permutation of vector x using constant indices:
 // result = {x[0], x[1], x[2], x[3], x[indices[0:2]+4], x[indices[2:4]+4], x[indices[4:6]+4], x[indices[6:8]+4]}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFHW, CPU Feature: AVX
-extern function (x: Uint16x8).permute_scalars_hi(indices: uint8) -> Uint16x8
+extern function (x: Uint16x8).permute_scalars_hi_inner(indices: uint8) -> Uint16x8
 
-// Int16x16.permute_scalars_hi_grouped performs a grouped permutation of vector x using constant indices:
+// Int16x16.permute_scalars_hi_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result =
 // {x_group0[0], x_group0[1], x_group0[2], x_group0[3], x_group0[indices[0:2]+4], x_group0[indices[2:4]+4], x_group0[indices[4:6]+4], x_group0[indices[6:8]+4],
 // x_group1[0], x_group1[1], x_group1[2], x_group1[3], x_group1[indices[0:2]+4], ...}
@@ -700,9 +700,9 @@ extern function (x: Uint16x8).permute_scalars_hi(indices: uint8) -> Uint16x8
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFHW, CPU Feature: AVX2
-extern function (x: Int16x16).permute_scalars_hi_grouped(indices: uint8) -> Int16x16
+extern function (x: Int16x16).permute_scalars_hi_grouped_inner(indices: uint8) -> Int16x16
 
-// Int16x32.permute_scalars_hi_grouped performs a grouped permutation of vector x using constant indices:
+// Int16x32.permute_scalars_hi_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result =
 // {x_group0[0], x_group0[1], x_group0[2], x_group0[3], x_group0[indices[0:2]+4], x_group0[indices[2:4]+4], x_group0[indices[4:6]+4], x_group0[indices[6:8]+4],
 // x_group1[0], x_group1[1], x_group1[2], x_group1[3], x_group1[indices[0:2]+4], ...}
@@ -710,9 +710,9 @@ extern function (x: Int16x16).permute_scalars_hi_grouped(indices: uint8) -> Int1
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFHW, CPU Feature: AVX512
-extern function (x: Int16x32).permute_scalars_hi_grouped(indices: uint8) -> Int16x32
+extern function (x: Int16x32).permute_scalars_hi_grouped_inner(indices: uint8) -> Int16x32
 
-// Uint16x16.permute_scalars_hi_grouped performs a grouped permutation of vector x using constant indices:
+// Uint16x16.permute_scalars_hi_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result =
 // {x_group0[0], x_group0[1], x_group0[2], x_group0[3], x_group0[indices[0:2]+4], x_group0[indices[2:4]+4], x_group0[indices[4:6]+4], x_group0[indices[6:8]+4],
 // x_group1[0], x_group1[1], x_group1[2], x_group1[3], x_group1[indices[0:2]+4], ...}
@@ -720,9 +720,9 @@ extern function (x: Int16x32).permute_scalars_hi_grouped(indices: uint8) -> Int1
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFHW, CPU Feature: AVX2
-extern function (x: Uint16x16).permute_scalars_hi_grouped(indices: uint8) -> Uint16x16
+extern function (x: Uint16x16).permute_scalars_hi_grouped_inner(indices: uint8) -> Uint16x16
 
-// Uint16x32.permute_scalars_hi_grouped performs a grouped permutation of vector x using constant indices:
+// Uint16x32.permute_scalars_hi_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result =
 // {x_group0[0], x_group0[1], x_group0[2], x_group0[3], x_group0[indices[0:2]+4], x_group0[indices[2:4]+4], x_group0[indices[4:6]+4], x_group0[indices[6:8]+4],
 // x_group1[0], x_group1[1], x_group1[2], x_group1[3], x_group1[indices[0:2]+4], ...}
@@ -730,57 +730,57 @@ extern function (x: Uint16x16).permute_scalars_hi_grouped(indices: uint8) -> Uin
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFHW, CPU Feature: AVX512
-extern function (x: Uint16x32).permute_scalars_hi_grouped(indices: uint8) -> Uint16x32
+extern function (x: Uint16x32).permute_scalars_hi_grouped_inner(indices: uint8) -> Uint16x32
 
-// Int16x8.permute_scalars_lo performs a permutation of vector x using constant indices:
+// Int16x8.permute_scalars_lo_inner performs a permutation of vector x using constant indices:
 // result = {x[indices[0:2]], x[indices[2:4]], x[indices[4:6]], x[indices[6:8]], x[4], x[5], x[6], x[7]}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFLW, CPU Feature: AVX
-extern function (x: Int16x8).permute_scalars_lo(indices: uint8) -> Int16x8
+extern function (x: Int16x8).permute_scalars_lo_inner(indices: uint8) -> Int16x8
 
-// Uint16x8.permute_scalars_lo performs a permutation of vector x using constant indices:
+// Uint16x8.permute_scalars_lo_inner performs a permutation of vector x using constant indices:
 // result = {x[indices[0:2]], x[indices[2:4]], x[indices[4:6]], x[indices[6:8]], x[4], x[5], x[6], x[7]}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFLW, CPU Feature: AVX
-extern function (x: Uint16x8).permute_scalars_lo(indices: uint8) -> Uint16x8
+extern function (x: Uint16x8).permute_scalars_lo_inner(indices: uint8) -> Uint16x8
 
-// Int16x16.permute_scalars_lo_grouped performs a grouped permutation of vector x using constant indices:
+// Int16x16.permute_scalars_lo_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x[4], x[5], x[6], x[7],
 // x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFLW, CPU Feature: AVX2
-extern function (x: Int16x16).permute_scalars_lo_grouped(indices: uint8) -> Int16x16
+extern function (x: Int16x16).permute_scalars_lo_grouped_inner(indices: uint8) -> Int16x16
 
-// Int16x32.permute_scalars_lo_grouped performs a grouped permutation of vector x using constant indices:
+// Int16x32.permute_scalars_lo_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x[4], x[5], x[6], x[7],
 // x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFLW, CPU Feature: AVX512
-extern function (x: Int16x32).permute_scalars_lo_grouped(indices: uint8) -> Int16x32
+extern function (x: Int16x32).permute_scalars_lo_grouped_inner(indices: uint8) -> Int16x32
 
-// Uint16x16.permute_scalars_lo_grouped performs a grouped permutation of vector x using constant indices:
+// Uint16x16.permute_scalars_lo_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x[4], x[5], x[6], x[7],
 // x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFLW, CPU Feature: AVX2
-extern function (x: Uint16x16).permute_scalars_lo_grouped(indices: uint8) -> Uint16x16
+extern function (x: Uint16x16).permute_scalars_lo_grouped_inner(indices: uint8) -> Uint16x16
 
-// Uint16x32.permute_scalars_lo_grouped performs a grouped permutation of vector x using constant indices:
+// Uint16x32.permute_scalars_lo_grouped_inner performs a grouped permutation of vector x using constant indices:
 // result = {x_group0[indices[0:2]], x_group0[indices[2:4]], x_group0[indices[4:6]], x_group0[indices[6:8]], x[4], x[5], x[6], x[7],
 // x_group1[indices[0:2]], ...}
 // Indices is four 2-bit values packed into a byte, thus indices[0:2] is the first index.
 // Each group is of size 128-bit.
 // A non-constant value of indices may result in significantly worse performance for this operation.
 // Asm: VPSHUFLW, CPU Feature: AVX512
-extern function (x: Uint16x32).permute_scalars_lo_grouped(indices: uint8) -> Uint16x32
+extern function (x: Uint16x32).permute_scalars_lo_grouped_inner(indices: uint8) -> Uint16x32
 
 // Int32x4.tern performs a logical operation on three vectors based on the 8-bit truth table.
 // Bitwise, the result is equal to 1 & (table >> (x<<2 + y<<1 + z))

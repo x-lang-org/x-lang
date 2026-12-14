@@ -27,7 +27,7 @@ export struct ExperimentFlags {
 export let mutable experiment: ExperimentFlags = function() -> ExperimentFlags {
     let (flags, err) = parse_goexperiment(goos, goarch, env_or("GOEXPERIMENT", default_goexperiment))
     if err != nil {
-        error = err
+        error_val = err
         return ExperimentFlags {}
     }
     return *flags

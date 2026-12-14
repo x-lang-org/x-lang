@@ -106,10 +106,10 @@ export function test_find_hot_concrete_interface_callee(mutable t: &testing::T) 
     let call = ir::new_call_expr(make_pos(base_pos, CALLER_START + CALL_OFFSET, 1), ir::OCALLINTER, sel, nil)
     let (got_fn, got_weight) = find_hot_concrete_interface_callee(p.profile(), caller_fn, call)
     if got_fn != hot_callee_fn {
-        t.common.errorf("findHotConcreteInterfaceCallee func got %v want %v", got_fn, hot_callee_fn)
+        t.errorf("findHotConcreteInterfaceCallee func got %v want %v", got_fn, hot_callee_fn)
     }
     if got_weight != 10 {
-        t.common.errorf("findHotConcreteInterfaceCallee weight got %v want 10", got_weight)
+        t.errorf("findHotConcreteInterfaceCallee weight got %v want 10", got_weight)
     }
 }
 
@@ -133,9 +133,9 @@ export function test_find_hot_concrete_function_callee(mutable t: &testing::T) {
     let call = ir::new_call_expr(make_pos(base_pos, CALLER_START + CALL_OFFSET, 1), ir::OCALL, name, nil)
     let (got_fn, got_weight) = find_hot_concrete_function_callee(p.profile(), caller_fn, call)
     if got_fn != hot_callee_fn {
-        t.common.errorf("findHotConcreteFunctionCallee func got %v want %v", got_fn, hot_callee_fn)
+        t.errorf("findHotConcreteFunctionCallee func got %v want %v", got_fn, hot_callee_fn)
     }
     if got_weight != 10 {
-        t.common.errorf("findHotConcreteFunctionCallee weight got %v want 10", got_weight)
+        t.errorf("findHotConcreteFunctionCallee weight got %v want 10", got_weight)
     }
 }

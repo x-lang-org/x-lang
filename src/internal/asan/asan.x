@@ -10,8 +10,8 @@ import unsafe
 
 export const ENABLED = true
 
-//go:linkname Read runtime.asanread
+//go:linkname read runtime.asanread
 export extern function read(addr: unsafe::Pointer, len: uintptr)
 
-//go:linkname Write runtime.asanwrite
+//go:linkname write runtime.asanwrite
 export extern function write(addr: unsafe::Pointer, len: uintptr)

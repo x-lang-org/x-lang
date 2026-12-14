@@ -24,7 +24,7 @@ export function test_is_identifier(mutable t: &testing::T) {
             {
                 let got = is_identifier(test.in)
                 if got != test.want {
-                    t.common.fatalf("IsIdentifier(%q) = %t, want %v", test.in, got, test.want)
+                    t.fatalf("IsIdentifier(%q) = %t, want %v", test.in, got, test.want)
                 }
             }
         })

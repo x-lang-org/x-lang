@@ -1035,7 +1035,7 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
     let fclass = c.rclass(f_reg)
     let tclass = c.rclass(t_reg)
     when fclass | (tclass << 16) is {
-        C_REG | (C_ELEM << 16) => {
+        (C_REG | (C_ELEM << 16)) => {
             when a is {
                 AVMOVQ => {
                     when tarng is {
@@ -1065,7 +1065,7 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
                 }
             }
         }
-        C_ELEM | (C_REG << 16) => {
+        (C_ELEM | (C_REG << 16)) => {
             when a is {
                 AVMOVQ => {
                     when farng is {
@@ -1113,7 +1113,7 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
                 }
             }
         }
-        C_REG | (C_ARNG << 16) => {
+        (C_REG | (C_ARNG << 16)) => {
             when {
                 offset_flag => {
                     when a is {
@@ -1189,7 +1189,7 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
                 }
             }
         }
-        C_XREG | (C_ARNG << 16) => {
+        (C_XREG | (C_ARNG << 16)) => {
             when a is {
                 AVMOVQ => {
                     return (0, 0)
@@ -1215,7 +1215,7 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
                 }
             }
         }
-        C_XREG | (C_ELEM << 16) => {
+        (C_XREG | (C_ELEM << 16)) => {
             when a is {
                 AVMOVQ => {
                     return (0, 0)
@@ -1232,7 +1232,7 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
                 }
             }
         }
-        C_ELEM | (C_XREG << 16) => {
+        (C_ELEM | (C_XREG << 16)) => {
             when a is {
                 AVMOVQ => {
                     return (0, 0)
@@ -1249,20 +1249,20 @@ function (mutable c: &Ctxt0).special_lsx_mov_inst(a: obj::As, f_reg: int16, t_re
                 }
             }
         }
-        C_ELEM | (C_ARNG << 16) => {
+        (C_ELEM | (C_ARNG << 16)) => {
             when a is {
                 AVMOVQ => {
                     when (farng as int32) | ((tarng as int32) << 16) is {
-                        (ARNG_B as int32) | ((ARNG_16_B as int32) << 16) => {
+                        ((ARNG_B as int32) | ((ARNG_16_B as int32) << 16)) => {
                             return (0x01CBDE << 14, 0xf)
                         }
-                        (ARNG_H as int32) | ((ARNG_8_H as int32) << 16) => {
+                        ((ARNG_H as int32) | ((ARNG_8_H as int32) << 16)) => {
                             return (0x0397BE << 13, 0x7)
                         }
-                        (ARNG_W as int32) | ((ARNG_4_W as int32) << 16) => {
+                        ((ARNG_W as int32) | ((ARNG_4_W as int32) << 16)) => {
                             return (0x072F7E << 12, 0x3)
                         }
-                        (ARNG_V as int32) | ((ARNG_2_V as int32) << 16) => {
+                        ((ARNG_V as int32) | ((ARNG_2_V as int32) << 16)) => {
                             return (0x0E5EFE << 11, 0x1)
                         }
                     }

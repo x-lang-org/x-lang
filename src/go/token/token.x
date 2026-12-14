@@ -200,15 +200,7 @@ export const TILDE: Token = 88
 
 const ADDITIONAL_END: Token = 89
 
-let tokens: [string; 89] = [
-    "ILLEGAL", "EOF", "COMMENT", "", "IDENT", "INT", "FLOAT", "IMAG", "CHAR", "STRING", "", "",
-    "+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>", "&^", "+=", "-=", "*=", "/=", "%=",
-    "&=", "|=", "^=", "<<=", ">>=", "&^=", "&&", "||", "<-", "++", "--", "==", "<", ">", "=",
-    "!", "!=", "<=", ">=", ":=", "...", "(", "[", "{", ",", ".", ")", "]", "}", ";", ":", "",
-    "", "break", "case", "chan", "const", "continue", "default", "defer", "else",
-    "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package",
-    "range", "return", "select", "struct", "switch", "type", "var", "", "", "~"
-]
+let tokens = ([string; 89]) { "ILLEGAL", "EOF", "COMMENT", "", "IDENT", "INT", "FLOAT", "IMAG", "CHAR", "STRING", "", "", "+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>", "&^", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "&^=", "&&", "||", "<-", "++", "--", "==", "<", ">", "=", "!", "!=", "<=", ">=", ":=", "...", "(", "[", "{", ",", ".", ")", "]", "}", ";", ":", "", "", "break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var", "", "", "~" }
 
 // Token.string returns the string corresponding to the token tok.
 // For operators, delimiters, and keywords the string is the actual
@@ -256,7 +248,7 @@ export function (op: Token).precedence() -> integer {
     return LOWEST_PREC
 }
 
-let mutable keywords: {string: Token} = nil
+let mutable keywords: {string: Token}
 
 function init() {
     keywords = ({string: Token})::with_capacity(KEYWORD_END - (KEYWORD_BEG + 1))

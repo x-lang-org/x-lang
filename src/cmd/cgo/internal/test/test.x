@@ -33,10 +33,10 @@ function test_align(mutable t: &testing::T) {
     let mutable evt: c::SDL_KeyboardEvent = any::zero()
     c::make_event(&evt)
     if c::same(&evt, evt.typ, evt.which, evt.state, evt.keysym.scancode, evt.keysym.sym, evt.keysym.mod, evt.keysym.unicode) == 0 {
-        t.common.error("*** bad alignment")
+        t.error("*** bad alignment")
         c::c_test(&evt)
-        t.common.errorf("Go: %#x %#x %#x %#x %#x %#x %#x\n", evt.typ, evt.which, evt.state, evt.keysym.scancode, evt.keysym.sym, evt.keysym.mod, evt.keysym.unicode)
-        t.common.error(evt)
+        t.errorf("Go: %#x %#x %#x %#x %#x %#x %#x\n", evt.typ, evt.which, evt.state, evt.keysym.scancode, evt.keysym.sym, evt.keysym.mod, evt.keysym.unicode)
+        t.error(evt)
     }
 }
 
@@ -53,7 +53,7 @@ let test_pairs: [TestPair] = [TestPair { name: "GoString", got: c::go_string(c::
 function test_helpers(mutable t: &testing::T) {
     for pair in test_pairs {
         if not reflect::deep_equal(pair.got, pair.want) {
-            t.common.errorf("%s: got %#v, want %#v", pair.name, pair.got, pair.want)
+            t.errorf("%s: got %#v, want %#v", pair.name, pair.got, pair.want)
         }
     }
 }
@@ -69,7 +69,7 @@ function uuidgen() {
 
 export function strtol(s: string, base: integer) -> (integer, Error) {
     let p = c::c_string(s)
-    let (n, err) = c::strtol(p, nil, c::int(base))
+    let (n, err) = c::strtol(p, nil, c::int_val(base))
     c::free(p as unsafe::Pointer)
     return (n as integer, err)
 }
@@ -87,7 +87,7 @@ function test_const(t: &testing::T) {
 
 function test_enum(mutable t: &testing::T) {
     if c::enum1 != 1 or c::enum2 != 2 {
-        t.common.error("bad enum", c::enum1, c::enum2)
+        t.error("bad enum", c::enum1, c::enum2)
     }
 }
 
@@ -95,29 +95,29 @@ function test_named_enum(mutable t: &testing::T) {
     let mutable e = &c::Enum_E::zero()
     *e = c::enum1
     if *e != 1 {
-        t.common.error("bad enum", c::enum1)
+        t.error("bad enum", c::enum1)
     }
     *e = c::enum2
     if *e != 2 {
-        t.common.error("bad enum", c::enum2)
+        t.error("bad enum", c::enum2)
     }
 }
 
 function test_cast_to_enum(mutable t: &testing::T) {
     let mutable e = c::enum_e(c::enum1)
     if e != 1 {
-        t.common.error("bad enum", c::enum1)
+        t.error("bad enum", c::enum1)
     }
     e = c::enum_e(c::enum2)
     if e != 2 {
-        t.common.error("bad enum", c::enum2)
+        t.error("bad enum", c::enum2)
     }
 }
 
 function test_atol(mutable t: &testing::T) {
     let l = atol("123")
     if l != 123 {
-        t.common.error("Atol 123: ", l)
+        t.error("Atol 123: ", l)
     }
 }
 
@@ -129,16 +129,16 @@ function test_errno(mutable t: &testing::T) {
     c::free(m as unsafe::Pointer)
     if err == nil {
         c::fclose(f)
-        t.common.fatalf("C.fopen: should fail")
+        t.fatalf("C.fopen: should fail")
     }
     if err != syscall::ENOENT {
-        t.common.fatalf("C.fopen: unexpected error: %v", err)
+        t.fatalf("C.fopen: unexpected error: %v", err)
     }
 }
 
 function test_multiple_assign(mutable t: &testing::T) {
     if runtime::GOOS == "windows" and uses_ucrt(t) {
-        t.common.skip("skipping test on Windows when linking with UCRT")
+        t.skip("skipping test on Windows when linking with UCRT")
     }
     let p = c::c_string("234")
     let n = c::strtol(p, nil, 345)
@@ -146,18 +146,18 @@ function test_multiple_assign(mutable t: &testing::T) {
     defer c::free(p as unsafe::Pointer)
     if runtime::GOOS == "openbsd" {
         if (n != 0 and n != 239089) or m != 234 {
-            t.common.fatal("Strtol x2: ", n, m)
+            t.fatal("Strtol x2: ", n, m)
         }
     } else if n != 0 or m != 234 {
-        t.common.fatal("Strtol x2: ", n, m)
+        t.fatal("Strtol x2: ", n, m)
     }
 }
 
-let cuint = c::uint(0)
+let cuint = c::uint_val(0)
 
-let mutable culong: c::Ulong = any::zero()
+let mutable culong: c::Ulong
 
-let mutable cchar: c::Char = any::zero()
+let mutable cchar: c::Char
 
 export struct Context {
     ctx: &c::Struct_ibv_context,
@@ -165,8 +165,8 @@ export struct Context {
 
 function bench_cgo_call(mutable b: &testing::B) {
     b.run("add-int", function(b: &testing::B) {
-        const X = c::int(2)
-        const Y = c::int(3)
+        const X = c::int_val(2)
+        const Y = c::int_val(3)
         {
             let mutable i = 0
             while i < b.n {
@@ -274,11 +274,11 @@ function bench_callback(mutable b: &testing::B) {
         }
     }
     if not x {
-        b.common.fatal("nestedCall was not invoked")
+        b.fatal("nestedCall was not invoked")
     }
 }
 
-let mutable sink_string: string = ""
+let mutable sink_string: string
 
 function bench_go_string(mutable b: &testing::B) {
     {
@@ -290,7 +290,7 @@ function bench_go_string(mutable b: &testing::B) {
     }
     const WANT = "abcefghijklmnopqrstuvwxyzABCEFGHIJKLMNOPQRSTUVWXYZ1234567890"
     if sink_string != WANT {
-        b.common.fatalf("%q != %q", sink_string, WANT)
+        b.fatalf("%q != %q", sink_string, WANT)
     }
 }
 
@@ -305,17 +305,17 @@ let mutable test_thread_lock_func = function(_: &testing::T) {
 
 export function test_complex_align(mutable t: &testing::T) {
     if c::cplx_align.x != 3.14 {
-        t.common.errorf("got %v, expected 3.14", c::cplx_align.x)
+        t.errorf("got %v, expected 3.14", c::cplx_align.x)
     }
     if c::cplx_align.y != 2.17 {
-        t.common.errorf("got %v, expected 2.17", c::cplx_align.y)
+        t.errorf("got %v, expected 2.17", c::cplx_align.y)
     }
 }
 
 function test_check_const(t: &testing::T) {
-    let p = c::malloc(c::size_t(unsafe::sizeof(c::int(0))))
+    let p = c::malloc(c::size_t(unsafe::sizeof(c::int_val(0))))
     defer c::free(p)
-    c::check_const_func(&c::CheckConstStruct { (*c::int)(p) }, c::check_const_val)
+    c::check_const_func(&c::CheckConstStruct { (*c::int_val)(p) }, c::check_const_val)
 }
 
 function duplicate_symbols() {
@@ -325,7 +325,7 @@ function duplicate_symbols() {
 // This is really an os package test but here for convenience.
 function test_set_env(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.logf("skipping test")
+        t.logf("skipping test")
         return
     }
     const KEY = "CGO_OS_TEST_KEY"
@@ -335,11 +335,11 @@ function test_set_env(mutable t: &testing::T) {
     defer c::free(keyc as unsafe::Pointer)
     let v = c::getenv(keyc)
     if v as unsafe::Pointer as uintptr == 0 {
-        t.common.fatal("getenv returned NULL")
+        t.fatal("getenv returned NULL")
     }
     let vs = c::go_string(v)
     if vs != VAL {
-        t.common.fatalf("getenv() = %q; want %q", vs, VAL)
+        t.fatalf("getenv() = %q; want %q", vs, VAL)
     }
 }
 
@@ -358,19 +358,19 @@ function test_fp_var(mutable t: &testing::T) {
     {
         let r1 = res1 as integer
         if r1 != EXPECTED {
-            t.common.errorf("got %d, want %d", r1, EXPECTED)
+            t.errorf("got %d, want %d", r1, EXPECTED)
         }
     }
     let res2 = call_c_bridge(f)
     {
         let r2 = res2 as integer
         if r2 != EXPECTED {
-            t.common.errorf("got %d, want %d", r2, EXPECTED)
+            t.errorf("got %d, want %d", r2, EXPECTED)
         }
     }
     let r3 = call_bridge(f)
     if r3 != EXPECTED {
-        t.common.errorf("got %d, want %d", r3, EXPECTED)
+        t.errorf("got %d, want %d", r3, EXPECTED)
     }
 }
 
@@ -384,13 +384,13 @@ function test1635(mutable t: &testing::T) {
     {
         let v = c::hola
         if v != 0 {
-            t.common.fatalf("C.hola is %d, should be 0", v)
+            t.fatalf("C.hola is %d, should be 0", v)
         }
     }
     {
         let v = c::test_hola()
         if v != 0 {
-            t.common.fatalf("C.testHola() is %d, should be 0", v)
+            t.fatalf("C.testHola() is %d, should be 0", v)
         }
     }
 }
@@ -399,15 +399,15 @@ function test_unsigned_int(mutable t: &testing::T) {
     let a = c::uint32_val as int64
     let b = 0xc008427b as int64
     if a != b {
-        t.common.errorf("Incorrect unsigned int - got %x, want %x", a, b)
+        t.errorf("Incorrect unsigned int - got %x, want %x", a, b)
     }
 }
 
 function test3250(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("not applicable on windows")
+        t.skip("not applicable on windows")
     }
-    t.common.skip("skipped, see golang.org/issue/5885")
+    t.skip("skipped, see golang.org/issue/5885")
     let thres = 1
     let sig = syscall_dot_sigchld
     struct Result {
@@ -444,11 +444,11 @@ function test3250(mutable t: &testing::T) {
     c::test_send_sig()
     let r = wait_done.receive()
     if r.sig != sig {
-        t.common.fatalf("received signal %v, but want %v", r.sig, sig)
+        t.fatalf("received signal %v, but want %v", r.sig, sig)
     }
-    t.common.logf("got %d signals\n", r.n)
+    t.logf("got %d signals\n", r.n)
     if r.n <= thres {
-        t.common.fatalf("expected more than %d", thres)
+        t.fatalf("expected more than %d", thres)
     }
 }
 
@@ -464,7 +464,7 @@ function test_libgcc(mutable t: &testing::T) {
         {
             let o = c::vabs(v.in)
             if o != v.out {
-                t.common.fatalf("abs(%d) got %d, should be %d", v.in, o, v.out)
+                t.fatalf("abs(%d) got %d, should be %d", v.in, o, v.out)
                 return
             }
         }
@@ -473,15 +473,15 @@ function test_libgcc(mutable t: &testing::T) {
 
 function test3729(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("skipping on windows")
+        t.skip("skipping on windows")
     }
     let (_, mutable e) = c::g()
     if e != syscall::E2_BIG {
-        t.common.errorf("got %q, expect %q", e, syscall::E2_BIG)
+        t.errorf("got %q, expect %q", e, syscall::E2_BIG)
     }
     (_, e) = c::g2(c::einval, c::exp_a, c::exp_b, c::exp_c, c::exp_d)
     if e != syscall::EINVAL {
-        t.common.errorf("got %q, expect %q", e, syscall::EINVAL)
+        t.errorf("got %q, expect %q", e, syscall::EINVAL)
     }
 }
 
@@ -498,23 +498,23 @@ function test4339(t: &testing::T) {
 function test_bool_align(mutable t: &testing::T) {
     let mutable b = c::c_bool(true, true, 10, true, false)
     if b != 10 {
-        t.common.fatalf("found %d expected 10\n", b)
+        t.fatalf("found %d expected 10\n", b)
     }
     b = c::c_bool(true, true, 5, true, true)
     if b != 5 {
-        t.common.fatalf("found %d expected 5\n", b)
+        t.fatalf("found %d expected 5\n", b)
     }
     b = c::c_bool(true, true, 3, true, false)
     if b != 3 {
-        t.common.fatalf("found %d expected 3\n", b)
+        t.fatalf("found %d expected 3\n", b)
     }
     b = c::c_bool(false, false, 1, true, false)
     if b != 1 {
-        t.common.fatalf("found %d expected 1\n", b)
+        t.fatalf("found %d expected 1\n", b)
     }
     b = c::c_bool(false, true, 200, true, false)
     if b != 200 {
-        t.common.fatalf("found %d expected 200\n", b)
+        t.fatalf("found %d expected 200\n", b)
     }
 }
 
@@ -525,10 +525,10 @@ function test4857() {
 function test_cflags(mutable t: &testing::T) {
     let is_windows = c::is_windows == 1
     if is_windows != (runtime::GOOS == "windows") {
-        t.common.errorf("is_windows: %v, runtime.GOOS: %s", is_windows, runtime::GOOS)
+        t.errorf("is_windows: %v, runtime.GOOS: %s", is_windows, runtime::GOOS)
     }
     if c::common != 123 {
-        t.common.errorf("common: %v (expected 123)", c::common)
+        t.errorf("common: %v (expected 123)", c::common)
     }
 }
 
@@ -544,7 +544,7 @@ function test5242(mutable t: &testing::T) {
     {
         let got = c::issue5242(c::Foo {}, c::Bar {})
         if got != 5242 {
-            t.common.errorf("got %v", got)
+            t.errorf("got %v", got)
         }
     }
 }
@@ -559,7 +559,7 @@ function test5603(mutable t: &testing::T) {
     x[4] = c::issue5603foo4(nil, nil, nil, nil) as int64
     for (i, v) in x {
         if v != exp {
-            t.common.errorf("issue5603foo%d() returns %v, expected %v", i, v, exp)
+            t.errorf("issue5603foo%d() returns %v, expected %v", i, v, exp)
         }
     }
 }
@@ -572,7 +572,7 @@ function test5740(mutable t: &testing::T) {
     {
         let v = c::test5740a() + c::test5740b()
         if v != 5 {
-            t.common.errorf("expected 5, got %v", v)
+            t.errorf("expected 5, got %v", v)
         }
     }
 }
@@ -588,11 +588,11 @@ function test6128() {
 function test6390(mutable t: &testing::T) {
     let p1 = c::malloc(1024)
     if p1 == nil {
-        t.common.fatalf("C.malloc(1024) returned nil")
+        t.fatalf("C.malloc(1024) returned nil")
     }
     let p2 = c::malloc(0)
     if p2 == nil {
-        t.common.fatalf("C.malloc(0) returned nil")
+        t.fatalf("C.malloc(0) returned nil")
     }
     c::free(p1)
     c::free(p2)
@@ -629,79 +629,79 @@ function test_naming(mutable t: &testing::T) {
     {
         let v = c::myvar
         if v != 5 {
-            t.common.errorf("C.myvar = %d, want 5", v)
+            t.errorf("C.myvar = %d, want 5", v)
         }
     }
     {
         let v = c::myvar_def
         if v != 5 {
-            t.common.errorf("C.myvar_def = %d, want 5", v)
+            t.errorf("C.myvar_def = %d, want 5", v)
         }
     }
     {
         let s = c::go_string(c::mytext)
         if s != "abcdef" {
-            t.common.errorf("C.mytext = %q, want %q", s, "abcdef")
+            t.errorf("C.mytext = %q, want %q", s, "abcdef")
         }
     }
     {
         let s = c::go_string(c::mytext_def)
         if s != "abcdef" {
-            t.common.errorf("C.mytext_def = %q, want %q", s, "abcdef")
+            t.errorf("C.mytext_def = %q, want %q", s, "abcdef")
         }
     }
     {
         let c = c::myenum
         if c != 1234 {
-            t.common.errorf("C.myenum = %v, want 1234", c)
+            t.errorf("C.myenum = %v, want 1234", c)
         }
     }
     {
         let c = c::myenum_def
         if c != 1234 {
-            t.common.errorf("C.myenum_def = %v, want 1234", c)
+            t.errorf("C.myenum_def = %v, want 1234", c)
         }
     }
     {
         const C = c::myenum
         if C != 1234 {
-            t.common.errorf("C.myenum as const = %v, want 1234", C)
+            t.errorf("C.myenum as const = %v, want 1234", C)
         }
     }
     {
         const C = c::myenum_def
         if C != 1234 {
-            t.common.errorf("C.myenum as const = %v, want 1234", C)
+            t.errorf("C.myenum as const = %v, want 1234", C)
         }
     }
     {
         let c = c::myint_def
         if c != 12345 {
-            t.common.errorf("C.myint_def = %v, want 12345", c)
+            t.errorf("C.myint_def = %v, want 12345", c)
         }
     }
     {
         const C = c::myint_def
         if C != 12345 {
-            t.common.errorf("C.myint as const = %v, want 12345", C)
+            t.errorf("C.myint as const = %v, want 12345", C)
         }
     }
     {
         let c = c::myfloat_def
         if c != 1.5 {
-            t.common.errorf("C.myint_def = %v, want 1.5", c)
+            t.errorf("C.myint_def = %v, want 1.5", c)
         }
     }
     {
         const C = c::myfloat_def
         if C != 1.5 {
-            t.common.errorf("C.myint as const = %v, want 1.5", C)
+            t.errorf("C.myint as const = %v, want 1.5", C)
         }
     }
     {
         let s = c::mystring_def
         if s != "hello" {
-            t.common.errorf("C.mystring_def = %q, want %q", s, "hello")
+            t.errorf("C.mystring_def = %q, want %q", s, "hello")
         }
     }
 }
@@ -713,23 +713,23 @@ function test6907(mutable t: &testing::T) {
     {
         let got = c::go_string(s)
         if got != want {
-            t.common.errorf("C.GoString(C.Issue6907CopyString(%q)) == %q, want %q", want, got, want)
+            t.errorf("C.GoString(C.Issue6907CopyString(%q)) == %q, want %q", want, got, want)
         }
     }
 }
 
 function test7560(mutable t: &testing::T) {
     if c::offset7560() != 1 {
-        t.common.skip("C compiler did not pack struct")
+        t.skip("C compiler did not pack struct")
     }
     let mutable v: c::Misaligned = any::zero()
     let rt = reflect::type_of(&v).elem()
     if rt.num_field() != 2 or rt.field(0).name != "x" or rt.field(1).name != "_" {
-        t.common.errorf("unexpected fields in C.misaligned:\n")
+        t.errorf("unexpected fields in C.misaligned:\n")
         {
             let mutable i = 0
             while i < rt.num_field() {
-                t.common.logf("%+v\n", rt.field(i))
+                t.logf("%+v\n", rt.field(i))
                 i += 1
             }
         }
@@ -767,12 +767,12 @@ function test8092(mutable t: &testing::T) {
     let tests: [struct { s: string, a: &c::Char, b: &c::Char }] = [struct { s: string, a: any, b: any } { s: "text", a: &c::text[0], b: c::ctext() }, struct { s: string, a: any, b: any } { s: "data", a: &c::data[0], b: c::cdata() }]
     for test in tests {
         if test.a != test.b {
-            t.common.errorf("%s: pointer mismatch: %v != %v", test.s, test.a, test.b)
+            t.errorf("%s: pointer mismatch: %v != %v", test.s, test.a, test.b)
         }
         {
             let got = c::go_string(test.a)
             if got != test.s {
-                t.common.errorf("%s: points at %#v, want %#v", test.s, got, test.s)
+                t.errorf("%s: points at %#v, want %#v", test.s, got, test.s)
             }
         }
     }
@@ -794,19 +794,19 @@ function test9557(mutable t: &testing::T) {
     {
         let v = foo.a
         if v != 42 {
-            t.common.fatalf("foo.a expected 42, but got %d", v)
+            t.fatalf("foo.a expected 42, but got %d", v)
         }
     }
     {
         let v = (*c::issue9557foo).a
         if v != 42 {
-            t.common.fatalf("(*C.issue9557foo).a expected 42, but is %d", v)
+            t.fatalf("(*C.issue9557foo).a expected 42, but is %d", v)
         }
     }
     {
         let v = c::issue9557foo.a
         if v != 42 {
-            t.common.fatalf("C.issue9557foo.a expected 42, but is %d", v)
+            t.fatalf("C.issue9557foo.a expected 42, but is %d", v)
         }
     }
 }
@@ -817,15 +817,15 @@ function issue8331a() -> c::Issue8331 {
 
 function test10303(mutable t: &testing::T, n: integer) {
     if asan::ENABLED {
-        t.common.skip("variable z is heap-allocated due to extra allocations with -asan; see #70079")
+        t.skip("variable z is heap-allocated due to extra allocations with -asan; see #70079")
     }
     if runtime::COMPILER == "gccgo" {
-        t.common.skip("gccgo permits C pointers on the stack")
+        t.skip("gccgo permits C pointers on the stack")
     }
     if n > 0 {
         test10303(t, n - 1)
     }
-    if t.common.failed() {
+    if t.failed() {
         return
     }
     let mutable x: c::Int = any::zero()
@@ -840,25 +840,25 @@ function test10303(mutable t: &testing::T, n: integer) {
     s.p = &si
     c::setstruct(s)
     if ((&x) as unsafe::Pointer as uintptr) & ~0xfff == ((&z) as unsafe::Pointer as uintptr) & ~0xfff {
-        t.common.error("C int* argument on stack")
+        t.error("C int* argument on stack")
     }
     if ((&y) as unsafe::Pointer as uintptr) & ~0xfff == ((&z) as unsafe::Pointer as uintptr) & ~0xfff {
-        t.common.error("C intptr argument on stack")
+        t.error("C intptr argument on stack")
     }
     if ((&v) as unsafe::Pointer as uintptr) & ~0xfff == ((&z) as unsafe::Pointer as uintptr) & ~0xfff {
-        t.common.error("C void* argument on stack")
+        t.error("C void* argument on stack")
     }
     if ((&si) as unsafe::Pointer as uintptr) & ~0xfff == ((&z) as unsafe::Pointer as uintptr) & ~0xfff {
-        t.common.error("C struct field pointer on stack")
+        t.error("C struct field pointer on stack")
     }
 }
 
 function test11925(mutable t: &testing::T) {
     if c::sizeof_struct_a11925 != unsafe::sizeof(c::Struct_a11925 {}) {
-        t.common.errorf("size of a changed: C %d, Go %d", c::sizeof_struct_a11925, unsafe::sizeof(c::Struct_a11925 {}))
+        t.errorf("size of a changed: C %d, Go %d", c::sizeof_struct_a11925, unsafe::sizeof(c::Struct_a11925 {}))
     }
     if c::sizeof_struct_b11925 != unsafe::sizeof(c::Struct_b11925 {}) {
-        t.common.errorf("size of b changed: C %d, Go %d", c::sizeof_struct_b11925, unsafe::sizeof(c::Struct_b11925 {}))
+        t.errorf("size of b changed: C %d, Go %d", c::sizeof_struct_b11925, unsafe::sizeof(c::Struct_b11925 {}))
     }
 }
 
@@ -871,7 +871,7 @@ function test12030(mutable t: &testing::T) {
         {
             let want = fmt::sprintf("d=%g", f)
             if got != want {
-                t.common.fatalf("C.sprintf failed for %g: %q != %q", f, got, want)
+                t.fatalf("C.sprintf failed for %g: %q != %q", f, got, want)
             }
         }
     }
@@ -882,15 +882,15 @@ function test14838(mutable t: &testing::T) {
     let c_data = c::c_bytes(data)
     defer c::free(c_data)
     if c::check_cbytes((*c::char)(c_data), c::size_t(data.length())) == 0 {
-        t.common.fatalf("mismatched data: expected %v, got %v", data, (*(c_data as unsafe::Pointer as &[byte; 10]))[..])
+        t.fatalf("mismatched data: expected %v, got %v", data, (*(c_data as unsafe::Pointer as &[byte; 10]))[..])
     }
 }
 
-let mutable sink: c::Int = any::zero()
+let mutable sink: c::Int
 
 function test17065(mutable t: &testing::T) {
     if runtime::GOOS == "darwin" or runtime::GOOS == "ios" {
-        t.common.skip("broken on darwin; issue 17065")
+        t.skip("broken on darwin; issue 17065")
     }
     for i in c::ii {
         sink = c::ii[i]
@@ -898,12 +898,12 @@ function test17065(mutable t: &testing::T) {
 }
 
 function test17537(mutable t: &testing::T) {
-    let mutable v = c::S17537 { 17537 }
+    let mutable v = c::S17537 { i: 17537 }
     {
         let got = c::i17537(&v)
-        let want = c::int(17537)
+        let want = c::int_val(17537)
         if got != want {
-            t.common.errorf("got %d, want %d", got, want)
+            t.errorf("got %d, want %d", got, want)
         }
     }
     let mutable p = (*c::char)(c::malloc(1))
@@ -911,9 +911,9 @@ function test17537(mutable t: &testing::T) {
     *p = 17
     {
         let got = c::f17537(&p)
-        let want = c::int(17)
+        let want = c::int_val(17)
         if got != want {
-            t.common.errorf("got %d, want %d", got, want)
+            t.errorf("got %d, want %d", got, want)
         }
     }
     c::f18298(nil)
@@ -927,9 +927,9 @@ function test_api() {
     defer c::free(cs as unsafe::Pointer)
     let mutable s: string = ""
     s = c::go_string((*c::char)(c::api_hello))
-    s = c::go_string_n((*c::char)(c::api_hello), c::int(6))
+    s = c::go_string_n((*c::char)(c::api_hello), c::int_val(6))
     let mutable b: [byte] = nil
-    b = c::go_bytes(c::api_hello as unsafe::Pointer, c::int(6))
+    b = c::go_bytes(c::api_hello as unsafe::Pointer, c::int_val(6))
     (_, _) = (s, b)
     c::cstring_pointer_fun(nil)
 }
@@ -946,63 +946,63 @@ function test18720(mutable t: &testing::T) {
         let got = c::hello_world
         let want = "hello\000world"
         if got != want {
-            t.common.errorf("C.HELLO_WORLD == %q, expected %q", got, want)
+            t.errorf("C.HELLO_WORLD == %q, expected %q", got, want)
         }
     }
     {
         let got = c::var1
-        let want = c::int(5)
+        let want = c::int_val(5)
         if got != want {
-            t.common.errorf("C.VAR1 == %v, expected %v", got, want)
+            t.errorf("C.VAR1 == %v, expected %v", got, want)
         }
     }
     {
         let got = *c::addr
-        let want = c::int(5)
+        let want = c::int_val(5)
         if got != want {
-            t.common.errorf("*C.ADDR == %v, expected %v", got, want)
+            t.errorf("*C.ADDR == %v, expected %v", got, want)
         }
     }
     {
         let got = c::call
-        let want = c::int(6)
+        let want = c::int_val(6)
         if got != want {
-            t.common.errorf("C.CALL == %v, expected %v", got, want)
+            t.errorf("C.CALL == %v, expected %v", got, want)
         }
     }
     {
         let got = c::call
-        let want = c::int(7)
+        let want = c::int_val(7)
         if got != want {
-            t.common.errorf("C.CALL == %v, expected %v", got, want)
+            t.errorf("C.CALL == %v, expected %v", got, want)
         }
     }
     {
         let got = c::size_of_foo
         let want = 1
         if got != want {
-            t.common.errorf("C.SIZE_OF_FOO == %v, expected %v", got, want)
+            t.errorf("C.SIZE_OF_FOO == %v, expected %v", got, want)
         }
     }
 }
 
 function test20129(mutable t: &testing::T) {
     if c::issue20129 != 0 {
-        t.common.fatal("test is broken")
+        t.fatal("test is broken")
     }
     c::issue20129_foo()
     if c::issue20129 != 1 {
-        t.common.errorf("got %v but expected %v", c::issue20129, 1)
+        t.errorf("got %v but expected %v", c::issue20129, 1)
     }
     c::issue20129_bar()
     if c::issue20129 != 2 {
-        t.common.errorf("got %v but expected %v", c::issue20129, 2)
+        t.errorf("got %v but expected %v", c::issue20129, 2)
     }
 }
 
 function test20369(mutable t: &testing::T) {
     if c::xuint64_max != math::MAX_UINT64 {
-        t.common.fatalf("got %v, want %v", c::xuint64_max as uint64, math::MAX_UINT64 as uint64)
+        t.fatalf("got %v, want %v", c::xuint64_max as uint64, math::MAX_UINT64 as uint64)
     }
 }
 
@@ -1013,7 +1013,7 @@ function test21708(mutable t: &testing::T) {
         let got = c::cast_to_int64
         let want = -1
         if got != want {
-            t.common.errorf("C.CAST_TO_INT64 == %v, expected %v", got, want)
+            t.errorf("C.CAST_TO_INT64 == %v, expected %v", got, want)
         }
     }
 }
@@ -1025,37 +1025,37 @@ function test21809(mutable t: &testing::T) {
     {
         let ret = c::takes_long(long_var)
         if ret != 9 {
-            t.common.errorf("got %v but expected %v", ret, 9)
+            t.errorf("got %v but expected %v", ret, 9)
         }
     }
     {
         let ret = c::takes_long(typedef_var)
         if ret != 16 {
-            t.common.errorf("got %v but expected %v", ret, 16)
+            t.errorf("got %v but expected %v", ret, 16)
         }
     }
     {
         let ret = c::takes_long(typedef_typedef_var)
         if ret != 25 {
-            t.common.errorf("got %v but expected %v", ret, 25)
+            t.errorf("got %v but expected %v", ret, 25)
         }
     }
     {
         let ret = c::takes_typedef(long_var)
         if ret != 9 {
-            t.common.errorf("got %v but expected %v", ret, 9)
+            t.errorf("got %v but expected %v", ret, 9)
         }
     }
     {
         let ret = c::takes_typedef(typedef_var)
         if ret != 16 {
-            t.common.errorf("got %v but expected %v", ret, 16)
+            t.errorf("got %v but expected %v", ret, 16)
         }
     }
     {
         let ret = c::takes_typedef(typedef_typedef_var)
         if ret != 25 {
-            t.common.errorf("got %v but expected %v", ret, 25)
+            t.errorf("got %v but expected %v", ret, 25)
         }
     }
 }
@@ -1095,21 +1095,21 @@ function test22906(t: &testing::T) {
 
 // issue 22958
 // Nothing to run, just make sure this compiles.
-export let mutable vissue22958: c::Issue22958Type = any::zero()
+export let mutable vissue22958: c::Issue22958Type
 
 function test23356(mutable t: &testing::T) {
     {
         let got = c::a()
-        let want = c::int(5)
+        let want = c::int_val(5)
         if got != want {
-            t.common.errorf("C.a() == %v, expected %v", got, want)
+            t.errorf("C.a() == %v, expected %v", got, want)
         }
     }
     {
         let got = c::r()
-        let want = c::int(3)
+        let want = c::int_val(3)
         if got != want {
-            t.common.errorf("C.r() == %v, expected %v", got, want)
+            t.errorf("C.r() == %v, expected %v", got, want)
         }
     }
 }
@@ -1121,24 +1121,24 @@ export function issue23720_f() {
 
 function test24206(mutable t: &testing::T) {
     if runtime::GOOS != "linux" or runtime::GOARCH != "amd64" {
-        t.common.skipf("skipping on %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     {
         let l = c::go_string(c::dangerous_string1()).length()
         if l != 123 {
-            t.common.errorf("Incorrect string length - got %d, want 123", l)
+            t.errorf("Incorrect string length - got %d, want 123", l)
         }
     }
     {
         let l = c::go_string(c::dangerous_string2()).length()
         if l != 4096 + 123 {
-            t.common.errorf("Incorrect string length - got %d, want %d", l, 4096 + 123)
+            t.errorf("Incorrect string length - got %d, want %d", l, 4096 + 123)
         }
     }
 }
 
 function issue25143sum(ns: [c::Int]...) -> c::Int {
-    let mutable total = c::int(0)
+    let mutable total = c::int_val(0)
     for n in ns {
         total += n
     }
@@ -1148,9 +1148,9 @@ function issue25143sum(ns: [c::Int]...) -> c::Int {
 function test25143(mutable t: &testing::T) {
     {
         let got = issue25143sum(1, 2, 3)
-        let want = c::int(6)
+        let want = c::int_val(6)
         if got != want {
-            t.common.errorf("issue25143sum(1, 2, 3) == %v, expected %v", got, want)
+            t.errorf("issue25143sum(1, 2, 3) == %v, expected %v", got, want)
         }
     }
 }
@@ -1158,14 +1158,14 @@ function test25143(mutable t: &testing::T) {
 function test26066(mutable t: &testing::T) {
     let i = c::issue26066 as int64
     if i != -1 {
-        t.common.errorf("got %d, want -1", i)
+        t.errorf("got %d, want -1", i)
     }
 }
 
 // issue 26517
-let mutable a: c::TypeOne = any::zero()
+let mutable a: c::TypeOne
 
-let mutable b: c::TypeTwo = any::zero()
+let mutable b: c::TypeTwo
 
 function test27660(t: &testing::T) {
     let (ctx, cancel) = context::with_cancel(context::background())
@@ -1241,10 +1241,10 @@ function test28896(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < 4 {
-            let c = c::offset(c::int(i)) as uintptr
+            let c = c::offset(c::int_val(i)) as uintptr
             let g = offset(i)
             if c != g {
-                t.common.errorf("%d: C: %d != Go %d", i, c, g)
+                t.errorf("%d: C: %d != Go %d", i, c, g)
             }
             i += 1
         }
@@ -1264,7 +1264,7 @@ export function fissue299748() {
     c::f29748(&c::S29748 { nil })
 }
 
-let mutable issue29781_x = struct { export x: integer } {}
+let mutable issue29781_x: struct { export x: integer }
 
 function issue29781_f(_: [integer]...) -> integer {
     return 0
@@ -1273,10 +1273,10 @@ function issue29781_f(_: [integer]...) -> integer {
 function issue29781_g() {
     let mutable p: &c::Char = any::zero()
     c::issue29781_f(&p, c::issue29781_c + 1)
-    c::issue29781_f(nil, c::int(0))
-    c::issue29781_f(&p, c::int(0))
-    c::issue29781_f(&p, c::int(0))
-    c::issue29781_f(&p, c::int(issue29781_x.x))
+    c::issue29781_f(nil, c::int_val(0))
+    c::issue29781_f(&p, c::int_val(0))
+    c::issue29781_f(&p, c::int_val(0))
+    c::issue29781_f(&p, c::int_val(issue29781_x.x))
 }
 
 function test30065(mutable t: &testing::T) {
@@ -1284,18 +1284,18 @@ function test30065(mutable t: &testing::T) {
     let mutable b = "a" as [byte]
     c::memcpy((&a) as unsafe::Pointer, (&b[0]) as unsafe::Pointer, 1)
     if a[0] != 'a' {
-        t.common.errorf("&a failed: got %c, want %c", a[0], 'a')
+        t.errorf("&a failed: got %c, want %c", a[0], 'a')
     }
     b = "b" as [byte]
     c::memcpy((&a[0]) as unsafe::Pointer, (&b[0]) as unsafe::Pointer, 1)
     if a[0] != 'b' {
-        t.common.errorf("&a[0] failed: got %c, want %c", a[0], 'b')
+        t.errorf("&a[0] failed: got %c, want %c", a[0], 'b')
     }
     let mutable d = ([byte])::with_length(256)
     b = "c" as [byte]
     c::memcpy((&d[0]) as unsafe::Pointer, (&b[0]) as unsafe::Pointer, 1)
     if d[0] != 'c' {
-        t.common.errorf("&d[0] failed: got %c, want %c", d[0], 'c')
+        t.errorf("&d[0] failed: got %c, want %c", d[0], 'c')
     }
 }
 
@@ -1307,7 +1307,7 @@ function test32579(mutable t: &testing::T) {
     let mutable s: [c::Struct_S32579; 1] = ([any; 1])::zero()
     c::memset((&s[0].data[0]) as unsafe::Pointer, 1, 1)
     if s[0].data[0] != 1 {
-        t.common.errorf("&s[0].data[0] failed: got %d, want %d", s[0].data[0], 1)
+        t.errorf("&s[0].data[0] failed: got %d, want %d", s[0].data[0], 1)
     }
 }
 
@@ -1323,7 +1323,7 @@ function test_handle(mutable t: &testing::T) {
             {
                 let v = ch.receive()
                 if issue37033 != v {
-                    t.common.fatalf("unexpected receiving value: got %d, want %d", v, issue37033)
+                    t.fatalf("unexpected receiving value: got %d, want %d", v, issue37033)
                 }
             }
             h.delete()
@@ -1348,12 +1348,12 @@ function test45451(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.error("expected panic")
+                t.error("expected panic")
             }
         }
     }()
     _ = reflect::new(typ)
-    t.common.errorf("reflect.New(%v) should have panicked", typ)
+    t.errorf("reflect.New(%v) should have panicked", typ)
 }
 
 function func52542<T: [c::Int]>() {
@@ -1363,9 +1363,9 @@ struct Type52542<T: &c::FloatValue> {}
 
 // issue67517 is just a compilation test, there is no runtime test.
 function issue67517() {
-    c::issue67517(&c::Issue67517struct { 0, nil })
-    c::issue67517(&c::Issue67517struct { 0, nil })
-    c::issue67517(&c::Issue67517struct { 0 + 1, nil })
+    c::issue67517(&c::Issue67517struct { a: 0, b: nil })
+    c::issue67517(&c::Issue67517struct { a: 0, b: nil })
+    c::issue67517(&c::Issue67517struct { a: 0 + 1, b: nil })
 }
 
 // Issue 69086.
@@ -1376,18 +1376,18 @@ function test69086(mutable t: &testing::T) {
         let mutable i = 0
         while i < typ.num_field() {
             let f = typ.field(i)
-            t.common.logf("field %d: name %s size %d align %d offset %d", i, f.name, f.type.size(), f.type.align(), f.offset)
+            t.logf("field %d: name %s size %d align %d offset %d", i, f.name, f.type.size(), f.type.align(), f.offset)
             i += 1
         }
     }
     s.c = 1
     let mutable got = c::issue690861(&s)
     if got != 1 {
-        t.common.errorf("field: got %d, want 1", got)
+        t.errorf("field: got %d, want 1", got)
     }
     got = c::issue690862(1, 2, 3, s)
     if got != 1234 {
-        t.common.errorf("call: got %d, want 1234", got)
+        t.errorf("call: got %d, want 1234", got)
     }
 }
 
@@ -1401,73 +1401,73 @@ function test76340(mutable t: &testing::T) {
     let empty_interface: c::GoInterface = any::zero()
     let r1 = c::issue76340test_from_c(empty_interface)
     if r1 != 0 {
-        t.common.errorf("issue76340testFromC with nil interface: got %d, want 0", r1)
+        t.errorf("issue76340testFromC with nil interface: got %d, want 0", r1)
     }
     let r2 = c::issue76340return_from_c(42)
     if r2.t == nil and r2.v == nil {
-        t.common.error("issue76340returnFromC(42) returned nil interface")
+        t.error("issue76340returnFromC(42) returned nil interface")
     }
     let r3 = c::issue76340return_from_c(0)
     if r3.t != nil or r3.v != nil {
-        t.common.errorf("issue76340returnFromC(0) returned non-nil interface: got %v, want nil", r3)
+        t.errorf("issue76340returnFromC(0) returned non-nil interface: got %v, want nil", r3)
     }
 }
 
 function test_dit_cgo(mutable t: &testing::T) {
     if not sys::dit_supported {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     c::enable_dit()
     if dit_already_enabled != sys::dit_enabled() {
-        t.common.fatalf("DIT state not preserved across cgo call: before %t, after %t", dit_already_enabled, sys::dit_enabled())
+        t.fatalf("DIT state not preserved across cgo call: before %t, after %t", dit_already_enabled, sys::dit_enabled())
     }
     subtle::with_data_independent_timing(function() {
         c::disable_dit()
         if not sys::dit_enabled() {
-            t.common.fatal("DIT disabled after disabling in cgo call")
+            t.fatal("DIT disabled after disabling in cgo call")
         }
     })
 }
 
 function test_dit_cgo_callback(mutable t: &testing::T) {
     if not sys::dit_supported {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     subtle::with_data_independent_timing(function() {
         if c::dit_callback_test() != 1 {
-            t.common.fatal("DIT not enabled in cgo callback within WithDataIndependentTiming")
+            t.fatal("DIT not enabled in cgo callback within WithDataIndependentTiming")
         }
     })
     if dit_already_enabled != sys::dit_enabled() {
-        t.common.fatalf("DIT state not preserved across cgo callback: before %t, after %t", dit_already_enabled, sys::dit_enabled())
+        t.fatalf("DIT state not preserved across cgo callback: before %t, after %t", dit_already_enabled, sys::dit_enabled())
     }
 }
 
 function test_dit_cgo_callback_enable_dit(mutable t: &testing::T) {
     if not sys::dit_supported {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     c::dit_callback_enable_dit()
     if dit_already_enabled != sys::dit_enabled() {
-        t.common.fatalf("DIT state not preserved across cgo callback: before %t, after %t", dit_already_enabled, sys::dit_enabled())
+        t.fatalf("DIT state not preserved across cgo callback: before %t, after %t", dit_already_enabled, sys::dit_enabled())
     }
 }
 
 function test_dit_cgo_callback_disable_dit(mutable t: &testing::T) {
     if not sys::dit_supported {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     subtle::with_data_independent_timing(function() {
         c::dit_callback_disable_dit()
         if not sys::dit_enabled() {
-            t.common.fatal("DIT disabled after disabling in cgo call")
+            t.fatal("DIT disabled after disabling in cgo call")
         }
     })
     if dit_already_enabled != sys::dit_enabled() {
-        t.common.fatalf("DIT state not preserved across cgo callback: before %t, after %t", dit_already_enabled, sys::dit_enabled())
+        t.fatalf("DIT state not preserved across cgo callback: before %t, after %t", dit_already_enabled, sys::dit_enabled())
     }
 }

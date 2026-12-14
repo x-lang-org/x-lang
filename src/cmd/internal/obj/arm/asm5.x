@@ -1433,17 +1433,17 @@ let mb_op: [struct { reg: int16, enc: uint32 }] = [
     struct { reg: int16, enc: uint32 } { reg: REG_MB_OSHST, enc: 2 }
 ]
 
-let mutable oprange: [[Optab]; 152] = ([[Optab]; 152])::zero()
+let mutable oprange: [[Optab]; ALAST & obj::A_MASK]
 
-let mutable xcmp: [[boolean; 45]; 45] = ([[boolean; 45]; 45])::zero()
+let mutable xcmp: [[boolean; C_GOK + 1]; C_GOK + 1]
 
-let mutable symdiv: &obj::LSym = nil
+let mutable symdiv: &obj::LSym
 
-let mutable symdivu: &obj::LSym = nil
+let mutable symdivu: &obj::LSym
 
-let mutable symmod: &obj::LSym = nil
+let mutable symmod: &obj::LSym
 
-let mutable symmodu: &obj::LSym = nil
+let mutable symmodu: &obj::LSym
 
 function check_suffix(mutable c: &Ctxt5, p: &obj::Prog, o: &Optab) {
     if p.scond & C_SBIT != 0 and o.scond & C_SBIT == 0 {
@@ -1531,7 +1531,7 @@ function span5(mutable ctxt: &obj::Link, mutable cursym: &obj::LSym, newprog: ob
     let mutable times = 0
     let mutable bflag: integer = 0
     let mutable opc: int32 = 0
-    let out: [uint32; 9] = ([uint32; 9])::zero()
+    let out: [uint32; 6 + 3] = ([uint32; 9])::zero()
     loop {
         bflag = 0
         pc = 0
@@ -2768,7 +2768,7 @@ function (mutable c: &Ctxt5).asmout(mutable p: &obj::Prog, o: &Optab, mutable ou
         22 => {
             o1 = c.oprrr(p, p.as, p.scond as integer)
             when p.from.offset & ~0xf is {
-                SHIFT_RR | SHIFT_RR | (8 << 7) | SHIFT_RR | (16 << 7) | SHIFT_RR | (24 << 7) => {
+                SHIFT_RR | (SHIFT_RR | (8 << 7)) | (SHIFT_RR | (16 << 7)) | (SHIFT_RR | (24 << 7)) => {
                     o1 |= (p.from.offset as uint32) & 0xc0f
                 }
                 _ => {
@@ -3477,7 +3477,7 @@ function (mutable c: &Ctxt5).movxt(p: &obj::Prog) -> uint32 {
         }
     }
     when p.from.offset & ~0xf is {
-        SHIFT_RR | SHIFT_RR | (8 << 7) | SHIFT_RR | (16 << 7) | SHIFT_RR | (24 << 7) => {
+        SHIFT_RR | (SHIFT_RR | (8 << 7)) | (SHIFT_RR | (16 << 7)) | (SHIFT_RR | (24 << 7)) => {
             o1 |= (p.from.offset as uint32) & 0xc0f
         }
         _ => {

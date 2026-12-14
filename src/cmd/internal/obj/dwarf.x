@@ -47,12 +47,12 @@ function (mutable ctxt: &Link).generate_debug_lines_symbol(mutable s: &LSym, lin
     {
         let mutable p = s.func().text
         while p != nil {
-            prologue = prologue or p.pos.lico.xlogue() == src::POS_PROLOGUE_END
-            if p.pos.lico.line() == 0 or (p.link != nil and p.link.pc == p.pc) {
+            prologue = prologue or p.pos.xlogue() == src::POS_PROLOGUE_END
+            if p.pos.line() == 0 or (p.link != nil and p.link.pc == p.pc) {
                 p = p.link
                 continue
             }
-            let new_stmt = p.pos.lico.is_stmt() != src::POS_NOT_STMT
+            let new_stmt = p.pos.is_stmt() != src::POS_NOT_STMT
             let (mutable new_file_index, new_line) = ctxt.get_file_index_and_line(p.pos)
             new_file_index += 1
             let mutable wrote = false

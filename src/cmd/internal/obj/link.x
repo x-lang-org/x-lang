@@ -45,6 +45,7 @@ import strings
 import sync
 import sync.atomic
 import io
+import unsafe as _
 
 export struct Addr {
     export reg: int16,
@@ -1069,27 +1070,7 @@ export function (mutable a: &Attribute).set_abi(abi: ABI) {
     }
 }
 
-let text_attr_strings: [struct { bit: Attribute, s: string }; 19] = [
-    struct { bit: Attribute, s: string } { bit: ATTR_DUPLICATE_OK, s: "DUPOK" },
-    struct { bit: Attribute, s: string } { bit: ATTR_MAKE_TYPELINK, s: "" },
-    struct { bit: Attribute, s: string } { bit: ATTR_C_FUNC, s: "CFUNC" },
-    struct { bit: Attribute, s: string } { bit: ATTR_NO_SPLIT, s: "NOSPLIT" },
-    struct { bit: Attribute, s: string } { bit: ATTR_LEAF, s: "LEAF" },
-    struct { bit: Attribute, s: string } { bit: ATTR_ON_LIST, s: "" },
-    struct { bit: Attribute, s: string } { bit: ATTR_REFLECT_METHOD, s: "REFLECTMETHOD" },
-    struct { bit: Attribute, s: string } { bit: ATTR_LOCAL, s: "LOCAL" },
-    struct { bit: Attribute, s: string } { bit: ATTR_WRAPPER, s: "WRAPPER" },
-    struct { bit: Attribute, s: string } { bit: ATTR_NEED_CTXT, s: "NEEDCTXT" },
-    struct { bit: Attribute, s: string } { bit: ATTR_NO_FRAME, s: "NOFRAME" },
-    struct { bit: Attribute, s: string } { bit: ATTR_STATIC, s: "STATIC" },
-    struct { bit: Attribute, s: string } { bit: ATTR_WAS_INLINED, s: "" },
-    struct { bit: Attribute, s: string } { bit: ATTR_INDEXED, s: "" },
-    struct { bit: Attribute, s: string } { bit: ATTR_CONTENT_ADDRESSABLE, s: "" },
-    struct { bit: Attribute, s: string } { bit: ATTR_ABI_WRAPPER, s: "ABIWRAPPER" },
-    struct { bit: Attribute, s: string } { bit: ATTR_PKG_INIT, s: "PKGINIT" },
-    struct { bit: Attribute, s: string } { bit: ATTR_LINKNAME, s: "LINKNAME" },
-    struct { bit: Attribute, s: string } { bit: ATTR_LINKNAME_STD, s: "LINKNAMESTD" }
-]
+let text_attr_strings = ([struct { bit: Attribute, s: string }; 19]) { struct { bit: Attribute, s: string } { bit: ATTR_DUPLICATE_OK, s: "DUPOK" }, struct { bit: Attribute, s: string } { bit: ATTR_MAKE_TYPELINK, s: "" }, struct { bit: Attribute, s: string } { bit: ATTR_C_FUNC, s: "CFUNC" }, struct { bit: Attribute, s: string } { bit: ATTR_NO_SPLIT, s: "NOSPLIT" }, struct { bit: Attribute, s: string } { bit: ATTR_LEAF, s: "LEAF" }, struct { bit: Attribute, s: string } { bit: ATTR_ON_LIST, s: "" }, struct { bit: Attribute, s: string } { bit: ATTR_REFLECT_METHOD, s: "REFLECTMETHOD" }, struct { bit: Attribute, s: string } { bit: ATTR_LOCAL, s: "LOCAL" }, struct { bit: Attribute, s: string } { bit: ATTR_WRAPPER, s: "WRAPPER" }, struct { bit: Attribute, s: string } { bit: ATTR_NEED_CTXT, s: "NEEDCTXT" }, struct { bit: Attribute, s: string } { bit: ATTR_NO_FRAME, s: "NOFRAME" }, struct { bit: Attribute, s: string } { bit: ATTR_STATIC, s: "STATIC" }, struct { bit: Attribute, s: string } { bit: ATTR_WAS_INLINED, s: "" }, struct { bit: Attribute, s: string } { bit: ATTR_INDEXED, s: "" }, struct { bit: Attribute, s: string } { bit: ATTR_CONTENT_ADDRESSABLE, s: "" }, struct { bit: Attribute, s: string } { bit: ATTR_ABI_WRAPPER, s: "ABIWRAPPER" }, struct { bit: Attribute, s: string } { bit: ATTR_PKG_INIT, s: "PKGINIT" }, struct { bit: Attribute, s: string } { bit: ATTR_LINKNAME, s: "LINKNAME" }, struct { bit: Attribute, s: string } { bit: ATTR_LINKNAME_STD, s: "LINKNAMESTD" } }
 
 // Attribute.string formats a for printing in as part of a TEXT prog.
 export function (mutable a: Attribute).string() -> string {

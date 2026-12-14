@@ -419,6 +419,7 @@ type AbsLeap = integer
 // That is a special case because the absolute years start in March (unlike normal calendar years).
 type AbsJanFeb = integer
 
+//go:linkname date_to_abs_days time.dateToAbsDays
 // date_to_abs_days takes a standard year/month/day and returns the
 // number of days from the absolute epoch to that day.
 // The days argument can be out of range and in particular can be negative.
@@ -762,6 +763,7 @@ function (d: Duration).format(mutable buf: &[byte; 32]) -> integer {
     return w
 }
 
+//go:linkname fmt_frac time.fmtFrac
 // fmt_frac formats the fraction of v/10**prec (e.g., ".12345") into the
 // tail of buf, omitting trailing zeros. It omits the decimal
 // point too when the fraction is 0. It returns the index where the
@@ -789,6 +791,7 @@ function fmt_frac(mutable buf: [byte], mutable v: uint64, prec: integer) -> (int
     return (w, v)
 }
 
+//go:linkname fmt_int time.fmtInt
 // fmt_int formats v into the tail of buf.
 // It returns the index where the output begins.
 function fmt_int(mutable buf: [byte], mutable v: uint64) -> integer {
@@ -851,6 +854,7 @@ export function (d: Duration).truncate(m: Duration) -> Duration {
     return d - d % m
 }
 
+//go:linkname less_than_half time.lessThanHalf
 // less_than_half reports whether x+x < y but avoids overflow,
 // assuming x and y are both positive (Duration is signed).
 function less_than_half(x: Duration, y: Duration) -> boolean {
@@ -956,6 +960,7 @@ export function (mutable t: Time).sub(mutable u: Time) -> Duration {
     }
 }
 
+//go:linkname sub_mono time.subMono
 function sub_mono(t: int64, u: int64) -> Duration {
     let d = (t - u) as Duration
     if d < 0 and t > u {
@@ -967,6 +972,7 @@ function sub_mono(t: int64, u: int64) -> Duration {
     return d
 }
 
+//go:linkname since time.Since
 // since returns the time elapsed since t.
 // It is shorthand for time.Now().Sub(t).
 export function since(t: Time) -> Duration {
@@ -976,6 +982,7 @@ export function since(t: Time) -> Duration {
     return now().sub(t)
 }
 
+//go:linkname until time.Until
 // until returns the duration until t.
 // It is shorthand for t.Sub(time.Now()).
 export function until(t: Time) -> Duration {
@@ -1006,6 +1013,7 @@ export function (mutable t: Time).add_date(years: integer, months: integer, days
     return date(year + years, month + (months as Month), day + days, hour, min, sec, t.nsec() as integer, t.location())
 }
 
+//go:linkname days_before time.daysBefore
 // days_before returns the number of days in a non-leap year before month m.
 // daysBefore(December+1) returns 365.
 function days_before(m: Month) -> integer {
@@ -1016,6 +1024,7 @@ function days_before(m: Month) -> integer {
     return (214 * (m as integer) - 211) / 7 + adj
 }
 
+//go:linkname days_in time.daysIn
 function days_in(m: Month, year: integer) -> integer {
     if m == FEBRUARY {
         if is_leap(year) {
@@ -1026,6 +1035,7 @@ function days_in(m: Month, year: integer) -> integer {
     return 30 + (((m + (m >> 3)) & 1) as integer)
 }
 
+//go:linkname now_inner time.now
 // Provided by package runtime.
 // now returns the current real time, and is superseded by runtimeNow which returns
 // the fake synctest clock when appropriate.
@@ -1042,17 +1052,18 @@ extern function now_inner() -> (int64, int32, int64)
 
 // runtime_now returns the current time.
 // When called within a synctest.Run bubble, it returns the group's fake clock.
-//go:linkname runtimeNow
+//go:linkname runtime_now time.runtimeNow
 extern function runtime_now() -> (int64, int32, int64)
 
 // runtime_nano returns the current value of the runtime clock in nanoseconds.
 // When called within a synctest.Run bubble, it returns the group's fake clock.
-//go:linkname runtimeNano
+//go:linkname runtime_nano time.runtimeNano
 extern function runtime_nano() -> int64
 
-//go:linkname runtimeIsBubbled
+//go:linkname runtime_is_bubbled time.runtimeIsBubbled
 extern function runtime_is_bubbled() -> boolean
 
+//go:linkname start_nano time.startNano
 // Monotonic times are reported as offsets from startNano.
 // We initialize startNano to runtimeNano() - 1 so that on systems where
 // monotonic time resolution is fairly low (e.g. Windows 2008
@@ -1075,6 +1086,7 @@ export function now() -> Time {
     return Time { wall: HAS_MONOTONIC | ((sec as uint64) << NSEC_SHIFT) | (nsec as uint64), ext: mono, loc: local }
 }
 
+//go:linkname unix_time time.unixTime
 function unix_time(sec: int64, nsec: int32) -> Time {
     return Time { wall: nsec as uint64, ext: sec + UNIX_TO_INTERNAL, loc: local }
 }
@@ -1342,6 +1354,7 @@ export function (mutable t: &Time).unmarshal_text(data: [byte]) -> Error {
     return err
 }
 
+//go:linkname unix time.Unix
 // unix returns the local Time corresponding to the given Unix time,
 // sec seconds and nsec nanoseconds since January 1, 1970 UTC.
 // It is valid to pass nsec outside the range [0, 999999999].
@@ -1360,12 +1373,14 @@ export function unix(mutable sec: int64, mutable nsec: int64) -> Time {
     return unix_time(sec, nsec as int32)
 }
 
+//go:linkname unix_milli time.UnixMilli
 // unix_milli returns the local Time corresponding to the given Unix time,
 // msec milliseconds since January 1, 1970 UTC.
 export function unix_milli(msec: int64) -> Time {
     return unix(msec / 1e3, msec % 1e3 * 1e6)
 }
 
+//go:linkname unix_micro time.UnixMicro
 // unix_micro returns the local Time corresponding to the given Unix time,
 // usec microseconds since January 1, 1970 UTC.
 export function unix_micro(usec: int64) -> Time {
@@ -1378,6 +1393,7 @@ export function (mutable t: Time).is_dst() -> boolean {
     return is_dst
 }
 
+//go:linkname is_leap time.isLeap
 function is_leap(year: integer) -> boolean {
     let mutable mask = 0xf
     if year % 25 != 0 {
@@ -1403,6 +1419,7 @@ function norm(mutable hi: integer, mutable lo: integer, base: integer) -> (integ
     return (hi, lo)
 }
 
+//go:linkname date time.Date
 // date returns the Time corresponding to
 // yyyy-mm-dd hh:mm:ss + nsec nanoseconds
 // in the appropriate zone for that time in the given location.
@@ -1550,17 +1567,17 @@ function div(mutable t: Time, d: Duration) -> (integer, Duration) {
     return (qmod2, r)
 }
 
-//go:linkname legacyTimeTimeAbs time.Time.abs
+//go:linkname legacy_time_time_abs time.Time.abs
 function legacy_time_time_abs(t: Time) -> uint64 {
     return (t.abs_sec() - MARCH_THRU_DECEMBER * SECONDS_PER_DAY) as uint64
 }
 
-//go:linkname legacyAbsClock time.absClock
+//go:linkname legacy_abs_clock time.absClock
 function legacy_abs_clock(abs: uint64) -> (integer, integer, integer) {
     return ((abs + MARCH_THRU_DECEMBER * SECONDS_PER_DAY) as AbsSeconds).clock()
 }
 
-//go:linkname legacyAbsDate time.absDate
+//go:linkname legacy_abs_date time.absDate
 function legacy_abs_date(abs: uint64, full: boolean) -> (integer, Month, integer, integer) {
     let mutable year: integer = 0
     let mutable month: Month = 0
@@ -1572,3 +1589,5 @@ function legacy_abs_date(abs: uint64, full: boolean) -> (integer, Month, integer
     yday -= 1
     return (year, month, day, yday)
 }
+
+//go:linkname now time.Now

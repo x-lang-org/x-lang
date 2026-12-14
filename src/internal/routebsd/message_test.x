@@ -13,17 +13,17 @@ export function test_fetch_rib_messages(mutable t: &testing::T) {
     for typ in [syscall::NET_RT_DUMP, syscall::NET_RT_IFLIST] {
         let (ms, mutable err) = fetch_rib_messages(typ, 0)
         if err != nil {
-            t.common.error(typ, err)
+            t.error(typ, err)
             continue
         }
         let mutable ss: [string] = nil
         (ss, err) = (ms as Msgs).validate()
         if err != nil {
-            t.common.error(typ, err)
+            t.error(typ, err)
             continue
         }
         for s in ss {
-            t.common.log(typ, s)
+            t.log(typ, s)
         }
     }
 }

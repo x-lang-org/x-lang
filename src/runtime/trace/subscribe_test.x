@@ -13,18 +13,20 @@ import runtime
 import runtime.trace
 import slices
 import testing
+import unsafe as _
 
+//go:linkname test_subscribers runtime/trace.TestSubscribers
 export function test_subscribers(mutable t: &testing::T) {
     let validate = function(mutable t: &testing::T, source: string, tr: [byte]) {
-        t.common.log("validating", source)
+        t.log("validating", source)
         defer function() {
-            if t.common.failed() {
+            if t.failed() {
                 testtrace::dump(t, "TestSubscribers." + source, tr, *dump_traces)
             }
         }()
         let (mutable r, err) = inttrace::new_reader(bytes::new_reader(tr))
         if err != nil {
-            t.common.errorf("unexpected error creating trace reader for %s: %v", source, err)
+            t.errorf("unexpected error creating trace reader for %s: %v", source, err)
             return
         }
         let mutable v = testtrace::new_validator()
@@ -39,13 +41,13 @@ export function test_subscribers(mutable t: &testing::T) {
                 break
             }
             if err != nil {
-                t.common.errorf("unexpected error reading trace for %s: %v", source, err)
+                t.errorf("unexpected error reading trace for %s: %v", source, err)
                 break
             }
             {
                 let err = v.event(ev)
                 if err != nil {
-                    t.common.errorf("event validation failed: %s", err)
+                    t.errorf("event validation failed: %s", err)
                     break
                 }
             }
@@ -54,12 +56,12 @@ export function test_subscribers(mutable t: &testing::T) {
             }
             evs += 1
         }
-        if not t.common.failed() {
+        if not t.failed() {
             let ends = [syncs[0], syncs[syncs.length() - 1]]
             {
                 let want_ends = [0, evs - 1]
                 if not slices::equal(want_ends, ends) {
-                    t.common.errorf("expected a sync event at each end of the trace, found sync events at %d instead of %d for %s", ends, want_ends, source)
+                    t.errorf("expected a sync event at each end of the trace, found sync events at %d instead of %d for %s", ends, want_ends, source)
                 }
             }
         }
@@ -73,7 +75,7 @@ export function test_subscribers(mutable t: &testing::T) {
         {
             let err = fr.start()
             if err != nil {
-                t.common.fatalf("unexpected error creating flight recorder: %v", err)
+                t.fatalf("unexpected error creating flight recorder: %v", err)
             }
         }
         return fr
@@ -82,7 +84,7 @@ export function test_subscribers(mutable t: &testing::T) {
         {
             let err = trace::start(w)
             if err != nil {
-                t.common.fatalf("unexpected error starting flight recorder: %v", err)
+                t.fatalf("unexpected error starting flight recorder: %v", err)
             }
         }
     }
@@ -90,7 +92,7 @@ export function test_subscribers(mutable t: &testing::T) {
         {
             let (_, err) = fr.write_to(w)
             if err != nil {
-                t.common.fatalf("unexpected error writing trace from flight recorder: %v", err)
+                t.fatalf("unexpected error writing trace from flight recorder: %v", err)
             }
         }
         fr.stop()
@@ -100,7 +102,7 @@ export function test_subscribers(mutable t: &testing::T) {
     }
     t.run("start(flight)_start(trace)_stop(trace)_stop(flight)", function(mutable t: &testing::T) {
         if trace::is_enabled() {
-            t.common.skip("skipping because trace is already enabled")
+            t.skip("skipping because trace is already enabled")
         }
         let fr_buf = &bytes::Buffer {}
         let t_buf = &bytes::Buffer {}
@@ -114,7 +116,7 @@ export function test_subscribers(mutable t: &testing::T) {
     })
     t.run("start(trace)_start(flight)_stop(trace)_stop(flight)", function(mutable t: &testing::T) {
         if trace::is_enabled() {
-            t.common.skip("skipping because trace is already enabled")
+            t.skip("skipping because trace is already enabled")
         }
         let fr_buf = &bytes::Buffer {}
         let t_buf = &bytes::Buffer {}
@@ -128,7 +130,7 @@ export function test_subscribers(mutable t: &testing::T) {
     })
     t.run("start(flight)_stop(flight)_start(trace)_stop(trace)", function(mutable t: &testing::T) {
         if trace::is_enabled() {
-            t.common.skip("skipping because trace is already enabled")
+            t.skip("skipping because trace is already enabled")
         }
         let fr_buf = &bytes::Buffer {}
         let t_buf = &bytes::Buffer {}
@@ -142,7 +144,7 @@ export function test_subscribers(mutable t: &testing::T) {
     })
     t.run("start(flight)_stop(flight)_start(trace)_stop(trace)", function(mutable t: &testing::T) {
         if trace::is_enabled() {
-            t.common.skip("skipping because trace is already enabled")
+            t.skip("skipping because trace is already enabled")
         }
         let fr_buf = &bytes::Buffer {}
         let t_buf = &bytes::Buffer {}
@@ -156,7 +158,7 @@ export function test_subscribers(mutable t: &testing::T) {
     })
     t.run("start(flight)_start(trace)_stop(flight)_stop(trace)", function(mutable t: &testing::T) {
         if trace::is_enabled() {
-            t.common.skip("skipping because trace is already enabled")
+            t.skip("skipping because trace is already enabled")
         }
         let fr_buf = &bytes::Buffer {}
         let t_buf = &bytes::Buffer {}

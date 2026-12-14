@@ -10,7 +10,9 @@ import crypto.internal.fips140deps.byteorder
 import math.rand.v2 as rand
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_constant_time_less_or_eq_bytes crypto/internal/fips140/subtle.TestConstantTimeLessOrEqBytes
 export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
     let seed = ([byte])::with_length(32)
     byteorder::be_put_uint64(seed, time::now().unix_nano() as uint64)
@@ -28,7 +30,7 @@ export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
         {
             let got = constant_time_less_or_eq_bytes(a, b)
             if got != exp {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want %d", a, b, got, exp)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want %d", a, b, got, exp)
             }
         }
         exp = 0
@@ -38,37 +40,37 @@ export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
         {
             let got = constant_time_less_or_eq_bytes(b, a)
             if got != exp {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want %d", b, a, got, exp)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want %d", b, a, got, exp)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(empty, a)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, a, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, a, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(empty, b)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, b, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, b, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(a, a)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", a, a, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", a, a, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(b, b)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", b, b, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", b, b, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(empty, empty)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, empty, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, empty, got)
             }
         }
         if l == 0 {
@@ -81,25 +83,25 @@ export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
         {
             let got = constant_time_less_or_eq_bytes(a, max)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", a, max, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", a, max, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(b, max)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", b, max, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", b, max, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(empty, max)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, max, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", empty, max, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(max, max)
             if got != 1 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", max, max, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", max, max, got)
             }
         }
         let mutable a_plus_one = ([byte])::with_length(l)
@@ -116,13 +118,13 @@ export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
                 {
                     let got = constant_time_less_or_eq_bytes(a, a_plus_one)
                     if got != 1 {
-                        t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", a, a_plus_one, got)
+                        t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 1", a, a_plus_one, got)
                     }
                 }
                 {
                     let got = constant_time_less_or_eq_bytes(a_plus_one, a)
                     if got != 0 {
-                        t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", a_plus_one, a, got)
+                        t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", a_plus_one, a, got)
                     }
                 }
                 break
@@ -134,25 +136,25 @@ export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
         {
             let got = constant_time_less_or_eq_bytes(a, shorter)
             if got != 0 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", a, shorter, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", a, shorter, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(shorter, a)
             if got != 0 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", shorter, a, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", shorter, a, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(b, shorter)
             if got != 0 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", b, shorter, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", b, shorter, got)
             }
         }
         {
             let got = constant_time_less_or_eq_bytes(shorter, b)
             if got != 0 {
-                t.common.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", shorter, b, got)
+                t.errorf("ConstantTimeLessOrEqBytes(%x, %x) = %d, want 0", shorter, b, got)
             }
         }
     }

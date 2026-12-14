@@ -6,9 +6,10 @@
 module runtime
 
 import internal.runtime.sys
+import unsafe as _
 
 // PageBits is a bitmap representing one bit per page in a palloc chunk.
-type PageBits = [uint64; 8]
+type PageBits = [uint64; PALLOC_CHUNK_PAGES / 64]
 
 // PageBits.get returns the value of the i'th bit in the bitmap.
 function (b: &PageBits).get(i: uint) -> uint {
@@ -179,12 +180,14 @@ function (b: &PallocBits).summarize() -> PallocSum {
                 if p <= k {
                     x |= x >> (p & 63)
                     if x & (x + 1) == 0 {
+                        i += 1
                         continue 'outer
                     }
                     break
                 }
                 x |= x >> (k & 63)
                 if x & (x + 1) == 0 {
+                    i += 1
                     continue 'outer
                 }
                 p -= k
@@ -196,6 +199,7 @@ function (b: &PallocBits).summarize() -> PallocSum {
             x >>= j & 63
             most += j
             if x & (x + 1) == 0 {
+                i += 1
                 continue 'outer
             }
             p = j
@@ -366,6 +370,7 @@ function (b: &PallocBits).alloc_pages64(i: uint, alloc: uint64) {
     (b as &PageBits).set_block64(i, alloc)
 }
 
+//go:linkname find_bit_range64 runtime.findBitRange64
 // find_bit_range64 returns the bit index of the first set of
 // n consecutive 1 bits. If no consecutive set of 1 bits of
 // size n may be found in c, then it returns an integer >= 64.

@@ -18,7 +18,7 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "unsafeptr",

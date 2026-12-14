@@ -8,6 +8,7 @@ module runtime
 
 import unsafe
 
+//go:linkname configure64bits_time_on32_bits_architectures runtime.configure64bitsTimeOn32BitsArchitectures
 function configure64bits_time_on32_bits_architectures() {
 }
 

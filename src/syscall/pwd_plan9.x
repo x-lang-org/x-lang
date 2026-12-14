@@ -13,13 +13,17 @@ module syscall
 
 import runtime
 import sync
+import unsafe as _
 
-let mutable wdmu = sync::Mutex {}
+let mutable wdmu: sync::Mutex
 
-let mutable wd_set: boolean = false
+//go:linkname wd_set syscall.wdSet
+let mutable wd_set: boolean
 
-let mutable wd_str: string = ""
+//go:linkname wd_str syscall.wdStr
+let mutable wd_str: string
 
+//go:linkname fixwd syscall.Fixwd
 // Ensure current working directory seen by this task matches
 // the most recent `chdir` called in any task. It's called internally
 // before executing any syscall which uses a relative pathname. Must
@@ -32,6 +36,7 @@ export function fixwd() {
     fixwd_locked()
 }
 
+//go:linkname fixwd_locked syscall.fixwdLocked
 function fixwd_locked() {
     if not wd_set {
         return
@@ -48,6 +53,7 @@ function fixwd_locked() {
     }
 }
 
+//go:linkname fixwd_inner syscall.fixwd
 // If any of the paths is relative, call Fixwd and return true
 // (locked to OS thread). Otherwise return false.
 function fixwd_inner(paths: [string]...) -> boolean {
@@ -61,6 +67,7 @@ function fixwd_inner(paths: [string]...) -> boolean {
     return false
 }
 
+//go:linkname getwd_inner syscall.getwd
 // task-specific getwd
 function getwd_inner() -> (string, Error) {
     let mutable err: Error = nil
@@ -73,6 +80,7 @@ function getwd_inner() -> (string, Error) {
     return fd2path(fd)
 }
 
+//go:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     let mutable wd: string = ""
     let mutable err: Error = nil
@@ -90,6 +98,7 @@ export function getwd() -> (string, Error) {
     return (wd, nil)
 }
 
+//go:linkname chdir syscall.Chdir
 export function chdir(path: string) -> Error {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()

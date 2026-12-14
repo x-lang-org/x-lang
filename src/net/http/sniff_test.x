@@ -60,7 +60,7 @@ export function test_detect_content_type(mutable t: &testing::T) {
     for tt in sniff_tests {
         let ct = detect_content_type(tt.data)
         if ct != tt.content_type {
-            t.common.errorf("%v: DetectContentType = %q, want %q", tt.desc, ct, tt.content_type)
+            t.errorf("%v: DetectContentType = %q, want %q", tt.desc, ct, tt.content_type)
         }
     }
 }
@@ -82,7 +82,7 @@ function test_server_content_type_sniff_inner(mutable t: &testing::T, mode: Test
     for (i, tt) in sniff_tests {
         let (resp, mutable err) = cst.c.get(cst.ts.url + "/?i=" + strconv::itoa(i))
         if err != nil {
-            t.common.errorf("%v: %v", tt.desc, err)
+            t.errorf("%v: %v", tt.desc, err)
             continue
         }
         let mutable want_content_type = tt.content_type
@@ -92,15 +92,15 @@ function test_server_content_type_sniff_inner(mutable t: &testing::T, mode: Test
         {
             let ct = resp.header.get("Content-Type")
             if ct != want_content_type {
-                t.common.errorf("%v: Content-Type = %q, want %q", tt.desc, ct, want_content_type)
+                t.errorf("%v: Content-Type = %q, want %q", tt.desc, ct, want_content_type)
             }
         }
         let mutable data: [byte] = nil
         (data, err) = io::read_all(resp.body)
         if err != nil {
-            t.common.errorf("%v: reading body: %v", tt.desc, err)
+            t.errorf("%v: reading body: %v", tt.desc, err)
         } else if not bytes::equal(data, tt.data) {
-            t.common.errorf("%v: data is %q, want %q", tt.desc, data, tt.data)
+            t.errorf("%v: data is %q, want %q", tt.desc, data, tt.data)
         }
         resp.body.close()
     }
@@ -119,12 +119,12 @@ function test_server_issue5953_inner(mutable t: &testing::T, mode: TestMode) {
     } as HandlerFunc)
     let (resp, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let got = resp.header["Content-Type"]
     let want = [""]
     if not slices::equal(got, want) {
-        t.common.errorf("Content-Type = %q; want %q", got, want)
+        t.errorf("Content-Type = %q; want %q", got, want)
     }
     resp.body.close()
 }
@@ -155,14 +155,14 @@ function test_content_type_with_various_sources_inner(mutable t: &testing::T, mo
     for test in [struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "write", handler: function(w: ResponseWriter, r: &Request) {
         let (n, err) = w.write(INPUT as [byte])
         if n as integer != INPUT.length() or err != nil {
-            t.common.errorf("w.Write(%q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
+            t.errorf("w.Write(%q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
     } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "write one byte at a time", handler: function(w: ResponseWriter, r: &Request) {
         let buf = INPUT as [byte]
         for i in 0..<buf.length() {
             let (n, err) = w.write(buf[i..<i + 1])
             if n != 1 or err != nil {
-                t.common.errorf("w.Write(%q) = %v, %v want 1, nil", INPUT, n, err)
+                t.errorf("w.Write(%q) = %v, %v want 1, nil", INPUT, n, err)
             }
         }
     } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "copy from Reader", handler: function(w: ResponseWriter, r: &Request) {
@@ -173,45 +173,45 @@ function test_content_type_with_various_sources_inner(mutable t: &testing::T, mo
         let buf = bytes::new_buffer(INPUT as [byte])
         let (n, err) = io::copy(w, ReaderOnly { reader: buf })
         if n as integer != INPUT.length() or err != nil {
-            t.common.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
+            t.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
     } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "copy from bytes.Buffer", handler: function(w: ResponseWriter, r: &Request) {
         let buf = bytes::new_buffer(INPUT as [byte])
         let (n, err) = io::copy(w, buf)
         if n as integer != INPUT.length() or err != nil {
-            t.common.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
+            t.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
     } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "copy one byte at a time", handler: function(w: ResponseWriter, r: &Request) {
         let (n, err) = io::copy(w, &ByteAtATimeReader { buf: INPUT as [byte] })
         if n as integer != INPUT.length() or err != nil {
-            t.common.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
+            t.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
     } }] {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable cst = new_client_server_test(t, mode, test.handler as HandlerFunc)
             let (resp, mutable err) = cst.c.get(cst.ts.url)
             if err != nil {
-                t.common.fatalf("Get: %v", err)
+                t.fatalf("Get: %v", err)
             }
             {
                 let ct = resp.header.get("Content-Type")
                 if ct != EXPECTED {
-                    t.common.errorf("Content-Type = %q, want %q", ct, EXPECTED)
+                    t.errorf("Content-Type = %q, want %q", ct, EXPECTED)
                 }
             }
             {
                 let want = resp.header.get("Content-Length")
                 let got = fmt::sprint(INPUT.length())
                 if want != got and mode != HTTP3_MODE {
-                    t.common.errorf("Content-Length = %q, want %q", want, got)
+                    t.errorf("Content-Length = %q, want %q", want, got)
                 }
             }
             let mutable data: [byte] = nil
             (data, err) = io::read_all(resp.body)
             if err != nil {
-                t.common.errorf("reading body: %v", err)
+                t.errorf("reading body: %v", err)
             } else if not bytes::equal(data, INPUT as [byte]) {
-                t.common.errorf("data is %q, want %q", data, INPUT)
+                t.errorf("data is %q, want %q", data, INPUT)
             }
             resp.body.close()
         })
@@ -227,28 +227,28 @@ function test_sniff_write_size_inner(mutable t: &testing::T, mode: TestMode) {
         let (size, _) = strconv::atoi(r.form_value("size"))
         let (written, err) = io::write_string(w, strings::repeat("a", size))
         if err != nil {
-            t.common.errorf("write of %d bytes: %v", size, err)
+            t.errorf("write of %d bytes: %v", size, err)
             return
         }
         if written != size {
-            t.common.errorf("write of %d bytes wrote %d bytes", size, written)
+            t.errorf("write of %d bytes wrote %d bytes", size, written)
         }
     } as HandlerFunc)
     for size in [0, 1, 200, 600, 999, 1000, 1023, 1024, 512 << 10, 1 << 20] {
         let (res, err) = cst.c.get(fmt::sprintf("%s/?size=%d", cst.ts.url, size))
         if err != nil {
-            t.common.fatalf("size %d: %v", size, err)
+            t.fatalf("size %d: %v", size, err)
         }
         {
             let (_, err) = io::copy(io::discard, res.body)
             if err != nil {
-                t.common.fatalf("size %d: io.Copy of body = %v", size, err)
+                t.fatalf("size %d: io.Copy of body = %v", size, err)
             }
         }
         {
             let err = res.body.close()
             if err != nil {
-                t.common.fatalf("size %d: body Close = %v", size, err)
+                t.fatalf("size %d: body Close = %v", size, err)
             }
         }
     }

@@ -229,7 +229,7 @@ function new_evex_suffix() -> EvexSuffix {
 
 // evex_suffix_map maps obj.X86suffix to its decoded version.
 // Filled during init().
-let mutable evex_suffix_map: [EvexSuffix; 255] = ([EvexSuffix; 255])::zero()
+let mutable evex_suffix_map: [EvexSuffix; 255]
 
 function init() {
     for i in 0..<op_suffix_table.length() {
@@ -351,10 +351,7 @@ function infer_suffix_error(cond: string) -> Error {
 // op_suffix_table is a complete list of possible opcode suffix combinations.
 // It "maps" uint8 suffix bits to their string representation.
 // With the exception of first and last elements, order is not important.
-let op_suffix_table: [string; 15] = [
-    "", "Z", "SAE", "SAE.Z", "RN_SAE", "RZ_SAE", "RD_SAE", "RU_SAE", "RN_SAE.Z", "RZ_SAE.Z",
-    "RD_SAE.Z", "RU_SAE.Z", "BCST", "BCST.Z", "<bad suffix>"
-]
+let op_suffix_table = ([string; 15]) { "", "Z", "SAE", "SAE.Z", "RN_SAE", "RZ_SAE", "RD_SAE", "RU_SAE", "RN_SAE.Z", "RZ_SAE.Z", "RD_SAE.Z", "RU_SAE.Z", "BCST", "BCST.Z", "<bad suffix>" }
 
 // OpSuffix represents instruction opcode suffix.
 // Compound (multi-part) suffixes expressed with single opSuffix value.

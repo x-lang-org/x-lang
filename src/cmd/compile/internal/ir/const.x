@@ -100,21 +100,24 @@ export const CONST_PREC = 512
 export function big_float(v: constant::Value) -> &big::FloatValue {
     let mutable f = &big::FloatValue {}
     f.set_prec(CONST_PREC)
-    when constant::val(v) is {
-        int64 as u => {
-            f.set_int64(u)
-        }
-        &big::Int as u => {
-            f.set_int(u)
-        }
-        &big::FloatValue as u => {
-            f.set(u)
-        }
-        &big::Rat as u => {
-            f.set_rat(u)
-        }
-        _ => {
-            base::fatalf("unexpected: %v", u)
+    {
+        let u = constant::val(v)
+        when u is {
+            int64 as u => {
+                f.set_int64(u)
+            }
+            &big::Int as u => {
+                f.set_int(u)
+            }
+            &big::FloatValue as u => {
+                f.set(u)
+            }
+            &big::Rat as u => {
+                f.set_rat(u)
+            }
+            _ => {
+                base::fatalf("unexpected: %v", u)
+            }
         }
     }
     return f

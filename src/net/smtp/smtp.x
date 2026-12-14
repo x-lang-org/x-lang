@@ -333,7 +333,7 @@ export function (mutable c: &Client).data() -> (io::WriteCloser, Error) {
     return (&DataCloser { c: c, write_closer: c.text.writer.dot_writer() }, nil)
 }
 
-let mutable test_hook_start_tls: (&tls::Config) -> unit = nil
+let mutable test_hook_start_tls: (&tls::Config) -> unit
 
 // send_mail connects to the server at addr, switches to TLS if
 // possible, authenticates with the optional mechanism a if possible,

@@ -10,6 +10,7 @@ import crypto.internal.constanttime
 import crypto.internal.fips140.nistec.fiat
 import errors
 import sync
+import unsafe as _
 
 // P521_ELEMENT_LENGTH is the length of an element of the base or scalar field,
 // which have the same bytes length for all NIST P curves.
@@ -22,6 +23,7 @@ export struct P521Point {
     z: &fiat::P521Element,
 }
 
+//go:linkname new_p521_point crypto/internal/fips140/nistec.NewP521Point
 // new_p521_point returns a new P521Point representing the point at infinity point.
 export function new_p521_point() -> &P521Point {
     return &P521Point { x: &fiat::P521Element {}, y: (&fiat::P521Element {}).one(), z: &fiat::P521Element {} }
@@ -109,10 +111,13 @@ export function (mutable p: &P521Point).set_bytes(b: [byte]) -> (&P521Point, Err
     }
 }
 
-let mutable p521_b: &fiat::P521Element = nil
+//go:linkname p521_b crypto/internal/fips140/nistec._p521B
+let mutable p521_b: &fiat::P521Element
 
-let mutable p521_b_once = sync::Once {}
+//go:linkname p521_b_once crypto/internal/fips140/nistec._p521BOnce
+let mutable p521_b_once: sync::Once
 
+//go:linkname p521_b_inner crypto/internal/fips140/nistec.p521B
 function p521_b_inner() -> &fiat::P521Element {
     p521_b_once.do(function() {
         (p521_b, _) = (&fiat::P521Element {}).set_bytes([
@@ -126,6 +131,7 @@ function p521_b_inner() -> &fiat::P521Element {
     return p521_b
 }
 
+//go:linkname p521_polynomial crypto/internal/fips140/nistec.p521Polynomial
 // p521_polynomial sets y2 to x³ - 3x + b, and returns y2.
 function p521_polynomial(mutable y2: &fiat::P521Element, x: &fiat::P521Element) -> &fiat::P521Element {
     y2.square(x)
@@ -136,6 +142,7 @@ function p521_polynomial(mutable y2: &fiat::P521Element, x: &fiat::P521Element) 
     return y2.add(y2, p521_b_inner())
 }
 
+//go:linkname p521_check_on_curve crypto/internal/fips140/nistec.p521CheckOnCurve
 function p521_check_on_curve(x: &fiat::P521Element, y: &fiat::P521Element) -> Error {
     let mutable rhs = p521_polynomial(&fiat::P521Element {}, x)
     let lhs = (&fiat::P521Element {}).square(y)
@@ -149,11 +156,11 @@ function p521_check_on_curve(x: &fiat::P521Element, y: &fiat::P521Element) -> Er
 // SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the point at
 // infinity is shorter than all other encodings.
 export function (mutable p: &P521Point).bytes() -> [byte] {
-    let mutable out: [byte; 133] = ([byte; 133])::zero()
+    let mutable out: [byte; 1 + 2 * P521_ELEMENT_LENGTH] = ([byte; 133])::zero()
     return p.bytes_inner(&out)
 }
 
-function (mutable p: &P521Point).bytes_inner(out: &[byte; 133]) -> [byte] {
+function (mutable p: &P521Point).bytes_inner(out: &[byte; 1 + 2 * P521_ELEMENT_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -169,11 +176,11 @@ function (mutable p: &P521Point).bytes_inner(out: &[byte; 133]) -> [byte] {
 // P521Point.bytes_x returns the encoding of the x-coordinate of p, as specified in SEC 1,
 // Version 2.0, Section 2.3.5, or an error if p is the point at infinity.
 export function (mutable p: &P521Point).bytes_x() -> ([byte], Error) {
-    let mutable out: [byte; 66] = ([byte; 66])::zero()
+    let mutable out: [byte; P521_ELEMENT_LENGTH] = ([byte; 66])::zero()
     return p.bytes_x_inner(&out)
 }
 
-function (mutable p: &P521Point).bytes_x_inner(out: &[byte; 66]) -> ([byte], Error) {
+function (mutable p: &P521Point).bytes_x_inner(out: &[byte; P521_ELEMENT_LENGTH]) -> ([byte], Error) {
     if p.z.is_zero() == 1 {
         return (nil, errors::new("P521 point is the point at infinity"))
     }
@@ -186,11 +193,11 @@ function (mutable p: &P521Point).bytes_x_inner(out: &[byte; 66]) -> ([byte], Err
 // specified in SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the
 // point at infinity is shorter than all other encodings.
 export function (mutable p: &P521Point).bytes_compressed() -> [byte] {
-    let mutable out: [byte; 67] = ([byte; 67])::zero()
+    let mutable out: [byte; 1 + P521_ELEMENT_LENGTH] = ([byte; 67])::zero()
     return p.bytes_compressed_inner(&out)
 }
 
-function (mutable p: &P521Point).bytes_compressed_inner(out: &[byte; 67]) -> [byte] {
+function (mutable p: &P521Point).bytes_compressed_inner(out: &[byte; 1 + P521_ELEMENT_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -328,11 +335,7 @@ export function (table: &P521Table).select(mutable p: &P521Point, n: uint8) {
 
 // P521Point.scalar_mult sets p = scalar * q, and returns p.
 export function (mutable p: &P521Point).scalar_mult(q: &P521Point, scalar: [byte]) -> (&P521Point, Error) {
-    let mutable table: P521Table = [
-        new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(),
-        new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(),
-        new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point()
-    ]
+    let mutable table = P521Table { new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point(), new_p521_point() }
     table[0].set(q)
     {
         let mutable i = 1
@@ -344,37 +347,39 @@ export function (mutable p: &P521Point).scalar_mult(q: &P521Point, scalar: [byte
     }
     let t = new_p521_point()
     p.set(new_p521_point())
-    for (i, byte) in scalar {
+    for (i, byte_val) in scalar {
         if i != 0 {
             p.double(p)
             p.double(p)
             p.double(p)
             p.double(p)
         }
-        let mutable window_value = byte >> 4
+        let mutable window_value = byte_val >> 4
         table.select(t, window_value)
         p.add(p, t)
         p.double(p)
         p.double(p)
         p.double(p)
         p.double(p)
-        window_value = byte & 0b1111
+        window_value = byte_val & 0b1111
         table.select(t, window_value)
         p.add(p, t)
     }
     return (p, nil)
 }
 
-let mutable p521_generator_table: &[P521Table; 132] = nil
+//go:linkname p521_generator_table crypto/internal/fips140/nistec.p521GeneratorTable
+let mutable p521_generator_table: &[P521Table; P521_ELEMENT_LENGTH * 2]
 
-let mutable p521_generator_table_once = sync::Once {}
+//go:linkname p521_generator_table_once crypto/internal/fips140/nistec.p521GeneratorTableOnce
+let mutable p521_generator_table_once: sync::Once
 
 // P521Point.generator_table returns a sequence of p521Tables. The first table contains
 // multiples of G. Each successive table is the previous table doubled four
 // times.
-function (p: &P521Point).generator_table() -> &[P521Table; 132] {
+function (p: &P521Point).generator_table() -> &[P521Table; P521_ELEMENT_LENGTH * 2] {
     p521_generator_table_once.do(function() {
-        p521_generator_table = &([P521Table; 132])::zero()
+        p521_generator_table = &([P521Table; P521_ELEMENT_LENGTH * 2])::zero()
         let mutable base = new_p521_point().set_generator()
         {
             let mutable i = 0
@@ -408,12 +413,12 @@ export function (mutable p: &P521Point).scalar_base_mult(scalar: [byte]) -> (&P5
     let t = new_p521_point()
     p.set(new_p521_point())
     let mutable table_index = tables.length() - 1
-    for byte in scalar {
-        let mutable window_value = byte >> 4
+    for byte_val in scalar {
+        let mutable window_value = byte_val >> 4
         tables[table_index].select(t, window_value)
         p.add(p, t)
         table_index -= 1
-        window_value = byte & 0b1111
+        window_value = byte_val & 0b1111
         tables[table_index].select(t, window_value)
         p.add(p, t)
         table_index -= 1
@@ -421,6 +426,7 @@ export function (mutable p: &P521Point).scalar_base_mult(scalar: [byte]) -> (&P5
     return (p, nil)
 }
 
+//go:linkname p521_sqrt crypto/internal/fips140/nistec.p521Sqrt
 // p521_sqrt sets e to a square root of x. If x is not a square, p521Sqrt returns
 // false and e is unchanged. e and x can overlap.
 function p521_sqrt(mutable e: &fiat::P521Element, x: &fiat::P521Element) -> boolean {
@@ -434,6 +440,7 @@ function p521_sqrt(mutable e: &fiat::P521Element, x: &fiat::P521Element) -> bool
     return true
 }
 
+//go:linkname p521_sqrt_candidate crypto/internal/fips140/nistec.p521SqrtCandidate
 // p521_sqrt_candidate sets z to a square root candidate for x. z and x must not overlap.
 function p521_sqrt_candidate(mutable z: &fiat::P521Element, x: &fiat::P521Element) {
     z.square(x)

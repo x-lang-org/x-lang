@@ -24,9 +24,10 @@ const OFFSET_X86_HAS_AVX2 = unsafe::offsetof(cpu::x86.has_avx2)
 
 const OFFSET_X86_HAS_POPCNT = unsafe::offsetof(cpu::x86.has_popcnt)
 
+//go:linkname max_len internal/bytealg.MaxLen
 // max_len is the maximum length of the string to be searched for (argument b) in Index.
 // If MaxLen is not 0, make sure MaxLen >= 4.
-export let mutable max_len: integer = 0
+export let mutable max_len: integer
 
 // PRIME_RK is the prime base used in Rabin-Karp algorithm.
 const PRIME_RK = 16777619
@@ -146,6 +147,7 @@ export function last_index_rabin_karp<T: string | [byte]>(s: T, sep: T) -> integ
     return -1
 }
 
+//go:linkname make_no_zero internal/bytealg.MakeNoZero
 // make_no_zero makes a slice of length n and capacity of at least n Bytes
 // without zeroing the bytes (including the bytes between len and cap).
 // It is the caller's responsibility to ensure uninitialized bytes

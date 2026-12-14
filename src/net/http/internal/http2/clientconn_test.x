@@ -182,34 +182,34 @@ function new_test_client_conn_from_client_conn(mutable t: &testing::T, tr: &Tran
     tc.fr = new_framer(srv, srv)
     tc.test_conn_framer = TestConnFramer { t: t, fr: tc.fr, dec: hpack::new_decoder(initial_header_table_size, nil) }
     tc.fr.set_max_read_frame_size(10 << 20)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         tc.close_write()
     })
     return tc
 }
 
 function (mutable tc: &TestClientConn).read_client_preface() {
-    tc.t.common.helper()
+    tc.t.helper()
     let buf = ([byte])::with_length(CLIENT_PREFACE.length())
     {
         let (_, err) = io::read_full(tc.netconn, buf)
         if err != nil {
-            tc.t.common.fatalf("reading preface: %v", err)
+            tc.t.fatalf("reading preface: %v", err)
         }
     }
     if not bytes::equal(buf, CLIENT_PREFACE as [byte]) {
-        tc.t.common.fatalf("client preface: %q, want %q", buf, CLIENT_PREFACE)
+        tc.t.fatalf("client preface: %q, want %q", buf, CLIENT_PREFACE)
     }
 }
 
 function new_test_client_conn(mutable t: &testing::T, opts: [any]...) -> &TestClientConn {
-    t.common.helper()
+    t.helper()
     let mutable tt = new_test_transport(t, opts...)
     const SINGLE_USE = false
     let tr = assert_as<&Transport>(transport_from_h1_transport(tt.tr1))
     let (_, err) = tr.test_new_client_conn(nil, SINGLE_USE, nil)
     if err != nil {
-        t.common.fatalf("newClientConn: %v", err)
+        t.fatalf("newClientConn: %v", err)
     }
     return tt.get_conn()
 }
@@ -313,10 +313,10 @@ export function (mutable b: &TestRequestBody).write(p: [byte]) -> (integer, Erro
 
 function (mutable b: &TestRequestBody).check_write() {
     if b.bytes > 0 and b.buf.len() > 0 {
-        b.tc.t.common.fatalf("can't interleave Write and writeBytes on request body")
+        b.tc.t.fatalf("can't interleave Write and writeBytes on request body")
     }
     if b.err != nil {
-        b.tc.t.common.fatalf("can't write to request body after closeWithError")
+        b.tc.t.fatalf("can't write to request body after closeWithError")
     }
 }
 
@@ -374,7 +374,7 @@ function (mutable tc: &TestClientConn).round_trip(mutable req: &http::Request) -
         }
     }() }
     synctest::wait()
-    tc.t.common.cleanup(function() {
+    tc.t.cleanup(function() {
         if not rt.done() {
             return
         }
@@ -399,7 +399,7 @@ function (mutable tc: &TestClientConn).greet(settings: [Setting]...) {
 // It takes a list of alternating names and values.
 function (mutable tc: &TestClientConn).make_header_block_fragment(s: [string]...) -> [byte] {
     if s.length() % 2 != 0 {
-        tc.t.common.fatalf("uneven list of header name/value pairs")
+        tc.t.fatalf("uneven list of header name/value pairs")
     }
     tc.encbuf.reset()
     {
@@ -417,7 +417,7 @@ function (mutable tc: &TestClientConn).make_header_block_fragment(s: [string]...
 function (mutable tc: &TestClientConn).inflow_window(stream_id: uint32) -> int32 {
     let (w, err) = tc.cc.test_inflow_window(stream_id)
     if err != nil {
-        tc.t.common.error(err)
+        tc.t.error(err)
     }
     return w
 }
@@ -457,13 +457,13 @@ function (rt: &TestRoundTrip).done() -> boolean {
 // TestRoundTrip.result returns the result of the RoundTrip.
 function (rt: &TestRoundTrip).result() -> (&http::Response, Error) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     synctest::wait()
     wait race {
         rt.donec.receive() => {
         }
         _ => {
-            t.common.fatalf("RoundTrip is not done; want it to be")
+            t.fatalf("RoundTrip is not done; want it to be")
         }
     }
     return (rt.resp, rt.resp_err)
@@ -473,13 +473,13 @@ function (rt: &TestRoundTrip).result() -> (&http::Response, Error) {
 // If the RoundTrip unexpectedly failed, it calls t.Fatal.
 function (mutable rt: &TestRoundTrip).response() -> &http::Response {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let (resp, err) = rt.result()
     if err != nil {
-        t.common.fatalf("RoundTrip returned unexpected error: %v", rt.resp_err)
+        t.fatalf("RoundTrip returned unexpected error: %v", rt.resp_err)
     }
     if resp == nil {
-        t.common.fatalf("RoundTrip returned nil *Response and nil error")
+        t.fatalf("RoundTrip returned nil *Response and nil error")
     }
     return resp
 }
@@ -487,7 +487,7 @@ function (mutable rt: &TestRoundTrip).response() -> &http::Response {
 // TestRoundTrip.err returns the (possibly nil) error result of RoundTrip.
 function (mutable rt: &TestRoundTrip).err() -> Error {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let (_, err) = rt.result()
     return err
 }
@@ -495,11 +495,11 @@ function (mutable rt: &TestRoundTrip).err() -> Error {
 // TestRoundTrip.want_status indicates the expected response StatusCode.
 function (mutable rt: &TestRoundTrip).want_status(want: integer) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     {
         let got = rt.response().status_code
         if got != want {
-            t.common.fatalf("got response status %v, want %v", got, want)
+            t.fatalf("got response status %v, want %v", got, want)
         }
     }
 }
@@ -507,7 +507,7 @@ function (mutable rt: &TestRoundTrip).want_status(want: integer) {
 // TestRoundTrip.read_body reads the contents of the response body.
 function (mutable rt: &TestRoundTrip).read_body() -> ([byte], Error) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     return io::read_all(rt.response().body)
 }
 
@@ -515,25 +515,25 @@ function (mutable rt: &TestRoundTrip).read_body() -> ([byte], Error) {
 // (Note that this consumes the body.)
 function (mutable rt: &TestRoundTrip).want_body(want: [byte]) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let (got, err) = rt.read_body()
     if err != nil {
-        t.common.fatalf("unexpected error reading response body: %v", err)
+        t.fatalf("unexpected error reading response body: %v", err)
     }
     if not bytes::equal(got, want) {
-        t.common.fatalf("unexpected response body:\ngot:  %q\nwant: %q", got, want)
+        t.fatalf("unexpected response body:\ngot:  %q\nwant: %q", got, want)
     }
 }
 
 // TestRoundTrip.want_headers indicates the expected response headers.
 function (mutable rt: &TestRoundTrip).want_headers(want: http::Header) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let res = rt.response()
     {
         let diff = diff_headers(res.header, want)
         if diff != "" {
-            t.common.fatalf("unexpected response headers:\n%v", diff)
+            t.fatalf("unexpected response headers:\n%v", diff)
         }
     }
 }
@@ -541,12 +541,12 @@ function (mutable rt: &TestRoundTrip).want_headers(want: http::Header) {
 // TestRoundTrip.want_trailers indicates the expected response trailers.
 function (mutable rt: &TestRoundTrip).want_trailers(want: http::Header) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let res = rt.response()
     {
         let diff = diff_headers(res.trailer, want)
         if diff != "" {
-            t.common.fatalf("unexpected response trailers:\n%v", diff)
+            t.fatalf("unexpected response trailers:\n%v", diff)
         }
     }
 }
@@ -571,7 +571,7 @@ struct TestTransport {
 }
 
 function new_test_transport(mutable t: &testing::T, opts: [any]...) -> &TestTransport {
-    t.common.helper()
+    t.helper()
     let mutable tt = &TestTransport { t: t }
     let mutable tr1 = &http::Transport { dial_context: function(ctx: context::Context, network: string, address: string) -> (net::Conn, Error) {
         let (cli, srv) = synctest_net_pipe()
@@ -580,27 +580,30 @@ function new_test_transport(mutable t: &testing::T, opts: [any]...) -> &TestTran
             {
                 let err = tls_srv.handshake()
                 if err != nil {
-                    t.common.errorf("unexpected TLS server handshake error: %v", err)
+                    t.errorf("unexpected TLS server handshake error: %v", err)
                 }
             }
         }() }
         return (cli, nil)
     }, protocols: protocols("h2"), tls_client_config: test_client_tls_config }
     for o in opts {
-        when o is {
-            nil => {
-            }
-            (&http::Transport) -> unit as o => {
-                o(tr1)
-            }
-            (&http::HTTP2Config) -> unit as o => {
-                if tr1.http2 == nil {
-                    tr1.http2 = &http::HTTP2Config {}
+        {
+            let o = o
+            when o is {
+                nil => {
                 }
-                o(tr1.http2)
-            }
-            _ => {
-                t.common.fatalf("unknown newTestTransport option type %T", o)
+                (&http::Transport) -> unit as o => {
+                    o(tr1)
+                }
+                (&http::HTTP2Config) -> unit as o => {
+                    if tr1.http2 == nil {
+                        tr1.http2 = &http::HTTP2Config {}
+                    }
+                    o(tr1.http2)
+                }
+                _ => {
+                    t.fatalf("unknown newTestTransport option type %T", o)
+                }
             }
         }
     }
@@ -610,10 +613,10 @@ function new_test_transport(mutable t: &testing::T, opts: [any]...) -> &TestTran
         let tc = new_test_client_conn_from_client_conn(t, tr2, cc)
         tt.ccs = tt.ccs.appending(tc)
     })
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         synctest::wait()
         if tt.ccs.length() > 0 {
-            t.common.fatalf("%v test ClientConns created, but not examined by test", tt.ccs.length())
+            t.fatalf("%v test ClientConns created, but not examined by test", tt.ccs.length())
         }
     })
     return tt
@@ -624,10 +627,10 @@ function (tt: &TestTransport).has_conn() -> boolean {
 }
 
 function (mutable tt: &TestTransport).get_conn() -> &TestClientConn {
-    tt.t.common.helper()
+    tt.t.helper()
     synctest::wait()
     if tt.ccs.length() == 0 {
-        tt.t.common.fatalf("no new ClientConns created; wanted one")
+        tt.t.fatalf("no new ClientConns created; wanted one")
     }
     let mutable tc = tt.ccs[0]
     tt.ccs = tt.ccs[1..]
@@ -645,7 +648,7 @@ function (mutable tt: &TestTransport).round_trip(mutable req: &http::Request) ->
         (rt.resp, rt.resp_err) = tt.tr1.round_trip(req)
     }() }
     synctest::wait()
-    tt.t.common.cleanup(function() {
+    tt.t.cleanup(function() {
         if not rt.done() {
             return
         }

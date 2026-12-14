@@ -10,14 +10,19 @@
 // Translated from go1.27.5 src/runtime/sigqueue_note.go
 module runtime
 
+import unsafe as _
+
+//go:linkname sig_note_setup runtime.sigNoteSetup
 function sig_note_setup(_: &Note) {
     throw("sigNoteSetup")
 }
 
+//go:linkname sig_note_sleep runtime.sigNoteSleep
 function sig_note_sleep(_: &Note) {
     throw("sigNoteSleep")
 }
 
+//go:linkname sig_note_wakeup runtime.sigNoteWakeup
 function sig_note_wakeup(_: &Note) {
     throw("sigNoteWakeup")
 }

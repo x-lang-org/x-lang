@@ -26,14 +26,14 @@ export function test_slogtest(mutable t: &testing::T) {
             let results = function() -> [{string: any}] {
                 let (ms, err) = parse_lines(buf.bytes(), test.parse)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 return ms
             }
             {
                 let err = slogtest::test_handler(h, results)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         })

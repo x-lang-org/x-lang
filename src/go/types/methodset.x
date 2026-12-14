@@ -60,7 +60,7 @@ export function (mutable s: &MethodSet).lookup(pkg: &Package, name: string) -> &
 }
 
 // Shared empty method set.
-let mutable empty_method_set = MethodSet {}
+let mutable empty_method_set: MethodSet
 
 // new_method_set returns the method set for the given type T.
 // It always returns a non-nil method set, even if it is empty.

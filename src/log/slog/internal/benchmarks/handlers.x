@@ -81,12 +81,15 @@ function (mutable h: &FastTextHandler).append_value(mutable buf: &buffer::Buffer
         }
         slog::KIND_ANY => {
             let a = v.any()
-            when a is {
-                Error as a => {
-                    buf.write_string(a.error())
-                }
-                _ => {
-                    fmt::fprint(buf, a)
+            {
+                let a = a
+                when a is {
+                    Error as a => {
+                        buf.write_string(a.error())
+                    }
+                    _ => {
+                        fmt::fprint(buf, a)
+                    }
                 }
             }
         }

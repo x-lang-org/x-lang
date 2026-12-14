@@ -7,29 +7,29 @@ module runtime
 
 import unsafe
 
-let mutable cgo_init: unsafe::Pointer = nil
+let mutable cgo_init: unsafe::Pointer
 
-let mutable cgo_thread_start: unsafe::Pointer = nil
+let mutable cgo_thread_start: unsafe::Pointer
 
-let mutable cgo_sys_thread_create: unsafe::Pointer = nil
+let mutable cgo_sys_thread_create: unsafe::Pointer
 
-let mutable cgo_notify_runtime_init_done: unsafe::Pointer = nil
+let mutable cgo_notify_runtime_init_done: unsafe::Pointer
 
-let mutable cgo_callers: unsafe::Pointer = nil
+let mutable cgo_callers: unsafe::Pointer
 
-let mutable cgo_set_traceback_functions: unsafe::Pointer = nil
+let mutable cgo_set_traceback_functions: unsafe::Pointer
 
-let mutable cgo_call_traceback_function: unsafe::Pointer = nil
+let mutable cgo_call_traceback_function: unsafe::Pointer
 
-let mutable cgo_call_symbolizer_function: unsafe::Pointer = nil
+let mutable cgo_call_symbolizer_function: unsafe::Pointer
 
-let mutable cgo_yield: unsafe::Pointer = nil
+let mutable cgo_yield: unsafe::Pointer
 
-let mutable cgo_pthread_key_created: unsafe::Pointer = nil
+let mutable cgo_pthread_key_created: unsafe::Pointer
 
-let mutable cgo_bindm: unsafe::Pointer = nil
+let mutable cgo_bindm: unsafe::Pointer
 
-let mutable cgo_getstackbound: unsafe::Pointer = nil
+let mutable cgo_getstackbound: unsafe::Pointer
 
 // iscgo is set to true by the runtime/cgo package
 // iscgo should be an internal detail,
@@ -38,8 +38,8 @@ let mutable cgo_getstackbound: unsafe::Pointer = nil
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname iscgo
-let mutable iscgo: boolean = false
+//go:linkname iscgo runtime.iscgo
+let mutable iscgo: boolean
 
 // set_crosscall2 is set by the runtime/cgo package
 // set_crosscall2 should be an internal detail,
@@ -48,12 +48,13 @@ let mutable iscgo: boolean = false
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname set_crosscall2
-let mutable set_crosscall2: () -> unit = nil
+//go:linkname set_crosscall2 runtime.set_crosscall2
+let mutable set_crosscall2: () -> unit
 
+//go:linkname cgo_has_extra_m runtime.cgoHasExtraM
 // cgo_has_extra_m is set on startup when an extra M is created for cgo.
 // The extra M must be created before any C/C++ code calls cgocallback.
-let mutable cgo_has_extra_m: boolean = false
+let mutable cgo_has_extra_m: boolean
 
 // cgo_use is called by cgo-generated code (using go:linkname to get at
 // an unexported name). The calls serve two purposes:
@@ -82,8 +83,9 @@ function cgo_keep_alive(_: any) {
 // The compiler cannot see that cgoAlwaysFalse is always false,
 // so it emits the test and keeps the call, giving the desired
 // escape/alive analysis result. The test is cheaper than the call.
-let mutable cgo_always_false: boolean = false
+let mutable cgo_always_false: boolean
 
+//go:linkname cgo_yield_inner runtime.cgo_yield
 let cgo_yield_inner = &cgo_yield
 
 function cgo_no_callback(v: boolean) {
@@ -93,3 +95,17 @@ function cgo_no_callback(v: boolean) {
     }
     g.nocgocallback = v
 }
+
+//go:cgo_export_static main
+//go:linkname cgo_init _cgo_init
+//go:linkname cgo_thread_start _cgo_thread_start
+//go:linkname cgo_sys_thread_create _cgo_sys_thread_create
+//go:linkname cgo_notify_runtime_init_done _cgo_notify_runtime_init_done
+//go:linkname cgo_callers _cgo_callers
+//go:linkname cgo_set_traceback_functions _cgo_set_traceback_functions
+//go:linkname cgo_call_traceback_function _cgo_call_traceback_function
+//go:linkname cgo_call_symbolizer_function _cgo_call_symbolizer_function
+//go:linkname cgo_yield _cgo_yield
+//go:linkname cgo_pthread_key_created _cgo_pthread_key_created
+//go:linkname cgo_bindm _cgo_bindm
+//go:linkname cgo_getstackbound _cgo_getstackbound

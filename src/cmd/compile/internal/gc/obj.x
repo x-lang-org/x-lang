@@ -75,7 +75,7 @@ function print_obj_header(mutable bout: &bio::Writer) {
 }
 
 function start_archive_entry(mutable bout: &bio::Writer) -> int64 {
-    let arhdr: [byte; 60] = ([byte; 60])::zero()
+    let arhdr: [byte; archive::HEADER_SIZE] = ([byte; 60])::zero()
     bout.writer.write(arhdr[..])
     return bout.offset()
 }
@@ -87,7 +87,7 @@ function finish_archive_entry(mutable bout: &bio::Writer, start: int64, name: st
         bout.writer.write_byte(0)
     }
     bout.must_seek(start - archive::HEADER_SIZE, 0)
-    let arhdr: [byte; 60] = ([byte; 60])::zero()
+    let arhdr: [byte; archive::HEADER_SIZE] = ([byte; 60])::zero()
     archive::format_header(arhdr[..], name, size)
     bout.writer.write(arhdr[..])
     bout.writer.flush()
@@ -130,7 +130,7 @@ function dump_linker_obj(bout: &bio::Writer) {
 }
 
 function dump_global(mutable n: &ir::Name) {
-    if n.mini_expr.type() == nil {
+    if n.type() == nil {
         base::fatalf("external %v nil type\n", n)
     }
     if n.class == ir::PFUNC {
@@ -139,16 +139,16 @@ function dump_global(mutable n: &ir::Name) {
     if n.sym().pkg != types::local_pkg {
         return
     }
-    types::calc_size(n.mini_expr.type())
+    types::calc_size(n.type())
     ggloblnod(n)
     if n.coverage_aux_var() or n.linksym().attribute.static() {
         return
     }
-    base::ctxt.dwarf_global(types::type_sym_name(n.mini_expr.type()), n.linksym())
+    base::ctxt.dwarf_global(types::type_sym_name(n.type()), n.linksym())
 }
 
 function dump_global_const(mutable n: &ir::Name) {
-    let mutable t = n.mini_expr.type()
+    let mutable t = n.type()
     if t == nil {
         return
     }
@@ -229,15 +229,15 @@ function ggloblnod(mutable nam: &ir::Name) {
     if strings::has_suffix(s.name, "..inittask") and s.attribute.on_list() {
         return
     }
-    s.gotype = reflectdata::type_linksym(nam.mini_expr.type())
+    s.gotype = reflectdata::type_linksym(nam.type())
     let mutable flags = 0
     if nam.readonly() {
         flags = obj::RODATA
     }
-    if nam.mini_expr.type() != nil and not nam.mini_expr.type().has_pointers() {
+    if nam.type() != nil and not nam.type().has_pointers() {
         flags |= obj::NOPTR
     }
-    let size = nam.mini_expr.type().size()
+    let size = nam.type().size()
     let linkname = nam.sym().linkname
     let name = nam.sym().name
     let mutable save_type: objabi::SymKind = 0

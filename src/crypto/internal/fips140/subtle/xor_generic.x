@@ -13,6 +13,7 @@ const WORD_SIZE = unsafe::sizeof(0 as uintptr)
 
 const SUPPORTS_UNALIGNED = runtime::GOARCH == "386" or runtime::GOARCH == "amd64" or runtime::GOARCH == "ppc64" or runtime::GOARCH == "ppc64le" or runtime::GOARCH == "s390x"
 
+//go:linkname xor_bytes crypto/internal/fips140/subtle.xorBytes
 function xor_bytes(dstb: &byte, xb: &byte, yb: &byte, n: integer) {
     let mutable dst = unsafe::slice(dstb, n)
     let mutable x = unsafe::slice(xb, n)

@@ -7,6 +7,7 @@ module big_test
 
 import fmt
 import math.big
+import unsafe as _
 
 // Use the classic continued fraction for e
 // e = [1; 0, 1, 1, 2, 1, 1, ... 2n, 1, 1, ...]
@@ -27,6 +28,7 @@ function recur(n: int64, lim: int64) -> &big::Rat {
     return term.add(term, frac)
 }
 
+//go:linkname example_e_convergents math/big.Example_eConvergents
 // This example demonstrates how to use big.Rat to compute the
 // first 15 terms in the sequence of rational convergents for
 // the constant e (base of natural logarithm).

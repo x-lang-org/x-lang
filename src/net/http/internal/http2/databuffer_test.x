@@ -53,14 +53,14 @@ function test_data_buffer(mutable t: &testing::T, want_bytes: [byte], setup: (&t
                     break
                 }
                 if err != nil {
-                    t.common.fatalf("error after %v bytes: %v", got_read.len(), err)
+                    t.fatalf("error after %v bytes: %v", got_read.len(), err)
                 }
             }
             {
                 let got = got_read.bytes()
                 let want = want_bytes
                 if not bytes::equal(got, want) {
-                    t.common.errorf("FinalRead=%q, want %q", fmt_data_chunk(got), fmt_data_chunk(want))
+                    t.errorf("FinalRead=%q, want %q", fmt_data_chunk(got), fmt_data_chunk(want))
                 }
             }
         })
@@ -85,7 +85,7 @@ export function test_data_buffer_allocation(t: &testing::T) {
             {
                 let (n, err) = b.write(p)
                 if n != p.length() or err != nil {
-                    t.common.fatalf("Write(%q x %d)=%v,%v want %v,nil", p[..<1], p.length(), n, err, p.length())
+                    t.fatalf("Write(%q x %d)=%v,%v want %v,nil", p[..<1], p.length(), n, err, p.length())
                 }
             }
         }
@@ -95,7 +95,7 @@ export function test_data_buffer_allocation(t: &testing::T) {
             bytes::repeat("e" as [byte], 16 * 1024), bytes::repeat("e" as [byte], 16 * 1024)
         ]
         if not reflect::deep_equal(b.chunks, want) {
-            t.common.errorf("dataBuffer.chunks\ngot:  %s\nwant: %s", fmt_data_chunks(b.chunks), fmt_data_chunks(want))
+            t.errorf("dataBuffer.chunks\ngot:  %s\nwant: %s", fmt_data_chunks(b.chunks), fmt_data_chunks(want))
         }
         return b
     })
@@ -117,13 +117,13 @@ export function test_data_buffer_allocation_with_expected(t: &testing::T) {
             {
                 let (n, err) = b.write(p)
                 if n != p.length() or err != nil {
-                    t.common.fatalf("Write(%q x %d)=%v,%v want %v,nil", p[..<1], p.length(), n, err, p.length())
+                    t.fatalf("Write(%q x %d)=%v,%v want %v,nil", p[..<1], p.length(), n, err, p.length())
                 }
             }
         }
         let want: [[byte]] = [bytes::repeat("a" as [byte], 1 * 1024).extend(bytes::repeat("b" as [byte], 14 * 1024).extend(bytes::repeat("c" as [byte], 1 * 1024))), bytes::repeat("c" as [byte], 14 * 1024).extend(bytes::repeat("d" as [byte], 2 * 1024)), bytes::repeat("e" as [byte], 1 * 1024)]
         if not reflect::deep_equal(b.chunks, want) {
-            t.common.errorf("dataBuffer.chunks\ngot:  %s\nwant: %s", fmt_data_chunks(b.chunks), fmt_data_chunks(want))
+            t.errorf("dataBuffer.chunks\ngot:  %s\nwant: %s", fmt_data_chunks(b.chunks), fmt_data_chunks(want))
         }
         return b
     })
@@ -135,20 +135,20 @@ export function test_data_buffer_write_after_partial_read(t: &testing::T) {
         {
             let (n, err) = b.write("abcd" as [byte])
             if n != 4 or err != nil {
-                t.common.fatalf("Write(\"abcd\")=%v,%v want 4,nil", n, err)
+                t.fatalf("Write(\"abcd\")=%v,%v want 4,nil", n, err)
             }
         }
         let p = ([byte])::with_length(2)
         {
             let (n, err) = b.read(p)
             if n != 2 or err != nil or not bytes::equal(p, "ab" as [byte]) {
-                t.common.fatalf("Read()=%q,%v,%v want \"ab\",2,nil", p, n, err)
+                t.fatalf("Read()=%q,%v,%v want \"ab\",2,nil", p, n, err)
             }
         }
         {
             let (n, err) = b.write("xyz" as [byte])
             if n != 3 or err != nil {
-                t.common.fatalf("Write(\"xyz\")=%v,%v want 3,nil", n, err)
+                t.fatalf("Write(\"xyz\")=%v,%v want 3,nil", n, err)
             }
         }
         return b

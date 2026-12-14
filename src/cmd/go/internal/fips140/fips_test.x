@@ -17,20 +17,20 @@ import strings
 import testing
 import "golang.org/x/mod/sumdb/dirhash"
 
-let update = flag::bool("update", false, "update GOROOT/lib/fips140/fips140.sum")
+let update = flag::bool_val("update", false, "update GOROOT/lib/fips140/fips140.sum")
 
 export function test_sums(mutable t: &testing::T) {
     let lib = filepath::join(testenv::goroot(t), "lib/fips140")
     let file = filepath::join(lib, "fips140.sum")
     let (sums, mutable err) = os::read_file(file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable lines = strings::split_after(sums as string, "\n")
     let mutable zips: [string] = nil
     (zips, err) = filepath::glob(filepath::join(lib, "*.zip"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let format = function(name: string, sum: [byte; 32], ziphash: string) -> string {
         return fmt::sprintf("%s %x %s\n", name, sum[..], ziphash)
@@ -39,12 +39,12 @@ export function test_sums(mutable t: &testing::T) {
     for zip in zips {
         let (data, mutable err) = os::read_file(zip)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable ziphash: string = ""
         (ziphash, err) = dirhash::hash_zip(zip, dirhash::default_hash)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let name = filepath::base(zip)
         want[name] = format(name, sha256::sum256(data), ziphash)
@@ -71,7 +71,7 @@ export function test_sums(mutable t: &testing::T) {
         if line == fixed {
             diff = diff.appending(" " + line)
         } else {
-            t.common.errorf("policy violation: zip file hash is changing:\n-%s+%s", line, fixed)
+            t.errorf("policy violation: zip file hash is changing:\n-%s+%s", line, fixed)
             lines[i] = fixed
             diff = diff.appending_all(["-" + line, "+" + fixed])
         }
@@ -83,28 +83,28 @@ export function test_sums(mutable t: &testing::T) {
     }
     let fixed = strings::join(lines, "")
     if fixed != sums as string {
-        if *update and not t.common.failed() {
-            t.common.logf("updating GOROOT/lib/fips140/fips140.sum:\n%s", strings::join(diff, ""))
+        if *update and not t.failed() {
+            t.logf("updating GOROOT/lib/fips140/fips140.sum:\n%s", strings::join(diff, ""))
             {
                 let err = os::write_file(file, fixed as [byte], 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             return
         }
-        t.common.errorf("GOROOT/lib/fips140/fips140.sum out of date. changes needed:\n%s", strings::join(diff, ""))
+        t.errorf("GOROOT/lib/fips140/fips140.sum out of date. changes needed:\n%s", strings::join(diff, ""))
     }
 }
 
 export function test_verify_zip_sum(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let zipfile = filepath::join(dir, "v1.2.3.zip")
     let data = "not really a zip, but it does not matter here" as [byte]
     {
         let err = os::write_file(zipfile, data, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let sum = sha256::sum256(data)
@@ -113,7 +113,7 @@ export function test_verify_zip_sum(mutable t: &testing::T) {
         {
             let err = os::write_file(sumfile, contents as [byte], 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -123,27 +123,27 @@ export function test_verify_zip_sum(mutable t: &testing::T) {
     {
         let err = verify_zip_sum(zipfile, sumfile)
         if err != nil {
-            t.common.errorf("unexpected error: %v", err)
+            t.errorf("unexpected error: %v", err)
         }
     }
     write("# only comments\n")
     {
         let err = verify_zip_sum(zipfile, sumfile)
         if err == nil {
-            t.common.errorf("expected error when hash entry is missing")
+            t.errorf("expected error when hash entry is missing")
         }
     }
     write(fmt::sprintf("v1.2.3.zip %s %s\n", ZERO_SUM, ZIPHASH))
     {
         let err = verify_zip_sum(zipfile, sumfile)
         if err == nil {
-            t.common.errorf("expected error when hash does not match")
+            t.errorf("expected error when hash does not match")
         }
     }
     {
         let err = verify_zip_sum(zipfile, filepath::join(dir, "does-not-exist.sum"))
         if err == nil {
-            t.common.errorf("expected error when sum file is missing")
+            t.errorf("expected error when sum file is missing")
         }
     }
 }

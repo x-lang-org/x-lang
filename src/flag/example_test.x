@@ -13,12 +13,12 @@ import strings
 import time
 
 // Example 1: A single string flag called "species" with default value "gopher".
-let species = flag::string("species", "gopher", "the species we are studying")
+let species = flag::string_val("species", "gopher", "the species we are studying")
 
 // Example 2: Two flags sharing a variable, so we can have a shorthand.
 // The order of initialization is undefined, so make sure both use the
 // same default value. They must be set up with an init function.
-let mutable gopher_type: string = ""
+let mutable gopher_type: string
 
 function init() {
     const DEFAULT_GOPHER = "pocket"
@@ -53,7 +53,7 @@ export function (mutable i: &Interval).set(value: string) -> Error {
     return nil
 }
 
-let mutable interval_flag: Interval = nil
+let mutable interval_flag: Interval
 
 function init() {
     flag::var(&interval_flag, "deltaT", "comma-separated list of intervals to use between events")

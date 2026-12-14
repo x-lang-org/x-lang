@@ -7,7 +7,9 @@ module os
 
 import io.fs
 import syscall
+import unsafe as _
 
+//go:linkname getpagesize os.Getpagesize
 // getpagesize returns the underlying system's memory page size.
 export function getpagesize() -> integer {
     return syscall::getpagesize()
@@ -70,6 +72,7 @@ export function (mutable fs: &FileStat).is_dir() -> boolean {
     return fs.mode().is_dir()
 }
 
+//go:linkname same_file os.SameFile
 // same_file reports whether fi1 and fi2 describe the same file.
 // For example, on Unix this means that the device and inode fields
 // of the two underlying structures are identical; on other systems

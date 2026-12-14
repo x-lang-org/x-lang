@@ -12,6 +12,7 @@ import cmd.internal.objabi
 import cmd.internal.src
 import fmt
 import internal.buildcfg
+import unsafe as _
 
 // A ZeroRegion records parts of an object which are known to be zero.
 // A ZeroRegion only applies to a single memory state.
@@ -24,6 +25,7 @@ export struct ZeroRegion {
     mask: uint64,
 }
 
+//go:linkname might_be_heap_pointer cmd/compile/internal/ssa.mightBeHeapPointer
 // might_be_heap_pointer reports whether v might point to the heap.
 // v must have pointer type.
 function might_be_heap_pointer(v: &Value) -> boolean {
@@ -33,6 +35,7 @@ function might_be_heap_pointer(v: &Value) -> boolean {
     return true
 }
 
+//go:linkname might_contain_heap_pointer cmd/compile/internal/ssa.mightContainHeapPointer
 // might_contain_heap_pointer reports whether the data currently at addresses
 // [ptr,ptr+size) might contain heap pointers. "currently" means at memory state mem.
 // zeroes contains ZeroRegion data to help make that decision (see computeZeroMap).
@@ -105,11 +108,13 @@ function needwb(mutable v: &Value, zeroes: {ID: ZeroRegion}) -> boolean {
     return true
 }
 
+//go:linkname need_w_bsrc cmd/compile/internal/ssa.needWBsrc
 // need_w_bsrc reports whether GC needs to see v when it is the source of a store.
 function need_w_bsrc(v: &Value) -> boolean {
     return not is_global_addr(v)
 }
 
+//go:linkname need_w_bdst cmd/compile/internal/ssa.needWBdst
 // need_w_bdst reports whether GC needs to see what used to be in *ptr when ptr is
 // the target of a pointer store.
 function need_w_bdst(mutable ptr: &Value, mem: &Value, zeroes: {ID: ZeroRegion}) -> boolean {
@@ -360,7 +365,7 @@ function writebarrier(mutable f: &Func) {
             ptr: &Value,
             pos: src::XPos,
         }
-        let write_store: [Write; 8] = ([Write; 8])::zero()
+        let write_store: [Write; MAX_ENTRIES] = ([Write; 8])::zero()
         let mutable writes = write_store[..<0]
         let flush = function() {
             if writes.length() == 0 {
@@ -630,6 +635,7 @@ function wbcall(pos: src::XPos, mutable b: &Block, fn: &obj::LSym, sp: &Value, m
     return b.new_value1_i(pos, OP_SELECT_N, types::type_mem, 0, call)
 }
 
+//go:linkname is_stack_addr cmd/compile/internal/ssa.IsStackAddr
 // is_stack_addr reports whether v is known to be an address of a stack slot.
 export function is_stack_addr(mutable v: &Value) -> boolean {
     while v.op == OP_OFF_PTR or v.op == OP_ADD_PTR or v.op == OP_PTR_INDEX or v.op == OP_COPY {
@@ -643,6 +649,7 @@ export function is_stack_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname is_global_addr cmd/compile/internal/ssa.IsGlobalAddr
 // is_global_addr reports whether v is known to be an address of a global (or nil).
 export function is_global_addr(mutable v: &Value) -> boolean {
     while v.op == OP_OFF_PTR or v.op == OP_ADD_PTR or v.op == OP_PTR_INDEX or v.op == OP_COPY {
@@ -660,6 +667,7 @@ export function is_global_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname is_read_only_global_addr cmd/compile/internal/ssa.IsReadOnlyGlobalAddr
 // is_read_only_global_addr reports whether v is known to be an address of a read-only global.
 export function is_read_only_global_addr(v: &Value) -> boolean {
     if v.op == OP_CONST_NIL {
@@ -671,6 +679,7 @@ export function is_read_only_global_addr(v: &Value) -> boolean {
     return false
 }
 
+//go:linkname is_new_object cmd/compile/internal/ssa.IsNewObject
 // is_new_object reports whether v is a pointer to a freshly allocated & zeroed object,
 // if so, also returns the memory state mem at which v is zero.
 export function is_new_object(mutable v: &Value, select1: [&Value]) -> (&Value, boolean) {
@@ -731,6 +740,7 @@ export function is_new_object(mutable v: &Value, select1: [&Value]) -> (&Value, 
     return (mem, true)
 }
 
+//go:linkname is_sanitizer_safe_addr cmd/compile/internal/ssa.IsSanitizerSafeAddr
 // is_sanitizer_safe_addr reports whether v is known to be an address
 // that doesn't need instrumentation.
 export function is_sanitizer_safe_addr(mutable v: &Value) -> boolean {
@@ -752,6 +762,7 @@ export function is_sanitizer_safe_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname is_volatile cmd/compile/internal/ssa.isVolatile
 // is_volatile reports whether v is a pointer to argument region on stack which
 // will be clobbered by a function call.
 function is_volatile(mutable v: &Value) -> boolean {

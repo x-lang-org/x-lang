@@ -23,7 +23,13 @@ function main() {
     if err != nil {
         panic("Failed to parse private key: " + err.error())
     }
-    let mutable template = x509::Certificate { big::new_int(1), pkix::Name { common_name: "test", organization: ["Σ Acme Co"] }, time::unix(1000, 0), time::unix(100000, 0), x509::key_usage_cert_sign }
+    let mutable template = x509::Certificate {
+        serial_number: big::new_int(1),
+        subject: pkix::Name { common_name: "test", organization: ["Σ Acme Co"] },
+        not_before: time::unix(1000, 0),
+        not_after: time::unix(100000, 0),
+        key_usage: x509::key_usage_cert_sign,
+    }
     {
         (_, err) = x509::create_certificate(rand::reader, &template, &template, &rsa_priv.public_key, rsa_priv)
         if err != nil {

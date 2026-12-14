@@ -256,7 +256,7 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
             if it.pre_init {
                 it.pre_init = false
                 for gid in it.created_pre_init.keys() {
-                    it.extra = it.extra.appending(Event { ctx: SchedCtx { g: NO_GOROUTINE, p: NO_PROC, m: NO_THREAD }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_STATUS, time: ev.ts as Time, args: [gid as uint64, ~(0 as uint64), tracev2::GO_RUNNABLE as uint64] } })
+                    it.extra = it.extra.appending(Event { ctx: SchedCtx { g: NO_GOROUTINE, p: NO_PROC, m: NO_THREAD }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_STATUS, time: ev.ts as Time, args: TimedEventArgs { gid as uint64, ~(0 as uint64), tracev2::GO_RUNNABLE as uint64 } } })
                 }
                 it.created_pre_init = nil
                 return (Event {}, err_skip)
@@ -268,11 +268,11 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
                 let (_, ok) = it.seen_procs[ev.p as ProcID]
                 if ok {
                     mapped_type = tracev2::EV_PROC_START
-                    mapped_args = [ev.p as uint64]
+                    mapped_args = TimedEventArgs { ev.p as uint64 }
                 } else {
                     it.seen_procs[ev.p as ProcID] = struct {}
                     mapped_type = tracev2::EV_PROC_STATUS
-                    mapped_args = [ev.p as uint64, tracev2::PROC_RUNNING as uint64]
+                    mapped_args = TimedEventArgs { ev.p as uint64, tracev2::PROC_RUNNING as uint64 }
                 }
             }
         }
@@ -281,11 +281,11 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
                 let (_, ok) = it.seen_procs[ev.p as ProcID]
                 if ok {
                     mapped_type = tracev2::EV_PROC_STOP
-                    mapped_args = [ev.p as uint64]
+                    mapped_args = TimedEventArgs { ev.p as uint64 }
                 } else {
                     it.seen_procs[ev.p as ProcID] = struct {}
                     mapped_type = tracev2::EV_PROC_STATUS
-                    mapped_args = [ev.p as uint64, tracev2::PROC_IDLE as uint64]
+                    mapped_args = TimedEventArgs { ev.p as uint64, tracev2::PROC_IDLE as uint64 }
                 }
             }
         }
@@ -299,11 +299,11 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
             let sid = it.builtin_to_string_id[S_STW_UNKNOWN + it.trace.stw_reason(ev.args[0])]
             it.last_stw_reason = sid
             mapped_type = tracev2::EV_STW_BEGIN
-            mapped_args = [sid as uint64]
+            mapped_args = TimedEventArgs { sid as uint64 }
         }
         tracev1::EV_STW_DONE => {
             mapped_type = tracev2::EV_STW_END
-            mapped_args = [it.last_stw_reason]
+            mapped_args = TimedEventArgs { it.last_stw_reason }
         }
         tracev1::EV_GC_SWEEP_START => {
             mapped_type = tracev2::EV_GC_SWEEP_BEGIN
@@ -321,14 +321,14 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
         tracev1::EV_GO_START => {
             if it.pre_init {
                 mapped_type = tracev2::EV_GO_STATUS
-                mapped_args = [ev.args[0], ~(0 as uint64), tracev2::GO_RUNNING as uint64]
+                mapped_args = TimedEventArgs { ev.args[0], ~(0 as uint64), tracev2::GO_RUNNING as uint64 }
                 it.created_pre_init.remove(ev.args[0] as GoID)
             } else {
                 mapped_type = tracev2::EV_GO_START
             }
         }
         tracev1::EV_GO_START_LABEL => {
-            it.extra = [Event { ctx: SchedCtx { g: ev.g as GoID, p: ev.p as ProcID, m: it.proc_ms[ev.p as ProcID] }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_LABEL, time: ev.ts as Time, args: [ev.args[2]] } }]
+            it.extra = [Event { ctx: SchedCtx { g: ev.g as GoID, p: ev.p as ProcID, m: it.proc_ms[ev.p as ProcID] }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_LABEL, time: ev.ts as Time, args: TimedEventArgs { ev.args[2] } } }]
             return (Event { ctx: SchedCtx { g: ev.g as GoID, p: ev.p as ProcID, m: it.proc_ms[ev.p as ProcID] }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_START, time: ev.ts as Time, args: mapped_args } }, nil)
         }
         tracev1::EV_GO_END => {
@@ -336,54 +336,54 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
         }
         tracev1::EV_GO_STOP => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_FOREVER] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_FOREVER] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_SCHED => {
             mapped_type = tracev2::EV_GO_STOP
-            mapped_args = [it.builtin_to_string_id[S_GOSCHED] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_GOSCHED] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_PREEMPT => {
             mapped_type = tracev2::EV_GO_STOP
-            mapped_args = [it.builtin_to_string_id[S_PREEMPTED] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_PREEMPTED] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_SLEEP => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_SLEEP] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_SLEEP] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_EMPTY] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_EMPTY] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_UNBLOCK => {
             mapped_type = tracev2::EV_GO_UNBLOCK
         }
         tracev1::EV_GO_BLOCK_SEND => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_CHAN_SEND] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_CHAN_SEND] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK_RECV => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_CHAN_RECV] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_CHAN_RECV] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK_SELECT => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_SELECT] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_SELECT] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK_SYNC => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_SYNC] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_SYNC] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK_COND => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_SYNC_COND] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_SYNC_COND] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK_NET => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_NETWORK] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_NETWORK] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_BLOCK_GC => {
             mapped_type = tracev2::EV_GO_BLOCK
-            mapped_args = [it.builtin_to_string_id[S_MARK_ASSIST_WAIT] as uint64, ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { it.builtin_to_string_id[S_MARK_ASSIST_WAIT] as uint64, ev.stk_id as uint64 }
         }
         tracev1::EV_GO_SYS_CALL => {
             let mutable blocked = false
@@ -398,9 +398,9 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
             })
             if blocked {
                 mapped_type = tracev2::EV_GO_SYSCALL_BEGIN
-                mapped_args = [0, ev.stk_id as uint64, 0, 0]
+                mapped_args = TimedEventArgs { 0, ev.stk_id as uint64, 0, 0 }
             } else {
-                let out1 = Event { ctx: SchedCtx { g: ev.g as GoID, p: ev.p as ProcID, m: it.proc_ms[ev.p as ProcID] }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_SYSCALL_BEGIN, time: ev.ts as Time, args: [0, ev.stk_id as uint64, 0, 0] } }
+                let out1 = Event { ctx: SchedCtx { g: ev.g as GoID, p: ev.p as ProcID, m: it.proc_ms[ev.p as ProcID] }, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_SYSCALL_BEGIN, time: ev.ts as Time, args: TimedEventArgs { 0, ev.stk_id as uint64, 0, 0 } } }
                 let out2 = Event { ctx: out1.ctx, table: it.evt, base: BaseEvent { typ: tracev2::EV_GO_SYSCALL_END, time: (ev.ts + 1) as Time, args: TimedEventArgs::zero() } }
                 it.extra = it.extra.appending(out2)
                 return (out1, nil)
@@ -414,12 +414,12 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
         }
         tracev1::EV_GO_WAITING => {
             mapped_type = tracev2::EV_GO_STATUS
-            mapped_args = [ev.args[0], ~(0 as uint64), tracev2::GO_WAITING as uint64]
+            mapped_args = TimedEventArgs { ev.args[0], ~(0 as uint64), tracev2::GO_WAITING as uint64 }
             it.created_pre_init.remove(ev.args[0] as GoID)
         }
         tracev1::EV_GO_IN_SYSCALL => {
             mapped_type = tracev2::EV_GO_STATUS
-            mapped_args = [ev.args[0], ~(0 as uint64), tracev2::GO_SYSCALL as uint64]
+            mapped_args = TimedEventArgs { ev.args[0], ~(0 as uint64), tracev2::GO_SYSCALL as uint64 }
             it.created_pre_init.remove(ev.args[0] as GoID)
         }
         tracev1::EV_HEAP_ALLOC => {
@@ -440,7 +440,7 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
             if parent == 0 {
                 parent = NO_TASK as uint64
             }
-            mapped_args = [ev.args[0], parent, ev.args[2], ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { ev.args[0], parent, ev.args[2], ev.stk_id as uint64 }
             let (name, _) = it.evt.strings.get(ev.args[2] as StringID)
             it.tasks[ev.args[0] as TaskID] = TaskState { name: name, parent_id: ev.args[1] as TaskID }
         }
@@ -449,9 +449,9 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
             let (ts, ok) = it.tasks[ev.args[0] as TaskID]
             if ok {
                 it.tasks.remove(ev.args[0] as TaskID)
-                mapped_args = [ev.args[0], ev.args[1], ts.parent_id as uint64, it.evt.add_extra_string(ts.name) as uint64]
+                mapped_args = TimedEventArgs { ev.args[0], ev.args[1], ts.parent_id as uint64, it.evt.add_extra_string(ts.name) as uint64 }
             } else {
-                mapped_args = [ev.args[0], ev.args[1], NO_TASK as uint64, it.evt.add_extra_string("") as uint64]
+                mapped_args = TimedEventArgs { ev.args[0], ev.args[1], NO_TASK as uint64, it.evt.add_extra_string("") as uint64 }
             }
         }
         tracev1::EV_USER_REGION => {
@@ -463,15 +463,15 @@ function (mutable it: &TraceV1Converter).convert_event(ev: &tracev1::Event) -> (
                     mapped_type = tracev2::EV_USER_REGION_END
                 }
             }
-            mapped_args = [ev.args[0], ev.args[2], ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { ev.args[0], ev.args[2], ev.stk_id as uint64 }
         }
         tracev1::EV_USER_LOG => {
             mapped_type = tracev2::EV_USER_LOG
-            mapped_args = [ev.args[0], ev.args[1], it.inline_to_string_id[ev.args[3]], ev.stk_id as uint64]
+            mapped_args = TimedEventArgs { ev.args[0], ev.args[1], it.inline_to_string_id[ev.args[3]], ev.stk_id as uint64 }
         }
         tracev1::EV_CPU_SAMPLE => {
             mapped_type = tracev2::EV_CPU_SAMPLE
-            mapped_args = [ev.stk_id as uint64, ~(0 as uint64), ev.p as uint64, ev.g]
+            mapped_args = TimedEventArgs { ev.stk_id as uint64, ~(0 as uint64), ev.p as uint64, ev.g }
         }
         _ => {
             return (Event {}, fmt::errorf("unexpected event type %v", ev.type))

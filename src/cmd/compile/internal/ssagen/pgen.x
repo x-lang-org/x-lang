@@ -42,8 +42,8 @@ function cmpstackvarlt(mutable a: &ir::Name, mutable b: &ir::Name, mutable mls: 
     if a.used() != b.used() {
         return a.used()
     }
-    let mutable ap = a.mini_expr.type().has_pointers()
-    let mutable bp = b.mini_expr.type().has_pointers()
+    let mutable ap = a.type().has_pointers()
+    let mutable bp = b.type().has_pointers()
     if ap != bp {
         return ap
     }
@@ -52,8 +52,8 @@ function cmpstackvarlt(mutable a: &ir::Name, mutable b: &ir::Name, mutable mls: 
     if ap != bp {
         return ap
     }
-    if a.mini_expr.type().alignment() != b.mini_expr.type().alignment() {
-        return a.mini_expr.type().alignment() > b.mini_expr.type().alignment()
+    if a.type().alignment() != b.type().alignment() {
+        return a.type().alignment() > b.type().alignment()
     }
     if a.open_defer_slot() != b.open_defer_slot() {
         return a.open_defer_slot()
@@ -68,8 +68,8 @@ function cmpstackvarlt(mutable a: &ir::Name, mutable b: &ir::Name, mutable mls: 
 // allocate space. In particular, it excludes arguments and results, which are in
 // the callers frame.
 function need_alloc(mutable n: &ir::Name) -> boolean {
-    if n.mini_expr.mini_node.op() != ir::ONAME {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "%v has unexpected Op %v", n, n.mini_expr.mini_node.op())
+    if n.op() != ir::ONAME {
+        base::fatalf_at(n.pos(), "%v has unexpected Op %v", n, n.op())
     }
     when n.class is {
         ir::PAUTO => {
@@ -82,7 +82,7 @@ function need_alloc(mutable n: &ir::Name) -> boolean {
             return n.is_output_param_in_registers()
         }
         _ => {
-            base::fatalf_at(n.mini_expr.mini_node.pos(), "%v has unexpected Class %v", n, n.class)
+            base::fatalf_at(n.pos(), "%v has unexpected Class %v", n, n.class)
             return false
         }
     }
@@ -148,7 +148,7 @@ export function (mutable s: &Ssafn).alloc_frame(f: &ssa::Func) {
         return cmpstackvarlt(fn.dcl[i], fn.dcl[j], mls)
     })
     if mls != nil {
-        let mutable followers = []
+        let mutable followers: [&ir::Name] = []
         let mutable newdcl = ([&ir::Name])::with_capacity(fn.dcl.length())
         {
             let mutable i = 0
@@ -174,12 +174,12 @@ export function (mutable s: &Ssafn).alloc_frame(f: &ssa::Func) {
             if not ssa::is_merge_candidate(v) {
                 continue
             }
-            fmt::fprintf(os::stderr, " %d: %q isleader=%v subsumed=%v used=%v sz=%d align=%d t=%s\n", i, v.sym().name, mls.is_leader(v), mls.subsumed(v), v.used(), v.mini_expr.type().size(), v.mini_expr.type().alignment(), v.mini_expr.type().string())
+            fmt::fprintf(os::stderr, " %d: %q isleader=%v subsumed=%v used=%v sz=%d align=%d t=%s\n", i, v.sym().name, mls.is_leader(v), mls.subsumed(v), v.used(), v.type().size(), v.type().alignment(), v.type().string())
         }
     }
     let mutable last_has_ptr = false
     for (i, n) in fn.dcl {
-        if n.mini_expr.mini_node.op() != ir::ONAME or (n.class != ir::PAUTO and not (n.class == ir::PPARAMOUT and n.is_output_param_in_registers())) {
+        if n.op() != ir::ONAME or (n.class != ir::PAUTO and not (n.class == ir::PPARAMOUT and n.is_output_param_in_registers())) {
             continue
         }
         if mls != nil and mls.subsumed(n) {
@@ -190,8 +190,8 @@ export function (mutable s: &Ssafn).alloc_frame(f: &ssa::Func) {
             fn.dcl = fn.dcl[..<i]
             break
         }
-        types::calc_size(n.mini_expr.type())
-        let mutable w = n.mini_expr.type().size()
+        types::calc_size(n.type())
+        let mutable w = n.type().size()
         if w >= types::max_width or w < 0 {
             base::fatalf("bad width")
         }
@@ -199,11 +199,11 @@ export function (mutable s: &Ssafn).alloc_frame(f: &ssa::Func) {
             w = 1
         }
         s.stksize += w
-        s.stksize = types::round_up(s.stksize, n.mini_expr.type().alignment())
-        if n.mini_expr.type().alignment() > types::reg_size as int64 {
-            s.stkalign = n.mini_expr.type().alignment()
+        s.stksize = types::round_up(s.stksize, n.type().alignment())
+        if n.type().alignment() > types::reg_size as int64 {
+            s.stkalign = n.type().alignment()
         }
-        if n.mini_expr.type().has_pointers() {
+        if n.type().has_pointers() {
             s.stkptrsize = s.stksize
             last_has_ptr = true
         } else {
@@ -235,10 +235,10 @@ export function (mutable s: &Ssafn).alloc_frame(f: &ssa::Func) {
         if base::debug.merge_locals_trace > 1 {
             fmt::fprintf(os::stderr, "=-= stack layout for %v:\n", fn)
             for (i, v) in fn.dcl {
-                if v.mini_expr.mini_node.op() != ir::ONAME or (v.class != ir::PAUTO and not (v.class == ir::PPARAMOUT and v.is_output_param_in_registers())) {
+                if v.op() != ir::ONAME or (v.class != ir::PAUTO and not (v.class == ir::PPARAMOUT and v.is_output_param_in_registers())) {
                     continue
                 }
-                fmt::fprintf(os::stderr, " %d: %q frameoff %d isleader=%v subsumed=%v sz=%d align=%d t=%s\n", i, v.sym().name, v.frame_offset(), mls.is_leader(v), mls.subsumed(v), v.mini_expr.type().size(), v.mini_expr.type().alignment(), v.mini_expr.type().string())
+                fmt::fprintf(os::stderr, " %d: %q frameoff %d isleader=%v subsumed=%v sz=%d align=%d t=%s\n", i, v.sym().name, v.frame_offset(), mls.is_leader(v), mls.subsumed(v), v.type().size(), v.type().alignment(), v.type().string())
             }
         }
     }
@@ -256,7 +256,7 @@ export function compile(mutable fn: &ir::Func, worker: integer, profile: &pgoir:
     let mutable f = buildssa(fn, worker, inline::is_pgo_hot_func(fn, profile) or inline::has_pgo_hot_inline(fn))
     if (assert_as<&Ssafn>(f.frontend())).stksize >= MAX_STACK_SIZE or f.own_aux.arg_width() >= MAX_STACK_SIZE {
         large_stack_frames_mu.lock()
-        large_stack_frames = large_stack_frames.appending(LargeStack { locals: (assert_as<&Ssafn>(f.frontend())).stksize, args: f.own_aux.arg_width(), pos: fn.mini_node.pos() })
+        large_stack_frames = large_stack_frames.appending(LargeStack { locals: (assert_as<&Ssafn>(f.frontend())).stksize, args: f.own_aux.arg_width(), pos: fn.pos() })
         large_stack_frames_mu.unlock()
         return
     }
@@ -266,7 +266,7 @@ export function compile(mutable fn: &ir::Func, worker: integer, profile: &pgoir:
     if pp.text.to.offset >= MAX_STACK_SIZE {
         large_stack_frames_mu.lock()
         let locals = (assert_as<&Ssafn>(f.frontend())).stksize
-        large_stack_frames = large_stack_frames.appending(LargeStack { locals: locals, args: f.own_aux.arg_width(), callee: pp.text.to.offset - locals, pos: fn.mini_node.pos() })
+        large_stack_frames = large_stack_frames.appending(LargeStack { locals: locals, args: f.own_aux.arg_width(), callee: pp.text.to.offset - locals, pos: fn.pos() })
         large_stack_frames_mu.unlock()
         return
     }
@@ -279,7 +279,7 @@ export function compile(mutable fn: &ir::Func, worker: integer, profile: &pgoir:
 
 // global_map_init_lsyms records the LSym of each map.init.NNN outlined
 // map initializer function created by the compiler.
-let mutable global_map_init_lsyms: {&obj::LSym: struct {}} = nil
+let mutable global_map_init_lsyms: {&obj::LSym: struct {}}
 
 // register_map_init_lsym records "s" in the set of outlined map initializer
 // functions.
@@ -380,9 +380,9 @@ struct LargeStack {
     pos: src::XPos,
 }
 
-let mutable large_stack_frames_mu = sync::Mutex {}
+let mutable large_stack_frames_mu: sync::Mutex
 
-let mutable large_stack_frames: [LargeStack] = nil
+let mutable large_stack_frames: [LargeStack]
 
 export function check_large_stacks() {
     sort::slice(large_stack_frames, function(i: integer, j: integer) -> boolean {

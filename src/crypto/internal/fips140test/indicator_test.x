@@ -11,35 +11,35 @@ import testing
 export function test_indicator(mutable t: &testing::T) {
     fips140::reset_service_indicator()
     if fips140::service_indicator() {
-        t.common.error("indicator should be false if no calls are made")
+        t.error("indicator should be false if no calls are made")
     }
     fips140::reset_service_indicator()
     fips140::record_approved()
     if not fips140::service_indicator() {
-        t.common.error("indicator should be true if RecordApproved is called")
+        t.error("indicator should be true if RecordApproved is called")
     }
     fips140::reset_service_indicator()
     fips140::record_approved()
     fips140::record_approved()
     if not fips140::service_indicator() {
-        t.common.error("indicator should be true if RecordApproved is called multiple times")
+        t.error("indicator should be true if RecordApproved is called multiple times")
     }
     fips140::reset_service_indicator()
     fips140::record_non_approved()
     if fips140::service_indicator() {
-        t.common.error("indicator should be false if RecordNonApproved is called")
+        t.error("indicator should be false if RecordNonApproved is called")
     }
     fips140::reset_service_indicator()
     fips140::record_approved()
     fips140::record_non_approved()
     if fips140::service_indicator() {
-        t.common.error("indicator should be false if both RecordApproved and RecordNonApproved are called")
+        t.error("indicator should be false if both RecordApproved and RecordNonApproved are called")
     }
     fips140::reset_service_indicator()
     fips140::record_non_approved()
     fips140::record_approved()
     if fips140::service_indicator() {
-        t.common.error("indicator should be false if both RecordNonApproved and RecordApproved are called")
+        t.error("indicator should be false if both RecordNonApproved and RecordApproved are called")
     }
     fips140::reset_service_indicator()
     fips140::record_non_approved()
@@ -51,7 +51,7 @@ export function test_indicator(mutable t: &testing::T) {
     }() }
     done.receive()
     if fips140::service_indicator() {
-        t.common.error("indicator should be false if RecordApproved is called in a different goroutine")
+        t.error("indicator should be false if RecordApproved is called in a different goroutine")
     }
     fips140::reset_service_indicator()
     fips140::record_approved()
@@ -63,6 +63,6 @@ export function test_indicator(mutable t: &testing::T) {
     }() }
     done.receive()
     if not fips140::service_indicator() {
-        t.common.error("indicator should be true if RecordNonApproved is called in a different goroutine")
+        t.error("indicator should be true if RecordNonApproved is called in a different goroutine")
     }
 }

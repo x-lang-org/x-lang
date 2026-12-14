@@ -26,7 +26,7 @@ export const FL_HSZ_BIG = 0x80
 export const AR_HSZ_BIG = 0x70
 
 struct BigarFileHeader {
-    export flmagic: [byte; 8],
+    export flmagic: [byte; SAIAMAG],
     export flmemoff: [byte; 20],
     export flgstoff: [byte; 20],
     export flgst64off: [byte; 20],
@@ -105,7 +105,7 @@ export function new_archive(r: io::ReaderAt) -> (&Archive, Error) {
         return strconv::parse_int(strings::trim_space(b as string), 10, 64)
     }
     let mutable sr = io::new_section_reader(r, 0, (1 << 63) - 1)
-    let magic: [byte; 8] = ([byte; 8])::zero()
+    let magic: [byte; SAIAMAG] = ([byte; 8])::zero()
     {
         let (_, err) = sr.read_at(magic[..], 0)
         if err != nil {

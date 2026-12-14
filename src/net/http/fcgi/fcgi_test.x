@@ -26,15 +26,15 @@ export function test_size(mutable t: &testing::T) {
     for (i, test) in size_tests {
         let mutable n = encode_size(b, test.size)
         if not bytes::equal(b[..<n], test.bytes) {
-            t.common.errorf("%d expected %x, encoded %x", i, test.bytes, b)
+            t.errorf("%d expected %x, encoded %x", i, test.bytes, b)
         }
         let mutable size: uint32 = 0
         (size, n) = read_size(test.bytes)
         if size != test.size {
-            t.common.errorf("%d expected %d, read %d", i, test.size, size)
+            t.errorf("%d expected %d, read %d", i, test.size, size)
         }
         if test.bytes.length() != n {
-            t.common.errorf("%d did not consume all the bytes", i)
+            t.errorf("%d did not consume all the bytes", i)
         }
     }
 }
@@ -83,22 +83,22 @@ export function test_streams(mutable t: &testing::T) {
             {
                 let err = rec.read(buf)
                 if err != nil {
-                    t.common.errorf("%s: error reading record: %v", test.desc, err)
+                    t.errorf("%s: error reading record: %v", test.desc, err)
                     continue 'outer
                 }
             }
             content = content.extend(rec.content())
         }
         if rec.h.type != test.rec_type {
-            t.common.errorf("%s: got type %d expected %d", test.desc, rec.h.type, test.rec_type)
+            t.errorf("%s: got type %d expected %d", test.desc, rec.h.type, test.rec_type)
             continue
         }
         if rec.h.id != test.req_id {
-            t.common.errorf("%s: got request ID %d expected %d", test.desc, rec.h.id, test.req_id)
+            t.errorf("%s: got request ID %d expected %d", test.desc, rec.h.id, test.req_id)
             continue
         }
         if not bytes::equal(content, test.content) {
-            t.common.errorf("%s: read wrong content", test.desc)
+            t.errorf("%s: read wrong content", test.desc)
             continue
         }
         buf.reset()
@@ -107,19 +107,19 @@ export function test_streams(mutable t: &testing::T) {
         {
             let (_, err) = w.writer.write(test.content)
             if err != nil {
-                t.common.errorf("%s: error writing record: %v", test.desc, err)
+                t.errorf("%s: error writing record: %v", test.desc, err)
                 continue
             }
         }
         {
             let err = w.close()
             if err != nil {
-                t.common.errorf("%s: error closing stream: %v", test.desc, err)
+                t.errorf("%s: error closing stream: %v", test.desc, err)
                 continue
             }
         }
         if not bytes::equal(buf.bytes(), test.raw) {
-            t.common.errorf("%s: wrote wrong content", test.desc)
+            t.errorf("%s: wrote wrong content", test.desc)
         }
     }
 }
@@ -148,13 +148,13 @@ export function test_get_values(mutable t: &testing::T) {
     let mutable c = new_child(wc, nil)
     let err = c.handle_record(&rec)
     if err != nil {
-        t.common.fatalf("handleRecord: %v", err)
+        t.fatalf("handleRecord: %v", err)
     }
     const WANT = "\x01\n\x00\x00\x00\x12\x06\x00" + "\x0f\x01FCGI_MPXS_CONNS1" + "\x00\x00\x00\x00\x00\x00\x01\n\x00\x00\x00\x00\x00\x00"
     {
         let got = wc.buf as string
         if got != WANT {
-            t.common.errorf(" got: %q\nwant: %q\n", got, WANT)
+            t.errorf(" got: %q\nwant: %q\n", got, WANT)
         }
     }
 }
@@ -211,7 +211,7 @@ export function test_child_serve_cleans_up(mutable t: &testing::T) {
         let mutable c = new_child(rc, function(w: http::ResponseWriter, r: &http::Request) {
             let (_, err) = io::copy(io::discard, r.body)
             if err != tt.err {
-                t.common.errorf("Expected %#v, got %#v", tt.err, err)
+                t.errorf("Expected %#v, got %#v", tt.err, err)
             }
             done.close()
         } as http::HandlerFunc)
@@ -285,9 +285,9 @@ export function test_child_serve_reads_env_vars(mutable t: &testing::T) {
             {
                 let (_, ok) = env[tt.env_var]
                 if ok and tt.expected_filtered_out {
-                    t.common.errorf("Expected environment variable %s to not be set, but set to %s", tt.env_var, env[tt.env_var])
+                    t.errorf("Expected environment variable %s to not be set, but set to %s", tt.env_var, env[tt.env_var])
                 } else if env[tt.env_var] != tt.expected_val {
-                    t.common.errorf("Expected %s, got %s", tt.expected_val, env[tt.env_var])
+                    t.errorf("Expected %s, got %s", tt.expected_val, env[tt.env_var])
                 }
             }
             done.close()
@@ -316,7 +316,7 @@ export function test_response_writer_sniffs_content_type(mutable t: &testing::T)
             {
                 let got = resp.header().get("Content-Type")
                 if got != tt.want_ct {
-                    t.common.errorf("got a Content-Type of %q; expected it to start with %q", got, tt.want_ct)
+                    t.errorf("got a Content-Type of %q; expected it to start with %q", got, tt.want_ct)
                 }
             }
         })
@@ -366,5 +366,5 @@ export function test_slow_request(mutable t: &testing::T) {
     c.serve()
     handler_done.receive()
     rc.closed.receive()
-    t.common.log("FastCGI child closed connection")
+    t.log("FastCGI child closed connection")
 }

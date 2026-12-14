@@ -57,12 +57,12 @@ export function (mutable s: &Schedule).static_init(n: ir::Node) {
 // var_to_map_init holds book-keeping state for global map initialization;
 // it records the init function created by the compiler to host the
 // initialization code for the map in question.
-let mutable var_to_map_init: {&ir::Name: &ir::Func} = nil
+let mutable var_to_map_init: {&ir::Name: &ir::Func}
 
 // map_init_to_var is the inverse of VarToMapInit; it maintains a mapping
 // from a compiler-generated init function to the map the function is
 // initializing.
-export let mutable map_init_to_var: {&ir::Func: &ir::Name} = nil
+export let mutable map_init_to_var: {&ir::Func: &ir::Name}
 
 // record_func_for_var establishes a mapping between global map var "v" and
 // outlined init function "fn" (and vice versa); so that we can use
@@ -105,7 +105,7 @@ function (mutable s: &Schedule).try_static_init(n: ir::Node) -> boolean {
                 {
                     let (mutable name, ok) = try_as<&ir::Name>(rhs)
                     if not ok or not name.auto_temp() {
-                        base::fatalf_at(n.mini_stmt.mini_node.pos(), "unexpected rhs, not an autotmp: %+v", rhs)
+                        base::fatalf_at(n.pos(), "unexpected rhs, not an autotmp: %+v", rhs)
                     }
                 }
             }
@@ -114,7 +114,7 @@ function (mutable s: &Schedule).try_static_init(n: ir::Node) -> boolean {
         ir::OAS2_DOTTYPE | ir::OAS2_FUNC | ir::OAS2_MAPR | ir::OAS2_RECV => {
             let mutable n = assert_as<&ir::AssignListStmt>(n)
             if n.lhs.length() < 2 or n.rhs.length() != 1 {
-                base::fatalf_at(n.mini_stmt.mini_node.pos(), "unexpected shape for %v: %v", n.mini_stmt.mini_node.op(), n)
+                base::fatalf_at(n.pos(), "unexpected shape for %v: %v", n.op(), n)
             }
             (lhs, rhs) = (n.lhs, n.rhs[0])
         }
@@ -139,7 +139,7 @@ function (mutable s: &Schedule).try_static_init(n: ir::Node) -> boolean {
         base::pos = lno
     }()
     let mutable nam = assert_as<&ir::Name>(lhs[0])
-    return s.static_assign(nam, 0, rhs, nam.mini_expr.type())
+    return s.static_assign(nam, 0, rhs, nam.type())
 }
 
 // like staticassign but we are copying an already
@@ -158,7 +158,7 @@ function (mutable s: &Schedule).staticcopy(mutable l: &ir::Name, loff: int64, mu
     if rn.defn.op() != ir::OAS {
         return false
     }
-    if rn.mini_expr.type().is_string() {
+    if rn.type().is_string() {
         return false
     }
     if rn.embed != nil {
@@ -171,7 +171,7 @@ function (mutable s: &Schedule).staticcopy(mutable l: &ir::Name, loff: int64, mu
     }
     if s.seen_mutation {
         if base::debug.static_copy != 0 {
-            base::warnf_at(l.mini_expr.mini_node.pos(), "skipping static copy of %v+%v with %v", l, loff, r)
+            base::warnf_at(l.pos(), "skipping static copy of %v+%v with %v", l, loff, r)
         }
         return false
     }
@@ -187,7 +187,7 @@ function (mutable s: &Schedule).staticcopy(mutable l: &ir::Name, loff: int64, mu
                     return true
                 }
                 let mutable dst = l as ir::Node
-                if loff != 0 or not types::identical(typ, l.mini_expr.type()) {
+                if loff != 0 or not types::identical(typ, l.type()) {
                     dst = ir::new_name_offset_expr(base::pos, l, loff, typ)
                 }
                 s.append(ir::new_assign_stmt(base::pos, dst, typecheck::conv(r, typ)))
@@ -200,7 +200,7 @@ function (mutable s: &Schedule).staticcopy(mutable l: &ir::Name, loff: int64, mu
                 return true
             }
             let mutable dst = l as ir::Node
-            if loff != 0 or not types::identical(typ, l.mini_expr.type()) {
+            if loff != 0 or not types::identical(typ, l.type()) {
                 dst = ir::new_name_offset_expr(base::pos, l, loff, typ)
             }
             s.append(ir::new_assign_stmt(base::pos, dst, typecheck::conv(r, typ)))
@@ -220,7 +220,7 @@ function (mutable s: &Schedule).staticcopy(mutable l: &ir::Name, loff: int64, mu
             let r = assert_as<&ir::AddrExpr>(r)
             {
                 let (mutable a, ok) = try_as<&ir::Name>(r.x)
-                if ok and a.mini_expr.mini_node.op() == ir::ONAME {
+                if ok and a.op() == ir::ONAME {
                     if a.class != ir::PEXTERN {
                         return false
                     }
@@ -379,7 +379,7 @@ export function (mutable s: &Schedule).static_assign(mutable l: &ir::Name, mutab
             }
             let mutable r = assert_as<&ir::CompLitExpr>(r)
             s.initplan(r)
-            let mutable ta = types::new_array(r.mini_expr.type().elem(), r.len)
+            let mutable ta = types::new_array(r.type().elem(), r.len)
             ta.set_noalg(true)
             let mutable a = static_name(ta)
             s.temps[r] = a
@@ -427,7 +427,7 @@ export function (mutable s: &Schedule).static_assign(mutable l: &ir::Name, mutab
             let mutable r = assert_as<&ir::ClosureExpr>(r)
             if not r.func.is_closure() {
                 if base::debug.closure > 0 {
-                    base::warnf_at(r.mini_expr.mini_node.pos(), "closure converted to global")
+                    base::warnf_at(r.pos(), "closure converted to global")
                 }
                 staticdata::init_addr(l, loff, staticdata::func_linksym(r.func.nname))
                 return true
@@ -501,7 +501,7 @@ function (mutable s: &Schedule).initplan(n: ir::Node) {
                     k = typecheck::index_const(kv.key)
                     a = kv.value
                 }
-                s.addvalue(p, k * n.mini_expr.type().elem().size(), a)
+                s.addvalue(p, k * n.type().elem().size(), a)
                 k += 1
             }
         }
@@ -515,7 +515,7 @@ function (mutable s: &Schedule).initplan(n: ir::Node) {
                 if a.sym().is_blank() {
                     continue
                 }
-                s.addvalue(p, typecheck::field_offset(n.mini_expr.type(), a.field), a.value)
+                s.addvalue(p, typecheck::field_offset(n.type(), a.field), a.value)
             }
         }
         ir::OMAPLIT => {
@@ -554,7 +554,7 @@ function (mutable s: &Schedule).static_assign_inlined_call(l: &ir::Name, loff: i
     if base::debug.inl_static_init == 0 {
         return false
     }
-    let init = call.mini_expr.init()
+    let init = call.init()
     if init.length() != 2 or init[0].op() != ir::OAS2 or init[1].op() != ir::OINLMARK {
         return false
     }
@@ -639,7 +639,7 @@ function (mutable s: &Schedule).static_assign_inlined_call(l: &ir::Name, loff: i
     return ok
 }
 
-let mutable statuniqgen: integer = 0
+let mutable statuniqgen: integer
 
 // static_name returns a name backed by a (writable) static data symbol.
 export function static_name(mutable t: &types::Type) -> &ir::Name {
@@ -697,10 +697,10 @@ export function static_loc(n: ir::Node) -> (&ir::Name, int64, boolean) {
             if l < 0 {
                 break
             }
-            if n.mini_expr.type().size() != 0 and types::max_width / n.mini_expr.type().size() <= l as int64 {
+            if n.type().size() != 0 and types::max_width / n.type().size() <= l as int64 {
                 break
             }
-            offset += (l as int64) * n.mini_expr.type().size()
+            offset += (l as int64) * n.type().size()
             return (name, offset, true)
         }
     }
@@ -748,7 +748,7 @@ function may_modify_pkg_var(n: ir::Node) -> boolean {
             outer = (assert_as<&ir::StarExpr>(outer)).x
         }
         let (mutable v, ok) = try_as<&ir::Name>(outer)
-        return ok and v.mini_expr.mini_node.op() == ir::ONAME and not (v.class == ir::PEXTERN and v.sym().pkg == types::local_pkg)
+        return ok and v.op() == ir::ONAME and not (v.class == ir::PEXTERN and v.sym().pkg == types::local_pkg)
     }
     return ir::any_val(n, function(n: ir::Node) -> boolean {
         when n.op() is {
@@ -837,7 +837,7 @@ function subst(mutable n: ir::Node, m: {&ir::Name: ir::Node}) -> (ir::Node, bool
                 let mutable x = assert_as<&ir::ConvExpr>(x)
                 if x.x.op() == ir::OLITERAL {
                     {
-                        let (x, ok) = truncate(x.x, x.mini_expr.type())
+                        let (x, ok) = truncate(x.x, x.type())
                         if ok {
                             return x
                         }
@@ -943,7 +943,7 @@ function try_wrap_global_init(n: ir::Node) -> &ir::Func {
         return nil
     }
     let mutable nm = assert_as<&ir::Name>(as.x)
-    if not nm.mini_expr.type().is_map() {
+    if not nm.type().is_map() {
         return nil
     }
     let mutable rsiz = 0
@@ -989,7 +989,7 @@ function try_wrap_global_init(n: ir::Node) -> &ir::Func {
 
 // mapinitgen is a counter used to uniquify compiler-generated
 // map init functions.
-let mutable mapinitgen: integer = 0
+let mutable mapinitgen: integer
 
 // add_keep_relocations adds a dummy "R_KEEP" relocation from each
 // global map variable V to its associated outlined init function.

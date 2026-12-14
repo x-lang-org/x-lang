@@ -25,6 +25,7 @@ import strconv
 import strings
 import sync
 import testing
+import unsafe as _
 
 // Data directory, also the package directory for the test.
 const TESTDATA = "testdata"
@@ -37,10 +38,10 @@ function testcover(t: testing::TB) -> string {
 }
 
 // test_temp_dir is a temporary directory created in TestMain.
-let mutable test_temp_dir: string = ""
+let mutable test_temp_dir: string
 
 // If set, this will preserve all the tmpdir files from the test run.
-let debug = flag::bool("debug", false, "keep tmpdir files for debugging")
+let debug = flag::bool_val("debug", false, "keep tmpdir files for debugging")
 
 // test_main used here so that we can leverage the test executable
 // itself as a cmd/cover executable; compare to similar usage in
@@ -83,9 +84,9 @@ export function test_main(mutable m: &testing::M) {
     m.run()
 }
 
-let mutable tdmu = sync::Mutex {}
+let mutable tdmu: sync::Mutex
 
-let mutable tdcount: integer = 0
+let mutable tdcount: integer
 
 function temp_dir(mutable t: &testing::T) -> string {
     tdmu.lock()
@@ -94,7 +95,7 @@ function temp_dir(mutable t: &testing::T) -> string {
     {
         let err = os::mkdir(dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer tdmu.unlock()
@@ -131,7 +132,7 @@ export function test_cover(mutable t: &testing::T) {
     let test_test = filepath::join(TESTDATA, "test.go")
     let (mutable file, mutable err) = os::read_file(test_test)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable lines = bytes::split(file, "\n" as [byte])
     for (i, line) in lines {
@@ -146,7 +147,7 @@ export function test_cover(mutable t: &testing::T) {
     {
         let err = os::write_file(cover_input, bytes::join(lines, "\n" as [byte]), 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let cover_output = filepath::join(dir, "test_cover.go")
@@ -155,44 +156,44 @@ export function test_cover(mutable t: &testing::T) {
     cmd = testenv::command(t, testcover(t), "-mode=set", "-var=Not_an-identifier", "-o", cover_output, cover_input)
     err = cmd.run()
     if err == nil {
-        t.common.error("Expected cover to fail with an error")
+        t.error("Expected cover to fail with an error")
     }
     let test_main = filepath::join(TESTDATA, "main.go")
     let mutable b: [byte] = nil
     (b, err) = os::read_file(test_main)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let tmp_test_main = filepath::join(dir, "main.go")
     {
         let err = os::write_file(tmp_test_main, b, 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "run", tmp_test_main, cover_output)
     run(cmd, t)
     (file, err) = os::read_file(cover_output)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (got, err) = regexp::match_string(".*\n//go:nosplit\nfunc someFunction().*", file as string)
         if err != nil or not got {
-            t.common.error("misplaced compiler directive")
+            t.error("misplaced compiler directive")
         }
     }
     {
         let (got, err) = regexp::match_string(".*go\\:linkname some\\_name some\\_name.*", file as string)
         if err != nil or not got {
-            t.common.error("'go:linkname' compiler directive not found")
+            t.error("'go:linkname' compiler directive not found")
         }
     }
     let c = ".*// This comment didn't appear in generated go code.*"
     {
         let (got, err) = regexp::match_string(c, file as string)
         if err != nil or not got {
-            t.common.errorf("non compiler directive comment %q not found", c)
+            t.errorf("non compiler directive comment %q not found", c)
         }
     }
 }
@@ -207,7 +208,7 @@ export function test_directives(mutable t: &testing::T) {
     let test_directives = filepath::join(TESTDATA, "directives.go")
     let (source, mutable err) = os::read_file(test_directives)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let source_directives = find_directives(source)
     let mutable cmd = testenv::command(t, testcover(t), "-mode=atomic", test_directives)
@@ -215,7 +216,7 @@ export function test_directives(mutable t: &testing::T) {
     let mutable output: [byte] = nil
     (output, err) = cmd.output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let output_directives = find_directives(output)
     let mutable found_directive = ({string: boolean})::new()
@@ -226,23 +227,23 @@ export function test_directives(mutable t: &testing::T) {
         {
             let (found, ok) = found_directive[p.name]
             if not ok {
-                t.common.errorf("unexpected directive in output: %s", p.text)
+                t.errorf("unexpected directive in output: %s", p.text)
             } else if found {
-                t.common.errorf("directive found multiple times in output: %s", p.text)
+                t.errorf("directive found multiple times in output: %s", p.text)
             }
         }
         found_directive[p.name] = true
     }
     for (name, found) in found_directive {
         if not found {
-            t.common.errorf("missing directive: %s", name)
+            t.errorf("missing directive: %s", name)
         }
     }
     let mutable fset = token::new_file_set()
     let mutable ast_file: &ast::File = nil
     (ast_file, err) = parser::parse_file(fset, test_directives, output, parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable prev_end = 0
     for decl in ast_file.decls {
@@ -275,7 +276,7 @@ export function test_directives(mutable t: &testing::T) {
                 continue
             }
             if p.offset < prev_end or pos < p.offset {
-                t.common.errorf("directive %s does not appear before definition %s", p.text, name)
+                t.errorf("directive %s does not appear before definition %s", p.text, name)
             }
         }
         prev_end = end
@@ -320,16 +321,16 @@ export function test_cover_func(mutable t: &testing::T) {
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
             if ok {
-                t.common.logf("%s", ee.stderr)
+                t.logf("%s", ee.stderr)
             }
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (got, err) = regexp::match(".*total:.*100.0.*", out)
         if err != nil or not got {
-            t.common.logf("%s", out)
-            t.common.errorf("invalid coverage counts. got=(%v, %v); want=(true; nil)", got, err)
+            t.logf("%s", out)
+            t.errorf("invalid coverage counts. got=(%v, %v); want=(true; nil)", got, err)
         }
     }
 }
@@ -349,7 +350,7 @@ function test_cover_html(mutable t: &testing::T, toolexec_arg: string) {
     run(cmd, t)
     let (entire_html, mutable err) = os::read_file(html_html)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable out = strings::Builder {}
     let mutable scan = bufio::new_scanner(bytes::new_reader(entire_html))
@@ -367,28 +368,28 @@ function test_cover_html(mutable t: &testing::T, toolexec_arg: string) {
         }
     }
     if scan.err() != nil {
-        t.common.error(scan.err())
+        t.error(scan.err())
     }
     let html_golden = filepath::join(TESTDATA, "html", "html.golden")
     let mutable golden: [byte] = nil
     (golden, err) = os::read_file(html_golden)
     if err != nil {
-        t.common.fatalf("reading golden file: %v", err)
+        t.fatalf("reading golden file: %v", err)
     }
     let golden_lines = strings::split(golden as string, "\n")
     let out_lines = strings::split(out.string(), "\n")
     for (i, golden_line) in golden_lines {
         if i >= out_lines.length() {
-            t.common.fatalf("output shorter than golden; stops before line %d: %s\n", i + 1, golden_line)
+            t.fatalf("output shorter than golden; stops before line %d: %s\n", i + 1, golden_line)
         }
         golden_line = strings::join(strings::fields(golden_line), " ")
         let out_line = strings::join(strings::fields(out_lines[i]), " ")
         if out_line != golden_line {
-            t.common.fatalf("line %d differs: got:\n\t%s\nwant:\n\t%s", i + 1, out_line, golden_line)
+            t.fatalf("line %d differs: got:\n\t%s\nwant:\n\t%s", i + 1, out_line, golden_line)
         }
     }
     if golden_lines.length() != out_lines.length() {
-        t.common.fatalf("output longer than golden; first extra output line %d: %q\n", golden_lines.length() + 1, out_lines[golden_lines.length()])
+        t.fatalf("output longer than golden; first extra output line %d: %q\n", golden_lines.length() + 1, out_lines[golden_lines.length()])
     }
 }
 
@@ -406,13 +407,13 @@ function test_html_unformatted(mutable t: &testing::T, toolexec_arg: string) {
     {
         let err = os::mkdir(html_u_dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(html_u_dir, "go.mod"), "module htmlunformatted\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const HTML_U_CONTENTS = "\npackage htmlunformatted\n\nvar g int\n\nfunc F() {\n//line x.go:1\n\t{ { F(); goto lab } }\nlab:\n}"
@@ -420,13 +421,13 @@ function test_html_unformatted(mutable t: &testing::T, toolexec_arg: string) {
     {
         let err = os::write_file(html_u, HTML_U_CONTENTS as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(html_u_test, HTML_U_TEST_CONTENTS as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test", "-test.v", toolexec_arg, "-covermode=count", "-coverprofile", html_u_profile)
@@ -457,25 +458,25 @@ function test_func_with_duplicate_lines(mutable t: &testing::T, toolexec_arg: st
     {
         let err = os::mkdir(line_dup_dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(line_dup_dir, "go.mod"), "module linedup\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(line_dup_go, LINE_DUP_CONTENTS as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(line_dup_test_go, LINE_DUP_TEST_CONTENTS as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test", toolexec_arg, "-cover", "-covermode", "count", "-coverprofile", line_dup_profile)
@@ -488,20 +489,20 @@ function test_func_with_duplicate_lines(mutable t: &testing::T, toolexec_arg: st
 }
 
 function run(mutable c: &exec::Cmd, mutable t: &testing::T) {
-    t.common.helper()
-    t.common.log("running", c.args)
+    t.helper()
+    t.log("running", c.args)
     let (out, err) = c.combined_output()
     if out.length() > 0 {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
 function run_expecting_error(mutable c: &exec::Cmd, mutable t: &testing::T) -> string {
-    t.common.helper()
-    t.common.log("running", c.args)
+    t.helper()
+    t.log("running", c.args)
     let (out, err) = c.combined_output()
     if err == nil {
         return fmt::sprintf("unexpected pass for %+v", c.args)
@@ -521,27 +522,27 @@ function test_missing_trailing_newline_issue58370(mutable t: &testing::T, toolex
     {
         let err = os::mkdir(noeol_dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(noeol_dir, "go.mod"), "module noeol\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const NOEOL_CONTENTS = "package noeol"
     {
         let err = os::write_file(noeol_go, NOEOL_CONTENTS as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const NOEOL_TEST_CONTENTS = "\npackage noeol\nimport \"testing\"\nfunc TestCoverage(t *testing.T) { }\n"
     {
         let err = os::write_file(noeol_test_go, NOEOL_TEST_CONTENTS as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test", toolexec_arg, "-covermode", "atomic")
@@ -553,27 +554,27 @@ function test_missing_trailing_newline_issue58370(mutable t: &testing::T, toolex
 export function test_src_path_with_newline(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     t.parallel()
-    let src_path = t.common.temp_dir() + (filepath::SEPARATOR as string) + "\npackage main\nfunc main() { panic(string([]rune{'u', 'h', '-', 'o', 'h'}))\n/*/main.go"
+    let src_path = t.temp_dir() + (filepath::SEPARATOR as string) + "\npackage main\nfunc main() { panic(string([]rune{'u', 'h', '-', 'o', 'h'}))\n/*/main.go"
     let main_src = " package main\n\nfunc main() {\n\t/* nothing here */\n\tprintln(\"ok\")\n}\n"
     {
         let err = os::mkdir_all(filepath::dir(src_path), 0o777)
         if err != nil {
-            t.common.skipf("creating directory with bogus path: %v", err)
+            t.skipf("creating directory with bogus path: %v", err)
         }
     }
     {
         let err = os::write_file(src_path, main_src as [byte], 0o666)
         if err != nil {
-            t.common.skipf("writing file with bogus directory: %v", err)
+            t.skipf("writing file with bogus directory: %v", err)
         }
     }
     let mutable cmd = testenv::command(t, testcover(t), "-mode=atomic", src_path)
     cmd.stderr = &bytes::Buffer {}
     let (out, err) = cmd.output()
-    t.common.logf("%v:\n%s", cmd, out)
-    t.common.logf("stderr:\n%s", cmd.stderr)
+    t.logf("%v:\n%s", cmd, out)
+    t.logf("stderr:\n%s", cmd.stderr)
     if err == nil {
-        t.common.errorf("unexpected success; want failure due to newline in file path")
+        t.errorf("unexpected success; want failure due to newline in file path")
     }
 }
 
@@ -635,19 +636,19 @@ function parse_brackets(src: [byte]) -> ([byte], [LineRange]) {
 // cover_ranges runs the cover tool on src and returns the coverage ranges
 // as line number pairs (1-indexed, inclusive).
 function cover_ranges(mutable t: &testing::T, src: [byte]) -> [LineRange] {
-    t.common.helper()
-    let tmpdir = t.common.temp_dir()
+    t.helper()
+    let tmpdir = t.temp_dir()
     let src_path = filepath::join(tmpdir, "test.go")
     {
         let err = os::write_file(src_path, src, 0o666)
         if err != nil {
-            t.common.fatalf("writing test file: %v", err)
+            t.fatalf("writing test file: %v", err)
         }
     }
     let mutable cmd = testenv::command(t, testcover(t), "-mode=set", src_path)
     let (out, err) = cmd.output()
     if err != nil {
-        t.common.fatalf("cover failed: %v\nOutput: %s", err, out)
+        t.fatalf("cover failed: %v\nOutput: %s", err, out)
     }
     let mutable out_str = out as string
     {
@@ -681,7 +682,7 @@ function cover_ranges(mutable t: &testing::T, src: [byte]) -> [LineRange] {
 // Both slices are sorted before comparison since the cover tool's output
 // order (AST walk order) may differ from source order (marker order).
 function compare_ranges(mutable t: &testing::T, src: [byte], got: [LineRange], want: [LineRange]) {
-    t.common.helper()
+    t.helper()
     let lines = strings::split(src as string, "\n")
     let snippet = function(r: LineRange) -> string {
         let mutable start = r.start - 1
@@ -714,18 +715,18 @@ function compare_ranges(mutable t: &testing::T, src: [byte], got: [LineRange], w
     let got_sorted = sort_ranges(got)
     let want_sorted = sort_ranges(want)
     if got_sorted.length() != want_sorted.length() {
-        t.common.errorf("got %d ranges, want %d", got_sorted.length(), want_sorted.length())
+        t.errorf("got %d ranges, want %d", got_sorted.length(), want_sorted.length())
         for (i, r) in got_sorted {
-            t.common.logf("  got[%d]: lines %d-%d %q", i, r.start, r.end, snippet(r))
+            t.logf("  got[%d]: lines %d-%d %q", i, r.start, r.end, snippet(r))
         }
         for (i, r) in want_sorted {
-            t.common.logf("  want[%d]: lines %d-%d %q", i, r.start, r.end, snippet(r))
+            t.logf("  want[%d]: lines %d-%d %q", i, r.start, r.end, snippet(r))
         }
         return
     }
     for i in 0..<want_sorted.length() {
         if got_sorted[i] != want_sorted[i] {
-            t.common.errorf("range %d: got lines %d-%d %q, want lines %d-%d %q", i, got_sorted[i].start, got_sorted[i].end, snippet(got_sorted[i]), want_sorted[i].start, want_sorted[i].end, snippet(want_sorted[i]))
+            t.errorf("range %d: got lines %d-%d %q, want lines %d-%d %q", i, got_sorted[i].start, got_sorted[i].end, snippet(got_sorted[i]), want_sorted[i].start, want_sorted[i].end, snippet(want_sorted[i]))
         }
     }
 }
@@ -736,7 +737,7 @@ export function test_commented_out_code_exclusion(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (marked_src, err) = os::read_file(filepath::join(TESTDATA, "ranges", "ranges.go"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (src, want) = parse_brackets(marked_src)
     let got = cover_ranges(t, src)
@@ -768,34 +769,34 @@ export function test_comment_exclusion_basic(t: &testing::T) {
 export function test_statement_counts_after_comment_split(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let src = "package main\n\nfunc main() {\n\ta := 1\n\tb := 2\n\n\tc := 3\n\td := 4\n\n\tif a == 0 {\n\t\treturn\n\t}\n\n\tprintln(a + b + c + d)\n}" as [byte]
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src_path = filepath::join(tmpdir, "test.go")
     {
         let err = os::write_file(src_path, src, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testcover(t), "-mode=set", src_path)
     let (out, err) = cmd.output()
     if err != nil {
-        t.common.fatalf("cover failed: %v\nOutput: %s", err, out)
+        t.fatalf("cover failed: %v\nOutput: %s", err, out)
     }
     let mutable re = regexp::must_compile("(?s)NumStmt: \\[\\d+\\]uint16\\{(.*?)\\n\\t\\}")
     let m = re.find_submatch(out)
     if m == nil {
-        t.common.fatalf("NumStmt array not found in output:\n%s", out)
+        t.fatalf("NumStmt array not found in output:\n%s", out)
     }
     let mutable got: [integer] = nil
     for entry in regexp::must_compile("(?m)^\\s*(\\d+),").find_all_submatch(m[1], -1) {
         let (n, err) = strconv::atoi(entry[1] as string)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         got = got.appending(n)
     }
     let want = [2, 2, 1, 1, 1]
     if not slices::equal(got, want) {
-        t.common.errorf("NumStmt = %v, want %v", got, want)
+        t.errorf("NumStmt = %v, want %v", got, want)
     }
 }

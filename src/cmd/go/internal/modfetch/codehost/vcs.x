@@ -67,7 +67,7 @@ export function new_repo(ctx: context::Context, vcs: string, remote: string, loc
     })
 }
 
-let mutable vcs_repo_cache = par::ErrCache<VcsCacheKey, Repo> {}
+let mutable vcs_repo_cache: par::ErrCache<VcsCacheKey, Repo>
 
 struct VcsRepo {
     mu: lockedfile::Mutex,
@@ -177,65 +177,107 @@ struct VcsCmd {
 let re = lazyregexp::new
 
 let vcs_cmds = {
-    "hg": &VcsCmd { "hg", function(remote: string) -> [string] {
-        return [
-            "hg",
-            "--config=extensions.goreposum=" + filepath::join(cfg::goroot, "lib/hg/goreposum.py"),
-            "goreposum", "--", remote
-        ]
-    }, function(remote: string, ref: string) -> [string] {
-        return [
-            "hg",
-            "--config=extensions.goreposum=" + filepath::join(cfg::goroot, "lib/hg/goreposum.py"),
-            "golookup", "--", remote, ref
-        ]
-    }, function(remote: string) -> [string] {
-        return ["hg", "init", "."]
-    }, hg_add_remote, function(remote: string) -> [string] {
-        return ["hg", "tags", "-q"]
-    }, true, re("(?m)^[^\\n]+$"), function(remote: string) -> [string] {
-        return ["hg", "branches", "-c", "-q"]
-    }, true, re("(?m)^[^\\n]+$"), re("(?m)^(tip)$"), function(rev: string, remote: string) -> [string] {
-        return ["hg", "log", "-l1", fmt::sprintf("--rev=%s", rev), "--template", "{node} {date|hgdate} {tags}"]
-    }, hg_parse_stat, ["hg", "pull", "-f"], "tip", function(rev: string, tag: string) -> [string] {
-        return ["hg", "log", "--rev=ancestors(" + rev + ") and " + tag]
-    }, function(rev: string) -> [string] {
-        return ["hg", "log", "--rev=ancestors(" + rev + ") and tag()", "--template", "{tags}\n"]
-    }, function(rev: string, file: string, remote: string) -> [string] {
-        return ["hg", "cat", fmt::sprintf("--rev=%s", rev), "--", file]
-    }, function(rev: string, subdir: string, remote: string, target: string) -> [string] {
-        let mutable pattern = []
-        if subdir != "" {
-            pattern = [fmt::sprintf("--include=%s", subdir + "/**")]
-        }
-        return str::string_list("hg", "archive", "-t", "zip", "--no-decode", fmt::sprintf("--rev=%s", rev), "--prefix=prefix/", pattern, "--", target)
-    } },
-    "svn": &VcsCmd { "svn", nil, function(remote: string) -> [string] {
-        return ["svn", "list", "--", strings::trim_suffix(remote, "/trunk") + "/tags"]
-    }, re("(?m)^(.*?)/?$"), function(rev: string, remote: string) -> [string] {
-        let mutable suffix = "@" + rev
-        if rev == "latest" {
-            suffix = ""
-        }
-        return ["svn", "log", "-l1", "--xml", "--", remote + suffix]
-    }, svn_parse_stat, "latest", function(rev: string, file: string, remote: string) -> [string] {
-        return ["svn", "cat", "--", remote + "/" + file + "@" + rev]
-    }, svn_read_zip },
-    "fossil": &VcsCmd { "fossil", function(remote: string) -> [string] {
-        return ["fossil", "clone", "--", remote, ".fossil"]
-    }, ["fossil", "pull", "-R", ".fossil"], function(remote: string) -> [string] {
-        return ["fossil", "tag", "-R", ".fossil", "list"]
-    }, re("XXXTODO"), function(rev: string, remote: string) -> [string] {
-        return ["fossil", "info", "-R", ".fossil", "--", rev]
-    }, fossil_parse_stat, "trunk", function(rev: string, file: string, remote: string) -> [string] {
-        return ["fossil", "cat", "-R", ".fossil", fmt::sprintf("-r=%s", rev), "--", file]
-    }, function(rev: string, subdir: string, remote: string, target: string) -> [string] {
-        let mutable extra = []
-        if subdir != "" and not strings::contains_any(subdir, "*?[],") {
-            extra = [fmt::sprintf("--include=%s", subdir)]
-        }
-        return str::string_list("fossil", "zip", "-R", ".fossil", "--name", "prefix", extra, "--", rev, target)
-    } },
+    "hg": &VcsCmd {
+        vcs: "hg",
+        repo_sum: function(remote: string) -> [string] {
+            return [
+                "hg",
+                "--config=extensions.goreposum=" + filepath::join(cfg::goroot, "lib/hg/goreposum.py"),
+                "goreposum", "--", remote
+            ]
+        },
+        lookup_ref: function(remote: string, ref: string) -> [string] {
+            return [
+                "hg",
+                "--config=extensions.goreposum=" + filepath::join(cfg::goroot, "lib/hg/goreposum.py"),
+                "golookup", "--", remote, ref
+            ]
+        },
+        init: function(remote: string) -> [string] {
+            return ["hg", "init", "."]
+        },
+        post_init: hg_add_remote,
+        tags: function(remote: string) -> [string] {
+            return ["hg", "tags", "-q"]
+        },
+        tags_needs_fetch: true,
+        tag_re: re("(?m)^[^\\n]+$"),
+        branches: function(remote: string) -> [string] {
+            return ["hg", "branches", "-c", "-q"]
+        },
+        branches_needs_fetch: true,
+        branch_re: re("(?m)^[^\\n]+$"),
+        bad_local_rev_re: re("(?m)^(tip)$"),
+        stat_local: function(rev: string, remote: string) -> [string] {
+            return ["hg", "log", "-l1", fmt::sprintf("--rev=%s", rev), "--template", "{node} {date|hgdate} {tags}"]
+        },
+        parse_stat: hg_parse_stat,
+        fetch: ["hg", "pull", "-f"],
+        latest: "tip",
+        descends_from: function(rev: string, tag: string) -> [string] {
+            return ["hg", "log", "--rev=ancestors(" + rev + ") and " + tag]
+        },
+        recent_tags: function(rev: string) -> [string] {
+            return ["hg", "log", "--rev=ancestors(" + rev + ") and tag()", "--template", "{tags}\n"]
+        },
+        read_file: function(rev: string, file: string, remote: string) -> [string] {
+            return ["hg", "cat", fmt::sprintf("--rev=%s", rev), "--", file]
+        },
+        read_zip: function(rev: string, subdir: string, remote: string, target: string) -> [string] {
+            let mutable pattern: [string] = []
+            if subdir != "" {
+                pattern = [fmt::sprintf("--include=%s", subdir + "/**")]
+            }
+            return str::string_list("hg", "archive", "-t", "zip", "--no-decode", fmt::sprintf("--rev=%s", rev), "--prefix=prefix/", pattern, "--", target)
+        },
+    },
+    "svn": &VcsCmd {
+        vcs: "svn",
+        init: nil,
+        tags: function(remote: string) -> [string] {
+            return ["svn", "list", "--", strings::trim_suffix(remote, "/trunk") + "/tags"]
+        },
+        tag_re: re("(?m)^(.*?)/?$"),
+        stat_local: function(rev: string, remote: string) -> [string] {
+            let mutable suffix = "@" + rev
+            if rev == "latest" {
+                suffix = ""
+            }
+            return ["svn", "log", "-l1", "--xml", "--", remote + suffix]
+        },
+        parse_stat: svn_parse_stat,
+        latest: "latest",
+        read_file: function(rev: string, file: string, remote: string) -> [string] {
+            return ["svn", "cat", "--", remote + "/" + file + "@" + rev]
+        },
+        do_read_zip: svn_read_zip,
+    },
+    "fossil": &VcsCmd {
+        vcs: "fossil",
+        init: function(remote: string) -> [string] {
+            return ["fossil", "clone", "--", remote, ".fossil"]
+        },
+        fetch: ["fossil", "pull", "-R", ".fossil"],
+        tags: function(remote: string) -> [string] {
+            return ["fossil", "tag", "-R", ".fossil", "list"]
+        },
+        tag_re: re("XXXTODO"),
+        stat_local: function(rev: string, remote: string) -> [string] {
+            return ["fossil", "info", "-R", ".fossil", "--", rev]
+        },
+        parse_stat: fossil_parse_stat,
+        latest: "trunk",
+        read_file: function(rev: string, file: string, remote: string) -> [string] {
+            return ["fossil", "cat", "-R", ".fossil", fmt::sprintf("-r=%s", rev), "--", file]
+        },
+        read_zip: function(rev: string, subdir: string, remote: string, target: string) -> [string] {
+            let mutable extra: [string] = []
+            if subdir != "" and not strings::contains_any(subdir, "*?[],") {
+                extra = [fmt::sprintf("--include=%s", subdir)]
+            }
+            return str::string_list("fossil", "zip", "-R", ".fossil", "--name", "prefix", extra, "--", rev, target)
+        },
+    },
 }
 
 function (mutable r: &VcsRepo).load_tags(ctx: context::Context) {
@@ -461,7 +503,7 @@ export function (mutable r: &VcsRepo).latest(ctx: context::Context) -> (&RevInfo
 }
 
 export function (mutable r: &VcsRepo).read_file(ctx: context::Context, mutable rev: string, file: string, max_size: int64) -> ([byte], Error) {
-    return r.read_file_cache.do([rev, file], function() -> ([byte], Error) {
+    return r.read_file_cache.do(([string; 2]) { rev, file }, function() -> ([byte], Error) {
         if rev == "latest" {
             rev = r.cmd.latest
         }

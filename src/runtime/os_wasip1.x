@@ -174,6 +174,7 @@ function usleep(usec: uint32) {
     }
 }
 
+//go:linkname read_random runtime.readRandom
 function read_random(mutable r: [byte]) -> integer {
     if random_get(&r[0], r.length() as Size) != 0 {
         return 0

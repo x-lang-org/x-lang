@@ -77,7 +77,7 @@ function goroutine_leaked() -> boolean {
 // (all.bash), but as a serial test otherwise. Using t.Parallel isn't
 // compatible with the afterTest func in non-short mode.
 function set_parallel(mutable t: &testing::T) {
-    if strings::contains(t.common.name(), "HTTP2") {
+    if strings::contains(t.name(), "HTTP2") {
         http::cond_skip_http2(t)
     }
     if testing::short() {
@@ -97,7 +97,7 @@ function running_benchmarks() -> boolean {
     return false
 }
 
-let mutable leak_reported: boolean = false
+let mutable leak_reported: boolean
 
 function after_test(t: testing::TB) {
     (assert_as<&http::Transport>(http::default_transport)).close_idle_connections()

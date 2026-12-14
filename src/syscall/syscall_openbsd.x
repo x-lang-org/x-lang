@@ -15,12 +15,14 @@ module syscall
 import internal.abi
 import unsafe
 
+//go:linkname dup_trampoline syscall.dupTrampoline
 let dup_trampoline = abi::func_pcabi0(libc_dup3_trampoline)
 
 function init() {
     execve_libc = execve
 }
 
+//go:linkname syscall_internal syscall.syscallInternal
 function syscall_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     if trap == SYS_IOCTL {
         return syscall_x(abi::func_pcabi0(libc_ioctl_trampoline), a1, a2, a3)
@@ -28,6 +30,7 @@ function syscall_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) 
     return (0, 0, ENOSYS)
 }
 
+//go:linkname syscall6_internal syscall.syscall6Internal
 function syscall6_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     if trap == SYS_SYSCTL {
         return syscall6_x(abi::func_pcabi0(libc_sysctl_trampoline), a1, a2, a3, a4, a5, a6)
@@ -35,43 +38,57 @@ function syscall6_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr,
     return (0, 0, ENOSYS)
 }
 
+//go:linkname raw_syscall_internal syscall.rawSyscallInternal
 function raw_syscall_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
+//go:linkname raw_syscall6_internal syscall.rawSyscall6Internal
 function raw_syscall6_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
+//go:linkname syscall9_internal syscall.syscall9Internal
 function syscall9_internal(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
+//go:linkname syscall_inner syscall.syscall
 // Implemented in the runtime package (runtime/sys_openbsd.go)
 extern function syscall_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname syscall_x syscall.syscallX
 extern function syscall_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname syscall6_inner syscall.syscall6
 extern function syscall6_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname syscall6_x syscall.syscall6X
 extern function syscall6_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
 extern function syscall10(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname syscall10_x syscall.syscall10X
 extern function syscall10_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname raw_syscall_inner syscall.rawSyscall
 extern function raw_syscall_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname raw_syscall6_inner syscall.rawSyscall6
 extern function raw_syscall6_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname raw_syscall6_x syscall.rawSyscall6X
 extern function raw_syscall6_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname raw_syscall10_x syscall.rawSyscall10X
 extern function raw_syscall10_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname syscall9_inner syscall.syscall9
 function syscall9_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, Errno) {
     return syscall10(fn, a1, a2, a3, a4, a5, a6, a7, a8, a9, 0)
 }
 
+//go:linkname syscall9_x syscall.syscall9X
 function syscall9_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, Errno) {
     return syscall10_x(fn, a1, a2, a3, a4, a5, a6, a7, a8, a9, 0)
 }
@@ -121,22 +138,27 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (nil, EINVAL)
 }
 
+//go:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
+//go:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
+//go:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
+//go:linkname pipe syscall.Pipe
 export function pipe(p: [integer]) -> Error {
     return pipe2(p, 0)
 }
 
+//go:linkname pipe2 syscall.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -150,6 +172,7 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
+//go:linkname accept4 syscall.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -171,15 +194,18 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     return (nfd, sa, err)
 }
 
+//go:linkname getdirentries syscall.Getdirentries
 export function getdirentries(fd: integer, buf: [byte], basep: &uintptr) -> (integer, Error) {
     return getdents(fd, buf)
 }
 
+//go:linkname sendfile_inner syscall.sendfile
 // TODO, see golang.org/issue/5847
 function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     return (-1, ENOSYS)
 }
 
+//go:linkname getfsstat syscall.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable bufptr: &Statfs_t = nil
     let mutable bufsize: uintptr = 0

@@ -17,6 +17,7 @@ import strconv
 import strings
 import sync
 import time
+import unsafe as _
 
 // pathf is fmt.Sprintf for generating paths
 // (on windows it turns / into \ after the printf).
@@ -55,13 +56,15 @@ export const SHOW_OUTPUT = 2
 
 export const BACKGROUND = 4
 
-let mutable output_lock = sync::Mutex {}
+//go:linkname output_lock cmd/dist.outputLock
+let mutable output_lock: sync::Mutex
 
 // run is like runEnv with no additional environment.
 function run(dir: string, mode: integer, cmd: [string]...) -> string {
     return run_env(dir, mode, nil, cmd...)
 }
 
+//go:linkname run_env cmd/dist.runEnv
 // run_env runs the command line cmd in dir with additional environment env.
 // If mode has ShowOutput set and Background unset, run passes cmd's output to
 // stdout/stderr directly. Otherwise, run returns cmd's output as a string.
@@ -113,9 +116,10 @@ let mutable maxbg = 4
 
 let bgwork = Channel<() -> unit>::new(1e5)
 
-let mutable bghelpers = sync::WaitGroup {}
+let mutable bghelpers: sync::WaitGroup
 
-let mutable die_once = sync::Once {}
+//go:linkname die_once cmd/dist.dieOnce
+let mutable die_once: sync::Once
 
 let dying = Channel<struct {}>::new()
 
@@ -334,7 +338,7 @@ function fatalf(format: string, args: [any]...) {
     xexit(2)
 }
 
-let mutable atexits: [() -> unit] = nil
+let mutable atexits: [() -> unit]
 
 // xexit exits the process with return code n.
 function xexit(n: integer) {
@@ -379,6 +383,7 @@ function xgetgoarm() -> string {
     return "7"
 }
 
+//go:linkname elf_is_little_endian cmd/dist.elfIsLittleEndian
 // elf_is_little_endian detects if the ELF file is little endian.
 function elf_is_little_endian(fn: string) -> boolean {
     let (mutable file, err) = os::open(fn)

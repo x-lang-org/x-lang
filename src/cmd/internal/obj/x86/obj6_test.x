@@ -34,7 +34,7 @@ function parse_test_data(mutable t: &testing::T) -> &ParsedTestData {
     r.marker_to_input = ({integer: [string]})::new()
     r.marker_to_expected = ({integer: [string]})::new()
     let mutable marker = MARKER_START
-    let mutable input_insns = []
+    let mutable input_insns: [string] = []
     while scanner.scan() {
         let line = scanner.text()
         if strings::trim_space(line).length() == 0 {
@@ -42,7 +42,7 @@ function parse_test_data(mutable t: &testing::T) -> &ParsedTestData {
         }
         let parts = strings::split(line, "->")
         if parts.length() != 2 {
-            t.common.fatalf("malformed line %v", line)
+            t.fatalf("malformed line %v", line)
         }
         r.marks = r.marks.appending(marker)
         let marker_insn = fmt::sprintf("MOVQ $%d, AX", marker)
@@ -67,22 +67,22 @@ function normalize(s: string) -> string {
 }
 
 function asm_output(mutable t: &testing::T, s: string) -> [byte] {
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let (mutable tmpfile, mutable err) = os::create(filepath::join(tmpdir, "input.s"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer tmpfile.close()
     (_, err) = tmpfile.write_string(s)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-S", "-dynlink", "-o", filepath::join(tmpdir, "output.6"), tmpfile.name())
     cmd.env = os::environ().appending_all(["GOARCH=amd64", "GOOS=linux", "GOPATH=" + filepath::join(tmpdir, "_gopath")])
     let mutable asmout: [byte] = nil
     (asmout, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("error %s output %s", err, asmout)
+        t.fatalf("error %s output %s", err, asmout)
     }
     return asmout
 }
@@ -108,7 +108,7 @@ function parse_output(mutable t: &testing::T, mutable td: &ParsedTestData, asmou
             {
                 let (_, ok) = td.marker_to_input[mark]
                 if not ok {
-                    t.common.fatalf("unexpected marker %d", mark)
+                    t.fatalf("unexpected marker %d", mark)
                 }
             }
         } else if mark != -1 {
@@ -120,7 +120,7 @@ function parse_output(mutable t: &testing::T, mutable td: &ParsedTestData, asmou
 export function test_dynlink(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if os::getenv("GOHOSTARCH") != "" {
-        t.common.skip("skipping when GOHOSTARCH is set")
+        t.skip("skipping when GOHOSTARCH is set")
     }
     let testdata = parse_test_data(t)
     let asmout = asm_output(t, testdata.input)
@@ -131,12 +131,12 @@ export function test_dynlink(mutable t: &testing::T) {
         let e = strings::join(testdata.marker_to_expected[m], "; ")
         if o != e {
             if o == i {
-                t.common.errorf("%s was unchanged; should have become %s", i, e)
+                t.errorf("%s was unchanged; should have become %s", i, e)
             } else {
-                t.common.errorf("%s became %s; should have become %s", i, o, e)
+                t.errorf("%s became %s; should have become %s", i, o, e)
             }
         } else if i != e {
-            t.common.logf("%s correctly became %s", i, o)
+            t.logf("%s correctly became %s", i, o)
         }
     }
 }

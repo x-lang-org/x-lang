@@ -30,22 +30,22 @@ import testing
 // use any >v1 instructions.
 export function test_go_amd64v1(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        t.common.skip("amd64-only test")
+        t.skip("amd64-only test")
     }
     if runtime::GOOS != "linux" and runtime::GOOS != "darwin" {
-        t.common.skip("test only works on elf or macho platforms")
+        t.skip("test only works on elf or macho platforms")
     }
     for tag in build::default.tool_tags {
         if tag == "amd64.v2" {
-            t.common.skip("compiling for GOAMD64=v2 or higher")
+            t.skip("compiling for GOAMD64=v2 or higher")
         }
     }
     if os::getenv("TESTGOAMD64V1") != "" {
-        t.common.skip("recursive call")
+        t.skip("recursive call")
     }
     let (mutable dst, mutable err) = os::create_temp("", "TestGoAMD64v1")
     if err != nil {
-        t.common.fatalf("failed to create temp file: %v", err)
+        t.fatalf("failed to create temp file: %v", err)
     }
     defer os::remove(dst.name())
     dst.chmod(0o500)
@@ -63,7 +63,7 @@ export function test_go_amd64v1(mutable t: &testing::T) {
     {
         err = dst.close()
         if err != nil {
-            t.common.fatalf("can't close binary: %v", err)
+            t.fatalf("can't close binary: %v", err)
         }
     }
     let mutable cmd = testenv::command(t, dst.name())
@@ -73,7 +73,7 @@ export function test_go_amd64v1(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("couldn't execute test: %s\n%s", err, out)
+        t.fatalf("couldn't execute test: %s\n%s", err, out)
     }
     let mutable success = false
     let lines = strings::split(out as string, "\n")
@@ -83,7 +83,7 @@ export function test_go_amd64v1(mutable t: &testing::T) {
         success = lines[0] == "PASS" and strings::has_prefix(lines[1], "coverage") and lines[2] == ""
     }
     if not success {
-        t.common.fatalf("test reported error: %s lines=%+v", out as string, lines)
+        t.fatalf("test reported error: %s lines=%+v", out as string, lines)
     }
 }
 
@@ -97,19 +97,19 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
         let mutable err: Error = nil
         (disasm, err) = cmd.stdout_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = cmd.start()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             {
                 let err = cmd.wait()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         })
@@ -119,22 +119,22 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
         let mutable err: Error = nil
         (disasm, err) = cmd.stdout_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = cmd.start()
             if err != nil {
                 if errors::is(err, exec::err_not_found) {
-                    t.common.skipf("can't run test due to missing objdump: %s", err)
+                    t.skipf("can't run test due to missing objdump: %s", err)
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             {
                 let err = cmd.wait()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         })
@@ -156,7 +156,7 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
         if not opcodes[opcode] {
             continue
         }
-        t.common.logf("clobbering instruction %s", line)
+        t.logf("clobbering instruction %s", line)
         let n = (parts[2].length() - strings::count(parts[2], " ")) / 2
         {
             let mutable i = 0
@@ -195,19 +195,19 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
                         }
                     }
                 } else {
-                    t.common.log(err)
-                    t.common.log(err2)
-                    t.common.fatal("executable format not elf or macho")
+                    t.log(err)
+                    t.log(err2)
+                    t.fatal("executable format not elf or macho")
                 }
             }
         }
     }
     if virtual_edits.length() != physical_edits.length() {
-        t.common.fatal("couldn't find an instruction in text sections")
+        t.fatal("couldn't find an instruction in text sections")
     }
     let (mutable f, err) = os::open(src)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable r = bufio::new_reader(f)
     let mutable w = bufio::new_writer(dst)
@@ -219,7 +219,7 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
             break
         }
         if err != nil {
-            t.common.fatal("can't read")
+            t.fatal("can't read")
         }
         if physical_edits[a] {
             b = 0xcc
@@ -227,12 +227,12 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
         }
         err = w.write_byte(b)
         if err != nil {
-            t.common.fatal("can't write")
+            t.fatal("can't write")
         }
         a += 1
     }
     if done != physical_edits.length() {
-        t.common.fatal("physical edits remaining")
+        t.fatal("physical edits remaining")
     }
     w.flush()
     f.close()
@@ -273,13 +273,13 @@ export function test_pop_cnt(mutable t: &testing::T) {
         {
             let got = bits::ones_count64(tt.x)
             if got != tt.want {
-                t.common.errorf("OnesCount64(%#x) = %d, want %d", tt.x, got, tt.want)
+                t.errorf("OnesCount64(%#x) = %d, want %d", tt.x, got, tt.want)
             }
         }
         {
             let got = bits::ones_count32(tt.x as uint32)
             if got != tt.want {
-                t.common.errorf("OnesCount32(%#x) = %d, want %d", tt.x, got, tt.want)
+                t.errorf("OnesCount32(%#x) = %d, want %d", tt.x, got, tt.want)
             }
         }
     }
@@ -291,13 +291,13 @@ export function test_and_not(mutable t: &testing::T) {
         {
             let got = tt.x & ~tt.y
             if got != tt.want {
-                t.common.errorf("%#x &^ %#x = %#x, want %#x", tt.x, tt.y, got, tt.want)
+                t.errorf("%#x &^ %#x = %#x, want %#x", tt.x, tt.y, got, tt.want)
             }
         }
         {
             let got = (tt.x as uint32) & ~(tt.y as uint32)
             if got != tt.want as uint32 {
-                t.common.errorf("%#x &^ %#x = %#x, want %#x", tt.x, tt.y, got, tt.want)
+                t.errorf("%#x &^ %#x = %#x, want %#x", tt.x, tt.y, got, tt.want)
             }
         }
     }
@@ -315,13 +315,13 @@ export function test_blsi(mutable t: &testing::T) {
         {
             let got = tt.x & -tt.x
             if got != tt.want {
-                t.common.errorf("%#x & (-%#x) = %#x, want %#x", tt.x, tt.x, got, tt.want)
+                t.errorf("%#x & (-%#x) = %#x, want %#x", tt.x, tt.x, got, tt.want)
             }
         }
         {
             let got = (tt.x as uint32) & -(tt.x as uint32)
             if got != tt.want as uint32 {
-                t.common.errorf("%#x & (-%#x) = %#x, want %#x", tt.x, tt.x, got, tt.want)
+                t.errorf("%#x & (-%#x) = %#x, want %#x", tt.x, tt.x, got, tt.want)
             }
         }
     }
@@ -339,13 +339,13 @@ export function test_blsmsk(mutable t: &testing::T) {
         {
             let got = tt.x ^ (tt.x - 1)
             if got != tt.want {
-                t.common.errorf("%#x ^ (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want)
+                t.errorf("%#x ^ (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want)
             }
         }
         {
             let got = (tt.x as uint32) ^ ((tt.x as uint32) - 1)
             if got != tt.want as uint32 {
-                t.common.errorf("%#x ^ (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want as uint32)
+                t.errorf("%#x ^ (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want as uint32)
             }
         }
     }
@@ -363,13 +363,13 @@ export function test_blsr(mutable t: &testing::T) {
         {
             let got = tt.x & (tt.x - 1)
             if got != tt.want {
-                t.common.errorf("%#x & (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want)
+                t.errorf("%#x & (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want)
             }
         }
         {
             let got = (tt.x as uint32) & ((tt.x as uint32) - 1)
             if got != tt.want as uint32 {
-                t.common.errorf("%#x & (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want)
+                t.errorf("%#x & (%#x-1) = %#x, want %#x", tt.x, tt.x, got, tt.want)
             }
         }
     }
@@ -386,7 +386,7 @@ export function test_trailing_zeros(mutable t: &testing::T) {
         {
             let got = bits::trailing_zeros64(tt.x)
             if got != tt.want {
-                t.common.errorf("TrailingZeros64(%#x) = %d, want %d", tt.x, got, tt.want)
+                t.errorf("TrailingZeros64(%#x) = %d, want %d", tt.x, got, tt.want)
             }
         }
         let mutable want = tt.want
@@ -396,7 +396,7 @@ export function test_trailing_zeros(mutable t: &testing::T) {
         {
             let got = bits::trailing_zeros32(tt.x as uint32)
             if got != want {
-                t.common.errorf("TrailingZeros64(%#x) = %d, want %d", tt.x, got, want)
+                t.errorf("TrailingZeros64(%#x) = %d, want %d", tt.x, got, want)
             }
         }
     }
@@ -414,7 +414,7 @@ export function test_round(mutable t: &testing::T) {
         {
             let got = math::round_to_even(tt.x)
             if got != tt.want {
-                t.common.errorf("RoundToEven(%f) = %f, want %f", tt.x, got, tt.want)
+                t.errorf("RoundToEven(%f) = %f, want %f", tt.x, got, tt.want)
             }
         }
     }
@@ -425,7 +425,7 @@ export function test_fma(mutable t: &testing::T) {
         {
             let got = math::fma(tt.x, tt.y, tt.z)
             if got != tt.want {
-                t.common.errorf("FMA(%f,%f,%f) = %f, want %f", tt.x, tt.y, tt.z, got, tt.want)
+                t.errorf("FMA(%f,%f,%f) = %f, want %f", tt.x, tt.y, tt.z, got, tt.want)
             }
         }
     }

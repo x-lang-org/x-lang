@@ -8,6 +8,9 @@
 // Translated from go1.27.5 src/internal/poll/export_test.go
 module poll
 
+import unsafe as _
+
+//go:linkname consume internal/poll.Consume
 export let consume = consume_inner
 
 export struct XFDMutex {

@@ -9,18 +9,18 @@ module goplsexport
 
 import "golang.org/x/tools/go/analysis"
 
-export let mutable errors_as_type_modernizer: &analysis::Analyzer = nil
+export let mutable errors_as_type_modernizer: &analysis::Analyzer
 
-export let mutable slices_backward_modernizer: &analysis::Analyzer = nil
+export let mutable slices_backward_modernizer: &analysis::Analyzer
 
-export let mutable std_iterators_modernizer: &analysis::Analyzer = nil
+export let mutable std_iterators_modernizer: &analysis::Analyzer
 
-export let mutable plus_build_modernizer: &analysis::Analyzer = nil
+export let mutable plus_build_modernizer: &analysis::Analyzer
 
-export let mutable strings_cut_modernizer: &analysis::Analyzer = nil
+export let mutable strings_cut_modernizer: &analysis::Analyzer
 
-export let mutable unsafe_funcs_modernizer: &analysis::Analyzer = nil
+export let mutable unsafe_funcs_modernizer: &analysis::Analyzer
 
-export let mutable atomic_types_modernizer: &analysis::Analyzer = nil
+export let mutable atomic_types_modernizer: &analysis::Analyzer
 
-export let mutable embed_lit_modernizer: &analysis::Analyzer = nil
+export let mutable embed_lit_modernizer: &analysis::Analyzer

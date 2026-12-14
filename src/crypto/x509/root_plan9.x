@@ -9,7 +9,7 @@ module x509
 // Possible certificate files; stop after finding one.
 let cert_files = ["/sys/lib/tls/ca.pem"]
 
-let cert_directories = []
+let cert_directories: [string] = []
 
 function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificate]], Error) {
     return (nil, nil)

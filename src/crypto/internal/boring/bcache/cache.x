@@ -24,7 +24,7 @@ export struct Cache<K, V> {
     ptable: atomic::Pointer<CacheTable<K, V>>,
 }
 
-type CacheTable<K, V> = [atomic::Pointer<CacheEntry<K, V>>; 1021]
+type CacheTable<K, V> = [atomic::Pointer<CacheEntry<K, V>>; CACHE_SIZE]
 
 // A cacheEntry is a single entry in the linked list for a given hash table entry.
 struct CacheEntry<K, V> {
@@ -33,6 +33,7 @@ struct CacheEntry<K, V> {
     next: &CacheEntry<K, V>,
 }
 
+//go:linkname register_cache crypto/internal/boring/bcache.registerCache
 extern function register_cache(_: unsafe::Pointer)
 
 // Cache.register registers the cache with the runtime,

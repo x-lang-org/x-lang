@@ -250,7 +250,7 @@ export struct DevInfoListDetailData {
     size: uint32,
     export class_guid: GUID,
     export remote_machine_handle: Handle,
-    remote_machine_name_field: [uint16; 263],
+    remote_machine_name_field: [uint16; SP_MAX_MACHINENAME_LENGTH],
 }
 
 function (&DevInfoListDetailData).unsafe_size_of() -> uint32 {
@@ -365,7 +365,7 @@ export struct DevInstallParams {
     export file_queue: HSPFILEQ,
     _uintptr: uintptr,
     _uint32_1: uint32,
-    driver_path_field: [uint16; 260],
+    driver_path_field: [uint16; MAX_PATH],
 }
 
 export function (params: &DevInstallParams).driver_path() -> string {
@@ -585,9 +585,9 @@ export struct DrvInfoData {
     size: uint32,
     export driver_type: uint32,
     _uintptr: uintptr,
-    description_field: [uint16; 256],
-    mfg_name_field: [uint16; 256],
-    provider_name_field: [uint16; 256],
+    description_field: [uint16; LINE_LEN],
+    mfg_name_field: [uint16; LINE_LEN],
+    provider_name_field: [uint16; LINE_LEN],
     export driver_date: Filetime,
     export driver_version: uint64,
 }
@@ -661,9 +661,9 @@ export struct DrvInfoDetailData {
     compat_i_ds_offset: uint32,
     compat_i_ds_length: uint32,
     _uintptr: uintptr,
-    section_name_field: [uint16; 256],
-    inf_file_name_field: [uint16; 260],
-    drv_description_field: [uint16; 256],
+    section_name_field: [uint16; LINE_LEN],
+    inf_file_name_field: [uint16; MAX_PATH],
+    drv_description_field: [uint16; LINE_LEN],
     hardware_id_field: [uint16; 1],
 }
 
@@ -1436,7 +1436,7 @@ function get_registry_value(buf: [byte], data_type: uint32) -> (any, Error) {
         }
         REG_MULTI_SZ => {
             let buf_w = buf_to_utf16(buf)
-            let mutable a = []
+            let mutable a: [string] = []
             {
                 let mutable i = 0
                 while i < buf_w.length() {
@@ -1562,7 +1562,7 @@ export function (device_info_set: DevInfo).set_class_install_params(device_info_
 export function setup_di_class_name_from_guid_ex(class_guid: &GUID, machine_name: string) -> (string, Error) {
     let mutable class_name: string = ""
     let mutable err: Error = nil
-    let mutable class_name_utf16: [uint16; 32] = ([uint16; 32])::zero()
+    let mutable class_name_utf16: [uint16; MAX_CLASS_NAME_LEN] = ([uint16; 32])::zero()
     let mutable machine_name_utf16: &uint16 = nil
     if machine_name != "" {
         (machine_name_utf16, err) = utf16_ptr_from_string(machine_name)

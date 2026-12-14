@@ -9,7 +9,9 @@ module secret_test
 import runtime
 import runtime.secret
 import testing
+import unsafe as _
 
+//go:linkname test_interleaved_alloc_frees runtime/secret.TestInterleavedAllocFrees
 export function test_interleaved_alloc_frees(t: &testing::T) {
     // Interleave heap objects that are kept alive beyond secret.Do
     // with heap objects that do not live past secret.Do.

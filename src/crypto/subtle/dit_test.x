@@ -11,44 +11,44 @@ import testing
 
 export function test_with_data_independent_timing(mutable t: &testing::T) {
     if not cpu::arm64.has_dit {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     with_data_independent_timing(function() {
         if not sys::dit_enabled() {
-            t.common.fatal("dit not enabled within WithDataIndependentTiming closure")
+            t.fatal("dit not enabled within WithDataIndependentTiming closure")
         }
         with_data_independent_timing(function() {
             if not sys::dit_enabled() {
-                t.common.fatal("dit not enabled within nested WithDataIndependentTiming closure")
+                t.fatal("dit not enabled within nested WithDataIndependentTiming closure")
             }
         })
         if not sys::dit_enabled() {
-            t.common.fatal("dit not enabled after return from nested WithDataIndependentTiming closure")
+            t.fatal("dit not enabled after return from nested WithDataIndependentTiming closure")
         }
     })
     if not dit_already_enabled and sys::dit_enabled() {
-        t.common.fatal("dit not unset after returning from WithDataIndependentTiming closure")
+        t.fatal("dit not unset after returning from WithDataIndependentTiming closure")
     }
 }
 
 export function test_dit_panic(mutable t: &testing::T) {
     if not cpu::arm64.has_dit {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     defer function() {
         let e = recover()
         if e == nil {
-            t.common.fatal("didn't panic")
+            t.fatal("didn't panic")
         }
         if not dit_already_enabled and sys::dit_enabled() {
-            t.common.error("DIT still enabled after panic inside of WithDataIndependentTiming closure")
+            t.error("DIT still enabled after panic inside of WithDataIndependentTiming closure")
         }
     }()
     with_data_independent_timing(function() {
         if not sys::dit_enabled() {
-            t.common.fatal("dit not enabled within WithDataIndependentTiming closure")
+            t.fatal("dit not enabled within WithDataIndependentTiming closure")
         }
         panic("bad")
     })
@@ -56,20 +56,20 @@ export function test_dit_panic(mutable t: &testing::T) {
 
 export function test_dit_goroutine_inheritance(mutable t: &testing::T) {
     if not cpu::arm64.has_dit {
-        t.common.skip("CPU does not support DIT")
+        t.skip("CPU does not support DIT")
     }
     let dit_already_enabled = sys::dit_enabled()
     with_data_independent_timing(function() {
         let done = Channel<struct {}>::new()
         concurrently { function() {
             if not sys::dit_enabled() {
-                t.common.error("DIT not enabled in new goroutine")
+                t.error("DIT not enabled in new goroutine")
             }
             done.close()
         }() }
         done.receive()
         if not dit_already_enabled and not sys::dit_enabled() {
-            t.common.fatal("dit unset after returning from goroutine started in WithDataIndependentTiming closure")
+            t.fatal("dit unset after returning from goroutine started in WithDataIndependentTiming closure")
         }
     })
 }

@@ -19,7 +19,7 @@ import "golang.org/x/tools/internal/astutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "tests",
@@ -158,7 +158,7 @@ function check_add_calls(mutable pass: &analysis::Pass, fn: &ast::FuncDecl, muta
                     return true
                 }
                 let t = pass.types_info.types[expr].type
-                if not types::identical(t, params.at(i + 1).object.type()) {
+                if not types::identical(t, params.at(i + 1).type()) {
                     mismatched = mismatched.appending(i)
                 }
             }
@@ -166,14 +166,14 @@ function check_add_calls(mutable pass: &analysis::Pass, fn: &ast::FuncDecl, muta
                 let i = mismatched[0]
                 let expr = call.args[i]
                 let t = pass.types_info.types[expr].type
-                pass.report_rangef(expr, "mismatched type in call to (*testing.F).Add: %v, fuzz target expects %v", t, params.at(i + 1).object.type())
+                pass.report_rangef(expr, "mismatched type in call to (*testing.F).Add: %v, fuzz target expects %v", t, params.at(i + 1).type())
             } else if mismatched.length() > 1 {
                 let mutable got_args: [types::Type] = nil
                 let mutable want_args: [types::Type] = nil
                 {
                     let mutable i = 0
                     while i < call.args.length() {
-                        (got_args, want_args) = (got_args.appending(pass.types_info.types[call.args[i]].type), want_args.appending(params.at(i + 1).object.type()))
+                        (got_args, want_args) = (got_args.appending(pass.types_info.types[call.args[i]].type), want_args.appending(params.at(i + 1).type()))
                         i += 1
                     }
                 }
@@ -215,7 +215,7 @@ function validate_fuzz_args(mutable pass: &analysis::Pass, mutable params: &type
     let (f_lit, is_func_lit) = try_as<&ast::FuncLit>(expr)
     let mutable expr_range = expr
     let mutable ok = true
-    if not is_testing_type(params.at(0).object.type(), "T") {
+    if not is_testing_type(params.at(0).type(), "T") {
         if is_func_lit {
             expr_range = f_lit.type.params.list[0].type
         }
@@ -225,7 +225,7 @@ function validate_fuzz_args(mutable pass: &analysis::Pass, mutable params: &type
     {
         let mutable i = 1
         while i < params.len() {
-            if not is_accepted_fuzz_type(params.at(i).object.type()) {
+            if not is_accepted_fuzz_type(params.at(i).type()) {
                 if is_func_lit {
                     let mutable curr = 0
                     for field in f_lit.type.params.list {
@@ -333,7 +333,7 @@ struct CommentMetadata {
 }
 
 function check_example_output(pass: &analysis::Pass, mutable fn: &ast::FuncDecl, file_comments: [&ast::CommentGroup]) {
-    let mutable comments_in_example = []
+    let mutable comments_in_example: [CommentMetadata] = []
     let mutable num_outputs = 0
     for cg in file_comments {
         if cg.pos() < fn.pos() {

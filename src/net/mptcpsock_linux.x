@@ -12,11 +12,11 @@ import internal.syscall.unix
 import sync
 import syscall
 
-let mutable mptcp_once = sync::Once {}
+let mutable mptcp_once: sync::Once
 
-let mutable mptcp_available: boolean = false
+let mutable mptcp_available: boolean
 
-let mutable has_solmptcp: boolean = false
+let mutable has_solmptcp: boolean
 
 const IPPROTO_MPTCP = 0x106
 

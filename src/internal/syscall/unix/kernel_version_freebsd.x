@@ -7,7 +7,9 @@ module unix
 
 import sync
 import syscall
+import unsafe as _
 
+//go:linkname kernel_version internal/syscall/unix.KernelVersion
 // kernel_version returns major and minor kernel version numbers
 // parsed from the syscall.Sysctl("kern.osrelease")'s value,
 // or (0, 0) if the version can't be obtained or parsed.
@@ -37,6 +39,7 @@ export function kernel_version() -> (integer, integer) {
     return (major, minor)
 }
 
+//go:linkname support_copy_file_range internal/syscall/unix.SupportCopyFileRange
 // support_copy_file_range reports whether the kernel supports the copy_file_range(2).
 // This function will examine both the kernel version and the availability of the system call.
 export let support_copy_file_range = sync::once_value(function() -> boolean {

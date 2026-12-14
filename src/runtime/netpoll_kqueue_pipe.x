@@ -8,10 +8,13 @@ module runtime
 
 import unsafe
 
-let mutable netpoll_break_rd: uintptr = 0
+//go:linkname netpoll_break_rd runtime.netpollBreakRd
+let mutable netpoll_break_rd: uintptr
 
-let mutable netpoll_break_wr: uintptr = 0
+//go:linkname netpoll_break_wr runtime.netpollBreakWr
+let mutable netpoll_break_wr: uintptr
 
+//go:linkname add_wakeup_event runtime.addWakeupEvent
 function add_wakeup_event(kq: int32) {
     let (r, w, errno) = nonblocking_pipe()
     if errno != 0 {
@@ -29,6 +32,7 @@ function add_wakeup_event(kq: int32) {
     netpoll_break_wr = w as uintptr
 }
 
+//go:linkname wake_netpoll runtime.wakeNetpoll
 function wake_netpoll(_: int32) {
     loop {
         let mutable b: byte = 0
@@ -44,6 +48,7 @@ function wake_netpoll(_: int32) {
     }
 }
 
+//go:linkname is_wakeup runtime.isWakeup
 function is_wakeup(ev: &Keventt) -> boolean {
     if ev.ident as uintptr == netpoll_break_rd {
         if ev.filter == EVFILT_READ {
@@ -55,6 +60,7 @@ function is_wakeup(ev: &Keventt) -> boolean {
     return false
 }
 
+//go:linkname process_wakeup_event runtime.processWakeupEvent
 function process_wakeup_event(_: int32, is_blocking: boolean) {
     if not is_blocking {
         return
@@ -63,6 +69,7 @@ function process_wakeup_event(_: int32, is_blocking: boolean) {
     read(netpoll_break_rd as int32, noescape((&buf[0]) as unsafe::Pointer), buf.length() as int32)
 }
 
+//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == kq as uintptr or fd == netpoll_break_rd or fd == netpoll_break_wr
 }

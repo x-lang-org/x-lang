@@ -7,16 +7,17 @@ module unix
 
 import unsafe
 
-let mutable procreadv: SyscallFunc = 0
+let mutable procreadv: SyscallFunc
 
-let mutable procpreadv: SyscallFunc = 0
+let mutable procpreadv: SyscallFunc
 
-let mutable procwritev: SyscallFunc = 0
+let mutable procwritev: SyscallFunc
 
-let mutable procpwritev: SyscallFunc = 0
+let mutable procpwritev: SyscallFunc
 
-let mutable procaccept4: SyscallFunc = 0
+let mutable procaccept4: SyscallFunc
 
+//go:linkname readv_inner golang.org/x/sys/unix.readv
 function readv_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -32,6 +33,7 @@ function readv_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname preadv_inner golang.org/x/sys/unix.preadv
 function preadv_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -47,6 +49,7 @@ function preadv_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (intege
     return (n, err)
 }
 
+//go:linkname writev_inner golang.org/x/sys/unix.writev
 function writev_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -62,6 +65,7 @@ function writev_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname pwritev_inner golang.org/x/sys/unix.pwritev
 function pwritev_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -77,6 +81,7 @@ function pwritev_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (integ
     return (n, err)
 }
 
+//go:linkname accept4_inner golang.org/x/sys/unix.accept4
 function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -87,3 +92,14 @@ function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flag
     }
     return (fd, err)
 }
+
+//go:cgo_import_dynamic libc_readv readv "libc.so"
+//go:cgo_import_dynamic libc_preadv preadv "libc.so"
+//go:cgo_import_dynamic libc_writev writev "libc.so"
+//go:cgo_import_dynamic libc_pwritev pwritev "libc.so"
+//go:cgo_import_dynamic libc_accept4 accept4 "libsocket.so"
+//go:linkname procreadv libc_readv
+//go:linkname procpreadv libc_preadv
+//go:linkname procwritev libc_writev
+//go:linkname procpwritev libc_pwritev
+//go:linkname procaccept4 libc_accept4

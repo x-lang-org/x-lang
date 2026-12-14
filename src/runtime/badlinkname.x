@@ -6,3 +6,6 @@
 module runtime
 
 import unsafe as _
+
+//go:linkname cputicks runtime.cputicks
+//go:linkname sched runtime.sched

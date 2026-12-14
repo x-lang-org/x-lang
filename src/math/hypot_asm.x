@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/math/hypot_asm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_HYPOT = true
 
+//go:linkname arch_hypot math.archHypot
 extern function arch_hypot(p: float, q: float) -> float

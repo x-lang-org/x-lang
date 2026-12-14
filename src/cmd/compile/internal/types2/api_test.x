@@ -18,7 +18,7 @@ import testing
 import cmd.compile.internal.types2 as .
 
 // nopos indicates an unknown position
-let mutable nopos = syntax::Pos {}
+let mutable nopos: syntax::Pos
 
 function must_parse(src: string) -> &syntax::File {
     let (f, err) = syntax::parse(syntax::new_file_base(pkg_name(src)), strings::new_reader(src), nil, nil, 0)
@@ -373,14 +373,14 @@ export function test_values_info(mutable t: &testing::T) {
             }
         }
         if expr == nil {
-            t.common.errorf("package %s: no expression found for %s", name, test.expr)
+            t.errorf("package %s: no expression found for %s", name, test.expr)
             continue
         }
         let tv = info.types[expr]
         {
             let got = tv.type.string()
             if got != test.typ {
-                t.common.errorf("package %s: got type %s; want %s", name, got, test.typ)
+                t.errorf("package %s: got type %s; want %s", name, got, test.typ)
                 continue
             }
         }
@@ -388,12 +388,12 @@ export function test_values_info(mutable t: &testing::T) {
             {
                 let got = tv.value.exact_string()
                 if got != test.val {
-                    t.common.errorf("package %s: got value %s; want %s", name, got, test.val)
+                    t.errorf("package %s: got value %s; want %s", name, got, test.val)
                 }
             }
         } else {
             if test.val != "" {
-                t.common.errorf("package %s: no constant found; want %s", name, test.val)
+                t.errorf("package %s: no constant found; want %s", name, test.val)
             }
         }
     }
@@ -584,7 +584,7 @@ export function test_types_info(mutable t: &testing::T) {
         if strings::has_prefix(test.src, BROKEN_PKG) {
             let (mutable pkg, err) = typecheck(test.src, nil, &info)
             if err == nil {
-                t.common.errorf("package %s: expected to fail but passed", pkg.name())
+                t.errorf("package %s: expected to fail but passed", pkg.name())
                 continue
             }
             if pkg != nil {
@@ -601,13 +601,13 @@ export function test_types_info(mutable t: &testing::T) {
             }
         }
         if typ == nil {
-            t.common.errorf("package %s: no type found for %s", name, test.expr)
+            t.errorf("package %s: no type found for %s", name, test.expr)
             continue
         }
         {
             let got = typ.string()
             if got != test.typ {
-                t.common.errorf("package %s: expr = %s: got %s; want %s", name, test.expr, got, test.typ)
+                t.errorf("package %s: expr = %s: got %s; want %s", name, test.expr, got, test.typ)
             }
         }
     }
@@ -664,7 +664,7 @@ export function test_instance_info(mutable t: &testing::T) {
         let make_pkg = function(src: string) -> &Package {
             let (mutable pkg, err) = typecheck(src, &conf, &Info { instances: inst_map, uses: use_map })
             if err != nil and (pkg == nil or pkg.name() != "issue51803") {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             imports[pkg.name()] = pkg
             return pkg
@@ -677,7 +677,7 @@ export function test_instance_info(mutable t: &testing::T) {
                 let got = instances.length()
                 let want = test.instances.length()
                 if got != want {
-                    t.common.fatalf("got %d instances, want %d", got, want)
+                    t.fatalf("got %d instances, want %d", got, want)
                 }
             }
             for (ii, inst) in instances {
@@ -694,37 +694,37 @@ export function test_instance_info(mutable t: &testing::T) {
                 {
                     let got = inst.name.value
                     if got != test_inst.name {
-                        t.common.fatalf("got name %s, want %s", got, test_inst.name)
+                        t.fatalf("got name %s, want %s", got, test_inst.name)
                     }
                 }
                 if targs.length() != test_inst.targs.length() {
-                    t.common.fatalf("got %d type arguments; want %d", targs.length(), test_inst.targs.length())
+                    t.fatalf("got %d type arguments; want %d", targs.length(), test_inst.targs.length())
                 }
                 for (i, targ) in targs {
                     {
                         let got = targ.string()
                         if got != test_inst.targs[i] {
-                            t.common.errorf("type argument %d: got %s; want %s", i, got, test_inst.targs[i])
+                            t.errorf("type argument %d: got %s; want %s", i, got, test_inst.targs[i])
                         }
                     }
                 }
                 {
                     let got = typ.underlying().string()
                     if got != test_inst.typ {
-                        t.common.errorf("package %s: got %s; want %s", pkg.name(), got, test_inst.typ)
+                        t.errorf("package %s: got %s; want %s", pkg.name(), got, test_inst.typ)
                     }
                 }
                 let ptype = use_map[inst.name].type()
                 let (lister, _) = try_as<interface { function type_params() -> &TypeParamList }>(ptype)
                 if lister == nil or lister.type_params().len() == 0 {
-                    t.common.fatalf("info.Types[%v] = %v, want parameterized type", inst.name, ptype)
+                    t.fatalf("info.Types[%v] = %v, want parameterized type", inst.name, ptype)
                 }
                 let (inst2, err) = instantiate(nil, ptype, targs, true)
                 if err != nil {
-                    t.common.errorf("Instantiate(%v, %v) failed: %v", ptype, targs, err)
+                    t.errorf("Instantiate(%v, %v) failed: %v", ptype, targs, err)
                 }
                 if not identical(inst.inst.type, inst2) {
-                    t.common.errorf("%v and %v are not identical", inst.inst.type, inst2)
+                    t.errorf("%v and %v are not identical", inst.inst.type, inst2)
                 }
             }
         })
@@ -742,7 +742,7 @@ function sorted_instances(m: {&syntax::Name: Instance}) -> [RecordedInstance] {
         instances = instances.appending(RecordedInstance { name: id, inst: inst })
     }
     slices::sort_func(instances, function(mutable a: RecordedInstance, mutable b: RecordedInstance) -> integer {
-        return cmp_pos(a.name.expr.node.pos(), b.name.expr.node.pos())
+        return cmp_pos(a.name.pos(), b.name.pos())
     })
     return instances
 }
@@ -773,13 +773,13 @@ export function test_defs_info(mutable t: &testing::T) {
             }
         }
         if def == nil {
-            t.common.errorf("package %s: %s not found", name, test.obj)
+            t.errorf("package %s: %s not found", name, test.obj)
             continue
         }
         {
             let got = def.string()
             if got != test.want {
-                t.common.errorf("package %s: got %s; want %s", name, got, test.want)
+                t.errorf("package %s: got %s; want %s", name, got, test.want)
             }
         }
     }
@@ -826,13 +826,13 @@ export function test_uses_info(mutable t: &testing::T) {
             }
         }
         if use == nil {
-            t.common.errorf("package %s: %s not found", name, test.obj)
+            t.errorf("package %s: %s not found", name, test.obj)
             continue
         }
         {
             let got = use.string()
             if got != test.want {
-                t.common.errorf("package %s: got %s; want %s", name, got, test.want)
+                t.errorf("package %s: got %s; want %s", name, got, test.want)
             }
         }
     }
@@ -845,12 +845,12 @@ export function test_generic_method_info(mutable t: &testing::T) {
     let mutable conf: Config = types2::Config {}
     let (mutable pkg, err) = conf.check("p", [f], &info)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable n = assert_as<&Named>(pkg.scope().lookup("N").type())
     let mutable gm = n.method(0)
     let mutable gn = n.method(1)
-    if gm.object.name() == "n" {
+    if gm.name() == "n" {
         (gm, gn) = (gn, gm)
     }
     let mutable dm: &Func = nil
@@ -874,10 +874,10 @@ export function test_generic_method_info(mutable t: &testing::T) {
                             let use = assert_as<&Func>(info.uses[sel.sel])
                             let mutable selection = info.selections[sel]
                             if selection.kind() != METHOD_VAL {
-                                t.common.errorf("Selection kind = %v, want %v", selection.kind(), METHOD_VAL)
+                                t.errorf("Selection kind = %v, want %v", selection.kind(), METHOD_VAL)
                             }
                             if selection.obj() != use {
-                                t.common.errorf("info.Selections contains %v, want %v", selection.obj(), use)
+                                t.errorf("info.Selections contains %v, want %v", selection.obj(), use)
                             }
                             when sel.sel.value is {
                                 "m" => {
@@ -898,16 +898,16 @@ export function test_generic_method_info(mutable t: &testing::T) {
         }
     }
     if gm != dm {
-        t.common.errorf("N.Method(...) returns %v for \"m\", but Info.Defs has %v", gm, dm)
+        t.errorf("N.Method(...) returns %v for \"m\", but Info.Defs has %v", gm, dm)
     }
     if gn != dn {
-        t.common.errorf("N.Method(...) returns %v for \"n\", but Info.Defs has %v", gn, dn)
+        t.errorf("N.Method(...) returns %v for \"n\", but Info.Defs has %v", gn, dn)
     }
     if dmm == dm {
-        t.common.errorf("Inside \"m\", r.m uses %v, want a func distinct from %v", dmm, dm)
+        t.errorf("Inside \"m\", r.m uses %v, want a func distinct from %v", dmm, dm)
     }
     if dmn == dn {
-        t.common.errorf("Inside \"m\", r.n uses %v, want a func distinct from %v", dmn, dn)
+        t.errorf("Inside \"m\", r.n uses %v, want a func distinct from %v", dmn, dn)
     }
 }
 
@@ -939,29 +939,32 @@ export function test_implicits_info(mutable t: &testing::T) {
         let mutable info = Info { implicits: ({syntax::Node: Object})::new() }
         let name = must_typecheck(test.src, nil, &info).name()
         if info.implicits.length() > 1 {
-            t.common.errorf("package %s: %d Implicits entries found", name, info.implicits.length())
+            t.errorf("package %s: %d Implicits entries found", name, info.implicits.length())
             continue
         }
         let mutable got: string = ""
         for (n, obj) in info.implicits {
-            when n is {
-                &syntax::ImportDecl => {
-                    got = "importSpec"
-                }
-                &syntax::CaseClause => {
-                    got = "caseClause"
-                }
-                &syntax::Field => {
-                    got = "field"
-                }
-                _ => {
-                    t.common.fatalf("package %s: unexpected %T", name, x)
+            {
+                let x = n
+                when x is {
+                    &syntax::ImportDecl => {
+                        got = "importSpec"
+                    }
+                    &syntax::CaseClause => {
+                        got = "caseClause"
+                    }
+                    &syntax::Field => {
+                        got = "field"
+                    }
+                    _ => {
+                        t.fatalf("package %s: unexpected %T", name, x)
+                    }
                 }
             }
             got += ": " + obj.string()
         }
         if got != test.want {
-            t.common.errorf("package %s: got %q; want %q", name, got, test.want)
+            t.errorf("package %s: got %q; want %q", name, got, test.want)
         }
     }
 }
@@ -982,7 +985,7 @@ export function test_pkg_name_of(mutable t: &testing::T) {
     conf.importer = default_importer()
     let (_, err) = conf.check("p", [f], &info)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable imports = ({string: &syntax::ImportDecl})::new()
     for d in f.decl_list {
@@ -996,20 +999,20 @@ export function test_pkg_name_of(mutable t: &testing::T) {
     for test in tests {
         let imp = imports[test.path]
         if imp == nil {
-            t.common.fatalf("invalid test case: import path %s not found", test.path)
+            t.fatalf("invalid test case: import path %s not found", test.path)
         }
         let mutable got = info.pkg_name_of(imp)
         if got == nil {
-            t.common.fatalf("import %s: package name not found", test.path)
+            t.fatalf("import %s: package name not found", test.path)
         }
-        if got.object.name() != test.want {
-            t.common.errorf("import %s: got %s; want %s", test.path, got.object.name(), test.want)
+        if got.name() != test.want {
+            t.errorf("import %s: got %s; want %s", test.path, got.name(), test.want)
         }
     }
     {
         let mutable got = info.pkg_name_of(&syntax::ImportDecl {})
         if got != nil {
-            t.common.errorf("got %s for non-existing import declaration", got.object.name())
+            t.errorf("got %s for non-existing import declaration", got.name())
         }
     }
 }
@@ -1092,7 +1095,7 @@ export function test_predicates_info(mutable t: &testing::T) {
             }
         }
         if got != test.pred {
-            t.common.errorf("package %s: got %s; want %s", name, got, test.pred)
+            t.errorf("package %s: got %s; want %s", name, got, test.pred)
         }
     }
 }
@@ -1126,7 +1129,7 @@ export function test_scopes_info(mutable t: &testing::T) {
         let mutable info = Info { scopes: ({syntax::Node: &Scope})::new() }
         let name = must_typecheck(test.src, nil, &info).name()
         if info.scopes.length() != test.scopes.length() {
-            t.common.errorf("package %s: got %d scopes; want %d", name, info.scopes.length(), test.scopes.length())
+            t.errorf("package %s: got %d scopes; want %d", name, info.scopes.length(), test.scopes.length())
         }
         for (node, scope) in info.scopes {
             let mutable kind: string = ""
@@ -1164,7 +1167,7 @@ export function test_scopes_info(mutable t: &testing::T) {
             }
             let desc = kind + ":" + strings::join(scope.names(), " ")
             if not slices::contains(test.scopes, desc) {
-                t.common.errorf("package %s: no matching scope found for %s", name, desc)
+                t.errorf("package %s: no matching scope found for %s", name, desc)
             }
         }
     }
@@ -1179,13 +1182,13 @@ export function test_init_order_info(mutable t: &testing::T) {
         let mutable info = Info {}
         let name = must_typecheck(test.src, nil, &info).name()
         if info.init_order.length() != test.inits.length() {
-            t.common.errorf("package %s: got %d initializers; want %d", name, info.init_order.length(), test.inits.length())
+            t.errorf("package %s: got %d initializers; want %d", name, info.init_order.length(), test.inits.length())
             continue
         }
         for (i, want) in test.inits {
             let got = info.init_order[i].string()
             if got != want {
-                t.common.errorf("package %s, init %d: got %s; want %s", name, i, got, want)
+                t.errorf("package %s, init %d: got %s; want %s", name, i, got, want)
                 continue
             }
         }
@@ -1200,13 +1203,13 @@ export function test_multi_file_init_order(mutable t: &testing::T) {
         {
             let (_, err) = (&Config {}).check("main", test.files, &info)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let got = fmt::sprint(info.init_order)
             if got != test.want {
-                t.common.fatalf("got %s; want %s", got, test.want)
+                t.fatalf("got %s; want %s", got, test.want)
             }
         }
     }
@@ -1222,21 +1225,21 @@ export function test_files(mutable t: &testing::T) {
         {
             let err = check.files([must_parse(src)])
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }
     let mutable vars: [string] = nil
     for init in info.init_order {
         for v in init.lhs {
-            vars = vars.appending(v.object.name())
+            vars = vars.appending(v.name())
         }
     }
     {
         let got = fmt::sprint(vars)
         let want = "[x y]"
         if got != want {
-            t.common.errorf("InitOrder == %s, want %s", got, want)
+            t.errorf("InitOrder == %s, want %s", got, want)
         }
     }
 }
@@ -1264,33 +1267,33 @@ export function test_selection(mutable t: &testing::T) {
     const LIB_SRC = "\npackage lib\ntype T float64\nconst C T = 3\nvar V T\nfunc F() {}\nfunc (T) M() {}\n"
     const MAIN_SRC = "\npackage main\nimport \"lib\"\n\ntype A struct {\n\t*B\n\tC\n}\n\ntype B struct {\n\tb int\n}\n\nfunc (B) f(int)\n\ntype C struct {\n\tc int\n}\n\ntype G[P any] struct {\n\tp P\n}\n\nfunc (G[P]) m(P) {}\n\nvar Inst G[int]\n\nfunc (C) g()\nfunc (*C) h()\n\nfunc main() {\n\t// qualified identifiers\n\tvar _ lib.T\n\t_ = lib.C\n\t_ = lib.F\n\t_ = lib.V\n\t_ = lib.T.M\n\n\t// fields\n\t_ = A{}.B\n\t_ = new(A).B\n\n\t_ = A{}.C\n\t_ = new(A).C\n\n\t_ = A{}.b\n\t_ = new(A).b\n\n\t_ = A{}.c\n\t_ = new(A).c\n\n\t_ = Inst.p\n\t_ = G[string]{}.p\n\n\t// methods\n\t_ = A{}.f\n\t_ = new(A).f\n\t_ = A{}.g\n\t_ = new(A).g\n\t_ = new(A).h\n\n\t_ = B{}.f\n\t_ = new(B).f\n\n\t_ = C{}.g\n\t_ = new(C).g\n\t_ = new(C).h\n\t_ = Inst.m\n\n\t// method expressions\n\t_ = A.f\n\t_ = (*A).f\n\t_ = B.f\n\t_ = (*B).f\n\t_ = G[string].m\n}"
     let want_out = {
-        "lib.T.M": ["method expr (lib.T) M(lib.T)", ".[0]"],
-        "A{}.B": ["field (main.A) B *main.B", ".[0]"],
-        "new(A).B": ["field (*main.A) B *main.B", "->[0]"],
-        "A{}.C": ["field (main.A) C main.C", ".[1]"],
-        "new(A).C": ["field (*main.A) C main.C", "->[1]"],
-        "A{}.b": ["field (main.A) b int", "->[0 0]"],
-        "new(A).b": ["field (*main.A) b int", "->[0 0]"],
-        "A{}.c": ["field (main.A) c int", ".[1 0]"],
-        "new(A).c": ["field (*main.A) c int", "->[1 0]"],
-        "Inst.p": ["field (main.G[int]) p int", ".[0]"],
-        "A{}.f": ["method (main.A) f(int)", "->[0 0]"],
-        "new(A).f": ["method (*main.A) f(int)", "->[0 0]"],
-        "A{}.g": ["method (main.A) g()", ".[1 0]"],
-        "new(A).g": ["method (*main.A) g()", "->[1 0]"],
-        "new(A).h": ["method (*main.A) h()", "->[1 1]"],
-        "B{}.f": ["method (main.B) f(int)", ".[0]"],
-        "new(B).f": ["method (*main.B) f(int)", "->[0]"],
-        "C{}.g": ["method (main.C) g()", ".[0]"],
-        "new(C).g": ["method (*main.C) g()", "->[0]"],
-        "new(C).h": ["method (*main.C) h()", "->[1]"],
-        "Inst.m": ["method (main.G[int]) m(int)", ".[0]"],
-        "A.f": ["method expr (main.A) f(main.A, int)", "->[0 0]"],
-        "(*A).f": ["method expr (*main.A) f(*main.A, int)", "->[0 0]"],
-        "B.f": ["method expr (main.B) f(main.B, int)", ".[0]"],
-        "(*B).f": ["method expr (*main.B) f(*main.B, int)", "->[0]"],
-        "G[string].m": ["method expr (main.G[string]) m(main.G[string], string)", ".[0]"],
-        "G[string]{}.p": ["field (main.G[string]) p string", ".[0]"],
+        "lib.T.M": ([string; 2]) { "method expr (lib.T) M(lib.T)", ".[0]" },
+        "A{}.B": ([string; 2]) { "field (main.A) B *main.B", ".[0]" },
+        "new(A).B": ([string; 2]) { "field (*main.A) B *main.B", "->[0]" },
+        "A{}.C": ([string; 2]) { "field (main.A) C main.C", ".[1]" },
+        "new(A).C": ([string; 2]) { "field (*main.A) C main.C", "->[1]" },
+        "A{}.b": ([string; 2]) { "field (main.A) b int", "->[0 0]" },
+        "new(A).b": ([string; 2]) { "field (*main.A) b int", "->[0 0]" },
+        "A{}.c": ([string; 2]) { "field (main.A) c int", ".[1 0]" },
+        "new(A).c": ([string; 2]) { "field (*main.A) c int", "->[1 0]" },
+        "Inst.p": ([string; 2]) { "field (main.G[int]) p int", ".[0]" },
+        "A{}.f": ([string; 2]) { "method (main.A) f(int)", "->[0 0]" },
+        "new(A).f": ([string; 2]) { "method (*main.A) f(int)", "->[0 0]" },
+        "A{}.g": ([string; 2]) { "method (main.A) g()", ".[1 0]" },
+        "new(A).g": ([string; 2]) { "method (*main.A) g()", "->[1 0]" },
+        "new(A).h": ([string; 2]) { "method (*main.A) h()", "->[1 1]" },
+        "B{}.f": ([string; 2]) { "method (main.B) f(int)", ".[0]" },
+        "new(B).f": ([string; 2]) { "method (*main.B) f(int)", "->[0]" },
+        "C{}.g": ([string; 2]) { "method (main.C) g()", ".[0]" },
+        "new(C).g": ([string; 2]) { "method (*main.C) g()", "->[0]" },
+        "new(C).h": ([string; 2]) { "method (*main.C) h()", "->[1]" },
+        "Inst.m": ([string; 2]) { "method (main.G[int]) m(int)", ".[0]" },
+        "A.f": ([string; 2]) { "method expr (main.A) f(main.A, int)", "->[0 0]" },
+        "(*A).f": ([string; 2]) { "method expr (*main.A) f(*main.A, int)", "->[0 0]" },
+        "B.f": ([string; 2]) { "method expr (main.B) f(main.B, int)", ".[0]" },
+        "(*B).f": ([string; 2]) { "method expr (*main.B) f(*main.B, int)", "->[0]" },
+        "G[string].m": ([string; 2]) { "method expr (main.G[string]) m(main.G[string], string)", ".[0]" },
+        "G[string]{}.p": ([string; 2]) { "field (main.G[string]) p string", ".[0]" },
     }
     make_pkg("lib", LIB_SRC)
     make_pkg("main", MAIN_SRC)
@@ -1303,25 +1306,25 @@ export function test_selection(mutable t: &testing::T) {
         if sel.indirect() {
             direct = "->"
         }
-        let got: [string; 2] = [sel.string(), fmt::sprintf("%s%v", direct, sel.index())]
+        let got = ([string; 2]) { sel.string(), fmt::sprintf("%s%v", direct, sel.index()) }
         let want = want_out[segment]
         if want != got {
-            t.common.errorf("%s: got %q; want %q", segment, got, want)
+            t.errorf("%s: got %q; want %q", segment, got, want)
         }
         want_out.remove(segment)
         let (mutable sig, _) = try_as<&Signature>(sel.type())
         if sel.kind() == METHOD_VAL {
-            let got = sig.recv().object.type()
+            let got = sig.recv().type()
             let want = sel.recv()
             if not identical(got, want) {
-                t.common.errorf("%s: Recv() = %s, want %s", segment, got, want)
+                t.errorf("%s: Recv() = %s, want %s", segment, got, want)
             }
         } else if sig != nil and sig.recv() != nil {
-            t.common.errorf("%s: signature has receiver %s", sig, sig.recv().object.type())
+            t.errorf("%s: signature has receiver %s", sig, sig.recv().type())
         }
     }
     for segment in want_out.keys() {
-        t.common.errorf("no syntax.Selection found with syntax %q", segment)
+        t.errorf("no syntax.Selection found with syntax %q", segment)
     }
 }
 
@@ -1342,7 +1345,7 @@ function index_for(s: string, pos: syntax::Pos) -> integer {
 export function test_issue8518(mutable t: &testing::T) {
     let mutable imports = TestImporter::new()
     let mutable conf = Config { error: function(err: Error) {
-        t.common.log(err)
+        t.log(err)
     }, importer: imports }
     let make_pkg = function(path: string, src: string) {
         (imports[path], _) = conf.check(path, [must_parse(src)], nil)
@@ -1356,7 +1359,7 @@ export function test_issue8518(mutable t: &testing::T) {
 export function test_issue59603(mutable t: &testing::T) {
     let mutable imports = TestImporter::new()
     let mutable conf = Config { error: function(err: Error) {
-        t.common.log(err)
+        t.log(err)
     }, importer: imports }
     let make_pkg = function(path: string, src: string) {
         (imports[path], _) = conf.check(path, [must_parse(src)], nil)
@@ -1374,7 +1377,7 @@ export function test_lookup_field_or_method_on_nil(mutable t: &testing::T) {
         {
             let (s, ok) = try_as<string>(p)
             if not ok or s != WANT {
-                t.common.fatalf("got %v, want %s", p, WANT)
+                t.fatalf("got %v, want %s", p, WANT)
             }
         }
     }()
@@ -1500,7 +1503,7 @@ export function test_lookup_field_or_method(mutable t: &testing::T) {
             {
                 obj = pkg.scope().lookup("x")
                 if obj == nil {
-                    t.common.errorf("%s: incorrect test case - no object a or x", test.src)
+                    t.errorf("%s: incorrect test case - no object a or x", test.src)
                     continue
                 }
             }
@@ -1508,16 +1511,16 @@ export function test_lookup_field_or_method(mutable t: &testing::T) {
         let (f, index, indirect) = lookup_field_or_method(obj.type(), obj.name() == "a", pkg, "f")
         if (f != nil) != test.found {
             if f == nil {
-                t.common.errorf("%s: got no object; want one", test.src)
+                t.errorf("%s: got no object; want one", test.src)
             } else {
-                t.common.errorf("%s: got object = %v; want none", test.src, f)
+                t.errorf("%s: got object = %v; want none", test.src, f)
             }
         }
         if not slices::equal(index, test.index) {
-            t.common.errorf("%s: got index = %v; want %v", test.src, index, test.index)
+            t.errorf("%s: got index = %v; want %v", test.src, index, test.index)
         }
         if indirect != test.indirect {
-            t.common.errorf("%s: got indirect = %v; want %v", test.src, indirect, test.indirect)
+            t.errorf("%s: got indirect = %v; want %v", test.src, indirect, test.indirect)
         }
     }
 }
@@ -1561,7 +1564,7 @@ export function test_convertible_to(mutable t: &testing::T) {
         {
             let got = convertible_to(test.v, test.t)
             if got != test.want {
-                t.common.errorf("ConvertibleTo(%v, %v) = %t, want %t", test.v, test.t, got, test.want)
+                t.errorf("ConvertibleTo(%v, %v) = %t, want %t", test.v, test.t, got, test.want)
             }
         }
     }
@@ -1581,7 +1584,7 @@ export function test_assignable_to(mutable t: &testing::T) {
         {
             let got = assignable_to(test.v, test.t)
             if got != test.want {
-                t.common.errorf("AssignableTo(%v, %v) = %t, want %t", test.v, test.t, got, test.want)
+                t.errorf("AssignableTo(%v, %v) = %t, want %t", test.v, test.t, got, test.want)
             }
         }
     }
@@ -1608,12 +1611,12 @@ export function test_identical(mutable t: &testing::T) {
         let x = pkg.scope().lookup("X")
         let y = pkg.scope().lookup("Y")
         if x == nil or y == nil {
-            t.common.fatal("test must declare both X and Y")
+            t.fatal("test must declare both X and Y")
         }
         {
             let got = identical(x.type(), y.type())
             if got != test.want {
-                t.common.errorf("Identical(%s, %s) = %t, want %t", x.type(), y.type(), got, test.want)
+                t.errorf("Identical(%s, %s) = %t, want %t", x.type(), y.type(), got, test.want)
             }
         }
     }
@@ -1624,7 +1627,7 @@ export function test_identical_issue15173(mutable t: &testing::T) {
         {
             let got = identical(test.x, test.y)
             if got != test.want {
-                t.common.errorf("Identical(%v, %v) = %t", test.x, test.y, got)
+                t.errorf("Identical(%v, %v) = %t", test.x, test.y, got)
             }
         }
     }
@@ -1646,7 +1649,7 @@ export function test_identical_unions(mutable t: &testing::T) {
         for p in parts {
             let term = tmap[p]
             if term == nil {
-                t.common.fatalf("missing term %q", p)
+                t.fatalf("missing term %q", p)
             }
             terms = terms.appending(term)
         }
@@ -1664,7 +1667,7 @@ export function test_identical_unions(mutable t: &testing::T) {
         {
             let got = identical(x, y)
             if got != test.want {
-                t.common.errorf("Identical(%v, %v) = %t", test.x, test.y, got)
+                t.errorf("Identical(%v, %v) = %t", test.x, test.y, got)
             }
         }
     }
@@ -1698,13 +1701,13 @@ export function test_issue15305(mutable t: &testing::T) {
             let (_, ok) = try_as<&syntax::CallExpr>(e)
             if ok {
                 if tv.type != typ[INT16] {
-                    t.common.errorf("CallExpr has type %v, want int16", tv.type)
+                    t.errorf("CallExpr has type %v, want int16", tv.type)
                 }
                 return
             }
         }
     }
-    t.common.errorf("CallExpr has no type")
+    t.errorf("CallExpr has no type")
 }
 
 // test_composite_lit_types verifies that Info.Types registers the correct
@@ -1726,23 +1729,23 @@ export function test_composite_lit_types(mutable t: &testing::T) {
         {
             let (_, err) = (&Config {}).check("p", [f], &Info { types: types })
             if err != nil {
-                t.common.fatalf("%s: %v", test.lit, err)
+                t.fatalf("%s: %v", test.lit, err)
             }
         }
         let cmptype = function(x: syntax::Expr, want: string) {
             let (tv, ok) = types[x]
             if not ok {
-                t.common.errorf("%s: no Types entry found", test.lit)
+                t.errorf("%s: no Types entry found", test.lit)
                 return
             }
             if tv.type == nil {
-                t.common.errorf("%s: type is nil", test.lit)
+                t.errorf("%s: type is nil", test.lit)
                 return
             }
             {
                 let got = tv.type.string()
                 if got != want {
-                    t.common.errorf("%s: got %v, want %s", test.lit, got, want)
+                    t.errorf("%s: got %v, want %s", test.lit, got, want)
                 }
             }
         }
@@ -1761,13 +1764,13 @@ export function test_object_parents(mutable t: &testing::T) {
     {
         let (_, err) = (&Config {}).check("p", [f], info)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for (ident, obj) in info.defs {
         if obj == nil {
             if ident.value != "p" {
-                t.common.errorf("%v has nil object", ident)
+                t.errorf("%v has nil object", ident)
             }
             continue
         }
@@ -1779,7 +1782,7 @@ export function test_object_parents(mutable t: &testing::T) {
                 }
             }
             &Func as obj => {
-                if (assert_as<&Signature>(obj.object.type())).recv() != nil {
+                if (assert_as<&Signature>(obj.type())).recv() != nil {
                     want_parent = false
                 }
             }
@@ -1787,10 +1790,10 @@ export function test_object_parents(mutable t: &testing::T) {
         let got_parent = obj.parent() != nil
         when {
             got_parent and not want_parent => {
-                t.common.errorf("%v: want no parent, got %s", ident, obj.parent())
+                t.errorf("%v: want no parent, got %s", ident, obj.parent())
             }
             not got_parent and want_parent => {
-                t.common.errorf("%v: no parent found", ident)
+                t.errorf("%v: no parent found", ident)
             }
         }
     }
@@ -1807,24 +1810,24 @@ export function test_failed_import(mutable t: &testing::T) {
         let mutable errcount = 0
         let mutable conf = Config { error: function(err: Error) {
             if errcount > 0 or not strings::contains(err.error(), "could not import") {
-                t.common.errorf("for %s importer, got unexpected error: %v", compiler, err)
+                t.errorf("for %s importer, got unexpected error: %v", compiler, err)
             }
             errcount += 1
         } }
         let info = &Info { uses: ({&syntax::Name: Object})::new() }
         let (mutable pkg, _) = conf.check("p", files, info)
         if pkg == nil {
-            t.common.errorf("for %s importer, type-checking failed to return a package", compiler)
+            t.errorf("for %s importer, type-checking failed to return a package", compiler)
             continue
         }
         let imports = pkg.imports()
         if imports.length() != 1 {
-            t.common.errorf("for %s importer, got %d imports, want 1", compiler, imports.length())
+            t.errorf("for %s importer, got %d imports, want 1", compiler, imports.length())
             continue
         }
         let mutable imp = imports[0]
         if imp.name() != "foo" {
-            t.common.errorf("for %s importer, got %q, want \"foo\"", compiler, imp.name())
+            t.errorf("for %s importer, got %q, want \"foo\"", compiler, imp.name())
             continue
         }
         for (ident, obj) in info.uses {
@@ -1833,10 +1836,10 @@ export function test_failed_import(mutable t: &testing::T) {
                     let (mutable obj, ok) = try_as<&PkgName>(obj)
                     if ok {
                         if obj.imported() != imp {
-                            t.common.errorf("%s resolved to %v; want %v", ident.value, obj.imported(), imp)
+                            t.errorf("%s resolved to %v; want %v", ident.value, obj.imported(), imp)
                         }
                     } else {
-                        t.common.errorf("%s resolved to %v; want package name", ident.value, obj)
+                        t.errorf("%s resolved to %v; want package name", ident.value, obj)
                     }
                 }
             }
@@ -1852,17 +1855,17 @@ export function test_instantiate(mutable t: &testing::T) {
     {
         let n = t_1.type_params().len()
         if n != 1 {
-            t.common.fatalf("expected 1 type parameter; found %d", n)
+            t.fatalf("expected 1 type parameter; found %d", n)
         }
     }
     let (res, err) = instantiate(nil, t_1, [typ[INT]], false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let p = (assert_as<&Pointer>(res.underlying())).elem()
         if p != res {
-            t.common.fatalf("unexpected result type: %s points to %s", res, p)
+            t.fatalf("unexpected result type: %s points to %s", res, p)
         }
     }
 }
@@ -1891,7 +1894,7 @@ export function test_instantiate_concurrent(mutable t: &testing::T) {
         }
         wg.wait()
         if counts[0] != counts[1] {
-            t.common.errorf("mismatching method counts for %s: %d vs %d", inst, counts[0], counts[1])
+            t.errorf("mismatching method counts for %s: %d vs %d", inst, counts[0], counts[1])
             continue
         }
         {
@@ -1901,7 +1904,7 @@ export function test_instantiate_concurrent(mutable t: &testing::T) {
                     let m0 = methods[0][i]
                     let m1 = methods[1][i]
                     if m0 != m1 {
-                        t.common.errorf("mismatching methods for %s: %s vs %s", inst, m0, m1)
+                        t.errorf("mismatching methods for %s: %s vs %s", inst, m0, m1)
                     }
                 }
                 i += 1
@@ -1915,13 +1918,13 @@ export function test_instantiate_concurrent(mutable t: &testing::T) {
         wg.add(1)
         concurrently { function() {
             defer wg.done()
-            let mutable sig = assert_as<&Signature>(named.method(0).object.type())
+            let mutable sig = assert_as<&Signature>(named.method(0).type())
             bounds[i] = sig.type_params().at(0).underlying().string()
         }() }
     }
     wg.wait()
     if bounds[0] != bounds[1] or bounds[0] != "interface{~*int}" {
-        t.common.errorf("mismatching bounds for GI.M: %s vs %s", bounds[0], bounds[1])
+        t.errorf("mismatching bounds for GI.M: %s vs %s", bounds[0], bounds[1])
     }
 }
 
@@ -1933,14 +1936,14 @@ export function test_instantiate_errors(mutable t: &testing::T) {
         let t_1 = assert_as<&Named>(pkg.scope().lookup("T").type())
         let (_, err) = instantiate(nil, t_1, test.targs, true)
         if err == nil {
-            t.common.fatalf("Instantiate(%v, %v) returned nil error, want non-nil", t_1, test.targs)
+            t.fatalf("Instantiate(%v, %v) returned nil error, want non-nil", t_1, test.targs)
         }
         let (arg_err, ok) = errors::as_type<&ArgumentError>(err)
         if not ok {
-            t.common.fatalf("Instantiate(%v, %v): error is not an *ArgumentError", t_1, test.targs)
+            t.fatalf("Instantiate(%v, %v): error is not an *ArgumentError", t_1, test.targs)
         }
         if arg_err.index != test.want_at {
-            t.common.errorf("Instantiate(%v, %v): error at index %d, want index %d", t_1, test.targs, arg_err.index, test.want_at)
+            t.errorf("Instantiate(%v, %v): error at index %d, want index %d", t_1, test.targs, arg_err.index, test.want_at)
         }
     }
 }
@@ -1949,10 +1952,10 @@ export function test_argument_error_unwrapping(mutable t: &testing::T) {
     let err: Error = &ArgumentError { index: 1, err: ErrorValue { msg: "test" } }
     let (e, ok) = errors::as_type<ErrorValue>(err)
     if not ok {
-        t.common.fatalf("error %v does not wrap types.Error", err)
+        t.fatalf("error %v does not wrap types.Error", err)
     }
     if e.msg != "test" {
-        t.common.errorf("e.Msg = %q, want %q", e.msg, "test")
+        t.errorf("e.Msg = %q, want %q", e.msg, "test")
     }
 }
 
@@ -1964,7 +1967,7 @@ export function test_instance_identity(mutable t: &testing::T) {
         let name = f.pkg_name.value
         let (pkg, err) = conf.check(name, [f], nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         imports[name] = pkg
     }
@@ -1974,7 +1977,7 @@ export function test_instance_identity(mutable t: &testing::T) {
     let a = imports["a"].scope().lookup("A")
     let b = imports["b"].scope().lookup("B")
     if not identical(a.type(), b.type()) {
-        t.common.errorf("mismatching types: a.A: %s, b.B: %s", a.type(), b.type())
+        t.errorf("mismatching types: a.A: %s, b.B: %s", a.type(), b.type())
     }
 }
 
@@ -1986,7 +1989,7 @@ export function test_instantiated_objects(mutable t: &testing::T) {
     let mutable conf = Config {}
     let (mutable pkg, err) = conf.check(f.pkg_name.value, [f], info)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let lookup = function(name: string) -> Type {
         return pkg.scope().lookup(name).type()
@@ -1996,9 +1999,9 @@ export function test_instantiated_objects(mutable t: &testing::T) {
         struct { name: string, obj: types2::Object } { name: "field", obj: (assert_as<&Struct>(lookup("t").underlying())).field(0) },
         struct { name: string, obj: types2::Object } { name: "field", obj: (assert_as<&Struct>(fn_scope.lookup("r").type().underlying())).field(0) },
         struct { name: string, obj: types2::Object } { name: "concreteMethod", obj: (assert_as<&Named>(lookup("t"))).method(0) },
-        struct { name: string, obj: types2::Object } { name: "recv", obj: (assert_as<&Signature>((assert_as<&Named>(lookup("t"))).method(0).object.type())).recv() },
-        struct { name: string, obj: types2::Object } { name: "mParam", obj: (assert_as<&Signature>((assert_as<&Named>(lookup("t"))).method(0).object.type())).params().at(0) },
-        struct { name: string, obj: types2::Object } { name: "mResult", obj: (assert_as<&Signature>((assert_as<&Named>(lookup("t"))).method(0).object.type())).results().at(0) },
+        struct { name: string, obj: types2::Object } { name: "recv", obj: (assert_as<&Signature>((assert_as<&Named>(lookup("t"))).method(0).type())).recv() },
+        struct { name: string, obj: types2::Object } { name: "mParam", obj: (assert_as<&Signature>((assert_as<&Named>(lookup("t"))).method(0).type())).params().at(0) },
+        struct { name: string, obj: types2::Object } { name: "mResult", obj: (assert_as<&Signature>((assert_as<&Named>(lookup("t"))).method(0).type())).results().at(0) },
         struct { name: string, obj: types2::Object } { name: "interfaceMethod", obj: (assert_as<&Interface>(lookup("i").underlying())).method(0) },
         struct { name: string, obj: types2::Object } { name: "ftParam", obj: (assert_as<&Signature>(lookup("ft").underlying())).params().at(0) },
         struct { name: string, obj: types2::Object } { name: "ftResult", obj: (assert_as<&Signature>(lookup("ft").underlying())).results().at(0) },
@@ -2020,37 +2023,37 @@ export function test_instantiated_objects(mutable t: &testing::T) {
             {
                 let got = idents[test.name].length()
                 if got != 1 {
-                    t.common.fatalf("found %d identifiers named %s, want 1", got, test.name)
+                    t.fatalf("found %d identifiers named %s, want 1", got, test.name)
                 }
             }
             let ident = idents[test.name][0]
             let def = info.defs[ident]
             if def == test.obj {
-                t.common.fatalf("info.Defs[%s] contains the test object", test.name)
+                t.fatalf("info.Defs[%s] contains the test object", test.name)
             }
             {
                 let orig = origin_object(test.obj)
                 if def != orig {
-                    t.common.errorf("info.Defs[%s] does not match obj.Origin()", test.name)
+                    t.errorf("info.Defs[%s] does not match obj.Origin()", test.name)
                 }
             }
             if def.pkg() != test.obj.pkg() {
-                t.common.errorf("Pkg() = %v, want %v", def.pkg(), test.obj.pkg())
+                t.errorf("Pkg() = %v, want %v", def.pkg(), test.obj.pkg())
             }
             if def.name() != test.obj.name() {
-                t.common.errorf("Name() = %v, want %v", def.name(), test.obj.name())
+                t.errorf("Name() = %v, want %v", def.name(), test.obj.name())
             }
             if def.pos() != test.obj.pos() {
-                t.common.errorf("Pos() = %v, want %v", def.pos(), test.obj.pos())
+                t.errorf("Pos() = %v, want %v", def.pos(), test.obj.pos())
             }
             if def.parent() != test.obj.parent() {
-                t.common.fatalf("Parent() = %v, want %v", def.parent(), test.obj.parent())
+                t.fatalf("Parent() = %v, want %v", def.parent(), test.obj.parent())
             }
             if def.exported() != test.obj.exported() {
-                t.common.fatalf("Exported() = %v, want %v", def.exported(), test.obj.exported())
+                t.fatalf("Exported() = %v, want %v", def.exported(), test.obj.exported())
             }
             if def.id() != test.obj.id() {
-                t.common.fatalf("Id() = %v, want %v", def.id(), test.obj.id())
+                t.fatalf("Id() = %v, want %v", def.id(), test.obj.id())
             }
         })
     }
@@ -2122,7 +2125,7 @@ export function test_implements(mutable t: &testing::T) {
         {
             let got = implements(test.v, test.t)
             if got != test.want {
-                t.common.errorf("Implements(%s, %s) = %t, want %t", test.v, test.t, got, test.want)
+                t.errorf("Implements(%s, %s) = %t, want %t", test.v, test.t, got, test.want)
             }
         }
         let v = test.t
@@ -2137,7 +2140,7 @@ export function test_implements(mutable t: &testing::T) {
         {
             let got = assertable_to(v, t_1)
             if got != want {
-                t.common.errorf("AssertableTo(%s, %s) = %t, want %t", v, t_1, got, want)
+                t.errorf("AssertableTo(%s, %s) = %t, want %t", v, t_1, got, want)
             }
         }
     }
@@ -2152,12 +2155,12 @@ export function test_missing_method_alternative(mutable t: &testing::T) {
     }
     let (method, wrong_type) = lookup("V0")
     if method != nil or wrong_type {
-        t.common.fatalf("V0: got method = %v, wrongType = %v", method, wrong_type)
+        t.fatalf("V0: got method = %v, wrongType = %v", method, wrong_type)
     }
     let check_missing_method = function(tname: string, report_wrong_type: boolean) {
         let (mutable method, wrong_type) = lookup(tname)
-        if method == nil or method.object.name() != "m" or wrong_type != report_wrong_type {
-            t.common.fatalf("%s: got method = %v, wrongType = %v", tname, method, wrong_type)
+        if method == nil or method.name() != "m" or wrong_type != report_wrong_type {
+            t.fatalf("%s: got method = %v, wrongType = %v", tname, method, wrong_type)
         }
     }
     check_missing_method("V1", false)
@@ -2172,13 +2175,13 @@ export function test_error_url(mutable t: &testing::T) {
     const SRC1 = "\npackage p\nvar _ T\n"
     let (_, mutable err) = typecheck(SRC1, &conf, nil)
     if err == nil or not strings::has_suffix(err.error(), " [go.dev/e/UndeclaredName]") {
-        t.common.errorf("src1: unexpected error: got %v", err)
+        t.errorf("src1: unexpected error: got %v", err)
     }
     // test case for a multi-line error
     const SRC2 = "\npackage p\nfunc f() int { return 0 }\nvar _ = f(1, 2)\n"
     (_, err) = typecheck(SRC2, &conf, nil)
     if err == nil or not strings::contains(err.error(), " [go.dev/e/WrongArgCount]\n") {
-        t.common.errorf("src1: unexpected error: got %v", err)
+        t.errorf("src1: unexpected error: got %v", err)
     }
 }
 
@@ -2188,7 +2191,7 @@ export function test_module_version(mutable t: &testing::T) {
         let mutable conf = Config { go_version: v }
         let mutable pkg = must_typecheck("package p", &conf, nil)
         if pkg.go_version() != conf.go_version {
-            t.common.errorf("got %s; want %s", pkg.go_version(), conf.go_version)
+            t.errorf("got %s; want %s", pkg.go_version(), conf.go_version)
         }
     }
 }
@@ -2249,12 +2252,12 @@ export function test_file_versions(mutable t: &testing::T) {
         for v in info.file_versions.values() {
             let want = test.want_version
             if v != want {
-                t.common.errorf("%q: unexpected file version: got %v, want %v", src, v, want)
+                t.errorf("%q: unexpected file version: got %v, want %v", src, v, want)
             }
             n += 1
         }
         if n != 1 {
-            t.common.errorf("%q: incorrect number of map entries: got %d", src, n)
+            t.errorf("%q: incorrect number of map entries: got %d", src, n)
         }
     }
 }
@@ -2276,7 +2279,7 @@ export function test_too_new(mutable t: &testing::T) {
         typecheck(src, &conf, info)
         let got = fmt::sprint(errs)
         if not strings::contains(got, test.want_err) {
-            t.common.errorf("%q: unexpected error: got %q, want substring %q", src, got, test.want_err)
+            t.errorf("%q: unexpected error: got %q, want substring %q", src, got, test.want_err)
         }
         let mutable got_objs: [string] = nil
         for (id, obj) in info.defs {
@@ -2287,7 +2290,7 @@ export function test_too_new(mutable t: &testing::T) {
         }
         let want_objs = "f:*types.Func"
         if not strings::contains(fmt::sprint(got_objs), want_objs) {
-            t.common.errorf("%q: got %s, want substring %q", src, got_objs, want_objs)
+            t.errorf("%q: got %s, want substring %q", src, got_objs, want_objs)
         }
     }
 }
@@ -2300,7 +2303,7 @@ export function test_unalias_too_soon_in_cycle(mutable t: &testing::T) {
     let got = unalias(b.type()).string()
     let want = "a.T[a.A]"
     if got != want {
-        t.common.errorf("Unalias(type B = T[A]) = %q, want %q", got, want)
+        t.errorf("Unalias(type B = T[A]) = %q, want %q", got, want)
     }
 }
 
@@ -2311,7 +2314,7 @@ export function test_alias_rhs(mutable t: &testing::T) {
     let got = (assert_as<&Alias>(a.type())).rhs().string()
     let want = "p.B"
     if got != want {
-        t.common.errorf("A.Rhs = %s, want %s", got, want)
+        t.errorf("A.Rhs = %s, want %s", got, want)
     }
 }
 
@@ -2331,7 +2334,7 @@ export function test_version_without_pos(mutable t: &testing::T) {
     let got = fmt::sprint(err)
     let want = "range over s (variable of type func(func() bool)): requires go1.23"
     if not strings::contains(got, want) {
-        t.common.errorf("check error was %q, want substring %q", got, want)
+        t.errorf("check error was %q, want substring %q", got, want)
     }
 }
 
@@ -2343,7 +2346,7 @@ export function test_var_kind(mutable t: &testing::T) {
     {
         let err = check.files([f])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable got: [string] = nil
@@ -2351,7 +2354,7 @@ export function test_var_kind(mutable t: &testing::T) {
         {
             let (mutable v, ok) = try_as<&Var>(obj)
             if ok {
-                got = got.appending(fmt::sprintf("%s: %v", v.object.name(), v.kind()))
+                got = got.appending(fmt::sprintf("%s: %v", v.name(), v.kind()))
             }
         }
     }
@@ -2361,7 +2364,7 @@ export function test_var_kind(mutable t: &testing::T) {
         "param: ParamVar", "recv: RecvVar", "result: ResultVar"
     ]
     if not slices::equal(got, want) {
-        t.common.errorf("got:\n%s\nwant:\n%s", got, want)
+        t.errorf("got:\n%s\nwant:\n%s", got, want)
     }
 }
 
@@ -2374,13 +2377,13 @@ export function test_issue79657(mutable t: &testing::T) {
             let mutable recv = (assert_as<&Signature>(inst.type)).recv()
             if recv != nil {
                 {
-                    let got = recv.object.type().string()
+                    let got = recv.type().string()
                     if got != want {
-                        t.common.errorf("instance %v has receiver type %s, want %s", inst, got, want)
+                        t.errorf("instance %v has receiver type %s, want %s", inst, got, want)
                     }
                 }
             } else {
-                t.common.errorf("instance %v has no receiver", inst)
+                t.errorf("instance %v has no receiver", inst)
             }
         }
     }
@@ -2389,7 +2392,7 @@ export function test_issue79657(mutable t: &testing::T) {
     for (id, inst) in info.instances {
         when id.value is {
             "M" => {
-                t.common.errorf("unexpected instance %v", inst)
+                t.errorf("unexpected instance %v", inst)
             }
             "N" => {
                 n += 1
@@ -2402,9 +2405,9 @@ export function test_issue79657(mutable t: &testing::T) {
         }
     }
     if n != 2 {
-        t.common.errorf("found %d instances of N, want 2", n)
+        t.errorf("found %d instances of N, want 2", n)
     }
     if l != 2 {
-        t.common.errorf("found %d instances of L, want 2", l)
+        t.errorf("found %d instances of L, want 2", l)
     }
 }

@@ -42,7 +42,7 @@ export function test_type_by_extension(mutable t: &testing::T) {
     for (ext, want) in type_tests {
         let val = type_by_extension(ext)
         if val != want {
-            t.common.errorf("TypeByExtension(%q) = %q, want %q", ext, val, want)
+            t.errorf("TypeByExtension(%q) = %q, want %q", ext, val, want)
         }
     }
 }
@@ -59,7 +59,7 @@ export function test_type_by_extension_local_data(mutable t: &testing::T) {
     for (ext, want) in tests {
         let val = type_by_extension(ext)
         if val != want {
-            t.common.errorf("TypeByExtension(%q) = %q, want %q", ext, val, want)
+            t.errorf("TypeByExtension(%q) = %q, want %q", ext, val, want)
         }
     }
 }
@@ -76,19 +76,19 @@ export function test_type_by_extension_case(mutable t: &testing::T) {
     {
         let got = type_by_extension(".tesT")
         if got != CUSTOM {
-            t.common.fatalf("for .tesT, got %q; want %q", got, CUSTOM)
+            t.fatalf("for .tesT, got %q; want %q", got, CUSTOM)
         }
     }
     {
         let got = type_by_extension(".TEST")
         if got != CAPS {
-            t.common.fatalf("for .TEST, got %q; want %s", got, CAPS)
+            t.fatalf("for .TEST, got %q; want %s", got, CAPS)
         }
     }
     {
         let got = type_by_extension(".TesT")
         if got != CUSTOM {
-            t.common.fatalf("for .TesT, got %q; want %q", got, CUSTOM)
+            t.fatalf("for .TesT, got %q; want %q", got, CUSTOM)
         }
     }
 }
@@ -107,19 +107,19 @@ export function test_add_extension_type_text_mime_with_params_default_charset(mu
     {
         let err = add_extension_type(EXT, IN)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let got = type_by_extension(EXT)
     if got == "" {
-        t.common.fatal("TypeByExtension: got empty string; want non-empty formatted text/* with default charset")
+        t.fatal("TypeByExtension: got empty string; want non-empty formatted text/* with default charset")
     }
     const WANT_SUBSTR = "charset=utf-8"
     if not strings::contains(got, WANT_SUBSTR) {
-        t.common.fatalf("TypeByExtension(%q) = %q; want substring %q", EXT, got, WANT_SUBSTR)
+        t.fatalf("TypeByExtension(%q) = %q; want substring %q", EXT, got, WANT_SUBSTR)
     }
     if not strings::has_prefix(got, "text/x-reg") {
-        t.common.fatalf("TypeByExtension(%q) = %q; want prefix text/x-reg", EXT, got)
+        t.fatalf("TypeByExtension(%q) = %q; want prefix text/x-reg", EXT, got)
     }
 }
 
@@ -140,29 +140,29 @@ export function test_extensions_by_type(mutable t: &testing::T) {
             continue
         }
         if err != nil {
-            t.common.errorf("ExtensionsByType(%q) error: %v", tt.typ, err)
+            t.errorf("ExtensionsByType(%q) error: %v", tt.typ, err)
             continue
         }
         if tt.want_err != "" {
-            t.common.errorf("ExtensionsByType(%q) = %q, %v; want error substring %q", tt.typ, got, err, tt.want_err)
+            t.errorf("ExtensionsByType(%q) = %q, %v; want error substring %q", tt.typ, got, err, tt.want_err)
             continue
         }
         if not slices::equal(got, tt.want) {
-            t.common.errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want)
+            t.errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want)
         }
     }
 }
 
 export function test_lookup_mallocs(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan; see #70079")
+        t.skip("test allocates more with -asan; see #70079")
     }
     let n = testing::allocs_per_run(10000, function() {
         type_by_extension(".html")
         type_by_extension(".HtML")
     })
     if n > 0 {
-        t.common.errorf("allocs = %v; want 0", n)
+        t.errorf("allocs = %v; want 0", n)
     }
 }
 
@@ -190,7 +190,7 @@ export function benchmark_extensions_by_type(mutable b: &testing::B) {
                     {
                         let (_, err) = extensions_by_type(typ)
                         if err != nil {
-                            b.common.fatal(err)
+                            b.fatal(err)
                         }
                     }
                 }
@@ -256,11 +256,11 @@ export function test_extensions_by_type2(mutable t: &testing::T) {
     for tt in tests {
         let (got, err) = extensions_by_type(tt.typ)
         if err != nil {
-            t.common.errorf("ExtensionsByType(%q): %v", tt.typ, err)
+            t.errorf("ExtensionsByType(%q): %v", tt.typ, err)
             continue
         }
         if not slices::equal(got, tt.want) {
-            t.common.errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want)
+            t.errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want)
         }
     }
 }

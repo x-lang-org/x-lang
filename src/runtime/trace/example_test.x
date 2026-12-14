@@ -9,7 +9,9 @@ import fmt
 import log
 import os
 import runtime.trace
+import unsafe as _
 
+//go:linkname example runtime/trace.Example
 // example demonstrates the use of the trace package to trace
 // the execution of a Go program. The trace output will be
 // written to the file trace.out
@@ -36,6 +38,7 @@ export function example() {
     run_my_program()
 }
 
+//go:linkname run_my_program runtime/trace.RunMyProgram
 export function run_my_program() {
     fmt::printf("this function will be traced")
 }

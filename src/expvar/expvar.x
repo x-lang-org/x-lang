@@ -42,7 +42,7 @@ export interface Var {
 }
 
 interface JsonVar {
-    function append_json(b: [byte]) -> [byte]
+    private function append_json(b: [byte]) -> [byte]
 }
 
 // Int is a 64-bit integer variable that satisfies the `Var` interface.
@@ -147,15 +147,18 @@ function (mutable v: &Map).append_json_may_expand(mutable b: [byte], expand: boo
         first = false
         b = append_json_quote(b, kv.key)
         b = b.appending_all([':', ' '])
-        when kv.value is {
-            nil => {
-                b = b.extend("null")
-            }
-            JsonVar as v => {
-                b = v.append_json(b)
-            }
-            _ => {
-                b = b.extend(v.string())
+        {
+            let v = kv.value
+            when v is {
+                nil => {
+                    b = b.extend("null")
+                }
+                JsonVar as v => {
+                    b = v.append_json(b)
+                }
+                _ => {
+                    b = b.extend(v.string())
+                }
             }
         }
     })
@@ -305,7 +308,7 @@ export function (f: Func).string() -> string {
 }
 
 // All published variables.
-let mutable vars = Map {}
+let mutable vars: Map
 
 // publish declares a named exported variable. This should be called from a
 // package's init function when it creates its Vars. If the name is already

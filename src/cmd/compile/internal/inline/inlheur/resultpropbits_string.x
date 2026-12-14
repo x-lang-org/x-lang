@@ -19,11 +19,11 @@ function _() {
     _ = x[RESULT_ALWAYS_SAME_INLINABLE_FUNC - 32]
 }
 
-let result_prop_bits_value: [uint64; 6] = [0x0, 0x2, 0x4, 0x8, 0x10, 0x20]
+let result_prop_bits_value = ([uint64; 6]) { 0x0, 0x2, 0x4, 0x8, 0x10, 0x20 }
 
 const RESULT_PROP_BITS_NAME = "ResultNoInfoResultIsAllocatedMemResultIsConcreteTypeConvertedToInterfaceResultAlwaysSameConstantResultAlwaysSameFuncResultAlwaysSameInlinableFunc"
 
-let result_prop_bits_index: [byte; 7] = [0, 12, 32, 72, 96, 116, 145]
+let result_prop_bits_index = ([byte; 7]) { 0, 12, 32, 72, 96, 116, 145 }
 
 export function (i: ResultPropBits).string() -> string {
     let mutable b = bytes::Buffer {}

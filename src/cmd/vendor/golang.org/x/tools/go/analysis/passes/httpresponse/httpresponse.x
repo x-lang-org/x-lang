@@ -89,7 +89,7 @@ function is_http_func_or_method_on_client(info: &types::Info, expr: &ast::CallEx
         return false
     }
     let error_type = types::universe.lookup("error").type()
-    if not types::identical(res.at(1).object.type(), error_type) {
+    if not types::identical(res.at(1).type(), error_type) {
         return false
     }
     let typ = info.types[fun.x].type

@@ -29,7 +29,7 @@ import cmd.internal.script
 import cmd.internal.script.scripttest
 import "golang.org/x/telemetry/counter/countertest"
 
-let test_sum = flag::string("testsum", "", "may be tidy, listm, or listall. If set, TestScript generates a go.sum file at the beginning of each test and updates test files if they pass.")
+let test_sum = flag::string_val("testsum", "", "may be tidy, listm, or listall. If set, TestScript generates a go.sum file at the beginning of each test and updates test files if they pass.")
 
 // test_script runs the tests in testdata/script/*.txt.
 export function test_script(mutable t: &testing::T) {
@@ -37,24 +37,24 @@ export function test_script(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::skip_if_short_and_slow(t)
     if testing::short() and runtime::GOOS == "plan9" {
-        t.common.skipf("skipping test in -short mode on %s", runtime::GOOS)
+        t.skipf("skipping test in -short mode on %s", runtime::GOOS)
     }
     let (mutable srv, mutable err) = vcstest::new_server()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         {
             let err = srv.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     })
     let mutable cert_file: string = ""
     (cert_file, err) = srv.write_certificate_file()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     start_proxy()
     let mutable ctx = context::background()
@@ -72,13 +72,13 @@ export function test_script(mutable t: &testing::T) {
             timeout -= 2 * grace_period
             let mutable cancel: context::CancelFunc = nil
             (ctx, cancel) = context::with_timeout(ctx, timeout)
-            t.common.cleanup(cancel)
+            t.cleanup(cancel)
         }
     }
     let mutable env: [string] = nil
     (env, err) = script_env(srv, cert_file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let engine = &script::Engine { conds: script_conditions(t), cmds: script_commands(quit_signal(), grace_period), quiet: not testing::verbose() }
     t.run("README", function(mutable t: &testing::T) {
@@ -88,7 +88,7 @@ export function test_script(mutable t: &testing::T) {
     let mutable files: [string] = nil
     (files, err) = filepath::glob("testdata/script/*.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
         let name = strings::trim_suffix(filepath::base(file), ".txt")
@@ -97,7 +97,7 @@ export function test_script(mutable t: &testing::T) {
             start_proxy()
             let (workdir, mutable err) = os::mkdir_temp(test_tmp_dir, name)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not (*test_work) {
                 defer remove_all(workdir)
@@ -105,34 +105,34 @@ export function test_script(mutable t: &testing::T) {
             let mutable s: &script::State = nil
             (s, err) = script::new_state(tb_context(ctx, t), workdir, env)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable a: &txtar::Archive = nil
             (a, err) = txtar::parse_file(file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let telemetry_dir = init_script_dirs(t, s)
             {
                 let err = s.extract_files(a)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
-            t.common.log(time::now().utc().format(time::RFC3339))
+            t.log(time::now().utc().format(time::RFC3339))
             let (work, _) = s.lookup_env("WORK")
-            t.common.logf("$WORK=%s", work)
+            t.logf("$WORK=%s", work)
             if *test_sum != "" {
                 if update_sum(t, engine, s, a) {
                     defer function() {
-                        if t.common.failed() {
+                        if t.failed() {
                             return
                         }
                         let data = txtar::format(a)
                         {
                             let err = os::write_file(file, data, 0o666)
                             if err != nil {
-                                t.common.errorf("rewriting test file: %v", err)
+                                t.errorf("rewriting test file: %v", err)
                             }
                         }
                     }()
@@ -321,7 +321,7 @@ function read_counters(mutable t: &testing::T, telemetry_dir: string) -> {string
         if os::is_not_exist(err) {
             return nil
         }
-        t.common.fatalf("reading telemetry local dir: %v", err)
+        t.fatalf("reading telemetry local dir: %v", err)
     }
     let mutable totals = ({string: uint64})::new()
     for dirent in dirents {
@@ -330,7 +330,7 @@ function read_counters(mutable t: &testing::T, telemetry_dir: string) -> {string
         }
         let (counters, _, err) = countertest::read_file(filepath::join(local_dir, dirent.name()))
         if err != nil {
-            t.common.fatalf("reading counter file: %v", err)
+            t.fatalf("reading counter file: %v", err)
         }
         for (k, v) in counters {
             totals[k] += v
@@ -345,7 +345,7 @@ function check_counters(mutable t: &testing::T, telemetry_dir: string) {
         let (_, ok) = script_go_invoked.load(t as testing::TB)
         if ok {
             if not DISABLED_ON_PLATFORM and counters.length() == 0 {
-                t.common.fatal("go was invoked but no counters were incremented")
+                t.fatal("go was invoked but no counters were incremented")
             }
         }
     }

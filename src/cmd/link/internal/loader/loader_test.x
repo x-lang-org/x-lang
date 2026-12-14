@@ -40,19 +40,19 @@ export function test_add_materialized_symbol(mutable t: &testing::T) {
     let ts3 = add_dummy_obj_sym(t, ldr, or_else, "type:string")
     let es1 = ldr.lookup_or_create_sym("extnew1", 0)
     if es1 == 0 {
-        t.common.fatalf("LookupOrCreateSym failed for extnew1")
+        t.fatalf("LookupOrCreateSym failed for extnew1")
     }
     let es1x = ldr.lookup_or_create_sym("extnew1", 0)
     if es1x != es1 {
-        t.common.fatalf("LookupOrCreateSym lookup: expected %d got %d for second lookup", es1, es1x)
+        t.fatalf("LookupOrCreateSym lookup: expected %d got %d for second lookup", es1, es1x)
     }
     let es2 = ldr.lookup_or_create_sym("go:info.type.uint8", 0)
     if es2 == 0 {
-        t.common.fatalf("LookupOrCreateSym failed for go.info.type.uint8")
+        t.fatalf("LookupOrCreateSym failed for go.info.type.uint8")
     }
     let es3 = ldr.create_static_sym("")
     if es3 == 0 {
-        t.common.fatalf("CreateStaticSym failed for nameless sym")
+        t.fatalf("CreateStaticSym failed for nameless sym")
     }
     let mutable sb1 = ldr.make_symbol_updater(es1)
     let mutable sb2 = ldr.make_symbol_updater(es2)
@@ -66,45 +66,45 @@ export function test_add_materialized_symbol(mutable t: &testing::T) {
     }
     let mutable es3typ = sb3.type()
     if es3typ != sym::SXXX {
-        t.common.errorf("SymType(es3): expected %v, got %v", sym::SXXX, es3typ)
+        t.errorf("SymType(es3): expected %v, got %v", sym::SXXX, es3typ)
     }
     sb3.set_type(sym::SRODATA)
     es3typ = sb3.type()
     if es3typ != sym::SRODATA {
-        t.common.errorf("SymType(es3): expected %v, got %v", sym::SRODATA, es3typ)
+        t.errorf("SymType(es3): expected %v, got %v", sym::SRODATA, es3typ)
     }
     es3typ = ldr.sym_type(es3)
     if es3typ != sym::SRODATA {
-        t.common.errorf("SymType(es3): expected %v, got %v", sym::SRODATA, es3typ)
+        t.errorf("SymType(es3): expected %v, got %v", sym::SRODATA, es3typ)
     }
     if ldr.attr_reachable(es1) or ldr.attr_reachable(es2) or ldr.attr_reachable(es3) {
-        t.common.errorf("newly materialized symbols should not be reachable")
+        t.errorf("newly materialized symbols should not be reachable")
     }
     ldr.set_attr_reachable(es3, true)
     if not ldr.attr_reachable(es3) {
-        t.common.errorf("expected reachable symbol after update")
+        t.errorf("expected reachable symbol after update")
     }
     ldr.set_attr_reachable(es3, false)
     if ldr.attr_reachable(es3) {
-        t.common.errorf("expected unreachable symbol after update")
+        t.errorf("expected unreachable symbol after update")
     }
     {
         let mutable idx = 0
         while idx < 36 {
             let es = ldr.lookup_or_create_sym(fmt::sprintf("zext%d", idx), 0)
             if ldr.attr_on_list(es) {
-                t.common.errorf("expected OnList after creation")
+                t.errorf("expected OnList after creation")
             }
             ldr.set_attr_on_list(es, true)
             if not ldr.attr_on_list(es) {
-                t.common.errorf("expected !OnList after update")
+                t.errorf("expected !OnList after update")
             }
             if ldr.attr_duplicate_ok(es) {
-                t.common.errorf("expected DupOK after creation")
+                t.errorf("expected DupOK after creation")
             }
             ldr.set_attr_duplicate_ok(es, true)
             if not ldr.attr_duplicate_ok(es) {
-                t.common.errorf("expected !DupOK after update")
+                t.errorf("expected !DupOK after update")
             }
             idx += 1
         }
@@ -112,18 +112,18 @@ export function test_add_materialized_symbol(mutable t: &testing::T) {
     sb1 = ldr.make_symbol_updater(es1)
     sb2 = ldr.make_symbol_updater(es2)
     if ldr.attr_visibility_hidden(es3) {
-        t.common.errorf("expected initially not hidden")
+        t.errorf("expected initially not hidden")
     }
     ldr.set_attr_visibility_hidden(es3, true)
     if not ldr.attr_visibility_hidden(es3) {
-        t.common.errorf("expected hidden after update")
+        t.errorf("expected hidden after update")
     }
     let to_test: [Sym] = [ts2, es3]
     for (i, s) in to_test {
         {
             let v = ldr.sym_value(s)
             if v != 0 {
-                t.common.errorf("ldr.Value(%d): expected 0 got %d\n", s, v)
+                t.errorf("ldr.Value(%d): expected 0 got %d\n", s, v)
             }
         }
         let nv = (i + 101) as int64
@@ -131,18 +131,18 @@ export function test_add_materialized_symbol(mutable t: &testing::T) {
         {
             let v = ldr.sym_value(s)
             if v != nv {
-                t.common.errorf("ldr.SetValue(%d,%d): expected %d got %d\n", s, nv, nv, v)
+                t.errorf("ldr.SetValue(%d,%d): expected %d got %d\n", s, nv, nv, v)
             }
         }
     }
     let mutable es3al = ldr.sym_align(es3)
     if es3al != 0 {
-        t.common.errorf("SymAlign(es3): expected 0, got %d", es3al)
+        t.errorf("SymAlign(es3): expected 0, got %d", es3al)
     }
     ldr.set_sym_align(es3, 128)
     es3al = ldr.sym_align(es3)
     if es3al != 128 {
-        t.common.errorf("SymAlign(es3): expected 128, got %d", es3al)
+        t.errorf("SymAlign(es3): expected 128, got %d", es3al)
     }
     let (mutable r1, _) = sb1.add_rel(objabi::R_ADDR)
     r1.reloc.set_off(0)
@@ -165,24 +165,24 @@ export function test_add_materialized_symbol(mutable t: &testing::T) {
         let mutable rsl = sb.relocs()
         let exp = exp_rel[k]
         if not same_reloc_slice(&rsl, exp) {
-            t.common.errorf("expected relocs %v, got %v", exp, rsl)
+            t.errorf("expected relocs %v, got %v", exp, rsl)
         }
     }
     let dat = sb2.data()
     if not bytes::equal(dat, d2) {
-        t.common.errorf("expected es2 data %v, got %v", d2, dat)
+        t.errorf("expected es2 data %v, got %v", d2, dat)
     }
     let es3name = ldr.sym_name(es3)
     if "" != es3name {
-        t.common.errorf("expected es3 name of '', got '%s'", es3name)
+        t.errorf("expected es3 name of '', got '%s'", es3name)
     }
     let es1val = sb1.value()
     if 0 != es1val {
-        t.common.errorf("expected es1 value of 0, got %v", es1val)
+        t.errorf("expected es1 value of 0, got %v", es1val)
     }
     let irm = ldr.is_reflect_method(es1)
     if 0 != es1val {
-        t.common.errorf("expected IsReflectMethod(es1) value of 0, got %v", irm)
+        t.errorf("expected IsReflectMethod(es1) value of 0, got %v", irm)
     }
 }
 
@@ -307,18 +307,18 @@ export function test_add_data_methods(mutable t: &testing::T) {
         let name = fmt::sprintf("new%d", k + 1)
         let mutable mi = ldr.lookup_or_create_sym(name, 0)
         if mi == 0 {
-            t.common.fatalf("LookupOrCreateSym failed for %q", name)
+            t.fatalf("LookupOrCreateSym failed for %q", name)
         }
         mi = tp.add_data_func(ldr, mi, pmi)
         if ldr.sym_type(mi) != tp.exp_kind {
-            t.common.errorf("testing Loader.%s: expected kind %s got %s", tp.which, tp.exp_kind, ldr.sym_type(mi))
+            t.errorf("testing Loader.%s: expected kind %s got %s", tp.which, tp.exp_kind, ldr.sym_type(mi))
         }
         if not bytes::equal(ldr.data(mi), tp.exp_data) {
-            t.common.errorf("testing Loader.%s: expected data %v got %v", tp.which, tp.exp_data, ldr.data(mi))
+            t.errorf("testing Loader.%s: expected data %v got %v", tp.which, tp.exp_data, ldr.data(mi))
         }
         let mutable relocs = ldr.relocs(mi)
         if not same_reloc_slice(&relocs, tp.exp_rel) {
-            t.common.fatalf("testing Loader.%s: got relocslice %+v wanted %+v", tp.which, relocs, tp.exp_rel)
+            t.fatalf("testing Loader.%s: got relocslice %+v wanted %+v", tp.which, relocs, tp.exp_rel)
         }
         pmi = mi
     }
@@ -337,39 +337,39 @@ export function test_outer_sub(mutable t: &testing::T) {
     let es5 = ldr.lookup_or_create_sym("sub4", 0)
     let es6 = ldr.lookup_or_create_sym("sub5", 0)
     if ldr.outer_sym(es1) != 0 {
-        t.common.errorf("es1 outer sym set ")
+        t.errorf("es1 outer sym set ")
     }
     if ldr.sub_sym(es2) != 0 {
-        t.common.errorf("es2 outer sym set ")
+        t.errorf("es2 outer sym set ")
     }
     ldr.add_interior_sym(es1, es2)
     if ldr.outer_sym(es1) != 0 {
-        t.common.errorf("ldr.OuterSym(es1) got %d wanted %d", ldr.outer_sym(es1), 0)
+        t.errorf("ldr.OuterSym(es1) got %d wanted %d", ldr.outer_sym(es1), 0)
     }
     if ldr.outer_sym(es2) != es1 {
-        t.common.errorf("ldr.OuterSym(es2) got %d wanted %d", ldr.outer_sym(es2), es1)
+        t.errorf("ldr.OuterSym(es2) got %d wanted %d", ldr.outer_sym(es2), es1)
     }
     if ldr.sub_sym(es1) != es2 {
-        t.common.errorf("ldr.SubSym(es1) got %d wanted %d", ldr.sub_sym(es1), es2)
+        t.errorf("ldr.SubSym(es1) got %d wanted %d", ldr.sub_sym(es1), es2)
     }
     if ldr.sub_sym(es2) != 0 {
-        t.common.errorf("ldr.SubSym(es2) got %d wanted %d", ldr.sub_sym(es2), 0)
+        t.errorf("ldr.SubSym(es2) got %d wanted %d", ldr.sub_sym(es2), 0)
     }
     ldr.add_interior_sym(es1, es3)
     if ldr.outer_sym(es1) != 0 {
-        t.common.errorf("ldr.OuterSym(es1) got %d wanted %d", ldr.outer_sym(es1), 0)
+        t.errorf("ldr.OuterSym(es1) got %d wanted %d", ldr.outer_sym(es1), 0)
     }
     if ldr.outer_sym(es2) != es1 {
-        t.common.errorf("ldr.OuterSym(es2) got %d wanted %d", ldr.outer_sym(es2), es1)
+        t.errorf("ldr.OuterSym(es2) got %d wanted %d", ldr.outer_sym(es2), es1)
     }
     if ldr.outer_sym(es3) != es1 {
-        t.common.errorf("ldr.OuterSym(es3) got %d wanted %d", ldr.outer_sym(es3), es1)
+        t.errorf("ldr.OuterSym(es3) got %d wanted %d", ldr.outer_sym(es3), es1)
     }
     if ldr.sub_sym(es1) != es3 {
-        t.common.errorf("ldr.SubSym(es1) got %d wanted %d", ldr.sub_sym(es1), es3)
+        t.errorf("ldr.SubSym(es1) got %d wanted %d", ldr.sub_sym(es1), es3)
     }
     if ldr.sub_sym(es3) != es2 {
-        t.common.errorf("ldr.SubSym(es3) got %d wanted %d", ldr.sub_sym(es3), es2)
+        t.errorf("ldr.SubSym(es3) got %d wanted %d", ldr.sub_sym(es3), es2)
     }
     ldr.add_interior_sym(es1, es4)
     ldr.add_interior_sym(es1, es5)
@@ -381,7 +381,7 @@ export function test_outer_sub(mutable t: &testing::T) {
     ldr.set_sym_value(es6, 3)
     let news = ldr.sort_sub(es1)
     if news != es3 {
-        t.common.errorf("ldr.SortSub leader got %d wanted %d", news, es3)
+        t.errorf("ldr.SortSub leader got %d wanted %d", news, es3)
     }
     let mutable pv = (-1) as int64
     let mutable count = 0
@@ -390,7 +390,7 @@ export function test_outer_sub(mutable t: &testing::T) {
         while ss != 0 {
             let v = ldr.sym_value(ss)
             if v <= pv {
-                t.common.errorf("ldr.SortSub sortfail at %d: val %d >= prev val %d", ss, v, pv)
+                t.errorf("ldr.SortSub sortfail at %d: val %d >= prev val %d", ss, v, pv)
             }
             pv = v
             count += 1
@@ -398,6 +398,6 @@ export function test_outer_sub(mutable t: &testing::T) {
         }
     }
     if count != 5 {
-        t.common.errorf("expected %d in sub list got %d", 5, count)
+        t.errorf("expected %d in sub list got %d", 5, count)
     }
 }

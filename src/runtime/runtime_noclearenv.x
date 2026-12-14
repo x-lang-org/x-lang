@@ -8,7 +8,7 @@ module runtime
 
 import unsafe as _
 
-//go:linkname syscall_runtimeClearenv syscall.runtimeClearenv
+//go:linkname syscall_runtime_clearenv syscall.runtimeClearenv
 function syscall_runtime_clearenv(env: {string: integer}) {
     for k in env.keys() {
         syscall_runtime_unsetenv(k)

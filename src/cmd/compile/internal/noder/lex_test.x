@@ -43,7 +43,7 @@ export function test_pragma_fields(mutable t: &testing::T) {
     for tt in tests {
         let got = pragma_fields(tt.in)
         if not eq(got, tt.want) {
-            t.common.errorf("pragmaFields(%q) = %v; want %v", tt.in, got, tt.want)
+            t.errorf("pragmaFields(%q) = %v; want %v", tt.in, got, tt.want)
             continue
         }
     }
@@ -96,14 +96,14 @@ export function test_pragcgo(mutable t: &testing::T) {
             let e = p.err.receive() => {
                 let want = tt.want[0]
                 if e.error() != want {
-                    t.common.errorf("pragcgo(%q) = %q; want %q", tt.in, e, want)
+                    t.errorf("pragcgo(%q) = %q; want %q", tt.in, e, want)
                     continue
                 }
             }
             let got = gotch.receive() => {
                 let want: [[string]] = [tt.want]
                 if not reflect::deep_equal(got, want) {
-                    t.common.errorf("pragcgo(%q) = %q; want %q", tt.in, got, want)
+                    t.errorf("pragcgo(%q) = %q; want %q", tt.in, got, want)
                     continue
                 }
             }
@@ -121,7 +121,7 @@ export function test_safe_arg(mutable t: &testing::T) {
     }
     for s in good {
         if not safe_arg(s) {
-            t.common.errorf("safeArg(%q) = false, want true", s)
+            t.errorf("safeArg(%q) = false, want true", s)
         }
     }
     let mutable bad = [
@@ -133,7 +133,7 @@ export function test_safe_arg(mutable t: &testing::T) {
     }
     for s in bad {
         if safe_arg(s) {
-            t.common.errorf("safeArg(%q) = true, want false", s)
+            t.errorf("safeArg(%q) = true, want false", s)
         }
     }
 }
@@ -162,22 +162,22 @@ export function test_pragma_cgo_import_dynamic(mutable t: &testing::T) {
             {
                 let err = check(user_pos, lib)
                 if err == nil {
-                    t.common.errorf("GOOS=%s user file: expected error for library %q, got nil", goos, lib)
+                    t.errorf("GOOS=%s user file: expected error for library %q, got nil", goos, lib)
                 }
             }
             {
                 let err = check(spoofed_pos, lib)
                 if err == nil {
-                    t.common.errorf("GOOS=%s //line-spoofed file: expected error for library %q, got nil", goos, lib)
+                    t.errorf("GOOS=%s //line-spoofed file: expected error for library %q, got nil", goos, lib)
                 }
             }
             let err = check(cgo_pos, lib)
             if goos == "windows" {
                 if err == nil {
-                    t.common.errorf("GOOS=%s _cgo_import.go: expected error for library %q, got nil", goos, lib)
+                    t.errorf("GOOS=%s _cgo_import.go: expected error for library %q, got nil", goos, lib)
                 }
             } else if err != nil {
-                t.common.errorf("GOOS=%s _cgo_import.go: unexpected error for library %q: %v", goos, lib, err)
+                t.errorf("GOOS=%s _cgo_import.go: unexpected error for library %q: %v", goos, lib, err)
             }
         }
     }

@@ -6,6 +6,7 @@
 module ssa
 
 import math.bits
+import unsafe as _
 
 // LcaRange is a data structure that can compute lowest common ancestor queries
 // in O(n lg n) precomputed space and O(1) time per query.
@@ -23,6 +24,7 @@ struct LcaRangeBlock {
     depth: int32,
 }
 
+//go:linkname make_lc_arange cmd/compile/internal/ssa.makeLCArange
 function make_lc_arange(mutable f: &Func) -> &LcaRange {
     let dom = f.idom()
     let mutable blocks = ([LcaRangeBlock])::with_length(f.num_blocks())

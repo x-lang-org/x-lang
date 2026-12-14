@@ -17,7 +17,7 @@ import strings
 // make_subtract_intersect_op creates a subtract or intersect operation.
 // 'mode' here must be either "subtract" or "intersect".
 function make_subtract_intersect_op(mode: string) -> CovOperation {
-    outdirflag = flag::string("o", "", "Output directory to write")
+    outdirflag = flag::string_val("o", "", "Output directory to write")
     let s = &Sstate { mode: mode, mm: new_meta_merge(), inidx: -1 }
     return s
 }

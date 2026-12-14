@@ -24,20 +24,20 @@ function test_transport_new_client_conn_round_trip_inner(mutable t: &testing::T,
         io::write_string(w, req.host)
     } as http::HandlerFunc, opt_fake_net)
     let scheme = mode.scheme()
-    let (mutable cc, mutable err) = cst.tr.new_client_conn(t.common.context(), scheme, cst.ts.listener.addr().string())
+    let (mutable cc, mutable err) = cst.tr.new_client_conn(t.context(), scheme, cst.ts.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer cc.close()
     for host in ["example.tld", "go.dev"] {
         let (req, _) = http::new_request("GET", fmt::sprintf("%v://%v/", scheme, host), nil)
         let (resp, err) = cc.round_trip(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let (got, _) = io::read_all(resp.body)
         if got as string != host {
-            t.common.errorf("got response body %q, want %v", got, host)
+            t.errorf("got response body %q, want %v", got, host)
         }
         resp.body.close()
         cst.tr.close_idle_connections()
@@ -45,14 +45,14 @@ function test_transport_new_client_conn_round_trip_inner(mutable t: &testing::T,
     {
         let err = cc.err()
         if err != nil {
-            t.common.errorf("before close: ClientConn.Err() = %v, want nil", err)
+            t.errorf("before close: ClientConn.Err() = %v, want nil", err)
         }
     }
     cc.close()
     {
         let err = cc.err()
         if err == nil {
-            t.common.errorf("after close: ClientConn.Err() = nil, want error")
+            t.errorf("after close: ClientConn.Err() = nil, want error")
         }
     }
     let (req, _) = http::new_request("GET", scheme + "://example.tld/", nil)
@@ -60,9 +60,9 @@ function test_transport_new_client_conn_round_trip_inner(mutable t: &testing::T,
     (resp, err) = cc.round_trip(req)
     if err == nil {
         resp.body.close()
-        t.common.errorf("after close: cc.RoundTrip succeeded, want error")
+        t.errorf("after close: cc.RoundTrip succeeded, want error")
     }
-    t.common.log(err)
+    t.log(err)
 }
 
 function new_client_conn_test(t: testing::TB, mode: TestMode, mutable h: http::HandlerFunc, opts: [any]...) -> (&ClientServerTest, &http::ClientConn) {
@@ -99,34 +99,34 @@ function test_client_conn_reserve_all_inner(mutable t: &testing::T, mode: TestMo
     }
     let available = cc.available()
     if available != want {
-        t.common.fatalf("cc.Available() = %v, want %v", available, want)
+        t.fatalf("cc.Available() = %v, want %v", available, want)
     }
     for i in 0..<available {
         {
             let err = cc.reserve()
             if err != nil {
-                t.common.fatalf("cc.Reserve() #%v = %v, want nil", i, err)
+                t.fatalf("cc.Reserve() #%v = %v, want nil", i, err)
             }
         }
         {
             let got = cc.available()
             let want = available - i - 1
             if got != want {
-                t.common.fatalf("cc.Available() = %v, want %v", got, want)
+                t.fatalf("cc.Available() = %v, want %v", got, want)
             }
         }
         {
             let got = cc.in_flight()
             let want = i + 1
             if got != want {
-                t.common.fatalf("cc.InFlight() = %v, want %v", got, want)
+                t.fatalf("cc.InFlight() = %v, want %v", got, want)
             }
         }
     }
     {
         let err = cc.reserve()
         if err == nil {
-            t.common.fatalf("cc.Reserve() = nil, want error")
+            t.fatalf("cc.Reserve() = nil, want error")
         }
     }
 }
@@ -164,14 +164,14 @@ function test_client_conn_reserve_parallel_inner(mutable t: &testing::T, mode: T
         let got = success
         let want = available
         if got != want {
-            t.common.errorf("%v successful reservations, want %v", got, want)
+            t.errorf("%v successful reservations, want %v", got, want)
         }
     }
     {
         let got = failure
         let want = EXTRA
         if got != want {
-            t.common.errorf("%v failed reservations, want %v", got, want)
+            t.errorf("%v failed reservations, want %v", got, want)
         }
     }
 }
@@ -190,7 +190,7 @@ function test_client_conn_reserve_release_inner(mutable t: &testing::T, mode: Te
         {
             let err = cc.reserve()
             if err != nil {
-                t.common.fatalf("cc.Reserve() #%v = %v, want nil", i, err)
+                t.fatalf("cc.Reserve() #%v = %v, want nil", i, err)
             }
         }
         cc.release()
@@ -199,7 +199,7 @@ function test_client_conn_reserve_release_inner(mutable t: &testing::T, mode: Te
         let got = cc.available()
         let want = available
         if got != want {
-            t.common.fatalf("cc.Available() = %v, want %v", available, want)
+            t.fatalf("cc.Available() = %v, want %v", available, want)
         }
     }
 }
@@ -214,24 +214,24 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
         req.header["invalid field name"] = ["x"]
         let (_, err) = cc.round_trip(req)
         if err == nil {
-            t.common.fatalf("RoundTrip succeeded, want failure")
+            t.fatalf("RoundTrip succeeded, want failure")
         }
     } }, struct { name: string, consume: (&testing::T, &http::ClientConn, TestMode) -> unit, handler: (http::ResponseWriter, &http::Request, Channel<struct {}>) -> unit, h1_closed: boolean } { name: "body close", consume: function(mutable t: &testing::T, mutable cc: &http::ClientConn, mode: TestMode) {
         let (req, _) = http::new_request("GET", mode.scheme() + "://example.tld/", nil)
         let (resp, err) = cc.round_trip(req)
         if err != nil {
-            t.common.fatalf("RoundTrip: %v", err)
+            t.fatalf("RoundTrip: %v", err)
         }
         resp.body.close()
     } }, struct { name: string, consume: (&testing::T, &http::ClientConn, TestMode) -> unit, handler: (http::ResponseWriter, &http::Request, Channel<struct {}>) -> unit, h1_closed: boolean } {
         name: "cancel",
         consume: function(mutable t: &testing::T, mutable cc: &http::ClientConn, mode: TestMode) {
-            let (ctx, cancel) = context::with_cancel(t.common.context())
+            let (ctx, cancel) = context::with_cancel(t.context())
             concurrently { function() {
                 let (req, _) = http::new_request_with_context(ctx, "GET", mode.scheme() + "://example.tld/", nil)
                 let (_, err) = cc.round_trip(req)
                 if err == nil {
-                    t.common.errorf("RoundTrip succeeded, want failure")
+                    t.errorf("RoundTrip succeeded, want failure")
                 }
             }() }
             synctest::wait()
@@ -247,9 +247,9 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
             let (req, _) = http::new_request("GET", mode.scheme() + "://example.tld/", nil)
             let (resp, err) = cc.round_trip(req)
             if err != nil {
-                t.common.fatalf("RoundTrip: %v", err)
+                t.fatalf("RoundTrip: %v", err)
             }
-            t.common.logf("%T", resp.body)
+            t.logf("%T", resp.body)
             resp.body.close()
         },
         handler: function(w: http::ResponseWriter, req: &http::Request, donec: Channel<struct {}>) {
@@ -279,7 +279,7 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
                 {
                     let err = cc.reserve()
                     if err != nil {
-                        t.common.fatalf("cc.Reserve() = %v, want nil", err)
+                        t.fatalf("cc.Reserve() = %v, want nil", err)
                     }
                 }
                 synctest::wait()
@@ -287,7 +287,7 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
                     let got = state_hook_calls
                     let want = 0
                     if got != want {
-                        t.common.errorf("connection state hook calls: %v, want %v", got, want)
+                        t.errorf("connection state hook calls: %v, want %v", got, want)
                     }
                 }
                 test.consume(t, cc, mode)
@@ -296,27 +296,27 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
                 }
                 synctest::wait()
                 if state_hook_calls == 0 {
-                    t.common.errorf("connection state hook calls: %v, want >1", state_hook_calls)
+                    t.errorf("connection state hook calls: %v, want >1", state_hook_calls)
                 }
                 if test.h1_closed and (mode == HTTP1_MODE or mode == HTTPS1_MODE) {
                     {
                         let got = cc.available()
                         let want = 0
                         if got != want {
-                            t.common.errorf("cc.Available() = %v, want %v", got, want)
+                            t.errorf("cc.Available() = %v, want %v", got, want)
                         }
                     }
                     {
                         let got = cc.in_flight()
                         let want = 0
                         if got != want {
-                            t.common.errorf("cc.InFlight() = %v, want %v", got, want)
+                            t.errorf("cc.InFlight() = %v, want %v", got, want)
                         }
                     }
                     {
                         let err = cc.err()
                         if err == nil {
-                            t.common.errorf("cc.Err() = nil, want closed connection")
+                            t.errorf("cc.Err() = nil, want closed connection")
                         }
                     }
                 } else {
@@ -324,20 +324,20 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
                         let got = cc.available()
                         let want = avail
                         if got != want {
-                            t.common.errorf("cc.Available() = %v, want %v", got, want)
+                            t.errorf("cc.Available() = %v, want %v", got, want)
                         }
                     }
                     {
                         let got = cc.in_flight()
                         let want = 0
                         if got != want {
-                            t.common.errorf("cc.InFlight() = %v, want %v", got, want)
+                            t.errorf("cc.InFlight() = %v, want %v", got, want)
                         }
                     }
                     {
                         let err = cc.err()
                         if err != nil {
-                            t.common.errorf("cc.Err() = %v, want nil", err)
+                            t.errorf("cc.Err() = %v, want nil", err)
                         }
                     }
                 }
@@ -345,7 +345,7 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
                     {
                         let err = cc.reserve()
                         if err != nil {
-                            t.common.errorf("cc.Reserve() = %v, want success", err)
+                            t.errorf("cc.Reserve() = %v, want success", err)
                         }
                     }
                 }
@@ -379,7 +379,7 @@ function test_client_conn_round_trip_blocks_inner(mutable t: &testing::T, mode: 
             let (resp, err) = cc.round_trip(req)
             responses.add(1)
             if err != nil {
-                t.common.errorf("RoundTrip: %v", err)
+                t.errorf("RoundTrip: %v", err)
                 return
             }
             resp.body.close()
@@ -390,14 +390,14 @@ function test_client_conn_round_trip_blocks_inner(mutable t: &testing::T, mode: 
         let got = handler_calls.load() as integer
         let want = available
         if got != want {
-            t.common.errorf("got %v handler calls, want %v", got, want)
+            t.errorf("got %v handler calls, want %v", got, want)
         }
     }
     {
         let got = responses.load() as integer
         let want = 0
         if got != want {
-            t.common.errorf("got %v responses, want %v", got, want)
+            t.errorf("got %v responses, want %v", got, want)
         }
     }
     for i in 0..<available + EXTRA {
@@ -407,7 +407,7 @@ function test_client_conn_round_trip_blocks_inner(mutable t: &testing::T, mode: 
             let got = responses.load() as integer
             let want = i + 1
             if got != want {
-                t.common.errorf("got %v responses, want %v", got, want)
+                t.errorf("got %v responses, want %v", got, want)
             }
         }
     }

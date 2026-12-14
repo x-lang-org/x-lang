@@ -25,10 +25,10 @@ import time
 import "golang.org/x/crypto/cryptobyte"
 
 function set_policy(mutable t: &testing::T, kex: string, auth: string) {
-    t.common.helper()
+    t.helper()
     for v in [kex, auth] {
         if v != "all" and v != "no256ecc" and v != "pq" {
-            t.common.fatalf("unknown policy %q", v)
+            t.fatalf("unknown policy %q", v)
         }
     }
     if auth == "pq" {
@@ -37,7 +37,7 @@ function set_policy(mutable t: &testing::T, kex: string, auth: string) {
     let old_kex = kex_policy
     let old_auth = auth_policy
     (kex_policy, auth_policy) = (kex, auth)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         (kex_policy, auth_policy) = (old_kex, old_auth)
     })
 }
@@ -86,9 +86,9 @@ export function test_policy_curves(mutable t: &testing::T) {
             })
             let mutable config = &Config { curve_preferences: all }
             {
-                let got = config.curve_preferences(test.version)
+                let got = config.curve_preferences_inner(test.version)
                 if not slices::equal(got, want) {
-                    t.common.errorf("got curves %v, want %v", got, want)
+                    t.errorf("got curves %v, want %v", got, want)
                 }
             }
         })
@@ -97,7 +97,7 @@ export function test_policy_curves(mutable t: &testing::T) {
 
 export function test_policy_signature_algorithms(mutable t: &testing::T) {
     if fips140tls::required() {
-        t.common.skip("the lists are different in TLS FIPS mode")
+        t.skip("the lists are different in TLS FIPS mode")
     }
     cryptotest::must_minimum_fips140_module_version(t, "v1.26.0")
     let mldsa: [SignatureScheme] = [MLDSA44, MLDSA65, MLDSA87]
@@ -159,7 +159,7 @@ export function test_policy_signature_algorithms(mutable t: &testing::T) {
             {
                 let got = supported_signature_algorithms(test.version, test.version)
                 if not slices::equal(got, test.want) {
-                    t.common.errorf("got signature algorithms %v, want %v", got, test.want)
+                    t.errorf("got signature algorithms %v, want %v", got, test.want)
                 }
             }
         })
@@ -169,7 +169,7 @@ export function test_policy_signature_algorithms(mutable t: &testing::T) {
     {
         let (got, err) = select_signature_scheme(VERSION_TLS12, &test_ecdsap384_cert, sig_algs)
         if err != nil or got != ECDSA_WITH_P256_AND_SHA256 {
-            t.common.errorf("selected %v, %v for a P-384 key in TLS 1.2, want ECDSAWithP256AndSHA256", got, err)
+            t.errorf("selected %v, %v for a P-384 key in TLS 1.2, want ECDSAWithP256AndSHA256", got, err)
         }
     }
     t.setenv("GODEBUG", "tlssha1=1")
@@ -177,7 +177,7 @@ export function test_policy_signature_algorithms(mutable t: &testing::T) {
     {
         let got = supported_signature_algorithms(VERSION_TLS12, VERSION_TLS12)
         if not slices::equal(got[max(got.length() - 2, 0)..], sha1) {
-            t.common.errorf("got signature algorithms %v with tlssha1=1, want them to end with %v", got, sha1)
+            t.errorf("got signature algorithms %v with tlssha1=1, want them to end with %v", got, sha1)
         }
     }
 }
@@ -271,7 +271,7 @@ export function test_policy_handshake(mutable t: &testing::T) {
     for test in tests {
         t.run(test.name, function(mutable t: &testing::T) {
             if fips140tls::required() and (test.cert.leaf == test_ed25519_cert.leaf or test.max_version < VERSION_TLS12) {
-                t.common.skip("skipping test not compatible with TLS FIPS mode")
+                t.skip("skipping test not compatible with TLS FIPS mode")
             }
             set_policy(t, test.kex, test.auth)
             let server_config = &Config { certificates: [test.cert], time: test_time, min_version: VERSION_TLS10 }
@@ -285,18 +285,18 @@ export function test_policy_handshake(mutable t: &testing::T) {
             let (ss, cs, err) = test_handshake(t, client_config, server_config)
             if test.want_err != "" {
                 if err == nil or not strings::contains(err.error(), test.want_err) {
-                    t.common.errorf("got error %v, want it to contain %q", err, test.want_err)
+                    t.errorf("got error %v, want it to contain %q", err, test.want_err)
                 }
                 return
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if ss.version != test.max_version or cs.version != test.max_version {
-                t.common.errorf("got versions %#x and %#x, want %#x", ss.version, cs.version, test.max_version)
+                t.errorf("got versions %#x and %#x, want %#x", ss.version, cs.version, test.max_version)
             }
             if not kex_policy_allows_curve(ss.curve_id) or ss.curve_id != cs.curve_id {
-                t.common.errorf("got curves %v and %v", ss.curve_id, cs.curve_id)
+                t.errorf("got curves %v and %v", ss.curve_id, cs.curve_id)
             }
         })
     }
@@ -314,14 +314,14 @@ export function test_policy_kex_certificate_curve(mutable t: &testing::T) {
     {
         let err = chi.supports_certificate(&test_ecdsap256_cert)
         if err != nil {
-            t.common.fatalf("P-256 signing key with P-384 key exchange: %v", err)
+            t.fatalf("P-256 signing key with P-384 key exchange: %v", err)
         }
     }
     chi.supported_curves = [CURVE_P384]
     {
         let err = chi.supports_certificate(&test_ecdsap256_cert)
         if err == nil {
-            t.common.error("accepted certificate on a curve the client did not offer")
+            t.error("accepted certificate on a curve the client did not offer")
         }
     }
 }
@@ -332,14 +332,14 @@ export function test_policy_client_hello_signature_algorithms(mutable t: &testin
         let mutable c = client(nil, &Config { server_name: "example.com", min_version: VERSION_TLS12, max_version: max_version })
         let (hello, _, _, err) = c.make_client_hello()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         for algorithms in [hello.supported_signature_algorithms, hello.supported_signature_algorithms_cert] {
             {
                 let got = slices::contains(algorithms, ECDSA_WITH_P256_AND_SHA256)
                 let want = max_version == VERSION_TLS12
                 if got != want {
-                    t.common.errorf("max %s: got %v, want ECDSA/SHA-256 present = %t", version_name(max_version), algorithms, want)
+                    t.errorf("max %s: got %v, want ECDSA/SHA-256 present = %t", version_name(max_version), algorithms, want)
                 }
             }
         }
@@ -350,19 +350,19 @@ export function test_policy_certificate_selection(mutable t: &testing::T) {
     for version in [VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13] {
         t.run(version_name(version), function(mutable t: &testing::T) {
             if fips140tls::required() and version < VERSION_TLS12 {
-                t.common.skip("skipping test not compatible with TLS FIPS mode")
+                t.skip("skipping test not compatible with TLS FIPS mode")
             }
             set_policy(t, "all", "no256ecc")
             let server_config = &Config { certificates: [test_ecdsap256_cert, test_ecdsap384_cert], time: test_time, min_version: VERSION_TLS10 }
             let client_config = &Config { insecure_skip_verify: true, min_version: VERSION_TLS10, max_version: version, time: test_time }
             let (_, cs, err) = test_handshake(t, client_config, server_config)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let mutable got = cs.peer_certificates[0]
                 if not got.equal(test_ecdsap384_cert.leaf) {
-                    t.common.errorf("server selected the certificate of %v, want the P-384 one", got.subject)
+                    t.errorf("server selected the certificate of %v, want the P-384 one", got.subject)
                 }
             }
         })
@@ -446,23 +446,23 @@ export function test_policy_certificates(mutable t: &testing::T) {
                 let (ss, cs, err) = test_handshake(t, client_config, server_config)
                 if test.want_err != "" {
                     if err == nil or not strings::contains(err.error(), test.want_err) {
-                        t.common.errorf("got error %v, want it to contain %q", err, test.want_err)
+                        t.errorf("got error %v, want it to contain %q", err, test.want_err)
                     }
                     return
                 }
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 {
                     let chains = cs.verified_chains
                     if test.peers.server_root != nil and chains.length() != 1 {
-                        t.common.errorf("client got %d verified chains, want 1", chains.length())
+                        t.errorf("client got %d verified chains, want 1", chains.length())
                     }
                 }
                 {
                     let chains = ss.verified_chains
                     if test.peers.client_root != nil and chains.length() != 1 {
-                        t.common.errorf("server got %d verified chains, want 1", chains.length())
+                        t.errorf("server got %d verified chains, want 1", chains.length())
                     }
                 }
             })
@@ -472,7 +472,7 @@ export function test_policy_certificates(mutable t: &testing::T) {
 
 export function test_policy_legacy_client_certificate(mutable t: &testing::T) {
     if fips140tls::required() {
-        t.common.skip("skipping test not compatible with TLS FIPS mode")
+        t.skip("skipping test not compatible with TLS FIPS mode")
     }
     set_policy(t, "all", "no256ecc")
     let (c, s) = local_pipe(t)
@@ -504,7 +504,7 @@ export function test_policy_legacy_client_certificate(mutable t: &testing::T) {
     {
         let want = "tls: certificate is not allowed by GODEBUG setting tlsauth=no256ecc"
         if err == nil or err.error() != want {
-            t.common.errorf("got error %v, want %q", err, want)
+            t.errorf("got error %v, want %q", err, want)
         }
     }
 }
@@ -513,7 +513,7 @@ export function test_policy_peer_leaf(mutable t: &testing::T) {
     set_policy(t, "all", "no256ecc")
     let new_conn = function(mutable t: &testing::T, client: boolean, config: &Config) -> &Conn {
         let (c, s) = local_pipe(t)
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             c.close()
             s.close()
         })
@@ -528,10 +528,10 @@ export function test_policy_peer_leaf(mutable t: &testing::T) {
     let check = function(side: string, p256_err: Error, p384_err: Error) {
         let want = side + "'s certificate is not allowed by GODEBUG setting tlsauth=no256ecc"
         if p256_err == nil or not strings::contains(p256_err.error(), want) {
-            t.common.errorf("got error %v, want %q", p256_err, want)
+            t.errorf("got error %v, want %q", p256_err, want)
         }
         if p384_err != nil {
-            t.common.errorf("%s's P-384 certificate rejected: %v", side, p384_err)
+            t.errorf("%s's P-384 certificate rejected: %v", side, p384_err)
         }
     }
     let config = &Config { insecure_skip_verify: true, client_auth: REQUIRE_ANY_CLIENT_CERT }
@@ -669,16 +669,16 @@ export function test_policy_resumption(mutable t: &testing::T) {
             {
                 let (_, _, err) = test_handshake(t, client_config, server_config)
                 if err != nil {
-                    t.common.fatalf("handshake failed: %v", err)
+                    t.fatalf("handshake failed: %v", err)
                 }
             }
             let (mutable state, _, mutable err) = test_handshake(t, client_config, server_config)
             if err != nil or not state.did_resume or state.curve_id != P256 {
-                t.common.fatalf("got DidResume = %v with %v, %v, want resumption with P-256", state.did_resume, state.curve_id, err)
+                t.fatalf("got DidResume = %v with %v, %v, want resumption with P-256", state.did_resume, state.curve_id, err)
             }
             let (mutable session, ok) = client_config.client_session_cache.get("example.com")
             if not ok {
-                t.common.fatal("session not found in the client cache")
+                t.fatal("session not found in the client cache")
             }
             session.session.curve_id = test.client
             server_config.unwrap_session = function(identity: [byte], cs: ConnectionState) -> (&SessionState, Error) {
@@ -693,18 +693,18 @@ export function test_policy_resumption(mutable t: &testing::T) {
             (state, _, err) = test_handshake(t, client_config, server_config)
             if test.want == FAILS {
                 if err == nil {
-                    t.common.errorf("handshake succeeded (resumed: %v), want error", state.did_resume)
+                    t.errorf("handshake succeeded (resumed: %v), want error", state.did_resume)
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("handshake failed: %v", err)
+                t.fatalf("handshake failed: %v", err)
             }
             if state.did_resume != (test.want == RESUMES) {
-                t.common.errorf("DidResume = %v", state.did_resume)
+                t.errorf("DidResume = %v", state.did_resume)
             }
             if state.curve_id != 0 and not kex_policy_allows_curve(state.curve_id) {
-                t.common.errorf("connection used disallowed key exchange %v", state.curve_id)
+                t.errorf("connection used disallowed key exchange %v", state.curve_id)
             }
         })
     }
@@ -732,7 +732,7 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
         trusted.add_cert(root_p256.cert)
         let cached: [[&x509::Certificate]] = [[l.cert, intermediate_b.cert]]
         if any_valid_verified_chain(cached, x509::VerifyOptions { roots: trusted, current_time: now() }) {
-            t.common.error("accepted a cached chain whose trust anchor was replaced")
+            t.error("accepted a cached chain whose trust anchor was replaced")
         }
     })
     for version in [VERSION_TLS12, VERSION_TLS13] {
@@ -747,22 +747,22 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
             }
             let mutable server_config = &Config { time: now, certificates: [cert], client_auth: REQUIRE_AND_VERIFY_CLIENT_CERT, client_c_as: roots }
             let handshake = function(want_resume: boolean, want_chains: integer) {
-                t.common.helper()
+                t.helper()
                 let (ss, cs, err) = test_handshake(t, client_config, server_config)
                 if err != nil {
-                    t.common.fatalf("handshake failed: %v", err)
+                    t.fatalf("handshake failed: %v", err)
                 }
                 if ss.did_resume != want_resume {
-                    t.common.errorf("DidResume = %v, want %v", ss.did_resume, want_resume)
+                    t.errorf("DidResume = %v, want %v", ss.did_resume, want_resume)
                 }
                 for (side, chains) in { "client": cs.verified_chains, "server": ss.verified_chains } {
                     if chains.length() != want_chains {
-                        t.common.errorf("%s got %d verified chains, want %d", side, chains.length(), want_chains)
+                        t.errorf("%s got %d verified chains, want %d", side, chains.length(), want_chains)
                     }
                     for chain in chains {
                         for c in chain {
                             if not auth_policy_allows_public_key(c.public_key) {
-                                t.common.errorf("%s got a verified chain with disallowed certificate %v", side, c.subject)
+                                t.errorf("%s got a verified chain with disallowed certificate %v", side, c.subject)
                             }
                         }
                     }
@@ -772,7 +772,7 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
             handshake(true, 2)
             let (session, ok) = client_config.client_session_cache.get("example.com")
             if not ok {
-                t.common.fatal("session not found in client cache")
+                t.fatal("session not found in client cache")
             }
             set_policy(t, "all", "no256ecc")
             handshake(true, 1)
@@ -791,7 +791,7 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
                     }
                     let (_, _, err) = test_handshake(t, cli, srv)
                     if err == nil or not strings::contains(err.error(), "certificate chain is not allowed by GODEBUG setting tlsauth=no256ecc") {
-                        t.common.errorf("got %v, want full handshake rejecting the P-256 chain", err)
+                        t.errorf("got %v, want full handshake rejecting the P-256 chain", err)
                     }
                 })
             }
@@ -818,19 +818,19 @@ export function test_policy_early_data(mutable t: &testing::T) {
         {
             let err = run_test_quic_connection(context::background(), cli, srv, nil)
             if err != nil {
-                t.common.fatalf("error during first connection handshake: %v", err)
+                t.fatalf("error during first connection handshake: %v", err)
             }
         }
         {
             let got = cli.conn.connection_state().curve_id
             if got != curve {
-                t.common.fatalf("first connection used %v, want %v", got, curve)
+                t.fatalf("first connection used %v, want %v", got, curve)
             }
         }
         if unrecorded {
             let (mutable session, ok) = client_config.tls_config.client_session_cache.get(client_config.tls_config.server_name)
             if not ok {
-                t.common.fatal("session not found in the client cache")
+                t.fatal("session not found in the client cache")
             }
             session.session.curve_id = 0
         }
@@ -843,31 +843,31 @@ export function test_policy_early_data(mutable t: &testing::T) {
         {
             let err = run_test_quic_connection(context::background(), cli, srv, nil)
             if err != nil {
-                t.common.fatalf("error during second connection handshake: %v", err)
+                t.fatalf("error during second connection handshake: %v", err)
             }
         }
         if not cli.conn.connection_state().did_resume {
-            t.common.errorf("second connection did not use session resumption")
+            t.errorf("second connection did not use session resumption")
         }
         {
             let got = cli.conn.connection_state().curve_id
             if got != CURVE_P384 {
-                t.common.fatalf("second connection used %v, want %v", got, CURVE_P384)
+                t.fatalf("second connection used %v, want %v", got, CURVE_P384)
             }
         }
         let cli_secret = cli.write_secret[QUIC_ENCRYPTION_LEVEL_EARLY]
         if cli_secret.secret == nil {
-            t.common.errorf("client did not receive early data write secret")
+            t.errorf("client did not receive early data write secret")
         }
         let srv_secret = srv.read_secret[QUIC_ENCRYPTION_LEVEL_EARLY]
         if srv_secret.secret == nil {
-            t.common.errorf("server did not receive early data read secret")
+            t.errorf("server did not receive early data read secret")
         }
         if cli_secret.suite != srv_secret.suite or not bytes::equal(cli_secret.secret, srv_secret.secret) {
-            t.common.errorf("client early data secret does not match server")
+            t.errorf("client early data secret does not match server")
         }
         if cli.early_data_rejected {
-            t.common.errorf("client received QUICEarlyDataRejected")
+            t.errorf("client received QUICEarlyDataRejected")
         }
     }
     t.run("server", function(t: &testing::T) {
@@ -882,15 +882,15 @@ export function test_policy_early_data(mutable t: &testing::T) {
 }
 
 function test_ech_key(mutable t: &testing::T, id: uint8, kem: hpke::KEM) -> EncryptedClientHelloKey {
-    t.common.helper()
+    t.helper()
     let (priv, mutable err) = kem.generate_key()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable priv_bytes: [byte] = nil
     (priv_bytes, err) = priv.bytes()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b = cryptobyte::Builder {}
     b.add_uint16(EXTENSION_ENCRYPTED_CLIENT_HELLO)
@@ -936,7 +936,7 @@ function test_ech_configs(keys: [EncryptedClientHelloKey]...) -> (&Config, &Conf
 
 export function test_policy_ech(mutable t: &testing::T) {
     if fips140tls::required() {
-        t.common.skip("skipping test not compatible with TLS FIPS mode")
+        t.skip("skipping test not compatible with TLS FIPS mode")
     }
     let x25519 = test_ech_key(t, 1, hpke::dhkem(ecdh::x25519()))
     let p256 = test_ech_key(t, 2, hpke::dhkem(ecdh::p256()))
@@ -976,22 +976,22 @@ export function test_policy_ech(mutable t: &testing::T) {
             {
                 let (retry, err) = build_retry_config_list(test.keys)
                 if err != nil or not bytes::equal(retry, want_retry) {
-                    t.common.errorf("got retry configs %x, %v, want %x", retry, err, want_retry)
+                    t.errorf("got retry configs %x, %v, want %x", retry, err, want_retry)
                 }
             }
             let (client_config, server_config) = test_ech_configs(test.keys...)
             let (ss, cs, err) = test_handshake(t, client_config, server_config)
             if test.allowed == nil {
                 if err == nil or not strings::contains(err.error(), "no valid configs") {
-                    t.common.errorf("got error %v, want no valid configs", err)
+                    t.errorf("got error %v, want no valid configs", err)
                 }
                 return
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not ss.ech_accepted or not cs.ech_accepted {
-                t.common.errorf("ECH not accepted: server %v, client %v", ss.ech_accepted, cs.ech_accepted)
+                t.errorf("ECH not accepted: server %v, client %v", ss.ech_accepted, cs.ech_accepted)
             }
         })
     }
@@ -1002,7 +1002,7 @@ export function test_policy_ech(mutable t: &testing::T) {
             {
                 let (got, err) = build_retry_config_list([invalid, mlkem768])
                 if err != nil or not bytes::equal(got, want) {
-                    t.common.errorf("tlskex=%s: got retry configs %x, %v, want %x", kex, got, err, want)
+                    t.errorf("tlskex=%s: got retry configs %x, %v, want %x", kex, got, err, want)
                 }
             }
         }
@@ -1022,35 +1022,35 @@ export function test_policy_ech(mutable t: &testing::T) {
         {
             let (_, err) = io::read_full(s, header)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let record = ([byte])::with_length(((header[3] as integer) << 8) | (header[4] as integer))
         {
             let (_, err) = io::read_full(s, record)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         c.close()
         done.receive()
         let mutable outer = &ClientHelloMsg {}
         if not outer.unmarshal(record) {
-            t.common.fatal("failed to parse ClientHello")
+            t.fatal("failed to parse ClientHello")
         }
-        let mutable server = server(nil, server_config)
-        let (mutable hello, mutable ech, mutable err) = server.process_ech_client_hello(outer, [x25519])
-        if err != nil or hello == outer or ech == nil or not server.ech_accepted {
-            t.common.fatalf("ECH not accepted without policy: %v", err)
+        let mutable server_1 = server(nil, server_config)
+        let (mutable hello, mutable ech, mutable err) = server_1.process_ech_client_hello(outer, [x25519])
+        if err != nil or hello == outer or ech == nil or not server_1.ech_accepted {
+            t.fatalf("ECH not accepted without policy: %v", err)
         }
         set_policy(t, "no256ecc", "all")
-        server = server(nil, server_config)
-        (hello, ech, err) = server.process_ech_client_hello(outer, [x25519])
+        server_1 = server(nil, server_config)
+        (hello, ech, err) = server_1.process_ech_client_hello(outer, [x25519])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
-        if hello != outer or ech != nil or server.ech_accepted {
-            t.common.error("server accepted ECH with a disallowed KEM")
+        if hello != outer or ech != nil or server_1.ech_accepted {
+            t.error("server accepted ECH with a disallowed KEM")
         }
     })
 }
@@ -1078,12 +1078,12 @@ export function test_policy_godebug(mutable t: &testing::T) {
             cmd.env = cmd.environ().appending_all(["GODEBUG=" + test.godebug, "GO_TLS_POLICY_TEST=1"])
             let (out, err) = cmd.combined_output()
             if not strings::contains(out as string, test.want) {
-                t.common.errorf("got output %q, want it to contain %q", out, test.want)
+                t.errorf("got output %q, want it to contain %q", out, test.want)
             }
             {
                 let panics = strings::has_prefix(test.want, "panic: ")
                 if panics != (err != nil) {
-                    t.common.errorf("got error %v", err)
+                    t.errorf("got error %v", err)
                 }
             }
         })

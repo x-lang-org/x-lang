@@ -32,15 +32,15 @@ import testing
 import time
 
 function test_client_hello(mutable t: &testing::T, server_config: &Config, m: HandshakeMessage) {
-    t.common.helper()
+    t.helper()
     test_client_hello_failure(t, server_config, m, "")
 }
 
 // test_fatal is a hack to prevent the compiler from complaining that there is a
 // call to t.Fatal from a non-test task
 function test_fatal(mutable t: &testing::T, err: Error) {
-    t.common.helper()
-    t.common.fatal(err)
+    t.helper()
+    t.fatal(err)
 }
 
 function test_client_hello_failure(mutable t: &testing::T, server_config: &Config, m: HandshakeMessage, expected_sub_str: string) {
@@ -85,13 +85,13 @@ function test_client_hello_failure(mutable t: &testing::T, server_config: &Confi
         }
     }
     s.close()
-    t.common.helper()
+    t.helper()
     if expected_sub_str.length() == 0 {
         if err != nil and err != io::eof {
-            t.common.errorf("Got error: %s; expected to succeed", err)
+            t.errorf("Got error: %s; expected to succeed", err)
         }
     } else if err == nil or not strings::contains(err.error(), expected_sub_str) {
-        t.common.errorf("Got error: %v; expected to match substring '%s'", err, expected_sub_str)
+        t.errorf("Got error: %v; expected to match substring '%s'", err, expected_sub_str)
     }
 }
 
@@ -207,7 +207,7 @@ export function test_renegotiation_extension(mutable t: &testing::T) {
         let buf = ([byte])::with_length(1024)
         let (n, err) = c.read(buf)
         if err != nil {
-            t.common.errorf("Server read returned error: %s", err)
+            t.errorf("Server read returned error: %s", err)
         }
         c.close()
         buf_chan.send(buf[..<n])
@@ -215,15 +215,15 @@ export function test_renegotiation_extension(mutable t: &testing::T) {
     server(s, test_config_server.clone()).handshake()
     let buf = buf_chan.receive()
     if buf.length() < 5 + 4 {
-        t.common.fatalf("Server returned short message of length %d", buf.length())
+        t.fatalf("Server returned short message of length %d", buf.length())
     }
     let server_hello_len = ((buf[6] as integer) << 16) | ((buf[7] as integer) << 8) | (buf[8] as integer)
     let mutable server_hello = ServerHelloMsg {}
     if not server_hello.unmarshal(buf[5..<9 + server_hello_len]) {
-        t.common.fatalf("Failed to parse ServerHello")
+        t.fatalf("Failed to parse ServerHello")
     }
     if not server_hello.secure_renegotiation_supported {
-        t.common.errorf("Secure renegotiation extension was not echoed.")
+        t.errorf("Secure renegotiation extension was not echoed.")
     }
 }
 
@@ -265,17 +265,17 @@ export function test_tls12_only_cipher_suites(mutable t: &testing::T) {
     {
         let (err, ok) = try_as<Error>(reply)
         if ok {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (server_hello, ok) = try_as<&ServerHelloMsg>(reply)
     if not ok {
-        t.common.fatalf("didn't get ServerHello message in reply. Got %v\n", reply)
+        t.fatalf("didn't get ServerHello message in reply. Got %v\n", reply)
     }
     {
         let s = server_hello.cipher_suite
         if s != TLS_RSA_WITH_RC4_128_SHA {
-            t.common.fatalf("bad cipher suite from server: %x", s)
+            t.fatalf("bad cipher suite from server: %x", s)
         }
     }
 }
@@ -314,7 +314,7 @@ export function test_tls_point_formats(mutable t: &testing::T) {
     }]
     for tt in tests {
         if strings::has_prefix(tt.name, "RSA") and fips140tls::required() {
-            t.common.logf("skipping in FIPS mode.")
+            t.logf("skipping in FIPS mode.")
             continue
         }
         t.run(tt.name, function(mutable t: &testing::T) {
@@ -356,20 +356,20 @@ export function test_tls_point_formats(mutable t: &testing::T) {
             {
                 let (err, ok) = try_as<Error>(reply)
                 if ok {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let (server_hello, ok) = try_as<&ServerHelloMsg>(reply)
             if not ok {
-                t.common.fatalf("didn't get ServerHello message in reply. Got %v\n", reply)
+                t.fatalf("didn't get ServerHello message in reply. Got %v\n", reply)
             }
             if tt.want_supported_points {
                 if not bytes::equal(server_hello.supported_points, [POINT_FORMAT_UNCOMPRESSED]) {
-                    t.common.fatal("incorrect ec_point_format extension from server")
+                    t.fatal("incorrect ec_point_format extension from server")
                 }
             } else {
                 if server_hello.supported_points.length() != 0 {
-                    t.common.fatalf("unexpected ec_point_format extension from server: %v", server_hello.supported_points)
+                    t.fatalf("unexpected ec_point_format extension from server: %v", server_hello.supported_points)
                 }
             }
         })
@@ -387,7 +387,7 @@ export function test_alert_forwarding(mutable t: &testing::T) {
     {
         let (op_err, ok) = errors::as_type<&net::OpError>(err)
         if not ok or op_err.err != ALERT_UNKNOWN_CA as Error {
-            t.common.errorf("Got error: %s; expected: %s", err, ALERT_UNKNOWN_CA as Error)
+            t.errorf("Got error: %s; expected: %s", err, ALERT_UNKNOWN_CA as Error)
         }
     }
 }
@@ -398,7 +398,7 @@ export function test_close(mutable t: &testing::T) {
     let err = server(s, test_config_server.clone()).handshake()
     s.close()
     if err != io::eof {
-        t.common.errorf("Got error: %s; expected: %s", err, io::eof)
+        t.errorf("Got error: %s; expected: %s", err, io::eof)
     }
 }
 
@@ -407,16 +407,16 @@ export function test_version(mutable t: &testing::T) {
     let mutable client_config = &Config { insecure_skip_verify: true, min_version: VERSION_TLS12 }
     let (state, _, mutable err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if state.version != VERSION_TLS13 {
-        t.common.fatalf("incorrect version %x, should be %x", state.version, VERSION_TLS11)
+        t.fatalf("incorrect version %x, should be %x", state.version, VERSION_TLS11)
     }
     client_config.min_version = 0
     server_config.max_version = VERSION_TLS11
     (_, _, err) = test_handshake(t, client_config, server_config)
     if err == nil {
-        t.common.fatalf("expected failure to connect with TLS 1.0/1.1")
+        t.fatalf("expected failure to connect with TLS 1.0/1.1")
     }
 }
 
@@ -428,10 +428,10 @@ export function test_cipher_suite_preference(mutable t: &testing::T) {
         max_version: VERSION_TLS12,
         get_config_for_client: function(chi: &ClientHelloInfo) -> (&Config, Error) {
             if chi.cipher_suites[0] != TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 {
-                t.common.error("the advertised order should not depend on Config.CipherSuites")
+                t.error("the advertised order should not depend on Config.CipherSuites")
             }
             if chi.cipher_suites.length() != 2 + default_cipher_suites_tls13.length() {
-                t.common.error("the advertised TLS 1.2 suites should be filtered by Config.CipherSuites")
+                t.error("the advertised TLS 1.2 suites should be filtered by Config.CipherSuites")
             }
             return (nil, nil)
         },
@@ -439,10 +439,10 @@ export function test_cipher_suite_preference(mutable t: &testing::T) {
     let client_config = &Config { cipher_suites: [TLS_RSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256], insecure_skip_verify: true }
     let (state, _, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if state.cipher_suite != TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 {
-        t.common.error("the preference order should not depend on Config.CipherSuites")
+        t.error("the preference order should not depend on Config.CipherSuites")
     }
 }
 
@@ -463,15 +463,15 @@ function test_sct_handshake_inner(mutable t: &testing::T, version: uint16) {
     let client_config = &Config { insecure_skip_verify: true }
     let (_, state, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     let actual = state.signed_certificate_timestamps
     if actual.length() != expected.length() {
-        t.common.fatalf("got %d scts, want %d", actual.length(), expected.length())
+        t.fatalf("got %d scts, want %d", actual.length(), expected.length())
     }
     for (i, sct) in expected {
         if not bytes::equal(sct, actual[i]) {
-            t.common.fatalf("SCT #%d was %x, but expected %x", i, actual[i], sct)
+            t.fatalf("SCT #%d was %x, but expected %x", i, actual[i], sct)
         }
     }
 }
@@ -498,38 +498,38 @@ function test_cross_version_resume_inner(mutable t: &testing::T, version: uint16
     client_config.max_version = VERSION_TLS13
     let (_, _, mutable err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     let mutable state = ConnectionState {}
     (state, _, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if not state.did_resume {
-        t.common.fatalf("handshake did not resume at the same version")
+        t.fatalf("handshake did not resume at the same version")
     }
     client_config.max_version = VERSION_TLS12
     (state, _, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if state.did_resume {
-        t.common.fatalf("handshake resumed at a lower version")
+        t.fatalf("handshake resumed at a lower version")
     }
     (state, _, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if not state.did_resume {
-        t.common.fatalf("handshake did not resume at the same version")
+        t.fatalf("handshake did not resume at the same version")
     }
     client_config.max_version = VERSION_TLS13
     (state, _, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if state.did_resume {
-        t.common.fatalf("handshake resumed at a higher version")
+        t.fatalf("handshake resumed at a higher version")
     }
 }
 
@@ -544,7 +544,7 @@ struct ServerTest {
     validate: (ConnectionState) -> Error,
 }
 
-let mutable default_client_command: [string] = nil
+let mutable default_client_command: [string]
 
 // ServerTest.conn_from_command starts opens a listening socket and starts the reference
 // client to connect to it. It returns a recordingConn that wraps the resulting
@@ -636,13 +636,13 @@ function (mutable test: &ServerTest).run(mutable t: &testing::T, write: boolean)
         let mutable err: Error = nil
         (recording_conn, child_process, child_exit, err) = test.conn_from_command()
         if err != nil {
-            t.common.fatalf("Failed to start subcommand: %s", err)
+            t.fatalf("Failed to start subcommand: %s", err)
         }
         server_conn = recording_conn
     } else {
         let (flows, err) = test.load_data()
         if err != nil {
-            t.common.fatalf("Failed to load data from %s", test.data_path())
+            t.fatalf("Failed to load data from %s", test.data_path())
         }
         server_conn = &ReplayingConn { t: t, flows: flows, reading: true }
     }
@@ -651,42 +651,42 @@ function (mutable test: &ServerTest).run(mutable t: &testing::T, write: boolean)
         config = test_config_server
     }
     config = config.clone()
-    let mutable server = server(server_conn, config)
-    let (_, err) = server.write("hello, world\n" as [byte])
+    let mutable server_1 = server(server_conn, config)
+    let (_, err) = server_1.write("hello, world\n" as [byte])
     if test.expect_handshake_error_including.length() > 0 {
         if err == nil {
-            t.common.errorf("Error expected, but no error returned")
+            t.errorf("Error expected, but no error returned")
         } else {
             {
                 let s = err.error()
                 if not strings::contains(s, test.expect_handshake_error_including) {
-                    t.common.errorf("Error expected containing '%s' but got '%s'", test.expect_handshake_error_including, s)
+                    t.errorf("Error expected containing '%s' but got '%s'", test.expect_handshake_error_including, s)
                 }
             }
         }
     } else {
         if err != nil {
-            t.common.errorf("Error from Server.Write: '%s'", err)
+            t.errorf("Error from Server.Write: '%s'", err)
         }
     }
-    server.close()
-    let conn_state = server.connection_state()
+    server_1.close()
+    let conn_state = server_1.connection_state()
     let peer_certs = conn_state.peer_certificates
     if peer_certs.length() == test.expected_peer_certs.length() {
         for (i, peer_cert) in peer_certs {
             let (block, _) = pem::decode(test.expected_peer_certs[i] as [byte])
             if not bytes::equal(block.bytes, peer_cert.raw) {
-                t.common.fatalf("%s: mismatch on peer cert %d", test.name, i + 1)
+                t.fatalf("%s: mismatch on peer cert %d", test.name, i + 1)
             }
         }
     } else {
-        t.common.fatalf("%s: mismatch on peer list length: %d (wanted) != %d (got)", test.name, test.expected_peer_certs.length(), peer_certs.length())
+        t.fatalf("%s: mismatch on peer list length: %d (wanted) != %d (got)", test.name, test.expected_peer_certs.length(), peer_certs.length())
     }
-    if test.validate != nil and not t.common.failed() {
+    if test.validate != nil and not t.failed() {
         {
             let err = test.validate(conn_state)
             if err != nil {
-                t.common.fatalf("validate callback returned error: %s", err)
+                t.fatalf("validate callback returned error: %s", err)
             }
         }
     }
@@ -696,26 +696,26 @@ function (mutable test: &ServerTest).run(mutable t: &testing::T, write: boolean)
         {
             let err = child_exit.receive()
             if err != nil and test.expect_handshake_error_including.length() == 0 {
-                t.common.errorf("OpenSSL exited with error: %s", err)
+                t.errorf("OpenSSL exited with error: %s", err)
             }
         }
-        if t.common.failed() {
-            t.common.logf("OpenSSL output:\n\n%s", child_process.stdout)
+        if t.failed() {
+            t.logf("OpenSSL output:\n\n%s", child_process.stdout)
             return
         }
         if recording_conn.flows.length() < 3 {
             if test.expect_handshake_error_including.length() == 0 {
-                t.common.fatalf("Handshake failed")
+                t.fatalf("Handshake failed")
             }
         }
         let path = test.data_path()
         let (mutable out, err) = os::open_file(path, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
         if err != nil {
-            t.common.fatalf("Failed to create output file: %s", err)
+            t.fatalf("Failed to create output file: %s", err)
         }
         defer out.close()
         recording_conn.write_to(out)
-        t.common.logf("Wrote %s\n", path)
+        t.logf("Wrote %s\n", path)
     }
 }
 
@@ -1076,7 +1076,7 @@ export function test_handshake_server_get_certificate_extensions(mutable t: &tes
             let mutable server_config = test_config_server.clone()
             server_config.get_certificate = function(client_hello: &ClientHelloInfo) -> (&Certificate, Error) {
                 if not slices::equal(expected_extensions, client_hello.extensions) {
-                    t.common.errorf("expected extensions on ClientHelloInfo (%v) to match clientHelloMsg (%v)", expected_extensions, client_hello.extensions)
+                    t.errorf("expected extensions on ClientHelloInfo (%v) to match clientHelloMsg (%v)", expected_extensions, client_hello.extensions)
                 }
                 called.add(1)
                 return (nil, errors::new(ERR_MSG))
@@ -1085,7 +1085,7 @@ export function test_handshake_server_get_certificate_extensions(mutable t: &tes
         })
     }
     if called.load() as integer != test_versions.length() {
-        t.common.error("expected our GetCertificate test to be called twice")
+        t.error("expected our GetCertificate test to be called twice")
     }
 }
 
@@ -1272,14 +1272,14 @@ function benchmark_handshake_server_inner(mutable b: &testing::B, version: uint1
         config.max_version = version
         config.cipher_suites = [cipher_suite]
         config.curve_preferences = [curve]
-        let mutable client = client(client_conn, config)
-        client.handshake()
+        let mutable client_1 = client(client_conn, config)
+        client_1.handshake()
     }() }
-    let mutable server = server(server_conn, config)
+    let mutable server_1 = server(server_conn, config)
     {
-        let err = server.handshake()
+        let err = server_1.handshake()
         if err != nil {
-            b.common.fatalf("handshake failed: %v", err)
+            b.fatalf("handshake failed: %v", err)
         }
     }
     server_conn.close()
@@ -1289,11 +1289,11 @@ function benchmark_handshake_server_inner(mutable b: &testing::B, version: uint1
         let mutable i = 0
         while i < b.n {
             let replay = &ReplayingConn { t: b, flows: slices::clone(flows), reading: true }
-            let mutable server = server(replay, config)
+            let mutable server_1 = server(replay, config)
             {
-                let err = server.handshake()
+                let err = server_1.handshake()
                 if err != nil {
-                    b.common.fatalf("handshake failed: %v", err)
+                    b.fatalf("handshake failed: %v", err)
                 }
             }
             i += 1
@@ -1331,7 +1331,7 @@ export function benchmark_handshake_server(mutable b: &testing::B) {
     })
     b.run("ECDHE-P521-ECDSA-P521", function(mutable b: &testing::B) {
         if test_ecdsap521_key.public_key.curve != elliptic::p521() {
-            b.common.fatal("test ECDSA key doesn't use curve P-521")
+            b.fatal("test ECDSA key doesn't use curve P-521")
         }
         b.run("TLSv13", function(b: &testing::B) {
             benchmark_handshake_server_inner(b, VERSION_TLS13, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, CURVE_P521, test_ecdsap521_cert.certificate[0], test_ecdsap521_key)
@@ -1436,14 +1436,14 @@ export function test_sni_given_on_failure(mutable t: &testing::T) {
     }
     defer s.close()
     if err == nil {
-        t.common.error("No error reported from server")
+        t.error("No error reported from server")
     }
     let cs = hs.c.connection_state()
     if cs.handshake_complete {
-        t.common.error("Handshake registered as complete")
+        t.error("Handshake registered as complete")
     }
     if cs.server_name != EXPECTED_SERVER_NAME {
-        t.common.errorf("Expected ServerName of %q, but got %q", EXPECTED_SERVER_NAME, cs.server_name)
+        t.errorf("Expected ServerName of %q, but got %q", EXPECTED_SERVER_NAME, cs.server_name)
     }
 }
 
@@ -1537,21 +1537,21 @@ export function test_get_config_for_client(mutable t: &testing::T) {
         let server_err = done.receive()
         if test.error_substring.length() == 0 {
             if server_err != nil or client_err != nil {
-                t.common.errorf("test[%d]: expected no error but got serverErr: %q, clientErr: %q", i, server_err, client_err)
+                t.errorf("test[%d]: expected no error but got serverErr: %q, clientErr: %q", i, server_err, client_err)
             }
             if test.verify != nil {
                 {
                     let err = test.verify(config_returned)
                     if err != nil {
-                        t.common.errorf("test[%d]: verify returned error: %v", i, err)
+                        t.errorf("test[%d]: verify returned error: %v", i, err)
                     }
                 }
             }
         } else {
             if server_err == nil {
-                t.common.errorf("test[%d]: expected error containing %q but got no error", i, test.error_substring)
+                t.errorf("test[%d]: expected error containing %q but got no error", i, test.error_substring)
             } else if not strings::contains(server_err.error(), test.error_substring) {
-                t.common.errorf("test[%d]: expected error to contain %q but it was %q", i, test.error_substring, server_err)
+                t.errorf("test[%d]: expected error to contain %q but it was %q", i, test.error_substring, server_err)
             }
         }
     }
@@ -1559,22 +1559,22 @@ export function test_get_config_for_client(mutable t: &testing::T) {
 
 export function test_close_server_connection_on_idle_client(mutable t: &testing::T) {
     let (client_conn, server_conn) = local_pipe(t)
-    let mutable server = server(server_conn, test_config_server.clone())
+    let mutable server_1 = server(server_conn, test_config_server.clone())
     concurrently { function() {
         client_conn.write(['0'])
-        server.close()
+        server_1.close()
     }() }
-    server.set_read_deadline(time::now().add(time::MINUTE))
-    let err = server.handshake()
+    server_1.set_read_deadline(time::now().add(time::MINUTE))
+    let err = server_1.handshake()
     if err != nil {
         {
             let (err, ok) = try_as<net::ErrorValue>(err)
             if ok and err.timeout() {
-                t.common.errorf("Expected a closed network connection error but got '%s'", err.error())
+                t.errorf("Expected a closed network connection error but got '%s'", err.error())
             }
         }
     } else {
-        t.common.errorf("Error expected, but no error returned")
+        t.errorf("Error expected, but no error returned")
     }
 }
 
@@ -1585,33 +1585,33 @@ export function test_clone_hash(mutable t: &testing::T) {
     let h2 = clone_hash(h1, crypto::SHA256)
     let s2 = h2.sum(nil)
     if not bytes::equal(s1, s2) {
-        t.common.error("cloned hash generated a different sum")
+        t.error("cloned hash generated a different sum")
     }
 }
 
 function expect_error(mutable t: &testing::T, err: Error, sub: string) {
     if err == nil {
-        t.common.errorf("expected error %q, got nil", sub)
+        t.errorf("expected error %q, got nil", sub)
     } else if not strings::contains(err.error(), sub) {
-        t.common.errorf("expected error %q, got %q", sub, err)
+        t.errorf("expected error %q, got %q", sub, err)
     }
 }
 
 export function test_key_too_small_for_rsapss(t: &testing::T) {
     testenv::set_godebug(t, "rsa1024min=0")
     let (client_conn, server_conn) = local_pipe(t)
-    let mutable client = client(client_conn, test_config_client.clone())
+    let mutable client_1 = client(client_conn, test_config_client.clone())
     let done = Channel<struct {}>::new()
     concurrently { function() {
         let mutable config = test_config_server.clone()
         config.certificates = [test_rsa512_cert]
         config.min_version = VERSION_TLS13
-        let mutable server = server(server_conn, config)
-        let err = server.handshake()
+        let mutable server_1 = server(server_conn, config)
+        let err = server_1.handshake()
         expect_error(t, err, "key size too small")
         done.close()
     }() }
-    let err = client.handshake()
+    let err = client_1.handshake()
     expect_error(t, err, "handshake failure")
     done.receive()
 }
@@ -1624,12 +1624,12 @@ export function test_multiple_certificates(mutable t: &testing::T) {
     server_config.certificates = [test_ecdsap256_cert, test_rsa2048_cert]
     let (_, client_state, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = client_state.peer_certificates[0].public_key_algorithm
         if got != x509::RSA {
-            t.common.errorf("expected RSA certificate, got %v", got)
+            t.errorf("expected RSA certificate, got %v", got)
         }
     }
 }
@@ -1700,10 +1700,10 @@ export function test_aes_cipher_reordering(mutable t: &testing::T) {
             }
             let err = hs.pick_cipher_suite()
             if err != nil {
-                t.common.errorf("pickCipherSuite failed: %s", err)
+                t.errorf("pickCipherSuite failed: %s", err)
             }
             if tc.expected_cipher != hs.suite.id {
-                t.common.errorf("unexpected cipher chosen: want %d, got %d", tc.expected_cipher, hs.suite.id)
+                t.errorf("unexpected cipher chosen: want %d, got %d", tc.expected_cipher, hs.suite.id)
             }
         })
     }
@@ -1759,10 +1759,10 @@ export function test_aes_cipher_reordering_tls13(mutable t: &testing::T) {
             } }
             let err = hs.process_client_hello()
             if err != nil {
-                t.common.errorf("pickCipherSuite failed: %s", err)
+                t.errorf("pickCipherSuite failed: %s", err)
             }
             if tc.expected_cipher != hs.suite.id {
-                t.common.errorf("unexpected cipher chosen: want %d, got %d", tc.expected_cipher, hs.suite.id)
+                t.errorf("unexpected cipher chosen: want %d, got %d", tc.expected_cipher, hs.suite.id)
             }
         })
     }
@@ -1784,17 +1784,17 @@ export function test_server_handshake_context_cancellation(mutable t: &testing::
     let mutable conn = server(s, test_config_server.clone())
     let mutable err = conn.handshake_context(ctx)
     if err == nil {
-        t.common.fatal("Server handshake did not error when the context was canceled")
+        t.fatal("Server handshake did not error when the context was canceled")
     }
     if err != context::canceled {
-        t.common.errorf("Unexpected server handshake error: %v", err)
+        t.errorf("Unexpected server handshake error: %v", err)
     }
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
-        t.common.skip("conn.Close does not error as expected when called multiple times on GOOS=js or GOOS=wasip1")
+        t.skip("conn.Close does not error as expected when called multiple times on GOOS=js or GOOS=wasip1")
     }
     err = conn.close()
     if err == nil {
-        t.common.error("Server connection was not closed when the context was canceled")
+        t.error("Server connection was not closed when the context was canceled")
     }
 }
 
@@ -1821,7 +1821,7 @@ export function test_handshake_context_hierarchy(mutable t: &testing::T) {
             {
                 let (val, ok) = try_as<boolean>(certificate_request.context().value(key))
                 if not ok or not val {
-                    t.common.errorf("GetClientCertificate context was not child of HandshakeContext")
+                    t.errorf("GetClientCertificate context was not child of HandshakeContext")
                 }
             }
             inner_ctx = certificate_request.context()
@@ -1837,7 +1837,7 @@ export function test_handshake_context_hierarchy(mutable t: &testing::T) {
             inner_ctx.done().receive() => {
             }
             _ => {
-                t.common.errorf("GetClientCertificate context was not canceled after HandshakeContext returned.")
+                t.errorf("GetClientCertificate context was not canceled after HandshakeContext returned.")
             }
         }
     }() }
@@ -1848,7 +1848,7 @@ export function test_handshake_context_hierarchy(mutable t: &testing::T) {
         {
             let (val, ok) = try_as<boolean>(client_hello.context().value(key))
             if not ok or not val {
-                t.common.errorf("GetClientCertificate context was not child of HandshakeContext")
+                t.errorf("GetClientCertificate context was not child of HandshakeContext")
             }
         }
         inner_ctx = client_hello.context()
@@ -1857,19 +1857,19 @@ export function test_handshake_context_hierarchy(mutable t: &testing::T) {
     let mutable conn = server(s, server_config)
     let err = conn.handshake_context(ctx)
     if err != nil {
-        t.common.errorf("Unexpected server handshake error: %v", err)
+        t.errorf("Unexpected server handshake error: %v", err)
     }
     wait race {
         inner_ctx.done().receive() => {
         }
         _ => {
-            t.common.errorf("GetCertificate context was not canceled after HandshakeContext returned.")
+            t.errorf("GetCertificate context was not canceled after HandshakeContext returned.")
         }
     }
     {
         let err = client_err.receive()
         if err != nil {
-            t.common.errorf("Unexpected client error: %v", err)
+            t.errorf("Unexpected client error: %v", err)
         }
     }
 }
@@ -1896,11 +1896,11 @@ function test_handshake_chain_expiry_resumption_inner(mutable t: &testing::T, ve
         }
         let (root_der, mutable err) = x509::create_certificate(rand::reader, tmpl, tmpl, &test_ecdsap521_key.public_key, test_ecdsap521_key)
         if err != nil {
-            t.common.fatalf("CreateCertificate: %v", err)
+            t.fatalf("CreateCertificate: %v", err)
         }
         (root, err) = x509::parse_certificate(root_der)
         if err != nil {
-            t.common.fatalf("ParseCertificate: %v", err)
+            t.fatalf("ParseCertificate: %v", err)
         }
         tmpl = &x509::Certificate {
             subject: pkix::Name {},
@@ -1912,13 +1912,13 @@ function test_handshake_chain_expiry_resumption_inner(mutable t: &testing::T, ve
         let mutable leaf_cert_der: [byte] = nil
         (leaf_cert_der, err) = x509::create_certificate(rand::reader, tmpl, root, &test_ecdsap256_key.public_key, test_ecdsap521_key)
         if err != nil {
-            t.common.fatalf("CreateCertificate: %v", err)
+            t.fatalf("CreateCertificate: %v", err)
         }
         (tmpl.not_before, tmpl.not_after) = (leaf_not_after.add(-time::HOUR * 24 * 365), leaf_not_after.add(-time::HOUR * 24 * 364))
         let mutable expired_leaf_der_cert_der: [byte] = nil
         (expired_leaf_der_cert_der, err) = x509::create_certificate(rand::reader, tmpl, root, &test_ecdsap256_key.public_key, test_ecdsap521_key)
         if err != nil {
-            t.common.fatalf("CreateCertificate: %v", err)
+            t.fatalf("CreateCertificate: %v", err)
         }
         return (leaf_cert_der, expired_leaf_der_cert_der, root)
     }
@@ -1949,16 +1949,16 @@ function test_handshake_chain_expiry_resumption_inner(mutable t: &testing::T, ve
                 return now
             }
             let test_resume = function(mutable t: &testing::T, sc: &Config, cc: &Config, expect_resume: boolean) {
-                t.common.helper()
+                t.helper()
                 let (ss, cs, err) = test_handshake(t, cc, sc)
                 if err != nil {
-                    t.common.fatalf("handshake: %v", err)
+                    t.fatalf("handshake: %v", err)
                 }
                 if cs.did_resume != expect_resume {
-                    t.common.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
+                    t.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
                 }
                 if ss.did_resume != expect_resume {
-                    t.common.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
+                    t.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
                 }
             }
             test_resume(t, server_config, client_config, false)
@@ -2000,21 +2000,21 @@ function test_handshake_get_config_for_client_different_client_c_as_inner(mutabl
     }
     let (mutable root_der, mutable err) = x509::create_certificate(rand::reader, tmpl, tmpl, &test_ecdsap521_key.public_key, test_ecdsap521_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable root_a: &x509::Certificate = nil
     (root_a, err) = x509::parse_certificate(root_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate: %v", err)
+        t.fatalf("ParseCertificate: %v", err)
     }
     (root_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, &test_rsa2048_key.public_key, test_rsa2048_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable root_b: &x509::Certificate = nil
     (root_b, err) = x509::parse_certificate(root_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate: %v", err)
+        t.fatalf("ParseCertificate: %v", err)
     }
     tmpl = &x509::Certificate {
         subject: pkix::Name {},
@@ -2026,12 +2026,12 @@ function test_handshake_get_config_for_client_different_client_c_as_inner(mutabl
     let mutable cert_a: [byte] = nil
     (cert_a, err) = x509::create_certificate(rand::reader, tmpl, root_a, &test_ecdsap256_key.public_key, test_ecdsap521_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable cert_b: [byte] = nil
     (cert_b, err) = x509::create_certificate(rand::reader, tmpl, root_b, &test_ecdsap256_key.public_key, test_rsa2048_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable server_config = test_config_server.clone()
     server_config.max_version = version
@@ -2066,16 +2066,16 @@ function test_handshake_get_config_for_client_different_client_c_as_inner(mutabl
     client_config.insecure_skip_verify = false
     client_config.server_name = "example.com"
     let test_resume = function(mutable t: &testing::T, sc: &Config, cc: &Config, expect_resume: boolean) {
-        t.common.helper()
+        t.helper()
         let (ss, cs, err) = test_handshake(t, cc, sc)
         if err != nil {
-            t.common.fatalf("handshake: %v", err)
+            t.fatalf("handshake: %v", err)
         }
         if cs.did_resume != expect_resume {
-            t.common.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
+            t.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
         }
         if ss.did_resume != expect_resume {
-            t.common.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
+            t.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
         }
     }
     test_resume(t, server_config, client_config, false)
@@ -2106,21 +2106,21 @@ function test_handshake_change_root_c_as_resumption_inner(mutable t: &testing::T
     }
     let (mutable root_der, mutable err) = x509::create_certificate(rand::reader, tmpl, tmpl, &test_ecdsap521_key.public_key, test_ecdsap521_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable root_a: &x509::Certificate = nil
     (root_a, err) = x509::parse_certificate(root_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate: %v", err)
+        t.fatalf("ParseCertificate: %v", err)
     }
     (root_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, &test_rsa2048_key.public_key, test_rsa2048_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable root_b: &x509::Certificate = nil
     (root_b, err) = x509::parse_certificate(root_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate: %v", err)
+        t.fatalf("ParseCertificate: %v", err)
     }
     tmpl = &x509::Certificate {
         subject: pkix::Name {},
@@ -2132,12 +2132,12 @@ function test_handshake_change_root_c_as_resumption_inner(mutable t: &testing::T
     let mutable cert_a: [byte] = nil
     (cert_a, err) = x509::create_certificate(rand::reader, tmpl, root_a, &test_ecdsap256_key.public_key, test_ecdsap521_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable cert_b: [byte] = nil
     (cert_b, err) = x509::create_certificate(rand::reader, tmpl, root_b, &test_ecdsap256_key.public_key, test_rsa2048_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate: %v", err)
+        t.fatalf("CreateCertificate: %v", err)
     }
     let mutable server_config = test_config_server.clone()
     server_config.max_version = version
@@ -2162,16 +2162,16 @@ function test_handshake_change_root_c_as_resumption_inner(mutable t: &testing::T
     client_config.insecure_skip_verify = false
     client_config.server_name = "example.com"
     let test_resume = function(mutable t: &testing::T, sc: &Config, cc: &Config, expect_resume: boolean) {
-        t.common.helper()
+        t.helper()
         let (ss, cs, err) = test_handshake(t, cc, sc)
         if err != nil {
-            t.common.fatalf("handshake: %v", err)
+            t.fatalf("handshake: %v", err)
         }
         if cs.did_resume != expect_resume {
-            t.common.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
+            t.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
         }
         if ss.did_resume != expect_resume {
-            t.common.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
+            t.fatalf("DidResume = %v; want %v", cs.did_resume, expect_resume)
         }
     }
     test_resume(t, server_config, client_config, false)

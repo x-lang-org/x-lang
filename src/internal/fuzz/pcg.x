@@ -13,15 +13,15 @@ import sync.atomic
 import time
 
 interface MutatorRand {
-    function uint32() -> uint32
-    function intn(_: integer) -> integer
-    function uint32n(_: uint32) -> uint32
-    function bool() -> boolean
-    function save(rand_state: &uint64, rand_inc: &uint64)
-    function restore(rand_state: uint64, rand_inc: uint64)
+    private function uint32() -> uint32
+    private function intn(_: integer) -> integer
+    private function uint32n(_: uint32) -> uint32
+    private function bool() -> boolean
+    private function save(rand_state: &uint64, rand_inc: &uint64)
+    private function restore(rand_state: uint64, rand_inc: uint64)
 }
 
-let mutable global_inc = atomic::Uint64 {}
+let mutable global_inc: atomic::Uint64
 
 const MULTIPLIER: uint64 = 6364136223846793005
 

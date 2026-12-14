@@ -11,7 +11,9 @@ import os
 import path.filepath
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_executable os.TestExecutable
 export function test_executable(mutable t: &testing::T) {
     const HELPER_ENV_VAR = "OSTEST_OUTPUT_EXECPATH"
     if os::getenv(HELPER_ENV_VAR) != "" {
@@ -39,9 +41,9 @@ export function test_executable(mutable t: &testing::T) {
     let dir = filepath::dir(filepath::dir(ep))
     let (fn, mutable err) = filepath::rel(dir, ep)
     if err != nil {
-        t.common.fatalf("filepath.Rel: %v", err)
+        t.fatalf("filepath.Rel: %v", err)
     }
-    let mutable cmd = testenv::command(t, fn, "-test.run=^" + t.common.name() + "$")
+    let mutable cmd = testenv::command(t, fn, "-test.run=^" + t.name() + "$")
     cmd.dir = dir
     cmd.path = fn
     if runtime::GOOS == "openbsd" or runtime::GOOS == "aix" {
@@ -52,17 +54,18 @@ export function test_executable(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("exec(self) failed: %v", err)
+        t.fatalf("exec(self) failed: %v", err)
     }
     let outs = out as string
     if not filepath::is_abs(outs) {
-        t.common.fatalf("Child returned %q, want an absolute path", out)
+        t.fatalf("Child returned %q, want an absolute path", out)
     }
     if not same_file(outs, ep) {
-        t.common.fatalf("Child returned %q, not the same file as %q", out, ep)
+        t.fatalf("Child returned %q, not the same file as %q", out, ep)
     }
 }
 
+//go:linkname same_file os.sameFile
 function same_file(fn1: string, fn2: string) -> boolean {
     let (fi1, mutable err) = os::stat(fn1)
     if err != nil {
@@ -76,34 +79,35 @@ function same_file(fn1: string, fn2: string) -> boolean {
     return os::same_file(fi1, fi2)
 }
 
+//go:linkname test_executable_deleted os.TestExecutableDeleted
 export function test_executable_deleted(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     when runtime::GOOS is {
         "windows" | "plan9" => {
-            t.common.skipf("%v does not support deleting running binary", runtime::GOOS)
+            t.skipf("%v does not support deleting running binary", runtime::GOOS)
         }
         "openbsd" | "freebsd" | "aix" => {
-            t.common.skipf("%v does not support reading deleted binary name", runtime::GOOS)
+            t.skipf("%v does not support reading deleted binary name", runtime::GOOS)
         }
     }
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let src = filepath::join(dir, "testdel.go")
     let exe = filepath::join(dir, "testdel.exe")
     let mutable err = os::write_file(src, TEST_EXECUTABLE_DELETION as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable out: [byte] = nil
     (out, err) = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, src).combined_output()
-    t.common.logf("build output:\n%s", out)
+    t.logf("build output:\n%s", out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (out, err) = testenv::command(t, exe).combined_output()
-    t.common.logf("exec output:\n%s", out)
+    t.logf("exec output:\n%s", out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 

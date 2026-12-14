@@ -624,7 +624,7 @@ function decompose_to_last_boundary(mutable rb: &ReorderBuffer) {
     if info.boundary_after() {
         return
     }
-    let mutable add: [Properties; 31] = ([Properties; 31])::zero()
+    let mutable add: [Properties; MAX_NON_STARTERS + 1] = ([Properties; 31])::zero()
     let mutable padd = 0
     let mutable ss = 0 as StreamSafe
     let mutable p = rb.out.length()
@@ -645,7 +645,7 @@ function decompose_to_last_boundary(mutable rb: &ReorderBuffer) {
         }
     }
     rb.ss = ss
-    let buf: [byte; 128] = ([byte; 128])::zero()
+    let buf: [byte; MAX_BUFFER_SIZE * utf8::UTF_MAX] = ([byte; 128])::zero()
     let mutable cp = buf[..<buf[..].copy_from(rb.out[p..])]
     rb.out = rb.out[..<p]
     {

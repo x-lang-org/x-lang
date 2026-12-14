@@ -22,16 +22,16 @@ export function (mutable s: &Signature).rename_result(results: [&syntax::Field],
     if not (obj.object.name_field == "" or (obj.object.name_field == "_" and a.name == nil) or a.name.value == "_") {
         panic("Cannot change an existing name")
     }
-    let pos = a.node.pos()
+    let pos = a.pos()
     let typ = a.type.get_type_info().type
     let name = fmt::sprintf("#rv%d", i + 1)
     obj.object.name_field = name
     s.scope.insert(obj)
     obj.object.set_scope_pos(pos)
     let mutable tv = syntax::TypeAndValue { type: typ }
-    tv.expr_flags.set_is_value()
+    tv.set_is_value()
     let mutable n = syntax::new_name(pos, obj.object.name())
-    n.expr.type_and_value.set_type_info(tv)
+    n.set_type_info(tv)
     a.name = n
     return (obj, n)
 }

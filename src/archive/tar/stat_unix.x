@@ -19,9 +19,9 @@ function init() {
 
 // user_map and groupMap cache UID and GID lookups for performance reasons.
 // The downside is that renaming uname or gname by the OS never takes effect.
-let mutable user_map = sync::Map {}
+let mutable user_map: sync::Map
 
-let mutable group_map = sync::Map {}
+let mutable group_map: sync::Map
 
 function stat_unix(fi: fs::FileInfo, mutable h: &Header, do_name_lookups: boolean) -> Error {
     let (sys, ok) = try_as<&syscall::Stat_t>(fi.sys())

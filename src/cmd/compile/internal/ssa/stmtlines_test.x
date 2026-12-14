@@ -22,6 +22,7 @@ import runtime
 import slices
 import strings
 import testing
+import unsafe as _
 
 function open(path: string) -> (&dwarf::Data, Error) {
     {
@@ -62,9 +63,10 @@ export struct Line {
     export line: integer,
 }
 
+//go:linkname test_stmt_lines cmd/compile/internal/ssa.TestStmtLines
 export function test_stmt_lines(mutable t: &testing::T) {
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
     if runtime::GOOS == "aix" {
         let mutable extld = os::getenv("CC")
@@ -73,21 +75,21 @@ export function test_stmt_lines(mutable t: &testing::T) {
         }
         let (extld_args, mutable err) = quoted::split(extld)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable enabled: boolean = false
         (enabled, err) = cmddwarf::is_dwarf_enabled_on_aix_ld(extld_args)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not enabled {
-            t.common.skip("skipping on aix: no DWARF with ld version < 7.2.2 ")
+            t.skip("skipping on aix: no DWARF with ld version < 7.2.2 ")
         }
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (out, mutable err) = testenv::command(t, testenv::go_tool_path(t), "build", "-ldflags=-w=0", "-o", dir + "/test.exe", "cmd/go").combined_output()
     if err != nil {
-        t.common.fatalf("go build: %v\n%s", err, out)
+        t.fatalf("go build: %v\n%s", err, out)
     }
     let mutable lines = ({Line: boolean})::new()
     let mutable dw: &dwarf::Data = nil
@@ -131,7 +133,7 @@ export function test_stmt_lines(mutable t: &testing::T) {
             lines[fl] = lines[fl] or le.is_stmt
         }
     }
-    let mutable non_stmt_lines = []
+    let mutable non_stmt_lines: [Line] = []
     for (line, isstmt) in lines {
         if not isstmt {
             non_stmt_lines = non_stmt_lines.appending(line)
@@ -150,9 +152,9 @@ export function test_stmt_lines(mutable t: &testing::T) {
         }
     }
     if non_stmt_lines.length() as float > m * (lines.length() as float) {
-        t.common.errorf("Saw too many (%s, > %.1f%%) lines without statement marks, total=%d, nostmt=%d ('-run TestStmtLines -v' lists failing lines)\n", runtime::GOARCH, m * 100, lines.length(), non_stmt_lines.length())
+        t.errorf("Saw too many (%s, > %.1f%%) lines without statement marks, total=%d, nostmt=%d ('-run TestStmtLines -v' lists failing lines)\n", runtime::GOARCH, m * 100, lines.length(), non_stmt_lines.length())
     }
-    t.common.logf("Saw %d out of %d lines without statement marks", non_stmt_lines.length(), lines.length())
+    t.logf("Saw %d out of %d lines without statement marks", non_stmt_lines.length(), lines.length())
     if testing::verbose() {
         slices::sort_func(non_stmt_lines, function(a: Line, b: Line) -> integer {
             if a.file != b.file {
@@ -161,8 +163,8 @@ export function test_stmt_lines(mutable t: &testing::T) {
             return cmp::compare(a.line, b.line)
         })
         for l in non_stmt_lines {
-            t.common.logf("%s:%d has no DWARF is_stmt mark\n", l.file, l.line)
+            t.logf("%s:%d has no DWARF is_stmt mark\n", l.file, l.line)
         }
     }
-    t.common.logf("total=%d, nostmt=%d\n", lines.length(), non_stmt_lines.length())
+    t.logf("total=%d, nostmt=%d\n", lines.length(), non_stmt_lines.length())
 }

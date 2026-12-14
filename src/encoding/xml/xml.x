@@ -240,7 +240,7 @@ export function (mutable d: &Decoder).token() -> (Token, Error) {
     }
     if not d.strict {
         {
-            let (t1, ok) = d.auto_close(t)
+            let (t1, ok) = d.auto_close_inner(t)
             if ok {
                 d.next_token = t
                 t = t1
@@ -468,7 +468,7 @@ function (mutable d: &Decoder).pop_element(mutable t: &EndElement) -> boolean {
 
 // If the top element on the stack is autoclosing and
 // t is not the end tag, invent the end tag.
-function (d: &Decoder).auto_close(t: Token) -> (Token, boolean) {
+function (d: &Decoder).auto_close_inner(t: Token) -> (Token, boolean) {
     if d.stk == nil or d.stk.kind != STK_START {
         return (nil, false)
     }

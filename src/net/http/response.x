@@ -184,7 +184,7 @@ export function (r: &Response).write(w: io::Writer) -> Error {
             r1.body = no_body
         } else {
             r1.content_length = -1
-            r1.body = struct { export reader: io::Reader, export closer: io::Closer } { reader: io::multi_reader(bytes::new_reader(buf[..<1]), r.body), closer: r.body }
+            r1.body = Anon_response_0 { reader: io::multi_reader(bytes::new_reader(buf[..<1]), r.body), closer: r.body }
         }
     }
     if r1.content_length == -1 and not r1.close and r1.proto_at_least(1, 1) and not chunked(r1.transfer_encoding) and not r1.uncompressed {
@@ -258,4 +258,17 @@ function is_protocol_switch_response(code: integer, h: Header) -> boolean {
 // is for a protocol switch.
 function is_protocol_switch_header(h: Header) -> boolean {
     return h.get("Upgrade") != "" and httpguts::header_values_contains_token(h["Connection"], "Upgrade")
+}
+
+struct Anon_response_0 {
+    export reader: io::Reader,
+    export closer: io::Closer,
+}
+
+export function (self_recv: Anon_response_0).close() -> Error {
+    return self_recv.closer.close()
+}
+
+export function (self_recv: Anon_response_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

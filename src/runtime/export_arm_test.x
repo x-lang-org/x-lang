@@ -6,4 +6,7 @@
 // Translated from go1.27.5 src/runtime/export_arm_test.go
 module runtime
 
+import unsafe as _
+
+//go:linkname usplit runtime.Usplit
 export let usplit = usplit_inner

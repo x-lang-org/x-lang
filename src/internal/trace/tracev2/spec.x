@@ -26,7 +26,7 @@ export struct EventSpec {
 
 // event_arg_types is a list of valid argument types for use in Args.
 // See the documentation of Args for more details.
-export let event_arg_types: [string; 10] = ["seq", "pstatus", "gstatus", "g", "m", "p", "string", "stack", "value", "task"]
+export let event_arg_types = ([string; 10]) { "seq", "pstatus", "gstatus", "g", "m", "p", "string", "stack", "value", "task" }
 
 // event_names is a helper that produces a mapping of event names to event types.
 export function event_names(specs: [EventSpec]) -> {string: EventType} {

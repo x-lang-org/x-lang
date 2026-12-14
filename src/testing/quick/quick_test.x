@@ -240,7 +240,7 @@ function f_uintptr_alias(a: TestUintptrAlias) -> TestUintptrAlias {
 
 function report_error(property: string, err: Error, mutable t: &testing::T) {
     if err != nil {
-        t.common.errorf("%s: %s", property, err)
+        t.errorf("%s: %s", property, err)
     }
 }
 
@@ -317,34 +317,34 @@ export function test_failure(mutable t: &testing::T) {
     }
     let mutable err = check(f, nil)
     if err == nil {
-        t.common.errorf("Check didn't return an error")
+        t.errorf("Check didn't return an error")
     }
     {
         let (_, ok) = try_as<&CheckError>(err)
         if not ok {
-            t.common.errorf("Error was not a CheckError: %s", err)
+            t.errorf("Error was not a CheckError: %s", err)
         }
     }
     err = check_equal(f_uint, f_uint32, nil)
     if err == nil {
-        t.common.errorf("#1 CheckEqual didn't return an error")
+        t.errorf("#1 CheckEqual didn't return an error")
     }
     {
         let (_, ok) = try_as<SetupError>(err)
         if not ok {
-            t.common.errorf("#1 Error was not a SetupError: %s", err)
+            t.errorf("#1 Error was not a SetupError: %s", err)
         }
     }
     err = check_equal(function(x: integer, y: integer) {
     }, function(x: integer) {
     }, nil)
     if err == nil {
-        t.common.errorf("#2 CheckEqual didn't return an error")
+        t.errorf("#2 CheckEqual didn't return an error")
     }
     {
         let (_, ok) = try_as<SetupError>(err)
         if not ok {
-            t.common.errorf("#2 Error was not a SetupError: %s", err)
+            t.errorf("#2 Error was not a SetupError: %s", err)
         }
     }
     err = check_equal(function(x: integer) -> integer {
@@ -353,12 +353,12 @@ export function test_failure(mutable t: &testing::T) {
         return 0
     }, nil)
     if err == nil {
-        t.common.errorf("#3 CheckEqual didn't return an error")
+        t.errorf("#3 CheckEqual didn't return an error")
     }
     {
         let (_, ok) = try_as<SetupError>(err)
         if not ok {
-            t.common.errorf("#3 Error was not a SetupError: %s", err)
+            t.errorf("#3 Error was not a SetupError: %s", err)
         }
     }
 }
@@ -416,7 +416,7 @@ export function test_non_zero_slice_and_map(mutable t: &testing::T) {
     }
     let err = check(f, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -435,6 +435,6 @@ export function test_int64(mutable t: &testing::T) {
     let cfg = &Config { max_count: 10000 }
     check(f, cfg)
     if (lo as uint64) >> 62 == 0 or (hi as uint64) >> 62 == 0 {
-        t.common.errorf("int64 returned range %#016x,%#016x; does not look like full range", lo, hi)
+        t.errorf("int64 returned range %#016x,%#016x; does not look like full range", lo, hi)
     }
 }

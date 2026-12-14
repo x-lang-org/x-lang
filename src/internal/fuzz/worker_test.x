@@ -18,7 +18,7 @@ import strconv
 import testing
 import time
 
-let benchmark_worker_flag = flag::bool("benchmarkworker", false, "")
+let benchmark_worker_flag = flag::bool_val("benchmarkworker", false, "")
 
 export function test_main(mutable m: &testing::M) {
     flag::parse()
@@ -31,7 +31,7 @@ export function test_main(mutable m: &testing::M) {
 
 export function benchmark_worker_fuzz_overhead(mutable b: &testing::B) {
     if race::ENABLED {
-        b.common.skip("TODO(48504): fix and re-enable")
+        b.skip("TODO(48504): fix and re-enable")
     }
     let orig_env = os::getenv("GODEBUG")
     defer function() {
@@ -43,13 +43,13 @@ export function benchmark_worker_fuzz_overhead(mutable b: &testing::B) {
     }, worker_comm: WorkerComm { mem_mu: Channel<&SharedMem>::new(1) } }
     let (mutable mem, err) = shared_mem_temp_file(WORKER_SHARED_MEM_SIZE)
     if err != nil {
-        b.common.fatalf("failed to create temporary shared memory file: %s", err)
+        b.fatalf("failed to create temporary shared memory file: %s", err)
     }
     defer function() {
         {
             let err = mem.close()
             if err != nil {
-                b.common.error(err)
+                b.error(err)
             }
         }
     }()
@@ -74,7 +74,7 @@ export function benchmark_worker_fuzz_overhead(mutable b: &testing::B) {
 // a worker to respond to N pings. This is a rough measure of our RPC latency.
 export function benchmark_worker_ping(mutable b: &testing::B) {
     if race::ENABLED {
-        b.common.skip("TODO(48504): fix and re-enable")
+        b.skip("TODO(48504): fix and re-enable")
     }
     b.set_parallelism(1)
     let mutable w = new_worker_for_test(b)
@@ -84,7 +84,7 @@ export function benchmark_worker_ping(mutable b: &testing::B) {
             {
                 let err = w.client.ping(context::background())
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -96,7 +96,7 @@ export function benchmark_worker_ping(mutable b: &testing::B) {
 // a worker to mutate a given input and call a trivial fuzz function N times.
 export function benchmark_worker_fuzz(mutable b: &testing::B) {
     if race::ENABLED {
-        b.common.skip("TODO(48504): fix and re-enable")
+        b.skip("TODO(48504): fix and re-enable")
     }
     b.set_parallelism(1)
     let mutable w = new_worker_for_test(b)
@@ -108,13 +108,13 @@ export function benchmark_worker_fuzz(mutable b: &testing::B) {
             let args = FuzzArgs { limit: (b.n as int64) - i, timeout: WORKER_FUZZ_DURATION }
             let (_, resp, _, err) = w.client.fuzz(context::background(), entry, args)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             if resp.err != "" {
-                b.common.fatal(resp.err)
+                b.fatal(resp.err)
             }
             if resp.count == 0 {
-                b.common.fatal("worker did not make progress")
+                b.fatal("worker did not make progress")
             }
             i += resp.count
         }
@@ -181,18 +181,18 @@ function run_benchmark_worker() {
 
 export function benchmark_worker_minimize(mutable b: &testing::B) {
     if race::ENABLED {
-        b.common.skip("TODO(48504): fix and re-enable")
+        b.skip("TODO(48504): fix and re-enable")
     }
     let mutable ws = &WorkerServer { worker_comm: WorkerComm { mem_mu: Channel<&SharedMem>::new(1) } }
     let (mutable mem, err) = shared_mem_temp_file(WORKER_SHARED_MEM_SIZE)
     if err != nil {
-        b.common.fatalf("failed to create temporary shared memory file: %s", err)
+        b.fatalf("failed to create temporary shared memory file: %s", err)
     }
     defer function() {
         {
             let err = mem.close()
             if err != nil {
-                b.common.error(err)
+                b.error(err)
             }
         }
     }()

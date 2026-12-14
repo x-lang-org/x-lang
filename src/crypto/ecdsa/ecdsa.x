@@ -626,7 +626,7 @@ function public_key_to_fips<P: ecdsa::Point<P>>(c: &ecdsa::Curve<P>, pub: &Publi
     return ecdsa::new_public_key(c, q)
 }
 
-let mutable private_key_cache = fips140cache::Cache<PrivateKey, ecdsa::PrivateKey> {}
+let mutable private_key_cache: fips140cache::Cache<PrivateKey, ecdsa::PrivateKey>
 
 function private_key_to_fips<P: ecdsa::Point<P>>(c: &ecdsa::Curve<P>, mutable priv: &PrivateKey) -> (&ecdsa::PrivateKey, Error) {
     let (q, err) = point_from_affine(priv.public_key.curve, priv.public_key.x, priv.public_key.y)

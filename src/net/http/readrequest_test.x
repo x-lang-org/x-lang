@@ -279,7 +279,7 @@ export function test_read_request(mutable t: &testing::T) {
         let (mutable req, err) = read_request(bufio::new_reader(strings::new_reader(tt.raw)))
         if err != nil {
             if err.error() != tt.error {
-                t.common.errorf("#%d: error %q, want error %q", i, err.error(), tt.error)
+                t.errorf("#%d: error %q, want error %q", i, err.error(), tt.error)
             }
             continue
         }
@@ -291,16 +291,16 @@ export function test_read_request(mutable t: &testing::T) {
         if rbody != nil {
             let (_, err) = io::copy(&bout, rbody)
             if err != nil {
-                t.common.fatalf("%s: copying body: %v", test_name, err)
+                t.fatalf("%s: copying body: %v", test_name, err)
             }
             rbody.close()
         }
         let body = bout.string()
         if body != tt.body {
-            t.common.errorf("%s: Body = %q want %q", test_name, body, tt.body)
+            t.errorf("%s: Body = %q want %q", test_name, body, tt.body)
         }
         if not reflect::deep_equal(tt.trailer, req.trailer) {
-            t.common.errorf("%s: Trailers differ.\n got: %v\nwant: %v", test_name, req.trailer, tt.trailer)
+            t.errorf("%s: Trailers differ.\n got: %v\nwant: %v", test_name, req.trailer, tt.trailer)
         }
     }
 }
@@ -324,7 +324,7 @@ export function test_read_request_bad(mutable t: &testing::T) {
         let (got, err) = read_request(bufio::new_reader(bytes::new_reader(tt.req)))
         if err == nil {
             let (all, err) = io::read_all(got.body)
-            t.common.errorf("%s: got unexpected request = %#v\n  Body = %q, %v", tt.name, got, all, err)
+            t.errorf("%s: got unexpected request = %#v\n  Body = %q, %v", tt.name, got, all, err)
         }
     }
 }

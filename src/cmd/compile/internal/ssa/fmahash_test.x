@@ -10,7 +10,9 @@ import path.filepath
 import regexp
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_fma_hash cmd/compile/internal/ssa.TestFmaHash
 // test_fma_hash checks that the hash-test machinery works properly for a single case.
 // It also runs ssa/check and gccheck to be sure that those are checked at least a
 // little in each run.bash.  It does not check or run the generated code.
@@ -20,33 +22,33 @@ export function test_fma_hash(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     let gocmd = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let source = filepath::join("testdata", "fma.go")
     let output = filepath::join(tmpdir, "fma.exe")
     let mutable cmd = testenv::command(t, gocmd, "build", "-o", output, source)
     cmd.env = cmd.env.appending_all(["GOCOMPILEDEBUG=fmahash=1/0", "GOOS=linux", "GOARCH=arm64", "HOME=" + tmpdir])
-    t.common.logf("%v", cmd)
-    t.common.logf("%v", cmd.env)
+    t.logf("%v", cmd)
+    t.logf("%v", cmd.env)
     let (b, e) = cmd.combined_output()
     if e != nil {
-        t.common.errorf("build failed: %v\n%s", e, b)
+        t.errorf("build failed: %v\n%s", e, b)
     }
     let s = b as string
     let re = "fmahash(0?) triggered .*fma.go:29:..;.*fma.go:18:.."
     let mutable match = regexp::must_compile(re)
     if not match.match_string(s) {
-        t.common.errorf("Expected to match '%s' with \n-----\n%s-----", re, s)
+        t.errorf("Expected to match '%s' with \n-----\n%s-----", re, s)
     }
 }

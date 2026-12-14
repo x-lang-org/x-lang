@@ -8,11 +8,12 @@ module runtime_test
 import testing
 import unsafe as _
 
-//go:linkname heapObjectsCanMove runtime.heapObjectsCanMove
+//go:linkname heap_objects_can_move runtime.heapObjectsCanMove
 extern function heap_objects_can_move() -> boolean
 
+//go:linkname test_heap_objects_can_move runtime.TestHeapObjectsCanMove
 export function test_heap_objects_can_move(mutable t: &testing::T) {
     if heap_objects_can_move() {
-        t.common.fatalf("heap objects can move!")
+        t.fatalf("heap objects can move!")
     }
 }

@@ -10,6 +10,7 @@ module chacha20poly1305
 
 import crypto.cipher
 import errors
+import unsafe as _
 
 // KEY_SIZE is the size of the key used by this AEAD, in bytes.
 export const KEY_SIZE = 32
@@ -29,9 +30,10 @@ export const NONCE_SIZE_X = 24
 export const OVERHEAD = 16
 
 struct Chacha20poly1305 {
-    key: [byte; 32],
+    key: [byte; KEY_SIZE],
 }
 
+//go:linkname new golang.org/x/crypto/chacha20poly1305.New
 // new returns a ChaCha20-Poly1305 AEAD that uses the given 256-bit key.
 export function new(key: [byte]) -> (cipher::AEAD, Error) {
     if fips140_enforced() {
@@ -63,6 +65,7 @@ export function (mutable c: &Chacha20poly1305).seal(dst: [byte], nonce: [byte], 
     return c.seal_inner(dst, nonce, plaintext, additional_data)
 }
 
+//go:linkname err_open golang.org/x/crypto/chacha20poly1305.errOpen
 let err_open = errors::new("chacha20poly1305: message authentication failed")
 
 export function (mutable c: &Chacha20poly1305).open(dst: [byte], nonce: [byte], ciphertext: [byte], additional_data: [byte]) -> ([byte], Error) {
@@ -78,6 +81,7 @@ export function (mutable c: &Chacha20poly1305).open(dst: [byte], nonce: [byte], 
     return c.open_inner(dst, nonce, ciphertext, additional_data)
 }
 
+//go:linkname slice_for_append golang.org/x/crypto/chacha20poly1305.sliceForAppend
 // slice_for_append takes a slice and a requested number of bytes. It returns a
 // slice with the contents of the given slice followed by that many bytes and a
 // second slice that aliases into it and contains only the extra bytes. If the

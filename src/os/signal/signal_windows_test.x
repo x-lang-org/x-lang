@@ -14,7 +14,9 @@ import strings
 import syscall
 import testing
 import io
+import unsafe as _
 
+//go:linkname send_ctrl_break os/signal.sendCtrlBreak
 function send_ctrl_break(pid: integer) -> Error {
     let (mutable d, mutable e) = syscall::load_dll("kernel32.dll")
     if e != nil {
@@ -33,15 +35,16 @@ function send_ctrl_break(pid: integer) -> Error {
     return nil
 }
 
+//go:linkname test_ctrl_break os/signal.TestCtrlBreak
 export function test_ctrl_break(mutable t: &testing::T) {
     // create source file
     const SOURCE = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"os\"\n\t\"os/signal\"\n\t\"time\"\n)\n\n\nfunc main() {\n\tc := make(chan os.Signal, 10)\n\tsignal.Notify(c)\n\tfmt.Println(\"ready\")\n\tselect {\n\tcase s := <-c:\n\t\tif s != os.Interrupt {\n\t\t\tlog.Fatalf(\"Wrong signal received: got %q, want %q\\n\", s, os.Interrupt)\n\t\t}\n\tcase <-time.After(3 * time.Second):\n\t\tlog.Fatalf(\"Timeout waiting for Ctrl+Break\\n\")\n\t}\n}\n"
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     let name = filepath::join(tmp, "ctrlbreak")
     let src = name + ".go"
     let (mutable f, mutable err) = os::create(src)
     if err != nil {
-        t.common.fatalf("Failed to create %v: %v", src, err)
+        t.fatalf("Failed to create %v: %v", src, err)
     }
     defer f.close()
     f.write(SOURCE as [byte])
@@ -50,7 +53,7 @@ export function test_ctrl_break(mutable t: &testing::T) {
     let mutable o: [byte] = nil
     (o, err) = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, src).combined_output()
     if err != nil {
-        t.common.fatalf("Failed to compile: %v\n%v", err, o as string)
+        t.fatalf("Failed to compile: %v\n%v", err, o as string)
     }
     let mutable cmd = testenv::command(t, exe)
     let mutable buf = strings::Builder {}
@@ -58,12 +61,12 @@ export function test_ctrl_break(mutable t: &testing::T) {
     let mutable stdout: io::ReadCloser = nil
     (stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatalf("StdoutPipe failed: %v", err)
+        t.fatalf("StdoutPipe failed: %v", err)
     }
     cmd.sys_proc_attr = &syscall::SysProcAttr { creation_flags: syscall::CREATE_NEW_PROCESS_GROUP }
     err = cmd.start()
     if err != nil {
-        t.common.fatalf("Start failed: %v", err)
+        t.fatalf("Start failed: %v", err)
     }
     let mutable out_reader = bufio::new_reader(stdout)
     let err_ch = Channel<Error>::new(1)
@@ -82,11 +85,11 @@ export function test_ctrl_break(mutable t: &testing::T) {
     {
         let err = err_ch.receive()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     err = cmd.wait()
     if err != nil {
-        t.common.fatalf("Program exited with error: %v\n%v", err, buf.string())
+        t.fatalf("Program exited with error: %v\n%v", err, buf.string())
     }
 }

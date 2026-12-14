@@ -165,7 +165,7 @@ export function decode(data: [byte]) -> (&Block, [byte]) {
 const PEM_LINE_LENGTH = 64
 
 struct LineBreaker {
-    line: [byte; 64],
+    line: [byte; PEM_LINE_LENGTH],
     used: integer,
     out: io::Writer,
 }

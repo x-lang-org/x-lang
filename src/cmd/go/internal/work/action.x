@@ -331,7 +331,7 @@ export function new_builder(work_dir: string, get_vendor_dir: () -> string) -> &
     return b
 }
 
-let mutable builder_work_dirs = sync::Map {}
+let mutable builder_work_dirs: sync::Map
 
 export function (mutable b: &Builder).close() -> Error {
     let (wd, ok) = builder_work_dirs.load(b)
@@ -361,7 +361,7 @@ function close_builders() {
         {
             let err = (assert_as<&Builder>(bi)).close()
             if err != nil {
-                base::error(err)
+                base::error_val(err)
             }
         }
         return true
@@ -744,7 +744,7 @@ function (mutable b: &Builder).cgo_action(p: &load::Package, objdir: string, dep
             cfiles = cfiles.appending(strings::trim_suffix(filepath::base(fn), ".go") + ".cgo2.c")
         }
         for f in cfiles {
-            collect_deps = collect_deps.appending(compile_action(objdir + f, &RunCgoProvider::cflags, b.gcc))
+            collect_deps = collect_deps.appending(compile_action(objdir + f, (&RunCgoProvider)::cflags_inner, b.gcc))
         }
         let mutable sfiles: [string] = nil
         if p.package_public.standard and p.package_public.import_path == "runtime/cgo" {
@@ -757,16 +757,16 @@ function (mutable b: &Builder).cgo_action(p: &load::Package, objdir: string, dep
             sfiles = p.package_public.s_files
         }
         for f in sfiles {
-            collect_deps = collect_deps.appending(compile_action(f, &RunCgoProvider::cflags, b.gas))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::cflags_inner, b.gas))
         }
         for f in slices::concat(p.package_public.c_files, p.package_public.m_files, swig_c) {
-            collect_deps = collect_deps.appending(compile_action(f, &RunCgoProvider::cflags, b.gcc))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::cflags_inner, b.gcc))
         }
         for f in slices::concat(p.package_public.cxx_files, swig_cxx) {
-            collect_deps = collect_deps.appending(compile_action(f, &RunCgoProvider::cxxflags, b.gxx))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::cxxflags_inner, b.gxx))
         }
         for f in p.package_public.f_files {
-            collect_deps = collect_deps.appending(compile_action(f, &RunCgoProvider::fflags, b.gfortran))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::fflags_inner, b.gfortran))
         }
         return &Action {
             mode: "collect cgo",
@@ -809,7 +809,7 @@ function (mutable b: &Builder).vet_action_inner(s: &modload::Loader, mode: Build
             return a
         }
         deps[0].need_vet = true
-        a.actor = &Builder::vet as ActorFunc
+        a.actor = (&Builder)::vet as ActorFunc
         return a
     })
     return a
@@ -822,7 +822,7 @@ export function (mutable b: &Builder).link_action(s: &modload::Loader, mode: Bui
     let mutable a = b.cache_action("link", p, function() -> &Action {
         let mutable a = &Action { mode: "link", package: p }
         let mutable a1 = b.compile_action(MODE_BUILD, dep_mode, p)
-        a.actor = &Builder::link as ActorFunc
+        a.actor = (&Builder)::link as ActorFunc
         a.deps = [a1]
         a.objdir = a1.objdir
         let mutable name = "a.out"
@@ -936,7 +936,7 @@ function (b: &Builder).add_install_header_action(mutable a: &Action) {
             mode: "install header",
             package: a.package,
             deps: [a.deps[0]],
-            actor: &Builder::install_header as ActorFunc,
+            actor: (&Builder)::install_header as ActorFunc,
             objdir: a.deps[0].objdir,
             target: hdr_target,
         }
@@ -977,7 +977,7 @@ function (mutable b: &Builder).link_shared_action(s: &modload::Loader, mode: Bui
             mode: "go build -buildmode=shared",
             package: p,
             objdir: b.new_objdir(),
-            actor: &Builder::link_shared as ActorFunc,
+            actor: (&Builder)::link_shared as ActorFunc,
             deps: [a1],
         }
         a.target = filepath::join(a.objdir, shlib)
@@ -1003,7 +1003,7 @@ function (mutable b: &Builder).link_shared_action(s: &modload::Loader, mode: Bui
             }
             let (ld_deps, err) = load::linker_deps(s, nil)
             if err != nil {
-                base::error(err)
+                base::error_val(err)
             }
             for dep in ld_deps {
                 add(a, dep, true)
@@ -1044,7 +1044,7 @@ function (mutable b: &Builder).link_shared_action(s: &modload::Loader, mode: Bui
                 a.deps = a.deps.appending(&Action {
                     mode: "shlibname",
                     package: p,
-                    actor: &Builder::install_shlibname as ActorFunc,
+                    actor: (&Builder)::install_shlibname as ActorFunc,
                     target: filepath::join(pkg_target_root, p.package_public.import_path + ".shlibname"),
                     deps: [a.deps[0]],
                 })

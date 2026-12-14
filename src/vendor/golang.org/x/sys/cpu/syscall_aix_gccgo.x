@@ -12,7 +12,9 @@
 module cpu
 
 import syscall
+import unsafe as _
 
+//go:linkname gccgo_getsystemcfg golang.org/x/sys/cpu.gccgoGetsystemcfg
 // extern getsystemcfg
 extern function gccgo_getsystemcfg(label: uint32) -> uint64
 

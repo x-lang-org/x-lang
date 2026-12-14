@@ -6,7 +6,9 @@
 module runtime
 
 import internal.runtime.syscall.windows
+import unsafe as _
 
+//go:linkname prepare_context_for_sig_resume runtime.prepareContextForSigResume
 function prepare_context_for_sig_resume(mutable c: &windows::Context) {
     c.r8 = c.rsp
     c.r9 = c.rip

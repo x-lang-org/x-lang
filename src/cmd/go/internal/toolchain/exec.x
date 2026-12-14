@@ -10,7 +10,7 @@ import cmd.go.internal.base
 import fmt
 import internal.godebug
 import os
-import os.exec
+import os.exec as exec_pkg
 import runtime
 import syscall
 
@@ -33,14 +33,14 @@ function exec_go_toolchain(gotoolchain: string, dir: string, exe: string) {
         }
     }
     if godebug::new("#gotoolchainexec").value() == "0" or runtime::GOOS == "windows" {
-        let mutable cmd = exec::command(exe, os::args[1..]...)
+        let mutable cmd = exec_pkg::command(exe, os::args[1..]...)
         cmd.stdin = os::stdin
         cmd.stdout = os::stdout
         cmd.stderr = os::stderr
         let err = cmd.run()
         if err != nil {
             {
-                let (mutable e, ok) = try_as<&exec::ExitError>(err)
+                let (mutable e, ok) = try_as<&exec_pkg::ExitError>(err)
                 if ok and e.process_state != nil {
                     if e.process_state.exited() {
                         os::exit(e.process_state.exit_code())

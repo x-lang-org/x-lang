@@ -22,19 +22,21 @@ import slices
 import strings
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_maybe_rooted os.testMaybeRooted
 // test_maybe_rooted calls f in two subtests,
 // one with a Root and one with a nil r.
 function test_maybe_rooted(mutable t: &testing::T, f: (&testing::T, &os::Root) -> unit) {
     t.run("NoRoot", function(mutable t: &testing::T) {
-        t.chdir(t.common.temp_dir())
+        t.chdir(t.temp_dir())
         f(t, nil)
     })
     t.run("InRoot", function(mutable t: &testing::T) {
-        t.chdir(t.common.temp_dir())
+        t.chdir(t.temp_dir())
         let (mutable r, err) = os::open_root(".")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer r.close()
         f(t, r)
@@ -51,11 +53,11 @@ function test_maybe_rooted(mutable t: &testing::T, f: (&testing::T, &os::Root) -
 // Parent directories are automatically created as needed.
 // makefs calls t.Skip if the layout contains features not supported by the current GOOS.
 function makefs(mutable t: &testing::T, fs: [string]) -> string {
-    let root = filepath::join(t.common.temp_dir(), "ROOT")
+    let root = filepath::join(t.temp_dir(), "ROOT")
     {
         let err = os::mkdir(root, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for ent in fs {
@@ -63,38 +65,38 @@ function makefs(mutable t: &testing::T, fs: [string]) -> string {
         let (base, link, is_link) = strings::cut(ent, " => ")
         if is_link {
             if runtime::GOOS == "wasip1" and path::is_abs(link) {
-                t.common.skip("absolute link targets not supported on " + runtime::GOOS)
+                t.skip("absolute link targets not supported on " + runtime::GOOS)
             }
             if runtime::GOOS == "plan9" {
-                t.common.skip("symlinks not supported on " + runtime::GOOS)
+                t.skip("symlinks not supported on " + runtime::GOOS)
             }
             ent = base
         }
         {
             let err = os::mkdir_all(path::join(root, path::dir(base)), 0o777)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         if is_link {
             {
                 let err = os::symlink(link, path::join(root, base))
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         } else if strings::has_suffix(ent, "/") {
             {
                 let err = os::mkdir_all(path::join(root, ent), 0o777)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         } else {
             {
                 let err = os::write_file(path::join(root, ent), ent as [byte], 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -102,6 +104,7 @@ function makefs(mutable t: &testing::T, fs: [string]) -> string {
     return root
 }
 
+//go:linkname has_link os.hasLink
 // has_link reports whether the test filesystem layout fs
 // contains at least a single symlink.
 function has_link(fs: [string]) -> boolean {
@@ -134,7 +137,7 @@ function (test: &RootTest).run(mutable t: &testing::T, f: (&testing::T, string, 
         let root = makefs(t, test.fs)
         let (mutable d, err) = os::open_root(root)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer d.close()
         let mutable target = test.target
@@ -145,27 +148,29 @@ function (test: &RootTest).run(mutable t: &testing::T, f: (&testing::T, string, 
     })
 }
 
+//go:linkname err_ends_test os.errEndsTest
 // err_ends_test checks the error result of a test,
 // verifying that it succeeded or failed as expected.
 // It returns true if the test is done due to encountering an expected error.
 // false if the test should continue.
 function err_ends_test(mutable t: &testing::T, err: Error, want_error: boolean, format: string, args: [any]...) -> boolean {
-    t.common.helper()
+    t.helper()
     if want_error {
         if err == nil {
             let op = fmt::sprintf(format, args...)
-            t.common.fatalf("%v = nil; want error", op)
+            t.fatalf("%v = nil; want error", op)
         }
         return true
     } else {
         if err != nil {
             let op = fmt::sprintf(format, args...)
-            t.common.fatalf("%v = %v; want success", op, err)
+            t.fatalf("%v = %v; want success", op, err)
         }
         return false
     }
 }
 
+//go:linkname root_test_cases os.rootTestCases
 let root_test_cases: [RootTest] = [RootTest { name: "plain path", fs: [], open: "target", target: "target" }, RootTest { name: "path in directory", fs: ["a/b/c/"], open: "a/b/c/target", target: "a/b/c/target" }, RootTest { name: "symlink", fs: ["link => target"], open: "link", target: "target", ltarget: "link" }, RootTest { name: "symlink dotdot slash", fs: ["link => ../"], open: "link", ltarget: "link", want_error: true }, RootTest { name: "symlink ending in slash", fs: ["dir/", "link => dir/"], open: "link/target", target: "dir/target" }, RootTest {
     name: "slash after symlink to file",
     fs: ["link => ../ROOT/target"],
@@ -222,6 +227,7 @@ let root_test_cases: [RootTest] = [RootTest { name: "plain path", fs: [], open: 
     want_error: true,
 }]
 
+//go:linkname test_root_open_file os.TestRootOpen_File
 export function test_root_open_file(t: &testing::T) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -230,7 +236,7 @@ export function test_root_open_file(t: &testing::T) {
                 {
                     let err = os::write_file(target, want, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -242,12 +248,13 @@ export function test_root_open_file(t: &testing::T) {
             let mutable got: [byte] = nil
             (got, err) = io::read_all(f)
             if err != nil or not bytes::equal(got, want) {
-                t.common.errorf("Dir.Open(%q): read content %q, %v; want %q", test.open, got as string, err, want as string)
+                t.errorf("Dir.Open(%q): read content %q, %v; want %q", test.open, got as string, err, want as string)
             }
         })
     }
 }
 
+//go:linkname test_root_open_directory os.TestRootOpen_Directory
 export function test_root_open_directory(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -255,13 +262,13 @@ export function test_root_open_directory(t: &testing::T) {
                 {
                     let err = os::mkdir(target, 0o777)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 {
                     let err = os::write_file(target + "/found", nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -273,18 +280,19 @@ export function test_root_open_directory(t: &testing::T) {
             let mutable got: [string] = nil
             (got, err) = f.readdirnames(-1)
             if err != nil {
-                t.common.errorf("Dir.Open(%q).Readdirnames: %v", test.open, err)
+                t.errorf("Dir.Open(%q).Readdirnames: %v", test.open, err)
             }
             {
                 let want = ["found"]
                 if not slices::equal(got, want) {
-                    t.common.errorf("Dir.Open(%q).Readdirnames: %q, want %q", test.open, got, want)
+                    t.errorf("Dir.Open(%q).Readdirnames: %q, want %q", test.open, got, want)
                 }
             }
         })
     }
 }
 
+//go:linkname test_root_create os.TestRootCreate
 export function test_root_create(t: &testing::T) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -296,25 +304,26 @@ export function test_root_create(t: &testing::T) {
             {
                 let (_, err) = f.write(want)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             f.close()
             let mutable got: [byte] = nil
             (got, err) = os::read_file(target)
             if err != nil {
-                t.common.fatalf("reading file created with root.Create(%q): %v", test.open, err)
+                t.fatalf("reading file created with root.Create(%q): %v", test.open, err)
             }
             if not bytes::equal(got, want) {
-                t.common.fatalf("reading file created with root.Create(%q): got %q; want %q", test.open, got, want)
+                t.fatalf("reading file created with root.Create(%q): got %q; want %q", test.open, got, want)
             }
         })
     }
 }
 
+//go:linkname test_root_chmod os.TestRootChmod
 export function test_root_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Chmod not supported on " + runtime::GOOS)
+        t.skip("Chmod not supported on " + runtime::GOOS)
     }
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -322,14 +331,14 @@ export function test_root_chmod(mutable t: &testing::T) {
                 {
                     let err = os::write_file(target, nil, 0o000)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
             if runtime::GOOS == "windows" {
                 let (fi, err) = root.lstat(test.open)
                 if err == nil and not fi.mode().is_regular() {
-                    t.common.skip("https://go.dev/issue/71492")
+                    t.skip("https://go.dev/issue/71492")
                 }
             }
             let want = 0o666 as os::FileMode
@@ -340,18 +349,19 @@ export function test_root_chmod(mutable t: &testing::T) {
             let mutable st: os::FileInfo = nil
             (st, err) = os::stat(target)
             if err != nil {
-                t.common.fatalf("os.Stat(%q) = %v", target, err)
+                t.fatalf("os.Stat(%q) = %v", target, err)
             }
             {
                 let got = st.mode()
                 if got != want {
-                    t.common.errorf("after root.Chmod(%q, %v): file mode = %v, want %v", test.open, want, got, want)
+                    t.errorf("after root.Chmod(%q, %v): file mode = %v, want %v", test.open, want, got, want)
                 }
             }
         })
     }
 }
 
+//go:linkname test_root_chtimes os.TestRootChtimes
 export function test_root_chtimes(t: &testing::T) {
     let check_atimes = not has_noatime() and runtime::GOOS != "plan9"
     for test in root_test_cases {
@@ -360,7 +370,7 @@ export function test_root_chtimes(t: &testing::T) {
                 {
                     let err = os::write_file(target, nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -382,19 +392,19 @@ export function test_root_chtimes(t: &testing::T) {
                 let mutable st: os::FileInfo = nil
                 (st, err) = os::stat(target)
                 if err != nil {
-                    t.common.fatalf("os.Stat(%q) = %v", target, err)
+                    t.fatalf("os.Stat(%q) = %v", target, err)
                 }
                 {
                     let got = st.mod_time()
                     if not times.mtime.is_zero() and not got.equal(times.mtime) {
-                        t.common.errorf("after root.Chtimes(%q, %v, %v): got mtime=%v, want %v", test.open, times.atime, times.mtime, got, times.mtime)
+                        t.errorf("after root.Chtimes(%q, %v, %v): got mtime=%v, want %v", test.open, times.atime, times.mtime, got, times.mtime)
                     }
                 }
                 if check_atimes {
                     {
                         let got = os::atime(st)
                         if not times.atime.is_zero() and not got.equal(times.atime) {
-                            t.common.errorf("after root.Chtimes(%q, %v, %v): got atime=%v, want %v", test.open, times.atime, times.mtime, got, times.atime)
+                            t.errorf("after root.Chtimes(%q, %v, %v): got atime=%v, want %v", test.open, times.atime, times.mtime, got, times.atime)
                         }
                     }
                 }
@@ -403,6 +413,7 @@ export function test_root_chtimes(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_mkdir os.TestRootMkdir
 export function test_root_mkdir(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -417,21 +428,22 @@ export function test_root_mkdir(t: &testing::T) {
             let mutable fi: os::FileInfo = nil
             (fi, err) = os::lstat(target)
             if err != nil {
-                t.common.fatalf("stat file created with Root.Mkdir(%q): %v", test.open, err)
+                t.fatalf("stat file created with Root.Mkdir(%q): %v", test.open, err)
             }
             if not fi.is_dir() {
-                t.common.fatalf("stat file created with Root.Mkdir(%q): not a directory", test.open)
+                t.fatalf("stat file created with Root.Mkdir(%q): not a directory", test.open)
             }
             {
                 let mode = fi.mode()
                 if mode & 0o777 == 0 {
-                    t.common.fatalf("stat file created with Root.Mkdir(%q): mode=%v, want non-zero", test.open, mode)
+                    t.fatalf("stat file created with Root.Mkdir(%q): mode=%v, want non-zero", test.open, mode)
                 }
             }
         })
     }
 }
 
+//go:linkname test_root_mkdir_all os.TestRootMkdirAll
 export function test_root_mkdir_all(t: &testing::T) {
     for test in root_test_cases {
         if test.name == "directory does not exist" {
@@ -449,21 +461,22 @@ export function test_root_mkdir_all(t: &testing::T) {
             let mutable fi: os::FileInfo = nil
             (fi, err) = os::lstat(target)
             if err != nil {
-                t.common.fatalf("stat file created with Root.MkdirAll(%q): %v", test.open, err)
+                t.fatalf("stat file created with Root.MkdirAll(%q): %v", test.open, err)
             }
             if not fi.is_dir() {
-                t.common.fatalf("stat file created with Root.MkdirAll(%q): not a directory", test.open)
+                t.fatalf("stat file created with Root.MkdirAll(%q): not a directory", test.open)
             }
             {
                 let mode = fi.mode()
                 if mode & 0o777 == 0 {
-                    t.common.fatalf("stat file created with Root.MkdirAll(%q): mode=%v, want non-zero", test.open, mode)
+                    t.fatalf("stat file created with Root.MkdirAll(%q): mode=%v, want non-zero", test.open, mode)
                 }
             }
         })
     }
 }
 
+//go:linkname test_root_open_root os.TestRootOpenRoot
 export function test_root_open_root(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -471,13 +484,13 @@ export function test_root_open_root(t: &testing::T) {
                 {
                     let err = os::mkdir(target, 0o777)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 {
                     let err = os::write_file(target + "/f", nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -489,13 +502,14 @@ export function test_root_open_root(t: &testing::T) {
             let mutable f: &os::File = nil
             (f, err) = rr.open("f")
             if err != nil {
-                t.common.fatalf("root.OpenRoot(%q).Open(\"f\") = %v", test.open, err)
+                t.fatalf("root.OpenRoot(%q).Open(\"f\") = %v", test.open, err)
             }
             f.close()
         })
     }
 }
 
+//go:linkname test_root_remove_file os.TestRootRemoveFile
 export function test_root_remove_file(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, mutable target: string, mutable root: &os::Root) {
@@ -507,7 +521,7 @@ export function test_root_remove_file(t: &testing::T) {
                 {
                     let err = os::write_file(target, nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -517,12 +531,13 @@ export function test_root_remove_file(t: &testing::T) {
             }
             (_, err) = os::lstat(target)
             if not errors::is(err, os::err_not_exist) {
-                t.common.fatalf("stat file removed with Root.Remove(%q): %v, want ErrNotExist", test.open, err)
+                t.fatalf("stat file removed with Root.Remove(%q): %v, want ErrNotExist", test.open, err)
             }
         })
     }
 }
 
+//go:linkname test_root_remove_directory os.TestRootRemoveDirectory
 export function test_root_remove_directory(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, mutable target: string, mutable root: &os::Root) {
@@ -534,7 +549,7 @@ export function test_root_remove_directory(t: &testing::T) {
                 {
                     let err = os::mkdir(target, 0o777)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -544,12 +559,13 @@ export function test_root_remove_directory(t: &testing::T) {
             }
             (_, err) = os::lstat(target)
             if not errors::is(err, os::err_not_exist) {
-                t.common.fatalf("stat file removed with Root.Remove(%q): %v, want ErrNotExist", test.open, err)
+                t.fatalf("stat file removed with Root.Remove(%q): %v, want ErrNotExist", test.open, err)
             }
         })
     }
 }
 
+//go:linkname test_root_remove_all os.TestRootRemoveAll
 export function test_root_remove_all(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, mutable target: string, mutable root: &os::Root) {
@@ -570,13 +586,13 @@ export function test_root_remove_all(t: &testing::T) {
                 {
                     let err = os::mkdir(target, 0o777)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 {
                     let err = os::write_file(filepath::join(target, "file"), nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -597,39 +613,41 @@ export function test_root_remove_all(t: &testing::T) {
             }
             (_, err) = os::lstat(target)
             if not errors::is(err, os::err_not_exist) {
-                t.common.fatalf("stat file removed with Root.Remove(%q): %v, want ErrNotExist", test.open, err)
+                t.fatalf("stat file removed with Root.Remove(%q): %v, want ErrNotExist", test.open, err)
             }
         })
     }
 }
 
+//go:linkname test_root_open_file_as_root os.TestRootOpenFileAsRoot
 export function test_root_open_file_as_root(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let target = filepath::join(dir, "target")
     {
         let err = os::write_file(target, nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable r, mutable err) = os::open_root(target)
     if err == nil {
         r.close()
-        t.common.fatal("os.OpenRoot(file) succeeded; want failure")
+        t.fatal("os.OpenRoot(file) succeeded; want failure")
     }
     (r, err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     let mutable rr: &os::Root = nil
     (rr, err) = r.open_root("target")
     if err == nil {
         rr.close()
-        t.common.fatal("Root.OpenRoot(file) succeeded; want failure")
+        t.fatal("Root.OpenRoot(file) succeeded; want failure")
     }
 }
 
+//go:linkname test_root_stat os.TestRootStat
 export function test_root_stat(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -638,7 +656,7 @@ export function test_root_stat(t: &testing::T) {
                 {
                     let err = os::write_file(target, CONTENT as [byte], 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -650,20 +668,21 @@ export function test_root_stat(t: &testing::T) {
                 let got = fi.name()
                 let want = filepath::base(test.open)
                 if got != want {
-                    t.common.errorf("root.Stat(%q).Name() = %q, want %q", test.open, got, want)
+                    t.errorf("root.Stat(%q).Name() = %q, want %q", test.open, got, want)
                 }
             }
             {
                 let got = fi.size()
                 let want = CONTENT.length() as int64
                 if got != want {
-                    t.common.errorf("root.Stat(%q).Size() = %v, want %v", test.open, got, want)
+                    t.errorf("root.Stat(%q).Size() = %v, want %v", test.open, got, want)
                 }
             }
         })
     }
 }
 
+//go:linkname test_root_lstat os.TestRootLstat
 export function test_root_lstat(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -675,7 +694,7 @@ export function test_root_lstat(t: &testing::T) {
                 {
                     let err = os::write_file(target, CONTENT as [byte], 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -687,28 +706,28 @@ export function test_root_lstat(t: &testing::T) {
                 let got = fi.name()
                 let want = filepath::base(test.open)
                 if got != want {
-                    t.common.errorf("root.Stat(%q).Name() = %q, want %q", test.open, got, want)
+                    t.errorf("root.Stat(%q).Name() = %q, want %q", test.open, got, want)
                 }
             }
             if test.ltarget == "" {
                 {
                     let got = fi.mode()
                     if got & os::MODE_SYMLINK != 0 {
-                        t.common.errorf("root.Stat(%q).Mode() = %v, want non-symlink", test.open, got)
+                        t.errorf("root.Stat(%q).Mode() = %v, want non-symlink", test.open, got)
                     }
                 }
                 {
                     let got = fi.size()
                     let want = CONTENT.length() as int64
                     if got != want {
-                        t.common.errorf("root.Stat(%q).Size() = %v, want %v", test.open, got, want)
+                        t.errorf("root.Stat(%q).Size() = %v, want %v", test.open, got, want)
                     }
                 }
             } else {
                 {
                     let got = fi.mode()
                     if got & os::MODE_SYMLINK == 0 {
-                        t.common.errorf("root.Stat(%q).Mode() = %v, want symlink", test.open, got)
+                        t.errorf("root.Stat(%q).Mode() = %v, want symlink", test.open, got)
                     }
                 }
             }
@@ -716,6 +735,7 @@ export function test_root_lstat(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_readlink os.TestRootReadlink
 export function test_root_readlink(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -733,26 +753,29 @@ export function test_root_readlink(t: &testing::T) {
             let mutable want: string = ""
             (want, err) = os::readlink(filepath::join(root.name(), test.ltarget))
             if err != nil {
-                t.common.fatalf("os.Readlink(%q) = %v, want success", test.ltarget, err)
+                t.fatalf("os.Readlink(%q) = %v, want success", test.ltarget, err)
             }
             if got != want {
-                t.common.errorf("root.Readlink(%q) = %q, want %q", test.open, got, want)
+                t.errorf("root.Readlink(%q) = %q, want %q", test.open, got, want)
             }
         })
     }
 }
 
+//go:linkname test_root_rename_from os.TestRootRenameFrom
 // test_root_rename_from tests renaming the test case target to a known-good path.
 export function test_root_rename_from(t: &testing::T) {
     test_root_move_from(t, true)
 }
 
+//go:linkname test_root_link_from os.TestRootLinkFrom
 // TestRootRenameFrom tests linking the test case target to a known-good path.
 export function test_root_link_from(t: &testing::T) {
     testenv::must_have_link(t)
     test_root_move_from(t, false)
 }
 
+//go:linkname test_root_move_from os.testRootMoveFrom
 function test_root_move_from(t: &testing::T, rename: boolean) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -761,7 +784,7 @@ function test_root_move_from(t: &testing::T, rename: boolean) {
                 {
                     let err = os::write_file(target, want, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -772,7 +795,7 @@ function test_root_move_from(t: &testing::T, rename: boolean) {
                 let mutable err: Error = nil
                 (link_target, err) = root.readlink(test.ltarget)
                 if err != nil {
-                    t.common.fatalf("root.Readlink(%q) = %v, want success", test.ltarget, err)
+                    t.fatalf("root.Readlink(%q) = %v, want success", test.ltarget, err)
                 }
                 if not rename and runtime::GOOS == "js" {
                     want_error = true
@@ -807,45 +830,48 @@ function test_root_move_from(t: &testing::T, rename: boolean) {
             (_, err) = os::lstat(orig_path)
             if rename {
                 if not errors::is(err, os::err_not_exist) {
-                    t.common.errorf("after renaming file, Lstat(%q) = %v, want ErrNotExist", orig_path, err)
+                    t.errorf("after renaming file, Lstat(%q) = %v, want ErrNotExist", orig_path, err)
                 }
             } else {
                 if err != nil {
-                    t.common.errorf("after linking file, error accessing original: %v", err)
+                    t.errorf("after linking file, error accessing original: %v", err)
                 }
             }
             let dst_full_path = filepath::join(root.name(), DST_PATH)
             if test.ltarget != "" {
                 let (got, err) = os::readlink(dst_full_path)
                 if err != nil or got != link_target {
-                    t.common.errorf("os.Readlink(%q) = %q, %v, want %q", dst_full_path, got, err, link_target)
+                    t.errorf("os.Readlink(%q) = %q, %v, want %q", dst_full_path, got, err, link_target)
                 }
             } else {
                 let (got, mutable err) = os::read_file(dst_full_path)
                 if err != nil or not bytes::equal(got, want) {
-                    t.common.errorf("os.ReadFile(%q): read content %q, %v; want %q", dst_full_path, got as string, err, want as string)
+                    t.errorf("os.ReadFile(%q): read content %q, %v; want %q", dst_full_path, got as string, err, want as string)
                 }
                 let mutable st: os::FileInfo = nil
                 (st, err) = os::lstat(dst_full_path)
                 if err != nil or st.mode() & fs::MODE_SYMLINK != 0 {
-                    t.common.errorf("os.Lstat(%q) = %v, %v; want non-symlink", dst_full_path, st.mode(), err)
+                    t.errorf("os.Lstat(%q) = %v, %v; want non-symlink", dst_full_path, st.mode(), err)
                 }
             }
         })
     }
 }
 
+//go:linkname test_root_rename_to os.TestRootRenameTo
 // test_root_rename_to tests renaming a known-good path to the test case target.
 export function test_root_rename_to(t: &testing::T) {
     test_root_move_to(t, true)
 }
 
+//go:linkname test_root_link_to os.TestRootLinkTo
 // test_root_link_to tests renaming a known-good path to the test case target.
 export function test_root_link_to(t: &testing::T) {
     testenv::must_have_link(t)
     test_root_move_to(t, true)
 }
 
+//go:linkname test_root_move_to os.testRootMoveTo
 function test_root_move_to(t: &testing::T, rename: boolean) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -854,7 +880,7 @@ function test_root_move_to(t: &testing::T, rename: boolean) {
             {
                 let err = os::write_file(filepath::join(root.name(), SRC_PATH), want, 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if runtime::GOOS == "windows" and strings::has_suffix(test.open, "/") {
@@ -888,22 +914,23 @@ function test_root_move_to(t: &testing::T, rename: boolean) {
             (_, err) = os::lstat(filepath::join(root.name(), SRC_PATH))
             if rename {
                 if not errors::is(err, os::err_not_exist) {
-                    t.common.errorf("after renaming file, Lstat(%q) = %v, want ErrNotExist", SRC_PATH, err)
+                    t.errorf("after renaming file, Lstat(%q) = %v, want ErrNotExist", SRC_PATH, err)
                 }
             } else {
                 if err != nil {
-                    t.common.errorf("after linking file, error accessing original: %v", err)
+                    t.errorf("after linking file, error accessing original: %v", err)
                 }
             }
             let mutable got: [byte] = nil
             (got, err) = os::read_file(filepath::join(root.name(), target))
             if err != nil or not bytes::equal(got, want) {
-                t.common.errorf("os.ReadFile(%q): read content %q, %v; want %q", target, got as string, err, want as string)
+                t.errorf("os.ReadFile(%q): read content %q, %v; want %q", target, got as string, err, want as string)
             }
         })
     }
 }
 
+//go:linkname test_root_symlink os.TestRootSymlink
 export function test_root_symlink(t: &testing::T) {
     testenv::must_have_symlink(t)
     for test in root_test_cases {
@@ -920,7 +947,7 @@ export function test_root_symlink(t: &testing::T) {
             let mutable got: string = ""
             (got, err) = os::readlink(target)
             if err != nil or got != WANT_TARGET {
-                t.common.fatalf("ReadLink(%q) = %q, %v; want %q, nil", target, got, err, WANT_TARGET)
+                t.fatalf("ReadLink(%q) = %q, %v; want %q, nil", target, got, err, WANT_TARGET)
             }
         })
     }
@@ -939,12 +966,13 @@ struct RootConsistencyTest {
     check: (&testing::T) -> unit,
 }
 
+//go:linkname root_consistency_test_cases os.rootConsistencyTestCases
 let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { name: "file", fs: ["target"], open: "target" }, RootConsistencyTest { name: "dir slash dot", fs: ["target/file"], open: "target/." }, RootConsistencyTest { name: "dot", fs: ["file"], open: "." }, RootConsistencyTest {
     name: "file slash dot",
     fs: ["target"],
     open: "target/.",
     detailed_error_mismatch: function(mutable t: &testing::T) -> boolean {
-        return runtime::GOOS == "freebsd" and strings::has_prefix(t.common.name(), "TestRootConsistencyRemove")
+        return runtime::GOOS == "freebsd" and strings::has_prefix(t.name(), "TestRootConsistencyRemove")
     },
 }, RootConsistencyTest { name: "dir slash", fs: ["target/file"], open: "target/" }, RootConsistencyTest { name: "dot slash", fs: ["file"], open: "./" }, RootConsistencyTest {
     name: "file slash",
@@ -958,11 +986,11 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
     fs: ["target/file", "link => target"],
     open: "link/",
     check: function(mutable t: &testing::T) {
-        if runtime::GOOS == "linux" and strings::has_prefix(t.common.name(), "TestRootConsistencyRename/") {
-            t.common.skip("known inconsistency on linux")
+        if runtime::GOOS == "linux" and strings::has_prefix(t.name(), "TestRootConsistencyRename/") {
+            t.skip("known inconsistency on linux")
         }
-        if strings::has_prefix(t.common.name(), "TestRootConsistencyRemoveAll/") {
-            t.common.skip("known inconsistency in RemoveAll")
+        if strings::has_prefix(t.name(), "TestRootConsistencyRemoveAll/") {
+            t.skip("known inconsistency in RemoveAll")
         }
     },
 }, RootConsistencyTest { name: "symlink slash dot", fs: ["target/file", "link => target"], open: "link/." }, RootConsistencyTest { name: "unresolved symlink", fs: ["link => target"], open: "link" }, RootConsistencyTest { name: "resolved symlink", fs: ["link => target", "target"], open: "link" }, RootConsistencyTest { name: "dotdot in path after symlink", fs: ["a => b/c", "b/c/", "b/target"], open: "a/../target" }, RootConsistencyTest { name: "symlink to dir ends in slash", fs: ["dir/", "link => dir/"], open: "link" }, RootConsistencyTest { name: "symlink to file ends in slash", fs: ["file", "link => file/"], open: "link" }, RootConsistencyTest { name: "long file name", open: strings::repeat("a", 500) }, RootConsistencyTest {
@@ -970,7 +998,7 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
     fs: ["dir/target"],
     fs_func: function(mutable t: &testing::T, dir: string) -> string {
         os::chmod(filepath::join(dir, "dir"), 0)
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             os::chmod(filepath::join(dir, "dir"), 0o700)
         })
         return dir
@@ -988,31 +1016,32 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
         return runtime::GOOS == "windows"
     },
     check: function(mutable t: &testing::T) {
-        if strings::has_prefix(t.common.name(), "TestRootConsistencyRemoveAll/") {
+        if strings::has_prefix(t.name(), "TestRootConsistencyRemoveAll/") {
             when runtime::GOOS is {
                 "windows" => {
-                    t.common.skip("known inconsistency on windows")
+                    t.skip("known inconsistency on windows")
                 }
                 "js" => {
-                    t.common.skip("known inconsistency with GOOS=js")
+                    t.skip("known inconsistency with GOOS=js")
                 }
             }
         }
     },
 }, RootConsistencyTest { name: "question mark", open: "?" }, RootConsistencyTest { name: "nul byte", open: "\x00" }]
 
+//go:linkname temp_dir_with_unix_socket os.tempDirWithUnixSocket
 function temp_dir_with_unix_socket(mutable t: &testing::T, name: string) -> string {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (addr, mutable err) = net::resolve_unix_addr("unix", filepath::join(dir, name))
     if err != nil {
-        t.common.skipf("net.ResolveUnixAddr: %v", err)
+        t.skipf("net.ResolveUnixAddr: %v", err)
     }
     let mutable conn: &net::UnixListener = nil
     (conn, err) = net::listen_unix("unix", addr)
     if err != nil {
-        t.common.skipf("net.ListenUnix: %v", err)
+        t.skipf("net.ListenUnix: %v", err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         conn.close()
     })
     return dir
@@ -1020,7 +1049,7 @@ function temp_dir_with_unix_socket(mutable t: &testing::T, name: string) -> stri
 
 function (test: RootConsistencyTest).run(mutable t: &testing::T, f: (&testing::T, string, &os::Root) -> (string, Error)) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("#69509: inconsistent results on wasip1")
+        t.skip("#69509: inconsistent results on wasip1")
     }
     t.run(test.name, function(mutable t: &testing::T) {
         if test.check != nil {
@@ -1037,17 +1066,17 @@ function (test: RootConsistencyTest).run(mutable t: &testing::T, f: (&testing::T
         }
         let (mutable r, err) = os::open_root(dir1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer r.close()
         let (res1, err1) = f(t, test.open, r)
         let (res2, err2) = f(t, dir2 + "/" + test.open, nil)
         if res1 != res2 or (err1 == nil) != (err2 == nil) {
-            t.common.errorf("with root:    res=%v", res1)
-            t.common.errorf("              err=%v", err1)
-            t.common.errorf("without root: res=%v", res2)
-            t.common.errorf("              err=%v", err2)
-            t.common.errorf("want consistent results, got mismatch")
+            t.errorf("with root:    res=%v", res1)
+            t.errorf("              err=%v", err1)
+            t.errorf("without root: res=%v", res2)
+            t.errorf("              err=%v", err2)
+            t.errorf("want consistent results, got mismatch")
         }
         if err1 != nil or err2 != nil {
             let underlying_error = function(how: string, err: Error) -> Error {
@@ -1059,7 +1088,7 @@ function (test: RootConsistencyTest).run(mutable t: &testing::T, f: (&testing::T
                         return e.err
                     }
                     _ => {
-                        t.common.fatalf("%v, expected PathError or LinkError; got: %v", how, err)
+                        t.fatalf("%v, expected PathError or LinkError; got: %v", how, err)
                     }
                 }
                 return nil
@@ -1077,14 +1106,15 @@ function (test: RootConsistencyTest).run(mutable t: &testing::T, f: (&testing::T
                 detailed_error_mismatch = true
             }
             if not detailed_error_mismatch and e1 != e2 {
-                t.common.errorf("with root:    err=%v", e1)
-                t.common.errorf("without root: err=%v", e2)
-                t.common.errorf("want consistent results, got mismatch")
+                t.errorf("with root:    err=%v", e1)
+                t.errorf("without root: err=%v", e2)
+                t.errorf("want consistent results, got mismatch")
             }
         }
     })
 }
 
+//go:linkname test_root_consistency_open os.TestRootConsistencyOpen
 export function test_root_consistency_open(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1113,6 +1143,7 @@ export function test_root_consistency_open(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_create os.TestRootConsistencyCreate
 export function test_root_consistency_create(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1132,9 +1163,10 @@ export function test_root_consistency_create(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_chmod os.TestRootConsistencyChmod
 export function test_root_consistency_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Chmod not supported on " + runtime::GOOS)
+        t.skip("Chmod not supported on " + runtime::GOOS)
     }
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, r: &os::Root) -> (string, Error) {
@@ -1171,6 +1203,7 @@ export function test_root_consistency_chmod(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_mkdir os.TestRootConsistencyMkdir
 export function test_root_consistency_mkdir(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1185,6 +1218,7 @@ export function test_root_consistency_mkdir(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_mkdir_all os.TestRootConsistencyMkdirAll
 export function test_root_consistency_mkdir_all(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1199,6 +1233,7 @@ export function test_root_consistency_mkdir_all(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_remove os.TestRootConsistencyRemove
 export function test_root_consistency_remove(t: &testing::T) {
     for test in root_consistency_test_cases {
         if test.open == "." or test.open == "./" {
@@ -1216,6 +1251,7 @@ export function test_root_consistency_remove(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_remove_all os.TestRootConsistencyRemoveAll
 export function test_root_consistency_remove_all(t: &testing::T) {
     for test in root_consistency_test_cases {
         if test.open == "." or test.open == "./" {
@@ -1233,6 +1269,7 @@ export function test_root_consistency_remove_all(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_stat os.TestRootConsistencyStat
 export function test_root_consistency_stat(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1251,6 +1288,7 @@ export function test_root_consistency_stat(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_lstat os.TestRootConsistencyLstat
 export function test_root_consistency_lstat(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1269,6 +1307,7 @@ export function test_root_consistency_lstat(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_readlink os.TestRootConsistencyReadlink
 export function test_root_consistency_readlink(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1281,18 +1320,21 @@ export function test_root_consistency_readlink(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_rename os.TestRootConsistencyRename
 export function test_root_consistency_rename(t: &testing::T) {
     test_root_consistency_move(t, true)
 }
 
+//go:linkname test_root_consistency_link os.TestRootConsistencyLink
 export function test_root_consistency_link(t: &testing::T) {
     testenv::must_have_link(t)
     test_root_consistency_move(t, false)
 }
 
+//go:linkname test_root_consistency_move os.testRootConsistencyMove
 function test_root_consistency_move(mutable t: &testing::T, rename: boolean) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("Plan 9 does not support cross-directory renames")
+        t.skip("Plan 9 does not support cross-directory renames")
     }
     for name in ["from", "to"] {
         t.run(name, function(t: &testing::T) {
@@ -1324,7 +1366,7 @@ function test_root_consistency_move(mutable t: &testing::T, rename: boolean) {
                     }
                     let mutable other_path = "other"
                     if r == nil {
-                        other_path = filepath::join(t.common.temp_dir(), other_path)
+                        other_path = filepath::join(t.temp_dir(), other_path)
                     }
                     let mutable src_path: string = ""
                     let mutable dst_path: string = ""
@@ -1349,7 +1391,7 @@ function test_root_consistency_move(mutable t: &testing::T, rename: boolean) {
                     }
                     let (fi, err) = lstat(dst_path)
                     if err != nil {
-                        t.common.errorf("stat(%q) after successful copy: %v", dst_path, err)
+                        t.errorf("stat(%q) after successful copy: %v", dst_path, err)
                         return ("stat error", err)
                     }
                     return (fmt::sprintf("name:%q size:%v mode:%v isdir:%v", fi.name(), fi.size(), fi.mode(), fi.is_dir()), nil)
@@ -1359,6 +1401,7 @@ function test_root_consistency_move(mutable t: &testing::T, rename: boolean) {
     }
 }
 
+//go:linkname test_root_consistency_symlink os.TestRootConsistencySymlink
 export function test_root_consistency_symlink(t: &testing::T) {
     testenv::must_have_symlink(t)
     for test in root_consistency_test_cases {
@@ -1378,95 +1421,98 @@ export function test_root_consistency_symlink(t: &testing::T) {
     }
 }
 
+//go:linkname test_root_rename_after_open os.TestRootRenameAfterOpen
 export function test_root_rename_after_open(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" => {
-            t.common.skip("renaming open files not supported on " + runtime::GOOS)
+            t.skip("renaming open files not supported on " + runtime::GOOS)
         }
         "js" | "plan9" => {
-            t.common.skip("openat not supported on " + runtime::GOOS)
+            t.skip("openat not supported on " + runtime::GOOS)
         }
         "wasip1" => {
             if os::getenv("GOWASIRUNTIME") == "wazero" {
-                t.common.skip("wazero does not track renamed directories")
+                t.skip("wazero does not track renamed directories")
             }
         }
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::mkdir(filepath::join(dir, "a"), 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable dirf, mutable err) = os::open_root(filepath::join(dir, "a"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer dirf.close()
     {
         let err = os::rename(filepath::join(dir, "a"), filepath::join(dir, "b"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(dir, "b/f"), "hello" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable f: &os::File = nil
     (f, err) = dirf.open_file("f", os::O_RDONLY, 0)
     if err != nil {
-        t.common.fatalf("reading file after renaming parent: %v", err)
+        t.fatalf("reading file after renaming parent: %v", err)
     }
     defer f.close()
     let mutable b: [byte] = nil
     (b, err) = io::read_all(f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = b as string
         let want = "hello"
         if got != want {
-            t.common.fatalf("file contents: %q, want %q", got, want)
+            t.fatalf("file contents: %q, want %q", got, want)
         }
     }
     {
         let got = f.name()
         let want = dirf.name() + (os::PATH_SEPARATOR as string) + "f"
         if got != want {
-            t.common.errorf("f.Name() = %q, want %q", got, want)
+            t.errorf("f.Name() = %q, want %q", got, want)
         }
     }
 }
 
+//go:linkname test_root_non_permission_mode os.TestRootNonPermissionMode
 export function test_root_non_permission_mode(mutable t: &testing::T) {
-    let (mutable r, err) = os::open_root(t.common.temp_dir())
+    let (mutable r, err) = os::open_root(t.temp_dir())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     {
         let (_, err) = r.open_file("file", os::O_RDWR | os::O_CREATE, 0o1777)
         if err == nil {
-            t.common.errorf("r.OpenFile(file, O_RDWR|O_CREATE, 0o1777) succeeded; want error")
+            t.errorf("r.OpenFile(file, O_RDWR|O_CREATE, 0o1777) succeeded; want error")
         }
     }
     {
         let err = r.mkdir("file", 0o1777)
         if err == nil {
-            t.common.errorf("r.Mkdir(file, 0o1777) succeeded; want error")
+            t.errorf("r.Mkdir(file, 0o1777) succeeded; want error")
         }
     }
 }
 
+//go:linkname test_root_use_after_close os.TestRootUseAfterClose
 export function test_root_use_after_close(mutable t: &testing::T) {
-    let (mutable r, err) = os::open_root(t.common.temp_dir())
+    let (mutable r, err) = os::open_root(t.temp_dir())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     r.close()
     for test in [struct { name: string, f: (&os::Root, string) -> Error } { name: "Open", f: function(mutable r: &os::Root, filename: string) -> Error {
@@ -1487,15 +1533,16 @@ export function test_root_use_after_close(mutable t: &testing::T) {
         let err = test.f(r, "target")
         let (pe, ok) = try_as<&os::PathError>(err)
         if not ok or pe.path != "target" or pe.err != os::err_closed {
-            t.common.errorf("r.%v = %v; want &PathError{Path: \"target\", Err: ErrClosed}", test.name, err)
+            t.errorf("r.%v = %v; want &PathError{Path: \"target\", Err: ErrClosed}", test.name, err)
         }
     }
 }
 
+//go:linkname test_root_concurrent_close os.TestRootConcurrentClose
 export function test_root_concurrent_close(mutable t: &testing::T) {
-    let (mutable r, err) = os::open_root(t.common.temp_dir())
+    let (mutable r, err) = os::open_root(t.temp_dir())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ch = Channel<Error>::new(1)
     concurrently { function() {
@@ -1520,18 +1567,19 @@ export function test_root_concurrent_close(mutable t: &testing::T) {
     {
         let err = ch.receive()
         if err != nil {
-            t.common.errorf("OpenFile: %v, want success", err)
+            t.errorf("OpenFile: %v, want success", err)
         }
     }
     r.close()
     {
         let err = ch.receive()
         if not errors::is(err, os::err_closed) {
-            t.common.errorf("OpenFile: %v, want ErrClosed", err)
+            t.errorf("OpenFile: %v, want ErrClosed", err)
         }
     }
 }
 
+//go:linkname test_root_race_rename_dir os.TestRootRaceRenameDir
 // test_root_race_rename_dir attempts to escape a Root by renaming a path component mid-parse.
 // We create a deeply nested directory:
 // base/a/a/a/a/ [...] /a
@@ -1540,10 +1588,10 @@ export function test_root_concurrent_close(mutable t: &testing::T) {
 // While opening this file, we rename base/a/a to base/b.
 // A naive lookup operation will resolve the path to base/f.
 export function test_root_race_rename_dir(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (mutable r, err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     const DEPTH = 4
@@ -1558,15 +1606,15 @@ export function test_root_race_rename_dir(mutable t: &testing::T) {
         let start = time::now()
         let (mutable f, mutable err) = r.open(path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable b: [byte] = nil
         (b, err) = io::read_all(f)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if b as string != "public" {
-            t.common.fatalf("read %q, want %q", b, "public")
+            t.fatalf("read %q, want %q", b, "public")
         }
         f.close()
         total += time::since(start)
@@ -1591,7 +1639,7 @@ export function test_root_race_rename_dir(mutable t: &testing::T) {
                     "windows" | "plan9" => {
                     }
                     _ => {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -1599,95 +1647,99 @@ export function test_root_race_rename_dir(mutable t: &testing::T) {
         let got = gotc.receive()
         os::rename(dir + "/b", dir + "/base/a")
         if got.length() > 0 and got as string != "public" {
-            t.common.errorf("read file: %q; want error or 'public'", got)
+            t.errorf("read file: %q; want error or 'public'", got)
         }
     }
 }
 
+//go:linkname test_root_symlink_to_root os.TestRootSymlinkToRoot
 export function test_root_symlink_to_root(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let dir = makefs(t, ["d/d => .."])
     let (mutable root, mutable err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer root.close()
     {
         let err = root.mkdir("d/d/new", 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable f: &os::File = nil
     (f, err) = root.open("d/d")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable names: [string] = nil
     (names, err) = f.readdirnames(-1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     slices::sort(names)
     {
         let got = names
         let want = ["d", "new"]
         if not slices::equal(got, want) {
-            t.common.errorf("root contains: %q, want %q", got, want)
+            t.errorf("root contains: %q, want %q", got, want)
         }
     }
 }
 
+//go:linkname test_open_in_root os.TestOpenInRoot
 export function test_open_in_root(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let dir = makefs(t, ["file", "link => ../ROOT/file"])
     let (mutable f, err) = os::open_in_root(dir, "file")
     if err != nil {
-        t.common.fatalf("OpenInRoot(`file`) = %v, want success", err)
+        t.fatalf("OpenInRoot(`file`) = %v, want success", err)
     }
     f.close()
     for name in ["link", "../ROOT/file", dir + "/file"] {
         let (mutable f, err) = os::open_in_root(dir, name)
         if err == nil {
             f.close()
-            t.common.fatalf("OpenInRoot(%q) = nil, want error", name)
+            t.fatalf("OpenInRoot(%q) = nil, want error", name)
         }
     }
 }
 
+//go:linkname test_root_remove_dot os.TestRootRemoveDot
 export function test_root_remove_dot(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (mutable root, err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer root.close()
     {
         let err = root.remove(".")
         if err == nil {
-            t.common.errorf("root.Remove(\".\") = %v, want error", err)
+            t.errorf("root.Remove(\".\") = %v, want error", err)
         }
     }
     {
         let err = root.remove_all(".")
         if err == nil {
-            t.common.errorf("root.RemoveAll(\".\") = %v, want error", err)
+            t.errorf("root.RemoveAll(\".\") = %v, want error", err)
         }
     }
     {
         let (_, err) = os::stat(dir)
         if err != nil {
-            t.common.error("root.Remove(All)?(\".\") removed the root")
+            t.error("root.Remove(All)?(\".\") removed the root")
         }
     }
 }
 
+//go:linkname test_root_write_read_file os.TestRootWriteReadFile
 export function test_root_write_read_file(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (mutable root, mutable err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer root.close()
     let name = "filename"
@@ -1695,69 +1747,71 @@ export function test_root_write_read_file(mutable t: &testing::T) {
     {
         let err = root.write_file(name, want, 0o666)
         if err != nil {
-            t.common.fatalf("root.WriteFile(%q, %q, 0o666) = %v; want nil", name, want, err)
+            t.fatalf("root.WriteFile(%q, %q, 0o666) = %v; want nil", name, want, err)
         }
     }
     let mutable got: [byte] = nil
     (got, err) = root.read_file(name)
     if err != nil {
-        t.common.fatalf("root.ReadFile(%q) = %q, %v; want %q, nil", name, got, err, want)
+        t.fatalf("root.ReadFile(%q) = %q, %v; want %q, nil", name, got, err, want)
     }
 }
 
+//go:linkname test_root_name os.TestRootName
 export function test_root_name(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (mutable root, mutable err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer root.close()
     {
         let got = root.name()
         let want = dir
         if got != want {
-            t.common.errorf("root.Name() = %q, want %q", got, want)
+            t.errorf("root.Name() = %q, want %q", got, want)
         }
     }
     let mutable f: &os::File = nil
     (f, err) = root.create("file")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     {
         let got = f.name()
         let want = filepath::join(dir, "file")
         if got != want {
-            t.common.errorf("root.Create(\"file\").Name() = %q, want %q", got, want)
+            t.errorf("root.Create(\"file\").Name() = %q, want %q", got, want)
         }
     }
     {
         let err = root.mkdir("dir", 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable subroot: &os::Root = nil
     (subroot, err) = root.open_root("dir")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer subroot.close()
     {
         let got = subroot.name()
         let want = filepath::join(dir, "dir")
         if got != want {
-            t.common.errorf("root.OpenRoot(\"dir\").Name() = %q, want %q", got, want)
+            t.errorf("root.OpenRoot(\"dir\").Name() = %q, want %q", got, want)
         }
     }
 }
 
+//go:linkname test_root_no_lstat os.TestRootNoLstat
 // test_root_no_lstat verifies that we do not use lstat (possibly escaping the root)
 // when reading directories in a Root.
 export function test_root_no_lstat(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
-        t.common.skip("wasm lacks fstatat")
+        t.skip("wasm lacks fstatat")
     }
     let dir = makefs(t, ["subdir/"])
     const SIZE = 42
@@ -1765,108 +1819,108 @@ export function test_root_no_lstat(mutable t: &testing::T) {
     {
         let err = os::write_file(dir + "/subdir/file", contents as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable root, err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer root.close()
     let test = function(name: string, fn: (&testing::T, &os::File) -> unit) {
         t.run(name, function(mutable t: &testing::T) {
             os::set_stat_hook(t, function(f: &os::File, name: string) -> (os::FileInfo, Error) {
                 if f == nil {
-                    t.common.errorf("unexpected Lstat(%q)", name)
+                    t.errorf("unexpected Lstat(%q)", name)
                 }
                 return (nil, nil)
             })
             let (mutable f, err) = root.open("subdir")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             fn(t, f)
         })
     }
     let check_file_info = function(mutable t: &testing::T, fi: fs::FileInfo) {
-        t.common.helper()
+        t.helper()
         {
             let got = fi.name()
             let want = "file"
             if got != want {
-                t.common.errorf("FileInfo.Name() = %q, want %q", got, want)
+                t.errorf("FileInfo.Name() = %q, want %q", got, want)
             }
         }
         {
             let got = fi.size()
             let want = SIZE as int64
             if got != want {
-                t.common.errorf("FileInfo.Size() = %v, want %v", got, want)
+                t.errorf("FileInfo.Size() = %v, want %v", got, want)
             }
         }
     }
     let check_dir_entry = function(mutable t: &testing::T, d: fs::DirEntry) {
-        t.common.helper()
+        t.helper()
         {
             let got = d.name()
             let want = "file"
             if got != want {
-                t.common.errorf("DirEntry.Name() = %q, want %q", got, want)
+                t.errorf("DirEntry.Name() = %q, want %q", got, want)
             }
         }
         {
             let got = d.is_dir()
             let want = false
             if got != want {
-                t.common.errorf("DirEntry.IsDir() = %v, want %v", got, want)
+                t.errorf("DirEntry.IsDir() = %v, want %v", got, want)
             }
         }
         let (fi, err) = d.info()
         if err != nil {
-            t.common.fatalf("DirEntry.Info() = _, %v", err)
+            t.fatalf("DirEntry.Info() = _, %v", err)
         }
         check_file_info(t, fi)
     }
     test("Stat", function(mutable t: &testing::T, mutable subdir: &os::File) {
         let (fi, err) = subdir.stat()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not fi.is_dir() {
-            t.common.fatalf("Open(\"subdir\").Stat().IsDir() = false, want true")
+            t.fatalf("Open(\"subdir\").Stat().IsDir() = false, want true")
         }
     })
     test("ReadDirEntry", function(mutable t: &testing::T, mutable subdir: &os::File) {
         let (dirents, err) = subdir.read_dir(-1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if dirents.length() != 1 {
-            t.common.fatalf("Open(\"subdir\").ReadDir(-1) = {%v}, want {file}", dirents)
+            t.fatalf("Open(\"subdir\").ReadDir(-1) = {%v}, want {file}", dirents)
         }
         check_dir_entry(t, dirents[0])
     })
     test("ReadFileInfo", function(mutable t: &testing::T, mutable subdir: &os::File) {
         let (fileinfos, err) = subdir.readdir(-1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if fileinfos.length() != 1 {
-            t.common.fatalf("Open(\"subdir\").Readdir(-1) = {%v}, want {file}", fileinfos)
+            t.fatalf("Open(\"subdir\").Readdir(-1) = {%v}, want {file}", fileinfos)
         }
         check_file_info(t, fileinfos[0])
     })
     test("Readdirnames", function(mutable t: &testing::T, mutable subdir: &os::File) {
         let (names, err) = subdir.readdirnames(-1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let got = names
             let want = ["file"]
             if not slices::equal(got, want) {
-                t.common.fatalf("Open(\"subdir\").Readdirnames(-1) = %q, want %q", got, want)
+                t.fatalf("Open(\"subdir\").Readdirnames(-1) = %q, want %q", got, want)
             }
         }
     })
@@ -1894,12 +1948,15 @@ struct RootMultiTest {
     op: string,
 }
 
-let test_verbose = flag::bool("verbose", false, "verbose")
+//go:linkname test_verbose os.testVerbose
+let test_verbose = flag::bool_val("verbose", false, "verbose")
 
+//go:linkname err_skip_root_consistency_check os.errSkipRootConsistencyCheck
 // A rootMultiTest function may return this error to disable
 // the check that in-root and out-of-root functions have the same outcome.
 let err_skip_root_consistency_check = errors::new("skip root consistency check")
 
+//go:linkname run_root_multi_test os.runRootMultiTest
 // run_root_multi_test runs f in a variety of configurations.
 // See above.
 function run_root_multi_test(mutable t: &testing::T, f: (&testing::T, &RootMultiTest) -> (string, Error)) {
@@ -1911,6 +1968,7 @@ function run_root_multi_test(mutable t: &testing::T, f: (&testing::T, &RootMulti
     }
 }
 
+//go:linkname run_root_multi_test2 os.runRootMultiTest2
 // run_root_multi_test2 runs f in a variety of configurations,
 // with both source and target files.
 // See above.
@@ -1949,32 +2007,34 @@ function (mutable test: &RootMultiTest).set_op(format: string, a: [any]...) {
     test.op += fmt::sprintf(format, a...)
 }
 
+//go:linkname err_any os.errAny
 let err_any = errors::new("any error")
 
 function (test: &RootMultiTest).errorf(mutable t: &testing::T, format: string, args: [any]...) {
-    t.common.errorf("%v:", test.op)
-    t.common.fatalf("  " + format, args...)
+    t.errorf("%v:", test.op)
+    t.fatalf("  " + format, args...)
 }
 
 // RootMultiTest.want_error tests whether got matches want.
 // If want is errAny, got may be any non-nil error.
 function (test: &RootMultiTest).want_error(mutable t: &testing::T, got: Error, want: Error) {
-    t.common.helper()
+    t.helper()
     if errors::is(got, want) or (got != nil and want == err_any) {
         return
     }
-    t.common.fatalf("%v:\ngot error:  %v\nwant error: %v", test.op, got, want)
+    t.fatalf("%v:\ngot error:  %v\nwant error: %v", test.op, got, want)
 }
 
+//go:linkname run_root_multi_test_descs os.runRootMultiTestDescs
 function run_root_multi_test_descs(mutable t: &testing::T, source: TestFileDesc, target: TestFileDesc, f: (&testing::T, &RootMultiTest) -> (string, Error)) {
     let root_test = new_root_test(t, source, target, true)
     let os_test = new_root_test(t, source, target, false)
     let initial_content = dir_tree_contents(t, root_test.dir)
-    t.common.cleanup(function() {
-        if t.common.failed() {
-            t.common.log("Initial directory contents:")
+    t.cleanup(function() {
+        if t.failed() {
+            t.log("Initial directory contents:")
             for line in initial_content {
-                t.common.logf("  %v", line)
+                t.logf("  %v", line)
             }
         }
     })
@@ -1990,27 +2050,27 @@ function run_root_multi_test_descs(mutable t: &testing::T, source: TestFileDesc,
         }
     }
     let (os_result, os_err) = f(t, os_test)
-    t.common.cleanup(function() {
-        if t.common.failed() or not (*test_verbose) {
+    t.cleanup(function() {
+        if t.failed() or not (*test_verbose) {
             return
         }
         let root_content = dir_tree_contents(t, root_test.dir)
         let os_content = dir_tree_contents(t, os_test.dir)
-        t.common.log("Initial directory contents:")
+        t.log("Initial directory contents:")
         for line in initial_content {
-            t.common.logf("  %v", line)
+            t.logf("  %v", line)
         }
-        t.common.logf("%v:", root_test.op)
-        t.common.logf("  result: %v", root_result)
-        t.common.logf("  error: %v", root_err)
+        t.logf("%v:", root_test.op)
+        t.logf("  result: %v", root_result)
+        t.logf("  error: %v", root_err)
         for line in root_content {
-            t.common.logf("  %v", line)
+            t.logf("  %v", line)
         }
-        t.common.logf("%v:", os_test.op)
-        t.common.logf("  result: %v", os_result)
-        t.common.logf("  error: %v", os_err)
+        t.logf("%v:", os_test.op)
+        t.logf("  result: %v", os_result)
+        t.logf("  error: %v", os_err)
         for line in os_content {
-            t.common.logf("  %v", line)
+            t.logf("  %v", line)
         }
     })
     if errors::is(root_err, os::err_path_escapes) {
@@ -2020,34 +2080,35 @@ function run_root_multi_test_descs(mutable t: &testing::T, source: TestFileDesc,
         return
     }
     if root_result != os_result {
-        t.common.errorf("inconsistent results in/out of root")
-        t.common.errorf("%v:", root_test.op)
-        t.common.errorf("  result: %v", root_result)
-        t.common.errorf("%v:", os_test.op)
-        t.common.errorf("  result: %v", os_result)
+        t.errorf("inconsistent results in/out of root")
+        t.errorf("%v:", root_test.op)
+        t.errorf("  result: %v", root_result)
+        t.errorf("%v:", os_test.op)
+        t.errorf("  result: %v", os_result)
     }
     if (root_err == nil) != (os_err == nil) {
-        t.common.errorf("inconsistent errors in/out of root")
-        t.common.errorf("%v:", root_test.op)
-        t.common.errorf("  error: %v", root_err)
-        t.common.errorf("%v:", os_test.op)
-        t.common.errorf("  error: %v", os_err)
+        t.errorf("inconsistent errors in/out of root")
+        t.errorf("%v:", root_test.op)
+        t.errorf("  error: %v", root_err)
+        t.errorf("%v:", os_test.op)
+        t.errorf("  error: %v", os_err)
     }
     let root_content = dir_tree_contents(t, root_test.dir)
     let os_content = dir_tree_contents(t, os_test.dir)
     if not slices::equal(root_content, os_content) {
-        t.common.errorf("inconsistent filesystem after running in/out of root")
-        t.common.errorf("%v:", root_test.op)
+        t.errorf("inconsistent filesystem after running in/out of root")
+        t.errorf("%v:", root_test.op)
         for line in root_content {
-            t.common.errorf("  %v", line)
+            t.errorf("  %v", line)
         }
-        t.common.errorf("%v:", os_test.op)
+        t.errorf("%v:", os_test.op)
         for line in os_content {
-            t.common.errorf("  %v", line)
+            t.errorf("  %v", line)
         }
     }
 }
 
+//go:linkname new_root_test os.newRootTest
 function new_root_test(mutable t: &testing::T, source: TestFileDesc, target: TestFileDesc, in_root: boolean) -> &RootMultiTest {
     let dir = makefs(t, ["DIR/"])
     let mutable root: &os::Root = nil
@@ -2055,9 +2116,9 @@ function new_root_test(mutable t: &testing::T, source: TestFileDesc, target: Tes
         let mutable err: Error = nil
         (root, err) = os::open_root(dir)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             root.close()
         })
     }
@@ -2143,6 +2204,7 @@ struct TestFileRef {
     escapes: boolean,
 }
 
+//go:linkname test_file_refs os.testFileRefs
 let test_file_refs: [TestFileRef] = [
     TestFileRef { escapes: false, name: "b", template: "BASE" },
     TestFileRef { escapes: false, name: "bs", template: "BASE/" },
@@ -2154,6 +2216,7 @@ let test_file_refs: [TestFileRef] = [
     TestFileRef { escapes: true, name: "srbs", template: "/ROOT/BASE/" }
 ]
 
+//go:linkname test_file_limited_refs os.testFileLimitedRefs
 // test_file_limited_refs is a smaller set of references which do not exercise path escapes
 // (see allTestFileDescs).
 let test_file_limited_refs = test_file_refs[0..<2]
@@ -2189,10 +2252,13 @@ struct TestFileDesc {
     target: &TestFileDesc,
 }
 
-let root_comprehensive = flag::bool("root_comprehensive", false, "run many more os.Root test variations (slow, uncertain value)")
+//go:linkname root_comprehensive os.rootComprehensive
+let root_comprehensive = flag::bool_val("root_comprehensive", false, "run many more os.Root test variations (slow, uncertain value)")
 
-let mutable create_junction: (&testing::T, string, string) -> unit = nil
+//go:linkname create_junction os.createJunction
+let mutable create_junction: (&testing::T, string, string) -> unit
 
+//go:linkname all_test_file_descs os.allTestFileDescs
 // all_test_file_descs returns an iterator over all the testFileDescs we use in tests.
 function all_test_file_descs() -> iter::Seq<TestFileDesc> {
     return function(yield: (TestFileDesc) -> boolean) {
@@ -2407,7 +2473,7 @@ function (desc: TestFileDesc).create(mutable t: &testing::T, dir: string, base: 
             {
                 let err = os::write_file(path, token as [byte], 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -2415,43 +2481,43 @@ function (desc: TestFileDesc).create(mutable t: &testing::T, dir: string, base: 
             {
                 let err = os::mkdir(path, 0o777)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
         TEST_FILE_SYMLINK => {
             if runtime::GOOS == "plan9" {
-                t.common.skip("symlinks not supported on " + runtime::GOOS)
+                t.skip("symlinks not supported on " + runtime::GOOS)
             }
             let linktarget = desc.target.ref.path(dir, "s_" + base)
             if runtime::GOOS == "wasip1" and filepath::is_abs(linktarget) {
-                t.common.skip("absolute link targets not supported on " + runtime::GOOS)
+                t.skip("absolute link targets not supported on " + runtime::GOOS)
             }
             fi = desc.target.create(t, dir, "s_" + base, token)
             {
                 let err = os::symlink(linktarget, path)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
         TEST_FILE_JUNCTION => {
             if runtime::GOOS != "windows" {
-                t.common.skip("junctions not supported on " + runtime::GOOS)
+                t.skip("junctions not supported on " + runtime::GOOS)
             }
             let linktarget = desc.target.ref.path(dir, "s_" + base)
             fi = desc.target.create(t, dir, "s_" + base, token)
             create_junction(t, path, linktarget)
         }
         _ => {
-            t.common.fatalf("can't create file of kind: %v", desc.kind)
+            t.fatalf("can't create file of kind: %v", desc.kind)
         }
     }
     if desc.kind == TEST_FILE_FILE or desc.kind == TEST_FILE_DIR {
         let mutable err: Error = nil
         (fi, err) = os::lstat(path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     return fi
@@ -2467,7 +2533,7 @@ function (test: &RootMultiTest).describe_file(mutable t: &testing::T, mutable f:
     }
     let (fi, err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     when {
         os::same_file(fi, test.source_info) => {
@@ -2482,6 +2548,7 @@ function (test: &RootMultiTest).describe_file(mutable t: &testing::T, mutable f:
     }
 }
 
+//go:linkname dir_tree_contents os.dirTreeContents
 // dir_tree_contents returns a description of the contents of directory.
 // For example:
 // drwxrwxrwx dir/
@@ -2491,7 +2558,7 @@ function dir_tree_contents(mutable t: &testing::T, dir: string) -> [string] {
     let mutable contents: [string] = nil
     let (mutable root, err) = os::open_root(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer root.close()
     fs::walk_dir(root.fs(), ".", function(path: string, d: fs::DirEntry, mutable err: Error) -> Error {
@@ -2501,7 +2568,7 @@ function dir_tree_contents(mutable t: &testing::T, dir: string) -> [string] {
         let mutable info: fs::FileInfo = nil
         (info, err) = d.info()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable ent = info.mode().string() + " " + path
         when d.type() is {
@@ -2511,7 +2578,7 @@ function dir_tree_contents(mutable t: &testing::T, dir: string) -> [string] {
             fs::MODE_SYMLINK | fs::MODE_IRREGULAR => {
                 let (mutable target, err) = root.readlink(path)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if filepath::is_abs(target) {
                     let (rel_path, err) = filepath::rel(dir, target)
@@ -2528,7 +2595,7 @@ function dir_tree_contents(mutable t: &testing::T, dir: string) -> [string] {
                 } else {
                     let (content, err) = io::read_all(f)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     ent += fmt::sprintf(" %q", content)
                 }
@@ -2540,6 +2607,7 @@ function dir_tree_contents(mutable t: &testing::T, dir: string) -> [string] {
     return contents
 }
 
+//go:linkname test_root_multi_open os.TestRootMultiOpen
 // test_root_multi_open tests os.Root.Open.
 // This also serves as a prototypical example of using rootMultiTest
 // (see also the doc comment on rootMultiTest above).
@@ -2572,7 +2640,7 @@ export function test_root_multi_open(t: &testing::T) {
                 {
                     let want = "target"
                     if got != want {
-                        t.common.fatalf("opened file %q, want %q", got, want)
+                        t.fatalf("opened file %q, want %q", got, want)
                     }
                 }
             }
@@ -2581,9 +2649,10 @@ export function test_root_multi_open(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_chmod os.TestRootMultiChmod
 export function test_root_multi_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Chmod not supported on " + runtime::GOOS)
+        t.skip("Chmod not supported on " + runtime::GOOS)
     }
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable chmod = os::chmod
@@ -2598,7 +2667,7 @@ export function test_root_multi_chmod(mutable t: &testing::T) {
         if runtime::GOOS == "windows" {
             want_mode = 0o444
         }
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             chmod(test.target_path, 0o700)
         })
         test.set_op("Chmod(%q, %o)", test.target_path, want_mode)
@@ -2624,14 +2693,14 @@ export function test_root_multi_chmod(mutable t: &testing::T) {
                 test.want_error(t, got_err, nil)
                 let (fi, err) = stat(test.target_path)
                 if err != nil {
-                    t.common.fatalf("could not stat target: %v", err)
+                    t.fatalf("could not stat target: %v", err)
                 }
                 if runtime::GOOS == "windows" and not fi.mode().is_regular() {
                     break
                 }
                 got_mode = fi.mode() & fs::MODE_PERM
                 if got_mode != want_mode {
-                    t.common.fatalf("file %q:\ngot mode:  %v\nwant mode: %v", test.target_path, got_mode, want_mode)
+                    t.fatalf("file %q:\ngot mode:  %v\nwant mode: %v", test.target_path, got_mode, want_mode)
                 }
             }
         }
@@ -2642,6 +2711,7 @@ export function test_root_multi_chmod(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_create os.TestRootMultiCreate
 export function test_root_multi_create(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable create = os::create
@@ -2670,11 +2740,12 @@ export function test_root_multi_create(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_link os.TestRootMultiLink
 export function test_root_multi_link(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         when os::getenv("GOWASIRUNTIME") is {
             "" | "wasmtime" => {
-                t.common.skip("test seems to tickle a wasmtime bug")
+                t.skip("test seems to tickle a wasmtime bug")
             }
         }
     }
@@ -2704,6 +2775,7 @@ export function test_root_multi_link(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_lstat os.TestRootMultiLstat
 export function test_root_multi_lstat(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable lstat = os::lstat
@@ -2761,6 +2833,7 @@ export function test_root_multi_lstat(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_mkdir os.TestRootMultiMkdir
 export function test_root_multi_mkdir(t: &testing::T) {
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable mkdir = os::mkdir
@@ -2790,10 +2863,10 @@ export function test_root_multi_mkdir(t: &testing::T) {
                 test.want_error(t, got_err, nil)
                 let (fi, err) = stat(test.target_path)
                 if err != nil {
-                    t.common.fatalf("could not stat target: %v", err)
+                    t.fatalf("could not stat target: %v", err)
                 }
                 if not fi.is_dir() {
-                    t.common.fatalf("%q: not a directory, expected it to be", test.target_path)
+                    t.fatalf("%q: not a directory, expected it to be", test.target_path)
                 }
             }
         }
@@ -2801,12 +2874,14 @@ export function test_root_multi_mkdir(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_mkdir_all_shallow os.TestRootMultiMkdirAllShallow
 export function test_root_multi_mkdir_all_shallow(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, test: &RootMultiTest) -> (string, Error) {
         return test_root_multi_mkdir_all(t, test, test.target_path)
     })
 }
 
+//go:linkname test_root_multi_mkdir_all_deep os.TestRootMultiMkdirAllDeep
 export function test_root_multi_mkdir_all_deep(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, test: &RootMultiTest) -> (string, Error) {
         let mutable target_path = test.target_path
@@ -2819,6 +2894,7 @@ export function test_root_multi_mkdir_all_deep(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_mkdir_all os.testRootMultiMkdirAll
 function test_root_multi_mkdir_all(t: &testing::T, mutable test: &RootMultiTest, target_path: string) -> (string, Error) {
     let mutable mkdir_all = os::mkdir_all
     if test.root != nil {
@@ -2843,11 +2919,12 @@ function test_root_multi_mkdir_all(t: &testing::T, mutable test: &RootMultiTest,
     return ("", got_err)
 }
 
+//go:linkname test_root_multi_rename os.TestRootMultiRename
 export function test_root_multi_rename(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         when os::getenv("GOWASIRUNTIME") is {
             "" | "wasmtime" => {
-                t.common.skip("test seems to tickle a wasmtime bug")
+                t.skip("test seems to tickle a wasmtime bug")
             }
         }
     }
@@ -2898,6 +2975,7 @@ export function test_root_multi_rename(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_read_file os.TestRootMultiReadFile
 export function test_root_multi_read_file(t: &testing::T) {
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable read_file = os::read_file
@@ -2935,7 +3013,7 @@ export function test_root_multi_read_file(t: &testing::T) {
                 {
                     let want = "target"
                     if got != want {
-                        t.common.fatalf("read file content %q, want %q", got, want)
+                        t.fatalf("read file content %q, want %q", got, want)
                     }
                 }
             }
@@ -2944,6 +3022,7 @@ export function test_root_multi_read_file(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_stat os.TestRootMultiStat
 export function test_root_multi_stat(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable stat = os::stat
@@ -2975,6 +3054,7 @@ export function test_root_multi_stat(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_remove os.TestRootMultiRemove
 export function test_root_multi_remove(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable remove = os::remove
@@ -3003,6 +3083,7 @@ export function test_root_multi_remove(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_remove_all os.TestRootMultiRemoveAll
 export function test_root_multi_remove_all(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable remove_all = os::remove_all
@@ -3026,6 +3107,7 @@ export function test_root_multi_remove_all(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_chtimes os.TestRootMultiChtimes
 export function test_root_multi_chtimes(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable chtimes = os::chtimes
@@ -3055,6 +3137,7 @@ export function test_root_multi_chtimes(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_readlink os.TestRootMultiReadlink
 export function test_root_multi_readlink(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable readlink = os::readlink
@@ -3086,6 +3169,7 @@ export function test_root_multi_readlink(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_write_file os.TestRootMultiWriteFile
 export function test_root_multi_write_file(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable write_file = os::write_file
@@ -3117,6 +3201,7 @@ export function test_root_multi_write_file(t: &testing::T) {
     })
 }
 
+//go:linkname test_root_multi_open_file os.TestRootMultiOpenFile
 export function test_root_multi_open_file(t: &testing::T) {
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable open_file = os::open_file
@@ -3146,7 +3231,7 @@ export function test_root_multi_open_file(t: &testing::T) {
                 {
                     let want = "target"
                     if got != want {
-                        t.common.fatalf("opened file %q, want %q", got, want)
+                        t.fatalf("opened file %q, want %q", got, want)
                     }
                 }
             }

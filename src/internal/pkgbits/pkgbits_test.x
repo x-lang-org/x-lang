@@ -20,7 +20,7 @@ export function test_round_trip(mutable t: &testing::T) {
         let mutable pr = pkgbits::new_pkg_decoder("package_id", input)
         let mutable r = pr.new_decoder(pkgbits::SECTION_META, pkgbits::PUBLIC_ROOT_IDX, pkgbits::SYNC_PUBLIC)
         if r.version() != w.version() {
-            t.common.errorf("Expected reader version %d to be the writer version %d", r.version(), w.version())
+            t.errorf("Expected reader version %d to be the writer version %d", r.version(), w.version())
         }
     }
 }
@@ -45,7 +45,7 @@ export function test_versions(mutable t: &testing::T) {
         Vfpair { v: pkgbits::V6, f: pkgbits::EXPLICIT_EXPORT }
     ] {
         if not c.v.has(c.f) {
-            t.common.errorf("Expected version %v to have field %v", c.v, c.f)
+            t.errorf("Expected version %v to have field %v", c.v, c.f)
         }
     }
     for c in [
@@ -69,7 +69,7 @@ export function test_versions(mutable t: &testing::T) {
         Vfpair { v: pkgbits::V4, f: pkgbits::PRESERVE_METHOD_ORDER }
     ] {
         if c.v.has(c.f) {
-            t.common.errorf("Expected version %v to not have field %v", c.v, c.f)
+            t.errorf("Expected version %v to not have field %v", c.v, c.f)
         }
     }
 }

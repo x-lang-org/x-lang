@@ -95,9 +95,9 @@ function compile_tag_filter(name: string, mutable value: string, num_label_units
         let num_filter = parse_tag_filter_range(value)
         if num_filter != nil {
             ui.print_err(name, ":Interpreted '", value, "' as range, not regexp")
-            let label_filter = function(vals: [int64], unit: string) -> boolean {
+            let label_filter = function(vals: [int64], unit_val: string) -> boolean {
                 for val in vals {
-                    if num_filter(val, unit) {
+                    if num_filter(val, unit_val) {
                         return true
                     }
                 }
@@ -182,27 +182,27 @@ function parse_tag_filter_range(filter: string) -> (int64, string) -> boolean {
     if err != nil {
         panic(fmt::errorf("failed to parse int %s: %v", ranges[0][1], err))
     }
-    let (scaled_value, unit) = measurement::scale(v, ranges[0][2], ranges[0][2])
+    let (scaled_value, unit_val) = measurement::scale(v, ranges[0][2], ranges[0][2])
     if ranges.length() == 1 {
         {
             let match = ranges[0][0]
             when filter is {
                 match => {
                     return function(v: int64, u: string) -> boolean {
-                        let (sv, su) = measurement::scale(v, u, unit)
-                        return su == unit and sv == scaled_value
+                        let (sv, su) = measurement::scale(v, u, unit_val)
+                        return su == unit_val and sv == scaled_value
                     }
                 }
                 match + ":" => {
                     return function(v: int64, u: string) -> boolean {
-                        let (sv, su) = measurement::scale(v, u, unit)
-                        return su == unit and sv >= scaled_value
+                        let (sv, su) = measurement::scale(v, u, unit_val)
+                        return su == unit_val and sv >= scaled_value
                     }
                 }
                 ":" + match => {
                     return function(v: int64, u: string) -> boolean {
-                        let (sv, su) = measurement::scale(v, u, unit)
-                        return su == unit and sv <= scaled_value
+                        let (sv, su) = measurement::scale(v, u, unit_val)
+                        return su == unit_val and sv <= scaled_value
                     }
                 }
             }
@@ -218,13 +218,13 @@ function parse_tag_filter_range(filter: string) -> (int64, string) -> boolean {
             panic(fmt::errorf("failed to parse int %s: %v", ranges[1][1], err))
         }
     }
-    let (scaled_value2, unit2) = measurement::scale(v, ranges[1][2], unit)
-    if unit != unit2 {
+    let (scaled_value2, unit2) = measurement::scale(v, ranges[1][2], unit_val)
+    if unit_val != unit2 {
         return nil
     }
     return function(v: int64, u: string) -> boolean {
-        let (sv, su) = measurement::scale(v, u, unit)
-        return su == unit and sv >= scaled_value and sv <= scaled_value2
+        let (sv, su) = measurement::scale(v, u, unit_val)
+        return su == unit_val and sv >= scaled_value and sv <= scaled_value2
     }
 }
 

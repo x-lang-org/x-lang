@@ -40,7 +40,7 @@ let mutable java_location_path_rx = regexp::must_compile("^(.*)\\s+\\((.*)\\)$")
 // period, and parse is a function to parse 8-byte chunks from the
 // profile in its native endianness.
 function java_cpu_profile(mutable b: [byte], period: int64, parse: ([byte]) -> (uint64, [byte])) -> (&Profile, Error) {
-    let mutable p = &Profile { period: period * 1000, period_type: &ValueType { type: "cpu", unit: "nanoseconds" }, sample_type: [&ValueType { "samples", "count" }, &ValueType { "cpu", "nanoseconds" }] }
+    let mutable p = &Profile { period: period * 1000, period_type: &ValueType { type: "cpu", unit: "nanoseconds" }, sample_type: [&ValueType { type: "samples", unit: "count" }, &ValueType { type: "cpu", unit: "nanoseconds" }] }
     let mutable err: Error = nil
     let mutable locs: {uint64: &Location} = nil
     {
@@ -136,10 +136,10 @@ function parse_java_header(p_type: string, mutable b: [byte], mutable p: &Profil
                     }
                 }
                 "heap/resolution" => {
-                    p.sample_type = [&ValueType { "inuse_objects", "count" }, &ValueType { "inuse_space", value }]
+                    p.sample_type = [&ValueType { type: "inuse_objects", unit: "count" }, &ValueType { type: "inuse_space", unit: value }]
                 }
                 "contention/resolution" => {
-                    p.sample_type = [&ValueType { "contentions", "count" }, &ValueType { "delay", value }]
+                    p.sample_type = [&ValueType { type: "contentions", unit: "count" }, &ValueType { type: "delay", unit: value }]
                 }
                 "contention/sampling period" => {
                     p.period_type = &ValueType { type: "contentions", unit: "count" }

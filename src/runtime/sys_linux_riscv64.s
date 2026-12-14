@@ -8,6 +8,7 @@
 
 #include "textflag.h"
 #include "go_asm.h"
+#include "go_asm_compat.h"
 
 #define AT_FDCWD -100
 #define CLOCK_REALTIME 0

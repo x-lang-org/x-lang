@@ -35,7 +35,7 @@ export function test_equal(mutable t: &testing::T) {
         {
             let got = equal(test.s1, test.s2)
             if got != test.want {
-                t.common.errorf("Equal(%v, %v) = %t, want %t", test.s1, test.s2, got, test.want)
+                t.errorf("Equal(%v, %v) = %t, want %t", test.s1, test.s2, got, test.want)
             }
         }
     }
@@ -43,14 +43,14 @@ export function test_equal(mutable t: &testing::T) {
         {
             let got = equal(test.s1, test.s2)
             if got != test.want_equal {
-                t.common.errorf("Equal(%v, %v) = %t, want %t", test.s1, test.s2, got, test.want_equal)
+                t.errorf("Equal(%v, %v) = %t, want %t", test.s1, test.s2, got, test.want_equal)
             }
         }
     }
 }
 
-// equal is simply ==.
-function equal<T: Comparable>(v1: T, v2: T) -> boolean {
+// equal_local is simply ==.
+function equal_local<T: Comparable>(v1: T, v2: T) -> boolean {
     return v1 == v2
 }
 
@@ -70,49 +70,49 @@ function off_by_one(v1: integer, v2: integer) -> boolean {
 export function test_equal_func(mutable t: &testing::T) {
     for test in equal_int_tests {
         {
-            let got = equal_func(test.s1, test.s2, equal<integer>)
+            let got = equal_func(test.s1, test.s2, equal_local<integer>)
             if got != test.want {
-                t.common.errorf("EqualFunc(%v, %v, equal[int]) = %t, want %t", test.s1, test.s2, got, test.want)
+                t.errorf("EqualFunc(%v, %v, equal[int]) = %t, want %t", test.s1, test.s2, got, test.want)
             }
         }
     }
     for test in equal_float_tests {
         {
-            let got = equal_func(test.s1, test.s2, equal<float>)
+            let got = equal_func(test.s1, test.s2, equal_local<float>)
             if got != test.want_equal {
-                t.common.errorf("Equal(%v, %v, equal[float64]) = %t, want %t", test.s1, test.s2, got, test.want_equal)
+                t.errorf("Equal(%v, %v, equal[float64]) = %t, want %t", test.s1, test.s2, got, test.want_equal)
             }
         }
         {
             let got = equal_func(test.s1, test.s2, equal_nan<float>)
             if got != test.want_equal_nan {
-                t.common.errorf("Equal(%v, %v, equalNaN[float64]) = %t, want %t", test.s1, test.s2, got, test.want_equal_nan)
+                t.errorf("Equal(%v, %v, equalNaN[float64]) = %t, want %t", test.s1, test.s2, got, test.want_equal_nan)
             }
         }
     }
     let s1 = [1, 2, 3]
     let s2 = [2, 3, 4]
     if equal_func(s1, s1, off_by_one) {
-        t.common.errorf("EqualFunc(%v, %v, offByOne) = true, want false", s1, s1)
+        t.errorf("EqualFunc(%v, %v, offByOne) = true, want false", s1, s1)
     }
     if not equal_func(s1, s2, off_by_one) {
-        t.common.errorf("EqualFunc(%v, %v, offByOne) = false, want true", s1, s2)
+        t.errorf("EqualFunc(%v, %v, offByOne) = false, want true", s1, s2)
     }
     let s3 = ["a", "b", "c"]
     let s4 = ["A", "B", "C"]
     if not equal_func(s3, s4, strings::equal_fold) {
-        t.common.errorf("EqualFunc(%v, %v, strings.EqualFold) = false, want true", s3, s4)
+        t.errorf("EqualFunc(%v, %v, strings.EqualFold) = false, want true", s3, s4)
     }
     let cmp_int_string = function(v1: integer, v2: string) -> boolean {
         return ((v1 as character) - 1 + 'a') as string == v2
     }
     if not equal_func(s1, s3, cmp_int_string) {
-        t.common.errorf("EqualFunc(%v, %v, cmpIntString) = false, want true", s1, s3)
+        t.errorf("EqualFunc(%v, %v, cmpIntString) = false, want true", s1, s3)
     }
 }
 
 export function benchmark_equal_func_large(b: &testing::B) {
-    type Large = [byte; 4096]
+    type Large = [byte; 4 * 1024]
     let xs = ([Large])::with_length(1024)
     let ys = ([Large])::with_length(1024)
     {
@@ -163,7 +163,7 @@ export function test_compare(mutable t: &testing::T) {
         {
             let got = compare(test.s1, test.s2)
             if (got == 0) != test.want {
-                t.common.errorf("Compare(%v, %v) = %d, want %s", test.s1, test.s2, got, int_want(test.want))
+                t.errorf("Compare(%v, %v) = %d, want %s", test.s1, test.s2, got, int_want(test.want))
             }
         }
     }
@@ -171,7 +171,7 @@ export function test_compare(mutable t: &testing::T) {
         {
             let got = compare(test.s1, test.s2)
             if (got == 0) != test.want_equal_nan {
-                t.common.errorf("Compare(%v, %v) = %d, want %s", test.s1, test.s2, got, int_want(test.want_equal_nan))
+                t.errorf("Compare(%v, %v) = %d, want %s", test.s1, test.s2, got, int_want(test.want_equal_nan))
             }
         }
     }
@@ -179,7 +179,7 @@ export function test_compare(mutable t: &testing::T) {
         {
             let got = compare(test.s1, test.s2)
             if got != test.want {
-                t.common.errorf("Compare(%v, %v) = %d, want %d", test.s1, test.s2, got, test.want)
+                t.errorf("Compare(%v, %v) = %d, want %d", test.s1, test.s2, got, test.want)
             }
         }
     }
@@ -187,7 +187,7 @@ export function test_compare(mutable t: &testing::T) {
         {
             let got = compare(test.s1, test.s2)
             if got != test.want {
-                t.common.errorf("Compare(%v, %v) = %d, want %d", test.s1, test.s2, got, test.want)
+                t.errorf("Compare(%v, %v) = %d, want %d", test.s1, test.s2, got, test.want)
             }
         }
     }
@@ -211,17 +211,17 @@ export function test_compare_func(mutable t: &testing::T) {
     }
     for test in equal_int_tests {
         {
-            let got = compare_func(test.s1, test.s2, equal_to_cmp(equal<integer>))
+            let got = compare_func(test.s1, test.s2, equal_to_cmp(equal_local<integer>))
             if (got == 0) != test.want {
-                t.common.errorf("CompareFunc(%v, %v, equalToCmp(equal[int])) = %d, want %s", test.s1, test.s2, got, int_want(test.want))
+                t.errorf("CompareFunc(%v, %v, equalToCmp(equal[int])) = %d, want %s", test.s1, test.s2, got, int_want(test.want))
             }
         }
     }
     for test in equal_float_tests {
         {
-            let got = compare_func(test.s1, test.s2, equal_to_cmp(equal<float>))
+            let got = compare_func(test.s1, test.s2, equal_to_cmp(equal_local<float>))
             if (got == 0) != test.want_equal {
-                t.common.errorf("CompareFunc(%v, %v, equalToCmp(equal[float64])) = %d, want %s", test.s1, test.s2, got, int_want(test.want_equal))
+                t.errorf("CompareFunc(%v, %v, equalToCmp(equal[float64])) = %d, want %s", test.s1, test.s2, got, int_want(test.want_equal))
             }
         }
     }
@@ -229,7 +229,7 @@ export function test_compare_func(mutable t: &testing::T) {
         {
             let got = compare_func(test.s1, test.s2, cmp::compare<integer>)
             if got != test.want {
-                t.common.errorf("CompareFunc(%v, %v, cmp[int]) = %d, want %d", test.s1, test.s2, got, test.want)
+                t.errorf("CompareFunc(%v, %v, cmp[int]) = %d, want %d", test.s1, test.s2, got, test.want)
             }
         }
     }
@@ -237,7 +237,7 @@ export function test_compare_func(mutable t: &testing::T) {
         {
             let got = compare_func(test.s1, test.s2, cmp::compare<float>)
             if got != test.want {
-                t.common.errorf("CompareFunc(%v, %v, cmp[float64]) = %d, want %d", test.s1, test.s2, got, test.want)
+                t.errorf("CompareFunc(%v, %v, cmp[float64]) = %d, want %d", test.s1, test.s2, got, test.want)
             }
         }
     }
@@ -246,7 +246,7 @@ export function test_compare_func(mutable t: &testing::T) {
     {
         let got = compare_func(s1, s2, equal_to_cmp(off_by_one))
         if got != 0 {
-            t.common.errorf("CompareFunc(%v, %v, offByOne) = %d, want 0", s1, s2, got)
+            t.errorf("CompareFunc(%v, %v, offByOne) = %d, want 0", s1, s2, got)
         }
     }
     let s3 = ["a", "b", "c"]
@@ -254,7 +254,7 @@ export function test_compare_func(mutable t: &testing::T) {
     {
         let got = compare_func(s3, s4, strings::compare)
         if got != 1 {
-            t.common.errorf("CompareFunc(%v, %v, strings.Compare) = %d, want 1", s3, s4, got)
+            t.errorf("CompareFunc(%v, %v, strings.Compare) = %d, want 1", s3, s4, got)
         }
     }
     let compare_lower = function(v1: string, v2: string) -> integer {
@@ -263,7 +263,7 @@ export function test_compare_func(mutable t: &testing::T) {
     {
         let got = compare_func(s3, s4, compare_lower)
         if got != 0 {
-            t.common.errorf("CompareFunc(%v, %v, compareLower) = %d, want 0", s3, s4, got)
+            t.errorf("CompareFunc(%v, %v, compareLower) = %d, want 0", s3, s4, got)
         }
     }
     let cmp_int_string = function(v1: integer, v2: string) -> integer {
@@ -272,7 +272,7 @@ export function test_compare_func(mutable t: &testing::T) {
     {
         let got = compare_func(s1, s3, cmp_int_string)
         if got != 0 {
-            t.common.errorf("CompareFunc(%v, %v, cmpIntString) = %d, want 0", s1, s3, got)
+            t.errorf("CompareFunc(%v, %v, cmpIntString) = %d, want 0", s1, s3, got)
         }
     }
 }
@@ -290,7 +290,7 @@ export function test_index(mutable t: &testing::T) {
         {
             let got = index(test.s, test.v)
             if got != test.want {
-                t.common.errorf("Index(%v, %v) = %d, want %d", test.s, test.v, got, test.want)
+                t.errorf("Index(%v, %v) = %d, want %d", test.s, test.v, got, test.want)
             }
         }
     }
@@ -303,12 +303,12 @@ function equal_to_index<T>(f: (T, T) -> boolean, v1: T) -> (T) -> boolean {
 }
 
 export function benchmark_index_large(b: &testing::B) {
-    type Large = [byte; 4096]
+    type Large = [byte; 4 * 1024]
     let ss = ([Large])::with_length(1024)
     {
         let mutable i = 0
         while i < b.n {
-            _ = index(ss, [1])
+            _ = index(ss, Large { 1 })
             i += 1
         }
     }
@@ -317,35 +317,35 @@ export function benchmark_index_large(b: &testing::B) {
 export function test_index_func(mutable t: &testing::T) {
     for test in index_tests {
         {
-            let got = index_func(test.s, equal_to_index(equal<integer>, test.v))
+            let got = index_func(test.s, equal_to_index(equal_local<integer>, test.v))
             if got != test.want {
-                t.common.errorf("IndexFunc(%v, equalToIndex(equal[int], %v)) = %d, want %d", test.s, test.v, got, test.want)
+                t.errorf("IndexFunc(%v, equalToIndex(equal[int], %v)) = %d, want %d", test.s, test.v, got, test.want)
             }
         }
     }
     let s1 = ["hi", "HI"]
     {
-        let got = index_func(s1, equal_to_index(equal<string>, "HI"))
+        let got = index_func(s1, equal_to_index(equal_local<string>, "HI"))
         if got != 1 {
-            t.common.errorf("IndexFunc(%v, equalToIndex(equal[string], %q)) = %d, want %d", s1, "HI", got, 1)
+            t.errorf("IndexFunc(%v, equalToIndex(equal[string], %q)) = %d, want %d", s1, "HI", got, 1)
         }
     }
     {
         let got = index_func(s1, equal_to_index(strings::equal_fold, "HI"))
         if got != 0 {
-            t.common.errorf("IndexFunc(%v, equalToIndex(strings.EqualFold, %q)) = %d, want %d", s1, "HI", got, 0)
+            t.errorf("IndexFunc(%v, equalToIndex(strings.EqualFold, %q)) = %d, want %d", s1, "HI", got, 0)
         }
     }
 }
 
 export function benchmark_index_func_large(b: &testing::B) {
-    type Large = [byte; 4096]
+    type Large = [byte; 4 * 1024]
     let ss = ([Large])::with_length(1024)
     {
         let mutable i = 0
         while i < b.n {
             _ = index_func(ss, function(e: Large) -> boolean {
-                return e == [1]
+                return e == Large { 1 }
             })
             i += 1
         }
@@ -357,7 +357,7 @@ export function test_contains(mutable t: &testing::T) {
         {
             let got = contains(test.s, test.v)
             if got != (test.want != -1) {
-                t.common.errorf("Contains(%v, %v) = %t, want %t", test.s, test.v, got, test.want != -1)
+                t.errorf("Contains(%v, %v) = %t, want %t", test.s, test.v, got, test.want != -1)
             }
         }
     }
@@ -366,29 +366,29 @@ export function test_contains(mutable t: &testing::T) {
 export function test_contains_func(mutable t: &testing::T) {
     for test in index_tests {
         {
-            let got = contains_func(test.s, equal_to_index(equal<integer>, test.v))
+            let got = contains_func(test.s, equal_to_index(equal_local<integer>, test.v))
             if got != (test.want != -1) {
-                t.common.errorf("ContainsFunc(%v, equalToIndex(equal[int], %v)) = %t, want %t", test.s, test.v, got, test.want != -1)
+                t.errorf("ContainsFunc(%v, equalToIndex(equal[int], %v)) = %t, want %t", test.s, test.v, got, test.want != -1)
             }
         }
     }
     let s1 = ["hi", "HI"]
     {
-        let got = contains_func(s1, equal_to_index(equal<string>, "HI"))
+        let got = contains_func(s1, equal_to_index(equal_local<string>, "HI"))
         if got != true {
-            t.common.errorf("ContainsFunc(%v, equalToContains(equal[string], %q)) = %t, want %t", s1, "HI", got, true)
+            t.errorf("ContainsFunc(%v, equalToContains(equal[string], %q)) = %t, want %t", s1, "HI", got, true)
         }
     }
     {
-        let got = contains_func(s1, equal_to_index(equal<string>, "hI"))
+        let got = contains_func(s1, equal_to_index(equal_local<string>, "hI"))
         if got != false {
-            t.common.errorf("ContainsFunc(%v, equalToContains(strings.EqualFold, %q)) = %t, want %t", s1, "hI", got, false)
+            t.errorf("ContainsFunc(%v, equalToContains(strings.EqualFold, %q)) = %t, want %t", s1, "hI", got, false)
         }
     }
     {
         let got = contains_func(s1, equal_to_index(strings::equal_fold, "hI"))
         if got != true {
-            t.common.errorf("ContainsFunc(%v, equalToContains(strings.EqualFold, %q)) = %t, want %t", s1, "hI", got, true)
+            t.errorf("ContainsFunc(%v, equalToContains(strings.EqualFold, %q)) = %t, want %t", s1, "hI", got, true)
         }
     }
 }
@@ -420,7 +420,7 @@ export function test_insert(mutable t: &testing::T) {
     {
         let got = insert(s, 0)
         if not equal(got, s) {
-            t.common.errorf("Insert(%v, 0) = %v, want %v", s, got, s)
+            t.errorf("Insert(%v, 0) = %v, want %v", s, got, s)
         }
     }
     for test in insert_tests {
@@ -428,7 +428,7 @@ export function test_insert(mutable t: &testing::T) {
         {
             let got = insert(copy, test.i, test.add...)
             if not equal(got, test.want) {
-                t.common.errorf("Insert(%v, %d, %v...) = %v, want %v", test.s, test.i, test.add, got, test.want)
+                t.errorf("Insert(%v, %d, %v...) = %v, want %v", test.s, test.i, test.add, got, test.want)
             }
         }
     }
@@ -446,7 +446,7 @@ export function test_insert(mutable t: &testing::T) {
             }
         })
         if n > COUNT / 2 {
-            t.common.errorf("too many allocations inserting %d elements: got %v, want less than %d", COUNT, n, COUNT / 2)
+            t.errorf("too many allocations inserting %d elements: got %v, want less than %d", COUNT, n, COUNT / 2)
         }
     }
 }
@@ -480,7 +480,7 @@ export function test_insert_overlap(mutable t: &testing::T) {
                                     want = want.extend(a[i..<n])
                                     let got = insert(a[..<n], i, a[x..<y]...)
                                     if not equal(got, want) {
-                                        t.common.errorf("Insert with overlap failed n=%d i=%d x=%d y=%d, got %v want %v", n, i, x, y, got, want)
+                                        t.errorf("Insert with overlap failed n=%d i=%d x=%d y=%d, got %v want %v", n, i, x, y, got, want)
                                     }
                                     y += 1
                                 }
@@ -543,7 +543,7 @@ export function test_insert_panics(mutable t: &testing::T) {
         if not panics(function() {
             _ = insert(test.s, test.i, test.v...)
         }) {
-            t.common.errorf("Insert %s: got no panic, want panic", test.name)
+            t.errorf("Insert %s: got no panic, want panic", test.name)
         }
     }
 }
@@ -562,7 +562,7 @@ export function test_delete(mutable t: &testing::T) {
         {
             let got = delete(copy, test.i, test.j)
             if not equal(got, test.want) {
-                t.common.errorf("Delete(%v, %d, %d) = %v, want %v", test.s, test.i, test.j, got, test.want)
+                t.errorf("Delete(%v, %d, %d) = %v, want %v", test.s, test.i, test.j, got, test.want)
             }
         }
     }
@@ -588,7 +588,7 @@ export function test_delete_func(mutable t: &testing::T) {
         {
             let got = delete_func(copy, test.fn)
             if not equal(got, test.want) {
-                t.common.errorf("DeleteFunc case %d: got %v, want %v", i, got, test.want)
+                t.errorf("DeleteFunc case %d: got %v, want %v", i, got, test.want)
             }
         }
     }
@@ -596,6 +596,7 @@ export function test_delete_func(mutable t: &testing::T) {
 
 function panics(f: () -> unit) -> boolean {
     let mutable b: boolean = false
+    _ = b
     defer function() {
         {
             let x = recover()
@@ -651,7 +652,7 @@ export function test_delete_panics(mutable t: &testing::T) {
         if not panics(function() {
             _ = delete(test.s, test.i, test.j)
         }) {
-            t.common.errorf("Delete %s: got no panic, want panic", test.name)
+            t.errorf("Delete %s: got no panic, want panic", test.name)
         }
     }
 }
@@ -664,10 +665,10 @@ export function test_delete_clear_tail(mutable t: &testing::T) {
     let mutable s = mem[0..<5]
     s = delete(s, 2, 4)
     if mem[3] != nil or mem[4] != nil {
-        t.common.errorf("Delete: want nil discarded elements, got %v, %v", mem[3], mem[4])
+        t.errorf("Delete: want nil discarded elements, got %v, %v", mem[3], mem[4])
     }
     if mem[5] == nil {
-        t.common.errorf("Delete: want unchanged elements beyond original len, got nil")
+        t.errorf("Delete: want unchanged elements beyond original len, got nil")
     }
 }
 
@@ -682,10 +683,10 @@ export function test_delete_func_clear_tail(mutable t: &testing::T) {
         return i != nil and *i == 42
     })
     if mem[3] != nil or mem[4] != nil {
-        t.common.errorf("DeleteFunc: want nil discarded elements, got %v, %v", mem[3], mem[4])
+        t.errorf("DeleteFunc: want nil discarded elements, got %v, %v", mem[3], mem[4])
     }
     if mem[5] == nil {
-        t.common.errorf("DeleteFunc: want unchanged elements beyond original len, got nil")
+        t.errorf("DeleteFunc: want unchanged elements beyond original len, got nil")
     }
 }
 
@@ -693,23 +694,23 @@ export function test_clone(mutable t: &testing::T) {
     let mutable s1 = [1, 2, 3]
     let s2 = clone(s1)
     if not equal(s1, s2) {
-        t.common.errorf("Clone(%v) = %v, want %v", s1, s2, s1)
+        t.errorf("Clone(%v) = %v, want %v", s1, s2, s1)
     }
     s1[0] = 4
     let want = [1, 2, 3]
     if not equal(s2, want) {
-        t.common.errorf("Clone(%v) changed unexpectedly to %v", want, s2)
+        t.errorf("Clone(%v) changed unexpectedly to %v", want, s2)
     }
     {
         let got = clone(nil as [integer])
         if got != nil {
-            t.common.errorf("Clone(nil) = %#v, want nil", got)
+            t.errorf("Clone(nil) = %#v, want nil", got)
         }
     }
     {
         let got = clone(s1[..<0])
         if got == nil or got.length() != 0 {
-            t.common.errorf("Clone(%v) = %#v, want %#v", s1[..<0], got, s1[..<0])
+            t.errorf("Clone(%v) = %#v, want %#v", s1[..<0], got, s1[..<0])
         }
     }
 }
@@ -729,7 +730,7 @@ export function test_compact(mutable t: &testing::T) {
         {
             let got = compact(copy)
             if not equal(got, test.want) {
-                t.common.errorf("Compact(%v) = %v, want %v", test.s, got, test.want)
+                t.errorf("Compact(%v) = %v, want %v", test.s, got, test.want)
             }
         }
     }
@@ -786,9 +787,9 @@ export function test_compact_func(mutable t: &testing::T) {
     for test in compact_tests {
         let copy = clone(test.s)
         {
-            let got = compact_func(copy, equal<integer>)
+            let got = compact_func(copy, equal_local<integer>)
             if not equal(got, test.want) {
-                t.common.errorf("CompactFunc(%v, equal[int]) = %v, want %v", test.s, got, test.want)
+                t.errorf("CompactFunc(%v, equal[int]) = %v, want %v", test.s, got, test.want)
             }
         }
     }
@@ -798,7 +799,7 @@ export function test_compact_func(mutable t: &testing::T) {
     {
         let got = compact_func(copy, strings::equal_fold)
         if not equal(got, want) {
-            t.common.errorf("CompactFunc(%v, strings.EqualFold) = %v, want %v", s1, got, want)
+            t.errorf("CompactFunc(%v, strings.EqualFold) = %v, want %v", s1, got, want)
         }
     }
 }
@@ -815,14 +816,14 @@ export function test_compact_clear_tail(mutable t: &testing::T) {
     {
         let want: [&integer] = [&one, &two, &three]
         if not equal(s, want) {
-            t.common.errorf("Compact(%v) = %v, want %v", copy, s, want)
+            t.errorf("Compact(%v) = %v, want %v", copy, s, want)
         }
     }
     if mem[3] != nil or mem[4] != nil {
-        t.common.errorf("Compact: want nil discarded elements, got %v, %v", mem[3], mem[4])
+        t.errorf("Compact: want nil discarded elements, got %v, %v", mem[3], mem[4])
     }
     if mem[5] != &four {
-        t.common.errorf("Compact: want unchanged element beyond original len, got %v", mem[5])
+        t.errorf("Compact: want unchanged element beyond original len, got %v", mem[5])
     }
 }
 
@@ -845,14 +846,14 @@ export function test_compact_func_clear_tail(mutable t: &testing::T) {
     {
         let want: [&integer] = [&a, &c, &e]
         if not equal(s, want) {
-            t.common.errorf("CompactFunc(%v) = %v, want %v", copy, s, want)
+            t.errorf("CompactFunc(%v) = %v, want %v", copy, s, want)
         }
     }
     if mem[3] != nil or mem[4] != nil {
-        t.common.errorf("CompactFunc: want nil discarded elements, got %v, %v", mem[3], mem[4])
+        t.errorf("CompactFunc: want nil discarded elements, got %v, %v", mem[3], mem[4])
     }
     if mem[5] != &f {
-        t.common.errorf("CompactFunc: want unchanged elements beyond original len, got %v", mem[5])
+        t.errorf("CompactFunc: want unchanged elements beyond original len, got %v", mem[5])
     }
 }
 
@@ -914,26 +915,26 @@ export function test_grow(mutable t: &testing::T) {
     let mutable copy = clone(s1)
     let s2 = grow(copy, 1000)
     if not equal(s1, s2) {
-        t.common.errorf("Grow(%v) = %v, want %v", s1, s2, s1)
+        t.errorf("Grow(%v) = %v, want %v", s1, s2, s1)
     }
     if s2.capacity() < 1000 + s1.length() {
-        t.common.errorf("after Grow(%v) cap = %d, want >= %d", s1, s2.capacity(), 1000 + s1.length())
+        t.errorf("after Grow(%v) cap = %d, want >= %d", s1, s2.capacity(), 1000 + s1.length())
     }
     copy = clone(s1)
     let mutable s3 = grow(copy[..<1], 2)[..<3]
     if not equal(s1, s3) {
-        t.common.errorf("Grow should not mutate elements between length and capacity")
+        t.errorf("Grow should not mutate elements between length and capacity")
     }
     s3 = grow(copy[..<1], 1000)[..<3]
     if not equal(s1, s3) {
-        t.common.errorf("Grow should not mutate elements between length and capacity")
+        t.errorf("Grow should not mutate elements between length and capacity")
     }
     {
         let n = testing::allocs_per_run(100, function() {
             _ = grow(s2, s2.capacity() - s2.length())
         })
         if n != 0 {
-            t.common.errorf("Grow should not allocate when given sufficient capacity; allocated %v times", n)
+            t.errorf("Grow should not allocate when given sufficient capacity; allocated %v times", n)
         }
     }
     {
@@ -941,9 +942,9 @@ export function test_grow(mutable t: &testing::T) {
             _ = grow(s2, s2.capacity() - s2.length() + 1)
         })
         if n != 1 {
-            let mutable errorf = t.common.errorf
+            let mutable errorf = t.errorf
             if race::ENABLED or msan::ENABLED or asan::ENABLED or testenv::optimization_off() {
-                errorf = t.common.logf
+                errorf = t.logf
             }
             errorf("Grow should allocate once when given insufficient capacity; allocated %v times", n)
         }
@@ -956,7 +957,7 @@ export function test_grow(mutable t: &testing::T) {
         _ = grow(s1, -1)
     }()
     if not got_panic {
-        t.common.errorf("Grow(-1) did not panic; expected a panic")
+        t.errorf("Grow(-1) did not panic; expected a panic")
     }
 }
 
@@ -964,17 +965,17 @@ export function test_clip(mutable t: &testing::T) {
     let s1 = [1, 2, 3, 4, 5, 6][..<3]
     let orig = clone(s1)
     if s1.length() != 3 {
-        t.common.errorf("len(%v) = %d, want 3", s1, s1.length())
+        t.errorf("len(%v) = %d, want 3", s1, s1.length())
     }
     if s1.capacity() < 6 {
-        t.common.errorf("cap(%v[:3]) = %d, want >= 6", orig, s1.capacity())
+        t.errorf("cap(%v[:3]) = %d, want >= 6", orig, s1.capacity())
     }
     let s2 = clip(s1)
     if not equal(s1, s2) {
-        t.common.errorf("Clip(%v) = %v, want %v", s1, s2, s1)
+        t.errorf("Clip(%v) = %v, want %v", s1, s2, s1)
     }
     if s2.capacity() != 3 {
-        t.common.errorf("cap(Clip(%v)) = %d, want 3", orig, s2.capacity())
+        t.errorf("cap(Clip(%v)) = %d, want 3", orig, s2.capacity())
     }
 }
 
@@ -984,7 +985,7 @@ export function test_reverse(mutable t: &testing::T) {
     {
         let want = [9, 5, 1, 4, 1, 3]
         if not equal(even, want) {
-            t.common.errorf("Reverse(even) = %v, want %v", even, want)
+            t.errorf("Reverse(even) = %v, want %v", even, want)
         }
     }
     let odd = [3, 1, 4, 1, 5, 9, 2]
@@ -992,7 +993,7 @@ export function test_reverse(mutable t: &testing::T) {
     {
         let want = [2, 9, 5, 1, 4, 1, 3]
         if not equal(odd, want) {
-            t.common.errorf("Reverse(odd) = %v, want %v", odd, want)
+            t.errorf("Reverse(odd) = %v, want %v", odd, want)
         }
     }
     let words = strings::fields("one two three")
@@ -1000,7 +1001,7 @@ export function test_reverse(mutable t: &testing::T) {
     {
         let want = strings::fields("three two one")
         if not equal(words, want) {
-            t.common.errorf("Reverse(words) = %v, want %v", words, want)
+            t.errorf("Reverse(words) = %v, want %v", words, want)
         }
     }
     let singleton = ["one"]
@@ -1008,7 +1009,7 @@ export function test_reverse(mutable t: &testing::T) {
     {
         let want = ["one"]
         if not equal(singleton, want) {
-            t.common.errorf("Reverse(singleton) = %v, want %v", singleton, want)
+            t.errorf("Reverse(singleton) = %v, want %v", singleton, want)
         }
     }
     reverse<[string]>(nil)
@@ -1039,7 +1040,7 @@ export function test_replace(mutable t: &testing::T) {
         let want = naive_replace(ss, test.i, test.j, vv...)
         let got = replace(test.s, test.i, test.j, test.v...)
         if not equal(got, want) {
-            t.common.errorf("Replace(%v, %v, %v, %v) = %v, want %v", test.s, test.i, test.j, test.v, got, want)
+            t.errorf("Replace(%v, %v, %v, %v) = %v, want %v", test.s, test.i, test.j, test.v, got, want)
         }
     }
 }
@@ -1078,7 +1079,7 @@ export function test_replace_panics(mutable t: &testing::T) {
         if not panics(function() {
             _ = replace(ss, test.i, test.j, vv...)
         }) {
-            t.common.errorf("Replace %s: should have panicked", test.name)
+            t.errorf("Replace %s: should have panicked", test.name)
         }
     }
 }
@@ -1100,14 +1101,14 @@ export function test_replace_grow(mutable t: &testing::T) {
     {
         let want: [&integer] = [&a, &z, &z, &z, &z, &d, &e]
         if not equal(s, want) {
-            t.common.errorf("Replace(%v, 1, 3, %v, %v, %v, %v) = %v, want %v", copy, &z, &z, &z, &z, s, want)
+            t.errorf("Replace(%v, 1, 3, %v, %v, %v, %v) = %v, want %v", copy, &z, &z, &z, &z, s, want)
         }
     }
     if not equal(original, copy) {
-        t.common.errorf("original slice has changed, got %v, want %v", original, copy)
+        t.errorf("original slice has changed, got %v, want %v", original, copy)
     }
     if not equal(mem, memcopy) {
-        t.common.errorf("original backing memory has changed, got %v, want %v", mem, memcopy)
+        t.errorf("original backing memory has changed, got %v, want %v", mem, memcopy)
     }
 }
 
@@ -1127,14 +1128,14 @@ export function test_replace_clear_tail(mutable t: &testing::T) {
     {
         let want: [&integer] = [&a, &y, &z, &e]
         if not equal(s, want) {
-            t.common.errorf("Replace(%v) = %v, want %v", copy, s, want)
+            t.errorf("Replace(%v) = %v, want %v", copy, s, want)
         }
     }
     if mem[4] != nil {
-        t.common.errorf("Replace: want nil discarded element, got %v", mem[4])
+        t.errorf("Replace: want nil discarded element, got %v", mem[4])
     }
     if mem[5] != &f {
-        t.common.errorf("Replace: want unchanged elements beyond original len, got %v", mem[5])
+        t.errorf("Replace: want unchanged elements beyond original len, got %v", mem[5])
     }
 }
 
@@ -1170,7 +1171,7 @@ export function test_replace_overlap(mutable t: &testing::T) {
                                             want = want.extend(a[j..<n])
                                             let got = replace(a[..<n], i, j, a[x..<y]...)
                                             if not equal(got, want) {
-                                                t.common.errorf("Insert with overlap failed n=%d i=%d j=%d x=%d y=%d, got %v want %v", n, i, j, x, y, got, want)
+                                                t.errorf("Insert with overlap failed n=%d i=%d j=%d x=%d y=%d, got %v want %v", n, i, j, x, y, got, want)
                                             }
                                             y += 1
                                         }
@@ -1199,7 +1200,7 @@ export function test_replace_end_clear_tail(mutable t: &testing::T) {
     {
         let want = 0
         if x != want {
-            t.common.errorf("TestReplaceEndClearTail: obsolete element is %d, want %d", x, want)
+            t.errorf("TestReplaceEndClearTail: obsolete element is %d, want %d", x, want)
         }
     }
 }
@@ -1270,7 +1271,7 @@ export function test_insert_growth_rate(mutable t: &testing::T) {
     }
     let want = (math::log(N) / math::log(1.25)) as integer
     if n_grow > want {
-        t.common.errorf("too many grows. got:%d want:%d", n_grow, want)
+        t.errorf("too many grows. got:%d want:%d", n_grow, want)
     }
 }
 
@@ -1292,7 +1293,7 @@ export function test_replace_growth_rate(mutable t: &testing::T) {
     }
     let want = (math::log(N) / math::log(1.25)) as integer
     if n_grow > want {
-        t.common.errorf("too many grows. got:%d want:%d", n_grow, want)
+        t.errorf("too many grows. got:%d want:%d", n_grow, want)
     }
 }
 
@@ -1307,7 +1308,7 @@ export function test_inference(mutable t: &testing::T) {
     {
         let want = [3, 2, 1]
         if not equal(s1, want) {
-            t.common.errorf("Reverse(%v) = %v, want %v", [1, 2, 3], s1, want)
+            t.errorf("Reverse(%v) = %v, want %v", ([integer]) { 1, 2, 3 }, s1, want)
         }
     }
     type S = [integer]
@@ -1316,7 +1317,7 @@ export function test_inference(mutable t: &testing::T) {
     {
         let want = [6, 5, 4]
         if not equal(s2, want) {
-            t.common.errorf("Reverse(%v) = %v, want %v", [4, 5, 6], s2, want)
+            t.errorf("Reverse(%v) = %v, want %v", S { 4, 5, 6 }, s2, want)
         }
     }
 }
@@ -1326,7 +1327,7 @@ export function test_concat(mutable t: &testing::T) {
     for tc in cases {
         let got = concat(tc.s...)
         if not equal(tc.want, got) {
-            t.common.errorf("Concat(%v) = %v, want %v", tc.s, got, tc.want)
+            t.errorf("Concat(%v) = %v, want %v", tc.s, got, tc.want)
         }
         let mutable sink: [integer] = nil
         let allocs = testing::allocs_per_run(5, function() {
@@ -1334,9 +1335,9 @@ export function test_concat(mutable t: &testing::T) {
         })
         _ = sink
         if allocs > 1 {
-            let mutable errorf = t.common.errorf
+            let mutable errorf = t.errorf
             if testenv::optimization_off() or race::ENABLED or asan::ENABLED or msan::ENABLED {
-                errorf = t.common.logf
+                errorf = t.logf
             }
             errorf("Concat(%v) allocated %v times; want 1", tc.s, allocs)
         }
@@ -1371,7 +1372,7 @@ export function test_concat_too_large(mutable t: &testing::T) {
         {
             let did_panic = r != nil
             if did_panic != tc.should_panic {
-                t.common.errorf("slices.Concat(lens(%v)) got panic == %v", tc.lengths, did_panic)
+                t.errorf("slices.Concat(lens(%v)) got panic == %v", tc.lengths, did_panic)
             }
         }
     }
@@ -1404,7 +1405,7 @@ export function test_repeat(mutable t: &testing::T) {
         {
             let got = repeat(tc.x, tc.count)
             if got == nil or got.capacity() != tc.want.capacity() or not equal(got, tc.want) {
-                t.common.errorf("Repeat(%v, %v): got: %v, want: %v, (got == nil): %v, cap(got): %v, cap(want): %v", tc.x, tc.count, got, tc.want, got == nil, got.capacity(), tc.want.capacity())
+                t.errorf("Repeat(%v, %v): got: %v, want: %v, (got == nil): %v, cap(got): %v, cap(want): %v", tc.x, tc.count, got, tc.want, got == nil, got.capacity(), tc.want.capacity())
             }
         }
     }
@@ -1422,7 +1423,7 @@ export function test_repeat(mutable t: &testing::T) {
         {
             let got = repeat(tc.x, tc.count)
             if got == nil or got.length() != tc.want.length() or got.capacity() != tc.want.capacity() {
-                t.common.errorf("Repeat(make([]struct{}, %v), %v): (got == nil): %v, len(got): %v, len(want): %v, cap(got): %v, cap(want): %v", tc.x.length(), tc.count, got == nil, got.length(), tc.want.length(), got.capacity(), tc.want.capacity())
+                t.errorf("Repeat(make([]struct{}, %v), %v): (got == nil): %v, len(got): %v, len(want): %v, cap(got): %v, cap(want): %v", tc.x.length(), tc.count, got == nil, got.length(), tc.want.length(), got.capacity(), tc.want.capacity())
             }
         }
     }
@@ -1433,19 +1434,19 @@ export function test_repeat_panics(mutable t: &testing::T) {
         if not panics(function() {
             _ = repeat(test.x, test.count)
         }) {
-            t.common.errorf("Repeat %s: got no panic, want panic", test.name)
+            t.errorf("Repeat %s: got no panic, want panic", test.name)
         }
     }
 }
 
-let mutable leak: &integer = nil
+let mutable leak: &integer
 
 export function test_issue68488(mutable t: &testing::T) {
     let mutable s = ([integer])::with_length(3)
     let clone = clone(s[1..<1])
     when unsafe::slice_data(clone) is {
         &s[0] | &s[1] | &s[2] => {
-            t.common.error("clone keeps alive s due to array overlap")
+            t.error("clone keeps alive s due to array overlap")
         }
     }
     leak = &s[1]
@@ -1455,7 +1456,7 @@ export function test_issue68488(mutable t: &testing::T) {
 // Some operations preserve the nilness of their operand while others
 // do not, but in all cases the behavior is documented.
 export function test_nilness(mutable t: &testing::T) {
-    let empty_slice = []
+    let empty_slice: [integer] = []
     let nil_slice = nil as [integer]
     let empty_seq = function(yield: (integer) -> boolean) {
     }
@@ -1467,12 +1468,12 @@ export function test_nilness(mutable t: &testing::T) {
     }
     let want_nil = function(slice: [integer], cond: string) {
         if slice != nil {
-            t.common.errorf("%s != nil", cond)
+            t.errorf("%s != nil", cond)
         }
     }
     let want_non_nil = function(slice: [integer], cond: string) {
         if slice == nil {
-            t.common.errorf("%s == nil", cond)
+            t.errorf("%s == nil", cond)
         }
     }
     want_nil(append_seq(nil_slice, empty_seq), "AppendSeq(nil, empty)")

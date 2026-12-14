@@ -26,10 +26,10 @@ import cmd.go.internal.mmap
 // An ActionID is a cache action key, the hash of a complete description of a
 // repeatable computation (command line, environment variables,
 // input file contents, executable contents).
-export type ActionID = [byte; 32]
+export type ActionID = [byte; HASH_SIZE]
 
 // An OutputID is a cache output key, the hash of an output of a computation.
-export type OutputID = [byte; 32]
+export type OutputID = [byte; HASH_SIZE]
 
 // Cache is the interface as used by the cmd/go.
 export interface Cache {
@@ -81,7 +81,7 @@ export function open(dir: string) -> (&DiskCache, Error) {
 }
 
 // DiskCache.file_name returns the name of the file corresponding to the given id.
-function (c: &DiskCache).file_name(id: [byte; 32], key: string) -> string {
+function (c: &DiskCache).file_name(id: [byte; HASH_SIZE], key: string) -> string {
     return filepath::join(c.dir, fmt::sprintf("%02x", id[0]), fmt::sprintf("%x", id) + "-" + key)
 }
 
@@ -199,7 +199,7 @@ function (mutable c: &DiskCache).get_inner(id: ActionID) -> (Entry, Error) {
     (esize, entry) = (entry[1..<1 + 20], entry[1 + 20..])
     let mutable etime: [byte] = nil
     (etime, entry) = (entry[1..<1 + 20], entry[1 + 20..])
-    let buf: [byte; 32] = ([byte; 32])::zero()
+    let buf: [byte; HASH_SIZE] = ([byte; 32])::zero()
     {
         let (_, err) = hex::decode(buf[..], eid)
         if err != nil {

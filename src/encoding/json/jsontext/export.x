@@ -7,19 +7,19 @@
 module jsontext
 
 import io
-import encoding.json.internal
+import encoding.json.internal as internal_pkg
 
 // internal is for internal use only.
 // This is exempt from the Go compatibility agreement.
-export let mutable internal = Exporter {}
+export let mutable internal: Exporter
 
 struct Exporter {}
 
 // Exporter.export exposes internal functionality from "jsontext" to "json".
 // This cannot be dynamically called by other packages since
 // they cannot obtain a reference to the internal.AllowInternalUse value.
-export function (Exporter).export(p: &internal::NotForPublicUse) -> Export {
-    if p != &internal::allow_internal_use {
+export function (Exporter).export(p: &internal_pkg::NotForPublicUse) -> Export {
+    if p != &internal_pkg::allow_internal_use {
         panic("unauthorized call to Export")
     }
     return Export {}

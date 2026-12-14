@@ -21,7 +21,7 @@ import log
 // considered, and arg can be used to further parameterize valfunc.
 function funcpctab(mutable ctxt: &Link, mutable func_: &LSym, desc: string, valfunc: (&Link, &LSym, int32, &Prog, int32, any) -> int32, arg: any) -> &LSym {
     let dbg = desc == ctxt.debugpcln
-    let mutable dst = []
+    let mutable dst: [byte] = []
     let mutable sym = &LSym { type: objabi::SRODATA, attribute: ATTR_CONTENT_ADDRESSABLE | ATTR_PCDATA, align: 1 }
     if dbg {
         ctxt.logf("funcpctab %s [valfunc=%s]\n", func_.name, desc)
@@ -105,7 +105,7 @@ function funcpctab(mutable ctxt: &Link, mutable func_: &LSym, desc: string, valf
 // Because p.Pos applies to p, phase == 0 (before p)
 // takes care of the update.
 function pctofileline(mutable ctxt: &Link, sym: &LSym, oldval: int32, p: &Prog, phase: int32, arg: any) -> int32 {
-    if p.as == ATEXT or p.as == ANOP or p.pos.lico.line() == 0 or phase == 1 {
+    if p.as == ATEXT or p.as == ANOP or p.pos.line() == 0 or phase == 1 {
         return oldval
     }
     let (f, l) = ctxt.get_file_index_and_line(p.pos)

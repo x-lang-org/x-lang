@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_linux_ppc64x.go
 module cpu
 
+import unsafe as _
+
 // ISA Level
 const PPC_FEATURE2_ARCH_2_07 = 0x80000000
 
@@ -23,6 +25,7 @@ function doinit() {
     ppc64.has_scv = is_set(hw_cap2, PPC_FEATURE2_SCV)
 }
 
+//go:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

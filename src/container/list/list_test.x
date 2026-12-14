@@ -11,7 +11,7 @@ function check_list_len(mutable t: &testing::T, mutable l: &List, len: integer) 
     {
         let n = l.len()
         if n != len {
-            t.common.errorf("l.Len() = %d, want %d", n, len)
+            t.errorf("l.Len() = %d, want %d", n, len)
             return false
         }
     }
@@ -25,7 +25,7 @@ function check_list_pointers(mutable t: &testing::T, mutable l: &List, es: [&Ele
     }
     if es.length() == 0 {
         if (l.root.next_field != nil and l.root.next_field != root) or (l.root.prev_field != nil and l.root.prev_field != root) {
-            t.common.errorf("l.root.next = %p, l.root.prev = %p; both should both be nil or %p", l.root.next_field, l.root.prev_field, root)
+            t.errorf("l.root.next = %p, l.root.prev = %p; both should both be nil or %p", l.root.next_field, l.root.prev_field, root)
         }
         return
     }
@@ -39,13 +39,13 @@ function check_list_pointers(mutable t: &testing::T, mutable l: &List, es: [&Ele
         {
             let p = e.prev_field
             if p != prev {
-                t.common.errorf("elt[%d](%p).prev = %p, want %p", i, e, p, prev)
+                t.errorf("elt[%d](%p).prev = %p, want %p", i, e, p, prev)
             }
         }
         {
             let p = e.prev()
             if p != prev_1 {
-                t.common.errorf("elt[%d](%p).Prev() = %p, want %p", i, e, p, prev_1)
+                t.errorf("elt[%d](%p).Prev() = %p, want %p", i, e, p, prev_1)
             }
         }
         let mutable next = root
@@ -57,13 +57,13 @@ function check_list_pointers(mutable t: &testing::T, mutable l: &List, es: [&Ele
         {
             let n = e.next_field
             if n != next {
-                t.common.errorf("elt[%d](%p).next = %p, want %p", i, e, n, next)
+                t.errorf("elt[%d](%p).next = %p, want %p", i, e, n, next)
             }
         }
         {
             let n = e.next()
             if n != next_1 {
-                t.common.errorf("elt[%d](%p).Next() = %p, want %p", i, e, n, next_1)
+                t.errorf("elt[%d](%p).Next() = %p, want %p", i, e, n, next_1)
             }
         }
     }
@@ -132,7 +132,7 @@ export function test_list(mutable t: &testing::T) {
         }
     }
     if sum != 4 {
-        t.common.errorf("sum over l = %d, want 4", sum)
+        t.errorf("sum over l = %d, want 4", sum)
     }
     let mutable next: &Element = nil
     {
@@ -156,7 +156,7 @@ function check_list(mutable t: &testing::T, mutable l: &List, es: [any]) {
         while e != nil {
             let le = assert_as<integer>(e.value)
             if le != es[i] {
-                t.common.errorf("elt[%d].Value = %v, want %v", i, le, es[i])
+                t.errorf("elt[%d].Value = %v, want %v", i, le, es[i])
             }
             i += 1
             e = e.next()
@@ -225,14 +225,14 @@ export function test_issue4103(mutable t: &testing::T) {
     {
         let n = l2.len()
         if n != 2 {
-            t.common.errorf("l2.Len() = %d, want 2", n)
+            t.errorf("l2.Len() = %d, want 2", n)
         }
     }
     l1.insert_before(8, e)
     {
         let n = l1.len()
         if n != 3 {
-            t.common.errorf("l1.Len() = %d, want 3", n)
+            t.errorf("l1.Len() = %d, want 3", n)
         }
     }
 }
@@ -244,13 +244,13 @@ export function test_issue6349(mutable t: &testing::T) {
     let mutable e = l.front()
     l.remove(e)
     if e.value != 1 {
-        t.common.errorf("e.value = %d, want 1", e.value)
+        t.errorf("e.value = %d, want 1", e.value)
     }
     if e.next() != nil {
-        t.common.errorf("e.Next() != nil")
+        t.errorf("e.Next() != nil")
     }
     if e.prev() != nil {
-        t.common.errorf("e.Prev() != nil")
+        t.errorf("e.Prev() != nil")
     }
 }
 

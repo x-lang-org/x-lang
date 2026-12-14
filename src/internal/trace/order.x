@@ -82,42 +82,7 @@ function (o: &Ordering).ev_name(typ: tracev2::EventType) -> string {
 
 type OrderingHandleFunc = (&Ordering, &BaseEvent, &EvTable, ThreadID, uint64, SchedCtx) -> (SchedCtx, boolean, Error)
 
-let ordering_dispatch: [OrderingHandleFunc; 256] = [
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, &Ordering::advance_annotation,
-    &Ordering::advance_proc_start, &Ordering::advance_proc_stop, &Ordering::advance_proc_steal,
-    &Ordering::advance_proc_status, &Ordering::advance_go_create,
-    &Ordering::advance_go_create_syscall, &Ordering::advance_go_start,
-    &Ordering::advance_go_stop_exec, &Ordering::advance_go_destroy_syscall,
-    &Ordering::advance_go_stop_exec, &Ordering::advance_go_stop_exec,
-    &Ordering::advance_go_unblock, &Ordering::advance_go_syscall_begin,
-    &Ordering::advance_go_syscall_end, &Ordering::advance_go_syscall_end_blocked,
-    &Ordering::advance_go_status, &Ordering::advance_go_range_begin,
-    &Ordering::advance_go_range_end, &Ordering::advance_gc_active, &Ordering::advance_gc_begin,
-    &Ordering::advance_gc_end, &Ordering::advance_gc_sweep_active,
-    &Ordering::advance_gc_sweep_begin, &Ordering::advance_gc_sweep_end,
-    &Ordering::advance_go_range_active, &Ordering::advance_go_range_begin,
-    &Ordering::advance_go_range_end, &Ordering::advance_heap_metric,
-    &Ordering::advance_heap_metric, &Ordering::advance_annotation,
-    &Ordering::advance_user_task_begin, &Ordering::advance_user_task_end,
-    &Ordering::advance_user_region_begin, &Ordering::advance_user_region_end,
-    &Ordering::advance_annotation, &Ordering::advance_go_switch, &Ordering::advance_go_switch,
-    &Ordering::advance_go_create, &Ordering::advance_go_status, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, &Ordering::advance_alloc_free, &Ordering::advance_alloc_free,
-    &Ordering::advance_alloc_free, &Ordering::advance_alloc_free,
-    &Ordering::advance_alloc_free, &Ordering::advance_alloc_free,
-    &Ordering::advance_alloc_free, &Ordering::advance_alloc_free,
-    &Ordering::advance_alloc_free, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-    nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-]
+let ordering_dispatch = ([OrderingHandleFunc; 256]) { nil, nil, nil, nil, nil, nil, nil, nil, nil, (&Ordering)::advance_annotation, (&Ordering)::advance_proc_start, (&Ordering)::advance_proc_stop, (&Ordering)::advance_proc_steal, (&Ordering)::advance_proc_status, (&Ordering)::advance_go_create, (&Ordering)::advance_go_create_syscall, (&Ordering)::advance_go_start, (&Ordering)::advance_go_stop_exec, (&Ordering)::advance_go_destroy_syscall, (&Ordering)::advance_go_stop_exec, (&Ordering)::advance_go_stop_exec, (&Ordering)::advance_go_unblock, (&Ordering)::advance_go_syscall_begin, (&Ordering)::advance_go_syscall_end, (&Ordering)::advance_go_syscall_end_blocked, (&Ordering)::advance_go_status, (&Ordering)::advance_go_range_begin, (&Ordering)::advance_go_range_end, (&Ordering)::advance_gc_active, (&Ordering)::advance_gc_begin, (&Ordering)::advance_gc_end, (&Ordering)::advance_gc_sweep_active, (&Ordering)::advance_gc_sweep_begin, (&Ordering)::advance_gc_sweep_end, (&Ordering)::advance_go_range_active, (&Ordering)::advance_go_range_begin, (&Ordering)::advance_go_range_end, (&Ordering)::advance_heap_metric, (&Ordering)::advance_heap_metric, (&Ordering)::advance_annotation, (&Ordering)::advance_user_task_begin, (&Ordering)::advance_user_task_end, (&Ordering)::advance_user_region_begin, (&Ordering)::advance_user_region_end, (&Ordering)::advance_annotation, (&Ordering)::advance_go_switch, (&Ordering)::advance_go_switch, (&Ordering)::advance_go_create, (&Ordering)::advance_go_status, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, (&Ordering)::advance_alloc_free, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil }
 
 function (mutable o: &Ordering).advance_proc_status(mutable ev: &BaseEvent, evt: &EvTable, m: ThreadID, gen: uint64, mutable cur_ctx: SchedCtx) -> (SchedCtx, boolean, Error) {
     let pid = ev.args[0] as ProcID

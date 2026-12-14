@@ -20,14 +20,14 @@ export function test_packed_encoding(mutable t: &testing::T) {
             let got = marshal(source)
             let want = tc.encoded
             if not slices::equal(got, want) {
-                t.common.errorf("failed encode %d, got %v, want %v", i, got, want)
+                t.errorf("failed encode %d, got %v, want %v", i, got, want)
             }
         }
         let dest = &PackedInts {}
         {
             let err = unmarshal(tc.encoded, dest)
             if err != nil {
-                t.common.errorf("failed decode %d: %v", i, err)
+                t.errorf("failed decode %d: %v", i, err)
                 continue
             }
         }
@@ -35,14 +35,14 @@ export function test_packed_encoding(mutable t: &testing::T) {
             let got = dest.uint64s
             let want = tc.uint64s
             if not slices::equal(got, want) {
-                t.common.errorf("failed decode uint64s %d, got %v, want %v", i, got, want)
+                t.errorf("failed decode uint64s %d, got %v, want %v", i, got, want)
             }
         }
         {
             let got = dest.int64s
             let want = tc.int64s
             if not slices::equal(got, want) {
-                t.common.errorf("failed decode int64s %d, got %v, want %v", i, got, want)
+                t.errorf("failed decode int64s %d, got %v, want %v", i, got, want)
             }
         }
     }

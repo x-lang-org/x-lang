@@ -155,14 +155,14 @@ function (mutable check: &Checker).valid_var_type(e: syntax::Expr, typ: Type) {
 // named def, and def.typ.fromRHS will be set to the `Type` of e immediately
 // after its creation.
 function (mutable check: &Checker).declared_type(e: syntax::Expr, def: &TypeName) -> Type {
-    let mutable typ = check.typ_internal(e, def)
-    assert(is_typed(typ))
-    if is_generic(typ) {
-        check.errorf(e, WRONG_TYPE_ARG_COUNT, "cannot use generic type %s without instantiation", typ)
-        typ = typ[INVALID]
+    let mutable typ_1 = check.typ_internal(e, def)
+    assert(is_typed(typ_1))
+    if is_generic(typ_1) {
+        check.errorf(e, WRONG_TYPE_ARG_COUNT, "cannot use generic type %s without instantiation", typ_1)
+        typ_1 = typ[INVALID]
     }
-    check.record_type_and_value(e, TYPEXPR, typ, nil)
-    return typ
+    check.record_type_and_value(e, TYPEXPR, typ_1, nil)
+    return typ_1
 }
 
 // Checker.generic_type is like typ but the type must be an (uninstantiated) generic
@@ -172,16 +172,16 @@ function (mutable check: &Checker).declared_type(e: syntax::Expr, def: &TypeName
 // cause will not be populated; thus cause alone cannot be used to determine
 // if an error occurred.
 function (mutable check: &Checker).generic_type(e: syntax::Expr, mutable cause: &string) -> Type {
-    let mutable typ = check.typ_internal(e, nil)
-    assert(is_typed(typ))
-    if is_valid(typ) and not is_generic(typ) {
+    let mutable typ_1 = check.typ_internal(e, nil)
+    assert(is_typed(typ_1))
+    if is_valid(typ_1) and not is_generic(typ_1) {
         if cause != nil {
-            *cause = check.sprintf("%s is not a generic type", typ)
+            *cause = check.sprintf("%s is not a generic type", typ_1)
         }
-        typ = typ[INVALID]
+        typ_1 = typ[INVALID]
     }
-    check.record_type_and_value(e, TYPEXPR, typ, nil)
-    return typ
+    check.record_type_and_value(e, TYPEXPR, typ_1, nil)
+    return typ_1
 }
 
 // go_type_name returns the Go type name for typ and
@@ -255,71 +255,71 @@ function (mutable check: &Checker).typ_internal(e0: syntax::Expr, def: &TypeName
             return check.declared_type(e.x, def)
         }
         &syntax::ArrayType as e => {
-            let mutable typ = &Array {}
+            let mutable typ_1 = &Array {}
             if e.len != nil {
-                typ.len_field = check.array_length(e.len)
+                typ_1.len_field = check.array_length(e.len)
             } else {
                 check.error(e, BAD_DOT_DOT_DOT_SYNTAX, "invalid use of [...] array (outside a composite literal)")
-                typ.len_field = -1
+                typ_1.len_field = -1
             }
-            typ.elem_field = check.var_type(e.elem)
-            if typ.len_field >= 0 {
-                return typ
+            typ_1.elem_field = check.var_type(e.elem)
+            if typ_1.len_field >= 0 {
+                return typ_1
             }
         }
         &syntax::SliceType as e => {
-            let mutable typ = &Slice {}
-            typ.elem_field = check.var_type(e.elem)
-            return typ
+            let mutable typ_1 = &Slice {}
+            typ_1.elem_field = check.var_type(e.elem)
+            return typ_1
         }
         &syntax::DotsType as e => {
             check.error(e, INVALID_SYNTAX_TREE, "invalid use of ...")
         }
         &syntax::StructType as e => {
-            let typ = &Struct {}
-            check.struct_type(typ, e)
-            return typ
+            let typ_1 = &Struct {}
+            check.struct_type(typ_1, e)
+            return typ_1
         }
         &syntax::Operation as e => {
             if e.op == syntax::MUL and e.y == nil {
-                let mutable typ = &Pointer {}
-                typ.base = typ[INVALID]
-                typ.base = check.var_type(e.x)
-                if not is_valid(typ.base) {
+                let mutable typ_1 = &Pointer {}
+                typ_1.base = typ[INVALID]
+                typ_1.base = check.var_type(e.x)
+                if not is_valid(typ_1.base) {
                     return typ[INVALID]
                 }
-                return typ
+                return typ_1
             }
             check.errorf(e0, NOT_A_TYPE, "%s is not a type", e0)
             check.use(e0)
         }
         &syntax::FuncType as e => {
-            let typ = &Signature {}
-            check.func_type(typ, nil, nil, e)
-            return typ
+            let typ_1 = &Signature {}
+            check.func_type(typ_1, nil, nil, e)
+            return typ_1
         }
         &syntax::InterfaceType as e => {
-            let typ = check.new_interface()
-            check.interface_type(typ, e, def)
-            return typ
+            let typ_1 = check.new_interface()
+            check.interface_type(typ_1, e, def)
+            return typ_1
         }
         &syntax::MapType as e => {
-            let mutable typ = &Map {}
-            typ.key_field = check.var_type(e.key)
-            typ.elem_field = check.var_type(e.value)
+            let mutable typ_1 = &Map {}
+            typ_1.key_field = check.var_type(e.key)
+            typ_1.elem_field = check.var_type(e.value)
             check.later(function() {
-                if not comparable(typ.key_field) {
+                if not comparable_val(typ_1.key_field) {
                     let mutable why: string = ""
-                    if is_type_param(typ.key_field) {
+                    if is_type_param(typ_1.key_field) {
                         why = " (missing comparable constraint)"
                     }
-                    check.errorf(e.key, INCOMPARABLE_MAP_KEY, "invalid map key type %s%s", typ.key_field, why)
+                    check.errorf(e.key, INCOMPARABLE_MAP_KEY, "invalid map key type %s%s", typ_1.key_field, why)
                 }
-            }).describef(e.key, "check map key %s", typ.key_field)
-            return typ
+            }).describef(e.key, "check map key %s", typ_1.key_field)
+            return typ_1
         }
         &syntax::ChanType as e => {
-            let mutable typ = &Chan {}
+            let mutable typ_1 = &Chan {}
             let mutable dir = SEND_RECV
             when e.dir is {
                 0 => {
@@ -334,17 +334,17 @@ function (mutable check: &Checker).typ_internal(e0: syntax::Expr, def: &TypeName
                     check.errorf(e, INVALID_SYNTAX_TREE, "unknown channel direction %d", e.dir)
                 }
             }
-            typ.dir_field = dir
-            typ.elem_field = check.var_type(e.elem)
-            return typ
+            typ_1.dir_field = dir
+            typ_1.elem_field = check.var_type(e.elem)
+            return typ_1
         }
         _ => {
             check.errorf(e0, NOT_A_TYPE, "%s is not a type", e0)
             check.use(e0)
         }
     }
-    let typ = typ[INVALID]
-    return typ
+    let typ_1 = typ[INVALID]
+    return typ_1
 }
 
 function (mutable check: &Checker).instantiated_type(x: syntax::Expr, xlist: [syntax::Expr]) -> Type {
@@ -358,20 +358,20 @@ function (mutable check: &Checker).instantiated_type(x: syntax::Expr, xlist: [sy
         }()
     }
     let mutable cause: string = ""
-    let typ = check.generic_type(x, &cause)
+    let typ_1 = check.generic_type(x, &cause)
     if cause != "" {
         check.errorf(x, NOT_A_GENERIC_TYPE, INVALID_OP + "%s%s (%s)", x, xlist, cause)
     }
-    if not is_valid(typ) {
-        return typ
+    if not is_valid(typ_1) {
+        return typ_1
     }
     {
-        let (_, ok) = try_as<&Signature>(typ)
+        let (_, ok) = try_as<&Signature>(typ_1)
         if ok {
             panic("unexpected generic signature")
         }
     }
-    let gtyp = assert_as<GenericType>(typ)
+    let gtyp = assert_as<GenericType>(typ_1)
     let targs = check.type_list(xlist)
     if targs == nil {
         return typ[INVALID]

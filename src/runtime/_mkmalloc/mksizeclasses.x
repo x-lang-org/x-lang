@@ -33,7 +33,9 @@ import fmt
 import io
 import math
 import math.bits
+import unsafe as _
 
+//go:linkname generate_size_classes runtime/_mkmalloc.generateSizeClasses
 function generate_size_classes(classes: [Class]) -> [byte] {
     flag::parse()
     let mutable b = bytes::Buffer {}
@@ -51,10 +53,12 @@ struct Class {
     npages: integer,
 }
 
+//go:linkname power_of_two runtime/_mkmalloc.powerOfTwo
 function power_of_two(x: integer) -> boolean {
     return x != 0 and x & (x - 1) == 0
 }
 
+//go:linkname make_classes runtime/_mkmalloc.makeClasses
 function make_classes() -> [Class] {
     let mutable classes: [Class] = nil
     classes = classes.appending(Class {})
@@ -108,6 +112,7 @@ function make_classes() -> [Class] {
     return classes
 }
 
+//go:linkname compute_div_magic runtime/_mkmalloc.computeDivMagic
 // compute_div_magic checks that the division required to compute object
 // index from span offset can be computed using 32-bit multiplication.
 // n / c.size is implemented as (n * (^uint32(0)/uint32(c.size) + 1)) >> 32
@@ -154,10 +159,11 @@ function compute_div_magic(c: &Class) {
     }
 }
 
+//go:linkname print_comment runtime/_mkmalloc.printComment
 function print_comment(w: io::Writer, classes: [Class]) {
     fmt::fprintf(w, "// %-5s  %-9s  %-10s  %-7s  %-10s  %-9s  %-9s\n", "class", "bytes/obj", "bytes/span", "objects", "tail waste", "max waste", "min align")
     let mutable prev_size = 0
-    let mutable min_aligns: [integer; 14] = ([integer; 14])::zero()
+    let mutable min_aligns: [integer; PAGE_SHIFT + 1] = ([integer; 14])::zero()
     for (i, c) in classes {
         if i == 0 {
             continue
@@ -194,6 +200,7 @@ function print_comment(w: io::Writer, classes: [Class]) {
     fmt::fprintf(w, "\n")
 }
 
+//go:linkname max_objs_per_span runtime/_mkmalloc.maxObjsPerSpan
 function max_objs_per_span(classes: [Class]) -> integer {
     let mutable most = 0
     for c in classes[1..] {
@@ -203,6 +210,7 @@ function max_objs_per_span(classes: [Class]) -> integer {
     return most
 }
 
+//go:linkname max_n_pages runtime/_mkmalloc.maxNPages
 function max_n_pages(classes: [Class]) -> integer {
     let mutable most = 0
     for c in classes[1..] {
@@ -211,6 +219,7 @@ function max_n_pages(classes: [Class]) -> integer {
     return most
 }
 
+//go:linkname print_classes runtime/_mkmalloc.printClasses
 function print_classes(w: io::Writer, classes: [Class]) {
     let size_to_size_class = function(size: integer) -> integer {
         for (j, c) in classes {

@@ -16,9 +16,9 @@ import unsafe
 // when it may not be safe to keep them only in the integer
 // register space otherwise.
 export struct RegArgs {
-    export ints: [uintptr; 9],
-    export floats: [uint64; 15],
-    export ptrs: [unsafe::Pointer; 9],
+    export ints: [uintptr; INT_ARG_REGS],
+    export floats: [uint64; FLOAT_ARG_REGS],
+    export ptrs: [unsafe::Pointer; INT_ARG_REGS],
     export return_is_ptr: IntArgRegBitmap,
 }
 
@@ -60,7 +60,7 @@ export function (mutable r: &RegArgs).int_reg_arg_addr(reg: integer, arg_size: u
 
 // IntArgRegBitmap is a bitmap large enough to hold one bit per
 // integer argument/return register.
-export type IntArgRegBitmap = [uint8; 2]
+export type IntArgRegBitmap = [uint8; (INT_ARG_REGS + 7) / 8]
 
 // IntArgRegBitmap.set sets the i'th bit of the bitmap to 1.
 export function (mutable b: &IntArgRegBitmap).set(i: integer) {

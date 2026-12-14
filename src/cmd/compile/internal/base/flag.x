@@ -8,7 +8,7 @@ module base
 import cmd.internal.cov.covcmd
 import cmd.internal.telemetry.counter
 import encoding.json
-import flag
+import flag as flag_pkg
 import fmt
 import internal.buildcfg
 import internal.platform
@@ -29,7 +29,7 @@ function usage() {
 
 // flag holds the parsed command-line flags.
 // See ParseFlag for non-zero defaults.
-export let mutable flag = CmdFlags {}
+export let mutable flag: CmdFlags
 
 // A CountFlag is a counting integer flag.
 // It accepts -name=value to set the value directly,
@@ -59,7 +59,7 @@ export struct CmdFlags {
     export s: CountFlag,
     export w: CountFlag,
     export lower_c: integer,
-    export lower_d: flag::Value,
+    export lower_d: flag_pkg::Value,
     export lower_e: CountFlag,
     export lower_h: CountFlag,
     export lower_j: CountFlag,
@@ -166,7 +166,7 @@ export function parse_flags() {
     objabi::add_version_flag()
     register_flags()
     objabi::flagparse(usage)
-    counter::count_flags("compile/flag:", *flag::command_line)
+    counter::count_flags("compile/flag:", *flag_pkg::command_line)
     {
         let gcd = os::getenv("GOCOMPILEDEBUG")
         if gcd != "" {
@@ -234,7 +234,7 @@ export function parse_flags() {
     ctxt.debugasm = flag.s as integer
     ctxt.flag_maymorestack = debug.may_more_stack
     ctxt.flag_no_ref_name = debug.no_ref_name != 0
-    if flag::n_arg() < 1 {
+    if flag_pkg::n_arg() < 1 {
         usage()
     }
     if flag.go_version != "" and flag.go_version != runtime::version() {
@@ -245,7 +245,7 @@ export function parse_flags() {
         *flag.lower_p = obj::UNLINKABLE_PKG
     }
     if flag.lower_o == "" {
-        let mutable p = flag::arg(0)
+        let mutable p = flag_pkg::arg(0)
         {
             let i = strings::last_index(p, "/")
             if i >= 0 {
@@ -357,27 +357,27 @@ function register_flags() {
             when f.type is {
                 bool_type => {
                     let p = assert_as<&boolean>(v.field(i).addr().interface())
-                    flag::bool_var(p, name, *p, help)
+                    flag_pkg::bool_var(p, name, *p, help)
                 }
                 int_type => {
                     let p = assert_as<&integer>(v.field(i).addr().interface())
-                    flag::int_var(p, name, *p, help)
+                    flag_pkg::int_var(p, name, *p, help)
                 }
                 string_type => {
                     let p = assert_as<&string>(v.field(i).addr().interface())
-                    flag::string_var(p, name, *p, help)
+                    flag_pkg::string_var(p, name, *p, help)
                 }
                 ptr_bool_type => {
                     let p = assert_as<&boolean>(v.field(i).interface())
-                    flag::bool_var(p, name, *p, help)
+                    flag_pkg::bool_var(p, name, *p, help)
                 }
                 ptr_int_type => {
                     let p = assert_as<&integer>(v.field(i).interface())
-                    flag::int_var(p, name, *p, help)
+                    flag_pkg::int_var(p, name, *p, help)
                 }
                 ptr_string_type => {
                     let p = assert_as<&string>(v.field(i).interface())
-                    flag::string_var(p, name, *p, help)
+                    flag_pkg::string_var(p, name, *p, help)
                 }
                 count_type => {
                     let p = assert_as<&CountFlag>(v.field(i).addr().interface()) as &integer
@@ -389,9 +389,9 @@ function register_flags() {
                 }
                 _ => {
                     {
-                        let (val, ok) = try_as<flag::Value>(v.field(i).interface())
+                        let (val, ok) = try_as<flag_pkg::Value>(v.field(i).interface())
                         if ok {
-                            flag::var(val, name, help)
+                            flag_pkg::var(val, name, help)
                         } else {
                             panic(fmt::sprintf("base.Flag.%s has unexpected type %s", f.name, f.type))
                         }

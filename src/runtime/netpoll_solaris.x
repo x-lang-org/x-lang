@@ -9,17 +9,18 @@ import internal.goarch
 import internal.runtime.atomic
 import unsafe
 
-let mutable libc_port_create: LibcFunc = 0
+let mutable libc_port_create: LibcFunc
 
-let mutable libc_port_associate: LibcFunc = 0
+let mutable libc_port_associate: LibcFunc
 
-let mutable libc_port_dissociate: LibcFunc = 0
+let mutable libc_port_dissociate: LibcFunc
 
-let mutable libc_port_getn: LibcFunc = 0
+let mutable libc_port_getn: LibcFunc
 
-let mutable libc_port_alert: LibcFunc = 0
+let mutable libc_port_alert: LibcFunc
 
-let mutable netpoll_wake_sig = atomic::Uint32 {}
+//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+let mutable netpoll_wake_sig: atomic::Uint32
 
 function errno() -> int32 {
     return *getg().m.m_os.perrno
@@ -57,6 +58,7 @@ function netpollinit() {
     throw("runtime: netpollinit failed")
 }
 
+//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == portfd as uintptr
 }
@@ -114,6 +116,7 @@ function netpollarm(mutable pd: &PollDesc, mode: integer) {
     unlock(&pd.lock)
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts a port_getn wait.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
@@ -226,3 +229,14 @@ function netpoll(delay: int64) -> (GList, int32) {
     }
     return (to_run, delta)
 }
+
+//go:cgo_import_dynamic libc_port_create port_create "libc.so"
+//go:cgo_import_dynamic libc_port_associate port_associate "libc.so"
+//go:cgo_import_dynamic libc_port_dissociate port_dissociate "libc.so"
+//go:cgo_import_dynamic libc_port_getn port_getn "libc.so"
+//go:cgo_import_dynamic libc_port_alert port_alert "libc.so"
+//go:linkname libc_port_create libc_port_create
+//go:linkname libc_port_associate libc_port_associate
+//go:linkname libc_port_dissociate libc_port_dissociate
+//go:linkname libc_port_getn libc_port_getn
+//go:linkname libc_port_alert libc_port_alert

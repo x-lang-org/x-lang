@@ -699,7 +699,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
             if logopt::enabled() {
                 logopt::log_opt(v.pos, "nilcheck", "genssa", v.block.func.name)
             }
-            if base::debug.nil_val != 0 and v.pos.lico.line() > 1 {
+            if base::debug.nil_val != 0 and v.pos.line() > 1 {
                 base::warnf_at(v.pos, "generated nil check")
             }
         }
@@ -946,7 +946,7 @@ function ssa_gen_block(mutable s: &ssagen::State, mutable b: &ssa::Block, next: 
             return
         }
     }
-    let mutable succs: [&ssa::Block; 2] = [b.succs[0].block(), b.succs[1].block()]
+    let mutable succs = ([&ssa::Block; 2]) { b.succs[0].block(), b.succs[1].block() }
     let mutable mask = assert_as<s390x::CCMask>(b.aux)
     if next == succs[0] {
         (succs[0], succs[1]) = (succs[1], succs[0])

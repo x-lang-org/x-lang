@@ -145,10 +145,10 @@ export function (mutable f: &File).parse_go(abspath: string, src: [byte]) {
     if f.ref == nil {
         f.ref = ([&Ref])::with_capacity(8)
     }
-    f.walk(ast2, CTX_PROG, &File::validate_idents)
-    f.walk(ast2, CTX_PROG, &File::save_exprs)
-    f.walk(ast1, CTX_PROG, &File::save_export)
-    f.walk(ast2, CTX_PROG, &File::save_export2)
+    f.walk(ast2, CTX_PROG, (&File)::validate_idents)
+    f.walk(ast2, CTX_PROG, (&File)::save_exprs)
+    f.walk(ast1, CTX_PROG, (&File)::save_export)
+    f.walk(ast2, CTX_PROG, (&File)::save_export2)
     f.comments = ast1.comments
     f.ast = ast2
 }

@@ -34,16 +34,16 @@ export function fuzz_print_env_escape(mutable f: &testing::F) {
         t.parallel()
         for c in s as [byte] {
             if c == 0 {
-                t.common.skipf("skipping %q: contains a null byte. Null bytes can't occur in the environment" + " outside of Plan 9, which has different code path than Windows and Unix that this test" + " isn't testing.", s)
+                t.skipf("skipping %q: contains a null byte. Null bytes can't occur in the environment" + " outside of Plan 9, which has different code path than Windows and Unix that this test" + " isn't testing.", s)
             }
             if c > unicode::MAX_ASCII {
-                t.common.skipf("skipping %#q: contains a non-ASCII character %q", s, c)
+                t.skipf("skipping %#q: contains a non-ASCII character %q", s, c)
             }
             if not unicode::is_graphic(c as character) and not unicode::is_space(c as character) {
-                t.common.skipf("skipping %#q: contains non-graphic character %q", s, c)
+                t.skipf("skipping %#q: contains non-graphic character %q", s, c)
             }
             if (runtime::GOOS == "windows" and c == '\r') or c == '\n' {
-                t.common.skipf("skipping %#q on Windows: contains unescapable character %q", s, c)
+                t.skipf("skipping %#q on Windows: contains unescapable character %q", s, c)
             }
         }
         let mutable b = bytes::Buffer {}
@@ -65,11 +65,11 @@ export function fuzz_print_env_escape(mutable f: &testing::F) {
         }
         let mutable cmd: &exec::Cmd = nil
         if runtime::GOOS == "windows" {
-            let scriptfile = filepath::join(t.common.temp_dir(), scriptfilename)
+            let scriptfile = filepath::join(t.temp_dir(), scriptfilename)
             {
                 let err = os::write_file(scriptfile, b.bytes(), 0o777)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             cmd = testenv::command(t, "cmd.exe", "/C", scriptfile)
@@ -77,12 +77,12 @@ export function fuzz_print_env_escape(mutable f: &testing::F) {
             cmd = testenv::command(t, "sh", "-c", b.string())
         }
         let (out, err) = cmd.output()
-        t.common.log(out as string)
+        t.log(out as string)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if out as string != want {
-            t.common.fatalf("output of running PrintEnv script and echoing variable: got: %q, want: %q", out as string, want)
+            t.fatalf("output of running PrintEnv script and echoing variable: got: %q, want: %q", out as string, want)
         }
     })
 }

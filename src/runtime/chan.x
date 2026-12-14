@@ -100,7 +100,7 @@ function makechan(t: &Chantype, size: integer) -> &Hchan {
 // - github.com/fjl/memsize
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname chanbuf
+//go:linkname chanbuf runtime.chanbuf
 function chanbuf(c: &Hchan, i: uint) -> unsafe::Pointer {
     return add(c.buf, (i as uintptr) * (c.elemsize as uintptr))
 }
@@ -291,12 +291,14 @@ function timerchandrain(mutable c: &Hchan) -> boolean {
     return any_val
 }
 
+//go:linkname send_direct runtime.sendDirect
 function send_direct(t: &Type, mutable sg: &Sudog, src: unsafe::Pointer) {
     let dst = sg.elem.get()
     type_bits_bulk_barrier(t, dst as uintptr, src as uintptr, t.size_)
     memmove(dst, src, t.size_)
 }
 
+//go:linkname recv_direct runtime.recvDirect
 function recv_direct(t: &Type, mutable sg: &Sudog, dst: unsafe::Pointer) {
     let src = sg.elem.get()
     type_bits_bulk_barrier(t, dst as uintptr, src as uintptr, t.size_)

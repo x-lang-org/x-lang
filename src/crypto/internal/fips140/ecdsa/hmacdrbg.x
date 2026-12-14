@@ -42,7 +42,7 @@ function (BlockAlignedPersonalizationString).is_personalization_string() {
 }
 
 interface PersonalizationString {
-    function is_personalization_string()
+    private function is_personalization_string()
 }
 
 function new_drbg<H: hash::Hash>(hash: () -> H, entropy: [byte], nonce: [byte], s: PersonalizationString) -> &HmacDRBG {

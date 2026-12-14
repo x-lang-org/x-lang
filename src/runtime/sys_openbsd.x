@@ -93,7 +93,7 @@ function osyield_no_g() {
 }
 
 // This is exported via linkname to assembly in runtime/cgo.
-//go:linkname exit
+//go:linkname exit runtime.exit
 //go:nosplit
 //go:cgo_unsafe_args
 function exit(mutable code: int32) {
@@ -348,6 +348,7 @@ function sigaltstack(mutable new: &Stackt, old: &Stackt) {
 
 extern function sigaltstack_trampoline()
 
+//go:linkname exit_thread runtime.exitThread
 // Not used on OpenBSD, but must be defined.
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
@@ -381,7 +382,7 @@ function syscall_syscall(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uint
 
 extern function syscall()
 
-//go:linkname syscall_syscallX syscall.syscallX
+//go:linkname syscall_syscall_x syscall.syscallX
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_syscall_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -394,6 +395,7 @@ function syscall_syscall_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: ui
     return (r1, r2, err)
 }
 
+//go:linkname syscall_x runtime.syscallX
 extern function syscall_x()
 
 // golang.org/x/sys linknames syscall.syscall6
@@ -414,7 +416,7 @@ function syscall_syscall6(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uin
 
 extern function syscall6()
 
-//go:linkname syscall_syscall6X syscall.syscall6X
+//go:linkname syscall_syscall6_x syscall.syscall6X
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_syscall6_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -427,6 +429,7 @@ function syscall_syscall6_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: u
     return (r1, r2, err)
 }
 
+//go:linkname syscall6_x runtime.syscall6X
 extern function syscall6_x()
 
 // golang.org/x/sys linknames syscall.syscall10
@@ -447,7 +450,7 @@ function syscall_syscall10(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: ui
 
 extern function syscall10()
 
-//go:linkname syscall_syscall10X syscall.syscall10X
+//go:linkname syscall_syscall10_x syscall.syscall10X
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_syscall10_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -460,12 +463,13 @@ function syscall_syscall10_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: 
     return (r1, r2, err)
 }
 
+//go:linkname syscall10_x runtime.syscall10X
 extern function syscall10_x()
 
 // golang.org/x/sys linknames syscall_rawSyscall
 // (in addition to standard package syscall).
 // Do not remove or change the type signature.
-//go:linkname syscall_rawSyscall syscall.rawSyscall
+//go:linkname syscall_raw_syscall syscall.rawSyscall
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_raw_syscall(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -479,7 +483,7 @@ function syscall_raw_syscall(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: 
 // golang.org/x/sys linknames syscall_rawSyscall6
 // (in addition to standard package syscall).
 // Do not remove or change the type signature.
-//go:linkname syscall_rawSyscall6 syscall.rawSyscall6
+//go:linkname syscall_raw_syscall6 syscall.rawSyscall6
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_raw_syscall6(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -490,7 +494,7 @@ function syscall_raw_syscall6(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3:
     return (r1, r2, err)
 }
 
-//go:linkname syscall_rawSyscall6X syscall.rawSyscall6X
+//go:linkname syscall_raw_syscall6_x syscall.rawSyscall6X
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_raw_syscall6_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -501,7 +505,7 @@ function syscall_raw_syscall6_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a
     return (r1, r2, err)
 }
 
-//go:linkname syscall_rawSyscall10X syscall.rawSyscall10X
+//go:linkname syscall_raw_syscall10_x syscall.rawSyscall10X
 //go:nosplit
 //go:cgo_unsafe_args
 function syscall_raw_syscall10_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr) -> (uintptr, uintptr, uintptr) {
@@ -511,3 +515,40 @@ function syscall_raw_syscall10_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, 
     libc_call(abi::func_pcabi0(syscall10_x) as unsafe::Pointer, (&fn) as unsafe::Pointer)
     return (r1, r2, err)
 }
+
+//go:cgo_import_dynamic libc_pthread_attr_init pthread_attr_init "libpthread.so"
+//go:cgo_import_dynamic libc_pthread_attr_destroy pthread_attr_destroy "libpthread.so"
+//go:cgo_import_dynamic libc_pthread_attr_getstacksize pthread_attr_getstacksize "libpthread.so"
+//go:cgo_import_dynamic libc_pthread_attr_setdetachstate pthread_attr_setdetachstate "libpthread.so"
+//go:cgo_import_dynamic libc_pthread_create pthread_create "libpthread.so"
+//go:cgo_import_dynamic libc_pthread_sigmask pthread_sigmask "libpthread.so"
+//go:cgo_import_dynamic libc_thrsleep __thrsleep "libc.so"
+//go:cgo_import_dynamic libc_thrwakeup __thrwakeup "libc.so"
+//go:cgo_import_dynamic libc_sched_yield sched_yield "libc.so"
+//go:cgo_import_dynamic libc_errno __errno "libc.so"
+//go:cgo_import_dynamic libc_exit exit "libc.so"
+//go:cgo_import_dynamic libc_getthrid getthrid "libc.so"
+//go:cgo_import_dynamic libc_sched_yield sched_yield "libc.so"
+//go:cgo_import_dynamic libc_thrkill thrkill "libc.so"
+//go:cgo_import_dynamic libc_mmap mmap "libc.so"
+//go:cgo_import_dynamic libc_munmap munmap "libc.so"
+//go:cgo_import_dynamic libc_madvise madvise "libc.so"
+//go:cgo_import_dynamic libc_open open "libc.so"
+//go:cgo_import_dynamic libc_close close "libc.so"
+//go:cgo_import_dynamic libc_read read "libc.so"
+//go:cgo_import_dynamic libc_write write "libc.so"
+//go:cgo_import_dynamic libc_pipe2 pipe2 "libc.so"
+//go:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.so"
+//go:cgo_import_dynamic libc_setitimer setitimer "libc.so"
+//go:cgo_import_dynamic libc_usleep usleep "libc.so"
+//go:cgo_import_dynamic libc_sysctl sysctl "libc.so"
+//go:cgo_import_dynamic libc_fcntl fcntl "libc.so"
+//go:cgo_import_dynamic libc_getpid getpid "libc.so"
+//go:cgo_import_dynamic libc_kill kill "libc.so"
+//go:cgo_import_dynamic libc_kqueue kqueue "libc.so"
+//go:cgo_import_dynamic libc_kevent kevent "libc.so"
+//go:cgo_import_dynamic libc_sigaction sigaction "libc.so"
+//go:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.so"
+//go:cgo_import_dynamic libc_issetugid issetugid "libc.so"
+//go:cgo_import_dynamic _ _ "libpthread.so"
+//go:cgo_import_dynamic _ _ "libc.so"

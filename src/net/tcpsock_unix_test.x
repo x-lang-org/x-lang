@@ -17,7 +17,7 @@ import time
 // See golang.org/issue/14548.
 export function test_tcp_spurious_conn_setup_completion(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let ln = new_local_listener(t, "tcp")
     let mutable wg = sync::WaitGroup {}
@@ -56,7 +56,7 @@ export function test_tcp_spurious_conn_setup_completion(mutable t: &testing::T) 
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.errorf("#%d: %v (original error: %v)", i, perr, err)
+                            t.errorf("#%d: %v (original error: %v)", i, perr, err)
                         }
                     }
                     return
@@ -68,11 +68,11 @@ export function test_tcp_spurious_conn_setup_completion(mutable t: &testing::T) 
                         {
                             let perr = parse_write_error(err)
                             if perr != nil {
-                                t.common.errorf("#%d: %v", i, err)
+                                t.errorf("#%d: %v", i, err)
                             }
                         }
                         if same_platform_error(err, syscall::ENOTCONN) {
-                            t.common.errorf("#%d: %v", i, err)
+                            t.errorf("#%d: %v", i, err)
                         }
                     }
                 }
@@ -110,7 +110,7 @@ export function test_tcp_spurious_conn_setup_completion_with_cancel(mutable t: &
                 let mutable dialer = Dialer {}
                 let (_, err) = dialer.dial_context(ctx, "tcp", "golang.org:3")
                 if err == nil {
-                    t.common.errorf("Dial to unbound port succeeded on attempt %d", i)
+                    t.errorf("Dial to unbound port succeeded on attempt %d", i)
                 }
                 sem.receive()
             }(i) }

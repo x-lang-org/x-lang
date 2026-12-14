@@ -46,7 +46,7 @@ struct GccgoDirs {
 
 // gccgo_search is used to check whether a gccgo package exists in the
 // standard library.
-let mutable gccgo_search = GccgoDirs {}
+let mutable gccgo_search: GccgoDirs
 
 // GccgoDirs.init finds the gccgo search directories. If this fails it leaves dirs == nil.
 function (mutable gd: &GccgoDirs).init() {

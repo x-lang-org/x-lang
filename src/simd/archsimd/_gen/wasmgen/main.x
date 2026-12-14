@@ -17,23 +17,23 @@ import text.template
 import unicode
 import simd.archsimd._gen.sgutil
 
-let gorootsrc = flag::string("gorootsrc", "../../../../../src", "root of destination directory, normally GOROOT/src")
+let gorootsrc = flag::string_val("gorootsrc", "../../../../../src", "root of destination directory, normally GOROOT/src")
 
-let mutable gen_types_file = flag::string("types", "GOROOTSRC/simd/archsimd/types_wasm.go", "output file for simd types (e.g. types_wasm.go)")
+let mutable gen_types_file = flag::string_val("types", "GOROOTSRC/simd/archsimd/types_wasm.go", "output file for simd types (e.g. types_wasm.go)")
 
-let mutable gen_ops_file = flag::string("ops", "GOROOTSRC/simd/archsimd/ops_wasm.go", "output file for simd ops (e.g. ops_wasm.go)")
+let mutable gen_ops_file = flag::string_val("ops", "GOROOTSRC/simd/archsimd/ops_wasm.go", "output file for simd ops (e.g. ops_wasm.go)")
 
-let mutable gen_ssa_ops_file = flag::string("ssaops", "GOROOTSRC/cmd/compile/internal/ssa/_gen/simdWasmops.go", "output file for ssa ops (e.g. simdWasmops.go)")
+let mutable gen_ssa_ops_file = flag::string_val("ssaops", "GOROOTSRC/cmd/compile/internal/ssa/_gen/simdWasmops.go", "output file for ssa ops (e.g. simdWasmops.go)")
 
-let mutable gen_gen_ops_file = flag::string("genops", "GOROOTSRC/cmd/compile/internal/ssa/_gen/simdgenericOps.go", "output file for generic ssa ops (e.g. simdgenericOps.go)")
+let mutable gen_gen_ops_file = flag::string_val("genops", "GOROOTSRC/cmd/compile/internal/ssa/_gen/simdgenericOps.go", "output file for generic ssa ops (e.g. simdgenericOps.go)")
 
-let mutable gen_ssa_rules_file = flag::string("ssarules", "GOROOTSRC/cmd/compile/internal/ssa/_gen/simdWasm.rules", "output file for ssa rules (e.g. simdWasm.rules)")
+let mutable gen_ssa_rules_file = flag::string_val("ssarules", "GOROOTSRC/cmd/compile/internal/ssa/_gen/simdWasm.rules", "output file for ssa rules (e.g. simdWasm.rules)")
 
-let mutable gen_wasm_ssa_file = flag::string("wasmssa", "GOROOTSRC/cmd/compile/internal/wasm/simdssa.go", "output file for wasm ssa (e.g. simdssa.go)")
+let mutable gen_wasm_ssa_file = flag::string_val("wasmssa", "GOROOTSRC/cmd/compile/internal/wasm/simdssa.go", "output file for wasm ssa (e.g. simdssa.go)")
 
-let mutable gen_intrinsics_file = flag::string("intrinsics", "GOROOTSRC/cmd/compile/internal/ssagen/simdWasmintrinsics.go", "output file for intrinsics (e.g. simdWasmintrinsics.go)")
+let mutable gen_intrinsics_file = flag::string_val("intrinsics", "GOROOTSRC/cmd/compile/internal/ssagen/simdWasmintrinsics.go", "output file for intrinsics (e.g. simdWasmintrinsics.go)")
 
-let list = flag::bool("list", false, "list all the opcodes")
+let list = flag::bool_val("list", false, "list all the opcodes")
 
 struct SimdType {
     export name: string,
@@ -1130,7 +1130,7 @@ function init_wasm_ops() {
     }
 }
 
-let mutable wasm_ops = []
+let mutable wasm_ops: [&WasmOp] = []
 
 // Given a slice of simd types and a slice of operations with the specified argCount,
 // add the resulting wasm operations to wasmOps.  after is a function that applies

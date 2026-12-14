@@ -369,10 +369,10 @@ function (mutable r: &Reader).do_typ() -> types::Type {
                 let (obj, targs) = r.obj()
                 let mutable name = assert_as<&types::TypeName>(obj)
                 if targs.length() != 0 {
-                    let (t, _) = types::instantiate(r.p.ctxt, name.object.type(), targs, false)
+                    let (t, _) = types::instantiate(r.p.ctxt, name.type(), targs, false)
                     return t
                 }
-                return name.object.type()
+                return name.type()
             }
             pkgbits::TYPE_TYPE_PARAM => {
                 let n = r.decoder.len()
@@ -581,9 +581,9 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types::Packa
                         for i in 0..<methods.length() {
                             let mutable fn = iface.explicit_method(i)
                             let mutable sig = fn.signature()
-                            let mutable recv = types::new_var(fn.object.pos(), fn.pkg(), "", named)
+                            let mutable recv = types::new_var(fn.pos(), fn.pkg(), "", named)
                             recv.set_kind(types::RECV_VAR)
-                            methods[i] = types::new_func(fn.object.pos(), fn.pkg(), fn.object.name(), types::new_signature(recv, sig.params(), sig.results(), sig.variadic()))
+                            methods[i] = types::new_func(fn.pos(), fn.pkg(), fn.name(), types::new_signature(recv, sig.params(), sig.results(), sig.variadic()))
                         }
                         let mutable embeds = ([types::Type])::with_length(iface.num_embeddeds())
                         for i in 0..<embeds.length() {

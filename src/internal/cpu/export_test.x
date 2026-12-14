@@ -5,4 +5,7 @@
 // Translated from go1.27.5 src/internal/cpu/export_test.go
 module cpu
 
+import unsafe as _
+
+//go:linkname options internal/cpu.Options
 export let options = options_inner

@@ -58,7 +58,7 @@ function embed_file_list(mutable v: &ir::Name, kind: integer) -> [string] {
     })
     if kind == EMBED_STRING or kind == EMBED_BYTES {
         if list.length() > 1 {
-            base::errorf_at(v.mini_expr.mini_node.pos(), 0, "invalid go:embed: multiple files for type %v", v.mini_expr.type())
+            base::errorf_at(v.pos(), 0, "invalid go:embed: multiple files for type %v", v.type())
             return nil
         }
     }
@@ -105,9 +105,9 @@ export function write_embed(mutable v: &ir::Name) {
         base::errorf_at(comment_pos, 0, "invalid go:embed: build system did not supply embed configuration")
         return
     }
-    let kind = embed_kind(v.mini_expr.type())
+    let kind = embed_kind(v.type())
     if kind == EMBED_UNKNOWN {
-        base::errorf_at(v.mini_expr.mini_node.pos(), 0, "go:embed cannot apply to var of type %v", v.mini_expr.type())
+        base::errorf_at(v.pos(), 0, "go:embed cannot apply to var of type %v", v.type())
         return
     }
     let files = embed_file_list(v, kind)
@@ -117,24 +117,24 @@ export function write_embed(mutable v: &ir::Name) {
     when kind is {
         EMBED_STRING | EMBED_BYTES => {
             let file = files[0]
-            let (fsym, size, err) = file_string_sym(v.mini_expr.mini_node.pos(), base::flag.cfg.embed.files[file], kind == EMBED_STRING, nil)
+            let (fsym, size, err) = file_string_sym(v.pos(), base::flag.cfg.embed.files[file], kind == EMBED_STRING, nil)
             if err != nil {
-                base::errorf_at(v.mini_expr.mini_node.pos(), 0, "embed %s: %v", file, err)
+                base::errorf_at(v.pos(), 0, "embed %s: %v", file, err)
             }
             let sym = v.linksym()
             let mutable off = 0
             off = objw::sym_ptr(sym, off, fsym, 0)
-            off = objw::uintptr(sym, off, size as uint64)
+            off = objw::uintptr_val(sym, off, size as uint64)
             if kind == EMBED_BYTES {
-                objw::uintptr(sym, off, size as uint64)
+                objw::uintptr_val(sym, off, size as uint64)
             }
         }
         EMBED_FILES => {
             let mutable slicedata = v.sym().pkg.lookup(v.sym().name + ".files").linksym()
             let mutable off = 0
             off = objw::sym_ptr(slicedata, off, slicedata, 3 * types::ptr_size)
-            off = objw::uintptr(slicedata, off, files.length() as uint64)
-            off = objw::uintptr(slicedata, off, files.length() as uint64)
+            off = objw::uintptr_val(slicedata, off, files.length() as uint64)
+            off = objw::uintptr_val(slicedata, off, files.length() as uint64)
             // embed/embed.go type file is:
             // name string
             // data string
@@ -143,19 +143,19 @@ export function write_embed(mutable v: &ir::Name) {
             const HASH_SIZE = 16
             let hash = ([byte])::with_length(HASH_SIZE)
             for file in files {
-                off = objw::sym_ptr(slicedata, off, string_sym(v.mini_expr.mini_node.pos(), file), 0)
-                off = objw::uintptr(slicedata, off, file.length() as uint64)
+                off = objw::sym_ptr(slicedata, off, string_sym(v.pos(), file), 0)
+                off = objw::uintptr_val(slicedata, off, file.length() as uint64)
                 if strings::has_suffix(file, "/") {
-                    off = objw::uintptr(slicedata, off, 0)
-                    off = objw::uintptr(slicedata, off, 0)
+                    off = objw::uintptr_val(slicedata, off, 0)
+                    off = objw::uintptr_val(slicedata, off, 0)
                     off += HASH_SIZE
                 } else {
-                    let (fsym, size, err) = file_string_sym(v.mini_expr.mini_node.pos(), base::flag.cfg.embed.files[file], true, hash)
+                    let (fsym, size, err) = file_string_sym(v.pos(), base::flag.cfg.embed.files[file], true, hash)
                     if err != nil {
-                        base::errorf_at(v.mini_expr.mini_node.pos(), 0, "embed %s: %v", file, err)
+                        base::errorf_at(v.pos(), 0, "embed %s: %v", file, err)
                     }
                     off = objw::sym_ptr(slicedata, off, fsym, 0)
-                    off = objw::uintptr(slicedata, off, size as uint64)
+                    off = objw::uintptr_val(slicedata, off, size as uint64)
                     off = slicedata.write_bytes(base::ctxt, off as int64, hash) as integer
                 }
             }

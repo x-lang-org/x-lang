@@ -92,16 +92,16 @@ function test_server_inner(mutable t: &testing::T, new_server: NewServerFunc) {
     defer ts.close()
     let (res, mutable err) = http::get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     res.body.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got as string != "hello" {
-        t.common.errorf("got %q, want hello", got as string)
+        t.errorf("got %q, want hello", got as string)
     }
 }
 
@@ -112,22 +112,22 @@ function test_get_after_close(mutable t: &testing::T, new_server: NewServerFunc)
     } as http::HandlerFunc)
     let (mutable res, mutable err) = http::get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     res.body.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got as string != "hello" {
-        t.common.fatalf("got %q, want hello", got as string)
+        t.fatalf("got %q, want hello", got as string)
     }
     ts.close()
     (res, err) = http::get(ts.url)
     if err == nil {
         let (body, _) = io::read_all(res.body)
-        t.common.fatalf("Unexpected response after close: %v, %v, %s", res.status, res.header, body)
+        t.fatalf("Unexpected response after close: %v, %v, %s", res.status, res.header, body)
     }
 }
 
@@ -138,7 +138,7 @@ function test_server_close_blocking(mutable t: &testing::T, new_server: NewServe
     let dial = function() -> net::Conn {
         let (c, err) = net::dial("tcp", ts.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return c
     }
@@ -149,7 +149,7 @@ function test_server_close_blocking(mutable t: &testing::T, new_server: NewServe
     cidle.write("HEAD / HTTP/1.1\r\nHost: foo\r\n\r\n" as [byte])
     let (_, err) = http::read_response(bufio::new_reader(cidle), nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     ts.close()
 }
@@ -164,7 +164,7 @@ function test_server_close_client_connections(mutable t: &testing::T, new_server
     let (res, err) = http::get(s.url)
     if err == nil {
         res.body.close()
-        t.common.fatalf("Unexpected response: %#v", res)
+        t.fatalf("Unexpected response: %#v", res)
     }
 }
 
@@ -178,16 +178,16 @@ function test_server_client(mutable t: &testing::T, new_tls_server: NewServerFun
     let mutable client = ts.client()
     let (res, mutable err) = client.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     res.body.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got as string != "hello" {
-        t.common.errorf("got %q, want hello", got as string)
+        t.errorf("got %q, want hello", got as string)
     }
 }
 
@@ -201,7 +201,7 @@ function test_server_client_transport_type(mutable t: &testing::T, new_server: N
     {
         let (_, ok) = try_as<&http::Transport>(client.transport)
         if not ok {
-            t.common.errorf("got %T, want *http.Transport", client.transport)
+            t.errorf("got %T, want *http.Transport", client.transport)
         }
     }
 }
@@ -216,7 +216,7 @@ function test_tls_server_client_transport_type(mutable t: &testing::T, new_tls_s
     {
         let (_, ok) = try_as<&http::Transport>(client.transport)
         if not ok {
-            t.common.errorf("got %T, want *http.Transport", client.transport)
+            t.errorf("got %T, want *http.Transport", client.transport)
         }
     }
 }
@@ -252,11 +252,11 @@ export function test_close_hijacked_connection(mutable t: &testing::T) {
         defer hijacked.close()
         let (hj, ok) = try_as<http::Hijacker>(w)
         if not ok {
-            t.common.fatal("failed to hijack")
+            t.fatal("failed to hijack")
         }
         let (c, _, err) = hj.hijack()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         hijacked.send(c)
     } as http::HandlerFunc)
@@ -266,13 +266,13 @@ export function test_close_hijacked_connection(mutable t: &testing::T) {
         defer wg.done()
         let (req, mutable err) = http::new_request("GET", ts.url, nil)
         if err != nil {
-            t.common.log(err)
+            t.log(err)
         }
         let mutable c = http::Client {}
         let mutable resp: &http::Response = nil
         (resp, err) = c.do(req)
         if err != nil {
-            t.common.log(err)
+            t.log(err)
             return
         }
         resp.body.close()
@@ -311,13 +311,13 @@ export function test_tls_server_with_http2(mutable t: &testing::T) {
             defer cst.close()
             let (res, err) = cst.client().get(cst.url)
             if err != nil {
-                t.common.fatalf("Failed to make request: %v", err)
+                t.fatalf("Failed to make request: %v", err)
             }
             {
                 let g = res.header.get("X-Proto")
                 let w = tt.want_proto
                 if g != w {
-                    t.common.fatalf("X-Proto header mismatch:\n\tgot:  %q\n\twant: %q", g, w)
+                    t.fatalf("X-Proto header mismatch:\n\tgot:  %q\n\twant: %q", g, w)
                 }
             }
         })
@@ -343,13 +343,13 @@ export function test_client_example_com(mutable t: &testing::T) {
             defer cst.close()
             let (res, err) = cst.client().get(tt.proto + "://" + tt.host)
             if err != nil {
-                t.common.fatalf("Failed to make request: %v", err)
+                t.fatalf("Failed to make request: %v", err)
             }
             {
                 let got = res.header.get("requested-hostname")
                 let want = tt.host
                 if got != want {
-                    t.common.fatalf("Requested hostname mismatch\ngot: %q\nwant: %q", got, want)
+                    t.fatalf("Requested hostname mismatch\ngot: %q\nwant: %q", got, want)
                 }
             }
         })
@@ -366,18 +366,18 @@ export function test_server_in_memory_network(t: &testing::T) {
         ] {
             let (resp, err) = ts.client().get(u)
             if err != nil {
-                t.common.errorf("Get(%q): %v", u, err)
+                t.errorf("Get(%q): %v", u, err)
                 continue
             }
             resp.body.close()
             if resp.status_code != 200 {
-                t.common.errorf("Get(%q): Response.StatusCode = %v, want 200", u, resp.status_code)
+                t.errorf("Get(%q): Response.StatusCode = %v, want 200", u, resp.status_code)
             }
             {
                 let got_tls = resp.tls != nil
                 let want_tls = strings::has_prefix(u, "https://")
                 if got_tls != want_tls {
-                    t.common.errorf("Get(%q): TLS: %v; want %v", u, got_tls, want_tls)
+                    t.errorf("Get(%q): TLS: %v; want %v", u, got_tls, want_tls)
                 }
             }
         }
@@ -388,14 +388,14 @@ export function test_server_nil_handler(mutable t: &testing::T) {
     let mutable ts = new_test_server(t, nil)
     let (resp, err) = ts.client().get("http://example.tld/")
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     resp.body.close()
     {
         let got = resp.status_code
         let want = 500
         if got != want {
-            t.common.errorf("Response.StatusCode = %v, want %v", got, want)
+            t.errorf("Response.StatusCode = %v, want %v", got, want)
         }
     }
 }
@@ -408,7 +408,7 @@ export function test_server_panic_err_abort_handler(t: &testing::T) {
         let (resp, err) = ts.client().get("http://example.com/")
         if err == nil {
             resp.body.close()
-            t.common.errorf("request succeeded; want failure")
+            t.errorf("request succeeded; want failure")
         }
     })
 }
@@ -429,14 +429,14 @@ function run_test(mutable t: &testing::T, f: () -> unit, pattern: string) {
         f()
         return
     }
-    t.common.helper()
+    t.helper()
     let mutable re = regexp::must_compile(pattern)
     testenv::must_have_exec(t)
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + regexp::quote_meta(t.common.name()) + "$", "-test.count=1")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + regexp::quote_meta(t.name()) + "$", "-test.count=1")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, _) = cmd.combined_output()
     if not re.match(out) {
-        t.common.errorf("got output:\n%s\nwant matching:\n%s", out, pattern)
+        t.errorf("got output:\n%s\nwant matching:\n%s", out, pattern)
     }
 }

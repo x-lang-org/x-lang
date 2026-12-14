@@ -40,29 +40,29 @@ function cmd_pwd(_: [string]...) {
 export function test_credential_no_set_groups(mutable t: &testing::T) {
     if runtime::GOOS == "android" {
         may_skip_helper_command("echo")
-        t.common.skip("unsupported on Android")
+        t.skip("unsupported on Android")
     }
     t.parallel()
     let (u, mutable err) = user::current()
     if err != nil {
-        t.common.fatalf("error getting current user: %v", err)
+        t.fatalf("error getting current user: %v", err)
     }
     let mutable uid: integer = 0
     (uid, err) = strconv::atoi(u.uid)
     if err != nil {
-        t.common.fatalf("error converting Uid=%s to integer: %v", u.uid, err)
+        t.fatalf("error converting Uid=%s to integer: %v", u.uid, err)
     }
     let mutable gid: integer = 0
     (gid, err) = strconv::atoi(u.gid)
     if err != nil {
-        t.common.fatalf("error converting Gid=%s to integer: %v", u.gid, err)
+        t.fatalf("error converting Gid=%s to integer: %v", u.gid, err)
     }
     let mutable cmd = helper_command(t, "echo", "foo")
     cmd.sys_proc_attr = &syscall::SysProcAttr { credential: &syscall::Credential { uid: uid as uint32, gid: gid as uint32, no_set_groups: true } }
     {
         err = cmd.run()
         if err != nil {
-            t.common.errorf("Failed to run command: %v", err)
+            t.errorf("Failed to run command: %v", err)
         }
     }
 }
@@ -74,17 +74,17 @@ export function test_waitid(mutable t: &testing::T) {
     let mutable cmd = helper_command(t, "pipetest")
     let (stdin, mutable err) = cmd.stdin_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable stdout: io::ReadCloser = nil
     (stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     // Wait for the child process to come up and register any signal handlers.
@@ -92,21 +92,21 @@ export function test_waitid(mutable t: &testing::T) {
     {
         let (_, err) = io::write_string(stdin, MSG)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let buf = ([byte])::with_length(MSG.length())
     {
         let (_, err) = io::read_full(stdout, buf)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = cmd.process.signal(syscall::SIGSTOP)
         if err != nil {
             cmd.process.kill()
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let ch = Channel<Error>::new()
@@ -121,14 +121,14 @@ export function test_waitid(mutable t: &testing::T) {
     {
         let err = cmd.process.signal(syscall::SIGCONT)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             syscall::kill(cmd.process.pid, syscall::SIGCONT)
         }
     }
     stdin.close()
     err = ch.receive()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -139,7 +139,7 @@ export function test_implicit_pwd(mutable t: &testing::T) {
     t.parallel()
     let (cwd, err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cases: [struct { name: string, dir: string, want: string }] = [
         struct { name: string, dir: string, want: string } { name: "empty", dir: "", want: cwd },
@@ -153,7 +153,7 @@ export function test_implicit_pwd(mutable t: &testing::T) {
             t.parallel()
             let mutable cmd = helper_command(t, "pwd")
             if cmd.env != nil {
-                t.common.fatalf("test requires helperCommand not to set Env field")
+                t.fatalf("test requires helperCommand not to set Env field")
             }
             cmd.dir = tc.dir
             let mutable pwds: [string] = nil
@@ -172,17 +172,17 @@ export function test_implicit_pwd(mutable t: &testing::T) {
                 }
             }
             if not slices::equal(pwds, want_pw_ds) {
-                t.common.errorf("PWD entries in cmd.Environ():\n\t%s\nwant:\n\t%s", strings::join(pwds, "\n\t"), strings::join(want_pw_ds, "\n\t"))
+                t.errorf("PWD entries in cmd.Environ():\n\t%s\nwant:\n\t%s", strings::join(pwds, "\n\t"), strings::join(want_pw_ds, "\n\t"))
             }
             cmd.stderr = &strings::Builder {}
             let (out, err) = cmd.output()
             if err != nil {
-                t.common.fatalf("%v:\n%s", err, cmd.stderr)
+                t.fatalf("%v:\n%s", err, cmd.stderr)
             }
             let got = strings::trim(out as string, "\r\n")
-            t.common.logf("in\n\t%s\n`pwd` reported\n\t%s", tc.dir, got)
+            t.logf("in\n\t%s\n`pwd` reported\n\t%s", tc.dir, got)
             if got != tc.want {
-                t.common.errorf("want\n\t%s", tc.want)
+                t.errorf("want\n\t%s", tc.want)
             }
         })
     }
@@ -197,13 +197,13 @@ export function test_explicit_pwd(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let (cwd, err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let link = filepath::join(t.common.temp_dir(), "link")
+    let link = filepath::join(t.temp_dir(), "link")
     {
         let err = os::symlink(cwd, link)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let cases: [struct { name: string, dir: string, pwd: string }] = [struct { name: string, dir: string, pwd: string } { name: "original PWD", pwd: cwd }, struct { name: string, dir: string, pwd: string } { name: "link PWD", pwd: link }, struct { name: string, dir: string, pwd: string } { name: "in link with original PWD", dir: link, pwd: cwd }, struct { name: string, dir: string, pwd: string } { name: "in dir with link PWD", dir: cwd, pwd: link }]
@@ -221,17 +221,17 @@ export function test_explicit_pwd(mutable t: &testing::T) {
             }
             let want_pw_ds = [tc.pwd]
             if not slices::equal(pwds, want_pw_ds) {
-                t.common.errorf("PWD entries in cmd.Environ():\n\t%s\nwant:\n\t%s", strings::join(pwds, "\n\t"), strings::join(want_pw_ds, "\n\t"))
+                t.errorf("PWD entries in cmd.Environ():\n\t%s\nwant:\n\t%s", strings::join(pwds, "\n\t"), strings::join(want_pw_ds, "\n\t"))
             }
             cmd.stderr = &strings::Builder {}
             let (out, err) = cmd.output()
             if err != nil {
-                t.common.fatalf("%v:\n%s", err, cmd.stderr)
+                t.fatalf("%v:\n%s", err, cmd.stderr)
             }
             let got = strings::trim(out as string, "\r\n")
-            t.common.logf("in\n\t%s\nwith PWD=%s\nsubprocess os.Getwd() reported\n\t%s", tc.dir, tc.pwd, got)
+            t.logf("in\n\t%s\nwith PWD=%s\nsubprocess os.Getwd() reported\n\t%s", tc.dir, tc.pwd, got)
             if got != tc.pwd {
-                t.common.errorf("want\n\t%s", tc.pwd)
+                t.errorf("want\n\t%s", tc.pwd)
             }
         })
     }
@@ -241,9 +241,9 @@ export function test_explicit_pwd(mutable t: &testing::T) {
 export function test_sigchld(mutable t: &testing::T) {
     let mutable cmd = helper_command(t, "signaltest")
     let (out, err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 

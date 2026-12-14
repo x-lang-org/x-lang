@@ -100,7 +100,7 @@ function make_params_analyzer(mutable fn: &ir::Func, nf: &NameFinder) -> (&Param
         if pn == nil {
             continue
         }
-        let mutable pt = pn.mini_expr.type()
+        let mutable pt = pn.type()
         if not pt.is_scalar() and not pt.has_nil() {
             continue
         }
@@ -187,9 +187,9 @@ function (mutable pa: &ParamsAnalyzer).fold_check_params(x: ir::Node) {
 // ParamsAnalyzer.call_check_params examines the target of call expression 'ce' to see
 // if it is making a call to the value passed in for some parameter.
 function (mutable pa: &ParamsAnalyzer).call_check_params(mutable ce: &ir::CallExpr) {
-    when ce.mini_expr.mini_node.op() is {
+    when ce.op() is {
         ir::OCALLINTER => {
-            if ce.mini_expr.mini_node.op() != ir::OCALLINTER {
+            if ce.op() != ir::OCALLINTER {
                 return
             }
             let sel = assert_as<&ir::SelectorExpr>(ce.fun)

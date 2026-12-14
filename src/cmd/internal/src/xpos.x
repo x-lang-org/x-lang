@@ -40,7 +40,7 @@ function (self_recv: XPos).with_stmt(stmt: uint) -> Lico {
 }
 
 // no_x_pos is a valid unknown position.
-export let mutable no_x_pos = XPos {}
+export let mutable no_x_pos: XPos
 
 // XPos.is_known reports whether the position p is known.
 // XPos.IsKnown() matches Pos.IsKnown() for corresponding

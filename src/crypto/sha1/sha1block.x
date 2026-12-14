@@ -6,6 +6,7 @@
 module sha1
 
 import math.bits
+import unsafe as _
 
 const K0 = 0x5A827999
 
@@ -15,6 +16,7 @@ const K2 = 0x8F1BBCDC
 
 const K3 = 0xCA62C1D6
 
+//go:linkname block_generic crypto/sha1.blockGeneric
 // block_generic is a portable, pure Go version of the SHA-1 block step.
 // It's used by sha1block_generic.go and tests.
 function block_generic(mutable dig: &Digest, mutable p: [byte]) {

@@ -29,7 +29,7 @@ import strings
 export interface Domain {
     function exact() -> boolean
     function why_not_exact() -> string
-    function decode(_: reflect::Value) -> Error
+    private function decode(_: reflect::Value) -> Error
 }
 
 struct InexactError {

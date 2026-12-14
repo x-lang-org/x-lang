@@ -13,13 +13,13 @@ import sync
 
 const RANDOM_DEVICE = "/dev/random"
 
-let mutable mu = sync::Mutex {}
+let mutable mu: sync::Mutex
 
-let mutable seeded = sync::Once {}
+let mutable seeded: sync::Once
 
-let mutable seed_err: Error = nil
+let mutable seed_err: Error
 
-let mutable state = chacha8rand::State {}
+let mutable state: chacha8rand::State
 
 function read_inner(mutable b: [byte]) -> Error {
     seeded.do(function() {

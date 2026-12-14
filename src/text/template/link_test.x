@@ -16,15 +16,15 @@ import testing
 // unused methods.
 export function test_linker_gc(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     testenv::must_have_go_build(t)
     const PROG = "package main\n\nimport (\n\t_ \"text/template\"\n)\n\ntype T struct{}\n\nfunc (t *T) Unused() { println(\"THIS SHOULD BE ELIMINATED\") }\nfunc (t *T) Used() {}\n\nvar sink *T\n\nfunc main() {\n\tvar t T\n\tsink = &t\n\tt.Used()\n}\n"
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     {
         let err = os::write_file(filepath::join(td, "x.go"), PROG as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "x.exe", "x.go")
@@ -32,14 +32,14 @@ export function test_linker_gc(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("go build: %v, %s", err, out)
+            t.fatalf("go build: %v, %s", err, out)
         }
     }
     let (slurp, err) = os::read_file(filepath::join(td, "x.exe"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bytes::contains(slurp, "THIS SHOULD BE ELIMINATED" as [byte]) {
-        t.common.error("binary contains code that should be deadcode eliminated")
+        t.error("binary contains code that should be deadcode eliminated")
     }
 }

@@ -48,7 +48,7 @@ function is_method_named(mutable f: &types::Func, pkg_path: string, names: [stri
     if f.signature().recv() == nil {
         return false
     }
-    return slices::contains(names, f.object.name())
+    return slices::contains(names, f.name())
 }
 
 // func_lit_in_scope returns a FuncLit that id is at least initially assigned to.

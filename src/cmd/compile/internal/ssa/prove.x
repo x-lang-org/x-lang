@@ -13,6 +13,7 @@ import math
 import math.bits
 import slices
 import strings
+import unsafe as _
 
 type Branch = integer
 
@@ -69,7 +70,8 @@ const EQ: Relation = 2
 
 const GT: Relation = 4
 
-let relation_strings: [string; 8] = ["none", "<", "==", "<=", ">", "!=", ">=", "any"]
+//go:linkname relation_strings cmd/compile/internal/ssa.relationStrings
+let relation_strings = ([string; 8]) { "none", "<", "==", "<=", ">", "!=", ">=", "any" }
 
 export function (r: Relation).string() -> string {
     if r < relation_strings.length() as Relation {
@@ -92,7 +94,8 @@ const POINTER: Domain = 4
 
 const BOOLEAN: Domain = 8
 
-let domain_strings: [string; 4] = ["signed", "unsigned", "pointer", "boolean"]
+//go:linkname domain_strings cmd/compile/internal/ssa.domainStrings
+let domain_strings = ([string; 4]) { "signed", "unsigned", "pointer", "boolean" }
 
 export function (mutable d: Domain).string() -> string {
     let mutable s = ""
@@ -183,6 +186,7 @@ function (l: Limit).unsat() -> boolean {
     return l.min > l.max or l.umin > l.umax
 }
 
+//go:linkname safe_add cmd/compile/internal/ssa.safeAdd
 // If x and y can add without overflow or underflow
 // (using b bits), safeAdd returns x+y, true.
 // Otherwise, returns 0, false.
@@ -200,6 +204,7 @@ function safe_add(x: int64, y: int64, b: uint) -> (int64, boolean) {
     return (s, true)
 }
 
+//go:linkname safe_add_u cmd/compile/internal/ssa.safeAddU
 // same as safeAdd for unsigned arithmetic.
 function safe_add_u(x: uint64, y: uint64, b: uint) -> (uint64, boolean) {
     let s = x + y
@@ -212,6 +217,7 @@ function safe_add_u(x: uint64, y: uint64, b: uint) -> (uint64, boolean) {
     return (s, true)
 }
 
+//go:linkname safe_sub cmd/compile/internal/ssa.safeSub
 // same as safeAdd but for subtraction.
 function safe_sub(mutable x: int64, mutable y: int64, b: uint) -> (int64, boolean) {
     if y == math::MIN_INT64 {
@@ -224,6 +230,7 @@ function safe_sub(mutable x: int64, mutable y: int64, b: uint) -> (int64, boolea
     return safe_add(x, -y, b)
 }
 
+//go:linkname safe_sub_u cmd/compile/internal/ssa.safeSubU
 // same as safeAddU but for subtraction.
 function safe_sub_u(x: uint64, y: uint64, b: uint) -> (uint64, boolean) {
     if x < y {
@@ -236,6 +243,7 @@ function safe_sub_u(x: uint64, y: uint64, b: uint) -> (uint64, boolean) {
     return (s, true)
 }
 
+//go:linkname fits_in_bits cmd/compile/internal/ssa.fitsInBits
 // fits_in_bits reports whether x fits in b bits (signed).
 function fits_in_bits(x: int64, b: uint) -> boolean {
     if b == 64 {
@@ -246,15 +254,18 @@ function fits_in_bits(x: int64, b: uint) -> boolean {
     return x >= m and x <= m_1
 }
 
+//go:linkname fits_in_bits_u cmd/compile/internal/ssa.fitsInBitsU
 // fits_in_bits_u reports whether x fits in b bits (unsigned).
 function fits_in_bits_u(x: uint64, b: uint) -> boolean {
     return x >> b == 0
 }
 
+//go:linkname no_limit cmd/compile/internal/ssa.noLimit
 function no_limit() -> Limit {
     return no_limit_for_bitsize(64)
 }
 
+//go:linkname no_limit_for_bitsize cmd/compile/internal/ssa.noLimitForBitsize
 function no_limit_for_bitsize(bitsize: uint) -> Limit {
     return Limit { min: -(1 << (bitsize - 1)), max: (1 << (bitsize - 1)) - 1, umin: 0, umax: (1 << bitsize) - 1 }
 }
@@ -516,10 +527,12 @@ struct FactsTable {
     reused_topo_sort_scores_table: [uint],
 }
 
+//go:linkname checkpoint_bound cmd/compile/internal/ssa.checkpointBound
 // checkpoint_bound is an invalid value used for checkpointing
 // and restoring factsTable.
 let checkpoint_bound = LimitFact {}
 
+//go:linkname new_facts_table cmd/compile/internal/ssa.newFactsTable
 function new_facts_table(mutable f: &Func) -> &FactsTable {
     let mutable ft = &FactsTable {}
     ft.order_s = f.new_poset()
@@ -650,19 +663,19 @@ function (mutable ft: &FactsTable).new_limit(mutable v: &Value, new_lim: Limit) 
                         EQ => {
                             ft.signed_min_max(o.w, lim.min, lim.max)
                         }
-                        LT | EQ => {
+                        (LT | EQ) => {
                             ft.signed_min(o.w, lim.min)
                         }
                         LT => {
                             ft.signed_min(o.w, lim.min + 1)
                         }
-                        GT | EQ => {
+                        (GT | EQ) => {
                             ft.signed_max(o.w, lim.max)
                         }
                         GT => {
                             ft.signed_max(o.w, lim.max - 1)
                         }
-                        LT | GT => {
+                        (LT | GT) => {
                             if lim.min == lim.max {
                                 let c = lim.min
                                 if ft.limits[o.w.id].min == c {
@@ -680,19 +693,19 @@ function (mutable ft: &FactsTable).new_limit(mutable v: &Value, new_lim: Limit) 
                         EQ => {
                             ft.unsigned_min_max(o.w, lim.umin, lim.umax)
                         }
-                        LT | EQ => {
+                        (LT | EQ) => {
                             ft.unsigned_min(o.w, lim.umin)
                         }
                         LT => {
                             ft.unsigned_min(o.w, lim.umin + 1)
                         }
-                        GT | EQ => {
+                        (GT | EQ) => {
                             ft.unsigned_max(o.w, lim.umax)
                         }
                         GT => {
                             ft.unsigned_max(o.w, lim.umax - 1)
                         }
-                        LT | GT => {
+                        (LT | GT) => {
                             if lim.umin == lim.umax {
                                 let c = lim.umin
                                 if ft.limits[o.w.id].umin == c {
@@ -715,7 +728,7 @@ function (mutable ft: &FactsTable).new_limit(mutable v: &Value, new_lim: Limit) 
                                 ft.boolean_true(o.w)
                             }
                         }
-                        LT | GT => {
+                        (LT | GT) => {
                             if lim.min == 0 and lim.max == 0 {
                                 ft.boolean_true(o.w)
                             }
@@ -735,7 +748,7 @@ function (mutable ft: &FactsTable).new_limit(mutable v: &Value, new_lim: Limit) 
                                 ft.pointer_non_nil(o.w)
                             }
                         }
-                        LT | GT => {
+                        (LT | GT) => {
                             if lim.umax == 0 {
                                 ft.pointer_non_nil(o.w)
                             }
@@ -837,16 +850,16 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
             GT => {
                 ok = order.set_order(w, v)
             }
-            LT | EQ => {
+            (LT | EQ) => {
                 ok = order.set_order_or_equal(v, w)
             }
-            GT | EQ => {
+            (GT | EQ) => {
                 ok = order.set_order_or_equal(w, v)
             }
             EQ => {
                 ok = order.set_equal(v, w)
             }
-            LT | GT => {
+            (LT | GT) => {
                 ok = order.set_non_equal(v, w)
             }
             _ => {
@@ -892,7 +905,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                     ft.signed_max(v, w_limit.max - 1)
                     ft.signed_min(w, v_limit.min + 1)
                 }
-                LT | EQ => {
+                (LT | EQ) => {
                     ft.signed_max(v, w_limit.max)
                     ft.signed_min(w, v_limit.min)
                 }
@@ -900,11 +913,11 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                     ft.signed_min(v, w_limit.min + 1)
                     ft.signed_max(w, v_limit.max - 1)
                 }
-                GT | EQ => {
+                (GT | EQ) => {
                     ft.signed_min(v, w_limit.min)
                     ft.signed_max(w, v_limit.max)
                 }
-                LT | GT => {
+                (LT | GT) => {
                     if v_limit.min == v_limit.max {
                         let c = v_limit.min
                         if w_limit.min == c {
@@ -936,7 +949,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                     ft.unsigned_max(v, w_limit.umax - 1)
                     ft.unsigned_min(w, v_limit.umin + 1)
                 }
-                LT | EQ => {
+                (LT | EQ) => {
                     ft.unsigned_max(v, w_limit.umax)
                     ft.unsigned_min(w, v_limit.umin)
                 }
@@ -944,11 +957,11 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                     ft.unsigned_min(v, w_limit.umin + 1)
                     ft.unsigned_max(w, v_limit.umax - 1)
                 }
-                GT | EQ => {
+                (GT | EQ) => {
                     ft.unsigned_min(v, w_limit.umin)
                     ft.unsigned_max(w, v_limit.umax)
                 }
-                LT | GT => {
+                (LT | GT) => {
                     if v_limit.umin == v_limit.umax {
                         let c = v_limit.umin
                         if w_limit.umin == c {
@@ -986,7 +999,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                         ft.boolean_false(v)
                     }
                 }
-                LT | GT => {
+                (LT | GT) => {
                     if v_limit.min == 1 {
                         ft.boolean_false(w)
                     }
@@ -1018,7 +1031,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                         ft.pointer_non_nil(v)
                     }
                 }
-                LT | GT => {
+                (LT | GT) => {
                     if v_limit.umax == 0 {
                         ft.pointer_non_nil(w)
                     }
@@ -1064,7 +1077,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
                 }
             }
         }
-        GT | EQ => {
+        (GT | EQ) => {
             {
                 let (x, delta) = is_const_delta(v)
                 if x != nil and delta == -1 {
@@ -1175,6 +1188,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
     }
 }
 
+//go:linkname op_min cmd/compile/internal/ssa.opMin
 let op_min = {
     OP_ADD64: math::MIN_INT64,
     OP_SUB64: math::MIN_INT64,
@@ -1182,6 +1196,7 @@ let op_min = {
     OP_SUB32: math::MIN_INT32,
 }
 
+//go:linkname op_max cmd/compile/internal/ssa.opMax
 let op_max = {
     OP_ADD64: math::MAX_INT64,
     OP_SUB64: math::MAX_INT64,
@@ -1189,6 +1204,7 @@ let op_max = {
     OP_SUB32: math::MAX_INT32,
 }
 
+//go:linkname op_u_max cmd/compile/internal/ssa.opUMax
 let op_u_max = {
     OP_ADD64: math::MAX_UINT64,
     OP_SUB64: math::MAX_UINT64,
@@ -1245,8 +1261,10 @@ function (mutable ft: &FactsTable).restore() {
     }
 }
 
-let reverse_bits: [Relation; 8] = [0, 4, 2, 6, 1, 5, 3, 7]
+//go:linkname reverse_bits cmd/compile/internal/ssa.reverseBits
+let reverse_bits = ([Relation; 8]) { 0, 4, 2, 6, 1, 5, 3, 7 }
 
+//go:linkname domain_relation_table cmd/compile/internal/ssa.domainRelationTable
 // maps what we learn when the positive branch is taken.
 // For example:
 // OpLess8:   {signed, lt},
@@ -1304,6 +1322,7 @@ function (ft: &FactsTable).cleanup(mutable f: &Func) {
     }
 }
 
+//go:linkname add_slices_of_same_len cmd/compile/internal/ssa.addSlicesOfSameLen
 // add_slices_of_same_len finds the slices that are in the same block and whose Op
 // is OpPhi and always have the same length, then add the equality relationship
 // between them to ft. If two slices start out with the same length and decrease
@@ -1386,6 +1405,7 @@ struct SliceInfo {
     pred_index: PredIndex,
 }
 
+//go:linkname get_slice_info cmd/compile/internal/ssa.getSliceInfo
 // get_slice_info returns the negative increment of the slice length in a slice
 // operation by examine the Phi node at the merge block. So, we only interest
 // in the slice operation if it is inside a for block or an if block.
@@ -1592,6 +1612,7 @@ function prove(mutable f: &Func) {
     ft.cleanup(f)
 }
 
+//go:linkname init_limit cmd/compile/internal/ssa.initLimit
 // init_limit sets initial constant limit for v.  This limit is based
 // only on the operation itself, not any of its input arguments. This
 // method is only used in two places, once when the prove pass startup
@@ -2040,6 +2061,7 @@ function (mutable ft: &FactsTable).mod_limit(signed: boolean, v: &Value, p: &Val
     ft.unsigned_max(v, min(a.umax, b.umax - 1))
 }
 
+//go:linkname get_branch cmd/compile/internal/ssa.getBranch
 // get_branch returns the range restrictions added by p
 // when reaching b. p is the immediate dominator of b.
 function get_branch(sdom: SparseTree, p: &Block, b: &Block) -> Branch {
@@ -2066,6 +2088,7 @@ function get_branch(sdom: SparseTree, p: &Block, b: &Block) -> Branch {
     return UNKNOWN
 }
 
+//go:linkname add_ind_var_restrictions cmd/compile/internal/ssa.addIndVarRestrictions
 // add_ind_var_restrictions updates the factsTables ft with the facts
 // learned from the induction variable indVar which drives the loop
 // starting in Block b.
@@ -2086,6 +2109,7 @@ function add_ind_var_restrictions(mutable ft: &FactsTable, b: &Block, iv: IndVar
     }
 }
 
+//go:linkname add_branch_restrictions cmd/compile/internal/ssa.addBranchRestrictions
 // add_branch_restrictions updates the factsTables ft with the facts learned when
 // branching from Block b in direction br.
 function add_branch_restrictions(mutable ft: &FactsTable, b: &Block, br: Branch) {
@@ -2115,6 +2139,7 @@ function add_branch_restrictions(mutable ft: &FactsTable, b: &Block, br: Branch)
     }
 }
 
+//go:linkname add_restrictions cmd/compile/internal/ssa.addRestrictions
 // add_restrictions updates restrictions from the immediate
 // dominating block (p) using r.
 function add_restrictions(parent: &Block, mutable ft: &FactsTable, t: Domain, v: &Value, w: &Value, r: Relation) {
@@ -2134,6 +2159,7 @@ function add_restrictions(parent: &Block, mutable ft: &FactsTable, t: Domain, v:
     }
 }
 
+//go:linkname unsigned_add_overflows cmd/compile/internal/ssa.unsignedAddOverflows
 function unsigned_add_overflows(a: uint64, b: uint64, mutable t: &types::Type) -> boolean {
     when t.size() is {
         8 => {
@@ -2154,6 +2180,7 @@ function unsigned_add_overflows(a: uint64, b: uint64, mutable t: &types::Type) -
     }
 }
 
+//go:linkname signed_add_overflows_or_underflows cmd/compile/internal/ssa.signedAddOverflowsOrUnderflows
 function signed_add_overflows_or_underflows(a: int64, b: int64, mutable t: &types::Type) -> boolean {
     let r = a + b
     when t.size() is {
@@ -2175,10 +2202,12 @@ function signed_add_overflows_or_underflows(a: int64, b: int64, mutable t: &type
     }
 }
 
+//go:linkname unsigned_sub_underflows cmd/compile/internal/ssa.unsignedSubUnderflows
 function unsigned_sub_underflows(a: uint64, b: uint64) -> boolean {
     return a < b
 }
 
+//go:linkname check_for_chunked_index_bounds cmd/compile/internal/ssa.checkForChunkedIndexBounds
 // check_for_chunked_index_bounds looks for index expressions of the form
 // A[i+delta] where delta < K and i <= A.length()-K.  That is, this is a chunked
 // iteration where the index is not directly compared to the length.
@@ -2497,6 +2526,7 @@ function (mutable ft: &FactsTable).add_value_fact(mutable b: &Block, v: &Value) 
     }
 }
 
+//go:linkname add_local_facts_phi cmd/compile/internal/ssa.addLocalFactsPhi
 function add_local_facts_phi(mutable ft: &FactsTable, v: &Value) {
     if v.args.length() != 2 {
         return
@@ -2562,6 +2592,7 @@ function add_local_facts_phi(mutable ft: &FactsTable, v: &Value) {
     ft.update(b, v, y, dom, rel)
 }
 
+//go:linkname ctz_non_zero_op cmd/compile/internal/ssa.ctzNonZeroOp
 let ctz_non_zero_op = {
     OP_CTZ8: OP_CTZ8_NON_ZERO,
     OP_CTZ16: OP_CTZ16_NON_ZERO,
@@ -2569,6 +2600,7 @@ let ctz_non_zero_op = {
     OP_CTZ64: OP_CTZ64_NON_ZERO,
 }
 
+//go:linkname most_negative_dividend cmd/compile/internal/ssa.mostNegativeDividend
 let most_negative_dividend = {
     OP_DIV16: -1 << 15,
     OP_MOD16: -1 << 15,
@@ -2578,6 +2610,7 @@ let most_negative_dividend = {
     OP_MOD64: -1 << 63,
 }
 
+//go:linkname unsigned_op cmd/compile/internal/ssa.unsignedOp
 let unsigned_op = {
     OP_DIV8: OP_DIV8U,
     OP_DIV16: OP_DIV16U,
@@ -2605,12 +2638,16 @@ let unsigned_op = {
     OP_RSH64X64: OP_RSH64_UX64,
 }
 
-let bytesize_to_const: [Op; 9] = [0, OP_CONST8, OP_CONST16, 0, OP_CONST32, 0, 0, 0, OP_CONST64]
+//go:linkname bytesize_to_const cmd/compile/internal/ssa.bytesizeToConst
+let bytesize_to_const = ([Op; 9]) { 0, OP_CONST8, OP_CONST16, 0, OP_CONST32, 0, 0, 0, OP_CONST64 }
 
-let bytesize_to_neq: [Op; 9] = [0, OP_NEQ8, OP_NEQ16, 0, OP_NEQ32, 0, 0, 0, OP_NEQ64]
+//go:linkname bytesize_to_neq cmd/compile/internal/ssa.bytesizeToNeq
+let bytesize_to_neq = ([Op; 9]) { 0, OP_NEQ8, OP_NEQ16, 0, OP_NEQ32, 0, 0, 0, OP_NEQ64 }
 
-let bytesize_to_and: [Op; 9] = [0, OP_AND8, OP_AND16, 0, OP_AND32, 0, 0, 0, OP_AND64]
+//go:linkname bytesize_to_and cmd/compile/internal/ssa.bytesizeToAnd
+let bytesize_to_and = ([Op; 9]) { 0, OP_AND8, OP_AND16, 0, OP_AND32, 0, 0, 0, OP_AND64 }
 
+//go:linkname invert_eq_neq_op cmd/compile/internal/ssa.invertEqNeqOp
 let invert_eq_neq_op = {
     OP_EQ8: OP_NEQ8,
     OP_NEQ8: OP_EQ8,
@@ -2968,7 +3005,7 @@ function (mutable ft: &FactsTable).simplify_block(sdom: SparseTree, b: &Block) {
         return
     }
     let parent = b
-    for (i, branch) in [POSITIVE, NEGATIVE] {
+    for (i, branch) in ([Branch; 2]) { POSITIVE, NEGATIVE } {
         let child = parent.succs[i].b
         if get_branch(sdom, parent, child) != UNKNOWN {
             continue
@@ -2984,6 +3021,7 @@ function (mutable ft: &FactsTable).simplify_block(sdom: SparseTree, b: &Block) {
     }
 }
 
+//go:linkname remove_branch cmd/compile/internal/ssa.removeBranch
 function remove_branch(mutable b: &Block, branch: Branch) {
     let c = b.controls[0]
     if c != nil and b.func.pass.debug > 0 {
@@ -2997,7 +3035,7 @@ function remove_branch(mutable b: &Block, branch: Branch) {
             b.func.warnl(b.pos, "%s %s", verb, c.op)
         }
     }
-    if c != nil and c.pos.lico.is_stmt() == src::POS_IS_STMT and c.pos.same_file_and_line(b.pos) {
+    if c != nil and c.pos.is_stmt() == src::POS_IS_STMT and c.pos.same_file_and_line(b.pos) {
         b.pos = b.pos.with_is_stmt()
     }
     if branch == POSITIVE or branch == NEGATIVE {
@@ -3009,6 +3047,7 @@ function remove_branch(mutable b: &Block, branch: Branch) {
     }
 }
 
+//go:linkname is_const_delta cmd/compile/internal/ssa.isConstDelta
 // is_const_delta returns non-nil if v is equivalent to w+delta (signed).
 function is_const_delta(v: &Value) -> (&Value, int64) {
     let mutable cop = OP_CONST64
@@ -3044,6 +3083,7 @@ function is_const_delta(v: &Value) -> (&Value, int64) {
     return (nil, 0)
 }
 
+//go:linkname is_clean_ext cmd/compile/internal/ssa.isCleanExt
 // is_clean_ext reports whether v is the result of a value-preserving
 // sign or zero extension.
 function is_clean_ext(mutable v: &Value) -> boolean {
@@ -3058,6 +3098,7 @@ function is_clean_ext(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname get_dependency_score cmd/compile/internal/ssa.getDependencyScore
 function get_dependency_score(mutable scores: [uint], v: &Value) -> uint {
     let mutable score: uint = 0
     {

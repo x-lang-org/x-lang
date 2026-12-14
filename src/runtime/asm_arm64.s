@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "tls_arm64.h"
 #include "funcdata.h"

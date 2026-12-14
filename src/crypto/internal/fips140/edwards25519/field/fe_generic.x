@@ -6,6 +6,7 @@
 module field
 
 import math.bits
+import unsafe as _
 
 // Uint128 holds a 128-bit number as two 64-bit limbs, for use with the
 // bits.Mul64 and bits.Add64 intrinsics.
@@ -20,6 +21,7 @@ function mul(a: uint64, b: uint64) -> Uint128 {
     return Uint128 { lo: lo, hi: hi }
 }
 
+//go:linkname add_mul crypto/internal/fips140/edwards25519/field.addMul
 // add_mul returns v + a * b.
 function add_mul(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     let (mutable hi, mutable lo) = bits::mul64(a, b)
@@ -34,6 +36,7 @@ function mul19(v: uint64) -> uint64 {
     return v + ((v + (v << 3)) << 1)
 }
 
+//go:linkname add_mul19 crypto/internal/fips140/edwards25519/field.addMul19
 // add_mul19 returns v + 19 * a * b, where a and b are at most 52 bits.
 function add_mul19(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     let (mutable hi, mutable lo) = bits::mul64(mul19(a), b)
@@ -43,6 +46,7 @@ function add_mul19(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     return Uint128 { lo: lo, hi: hi }
 }
 
+//go:linkname add_mul38 crypto/internal/fips140/edwards25519/field.addMul38
 // add_mul38 returns v + 38 * a * b, where a and b are at most 52 bits.
 function add_mul38(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     let (mutable hi, mutable lo) = bits::mul64(mul19(a), b * 2)
@@ -52,11 +56,13 @@ function add_mul38(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     return Uint128 { lo: lo, hi: hi }
 }
 
+//go:linkname shift_right_by51 crypto/internal/fips140/edwards25519/field.shiftRightBy51
 // shift_right_by51 returns a >> 51. a is assumed to be at most 115 bits.
 function shift_right_by51(a: Uint128) -> uint64 {
     return (a.hi << (64 - 51)) | (a.lo >> 51)
 }
 
+//go:linkname fe_mul_generic crypto/internal/fips140/edwards25519/field.feMulGeneric
 function fe_mul_generic(mutable v: &Element, a: &Element, b: &Element) {
     let a0 = a.l0
     let a1 = a.l1
@@ -110,6 +116,7 @@ function fe_mul_generic(mutable v: &Element, a: &Element, b: &Element) {
     v.l4 = (rr4 & MASK_LOW51_BITS) + (rr3 >> 51)
 }
 
+//go:linkname fe_square crypto/internal/fips140/edwards25519/field.feSquare
 function fe_square(mutable v: &Element, a: &Element) {
     let l0 = a.l0
     let l1 = a.l1
@@ -148,6 +155,7 @@ function fe_square(mutable v: &Element, a: &Element) {
     v.l4 = (rr4 & MASK_LOW51_BITS) + (rr3 >> 51)
 }
 
+//go:linkname fe_square_n crypto/internal/fips140/edwards25519/field.feSquareN
 // fe_square_n squares a n times and writes the result to v.
 // It uses local variables to keep limbs in registers.
 function fe_square_n(mutable v: &Element, a: &Element, n: integer) {

@@ -102,7 +102,7 @@ function myatof32(s: string) -> (float32, boolean) {
 }
 
 //go:embed testdata/testfp.txt
-let mutable testfp: string = ""
+let mutable testfp: string
 
 export function test_fp(mutable t: &testing::T) {
     let mutable lineno = 0
@@ -115,7 +115,7 @@ export function test_fp(mutable t: &testing::T) {
         }
         let a = strings::split(line, " ")
         if a.length() != 4 {
-            t.common.errorf("testdata/testfp.txt:%d: wrong field count", lineno)
+            t.errorf("testdata/testfp.txt:%d: wrong field count", lineno)
             continue
         }
         let mutable s: string = ""
@@ -125,7 +125,7 @@ export function test_fp(mutable t: &testing::T) {
                 let mutable ok: boolean = false
                 (v, ok) = myatof64(a[2])
                 if not ok {
-                    t.common.errorf("testdata/testfp.txt:%d: cannot atof64 %s", lineno, a[2])
+                    t.errorf("testdata/testfp.txt:%d: cannot atof64 %s", lineno, a[2])
                     continue
                 }
                 s = fmt::sprintf(a[1], v)
@@ -133,7 +133,7 @@ export function test_fp(mutable t: &testing::T) {
             "float32" => {
                 let (v1, ok) = myatof32(a[2])
                 if not ok {
-                    t.common.errorf("testdata/testfp.txt:%d: cannot atof32 %s", lineno, a[2])
+                    t.errorf("testdata/testfp.txt:%d: cannot atof32 %s", lineno, a[2])
                     continue
                 }
                 s = fmt::sprintf(a[1], v1)
@@ -141,24 +141,24 @@ export function test_fp(mutable t: &testing::T) {
             }
         }
         if s != a[3] {
-            t.common.errorf("testdata/testfp.txt:%d: %s %s %s %s: have %s want %s", lineno, a[0], a[1], a[2], a[3], s, a[3])
+            t.errorf("testdata/testfp.txt:%d: %s %s %s %s: have %s want %s", lineno, a[0], a[1], a[2], a[3], s, a[3])
         }
     }
 }
 
 // The -testbase flag runs the full testbase input set instead of the
 // random sample in testdata/*1k.txt. See testdata/README for details.
-let testbase = flag::bool("testbase", false, "download and test full testbase testdata")
+let testbase = flag::bool_val("testbase", false, "download and test full testbase testdata")
 
 // testbase_url is the URL for downloading the full testbase testdata.
 // There is also a copy on "https://swtch.com/testbase/".
 let testbase_url = "https://gist.githubusercontent.com/rsc/606b378b0bf95c24a6fd6cef99e262e1/raw/128a03890e536bdf403e6cc768b0737405c6734d/"
 
 //go:embed testdata/atof1k.txt
-let mutable atof1ktxt: string = ""
+let mutable atof1ktxt: string
 
 //go:embed testdata/ftoa1k.txt
-let mutable ftoa1ktxt: string = ""
+let mutable ftoa1ktxt: string
 
 // open_testbase opens the named testbase data file.
 // By default it opens testdata/name1k.txt,
@@ -176,7 +176,7 @@ function open_testbase(mutable t: &testing::T, name: string) -> (string, string)
                 return ("testdata/ftoa1k.txt", ftoa1ktxt)
             }
         }
-        t.common.fatalf("unknown file %s", name)
+        t.fatalf("unknown file %s", name)
     }
     file = "testdata/" + name + ".txt"
     {
@@ -188,21 +188,21 @@ function open_testbase(mutable t: &testing::T, name: string) -> (string, string)
     let url = testbase_url + name + ".txt"
     let (resp, mutable err) = http::get(url)
     if err != nil {
-        t.common.fatalf("%s: %s", url, err)
+        t.fatalf("%s: %s", url, err)
     }
     if resp.status_code != 200 {
-        t.common.fatalf("%s: %s", url, resp.status)
+        t.fatalf("%s: %s", url, resp.status)
     }
     let mutable bytes: [byte] = nil
     (bytes, err) = io::read_all(resp.body)
     resp.body.close()
     if err != nil {
-        t.common.fatalf("%s: %s", url, err)
+        t.fatalf("%s: %s", url, err)
     }
     {
         let err = os::write_file(file, bytes, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     return (file, bytes as string)
@@ -223,25 +223,25 @@ export function test_parse_float_testdata(mutable t: &testing::T) {
         set_optimize(true)
         let (have, err2) = parse_float(s, 64)
         if err1 != nil {
-            t.common.errorf("%s:%d: ParseFloat(%#q): %v", name, lineno, s, err1)
+            t.errorf("%s:%d: ParseFloat(%#q): %v", name, lineno, s, err1)
             continue
         }
         if err2 != nil {
-            t.common.errorf("ParseFloat(%#q): %v", s, err2)
+            t.errorf("ParseFloat(%#q): %v", s, err2)
             {
                 fail += 1
                 if fail > 100 {
-                    t.common.fatalf("too many failures")
+                    t.fatalf("too many failures")
                 }
             }
             continue
         }
         if have != want {
-            t.common.errorf("ParseFloat(%#q) = %#x, want %#x", s, have, want)
+            t.errorf("ParseFloat(%#q) = %#x, want %#x", s, have, want)
             {
                 fail += 1
                 if fail > 100 {
-                    t.common.fatalf("too many failures")
+                    t.fatalf("too many failures")
                 }
             }
         }
@@ -260,7 +260,7 @@ export function test_format_float_testdata(mutable t: &testing::T) {
         }
         let (f, err) = parse_float(s, 64)
         if err != nil {
-            t.common.errorf("%s:%d: ParseFloat(%#q): %v", name, lineno, s, err)
+            t.errorf("%s:%d: ParseFloat(%#q): %v", name, lineno, s, err)
             continue
         }
         for i in 0..<19 {
@@ -269,11 +269,11 @@ export function test_format_float_testdata(mutable t: &testing::T) {
             set_optimize(true)
             let have = format_float(f, 'e', i, 64)
             if have != want {
-                t.common.errorf("FormatFloat(%#x, 'e', %d) = %s, want %s", f, i, have, want)
+                t.errorf("FormatFloat(%#x, 'e', %d) = %s, want %s", f, i, have, want)
                 {
                     fail += 1
                     if fail > 100 {
-                        t.common.fatalf("too many failures")
+                        t.fatalf("too many failures")
                     }
                 }
             }

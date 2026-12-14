@@ -448,7 +448,7 @@ function (mutable d: &Decoder).unmarshal(mutable val: reflect::Value, mutable st
                                     handled = true
                                 }
                             }
-                            F_ANY | F_ATTR => {
+                            (F_ANY | F_ATTR) => {
                                 if any_val == -1 {
                                     any_val = i
                                 }
@@ -479,7 +479,7 @@ function (mutable d: &Decoder).unmarshal(mutable val: reflect::Value, mutable st
                                 save_comment = finfo.value(sv, INIT_NIL_POINTERS)
                             }
                         }
-                        F_ANY | F_ANY | F_ELEMENT => {
+                        F_ANY | (F_ANY | F_ELEMENT) => {
                             if not save_any.is_valid() {
                                 save_any = finfo.value(sv, INIT_NIL_POINTERS)
                             }

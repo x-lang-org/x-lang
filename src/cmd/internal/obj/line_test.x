@@ -30,7 +30,7 @@ export function test_get_file_symbol_and_line(mutable t: &testing::T) {
         }
         let got = fmt::sprintf("%s:%d", file, line)
         if got != test.want {
-            t.common.errorf("ctxt.getFileSymbolAndLine(%v) = %q, want %q", test.pos, got, test.want)
+            t.errorf("ctxt.getFileSymbolAndLine(%v) = %q, want %q", test.pos, got, test.want)
         }
     }
 }

@@ -9,7 +9,9 @@ import fmt
 import iter
 import math.bits
 import testing
+import unsafe as _
 
+//go:linkname all_possible_values_rejection cmd/compile/internal/ssa.allPossibleValuesRejection
 // all_possible_values_rejection has identical behavior to allPossibleValues
 // but it is implemented with an obviously correct rejection based algorithm.
 // We use it to test that allPossibleValues.
@@ -33,6 +35,7 @@ function all_possible_values_rejection(value: int64, known: int64, max: int64) -
     }
 }
 
+//go:linkname test_all_possible_values cmd/compile/internal/ssa.TestAllPossibleValues
 export function test_all_possible_values(mutable t: &testing::T) {
     // We can't test too much since it scales exponentially with the number of unknown bits.
     const TRY_MASK = 0b0111_1111 as int64
@@ -53,13 +56,13 @@ export function test_all_possible_values(mutable t: &testing::T) {
                             let (want, want_ok) = truth()
                             let (got, got_ok) = dut()
                             if want_ok != got_ok {
-                                t.common.fatalf("unexpected ok at iteration %d: got %v, want %v", i, got_ok, want_ok)
+                                t.fatalf("unexpected ok at iteration %d: got %v, want %v", i, got_ok, want_ok)
                             }
                             if not got_ok {
                                 break
                             }
                             if got != want {
-                                t.common.errorf("unexpected value at iteration %d: got %b, want %b", i, got as uint64, want as uint64)
+                                t.errorf("unexpected value at iteration %d: got %b, want %b", i, got as uint64, want as uint64)
                             }
                             i += 1
                         }

@@ -31,9 +31,9 @@ export function viewer_data_trace_consumer(w: io::Writer, start_idx: int64, end_
     let mutable index = (-1) as int64
     io::write_string(w, "{")
     return TraceConsumer {
-        consume_time_unit: function(unit: string) {
+        consume_time_unit: function(unit_val: string) {
             io::write_string(w, "\"displayTimeUnit\":")
-            enc.encode(unit)
+            enc.encode(unit_val)
             io::write_string(w, ",")
         },
         consume_viewer_event: function(v: &format::Event, required: boolean) {
@@ -81,8 +81,8 @@ export function splitting_trace_consumer(max: integer) -> (&Splitter, TraceConsu
     let mutable cw = CountingWriter {}
     let mutable s = &Splitter {}
     return (s, TraceConsumer {
-        consume_time_unit: function(unit: string) {
-            data.time_unit = unit
+        consume_time_unit: function(unit_val: string) {
+            data.time_unit = unit_val
         },
         consume_viewer_event: function(v: &format::Event, required: boolean) {
             if required {
@@ -245,10 +245,10 @@ export struct Emitter {
     range_end: time::Duration,
     heap_stats: HeapStats,
     prev_heap_stats: HeapStats,
-    gstates: [int64; 5],
-    prev_gstates: [int64; 5],
-    thread_stats: [int64; 3],
-    prev_thread_stats: [int64; 3],
+    gstates: [int64; G_STATE_COUNT],
+    prev_gstates: [int64; G_STATE_COUNT],
+    thread_stats: [int64; THREAD_STATE_COUNT],
+    prev_thread_stats: [int64; THREAD_STATE_COUNT],
     gomaxprocs_field: uint64,
     frame_tree: FrameNode,
     frame_seq: integer,

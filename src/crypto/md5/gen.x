@@ -18,7 +18,7 @@ import os
 import strings
 import text.template
 
-let filename = flag::string("output", "md5block.go", "output file name")
+let filename = flag::string_val("output", "md5block.go", "output file name")
 
 function main() {
     flag::parse()
@@ -30,11 +30,11 @@ function main() {
             log::fatal(err)
         }
     }
-    let (data, mutable err) = format::source(buf.bytes())
+    let (data_1, mutable err) = format::source(buf.bytes())
     if err != nil {
         log::fatal(err)
     }
-    err = os::write_file(*filename, data, 0o644)
+    err = os::write_file(*filename, data_1, 0o644)
     if err != nil {
         log::fatal(err)
     }

@@ -82,7 +82,7 @@ function (mutable check: &Checker).func_lit(mutable x: &Operand, mutable e: &ast
                 let decl = check.environment.decl
                 let iota = check.environment.iota
                 check.later(function() {
-                    check.func_body(decl, "<function literal>", sig, e.body, 0)
+                    check.func_body(decl, "<function literal>", sig, e.body, iota)
                 }).describef(e, "func literal")
             }
             x.mode_ = VALUE
@@ -95,7 +95,7 @@ function (mutable check: &Checker).func_lit(mutable x: &Operand, mutable e: &ast
 }
 
 function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &ast::CompositeLit, hint: Type) {
-    let mutable typ: Type = nil
+    let mutable typ_1: Type = nil
     let mutable base: Type = nil
     let mutable is_elem: boolean = false
     when {
@@ -103,17 +103,17 @@ function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &ast::C
             {
                 let (atyp, _) = try_as<&ast::ArrayType>(e.type)
                 if atyp != nil and isddd_array(atyp) {
-                    typ = &Array { len_field: -1, elem_field: check.var_type(atyp.elt) }
-                    base = typ
+                    typ_1 = &Array { len_field: -1, elem_field: check.var_type(atyp.elt) }
+                    base = typ_1
                     break
                 }
             }
-            typ = check.typ(e.type)
-            base = typ
+            typ_1 = check.typ(e.type)
+            base = typ_1
         }
         hint != nil => {
-            typ = hint
-            base = typ
+            typ_1 = hint
+            base = typ_1
             let (u, _) = common_under(base, nil)
             {
                 let (b, ok) = deref(u)
@@ -125,8 +125,8 @@ function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &ast::C
         }
         _ => {
             check.error(e, UNTYPED_LIT, "missing type in composite literal")
-            typ = typ[INVALID]
-            base = typ
+            typ_1 = typ[INVALID]
+            base = typ_1
         }
     }
     if not check.is_complete(base) {
@@ -135,7 +135,8 @@ function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &ast::C
     }
     {
         let (u, _) = common_under(base, nil)
-        when u is {
+        let utyp = u
+        when utyp is {
             &Struct as utyp => {
                 if e.elts.length() == 0 {
                     break
@@ -296,7 +297,7 @@ function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &ast::C
                     if utyp == nil {
                         cause = " (no common underlying type)"
                     }
-                    check.errorf(e, INVALID_LIT, "invalid composite literal%s type %s%s", qualifier, typ, cause)
+                    check.errorf(e, INVALID_LIT, "invalid composite literal%s type %s%s", qualifier, typ_1, cause)
                     x.invalidate()
                     return
                 }
@@ -304,7 +305,7 @@ function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &ast::C
         }
     }
     x.mode_ = VALUE
-    x.typ_ = typ
+    x.typ_ = typ_1
 }
 
 // Checker.indexed_elts checks the elements (elts) of an array or slice composite literal

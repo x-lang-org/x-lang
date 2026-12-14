@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/math/exp_asm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_EXP = true
 
+//go:linkname arch_exp math.archExp
 extern function arch_exp(x: float) -> float

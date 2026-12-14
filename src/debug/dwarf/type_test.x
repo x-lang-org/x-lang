@@ -43,12 +43,12 @@ let macho_bug = { "func(*char, ...) void": "func(*char) void", "enum my_enum {e1
 function elf_data(mutable t: &testing::T, name: string) -> &Data {
     let (mutable f, mutable err) = elf::open(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable d: &dwarf::Data = nil
     (d, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return d
 }
@@ -56,12 +56,12 @@ function elf_data(mutable t: &testing::T, name: string) -> &Data {
 function macho_data(mutable t: &testing::T, name: string) -> &Data {
     let (mutable f, mutable err) = macho::open(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable d: &dwarf::Data = nil
     (d, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return d
 }
@@ -69,12 +69,12 @@ function macho_data(mutable t: &testing::T, name: string) -> &Data {
 function pe_data(mutable t: &testing::T, name: string) -> &Data {
     let (mutable f, mutable err) = pe::open(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable d: &dwarf::Data = nil
     (d, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return d
 }
@@ -97,7 +97,7 @@ function test_typedefs(mutable t: &testing::T, mutable d: &Data, kind: string, t
     loop {
         let (e, err) = r.next()
         if err != nil {
-            t.common.fatal("r.Next:", err)
+            t.fatal("r.Next:", err)
         }
         if e == nil {
             break
@@ -105,7 +105,7 @@ function test_typedefs(mutable t: &testing::T, mutable d: &Data, kind: string, t
         if e.tag == TAG_TYPEDEF {
             let (typ, err) = d.type(e.offset)
             if err != nil {
-                t.common.fatal("d.Type:", err)
+                t.fatal("d.Type:", err)
             }
             let t1 = assert_as<&TypedefType>(typ)
             let mutable typstr: string = ""
@@ -121,11 +121,11 @@ function test_typedefs(mutable t: &testing::T, mutable d: &Data, kind: string, t
                 let (want, ok) = testcases[t1.common_type.name]
                 if ok {
                     if seen[t1.common_type.name] {
-                        t.common.errorf("multiple definitions for %s", t1.common_type.name)
+                        t.errorf("multiple definitions for %s", t1.common_type.name)
                     }
                     seen[t1.common_type.name] = true
                     if typstr != want and (kind != "macho" or typstr != macho_bug[want]) {
-                        t.common.errorf("%s:\n\thave %s\n\twant %s", t1.common_type.name, typstr, want)
+                        t.errorf("%s:\n\thave %s\n\twant %s", t1.common_type.name, typstr, want)
                     }
                 }
             }
@@ -136,7 +136,7 @@ function test_typedefs(mutable t: &testing::T, mutable d: &Data, kind: string, t
     }
     for k in testcases.keys() {
         if not seen[k] {
-            t.common.errorf("missing %s", k)
+            t.errorf("missing %s", k)
         }
     }
 }
@@ -144,11 +144,11 @@ function test_typedefs(mutable t: &testing::T, mutable d: &Data, kind: string, t
 export function test_typedef_cycle(mutable t: &testing::T) {
     let mutable d = elf_data(t, "testdata/cycle.elf")
     let mutable r = d.reader()
-    let mutable offsets = []
+    let mutable offsets: [Offset] = []
     loop {
         let (e, err) = r.next()
         if err != nil {
-            t.common.fatal("r.Next:", err)
+            t.fatal("r.Next:", err)
         }
         if e == nil {
             break
@@ -163,7 +163,7 @@ export function test_typedef_cycle(mutable t: &testing::T) {
         let mutable d = elf_data(t, "testdata/cycle.elf")
         let (_, err) = d.type(offset)
         if err != nil {
-            t.common.fatalf("d.Type(0x%x): %s", offset, err)
+            t.fatalf("d.Type(0x%x): %s", offset, err)
         }
     }
 }
@@ -177,7 +177,7 @@ export function test_unsupported_types(mutable t: &testing::T) {
     loop {
         let (mutable e, err) = r.next()
         if err != nil {
-            t.common.fatal("r.Next:", err)
+            t.fatal("r.Next:", err)
         }
         if e == nil {
             break
@@ -187,12 +187,12 @@ export function test_unsupported_types(mutable t: &testing::T) {
             let t_attr = e.val(ATTR_TYPE)
             let (typ_off, ok) = try_as<Offset>(t_attr)
             if not ok {
-                t.common.errorf("variable at offset %v has no type", e.offset)
+                t.errorf("variable at offset %v has no type", e.offset)
                 continue
             }
             let (typ, err) = d.type(typ_off)
             if err != nil {
-                t.common.errorf("err in type decode: %v\n", err)
+                t.errorf("err in type decode: %v\n", err)
                 continue
             }
             let (mutable unsup, isok) = try_as<&UnsupportedType>(typ)
@@ -206,7 +206,7 @@ export function test_unsupported_types(mutable t: &testing::T) {
     let mutable dumpseen = false
     for v in unsupported_type_tests {
         if not seen[v] {
-            t.common.errorf("missing %s", v)
+            t.errorf("missing %s", v)
             dumpseen = true
         }
     }
@@ -251,7 +251,7 @@ function test_bit_offsets(mutable t: &testing::T, mutable d: &Data, tag: string,
     loop {
         let (e, err) = r.next()
         if err != nil {
-            t.common.fatal("r.Next:", err)
+            t.fatal("r.Next:", err)
         }
         if e == nil {
             break
@@ -259,7 +259,7 @@ function test_bit_offsets(mutable t: &testing::T, mutable d: &Data, tag: string,
         if e.tag == TAG_STRUCT_TYPE {
             let (typ, err) = d.type(e.offset)
             if err != nil {
-                t.common.fatal("d.Type:", err)
+                t.fatal("d.Type:", err)
             }
             let t1 = assert_as<&StructType>(typ)
             let bit_info_dump = function(f: &StructField) -> string {
@@ -279,7 +279,7 @@ function test_bit_offsets(mutable t: &testing::T, mutable d: &Data, tag: string,
                 let got = bit_info_dump(field)
                 let want = expected_bit_offsets[field.name]
                 if got != want {
-                    t.common.errorf("%s: field %s in %s: got info %q want %q", tag, field.name, t1.struct_name, got, want)
+                    t.errorf("%s: field %s in %s: got info %q want %q", tag, field.name, t1.struct_name, got, want)
                 }
             }
         }

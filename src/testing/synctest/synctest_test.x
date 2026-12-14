@@ -21,7 +21,7 @@ export function test_success(t: &testing::T) {
 export function test_fatal(t: &testing::T) {
     run_test(t, nil, function() {
         synctest::test(t, function(mutable t: &testing::T) {
-            t.common.fatal("fatal")
+            t.fatal("fatal")
         })
     }, "^--- FAIL: TestFatal.*\n    synctest_test.go:.* fatal\nFAIL\n$")
 }
@@ -29,7 +29,7 @@ export function test_fatal(t: &testing::T) {
 export function test_error(t: &testing::T) {
     run_test(t, nil, function() {
         synctest::test(t, function(mutable t: &testing::T) {
-            t.common.error("error")
+            t.error("error")
         })
     }, "^--- FAIL: TestError.*\n    synctest_test.go:.* error\nFAIL\n$")
 }
@@ -37,7 +37,7 @@ export function test_error(t: &testing::T) {
 export function test_verbose_error(t: &testing::T) {
     run_test(t, ["-test.v"], function() {
         synctest::test(t, function(mutable t: &testing::T) {
-            t.common.error("error")
+            t.error("error")
         })
     }, "^=== RUN   TestVerboseError\n    synctest_test.go:.* error\n--- FAIL: TestVerboseError.*\nFAIL\n$")
 }
@@ -45,7 +45,7 @@ export function test_verbose_error(t: &testing::T) {
 export function test_skip(t: &testing::T) {
     run_test(t, nil, function() {
         synctest::test(t, function(mutable t: &testing::T) {
-            t.common.skip("skip")
+            t.skip("skip")
         })
     }, "^PASS\n$")
 }
@@ -53,7 +53,7 @@ export function test_skip(t: &testing::T) {
 export function test_verbose_skip(t: &testing::T) {
     run_test(t, ["-test.v"], function() {
         synctest::test(t, function(mutable t: &testing::T) {
-            t.common.skip("skip")
+            t.skip("skip")
         })
     }, "^=== RUN   TestVerboseSkip\n    synctest_test.go:.* skip\n--- PASS: TestVerboseSkip.*\nPASS\n$")
 }
@@ -62,7 +62,7 @@ export function test_cleanup(mutable t: &testing::T) {
     let mutable done = false
     synctest::test(t, function(mutable t: &testing::T) {
         let ch = Channel<struct {}>::new()
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             ch.close()
         })
         concurrently { function() {
@@ -71,7 +71,7 @@ export function test_cleanup(mutable t: &testing::T) {
         }() }
     })
     if not done {
-        t.common.fatalf("background goroutine did not return")
+        t.fatalf("background goroutine did not return")
     }
 }
 
@@ -80,7 +80,7 @@ export function test_context(mutable t: &testing::T) {
     synctest::test(t, function(mutable t: &testing::T) {
         concurrently { function() {
             state = "waiting on context"
-            t.common.context().done().receive()
+            t.context().done().receive()
             state = "done"
         }() }
         synctest::wait()
@@ -88,7 +88,7 @@ export function test_context(mutable t: &testing::T) {
             let got = state
             let want = "waiting on context"
             if got != want {
-                t.common.fatalf("state = %q, want %q", got, want)
+                t.fatalf("state = %q, want %q", got, want)
             }
         }
     })
@@ -96,7 +96,7 @@ export function test_context(mutable t: &testing::T) {
         let got = state
         let want = "done"
         if got != want {
-            t.common.fatalf("state = %q, want %q", got, want)
+            t.fatalf("state = %q, want %q", got, want)
         }
     }
 }
@@ -138,11 +138,11 @@ function want_panic(mutable t: &testing::T, want: string) {
             {
                 let got = fmt::sprint(e)
                 if got != want {
-                    t.common.errorf("got panic message %q, want %q", got, want)
+                    t.errorf("got panic message %q, want %q", got, want)
                 }
             }
         } else {
-            t.common.errorf("got no panic, want one")
+            t.errorf("got no panic, want one")
         }
     }
 }
@@ -152,16 +152,16 @@ function run_test(mutable t: &testing::T, args: [string], f: () -> unit, pattern
         f()
         return
     }
-    t.common.helper()
+    t.helper()
     let mutable re = regexp::must_compile(pattern)
     testenv::must_have_exec(t)
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + regexp::quote_meta(t.common.name()) + "$", "-test.count=1")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + regexp::quote_meta(t.name()) + "$", "-test.count=1")
     cmd.args = cmd.args.extend(args)
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, _) = cmd.combined_output()
     if not re.match(out) {
-        t.common.errorf("got output:\n%s\nwant matching:\n%s", out, pattern)
+        t.errorf("got output:\n%s\nwant matching:\n%s", out, pattern)
     }
 }
 
@@ -171,7 +171,7 @@ export function test_now(t: &testing::T) {
             let got = time::now()
             let want = time::date(2000, time::JANUARY, 1, 0, 0, 0, 0, time::utc)
             if not got.equal(want) {
-                t.common.errorf("time.Now() = %v, want %v", got, want)
+                t.errorf("time.Now() = %v, want %v", got, want)
             }
         }
     })

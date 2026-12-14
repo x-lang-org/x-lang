@@ -178,7 +178,7 @@ function new_unmarshal_error_before_with_skipping(d: &jsontext::Decoder, t: refl
 // is positioned right after the previous token or value, which caused an error.
 function new_unmarshal_error_after(mutable d: &jsontext::Decoder, t: reflect::Type, err: Error) -> Error {
     return maybe_new_unmarshal_error(d, function() -> Error {
-        let tok_or_val = export_item.decoder(d).decode_buffer.previous_token_or_value()
+        let tok_or_val = export_item.decoder(d).previous_token_or_value()
         let mutable byte_offset = d.input_offset() - (tok_or_val.length() as int64)
         if export_item.decoder(d).struct.flags.get(jsonflags::REPORT_ERRORS_WITH_LEGACY_SEMANTICS) {
             {
@@ -209,7 +209,7 @@ function new_unmarshal_error_after_with_value(d: &jsontext::Decoder, t: reflect:
     {
         let (mutable serr, ok) = try_as<&SemanticError>(err)
         if ok and (serr.json_kind == '"' or serr.json_kind == '0') {
-            serr.json_value = (export_item.decoder(d).decode_buffer.previous_token_or_value() as jsontext::Value).clone()
+            serr.json_value = (export_item.decoder(d).previous_token_or_value() as jsontext::Value).clone()
         }
     }
     return err
@@ -265,7 +265,7 @@ function new_semantic_error_with_position(c: Coder, t: reflect::Type, prev_depth
             let mutable d = export_item.decoder(c)
             serr.action = cmp::or_else(serr.action, "unmarshal")
             (curr_depth, curr_length) = d.state.tokens.depth_length()
-            let tok_or_val = d.decode_buffer.previous_token_or_value()
+            let tok_or_val = d.previous_token_or_value()
             offset = c.input_offset() - (tok_or_val.length() as int64)
             if (prev_depth == curr_depth and prev_length == curr_length) or tok_or_val.length() == 0 {
                 offset = c.input_offset() + (export_item.decoder(c).count_next_delim_whitespace() as int64)

@@ -8,31 +8,39 @@ module ssa
 import cmd.compile.internal.types
 import fmt
 import testing
+import unsafe as _
 
+//go:linkname benchmark_copy_elim1 cmd/compile/internal/ssa.BenchmarkCopyElim1
 export function benchmark_copy_elim1(b: &testing::B) {
     benchmark_copy_elim(b, 1)
 }
 
+//go:linkname benchmark_copy_elim10 cmd/compile/internal/ssa.BenchmarkCopyElim10
 export function benchmark_copy_elim10(b: &testing::B) {
     benchmark_copy_elim(b, 10)
 }
 
+//go:linkname benchmark_copy_elim100 cmd/compile/internal/ssa.BenchmarkCopyElim100
 export function benchmark_copy_elim100(b: &testing::B) {
     benchmark_copy_elim(b, 100)
 }
 
+//go:linkname benchmark_copy_elim1000 cmd/compile/internal/ssa.BenchmarkCopyElim1000
 export function benchmark_copy_elim1000(b: &testing::B) {
     benchmark_copy_elim(b, 1000)
 }
 
+//go:linkname benchmark_copy_elim10000 cmd/compile/internal/ssa.BenchmarkCopyElim10000
 export function benchmark_copy_elim10000(b: &testing::B) {
     benchmark_copy_elim(b, 10000)
 }
 
+//go:linkname benchmark_copy_elim100000 cmd/compile/internal/ssa.BenchmarkCopyElim100000
 export function benchmark_copy_elim100000(b: &testing::B) {
     benchmark_copy_elim(b, 100000)
 }
 
+//go:linkname benchmark_copy_elim cmd/compile/internal/ssa.benchmarkCopyElim
 function benchmark_copy_elim(b: &testing::B, n: integer) {
     let mutable c = test_config(b)
     let mutable values = ([any])::with_capacity(n + 2)

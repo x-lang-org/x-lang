@@ -22,10 +22,10 @@ export function test_cgolto(mutable t: &testing::T) {
         cmd.stderr = &bytes::Buffer {}
         let (line, err) = cmd.output()
         if err != nil {
-            t.common.fatalf("%v: %v\n%s", cmd, err, cmd.stderr)
+            t.fatalf("%v: %v\n%s", cmd, err, cmd.stderr)
         }
         let out = bytes::trim_space(line) as string
-        t.common.logf("%v: %q", cmd, out)
+        t.logf("%v: %q", cmd, out)
         return out
     }
     let cc = go_env("CC")
@@ -49,12 +49,12 @@ const TEST2_MAIN = "\npackage main\n\nimport \"fmt\"\n\n/*\n#include <stdio.h>\n
 
 function test_cgolto_inner(mutable t: &testing::T, cc: string, mutable cgo_cflags: string, test: integer) {
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let write_temp_file = function(name: string, contents: string) {
         {
             let err = os::write_file(filepath::join(dir, name), contents as [byte], 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -68,18 +68,18 @@ function test_cgolto_inner(mutable t: &testing::T, cc: string, mutable cgo_cflag
             write_temp_file("main.go", TEST2_MAIN)
         }
         _ => {
-            t.common.fatalf("bad case %d", test)
+            t.fatalf("bad case %d", test)
         }
     }
     let mutable cmd = go_cmd(t, "build")
     cmd.dir = dir
     cgo_cflags += " -flto"
     cmd.env = cmd.env.appending("CGO_CFLAGS=" + cgo_cflags)
-    t.common.logf("CGO_CFLAGS=%q %v", cgo_cflags, cmd)
+    t.logf("CGO_CFLAGS=%q %v", cgo_cflags, cmd)
     let (out, err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err != nil {
-        t.common.logf("go build failed: %v", err)
+        t.logf("go build failed: %v", err)
         let no_lto = [
             "unrecognized command line option \"-flto\"",
             "unable to pass LLVM bit-code files to linker",
@@ -88,9 +88,9 @@ function test_cgolto_inner(mutable t: &testing::T, cc: string, mutable cgo_cflag
         ]
         for msg in no_lto {
             if bytes::contains(out, msg as [byte]) {
-                t.common.skipf("C compiler %v does not support LTO", cc)
+                t.skipf("C compiler %v does not support LTO", cc)
             }
         }
-        t.common.error("failed")
+        t.error("failed")
     }
 }

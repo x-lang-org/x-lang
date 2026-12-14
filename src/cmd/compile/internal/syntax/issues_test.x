@@ -19,14 +19,14 @@ export function test_issue67866(mutable t: &testing::T) {
     for src in tests {
         let i = strings::index(src, "@")
         if i < 0 {
-            t.common.errorf("%s: invalid test case (missing @)", src)
+            t.errorf("%s: invalid test case (missing @)", src)
             continue
         }
         src = src[..<i] + src[i + 1..]
         let want = COLBASE + (i as uint)
         let (f, err) = parse(nil, strings::new_reader(src), nil, nil, 0)
         if err != nil {
-            t.common.errorf("%s: %v", src, err)
+            t.errorf("%s: %v", src, err)
             continue
         }
         inspect(f, function(n: Node) -> boolean {
@@ -35,7 +35,7 @@ export function test_issue67866(mutable t: &testing::T) {
                 {
                     let got = start_pos(n).col()
                     if got != want {
-                        t.common.errorf("%s: got col = %d, want %d", src, got, want)
+                        t.errorf("%s: got col = %d, want %d", src, got, want)
                     }
                 }
             }

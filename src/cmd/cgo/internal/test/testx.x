@@ -31,7 +31,7 @@ function gc() {
     runtime::gc()
 }
 
-let mutable sum = struct { export mutex: sync::Mutex, i: integer } {}
+let mutable sum: struct { export mutex: sync::Mutex, i: integer }
 
 //export Add
 export function add(x: integer) {
@@ -51,22 +51,22 @@ function go_dummy() {
 
 function test_cthread(mutable t: &testing::T) {
     if (runtime::GOOS == "darwin" or runtime::GOOS == "ios") and runtime::GOARCH == "arm64" {
-        t.common.skip("the iOS exec wrapper is unable to properly handle the panic from Add")
+        t.skip("the iOS exec wrapper is unable to properly handle the panic from Add")
     }
     sum.i = 0
     c::do_add(10, 6)
     let want = 10 * (10 - 1) / 2 * 6
     if sum.i != want {
-        t.common.fatalf("sum=%d, want %d", sum.i, want)
+        t.fatalf("sum=%d, want %d", sum.i, want)
     }
 }
 
 // Benchmark measuring overhead from C to Go in a C thread.
 // Create a new C thread and invoke Go function repeatedly in the new C thread.
 function bench_c_go_in_cthread(mutable b: &testing::B) {
-    let n = c::call_go_in_c_thread(c::int(b.n))
+    let n = c::call_go_in_c_thread(c::int_val(b.n))
     if n as integer != b.n {
-        b.common.fatal("unmatch loop times")
+        b.fatal("unmatch loop times")
     }
 }
 
@@ -92,7 +92,7 @@ function test1328(t: &testing::T) {
     c::into_c()
 }
 
-let mutable issue1560: int32 = 0
+let mutable issue1560: int32
 
 let issue1560_ch = Channel<boolean>::new(2)
 
@@ -271,7 +271,7 @@ function test5548(mutable t: &testing::T) {
     {
         let x = c::issue5548_in_c()
         if x != 12345 {
-            t.common.errorf("issue5548_in_c = %d, want %d", x, 12345)
+            t.errorf("issue5548_in_c = %d, want %d", x, 12345)
         }
     }
 }
@@ -284,10 +284,10 @@ export function go_issue6833_func(aui: uint, aui64: uint64) -> uint64 {
 function test6833(mutable t: &testing::T) {
     let ui = 7
     let ull = 0x4000300020001000 as uint64
-    let v = c::issue6833_func(c::uint(ui), c::ulonglong(ull)) as uint64
+    let v = c::issue6833_func(c::uint_val(ui), c::ulonglong(ull)) as uint64
     let exp = (ui as uint64) + ull
     if v != exp {
-        t.common.errorf("issue6833Func() returns %x, expected %x", v, exp)
+        t.errorf("issue6833Func() returns %x, expected %x", v, exp)
     }
 }
 
@@ -305,7 +305,7 @@ function test6907_go(mutable t: &testing::T) {
     {
         let got = c::check_issue6907_c(C_STRING)
         if got != 1 {
-            t.common.errorf("C.CheckIssue6907C() == %d, want %d", got, 1)
+            t.errorf("C.CheckIssue6907C() == %d, want %d", got, 1)
         }
     }
 }
@@ -316,11 +316,11 @@ let good7665: uintptr = c::f7665 as uintptr
 
 function test7665(mutable t: &testing::T) {
     if bad7665 == nil or bad7665 as uintptr != good7665 {
-        t.common.errorf("ptrs = %p, %#x, want same non-nil pointer", bad7665, good7665)
+        t.errorf("ptrs = %p, %#x, want same non-nil pointer", bad7665, good7665)
     }
 }
 
-let mutable issue7978sync: uint32 = 0
+let mutable issue7978sync: uint32
 
 function issue7978check(mutable t: &testing::T, want_func: string, bad_func: string, depth: integer) {
     runtime::gc()
@@ -333,7 +333,7 @@ function issue7978check(mutable t: &testing::T, want_func: string, bad_func: str
                 let mutable i = 0
                 while i < depth {
                     if bad_func != "" and strings::contains(trace[1 + 2 * i], bad_func) {
-                        t.common.errorf("bad stack: found %s in the stack:\n%s", bad_func, goroutine)
+                        t.errorf("bad stack: found %s in the stack:\n%s", bad_func, goroutine)
                         return
                     }
                     if strings::contains(trace[1 + 2 * i], want_func) {
@@ -342,11 +342,11 @@ function issue7978check(mutable t: &testing::T, want_func: string, bad_func: str
                     i += 1
                 }
             }
-            t.common.errorf("bad stack: didn't find %s in the stack:\n%s", want_func, goroutine)
+            t.errorf("bad stack: didn't find %s in the stack:\n%s", want_func, goroutine)
             return
         }
     }
-    t.common.errorf("bad stack: goroutine not found. Full stack dump:\n%s", trace)
+    t.errorf("bad stack: goroutine not found. Full stack dump:\n%s", trace)
 }
 
 function issue7978wait(store: uint32, wait: uint32) {
@@ -379,7 +379,7 @@ function issue7978go() {
 
 function test7978(mutable t: &testing::T) {
     if runtime::COMPILER == "gccgo" {
-        t.common.skip("gccgo can not do stack traces of C code")
+        t.skip("gccgo can not do stack traces of C code")
     }
     debug::set_traceback("2")
     issue7978sync = 0
@@ -395,7 +395,7 @@ function test7978(mutable t: &testing::T) {
     atomic::store_uint32(&issue7978sync, 8)
 }
 
-let mutable issue8331_var: c::Issue8331 = any::zero()
+let mutable issue8331_var: c::Issue8331
 
 //export Test8945
 export function test8945() {
@@ -451,7 +451,7 @@ function test49633(mutable t: &testing::T) {
     defer h.delete()
     c::cfunc49633((&h) as unsafe::Pointer)
     if v.msg != "hello" {
-        t.common.errorf("msg = %q, want 'hello'", v.msg)
+        t.errorf("msg = %q, want 'hello'", v.msg)
     }
 }
 
@@ -479,7 +479,7 @@ function dit_callback() -> uint8 {
     return 0
 }
 
-let mutable callback_in_init_var: integer = 0
+let mutable callback_in_init_var: integer
 
 function init() {
     c::callback_in_init_c()

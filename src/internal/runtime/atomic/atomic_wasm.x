@@ -21,24 +21,28 @@ export function loadp(ptr: unsafe::Pointer) -> unsafe::Pointer {
     return *(ptr as &unsafe::Pointer)
 }
 
+//go:linkname load_acq internal/runtime/atomic.LoadAcq
 //go:nosplit
 //go:noinline
 export function load_acq(ptr: &uint32) -> uint32 {
     return *ptr
 }
 
+//go:linkname load_acq64 internal/runtime/atomic.LoadAcq64
 //go:nosplit
 //go:noinline
 export function load_acq64(ptr: &uint64) -> uint64 {
     return *ptr
 }
 
+//go:linkname load_acquintptr internal/runtime/atomic.LoadAcquintptr
 //go:nosplit
 //go:noinline
 export function load_acquintptr(ptr: &uintptr) -> uintptr {
     return *ptr
 }
 
+//go:linkname load8 internal/runtime/atomic.Load8
 //go:nosplit
 //go:noinline
 export function load8(ptr: &uint8) -> uint8 {
@@ -83,6 +87,7 @@ export function xchg(mutable ptr: &uint32, new: uint32) -> uint32 {
     return old
 }
 
+//go:linkname xchg8 internal/runtime/atomic.Xchg8
 //go:nosplit
 export function xchg8(addr: &uint8, v: uint8) -> uint8 {
     return go_xchg8(addr, v)
@@ -96,6 +101,7 @@ export function xchg64(mutable ptr: &uint64, new: uint64) -> uint64 {
     return old
 }
 
+//go:linkname xchgint32 internal/runtime/atomic.Xchgint32
 //go:nosplit
 //go:noinline
 export function xchgint32(mutable ptr: &int32, new: int32) -> int32 {
@@ -104,6 +110,7 @@ export function xchgint32(mutable ptr: &int32, new: int32) -> int32 {
     return old
 }
 
+//go:linkname xchgint64 internal/runtime/atomic.Xchgint64
 //go:nosplit
 //go:noinline
 export function xchgint64(mutable ptr: &int64, new: int64) -> int64 {
@@ -120,24 +127,28 @@ export function xchguintptr(mutable ptr: &uintptr, new: uintptr) -> uintptr {
     return old
 }
 
+//go:linkname and8 internal/runtime/atomic.And8
 //go:nosplit
 //go:noinline
 export function and8(mutable ptr: &uint8, val: uint8) {
     *ptr = *ptr & val
 }
 
+//go:linkname or8 internal/runtime/atomic.Or8
 //go:nosplit
 //go:noinline
 export function or8(mutable ptr: &uint8, val: uint8) {
     *ptr = *ptr | val
 }
 
+//go:linkname and_also internal/runtime/atomic.And
 //go:nosplit
 //go:noinline
 export function and_also(mutable ptr: &uint32, val: uint32) {
     *ptr = *ptr & val
 }
 
+//go:linkname or_else internal/runtime/atomic.Or
 //go:nosplit
 //go:noinline
 export function or_else(mutable ptr: &uint32, val: uint32) {
@@ -160,24 +171,28 @@ export function store(mutable ptr: &uint32, val: uint32) {
     *ptr = val
 }
 
+//go:linkname store_rel internal/runtime/atomic.StoreRel
 //go:nosplit
 //go:noinline
 export function store_rel(mutable ptr: &uint32, val: uint32) {
     *ptr = val
 }
 
+//go:linkname store_rel64 internal/runtime/atomic.StoreRel64
 //go:nosplit
 //go:noinline
 export function store_rel64(mutable ptr: &uint64, val: uint64) {
     *ptr = val
 }
 
+//go:linkname store_reluintptr internal/runtime/atomic.StoreReluintptr
 //go:nosplit
 //go:noinline
 export function store_reluintptr(mutable ptr: &uintptr, val: uintptr) {
     *ptr = val
 }
 
+//go:linkname store8 internal/runtime/atomic.Store8
 //go:nosplit
 //go:noinline
 export function store8(mutable ptr: &uint8, val: uint8) {
@@ -190,6 +205,7 @@ export function store64(mutable ptr: &uint64, val: uint64) {
     *ptr = val
 }
 
+//go:linkname storep_no_wb internal/runtime/atomic.StorepNoWB
 // storep_no_wb performs *ptr = val atomically and without a write
 // barrier.
 // NO go:noescape annotation; see atomic_pointer.go.
@@ -225,6 +241,7 @@ export function cas(mutable ptr: &uint32, old: uint32, new: uint32) -> boolean {
     return false
 }
 
+//go:linkname casp1 internal/runtime/atomic.Casp1
 //go:nosplit
 //go:noinline
 export function casp1(mutable ptr: &unsafe::Pointer, old: unsafe::Pointer, new: unsafe::Pointer) -> boolean {
@@ -245,6 +262,7 @@ export function casuintptr(mutable ptr: &uintptr, old: uintptr, new: uintptr) ->
     return false
 }
 
+//go:linkname cas_rel internal/runtime/atomic.CasRel
 //go:nosplit
 //go:noinline
 export function cas_rel(mutable ptr: &uint32, old: uint32, new: uint32) -> boolean {
@@ -255,12 +273,14 @@ export function cas_rel(mutable ptr: &uint32, old: uint32, new: uint32) -> boole
     return false
 }
 
+//go:linkname storeint32 internal/runtime/atomic.Storeint32
 //go:nosplit
 //go:noinline
 export function storeint32(mutable ptr: &int32, new: int32) {
     *ptr = new
 }
 
+//go:linkname storeint64 internal/runtime/atomic.Storeint64
 //go:nosplit
 //go:noinline
 export function storeint64(mutable ptr: &int64, new: int64) {
@@ -279,24 +299,28 @@ export function loaduintptr(ptr: &uintptr) -> uintptr {
     return *ptr
 }
 
+//go:linkname loaduint internal/runtime/atomic.Loaduint
 //go:nosplit
 //go:noinline
 export function loaduint(ptr: &uint) -> uint {
     return *ptr
 }
 
+//go:linkname loadint32 internal/runtime/atomic.Loadint32
 //go:nosplit
 //go:noinline
 export function loadint32(ptr: &int32) -> int32 {
     return *ptr
 }
 
+//go:linkname loadint64 internal/runtime/atomic.Loadint64
 //go:nosplit
 //go:noinline
 export function loadint64(ptr: &int64) -> int64 {
     return *ptr
 }
 
+//go:linkname xaddint32 internal/runtime/atomic.Xaddint32
 //go:nosplit
 //go:noinline
 export function xaddint32(mutable ptr: &int32, delta: int32) -> int32 {
@@ -305,6 +329,7 @@ export function xaddint32(mutable ptr: &int32, delta: int32) -> int32 {
     return new
 }
 
+//go:linkname xaddint64 internal/runtime/atomic.Xaddint64
 //go:nosplit
 //go:noinline
 export function xaddint64(mutable ptr: &int64, delta: int64) -> int64 {

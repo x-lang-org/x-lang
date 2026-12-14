@@ -726,73 +726,76 @@ function (mutable p: &Pp).print_arg(mutable arg: any, verb: character) {
             return
         }
     }
-    when arg is {
-        boolean as f => {
-            p.fmt_bool(arg, reflect::Value {}, f, verb)
-        }
-        float32 as f => {
-            p.fmt_float(arg, reflect::Value {}, f as float, 32, verb)
-        }
-        float as f => {
-            p.fmt_float(arg, reflect::Value {}, f, 64, verb)
-        }
-        complex32 as f => {
-            p.fmt_complex(arg, reflect::Value {}, f as complex64, 64, verb)
-        }
-        complex64 as f => {
-            p.fmt_complex(arg, reflect::Value {}, f, 128, verb)
-        }
-        integer as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
-        }
-        int8 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
-        }
-        int16 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
-        }
-        int32 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
-        }
-        int64 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
-        }
-        uint as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
-        }
-        uint8 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
-        }
-        uint16 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
-        }
-        uint32 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
-        }
-        uint64 as f => {
-            p.fmt_integer(arg, reflect::Value {}, f, UNSIGNED, verb)
-        }
-        uintptr as f => {
-            p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
-        }
-        string as f => {
-            p.fmt_string(arg, reflect::Value {}, f, verb)
-        }
-        [byte] as f => {
-            p.fmt_bytes(f, verb, "[]byte")
-        }
-        reflect::Value as f => {
-            if f.is_valid() and f.can_interface() {
-                arg = f.interface()
-                if p.handle_methods(arg, reflect::Value {}, verb) {
-                    return
-                }
+    {
+        let f = arg
+        when f is {
+            boolean as f => {
+                p.fmt_bool(arg, reflect::Value {}, f, verb)
             }
-            p.print_value(f, verb, 0)
-        }
-        _ => {
-            if not p.handle_methods(arg, reflect::Value {}, verb) {
-                p.print_value(reflect::value_of(f), verb, 0)
+            float32 as f => {
+                p.fmt_float(arg, reflect::Value {}, f as float, 32, verb)
+            }
+            float as f => {
+                p.fmt_float(arg, reflect::Value {}, f, 64, verb)
+            }
+            complex32 as f => {
+                p.fmt_complex(arg, reflect::Value {}, f as complex64, 64, verb)
+            }
+            complex64 as f => {
+                p.fmt_complex(arg, reflect::Value {}, f, 128, verb)
+            }
+            integer as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
+            }
+            int8 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
+            }
+            int16 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
+            }
+            int32 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
+            }
+            int64 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, SIGNED, verb)
+            }
+            uint as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
+            }
+            uint8 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
+            }
+            uint16 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
+            }
+            uint32 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
+            }
+            uint64 as f => {
+                p.fmt_integer(arg, reflect::Value {}, f, UNSIGNED, verb)
+            }
+            uintptr as f => {
+                p.fmt_integer(arg, reflect::Value {}, f as uint64, UNSIGNED, verb)
+            }
+            string as f => {
+                p.fmt_string(arg, reflect::Value {}, f, verb)
+            }
+            [byte] as f => {
+                p.fmt_bytes(f, verb, "[]byte")
+            }
+            reflect::Value as f => {
+                if f.is_valid() and f.can_interface() {
+                    arg = f.interface()
+                    if p.handle_methods(arg, reflect::Value {}, verb) {
+                        return
+                    }
+                }
+                p.print_value(f, verb, 0)
+            }
+            _ => {
+                if not p.handle_methods(arg, reflect::Value {}, verb) {
+                    p.print_value(reflect::value_of(f), verb, 0)
+                }
             }
         }
     }

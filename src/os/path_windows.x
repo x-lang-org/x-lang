@@ -8,16 +8,19 @@ module os
 import internal.filepathlite
 import internal.syscall.windows
 import syscall
+import unsafe as _
 
 export const PATH_SEPARATOR = '\\'
 
 export const PATH_LIST_SEPARATOR = ';'
 
+//go:linkname is_path_separator os.IsPathSeparator
 // is_path_separator reports whether c is a directory separator character.
 export function is_path_separator(c: uint8) -> boolean {
     return c == '\\' or c == '/'
 }
 
+//go:linkname split_path os.splitPath
 // split_path returns the base name and parent directory.
 function split_path(mutable path: string) -> (string, string) {
     if path == "" {
@@ -70,6 +73,7 @@ function dirname(path: string) -> string {
     return vol + dir
 }
 
+//go:linkname fix_long_path os.fixLongPath
 // fix_long_path returns the extended-length (\\?\-prefixed) form of
 // path when needed, in order to avoid the default 260 character file
 // path limit imposed by Windows. If the path is short enough or already
@@ -85,6 +89,7 @@ function fix_long_path(path: string) -> string {
     return add_extended_prefix(path)
 }
 
+//go:linkname add_extended_prefix os.addExtendedPrefix
 // add_extended_prefix adds the extended path prefix (\\?\) to path.
 function add_extended_prefix(path: string) -> string {
     if path.length() >= 4 {

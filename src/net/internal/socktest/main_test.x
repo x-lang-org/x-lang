@@ -12,7 +12,7 @@ import sync
 import syscall
 import testing
 
-let mutable sw = socktest::Switch {}
+let mutable sw: socktest::Switch
 
 export function test_main(mutable m: &testing::M) {
     install_test_hooks()

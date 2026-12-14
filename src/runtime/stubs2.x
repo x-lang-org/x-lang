@@ -35,6 +35,7 @@ extern function open(name: &byte, mode: int32, perm: int32) -> int32
 // return value is only set on linux to be used in osinit().
 extern function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) -> int32
 
+//go:linkname exit_thread runtime.exitThread
 // exit_thread terminates the current thread, writing *wait = freeMStack when
 // the stack is safe to reclaim.
 //go:noescape

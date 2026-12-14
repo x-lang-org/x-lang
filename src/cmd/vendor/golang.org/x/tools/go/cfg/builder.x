@@ -20,93 +20,96 @@ struct Builder {
 function (mutable b: &Builder).stmt(mutable s: ast::Stmt) {
     let mutable label: &Lblock = nil
     label 'start:
-    when s is {
-        &ast::BadStmt | &ast::SendStmt | &ast::IncDecStmt | &ast::GoStmt | &ast::EmptyStmt | &ast::AssignStmt as s => {
-            b.add(s)
-        }
-        &ast::DeferStmt as s => {
-            b.add(s)
-            b.current.returns = true
-        }
-        &ast::ExprStmt as s => {
-            b.add(s)
-            {
-                let (call, ok) = try_as<&ast::CallExpr>(s.x)
-                if ok and not b.may_return(call) {
-                    b.current = b.new_block(KIND_UNREACHABLE, s)
+    {
+        let s = s
+        when s is {
+            &ast::BadStmt | &ast::SendStmt | &ast::IncDecStmt | &ast::GoStmt | &ast::EmptyStmt | &ast::AssignStmt as s => {
+                b.add(s)
+            }
+            &ast::DeferStmt as s => {
+                b.add(s)
+                b.current.returns = true
+            }
+            &ast::ExprStmt as s => {
+                b.add(s)
+                {
+                    let (call, ok) = try_as<&ast::CallExpr>(s.x)
+                    if ok and not b.may_return(call) {
+                        b.current = b.new_block(KIND_UNREACHABLE, s)
+                    }
                 }
             }
-        }
-        &ast::DeclStmt as s => {
-            let d = assert_as<&ast::GenDecl>(s.decl)
-            if d.tok == token::VAR {
-                for spec in d.specs {
-                    {
-                        let (spec, ok) = try_as<&ast::ValueSpec>(spec)
-                        if ok {
-                            b.add(spec)
+            &ast::DeclStmt as s => {
+                let d = assert_as<&ast::GenDecl>(s.decl)
+                if d.tok == token::VAR {
+                    for spec in d.specs {
+                        {
+                            let (spec, ok) = try_as<&ast::ValueSpec>(spec)
+                            if ok {
+                                b.add(spec)
+                            }
                         }
                     }
                 }
             }
-        }
-        &ast::LabeledStmt as s => {
-            label = b.labeled_block(s.label, s)
-            b.jump(label.goto)
-            b.current = label.goto
-            s = s.stmt
-            jump 'start
-        }
-        &ast::ReturnStmt as s => {
-            b.current.returns = true
-            b.add(s)
-            b.current = b.new_block(KIND_UNREACHABLE, s)
-        }
-        &ast::BranchStmt as s => {
-            b.branch_stmt(s)
-        }
-        &ast::BlockStmt as s => {
-            b.stmt_list(s.list)
-        }
-        &ast::IfStmt as s => {
-            if s.init != nil {
-                b.stmt(s.init)
+            &ast::LabeledStmt as s => {
+                label = b.labeled_block(s.label, s)
+                b.jump(label.goto)
+                b.current = label.goto
+                s = s.stmt
+                jump 'start
             }
-            let then = b.new_block(KIND_IF_THEN, s)
-            let done = b.new_block(KIND_IF_DONE, s)
-            let mutable else_branch = done
-            if s.else != nil {
-                else_branch = b.new_block(KIND_IF_ELSE, s)
+            &ast::ReturnStmt as s => {
+                b.current.returns = true
+                b.add(s)
+                b.current = b.new_block(KIND_UNREACHABLE, s)
             }
-            b.add(s.cond)
-            b.ifelse(then, else_branch)
-            b.current = then
-            b.stmt(s.body)
-            b.jump(done)
-            if s.else != nil {
-                b.current = else_branch
-                b.stmt(s.else)
+            &ast::BranchStmt as s => {
+                b.branch_stmt(s)
+            }
+            &ast::BlockStmt as s => {
+                b.stmt_list(s.list)
+            }
+            &ast::IfStmt as s => {
+                if s.init != nil {
+                    b.stmt(s.init)
+                }
+                let then = b.new_block(KIND_IF_THEN, s)
+                let done = b.new_block(KIND_IF_DONE, s)
+                let mutable else_branch = done
+                if s.else != nil {
+                    else_branch = b.new_block(KIND_IF_ELSE, s)
+                }
+                b.add(s.cond)
+                b.ifelse(then, else_branch)
+                b.current = then
+                b.stmt(s.body)
                 b.jump(done)
+                if s.else != nil {
+                    b.current = else_branch
+                    b.stmt(s.else)
+                    b.jump(done)
+                }
+                b.current = done
             }
-            b.current = done
-        }
-        &ast::SwitchStmt as s => {
-            b.switch_stmt(s, label)
-        }
-        &ast::TypeSwitchStmt as s => {
-            b.type_switch_stmt(s, label)
-        }
-        &ast::SelectStmt as s => {
-            b.select_stmt(s, label)
-        }
-        &ast::ForStmt as s => {
-            b.for_stmt(s, label)
-        }
-        &ast::RangeStmt as s => {
-            b.range_stmt(s, label)
-        }
-        _ => {
-            panic(fmt::sprintf("unexpected statement kind: %T", s))
+            &ast::SwitchStmt as s => {
+                b.switch_stmt(s, label)
+            }
+            &ast::TypeSwitchStmt as s => {
+                b.type_switch_stmt(s, label)
+            }
+            &ast::SelectStmt as s => {
+                b.select_stmt(s, label)
+            }
+            &ast::ForStmt as s => {
+                b.for_stmt(s, label)
+            }
+            &ast::RangeStmt as s => {
+                b.range_stmt(s, label)
+            }
+            _ => {
+                panic(fmt::sprintf("unexpected statement kind: %T", s))
+            }
         }
     }
 }

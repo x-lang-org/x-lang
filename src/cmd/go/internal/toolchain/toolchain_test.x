@@ -12,11 +12,11 @@ export function test_newer_toolchain(mutable t: &testing::T) {
     for tt in newer_toolchain_tests {
         let (out, err) = newer_toolchain_inner(tt.need, tt.list)
         if (err != nil) != (out == "") {
-            t.common.errorf("newerToolchain(%v, %v) = %v, %v, want error", tt.need, tt.list, out, err)
+            t.errorf("newerToolchain(%v, %v) = %v, %v, want error", tt.need, tt.list, out, err)
             continue
         }
         if out != tt.out {
-            t.common.errorf("newerToolchain(%v, %v) = %v, %v want %v, nil", tt.need, tt.list, out, err, tt.out)
+            t.errorf("newerToolchain(%v, %v) = %v, %v want %v, nil", tt.need, tt.list, out, err, tt.out)
         }
     }
 }

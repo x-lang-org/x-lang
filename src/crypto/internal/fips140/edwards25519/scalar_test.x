@@ -23,7 +23,7 @@ function quick_check_config(slow_scale: integer) -> &quick::Config {
     return cfg
 }
 
-let sc_one_bytes: [byte; 32] = [1]
+let sc_one_bytes = ([byte; 32]) { 1 }
 
 let mutable sc_one
 
@@ -70,7 +70,7 @@ export function test_scalar_generate(mutable t: &testing::T) {
     {
         let err = quick::check(f, quick_check_config(1024))
         if err != nil {
-            t.common.errorf("generated unreduced scalar: %v", err)
+            t.errorf("generated unreduced scalar: %v", err)
         }
     }
 }
@@ -90,7 +90,7 @@ export function test_scalar_set_canonical_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(f1, quick_check_config(1024))
         if err != nil {
-            t.common.errorf("failed bytes->scalar->bytes round-trip: %v", err)
+            t.errorf("failed bytes->scalar->bytes round-trip: %v", err)
         }
     }
     let f2 = function(mutable sc1: Scalar, mutable sc2: Scalar) -> boolean {
@@ -105,20 +105,20 @@ export function test_scalar_set_canonical_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(f2, quick_check_config(1024))
         if err != nil {
-            t.common.errorf("failed scalar->bytes->scalar round-trip: %v", err)
+            t.errorf("failed scalar->bytes->scalar round-trip: %v", err)
         }
     }
     let expect_reject = function(b: [byte]) {
-        t.common.helper()
+        t.helper()
         let mutable s = sc_one
         {
             let (out, err) = s.set_canonical_bytes(b[..])
             if err == nil {
-                t.common.errorf("SetCanonicalBytes worked on a non-canonical value")
+                t.errorf("SetCanonicalBytes worked on a non-canonical value")
             } else if s != sc_one {
-                t.common.errorf("SetCanonicalBytes modified its receiver")
+                t.errorf("SetCanonicalBytes modified its receiver")
             } else if out != nil {
-                t.common.errorf("SetCanonicalBytes did not return nil with an error")
+                t.errorf("SetCanonicalBytes did not return nil with an error")
             }
         }
     }
@@ -149,7 +149,7 @@ export function test_scalar_set_uniform_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(f, quick_check_config(1024))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -162,7 +162,7 @@ export function test_scalar_set_bytes_with_clamping(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(p.bytes())
         if got != want {
-            t.common.errorf("random: got %q, want %q", got, want)
+            t.errorf("random: got %q, want %q", got, want)
         }
     }
     let zero = "0000000000000000000000000000000000000000000000000000000000000000"
@@ -172,7 +172,7 @@ export function test_scalar_set_bytes_with_clamping(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(p.bytes())
         if got != want {
-            t.common.errorf("zero: got %q, want %q", got, want)
+            t.errorf("zero: got %q, want %q", got, want)
         }
     }
     let one = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
@@ -182,7 +182,7 @@ export function test_scalar_set_bytes_with_clamping(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(p.bytes())
         if got != want {
-            t.common.errorf("one: got %q, want %q", got, want)
+            t.errorf("one: got %q, want %q", got, want)
         }
     }
 }
@@ -212,7 +212,7 @@ export function test_scalar_multiply_distributes_over_add(mutable t: &testing::T
     {
         let err = quick::check(multiply_distributes_over_add, quick_check_config(1024))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -229,7 +229,7 @@ export function test_scalar_add_like_sub_neg(mutable t: &testing::T) {
     {
         let err = quick::check(add_like_sub_neg, quick_check_config(1024))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -240,23 +240,13 @@ export function test_scalar_non_adjacent_form(mutable t: &testing::T) {
         0x4d, 0xa7, 0x58, 0xaa, 0x1b, 0x88, 0xe0, 0x40, 0xd1, 0x58, 0x9e, 0x7b, 0x7f, 0x23, 0x76,
         0xef, 0x09
     ])
-    let expected_naf: [int8; 256] = [
-        0, 13, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, -9, 0, 0, 0, 0, -11, 0, 0, 0, 0, 3, 0, 0,
-        0, 0, 1, 0, 0, 0, 0, 9, 0, 0, 0, 0, -5, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 11, 0, 0, 0, 0,
-        11, 0, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
-        0, -1, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, -15, 0, 0, 0, 0, -7, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 5,
-        0, 0, 0, 0, 13, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, -11, 0, 0, 0, 0, -7, 0, 0, 0, 0, -13, 0, 0,
-        0, 0, 11, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, -15, 0, 0, 0, 0, 1, 0, 0, 0, 0,
-        7, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 15,
-        0, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, -15, 0,
-        0, 0, 0, 0, 15, 0, 0, 0, 0, 15, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0
-    ]
+    let expected_naf = ([int8; 256]) { 0, 13, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, -9, 0, 0, 0, 0, -11, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 0, 0, 0, 0, 9, 0, 0, 0, 0, -5, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 11, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, -15, 0, 0, 0, 0, -7, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, -11, 0, 0, 0, 0, -7, 0, 0, 0, 0, -13, 0, 0, 0, 0, 11, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, -15, 0, 0, 0, 0, 1, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, -15, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 15, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0 }
     let s_naf = s.non_adjacent_form(5)
     {
         let mutable i = 0
         while i < 256 {
             if expected_naf[i] != s_naf[i] {
-                t.common.errorf("Wrong digit at position %d, got %d, expected %d", i, s_naf[i], expected_naf[i])
+                t.errorf("Wrong digit at position %d, got %d, expected %d", i, s_naf[i], expected_naf[i])
             }
             i += 1
         }
@@ -277,9 +267,9 @@ export function (NotZeroScalar).generate(rand: &mathrand::Rand, size: integer) -
 
 export function test_scalar_equal(mutable t: &testing::T) {
     if sc_one.equal(sc_minus_one) == 1 {
-        t.common.errorf("scOne.Equal(&scMinusOne) is true")
+        t.errorf("scOne.Equal(&scMinusOne) is true")
     }
     if sc_minus_one.equal(sc_minus_one) == 0 {
-        t.common.errorf("scMinusOne.Equal(&scMinusOne) is false")
+        t.errorf("scMinusOne.Equal(&scMinusOne) is false")
     }
 }

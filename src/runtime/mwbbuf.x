@@ -39,7 +39,7 @@ const TEST_SMALL_BUF = false
 struct WbBuf {
     next: uintptr,
     end: uintptr,
-    buf: [uintptr; 512],
+    buf: [uintptr; WB_BUF_ENTRIES],
 }
 
 // WB_BUF_ENTRIES is the maximum number of pointers that can be
@@ -119,6 +119,7 @@ function (mutable b: &WbBuf).get2() -> &[uintptr; 2] {
     return p
 }
 
+//go:linkname wb_buf_flush runtime.wbBufFlush
 // wb_buf_flush flushes the current P's write barrier buffer to the GC
 // workbufs.
 // This must not have write barriers because it is part of the write
@@ -140,6 +141,7 @@ function wb_buf_flush() {
     })
 }
 
+//go:linkname wb_buf_flush1 runtime.wbBufFlush1
 // wb_buf_flush1 flushes p's write barrier buffer to the GC work queue.
 // This must not have write barriers because it is part of the write
 // barrier implementation, so this may lead to infinite loops or

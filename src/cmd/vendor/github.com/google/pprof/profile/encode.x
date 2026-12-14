@@ -300,10 +300,10 @@ function (mutable p: &Profile).post_decode() -> Error {
                     let num_values = num_labels[key]
                     let mutable units = num_units[key]
                     if l.unit_x != 0 {
-                        let mutable unit: string = ""
-                        (unit, err) = get_string(p.string_table, &l.unit_x, err)
+                        let mutable unit_val: string = ""
+                        (unit_val, err) = get_string(p.string_table, &l.unit_x, err)
                         units = pad_string_array(units, num_values.length())
-                        num_units[key] = units.appending(unit)
+                        num_units[key] = units.appending(unit_val)
                     }
                     num_labels[key] = num_labels[key].appending(l.num_x)
                 }

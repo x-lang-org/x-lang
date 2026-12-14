@@ -26,7 +26,7 @@ export function benchmark_decode(b: &testing::B) {
         let mutable compressed = &bytes::Buffer {}
         let (mutable w, err) = new_writer(compressed, level)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         {
             let mutable i = 0
@@ -61,10 +61,10 @@ function do_bench(mutable b: &testing::B, f: (&testing::B, [byte], integer, inte
     for suite in suites {
         let (buf, err) = os::read_file(suite.file)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         if buf.length() == 0 {
-            b.common.fatalf("test file %q has no data", suite.file)
+            b.fatalf("test file %q has no data", suite.file)
         }
         for l in level_tests {
             for s in sizes {

@@ -95,18 +95,18 @@ let dump_tests: [DumpTest] = [DumpTest { req: &http::Request {
 }, no_body: true, want_dump: "GET / HTTP/1.1\r\n" + "Host: example.com\r\n" + "Connection: close\r\n\r\n" }]
 
 export function test_dump_request(mutable t: &testing::T) {
-    let mutable dump_tests = dump_tests[..]
+    let mutable dump_tests_1 = dump_tests[..]
     {
         let mutable i = 0
         while i < 10 {
-            dump_tests = dump_tests.appending(DumpTest { req: must_new_request("GET", "", nil), must_error: true })
+            dump_tests_1 = dump_tests_1.appending(DumpTest { req: must_new_request("GET", "", nil), must_error: true })
             i += 1
         }
     }
     let numg0 = runtime::num_goroutine()
-    for (i, tt) in dump_tests {
+    for (i, tt) in dump_tests_1 {
         if (tt.req != nil and tt.get_req != nil) or (tt.req == nil and tt.get_req == nil) {
-            t.common.errorf("#%d: either .Req(%p) or .GetReq(%p) can be set/nil but not both", i, tt.req, tt.get_req)
+            t.errorf("#%d: either .Req(%p) or .GetReq(%p) can be set/nil but not both", i, tt.req, tt.get_req)
             continue
         }
         let fresh_req = function(ti: DumpTest) -> &http::Request {
@@ -128,7 +128,7 @@ export function test_dump_request(mutable t: &testing::T) {
                     req.body = b()
                 }
                 _ => {
-                    t.common.fatalf("Test %d: unsupported Body of %T", i, ti.body)
+                    t.fatalf("Test %d: unsupported Body of %T", i, ti.body)
                 }
             }
             return req
@@ -137,11 +137,11 @@ export function test_dump_request(mutable t: &testing::T) {
             let req = fresh_req(tt)
             let (dump, err) = dump_request(req, not tt.no_body)
             if err != nil {
-                t.common.errorf("DumpRequest #%d: %s\nWantDump:\n%s", i, err, tt.want_dump)
+                t.errorf("DumpRequest #%d: %s\nWantDump:\n%s", i, err, tt.want_dump)
                 continue
             }
             if dump as string != tt.want_dump {
-                t.common.errorf("DumpRequest %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_dump, dump as string)
+                t.errorf("DumpRequest %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_dump, dump as string)
                 continue
             }
         }
@@ -149,7 +149,7 @@ export function test_dump_request(mutable t: &testing::T) {
             let req = fresh_req(tt)
             let (_, err) = dump_request_out(req, not tt.no_body)
             if err == nil {
-                t.common.errorf("DumpRequestOut #%d: expected an error, got nil", i)
+                t.errorf("DumpRequestOut #%d: expected an error, got nil", i)
             }
             continue
         }
@@ -157,11 +157,11 @@ export function test_dump_request(mutable t: &testing::T) {
             let req = fresh_req(tt)
             let (dump, err) = dump_request_out(req, not tt.no_body)
             if err != nil {
-                t.common.errorf("DumpRequestOut #%d: %s", i, err)
+                t.errorf("DumpRequestOut #%d: %s", i, err)
                 continue
             }
             if dump as string != tt.want_dump_out {
-                t.common.errorf("DumpRequestOut %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_dump_out, dump as string)
+                t.errorf("DumpRequestOut %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_dump_out, dump as string)
                 continue
             }
         }
@@ -179,7 +179,7 @@ export function test_dump_request(mutable t: &testing::T) {
     }
     let mutable buf = ([byte])::with_length(4096)
     buf = buf[..<runtime::stack(buf, true)]
-    t.common.errorf("Unexpectedly large number of new goroutines: %d new: %s", dg, buf)
+    t.errorf("Unexpectedly large number of new goroutines: %d new: %s", dg, buf)
 }
 
 // deadline returns the time which is needed before t.Deadline()
@@ -269,14 +269,14 @@ export function test_dump_response(mutable t: &testing::T) {
     for (i, tt) in dump_res_tests {
         let (gotb, err) = dump_response(tt.res, tt.body)
         if err != nil {
-            t.common.errorf("%d. DumpResponse = %v", i, err)
+            t.errorf("%d. DumpResponse = %v", i, err)
             continue
         }
         let mutable got = gotb as string
         got = strings::trim_space(got)
         got = strings::replace_all(got, "\r", "")
         if got != tt.want {
-            t.common.errorf("%d.\nDumpResponse got:\n%s\n\nWant:\n%s\n", i, got, tt.want)
+            t.errorf("%d.\nDumpResponse got:\n%s\n\nWant:\n%s\n", i, got, tt.want)
         }
     }
 }
@@ -304,7 +304,7 @@ export function test_dump_request_out_issue38352(mutable t: &testing::T) {
             let r = bytes::new_buffer(([byte])::with_length(10000))
             let (req, mutable err) = http::new_request_with_context(ctx, http::METHOD_POST, "http://example.com", r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let out = Channel<Error>::new()
             concurrently { function() {
@@ -318,7 +318,7 @@ export function test_dump_request_out_issue38352(mutable t: &testing::T) {
                     let mutable b = &strings::Builder {}
                     fmt::fprintf(b, "deadlock detected on iteration %d after %s with delay: %v\n", i, timeout, delay)
                     pprof::lookup("goroutine").write_to(b, 1)
-                    t.common.fatal(b.string())
+                    t.fatal(b.string())
                 }
             }
             i += 1

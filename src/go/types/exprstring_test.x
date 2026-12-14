@@ -40,13 +40,13 @@ export function test_expr_string(mutable t: &testing::T) {
     for test in test_exprs {
         let (x, err) = parser::parse_expr(test.src)
         if err != nil {
-            t.common.errorf("%s: %s", test.src, err)
+            t.errorf("%s: %s", test.src, err)
             continue
         }
         {
             let got = expr_string(x)
             if got != test.str {
-                t.common.errorf("%s: got %s, want %s", test.src, got, test.str)
+                t.errorf("%s: got %s, want %s", test.src, got, test.str)
             }
         }
     }

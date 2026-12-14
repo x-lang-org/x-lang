@@ -23,7 +23,7 @@ function split_list_inner(path: string) -> [string] {
     if path == "" {
         return []
     }
-    let mutable list = []
+    let mutable list: [string] = []
     let mutable start = 0
     let mutable quo = false
     {

@@ -12,7 +12,7 @@ import log
 import os
 import strings
 
-let mutable gooses: [string] = nil
+let mutable gooses: [string]
 
 function main() {
     let (data, err) = os::read_file("../../internal/syslist/syslist.go")

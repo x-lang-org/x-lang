@@ -9,7 +9,7 @@ module x86
 // Max obj.Prog.RestArgs.length() can be inferred from this to be 4.
 const ARG_LIST_MAX: integer = 6
 
-type ArgList = [uint8; 6]
+type ArgList = [uint8; ARG_LIST_MAX]
 
 struct Ytab {
     zcase: uint8,

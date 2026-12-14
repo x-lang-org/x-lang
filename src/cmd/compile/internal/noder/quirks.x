@@ -15,60 +15,63 @@ import cmd.compile.internal.syntax
 // generation logic that assigns variables to their appropriate scope.
 function type_expr_end_pos(mutable expr0: syntax::Expr) -> syntax::Pos {
     loop {
-        when expr0 is {
-            &syntax::Name as expr => {
-                return expr.expr.node.pos()
-            }
-            &syntax::SelectorExpr as expr => {
-                return expr.x.pos()
-            }
-            &syntax::ParenExpr as expr => {
-                expr0 = expr.x
-            }
-            &syntax::Operation as expr => {
-                assert(expr.op == syntax::MUL)
-                assert(expr.y == nil)
-                expr0 = expr.x
-            }
-            &syntax::ArrayType as expr => {
-                expr0 = expr.elem
-            }
-            &syntax::ChanType as expr => {
-                expr0 = expr.elem
-            }
-            &syntax::DotsType as expr => {
-                expr0 = expr.elem
-            }
-            &syntax::MapType as expr => {
-                expr0 = expr.value
-            }
-            &syntax::SliceType as expr => {
-                expr0 = expr.elem
-            }
-            &syntax::StructType as expr => {
-                return expr.expr.node.pos()
-            }
-            &syntax::InterfaceType as expr => {
-                expr0 = last_field_type(expr.method_list)
-                if expr0 == nil {
-                    return expr.expr.node.pos()
+        {
+            let expr = expr0
+            when expr is {
+                &syntax::Name as expr => {
+                    return expr.pos()
                 }
-            }
-            &syntax::FuncType as expr => {
-                expr0 = last_field_type(expr.result_list)
-                if expr0 == nil {
-                    expr0 = last_field_type(expr.param_list)
+                &syntax::SelectorExpr as expr => {
+                    return expr.x.pos()
+                }
+                &syntax::ParenExpr as expr => {
+                    expr0 = expr.x
+                }
+                &syntax::Operation as expr => {
+                    assert(expr.op == syntax::MUL)
+                    assert(expr.y == nil)
+                    expr0 = expr.x
+                }
+                &syntax::ArrayType as expr => {
+                    expr0 = expr.elem
+                }
+                &syntax::ChanType as expr => {
+                    expr0 = expr.elem
+                }
+                &syntax::DotsType as expr => {
+                    expr0 = expr.elem
+                }
+                &syntax::MapType as expr => {
+                    expr0 = expr.value
+                }
+                &syntax::SliceType as expr => {
+                    expr0 = expr.elem
+                }
+                &syntax::StructType as expr => {
+                    return expr.pos()
+                }
+                &syntax::InterfaceType as expr => {
+                    expr0 = last_field_type(expr.method_list)
                     if expr0 == nil {
-                        return expr.expr.node.pos()
+                        return expr.pos()
                     }
                 }
-            }
-            &syntax::IndexExpr as expr => {
-                let targs = syntax::unpack_list_expr(expr.index)
-                expr0 = targs[targs.length() - 1]
-            }
-            _ => {
-                panic(fmt::sprintf("%s: unexpected type expression %v", expr.pos(), syntax::string(expr)))
+                &syntax::FuncType as expr => {
+                    expr0 = last_field_type(expr.result_list)
+                    if expr0 == nil {
+                        expr0 = last_field_type(expr.param_list)
+                        if expr0 == nil {
+                            return expr.pos()
+                        }
+                    }
+                }
+                &syntax::IndexExpr as expr => {
+                    let targs = syntax::unpack_list_expr(expr.index)
+                    expr0 = targs[targs.length() - 1]
+                }
+                _ => {
+                    panic(fmt::sprintf("%s: unexpected type expression %v", expr.pos(), syntax::string_val(expr)))
+                }
             }
         }
     }

@@ -13,6 +13,7 @@ import internal.buildcfg
 import math
 import sort
 import strings
+import unsafe as _
 
 // A Value represents a value in the SSA representation of the program.
 // The ID and Type fields must not be modified. The remainder may be modified
@@ -388,7 +389,7 @@ function (mutable v: &Value).reset(op: Op) {
 // BEWARE of doing this *before* you've applied intended
 // updates to SSA.
 function (mutable v: &Value).invalidate_recursively() -> boolean {
-    let mutable lost_stmt = v.pos.lico.is_stmt() == src::POS_IS_STMT
+    let mutable lost_stmt = v.pos.is_stmt() == src::POS_IS_STMT
     if v.in_cache {
         v.block.func.un_cache(v)
     }
@@ -449,7 +450,7 @@ function (mutable v: &Value).copy_into(mutable b: &Block) -> &Value {
 // position (of the instruction using the rematerialized value) is not marked, and
 // preserve that mark if its line matches the supplied position.
 function (mutable v: &Value).copy_into_with_x_pos(mutable b: &Block, mutable pos: src::XPos) -> &Value {
-    if v.pos.lico.is_stmt() == src::POS_IS_STMT and pos.lico.is_stmt() != src::POS_IS_STMT and v.pos.same_file_and_line(pos) {
+    if v.pos.is_stmt() == src::POS_IS_STMT and pos.is_stmt() != src::POS_IS_STMT and v.pos.same_file_and_line(pos) {
         pos = pos.with_is_stmt()
     }
     let mutable c = b.new_value0(pos, v.op, v.type)
@@ -590,6 +591,7 @@ function (mutable v: &Value).removeable() -> boolean {
     return true
 }
 
+//go:linkname auto_var cmd/compile/internal/ssa.AutoVar
 // auto_var returns a *Name and int64 representing the auto variable and offset within it
 // where v should be spilled.
 export function auto_var(mutable v: &Value) -> (&ir::Name, int64) {
@@ -606,6 +608,7 @@ export function auto_var(mutable v: &Value) -> (&ir::Name, int64) {
     return (name_off.name, name_off.offset)
 }
 
+//go:linkname can_ssa cmd/compile/internal/ssa.CanSSA
 // can_ssa reports whether values of type t can be represented as a Value.
 export function can_ssa(mutable t: &types::Type) -> boolean {
     types::calc_size(t)

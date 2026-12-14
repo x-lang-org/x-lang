@@ -6,6 +6,7 @@
 module ssa
 
 import cmd.internal.src
+import unsafe as _
 
 struct SparseEntryPos {
     key: ID,
@@ -18,6 +19,7 @@ struct SparseMapPos {
     sparse: [int32],
 }
 
+//go:linkname new_sparse_map_pos cmd/compile/internal/ssa.newSparseMapPos
 // new_sparse_map_pos returns a sparseMapPos that can map
 // integers between 0 and n-1 to the pair <int32,src.XPos>.
 function new_sparse_map_pos(n: integer) -> &SparseMapPos {

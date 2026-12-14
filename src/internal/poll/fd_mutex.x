@@ -6,6 +6,7 @@
 module poll
 
 import sync.atomic
+import unsafe as _
 
 // FdMutex is a specialized synchronization primitive that manages
 // lifetime of an fd and serializes access to Read, Write and Close
@@ -188,9 +189,11 @@ function (mutable mu: &FdMutex).rwunlock(read: boolean) -> boolean {
     }
 }
 
+//go:linkname runtime_semacquire internal/poll.runtime_Semacquire
 // Implemented in runtime package.
 extern function runtime_semacquire(sema: &uint32)
 
+//go:linkname runtime_semrelease internal/poll.runtime_Semrelease
 extern function runtime_semrelease(sema: &uint32)
 
 // FD.incref adds a reference to fd.

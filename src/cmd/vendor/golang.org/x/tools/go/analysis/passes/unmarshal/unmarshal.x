@@ -16,7 +16,7 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "unmarshal",
@@ -42,18 +42,18 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         }
         let mutable argidx = -1
         let recv = fn.signature().recv()
-        if fn.object.name() == "Unmarshal" and recv == nil {
+        if fn.name() == "Unmarshal" and recv == nil {
             when fn.pkg().path() is {
                 "encoding/json" | "encoding/xml" | "encoding/asn1" => {
                     argidx = 1
                 }
             }
-        } else if fn.object.name() == "Decode" and recv != nil {
+        } else if fn.name() == "Decode" and recv != nil {
             let (_, mutable named) = typesinternal::receiver_named(recv)
             {
                 let mutable tname = named.obj()
-                if tname.object.name() == "Decoder" {
-                    when tname.object.pkg().path() is {
+                if tname.name() == "Decoder" {
+                    when tname.pkg().path() is {
                         "encoding/json" | "encoding/xml" | "encoding/gob" => {
                             argidx = 0
                         }
@@ -75,10 +75,10 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         }
         when argidx is {
             0 => {
-                pass.reportf(call.lparen, "call of %s passes non-pointer", fn.object.name())
+                pass.reportf(call.lparen, "call of %s passes non-pointer", fn.name())
             }
             1 => {
-                pass.reportf(call.lparen, "call of %s passes non-pointer as second argument", fn.object.name())
+                pass.reportf(call.lparen, "call of %s passes non-pointer as second argument", fn.name())
             }
         }
     })

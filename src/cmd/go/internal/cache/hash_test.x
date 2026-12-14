@@ -20,14 +20,14 @@ export function test_hash(mutable t: &testing::T) {
     let sum = fmt::sprintf("%x", h.sum())
     let want = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
     if sum != want {
-        t.common.errorf("hash(hello world) = %v, want %v", sum, want)
+        t.errorf("hash(hello world) = %v, want %v", sum, want)
     }
 }
 
 export function test_hash_file(mutable t: &testing::T) {
     let (mutable f, mutable err) = os::create_temp("", "cmd-go-test-")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let name = f.name()
     fmt::fprintf(f, "hello world")
@@ -35,17 +35,17 @@ export function test_hash_file(mutable t: &testing::T) {
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable h: ActionID = ActionID::zero()
     (h, err) = file_hash(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let sum = fmt::sprintf("%x", h)
     let want = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
     if sum != want {
-        t.common.errorf("hash(hello world) = %v, want %v", sum, want)
+        t.errorf("hash(hello world) = %v, want %v", sum, want)
     }
 }

@@ -7,7 +7,9 @@
 module execenv
 
 import syscall
+import unsafe as _
 
+//go:linkname default internal/syscall/execenv.Default
 // default will return the default environment
 // variables based on the process attributes
 // provided.

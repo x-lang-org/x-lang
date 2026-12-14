@@ -10,20 +10,20 @@ import testing
 
 export function test_new_equal(mutable t: &testing::T) {
     if errors::new("abc") == errors::new("abc") {
-        t.common.errorf("New(\"abc\") == New(\"abc\")")
+        t.errorf("New(\"abc\") == New(\"abc\")")
     }
     if errors::new("abc") == errors::new("xyz") {
-        t.common.errorf("New(\"abc\") == New(\"xyz\")")
+        t.errorf("New(\"abc\") == New(\"xyz\")")
     }
     let err = errors::new("jkl")
     if err != err {
-        t.common.errorf("err != err")
+        t.errorf("err != err")
     }
 }
 
 export function test_error_method(mutable t: &testing::T) {
     let err = errors::new("abc")
     if err.error() != "abc" {
-        t.common.errorf("New(\"abc\").Error() = %q, want %q", err.error(), "abc")
+        t.errorf("New(\"abc\").Error() = %q, want %q", err.error(), "abc")
     }
 }

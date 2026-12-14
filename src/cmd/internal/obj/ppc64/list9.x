@@ -62,7 +62,7 @@ function rconv(r: integer) -> string {
         return fmt::sprintf("CR%d", r - REG_CR0)
     }
     if REG_CR0_LT <= r and r <= REG_CR7_SO {
-        let bits: [string; 4] = ["LT", "GT", "EQ", "SO"]
+        let bits = ([string; 4]) { "LT", "GT", "EQ", "SO" }
         let crf = (r - REG_CR0_LT) / 4
         return fmt::sprintf("CR%d%s", crf, bits[r % 4])
     }

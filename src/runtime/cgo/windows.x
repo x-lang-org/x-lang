@@ -17,20 +17,20 @@ import unsafe
 // and this may overflow the export table (#40795).
 // See https://sourceware.org/bugzilla/show_bug.cgi?id=19011
 //go:cgo_export_static _cgo_stub_export
-//go:linkname _cgo_stub_export _cgo_stub_export
-let mutable cgo_stub_export: uintptr = 0
+//go:linkname cgo_stub_export _cgo_stub_export
+let mutable cgo_stub_export: uintptr
 
-//go:linkname _cgo_init _cgo_init
-let mutable cgo_init: unsafe::Pointer = nil
+//go:linkname cgo_init _cgo_init
+let mutable cgo_init: unsafe::Pointer
 
-//go:linkname _cgo_thread_start _cgo_thread_start
-let mutable cgo_thread_start: unsafe::Pointer = nil
+//go:linkname cgo_thread_start _cgo_thread_start
+let mutable cgo_thread_start: unsafe::Pointer
 
-//go:linkname _cgo_sys_thread_create _cgo_sys_thread_create
-let mutable cgo_sys_thread_create: unsafe::Pointer = nil
+//go:linkname cgo_sys_thread_create _cgo_sys_thread_create
+let mutable cgo_sys_thread_create: unsafe::Pointer
 
-//go:linkname _cgo_bindm _cgo_bindm
-let mutable cgo_bindm: unsafe::Pointer = nil
+//go:linkname cgo_bindm _cgo_bindm
+let mutable cgo_bindm: unsafe::Pointer
 
-//go:linkname _cgo_getstackbound _cgo_getstackbound
-let mutable cgo_getstackbound: unsafe::Pointer = nil
+//go:linkname cgo_getstackbound _cgo_getstackbound
+let mutable cgo_getstackbound: unsafe::Pointer

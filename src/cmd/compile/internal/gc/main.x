@@ -216,7 +216,7 @@ export function main(arch_init: (&ssagen::ArchInfo) -> unit) {
             if next_extern < typecheck::target.externs.length() {
                 {
                     let mutable n = typecheck::target.externs[next_extern]
-                    when n.mini_expr.mini_node.op() is {
+                    when n.op() is {
                         ir::ONAME => {
                             dump_global(n)
                         }
@@ -224,7 +224,7 @@ export function main(arch_init: (&ssagen::ArchInfo) -> unit) {
                             dump_global_const(n)
                         }
                         ir::OTYPE => {
-                            reflectdata::need_runtime_type(n.mini_expr.type())
+                            reflectdata::need_runtime_type(n.type())
                         }
                     }
                 }

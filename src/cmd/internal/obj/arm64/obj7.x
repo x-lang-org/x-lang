@@ -39,7 +39,9 @@ import internal.abi
 import internal.buildcfg
 import log
 import math
+import unsafe as _
 
+//go:linkname zr_replace cmd/internal/obj/arm64.zrReplace
 // zr_replace is the set of instructions for which $0 in the From operand
 // should be replaced with REGZERO.
 let zr_replace = {
@@ -739,8 +741,10 @@ function nocache(mutable p: &obj::Prog) {
     p.to.class = 0
 }
 
+//go:linkname unary_dst cmd/internal/obj/arm64.unaryDst
 let unary_dst = { AWORD: true, ADWORD: true, ABL: true, AB: true, ACLREX: true }
 
+//go:linkname linkarm64 cmd/internal/obj/arm64.Linkarm64
 export let linkarm64 = obj::LinkArch {
     arch: sys::arch_arm64,
     init: buildop,

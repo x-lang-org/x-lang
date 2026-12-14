@@ -7,4 +7,4 @@ module svgpan
 import embed as _
 
 //go:embed svgpan.js
-export let mutable js_source: string = ""
+export let mutable js_source: string

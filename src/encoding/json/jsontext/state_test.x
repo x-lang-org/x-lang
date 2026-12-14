@@ -66,13 +66,13 @@ export function test_pointer(mutable t: &testing::T) {
         {
             let got = tt.in.parent()
             if got != tt.want_parent {
-                t.common.errorf("Pointer(%q).Parent = %q, want %q", tt.in, got, tt.want_parent)
+                t.errorf("Pointer(%q).Parent = %q, want %q", tt.in, got, tt.want_parent)
             }
         }
         {
             let got = tt.in.last_token()
             if got != tt.want_last {
-                t.common.errorf("Pointer(%q).Last = %q, want %q", tt.in, got, tt.want_last)
+                t.errorf("Pointer(%q).Last = %q, want %q", tt.in, got, tt.want_last)
             }
         }
         if strings::has_prefix(tt.in as string, "/") {
@@ -83,16 +83,16 @@ export function test_pointer(mutable t: &testing::T) {
             {
                 let got = tt.in.parent().append_token(tt.in.last_token())
                 if got != want_roundtrip {
-                    t.common.errorf("Pointer(%q).Parent().AppendToken(LastToken()) = %q, want %q", tt.in, got, tt.in)
+                    t.errorf("Pointer(%q).Parent().AppendToken(LastToken()) = %q, want %q", tt.in, got, tt.in)
                 }
             }
             let mutable in = tt.in
             loop {
                 if (in + "x").contains(tt.in) {
-                    t.common.errorf("Pointer(%q).Contains(%q) = true, want false", in + "x", tt.in)
+                    t.errorf("Pointer(%q).Contains(%q) = true, want false", in + "x", tt.in)
                 }
                 if not in.contains(tt.in) {
-                    t.common.errorf("Pointer(%q).Contains(%q) = false, want true", in, tt.in)
+                    t.errorf("Pointer(%q).Contains(%q) = false, want true", in, tt.in)
                 }
                 if in == in.parent() {
                     break
@@ -103,13 +103,13 @@ export function test_pointer(mutable t: &testing::T) {
         {
             let got = slices::collect(tt.in.tokens())
             if not slices::equal(got, tt.want_tokens) {
-                t.common.errorf("Pointer(%q).Tokens = %q, want %q", tt.in, got, tt.want_tokens)
+                t.errorf("Pointer(%q).Tokens = %q, want %q", tt.in, got, tt.want_tokens)
             }
         }
         {
             let got = tt.in.is_valid()
             if got != tt.want_valid {
-                t.common.errorf("Pointer(%q).IsValid = %v, want %v", tt.in, got, tt.want_valid)
+                t.errorf("Pointer(%q).IsValid = %v, want %v", tt.in, got, tt.want_valid)
             }
         }
     }
@@ -144,20 +144,22 @@ export function test_state_machine(mutable t: &testing::T) {
         want: byte,
     }
     let tests: [struct { label: string, ops: [Operation] }] = [struct { label: string, ops: [Operation] } { label: "TopLevelValues", ops: [
-        [0], NeedDelim { next: 'n', want: 0 }, "nft" as AppendTokens, [3],
-        NeedDelim { next: '"', want: 0 }, "\"0[]{}" as AppendTokens, [7]
+        StackLengths { 0 }, NeedDelim { next: 'n', want: 0 }, "nft" as AppendTokens,
+        StackLengths { 3 }, NeedDelim { next: '"', want: 0 }, "\"0[]{}" as AppendTokens,
+        StackLengths { 7 }
     ] }, struct { label: string, ops: [Operation] } { label: "ArrayValues", ops: [
-        [0], NeedDelim { next: '[', want: 0 }, "[" as AppendTokens, [1, 0],
-        NeedDelim { next: 'n', want: 0 }, "nft" as AppendTokens, [1, 3],
-        NeedDelim { next: '"', want: ',' }, "\"0[]{}" as AppendTokens, [1, 7],
-        NeedDelim { next: ']', want: 0 }, "]" as AppendTokens, [1]
+        StackLengths { 0 }, NeedDelim { next: '[', want: 0 }, "[" as AppendTokens,
+        StackLengths { 1, 0 }, NeedDelim { next: 'n', want: 0 }, "nft" as AppendTokens,
+        StackLengths { 1, 3 }, NeedDelim { next: '"', want: ',' }, "\"0[]{}" as AppendTokens,
+        StackLengths { 1, 7 }, NeedDelim { next: ']', want: 0 }, "]" as AppendTokens,
+        StackLengths { 1 }
     ] }, struct { label: string, ops: [Operation] } { label: "ObjectValues", ops: [
-        [0], NeedDelim { next: '{', want: 0 }, "{" as AppendTokens, [1, 0],
-        NeedDelim { next: '"', want: 0 }, "\"" as AppendTokens, [1, 1],
-        NeedDelim { next: 'n', want: ':' }, "n" as AppendTokens, [1, 2],
-        NeedDelim { next: '"', want: ',' }, "\"f\"t" as AppendTokens, [1, 6],
-        "\"\"\"0\"[]\"{}" as AppendTokens, [1, 14], NeedDelim { next: '}', want: 0 },
-        "}" as AppendTokens, [1]
+        StackLengths { 0 }, NeedDelim { next: '{', want: 0 }, "{" as AppendTokens,
+        StackLengths { 1, 0 }, NeedDelim { next: '"', want: 0 }, "\"" as AppendTokens,
+        StackLengths { 1, 1 }, NeedDelim { next: 'n', want: ':' }, "n" as AppendTokens,
+        StackLengths { 1, 2 }, NeedDelim { next: '"', want: ',' }, "\"f\"t" as AppendTokens,
+        StackLengths { 1, 6 }, "\"\"\"0\"[]\"{}" as AppendTokens, StackLengths { 1, 14 },
+        NeedDelim { next: '}', want: 0 }, "}" as AppendTokens, StackLengths { 1 }
     ] }, struct { label: string, ops: [Operation] } { label: "ObjectCardinality", ops: [
         "{" as AppendTokens, AppendToken { kind: 'n', want: err_non_string_name },
         AppendToken { kind: 'f', want: err_non_string_name },
@@ -192,37 +194,40 @@ export function test_state_machine(mutable t: &testing::T) {
             state.reset()
             let mutable sequence: [Kind] = nil
             for op in ops {
-                when op is {
-                    StackLengths as op => {
-                        let mutable got: [int64] = nil
-                        for i in 0..<state.depth() {
-                            let e = state.index(i)
-                            got = got.appending(e.length())
-                        }
-                        let want = op as [int64]
-                        if not slices::equal(got, want) {
-                            t.common.fatalf("%s: stack lengths mismatch:\ngot  %v\nwant %v", sequence, got, want)
-                        }
-                    }
-                    AppendToken as op => {
-                        let got = state.append(op.kind)
-                        if not equal_error(got, op.want) {
-                            t.common.fatalf("%s: append('%c') = %v, want %v", sequence, op.kind, got, op.want)
-                        }
-                        if got == nil {
-                            sequence = sequence.appending(op.kind)
-                        }
-                    }
-                    NeedDelim as op => {
-                        {
-                            let got = state.need_delim(op.next)
-                            if got != op.want {
-                                t.common.fatalf("%s: needDelim('%c') = '%c', want '%c'", sequence, op.next, got, op.want)
+                {
+                    let op = op
+                    when op is {
+                        StackLengths as op => {
+                            let mutable got: [int64] = nil
+                            for i in 0..<state.depth() {
+                                let e = state.index(i)
+                                got = got.appending(e.length())
+                            }
+                            let want = op as [int64]
+                            if not slices::equal(got, want) {
+                                t.fatalf("%s: stack lengths mismatch:\ngot  %v\nwant %v", sequence, got, want)
                             }
                         }
-                    }
-                    _ => {
-                        panic(fmt::sprintf("unknown operation: %T", op))
+                        AppendToken as op => {
+                            let got = state.append(op.kind)
+                            if not equal_error(got, op.want) {
+                                t.fatalf("%s: append('%c') = %v, want %v", sequence, op.kind, got, op.want)
+                            }
+                            if got == nil {
+                                sequence = sequence.appending(op.kind)
+                            }
+                        }
+                        NeedDelim as op => {
+                            {
+                                let got = state.need_delim(op.next)
+                                if got != op.want {
+                                    t.fatalf("%s: needDelim('%c') = '%c', want '%c'", sequence, op.next, got, op.want)
+                                }
+                            }
+                        }
+                        _ => {
+                            panic(fmt::sprintf("unknown operation: %T", op))
+                        }
                     }
                 }
             }
@@ -315,48 +320,51 @@ export function test_object_namespace(mutable t: &testing::T) {
         Insert { name: "\"☺☻☹\"", want_inserted: true }
     ]
     let mutable ns = ObjectNamespace {}
-    let mutable want_names = []
+    let mutable want_names: [string] = []
     for reset in [false, true] {
         if reset {
             ns.reset()
             want_names = nil
         }
         for (i, op) in ops {
-            when op is {
-                Insert as op => {
-                    let got_inserted = ns.insert_quoted(op.name as [byte], false)
-                    if got_inserted != op.want_inserted {
-                        t.common.fatalf("%d: objectNamespace{%v}.insert(%v) = %v, want %v", i, strings::join(want_names, " "), op.name, got_inserted, op.want_inserted)
+            {
+                let op = op
+                when op is {
+                    Insert as op => {
+                        let got_inserted = ns.insert_quoted(op.name as [byte], false)
+                        if got_inserted != op.want_inserted {
+                            t.fatalf("%d: objectNamespace{%v}.insert(%v) = %v, want %v", i, strings::join(want_names, " "), op.name, got_inserted, op.want_inserted)
+                        }
+                        if got_inserted {
+                            let (b, _) = append_unquote(nil, op.name as [byte])
+                            want_names = want_names.appending(b as string)
+                        }
                     }
-                    if got_inserted {
-                        let (b, _) = append_unquote(nil, op.name as [byte])
-                        want_names = want_names.appending(b as string)
+                    RemoveLast => {
+                        ns.remove_last()
+                        want_names = want_names[..<want_names.length() - 1]
                     }
-                }
-                RemoveLast => {
-                    ns.remove_last()
-                    want_names = want_names[..<want_names.length() - 1]
-                }
-                _ => {
-                    panic(fmt::sprintf("unknown operation: %T", op))
+                    _ => {
+                        panic(fmt::sprintf("unknown operation: %T", op))
+                    }
                 }
             }
-            let mutable got_names = []
+            let mutable got_names: [string] = []
             for i in 0..<ns.length() {
                 got_names = got_names.appending(ns.get_unquoted(i) as string)
             }
             if not slices::equal(got_names, want_names) {
-                t.common.fatalf("%d: objectNamespace = {%v}, want {%v}", i, strings::join(got_names, " "), strings::join(want_names, " "))
+                t.fatalf("%d: objectNamespace = {%v}, want {%v}", i, strings::join(got_names, " "), strings::join(want_names, " "))
             }
         }
         if ns.map_names != nil {
-            t.common.errorf("objectNamespace.mapNames = non-nil, want nil")
+            t.errorf("objectNamespace.mapNames = non-nil, want nil")
         }
         for i in 0..<64 {
             ns.insert_unquoted(fmt::sprintf("name%d", i) as [byte])
         }
         if ns.map_names == nil {
-            t.common.errorf("objectNamespace.mapNames = nil, want non-nil")
+            t.errorf("objectNamespace.mapNames = nil, want non-nil")
         }
     }
 }

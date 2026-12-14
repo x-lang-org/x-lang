@@ -54,14 +54,17 @@ function malloc0(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointe
     return (&zerobase) as unsafe::Pointer
 }
 
+//go:linkname malloc_panic runtime.mallocPanic
 function malloc_panic(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     panic("not defined for sizeclass")
 }
 
+//go:linkname mallocgc_slow_path_stub runtime.mallocgcSlowPathStub
 function mallocgc_slow_path_stub(size: uintptr, typ: &Type, needzero: boolean, spc: SpanClass, elemsize: uintptr) -> unsafe::Pointer {
     return malloc_stub(size, typ, needzero)
 }
 
+//go:linkname malloc_stub runtime.mallocStub
 // WARNING: mallocStub does not do any work for sanitizers so callers need
 // to steer out of this codepath early if sanitizers are enabled.
 function malloc_stub(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
@@ -109,6 +112,7 @@ function malloc_stub(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Po
     return inlined_malloc(mp, size, typ, needzero)
 }
 
+//go:linkname post_mallocgc runtime.postMallocgc
 function post_mallocgc(x: unsafe::Pointer, typ: &Type, size: uintptr, elemsize: uintptr) {
     if IS_SLOW_PATH_ and not IS_TINY_ {
         let gp = getg()
@@ -129,6 +133,7 @@ function post_mallocgc(x: unsafe::Pointer, typ: &Type, size: uintptr, elemsize: 
     }
 }
 
+//go:linkname deduct_assist_credit runtime.deductAssistCredit
 // deduct_assist_credit reduces the current G's GC assist credit
 // by size bytes, and assists the GC if necessary.
 // Caller must be preemptible.
@@ -144,6 +149,7 @@ function deduct_assist_credit(size: uintptr) {
     }
 }
 
+//go:linkname inlined_malloc runtime.inlinedMalloc
 // inlined_malloc will never be called. It is defined just so that the compiler can compile
 // the mallocStub function, which will also never be called, but instead used as a template
 // to generate a size-specialized malloc function. The call to inlinedMalloc in mallocStub
@@ -156,6 +162,7 @@ function inlined_malloc(mp: &M, size: uintptr, typ: &Type, needzero: boolean) ->
     return 0 as uintptr as unsafe::Pointer
 }
 
+//go:linkname double_check_small_scan_no_header runtime.doubleCheckSmallScanNoHeader
 function double_check_small_scan_no_header(size: uintptr, mutable typ: &Type, mp: &M) {
     if mp.mallocing != 0 {
         throw("malloc deadlock")
@@ -171,6 +178,7 @@ function double_check_small_scan_no_header(size: uintptr, mutable typ: &Type, mp
     }
 }
 
+//go:linkname small_stub runtime.smallStub
 // The caller must acquirem prior to calling smallStub, which will releasem
 // before returning.
 function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
@@ -255,6 +263,7 @@ function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname double_check_small_no_scan runtime.doubleCheckSmallNoScan
 function double_check_small_no_scan(mutable typ: &Type, mp: &M) {
     if mp.mallocing != 0 {
         throw("malloc deadlock")
@@ -267,6 +276,7 @@ function double_check_small_no_scan(mutable typ: &Type, mp: &M) {
     }
 }
 
+//go:linkname double_check_tiny runtime.doubleCheckTiny
 function double_check_tiny(size: uintptr, mutable typ: &Type, mp: &M) {
     if mp.mallocing != 0 {
         throw("malloc deadlock")
@@ -279,6 +289,7 @@ function double_check_tiny(size: uintptr, mutable typ: &Type, mp: &M) {
     }
 }
 
+//go:linkname tiny_stub runtime.tinyStub
 // The caller must acquirem prior to calling tinyStub, which will releasem
 // before returning.
 function tiny_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
@@ -345,6 +356,7 @@ function tiny_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean)
     return x
 }
 
+//go:linkname next_free_fast_tiny runtime.nextFreeFastTiny
 // TODO(matloob): Should we let the go compiler inline this instead of using mkmalloc?
 // We won't be able to use elemsize_ but that's probably ok.
 function next_free_fast_tiny(mutable span: &Mspan) -> Gclinkptr {
@@ -367,6 +379,7 @@ function next_free_fast_tiny(mutable span: &Mspan) -> Gclinkptr {
     return next_free_fast_result
 }
 
+//go:linkname next_free_fast_stub runtime.nextFreeFastStub
 function next_free_fast_stub(mutable span: &Mspan, elemsize: uintptr) -> Gclinkptr {
     let mutable next_free_fast_result: Gclinkptr = 0
     if span.alloc_cache != 0 {
@@ -385,6 +398,7 @@ function next_free_fast_stub(mutable span: &Mspan, elemsize: uintptr) -> Gclinkp
     return next_free_fast_result
 }
 
+//go:linkname heap_set_type_no_header_stub runtime.heapSetTypeNoHeaderStub
 function heap_set_type_no_header_stub(x: uintptr, data_size: uintptr, typ: &Type, span: &Mspan) -> uintptr {
     if DOUBLE_CHECK_HEAP_SET_TYPE and (not heap_bits_in_span(data_size) or not heap_bits_in_span(ELEMSIZE_)) {
         throw("tried to write heap bits, but no heap bits in span")
@@ -396,6 +410,7 @@ function heap_set_type_no_header_stub(x: uintptr, data_size: uintptr, typ: &Type
     return scan_size
 }
 
+//go:linkname write_heap_bits_small_stub runtime.writeHeapBitsSmallStub
 // write_heap_bits_small_stub writes the heap bits for small objects whose ptr/scalar data is
 // stored as a bitmap at the end of the span.
 // Assumes dataSize is <= ptrBits*goarch.PtrSize. x must be a pointer into the span.
@@ -448,6 +463,7 @@ function write_heap_bits_small_stub(mutable span: &Mspan, x: uintptr, data_size:
     return scan_size
 }
 
+//go:linkname write_heap_bits_double_check runtime.writeHeapBitsDoubleCheck
 function write_heap_bits_double_check(mutable span: &Mspan, x: uintptr, data_size: uintptr, src: uintptr, src0: uintptr, i: uintptr, j: uintptr, bits: uintptr, typ: &Type) {
     let src_read = span.heap_bits_small_for_addr(x)
     if src_read != src {

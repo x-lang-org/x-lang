@@ -13,18 +13,22 @@ import sync.atomic
 import time
 import unsafe as _
 
-let mutable first_use = atomic::Bool {}
+//go:linkname first_use crypto/internal/sysrand.firstUse
+let mutable first_use: atomic::Bool
 
+//go:linkname warn_blocked crypto/internal/sysrand.warnBlocked
 function warn_blocked() {
     println("crypto/rand: blocked for 60 seconds waiting to read random data from the kernel")
 }
 
 // fatal is `runtime::fatal`, pushed via linkname.
-//go:linkname fatal
+//go:linkname fatal crypto/internal/sysrand.fatal
 extern function fatal(_: string)
 
-let mutable testing_only_fail_read: boolean = false
+//go:linkname testing_only_fail_read crypto/internal/sysrand.testingOnlyFailRead
+let mutable testing_only_fail_read: boolean
 
+//go:linkname read crypto/internal/sysrand.Read
 // read fills b with cryptographically secure random bytes from the operating
 // system. It always fills b entirely and crashes the program irrecoverably if
 // an error is encountered. The operating system APIs are documented to never
@@ -51,12 +55,16 @@ export function read(b: [byte]) {
     }
 }
 
-let mutable urandom_once = sync::Once {}
+//go:linkname urandom_once crypto/internal/sysrand.urandomOnce
+let mutable urandom_once: sync::Once
 
-let mutable urandom_file: &os::File = nil
+//go:linkname urandom_file crypto/internal/sysrand.urandomFile
+let mutable urandom_file: &os::File
 
-let mutable urandom_err: Error = nil
+//go:linkname urandom_err crypto/internal/sysrand.urandomErr
+let mutable urandom_err: Error
 
+//go:linkname urandom_read crypto/internal/sysrand.urandomRead
 function urandom_read(mutable b: [byte]) -> Error {
     urandom_once.do(function() {
         (urandom_file, urandom_err) = os::open("/dev/urandom")

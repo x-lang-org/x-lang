@@ -8,11 +8,13 @@ module reflect
 
 import unsafe
 
+//go:linkname arch_float32_from_reg reflect.archFloat32FromReg
 function arch_float32_from_reg(reg: uint64) -> float32 {
     let mutable i = reg as uint32
     return *((&i) as unsafe::Pointer as &float32)
 }
 
+//go:linkname arch_float32_to_reg reflect.archFloat32ToReg
 function arch_float32_to_reg(mutable val: float32) -> uint64 {
     return (*((&val) as unsafe::Pointer as &uint32)) as uint64
 }

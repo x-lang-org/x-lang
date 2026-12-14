@@ -26,7 +26,7 @@ struct Mud {
     track_mass: float,
     track_bucket: integer,
     track_sum: float,
-    hist: [float; 1024],
+    hist: [float; MUD_DEGREE],
 }
 
 // MUD_DEGREE is the number of buckets in the MUD summary

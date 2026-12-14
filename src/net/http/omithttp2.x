@@ -47,7 +47,7 @@ function (t: &Transport).http2_new_client_conn_from_context(ctx: context::Contex
 struct Http2Server {}
 
 interface Http2ExternalServerConfig {
-    function unimplementable()
+    private function unimplementable()
 }
 
 struct Http2Transport {}
@@ -56,7 +56,7 @@ interface Http2ExternalTransportConfig {
     function external_round_trip() -> boolean
     function round_trip(_: &Request) -> (&Response, Error)
     function registered(_: &Transport)
-    function unimplementable()
+    private function unimplementable()
 }
 
 export function (&Http2Transport).close_idle_connections() {

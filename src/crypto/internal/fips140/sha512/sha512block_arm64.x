@@ -8,13 +8,16 @@ module sha512
 
 import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
+import unsafe as _
 
+//go:linkname use_sha512 crypto/internal/fips140/sha512.useSHA512
 let mutable use_sha512 = cpu::arm64_has_sha512
 
 function init() {
     impl::register("sha512", "Armv8.2", &use_sha512)
 }
 
+//go:linkname block_sha512 crypto/internal/fips140/sha512.blockSHA512
 //go:noescape
 extern function block_sha512(dig: &Digest, p: [byte])
 

@@ -81,7 +81,7 @@ function walk_codes(f: (string, &ast::ValueSpec) -> unit) {
             let obj = info.object_of(spec.names[0])
             {
                 let (mutable named, ok) = try_as<&Named>(obj.type())
-                if ok and named.obj().object.name() == "Code" {
+                if ok and named.obj().name() == "Code" {
                     if spec.names.length() != 1 {
                         log::fatalf("bad Code declaration for %q: got %d names, want exactly 1", spec.names[0].name, spec.names.length())
                     }

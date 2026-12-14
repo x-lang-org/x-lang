@@ -10,7 +10,9 @@ import fmt
 import io
 import runtime
 import syscall
+import unsafe as _
 
+//go:linkname add_max_rss runtime/pprof.addMaxRSS
 // Adds MaxRSS to platforms that are supported.
 function add_max_rss(w: io::Writer) {
     let mutable rss_to_bytes: uintptr = 0

@@ -21,8 +21,8 @@ struct Matcher {
 }
 
 interface FilterMatch {
-    function matches(name: [string], match_string: (string, string) -> (boolean, Error)) -> (boolean, boolean)
-    function verify(name: string, match_string: (string, string) -> (boolean, Error)) -> Error
+    private function matches(name: [string], match_string: (string, string) -> (boolean, Error)) -> (boolean, boolean)
+    private function verify(name: string, match_string: (string, string) -> (boolean, Error)) -> Error
 }
 
 // SimpleMatch matches a test name if all of the pattern strings match in
@@ -34,7 +34,7 @@ type AlternationMatch = [FilterMatch]
 
 // TODO: fix test_main to avoid race and improve caching, also allowing to
 // eliminate this Mutex.
-let mutable match_mutex = sync::Mutex {}
+let mutable match_mutex: sync::Mutex
 
 function all_matcher() -> &Matcher {
     return new_matcher(nil, "", "", "")
@@ -44,7 +44,7 @@ function new_matcher(match_string: (string, string) -> (boolean, Error), pattern
     let mutable filter: FilterMatch = nil
     let mutable skip: FilterMatch = nil
     if patterns == "" {
-        filter = []
+        filter = nil as SimpleMatch
     } else {
         filter = split_regexp(patterns)
         {
@@ -56,7 +56,7 @@ function new_matcher(match_string: (string, string) -> (boolean, Error), pattern
         }
     }
     if skips == "" {
-        skip = []
+        skip = nil as AlternationMatch
     } else {
         skip = split_regexp(skips)
         {
@@ -274,7 +274,7 @@ function parse_subtest_number(s: string) -> (string, int32) {
 // rewrite rewrites a subname to having only printable characters and no white
 // space.
 function rewrite(s: string) -> string {
-    let mutable b = []
+    let mutable b: [byte] = []
     for r in s {
         when {
             is_space(r) => {

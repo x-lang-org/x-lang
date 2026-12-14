@@ -17,7 +17,7 @@ import time
 // - "open/create -- file is locked" (cwfs, kfs)
 // - "exclusive lock" (fossil)
 // - "exclusive use file already open" (ramfs)
-let locked_err_strings: [string; 3] = ["file is locked", "exclusive lock", "exclusive use file already open"]
+let locked_err_strings = ([string; 3]) { "file is locked", "exclusive lock", "exclusive use file already open" }
 
 // Even though plan9 doesn't support the Lock/RLock/Unlock functions to
 // manipulate already-open files, IsLocked is still meaningful: os.OpenFile
@@ -64,7 +64,7 @@ function open_file_inner(name: string, flag: integer, perm: fs::FileMode) -> (&o
         if next_sleep > MAX_SLEEP {
             next_sleep = MAX_SLEEP
         }
-        next_sleep += ((0.1 * rand::float64() - 0.05) * (next_sleep as float)) as time::Duration
+        next_sleep += ((0.1 * rand::float64_val() - 0.05) * (next_sleep as float)) as time::Duration
     }
 }
 

@@ -50,6 +50,7 @@ const ADDR_BITS = goos::IS_AIX * AIX_ADDR_BITS + goarch::IS_RISCV64 * RISCV64_AD
 // (see tagptr.go:tagAlignBits). That gives us a total of 25 bits for the tag.
 const TAG_BITS = 64 - ADDR_BITS + TAG_ALIGN_BITS
 
+//go:linkname tagged_pointer_pack runtime.taggedPointerPack
 // tagged_pointer_pack created a taggedPointer from a pointer and a tag.
 // Tag bits that don't fit in the result are discarded.
 function tagged_pointer_pack(ptr: unsafe::Pointer, tag: uintptr) -> TaggedPointer {

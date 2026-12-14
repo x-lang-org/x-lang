@@ -24,7 +24,7 @@ export function test_vendor_packages(mutable t: &testing::T) {
     let mutable list_cmd = testenv::command(t, go_bin, "list", "std", "cmd")
     let (out, err) = list_cmd.output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for full_pkg in strings::split(out as string, "\n") {
         let (mutable pkg, mutable found) = strings::cut_prefix(full_pkg, "vendor/")
@@ -35,7 +35,7 @@ export function test_vendor_packages(mutable t: &testing::T) {
             }
         }
         if not is_allowed(pkg) {
-            t.common.errorf("\n\t\tPackage %q should not be vendored into this repo.\n\t\tAfter getting approval from the Go team, add it to allowedPackagePrefixes\n\t\tin %s.", pkg, this_file)
+            t.errorf("\n\t\tPackage %q should not be vendored into this repo.\n\t\tAfter getting approval from the Go team, add it to allowedPackagePrefixes\n\t\tin %s.", pkg, this_file)
         }
     }
 }
@@ -59,7 +59,7 @@ export function test_is_allowed(mutable t: &testing::T) {
     ] {
         let got = is_allowed(test.in)
         if got != test.want {
-            t.common.errorf("%q: got %t, want %t", test.in, got, test.want)
+            t.errorf("%q: got %t, want %t", test.in, got, test.want)
         }
     }
 }

@@ -27,8 +27,9 @@ function sysctl(mutable mib: [uint32], old: &byte, oldlen: &uintptr, new: &byte,
     return nil
 }
 
-let mutable libc_sysctl_trampoline_addr: uintptr = 0
+let mutable libc_sysctl_trampoline_addr: uintptr
 
+//go:linkname sysctl_uint64 golang.org/x/sys/cpu.sysctlUint64
 function sysctl_uint64(mib: [uint32]) -> (uint64, boolean) {
     let mutable out: uint64 = 0
     let mutable nout = unsafe::sizeof(out)
@@ -55,3 +56,6 @@ function doinit() {
     parse_arm64_system_registers(isar0, isar1, 0)
     initialized = true
 }
+
+//go:linkname syscall_syscall6 syscall.syscall6
+//go:cgo_import_dynamic libc_sysctl sysctl "libc.so"

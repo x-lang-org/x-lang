@@ -35,7 +35,7 @@ export function test_priority_scheduler_urgency(mutable t: &testing::T) {
     for _ in 0..<CONTROL_FRAMES {
         let (wr, ok) = ws.pop()
         if not ok or wr.stream_id() != 0 {
-            t.common.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
+            t.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
         }
     }
     let want: [uint32] = [2, 2, 4, 4, 4, 4, 1, 3, 3, 3, 5, 5, 5, 5, 5]
@@ -46,12 +46,12 @@ export function test_priority_scheduler_urgency(mutable t: &testing::T) {
             break
         }
         if wr.data_size() != MAX_FRAME_SIZE {
-            t.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+            t.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
         }
         got = got.appending(wr.stream_id())
     }
     if not reflect::deep_equal(got, want) {
-        t.common.fatalf("popped streams %v, want %v", got, want)
+        t.fatalf("popped streams %v, want %v", got, want)
     }
 }
 
@@ -82,7 +82,7 @@ export function test_priority_scheduler_incremental(mutable t: &testing::T) {
     for _ in 0..<CONTROL_FRAMES {
         let (wr, ok) = ws.pop()
         if not ok or wr.stream_id() != 0 {
-            t.common.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
+            t.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
         }
     }
     let want: [uint32] = [2, 1, 4, 3, 2, 3, 4, 3, 4, 5, 4, 5, 5, 5, 5]
@@ -93,12 +93,12 @@ export function test_priority_scheduler_incremental(mutable t: &testing::T) {
             break
         }
         if wr.data_size() != MAX_FRAME_SIZE {
-            t.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+            t.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
         }
         got = got.appending(wr.stream_id())
     }
     if not reflect::deep_equal(got, want) {
-        t.common.fatalf("popped streams %v, want %v", got, want)
+        t.fatalf("popped streams %v, want %v", got, want)
     }
 }
 
@@ -131,7 +131,7 @@ export function test_priority_scheduler_urgency_and_incremental(mutable t: &test
     for _ in 0..<CONTROL_FRAMES {
         let (wr, ok) = ws.pop()
         if not ok or wr.stream_id() != 0 {
-            t.common.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
+            t.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
         }
     }
     let want: [uint32] = [2, 6, 2, 6, 6, 6, 6, 6, 3, 3, 3, 5, 5, 5, 5, 5]
@@ -142,12 +142,12 @@ export function test_priority_scheduler_urgency_and_incremental(mutable t: &test
             break
         }
         if wr.data_size() != MAX_FRAME_SIZE {
-            t.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+            t.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
         }
         got = got.appending(wr.stream_id())
     }
     if not reflect::deep_equal(got, want) {
-        t.common.fatalf("popped streams %v, want %v", got, want)
+        t.fatalf("popped streams %v, want %v", got, want)
     }
 }
 
@@ -187,7 +187,7 @@ export function test_priority_scheduler_idempotent_update(mutable t: &testing::T
     for _ in 0..<CONTROL_FRAMES {
         let (wr, ok) = ws.pop()
         if not ok or wr.stream_id() != 0 {
-            t.common.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
+            t.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
         }
     }
     let want: [uint32] = [4, 6, 4, 6, 4, 6, 4, 6, 6, 6, 3, 3, 3, 5, 5, 5, 5, 5]
@@ -198,12 +198,12 @@ export function test_priority_scheduler_idempotent_update(mutable t: &testing::T
             break
         }
         if wr.data_size() != MAX_FRAME_SIZE {
-            t.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+            t.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
         }
         got = got.appending(wr.stream_id())
     }
     if not reflect::deep_equal(got, want) {
-        t.common.fatalf("popped streams %v, want %v", got, want)
+        t.fatalf("popped streams %v, want %v", got, want)
     }
 }
 
@@ -227,7 +227,7 @@ export function test_priority_scheduler_buffers_priority_update(mutable t: &test
     for _ in 0..<CONTROL_FRAMES {
         let (wr, ok) = ws.pop()
         if not ok or wr.stream_id() != 0 {
-            t.common.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
+            t.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
         }
     }
     let want: [uint32] = [5, 5, 5, 1, 3, 1, 3, 1, 3]
@@ -238,11 +238,11 @@ export function test_priority_scheduler_buffers_priority_update(mutable t: &test
             break
         }
         if wr.data_size() != MAX_FRAME_SIZE {
-            t.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+            t.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
         }
         got = got.appending(wr.stream_id())
     }
     if not reflect::deep_equal(got, want) {
-        t.common.fatalf("popped streams %v, want %v", got, want)
+        t.fatalf("popped streams %v, want %v", got, want)
     }
 }

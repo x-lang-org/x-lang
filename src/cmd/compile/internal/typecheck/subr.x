@@ -80,9 +80,9 @@ export function add_implicit_dots(mutable n: &ir::SelectorExpr) -> &ir::Selector
                 {
                     let mutable c = path.length() - 1
                     while c >= 0 {
-                        let mutable dot = ir::new_selector_expr(n.mini_expr.mini_node.pos(), ir::ODOT, n.x, path[c].field.sym)
+                        let mutable dot = ir::new_selector_expr(n.pos(), ir::ODOT, n.x, path[c].field.sym)
                         dot.set_implicit(true)
-                        dot.mini_expr.set_type(path[c].field.type)
+                        dot.set_type(path[c].field.type)
                         n.x = dot
                         c -= 1
                     }
@@ -224,7 +224,7 @@ function assignconvfn(mutable n: ir::Node, mutable t: &types::Type, context: () 
         op = ir::OCONV
     }
     let mutable r = ir::new_conv_expr(base::pos, op, t, n)
-    r.mini_expr.mini_node.set_typecheck(1)
+    r.set_typecheck(1)
     r.set_implicit(true)
     return r
 }
@@ -651,7 +651,7 @@ function lookdot0(s: &types::Sym, mutable t: &types::Type, mutable save: &&types
     return c
 }
 
-let mutable slist: [Symlink] = nil
+let mutable slist: [Symlink]
 
 struct Symlink {
     field: &types::Field,

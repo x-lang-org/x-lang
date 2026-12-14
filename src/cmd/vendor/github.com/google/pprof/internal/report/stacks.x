@@ -61,9 +61,9 @@ export struct StackSlot {
 
 // Report.stacks returns a StackSet for the profile in rpt.
 export function (rpt: &Report).stacks() -> StackSet {
-    let (mutable scale, mutable unit) = measurement::scale(1, rpt.options.sample_unit, "default")
-    if unit == "default" {
-        unit = ""
+    let (mutable scale, mutable unit_val) = measurement::scale(1, rpt.options.sample_unit, "default")
+    if unit_val == "default" {
+        unit_val = ""
     }
     if rpt.options.ratio > 0 {
         scale *= rpt.options.ratio
@@ -72,7 +72,7 @@ export function (rpt: &Report).stacks() -> StackSet {
         total: rpt.total_field,
         scale: scale,
         type: rpt.options.sample_type,
-        unit: unit,
+        unit: unit_val,
         stacks: [],
         sources: [],
         report: rpt,

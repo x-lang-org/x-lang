@@ -41,6 +41,6 @@ export function test_hash(mutable t: &testing::T, mh: MakeHash) {
 
 function new_rand_reader(mutable t: &testing::T) -> io::Reader {
     let seed = time::now().unix_nano()
-    t.common.logf("Deterministic RNG seed: 0x%x", seed)
+    t.logf("Deterministic RNG seed: 0x%x", seed)
     return rand::new(rand::new_source(seed))
 }

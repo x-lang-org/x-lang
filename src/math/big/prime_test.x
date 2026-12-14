@@ -9,6 +9,7 @@ import fmt
 import strings
 import testing
 import unicode
+import unsafe as _
 
 let primes = [
     "2", "3", "5", "7", "11", "13756265695458089029", "13496181268022124907",
@@ -40,6 +41,7 @@ let composites = [
     "117987841", "587861", "6368689", "8725753", "80579735209", "105919633"
 ]
 
+//go:linkname cut_space math/big.cutSpace
 function cut_space(r: character) -> character {
     if unicode::is_space(r) {
         return -1
@@ -47,6 +49,7 @@ function cut_space(r: character) -> character {
     return r
 }
 
+//go:linkname test_probably_prime math/big.TestProbablyPrime
 export function test_probably_prime(mutable t: &testing::T) {
     let mutable nreps = 20
     if testing::short() {
@@ -55,14 +58,14 @@ export function test_probably_prime(mutable t: &testing::T) {
     for (i, s) in primes {
         let (mutable p, _) = (&Int {}).set_string(s, 10)
         if not p.probably_prime(nreps) or (nreps != 1 and not p.probably_prime(1)) or not p.probably_prime(0) {
-            t.common.errorf("#%d prime found to be non-prime (%s)", i, s)
+            t.errorf("#%d prime found to be non-prime (%s)", i, s)
         }
     }
     for (i, s) in composites {
         s = strings::map(cut_space, s)
         let (mutable c, _) = (&Int {}).set_string(s, 10)
         if c.probably_prime(nreps) or (nreps != 1 and c.probably_prime(1)) or c.probably_prime(0) {
-            t.common.errorf("#%d composite found to be prime (%s)", i, s)
+            t.errorf("#%d composite found to be prime (%s)", i, s)
         }
     }
     let mutable c = new_int(11)
@@ -70,16 +73,17 @@ export function test_probably_prime(mutable t: &testing::T) {
         function() {
             defer function() {
                 if n < 0 and recover() == nil {
-                    t.common.fatalf("expected panic from ProbablyPrime(%d)", n)
+                    t.fatalf("expected panic from ProbablyPrime(%d)", n)
                 }
             }()
             if not c.probably_prime(n) {
-                t.common.fatalf("%v should be a prime", c)
+                t.fatalf("%v should be a prime", c)
             }
         }()
     }
 }
 
+//go:linkname benchmark_probably_prime math/big.BenchmarkProbablyPrime
 export function benchmark_probably_prime(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -115,6 +119,7 @@ export function benchmark_probably_prime(mutable b: &testing::B) {
     })
 }
 
+//go:linkname test_miller_rabin_pseudoprimes math/big.TestMillerRabinPseudoprimes
 export function test_miller_rabin_pseudoprimes(t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -126,6 +131,7 @@ export function test_miller_rabin_pseudoprimes(t: &testing::T) {
     ])
 }
 
+//go:linkname test_lucas_pseudoprimes math/big.TestLucasPseudoprimes
 export function test_lucas_pseudoprimes(t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -134,6 +140,7 @@ export function test_lucas_pseudoprimes(t: &testing::T) {
     }, [989, 3239, 5777, 10877, 27971, 29681, 30739, 31631, 39059, 72389, 73919, 75077])
 }
 
+//go:linkname test_pseudoprimes math/big.testPseudoprimes
 function test_pseudoprimes(mutable t: &testing::T, name: string, cond: (Nat) -> boolean, mutable want: [integer]) {
     let mutable n: Nat = [1]
     {
@@ -150,9 +157,9 @@ function test_pseudoprimes(mutable t: &testing::T, name: string, cond: (Nat) -> 
             n[0] = i as Word
             let pseudo = cond(n)
             if pseudo and (want.length() == 0 or i != want[0]) {
-                t.common.errorf("%s(%v, base=2) = true, want false", name, i)
+                t.errorf("%s(%v, base=2) = true, want false", name, i)
             } else if not pseudo and want.length() >= 1 and i == want[0] {
-                t.common.errorf("%s(%v, base=2) = false, want true", name, i)
+                t.errorf("%s(%v, base=2) = false, want true", name, i)
             }
             if want.length() > 0 and i == want[0] {
                 want = want[1..]
@@ -161,6 +168,6 @@ function test_pseudoprimes(mutable t: &testing::T, name: string, cond: (Nat) -> 
         }
     }
     if want.length() > 0 {
-        t.common.fatalf("forgot to test %v", want)
+        t.fatalf("forgot to test %v", want)
     }
 }

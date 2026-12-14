@@ -28,7 +28,10 @@ export let name = jsontest::name
 
 // Test values for the stream test.
 // One of each JSON kind.
-let stream_test: [any] = [0.1, "hello", nil, true, false, ["a", "b", "c"], { "K": "Kelvin", "ß": "long s" }, 3.14]
+let stream_test: [any] = [
+    0.1, "hello", nil, true, false, ([any]) { "a", "b", "c" },
+    { "K": "Kelvin", "ß": "long s" }, 3.14
+]
 
 let stream_encoded = "0.1\n\"hello\"\nnull\ntrue\nfalse\n[\"a\",\"b\",\"c\"]\n{\"ß\":\"long s\",\"K\":\"Kelvin\"}\n3.14\n"
 
@@ -44,7 +47,7 @@ export function test_encoder(mutable t: &testing::T) {
                 {
                     let err = enc.encode(v)
                     if err != nil {
-                        t.common.fatalf("#%d.%d Encode error: %v", i, j, err)
+                        t.fatalf("#%d.%d Encode error: %v", i, j, err)
                     }
                 }
             }
@@ -52,7 +55,7 @@ export function test_encoder(mutable t: &testing::T) {
                 let got = buf.string()
                 let want = nlines(stream_encoded, i)
                 if got != want {
-                    t.common.errorf("encoding %d items: mismatch:", i)
+                    t.errorf("encoding %d items: mismatch:", i)
                     diff(t, got as [byte], want as [byte])
                     break
                 }
@@ -77,7 +80,7 @@ export function test_encoder_error_and_reuse_encode_state(mutable t: &testing::T
     {
         let err = enc.encode(dummy)
         if err == nil {
-            t.common.errorf("Encode(dummy) error: got nil, want non-nil")
+            t.errorf("Encode(dummy) error: got nil, want non-nil")
         }
     }
     struct Data {
@@ -88,18 +91,18 @@ export function test_encoder_error_and_reuse_encode_state(mutable t: &testing::T
     {
         let err = enc.encode(want)
         if err != nil {
-            t.common.errorf("Marshal error: %v", err)
+            t.errorf("Marshal error: %v", err)
         }
     }
     let mutable got = Data {}
     {
         let err = unmarshal(buf.bytes(), &got)
         if err != nil {
-            t.common.errorf("Unmarshal error: %v", err)
+            t.errorf("Unmarshal error: %v", err)
         }
     }
     if got != want {
-        t.common.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %v\n\twant: %v", got, want)
+        t.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %v\n\twant: %v", got, want)
     }
 }
 
@@ -116,7 +119,7 @@ export function test_encoder_indent(mutable t: &testing::T) {
         let got = buf.string()
         let want = stream_encoded_indent
         if got != want {
-            t.common.errorf("Encode mismatch:\ngot:\n%s\n\nwant:\n%s", got, want)
+            t.errorf("Encode mismatch:\ngot:\n%s\n\nwant:\n%s", got, want)
             diff(t, got as [byte], want as [byte])
         }
     }
@@ -178,13 +181,13 @@ export function test_encoder_set_escape_html(mutable t: &testing::T) {
             {
                 let err = enc.encode(tt.v)
                 if err != nil {
-                    t.common.fatalf("%s: Encode(%s) error: %s", tt.case_name.where, tt.case_name.name, err)
+                    t.fatalf("%s: Encode(%s) error: %s", tt.case_name.where, tt.case_name.name, err)
                 }
             }
             {
                 let got = strings::trim_space(buf.string())
                 if got != tt.want_escape {
-                    t.common.errorf("%s: Encode(%s):\n\tgot:  %s\n\twant: %s", tt.case_name.where, tt.case_name.name, got, tt.want_escape)
+                    t.errorf("%s: Encode(%s):\n\tgot:  %s\n\twant: %s", tt.case_name.where, tt.case_name.name, got, tt.want_escape)
                 }
             }
             buf.reset()
@@ -192,13 +195,13 @@ export function test_encoder_set_escape_html(mutable t: &testing::T) {
             {
                 let err = enc.encode(tt.v)
                 if err != nil {
-                    t.common.fatalf("%s: SetEscapeHTML(false) Encode(%s) error: %s", tt.case_name.where, tt.case_name.name, err)
+                    t.fatalf("%s: SetEscapeHTML(false) Encode(%s) error: %s", tt.case_name.where, tt.case_name.name, err)
                 }
             }
             {
                 let got = strings::trim_space(buf.string())
                 if got != tt.want {
-                    t.common.errorf("%s: SetEscapeHTML(false) Encode(%s):\n\tgot:  %s\n\twant: %s", tt.case_name.where, tt.case_name.name, got, tt.want)
+                    t.errorf("%s: SetEscapeHTML(false) Encode(%s):\n\tgot:  %s\n\twant: %s", tt.case_name.where, tt.case_name.name, got, tt.want)
                 }
             }
         })
@@ -221,15 +224,15 @@ export function test_decoder(mutable t: &testing::T) {
                 {
                     let err = dec.decode(&out[j])
                     if err != nil {
-                        t.common.fatalf("decode #%d/%d error: %v", j, i, err)
+                        t.fatalf("decode #%d/%d error: %v", j, i, err)
                     }
                 }
             }
             if not reflect::deep_equal(out, stream_test[0..<i]) {
-                t.common.errorf("decoding %d items: mismatch:", i)
+                t.errorf("decoding %d items: mismatch:", i)
                 for j in 0..<out.length() {
                     if not reflect::deep_equal(out[j], stream_test[j]) {
-                        t.common.errorf("#%d:\n\tgot:  %v\n\twant: %v", j, out[j], stream_test[j])
+                        t.errorf("#%d:\n\tgot:  %v\n\twant: %v", j, out[j], stream_test[j])
                     }
                 }
                 break
@@ -245,21 +248,21 @@ export function test_decoder_buffered(mutable t: &testing::T) {
     let mutable d = new_decoder(r)
     let mutable err = d.decode(&m)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if m.name != "Gopher" {
-        t.common.errorf("Name = %s, want Gopher", m.name)
+        t.errorf("Name = %s, want Gopher", m.name)
     }
     let mutable rest: [byte] = nil
     (rest, err) = io::read_all(d.buffered())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = rest as string
         let want = " extra "
         if got != want {
-            t.common.errorf("Remaining = %s, want %s", got, want)
+            t.errorf("Remaining = %s, want %s", got, want)
         }
     }
 }
@@ -287,18 +290,18 @@ export function test_raw_message(mutable t: &testing::T) {
     const WANT = "{\"X\":0.1,\"Id\":[\"\\u0056\",null],\"Y\":0.2}"
     let mutable err = unmarshal(WANT as [byte], &data)
     if err != nil {
-        t.common.fatalf("Unmarshal error: %v", err)
+        t.fatalf("Unmarshal error: %v", err)
     }
     if data.id as [byte] as string != RAW {
-        t.common.fatalf("Unmarshal:\n\tgot:  %s\n\twant: %s", data.id as [byte], RAW)
+        t.fatalf("Unmarshal:\n\tgot:  %s\n\twant: %s", data.id as [byte], RAW)
     }
     let mutable got: [byte] = nil
     (got, err) = marshal(&data)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if got as string != WANT {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
     }
 }
 
@@ -307,25 +310,25 @@ export function test_null_raw_message(mutable t: &testing::T) {
     const WANT = "{\"X\":0.1,\"Id\":null,\"IdPtr\":null,\"Y\":0.2}"
     let mutable err = unmarshal(WANT as [byte], &data)
     if err != nil {
-        t.common.fatalf("Unmarshal error: %v", err)
+        t.fatalf("Unmarshal error: %v", err)
     }
     {
         let want = "null"
         let got = data.id as string
         if want != got {
-            t.common.fatalf("Unmarshal:\n\tgot:  %s\n\twant: %s", got, want)
+            t.fatalf("Unmarshal:\n\tgot:  %s\n\twant: %s", got, want)
         }
     }
     if data.id_ptr != nil {
-        t.common.fatalf("pointer mismatch: got non-nil, want nil")
+        t.fatalf("pointer mismatch: got non-nil, want nil")
     }
     let mutable got: [byte] = nil
     (got, err) = marshal(&data)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if got as string != WANT {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
     }
 }
 
@@ -339,7 +342,7 @@ export function test_blocking(mutable t: &testing::T) {
             {
                 let err = new_decoder(r).decode(&val)
                 if err != nil {
-                    t.common.errorf("%s: NewDecoder(%s).Decode error: %v", tt.case_name.where, tt.in, err)
+                    t.errorf("%s: NewDecoder(%s).Decode error: %v", tt.case_name.where, tt.in, err)
                 }
             }
             r.close()
@@ -362,7 +365,7 @@ export function test_decode_in_stream(mutable t: &testing::T) {
     ] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"a\": 1 }", exp_tokens: ['{' as Delim, "a", DecodeThis { v: 1 as float }, '}' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [ { \"a\" : 1 } ] ", exp_tokens: ['[' as Delim, DecodeThis { v: { "a": 1 as float } }, ']' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1},{\"a\": 2}] ", exp_tokens: ['[' as Delim, DecodeThis { v: { "a": 1 as float } }, DecodeThis { v: { "a": 2 as float } }, ']' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"obj\" : [ { \"a\" : 1 } ] }", exp_tokens: [
         '{' as Delim, "obj", '[' as Delim, DecodeThis { v: { "a": 1 as float } }, ']' as Delim,
         '}' as Delim
-    ] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": {\"a\": 1}}", exp_tokens: ['{' as Delim, "obj", DecodeThis { v: { "a": 1 as float } }, '}' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": [{\"a\": 1}]}", exp_tokens: ['{' as Delim, "obj", DecodeThis { v: [{ "a": 1 as float }] }, '}' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1} {\"a\": 2}] ", exp_tokens: ['[' as Delim, DecodeThis { v: { "a": 1 as float } }, DecodeThis { v: &SyntaxError { msg: "invalid character '{' after array element", offset: len64(" [{\"a\": 1} {") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"" + strings::repeat("a", 513) + "\" 1 }", exp_tokens: ['{' as Delim, strings::repeat("a", 513), DecodeThis { v: &SyntaxError { msg: "invalid character '1' after object key", offset: len64("{ \"") + 513 + len64("\" 1") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"\\a\" }", exp_tokens: ['{' as Delim, &SyntaxError { msg: "invalid escape sequence `\\a` in string", offset: len64("{ \"\\a") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " \\a", exp_tokens: [&SyntaxError { msg: "invalid character '\\\\' looking for beginning of value", offset: len64(" \\") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: ",", exp_tokens: [&SyntaxError { msg: "invalid character ',' looking for beginning of value", offset: len64(",") }] }]
+    ] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": {\"a\": 1}}", exp_tokens: ['{' as Delim, "obj", DecodeThis { v: { "a": 1 as float } }, '}' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": [{\"a\": 1}]}", exp_tokens: ['{' as Delim, "obj", DecodeThis { v: ([any]) { { "a": 1 as float } } }, '}' as Delim] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1} {\"a\": 2}] ", exp_tokens: ['[' as Delim, DecodeThis { v: { "a": 1 as float } }, DecodeThis { v: &SyntaxError { msg: "invalid character '{' after array element", offset: len64(" [{\"a\": 1} {") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"" + strings::repeat("a", 513) + "\" 1 }", exp_tokens: ['{' as Delim, strings::repeat("a", 513), DecodeThis { v: &SyntaxError { msg: "invalid character '1' after object key", offset: len64("{ \"") + 513 + len64("\" 1") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"\\a\" }", exp_tokens: ['{' as Delim, &SyntaxError { msg: "invalid escape sequence `\\a` in string", offset: len64("{ \"\\a") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " \\a", exp_tokens: [&SyntaxError { msg: "invalid character '\\\\' looking for beginning of value", offset: len64(" \\") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: ",", exp_tokens: [&SyntaxError { msg: "invalid character ',' looking for beginning of value", offset: len64(",") }] }]
     for tt in tests {
         t.run(tt.case_name.name, function(mutable t: &testing::T) {
             let mutable dec = new_decoder(strings::new_reader(tt.json))
@@ -378,7 +381,7 @@ export function test_decode_in_stream(mutable t: &testing::T) {
                 {
                     let got = dec.more()
                     if got != want_more {
-                        t.common.fatalf("%s:\n\tinput: %s\n\tdec.More() = %v, want %v (next token: %T(%v)) rem:%q", tt.case_name.where, tt.json, got, want_more, want, want, tt.json[dec.input_offset()..])
+                        t.fatalf("%s:\n\tinput: %s\n\tdec.More() = %v, want %v (next token: %T(%v)) rem:%q", tt.case_name.where, tt.json, got, want_more, want, want, tt.json[dec.input_offset()..])
                     }
                 }
                 {
@@ -394,15 +397,15 @@ export function test_decode_in_stream(mutable t: &testing::T) {
                     let (err_want, ok) = try_as<Error>(want)
                     if ok {
                         if err == nil or not reflect::deep_equal(err, err_want) {
-                            t.common.fatalf("%s:\n\tinput: %s\n\tgot error:  %#v\n\twant error: %#v", tt.case_name.where, tt.json, err, err_want)
+                            t.fatalf("%s:\n\tinput: %s\n\tgot error:  %#v\n\twant error: %#v", tt.case_name.where, tt.json, err, err_want)
                         }
                         break
                     } else if err != nil {
-                        t.common.fatalf("%s:\n\tinput: %s\n\tgot error:  %v\n\twant error: nil", tt.case_name.where, tt.json, err)
+                        t.fatalf("%s:\n\tinput: %s\n\tgot error:  %v\n\twant error: nil", tt.case_name.where, tt.json, err)
                     }
                 }
                 if not reflect::deep_equal(got, want) {
-                    t.common.fatalf("%s: token %d:\n\tinput: %s\n\tgot:  %T(%v)\n\twant: %T(%v)", tt.case_name.where, i, tt.json, got, got, want, want)
+                    t.fatalf("%s: token %d:\n\tinput: %s\n\tgot:  %T(%v)\n\twant: %T(%v)", tt.case_name.where, i, tt.json, got, got, want, want)
                 }
             }
         })
@@ -425,14 +428,14 @@ export function test_http_decoding(mutable t: &testing::T) {
     let mutable d = new_decoder(res.body)
     err = d.decode(&foo)
     if err != nil {
-        t.common.fatalf("Decode error: %v", err)
+        t.fatalf("Decode error: %v", err)
     }
     if foo.foo != "bar" {
-        t.common.errorf("Decode: got %q, want \"bar\"", foo.foo)
+        t.errorf("Decode: got %q, want \"bar\"", foo.foo)
     }
     err = d.decode(&foo)
     if err != io::eof {
-        t.common.errorf("Decode error:\n\tgot:  %v\n\twant: io.EOF", err)
+        t.errorf("Decode error:\n\tgot:  %v\n\twant: io.EOF", err)
     }
 }
 
@@ -482,7 +485,7 @@ export function test_token_error(mutable t: &testing::T) {
                     let (_, err) = d.token()
                     if err != nil {
                         if not reflect::deep_equal(err, tt.err) {
-                            t.common.errorf("`%s`: %d.Token error = %#v, want %#v", tt.in, i, err, tt.err)
+                            t.errorf("`%s`: %d.Token error = %#v, want %#v", tt.in, i, err, tt.err)
                         }
                         break
                     }
@@ -506,26 +509,26 @@ export function test_decoder_input_offset(mutable t: &testing::T) {
     ]
     let mutable d = new_decoder(strings::new_reader(INPUT))
     let check_offset = function() {
-        t.common.helper()
+        t.helper()
         let got = d.input_offset()
         if want_offsets.length() == 0 {
-            t.common.fatalf("InputOffset = %d, want nil", got)
+            t.fatalf("InputOffset = %d, want nil", got)
         }
         let want = want_offsets[0]
         if got != want {
-            t.common.fatalf("InputOffset = %d, want %d", got, want)
+            t.fatalf("InputOffset = %d, want %d", got, want)
         }
         want_offsets = want_offsets[1..]
     }
     let check_more = function() {
-        t.common.helper()
+        t.helper()
         let got = d.more()
         if want_mores.length() == 0 {
-            t.common.fatalf("More = %v, want nil", got)
+            t.fatalf("More = %v, want nil", got)
         }
         let want = want_mores[0]
         if got != want {
-            t.common.fatalf("More = %v, want %v", got, want)
+            t.fatalf("More = %v, want %v", got, want)
         }
         want_mores = want_mores[1..]
     }
@@ -538,7 +541,7 @@ export function test_decoder_input_offset(mutable t: &testing::T) {
             if err == io::eof {
                 break
             } else if err != nil {
-                t.common.fatalf("Token error: %v", err)
+                t.fatalf("Token error: %v", err)
             }
         }
         check_offset()
@@ -549,7 +552,7 @@ export function test_decoder_input_offset(mutable t: &testing::T) {
     check_more()
     check_offset()
     if want_offsets.length() + want_mores.length() > 0 {
-        t.common.fatal("unconsumed testdata")
+        t.fatal("unconsumed testdata")
     }
     t.run("ArrayEOF", function(mutable t: &testing::T) {
         let mutable d = new_decoder(strings::new_reader(" [ \"fizz\" , "))
@@ -559,14 +562,14 @@ export function test_decoder_input_offset(mutable t: &testing::T) {
                 if err == io::eof {
                     break
                 } else if err != nil {
-                    t.common.fatalf("Token error: %v", err)
+                    t.fatalf("Token error: %v", err)
                 }
             }
         }
         let got = d.input_offset()
         let want = len64(" [ \"fizz\" ,")
         if got != want {
-            t.common.errorf("InputOffset = %v, want %v", got, want)
+            t.errorf("InputOffset = %v, want %v", got, want)
         }
     })
     t.run("ObjectEOF", function(mutable t: &testing::T) {
@@ -577,14 +580,14 @@ export function test_decoder_input_offset(mutable t: &testing::T) {
                 if err == io::eof {
                     break
                 } else if err != nil {
-                    t.common.fatalf("Token error: %v", err)
+                    t.fatalf("Token error: %v", err)
                 }
             }
         }
         let got = d.input_offset()
         let want = len64(" { \"fizz\" :")
         if got != want {
-            t.common.errorf("InputOffset = %v, want %v", got, want)
+            t.errorf("InputOffset = %v, want %v", got, want)
         }
     })
 }
@@ -598,10 +601,10 @@ export function test_decoder_max_bytes_error(mutable t: &testing::T) {
     let mutable v: {string: any} = nil
     let err = new_decoder(req.body).decode(&v)
     if err == nil {
-        t.common.fatal("expected error, got nil")
+        t.fatal("expected error, got nil")
     }
     let mutable max_bytes_err: &http::MaxBytesError = nil
     if not errors::as(err, &max_bytes_err) {
-        t.common.errorf("errors.As(err, *http.MaxBytesError) = false, want true\nerror type: %T\nerror: %v", err, err)
+        t.errorf("errors.As(err, *http.MaxBytesError) = false, want true\nerror type: %T\nerror: %v", err, err)
     }
 }

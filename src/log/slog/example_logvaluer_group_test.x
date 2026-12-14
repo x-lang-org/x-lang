@@ -16,7 +16,7 @@ export struct Name {
 // It returns a group containing the fields of
 // the Name, so that they appear together in the log output.
 export function (n: Name).log_value() -> slog::Value {
-    return slog::group_value(slog::string("first", n.first), slog::string("last", n.last))
+    return slog::group_value(slog::string_val("first", n.first), slog::string_val("last", n.last))
 }
 
 export function example_log_valuer_group() {

@@ -10,7 +10,7 @@ import testing
 
 function assert_string(mutable t: &testing::T, dsc: string, out: string, tgt: string) {
     if out != tgt {
-        t.common.fatalf("Expected: %q Actual: %q for %s", tgt, out, dsc)
+        t.fatalf("Expected: %q Actual: %q for %s", tgt, out, dsc)
     }
 }
 

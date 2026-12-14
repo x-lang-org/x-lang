@@ -7,6 +7,7 @@ module trace
 
 import fmt
 import internal.trace.tracev2
+import unsafe as _
 
 // Timestamp is an unprocessed timestamp.
 type Timestamp = uint64
@@ -17,6 +18,7 @@ struct Batch {
     data: [byte],
 }
 
+//go:linkname read_batch runtime/trace.readBatch
 // read_batch copies b and parses the trace batch header inside.
 // Returns the batch, bytes read, and an error.
 function read_batch(mutable b: [byte]) -> (Batch, uint64, Error) {

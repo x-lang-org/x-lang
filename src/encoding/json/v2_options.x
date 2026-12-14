@@ -167,11 +167,8 @@
 // Translated from go1.27.5 src/encoding/json/v2_options.go
 module json
 
-import encoding
 import encoding.json.internal.jsonflags
 import encoding.json.internal.jsonopts
-import encoding.json.jsontext
-import encoding.json.v2 as jsonv2
 
 // Options are a set of options to configure the v2 "json" package
 // to operate with v1 semantics for particular features.

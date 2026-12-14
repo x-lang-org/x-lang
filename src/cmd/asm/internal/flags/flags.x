@@ -14,37 +14,37 @@ import os
 import path.filepath
 import strings
 
-export let debug = flag::bool("debug", false, "dump instructions as they are parsed")
+export let debug = flag::bool_val("debug", false, "dump instructions as they are parsed")
 
-export let mutable output_file = flag::string("o", "", "output file; default foo.o for /a/b/c/foo.s as first argument")
+export let mutable output_file = flag::string_val("o", "", "output file; default foo.o for /a/b/c/foo.s as first argument")
 
-export let trim_path = flag::string("trimpath", "", "remove prefix from recorded source file paths")
+export let trim_path = flag::string_val("trimpath", "", "remove prefix from recorded source file paths")
 
-export let shared = flag::bool("shared", false, "generate code that can be linked into a shared library")
+export let shared = flag::bool_val("shared", false, "generate code that can be linked into a shared library")
 
-export let dynlink = flag::bool("dynlink", false, "support references to Go symbols defined in other shared libraries")
+export let dynlink = flag::bool_val("dynlink", false, "support references to Go symbols defined in other shared libraries")
 
-export let linkshared = flag::bool("linkshared", false, "generate code that will be linked against Go shared libraries")
+export let linkshared = flag::bool_val("linkshared", false, "generate code that will be linked against Go shared libraries")
 
-export let all_errors = flag::bool("e", false, "no limit on number of errors reported")
+export let all_errors = flag::bool_val("e", false, "no limit on number of errors reported")
 
-export let sym_ab_is = flag::bool("gensymabis", false, "write symbol ABI information to output file, don't assemble")
+export let sym_ab_is = flag::bool_val("gensymabis", false, "write symbol ABI information to output file, don't assemble")
 
-export let importpath = flag::string("p", obj::UNLINKABLE_PKG, "set expected package import to path")
+export let importpath = flag::string_val("p", obj::UNLINKABLE_PKG, "set expected package import to path")
 
-export let spectre = flag::string("spectre", "", "enable spectre mitigations in `list` (all, ret)")
+export let spectre = flag::string_val("spectre", "", "enable spectre mitigations in `list` (all, ret)")
 
-export let std = flag::bool("std", false, "building standard library")
+export let std = flag::bool_val("std", false, "building standard library")
 
-export let mutable debug_flags = struct { export compress_instructions: integer, export may_more_stack: string, export pc_tab: string } {}
+export let mutable debug_flags: struct { export compress_instructions: integer, export may_more_stack: string, export pc_tab: string }
 
-export let mutable d: MultiFlag = nil
+export let mutable d: MultiFlag
 
-export let mutable i: MultiFlag = nil
+export let mutable i: MultiFlag
 
-export let mutable print_out: integer = 0
+export let mutable print_out: integer
 
-export let mutable debug_v: boolean = false
+export let mutable debug_v: boolean
 
 function init() {
     flag::var(&d, "D", "predefined symbol with optional simple value -D=identifier=value; can be set multiple times")

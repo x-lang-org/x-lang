@@ -34,17 +34,17 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
     let mutable failed = false
     ctxt.diag_func = function(format: string, args: [any]...) {
         failed = true
-        t.common.errorf(format, args...)
+        t.errorf(format, args...)
     }
     (p_list.firstpc, ok) = parser.parse()
     if not ok or failed {
-        t.common.errorf("asm: %s assembly failed", goarch)
+        t.errorf("asm: %s assembly failed", goarch)
         return
     }
     let mutable output = strings::split(test_out.string(), "\n")
     let (data, err) = os::read_file(input)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable lineno = 0
@@ -82,11 +82,11 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
                 printed = strings::trim_space(parts[1])
                 hexes = strings::trim_space(parts[2])
                 if not is_hexes(hexes) {
-                    t.common.errorf("%s:%d: malformed hex instruction encoding: %s", input, lineno, line)
+                    t.errorf("%s:%d: malformed hex instruction encoding: %s", input, lineno, line)
                 }
             }
             _ => {
-                t.common.errorf("%s:%d: unable to understand comments: %s", input, lineno, line)
+                t.errorf("%s:%d: unable to understand comments: %s", input, lineno, line)
             }
         }
         if hexes != "" {
@@ -143,17 +143,17 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
         let want = fmt::sprintf("%05d (%s:%d)\t%s", seq, input, lineno, printed)
         while output.length() > 0 and (output[0] < want or (output[0] != want and output[0].length() >= 5 and output[0][..<5] == want[..<5])) {
             if output[0].length() >= 5 and output[0][..<5] == want[..<5] {
-                t.common.errorf("mismatched output:\nhave %s\nwant %s", output[0], want)
+                t.errorf("mismatched output:\nhave %s\nwant %s", output[0], want)
                 output = output[1..]
                 continue 'diff
             }
-            t.common.errorf("unexpected output: %q", output[0])
+            t.errorf("unexpected output: %q", output[0])
             output = output[1..]
         }
         if output.length() > 0 and output[0] == want {
             output = output[1..]
         } else {
-            t.common.errorf("missing output: %q", want)
+            t.errorf("missing output: %q", want)
         }
     }
     while output.length() > 0 {
@@ -161,19 +161,19 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
             output = output[1..]
             continue
         }
-        t.common.errorf("unexpected output: %q", output[0])
+        t.errorf("unexpected output: %q", output[0])
         output = output[1..]
     }
     let top = p_list.firstpc
     let mutable text: &obj::LSym = nil
     ok = true
     ctxt.diag_func = function(format: string, args: [any]...) {
-        t.common.errorf(format, args...)
+        t.errorf(format, args...)
         ok = false
     }
     obj::flushplist(ctxt, p_list, nil)
     if not ok {
-        t.common.fail_now()
+        t.fail_now()
     }
     {
         let mutable p = top
@@ -188,7 +188,7 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
             }
             hex_by_line.remove(p.line())
             if text == nil {
-                t.common.errorf("%s: instruction outside TEXT", p)
+                t.errorf("%s: instruction outside TEXT", p)
             }
             let mutable size = (text.p.length() as int64) - p.pc
             if p.link != nil {
@@ -215,7 +215,7 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
                 }
             }
             if not ok {
-                t.common.errorf("%s: have encoding %s, want %s", p, code_hex, hexes)
+                t.errorf("%s: have encoding %s, want %s", p, code_hex, hexes)
             }
             p = p.link
         }
@@ -227,7 +227,7 @@ function test_end_to_end(mutable t: &testing::T, goarch: string, file: string) {
         }
         sort::strings(missing)
         for line in missing {
-            t.common.errorf("%s: did not find instruction encoding", line)
+            t.errorf("%s: did not find instruction encoding", line)
         }
     }
 }
@@ -285,14 +285,14 @@ function test_errors(mutable t: &testing::T, goarch: string, file: string, flags
                 ctxt.flag_dynlink = true
             }
             _ => {
-                t.common.errorf("unknown flag %s", flag)
+                t.errorf("unknown flag %s", flag)
             }
         }
     }
     (p_list.firstpc, ok) = parser.parse()
     obj::flushplist(ctxt, p_list, nil)
     if ok and not failed {
-        t.common.errorf("asm: %s had no errors", file)
+        t.errorf("asm: %s had no errors", file)
     }
     let mutable errors = ({string: string})::new()
     for line in strings::split(err_buf.string(), "\n") {
@@ -301,19 +301,19 @@ function test_errors(mutable t: &testing::T, goarch: string, file: string, flags
         }
         let m = file_line_re.find_string_submatch(line)
         if m == nil {
-            t.common.errorf("unexpected error: %v", line)
+            t.errorf("unexpected error: %v", line)
             continue
         }
         let fileline = m[1]
         if errors[fileline] != "" and errors[fileline] != line {
-            t.common.errorf("multiple errors on %s:\n\t%s\n\t%s", fileline, errors[fileline], line)
+            t.errorf("multiple errors on %s:\n\t%s\n\t%s", fileline, errors[fileline], line)
             continue
         }
         errors[fileline] = line
     }
     let (data, err) = os::read_file(input)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable lineno = 0
@@ -327,20 +327,20 @@ function test_errors(mutable t: &testing::T, goarch: string, file: string, flags
                 let all = m[1]
                 let mm = err_quotes_re.find_all_string_submatch(all, -1)
                 if mm.length() != 1 {
-                    t.common.errorf("%s: invalid errorcheck line:\n%s", fileline, line)
+                    t.errorf("%s: invalid errorcheck line:\n%s", fileline, line)
                 } else {
                     {
                         let err = errors[fileline]
                         if err == "" {
-                            t.common.errorf("%s: missing error, want %s", fileline, all)
+                            t.errorf("%s: missing error, want %s", fileline, all)
                         } else if not strings::contains(err, mm[0][1]) {
-                            t.common.errorf("%s: wrong error for %s:\n%s", fileline, all, err)
+                            t.errorf("%s: wrong error for %s:\n%s", fileline, all, err)
                         }
                     }
                 }
             } else {
                 if errors[fileline] != "" {
-                    t.common.errorf("unexpected error on %s: %v", fileline, errors[fileline])
+                    t.errorf("unexpected error on %s: %v", fileline, errors[fileline])
                 }
             }
         }
@@ -352,7 +352,7 @@ function test_errors(mutable t: &testing::T, goarch: string, file: string, flags
     }
     sort::strings(extra)
     for fileline in extra {
-        t.common.errorf("unexpected error on %s: %v", fileline, errors[fileline])
+        t.errorf("unexpected error on %s: %v", fileline, errors[fileline])
     }
 }
 
@@ -365,7 +365,7 @@ export function test_arm_end_to_end(mutable t: &testing::T) {
         buildcfg::goarm.version = old
     }(buildcfg::goarm.version)
     for goarm in [5, 6, 7] {
-        t.common.logf("GOARM=%d", goarm)
+        t.logf("GOARM=%d", goarm)
         buildcfg::goarm.version = goarm
         test_end_to_end(t, "arm", "arm")
         if goarm == 6 {
@@ -396,14 +396,14 @@ export function test_arm64_encoder(t: &testing::T) {
 
 export function test_arm64_sve_encoder(mutable t: &testing::T) {
     if not buildcfg::experiment.flags.simd {
-        t.common.skip("test requires GOEXPERIMENT=simd")
+        t.skip("test requires GOEXPERIMENT=simd")
     }
     test_end_to_end(t, "arm64", "arm64sveenc")
 }
 
 export function test_arm64_sve_errors(mutable t: &testing::T) {
     if not buildcfg::experiment.flags.simd {
-        t.common.skip("test requires GOEXPERIMENT=simd")
+        t.skip("test requires GOEXPERIMENT=simd")
     }
     test_errors(t, "arm64", "arm64sveerror")
 }
@@ -421,14 +421,7 @@ export function test386_encoder(t: &testing::T) {
 }
 
 export function test_amd64_encoder(t: &testing::T) {
-    let filenames: [string; 19] = [
-        "amd64enc", "amd64enc_extra", "avx512enc/aes_avx512f", "avx512enc/gfni_avx512f",
-        "avx512enc/vpclmulqdq_avx512f", "avx512enc/avx512bw", "avx512enc/avx512cd",
-        "avx512enc/avx512dq", "avx512enc/avx512er", "avx512enc/avx512f", "avx512enc/avx512pf",
-        "avx512enc/avx512_4fmaps", "avx512enc/avx512_4vnniw", "avx512enc/avx512_bitalg",
-        "avx512enc/avx512_ifma", "avx512enc/avx512_vbmi", "avx512enc/avx512_vbmi2",
-        "avx512enc/avx512_vnni", "avx512enc/avx512_vpopcntdq"
-    ]
+    let filenames = ([string; 19]) { "amd64enc", "amd64enc_extra", "avx512enc/aes_avx512f", "avx512enc/gfni_avx512f", "avx512enc/vpclmulqdq_avx512f", "avx512enc/avx512bw", "avx512enc/avx512cd", "avx512enc/avx512dq", "avx512enc/avx512er", "avx512enc/avx512f", "avx512enc/avx512pf", "avx512enc/avx512_4fmaps", "avx512enc/avx512_4vnniw", "avx512enc/avx512_bitalg", "avx512enc/avx512_ifma", "avx512enc/avx512_vbmi", "avx512enc/avx512_vbmi2", "avx512enc/avx512_vnni", "avx512enc/avx512_vpopcntdq" }
     for name in filenames {
         test_end_to_end(t, "amd64", name)
     }
@@ -466,7 +459,7 @@ export function test_ppc64_end_to_end(mutable t: &testing::T) {
         buildcfg::goppc64 = old
     }(buildcfg::goppc64)
     for goppc64 in [8, 9, 10] {
-        t.common.logf("GOPPC64=power%d", goppc64)
+        t.logf("GOPPC64=power%d", goppc64)
         buildcfg::goppc64 = goppc64
         test_end_to_end(t, "ppc64", "ppc64")
         test_end_to_end(t, "ppc64", "ppc64_p10")
@@ -474,7 +467,7 @@ export function test_ppc64_end_to_end(mutable t: &testing::T) {
 }
 
 function test_riscv64_all_profiles(mutable t: &testing::T, test_fn: (&testing::T) -> unit) {
-    t.common.helper()
+    t.helper()
     defer function(orig: integer) {
         buildcfg::goriscv64 = orig
     }(buildcfg::goriscv64)

@@ -27,15 +27,15 @@ export function test_stream_error(mutable t: &testing::T) {
     let stream_err = http2::StreamError { stream_id: 42, code: http2::ERR_CODE_PROTOCOL }
     let (ext_stream_err, ok) = errors::as_type<ExternalStreamError>(stream_err)
     if not ok {
-        t.common.fatalf("errors.AsType failed")
+        t.fatalf("errors.AsType failed")
     }
     if ext_stream_err.stream_id != stream_err.stream_id {
-        t.common.errorf("got StreamID %v, expected %v", ext_stream_err.stream_id, stream_err.stream_id)
+        t.errorf("got StreamID %v, expected %v", ext_stream_err.stream_id, stream_err.stream_id)
     }
     if ext_stream_err.cause != stream_err.cause {
-        t.common.errorf("got Cause %v, expected %v", ext_stream_err.cause, stream_err.cause)
+        t.errorf("got Cause %v, expected %v", ext_stream_err.cause, stream_err.cause)
     }
     if ext_stream_err.code as uint32 != stream_err.code as uint32 {
-        t.common.errorf("got Code %v, expected %v", ext_stream_err.code, stream_err.code)
+        t.errorf("got Code %v, expected %v", ext_stream_err.code, stream_err.code)
     }
 }

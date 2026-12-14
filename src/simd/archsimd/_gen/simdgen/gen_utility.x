@@ -734,7 +734,7 @@ function dedup_godef(ops: [Operation]) -> ([Operation], Error) {
     let is_avx512 = function(op: Operation) -> boolean {
         return strings::contains(op.raw_operation.cpu_feature, "AVX512")
     }
-    let mutable deduped = []
+    let mutable deduped: [Operation] = []
     for dup in seen.values() {
         if dup.length() > 1 {
             slices::sort_func(dup, function(i: Operation, j: Operation) -> integer {

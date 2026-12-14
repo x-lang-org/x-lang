@@ -7,10 +7,12 @@ module runtime_test
 
 import runtime as .
 import testing
+import unsafe as _
 
+//go:linkname test_bit_cursor runtime.TestBitCursor
 export function test_bit_cursor(mutable t: &testing::T) {
-    let mutable ones: [byte; 5] = [0xff, 0xff, 0xff, 0xff, 0xff]
-    let mutable zeros: [byte; 5] = [0, 0, 0, 0, 0]
+    let mutable ones = ([byte; 5]) { 0xff, 0xff, 0xff, 0xff, 0xff }
+    let mutable zeros = ([byte; 5]) { 0, 0, 0, 0, 0 }
     {
         let mutable start = 0 as uintptr
         while start < 16 {
@@ -24,10 +26,10 @@ export function test_bit_cursor(mutable t: &testing::T) {
                         while i < (buf.length() * 8) as uintptr {
                             let bit = (buf[i / 8] >> (i % 8)) & 1
                             if bit == 0 and i >= start and i < end {
-                                t.common.errorf("bit %d not set in [%d:%d]", i, start, end)
+                                t.errorf("bit %d not set in [%d:%d]", i, start, end)
                             }
                             if bit == 1 and (i < start or i >= end) {
-                                t.common.errorf("bit %d is set outside [%d:%d]", i, start, end)
+                                t.errorf("bit %d is set outside [%d:%d]", i, start, end)
                             }
                             i += 1
                         }
@@ -51,10 +53,10 @@ export function test_bit_cursor(mutable t: &testing::T) {
                         while i < (buf.length() * 8) as uintptr {
                             let bit = (buf[i / 8] >> (i % 8)) & 1
                             if bit == 1 and i >= start and i < end {
-                                t.common.errorf("bit %d not cleared in [%d:%d]", i, start, end)
+                                t.errorf("bit %d not cleared in [%d:%d]", i, start, end)
                             }
                             if bit == 0 and (i < start or i >= end) {
-                                t.common.errorf("bit %d cleared outside [%d:%d]", i, start, end)
+                                t.errorf("bit %d cleared outside [%d:%d]", i, start, end)
                             }
                             i += 1
                         }

@@ -23,10 +23,10 @@ export function test_wasip1_file_conn_net(mutable t: &testing::T) {
     for test in tests {
         let (net, err) = file_conn_net(test.filetype)
         if net != test.network {
-            t.common.errorf("fileConnNet: network mismatch: want=%q got=%q", test.network, net)
+            t.errorf("fileConnNet: network mismatch: want=%q got=%q", test.network, net)
         }
         if err != test.error {
-            t.common.errorf("fileConnNet: error mismatch: want=%v got=%v", test.error, err)
+            t.errorf("fileConnNet: error mismatch: want=%v got=%v", test.error, err)
         }
     }
 }
@@ -45,10 +45,10 @@ export function test_wasip1_file_listen_net(mutable t: &testing::T) {
     for test in tests {
         let (net, err) = file_listen_net(test.filetype)
         if net != test.network {
-            t.common.errorf("fileListenNet: network mismatch: want=%q got=%q", test.network, net)
+            t.errorf("fileListenNet: network mismatch: want=%q got=%q", test.network, net)
         }
         if err != test.error {
-            t.common.errorf("fileListenNet: error mismatch: want=%v got=%v", test.error, err)
+            t.errorf("fileListenNet: error mismatch: want=%v got=%v", test.error, err)
         }
     }
 }
@@ -57,7 +57,7 @@ export function test_wasip1_new_file_listener(mutable t: &testing::T) {
     {
         let (mutable l, ok) = try_as<&TCPListener>(new_file_listener(new_fd("tcp", -1)))
         if not ok {
-            t.common.errorf("newFileListener: tcp listener type mismatch: %T", l)
+            t.errorf("newFileListener: tcp listener type mismatch: %T", l)
         } else {
             test_is_tcp_addr(t, "Addr", l.addr())
         }
@@ -68,7 +68,7 @@ export function test_wasip1_new_file_conn(mutable t: &testing::T) {
     {
         let (mutable c, ok) = try_as<&TCPConn>(new_file_conn(new_fd("tcp", -1)))
         if not ok {
-            t.common.errorf("newFileConn: tcp conn type mismatch: %T", c)
+            t.errorf("newFileConn: tcp conn type mismatch: %T", c)
         } else {
             test_is_tcp_addr(t, "LocalAddr", c.conn.local_addr())
             test_is_tcp_addr(t, "RemoteAddr", c.conn.remote_addr())
@@ -77,7 +77,7 @@ export function test_wasip1_new_file_conn(mutable t: &testing::T) {
     {
         let (mutable c, ok) = try_as<&UDPConn>(new_file_conn(new_fd("udp", -1)))
         if not ok {
-            t.common.errorf("newFileConn: udp conn type mismatch: %T", c)
+            t.errorf("newFileConn: udp conn type mismatch: %T", c)
         } else {
             test_is_udp_addr(t, "LocalAddr", c.conn.local_addr())
             test_is_udp_addr(t, "RemoteAddr", c.conn.remote_addr())
@@ -89,7 +89,7 @@ function test_is_tcp_addr(mutable t: &testing::T, method: string, addr: Addr) {
     {
         let (_, ok) = try_as<&TCPAddr>(addr)
         if not ok {
-            t.common.errorf("%s: returned address is not a *TCPAddr: %T", method, addr)
+            t.errorf("%s: returned address is not a *TCPAddr: %T", method, addr)
         }
     }
 }
@@ -98,7 +98,7 @@ function test_is_udp_addr(mutable t: &testing::T, method: string, addr: Addr) {
     {
         let (_, ok) = try_as<&UDPAddr>(addr)
         if not ok {
-            t.common.errorf("%s: returned address is not a *UDPAddr: %T", method, addr)
+            t.errorf("%s: returned address is not a *UDPAddr: %T", method, addr)
         }
     }
 }

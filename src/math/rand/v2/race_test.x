@@ -27,14 +27,14 @@ export function test_concurrent(t: &testing::T) {
                     let mutable j = 0
                     while j < NUM_CYCLES {
                         seed += exp_float64() as int64
-                        seed += float32() as int64
-                        seed += float64() as int64
-                        seed += int_n(int()) as int64
-                        seed += int32_n(int32()) as int64
-                        seed += int64_n(int64()) as int64
+                        seed += float32_val() as int64
+                        seed += float64_val() as int64
+                        seed += int_n(int_val()) as int64
+                        seed += int32_n(int32_val()) as int64
+                        seed += int64_n(int64_val()) as int64
                         seed += norm_float64() as int64
-                        seed += uint32() as int64
-                        seed += uint64() as int64
+                        seed += uint32_val() as int64
+                        seed += uint64_val() as int64
                         for p in perm(10) {
                             seed += p as int64
                         }

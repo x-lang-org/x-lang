@@ -14,6 +14,7 @@ module big
 import fmt
 import math
 import math.bits
+import unsafe as _
 
 const DEBUG_FLOAT = false
 
@@ -72,6 +73,7 @@ export function (err: ErrNaN).error() -> string {
     return err.msg
 }
 
+//go:linkname new_float math/big.NewFloat
 // new_float allocates and returns a new `FloatValue` set to x,
 // with precision 53 and rounding mode `TO_NEAREST_EVEN`.
 // NewFloat panics with `ErrNaN` if x is a NaN.
@@ -150,6 +152,7 @@ export function (mutable z: &FloatValue).set_prec(mutable prec: uint) -> &FloatV
     return z
 }
 
+//go:linkname make_acc math/big.makeAcc
 function make_acc(above: boolean) -> Accuracy {
     if above {
         return ABOVE
@@ -991,6 +994,7 @@ export function (mutable z: &FloatValue).neg(x: &FloatValue) -> &FloatValue {
     return z
 }
 
+//go:linkname validate_binary_operands math/big.validateBinaryOperands
 function validate_binary_operands(x: &FloatValue, y: &FloatValue) {
     if not DEBUG_FLOAT {
         panic("validateBinaryOperands called but debugFloat is not set")

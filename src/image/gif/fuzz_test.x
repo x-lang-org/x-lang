@@ -14,11 +14,11 @@ import testing
 
 export function fuzz_decode(mutable f: &testing::F) {
     if testing::short() {
-        f.common.skip("Skipping in short mode")
+        f.skip("Skipping in short mode")
     }
     let (testdata, err) = os::read_dir("../testdata")
     if err != nil {
-        f.common.fatalf("failed to read testdata directory: %s", err)
+        f.fatalf("failed to read testdata directory: %s", err)
     }
     for de in testdata {
         if de.is_dir() or not strings::has_suffix(de.name(), ".gif") {
@@ -26,7 +26,7 @@ export function fuzz_decode(mutable f: &testing::F) {
         }
         let (b, err) = os::read_file(filepath::join("../testdata", de.name()))
         if err != nil {
-            f.common.fatalf("failed to read testdata: %s", err)
+            f.fatalf("failed to read testdata: %s", err)
         }
         f.add(b)
     }
@@ -50,17 +50,17 @@ export function fuzz_decode(mutable f: &testing::F) {
                 let mutable w = bytes::Buffer {}
                 let mutable err = encode(&w, img, &Options { num_colors: q })
                 if err != nil {
-                    t.common.fatalf("failed to encode valid image: %s", err)
+                    t.fatalf("failed to encode valid image: %s", err)
                 }
                 let mutable img1: image::Image = nil
                 (img1, err) = decode(&w)
                 if err != nil {
-                    t.common.fatalf("failed to decode roundtripped image: %s", err)
+                    t.fatalf("failed to decode roundtripped image: %s", err)
                 }
                 let got = img1.bounds()
                 let want = img.bounds()
                 if not got.eq(want) {
-                    t.common.fatalf("roundtripped image bounds have changed, got: %v, want: %v", got, want)
+                    t.fatalf("roundtripped image bounds have changed, got: %v, want: %v", got, want)
                 }
                 q += 1
             }

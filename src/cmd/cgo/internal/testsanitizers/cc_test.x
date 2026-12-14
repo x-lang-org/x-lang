@@ -29,11 +29,11 @@ import testing
 import time
 import unicode
 
-let mutable overcommit = struct { export once: sync::Once, value: integer, err: Error } {}
+let mutable overcommit: struct { export once: sync::Once, value: integer, err: Error }
 
 // require_overcommit skips t if the kernel does not allow overcommit.
 function require_overcommit(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     overcommit.once.do(function() {
         let mutable out: [byte] = nil
         (out, overcommit.err) = os::read_file("/proc/sys/vm/overcommit_memory")
@@ -43,14 +43,14 @@ function require_overcommit(mutable t: &testing::T) {
         (overcommit.value, overcommit.err) = strconv::atoi(bytes::trim_space(out) as string)
     })
     if overcommit.err != nil {
-        t.common.skipf("couldn't determine vm.overcommit_memory (%v); assuming no overcommit", overcommit.err)
+        t.skipf("couldn't determine vm.overcommit_memory (%v); assuming no overcommit", overcommit.err)
     }
     if overcommit.value == 2 {
-        t.common.skip("vm.overcommit_memory=2")
+        t.skip("vm.overcommit_memory=2")
     }
 }
 
-let mutable env = struct { export once: sync::Once, m: {string: string}, err: Error } {}
+let mutable env: struct { export once: sync::Once, m: {string: string}, err: Error }
 
 // go_env returns the output of $(go env) as a map.
 function go_env(key: string) -> (string, Error) {
@@ -116,13 +116,13 @@ function append_asan_options(mutable cmd: &exec::Cmd, opts: [string]...) {
 
 // must_run executes t and fails cmd with a well-formatted message if it fails.
 function must_run(mutable t: &testing::T, mutable cmd: &exec::Cmd) {
-    t.common.helper()
+    t.helper()
     let out = &strings::Builder {}
     cmd.stdout = out
     cmd.stderr = out
     let err = cmd.start()
     if err != nil {
-        t.common.fatalf("%v: %v", cmd, err)
+        t.fatalf("%v: %v", cmd, err)
     }
     {
         let (deadline, ok) = t.deadline()
@@ -138,7 +138,7 @@ function must_run(mutable t: &testing::T, mutable cmd: &exec::Cmd) {
     {
         let err = cmd.wait()
         if err != nil {
-            t.common.fatalf("%v exited with %v\n%s", cmd, err, out)
+            t.fatalf("%v exited with %v\n%s", cmd, err, out)
         }
     }
 }
@@ -196,7 +196,7 @@ struct Version {
     minor: integer,
 }
 
-let mutable compiler = struct { export once: sync::Once, version: Version, err: Error } {}
+let mutable compiler: struct { export once: sync::Once, version: Version, err: Error }
 
 // compiler_version detects the version of $(go env CC).
 // It returns a non-nil error if the compiler matches a known version schema but
@@ -352,7 +352,7 @@ struct Config {
     runtime_check: CompilerCheck,
 }
 
-let mutable configs = struct { export mutex: sync::Mutex, m: {string: &Config} } {}
+let mutable configs: struct { export mutex: sync::Mutex, m: {string: &Config} }
 
 // configure returns the configuration for the given sanitizer.
 function configure(sanitizer: string) -> &Config {
@@ -429,11 +429,11 @@ function (mutable c: &Config).skip_if_c_sanitizer_broken(mutable t: &testing::T)
         (check.skip, check.err) = c.check_c_sanitizer()
     })
     if check.err != nil {
-        t.common.helper()
+        t.helper()
         if check.skip {
-            t.common.skip(check.err)
+            t.skip(check.err)
         }
-        t.common.fatal(check.err)
+        t.fatal(check.err)
     }
 }
 
@@ -520,11 +520,11 @@ function (mutable c: &Config).skip_if_runtime_incompatible(mutable t: &testing::
         (check.skip, check.err) = c.check_runtime()
     })
     if check.err != nil {
-        t.common.helper()
+        t.helper()
         if check.skip {
-            t.common.skip(check.err)
+            t.skip(check.err)
         }
-        t.common.fatal(check.err)
+        t.fatal(check.err)
     }
 }
 
@@ -561,14 +561,14 @@ struct TempDir {
 }
 
 export function (d: &TempDir).remove_all(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     if d.base_field == "" {
         return
     }
     {
         let err = os::remove_all(d.base_field)
         if err != nil {
-            t.common.fatalf("Failed to remove temp dir: %v", err)
+            t.fatalf("Failed to remove temp dir: %v", err)
         }
     }
 }
@@ -582,7 +582,7 @@ export function (d: &TempDir).join(name: string) -> string {
 }
 
 function new_temp_dir(mutable t: &testing::T) -> &TempDir {
-    return &TempDir { base_field: t.common.temp_dir() }
+    return &TempDir { base_field: t.temp_dir() }
 }
 
 // hang_prone_cmd returns an exec.Cmd for a command that is likely to hang.

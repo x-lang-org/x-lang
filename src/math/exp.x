@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/exp.go
 module math
 
+import unsafe as _
+
+//go:linkname exp math.Exp
 // exp returns e**x, the base-e exponential of x.
 // Special cases are:
 // Exp(+Inf) = +Inf
@@ -18,6 +21,7 @@ export function exp(x: float) -> float {
     return exp_inner(x)
 }
 
+//go:linkname exp_inner math.exp
 function exp_inner(x: float) -> float {
     const LN2_HI = 6.93147180369123816490e-01
     const LN2_LO = 1.90821492927058770002e-10
@@ -53,6 +57,7 @@ function exp_inner(x: float) -> float {
     return expmulti(hi, lo, k)
 }
 
+//go:linkname exp2 math.Exp2
 // exp2 returns 2**x, the base-2 exponential of x.
 // Special cases are the same as `exp`.
 export function exp2(x: float) -> float {
@@ -62,6 +67,7 @@ export function exp2(x: float) -> float {
     return exp2_inner(x)
 }
 
+//go:linkname exp2_inner math.exp2
 function exp2_inner(x: float) -> float {
     const LN2_HI = 6.93147180369123816490e-01
     const LN2_LO = 1.90821492927058770002e-10

@@ -23,6 +23,7 @@ import regexp
 import sort
 import strings
 import unicode
+import unsafe as _
 
 let mutable conf = printer::Config { mode: printer::SOURCE_POS, tabwidth: 8 }
 
@@ -1248,23 +1249,23 @@ function c(repr: string, args: [any]...) -> &TypeRepr {
 
 // Map predeclared Go types to Type.
 let go_types = {
-    "bool": &Type { 1, 1, c("GoUint8") },
-    "byte": &Type { 1, 1, c("GoUint8") },
-    "int": &Type { 0, 0, c("GoInt") },
-    "uint": &Type { 0, 0, c("GoUint") },
-    "rune": &Type { 4, 4, c("GoInt32") },
-    "int8": &Type { 1, 1, c("GoInt8") },
-    "uint8": &Type { 1, 1, c("GoUint8") },
-    "int16": &Type { 2, 2, c("GoInt16") },
-    "uint16": &Type { 2, 2, c("GoUint16") },
-    "int32": &Type { 4, 4, c("GoInt32") },
-    "uint32": &Type { 4, 4, c("GoUint32") },
-    "int64": &Type { 8, 8, c("GoInt64") },
-    "uint64": &Type { 8, 8, c("GoUint64") },
-    "float32": &Type { 4, 4, c("GoFloat32") },
-    "float64": &Type { 8, 8, c("GoFloat64") },
-    "complex64": &Type { 8, 4, c("GoComplex64") },
-    "complex128": &Type { 16, 8, c("GoComplex128") },
+    "bool": &Type { size: 1, align: 1, c: c("GoUint8") },
+    "byte": &Type { size: 1, align: 1, c: c("GoUint8") },
+    "int": &Type { size: 0, align: 0, c: c("GoInt") },
+    "uint": &Type { size: 0, align: 0, c: c("GoUint") },
+    "rune": &Type { size: 4, align: 4, c: c("GoInt32") },
+    "int8": &Type { size: 1, align: 1, c: c("GoInt8") },
+    "uint8": &Type { size: 1, align: 1, c: c("GoUint8") },
+    "int16": &Type { size: 2, align: 2, c: c("GoInt16") },
+    "uint16": &Type { size: 2, align: 2, c: c("GoUint16") },
+    "int32": &Type { size: 4, align: 4, c: c("GoInt32") },
+    "uint32": &Type { size: 4, align: 4, c: c("GoUint32") },
+    "int64": &Type { size: 8, align: 8, c: c("GoInt64") },
+    "uint64": &Type { size: 8, align: 8, c: c("GoUint64") },
+    "float32": &Type { size: 4, align: 4, c: c("GoFloat32") },
+    "float64": &Type { size: 8, align: 8, c: c("GoFloat64") },
+    "complex64": &Type { size: 8, align: 4, c: c("GoComplex64") },
+    "complex128": &Type { size: 16, align: 8, c: c("GoComplex128") },
 }
 
 // Map an ast type to a Type.

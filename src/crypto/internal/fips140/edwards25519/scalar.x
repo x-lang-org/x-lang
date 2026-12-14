@@ -81,9 +81,9 @@ export function (mutable s: &Scalar).set_uniform_bytes(x: [byte]) -> (&Scalar, E
 // scalar_two168 and scalarTwo336 are 2^168 and 2^336 modulo l, encoded as a
 // fiatScalarMontgomeryDomainFieldElement, which is a little-endian 4-limb value
 // in the 2^256 Montgomery domain.
-let scalar_two168 = &Scalar { s: [0x5b8ab432eac74798, 0x38afddd6de59d5d7, 0xa2c131b399411b7c, 0x6329a7ed9ce5a30] }
+let scalar_two168 = &Scalar { s: ([uint64; 4]) { 0x5b8ab432eac74798, 0x38afddd6de59d5d7, 0xa2c131b399411b7c, 0x6329a7ed9ce5a30 } }
 
-let scalar_two336 = &Scalar { s: [0xbd3d108e2b35ecc5, 0x5c3a3718bdf9c90b, 0x63aa97a331b4f2ee, 0x3d217f5be65cb5c] }
+let scalar_two336 = &Scalar { s: ([uint64; 4]) { 0xbd3d108e2b35ecc5, 0x5c3a3718bdf9c90b, 0x63aa97a331b4f2ee, 0x3d217f5be65cb5c } }
 
 // Scalar.set_short_bytes sets s = x mod l, where x is a little-endian integer shorter
 // than 32 bytes.
@@ -114,10 +114,7 @@ export function (mutable s: &Scalar).set_canonical_bytes(x: [byte]) -> (&Scalar,
 }
 
 // scalar_minus_one_bytes is l - 1 in little endian.
-let scalar_minus_one_bytes: [byte; 32] = [
-    236, 211, 245, 92, 26, 99, 18, 88, 214, 156, 247, 162, 222, 249, 222, 20, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 16
-]
+let scalar_minus_one_bytes = ([byte; 32]) { 236, 211, 245, 92, 26, 99, 18, 88, 214, 156, 247, 162, 222, 249, 222, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16 }
 
 // is_reduced returns whether the given scalar in 32-byte little endian encoded
 // form is reduced modulo l.

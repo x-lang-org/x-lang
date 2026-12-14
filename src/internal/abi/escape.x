@@ -7,6 +7,7 @@ module abi
 
 import unsafe
 
+//go:linkname no_escape internal/abi.NoEscape
 // no_escape hides the pointer p from escape analysis, preventing it
 // from escaping to the heap. It compiles down to nothing.
 // WARNING: This is very subtle to use correctly. The caller must
@@ -20,9 +21,11 @@ export function no_escape(p: unsafe::Pointer) -> unsafe::Pointer {
     return (x ^ 0) as unsafe::Pointer
 }
 
-let mutable always_false: boolean = false
+//go:linkname always_false internal/abi.alwaysFalse
+let mutable always_false: boolean
 
-let mutable escape_sink: any = nil
+//go:linkname escape_sink internal/abi.escapeSink
+let mutable escape_sink: any
 
 // escape forces any pointers in x to escape to the heap.
 export function escape<T>(x: T) -> T {

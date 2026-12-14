@@ -9,6 +9,7 @@ module big
 import errors
 import fmt
 import io
+import unsafe as _
 
 // Int.text returns the string representation of x in the given base.
 // Base must be between 2 and 62, inclusive. The result uses the
@@ -38,6 +39,7 @@ export function (mutable x: &Int).string() -> string {
     return x.text(10)
 }
 
+//go:linkname write_multiple math/big.writeMultiple
 // write count copies of text to s.
 function write_multiple(s: fmt::State, text: string, count: integer) {
     if text.length() <= 0 or count <= 0 {
@@ -209,6 +211,7 @@ function (mutable z: &Int).scan_inner(r: io::ByteScanner, mutable base: integer)
     return (z, base, nil)
 }
 
+//go:linkname scan_sign math/big.scanSign
 function scan_sign(r: io::ByteScanner) -> (boolean, Error) {
     let mutable neg: boolean = false
     let mutable err: Error = nil

@@ -163,7 +163,7 @@ export function (mutable r: &Reader).read_event() -> (Event, Error) {
         if err != nil {
             return (Event {}, err)
         } else if not ok {
-            slices::sort_func(r.frontier, &BatchCursor::compare)
+            slices::sort_func(r.frontier, (&BatchCursor)::compare)
             let mutable success = false
             {
                 let mutable i = 1

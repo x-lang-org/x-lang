@@ -59,13 +59,13 @@ export function test_fips140_only(mutable t: &testing::T) {
 
 function test_fips140_only_inner(mutable t: &testing::T) {
     if not fips140only::enforced() {
-        t.common.fatal("FIPS 140-only mode not enforced")
+        t.fatal("FIPS 140-only mode not enforced")
     }
-    t.common.logf("GODEBUG=fips140=only enabled")
+    t.logf("GODEBUG=fips140=only enabled")
     fips140::reset_service_indicator()
     let (aes_block, mutable err) = aes::new_cipher(([byte])::with_length(16))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let not_aes_block = BlockWrap { block: aes_block }
     let iv = ([byte])::with_length(aes::BLOCK_SIZE)
@@ -175,7 +175,7 @@ function test_fips140_only_inner(mutable t: &testing::T) {
         expect_err_if_custom_rand(t, err_ret2(curve.generate_key(ReaderWrap { reader: rand::reader })))
         let (mutable k, err) = curve.generate_key(rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         expect_no_err(t, err_ret2(curve.new_private_key(k.bytes())))
         expect_no_err(t, err_ret2(curve.new_public_key(k.public_key().bytes())))
@@ -184,7 +184,7 @@ function test_fips140_only_inner(mutable t: &testing::T) {
         expect_err_if_custom_rand(t, err_ret2(ecdsa::generate_key(curve, ReaderWrap { reader: rand::reader })))
         let (mutable k, err) = ecdsa::generate_key(curve, rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         expect_err_if_custom_rand(t, err_ret2(k.sign(ReaderWrap { reader: rand::reader }, ([byte])::with_length(32), nil)))
         expect_err_if_custom_rand(t, err_ret2(ecdsa::sign_asn1(ReaderWrap { reader: rand::reader }, k, ([byte])::with_length(32))))
@@ -204,7 +204,7 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     let mutable ed25519_key: ed25519::PrivateKey = nil
     (_, ed25519_key, err) = ed25519::generate_key(rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     expect_no_err(t, err_ret2(ed25519_key.sign(nil, ([byte])::with_length(32), 0 as crypto::Hash)))
     expect_no_err(t, err_ret2(ed25519_key.sign(nil, ([byte])::with_length(64), crypto::SHA512)))
@@ -306,7 +306,7 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     expect_err(t, err_ret2(hpke::seal(hpke_k.public_key(), hpke::hkdfsha256(), hpke::cha_cha20_poly1305(), nil, nil)))
     expect_err(t, err_ret2(hpke::open(hpke_k, hpke::hkdfsha256(), hpke::cha_cha20_poly1305(), nil, ([byte])::with_length(2000))))
     if not fips140::service_indicator() {
-        t.common.errorf("service indicator not set")
+        t.errorf("service indicator not set")
     }
 }
 
@@ -353,18 +353,18 @@ function with_non_approved_hash(f: (crypto::Hash) -> unit) {
 }
 
 function expect_panic(mutable t: &testing::T, f: () -> unit) {
-    t.common.helper()
+    t.helper()
     defer function() {
-        t.common.helper()
+        t.helper()
         {
             let err = recover()
             if err == nil {
-                t.common.errorf("expected panic")
+                t.errorf("expected panic")
             } else {
                 {
                     let (s, ok) = try_as<string>(err)
                     if not ok or not strings::contains(s, "FIPS 140-only") {
-                        t.common.errorf("unexpected panic: %v", err)
+                        t.errorf("unexpected panic: %v", err)
                     }
                 }
             }
@@ -376,23 +376,23 @@ function expect_panic(mutable t: &testing::T, f: () -> unit) {
 let mutable cryptocustomrand = godebug::new("cryptocustomrand")
 
 function expect_err(mutable t: &testing::T, err: Error) {
-    t.common.helper()
+    t.helper()
     if err == nil {
-        t.common.errorf("expected error")
+        t.errorf("expected error")
     } else if not strings::contains(err.error(), "FIPS 140-only") {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
 }
 
 function expect_no_err(mutable t: &testing::T, err: Error) {
-    t.common.helper()
+    t.helper()
     if err != nil {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
 }
 
 function expect_err_if_custom_rand(mutable t: &testing::T, err: Error) {
-    t.common.helper()
+    t.helper()
     if cryptocustomrand.value() == "1" {
         expect_err(t, err)
     } else {

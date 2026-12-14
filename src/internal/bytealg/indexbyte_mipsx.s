@@ -5,6 +5,7 @@
 //go:build mips || mipsle
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·IndexByte(SB),NOSPLIT,$0-20

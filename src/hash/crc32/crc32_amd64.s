@@ -4,6 +4,7 @@
 
 #include "textflag.h"
 #include "go_asm.h"
+#include "go_asm_compat.h"
 
 // castagnoliSSE42 updates the (non-inverted) crc with the given buffer.
 //

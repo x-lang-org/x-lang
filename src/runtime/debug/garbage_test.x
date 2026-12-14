@@ -11,7 +11,9 @@ import runtime
 import runtime.debug as .
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_read_gc_stats runtime/debug.TestReadGCStats
 export function test_read_gc_stats(mutable t: &testing::T) {
     defer set_gc_percent(set_gc_percent(-1))
     let mutable stats: GCStats = debug::GCStats {}
@@ -24,20 +26,20 @@ export function test_read_gc_stats(mutable t: &testing::T) {
     read_gc_stats(&stats)
     runtime::read_mem_stats(&mstats)
     if stats.num_gc != mstats.num_gc as int64 {
-        t.common.errorf("stats.NumGC = %d, but mstats.NumGC = %d", stats.num_gc, mstats.num_gc)
+        t.errorf("stats.NumGC = %d, but mstats.NumGC = %d", stats.num_gc, mstats.num_gc)
     }
     if stats.pause_total != mstats.pause_total_ns as time::Duration {
-        t.common.errorf("stats.PauseTotal = %d, but mstats.PauseTotalNs = %d", stats.pause_total, mstats.pause_total_ns)
+        t.errorf("stats.PauseTotal = %d, but mstats.PauseTotalNs = %d", stats.pause_total, mstats.pause_total_ns)
     }
     if stats.last_gc.unix_nano() != mstats.last_gc as int64 {
-        t.common.errorf("stats.LastGC.UnixNano = %d, but mstats.LastGC = %d", stats.last_gc.unix_nano(), mstats.last_gc)
+        t.errorf("stats.LastGC.UnixNano = %d, but mstats.LastGC = %d", stats.last_gc.unix_nano(), mstats.last_gc)
     }
     let mutable n = mstats.num_gc as integer
     if n > mstats.pause_ns.length() {
         n = mstats.pause_ns.length()
     }
     if stats.pause.length() != n {
-        t.common.errorf("len(stats.Pause) = %d, want %d", stats.pause.length(), n)
+        t.errorf("len(stats.Pause) = %d, want %d", stats.pause.length(), n)
     } else {
         let mutable off = ((mstats.num_gc as integer) + mstats.pause_ns.length() - 1) % mstats.pause_ns.length()
         {
@@ -45,7 +47,7 @@ export function test_read_gc_stats(mutable t: &testing::T) {
             while i < n {
                 let dt = stats.pause[i]
                 if dt != mstats.pause_ns[off] as time::Duration {
-                    t.common.errorf("stats.Pause[%d] = %d, want %d", i, dt, mstats.pause_ns[off])
+                    t.errorf("stats.Pause[%d] = %d, want %d", i, dt, mstats.pause_ns[off])
                 }
                 maximum = max(maximum, dt)
                 if i == 0 {
@@ -61,19 +63,19 @@ export function test_read_gc_stats(mutable t: &testing::T) {
     let q = stats.pause_quantiles
     let nq = q.length()
     if q[0] != minimum or q[nq - 1] != maximum {
-        t.common.errorf("stats.PauseQuantiles = [%d, ..., %d], want [%d, ..., %d]", q[0], q[nq - 1], minimum, maximum)
+        t.errorf("stats.PauseQuantiles = [%d, ..., %d], want [%d, ..., %d]", q[0], q[nq - 1], minimum, maximum)
     }
     {
         let mutable i = 0
         while i < nq - 1 {
             if q[i] > q[i + 1] {
-                t.common.errorf("stats.PauseQuantiles[%d]=%d > stats.PauseQuantiles[%d]=%d", i, q[i], i + 1, q[i + 1])
+                t.errorf("stats.PauseQuantiles[%d]=%d > stats.PauseQuantiles[%d]=%d", i, q[i], i + 1, q[i + 1])
             }
             i += 1
         }
     }
     if stats.pause_end.length() != n {
-        t.common.fatalf("len(stats.PauseEnd) = %d, want %d", stats.pause_end.length(), n)
+        t.fatalf("len(stats.PauseEnd) = %d, want %d", stats.pause_end.length(), n)
     }
     let mutable off = ((mstats.num_gc as integer) + mstats.pause_end.length() - 1) % mstats.pause_end.length()
     {
@@ -81,7 +83,7 @@ export function test_read_gc_stats(mutable t: &testing::T) {
         while i < n {
             let dt = stats.pause_end[i]
             if dt.unix_nano() != mstats.pause_end[off] as int64 {
-                t.common.errorf("stats.PauseEnd[%d] = %d, want %d", i, dt.unix_nano(), mstats.pause_end[off])
+                t.errorf("stats.PauseEnd[%d] = %d, want %d", i, dt.unix_nano(), mstats.pause_end[off])
             }
             off = (off + mstats.pause_end.length() - 1) % mstats.pause_end.length()
             i += 1
@@ -89,8 +91,9 @@ export function test_read_gc_stats(mutable t: &testing::T) {
     }
 }
 
-let mutable big: [byte] = nil
+let mutable big: [byte]
 
+//go:linkname test_free_os_memory runtime/debug.TestFreeOSMemory
 export function test_free_os_memory(mutable t: &testing::T) {
     const BIG_BYTES = 32 << 20
     big = ([byte])::with_length(BIG_BYTES)
@@ -102,7 +105,7 @@ export function test_free_os_memory(mutable t: &testing::T) {
     let mutable after = runtime::MemStats {}
     runtime::read_mem_stats(&after)
     if after.heap_released <= before.heap_released {
-        t.common.fatalf("no memory released: %d -> %d", before.heap_released, after.heap_released)
+        t.fatalf("no memory released: %d -> %d", before.heap_released, after.heap_released)
     }
     let mutable slack = (BIG_BYTES / 2) as uint64
     let page_size = os::getpagesize() as uint64
@@ -113,20 +116,23 @@ export function test_free_os_memory(mutable t: &testing::T) {
         return
     }
     if after.heap_released - before.heap_released < BIG_BYTES - slack {
-        t.common.fatalf("less than %d released: %d -> %d", BIG_BYTES - slack, before.heap_released, after.heap_released)
+        t.fatalf("less than %d released: %d -> %d", BIG_BYTES - slack, before.heap_released, after.heap_released)
     }
 }
 
-let mutable set_gc_percent_ballast: any = nil
+//go:linkname set_gc_percent_ballast runtime/debug.setGCPercentBallast
+let mutable set_gc_percent_ballast: any
 
-let mutable set_gc_percent_sink: any = nil
+//go:linkname set_gc_percent_sink runtime/debug.setGCPercentSink
+let mutable set_gc_percent_sink: any
 
+//go:linkname test_set_gc_percent runtime/debug.TestSetGCPercent
 export function test_set_gc_percent(mutable t: &testing::T) {
     testenv::skip_flaky(t, 20076)
     let old = set_gc_percent(123)
     let new = set_gc_percent(old)
     if new != 123 {
-        t.common.errorf("SetGCPercent(123); SetGCPercent(x) = %d, want 123", new)
+        t.errorf("SetGCPercent(123); SetGCPercent(x) = %d, want 123", new)
     }
     defer function() {
         set_gc_percent(old)
@@ -142,14 +148,14 @@ export function test_set_gc_percent(mutable t: &testing::T) {
     runtime::gc()
     runtime::read_mem_stats(&ms)
     if abs64(BASELINE - (ms.alloc as int64)) > 10 << 20 {
-        t.common.fatalf("failed to set up baseline live heap; got %d MB, want %d MB", ms.alloc >> 20, BASELINE >> 20)
+        t.fatalf("failed to set up baseline live heap; got %d MB, want %d MB", ms.alloc >> 20, BASELINE >> 20)
     }
     // NextGC should be ~200 MB.
     const THRESH = 20 << 20
     {
         let want = (2 * BASELINE) as int64
         if abs64(want - (ms.next_gc as int64)) > THRESH {
-            t.common.errorf("NextGC = %d MB, want %d±%d MB", ms.next_gc >> 20, want >> 20, THRESH >> 20)
+            t.errorf("NextGC = %d MB, want %d±%d MB", ms.next_gc >> 20, want >> 20, THRESH >> 20)
         }
     }
     {
@@ -165,7 +171,7 @@ export function test_set_gc_percent(mutable t: &testing::T) {
     {
         let want = (1.5 * BASELINE) as int64
         if abs64(want - (ms.next_gc as int64)) > THRESH {
-            t.common.errorf("NextGC = %d MB, want %d±%d MB", ms.next_gc >> 20, want >> 20, THRESH >> 20)
+            t.errorf("NextGC = %d MB, want %d±%d MB", ms.next_gc >> 20, want >> 20, THRESH >> 20)
         }
     }
     set_gc_percent(100)
@@ -178,7 +184,7 @@ export function test_set_gc_percent(mutable t: &testing::T) {
     runtime::read_mem_stats(&ms)
     let ngc2 = ms.num_gc
     if ngc1 == ngc2 {
-        t.common.errorf("expected GC to run but it did not")
+        t.errorf("expected GC to run but it did not")
     }
 }
 
@@ -189,6 +195,7 @@ function abs64(a: int64) -> int64 {
     return a
 }
 
+//go:linkname test_set_max_threads_ovf runtime/debug.TestSetMaxThreadsOvf
 export function test_set_max_threads_ovf(t: &testing::T) {
     let nt = set_max_threads(1 << (30 + (~(0 as uint) >> 63)))
     set_max_threads(nt)

@@ -6,7 +6,7 @@
 module coverage
 
 // cov_meta_magic holds the magic string for a meta-data file.
-export let cov_meta_magic: [byte; 4] = ['\x00', '\x63', '\x76', '\x6d']
+export let cov_meta_magic = ([byte; 4]) { '\x00', '\x63', '\x76', '\x6d' }
 
 // META_FILE_PREF is a prefix used when emitting meta-data files; these
 // files are of the form "covmeta.<hash>", where hash is a hash
@@ -186,7 +186,7 @@ export struct MetaFileCollection {
 }
 
 // cov_counter_magic holds the magic string for a coverage counter-data file.
-export let cov_counter_magic: [byte; 4] = ['\x00', '\x63', '\x77', '\x6d']
+export let cov_counter_magic = ([byte; 4]) { '\x00', '\x63', '\x77', '\x6d' }
 
 // COUNTER_FILE_VERSION stores the most recent counter data file version.
 export const COUNTER_FILE_VERSION = 1

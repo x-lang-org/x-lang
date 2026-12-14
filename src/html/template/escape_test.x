@@ -185,38 +185,38 @@ export function test_escape(mutable t: &testing::T) {
             let mutable tmpl = new(test.name)
             tmpl = must(tmpl.parse(test.input))
             if tmpl.tree != tmpl.text.tree {
-                t.common.fatalf("%s: tree not set properly", test.name)
+                t.fatalf("%s: tree not set properly", test.name)
             }
             let mutable b = &strings::Builder {}
             {
                 let err = tmpl.execute(b, data)
                 if err != nil {
-                    t.common.fatalf("%s: template execution failed: %s", test.name, err)
+                    t.fatalf("%s: template execution failed: %s", test.name, err)
                 }
             }
             {
                 let w = test.output
                 let g = b.string()
                 if w != g {
-                    t.common.fatalf("%s: escaped output: want\n\t%q\ngot\n\t%q", test.name, w, g)
+                    t.fatalf("%s: escaped output: want\n\t%q\ngot\n\t%q", test.name, w, g)
                 }
             }
             b.reset()
             {
                 let err = tmpl.execute(b, pdata)
                 if err != nil {
-                    t.common.fatalf("%s: template execution failed for pointer: %s", test.name, err)
+                    t.fatalf("%s: template execution failed for pointer: %s", test.name, err)
                 }
             }
             {
                 let w = test.output
                 let g = b.string()
                 if w != g {
-                    t.common.fatalf("%s: escaped output for pointer: want\n\t%q\ngot\n\t%q", test.name, w, g)
+                    t.fatalf("%s: escaped output for pointer: want\n\t%q\ngot\n\t%q", test.name, w, g)
                 }
             }
             if tmpl.tree != tmpl.text.tree {
-                t.common.fatalf("%s: tree mismatch", test.name)
+                t.fatalf("%s: tree mismatch", test.name)
             }
         })
     }
@@ -224,13 +224,13 @@ export function test_escape(mutable t: &testing::T) {
 
 export function test_escape_map(mutable t: &testing::T) {
     let data = { "html": "<h1>Hi!</h1>", "urlquery": "http://www.foo.com/index.html?title=main" }
-    for test in [struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 1", input: "{{.html | print}}", output: "&lt;h1&gt;Hi!&lt;/h1&gt;" }, struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 2", input: "{{.urlquery | print}}", output: "http://www.foo.com/index.html?title=main" }] {
+    for test in ([struct { desc: string, input: string, output: string }; 2]) { struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 1", input: "{{.html | print}}", output: "&lt;h1&gt;Hi!&lt;/h1&gt;" }, struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 2", input: "{{.urlquery | print}}", output: "http://www.foo.com/index.html?title=main" } } {
         let mutable tmpl = must(new("").parse(test.input))
         let mutable b = &strings::Builder {}
         {
             let err = tmpl.execute(b, data)
             if err != nil {
-                t.common.errorf("%s: template execution failed: %s", test.desc, err)
+                t.errorf("%s: template execution failed: %s", test.desc, err)
                 continue
             }
         }
@@ -238,7 +238,7 @@ export function test_escape_map(mutable t: &testing::T) {
             let w = test.output
             let g = b.string()
             if w != g {
-                t.common.errorf("%s: escaped output: want\n\t%q\ngot\n\t%q", test.desc, w, g)
+                t.errorf("%s: escaped output: want\n\t%q\ngot\n\t%q", test.desc, w, g)
                 continue
             }
         }
@@ -250,7 +250,7 @@ export function test_escape_set(mutable t: &testing::T) {
         export children: [&DataItem],
         export x: string,
     }
-    let data = DataItem { children: [&DataItem { "foo" }, &DataItem { "<bar>" }, &DataItem { [&DataItem { "baz" }] }] }
+    let data = DataItem { children: [&DataItem { x: "foo" }, &DataItem { x: "<bar>" }, &DataItem { children: [&DataItem { x: "baz" }] }] }
     let tests: [struct { inputs: {string: string}, want: string }] = [
         struct { inputs: {string: string}, want: string } { inputs: { "main": "" }, want: "" },
         struct { inputs: {string: string}, want: string } { inputs: { "main": "Hello, {{template \"helper\"}}!", "helper": "{{\"<World>\"}}" }, want: "Hello, &lt;World&gt;!" },
@@ -280,21 +280,21 @@ export function test_escape_set(mutable t: &testing::T) {
         }
         let (mutable tmpl, err) = new("root").funcs(fns).parse(source)
         if err != nil {
-            t.common.errorf("error parsing %q: %v", source, err)
+            t.errorf("error parsing %q: %v", source, err)
             continue
         }
         let mutable b = strings::Builder {}
         {
             let err = tmpl.execute_template(&b, "main", data)
             if err != nil {
-                t.common.errorf("%q executing %v", err.error(), tmpl.lookup("main"))
+                t.errorf("%q executing %v", err.error(), tmpl.lookup("main"))
                 continue
             }
         }
         {
             let got = b.string()
             if test.want != got {
-                t.common.errorf("want\n\t%q\ngot\n\t%q", test.want, got)
+                t.errorf("want\n\t%q\ngot\n\t%q", test.want, got)
             }
         }
     }
@@ -362,7 +362,7 @@ export function test_errors(mutable t: &testing::T) {
         let buf = &bytes::Buffer {}
         let (mutable tmpl, mutable err) = new("z").parse(test.input)
         if err != nil {
-            t.common.errorf("input=%q: unexpected parse error %s\n", test.input, err)
+            t.errorf("input=%q: unexpected parse error %s\n", test.input, err)
             continue
         }
         err = tmpl.execute(buf, nil)
@@ -372,18 +372,18 @@ export function test_errors(mutable t: &testing::T) {
         }
         if test.err == "" {
             if got != "" {
-                t.common.errorf("input=%q: unexpected error %q", test.input, got)
+                t.errorf("input=%q: unexpected error %q", test.input, got)
             }
             continue
         }
         if not strings::contains(got, test.err) {
-            t.common.errorf("input=%q: error\n\t%q\ndoes not contain expected string\n\t%q", test.input, got, test.err)
+            t.errorf("input=%q: error\n\t%q\ndoes not contain expected string\n\t%q", test.input, got, test.err)
             continue
         }
         {
             let err = tmpl.execute(buf, nil)
             if err == nil or err.error() != got {
-                t.common.errorf("input=%q: unexpected error on second call %q", test.input, err)
+                t.errorf("input=%q: unexpected error on second call %q", test.input, err)
             }
         }
     }
@@ -552,11 +552,11 @@ export function test_escape_text(mutable t: &testing::T) {
         let mutable e = make_escaper(nil)
         let c = e.escape_text(Context {}, &parse::TextNode { node_type: parse::NODE_TEXT, text: b })
         if not test.output.eq(c) {
-            t.common.errorf("input %q: want context\n\t%v\ngot\n\t%v", test.input, test.output, c)
+            t.errorf("input %q: want context\n\t%v\ngot\n\t%v", test.input, test.output, c)
             continue
         }
         if test.input != b as string {
-            t.common.errorf("input %q: text node was modified: want %q got %q", test.input, test.input, b)
+            t.errorf("input %q: text node was modified: want %q got %q", test.input, test.input, b)
             continue
         }
     }
@@ -586,7 +586,7 @@ export function test_ensure_pipeline_contains(mutable t: &testing::T) {
         let tmpl = template::must(template::new("test").parse(test.input))
         let (action, ok) = assert_as<&parse::ActionNode>(tmpl.tree.root.nodes[0])
         if not ok {
-            t.common.errorf("First node is not an action: %s", test.input)
+            t.errorf("First node is not an action: %s", test.input)
             continue
         }
         let mutable pipe = action.pipe
@@ -595,7 +595,7 @@ export function test_ensure_pipeline_contains(mutable t: &testing::T) {
         ensure_pipeline_contains(pipe, test.ids)
         let got = pipe.string()
         if got != test.output {
-            t.common.errorf("#%d: %s, %v: want\n\t%s\ngot\n\t%s", i, test.input, original_i_ds, test.output, got)
+            t.errorf("#%d: %s, %v: want\n\t%s\ngot\n\t%s", i, test.input, original_i_ds, test.output, got)
         }
     }
 }
@@ -606,11 +606,11 @@ export function test_escape_malformed_pipelines(mutable t: &testing::T) {
         let mutable b = bytes::Buffer {}
         let (mutable tmpl, mutable err) = new("test").parse(test)
         if err != nil {
-            t.common.errorf("failed to parse set: %q", err)
+            t.errorf("failed to parse set: %q", err)
         }
         err = tmpl.execute(&b, nil)
         if err == nil {
-            t.common.errorf("Expected error for %q", test)
+            t.errorf("Expected error for %q", test)
         }
     }
 }
@@ -620,9 +620,9 @@ export function test_escape_errors_not_ignorable(mutable t: &testing::T) {
     let (mutable tmpl, _) = new("dangerous").parse("<a")
     let err = tmpl.execute(&b, nil)
     if err == nil {
-        t.common.errorf("Expected error")
+        t.errorf("Expected error")
     } else if b.len() != 0 {
-        t.common.errorf("Emitted output despite escaping failure")
+        t.errorf("Emitted output despite escaping failure")
     }
 }
 
@@ -630,13 +630,13 @@ export function test_escape_set_errors_not_ignorable(mutable t: &testing::T) {
     let mutable b = bytes::Buffer {}
     let (mutable tmpl, mutable err) = new("root").parse("{{define \"t\"}}<a{{end}}")
     if err != nil {
-        t.common.errorf("failed to parse set: %q", err)
+        t.errorf("failed to parse set: %q", err)
     }
     err = tmpl.execute_template(&b, "t", nil)
     if err == nil {
-        t.common.errorf("Expected error")
+        t.errorf("Expected error")
     } else if b.len() != 0 {
-        t.common.errorf("Emitted output despite escaping failure")
+        t.errorf("Emitted output despite escaping failure")
     }
 }
 
@@ -656,7 +656,7 @@ export function test_redundant_funcs(mutable t: &testing::T) {
                 {
                     let got = f1(want)
                     if want != got {
-                        t.common.errorf("%s %s with %T %q: want\n\t%q,\ngot\n\t%q", n0, n1, input, input, want, got)
+                        t.errorf("%s %s with %T %q: want\n\t%q,\ngot\n\t%q", n0, n1, input, input, want, got)
                     }
                 }
             }
@@ -674,16 +674,16 @@ export function test_indirect_print(mutable t: &testing::T) {
     let mutable buf = strings::Builder {}
     let mutable err = tmpl.execute(&buf, ap)
     if err != nil {
-        t.common.errorf("Unexpected error: %s", err)
+        t.errorf("Unexpected error: %s", err)
     } else if buf.string() != "3" {
-        t.common.errorf("Expected \"3\"; got %q", buf.string())
+        t.errorf("Expected \"3\"; got %q", buf.string())
     }
     buf.reset()
     err = tmpl.execute(&buf, bpp)
     if err != nil {
-        t.common.errorf("Unexpected error: %s", err)
+        t.errorf("Unexpected error: %s", err)
     } else if buf.string() != "hello" {
-        t.common.errorf("Expected \"hello\"; got %q", buf.string())
+        t.errorf("Expected \"hello\"; got %q", buf.string())
     }
 }
 
@@ -693,7 +693,7 @@ export function test_empty_template_html(mutable t: &testing::T) {
     {
         let err = page.execute_template(os::stdout, "page", "nothing")
         if err == nil {
-            t.common.fatal("expected error")
+            t.fatal("expected error")
         }
     }
 }
@@ -714,7 +714,7 @@ export function test_pipe_to_method_is_escaped(mutable t: &testing::T) {
         defer function() {
             let panic_value = recover()
             if panic_value != nil {
-                t.common.errorf("panicked: %v\n", panic_value)
+                t.errorf("panicked: %v\n", panic_value)
             }
         }()
         let mutable b = strings::Builder {}
@@ -727,7 +727,7 @@ export function test_pipe_to_method_is_escaped(mutable t: &testing::T) {
             let str = try_exec()
             const EXPECT = "<html>&lt;0&gt;</html>\n"
             if str != EXPECT {
-                t.common.errorf("expected %q got %q", EXPECT, str)
+                t.errorf("expected %q got %q", EXPECT, str)
             }
             i += 1
         }
@@ -741,9 +741,9 @@ export function test_error_on_undefined(mutable t: &testing::T) {
     let mutable tmpl = new("undefined")
     let err = tmpl.execute(nil, nil)
     if err == nil {
-        t.common.error("expected error")
+        t.error("expected error")
     } else if not strings::contains(err.error(), "incomplete") {
-        t.common.errorf("expected error about incomplete template; got %s", err)
+        t.errorf("expected error about incomplete template; got %s", err)
     }
 }
 
@@ -759,10 +759,10 @@ export function test_idempotent_execute(mutable t: &testing::T) {
         while i < 2 {
             err = tmpl.execute_template(got, "hello", nil)
             if err != nil {
-                t.common.errorf("unexpected error: %s", err)
+                t.errorf("unexpected error: %s", err)
             }
             if got.string() != want {
-                t.common.errorf("after executing template \"hello\", got:\n\t%q\nwant:\n\t%q\n", got.string(), want)
+                t.errorf("after executing template \"hello\", got:\n\t%q\nwant:\n\t%q\n", got.string(), want)
             }
             got.reset()
             i += 1
@@ -770,11 +770,11 @@ export function test_idempotent_execute(mutable t: &testing::T) {
     }
     err = tmpl.execute_template(got, "main", nil)
     if err != nil {
-        t.common.errorf("unexpected error: %s", err)
+        t.errorf("unexpected error: %s", err)
     }
     want = "<body>Hello, Ladies &amp; Gentlemen!</body>"
     if got.string() != want {
-        t.common.errorf("after executing template \"main\", got:\n\t%q\nwant:\n\t%q\n", got.string(), want)
+        t.errorf("after executing template \"main\", got:\n\t%q\nwant:\n\t%q\n", got.string(), want)
     }
 }
 
@@ -801,12 +801,12 @@ export function test_orphaned_template(mutable t: &testing::T) {
     {
         let err = t1.execute(&b, "javascript:alert(1)")
         if err == nil {
-            t.common.fatal("expected error executing t1")
+            t.fatal("expected error executing t1")
         } else {
             {
                 let got_error = err.error()
                 if got_error != WANT_ERROR {
-                    t.common.fatalf("got t1 execution error:\n\t%s\nwant:\n\t%s", got_error, WANT_ERROR)
+                    t.fatalf("got t1 execution error:\n\t%s\nwant:\n\t%s", got_error, WANT_ERROR)
                 }
             }
         }
@@ -815,14 +815,14 @@ export function test_orphaned_template(mutable t: &testing::T) {
     {
         let err = t2.execute(&b, nil)
         if err != nil {
-            t.common.fatalf("error executing t2: %s", err)
+            t.fatalf("error executing t2: %s", err)
         }
     }
     const WANT = "bar"
     {
         let got = b.string()
         if got != WANT {
-            t.common.fatalf("t2 rendered %q, want %q", got, WANT)
+            t.fatalf("t2 rendered %q, want %q", got, WANT)
         }
     }
 }
@@ -836,7 +836,7 @@ export function test_aliased_parse_tree_does_not_overescape(mutable t: &testing:
     {
         let (_, err) = tpl.add_parse_tree("bar", tpl.tree)
         if err != nil {
-            t.common.fatalf("AddParseTree error: %v", err)
+            t.fatalf("AddParseTree error: %v", err)
         }
     }
     let mutable b1 = strings::Builder {}
@@ -844,22 +844,22 @@ export function test_aliased_parse_tree_does_not_overescape(mutable t: &testing:
     {
         let err = tpl.execute_template(&b1, "foo", DATA)
         if err != nil {
-            t.common.fatalf("ExecuteTemplate failed for \"foo\": %v", err)
+            t.fatalf("ExecuteTemplate failed for \"foo\": %v", err)
         }
     }
     {
         let err = tpl.execute_template(&b2, "bar", DATA)
         if err != nil {
-            t.common.fatalf("ExecuteTemplate failed for \"foo\": %v", err)
+            t.fatalf("ExecuteTemplate failed for \"foo\": %v", err)
         }
     }
     let got1 = b1.string()
     let got2 = b2.string()
     if got1 != WANT {
-        t.common.fatalf("Template \"foo\" rendered %q, want %q", got1, WANT)
+        t.fatalf("Template \"foo\" rendered %q, want %q", got1, WANT)
     }
     if got1 != got2 {
-        t.common.fatalf("Template \"foo\" and \"bar\" rendered %q and %q respectively, expected equal values", got1, got2)
+        t.fatalf("Template \"foo\" and \"bar\" rendered %q and %q respectively, expected equal values", got1, got2)
     }
 }
 
@@ -870,14 +870,14 @@ export function test_meta_content_escape_godebug(mutable t: &testing::T) {
     {
         let err = tmpl.execute(&b, nil)
         if err != nil {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
     }
     let want = "<meta http-equiv=\"refresh\" content=\"asd; url=javascript:alert(1); asd; url=vbscript:alert(1); asd\">"
     {
         let got = b.string()
         if got != want {
-            t.common.fatalf("got %q, want %q", got, want)
+            t.fatalf("got %q, want %q", got, want)
         }
     }
 }
@@ -888,14 +888,14 @@ export function test_issue81821(mutable t: &testing::T) {
     {
         let err = tmpl.execute(&buf, "x/.exec(alert(1))}")
         if err != nil {
-            t.common.fatalf("Execute: %v", err)
+            t.fatalf("Execute: %v", err)
         }
     }
     let want = "<script>const s = `${1}${/x\\/\\.exec\\(alert\\(1\\)\\)\\}/g}`</script>"
     {
         let got = buf.string()
         if got != want {
-            t.common.errorf("got:  %s\nwant: %s", got, want)
+            t.errorf("got:  %s\nwant: %s", got, want)
         }
     }
 }
@@ -934,13 +934,13 @@ export function test_cve202656858(mutable t: &testing::T) {
             {
                 let err = tmpl.execute(&buf, tt.input)
                 if err != nil {
-                    t.common.fatalf("Execute: %v", err)
+                    t.fatalf("Execute: %v", err)
                 }
             }
             {
                 let got = buf.string()
                 if got != tt.want {
-                    t.common.errorf("got:  %s\nwant: %s", got, tt.want)
+                    t.errorf("got:  %s\nwant: %s", got, tt.want)
                 }
             }
         })
@@ -976,13 +976,13 @@ export function test_issue81823(mutable t: &testing::T) {
             {
                 let err = tmpl.execute(&buf, tt.input)
                 if err != nil {
-                    t.common.fatalf("Execute: %v", err)
+                    t.fatalf("Execute: %v", err)
                 }
             }
             {
                 let got = buf.string()
                 if got != tt.want {
-                    t.common.errorf("got:  %s\nwant: %s", got, tt.want)
+                    t.errorf("got:  %s\nwant: %s", got, tt.want)
                 }
             }
         })

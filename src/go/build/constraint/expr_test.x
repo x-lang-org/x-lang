@@ -25,7 +25,7 @@ export function test_expr_string(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let s = tt.x.string()
             if s != tt.out {
-                t.common.errorf("String() mismatch:\nhave %s\nwant %s", s, tt.out)
+                t.errorf("String() mismatch:\nhave %s\nwant %s", s, tt.out)
             }
         })
     }
@@ -68,7 +68,7 @@ export function test_lex(mutable t: &testing::T) {
                 out += tok
             }
             if out != tt.out {
-                t.common.errorf("lex(%q):\nhave %s\nwant %s", tt.in, out, tt.out)
+                t.errorf("lex(%q):\nhave %s\nwant %s", tt.in, out, tt.out)
             }
         })
     }
@@ -76,6 +76,7 @@ export function test_lex(mutable t: &testing::T) {
 
 function lex_help(mutable p: &ExprParser) -> (string, Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let e = recover()
@@ -112,10 +113,10 @@ export function test_parse_expr(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let (x, err) = parse_expr(tt.in)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if x.string() != tt.x.string() {
-                t.common.errorf("parseExpr(%q):\nhave %s\nwant %s", tt.in, x, tt.x)
+                t.errorf("parseExpr(%q):\nhave %s\nwant %s", tt.in, x, tt.x)
             }
         })
     }
@@ -136,10 +137,10 @@ export function test_parse_error(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let (x, err) = parse_expr(tt.in)
             if err == nil {
-                t.common.fatalf("parseExpr(%q) = %v, want error", tt.in, x)
+                t.fatalf("parseExpr(%q) = %v, want error", tt.in, x)
             }
             if not reflect::deep_equal(err, tt.err) {
-                t.common.fatalf("parseExpr(%q): wrong error:\nhave %#v\nwant %#v", tt.in, err, tt.err)
+                t.fatalf("parseExpr(%q): wrong error:\nhave %#v\nwant %#v", tt.in, err, tt.err)
             }
         })
     }
@@ -158,7 +159,7 @@ export function test_expr_eval(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let (x, err) = parse_expr(tt.in)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable tags = ({string: boolean})::new()
             let mutable want_tags = ({string: boolean})::new()
@@ -171,7 +172,7 @@ export function test_expr_eval(mutable t: &testing::T) {
             }
             let ok = x.eval(has_tag)
             if ok != tt.ok or not maps::equal(tags, want_tags) {
-                t.common.errorf("Eval(%#q):\nhave ok=%v, tags=%v\nwant ok=%v, tags=%v", tt.in, ok, tags, tt.ok, want_tags)
+                t.errorf("Eval(%#q):\nhave ok=%v, tags=%v\nwant ok=%v, tags=%v", tt.in, ok, tags, tt.ok, want_tags)
             }
         })
     }
@@ -196,7 +197,7 @@ export function test_parse_plus_build_expr(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let (x, _) = parse_plus_build_expr(tt.in)
             if x.string() != tt.x.string() {
-                t.common.errorf("parsePlusBuildExpr(%q):\nhave %v\nwant %v", tt.in, x, tt.x)
+                t.errorf("parsePlusBuildExpr(%q):\nhave %v\nwant %v", tt.in, x, tt.x)
             }
         })
     }
@@ -224,18 +225,18 @@ export function test_parse(mutable t: &testing::T) {
             let (x, err) = parse(tt.in)
             if err != nil {
                 if tt.err == "" {
-                    t.common.errorf("Constraint(%q): unexpected error: %v", tt.in, err)
+                    t.errorf("Constraint(%q): unexpected error: %v", tt.in, err)
                 } else if not strings::contains(err.error(), tt.err) {
-                    t.common.errorf("Constraint(%q): error %v, want %v", tt.in, err, tt.err)
+                    t.errorf("Constraint(%q): error %v, want %v", tt.in, err, tt.err)
                 }
                 return
             }
             if tt.err != "" {
-                t.common.errorf("Constraint(%q) = %v, want error %v", tt.in, x, tt.err)
+                t.errorf("Constraint(%q) = %v, want error %v", tt.in, x, tt.err)
                 return
             }
             if x.string() != tt.x.string() {
-                t.common.errorf("Constraint(%q):\nhave %v\nwant %v", tt.in, x, tt.x)
+                t.errorf("Constraint(%q):\nhave %v\nwant %v", tt.in, x, tt.x)
             }
         })
     }
@@ -257,20 +258,20 @@ export function test_plus_build_lines(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let (x, mutable err) = parse_expr(tt.in)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable lines: [string] = nil
             (lines, err) = plus_build_lines(x)
             if err != nil {
                 if tt.err == nil {
-                    t.common.errorf("PlusBuildLines(%q): unexpected error: %v", tt.in, err)
+                    t.errorf("PlusBuildLines(%q): unexpected error: %v", tt.in, err)
                 } else if tt.err != err {
-                    t.common.errorf("PlusBuildLines(%q): error %v, want %v", tt.in, err, tt.err)
+                    t.errorf("PlusBuildLines(%q): error %v, want %v", tt.in, err, tt.err)
                 }
                 return
             }
             if tt.err != nil {
-                t.common.errorf("PlusBuildLines(%q) = %v, want error %v", tt.in, lines, tt.err)
+                t.errorf("PlusBuildLines(%q) = %v, want error %v", tt.in, lines, tt.err)
                 return
             }
             let mutable want: [string] = nil
@@ -278,7 +279,7 @@ export function test_plus_build_lines(mutable t: &testing::T) {
                 want = want.appending("// +build " + line)
             }
             if not slices::equal(lines, want) {
-                t.common.errorf("PlusBuildLines(%q):\nhave %q\nwant %q", tt.in, lines, want)
+                t.errorf("PlusBuildLines(%q):\nhave %q\nwant %q", tt.in, lines, want)
             }
         })
     }
@@ -289,15 +290,15 @@ export function test_size_limits(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (_, err) = parse(tc.expr)
             if err == nil {
-                t.common.error("expression did not trigger limit")
+                t.error("expression did not trigger limit")
             } else {
                 {
                     let (syntax_err, ok) = try_as<&SyntaxError>(err)
                     if not ok or syntax_err.err != "build expression too large" {
                         if not ok {
-                            t.common.errorf("unexpected error: %v", err)
+                            t.errorf("unexpected error: %v", err)
                         } else {
-                            t.common.errorf("unexpected syntax error: %s", syntax_err.err)
+                            t.errorf("unexpected syntax error: %s", syntax_err.err)
                         }
                     }
                 }
@@ -312,9 +313,9 @@ export function test_plus_size_limits(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (_, err) = parse(tc.expr)
             if err == nil {
-                t.common.error("expression did not trigger limit")
+                t.error("expression did not trigger limit")
             } else if err != err_complex {
-                t.common.errorf("unexpected error: got %q, want %q", err, err_complex)
+                t.errorf("unexpected error: got %q, want %q", err, err_complex)
             }
         })
     }

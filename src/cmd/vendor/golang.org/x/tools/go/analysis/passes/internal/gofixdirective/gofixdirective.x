@@ -100,20 +100,23 @@ function find_const(mutable pass: &analysis::Pass, spec: &ast::ValueSpec, decl_i
                 break
             }
             let mutable rhs_ident: &ast::Ident = nil
-            when spec.values[i] is {
-                &ast::Ident as val => {
-                    if pass.types_info.uses[val] == builtin_iota {
-                        pass.reportf(val.pos(), "invalid //go:fix inline directive: const value is iota")
+            {
+                let val = spec.values[i]
+                when val is {
+                    &ast::Ident as val => {
+                        if pass.types_info.uses[val] == builtin_iota {
+                            pass.reportf(val.pos(), "invalid //go:fix inline directive: const value is iota")
+                            return
+                        }
+                        rhs_ident = val
+                    }
+                    &ast::SelectorExpr as val => {
+                        rhs_ident = val.sel
+                    }
+                    _ => {
+                        pass.reportf(val.pos(), "invalid //go:fix inline directive: const value is not the name of another constant")
                         return
                     }
-                    rhs_ident = val
-                }
-                &ast::SelectorExpr as val => {
-                    rhs_ident = val.sel
-                }
-                _ => {
-                    pass.reportf(val.pos(), "invalid //go:fix inline directive: const value is not the name of another constant")
-                    return
                 }
             }
             if h != nil {

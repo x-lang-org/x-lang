@@ -17,30 +17,30 @@ const ASM_DATA = "\nGLOBL zeros<>(SB),8,$64\nTEXT ·testASM(SB),4,$0\nVMOVUPS ze
 const GO_DATA = "\npackage main\n\nfunc testASM()\n\nfunc main() {\n\ttestASM()\n}\n"
 
 function objdump_output(mutable t: &testing::T, mname: string, source: string) -> [byte] {
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let mutable err = os::write_file(filepath::join(tmpdir, "go.mod"), fmt::sprintf("module %s\n", mname) as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable tmpfile: &os::File = nil
     (tmpfile, err) = os::create(filepath::join(tmpdir, "input.s"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer tmpfile.close()
     (_, err) = tmpfile.write_string(source)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable tmpfile2: &os::File = nil
     (tmpfile2, err) = os::create(filepath::join(tmpdir, "input.go"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer tmpfile2.close()
     (_, err) = tmpfile2.write_string(GO_DATA)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", filepath::join(tmpdir, "output"))
     cmd.env = os::environ().appending_all(["GOARCH=amd64", "GOOS=linux", "GOPATH=" + filepath::join(tmpdir, "_gopath")])
@@ -48,7 +48,7 @@ function objdump_output(mutable t: &testing::T, mname: string, source: string) -
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("error %s output %s", err, out)
+        t.fatalf("error %s output %s", err, out)
     }
     let mutable cmd2 = testenv::command(t, testenv::go_tool_path(t), "tool", "objdump", "-s", "testASM", filepath::join(tmpdir, "output"))
     cmd2.env = cmd.env
@@ -56,7 +56,7 @@ function objdump_output(mutable t: &testing::T, mname: string, source: string) -
     let mutable objout: [byte] = nil
     (objout, err) = cmd2.combined_output()
     if err != nil {
-        t.common.fatalf("error %s output %s", err, objout)
+        t.fatalf("error %s output %s", err, objout)
     }
     return objout
 }
@@ -80,6 +80,6 @@ export function test_vex_evex_p_crelative(mutable t: &testing::T) {
                 idx -= 1
             }
         }
-        t.common.errorf("VMOVUPS zeros<>(SB), %s overwrote RET", reg)
+        t.errorf("VMOVUPS zeros<>(SB), %s overwrote RET", reg)
     }
 }

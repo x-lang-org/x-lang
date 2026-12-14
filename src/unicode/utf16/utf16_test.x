@@ -14,10 +14,10 @@ import unicode.utf16 as .
 // Validate the constants redefined from unicode.
 export function test_constants(mutable t: &testing::T) {
     if max_rune != unicode::MAX_RUNE {
-        t.common.errorf("utf16.maxRune is wrong: %x should be %x", max_rune, unicode::MAX_RUNE)
+        t.errorf("utf16.maxRune is wrong: %x should be %x", max_rune, unicode::MAX_RUNE)
     }
     if replacement_char != unicode::REPLACEMENT_CHAR {
-        t.common.errorf("utf16.replacementChar is wrong: %x should be %x", replacement_char, unicode::REPLACEMENT_CHAR)
+        t.errorf("utf16.replacementChar is wrong: %x should be %x", replacement_char, unicode::REPLACEMENT_CHAR)
     }
 }
 
@@ -35,7 +35,7 @@ export function test_rune_len(mutable t: &testing::T) {
         {
             let length = rune_len(tt.r)
             if length != tt.length {
-                t.common.errorf("RuneLen(%#U) = %d, want %d", tt.r, length, tt.length)
+                t.errorf("RuneLen(%#U) = %d, want %d", tt.r, length, tt.length)
             }
         }
     }
@@ -52,7 +52,7 @@ export function test_encode(mutable t: &testing::T) {
     for tt in encode_tests {
         let out = encode(tt.in)
         if not slices::equal(out, tt.out) {
-            t.common.errorf("Encode(%x) = %x; want %x", tt.in, out, tt.out)
+            t.errorf("Encode(%x) = %x; want %x", tt.in, out, tt.out)
         }
     }
 }
@@ -64,7 +64,7 @@ export function test_append_rune(mutable t: &testing::T) {
             out = append_rune(out, u)
         }
         if not slices::equal(out, tt.out) {
-            t.common.errorf("AppendRune(%x) = %x; want %x", tt.in, out, tt.out)
+            t.errorf("AppendRune(%x) = %x; want %x", tt.in, out, tt.out)
         }
     }
 }
@@ -76,30 +76,30 @@ export function test_encode_rune(mutable t: &testing::T) {
             let (r1, r2) = encode_rune(r)
             if r < 0x10000 or r > unicode::MAX_RUNE {
                 if j >= tt.out.length() {
-                    t.common.errorf("#%d: ran out of tt.out", i)
+                    t.errorf("#%d: ran out of tt.out", i)
                     break
                 }
                 if r1 != unicode::REPLACEMENT_CHAR or r2 != unicode::REPLACEMENT_CHAR {
-                    t.common.errorf("EncodeRune(%#x) = %#x, %#x; want 0xfffd, 0xfffd", r, r1, r2)
+                    t.errorf("EncodeRune(%#x) = %#x, %#x; want 0xfffd, 0xfffd", r, r1, r2)
                 }
                 j += 1
             } else {
                 if j + 1 >= tt.out.length() {
-                    t.common.errorf("#%d: ran out of tt.out", i)
+                    t.errorf("#%d: ran out of tt.out", i)
                     break
                 }
                 if r1 != tt.out[j] as character or r2 != tt.out[j + 1] as character {
-                    t.common.errorf("EncodeRune(%#x) = %#x, %#x; want %#x, %#x", r, r1, r2, tt.out[j], tt.out[j + 1])
+                    t.errorf("EncodeRune(%#x) = %#x, %#x; want %#x, %#x", r, r1, r2, tt.out[j], tt.out[j + 1])
                 }
                 j += 2
                 let dec = decode_rune(r1, r2)
                 if dec != r {
-                    t.common.errorf("DecodeRune(%#x, %#x) = %#x; want %#x", r1, r2, dec, r)
+                    t.errorf("DecodeRune(%#x, %#x) = %#x; want %#x", r1, r2, dec, r)
                 }
             }
         }
         if j != tt.out.length() {
-            t.common.errorf("#%d: EncodeRune didn't generate enough output", i)
+            t.errorf("#%d: EncodeRune didn't generate enough output", i)
         }
     }
 }
@@ -117,11 +117,11 @@ export function test_allocations_decode(mutable t: &testing::T) {
         let allocs = testing::allocs_per_run(10, function() {
             let out = decode(tt.in)
             if out == nil {
-                t.common.errorf("Decode(%x) = nil", tt.in)
+                t.errorf("Decode(%x) = nil", tt.in)
             }
         })
         if allocs > 0 {
-            t.common.errorf("Decode allocated %v times", allocs)
+            t.errorf("Decode allocated %v times", allocs)
         }
     }
 }
@@ -130,7 +130,7 @@ export function test_decode(mutable t: &testing::T) {
     for tt in decode_tests {
         let out = decode(tt.in)
         if not slices::equal(out, tt.out) {
-            t.common.errorf("Decode(%x) = %x; want %x", tt.in, out, tt.out)
+            t.errorf("Decode(%x) = %x; want %x", tt.in, out, tt.out)
         }
     }
 }
@@ -147,7 +147,7 @@ export function test_decode_rune(mutable t: &testing::T) {
     for (i, tt) in decode_rune_tests {
         let got = decode_rune(tt.r1, tt.r2)
         if got != tt.want {
-            t.common.errorf("%d: DecodeRune(%q, %q) = %v; want %v", i, tt.r1, tt.r2, got, tt.want)
+            t.errorf("%d: DecodeRune(%q, %q) = %v; want %v", i, tt.r1, tt.r2, got, tt.want)
         }
     }
 }
@@ -170,7 +170,7 @@ export function test_is_surrogate(mutable t: &testing::T) {
     for (i, tt) in surrogate_tests {
         let got = is_surrogate(tt.r)
         if got != tt.want {
-            t.common.errorf("%d: IsSurrogate(%q) = %v; want %v", i, tt.r, got, tt.want)
+            t.errorf("%d: IsSurrogate(%q) = %v; want %v", i, tt.r, got, tt.want)
         }
     }
 }

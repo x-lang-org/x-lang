@@ -8,10 +8,12 @@ module checktest
 
 import unsafe
 
+//go:linkname ptr_static_data crypto/internal/fips140/check/checktest.PtrStaticData
 export function ptr_static_data() -> &uint32 {
     return nil
 }
 
+//go:linkname ptr_static_text crypto/internal/fips140/check/checktest.PtrStaticText
 export function ptr_static_text() -> unsafe::Pointer {
     return nil
 }

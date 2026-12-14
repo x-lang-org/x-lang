@@ -12,7 +12,7 @@ import fmt
 import internal.diff
 import io.fs
 import os
-import os.exec
+import os.exec as exec_pkg
 import path.filepath
 import regexp
 import runtime
@@ -34,7 +34,7 @@ export function default_cmds() -> {string: Cmd} {
         "cp": cp(),
         "echo": echo(),
         "env": env(),
-        "exec": exec(function(mutable cmd: &exec::Cmd) -> Error {
+        "exec": exec(function(mutable cmd: &exec_pkg::Cmd) -> Error {
             return cmd.process.signal(os::interrupt)
         }, 100 * time::MILLISECOND),
         "exists": exists(),
@@ -325,7 +325,7 @@ export function env() -> Cmd {
 // When the Script's context is canceled, Exec sends the interrupt signal, then
 // waits for up to the given delay for the subprocess to flush output before
 // terminating it with os.Kill.
-export function exec(cancel: (&exec::Cmd) -> Error, wait_delay: time::Duration) -> Cmd {
+export function exec(cancel: (&exec_pkg::Cmd) -> Error, wait_delay: time::Duration) -> Cmd {
     return command(CmdUsage {
         summary: "run an executable program with arguments",
         args: "program [args...]",
@@ -348,12 +348,12 @@ export function exec(cancel: (&exec::Cmd) -> Error, wait_delay: time::Duration) 
     })
 }
 
-function start_command(mutable s: &State, name: string, path: string, args: [string], cancel: (&exec::Cmd) -> Error, wait_delay: time::Duration) -> (WaitFunc, Error) {
-    let mutable cmd: &exec::Cmd = nil
+function start_command(mutable s: &State, name: string, path: string, args: [string], cancel: (&exec_pkg::Cmd) -> Error, wait_delay: time::Duration) -> (WaitFunc, Error) {
+    let mutable cmd: &exec_pkg::Cmd = nil
     let mutable stdout_buf = strings::Builder {}
     let mutable stderr_buf = strings::Builder {}
     loop {
-        cmd = exec::command_context(s.context(), path, args...)
+        cmd = exec_pkg::command_context(s.context(), path, args...)
         if cancel == nil {
             cmd.cancel = nil
         } else {
@@ -379,7 +379,7 @@ function start_command(mutable s: &State, name: string, path: string, args: [str
     let wait = function(s: &State) -> (string, string, Error) {
         let mutable err: Error = nil
         err = cmd.wait()
-        if errors::is(err, exec::err_wait_delay) {
+        if errors::is(err, exec_pkg::err_wait_delay) {
             err = fmt::errorf("%w: output pipes not closed after waiting %v", err, cmd.wait_delay)
         }
         return (stdout_buf.string(), stderr_buf.string(), err)
@@ -450,7 +450,7 @@ function look_path(mutable s: &State, command: string) -> (string, Error) {
             }
         }
     }
-    return ("", &exec::ErrorValue { name: command, err: exec::err_not_found })
+    return ("", &exec_pkg::ErrorValue { name: command, err: exec_pkg::err_not_found })
 }
 
 // path_env_name returns the platform-specific variable used by os/exec.LookPath
@@ -662,7 +662,7 @@ export function mv() -> Cmd {
 
 // program returns a new command that runs the named program, found from the
 // host process's PATH (not looked up in the script's PATH).
-export function program(name: string, cancel: (&exec::Cmd) -> Error, wait_delay: time::Duration) -> Cmd {
+export function program(name: string, cancel: (&exec_pkg::Cmd) -> Error, wait_delay: time::Duration) -> Cmd {
     let mutable short_name: string = ""
     let mutable summary: string = ""
     let mutable look_path_once = sync::Once {}

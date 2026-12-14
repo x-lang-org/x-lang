@@ -39,7 +39,7 @@ export function fuzz_coder(mutable f: &testing::F) {
                     if err == io::eof {
                         break
                     }
-                    t.common.skipf("Decoder.ReadToken error: %v", err)
+                    t.skipf("Decoder.ReadToken error: %v", err)
                 }
                 tok_vals = tok_vals.appending(tok.clone())
             } else {
@@ -59,7 +59,7 @@ export function fuzz_coder(mutable f: &testing::F) {
                     if err == io::eof {
                         break
                     }
-                    t.common.skipf("Decoder.ReadValue error: %v", err)
+                    t.skipf("Decoder.ReadValue error: %v", err)
                 }
                 tok_vals = tok_vals.appending(zero_value.extend(val))
             }
@@ -72,7 +72,7 @@ export function fuzz_coder(mutable f: &testing::F) {
                     {
                         let err = enc.write_token(tok_val)
                         if err != nil {
-                            t.common.fatalf("Encoder.WriteToken error: %v", err)
+                            t.fatalf("Encoder.WriteToken error: %v", err)
                         }
                     }
                 }
@@ -80,7 +80,7 @@ export function fuzz_coder(mutable f: &testing::F) {
                     {
                         let err = enc.write_value(tok_val)
                         if err != nil {
-                            t.common.fatalf("Encoder.WriteValue error: %v", err)
+                            t.fatalf("Encoder.WriteValue error: %v", err)
                         }
                     }
                 }
@@ -93,7 +93,7 @@ export function fuzz_coder(mutable f: &testing::F) {
             while dec.peek_kind() > 0 {
                 let (tok, err) = dec.read_token()
                 if err != nil {
-                    t.common.fatalf("Decoder.ReadToken error: %v", err)
+                    t.fatalf("Decoder.ReadToken error: %v", err)
                 }
                 got = got.appending(tok.clone())
             }
@@ -103,13 +103,13 @@ export function fuzz_coder(mutable f: &testing::F) {
             while dec.peek_kind() > 0 {
                 let (tok, err) = dec.read_token()
                 if err != nil {
-                    t.common.fatalf("Decoder.ReadToken error: %v", err)
+                    t.fatalf("Decoder.ReadToken error: %v", err)
                 }
                 want = want.appending(tok.clone())
             }
         }
         if not equal_tokens(got, want) {
-            t.common.fatalf("mismatching output:\ngot  %v\nwant %v", got, want)
+            t.fatalf("mismatching output:\ngot  %v\nwant %v", got, want)
         }
     })
 }
@@ -126,7 +126,7 @@ export function fuzz_resumable_decoder(mutable f: &testing::F) {
             let (got_tok, got_err) = dec_got.read_token()
             let (want_tok, want_err) = dec_want.read_token()
             if got_tok.string() != want_tok.string() or not equal_error(got_err, want_err) {
-                t.common.errorf("Decoder.ReadToken = (%v, %v), want (%v, %v)", got_tok, got_err, want_tok, want_err)
+                t.errorf("Decoder.ReadToken = (%v, %v), want (%v, %v)", got_tok, got_err, want_tok, want_err)
             }
         })
         t.run("ReadValue", function(mutable t: &testing::T) {
@@ -135,7 +135,7 @@ export function fuzz_resumable_decoder(mutable f: &testing::F) {
             let (got_val, got_err) = dec_got.read_value()
             let (want_val, want_err) = dec_want.read_value()
             if not slices::equal(got_val, want_val) or not equal_error(got_err, want_err) {
-                t.common.errorf("Decoder.ReadValue = (%s, %v), want (%s, %v)", got_val, got_err, want_val, want_err)
+                t.errorf("Decoder.ReadValue = (%s, %v), want (%s, %v)", got_val, got_err, want_val, want_err)
             }
         })
     })
@@ -177,40 +177,40 @@ export function fuzz_value_format(mutable f: &testing::F) {
         let valid_rfc7493 = is_valid(b, allow_invalid_utf8(false), allow_duplicate_names(false))
         when {
             not valid_rfc7159 and valid_rfc8259 => {
-                t.common.errorf("invalid input per RFC 7159 implies invalid per RFC 8259")
+                t.errorf("invalid input per RFC 7159 implies invalid per RFC 8259")
             }
             not valid_rfc8259 and valid_rfc7493 => {
-                t.common.errorf("invalid input per RFC 8259 implies invalid per RFC 7493")
+                t.errorf("invalid input per RFC 8259 implies invalid per RFC 7493")
             }
         }
         let got_valid = (b as Value).is_valid()
         let want_valid = valid_rfc7493
         if got_valid != want_valid {
-            t.common.errorf("Value.IsValid = %v, want %v", got_valid, want_valid)
+            t.errorf("Value.IsValid = %v, want %v", got_valid, want_valid)
         }
         let mutable got_compacted = b as string as Value
         let got_compact_ok = got_compacted.compact() == nil
         let want_compact_ok = valid_rfc7159
         if not bytes::equal(strip_whitespace(got_compacted), strip_whitespace(b)) {
-            t.common.errorf("stripWhitespace(Value.Compact) = %s, want %s", strip_whitespace(got_compacted), strip_whitespace(b))
+            t.errorf("stripWhitespace(Value.Compact) = %s, want %s", strip_whitespace(got_compacted), strip_whitespace(b))
         }
         if got_compact_ok != want_compact_ok {
-            t.common.errorf("Value.Compact success mismatch: got %v, want %v", got_compact_ok, want_compact_ok)
+            t.errorf("Value.Compact success mismatch: got %v, want %v", got_compact_ok, want_compact_ok)
         }
         let mutable got_indented = b as string as Value
         let got_indent_ok = got_indented.indent() == nil
         let want_indent_ok = valid_rfc7159
         if not bytes::equal(strip_whitespace(got_indented), strip_whitespace(b)) {
-            t.common.errorf("stripWhitespace(Value.Indent) = %s, want %s", strip_whitespace(got_indented), strip_whitespace(b))
+            t.errorf("stripWhitespace(Value.Indent) = %s, want %s", strip_whitespace(got_indented), strip_whitespace(b))
         }
         if got_indent_ok != want_indent_ok {
-            t.common.errorf("Value.Indent success mismatch: got %v, want %v", got_indent_ok, want_indent_ok)
+            t.errorf("Value.Indent success mismatch: got %v, want %v", got_indent_ok, want_indent_ok)
         }
         let mutable got_canonicalized = b as string as Value
         let got_canonicalize_ok = got_canonicalized.canonicalize() == nil
         let want_canonicalize_ok = valid_rfc7493
         if got_canonicalize_ok != want_canonicalize_ok {
-            t.common.errorf("Value.Canonicalize success mismatch: got %v, want %v", got_canonicalize_ok, want_canonicalize_ok)
+            t.errorf("Value.Canonicalize success mismatch: got %v, want %v", got_canonicalize_ok, want_canonicalize_ok)
         }
         let mutable opts: [Options] = nil
         let mutable rn = rand::new(rand::new_source(seed))

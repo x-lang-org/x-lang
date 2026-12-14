@@ -21,7 +21,7 @@ export function test_xx_hash(mutable t: &testing::T) {
         {
             let got = xh.digest()
             if got != test.hash {
-                t.common.errorf("#%d: got %#x want %#x", i, got, test.hash)
+                t.errorf("#%d: got %#x want %#x", i, got, test.hash)
             }
         }
     }
@@ -29,11 +29,11 @@ export function test_xx_hash(mutable t: &testing::T) {
 
 export function test_large_xx_hash(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping expensive test in short mode")
+        t.skip("skipping expensive test in short mode")
     }
     let (data, err) = os::read_file("../../testdata/Isaac.Newton-Opticks.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable xh = Xxhash64 {}
     xh.reset()
@@ -49,7 +49,7 @@ export function test_large_xx_hash(mutable t: &testing::T) {
     let got = xh.digest()
     let want = 0xf0dd39fd7e063f82 as uint64
     if got != want {
-        t.common.errorf("got %#x want %#x", got, want)
+        t.errorf("got %#x want %#x", got, want)
     }
 }
 
@@ -85,20 +85,20 @@ export function fuzz_xx_hash(mutable f: &testing::F) {
         {
             let err = cmd.run()
             if err != nil {
-                t.common.fatalf("running hhsum failed: %v", err)
+                t.fatalf("running hhsum failed: %v", err)
             }
         }
         let hh_hash_bytes = bytes::fields(bytes::trim_space(hhsum_hash.bytes()))[0]
         let (hh_hash, err) = strconv::parse_uint(hh_hash_bytes as string, 16, 64)
         if err != nil {
-            t.common.fatalf("could not parse hash %q: %v", hh_hash_bytes, err)
+            t.fatalf("could not parse hash %q: %v", hh_hash_bytes, err)
         }
         let mutable xh = Xxhash64 {}
         xh.reset()
         xh.update(b)
         let go_hash = xh.digest()
         if go_hash != hh_hash {
-            t.common.errorf("Go hash %#x != xxhsum hash %#x", go_hash, hh_hash)
+            t.errorf("Go hash %#x != xxhsum hash %#x", go_hash, hh_hash)
         }
     })
 }

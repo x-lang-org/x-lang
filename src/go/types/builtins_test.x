@@ -134,7 +134,7 @@ export function test_builtin_signatures(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&Builtin>(universe.lookup(name))
             if ok and not seen[name] {
-                t.common.errorf("missing test for %s", name)
+                t.errorf("missing test for %s", name)
             }
         }
     }
@@ -142,7 +142,7 @@ export function test_builtin_signatures(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&Builtin>(unsafe.scope().lookup(name))
             if ok and not seen[name] {
-                t.common.errorf("missing test for unsafe.%s", name)
+                t.errorf("missing test for unsafe.%s", name)
             }
         }
     }
@@ -165,19 +165,19 @@ function test_builtin_signature(mutable t: &testing::T, name: string, src0: stri
         }
     }
     if n != 1 {
-        t.common.errorf("%s: got %d CallExprs; want 1", src0, n)
+        t.errorf("%s: got %d CallExprs; want 1", src0, n)
         return
     }
     loop {
         let typ = types[fun].type
         if typ == nil {
-            t.common.errorf("%s: no type recorded for %s", src0, expr_string(fun))
+            t.errorf("%s: no type recorded for %s", src0, expr_string(fun))
             return
         }
         {
             let got = typ.string()
             if got != want {
-                t.common.errorf("%s: got type %s; want %s", src0, got, want)
+                t.errorf("%s: got type %s; want %s", src0, got, want)
                 return
             }
         }
@@ -185,16 +185,16 @@ function test_builtin_signature(mutable t: &testing::T, name: string, src0: stri
             &ast::Ident as p => {
                 let obj = uses[p]
                 if obj == nil {
-                    t.common.errorf("%s: no object found for %s", src0, p.name)
+                    t.errorf("%s: no object found for %s", src0, p.name)
                     return
                 }
                 let (mutable bin, _) = try_as<&Builtin>(obj)
                 if bin == nil {
-                    t.common.errorf("%s: %s does not denote a built-in", src0, p.name)
+                    t.errorf("%s: %s does not denote a built-in", src0, p.name)
                     return
                 }
-                if bin.object.name() != name {
-                    t.common.errorf("%s: got built-in %s; want %s", src0, bin.object.name(), name)
+                if bin.name() != name {
+                    t.errorf("%s: got built-in %s; want %s", src0, bin.name(), name)
                     return
                 }
                 return
@@ -206,7 +206,7 @@ function test_builtin_signature(mutable t: &testing::T, name: string, src0: stri
                 return
             }
             _ => {
-                t.common.errorf("%s: invalid function call", src0)
+                t.errorf("%s: invalid function call", src0)
                 return
             }
         }

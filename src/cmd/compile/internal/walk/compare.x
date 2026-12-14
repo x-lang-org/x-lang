@@ -22,8 +22,8 @@ function fake_pc(n: ir::Node) -> ir::Node {
     let hash = fnv::new32()
     io::write_string(hash, base::ctxt.pkgpath)
     io::write_string(hash, base::ctxt.pos_table.pos(n.pos()).abs_filename())
-    binary::write(hash, binary::little_endian, n.pos().lico.line() as int64)
-    binary::write(hash, binary::little_endian, n.pos().lico.col() as int64)
+    binary::write(hash, binary::little_endian, n.pos().line() as int64)
+    binary::write(hash, binary::little_endian, n.pos().col() as int64)
     io::write_string(hash, fmt::sprintf("%v", n))
     return ir::new_int(base::pos, hash.sum32() as int64)
 }
@@ -45,7 +45,7 @@ function walk_compare(mutable n: &ir::BinaryExpr, mutable init: &ir::Nodes) -> i
         if n.y.type().is_interface() {
             (l, r) = (r, l)
         }
-        let eq = n.mini_expr.mini_node.op()
+        let eq = n.op()
         let mutable andor = ir::OOROR
         if eq == ir::OEQ {
             andor = ir::OANDAND
@@ -54,15 +54,15 @@ function walk_compare(mutable n: &ir::BinaryExpr, mutable init: &ir::Nodes) -> i
         let mutable tab = ir::new_unary_expr(base::pos, ir::OITAB, l)
         let rtyp = reflectdata::compare_r_type(base::pos, n)
         if l.type().is_empty_interface() {
-            tab.mini_expr.set_type(types::new_ptr(types::types[types::TUINT8]))
-            tab.mini_expr.mini_node.set_typecheck(1)
+            tab.set_type(types::new_ptr(types::types[types::TUINT8]))
+            tab.set_typecheck(1)
             eqtype = ir::new_binary_expr(base::pos, eq, tab, rtyp)
         } else {
             let nonnil = ir::new_binary_expr(base::pos, brcom(eq), typecheck::nod_nil(), tab)
             let match = ir::new_binary_expr(base::pos, eq, itab_type(tab), rtyp)
             eqtype = ir::new_logical_expr(base::pos, andor, nonnil, match)
         }
-        let eqdata = ir::new_binary_expr(base::pos, eq, iface_data(n.mini_expr.mini_node.pos(), l, r.type()), r)
+        let eqdata = ir::new_binary_expr(base::pos, eq, iface_data(n.pos(), l, r.type()), r)
         let expr = ir::new_logical_expr(base::pos, andor, eqtype, eqdata)
         return finish_compare(n, expr, init)
     }
@@ -151,8 +151,8 @@ function walk_compare(mutable n: &ir::BinaryExpr, mutable init: &ir::Nodes) -> i
             let ptr_r = typecheck::conv(typecheck::conv(addr_cmp_r, types::types[types::TUNSAFEPTR]), types::types[types::TUINTPTR])
             let race_fn = typecheck::lookup_runtime("racereadrange")
             let size = ir::new_int(base::pos, t.size())
-            call.mini_expr.ptr_init().append(mkcall1(race_fn, nil, init, ptr_l, size))
-            call.mini_expr.ptr_init().append(mkcall1(race_fn, nil, init, ptr_r, size))
+            call.ptr_init().append(mkcall1(race_fn, nil, init, ptr_l, size))
+            call.ptr_init().append(mkcall1(race_fn, nil, init, ptr_r, size))
         }
         call.args.append(typecheck::conv(addr_cmp_l, types::types[types::TUNSAFEPTR]))
         call.args.append(typecheck::conv(addr_cmp_r, types::types[types::TUNSAFEPTR]))
@@ -160,18 +160,18 @@ function walk_compare(mutable n: &ir::BinaryExpr, mutable init: &ir::Nodes) -> i
             call.args.append(ir::new_int(base::pos, t.size()))
         }
         let mutable res = call as ir::Node
-        if n.mini_expr.mini_node.op() != ir::OEQ {
+        if n.op() != ir::OEQ {
             res = ir::new_unary_expr(base::pos, ir::ONOT, res)
         }
         return finish_compare(n, res, init)
     }
     let mutable andor = ir::OANDAND
-    if n.mini_expr.mini_node.op() == ir::ONE {
+    if n.op() == ir::ONE {
         andor = ir::OOROR
     }
     let mutable expr: ir::Node = nil
     let comp = function(el: ir::Node, er: ir::Node) {
-        let a = ir::new_binary_expr(base::pos, n.mini_expr.mini_node.op(), el, er)
+        let a = ir::new_binary_expr(base::pos, n.op(), el, er)
         if expr == nil {
             expr = a
         } else {
@@ -189,7 +189,7 @@ function walk_compare(mutable n: &ir::BinaryExpr, mutable init: &ir::Nodes) -> i
     cmpr = safe_expr(cmpr, init)
     if t.is_struct() {
         let (conds, _) = compare::eq_struct(t, cmpl, cmpr)
-        if n.mini_expr.mini_node.op() == ir::OEQ {
+        if n.op() == ir::OEQ {
             for cond in conds {
                 and_also(cond)
             }
@@ -262,7 +262,7 @@ function walk_compare(mutable n: &ir::BinaryExpr, mutable init: &ir::Nodes) -> i
         }
     }
     if expr == nil {
-        expr = ir::new_bool(base::pos, n.mini_expr.mini_node.op() == ir::OEQ)
+        expr = ir::new_bool(base::pos, n.op() == ir::OEQ)
         let a1 = typecheck::stmt(ir::new_assign_stmt(base::pos, ir::blank_node, cmpl))
         let a2 = typecheck::stmt(ir::new_assign_stmt(base::pos, ir::blank_node, cmpr))
         init.append(a1, a2)
@@ -279,7 +279,7 @@ function walk_compare_interface(mutable n: &ir::BinaryExpr, init: &ir::Nodes) ->
     }
     let (mutable eqtab, eqdata) = compare::eq_interface(n.x, n.y)
     let mutable cmp: ir::Node = nil
-    if n.mini_expr.mini_node.op() == ir::OEQ {
+    if n.op() == ir::OEQ {
         cmp = ir::new_logical_expr(base::pos, ir::OANDAND, eqtab, eqdata)
     } else {
         eqtab.set_op(ir::ONE)
@@ -313,7 +313,7 @@ function walk_compare_string(mutable n: &ir::BinaryExpr, mutable init: &ir::Node
         }
     }
     if cs != nil {
-        let mutable cmp = n.mini_expr.mini_node.op()
+        let mutable cmp = n.op()
         if ir::is_const(n.x, constant::STRING) {
             cmp = brrev(cmp)
         }
@@ -394,11 +394,11 @@ function walk_compare_string(mutable n: &ir::BinaryExpr, mutable init: &ir::Node
         }
     }
     let mutable r: ir::Node = nil
-    if n.mini_expr.mini_node.op() == ir::OEQ or n.mini_expr.mini_node.op() == ir::ONE {
+    if n.op() == ir::OEQ or n.op() == ir::ONE {
         n.x = cheap_expr(n.x, init)
         n.y = cheap_expr(n.y, init)
         let (mutable eqlen, eqmem) = compare::eq_string(n.x, n.y)
-        if n.mini_expr.mini_node.op() == ir::OEQ {
+        if n.op() == ir::OEQ {
             r = ir::new_logical_expr(base::pos, ir::OANDAND, eqlen, eqmem)
         } else {
             eqlen.set_op(ir::ONE)
@@ -406,7 +406,7 @@ function walk_compare_string(mutable n: &ir::BinaryExpr, mutable init: &ir::Node
         }
     } else {
         r = mkcall("cmpstring", types::types[types::TINT], init, typecheck::conv(n.x, types::types[types::TSTRING]), typecheck::conv(n.y, types::types[types::TSTRING]))
-        r = ir::new_binary_expr(base::pos, n.mini_expr.mini_node.op(), r, ir::new_int(base::pos, 0))
+        r = ir::new_binary_expr(base::pos, n.op(), r, ir::new_int(base::pos, 0))
     }
     return finish_compare(n, r, init)
 }
@@ -415,7 +415,7 @@ function walk_compare_string(mutable n: &ir::BinaryExpr, mutable init: &ir::Node
 // n.Left = finishCompare(n.Left, x, r, init)
 function finish_compare(mutable n: &ir::BinaryExpr, mutable r: ir::Node, init: &ir::Nodes) -> ir::Node {
     r = typecheck::expr(r)
-    r = typecheck::conv(r, n.mini_expr.type())
+    r = typecheck::conv(r, n.type())
     r = walk_expr(r, init)
     return r
 }

@@ -7,8 +7,10 @@ module big
 
 import math
 import sync
+import unsafe as _
 
-let mutable three_once = struct { export once: sync::Once, v: &FloatValue } {}
+//go:linkname three_once math/big.threeOnce
+let mutable three_once: struct { export once: sync::Once, v: &FloatValue }
 
 function three() -> &FloatValue {
     three_once.once.do(function() {
@@ -63,13 +65,13 @@ export function (mutable z: &FloatValue).sqrt(mutable x: &FloatValue) -> &FloatV
 function (mutable z: &FloatValue).sqrt_inverse(mutable x: &FloatValue) {
     let mutable u = new_float_inner(z.prec_field)
     let mutable v = new_float_inner(z.prec_field)
-    let three = three()
+    let three_1 = three()
     let ng = function(mutable t: &FloatValue) -> &FloatValue {
         u.prec_field = t.prec_field
         v.prec_field = t.prec_field
         u.mul(t, t)
         u.mul(x, u)
-        v.sub(three, u)
+        v.sub(three_1, u)
         u.mul(t, v)
         u.exp -= 1
         return t.set(u)
@@ -87,6 +89,7 @@ function (mutable z: &FloatValue).sqrt_inverse(mutable x: &FloatValue) {
     z.mul(x, sqi)
 }
 
+//go:linkname new_float_inner math/big.newFloat
 // new_float_inner returns a new *Float with space for twice the given
 // precision.
 function new_float_inner(prec2: uint32) -> &FloatValue {

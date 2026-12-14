@@ -10,9 +10,10 @@ import syscall
 import unsafe as _
 
 // Implemented in the runtime package.
-//go:linkname fcntl runtime.fcntl
+//go:linkname fcntl_inner runtime.fcntl
 extern function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32)
 
+//go:linkname fcntl internal/syscall/unix.Fcntl
 export function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     let (val, errno) = fcntl_inner(fd as int32, cmd as int32, arg as int32)
     if val == -1 {

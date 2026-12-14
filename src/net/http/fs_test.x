@@ -80,33 +80,33 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable file: [byte] = nil
     (file, err) = os::read_file(TEST_FILE)
     if err != nil {
-        t.common.fatal("reading file:", err)
+        t.fatal("reading file:", err)
     }
     let mutable req: Request = http::Request {}
     req.header = Header::new()
     {
         (req.url, err) = url::parse(ts.url)
         if err != nil {
-            t.common.fatal("ParseURL:", err)
+            t.fatal("ParseURL:", err)
         }
     }
     for method in [METHOD_GET, METHOD_POST, METHOD_PUT, METHOD_PATCH, METHOD_DELETE, METHOD_OPTIONS, METHOD_TRACE] {
         req.method = method
         let (_, body) = get_body(t, method, req, c)
         if not bytes::equal(body, file) {
-            t.common.fatalf("body mismatch for %v request: got %q, want %q", method, body, file)
+            t.fatalf("body mismatch for %v request: got %q, want %q", method, body, file)
         }
     }
     req.method = METHOD_HEAD
     let (resp, body) = get_body(t, "HEAD", req, c)
     if body.length() != 0 {
-        t.common.fatalf("body mismatch for HEAD request: got %q, want empty", body)
+        t.fatalf("body mismatch for HEAD request: got %q, want empty", body)
     }
     {
         let got = resp.header.get("Content-Length")
         let want = fmt::sprint(file.length())
         if got != want {
-            t.common.fatalf("Content-Length mismatch for HEAD request: got %v, want %v", got, want)
+            t.fatalf("Content-Length mismatch for HEAD request: got %v, want %v", got, want)
         }
     }
     req.method = METHOD_GET
@@ -117,7 +117,7 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
         }
         let (resp, body) = get_body(t, fmt::sprintf("range test %q", rt.r), req, c)
         if resp.status_code != rt.code {
-            t.common.errorf("range=%q: StatusCode=%d, want %d", rt.r, resp.status_code, rt.code)
+            t.errorf("range=%q: StatusCode=%d, want %d", rt.r, resp.status_code, rt.code)
         }
         if rt.code == STATUS_REQUESTED_RANGE_NOT_SATISFIABLE {
             continue
@@ -129,38 +129,38 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
         }
         let cr = resp.header.get("Content-Range")
         if cr != want_content_range {
-            t.common.errorf("range=%q: Content-Range = %q, want %q", rt.r, cr, want_content_range)
+            t.errorf("range=%q: Content-Range = %q, want %q", rt.r, cr, want_content_range)
         }
         let ct = resp.header.get("Content-Type")
         if rt.ranges.length() == 1 {
             let rng = rt.ranges[0]
             let want_body = file[rng.start..<rng.end]
             if not bytes::equal(body, want_body) {
-                t.common.errorf("range=%q: body = %q, want %q", rt.r, body, want_body)
+                t.errorf("range=%q: body = %q, want %q", rt.r, body, want_body)
             }
             if strings::has_prefix(ct, "multipart/byteranges") {
-                t.common.errorf("range=%q content-type = %q; unexpected multipart/byteranges", rt.r, ct)
+                t.errorf("range=%q content-type = %q; unexpected multipart/byteranges", rt.r, ct)
             }
         }
         if rt.ranges.length() > 1 {
             let (typ, params, mutable err) = mime::parse_media_type(ct)
             if err != nil {
-                t.common.errorf("range=%q content-type = %q; %v", rt.r, ct, err)
+                t.errorf("range=%q content-type = %q; %v", rt.r, ct, err)
                 continue
             }
             if typ != "multipart/byteranges" {
-                t.common.errorf("range=%q content-type = %q; want multipart/byteranges", rt.r, typ)
+                t.errorf("range=%q content-type = %q; want multipart/byteranges", rt.r, typ)
                 continue
             }
             if params["boundary"] == "" {
-                t.common.errorf("range=%q content-type = %q; lacks boundary", rt.r, ct)
+                t.errorf("range=%q content-type = %q; lacks boundary", rt.r, ct)
                 continue
             }
             {
                 let g = resp.content_length
                 let w = body.length() as int64
                 if g != w {
-                    t.common.errorf("range=%q Content-Length = %d; want %d", rt.r, g, w)
+                    t.errorf("range=%q Content-Length = %d; want %d", rt.r, g, w)
                     continue
                 }
             }
@@ -168,7 +168,7 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
             for (ri, rng) in rt.ranges {
                 let (part, mutable err) = mr.next_part()
                 if err != nil {
-                    t.common.errorf("range=%q, reading part index %d: %v", rt.r, ri, err)
+                    t.errorf("range=%q, reading part index %d: %v", rt.r, ri, err)
                     continue 'cases
                 }
                 want_content_range = fmt::sprintf("bytes %d-%d/%d", rng.start, rng.end - 1, TEST_FILE_LEN)
@@ -176,23 +176,23 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
                     let g = part.header.get("Content-Range")
                     let w = want_content_range
                     if g != w {
-                        t.common.errorf("range=%q: part Content-Range = %q; want %q", rt.r, g, w)
+                        t.errorf("range=%q: part Content-Range = %q; want %q", rt.r, g, w)
                     }
                 }
                 let mutable body: [byte] = nil
                 (body, err) = io::read_all(part)
                 if err != nil {
-                    t.common.errorf("range=%q, reading part index %d body: %v", rt.r, ri, err)
+                    t.errorf("range=%q, reading part index %d body: %v", rt.r, ri, err)
                     continue 'cases
                 }
                 let want_body = file[rng.start..<rng.end]
                 if not bytes::equal(body, want_body) {
-                    t.common.errorf("range=%q: body = %q, want %q", rt.r, body, want_body)
+                    t.errorf("range=%q: body = %q, want %q", rt.r, body, want_body)
                 }
             }
             (_, err) = mr.next_part()
             if err != io::eof {
-                t.common.errorf("range=%q; expected final error io.EOF; got %v", rt.r, err)
+                t.errorf("range=%q; expected final error io.EOF; got %v", rt.r, err)
             }
         }
     }
@@ -214,13 +214,13 @@ export function test_serve_file_dot_dot(mutable t: &testing::T) {
     for tt in tests {
         let (req, err) = read_request(bufio::new_reader(strings::new_reader("GET " + tt.req + " HTTP/1.1\r\nHost: foo\r\n\r\n")))
         if err != nil {
-            t.common.errorf("bad request %q: %v", tt.req, err)
+            t.errorf("bad request %q: %v", tt.req, err)
             continue
         }
         let rec = httptest::new_recorder()
         serve_file(rec, req, "testdata/file")
         if rec.code != tt.want_status {
-            t.common.errorf("for request %q, status = %d; want %d", tt.req, rec.code, tt.want_status)
+            t.errorf("for request %q, status = %d; want %d", tt.req, rec.code, tt.want_status)
         }
     }
 }
@@ -233,7 +233,7 @@ export function test_serve_file_dir_panic_empty_path(mutable t: &testing::T) {
     serve_file(rec, req, "testdata")
     let res = rec.result()
     if res.status_code != 301 {
-        t.common.errorf("code = %v; want 301", res.status)
+        t.errorf("code = %v; want 301", res.status)
     }
 }
 
@@ -246,11 +246,11 @@ export function test_serve_content_with_empty_content_ignore_ranges(mutable t: &
         serve_content(rec, req, "nothing", time::now(), bytes::new_reader(nil))
         let res = rec.result()
         if res.status_code != 200 {
-            t.common.errorf("code = %v; want 200", res.status)
+            t.errorf("code = %v; want 200", res.status)
         }
         let body_len = rec.body.len()
         if body_len != 0 {
-            t.common.errorf("body.Len() = %v; want 0", res.status)
+            t.errorf("body.Len() = %v; want 0", res.status)
         }
     }
 }
@@ -275,18 +275,18 @@ function test_fs_redirect_inner(mutable t: &testing::T, mode: TestMode) {
     for data in fs_redirect_test_data {
         let (res, err) = ts.client().get(ts.url + data.original)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
         {
             let g = res.request.url.path
             let e = data.redirect
             if g != e {
-                t.common.errorf("redirect from %s: got %s, want %s", data.original, g, e)
+                t.errorf("redirect from %s: got %s, want %s", data.original, g, e)
             }
         }
         if res.status_code != data.status {
-            t.common.errorf("redirect from %s: got status %d, want %d", data.original, res.status_code, data.status)
+            t.errorf("redirect from %s: got status %d, want %d", data.original, res.status_code, data.status)
         }
     }
 }
@@ -315,7 +315,7 @@ export function test_file_server_cleans(mutable t: &testing::T) {
         {
             let got = ch.receive()
             if got != test.open_arg {
-                t.common.errorf("test %d: got %q, want %q", n, got, test.open_arg)
+                t.errorf("test %d: got %q, want %q", n, got, test.open_arg)
             }
         }
     }
@@ -346,21 +346,21 @@ function test_file_server_escapes_names_inner(mutable t: &testing::T, mode: Test
         let url = fmt::sprintf("%s/%d", ts.url, i)
         let (res, mutable err) = ts.client().get(url)
         if err != nil {
-            t.common.fatalf("test %q: Get: %v", test.name, err)
+            t.fatalf("test %q: Get: %v", test.name, err)
         }
         let mutable b: [byte] = nil
         (b, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatalf("test %q: read Body: %v", test.name, err)
+            t.fatalf("test %q: read Body: %v", test.name, err)
         }
         let s = b as string
         if not strings::has_prefix(s, DIR_LIST_PREFIX) or not strings::has_suffix(s, DIR_LIST_SUFFIX) {
-            t.common.errorf("test %q: listing dir, full output is %q, want prefix %q and suffix %q", test.name, s, DIR_LIST_PREFIX, DIR_LIST_SUFFIX)
+            t.errorf("test %q: listing dir, full output is %q, want prefix %q and suffix %q", test.name, s, DIR_LIST_PREFIX, DIR_LIST_SUFFIX)
         }
         {
             let trimmed = strings::trim_suffix(strings::trim_prefix(s, DIR_LIST_PREFIX), DIR_LIST_SUFFIX)
             if trimmed != test.escaped {
-                t.common.errorf("test %q: listing dir, filename escaped to %q, want %q", test.name, trimmed, test.escaped)
+                t.errorf("test %q: listing dir, filename escaped to %q, want %q", test.name, trimmed, test.escaped)
             }
         }
         res.body.close()
@@ -375,21 +375,21 @@ function test_file_server_sorts_names_inner(mutable t: &testing::T, mode: TestMo
     const CONTENTS = "I am a fake file"
     let dir_mod = time::unix(123, 0).utc()
     let file_mod = time::unix(1000000000, 0).utc()
-    let mutable fs = { "/": &FakeFileInfo { dir: true, modtime: dir_mod, ents: [&FakeFileInfo { "b", file_mod, CONTENTS }, &FakeFileInfo { "a", file_mod, CONTENTS }] } }
+    let mutable fs = { "/": &FakeFileInfo { dir: true, modtime: dir_mod, ents: [&FakeFileInfo { basename: "b", modtime: file_mod, contents: CONTENTS }, &FakeFileInfo { basename: "a", modtime: file_mod, contents: CONTENTS }] } }
     let mutable ts = new_client_server_test(t, mode, file_server(&fs)).ts
     let (res, mutable err) = ts.client().get(ts.url)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatalf("read Body: %v", err)
+        t.fatalf("read Body: %v", err)
     }
     let s = b as string
     if not strings::contains(s, "<a href=\"a\">a</a>\n<a href=\"b\">b</a>") {
-        t.common.errorf("output appears to be unsorted:\n%s", s)
+        t.errorf("output appears to be unsorted:\n%s", s)
     }
 }
 
@@ -405,23 +405,23 @@ export function test_file_server_implicit_leading_slash(t: &testing::T) {
 }
 
 function test_file_server_implicit_leading_slash_inner(mutable t: &testing::T, mode: TestMode) {
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(temp_dir, "foo.txt"), "Hello world" as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("WriteFile: %v", err)
+            t.fatalf("WriteFile: %v", err)
         }
     }
     let mutable ts = new_client_server_test(t, mode, strip_prefix("/bar/", file_server(temp_dir as Dir))).ts
     let get = function(suffix: string) -> string {
         let (res, mutable err) = ts.client().get(ts.url + suffix)
         if err != nil {
-            t.common.fatalf("Get %s: %v", suffix, err)
+            t.fatalf("Get %s: %v", suffix, err)
         }
         let mutable b: [byte] = nil
         (b, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatalf("ReadAll %s: %v", suffix, err)
+            t.fatalf("ReadAll %s: %v", suffix, err)
         }
         res.body.close()
         return b as string
@@ -429,38 +429,38 @@ function test_file_server_implicit_leading_slash_inner(mutable t: &testing::T, m
     {
         let s = get("/bar/")
         if not strings::contains(s, ">foo.txt<") {
-            t.common.logf("expected a directory listing with foo.txt, got %q", s)
+            t.logf("expected a directory listing with foo.txt, got %q", s)
         }
     }
     {
         let s = get("/bar/foo.txt")
         if s != "Hello world" {
-            t.common.logf("expected %q, got %q", "Hello world", s)
+            t.logf("expected %q, got %q", "Hello world", s)
         }
     }
 }
 
 export function test_dir_join(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("skipping test on windows")
+        t.skip("skipping test on windows")
     }
     let (wfi, err) = os::stat("/etc/hosts")
     if err != nil {
-        t.common.skip("skipping test; no /etc/hosts file")
+        t.skip("skipping test; no /etc/hosts file")
     }
     let test = function(d: Dir, name: string) {
         let (f, mutable err) = d.open(name)
         if err != nil {
-            t.common.fatalf("open of %s: %v", name, err)
+            t.fatalf("open of %s: %v", name, err)
         }
         defer f.close()
         let mutable gfi: fs::FileInfo = nil
         (gfi, err) = f.stat()
         if err != nil {
-            t.common.fatalf("stat of %s: %v", name, err)
+            t.fatalf("stat of %s: %v", name, err)
         }
         if not os::same_file(gfi, wfi) {
-            t.common.errorf("%s got different file", name)
+            t.errorf("%s got different file", name)
         }
     }
     test("/etc/" as Dir, "/hosts")
@@ -479,7 +479,7 @@ export function test_empty_dir_open_cwd(mutable t: &testing::T) {
         let name = "fs_test.go"
         let (f, err) = d.open(name)
         if err != nil {
-            t.common.fatalf("open of %s: %v", name, err)
+            t.fatalf("open of %s: %v", name, err)
         }
         defer f.close()
     }
@@ -508,12 +508,12 @@ function test_serve_file_content_type_inner(mutable t: &testing::T, mode: TestMo
     let get = function(override: string, want: [string]) {
         let (resp, err) = ts.client().get(ts.url + "?override=" + override)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let h = resp.header["Content-Type"]
             if not slices::equal(h, want) {
-                t.common.errorf("Content-Type mismatch: got %v, want %v", h, want)
+                t.errorf("Content-Type mismatch: got %v, want %v", h, want)
             }
         }
         resp.body.close()
@@ -533,14 +533,14 @@ function test_serve_file_mime_type_inner(mutable t: &testing::T, mode: TestMode)
     } as HandlerFunc).ts
     let (resp, err) = ts.client().get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     resp.body.close()
     let want = "text/css; charset=utf-8"
     {
         let h = resp.header.get("Content-Type")
         if h != want {
-            t.common.errorf("Content-Type mismatch: got %q, want %q", h, want)
+            t.errorf("Content-Type mismatch: got %q, want %q", h, want)
         }
     }
 }
@@ -555,11 +555,11 @@ function test_serve_file_from_cwd_inner(mutable t: &testing::T, mode: TestMode) 
     } as HandlerFunc).ts
     let (r, err) = ts.client().get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     r.body.close()
     if r.status_code != 200 {
-        t.common.fatalf("expected 200 OK, got %s", r.status)
+        t.fatalf("expected 200 OK, got %s", r.status)
     }
 }
 
@@ -575,13 +575,13 @@ function test_serve_dir_without_trailing_slash_inner(mutable t: &testing::T, mod
     } as HandlerFunc).ts
     let (r, err) = ts.client().get(ts.url + "/testdata")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     r.body.close()
     {
         let g = r.request.url.path
         if g != e {
-            t.common.errorf("got %s, want %s", g, e)
+            t.errorf("got %s, want %s", g, e)
         }
     }
 }
@@ -600,14 +600,14 @@ function test_serve_file_with_content_encoding_inner(mutable t: &testing::T, mod
     } as HandlerFunc)
     let (resp, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     resp.body.close()
     {
         let g = resp.content_length
         let e = (-1) as int64
         if g != e {
-            t.common.errorf("Content-Length mismatch: got %d, want %d", g, e)
+            t.errorf("Content-Length mismatch: got %d, want %d", g, e)
         }
     }
 }
@@ -628,28 +628,28 @@ function test_serve_file_not_modified_inner(mutable t: &testing::T, mode: TestMo
     } as HandlerFunc)
     let (req, mutable err) = new_request("GET", cst.ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.header.set("If-None-Match", "\"123\"")
     let mutable resp: &http::Response = nil
     (resp, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(resp.body)
     resp.body.close()
     if err != nil {
-        t.common.fatal("reading Body:", err)
+        t.fatal("reading Body:", err)
     }
     if b.length() != 0 {
-        t.common.errorf("non-empty body")
+        t.errorf("non-empty body")
     }
     {
         let g = resp.status_code
         let e = STATUS_NOT_MODIFIED
         if g != e {
-            t.common.errorf("status mismatch: got %d, want %d", g, e)
+            t.errorf("status mismatch: got %d, want %d", g, e)
         }
     }
     {
@@ -657,14 +657,14 @@ function test_serve_file_not_modified_inner(mutable t: &testing::T, mode: TestMo
         let e1 = (-1) as int64
         let e2 = 0 as int64
         if g != e1 and g != e2 {
-            t.common.errorf("Content-Length mismatch: got %d, want %d or %d", g, e1, e2)
+            t.errorf("Content-Length mismatch: got %d, want %d or %d", g, e1, e2)
         }
     }
     if resp.header.get("Content-Type") != "" {
-        t.common.errorf("Content-Type present, but it should not be")
+        t.errorf("Content-Type present, but it should not be")
     }
     if resp.header.get("Content-Encoding") != "" {
-        t.common.errorf("Content-Encoding present, but it should not be")
+        t.errorf("Content-Encoding present, but it should not be")
     }
 }
 
@@ -694,17 +694,17 @@ function test_serve_index_html_inner(mutable t: &testing::T, mode: TestMode) {
                 for path in ["/testdata/", "/testdata/index.html"] {
                     let (res, mutable err) = ts.client().get(ts.url + path)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     let mutable b: [byte] = nil
                     (b, err) = io::read_all(res.body)
                     if err != nil {
-                        t.common.fatal("reading Body:", err)
+                        t.fatal("reading Body:", err)
                     }
                     {
                         let s = b as string
                         if s != WANT {
-                            t.common.errorf("for path %q got %q, want %q", path, s, WANT)
+                            t.errorf("for path %q got %q, want %q", path, s, WANT)
                         }
                     }
                     res.body.close()
@@ -726,17 +726,17 @@ function test_serve_index_html_fs_inner(mutable t: &testing::T, mode: TestMode) 
     for path in ["/testdata/", "/testdata/index.html"] {
         let (res, mutable err) = ts.client().get(ts.url + path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable b: [byte] = nil
         (b, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatal("reading Body:", err)
+            t.fatal("reading Body:", err)
         }
         {
             let s = b as string
             if s != WANT {
-                t.common.errorf("for path %q got %q, want %q", path, s, WANT)
+                t.errorf("for path %q got %q, want %q", path, s, WANT)
             }
         }
         res.body.close()
@@ -751,17 +751,17 @@ function test_file_server_zero_byte_inner(mutable t: &testing::T, mode: TestMode
     let mutable cst = new_client_server_test(t, mode, file_server("." as Dir))
     let (mutable req, mutable err) = new_request("GET", cst.ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.url.path = "/..\x00"
     let mutable res: &http::Response = nil
     (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code == 200 {
-        t.common.errorf("got status 200; want an error")
+        t.errorf("got status 200; want an error")
     }
 }
 
@@ -774,11 +774,11 @@ function test_file_server_null_byte_inner(mutable t: &testing::T, mode: TestMode
     for path in ["/file%00", "/%00", "/file/qwe/%00"] {
         let (res, err) = ts.client().get(ts.url + path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
         if res.status_code != 404 {
-            t.common.errorf("Get(%q): got status %v, want 404", path, res.status_code)
+            t.errorf("Get(%q): got status %v, want 404", path, res.status_code)
         }
     }
 }
@@ -792,11 +792,11 @@ function test_file_server_names_escape_inner(mutable t: &testing::T, mode: TestM
     for path in ["/../testdata/file", "/NUL"] {
         let (res, err) = ts.client().get(ts.url + path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
         if res.status_code < 400 or res.status_code > 599 {
-            t.common.errorf("Get(%q): got status %v, want 4xx or 5xx", path, res.status_code)
+            t.errorf("Get(%q): got status %v, want 4xx or 5xx", path, res.status_code)
         }
     }
 }
@@ -920,39 +920,39 @@ function test_directory_if_not_modified_inner(mutable t: &testing::T, mode: Test
     } as HandlerFunc).ts
     let (mutable res, mutable err) = ts.client().get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if b as string != INDEX_CONTENTS {
-        t.common.fatalf("Got body %q; want %q", b, INDEX_CONTENTS)
+        t.fatalf("Got body %q; want %q", b, INDEX_CONTENTS)
     }
     res.body.close()
     let last_mod = res.header.get("Last-Modified")
     if last_mod != file_mod_str {
-        t.common.fatalf("initial Last-Modified = %q; want %q", last_mod, file_mod_str)
+        t.fatalf("initial Last-Modified = %q; want %q", last_mod, file_mod_str)
     }
     let (req, _) = new_request("GET", ts.url, nil)
     req.header.set("If-Modified-Since", last_mod)
     let mutable c = ts.client()
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != 304 {
-        t.common.fatalf("Code after If-Modified-Since request = %v; want 304", res.status_code)
+        t.fatalf("Code after If-Modified-Since request = %v; want 304", res.status_code)
     }
     res.body.close()
     mod_done.receive()
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != 200 {
-        t.common.fatalf("Code after second If-Modified-Since request = %v; want 200; res is %#v", res.status_code, res)
+        t.fatalf("Code after second If-Modified-Since request = %v; want 200; res is %#v", res.status_code, res)
     }
     res.body.close()
 }
@@ -960,7 +960,7 @@ function test_directory_if_not_modified_inner(mutable t: &testing::T, mode: Test
 function must_stat(mutable t: &testing::T, file_name: string) -> fs::FileInfo {
     let (fi, err) = os::stat(file_name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return fi
 }
@@ -1162,7 +1162,7 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
                 {
                     (content_bytes, err) = io::read_all(sr)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -1172,7 +1172,7 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
             if tt.file != "" {
                 let (mutable f, err) = os::open(tt.file)
                 if err != nil {
-                    t.common.fatalf("test %q: %v", test_name, err)
+                    t.fatalf("test %q: %v", test_name, err)
                 }
                 defer f.close()
                 content = f
@@ -1188,7 +1188,7 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
             })
             let (req, mutable err) = new_request(method, ts.url, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for (k, v) in tt.req_header {
                 req.header.set(k, v)
@@ -1197,32 +1197,32 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
             let mutable res: &http::Response = nil
             (res, err) = c.do(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             io::copy(io::discard, res.body)
             res.body.close()
             if res.status_code != tt.want_status {
-                t.common.errorf("test %q using %q: got status = %d; want %d", test_name, method, res.status_code, tt.want_status)
+                t.errorf("test %q using %q: got status = %d; want %d", test_name, method, res.status_code, tt.want_status)
             }
             {
                 let g = res.header.get("Content-Type")
                 let e = tt.want_content_type
                 if g != e {
-                    t.common.errorf("test %q using %q: got content-type = %q, want %q", test_name, method, g, e)
+                    t.errorf("test %q using %q: got content-type = %q, want %q", test_name, method, g, e)
                 }
             }
             {
                 let g = res.header.get("Content-Range")
                 let e = tt.want_content_range
                 if g != e {
-                    t.common.errorf("test %q using %q: got content-range = %q, want %q", test_name, method, g, e)
+                    t.errorf("test %q using %q: got content-range = %q, want %q", test_name, method, g, e)
                 }
             }
             {
                 let g = res.header.get("Last-Modified")
                 let e = tt.want_last_mod
                 if g != e {
-                    t.common.errorf("test %q using %q: got last-modified = %q, want %q", test_name, method, g, e)
+                    t.errorf("test %q using %q: got last-modified = %q, want %q", test_name, method, g, e)
                 }
             }
         }
@@ -1240,7 +1240,7 @@ export function test_server_file_stat_error(mutable t: &testing::T) {
     {
         let body = rec.body.string()
         if not strings::contains(body, "403") or not strings::contains(body, "Forbidden") {
-            t.common.errorf("wanted 403 forbidden message; got: %s", body)
+            t.errorf("wanted 403 forbidden message; got: %s", body)
         }
     }
 }
@@ -1304,12 +1304,12 @@ function test_file_server_error_messages_inner(mutable t: &testing::T, mode: Tes
     for code in [403, 404, 500] {
         let (res, err) = c.get(fmt::sprintf("%s/%d", ts.url, code))
         if err != nil {
-            t.common.errorf("Error fetching /%d: %v", code, err)
+            t.errorf("Error fetching /%d: %v", code, err)
             continue
         }
         res.body.close()
         if res.status_code != code {
-            t.common.errorf("GET /%d: StatusCode = %d; want %d", code, res.status_code, code)
+            t.errorf("GET /%d: StatusCode = %d; want %d", code, res.status_code, code)
         }
         for hdr in ["Etag", "Last-Modified", "Cache-Control"] {
             {
@@ -1319,7 +1319,7 @@ function test_file_server_error_messages_inner(mutable t: &testing::T, mode: Tes
                     if keep_headers {
                         want = "present"
                     }
-                    t.common.errorf("GET /%d: Header[%q] = %q, want %v", code, hdr, v, want)
+                    t.errorf("GET /%d: Header[%q] = %q, want %v", code, hdr, v, want)
                 }
             }
         }
@@ -1331,28 +1331,28 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     set_parallel(t)
     defer after_test(t)
     if runtime::GOOS != "linux" {
-        t.common.skip("skipping; linux-only test")
+        t.skip("skipping; linux-only test")
     }
     {
         let (_, err) = exec::look_path("strace")
         if err != nil {
-            t.common.skip("skipping; strace not found in path")
+            t.skip("skipping; strace not found in path")
         }
     }
     let (ln, mutable err) = net::listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable lnf: &os::File = nil
     (lnf, err) = (assert_as<&net::TCPListener>(ln)).file()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     {
         let err = testenv::command(t, "strace", "-f", "-q", os::args[0], "-test.run=^$").run()
         if err != nil {
-            t.common.skipf("skipping; failed to run strace: %v", err)
+            t.skipf("skipping; failed to run strace: %v", err)
         }
     }
     let filename = fmt::sprintf("1kb-%d", os::getpid())
@@ -1360,7 +1360,7 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     {
         let err = os::write_file(filepath, bytes::repeat(['a'], 1 << 10), 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer os::remove(filepath)
@@ -1373,17 +1373,17 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     {
         let err = child.start()
         if err != nil {
-            t.common.skipf("skipping; failed to start straced child: %v", err)
+            t.skipf("skipping; failed to start straced child: %v", err)
         }
     }
     let mutable res: &http::Response = nil
     (res, err) = get(fmt::sprintf("http://%s/%s", ln.addr(), filename))
     if err != nil {
-        t.common.fatalf("http client error: %v", err)
+        t.fatalf("http client error: %v", err)
     }
     (_, err) = io::copy(io::discard, res.body)
     if err != nil {
-        t.common.fatalf("client body read error: %v", err)
+        t.fatalf("client body read error: %v", err)
     }
     res.body.close()
     post(fmt::sprintf("http://%s/quit", ln.addr()), "", nil)
@@ -1391,19 +1391,19 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     let mutable rx = regexp::must_compile("\\b(n64:)?sendfile(64)?\\(")
     let out = buf.string()
     if not rx.match_string(out) {
-        t.common.errorf("no sendfile system call found in:\n%s", out)
+        t.errorf("no sendfile system call found in:\n%s", out)
     }
 }
 
 function get_body(mutable t: &testing::T, test_name: string, mutable req: Request, mutable client: &Client) -> (&Response, [byte]) {
     let (r, mutable err) = client.do(&req)
     if err != nil {
-        t.common.fatalf("%s: for URL %q, send error: %v", test_name, req.url.string(), err)
+        t.fatalf("%s: for URL %q, send error: %v", test_name, req.url.string(), err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(r.body)
     if err != nil {
-        t.common.fatalf("%s: for URL %q, reading body: %v", test_name, req.url.string(), err)
+        t.fatalf("%s: for URL %q, reading body: %v", test_name, req.url.string(), err)
     }
     return (r, b)
 }
@@ -1452,34 +1452,34 @@ function test_file_server_not_dir_error_inner(mutable t: &testing::T, mode: Test
     let mutable ts = new_client_server_test(t, mode, file_server(newfs("testdata"))).ts
     let (res, mutable err) = ts.client().get(ts.url + "/index.html/not-a-file")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     if res.status_code != 404 {
-        t.common.errorf("StatusCode = %v; want 404", res.status_code)
+        t.errorf("StatusCode = %v; want 404", res.status_code)
     }
     let test = function(name: string, fsys: FileSystem) {
         t.run(name, function(mutable t: &testing::T) {
             (_, err) = fsys.open("/index.html/not-a-file")
             if err == nil {
-                t.common.fatal("err == nil; want != nil")
+                t.fatal("err == nil; want != nil")
             }
             if not errors::is(err, fs::err_not_exist) {
-                t.common.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs::err_not_exist))
+                t.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs::err_not_exist))
             }
             (_, err) = fsys.open("/index.html/not-a-dir/not-a-file")
             if err == nil {
-                t.common.fatal("err == nil; want != nil")
+                t.fatal("err == nil; want != nil")
             }
             if not errors::is(err, fs::err_not_exist) {
-                t.common.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs::err_not_exist))
+                t.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs::err_not_exist))
             }
         })
     }
     let mutable abs_path: string = ""
     (abs_path, err) = filepath::abs("testdata")
     if err != nil {
-        t.common.fatal("get abs path:", err)
+        t.fatal("get abs path:", err)
     }
     test("RelativePath", newfs("testdata"))
     test("AbsolutePath", newfs(abs_path))
@@ -1493,10 +1493,10 @@ export function test_file_server_clean_path(mutable t: &testing::T) {
         let (req, _) = new_request("GET", "http://foo.localhost" + tt.path, nil)
         file_server(FileServerCleanPathDir { log: &log }).serve_http(rr, req)
         if not slices::equal(log, tt.want_open) {
-            t.common.logf("For %s: Opens = %q; want %q", tt.path, log, tt.want_open)
+            t.logf("For %s: Opens = %q; want %q", tt.path, log, tt.want_open)
         }
         if rr.code != tt.want_code {
-            t.common.logf("For %s: Response code = %d; want %d", tt.path, rr.code, tt.want_code)
+            t.logf("For %s: Response code = %d; want %d", tt.path, rr.code, tt.want_code)
         }
     }
 }
@@ -1539,7 +1539,7 @@ export function test_scan_e_tag(mutable t: &testing::T) {
     for test in tests {
         let (etag, remain) = export_scan_e_tag(test.in)
         if etag != test.want_e_tag or remain != test.want_remain {
-            t.common.errorf("scanETag(%q)=%q %q, want %q %q", test.in, etag, remain, test.want_e_tag, test.want_remain)
+            t.errorf("scanETag(%q)=%q %q, want %q %q", test.in, etag, remain, test.want_e_tag, test.want_remain)
         }
     }
 }
@@ -1547,7 +1547,7 @@ export function test_scan_e_tag(mutable t: &testing::T) {
 // Issue 40940: Ensure that we only accept non-negative suffix-lengths
 // in "Range": "bytes=-N", and should reject "bytes=--2".
 export function test_serve_file_rejects_invalid_suffix_lengths(t: &testing::T) {
-    run(t, test_serve_file_rejects_invalid_suffix_lengths_inner, [HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_serve_file_rejects_invalid_suffix_lengths_inner, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_serve_file_rejects_invalid_suffix_lengths_inner(mutable t: &testing::T, mode: TestMode) {
@@ -1566,32 +1566,32 @@ function test_serve_file_rejects_invalid_suffix_lengths_inner(mutable t: &testin
         t.run(tt.r, function(mutable t: &testing::T) {
             let (req, mutable err) = new_request("GET", cst.url + "/index.html", nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             req.header.set("Range", tt.r)
             let mutable res: &http::Response = nil
             (res, err) = cst.client().do(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let g = res.status_code
                 let w = tt.want_code
                 if g != w {
-                    t.common.errorf("StatusCode mismatch: got %d want %d", g, w)
+                    t.errorf("StatusCode mismatch: got %d want %d", g, w)
                 }
             }
             let mutable slurp: [byte] = nil
             (slurp, err) = io::read_all(res.body)
             res.body.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let g = slurp as string
                 let w = tt.want_body
                 if g != w {
-                    t.common.fatalf("Content mismatch:\nGot:  %q\nWant: %q", g, w)
+                    t.fatalf("Content mismatch:\nGot:  %q\nWant: %q", g, w)
                 }
             }
         })
@@ -1606,36 +1606,36 @@ function test_file_server_methods_inner(mutable t: &testing::T, mode: TestMode) 
     let mutable ts = new_client_server_test(t, mode, file_server("testdata" as Dir)).ts
     let (file, err) = os::read_file(TEST_FILE)
     if err != nil {
-        t.common.fatal("reading file:", err)
+        t.fatal("reading file:", err)
     }
     for method in [
         METHOD_GET, METHOD_HEAD, METHOD_POST, METHOD_PUT, METHOD_PATCH, METHOD_DELETE,
         METHOD_OPTIONS, METHOD_TRACE
     ] {
         let (req, _) = new_request(method, ts.url + "/file", nil)
-        t.common.log(req.url)
+        t.log(req.url)
         let (res, mutable err) = ts.client().do(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable body: [byte] = nil
         (body, err) = io::read_all(res.body)
         res.body.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable want_body = file
         if method == METHOD_HEAD {
             want_body = nil
         }
         if not bytes::equal(body, want_body) {
-            t.common.fatalf("%v: got body %q, want %q", method, body, want_body)
+            t.fatalf("%v: got body %q, want %q", method, body, want_body)
         }
         {
             let got = res.header.get("Content-Length")
             let want = fmt::sprint(file.length())
             if got != want {
-                t.common.fatalf("%v: got Content-Length %q, want %q", method, got, want)
+                t.fatalf("%v: got Content-Length %q, want %q", method, got, want)
             }
         }
     }
@@ -1644,22 +1644,22 @@ function test_file_server_methods_inner(mutable t: &testing::T, mode: TestMode) 
 export function test_file_server_fs(mutable t: &testing::T) {
     let filename = "index.html"
     let contents = "index.html says hello" as [byte]
-    let fsys = { filename: &fstest::MapFile { contents } }
+    let fsys = { filename: &fstest::MapFile { data: contents } }
     let mutable ts = new_client_server_test(t, HTTP1_MODE, file_server_fs(fsys)).ts
     defer ts.close()
     let (res, mutable err) = ts.client().get(ts.url + "/" + filename)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal("reading Body:", err)
+        t.fatal("reading Body:", err)
     }
     {
         let s = b as string
         if s != contents as string {
-            t.common.errorf("for path %q got %q, want %q", filename, s, contents)
+            t.errorf("for path %q got %q, want %q", filename, s, contents)
         }
     }
     res.body.close()
@@ -1668,24 +1668,24 @@ export function test_file_server_fs(mutable t: &testing::T) {
 export function test_serve_file_fs(mutable t: &testing::T) {
     let filename = "index.html"
     let contents = "index.html says hello" as [byte]
-    let fsys = { filename: &fstest::MapFile { contents } }
+    let fsys = { filename: &fstest::MapFile { data: contents } }
     let mutable ts = new_client_server_test(t, HTTP1_MODE, function(w: ResponseWriter, r: &Request) {
         serve_file_fs(w, r, fsys, filename)
     } as HandlerFunc).ts
     defer ts.close()
     let (res, mutable err) = ts.client().get(ts.url + "/" + filename)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal("reading Body:", err)
+        t.fatal("reading Body:", err)
     }
     {
         let s = b as string
         if s != contents as string {
-            t.common.errorf("for path %q got %q, want %q", filename, s, contents)
+            t.errorf("for path %q got %q, want %q", filename, s, contents)
         }
     }
     res.body.close()
@@ -1694,7 +1694,7 @@ export function test_serve_file_fs(mutable t: &testing::T) {
 export function test_serve_file_zipping_response_writer(mutable t: &testing::T) {
     let filename = "index.html"
     let contents = "contents will be sent with Content-Encoding: gzip" as [byte]
-    let fsys = { filename: &fstest::MapFile { contents } }
+    let fsys = { filename: &fstest::MapFile { data: contents } }
     let mutable ts = new_client_server_test(t, HTTP1_MODE, function(w: ResponseWriter, r: &Request) {
         w.header().set("Content-Encoding", "gzip")
         let mutable gzw = gzip::new_writer(w)
@@ -1704,17 +1704,17 @@ export function test_serve_file_zipping_response_writer(mutable t: &testing::T) 
     defer ts.close()
     let (res, mutable err) = ts.client().get(ts.url + "/" + filename)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal("reading Body:", err)
+        t.fatal("reading Body:", err)
     }
     {
         let s = b as string
         if s != contents as string {
-            t.common.errorf("for path %q got %q, want %q", filename, s, contents)
+            t.errorf("for path %q got %q, want %q", filename, s, contents)
         }
     }
     res.body.close()
@@ -1758,13 +1758,13 @@ function test_file_server_dir_with_root_file_inner(mutable t: &testing::T, mode:
         defer ts.close()
         let (res, err) = ts.client().get(ts.url)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let g = res.status_code
             let w = STATUS_INTERNAL_SERVER_ERROR
             if g != w {
-                t.common.errorf("StatusCode mismatch: got %d, want: %d", g, w)
+                t.errorf("StatusCode mismatch: got %d, want: %d", g, w)
             }
         }
         res.body.close()
@@ -1804,14 +1804,14 @@ function test_serve_content_headers_with_error_inner(mutable t: &testing::T, kee
     defer ts.close()
     let (req, mutable err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.header.set("Range", "bytes=100-10000")
     let mutable c = ts.client()
     let mutable res: &http::Response = nil
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (out, _) = io::read_all(res.body)
     res.body.close()
@@ -1825,70 +1825,70 @@ function test_serve_content_headers_with_error_inner(mutable t: &testing::T, kee
         let g = res.status_code
         let e = 416
         if g != e {
-            t.common.errorf("got status = %d; want %d", g, e)
+            t.errorf("got status = %d; want %d", g, e)
         }
     }
     {
         let g = out as string
         let e = "invalid range: failed to overlap\n"
         if g != e {
-            t.common.errorf("got body = %q; want %q", g, e)
+            t.errorf("got body = %q; want %q", g, e)
         }
     }
     {
         let g = res.header.get("Content-Type")
         let e = "text/plain; charset=utf-8"
         if g != e {
-            t.common.errorf("got content-type = %q, want %q", g, e)
+            t.errorf("got content-type = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Content-Length")
         let e = strconv::itoa(out.length())
         if g != e {
-            t.common.errorf("got content-length = %q, want %q", g, e)
+            t.errorf("got content-length = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Content-Encoding")
         let e = if_kept("gzip")
         if g != e {
-            t.common.errorf("got content-encoding = %q, want %q", g, e)
+            t.errorf("got content-encoding = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Etag")
         let e = if_kept("\"abcdefgh\"")
         if g != e {
-            t.common.errorf("got etag = %q, want %q", g, e)
+            t.errorf("got etag = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Last-Modified")
         let e = if_kept("Wed, 21 Oct 2015 07:28:00 GMT")
         if g != e {
-            t.common.errorf("got last-modified = %q, want %q", g, e)
+            t.errorf("got last-modified = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Cache-Control")
         let e = if_kept("immutable")
         if g != e {
-            t.common.errorf("got cache-control = %q, want %q", g, e)
+            t.errorf("got cache-control = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Content-Range")
         let e = "bytes */7"
         if g != e {
-            t.common.errorf("got content-range = %q, want %q", g, e)
+            t.errorf("got content-range = %q, want %q", g, e)
         }
     }
     {
         let g = res.header.get("Other-Header")
         let e = "test"
         if g != e {
-            t.common.errorf("got other-header = %q, want %q", g, e)
+            t.errorf("got other-header = %q, want %q", g, e)
         }
     }
 }

@@ -56,6 +56,7 @@ import internal.abi
 import internal.goarch
 import internal.goexperiment
 import internal.stringslite
+import unsafe as _
 
 struct SuspendGState {
     g: &G,
@@ -63,6 +64,7 @@ struct SuspendGState {
     stopped: boolean,
 }
 
+//go:linkname suspend_g runtime.suspendG
 // suspend_g suspends task gp at a safe-point and returns the
 // state of the suspended task. The caller gets read access to
 // the task until it calls resumeG.
@@ -185,6 +187,7 @@ function suspend_g(mutable gp: &G) -> SuspendGState {
     }
 }
 
+//go:linkname resume_g runtime.resumeG
 // resume_g undoes the effects of suspendG, allowing the suspended
 // task to continue from its current safe-point.
 function resume_g(state: SuspendGState) {
@@ -195,7 +198,7 @@ function resume_g(state: SuspendGState) {
     {
         let s = readgstatus(gp)
         when s is {
-            GRUNNABLE | GSCAN | GWAITING | GSCAN | GLEAKED | GSCAN | GSYSCALL | GSCAN => {
+            (GRUNNABLE | GSCAN) | (GWAITING | GSCAN) | (GLEAKED | GSCAN) | (GSYSCALL | GSCAN) => {
                 casfrom_gscanstatus(gp, s, s & ~(GSCAN as uint32))
             }
             _ => {
@@ -209,6 +212,7 @@ function resume_g(state: SuspendGState) {
     }
 }
 
+//go:linkname can_preempt_m runtime.canPreemptM
 // can_preempt_m reports whether mp is in a state that is safe to preempt.
 // It is nosplit because it has nosplit callers.
 //go:nosplit
@@ -216,6 +220,7 @@ function can_preempt_m(mp: &M) -> boolean {
     return mp.locks == 0 and mp.mallocing == 0 and mp.preemptoff == "" and mp.p.ptr().status == PRUNNING and mp.curg != nil and readgstatus(mp.curg) & ~(GSCAN as uint32) != GSYSCALL
 }
 
+//go:linkname async_preempt runtime.asyncPreempt
 // async_preempt saves all user registers and calls asyncPreempt2.
 // It saves GP registers (anything that might contain a pointer) to the G stack.
 // Hence, when stack scanning encounters an asyncPreempt frame, it scans that
@@ -225,6 +230,7 @@ function can_preempt_m(mp: &M) -> boolean {
 // asyncPreempt is implemented in assembly.
 extern function async_preempt()
 
+//go:linkname async_preempt2 runtime.asyncPreempt2
 // async_preempt2 is the Go continuation of asyncPreempt.
 // It must be deeply nosplit because there's untyped data on the stack from
 // asyncPreempt.
@@ -247,6 +253,7 @@ function async_preempt2() {
     gp.async_safe_point = false
 }
 
+//go:linkname async_preempt_stack runtime.asyncPreemptStack
 // async_preempt_stack is the bytes of stack space required to inject an
 // asyncPreempt call.
 let mutable async_preempt_stack = ~(0 as uintptr)
@@ -265,12 +272,14 @@ function init() {
     }
 }
 
+//go:linkname want_async_preempt runtime.wantAsyncPreempt
 // want_async_preempt returns whether an asynchronous preemption is
 // queued for gp.
 function want_async_preempt(gp: &G) -> boolean {
     return (gp.preempt or (gp.m.p != 0 and gp.m.p.ptr().preempt)) and readgstatus(gp) & ~(GSCAN as uint32) == GRUNNING
 }
 
+//go:linkname is_async_safe_point runtime.isAsyncSafePoint
 // is_async_safe_point reports whether gp at instruction PC is an
 // asynchronous safe point. This indicates that:
 // 1. It's safe to suspend gp and conservatively scan its stack and
@@ -310,7 +319,7 @@ function is_async_safe_point(gp: &G, pc: uintptr, sp: uintptr, lr: uintptr) -> (
     }
     {
         let fd = funcdata(f, abi::FUNCDATA_LOCALS_POINTER_MAPS)
-        if fd == nil or f.func.flag & abi::FUNC_FLAG_ASM != 0 {
+        if fd == nil or f.func_field.flag & abi::FUNC_FLAG_ASM != 0 {
             return (false, 0)
         }
     }

@@ -18,66 +18,68 @@ import syscall
 import testing
 import unsafe
 
+//go:linkname test_dirent syscall.TestDirent
 export function test_dirent(mutable t: &testing::T) {
     const DIRENT_BUF_SIZE = 2048
     const FILENAME_MIN_SIZE = 11
-    let d = t.common.temp_dir()
-    t.common.logf("tmpdir: %s", d)
+    let d = t.temp_dir()
+    t.logf("tmpdir: %s", d)
     for (i, c) in "0123456789" as [byte] {
         let name = bytes::repeat([c], FILENAME_MIN_SIZE + i) as string
         let err = os::write_file(filepath::join(d, name), nil, 0o644)
         if err != nil {
-            t.common.fatalf("writefile: %v", err)
+            t.fatalf("writefile: %v", err)
         }
     }
     let mutable names = ([string])::with_capacity(10)
     let (fd, err) = syscall::open(d, syscall::O_RDONLY, 0)
     if err != nil {
-        t.common.fatalf("syscall.open: %v", err)
+        t.fatalf("syscall.open: %v", err)
     }
     defer syscall::close(fd)
     let mutable buf = bytes::repeat([0xCD], DIRENT_BUF_SIZE)
     loop {
         let (n, err) = syscall::read_dirent(fd, buf)
         if err == syscall::EINVAL {
-            t.common.logf("ReadDirent: %v; retrying with larger buffer", err)
+            t.logf("ReadDirent: %v; retrying with larger buffer", err)
             buf = bytes::repeat([0xCD], buf.length() * 2)
             continue
         }
         if err != nil {
-            t.common.fatalf("syscall.readdir: %v", err)
+            t.fatalf("syscall.readdir: %v", err)
         }
-        t.common.logf("ReadDirent: read %d bytes", n)
+        t.logf("ReadDirent: read %d bytes", n)
         if n == 0 {
             break
         }
         let mutable consumed: integer = 0
         let mutable count: integer = 0
         (consumed, count, names) = syscall::parse_dirent(buf[..<n], -1, names)
-        t.common.logf("ParseDirent: %d new name(s)", count)
+        t.logf("ParseDirent: %d new name(s)", count)
         if consumed != n {
-            t.common.fatalf("ParseDirent: consumed %d bytes; expected %d", consumed, n)
+            t.fatalf("ParseDirent: consumed %d bytes; expected %d", consumed, n)
         }
     }
     slices::sort(names)
-    t.common.logf("names: %q", names)
+    t.logf("names: %q", names)
     if names.length() != 10 {
-        t.common.errorf("got %d names; expected 10", names.length())
+        t.errorf("got %d names; expected 10", names.length())
     }
     for (i, name) in names {
         let (ord, err) = strconv::atoi(name[..<1])
         if err != nil {
-            t.common.fatalf("names[%d] is non-integer %q: %v", i, names[i], err)
+            t.fatalf("names[%d] is non-integer %q: %v", i, names[i], err)
         }
         {
             let expected = strings::repeat(name[..<1], FILENAME_MIN_SIZE + ord)
             if name != expected {
-                t.common.errorf("names[%d] is %q (len %d); expected %q (len %d)", i, name, name.length(), expected, expected.length())
+                t.errorf("names[%d] is %q (len %d); expected %q (len %d)", i, name, name.length(), expected, expected.length())
             }
         }
     }
 }
 
+//go:linkname test_dirent_repeat syscall.TestDirentRepeat
 export function test_dirent_repeat(mutable t: &testing::T) {
     const N = 100
     let mutable size = N * unsafe::offsetof(syscall::Dirent {}.name) / 4
@@ -86,7 +88,7 @@ export function test_dirent_repeat(mutable t: &testing::T) {
             size = 1024
         }
     }
-    let d = t.common.temp_dir()
+    let d = t.temp_dir()
     let mutable files: [string] = nil
     {
         let mutable i = 0
@@ -98,12 +100,12 @@ export function test_dirent_repeat(mutable t: &testing::T) {
     for file in files {
         let err = os::write_file(filepath::join(d, file), "contents" as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("writefile: %v", err)
+            t.fatalf("writefile: %v", err)
         }
     }
     let (fd, err) = syscall::open(d, syscall::O_RDONLY, 0)
     if err != nil {
-        t.common.fatalf("syscall.open: %v", err)
+        t.fatalf("syscall.open: %v", err)
     }
     defer syscall::close(fd)
     let mutable files2: [string] = nil
@@ -111,7 +113,7 @@ export function test_dirent_repeat(mutable t: &testing::T) {
         let mutable buf = ([byte])::with_length(size)
         let (n, err) = syscall::read_dirent(fd, buf)
         if err != nil {
-            t.common.fatalf("syscall.readdir: %v", err)
+            t.fatalf("syscall.readdir: %v", err)
         }
         if n == 0 {
             break
@@ -126,6 +128,6 @@ export function test_dirent_repeat(mutable t: &testing::T) {
     slices::sort(files)
     slices::sort(files2)
     if not slices::equal(files, files2) {
-        t.common.errorf("bad file list: want\n%q\ngot\n%q", files, files2)
+        t.errorf("bad file list: want\n%q\ngot\n%q", files, files2)
     }
 }

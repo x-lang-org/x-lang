@@ -41,7 +41,7 @@ export function test_non_go_execs(mutable t: &testing::T) {
         if strings::has_suffix(f, ".base64") {
             let (tf, err) = obscuretestdata::decode_to_temp_file(exepath)
             if err != nil {
-                t.common.errorf("obscuretestdata.DecodeToTempFile(%s): %v", exepath, err)
+                t.errorf("obscuretestdata.DecodeToTempFile(%s): %v", exepath, err)
                 continue
             }
             defer os::remove(tf)
@@ -50,18 +50,18 @@ export function test_non_go_execs(mutable t: &testing::T) {
         let mutable cmd = testenv::command(t, testenv::executable(t), exepath)
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("go tool nm %v: %v\n%s", exepath, err, out as string)
+            t.errorf("go tool nm %v: %v\n%s", exepath, err, out as string)
         }
     }
 }
 
 function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternallinker: boolean) {
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "a.go")
     let (mutable file, mutable err) = os::create(src)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = template::must(template::new("main").parse(TESTEXEC)).execute(file, iscgo)
     {
@@ -71,7 +71,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         }
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let exe = filepath::join(tmpdir, "a.exe")
     let mutable args = ["build", "-o", exe]
@@ -86,11 +86,11 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
     let mutable out: [byte] = nil
     (out, err) = testenv::command(t, testenv::go_tool_path(t), args...).combined_output()
     if err != nil {
-        t.common.fatalf("building test executable failed: %s %s", err, out)
+        t.fatalf("building test executable failed: %s %s", err, out)
     }
     (out, err) = testenv::command(t, exe).combined_output()
     if err != nil {
-        t.common.fatalf("running test executable failed: %s %s", err, out)
+        t.fatalf("running test executable failed: %s %s", err, out)
     }
     let mutable names = ({string: string})::new()
     for line in strings::split(out as string, "\n") {
@@ -99,7 +99,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         }
         let f = strings::split(line, "=")
         if f.length() != 2 {
-            t.common.fatalf("unexpected output line: %q", line)
+            t.fatalf("unexpected output line: %q", line)
         }
         names["main." + f[0]] = f[1]
     }
@@ -115,7 +115,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
     }
     (out, err) = testenv::command(t, testenv::executable(t), exe).combined_output()
     if err != nil {
-        t.common.fatalf("go tool nm: %v\n%s", err, out as string)
+        t.fatalf("go tool nm: %v\n%s", err, out as string)
     }
     let relocated = function(code: string) -> boolean {
         if runtime::GOOS == "aix" {
@@ -148,7 +148,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
                     let have = "0x" + f[0]
                     if have != want {
                         if not relocated(f[1]) {
-                            t.common.errorf("want %s address for %s symbol, but have %s", want, name, have)
+                            t.errorf("want %s address for %s symbol, but have %s", want, name, have)
                         }
                     }
                 }
@@ -158,7 +158,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         {
             let (_, found) = dups[name]
             if found {
-                t.common.errorf("duplicate name of %q is found", name)
+                t.errorf("duplicate name of %q is found", name)
             }
         }
         {
@@ -172,9 +172,9 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
                     let have = strings::to_upper(f[1])
                     if have != want {
                         if runtime::GOOS == "android" and name == "runtime.epclntab" and have == "D" {
-                            t.common.logf("(ignoring on %s) want %s type for %s symbol, but have %s", runtime::GOOS, want, name, have)
+                            t.logf("(ignoring on %s) want %s type for %s symbol, but have %s", runtime::GOOS, want, name, have)
                         } else {
-                            t.common.errorf("want %s type for %s symbol, but have %s", want, name, have)
+                            t.errorf("want %s type for %s symbol, but have %s", want, name, have)
                         }
                     }
                 }
@@ -183,10 +183,10 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         }
     }
     if names.length() > 0 {
-        t.common.errorf("executable is missing %v symbols", names)
+        t.errorf("executable is missing %v symbols", names)
     }
     if runtime_syms.length() > 0 {
-        t.common.errorf("executable is missing %v symbols", runtime_syms)
+        t.errorf("executable is missing %v symbols", runtime_syms)
     }
 }
 
@@ -196,18 +196,18 @@ export function test_go_exec(t: &testing::T) {
 
 function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let gopath = filepath::join(tmpdir, "gopath")
     let libpath = filepath::join(gopath, "src", "mylib")
     let mutable err = os::mkdir_all(libpath, 0o777)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let src = filepath::join(libpath, "a.go")
     let mutable file: &os::File = nil
     (file, err) = os::create(src)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = template::must(template::new("mylib").parse(TESTLIB)).execute(file, iscgo)
     {
@@ -220,7 +220,7 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
         err = os::write_file(filepath::join(libpath, "go.mod"), "module mylib\n" as [byte], 0o666)
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-buildmode=archive", "-o", "mylib.a", ".")
     cmd.dir = libpath
@@ -228,12 +228,12 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("building test lib failed: %s %s", err, out)
+        t.fatalf("building test lib failed: %s %s", err, out)
     }
     let mylib = filepath::join(libpath, "mylib.a")
     (out, err) = testenv::command(t, testenv::executable(t), mylib).combined_output()
     if err != nil {
-        t.common.fatalf("go tool nm: %v\n%s", err, out as string)
+        t.fatalf("go tool nm: %v\n%s", err, out as string)
     }
     struct SymType {
         export type: string,
@@ -279,7 +279,7 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
             let mutable sym = &syms[i]
             if sym.type == typ and sym.name == name and sym.c_sym == csym {
                 if sym.found {
-                    t.common.fatalf("duplicate symbol %s %s", sym.type, sym.name)
+                    t.fatalf("duplicate symbol %s %s", sym.type, sym.name)
                 }
                 sym.found = true
             }
@@ -287,7 +287,7 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
     }
     for sym in syms {
         if not sym.found {
-            t.common.errorf("cannot found symbol %s %s", sym.type, sym.name)
+            t.errorf("cannot found symbol %s %s", sym.type, sym.name)
         }
     }
 }

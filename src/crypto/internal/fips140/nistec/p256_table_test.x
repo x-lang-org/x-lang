@@ -10,7 +10,9 @@ import bytes
 import crypto.internal.fips140.nistec.fiat
 import fmt
 import testing
+import unsafe as _
 
+//go:linkname test_p256_precomputed_table crypto/internal/fips140/nistec.TestP256PrecomputedTable
 export function test_p256_precomputed_table(mutable t: &testing::T) {
     let base = new_p256_point().set_generator()
     {
@@ -31,6 +33,7 @@ export function test_p256_precomputed_table(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_p256_affine_table crypto/internal/fips140/nistec.testP256AffineTable
 function test_p256_affine_table(mutable t: &testing::T, base: &P256Point, table: &P256AffineTable) {
     let mutable p = new_p256_point()
     let mutable z_inv = &fiat::P256Element {}
@@ -43,7 +46,7 @@ function test_p256_affine_table(mutable t: &testing::T, base: &P256Point, table:
             p.y.mul(&p.y, z_inv)
             p.z.one()
             if not bytes::equal(table[j].x.bytes(), p.x.bytes()) or not bytes::equal(table[j].y.bytes(), p.y.bytes()) {
-                t.common.fatalf("incorrect table entry at index %d", j)
+                t.fatalf("incorrect table entry at index %d", j)
             }
             j += 1
         }

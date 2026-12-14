@@ -11,12 +11,14 @@ import os
 import os.exec
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_exec_ptrace syscall.TestExecPtrace
 export function test_exec_ptrace(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let (bin, mutable err) = exec::look_path("sh")
     if err != nil {
-        t.common.skipf("skipped because sh is not available")
+        t.skipf("skipped because sh is not available")
     }
     let attr = &os::ProcAttr { sys: &syscall::SysProcAttr { ptrace: true } }
     let mutable proc: &os::Process = nil
@@ -25,6 +27,6 @@ export function test_exec_ptrace(mutable t: &testing::T) {
         proc.kill()
     }
     if err != nil and not os::is_permission(err) {
-        t.common.fatalf("StartProcess with ptrace enabled failed: %v", err)
+        t.fatalf("StartProcess with ptrace enabled failed: %v", err)
     }
 }

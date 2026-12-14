@@ -6,13 +6,13 @@
 // Translated from go1.27.5 src/simd/archsimd/ops_emulated_wasm.go
 module archsimd
 
-let nn: [int64; 2] = [-1 << 63, -1 << 63]
+let mutable nn = ([int64; 2]) { -1 << 63, -1 << 63 }
 
-let f0s: [int8; 16] = [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0]
+let mutable f0s = ([int8; 16]) { -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0 }
 
-let ff00s: [int16; 8] = [-1, 0, -1, 0, -1, 0, -1, 0]
+let mutable ff00s = ([int16; 8]) { -1, 0, -1, 0, -1, 0, -1, 0 }
 
-let ffff0000s: [int32; 4] = [-1, 0, -1, 0]
+let mutable ffff0000s = ([int32; 4]) { -1, 0, -1, 0 }
 
 // Uint64x2.less return a mask vector of x[i] < y[i]
 export function (x: Uint64x2).less(y: Uint64x2) -> Mask64x2 {

@@ -60,14 +60,14 @@ export function test_reader(mutable t: &testing::T) {
             let fail = (err != nil) as boolean
             if fail != v.fail {
                 if fail {
-                    t.common.errorf("test %d (%s), unexpected failure: %v", i, v.desc, err)
+                    t.errorf("test %d (%s), unexpected failure: %v", i, v.desc, err)
                 } else {
-                    t.common.errorf("test %d (%s), unexpected success", i, v.desc)
+                    t.errorf("test %d (%s), unexpected success", i, v.desc)
                 }
             }
         }
         if not v.fail and not bytes::equal(buf, v.output) {
-            t.common.errorf("test %d (%s), output mismatch:\ngot  %s\nwant %s", i, v.desc, trim(buf), trim(v.output))
+            t.errorf("test %d (%s), output mismatch:\ngot  %s\nwant %s", i, v.desc, trim(buf), trim(v.output))
         }
     }
 }
@@ -92,14 +92,14 @@ export function test_bit_reader(mutable t: &testing::T) {
             let fail = (br.err_field != nil) as boolean
             if fail != v.fail {
                 if fail {
-                    t.common.errorf("test %d, unexpected failure: ReadBits(%d) = %v", i, v.nbits, br.err_field)
+                    t.errorf("test %d, unexpected failure: ReadBits(%d) = %v", i, v.nbits, br.err_field)
                 } else {
-                    t.common.errorf("test %d, unexpected success: ReadBits(%d) = nil", i, v.nbits)
+                    t.errorf("test %d, unexpected success: ReadBits(%d) = nil", i, v.nbits)
                 }
             }
         }
         if not v.fail and val != v.value {
-            t.common.errorf("test %d, mismatching value: ReadBits(%d) = %d, want %d", i, v.nbits, val, v.value)
+            t.errorf("test %d, mismatching value: ReadBits(%d) = %d, want %d", i, v.nbits, val, v.value)
         }
     }
 }
@@ -115,9 +115,9 @@ export function test_mtf(mutable t: &testing::T) {
     let mtf = new_mtf_decoder_with_range(5)
     for (i, v) in vectors {
         let sym = mtf.decode(v.idx)
-        t.common.log(mtf)
+        t.log(mtf)
         if sym != v.sym {
-            t.common.errorf("test %d, symbol mismatch: Decode(%d) = %d, want %d", i, v.idx, sym, v.sym)
+            t.errorf("test %d, symbol mismatch: Decode(%d) = %d, want %d", i, v.idx, sym, v.sym)
         }
     }
 }
@@ -128,7 +128,7 @@ export function test_zero_read(mutable t: &testing::T) {
     {
         let (n, err) = r.read(nil)
         if n != 0 or err != nil {
-            t.common.errorf("Read(nil) = (%d, %v), want (0, nil)", n, err)
+            t.errorf("Read(nil) = (%d, %v), want (0, nil)", n, err)
         }
     }
 }
@@ -142,7 +142,7 @@ let random = must_load_file("testdata/random.data.bz2")
 function benchmark_decode(mutable b: &testing::B, compressed: [byte]) {
     let (uncompressed_size, err) = io::copy(io::discard, new_reader(bytes::new_reader(compressed)))
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     b.set_bytes(uncompressed_size)
     b.report_allocs()

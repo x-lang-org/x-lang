@@ -36,6 +36,7 @@ export struct Rand {
     src: Source,
 }
 
+//go:linkname new math/rand/v2.New
 // new returns a new Rand that uses random values from src
 // to generate other random values.
 export function new(src: Source) -> &Rand {
@@ -221,6 +222,7 @@ export function (mutable r: &Rand).shuffle(n: integer, swap: (integer, integer) 
     }
 }
 
+//go:linkname global_rand math/rand/v2.globalRand
 // global_rand is the source of random numbers for the top-level
 // convenience functions.
 let mutable global_rand = &Rand { src: RuntimeSource {} }
@@ -235,18 +237,21 @@ export function (RuntimeSource).uint64() -> uint64 {
     return runtime_rand()
 }
 
-// int64 returns a non-negative pseudo-random 63-bit integer as an int64
+//go:linkname int64_val math/rand/v2.Int64
+// int64_val returns a non-negative pseudo-random 63-bit integer as an int64
 // from the default Source.
-export function int64() -> int64 {
+export function int64_val() -> int64 {
     return global_rand.int64()
 }
 
-// uint32 returns a pseudo-random 32-bit value as a uint32
+//go:linkname uint32_val math/rand/v2.Uint32
+// uint32_val returns a pseudo-random 32-bit value as a uint32
 // from the default Source.
-export function uint32() -> uint32 {
+export function uint32_val() -> uint32 {
     return global_rand.uint32()
 }
 
+//go:linkname uint64_n math/rand/v2.Uint64N
 // uint64_n returns, as a uint64, a pseudo-random number in the half-open interval [0,n)
 // from the default Source.
 // It panics if n == 0.
@@ -254,6 +259,7 @@ export function uint64_n(n: uint64) -> uint64 {
     return global_rand.uint64_n(n)
 }
 
+//go:linkname uint32_n math/rand/v2.Uint32N
 // uint32_n returns, as a uint32, a pseudo-random number in the half-open interval [0,n)
 // from the default Source.
 // It panics if n == 0.
@@ -261,28 +267,33 @@ export function uint32_n(n: uint32) -> uint32 {
     return global_rand.uint32_n(n)
 }
 
-// uint64 returns a pseudo-random 64-bit value as a uint64
+//go:linkname uint64_val math/rand/v2.Uint64
+// uint64_val returns a pseudo-random 64-bit value as a uint64
 // from the default Source.
-export function uint64() -> uint64 {
+export function uint64_val() -> uint64 {
     return global_rand.uint64()
 }
 
-// int32 returns a non-negative pseudo-random 31-bit integer as an int32
+//go:linkname int32_val math/rand/v2.Int32
+// int32_val returns a non-negative pseudo-random 31-bit integer as an int32
 // from the default Source.
-export function int32() -> int32 {
+export function int32_val() -> int32 {
     return global_rand.int32()
 }
 
-// int returns a non-negative pseudo-random int from the default Source.
-export function int() -> integer {
+//go:linkname int_val math/rand/v2.Int
+// int_val returns a non-negative pseudo-random int from the default Source.
+export function int_val() -> integer {
     return global_rand.int()
 }
 
-// uint returns a pseudo-random uint from the default Source.
-export function uint() -> uint {
+//go:linkname uint_val math/rand/v2.Uint
+// uint_val returns a pseudo-random uint from the default Source.
+export function uint_val() -> uint {
     return global_rand.uint()
 }
 
+//go:linkname int64_n math/rand/v2.Int64N
 // int64_n returns, as an int64, a pseudo-random number in the half-open interval [0,n)
 // from the default Source.
 // It panics if n <= 0.
@@ -290,6 +301,7 @@ export function int64_n(n: int64) -> int64 {
     return global_rand.int64_n(n)
 }
 
+//go:linkname int32_n math/rand/v2.Int32N
 // int32_n returns, as an int32, a pseudo-random number in the half-open interval [0,n)
 // from the default Source.
 // It panics if n <= 0.
@@ -297,6 +309,7 @@ export function int32_n(n: int32) -> int32 {
     return global_rand.int32_n(n)
 }
 
+//go:linkname int_n math/rand/v2.IntN
 // int_n returns, as an int, a pseudo-random number in the half-open interval [0,n)
 // from the default Source.
 // It panics if n <= 0.
@@ -304,6 +317,7 @@ export function int_n(n: integer) -> integer {
     return global_rand.int_n(n)
 }
 
+//go:linkname uint_n math/rand/v2.UintN
 // uint_n returns, as a uint, a pseudo-random number in the half-open interval [0,n)
 // from the default Source.
 // It panics if n == 0.
@@ -320,24 +334,28 @@ export function n<Int: IntType>(n: Int) -> Int {
 
 interface IntType = integer | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64 | uintptr
 
-// float64 returns, as a float64, a pseudo-random number in the half-open interval [0.0,1.0)
+//go:linkname float64_val math/rand/v2.Float64
+// float64_val returns, as a float64, a pseudo-random number in the half-open interval [0.0,1.0)
 // from the default Source.
-export function float64() -> float {
+export function float64_val() -> float {
     return global_rand.float64()
 }
 
-// float32 returns, as a float32, a pseudo-random number in the half-open interval [0.0,1.0)
+//go:linkname float32_val math/rand/v2.Float32
+// float32_val returns, as a float32, a pseudo-random number in the half-open interval [0.0,1.0)
 // from the default Source.
-export function float32() -> float32 {
+export function float32_val() -> float32 {
     return global_rand.float32()
 }
 
+//go:linkname perm math/rand/v2.Perm
 // perm returns, as a slice of n ints, a pseudo-random permutation of the integers
 // in the half-open interval [0,n) from the default Source.
 export function perm(n: integer) -> [integer] {
     return global_rand.perm(n)
 }
 
+//go:linkname shuffle math/rand/v2.Shuffle
 // shuffle pseudo-randomizes the order of elements using the default Source.
 // n is the number of elements. Shuffle panics if n < 0.
 // swap swaps the elements with indexes i and j.
@@ -345,6 +363,7 @@ export function shuffle(n: integer, swap: (integer, integer) -> unit) {
     global_rand.shuffle(n, swap)
 }
 
+//go:linkname norm_float64 math/rand/v2.NormFloat64
 // norm_float64 returns a normally distributed float64 in the range
 // [-math.MaxFloat64, +math.MaxFloat64] with
 // standard normal distribution (mean = 0, stddev = 1)
@@ -356,6 +375,7 @@ export function norm_float64() -> float {
     return global_rand.norm_float64()
 }
 
+//go:linkname exp_float64 math/rand/v2.ExpFloat64
 // exp_float64 returns an exponentially distributed float64 in the range
 // (0, +math.MaxFloat64] with an exponential distribution whose rate parameter
 // (lambda) is 1 and whose mean is 1/lambda (1) from the default Source.

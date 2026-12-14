@@ -156,10 +156,10 @@ function (mutable m: &ArgMatcher).match(mutable typ: types::Type, top_level: boo
         }
         &types::Struct as typ => {
             for typf in typ.fields() {
-                if not m.match(typf.object.type(), false) {
+                if not m.match(typf.type(), false) {
                     return false
                 }
-                if m.t & ARG_STRING != 0 and not typf.object.exported() and is_convertible_to_string(typf.object.type()) {
+                if m.t & ARG_STRING != 0 and not typf.exported() and is_convertible_to_string(typf.type()) {
                     return false
                 }
             }
@@ -223,8 +223,8 @@ function is_convertible_to_string(typ: types::Type) -> boolean {
             {
                 let (mutable fn, ok) = try_as<&types::Func>(obj)
                 if ok {
-                    let mutable sig = assert_as<&types::Signature>(fn.object.type())
-                    if sig.params().len() == 0 and sig.results().len() == 1 and sig.results().at(0).object.type() == types::typ[types::STRING] {
+                    let mutable sig = assert_as<&types::Signature>(fn.type())
+                    if sig.params().len() == 0 and sig.results().len() == 1 and sig.results().at(0).type() == types::typ[types::STRING] {
                         return true
                     }
                 }

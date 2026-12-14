@@ -14,7 +14,7 @@ import unsafe as _
 // - github.com/erda-project/erda-infra
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname badRoundTrip net/http.(*Transport).RoundTrip
+//go:linkname bad_round_trip net/http.(*Transport).RoundTrip
 extern function bad_round_trip(_: &Transport, _: &Request) -> (&Response, Error)
 
 // Transport.round_trip implements the `RoundTripper` interface.

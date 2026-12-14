@@ -18,20 +18,20 @@ import strings
 import testing
 import time
 
-let remasterflag = flag::bool("update-expected", false, "if true, generate updated golden results in testcases for all props tests")
+let remasterflag = flag::bool_val("update-expected", false, "if true, generate updated golden results in testcases for all props tests")
 
 export function test_func_properties(mutable t: &testing::T) {
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     testenv::must_have_go_build(t)
     let testcases = ["funcflags", "returns", "params", "acrosscall", "calls", "returns2"]
     for tc in testcases {
         let (dumpfile, err) = gather_props_dump_for_file(t, tc, td)
         if err != nil {
-            t.common.fatalf("dumping func props for %q: error %v", tc, err)
+            t.fatalf("dumping func props for %q: error %v", tc, err)
         }
         let (dentries, dcsites, derr) = read_dump(t, dumpfile)
         if derr != nil {
-            t.common.fatalf("reading func prop dump: %v", derr)
+            t.fatalf("reading func prop dump: %v", derr)
         }
         if *remasterflag {
             update_expected(t, tc, dentries, dcsites)
@@ -39,11 +39,11 @@ export function test_func_properties(mutable t: &testing::T) {
         }
         let (epath, egerr) = gen_expected(td, tc)
         if egerr != nil {
-            t.common.fatalf("generating expected func prop dump: %v", egerr)
+            t.fatalf("generating expected func prop dump: %v", egerr)
         }
         let (eentries, ecsites, eerr) = read_dump(t, epath)
         if eerr != nil {
-            t.common.fatalf("reading expected func prop dump: %v", eerr)
+            t.fatalf("reading expected func prop dump: %v", eerr)
         }
         let n = dentries.length()
         let mutable eidx = 0
@@ -57,7 +57,7 @@ export function test_func_properties(mutable t: &testing::T) {
                     continue
                 }
                 if eidx >= eentries.length() {
-                    t.common.errorf("testcase %s missing expected entry for %s, skipping", tc, dentry.fname)
+                    t.errorf("testcase %s missing expected entry for %s, skipping", tc, dentry.fname)
                     i += 1
                     continue
                 }
@@ -65,7 +65,7 @@ export function test_func_properties(mutable t: &testing::T) {
                 let ecst = ecsites[eidx]
                 eidx += 1
                 if dentry.fname != eentry.fname {
-                    t.common.errorf("got fn %q wanted %q, skipping checks", dentry.fname, eentry.fname)
+                    t.errorf("got fn %q wanted %q, skipping checks", dentry.fname, eentry.fname)
                     i += 1
                     continue
                 }
@@ -89,27 +89,27 @@ function compare_entries(mutable t: &testing::T, tc: string, dentry: &FnInlHeur,
     let efp = eentry.props
     let dfn = dentry.fname
     if dfp.flags != efp.flags {
-        t.common.errorf("testcase %q: Flags mismatch for %q: got %s, wanted %s", tc, dfn, dfp.flags.string(), efp.flags.string())
+        t.errorf("testcase %q: Flags mismatch for %q: got %s, wanted %s", tc, dfn, dfp.flags.string(), efp.flags.string())
     }
     let rgot = prop_bits_to_string<ResultPropBits>(dfp.result_flags)
     let rwant = prop_bits_to_string<ResultPropBits>(efp.result_flags)
     if rgot != rwant {
-        t.common.errorf("testcase %q: Results mismatch for %q: got:\n%swant:\n%s", tc, dfn, rgot, rwant)
+        t.errorf("testcase %q: Results mismatch for %q: got:\n%swant:\n%s", tc, dfn, rgot, rwant)
     }
     let pgot = prop_bits_to_string<ParamPropBits>(dfp.param_flags)
     let pwant = prop_bits_to_string<ParamPropBits>(efp.param_flags)
     if pgot != pwant {
-        t.common.errorf("testcase %q: Params mismatch for %q: got:\n%swant:\n%s", tc, dfn, pgot, pwant)
+        t.errorf("testcase %q: Params mismatch for %q: got:\n%swant:\n%s", tc, dfn, pgot, pwant)
     }
     for (k, ve) in ecsites {
         {
             let (vd, ok) = dcsites[k]
             if not ok {
-                t.common.errorf("testcase %q missing expected callsite %q in func %q", tc, k, dfn)
+                t.errorf("testcase %q missing expected callsite %q in func %q", tc, k, dfn)
                 continue
             } else {
                 if vd != ve {
-                    t.common.errorf("testcase %q callsite %q in func %q: got %+v want %+v", tc, k, dfn, vd.string(), ve.string())
+                    t.errorf("testcase %q callsite %q in func %q: got %+v want %+v", tc, k, dfn, vd.string(), ve.string())
                 }
             }
         }
@@ -118,7 +118,7 @@ function compare_entries(mutable t: &testing::T, tc: string, dentry: &FnInlHeur,
         {
             let (_, ok) = ecsites[k]
             if not ok {
-                t.common.errorf("testcase %q unexpected extra callsite %q in func %q", tc, k, dfn)
+                t.errorf("testcase %q unexpected extra callsite %q in func %q", tc, k, dfn)
             }
         }
     }
@@ -152,12 +152,12 @@ function read_dump(mutable t: &testing::T, path: string) -> ([FnInlHeur], [Encod
     if not found {
         return (nil, nil, fmt::errorf("malformed testcase file %s, missing preamble delimiter", path))
     }
-    let mutable res = []
-    let mutable csres = []
+    let mutable res: [FnInlHeur] = []
+    let mutable csres: [EncodedCallSiteTab] = []
     loop {
         let (dentry, dcst, err) = dr.read_entry()
         if err != nil {
-            t.common.fatalf("reading func prop dump: %v", err)
+            t.fatalf("reading func prop dump: %v", err)
         }
         if dentry.fname == "" {
             break
@@ -179,7 +179,7 @@ function (mutable dr: &DumpReader).scan() -> boolean {
 function (mutable dr: &DumpReader).cur_line() -> string {
     let res = strings::trim_space(dr.s.text())
     if not strings::has_prefix(res, "// ") {
-        dr.t.common.fatalf("malformed line %s:%d, no comment: %s", dr.p, dr.ln, res)
+        dr.t.fatalf("malformed line %s:%d, no comment: %s", dr.p, dr.ln, res)
     }
     return res[3..]
 }
@@ -305,7 +305,7 @@ function (mutable dr: &DumpReader).read_entry() -> (FnInlHeur, EncodedCallSiteTa
 // For this reason, pick a unique filename for the dump, so as to
 // defeat the caching.
 function gather_props_dump_for_file(mutable t: &testing::T, testcase: string, td: string) -> (string, Error) {
-    t.common.helper()
+    t.helper()
     let gopath = "testdata/props/" + testcase + ".go"
     let outpath = filepath::join(td, testcase + ".a")
     let salt = fmt::sprintf(".p%dt%d", os::getpid(), time::now().unix_nano())
@@ -316,10 +316,10 @@ function gather_props_dump_for_file(mutable t: &testing::T, testcase: string, td
     ]
     let (out, err) = testenv::command(t, run[0], run[1..]...).combined_output()
     if err != nil {
-        t.common.logf("compile command: %+v", run)
+        t.logf("compile command: %+v", run)
     }
     if strings::trim_space(out as string) != "" {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     return (dumpfile, err)
 }
@@ -386,12 +386,12 @@ function update_expected(mutable t: &testing::T, testcase: string, mutable dentr
     let newgopath = "testdata/props/" + testcase + ".go.new"
     let (content, mutable err) = os::read_file(gopath)
     if err != nil {
-        t.common.fatalf("opening %s: %v", gopath, err)
+        t.fatalf("opening %s: %v", gopath, err)
     }
     let mutable golines = strings::split(content as string, "\n")
     ues.newgolines = ues.newgolines.extend(golines[..<4])
     if not strings::has_prefix(golines[0], "// Copyright") {
-        t.common.fatalf("missing copyright from existing testcase")
+        t.fatalf("missing copyright from existing testcase")
     }
     golines = golines[4..]
     let mutable clore = regexp::must_compile(".+\\.func\\d+[\\.\\d]*$")
@@ -442,22 +442,22 @@ function update_expected(mutable t: &testing::T, testcase: string, mutable dentr
         ues.newgolines = ues.newgolines.appending(line)
     }
     if didx != nd {
-        t.common.logf("didx=%d wanted %d", didx, nd)
+        t.logf("didx=%d wanted %d", didx, nd)
     }
     let mutable of: &os::File = nil
     (of, err) = os::open_file(newgopath, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
     if err != nil {
-        t.common.fatalf("opening %s: %v", newgopath, err)
+        t.fatalf("opening %s: %v", newgopath, err)
     }
     fmt::fprintf(of, "%s", strings::join(ues.newgolines, "\n"))
     {
         let err = of.close()
         if err != nil {
-            t.common.fatalf("closing %s: %v", newgopath, err)
+            t.fatalf("closing %s: %v", newgopath, err)
         }
     }
-    t.common.logf("update-expected: emitted updated file %s", newgopath)
-    t.common.logf("please compare the two files, then overwrite %s with %s\n", gopath, newgopath)
+    t.logf("update-expected: emitted updated file %s", newgopath)
+    t.logf("please compare the two files, then overwrite %s with %s\n", gopath, newgopath)
 }
 
 // interesting_to_compare returns TRUE if we want to compare results

@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/sparsemap.go
 module ssa
 
+import unsafe as _
+
 // SparseKey needs to be something we can index a slice with.
 interface SparseKey = integer | int32
 
@@ -78,6 +80,7 @@ function (s: &GenericSparseMap<K, V>).contents() -> [SparseEntry<K, V>] {
 
 alias SparseMap = GenericSparseMap<ID, int32>
 
+//go:linkname new_sparse_map cmd/compile/internal/ssa.newSparseMap
 // new_sparse_map returns a sparseMap that can map
 // integers between 0 and n-1 to int32s.
 function new_sparse_map(n: integer) -> &SparseMap {

@@ -15,7 +15,7 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 // analyzer is the defers analyzer.
 export let analyzer = &analysis::Analyzer {

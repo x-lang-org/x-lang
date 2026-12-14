@@ -12,7 +12,8 @@ const CTL_QUERY = -2
 
 const SYSCTL_VERS_1 = 0x1000000
 
-let mutable zero: uintptr = 0
+//go:linkname zero golang.org/x/sys/cpu._zero
+let mutable zero: uintptr
 
 function sysctl(mutable mib: [int32], old: &byte, oldlen: &uintptr, new: &byte, newlen: uintptr) -> Error {
     let mutable p0: unsafe::Pointer = nil
@@ -41,6 +42,7 @@ struct SysctlNode {
     sysctl_desc: [byte; 8],
 }
 
+//go:linkname sysctl_nodes golang.org/x/sys/cpu.sysctlNodes
 function sysctl_nodes(mutable mib: [int32]) -> ([SysctlNode], Error) {
     let mutable olen: uintptr = 0
     mib = mib.appending(CTL_QUERY)
@@ -78,7 +80,7 @@ function nametomib(name: string) -> ([int32], Error) {
         }
     }
     parts = parts.appending(name[last..])
-    let mutable mib = []
+    let mutable mib: [int32] = []
     for (partno, part) in parts {
         let (nodes, err) = sysctl_nodes(mib)
         if err != nil {
@@ -126,6 +128,7 @@ struct Aarch64SysctlCPUID {
     ctr: uint64,
 }
 
+//go:linkname sysctl_cpuid golang.org/x/sys/cpu.sysctlCPUID
 function sysctl_cpuid(name: string) -> (&Aarch64SysctlCPUID, Error) {
     let (mutable mib, err) = nametomib(name)
     if err != nil {

@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/nbpipe_pipe.go
 module runtime
 
+import unsafe as _
+
+//go:linkname nonblocking_pipe runtime.nonblockingPipe
 function nonblocking_pipe() -> (int32, int32, int32) {
     let mutable r: int32 = 0
     let mutable w: int32 = 0

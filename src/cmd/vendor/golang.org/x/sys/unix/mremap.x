@@ -9,7 +9,7 @@ module unix
 import unsafe
 
 struct MremapMmapper {
-    mmapper: Mmapper,
+    export mmapper: Mmapper,
     mremap_field: (uintptr, uintptr, uintptr, integer, uintptr) -> (uintptr, Error),
 }
 
@@ -59,10 +59,12 @@ export function (mutable m: &MremapMmapper).mremap(mutable old_data: [byte], new
     return (b_new, nil)
 }
 
+//go:linkname mremap golang.org/x/sys/unix.Mremap
 export function mremap(old_data: [byte], new_length: integer, flags: integer) -> ([byte], Error) {
     return mapper.mremap(old_data, new_length, flags)
 }
 
+//go:linkname mremap_ptr golang.org/x/sys/unix.MremapPtr
 export function mremap_ptr(old_addr: unsafe::Pointer, old_size: uintptr, new_addr: unsafe::Pointer, new_size: uintptr, flags: integer) -> (unsafe::Pointer, Error) {
     let mutable err: Error = nil
     let mutable xaddr: uintptr = 0

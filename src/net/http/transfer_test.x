@@ -21,35 +21,35 @@ export function test_body_read_bad_trailer(mutable t: &testing::T) {
     let (mutable n, mutable err) = b.read(buf[..<3])
     let mutable got = buf[..<n] as string
     if got != "foo" or err != nil {
-        t.common.fatalf("first Read = %d (%q), %v; want 3 (\"foo\")", n, got, err)
+        t.fatalf("first Read = %d (%q), %v; want 3 (\"foo\")", n, got, err)
     }
     (n, err) = b.read(buf[..])
     got = buf[..<n] as string
     if got != "bar" or err != nil {
-        t.common.fatalf("second Read = %d (%q), %v; want 3 (\"bar\")", n, got, err)
+        t.fatalf("second Read = %d (%q), %v; want 3 (\"bar\")", n, got, err)
     }
     (n, err) = b.read(buf[..])
     got = buf[..<n] as string
     if err == nil {
-        t.common.errorf("final Read was successful (%q), expected error from trailer read", got)
+        t.errorf("final Read was successful (%q), expected error from trailer read", got)
     }
 }
 
 export function test_final_chunked_body_read_eof(mutable t: &testing::T) {
     let (res, mutable err) = read_response(bufio::new_reader(strings::new_reader("HTTP/1.1 200 OK\r\n" + "Transfer-Encoding: chunked\r\n" + "\r\n" + "0a\r\n" + "Body here\n\r\n" + "09\r\n" + "continued\r\n" + "0\r\n" + "\r\n")), nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = "Body here\ncontinued"
     let buf = ([byte])::with_length(want.length())
     let mutable n: integer = 0
     (n, err) = res.body.read(buf)
     if n != want.length() or err != io::eof {
-        t.common.logf("body = %#v", res.body)
-        t.common.errorf("Read = %v, %v; want %d, EOF", n, err, want.length())
+        t.logf("body = %#v", res.body)
+        t.errorf("Read = %v, %v; want %d, EOF", n, err, want.length())
     }
     if buf as string != want {
-        t.common.errorf("buf = %q; want %q", buf, want)
+        t.errorf("buf = %q; want %q", buf, want)
     }
 }
 
@@ -68,7 +68,7 @@ export function test_detect_in_memory_readers(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = is_known_in_memory_reader(tt.r)
         if got != tt.want {
-            t.common.errorf("%d: got = %v; want %v", i, got, tt.want)
+            t.errorf("%d: got = %v; want %v", i, got, tt.want)
         }
     }
 }
@@ -197,7 +197,7 @@ export function test_transfer_writer_write_body_reader_types(mutable t: &testing
         t.run(tc.name, function(mutable t: &testing::T) {
             let (body, cleanup, err) = tc.body_func()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer cleanup()
             let mw = &MockTransferWriter {}
@@ -205,12 +205,12 @@ export function test_transfer_writer_write_body_reader_types(mutable t: &testing
             {
                 let err = tw.write_body(mw)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if tc.expected_reader != nil {
                 if mw.called_reader == nil {
-                    t.common.fatal("did not call ReadFrom")
+                    t.fatal("did not call ReadFrom")
                 }
                 let mutable actual_reader: reflect::Type = nil
                 let (lr, ok) = try_as<&io::LimitedReader>(mw.called_reader)
@@ -223,11 +223,11 @@ export function test_transfer_writer_write_body_reader_types(mutable t: &testing
                     }
                 }
                 if tc.expected_reader != actual_reader {
-                    t.common.fatalf("got reader %s want %s", actual_reader, tc.expected_reader)
+                    t.fatalf("got reader %s want %s", actual_reader, tc.expected_reader)
                 }
             }
             if tc.expected_write and not mw.write_called {
-                t.common.fatal("did not invoke Write")
+                t.fatal("did not invoke Write")
             }
         })
     }
@@ -247,7 +247,7 @@ export function test_parse_transfer_encoding(mutable t: &testing::T) {
         let mutable tr = &TransferReader { header: tt.hdr, proto_major: 1, proto_minor: 1 }
         let got_err = tr.parse_transfer_encoding()
         if not reflect::deep_equal(got_err, tt.want_err) {
-            t.common.errorf("%d.\ngot error:\n%v\nwant error:\n%v\n\n", i, got_err, tt.want_err)
+            t.errorf("%d.\ngot error:\n%v\nwant error:\n%v\n\n", i, got_err, tt.want_err)
         }
     }
 }
@@ -266,7 +266,7 @@ export function test_parse_content_length(mutable t: &testing::T) {
         {
             let (_, got_err) = parse_content_length([tt.cl])
             if not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("%q:\n\tgot=%v\n\twant=%v", tt.cl, got_err, tt.want_err)
+                t.errorf("%q:\n\tgot=%v\n\twant=%v", tt.cl, got_err, tt.want_err)
             }
         }
     }

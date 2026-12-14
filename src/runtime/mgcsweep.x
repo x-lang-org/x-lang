@@ -27,7 +27,7 @@ import internal.runtime.atomic
 import unsafe
 import internal.abi
 
-let mutable sweep = Sweepdata {}
+let mutable sweep: Sweepdata
 
 // State of background sweep.
 struct Sweepdata {
@@ -316,14 +316,6 @@ function (self_recv: SweepLocked).init_heap_bits() {
     self_recv.mspan.init_heap_bits()
 }
 
-function (self_recv: SweepLocked).init_inline_mark_bits() {
-    self_recv.mspan.init_inline_mark_bits()
-}
-
-function (self_recv: SweepLocked).inline_mark_bits() -> &SpanInlineMarkBits {
-    return self_recv.mspan.inline_mark_bits()
-}
-
 function (self_recv: SweepLocked).is_free(index: uintptr) -> boolean {
     return self_recv.mspan.is_free(index)
 }
@@ -334,18 +326,6 @@ function (self_recv: SweepLocked).is_free_or_newly_allocated(index: uintptr) -> 
 
 function (self_recv: SweepLocked).is_unused_user_arena_chunk() -> boolean {
     return self_recv.mspan.is_unused_user_arena_chunk()
-}
-
-function (self_recv: SweepLocked).mark_bits_for_base() -> MarkBits {
-    return self_recv.mspan.mark_bits_for_base()
-}
-
-function (self_recv: SweepLocked).mark_bits_for_index(obj_index: uintptr) -> MarkBits {
-    return self_recv.mspan.mark_bits_for_index(obj_index)
-}
-
-function (self_recv: SweepLocked).move_inline_marks(dst: &GcBits) {
-    self_recv.mspan.move_inline_marks(dst)
 }
 
 function (self_recv: SweepLocked).new_pinner_bits() -> &PinnerBits {
@@ -378,10 +358,6 @@ function (self_recv: SweepLocked).refresh_pinner_bits() {
 
 function (self_recv: SweepLocked).report_zombies() {
     self_recv.mspan.report_zombies()
-}
-
-function (self_recv: SweepLocked).scanned_bits_for_index(obj_index: uintptr) -> MarkBits {
-    return self_recv.mspan.scanned_bits_for_index(obj_index)
 }
 
 function (self_recv: SweepLocked).set_pinner_bits(p: &PinnerBits) {
@@ -495,6 +471,7 @@ function sweepone() -> uintptr {
     return npages
 }
 
+//go:linkname is_sweep_done runtime.isSweepDone
 // is_sweep_done reports whether all spans are swept.
 // Note that this condition may transition from false to true at any
 // time as the sweeper runs. It may transition from true to false if a
@@ -809,6 +786,7 @@ function (mutable s: &Mspan).report_zombies() {
     throw("found pointer to free object")
 }
 
+//go:linkname deduct_sweep_credit runtime.deductSweepCredit
 // deduct_sweep_credit deducts sweep credit for allocating a span of
 // size spanBytes. This must be performed *before* the span is
 // allocated to ensure the system has enough credit. If necessary, it
@@ -869,6 +847,7 @@ function clobberfree(x: unsafe::Pointer, size: uintptr) {
     }
 }
 
+//go:linkname gc_pace_sweeper runtime.gcPaceSweeper
 // gc_pace_sweeper updates the sweeper's pacing parameters.
 // Must be called whenever the GC's pacing is updated.
 // The world must be stopped, or mheap_.lock must be held.

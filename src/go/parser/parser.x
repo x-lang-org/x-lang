@@ -1340,8 +1340,8 @@ function (mutable p: &Parser).parse_index_or_slice_or_instance(x: ast::Expr) -> 
     p.expr_lev += 1
     const N = 3
     let mutable args: [ast::Expr] = nil
-    let mutable index: [ast::Expr; 3] = ([ast::Expr; 3])::zero()
-    let mutable colons: [token::Pos; 2] = ([token::Pos; 2])::zero()
+    let mutable index: [ast::Expr; N] = ([ast::Expr; 3])::zero()
+    let mutable colons: [token::Pos; N - 1] = ([token::Pos; 2])::zero()
     if p.tok != token::COLON {
         index[0] = p.parse_rhs()
     }
@@ -2394,8 +2394,8 @@ function (mutable p: &Parser).parse_gen_decl(keyword: token::Token, f: ParseSpec
         {
             let mutable iota = 0
             while p.tok != token::RPAREN and p.tok != token::EOF {
-                list = list.appending(f(p.lead_comment, keyword, 0))
-                0 += 1
+                list = list.appending(f(p.lead_comment, keyword, iota))
+                iota += 1
             }
         }
         rparen = p.expect(token::RPAREN)

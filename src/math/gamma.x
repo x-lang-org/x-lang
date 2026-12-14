@@ -5,22 +5,16 @@
 // Translated from go1.27.5 src/math/gamma.go
 module math
 
-let gam_p: [float; 7] = [
-    1.60119522476751861407e-04, 1.19135147006586384913e-03, 1.04213797561761569935e-02,
-    4.76367800457137231464e-02, 2.07448227648435975150e-01, 4.94214826801497100753e-01,
-    9.99999999999999996796e-01
-]
+import unsafe as _
 
-let gam_q: [float; 8] = [
-    -2.31581873324120129819e-05, 5.39605580493303397842e-04, -4.45641913851797240494e-03,
-    1.18139785222060435552e-02, 3.58236398605498653373e-02, -2.34591795718243348568e-01,
-    7.14304917030273074085e-02, 1.00000000000000000320e+00
-]
+//go:linkname gam_p math._gamP
+let gam_p = ([float; 7]) { 1.60119522476751861407e-04, 1.19135147006586384913e-03, 1.04213797561761569935e-02, 4.76367800457137231464e-02, 2.07448227648435975150e-01, 4.94214826801497100753e-01, 9.99999999999999996796e-01 }
 
-let gam_s: [float; 5] = [
-    7.87311395793093628397e-04, -2.29549961613378126380e-04, -2.68132617805781232825e-03,
-    3.47222221605458667310e-03, 8.33333333333482257126e-02
-]
+//go:linkname gam_q math._gamQ
+let gam_q = ([float; 8]) { -2.31581873324120129819e-05, 5.39605580493303397842e-04, -4.45641913851797240494e-03, 1.18139785222060435552e-02, 3.58236398605498653373e-02, -2.34591795718243348568e-01, 7.14304917030273074085e-02, 1.00000000000000000320e+00 }
+
+//go:linkname gam_s math._gamS
+let gam_s = ([float; 5]) { 7.87311395793093628397e-04, -2.29549961613378126380e-04, -2.68132617805781232825e-03, 3.47222221605458667310e-03, 8.33333333333482257126e-02 }
 
 // Gamma function computed by Stirling's formula.
 // The pair of results must be multiplied together to get the actual answer.
@@ -48,6 +42,7 @@ function stirling(x: float) -> (float, float) {
     return (y1, SQRT_TWO_PI * w * y2)
 }
 
+//go:linkname gamma math.Gamma
 // gamma returns the Gamma function of x.
 // Special cases are:
 // Gamma(+Inf) = +Inf
@@ -138,6 +133,7 @@ export function gamma(mutable x: float) -> float {
     return z / ((1 + EULER * x) * x)
 }
 
+//go:linkname is_neg_int math.isNegInt
 function is_neg_int(x: float) -> boolean {
     if x < 0 {
         let (_, xf) = modf(x)

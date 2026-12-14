@@ -26,12 +26,15 @@ function bytes(mutable s: string) -> [byte] {
     return ret
 }
 
+//go:linkname print_backlog runtime.printBacklog
 // print_backlog is a circular buffer of messages written with the builtin
 // print* functions, for use in postmortem analysis of core dumps.
-let mutable print_backlog: [byte; 512] = ([byte; 512])::zero()
+let mutable print_backlog: [byte; 512]
 
-let mutable print_backlog_index: integer = 0
+//go:linkname print_backlog_index runtime.printBacklogIndex
+let mutable print_backlog_index: integer
 
+//go:linkname record_for_panic runtime.recordForPanic
 // record_for_panic maintains a circular buffer of messages written by the
 // runtime leading up to a process crash, allowing the messages to be
 // extracted from a core dump.
@@ -54,7 +57,7 @@ function record_for_panic(b: [byte]) {
     printunlock()
 }
 
-let mutable debuglock = Mutex {}
+let mutable debuglock: Mutex
 
 function printlock() {
     let mutable mp = getg().m
@@ -110,7 +113,7 @@ function printbool(v: boolean) {
 const FLOAT64_BYTES = 24
 
 function printfloat64(v: float) {
-    let buf: [byte; 24] = ([byte; 24])::zero()
+    let buf: [byte; FLOAT64_BYTES] = ([byte; 24])::zero()
     gwrite(strconv::append_float(buf[..<0], v, 'g', -1, 64))
 }
 
@@ -118,7 +121,7 @@ function printfloat64(v: float) {
 const FLOAT32_BYTES = 15
 
 function printfloat32(v: float32) {
-    let buf: [byte; 15] = ([byte; 15])::zero()
+    let buf: [byte; FLOAT32_BYTES] = ([byte; 15])::zero()
     gwrite(strconv::append_float(buf[..<0], v as float, 'g', -1, 32))
 }
 
@@ -126,7 +129,7 @@ function printfloat32(v: float32) {
 const COMPLEX128_BYTES = 2 * FLOAT64_BYTES + 3
 
 function printcomplex128(c: complex64) {
-    let buf: [byte; 51] = ([byte; 51])::zero()
+    let buf: [byte; COMPLEX128_BYTES] = ([byte; 51])::zero()
     gwrite(strconv::append_complex(buf[..<0], c, 'g', -1, 128))
 }
 
@@ -134,7 +137,7 @@ function printcomplex128(c: complex64) {
 const COMPLEX64_BYTES = 2 * FLOAT32_BYTES + 3
 
 function printcomplex64(c: complex32) {
-    let buf: [byte; 33] = ([byte; 33])::zero()
+    let buf: [byte; COMPLEX64_BYTES] = ([byte; 33])::zero()
     gwrite(strconv::append_complex(buf[..<0], c as complex64, 'g', -1, 64))
 }
 

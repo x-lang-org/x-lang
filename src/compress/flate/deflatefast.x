@@ -33,8 +33,8 @@ const BUFFER_RESET = (1 << 31) - ALLOC_HISTORY - MAX_STORE_BLOCK_SIZE - 1
 
 // FastEnc is the interface implemented by the level 1-6 fast encoders.
 interface FastEnc {
-    function encode(dst: &Tokens, src: [byte])
-    function reset()
+    private function encode(dst: &Tokens, src: [byte])
+    private function reset()
 }
 
 // new_fast_enc returns a fastEnc encoder for the given compression level (1-6).

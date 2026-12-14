@@ -16,13 +16,13 @@ let file_conn_tests: [struct { network: string }] = [struct { network: string } 
 export function test_file_conn(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "js" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for tt in file_conn_tests {
         t.run(tt.network, function(mutable t: &testing::T) {
             if not testable_network(tt.network) {
-                t.common.skipf("skipping %s test", tt.network)
+                t.skipf("skipping %s test", tt.network)
             }
             let mutable network: string = ""
             let mutable address: string = ""
@@ -48,7 +48,7 @@ export function test_file_conn(mutable t: &testing::T) {
                     {
                         let err = ls.buildup(handler)
                         if err != nil {
-                            t.common.fatal(err)
+                            t.fatal(err)
                         }
                     }
                     network = ls.listener.addr().network()
@@ -60,10 +60,10 @@ export function test_file_conn(mutable t: &testing::T) {
                 {
                     let perr = parse_dial_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let addr = c1.local_addr()
             let mutable f: &os::File = nil
@@ -84,37 +84,37 @@ export function test_file_conn(mutable t: &testing::T) {
                     {
                         let perr = parse_close_error(err, false)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if err != nil {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable c2: Conn = nil
             (c2, err) = file_conn(f)
             {
                 let err = f.close()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if err != nil {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer c2.close()
             {
@@ -123,14 +123,14 @@ export function test_file_conn(mutable t: &testing::T) {
                     {
                         let perr = parse_write_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if not reflect::deep_equal(c2.local_addr(), addr) {
-                t.common.fatalf("got %#v; want %#v", c2.local_addr(), addr)
+                t.fatalf("got %#v; want %#v", c2.local_addr(), addr)
             }
         })
     }
@@ -141,13 +141,13 @@ let file_listener_tests: [struct { network: string }] = [struct { network: strin
 export function test_file_listener(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "js" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for tt in file_listener_tests {
         t.run(tt.network, function(mutable t: &testing::T) {
             if not testable_network(tt.network) {
-                t.common.skipf("skipping %s test", tt.network)
+                t.skipf("skipping %s test", tt.network)
             }
             let ln1 = new_local_listener(t, tt.network)
             when tt.network is {
@@ -174,7 +174,7 @@ export function test_file_listener(mutable t: &testing::T) {
                     {
                         let err = ln1.close()
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                         }
                     }
                 }
@@ -183,27 +183,27 @@ export function test_file_listener(mutable t: &testing::T) {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable ln2: Listener = nil
             (ln2, err) = file_listener(f)
             {
                 let err = f.close()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if err != nil {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer ln2.close()
             let mutable wg = sync::WaitGroup {}
@@ -215,10 +215,10 @@ export function test_file_listener(mutable t: &testing::T) {
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 c.close()
@@ -229,15 +229,15 @@ export function test_file_listener(mutable t: &testing::T) {
                 {
                     let perr = parse_accept_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             c.close()
             wg.wait()
             if not reflect::deep_equal(ln2.addr(), addr) {
-                t.common.fatalf("got %#v; want %#v", ln2.addr(), addr)
+                t.fatalf("got %#v; want %#v", ln2.addr(), addr)
             }
         })
     }
@@ -248,13 +248,13 @@ let file_packet_conn_tests: [struct { network: string }] = [struct { network: st
 export function test_file_packet_conn(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "js" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for tt in file_packet_conn_tests {
         t.run(tt.network, function(mutable t: &testing::T) {
             if not testable_network(tt.network) {
-                t.common.skipf("skipping %s test", tt.network)
+                t.skipf("skipping %s test", tt.network)
             }
             let c1 = new_local_packet_listener(t, tt.network)
             when tt.network is {
@@ -279,37 +279,37 @@ export function test_file_packet_conn(mutable t: &testing::T) {
                     {
                         let perr = parse_close_error(err, false)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if err != nil {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable c2: PacketConn = nil
             (c2, err) = file_packet_conn(f)
             {
                 let err = f.close()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if err != nil {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer c2.close()
             {
@@ -318,14 +318,14 @@ export function test_file_packet_conn(mutable t: &testing::T) {
                     {
                         let perr = parse_write_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if not reflect::deep_equal(c2.local_addr(), addr) {
-                t.common.fatalf("got %#v; want %#v", c2.local_addr(), addr)
+                t.fatalf("got %#v; want %#v", c2.local_addr(), addr)
             }
         })
     }
@@ -335,11 +335,11 @@ export function test_file_packet_conn(mutable t: &testing::T) {
 export function test_file_close_race(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "js" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not testable_network("tcp") {
-        t.common.skip("tcp not supported")
+        t.skip("tcp not supported")
     }
     let handler = function(ls: &LocalServer, ln: Listener) {
         let (c, err) = ln.accept()
@@ -355,7 +355,7 @@ export function test_file_close_race(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const TRIES = 100
@@ -364,7 +364,7 @@ export function test_file_close_race(mutable t: &testing::T) {
         while i < TRIES {
             let (c1, err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable tc = assert_as<&TCPConn>(c1)
             let mutable wg = sync::WaitGroup {}

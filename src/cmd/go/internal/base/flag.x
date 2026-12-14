@@ -19,7 +19,7 @@ export function (mutable v: &StringsFlag).set(s: string) -> Error {
     let mutable err: Error = nil
     (*v, err) = quoted::split(s)
     if *v == nil {
-        *v = []
+        *v = nil as [string]
     }
     return err
 }

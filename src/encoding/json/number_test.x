@@ -20,17 +20,17 @@ export function test_number_is_valid(mutable t: &testing::T) {
     ]
     for test in valid_tests {
         if not is_valid_number(test) {
-            t.common.errorf("%s should be valid", test)
+            t.errorf("%s should be valid", test)
         }
         let mutable f: float = 0.0
         {
             let err = unmarshal(test as [byte], &f)
             if err != nil {
-                t.common.errorf("%s should be valid but Unmarshal failed: %v", test, err)
+                t.errorf("%s should be valid but Unmarshal failed: %v", test, err)
             }
         }
         if not json_number_regexp.match_string(test) {
-            t.common.errorf("%s should be valid but regexp does not match", test)
+            t.errorf("%s should be valid but regexp does not match", test)
         }
     }
     let invalid_tests = [
@@ -39,17 +39,17 @@ export function test_number_is_valid(mutable t: &testing::T) {
     ]
     for test in invalid_tests {
         if is_valid_number(test) {
-            t.common.errorf("%s should be invalid", test)
+            t.errorf("%s should be invalid", test)
         }
         let mutable f: float = 0.0
         {
             let err = unmarshal(test as [byte], &f)
             if err == nil {
-                t.common.errorf("%s should be invalid but unmarshal wrote %v", test, f)
+                t.errorf("%s should be invalid but unmarshal wrote %v", test, f)
             }
         }
         if json_number_regexp.match_string(test) {
-            t.common.errorf("%s should be invalid but matches regexp", test)
+            t.errorf("%s should be invalid but matches regexp", test)
         }
     }
 }

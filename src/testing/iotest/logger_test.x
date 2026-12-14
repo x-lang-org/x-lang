@@ -38,14 +38,14 @@ export function test_write_logger(mutable t: &testing::T) {
     {
         let (_, err) = wl.write("Hello, World!" as [byte])
         if err != nil {
-            t.common.fatalf("Unexpectedly failed to write: %v", err)
+            t.fatalf("Unexpectedly failed to write: %v", err)
         }
     }
     {
         let g = lw.string()
         let w = "Hello, World!"
         if g != w {
-            t.common.errorf("WriteLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("WriteLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
     let want_log_with_hex = fmt::sprintf("lw: write: %x\n", "Hello, World!")
@@ -53,7 +53,7 @@ export function test_write_logger(mutable t: &testing::T) {
         let g = l_out.string()
         let w = want_log_with_hex
         if g != w {
-            t.common.errorf("WriteLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("WriteLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
 }
@@ -76,7 +76,7 @@ export function test_write_logger_error_on_write(mutable t: &testing::T) {
     {
         let (_, err) = wl.write("Hello, World!" as [byte])
         if err == nil {
-            t.common.fatalf("Unexpectedly succeeded to write: %v", err)
+            t.fatalf("Unexpectedly succeeded to write: %v", err)
         }
     }
     let want_log_with_hex = fmt::sprintf("lw: write: %x: %v\n", "", "Write Error!")
@@ -84,7 +84,7 @@ export function test_write_logger_error_on_write(mutable t: &testing::T) {
         let g = l_out.string()
         let w = want_log_with_hex
         if g != w {
-            t.common.errorf("WriteLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("WriteLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
 }
@@ -108,13 +108,13 @@ export function test_read_logger(mutable t: &testing::T) {
     let rl = new_read_logger("read:", lr)
     let (n, err) = rl.read(p)
     if err != nil {
-        t.common.fatalf("Unexpectedly failed to read: %v", err)
+        t.fatalf("Unexpectedly failed to read: %v", err)
     }
     {
         let g = p[..<n]
         let w = data
         if not bytes::equal(g, w) {
-            t.common.errorf("ReadLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("ReadLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
     let want_log_with_hex = fmt::sprintf("lr: read: %x\n", "Hello, World!")
@@ -122,7 +122,7 @@ export function test_read_logger(mutable t: &testing::T) {
         let g = l_out.string()
         let w = want_log_with_hex
         if g != w {
-            t.common.errorf("ReadLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("ReadLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
 }
@@ -146,14 +146,14 @@ export function test_read_logger_error_on_read(mutable t: &testing::T) {
     let rl = new_read_logger("read", lr)
     let (n, err) = rl.read(p)
     if err == nil {
-        t.common.fatalf("Unexpectedly succeeded to read: %v", err)
+        t.fatalf("Unexpectedly succeeded to read: %v", err)
     }
     let want_log_with_hex = fmt::sprintf("lr: read %x: io failure\n", p[..<n])
     {
         let g = l_out.string()
         let w = want_log_with_hex
         if g != w {
-            t.common.errorf("ReadLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("ReadLogger mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
 }

@@ -14,26 +14,26 @@ export function test_rotate_all_left_amd64(mutable t: &testing::T) {
     {
         let y = rotl(x, 1)
         if y != 3 {
-            t.common.errorf("Expected 3, got 0x%x", y)
+            t.errorf("Expected 3, got 0x%x", y)
         }
     }
     {
         let y = rotl(x, 7)
         if y != 0xc0 {
-            t.common.errorf("Expected 0xc0, got 0x%x", y)
+            t.errorf("Expected 0xc0, got 0x%x", y)
         }
     }
     {
         let y = rotr(x, 4)
         if y != 0x18 {
-            t.common.errorf("Expected 0x18, got 0x%x", y)
+            t.errorf("Expected 0x18, got 0x%x", y)
         }
     }
     {
         let mutable i = 0 as uint64
         while i < 65 {
-            test_uint64x4_unary(t, curry2(archsimd::uint64x4.rotate_all_left, i), rotl_of_slice<uint64>(i))
-            test_uint32x8_unary(t, curry2(archsimd::uint32x8.rotate_all_left, i), rotl_of_slice<uint32>(i))
+            test_uint64x4_unary(t, curry2(archsimd::Uint64x4::rotate_all_left, i), rotl_of_slice<uint64>(i))
+            test_uint32x8_unary(t, curry2(archsimd::Uint32x8::rotate_all_left, i), rotl_of_slice<uint32>(i))
             i += 1
         }
     }
@@ -44,26 +44,26 @@ export function test_rotate_all_right_amd64(mutable t: &testing::T) {
     {
         let y = rotr(x, 1)
         if y != 0xc0 {
-            t.common.errorf("Expected 0xc0, got 0x%x", y)
+            t.errorf("Expected 0xc0, got 0x%x", y)
         }
     }
     {
         let y = rotr(x, 7)
         if y != 3 {
-            t.common.errorf("Expected 3, got 0x%x", y)
+            t.errorf("Expected 3, got 0x%x", y)
         }
     }
     {
         let y = rotr(x, 4)
         if y != 0x18 {
-            t.common.errorf("Expected 0x18, got 0x%x", y)
+            t.errorf("Expected 0x18, got 0x%x", y)
         }
     }
     {
         let mutable i = 0 as uint64
         while i < 65 {
-            test_uint64x4_unary(t, curry2(archsimd::uint64x4.rotate_all_right, i), rotr_of_slice<uint64>(i))
-            test_uint32x8_unary(t, curry2(archsimd::uint32x8.rotate_all_right, i), rotr_of_slice<uint32>(i))
+            test_uint64x4_unary(t, curry2(archsimd::Uint64x4::rotate_all_right, i), rotr_of_slice<uint64>(i))
+            test_uint32x8_unary(t, curry2(archsimd::Uint32x8::rotate_all_right, i), rotr_of_slice<uint32>(i))
             i += 1
         }
     }
@@ -71,7 +71,7 @@ export function test_rotate_all_right_amd64(mutable t: &testing::T) {
 
 export function test_shift(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("requires AVX2")
+        t.skip("requires AVX2")
     }
     test_int32x4_binary(t, function(x: archsimd::Int32x4, y: archsimd::Int32x4) -> archsimd::Int32x4 {
         return x.shift_left(y.as_uint32x4())
@@ -100,7 +100,7 @@ function concat_uint32s(x: uint32, y: uint32) -> uint64 {
 
 export function test_shift_all_concat(mutable t: &testing::T) {
     if not archsimd::x86.avx512_vbmi2() {
-        t.common.skip("requires AVX512-VBMI2")
+        t.skip("requires AVX512-VBMI2")
     }
     let hide = hide_const<uint64>
     let salc = function(shift: uint64) -> (int32, int32) -> int32 {
@@ -164,7 +164,7 @@ export function test_shift_all_concat(mutable t: &testing::T) {
 
 export function test_shift_concat(mutable t: &testing::T) {
     if not archsimd::x86.avx512_vbmi2() {
-        t.common.skip("requires AVX512-VBMI2")
+        t.skip("requires AVX512-VBMI2")
     }
     test_int32x4_ternary(t, function(x: archsimd::Int32x4, y: archsimd::Int32x4, z: archsimd::Int32x4) -> archsimd::Int32x4 {
         return x.shift_left_concat_mod32(y, z.as_uint32x4())
@@ -201,10 +201,10 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
     }
     t.run("Uint8x16", function(mutable t: &testing::T) {
         if not archsimd::x86.avx() {
-            t.common.skip("requires AVX")
+            t.skip("requires AVX")
         }
         for shift in [0, 2, 16, 20, 32, 128] {
-            t.common.log("shift", shift)
+            t.log("shift", shift)
             test_uint8x16_binary(t, function(x: archsimd::Uint8x16, y: archsimd::Uint8x16) -> archsimd::Uint8x16 {
                 return x.concat_shift_bytes_right(y, shift)
             }, csbr(shift))
@@ -215,10 +215,10 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
     })
     t.run("Uint8x32", function(mutable t: &testing::T) {
         if not archsimd::x86.avx2() {
-            t.common.skip("requires AVX2")
+            t.skip("requires AVX2")
         }
         for shift in [0, 2, 16, 20, 32, 128] {
-            t.common.log("shift", shift)
+            t.log("shift", shift)
             test_uint8x32_binary(t, function(x: archsimd::Uint8x32, y: archsimd::Uint8x32) -> archsimd::Uint8x32 {
                 return x.concat_shift_bytes_right_grouped(y, shift)
             }, grouped2(csbr(shift)))
@@ -229,10 +229,10 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
     })
     t.run("Uint8x64", function(mutable t: &testing::T) {
         if not archsimd::x86.avx512() {
-            t.common.skip("requires AVX512")
+            t.skip("requires AVX512")
         }
         for shift in [0, 2, 16, 20, 32, 128] {
-            t.common.log("shift", shift)
+            t.log("shift", shift)
             test_uint8x64_binary(t, function(x: archsimd::Uint8x64, y: archsimd::Uint8x64) -> archsimd::Uint8x64 {
                 return x.concat_shift_bytes_right_grouped(y, shift)
             }, grouped2(csbr(shift)))
@@ -245,31 +245,31 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
 
 export function test_shift_all_amd64(t: &testing::T) {
     if archsimd::x86.avx2() {
-        test_int16x16_shift_all(t, archsimd::int16x16.shift_all_left, shift_all_left_slice<int16>)
-        test_int32x8_shift_all(t, archsimd::int32x8.shift_all_left, shift_all_left_slice<int32>)
-        test_int64x4_shift_all(t, archsimd::int64x4.shift_all_left, shift_all_left_slice<int64>)
-        test_uint16x16_shift_all(t, archsimd::uint16x16.shift_all_left, shift_all_left_slice<uint16>)
-        test_uint32x8_shift_all(t, archsimd::uint32x8.shift_all_left, shift_all_left_slice<uint32>)
-        test_uint64x4_shift_all(t, archsimd::uint64x4.shift_all_left, shift_all_left_slice<uint64>)
-        test_int16x16_shift_all(t, archsimd::int16x16.shift_all_right, shift_all_right_slice<int16>)
-        test_int32x8_shift_all(t, archsimd::int32x8.shift_all_right, shift_all_right_slice<int32>)
-        test_uint16x16_shift_all(t, archsimd::uint16x16.shift_all_right, shift_all_right_slice<uint16>)
-        test_uint32x8_shift_all(t, archsimd::uint32x8.shift_all_right, shift_all_right_slice<uint32>)
-        test_uint64x4_shift_all(t, archsimd::uint64x4.shift_all_right, shift_all_right_slice<uint64>)
+        test_int16x16_shift_all(t, archsimd::Int16x16::shift_all_left, shift_all_left_slice<int16>)
+        test_int32x8_shift_all(t, archsimd::Int32x8::shift_all_left, shift_all_left_slice<int32>)
+        test_int64x4_shift_all(t, archsimd::Int64x4::shift_all_left, shift_all_left_slice<int64>)
+        test_uint16x16_shift_all(t, archsimd::Uint16x16::shift_all_left, shift_all_left_slice<uint16>)
+        test_uint32x8_shift_all(t, archsimd::Uint32x8::shift_all_left, shift_all_left_slice<uint32>)
+        test_uint64x4_shift_all(t, archsimd::Uint64x4::shift_all_left, shift_all_left_slice<uint64>)
+        test_int16x16_shift_all(t, archsimd::Int16x16::shift_all_right, shift_all_right_slice<int16>)
+        test_int32x8_shift_all(t, archsimd::Int32x8::shift_all_right, shift_all_right_slice<int32>)
+        test_uint16x16_shift_all(t, archsimd::Uint16x16::shift_all_right, shift_all_right_slice<uint16>)
+        test_uint32x8_shift_all(t, archsimd::Uint32x8::shift_all_right, shift_all_right_slice<uint32>)
+        test_uint64x4_shift_all(t, archsimd::Uint64x4::shift_all_right, shift_all_right_slice<uint64>)
     }
     if archsimd::x86.avx512() {
-        test_int16x32_shift_all(t, archsimd::int16x32.shift_all_left, shift_all_left_slice<int16>)
-        test_int32x16_shift_all(t, archsimd::int32x16.shift_all_left, shift_all_left_slice<int32>)
-        test_int64x8_shift_all(t, archsimd::int64x8.shift_all_left, shift_all_left_slice<int64>)
-        test_uint16x32_shift_all(t, archsimd::uint16x32.shift_all_left, shift_all_left_slice<uint16>)
-        test_uint32x16_shift_all(t, archsimd::uint32x16.shift_all_left, shift_all_left_slice<uint32>)
-        test_uint64x8_shift_all(t, archsimd::uint64x8.shift_all_left, shift_all_left_slice<uint64>)
-        test_int16x32_shift_all(t, archsimd::int16x32.shift_all_right, shift_all_right_slice<int16>)
-        test_int32x16_shift_all(t, archsimd::int32x16.shift_all_right, shift_all_right_slice<int32>)
-        test_int64x8_shift_all(t, archsimd::int64x8.shift_all_right, shift_all_right_slice<int64>)
-        test_int64x4_shift_all(t, archsimd::int64x4.shift_all_right, shift_all_right_slice<int64>)
-        test_uint16x32_shift_all(t, archsimd::uint16x32.shift_all_right, shift_all_right_slice<uint16>)
-        test_uint32x16_shift_all(t, archsimd::uint32x16.shift_all_right, shift_all_right_slice<uint32>)
-        test_uint64x8_shift_all(t, archsimd::uint64x8.shift_all_right, shift_all_right_slice<uint64>)
+        test_int16x32_shift_all(t, archsimd::Int16x32::shift_all_left, shift_all_left_slice<int16>)
+        test_int32x16_shift_all(t, archsimd::Int32x16::shift_all_left, shift_all_left_slice<int32>)
+        test_int64x8_shift_all(t, archsimd::Int64x8::shift_all_left, shift_all_left_slice<int64>)
+        test_uint16x32_shift_all(t, archsimd::Uint16x32::shift_all_left, shift_all_left_slice<uint16>)
+        test_uint32x16_shift_all(t, archsimd::Uint32x16::shift_all_left, shift_all_left_slice<uint32>)
+        test_uint64x8_shift_all(t, archsimd::Uint64x8::shift_all_left, shift_all_left_slice<uint64>)
+        test_int16x32_shift_all(t, archsimd::Int16x32::shift_all_right, shift_all_right_slice<int16>)
+        test_int32x16_shift_all(t, archsimd::Int32x16::shift_all_right, shift_all_right_slice<int32>)
+        test_int64x8_shift_all(t, archsimd::Int64x8::shift_all_right, shift_all_right_slice<int64>)
+        test_int64x4_shift_all(t, archsimd::Int64x4::shift_all_right, shift_all_right_slice<int64>)
+        test_uint16x32_shift_all(t, archsimd::Uint16x32::shift_all_right, shift_all_right_slice<uint16>)
+        test_uint32x16_shift_all(t, archsimd::Uint32x16::shift_all_right, shift_all_right_slice<uint32>)
+        test_uint64x8_shift_all(t, archsimd::Uint64x8::shift_all_right, shift_all_right_slice<uint64>)
     }
 }

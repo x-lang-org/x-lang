@@ -16,24 +16,24 @@ import testing
 export function test_trace_v1(mutable t: &testing::T) {
     let (traces, err) = filepath::glob("./internal/tracev1/testdata/*_good")
     if err != nil {
-        t.common.fatalf("failed to glob for tests: %s", err)
+        t.fatalf("failed to glob for tests: %s", err)
     }
     let mutable tested_user_regions: boolean = false
     for p in traces {
         let (test_name, err) = filepath::rel("./internal/tracev1/testdata", p)
         if err != nil {
-            t.common.fatalf("failed to relativize testdata path: %s", err)
+            t.fatalf("failed to relativize testdata path: %s", err)
         }
         t.run(test_name, function(mutable t: &testing::T) {
             let (mutable f, mutable err) = os::open(p)
             if err != nil {
-                t.common.fatalf("failed to open test %q: %s", p, err)
+                t.fatalf("failed to open test %q: %s", p, err)
             }
             defer f.close()
             let mutable tr: &trace::Reader = nil
             (tr, err) = trace::new_reader(f)
             if err != nil {
-                t.common.fatalf("failed to create reader: %s", err)
+                t.fatalf("failed to create reader: %s", err)
             }
             let mutable v = testtrace::new_validator()
             v.go_version = version::GO121
@@ -43,12 +43,12 @@ export function test_trace_v1(mutable t: &testing::T) {
                     if err == io::eof {
                         break
                     }
-                    t.common.fatalf("couldn't read converted event: %s", err)
+                    t.fatalf("couldn't read converted event: %s", err)
                 }
                 {
                     let err = v.event(ev)
                     if err != nil {
-                        t.common.fatalf("converted event did not validate; event: \n%s\nerror: %s", ev, err)
+                        t.fatalf("converted event did not validate; event: \n%s\nerror: %s", ev, err)
                     }
                 }
                 if test_name == "user_task_region_1_21_good" {
@@ -59,19 +59,19 @@ export function test_trace_v1(mutable t: &testing::T) {
                             {
                                 let (_, ok) = valid_regions[ev.region().type]
                                 if not ok {
-                                    t.common.fatalf("converted event has unexpected region type:\n%s", ev)
+                                    t.fatalf("converted event has unexpected region type:\n%s", ev)
                                 }
                             }
                         }
                         trace::EVENT_TASK_BEGIN | trace::EVENT_TASK_END => {
                             if ev.task().type != "task0" {
-                                t.common.fatalf("converted event has unexpected task type name:\n%s", ev)
+                                t.fatalf("converted event has unexpected task type name:\n%s", ev)
                             }
                         }
                         trace::EVENT_LOG => {
                             let l = ev.log()
                             if l.task != 1 or l.category != "key0" or l.message != "0123456789abcdef" {
-                                t.common.fatalf("converted event has unexpected user log:\n%s", ev)
+                                t.fatalf("converted event has unexpected user log:\n%s", ev)
                             }
                         }
                     }
@@ -80,6 +80,6 @@ export function test_trace_v1(mutable t: &testing::T) {
         })
     }
     if not tested_user_regions {
-        t.common.fatal("didn't see expected test case user_task_region_1_21_good")
+        t.fatal("didn't see expected test case user_task_region_1_21_good")
     }
 }

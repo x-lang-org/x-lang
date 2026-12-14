@@ -97,7 +97,7 @@ function parse_inet_addr(af: integer, b: [byte]) -> (Addr, Error) {
                 return (nil, err_invalid_addr)
             }
             let sock_addr_len = b[0] as integer
-            let ip: [byte; 4] = ([byte; 4])::zero()
+            let ip: [byte; IPV4_LEN] = ([byte; 4])::zero()
             if sock_addr_len != 0 {
                 let mutable n = OFF4 + IPV4_LEN
                 if sock_addr_len < n {
@@ -112,7 +112,7 @@ function parse_inet_addr(af: integer, b: [byte]) -> (Addr, Error) {
             if b.length() < OFF6 + 1 or b.length() < b[0] as integer {
                 return (nil, err_invalid_addr)
             }
-            let mutable ip: [byte; 16] = ([byte; 16])::zero()
+            let mutable ip: [byte; IPV6_LEN] = ([byte; 16])::zero()
             let sock_addr_len = b[0] as integer
             if sock_addr_len != 0 {
                 let mutable n = OFF6 + IPV6_LEN
@@ -185,7 +185,7 @@ function parse_kernel_inet_addr(af: integer, b: [byte]) -> (integer, Addr, Error
 }
 
 function parse_addrs(attrs: uint, mutable b: [byte]) -> ([Addr], Error) {
-    let mutable as: [Addr; 8] = ([Addr; 8])::zero()
+    let mutable as: [Addr; syscall::RTAX_MAX] = ([Addr; 8])::zero()
     let mutable af = syscall::AF_UNSPEC as integer
     {
         let mutable i = 0 as uint

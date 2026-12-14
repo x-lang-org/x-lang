@@ -98,18 +98,18 @@ export function test_instantiate_equality(mutable t: &testing::T) {
             let t1 = pkg.scope().lookup(test.name1).type()
             let (res1, mutable err) = instantiate(ctxt, t1, test.targs1, false)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let t2 = pkg.scope().lookup(test.name2).type()
             let mutable res2: types::Type = nil
             (res2, err) = instantiate(ctxt, t2, test.targs2, false)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let got_equal = res1 == res2
                 if got_equal != test.want_equal {
-                    t.common.errorf("%s == %s: %t, want %t", res1, res2, got_equal, test.want_equal)
+                    t.errorf("%s == %s: %t, want %t", res1, res2, got_equal, test.want_equal)
                 }
             }
         })
@@ -125,18 +125,18 @@ export function test_instantiate_non_equality(mutable t: &testing::T) {
     let ctxt = new_context()
     let (res1, mutable err) = instantiate(ctxt, t1, [typ[INT]], false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res2: types::Type = nil
     (res2, err) = instantiate(ctxt, t2, [typ[INT]], false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res1 == res2 {
-        t.common.errorf("instance from pkg1 (%s) is pointer-equivalent to instance from pkg2 (%s)", res1, res2)
+        t.errorf("instance from pkg1 (%s) is pointer-equivalent to instance from pkg2 (%s)", res1, res2)
     }
     if identical(res1, res2) {
-        t.common.errorf("instance from pkg1 (%s) is identical to instance from pkg2 (%s)", res1, res2)
+        t.errorf("instance from pkg1 (%s) is identical to instance from pkg2 (%s)", res1, res2)
     }
 }
 
@@ -157,12 +157,12 @@ export function test_method_instantiation(mutable t: &testing::T) {
         let typ = new_pointer(pkg.scope().lookup("X").type())
         let (mutable sel, ok) = lookup_selection(typ, false, pkg, "m")
         if not ok {
-            t.common.fatalf("LookupSelection(%s, \"m\") failed, want func m", typ)
+            t.fatalf("LookupSelection(%s, \"m\") failed, want func m", typ)
         }
         {
             let got = object_string(sel.obj(), relative_to(pkg))
             if got != test.want {
-                t.common.errorf("instantiated %q, want %q", got, test.want)
+                t.errorf("instantiated %q, want %q", got, test.want)
             }
         }
     }
@@ -174,13 +174,13 @@ export function test_immutable_signatures(mutable t: &testing::T) {
     let typ = assert_as<&Named>(pkg.scope().lookup("T").type())
     let (mutable sel, ok) = lookup_selection(typ, false, pkg, "m")
     if not ok {
-        t.common.fatalf("LookupSelection(%s, \"m\") failed, want func m", typ)
+        t.fatalf("LookupSelection(%s, \"m\") failed, want func m", typ)
     }
     let want = "func (T[P]).m()"
     {
         let got = strip_annotations(object_string(sel.obj(), relative_to(pkg)))
         if got != want {
-            t.common.errorf("instantiated %q, want %q", got, want)
+            t.errorf("instantiated %q, want %q", got, want)
         }
     }
 }

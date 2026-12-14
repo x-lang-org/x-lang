@@ -15,12 +15,14 @@ import sync as .
 import sync.atomic
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_pool sync.TestPool
 export function test_pool(mutable t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable p: Pool = sync::Pool {}
     if p.get() != nil {
-        t.common.fatal("expected empty")
+        t.fatal("expected empty")
     }
     runtime_proc_pin()
     p.put("a")
@@ -28,19 +30,19 @@ export function test_pool(mutable t: &testing::T) {
     {
         let g = p.get()
         if g != "a" {
-            t.common.fatalf("got %#v; want a", g)
+            t.fatalf("got %#v; want a", g)
         }
     }
     {
         let g = p.get()
         if g != "b" {
-            t.common.fatalf("got %#v; want b", g)
+            t.fatalf("got %#v; want b", g)
         }
     }
     {
         let g = p.get()
         if g != nil {
-            t.common.fatalf("got %#v; want nil", g)
+            t.fatalf("got %#v; want nil", g)
         }
     }
     runtime_proc_unpin()
@@ -55,18 +57,19 @@ export function test_pool(mutable t: &testing::T) {
     {
         let g = p.get()
         if g != "c" {
-            t.common.fatalf("got %#v; want c after GC", g)
+            t.fatalf("got %#v; want c after GC", g)
         }
     }
     runtime::gc()
     {
         let g = p.get()
         if g != nil {
-            t.common.fatalf("got %#v; want nil after second GC", g)
+            t.fatalf("got %#v; want nil after second GC", g)
         }
     }
 }
 
+//go:linkname test_pool_new sync.TestPoolNew
 export function test_pool_new(mutable t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable i = 0
@@ -77,13 +80,13 @@ export function test_pool_new(mutable t: &testing::T) {
     {
         let v = p.get()
         if v != 1 {
-            t.common.fatalf("got %v; want 1", v)
+            t.fatalf("got %v; want 1", v)
         }
     }
     {
         let v = p.get()
         if v != 2 {
-            t.common.fatalf("got %v; want 2", v)
+            t.fatalf("got %v; want 2", v)
         }
     }
     runtime_proc_pin()
@@ -91,28 +94,31 @@ export function test_pool_new(mutable t: &testing::T) {
     {
         let v = p.get()
         if v != 42 {
-            t.common.fatalf("got %v; want 42", v)
+            t.fatalf("got %v; want 42", v)
         }
     }
     runtime_proc_unpin()
     {
         let v = p.get()
         if v != 3 {
-            t.common.fatalf("got %v; want 3", v)
+            t.fatalf("got %v; want 3", v)
         }
     }
 }
 
+//go:linkname test_pool_gc sync.TestPoolGC
 // Test that Pool does not hold pointers to previously cached resources.
 export function test_pool_gc(t: &testing::T) {
     test_pool_inner(t, true)
 }
 
+//go:linkname test_pool_release sync.TestPoolRelease
 // Test that Pool releases resources on GC.
 export function test_pool_release(t: &testing::T) {
     test_pool_inner(t, false)
 }
 
+//go:linkname test_pool_inner sync.testPool
 function test_pool_inner(mutable t: &testing::T, drain: boolean) {
     if drain {
         defer runtime::gomaxprocs(runtime::gomaxprocs(1))
@@ -154,7 +160,7 @@ function test_pool_inner(mutable t: &testing::T, drain: boolean) {
             {
                 cln1 = atomic::load_uint32(&cln)
                 if cln1 < N - 1 {
-                    t.common.fatalf("only %v out of %v resources are cleaned up on try %v", cln1, N, try)
+                    t.fatalf("only %v out of %v resources are cleaned up on try %v", cln1, N, try)
                 }
             }
             try += 1
@@ -162,6 +168,7 @@ function test_pool_inner(mutable t: &testing::T, drain: boolean) {
     }
 }
 
+//go:linkname test_pool_stress sync.TestPoolStress
 export function test_pool_stress(mutable t: &testing::T) {
     const P = 10
     let mutable n = 1e6 as integer
@@ -184,7 +191,7 @@ export function test_pool_stress(mutable t: &testing::T) {
                         p.put(v)
                         v = p.get()
                         if v != nil and assert_as<integer>(v) != 0 {
-                            t.common.errorf("expect 0, got %v", v)
+                            t.errorf("expect 0, got %v", v)
                             break
                         }
                         j += 1
@@ -204,14 +211,17 @@ export function test_pool_stress(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_pool_dequeue sync.TestPoolDequeue
 export function test_pool_dequeue(t: &testing::T) {
     test_pool_dequeue_inner(t, new_pool_dequeue(16))
 }
 
+//go:linkname test_pool_chain sync.TestPoolChain
 export function test_pool_chain(t: &testing::T) {
     test_pool_dequeue_inner(t, new_pool_chain())
 }
 
+//go:linkname test_pool_dequeue_inner sync.testPoolDequeue
 function test_pool_dequeue_inner(mutable t: &testing::T, d: PoolDequeue) {
     const P = 10
     let mutable n: integer = 2e6
@@ -276,35 +286,37 @@ function test_pool_dequeue_inner(mutable t: &testing::T, d: PoolDequeue) {
     wg.wait()
     for (i, count) in have {
         if count != 1 {
-            t.common.errorf("expected have[%d] = 1, got %d", i, count)
+            t.errorf("expected have[%d] = 1, got %d", i, count)
         }
     }
     if not testing::short() and n_pop_head == 0 {
-        t.common.errorf("popHead never succeeded")
+        t.errorf("popHead never succeeded")
     }
 }
 
+//go:linkname test_nil_pool sync.TestNilPool
 export function test_nil_pool(mutable t: &testing::T) {
     let catch = function() {
         if recover() == nil {
-            t.common.error("expected panic")
+            t.error("expected panic")
         }
     }
     let mutable p: &Pool = nil
     t.run("Get", function(mutable t: &testing::T) {
         defer catch()
         if p.get() != nil {
-            t.common.error("expected empty")
+            t.error("expected empty")
         }
-        t.common.error("should have panicked already")
+        t.error("should have panicked already")
     })
     t.run("Put", function(mutable t: &testing::T) {
         defer catch()
         p.put("a")
-        t.common.error("should have panicked already")
+        t.error("should have panicked already")
     })
 }
 
+//go:linkname benchmark_pool sync.BenchmarkPool
 export function benchmark_pool(mutable b: &testing::B) {
     let mutable p: Pool = sync::Pool {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -315,6 +327,7 @@ export function benchmark_pool(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_pool_overflow sync.BenchmarkPoolOverflow
 export function benchmark_pool_overflow(mutable b: &testing::B) {
     let mutable p: Pool = sync::Pool {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -337,6 +350,7 @@ export function benchmark_pool_overflow(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_pool_starvation sync.BenchmarkPoolStarvation
 // Simulate object starvation in order to force Ps to steal objects
 // from other Ps.
 export function benchmark_pool_starvation(mutable b: &testing::B) {
@@ -363,8 +377,10 @@ export function benchmark_pool_starvation(mutable b: &testing::B) {
     })
 }
 
-let mutable global_sink: any = nil
+//go:linkname global_sink sync.globalSink
+let mutable global_sink: any
 
+//go:linkname benchmark_pool_stw sync.BenchmarkPoolSTW
 export function benchmark_pool_stw(mutable b: &testing::B) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable mstats = runtime::MemStats {}
@@ -399,6 +415,7 @@ export function benchmark_pool_stw(mutable b: &testing::B) {
     b.report_metric(pauses[pauses.length() * 50 / 100] as float, "p50-ns/STW")
 }
 
+//go:linkname benchmark_pool_expensive_new sync.BenchmarkPoolExpensiveNew
 export function benchmark_pool_expensive_new(mutable b: &testing::B) {
     global_sink = ([byte])::with_length(8 << 20)
     defer function() {

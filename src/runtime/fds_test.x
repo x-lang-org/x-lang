@@ -10,43 +10,45 @@ import internal.testenv
 import os
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_check_f_ds runtime.TestCheckFDs
 export function test_check_f_ds(mutable t: &testing::T) {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     testenv::must_have_go_build(t)
     let (fds_bin, mutable err) = build_test_prog(t, "testfds")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable i: &os::File = nil
-    (i, err) = os::create_temp(t.common.temp_dir(), "fds-input")
+    (i, err) = os::create_temp(t.temp_dir(), "fds-input")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = i.write("stdin" as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = i.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable o: &os::File = nil
-    (o, err) = os::create_temp(t.common.temp_dir(), "fds-output")
+    (o, err) = os::create_temp(t.temp_dir(), "fds-output")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let output_path = o.name()
     {
         let err = o.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable env = ["TEST_OUTPUT=" + output_path]
@@ -59,22 +61,22 @@ export function test_check_f_ds(mutable t: &testing::T) {
     let mutable proc: &os::Process = nil
     (proc, err) = os::start_process(fds_bin, [fds_bin], &os::ProcAttr { env: env, files: [] })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ps: &os::ProcessState = nil
     (ps, err) = proc.wait()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if ps.exit_code() != 0 {
-        t.common.fatalf("testfds failed: %d", ps.exit_code())
+        t.fatalf("testfds failed: %d", ps.exit_code())
     }
     let mutable fc: [byte] = nil
     (fc, err) = os::read_file(output_path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if fc as string != "" {
-        t.common.errorf("unexpected file content, got: %q", fc as string)
+        t.errorf("unexpected file content, got: %q", fc as string)
     }
 }

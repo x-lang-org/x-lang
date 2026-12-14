@@ -20,36 +20,36 @@ let sbig2 = sbig
 let bbig2 = bbig
 
 //go:embed testdata/*.txt
-let mutable global = embed::FS {}
+let mutable global: embed::FS
 
 //go:embed c*txt
-let mutable concurrency: string = ""
+let mutable concurrency: string
 
 //go:embed testdata/g*.txt
-let mutable glass: [byte] = nil
+let mutable glass: [byte]
 
 //go:embed testdata/ascii.txt
-let mutable sbig: string = ""
+let mutable sbig: string
 
 //go:embed testdata/ascii.txt
-let mutable bbig: [byte] = nil
+let mutable bbig: [byte]
 
 function test_files(mutable t: &testing::T, f: embed::FS, name: string, data: string) {
-    t.common.helper()
+    t.helper()
     let (d, err) = f.read_file(name)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     if d as string != data {
-        t.common.errorf("read %v = %q, want %q", name, d, data)
+        t.errorf("read %v = %q, want %q", name, d, data)
     }
 }
 
 function test_string(mutable t: &testing::T, s: string, name: string, data: string) {
-    t.common.helper()
+    t.helper()
     if s != data {
-        t.common.errorf("%v = %q, want %q", name, s, data)
+        t.errorf("%v = %q, want %q", name, s, data)
     }
 }
 
@@ -61,25 +61,25 @@ export function test_x_global(mutable t: &testing::T) {
     test_string(t, glass2 as string, "glass2", "I can eat glass and it doesn't hurt me.\n")
     let (big, err) = os::read_file("testdata/ascii.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     test_string(t, sbig, "sbig", big as string)
     test_string(t, sbig2, "sbig2", big as string)
     test_string(t, bbig as string, "bbig", big as string)
     test_string(t, bbig2 as string, "bbig", big as string)
-    if t.common.failed() {
+    if t.failed() {
         return
     }
     let mutable old = glass[0]
     glass[0] += 1
     if glass2[0] != glass[0] {
-        t.common.fatalf("glass and glass2 do not share storage")
+        t.fatalf("glass and glass2 do not share storage")
     }
     glass[0] = old
     old = bbig[0]
     bbig[0] += 1
     if bbig2[0] != bbig[0] {
-        t.common.fatalf("bbig and bbig2 do not share storage")
+        t.fatalf("bbig and bbig2 do not share storage")
     }
     bbig[0] = old
 }

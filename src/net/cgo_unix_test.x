@@ -15,7 +15,7 @@ export function test_cgo_lookup_ip(mutable t: &testing::T) {
     let ctx = context::background()
     let (_, err) = cgo_lookup_ip(ctx, "ip", "localhost")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -25,7 +25,7 @@ export function test_cgo_lookup_ip_with_cancel(mutable t: &testing::T) {
     defer cancel()
     let (_, err) = cgo_lookup_ip(ctx, "ip", "localhost")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -34,7 +34,7 @@ export function test_cgo_lookup_port(mutable t: &testing::T) {
     let ctx = context::background()
     let (_, err) = cgo_lookup_port(ctx, "tcp", "smtp")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -44,7 +44,7 @@ export function test_cgo_lookup_port_with_cancel(mutable t: &testing::T) {
     defer cancel()
     let (_, err) = cgo_lookup_port(ctx, "tcp", "smtp")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -53,7 +53,7 @@ export function test_cgo_lookup_ptr(mutable t: &testing::T) {
     let ctx = context::background()
     let (_, err) = cgo_lookup_ptr(ctx, "127.0.0.1")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -63,7 +63,7 @@ export function test_cgo_lookup_ptr_with_cancel(mutable t: &testing::T) {
     defer cancel()
     let (_, err) = cgo_lookup_ptr(ctx, "127.0.0.1")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -72,9 +72,9 @@ export function test_cgo_lookup_cname(mutable t: &testing::T) {
     testenv::skip_flaky_net(t)
     defer dns_wait_group.wait()
     {
-        let (_, err) = cgo_lookup_cname(t.common.context(), "www.iana.org.")
+        let (_, err) = cgo_lookup_cname(t.context(), "www.iana.org.")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }

@@ -198,12 +198,15 @@ function (mutable p: &Dumper).dump(x: reflect::Value, mutable n: Node) {
             p.printf("}")
         }
         _ => {
-            when x.interface() is {
-                string as x => {
-                    p.printf("%q", x)
-                }
-                _ => {
-                    p.printf("%v", x)
+            {
+                let x = x.interface()
+                when x is {
+                    string as x => {
+                        p.printf("%q", x)
+                    }
+                    _ => {
+                        p.printf("%v", x)
+                    }
                 }
             }
         }

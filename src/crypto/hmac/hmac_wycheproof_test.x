@@ -51,7 +51,7 @@ export function test_hmac_wycheproof(mutable t: &testing::T) {
                     let got = bytes::equal(wycheproof::must_decode_hex(tv.tag), computed_tag)
                     let want = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                     if want != got {
-                        t.common.errorf("unexpected result")
+                        t.errorf("unexpected result")
                     }
                 })
             }

@@ -4,7 +4,9 @@
 module ssa
 
 import cmd.compile.internal.types
+import unsafe as _
 
+//go:linkname rewrite_value_mips cmd/compile/internal/ssa.rewriteValueMIPS
 function rewrite_value_mips(mutable v: &Value) -> boolean {
     when v.op is {
         OP_ABS => {
@@ -872,6 +874,7 @@ function rewrite_value_mips(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_add32withcarry cmd/compile/internal/ssa.rewriteValueMIPS_OpAdd32withcarry
 function rewrite_value_mips_op_add32withcarry(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -890,6 +893,7 @@ function rewrite_value_mips_op_add32withcarry(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_addr cmd/compile/internal/ssa.rewriteValueMIPS_OpAddr
 function rewrite_value_mips_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -902,6 +906,7 @@ function rewrite_value_mips_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_atomic_and8 cmd/compile/internal/ssa.rewriteValueMIPS_OpAtomicAnd8
 function rewrite_value_mips_op_atomic_and8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -985,6 +990,7 @@ function rewrite_value_mips_op_atomic_and8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_atomic_or8 cmd/compile/internal/ssa.rewriteValueMIPS_OpAtomicOr8
 function rewrite_value_mips_op_atomic_or8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1048,6 +1054,7 @@ function rewrite_value_mips_op_atomic_or8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_avg32u cmd/compile/internal/ssa.rewriteValueMIPS_OpAvg32u
 function rewrite_value_mips_op_avg32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1067,6 +1074,7 @@ function rewrite_value_mips_op_avg32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_bit_len16 cmd/compile/internal/ssa.rewriteValueMIPS_OpBitLen16
 function rewrite_value_mips_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1081,6 +1089,7 @@ function rewrite_value_mips_op_bit_len16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_bit_len32 cmd/compile/internal/ssa.rewriteValueMIPS_OpBitLen32
 function rewrite_value_mips_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1098,6 +1107,7 @@ function rewrite_value_mips_op_bit_len32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_bit_len8 cmd/compile/internal/ssa.rewriteValueMIPS_OpBitLen8
 function rewrite_value_mips_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1112,6 +1122,7 @@ function rewrite_value_mips_op_bit_len8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_com16 cmd/compile/internal/ssa.rewriteValueMIPS_OpCom16
 function rewrite_value_mips_op_com16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1126,6 +1137,7 @@ function rewrite_value_mips_op_com16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_com32 cmd/compile/internal/ssa.rewriteValueMIPS_OpCom32
 function rewrite_value_mips_op_com32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1140,6 +1152,7 @@ function rewrite_value_mips_op_com32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_com8 cmd/compile/internal/ssa.rewriteValueMIPS_OpCom8
 function rewrite_value_mips_op_com8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1154,6 +1167,7 @@ function rewrite_value_mips_op_com8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_const16 cmd/compile/internal/ssa.rewriteValueMIPS_OpConst16
 function rewrite_value_mips_op_const16(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int16(v.aux_int)
@@ -1163,6 +1177,7 @@ function rewrite_value_mips_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_const32 cmd/compile/internal/ssa.rewriteValueMIPS_OpConst32
 function rewrite_value_mips_op_const32(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int32(v.aux_int)
@@ -1172,6 +1187,7 @@ function rewrite_value_mips_op_const32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_const8 cmd/compile/internal/ssa.rewriteValueMIPS_OpConst8
 function rewrite_value_mips_op_const8(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int8(v.aux_int)
@@ -1181,6 +1197,7 @@ function rewrite_value_mips_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_const_bool cmd/compile/internal/ssa.rewriteValueMIPS_OpConstBool
 function rewrite_value_mips_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let t = aux_int_to_bool(v.aux_int)
@@ -1190,6 +1207,7 @@ function rewrite_value_mips_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_const_nil cmd/compile/internal/ssa.rewriteValueMIPS_OpConstNil
 function rewrite_value_mips_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_MIPSMOV_WCONST)
@@ -1198,6 +1216,7 @@ function rewrite_value_mips_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_ctz16 cmd/compile/internal/ssa.rewriteValueMIPS_OpCtz16
 function rewrite_value_mips_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1214,6 +1233,7 @@ function rewrite_value_mips_op_ctz16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_ctz32 cmd/compile/internal/ssa.rewriteValueMIPS_OpCtz32
 function rewrite_value_mips_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1238,6 +1258,7 @@ function rewrite_value_mips_op_ctz32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_ctz8 cmd/compile/internal/ssa.rewriteValueMIPS_OpCtz8
 function rewrite_value_mips_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1254,6 +1275,7 @@ function rewrite_value_mips_op_ctz8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_div16 cmd/compile/internal/ssa.rewriteValueMIPS_OpDiv16
 function rewrite_value_mips_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1274,6 +1296,7 @@ function rewrite_value_mips_op_div16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_div16u cmd/compile/internal/ssa.rewriteValueMIPS_OpDiv16u
 function rewrite_value_mips_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1294,6 +1317,7 @@ function rewrite_value_mips_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_div32 cmd/compile/internal/ssa.rewriteValueMIPS_OpDiv32
 function rewrite_value_mips_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1310,6 +1334,7 @@ function rewrite_value_mips_op_div32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_div32u cmd/compile/internal/ssa.rewriteValueMIPS_OpDiv32u
 function rewrite_value_mips_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1326,6 +1351,7 @@ function rewrite_value_mips_op_div32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_div8 cmd/compile/internal/ssa.rewriteValueMIPS_OpDiv8
 function rewrite_value_mips_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1346,6 +1372,7 @@ function rewrite_value_mips_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_div8u cmd/compile/internal/ssa.rewriteValueMIPS_OpDiv8u
 function rewrite_value_mips_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1366,6 +1393,7 @@ function rewrite_value_mips_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq16 cmd/compile/internal/ssa.rewriteValueMIPS_OpEq16
 function rewrite_value_mips_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1387,6 +1415,7 @@ function rewrite_value_mips_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq32 cmd/compile/internal/ssa.rewriteValueMIPS_OpEq32
 function rewrite_value_mips_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1404,6 +1433,7 @@ function rewrite_value_mips_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq32_f cmd/compile/internal/ssa.rewriteValueMIPS_OpEq32F
 function rewrite_value_mips_op_eq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1419,6 +1449,7 @@ function rewrite_value_mips_op_eq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq64_f cmd/compile/internal/ssa.rewriteValueMIPS_OpEq64F
 function rewrite_value_mips_op_eq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1434,6 +1465,7 @@ function rewrite_value_mips_op_eq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq8 cmd/compile/internal/ssa.rewriteValueMIPS_OpEq8
 function rewrite_value_mips_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1455,6 +1487,7 @@ function rewrite_value_mips_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq_b cmd/compile/internal/ssa.rewriteValueMIPS_OpEqB
 function rewrite_value_mips_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1472,6 +1505,7 @@ function rewrite_value_mips_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_eq_ptr cmd/compile/internal/ssa.rewriteValueMIPS_OpEqPtr
 function rewrite_value_mips_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1489,6 +1523,7 @@ function rewrite_value_mips_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_hmul32 cmd/compile/internal/ssa.rewriteValueMIPS_OpHmul32
 function rewrite_value_mips_op_hmul32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1505,6 +1540,7 @@ function rewrite_value_mips_op_hmul32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_hmul32u cmd/compile/internal/ssa.rewriteValueMIPS_OpHmul32u
 function rewrite_value_mips_op_hmul32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1521,6 +1557,7 @@ function rewrite_value_mips_op_hmul32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_is_in_bounds cmd/compile/internal/ssa.rewriteValueMIPS_OpIsInBounds
 function rewrite_value_mips_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1533,6 +1570,7 @@ function rewrite_value_mips_op_is_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_is_non_nil cmd/compile/internal/ssa.rewriteValueMIPS_OpIsNonNil
 function rewrite_value_mips_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1547,6 +1585,7 @@ function rewrite_value_mips_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValueMIPS_OpIsSliceInBounds
 function rewrite_value_mips_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1564,6 +1603,7 @@ function rewrite_value_mips_op_is_slice_in_bounds(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq16 cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq16
 function rewrite_value_mips_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1585,6 +1625,7 @@ function rewrite_value_mips_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq16_u cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq16U
 function rewrite_value_mips_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1606,6 +1647,7 @@ function rewrite_value_mips_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq32 cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq32
 function rewrite_value_mips_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1623,6 +1665,7 @@ function rewrite_value_mips_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq32_f cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq32F
 function rewrite_value_mips_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1638,6 +1681,7 @@ function rewrite_value_mips_op_leq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq32_u cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq32U
 function rewrite_value_mips_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1655,6 +1699,7 @@ function rewrite_value_mips_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq64_f cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq64F
 function rewrite_value_mips_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1670,6 +1715,7 @@ function rewrite_value_mips_op_leq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq8 cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq8
 function rewrite_value_mips_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1691,6 +1737,7 @@ function rewrite_value_mips_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_leq8_u cmd/compile/internal/ssa.rewriteValueMIPS_OpLeq8U
 function rewrite_value_mips_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1712,6 +1759,7 @@ function rewrite_value_mips_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less16 cmd/compile/internal/ssa.rewriteValueMIPS_OpLess16
 function rewrite_value_mips_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1730,6 +1778,7 @@ function rewrite_value_mips_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less16_u cmd/compile/internal/ssa.rewriteValueMIPS_OpLess16U
 function rewrite_value_mips_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1748,6 +1797,7 @@ function rewrite_value_mips_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less32 cmd/compile/internal/ssa.rewriteValueMIPS_OpLess32
 function rewrite_value_mips_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1760,6 +1810,7 @@ function rewrite_value_mips_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less32_f cmd/compile/internal/ssa.rewriteValueMIPS_OpLess32F
 function rewrite_value_mips_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1775,6 +1826,7 @@ function rewrite_value_mips_op_less32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less32_u cmd/compile/internal/ssa.rewriteValueMIPS_OpLess32U
 function rewrite_value_mips_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1787,6 +1839,7 @@ function rewrite_value_mips_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less64_f cmd/compile/internal/ssa.rewriteValueMIPS_OpLess64F
 function rewrite_value_mips_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1802,6 +1855,7 @@ function rewrite_value_mips_op_less64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less8 cmd/compile/internal/ssa.rewriteValueMIPS_OpLess8
 function rewrite_value_mips_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1820,6 +1874,7 @@ function rewrite_value_mips_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_less8_u cmd/compile/internal/ssa.rewriteValueMIPS_OpLess8U
 function rewrite_value_mips_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1838,6 +1893,7 @@ function rewrite_value_mips_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_load cmd/compile/internal/ssa.rewriteValueMIPS_OpLoad
 function rewrite_value_mips_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1932,6 +1988,7 @@ function rewrite_value_mips_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_local_addr cmd/compile/internal/ssa.rewriteValueMIPS_OpLocalAddr
 function rewrite_value_mips_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1967,6 +2024,7 @@ function rewrite_value_mips_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh16x16
 function rewrite_value_mips_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1991,6 +2049,7 @@ function rewrite_value_mips_op_lsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh16x32
 function rewrite_value_mips_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2013,6 +2072,7 @@ function rewrite_value_mips_op_lsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh16x64 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh16x64
 function rewrite_value_mips_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2045,6 +2105,7 @@ function rewrite_value_mips_op_lsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh16x8
 function rewrite_value_mips_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2069,6 +2130,7 @@ function rewrite_value_mips_op_lsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh32x16
 function rewrite_value_mips_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2093,6 +2155,7 @@ function rewrite_value_mips_op_lsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh32x32
 function rewrite_value_mips_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2115,6 +2178,7 @@ function rewrite_value_mips_op_lsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh32x64 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh32x64
 function rewrite_value_mips_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2147,6 +2211,7 @@ function rewrite_value_mips_op_lsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh32x8
 function rewrite_value_mips_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2171,6 +2236,7 @@ function rewrite_value_mips_op_lsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh8x16
 function rewrite_value_mips_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2195,6 +2261,7 @@ function rewrite_value_mips_op_lsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh8x32
 function rewrite_value_mips_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2217,6 +2284,7 @@ function rewrite_value_mips_op_lsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_lsh8x64 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh8x64
 function rewrite_value_mips_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2249,6 +2317,7 @@ function rewrite_value_mips_op_lsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueMIPS_OpLsh8x8
 function rewrite_value_mips_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2273,6 +2342,7 @@ function rewrite_value_mips_op_lsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_mipsadd cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSADD
 function rewrite_value_mips_op_mipsadd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2321,6 +2391,7 @@ function rewrite_value_mips_op_mipsadd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsad_dconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSADDconst
 function rewrite_value_mips_op_mipsad_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -2382,6 +2453,7 @@ function rewrite_value_mips_op_mipsad_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsand cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSAND
 function rewrite_value_mips_op_mipsand(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2441,6 +2513,7 @@ function rewrite_value_mips_op_mipsand(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsan_dconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSANDconst
 function rewrite_value_mips_op_mipsan_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -2484,6 +2557,7 @@ function rewrite_value_mips_op_mipsan_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipscmovz cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSCMOVZ
 function rewrite_value_mips_op_mipscmovz(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2521,6 +2595,7 @@ function rewrite_value_mips_op_mipscmovz(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipscmov_zzero cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSCMOVZzero
 function rewrite_value_mips_op_mipscmov_zzero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2547,6 +2622,7 @@ function rewrite_value_mips_op_mipscmov_zzero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mips_lowered_atomic_add cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSLoweredAtomicAdd
 function rewrite_value_mips_op_mips_lowered_atomic_add(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2569,6 +2645,7 @@ function rewrite_value_mips_op_mips_lowered_atomic_add(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mips_lowered_atomic_store32 cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSLoweredAtomicStore32
 function rewrite_value_mips_op_mips_lowered_atomic_store32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2586,6 +2663,7 @@ function rewrite_value_mips_op_mips_lowered_atomic_store32(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mips_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSLoweredPanicBoundsRC
 function rewrite_value_mips_op_mips_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2606,6 +2684,7 @@ function rewrite_value_mips_op_mips_lowered_panic_bounds_rc(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mips_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSLoweredPanicBoundsRR
 function rewrite_value_mips_op_mips_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2641,6 +2720,7 @@ function rewrite_value_mips_op_mips_lowered_panic_bounds_rr(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mips_lowered_panic_extend_rc cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSLoweredPanicExtendRC
 function rewrite_value_mips_op_mips_lowered_panic_extend_rc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2666,6 +2746,7 @@ function rewrite_value_mips_op_mips_lowered_panic_extend_rc(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mips_lowered_panic_extend_rr cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSLoweredPanicExtendRR
 function rewrite_value_mips_op_mips_lowered_panic_extend_rr(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -2707,6 +2788,7 @@ function rewrite_value_mips_op_mips_lowered_panic_extend_rr(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmovb_uload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVBUload
 function rewrite_value_mips_op_mipsmovb_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2769,6 +2851,7 @@ function rewrite_value_mips_op_mipsmovb_uload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmovb_ureg cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVBUreg
 function rewrite_value_mips_op_mipsmovb_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2834,6 +2917,7 @@ function rewrite_value_mips_op_mipsmovb_ureg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_bload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVBload
 function rewrite_value_mips_op_mipsmov_bload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2896,6 +2980,7 @@ function rewrite_value_mips_op_mipsmov_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_breg cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVBreg
 function rewrite_value_mips_op_mipsmov_breg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2964,6 +3049,7 @@ function rewrite_value_mips_op_mipsmov_breg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_bstore cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVBstore
 function rewrite_value_mips_op_mipsmov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3100,6 +3186,7 @@ function rewrite_value_mips_op_mipsmov_bstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_bstorezero cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVBstorezero
 function rewrite_value_mips_op_mipsmov_bstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3144,6 +3231,7 @@ function rewrite_value_mips_op_mipsmov_bstorezero(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_dload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVDload
 function rewrite_value_mips_op_mipsmov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3205,6 +3293,7 @@ function rewrite_value_mips_op_mipsmov_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_dstore cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVDstore
 function rewrite_value_mips_op_mipsmov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3252,6 +3341,7 @@ function rewrite_value_mips_op_mipsmov_dstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_fload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVFload
 function rewrite_value_mips_op_mipsmov_fload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3328,6 +3418,7 @@ function rewrite_value_mips_op_mipsmov_fload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_fstore cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVFstore
 function rewrite_value_mips_op_mipsmov_fstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3390,6 +3481,7 @@ function rewrite_value_mips_op_mipsmov_fstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmovh_uload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVHUload
 function rewrite_value_mips_op_mipsmovh_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3452,6 +3544,7 @@ function rewrite_value_mips_op_mipsmovh_uload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmovh_ureg cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVHUreg
 function rewrite_value_mips_op_mipsmovh_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3535,6 +3628,7 @@ function rewrite_value_mips_op_mipsmovh_ureg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_hload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVHload
 function rewrite_value_mips_op_mipsmov_hload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3597,6 +3691,7 @@ function rewrite_value_mips_op_mipsmov_hload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_hreg cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVHreg
 function rewrite_value_mips_op_mipsmov_hreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3701,6 +3796,7 @@ function rewrite_value_mips_op_mipsmov_hreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_hstore cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVHstore
 function rewrite_value_mips_op_mipsmov_hstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3807,6 +3903,7 @@ function rewrite_value_mips_op_mipsmov_hstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_hstorezero cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVHstorezero
 function rewrite_value_mips_op_mipsmov_hstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3851,6 +3948,7 @@ function rewrite_value_mips_op_mipsmov_hstorezero(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_wload cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVWload
 function rewrite_value_mips_op_mipsmov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3927,6 +4025,7 @@ function rewrite_value_mips_op_mipsmov_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_wnop cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVWnop
 function rewrite_value_mips_op_mipsmov_wnop(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3941,6 +4040,7 @@ function rewrite_value_mips_op_mipsmov_wnop(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_wreg cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVWreg
 function rewrite_value_mips_op_mipsmov_wreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3964,6 +4064,7 @@ function rewrite_value_mips_op_mipsmov_wreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_wstore cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVWstore
 function rewrite_value_mips_op_mipsmov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4055,6 +4156,7 @@ function rewrite_value_mips_op_mipsmov_wstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmov_wstorezero cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMOVWstorezero
 function rewrite_value_mips_op_mipsmov_wstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4099,6 +4201,7 @@ function rewrite_value_mips_op_mipsmov_wstorezero(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsmul cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSMUL
 function rewrite_value_mips_op_mipsmul(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4199,6 +4302,7 @@ function rewrite_value_mips_op_mipsmul(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsneg cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSNEG
 function rewrite_value_mips_op_mipsneg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4231,6 +4335,7 @@ function rewrite_value_mips_op_mipsneg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsor cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSOR
 function rewrite_value_mips_op_mipsor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4289,6 +4394,7 @@ function rewrite_value_mips_op_mipsor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipso_rconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSORconst
 function rewrite_value_mips_op_mipso_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4332,6 +4438,7 @@ function rewrite_value_mips_op_mipso_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssgt cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSGT
 function rewrite_value_mips_op_mipssgt(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4358,6 +4465,7 @@ function rewrite_value_mips_op_mipssgt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssgtu cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSGTU
 function rewrite_value_mips_op_mipssgtu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4384,6 +4492,7 @@ function rewrite_value_mips_op_mipssgtu(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssgt_uconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSGTUconst
 function rewrite_value_mips_op_mipssgt_uconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4459,6 +4568,7 @@ function rewrite_value_mips_op_mipssgt_uconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssgt_uzero cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSGTUzero
 function rewrite_value_mips_op_mipssgt_uzero(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4488,6 +4598,7 @@ function rewrite_value_mips_op_mipssgt_uzero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssg_tconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSGTconst
 function rewrite_value_mips_op_mipssg_tconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4617,6 +4728,7 @@ function rewrite_value_mips_op_mipssg_tconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssg_tzero cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSGTzero
 function rewrite_value_mips_op_mipssg_tzero(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4646,6 +4758,7 @@ function rewrite_value_mips_op_mipssg_tzero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssll cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSLL
 function rewrite_value_mips_op_mipssll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4663,6 +4776,7 @@ function rewrite_value_mips_op_mipssll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssl_lconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSLLconst
 function rewrite_value_mips_op_mipssl_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4678,6 +4792,7 @@ function rewrite_value_mips_op_mipssl_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssra cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSRA
 function rewrite_value_mips_op_mipssra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4695,6 +4810,7 @@ function rewrite_value_mips_op_mipssra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssr_aconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSRAconst
 function rewrite_value_mips_op_mipssr_aconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4710,6 +4826,7 @@ function rewrite_value_mips_op_mipssr_aconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssrl cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSRL
 function rewrite_value_mips_op_mipssrl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4727,6 +4844,7 @@ function rewrite_value_mips_op_mipssrl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssr_lconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSRLconst
 function rewrite_value_mips_op_mipssr_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4742,6 +4860,7 @@ function rewrite_value_mips_op_mipssr_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssub cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSUB
 function rewrite_value_mips_op_mipssub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4787,6 +4906,7 @@ function rewrite_value_mips_op_mipssub(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipssu_bconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSSUBconst
 function rewrite_value_mips_op_mipssu_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4834,6 +4954,7 @@ function rewrite_value_mips_op_mipssu_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsxor cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSXOR
 function rewrite_value_mips_op_mipsxor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4868,6 +4989,7 @@ function rewrite_value_mips_op_mipsxor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mipsxo_rconst cmd/compile/internal/ssa.rewriteValueMIPS_OpMIPSXORconst
 function rewrite_value_mips_op_mipsxo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4903,6 +5025,7 @@ function rewrite_value_mips_op_mipsxo_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_mod16 cmd/compile/internal/ssa.rewriteValueMIPS_OpMod16
 function rewrite_value_mips_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4923,6 +5046,7 @@ function rewrite_value_mips_op_mod16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_mod16u cmd/compile/internal/ssa.rewriteValueMIPS_OpMod16u
 function rewrite_value_mips_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4943,6 +5067,7 @@ function rewrite_value_mips_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_mod32 cmd/compile/internal/ssa.rewriteValueMIPS_OpMod32
 function rewrite_value_mips_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4959,6 +5084,7 @@ function rewrite_value_mips_op_mod32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_mod32u cmd/compile/internal/ssa.rewriteValueMIPS_OpMod32u
 function rewrite_value_mips_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4975,6 +5101,7 @@ function rewrite_value_mips_op_mod32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_mod8 cmd/compile/internal/ssa.rewriteValueMIPS_OpMod8
 function rewrite_value_mips_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4995,6 +5122,7 @@ function rewrite_value_mips_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_mod8u cmd/compile/internal/ssa.rewriteValueMIPS_OpMod8u
 function rewrite_value_mips_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5015,6 +5143,7 @@ function rewrite_value_mips_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_move cmd/compile/internal/ssa.rewriteValueMIPS_OpMove
 function rewrite_value_mips_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5346,6 +5475,7 @@ function rewrite_value_mips_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_neq16 cmd/compile/internal/ssa.rewriteValueMIPS_OpNeq16
 function rewrite_value_mips_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5368,6 +5498,7 @@ function rewrite_value_mips_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_neq32 cmd/compile/internal/ssa.rewriteValueMIPS_OpNeq32
 function rewrite_value_mips_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5386,6 +5517,7 @@ function rewrite_value_mips_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_neq32_f cmd/compile/internal/ssa.rewriteValueMIPS_OpNeq32F
 function rewrite_value_mips_op_neq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5401,6 +5533,7 @@ function rewrite_value_mips_op_neq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_neq64_f cmd/compile/internal/ssa.rewriteValueMIPS_OpNeq64F
 function rewrite_value_mips_op_neq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5416,6 +5549,7 @@ function rewrite_value_mips_op_neq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_neq8 cmd/compile/internal/ssa.rewriteValueMIPS_OpNeq8
 function rewrite_value_mips_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5438,6 +5572,7 @@ function rewrite_value_mips_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_neq_ptr cmd/compile/internal/ssa.rewriteValueMIPS_OpNeqPtr
 function rewrite_value_mips_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5456,6 +5591,7 @@ function rewrite_value_mips_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_not cmd/compile/internal/ssa.rewriteValueMIPS_OpNot
 function rewrite_value_mips_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5467,6 +5603,7 @@ function rewrite_value_mips_op_not(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_off_ptr cmd/compile/internal/ssa.rewriteValueMIPS_OpOffPtr
 function rewrite_value_mips_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5490,6 +5627,7 @@ function rewrite_value_mips_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rotate_left16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRotateLeft16
 function rewrite_value_mips_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5517,6 +5655,7 @@ function rewrite_value_mips_op_rotate_left16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rotate_left32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRotateLeft32
 function rewrite_value_mips_op_rotate_left32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5544,6 +5683,7 @@ function rewrite_value_mips_op_rotate_left32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rotate_left64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRotateLeft64
 function rewrite_value_mips_op_rotate_left64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5571,6 +5711,7 @@ function rewrite_value_mips_op_rotate_left64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rotate_left8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRotateLeft8
 function rewrite_value_mips_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5598,6 +5739,7 @@ function rewrite_value_mips_op_rotate_left8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16Ux16
 function rewrite_value_mips_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5624,6 +5766,7 @@ function rewrite_value_mips_op_rsh16_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16Ux32
 function rewrite_value_mips_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5648,6 +5791,7 @@ function rewrite_value_mips_op_rsh16_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16Ux64
 function rewrite_value_mips_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5685,6 +5829,7 @@ function rewrite_value_mips_op_rsh16_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16Ux8
 function rewrite_value_mips_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5711,6 +5856,7 @@ function rewrite_value_mips_op_rsh16_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16x16
 function rewrite_value_mips_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5736,6 +5882,7 @@ function rewrite_value_mips_op_rsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16x32
 function rewrite_value_mips_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5759,6 +5906,7 @@ function rewrite_value_mips_op_rsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16x64
 function rewrite_value_mips_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5801,6 +5949,7 @@ function rewrite_value_mips_op_rsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh16x8
 function rewrite_value_mips_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5826,6 +5975,7 @@ function rewrite_value_mips_op_rsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32Ux16
 function rewrite_value_mips_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5850,6 +6000,7 @@ function rewrite_value_mips_op_rsh32_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32Ux32
 function rewrite_value_mips_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5872,6 +6023,7 @@ function rewrite_value_mips_op_rsh32_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32Ux64
 function rewrite_value_mips_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5904,6 +6056,7 @@ function rewrite_value_mips_op_rsh32_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32Ux8
 function rewrite_value_mips_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5928,6 +6081,7 @@ function rewrite_value_mips_op_rsh32_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32x16
 function rewrite_value_mips_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5951,6 +6105,7 @@ function rewrite_value_mips_op_rsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32x32
 function rewrite_value_mips_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5972,6 +6127,7 @@ function rewrite_value_mips_op_rsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32x64
 function rewrite_value_mips_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6006,6 +6162,7 @@ function rewrite_value_mips_op_rsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh32x8
 function rewrite_value_mips_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6029,6 +6186,7 @@ function rewrite_value_mips_op_rsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8Ux16
 function rewrite_value_mips_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6055,6 +6213,7 @@ function rewrite_value_mips_op_rsh8_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8Ux32
 function rewrite_value_mips_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6079,6 +6238,7 @@ function rewrite_value_mips_op_rsh8_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8Ux64
 function rewrite_value_mips_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6116,6 +6276,7 @@ function rewrite_value_mips_op_rsh8_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8Ux8
 function rewrite_value_mips_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6142,6 +6303,7 @@ function rewrite_value_mips_op_rsh8_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8x16
 function rewrite_value_mips_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6167,6 +6329,7 @@ function rewrite_value_mips_op_rsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8x32
 function rewrite_value_mips_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6190,6 +6353,7 @@ function rewrite_value_mips_op_rsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8x64
 function rewrite_value_mips_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6232,6 +6396,7 @@ function rewrite_value_mips_op_rsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueMIPS_OpRsh8x8
 function rewrite_value_mips_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6257,6 +6422,7 @@ function rewrite_value_mips_op_rsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_select0 cmd/compile/internal/ssa.rewriteValueMIPS_OpSelect0
 function rewrite_value_mips_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6474,6 +6640,7 @@ function rewrite_value_mips_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_select1 cmd/compile/internal/ssa.rewriteValueMIPS_OpSelect1
 function rewrite_value_mips_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6698,6 +6865,7 @@ function rewrite_value_mips_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_signmask cmd/compile/internal/ssa.rewriteValueMIPS_OpSignmask
 function rewrite_value_mips_op_signmask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6709,6 +6877,7 @@ function rewrite_value_mips_op_signmask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_slicemask cmd/compile/internal/ssa.rewriteValueMIPS_OpSlicemask
 function rewrite_value_mips_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6724,6 +6893,7 @@ function rewrite_value_mips_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_store cmd/compile/internal/ssa.rewriteValueMIPS_OpStore
 function rewrite_value_mips_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6791,6 +6961,7 @@ function rewrite_value_mips_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_sub32withcarry cmd/compile/internal/ssa.rewriteValueMIPS_OpSub32withcarry
 function rewrite_value_mips_op_sub32withcarry(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6809,6 +6980,7 @@ function rewrite_value_mips_op_sub32withcarry(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_mips_op_zero cmd/compile/internal/ssa.rewriteValueMIPS_OpZero
 function rewrite_value_mips_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7055,6 +7227,7 @@ function rewrite_value_mips_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_mips_op_zeromask cmd/compile/internal/ssa.rewriteValueMIPS_OpZeromask
 function rewrite_value_mips_op_zeromask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7071,6 +7244,7 @@ function rewrite_value_mips_op_zeromask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_block_mips cmd/compile/internal/ssa.rewriteBlockMIPS
 function rewrite_block_mips(mutable b: &Block) -> boolean {
     when b.kind is {
         BLOCK_MIPSEQ => {

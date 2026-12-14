@@ -14,9 +14,9 @@ import testing
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int8x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x16, archsimd::Int8x16, archsimd::Mask8x16) -> archsimd::Mask8x16, want: ([int8], [int8]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int8s, n, function(x: [int8], y: [int8], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let b = archsimd::load_int8x16(y)
         let k = archsimd::load_int8x16(to_vect<int8>(m)).to_mask()
@@ -29,10 +29,10 @@ function test_int8x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -41,9 +41,9 @@ function test_int8x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int16x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int16x8, archsimd::Int16x8, archsimd::Mask16x8) -> archsimd::Mask16x8, want: ([int16], [int16]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int16s, n, function(x: [int16], y: [int16], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let b = archsimd::load_int16x8(y)
         let k = archsimd::load_int16x8(to_vect<int16>(m)).to_mask()
@@ -56,10 +56,10 @@ function test_int16x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int16
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -68,9 +68,9 @@ function test_int16x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int16
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Int32x4, archsimd::Int32x4, archsimd::Mask32x4) -> archsimd::Mask32x4, want: ([int32], [int32]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int32s, n, function(x: [int32], y: [int32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let b = archsimd::load_int32x4(y)
         let k = archsimd::load_int32x4(to_vect<int32>(m)).to_mask()
@@ -83,10 +83,10 @@ function test_int32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Int32
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -95,9 +95,9 @@ function test_int32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Int32
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Int64x2, archsimd::Int64x2, archsimd::Mask64x2) -> archsimd::Mask64x2, want: ([int64], [int64]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int64s, n, function(x: [int64], y: [int64], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let b = archsimd::load_int64x2(y)
         let k = archsimd::load_int64x2(to_vect<int64>(m)).to_mask()
@@ -110,10 +110,10 @@ function test_int64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Int64
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -122,9 +122,9 @@ function test_int64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Int64
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint8x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uint8x16, archsimd::Uint8x16, archsimd::Mask8x16) -> archsimd::Mask8x16, want: ([uint8], [uint8]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint8s, n, function(x: [uint8], y: [uint8], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let b = archsimd::load_uint8x16(y)
         let k = archsimd::load_int8x16(to_vect<int8>(m)).to_mask()
@@ -137,10 +137,10 @@ function test_uint8x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -149,9 +149,9 @@ function test_uint8x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint16x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint16x8, archsimd::Uint16x8, archsimd::Mask16x8) -> archsimd::Mask16x8, want: ([uint16], [uint16]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint16s, n, function(x: [uint16], y: [uint16], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let b = archsimd::load_uint16x8(y)
         let k = archsimd::load_int16x8(to_vect<int16>(m)).to_mask()
@@ -164,10 +164,10 @@ function test_uint16x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -176,9 +176,9 @@ function test_uint16x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Uint32x4, archsimd::Uint32x4, archsimd::Mask32x4) -> archsimd::Mask32x4, want: ([uint32], [uint32]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint32s, n, function(x: [uint32], y: [uint32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let b = archsimd::load_uint32x4(y)
         let k = archsimd::load_int32x4(to_vect<int32>(m)).to_mask()
@@ -191,10 +191,10 @@ function test_uint32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -203,9 +203,9 @@ function test_uint32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Uint64x2, archsimd::Uint64x2, archsimd::Mask64x2) -> archsimd::Mask64x2, want: ([uint64], [uint64]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint64s, n, function(x: [uint64], y: [uint64], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let b = archsimd::load_uint64x2(y)
         let k = archsimd::load_int64x2(to_vect<int64>(m)).to_mask()
@@ -218,10 +218,10 @@ function test_uint64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -230,9 +230,9 @@ function test_uint64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_float32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Float32x4, archsimd::Float32x4, archsimd::Mask32x4) -> archsimd::Mask32x4, want: ([float32], [float32]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, float32s, n, function(x: [float32], y: [float32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let b = archsimd::load_float32x4(y)
         let k = archsimd::load_int32x4(to_vect<int32>(m)).to_mask()
@@ -245,10 +245,10 @@ function test_float32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -257,9 +257,9 @@ function test_float32x4_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_float64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Float64x2, archsimd::Float64x2, archsimd::Mask64x2) -> archsimd::Mask64x2, want: ([float], [float]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, float64s, n, function(x: [float], y: [float], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let b = archsimd::load_float64x2(y)
         let k = archsimd::load_int64x2(to_vect<int64>(m)).to_mask()
@@ -272,10 +272,10 @@ function test_float64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -284,9 +284,9 @@ function test_float64x2_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int8x32_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x32, archsimd::Int8x32, archsimd::Mask8x32) -> archsimd::Mask8x32, want: ([int8], [int8]) -> [int64]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int8s, n, function(x: [int8], y: [int8], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x32(x)
         let b = archsimd::load_int8x32(y)
         let k = archsimd::load_int8x32(to_vect<int8>(m)).to_mask()
@@ -299,10 +299,10 @@ function test_int8x32_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -311,9 +311,9 @@ function test_int8x32_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int16x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int16x16, archsimd::Int16x16, archsimd::Mask16x16) -> archsimd::Mask16x16, want: ([int16], [int16]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int16s, n, function(x: [int16], y: [int16], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x16(x)
         let b = archsimd::load_int16x16(y)
         let k = archsimd::load_int16x16(to_vect<int16>(m)).to_mask()
@@ -326,10 +326,10 @@ function test_int16x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int1
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -338,9 +338,9 @@ function test_int16x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int1
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int32x8, archsimd::Int32x8, archsimd::Mask32x8) -> archsimd::Mask32x8, want: ([int32], [int32]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int32s, n, function(x: [int32], y: [int32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x8(x)
         let b = archsimd::load_int32x8(y)
         let k = archsimd::load_int32x8(to_vect<int32>(m)).to_mask()
@@ -353,10 +353,10 @@ function test_int32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int32
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -365,9 +365,9 @@ function test_int32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int32
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Int64x4, archsimd::Int64x4, archsimd::Mask64x4) -> archsimd::Mask64x4, want: ([int64], [int64]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int64s, n, function(x: [int64], y: [int64], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x4(x)
         let b = archsimd::load_int64x4(y)
         let k = archsimd::load_int64x4(to_vect<int64>(m)).to_mask()
@@ -380,10 +380,10 @@ function test_int64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Int64
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -392,9 +392,9 @@ function test_int64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Int64
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint8x32_compare_masked(mutable t: &testing::T, f: (archsimd::Uint8x32, archsimd::Uint8x32, archsimd::Mask8x32) -> archsimd::Mask8x32, want: ([uint8], [uint8]) -> [int64]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint8s, n, function(x: [uint8], y: [uint8], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x32(x)
         let b = archsimd::load_uint8x32(y)
         let k = archsimd::load_int8x32(to_vect<int8>(m)).to_mask()
@@ -407,10 +407,10 @@ function test_uint8x32_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -419,9 +419,9 @@ function test_uint8x32_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint16x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uint16x16, archsimd::Uint16x16, archsimd::Mask16x16) -> archsimd::Mask16x16, want: ([uint16], [uint16]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint16s, n, function(x: [uint16], y: [uint16], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x16(x)
         let b = archsimd::load_uint16x16(y)
         let k = archsimd::load_int16x16(to_vect<int16>(m)).to_mask()
@@ -434,10 +434,10 @@ function test_uint16x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uin
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -446,9 +446,9 @@ function test_uint16x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uin
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint32x8, archsimd::Uint32x8, archsimd::Mask32x8) -> archsimd::Mask32x8, want: ([uint32], [uint32]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint32s, n, function(x: [uint32], y: [uint32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x8(x)
         let b = archsimd::load_uint32x8(y)
         let k = archsimd::load_int32x8(to_vect<int32>(m)).to_mask()
@@ -461,10 +461,10 @@ function test_uint32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -473,9 +473,9 @@ function test_uint32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Uint64x4, archsimd::Uint64x4, archsimd::Mask64x4) -> archsimd::Mask64x4, want: ([uint64], [uint64]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint64s, n, function(x: [uint64], y: [uint64], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x4(x)
         let b = archsimd::load_uint64x4(y)
         let k = archsimd::load_int64x4(to_vect<int64>(m)).to_mask()
@@ -488,10 +488,10 @@ function test_uint64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -500,9 +500,9 @@ function test_uint64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_float32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Float32x8, archsimd::Float32x8, archsimd::Mask32x8) -> archsimd::Mask32x8, want: ([float32], [float32]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, float32s, n, function(x: [float32], y: [float32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x8(x)
         let b = archsimd::load_float32x8(y)
         let k = archsimd::load_int32x8(to_vect<int32>(m)).to_mask()
@@ -515,10 +515,10 @@ function test_float32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -527,9 +527,9 @@ function test_float32x8_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_float64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Float64x4, archsimd::Float64x4, archsimd::Mask64x4) -> archsimd::Mask64x4, want: ([float], [float]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, float64s, n, function(x: [float], y: [float], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x4(x)
         let b = archsimd::load_float64x4(y)
         let k = archsimd::load_int64x4(to_vect<int64>(m)).to_mask()
@@ -542,10 +542,10 @@ function test_float64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -554,9 +554,9 @@ function test_float64x4_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int8x64_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x64, archsimd::Int8x64, archsimd::Mask8x64) -> archsimd::Mask8x64, want: ([int8], [int8]) -> [int64]) {
     let n = 64
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int8s, n, function(x: [int8], y: [int8], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x64(x)
         let b = archsimd::load_int8x64(y)
         let k = archsimd::load_int8x64(to_vect<int8>(m)).to_mask()
@@ -569,10 +569,10 @@ function test_int8x64_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -581,9 +581,9 @@ function test_int8x64_compare_masked(mutable t: &testing::T, f: (archsimd::Int8x
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int16x32_compare_masked(mutable t: &testing::T, f: (archsimd::Int16x32, archsimd::Int16x32, archsimd::Mask16x32) -> archsimd::Mask16x32, want: ([int16], [int16]) -> [int64]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int16s, n, function(x: [int16], y: [int16], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x32(x)
         let b = archsimd::load_int16x32(y)
         let k = archsimd::load_int16x32(to_vect<int16>(m)).to_mask()
@@ -596,10 +596,10 @@ function test_int16x32_compare_masked(mutable t: &testing::T, f: (archsimd::Int1
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -608,9 +608,9 @@ function test_int16x32_compare_masked(mutable t: &testing::T, f: (archsimd::Int1
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int32x16, archsimd::Int32x16, archsimd::Mask32x16) -> archsimd::Mask32x16, want: ([int32], [int32]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int32s, n, function(x: [int32], y: [int32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x16(x)
         let b = archsimd::load_int32x16(y)
         let k = archsimd::load_int32x16(to_vect<int32>(m)).to_mask()
@@ -623,10 +623,10 @@ function test_int32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int3
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -635,9 +635,9 @@ function test_int32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Int3
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_int64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int64x8, archsimd::Int64x8, archsimd::Mask64x8) -> archsimd::Mask64x8, want: ([int64], [int64]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, int64s, n, function(x: [int64], y: [int64], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x8(x)
         let b = archsimd::load_int64x8(y)
         let k = archsimd::load_int64x8(to_vect<int64>(m)).to_mask()
@@ -650,10 +650,10 @@ function test_int64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int64
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -662,9 +662,9 @@ function test_int64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Int64
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint8x64_compare_masked(mutable t: &testing::T, f: (archsimd::Uint8x64, archsimd::Uint8x64, archsimd::Mask8x64) -> archsimd::Mask8x64, want: ([uint8], [uint8]) -> [int64]) {
     let n = 64
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint8s, n, function(x: [uint8], y: [uint8], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x64(x)
         let b = archsimd::load_uint8x64(y)
         let k = archsimd::load_int8x64(to_vect<int8>(m)).to_mask()
@@ -677,10 +677,10 @@ function test_uint8x64_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -689,9 +689,9 @@ function test_uint8x64_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint16x32_compare_masked(mutable t: &testing::T, f: (archsimd::Uint16x32, archsimd::Uint16x32, archsimd::Mask16x32) -> archsimd::Mask16x32, want: ([uint16], [uint16]) -> [int64]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint16s, n, function(x: [uint16], y: [uint16], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x32(x)
         let b = archsimd::load_uint16x32(y)
         let k = archsimd::load_int16x32(to_vect<int16>(m)).to_mask()
@@ -704,10 +704,10 @@ function test_uint16x32_compare_masked(mutable t: &testing::T, f: (archsimd::Uin
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -716,9 +716,9 @@ function test_uint16x32_compare_masked(mutable t: &testing::T, f: (archsimd::Uin
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uint32x16, archsimd::Uint32x16, archsimd::Mask32x16) -> archsimd::Mask32x16, want: ([uint32], [uint32]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint32s, n, function(x: [uint32], y: [uint32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x16(x)
         let b = archsimd::load_uint32x16(y)
         let k = archsimd::load_int32x16(to_vect<int32>(m)).to_mask()
@@ -731,10 +731,10 @@ function test_uint32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uin
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -743,9 +743,9 @@ function test_uint32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Uin
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_uint64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint64x8, archsimd::Uint64x8, archsimd::Mask64x8) -> archsimd::Mask64x8, want: ([uint64], [uint64]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, uint64s, n, function(x: [uint64], y: [uint64], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x8(x)
         let b = archsimd::load_uint64x8(y)
         let k = archsimd::load_int64x8(to_vect<int64>(m)).to_mask()
@@ -758,10 +758,10 @@ function test_uint64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -770,9 +770,9 @@ function test_uint64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Uint
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_float32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Float32x16, archsimd::Float32x16, archsimd::Mask32x16) -> archsimd::Mask32x16, want: ([float32], [float32]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, float32s, n, function(x: [float32], y: [float32], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x16(x)
         let b = archsimd::load_float32x16(y)
         let k = archsimd::load_int32x16(to_vect<int32>(m)).to_mask()
@@ -785,10 +785,10 @@ function test_float32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Fl
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }
@@ -797,9 +797,9 @@ function test_float32x16_compare_masked(mutable t: &testing::T, f: (archsimd::Fl
 // The mask is applied to the output of want; anything not in the mask, is zeroed.
 function test_float64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Float64x8, archsimd::Float64x8, archsimd::Mask64x8) -> archsimd::Mask64x8, want: ([float], [float]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_pair_masked(t, float64s, n, function(x: [float], y: [float], m: [boolean]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x8(x)
         let b = archsimd::load_float64x8(y)
         let k = archsimd::load_int64x8(to_vect<int64>(m)).to_mask()
@@ -812,10 +812,10 @@ function test_float64x8_compare_masked(mutable t: &testing::T, f: (archsimd::Flo
             }
         }
         return check_slices_log_input(t, s64(g), w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
-            t.common.logf("m=%v", m)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
+            t.logf("m=%v", m)
         })
     })
 }

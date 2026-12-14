@@ -51,21 +51,21 @@ export function in_cgroup_v2(mutable t: &testing::T, fn: (&CgroupV2) -> unit) {
     let parent = find_owned_parent(t, orig)
     let (b, mutable err) = os::read_file(filepath::join(parent, "cgroup.subtree_control"))
     if err != nil {
-        t.common.skipf("unable to read cgroup.subtree_control: %v", err)
+        t.skipf("unable to read cgroup.subtree_control: %v", err)
     }
     if not slices::contains(strings::fields(b as string), "cpu") {
-        t.common.skipf("Parent cgroup %s does not allow children to control cpu, only %q", parent, b as string)
+        t.skipf("Parent cgroup %s does not allow children to control cpu, only %q", parent, b as string)
     }
     let mutable path: string = ""
     (path, err) = os::mkdir_temp(parent, "go-cgrouptest")
     if err != nil {
-        t.common.skipf("unable to create cgroup directory: %v", err)
+        t.skipf("unable to create cgroup directory: %v", err)
     }
     defer function() {
         {
             let err = os::remove(path)
             if err != nil {
-                t.common.errorf("Error removing cgroup directory: %v", err)
+                t.errorf("Error removing cgroup directory: %v", err)
             }
         }
     }()
@@ -77,14 +77,14 @@ export function in_cgroup_v2(mutable t: &testing::T, fn: (&CgroupV2) -> unit) {
 
 // Returns the filesystem path to the current cgroup the process is in.
 function find_current(mutable t: &testing::T) -> string {
-    let scratch: [byte; 65536] = ([byte; 65536])::zero()
+    let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
     let buf = ([byte])::with_length(cgroup::PATH_SIZE)
     let (n, ver, err) = cgroup::find_cpu(buf, scratch[..])
     if err != nil {
-        t.common.skipf("cgroup: unable to find current cgroup mount: %v", err)
+        t.skipf("cgroup: unable to find current cgroup mount: %v", err)
     }
     if ver != cgroup::V2 {
-        t.common.skipf("cgroup: running on cgroup v%d want v2", ver)
+        t.skipf("cgroup: running on cgroup v%d want v2", ver)
     }
     return buf[..<n] as string
 }
@@ -94,7 +94,7 @@ function find_owned_parent(mutable t: &testing::T, orig: string) -> string {
     let mutable stat = syscall::Stat_t {}
     let mutable err = syscall::stat(orig, &stat)
     if err != nil {
-        t.common.fatalf("error stating orig cgroup: %v", err)
+        t.fatalf("error stating orig cgroup: %v", err)
     }
     let uid = os::getuid()
     let mutable prev: string = ""
@@ -103,7 +103,7 @@ function find_owned_parent(mutable t: &testing::T, orig: string) -> string {
         let mutable cur_stat = syscall::Stat_t {}
         err = syscall::stat(cur, &cur_stat)
         if err != nil {
-            t.common.fatalf("error stating cgroup path: %v", err)
+            t.fatalf("error stating cgroup path: %v", err)
         }
         if cur_stat.uid as integer != uid or cur_stat.dev != stat.dev {
             break
@@ -112,7 +112,7 @@ function find_owned_parent(mutable t: &testing::T, orig: string) -> string {
         cur = filepath::dir(cur)
     }
     if prev == "" {
-        t.common.skipf("No parent cgroup owned by UID %d", uid)
+        t.skipf("No parent cgroup owned by UID %d", uid)
     }
     return prev
 }
@@ -123,7 +123,7 @@ function migrate_to(mutable t: &testing::T, dst: string) {
     {
         let err = os::write_file(filepath::join(dst, "cgroup.procs"), pid, 0)
         if err != nil {
-            t.common.skipf("Unable to migrate into %s: %v", dst, err)
+            t.skipf("Unable to migrate into %s: %v", dst, err)
         }
     }
 }

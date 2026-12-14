@@ -401,7 +401,7 @@ function inverse_bwt(mutable tt: [uint32], orig_ptr: uint, mutable c: [uint]) ->
     return tt[orig_ptr] >> 8
 }
 
-let mutable crctab: [uint32; 256] = ([uint32; 256])::zero()
+let mutable crctab: [uint32; 256]
 
 function init() {
     const POLY = 0x04C11DB7

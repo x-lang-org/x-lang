@@ -11,7 +11,7 @@ import cmd.compile.internal.ssa
 import cmd.compile.internal.types
 import cmd.internal.obj
 
-export let mutable arch = ArchInfo {}
+export let mutable arch: ArchInfo
 
 export struct ArchInfo {
     export link_arch: &obj::LinkArch,

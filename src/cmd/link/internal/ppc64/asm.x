@@ -517,7 +517,7 @@ function rewritetonop(target: &ld::Target, ldr: &loader::Loader, su: &loader::Sy
 }
 
 function adddynrel(mutable target: &ld::Target, ldr: &loader::Loader, syms: &ld::ArchSyms, s: loader::Sym, r: loader::Reloc, r_idx: integer) -> boolean {
-    if target.is_elf() {
+    if target.is_elf_inner() {
         return addelfdynrel(target, ldr, syms, s, r, r_idx)
     } else if target.is_aix() {
         return ld::xcoffadddynrel(target, ldr, syms, s, r, r_idx)
@@ -1271,7 +1271,7 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             return (val, n_ext_reloc, true)
         }
         objabi::R_POWER_TLS_IE => {
-            if not (target.is_pie() and target.is_elf()) {
+            if not (target.is_pie() and target.is_elf_inner()) {
                 log::fatalf("cannot handle R_POWER_TLS_IE (sym %s) when linking non-PIE, non-ELF binaries internally", ldr.sym_name(s))
             }
             const OP_MASK = 0x3F << 26
@@ -1296,7 +1296,7 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             return (pack_inst_pair(target, o1, o2), n_ext_reloc, true)
         }
         objabi::R_POWER_TLS_IE_PCREL34 => {
-            if not (target.is_pie() and target.is_elf()) {
+            if not (target.is_pie() and target.is_elf_inner()) {
                 log::fatalf("cannot handle R_POWER_TLS_IE (sym %s) when linking non-PIE, non-ELF binaries internally", ldr.sym_name(s))
             }
             const OP_MASK_PFX = 0xFFFFFFFF
@@ -1463,7 +1463,7 @@ function addpltsym(mutable ctxt: &ld::Link, mutable ldr: &loader::Loader, s: loa
         rel.set_sym(glink.sym())
         glink.add_uint32(ctxt.target.arch, 0x48000000)
         ldr.set_plt(s, plt.size() as int32)
-        plt.ext_sym_payload.grow(plt.size() + 8)
+        plt.grow(plt.size() + 8)
         plt.set_size(plt.size() + 8)
         rela.add_addr_plus(ctxt.target.arch, plt.sym(), ldr.sym_plt(s) as int64)
         rela.add_uint64(ctxt.target.arch, elf::r_info(ldr.sym_dynid(s) as uint32, elf::R_PPC64_JMP_SLOT as uint32))

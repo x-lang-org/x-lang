@@ -21,7 +21,7 @@ export function test_dsa_wycheproof(mutable t: &testing::T) {
         for tg in testdata.test_groups {
             let (raw_pub, err) = x509::parse_pkix_public_key(wycheproof::must_decode_hex(tg.public_key_der))
             if err != nil {
-                t.common.fatalf("failed to parse DER encoded public key: %v", err)
+                t.fatalf("failed to parse DER encoded public key: %v", err)
             }
             let mutable pub = assert_as<&dsa::PublicKey>(raw_pub)
             let h = wycheproof::parse_hash(tg.sha)
@@ -36,7 +36,7 @@ export function test_dsa_wycheproof(mutable t: &testing::T) {
                     {
                         let want = wycheproof::should_pass(t, tv.result, tv.flags, flags_should_pass)
                         if got != want {
-                            t.common.errorf("wanted success: %t", want)
+                            t.errorf("wanted success: %t", want)
                         }
                     }
                 })

@@ -10,7 +10,7 @@ import testing.synctest
 
 // synctest_subtest starts a subtest and runs f in a synctest bubble within it.
 function synctest_subtest(mutable t: &testing::T, name: string, f: (&testing::T) -> unit) {
-    t.common.helper()
+    t.helper()
     t.run(name, function(t: &testing::T) {
         synctest::test(t, f)
     })

@@ -15,7 +15,7 @@ import time
 
 let cbc_aes_fuzz_tests: [struct { name: string, key: [byte] }] = [struct { name: string, key: [byte] } { name: "CBC-AES128", key: common_key128 }, struct { name: string, key: [byte] } { name: "CBC-AES192", key: common_key192 }, struct { name: string, key: [byte] } { name: "CBC-AES256", key: common_key256 }]
 
-let mutable timeout: &time::Timer = nil
+let mutable timeout: &time::Timer
 
 const DATALEN = 1024
 
@@ -45,7 +45,7 @@ export function test_fuzz(mutable t: &testing::T) {
             cbc_generic.crypt_blocks(indata, outgeneric)
             cbc_asm.crypt_blocks(indata, outdata)
             if not bytes::equal(outdata, outgeneric) {
-                t.common.fatalf("AES-CBC encryption does not match reference result: %x and %x, please report this error to security@golang.org", outdata, outgeneric)
+                t.fatalf("AES-CBC encryption does not match reference result: %x and %x, please report this error to security@golang.org", outdata, outgeneric)
             }
         }
         cbc_asm = cipher::new_cbc_decrypter(c, common_iv)
@@ -68,7 +68,7 @@ export function test_fuzz(mutable t: &testing::T) {
             cbc_generic.crypt_blocks(indata, outgeneric)
             cbc_asm.crypt_blocks(indata, outdata)
             if not bytes::equal(outdata, outgeneric) {
-                t.common.fatalf("AES-CBC decryption does not match reference result: %x and %x, please report this error to security@golang.org", outdata, outgeneric)
+                t.fatalf("AES-CBC decryption does not match reference result: %x and %x, please report this error to security@golang.org", outdata, outgeneric)
             }
         }
     }

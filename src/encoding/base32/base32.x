@@ -459,7 +459,7 @@ struct Decoder {
     buf: [byte; 1024],
     nbuf: integer,
     out: [byte],
-    outbuf: [byte; 640],
+    outbuf: [byte; 1024 / 8 * 5],
 }
 
 function read_encoded_data(r: io::Reader, buf: [byte], min: integer, expects_padding: boolean) -> (integer, Error) {

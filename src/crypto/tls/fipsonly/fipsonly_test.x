@@ -11,6 +11,6 @@ import testing
 
 export function test(mutable t: &testing::T) {
     if not fips140tls::required() {
-        t.common.fatal("fips140tls.Required() = false, must be true")
+        t.fatal("fips140tls.Required() = false, must be true")
     }
 }

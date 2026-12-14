@@ -26,12 +26,12 @@ let test_letter: [character] = [
 export function test_digit(mutable t: &testing::T) {
     for r in test_digit_inner {
         if not is_digit(r) {
-            t.common.errorf("IsDigit(U+%04X) = false, want true", r)
+            t.errorf("IsDigit(U+%04X) = false, want true", r)
         }
     }
     for r in test_letter {
         if is_digit(r) {
-            t.common.errorf("IsDigit(U+%04X) = true, want false", r)
+            t.errorf("IsDigit(U+%04X) = true, want false", r)
         }
     }
 }
@@ -42,7 +42,7 @@ export function test_digit_optimization(mutable t: &testing::T) {
         let mutable i = 0 as character
         while i <= MAX_LATIN1 {
             if is(digit, i) != is_digit(i) {
-                t.common.errorf("IsDigit(U+%04X) disagrees with Is(Digit)", i)
+                t.errorf("IsDigit(U+%04X) disagrees with Is(Digit)", i)
             }
             i += 1
         }

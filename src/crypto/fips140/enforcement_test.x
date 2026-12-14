@@ -11,10 +11,10 @@ import crypto.internal.cryptotest
 import testing
 
 function expect_allowed(mutable t: &testing::T, why: string, expected: boolean) {
-    t.common.helper()
+    t.helper()
     let result = is_allowed()
     if result != expected {
-        t.common.fatalf("%v: expected: %v, got: %v", why, expected, result)
+        t.fatalf("%v: expected: %v, got: %v", why, expected, result)
     }
 }
 
@@ -55,14 +55,14 @@ export function test_without_enforcement(mutable t: &testing::T) {
         })
         let mutable allowed = ch.receive()
         if not allowed {
-            t.common.fatal("goroutine didn't inherit enforcement bypass")
+            t.fatal("goroutine didn't inherit enforcement bypass")
         }
         concurrently { function() {
             ch.send(is_allowed())
         }() }
         allowed = ch.receive()
         if allowed {
-            t.common.fatal("goroutine inherited bypass after WithoutEnforcement return")
+            t.fatal("goroutine inherited bypass after WithoutEnforcement return")
         }
     })
 }

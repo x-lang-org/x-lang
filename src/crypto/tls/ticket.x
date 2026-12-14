@@ -229,7 +229,7 @@ function (mutable c: &Conn).session_state() -> &SessionState {
     return &SessionState {
         version: c.vers,
         cipher_suite: c.cipher_suite,
-        created_at: c.config.time().unix() as uint64,
+        created_at: c.config.time_inner().unix() as uint64,
         alpn_protocol: c.client_protocol,
         peer_certificates: c.peer_certificates,
         ocsp_response: c.ocsp_response_field,
@@ -262,7 +262,7 @@ function (mutable c: &Config).encrypt_ticket_inner(state: [byte], ticket_keys: [
     let authenticated = encrypted[..<encrypted.length() - sha256::SIZE]
     let mac_bytes = encrypted[encrypted.length() - sha256::SIZE..]
     {
-        let (_, err) = io::read_full(c.rand(), iv)
+        let (_, err) = io::read_full(c.rand_inner(), iv)
         if err != nil {
             return (nil, err)
         }

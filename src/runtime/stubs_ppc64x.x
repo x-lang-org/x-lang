@@ -14,7 +14,7 @@ import unsafe
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
-//go:linkname load_g
+//go:linkname load_g runtime.load_g
 extern function load_g()
 
 extern function save_g()
@@ -27,10 +27,10 @@ extern function asmcgocall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
 // Used by reflectcall and the reflect package.
 // Spills/loads arguments in registers to/from an internal/abi.RegArgs
 // respectively. Does not follow the Go ABI.
-//go:linknamestd spillArgs
+//go:linknamestd spill_args runtime.spillArgs
 extern function spill_args()
 
-//go:linknamestd unspillArgs
+//go:linknamestd unspill_args runtime.unspillArgs
 extern function unspill_args()
 
 // getfp returns the frame pointer register of its caller or 0 if not implemented.

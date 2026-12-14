@@ -81,16 +81,16 @@ export function test_scalar_aliasing(mutable t: &testing::T) {
     }
     for (name, f) in {
         "Negate": function(v: Scalar, x: Scalar) -> boolean {
-            return check_aliasing_one_arg(&Scalar::negate, v, x)
+            return check_aliasing_one_arg((&Scalar)::negate, v, x)
         },
         "Multiply": function(v: Scalar, x: Scalar, y: Scalar) -> boolean {
-            return check_aliasing_two_args(&Scalar::multiply, v, x, y)
+            return check_aliasing_two_args((&Scalar)::multiply, v, x, y)
         },
         "Add": function(v: Scalar, x: Scalar, y: Scalar) -> boolean {
-            return check_aliasing_two_args(&Scalar::add, v, x, y)
+            return check_aliasing_two_args((&Scalar)::add, v, x, y)
         },
         "Subtract": function(v: Scalar, x: Scalar, y: Scalar) -> boolean {
-            return check_aliasing_two_args(&Scalar::subtract, v, x, y)
+            return check_aliasing_two_args((&Scalar)::subtract, v, x, y)
         },
         "MultiplyAdd1": function(v: Scalar, x: Scalar, y: Scalar, mutable fixed: Scalar) -> boolean {
             return check_aliasing_two_args(function(mutable v: &Scalar, x: &Scalar, y: &Scalar) -> &Scalar {
@@ -110,7 +110,7 @@ export function test_scalar_aliasing(mutable t: &testing::T) {
     } {
         let err = quick::check(f, quick_check_config(32))
         if err != nil {
-            t.common.errorf("%v: %v", name, err)
+            t.errorf("%v: %v", name, err)
         }
     }
 }

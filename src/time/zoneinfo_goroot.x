@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/time/zoneinfo_goroot.go
 module time
 
+import unsafe as _
+
+//go:linkname goroot_zone_source time.gorootZoneSource
 function goroot_zone_source(goroot: string) -> (string, boolean) {
     if goroot == "" {
         return ("", false)

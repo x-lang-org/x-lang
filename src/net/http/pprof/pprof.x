@@ -77,7 +77,7 @@ import context
 import fmt
 import html
 import internal.godebug
-import internal.profile
+import internal.profile as profile_pkg
 import io
 import log
 import net.http
@@ -85,7 +85,7 @@ import net.url
 import os
 import runtime
 import runtime.pprof
-import runtime.trace
+import runtime.trace as trace_pkg
 import slices
 import strconv
 import strings
@@ -174,14 +174,14 @@ export function trace(w: http::ResponseWriter, mutable r: &http::Request) {
     w.header().set("Content-Type", "application/octet-stream")
     w.header().set("Content-Disposition", "attachment; filename=\"trace\"")
     {
-        let err = trace::start(w)
+        let err = trace_pkg::start(w)
         if err != nil {
             serve_error(w, http::STATUS_INTERNAL_SERVER_ERROR, fmt::sprintf("Could not enable tracing: %s", err))
             return
         }
     }
     sleep(r, (sec * (time::SECOND as float)) as time::Duration)
-    trace::stop()
+    trace_pkg::stop()
 }
 
 // symbol looks up the program counters listed in the request,
@@ -272,7 +272,7 @@ function (name: Handler).serve_delta_profile(w: http::ResponseWriter, mutable r:
         serve_error(w, http::STATUS_BAD_REQUEST, "seconds and debug params are incompatible")
         return
     }
-    let mutable p0: &profile::Profile = nil
+    let mutable p0: &profile_pkg::Profile = nil
     (p0, err) = collect_profile(p)
     if err != nil {
         serve_error(w, http::STATUS_INTERNAL_SERVER_ERROR, "failed to collect profile")
@@ -293,7 +293,7 @@ function (name: Handler).serve_delta_profile(w: http::ResponseWriter, mutable r:
         t.c.receive() => {
         }
     }
-    let mutable p1: &profile::Profile = nil
+    let mutable p1: &profile_pkg::Profile = nil
     (p1, err) = collect_profile(p)
     if err != nil {
         serve_error(w, http::STATUS_INTERNAL_SERVER_ERROR, "failed to collect profile")
@@ -302,7 +302,7 @@ function (name: Handler).serve_delta_profile(w: http::ResponseWriter, mutable r:
     let ts = p1.time_nanos
     let dur = p1.time_nanos - p0.time_nanos
     p0.scale(-1)
-    (p1, err) = profile::merge([p0, p1])
+    (p1, err) = profile_pkg::merge([p0, p1])
     if err != nil {
         serve_error(w, http::STATUS_INTERNAL_SERVER_ERROR, "failed to compute delta")
         return
@@ -314,7 +314,7 @@ function (name: Handler).serve_delta_profile(w: http::ResponseWriter, mutable r:
     p1.write(w)
 }
 
-function collect_profile(mutable p: &pprof::Profile) -> (&profile::Profile, Error) {
+function collect_profile(mutable p: &pprof::Profile) -> (&profile_pkg::Profile, Error) {
     let mutable buf = bytes::Buffer {}
     {
         let err = p.write_to(&buf, 0)
@@ -323,7 +323,7 @@ function collect_profile(mutable p: &pprof::Profile) -> (&profile::Profile, Erro
         }
     }
     let ts = time::now().unix_nano()
-    let (mutable p0, err) = profile::parse(&buf)
+    let (mutable p0, err) = profile_pkg::parse(&buf)
     if err != nil {
         return (nil, err)
     }

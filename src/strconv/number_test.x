@@ -34,18 +34,18 @@ export function test_parse_bool(mutable t: &testing::T) {
         let (b, e) = parse_bool(test.in)
         if test.err != nil {
             if e == nil {
-                t.common.errorf("ParseBool(%s) = nil; want %s", test.in, test.err)
+                t.errorf("ParseBool(%s) = nil; want %s", test.in, test.err)
             } else {
                 if (assert_as<&NumError>(e)).err != test.err {
-                    t.common.errorf("ParseBool(%s) = %s; want %s", test.in, e, test.err)
+                    t.errorf("ParseBool(%s) = %s; want %s", test.in, e, test.err)
                 }
             }
         } else {
             if e != nil {
-                t.common.errorf("ParseBool(%s) = %s; want nil", test.in, e)
+                t.errorf("ParseBool(%s) = %s; want nil", test.in, e)
             }
             if b != test.out {
-                t.common.errorf("ParseBool(%s) = %t; want %t", test.in, b, test.out)
+                t.errorf("ParseBool(%s) = %t; want %t", test.in, b, test.out)
             }
         }
     }
@@ -58,7 +58,7 @@ export function test_format_bool(mutable t: &testing::T) {
         {
             let f = format_bool(b)
             if f != s {
-                t.common.errorf("FormatBool(%v) = %q; want %q", b, f, s)
+                t.errorf("FormatBool(%v) = %q; want %q", b, f, s)
             }
         }
     }
@@ -76,7 +76,7 @@ export function test_append_bool(mutable t: &testing::T) {
     for test in append_bool_tests {
         let b = append_bool(test.in, test.b)
         if not bytes::equal(b, test.out) {
-            t.common.errorf("AppendBool(%q, %v) = %q; want %q", test.in, test.b, b, test.out)
+            t.errorf("AppendBool(%q, %v) = %q; want %q", test.in, test.b, b, test.out)
         }
     }
 }
@@ -235,19 +235,19 @@ export function test_parse_complex(mutable t: &testing::T) {
         }
         let (got, err) = parse_complex(test.in, 128)
         if not reflect::deep_equal(err, test.err) {
-            t.common.fatalf("ParseComplex(%q, 128) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
+            t.fatalf("ParseComplex(%q, 128) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
         }
         if not (cmplx::is_nan(test.out) and cmplx::is_nan(got)) and got != test.out {
-            t.common.fatalf("ParseComplex(%q, 128) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
+            t.fatalf("ParseComplex(%q, 128) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
         }
         if test.out as complex32 as complex64 == test.out {
             let (got, err) = parse_complex(test.in, 64)
             if not reflect::deep_equal(err, test.err) {
-                t.common.fatalf("ParseComplex(%q, 64) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
+                t.fatalf("ParseComplex(%q, 64) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
             }
             let got64 = got as complex32
             if got64 as complex64 != test.out {
-                t.common.fatalf("ParseComplex(%q, 64) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
+                t.fatalf("ParseComplex(%q, 64) = %v, %v; want %v, %v", test.in, got, err, test.out, test.err)
             }
         }
     }
@@ -260,10 +260,10 @@ export function test_parse_complex_incorrect_bit_size(mutable t: &testing::T) {
     for bit_size in [0, 10, 100, 256] {
         let (c, err) = parse_complex(S, bit_size)
         if err != nil {
-            t.common.fatalf("ParseComplex(%q, %d) gave error %s", S, bit_size, err)
+            t.fatalf("ParseComplex(%q, %d) gave error %s", S, bit_size, err)
         }
         if c != WANT {
-            t.common.fatalf("ParseComplex(%q, %d) = %g (expected %g)", S, bit_size, c, WANT)
+            t.fatalf("ParseComplex(%q, %d) = %g (expected %g)", S, bit_size, c, WANT)
         }
     }
 }
@@ -313,19 +313,19 @@ export function test_atof(mutable t: &testing::T) {
             let (out, err) = parse_float(test.in, 64)
             let outs = format_float(out, 'g', -1, 64)
             if outs != test.out or not reflect::deep_equal(err, test.err) {
-                t.common.errorf("ParseFloat(%v, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+                t.errorf("ParseFloat(%v, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
             }
             if out as float32 as float == out {
                 let (out, err) = parse_float(test.in, 32)
                 let out32 = out as float32
                 if out32 as float != out {
-                    t.common.errorf("ParseFloat(%v, 32) = %v, not a float32 (closest is %v)", test.in, out, out32 as float)
+                    t.errorf("ParseFloat(%v, 32) = %v, not a float32 (closest is %v)", test.in, out, out32 as float)
                     i += 1
                     continue
                 }
                 let outs = format_float(out32 as float, 'g', -1, 32)
                 if outs != test.out or not reflect::deep_equal(err, test.err) {
-                    t.common.errorf("ParseFloat(%v, 32) = %v, %v want %v, %v  # %v", test.in, out32, err, test.out, test.err, out)
+                    t.errorf("ParseFloat(%v, 32) = %v, %v want %v, %v  # %v", test.in, out32, err, test.out, test.err, out)
                 }
             }
             i += 1
@@ -492,7 +492,7 @@ export function test_parse_uint32(mutable t: &testing::T) {
         let test = &parse_uint32_tests[i]
         let (out, err) = parse_uint(test.in, 10, 32)
         if test.out as uint64 != out or not reflect::deep_equal(test.err, err) {
-            t.common.errorf("ParseUint(%q, 10, 32) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+            t.errorf("ParseUint(%q, 10, 32) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
         }
     }
 }
@@ -502,7 +502,7 @@ export function test_parse_uint64(mutable t: &testing::T) {
         let test = &parse_uint64_tests[i]
         let (out, err) = parse_uint(test.in, 10, 64)
         if test.out != out or not reflect::deep_equal(test.err, err) {
-            t.common.errorf("ParseUint(%q, 10, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+            t.errorf("ParseUint(%q, 10, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
         }
     }
 }
@@ -512,7 +512,7 @@ export function test_parse_uint64_base(mutable t: &testing::T) {
         let test = &parse_uint64_base_tests[i]
         let (out, err) = parse_uint(test.in, test.base, 64)
         if test.out != out or not reflect::deep_equal(test.err, err) {
-            t.common.errorf("ParseUint(%q, %v, 64) = %v, %v want %v, %v", test.in, test.base, out, err, test.out, test.err)
+            t.errorf("ParseUint(%q, %v, 64) = %v, %v want %v, %v", test.in, test.base, out, err, test.out, test.err)
         }
     }
 }
@@ -522,7 +522,7 @@ export function test_parse_int32(mutable t: &testing::T) {
         let test = &parse_int32_tests[i]
         let (out, err) = parse_int(test.in, 10, 32)
         if test.out as int64 != out or not reflect::deep_equal(test.err, err) {
-            t.common.errorf("ParseInt(%q, 10 ,32) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+            t.errorf("ParseInt(%q, 10 ,32) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
         }
     }
 }
@@ -532,7 +532,7 @@ export function test_parse_int64(mutable t: &testing::T) {
         let test = &parse_int64_tests[i]
         let (out, err) = parse_int(test.in, 10, 64)
         if test.out != out or not reflect::deep_equal(test.err, err) {
-            t.common.errorf("ParseInt(%q, 10, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+            t.errorf("ParseInt(%q, 10, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
         }
     }
 }
@@ -542,7 +542,7 @@ export function test_parse_int64_base(mutable t: &testing::T) {
         let test = &parse_int64_base_tests[i]
         let (out, err) = parse_int(test.in, test.base, 64)
         if test.out != out or not reflect::deep_equal(test.err, err) {
-            t.common.errorf("ParseInt(%q, %v, 64) = %v, %v want %v, %v", test.in, test.base, out, err, test.out, test.err)
+            t.errorf("ParseInt(%q, %v, 64) = %v, %v want %v, %v", test.in, test.base, out, err, test.out, test.err)
         }
     }
 }
@@ -554,7 +554,7 @@ export function test_parse_uint(mutable t: &testing::T) {
                 let test = &parse_uint32_tests[i]
                 let (out, err) = parse_uint(test.in, 10, 0)
                 if test.out as uint64 != out or not reflect::deep_equal(test.err, err) {
-                    t.common.errorf("ParseUint(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+                    t.errorf("ParseUint(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
                 }
             }
         }
@@ -563,7 +563,7 @@ export function test_parse_uint(mutable t: &testing::T) {
                 let test = &parse_uint64_tests[i]
                 let (out, err) = parse_uint(test.in, 10, 0)
                 if test.out != out or not reflect::deep_equal(test.err, err) {
-                    t.common.errorf("ParseUint(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+                    t.errorf("ParseUint(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
                 }
             }
         }
@@ -577,7 +577,7 @@ export function test_parse_int(mutable t: &testing::T) {
                 let test = &parse_int32_tests[i]
                 let (out, err) = parse_int(test.in, 10, 0)
                 if test.out as int64 != out or not reflect::deep_equal(test.err, err) {
-                    t.common.errorf("ParseInt(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+                    t.errorf("ParseInt(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
                 }
             }
         }
@@ -586,7 +586,7 @@ export function test_parse_int(mutable t: &testing::T) {
                 let test = &parse_int64_tests[i]
                 let (out, err) = parse_int(test.in, 10, 0)
                 if test.out != out or not reflect::deep_equal(test.err, err) {
-                    t.common.errorf("ParseInt(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+                    t.errorf("ParseInt(%q, 10, 0) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
                 }
             }
         }
@@ -604,7 +604,7 @@ export function test_atoi(mutable t: &testing::T) {
                     test_err = &NumError { func: "Atoi", num: test.in, err: (assert_as<&NumError>(test.err)).err }
                 }
                 if test.out as integer != out or not reflect::deep_equal(test_err, err) {
-                    t.common.errorf("Atoi(%q) = %v, %v want %v, %v", test.in, out, err, test.out, test_err)
+                    t.errorf("Atoi(%q) = %v, %v want %v, %v", test.in, out, err, test.out, test_err)
                 }
             }
         }
@@ -617,7 +617,7 @@ export function test_atoi(mutable t: &testing::T) {
                     test_err = &NumError { func: "Atoi", num: test.in, err: (assert_as<&NumError>(test.err)).err }
                 }
                 if test.out != out as int64 or not reflect::deep_equal(test_err, err) {
-                    t.common.errorf("Atoi(%q) = %v, %v want %v, %v", test.in, out, err, test.out, test_err)
+                    t.errorf("Atoi(%q) = %v, %v want %v, %v", test.in, out, err, test.out, test_err)
                 }
             }
         }
@@ -668,7 +668,7 @@ export function test_parse_int_bit_size(mutable t: &testing::T) {
         let test_err = test.err_stub("ParseInt", test.arg)
         let (_, err) = parse_int("0", 0, test.arg)
         if not equal_error(test_err, err) {
-            t.common.errorf("ParseInt(\"0\", 0, %v) = 0, %v want 0, %v", test.arg, err, test_err)
+            t.errorf("ParseInt(\"0\", 0, %v) = 0, %v want 0, %v", test.arg, err, test_err)
         }
     }
 }
@@ -679,7 +679,7 @@ export function test_parse_uint_bit_size(mutable t: &testing::T) {
         let test_err = test.err_stub("ParseUint", test.arg)
         let (_, err) = parse_uint("0", 0, test.arg)
         if not equal_error(test_err, err) {
-            t.common.errorf("ParseUint(\"0\", 0, %v) = 0, %v want 0, %v", test.arg, err, test_err)
+            t.errorf("ParseUint(\"0\", 0, %v) = 0, %v want 0, %v", test.arg, err, test_err)
         }
     }
 }
@@ -690,7 +690,7 @@ export function test_parse_int_base(mutable t: &testing::T) {
         let test_err = test.err_stub("ParseInt", test.arg)
         let (_, err) = parse_int("0", test.arg, 0)
         if not equal_error(test_err, err) {
-            t.common.errorf("ParseInt(\"0\", %v, 0) = 0, %v want 0, %v", test.arg, err, test_err)
+            t.errorf("ParseInt(\"0\", %v, 0) = 0, %v want 0, %v", test.arg, err, test_err)
         }
     }
 }
@@ -701,7 +701,7 @@ export function test_parse_uint_base(mutable t: &testing::T) {
         let test_err = test.err_stub("ParseUint", test.arg)
         let (_, err) = parse_uint("0", test.arg, 0)
         if not equal_error(test_err, err) {
-            t.common.errorf("ParseUint(\"0\", %v, 0) = 0, %v want 0, %v", test.arg, err, test_err)
+            t.errorf("ParseUint(\"0\", %v, 0) = 0, %v want 0, %v", test.arg, err, test_err)
         }
     }
 }
@@ -712,7 +712,7 @@ export function test_num_error(mutable t: &testing::T) {
         {
             let got = err.error()
             if got != test.want {
-                t.common.errorf("(&NumError{\"ParseFloat\", %q, \"failed\"}).Error() = %v, want %v", test.num, got, test.want)
+                t.errorf("(&NumError{\"ParseFloat\", %q, \"failed\"}).Error() = %v, want %v", test.num, got, test.want)
             }
         }
     }
@@ -721,7 +721,7 @@ export function test_num_error(mutable t: &testing::T) {
 export function test_num_error_unwrap(mutable t: &testing::T) {
     let err = &NumError { err: err_syntax }
     if not errors::is(err, err_syntax) {
-        t.common.error("errors.Is failed, wanted success")
+        t.error("errors.Is failed, wanted success")
     }
 }
 
@@ -784,7 +784,7 @@ export function test_format_complex(mutable t: &testing::T) {
     for test in tests {
         let out = format_complex(test.c, test.fmt, test.prec, test.bit_size)
         if out != test.out {
-            t.common.fatalf("FormatComplex(%v, %q, %d, %d) = %q; want %q", test.c, test.fmt, test.prec, test.bit_size, out, test.out)
+            t.fatalf("FormatComplex(%v, %q, %d, %d) = %q; want %q", test.c, test.fmt, test.prec, test.bit_size, out, test.out)
         }
     }
 }
@@ -794,7 +794,7 @@ export function test_format_complex_invalid_bit_size(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatalf("expected panic due to invalid bitSize")
+                t.fatalf("expected panic due to invalid bitSize")
             }
         }
     }()
@@ -820,26 +820,26 @@ export function test_itoa(mutable t: &testing::T) {
     for test in itob64tests {
         let s = format_int(test.in, test.base)
         if s != test.out {
-            t.common.errorf("FormatInt(%v, %v) = %v want %v", test.in, test.base, s, test.out)
+            t.errorf("FormatInt(%v, %v) = %v want %v", test.in, test.base, s, test.out)
         }
         let x = append_int("abc" as [byte], test.in, test.base)
         if x as string != "abc" + test.out {
-            t.common.errorf("AppendInt(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
+            t.errorf("AppendInt(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
         }
         if test.in >= 0 {
             let s = format_uint(test.in as uint64, test.base)
             if s != test.out {
-                t.common.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
+                t.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
             }
             let x = append_uint(nil, test.in as uint64, test.base)
             if x as string != test.out {
-                t.common.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in as uint64, test.base, x, test.out)
+                t.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in as uint64, test.base, x, test.out)
             }
         }
         if test.base == 10 and test.in as integer as int64 == test.in {
             let s = itoa(test.in as integer)
             if s != test.out {
-                t.common.errorf("Itoa(%v) = %v want %v", test.in, s, test.out)
+                t.errorf("Itoa(%v) = %v want %v", test.in, s, test.out)
             }
         }
     }
@@ -847,7 +847,7 @@ export function test_itoa(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatalf("expected panic due to illegal base")
+                t.fatalf("expected panic due to illegal base")
             }
         }
     }()
@@ -873,11 +873,11 @@ export function test_uitoa(mutable t: &testing::T) {
     for test in uitob64tests {
         let s = format_uint(test.in, test.base)
         if s != test.out {
-            t.common.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
+            t.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
         }
         let x = append_uint("abc" as [byte], test.in, test.base)
         if x as string != "abc" + test.out {
-            t.common.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
+            t.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
         }
     }
 }
@@ -909,7 +909,7 @@ export function test_format_uint_varlen(mutable t: &testing::T) {
     for test in varlen_uints {
         let s = format_uint(test.in, 10)
         if s != test.out {
-            t.common.errorf("FormatUint(%v, 10) = %v want %v", test.in, s, test.out)
+            t.errorf("FormatUint(%v, 10) = %v want %v", test.in, s, test.out)
         }
     }
 }

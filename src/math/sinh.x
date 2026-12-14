@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/sinh.go
 module math
 
+import unsafe as _
+
+//go:linkname sinh math.Sinh
 // sinh returns the hyperbolic sine of x.
 // Special cases are:
 // Sinh(±0) = ±0
@@ -17,6 +20,7 @@ export function sinh(x: float) -> float {
     return sinh_inner(x)
 }
 
+//go:linkname sinh_inner math.sinh
 function sinh_inner(mutable x: float) -> float {
     const P0 = -0.6307673640497716991184787251e+6
     const P1 = -0.8991272022039509355398013511e+5
@@ -51,6 +55,7 @@ function sinh_inner(mutable x: float) -> float {
     return temp
 }
 
+//go:linkname cosh math.Cosh
 // cosh returns the hyperbolic cosine of x.
 // Special cases are:
 // Cosh(±0) = 1
@@ -63,6 +68,7 @@ export function cosh(x: float) -> float {
     return cosh_inner(x)
 }
 
+//go:linkname cosh_inner math.cosh
 function cosh_inner(mutable x: float) -> float {
     x = abs(x)
     if x > 21 {

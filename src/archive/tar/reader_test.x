@@ -24,79 +24,431 @@ import testing
 import time
 
 export function test_reader(mutable t: &testing::T) {
-    let vectors: [struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error }] = [struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu.tar", headers: [&Header { "small.txt", 0o640, 73025, 5000, 5, time::unix(1244428340, 0), '0', "dsymonds", "eng", FORMAT_GNU }, &Header { "small2.txt", 0o640, 73025, 5000, 11, time::unix(1244436044, 0), '0', "dsymonds", "eng", FORMAT_GNU }], chksums: ["6cbd88fc", "ddac04b3"] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/sparse-formats.tar", headers: [&Header { "sparse-gnu", 420, 1000, 1000, 200, time::unix(1392395740, 0), 0x53, "", "david", "david", 0, 0, FORMAT_GNU }, &Header { "sparse-posix-0.0", 420, 1000, 1000, 200, time::unix(1392342187, 0), 0x30, "", "david", "david", 0, 0, {
-        "GNU.sparse.size": "200",
-        "GNU.sparse.numblocks": "95",
-        "GNU.sparse.map": "1,1,3,1,5,1,7,1,9,1,11,1,13,1,15,1,17,1,19,1,21,1,23,1,25,1,27,1,29,1,31,1,33,1,35,1,37,1,39,1,41,1,43,1,45,1,47,1,49,1,51,1,53,1,55,1,57,1,59,1,61,1,63,1,65,1,67,1,69,1,71,1,73,1,75,1,77,1,79,1,81,1,83,1,85,1,87,1,89,1,91,1,93,1,95,1,97,1,99,1,101,1,103,1,105,1,107,1,109,1,111,1,113,1,115,1,117,1,119,1,121,1,123,1,125,1,127,1,129,1,131,1,133,1,135,1,137,1,139,1,141,1,143,1,145,1,147,1,149,1,151,1,153,1,155,1,157,1,159,1,161,1,163,1,165,1,167,1,169,1,171,1,173,1,175,1,177,1,179,1,181,1,183,1,185,1,187,1,189,1",
-    }, FORMAT_PAX }, &Header { "sparse-posix-0.1", 420, 1000, 1000, 200, time::unix(1392340456, 0), 0x30, "", "david", "david", 0, 0, {
-        "GNU.sparse.size": "200",
-        "GNU.sparse.numblocks": "95",
-        "GNU.sparse.map": "1,1,3,1,5,1,7,1,9,1,11,1,13,1,15,1,17,1,19,1,21,1,23,1,25,1,27,1,29,1,31,1,33,1,35,1,37,1,39,1,41,1,43,1,45,1,47,1,49,1,51,1,53,1,55,1,57,1,59,1,61,1,63,1,65,1,67,1,69,1,71,1,73,1,75,1,77,1,79,1,81,1,83,1,85,1,87,1,89,1,91,1,93,1,95,1,97,1,99,1,101,1,103,1,105,1,107,1,109,1,111,1,113,1,115,1,117,1,119,1,121,1,123,1,125,1,127,1,129,1,131,1,133,1,135,1,137,1,139,1,141,1,143,1,145,1,147,1,149,1,151,1,153,1,155,1,157,1,159,1,161,1,163,1,165,1,167,1,169,1,171,1,173,1,175,1,177,1,179,1,181,1,183,1,185,1,187,1,189,1",
-        "GNU.sparse.name": "sparse-posix-0.1",
-    }, FORMAT_PAX }, &Header { "sparse-posix-1.0", 420, 1000, 1000, 200, time::unix(1392337404, 0), 0x30, "", "david", "david", 0, 0, {
-        "GNU.sparse.major": "1",
-        "GNU.sparse.minor": "0",
-        "GNU.sparse.realsize": "200",
-        "GNU.sparse.name": "sparse-posix-1.0",
-    }, FORMAT_PAX }, &Header { "end", 420, 1000, 1000, 4, time::unix(1392398319, 0), 0x30, "", "david", "david", 0, 0, FORMAT_GNU }], chksums: ["5375e1d2", "5375e1d2", "5375e1d2", "5375e1d2", "8eb179ba"] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/star.tar", headers: [&Header { "small.txt", 0o640, 73025, 5000, 5, time::unix(1244592783, 0), '0', "dsymonds", "eng", time::unix(1244592783, 0), time::unix(1244592783, 0) }, &Header { "small2.txt", 0o640, 73025, 5000, 11, time::unix(1244592783, 0), '0', "dsymonds", "eng", time::unix(1244592783, 0), time::unix(1244592783, 0) }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/v7.tar", headers: [&Header { "small.txt", 0o444, 73025, 5000, 5, time::unix(1244593104, 0), '0' }, &Header { "small2.txt", 0o444, 73025, 5000, 11, time::unix(1244593104, 0), '0' }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax.tar", headers: [&Header { "a/123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100", 0o664, 1000, 1000, "shane", "shane", 7, time::unix(1350244992, 23960108), time::unix(1350244992, 23960108), time::unix(1350244992, 23960108), TYPE_REG, {
-        "path": "a/123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100",
-        "mtime": "1350244992.023960108",
-        "atime": "1350244992.023960108",
-        "ctime": "1350244992.023960108",
-    }, FORMAT_PAX }, &Header { "a/b", 0o777, 1000, 1000, "shane", "shane", 0, time::unix(1350266320, 910238425), time::unix(1350266320, 910238425), time::unix(1350266320, 910238425), TYPE_SYMLINK, "123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100", {
-        "linkpath": "123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100",
-        "mtime": "1350266320.910238425",
-        "atime": "1350266320.910238425",
-        "ctime": "1350266320.910238425",
-    }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-bad-hdr-file.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-bad-hdr-large.tar.bz2", err: err_field_too_long }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-bad-mtime-file.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-pos-size-file.tar", headers: [&Header { "foo", 0o640, 319973, 5000, 999, time::unix(1442282516, 0), '0', "joetsai", "eng", { "size": "000000000000000000000999" }, FORMAT_PAX }], chksums: ["5fd7e86a"] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-records.tar", headers: [&Header { TYPE_REG, "file", strings::repeat("long", 10), time::unix(0, 0), { "GOLANG.pkg": "tar", "comment": "Hello, 世界", "uname": strings::repeat("long", 10) }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-global-records.tar", headers: [
-        &Header { TYPE_X_GLOBAL_HEADER, "global1", { "path": "global1", "mtime": "1500000000.0" }, FORMAT_PAX },
-        &Header { TYPE_REG, "file1", time::unix(0, 0), FORMAT_USTAR },
-        &Header { TYPE_REG, "file2", { "path": "file2" }, time::unix(0, 0), FORMAT_PAX },
-        &Header { TYPE_X_GLOBAL_HEADER, "GlobalHead.0.0", { "path": "" }, FORMAT_PAX },
-        &Header { TYPE_REG, "file3", time::unix(0, 0), FORMAT_USTAR },
-        &Header { TYPE_REG, "file4", time::unix(1400000000, 0), { "mtime": "1400000000" }, FORMAT_PAX }
-    ] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/nil-uid.tar", headers: [&Header { "P1050238.JPG.log", 0o664, 0, 0, 14, time::unix(1365454838, 0), TYPE_REG, "", "eyefi", "eyefi", 0, 0, FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/xattrs.tar", headers: [&Header { "small.txt", 0o644, 1000, 10, 5, time::unix(1386065770, 448252320), '0', "alex", "wheel", time::unix(1389782991, 419875220), time::unix(1389782956, 794414986), {
-        "user.key": "value",
-        "user.key2": "value2",
-        "security.selinux": "unconfined_u:object_r:default_t:s0\x00",
-    }, {
-        "mtime": "1386065770.44825232",
-        "atime": "1389782991.41987522",
-        "ctime": "1389782956.794414986",
-        "SCHILY.xattr.user.key": "value",
-        "SCHILY.xattr.user.key2": "value2",
-        "SCHILY.xattr.security.selinux": "unconfined_u:object_r:default_t:s0\x00",
-    }, FORMAT_PAX }, &Header { "small2.txt", 0o644, 1000, 10, 11, time::unix(1386065770, 449252304), '0', "alex", "wheel", time::unix(1389782991, 419875220), time::unix(1386065770, 449252304), { "security.selinux": "unconfined_u:object_r:default_t:s0\x00" }, {
-        "mtime": "1386065770.449252304",
-        "atime": "1389782991.41987522",
-        "ctime": "1386065770.449252304",
-        "SCHILY.xattr.security.selinux": "unconfined_u:object_r:default_t:s0\x00",
-    }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-multi-hdrs.tar", headers: [&Header { "GNU2/GNU2/long-path-name", "GNU4/GNU4/long-linkpath-name", time::unix(0, 0), '2', FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-incremental.tar", headers: [&Header { "test2/", 16877, 1000, 1000, 14, time::unix(1441973427, 0), 'D', "rawr", "dsnet", time::unix(1441974501, 0), time::unix(1441973436, 0), FORMAT_GNU }, &Header { "test2/foo", 33188, 1000, 1000, 64, time::unix(1441973363, 0), '0', "rawr", "dsnet", time::unix(1441974501, 0), time::unix(1441973436, 0), FORMAT_GNU }, &Header { "test2/sparse", 33188, 1000, 1000, 536870912, time::unix(1441973427, 0), 'S', "rawr", "dsnet", time::unix(1441991948, 0), time::unix(1441973436, 0), FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-multi-hdrs.tar", headers: [&Header { "bar", "PAX4/PAX4/long-linkpath-name", time::unix(0, 0), '2', { "linkpath": "PAX4/PAX4/long-linkpath-name" }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-long-nul.tar", headers: [&Header { "0123456789", 0o644, 1000, 1000, time::unix(1486082191, 0), '0', "rawr", "dsnet", FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-utf8.tar", headers: [&Header { "☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹", 0o644, 1000, 1000, time::unix(0, 0), '0', "☺", "⚹", FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-not-utf8.tar", headers: [&Header { "hi\x80\x81\x82\x83bye", 0o644, 1000, 1000, time::unix(0, 0), '0', "rawr", "dsnet", FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nul-xattrs.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nul-path.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/neg-size.tar.base64", obscured: true, err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/issue10968.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/issue11169.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/issue12435.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/invalid-go17.tar", headers: [&Header { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/foo", 0o10000000, time::unix(0, 0), '0' }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/ustar-file-devs.tar", headers: [&Header { "file", 0o644, '0', time::unix(0, 0), 1, 1, FORMAT_USTAR }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-nil-sparse-data.tar", headers: [&Header { "sparse.db", TYPE_GNU_SPARSE, 1000, time::unix(0, 0), FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-nil-sparse-hole.tar", headers: [&Header { "sparse.db", TYPE_GNU_SPARSE, 1000, time::unix(0, 0), FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nil-sparse-data.tar", headers: [&Header { "sparse.db", TYPE_REG, 1000, time::unix(0, 0), {
-        "size": "1512",
-        "GNU.sparse.major": "1",
-        "GNU.sparse.minor": "0",
-        "GNU.sparse.realsize": "1000",
-        "GNU.sparse.name": "sparse.db",
-    }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nil-sparse-hole.tar", headers: [&Header { "sparse.db", TYPE_REG, 1000, time::unix(0, 0), {
-        "size": "512",
-        "GNU.sparse.major": "1",
-        "GNU.sparse.minor": "0",
-        "GNU.sparse.realsize": "1000",
-        "GNU.sparse.name": "sparse.db",
-    }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/trailing-slash.tar", headers: [&Header { TYPE_DIR, strings::repeat("123456789/", 30), time::unix(0, 0), { "path": strings::repeat("123456789/", 30) }, FORMAT_PAX }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-sparse-many-zeros.tar.bz2", err: err_sparse_too_long }]
+    let vectors: [struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error }] = [struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu.tar", headers: [&Header {
+        name: "small.txt",
+        mode: 0o640,
+        uid: 73025,
+        gid: 5000,
+        size: 5,
+        mod_time: time::unix(1244428340, 0),
+        typeflag: '0',
+        uname: "dsymonds",
+        gname: "eng",
+        format: FORMAT_GNU,
+    }, &Header {
+        name: "small2.txt",
+        mode: 0o640,
+        uid: 73025,
+        gid: 5000,
+        size: 11,
+        mod_time: time::unix(1244436044, 0),
+        typeflag: '0',
+        uname: "dsymonds",
+        gname: "eng",
+        format: FORMAT_GNU,
+    }], chksums: ["6cbd88fc", "ddac04b3"] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/sparse-formats.tar", headers: [&Header {
+        name: "sparse-gnu",
+        mode: 420,
+        uid: 1000,
+        gid: 1000,
+        size: 200,
+        mod_time: time::unix(1392395740, 0),
+        typeflag: 0x53,
+        linkname: "",
+        uname: "david",
+        gname: "david",
+        devmajor: 0,
+        devminor: 0,
+        format: FORMAT_GNU,
+    }, &Header {
+        name: "sparse-posix-0.0",
+        mode: 420,
+        uid: 1000,
+        gid: 1000,
+        size: 200,
+        mod_time: time::unix(1392342187, 0),
+        typeflag: 0x30,
+        linkname: "",
+        uname: "david",
+        gname: "david",
+        devmajor: 0,
+        devminor: 0,
+        pax_records: {
+            "GNU.sparse.size": "200",
+            "GNU.sparse.numblocks": "95",
+            "GNU.sparse.map": "1,1,3,1,5,1,7,1,9,1,11,1,13,1,15,1,17,1,19,1,21,1,23,1,25,1,27,1,29,1,31,1,33,1,35,1,37,1,39,1,41,1,43,1,45,1,47,1,49,1,51,1,53,1,55,1,57,1,59,1,61,1,63,1,65,1,67,1,69,1,71,1,73,1,75,1,77,1,79,1,81,1,83,1,85,1,87,1,89,1,91,1,93,1,95,1,97,1,99,1,101,1,103,1,105,1,107,1,109,1,111,1,113,1,115,1,117,1,119,1,121,1,123,1,125,1,127,1,129,1,131,1,133,1,135,1,137,1,139,1,141,1,143,1,145,1,147,1,149,1,151,1,153,1,155,1,157,1,159,1,161,1,163,1,165,1,167,1,169,1,171,1,173,1,175,1,177,1,179,1,181,1,183,1,185,1,187,1,189,1",
+        },
+        format: FORMAT_PAX,
+    }, &Header {
+        name: "sparse-posix-0.1",
+        mode: 420,
+        uid: 1000,
+        gid: 1000,
+        size: 200,
+        mod_time: time::unix(1392340456, 0),
+        typeflag: 0x30,
+        linkname: "",
+        uname: "david",
+        gname: "david",
+        devmajor: 0,
+        devminor: 0,
+        pax_records: {
+            "GNU.sparse.size": "200",
+            "GNU.sparse.numblocks": "95",
+            "GNU.sparse.map": "1,1,3,1,5,1,7,1,9,1,11,1,13,1,15,1,17,1,19,1,21,1,23,1,25,1,27,1,29,1,31,1,33,1,35,1,37,1,39,1,41,1,43,1,45,1,47,1,49,1,51,1,53,1,55,1,57,1,59,1,61,1,63,1,65,1,67,1,69,1,71,1,73,1,75,1,77,1,79,1,81,1,83,1,85,1,87,1,89,1,91,1,93,1,95,1,97,1,99,1,101,1,103,1,105,1,107,1,109,1,111,1,113,1,115,1,117,1,119,1,121,1,123,1,125,1,127,1,129,1,131,1,133,1,135,1,137,1,139,1,141,1,143,1,145,1,147,1,149,1,151,1,153,1,155,1,157,1,159,1,161,1,163,1,165,1,167,1,169,1,171,1,173,1,175,1,177,1,179,1,181,1,183,1,185,1,187,1,189,1",
+            "GNU.sparse.name": "sparse-posix-0.1",
+        },
+        format: FORMAT_PAX,
+    }, &Header {
+        name: "sparse-posix-1.0",
+        mode: 420,
+        uid: 1000,
+        gid: 1000,
+        size: 200,
+        mod_time: time::unix(1392337404, 0),
+        typeflag: 0x30,
+        linkname: "",
+        uname: "david",
+        gname: "david",
+        devmajor: 0,
+        devminor: 0,
+        pax_records: {
+            "GNU.sparse.major": "1",
+            "GNU.sparse.minor": "0",
+            "GNU.sparse.realsize": "200",
+            "GNU.sparse.name": "sparse-posix-1.0",
+        },
+        format: FORMAT_PAX,
+    }, &Header {
+        name: "end",
+        mode: 420,
+        uid: 1000,
+        gid: 1000,
+        size: 4,
+        mod_time: time::unix(1392398319, 0),
+        typeflag: 0x30,
+        linkname: "",
+        uname: "david",
+        gname: "david",
+        devmajor: 0,
+        devminor: 0,
+        format: FORMAT_GNU,
+    }], chksums: ["5375e1d2", "5375e1d2", "5375e1d2", "5375e1d2", "8eb179ba"] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/star.tar", headers: [&Header {
+        name: "small.txt",
+        mode: 0o640,
+        uid: 73025,
+        gid: 5000,
+        size: 5,
+        mod_time: time::unix(1244592783, 0),
+        typeflag: '0',
+        uname: "dsymonds",
+        gname: "eng",
+        access_time: time::unix(1244592783, 0),
+        change_time: time::unix(1244592783, 0),
+    }, &Header {
+        name: "small2.txt",
+        mode: 0o640,
+        uid: 73025,
+        gid: 5000,
+        size: 11,
+        mod_time: time::unix(1244592783, 0),
+        typeflag: '0',
+        uname: "dsymonds",
+        gname: "eng",
+        access_time: time::unix(1244592783, 0),
+        change_time: time::unix(1244592783, 0),
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/v7.tar", headers: [&Header {
+        name: "small.txt",
+        mode: 0o444,
+        uid: 73025,
+        gid: 5000,
+        size: 5,
+        mod_time: time::unix(1244593104, 0),
+        typeflag: '0',
+    }, &Header {
+        name: "small2.txt",
+        mode: 0o444,
+        uid: 73025,
+        gid: 5000,
+        size: 11,
+        mod_time: time::unix(1244593104, 0),
+        typeflag: '0',
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax.tar", headers: [&Header {
+        name: "a/123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100",
+        mode: 0o664,
+        uid: 1000,
+        gid: 1000,
+        uname: "shane",
+        gname: "shane",
+        size: 7,
+        mod_time: time::unix(1350244992, 23960108),
+        change_time: time::unix(1350244992, 23960108),
+        access_time: time::unix(1350244992, 23960108),
+        typeflag: TYPE_REG,
+        pax_records: {
+            "path": "a/123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100",
+            "mtime": "1350244992.023960108",
+            "atime": "1350244992.023960108",
+            "ctime": "1350244992.023960108",
+        },
+        format: FORMAT_PAX,
+    }, &Header {
+        name: "a/b",
+        mode: 0o777,
+        uid: 1000,
+        gid: 1000,
+        uname: "shane",
+        gname: "shane",
+        size: 0,
+        mod_time: time::unix(1350266320, 910238425),
+        change_time: time::unix(1350266320, 910238425),
+        access_time: time::unix(1350266320, 910238425),
+        typeflag: TYPE_SYMLINK,
+        linkname: "123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100",
+        pax_records: {
+            "linkpath": "123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100",
+            "mtime": "1350266320.910238425",
+            "atime": "1350266320.910238425",
+            "ctime": "1350266320.910238425",
+        },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-bad-hdr-file.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-bad-hdr-large.tar.bz2", err: err_field_too_long }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-bad-mtime-file.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-pos-size-file.tar", headers: [&Header {
+        name: "foo",
+        mode: 0o640,
+        uid: 319973,
+        gid: 5000,
+        size: 999,
+        mod_time: time::unix(1442282516, 0),
+        typeflag: '0',
+        uname: "joetsai",
+        gname: "eng",
+        pax_records: { "size": "000000000000000000000999" },
+        format: FORMAT_PAX,
+    }], chksums: ["5fd7e86a"] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-records.tar", headers: [&Header {
+        typeflag: TYPE_REG,
+        name: "file",
+        uname: strings::repeat("long", 10),
+        mod_time: time::unix(0, 0),
+        pax_records: { "GOLANG.pkg": "tar", "comment": "Hello, 世界", "uname": strings::repeat("long", 10) },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-global-records.tar", headers: [&Header {
+        typeflag: TYPE_X_GLOBAL_HEADER,
+        name: "global1",
+        pax_records: { "path": "global1", "mtime": "1500000000.0" },
+        format: FORMAT_PAX,
+    }, &Header { typeflag: TYPE_REG, name: "file1", mod_time: time::unix(0, 0), format: FORMAT_USTAR }, &Header {
+        typeflag: TYPE_REG,
+        name: "file2",
+        pax_records: { "path": "file2" },
+        mod_time: time::unix(0, 0),
+        format: FORMAT_PAX,
+    }, &Header { typeflag: TYPE_X_GLOBAL_HEADER, name: "GlobalHead.0.0", pax_records: { "path": "" }, format: FORMAT_PAX }, &Header { typeflag: TYPE_REG, name: "file3", mod_time: time::unix(0, 0), format: FORMAT_USTAR }, &Header {
+        typeflag: TYPE_REG,
+        name: "file4",
+        mod_time: time::unix(1400000000, 0),
+        pax_records: { "mtime": "1400000000" },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/nil-uid.tar", headers: [&Header {
+        name: "P1050238.JPG.log",
+        mode: 0o664,
+        uid: 0,
+        gid: 0,
+        size: 14,
+        mod_time: time::unix(1365454838, 0),
+        typeflag: TYPE_REG,
+        linkname: "",
+        uname: "eyefi",
+        gname: "eyefi",
+        devmajor: 0,
+        devminor: 0,
+        format: FORMAT_GNU,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/xattrs.tar", headers: [&Header {
+        name: "small.txt",
+        mode: 0o644,
+        uid: 1000,
+        gid: 10,
+        size: 5,
+        mod_time: time::unix(1386065770, 448252320),
+        typeflag: '0',
+        uname: "alex",
+        gname: "wheel",
+        access_time: time::unix(1389782991, 419875220),
+        change_time: time::unix(1389782956, 794414986),
+        xattrs: {
+            "user.key": "value",
+            "user.key2": "value2",
+            "security.selinux": "unconfined_u:object_r:default_t:s0\x00",
+        },
+        pax_records: {
+            "mtime": "1386065770.44825232",
+            "atime": "1389782991.41987522",
+            "ctime": "1389782956.794414986",
+            "SCHILY.xattr.user.key": "value",
+            "SCHILY.xattr.user.key2": "value2",
+            "SCHILY.xattr.security.selinux": "unconfined_u:object_r:default_t:s0\x00",
+        },
+        format: FORMAT_PAX,
+    }, &Header {
+        name: "small2.txt",
+        mode: 0o644,
+        uid: 1000,
+        gid: 10,
+        size: 11,
+        mod_time: time::unix(1386065770, 449252304),
+        typeflag: '0',
+        uname: "alex",
+        gname: "wheel",
+        access_time: time::unix(1389782991, 419875220),
+        change_time: time::unix(1386065770, 449252304),
+        xattrs: { "security.selinux": "unconfined_u:object_r:default_t:s0\x00" },
+        pax_records: {
+            "mtime": "1386065770.449252304",
+            "atime": "1389782991.41987522",
+            "ctime": "1386065770.449252304",
+            "SCHILY.xattr.security.selinux": "unconfined_u:object_r:default_t:s0\x00",
+        },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-multi-hdrs.tar", headers: [&Header {
+        name: "GNU2/GNU2/long-path-name",
+        linkname: "GNU4/GNU4/long-linkpath-name",
+        mod_time: time::unix(0, 0),
+        typeflag: '2',
+        format: FORMAT_GNU,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-incremental.tar", headers: [&Header {
+        name: "test2/",
+        mode: 16877,
+        uid: 1000,
+        gid: 1000,
+        size: 14,
+        mod_time: time::unix(1441973427, 0),
+        typeflag: 'D',
+        uname: "rawr",
+        gname: "dsnet",
+        access_time: time::unix(1441974501, 0),
+        change_time: time::unix(1441973436, 0),
+        format: FORMAT_GNU,
+    }, &Header {
+        name: "test2/foo",
+        mode: 33188,
+        uid: 1000,
+        gid: 1000,
+        size: 64,
+        mod_time: time::unix(1441973363, 0),
+        typeflag: '0',
+        uname: "rawr",
+        gname: "dsnet",
+        access_time: time::unix(1441974501, 0),
+        change_time: time::unix(1441973436, 0),
+        format: FORMAT_GNU,
+    }, &Header {
+        name: "test2/sparse",
+        mode: 33188,
+        uid: 1000,
+        gid: 1000,
+        size: 536870912,
+        mod_time: time::unix(1441973427, 0),
+        typeflag: 'S',
+        uname: "rawr",
+        gname: "dsnet",
+        access_time: time::unix(1441991948, 0),
+        change_time: time::unix(1441973436, 0),
+        format: FORMAT_GNU,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-multi-hdrs.tar", headers: [&Header {
+        name: "bar",
+        linkname: "PAX4/PAX4/long-linkpath-name",
+        mod_time: time::unix(0, 0),
+        typeflag: '2',
+        pax_records: { "linkpath": "PAX4/PAX4/long-linkpath-name" },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-long-nul.tar", headers: [&Header {
+        name: "0123456789",
+        mode: 0o644,
+        uid: 1000,
+        gid: 1000,
+        mod_time: time::unix(1486082191, 0),
+        typeflag: '0',
+        uname: "rawr",
+        gname: "dsnet",
+        format: FORMAT_GNU,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-utf8.tar", headers: [&Header {
+        name: "☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹☺☻☹",
+        mode: 0o644,
+        uid: 1000,
+        gid: 1000,
+        mod_time: time::unix(0, 0),
+        typeflag: '0',
+        uname: "☺",
+        gname: "⚹",
+        format: FORMAT_GNU,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-not-utf8.tar", headers: [&Header {
+        name: "hi\x80\x81\x82\x83bye",
+        mode: 0o644,
+        uid: 1000,
+        gid: 1000,
+        mod_time: time::unix(0, 0),
+        typeflag: '0',
+        uname: "rawr",
+        gname: "dsnet",
+        format: FORMAT_GNU,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nul-xattrs.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nul-path.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/neg-size.tar.base64", obscured: true, err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/issue10968.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/issue11169.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/issue12435.tar", err: err_header }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/invalid-go17.tar", headers: [&Header {
+        name: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/foo",
+        uid: 0o10000000,
+        mod_time: time::unix(0, 0),
+        typeflag: '0',
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/ustar-file-devs.tar", headers: [&Header {
+        name: "file",
+        mode: 0o644,
+        typeflag: '0',
+        mod_time: time::unix(0, 0),
+        devmajor: 1,
+        devminor: 1,
+        format: FORMAT_USTAR,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-nil-sparse-data.tar", headers: [&Header { name: "sparse.db", typeflag: TYPE_GNU_SPARSE, size: 1000, mod_time: time::unix(0, 0), format: FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-nil-sparse-hole.tar", headers: [&Header { name: "sparse.db", typeflag: TYPE_GNU_SPARSE, size: 1000, mod_time: time::unix(0, 0), format: FORMAT_GNU }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nil-sparse-data.tar", headers: [&Header {
+        name: "sparse.db",
+        typeflag: TYPE_REG,
+        size: 1000,
+        mod_time: time::unix(0, 0),
+        pax_records: {
+            "size": "1512",
+            "GNU.sparse.major": "1",
+            "GNU.sparse.minor": "0",
+            "GNU.sparse.realsize": "1000",
+            "GNU.sparse.name": "sparse.db",
+        },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/pax-nil-sparse-hole.tar", headers: [&Header {
+        name: "sparse.db",
+        typeflag: TYPE_REG,
+        size: 1000,
+        mod_time: time::unix(0, 0),
+        pax_records: {
+            "size": "512",
+            "GNU.sparse.major": "1",
+            "GNU.sparse.minor": "0",
+            "GNU.sparse.realsize": "1000",
+            "GNU.sparse.name": "sparse.db",
+        },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/trailing-slash.tar", headers: [&Header {
+        typeflag: TYPE_DIR,
+        name: strings::repeat("123456789/", 30),
+        mod_time: time::unix(0, 0),
+        pax_records: { "path": strings::repeat("123456789/", 30) },
+        format: FORMAT_PAX,
+    }] }, struct { file: string, obscured: boolean, headers: [&Header], chksums: [string], err: Error } { file: "testdata/gnu-sparse-many-zeros.tar.bz2", err: err_sparse_too_long }]
     for v in vectors {
         t.run(strings::trim_suffix(path::base(v.file), ".base64"), function(mutable t: &testing::T) {
             let mutable path = v.file
             if v.obscured {
                 let (tf, err) = obscuretestdata::decode_to_temp_file(path)
                 if err != nil {
-                    t.common.fatalf("obscuredtestdata.DecodeToTempFile(%s): %v", path, err)
+                    t.fatalf("obscuredtestdata.DecodeToTempFile(%s): %v", path, err)
                 }
                 path = tf
             }
             let (mutable f, mutable err) = os::open(path)
             if err != nil {
-                t.common.fatalf("unexpected error: %v", err)
+                t.fatalf("unexpected error: %v", err)
             }
             defer f.close()
             let mutable fr: io::Reader = f
@@ -129,25 +481,25 @@ export function test_reader(mutable t: &testing::T) {
             }
             for (i, hdr) in hdrs {
                 if i >= v.headers.length() {
-                    t.common.fatalf("entry %d: unexpected header:\ngot %+v", i, *hdr)
+                    t.fatalf("entry %d: unexpected header:\ngot %+v", i, *hdr)
                 }
                 if not reflect::deep_equal(*hdr, *v.headers[i]) {
-                    t.common.fatalf("entry %d: incorrect header:\ngot  %+v\nwant %+v", i, *hdr, *v.headers[i])
+                    t.fatalf("entry %d: incorrect header:\ngot  %+v\nwant %+v", i, *hdr, *v.headers[i])
                 }
             }
             if hdrs.length() != v.headers.length() {
-                t.common.fatalf("got %d headers, want %d headers", hdrs.length(), v.headers.length())
+                t.fatalf("got %d headers, want %d headers", hdrs.length(), v.headers.length())
             }
             for (i, sum) in chksums {
                 if i >= v.chksums.length() {
-                    t.common.fatalf("entry %d: unexpected sum: got %s", i, sum)
+                    t.fatalf("entry %d: unexpected sum: got %s", i, sum)
                 }
                 if sum != v.chksums[i] {
-                    t.common.fatalf("entry %d: incorrect checksum: got %s, want %s", i, sum, v.chksums[i])
+                    t.fatalf("entry %d: incorrect checksum: got %s, want %s", i, sum, v.chksums[i])
                 }
             }
             if err != v.err {
-                t.common.fatalf("unexpected error: got %v, want %v", err, v.err)
+                t.fatalf("unexpected error: got %v, want %v", err, v.err)
             }
             f.close()
         })
@@ -168,30 +520,30 @@ export function test_partial_read(mutable t: &testing::T) {
         t.run(path::base(v.file), function(mutable t: &testing::T) {
             let (mutable f, err) = os::open(v.file)
             if err != nil {
-                t.common.fatalf("Open() error: %v", err)
+                t.fatalf("Open() error: %v", err)
             }
             defer f.close()
             let mutable tr = new_reader(f)
             for (i, tc) in v.cases {
                 let (hdr, err) = tr.next()
                 if err != nil or hdr == nil {
-                    t.common.fatalf("entry %d, Next(): got %v, want %v", i, err, nil)
+                    t.fatalf("entry %d, Next(): got %v, want %v", i, err, nil)
                 }
                 let buf = ([byte])::with_length(tc.cnt)
                 {
                     let (_, err) = io::read_full(tr, buf)
                     if err != nil {
-                        t.common.fatalf("entry %d, ReadFull(): got %v, want %v", i, err, nil)
+                        t.fatalf("entry %d, ReadFull(): got %v, want %v", i, err, nil)
                     }
                 }
                 if buf as string != tc.output {
-                    t.common.fatalf("entry %d, ReadFull(): got %q, want %q", i, buf as string, tc.output)
+                    t.fatalf("entry %d, ReadFull(): got %q, want %q", i, buf as string, tc.output)
                 }
             }
             {
                 let (_, err) = tr.next()
                 if err != io::eof {
-                    t.common.fatalf("Next(): got %v, want EOF", err)
+                    t.fatalf("Next(): got %v, want EOF", err)
                 }
             }
         })
@@ -201,13 +553,13 @@ export function test_partial_read(mutable t: &testing::T) {
 export function test_uninitialized_read(mutable t: &testing::T) {
     let (mutable f, mutable err) = os::open("testdata/gnu.tar")
     if err != nil {
-        t.common.fatalf("Unexpected error: %v", err)
+        t.fatalf("Unexpected error: %v", err)
     }
     defer f.close()
     let mutable tr = new_reader(f)
     (_, err) = tr.read([])
     if err == nil or err != io::eof {
-        t.common.errorf("Unexpected error: %v, wanted %v", err, io::eof)
+        t.errorf("Unexpected error: %v, wanted %v", err, io::eof)
     }
 }
 
@@ -251,7 +603,7 @@ export function test_read_truncation(mutable t: &testing::T) {
     for p in ["testdata/gnu.tar", "testdata/ustar-file-reg.tar", "testdata/pax-path-hdr.tar", "testdata/sparse-formats.tar"] {
         let (buf, err) = os::read_file(p)
         if err != nil {
-            t.common.fatalf("unexpected error: %v", err)
+            t.fatalf("unexpected error: %v", err)
         }
         ss = ss.appending(buf as string)
     }
@@ -356,10 +708,10 @@ export function test_read_truncation(mutable t: &testing::T) {
                     }
                 }
                 if err != v.err {
-                    t.common.errorf("test %d, NewReader(%s) with %s discard: got %v, want %v", i, s1, s2, err, v.err)
+                    t.errorf("test %d, NewReader(%s) with %s discard: got %v, want %v", i, s1, s2, err, v.err)
                 }
                 if cnt != v.cnt {
-                    t.common.errorf("test %d, NewReader(%s) with %s discard: got %d headers, want %d headers", i, s1, s2, cnt, v.cnt)
+                    t.errorf("test %d, NewReader(%s) with %s discard: got %d headers, want %d headers", i, s1, s2, cnt, v.cnt)
                 }
                 j += 1
             }
@@ -372,7 +724,7 @@ export function test_read_truncation(mutable t: &testing::T) {
 export function test_read_header_only(mutable t: &testing::T) {
     let (mutable f, err) = os::open("testdata/hdr-only.tar")
     if err != nil {
-        t.common.fatalf("unexpected error: %v", err)
+        t.fatalf("unexpected error: %v", err)
     }
     defer f.close()
     let mutable hdrs: [&Header] = nil
@@ -383,17 +735,17 @@ export function test_read_header_only(mutable t: &testing::T) {
             break
         }
         if err != nil {
-            t.common.errorf("Next(): got %v, want %v", err, nil)
+            t.errorf("Next(): got %v, want %v", err, nil)
             continue
         }
         hdrs = hdrs.appending(hdr)
         let (cnt, _) = io::read_full(tr, [0])
         if cnt > 0 and hdr.typeflag != TYPE_REG {
-            t.common.errorf("ReadFull(...): got %d bytes, want 0 bytes", cnt)
+            t.errorf("ReadFull(...): got %d bytes, want 0 bytes", cnt)
         }
     }
     if hdrs.length() != 16 {
-        t.common.fatalf("len(hdrs): got %d, want %d", hdrs.length(), 16)
+        t.fatalf("len(hdrs): got %d, want %d", hdrs.length(), 16)
     }
     {
         let mutable i = 0
@@ -402,7 +754,7 @@ export function test_read_header_only(mutable t: &testing::T) {
             let mutable hdr2 = hdrs[i + 8]
             (hdr1.size, hdr2.size) = (0, 0)
             if not reflect::deep_equal(*hdr1, *hdr2) {
-                t.common.errorf("incorrect header:\ngot  %+v\nwant %+v", *hdr1, *hdr2)
+                t.errorf("incorrect header:\ngot  %+v\nwant %+v", *hdr1, *hdr2)
             }
             i += 1
         }
@@ -420,12 +772,12 @@ export function test_merge_pax(mutable t: &testing::T) {
         let got = &Header {}
         let err = merge_pax(got, v.in)
         if v.ok and not reflect::deep_equal(*got, *v.want) {
-            t.common.errorf("test %d, mergePAX(...):\ngot  %+v\nwant %+v", i, *got, *v.want)
+            t.errorf("test %d, mergePAX(...):\ngot  %+v\nwant %+v", i, *got, *v.want)
         }
         {
             let ok = err == nil
             if ok != v.ok {
-                t.common.errorf("test %d, mergePAX(...): got %v, want %v", i, ok, v.ok)
+                t.errorf("test %d, mergePAX(...): got %v, want %v", i, ok, v.ok)
             }
         }
     }
@@ -450,12 +802,12 @@ export function test_parse_pax(mutable t: &testing::T) {
         let r = strings::new_reader(v.in)
         let (got, err) = parse_pax(r)
         if not maps::equal(got, v.want) and not (got.length() == 0 and v.want.length() == 0) {
-            t.common.errorf("test %d, parsePAX():\ngot  %v\nwant %v", i, got, v.want)
+            t.errorf("test %d, parsePAX():\ngot  %v\nwant %v", i, got, v.want)
         }
         {
             let ok = err == nil
             if ok != v.ok {
-                t.common.errorf("test %d, parsePAX(): got %v, want %v", i, ok, v.ok)
+                t.errorf("test %d, parsePAX(): got %v, want %v", i, ok, v.ok)
             }
         }
     }
@@ -505,23 +857,11 @@ export function test_read_old_gnu_sparse_map(mutable t: &testing::T) {
         }
         return out
     }
-    let vectors: [struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error }] = [struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_UNKNOWN, ""), want_err: err_header }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "1234", "fewa"), want_size: 0o1234, want_err: err_header }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "0031"), want_size: 0o31 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "80"), want_err: err_header }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "1234", make_sparse_strings([SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 }])...), want_map: [SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 }], want_size: 0o1234 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "1234", make_sparse_strings([SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 }]).extend(["", "blah"])...), want_map: [SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 }], want_size: 0o1234 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "3333", make_sparse_strings([SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }])...), want_map: [SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }], want_size: 0o3333 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings([SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }]).extend(["", ""]).extend(make_sparse_strings([SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }]))...), want_map: [SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }] }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings([
+    let vectors: [struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error }] = [struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_UNKNOWN, ""), want_err: err_header }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "1234", "fewa"), want_size: 0o1234, want_err: err_header }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "0031"), want_size: 0o31 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "80"), want_err: err_header }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "1234", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 } })...), want_map: [SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 }], want_size: 0o1234 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "1234", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 } }).extend(["", "blah"])...), want_map: [SparseEntry { offset: 0, length: 0 }, SparseEntry { offset: 1, length: 1 }], want_size: 0o1234 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "3333", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 } })...), want_map: [SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }], want_size: 0o3333 }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 } }).extend(["", ""]).extend(make_sparse_strings(SparseDatas { SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 } }))...), want_map: [SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }] }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }, SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 } })...)[..<BLOCK_SIZE], want_err: io::err_unexpected_eof }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }, SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 } })...)[..<3 * BLOCK_SIZE / 2], want_err: io::err_unexpected_eof }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(SparseDatas { SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 }, SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 }, SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 } })...), want_map: [
         SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 },
         SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 },
         SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 }
-    ])...)[..<BLOCK_SIZE], want_err: io::err_unexpected_eof }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings([
-        SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 },
-        SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 },
-        SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 }
-    ])...)[..<3 * BLOCK_SIZE / 2], want_err: io::err_unexpected_eof }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings([
-        SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 },
-        SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 },
-        SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 }
-    ])...), want_map: [
-        SparseEntry { offset: 0, length: 1 }, SparseEntry { offset: 2, length: 1 },
-        SparseEntry { offset: 4, length: 1 }, SparseEntry { offset: 6, length: 1 },
-        SparseEntry { offset: 8, length: 1 }, SparseEntry { offset: 10, length: 1 }
-    ] }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings([SparseEntry { offset: 10 << 30, length: 512 }, SparseEntry { offset: 20 << 30, length: 512 }])...), want_map: [SparseEntry { offset: 10 << 30, length: 512 }, SparseEntry { offset: 20 << 30, length: 512 }] }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(function() -> SparseDatas {
+    ] }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(SparseDatas { SparseEntry { offset: 10 << 30, length: 512 }, SparseEntry { offset: 20 << 30, length: 512 } })...), want_map: [SparseEntry { offset: 10 << 30, length: 512 }, SparseEntry { offset: 20 << 30, length: 512 }] }, struct { input: [byte], want_map: SparseDatas, want_size: int64, want_err: Error } { input: make_input(FORMAT_GNU, "", make_sparse_strings(function() -> SparseDatas {
         let mutable datas: SparseDatas = nil
         {
             let mutable i: int64 = 0
@@ -539,13 +879,13 @@ export function test_read_old_gnu_sparse_map(mutable t: &testing::T) {
         let mutable tr = Reader { r: bytes::new_reader(v.input) }
         let (got, err) = tr.read_old_gnu_sparse_map(&hdr, &blk)
         if not slices::equal(got, v.want_map) {
-            t.common.errorf("test %d, readOldGNUSparseMap(): got %v, want %v", i, got, v.want_map)
+            t.errorf("test %d, readOldGNUSparseMap(): got %v, want %v", i, got, v.want_map)
         }
         if err != v.want_err {
-            t.common.errorf("test %d, readOldGNUSparseMap() = %v, want %v", i, err, v.want_err)
+            t.errorf("test %d, readOldGNUSparseMap() = %v, want %v", i, err, v.want_err)
         }
         if hdr.size != v.want_size {
-            t.common.errorf("test %d, Header.Size = %d, want %d", i, hdr.size, v.want_size)
+            t.errorf("test %d, Header.Size = %d, want %d", i, hdr.size, v.want_size)
         }
     }
 }
@@ -622,19 +962,19 @@ export function test_read_gnu_sparse_pax_headers(mutable t: &testing::T) {
         let mutable tr = Reader { curr: &RegFileReader { r: r, nb: r.len() as int64 } }
         let (got, err) = tr.read_gnu_sparse_pax_headers(&hdr)
         if not slices::equal(got, v.want_map) {
-            t.common.errorf("test %d, readGNUSparsePAXHeaders(): got %v, want %v", i, got, v.want_map)
+            t.errorf("test %d, readGNUSparsePAXHeaders(): got %v, want %v", i, got, v.want_map)
         }
         if err != v.want_err {
-            t.common.errorf("test %d, readGNUSparsePAXHeaders() = %v, want %v", i, err, v.want_err)
+            t.errorf("test %d, readGNUSparsePAXHeaders() = %v, want %v", i, err, v.want_err)
         }
         if hdr.size != v.want_size {
-            t.common.errorf("test %d, Header.Size = %d, want %d", i, hdr.size, v.want_size)
+            t.errorf("test %d, Header.Size = %d, want %d", i, hdr.size, v.want_size)
         }
         if hdr.name != v.want_name {
-            t.common.errorf("test %d, Header.Name = %s, want %s", i, hdr.name, v.want_name)
+            t.errorf("test %d, Header.Name = %s, want %s", i, hdr.name, v.want_name)
         }
         if v.want_err == nil and r.len() == 0 {
-            t.common.errorf("test %d, canary byte unexpectedly consumed", i)
+            t.errorf("test %d, canary byte unexpectedly consumed", i)
         }
     }
 }
@@ -709,67 +1049,73 @@ export function test_file_reader(mutable t: &testing::T) {
     ], size: 10 }, tests: [TestRead { cnt: 100, want_str: "\x00abc\x00\x00de\x00\x00", want_err: io::eof }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "", size: 0 }, spd: [], size: 2 }, tests: [TestRead { cnt: 100, want_str: "\x00\x00", want_err: io::eof }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "", size: 8 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00", want_err: io::err_unexpected_eof }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "ab", size: 2 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00ab", want_err: err_miss_data }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "ab", size: 8 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00ab", want_err: io::err_unexpected_eof }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abc", size: 3 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00abc\x00\x00", want_err: err_miss_data }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abc", size: 8 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00abc\x00\x00", want_err: io::err_unexpected_eof }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abcde", size: 5 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00abc\x00\x00de", want_err: err_miss_data }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abcde", size: 5 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestWriteTo { ops: [1 as int64, "abc", 2 as int64, "de"], want_cnt: 8, want_err: err_miss_data }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abcde", size: 8 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRead { cnt: 100, want_str: "\x00abc\x00\x00de", want_err: io::err_unexpected_eof }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abcdefghEXTRA", size: 13 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRemaining { want_l_cnt: 15, want_p_cnt: 13 }, TestRead { cnt: 100, want_str: "\x00abc\x00\x00defgh\x00\x00\x00\x00", want_err: err_unref_data }, TestWriteTo { ops: nil, want_cnt: 0, want_err: err_unref_data }, TestRemaining { want_l_cnt: 0, want_p_cnt: 5 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { str: "abcdefghEXTRA", size: 13 }, spd: [SparseEntry { offset: 1, length: 3 }, SparseEntry { offset: 6, length: 5 }], size: 15 }, tests: [TestRemaining { want_l_cnt: 15, want_p_cnt: 13 }, TestWriteTo { ops: [1 as int64, "abc", 2 as int64, "defgh", 4 as int64], want_cnt: 15, want_err: err_unref_data }, TestRead { cnt: 100, want_str: "", want_err: err_unref_data }, TestRemaining { want_l_cnt: 0, want_p_cnt: 5 }] }]
     for (i, v) in vectors {
         let mutable fr: FileReader = nil
-        when v.maker is {
-            MakeReg as maker => {
-                let r = TestNonEmptyReader { reader: strings::new_reader(maker.str) }
-                fr = &RegFileReader { r: r, nb: maker.size }
-            }
-            MakeSparse as maker => {
-                if not validate_sparse_entries(maker.spd, maker.size) {
-                    t.common.fatalf("invalid sparse map: %v", maker.spd)
+        {
+            let maker = v.maker
+            when maker is {
+                MakeReg as maker => {
+                    let r = TestNonEmptyReader { reader: strings::new_reader(maker.str) }
+                    fr = &RegFileReader { r: r, nb: maker.size }
                 }
-                let sph = invert_sparse_entries(maker.spd, maker.size)
-                let r = TestNonEmptyReader { reader: strings::new_reader(maker.make_reg.str) }
-                fr = &RegFileReader { r: r, nb: maker.make_reg.size }
-                fr = &SparseFileReader { fr: fr, sp: sph, pos: 0 }
-            }
-            _ => {
-                t.common.fatalf("test %d, unknown make operation: %T", i, maker)
+                MakeSparse as maker => {
+                    if not validate_sparse_entries(maker.spd, maker.size) {
+                        t.fatalf("invalid sparse map: %v", maker.spd)
+                    }
+                    let sph = invert_sparse_entries(maker.spd, maker.size)
+                    let r = TestNonEmptyReader { reader: strings::new_reader(maker.make_reg.str) }
+                    fr = &RegFileReader { r: r, nb: maker.make_reg.size }
+                    fr = &SparseFileReader { fr: fr, sp: sph, pos: 0 }
+                }
+                _ => {
+                    t.fatalf("test %d, unknown make operation: %T", i, maker)
+                }
             }
         }
         for (j, tf) in v.tests {
-            when tf is {
-                TestRead as tf => {
-                    let b = ([byte])::with_length(tf.cnt)
-                    let (n, err) = fr.read(b)
-                    {
-                        let got = b[..<n] as string
-                        if got != tf.want_str or err != tf.want_err {
-                            t.common.errorf("test %d.%d, Read(%d):\ngot  (%q, %v)\nwant (%q, %v)", i, j, tf.cnt, got, err, tf.want_str, tf.want_err)
+            {
+                let tf = tf
+                when tf is {
+                    TestRead as tf => {
+                        let b = ([byte])::with_length(tf.cnt)
+                        let (n, err) = fr.read(b)
+                        {
+                            let got = b[..<n] as string
+                            if got != tf.want_str or err != tf.want_err {
+                                t.errorf("test %d.%d, Read(%d):\ngot  (%q, %v)\nwant (%q, %v)", i, j, tf.cnt, got, err, tf.want_str, tf.want_err)
+                            }
                         }
                     }
-                }
-                TestWriteTo as tf => {
-                    let f = &TestFile { ops: tf.ops }
-                    let (got, err) = fr.write_to(f)
-                    {
-                        let (_, ok) = try_as<TestError>(err)
-                        if ok {
-                            t.common.errorf("test %d.%d, WriteTo(): %v", i, j, err)
-                        } else if got != tf.want_cnt or err != tf.want_err {
-                            t.common.errorf("test %d.%d, WriteTo() = (%d, %v), want (%d, %v)", i, j, got, err, tf.want_cnt, tf.want_err)
+                    TestWriteTo as tf => {
+                        let f = &TestFile { ops: tf.ops }
+                        let (got, err) = fr.write_to(f)
+                        {
+                            let (_, ok) = try_as<TestError>(err)
+                            if ok {
+                                t.errorf("test %d.%d, WriteTo(): %v", i, j, err)
+                            } else if got != tf.want_cnt or err != tf.want_err {
+                                t.errorf("test %d.%d, WriteTo() = (%d, %v), want (%d, %v)", i, j, got, err, tf.want_cnt, tf.want_err)
+                            }
+                        }
+                        if f.ops.length() > 0 {
+                            t.errorf("test %d.%d, expected %d more operations", i, j, f.ops.length())
                         }
                     }
-                    if f.ops.length() > 0 {
-                        t.common.errorf("test %d.%d, expected %d more operations", i, j, f.ops.length())
-                    }
-                }
-                TestRemaining as tf => {
-                    {
-                        let got = fr.logical_remaining()
-                        if got != tf.want_l_cnt {
-                            t.common.errorf("test %d.%d, logicalRemaining() = %d, want %d", i, j, got, tf.want_l_cnt)
+                    TestRemaining as tf => {
+                        {
+                            let got = fr.logical_remaining()
+                            if got != tf.want_l_cnt {
+                                t.errorf("test %d.%d, logicalRemaining() = %d, want %d", i, j, got, tf.want_l_cnt)
+                            }
+                        }
+                        {
+                            let got = fr.physical_remaining()
+                            if got != tf.want_p_cnt {
+                                t.errorf("test %d.%d, physicalRemaining() = %d, want %d", i, j, got, tf.want_p_cnt)
+                            }
                         }
                     }
-                    {
-                        let got = fr.physical_remaining()
-                        if got != tf.want_p_cnt {
-                            t.common.errorf("test %d.%d, physicalRemaining() = %d, want %d", i, j, got, tf.want_p_cnt)
-                        }
+                    _ => {
+                        t.fatalf("test %d.%d, unknown test operation: %T", i, j, tf)
                     }
-                }
-                _ => {
-                    t.common.fatalf("test %d.%d, unknown test operation: %T", i, j, tf)
                 }
             }
         }
@@ -788,18 +1134,18 @@ export function test_insecure_paths(mutable t: &testing::T) {
         let mutable tr = new_reader(&buf)
         let (mutable h, mutable err) = tr.next()
         if err != err_insecure_path {
-            t.common.errorf("tr.Next for file %q: got err %v, want ErrInsecurePath", path, err)
+            t.errorf("tr.Next for file %q: got err %v, want ErrInsecurePath", path, err)
             continue
         }
         if h.name != path {
-            t.common.errorf("tr.Next for file %q: got name %q, want %q", path, h.name, path)
+            t.errorf("tr.Next for file %q: got name %q, want %q", path, h.name, path)
         }
         (h, err) = tr.next()
         if err != nil {
-            t.common.errorf("tr.Next for file %q: got err %v, want nil", SECURE_PATH, err)
+            t.errorf("tr.Next for file %q: got err %v, want nil", SECURE_PATH, err)
         }
         if h.name != SECURE_PATH {
-            t.common.errorf("tr.Next for file %q: got name %q, want %q", SECURE_PATH, h.name, SECURE_PATH)
+            t.errorf("tr.Next for file %q: got name %q, want %q", SECURE_PATH, h.name, SECURE_PATH)
         }
     }
 }
@@ -814,9 +1160,9 @@ export function test_disable_insecure_path_check(mutable t: &testing::T) {
     let mutable tr = new_reader(&buf)
     let (h, err) = tr.next()
     if err != nil {
-        t.common.fatalf("tr.Next with tarinsecurepath=1: got err %v, want nil", err)
+        t.fatalf("tr.Next with tarinsecurepath=1: got err %v, want nil", err)
     }
     if h.name != NAME {
-        t.common.fatalf("tr.Next with tarinsecurepath=1: got name %q, want %q", h.name, NAME)
+        t.fatalf("tr.Next with tarinsecurepath=1: got name %q, want %q", h.name, NAME)
     }
 }

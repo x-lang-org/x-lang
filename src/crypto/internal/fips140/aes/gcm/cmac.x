@@ -8,6 +8,7 @@ module gcm
 import crypto.internal.fips140
 import crypto.internal.fips140.aes
 import crypto.internal.fips140.subtle
+import unsafe as _
 
 // CMAC implements the CMAC mode from NIST SP 800-38B.
 // It is optimized for use in Counter KDF (SP 800-108r1) and XAES-256-GCM
@@ -15,10 +16,11 @@ import crypto.internal.fips140.subtle
 // as a stand-alone MAC.
 export struct CMAC {
     b: aes::Block,
-    k1: [byte; 16],
-    k2: [byte; 16],
+    k1: [byte; aes::BLOCK_SIZE],
+    k2: [byte; aes::BLOCK_SIZE],
 }
 
+//go:linkname new_cmac crypto/internal/fips140/aes/gcm.NewCMAC
 export function new_cmac(b: &aes::Block) -> &CMAC {
     let mutable c = &CMAC { b: *b }
     c.derive_subkeys()
@@ -34,10 +36,10 @@ function (mutable c: &CMAC).derive_subkeys() {
     c.k2[c.k2.length() - 1] ^= msb * 0b10000111
 }
 
-export function (mutable c: &CMAC).mac(mutable m: [byte]) -> [byte; 16] {
+export function (mutable c: &CMAC).mac(mutable m: [byte]) -> [byte; aes::BLOCK_SIZE] {
     fips140::record_approved()
     _ = c.b
-    let mutable x: [byte; 16] = ([byte; 16])::zero()
+    let mutable x: [byte; aes::BLOCK_SIZE] = ([byte; 16])::zero()
     if m.length() == 0 {
         x = c.k2
         x[m.length()] ^= 0b10000000
@@ -61,8 +63,9 @@ export function (mutable c: &CMAC).mac(mutable m: [byte]) -> [byte; 16] {
     return x
 }
 
+//go:linkname shift_left crypto/internal/fips140/aes/gcm.shiftLeft
 // shift_left sets x to x << 1, and returns MSB₁(x).
-function shift_left(mutable x: &[byte; 16]) -> byte {
+function shift_left(mutable x: &[byte; aes::BLOCK_SIZE]) -> byte {
     let mutable msb: byte = 0
     {
         let mutable i = x.length() - 1

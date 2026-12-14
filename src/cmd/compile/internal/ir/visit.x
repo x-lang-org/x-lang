@@ -110,9 +110,9 @@ export function visit(n: Node, visit: (Node) -> unit) {
 }
 
 // visit_list calls Visit(x, visit) for each node x in the list.
-export function visit_list(list: Nodes, visit: (Node) -> unit) {
+export function visit_list(list: Nodes, visit_1: (Node) -> unit) {
     for x in list {
-        visit(x, visit)
+        visit(x, visit_1)
     }
 }
 

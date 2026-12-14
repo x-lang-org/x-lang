@@ -7,17 +7,20 @@ module gcm
 
 import crypto.internal.fips140
 import crypto.internal.fips140deps.byteorder
+import unsafe as _
 
+//go:linkname ghash crypto/internal/fips140/aes/gcm.GHASH
 // ghash is exposed to allow crypto/cipher to implement non-AES GCM modes.
 // It is not allowed as a stand-alone operation in FIPS mode because it
 // is not ACVP tested.
 export function ghash(key: &[byte; 16], inputs: [[byte]]...) -> [byte] {
     fips140::record_non_approved()
-    let mutable out: [byte; 16] = ([byte; 16])::zero()
+    let mutable out: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     ghash_inner(&out, key, inputs...)
     return out[..]
 }
 
+//go:linkname ghash_mul crypto/internal/fips140/aes/gcm.ghashMul
 // ghash_mul does constant-time carry-less multiplication of two 32-bit integers,
 // returning the 64-bit product.
 function ghash_mul(x: uint32, y: uint32) -> uint64 {
@@ -35,7 +38,8 @@ function ghash_mul(x: uint32, y: uint32) -> uint64 {
     return z[0] | z[1] | z[2] | z[3]
 }
 
-function ghash_inner(out: &[byte; 16], h_1: &[byte; 16], inputs: [[byte]]...) {
+//go:linkname ghash_inner crypto/internal/fips140/aes/gcm.ghash
+function ghash_inner(out: &[byte; GCM_BLOCK_SIZE], h_1: &[byte; GCM_BLOCK_SIZE], inputs: [[byte]]...) {
     out[..].clear()
     let mutable y: [uint32; 4] = ([uint32; 4])::zero()
     let mutable h: [uint32; 4] = ([uint32; 4])::zero()
@@ -51,7 +55,7 @@ function ghash_inner(out: &[byte; 16], h_1: &[byte; 16], inputs: [[byte]]...) {
                 input = input[16..]
             }
             if input.length() > 0 {
-                let partial_block: [byte; 16] = ([byte; 16])::zero()
+                let partial_block: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
                 partial_block[..].copy_from(input)
                 if not yield(partial_block[..]) {
                     return

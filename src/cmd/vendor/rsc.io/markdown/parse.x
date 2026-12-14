@@ -26,7 +26,7 @@ import strings
 export interface Block {
     function pos() -> Position
     function print_html(buf: &bytes::Buffer)
-    function print_markdown(buf: &bytes::Buffer, s: MdState)
+    private function print_markdown(buf: &bytes::Buffer, s: MdState)
 }
 
 struct MdState {
@@ -46,18 +46,18 @@ export function (p: Position).pos() -> Position {
 }
 
 interface BuildState {
-    function blocks() -> [Block]
-    function pos() -> Position
-    function last() -> Block
-    function delete_last()
-    function link(label: string) -> &Link
-    function define_link(label: string, link: &Link)
-    function new_text(pos: Position, text: string) -> &Text
+    private function blocks() -> [Block]
+    private function pos() -> Position
+    private function last() -> Block
+    private function delete_last()
+    private function link(label: string) -> &Link
+    private function define_link(label: string, link: &Link)
+    private function new_text(pos: Position, text: string) -> &Text
 }
 
 interface BlockBuilder {
-    function extend(p: &ParseState, s: Line) -> (Line, boolean)
-    function build(_: BuildState) -> Block
+    private function extend(p: &ParseState, s: Line) -> (Line, boolean)
+    private function build(_: BuildState) -> Block
 }
 
 struct OpenBlock {

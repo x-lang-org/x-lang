@@ -161,7 +161,7 @@ export function new_sha224() -> hash::Hash {
 
 struct Sha224Hash {
     ctx: c::GO_SHA256_CTX,
-    out: [byte; 28],
+    out: [byte; 224 / 8],
 }
 
 function (mutable h: &Sha224Hash).noescape_ctx() -> &c::GO_SHA256_CTX {
@@ -208,7 +208,7 @@ export function new_sha256() -> hash::Hash {
 
 struct Sha256Hash {
     ctx: c::GO_SHA256_CTX,
-    out: [byte; 32],
+    out: [byte; 256 / 8],
 }
 
 function (mutable h: &Sha256Hash).noescape_ctx() -> &c::GO_SHA256_CTX {
@@ -363,7 +363,7 @@ export function new_sha384() -> hash::Hash {
 
 struct Sha384Hash {
     ctx: c::GO_SHA512_CTX,
-    out: [byte; 48],
+    out: [byte; 384 / 8],
 }
 
 function (mutable h: &Sha384Hash).noescape_ctx() -> &c::GO_SHA512_CTX {
@@ -410,7 +410,7 @@ export function new_sha512() -> hash::Hash {
 
 struct Sha512Hash {
     ctx: c::GO_SHA512_CTX,
-    out: [byte; 64],
+    out: [byte; 512 / 8],
 }
 
 function (mutable h: &Sha512Hash).noescape_ctx() -> &c::GO_SHA512_CTX {

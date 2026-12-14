@@ -9,6 +9,7 @@ module simd_test
 import simd
 import slices
 import testing
+import unsafe as _
 
 interface Signed = integer | int8 | int16 | int32 | int64
 
@@ -20,6 +21,7 @@ interface FloatValue = float32 | float
 
 interface Number = integer | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64 | uintptr | float32 | float
 
+//go:linkname test_int8s simd.TestInt8s
 export function test_int8s(mutable t: &testing::T) {
     let in1: [int8] = [
         1, -2, 3, -4, 5, -6, 7, -8, 9, -10, 11, -12, 13, -14, 15, -16, 17, -18, 19, -20, 21, -22,
@@ -34,7 +36,7 @@ export function test_int8s(mutable t: &testing::T) {
     let x = simd::load_int8s(in1)
     let y = simd::load_int8s(in2)
     if x.len() <= 0 {
-        t.common.errorf("Int8s.Len() returned <= 0")
+        t.errorf("Int8s.Len() returned <= 0")
     }
     let sum = x.add(y)
     let diff = x.sub(y)
@@ -47,7 +49,7 @@ export function test_int8s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] + in2[i]
             if buf[i] != expected {
-                t.common.errorf("Add at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Add at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -58,7 +60,7 @@ export function test_int8s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] - in2[i]
             if buf[i] != expected {
-                t.common.errorf("Sub at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Sub at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -69,7 +71,7 @@ export function test_int8s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = -in1[i]
             if buf[i] != expected {
-                t.common.errorf("Neg at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Neg at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -83,13 +85,14 @@ export function test_int8s(mutable t: &testing::T) {
                 expected = -expected
             }
             if buf[i] != expected {
-                t.common.errorf("Abs at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Abs at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_int16s simd.TestInt16s
 export function test_int16s(mutable t: &testing::T) {
     let mutable in1 = ([int16])::with_length(32)
     let mutable in2 = ([int16])::with_length(32)
@@ -110,7 +113,7 @@ export function test_int16s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] + in2[i]
             if buf[i] != expected {
-                t.common.errorf("Int16s Add at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int16s Add at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -123,7 +126,7 @@ export function test_int16s(mutable t: &testing::T) {
             let val = in1[i] as uint16
             let expected = ((val << 3) | (val >> 13)) as int16
             if buf[i] != expected {
-                t.common.errorf("Int16s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int16s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -136,13 +139,14 @@ export function test_int16s(mutable t: &testing::T) {
             let val = in1[i] as uint16
             let expected = ((val >> 3) | (val << 13)) as int16
             if buf[i] != expected {
-                t.common.errorf("Int16s RotateAllRight(19) at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int16s RotateAllRight(19) at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_int32s simd.TestInt32s
 export function test_int32s(mutable t: &testing::T) {
     let mutable in1 = ([int32])::with_length(16)
     let mutable in2 = ([int32])::with_length(16)
@@ -163,7 +167,7 @@ export function test_int32s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] + in2[i]
             if buf[i] != expected {
-                t.common.errorf("Int32s Add at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int32s Add at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -176,7 +180,7 @@ export function test_int32s(mutable t: &testing::T) {
             let val = in1[i] as uint32
             let expected = ((val << 5) | (val >> 27)) as int32
             if buf[i] != expected {
-                t.common.errorf("Int32s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int32s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -189,13 +193,14 @@ export function test_int32s(mutable t: &testing::T) {
             let val = in1[i] as uint32
             let expected = ((val >> 5) | (val << 27)) as int32
             if buf[i] != expected {
-                t.common.errorf("Int32s RotateAllRight(37) at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int32s RotateAllRight(37) at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_int64s simd.TestInt64s
 export function test_int64s(mutable t: &testing::T) {
     let mutable in1 = ([int64])::with_length(8)
     let mutable in2 = ([int64])::with_length(8)
@@ -216,7 +221,7 @@ export function test_int64s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] + in2[i]
             if buf[i] != expected {
-                t.common.errorf("Int64s Add at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int64s Add at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -229,7 +234,7 @@ export function test_int64s(mutable t: &testing::T) {
             let val = in1[i] as uint64
             let expected = ((val << 7) | (val >> 57)) as int64
             if buf[i] != expected {
-                t.common.errorf("Int64s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int64s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -242,13 +247,14 @@ export function test_int64s(mutable t: &testing::T) {
             let val = in1[i] as uint64
             let expected = ((val >> 7) | (val << 57)) as int64
             if buf[i] != expected {
-                t.common.errorf("Int64s RotateAllRight(71) at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Int64s RotateAllRight(71) at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_uint8s simd.TestUint8s
 export function test_uint8s(mutable t: &testing::T) {
     let mutable in1 = ([uint8])::with_length(64)
     let mutable in2 = ([uint8])::with_length(64)
@@ -266,13 +272,14 @@ export function test_uint8s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = (((in1[i] as integer) + (in2[i] as integer) + 1) >> 1) as uint8
             if buf[i] != expected {
-                t.common.errorf("Uint8s Average at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint8s Average at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_float32s simd.TestFloat32s
 export function test_float32s(mutable t: &testing::T) {
     let mutable in1 = ([float32])::with_length(16)
     let mutable in2 = ([float32])::with_length(16)
@@ -294,13 +301,14 @@ export function test_float32s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] + in2[i]
             if buf[i] != expected {
-                t.common.errorf("Float32s Add at %d: got %f, want %f", i, buf[i], expected)
+                t.errorf("Float32s Add at %d: got %f, want %f", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_float64s simd.TestFloat64s
 export function test_float64s(mutable t: &testing::T) {
     let mutable in1 = ([float])::with_length(8)
     let mutable in2 = ([float])::with_length(8)
@@ -322,13 +330,14 @@ export function test_float64s(mutable t: &testing::T) {
         while i < x.len() and i < in1.length() {
             let expected = in1[i] * in2[i]
             if buf[i] != expected {
-                t.common.errorf("Float64s Mul at %d: got %f, want %f", i, buf[i], expected)
+                t.errorf("Float64s Mul at %d: got %f, want %f", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_uint16s simd.TestUint16s
 export function test_uint16s(mutable t: &testing::T) {
     let mutable in1 = ([uint16])::with_length(32)
     for i in 0..<in1.length() {
@@ -344,7 +353,7 @@ export function test_uint16s(mutable t: &testing::T) {
             let val = in1[i]
             let expected = (val << 3) | (val >> 13)
             if buf[i] != expected {
-                t.common.errorf("Uint16s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint16s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -357,13 +366,14 @@ export function test_uint16s(mutable t: &testing::T) {
             let val = in1[i]
             let expected = (val >> 3) | (val << 13)
             if buf[i] != expected {
-                t.common.errorf("Uint16s RotateAllRight(19) at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint16s RotateAllRight(19) at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_uint32s simd.TestUint32s
 export function test_uint32s(mutable t: &testing::T) {
     let mutable in1 = ([uint32])::with_length(16)
     for i in 0..<in1.length() {
@@ -379,7 +389,7 @@ export function test_uint32s(mutable t: &testing::T) {
             let val = in1[i]
             let expected = (val << 5) | (val >> 27)
             if buf[i] != expected {
-                t.common.errorf("Uint32s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint32s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -392,13 +402,14 @@ export function test_uint32s(mutable t: &testing::T) {
             let val = in1[i]
             let expected = (val >> 5) | (val << 27)
             if buf[i] != expected {
-                t.common.errorf("Uint32s RotateAllRight(37) at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint32s RotateAllRight(37) at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_uint64s simd.TestUint64s
 export function test_uint64s(mutable t: &testing::T) {
     let mutable in1 = ([uint64])::with_length(8)
     for i in 0..<in1.length() {
@@ -414,7 +425,7 @@ export function test_uint64s(mutable t: &testing::T) {
             let val = in1[i]
             let expected = (val << 7) | (val >> 57)
             if buf[i] != expected {
-                t.common.errorf("Uint64s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint64s RotateAllLeft at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -427,7 +438,7 @@ export function test_uint64s(mutable t: &testing::T) {
             let val = in1[i]
             let expected = (val >> 7) | (val << 57)
             if buf[i] != expected {
-                t.common.errorf("Uint64s RotateAllRight(71) at %d: got %d, want %d", i, buf[i], expected)
+                t.errorf("Uint64s RotateAllRight(71) at %d: got %d, want %d", i, buf[i], expected)
             }
             i += 1
         }
@@ -445,11 +456,12 @@ function test_broadcast_inner<E: Number, V: HasStoreLen<E>>(mutable t: &testing:
     v.store(s)
     for e in s {
         if e != x {
-            t.common.errorf("Expected %v, saw %v", x, e)
+            t.errorf("Expected %v, saw %v", x, e)
         }
     }
 }
 
+//go:linkname test_broadcast simd.TestBroadcast
 export function test_broadcast(t: &testing::T) {
     test_broadcast_inner(t, (-2) as int8, simd::broadcast_int8s)
     test_broadcast_inner(t, (-2) as int16, simd::broadcast_int16s)
@@ -463,13 +475,14 @@ export function test_broadcast(t: &testing::T) {
     test_broadcast_inner(t, 112233445599887766 as float, simd::broadcast_float64s)
 }
 
+//go:linkname test_mask_to_int simd.TestMaskToInt
 export function test_mask_to_int(mutable t: &testing::T) {
     let top_bits = simd::broadcast_uint8s(0x80)
     let got = ([int8])::with_length(top_bits.len())
     top_bits.equal(top_bits).to_int8s().store(got)
     let want = slices::repeat([-1], top_bits.len())
     if not slices::equal(want, got) {
-        t.common.errorf("Wanted %v, got %v", want, got)
+        t.errorf("Wanted %v, got %v", want, got)
     }
 }
 
@@ -478,6 +491,7 @@ function four() -> uint64 {
     return 4
 }
 
+//go:linkname test_shift_all_left simd.TestShiftAllLeft
 export function test_shift_all_left(mutable t: &testing::T) {
     let in: [int16] = [
         1, 2, 4, 8, 16, 32, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -493,7 +507,7 @@ export function test_shift_all_left(mutable t: &testing::T) {
         let got = ([int16])::with_length(res.len())
         res.store(got)
         if not slices::equal(want, got) {
-            t.common.errorf("Wanted %v, got %v", want, got)
+            t.errorf("Wanted %v, got %v", want, got)
         }
     }
     {
@@ -501,7 +515,7 @@ export function test_shift_all_left(mutable t: &testing::T) {
         let got = ([int16])::with_length(res.len())
         res.store(got)
         if not slices::equal(want, got) {
-            t.common.errorf("Wanted %v, got %v", want, got)
+            t.errorf("Wanted %v, got %v", want, got)
         }
     }
 }

@@ -212,7 +212,7 @@ export function (mutable ix: &Index).selection(path: string, typename: string, n
             {
                 let (mutable tname, ok) = try_as<&types::TypeName>(obj)
                 if ok {
-                    let (obj, _, _) = types::lookup_field_or_method(tname.object.type(), true, obj.pkg(), name)
+                    let (obj, _, _) = types::lookup_field_or_method(tname.type(), true, obj.pkg(), name)
                     return obj
                 }
             }

@@ -90,26 +90,29 @@ let t_untyped_nil = types::typ[types::UNTYPED_NIL]
 // Finder.expr_n visits an expression in a multi-value context.
 function (mutable f: &Finder).expr_n(e: ast::Expr) -> types::Type {
     let mutable typ = assert_as<&types::Tuple>(f.info.types[e].type)
-    when e is {
-        &ast::ParenExpr as e => {
-            return f.expr_n(e.x)
-        }
-        &ast::CallExpr as e => {
-            let sig = assert_as<&types::Signature>(typeparams::core_type(f.expr(e.fun)))
-            f.call(sig, e.args)
-        }
-        &ast::IndexExpr as e => {
-            let x = f.expr(e.x)
-            f.assign(f.expr(e.index), (assert_as<&types::Map>(typeparams::core_type(x))).key())
-        }
-        &ast::TypeAssertExpr as e => {
-            f.type_assert(f.expr(e.x), typ.at(0).object.type())
-        }
-        &ast::UnaryExpr as e => {
-            f.expr(e.x)
-        }
-        _ => {
-            panic(e)
+    {
+        let e = e
+        when e is {
+            &ast::ParenExpr as e => {
+                return f.expr_n(e.x)
+            }
+            &ast::CallExpr as e => {
+                let sig = assert_as<&types::Signature>(typeparams::core_type(f.expr(e.fun)))
+                f.call(sig, e.args)
+            }
+            &ast::IndexExpr as e => {
+                let x = f.expr(e.x)
+                f.assign(f.expr(e.index), (assert_as<&types::Map>(typeparams::core_type(x))).key())
+            }
+            &ast::TypeAssertExpr as e => {
+                f.type_assert(f.expr(e.x), typ.at(0).type())
+            }
+            &ast::UnaryExpr as e => {
+                f.expr(e.x)
+            }
+            _ => {
+                panic(e)
+            }
         }
     }
     return typ
@@ -123,7 +126,7 @@ function (mutable f: &Finder).call(mutable sig: &types::Signature, args: [ast::E
         let (_, ok) = try_as<&ast::Ellipsis>(args[args.length() - 1])
         if ok {
             for (i, arg) in args {
-                f.assign(sig.params().at(i).object.type(), f.expr(arg))
+                f.assign(sig.params().at(i).type(), f.expr(arg))
             }
             return
         }
@@ -134,7 +137,7 @@ function (mutable f: &Finder).call(mutable sig: &types::Signature, args: [ast::E
         if ok {
             f.expr(args[0])
             for v in tuple.variables() {
-                argtypes = argtypes.appending(v.object.type())
+                argtypes = argtypes.appending(v.type())
             }
         } else {
             for arg in args {
@@ -144,14 +147,14 @@ function (mutable f: &Finder).call(mutable sig: &types::Signature, args: [ast::E
     }
     if not sig.variadic() {
         for (i, argtype) in argtypes {
-            f.assign(sig.params().at(i).object.type(), argtype)
+            f.assign(sig.params().at(i).type(), argtype)
         }
     } else {
         let nnormals = sig.params().len() - 1
         for (i, argtype) in argtypes[..<nnormals] {
-            f.assign(sig.params().at(i).object.type(), argtype)
+            f.assign(sig.params().at(i).type(), argtype)
         }
-        let t_elem = (assert_as<&types::Slice>(sig.params().at(nnormals).object.type())).elem()
+        let t_elem = (assert_as<&types::Slice>(sig.params().at(nnormals).type())).elem()
         {
             let mutable i = nnormals
             while i < argtypes.length() {
@@ -164,7 +167,7 @@ function (mutable f: &Finder).call(mutable sig: &types::Signature, args: [ast::E
 
 // Finder.builtin visits the arguments of a builtin type with signature sig.
 function (mutable f: &Finder).builtin(mutable obj: &types::Builtin, sig: &types::Signature, args: [ast::Expr]) {
-    when obj.object.name() is {
+    when obj.name() is {
         "make" | "new" => {
             for (i, arg) in args {
                 if i == 0 and f.info.types[arg].is_type() {
@@ -202,7 +205,7 @@ function (f: &Finder).extract(tuple: types::Type, i: integer) -> types::Type {
     {
         let (mutable tuple, ok) = try_as<&types::Tuple>(tuple)
         if ok and i < tuple.len() {
-            return tuple.at(i).object.type()
+            return tuple.at(i).type()
         }
     }
     return t_invalid
@@ -315,7 +318,7 @@ function (mutable f: &Finder).expr(e: ast::Expr) -> types::Type {
                             if ok {
                                 f.assign(f.info.uses[assert_as<&ast::Ident>(kv.key)].type(), f.expr(kv.value))
                             } else {
-                                f.assign(t.field(i).object.type(), f.expr(elem))
+                                f.assign(t.field(i).type(), f.expr(elem))
                             }
                         }
                     }
@@ -403,7 +406,7 @@ function (mutable f: &Finder).expr(e: ast::Expr) -> types::Type {
                         if ok {
                             {
                                 let (mutable obj, ok) = try_as<&types::Builtin>(f.info.uses[s.sel])
-                                if ok and obj.object.pkg().path() == "unsafe" {
+                                if ok and obj.pkg().path() == "unsafe" {
                                     let sig = assert_as<&types::Signature>(f.info.types[e.fun].type)
                                     f.call(sig, e.args)
                                     return tv.type
@@ -456,223 +459,226 @@ function (mutable f: &Finder).expr(e: ast::Expr) -> types::Type {
 }
 
 function (mutable f: &Finder).stmt(s: ast::Stmt) {
-    when s is {
-        &ast::BadStmt | &ast::EmptyStmt | &ast::BranchStmt => {
-        }
-        &ast::DeclStmt as s => {
-            let d = assert_as<&ast::GenDecl>(s.decl)
-            if d.tok == token::VAR {
-                for spec in d.specs {
-                    f.value_spec(assert_as<&ast::ValueSpec>(spec))
+    {
+        let s = s
+        when s is {
+            &ast::BadStmt | &ast::EmptyStmt | &ast::BranchStmt => {
+            }
+            &ast::DeclStmt as s => {
+                let d = assert_as<&ast::GenDecl>(s.decl)
+                if d.tok == token::VAR {
+                    for spec in d.specs {
+                        f.value_spec(assert_as<&ast::ValueSpec>(spec))
+                    }
                 }
             }
-        }
-        &ast::LabeledStmt as s => {
-            f.stmt(s.stmt)
-        }
-        &ast::ExprStmt as s => {
-            f.expr(s.x)
-        }
-        &ast::SendStmt as s => {
-            let ch = f.expr(s.chan)
-            let val = f.expr(s.value)
-            f.assign((assert_as<&types::Chan>(typeparams::core_type(ch))).elem(), val)
-        }
-        &ast::IncDecStmt as s => {
-            f.expr(s.x)
-        }
-        &ast::AssignStmt as s => {
-            when s.tok is {
-                token::ASSIGN | token::DEFINE => {
-                    let mutable rhs_tuple: types::Type = nil
-                    if s.lhs.length() != s.rhs.length() {
-                        rhs_tuple = f.expr_n(s.rhs[0])
-                    }
-                    for i in 0..<s.lhs.length() {
-                        let mutable lhs: types::Type = nil
-                        let mutable rhs: types::Type = nil
-                        if rhs_tuple == nil {
-                            rhs = f.expr(s.rhs[i])
-                        } else {
-                            rhs = f.extract(rhs_tuple, i)
+            &ast::LabeledStmt as s => {
+                f.stmt(s.stmt)
+            }
+            &ast::ExprStmt as s => {
+                f.expr(s.x)
+            }
+            &ast::SendStmt as s => {
+                let ch = f.expr(s.chan)
+                let val = f.expr(s.value)
+                f.assign((assert_as<&types::Chan>(typeparams::core_type(ch))).elem(), val)
+            }
+            &ast::IncDecStmt as s => {
+                f.expr(s.x)
+            }
+            &ast::AssignStmt as s => {
+                when s.tok is {
+                    token::ASSIGN | token::DEFINE => {
+                        let mutable rhs_tuple: types::Type = nil
+                        if s.lhs.length() != s.rhs.length() {
+                            rhs_tuple = f.expr_n(s.rhs[0])
                         }
-                        {
-                            let (id, ok) = try_as<&ast::Ident>(s.lhs[i])
-                            if ok {
-                                if id.name != "_" {
-                                    {
-                                        let (obj, ok) = f.info.defs[id]
-                                        if ok {
-                                            lhs = obj.type()
+                        for i in 0..<s.lhs.length() {
+                            let mutable lhs: types::Type = nil
+                            let mutable rhs: types::Type = nil
+                            if rhs_tuple == nil {
+                                rhs = f.expr(s.rhs[i])
+                            } else {
+                                rhs = f.extract(rhs_tuple, i)
+                            }
+                            {
+                                let (id, ok) = try_as<&ast::Ident>(s.lhs[i])
+                                if ok {
+                                    if id.name != "_" {
+                                        {
+                                            let (obj, ok) = f.info.defs[id]
+                                            if ok {
+                                                lhs = obj.type()
+                                            }
                                         }
                                     }
                                 }
                             }
+                            if lhs == nil {
+                                lhs = f.expr(s.lhs[i])
+                            }
+                            f.assign(lhs, rhs)
                         }
-                        if lhs == nil {
-                            lhs = f.expr(s.lhs[i])
-                        }
-                        f.assign(lhs, rhs)
                     }
-                }
-                _ => {
-                    f.expr(s.lhs[0])
-                    f.expr(s.rhs[0])
-                }
-            }
-        }
-        &ast::GoStmt as s => {
-            f.expr(s.call)
-        }
-        &ast::DeferStmt as s => {
-            f.expr(s.call)
-        }
-        &ast::ReturnStmt as s => {
-            let mutable formals = f.sig.results()
-            when s.results.length() is {
-                formals.len() => {
-                    for (i, result) in s.results {
-                        f.assign(formals.at(i).object.type(), f.expr(result))
-                    }
-                }
-                1 => {
-                    let tuple = f.expr_n(s.results[0])
-                    {
-                        let mutable i = 0
-                        while i < formals.len() {
-                            f.assign(formals.at(i).object.type(), f.extract(tuple, i))
-                            i += 1
-                        }
+                    _ => {
+                        f.expr(s.lhs[0])
+                        f.expr(s.rhs[0])
                     }
                 }
             }
-        }
-        &ast::SelectStmt as s => {
-            f.stmt(s.body)
-        }
-        &ast::BlockStmt as s => {
-            for s in s.list {
-                f.stmt(s)
+            &ast::GoStmt as s => {
+                f.expr(s.call)
             }
-        }
-        &ast::IfStmt as s => {
-            if s.init != nil {
-                f.stmt(s.init)
+            &ast::DeferStmt as s => {
+                f.expr(s.call)
             }
-            f.expr(s.cond)
-            f.stmt(s.body)
-            if s.else != nil {
-                f.stmt(s.else)
-            }
-        }
-        &ast::SwitchStmt as s => {
-            if s.init != nil {
-                f.stmt(s.init)
-            }
-            let mutable tag: types::Type = t_untyped_bool
-            if s.tag != nil {
-                tag = f.expr(s.tag)
-            }
-            for cc in s.body.list {
-                let cc = assert_as<&ast::CaseClause>(cc)
-                for cond in cc.list {
-                    f.compare(tag, f.info.types[cond].type)
+            &ast::ReturnStmt as s => {
+                let mutable formals = f.sig.results()
+                when s.results.length() is {
+                    formals.len() => {
+                        for (i, result) in s.results {
+                            f.assign(formals.at(i).type(), f.expr(result))
+                        }
+                    }
+                    1 => {
+                        let tuple = f.expr_n(s.results[0])
+                        {
+                            let mutable i = 0
+                            while i < formals.len() {
+                                f.assign(formals.at(i).type(), f.extract(tuple, i))
+                                i += 1
+                            }
+                        }
+                    }
                 }
-                for s in cc.body {
+            }
+            &ast::SelectStmt as s => {
+                f.stmt(s.body)
+            }
+            &ast::BlockStmt as s => {
+                for s in s.list {
                     f.stmt(s)
                 }
             }
-        }
-        &ast::TypeSwitchStmt as s => {
-            if s.init != nil {
-                f.stmt(s.init)
-            }
-            let mutable i_1: types::Type = nil
-            when s.assign is {
-                &ast::ExprStmt as ass => {
-                    i_1 = f.expr((assert_as<&ast::TypeAssertExpr>(ast::unparen(ass.x))).x)
+            &ast::IfStmt as s => {
+                if s.init != nil {
+                    f.stmt(s.init)
                 }
-                &ast::AssignStmt as ass => {
-                    i_1 = f.expr((assert_as<&ast::TypeAssertExpr>(ast::unparen(ass.rhs[0]))).x)
-                }
-            }
-            for cc in s.body.list {
-                let cc = assert_as<&ast::CaseClause>(cc)
-                for cond in cc.list {
-                    let t_case = f.info.types[cond].type
-                    if t_case != t_untyped_nil {
-                        f.type_assert(i_1, t_case)
-                    }
-                }
-                for s in cc.body {
-                    f.stmt(s)
-                }
-            }
-        }
-        &ast::CommClause as s => {
-            if s.comm != nil {
-                f.stmt(s.comm)
-            }
-            for s in s.body {
-                f.stmt(s)
-            }
-        }
-        &ast::ForStmt as s => {
-            if s.init != nil {
-                f.stmt(s.init)
-            }
-            if s.cond != nil {
                 f.expr(s.cond)
-            }
-            if s.post != nil {
-                f.stmt(s.post)
-            }
-            f.stmt(s.body)
-        }
-        &ast::RangeStmt as s => {
-            let x = f.expr(s.x)
-            if s.tok == token::ASSIGN {
-                if s.key != nil {
-                    let k = f.expr(s.key)
-                    let mutable xelem: types::Type = nil
-                    when typeparams::core_type(x) is {
-                        &types::Chan as ux => {
-                            xelem = ux.elem()
-                        }
-                        &types::Map as ux => {
-                            xelem = ux.key()
-                        }
-                    }
-                    if xelem != nil {
-                        f.assign(k, xelem)
-                    }
+                f.stmt(s.body)
+                if s.else != nil {
+                    f.stmt(s.else)
                 }
-                if s.value != nil {
-                    let val = f.expr(s.value)
-                    let mutable xelem: types::Type = nil
-                    when typeparams::core_type(x) is {
-                        &types::Array as ux => {
-                            xelem = ux.elem()
-                        }
-                        &types::Map as ux => {
-                            xelem = ux.elem()
-                        }
-                        &types::Pointer as ux => {
-                            xelem = (assert_as<&types::Array>(typeparams::core_type(typeparams::deref(ux)))).elem()
-                        }
-                        &types::Slice as ux => {
-                            xelem = ux.elem()
-                        }
+            }
+            &ast::SwitchStmt as s => {
+                if s.init != nil {
+                    f.stmt(s.init)
+                }
+                let mutable tag: types::Type = t_untyped_bool
+                if s.tag != nil {
+                    tag = f.expr(s.tag)
+                }
+                for cc in s.body.list {
+                    let cc = assert_as<&ast::CaseClause>(cc)
+                    for cond in cc.list {
+                        f.compare(tag, f.info.types[cond].type)
                     }
-                    if xelem != nil {
-                        f.assign(val, xelem)
+                    for s in cc.body {
+                        f.stmt(s)
                     }
                 }
             }
-            f.stmt(s.body)
-        }
-        _ => {
-            panic(s)
+            &ast::TypeSwitchStmt as s => {
+                if s.init != nil {
+                    f.stmt(s.init)
+                }
+                let mutable i_1: types::Type = nil
+                when s.assign is {
+                    &ast::ExprStmt as ass => {
+                        i_1 = f.expr((assert_as<&ast::TypeAssertExpr>(ast::unparen(ass.x))).x)
+                    }
+                    &ast::AssignStmt as ass => {
+                        i_1 = f.expr((assert_as<&ast::TypeAssertExpr>(ast::unparen(ass.rhs[0]))).x)
+                    }
+                }
+                for cc in s.body.list {
+                    let cc = assert_as<&ast::CaseClause>(cc)
+                    for cond in cc.list {
+                        let t_case = f.info.types[cond].type
+                        if t_case != t_untyped_nil {
+                            f.type_assert(i_1, t_case)
+                        }
+                    }
+                    for s in cc.body {
+                        f.stmt(s)
+                    }
+                }
+            }
+            &ast::CommClause as s => {
+                if s.comm != nil {
+                    f.stmt(s.comm)
+                }
+                for s in s.body {
+                    f.stmt(s)
+                }
+            }
+            &ast::ForStmt as s => {
+                if s.init != nil {
+                    f.stmt(s.init)
+                }
+                if s.cond != nil {
+                    f.expr(s.cond)
+                }
+                if s.post != nil {
+                    f.stmt(s.post)
+                }
+                f.stmt(s.body)
+            }
+            &ast::RangeStmt as s => {
+                let x = f.expr(s.x)
+                if s.tok == token::ASSIGN {
+                    if s.key != nil {
+                        let k = f.expr(s.key)
+                        let mutable xelem: types::Type = nil
+                        when typeparams::core_type(x) is {
+                            &types::Chan as ux => {
+                                xelem = ux.elem()
+                            }
+                            &types::Map as ux => {
+                                xelem = ux.key()
+                            }
+                        }
+                        if xelem != nil {
+                            f.assign(k, xelem)
+                        }
+                    }
+                    if s.value != nil {
+                        let val = f.expr(s.value)
+                        let mutable xelem: types::Type = nil
+                        when typeparams::core_type(x) is {
+                            &types::Array as ux => {
+                                xelem = ux.elem()
+                            }
+                            &types::Map as ux => {
+                                xelem = ux.elem()
+                            }
+                            &types::Pointer as ux => {
+                                xelem = (assert_as<&types::Array>(typeparams::core_type(typeparams::deref(ux)))).elem()
+                            }
+                            &types::Slice as ux => {
+                                xelem = ux.elem()
+                            }
+                        }
+                        if xelem != nil {
+                            f.assign(val, xelem)
+                        }
+                    }
+                }
+                f.stmt(s.body)
+            }
+            _ => {
+                panic(s)
+            }
         }
     }
 }

@@ -327,7 +327,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             }
         }
         objabi::R_ADDR => {
-            if ldr.sym_type(s).is_text() and target.is_elf() {
+            if ldr.sym_type(s).is_text() and target.is_elf_inner() {
                 ld::add_got_sym(target, ldr, syms, targ, elf::R_AARCH64_GLOB_DAT as uint32)
                 let mutable su = ldr.make_symbol_updater(s)
                 su.set_reloc_sym(r_idx, syms.got)
@@ -348,7 +348,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
                     }
                 }
             }
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 let mutable rela = ldr.make_symbol_updater(syms.rela)
                 rela.add_addr_plus(target.arch, s, r.reloc.off() as int64)
                 if r.reloc.siz() == 8 {
@@ -378,7 +378,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             if r.reloc.add() != 0 {
                 ldr.errorf(s, "R_ARM64_GOTPCREL with non-zero addend (%v)", r.reloc.add())
             }
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 ld::add_got_sym(target, ldr, syms, targ, elf::R_AARCH64_GLOB_DAT as uint32)
             } else {
                 ld::add_got_sym(target, ldr, syms, targ, 0)
@@ -805,7 +805,7 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
                 return (val | (v << 5), NO_EXT_RELOC, true)
             }
             objabi::R_ARM64_TLS_IE => {
-                if target.is_pie() and target.is_elf() {
+                if target.is_pie() and target.is_elf_inner() {
                     if not target.is_linux() {
                         ldr.errorf(s, "TLS reloc on unsupported OS %v", target.head_type)
                     }
@@ -994,7 +994,7 @@ function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
         return
     }
     ld::adddynsym(ldr, target, syms, s)
-    if target.is_elf() {
+    if target.is_elf_inner() {
         let mutable plt = ldr.make_symbol_updater(syms.plt)
         let mutable gotplt = ldr.make_symbol_updater(syms.gotplt)
         let mutable rela = ldr.make_symbol_updater(syms.rela_plt)

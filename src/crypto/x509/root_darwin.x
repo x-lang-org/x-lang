@@ -10,9 +10,9 @@ import errors
 import fmt
 
 // macOS has no default SSL_CERT_{FILE,DIR} paths.
-let mutable cert_files: [string] = nil
+let mutable cert_files: [string]
 
-let mutable cert_directories: [string] = nil
+let mutable cert_directories: [string]
 
 function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificate]], Error) {
     let mutable err: Error = nil

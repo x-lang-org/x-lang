@@ -17,6 +17,7 @@ import path.filepath
 import strconv
 import strings
 import unicode.utf8
+import unsafe as _
 
 struct ImportReader {
     b: &bufio::Reader,
@@ -27,12 +28,15 @@ struct ImportReader {
     nerr: integer,
 }
 
+//go:linkname is_ident cmd/dist.isIdent
 function is_ident(c: byte) -> boolean {
     return ('A' <= c and c <= 'Z') or ('a' <= c and c <= 'z') or ('0' <= c and c <= '9') or c == '_' or c >= utf8::RUNE_SELF
 }
 
+//go:linkname err_syntax cmd/dist.errSyntax
 let err_syntax = errors::new("syntax error")
 
+//go:linkname err_nul cmd/dist.errNUL
 let err_nul = errors::new("unexpected NUL in input")
 
 // ImportReader.syntax_error records a syntax error, but only if an I/O error has not already been recorded.
@@ -235,6 +239,7 @@ function readimports(file: string) -> [string] {
     return imports
 }
 
+//go:linkname resolve_vendor cmd/dist.resolveVendor
 // resolve_vendor returns a unique package path imported with the given import
 // path from srcDir.
 // resolveVendor assumes that a package is vendored if and only if its first

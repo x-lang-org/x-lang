@@ -25,11 +25,11 @@ function _() {
     _ = x[RETURN_FEEDS_CONCRETE_TO_INTERFACE_CALL_ADJ - 16384]
 }
 
-let score_adjust_typ_value: [uint64; 15] = [0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x4000]
+let score_adjust_typ_value = ([uint64; 15]) { 0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x4000 }
 
 const SCORE_ADJUST_TYP_NAME = "panicPathAdjinitFuncAdjinLoopAdjpassConstToIfAdjpassConstToNestedIfAdjpassConcreteToItfCallAdjpassConcreteToNestedItfCallAdjpassFuncToIndCallAdjpassFuncToNestedIndCallAdjpassInlinableFuncToIndCallAdjpassInlinableFuncToNestedIndCallAdjreturnFeedsConstToIfAdjreturnFeedsFuncToIndCallAdjreturnFeedsInlinableFuncToIndCallAdjreturnFeedsConcreteToInterfaceCallAdj"
 
-let score_adjust_typ_index: [uint16; 16] = [0, 12, 23, 32, 48, 70, 94, 124, 144, 170, 199, 234, 257, 284, 320, 357]
+let score_adjust_typ_index = ([uint16; 16]) { 0, 12, 23, 32, 48, 70, 94, 124, 144, 170, 199, 234, 257, 284, 320, 357 }
 
 export function (i: ScoreAdjustTyp).string() -> string {
     let mutable b = bytes::Buffer {}

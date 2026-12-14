@@ -16,11 +16,11 @@ import testing
 
 export function test_pod_collection(mutable t: &testing::T) {
     let mkdir = function(d: string, perm: os::FileMode) -> string {
-        let dp = filepath::join(t.common.temp_dir(), d)
+        let dp = filepath::join(t.temp_dir(), d)
         {
             let err = os::mkdir(dp, perm)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         return dp
@@ -30,7 +30,7 @@ export function test_pod_collection(mutable t: &testing::T) {
         {
             let err = os::write_file(fp, "foo" as [byte], 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         return fp
@@ -83,26 +83,26 @@ export function test_pod_collection(mutable t: &testing::T) {
     mkcounter(o2, "m1", 11, 35)
     let (podlist, mutable err) = pods::collect_pods([o1, o2], true)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if podlist.length() != 2 {
-        t.common.fatalf("expected 2 pods got %d pods", podlist.length())
+        t.fatalf("expected 2 pods got %d pods", podlist.length())
     }
     for (k, p) in podlist {
-        t.common.logf("%d: mf=%s\n", k, p.meta_file)
+        t.logf("%d: mf=%s\n", k, p.meta_file)
     }
     let expected = ["o1/covmeta.0880952782ab1be95aa0733055a4d06b [\no1/covcounters.0880952782ab1be95aa0733055a4d06b.40.2 o:0\no1/covcounters.0880952782ab1be95aa0733055a4d06b.41.2 o:0\no1/covcounters.0880952782ab1be95aa0733055a4d06b.42.1 o:0\no2/covcounters.0880952782ab1be95aa0733055a4d06b.35.11 o:1\n]", "o2/covmeta.0880952783ab1be95aa0733055a4d1a6 [\no2/covcounters.0880952783ab1be95aa0733055a4d1a6.36.3 o:1\no2/covcounters.0880952783ab1be95aa0733055a4d1a6.37.2 o:1\no2/covcounters.0880952783ab1be95aa0733055a4d1a6.38.1 o:1\n]"]
     for (k, exp) in expected {
         let got = pod_to_string(podlist[k])
         if exp != got {
-            t.common.errorf("pod %d: expected:\n%s\ngot:\n%s", k, exp, got)
+            t.errorf("pod %d: expected:\n%s\ngot:\n%s", k, exp, got)
         }
     }
     if runtime::GOOS == "linux" {
         let dbad = "/dev/null"
         (_, err) = pods::collect_pods([dbad], true)
         if err == nil {
-            t.common.errorf("executed error due to unreadable dir")
+            t.errorf("executed error due to unreadable dir")
         }
     }
 }

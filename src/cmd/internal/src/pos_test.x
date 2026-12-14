@@ -151,43 +151,43 @@ export function test_pos(mutable t: &testing::T) {
         {
             let got = pos.string()
             if got != test.string {
-                t.common.errorf("%s: got %q", test.string, got)
+                t.errorf("%s: got %q", test.string, got)
             }
         }
         {
             let got = pos.filename()
             if got != test.filename {
-                t.common.errorf("%s: got filename %q; want %q", test.string, got, test.filename)
+                t.errorf("%s: got filename %q; want %q", test.string, got, test.filename)
             }
         }
         {
             let got = pos.lico.line()
             if got != test.line {
-                t.common.errorf("%s: got line %d; want %d", test.string, got, test.line)
+                t.errorf("%s: got line %d; want %d", test.string, got, test.line)
             }
         }
         {
             let got = pos.lico.col()
             if got != test.col {
-                t.common.errorf("%s: got col %d; want %d", test.string, got, test.col)
+                t.errorf("%s: got col %d; want %d", test.string, got, test.col)
             }
         }
         {
             let got = pos.rel_filename()
             if got != test.rel_filename {
-                t.common.errorf("%s: got relFilename %q; want %q", test.string, got, test.rel_filename)
+                t.errorf("%s: got relFilename %q; want %q", test.string, got, test.rel_filename)
             }
         }
         {
             let got = pos.rel_line()
             if got != test.rel_line {
-                t.common.errorf("%s: got relLine %d; want %d", test.string, got, test.rel_line)
+                t.errorf("%s: got relLine %d; want %d", test.string, got, test.rel_line)
             }
         }
         {
             let got = pos.rel_col()
             if got != test.rel_col {
-                t.common.errorf("%s: got relCol %d; want %d", test.string, got, test.rel_col)
+                t.errorf("%s: got relCol %d; want %d", test.string, got, test.rel_col)
             }
         }
     }
@@ -302,19 +302,19 @@ export function test_predicates(mutable t: &testing::T) {
         {
             let got = test.p.is_known()
             if got != test.known {
-                t.common.errorf("%s known: got %v; want %v", test.p, got, test.known)
+                t.errorf("%s known: got %v; want %v", test.p, got, test.known)
             }
         }
         {
             let got = test.p.before(test.q)
             if got != test.before {
-                t.common.errorf("%s < %s: got %v; want %v", test.p, test.q, got, test.before)
+                t.errorf("%s < %s: got %v; want %v", test.p, test.q, got, test.before)
             }
         }
         {
             let got = test.p.after(test.q)
             if got != test.after {
-                t.common.errorf("%s > %s: got %v; want %v", test.p, test.q, got, test.after)
+                t.errorf("%s > %s: got %v; want %v", test.p, test.q, got, test.after)
             }
         }
     }
@@ -351,7 +351,7 @@ export function test_lico(mutable t: &testing::T) {
         {
             let got = formatstr("", x.line(), x.col(), true)
             if got != test.string {
-                t.common.errorf("%s: got %q", test.string, got)
+                t.errorf("%s: got %q", test.string, got)
             }
         }
     }
@@ -411,7 +411,7 @@ export function test_is_stmt(mutable t: &testing::T) {
         {
             let got = formatstr("", x.line(), x.col(), true) + fmt::sprintf(":%d", x.is_stmt())
             if got != test.string {
-                t.common.errorf("%s: got %q", test.string, got)
+                t.errorf("%s: got %q", test.string, got)
             }
         }
     }
@@ -503,7 +503,7 @@ export function test_logue(mutable t: &testing::T) {
         {
             let got = formatstr("", x.line(), x.col(), true) + fmt::sprintf(":%d:%d", x.is_stmt(), x.xlogue())
             if got != test.string {
-                t.common.errorf("%d: %s: got %q", i, test.string, got)
+                t.errorf("%d: %s: got %q", i, test.string, got)
             }
         }
     }

@@ -7,11 +7,11 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/crypto/chacha20/chacha_generic.go
 module chacha20
 
-import crypto.cipher
 import encoding.binary
 import errors
 import math.bits
 import "golang.org/x/crypto/internal/alias"
+import unsafe as _
 
 // KEY_SIZE is the size of the key used by this cipher, in bytes.
 export const KEY_SIZE = 32
@@ -32,7 +32,7 @@ export struct Cipher {
     key: [uint32; 8],
     counter: uint32,
     nonce: [uint32; 3],
-    buf: [byte; 64],
+    buf: [byte; BUF_SIZE],
     len: integer,
     overflow: boolean,
     precomp_done: boolean,
@@ -50,6 +50,7 @@ export struct Cipher {
     p15: uint32,
 }
 
+//go:linkname new_unauthenticated_cipher golang.org/x/crypto/chacha20.NewUnauthenticatedCipher
 // new_unauthenticated_cipher creates a new ChaCha20 stream cipher with the given
 // 32 bytes key and a 12 or 24 bytes nonce. If a nonce of 24 bytes is provided,
 // the XChaCha20 construction will be used. It returns an error if key or nonce
@@ -63,6 +64,7 @@ export function new_unauthenticated_cipher(key: [byte], nonce: [byte]) -> (&Ciph
     return new_unauthenticated_cipher_inner(c, key, nonce)
 }
 
+//go:linkname new_unauthenticated_cipher_inner golang.org/x/crypto/chacha20.newUnauthenticatedCipher
 function new_unauthenticated_cipher_inner(mutable c: &Cipher, mutable key: [byte], mutable nonce: [byte]) -> (&Cipher, Error) {
     if key.length() != KEY_SIZE {
         return (nil, errors::new("chacha20: wrong key size"))
@@ -76,13 +78,8 @@ function new_unauthenticated_cipher_inner(mutable c: &Cipher, mutable key: [byte
         return (nil, errors::new("chacha20: wrong nonce size"))
     }
     (key, nonce) = (key[..<KEY_SIZE], nonce[..<NONCE_SIZE])
-    c.key = [
-        binary::little_endian.uint32(key[0..<4]), binary::little_endian.uint32(key[4..<8]),
-        binary::little_endian.uint32(key[8..<12]), binary::little_endian.uint32(key[12..<16]),
-        binary::little_endian.uint32(key[16..<20]), binary::little_endian.uint32(key[20..<24]),
-        binary::little_endian.uint32(key[24..<28]), binary::little_endian.uint32(key[28..<32])
-    ]
-    c.nonce = [binary::little_endian.uint32(nonce[0..<4]), binary::little_endian.uint32(nonce[4..<8]), binary::little_endian.uint32(nonce[8..<12])]
+    c.key = ([uint32; 8]) { binary::little_endian.uint32(key[0..<4]), binary::little_endian.uint32(key[4..<8]), binary::little_endian.uint32(key[8..<12]), binary::little_endian.uint32(key[12..<16]), binary::little_endian.uint32(key[16..<20]), binary::little_endian.uint32(key[20..<24]), binary::little_endian.uint32(key[24..<28]), binary::little_endian.uint32(key[28..<32]) }
+    c.nonce = ([uint32; 3]) { binary::little_endian.uint32(nonce[0..<4]), binary::little_endian.uint32(nonce[4..<8]), binary::little_endian.uint32(nonce[8..<12]) }
     return (c, nil)
 }
 
@@ -96,6 +93,7 @@ const J3: uint32 = 0x6b206574
 
 const BLOCK_SIZE = 64
 
+//go:linkname quarter_round golang.org/x/crypto/chacha20.quarterRound
 // quarter_round is the core of ChaCha20. It shuffles the bits of 4 state words.
 // It's executed 4 times for each of the 20 ChaCha20 rounds, operating on all 16
 // words each round, in columnar or diagonal groups of 4 at a time.
@@ -183,7 +181,7 @@ export function (mutable s: &Cipher).xor_key_stream(mutable dst: [byte], mutable
     // one that does one block at a time.
     const BLOCKS_PER_BUF = BUF_SIZE / BLOCK_SIZE
     if (s.counter as uint64) + BLOCKS_PER_BUF > 1 << 32 {
-        s.buf = ([byte; 64])::zero()
+        s.buf = ([byte; BUF_SIZE])::zero()
         let num_blocks = (src.length() + BLOCK_SIZE - 1) / BLOCK_SIZE
         let buf = s.buf[BUF_SIZE - num_blocks * BLOCK_SIZE..]
         buf.copy_from(src)
@@ -192,7 +190,7 @@ export function (mutable s: &Cipher).xor_key_stream(mutable dst: [byte], mutable
         return
     }
     if src.length() > 0 {
-        s.buf = ([byte; 64])::zero()
+        s.buf = ([byte; BUF_SIZE])::zero()
         s.buf[..].copy_from(src)
         s.xor_key_stream_blocks(s.buf[..], s.buf[..])
         s.len = BUF_SIZE - dst.copy_from(s.buf[..])
@@ -266,6 +264,7 @@ function (mutable s: &Cipher).xor_key_stream_blocks_generic(mutable dst: [byte],
     }
 }
 
+//go:linkname h_cha_cha20 golang.org/x/crypto/chacha20.HChaCha20
 // h_cha_cha20 uses the ChaCha20 core to generate a derived key from a 32 bytes
 // key and a 16 bytes nonce. It returns an error if key or nonce have any other
 // length. It is used as part of the XChaCha20 construction.
@@ -274,6 +273,7 @@ export function h_cha_cha20(key: [byte], nonce: [byte]) -> ([byte], Error) {
     return h_cha_cha20_inner(out, key, nonce)
 }
 
+//go:linkname h_cha_cha20_inner golang.org/x/crypto/chacha20.hChaCha20
 function h_cha_cha20_inner(out: [byte], key: [byte], nonce: [byte]) -> ([byte], Error) {
     if key.length() != KEY_SIZE {
         return (nil, errors::new("chacha20: wrong HChaCha20 key size"))

@@ -20,11 +20,11 @@ function _() {
     _ = x[PARAM_MAY_FEED_IF_OR_SWITCH - 64]
 }
 
-let param_prop_bits_value: [uint64; 7] = [0x0, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40]
+let param_prop_bits_value = ([uint64; 7]) { 0x0, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40 }
 
 const PARAM_PROP_BITS_NAME = "ParamNoInfoParamFeedsInterfaceMethodCallParamMayFeedInterfaceMethodCallParamFeedsIndirectCallParamMayFeedIndirectCallParamFeedsIfOrSwitchParamMayFeedIfOrSwitch"
 
-let param_prop_bits_index: [byte; 8] = [0, 11, 40, 71, 93, 117, 137, 159]
+let param_prop_bits_index = ([byte; 8]) { 0, 11, 40, 71, 93, 117, 137, 159 }
 
 export function (i: ParamPropBits).string() -> string {
     let mutable b = bytes::Buffer {}

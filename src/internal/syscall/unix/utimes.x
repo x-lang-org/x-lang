@@ -9,5 +9,5 @@ module unix
 import syscall
 import unsafe as _
 
-//go:linkname Utimensat syscall.utimensat
+//go:linkname utimensat syscall.utimensat
 export extern function utimensat(dirfd: integer, path: string, times: &[syscall::Timespec; 2], flag: integer) -> Error

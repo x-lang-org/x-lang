@@ -15,6 +15,7 @@ export struct MyNode {
     data: integer,
 }
 
+//go:linkname alloc_my_node runtime.allocMyNode
 // alloc_my_node allocates nodes that are stored in an lfstack
 // outside the Go heap.
 // We require lfstack objects to live outside the heap so that
@@ -26,21 +27,24 @@ function alloc_my_node(data: integer) -> &MyNode {
     return n
 }
 
+//go:linkname from_my_node runtime.fromMyNode
 function from_my_node(node: &MyNode) -> &LFNode {
     return (*lf_node)(node as unsafe::Pointer)
 }
 
+//go:linkname to_my_node runtime.toMyNode
 function to_my_node(node: &LFNode) -> &MyNode {
     return node as unsafe::Pointer as &MyNode
 }
 
-let mutable global: any = nil
+let mutable global: any
 
+//go:linkname test_lf_stack runtime.TestLFStack
 export function test_lf_stack(mutable t: &testing::T) {
     let stack = &uint64::zero()
     global = stack
     if lf_stack_pop(stack) != nil {
-        t.common.fatalf("stack is not empty")
+        t.fatalf("stack is not empty")
     }
     let mutable node = alloc_my_node(42)
     lf_stack_push(stack, from_my_node(node))
@@ -48,26 +52,27 @@ export function test_lf_stack(mutable t: &testing::T) {
     lf_stack_push(stack, from_my_node(node))
     node = to_my_node(lf_stack_pop(stack))
     if node == nil {
-        t.common.fatalf("stack is empty")
+        t.fatalf("stack is empty")
     }
     if node.data != 43 {
-        t.common.fatalf("no lifo")
+        t.fatalf("no lifo")
     }
     node = to_my_node(lf_stack_pop(stack))
     if node == nil {
-        t.common.fatalf("stack is empty")
+        t.fatalf("stack is empty")
     }
     if node.data != 42 {
-        t.common.fatalf("no lifo")
+        t.fatalf("no lifo")
     }
     if lf_stack_pop(stack) != nil {
-        t.common.fatalf("stack is not empty")
+        t.fatalf("stack is not empty")
     }
     if *stack != 0 {
-        t.common.fatalf("stack is not empty")
+        t.fatalf("stack is not empty")
     }
 }
 
+//go:linkname test_lf_stack_stress runtime.TestLFStackStress
 export function test_lf_stack_stress(mutable t: &testing::T) {
     const K = 100
     let p_1 = 4 * gomaxprocs(-1)
@@ -75,7 +80,7 @@ export function test_lf_stack_stress(mutable t: &testing::T) {
     if testing::short() {
         n /= 10
     }
-    let stacks: [&uint64; 2] = [&uint64::zero(), &uint64::zero()]
+    let stacks = ([&uint64; 2]) { &uint64::zero(), &uint64::zero() }
     let mutable sum = 0
     {
         let mutable i = 0
@@ -132,9 +137,9 @@ export function test_lf_stack_stress(mutable t: &testing::T) {
         }
     }
     if cnt != K {
-        t.common.fatalf("Wrong number of nodes %d/%d", cnt, K)
+        t.fatalf("Wrong number of nodes %d/%d", cnt, K)
     }
     if sum2 != sum {
-        t.common.fatalf("Wrong sum %d/%d", sum2, sum)
+        t.fatalf("Wrong sum %d/%d", sum2, sum)
     }
 }

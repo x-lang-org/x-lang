@@ -12,6 +12,7 @@ import unsafe
 
 export alias Errno = syscall::Errno
 
+//go:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
 // adapted from internal/cpu/cpu_arm64_darwin.go
 function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     let mutable out = 0 as int32
@@ -25,7 +26,7 @@ function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     return out > 0
 }
 
-let mutable libc_sysctlbyname_trampoline_addr: uintptr = 0
+let mutable libc_sysctlbyname_trampoline_addr: uintptr
 
 // adapted from runtime/sys_darwin.go in the pattern of sysctl() above, as defined in x/sys/unix
 function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, newlen: uintptr) -> Error {
@@ -40,3 +41,7 @@ function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, new
 
 // Implemented in the runtime package (runtime/sys_darwin.go)
 extern function syscall_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
+
+//go:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
+//go:linkname syscall_syscall6 syscall.syscall6

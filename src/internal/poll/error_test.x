@@ -11,12 +11,14 @@ import net
 import os
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_read_error internal/poll.TestReadError
 export function test_read_error(mutable t: &testing::T) {
     t.run("ErrNotPollable", function(mutable t: &testing::T) {
         let (mutable f, mutable err) = bad_state_file()
         if err != nil {
-            t.common.skip(err)
+            t.skip(err)
         }
         defer f.close()
         time::sleep(100 * time::MILLISECOND)
@@ -25,12 +27,13 @@ export function test_read_error(mutable t: &testing::T) {
         {
             let perr = parse_read_error(err, is_bad_state_file_error)
             if perr != nil {
-                t.common.fatal(perr)
+                t.fatal(perr)
             }
         }
     })
 }
 
+//go:linkname parse_read_error internal/poll.parseReadError
 function parse_read_error(nested_err: Error, verify: (Error) -> (string, boolean)) -> Error {
     let mutable err = nested_err
     {

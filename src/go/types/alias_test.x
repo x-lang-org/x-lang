@@ -20,17 +20,17 @@ export function test_issue74181(mutable t: &testing::T) {
             {
                 let (mutable s, ok) = try_as<&types::Struct>(n.underlying())
                 if ok {
-                    let got = s.field(0).object.type()
+                    let got = s.field(0).type()
                     let want = types::new_pointer(pkg.scope().lookup("AB").type())
                     if not types::identical(got, want) {
-                        t.common.errorf("wrong type for f: got %v, want %v", got, want)
+                        t.errorf("wrong type for f: got %v, want %v", got, want)
                     }
                     return
                 }
             }
         }
     }
-    t.common.errorf("unexpected type for B: %v", b)
+    t.errorf("unexpected type for B: %v", b)
 }
 
 export function test_partial_type_check_undeclared_alias_panic(mutable t: &testing::T) {
@@ -43,10 +43,10 @@ export function test_partial_type_check_undeclared_alias_panic(mutable t: &testi
             let got = alias.rhs()
             let want = types::typ[types::INVALID]
             if not types::identical(got, want) {
-                t.common.errorf("wrong type for B: got %v, want %v", got, want)
+                t.errorf("wrong type for B: got %v, want %v", got, want)
             }
             return
         }
     }
-    t.common.errorf("unexpected type for A: %v", a)
+    t.errorf("unexpected type for A: %v", a)
 }

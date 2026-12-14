@@ -12,7 +12,7 @@ import syscall
 
 export function test_tcp_conn_keep_alive_config_dialer(mutable t: &testing::T) {
     maybe_skip_keep_alive_test(t)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         test_pre_hook_set_keep_alive = function(_: &NetFD) {
         }
     })
@@ -36,30 +36,30 @@ export function test_tcp_conn_keep_alive_config_dialer(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for cfg in test_configs {
         let mutable d = Dialer { keep_alive: DEFAULT_TCP_KEEP_ALIVE_IDLE, keep_alive_config: cfg }
         let (c, mutable err) = d.dial("tcp", ls.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         if err_hook != nil {
-            t.common.fatal(err_hook)
+            t.fatal(err_hook)
         }
         let mutable sc: syscall::RawConn = nil
         (sc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = sc.control(function(fd: uintptr) {
                 verify_keep_alive_settings(t, fd as FdType, old_cfg, cfg)
             })
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -67,7 +67,7 @@ export function test_tcp_conn_keep_alive_config_dialer(mutable t: &testing::T) {
 
 export function test_tcp_conn_keep_alive_config_listener(mutable t: &testing::T) {
     maybe_skip_keep_alive_test(t)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         test_pre_hook_set_keep_alive = function(_: &NetFD) {
         }
     })
@@ -91,31 +91,31 @@ export function test_tcp_conn_keep_alive_config_listener(mutable t: &testing::T)
         {
             let err = ls.buildup(handler)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable d = Dialer { keep_alive: -1 }
         let (c, mutable err) = d.dial("tcp", ls.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         let cc = ch.receive()
         defer cc.close()
         if err_hook != nil {
-            t.common.fatal(err_hook)
+            t.fatal(err_hook)
         }
         let mutable sc: syscall::RawConn = nil
         (sc, err) = (assert_as<&TCPConn>(cc)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = sc.control(function(fd: uintptr) {
                 verify_keep_alive_settings(t, fd as FdType, old_cfg, cfg)
             })
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -137,20 +137,20 @@ export function test_tcp_conn_keep_alive_config(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for cfg in test_configs {
         let mutable d = Dialer { keep_alive: -1 }
         let (c, mutable err) = d.dial("tcp", ls.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         let mutable sc: syscall::RawConn = nil
         (sc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable err_hook: Error = nil
         let mutable old_cfg = KeepAliveConfig {}
@@ -159,20 +159,20 @@ export function test_tcp_conn_keep_alive_config(mutable t: &testing::T) {
                 (old_cfg, err_hook) = get_current_keep_alive_settings(fd as FdType)
             })
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         if err_hook != nil {
-            t.common.fatal(err_hook)
+            t.fatal(err_hook)
         }
         err = (assert_as<&TCPConn>(c)).set_keep_alive_config(cfg)
         if err != nil {
             if runtime::GOOS == "solaris" {
                 if cfg.interval >= 0 and cfg.count >= 0 {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             } else {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
@@ -180,7 +180,7 @@ export function test_tcp_conn_keep_alive_config(mutable t: &testing::T) {
                 verify_keep_alive_settings(t, fd as FdType, old_cfg, cfg)
             })
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }

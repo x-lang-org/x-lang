@@ -23,7 +23,7 @@ export function test_main(mutable m: &testing::M) {
 
 export function test_permute(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let x: [int64] = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -45,7 +45,7 @@ export function test_permute_or_zero(t: &testing::T) {
 
 export function test_concat_permute(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let x: [int64] = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -59,7 +59,7 @@ export function test_concat_permute(mutable t: &testing::T) {
 
 export function test_compress(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let v1234 = archsimd::load_int32x4([1, 2, 3, 4])
@@ -68,13 +68,13 @@ export function test_compress(mutable t: &testing::T) {
     v2400.store(got)
     let want: [int32] = [2, 4, 0, 0]
     if not slices::equal(got, want) {
-        t.common.errorf("want and got differ, want=%v, got=%v", want, got)
+        t.errorf("want and got differ, want=%v, got=%v", want, got)
     }
 }
 
 export function test_expand(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let v3400 = archsimd::load_int32x4([3, 4, 0, 0])
@@ -83,13 +83,13 @@ export function test_expand(mutable t: &testing::T) {
     v2400.store(got)
     let want: [int32] = [0, 3, 0, 4]
     if not slices::equal(got, want) {
-        t.common.errorf("want and got differ, want=%v, got=%v", want, got)
+        t.errorf("want and got differ, want=%v, got=%v", want, got)
     }
 }
 
 export function test_slices_int8(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let a: [int8] = [
@@ -104,16 +104,16 @@ export function test_slices_int8(mutable t: &testing::T) {
 
 export function test_slices_int8_too_short_load(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     defer function() {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw EXPECTED panic %v", r)
+                t.logf("Saw EXPECTED panic %v", r)
             } else {
-                t.common.errorf("Did not see expected panic")
+                t.errorf("Did not see expected panic")
             }
         }
     }()
@@ -129,16 +129,16 @@ export function test_slices_int8_too_short_load(mutable t: &testing::T) {
 
 export function test_slices_int8_too_short_store(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     defer function() {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw EXPECTED panic %v", r)
+                t.logf("Saw EXPECTED panic %v", r)
             } else {
-                t.common.errorf("Did not see expected panic")
+                t.errorf("Did not see expected panic")
             }
         }
     }()
@@ -159,7 +159,7 @@ export function test_slices_float64(mutable t: &testing::T) {
     v.store(b)
     for i in 0..<b.length() {
         if a[i] != b[i] {
-            t.common.errorf("a and b differ at index %d, a=%f, b=%f", i, a[i], b[i])
+            t.errorf("a and b differ at index %d, a=%f, b=%f", i, a[i], b[i])
         }
     }
 }
@@ -167,10 +167,10 @@ export function test_slices_float64(mutable t: &testing::T) {
 // TODO: try to reduce this test to be smaller.
 export function test_merge_locals(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
-    test_merge_localswrapper(t, archsimd::int64x4.add)
+    test_merge_localswrapper(t, archsimd::Int64x4::add)
 }
 
 //go:noinline
@@ -178,7 +178,7 @@ function force_spill() {
 }
 
 function test_merge_localswrapper(mutable t: &testing::T, op: (archsimd::Int64x4, archsimd::Int64x4) -> archsimd::Int64x4) {
-    t.common.helper()
+    t.helper()
     let s0: [int64] = [0, 1, 2, 3]
     let s1: [int64] = [-1, 0, -1, 0]
     let want: [int64] = [-1, 1, 1, 3]
@@ -190,23 +190,23 @@ function test_merge_localswrapper(mutable t: &testing::T, op: (archsimd::Int64x4
     gotv.store(got)
     for i in 0..<want.length() {
         if not (got[i] == want[i]) {
-            t.common.errorf("Result at %d incorrect: want %v, got %v", i, want[i], got[i])
+            t.errorf("Result at %d incorrect: want %v, got %v", i, want[i], got[i])
         }
     }
 }
 
 export function test_bit_mask_from_bits(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let mutable results = ([int64; 2])::zero()
-    let want: [int64; 2] = [0, 6]
+    let want = ([int64; 2]) { 0, 6 }
     let m = archsimd::mask64x2_from_bits(0b10)
     archsimd::load_int64x2([1, 2]).add(archsimd::load_int64x2([3, 4])).masked(m).store_array(&results)
     for i in 0..<2 {
         if results[i] != want[i] {
-            t.common.errorf("Result at %d incorrect: want %v, got %v", i, want[i], results[i])
+            t.errorf("Result at %d incorrect: want %v, got %v", i, want[i], results[i])
         }
     }
 }
@@ -215,16 +215,16 @@ let mask_for_test_bit_mask_from_bits_load = 0b10 as uint8
 
 export function test_bit_mask_from_bits_load(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let mutable results = ([int64; 2])::zero()
-    let want: [int64; 2] = [0, 6]
+    let want = ([int64; 2]) { 0, 6 }
     let m = archsimd::mask64x2_from_bits(mask_for_test_bit_mask_from_bits_load)
     archsimd::load_int64x2([1, 2]).add(archsimd::load_int64x2([3, 4])).masked(m).store_array(&results)
     for i in 0..<2 {
         if results[i] != want[i] {
-            t.common.errorf("Result at %d incorrect: want %v, got %v", i, want[i], results[i])
+            t.errorf("Result at %d incorrect: want %v, got %v", i, want[i], results[i])
         }
     }
 }
@@ -259,38 +259,38 @@ export function test_bit_mask_to_bits(mutable t: &testing::T) {
     {
         let v = archsimd::load_int8x16(int8s[..<16]).to_mask().to_bits()
         if v != want16 {
-            t.common.errorf("want %b, got %b", want16, v)
+            t.errorf("want %b, got %b", want16, v)
         }
     }
     {
         let v = archsimd::load_int32x4(int32s[..<4]).to_mask().to_bits()
         if v != want4 {
-            t.common.errorf("want %b, got %b", want4, v)
+            t.errorf("want %b, got %b", want4, v)
         }
     }
     {
         let v = archsimd::load_int32x8(int32s[..<8]).to_mask().to_bits()
         if v != want8 {
-            t.common.errorf("want %b, got %b", want8, v)
+            t.errorf("want %b, got %b", want8, v)
         }
     }
     {
         let v = archsimd::load_int64x2(int64s[..<2]).to_mask().to_bits()
         if v != want2 {
-            t.common.errorf("want %b, got %b", want2, v)
+            t.errorf("want %b, got %b", want2, v)
         }
     }
     {
         let v = archsimd::load_int64x4(int64s[..<4]).to_mask().to_bits()
         if v != want4 {
-            t.common.errorf("want %b, got %b", want4, v)
+            t.errorf("want %b, got %b", want4, v)
         }
     }
     if archsimd::x86.avx2() {
         {
             let v = archsimd::load_int8x32(int8s[..<32]).to_mask().to_bits()
             if v != want32 {
-                t.common.errorf("want %b, got %b", want32, v)
+                t.errorf("want %b, got %b", want32, v)
             }
         }
     }
@@ -298,58 +298,58 @@ export function test_bit_mask_to_bits(mutable t: &testing::T) {
         {
             let v = archsimd::load_int8x64(int8s).to_mask().to_bits()
             if v != want64 {
-                t.common.errorf("want %b, got %b", want64, v)
+                t.errorf("want %b, got %b", want64, v)
             }
         }
         {
             let v = archsimd::load_int16x8(int16s[..<8]).to_mask().to_bits()
             if v != want8 {
-                t.common.errorf("want %b, got %b", want8, v)
+                t.errorf("want %b, got %b", want8, v)
             }
         }
         {
             let v = archsimd::load_int16x16(int16s[..<16]).to_mask().to_bits()
             if v != want16 {
-                t.common.errorf("want %b, got %b", want16, v)
+                t.errorf("want %b, got %b", want16, v)
             }
         }
         {
             let v = archsimd::load_int16x32(int16s).to_mask().to_bits()
             if v != want32 {
-                t.common.errorf("want %b, got %b", want32, v)
+                t.errorf("want %b, got %b", want32, v)
             }
         }
         {
             let v = archsimd::load_int32x16(int32s).to_mask().to_bits()
             if v != want16 {
-                t.common.errorf("want %b, got %b", want16, v)
+                t.errorf("want %b, got %b", want16, v)
             }
         }
         {
             let v = archsimd::load_int64x8(int64s).to_mask().to_bits()
             if v != want8 {
-                t.common.errorf("want %b, got %b", want8, v)
+                t.errorf("want %b, got %b", want8, v)
             }
         }
     }
 }
 
-let mutable mask_for_test_bit_mask_from_bits_store: uint8 = 0
+let mutable mask_for_test_bit_mask_from_bits_store: uint8
 
 export function test_bit_mask_to_bits_store(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     mask_for_test_bit_mask_from_bits_store = archsimd::load_int16x8([1, 0, 1, 0, 0, 0, 0, 0]).to_mask().to_bits()
     if mask_for_test_bit_mask_from_bits_store != 0b101 {
-        t.common.errorf("Want 0b101, got %b", mask_for_test_bit_mask_from_bits_store)
+        t.errorf("Want 0b101, got %b", mask_for_test_bit_mask_from_bits_store)
     }
 }
 
 export function test_merge_float(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let k = ([int64])::with_length_and_capacity(4, 4)
@@ -366,7 +366,7 @@ export function test_merge_float(mutable t: &testing::T) {
 
 export function test_if_else_float(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let k = ([int64])::with_length_and_capacity(4, 4)
@@ -383,7 +383,7 @@ export function test_if_else_float(mutable t: &testing::T) {
 
 export function test_merge_float512(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let k = ([int64])::with_length_and_capacity(8, 8)
@@ -403,7 +403,7 @@ export function test_merge_float512(mutable t: &testing::T) {
 
 export function test_if_else_float512(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let k = ([int64])::with_length_and_capacity(8, 8)
@@ -430,13 +430,13 @@ export function test_rotate_all_variable(mutable t: &testing::T) {
     archsimd::load_int32x4([0b11, 0b11, 0b11, 0b11]).rotate_all_left(ro).store(got)
     for v in got {
         if v != 0b1100 {
-            t.common.errorf("Want 0b1100, got %b", v)
+            t.errorf("Want 0b1100, got %b", v)
         }
     }
     archsimd::load_int32x4([0b11, 0b11, 0b11, 0b11]).rotate_all_left(ro_big).store(got)
     for v in got {
         if v != 0b1100 {
-            t.common.errorf("Want 0b1100, got %b", v)
+            t.errorf("Want 0b1100, got %b", v)
         }
     }
 }
@@ -446,7 +446,7 @@ export function test_rotate_all_const(mutable t: &testing::T) {
     archsimd::load_int32x4([0b11, 0b11, 0b11, 0b11]).rotate_all_left(2).store(got)
     for v in got {
         if v != 0b1100 {
-            t.common.errorf("Want 0b1100, got %b", v)
+            t.errorf("Want 0b1100, got %b", v)
         }
     }
 }
@@ -459,7 +459,7 @@ export function test_broadcast_float32x8(t: &testing::T) {
 
 export function test_broadcast_int8x32(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let s = ([int8])::with_length_and_capacity(32, 32)
@@ -473,7 +473,7 @@ export function test_broadcast_int8x32(mutable t: &testing::T) {
 
 export function test_mask_opt512(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let k = ([int64])::with_length_and_capacity(8, 8)
@@ -512,7 +512,7 @@ export function test_flattened_transpose(t: &testing::T) {
 
 export function test_clear_avx_upper_bits(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let r = ([int64])::with_length(4)
@@ -528,7 +528,7 @@ export function test_clear_avx_upper_bits(mutable t: &testing::T) {
 
 export function test_leading_zeros(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let src: [uint64] = [0b1111, 0]
@@ -537,7 +537,7 @@ export function test_leading_zeros(mutable t: &testing::T) {
     archsimd::load_uint64x2(src).leading_zeros().store(got)
     for i in 0..<2 {
         if want[i] != got[i] {
-            t.common.errorf("Result incorrect at %d: want %d, got %d", i, want[i], got[i])
+            t.errorf("Result incorrect at %d: want %d, got %d", i, want[i], got[i])
         }
     }
 }
@@ -546,22 +546,22 @@ export function test_is_zero(mutable t: &testing::T) {
     let v1 = archsimd::load_uint64x2([0, 1])
     let v2 = archsimd::load_uint64x2([0, 0])
     if v1.is_zero() {
-        t.common.errorf("Result incorrect, want false, got true")
+        t.errorf("Result incorrect, want false, got true")
     }
     if not v2.is_zero() {
-        t.common.errorf("Result incorrect, want true, got false")
+        t.errorf("Result incorrect, want true, got false")
     }
     if not v1.and(v2).is_zero() {
-        t.common.errorf("Result incorrect, want true, got false")
+        t.errorf("Result incorrect, want true, got false")
     }
     if v1.and_not(v2).is_zero() {
-        t.common.errorf("Result incorrect, want false, got true")
+        t.errorf("Result incorrect, want false, got true")
     }
     if not v2.and(v1).is_zero() {
-        t.common.errorf("Result incorrect, want true, got false")
+        t.errorf("Result incorrect, want true, got false")
     }
     if not v2.and_not(v1).is_zero() {
-        t.common.errorf("Result incorrect, want true, got false")
+        t.errorf("Result incorrect, want true, got false")
     }
 }
 
@@ -698,7 +698,7 @@ export function test_select4_from_pair_const_grouped(t: &testing::T) {
 
 export function test_concat_permute_scalars_const_grouped_uint32x16(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let x = archsimd::load_uint32x16([0, 1, 2, 3, 10, 11, 12, 13, 20, 21, 22, 23, 30, 31, 32, 33])
@@ -775,12 +775,12 @@ export function test_concat_permute128_scalars_error(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw expected panic %v", r)
+                t.logf("Saw expected panic %v", r)
             }
         }
     }()
     _ = x.concat_permute128_scalars(0, 4, y)
-    t.common.errorf("Should have panicked")
+    t.errorf("Should have panicked")
 }
 
 //go:noinline
@@ -885,7 +885,7 @@ export function test_select2_from_pair_const_grouped_int(t: &testing::T) {
 
 export function test_select2_from_pair_const_grouped_int512(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let x = archsimd::load_int64x8([0, 1, 10, 11, 20, 21, 30, 31])
@@ -915,32 +915,32 @@ export function test_string_amd64(mutable t: &testing::T) {
     let sz = "{0.5,1.5,-2.5,3.5e+09}"
     let sw = sz
     if x.string() != sx {
-        t.common.errorf("x=%s wanted %s", x, sx)
+        t.errorf("x=%s wanted %s", x, sx)
     }
     if y.string() != sy {
-        t.common.errorf("y=%s wanted %s", y, sy)
+        t.errorf("y=%s wanted %s", y, sy)
     }
     if z.string() != sz {
-        t.common.errorf("z=%s wanted %s", z, sz)
+        t.errorf("z=%s wanted %s", z, sz)
     }
     if w.string() != sw {
-        t.common.errorf("w=%s wanted %s", w, sw)
+        t.errorf("w=%s wanted %s", w, sw)
     }
-    t.common.logf("w=%s", w)
-    t.common.logf("x=%s", x)
-    t.common.logf("y=%s", y)
-    t.common.logf("z=%s", z)
+    t.logf("w=%s", w)
+    t.logf("x=%s", x)
+    t.logf("y=%s", y)
+    t.logf("z=%s", z)
 }
 
 export function test_mask_string(mutable t: &testing::T) {
     let x = archsimd::load_uint32x4([0, 1, 2, 3])
-    let y: archsimd::Uint32x4 = any::zero()
+    let y = archsimd::Uint32x4 {}
     let m = x.equal(y)
     let w = "{1,0,0,0}"
     {
         let g = m.string()
         if g != w {
-            t.common.errorf("got=%s wanted %s", g, w)
+            t.errorf("got=%s wanted %s", g, w)
         }
     }
 }
@@ -986,7 +986,7 @@ function apply_to4(x: archsimd::Int32x16, y: archsimd::Int32x16, z: archsimd::In
 
 export function test_select_tern_opt_int32x16(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let ax: [int32] = [0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1]
@@ -1023,7 +1023,7 @@ export function test_select_tern_opt_int32x16(mutable t: &testing::T) {
 
 export function test_masked_merge(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let x = archsimd::load_int64x4([1, 2, 3, 4])
@@ -1039,14 +1039,14 @@ export function test_masked_merge(mutable t: &testing::T) {
     }
     for i in 0..<4 {
         if res[i] != expected[i] {
-            t.common.errorf("got %d wanted %d", res[i], expected[i])
+            t.errorf("got %d wanted %d", res[i], expected[i])
         }
     }
 }
 
 export function test_masked_if_else(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let x = archsimd::load_int64x4([1, 2, 3, 4])
@@ -1062,7 +1062,7 @@ export function test_masked_if_else(mutable t: &testing::T) {
     }
     for i in 0..<4 {
         if res[i] != expected[i] {
-            t.common.errorf("got %d wanted %d", res[i], expected[i])
+            t.errorf("got %d wanted %d", res[i], expected[i])
         }
     }
 }
@@ -1077,7 +1077,7 @@ export function test_permute_scalars(t: &testing::T) {
 
 export function test_permute_scalars_grouped(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let x: [int32] = [11, 12, 13, 14, 21, 22, 23, 24]
@@ -1105,7 +1105,7 @@ export function test_permute_scalars_lo(t: &testing::T) {
 
 export function test_permute_scalars_hi_grouped(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let x: [int16] = [-1, -2, -3, -4, 11, 12, 13, 14, -11, -12, -13, -14, 111, 112, 113, 114]
@@ -1117,7 +1117,7 @@ export function test_permute_scalars_hi_grouped(mutable t: &testing::T) {
 
 export function test_permute_scalars_lo_grouped(mutable t: &testing::T) {
     if not archsimd::x86.avx2() {
-        t.common.skip("Test requires X86.AVX2, not available on this hardware")
+        t.skip("Test requires X86.AVX2, not available on this hardware")
         return
     }
     let x: [int16] = [11, 12, 13, 14, 4, 5, 6, 7, 111, 112, 113, 114, 14, 15, 16, 17]
@@ -1179,31 +1179,31 @@ function sub_pairs_grouped_slice<T: Number>(a: [T], b: [T]) -> [T] {
 }
 
 export function test_add_sub_pairs(t: &testing::T) {
-    test_int16x8_binary(t, archsimd::int16x8.concat_add_pairs, add_pairs_slice<int16>)
-    test_int16x8_binary(t, archsimd::int16x8.concat_sub_pairs, sub_pairs_slice<int16>)
-    test_uint16x8_binary(t, archsimd::uint16x8.concat_add_pairs, add_pairs_slice<uint16>)
-    test_uint16x8_binary(t, archsimd::uint16x8.concat_sub_pairs, sub_pairs_slice<uint16>)
-    test_int32x4_binary(t, archsimd::int32x4.concat_add_pairs, add_pairs_slice<int32>)
-    test_int32x4_binary(t, archsimd::int32x4.concat_sub_pairs, sub_pairs_slice<int32>)
-    test_uint32x4_binary(t, archsimd::uint32x4.concat_add_pairs, add_pairs_slice<uint32>)
-    test_uint32x4_binary(t, archsimd::uint32x4.concat_sub_pairs, sub_pairs_slice<uint32>)
-    test_float32x4_binary(t, archsimd::float32x4.concat_add_pairs, add_pairs_slice<float32>)
-    test_float32x4_binary(t, archsimd::float32x4.concat_sub_pairs, sub_pairs_slice<float32>)
-    test_float64x2_binary(t, archsimd::float64x2.concat_add_pairs, add_pairs_slice<float>)
-    test_float64x2_binary(t, archsimd::float64x2.concat_sub_pairs, sub_pairs_slice<float>)
+    test_int16x8_binary(t, archsimd::Int16x8::concat_add_pairs, add_pairs_slice<int16>)
+    test_int16x8_binary(t, archsimd::Int16x8::concat_sub_pairs, sub_pairs_slice<int16>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::concat_add_pairs, add_pairs_slice<uint16>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::concat_sub_pairs, sub_pairs_slice<uint16>)
+    test_int32x4_binary(t, archsimd::Int32x4::concat_add_pairs, add_pairs_slice<int32>)
+    test_int32x4_binary(t, archsimd::Int32x4::concat_sub_pairs, sub_pairs_slice<int32>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::concat_add_pairs, add_pairs_slice<uint32>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::concat_sub_pairs, sub_pairs_slice<uint32>)
+    test_float32x4_binary(t, archsimd::Float32x4::concat_add_pairs, add_pairs_slice<float32>)
+    test_float32x4_binary(t, archsimd::Float32x4::concat_sub_pairs, sub_pairs_slice<float32>)
+    test_float64x2_binary(t, archsimd::Float64x2::concat_add_pairs, add_pairs_slice<float>)
+    test_float64x2_binary(t, archsimd::Float64x2::concat_sub_pairs, sub_pairs_slice<float>)
     if archsimd::x86.avx2() {
-        test_int16x16_binary(t, archsimd::int16x16.concat_add_pairs_grouped, add_pairs_grouped_slice<int16>)
-        test_int16x16_binary(t, archsimd::int16x16.concat_sub_pairs_grouped, sub_pairs_grouped_slice<int16>)
-        test_uint16x16_binary(t, archsimd::uint16x16.concat_add_pairs_grouped, add_pairs_grouped_slice<uint16>)
-        test_uint16x16_binary(t, archsimd::uint16x16.concat_sub_pairs_grouped, sub_pairs_grouped_slice<uint16>)
-        test_int32x8_binary(t, archsimd::int32x8.concat_add_pairs_grouped, add_pairs_grouped_slice<int32>)
-        test_int32x8_binary(t, archsimd::int32x8.concat_sub_pairs_grouped, sub_pairs_grouped_slice<int32>)
-        test_uint32x8_binary(t, archsimd::uint32x8.concat_add_pairs_grouped, add_pairs_grouped_slice<uint32>)
-        test_uint32x8_binary(t, archsimd::uint32x8.concat_sub_pairs_grouped, sub_pairs_grouped_slice<uint32>)
-        test_float32x8_binary(t, archsimd::float32x8.concat_add_pairs_grouped, add_pairs_grouped_slice<float32>)
-        test_float32x8_binary(t, archsimd::float32x8.concat_sub_pairs_grouped, sub_pairs_grouped_slice<float32>)
-        test_float64x4_binary(t, archsimd::float64x4.concat_add_pairs_grouped, add_pairs_grouped_slice<float>)
-        test_float64x4_binary(t, archsimd::float64x4.concat_sub_pairs_grouped, sub_pairs_grouped_slice<float>)
+        test_int16x16_binary(t, archsimd::Int16x16::concat_add_pairs_grouped, add_pairs_grouped_slice<int16>)
+        test_int16x16_binary(t, archsimd::Int16x16::concat_sub_pairs_grouped, sub_pairs_grouped_slice<int16>)
+        test_uint16x16_binary(t, archsimd::Uint16x16::concat_add_pairs_grouped, add_pairs_grouped_slice<uint16>)
+        test_uint16x16_binary(t, archsimd::Uint16x16::concat_sub_pairs_grouped, sub_pairs_grouped_slice<uint16>)
+        test_int32x8_binary(t, archsimd::Int32x8::concat_add_pairs_grouped, add_pairs_grouped_slice<int32>)
+        test_int32x8_binary(t, archsimd::Int32x8::concat_sub_pairs_grouped, sub_pairs_grouped_slice<int32>)
+        test_uint32x8_binary(t, archsimd::Uint32x8::concat_add_pairs_grouped, add_pairs_grouped_slice<uint32>)
+        test_uint32x8_binary(t, archsimd::Uint32x8::concat_sub_pairs_grouped, sub_pairs_grouped_slice<uint32>)
+        test_float32x8_binary(t, archsimd::Float32x8::concat_add_pairs_grouped, add_pairs_grouped_slice<float32>)
+        test_float32x8_binary(t, archsimd::Float32x8::concat_sub_pairs_grouped, sub_pairs_grouped_slice<float32>)
+        test_float64x4_binary(t, archsimd::Float64x4::concat_add_pairs_grouped, add_pairs_grouped_slice<float>)
+        test_float64x4_binary(t, archsimd::Float64x4::concat_sub_pairs_grouped, sub_pairs_grouped_slice<float>)
     }
 }
 
@@ -1239,7 +1239,7 @@ export function test_saturate_concat(mutable t: &testing::T) {
         a.saturate_to_int16_concat(b).store_array(&out)
         let want = conv_concat_slice(x, y, sat_to_int16)
         return check_slices_log_input(t, out[..], want, 0, function() {
-            t.common.logf("x=%v, y=%v", x, y)
+            t.logf("x=%v, y=%v", x, y)
         })
     })
     for_slice_pair(t, int32s, 4, function(x: [int32], y: [int32]) -> boolean {
@@ -1249,7 +1249,7 @@ export function test_saturate_concat(mutable t: &testing::T) {
         a.saturate_to_uint16_concat(b).store_array(&out)
         let want = conv_concat_slice(x, y, sat_to_uint16)
         return check_slices_log_input(t, out[..], want, 0, function() {
-            t.common.logf("x=%v, y=%v", x, y)
+            t.logf("x=%v, y=%v", x, y)
         })
     })
     if archsimd::x86.avx2() {
@@ -1260,7 +1260,7 @@ export function test_saturate_concat(mutable t: &testing::T) {
             a.saturate_to_int16_concat_grouped(b).store_array(&out)
             let want = conv_concat_grouped_slice(x, y, sat_to_int16)
             return check_slices_log_input(t, out[..], want, 0, function() {
-                t.common.logf("x=%v, y=%v", x, y)
+                t.logf("x=%v, y=%v", x, y)
             })
         })
         for_slice_pair(t, int32s, 8, function(x: [int32], y: [int32]) -> boolean {
@@ -1270,7 +1270,7 @@ export function test_saturate_concat(mutable t: &testing::T) {
             a.saturate_to_uint16_concat_grouped(b).store_array(&out)
             let want = conv_concat_grouped_slice(x, y, sat_to_uint16)
             return check_slices_log_input(t, out[..], want, 0, function() {
-                t.common.logf("x=%v, y=%v", x, y)
+                t.logf("x=%v, y=%v", x, y)
             })
         })
     }
@@ -1282,7 +1282,7 @@ export function test_saturate_concat(mutable t: &testing::T) {
             a.saturate_to_int16_concat_grouped(b).store_array(&out)
             let want = conv_concat_grouped_slice(x, y, sat_to_int16)
             return check_slices_log_input(t, out[..], want, 0, function() {
-                t.common.logf("x=%v, y=%v", x, y)
+                t.logf("x=%v, y=%v", x, y)
             })
         })
         for_slice_pair(t, int32s, 16, function(x: [int32], y: [int32]) -> boolean {
@@ -1292,7 +1292,7 @@ export function test_saturate_concat(mutable t: &testing::T) {
             a.saturate_to_uint16_concat_grouped(b).store_array(&out)
             let want = conv_concat_grouped_slice(x, y, sat_to_uint16)
             return check_slices_log_input(t, out[..], want, 0, function() {
-                t.common.logf("x=%v, y=%v", x, y)
+                t.logf("x=%v, y=%v", x, y)
             })
         })
     }
@@ -1308,7 +1308,7 @@ function test_mask_or8x64(t: &testing::T) {
         -1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1,
         0, 0, 0, 0, 0, 0, -1
     ]
-    let a: archsimd::Int8x64 = any::zero()
+    let a = archsimd::Int8x64 {}
     let b = archsimd::load_int8x64(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1327,7 +1327,7 @@ function test_mask_or16x32(t: &testing::T) {
         -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0,
         0, 0, -1
     ]
-    let a: archsimd::Int16x32 = any::zero()
+    let a = archsimd::Int16x32 {}
     let b = archsimd::load_int16x32(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1343,7 +1343,7 @@ function test_mask_or32x16(t: &testing::T) {
     }
     let s = ([int32])::with_length(16)
     let want: [int32] = [-1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, -1]
-    let a: archsimd::Int32x16 = any::zero()
+    let a = archsimd::Int32x16 {}
     let b = archsimd::load_int32x16(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1359,7 +1359,7 @@ function test_mask_or64x8(t: &testing::T) {
     }
     let s = ([int64])::with_length(8)
     let want: [int64] = [-1, 0, 0, 0, 0, 0, -1, -1]
-    let a: archsimd::Int64x8 = any::zero()
+    let a = archsimd::Int64x8 {}
     let b = archsimd::load_int64x8(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1378,7 +1378,7 @@ function test_mask_or8x32(t: &testing::T) {
         -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0,
         0, 0, -1
     ]
-    let a: archsimd::Int8x32 = any::zero()
+    let a = archsimd::Int8x32 {}
     let b = archsimd::load_int8x32(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1394,7 +1394,7 @@ function test_mask_or16x16(t: &testing::T) {
     }
     let s = ([int16])::with_length(16)
     let want: [int16] = [-1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, -1]
-    let a: archsimd::Int16x16 = any::zero()
+    let a = archsimd::Int16x16 {}
     let b = archsimd::load_int16x16(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1410,7 +1410,7 @@ function test_mask_or32x8(t: &testing::T) {
     }
     let s = ([int32])::with_length(8)
     let want: [int32] = [-1, 0, 0, 0, 0, 0, -1, -1]
-    let a: archsimd::Int32x8 = any::zero()
+    let a = archsimd::Int32x8 {}
     let b = archsimd::load_int32x8(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1426,7 +1426,7 @@ function test_mask_or64x4(t: &testing::T) {
     }
     let s = ([int64])::with_length(4)
     let want: [int64] = [-1, 0, 0, -1]
-    let a: archsimd::Int64x4 = any::zero()
+    let a = archsimd::Int64x4 {}
     let b = archsimd::load_int64x4(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1442,7 +1442,7 @@ function test_mask_or8x16(t: &testing::T) {
     }
     let s = ([int8])::with_length(16)
     let want: [int8] = [-1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, -1]
-    let a: archsimd::Int8x16 = any::zero()
+    let a = archsimd::Int8x16 {}
     let b = archsimd::load_int8x16(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1458,7 +1458,7 @@ function test_mask_or16x8(t: &testing::T) {
     }
     let s = ([int16])::with_length(8)
     let want: [int16] = [-1, 0, 0, 0, 0, 0, -1, -1]
-    let a: archsimd::Int16x8 = any::zero()
+    let a = archsimd::Int16x8 {}
     let b = archsimd::load_int16x8(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1474,7 +1474,7 @@ function test_mask_or32x4(t: &testing::T) {
     }
     let s = ([int32])::with_length(4)
     let want: [int32] = [-1, 0, 0, -1]
-    let a: archsimd::Int32x4 = any::zero()
+    let a = archsimd::Int32x4 {}
     let b = archsimd::load_int32x4(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1490,7 +1490,7 @@ function test_mask_or64x2(t: &testing::T) {
     }
     let s = ([int64])::with_length(2)
     let want: [int64] = [-1, 0]
-    let a: archsimd::Int64x2 = any::zero()
+    let a = archsimd::Int64x2 {}
     let b = archsimd::load_int64x2(want)
     let m1 = a.less(a)
     let m2 = b.less(a)
@@ -1502,7 +1502,7 @@ function test_mask_or64x2(t: &testing::T) {
 
 export function test_mask_or(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
     }
     test_mask_or8x64(t)
     test_mask_or16x32(t)

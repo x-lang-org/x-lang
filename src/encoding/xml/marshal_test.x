@@ -130,13 +130,13 @@ export struct Service {
     export extra2: any,
 }
 
-let mutable nil_struct: &Ship = nil
+let mutable nil_struct: &Ship
 
 export struct EmbedA {
     export embed_c: EmbedC,
     export embed_b: EmbedB,
     export field_a: string,
-    embed_d: EmbedD,
+    export embed_d: EmbedD,
 }
 
 export struct EmbedB {
@@ -532,12 +532,12 @@ let mutable empty = ""
 // tests below are two-way tests. When introducing new tests,
 // please try to make them two-way as well to ensure that
 // marshaling and unmarshaling are as symmetrical as feasible.
-let marshal_tests: [struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string }] = [struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: nil, expect_xml: "", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: nil_struct, expect_xml: "", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: true }, expect_xml: "<Plain><V>true</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: false }, expect_xml: "<Plain><V>false</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as integer }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as int8 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as int16 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as int32 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint8 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint16 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint32 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 1.25 as float32 }, expect_xml: "<Plain><V>1.25</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 1.25 as float }, expect_xml: "<Plain><V>1.25</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 0xFFDD as uintptr }, expect_xml: "<Plain><V>65501</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "gopher" }, expect_xml: "<Plain><V>gopher</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "gopher" as [byte] }, expect_xml: "<Plain><V>gopher</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "</>" }, expect_xml: "<Plain><V>&lt;/&gt;</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "</>" as [byte] }, expect_xml: "<Plain><V>&lt;/&gt;</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: ['<', '/', '>'] }, expect_xml: "<Plain><V>&lt;/&gt;</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "potato" as NamedType }, expect_xml: "<Plain><V>potato</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: [1, 2, 3] }, expect_xml: "<Plain><V>1</V><V>2</V><V>3</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: [1, 2, 3] }, expect_xml: "<Plain><V>1</V><V>2</V><V>3</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: ifaceptr(true), marshal_only: true, expect_xml: "<bool>true</bool>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: time::unix(1e9, 123456789).utc() }, expect_xml: "<Plain><V>2001-09-09T01:46:40.123456789Z</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &PresenceTest { exists: &struct {} }, expect_xml: "<PresenceTest><Exists></Exists></PresenceTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &PresenceTest {}, expect_xml: "<PresenceTest></PresenceTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Data {}, expect_xml: "<Data></Data>", unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Data { bytes: [], custom: [], attr: [] }, expect_xml: "<Data Attr=\"\"><Bytes></Bytes><Custom></Custom></Data>", unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Data { bytes: "ab" as [byte], custom: "cd" as MyBytes, attr: ['v'] }, expect_xml: "<Data Attr=\"v\"><Bytes>ab</Bytes><Custom>cd</Custom></Data>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &SecretAgent { handle: "007", identity: "James Bond", obfuscate: "<redacted/>" }, expect_xml: "<agent handle=\"007\"><Identity>James Bond</Identity><redacted/></agent>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &SecretAgent { handle: "007", identity: "James Bond", obfuscate: "<Identity>James Bond</Identity><redacted/>" }, expect_xml: "<agent handle=\"007\"><Identity>James Bond</Identity><redacted/></agent>", unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { type: "ssl", number: "443" }, expect_xml: "<port type=\"ssl\">443</port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { number: "443" }, expect_xml: "<port>443</port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { type: "<unix>" }, expect_xml: "<port type=\"&lt;unix&gt;\"></port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { number: "443", comment: "https" }, expect_xml: "<port><!--https-->443</port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { number: "443", comment: "add space-" }, expect_xml: "<port><!--add space- -->443</port>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Domain { name: "google.com&friends" as [byte] }, expect_xml: "<domain>google.com&amp;friends</domain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Domain { name: "google.com" as [byte], comment: " &friends " as [byte] }, expect_xml: "<domain>google.com<!-- &friends --></domain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Book { title: "Pride & Prejudice" }, expect_xml: "<book>Pride &amp; Prejudice</book>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Event { year: -3114 }, expect_xml: "<event>-3114</event>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Movie { length: 13440 }, expect_xml: "<movie>13440</movie>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Pi { approximation: 3.14159265 }, expect_xml: "<pi>3.1415927</pi>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Universe { visible: 9.3e13 }, expect_xml: "<universe>9.3e+13</universe>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Particle { has_mass: true }, expect_xml: "<particle>true</particle>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Departure { when: parse_time("2013-01-09T00:15:00-09:00") }, expect_xml: "<departure>2013-01-09T00:15:00-09:00</departure>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: atom_value, expect_xml: atom_xml }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Generic<integer> { x: 1 }, expect_xml: "<Generic><X>1</X></Generic>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Ship {
+let marshal_tests: [struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string }] = [struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: nil, expect_xml: "", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: nil_struct, expect_xml: "", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: true }, expect_xml: "<Plain><V>true</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: false }, expect_xml: "<Plain><V>false</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as integer }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as int8 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as int16 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as int32 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint8 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint16 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 42 as uint32 }, expect_xml: "<Plain><V>42</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 1.25 as float32 }, expect_xml: "<Plain><V>1.25</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 1.25 as float }, expect_xml: "<Plain><V>1.25</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: 0xFFDD as uintptr }, expect_xml: "<Plain><V>65501</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "gopher" }, expect_xml: "<Plain><V>gopher</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "gopher" as [byte] }, expect_xml: "<Plain><V>gopher</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "</>" }, expect_xml: "<Plain><V>&lt;/&gt;</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "</>" as [byte] }, expect_xml: "<Plain><V>&lt;/&gt;</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: ([byte; 3]) { '<', '/', '>' } }, expect_xml: "<Plain><V>&lt;/&gt;</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: "potato" as NamedType }, expect_xml: "<Plain><V>potato</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: ([integer]) { 1, 2, 3 } }, expect_xml: "<Plain><V>1</V><V>2</V><V>3</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: ([integer; 3]) { 1, 2, 3 } }, expect_xml: "<Plain><V>1</V><V>2</V><V>3</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: ifaceptr(true), marshal_only: true, expect_xml: "<bool>true</bool>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Plain { v: time::unix(1e9, 123456789).utc() }, expect_xml: "<Plain><V>2001-09-09T01:46:40.123456789Z</V></Plain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &PresenceTest { exists: &struct {} }, expect_xml: "<PresenceTest><Exists></Exists></PresenceTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &PresenceTest {}, expect_xml: "<PresenceTest></PresenceTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Data {}, expect_xml: "<Data></Data>", unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Data { bytes: [], custom: [], attr: [] }, expect_xml: "<Data Attr=\"\"><Bytes></Bytes><Custom></Custom></Data>", unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Data { bytes: "ab" as [byte], custom: "cd" as MyBytes, attr: ['v'] }, expect_xml: "<Data Attr=\"v\"><Bytes>ab</Bytes><Custom>cd</Custom></Data>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &SecretAgent { handle: "007", identity: "James Bond", obfuscate: "<redacted/>" }, expect_xml: "<agent handle=\"007\"><Identity>James Bond</Identity><redacted/></agent>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &SecretAgent { handle: "007", identity: "James Bond", obfuscate: "<Identity>James Bond</Identity><redacted/>" }, expect_xml: "<agent handle=\"007\"><Identity>James Bond</Identity><redacted/></agent>", unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { type: "ssl", number: "443" }, expect_xml: "<port type=\"ssl\">443</port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { number: "443" }, expect_xml: "<port>443</port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { type: "<unix>" }, expect_xml: "<port type=\"&lt;unix&gt;\"></port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { number: "443", comment: "https" }, expect_xml: "<port><!--https-->443</port>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Port { number: "443", comment: "add space-" }, expect_xml: "<port><!--add space- -->443</port>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Domain { name: "google.com&friends" as [byte] }, expect_xml: "<domain>google.com&amp;friends</domain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Domain { name: "google.com" as [byte], comment: " &friends " as [byte] }, expect_xml: "<domain>google.com<!-- &friends --></domain>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Book { title: "Pride & Prejudice" }, expect_xml: "<book>Pride &amp; Prejudice</book>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Event { year: -3114 }, expect_xml: "<event>-3114</event>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Movie { length: 13440 }, expect_xml: "<movie>13440</movie>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Pi { approximation: 3.14159265 }, expect_xml: "<pi>3.1415927</pi>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Universe { visible: 9.3e13 }, expect_xml: "<universe>9.3e+13</universe>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Particle { has_mass: true }, expect_xml: "<particle>true</particle>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Departure { when: parse_time("2013-01-09T00:15:00-09:00") }, expect_xml: "<departure>2013-01-09T00:15:00-09:00</departure>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: atom_value, expect_xml: atom_xml }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Generic<integer> { x: 1 }, expect_xml: "<Generic><X>1</X></Generic>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Ship {
     name: "Heart of Gold",
     pilot: "Computer",
     age: 1,
     drive: IMPROBABILITY_DRIVE,
-    passenger: [&Passenger { ["Zaphod", "Beeblebrox"], 7.25 }, &Passenger { ["Trisha", "McMillen"], 5.5 }, &Passenger { ["Ford", "Prefect"], 7 }, &Passenger { ["Arthur", "Dent"], 6.75 }],
+    passenger: [&Passenger { name: ["Zaphod", "Beeblebrox"], weight: 7.25 }, &Passenger { name: ["Trisha", "McMillen"], weight: 5.5 }, &Passenger { name: ["Ford", "Prefect"], weight: 7 }, &Passenger { name: ["Arthur", "Dent"], weight: 6.75 }],
 }, expect_xml: "<spaceship name=\"Heart of Gold\" pilot=\"Computer\">" + "<drive>" + strconv::itoa(IMPROBABILITY_DRIVE as integer) + "</drive>" + "<age>1</age>" + "<passenger>" + "<name>Zaphod</name>" + "<name>Beeblebrox</name>" + "<weight>7.25</weight>" + "</passenger>" + "<passenger>" + "<name>Trisha</name>" + "<name>McMillen</name>" + "<weight>5.5</weight>" + "</passenger>" + "<passenger>" + "<name>Ford</name>" + "<name>Prefect</name>" + "<weight>7</weight>" + "</passenger>" + "<passenger>" + "<name>Arthur</name>" + "<name>Dent</name>" + "<weight>6.75</weight>" + "</passenger>" + "</spaceship>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NestedItems { items: nil, item1: nil }, expect_xml: "<result>" + "<Items>" + "</Items>" + "</result>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NestedItems { items: [], item1: [] }, expect_xml: "<result>" + "<Items>" + "</Items>" + "</result>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NestedItems { items: nil, item1: ["A"] }, expect_xml: "<result>" + "<Items>" + "<item1>A</item1>" + "</Items>" + "</result>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NestedItems { items: ["A", "B"], item1: nil }, expect_xml: "<result>" + "<Items>" + "<item>A</item>" + "<item>B</item>" + "</Items>" + "</result>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NestedItems { items: ["A", "B"], item1: ["C"] }, expect_xml: "<result>" + "<Items>" + "<item>A</item>" + "<item>B</item>" + "<item1>C</item1>" + "</Items>" + "</result>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NestedOrder { field1: "C", field2: "B", field3: "A" }, expect_xml: "<result>" + "<parent>" + "<c>C</c>" + "<b>B</b>" + "<a>A</a>" + "</parent>" + "</result>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NilTest { a: "A", b: nil, c: "C" }, expect_xml: "<NilTest>" + "<parent1>" + "<parent2><a>A</a></parent2>" + "<parent2><c>C</c></parent2>" + "</parent1>" + "</NilTest>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &MixedNested { a: "A", b: "B", c: "C", d: "D" }, expect_xml: "<result>" + "<parent1><a>A</a></parent1>" + "<b>B</b>" + "<parent1>" + "<parent2><c>C</c></parent2>" + "<d>D</d>" + "</parent1>" + "</result>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Service { port: &Port { number: "80" } }, expect_xml: "<service><host><port>80</port></host></service>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Service {}, expect_xml: "<service></service>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Service { port: &Port { number: "80" }, extra1: "A", extra2: "B" }, expect_xml: "<service>" + "<host><port>80</port></host>" + "<Extra1>A</Extra1>" + "<host><extra2>B</extra2></host>" + "</service>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &Service { port: &Port { number: "80" }, extra2: "example" }, expect_xml: "<service>" + "<host><port>80</port></host>" + "<host><extra2>example</extra2></host>" + "</service>", marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &struct { export xml_name: struct {}, export a: string, export b: string, export c: string, export c1: string, export d1: string } {
     a: "a",
     b: "b",
@@ -632,16 +632,16 @@ export function test_marshal(mutable t: &testing::T) {
             let (data, err) = marshal(test.value)
             if err != nil {
                 if test.marshal_error == "" {
-                    t.common.errorf("marshal(%#v): %s", test.value, err)
+                    t.errorf("marshal(%#v): %s", test.value, err)
                     return
                 }
                 if not strings::contains(err.error(), test.marshal_error) {
-                    t.common.errorf("marshal(%#v): %s, want %q", test.value, err, test.marshal_error)
+                    t.errorf("marshal(%#v): %s, want %q", test.value, err, test.marshal_error)
                 }
                 return
             }
             if test.marshal_error != "" {
-                t.common.errorf("Marshal succeeded, want error %q", test.marshal_error)
+                t.errorf("Marshal succeeded, want error %q", test.marshal_error)
                 return
             }
             {
@@ -649,9 +649,9 @@ export function test_marshal(mutable t: &testing::T) {
                 let want = test.expect_xml
                 if got != want {
                     if strings::contains(want, "\n") {
-                        t.common.errorf("marshal(%#v):\nHAVE:\n%s\nWANT:\n%s", test.value, got, want)
+                        t.errorf("marshal(%#v):\nHAVE:\n%s\nWANT:\n%s", test.value, got, want)
                     } else {
-                        t.common.errorf("marshal(%#v):\nhave %#q\nwant %#q", test.value, got, want)
+                        t.errorf("marshal(%#v):\nhave %#q\nwant %#q", test.value, got, want)
                     }
                 }
             }
@@ -687,17 +687,17 @@ export function test_marshal_errors(mutable t: &testing::T) {
     for (idx, test) in marshal_error_tests {
         let (data, err) = marshal(test.value)
         if err == nil {
-            t.common.errorf("#%d: marshal(%#v) = [success] %q, want error %v", idx, test.value, data, test.err)
+            t.errorf("#%d: marshal(%#v) = [success] %q, want error %v", idx, test.value, data, test.err)
             continue
         }
         if err.error() != test.err {
-            t.common.errorf("#%d: marshal(%#v) = [error] %v, want %v", idx, test.value, err, test.err)
+            t.errorf("#%d: marshal(%#v) = [error] %v, want %v", idx, test.value, err, test.err)
         }
         if test.kind != reflect::INVALID {
             {
                 let kind = (assert_as<&UnsupportedTypeError>(err)).type.kind()
                 if kind != test.kind {
-                    t.common.errorf("#%d: marshal(%#v) = [error kind] %s, want %s", idx, test.value, kind, test.kind)
+                    t.errorf("#%d: marshal(%#v) = [error kind] %s, want %s", idx, test.value, kind, test.kind)
                 }
             }
         }
@@ -733,11 +733,11 @@ export function test_unmarshal(mutable t: &testing::T) {
             }
             if err != nil {
                 if test.unmarshal_error == "" {
-                    t.common.errorf("unmarshal(%#v): %s", test.expect_xml, err)
+                    t.errorf("unmarshal(%#v): %s", test.expect_xml, err)
                     return
                 }
                 if not strings::contains(err.error(), test.unmarshal_error) {
-                    t.common.errorf("unmarshal(%#v): %s, want %q", test.expect_xml, err, test.unmarshal_error)
+                    t.errorf("unmarshal(%#v): %s, want %q", test.expect_xml, err, test.unmarshal_error)
                 }
                 return
             }
@@ -745,7 +745,7 @@ export function test_unmarshal(mutable t: &testing::T) {
                 let got = dest
                 let want = test.value
                 if not reflect::deep_equal(got, want) {
-                    t.common.errorf("unmarshal(%q):\nhave %#v\nwant %#v", test.expect_xml, got, want)
+                    t.errorf("unmarshal(%q):\nhave %#v\nwant %#v", test.expect_xml, got, want)
                 }
             }
         })
@@ -756,14 +756,14 @@ export function test_marshal_indent(mutable t: &testing::T) {
     for (i, test) in marshal_indent_tests {
         let (data, err) = marshal_indent(test.value, test.prefix, test.indent)
         if err != nil {
-            t.common.errorf("#%d: Error: %s", i, err)
+            t.errorf("#%d: Error: %s", i, err)
             continue
         }
         {
             let got = data as string
             let want = test.expect_xml
             if got != want {
-                t.common.errorf("#%d: MarshalIndent:\nGot:%s\nWant:\n%s", i, got, want)
+                t.errorf("#%d: MarshalIndent:\nGot:%s\nWant:\n%s", i, got, want)
             }
         }
     }
@@ -811,13 +811,13 @@ export function test_marshal_write_errors(mutable t: &testing::T) {
         }
     }
     if err == nil {
-        t.common.error("expected an error")
+        t.error("expected an error")
     }
     if i == N {
-        t.common.errorf("expected to fail before the end")
+        t.errorf("expected to fail before the end")
     }
     if buf.len() != WRITE_CAP {
-        t.common.errorf("buf.Len() = %d; want %d", buf.len(), WRITE_CAP)
+        t.errorf("buf.Len() = %d; want %d", buf.len(), WRITE_CAP)
     }
 }
 
@@ -826,7 +826,7 @@ export function test_marshal_write_io_errors(mutable t: &testing::T) {
     let expect_err = "unwritable"
     let err = enc.encode(&Passenger {})
     if err == nil or err.error() != expect_err {
-        t.common.errorf("EscapeTest = [error] %v, want %v", err, expect_err)
+        t.errorf("EscapeTest = [error] %v, want %v", err, expect_err)
     }
 }
 
@@ -836,20 +836,20 @@ export function test_marshal_flush(mutable t: &testing::T) {
     {
         let err = enc.encode_token("hello world" as CharData)
         if err != nil {
-            t.common.fatalf("enc.EncodeToken: %v", err)
+            t.fatalf("enc.EncodeToken: %v", err)
         }
     }
     if buf.len() > 0 {
-        t.common.fatalf("enc.EncodeToken caused actual write: %q", buf.string())
+        t.fatalf("enc.EncodeToken caused actual write: %q", buf.string())
     }
     {
         let err = enc.flush()
         if err != nil {
-            t.common.fatalf("enc.Flush: %v", err)
+            t.fatalf("enc.Flush: %v", err)
         }
     }
     if buf.string() != "hello world" {
-        t.common.fatalf("after enc.Flush, buf.String() = %q, want %q", buf.string(), "hello world")
+        t.fatalf("after enc.Flush, buf.String() = %q, want %q", buf.string(), "hello world")
     }
 }
 
@@ -886,18 +886,18 @@ export function test_struct_pointer_marshal(mutable t: &testing::T) {
     a.b = a.b.appending(&C { xml_name: Name { local: "c" }, value: "x" })
     let (b, mutable err) = marshal(a)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let x = b as string
         if x != "<a><c><value>x</value></c></a>" {
-            t.common.fatal(x)
+            t.fatal(x)
         }
     }
     let mutable v = A {}
     err = unmarshal(b, &v)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -929,12 +929,12 @@ export function test_encode_token(mutable t: &testing::T) {
         for (j, tok) in tt.toks {
             err = enc.encode_token(tok)
             if err != nil and j < tt.toks.length() - 1 {
-                t.common.errorf("#%d %s token #%d: %v", i, tt.desc, j, err)
+                t.errorf("#%d %s token #%d: %v", i, tt.desc, j, err)
                 continue 'loop
             }
         }
         let errorf = function(f: string, a: [any]...) {
-            t.common.errorf("#%d %s token #%d:%s", i, tt.desc, tt.toks.length() - 1, fmt::sprintf(f, a...))
+            t.errorf("#%d %s token #%d:%s", i, tt.desc, tt.toks.length() - 1, fmt::sprintf(f, a...))
         }
         when {
             tt.err != "" and err == nil => {
@@ -973,19 +973,19 @@ export function test_proc_inst_encode_token(mutable t: &testing::T) {
     {
         let err = enc.encode_token(ProcInst { target: "xml", inst: "Instruction" as [byte] })
         if err != nil {
-            t.common.fatalf("enc.EncodeToken: expected to be able to encode xml target ProcInst as first token, %s", err)
+            t.fatalf("enc.EncodeToken: expected to be able to encode xml target ProcInst as first token, %s", err)
         }
     }
     {
         let err = enc.encode_token(ProcInst { target: "Target", inst: "Instruction" as [byte] })
         if err != nil {
-            t.common.fatalf("enc.EncodeToken: expected to be able to add non-xml target ProcInst")
+            t.fatalf("enc.EncodeToken: expected to be able to add non-xml target ProcInst")
         }
     }
     {
         let err = enc.encode_token(ProcInst { target: "xml", inst: "Instruction" as [byte] })
         if err == nil {
-            t.common.fatalf("enc.EncodeToken: expected to not be allowed to encode xml target ProcInst when not first token")
+            t.fatalf("enc.EncodeToken: expected to not be allowed to encode xml target ProcInst when not first token")
         }
     }
 }
@@ -1001,7 +1001,7 @@ export function test_decode_encode(mutable t: &testing::T) {
         while err == nil {
             err = enc.encode_token(tok)
             if err != nil {
-                t.common.fatalf("enc.EncodeToken: Unable to encode token (%#v), %v", tok, err)
+                t.fatalf("enc.EncodeToken: Unable to encode token (%#v), %v", tok, err)
             }
             (tok, err) = dec.token()
         }
@@ -1042,12 +1042,12 @@ export function test_is_valid_directive(mutable t: &testing::T) {
     ]
     for s in test_ok {
         if not is_valid_directive(s as Directive) {
-            t.common.errorf("Directive %q is expected to be valid", s)
+            t.errorf("Directive %q is expected to be valid", s)
         }
     }
     for s in test_ko {
         if is_valid_directive(s as Directive) {
-            t.common.errorf("Directive %q is expected to be invalid", s)
+            t.errorf("Directive %q is expected to be invalid", s)
         }
     }
 }
@@ -1059,45 +1059,45 @@ export function test_simple_use_of_encode_token(mutable t: &testing::T) {
     {
         let err = enc.encode_token(&StartElement { name: Name { space: "", local: "object1" } })
         if err == nil {
-            t.common.errorf("enc.EncodeToken: pointer type should be rejected")
+            t.errorf("enc.EncodeToken: pointer type should be rejected")
         }
     }
     {
         let err = enc.encode_token(&EndElement { name: Name { space: "", local: "object1" } })
         if err == nil {
-            t.common.errorf("enc.EncodeToken: pointer type should be rejected")
+            t.errorf("enc.EncodeToken: pointer type should be rejected")
         }
     }
     {
         let err = enc.encode_token(StartElement { name: Name { space: "", local: "object2" } })
         if err != nil {
-            t.common.errorf("enc.EncodeToken: StartElement %s", err)
+            t.errorf("enc.EncodeToken: StartElement %s", err)
         }
     }
     {
         let err = enc.encode_token(EndElement { name: Name { space: "", local: "object2" } })
         if err != nil {
-            t.common.errorf("enc.EncodeToken: EndElement %s", err)
+            t.errorf("enc.EncodeToken: EndElement %s", err)
         }
     }
     {
         let err = enc.encode_token(Universe {})
         if err == nil {
-            t.common.errorf("enc.EncodeToken: invalid type not caught")
+            t.errorf("enc.EncodeToken: invalid type not caught")
         }
     }
     {
         let err = enc.flush()
         if err != nil {
-            t.common.errorf("enc.Flush: %s", err)
+            t.errorf("enc.Flush: %s", err)
         }
     }
     if buf.len() == 0 {
-        t.common.errorf("enc.EncodeToken: empty buffer")
+        t.errorf("enc.EncodeToken: empty buffer")
     }
     let want = "<object2></object2>"
     if buf.string() != want {
-        t.common.errorf("enc.EncodeToken: expected %q; got %q", want, buf.string())
+        t.errorf("enc.EncodeToken: expected %q; got %q", want, buf.string())
     }
 }
 
@@ -1106,7 +1106,7 @@ export function test_issue16158(mutable t: &testing::T) {
     const DATA = "<foo b=\"HELLOWORLD\"></foo>"
     let err = unmarshal(DATA as [byte], &struct { export b: byte } {})
     if err == nil {
-        t.common.errorf("Unmarshal: expected error, got nil")
+        t.errorf("Unmarshal: expected error, got nil")
     }
 }
 
@@ -1121,12 +1121,12 @@ export function test_invalid_xml_name(mutable t: &testing::T) {
     {
         let err = enc.encode(InvalidXMLName {})
         if err == nil {
-            t.common.error("unexpected success")
+            t.error("unexpected success")
         } else {
             {
                 let want = "invalid tag"
                 if not strings::contains(err.error(), want) {
-                    t.common.errorf("error %q does not contain %q", err, want)
+                    t.errorf("error %q does not contain %q", err, want)
                 }
             }
         }
@@ -1149,20 +1149,20 @@ export function test_marshal_zero_value(mutable t: &testing::T) {
     let mutable l1 = LayerOne {}
     let mutable err = unmarshal(proof_xml as [byte], &l1)
     if err != nil {
-        t.common.fatalf("unmarshal XML error: %v", err)
+        t.fatalf("unmarshal XML error: %v", err)
     }
     let want = 1.2345 as float
     let got = *l1.value
     if got != want {
-        t.common.fatalf("unexpected unmarshal result, want %f but got %f", want, got)
+        t.fatalf("unexpected unmarshal result, want %f but got %f", want, got)
     }
     let mutable another_xml: [byte] = nil
     (another_xml, err) = marshal(l1)
     if err != nil {
-        t.common.fatalf("marshal XML error: %v", err)
+        t.fatalf("marshal XML error: %v", err)
     }
     if another_xml as string != proof_xml {
-        t.common.fatalf("unexpected unmarshal result, want %q but got %q", proof_xml, another_xml)
+        t.fatalf("unexpected unmarshal result, want %q but got %q", proof_xml, another_xml)
     }
 }
 
@@ -1182,33 +1182,33 @@ export function test_close(mutable t: &testing::T) {
                 {
                     let err = enc.encode_token(tok)
                     if err != nil {
-                        t.common.fatalf("token #%d: %v", j, err)
+                        t.fatalf("token #%d: %v", j, err)
                     }
                 }
             }
             let err = enc.close()
             when {
                 tt.err != "" and err == nil => {
-                    t.common.error(" expected error; got none")
+                    t.error(" expected error; got none")
                 }
                 tt.err == "" and err != nil => {
-                    t.common.errorf(" got error: %v", err)
+                    t.errorf(" got error: %v", err)
                 }
                 tt.err != "" and err != nil and tt.err != err.error() => {
-                    t.common.errorf(" error mismatch; got %v, want %v", err, tt.err)
+                    t.errorf(" error mismatch; got %v, want %v", err, tt.err)
                 }
             }
             {
                 let got = out.string()
                 if got != tt.want {
-                    t.common.errorf("\ngot  %v\nwant %v", got, tt.want)
+                    t.errorf("\ngot  %v\nwant %v", got, tt.want)
                 }
             }
-            t.common.log(enc.p.closed)
+            t.log(enc.p.closed)
             {
                 let err = enc.encode_token("foo" as Directive)
                 if err == nil {
-                    t.common.errorf("unexpected success when encoding after Close")
+                    t.errorf("unexpected success when encoding after Close")
                 }
             }
         })

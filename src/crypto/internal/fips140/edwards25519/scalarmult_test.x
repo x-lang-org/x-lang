@@ -19,13 +19,13 @@ export function test_scalar_mult_small_scalars(mutable t: &testing::T) {
     let mutable p = Point {}
     p.scalar_mult(&z, b)
     if i.equal(&p) != 1 {
-        t.common.error("0*B != 0")
+        t.error("0*B != 0")
     }
     check_on_curve(t, &p)
     let (sc_eight, _) = (&Scalar {}).set_canonical_bytes([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     p.scalar_mult(sc_eight, b)
     if b.equal(&p) != 1 {
-        t.common.error("1*B != 1")
+        t.error("1*B != 1")
     }
     check_on_curve(t, &p)
 }
@@ -34,7 +34,7 @@ export function test_scalar_mult_vs_dalek(mutable t: &testing::T) {
     let mutable p = Point {}
     p.scalar_mult(dalek_scalar, b)
     if dalek_scalar_basepoint.equal(&p) != 1 {
-        t.common.error("Scalar mul does not match dalek")
+        t.error("Scalar mul does not match dalek")
     }
     check_on_curve(t, &p)
 }
@@ -43,7 +43,7 @@ export function test_base_mult_vs_dalek(mutable t: &testing::T) {
     let mutable p = Point {}
     p.scalar_base_mult(dalek_scalar)
     if dalek_scalar_basepoint.equal(&p) != 1 {
-        t.common.error("Scalar mul does not match dalek")
+        t.error("Scalar mul does not match dalek")
     }
     check_on_curve(t, &p)
 }
@@ -53,12 +53,12 @@ export function test_var_time_double_base_mult_vs_dalek(mutable t: &testing::T) 
     let mutable z = Scalar {}
     p.var_time_double_scalar_base_mult(dalek_scalar, b, &z)
     if dalek_scalar_basepoint.equal(&p) != 1 {
-        t.common.error("VarTimeDoubleScalarBaseMult fails with b=0")
+        t.error("VarTimeDoubleScalarBaseMult fails with b=0")
     }
     check_on_curve(t, &p)
     p.var_time_double_scalar_base_mult(&z, b, dalek_scalar)
     if dalek_scalar_basepoint.equal(&p) != 1 {
-        t.common.error("VarTimeDoubleScalarBaseMult fails with a=0")
+        t.error("VarTimeDoubleScalarBaseMult fails with a=0")
     }
     check_on_curve(t, &p)
 }
@@ -81,7 +81,7 @@ export function test_scalar_mult_distributes_over_add(mutable t: &testing::T) {
     {
         let err = quick::check(scalar_mult_distributes_over_add, quick_check_config(32))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -100,13 +100,13 @@ export function test_scalar_mult_non_identity_point(mutable t: &testing::T) {
     {
         let err = quick::check(scalar_mult_non_identity_point, quick_check_config(32))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
 export function test_basepoint_table_generation(mutable t: &testing::T) {
-    let basepoint_table = basepoint_table()
+    let basepoint_table_1 = basepoint_table()
     let mutable tmp1 = &ProjP1xP1 {}
     let mutable tmp2 = &ProjP2 {}
     let mutable tmp3 = &Point {}
@@ -116,8 +116,8 @@ export function test_basepoint_table_generation(mutable t: &testing::T) {
         let mutable i = 0
         while i < 32 {
             table[i].from_p3(tmp3)
-            if table[i] != basepoint_table[i] {
-                t.common.errorf("Basepoint table %d does not match", i)
+            if table[i] != basepoint_table_1[i] {
+                t.errorf("Basepoint table %d does not match", i)
             }
             tmp2.from_p3(tmp3)
             {
@@ -148,7 +148,7 @@ export function test_scalar_mult_matches_base_mult(mutable t: &testing::T) {
     {
         let err = quick::check(scalar_mult_matches_base_mult, quick_check_config(32))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -157,7 +157,7 @@ export function test_basepoint_naf_table_generation(mutable t: &testing::T) {
     let mutable table = NafLookupTable8 {}
     table.from_p3(b)
     if table != *basepoint_naf_table() {
-        t.common.error("BasepointNafTable does not match")
+        t.error("BasepointNafTable does not match")
     }
 }
 
@@ -177,7 +177,7 @@ export function test_var_time_double_base_mult_matches_base_mult(mutable t: &tes
     {
         let err = quick::check(var_time_double_base_mult_matches_base_mult, quick_check_config(32))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -193,22 +193,22 @@ export function benchmark_scalar_base_mult(b: &testing::B) {
     }
 }
 
-export function benchmark_scalar_mult(b: &testing::B) {
+export function benchmark_scalar_mult(b_1: &testing::B) {
     let mutable p = Point {}
     {
         let mutable i = 0
-        while i < b.n {
+        while i < b_1.n {
             p.scalar_mult(dalek_scalar, b)
             i += 1
         }
     }
 }
 
-export function benchmark_var_time_double_scalar_base_mult(b: &testing::B) {
+export function benchmark_var_time_double_scalar_base_mult(b_1: &testing::B) {
     let mutable p = Point {}
     {
         let mutable i = 0
-        while i < b.n {
+        while i < b_1.n {
             p.var_time_double_scalar_base_mult(dalek_scalar, b, dalek_scalar)
             i += 1
         }

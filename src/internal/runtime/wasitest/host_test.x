@@ -7,7 +7,7 @@ module wasi_test
 
 import flag
 
-let mutable target: string = ""
+let mutable target: string
 
 function init() {
     flag::string_var(&target, "target", "", "")

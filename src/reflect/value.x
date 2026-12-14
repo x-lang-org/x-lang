@@ -117,11 +117,13 @@ function (v: Value).pointer_inner() -> unsafe::Pointer {
     return v.ptr
 }
 
+//go:linkname pack_eface reflect.packEface
 // pack_eface converts v to the empty interface.
 function pack_eface(v: Value) -> any {
     return *((&abi::EmptyInterface { type: v.typ(), data: pack_eface_data(v) }) as unsafe::Pointer as &any)
 }
 
+//go:linkname pack_eface_data reflect.packEfaceData
 // pack_eface_data is a helper that packs the Data part of an interface,
 // if v were to be stored in an interface.
 function pack_eface_data(v: Value) -> unsafe::Pointer {
@@ -148,6 +150,7 @@ function pack_eface_data(v: Value) -> unsafe::Pointer {
     }
 }
 
+//go:linkname unpack_eface reflect.unpackEface
 // unpack_eface converts the empty interface i to a Value.
 function unpack_eface(mutable i: any) -> Value {
     let e = (&i) as unsafe::Pointer as &abi::EmptyInterface
@@ -177,6 +180,7 @@ export function (e: &ValueError).error() -> string {
     return "reflect: call of " + e.method + " on " + e.kind.string() + " Value"
 }
 
+//go:linkname value_method_name reflect.valueMethodName
 // value_method_name returns the name of the exported calling method on Value.
 function value_method_name() -> string {
     let pc: [uintptr; 5] = ([uintptr; 5])::zero()
@@ -282,6 +286,7 @@ function (v: Value).panic_not_bool() {
     v.flag.must_be(BOOL)
 }
 
+//go:linkname bytes_type reflect.bytesType
 let bytes_type = rtype_of(nil as [byte])
 
 // Value.bytes returns v's underlying value.
@@ -374,7 +379,8 @@ export function (v: Value).call_slice(in: [Value]) -> [Value] {
     return v.call_inner("CallSlice", in)
 }
 
-let mutable call_gc: boolean = false
+//go:linkname call_gc reflect.callGC
+let mutable call_gc: boolean
 
 const DEBUG_REFLECT_CALL = false
 
@@ -632,6 +638,7 @@ function (v: Value).call_inner(op: string, mutable in: [Value]) -> [Value] {
     return ret
 }
 
+//go:linkname call_reflect reflect.callReflect
 // call_reflect is the call implementation used by a function
 // returned by MakeFunc. In many ways it is the opposite of the
 // method Value.call above. The method above converts a call using Values
@@ -771,6 +778,7 @@ function call_reflect(ctxt: &MakeFuncImpl, frame: unsafe::Pointer, mutable ret_v
     runtime::keep_alive(ctxt)
 }
 
+//go:linkname method_receiver reflect.methodReceiver
 // method_receiver returns information about the receiver
 // described by v. The Value v may or may not have the
 // flagMethod bit set, so the kind cached in v.flag should
@@ -816,6 +824,7 @@ function method_receiver(op: string, v: Value, method_index: integer) -> (&abi::
     return (rcvrtype, t, fn)
 }
 
+//go:linkname store_rcvr reflect.storeRcvr
 // v is a method receiver. Store at p the word which is used to
 // encode that receiver at the start of the argument list.
 // Reflect uses the "interface" calling convention for
@@ -838,6 +847,7 @@ function align(x: uintptr, n: uintptr) -> uintptr {
     return (x + n - 1) & ~(n - 1)
 }
 
+//go:linkname call_method reflect.callMethod
 // call_method is the call implementation used by a function returned
 // by makeMethodValue (used by v.Method(i).Interface()).
 // It is a streamlined version of the usual reflect call: the caller has
@@ -1002,6 +1012,7 @@ function call_method(ctxt: &MethodValue, frame: unsafe::Pointer, mutable ret_val
     runtime::keep_alive(value_regs)
 }
 
+//go:linkname func_name reflect.funcName
 // func_name returns the name of f, for use in error messages.
 function func_name(mutable f: ([Value]) -> [Value]) -> string {
     let pc = *((&f) as unsafe::Pointer as &uintptr)
@@ -1244,6 +1255,7 @@ export function (v: Value).float() -> float {
     panic(&ValueError { method: "reflect.Value.Float", kind: v.flag.kind() })
 }
 
+//go:linkname uint8_type reflect.uint8Type
 let uint8_type = rtype_of(0 as uint8)
 
 // Value.index returns v's i'th element.
@@ -1402,6 +1414,7 @@ export function type_assert<T>(mutable v: Value) -> (T, boolean) {
     return (*(v.ptr as &T), true)
 }
 
+//go:linkname pack_iface_value_into_empty_iface reflect.packIfaceValueIntoEmptyIface
 // pack_iface_value_into_empty_iface converts an interface Value into an empty interface.
 // Precondition: v.kind() == Interface
 function pack_iface_value_into_empty_iface(v: Value) -> any {
@@ -1543,6 +1556,7 @@ export function (v: Value).is_zero() -> boolean {
     }
 }
 
+//go:linkname is_zero reflect.isZero
 // is_zero For all zeros, performance is not as good as
 // return bytealg.Count(b, byte(0)) == b.length()
 function is_zero(mutable b: [byte]) -> boolean {
@@ -1701,6 +1715,7 @@ function (v: Value).len_non_slice() -> integer {
     panic(&ValueError { method: "reflect.Value.Len", kind: v.flag.kind() })
 }
 
+//go:linkname copy_val reflect.copyVal
 // copy_val returns a Value containing the map key or value at ptr,
 // allocating a new variable as needed.
 function copy_val(mutable typ: &abi::Type, fl: Flag, ptr: unsafe::Pointer) -> Value {
@@ -1807,6 +1822,7 @@ export function (v: Value).overflow_float(x: float) -> boolean {
     panic(&ValueError { method: "reflect.Value.OverflowFloat", kind: v.flag.kind() })
 }
 
+//go:linkname overflow_float32 reflect.overflowFloat32
 function overflow_float32(mutable x: float) -> boolean {
     if x < 0 {
         x = -x
@@ -2520,12 +2536,14 @@ export struct SliceHeader {
     export cap: integer,
 }
 
+//go:linkname types_must_match reflect.typesMustMatch
 function types_must_match(what: string, t1: Type, t2: Type) {
     if t1 != t2 {
         panic(what + ": " + t1.string() + " != " + t2.string())
     }
 }
 
+//go:linkname array_at reflect.arrayAt
 // array_at returns the i-th element of p,
 // an array whose elements are eltSize bytes wide.
 // The array pointed at by p must have at least i+1 elements:
@@ -2600,6 +2618,7 @@ export function (v: Value).clear() {
     }
 }
 
+//go:linkname append reflect.Append
 // append appends the values x to a slice s and returns the resulting slice.
 // As in Go, each x's value must be assignable to the slice's element type.
 export function append(mutable s: Value, x: [Value]...) -> Value {
@@ -2612,6 +2631,7 @@ export function append(mutable s: Value, x: [Value]...) -> Value {
     return s
 }
 
+//go:linkname append_slice reflect.AppendSlice
 // append_slice appends a slice t to a slice s and returns the resulting slice.
 // The slices s and t must have the same element type.
 export function append_slice(mutable s: Value, t: Value) -> Value {
@@ -2625,6 +2645,7 @@ export function append_slice(mutable s: Value, t: Value) -> Value {
     return s
 }
 
+//go:linkname copy reflect.Copy
 // copy copies the contents of src into dst until either
 // dst has been filled or src has been exhausted.
 // It returns the number of elements copied.
@@ -2731,6 +2752,7 @@ export struct SelectCase {
 // pre-allocate in `select` to avoid heap allocations.
 const STACK_ALLOC_SELECT_CASES = 4
 
+//go:linkname select reflect.Select
 // select executes a select operation described by the list of cases.
 // Like the Go select statement, it blocks until at least one of the cases
 // can proceed, makes a uniform pseudo-random choice,
@@ -2842,12 +2864,15 @@ function select0(cases: [SelectCase], mutable runcases: [RuntimeSelect]) -> (int
     return (chosen, recv, recv_ok)
 }
 
+//go:linkname unsafe_new reflect.unsafe_New
 //go:noescape
 extern function unsafe_new(_: &abi::Type) -> unsafe::Pointer
 
+//go:linkname unsafe_new_array reflect.unsafe_NewArray
 //go:noescape
 extern function unsafe_new_array(_: &abi::Type, _: integer) -> unsafe::Pointer
 
+//go:linkname make_slice reflect.MakeSlice
 // make_slice creates a new zero-initialized slice value
 // for the specified slice type, length, and capacity.
 export function make_slice(mutable typ: Type, len: integer, cap: integer) -> Value {
@@ -2868,6 +2893,7 @@ export function make_slice(mutable typ: Type, len: integer, cap: integer) -> Val
     return Value { typ_: &(assert_as<&Rtype>(typ)).t, ptr: (&s) as unsafe::Pointer, flag: FLAG_INDIR | (SLICE as Flag) }
 }
 
+//go:linkname slice_at reflect.SliceAt
 // slice_at returns a `Value` representing a slice whose underlying
 // data starts at p, with length and capacity equal to n.
 // This is like `unsafe::slice`.
@@ -2877,6 +2903,7 @@ export function slice_at(typ: Type, p: unsafe::Pointer, n: integer) -> Value {
     return Value { typ_: slice_of(typ).common(), ptr: (&s) as unsafe::Pointer, flag: FLAG_INDIR | (SLICE as Flag) }
 }
 
+//go:linkname make_chan reflect.MakeChan
 // make_chan creates a new channel with the specified type and buffer size.
 export function make_chan(mutable typ: Type, buffer: integer) -> Value {
     typ = to_type(typ.common())
@@ -2894,11 +2921,13 @@ export function make_chan(mutable typ: Type, buffer: integer) -> Value {
     return Value { typ_: t, ptr: ch, flag: CHAN as Flag }
 }
 
+//go:linkname make_map reflect.MakeMap
 // make_map creates a new map with the specified type.
 export function make_map(typ: Type) -> Value {
     return make_map_with_size(typ, 0)
 }
 
+//go:linkname make_map_with_size reflect.MakeMapWithSize
 // make_map_with_size creates a new map with the specified type
 // and initial space for approximately n elements.
 export function make_map_with_size(mutable typ: Type, n: integer) -> Value {
@@ -2911,6 +2940,7 @@ export function make_map_with_size(mutable typ: Type, n: integer) -> Value {
     return Value { typ_: t, ptr: m, flag: MAP as Flag }
 }
 
+//go:linkname indirect reflect.Indirect
 // indirect returns the value that v points to.
 // If v is a nil pointer, Indirect returns a zero Value.
 // If v is not a pointer, Indirect returns v.
@@ -2921,6 +2951,7 @@ export function indirect(v: Value) -> Value {
     return v.elem()
 }
 
+//go:linkname value_of reflect.ValueOf
 // value_of returns a new Value initialized to the concrete value
 // stored in the interface i. ValueOf(nil) returns the zero Value.
 export function value_of(i: any) -> Value {
@@ -2930,6 +2961,7 @@ export function value_of(i: any) -> Value {
     return unpack_eface(i)
 }
 
+//go:linkname zero reflect.Zero
 // zero returns a Value representing the zero value for the specified type.
 // The result is different from the zero value of the Value struct,
 // which represents no value at all.
@@ -2953,9 +2985,10 @@ export function zero(typ: Type) -> Value {
     return Value { typ_: t, ptr: nil, flag: fl }
 }
 
-//go:linkname zeroVal runtime.zeroVal
-let mutable zero_val: [byte; 1024] = ([byte; 1024])::zero()
+//go:linkname zero_val runtime.zeroVal
+let mutable zero_val: [byte; abi::ZERO_VAL_SIZE]
 
+//go:linkname new reflect.New
 // new returns a Value representing a pointer to a new zero value
 // for the specified type. That is, the returned Value's Type is [PointerTo](typ).
 export function new(typ: Type) -> Value {
@@ -2972,6 +3005,7 @@ export function new(typ: Type) -> Value {
     return Value { typ_: pt, ptr: ptr, flag: fl }
 }
 
+//go:linkname new_at reflect.NewAt
 // new_at returns a Value representing a pointer to a value of the
 // specified type, using p as that pointer.
 export function new_at(typ: Type, p: unsafe::Pointer) -> Value {
@@ -3182,6 +3216,7 @@ export function (mutable v: Value).equal(mutable u: Value) -> boolean {
     panic("reflect.Value.Equal: values of type " + v.type().string() + " are not comparable")
 }
 
+//go:linkname convert_op reflect.convertOp
 // convert_op returns the function to convert a value of type src
 // to a value of type dst. If the conversion is illegal, convertOp returns nil.
 function convert_op(mutable dst: &abi::Type, mutable src: &abi::Type) -> (Value, Type) -> Value {
@@ -3283,6 +3318,7 @@ function convert_op(mutable dst: &abi::Type, mutable src: &abi::Type) -> (Value,
     return nil
 }
 
+//go:linkname make_int reflect.makeInt
 // make_int returns a Value of type t equal to bits (possibly truncated),
 // where t is a signed or unsigned int type.
 function make_int(f: Flag, bits: uint64, t: Type) -> Value {
@@ -3305,6 +3341,7 @@ function make_int(f: Flag, bits: uint64, t: Type) -> Value {
     return Value { typ_: typ, ptr: ptr, flag: f | FLAG_INDIR | (typ.kind() as Flag) }
 }
 
+//go:linkname make_float reflect.makeFloat
 // make_float returns a Value of type t equal to v (possibly truncated to float32),
 // where t is a float32 or float64 type.
 function make_float(f: Flag, v: float, t: Type) -> Value {
@@ -3321,6 +3358,7 @@ function make_float(f: Flag, v: float, t: Type) -> Value {
     return Value { typ_: typ, ptr: ptr, flag: f | FLAG_INDIR | (typ.kind() as Flag) }
 }
 
+//go:linkname make_float32 reflect.makeFloat32
 // make_float32 returns a Value of type t equal to v, where t is a float32 type.
 function make_float32(f: Flag, v: float32, t: Type) -> Value {
     let mutable typ = t.common()
@@ -3329,6 +3367,7 @@ function make_float32(f: Flag, v: float32, t: Type) -> Value {
     return Value { typ_: typ, ptr: ptr, flag: f | FLAG_INDIR | (typ.kind() as Flag) }
 }
 
+//go:linkname make_complex reflect.makeComplex
 // make_complex returns a Value of type t equal to v (possibly truncated to complex64),
 // where t is a complex64 or complex128 type.
 function make_complex(f: Flag, v: complex64, t: Type) -> Value {
@@ -3345,6 +3384,7 @@ function make_complex(f: Flag, v: complex64, t: Type) -> Value {
     return Value { typ_: typ, ptr: ptr, flag: f | FLAG_INDIR | (typ.kind() as Flag) }
 }
 
+//go:linkname make_string reflect.makeString
 function make_string(f: Flag, v: string, t: Type) -> Value {
     let mutable ret = new(t).elem()
     ret.set_string(v)
@@ -3352,6 +3392,7 @@ function make_string(f: Flag, v: string, t: Type) -> Value {
     return ret
 }
 
+//go:linkname make_bytes reflect.makeBytes
 function make_bytes(f: Flag, v: [byte], t: Type) -> Value {
     let mutable ret = new(t).elem()
     ret.set_bytes(v)
@@ -3359,6 +3400,7 @@ function make_bytes(f: Flag, v: [byte], t: Type) -> Value {
     return ret
 }
 
+//go:linkname make_runes reflect.makeRunes
 function make_runes(f: Flag, v: [character], t: Type) -> Value {
     let mutable ret = new(t).elem()
     ret.set_runes(v)
@@ -3366,36 +3408,43 @@ function make_runes(f: Flag, v: [character], t: Type) -> Value {
     return ret
 }
 
+//go:linkname cvt_int reflect.cvtInt
 // convertOp: intXX -> [u]intXX
 function cvt_int(v: Value, t: Type) -> Value {
     return make_int(v.flag.ro(), v.int() as uint64, t)
 }
 
+//go:linkname cvt_uint reflect.cvtUint
 // convertOp: uintXX -> [u]intXX
 function cvt_uint(v: Value, t: Type) -> Value {
     return make_int(v.flag.ro(), v.uint(), t)
 }
 
+//go:linkname cvt_float_int reflect.cvtFloatInt
 // convertOp: floatXX -> intXX
 function cvt_float_int(v: Value, t: Type) -> Value {
     return make_int(v.flag.ro(), v.float() as int64 as uint64, t)
 }
 
+//go:linkname cvt_float_uint reflect.cvtFloatUint
 // convertOp: floatXX -> uintXX
 function cvt_float_uint(v: Value, t: Type) -> Value {
     return make_int(v.flag.ro(), v.float() as uint64, t)
 }
 
+//go:linkname cvt_int_float reflect.cvtIntFloat
 // convertOp: intXX -> floatXX
 function cvt_int_float(v: Value, t: Type) -> Value {
     return make_float(v.flag.ro(), v.int() as float, t)
 }
 
+//go:linkname cvt_uint_float reflect.cvtUintFloat
 // convertOp: uintXX -> floatXX
 function cvt_uint_float(v: Value, t: Type) -> Value {
     return make_float(v.flag.ro(), v.uint() as float, t)
 }
 
+//go:linkname cvt_float reflect.cvtFloat
 // convertOp: floatXX -> floatXX
 function cvt_float(v: Value, t: Type) -> Value {
     if v.type().kind() == FLOAT32 and t.kind() == FLOAT32 {
@@ -3404,11 +3453,13 @@ function cvt_float(v: Value, t: Type) -> Value {
     return make_float(v.flag.ro(), v.float(), t)
 }
 
+//go:linkname cvt_complex reflect.cvtComplex
 // convertOp: complexXX -> complexXX
 function cvt_complex(v: Value, t: Type) -> Value {
     return make_complex(v.flag.ro(), v.complex(), t)
 }
 
+//go:linkname cvt_int_string reflect.cvtIntString
 // convertOp: intXX -> string
 function cvt_int_string(v: Value, t: Type) -> Value {
     let mutable s = "\uFFFD"
@@ -3421,6 +3472,7 @@ function cvt_int_string(v: Value, t: Type) -> Value {
     return make_string(v.flag.ro(), s, t)
 }
 
+//go:linkname cvt_uint_string reflect.cvtUintString
 // convertOp: uintXX -> string
 function cvt_uint_string(v: Value, t: Type) -> Value {
     let mutable s = "\uFFFD"
@@ -3433,26 +3485,31 @@ function cvt_uint_string(v: Value, t: Type) -> Value {
     return make_string(v.flag.ro(), s, t)
 }
 
+//go:linkname cvt_bytes_string reflect.cvtBytesString
 // convertOp: [byte] -> string
 function cvt_bytes_string(v: Value, t: Type) -> Value {
     return make_string(v.flag.ro(), v.bytes() as string, t)
 }
 
+//go:linkname cvt_string_bytes reflect.cvtStringBytes
 // convertOp: string -> [byte]
 function cvt_string_bytes(v: Value, t: Type) -> Value {
     return make_bytes(v.flag.ro(), v.string() as [byte], t)
 }
 
+//go:linkname cvt_runes_string reflect.cvtRunesString
 // convertOp: []character -> string
 function cvt_runes_string(v: Value, t: Type) -> Value {
     return make_string(v.flag.ro(), v.runes() as string, t)
 }
 
+//go:linkname cvt_string_runes reflect.cvtStringRunes
 // convertOp: string -> []character
 function cvt_string_runes(v: Value, t: Type) -> Value {
     return make_runes(v.flag.ro(), v.string() as [character], t)
 }
 
+//go:linkname cvt_slice_array_ptr reflect.cvtSliceArrayPtr
 // convertOp: []T -> *[N]T
 function cvt_slice_array_ptr(v: Value, t: Type) -> Value {
     let n = t.elem().len()
@@ -3463,6 +3520,7 @@ function cvt_slice_array_ptr(v: Value, t: Type) -> Value {
     return Value { typ_: t.common(), ptr: h.data, flag: (v.flag & ~((FLAG_INDIR | FLAG_ADDR | FLAG_KIND_MASK) as Flag)) | (POINTER as Flag) }
 }
 
+//go:linkname cvt_slice_array reflect.cvtSliceArray
 // convertOp: []T -> [N]T
 function cvt_slice_array(v: Value, t: Type) -> Value {
     let n = t.len()
@@ -3478,6 +3536,7 @@ function cvt_slice_array(v: Value, t: Type) -> Value {
     return Value { typ_: typ, ptr: ptr, flag: (v.flag & ~((FLAG_ADDR | FLAG_KIND_MASK) as Flag)) | (ARRAY as Flag) }
 }
 
+//go:linkname cvt_direct reflect.cvtDirect
 // convertOp: direct copy
 function cvt_direct(v: Value, typ: Type) -> Value {
     let mutable f = v.flag
@@ -3492,6 +3551,7 @@ function cvt_direct(v: Value, typ: Type) -> Value {
     return Value { typ_: t, ptr: ptr, flag: v.flag.ro() | f }
 }
 
+//go:linkname cvt_t2_i reflect.cvtT2I
 // convertOp: concrete -> interface
 function cvt_t2_i(v: Value, typ: Type) -> Value {
     let target = unsafe_new(typ.common())
@@ -3504,6 +3564,7 @@ function cvt_t2_i(v: Value, typ: Type) -> Value {
     return Value { typ_: typ.common(), ptr: target, flag: v.flag.ro() | FLAG_INDIR | (INTERFACE as Flag) }
 }
 
+//go:linkname cvt_i2_i reflect.cvtI2I
 // convertOp: interface -> interface
 function cvt_i2_i(v: Value, typ: Type) -> Value {
     if v.is_nil() {
@@ -3555,7 +3616,7 @@ extern function mapassign0(t: &abi::Type, m: unsafe::Pointer, key: unsafe::Point
 // - github.com/goccy/go-json
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapassign
+//go:linkname mapassign reflect.mapassign
 function mapassign(t: &abi::Type, m: unsafe::Pointer, key: unsafe::Pointer, val: unsafe::Pointer) {
     content_escapes(key)
     content_escapes(val)
@@ -3605,6 +3666,7 @@ extern function mapclear(t: &abi::Type, m: unsafe::Pointer)
 //go:linkname call runtime.reflectcall
 extern function call(stack_args_type: &abi::Type, f: unsafe::Pointer, stack_args: unsafe::Pointer, stack_args_size: uint32, stack_ret_offset: uint32, frame_size: uint32, reg_args: &abi::RegArgs)
 
+//go:linkname iface_e2_i reflect.ifaceE2I
 extern function iface_e2_i(t: &abi::Type, src: any, dst: unsafe::Pointer)
 
 // memmove copies size bytes to dst from src. No write barriers are used.
@@ -3637,6 +3699,7 @@ extern function typedarrayclear(elem_type: &abi::Type, ptr: unsafe::Pointer, len
 //go:noescape
 extern function typehash(t: &abi::Type, p: unsafe::Pointer, h: uintptr) -> uintptr
 
+//go:linkname verify_not_in_heap_ptr reflect.verifyNotInHeapPtr
 extern function verify_not_in_heap_ptr(p: uintptr) -> boolean
 
 //go:noescape
@@ -3654,8 +3717,9 @@ function escapes(x: any) {
     }
 }
 
-let mutable dummy = struct { b: boolean, x: any } {}
+let mutable dummy: struct { b: boolean, x: any }
 
+//go:linkname content_escapes reflect.contentEscapes
 // Dummy annotation marking that the content of value x
 // escapes (i.e. modeling roughly heap=*x),
 // for use in cases where the reflect code is so clever that

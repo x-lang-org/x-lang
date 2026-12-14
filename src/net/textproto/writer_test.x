@@ -16,7 +16,7 @@ export function test_printf_line(mutable t: &testing::T) {
     {
         let s = buf.string()
         if s != "foo 123\r\n" or err != nil {
-            t.common.fatalf("s=%q; err=%s", s, err)
+            t.fatalf("s=%q; err=%s", s, err)
         }
     }
 }
@@ -27,14 +27,14 @@ export function test_dot_writer(mutable t: &testing::T) {
     let d = w.dot_writer()
     let (n, err) = d.write("abc\n.def\n..ghi\n.jkl\n." as [byte])
     if n != 21 or err != nil {
-        t.common.fatalf("Write: %d, %s", n, err)
+        t.fatalf("Write: %d, %s", n, err)
     }
     d.close()
     let want = "abc\r\n..def\r\n...ghi\r\n..jkl\r\n..\r\n.\r\n"
     {
         let s = buf.string()
         if s != want {
-            t.common.fatalf("wrote %q", s)
+            t.fatalf("wrote %q", s)
         }
     }
 }
@@ -45,14 +45,14 @@ export function test_dot_writer_close_empty_write(mutable t: &testing::T) {
     let d = w.dot_writer()
     let (n, err) = d.write([])
     if n != 0 or err != nil {
-        t.common.fatalf("Write: %d, %s", n, err)
+        t.fatalf("Write: %d, %s", n, err)
     }
     d.close()
     let want = "\r\n.\r\n"
     {
         let s = buf.string()
         if s != want {
-            t.common.fatalf("wrote %q; want %q", s, want)
+            t.fatalf("wrote %q; want %q", s, want)
         }
     }
 }
@@ -66,7 +66,7 @@ export function test_dot_writer_close_no_write(mutable t: &testing::T) {
     {
         let s = buf.string()
         if s != want {
-            t.common.fatalf("wrote %q; want %q", s, want)
+            t.fatalf("wrote %q; want %q", s, want)
         }
     }
 }

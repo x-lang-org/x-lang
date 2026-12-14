@@ -23,12 +23,12 @@ export function test_cbcaes_wycheproof(t: &testing::T) {
                     t.parallel()
                     let (block, err) = aes::new_cipher(wycheproof::must_decode_hex(tv.key))
                     if err != nil {
-                        t.common.fatalf("NewCipher: %v", err)
+                        t.fatalf("NewCipher: %v", err)
                     }
                     let mode = cipher::new_cbc_decrypter(block, wycheproof::must_decode_hex(tv.iv))
                     let mutable ct = wycheproof::must_decode_hex(tv.ct)
                     if ct.length() % aes::BLOCK_SIZE != 0 {
-                        t.common.fatalf("ciphertext is not a multiple of the block size")
+                        t.fatalf("ciphertext is not a multiple of the block size")
                     }
                     mode.crypt_blocks(ct, ct)
                     for flag in tv.flags {
@@ -37,7 +37,7 @@ export function test_cbcaes_wycheproof(t: &testing::T) {
                         }
                     }
                     if not wycheproof::should_pass(t, tv.result, tv.flags, nil) {
-                        t.common.fatalf("unexpected invalid test (not BadPadding/NoPadding)")
+                        t.fatalf("unexpected invalid test (not BadPadding/NoPadding)")
                     }
                     let padding = ct[ct.length() - 1]
                     let padding_num = padding as integer
@@ -45,7 +45,7 @@ export function test_cbcaes_wycheproof(t: &testing::T) {
                         let mutable i = padding_num
                         while i > 0 {
                             if ct[ct.length() - i] != padding {
-                                t.common.fatalf("bad padding at index=%d of %v", i, ct)
+                                t.fatalf("bad padding at index=%d of %v", i, ct)
                             }
                             i -= 1
                         }
@@ -55,7 +55,7 @@ export function test_cbcaes_wycheproof(t: &testing::T) {
                         let got = hex::encode_to_string(ct)
                         let want = tv.msg
                         if got != want {
-                            t.common.errorf("decoded ciphertext not equal: %s, want %s", got, want)
+                            t.errorf("decoded ciphertext not equal: %s, want %s", got, want)
                         }
                     }
                 })

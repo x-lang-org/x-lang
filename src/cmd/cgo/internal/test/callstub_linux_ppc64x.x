@@ -11,6 +11,6 @@ import testing
 
 function test_ppc64_call_stubs(mutable t: &testing::T) {
     if c::test_ppc64_stubs() != 0 {
-        t.common.skipf("This test requires binutils 2.35 or newer.")
+        t.skipf("This test requires binutils 2.35 or newer.")
     }
 }

@@ -15,6 +15,7 @@ import crypto.internal.fips140only
 import errors
 import hash
 import internal.byteorder
+import unsafe as _
 
 function init() {
     crypto::register_hash(crypto::SHA1, new)
@@ -41,7 +42,7 @@ const INIT4 = 0xC3D2E1F0
 // Digest represents the partial evaluation of a checksum.
 struct Digest {
     h: [uint32; 5],
-    x: [byte; 64],
+    x: [byte; CHUNK],
     nx: integer,
     len: uint64,
 }
@@ -86,10 +87,12 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
+//go:linkname consume_uint64 crypto/sha1.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b))
 }
 
+//go:linkname consume_uint32 crypto/sha1.consumeUint32
 function consume_uint32(b: [byte]) -> ([byte], uint32) {
     return (b[4..], byteorder::be_uint32(b))
 }
@@ -109,6 +112,7 @@ export function (mutable d: &Digest).reset() {
     d.len = 0
 }
 
+//go:linkname new crypto/sha1.New
 // new returns a new `hash::Hash` computing the SHA1 checksum. The Hash
 // also implements [encoding.BinaryMarshaler], [encoding.BinaryAppender] and
 // [encoding.BinaryUnmarshaler] to marshal and unmarshal the internal
@@ -166,12 +170,12 @@ export function (d: &Digest).sum(in: [byte]) -> [byte] {
     return in.extend(hash[..])
 }
 
-function (mutable d: &Digest).check_sum() -> [byte; 20] {
+function (mutable d: &Digest).check_sum() -> [byte; SIZE] {
     if fips140only::enforced() {
         panic("crypto/sha1: use of SHA-1 is not allowed in FIPS 140-only mode")
     }
     let mutable len = d.len
-    let mutable tmp: [byte; 72] = ([byte; 72])::zero()
+    let mutable tmp: [byte; 64 + 8] = ([byte; 72])::zero()
     tmp[0] = 0x80
     let mutable t: uint64 = 0
     if len % 64 < 56 {
@@ -186,7 +190,7 @@ function (mutable d: &Digest).check_sum() -> [byte; 20] {
     if d.nx != 0 {
         panic("d.nx != 0")
     }
-    let digest: [byte; 20] = ([byte; 20])::zero()
+    let digest: [byte; SIZE] = ([byte; 20])::zero()
     byteorder::be_put_uint32(digest[0..], d.h[0])
     byteorder::be_put_uint32(digest[4..], d.h[1])
     byteorder::be_put_uint32(digest[8..], d.h[2])
@@ -202,7 +206,7 @@ export function (d: &Digest).constant_time_sum(in: [byte]) -> [byte] {
     return in.extend(hash[..])
 }
 
-function (mutable d: &Digest).const_sum() -> [byte; 20] {
+function (mutable d: &Digest).const_sum() -> [byte; SIZE] {
     if fips140only::enforced() {
         panic("crypto/sha1: use of SHA-1 is not allowed in FIPS 140-only mode")
     }
@@ -232,7 +236,7 @@ function (mutable d: &Digest).const_sum() -> [byte; 20] {
         }
     }
     block(d, d.x[..])
-    let mutable digest: [byte; 20] = ([byte; 20])::zero()
+    let mutable digest: [byte; SIZE] = ([byte; 20])::zero()
     for (i, s) in d.h {
         digest[i * 4] = mask1b & ((s >> 24) as byte)
         digest[i * 4 + 1] = mask1b & ((s >> 16) as byte)
@@ -261,8 +265,9 @@ function (mutable d: &Digest).const_sum() -> [byte; 20] {
     return digest
 }
 
+//go:linkname sum crypto/sha1.Sum
 // sum returns the SHA-1 checksum of the data.
-export function sum(data: [byte]) -> [byte; 20] {
+export function sum(data: [byte]) -> [byte; SIZE] {
     if boring::ENABLED {
         return boring::sha1(data)
     }

@@ -25,7 +25,7 @@ export function test_go_version(mutable t: &testing::T) {
     for tt in tests {
         let (x, err) = parse(tt.in)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let v = go_version(x)
         let mutable want = ""
@@ -35,7 +35,7 @@ export function test_go_version(mutable t: &testing::T) {
             want = fmt::sprintf("go1.%d", tt.out)
         }
         if v != want {
-            t.common.errorf("GoVersion(%q) = %q, want %q, nil", tt.in, v, want)
+            t.errorf("GoVersion(%q) = %q, want %q, nil", tt.in, v, want)
         }
     }
 }

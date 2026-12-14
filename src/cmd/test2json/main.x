@@ -113,9 +113,9 @@ import os.signal
 import cmd.internal.telemetry.counter
 import cmd.internal.test2json
 
-let flag_p = flag::string("p", "", "report `pkg` as the package being tested in each event")
+let flag_p = flag::string_val("p", "", "report `pkg` as the package being tested in each event")
 
-let flag_t = flag::bool("t", false, "include timestamps in events")
+let flag_t = flag::bool_val("t", false, "include timestamps in events")
 
 function usage() {
     fmt::fprintf(os::stderr, "usage: go tool test2json [-p pkg] [-t] [./pkg.test -test.v]\n")

@@ -37,7 +37,7 @@ export struct Context {
     export wvr: [uint64; 2],
 }
 
-export function (c: &Context).pc() -> uintptr {
+export function (c: &Context).pc_inner() -> uintptr {
     return c.pc as uintptr
 }
 

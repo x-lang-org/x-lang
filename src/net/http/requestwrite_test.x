@@ -285,7 +285,7 @@ export function test_request_write(mutable t: &testing::T) {
             let g = fmt::sprintf("%v", err)
             let e = fmt::sprintf("%v", tt.want_error)
             if g != e {
-                t.common.errorf("writing #%d, err = %q, want %q", i, g, e)
+                t.errorf("writing #%d, err = %q, want %q", i, g, e)
                 continue
             }
         }
@@ -295,7 +295,7 @@ export function test_request_write(mutable t: &testing::T) {
         if tt.want_write != "" {
             let sraw = braw.string()
             if sraw != tt.want_write {
-                t.common.errorf("Test %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_write, sraw)
+                t.errorf("Test %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_write, sraw)
                 continue
             }
         }
@@ -304,12 +304,12 @@ export function test_request_write(mutable t: &testing::T) {
             let mutable praw = strings::Builder {}
             err = tt.req.write_proxy(&praw)
             if err != nil {
-                t.common.errorf("WriteProxy #%d: %s", i, err)
+                t.errorf("WriteProxy #%d: %s", i, err)
                 continue
             }
             let sraw = praw.string()
             if sraw != tt.want_proxy {
-                t.common.errorf("Test Proxy %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_proxy, sraw)
+                t.errorf("Test Proxy %d, expecting:\n%s\nGot:\n%s\n", i, tt.want_proxy, sraw)
                 continue
             }
         }
@@ -410,13 +410,13 @@ function test_request_write_transport_inner(mutable t: &testing::T) {
         }
         let (got, err) = dump_request_out(req, tt.after_req_read)
         if err != nil {
-            t.common.errorf("test[%d]: %v", i, err)
+            t.errorf("test[%d]: %v", i, err)
             continue
         }
         {
             let err = tt.want(got as string)
             if err != nil {
-                t.common.errorf("test[%d]: %v", i, err)
+                t.errorf("test[%d]: %v", i, err)
             }
         }
     }
@@ -443,21 +443,21 @@ export function test_request_write_closes_body(mutable t: &testing::T) {
     let rc = &CloseChecker { reader: strings::new_reader("my body") }
     let (mutable req, err) = new_request("POST", "http://foo.com/", rc)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = &strings::Builder {}
     {
         let err = req.write(buf)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     if not rc.closed {
-        t.common.error("body not closed after write")
+        t.error("body not closed after write")
     }
     let expected = "POST / HTTP/1.1\r\n" + "Host: foo.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "Transfer-Encoding: chunked\r\n\r\n" + chunk("my body") + chunk("")
     if buf.string() != expected {
-        t.common.errorf("write:\n got: %s\nwant: %s", buf.string(), expected)
+        t.errorf("write:\n got: %s\nwant: %s", buf.string(), expected)
     }
 }
 
@@ -507,24 +507,24 @@ export function test_request_write_error(mutable t: &testing::T) {
                 want_err = err_fail
             }
             if err != want_err {
-                t.common.errorf("for fail-after %d Writes, err = %v; want %v", n, err, want_err)
+                t.errorf("for fail-after %d Writes, err = %v; want %v", n, err, want_err)
                 n += 1
                 continue
             }
             if err == nil {
                 saw_good = true
                 if write_count != WRITE_CALLS {
-                    t.common.fatalf("writeCalls constant is outdated in test")
+                    t.fatalf("writeCalls constant is outdated in test")
                 }
             }
             if write_count > WRITE_CALLS or write_count > n + 1 {
-                t.common.errorf("for fail-after %d, saw unexpectedly high (%d) write calls", n, write_count)
+                t.errorf("for fail-after %d, saw unexpectedly high (%d) write calls", n, write_count)
             }
             n += 1
         }
     }
     if not saw_good {
-        t.common.fatalf("writeCalls constant is outdated in test")
+        t.fatalf("writeCalls constant is outdated in test")
     }
 }
 

@@ -14,7 +14,7 @@ function test20266(mutable t: &testing::T) {
         let got = c::issue20266
         let want = 20266
         if got != want {
-            t.common.errorf("got %d, want %d", got, want)
+            t.errorf("got %d, want %d", got, want)
         }
     }
 }

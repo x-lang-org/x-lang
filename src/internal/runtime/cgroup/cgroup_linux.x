@@ -6,6 +6,7 @@
 module cgroup
 
 import internal.runtime.syscall.linux
+import unsafe as _
 
 const V2_MAX_FILE = "/cpu.max\x00"
 
@@ -35,6 +36,7 @@ export function (c: CPU).close() {
     }
 }
 
+//go:linkname check_buffer_size internal/runtime/cgroup.checkBufferSize
 function check_buffer_size(s: [byte], size: integer) {
     if s.length() != size {
         println("runtime: cgroup buffer length", s.length(), "want", size)
@@ -42,6 +44,7 @@ function check_buffer_size(s: [byte], size: integer) {
     }
 }
 
+//go:linkname open_cpu internal/runtime/cgroup.OpenCPU
 // open_cpu returns a CPU for the CPU cgroup containing the current process, or
 // ErrNoCgroup if the process is not in a CPU cgroup.
 // scratch must have length ScratchSize.
@@ -88,6 +91,7 @@ export function open_cpu(scratch: [byte]) -> (CPU, Error) {
     }
 }
 
+//go:linkname read_cpu_limit internal/runtime/cgroup.ReadCPULimit
 // Returns average CPU throughput limit from the cgroup, or ok false if there
 // is no limit.
 export function read_cpu_limit(c: CPU) -> (float, boolean, Error) {
@@ -117,6 +121,7 @@ export function read_cpu_limit(c: CPU) -> (float, boolean, Error) {
     }
 }
 
+//go:linkname read_v1_number internal/runtime/cgroup.readV1Number
 // Returns the value from the quota/period file.
 function read_v1_number(fd: integer) -> (int64, Error) {
     let b: [byte; 64] = ([byte; 64])::zero()
@@ -131,6 +136,7 @@ function read_v1_number(fd: integer) -> (int64, Error) {
     return parse_v1_number(buf)
 }
 
+//go:linkname read_v2_limit internal/runtime/cgroup.readV2Limit
 // Returns CPU throughput limit, or ok false if there is no limit.
 function read_v2_limit(fd: integer) -> (float, boolean, Error) {
     let b: [byte; 64] = ([byte; 64])::zero()
@@ -145,6 +151,7 @@ function read_v2_limit(fd: integer) -> (float, boolean, Error) {
     return parse_v2_limit(buf)
 }
 
+//go:linkname find_cpu internal/runtime/cgroup.FindCPU
 // find_cpu finds the path to the CPU cgroup that this process is a member of
 // and places it in out. scratch is a scratch buffer for internal use.
 // out must have length PathSize. scratch must have length ParseSize.
@@ -161,6 +168,7 @@ export function find_cpu(out: [byte], scratch: [byte]) -> (integer, Version, Err
     return (n, version, err)
 }
 
+//go:linkname find_cpu_cgroup internal/runtime/cgroup.FindCPUCgroup
 // find_cpu_cgroup finds the path to the CPU cgroup that this process is a member of
 // and places it in out. scratch is a scratch buffer for internal use.
 // out must have length PathSize. scratch must have length ParseSize.
@@ -183,6 +191,7 @@ export function find_cpu_cgroup(out: [byte], scratch: [byte]) -> (integer, Versi
     return (n, version, nil)
 }
 
+//go:linkname find_cpu_mount_point internal/runtime/cgroup.FindCPUMountPoint
 // find_cpu_mount_point finds the mount point containing the specified cgroup and
 // version with cpu controller, and compose the full path to the cgroup in out.
 // scratch is a scratch buffer for internal use.

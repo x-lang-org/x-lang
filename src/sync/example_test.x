@@ -8,14 +8,16 @@ module sync_test
 import fmt
 import os
 import sync
+import unsafe as _
 
 struct HttpPkg {}
 
 export function (HttpPkg).get(url: string) {
 }
 
-let mutable http = HttpPkg {}
+let mutable http: HttpPkg
 
+//go:linkname example_wait_group sync.ExampleWaitGroup
 // This example fetches several URLs concurrently,
 // using a WaitGroup to block until all the fetches are complete.
 export function example_wait_group() {
@@ -29,6 +31,7 @@ export function example_wait_group() {
     wg.wait()
 }
 
+//go:linkname example_wait_group_add_and_done sync.ExampleWaitGroup_addAndDone
 // This example is equivalent to the main example, but uses Add/Done
 // instead of Go.
 export function example_wait_group_add_and_done() {
@@ -44,6 +47,7 @@ export function example_wait_group_add_and_done() {
     wg.wait()
 }
 
+//go:linkname example_once sync.ExampleOnce
 export function example_once() {
     let mutable once = sync::Once {}
     let once_body = function() {
@@ -61,6 +65,7 @@ export function example_once() {
     }
 }
 
+//go:linkname example_once_value sync.ExampleOnceValue
 // This example uses OnceValue to perform an "expensive" computation just once,
 // even when used concurrently.
 export function example_once_value() {
@@ -88,6 +93,7 @@ export function example_once_value() {
     }
 }
 
+//go:linkname example_once_values sync.ExampleOnceValues
 // This example uses OnceValues to read a file just once.
 export function example_once_values() {
     let once = sync::once_values(function() -> ([byte], Error) {

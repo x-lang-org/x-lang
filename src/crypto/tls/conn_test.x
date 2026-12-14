@@ -13,7 +13,7 @@ import time
 
 export function test_round_up(mutable t: &testing::T) {
     if round_up(0, 16) != 0 or round_up(1, 16) != 16 or round_up(15, 16) != 16 or round_up(16, 16) != 16 or round_up(17, 16) != 32 {
-        t.common.error("roundUp broken")
+        t.error("roundUp broken")
     }
 }
 
@@ -21,7 +21,7 @@ export function test_round_up(mutable t: &testing::T) {
 let mutable padding255_bad = ([byte; 256])::zero()
 
 // will be initialized with {255, 255, 255, ..., 255}
-let mutable padding255_good: [byte; 256] = [255]
+let mutable padding255_good = ([byte; 256]) { 255 }
 
 let padding_tests: [struct { in: [byte], good: boolean, expected_len: integer }] = [
     struct { in: [byte], good: boolean, expected_len: integer } { in: [1, 2, 3, 4, 0], good: true, expected_len: 4 },
@@ -54,10 +54,10 @@ export function test_remove_padding(mutable t: &testing::T) {
             expected_good = 0
         }
         if good != expected_good {
-            t.common.errorf("#%d: wrong validity, want:%d got:%d", i, expected_good, good)
+            t.errorf("#%d: wrong validity, want:%d got:%d", i, expected_good, good)
         }
         if good == 255 and test.in.length() - padding_len != test.expected_len {
-            t.common.errorf("#%d: got %d, want %d", i, test.in.length() - padding_len, test.expected_len)
+            t.errorf("#%d: got %d, want %d", i, test.in.length() - padding_len, test.expected_len)
         }
     }
 }
@@ -79,9 +79,9 @@ export function test_certificate_selection(mutable t: &testing::T) {
     let certificate_for_name = function(name: string) -> &Certificate {
         let client_hello = &ClientHelloInfo { server_name: name }
         {
-            let (cert, err) = config.get_certificate(client_hello)
+            let (cert, err) = config.get_certificate_inner(client_hello)
             if err != nil {
-                t.common.errorf("unable to get certificate for name '%s': %s", name, err)
+                t.errorf("unable to get certificate for name '%s': %s", name, err)
                 return nil
             } else {
                 return cert
@@ -91,25 +91,25 @@ export function test_certificate_selection(mutable t: &testing::T) {
     {
         let n = pointer_to_index(certificate_for_name("example.com"))
         if n != 0 {
-            t.common.errorf("example.com returned certificate %d, not 0", n)
+            t.errorf("example.com returned certificate %d, not 0", n)
         }
     }
     {
         let n = pointer_to_index(certificate_for_name("bar.example.com"))
         if n != 1 {
-            t.common.errorf("bar.example.com returned certificate %d, not 1", n)
+            t.errorf("bar.example.com returned certificate %d, not 1", n)
         }
     }
     {
         let n = pointer_to_index(certificate_for_name("foo.example.com"))
         if n != 2 {
-            t.common.errorf("foo.example.com returned certificate %d, not 2", n)
+            t.errorf("foo.example.com returned certificate %d, not 2", n)
         }
     }
     {
         let n = pointer_to_index(certificate_for_name("foo.bar.example.com"))
         if n != 0 {
-            t.common.errorf("foo.bar.example.com returned certificate %d, not 0", n)
+            t.errorf("foo.bar.example.com returned certificate %d, not 0", n)
         }
     }
 }
@@ -130,10 +130,10 @@ export function test_broken_certificate_skipped(mutable t: &testing::T) {
             let client_config = test_config_client.clone()
             let (_, mutable cs, err) = test_handshake(t, client_config, server_config)
             if err != nil {
-                t.common.fatalf("handshake failed: %v", err)
+                t.fatalf("handshake failed: %v", err)
             }
             if not cs.peer_certificates[0].equal(test_ecdsap256_cert.leaf) {
-                t.common.fatalf("handshake succeeded but wrong certificate was used")
+                t.fatalf("handshake succeeded but wrong certificate was used")
             }
         })
     }
@@ -161,12 +161,12 @@ function run_dynamic_record_sizing_test(mutable t: &testing::T, mutable server_c
         {
             let err = tls_conn.handshake()
             if err != nil {
-                t.common.errorf("Error from client handshake: %v", err)
+                t.errorf("Error from client handshake: %v", err)
                 return
             }
         }
         handshake_done.close()
-        let record_header: [byte; 5] = ([byte; 5])::zero()
+        let record_header: [byte; RECORD_HEADER_LEN] = ([byte; 5])::zero()
         let mutable record: [byte] = nil
         let mutable record_sizes: [integer] = nil
         loop {
@@ -175,7 +175,7 @@ function run_dynamic_record_sizing_test(mutable t: &testing::T, mutable server_c
                 break
             }
             if err != nil or n != record_header.length() {
-                t.common.errorf("io.ReadFull = %d, %v", n, err)
+                t.errorf("io.ReadFull = %d, %v", n, err)
                 return
             }
             let length = ((record_header[3] as integer) << 8) | (record_header[4] as integer)
@@ -184,7 +184,7 @@ function run_dynamic_record_sizing_test(mutable t: &testing::T, mutable server_c
             }
             (n, err) = io::read_full(client_conn, record[..<length])
             if err != nil or n != length {
-                t.common.errorf("io.ReadFull = %d, %v", n, err)
+                t.errorf("io.ReadFull = %d, %v", n, err)
                 return
             }
             record_sizes = record_sizes.appending(RECORD_HEADER_LEN + length)
@@ -194,7 +194,7 @@ function run_dynamic_record_sizing_test(mutable t: &testing::T, mutable server_c
     {
         let err = tls_conn.handshake()
         if err != nil {
-            t.common.fatalf("Error from server handshake: %s", err)
+            t.fatalf("Error from server handshake: %s", err)
         }
     }
     handshake_done.receive()
@@ -202,35 +202,35 @@ function run_dynamic_record_sizing_test(mutable t: &testing::T, mutable server_c
     {
         let (_, err) = tls_conn.write(plaintext)
         if err != nil {
-            t.common.fatalf("Error from server write: %s", err)
+            t.fatalf("Error from server write: %s", err)
         }
     }
     {
         let err = tls_conn.close()
         if err != nil {
-            t.common.fatalf("Error from server close: %s", err)
+            t.fatalf("Error from server close: %s", err)
         }
     }
     let mutable record_sizes = record_sizes_chan.receive()
     if record_sizes == nil {
-        t.common.fatalf("Client encountered an error")
+        t.fatalf("Client encountered an error")
     }
     record_sizes = record_sizes[..<record_sizes.length() - 2]
     let mutable seen_large_record = false
     for (i, size) in record_sizes {
         if not seen_large_record {
             if size > (i + 1) * TCP_MSS_ESTIMATE {
-                t.common.fatalf("Record #%d has size %d, which is too large too soon", i, size)
+                t.fatalf("Record #%d has size %d, which is too large too soon", i, size)
             }
             if size >= MAX_PLAINTEXT {
                 seen_large_record = true
             }
         } else if size <= MAX_PLAINTEXT {
-            t.common.fatalf("Record #%d has size %d but should be full sized", i, size)
+            t.fatalf("Record #%d has size %d but should be full sized", i, size)
         }
     }
     if not seen_large_record {
-        t.common.fatalf("No large records observed")
+        t.fatalf("No large records observed")
     }
 }
 
@@ -303,8 +303,8 @@ export function (mutable conn: &HairpinConn).close() -> Error {
 }
 
 export function test_hairpin_in_close(t: &testing::T) {
-    let (client, server) = local_pipe(t)
-    defer server.close()
+    let (client, server_1) = local_pipe(t)
+    defer server_1.close()
     defer client.close()
     let mutable conn = &HairpinConn { conn: client, tls_conn: nil }
     let mutable tls_conn = server(conn, &Config { get_certificate: function(_: &ClientHelloInfo) -> (&Certificate, Error) {
@@ -315,58 +315,58 @@ export function test_hairpin_in_close(t: &testing::T) {
 }
 
 export function test_record_bad_version_tls13(mutable t: &testing::T) {
-    let (client, server) = local_pipe(t)
-    defer server.close()
-    defer client.close()
+    let (client_1, server_1) = local_pipe(t)
+    defer server_1.close()
+    defer client_1.close()
     let mutable client_config = test_config_client.clone()
     (client_config.min_version, client_config.max_version) = (VERSION_TLS13, VERSION_TLS13)
     let mutable server_config = test_config_server.clone()
     (server_config.min_version, server_config.max_version) = (VERSION_TLS13, VERSION_TLS13)
     concurrently { function() {
-        let mutable tls_conn = client(client, client_config)
+        let mutable tls_conn = client(client_1, client_config)
         {
             let err = tls_conn.handshake()
             if err != nil {
-                t.common.errorf("Error from client handshake: %v", err)
+                t.errorf("Error from client handshake: %v", err)
                 return
             }
         }
         tls_conn.vers = 0x1111
         tls_conn.write([1])
     }() }
-    let mutable tls_conn = server(server, server_config)
+    let mutable tls_conn = server(server_1, server_config)
     {
         let err = tls_conn.handshake()
         if err != nil {
-            t.common.errorf("Error from client handshake: %v", err)
+            t.errorf("Error from client handshake: %v", err)
             return
         }
     }
     let expected_err = "tls: received record with version 1111 when expecting version 303"
     let (_, err) = tls_conn.read(([byte])::with_length(10))
     if err.error() != expected_err {
-        t.common.fatalf("unexpected error: got %q, want %q", err, expected_err)
+        t.fatalf("unexpected error: got %q, want %q", err, expected_err)
     }
 }
 
 // test_key_update_spam_post_handshake_tls13 tests that TLS 1.3 KeyUpdate messages do
 // not count as a state-advancing message after a handshake has been completed.
 export function test_key_update_spam_post_handshake_tls13(mutable t: &testing::T) {
-    let (client, server) = local_pipe(t)
-    defer server.close()
-    defer client.close()
+    let (client_1, server_1) = local_pipe(t)
+    defer server_1.close()
+    defer client_1.close()
     concurrently { function() {
-        let mutable c = client(client, test_config_client.clone())
+        let mutable c = client(client_1, test_config_client.clone())
         {
             let err = c.handshake()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
         }
         let (ku, err) = (&KeyUpdateMsg {}).marshal()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         let mutable cs = cipher_suite_tls13_by_id(c.cipher_suite)
@@ -379,18 +379,18 @@ export function test_key_update_spam_post_handshake_tls13(mutable t: &testing::T
             }
         }
     }() }
-    let mutable s = server(server, test_config_server.clone())
+    let mutable s = server(server_1, test_config_server.clone())
     {
         let err = s.handshake()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let expected_err = "tls: too many non-advancing records"
     {
         let (_, err) = s.read(([byte])::with_length(1))
         if err == nil or err.error() != expected_err {
-            t.common.fatalf("unexpected error: got %v, want %q", err, expected_err)
+            t.fatalf("unexpected error: got %v, want %q", err, expected_err)
         }
     }
 }

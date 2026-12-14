@@ -6,14 +6,19 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_sparc64.go
 module unix
 
+import unsafe as _
+
+//go:linkname ioperm golang.org/x/sys/unix.Ioperm
 export function ioperm(from: integer, num: integer, on: integer) -> Error {
     return enosys
 }
 
+//go:linkname iopl golang.org/x/sys/unix.Iopl
 export function iopl(level: integer) -> Error {
     return enosys
 }
 
+//go:linkname time golang.org/x/sys/unix.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable err: Error = nil
     let mutable tv: Timeval = any::zero()
@@ -27,12 +32,14 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (time_t(tv.sec), nil)
 }
 
+//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
-    return Timespec { sec, nsec }
+    return Timespec { sec: sec, nsec: nsec }
 }
 
+//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
-    return Timeval { sec, usec as int32 }
+    return Timeval { sec: sec, usec: usec as int32 }
 }
 
 export function (r: &PtraceRegs).pc() -> uint64 {

@@ -5,6 +5,7 @@
 //go:build !plan9
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 #include "asm_amd64.h"
 

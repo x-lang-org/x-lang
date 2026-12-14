@@ -23,7 +23,7 @@ export function test_syscall_profile74850(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let mutable err = trace::start(&buf)
     if err != nil {
-        t.common.fatalf("start tracing: %v", err)
+        t.fatalf("start tracing: %v", err)
     }
     synctest::test(t, function(t: &testing::T) {
         concurrently { hidden1(t) }
@@ -34,28 +34,28 @@ export function test_syscall_profile74850(mutable t: &testing::T) {
         synctest::wait()
     })
     trace::stop()
-    if t.common.failed() {
+    if t.failed() {
         return
     }
     let mutable parsed: &ParsedTrace = nil
     (parsed, err) = parse_trace(&buf, buf.len() as int64)
     if err != nil {
-        t.common.fatalf("parsing trace: %v", err)
+        t.fatalf("parsing trace: %v", err)
     }
     let mutable records: [traceviewer::ProfileRecord] = nil
     (records, err) = pprof_by_goroutine(compute_pprof_syscall(), parsed)(&http::Request {})
     if err != nil {
-        t.common.fatalf("failed to generate pprof: %v\n", err)
+        t.fatalf("failed to generate pprof: %v\n", err)
     }
     for r in records {
-        t.common.logf("Record: n=%d, total=%v", r.count, r.time)
+        t.logf("Record: n=%d, total=%v", r.count, r.time)
         for f in r.stack {
-            t.common.logf("\t%s", f.func)
-            t.common.logf("\t\t%s:%d @ 0x%x", f.file, f.line, f.pc)
+            t.logf("\t%s", f.func)
+            t.logf("\t\t%s:%d @ 0x%x", f.file, f.line, f.pc)
         }
     }
     if records.length() == 0 {
-        t.common.error("empty profile")
+        t.error("empty profile")
     }
     let want_symbols = ["cmd/trace.visible", "cmd/trace.hidden1", "cmd/trace.hidden2"]
     let mutable have_symbols = ([boolean])::with_length(want_symbols.length())
@@ -70,7 +70,7 @@ export function test_syscall_profile74850(mutable t: &testing::T) {
     }
     for (i, have) in have_symbols {
         if not have {
-            t.common.errorf("expected %s in syscall profile", want_symbols[i])
+            t.errorf("expected %s in syscall profile", want_symbols[i])
         }
     }
 }
@@ -79,7 +79,7 @@ export function test_syscall_profile74850(mutable t: &testing::T) {
 // pprofMaxStack (128) frames. Before the fix, pcs[i] was written before
 // checking i >= pcs.length(), causing an index-out-of-range panic.
 export function test_fill_p_cs_overflow(mutable t: &testing::T) {
-    let mutable pcs: [uint64; 128] = ([uint64; 128])::zero()
+    let mutable pcs: [uint64; PPROF_MAX_STACK] = ([uint64; 128])::zero()
     let n = PPROF_MAX_STACK + 10
     let mutable frames = ([itrace::StackFrame])::with_length(n)
     for i in 0..<frames.length() {
@@ -91,7 +91,7 @@ export function test_fill_p_cs_overflow(mutable t: &testing::T) {
         let mutable i = 0
         while i < PPROF_MAX_STACK {
             if pcs[i] != (0x1000 + i) as uint64 {
-                t.common.errorf("pcs[%d] = %#x, want %#x", i, pcs[i], 0x1000 + i)
+                t.errorf("pcs[%d] = %#x, want %#x", i, pcs[i], 0x1000 + i)
             }
             i += 1
         }
@@ -101,7 +101,7 @@ export function test_fill_p_cs_overflow(mutable t: &testing::T) {
 function stat(mutable t: &testing::T) {
     let (_, err) = os::stat(".")
     if err != nil {
-        t.common.errorf("os.Stat: %v", err)
+        t.errorf("os.Stat: %v", err)
     }
 }
 

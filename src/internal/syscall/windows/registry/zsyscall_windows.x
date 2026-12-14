@@ -11,10 +11,13 @@ import unsafe
 // Errno values.
 const ERRNO_ERROR_IO_PENDING = 997
 
+//go:linkname err_error_io_pending internal/syscall/windows/registry.errERROR_IO_PENDING
 let err_error_io_pending: Error = ERRNO_ERROR_IO_PENDING as syscall::Errno
 
+//go:linkname err_error_einval internal/syscall/windows/registry.errERROR_EINVAL
 let err_error_einval: Error = syscall::EINVAL
 
+//go:linkname errno_err internal/syscall/windows/registry.errnoErr
 // errno_err returns common boxed Errno values, to prevent
 // allocations at runtime.
 function errno_err(e: syscall::Errno) -> Error {
@@ -33,20 +36,28 @@ let mutable modadvapi32 = syscall::new_lazy_dll(sysdll::add("advapi32.dll"))
 
 let mutable modkernel32 = syscall::new_lazy_dll(sysdll::add("kernel32.dll"))
 
+//go:linkname proc_reg_create_key_ex_w internal/syscall/windows/registry.procRegCreateKeyExW
 let mutable proc_reg_create_key_ex_w = modadvapi32.new_proc("RegCreateKeyExW")
 
+//go:linkname proc_reg_delete_key_w internal/syscall/windows/registry.procRegDeleteKeyW
 let mutable proc_reg_delete_key_w = modadvapi32.new_proc("RegDeleteKeyW")
 
+//go:linkname proc_reg_delete_value_w internal/syscall/windows/registry.procRegDeleteValueW
 let mutable proc_reg_delete_value_w = modadvapi32.new_proc("RegDeleteValueW")
 
+//go:linkname proc_reg_enum_value_w internal/syscall/windows/registry.procRegEnumValueW
 let mutable proc_reg_enum_value_w = modadvapi32.new_proc("RegEnumValueW")
 
+//go:linkname proc_reg_load_mui_string_w internal/syscall/windows/registry.procRegLoadMUIStringW
 let mutable proc_reg_load_mui_string_w = modadvapi32.new_proc("RegLoadMUIStringW")
 
+//go:linkname proc_reg_set_value_ex_w internal/syscall/windows/registry.procRegSetValueExW
 let mutable proc_reg_set_value_ex_w = modadvapi32.new_proc("RegSetValueExW")
 
+//go:linkname proc_expand_environment_strings_w internal/syscall/windows/registry.procExpandEnvironmentStringsW
 let mutable proc_expand_environment_strings_w = modkernel32.new_proc("ExpandEnvironmentStringsW")
 
+//go:linkname reg_create_key_ex internal/syscall/windows/registry.regCreateKeyEx
 function reg_create_key_ex(key: syscall::Handle, subkey: &uint16, reserved: uint32, class_val: &uint16, options: uint32, desired: uint32, sa: &syscall::SecurityAttributes, result: &syscall::Handle, disposition: &uint32) -> Error {
     let mutable regerrno: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_reg_create_key_ex_w.addr(), key as uintptr, subkey as unsafe::Pointer as uintptr, reserved as uintptr, class_val as unsafe::Pointer as uintptr, options as uintptr, desired as uintptr, sa as unsafe::Pointer as uintptr, result as unsafe::Pointer as uintptr, disposition as unsafe::Pointer as uintptr)
@@ -56,6 +67,7 @@ function reg_create_key_ex(key: syscall::Handle, subkey: &uint16, reserved: uint
     return regerrno
 }
 
+//go:linkname reg_delete_key internal/syscall/windows/registry.regDeleteKey
 function reg_delete_key(key: syscall::Handle, subkey: &uint16) -> Error {
     let mutable regerrno: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_reg_delete_key_w.addr(), key as uintptr, subkey as unsafe::Pointer as uintptr)
@@ -65,6 +77,7 @@ function reg_delete_key(key: syscall::Handle, subkey: &uint16) -> Error {
     return regerrno
 }
 
+//go:linkname reg_delete_value internal/syscall/windows/registry.regDeleteValue
 function reg_delete_value(key: syscall::Handle, name: &uint16) -> Error {
     let mutable regerrno: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_reg_delete_value_w.addr(), key as uintptr, name as unsafe::Pointer as uintptr)
@@ -74,6 +87,7 @@ function reg_delete_value(key: syscall::Handle, name: &uint16) -> Error {
     return regerrno
 }
 
+//go:linkname reg_enum_value internal/syscall/windows/registry.regEnumValue
 function reg_enum_value(key: syscall::Handle, index: uint32, name: &uint16, name_len: &uint32, reserved: &uint32, valtype: &uint32, buf: &byte, buflen: &uint32) -> Error {
     let mutable regerrno: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_reg_enum_value_w.addr(), key as uintptr, index as uintptr, name as unsafe::Pointer as uintptr, name_len as unsafe::Pointer as uintptr, reserved as unsafe::Pointer as uintptr, valtype as unsafe::Pointer as uintptr, buf as unsafe::Pointer as uintptr, buflen as unsafe::Pointer as uintptr)
@@ -83,6 +97,7 @@ function reg_enum_value(key: syscall::Handle, index: uint32, name: &uint16, name
     return regerrno
 }
 
+//go:linkname reg_load_mui_string internal/syscall/windows/registry.regLoadMUIString
 function reg_load_mui_string(key: syscall::Handle, name: &uint16, buf: &uint16, buflen: uint32, buflen_copied: &uint32, flags: uint32, dir: &uint16) -> Error {
     let mutable regerrno: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_reg_load_mui_string_w.addr(), key as uintptr, name as unsafe::Pointer as uintptr, buf as unsafe::Pointer as uintptr, buflen as uintptr, buflen_copied as unsafe::Pointer as uintptr, flags as uintptr, dir as unsafe::Pointer as uintptr)
@@ -92,6 +107,7 @@ function reg_load_mui_string(key: syscall::Handle, name: &uint16, buf: &uint16, 
     return regerrno
 }
 
+//go:linkname reg_set_value_ex internal/syscall/windows/registry.regSetValueEx
 function reg_set_value_ex(key: syscall::Handle, value_name: &uint16, reserved: uint32, vtype: uint32, buf: &byte, bufsize: uint32) -> Error {
     let mutable regerrno: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_reg_set_value_ex_w.addr(), key as uintptr, value_name as unsafe::Pointer as uintptr, reserved as uintptr, vtype as uintptr, buf as unsafe::Pointer as uintptr, bufsize as uintptr)
@@ -101,6 +117,7 @@ function reg_set_value_ex(key: syscall::Handle, value_name: &uint16, reserved: u
     return regerrno
 }
 
+//go:linkname expand_environment_strings internal/syscall/windows/registry.expandEnvironmentStrings
 function expand_environment_strings(src: &uint16, dst: &uint16, size: uint32) -> (uint32, Error) {
     let mutable n: uint32 = 0
     let mutable err: Error = nil

@@ -110,7 +110,9 @@
 module trace
 
 import io
+import unsafe as _
 
+//go:linkname start runtime/trace.Start
 // start enables tracing for the current program.
 // While tracing, the trace will be buffered and written to w.
 // Start returns an error if tracing is already enabled.
@@ -118,6 +120,7 @@ export function start(w: io::Writer) -> Error {
     return tracing.subscribe_trace_start_writer(w)
 }
 
+//go:linkname stop runtime/trace.Stop
 // stop stops the current tracing, if any.
 // Stop only returns after all the writes for the trace have completed.
 export function stop() {

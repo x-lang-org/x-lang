@@ -92,10 +92,7 @@ function log2_pow10(x: integer) -> integer {
 }
 
 // uint64pow10[x] is 10**x.
-let uint64pow10: [uint64; 20] = [
-    1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16,
-    1e17, 1e18, 1e19
-]
+let uint64pow10 = ([uint64; 20]) { 1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19 }
 
 // fixed_width_float returns the n-digit decimal form of f = m * 2**e as d * 10**p.
 // n can be at most 18.

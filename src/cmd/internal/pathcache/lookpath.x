@@ -8,7 +8,7 @@ module pathcache
 import cmd.internal.par
 import os.exec
 
-let mutable look_path_cache = par::ErrCache<string, string> {}
+let mutable look_path_cache: par::ErrCache<string, string>
 
 // look_path wraps exec.LookPath and caches the result
 // which can be called by multiple Goroutines at the same time.

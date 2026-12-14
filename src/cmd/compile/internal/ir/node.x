@@ -17,11 +17,11 @@ export interface Node {
     function format(s: fmt::State, verb: character)
     function pos() -> src::XPos
     function set_pos(x: src::XPos)
-    function copy() -> Node
-    function do_children(_: (Node) -> boolean) -> boolean
-    function do_children_with_hidden(_: (Node) -> boolean) -> boolean
-    function edit_children(_: (Node) -> Node)
-    function edit_children_with_hidden(_: (Node) -> Node)
+    private function copy() -> Node
+    private function do_children(_: (Node) -> boolean) -> boolean
+    private function do_children_with_hidden(_: (Node) -> boolean) -> boolean
+    private function edit_children(_: (Node) -> Node)
+    private function edit_children_with_hidden(_: (Node) -> Node)
     function op() -> Op
     function init() -> Nodes
     function type() -> &types::Type
@@ -575,7 +575,7 @@ export const GO_BUILD_PRAGMA: PragmaFlag = 8192
 
 export const REGISTER_PARAMS: PragmaFlag = 16384
 
-export let mutable blank_node: &Name = nil
+export let mutable blank_node: &Name
 
 export function is_const(n: Node, ct: constant::Kind) -> boolean {
     return const_type(n) == ct

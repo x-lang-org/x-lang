@@ -16,22 +16,24 @@ import os
 import runtime
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_trace_unwind_cgo runtime.TestTraceUnwindCGO
 // test_trace_unwind_cgo verifies that trace events emitted in cgo callbacks
 // produce the same stack traces and don't cause any crashes regardless of
 // tracefpunwindoff being set to 0 or 1.
 export function test_trace_unwind_cgo(mutable t: &testing::T) {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     testenv::must_have_go_build(t)
     if runtime::GOOS == "freebsd" and race::ENABLED {
-        t.common.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
+        t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
     }
     t.parallel()
     let (exe, err) = build_test_prog(t, "testprogcgo")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want_logs = ["goCalledFromC", "goCalledFromCThread"]
     let mutable logs = ({string: &trace::Event})::new()
@@ -43,12 +45,12 @@ export function test_trace_unwind_cgo(mutable t: &testing::T) {
         let got = run_built_test_prog(t, exe, "Trace", env)
         let (prefix, trace_path, found) = strings::cut(got, ":")
         if not found or prefix != "trace path" {
-            t.common.fatalf("unexpected output:\n%s\n", got)
+            t.fatalf("unexpected output:\n%s\n", got)
         }
         defer os::remove(trace_path)
         let (trace_data, err) = os::read_file(trace_path)
         if err != nil {
-            t.common.fatalf("failed to read trace: %s", err)
+            t.fatalf("failed to read trace: %s", err)
         }
         for category in logs.keys() {
             let mutable event = must_find_log_v2(t, bytes::new_reader(trace_data), category)
@@ -61,7 +63,7 @@ export function test_trace_unwind_cgo(mutable t: &testing::T) {
                         let got = dump_stack_v2(&event)
                         let want = dump_stack_v2(want_event)
                         if got != want {
-                            t.common.errorf("%q: got stack:\n%s\nwant stack:\n%s\n", category, got, want)
+                            t.errorf("%q: got stack:\n%s\nwant stack:\n%s\n", category, got, want)
                         }
                     }
                 }
@@ -70,10 +72,11 @@ export function test_trace_unwind_cgo(mutable t: &testing::T) {
     }
 }
 
+//go:linkname must_find_log_v2 runtime.mustFindLogV2
 function must_find_log_v2(mutable t: &testing::T, trc: io::Reader, category: string) -> trace::Event {
     let (mutable r, err) = trace::new_reader(trc)
     if err != nil {
-        t.common.fatalf("bad trace: %v", err)
+        t.fatalf("bad trace: %v", err)
     }
     let mutable candidates: [trace::Event] = nil
     loop {
@@ -82,20 +85,21 @@ function must_find_log_v2(mutable t: &testing::T, trc: io::Reader, category: str
             break
         }
         if err != nil {
-            t.common.fatalf("failed to parse trace: %v", err)
+            t.fatalf("failed to parse trace: %v", err)
         }
         if ev.kind() == trace::EVENT_LOG and ev.log().category == category {
             candidates = candidates.appending(ev)
         }
     }
     if candidates.length() == 0 {
-        t.common.fatalf("could not find log with category: %q", category)
+        t.fatalf("could not find log with category: %q", category)
     } else if candidates.length() > 1 {
-        t.common.fatalf("found more than one log with category: %q", category)
+        t.fatalf("found more than one log with category: %q", category)
     }
     return candidates[0]
 }
 
+//go:linkname dump_stack_v2 runtime.dumpStackV2
 // dump_stack_v2 returns e.Stack() as a string.
 function dump_stack_v2(e: &trace::Event) -> string {
     let mutable buf = bytes::Buffer {}

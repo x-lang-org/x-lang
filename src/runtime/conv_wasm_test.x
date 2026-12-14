@@ -6,11 +6,13 @@
 module runtime_test
 
 import testing
+import unsafe as _
 
-let mutable res: int64 = 0
+let mutable res: int64
 
-let mutable ures: uint64 = 0
+let mutable ures: uint64
 
+//go:linkname test_float_truncation runtime.TestFloatTruncation
 export function test_float_truncation(mutable t: &testing::T) {
     let testdata: [struct { input: float, conv_int64: int64, conv_u_int64: uint64, overflow: boolean }] = [
         struct { input: float, conv_int64: int64, conv_u_int64: uint64, overflow: boolean } { input: 0x7fffffffffffffff, conv_int64: 0x7fffffffffffffff, conv_u_int64: 0x8000000000000000 },
@@ -37,14 +39,14 @@ export function test_float_truncation(mutable t: &testing::T) {
             let got = item.input as int64
             let want = item.conv_int64
             if got != want {
-                t.common.errorf("int64(%f): got %x, want %x", item.input, got, want)
+                t.errorf("int64(%f): got %x, want %x", item.input, got, want)
             }
         }
         {
             let got = item.input as uint64
             let want = item.conv_u_int64
             if got != want {
-                t.common.errorf("uint64(%f): got %x, want %x", item.input, got, want)
+                t.errorf("uint64(%f): got %x, want %x", item.input, got, want)
             }
         }
     }

@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_linux_s390x.go
 module cpu
 
+import unsafe as _
+
 // bit mask values from /usr/include/bits/hwcap.h
 const HWCAP_ZARCH = 2
 
@@ -24,6 +26,7 @@ const HWCAP_VX = 2048
 
 const HWCAP_VXE = 8192
 
+//go:linkname init_s390_xbase golang.org/x/sys/cpu.initS390Xbase
 function init_s390_xbase() {
     let has = function(feature_mask: uint) -> boolean {
         return hw_cap & feature_mask == feature_mask

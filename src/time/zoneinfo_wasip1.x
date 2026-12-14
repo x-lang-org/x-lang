@@ -5,9 +5,13 @@
 // Translated from go1.27.5 src/time/zoneinfo_wasip1.go
 module time
 
-// in wasip1 zoneinfo is managed by the runtime.
-let platform_zone_sources = []
+import unsafe as _
 
+//go:linkname platform_zone_sources time.platformZoneSources
+// in wasip1 zoneinfo is managed by the runtime.
+let platform_zone_sources: [string] = []
+
+//go:linkname init_local time.initLocal
 function init_local() {
     local_loc.name = "Local"
 }

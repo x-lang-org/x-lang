@@ -38,31 +38,156 @@ let mutable file_tests: [FileTest] = [FileTest {
         size_of_optional_header: 0x0,
         characteristics: 0x104,
     },
-    sections: [
-        &SectionHeader { ".text", 0, 0, 36, 500, 1440, 0, 3, 0, 0x60300020 },
-        &SectionHeader { ".data", 0, 0, 0, 0, 0, 0, 0, 0, 3224371264 },
-        &SectionHeader { ".bss", 0, 0, 0, 0, 0, 0, 0, 0, 3224371328 },
-        &SectionHeader { ".debug_abbrev", 0, 0, 137, 536, 0, 0, 0, 0, 0x42100000 },
-        &SectionHeader { ".debug_info", 0, 0, 418, 673, 1470, 0, 7, 0, 1108344832 },
-        &SectionHeader { ".debug_line", 0, 0, 128, 1091, 1540, 0, 1, 0, 1108344832 },
-        &SectionHeader { ".rdata", 0, 0, 16, 1219, 0, 0, 0, 0, 1076887616 },
-        &SectionHeader { ".debug_frame", 0, 0, 52, 1235, 1550, 0, 2, 0, 1110441984 },
-        &SectionHeader { ".debug_loc", 0, 0, 56, 1287, 0, 0, 0, 0, 1108344832 },
-        &SectionHeader { ".debug_pubnames", 0, 0, 27, 1343, 1570, 0, 1, 0, 1108344832 },
-        &SectionHeader { ".debug_pubtypes", 0, 0, 38, 1370, 1580, 0, 1, 0, 1108344832 },
-        &SectionHeader { ".debug_aranges", 0, 0, 32, 1408, 1590, 0, 2, 0, 1108344832 }
-    ],
+    sections: [&SectionHeader {
+        name: ".text",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 36,
+        offset: 500,
+        pointer_to_relocations: 1440,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 3,
+        number_of_line_numbers: 0,
+        characteristics: 0x60300020,
+    }, &SectionHeader {
+        name: ".data",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 0,
+        offset: 0,
+        pointer_to_relocations: 0,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 0,
+        number_of_line_numbers: 0,
+        characteristics: 3224371264,
+    }, &SectionHeader {
+        name: ".bss",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 0,
+        offset: 0,
+        pointer_to_relocations: 0,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 0,
+        number_of_line_numbers: 0,
+        characteristics: 3224371328,
+    }, &SectionHeader {
+        name: ".debug_abbrev",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 137,
+        offset: 536,
+        pointer_to_relocations: 0,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 0,
+        number_of_line_numbers: 0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_info",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 418,
+        offset: 673,
+        pointer_to_relocations: 1470,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 7,
+        number_of_line_numbers: 0,
+        characteristics: 1108344832,
+    }, &SectionHeader {
+        name: ".debug_line",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 128,
+        offset: 1091,
+        pointer_to_relocations: 1540,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 1,
+        number_of_line_numbers: 0,
+        characteristics: 1108344832,
+    }, &SectionHeader {
+        name: ".rdata",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 16,
+        offset: 1219,
+        pointer_to_relocations: 0,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 0,
+        number_of_line_numbers: 0,
+        characteristics: 1076887616,
+    }, &SectionHeader {
+        name: ".debug_frame",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 52,
+        offset: 1235,
+        pointer_to_relocations: 1550,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 2,
+        number_of_line_numbers: 0,
+        characteristics: 1110441984,
+    }, &SectionHeader {
+        name: ".debug_loc",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 56,
+        offset: 1287,
+        pointer_to_relocations: 0,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 0,
+        number_of_line_numbers: 0,
+        characteristics: 1108344832,
+    }, &SectionHeader {
+        name: ".debug_pubnames",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 27,
+        offset: 1343,
+        pointer_to_relocations: 1570,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 1,
+        number_of_line_numbers: 0,
+        characteristics: 1108344832,
+    }, &SectionHeader {
+        name: ".debug_pubtypes",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 38,
+        offset: 1370,
+        pointer_to_relocations: 1580,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 1,
+        number_of_line_numbers: 0,
+        characteristics: 1108344832,
+    }, &SectionHeader {
+        name: ".debug_aranges",
+        virtual_size: 0,
+        virtual_address: 0,
+        size: 32,
+        offset: 1408,
+        pointer_to_relocations: 1590,
+        pointer_to_line_numbers: 0,
+        number_of_relocations: 2,
+        number_of_line_numbers: 0,
+        characteristics: 1108344832,
+    }],
     symbols: [
-        &Symbol { ".file", 0x0, -2, 0x0, 0x67 }, &Symbol { "_main", 0x0, 1, 0x20, 0x2 },
-        &Symbol { ".text", 0x0, 1, 0x0, 0x3 }, &Symbol { ".data", 0x0, 2, 0x0, 0x3 },
-        &Symbol { ".bss", 0x0, 3, 0x0, 0x3 }, &Symbol { ".debug_abbrev", 0x0, 4, 0x0, 0x3 },
-        &Symbol { ".debug_info", 0x0, 5, 0x0, 0x3 }, &Symbol { ".debug_line", 0x0, 6, 0x0, 0x3 },
-        &Symbol { ".rdata", 0x0, 7, 0x0, 0x3 }, &Symbol { ".debug_frame", 0x0, 8, 0x0, 0x3 },
-        &Symbol { ".debug_loc", 0x0, 9, 0x0, 0x3 },
-        &Symbol { ".debug_pubnames", 0x0, 10, 0x0, 0x3 },
-        &Symbol { ".debug_pubtypes", 0x0, 11, 0x0, 0x3 },
-        &Symbol { ".debug_aranges", 0x0, 12, 0x0, 0x3 }, &Symbol { "___main", 0x0, 0, 0x20, 0x2 },
-        &Symbol { "_puts", 0x0, 0, 0x20, 0x2 }
+        &Symbol { name: ".file", value: 0x0, section_number: -2, type: 0x0, storage_class: 0x67 },
+        &Symbol { name: "_main", value: 0x0, section_number: 1, type: 0x20, storage_class: 0x2 },
+        &Symbol { name: ".text", value: 0x0, section_number: 1, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".data", value: 0x0, section_number: 2, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".bss", value: 0x0, section_number: 3, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_abbrev", value: 0x0, section_number: 4, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_info", value: 0x0, section_number: 5, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_line", value: 0x0, section_number: 6, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".rdata", value: 0x0, section_number: 7, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_frame", value: 0x0, section_number: 8, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_loc", value: 0x0, section_number: 9, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_pubnames", value: 0x0, section_number: 10, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_pubtypes", value: 0x0, section_number: 11, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".debug_aranges", value: 0x0, section_number: 12, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: "___main", value: 0x0, section_number: 0, type: 0x20, storage_class: 0x2 },
+        &Symbol { name: "_puts", value: 0x0, section_number: 0, type: 0x20, storage_class: 0x2 }
     ],
 }, FileTest {
     file: "testdata/gcc-386-mingw-exec",
@@ -106,42 +231,174 @@ let mutable file_tests: [FileTest] = [FileTest {
         size_of_heap_commit: 0x1000,
         loader_flags: 0x0,
         number_of_rva_and_sizes: 0x10,
-        data_directory: [
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x5000, size: 0x3c8 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x7000, size: 0x18 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 }
-        ],
+        data_directory: ([DataDirectory; 16]) { DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x5000, size: 0x3c8 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x7000, size: 0x18 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 } },
     },
-    sections: [
-        &SectionHeader { ".text", 0xcd8, 0x1000, 0xe00, 0x400, 0x0, 0x0, 0x0, 0x0, 0x60500060 },
-        &SectionHeader { ".data", 0x10, 0x2000, 0x200, 0x1200, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".rdata", 0x120, 0x3000, 0x200, 0x1400, 0x0, 0x0, 0x0, 0x0, 0x40300040 },
-        &SectionHeader { ".bss", 0xdc, 0x4000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xc0400080 },
-        &SectionHeader { ".idata", 0x3c8, 0x5000, 0x400, 0x1600, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".CRT", 0x18, 0x6000, 0x200, 0x1a00, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".tls", 0x20, 0x7000, 0x200, 0x1c00, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".debug_aranges", 0x20, 0x8000, 0x200, 0x1e00, 0x0, 0x0, 0x0, 0x0, 0x42100000 },
-        &SectionHeader { ".debug_pubnames", 0x51, 0x9000, 0x200, 0x2000, 0x0, 0x0, 0x0, 0x0, 0x42100000 },
-        &SectionHeader { ".debug_pubtypes", 0x91, 0xa000, 0x200, 0x2200, 0x0, 0x0, 0x0, 0x0, 0x42100000 },
-        &SectionHeader { ".debug_info", 0xe22, 0xb000, 0x1000, 0x2400, 0x0, 0x0, 0x0, 0x0, 0x42100000 },
-        &SectionHeader { ".debug_abbrev", 0x157, 0xc000, 0x200, 0x3400, 0x0, 0x0, 0x0, 0x0, 0x42100000 },
-        &SectionHeader { ".debug_line", 0x144, 0xd000, 0x200, 0x3600, 0x0, 0x0, 0x0, 0x0, 0x42100000 },
-        &SectionHeader { ".debug_frame", 0x34, 0xe000, 0x200, 0x3800, 0x0, 0x0, 0x0, 0x0, 0x42300000 },
-        &SectionHeader { ".debug_loc", 0x38, 0xf000, 0x200, 0x3a00, 0x0, 0x0, 0x0, 0x0, 0x42100000 }
-    ],
+    sections: [&SectionHeader {
+        name: ".text",
+        virtual_size: 0xcd8,
+        virtual_address: 0x1000,
+        size: 0xe00,
+        offset: 0x400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x60500060,
+    }, &SectionHeader {
+        name: ".data",
+        virtual_size: 0x10,
+        virtual_address: 0x2000,
+        size: 0x200,
+        offset: 0x1200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".rdata",
+        virtual_size: 0x120,
+        virtual_address: 0x3000,
+        size: 0x200,
+        offset: 0x1400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }, &SectionHeader {
+        name: ".bss",
+        virtual_size: 0xdc,
+        virtual_address: 0x4000,
+        size: 0x0,
+        offset: 0x0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0400080,
+    }, &SectionHeader {
+        name: ".idata",
+        virtual_size: 0x3c8,
+        virtual_address: 0x5000,
+        size: 0x400,
+        offset: 0x1600,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".CRT",
+        virtual_size: 0x18,
+        virtual_address: 0x6000,
+        size: 0x200,
+        offset: 0x1a00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".tls",
+        virtual_size: 0x20,
+        virtual_address: 0x7000,
+        size: 0x200,
+        offset: 0x1c00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".debug_aranges",
+        virtual_size: 0x20,
+        virtual_address: 0x8000,
+        size: 0x200,
+        offset: 0x1e00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_pubnames",
+        virtual_size: 0x51,
+        virtual_address: 0x9000,
+        size: 0x200,
+        offset: 0x2000,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_pubtypes",
+        virtual_size: 0x91,
+        virtual_address: 0xa000,
+        size: 0x200,
+        offset: 0x2200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_info",
+        virtual_size: 0xe22,
+        virtual_address: 0xb000,
+        size: 0x1000,
+        offset: 0x2400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_abbrev",
+        virtual_size: 0x157,
+        virtual_address: 0xc000,
+        size: 0x200,
+        offset: 0x3400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_line",
+        virtual_size: 0x144,
+        virtual_address: 0xd000,
+        size: 0x200,
+        offset: 0x3600,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }, &SectionHeader {
+        name: ".debug_frame",
+        virtual_size: 0x34,
+        virtual_address: 0xe000,
+        size: 0x200,
+        offset: 0x3800,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42300000,
+    }, &SectionHeader {
+        name: ".debug_loc",
+        virtual_size: 0x38,
+        virtual_address: 0xf000,
+        size: 0x200,
+        offset: 0x3a00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100000,
+    }],
 }, FileTest {
     file: "testdata/gcc-386-mingw-no-symbols-exec",
     hdr: FileHeader {
@@ -184,35 +441,97 @@ let mutable file_tests: [FileTest] = [FileTest {
         size_of_heap_commit: 0x1000,
         loader_flags: 0x0,
         number_of_rva_and_sizes: 0x10,
-        data_directory: [
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x6000, size: 0x378 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x8004, size: 0x18 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x60b8, size: 0x7c },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 }
-        ],
+        data_directory: ([DataDirectory; 16]) { DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x6000, size: 0x378 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x8004, size: 0x18 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x60b8, size: 0x7c }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 } },
     },
-    sections: [
-        &SectionHeader { ".text", 0xc64, 0x1000, 0xe00, 0x400, 0x0, 0x0, 0x0, 0x0, 0x60500060 },
-        &SectionHeader { ".data", 0x10, 0x2000, 0x200, 0x1200, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".rdata", 0x134, 0x3000, 0x200, 0x1400, 0x0, 0x0, 0x0, 0x0, 0x40300040 },
-        &SectionHeader { ".eh_fram", 0x3a0, 0x4000, 0x400, 0x1600, 0x0, 0x0, 0x0, 0x0, 0x40300040 },
-        &SectionHeader { ".bss", 0x60, 0x5000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xc0300080 },
-        &SectionHeader { ".idata", 0x378, 0x6000, 0x400, 0x1a00, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".CRT", 0x18, 0x7000, 0x200, 0x1e00, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".tls", 0x20, 0x8000, 0x200, 0x2000, 0x0, 0x0, 0x0, 0x0, 0xc0300040 }
-    ],
+    sections: [&SectionHeader {
+        name: ".text",
+        virtual_size: 0xc64,
+        virtual_address: 0x1000,
+        size: 0xe00,
+        offset: 0x400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x60500060,
+    }, &SectionHeader {
+        name: ".data",
+        virtual_size: 0x10,
+        virtual_address: 0x2000,
+        size: 0x200,
+        offset: 0x1200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".rdata",
+        virtual_size: 0x134,
+        virtual_address: 0x3000,
+        size: 0x200,
+        offset: 0x1400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }, &SectionHeader {
+        name: ".eh_fram",
+        virtual_size: 0x3a0,
+        virtual_address: 0x4000,
+        size: 0x400,
+        offset: 0x1600,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }, &SectionHeader {
+        name: ".bss",
+        virtual_size: 0x60,
+        virtual_address: 0x5000,
+        size: 0x0,
+        offset: 0x0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300080,
+    }, &SectionHeader {
+        name: ".idata",
+        virtual_size: 0x378,
+        virtual_address: 0x6000,
+        size: 0x400,
+        offset: 0x1a00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".CRT",
+        virtual_size: 0x18,
+        virtual_address: 0x7000,
+        size: 0x200,
+        offset: 0x1e00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".tls",
+        virtual_size: 0x20,
+        virtual_address: 0x8000,
+        size: 0x200,
+        offset: 0x2000,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }],
     has_no_dwarf_info: true,
 }, FileTest {
     file: "testdata/gcc-amd64-mingw-obj",
@@ -225,20 +544,84 @@ let mutable file_tests: [FileTest] = [FileTest {
         size_of_optional_header: 0x0,
         characteristics: 0x4,
     },
-    sections: [
-        &SectionHeader { ".text", 0x0, 0x0, 0x30, 0x104, 0x15c, 0x0, 0x3, 0x0, 0x60500020 },
-        &SectionHeader { ".data", 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xc0500040 },
-        &SectionHeader { ".bss", 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xc0500080 },
-        &SectionHeader { ".rdata", 0x0, 0x0, 0x10, 0x134, 0x0, 0x0, 0x0, 0x0, 0x40500040 },
-        &SectionHeader { ".xdata", 0x0, 0x0, 0xc, 0x144, 0x0, 0x0, 0x0, 0x0, 0x40300040 },
-        &SectionHeader { ".pdata", 0x0, 0x0, 0xc, 0x150, 0x17a, 0x0, 0x3, 0x0, 0x40300040 }
-    ],
+    sections: [&SectionHeader {
+        name: ".text",
+        virtual_size: 0x0,
+        virtual_address: 0x0,
+        size: 0x30,
+        offset: 0x104,
+        pointer_to_relocations: 0x15c,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x3,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x60500020,
+    }, &SectionHeader {
+        name: ".data",
+        virtual_size: 0x0,
+        virtual_address: 0x0,
+        size: 0x0,
+        offset: 0x0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0500040,
+    }, &SectionHeader {
+        name: ".bss",
+        virtual_size: 0x0,
+        virtual_address: 0x0,
+        size: 0x0,
+        offset: 0x0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0500080,
+    }, &SectionHeader {
+        name: ".rdata",
+        virtual_size: 0x0,
+        virtual_address: 0x0,
+        size: 0x10,
+        offset: 0x134,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40500040,
+    }, &SectionHeader {
+        name: ".xdata",
+        virtual_size: 0x0,
+        virtual_address: 0x0,
+        size: 0xc,
+        offset: 0x144,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }, &SectionHeader {
+        name: ".pdata",
+        virtual_size: 0x0,
+        virtual_address: 0x0,
+        size: 0xc,
+        offset: 0x150,
+        pointer_to_relocations: 0x17a,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x3,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }],
     symbols: [
-        &Symbol { ".file", 0x0, -2, 0x0, 0x67 }, &Symbol { "main", 0x0, 1, 0x20, 0x2 },
-        &Symbol { ".text", 0x0, 1, 0x0, 0x3 }, &Symbol { ".data", 0x0, 2, 0x0, 0x3 },
-        &Symbol { ".bss", 0x0, 3, 0x0, 0x3 }, &Symbol { ".rdata", 0x0, 4, 0x0, 0x3 },
-        &Symbol { ".xdata", 0x0, 5, 0x0, 0x3 }, &Symbol { ".pdata", 0x0, 6, 0x0, 0x3 },
-        &Symbol { "__main", 0x0, 0, 0x20, 0x2 }, &Symbol { "puts", 0x0, 0, 0x20, 0x2 }
+        &Symbol { name: ".file", value: 0x0, section_number: -2, type: 0x0, storage_class: 0x67 },
+        &Symbol { name: "main", value: 0x0, section_number: 1, type: 0x20, storage_class: 0x2 },
+        &Symbol { name: ".text", value: 0x0, section_number: 1, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".data", value: 0x0, section_number: 2, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".bss", value: 0x0, section_number: 3, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".rdata", value: 0x0, section_number: 4, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".xdata", value: 0x0, section_number: 5, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: ".pdata", value: 0x0, section_number: 6, type: 0x0, storage_class: 0x3 },
+        &Symbol { name: "__main", value: 0x0, section_number: 0, type: 0x20, storage_class: 0x2 },
+        &Symbol { name: "puts", value: 0x0, section_number: 0, type: 0x20, storage_class: 0x2 }
     ],
     has_no_dwarf_info: true,
 }, FileTest {
@@ -282,44 +665,196 @@ let mutable file_tests: [FileTest] = [FileTest {
         size_of_heap_commit: 0x1000,
         loader_flags: 0x0,
         number_of_rva_and_sizes: 0x10,
-        data_directory: [
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0xe000, size: 0x990 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0xa000, size: 0x498 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x10000, size: 0x28 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0xe254, size: 0x218 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 }
-        ],
+        data_directory: ([DataDirectory; 16]) { DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0xe000, size: 0x990 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0xa000, size: 0x498 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x10000, size: 0x28 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0xe254, size: 0x218 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 } },
     },
-    sections: [
-        &SectionHeader { ".text", 0x6860, 0x1000, 0x6a00, 0x600, 0x0, 0x0, 0x0, 0x0, 0x60500020 },
-        &SectionHeader { ".data", 0xe0, 0x8000, 0x200, 0x7000, 0x0, 0x0, 0x0, 0x0, 0xc0500040 },
-        &SectionHeader { ".rdata", 0x6b0, 0x9000, 0x800, 0x7200, 0x0, 0x0, 0x0, 0x0, 0x40600040 },
-        &SectionHeader { ".pdata", 0x498, 0xa000, 0x600, 0x7a00, 0x0, 0x0, 0x0, 0x0, 0x40300040 },
-        &SectionHeader { ".xdata", 0x488, 0xb000, 0x600, 0x8000, 0x0, 0x0, 0x0, 0x0, 0x40300040 },
-        &SectionHeader { ".bss", 0x1410, 0xc000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xc0600080 },
-        &SectionHeader { ".idata", 0x990, 0xe000, 0xa00, 0x8600, 0x0, 0x0, 0x0, 0x0, 0xc0300040 },
-        &SectionHeader { ".CRT", 0x68, 0xf000, 0x200, 0x9000, 0x0, 0x0, 0x0, 0x0, 0xc0400040 },
-        &SectionHeader { ".tls", 0x48, 0x10000, 0x200, 0x9200, 0x0, 0x0, 0x0, 0x0, 0xc0600040 },
-        &SectionHeader { ".debug_aranges", 0x600, 0x11000, 0x600, 0x9400, 0x0, 0x0, 0x0, 0x0, 0x42500040 },
-        &SectionHeader { ".debug_info", 0x1316e, 0x12000, 0x13200, 0x9a00, 0x0, 0x0, 0x0, 0x0, 0x42100040 },
-        &SectionHeader { ".debug_abbrev", 0x2ccb, 0x26000, 0x2e00, 0x1cc00, 0x0, 0x0, 0x0, 0x0, 0x42100040 },
-        &SectionHeader { ".debug_line", 0x3c4d, 0x29000, 0x3e00, 0x1fa00, 0x0, 0x0, 0x0, 0x0, 0x42100040 },
-        &SectionHeader { ".debug_frame", 0x18b8, 0x2d000, 0x1a00, 0x23800, 0x0, 0x0, 0x0, 0x0, 0x42400040 },
-        &SectionHeader { ".debug_str", 0x396, 0x2f000, 0x400, 0x25200, 0x0, 0x0, 0x0, 0x0, 0x42100040 },
-        &SectionHeader { ".debug_loc", 0x13240, 0x30000, 0x13400, 0x25600, 0x0, 0x0, 0x0, 0x0, 0x42100040 },
-        &SectionHeader { ".debug_ranges", 0xa70, 0x44000, 0xc00, 0x38a00, 0x0, 0x0, 0x0, 0x0, 0x42100040 }
-    ],
+    sections: [&SectionHeader {
+        name: ".text",
+        virtual_size: 0x6860,
+        virtual_address: 0x1000,
+        size: 0x6a00,
+        offset: 0x600,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x60500020,
+    }, &SectionHeader {
+        name: ".data",
+        virtual_size: 0xe0,
+        virtual_address: 0x8000,
+        size: 0x200,
+        offset: 0x7000,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0500040,
+    }, &SectionHeader {
+        name: ".rdata",
+        virtual_size: 0x6b0,
+        virtual_address: 0x9000,
+        size: 0x800,
+        offset: 0x7200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40600040,
+    }, &SectionHeader {
+        name: ".pdata",
+        virtual_size: 0x498,
+        virtual_address: 0xa000,
+        size: 0x600,
+        offset: 0x7a00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }, &SectionHeader {
+        name: ".xdata",
+        virtual_size: 0x488,
+        virtual_address: 0xb000,
+        size: 0x600,
+        offset: 0x8000,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x40300040,
+    }, &SectionHeader {
+        name: ".bss",
+        virtual_size: 0x1410,
+        virtual_address: 0xc000,
+        size: 0x0,
+        offset: 0x0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0600080,
+    }, &SectionHeader {
+        name: ".idata",
+        virtual_size: 0x990,
+        virtual_address: 0xe000,
+        size: 0xa00,
+        offset: 0x8600,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0300040,
+    }, &SectionHeader {
+        name: ".CRT",
+        virtual_size: 0x68,
+        virtual_address: 0xf000,
+        size: 0x200,
+        offset: 0x9000,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0400040,
+    }, &SectionHeader {
+        name: ".tls",
+        virtual_size: 0x48,
+        virtual_address: 0x10000,
+        size: 0x200,
+        offset: 0x9200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc0600040,
+    }, &SectionHeader {
+        name: ".debug_aranges",
+        virtual_size: 0x600,
+        virtual_address: 0x11000,
+        size: 0x600,
+        offset: 0x9400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42500040,
+    }, &SectionHeader {
+        name: ".debug_info",
+        virtual_size: 0x1316e,
+        virtual_address: 0x12000,
+        size: 0x13200,
+        offset: 0x9a00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }, &SectionHeader {
+        name: ".debug_abbrev",
+        virtual_size: 0x2ccb,
+        virtual_address: 0x26000,
+        size: 0x2e00,
+        offset: 0x1cc00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }, &SectionHeader {
+        name: ".debug_line",
+        virtual_size: 0x3c4d,
+        virtual_address: 0x29000,
+        size: 0x3e00,
+        offset: 0x1fa00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }, &SectionHeader {
+        name: ".debug_frame",
+        virtual_size: 0x18b8,
+        virtual_address: 0x2d000,
+        size: 0x1a00,
+        offset: 0x23800,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42400040,
+    }, &SectionHeader {
+        name: ".debug_str",
+        virtual_size: 0x396,
+        virtual_address: 0x2f000,
+        size: 0x400,
+        offset: 0x25200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }, &SectionHeader {
+        name: ".debug_loc",
+        virtual_size: 0x13240,
+        virtual_address: 0x30000,
+        size: 0x13400,
+        offset: 0x25600,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }, &SectionHeader {
+        name: ".debug_ranges",
+        virtual_size: 0xa70,
+        virtual_address: 0x44000,
+        size: 0xc00,
+        offset: 0x38a00,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }],
 }, FileTest {
     file: "testdata/vmlinuz-4.15.0-47-generic",
     hdr: FileHeader {
@@ -361,26 +896,53 @@ let mutable file_tests: [FileTest] = [FileTest {
         size_of_heap_commit: 0x0,
         loader_flags: 0x0,
         number_of_rva_and_sizes: 0x6,
-        data_directory: [
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x7c07a0, size: 0x778 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 },
-            DataDirectory { virtual_address: 0x0, size: 0x0 }
-        ],
+        data_directory: ([DataDirectory; 16]) { DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x7c07a0, size: 0x778 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 }, DataDirectory { virtual_address: 0x0, size: 0x0 } },
     },
-    sections: [&SectionHeader { ".setup", 0x41e0, 0x200, 0x41e0, 0x200, 0x0, 0x0, 0x0, 0x0, 0x60500020 }, &SectionHeader { ".reloc", 0x20, 0x43e0, 0x20, 0x43e0, 0x0, 0x0, 0x0, 0x0, 0x42100040 }, &SectionHeader { ".text", 0x7bc390, 0x4400, 0x7bc390, 0x4400, 0x0, 0x0, 0x0, 0x0, 0x60500020 }, &SectionHeader { ".bss", 0x168f870, 0x7c0790, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xc8000080 }],
+    sections: [&SectionHeader {
+        name: ".setup",
+        virtual_size: 0x41e0,
+        virtual_address: 0x200,
+        size: 0x41e0,
+        offset: 0x200,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x60500020,
+    }, &SectionHeader {
+        name: ".reloc",
+        virtual_size: 0x20,
+        virtual_address: 0x43e0,
+        size: 0x20,
+        offset: 0x43e0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x42100040,
+    }, &SectionHeader {
+        name: ".text",
+        virtual_size: 0x7bc390,
+        virtual_address: 0x4400,
+        size: 0x7bc390,
+        offset: 0x4400,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0x60500020,
+    }, &SectionHeader {
+        name: ".bss",
+        virtual_size: 0x168f870,
+        virtual_address: 0x7c0790,
+        size: 0x0,
+        offset: 0x0,
+        pointer_to_relocations: 0x0,
+        pointer_to_line_numbers: 0x0,
+        number_of_relocations: 0x0,
+        number_of_line_numbers: 0x0,
+        characteristics: 0xc8000080,
+    }],
     has_no_dwarf_info: true,
 }]
 
@@ -412,15 +974,15 @@ export function test_open(mutable t: &testing::T) {
         let tt = &file_tests[i]
         let (mutable f, mutable err) = open(tt.file)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if not reflect::deep_equal(f.file_header, tt.hdr) {
-            t.common.errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.file, f.file_header, tt.hdr)
+            t.errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.file, f.file_header, tt.hdr)
             continue
         }
         if not is_opt_hdr_eq(tt.opthdr, f.optional_header) {
-            t.common.errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.file, f.optional_header, tt.opthdr)
+            t.errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.file, f.optional_header, tt.opthdr)
             continue
         }
         for (i, sh) in f.sections {
@@ -430,13 +992,13 @@ export function test_open(mutable t: &testing::T) {
             let have = &sh.section_header
             let want = tt.sections[i]
             if not reflect::deep_equal(have, want) {
-                t.common.errorf("open %s, section %d:\n\thave %#v\n\twant %#v\n", tt.file, i, have, want)
+                t.errorf("open %s, section %d:\n\thave %#v\n\twant %#v\n", tt.file, i, have, want)
             }
         }
         let tn = tt.sections.length()
         let fn = f.sections.length()
         if tn != fn {
-            t.common.errorf("open %s: len(Sections) = %d, want %d", tt.file, fn, tn)
+            t.errorf("open %s: len(Sections) = %d, want %d", tt.file, fn, tn)
         }
         for (i, have) in f.symbols {
             if i >= tt.symbols.length() {
@@ -444,13 +1006,13 @@ export function test_open(mutable t: &testing::T) {
             }
             let want = tt.symbols[i]
             if not reflect::deep_equal(have, want) {
-                t.common.errorf("open %s, symbol %d:\n\thave %#v\n\twant %#v\n", tt.file, i, have, want)
+                t.errorf("open %s, symbol %d:\n\thave %#v\n\twant %#v\n", tt.file, i, have, want)
             }
         }
         if not tt.has_no_dwarf_info {
             (_, err) = f.dwarf()
             if err != nil {
-                t.common.errorf("fetching %s dwarf details failed: %v", tt.file, err)
+                t.errorf("fetching %s dwarf details failed: %v", tt.file, err)
             }
         }
     }
@@ -460,7 +1022,7 @@ export function test_open_failure(mutable t: &testing::T) {
     let filename = "file.go"
     let (_, err) = open(filename)
     if err == nil {
-        t.common.errorf("open %s: succeeded unexpectedly", filename)
+        t.errorf("open %s: succeeded unexpectedly", filename)
     }
 }
 
@@ -488,29 +1050,29 @@ function get_image_base(f: &File) -> uintptr {
 
 function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping windows only test")
+        t.skip("skipping windows only test")
     }
     testenv::must_have_go_run(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "a.go")
     let (mutable file, mutable err) = os::create(src)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = template::must(template::new("main").parse(TESTPROG)).execute(file, linktype != LINK_NO_CGO)
     if err != nil {
         {
             let err = file.close()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = file.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "a.exe")
@@ -527,33 +1089,33 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
             args = args.appending_all(["-ldflags", "-linkmode=external"])
         }
         _ => {
-            t.common.fatalf("invalid linktype parameter of %v", linktype)
+            t.fatalf("invalid linktype parameter of %v", linktype)
         }
     }
     args = args.appending(src)
     let mutable out: [byte] = nil
     (out, err) = exec::command(testenv::go_tool_path(t), args...).combined_output()
     if err != nil {
-        t.common.fatalf("building test executable for linktype %d failed: %s %s", linktype, err, out)
+        t.fatalf("building test executable for linktype %d failed: %s %s", linktype, err, out)
     }
     (out, err) = exec::command(exe).combined_output()
     if err != nil {
-        t.common.fatalf("running test executable failed: %s %s", err, out)
+        t.fatalf("running test executable failed: %s %s", err, out)
     }
-    t.common.logf("Testprog output:\n%s", out as string)
+    t.logf("Testprog output:\n%s", out as string)
     let matches = regexp::must_compile("offset=(.*)\n").find_string_submatch(out as string)
     if matches.length() < 2 {
-        t.common.fatalf("unexpected program output: %s", out)
+        t.fatalf("unexpected program output: %s", out)
     }
     let mutable wantoffset: uint64 = 0
     (wantoffset, err) = strconv::parse_uint(matches[1], 0, 64)
     if err != nil {
-        t.common.fatalf("unexpected main offset %q: %s", matches[1], err)
+        t.fatalf("unexpected main offset %q: %s", matches[1], err)
     }
     let mutable f: &File = nil
     (f, err) = open(exe)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let image_base = get_image_base(f)
@@ -564,18 +1126,18 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
         }
     }
     if not found_debug_gdb_scripts_section {
-        t.common.error(".debug_gdb_scripts section is not found")
+        t.error(".debug_gdb_scripts section is not found")
     }
     let mutable d: &dwarf::Data = nil
     (d, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable r = d.reader()
     loop {
         let (mutable e, err) = r.next()
         if err != nil {
-            t.common.fatal("r.Next:", err)
+            t.fatal("r.Next:", err)
         }
         if e == nil {
             break
@@ -583,49 +1145,49 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
         if e.tag == dwarf::TAG_SUBPROGRAM {
             let (name, ok) = try_as<string>(e.val(dwarf::ATTR_NAME))
             if ok and name == "main.main" {
-                t.common.logf("Found main.main")
+                t.logf("Found main.main")
                 let (addr, ok) = try_as<uint64>(e.val(dwarf::ATTR_LOWPC))
                 if not ok {
-                    t.common.fatal("Failed to get AttrLowpc")
+                    t.fatal("Failed to get AttrLowpc")
                 }
                 let offset = (addr as uintptr) - image_base
                 if offset != wantoffset as uintptr {
-                    t.common.fatalf("Runtime offset (0x%x) did " + "not match dwarf offset " + "(0x%x)", wantoffset, offset)
+                    t.fatalf("Runtime offset (0x%x) did " + "not match dwarf offset " + "(0x%x)", wantoffset, offset)
                 }
                 return
             }
         }
     }
-    t.common.fatal("main.main not found")
+    t.fatal("main.main not found")
 }
 
 export function test_bss_has_zeros(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping windows only test")
+        t.skip("skipping windows only test")
     }
     let (gccpath, mutable err) = exec::look_path("gcc")
     if err != nil {
-        t.common.skip("skipping test: gcc is missing")
+        t.skip("skipping test: gcc is missing")
     }
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let srcpath = filepath::join(tmpdir, "a.c")
     let src = "\n#include <stdio.h>\n\nint zero = 0;\n\nint\nmain(void)\n{\n\tprintf(\"%d\\n\", zero);\n\treturn 0;\n}\n"
     err = os::write_file(srcpath, src as [byte], 0o644)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let objpath = filepath::join(tmpdir, "a.obj")
     let mutable cmd = exec::command(gccpath, "-c", srcpath, "-o", objpath)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build object file: %v - %v", err, out as string)
+        t.fatalf("failed to build object file: %v - %v", err, out as string)
     }
     let mutable f: &File = nil
     (f, err) = open(objpath)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable bss: &Section = nil
@@ -636,12 +1198,12 @@ export function test_bss_has_zeros(mutable t: &testing::T) {
         }
     }
     if bss == nil {
-        t.common.fatal("could not find .bss section")
+        t.fatal("could not find .bss section")
     }
     {
         let (_, err) = bss.data()
         if err == nil {
-            t.common.error("bss.Data succeeded, expected error")
+            t.error("bss.Data succeeded, expected error")
         }
     }
 }
@@ -655,69 +1217,72 @@ const TESTPROG = "\npackage main\n\nimport \"fmt\"\nimport \"syscall\"\nimport \
 export function test_building_windows_gui(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping windows only test")
+        t.skip("skipping windows only test")
     }
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "a.go")
     {
         let err = os::write_file(src, "package main; func main() {}" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "a.exe")
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-ldflags", "-H=windowsgui", "-o", exe, src)
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("building test executable failed: %s %s", err, out)
+        t.fatalf("building test executable failed: %s %s", err, out)
     }
     let mutable f: &File = nil
     (f, err) = open(exe)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
-    when f.optional_header is {
-        &OptionalHeader32 as oh => {
-            if oh.subsystem != IMAGE_SUBSYSTEM_WINDOWS_GUI {
-                t.common.errorf("unexpected Subsystem value: have %d, but want %d", oh.subsystem, IMAGE_SUBSYSTEM_WINDOWS_GUI)
+    {
+        let oh = f.optional_header
+        when oh is {
+            &OptionalHeader32 as oh => {
+                if oh.subsystem != IMAGE_SUBSYSTEM_WINDOWS_GUI {
+                    t.errorf("unexpected Subsystem value: have %d, but want %d", oh.subsystem, IMAGE_SUBSYSTEM_WINDOWS_GUI)
+                }
             }
-        }
-        &OptionalHeader64 as oh => {
-            if oh.subsystem != IMAGE_SUBSYSTEM_WINDOWS_GUI {
-                t.common.errorf("unexpected Subsystem value: have %d, but want %d", oh.subsystem, IMAGE_SUBSYSTEM_WINDOWS_GUI)
+            &OptionalHeader64 as oh => {
+                if oh.subsystem != IMAGE_SUBSYSTEM_WINDOWS_GUI {
+                    t.errorf("unexpected Subsystem value: have %d, but want %d", oh.subsystem, IMAGE_SUBSYSTEM_WINDOWS_GUI)
+                }
             }
-        }
-        _ => {
-            t.common.fatalf("unexpected OptionalHeader type: have %T, but want *pe.OptionalHeader32 or *pe.OptionalHeader64", oh)
+            _ => {
+                t.fatalf("unexpected OptionalHeader type: have %T, but want *pe.OptionalHeader32 or *pe.OptionalHeader64", oh)
+            }
         }
     }
 }
 
 export function test_import_table_in_unknown_section(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping Windows-only test")
+        t.skip("skipping Windows-only test")
     }
     // ws2_32.dll import table is located in ".rdata" section,
     // so it is good enough to test issue #16103.
     const FILENAME = "ws2_32.dll"
     let (path, mutable err) = exec::look_path(FILENAME)
     if err != nil {
-        t.common.fatalf("unable to locate required file %q in search path: %s", FILENAME, err)
+        t.fatalf("unable to locate required file %q in search path: %s", FILENAME, err)
     }
     let mutable f: &File = nil
     (f, err) = open(path)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     defer f.close()
     let mutable symbols: [string] = nil
     (symbols, err) = f.imported_symbols()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if symbols.length() == 0 {
-        t.common.fatalf("unable to locate any imported symbols within file %q.", path)
+        t.fatalf("unable to locate any imported symbols within file %q.", path)
     }
 }
 
@@ -725,30 +1290,30 @@ export function test_invalid_optional_header_magic(mutable t: &testing::T) {
     let data = ("\x00\x00\x00\x0000000\x00\x00\x00\x00\x00\x00\x000000" + "00000000000000000000" + "000000000\x00\x00\x0000000000" + "00000000000000000000" + "0000000000000000") as [byte]
     let (_, err) = new_file(bytes::new_reader(data))
     if err == nil {
-        t.common.fatal("NewFile succeeded unexpectedly")
+        t.fatal("NewFile succeeded unexpectedly")
     }
 }
 
 export function test_imported_symbols_no_panic_missing_optional_header(mutable t: &testing::T) {
     let (data, mutable err) = os::read_file("testdata/gcc-amd64-mingw-obj")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable f: &File = nil
     (f, err) = new_file(bytes::new_reader(data))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if f.optional_header != nil {
-        t.common.fatal("expected f.OptionalHeader to be nil, received non-nil optional header")
+        t.fatal("expected f.OptionalHeader to be nil, received non-nil optional header")
     }
     let mutable syms: [string] = nil
     (syms, err) = f.imported_symbols()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if syms.length() != 0 {
-        t.common.fatalf("expected len(syms) == 0, received len(syms) = %d", syms.length())
+        t.fatalf("expected len(syms) == 0, received len(syms) = %d", syms.length())
     }
 }
 
@@ -756,14 +1321,14 @@ export function test_imported_symbols_no_panic_with_slice_out_of_bound(mutable t
     let data = ("L\x01\b\x00regi\x00\x00\x00\x00\x00\x00\x00\x00\xe0\x00\x0f\x03" + "\v\x01\x02\x18\x00\x0e\x00\x00\x00\x1e\x00\x00\x00\x02\x00\x00\x80\x12\x00\x00" + "\x00\x10\x00\x00\x00 \x00\x00\x00\x00@\x00\x00\x10\x00\x00\x00\x02\x00\x00" + "\x04\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x90\x00\x00" + "\x00\x04\x00\x00\x06S\x00\x00\x03\x00\x00\x00\x00\x00 \x00\x00\x10\x00\x00" + "\x00\x00\x10\x00\x00\x10\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00" + "\x00\x00\x00\x00\x00`\x00\x00x\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "\x00\x00\x00\x00\x00\x00\x00\x00\x04\x80\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00" + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xb8`\x00\x00|\x00\x00\x00" + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "\x00\x00\x00\x00.text\x00\x00\x00d\f\x00\x00\x00\x10\x00\x00" + "\x00\x0e\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "`\x00P`.data\x00\x00\x00\x10\x00\x00\x00\x00 \x00\x00" + "\x00\x02\x00\x00\x00\x12\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "@\x000\xc0.rdata\x00\x004\x01\x00\x00\x000\x00\x00" + "\x00\x02\x00\x00\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "@\x000@.eh_fram\xa0\x03\x00\x00\x00@\x00\x00" + "\x00\x04\x00\x00\x00\x16\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "@\x000@.bss\x00\x00\x00\x00`\x00\x00\x00\x00P\x00\x00" + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" + "\x80\x000\xc0.idata\x00\x00x\x03\x00\x00\x00`\x00\x00" + "\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x00" + "0\xc0.CRT\x00\x00\x00\x00\x18\x00\x00\x00\x00p\x00\x00\x00\x02" + "\x00\x00\x00\x1e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x00" + "0\xc0.tls\x00\x00\x00\x00 \x00\x00\x00\x00\x80\x00\x00\x00\x02" + "\x00\x00\x00 \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x001\xc9" + "H\x895\x1d") as [byte]
     let (mutable f, mutable err) = new_file(bytes::new_reader(data))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable syms: [string] = nil
     (syms, err) = f.imported_symbols()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if syms.length() != 0 {
-        t.common.fatalf("expected len(syms) == 0, received len(syms) = %d", syms.length())
+        t.fatalf("expected len(syms) == 0, received len(syms) = %d", syms.length())
     }
 }

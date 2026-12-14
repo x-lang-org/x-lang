@@ -14,7 +14,7 @@ export function test(mutable t: &testing::T) {
     {
         let k = reflect::type_of(c::cf_array_create(0, nil, 0, nil)).kind()
         if k != reflect::UINTPTR {
-            t.common.fatalf("bad kind %s\n", k)
+            t.fatalf("bad kind %s\n", k)
         }
     }
 }

@@ -100,7 +100,7 @@ function (mutable c: &Client).send(mutable req: &Request, deadline: time::Time) 
             req.add_cookie(cookie)
         }
     }
-    (resp, did_timeout, err) = send(req, c.transport(), deadline)
+    (resp, did_timeout, err) = send(req, c.transport_inner(), deadline)
     if err != nil {
         return (nil, did_timeout, err)
     }
@@ -122,7 +122,7 @@ function (c: &Client).deadline() -> time::Time {
     return time::Time {}
 }
 
-function (c: &Client).transport() -> RoundTripper {
+function (c: &Client).transport_inner() -> RoundTripper {
     if c.transport != nil {
         return c.transport
     }
@@ -388,9 +388,9 @@ function always_false() -> boolean {
 // unclosed.
 export let err_use_last_response = errors::new("net/http: use last response")
 
-// Client.check_redirect calls either the user's configured CheckRedirect
+// Client.check_redirect_inner calls either the user's configured CheckRedirect
 // function, or the default.
-function (c: &Client).check_redirect(req: &Request, via: [&Request]) -> Error {
+function (c: &Client).check_redirect_inner(req: &Request, via: [&Request]) -> Error {
     let mutable fn = c.check_redirect
     if fn == nil {
         fn = default_check_redirect
@@ -483,7 +483,7 @@ export function (mutable c: &Client).do(req: &Request) -> (&Response, Error) {
     return c.do_inner(req)
 }
 
-let mutable test_hook_client_do_result: (&Response, Error) -> unit = nil
+let mutable test_hook_client_do_result: (&Response, Error) -> unit
 
 function (mutable c: &Client).do_inner(mutable req: &Request) -> (&Response, Error) {
     let retres: &Response = nil
@@ -569,7 +569,7 @@ function (mutable c: &Client).do_inner(mutable req: &Request) -> (&Response, Err
                     req.header.set("Referer", ref)
                 }
             }
-            err = c.check_redirect(req, reqs)
+            err = c.check_redirect_inner(req, reqs)
             if err == err_use_last_response {
                 return (resp, nil)
             }
@@ -786,7 +786,7 @@ export function (mutable c: &Client).close_idle_connections() {
         function close_idle_connections()
     }
     {
-        let (tr, ok) = try_as<CloseIdler>(c.transport())
+        let (tr, ok) = try_as<CloseIdler>(c.transport_inner())
         if ok {
             tr.close_idle_connections()
         }

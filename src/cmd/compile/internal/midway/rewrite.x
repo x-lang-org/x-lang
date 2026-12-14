@@ -57,9 +57,9 @@ function (mutable r: &Rewriter).generate_dispatchers(mutable file_ast: &syntax::
                 change = true
                 if r.analyzer.has_dependent_signature(sig) {
                     if base::debug.simd > 0 {
-                        base::warn("%s: removing body of dependent-sig original function %v", d.decl.node.pos().string(), d.name.value)
+                        base::warn("%s: removing body of dependent-sig original function %v", d.pos().string(), d.name.value)
                     }
-                    d.body = r.block_of(d.decl.node.pos(), r.panic_stmt(d.decl.node.pos(), "unexpected call of original function rewritten to specialized SIMD"))
+                    d.body = r.block_of(d.pos(), r.panic_stmt(d.pos(), "unexpected call of original function rewritten to specialized SIMD"))
                     new_decls = new_decls.appending(d)
                     continue
                 }
@@ -84,7 +84,7 @@ function (mutable r: &Rewriter).generate_dispatchers(mutable file_ast: &syntax::
     if not r.analyzer.in_simd {
         let mutable has_arch_simd = false
         let mutable simd_import: &syntax::ImportDecl = nil
-        let mutable p = file_ast.node.pos()
+        let mutable p = file_ast.pos()
         for decl in file_ast.decl_list {
             {
                 let (mutable imp, ok) = try_as<&syntax::ImportDecl>(decl)
@@ -92,12 +92,12 @@ function (mutable r: &Rewriter).generate_dispatchers(mutable file_ast: &syntax::
                     if imp.path.value == "\"" + ARCH_FULL_PKG + "\"" {
                         has_arch_simd = true
                         if simd_import == nil {
-                            p = imp.decl.node.pos()
+                            p = imp.pos()
                         }
                     }
                     if imp.path.value == "\"" + SIMD_PKG + "\"" {
                         simd_import = imp
-                        p = imp.decl.node.pos()
+                        p = imp.pos()
                     }
                 }
             }
@@ -106,20 +106,20 @@ function (mutable r: &Rewriter).generate_dispatchers(mutable file_ast: &syntax::
             r.inject_import(file_ast, ARCH_FULL_PKG, p)
         }
         let mutable fun = &syntax::SelectorExpr { x: syntax::new_name(p, SIMD_PKG), sel: syntax::new_name(p, VECTOR_SIZE_FN) }
-        fun.expr.node.set_pos(p)
+        fun.set_pos(p)
         let mutable call = &syntax::CallExpr { fun: fun }
-        call.expr.node.set_pos(p)
+        call.set_pos(p)
         let name = syntax::new_name(p, "_")
         let mutable var_decl = &syntax::VarDecl { name_list: [name], values: call }
-        var_decl.decl.node.set_pos(p)
+        var_decl.set_pos(p)
         file_ast.decl_list = file_ast.decl_list.appending(var_decl)
     }
 }
 
 function (r: &Rewriter).inject_import(mutable file_ast: &syntax::File, to_import: string, simd_import_pos: syntax::Pos) {
     let mutable import_decl = &syntax::ImportDecl { path: &syntax::BasicLit { value: "\"" + to_import + "\"", kind: syntax::STRING_LIT } }
-    import_decl.path.expr.node.set_pos(simd_import_pos)
-    import_decl.decl.node.set_pos(simd_import_pos)
+    import_decl.path.set_pos(simd_import_pos)
+    import_decl.set_pos(simd_import_pos)
     file_ast.decl_list = [import_decl].extend(file_ast.decl_list)
 }
 
@@ -129,7 +129,7 @@ function (mutable r: &Rewriter).create_dispatcher_body(mutable d: &syntax::FuncD
         if d.type.param_list != nil {
             for field in d.type.param_list {
                 if field.name != nil {
-                    let param_name = syntax::new_name(field.node.pos(), field.name.value)
+                    let param_name = syntax::new_name(field.pos(), field.name.value)
                     args = args.appending(param_name)
                 }
             }
@@ -137,32 +137,32 @@ function (mutable r: &Rewriter).create_dispatcher_body(mutable d: &syntax::FuncD
         return args
     }
     let pe = function(e: syntax::Expr) -> syntax::Expr {
-        e.set_pos(d.decl.node.pos())
+        e.set_pos(d.pos())
         return e
     }
     let ps = function(e: syntax::Stmt) -> syntax::Stmt {
-        e.set_pos(d.decl.node.pos())
+        e.set_pos(d.pos())
         return e
     }
-    let mutable switch_stmt = &syntax::SwitchStmt { tag: pe(&syntax::CallExpr { fun: pe(&syntax::SelectorExpr { x: syntax::new_name(d.decl.node.pos(), SIMD_PKG), sel: syntax::new_name(d.decl.node.pos(), VECTOR_SIZE_FN) }) }), body: [] }
+    let mutable switch_stmt = &syntax::SwitchStmt { tag: pe(&syntax::CallExpr { fun: pe(&syntax::SelectorExpr { x: syntax::new_name(d.pos(), SIMD_PKG), sel: syntax::new_name(d.pos(), VECTOR_SIZE_FN) }) }), body: [] }
     let mutable emulation: syntax::Stmt = nil
     for k in r.sizes {
         let fn_name = fmt::sprintf("%s@simd%d", d.name.value, k)
-        let fn_ident = syntax::new_name(d.decl.node.pos(), fn_name)
+        let fn_ident = syntax::new_name(d.pos(), fn_name)
         let call_expr = pe(&syntax::CallExpr { fun: pe(fn_ident), arg_list: args() })
         let mutable call_return_stmt: syntax::Stmt = nil
         if d.type.result_list != nil and d.type.result_list.length() > 0 {
             call_return_stmt = &syntax::ReturnStmt { results: call_expr }
         } else {
-            call_return_stmt = &syntax::BlockStmt { list: [ps(&syntax::ExprStmt { x: call_expr }), ps(&syntax::ReturnStmt {})], rbrace: d.decl.node.pos() }
+            call_return_stmt = &syntax::BlockStmt { list: [ps(&syntax::ExprStmt { x: call_expr }), ps(&syntax::ReturnStmt {})], rbrace: d.pos() }
         }
-        call_return_stmt.set_pos(d.decl.node.pos())
+        call_return_stmt.set_pos(d.pos())
         if k == 0 {
-            let cond = pe(&syntax::CallExpr { fun: pe(&syntax::SelectorExpr { x: syntax::new_name(d.decl.node.pos(), SIMD_PKG), sel: syntax::new_name(d.decl.node.pos(), EMULATED_FN) }) })
+            let cond = pe(&syntax::CallExpr { fun: pe(&syntax::SelectorExpr { x: syntax::new_name(d.pos(), SIMD_PKG), sel: syntax::new_name(d.pos(), EMULATED_FN) }) })
             let (mutable block_stmt, ok) = try_as<&syntax::BlockStmt>(call_return_stmt)
             if not ok {
-                block_stmt = &syntax::BlockStmt { list: [call_return_stmt], rbrace: d.decl.node.pos() }
-                block_stmt.stmt.node.set_pos(d.decl.node.pos())
+                block_stmt = &syntax::BlockStmt { list: [call_return_stmt], rbrace: d.pos() }
+                block_stmt.set_pos(d.pos())
             }
             emulation = ps(&syntax::IfStmt { cond: cond, then: block_stmt })
             continue
@@ -173,11 +173,11 @@ function (mutable r: &Rewriter).create_dispatcher_body(mutable d: &syntax::FuncD
             emulation = nil
         }
         let mutable case_clause = &syntax::CaseClause { cases: pe(&syntax::BasicLit { kind: syntax::INT_LIT, value: fmt::sprintf("%d", k) }), body: case_body.appending(call_return_stmt) }
-        case_clause.node.set_pos(d.decl.node.pos())
+        case_clause.set_pos(d.pos())
         switch_stmt.body = switch_stmt.body.appending(case_clause)
     }
-    let panic_stmt = r.panic_stmt(d.decl.node.pos(), "unsupported vector size in simd-rewritten code")
-    return r.block_of(d.decl.node.pos(), switch_stmt, panic_stmt)
+    let panic_stmt = r.panic_stmt(d.pos(), "unsupported vector size in simd-rewritten code")
+    return r.block_of(d.pos(), switch_stmt, panic_stmt)
 }
 
 function (r: &Rewriter).block_of(p: syntax::Pos, stmts: [syntax::Stmt]...) -> &syntax::BlockStmt {
@@ -185,7 +185,7 @@ function (r: &Rewriter).block_of(p: syntax::Pos, stmts: [syntax::Stmt]...) -> &s
         s.set_pos(p)
     }
     let mutable block_stmt = &syntax::BlockStmt { list: stmts }
-    block_stmt.stmt.node.set_pos(p)
+    block_stmt.set_pos(p)
     return block_stmt
 }
 
@@ -198,7 +198,7 @@ function (r: &Rewriter).panic_stmt(p: syntax::Pos, unquoted_message: string) -> 
     let fn_ident = pe(syntax::new_name(p, fn_name))
     let call_expr = pe(&syntax::CallExpr { fun: fn_ident, arg_list: [pe(&syntax::BasicLit { value: "\"" + unquoted_message + "\"", kind: syntax::STRING_LIT })] })
     let mutable panic_stmt = &syntax::ExprStmt { x: call_expr }
-    panic_stmt.simple_stmt.stmt.node.set_pos(p)
+    panic_stmt.set_pos(p)
     return panic_stmt
 }
 

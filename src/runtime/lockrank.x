@@ -3,6 +3,8 @@
 // Translated from go1.27.5 src/runtime/lockrank.go
 module runtime
 
+import unsafe as _
+
 type LockRank = int64
 
 const LOCK_RANK_UNKNOWN: LockRank = 0
@@ -152,6 +154,7 @@ const LOCK_RANK_TEST_R_INTERNAL: LockRank = 67
 // and hence is a leaf lock.
 const LOCK_RANK_LEAF_RANK: LockRank = 1000
 
+//go:linkname lock_names runtime.lockNames
 // lock_names gives the names associated with each of the above ranks.
 let lock_names = [
     "", "sysmon", "scavenge", "forcegc", "computeMaxProcs", "updateMaxProcsG", "defer",
@@ -179,6 +182,7 @@ export function (rank: LockRank).string() -> string {
     return lock_names[rank]
 }
 
+//go:linkname lock_partial_order runtime.lockPartialOrder
 // lock_partial_order is the transitive closure of the lock rank graph.
 // An entry for rank X lists all of the ranks that can already be held
 // when rank X is acquired.

@@ -76,102 +76,102 @@ extern function (x: Uint8x16).broadcast1_to16() -> Uint8x16
 // Asm: VPMULL, CPU Feature: NEON
 extern function (x: Uint64x2).carryless_multiply_widen_lo(y: Uint64x2) -> Uint64x2
 
-// Float32x4.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Float32x4.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VFMAXV, CPU Feature: NEON
-extern function (x: Float32x4).reduce_max() -> Float32x4
+extern function (x: Float32x4).reduce_max_inner() -> Float32x4
 
-// Int8x16.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Int8x16.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VSMAXV, CPU Feature: NEON
-extern function (x: Int8x16).reduce_max() -> Int8x16
+extern function (x: Int8x16).reduce_max_inner() -> Int8x16
 
-// Int16x8.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Int16x8.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VSMAXV, CPU Feature: NEON
-extern function (x: Int16x8).reduce_max() -> Int16x8
+extern function (x: Int16x8).reduce_max_inner() -> Int16x8
 
-// Int32x4.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Int32x4.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VSMAXV, CPU Feature: NEON
-extern function (x: Int32x4).reduce_max() -> Int32x4
+extern function (x: Int32x4).reduce_max_inner() -> Int32x4
 
-// Uint8x16.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Uint8x16.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VUMAXV, CPU Feature: NEON
-extern function (x: Uint8x16).reduce_max() -> Uint8x16
+extern function (x: Uint8x16).reduce_max_inner() -> Uint8x16
 
-// Uint16x8.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Uint16x8.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VUMAXV, CPU Feature: NEON
-extern function (x: Uint16x8).reduce_max() -> Uint16x8
+extern function (x: Uint16x8).reduce_max_inner() -> Uint16x8
 
-// Uint32x4.reduce_max reduces x by taking the maximum of all elements. The maximum is placed
+// Uint32x4.reduce_max_inner reduces x by taking the maximum of all elements. The maximum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VUMAXV, CPU Feature: NEON
-extern function (x: Uint32x4).reduce_max() -> Uint32x4
+extern function (x: Uint32x4).reduce_max_inner() -> Uint32x4
 
-// Float32x4.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Float32x4.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VFMINV, CPU Feature: NEON
-extern function (x: Float32x4).reduce_min() -> Float32x4
+extern function (x: Float32x4).reduce_min_inner() -> Float32x4
 
-// Int8x16.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Int8x16.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VSMINV, CPU Feature: NEON
-extern function (x: Int8x16).reduce_min() -> Int8x16
+extern function (x: Int8x16).reduce_min_inner() -> Int8x16
 
-// Int16x8.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Int16x8.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VSMINV, CPU Feature: NEON
-extern function (x: Int16x8).reduce_min() -> Int16x8
+extern function (x: Int16x8).reduce_min_inner() -> Int16x8
 
-// Int32x4.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Int32x4.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VSMINV, CPU Feature: NEON
-extern function (x: Int32x4).reduce_min() -> Int32x4
+extern function (x: Int32x4).reduce_min_inner() -> Int32x4
 
-// Uint8x16.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Uint8x16.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VUMINV, CPU Feature: NEON
-extern function (x: Uint8x16).reduce_min() -> Uint8x16
+extern function (x: Uint8x16).reduce_min_inner() -> Uint8x16
 
-// Uint16x8.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Uint16x8.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VUMINV, CPU Feature: NEON
-extern function (x: Uint16x8).reduce_min() -> Uint16x8
+extern function (x: Uint16x8).reduce_min_inner() -> Uint16x8
 
-// Uint32x4.reduce_min reduces x by taking the minimum of all elements. The minimum is placed
+// Uint32x4.reduce_min_inner reduces x by taking the minimum of all elements. The minimum is placed
 // in element 0 of the result; other elements are zeroed.
 // Asm: VUMINV, CPU Feature: NEON
-extern function (x: Uint32x4).reduce_min() -> Uint32x4
+extern function (x: Uint32x4).reduce_min_inner() -> Uint32x4
 
-// Int8x16.reduce_sum reduces x by summing all elements. The sum is placed in element 0
+// Int8x16.reduce_sum_inner reduces x by summing all elements. The sum is placed in element 0
 // of the result; other elements are zeroed.
 // Asm: VADDV, CPU Feature: NEON
-extern function (x: Int8x16).reduce_sum() -> Int8x16
+extern function (x: Int8x16).reduce_sum_inner() -> Int8x16
 
-// Int16x8.reduce_sum reduces x by summing all elements. The sum is placed in element 0
+// Int16x8.reduce_sum_inner reduces x by summing all elements. The sum is placed in element 0
 // of the result; other elements are zeroed.
 // Asm: VADDV, CPU Feature: NEON
-extern function (x: Int16x8).reduce_sum() -> Int16x8
+extern function (x: Int16x8).reduce_sum_inner() -> Int16x8
 
-// Int32x4.reduce_sum reduces x by summing all elements. The sum is placed in element 0
+// Int32x4.reduce_sum_inner reduces x by summing all elements. The sum is placed in element 0
 // of the result; other elements are zeroed.
 // Asm: VADDV, CPU Feature: NEON
-extern function (x: Int32x4).reduce_sum() -> Int32x4
+extern function (x: Int32x4).reduce_sum_inner() -> Int32x4
 
-// Uint8x16.reduce_sum reduces x by summing all elements. The sum is placed in element 0
+// Uint8x16.reduce_sum_inner reduces x by summing all elements. The sum is placed in element 0
 // of the result; other elements are zeroed.
 // Asm: VADDV, CPU Feature: NEON
-extern function (x: Uint8x16).reduce_sum() -> Uint8x16
+extern function (x: Uint8x16).reduce_sum_inner() -> Uint8x16
 
-// Uint16x8.reduce_sum reduces x by summing all elements. The sum is placed in element 0
+// Uint16x8.reduce_sum_inner reduces x by summing all elements. The sum is placed in element 0
 // of the result; other elements are zeroed.
 // Asm: VADDV, CPU Feature: NEON
-extern function (x: Uint16x8).reduce_sum() -> Uint16x8
+extern function (x: Uint16x8).reduce_sum_inner() -> Uint16x8
 
-// Uint32x4.reduce_sum reduces x by summing all elements. The sum is placed in element 0
+// Uint32x4.reduce_sum_inner reduces x by summing all elements. The sum is placed in element 0
 // of the result; other elements are zeroed.
 // Asm: VADDV, CPU Feature: NEON
-extern function (x: Uint32x4).reduce_sum() -> Uint32x4
+extern function (x: Uint32x4).reduce_sum_inner() -> Uint32x4

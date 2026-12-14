@@ -47,11 +47,11 @@ export function (mutable e: &P384Element).set(t: &P384Element) -> &P384Element {
 
 // P384Element.bytes returns the 48-byte big-endian encoding of e.
 export function (mutable e: &P384Element).bytes() -> [byte] {
-    let mutable out: [byte; 48] = ([byte; 48])::zero()
+    let mutable out: [byte; P384_ELEMENT_LEN] = ([byte; 48])::zero()
     return e.bytes_inner(&out)
 }
 
-function (mutable e: &P384Element).bytes_inner(out: &[byte; 48]) -> [byte] {
+function (mutable e: &P384Element).bytes_inner(out: &[byte; P384_ELEMENT_LEN]) -> [byte] {
     let mutable tmp: P384NonMontgomeryDomainFieldElement = P384NonMontgomeryDomainFieldElement::zero()
     p384_from_montgomery(&tmp, &e.x)
     p384_to_bytes(out, (&tmp) as &P384UntypedFieldElement)
@@ -70,7 +70,7 @@ export function (mutable e: &P384Element).set_bytes(v: [byte]) -> (&P384Element,
     if subtle::constant_time_less_or_eq_bytes(v, minus_one_encoding) == 0 {
         return (nil, errors::new("invalid P384Element encoding"))
     }
-    let mutable in: [byte; 48] = ([byte; 48])::zero()
+    let mutable in: [byte; P384_ELEMENT_LEN] = ([byte; 48])::zero()
     in[..].copy_from(v)
     p384_invert_endianness(in[..])
     let mutable tmp: P384NonMontgomeryDomainFieldElement = P384NonMontgomeryDomainFieldElement::zero()

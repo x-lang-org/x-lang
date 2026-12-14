@@ -8,6 +8,11 @@ module cgo
 
 import unsafe as _
 
-let mutable environ: uintptr = 0
+let mutable environ: uintptr
 
-let mutable progname: uintptr = 0
+let mutable progname: uintptr
+
+//go:linkname environ environ
+//go:linkname progname __progname
+//go:cgo_export_dynamic environ
+//go:cgo_export_dynamic __progname

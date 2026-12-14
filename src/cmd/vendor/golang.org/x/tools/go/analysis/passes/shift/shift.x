@@ -79,18 +79,21 @@ function check_long_shift(mutable pass: &analysis::Pass, node: ast::Node, x: ast
         return
     }
     let mutable structural_types: [types::Type] = nil
-    when types::unalias(t) is {
-        &types::TypeParam as t => {
-            let (terms, err) = typeparams::structural_terms(t)
-            if err != nil {
-                return
+    {
+        let t = types::unalias(t)
+        when t is {
+            &types::TypeParam as t => {
+                let (terms, err) = typeparams::structural_terms(t)
+                if err != nil {
+                    return
+                }
+                for term in terms {
+                    structural_types = structural_types.appending(term.type())
+                }
             }
-            for term in terms {
-                structural_types = structural_types.appending(term.type())
+            _ => {
+                structural_types = structural_types.appending(t)
             }
-        }
-        _ => {
-            structural_types = structural_types.appending(t)
         }
     }
     let mutable sizes = ({int64: struct {}})::new()

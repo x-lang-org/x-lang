@@ -7,7 +7,9 @@ module cgo
 
 import reflect
 import testing
+import unsafe as _
 
+//go:linkname test_handle runtime/cgo.TestHandle
 export function test_handle(mutable t: &testing::T) {
     let mutable v = 42
     let tests: [struct { v1: any, v2: any }] = [struct { v1: any, v2: any } { v1: v, v2: v }, struct { v1: any, v2: any } { v1: &v, v2: &v }, struct { v1: any, v2: any } { v1: nil, v2: nil }]
@@ -15,15 +17,15 @@ export function test_handle(mutable t: &testing::T) {
         let h1 = new_handle(tt.v1)
         let h2 = new_handle(tt.v2)
         if h1 as uintptr == 0 or h2 as uintptr == 0 {
-            t.common.fatalf("NewHandle returns zero")
+            t.fatalf("NewHandle returns zero")
         }
         if h1 as uintptr == h2 as uintptr {
-            t.common.fatalf("Duplicated Go values should have different handles, but got equal")
+            t.fatalf("Duplicated Go values should have different handles, but got equal")
         }
         let h1v = h1.value()
         let h2v = h2.value()
         if not reflect::deep_equal(h1v, h2v) or not reflect::deep_equal(h1v, tt.v1) {
-            t.common.fatalf("Value of a Handle got wrong, got %+v %+v, want %+v", h1v, h2v, tt.v1)
+            t.fatalf("Value of a Handle got wrong, got %+v %+v, want %+v", h1v, h2v, tt.v1)
         }
         h1.delete()
         h2.delete()
@@ -34,10 +36,11 @@ export function test_handle(mutable t: &testing::T) {
         return true
     })
     if siz != 0 {
-        t.common.fatalf("handles are not cleared, got %d, want %d", siz, 0)
+        t.fatalf("handles are not cleared, got %d, want %d", siz, 0)
     }
 }
 
+//go:linkname test_invalid_handle runtime/cgo.TestInvalidHandle
 export function test_invalid_handle(mutable t: &testing::T) {
     t.run("zero", function(mutable t: &testing::T) {
         let h = 0 as Handle
@@ -48,7 +51,7 @@ export function test_invalid_handle(mutable t: &testing::T) {
                     return
                 }
             }
-            t.common.fatalf("Delete of zero handle did not trigger a panic")
+            t.fatalf("Delete of zero handle did not trigger a panic")
         }()
         h.delete()
     })
@@ -62,12 +65,13 @@ export function test_invalid_handle(mutable t: &testing::T) {
                     return
                 }
             }
-            t.common.fatalf("Invalid handle did not trigger a panic")
+            t.fatalf("Invalid handle did not trigger a panic")
         }()
         ((h + 1) as Handle).delete()
     })
 }
 
+//go:linkname benchmark_handle runtime/cgo.BenchmarkHandle
 export function benchmark_handle(mutable b: &testing::B) {
     b.run("non-concurrent", function(b: &testing::B) {
         {

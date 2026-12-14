@@ -9,8 +9,10 @@ module big
 import fmt
 import io
 import strings
+import unsafe as _
 
-let mutable float_zero = FloatValue {}
+//go:linkname float_zero math/big.floatZero
+let mutable float_zero: FloatValue
 
 // FloatValue.set_string sets z to the value of s and returns z and a boolean indicating
 // success. s must be a floating-point number of the same format as accepted
@@ -127,12 +129,7 @@ function (mutable z: &FloatValue).scan_inner(r: io::ByteScanner, base: integer) 
 // for p, q := uint64(0), uint64(1); p < q; p, q = q, q*5 {
 // fmt.Println(q)
 // }
-let pow5tab: [uint64; 28] = [
-    1, 5, 25, 125, 625, 3125, 15625, 78125, 390625, 1953125, 9765625, 48828125, 244140625,
-    1220703125, 6103515625, 30517578125, 152587890625, 762939453125, 3814697265625,
-    19073486328125, 95367431640625, 476837158203125, 2384185791015625, 11920928955078125,
-    59604644775390625, 298023223876953125, 1490116119384765625, 7450580596923828125
-]
+let pow5tab = ([uint64; 28]) { 1, 5, 25, 125, 625, 3125, 15625, 78125, 390625, 1953125, 9765625, 48828125, 244140625, 1220703125, 6103515625, 30517578125, 152587890625, 762939453125, 3814697265625, 19073486328125, 95367431640625, 476837158203125, 2384185791015625, 11920928955078125, 59604644775390625, 298023223876953125, 1490116119384765625, 7450580596923828125 }
 
 // FloatValue.pow5 sets z to 5**n and returns z.
 // n must not be negative.
@@ -222,6 +219,7 @@ export function (mutable z: &FloatValue).parse(s: string, base: integer) -> (&Fl
     return (f, b, err)
 }
 
+//go:linkname parse_float math/big.ParseFloat
 // parse_float is like f.Parse(s, base) with f set to the given precision
 // and rounding mode.
 export function parse_float(s: string, base: integer, prec: uint, mode: RoundingMode) -> (&FloatValue, integer, Error) {

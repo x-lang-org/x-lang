@@ -69,7 +69,7 @@ export function (p: Point).eq(q: Point) -> boolean {
 
 // zp is the zero `Point`.
 // Deprecated: Use a literal [image.Point] instead.
-export let mutable zp = Point {}
+export let mutable zp: Point
 
 // pt is shorthand for `Point`{X, Y}.
 export function pt(x: integer, y: integer) -> Point {
@@ -247,7 +247,7 @@ export function (r: Rectangle).color_model() -> color::Model {
 
 // zr is the zero `Rectangle`.
 // Deprecated: Use a literal [image.Rectangle] instead.
-export let mutable zr = Rectangle {}
+export let mutable zr: Rectangle
 
 // rect is shorthand for `Rectangle`{Pt(x0, y0), [Pt](x1, y1)}. The returned
 // rectangle has minimum and maximum coordinates swapped if necessary so that

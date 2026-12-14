@@ -45,7 +45,7 @@ export struct Writer {
     overflow: uint32,
     saved_code: uint32,
     err: Error,
-    table: [uint32; 16384],
+    table: [uint32; TABLE_SIZE],
 }
 
 // Writer.write_lsb writes the code c for "Least Significant Bits first" data.
@@ -273,10 +273,10 @@ function new_writer_inner(dst: io::Writer, order: Order, lit_width: integer) -> 
 function (mutable w: &Writer).init(dst: io::Writer, order: Order, lit_width: integer) {
     when order is {
         LSB => {
-            w.write_field = &Writer::write_lsb
+            w.write_field = (&Writer)::write_lsb
         }
         MSB => {
-            w.write_field = &Writer::write_msb
+            w.write_field = (&Writer)::write_msb
         }
         _ => {
             w.err = errors::new("lzw: unknown order")

@@ -72,7 +72,7 @@ export function (mutable fm: &Formatter).set_package(importpath: string) {
 // Formatter.add_unit passes info on a single coverable unit (file, funcname,
 // literal flag, range of lines, and counter value) to the formatter.
 // Counter values will be accumulated where appropriate.
-export function (mutable fm: &Formatter).add_unit(file: string, fname: string, isfnlit: boolean, unit: coverage::CoverableUnit, count: uint32) {
+export function (mutable fm: &Formatter).add_unit(file: string, fname: string, isfnlit: boolean, unit_val: coverage::CoverableUnit, count: uint32) {
     if fm.p == nil {
         panic("AddUnit invoked before SetPackage")
     }
@@ -83,7 +83,7 @@ export function (mutable fm: &Formatter).add_unit(file: string, fname: string, i
         fm.p.funcs = fm.p.funcs.appending(fkey)
         fm.p.func_table[fkey] = idx
     }
-    let ukey = Extcu { fnfid: idx, coverable_unit: unit }
+    let ukey = Extcu { fnfid: idx, coverable_unit: unit_val }
     let pcount = fm.p.unit_table[ukey]
     let mutable result: uint32 = 0
     if fm.cm == coverage::CTR_MODE_SET {
@@ -224,8 +224,8 @@ export function (fm: &Formatter).emit_percent(w: io::Writer, mutable pkgs: [stri
         if not aggregate {
             (total_stmts, covered_stmts) = (0, 0)
         }
-        for (unit, count) in p.unit_table {
-            let nx = unit.coverable_unit.nx_stmts as uint64
+        for (unit_val, count) in p.unit_table {
+            let nx = unit_val.coverable_unit.nx_stmts as uint64
             total_stmts += nx
             if count != 0 {
                 covered_stmts += nx

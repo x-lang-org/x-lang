@@ -13,19 +13,20 @@ import syscall
 import testing
 import unsafe
 
+//go:linkname test_panic_on_fault runtime/debug.TestPanicOnFault
 export function test_panic_on_fault(mutable t: &testing::T) {
     if runtime::GOARCH == "s390x" {
-        t.common.skip("s390x fault addresses are missing the low order bits")
+        t.skip("s390x fault addresses are missing the low order bits")
     }
     if runtime::GOOS == "ios" {
-        t.common.skip("iOS doesn't provide fault addresses")
+        t.skip("iOS doesn't provide fault addresses")
     }
     if runtime::GOOS == "netbsd" and runtime::GOARCH == "arm" {
-        t.common.skip("netbsd-arm doesn't provide fault address (golang.org/issue/45026)")
+        t.skip("netbsd-arm doesn't provide fault address (golang.org/issue/45026)")
     }
     let (mutable m, err) = syscall::mmap(-1, 0, 0x1000, syscall::PROT_READ, syscall::MAP_SHARED | syscall::MAP_ANON)
     if err != nil {
-        t.common.fatalf("can't map anonymous memory: %s", err)
+        t.fatalf("can't map anonymous memory: %s", err)
     }
     defer syscall::munmap(m)
     let old = debug::set_panic_on_fault(true)
@@ -34,19 +35,19 @@ export function test_panic_on_fault(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r == nil {
-            t.common.fatalf("write did not fault")
+            t.fatalf("write did not fault")
         }
         interface Addressable {
             function addr() -> uintptr
         }
         let (a, ok) = try_as<Addressable>(r)
         if not ok {
-            t.common.fatalf("fault does not contain address")
+            t.fatalf("fault does not contain address")
         }
         let want = (&m[LOW_BITS]) as unsafe::Pointer as uintptr
         let got = a.addr()
         if got != want {
-            t.common.fatalf("fault address %x, want %x", got, want)
+            t.fatalf("fault address %x, want %x", got, want)
         }
     }()
     m[LOW_BITS] = 1

@@ -15,39 +15,39 @@ export function test_equal(mutable t: &testing::T) {
     let mutable private = test512_key
     let mutable public = &private.public_key
     if not public.equal(public) {
-        t.common.errorf("public key is not equal to itself: %v", public)
+        t.errorf("public key is not equal to itself: %v", public)
     }
     if not public.equal(assert_as<&rsa::PublicKey>((private as crypto::Signer).public())) {
-        t.common.errorf("private.Public() is not Equal to public: %v", public)
+        t.errorf("private.Public() is not Equal to public: %v", public)
     }
     if not private.equal(private) {
-        t.common.errorf("private key is not equal to itself: %v", private)
+        t.errorf("private key is not equal to itself: %v", private)
     }
     let (enc, mutable err) = x509::marshal_pkcs8_private_key(private)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable decoded: any = nil
     (decoded, err) = x509::parse_pkcs8_private_key(enc)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not public.equal((assert_as<crypto::Signer>(decoded)).public()) {
-        t.common.errorf("public key is not equal to itself after decoding: %v", public)
+        t.errorf("public key is not equal to itself after decoding: %v", public)
     }
     if not private.equal(decoded) {
-        t.common.errorf("private key is not equal to itself after decoding: %v", private)
+        t.errorf("private key is not equal to itself after decoding: %v", private)
     }
     let mutable other = test512_key_two
     if public.equal(other.public()) {
-        t.common.errorf("different public keys are Equal")
+        t.errorf("different public keys are Equal")
     }
     if private.equal(other) {
-        t.common.errorf("different private keys are Equal")
+        t.errorf("different private keys are Equal")
     }
     let mutable no_precomp = *private
     no_precomp.precomputed = rsa::PrecomputedValues {}
     if not private.equal(&no_precomp) {
-        t.common.errorf("private key with no precomputation is not equal to itself: %v", private)
+        t.errorf("private key with no precomputation is not equal to itself: %v", private)
     }
 }

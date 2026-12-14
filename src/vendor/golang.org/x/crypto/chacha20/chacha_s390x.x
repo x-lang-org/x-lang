@@ -7,11 +7,14 @@
 module chacha20
 
 import "golang.org/x/sys/cpu"
+import unsafe as _
 
+//go:linkname have_asm golang.org/x/crypto/chacha20.haveAsm
 let have_asm = cpu::s390_x.has_vx
 
 const BUF_SIZE = 256
 
+//go:linkname xor_key_stream_vx golang.org/x/crypto/chacha20.xorKeyStreamVX
 // xor_key_stream_vx is an assembly implementation of XORKeyStream. It must only
 // be called when the vector facility is available. Implementation in asm_s390x.s.
 //go:noescape

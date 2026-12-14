@@ -32,7 +32,7 @@ export function test_compile(mutable t: &testing::T) {
         let (mutable p, _) = compile(re)
         let s = p.string()
         if s != tt.prog {
-            t.common.errorf("compiled %#q:\n--- have\n%s---\n--- want\n%s---", tt.regexp, s, tt.prog)
+            t.errorf("compiled %#q:\n--- have\n%s---\n--- want\n%s---", tt.regexp, s, tt.prog)
         }
     }
 }
@@ -52,7 +52,7 @@ export function benchmark_empty_op_context(b: &testing::B) {
     }
 }
 
-let mutable sink: any = nil
+let mutable sink: any
 
 export function benchmark_is_word_char(mutable b: &testing::B) {
     const CHARS = "Don't communicate by sharing memory, share memory by communicating."
@@ -66,7 +66,7 @@ export function benchmark_is_word_char(mutable b: &testing::B) {
         }
     }
     if sink == nil {
-        b.common.fatal("Benchmark did not run")
+        b.fatal("Benchmark did not run")
     }
     sink = nil
 }

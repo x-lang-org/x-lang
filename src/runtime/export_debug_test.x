@@ -10,6 +10,7 @@ import internal.abi
 import internal.stringslite
 import unsafe
 
+//go:linkname inject_debug_call runtime.InjectDebugCall
 // inject_debug_call injects a debugger call to fn into g. regArgs must
 // contain any arguments to fn that are passed in registers, according
 // to the internal Go ABI. It may be nil if no arguments are passed in

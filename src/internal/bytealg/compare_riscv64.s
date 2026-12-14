@@ -4,6 +4,7 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Compare<ABIInternal>(SB),NOSPLIT|NOFRAME,$0-56

@@ -39,7 +39,7 @@ function test_static_host(mutable t: &testing::T, hosts_path: string, ent: Stati
     for in in ins {
         let (addrs, _) = lookup_static_host(in)
         if not slices::equal(addrs, ent.out) {
-            t.common.errorf("%s, lookupStaticHost(%s) = %v; want %v", hosts_path, in, addrs, ent.out)
+            t.errorf("%s, lookupStaticHost(%s) = %v; want %v", hosts_path, in, addrs, ent.out)
         }
     }
 }
@@ -72,7 +72,7 @@ function test_static_addr(mutable t: &testing::T, hosts_path: string, mutable en
         ent.out[i] = abs_domain_name(ent.out[i])
     }
     if not slices::equal(hosts, ent.out) {
-        t.common.errorf("%s, lookupStaticAddr(%s) = %v; want %v", hosts_path, ent.in, hosts, ent.out)
+        t.errorf("%s, lookupStaticAddr(%s) = %v; want %v", hosts_path, ent.in, hosts, ent.out)
     }
 }
 
@@ -126,7 +126,7 @@ function test_lookup_static_host_aliases_inner(mutable t: &testing::T, lookup: s
     for in in ins {
         let (_, res) = lookup_static_host(in)
         if res != lookup_res {
-            t.common.errorf("lookupStaticHost(%v): got %v, want %v", in, res, lookup_res)
+            t.errorf("lookupStaticHost(%v): got %v, want %v", in, res, lookup_res)
         }
     }
 }

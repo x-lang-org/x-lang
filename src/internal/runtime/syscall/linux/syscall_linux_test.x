@@ -7,11 +7,13 @@ module linux_test
 
 import internal.runtime.syscall.linux
 import testing
+import unsafe as _
 
+//go:linkname test_epollctl_error_sign internal/runtime/syscall/linux.TestEpollctlErrorSign
 export function test_epollctl_error_sign(mutable t: &testing::T) {
     let v = linux::epoll_ctl(-1, 1, -1, &linux::EpollEvent {})
     const EBADF = 0x09
     if v != EBADF {
-        t.common.errorf("epollctl = %v, want %v", v, EBADF)
+        t.errorf("epollctl = %v, want %v", v, EBADF)
     }
 }

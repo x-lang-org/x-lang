@@ -39,28 +39,28 @@ export function test_pipe_passing(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     const MARKER = "arrakis, dune, desert planet"
     let mutable child_proc = helper_command(t, "pipehandle", strconv::format_uint(w.fd() as uint64, 16), MARKER)
     child_proc.sys_proc_attr = &syscall::SysProcAttr { additional_inherited_handles: [w.fd() as syscall::Handle] }
     err = child_proc.start()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     w.close()
     let mutable response: [byte] = nil
     (response, err) = io::read_all(r)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     r.close()
     if response as string != MARKER {
-        t.common.errorf("got %q; want %q", response as string, MARKER)
+        t.errorf("got %q; want %q", response as string, MARKER)
     }
     err = child_proc.wait()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -71,10 +71,10 @@ export function test_no_inherit_handles(mutable t: &testing::T) {
     let err = cmd.run()
     let (mutable exit_error, ok) = try_as<&exec::ExitError>(err)
     if not ok {
-        t.common.fatalf("got error %v; want ExitError", err)
+        t.fatalf("got error %v; want ExitError", err)
     }
     if exit_error.process_state.exit_code() != 88 {
-        t.common.fatalf("got exit code %d; want 88", exit_error.process_state.exit_code())
+        t.fatalf("got exit code %d; want 88", exit_error.process_state.exit_code())
     }
 }
 
@@ -94,9 +94,9 @@ export function test_child_critical_env(mutable t: &testing::T) {
     cmd.env = env
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if strings::trim_space(out as string) == "" {
-        t.common.error("no SYSTEMROOT found")
+        t.error("no SYSTEMROOT found")
     }
 }

@@ -13,18 +13,18 @@ import regexp
 import sort
 import testing
 
-let arm64_path = flag::string("arm64Path", "", "Path to ARM64 XML definitions")
+let arm64_path = flag::string_val("arm64Path", "", "Path to ARM64 XML definitions")
 
 function require_equal(mutable t: &testing::T, expected: any, actual: any) -> boolean {
-    t.common.helper()
+    t.helper()
     if not reflect::deep_equal(expected, actual) {
-        t.common.errorf("❌ expected %v, got %v", expected, actual)
+        t.errorf("❌ expected %v, got %v", expected, actual)
         return false
     }
     if expected != nil {
         when reflect::type_of(expected).kind() is {
             reflect::SLICE | reflect::ARRAY => {
-                t.common.logf("✅ %v", expected)
+                t.logf("✅ %v", expected)
             }
         }
     }
@@ -32,12 +32,12 @@ function require_equal(mutable t: &testing::T, expected: any, actual: any) -> bo
 }
 
 function match_equal(mutable t: &testing::T, expected: any, actual: any) -> boolean {
-    t.common.helper()
+    t.helper()
     let eq = reflect::deep_equal(expected, actual)
     if eq and expected != nil {
         when reflect::type_of(expected).kind() is {
             reflect::SLICE | reflect::ARRAY => {
-                t.common.logf("✅ %v", expected)
+                t.logf("✅ %v", expected)
             }
         }
     }
@@ -45,7 +45,7 @@ function match_equal(mutable t: &testing::T, expected: any, actual: any) -> bool
 }
 
 function arngs(mutable t: &testing::T, mutable instr: &Instruction, expected_arrangements: [string], expected_shape: ArngShape) {
-    t.common.helper()
+    t.helper()
     let (actual_arrangements, actual_shape) = instr.arrangements()
     let mutable actual_strings = ([string])::with_length(actual_arrangements.length())
     for (i, arr) in actual_arrangements {
@@ -58,7 +58,7 @@ function arngs(mutable t: &testing::T, mutable instr: &Instruction, expected_arr
 }
 
 function ops(mutable t: &testing::T, mutable instr: &Instruction, expected_ops: [string], equal: (&testing::T, any, any) -> boolean) -> boolean {
-    t.common.helper()
+    t.helper()
     let templates = instr.templates()
     if not equal(t, 1, templates.length()) {
         return false
@@ -150,7 +150,7 @@ let integer_val = ["int64:2D", "uint64:2D"].extend(integer_up_to32_bits)
 
 let integer_with1_d = ["int64:1D", "uint64:1D"].extend(integer_val)
 
-let all_arngs = ([string])::with_length(0).extend(floating).extend(integer_val)
+let all_arngs = (nil as [string]).extend(floating).extend(integer_val)
 
 let bitwise = [
     "int8:16B", "uint8:16B", "int8:8B", "uint8:8B", "int16:16B", "uint16:16B", "int16:8B",
@@ -518,13 +518,13 @@ let arm64_instruction_tests: [Arm64InstructionTestSpec] = [Arm64InstructionTestS
 
 export function test_arm64_instructions(mutable t: &testing::T) {
     if *arm64_path == "" {
-        t.common.skip("ARM64 path not specified, use -arm64Path flag")
+        t.skip("ARM64 path not specified, use -arm64Path flag")
     }
     let (instructions, err) = parse_instructions(*arm64_path)
     if err != nil {
-        t.common.fatalf("ParseInstructions failed: %v", err)
+        t.fatalf("ParseInstructions failed: %v", err)
     }
-    t.common.logf("parsed %d ARM64 instructions", instructions.length())
+    t.logf("parsed %d ARM64 instructions", instructions.length())
     for spec in arm64_instruction_tests {
         let (mutable regex, err) = regexp::compile(spec.pattern)
         require_equal(t, nil as Error, err)
@@ -540,7 +540,7 @@ export function test_arm64_instructions(mutable t: &testing::T) {
                 }
             }
             require_equal(t, true, matches.length() > 0)
-            t.common.logf("🔍 pattern %s: %d instructions, %d matched", spec.pattern, instr_count, matches.length())
+            t.logf("🔍 pattern %s: %d instructions, %d matched", spec.pattern, instr_count, matches.length())
             for instr in matches {
                 t.run(instr.mnemonic(), function(mutable t: &testing::T) {
                     require_equal(t, "advsimd", instr.instr_class())

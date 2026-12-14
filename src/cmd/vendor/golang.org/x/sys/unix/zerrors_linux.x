@@ -4,7 +4,7 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/zerrors_linux.go
 module unix
 
-import syscall
+import syscall as syscall_pkg
 
 export const AAFS_MAGIC = 0x5a3c69f0
 
@@ -8276,98 +8276,98 @@ const HIDIOCGRAWPHYS_LEN = 0x40
 
 const HIDIOCGRAWUNIQ_LEN = 0x40
 
-export const E2_BIG = 0x7 as syscall::Errno
+export const E2_BIG = 0x7 as syscall_pkg::Errno
 
-export const EACCES = 0xd as syscall::Errno
+export const EACCES = 0xd as syscall_pkg::Errno
 
-export const EAGAIN = 0xb as syscall::Errno
+export const EAGAIN = 0xb as syscall_pkg::Errno
 
-export const EBADF = 0x9 as syscall::Errno
+export const EBADF = 0x9 as syscall_pkg::Errno
 
-export const EBUSY = 0x10 as syscall::Errno
+export const EBUSY = 0x10 as syscall_pkg::Errno
 
-export const ECHILD = 0xa as syscall::Errno
+export const ECHILD = 0xa as syscall_pkg::Errno
 
-export const EDOM = 0x21 as syscall::Errno
+export const EDOM = 0x21 as syscall_pkg::Errno
 
-export const EEXIST = 0x11 as syscall::Errno
+export const EEXIST = 0x11 as syscall_pkg::Errno
 
-export const EFAULT = 0xe as syscall::Errno
+export const EFAULT = 0xe as syscall_pkg::Errno
 
-export const EFBIG = 0x1b as syscall::Errno
+export const EFBIG = 0x1b as syscall_pkg::Errno
 
-export const EINTR = 0x4 as syscall::Errno
+export const EINTR = 0x4 as syscall_pkg::Errno
 
-export const EINVAL = 0x16 as syscall::Errno
+export const EINVAL = 0x16 as syscall_pkg::Errno
 
-export const EIO = 0x5 as syscall::Errno
+export const EIO = 0x5 as syscall_pkg::Errno
 
-export const EISDIR = 0x15 as syscall::Errno
+export const EISDIR = 0x15 as syscall_pkg::Errno
 
-export const EMFILE = 0x18 as syscall::Errno
+export const EMFILE = 0x18 as syscall_pkg::Errno
 
-export const EMLINK = 0x1f as syscall::Errno
+export const EMLINK = 0x1f as syscall_pkg::Errno
 
-export const ENFILE = 0x17 as syscall::Errno
+export const ENFILE = 0x17 as syscall_pkg::Errno
 
-export const ENODEV = 0x13 as syscall::Errno
+export const ENODEV = 0x13 as syscall_pkg::Errno
 
-export const ENOENT = 0x2 as syscall::Errno
+export const ENOENT = 0x2 as syscall_pkg::Errno
 
-export const ENOEXEC = 0x8 as syscall::Errno
+export const ENOEXEC = 0x8 as syscall_pkg::Errno
 
-export const ENOMEM = 0xc as syscall::Errno
+export const ENOMEM = 0xc as syscall_pkg::Errno
 
-export const ENOSPC = 0x1c as syscall::Errno
+export const ENOSPC = 0x1c as syscall_pkg::Errno
 
-export const ENOTBLK = 0xf as syscall::Errno
+export const ENOTBLK = 0xf as syscall_pkg::Errno
 
-export const ENOTDIR = 0x14 as syscall::Errno
+export const ENOTDIR = 0x14 as syscall_pkg::Errno
 
-export const ENOTTY = 0x19 as syscall::Errno
+export const ENOTTY = 0x19 as syscall_pkg::Errno
 
-export const ENXIO = 0x6 as syscall::Errno
+export const ENXIO = 0x6 as syscall_pkg::Errno
 
-export const EPERM = 0x1 as syscall::Errno
+export const EPERM = 0x1 as syscall_pkg::Errno
 
-export const EPIPE = 0x20 as syscall::Errno
+export const EPIPE = 0x20 as syscall_pkg::Errno
 
-export const ERANGE = 0x22 as syscall::Errno
+export const ERANGE = 0x22 as syscall_pkg::Errno
 
-export const EROFS = 0x1e as syscall::Errno
+export const EROFS = 0x1e as syscall_pkg::Errno
 
-export const ESPIPE = 0x1d as syscall::Errno
+export const ESPIPE = 0x1d as syscall_pkg::Errno
 
-export const ESRCH = 0x3 as syscall::Errno
+export const ESRCH = 0x3 as syscall_pkg::Errno
 
-export const ETXTBSY = 0x1a as syscall::Errno
+export const ETXTBSY = 0x1a as syscall_pkg::Errno
 
-export const EWOULDBLOCK = 0xb as syscall::Errno
+export const EWOULDBLOCK = 0xb as syscall_pkg::Errno
 
-export const EXDEV = 0x12 as syscall::Errno
+export const EXDEV = 0x12 as syscall_pkg::Errno
 
-export const SIGABRT = 0x6 as syscall::Signal
+export const SIGABRT = 0x6 as syscall_pkg::Signal
 
-export const SIGALRM = 0xe as syscall::Signal
+export const SIGALRM = 0xe as syscall_pkg::Signal
 
-export const SIGFPE = 0x8 as syscall::Signal
+export const SIGFPE = 0x8 as syscall_pkg::Signal
 
-export const SIGHUP = 0x1 as syscall::Signal
+export const SIGHUP = 0x1 as syscall_pkg::Signal
 
-export const SIGILL = 0x4 as syscall::Signal
+export const SIGILL = 0x4 as syscall_pkg::Signal
 
-export const SIGINT = 0x2 as syscall::Signal
+export const SIGINT = 0x2 as syscall_pkg::Signal
 
-export const SIGIOT = 0x6 as syscall::Signal
+export const SIGIOT = 0x6 as syscall_pkg::Signal
 
-export const SIGKILL = 0x9 as syscall::Signal
+export const SIGKILL = 0x9 as syscall_pkg::Signal
 
-export const SIGPIPE = 0xd as syscall::Signal
+export const SIGPIPE = 0xd as syscall_pkg::Signal
 
-export const SIGQUIT = 0x3 as syscall::Signal
+export const SIGQUIT = 0x3 as syscall_pkg::Signal
 
-export const SIGSEGV = 0xb as syscall::Signal
+export const SIGSEGV = 0xb as syscall_pkg::Signal
 
-export const SIGTERM = 0xf as syscall::Signal
+export const SIGTERM = 0xf as syscall_pkg::Signal
 
-export const SIGTRAP = 0x5 as syscall::Signal
+export const SIGTRAP = 0x5 as syscall_pkg::Signal

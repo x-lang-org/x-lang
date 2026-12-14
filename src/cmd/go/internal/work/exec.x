@@ -45,6 +45,7 @@ import cmd.internal.buildid
 import cmd.internal.quoted
 import cmd.internal.sys
 import "golang.org/x/tools/go/analysis"
+import unsafe as _
 
 export const DEFAULT_C_FLAGS = "-O2 -g"
 
@@ -52,7 +53,7 @@ export const DEFAULT_C_FLAGS = "-O2 -g"
 // as visited in a depth-first post-order traversal.
 function action_list(root: &Action) -> [&Action] {
     let mutable seen = ({&Action: boolean})::new()
-    let mutable all = []
+    let mutable all: [&Action] = []
     let mutable walk: (&Action) -> unit = nil
     walk = function(a: &Action) {
         if seen[a] {
@@ -568,8 +569,8 @@ function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objd
     }
     gofiles = slices::clone(gofiles)
     cgofiles = slices::clone(cgofiles)
-    let mutable outfiles = []
-    let mutable infiles = []
+    let mutable outfiles: [string] = []
+    let mutable infiles: [string] = []
     for (i, file) in str::string_list(gofiles, cgofiles) {
         if base::is_test_file(file) {
             continue
@@ -1168,11 +1169,11 @@ function build_vet_config(mutable a: &Action, srcfiles: [string], vet_deps: [&Ac
 // vet_tool is the path to the effective vet or fix tool binary.
 // The user may specify a non-default value using -{vet,fix}tool.
 // The caller is expected to set it (if needed) before executing any vet actions.
-export let mutable vet_tool: string = ""
+export let mutable vet_tool: string
 
 // vet_flags are the default flags to pass to vet.
 // The caller is expected to set them before executing any vet actions.
-export let mutable vet_flags: [string] = nil
+export let mutable vet_flags: [string]
 
 // vet_handle_stdout determines how the stdout output of each vet tool
 // invocation should be handled. The default behavior is to copy it to
@@ -1181,7 +1182,7 @@ export let vet_handle_stdout = copy_to_stdout
 
 // vet_explicit records whether the vet flags (which may include
 // -{vet,fix}tool) were set explicitly on the command line.
-export let mutable vet_explicit: boolean = false
+export let mutable vet_explicit: boolean
 
 function (mutable b: &Builder).vet(ctx: context::Context, mutable a: &Action) -> Error {
     a.failed = nil
@@ -1206,14 +1207,14 @@ function (mutable b: &Builder).vet(ctx: context::Context, mutable a: &Action) ->
     let mutable h = cache::new_hash("vet " + a.package.package_public.import_path)
     fmt::fprintf(h, "vet %q\n", b.tool_id("vet"))
     fmt::fprintf(h, "vetxonly %v\n", vcfg.vetx_only)
-    let mutable vet_flags = vet_flags
+    let mutable vet_flags_1 = vet_flags
     if a.package.package_public.goroot and not vet_explicit and vet_tool == base::tool("vet") {
-        vet_flags = ["-unsafeptr=false"]
+        vet_flags_1 = ["-unsafeptr=false"]
         if cfg::cmd_name == "test" {
-            vet_flags = vet_flags.appending("-unreachable=false")
+            vet_flags_1 = vet_flags_1.appending("-unreachable=false")
         }
     }
-    fmt::fprintf(h, "vetflags %q\n", vet_flags)
+    fmt::fprintf(h, "vetflags %q\n", vet_flags_1)
     fmt::fprintf(h, "pkg %q\n", a.deps[0].action_id)
     for a1 in a.deps {
         if a1.mode == "vet" and a1.built != "" {
@@ -1284,7 +1285,7 @@ function (mutable b: &Builder).vet(ctx: context::Context, mutable a: &Action) ->
         panic("VetTool unset")
     }
     {
-        let err = sh.run(p.package_public.dir, p.package_public.import_path, env, cfg::build_toolexec, tool, vet_flags, a.objdir + "vet.cfg")
+        let err = sh.run(p.package_public.dir, p.package_public.import_path, env, cfg::build_toolexec, tool, vet_flags_1, a.objdir + "vet.cfg")
         if err != nil {
             return err
         }
@@ -1324,7 +1325,7 @@ function (mutable b: &Builder).vet(ctx: context::Context, mutable a: &Action) ->
     return nil
 }
 
-let mutable stdout_mu = sync::Mutex {}
+let mutable stdout_mu: sync::Mutex
 
 // copy_to_stdout copies the stream to stdout while holding the lock.
 function copy_to_stdout(r: io::Reader) -> Error {
@@ -1960,15 +1961,15 @@ function mk_abs(dir: string, f: string) -> string {
 }
 
 interface Toolchain {
-    function gc(b: &Builder, a: &Action, archive: string, importcfg: [byte], embedcfg: [byte], symabis: string, asmhdr: boolean, pgo_profile: string, gofiles: [string]) -> (string, [byte], Error)
-    function cc(b: &Builder, a: &Action, ofile: string, cfile: string) -> Error
-    function asm(b: &Builder, a: &Action, sfiles: [string]) -> ([string], Error)
-    function symabis(b: &Builder, a: &Action, sfiles: [string]) -> (string, Error)
-    function pack(b: &Builder, a: &Action, afile: string, ofiles: [string]) -> Error
-    function ld(b: &Builder, root: &Action, target_path: string, importcfg: string, mainpkg: string) -> Error
-    function ld_shared(b: &Builder, root: &Action, toplevelactions: [&Action], target_path: string, importcfg: string, allactions: [&Action]) -> Error
-    function compiler() -> string
-    function linker() -> string
+    private function gc(b: &Builder, a: &Action, archive: string, importcfg: [byte], embedcfg: [byte], symabis: string, asmhdr: boolean, pgo_profile: string, gofiles: [string]) -> (string, [byte], Error)
+    private function cc(b: &Builder, a: &Action, ofile: string, cfile: string) -> Error
+    private function asm(b: &Builder, a: &Action, sfiles: [string]) -> ([string], Error)
+    private function symabis(b: &Builder, a: &Action, sfiles: [string]) -> (string, Error)
+    private function pack(b: &Builder, a: &Action, afile: string, ofiles: [string]) -> Error
+    private function ld(b: &Builder, root: &Action, target_path: string, importcfg: string, mainpkg: string) -> Error
+    private function ld_shared(b: &Builder, root: &Action, toplevelactions: [&Action], target_path: string, importcfg: string, allactions: [&Action]) -> Error
+    private function compiler() -> string
+    private function linker() -> string
 }
 
 struct NoToolchain {}
@@ -2238,7 +2239,7 @@ function (mutable b: &Builder).gcc_no_pie(linker: [string]) -> string {
 // Builder.gcc_supports_flag checks to see if the compiler supports a flag.
 function (mutable b: &Builder).gcc_supports_flag(compiler: [string], flag: string) -> boolean {
     let mutable sh = b.background_shell()
-    let key: [string; 2] = [compiler[0], flag]
+    let key = ([string; 2]) { compiler[0], flag }
     let mutable tmp = os::DEV_NULL
     if runtime::GOOS == "windows" or runtime::GOOS == "ios" {
         let (mutable f, err) = os::create_temp(b.work_dir, "")
@@ -2537,19 +2538,19 @@ struct RunCgoProvider {
     go_files: [string],
 }
 
-function (pr: &RunCgoProvider).cflags() -> [string] {
+function (pr: &RunCgoProvider).cflags_inner() -> [string] {
     return pr.cflags
 }
 
-function (pr: &RunCgoProvider).cxxflags() -> [string] {
+function (pr: &RunCgoProvider).cxxflags_inner() -> [string] {
     return pr.cxxflags
 }
 
-function (pr: &RunCgoProvider).fflags() -> [string] {
+function (pr: &RunCgoProvider).fflags_inner() -> [string] {
     return pr.fflags
 }
 
-function (pr: &RunCgoProvider).ldflags() -> [string] {
+function (pr: &RunCgoProvider).ldflags_inner() -> [string] {
     return pr.ldflags
 }
 
@@ -2654,7 +2655,7 @@ function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action
         gofiles = gofiles.appending(objdir + f + ".cgo1.go")
         cfiles = cfiles.appending(objdir + f + ".cgo2.c")
     }
-    let mutable cgoflags = []
+    let mutable cgoflags: [string] = []
     if p.package_public.standard and p.package_public.import_path == "runtime/cgo" {
         cgoflags = cgoflags.appending("-import_runtime_cgo=false")
     }
@@ -2824,6 +2825,7 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
                 while i + n <= flags.length() {
                     for (j, f) in run_cgo_provider.ldflags {
                         if f != flags[i + j] {
+                            i += 1
                             continue 'outer
                         }
                     }
@@ -3004,9 +3006,9 @@ function (b: &Builder).swig_outputs(p: &load::Package, objdir: string) -> ([stri
     return (out_go, out_c, out_cxx)
 }
 
-let mutable swig_check_once = sync::Once {}
+let mutable swig_check_once: sync::Once
 
-let mutable swig_check: Error = nil
+let mutable swig_check: Error
 
 function (mutable b: &Builder).swig_do_version_check() -> Error {
     let mutable sh = b.background_shell()
@@ -3059,11 +3061,11 @@ function (mutable b: &Builder).swig_version_check() -> Error {
     return swig_check
 }
 
-let mutable swig_int_size_once = sync::Once {}
+let mutable swig_int_size_once: sync::Once
 
-let mutable swig_int_size: string = ""
+let mutable swig_int_size: string
 
-let mutable swig_int_size_error: Error = nil
+let mutable swig_int_size_error: Error
 
 // This code fails to build if sizeof(int) <= 32
 const SWIG_INT_SIZE_CODE = "\npackage main\nconst i int = 1 << 32\n"

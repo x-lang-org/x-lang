@@ -13,9 +13,9 @@ import syscall
 import unsafe
 
 // Windows has no default SSL_CERT_{FILE,DIR} paths.
-let mutable cert_files: [string] = nil
+let mutable cert_files: [string]
 
-let mutable cert_directories: [string] = nil
+let mutable cert_directories: [string]
 
 // Creates a new *syscall.CertContext representing the leaf certificate in an in-memory
 // certificate store containing itself and all of the intermediate certificates specified

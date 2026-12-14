@@ -16,6 +16,7 @@ import os.exec
 import path.filepath
 import strconv
 import strings
+import unsafe as _
 
 export struct HTMLWriter {
     w: io::WriteCloser,
@@ -27,6 +28,7 @@ export struct HTMLWriter {
     pending_titles: [string],
 }
 
+//go:linkname new_html_writer cmd/compile/internal/ssa.NewHTMLWriter
 export function new_html_writer(mutable path: string, mutable f: &Func, cfg_mask: string) -> &HTMLWriter {
     path = strings::replace_all(path, "/", filepath::SEPARATOR as string)
     let (out, err) = os::open_file(path, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
@@ -119,6 +121,7 @@ export struct FuncLines {
     export lines: [string],
 }
 
+//go:linkname by_topo_cmp cmd/compile/internal/ssa.ByTopoCmp
 // by_topo_cmp sorts topologically: target function is on top,
 // followed by inlined functions sorted by filename and line numbers.
 export function by_topo_cmp(a: &FuncLines, b: &FuncLines) -> integer {
@@ -421,7 +424,7 @@ function (mutable d: &DotWriter).write_func_svg(w: io::Writer, phase: string, mu
     }
     if f.laidout {
         fmt::fprintln(pipe, "edge[constraint=false,color=gray,style=solid,arrowhead=dot];")
-        let colors: [string; 5] = ["#eea24f", "#f38385", "#f4d164", "#ca89fc", "gray"]
+        let colors = ([string; 5]) { "#eea24f", "#f38385", "#f4d164", "#ca89fc", "gray" }
         let mutable ci = 0
         {
             let mutable i = 1
@@ -550,6 +553,7 @@ struct DotWriter {
     phases: {string: boolean},
 }
 
+//go:linkname new_dot_writer cmd/compile/internal/ssa.newDotWriter
 // new_dot_writer returns non-nil value when mask is valid.
 // dotWriter will generate SVGs only for the phases specified in the mask.
 // mask can contain following patterns and combinations of them:
@@ -598,6 +602,7 @@ function new_dot_writer(mutable mask: string) -> &DotWriter {
     return &DotWriter { path: path, phases: ph }
 }
 
+//go:linkname pass_idx_by_name cmd/compile/internal/ssa.passIdxByName
 function pass_idx_by_name(name: string) -> integer {
     for (i, p) in passes {
         if p.name == name {

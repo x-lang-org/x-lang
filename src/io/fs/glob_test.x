@@ -24,21 +24,21 @@ export function test_glob(mutable t: &testing::T) {
     for tt in glob_tests {
         let (matches, err) = glob(tt.fs, tt.pattern)
         if err != nil {
-            t.common.errorf("Glob error for %q: %s", tt.pattern, err)
+            t.errorf("Glob error for %q: %s", tt.pattern, err)
             continue
         }
         if not slices::contains(matches, tt.result) {
-            t.common.errorf("Glob(%#q) = %#v want %v", tt.pattern, matches, tt.result)
+            t.errorf("Glob(%#q) = %#v want %v", tt.pattern, matches, tt.result)
         }
     }
     for pattern in ["no_match", "../*/no_match", "\\*"] {
         let (matches, err) = glob(os::dir_fs("."), pattern)
         if err != nil {
-            t.common.errorf("Glob error for %q: %s", pattern, err)
+            t.errorf("Glob error for %q: %s", pattern, err)
             continue
         }
         if matches.length() != 0 {
-            t.common.errorf("Glob(%#q) = %#v want []", pattern, matches)
+            t.errorf("Glob(%#q) = %#v want []", pattern, matches)
         }
     }
 }
@@ -48,7 +48,7 @@ export function test_glob_error(mutable t: &testing::T) {
     for pattern in bad {
         let (_, err) = glob(os::dir_fs("."), pattern)
         if err != path::err_bad_pattern {
-            t.common.errorf("Glob(fs, %#q) returned err=%v, want path.ErrBadPattern", pattern, err)
+            t.errorf("Glob(fs, %#q) returned err=%v, want path.ErrBadPattern", pattern, err)
         }
     }
 }
@@ -56,7 +56,7 @@ export function test_glob_error(mutable t: &testing::T) {
 export function test_cve202230630(mutable t: &testing::T) {
     let (_, err) = glob(os::dir_fs("."), "/*" + strings::repeat("/", 10001))
     if err != path::err_bad_pattern {
-        t.common.fatalf("Glob returned err=%v, want %v", err, path::err_bad_pattern)
+        t.fatalf("Glob returned err=%v, want %v", err, path::err_bad_pattern)
     }
 }
 
@@ -74,9 +74,9 @@ export function (GlobOnly).open(name: string) -> (File, Error) {
 
 export function test_glob_method(mutable t: &testing::T) {
     let check = function(desc: string, names: [string], err: Error) {
-        t.common.helper()
+        t.helper()
         if err != nil or names.length() != 1 or names[0] != "hello.txt" {
-            t.common.errorf("Glob(%s) = %v, %v, want %v, nil", desc, names, err, ["hello.txt"])
+            t.errorf("Glob(%s) = %v, %v, want %v, nil", desc, names, err, ([string]) { "hello.txt" })
         }
     }
     let (mutable names, mutable err) = glob(GlobOnly { glob_fs: test_fsys }, "*.txt")

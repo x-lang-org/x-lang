@@ -316,9 +316,9 @@ let mutable optab: [Optab] = [
     Optab { i: 129, as: AVSTRL, a1: C_VREG, a3: C_SCON, a6: C_SAUTO }
 ]
 
-let mutable oprange: [[Optab]; 745] = ([[Optab]; 745])::zero()
+let mutable oprange: [[Optab]; ALAST & obj::A_MASK]
 
-let mutable xcmp: [[boolean; 30]; 30] = ([[boolean; 30]; 30])::zero()
+let mutable xcmp: [[boolean; C_NCLASS]; C_NCLASS]
 
 function spanz(mutable ctxt: &obj::Link, mutable cursym: &obj::LSym, newprog: obj::ProgAlloc) {
     if ctxt.retpoline {
@@ -580,7 +580,7 @@ function (mutable c: &Ctxtz).oplook(mutable p: &obj::Prog) -> &Optab {
     for i in 0..<p.rest_args.length() {
         p.rest_args[i].addr.class = (c.aclass(&p.rest_args[i].addr) + 1) as int8
     }
-    let mutable args: [int8; 6] = [p.from.class - 1, C_NONE, C_NONE, C_NONE, C_NONE, p.to.class - 1]
+    let mutable args = ([int8; 6]) { p.from.class - 1, C_NONE, C_NONE, C_NONE, C_NONE, p.to.class - 1 }
     when {
         REG_R0 <= p.reg and p.reg <= REG_R15 => {
             args[1] = C_REG
@@ -599,7 +599,7 @@ function (mutable c: &Ctxtz).oplook(mutable p: &obj::Prog) -> &Optab {
         args[2 + i] = a.addr.class - 1
     }
     let mutable ops = oprange[p.as & obj::A_MASK]
-    let mutable cmp = ([&[boolean; 30]; 6])::zero()
+    let mutable cmp = ([&[boolean; C_NCLASS]; args.length()])::zero()
     for i in 0..<cmp.length() {
         cmp[i] = &xcmp[args[i]]
     }

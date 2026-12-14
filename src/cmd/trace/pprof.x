@@ -229,11 +229,11 @@ const PPROF_MAX_STACK = 128
 // StackMap is a map of trace.Stack to some value V.
 struct StackMap {
     stacks: {trace::Stack: &traceviewer::ProfileRecord},
-    pcs: {[uint64; 128]: trace::Stack},
+    pcs: {[uint64; PPROF_MAX_STACK]: trace::Stack},
 }
 
 function new_stack_map() -> &StackMap {
-    return &StackMap { stacks: ({trace::Stack: &traceviewer::ProfileRecord})::new(), pcs: ({[uint64; 128]: trace::Stack})::new() }
+    return &StackMap { stacks: ({trace::Stack: &traceviewer::ProfileRecord})::new(), pcs: ({[uint64; PPROF_MAX_STACK]: trace::Stack})::new() }
 }
 
 function (mutable m: &StackMap).get_or_add(stack: trace::Stack) -> &traceviewer::ProfileRecord {
@@ -243,7 +243,7 @@ function (mutable m: &StackMap).get_or_add(stack: trace::Stack) -> &traceviewer:
             return rec
         }
     }
-    let mutable pcs: [uint64; 128] = ([uint64; 128])::zero()
+    let mutable pcs: [uint64; PPROF_MAX_STACK] = ([uint64; 128])::zero()
     pcs_for_stack(stack, &pcs)
     let mutable rec: &traceviewer::ProfileRecord = nil
     {
@@ -278,7 +278,7 @@ function (m: &StackMap).profile() -> [traceviewer::ProfileRecord] {
 }
 
 // pcs_for_stack extracts the first pprofMaxStack PCs from stack into pcs.
-function pcs_for_stack(stack: trace::Stack, mutable pcs: &[uint64; 128]) {
+function pcs_for_stack(stack: trace::Stack, mutable pcs: &[uint64; PPROF_MAX_STACK]) {
     for (i, frame) in slices::collect(stack.frames()) {
         if i >= pcs.length() {
             break

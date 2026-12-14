@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/os/removeall_unix.go
 module os
 
+import unsafe as _
+
+//go:linkname new_dir_file os.newDirFile
 function new_dir_file(fd: integer, name: string) -> (&File, Error) {
     return (new_file_inner(fd, name, KIND_NO_POLL, false), nil)
 }

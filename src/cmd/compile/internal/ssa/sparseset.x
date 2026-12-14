@@ -5,11 +5,14 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/sparseset.go
 module ssa
 
+import unsafe as _
+
 struct SparseSet {
     dense: [ID],
     sparse: [int32],
 }
 
+//go:linkname new_sparse_set cmd/compile/internal/ssa.newSparseSet
 // new_sparse_set returns a sparseSet that can represent
 // integers between 0 and n-1.
 function new_sparse_set(n: integer) -> &SparseSet {

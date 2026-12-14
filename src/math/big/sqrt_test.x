@@ -9,7 +9,9 @@ import fmt
 import math
 import math.rand
 import testing
+import unsafe as _
 
+//go:linkname test_float_sqrt64 math/big.TestFloatSqrt64
 // test_float_sqrt64 tests that Float.Sqrt of numbers with 53bit mantissa
 // behaves like float math.Sqrt.
 export function test_float_sqrt64(mutable t: &testing::T) {
@@ -19,18 +21,19 @@ export function test_float_sqrt64(mutable t: &testing::T) {
             if i == 1e2 and testing::short() {
                 break
             }
-            let r = rand::float64()
+            let r = rand::float64_val()
             let mutable got = (&FloatValue {}).set_prec(53)
             got.sqrt(new_float(r))
             let want = new_float(math::sqrt(r))
             if got.cmp(want) != 0 {
-                t.common.fatalf("Sqrt(%g) =\n got %g;\nwant %g", r, got, want)
+                t.fatalf("Sqrt(%g) =\n got %g;\nwant %g", r, got, want)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_float_sqrt math/big.TestFloatSqrt
 export function test_float_sqrt(mutable t: &testing::T) {
     for test in [
         struct { x: string, want: string } { x: "0.03125", want: "0.17677669529663688110021109052621225982120898442211850914708496724884155980776337985629844179095519659187673077886403712811560450698134215158051518713749197892665283324093819909447499381264409775757143376369499645074628431682460775184106467733011114982619404115381053858929018135497032545349940642599871090667456829147610370507757690729404938184321879" },
@@ -53,7 +56,7 @@ export function test_float_sqrt(mutable t: &testing::T) {
             let mutable want = (&FloatValue {}).set_prec(prec)
             want.parse(test.want, 10)
             if got.cmp(want) != 0 {
-                t.common.errorf("prec = %d, Sqrt(%v) =\ngot  %g;\nwant %g", prec, test.x, got, want)
+                t.errorf("prec = %d, Sqrt(%v) =\ngot  %g;\nwant %g", prec, test.x, got, want)
             }
             let sq = (&FloatValue {}).set_prec(prec + 32).mul(got, got)
             let mutable diff = (&FloatValue {}).sub(sq, x)
@@ -61,21 +64,23 @@ export function test_float_sqrt(mutable t: &testing::T) {
             let one = (&FloatValue {}).set_prec(prec).set_int64(1)
             let max_err = (&FloatValue {}).mul((&FloatValue {}).set_mant_exp(one, -(prec as integer) + 1), got)
             if err.cmp(max_err) >= 0 {
-                t.common.errorf("prec = %d, Sqrt(%v) =\ngot err  %g;\nwant maxErr %g", prec, test.x, err, max_err)
+                t.errorf("prec = %d, Sqrt(%v) =\ngot err  %g;\nwant maxErr %g", prec, test.x, err, max_err)
             }
         }
     }
 }
 
+//go:linkname test_float_sqrt_special math/big.TestFloatSqrtSpecial
 export function test_float_sqrt_special(mutable t: &testing::T) {
     for test in [struct { x: &FloatValue, want: &FloatValue } { x: new_float(+0), want: new_float(+0) }, struct { x: &FloatValue, want: &FloatValue } { x: new_float(-0), want: new_float(-0) }, struct { x: &FloatValue, want: &FloatValue } { x: new_float(math::inf(+1)), want: new_float(math::inf(+1)) }] {
         let got = (&FloatValue {}).sqrt(test.x)
         if got.neg_field != test.want.neg_field or got.form != test.want.form {
-            t.common.errorf("Sqrt(%v) = %v (neg: %v); want %v (neg: %v)", test.x, got, got.neg_field, test.want, test.want.neg_field)
+            t.errorf("Sqrt(%v) = %v (neg: %v); want %v (neg: %v)", test.x, got, got.neg_field, test.want, test.want.neg_field)
         }
     }
 }
 
+//go:linkname benchmark_float_sqrt math/big.BenchmarkFloatSqrt
 export function benchmark_float_sqrt(mutable b: &testing::B) {
     for prec in [64, 128, 256, 1e3, 1e4, 1e5, 1e6] {
         let x = new_float(2)

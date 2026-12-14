@@ -46,13 +46,13 @@ function (mutable f: &ElfFile).symbols() -> ([Sym], Error) {
                 }
                 let sect = f.elf.sections[i]
                 when sect.section_header.flags & (elf::SHF_WRITE | elf::SHF_ALLOC | elf::SHF_EXECINSTR) is {
-                    elf::SHF_ALLOC | elf::SHF_EXECINSTR => {
+                    (elf::SHF_ALLOC | elf::SHF_EXECINSTR) => {
                         sym.code = 'T'
                     }
                     elf::SHF_ALLOC => {
                         sym.code = 'R'
                     }
-                    elf::SHF_ALLOC | elf::SHF_WRITE => {
+                    (elf::SHF_ALLOC | elf::SHF_WRITE) => {
                         if sect.section_header.type == elf::SHT_NOBITS {
                             sym.code = 'B'
                         } else {

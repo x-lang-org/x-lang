@@ -45,7 +45,7 @@ export interface Value {
     function kind() -> Kind
     function string() -> string
     function exact_string() -> string
-    function implements_value()
+    private function implements_value()
 }
 
 // Maximum supported mantissa precision.
@@ -454,7 +454,7 @@ export function make_string(s: string) -> Value {
     return &StringVal { s: s }
 }
 
-let mutable empty_string = StringVal {}
+let mutable empty_string: StringVal
 
 // make_int64 returns the `INT` value for x.
 export function make_int64(x: int64) -> Value {
@@ -558,15 +558,18 @@ export function make_from_literal(lit: string, tok: token::Token, zero: uint) ->
 // bool_val returns the Go boolean value of x, which must be a `BOOL` or an `UNKNOWN`.
 // If x is `UNKNOWN`, the result is false.
 export function bool_val(x: Value) -> boolean {
-    when x is {
-        BoolVal as x => {
-            return x as boolean
-        }
-        UnknownVal => {
-            return false
-        }
-        _ => {
-            panic(fmt::sprintf("%v not a Bool", x))
+    {
+        let x = x
+        when x is {
+            BoolVal as x => {
+                return x as boolean
+            }
+            UnknownVal => {
+                return false
+            }
+            _ => {
+                panic(fmt::sprintf("%v not a Bool", x))
+            }
         }
     }
 }
@@ -574,15 +577,18 @@ export function bool_val(x: Value) -> boolean {
 // string_val returns the Go string value of x, which must be a `STRING` or an `UNKNOWN`.
 // If x is `UNKNOWN`, the result is "".
 export function string_val(x: Value) -> string {
-    when x is {
-        &StringVal as x => {
-            return x.string_inner()
-        }
-        UnknownVal => {
-            return ""
-        }
-        _ => {
-            panic(fmt::sprintf("%v not a String", x))
+    {
+        let x = x
+        when x is {
+            &StringVal as x => {
+                return x.string_inner()
+            }
+            UnknownVal => {
+                return ""
+            }
+            _ => {
+                panic(fmt::sprintf("%v not a String", x))
+            }
         }
     }
 }
@@ -591,18 +597,21 @@ export function string_val(x: Value) -> string {
 // x must be an `INT` or an `UNKNOWN`. If the result is not exact, its value is undefined.
 // If x is `UNKNOWN`, the result is (0, false).
 export function int64_val(x: Value) -> (int64, boolean) {
-    when x is {
-        Int64Val as x => {
-            return (x as int64, true)
-        }
-        IntVal as x => {
-            return (x.val.int64(), false)
-        }
-        UnknownVal => {
-            return (0, false)
-        }
-        _ => {
-            panic(fmt::sprintf("%v not an Int", x))
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                return (x as int64, true)
+            }
+            IntVal as x => {
+                return (x.val.int64(), false)
+            }
+            UnknownVal => {
+                return (0, false)
+            }
+            _ => {
+                panic(fmt::sprintf("%v not an Int", x))
+            }
         }
     }
 }
@@ -611,45 +620,51 @@ export function int64_val(x: Value) -> (int64, boolean) {
 // x must be an `INT` or an `UNKNOWN`. If the result is not exact, its value is undefined.
 // If x is `UNKNOWN`, the result is (0, false).
 export function uint64_val(x: Value) -> (uint64, boolean) {
-    when x is {
-        Int64Val as x => {
-            return (x as uint64, x >= 0)
-        }
-        IntVal as x => {
-            return (x.val.uint64(), x.val.is_uint64())
-        }
-        UnknownVal => {
-            return (0, false)
-        }
-        _ => {
-            panic(fmt::sprintf("%v not an Int", x))
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                return (x as uint64, x >= 0)
+            }
+            IntVal as x => {
+                return (x.val.uint64(), x.val.is_uint64())
+            }
+            UnknownVal => {
+                return (0, false)
+            }
+            _ => {
+                panic(fmt::sprintf("%v not an Int", x))
+            }
         }
     }
 }
 
 // float32_val is like `float64_val` but for float32 instead of float64.
 export function float32_val(x: Value) -> (float32, boolean) {
-    when x is {
-        Int64Val as x => {
-            let f = x as float32
-            return (f, f as Int64Val == x)
-        }
-        IntVal as x => {
-            let (f, acc) = new_float().set_int(x.val).float32()
-            return (f, acc == big::EXACT)
-        }
-        RatVal as x => {
-            return x.val.float32()
-        }
-        FloatVal as x => {
-            let (f, acc) = x.val.float32()
-            return (f, acc == big::EXACT)
-        }
-        UnknownVal => {
-            return (0, false)
-        }
-        _ => {
-            panic(fmt::sprintf("%v not a Float", x))
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                let f = x as float32
+                return (f, f as Int64Val == x)
+            }
+            IntVal as x => {
+                let (f, acc) = new_float().set_int(x.val).float32()
+                return (f, acc == big::EXACT)
+            }
+            RatVal as x => {
+                return x.val.float32()
+            }
+            FloatVal as x => {
+                let (f, acc) = x.val.float32()
+                return (f, acc == big::EXACT)
+            }
+            UnknownVal => {
+                return (0, false)
+            }
+            _ => {
+                panic(fmt::sprintf("%v not a Float", x))
+            }
         }
     }
 }
@@ -660,27 +675,30 @@ export function float32_val(x: Value) -> (float32, boolean) {
 // matches the sign of x, even for 0.
 // If x is `UNKNOWN`, the result is (0, false).
 export function float64_val(x: Value) -> (float, boolean) {
-    when x is {
-        Int64Val as x => {
-            let f = x as int64 as float
-            return (f, f as Int64Val == x)
-        }
-        IntVal as x => {
-            let (f, acc) = new_float().set_int(x.val).float64()
-            return (f, acc == big::EXACT)
-        }
-        RatVal as x => {
-            return x.val.float64()
-        }
-        FloatVal as x => {
-            let (f, acc) = x.val.float64()
-            return (f, acc == big::EXACT)
-        }
-        UnknownVal => {
-            return (0, false)
-        }
-        _ => {
-            panic(fmt::sprintf("%v not a Float", x))
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                let f = x as int64 as float
+                return (f, f as Int64Val == x)
+            }
+            IntVal as x => {
+                let (f, acc) = new_float().set_int(x.val).float64()
+                return (f, acc == big::EXACT)
+            }
+            RatVal as x => {
+                return x.val.float64()
+            }
+            FloatVal as x => {
+                let (f, acc) = x.val.float64()
+                return (f, acc == big::EXACT)
+            }
+            UnknownVal => {
+                return (0, false)
+            }
+            _ => {
+                panic(fmt::sprintf("%v not a Float", x))
+            }
         }
     }
 }
@@ -725,15 +743,18 @@ export function val(x: Value) -> any {
 // If x is `UNKNOWN`, the result is 0.
 // In all other cases, the function panics.
 export function string_len(x: Value) -> int64 {
-    when x is {
-        &StringVal as x => {
-            return x.len()
-        }
-        UnknownVal => {
-            return 0
-        }
-        _ => {
-            panic(fmt::sprintf("%v not a String", x))
+    {
+        let x = x
+        when x is {
+            &StringVal as x => {
+                return x.len()
+            }
+            UnknownVal => {
+                return 0
+            }
+            _ => {
+                panic(fmt::sprintf("%v not a String", x))
+            }
         }
     }
 }
@@ -788,22 +809,25 @@ export function make(x: any) -> Value {
 // the absolute value x in binary representation; x must be an `INT` or an `UNKNOWN`.
 // If x is `UNKNOWN`, the result is 0.
 export function bit_len(x: Value) -> integer {
-    when x is {
-        Int64Val as x => {
-            let mutable u = x as uint64
-            if x < 0 {
-                u = (-x) as uint64
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                let mutable u = x as uint64
+                if x < 0 {
+                    u = (-x) as uint64
+                }
+                return 64 - bits::leading_zeros64(u)
             }
-            return 64 - bits::leading_zeros64(u)
-        }
-        IntVal as x => {
-            return x.val.bit_len()
-        }
-        UnknownVal => {
-            return 0
-        }
-        _ => {
-            panic(fmt::sprintf("%v not an Int", x))
+            IntVal as x => {
+                return x.val.bit_len()
+            }
+            UnknownVal => {
+                return 0
+            }
+            _ => {
+                panic(fmt::sprintf("%v not an Int", x))
+            }
         }
     }
 }
@@ -812,35 +836,38 @@ export function bit_len(x: Value) -> integer {
 // x must be numeric or `UNKNOWN`. For complex values x, the sign is 0 if x == 0,
 // otherwise it is != 0. If x is `UNKNOWN`, the result is 1.
 export function sign(x: Value) -> integer {
-    when x is {
-        Int64Val as x => {
-            when {
-                x < 0 => {
-                    return -1
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                when {
+                    x < 0 => {
+                        return -1
+                    }
+                    x > 0 => {
+                        return 1
+                    }
                 }
-                x > 0 => {
-                    return 1
-                }
+                return 0
             }
-            return 0
-        }
-        IntVal as x => {
-            return x.val.sign()
-        }
-        RatVal as x => {
-            return x.val.sign()
-        }
-        FloatVal as x => {
-            return x.val.sign()
-        }
-        ComplexVal as x => {
-            return sign(x.re) | sign(x.im)
-        }
-        UnknownVal => {
-            return 1
-        }
-        _ => {
-            panic(fmt::sprintf("%v not numeric", x))
+            IntVal as x => {
+                return x.val.sign()
+            }
+            RatVal as x => {
+                return x.val.sign()
+            }
+            FloatVal as x => {
+                return x.val.sign()
+            }
+            ComplexVal as x => {
+                return sign(x.re) | sign(x.im)
+            }
+            UnknownVal => {
+                return 1
+            }
+            _ => {
+                panic(fmt::sprintf("%v not numeric", x))
+            }
         }
     }
 }
@@ -856,15 +883,18 @@ const WORD_SIZE = 1 << LOG
 // endian binary representation; x must be an `INT`.
 export function bytes(x: Value) -> [byte] {
     let mutable t = IntVal {}
-    when x is {
-        Int64Val as x => {
-            t = i64toi(x)
-        }
-        IntVal as x => {
-            t = x
-        }
-        _ => {
-            panic(fmt::sprintf("%v not an Int", x))
+    {
+        let x = x
+        when x is {
+            Int64Val as x => {
+                t = i64toi(x)
+            }
+            IntVal as x => {
+                t = x
+            }
+            _ => {
+                panic(fmt::sprintf("%v not an Int", x))
+            }
         }
     }
     let words = t.val.bits()
@@ -921,24 +951,27 @@ export function make_from_bytes(bytes: [byte]) -> Value {
 // fraction, the result is `UNKNOWN`. Otherwise the result is an `INT`
 // with the same sign as x.
 export function num(x: Value) -> Value {
-    when x is {
-        Int64Val | IntVal as x => {
-            return x
-        }
-        RatVal as x => {
-            return make_int(x.val.num())
-        }
-        FloatVal as x => {
-            if small_float(x.val) {
-                let (mutable r, _) = x.val.rat(nil)
-                return make_int(r.num())
+    {
+        let x = x
+        when x is {
+            Int64Val | IntVal as x => {
+                return x
             }
-        }
-        UnknownVal => {
-            break
-        }
-        _ => {
-            panic(fmt::sprintf("%v not Int or Float", x))
+            RatVal as x => {
+                return make_int(x.val.num())
+            }
+            FloatVal as x => {
+                if small_float(x.val) {
+                    let (mutable r, _) = x.val.rat(nil)
+                    return make_int(r.num())
+                }
+            }
+            UnknownVal => {
+                break
+            }
+            _ => {
+                panic(fmt::sprintf("%v not Int or Float", x))
+            }
         }
     }
     return UnknownVal {}
@@ -948,24 +981,27 @@ export function num(x: Value) -> Value {
 // If x is `UNKNOWN`, or if it is too large or small to represent as a
 // fraction, the result is `UNKNOWN`. Otherwise the result is an `INT` >= 1.
 export function denom(x: Value) -> Value {
-    when x is {
-        Int64Val | IntVal => {
-            return 1 as Int64Val
-        }
-        RatVal as x => {
-            return make_int(x.val.denom())
-        }
-        FloatVal as x => {
-            if small_float(x.val) {
-                let (mutable r, _) = x.val.rat(nil)
-                return make_int(r.denom())
+    {
+        let x = x
+        when x is {
+            Int64Val | IntVal => {
+                return 1 as Int64Val
             }
-        }
-        UnknownVal => {
-            break
-        }
-        _ => {
-            panic(fmt::sprintf("%v not Int or Float", x))
+            RatVal as x => {
+                return make_int(x.val.denom())
+            }
+            FloatVal as x => {
+                if small_float(x.val) {
+                    let (mutable r, _) = x.val.rat(nil)
+                    return make_int(r.denom())
+                }
+            }
+            UnknownVal => {
+                break
+            }
+            _ => {
+                panic(fmt::sprintf("%v not Int or Float", x))
+            }
         }
     }
     return UnknownVal {}
@@ -991,15 +1027,18 @@ export function make_imag(x: Value) -> Value {
 // real returns the real part of x, which must be a numeric or unknown value.
 // If x is `UNKNOWN`, the result is `UNKNOWN`.
 export function real(x: Value) -> Value {
-    when x is {
-        UnknownVal | Int64Val | IntVal | RatVal | FloatVal as x => {
-            return x
-        }
-        ComplexVal as x => {
-            return x.re
-        }
-        _ => {
-            panic(fmt::sprintf("%v not numeric", x))
+    {
+        let x = x
+        when x is {
+            UnknownVal | Int64Val | IntVal | RatVal | FloatVal as x => {
+                return x
+            }
+            ComplexVal as x => {
+                return x.re
+            }
+            _ => {
+                panic(fmt::sprintf("%v not numeric", x))
+            }
         }
     }
 }
@@ -1007,18 +1046,21 @@ export function real(x: Value) -> Value {
 // imag returns the imaginary part of x, which must be a numeric or unknown value.
 // If x is `UNKNOWN`, the result is `UNKNOWN`.
 export function imag(x: Value) -> Value {
-    when x is {
-        UnknownVal as x => {
-            return x
-        }
-        Int64Val | IntVal | RatVal | FloatVal => {
-            return 0 as Int64Val
-        }
-        ComplexVal as x => {
-            return x.im
-        }
-        _ => {
-            panic(fmt::sprintf("%v not numeric", x))
+    {
+        let x = x
+        when x is {
+            UnknownVal as x => {
+                return x
+            }
+            Int64Val | IntVal | RatVal | FloatVal => {
+                return 0 as Int64Val
+            }
+            ComplexVal as x => {
+                return x.im
+            }
+            _ => {
+                panic(fmt::sprintf("%v not numeric", x))
+            }
         }
     }
 }

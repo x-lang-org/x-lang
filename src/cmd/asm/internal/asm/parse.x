@@ -74,7 +74,7 @@ export function new_parser(ctxt: &obj::Link, ar: &arch::Arch, lexer: lex::TokenR
 
 // panic_on_error is enabled when testing to abort execution on the first error
 // and turn it into a recoverable panic.
-let mutable panic_on_error: boolean = false
+let mutable panic_on_error: boolean
 
 function (mutable p: &Parser).errorf(mutable format: string, mutable args: [any]...) {
     if panic_on_error {

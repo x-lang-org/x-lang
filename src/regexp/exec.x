@@ -391,7 +391,7 @@ struct OnePassMachine {
     matchcap: [integer],
 }
 
-let mutable one_pass_pool = sync::Pool {}
+let mutable one_pass_pool: sync::Pool
 
 function new_one_pass_machine() -> &OnePassMachine {
     let (mutable m, ok) = try_as<&OnePassMachine>(one_pass_pool.get())
@@ -559,4 +559,4 @@ function (mutable re: &Regexp).find_inner(r: io::RuneReader, b: [byte], s: strin
 
 // array_no_ints is returned by find match if nil dstCap is passed
 // to it with ncap=0.
-let mutable array_no_ints: [integer; 0] = ([integer; 0])::zero()
+let mutable array_no_ints: [integer; 0]

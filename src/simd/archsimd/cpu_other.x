@@ -7,10 +7,12 @@
 module archsimd
 
 import internal.cpu
+import unsafe as _
 
 export struct ARM64Features {}
 
-export let mutable arm64 = ARM64Features {}
+//go:linkname arm64 simd/archsimd.ARM64
+export let mutable arm64: ARM64Features
 
 // ARM64Features.pmull returns whether the CPU supports the PMULL feature.
 // PMULL is defined on all GOARCHes, but will only return true on

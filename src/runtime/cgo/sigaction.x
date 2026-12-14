@@ -10,7 +10,7 @@ import unsafe as _
 
 //go:cgo_import_static x_cgo_sigaction
 //go:linkname x_cgo_sigaction x_cgo_sigaction
-//go:linkname _cgo_sigaction _cgo_sigaction
-let mutable x_cgo_sigaction: byte = 0
+//go:linkname cgo_sigaction _cgo_sigaction
+let mutable x_cgo_sigaction: byte
 
 let cgo_sigaction = &x_cgo_sigaction

@@ -7,6 +7,7 @@ module runtime_test
 
 import runtime
 import testing
+import unsafe as _
 
 export interface I1 {
     function method1()
@@ -71,26 +72,27 @@ export function (Tstr).method1() {
 export function (Tslice).method1() {
 }
 
-let mutable e: any = nil
+let mutable e: any
 
-let mutable e_: any = nil
+let mutable e_: any
 
-let mutable i1: I1 = nil
+let mutable i1: I1
 
-let mutable i2: I2 = nil
+let mutable i2: I2
 
-let mutable ts: TS = 0
+let mutable ts: TS
 
-let mutable tm: TM = 0
+let mutable tm: TM
 
-let mutable tl: TL = TL::zero()
+let mutable tl: TL
 
-let mutable ok: boolean = false
+let mutable ok: boolean
 
+//go:linkname test_cmp_iface_concrete_alloc runtime.TestCmpIfaceConcreteAlloc
 // Issue 9370
 export function test_cmp_iface_concrete_alloc(mutable t: &testing::T) {
     if runtime::COMPILER != "gc" {
-        t.common.skip("skipping on non-gc compiler")
+        t.skip("skipping on non-gc compiler")
     }
     let n = testing::allocs_per_run(100, function() {
         _ = e == ts
@@ -98,10 +100,11 @@ export function test_cmp_iface_concrete_alloc(mutable t: &testing::T) {
         _ = e == 1
     })
     if n > 0 {
-        t.common.fatalf("iface cmp allocs=%v; want 0", n)
+        t.fatalf("iface cmp allocs=%v; want 0", n)
     }
 }
 
+//go:linkname benchmark_eq_eface_concrete runtime.BenchmarkEqEfaceConcrete
 export function benchmark_eq_eface_concrete(b: &testing::B) {
     {
         let mutable i = 0
@@ -112,6 +115,7 @@ export function benchmark_eq_eface_concrete(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_eq_iface_concrete runtime.BenchmarkEqIfaceConcrete
 export function benchmark_eq_iface_concrete(b: &testing::B) {
     {
         let mutable i = 0
@@ -122,6 +126,7 @@ export function benchmark_eq_iface_concrete(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_ne_eface_concrete runtime.BenchmarkNeEfaceConcrete
 export function benchmark_ne_eface_concrete(b: &testing::B) {
     {
         let mutable i = 0
@@ -132,6 +137,7 @@ export function benchmark_ne_eface_concrete(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_ne_iface_concrete runtime.BenchmarkNeIfaceConcrete
 export function benchmark_ne_iface_concrete(b: &testing::B) {
     {
         let mutable i = 0
@@ -142,6 +148,7 @@ export function benchmark_ne_iface_concrete(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_t2_e_byte_sized runtime.BenchmarkConvT2EByteSized
 export function benchmark_conv_t2_e_byte_sized(mutable b: &testing::B) {
     b.run("bool", function(b: &testing::B) {
         {
@@ -163,6 +170,7 @@ export function benchmark_conv_t2_e_byte_sized(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_conv_t2_e_small runtime.BenchmarkConvT2ESmall
 export function benchmark_conv_t2_e_small(b: &testing::B) {
     {
         let mutable i = 0
@@ -173,6 +181,7 @@ export function benchmark_conv_t2_e_small(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_t2_e_uintptr runtime.BenchmarkConvT2EUintptr
 export function benchmark_conv_t2_e_uintptr(b: &testing::B) {
     {
         let mutable i = 0
@@ -183,6 +192,7 @@ export function benchmark_conv_t2_e_uintptr(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_t2_e_large runtime.BenchmarkConvT2ELarge
 export function benchmark_conv_t2_e_large(b: &testing::B) {
     {
         let mutable i = 0
@@ -193,6 +203,7 @@ export function benchmark_conv_t2_e_large(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_t2_i_small runtime.BenchmarkConvT2ISmall
 export function benchmark_conv_t2_i_small(b: &testing::B) {
     {
         let mutable i = 0
@@ -203,6 +214,7 @@ export function benchmark_conv_t2_i_small(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_t2_i_uintptr runtime.BenchmarkConvT2IUintptr
 export function benchmark_conv_t2_i_uintptr(b: &testing::B) {
     {
         let mutable i = 0
@@ -213,6 +225,7 @@ export function benchmark_conv_t2_i_uintptr(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_t2_i_large runtime.BenchmarkConvT2ILarge
 export function benchmark_conv_t2_i_large(b: &testing::B) {
     {
         let mutable i = 0
@@ -223,6 +236,7 @@ export function benchmark_conv_t2_i_large(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_i2_e runtime.BenchmarkConvI2E
 export function benchmark_conv_i2_e(b: &testing::B) {
     i2 = tm
     {
@@ -234,6 +248,7 @@ export function benchmark_conv_i2_e(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_conv_i2_i runtime.BenchmarkConvI2I
 export function benchmark_conv_i2_i(b: &testing::B) {
     i2 = tm
     {
@@ -245,6 +260,7 @@ export function benchmark_conv_i2_i(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_t runtime.BenchmarkAssertE2T
 export function benchmark_assert_e2_t(b: &testing::B) {
     e = tm
     {
@@ -256,6 +272,7 @@ export function benchmark_assert_e2_t(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_t_large runtime.BenchmarkAssertE2TLarge
 export function benchmark_assert_e2_t_large(b: &testing::B) {
     e = tl
     {
@@ -267,6 +284,7 @@ export function benchmark_assert_e2_t_large(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_i runtime.BenchmarkAssertE2I
 export function benchmark_assert_e2_i(b: &testing::B) {
     e = tm
     {
@@ -278,6 +296,7 @@ export function benchmark_assert_e2_i(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_i2_t runtime.BenchmarkAssertI2T
 export function benchmark_assert_i2_t(b: &testing::B) {
     i1 = tm
     {
@@ -289,6 +308,7 @@ export function benchmark_assert_i2_t(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_i2_i runtime.BenchmarkAssertI2I
 export function benchmark_assert_i2_i(b: &testing::B) {
     i1 = tm
     {
@@ -300,6 +320,7 @@ export function benchmark_assert_i2_i(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_i2_e runtime.BenchmarkAssertI2E
 export function benchmark_assert_i2_e(b: &testing::B) {
     i1 = tm
     {
@@ -311,6 +332,7 @@ export function benchmark_assert_i2_e(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_e runtime.BenchmarkAssertE2E
 export function benchmark_assert_e2_e(b: &testing::B) {
     e = tm
     {
@@ -322,6 +344,7 @@ export function benchmark_assert_e2_e(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_t2 runtime.BenchmarkAssertE2T2
 export function benchmark_assert_e2_t2(b: &testing::B) {
     e = tm
     {
@@ -333,6 +356,7 @@ export function benchmark_assert_e2_t2(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_t2_blank runtime.BenchmarkAssertE2T2Blank
 export function benchmark_assert_e2_t2_blank(b: &testing::B) {
     e = tm
     {
@@ -344,6 +368,7 @@ export function benchmark_assert_e2_t2_blank(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_i2_e2 runtime.BenchmarkAssertI2E2
 export function benchmark_assert_i2_e2(b: &testing::B) {
     i1 = tm
     {
@@ -355,6 +380,7 @@ export function benchmark_assert_i2_e2(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_i2_e2_blank runtime.BenchmarkAssertI2E2Blank
 export function benchmark_assert_i2_e2_blank(b: &testing::B) {
     i1 = tm
     {
@@ -366,6 +392,7 @@ export function benchmark_assert_i2_e2_blank(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_e2 runtime.BenchmarkAssertE2E2
 export function benchmark_assert_e2_e2(b: &testing::B) {
     e = tm
     {
@@ -377,6 +404,7 @@ export function benchmark_assert_e2_e2(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_assert_e2_e2_blank runtime.BenchmarkAssertE2E2Blank
 export function benchmark_assert_e2_e2_blank(b: &testing::B) {
     e = tm
     {
@@ -388,44 +416,47 @@ export function benchmark_assert_e2_e2_blank(b: &testing::B) {
     }
 }
 
+//go:linkname test_non_escaping_conv_t2_e runtime.TestNonEscapingConvT2E
 export function test_non_escaping_conv_t2_e(mutable t: &testing::T) {
     let mutable m = ({any: boolean})::new()
     m[42] = true
     if not m[42] {
-        t.common.fatalf("42 is not present in the map")
+        t.fatalf("42 is not present in the map")
     }
     if m[0] {
-        t.common.fatalf("0 is present in the map")
+        t.fatalf("0 is present in the map")
     }
     let n = testing::allocs_per_run(1000, function() {
         if m[0] {
-            t.common.fatalf("0 is present in the map")
+            t.fatalf("0 is present in the map")
         }
     })
     if n != 0 {
-        t.common.fatalf("want 0 allocs, got %v", n)
+        t.fatalf("want 0 allocs, got %v", n)
     }
 }
 
+//go:linkname test_non_escaping_conv_t2_i runtime.TestNonEscapingConvT2I
 export function test_non_escaping_conv_t2_i(mutable t: &testing::T) {
     let mutable m = ({I1: boolean})::new()
     m[42 as TM] = true
     if not m[42 as TM] {
-        t.common.fatalf("42 is not present in the map")
+        t.fatalf("42 is not present in the map")
     }
     if m[0 as TM] {
-        t.common.fatalf("0 is present in the map")
+        t.fatalf("0 is present in the map")
     }
     let n = testing::allocs_per_run(1000, function() {
         if m[0 as TM] {
-            t.common.fatalf("0 is present in the map")
+            t.fatalf("0 is present in the map")
         }
     })
     if n != 0 {
-        t.common.fatalf("want 0 allocs, got %v", n)
+        t.fatalf("want 0 allocs, got %v", n)
     }
 }
 
+//go:linkname test_zero_conv_t2x runtime.TestZeroConvT2x
 export function test_zero_conv_t2x(mutable t: &testing::T) {
     let tests: [struct { name: string, fn: () -> unit }] = [struct { name: string, fn: () -> unit } { name: "E8", fn: function() {
         e = eight8
@@ -460,7 +491,7 @@ export function test_zero_conv_t2x(mutable t: &testing::T) {
         t.run(test.name, function(mutable t: &testing::T) {
             let n = testing::allocs_per_run(1000, test.fn)
             if n != 0 {
-                t.common.errorf("want zero allocs, got %v", n)
+                t.errorf("want zero allocs, got %v", n)
             }
         })
     }
@@ -468,12 +499,14 @@ export function test_zero_conv_t2x(mutable t: &testing::T) {
 
 let eight8: uint8 = 8
 
+//go:linkname eight8_i runtime.eight8I
 let eight8_i: T8 = 8
 
 let yes: boolean = true
 
 let zero16: uint16 = 0
 
+//go:linkname zero16_i runtime.zero16I
 let zero16_i: T16 = 0
 
 let one16: uint16 = 1
@@ -482,6 +515,7 @@ let thousand16: uint16 = 1000
 
 let zero32: uint32 = 0
 
+//go:linkname zero32_i runtime.zero32I
 let zero32_i: T32 = 0
 
 let one32: uint32 = 1
@@ -490,6 +524,7 @@ let thousand32: uint32 = 1000
 
 let zero64: uint64 = 0
 
+//go:linkname zero64_i runtime.zero64I
 let zero64_i: T64 = 0
 
 let one64: uint64 = 1
@@ -498,39 +533,23 @@ let thousand64: uint64 = 1000
 
 let zerostr: string = ""
 
+//go:linkname zerostr_i runtime.zerostrI
 let zerostr_i: Tstr = ""
 
 let nzstr: string = "abc"
 
 let zeroslice: [byte] = nil
 
+//go:linkname zeroslice_i runtime.zerosliceI
 let zeroslice_i: Tslice = nil
 
 let nzslice: [byte] = "abc" as [byte]
 
-let mutable zerobig: [byte; 512] = ([byte; 512])::zero()
+let mutable zerobig: [byte; 512]
 
-let nzbig: [byte; 512] = [
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 1
-]
+let nzbig: [byte; 512] = ([byte; 512]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }
 
+//go:linkname benchmark_conv_t2_ezero runtime.BenchmarkConvT2Ezero
 export function benchmark_conv_t2_ezero(mutable b: &testing::B) {
     b.run("zero", function(mutable b: &testing::B) {
         b.run("16", function(b: &testing::B) {

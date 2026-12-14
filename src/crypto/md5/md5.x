@@ -15,6 +15,7 @@ import crypto.internal.fips140only
 import errors
 import hash
 import internal.byteorder
+import unsafe as _
 
 function init() {
     crypto::register_hash(crypto::MD5, new)
@@ -43,7 +44,7 @@ const INIT3 = 0x10325476
 // Digest represents the partial evaluation of a checksum.
 struct Digest {
     s: [uint32; 4],
-    x: [byte; 64],
+    x: [byte; BLOCK_SIZE],
     nx: integer,
     len: uint64,
 }
@@ -95,10 +96,12 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
+//go:linkname consume_uint64 crypto/md5.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b[0..<8]))
 }
 
+//go:linkname consume_uint32 crypto/md5.consumeUint32
 function consume_uint32(b: [byte]) -> ([byte], uint32) {
     return (b[4..], byteorder::be_uint32(b[0..<4]))
 }
@@ -108,6 +111,7 @@ export function (d: &Digest).clone() -> (hash::Cloner, Error) {
     return (&r, nil)
 }
 
+//go:linkname new crypto/md5.New
 // new returns a new `hash::Hash` computing the MD5 checksum. The Hash
 // also implements [encoding.BinaryMarshaler], [encoding.BinaryAppender] and
 // [encoding.BinaryUnmarshaler] to marshal and unmarshal the internal
@@ -173,18 +177,18 @@ export function (d: &Digest).sum(in: [byte]) -> [byte] {
     return in.extend(hash[..])
 }
 
-function (mutable d: &Digest).check_sum() -> [byte; 16] {
+function (mutable d: &Digest).check_sum() -> [byte; SIZE] {
     if fips140only::enforced() {
         panic("crypto/md5: use of MD5 is not allowed in FIPS 140-only mode")
     }
-    let tmp: [byte; 72] = [0x80]
+    let tmp = ([byte; 1 + 63 + 8]) { 0x80 }
     let pad = (55 - d.len) % 64
     byteorder::le_put_uint64(tmp[1 + pad..], d.len << 3)
     d.write(tmp[..<1 + pad + 8])
     if d.nx != 0 {
         panic("d.nx != 0")
     }
-    let digest: [byte; 16] = ([byte; 16])::zero()
+    let digest: [byte; SIZE] = ([byte; 16])::zero()
     byteorder::le_put_uint32(digest[0..], d.s[0])
     byteorder::le_put_uint32(digest[4..], d.s[1])
     byteorder::le_put_uint32(digest[8..], d.s[2])
@@ -192,8 +196,9 @@ function (mutable d: &Digest).check_sum() -> [byte; 16] {
     return digest
 }
 
+//go:linkname sum crypto/md5.Sum
 // sum returns the MD5 checksum of the data.
-export function sum(data: [byte]) -> [byte; 16] {
+export function sum(data: [byte]) -> [byte; SIZE] {
     let mutable d = Digest {}
     d.reset()
     d.write(data)

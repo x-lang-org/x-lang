@@ -15,13 +15,13 @@ import cmd.internal.par
 // tool returns the path to the named builtin tool (for example, "vet").
 // If the tool cannot be found, Tool exits the process.
 export function tool(tool_name: string) -> string {
-    let (tool_path, err) = tool_path(tool_name)
+    let (tool_path_1, err) = tool_path(tool_name)
     if err != nil and cfg::build_toolexec.length() == 0 {
         fmt::fprintf(os::stderr, "go: no such tool %q\n", tool_name)
         set_exit_status(2)
         exit()
     }
-    return tool_path
+    return tool_path_1
 }
 
 // tool_path returns the path at which we expect to find the named tool
@@ -54,4 +54,4 @@ export function valid_tool_name(tool_name: string) -> boolean {
     return true
 }
 
-let mutable tool_stat_cache = par::Cache<string, Error> {}
+let mutable tool_stat_cache: par::Cache<string, Error>

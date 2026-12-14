@@ -29,7 +29,7 @@ export function test_split_pre_master_secret(mutable t: &testing::T) {
         let s1 = hex::encode_to_string(out1)
         let s2 = hex::encode_to_string(out2)
         if s1 != test.out1 or s2 != test.out2 {
-            t.common.errorf("#%d: got: (%s, %s) want: (%s, %s)", i, s1, s2, test.out1, test.out2)
+            t.errorf("#%d: got: (%s, %s) want: (%s, %s)", i, s1, s2, test.out1, test.out2)
         }
     }
 }
@@ -60,7 +60,7 @@ export function test_keys_from_pre_master_secret(mutable t: &testing::T) {
         {
             let s = hex::encode_to_string(master_secret)
             if s != test.master_secret {
-                t.common.errorf("#%d: bad master secret %s, want %s", i, s, test.master_secret)
+                t.errorf("#%d: bad master secret %s, want %s", i, s, test.master_secret)
                 continue
             }
         }
@@ -70,20 +70,20 @@ export function test_keys_from_pre_master_secret(mutable t: &testing::T) {
         let client_key_string = hex::encode_to_string(client_key)
         let server_key_string = hex::encode_to_string(server_key)
         if client_mac_string != test.client_mac or server_mac_string != test.server_mac or client_key_string != test.client_key or server_key_string != test.server_key {
-            t.common.errorf("#%d: got: (%s, %s, %s, %s) want: (%s, %s, %s, %s)", i, client_mac_string, server_mac_string, client_key_string, server_key_string, test.client_mac, test.server_mac, test.client_key, test.server_key)
+            t.errorf("#%d: got: (%s, %s, %s, %s) want: (%s, %s, %s, %s)", i, client_mac_string, server_mac_string, client_key_string, server_key_string, test.client_mac, test.server_mac, test.client_key, test.server_key)
         }
         let ekm = ekm_from_master_secret(test.version, test.suite, master_secret, client_random, server_random)
         let (context_keying_material, mutable err) = ekm("label", "context" as [byte], 32)
         if err != nil {
-            t.common.fatalf("ekmFromMasterSecret failed: %v", err)
+            t.fatalf("ekmFromMasterSecret failed: %v", err)
         }
         let mutable no_context_keying_material: [byte] = nil
         (no_context_keying_material, err) = ekm("label", nil, 32)
         if err != nil {
-            t.common.fatalf("ekmFromMasterSecret failed: %v", err)
+            t.fatalf("ekmFromMasterSecret failed: %v", err)
         }
         if hex::encode_to_string(context_keying_material) != test.context_keying_material or hex::encode_to_string(no_context_keying_material) != test.no_context_keying_material {
-            t.common.errorf("#%d: got keying material: (%s, %s) want: (%s, %s)", i, context_keying_material, no_context_keying_material, test.context_keying_material, test.no_context_keying_material)
+            t.errorf("#%d: got keying material: (%s, %s) want: (%s, %s)", i, context_keying_material, no_context_keying_material, test.context_keying_material, test.no_context_keying_material)
         }
     }
 }

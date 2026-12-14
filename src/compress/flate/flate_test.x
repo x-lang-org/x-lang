@@ -23,7 +23,7 @@ export function test_issue5915(mutable t: &testing::T) {
     ]
     let mutable h = HuffmanDecoder {}
     if h.init(bits) {
-        t.common.fatalf("Given sequence of bits is bad, and should not succeed.")
+        t.fatalf("Given sequence of bits is bad, and should not succeed.")
     }
 }
 
@@ -32,7 +32,7 @@ export function test_issue5962(mutable t: &testing::T) {
     let bits = [4, 0, 0, 6, 4, 3, 2, 3, 3, 4, 4, 5, 0, 0, 0, 0, 5, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11]
     let mutable h = HuffmanDecoder {}
     if h.init(bits) {
-        t.common.fatalf("Given sequence of bits is bad, and should not succeed.")
+        t.fatalf("Given sequence of bits is bad, and should not succeed.")
     }
 }
 
@@ -42,23 +42,23 @@ export function test_issue6255(mutable t: &testing::T) {
     let bits2 = [11, 13]
     let mutable h = HuffmanDecoder {}
     if not h.init(bits1) {
-        t.common.fatalf("Given sequence of bits is good and should succeed.")
+        t.fatalf("Given sequence of bits is good and should succeed.")
     }
     if h.init(bits2) {
-        t.common.fatalf("Given sequence of bits is bad and should not succeed.")
+        t.fatalf("Given sequence of bits is bad and should not succeed.")
     }
 }
 
 export function test_invalid_encoding(mutable t: &testing::T) {
     let mutable h = HuffmanDecoder {}
     if not h.init([1]) {
-        t.common.fatal("Failed to initialize Huffman decoder")
+        t.fatal("Failed to initialize Huffman decoder")
     }
     let mutable f = Decompressor {}
     f.r = bytes::new_reader([0xff])
     let (_, err) = f.huff_sym(&h)
     if err == nil {
-        t.common.fatal("Should have rejected invalid bit sequence")
+        t.fatal("Should have rejected invalid bit sequence")
     }
 }
 
@@ -67,10 +67,10 @@ export function test_invalid_bits(mutable t: &testing::T) {
     let incomplete = [1, 2, 4, 4]
     let mutable h = HuffmanDecoder {}
     if h.init(oversubscribed) {
-        t.common.fatal("Should reject oversubscribed bit-length set")
+        t.fatal("Should reject oversubscribed bit-length set")
     }
     if h.init(incomplete) {
-        t.common.fatal("Should reject incomplete bit-length set")
+        t.fatal("Should reject incomplete bit-length set")
     }
 }
 
@@ -108,22 +108,22 @@ export function test_streams(mutable t: &testing::T) {
     for (i, tc) in test_cases {
         let (mutable data, mutable err) = hex::decode_string(tc.stream)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         (data, err) = io::read_all(new_reader(bytes::new_reader(data)))
         if tc.want == "fail" {
             if err == nil {
-                t.common.errorf("#%d (%s): got nil error, want non-nil", i, tc.desc)
+                t.errorf("#%d (%s): got nil error, want non-nil", i, tc.desc)
             }
         } else {
             if err != nil {
-                t.common.errorf("#%d (%s): %v", i, tc.desc, err)
+                t.errorf("#%d (%s): %v", i, tc.desc, err)
                 continue
             }
             {
                 let got = hex::encode_to_string(data)
                 if got != tc.want {
-                    t.common.errorf("#%d (%s):\ngot  %q\nwant %q", i, tc.desc, got, tc.want)
+                    t.errorf("#%d (%s):\ngot  %q\nwant %q", i, tc.desc, got, tc.want)
                 }
             }
         }
@@ -138,7 +138,7 @@ export function test_truncated_streams(mutable t: &testing::T) {
             let r = new_reader(strings::new_reader(DATA[..<i]))
             let (_, err) = io::copy(io::discard, r)
             if err != io::err_unexpected_eof {
-                t.common.errorf("io.Copy(%d) on truncated stream: got %v, want %v", i, err, io::err_unexpected_eof)
+                t.errorf("io.Copy(%d) on truncated stream: got %v, want %v", i, err, io::err_unexpected_eof)
             }
             i += 1
         }
@@ -189,15 +189,15 @@ export function test_reader_early_eof(mutable t: &testing::T) {
                         early_eof = false
                     }
                     if n == 0 and early_eof {
-                        t.common.errorf("On size:%d flush:%v, Read() = (0, io.EOF), want (n, io.EOF)", sz, flush)
+                        t.errorf("On size:%d flush:%v, Read() = (0, io.EOF), want (n, io.EOF)", sz, flush)
                     }
                     if n != 0 and not early_eof {
-                        t.common.errorf("On size:%d flush:%v, Read() = (%d, io.EOF), want (0, io.EOF)", sz, flush, n)
+                        t.errorf("On size:%d flush:%v, Read() = (%d, io.EOF), want (0, io.EOF)", sz, flush, n)
                     }
                     break
                 }
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }

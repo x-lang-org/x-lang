@@ -15,6 +15,7 @@ import syscall
 import testing
 import unsafe
 
+//go:linkname test_getdirentries syscall.TestGetdirentries
 export function test_getdirentries(mutable t: &testing::T) {
     for count in [10, 1000] {
         t.run(fmt::sprintf("n=%d", count), function(t: &testing::T) {
@@ -23,11 +24,12 @@ export function test_getdirentries(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_getdirentries_inner syscall.testGetdirentries
 function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
     if count > 100 and testing::short() and testenv::builder() == "" {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
-    let d = t.common.temp_dir()
+    let d = t.temp_dir()
     let mutable names: [string] = nil
     {
         let mutable i = 0
@@ -39,13 +41,13 @@ function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
     for name in names {
         let err = os::write_file(filepath::join(d, name), "data" as [byte], 0)
         if err != nil {
-            t.common.fatalf("WriteFile: %v", err)
+            t.fatalf("WriteFile: %v", err)
         }
     }
     let mutable names2: [string] = nil
     let (fd, err) = syscall::open(d, syscall::O_RDONLY, 0)
     if err != nil {
-        t.common.fatalf("Open: %v", err)
+        t.fatalf("Open: %v", err)
     }
     defer syscall::close(fd)
     let mutable base: uintptr = 0
@@ -53,7 +55,7 @@ function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
     loop {
         let (n, err) = syscall::getdirentries(fd, buf[..], &base)
         if err != nil {
-            t.common.fatalf("Getdirentries: %v", err)
+            t.fatalf("Getdirentries: %v", err)
         }
         if n == 0 {
             break
@@ -61,7 +63,7 @@ function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
         let mutable data = buf[..<n]
         while data.length() > 0 {
             let mutable dirent = syscall::Dirent {}
-            ((&dirent) as unsafe::Pointer as &[byte; 1048])[..].copy_from(data)
+            ((&dirent) as unsafe::Pointer as &[byte; unsafe::sizeof(dirent)])[..].copy_from(data)
             data = data[dirent.reclen..]
             let mutable name = ([byte])::with_length(dirent.namlen)
             {
@@ -78,6 +80,6 @@ function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
     slices::sort(names)
     slices::sort(names2)
     if not slices::equal(names, names2) {
-        t.common.errorf("names don't match\n names: %q\nnames2: %q", names, names2)
+        t.errorf("names don't match\n names: %q\nnames2: %q", names, names2)
     }
 }

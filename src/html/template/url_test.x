@@ -23,11 +23,11 @@ export function test_url_normalizer(mutable t: &testing::T) {
         {
             let got = url_normalizer(test.url)
             if test.want != got {
-                t.common.errorf("%q: want\n\t%q\nbut got\n\t%q", test.url, test.want, got)
+                t.errorf("%q: want\n\t%q\nbut got\n\t%q", test.url, test.want, got)
             }
         }
         if test.want != url_normalizer(test.want) {
-            t.common.errorf("not idempotent: %q", test.want)
+            t.errorf("not idempotent: %q", test.want)
         }
     }
 }
@@ -39,7 +39,7 @@ export function test_url_filters(mutable t: &testing::T) {
         {
             let s = test.escaper(input)
             if s != test.escaped {
-                t.common.errorf("%s: want\n\t%q\ngot\n\t%q", test.name, test.escaped, s)
+                t.errorf("%s: want\n\t%q\ngot\n\t%q", test.name, test.escaped, s)
                 continue
             }
         }
@@ -59,7 +59,7 @@ export function test_srcset_filter(mutable t: &testing::T) {
         {
             let got = srcset_filter_and_escaper(test.input)
             if got != test.want {
-                t.common.errorf("%s: srcsetFilterAndEscaper(%q) want %q != %q", test.name, test.input, test.want, got)
+                t.errorf("%s: srcsetFilterAndEscaper(%q) want %q != %q", test.name, test.input, test.want, got)
             }
         }
     }

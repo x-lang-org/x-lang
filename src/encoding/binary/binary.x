@@ -55,10 +55,10 @@ export interface AppendByteOrder {
 }
 
 // little_endian is the little-endian implementation of `ByteOrder` and `AppendByteOrder`.
-export let mutable little_endian = LittleEndian {}
+export let mutable little_endian: LittleEndian
 
 // big_endian is the big-endian implementation of `ByteOrder` and `AppendByteOrder`.
-export let mutable big_endian = BigEndian {}
+export let mutable big_endian: BigEndian
 
 struct LittleEndian {}
 
@@ -754,7 +754,7 @@ export function size(v: any) -> integer {
     return data_size(reflect::indirect(reflect::value_of(v)))
 }
 
-let mutable struct_size = sync::Map {}
+let mutable struct_size: sync::Map
 
 // data_size returns the number of bytes the actual data represented by v occupies in memory.
 // For compound structures, it sums the sizes of the elements. Thus, for instance, for a slice

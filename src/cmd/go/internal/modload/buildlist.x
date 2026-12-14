@@ -224,7 +224,7 @@ export struct ModuleGraph {
     check_paths_once: sync::Once,
 }
 
-let mutable read_mod_graph_debug_once = sync::Once {}
+let mutable read_mod_graph_debug_once: sync::Once
 
 // read_mod_graph reads and returns the module dependency graph starting at the
 // given roots.

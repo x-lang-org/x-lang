@@ -23,15 +23,15 @@ import runtime
 import strings
 import testing
 
-let root = flag::string("root", runtime::goroot(), "test root directory")
+let root = flag::string_val("root", runtime::goroot(), "test root directory")
 
-let files = flag::string("files", "", "comma-separated list of files to test")
+let files = flag::string_val("files", "", "comma-separated list of files to test")
 
-let mutable ngo = flag::int("n", runtime::num_cpu(), "number of goroutines used")
+let mutable ngo = flag::int_val("n", runtime::num_cpu(), "number of goroutines used")
 
-let verbose = flag::bool("verbose", false, "verbose mode")
+let verbose = flag::bool_val("verbose", false, "verbose mode")
 
-let mutable nfiles: integer = 0
+let mutable nfiles: integer
 
 function gofmt(fset: &token::FileSet, filename: string, mutable src: &bytes::Buffer) -> Error {
     let (f, _, _, err) = parse(fset, filename, src.bytes(), false)
@@ -46,14 +46,14 @@ function gofmt(fset: &token::FileSet, filename: string, mutable src: &bytes::Buf
 function test_file(mutable t: &testing::T, mutable b1: &bytes::Buffer, mutable b2: &bytes::Buffer, filename: string) {
     let (mutable f, mutable err) = os::open(filename)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     b1.reset()
     (_, err) = io::copy(b1, f)
     f.close()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let fset = token::new_file_set()
@@ -69,7 +69,7 @@ function test_file(mutable t: &testing::T, mutable b1: &bytes::Buffer, mutable b
     {
         err = gofmt(fset, filename, b1)
         if err != nil {
-            t.common.errorf("1st gofmt failed: %v", err)
+            t.errorf("1st gofmt failed: %v", err)
             return
         }
     }
@@ -78,16 +78,16 @@ function test_file(mutable t: &testing::T, mutable b1: &bytes::Buffer, mutable b
     {
         err = gofmt(fset, filename, b2)
         if err != nil {
-            t.common.errorf("2nd gofmt failed: %v", err)
+            t.errorf("2nd gofmt failed: %v", err)
             return
         }
     }
     if not bytes::equal(b1.bytes(), b2.bytes()) {
         if strings::has_suffix(filename, "issue22662.go") {
-            t.common.log("known gofmt idempotency bug (Issue #24472)")
+            t.log("known gofmt idempotency bug (Issue #24472)")
             return
         }
-        t.common.errorf("gofmt %s not idempotent", filename)
+        t.errorf("gofmt %s not idempotent", filename)
     }
 }
 
@@ -104,7 +104,7 @@ function gen_filenames(mutable t: &testing::T, filenames: Channel<string>) {
     defer filenames.close()
     let handle_file = function(filename: string, d: fs::DirEntry, err: Error) -> Error {
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return nil
         }
         if not d.is_dir() and is_go_filename(d.name()) and not strings::contains(filepath::to_slash(filename), "/testdata/") {

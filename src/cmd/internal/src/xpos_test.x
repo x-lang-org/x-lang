@@ -11,7 +11,7 @@ import unsafe
 export function test_no_x_pos(mutable t: &testing::T) {
     let mutable tab = PosTable {}
     if tab.pos(no_x_pos) != no_pos {
-        t.common.errorf("failed to translate NoXPos to Pos using zero PosTable")
+        t.errorf("failed to translate NoXPos to Pos using zero PosTable")
     }
 }
 
@@ -27,7 +27,7 @@ export function test_conversion(mutable t: &testing::T) {
         let mutable xpos = tab.x_pos(want)
         let got = tab.pos(xpos)
         if got != want {
-            t.common.errorf("got %v; want %v", got, want)
+            t.errorf("got %v; want %v", got, want)
         }
         for x in [
             struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_default_stmt, e: POS_DEFAULT_STMT },
@@ -45,40 +45,40 @@ export function test_conversion(mutable t: &testing::T) {
             {
                 let got = xpos_with.lico.is_stmt()
                 if got != expected {
-                    t.common.errorf("expected %v; got %v", expected, got)
+                    t.errorf("expected %v; got %v", expected, got)
                 }
             }
             if xpos_with.lico.col() != xpos.lico.col() or xpos_with.lico.line() != xpos.lico.line() {
-                t.common.errorf("line:col, before = %d:%d, after=%d:%d", xpos.lico.line(), xpos.lico.col(), xpos_with.lico.line(), xpos_with.lico.col())
+                t.errorf("line:col, before = %d:%d, after=%d:%d", xpos.lico.line(), xpos.lico.col(), xpos_with.lico.line(), xpos_with.lico.col())
             }
             xpos = xpos_with
         }
     }
     if tab.base_list.length() != 1 + tab.index_map.length() {
-        t.common.errorf("table length discrepancy: %d != 1+%d", tab.base_list.length(), tab.index_map.length())
+        t.errorf("table length discrepancy: %d != 1+%d", tab.base_list.length(), tab.index_map.length())
     }
     const WANT_LEN = 4
     if tab.base_list.length() != WANT_LEN {
-        t.common.errorf("got table length %d; want %d", tab.base_list.length(), WANT_LEN)
+        t.errorf("got table length %d; want %d", tab.base_list.length(), WANT_LEN)
     }
     {
         let got = tab.x_pos(no_pos)
         if got != no_x_pos {
-            t.common.errorf("XPos(NoPos): got %v; want %v", got, no_x_pos)
+            t.errorf("XPos(NoPos): got %v; want %v", got, no_x_pos)
         }
     }
     if tab.base_list[0] != nil or tab.index_map[nil] != 0 {
-        t.common.errorf("nil base not at index 0")
+        t.errorf("nil base not at index 0")
     }
 }
 
 export function test_size(mutable t: &testing::T) {
     let p = XPos {}
     if unsafe::alignof(p) != 4 {
-        t.common.errorf("alignment = %v; want 4", unsafe::alignof(p))
+        t.errorf("alignment = %v; want 4", unsafe::alignof(p))
     }
     if unsafe::sizeof(p) != 8 {
-        t.common.errorf("size = %v; want 8", unsafe::sizeof(p))
+        t.errorf("size = %v; want 8", unsafe::sizeof(p))
     }
 }
 
@@ -95,7 +95,7 @@ export function test_set_base(mutable t: &testing::T) {
     {
         let inl = pos.base().inlining_index()
         if inl != 2 {
-            t.common.fatalf("wrong inlining index: %d", inl)
+            t.fatalf("wrong inlining index: %d", inl)
         }
     }
 }

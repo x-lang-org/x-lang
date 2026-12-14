@@ -94,8 +94,8 @@ export const GRAPHEME_JOINER = "\u034F"
 // the UTF-8 characters in order.  Only the character array is maintained in sorted
 // order. flush writes the resulting segment to a byte array.
 struct ReorderBuffer {
-    rune: [Properties; 32],
-    byte: [byte; 128],
+    rune: [Properties; MAX_BUFFER_SIZE],
+    byte: [byte; MAX_BYTE_BUFFER_SIZE],
     nbyte: uint8,
     ss: StreamSafe,
     nrune: integer,
@@ -225,9 +225,9 @@ const I_SHORT_SRC: InsertErr = -2
 // It returns a non-zero error code if the character was not inserted.
 function (mutable rb: &ReorderBuffer).insert_flush(mutable src: Input, i: integer, info: Properties) -> InsertErr {
     {
-        let rune = src.hangul(i)
-        if rune != 0 {
-            rb.decompose_hangul(rune)
+        let rune_val = src.hangul(i)
+        if rune_val != 0 {
+            rb.decompose_hangul(rune_val)
             return I_SUCCESS
         }
     }
@@ -244,9 +244,9 @@ function (mutable rb: &ReorderBuffer).insert_flush(mutable src: Input, i: intege
 // the state returned by the streamSafe type.
 function (mutable rb: &ReorderBuffer).insert_unsafe(mutable src: Input, i: integer, info: Properties) {
     {
-        let rune = src.hangul(i)
-        if rune != 0 {
-            rb.decompose_hangul(rune)
+        let rune_val = src.hangul(i)
+        if rune_val != 0 {
+            rb.decompose_hangul(rune_val)
         }
     }
     if info.has_decomposition() {

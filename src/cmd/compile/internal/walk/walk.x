@@ -40,13 +40,13 @@ export function walk(fn: &ir::Func) {
         ir::dump_list(s, ir::cur_func.body)
     }
     for n in fn.dcl {
-        types::calc_size(n.mini_expr.type())
+        types::calc_size(n.type())
     }
 }
 
 // walk_recv walks an ORECV node.
 function walk_recv(mutable n: &ir::UnaryExpr) -> ir::Node {
-    if n.mini_expr.mini_node.typecheck() == 0 {
+    if n.typecheck() == 0 {
         base::fatalf("missing typecheck: %+v", n)
     }
     let mutable init = ir::take_init(n)
@@ -56,10 +56,10 @@ function walk_recv(mutable n: &ir::UnaryExpr) -> ir::Node {
 }
 
 function convas(mutable n: &ir::AssignStmt, init: &ir::Nodes) -> &ir::AssignStmt {
-    if n.mini_stmt.mini_node.op() != ir::OAS {
-        base::fatalf("convas: not OAS %v", n.mini_stmt.mini_node.op())
+    if n.op() != ir::OAS {
+        base::fatalf("convas: not OAS %v", n.op())
     }
-    n.mini_stmt.mini_node.set_typecheck(1)
+    n.set_typecheck(1)
     if n.x == nil or n.y == nil {
         return n
     }
@@ -92,7 +92,7 @@ function vmkcall(fn: ir::Node, t: &types::Type, init: &ir::Nodes, va: [ir::Node]
         base::fatalf("vmkcall %v needs %v args got %v", fn, n, va.length())
     }
     let mutable call = assert_as<&ir::CallExpr>(typecheck::call(base::pos, fn, va, false))
-    call.mini_expr.set_type(t)
+    call.set_type(t)
     return assert_as<&ir::CallExpr>(walk_expr(call, init))
 }
 
@@ -115,7 +115,7 @@ function mkcallstmt1(fn: ir::Node, args: [ir::Node]...) -> ir::Node {
         return n
     }
     init.append(n)
-    return ir::new_block_stmt(n.mini_expr.mini_node.pos(), init)
+    return ir::new_block_stmt(n.pos(), init)
 }
 
 function chanfn(name: string, n: integer, mutable t: &types::Type) -> ir::Node {
@@ -168,13 +168,10 @@ const MAPFASTSTR = 5
 
 const NMAPFAST = 6
 
-type Mapnames = [string; 6]
+type Mapnames = [string; NMAPFAST]
 
 function mkmapnames(base: string, ptr: string) -> Mapnames {
-    return [
-        base, base + "_fast32", base + "_fast32" + ptr, base + "_fast64", base + "_fast64" + ptr,
-        base + "_faststr"
-    ]
+    return Mapnames { base, base + "_fast32", base + "_fast32" + ptr, base + "_fast64", base + "_fast64" + ptr, base + "_faststr" }
 }
 
 let mapaccess1 = mkmapnames("mapaccess1", "")
@@ -330,7 +327,7 @@ function may_call(n: ir::Node) -> boolean {
             }
             ir::OCONV => {
                 let mutable n = assert_as<&ir::ConvExpr>(n)
-                return ssagen::arch.soft_float and (is_soft_float(n.mini_expr.type()) or is_soft_float(n.x.type()))
+                return ssagen::arch.soft_float and (is_soft_float(n.type()) or is_soft_float(n.x.type()))
             }
             ir::OMIN | ir::OMAX => {
                 return n.type().is_string() or n.type().is_float()
@@ -353,16 +350,16 @@ function itab_type(itab: ir::Node) -> ir::Node {
     return bounded_dot_ptr(base::pos, itab, itab_type_field)
 }
 
-let mutable itab_type_field: &types::Field = nil
+let mutable itab_type_field: &types::Field
 
 // bounded_dot_ptr returns a selector expression representing ptr.field
 // and omits nil-pointer checks for ptr.
 function bounded_dot_ptr(pos: src::XPos, ptr: ir::Node, field: &types::Field) -> &ir::SelectorExpr {
     let mutable sel = ir::new_selector_expr(pos, ir::ODOTPTR, ptr, field.sym)
     sel.selection = field
-    sel.mini_expr.set_type(field.type)
-    sel.mini_expr.mini_node.set_typecheck(1)
-    sel.mini_expr.set_bounded(true)
+    sel.set_type(field.type)
+    sel.set_typecheck(1)
+    sel.set_bounded(true)
     return sel
 }
 
@@ -381,16 +378,16 @@ function iface_data(pos: src::XPos, n: ir::Node, mutable t: &types::Type) -> ir:
     }
     let mutable ptr = ir::new_unary_expr(pos, ir::OIDATA, n)
     if types::is_direct_iface(t) {
-        ptr.mini_expr.set_type(t)
-        ptr.mini_expr.mini_node.set_typecheck(1)
+        ptr.set_type(t)
+        ptr.set_typecheck(1)
         return ptr
     }
-    ptr.mini_expr.set_type(types::new_ptr(t))
-    ptr.mini_expr.mini_node.set_typecheck(1)
+    ptr.set_type(types::new_ptr(t))
+    ptr.set_typecheck(1)
     let mutable ind = ir::new_star_expr(pos, ptr)
-    ind.mini_expr.set_type(t)
-    ind.mini_expr.mini_node.set_typecheck(1)
-    ind.mini_expr.set_bounded(true)
+    ind.set_type(t)
+    ind.set_typecheck(1)
+    ind.set_bounded(true)
     return ind
 }
 
@@ -409,12 +406,12 @@ function static_value(n: ir::Node) -> ir::Node {
 }
 
 // static_values is a cache of static values for use by staticValue.
-let mutable static_values: {ir::Node: ir::Node} = nil
+let mutable static_values: {ir::Node: ir::Node}
 
 // shape_conv_sources maps an *ir.Name (a PAUTO interface variable) to
 // the shape type of the OCONVIFACE expression that is its single
 // static value, if any.
-let mutable shape_conv_sources: {&ir::Name: &types::Type} = nil
+let mutable shape_conv_sources: {&ir::Name: &types::Type}
 
 // analyze_pre_walk populates staticValues and shapeConvSources using a
 // single AST traversal. We can't use an ir.ReassignOracle or
@@ -437,7 +434,7 @@ function analyze_pre_walk(fn: &ir::Func) {
             }
             ir::ONAME => {
                 let mutable name = (assert_as<&ir::Name>(n)).canonical()
-                if name.class != ir::PAUTO or name.mini_expr.type() == nil or not name.mini_expr.type().is_interface() {
+                if name.class != ir::PAUTO or name.type() == nil or not name.type().is_interface() {
                     return
                 }
                 let val = ro.static_value(name)

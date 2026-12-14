@@ -11,7 +11,7 @@ import cmd.link.internal.sym
 import cmp
 import slices
 
-let mutable sehp = struct { pdata: [sym::LoaderSym], xdata: [sym::LoaderSym] } {}
+let mutable sehp: struct { pdata: [sym::LoaderSym], xdata: [sym::LoaderSym] }
 
 // collect_seh collects the SEH unwind information for all functions and organizes
 // it into .pdata and .xdata sections.

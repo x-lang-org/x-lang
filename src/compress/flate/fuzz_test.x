@@ -12,11 +12,11 @@ import strconv
 import testing
 
 // Fuzzing tweaks:
-let fuzz_start_f = flag::int("start", HUFFMAN_ONLY, "Start fuzzing at this level")
+let fuzz_start_f = flag::int_val("start", HUFFMAN_ONLY, "Start fuzzing at this level")
 
-let fuzz_end_f = flag::int("end", BEST_COMPRESSION, "End fuzzing at this level (inclusive)")
+let fuzz_end_f = flag::int_val("end", BEST_COMPRESSION, "End fuzzing at this level (inclusive)")
 
-let fuzz_max_f = flag::int("max", 1 << 20, "Maximum input size")
+let fuzz_max_f = flag::int_val("max", 1 << 20, "Maximum input size")
 
 // fuzz_encoding tests the fuzzer by doing roundtrips.
 // Every input is run through the fuzzer at every level.
@@ -33,7 +33,7 @@ export function fuzz_encoding(mutable f: &testing::F) {
         let mutable err: Error = nil
         (encs[i], err) = new_writer(nil, i + start_fuzz)
         if err != nil {
-            f.common.fatal(err.error())
+            f.fatal(err.error())
         }
     }
     f.fuzz(function(mutable t: &testing::T, data: [byte]) {
@@ -53,56 +53,56 @@ export function fuzz_encoding(mutable f: &testing::F) {
                 fw.reset(buf)
                 let (mutable n, mutable err) = fw.write(data)
                 if n != data.length() {
-                    t.common.fatal(msg, "short write")
+                    t.fatal(msg, "short write")
                 }
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 err = fw.close()
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 let compressed = buf.bytes()
                 err = (assert_as<Resetter>(decoder)).reset(buf, nil)
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 let mutable data2: [byte] = nil
                 (data2, err) = io::read_all(decoder)
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 if not bytes::equal(data, data2) {
-                    t.common.fatal(msg + "decompressed not equal")
+                    t.fatal(msg + "decompressed not equal")
                 }
                 msg = "level " + strconv::itoa(level) + " (reset):"
                 buf2.reset()
                 fw.reset(buf2)
                 (n, err) = fw.write(data)
                 if n != data.length() {
-                    t.common.fatal(msg + "short write")
+                    t.fatal(msg + "short write")
                 }
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 err = fw.close()
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 let compressed2 = buf2.bytes()
                 err = (assert_as<Resetter>(decoder)).reset(buf2, nil)
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 (data2, err) = io::read_all(decoder)
                 if err != nil {
-                    t.common.fatal(msg, err.error())
+                    t.fatal(msg, err.error())
                 }
                 if not bytes::equal(data, data2) {
-                    t.common.fatal(msg, "decompressed not equal")
+                    t.fatal(msg, "decompressed not equal")
                 }
                 if not bytes::equal(compressed, compressed2) {
-                    t.common.fatal(msg, "non-deterministic output")
+                    t.fatal(msg, "non-deterministic output")
                 }
                 level += 1
             }

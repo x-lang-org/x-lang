@@ -10,6 +10,7 @@ module runtime
 
 import unsafe
 
+//go:linkname atomic_fields runtime.AtomicFields
 // atomic_fields is the set of fields on which we perform 64-bit atomic
 // operations (all the *64 operations in internal/runtime/atomic).
 export let atomic_fields: [uintptr] = [
@@ -30,6 +31,7 @@ export let atomic_fields: [uintptr] = [
     unsafe::offsetof(WorkType {}.bytes_marked)
 ]
 
+//go:linkname atomic_variables runtime.AtomicVariables
 // atomic_variables is the set of global variables on which we perform
 // 64-bit atomic operations.
 export let atomic_variables: [unsafe::Pointer] = [

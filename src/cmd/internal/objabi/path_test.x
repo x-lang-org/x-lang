@@ -32,7 +32,7 @@ export function test_path_to_prefix(mutable t: &testing::T) {
         {
             let got = path_to_prefix(tc.path)
             if got != tc.escaped {
-                t.common.errorf("expected PathToPrefix(%s) = %s, got %s", tc.path, tc.escaped, got)
+                t.errorf("expected PathToPrefix(%s) = %s, got %s", tc.path, tc.escaped, got)
             }
         }
     }
@@ -42,10 +42,10 @@ export function test_prefix_to_path(mutable t: &testing::T) {
     for tc in escape_tests {
         let (got, err) = prefix_to_path(tc.escaped)
         if err != nil {
-            t.common.errorf("expected PrefixToPath(%s) err = nil, got %v", tc.escaped, err)
+            t.errorf("expected PrefixToPath(%s) err = nil, got %v", tc.escaped, err)
         }
         if got != tc.path {
-            t.common.errorf("expected PrefixToPath(%s) = %s, got %s", tc.escaped, tc.path, got)
+            t.errorf("expected PrefixToPath(%s) = %s, got %s", tc.escaped, tc.path, got)
         }
     }
 }
@@ -55,17 +55,17 @@ export function test_prefix_to_path_error(mutable t: &testing::T) {
     for tc in tests {
         let (_, err) = prefix_to_path(tc)
         if err == nil {
-            t.common.errorf("expected PrefixToPath(%s) err != nil, got nil", tc)
+            t.errorf("expected PrefixToPath(%s) err != nil, got nil", tc)
         }
     }
 }
 
 export function test_runtime_package_list(mutable t: &testing::T) {
-    t.common.skip("TODO: XXX")
+    t.skip("TODO: XXX")
     testenv::must_have_go_build(t)
     let (go_cmd, mutable err) = testenv::go_tool()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable pkg_list: [byte] = nil
     (pkg_list, err) = exec::command(go_cmd, "list", "-deps", "runtime").output()
@@ -73,17 +73,17 @@ export function test_runtime_package_list(mutable t: &testing::T) {
         {
             let (err, ok) = try_as<&exec::ExitError>(err)
             if ok {
-                t.common.log(err.stderr as string)
+                t.log(err.stderr as string)
             }
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for pkg in strings::split(strings::trim_right(pkg_list as string, "\n"), "\n") {
         if pkg == "unsafe" {
             continue
         }
         if not lookup_pkg_special(pkg).runtime {
-            t.common.errorf("package %s is imported by runtime, but not marked Runtime", pkg)
+            t.errorf("package %s is imported by runtime, but not marked Runtime", pkg)
         }
     }
 }

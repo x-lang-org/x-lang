@@ -53,7 +53,7 @@ function os_cpu_info_name() -> string {
     if cpu_m_hz == "" {
         return model_name
     }
-    let f: [string; 2] = ["GHz", "MHz"]
+    let f = ([string; 2]) { "GHz", "MHz" }
     for v in f {
         if strings::contains(model_name, v) {
             return model_name

@@ -6,6 +6,7 @@
 module cpu
 
 import os
+import unsafe as _
 
 const AT_HWCAP = 16
 
@@ -15,13 +16,16 @@ const PROC_AUXV = "/proc/self/auxv"
 
 const UINT_SIZE = (32 << (~(0 as uint) >> 63)) as integer
 
+//go:linkname hw_cap golang.org/x/sys/cpu.hwCap
 // For those platforms don't have a 'cpuid' equivalent we use HWCAP/HWCAP2
 // These are initialized in cpu_$GOARCH.go
 // and should not be changed after they are initialized.
-let mutable hw_cap: uint = 0
+let mutable hw_cap: uint
 
-let mutable hw_cap2: uint = 0
+//go:linkname hw_cap2 golang.org/x/sys/cpu.hwCap2
+let mutable hw_cap2: uint
 
+//go:linkname read_hwcap golang.org/x/sys/cpu.readHWCAP
 function read_hwcap() -> Error {
     {
         let mutable a = get_auxv()

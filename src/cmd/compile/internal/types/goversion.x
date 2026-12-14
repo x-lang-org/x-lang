@@ -21,7 +21,7 @@ struct Lang {
 // lang_want is the desired language version set by the -lang flag.
 // If the -lang flag is not set, this is the zero value, meaning that
 // any language version is supported.
-let mutable lang_want = Lang {}
+let mutable lang_want: Lang
 
 // allows_go_version reports whether local package is allowed
 // to use Go version major.minor.

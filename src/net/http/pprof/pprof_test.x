@@ -8,7 +8,7 @@ module pprof
 import bytes
 import encoding.base64
 import fmt
-import internal.profile
+import internal.profile as profile_pkg
 import internal.testenv
 import io
 import net.http
@@ -28,7 +28,7 @@ export function test_descriptions(mutable t: &testing::T) {
     for p in pprof::profiles() {
         let (_, ok) = profile_descriptions[p.name()]
         if ok != true {
-            t.common.errorf("%s does not exist in profileDescriptions map\n", p.name())
+            t.errorf("%s does not exist in profileDescriptions map\n", p.name())
         }
     }
 }
@@ -122,32 +122,32 @@ export function test_handlers(mutable t: &testing::T) {
                 let got = resp.status_code
                 let want = tc.status_code
                 if got != want {
-                    t.common.errorf("status code: got %d; want %d", got, want)
+                    t.errorf("status code: got %d; want %d", got, want)
                 }
             }
             let (body, err) = io::read_all(resp.body)
             if err != nil {
-                t.common.errorf("when reading response body, expected non-nil err; got %v", err)
+                t.errorf("when reading response body, expected non-nil err; got %v", err)
             }
             {
                 let got = resp.header.get("X-Content-Type-Options")
                 let want = "nosniff"
                 if got != want {
-                    t.common.errorf("X-Content-Type-Options: got %q; want %q", got, want)
+                    t.errorf("X-Content-Type-Options: got %q; want %q", got, want)
                 }
             }
             {
                 let got = resp.header.get("Content-Type")
                 let want = tc.content_type
                 if got != want {
-                    t.common.errorf("Content-Type: got %q; want %q", got, want)
+                    t.errorf("Content-Type: got %q; want %q", got, want)
                 }
             }
             {
                 let got = resp.header.get("Content-Disposition")
                 let want = tc.content_disposition
                 if got != want {
-                    t.common.errorf("Content-Disposition: got %q; want %q", got, want)
+                    t.errorf("Content-Disposition: got %q; want %q", got, want)
                 }
             }
             if resp.status_code == http::STATUS_OK {
@@ -157,17 +157,17 @@ export function test_handlers(mutable t: &testing::T) {
                 let got = resp.header.get("X-Go-Pprof")
                 let want = "1"
                 if got != want {
-                    t.common.errorf("X-Go-Pprof: got %q; want %q", got, want)
+                    t.errorf("X-Go-Pprof: got %q; want %q", got, want)
                 }
             }
             if not bytes::equal(body, tc.resp) {
-                t.common.errorf("response: got %q; want %q", body, tc.resp)
+                t.errorf("response: got %q; want %q", body, tc.resp)
             }
         })
     }
 }
 
-export let mutable sink: uint32 = 0
+export let mutable sink: uint32
 
 function mutex_hog1(mutable mu1: &sync::Mutex, mutable mu2: &sync::Mutex, start: time::Time, dt: time::Duration) {
     atomic::add_uint32(&sink, 1)
@@ -237,10 +237,10 @@ export function test_delta_profile(mutable t: &testing::T) {
     mutex_hog(20 * time::MILLISECOND, mutex_hog1)
     let (mutable p, mutable err) = query("/debug/pprof/mutex")
     if err != nil {
-        t.common.skipf("mutex profile is unsupported: %v", err)
+        t.skipf("mutex profile is unsupported: %v", err)
     }
     if not seen(p, "mutexHog1") {
-        t.common.skipf("mutex profile is not working: %v", p)
+        t.skipf("mutex profile is not working: %v", p)
     }
     let done = Channel<boolean>::new()
     concurrently { function() {
@@ -265,27 +265,27 @@ export function test_delta_profile(mutable t: &testing::T) {
         let endpoint = fmt::sprintf("/debug/pprof/mutex?seconds=%d", d)
         let (p, err) = query(endpoint)
         if err != nil {
-            t.common.fatalf("failed to query %q: %v", endpoint, err)
+            t.fatalf("failed to query %q: %v", endpoint, err)
         }
         if not seen(p, "mutexHog1") and seen(p, "mutexHog2") and p.duration_nanos > 0 {
             break
         }
         if d == 32 {
-            t.common.errorf("want mutexHog2 but no mutexHog1 in the profile, and non-zero p.DurationNanos, got %v", p)
+            t.errorf("want mutexHog2 but no mutexHog1 in the profile, and non-zero p.DurationNanos, got %v", p)
         }
     }
     (p, err) = query("/debug/pprof/mutex")
     if err != nil {
-        t.common.fatalf("failed to query mutex profile: %v", err)
+        t.fatalf("failed to query mutex profile: %v", err)
     }
     if not seen(p, "mutexHog1") or not seen(p, "mutexHog2") {
-        t.common.errorf("want both mutexHog1 and mutexHog2 in the profile, got %v", p)
+        t.errorf("want both mutexHog1 and mutexHog2 in the profile, got %v", p)
     }
 }
 
 let srv = httptest::new_server(nil)
 
-function query(endpoint: string) -> (&profile::Profile, Error) {
+function query(endpoint: string) -> (&profile_pkg::Profile, Error) {
     let url = srv.url + endpoint
     let (r, mutable err) = http::get(url)
     if err != nil {
@@ -300,13 +300,13 @@ function query(endpoint: string) -> (&profile::Profile, Error) {
     if err != nil {
         return (nil, fmt::errorf("failed to read and parse the result from %q: %v", url, err))
     }
-    return profile::parse(bytes::new_buffer(b))
+    return profile_pkg::parse(bytes::new_buffer(b))
 }
 
 // seen returns true if the profile includes samples whose stacks include
 // the specified function name (fname).
-function seen(p: &profile::Profile, fname: string) -> boolean {
-    let mutable loc_i_ds = ({&profile::Location: boolean})::new()
+function seen(p: &profile_pkg::Profile, fname: string) -> boolean {
+    let mutable loc_i_ds = ({&profile_pkg::Location: boolean})::new()
     for loc in p.location {
         for l in loc.line {
             if strings::contains(l.function.name, fname) {
@@ -330,49 +330,49 @@ function seen(p: &profile::Profile, fname: string) -> boolean {
 // Regression test for https://go.dev/issue/64566.
 export function test_delta_profile_empty_base(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     testenv::must_have_go_run(t)
     let (gotool, mutable err) = testenv::go_tool()
     if err != nil {
-        t.common.fatalf("error finding go tool: %v", err)
+        t.fatalf("error finding go tool: %v", err)
     }
     let mutable out: [byte] = nil
     (out, err) = testenv::command(t, gotool, "run", filepath::join("testdata", "delta_mutex.go")).combined_output()
     if err != nil {
-        t.common.fatalf("error running profile collection: %v\noutput: %s", err, out)
+        t.fatalf("error running profile collection: %v\noutput: %s", err, out)
     }
     let b64 = ([byte])::with_length(base64::std_encoding.encoded_len(out.length()))
     base64::std_encoding.encode(b64, out)
-    t.common.logf("Output in base64.StdEncoding: %s", b64)
-    let mutable p: &profile::Profile = nil
-    (p, err) = profile::parse(bytes::new_reader(out))
+    t.logf("Output in base64.StdEncoding: %s", b64)
+    let mutable p: &profile_pkg::Profile = nil
+    (p, err) = profile_pkg::parse(bytes::new_reader(out))
     if err != nil {
-        t.common.fatalf("Parse got err %v want nil", err)
+        t.fatalf("Parse got err %v want nil", err)
     }
-    t.common.logf("Output as parsed Profile: %s", p)
+    t.logf("Output as parsed Profile: %s", p)
     if p.sample_type.length() != 2 {
-        t.common.errorf("len(p.SampleType) got %d want 2", p.sample_type.length())
+        t.errorf("len(p.SampleType) got %d want 2", p.sample_type.length())
     }
     if p.sample_type[0].type != "contentions" {
-        t.common.errorf("p.SampleType[0].Type got %q want \"contentions\"", p.sample_type[0].type)
+        t.errorf("p.SampleType[0].Type got %q want \"contentions\"", p.sample_type[0].type)
     }
     if p.sample_type[0].unit != "count" {
-        t.common.errorf("p.SampleType[0].Unit got %q want \"count\"", p.sample_type[0].unit)
+        t.errorf("p.SampleType[0].Unit got %q want \"count\"", p.sample_type[0].unit)
     }
     if p.sample_type[1].type != "delay" {
-        t.common.errorf("p.SampleType[1].Type got %q want \"delay\"", p.sample_type[1].type)
+        t.errorf("p.SampleType[1].Type got %q want \"delay\"", p.sample_type[1].type)
     }
     if p.sample_type[1].unit != "nanoseconds" {
-        t.common.errorf("p.SampleType[1].Unit got %q want \"nanoseconds\"", p.sample_type[1].unit)
+        t.errorf("p.SampleType[1].Unit got %q want \"nanoseconds\"", p.sample_type[1].unit)
     }
     if p.period_type == nil {
-        t.common.fatal("p.PeriodType got nil want not nil")
+        t.fatal("p.PeriodType got nil want not nil")
     }
     if p.period_type.type != "contentions" {
-        t.common.errorf("p.PeriodType.Type got %q want \"contentions\"", p.period_type.type)
+        t.errorf("p.PeriodType.Type got %q want \"contentions\"", p.period_type.type)
     }
     if p.period_type.unit != "count" {
-        t.common.errorf("p.PeriodType.Unit got %q want \"count\"", p.period_type.unit)
+        t.errorf("p.PeriodType.Unit got %q want \"count\"", p.period_type.unit)
     }
 }

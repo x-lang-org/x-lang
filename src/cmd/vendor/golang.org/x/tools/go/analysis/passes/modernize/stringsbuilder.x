@@ -46,14 +46,14 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
         if assign.tok == token::ADD_ASSIGN and is<&ast::Ident>(assign.lhs[0]) {
             {
                 let (mutable v, ok) = try_as<&types::Var>(info.uses[assert_as<&ast::Ident>(assign.lhs[0])])
-                if ok and v.kind() == types::LOCAL_VAR and types::identical(v.object.type(), builtin_string.type()) {
+                if ok and v.kind() == types::LOCAL_VAR and types::identical(v.type(), builtin_string.type()) {
                     candidates[v] = true
                 }
             }
         }
     }
     let lexical_order = function(mutable x: &types::Var, mutable y: &types::Var) -> integer {
-        return cmp::compare(x.object.pos(), y.object.pos())
+        return cmp::compare(x.pos(), y.pos())
     }
     let mutable last_edit_file: &ast::File = nil
     let mutable last_edit_end: token::Pos = 0
@@ -66,7 +66,7 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
             continue
         }
         let file = astutil::enclosing_file(def)
-        if file == last_edit_file and v.object.pos() < last_edit_end {
+        if file == last_edit_file and v.pos() < last_edit_end {
             continue
         }
         let filename = pass.fset.file(file.file_start).name()
@@ -83,15 +83,15 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
                     continue
                 }
             }
-            let (prefix, import_edits) = refactor::add_import(info, astutil::enclosing_file(def), "strings", "strings", "Builder", v.object.pos())
+            let (prefix, import_edits) = refactor::add_import(info, astutil::enclosing_file(def), "strings", "strings", "Builder", v.pos())
             edits = edits.extend(import_edits)
             if is_empty_string(info, assign.rhs[0]) {
-                edits = edits.appending(analysis::TextEdit { pos: assign.pos(), end: assign.end(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder", v.object.name(), prefix) })
+                edits = edits.appending(analysis::TextEdit { pos: assign.pos(), end: assign.end(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder", v.name(), prefix) })
             } else {
-                edits = edits.extend([analysis::TextEdit { pos: assign.pos(), end: assign.rhs[0].pos(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder; %[1]s.WriteString(", v.object.name(), prefix) }, analysis::TextEdit { pos: assign.end(), end: assign.end(), new_text: ")" as [byte] }])
+                edits = edits.extend([analysis::TextEdit { pos: assign.pos(), end: assign.rhs[0].pos(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder; %[1]s.WriteString(", v.name(), prefix) }, analysis::TextEdit { pos: assign.end(), end: assign.end(), new_text: ")" as [byte] }])
             }
         } else if ek == edge::VALUE_SPEC_NAMES and (assert_as<&ast::ValueSpec>(def.parent().node())).names.length() == 1 and first(def.parent().parent().last_child()) == def.parent() {
-            let (prefix, import_edits) = refactor::add_import(info, astutil::enclosing_file(def), "strings", "strings", "Builder", v.object.pos())
+            let (prefix, import_edits) = refactor::add_import(info, astutil::enclosing_file(def), "strings", "strings", "Builder", v.pos())
             edits = edits.extend(import_edits)
             let mutable spec = assert_as<&ast::ValueSpec>(def.parent().node())
             let mutable decl = assert_as<&ast::GenDecl>(def.parent().parent().node())
@@ -104,7 +104,7 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
                 if decl.rparen.is_valid() {
                     edits = edits.extend([analysis::TextEdit { pos: init, end: init, new_text: ")" as [byte] }, analysis::TextEdit { pos: spec.values[0].end(), end: decl.end() }])
                 }
-                edits = edits.extend([analysis::TextEdit { pos: init, end: spec.values[0].pos(), new_text: fmt::appendf(nil, "; %s.WriteString(", v.object.name()) }, analysis::TextEdit { pos: spec.values[0].end(), end: spec.values[0].end(), new_text: ")" as [byte] }])
+                edits = edits.extend([analysis::TextEdit { pos: init, end: spec.values[0].pos(), new_text: fmt::appendf(nil, "; %s.WriteString(", v.name()) }, analysis::TextEdit { pos: spec.values[0].end(), end: spec.values[0].end(), new_text: ")" as [byte] }])
             } else {
                 edits = edits.appending(analysis::TextEdit { pos: init, end: spec.end() })
             }
@@ -119,7 +119,7 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
             let ek = cur_use.parent_edge_kind()
             let intervening = function(types: [ast::Node]...) -> boolean {
                 for cur in cur_use.enclosing(types...) {
-                    if v.object.pos() <= cur.node().pos() {
+                    if v.pos() <= cur.node().pos() {
                         return true
                     }
                 }

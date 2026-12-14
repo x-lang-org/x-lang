@@ -9,10 +9,10 @@ import testing
 
 export function test_dump(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     let (ast, _) = parse_file(*src_, function(err: Error) {
-        t.common.error(err)
+        t.error(err)
     }, nil, CHECK_BRANCHES)
     if ast != nil {
         fdump(test_out(), ast)

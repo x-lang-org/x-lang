@@ -24,18 +24,19 @@ import testing
 import unsafe as _
 
 // Implemented in the runtime.
-//go:linkname runtime_readMetricNames
+//go:linkname runtime_read_metric_names runtime/metrics.runtime_readMetricNames
 extern function runtime_read_metric_names() -> [string]
 
+//go:linkname test_names runtime/metrics.TestNames
 export function test_names(mutable t: &testing::T) {
     let mutable r = regexp::must_compile("^(?P<name>/[^:]+):(?P<unit>[^:*/]+(?:[*/][^:*/]+)*)$")
     let all = metrics::all()
     for (i, d) in all {
         if not r.match_string(d.name) {
-            t.common.errorf("name %q does not match regexp %#q", d.name, r)
+            t.errorf("name %q does not match regexp %#q", d.name, r)
         }
         if i > 0 and all[i - 1].name >= all[i].name {
-            t.common.fatalf("allDesc not sorted: %s ≥ %s", all[i - 1].name, all[i].name)
+            t.fatalf("allDesc not sorted: %s ≥ %s", all[i - 1].name, all[i].name)
         }
     }
     let names = runtime_read_metric_names()
@@ -47,15 +48,15 @@ export function test_names(mutable t: &testing::T) {
     metrics::read(samples)
     for d in all {
         while samples.length() > 0 and samples[0].name < d.name {
-            t.common.errorf("%s: reported by runtime but not listed in All", samples[0].name)
+            t.errorf("%s: reported by runtime but not listed in All", samples[0].name)
             samples = samples[1..]
         }
         if samples.length() == 0 or d.name < samples[0].name {
-            t.common.errorf("%s: listed in All but not reported by runtime", d.name)
+            t.errorf("%s: listed in All but not reported by runtime", d.name)
             continue
         }
         if samples[0].value.kind() != d.kind {
-            t.common.errorf("%s: runtime reports %v but All reports %v", d.name, samples[0].value.kind(), d.kind)
+            t.errorf("%s: runtime reports %v but All reports %v", d.name, samples[0].value.kind(), d.kind)
         }
         samples = samples[1..]
     }
@@ -67,6 +68,7 @@ function wrap(prefix: string, text: string, width: integer) -> string {
     return pr.text(doc) as string
 }
 
+//go:linkname format_desc runtime/metrics.formatDesc
 function format_desc(t: &testing::T) -> string {
     let mutable b = strings::Builder {}
     for (i, d) in metrics::all() {
@@ -79,31 +81,32 @@ function format_desc(t: &testing::T) -> string {
     return b.string()
 }
 
-let generate = flag::bool("generate", false, "update doc.go for go generate")
+let generate = flag::bool_val("generate", false, "update doc.go for go generate")
 
+//go:linkname test_docs runtime/metrics.TestDocs
 export function test_docs(mutable t: &testing::T) {
     let want = format_desc(t)
     let (src, mutable err) = os::read_file("doc.go")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let fset = token::new_file_set()
     let mutable f: &ast::File = nil
     (f, err) = parser::parse_file(fset, "doc.go", src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fdoc = f.doc
     if fdoc == nil {
-        t.common.fatal("no doc comment in doc.go")
+        t.fatal("no doc comment in doc.go")
     }
     let mutable pkg: &doc::Package = nil
     (pkg, err) = doc::new_from_files(fset, [f], "runtime/metrics")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if pkg.doc == "" {
-        t.common.fatal("doc.NewFromFiles lost doc comment")
+        t.fatal("doc.NewFromFiles lost doc comment")
     }
     let doc = (&comment::Parser {}).parse(pkg.doc)
     let mutable expect_code = false
@@ -122,7 +125,7 @@ export function test_docs(mutable t: &testing::T) {
                     found_code = true
                     if b.text != want {
                         if not (*generate) {
-                            t.common.fatalf("doc comment out of date; use go generate to rebuild\n%s", diff::diff("old", b.text as [byte], "want", want as [byte]))
+                            t.fatalf("doc comment out of date; use go generate to rebuild\n%s", diff::diff("old", b.text as [byte], "want", want as [byte]))
                         }
                         b.text = want
                         updated = true
@@ -132,7 +135,7 @@ export function test_docs(mutable t: &testing::T) {
         }
     }
     if not found_code {
-        t.common.fatalf("did not find Supported metrics list in doc.go")
+        t.fatalf("did not find Supported metrics list in doc.go")
     }
     if updated {
         fmt::fprintf(os::stderr, "go test -generate: writing new doc.go\n")
@@ -144,12 +147,12 @@ export function test_docs(mutable t: &testing::T) {
         buf.write(src[fdoc.end() - f.file_start..])
         let (src, err) = format::source(buf.bytes())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = os::write_file("doc.go", src, 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     } else if *generate {
@@ -157,6 +160,7 @@ export function test_docs(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_read_empty_slice runtime/metrics.TestReadEmptySlice
 export function test_read_empty_slice(t: &testing::T) {
     metrics::read(nil)
     metrics::read([])

@@ -12,6 +12,7 @@ import strings
 import testing
 import unsafe
 
+//go:linkname test_siginfo_child_layout internal/syscall/unix.TestSiginfoChildLayout
 // test_siginfo_child_layout validates SiginfoChild layout. Modelled after
 // static assertions in linux kernel's arch/*/kernel/signal*.c.
 export function test_siginfo_child_layout(mutable t: &testing::T) {
@@ -20,7 +21,7 @@ export function test_siginfo_child_layout(mutable t: &testing::T) {
     {
         let v = unsafe::sizeof(si)
         if v != 128 {
-            t.common.fatalf("sizeof: got %d, want 128", v)
+            t.fatalf("sizeof: got %d, want 128", v)
         }
     }
     let of_signo = 0
@@ -45,7 +46,7 @@ export function test_siginfo_child_layout(mutable t: &testing::T) {
     ]
     for tc in offsets {
         if tc.got as integer != tc.want {
-            t.common.errorf("offsetof %s: got %d, want %d", tc.name, tc.got, tc.want)
+            t.errorf("offsetof %s: got %d, want %d", tc.name, tc.got, tc.want)
         }
     }
 }

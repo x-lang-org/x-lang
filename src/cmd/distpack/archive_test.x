@@ -29,7 +29,7 @@ export function test_amatch(mutable t: &testing::T) {
     for tt in amatch_tests {
         let (ok, err) = amatch(tt.pattern, tt.name)
         if ok != tt.ok or err != nil {
-            t.common.errorf("amatch(%q, %q) = %v, %v, want %v, nil", tt.pattern, tt.name, ok, err, tt.ok)
+            t.errorf("amatch(%q, %q) = %v, %v, want %v, nil", tt.pattern, tt.name, ok, err, tt.ok)
         }
     }
 }

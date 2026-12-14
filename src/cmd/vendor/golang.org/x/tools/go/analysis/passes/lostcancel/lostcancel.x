@@ -18,7 +18,7 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "lostcancel",
@@ -95,7 +95,7 @@ function run_func(mutable pass: &analysis::Pass, node: ast::Node) {
                 {
                     let (mutable v, ok) = try_as<&types::Var>(pass.types_info.uses[id])
                     if ok {
-                        if func_scope.contains(v.object.pos()) {
+                        if func_scope.contains(v.pos()) {
                             cancelvars[v] = stmt
                         }
                     } else {
@@ -141,13 +141,13 @@ function run_func(mutable pass: &analysis::Pass, node: ast::Node) {
             let mutable ret = lost_cancel_path(pass, g, v, stmt, sig)
             if ret != nil {
                 let lineno = pass.fset.position(stmt.pos()).line
-                pass.report_rangef(stmt, "the %s function is not used on all paths (possible context leak)", v.object.name())
+                pass.report_rangef(stmt, "the %s function is not used on all paths (possible context leak)", v.name())
                 let pos = ret.pos()
                 let mutable end = ret.end()
                 if pass.fset.file(pos) != pass.fset.file(end) {
                     end = pos
                 }
-                pass.report(analysis::Diagnostic { pos: pos, end: end, message: fmt::sprintf("this return statement may be reached without using the %s var defined on line %d", v.object.name(), lineno) })
+                pass.report(analysis::Diagnostic { pos: pos, end: end, message: fmt::sprintf("this return statement may be reached without using the %s var defined on line %d", v.name(), lineno) })
             }
         }
     }

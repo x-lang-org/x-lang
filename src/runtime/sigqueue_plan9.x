@@ -10,16 +10,16 @@ import unsafe as _
 
 const QSIZE = 64
 
-let mutable sig = struct { q: NoteQueue, inuse: boolean, lock: Mutex, note: Note, sleeping: boolean } {}
+let mutable sig: struct { q: NoteQueue, inuse: boolean, lock: Mutex, note: Note, sleeping: boolean }
 
 struct NoteData {
-    s: [byte; 128],
+    s: [byte; ERRMAX],
     n: integer,
 }
 
 struct NoteQueue {
     lock: Mutex,
-    data: [NoteData; 64],
+    data: [NoteData; QSIZE],
     ri: integer,
     wi: integer,
     full: boolean,
@@ -63,6 +63,7 @@ function (mutable q: &NoteQueue).pop() -> string {
     return item
 }
 
+//go:linkname send_note runtime.sendNote
 // Called from sighandler to send a signal back out of the signal handling thread.
 // Reports whether the signal was sent. If not, the caller typically crashes the program.
 function send_note(s: &byte) -> boolean {
@@ -105,7 +106,7 @@ function signal_recv() -> string {
 // the signal(s) in question, and here we are just waiting to make sure
 // that all the signals have been delivered to the user channels
 // by the os/signal package.
-//go:linkname signalWaitUntilIdle os/signal.signalWaitUntilIdle
+//go:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
 function signal_wait_until_idle() {
     loop {
         lock(&sig.lock)

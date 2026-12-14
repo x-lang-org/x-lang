@@ -6,6 +6,7 @@
 module gen
 
 import io
+import unsafe as _
 
 export struct Uint64 {
     val_gp: ValGP,
@@ -35,8 +36,10 @@ function (self_recv: Uint64).write(w: io::Writer) {
     self_recv.val_gp.val_any.op.write(w)
 }
 
+//go:linkname kind_uint64 internal/runtime/gc/internal/gen.kindUint64
 let kind_uint64 = &Kind { typ: "Uint64", reg: REG_CLASS_GP }
 
+//go:linkname const_uint64 internal/runtime/gc/internal/gen.ConstUint64
 export function const_uint64(c: uint64, name: string) -> Uint64 {
     let mutable y = Uint64 {}
     y.val_gp.val_any.init_op(&Op { op: "const", kind: y.kind(), c: c, name: name })

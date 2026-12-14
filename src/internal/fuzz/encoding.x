@@ -26,42 +26,45 @@ function marshal_corpus_file(vals: [any]...) -> [byte] {
     }
     let mutable b = bytes::new_buffer((enc_version1 + "\n") as [byte])
     for val in vals {
-        when val is {
-            integer | int8 | int16 | int64 | uint | uint16 | uint32 | uint64 | boolean as t => {
-                fmt::fprintf(b, "%T(%v)\n", t, t)
-            }
-            float32 as t => {
-                if math::is_nan(t as float) and math::float32bits(t) != math::float32bits(math::nan() as float32) {
-                    fmt::fprintf(b, "math.Float32frombits(0x%x)\n", math::float32bits(t))
-                } else {
+        {
+            let t = val
+            when t is {
+                integer | int8 | int16 | int64 | uint | uint16 | uint32 | uint64 | boolean as t => {
                     fmt::fprintf(b, "%T(%v)\n", t, t)
                 }
-            }
-            float as t => {
-                if math::is_nan(t) and math::float64bits(t) != math::float64bits(math::nan()) {
-                    fmt::fprintf(b, "math.Float64frombits(0x%x)\n", math::float64bits(t))
-                } else {
-                    fmt::fprintf(b, "%T(%v)\n", t, t)
+                float32 as t => {
+                    if math::is_nan(t as float) and math::float32bits(t) != math::float32bits(math::nan() as float32) {
+                        fmt::fprintf(b, "math.Float32frombits(0x%x)\n", math::float32bits(t))
+                    } else {
+                        fmt::fprintf(b, "%T(%v)\n", t, t)
+                    }
                 }
-            }
-            string as t => {
-                fmt::fprintf(b, "string(%q)\n", t)
-            }
-            character as t => {
-                if utf8::valid_rune(t) {
-                    fmt::fprintf(b, "rune(%q)\n", t)
-                } else {
-                    fmt::fprintf(b, "int32(%v)\n", t)
+                float as t => {
+                    if math::is_nan(t) and math::float64bits(t) != math::float64bits(math::nan()) {
+                        fmt::fprintf(b, "math.Float64frombits(0x%x)\n", math::float64bits(t))
+                    } else {
+                        fmt::fprintf(b, "%T(%v)\n", t, t)
+                    }
                 }
-            }
-            byte as t => {
-                fmt::fprintf(b, "byte(%q)\n", t)
-            }
-            [byte] as t => {
-                fmt::fprintf(b, "[]byte(%q)\n", t)
-            }
-            _ => {
-                panic(fmt::sprintf("unsupported type: %T", t))
+                string as t => {
+                    fmt::fprintf(b, "string(%q)\n", t)
+                }
+                character as t => {
+                    if utf8::valid_rune(t) {
+                        fmt::fprintf(b, "rune(%q)\n", t)
+                    } else {
+                        fmt::fprintf(b, "int32(%v)\n", t)
+                    }
+                }
+                byte as t => {
+                    fmt::fprintf(b, "byte(%q)\n", t)
+                }
+                [byte] as t => {
+                    fmt::fprintf(b, "[]byte(%q)\n", t)
+                }
+                _ => {
+                    panic(fmt::sprintf("unsupported type: %T", t))
+                }
             }
         }
     }

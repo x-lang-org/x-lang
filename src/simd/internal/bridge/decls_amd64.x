@@ -481,3673 +481,3673 @@ export function broadcast_uint8x64(x: uint8) -> Uint8x64 {
 }
 
 export function (x: Int8x16).abs() -> Int8x16 {
-    return archsimd::int8x16(x).abs() as Int8x16
+    return (x as archsimd::Int8x16).abs() as Int8x16
 }
 
 export function (x: Int8x32).abs() -> Int8x32 {
-    return archsimd::int8x32(x).abs() as Int8x32
+    return (x as archsimd::Int8x32).abs() as Int8x32
 }
 
 export function (x: Int8x64).abs() -> Int8x64 {
-    return archsimd::int8x64(x).abs() as Int8x64
+    return (x as archsimd::Int8x64).abs() as Int8x64
 }
 
 export function (x: Int8x16).add(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).add(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).add(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).add(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).add(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).add(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).add(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).add(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).add(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).add_saturated(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).add_saturated(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).add_saturated(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).add_saturated(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).add_saturated(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).add_saturated(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).add_saturated(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).add_saturated(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).add_saturated(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).and(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).and(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).and(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).and(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).and(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).and(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).and(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).and(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).and(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).and_not(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).and_not(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).and_not(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).and_not(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).and_not(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).and_not(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).and_not(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).and_not(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).and_not(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).convert_to_uint8() -> Uint8x16 {
-    return archsimd::int8x16(x).convert_to_uint8() as Uint8x16
+    return (x as archsimd::Int8x16).convert_to_uint8() as Uint8x16
 }
 
 export function (x: Int8x32).convert_to_uint8() -> Uint8x32 {
-    return archsimd::int8x32(x).convert_to_uint8() as Uint8x32
+    return (x as archsimd::Int8x32).convert_to_uint8() as Uint8x32
 }
 
 export function (x: Int8x64).convert_to_uint8() -> Uint8x64 {
-    return archsimd::int8x64(x).convert_to_uint8() as Uint8x64
+    return (x as archsimd::Int8x64).convert_to_uint8() as Uint8x64
 }
 
 export function (x: Int8x16).equal(y: Int8x16) -> Mask8x16 {
-    return archsimd::int8x16(x).equal(archsimd::int8x16(y)) as Mask8x16
+    return (x as archsimd::Int8x16).equal(y as archsimd::Int8x16) as Mask8x16
 }
 
 export function (x: Int8x32).equal(y: Int8x32) -> Mask8x32 {
-    return archsimd::int8x32(x).equal(archsimd::int8x32(y)) as Mask8x32
+    return (x as archsimd::Int8x32).equal(y as archsimd::Int8x32) as Mask8x32
 }
 
 export function (x: Int8x64).equal(y: Int8x64) -> Mask8x64 {
-    return archsimd::int8x64(x).equal(archsimd::int8x64(y)) as Mask8x64
+    return (x as archsimd::Int8x64).equal(y as archsimd::Int8x64) as Mask8x64
 }
 
 export function (x: Int8x16).greater(y: Int8x16) -> Mask8x16 {
-    return archsimd::int8x16(x).greater(archsimd::int8x16(y)) as Mask8x16
+    return (x as archsimd::Int8x16).greater(y as archsimd::Int8x16) as Mask8x16
 }
 
 export function (x: Int8x32).greater(y: Int8x32) -> Mask8x32 {
-    return archsimd::int8x32(x).greater(archsimd::int8x32(y)) as Mask8x32
+    return (x as archsimd::Int8x32).greater(y as archsimd::Int8x32) as Mask8x32
 }
 
 export function (x: Int8x64).greater(y: Int8x64) -> Mask8x64 {
-    return archsimd::int8x64(x).greater(archsimd::int8x64(y)) as Mask8x64
+    return (x as archsimd::Int8x64).greater(y as archsimd::Int8x64) as Mask8x64
 }
 
 export function (x: Int8x16).greater_equal(y: Int8x16) -> Mask8x16 {
-    return archsimd::int8x16(x).greater_equal(archsimd::int8x16(y)) as Mask8x16
+    return (x as archsimd::Int8x16).greater_equal(y as archsimd::Int8x16) as Mask8x16
 }
 
 export function (x: Int8x32).greater_equal(y: Int8x32) -> Mask8x32 {
-    return archsimd::int8x32(x).greater_equal(archsimd::int8x32(y)) as Mask8x32
+    return (x as archsimd::Int8x32).greater_equal(y as archsimd::Int8x32) as Mask8x32
 }
 
 export function (x: Int8x64).greater_equal(y: Int8x64) -> Mask8x64 {
-    return archsimd::int8x64(x).greater_equal(archsimd::int8x64(y)) as Mask8x64
+    return (x as archsimd::Int8x64).greater_equal(y as archsimd::Int8x64) as Mask8x64
 }
 
 export function (x: Int8x16).if_else(mask: Mask8x16, y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).if_else(archsimd::mask8x16(mask), archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).if_else(mask as archsimd::Mask8x16, y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).if_else(mask: Mask8x32, y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).if_else(archsimd::mask8x32(mask), archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).if_else(mask as archsimd::Mask8x32, y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).if_else(mask: Mask8x64, y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).if_else(archsimd::mask8x64(mask), archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).if_else(mask as archsimd::Mask8x64, y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).len() -> integer {
-    return archsimd::int8x16(x).len()
+    return (x as archsimd::Int8x16).len()
 }
 
 export function (x: Int8x32).len() -> integer {
-    return archsimd::int8x32(x).len()
+    return (x as archsimd::Int8x32).len()
 }
 
 export function (x: Int8x64).len() -> integer {
-    return archsimd::int8x64(x).len()
+    return (x as archsimd::Int8x64).len()
 }
 
 export function (x: Int8x16).less(y: Int8x16) -> Mask8x16 {
-    return archsimd::int8x16(x).less(archsimd::int8x16(y)) as Mask8x16
+    return (x as archsimd::Int8x16).less(y as archsimd::Int8x16) as Mask8x16
 }
 
 export function (x: Int8x32).less(y: Int8x32) -> Mask8x32 {
-    return archsimd::int8x32(x).less(archsimd::int8x32(y)) as Mask8x32
+    return (x as archsimd::Int8x32).less(y as archsimd::Int8x32) as Mask8x32
 }
 
 export function (x: Int8x64).less(y: Int8x64) -> Mask8x64 {
-    return archsimd::int8x64(x).less(archsimd::int8x64(y)) as Mask8x64
+    return (x as archsimd::Int8x64).less(y as archsimd::Int8x64) as Mask8x64
 }
 
 export function (x: Int8x16).less_equal(y: Int8x16) -> Mask8x16 {
-    return archsimd::int8x16(x).less_equal(archsimd::int8x16(y)) as Mask8x16
+    return (x as archsimd::Int8x16).less_equal(y as archsimd::Int8x16) as Mask8x16
 }
 
 export function (x: Int8x32).less_equal(y: Int8x32) -> Mask8x32 {
-    return archsimd::int8x32(x).less_equal(archsimd::int8x32(y)) as Mask8x32
+    return (x as archsimd::Int8x32).less_equal(y as archsimd::Int8x32) as Mask8x32
 }
 
 export function (x: Int8x64).less_equal(y: Int8x64) -> Mask8x64 {
-    return archsimd::int8x64(x).less_equal(archsimd::int8x64(y)) as Mask8x64
+    return (x as archsimd::Int8x64).less_equal(y as archsimd::Int8x64) as Mask8x64
 }
 
 export function (x: Int8x16).masked(mask: Mask8x16) -> Int8x16 {
-    return archsimd::int8x16(x).masked(archsimd::mask8x16(mask)) as Int8x16
+    return (x as archsimd::Int8x16).masked(mask as archsimd::Mask8x16) as Int8x16
 }
 
 export function (x: Int8x32).masked(mask: Mask8x32) -> Int8x32 {
-    return archsimd::int8x32(x).masked(archsimd::mask8x32(mask)) as Int8x32
+    return (x as archsimd::Int8x32).masked(mask as archsimd::Mask8x32) as Int8x32
 }
 
 export function (x: Int8x64).masked(mask: Mask8x64) -> Int8x64 {
-    return archsimd::int8x64(x).masked(archsimd::mask8x64(mask)) as Int8x64
+    return (x as archsimd::Int8x64).masked(mask as archsimd::Mask8x64) as Int8x64
 }
 
 export function (x: Int8x16).max(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).max(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).max(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).max(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).max(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).max(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).max(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).max(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).max(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).min(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).min(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).min(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).min(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).min(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).min(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).min(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).min(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).min(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).mul(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).mul(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).mul(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).mul(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).mul(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).mul(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).mul(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).mul(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).mul(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).neg() -> Int8x16 {
-    return archsimd::int8x16(x).neg() as Int8x16
+    return (x as archsimd::Int8x16).neg() as Int8x16
 }
 
 export function (x: Int8x32).neg() -> Int8x32 {
-    return archsimd::int8x32(x).neg() as Int8x32
+    return (x as archsimd::Int8x32).neg() as Int8x32
 }
 
 export function (x: Int8x64).neg() -> Int8x64 {
-    return archsimd::int8x64(x).neg() as Int8x64
+    return (x as archsimd::Int8x64).neg() as Int8x64
 }
 
 export function (x: Int8x16).not() -> Int8x16 {
-    return archsimd::int8x16(x).not() as Int8x16
+    return (x as archsimd::Int8x16).not() as Int8x16
 }
 
 export function (x: Int8x32).not() -> Int8x32 {
-    return archsimd::int8x32(x).not() as Int8x32
+    return (x as archsimd::Int8x32).not() as Int8x32
 }
 
 export function (x: Int8x64).not() -> Int8x64 {
-    return archsimd::int8x64(x).not() as Int8x64
+    return (x as archsimd::Int8x64).not() as Int8x64
 }
 
 export function (x: Int8x16).not_equal(y: Int8x16) -> Mask8x16 {
-    return archsimd::int8x16(x).not_equal(archsimd::int8x16(y)) as Mask8x16
+    return (x as archsimd::Int8x16).not_equal(y as archsimd::Int8x16) as Mask8x16
 }
 
 export function (x: Int8x32).not_equal(y: Int8x32) -> Mask8x32 {
-    return archsimd::int8x32(x).not_equal(archsimd::int8x32(y)) as Mask8x32
+    return (x as archsimd::Int8x32).not_equal(y as archsimd::Int8x32) as Mask8x32
 }
 
 export function (x: Int8x64).not_equal(y: Int8x64) -> Mask8x64 {
-    return archsimd::int8x64(x).not_equal(archsimd::int8x64(y)) as Mask8x64
+    return (x as archsimd::Int8x64).not_equal(y as archsimd::Int8x64) as Mask8x64
 }
 
 export function (x: Int8x16).or(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).or(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).or(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).or(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).or(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).or(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).or(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).or(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).or(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).store(s: [int8]) {
-    archsimd::int8x16(x).store(s)
+    (x as archsimd::Int8x16).store(s)
 }
 
 export function (x: Int8x32).store(s: [int8]) {
-    archsimd::int8x32(x).store(s)
+    (x as archsimd::Int8x32).store(s)
 }
 
 export function (x: Int8x64).store(s: [int8]) {
-    archsimd::int8x64(x).store(s)
+    (x as archsimd::Int8x64).store(s)
 }
 
 export function (x: Int8x16).store_part(s: [int8]) -> integer {
-    return archsimd::int8x16(x).store_part(s)
+    return (x as archsimd::Int8x16).store_part(s)
 }
 
 export function (x: Int8x32).store_part(s: [int8]) -> integer {
-    return archsimd::int8x32(x).store_part(s)
+    return (x as archsimd::Int8x32).store_part(s)
 }
 
 export function (x: Int8x64).store_part(s: [int8]) -> integer {
-    return archsimd::int8x64(x).store_part(s)
+    return (x as archsimd::Int8x64).store_part(s)
 }
 
 export function (x: Int8x16).string() -> string {
-    return archsimd::int8x16(x).string()
+    return (x as archsimd::Int8x16).string()
 }
 
 export function (x: Int8x32).string() -> string {
-    return archsimd::int8x32(x).string()
+    return (x as archsimd::Int8x32).string()
 }
 
 export function (x: Int8x64).string() -> string {
-    return archsimd::int8x64(x).string()
+    return (x as archsimd::Int8x64).string()
 }
 
 export function (x: Int8x16).sub(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).sub(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).sub(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).sub(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).sub(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).sub(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).sub(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).sub(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).sub(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).sub_saturated(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).sub_saturated(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).sub_saturated(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).sub_saturated(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).sub_saturated(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).sub_saturated(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).sub_saturated(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).sub_saturated(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).sub_saturated(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int8x16).to_bits() -> Uint8x16 {
-    return archsimd::int8x16(x).to_bits() as Uint8x16
+    return (x as archsimd::Int8x16).to_bits() as Uint8x16
 }
 
 export function (x: Int8x32).to_bits() -> Uint8x32 {
-    return archsimd::int8x32(x).to_bits() as Uint8x32
+    return (x as archsimd::Int8x32).to_bits() as Uint8x32
 }
 
 export function (x: Int8x64).to_bits() -> Uint8x64 {
-    return archsimd::int8x64(x).to_bits() as Uint8x64
+    return (x as archsimd::Int8x64).to_bits() as Uint8x64
 }
 
 export function (x: Int8x16).to_mask() -> Mask8x16 {
-    return archsimd::int8x16(x).to_mask() as Mask8x16
+    return (x as archsimd::Int8x16).to_mask() as Mask8x16
 }
 
 export function (x: Int8x32).to_mask() -> Mask8x32 {
-    return archsimd::int8x32(x).to_mask() as Mask8x32
+    return (x as archsimd::Int8x32).to_mask() as Mask8x32
 }
 
 export function (x: Int8x64).to_mask() -> Mask8x64 {
-    return archsimd::int8x64(x).to_mask() as Mask8x64
+    return (x as archsimd::Int8x64).to_mask() as Mask8x64
 }
 
 export function (x: Int8x16).xor(y: Int8x16) -> Int8x16 {
-    return archsimd::int8x16(x).xor(archsimd::int8x16(y)) as Int8x16
+    return (x as archsimd::Int8x16).xor(y as archsimd::Int8x16) as Int8x16
 }
 
 export function (x: Int8x32).xor(y: Int8x32) -> Int8x32 {
-    return archsimd::int8x32(x).xor(archsimd::int8x32(y)) as Int8x32
+    return (x as archsimd::Int8x32).xor(y as archsimd::Int8x32) as Int8x32
 }
 
 export function (x: Int8x64).xor(y: Int8x64) -> Int8x64 {
-    return archsimd::int8x64(x).xor(archsimd::int8x64(y)) as Int8x64
+    return (x as archsimd::Int8x64).xor(y as archsimd::Int8x64) as Int8x64
 }
 
 export function (x: Int16x16).abs() -> Int16x16 {
-    return archsimd::int16x16(x).abs() as Int16x16
+    return (x as archsimd::Int16x16).abs() as Int16x16
 }
 
 export function (x: Int16x32).abs() -> Int16x32 {
-    return archsimd::int16x32(x).abs() as Int16x32
+    return (x as archsimd::Int16x32).abs() as Int16x32
 }
 
 export function (x: Int16x8).abs() -> Int16x8 {
-    return archsimd::int16x8(x).abs() as Int16x8
+    return (x as archsimd::Int16x8).abs() as Int16x8
 }
 
 export function (x: Int16x16).add(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).add(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).add(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).add(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).add(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).add(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).add(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).add(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).add(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).add_saturated(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).add_saturated(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).add_saturated(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).add_saturated(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).add_saturated(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).add_saturated(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).add_saturated(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).add_saturated(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).add_saturated(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).and(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).and(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).and(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).and(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).and(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).and(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).and(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).and(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).and(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).and_not(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).and_not(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).and_not(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).and_not(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).and_not(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).and_not(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).and_not(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).and_not(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).and_not(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).convert_to_uint16() -> Uint16x16 {
-    return archsimd::int16x16(x).convert_to_uint16() as Uint16x16
+    return (x as archsimd::Int16x16).convert_to_uint16() as Uint16x16
 }
 
 export function (x: Int16x32).convert_to_uint16() -> Uint16x32 {
-    return archsimd::int16x32(x).convert_to_uint16() as Uint16x32
+    return (x as archsimd::Int16x32).convert_to_uint16() as Uint16x32
 }
 
 export function (x: Int16x8).convert_to_uint16() -> Uint16x8 {
-    return archsimd::int16x8(x).convert_to_uint16() as Uint16x8
+    return (x as archsimd::Int16x8).convert_to_uint16() as Uint16x8
 }
 
 export function (x: Int16x16).equal(y: Int16x16) -> Mask16x16 {
-    return archsimd::int16x16(x).equal(archsimd::int16x16(y)) as Mask16x16
+    return (x as archsimd::Int16x16).equal(y as archsimd::Int16x16) as Mask16x16
 }
 
 export function (x: Int16x32).equal(y: Int16x32) -> Mask16x32 {
-    return archsimd::int16x32(x).equal(archsimd::int16x32(y)) as Mask16x32
+    return (x as archsimd::Int16x32).equal(y as archsimd::Int16x32) as Mask16x32
 }
 
 export function (x: Int16x8).equal(y: Int16x8) -> Mask16x8 {
-    return archsimd::int16x8(x).equal(archsimd::int16x8(y)) as Mask16x8
+    return (x as archsimd::Int16x8).equal(y as archsimd::Int16x8) as Mask16x8
 }
 
 export function (x: Int16x16).greater(y: Int16x16) -> Mask16x16 {
-    return archsimd::int16x16(x).greater(archsimd::int16x16(y)) as Mask16x16
+    return (x as archsimd::Int16x16).greater(y as archsimd::Int16x16) as Mask16x16
 }
 
 export function (x: Int16x32).greater(y: Int16x32) -> Mask16x32 {
-    return archsimd::int16x32(x).greater(archsimd::int16x32(y)) as Mask16x32
+    return (x as archsimd::Int16x32).greater(y as archsimd::Int16x32) as Mask16x32
 }
 
 export function (x: Int16x8).greater(y: Int16x8) -> Mask16x8 {
-    return archsimd::int16x8(x).greater(archsimd::int16x8(y)) as Mask16x8
+    return (x as archsimd::Int16x8).greater(y as archsimd::Int16x8) as Mask16x8
 }
 
 export function (x: Int16x16).greater_equal(y: Int16x16) -> Mask16x16 {
-    return archsimd::int16x16(x).greater_equal(archsimd::int16x16(y)) as Mask16x16
+    return (x as archsimd::Int16x16).greater_equal(y as archsimd::Int16x16) as Mask16x16
 }
 
 export function (x: Int16x32).greater_equal(y: Int16x32) -> Mask16x32 {
-    return archsimd::int16x32(x).greater_equal(archsimd::int16x32(y)) as Mask16x32
+    return (x as archsimd::Int16x32).greater_equal(y as archsimd::Int16x32) as Mask16x32
 }
 
 export function (x: Int16x8).greater_equal(y: Int16x8) -> Mask16x8 {
-    return archsimd::int16x8(x).greater_equal(archsimd::int16x8(y)) as Mask16x8
+    return (x as archsimd::Int16x8).greater_equal(y as archsimd::Int16x8) as Mask16x8
 }
 
 export function (x: Int16x16).if_else(mask: Mask16x16, y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).if_else(archsimd::mask16x16(mask), archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).if_else(mask as archsimd::Mask16x16, y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).if_else(mask: Mask16x32, y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).if_else(archsimd::mask16x32(mask), archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).if_else(mask as archsimd::Mask16x32, y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).if_else(mask: Mask16x8, y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).if_else(archsimd::mask16x8(mask), archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).if_else(mask as archsimd::Mask16x8, y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).len() -> integer {
-    return archsimd::int16x16(x).len()
+    return (x as archsimd::Int16x16).len()
 }
 
 export function (x: Int16x32).len() -> integer {
-    return archsimd::int16x32(x).len()
+    return (x as archsimd::Int16x32).len()
 }
 
 export function (x: Int16x8).len() -> integer {
-    return archsimd::int16x8(x).len()
+    return (x as archsimd::Int16x8).len()
 }
 
 export function (x: Int16x16).less(y: Int16x16) -> Mask16x16 {
-    return archsimd::int16x16(x).less(archsimd::int16x16(y)) as Mask16x16
+    return (x as archsimd::Int16x16).less(y as archsimd::Int16x16) as Mask16x16
 }
 
 export function (x: Int16x32).less(y: Int16x32) -> Mask16x32 {
-    return archsimd::int16x32(x).less(archsimd::int16x32(y)) as Mask16x32
+    return (x as archsimd::Int16x32).less(y as archsimd::Int16x32) as Mask16x32
 }
 
 export function (x: Int16x8).less(y: Int16x8) -> Mask16x8 {
-    return archsimd::int16x8(x).less(archsimd::int16x8(y)) as Mask16x8
+    return (x as archsimd::Int16x8).less(y as archsimd::Int16x8) as Mask16x8
 }
 
 export function (x: Int16x16).less_equal(y: Int16x16) -> Mask16x16 {
-    return archsimd::int16x16(x).less_equal(archsimd::int16x16(y)) as Mask16x16
+    return (x as archsimd::Int16x16).less_equal(y as archsimd::Int16x16) as Mask16x16
 }
 
 export function (x: Int16x32).less_equal(y: Int16x32) -> Mask16x32 {
-    return archsimd::int16x32(x).less_equal(archsimd::int16x32(y)) as Mask16x32
+    return (x as archsimd::Int16x32).less_equal(y as archsimd::Int16x32) as Mask16x32
 }
 
 export function (x: Int16x8).less_equal(y: Int16x8) -> Mask16x8 {
-    return archsimd::int16x8(x).less_equal(archsimd::int16x8(y)) as Mask16x8
+    return (x as archsimd::Int16x8).less_equal(y as archsimd::Int16x8) as Mask16x8
 }
 
 export function (x: Int16x16).masked(mask: Mask16x16) -> Int16x16 {
-    return archsimd::int16x16(x).masked(archsimd::mask16x16(mask)) as Int16x16
+    return (x as archsimd::Int16x16).masked(mask as archsimd::Mask16x16) as Int16x16
 }
 
 export function (x: Int16x32).masked(mask: Mask16x32) -> Int16x32 {
-    return archsimd::int16x32(x).masked(archsimd::mask16x32(mask)) as Int16x32
+    return (x as archsimd::Int16x32).masked(mask as archsimd::Mask16x32) as Int16x32
 }
 
 export function (x: Int16x8).masked(mask: Mask16x8) -> Int16x8 {
-    return archsimd::int16x8(x).masked(archsimd::mask16x8(mask)) as Int16x8
+    return (x as archsimd::Int16x8).masked(mask as archsimd::Mask16x8) as Int16x8
 }
 
 export function (x: Int16x16).max(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).max(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).max(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).max(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).max(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).max(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).max(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).max(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).max(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).min(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).min(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).min(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).min(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).min(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).min(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).min(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).min(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).min(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).mul(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).mul(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).mul(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).mul(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).mul(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).mul(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).mul(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).mul(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).mul(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).neg() -> Int16x16 {
-    return archsimd::int16x16(x).neg() as Int16x16
+    return (x as archsimd::Int16x16).neg() as Int16x16
 }
 
 export function (x: Int16x32).neg() -> Int16x32 {
-    return archsimd::int16x32(x).neg() as Int16x32
+    return (x as archsimd::Int16x32).neg() as Int16x32
 }
 
 export function (x: Int16x8).neg() -> Int16x8 {
-    return archsimd::int16x8(x).neg() as Int16x8
+    return (x as archsimd::Int16x8).neg() as Int16x8
 }
 
 export function (x: Int16x16).not() -> Int16x16 {
-    return archsimd::int16x16(x).not() as Int16x16
+    return (x as archsimd::Int16x16).not() as Int16x16
 }
 
 export function (x: Int16x32).not() -> Int16x32 {
-    return archsimd::int16x32(x).not() as Int16x32
+    return (x as archsimd::Int16x32).not() as Int16x32
 }
 
 export function (x: Int16x8).not() -> Int16x8 {
-    return archsimd::int16x8(x).not() as Int16x8
+    return (x as archsimd::Int16x8).not() as Int16x8
 }
 
 export function (x: Int16x16).not_equal(y: Int16x16) -> Mask16x16 {
-    return archsimd::int16x16(x).not_equal(archsimd::int16x16(y)) as Mask16x16
+    return (x as archsimd::Int16x16).not_equal(y as archsimd::Int16x16) as Mask16x16
 }
 
 export function (x: Int16x32).not_equal(y: Int16x32) -> Mask16x32 {
-    return archsimd::int16x32(x).not_equal(archsimd::int16x32(y)) as Mask16x32
+    return (x as archsimd::Int16x32).not_equal(y as archsimd::Int16x32) as Mask16x32
 }
 
 export function (x: Int16x8).not_equal(y: Int16x8) -> Mask16x8 {
-    return archsimd::int16x8(x).not_equal(archsimd::int16x8(y)) as Mask16x8
+    return (x as archsimd::Int16x8).not_equal(y as archsimd::Int16x8) as Mask16x8
 }
 
 export function (x: Int16x16).or(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).or(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).or(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).or(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).or(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).or(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).or(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).or(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).or(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).rotate_all_left(dist: uint64) -> Int16x16 {
-    return archsimd::int16x16(x).rotate_all_left(dist) as Int16x16
+    return (x as archsimd::Int16x16).rotate_all_left(dist) as Int16x16
 }
 
 export function (x: Int16x32).rotate_all_left(dist: uint64) -> Int16x32 {
-    return archsimd::int16x32(x).rotate_all_left(dist) as Int16x32
+    return (x as archsimd::Int16x32).rotate_all_left(dist) as Int16x32
 }
 
 export function (x: Int16x8).rotate_all_left(dist: uint64) -> Int16x8 {
-    return archsimd::int16x8(x).rotate_all_left(dist) as Int16x8
+    return (x as archsimd::Int16x8).rotate_all_left(dist) as Int16x8
 }
 
 export function (x: Int16x16).rotate_all_right(dist: uint64) -> Int16x16 {
-    return archsimd::int16x16(x).rotate_all_right(dist) as Int16x16
+    return (x as archsimd::Int16x16).rotate_all_right(dist) as Int16x16
 }
 
 export function (x: Int16x32).rotate_all_right(dist: uint64) -> Int16x32 {
-    return archsimd::int16x32(x).rotate_all_right(dist) as Int16x32
+    return (x as archsimd::Int16x32).rotate_all_right(dist) as Int16x32
 }
 
 export function (x: Int16x8).rotate_all_right(dist: uint64) -> Int16x8 {
-    return archsimd::int16x8(x).rotate_all_right(dist) as Int16x8
+    return (x as archsimd::Int16x8).rotate_all_right(dist) as Int16x8
 }
 
 export function (x: Int16x16).shift_all_left(shift: uint64) -> Int16x16 {
-    return archsimd::int16x16(x).shift_all_left(shift) as Int16x16
+    return (x as archsimd::Int16x16).shift_all_left(shift) as Int16x16
 }
 
 export function (x: Int16x32).shift_all_left(shift: uint64) -> Int16x32 {
-    return archsimd::int16x32(x).shift_all_left(shift) as Int16x32
+    return (x as archsimd::Int16x32).shift_all_left(shift) as Int16x32
 }
 
 export function (x: Int16x8).shift_all_left(shift: uint64) -> Int16x8 {
-    return archsimd::int16x8(x).shift_all_left(shift) as Int16x8
+    return (x as archsimd::Int16x8).shift_all_left(shift) as Int16x8
 }
 
 export function (x: Int16x16).shift_all_right(shift: uint64) -> Int16x16 {
-    return archsimd::int16x16(x).shift_all_right(shift) as Int16x16
+    return (x as archsimd::Int16x16).shift_all_right(shift) as Int16x16
 }
 
 export function (x: Int16x32).shift_all_right(shift: uint64) -> Int16x32 {
-    return archsimd::int16x32(x).shift_all_right(shift) as Int16x32
+    return (x as archsimd::Int16x32).shift_all_right(shift) as Int16x32
 }
 
 export function (x: Int16x8).shift_all_right(shift: uint64) -> Int16x8 {
-    return archsimd::int16x8(x).shift_all_right(shift) as Int16x8
+    return (x as archsimd::Int16x8).shift_all_right(shift) as Int16x8
 }
 
 export function (x: Int16x16).store(s: [int16]) {
-    archsimd::int16x16(x).store(s)
+    (x as archsimd::Int16x16).store(s)
 }
 
 export function (x: Int16x32).store(s: [int16]) {
-    archsimd::int16x32(x).store(s)
+    (x as archsimd::Int16x32).store(s)
 }
 
 export function (x: Int16x8).store(s: [int16]) {
-    archsimd::int16x8(x).store(s)
+    (x as archsimd::Int16x8).store(s)
 }
 
 export function (x: Int16x16).store_part(s: [int16]) -> integer {
-    return archsimd::int16x16(x).store_part(s)
+    return (x as archsimd::Int16x16).store_part(s)
 }
 
 export function (x: Int16x32).store_part(s: [int16]) -> integer {
-    return archsimd::int16x32(x).store_part(s)
+    return (x as archsimd::Int16x32).store_part(s)
 }
 
 export function (x: Int16x8).store_part(s: [int16]) -> integer {
-    return archsimd::int16x8(x).store_part(s)
+    return (x as archsimd::Int16x8).store_part(s)
 }
 
 export function (x: Int16x16).string() -> string {
-    return archsimd::int16x16(x).string()
+    return (x as archsimd::Int16x16).string()
 }
 
 export function (x: Int16x32).string() -> string {
-    return archsimd::int16x32(x).string()
+    return (x as archsimd::Int16x32).string()
 }
 
 export function (x: Int16x8).string() -> string {
-    return archsimd::int16x8(x).string()
+    return (x as archsimd::Int16x8).string()
 }
 
 export function (x: Int16x16).sub(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).sub(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).sub(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).sub(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).sub(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).sub(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).sub(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).sub(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).sub(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).sub_saturated(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).sub_saturated(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).sub_saturated(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).sub_saturated(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).sub_saturated(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).sub_saturated(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).sub_saturated(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).sub_saturated(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).sub_saturated(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int16x16).to_bits() -> Uint16x16 {
-    return archsimd::int16x16(x).to_bits() as Uint16x16
+    return (x as archsimd::Int16x16).to_bits() as Uint16x16
 }
 
 export function (x: Int16x32).to_bits() -> Uint16x32 {
-    return archsimd::int16x32(x).to_bits() as Uint16x32
+    return (x as archsimd::Int16x32).to_bits() as Uint16x32
 }
 
 export function (x: Int16x8).to_bits() -> Uint16x8 {
-    return archsimd::int16x8(x).to_bits() as Uint16x8
+    return (x as archsimd::Int16x8).to_bits() as Uint16x8
 }
 
 export function (x: Int16x16).to_mask() -> Mask16x16 {
-    return archsimd::int16x16(x).to_mask() as Mask16x16
+    return (x as archsimd::Int16x16).to_mask() as Mask16x16
 }
 
 export function (x: Int16x32).to_mask() -> Mask16x32 {
-    return archsimd::int16x32(x).to_mask() as Mask16x32
+    return (x as archsimd::Int16x32).to_mask() as Mask16x32
 }
 
 export function (x: Int16x8).to_mask() -> Mask16x8 {
-    return archsimd::int16x8(x).to_mask() as Mask16x8
+    return (x as archsimd::Int16x8).to_mask() as Mask16x8
 }
 
 export function (x: Int16x16).xor(y: Int16x16) -> Int16x16 {
-    return archsimd::int16x16(x).xor(archsimd::int16x16(y)) as Int16x16
+    return (x as archsimd::Int16x16).xor(y as archsimd::Int16x16) as Int16x16
 }
 
 export function (x: Int16x32).xor(y: Int16x32) -> Int16x32 {
-    return archsimd::int16x32(x).xor(archsimd::int16x32(y)) as Int16x32
+    return (x as archsimd::Int16x32).xor(y as archsimd::Int16x32) as Int16x32
 }
 
 export function (x: Int16x8).xor(y: Int16x8) -> Int16x8 {
-    return archsimd::int16x8(x).xor(archsimd::int16x8(y)) as Int16x8
+    return (x as archsimd::Int16x8).xor(y as archsimd::Int16x8) as Int16x8
 }
 
 export function (x: Int32x16).abs() -> Int32x16 {
-    return archsimd::int32x16(x).abs() as Int32x16
+    return (x as archsimd::Int32x16).abs() as Int32x16
 }
 
 export function (x: Int32x4).abs() -> Int32x4 {
-    return archsimd::int32x4(x).abs() as Int32x4
+    return (x as archsimd::Int32x4).abs() as Int32x4
 }
 
 export function (x: Int32x8).abs() -> Int32x8 {
-    return archsimd::int32x8(x).abs() as Int32x8
+    return (x as archsimd::Int32x8).abs() as Int32x8
 }
 
 export function (x: Int32x16).add(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).add(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).add(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).add(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).add(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).add(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).add(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).add(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).add(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).and(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).and(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).and(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).and(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).and(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).and(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).and(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).and(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).and(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).and_not(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).and_not(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).and_not(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).and_not(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).and_not(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).and_not(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).and_not(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).and_not(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).and_not(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).convert_to_float32() -> Float32x16 {
-    return archsimd::int32x16(x).convert_to_float32() as Float32x16
+    return (x as archsimd::Int32x16).convert_to_float32() as Float32x16
 }
 
 export function (x: Int32x4).convert_to_float32() -> Float32x4 {
-    return archsimd::int32x4(x).convert_to_float32() as Float32x4
+    return (x as archsimd::Int32x4).convert_to_float32() as Float32x4
 }
 
 export function (x: Int32x8).convert_to_float32() -> Float32x8 {
-    return archsimd::int32x8(x).convert_to_float32() as Float32x8
+    return (x as archsimd::Int32x8).convert_to_float32() as Float32x8
 }
 
 export function (x: Int32x16).convert_to_uint32() -> Uint32x16 {
-    return archsimd::int32x16(x).convert_to_uint32() as Uint32x16
+    return (x as archsimd::Int32x16).convert_to_uint32() as Uint32x16
 }
 
 export function (x: Int32x4).convert_to_uint32() -> Uint32x4 {
-    return archsimd::int32x4(x).convert_to_uint32() as Uint32x4
+    return (x as archsimd::Int32x4).convert_to_uint32() as Uint32x4
 }
 
 export function (x: Int32x8).convert_to_uint32() -> Uint32x8 {
-    return archsimd::int32x8(x).convert_to_uint32() as Uint32x8
+    return (x as archsimd::Int32x8).convert_to_uint32() as Uint32x8
 }
 
 export function (x: Int32x16).equal(y: Int32x16) -> Mask32x16 {
-    return archsimd::int32x16(x).equal(archsimd::int32x16(y)) as Mask32x16
+    return (x as archsimd::Int32x16).equal(y as archsimd::Int32x16) as Mask32x16
 }
 
 export function (x: Int32x4).equal(y: Int32x4) -> Mask32x4 {
-    return archsimd::int32x4(x).equal(archsimd::int32x4(y)) as Mask32x4
+    return (x as archsimd::Int32x4).equal(y as archsimd::Int32x4) as Mask32x4
 }
 
 export function (x: Int32x8).equal(y: Int32x8) -> Mask32x8 {
-    return archsimd::int32x8(x).equal(archsimd::int32x8(y)) as Mask32x8
+    return (x as archsimd::Int32x8).equal(y as archsimd::Int32x8) as Mask32x8
 }
 
 export function (x: Int32x16).greater(y: Int32x16) -> Mask32x16 {
-    return archsimd::int32x16(x).greater(archsimd::int32x16(y)) as Mask32x16
+    return (x as archsimd::Int32x16).greater(y as archsimd::Int32x16) as Mask32x16
 }
 
 export function (x: Int32x4).greater(y: Int32x4) -> Mask32x4 {
-    return archsimd::int32x4(x).greater(archsimd::int32x4(y)) as Mask32x4
+    return (x as archsimd::Int32x4).greater(y as archsimd::Int32x4) as Mask32x4
 }
 
 export function (x: Int32x8).greater(y: Int32x8) -> Mask32x8 {
-    return archsimd::int32x8(x).greater(archsimd::int32x8(y)) as Mask32x8
+    return (x as archsimd::Int32x8).greater(y as archsimd::Int32x8) as Mask32x8
 }
 
 export function (x: Int32x16).greater_equal(y: Int32x16) -> Mask32x16 {
-    return archsimd::int32x16(x).greater_equal(archsimd::int32x16(y)) as Mask32x16
+    return (x as archsimd::Int32x16).greater_equal(y as archsimd::Int32x16) as Mask32x16
 }
 
 export function (x: Int32x4).greater_equal(y: Int32x4) -> Mask32x4 {
-    return archsimd::int32x4(x).greater_equal(archsimd::int32x4(y)) as Mask32x4
+    return (x as archsimd::Int32x4).greater_equal(y as archsimd::Int32x4) as Mask32x4
 }
 
 export function (x: Int32x8).greater_equal(y: Int32x8) -> Mask32x8 {
-    return archsimd::int32x8(x).greater_equal(archsimd::int32x8(y)) as Mask32x8
+    return (x as archsimd::Int32x8).greater_equal(y as archsimd::Int32x8) as Mask32x8
 }
 
 export function (x: Int32x16).if_else(mask: Mask32x16, y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).if_else(archsimd::mask32x16(mask), archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).if_else(mask as archsimd::Mask32x16, y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).if_else(mask: Mask32x4, y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).if_else(archsimd::mask32x4(mask), archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).if_else(mask as archsimd::Mask32x4, y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).if_else(mask: Mask32x8, y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).if_else(archsimd::mask32x8(mask), archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).if_else(mask as archsimd::Mask32x8, y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).len() -> integer {
-    return archsimd::int32x16(x).len()
+    return (x as archsimd::Int32x16).len()
 }
 
 export function (x: Int32x4).len() -> integer {
-    return archsimd::int32x4(x).len()
+    return (x as archsimd::Int32x4).len()
 }
 
 export function (x: Int32x8).len() -> integer {
-    return archsimd::int32x8(x).len()
+    return (x as archsimd::Int32x8).len()
 }
 
 export function (x: Int32x16).less(y: Int32x16) -> Mask32x16 {
-    return archsimd::int32x16(x).less(archsimd::int32x16(y)) as Mask32x16
+    return (x as archsimd::Int32x16).less(y as archsimd::Int32x16) as Mask32x16
 }
 
 export function (x: Int32x4).less(y: Int32x4) -> Mask32x4 {
-    return archsimd::int32x4(x).less(archsimd::int32x4(y)) as Mask32x4
+    return (x as archsimd::Int32x4).less(y as archsimd::Int32x4) as Mask32x4
 }
 
 export function (x: Int32x8).less(y: Int32x8) -> Mask32x8 {
-    return archsimd::int32x8(x).less(archsimd::int32x8(y)) as Mask32x8
+    return (x as archsimd::Int32x8).less(y as archsimd::Int32x8) as Mask32x8
 }
 
 export function (x: Int32x16).less_equal(y: Int32x16) -> Mask32x16 {
-    return archsimd::int32x16(x).less_equal(archsimd::int32x16(y)) as Mask32x16
+    return (x as archsimd::Int32x16).less_equal(y as archsimd::Int32x16) as Mask32x16
 }
 
 export function (x: Int32x4).less_equal(y: Int32x4) -> Mask32x4 {
-    return archsimd::int32x4(x).less_equal(archsimd::int32x4(y)) as Mask32x4
+    return (x as archsimd::Int32x4).less_equal(y as archsimd::Int32x4) as Mask32x4
 }
 
 export function (x: Int32x8).less_equal(y: Int32x8) -> Mask32x8 {
-    return archsimd::int32x8(x).less_equal(archsimd::int32x8(y)) as Mask32x8
+    return (x as archsimd::Int32x8).less_equal(y as archsimd::Int32x8) as Mask32x8
 }
 
 export function (x: Int32x16).masked(mask: Mask32x16) -> Int32x16 {
-    return archsimd::int32x16(x).masked(archsimd::mask32x16(mask)) as Int32x16
+    return (x as archsimd::Int32x16).masked(mask as archsimd::Mask32x16) as Int32x16
 }
 
 export function (x: Int32x4).masked(mask: Mask32x4) -> Int32x4 {
-    return archsimd::int32x4(x).masked(archsimd::mask32x4(mask)) as Int32x4
+    return (x as archsimd::Int32x4).masked(mask as archsimd::Mask32x4) as Int32x4
 }
 
 export function (x: Int32x8).masked(mask: Mask32x8) -> Int32x8 {
-    return archsimd::int32x8(x).masked(archsimd::mask32x8(mask)) as Int32x8
+    return (x as archsimd::Int32x8).masked(mask as archsimd::Mask32x8) as Int32x8
 }
 
 export function (x: Int32x16).max(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).max(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).max(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).max(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).max(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).max(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).max(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).max(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).max(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).min(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).min(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).min(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).min(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).min(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).min(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).min(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).min(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).min(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).mul(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).mul(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).mul(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).mul(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).mul(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).mul(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).mul(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).mul(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).mul(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).neg() -> Int32x16 {
-    return archsimd::int32x16(x).neg() as Int32x16
+    return (x as archsimd::Int32x16).neg() as Int32x16
 }
 
 export function (x: Int32x4).neg() -> Int32x4 {
-    return archsimd::int32x4(x).neg() as Int32x4
+    return (x as archsimd::Int32x4).neg() as Int32x4
 }
 
 export function (x: Int32x8).neg() -> Int32x8 {
-    return archsimd::int32x8(x).neg() as Int32x8
+    return (x as archsimd::Int32x8).neg() as Int32x8
 }
 
 export function (x: Int32x16).not() -> Int32x16 {
-    return archsimd::int32x16(x).not() as Int32x16
+    return (x as archsimd::Int32x16).not() as Int32x16
 }
 
 export function (x: Int32x4).not() -> Int32x4 {
-    return archsimd::int32x4(x).not() as Int32x4
+    return (x as archsimd::Int32x4).not() as Int32x4
 }
 
 export function (x: Int32x8).not() -> Int32x8 {
-    return archsimd::int32x8(x).not() as Int32x8
+    return (x as archsimd::Int32x8).not() as Int32x8
 }
 
 export function (x: Int32x16).not_equal(y: Int32x16) -> Mask32x16 {
-    return archsimd::int32x16(x).not_equal(archsimd::int32x16(y)) as Mask32x16
+    return (x as archsimd::Int32x16).not_equal(y as archsimd::Int32x16) as Mask32x16
 }
 
 export function (x: Int32x4).not_equal(y: Int32x4) -> Mask32x4 {
-    return archsimd::int32x4(x).not_equal(archsimd::int32x4(y)) as Mask32x4
+    return (x as archsimd::Int32x4).not_equal(y as archsimd::Int32x4) as Mask32x4
 }
 
 export function (x: Int32x8).not_equal(y: Int32x8) -> Mask32x8 {
-    return archsimd::int32x8(x).not_equal(archsimd::int32x8(y)) as Mask32x8
+    return (x as archsimd::Int32x8).not_equal(y as archsimd::Int32x8) as Mask32x8
 }
 
 export function (x: Int32x16).or(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).or(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).or(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).or(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).or(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).or(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).or(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).or(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).or(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).rotate_all_left(dist: uint64) -> Int32x16 {
-    return archsimd::int32x16(x).rotate_all_left(dist) as Int32x16
+    return (x as archsimd::Int32x16).rotate_all_left(dist) as Int32x16
 }
 
 export function (x: Int32x4).rotate_all_left(dist: uint64) -> Int32x4 {
-    return archsimd::int32x4(x).rotate_all_left(dist) as Int32x4
+    return (x as archsimd::Int32x4).rotate_all_left(dist) as Int32x4
 }
 
 export function (x: Int32x8).rotate_all_left(dist: uint64) -> Int32x8 {
-    return archsimd::int32x8(x).rotate_all_left(dist) as Int32x8
+    return (x as archsimd::Int32x8).rotate_all_left(dist) as Int32x8
 }
 
 export function (x: Int32x16).rotate_all_right(dist: uint64) -> Int32x16 {
-    return archsimd::int32x16(x).rotate_all_right(dist) as Int32x16
+    return (x as archsimd::Int32x16).rotate_all_right(dist) as Int32x16
 }
 
 export function (x: Int32x4).rotate_all_right(dist: uint64) -> Int32x4 {
-    return archsimd::int32x4(x).rotate_all_right(dist) as Int32x4
+    return (x as archsimd::Int32x4).rotate_all_right(dist) as Int32x4
 }
 
 export function (x: Int32x8).rotate_all_right(dist: uint64) -> Int32x8 {
-    return archsimd::int32x8(x).rotate_all_right(dist) as Int32x8
+    return (x as archsimd::Int32x8).rotate_all_right(dist) as Int32x8
 }
 
 export function (x: Int32x16).shift_all_left(shift: uint64) -> Int32x16 {
-    return archsimd::int32x16(x).shift_all_left(shift) as Int32x16
+    return (x as archsimd::Int32x16).shift_all_left(shift) as Int32x16
 }
 
 export function (x: Int32x4).shift_all_left(shift: uint64) -> Int32x4 {
-    return archsimd::int32x4(x).shift_all_left(shift) as Int32x4
+    return (x as archsimd::Int32x4).shift_all_left(shift) as Int32x4
 }
 
 export function (x: Int32x8).shift_all_left(shift: uint64) -> Int32x8 {
-    return archsimd::int32x8(x).shift_all_left(shift) as Int32x8
+    return (x as archsimd::Int32x8).shift_all_left(shift) as Int32x8
 }
 
 export function (x: Int32x16).shift_all_right(shift: uint64) -> Int32x16 {
-    return archsimd::int32x16(x).shift_all_right(shift) as Int32x16
+    return (x as archsimd::Int32x16).shift_all_right(shift) as Int32x16
 }
 
 export function (x: Int32x4).shift_all_right(shift: uint64) -> Int32x4 {
-    return archsimd::int32x4(x).shift_all_right(shift) as Int32x4
+    return (x as archsimd::Int32x4).shift_all_right(shift) as Int32x4
 }
 
 export function (x: Int32x8).shift_all_right(shift: uint64) -> Int32x8 {
-    return archsimd::int32x8(x).shift_all_right(shift) as Int32x8
+    return (x as archsimd::Int32x8).shift_all_right(shift) as Int32x8
 }
 
 export function (x: Int32x16).store(s: [int32]) {
-    archsimd::int32x16(x).store(s)
+    (x as archsimd::Int32x16).store(s)
 }
 
 export function (x: Int32x4).store(s: [int32]) {
-    archsimd::int32x4(x).store(s)
+    (x as archsimd::Int32x4).store(s)
 }
 
 export function (x: Int32x8).store(s: [int32]) {
-    archsimd::int32x8(x).store(s)
+    (x as archsimd::Int32x8).store(s)
 }
 
 export function (x: Int32x16).store_part(s: [int32]) -> integer {
-    return archsimd::int32x16(x).store_part(s)
+    return (x as archsimd::Int32x16).store_part(s)
 }
 
 export function (x: Int32x4).store_part(s: [int32]) -> integer {
-    return archsimd::int32x4(x).store_part(s)
+    return (x as archsimd::Int32x4).store_part(s)
 }
 
 export function (x: Int32x8).store_part(s: [int32]) -> integer {
-    return archsimd::int32x8(x).store_part(s)
+    return (x as archsimd::Int32x8).store_part(s)
 }
 
 export function (x: Int32x16).string() -> string {
-    return archsimd::int32x16(x).string()
+    return (x as archsimd::Int32x16).string()
 }
 
 export function (x: Int32x4).string() -> string {
-    return archsimd::int32x4(x).string()
+    return (x as archsimd::Int32x4).string()
 }
 
 export function (x: Int32x8).string() -> string {
-    return archsimd::int32x8(x).string()
+    return (x as archsimd::Int32x8).string()
 }
 
 export function (x: Int32x16).sub(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).sub(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).sub(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).sub(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).sub(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).sub(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).sub(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).sub(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).sub(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int32x16).to_bits() -> Uint32x16 {
-    return archsimd::int32x16(x).to_bits() as Uint32x16
+    return (x as archsimd::Int32x16).to_bits() as Uint32x16
 }
 
 export function (x: Int32x4).to_bits() -> Uint32x4 {
-    return archsimd::int32x4(x).to_bits() as Uint32x4
+    return (x as archsimd::Int32x4).to_bits() as Uint32x4
 }
 
 export function (x: Int32x8).to_bits() -> Uint32x8 {
-    return archsimd::int32x8(x).to_bits() as Uint32x8
+    return (x as archsimd::Int32x8).to_bits() as Uint32x8
 }
 
 export function (x: Int32x16).to_mask() -> Mask32x16 {
-    return archsimd::int32x16(x).to_mask() as Mask32x16
+    return (x as archsimd::Int32x16).to_mask() as Mask32x16
 }
 
 export function (x: Int32x4).to_mask() -> Mask32x4 {
-    return archsimd::int32x4(x).to_mask() as Mask32x4
+    return (x as archsimd::Int32x4).to_mask() as Mask32x4
 }
 
 export function (x: Int32x8).to_mask() -> Mask32x8 {
-    return archsimd::int32x8(x).to_mask() as Mask32x8
+    return (x as archsimd::Int32x8).to_mask() as Mask32x8
 }
 
 export function (x: Int32x16).xor(y: Int32x16) -> Int32x16 {
-    return archsimd::int32x16(x).xor(archsimd::int32x16(y)) as Int32x16
+    return (x as archsimd::Int32x16).xor(y as archsimd::Int32x16) as Int32x16
 }
 
 export function (x: Int32x4).xor(y: Int32x4) -> Int32x4 {
-    return archsimd::int32x4(x).xor(archsimd::int32x4(y)) as Int32x4
+    return (x as archsimd::Int32x4).xor(y as archsimd::Int32x4) as Int32x4
 }
 
 export function (x: Int32x8).xor(y: Int32x8) -> Int32x8 {
-    return archsimd::int32x8(x).xor(archsimd::int32x8(y)) as Int32x8
+    return (x as archsimd::Int32x8).xor(y as archsimd::Int32x8) as Int32x8
 }
 
 export function (x: Int64x2).add(y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).add(archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).add(y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).add(y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).add(archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).add(y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).add(y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).add(archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).add(y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Int64x2).and(y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).and(archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).and(y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).and(y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).and(archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).and(y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).and(y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).and(archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).and(y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Int64x2).and_not(y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).and_not(archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).and_not(y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).and_not(y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).and_not(archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).and_not(y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).and_not(y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).and_not(archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).and_not(y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Int64x2).convert_to_uint64() -> Uint64x2 {
-    return archsimd::int64x2(x).convert_to_uint64() as Uint64x2
+    return (x as archsimd::Int64x2).convert_to_uint64() as Uint64x2
 }
 
 export function (x: Int64x4).convert_to_uint64() -> Uint64x4 {
-    return archsimd::int64x4(x).convert_to_uint64() as Uint64x4
+    return (x as archsimd::Int64x4).convert_to_uint64() as Uint64x4
 }
 
 export function (x: Int64x8).convert_to_uint64() -> Uint64x8 {
-    return archsimd::int64x8(x).convert_to_uint64() as Uint64x8
+    return (x as archsimd::Int64x8).convert_to_uint64() as Uint64x8
 }
 
 export function (x: Int64x2).equal(y: Int64x2) -> Mask64x2 {
-    return archsimd::int64x2(x).equal(archsimd::int64x2(y)) as Mask64x2
+    return (x as archsimd::Int64x2).equal(y as archsimd::Int64x2) as Mask64x2
 }
 
 export function (x: Int64x4).equal(y: Int64x4) -> Mask64x4 {
-    return archsimd::int64x4(x).equal(archsimd::int64x4(y)) as Mask64x4
+    return (x as archsimd::Int64x4).equal(y as archsimd::Int64x4) as Mask64x4
 }
 
 export function (x: Int64x8).equal(y: Int64x8) -> Mask64x8 {
-    return archsimd::int64x8(x).equal(archsimd::int64x8(y)) as Mask64x8
+    return (x as archsimd::Int64x8).equal(y as archsimd::Int64x8) as Mask64x8
 }
 
 export function (x: Int64x2).greater(y: Int64x2) -> Mask64x2 {
-    return archsimd::int64x2(x).greater(archsimd::int64x2(y)) as Mask64x2
+    return (x as archsimd::Int64x2).greater(y as archsimd::Int64x2) as Mask64x2
 }
 
 export function (x: Int64x4).greater(y: Int64x4) -> Mask64x4 {
-    return archsimd::int64x4(x).greater(archsimd::int64x4(y)) as Mask64x4
+    return (x as archsimd::Int64x4).greater(y as archsimd::Int64x4) as Mask64x4
 }
 
 export function (x: Int64x8).greater(y: Int64x8) -> Mask64x8 {
-    return archsimd::int64x8(x).greater(archsimd::int64x8(y)) as Mask64x8
+    return (x as archsimd::Int64x8).greater(y as archsimd::Int64x8) as Mask64x8
 }
 
 export function (x: Int64x2).greater_equal(y: Int64x2) -> Mask64x2 {
-    return archsimd::int64x2(x).greater_equal(archsimd::int64x2(y)) as Mask64x2
+    return (x as archsimd::Int64x2).greater_equal(y as archsimd::Int64x2) as Mask64x2
 }
 
 export function (x: Int64x4).greater_equal(y: Int64x4) -> Mask64x4 {
-    return archsimd::int64x4(x).greater_equal(archsimd::int64x4(y)) as Mask64x4
+    return (x as archsimd::Int64x4).greater_equal(y as archsimd::Int64x4) as Mask64x4
 }
 
 export function (x: Int64x8).greater_equal(y: Int64x8) -> Mask64x8 {
-    return archsimd::int64x8(x).greater_equal(archsimd::int64x8(y)) as Mask64x8
+    return (x as archsimd::Int64x8).greater_equal(y as archsimd::Int64x8) as Mask64x8
 }
 
 export function (x: Int64x2).if_else(mask: Mask64x2, y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).if_else(archsimd::mask64x2(mask), archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).if_else(mask as archsimd::Mask64x2, y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).if_else(mask: Mask64x4, y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).if_else(archsimd::mask64x4(mask), archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).if_else(mask as archsimd::Mask64x4, y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).if_else(mask: Mask64x8, y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).if_else(archsimd::mask64x8(mask), archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).if_else(mask as archsimd::Mask64x8, y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Int64x2).len() -> integer {
-    return archsimd::int64x2(x).len()
+    return (x as archsimd::Int64x2).len()
 }
 
 export function (x: Int64x4).len() -> integer {
-    return archsimd::int64x4(x).len()
+    return (x as archsimd::Int64x4).len()
 }
 
 export function (x: Int64x8).len() -> integer {
-    return archsimd::int64x8(x).len()
+    return (x as archsimd::Int64x8).len()
 }
 
 export function (x: Int64x2).less(y: Int64x2) -> Mask64x2 {
-    return archsimd::int64x2(x).less(archsimd::int64x2(y)) as Mask64x2
+    return (x as archsimd::Int64x2).less(y as archsimd::Int64x2) as Mask64x2
 }
 
 export function (x: Int64x4).less(y: Int64x4) -> Mask64x4 {
-    return archsimd::int64x4(x).less(archsimd::int64x4(y)) as Mask64x4
+    return (x as archsimd::Int64x4).less(y as archsimd::Int64x4) as Mask64x4
 }
 
 export function (x: Int64x8).less(y: Int64x8) -> Mask64x8 {
-    return archsimd::int64x8(x).less(archsimd::int64x8(y)) as Mask64x8
+    return (x as archsimd::Int64x8).less(y as archsimd::Int64x8) as Mask64x8
 }
 
 export function (x: Int64x2).less_equal(y: Int64x2) -> Mask64x2 {
-    return archsimd::int64x2(x).less_equal(archsimd::int64x2(y)) as Mask64x2
+    return (x as archsimd::Int64x2).less_equal(y as archsimd::Int64x2) as Mask64x2
 }
 
 export function (x: Int64x4).less_equal(y: Int64x4) -> Mask64x4 {
-    return archsimd::int64x4(x).less_equal(archsimd::int64x4(y)) as Mask64x4
+    return (x as archsimd::Int64x4).less_equal(y as archsimd::Int64x4) as Mask64x4
 }
 
 export function (x: Int64x8).less_equal(y: Int64x8) -> Mask64x8 {
-    return archsimd::int64x8(x).less_equal(archsimd::int64x8(y)) as Mask64x8
+    return (x as archsimd::Int64x8).less_equal(y as archsimd::Int64x8) as Mask64x8
 }
 
 export function (x: Int64x2).masked(mask: Mask64x2) -> Int64x2 {
-    return archsimd::int64x2(x).masked(archsimd::mask64x2(mask)) as Int64x2
+    return (x as archsimd::Int64x2).masked(mask as archsimd::Mask64x2) as Int64x2
 }
 
 export function (x: Int64x4).masked(mask: Mask64x4) -> Int64x4 {
-    return archsimd::int64x4(x).masked(archsimd::mask64x4(mask)) as Int64x4
+    return (x as archsimd::Int64x4).masked(mask as archsimd::Mask64x4) as Int64x4
 }
 
 export function (x: Int64x8).masked(mask: Mask64x8) -> Int64x8 {
-    return archsimd::int64x8(x).masked(archsimd::mask64x8(mask)) as Int64x8
+    return (x as archsimd::Int64x8).masked(mask as archsimd::Mask64x8) as Int64x8
 }
 
 export function (x: Int64x2).neg() -> Int64x2 {
-    return archsimd::int64x2(x).neg() as Int64x2
+    return (x as archsimd::Int64x2).neg() as Int64x2
 }
 
 export function (x: Int64x4).neg() -> Int64x4 {
-    return archsimd::int64x4(x).neg() as Int64x4
+    return (x as archsimd::Int64x4).neg() as Int64x4
 }
 
 export function (x: Int64x8).neg() -> Int64x8 {
-    return archsimd::int64x8(x).neg() as Int64x8
+    return (x as archsimd::Int64x8).neg() as Int64x8
 }
 
 export function (x: Int64x2).not() -> Int64x2 {
-    return archsimd::int64x2(x).not() as Int64x2
+    return (x as archsimd::Int64x2).not() as Int64x2
 }
 
 export function (x: Int64x4).not() -> Int64x4 {
-    return archsimd::int64x4(x).not() as Int64x4
+    return (x as archsimd::Int64x4).not() as Int64x4
 }
 
 export function (x: Int64x8).not() -> Int64x8 {
-    return archsimd::int64x8(x).not() as Int64x8
+    return (x as archsimd::Int64x8).not() as Int64x8
 }
 
 export function (x: Int64x2).not_equal(y: Int64x2) -> Mask64x2 {
-    return archsimd::int64x2(x).not_equal(archsimd::int64x2(y)) as Mask64x2
+    return (x as archsimd::Int64x2).not_equal(y as archsimd::Int64x2) as Mask64x2
 }
 
 export function (x: Int64x4).not_equal(y: Int64x4) -> Mask64x4 {
-    return archsimd::int64x4(x).not_equal(archsimd::int64x4(y)) as Mask64x4
+    return (x as archsimd::Int64x4).not_equal(y as archsimd::Int64x4) as Mask64x4
 }
 
 export function (x: Int64x8).not_equal(y: Int64x8) -> Mask64x8 {
-    return archsimd::int64x8(x).not_equal(archsimd::int64x8(y)) as Mask64x8
+    return (x as archsimd::Int64x8).not_equal(y as archsimd::Int64x8) as Mask64x8
 }
 
 export function (x: Int64x2).or(y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).or(archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).or(y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).or(y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).or(archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).or(y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).or(y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).or(archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).or(y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Int64x2).rotate_all_left(dist: uint64) -> Int64x2 {
-    return archsimd::int64x2(x).rotate_all_left(dist) as Int64x2
+    return (x as archsimd::Int64x2).rotate_all_left(dist) as Int64x2
 }
 
 export function (x: Int64x4).rotate_all_left(dist: uint64) -> Int64x4 {
-    return archsimd::int64x4(x).rotate_all_left(dist) as Int64x4
+    return (x as archsimd::Int64x4).rotate_all_left(dist) as Int64x4
 }
 
 export function (x: Int64x8).rotate_all_left(dist: uint64) -> Int64x8 {
-    return archsimd::int64x8(x).rotate_all_left(dist) as Int64x8
+    return (x as archsimd::Int64x8).rotate_all_left(dist) as Int64x8
 }
 
 export function (x: Int64x2).rotate_all_right(dist: uint64) -> Int64x2 {
-    return archsimd::int64x2(x).rotate_all_right(dist) as Int64x2
+    return (x as archsimd::Int64x2).rotate_all_right(dist) as Int64x2
 }
 
 export function (x: Int64x4).rotate_all_right(dist: uint64) -> Int64x4 {
-    return archsimd::int64x4(x).rotate_all_right(dist) as Int64x4
+    return (x as archsimd::Int64x4).rotate_all_right(dist) as Int64x4
 }
 
 export function (x: Int64x8).rotate_all_right(dist: uint64) -> Int64x8 {
-    return archsimd::int64x8(x).rotate_all_right(dist) as Int64x8
+    return (x as archsimd::Int64x8).rotate_all_right(dist) as Int64x8
 }
 
 export function (x: Int64x2).shift_all_left(shift: uint64) -> Int64x2 {
-    return archsimd::int64x2(x).shift_all_left(shift) as Int64x2
+    return (x as archsimd::Int64x2).shift_all_left(shift) as Int64x2
 }
 
 export function (x: Int64x4).shift_all_left(shift: uint64) -> Int64x4 {
-    return archsimd::int64x4(x).shift_all_left(shift) as Int64x4
+    return (x as archsimd::Int64x4).shift_all_left(shift) as Int64x4
 }
 
 export function (x: Int64x8).shift_all_left(shift: uint64) -> Int64x8 {
-    return archsimd::int64x8(x).shift_all_left(shift) as Int64x8
+    return (x as archsimd::Int64x8).shift_all_left(shift) as Int64x8
 }
 
 export function (x: Int64x2).store(s: [int64]) {
-    archsimd::int64x2(x).store(s)
+    (x as archsimd::Int64x2).store(s)
 }
 
 export function (x: Int64x4).store(s: [int64]) {
-    archsimd::int64x4(x).store(s)
+    (x as archsimd::Int64x4).store(s)
 }
 
 export function (x: Int64x8).store(s: [int64]) {
-    archsimd::int64x8(x).store(s)
+    (x as archsimd::Int64x8).store(s)
 }
 
 export function (x: Int64x2).store_part(s: [int64]) -> integer {
-    return archsimd::int64x2(x).store_part(s)
+    return (x as archsimd::Int64x2).store_part(s)
 }
 
 export function (x: Int64x4).store_part(s: [int64]) -> integer {
-    return archsimd::int64x4(x).store_part(s)
+    return (x as archsimd::Int64x4).store_part(s)
 }
 
 export function (x: Int64x8).store_part(s: [int64]) -> integer {
-    return archsimd::int64x8(x).store_part(s)
+    return (x as archsimd::Int64x8).store_part(s)
 }
 
 export function (x: Int64x2).string() -> string {
-    return archsimd::int64x2(x).string()
+    return (x as archsimd::Int64x2).string()
 }
 
 export function (x: Int64x4).string() -> string {
-    return archsimd::int64x4(x).string()
+    return (x as archsimd::Int64x4).string()
 }
 
 export function (x: Int64x8).string() -> string {
-    return archsimd::int64x8(x).string()
+    return (x as archsimd::Int64x8).string()
 }
 
 export function (x: Int64x2).sub(y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).sub(archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).sub(y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).sub(y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).sub(archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).sub(y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).sub(y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).sub(archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).sub(y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Int64x2).to_bits() -> Uint64x2 {
-    return archsimd::int64x2(x).to_bits() as Uint64x2
+    return (x as archsimd::Int64x2).to_bits() as Uint64x2
 }
 
 export function (x: Int64x4).to_bits() -> Uint64x4 {
-    return archsimd::int64x4(x).to_bits() as Uint64x4
+    return (x as archsimd::Int64x4).to_bits() as Uint64x4
 }
 
 export function (x: Int64x8).to_bits() -> Uint64x8 {
-    return archsimd::int64x8(x).to_bits() as Uint64x8
+    return (x as archsimd::Int64x8).to_bits() as Uint64x8
 }
 
 export function (x: Int64x2).to_mask() -> Mask64x2 {
-    return archsimd::int64x2(x).to_mask() as Mask64x2
+    return (x as archsimd::Int64x2).to_mask() as Mask64x2
 }
 
 export function (x: Int64x4).to_mask() -> Mask64x4 {
-    return archsimd::int64x4(x).to_mask() as Mask64x4
+    return (x as archsimd::Int64x4).to_mask() as Mask64x4
 }
 
 export function (x: Int64x8).to_mask() -> Mask64x8 {
-    return archsimd::int64x8(x).to_mask() as Mask64x8
+    return (x as archsimd::Int64x8).to_mask() as Mask64x8
 }
 
 export function (x: Int64x2).xor(y: Int64x2) -> Int64x2 {
-    return archsimd::int64x2(x).xor(archsimd::int64x2(y)) as Int64x2
+    return (x as archsimd::Int64x2).xor(y as archsimd::Int64x2) as Int64x2
 }
 
 export function (x: Int64x4).xor(y: Int64x4) -> Int64x4 {
-    return archsimd::int64x4(x).xor(archsimd::int64x4(y)) as Int64x4
+    return (x as archsimd::Int64x4).xor(y as archsimd::Int64x4) as Int64x4
 }
 
 export function (x: Int64x8).xor(y: Int64x8) -> Int64x8 {
-    return archsimd::int64x8(x).xor(archsimd::int64x8(y)) as Int64x8
+    return (x as archsimd::Int64x8).xor(y as archsimd::Int64x8) as Int64x8
 }
 
 export function (x: Uint8x16).add(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).add(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).add(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).add(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).add(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).add(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).add(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).add(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).add(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).add_saturated(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).add_saturated(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).add_saturated(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).add_saturated(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).add_saturated(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).add_saturated(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).add_saturated(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).add_saturated(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).add_saturated(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).and(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).and(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).and(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).and(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).and(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).and(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).and(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).and(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).and(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).and_not(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).and_not(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).and_not(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).and_not(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).and_not(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).and_not(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).and_not(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).and_not(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).and_not(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).average(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).average(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).average(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).average(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).average(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).average(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).average(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).average(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).average(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).bits_to_int8() -> Int8x16 {
-    return archsimd::uint8x16(x).bits_to_int8() as Int8x16
+    return (x as archsimd::Uint8x16).bits_to_int8() as Int8x16
 }
 
 export function (x: Uint8x32).bits_to_int8() -> Int8x32 {
-    return archsimd::uint8x32(x).bits_to_int8() as Int8x32
+    return (x as archsimd::Uint8x32).bits_to_int8() as Int8x32
 }
 
 export function (x: Uint8x64).bits_to_int8() -> Int8x64 {
-    return archsimd::uint8x64(x).bits_to_int8() as Int8x64
+    return (x as archsimd::Uint8x64).bits_to_int8() as Int8x64
 }
 
 export function (x: Uint8x16).convert_to_int8() -> Int8x16 {
-    return archsimd::uint8x16(x).convert_to_int8() as Int8x16
+    return (x as archsimd::Uint8x16).convert_to_int8() as Int8x16
 }
 
 export function (x: Uint8x32).convert_to_int8() -> Int8x32 {
-    return archsimd::uint8x32(x).convert_to_int8() as Int8x32
+    return (x as archsimd::Uint8x32).convert_to_int8() as Int8x32
 }
 
 export function (x: Uint8x64).convert_to_int8() -> Int8x64 {
-    return archsimd::uint8x64(x).convert_to_int8() as Int8x64
+    return (x as archsimd::Uint8x64).convert_to_int8() as Int8x64
 }
 
 export function (x: Uint8x16).equal(y: Uint8x16) -> Mask8x16 {
-    return archsimd::uint8x16(x).equal(archsimd::uint8x16(y)) as Mask8x16
+    return (x as archsimd::Uint8x16).equal(y as archsimd::Uint8x16) as Mask8x16
 }
 
 export function (x: Uint8x32).equal(y: Uint8x32) -> Mask8x32 {
-    return archsimd::uint8x32(x).equal(archsimd::uint8x32(y)) as Mask8x32
+    return (x as archsimd::Uint8x32).equal(y as archsimd::Uint8x32) as Mask8x32
 }
 
 export function (x: Uint8x64).equal(y: Uint8x64) -> Mask8x64 {
-    return archsimd::uint8x64(x).equal(archsimd::uint8x64(y)) as Mask8x64
+    return (x as archsimd::Uint8x64).equal(y as archsimd::Uint8x64) as Mask8x64
 }
 
 export function (x: Uint8x16).if_else(mask: Mask8x16, y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).if_else(archsimd::mask8x16(mask), archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).if_else(mask as archsimd::Mask8x16, y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).if_else(mask: Mask8x32, y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).if_else(archsimd::mask8x32(mask), archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).if_else(mask as archsimd::Mask8x32, y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).if_else(mask: Mask8x64, y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).if_else(archsimd::mask8x64(mask), archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).if_else(mask as archsimd::Mask8x64, y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).len() -> integer {
-    return archsimd::uint8x16(x).len()
+    return (x as archsimd::Uint8x16).len()
 }
 
 export function (x: Uint8x32).len() -> integer {
-    return archsimd::uint8x32(x).len()
+    return (x as archsimd::Uint8x32).len()
 }
 
 export function (x: Uint8x64).len() -> integer {
-    return archsimd::uint8x64(x).len()
+    return (x as archsimd::Uint8x64).len()
 }
 
 export function (x: Uint8x16).masked(mask: Mask8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).masked(archsimd::mask8x16(mask)) as Uint8x16
+    return (x as archsimd::Uint8x16).masked(mask as archsimd::Mask8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).masked(mask: Mask8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).masked(archsimd::mask8x32(mask)) as Uint8x32
+    return (x as archsimd::Uint8x32).masked(mask as archsimd::Mask8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).masked(mask: Mask8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).masked(archsimd::mask8x64(mask)) as Uint8x64
+    return (x as archsimd::Uint8x64).masked(mask as archsimd::Mask8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).max(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).max(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).max(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).max(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).max(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).max(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).max(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).max(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).max(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).min(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).min(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).min(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).min(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).min(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).min(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).min(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).min(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).min(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).mul(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).mul(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).mul(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).mul(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).mul(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).mul(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).mul(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).mul(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).mul(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).not() -> Uint8x16 {
-    return archsimd::uint8x16(x).not() as Uint8x16
+    return (x as archsimd::Uint8x16).not() as Uint8x16
 }
 
 export function (x: Uint8x32).not() -> Uint8x32 {
-    return archsimd::uint8x32(x).not() as Uint8x32
+    return (x as archsimd::Uint8x32).not() as Uint8x32
 }
 
 export function (x: Uint8x64).not() -> Uint8x64 {
-    return archsimd::uint8x64(x).not() as Uint8x64
+    return (x as archsimd::Uint8x64).not() as Uint8x64
 }
 
 export function (x: Uint8x16).not_equal(y: Uint8x16) -> Mask8x16 {
-    return archsimd::uint8x16(x).not_equal(archsimd::uint8x16(y)) as Mask8x16
+    return (x as archsimd::Uint8x16).not_equal(y as archsimd::Uint8x16) as Mask8x16
 }
 
 export function (x: Uint8x32).not_equal(y: Uint8x32) -> Mask8x32 {
-    return archsimd::uint8x32(x).not_equal(archsimd::uint8x32(y)) as Mask8x32
+    return (x as archsimd::Uint8x32).not_equal(y as archsimd::Uint8x32) as Mask8x32
 }
 
 export function (x: Uint8x64).not_equal(y: Uint8x64) -> Mask8x64 {
-    return archsimd::uint8x64(x).not_equal(archsimd::uint8x64(y)) as Mask8x64
+    return (x as archsimd::Uint8x64).not_equal(y as archsimd::Uint8x64) as Mask8x64
 }
 
 export function (x: Uint8x16).or(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).or(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).or(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).or(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).or(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).or(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).or(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).or(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).or(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).reshape_to_uint16s() -> Uint16x8 {
-    return archsimd::uint8x16(x).reshape_to_uint16s() as Uint16x8
+    return (x as archsimd::Uint8x16).reshape_to_uint16s() as Uint16x8
 }
 
 export function (x: Uint8x32).reshape_to_uint16s() -> Uint16x16 {
-    return archsimd::uint8x32(x).reshape_to_uint16s() as Uint16x16
+    return (x as archsimd::Uint8x32).reshape_to_uint16s() as Uint16x16
 }
 
 export function (x: Uint8x64).reshape_to_uint16s() -> Uint16x32 {
-    return archsimd::uint8x64(x).reshape_to_uint16s() as Uint16x32
+    return (x as archsimd::Uint8x64).reshape_to_uint16s() as Uint16x32
 }
 
 export function (x: Uint8x16).reshape_to_uint32s() -> Uint32x4 {
-    return archsimd::uint8x16(x).reshape_to_uint32s() as Uint32x4
+    return (x as archsimd::Uint8x16).reshape_to_uint32s() as Uint32x4
 }
 
 export function (x: Uint8x32).reshape_to_uint32s() -> Uint32x8 {
-    return archsimd::uint8x32(x).reshape_to_uint32s() as Uint32x8
+    return (x as archsimd::Uint8x32).reshape_to_uint32s() as Uint32x8
 }
 
 export function (x: Uint8x64).reshape_to_uint32s() -> Uint32x16 {
-    return archsimd::uint8x64(x).reshape_to_uint32s() as Uint32x16
+    return (x as archsimd::Uint8x64).reshape_to_uint32s() as Uint32x16
 }
 
 export function (x: Uint8x16).reshape_to_uint64s() -> Uint64x2 {
-    return archsimd::uint8x16(x).reshape_to_uint64s() as Uint64x2
+    return (x as archsimd::Uint8x16).reshape_to_uint64s() as Uint64x2
 }
 
 export function (x: Uint8x32).reshape_to_uint64s() -> Uint64x4 {
-    return archsimd::uint8x32(x).reshape_to_uint64s() as Uint64x4
+    return (x as archsimd::Uint8x32).reshape_to_uint64s() as Uint64x4
 }
 
 export function (x: Uint8x64).reshape_to_uint64s() -> Uint64x8 {
-    return archsimd::uint8x64(x).reshape_to_uint64s() as Uint64x8
+    return (x as archsimd::Uint8x64).reshape_to_uint64s() as Uint64x8
 }
 
 export function (x: Uint8x16).store(s: [uint8]) {
-    archsimd::uint8x16(x).store(s)
+    (x as archsimd::Uint8x16).store(s)
 }
 
 export function (x: Uint8x32).store(s: [uint8]) {
-    archsimd::uint8x32(x).store(s)
+    (x as archsimd::Uint8x32).store(s)
 }
 
 export function (x: Uint8x64).store(s: [uint8]) {
-    archsimd::uint8x64(x).store(s)
+    (x as archsimd::Uint8x64).store(s)
 }
 
 export function (x: Uint8x16).store_part(s: [uint8]) -> integer {
-    return archsimd::uint8x16(x).store_part(s)
+    return (x as archsimd::Uint8x16).store_part(s)
 }
 
 export function (x: Uint8x32).store_part(s: [uint8]) -> integer {
-    return archsimd::uint8x32(x).store_part(s)
+    return (x as archsimd::Uint8x32).store_part(s)
 }
 
 export function (x: Uint8x64).store_part(s: [uint8]) -> integer {
-    return archsimd::uint8x64(x).store_part(s)
+    return (x as archsimd::Uint8x64).store_part(s)
 }
 
 export function (x: Uint8x16).string() -> string {
-    return archsimd::uint8x16(x).string()
+    return (x as archsimd::Uint8x16).string()
 }
 
 export function (x: Uint8x32).string() -> string {
-    return archsimd::uint8x32(x).string()
+    return (x as archsimd::Uint8x32).string()
 }
 
 export function (x: Uint8x64).string() -> string {
-    return archsimd::uint8x64(x).string()
+    return (x as archsimd::Uint8x64).string()
 }
 
 export function (x: Uint8x16).sub(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).sub(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).sub(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).sub(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).sub(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).sub(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).sub(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).sub(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).sub(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).sub_saturated(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).sub_saturated(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).sub_saturated(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).sub_saturated(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).sub_saturated(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).sub_saturated(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).sub_saturated(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).sub_saturated(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).sub_saturated(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint8x16).xor(y: Uint8x16) -> Uint8x16 {
-    return archsimd::uint8x16(x).xor(archsimd::uint8x16(y)) as Uint8x16
+    return (x as archsimd::Uint8x16).xor(y as archsimd::Uint8x16) as Uint8x16
 }
 
 export function (x: Uint8x32).xor(y: Uint8x32) -> Uint8x32 {
-    return archsimd::uint8x32(x).xor(archsimd::uint8x32(y)) as Uint8x32
+    return (x as archsimd::Uint8x32).xor(y as archsimd::Uint8x32) as Uint8x32
 }
 
 export function (x: Uint8x64).xor(y: Uint8x64) -> Uint8x64 {
-    return archsimd::uint8x64(x).xor(archsimd::uint8x64(y)) as Uint8x64
+    return (x as archsimd::Uint8x64).xor(y as archsimd::Uint8x64) as Uint8x64
 }
 
 export function (x: Uint16x16).add(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).add(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).add(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).add(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).add(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).add(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).add(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).add(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).add(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).add_saturated(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).add_saturated(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).add_saturated(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).add_saturated(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).add_saturated(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).add_saturated(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).add_saturated(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).add_saturated(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).add_saturated(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).and(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).and(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).and(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).and(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).and(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).and(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).and(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).and(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).and(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).and_not(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).and_not(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).and_not(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).and_not(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).and_not(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).and_not(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).and_not(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).and_not(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).and_not(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).average(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).average(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).average(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).average(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).average(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).average(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).average(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).average(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).average(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).bits_to_int16() -> Int16x16 {
-    return archsimd::uint16x16(x).bits_to_int16() as Int16x16
+    return (x as archsimd::Uint16x16).bits_to_int16() as Int16x16
 }
 
 export function (x: Uint16x32).bits_to_int16() -> Int16x32 {
-    return archsimd::uint16x32(x).bits_to_int16() as Int16x32
+    return (x as archsimd::Uint16x32).bits_to_int16() as Int16x32
 }
 
 export function (x: Uint16x8).bits_to_int16() -> Int16x8 {
-    return archsimd::uint16x8(x).bits_to_int16() as Int16x8
+    return (x as archsimd::Uint16x8).bits_to_int16() as Int16x8
 }
 
 export function (x: Uint16x16).convert_to_int16() -> Int16x16 {
-    return archsimd::uint16x16(x).convert_to_int16() as Int16x16
+    return (x as archsimd::Uint16x16).convert_to_int16() as Int16x16
 }
 
 export function (x: Uint16x32).convert_to_int16() -> Int16x32 {
-    return archsimd::uint16x32(x).convert_to_int16() as Int16x32
+    return (x as archsimd::Uint16x32).convert_to_int16() as Int16x32
 }
 
 export function (x: Uint16x8).convert_to_int16() -> Int16x8 {
-    return archsimd::uint16x8(x).convert_to_int16() as Int16x8
+    return (x as archsimd::Uint16x8).convert_to_int16() as Int16x8
 }
 
 export function (x: Uint16x16).equal(y: Uint16x16) -> Mask16x16 {
-    return archsimd::uint16x16(x).equal(archsimd::uint16x16(y)) as Mask16x16
+    return (x as archsimd::Uint16x16).equal(y as archsimd::Uint16x16) as Mask16x16
 }
 
 export function (x: Uint16x32).equal(y: Uint16x32) -> Mask16x32 {
-    return archsimd::uint16x32(x).equal(archsimd::uint16x32(y)) as Mask16x32
+    return (x as archsimd::Uint16x32).equal(y as archsimd::Uint16x32) as Mask16x32
 }
 
 export function (x: Uint16x8).equal(y: Uint16x8) -> Mask16x8 {
-    return archsimd::uint16x8(x).equal(archsimd::uint16x8(y)) as Mask16x8
+    return (x as archsimd::Uint16x8).equal(y as archsimd::Uint16x8) as Mask16x8
 }
 
 export function (x: Uint16x16).greater(y: Uint16x16) -> Mask16x16 {
-    return archsimd::uint16x16(x).greater(archsimd::uint16x16(y)) as Mask16x16
+    return (x as archsimd::Uint16x16).greater(y as archsimd::Uint16x16) as Mask16x16
 }
 
 export function (x: Uint16x32).greater(y: Uint16x32) -> Mask16x32 {
-    return archsimd::uint16x32(x).greater(archsimd::uint16x32(y)) as Mask16x32
+    return (x as archsimd::Uint16x32).greater(y as archsimd::Uint16x32) as Mask16x32
 }
 
 export function (x: Uint16x8).greater(y: Uint16x8) -> Mask16x8 {
-    return archsimd::uint16x8(x).greater(archsimd::uint16x8(y)) as Mask16x8
+    return (x as archsimd::Uint16x8).greater(y as archsimd::Uint16x8) as Mask16x8
 }
 
 export function (x: Uint16x16).greater_equal(y: Uint16x16) -> Mask16x16 {
-    return archsimd::uint16x16(x).greater_equal(archsimd::uint16x16(y)) as Mask16x16
+    return (x as archsimd::Uint16x16).greater_equal(y as archsimd::Uint16x16) as Mask16x16
 }
 
 export function (x: Uint16x32).greater_equal(y: Uint16x32) -> Mask16x32 {
-    return archsimd::uint16x32(x).greater_equal(archsimd::uint16x32(y)) as Mask16x32
+    return (x as archsimd::Uint16x32).greater_equal(y as archsimd::Uint16x32) as Mask16x32
 }
 
 export function (x: Uint16x8).greater_equal(y: Uint16x8) -> Mask16x8 {
-    return archsimd::uint16x8(x).greater_equal(archsimd::uint16x8(y)) as Mask16x8
+    return (x as archsimd::Uint16x8).greater_equal(y as archsimd::Uint16x8) as Mask16x8
 }
 
 export function (x: Uint16x16).if_else(mask: Mask16x16, y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).if_else(archsimd::mask16x16(mask), archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).if_else(mask as archsimd::Mask16x16, y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).if_else(mask: Mask16x32, y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).if_else(archsimd::mask16x32(mask), archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).if_else(mask as archsimd::Mask16x32, y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).if_else(mask: Mask16x8, y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).if_else(archsimd::mask16x8(mask), archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).if_else(mask as archsimd::Mask16x8, y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).len() -> integer {
-    return archsimd::uint16x16(x).len()
+    return (x as archsimd::Uint16x16).len()
 }
 
 export function (x: Uint16x32).len() -> integer {
-    return archsimd::uint16x32(x).len()
+    return (x as archsimd::Uint16x32).len()
 }
 
 export function (x: Uint16x8).len() -> integer {
-    return archsimd::uint16x8(x).len()
+    return (x as archsimd::Uint16x8).len()
 }
 
 export function (x: Uint16x16).less(y: Uint16x16) -> Mask16x16 {
-    return archsimd::uint16x16(x).less(archsimd::uint16x16(y)) as Mask16x16
+    return (x as archsimd::Uint16x16).less(y as archsimd::Uint16x16) as Mask16x16
 }
 
 export function (x: Uint16x32).less(y: Uint16x32) -> Mask16x32 {
-    return archsimd::uint16x32(x).less(archsimd::uint16x32(y)) as Mask16x32
+    return (x as archsimd::Uint16x32).less(y as archsimd::Uint16x32) as Mask16x32
 }
 
 export function (x: Uint16x8).less(y: Uint16x8) -> Mask16x8 {
-    return archsimd::uint16x8(x).less(archsimd::uint16x8(y)) as Mask16x8
+    return (x as archsimd::Uint16x8).less(y as archsimd::Uint16x8) as Mask16x8
 }
 
 export function (x: Uint16x16).less_equal(y: Uint16x16) -> Mask16x16 {
-    return archsimd::uint16x16(x).less_equal(archsimd::uint16x16(y)) as Mask16x16
+    return (x as archsimd::Uint16x16).less_equal(y as archsimd::Uint16x16) as Mask16x16
 }
 
 export function (x: Uint16x32).less_equal(y: Uint16x32) -> Mask16x32 {
-    return archsimd::uint16x32(x).less_equal(archsimd::uint16x32(y)) as Mask16x32
+    return (x as archsimd::Uint16x32).less_equal(y as archsimd::Uint16x32) as Mask16x32
 }
 
 export function (x: Uint16x8).less_equal(y: Uint16x8) -> Mask16x8 {
-    return archsimd::uint16x8(x).less_equal(archsimd::uint16x8(y)) as Mask16x8
+    return (x as archsimd::Uint16x8).less_equal(y as archsimd::Uint16x8) as Mask16x8
 }
 
 export function (x: Uint16x16).masked(mask: Mask16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).masked(archsimd::mask16x16(mask)) as Uint16x16
+    return (x as archsimd::Uint16x16).masked(mask as archsimd::Mask16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).masked(mask: Mask16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).masked(archsimd::mask16x32(mask)) as Uint16x32
+    return (x as archsimd::Uint16x32).masked(mask as archsimd::Mask16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).masked(mask: Mask16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).masked(archsimd::mask16x8(mask)) as Uint16x8
+    return (x as archsimd::Uint16x8).masked(mask as archsimd::Mask16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).max(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).max(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).max(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).max(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).max(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).max(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).max(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).max(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).max(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).min(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).min(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).min(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).min(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).min(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).min(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).min(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).min(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).min(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).mul(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).mul(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).mul(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).mul(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).mul(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).mul(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).mul(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).mul(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).mul(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).not() -> Uint16x16 {
-    return archsimd::uint16x16(x).not() as Uint16x16
+    return (x as archsimd::Uint16x16).not() as Uint16x16
 }
 
 export function (x: Uint16x32).not() -> Uint16x32 {
-    return archsimd::uint16x32(x).not() as Uint16x32
+    return (x as archsimd::Uint16x32).not() as Uint16x32
 }
 
 export function (x: Uint16x8).not() -> Uint16x8 {
-    return archsimd::uint16x8(x).not() as Uint16x8
+    return (x as archsimd::Uint16x8).not() as Uint16x8
 }
 
 export function (x: Uint16x16).not_equal(y: Uint16x16) -> Mask16x16 {
-    return archsimd::uint16x16(x).not_equal(archsimd::uint16x16(y)) as Mask16x16
+    return (x as archsimd::Uint16x16).not_equal(y as archsimd::Uint16x16) as Mask16x16
 }
 
 export function (x: Uint16x32).not_equal(y: Uint16x32) -> Mask16x32 {
-    return archsimd::uint16x32(x).not_equal(archsimd::uint16x32(y)) as Mask16x32
+    return (x as archsimd::Uint16x32).not_equal(y as archsimd::Uint16x32) as Mask16x32
 }
 
 export function (x: Uint16x8).not_equal(y: Uint16x8) -> Mask16x8 {
-    return archsimd::uint16x8(x).not_equal(archsimd::uint16x8(y)) as Mask16x8
+    return (x as archsimd::Uint16x8).not_equal(y as archsimd::Uint16x8) as Mask16x8
 }
 
 export function (x: Uint16x16).or(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).or(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).or(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).or(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).or(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).or(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).or(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).or(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).or(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).reshape_to_uint32s() -> Uint32x8 {
-    return archsimd::uint16x16(x).reshape_to_uint32s() as Uint32x8
+    return (x as archsimd::Uint16x16).reshape_to_uint32s() as Uint32x8
 }
 
 export function (x: Uint16x32).reshape_to_uint32s() -> Uint32x16 {
-    return archsimd::uint16x32(x).reshape_to_uint32s() as Uint32x16
+    return (x as archsimd::Uint16x32).reshape_to_uint32s() as Uint32x16
 }
 
 export function (x: Uint16x8).reshape_to_uint32s() -> Uint32x4 {
-    return archsimd::uint16x8(x).reshape_to_uint32s() as Uint32x4
+    return (x as archsimd::Uint16x8).reshape_to_uint32s() as Uint32x4
 }
 
 export function (x: Uint16x16).reshape_to_uint64s() -> Uint64x4 {
-    return archsimd::uint16x16(x).reshape_to_uint64s() as Uint64x4
+    return (x as archsimd::Uint16x16).reshape_to_uint64s() as Uint64x4
 }
 
 export function (x: Uint16x32).reshape_to_uint64s() -> Uint64x8 {
-    return archsimd::uint16x32(x).reshape_to_uint64s() as Uint64x8
+    return (x as archsimd::Uint16x32).reshape_to_uint64s() as Uint64x8
 }
 
 export function (x: Uint16x8).reshape_to_uint64s() -> Uint64x2 {
-    return archsimd::uint16x8(x).reshape_to_uint64s() as Uint64x2
+    return (x as archsimd::Uint16x8).reshape_to_uint64s() as Uint64x2
 }
 
 export function (x: Uint16x16).reshape_to_uint8s() -> Uint8x32 {
-    return archsimd::uint16x16(x).reshape_to_uint8s() as Uint8x32
+    return (x as archsimd::Uint16x16).reshape_to_uint8s() as Uint8x32
 }
 
 export function (x: Uint16x32).reshape_to_uint8s() -> Uint8x64 {
-    return archsimd::uint16x32(x).reshape_to_uint8s() as Uint8x64
+    return (x as archsimd::Uint16x32).reshape_to_uint8s() as Uint8x64
 }
 
 export function (x: Uint16x8).reshape_to_uint8s() -> Uint8x16 {
-    return archsimd::uint16x8(x).reshape_to_uint8s() as Uint8x16
+    return (x as archsimd::Uint16x8).reshape_to_uint8s() as Uint8x16
 }
 
 export function (x: Uint16x16).rotate_all_left(dist: uint64) -> Uint16x16 {
-    return archsimd::uint16x16(x).rotate_all_left(dist) as Uint16x16
+    return (x as archsimd::Uint16x16).rotate_all_left(dist) as Uint16x16
 }
 
 export function (x: Uint16x32).rotate_all_left(dist: uint64) -> Uint16x32 {
-    return archsimd::uint16x32(x).rotate_all_left(dist) as Uint16x32
+    return (x as archsimd::Uint16x32).rotate_all_left(dist) as Uint16x32
 }
 
 export function (x: Uint16x8).rotate_all_left(dist: uint64) -> Uint16x8 {
-    return archsimd::uint16x8(x).rotate_all_left(dist) as Uint16x8
+    return (x as archsimd::Uint16x8).rotate_all_left(dist) as Uint16x8
 }
 
 export function (x: Uint16x16).rotate_all_right(dist: uint64) -> Uint16x16 {
-    return archsimd::uint16x16(x).rotate_all_right(dist) as Uint16x16
+    return (x as archsimd::Uint16x16).rotate_all_right(dist) as Uint16x16
 }
 
 export function (x: Uint16x32).rotate_all_right(dist: uint64) -> Uint16x32 {
-    return archsimd::uint16x32(x).rotate_all_right(dist) as Uint16x32
+    return (x as archsimd::Uint16x32).rotate_all_right(dist) as Uint16x32
 }
 
 export function (x: Uint16x8).rotate_all_right(dist: uint64) -> Uint16x8 {
-    return archsimd::uint16x8(x).rotate_all_right(dist) as Uint16x8
+    return (x as archsimd::Uint16x8).rotate_all_right(dist) as Uint16x8
 }
 
 export function (x: Uint16x16).shift_all_left(shift: uint64) -> Uint16x16 {
-    return archsimd::uint16x16(x).shift_all_left(shift) as Uint16x16
+    return (x as archsimd::Uint16x16).shift_all_left(shift) as Uint16x16
 }
 
 export function (x: Uint16x32).shift_all_left(shift: uint64) -> Uint16x32 {
-    return archsimd::uint16x32(x).shift_all_left(shift) as Uint16x32
+    return (x as archsimd::Uint16x32).shift_all_left(shift) as Uint16x32
 }
 
 export function (x: Uint16x8).shift_all_left(shift: uint64) -> Uint16x8 {
-    return archsimd::uint16x8(x).shift_all_left(shift) as Uint16x8
+    return (x as archsimd::Uint16x8).shift_all_left(shift) as Uint16x8
 }
 
 export function (x: Uint16x16).shift_all_right(shift: uint64) -> Uint16x16 {
-    return archsimd::uint16x16(x).shift_all_right(shift) as Uint16x16
+    return (x as archsimd::Uint16x16).shift_all_right(shift) as Uint16x16
 }
 
 export function (x: Uint16x32).shift_all_right(shift: uint64) -> Uint16x32 {
-    return archsimd::uint16x32(x).shift_all_right(shift) as Uint16x32
+    return (x as archsimd::Uint16x32).shift_all_right(shift) as Uint16x32
 }
 
 export function (x: Uint16x8).shift_all_right(shift: uint64) -> Uint16x8 {
-    return archsimd::uint16x8(x).shift_all_right(shift) as Uint16x8
+    return (x as archsimd::Uint16x8).shift_all_right(shift) as Uint16x8
 }
 
 export function (x: Uint16x16).store(s: [uint16]) {
-    archsimd::uint16x16(x).store(s)
+    (x as archsimd::Uint16x16).store(s)
 }
 
 export function (x: Uint16x32).store(s: [uint16]) {
-    archsimd::uint16x32(x).store(s)
+    (x as archsimd::Uint16x32).store(s)
 }
 
 export function (x: Uint16x8).store(s: [uint16]) {
-    archsimd::uint16x8(x).store(s)
+    (x as archsimd::Uint16x8).store(s)
 }
 
 export function (x: Uint16x16).store_part(s: [uint16]) -> integer {
-    return archsimd::uint16x16(x).store_part(s)
+    return (x as archsimd::Uint16x16).store_part(s)
 }
 
 export function (x: Uint16x32).store_part(s: [uint16]) -> integer {
-    return archsimd::uint16x32(x).store_part(s)
+    return (x as archsimd::Uint16x32).store_part(s)
 }
 
 export function (x: Uint16x8).store_part(s: [uint16]) -> integer {
-    return archsimd::uint16x8(x).store_part(s)
+    return (x as archsimd::Uint16x8).store_part(s)
 }
 
 export function (x: Uint16x16).string() -> string {
-    return archsimd::uint16x16(x).string()
+    return (x as archsimd::Uint16x16).string()
 }
 
 export function (x: Uint16x32).string() -> string {
-    return archsimd::uint16x32(x).string()
+    return (x as archsimd::Uint16x32).string()
 }
 
 export function (x: Uint16x8).string() -> string {
-    return archsimd::uint16x8(x).string()
+    return (x as archsimd::Uint16x8).string()
 }
 
 export function (x: Uint16x16).sub(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).sub(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).sub(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).sub(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).sub(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).sub(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).sub(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).sub(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).sub(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).sub_saturated(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).sub_saturated(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).sub_saturated(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).sub_saturated(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).sub_saturated(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).sub_saturated(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).sub_saturated(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).sub_saturated(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).sub_saturated(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint16x16).xor(y: Uint16x16) -> Uint16x16 {
-    return archsimd::uint16x16(x).xor(archsimd::uint16x16(y)) as Uint16x16
+    return (x as archsimd::Uint16x16).xor(y as archsimd::Uint16x16) as Uint16x16
 }
 
 export function (x: Uint16x32).xor(y: Uint16x32) -> Uint16x32 {
-    return archsimd::uint16x32(x).xor(archsimd::uint16x32(y)) as Uint16x32
+    return (x as archsimd::Uint16x32).xor(y as archsimd::Uint16x32) as Uint16x32
 }
 
 export function (x: Uint16x8).xor(y: Uint16x8) -> Uint16x8 {
-    return archsimd::uint16x8(x).xor(archsimd::uint16x8(y)) as Uint16x8
+    return (x as archsimd::Uint16x8).xor(y as archsimd::Uint16x8) as Uint16x8
 }
 
 export function (x: Uint32x16).add(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).add(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).add(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).add(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).add(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).add(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).add(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).add(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).add(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).and(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).and(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).and(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).and(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).and(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).and(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).and(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).and(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).and(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).and_not(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).and_not(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).and_not(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).and_not(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).and_not(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).and_not(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).and_not(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).and_not(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).and_not(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).bits_to_float32() -> Float32x16 {
-    return archsimd::uint32x16(x).bits_to_float32() as Float32x16
+    return (x as archsimd::Uint32x16).bits_to_float32() as Float32x16
 }
 
 export function (x: Uint32x4).bits_to_float32() -> Float32x4 {
-    return archsimd::uint32x4(x).bits_to_float32() as Float32x4
+    return (x as archsimd::Uint32x4).bits_to_float32() as Float32x4
 }
 
 export function (x: Uint32x8).bits_to_float32() -> Float32x8 {
-    return archsimd::uint32x8(x).bits_to_float32() as Float32x8
+    return (x as archsimd::Uint32x8).bits_to_float32() as Float32x8
 }
 
 export function (x: Uint32x16).bits_to_int32() -> Int32x16 {
-    return archsimd::uint32x16(x).bits_to_int32() as Int32x16
+    return (x as archsimd::Uint32x16).bits_to_int32() as Int32x16
 }
 
 export function (x: Uint32x4).bits_to_int32() -> Int32x4 {
-    return archsimd::uint32x4(x).bits_to_int32() as Int32x4
+    return (x as archsimd::Uint32x4).bits_to_int32() as Int32x4
 }
 
 export function (x: Uint32x8).bits_to_int32() -> Int32x8 {
-    return archsimd::uint32x8(x).bits_to_int32() as Int32x8
+    return (x as archsimd::Uint32x8).bits_to_int32() as Int32x8
 }
 
 export function (x: Uint32x16).convert_to_int32() -> Int32x16 {
-    return archsimd::uint32x16(x).convert_to_int32() as Int32x16
+    return (x as archsimd::Uint32x16).convert_to_int32() as Int32x16
 }
 
 export function (x: Uint32x4).convert_to_int32() -> Int32x4 {
-    return archsimd::uint32x4(x).convert_to_int32() as Int32x4
+    return (x as archsimd::Uint32x4).convert_to_int32() as Int32x4
 }
 
 export function (x: Uint32x8).convert_to_int32() -> Int32x8 {
-    return archsimd::uint32x8(x).convert_to_int32() as Int32x8
+    return (x as archsimd::Uint32x8).convert_to_int32() as Int32x8
 }
 
 export function (x: Uint32x16).equal(y: Uint32x16) -> Mask32x16 {
-    return archsimd::uint32x16(x).equal(archsimd::uint32x16(y)) as Mask32x16
+    return (x as archsimd::Uint32x16).equal(y as archsimd::Uint32x16) as Mask32x16
 }
 
 export function (x: Uint32x4).equal(y: Uint32x4) -> Mask32x4 {
-    return archsimd::uint32x4(x).equal(archsimd::uint32x4(y)) as Mask32x4
+    return (x as archsimd::Uint32x4).equal(y as archsimd::Uint32x4) as Mask32x4
 }
 
 export function (x: Uint32x8).equal(y: Uint32x8) -> Mask32x8 {
-    return archsimd::uint32x8(x).equal(archsimd::uint32x8(y)) as Mask32x8
+    return (x as archsimd::Uint32x8).equal(y as archsimd::Uint32x8) as Mask32x8
 }
 
 export function (x: Uint32x16).greater(y: Uint32x16) -> Mask32x16 {
-    return archsimd::uint32x16(x).greater(archsimd::uint32x16(y)) as Mask32x16
+    return (x as archsimd::Uint32x16).greater(y as archsimd::Uint32x16) as Mask32x16
 }
 
 export function (x: Uint32x4).greater(y: Uint32x4) -> Mask32x4 {
-    return archsimd::uint32x4(x).greater(archsimd::uint32x4(y)) as Mask32x4
+    return (x as archsimd::Uint32x4).greater(y as archsimd::Uint32x4) as Mask32x4
 }
 
 export function (x: Uint32x8).greater(y: Uint32x8) -> Mask32x8 {
-    return archsimd::uint32x8(x).greater(archsimd::uint32x8(y)) as Mask32x8
+    return (x as archsimd::Uint32x8).greater(y as archsimd::Uint32x8) as Mask32x8
 }
 
 export function (x: Uint32x16).greater_equal(y: Uint32x16) -> Mask32x16 {
-    return archsimd::uint32x16(x).greater_equal(archsimd::uint32x16(y)) as Mask32x16
+    return (x as archsimd::Uint32x16).greater_equal(y as archsimd::Uint32x16) as Mask32x16
 }
 
 export function (x: Uint32x4).greater_equal(y: Uint32x4) -> Mask32x4 {
-    return archsimd::uint32x4(x).greater_equal(archsimd::uint32x4(y)) as Mask32x4
+    return (x as archsimd::Uint32x4).greater_equal(y as archsimd::Uint32x4) as Mask32x4
 }
 
 export function (x: Uint32x8).greater_equal(y: Uint32x8) -> Mask32x8 {
-    return archsimd::uint32x8(x).greater_equal(archsimd::uint32x8(y)) as Mask32x8
+    return (x as archsimd::Uint32x8).greater_equal(y as archsimd::Uint32x8) as Mask32x8
 }
 
 export function (x: Uint32x16).if_else(mask: Mask32x16, y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).if_else(archsimd::mask32x16(mask), archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).if_else(mask as archsimd::Mask32x16, y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).if_else(mask: Mask32x4, y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).if_else(archsimd::mask32x4(mask), archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).if_else(mask as archsimd::Mask32x4, y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).if_else(mask: Mask32x8, y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).if_else(archsimd::mask32x8(mask), archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).if_else(mask as archsimd::Mask32x8, y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).len() -> integer {
-    return archsimd::uint32x16(x).len()
+    return (x as archsimd::Uint32x16).len()
 }
 
 export function (x: Uint32x4).len() -> integer {
-    return archsimd::uint32x4(x).len()
+    return (x as archsimd::Uint32x4).len()
 }
 
 export function (x: Uint32x8).len() -> integer {
-    return archsimd::uint32x8(x).len()
+    return (x as archsimd::Uint32x8).len()
 }
 
 export function (x: Uint32x16).less(y: Uint32x16) -> Mask32x16 {
-    return archsimd::uint32x16(x).less(archsimd::uint32x16(y)) as Mask32x16
+    return (x as archsimd::Uint32x16).less(y as archsimd::Uint32x16) as Mask32x16
 }
 
 export function (x: Uint32x4).less(y: Uint32x4) -> Mask32x4 {
-    return archsimd::uint32x4(x).less(archsimd::uint32x4(y)) as Mask32x4
+    return (x as archsimd::Uint32x4).less(y as archsimd::Uint32x4) as Mask32x4
 }
 
 export function (x: Uint32x8).less(y: Uint32x8) -> Mask32x8 {
-    return archsimd::uint32x8(x).less(archsimd::uint32x8(y)) as Mask32x8
+    return (x as archsimd::Uint32x8).less(y as archsimd::Uint32x8) as Mask32x8
 }
 
 export function (x: Uint32x16).less_equal(y: Uint32x16) -> Mask32x16 {
-    return archsimd::uint32x16(x).less_equal(archsimd::uint32x16(y)) as Mask32x16
+    return (x as archsimd::Uint32x16).less_equal(y as archsimd::Uint32x16) as Mask32x16
 }
 
 export function (x: Uint32x4).less_equal(y: Uint32x4) -> Mask32x4 {
-    return archsimd::uint32x4(x).less_equal(archsimd::uint32x4(y)) as Mask32x4
+    return (x as archsimd::Uint32x4).less_equal(y as archsimd::Uint32x4) as Mask32x4
 }
 
 export function (x: Uint32x8).less_equal(y: Uint32x8) -> Mask32x8 {
-    return archsimd::uint32x8(x).less_equal(archsimd::uint32x8(y)) as Mask32x8
+    return (x as archsimd::Uint32x8).less_equal(y as archsimd::Uint32x8) as Mask32x8
 }
 
 export function (x: Uint32x16).masked(mask: Mask32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).masked(archsimd::mask32x16(mask)) as Uint32x16
+    return (x as archsimd::Uint32x16).masked(mask as archsimd::Mask32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).masked(mask: Mask32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).masked(archsimd::mask32x4(mask)) as Uint32x4
+    return (x as archsimd::Uint32x4).masked(mask as archsimd::Mask32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).masked(mask: Mask32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).masked(archsimd::mask32x8(mask)) as Uint32x8
+    return (x as archsimd::Uint32x8).masked(mask as archsimd::Mask32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).max(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).max(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).max(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).max(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).max(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).max(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).max(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).max(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).max(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).min(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).min(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).min(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).min(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).min(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).min(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).min(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).min(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).min(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).mul(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).mul(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).mul(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).mul(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).mul(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).mul(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).mul(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).mul(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).mul(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).not() -> Uint32x16 {
-    return archsimd::uint32x16(x).not() as Uint32x16
+    return (x as archsimd::Uint32x16).not() as Uint32x16
 }
 
 export function (x: Uint32x4).not() -> Uint32x4 {
-    return archsimd::uint32x4(x).not() as Uint32x4
+    return (x as archsimd::Uint32x4).not() as Uint32x4
 }
 
 export function (x: Uint32x8).not() -> Uint32x8 {
-    return archsimd::uint32x8(x).not() as Uint32x8
+    return (x as archsimd::Uint32x8).not() as Uint32x8
 }
 
 export function (x: Uint32x16).not_equal(y: Uint32x16) -> Mask32x16 {
-    return archsimd::uint32x16(x).not_equal(archsimd::uint32x16(y)) as Mask32x16
+    return (x as archsimd::Uint32x16).not_equal(y as archsimd::Uint32x16) as Mask32x16
 }
 
 export function (x: Uint32x4).not_equal(y: Uint32x4) -> Mask32x4 {
-    return archsimd::uint32x4(x).not_equal(archsimd::uint32x4(y)) as Mask32x4
+    return (x as archsimd::Uint32x4).not_equal(y as archsimd::Uint32x4) as Mask32x4
 }
 
 export function (x: Uint32x8).not_equal(y: Uint32x8) -> Mask32x8 {
-    return archsimd::uint32x8(x).not_equal(archsimd::uint32x8(y)) as Mask32x8
+    return (x as archsimd::Uint32x8).not_equal(y as archsimd::Uint32x8) as Mask32x8
 }
 
 export function (x: Uint32x16).or(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).or(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).or(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).or(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).or(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).or(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).or(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).or(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).or(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).reshape_to_uint16s() -> Uint16x32 {
-    return archsimd::uint32x16(x).reshape_to_uint16s() as Uint16x32
+    return (x as archsimd::Uint32x16).reshape_to_uint16s() as Uint16x32
 }
 
 export function (x: Uint32x4).reshape_to_uint16s() -> Uint16x8 {
-    return archsimd::uint32x4(x).reshape_to_uint16s() as Uint16x8
+    return (x as archsimd::Uint32x4).reshape_to_uint16s() as Uint16x8
 }
 
 export function (x: Uint32x8).reshape_to_uint16s() -> Uint16x16 {
-    return archsimd::uint32x8(x).reshape_to_uint16s() as Uint16x16
+    return (x as archsimd::Uint32x8).reshape_to_uint16s() as Uint16x16
 }
 
 export function (x: Uint32x16).reshape_to_uint64s() -> Uint64x8 {
-    return archsimd::uint32x16(x).reshape_to_uint64s() as Uint64x8
+    return (x as archsimd::Uint32x16).reshape_to_uint64s() as Uint64x8
 }
 
 export function (x: Uint32x4).reshape_to_uint64s() -> Uint64x2 {
-    return archsimd::uint32x4(x).reshape_to_uint64s() as Uint64x2
+    return (x as archsimd::Uint32x4).reshape_to_uint64s() as Uint64x2
 }
 
 export function (x: Uint32x8).reshape_to_uint64s() -> Uint64x4 {
-    return archsimd::uint32x8(x).reshape_to_uint64s() as Uint64x4
+    return (x as archsimd::Uint32x8).reshape_to_uint64s() as Uint64x4
 }
 
 export function (x: Uint32x16).reshape_to_uint8s() -> Uint8x64 {
-    return archsimd::uint32x16(x).reshape_to_uint8s() as Uint8x64
+    return (x as archsimd::Uint32x16).reshape_to_uint8s() as Uint8x64
 }
 
 export function (x: Uint32x4).reshape_to_uint8s() -> Uint8x16 {
-    return archsimd::uint32x4(x).reshape_to_uint8s() as Uint8x16
+    return (x as archsimd::Uint32x4).reshape_to_uint8s() as Uint8x16
 }
 
 export function (x: Uint32x8).reshape_to_uint8s() -> Uint8x32 {
-    return archsimd::uint32x8(x).reshape_to_uint8s() as Uint8x32
+    return (x as archsimd::Uint32x8).reshape_to_uint8s() as Uint8x32
 }
 
 export function (x: Uint32x16).rotate_all_left(dist: uint64) -> Uint32x16 {
-    return archsimd::uint32x16(x).rotate_all_left(dist) as Uint32x16
+    return (x as archsimd::Uint32x16).rotate_all_left(dist) as Uint32x16
 }
 
 export function (x: Uint32x4).rotate_all_left(dist: uint64) -> Uint32x4 {
-    return archsimd::uint32x4(x).rotate_all_left(dist) as Uint32x4
+    return (x as archsimd::Uint32x4).rotate_all_left(dist) as Uint32x4
 }
 
 export function (x: Uint32x8).rotate_all_left(dist: uint64) -> Uint32x8 {
-    return archsimd::uint32x8(x).rotate_all_left(dist) as Uint32x8
+    return (x as archsimd::Uint32x8).rotate_all_left(dist) as Uint32x8
 }
 
 export function (x: Uint32x16).rotate_all_right(dist: uint64) -> Uint32x16 {
-    return archsimd::uint32x16(x).rotate_all_right(dist) as Uint32x16
+    return (x as archsimd::Uint32x16).rotate_all_right(dist) as Uint32x16
 }
 
 export function (x: Uint32x4).rotate_all_right(dist: uint64) -> Uint32x4 {
-    return archsimd::uint32x4(x).rotate_all_right(dist) as Uint32x4
+    return (x as archsimd::Uint32x4).rotate_all_right(dist) as Uint32x4
 }
 
 export function (x: Uint32x8).rotate_all_right(dist: uint64) -> Uint32x8 {
-    return archsimd::uint32x8(x).rotate_all_right(dist) as Uint32x8
+    return (x as archsimd::Uint32x8).rotate_all_right(dist) as Uint32x8
 }
 
 export function (x: Uint32x16).shift_all_left(shift: uint64) -> Uint32x16 {
-    return archsimd::uint32x16(x).shift_all_left(shift) as Uint32x16
+    return (x as archsimd::Uint32x16).shift_all_left(shift) as Uint32x16
 }
 
 export function (x: Uint32x4).shift_all_left(shift: uint64) -> Uint32x4 {
-    return archsimd::uint32x4(x).shift_all_left(shift) as Uint32x4
+    return (x as archsimd::Uint32x4).shift_all_left(shift) as Uint32x4
 }
 
 export function (x: Uint32x8).shift_all_left(shift: uint64) -> Uint32x8 {
-    return archsimd::uint32x8(x).shift_all_left(shift) as Uint32x8
+    return (x as archsimd::Uint32x8).shift_all_left(shift) as Uint32x8
 }
 
 export function (x: Uint32x16).shift_all_right(shift: uint64) -> Uint32x16 {
-    return archsimd::uint32x16(x).shift_all_right(shift) as Uint32x16
+    return (x as archsimd::Uint32x16).shift_all_right(shift) as Uint32x16
 }
 
 export function (x: Uint32x4).shift_all_right(shift: uint64) -> Uint32x4 {
-    return archsimd::uint32x4(x).shift_all_right(shift) as Uint32x4
+    return (x as archsimd::Uint32x4).shift_all_right(shift) as Uint32x4
 }
 
 export function (x: Uint32x8).shift_all_right(shift: uint64) -> Uint32x8 {
-    return archsimd::uint32x8(x).shift_all_right(shift) as Uint32x8
+    return (x as archsimd::Uint32x8).shift_all_right(shift) as Uint32x8
 }
 
 export function (x: Uint32x16).store(s: [uint32]) {
-    archsimd::uint32x16(x).store(s)
+    (x as archsimd::Uint32x16).store(s)
 }
 
 export function (x: Uint32x4).store(s: [uint32]) {
-    archsimd::uint32x4(x).store(s)
+    (x as archsimd::Uint32x4).store(s)
 }
 
 export function (x: Uint32x8).store(s: [uint32]) {
-    archsimd::uint32x8(x).store(s)
+    (x as archsimd::Uint32x8).store(s)
 }
 
 export function (x: Uint32x16).store_part(s: [uint32]) -> integer {
-    return archsimd::uint32x16(x).store_part(s)
+    return (x as archsimd::Uint32x16).store_part(s)
 }
 
 export function (x: Uint32x4).store_part(s: [uint32]) -> integer {
-    return archsimd::uint32x4(x).store_part(s)
+    return (x as archsimd::Uint32x4).store_part(s)
 }
 
 export function (x: Uint32x8).store_part(s: [uint32]) -> integer {
-    return archsimd::uint32x8(x).store_part(s)
+    return (x as archsimd::Uint32x8).store_part(s)
 }
 
 export function (x: Uint32x16).string() -> string {
-    return archsimd::uint32x16(x).string()
+    return (x as archsimd::Uint32x16).string()
 }
 
 export function (x: Uint32x4).string() -> string {
-    return archsimd::uint32x4(x).string()
+    return (x as archsimd::Uint32x4).string()
 }
 
 export function (x: Uint32x8).string() -> string {
-    return archsimd::uint32x8(x).string()
+    return (x as archsimd::Uint32x8).string()
 }
 
 export function (x: Uint32x16).sub(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).sub(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).sub(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).sub(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).sub(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).sub(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).sub(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).sub(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).sub(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint32x16).xor(y: Uint32x16) -> Uint32x16 {
-    return archsimd::uint32x16(x).xor(archsimd::uint32x16(y)) as Uint32x16
+    return (x as archsimd::Uint32x16).xor(y as archsimd::Uint32x16) as Uint32x16
 }
 
 export function (x: Uint32x4).xor(y: Uint32x4) -> Uint32x4 {
-    return archsimd::uint32x4(x).xor(archsimd::uint32x4(y)) as Uint32x4
+    return (x as archsimd::Uint32x4).xor(y as archsimd::Uint32x4) as Uint32x4
 }
 
 export function (x: Uint32x8).xor(y: Uint32x8) -> Uint32x8 {
-    return archsimd::uint32x8(x).xor(archsimd::uint32x8(y)) as Uint32x8
+    return (x as archsimd::Uint32x8).xor(y as archsimd::Uint32x8) as Uint32x8
 }
 
 export function (x: Uint64x2).add(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).add(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).add(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).add(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).add(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).add(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).add(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).add(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).add(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).and(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).and(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).and(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).and(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).and(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).and(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).and(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).and(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).and(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).and_not(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).and_not(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).and_not(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).and_not(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).and_not(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).and_not(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).and_not(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).and_not(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).and_not(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).bits_to_float64() -> Float64x2 {
-    return archsimd::uint64x2(x).bits_to_float64() as Float64x2
+    return (x as archsimd::Uint64x2).bits_to_float64() as Float64x2
 }
 
 export function (x: Uint64x4).bits_to_float64() -> Float64x4 {
-    return archsimd::uint64x4(x).bits_to_float64() as Float64x4
+    return (x as archsimd::Uint64x4).bits_to_float64() as Float64x4
 }
 
 export function (x: Uint64x8).bits_to_float64() -> Float64x8 {
-    return archsimd::uint64x8(x).bits_to_float64() as Float64x8
+    return (x as archsimd::Uint64x8).bits_to_float64() as Float64x8
 }
 
 export function (x: Uint64x2).bits_to_int64() -> Int64x2 {
-    return archsimd::uint64x2(x).bits_to_int64() as Int64x2
+    return (x as archsimd::Uint64x2).bits_to_int64() as Int64x2
 }
 
 export function (x: Uint64x4).bits_to_int64() -> Int64x4 {
-    return archsimd::uint64x4(x).bits_to_int64() as Int64x4
+    return (x as archsimd::Uint64x4).bits_to_int64() as Int64x4
 }
 
 export function (x: Uint64x8).bits_to_int64() -> Int64x8 {
-    return archsimd::uint64x8(x).bits_to_int64() as Int64x8
+    return (x as archsimd::Uint64x8).bits_to_int64() as Int64x8
 }
 
 export function (x: Uint64x2).carryless_multiply_even(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).carryless_multiply_even(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).carryless_multiply_even(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).carryless_multiply_even(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).carryless_multiply_even(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).carryless_multiply_even(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).carryless_multiply_even(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).carryless_multiply_even(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).carryless_multiply_even(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).carryless_multiply_odd(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).carryless_multiply_odd(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).carryless_multiply_odd(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).carryless_multiply_odd(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).carryless_multiply_odd(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).carryless_multiply_odd(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).carryless_multiply_odd(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).carryless_multiply_odd(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).carryless_multiply_odd(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).convert_to_int64() -> Int64x2 {
-    return archsimd::uint64x2(x).convert_to_int64() as Int64x2
+    return (x as archsimd::Uint64x2).convert_to_int64() as Int64x2
 }
 
 export function (x: Uint64x4).convert_to_int64() -> Int64x4 {
-    return archsimd::uint64x4(x).convert_to_int64() as Int64x4
+    return (x as archsimd::Uint64x4).convert_to_int64() as Int64x4
 }
 
 export function (x: Uint64x8).convert_to_int64() -> Int64x8 {
-    return archsimd::uint64x8(x).convert_to_int64() as Int64x8
+    return (x as archsimd::Uint64x8).convert_to_int64() as Int64x8
 }
 
 export function (x: Uint64x2).equal(y: Uint64x2) -> Mask64x2 {
-    return archsimd::uint64x2(x).equal(archsimd::uint64x2(y)) as Mask64x2
+    return (x as archsimd::Uint64x2).equal(y as archsimd::Uint64x2) as Mask64x2
 }
 
 export function (x: Uint64x4).equal(y: Uint64x4) -> Mask64x4 {
-    return archsimd::uint64x4(x).equal(archsimd::uint64x4(y)) as Mask64x4
+    return (x as archsimd::Uint64x4).equal(y as archsimd::Uint64x4) as Mask64x4
 }
 
 export function (x: Uint64x8).equal(y: Uint64x8) -> Mask64x8 {
-    return archsimd::uint64x8(x).equal(archsimd::uint64x8(y)) as Mask64x8
+    return (x as archsimd::Uint64x8).equal(y as archsimd::Uint64x8) as Mask64x8
 }
 
 export function (x: Uint64x2).greater(y: Uint64x2) -> Mask64x2 {
-    return archsimd::uint64x2(x).greater(archsimd::uint64x2(y)) as Mask64x2
+    return (x as archsimd::Uint64x2).greater(y as archsimd::Uint64x2) as Mask64x2
 }
 
 export function (x: Uint64x4).greater(y: Uint64x4) -> Mask64x4 {
-    return archsimd::uint64x4(x).greater(archsimd::uint64x4(y)) as Mask64x4
+    return (x as archsimd::Uint64x4).greater(y as archsimd::Uint64x4) as Mask64x4
 }
 
 export function (x: Uint64x8).greater(y: Uint64x8) -> Mask64x8 {
-    return archsimd::uint64x8(x).greater(archsimd::uint64x8(y)) as Mask64x8
+    return (x as archsimd::Uint64x8).greater(y as archsimd::Uint64x8) as Mask64x8
 }
 
 export function (x: Uint64x2).greater_equal(y: Uint64x2) -> Mask64x2 {
-    return archsimd::uint64x2(x).greater_equal(archsimd::uint64x2(y)) as Mask64x2
+    return (x as archsimd::Uint64x2).greater_equal(y as archsimd::Uint64x2) as Mask64x2
 }
 
 export function (x: Uint64x4).greater_equal(y: Uint64x4) -> Mask64x4 {
-    return archsimd::uint64x4(x).greater_equal(archsimd::uint64x4(y)) as Mask64x4
+    return (x as archsimd::Uint64x4).greater_equal(y as archsimd::Uint64x4) as Mask64x4
 }
 
 export function (x: Uint64x8).greater_equal(y: Uint64x8) -> Mask64x8 {
-    return archsimd::uint64x8(x).greater_equal(archsimd::uint64x8(y)) as Mask64x8
+    return (x as archsimd::Uint64x8).greater_equal(y as archsimd::Uint64x8) as Mask64x8
 }
 
 export function (x: Uint64x2).if_else(mask: Mask64x2, y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).if_else(archsimd::mask64x2(mask), archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).if_else(mask as archsimd::Mask64x2, y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).if_else(mask: Mask64x4, y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).if_else(archsimd::mask64x4(mask), archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).if_else(mask as archsimd::Mask64x4, y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).if_else(mask: Mask64x8, y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).if_else(archsimd::mask64x8(mask), archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).if_else(mask as archsimd::Mask64x8, y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).len() -> integer {
-    return archsimd::uint64x2(x).len()
+    return (x as archsimd::Uint64x2).len()
 }
 
 export function (x: Uint64x4).len() -> integer {
-    return archsimd::uint64x4(x).len()
+    return (x as archsimd::Uint64x4).len()
 }
 
 export function (x: Uint64x8).len() -> integer {
-    return archsimd::uint64x8(x).len()
+    return (x as archsimd::Uint64x8).len()
 }
 
 export function (x: Uint64x2).less(y: Uint64x2) -> Mask64x2 {
-    return archsimd::uint64x2(x).less(archsimd::uint64x2(y)) as Mask64x2
+    return (x as archsimd::Uint64x2).less(y as archsimd::Uint64x2) as Mask64x2
 }
 
 export function (x: Uint64x4).less(y: Uint64x4) -> Mask64x4 {
-    return archsimd::uint64x4(x).less(archsimd::uint64x4(y)) as Mask64x4
+    return (x as archsimd::Uint64x4).less(y as archsimd::Uint64x4) as Mask64x4
 }
 
 export function (x: Uint64x8).less(y: Uint64x8) -> Mask64x8 {
-    return archsimd::uint64x8(x).less(archsimd::uint64x8(y)) as Mask64x8
+    return (x as archsimd::Uint64x8).less(y as archsimd::Uint64x8) as Mask64x8
 }
 
 export function (x: Uint64x2).less_equal(y: Uint64x2) -> Mask64x2 {
-    return archsimd::uint64x2(x).less_equal(archsimd::uint64x2(y)) as Mask64x2
+    return (x as archsimd::Uint64x2).less_equal(y as archsimd::Uint64x2) as Mask64x2
 }
 
 export function (x: Uint64x4).less_equal(y: Uint64x4) -> Mask64x4 {
-    return archsimd::uint64x4(x).less_equal(archsimd::uint64x4(y)) as Mask64x4
+    return (x as archsimd::Uint64x4).less_equal(y as archsimd::Uint64x4) as Mask64x4
 }
 
 export function (x: Uint64x8).less_equal(y: Uint64x8) -> Mask64x8 {
-    return archsimd::uint64x8(x).less_equal(archsimd::uint64x8(y)) as Mask64x8
+    return (x as archsimd::Uint64x8).less_equal(y as archsimd::Uint64x8) as Mask64x8
 }
 
 export function (x: Uint64x2).masked(mask: Mask64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).masked(archsimd::mask64x2(mask)) as Uint64x2
+    return (x as archsimd::Uint64x2).masked(mask as archsimd::Mask64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).masked(mask: Mask64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).masked(archsimd::mask64x4(mask)) as Uint64x4
+    return (x as archsimd::Uint64x4).masked(mask as archsimd::Mask64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).masked(mask: Mask64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).masked(archsimd::mask64x8(mask)) as Uint64x8
+    return (x as archsimd::Uint64x8).masked(mask as archsimd::Mask64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).not() -> Uint64x2 {
-    return archsimd::uint64x2(x).not() as Uint64x2
+    return (x as archsimd::Uint64x2).not() as Uint64x2
 }
 
 export function (x: Uint64x4).not() -> Uint64x4 {
-    return archsimd::uint64x4(x).not() as Uint64x4
+    return (x as archsimd::Uint64x4).not() as Uint64x4
 }
 
 export function (x: Uint64x8).not() -> Uint64x8 {
-    return archsimd::uint64x8(x).not() as Uint64x8
+    return (x as archsimd::Uint64x8).not() as Uint64x8
 }
 
 export function (x: Uint64x2).not_equal(y: Uint64x2) -> Mask64x2 {
-    return archsimd::uint64x2(x).not_equal(archsimd::uint64x2(y)) as Mask64x2
+    return (x as archsimd::Uint64x2).not_equal(y as archsimd::Uint64x2) as Mask64x2
 }
 
 export function (x: Uint64x4).not_equal(y: Uint64x4) -> Mask64x4 {
-    return archsimd::uint64x4(x).not_equal(archsimd::uint64x4(y)) as Mask64x4
+    return (x as archsimd::Uint64x4).not_equal(y as archsimd::Uint64x4) as Mask64x4
 }
 
 export function (x: Uint64x8).not_equal(y: Uint64x8) -> Mask64x8 {
-    return archsimd::uint64x8(x).not_equal(archsimd::uint64x8(y)) as Mask64x8
+    return (x as archsimd::Uint64x8).not_equal(y as archsimd::Uint64x8) as Mask64x8
 }
 
 export function (x: Uint64x2).or(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).or(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).or(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).or(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).or(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).or(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).or(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).or(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).or(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).reshape_to_uint16s() -> Uint16x8 {
-    return archsimd::uint64x2(x).reshape_to_uint16s() as Uint16x8
+    return (x as archsimd::Uint64x2).reshape_to_uint16s() as Uint16x8
 }
 
 export function (x: Uint64x4).reshape_to_uint16s() -> Uint16x16 {
-    return archsimd::uint64x4(x).reshape_to_uint16s() as Uint16x16
+    return (x as archsimd::Uint64x4).reshape_to_uint16s() as Uint16x16
 }
 
 export function (x: Uint64x8).reshape_to_uint16s() -> Uint16x32 {
-    return archsimd::uint64x8(x).reshape_to_uint16s() as Uint16x32
+    return (x as archsimd::Uint64x8).reshape_to_uint16s() as Uint16x32
 }
 
 export function (x: Uint64x2).reshape_to_uint32s() -> Uint32x4 {
-    return archsimd::uint64x2(x).reshape_to_uint32s() as Uint32x4
+    return (x as archsimd::Uint64x2).reshape_to_uint32s() as Uint32x4
 }
 
 export function (x: Uint64x4).reshape_to_uint32s() -> Uint32x8 {
-    return archsimd::uint64x4(x).reshape_to_uint32s() as Uint32x8
+    return (x as archsimd::Uint64x4).reshape_to_uint32s() as Uint32x8
 }
 
 export function (x: Uint64x8).reshape_to_uint32s() -> Uint32x16 {
-    return archsimd::uint64x8(x).reshape_to_uint32s() as Uint32x16
+    return (x as archsimd::Uint64x8).reshape_to_uint32s() as Uint32x16
 }
 
 export function (x: Uint64x2).reshape_to_uint8s() -> Uint8x16 {
-    return archsimd::uint64x2(x).reshape_to_uint8s() as Uint8x16
+    return (x as archsimd::Uint64x2).reshape_to_uint8s() as Uint8x16
 }
 
 export function (x: Uint64x4).reshape_to_uint8s() -> Uint8x32 {
-    return archsimd::uint64x4(x).reshape_to_uint8s() as Uint8x32
+    return (x as archsimd::Uint64x4).reshape_to_uint8s() as Uint8x32
 }
 
 export function (x: Uint64x8).reshape_to_uint8s() -> Uint8x64 {
-    return archsimd::uint64x8(x).reshape_to_uint8s() as Uint8x64
+    return (x as archsimd::Uint64x8).reshape_to_uint8s() as Uint8x64
 }
 
 export function (x: Uint64x2).rotate_all_left(dist: uint64) -> Uint64x2 {
-    return archsimd::uint64x2(x).rotate_all_left(dist) as Uint64x2
+    return (x as archsimd::Uint64x2).rotate_all_left(dist) as Uint64x2
 }
 
 export function (x: Uint64x4).rotate_all_left(dist: uint64) -> Uint64x4 {
-    return archsimd::uint64x4(x).rotate_all_left(dist) as Uint64x4
+    return (x as archsimd::Uint64x4).rotate_all_left(dist) as Uint64x4
 }
 
 export function (x: Uint64x8).rotate_all_left(dist: uint64) -> Uint64x8 {
-    return archsimd::uint64x8(x).rotate_all_left(dist) as Uint64x8
+    return (x as archsimd::Uint64x8).rotate_all_left(dist) as Uint64x8
 }
 
 export function (x: Uint64x2).rotate_all_right(dist: uint64) -> Uint64x2 {
-    return archsimd::uint64x2(x).rotate_all_right(dist) as Uint64x2
+    return (x as archsimd::Uint64x2).rotate_all_right(dist) as Uint64x2
 }
 
 export function (x: Uint64x4).rotate_all_right(dist: uint64) -> Uint64x4 {
-    return archsimd::uint64x4(x).rotate_all_right(dist) as Uint64x4
+    return (x as archsimd::Uint64x4).rotate_all_right(dist) as Uint64x4
 }
 
 export function (x: Uint64x8).rotate_all_right(dist: uint64) -> Uint64x8 {
-    return archsimd::uint64x8(x).rotate_all_right(dist) as Uint64x8
+    return (x as archsimd::Uint64x8).rotate_all_right(dist) as Uint64x8
 }
 
 export function (x: Uint64x2).shift_all_left(shift: uint64) -> Uint64x2 {
-    return archsimd::uint64x2(x).shift_all_left(shift) as Uint64x2
+    return (x as archsimd::Uint64x2).shift_all_left(shift) as Uint64x2
 }
 
 export function (x: Uint64x4).shift_all_left(shift: uint64) -> Uint64x4 {
-    return archsimd::uint64x4(x).shift_all_left(shift) as Uint64x4
+    return (x as archsimd::Uint64x4).shift_all_left(shift) as Uint64x4
 }
 
 export function (x: Uint64x8).shift_all_left(shift: uint64) -> Uint64x8 {
-    return archsimd::uint64x8(x).shift_all_left(shift) as Uint64x8
+    return (x as archsimd::Uint64x8).shift_all_left(shift) as Uint64x8
 }
 
 export function (x: Uint64x2).shift_all_right(shift: uint64) -> Uint64x2 {
-    return archsimd::uint64x2(x).shift_all_right(shift) as Uint64x2
+    return (x as archsimd::Uint64x2).shift_all_right(shift) as Uint64x2
 }
 
 export function (x: Uint64x4).shift_all_right(shift: uint64) -> Uint64x4 {
-    return archsimd::uint64x4(x).shift_all_right(shift) as Uint64x4
+    return (x as archsimd::Uint64x4).shift_all_right(shift) as Uint64x4
 }
 
 export function (x: Uint64x8).shift_all_right(shift: uint64) -> Uint64x8 {
-    return archsimd::uint64x8(x).shift_all_right(shift) as Uint64x8
+    return (x as archsimd::Uint64x8).shift_all_right(shift) as Uint64x8
 }
 
 export function (x: Uint64x2).store(s: [uint64]) {
-    archsimd::uint64x2(x).store(s)
+    (x as archsimd::Uint64x2).store(s)
 }
 
 export function (x: Uint64x4).store(s: [uint64]) {
-    archsimd::uint64x4(x).store(s)
+    (x as archsimd::Uint64x4).store(s)
 }
 
 export function (x: Uint64x8).store(s: [uint64]) {
-    archsimd::uint64x8(x).store(s)
+    (x as archsimd::Uint64x8).store(s)
 }
 
 export function (x: Uint64x2).store_part(s: [uint64]) -> integer {
-    return archsimd::uint64x2(x).store_part(s)
+    return (x as archsimd::Uint64x2).store_part(s)
 }
 
 export function (x: Uint64x4).store_part(s: [uint64]) -> integer {
-    return archsimd::uint64x4(x).store_part(s)
+    return (x as archsimd::Uint64x4).store_part(s)
 }
 
 export function (x: Uint64x8).store_part(s: [uint64]) -> integer {
-    return archsimd::uint64x8(x).store_part(s)
+    return (x as archsimd::Uint64x8).store_part(s)
 }
 
 export function (x: Uint64x2).string() -> string {
-    return archsimd::uint64x2(x).string()
+    return (x as archsimd::Uint64x2).string()
 }
 
 export function (x: Uint64x4).string() -> string {
-    return archsimd::uint64x4(x).string()
+    return (x as archsimd::Uint64x4).string()
 }
 
 export function (x: Uint64x8).string() -> string {
-    return archsimd::uint64x8(x).string()
+    return (x as archsimd::Uint64x8).string()
 }
 
 export function (x: Uint64x2).sub(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).sub(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).sub(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).sub(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).sub(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).sub(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).sub(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).sub(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).sub(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Uint64x2).xor(y: Uint64x2) -> Uint64x2 {
-    return archsimd::uint64x2(x).xor(archsimd::uint64x2(y)) as Uint64x2
+    return (x as archsimd::Uint64x2).xor(y as archsimd::Uint64x2) as Uint64x2
 }
 
 export function (x: Uint64x4).xor(y: Uint64x4) -> Uint64x4 {
-    return archsimd::uint64x4(x).xor(archsimd::uint64x4(y)) as Uint64x4
+    return (x as archsimd::Uint64x4).xor(y as archsimd::Uint64x4) as Uint64x4
 }
 
 export function (x: Uint64x8).xor(y: Uint64x8) -> Uint64x8 {
-    return archsimd::uint64x8(x).xor(archsimd::uint64x8(y)) as Uint64x8
+    return (x as archsimd::Uint64x8).xor(y as archsimd::Uint64x8) as Uint64x8
 }
 
 export function (x: Float32x16).abs() -> Float32x16 {
-    return archsimd::float32x16(x).abs() as Float32x16
+    return (x as archsimd::Float32x16).abs() as Float32x16
 }
 
 export function (x: Float32x4).abs() -> Float32x4 {
-    return archsimd::float32x4(x).abs() as Float32x4
+    return (x as archsimd::Float32x4).abs() as Float32x4
 }
 
 export function (x: Float32x8).abs() -> Float32x8 {
-    return archsimd::float32x8(x).abs() as Float32x8
+    return (x as archsimd::Float32x8).abs() as Float32x8
 }
 
 export function (x: Float32x16).add(y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).add(archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).add(y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).add(y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).add(archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).add(y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).add(y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).add(archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).add(y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).convert_to_int32() -> Int32x16 {
-    return archsimd::float32x16(x).convert_to_int32() as Int32x16
+    return (x as archsimd::Float32x16).convert_to_int32() as Int32x16
 }
 
 export function (x: Float32x4).convert_to_int32() -> Int32x4 {
-    return archsimd::float32x4(x).convert_to_int32() as Int32x4
+    return (x as archsimd::Float32x4).convert_to_int32() as Int32x4
 }
 
 export function (x: Float32x8).convert_to_int32() -> Int32x8 {
-    return archsimd::float32x8(x).convert_to_int32() as Int32x8
+    return (x as archsimd::Float32x8).convert_to_int32() as Int32x8
 }
 
 export function (x: Float32x16).div(y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).div(archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).div(y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).div(y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).div(archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).div(y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).div(y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).div(archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).div(y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).equal(y: Float32x16) -> Mask32x16 {
-    return archsimd::float32x16(x).equal(archsimd::float32x16(y)) as Mask32x16
+    return (x as archsimd::Float32x16).equal(y as archsimd::Float32x16) as Mask32x16
 }
 
 export function (x: Float32x4).equal(y: Float32x4) -> Mask32x4 {
-    return archsimd::float32x4(x).equal(archsimd::float32x4(y)) as Mask32x4
+    return (x as archsimd::Float32x4).equal(y as archsimd::Float32x4) as Mask32x4
 }
 
 export function (x: Float32x8).equal(y: Float32x8) -> Mask32x8 {
-    return archsimd::float32x8(x).equal(archsimd::float32x8(y)) as Mask32x8
+    return (x as archsimd::Float32x8).equal(y as archsimd::Float32x8) as Mask32x8
 }
 
 export function (x: Float32x16).greater(y: Float32x16) -> Mask32x16 {
-    return archsimd::float32x16(x).greater(archsimd::float32x16(y)) as Mask32x16
+    return (x as archsimd::Float32x16).greater(y as archsimd::Float32x16) as Mask32x16
 }
 
 export function (x: Float32x4).greater(y: Float32x4) -> Mask32x4 {
-    return archsimd::float32x4(x).greater(archsimd::float32x4(y)) as Mask32x4
+    return (x as archsimd::Float32x4).greater(y as archsimd::Float32x4) as Mask32x4
 }
 
 export function (x: Float32x8).greater(y: Float32x8) -> Mask32x8 {
-    return archsimd::float32x8(x).greater(archsimd::float32x8(y)) as Mask32x8
+    return (x as archsimd::Float32x8).greater(y as archsimd::Float32x8) as Mask32x8
 }
 
 export function (x: Float32x16).greater_equal(y: Float32x16) -> Mask32x16 {
-    return archsimd::float32x16(x).greater_equal(archsimd::float32x16(y)) as Mask32x16
+    return (x as archsimd::Float32x16).greater_equal(y as archsimd::Float32x16) as Mask32x16
 }
 
 export function (x: Float32x4).greater_equal(y: Float32x4) -> Mask32x4 {
-    return archsimd::float32x4(x).greater_equal(archsimd::float32x4(y)) as Mask32x4
+    return (x as archsimd::Float32x4).greater_equal(y as archsimd::Float32x4) as Mask32x4
 }
 
 export function (x: Float32x8).greater_equal(y: Float32x8) -> Mask32x8 {
-    return archsimd::float32x8(x).greater_equal(archsimd::float32x8(y)) as Mask32x8
+    return (x as archsimd::Float32x8).greater_equal(y as archsimd::Float32x8) as Mask32x8
 }
 
 export function (x: Float32x16).if_else(mask: Mask32x16, y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).if_else(archsimd::mask32x16(mask), archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).if_else(mask as archsimd::Mask32x16, y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).if_else(mask: Mask32x4, y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).if_else(archsimd::mask32x4(mask), archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).if_else(mask as archsimd::Mask32x4, y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).if_else(mask: Mask32x8, y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).if_else(archsimd::mask32x8(mask), archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).if_else(mask as archsimd::Mask32x8, y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).len() -> integer {
-    return archsimd::float32x16(x).len()
+    return (x as archsimd::Float32x16).len()
 }
 
 export function (x: Float32x4).len() -> integer {
-    return archsimd::float32x4(x).len()
+    return (x as archsimd::Float32x4).len()
 }
 
 export function (x: Float32x8).len() -> integer {
-    return archsimd::float32x8(x).len()
+    return (x as archsimd::Float32x8).len()
 }
 
 export function (x: Float32x16).less(y: Float32x16) -> Mask32x16 {
-    return archsimd::float32x16(x).less(archsimd::float32x16(y)) as Mask32x16
+    return (x as archsimd::Float32x16).less(y as archsimd::Float32x16) as Mask32x16
 }
 
 export function (x: Float32x4).less(y: Float32x4) -> Mask32x4 {
-    return archsimd::float32x4(x).less(archsimd::float32x4(y)) as Mask32x4
+    return (x as archsimd::Float32x4).less(y as archsimd::Float32x4) as Mask32x4
 }
 
 export function (x: Float32x8).less(y: Float32x8) -> Mask32x8 {
-    return archsimd::float32x8(x).less(archsimd::float32x8(y)) as Mask32x8
+    return (x as archsimd::Float32x8).less(y as archsimd::Float32x8) as Mask32x8
 }
 
 export function (x: Float32x16).less_equal(y: Float32x16) -> Mask32x16 {
-    return archsimd::float32x16(x).less_equal(archsimd::float32x16(y)) as Mask32x16
+    return (x as archsimd::Float32x16).less_equal(y as archsimd::Float32x16) as Mask32x16
 }
 
 export function (x: Float32x4).less_equal(y: Float32x4) -> Mask32x4 {
-    return archsimd::float32x4(x).less_equal(archsimd::float32x4(y)) as Mask32x4
+    return (x as archsimd::Float32x4).less_equal(y as archsimd::Float32x4) as Mask32x4
 }
 
 export function (x: Float32x8).less_equal(y: Float32x8) -> Mask32x8 {
-    return archsimd::float32x8(x).less_equal(archsimd::float32x8(y)) as Mask32x8
+    return (x as archsimd::Float32x8).less_equal(y as archsimd::Float32x8) as Mask32x8
 }
 
 export function (x: Float32x16).masked(mask: Mask32x16) -> Float32x16 {
-    return archsimd::float32x16(x).masked(archsimd::mask32x16(mask)) as Float32x16
+    return (x as archsimd::Float32x16).masked(mask as archsimd::Mask32x16) as Float32x16
 }
 
 export function (x: Float32x4).masked(mask: Mask32x4) -> Float32x4 {
-    return archsimd::float32x4(x).masked(archsimd::mask32x4(mask)) as Float32x4
+    return (x as archsimd::Float32x4).masked(mask as archsimd::Mask32x4) as Float32x4
 }
 
 export function (x: Float32x8).masked(mask: Mask32x8) -> Float32x8 {
-    return archsimd::float32x8(x).masked(archsimd::mask32x8(mask)) as Float32x8
+    return (x as archsimd::Float32x8).masked(mask as archsimd::Mask32x8) as Float32x8
 }
 
 export function (x: Float32x16).max(y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).max(archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).max(y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).max(y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).max(archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).max(y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).max(y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).max(archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).max(y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).min(y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).min(archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).min(y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).min(y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).min(archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).min(y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).min(y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).min(archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).min(y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).mul(y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).mul(archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).mul(y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).mul(y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).mul(archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).mul(y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).mul(y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).mul(archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).mul(y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).mul_add(y: Float32x16, z: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).mul_add(archsimd::float32x16(y), archsimd::float32x16(z)) as Float32x16
+    return (x as archsimd::Float32x16).mul_add(y as archsimd::Float32x16, z as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).mul_add(y: Float32x4, z: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).mul_add(archsimd::float32x4(y), archsimd::float32x4(z)) as Float32x4
+    return (x as archsimd::Float32x4).mul_add(y as archsimd::Float32x4, z as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).mul_add(y: Float32x8, z: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).mul_add(archsimd::float32x8(y), archsimd::float32x8(z)) as Float32x8
+    return (x as archsimd::Float32x8).mul_add(y as archsimd::Float32x8, z as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).neg() -> Float32x16 {
-    return archsimd::float32x16(x).neg() as Float32x16
+    return (x as archsimd::Float32x16).neg() as Float32x16
 }
 
 export function (x: Float32x4).neg() -> Float32x4 {
-    return archsimd::float32x4(x).neg() as Float32x4
+    return (x as archsimd::Float32x4).neg() as Float32x4
 }
 
 export function (x: Float32x8).neg() -> Float32x8 {
-    return archsimd::float32x8(x).neg() as Float32x8
+    return (x as archsimd::Float32x8).neg() as Float32x8
 }
 
 export function (x: Float32x16).not_equal(y: Float32x16) -> Mask32x16 {
-    return archsimd::float32x16(x).not_equal(archsimd::float32x16(y)) as Mask32x16
+    return (x as archsimd::Float32x16).not_equal(y as archsimd::Float32x16) as Mask32x16
 }
 
 export function (x: Float32x4).not_equal(y: Float32x4) -> Mask32x4 {
-    return archsimd::float32x4(x).not_equal(archsimd::float32x4(y)) as Mask32x4
+    return (x as archsimd::Float32x4).not_equal(y as archsimd::Float32x4) as Mask32x4
 }
 
 export function (x: Float32x8).not_equal(y: Float32x8) -> Mask32x8 {
-    return archsimd::float32x8(x).not_equal(archsimd::float32x8(y)) as Mask32x8
+    return (x as archsimd::Float32x8).not_equal(y as archsimd::Float32x8) as Mask32x8
 }
 
 export function (x: Float32x16).sqrt() -> Float32x16 {
-    return archsimd::float32x16(x).sqrt() as Float32x16
+    return (x as archsimd::Float32x16).sqrt() as Float32x16
 }
 
 export function (x: Float32x4).sqrt() -> Float32x4 {
-    return archsimd::float32x4(x).sqrt() as Float32x4
+    return (x as archsimd::Float32x4).sqrt() as Float32x4
 }
 
 export function (x: Float32x8).sqrt() -> Float32x8 {
-    return archsimd::float32x8(x).sqrt() as Float32x8
+    return (x as archsimd::Float32x8).sqrt() as Float32x8
 }
 
 export function (x: Float32x16).store(s: [float32]) {
-    archsimd::float32x16(x).store(s)
+    (x as archsimd::Float32x16).store(s)
 }
 
 export function (x: Float32x4).store(s: [float32]) {
-    archsimd::float32x4(x).store(s)
+    (x as archsimd::Float32x4).store(s)
 }
 
 export function (x: Float32x8).store(s: [float32]) {
-    archsimd::float32x8(x).store(s)
+    (x as archsimd::Float32x8).store(s)
 }
 
 export function (x: Float32x16).store_part(s: [float32]) -> integer {
-    return archsimd::float32x16(x).store_part(s)
+    return (x as archsimd::Float32x16).store_part(s)
 }
 
 export function (x: Float32x4).store_part(s: [float32]) -> integer {
-    return archsimd::float32x4(x).store_part(s)
+    return (x as archsimd::Float32x4).store_part(s)
 }
 
 export function (x: Float32x8).store_part(s: [float32]) -> integer {
-    return archsimd::float32x8(x).store_part(s)
+    return (x as archsimd::Float32x8).store_part(s)
 }
 
 export function (x: Float32x16).string() -> string {
-    return archsimd::float32x16(x).string()
+    return (x as archsimd::Float32x16).string()
 }
 
 export function (x: Float32x4).string() -> string {
-    return archsimd::float32x4(x).string()
+    return (x as archsimd::Float32x4).string()
 }
 
 export function (x: Float32x8).string() -> string {
-    return archsimd::float32x8(x).string()
+    return (x as archsimd::Float32x8).string()
 }
 
 export function (x: Float32x16).sub(y: Float32x16) -> Float32x16 {
-    return archsimd::float32x16(x).sub(archsimd::float32x16(y)) as Float32x16
+    return (x as archsimd::Float32x16).sub(y as archsimd::Float32x16) as Float32x16
 }
 
 export function (x: Float32x4).sub(y: Float32x4) -> Float32x4 {
-    return archsimd::float32x4(x).sub(archsimd::float32x4(y)) as Float32x4
+    return (x as archsimd::Float32x4).sub(y as archsimd::Float32x4) as Float32x4
 }
 
 export function (x: Float32x8).sub(y: Float32x8) -> Float32x8 {
-    return archsimd::float32x8(x).sub(archsimd::float32x8(y)) as Float32x8
+    return (x as archsimd::Float32x8).sub(y as archsimd::Float32x8) as Float32x8
 }
 
 export function (x: Float32x16).to_bits() -> Uint32x16 {
-    return archsimd::float32x16(x).to_bits() as Uint32x16
+    return (x as archsimd::Float32x16).to_bits() as Uint32x16
 }
 
 export function (x: Float32x4).to_bits() -> Uint32x4 {
-    return archsimd::float32x4(x).to_bits() as Uint32x4
+    return (x as archsimd::Float32x4).to_bits() as Uint32x4
 }
 
 export function (x: Float32x8).to_bits() -> Uint32x8 {
-    return archsimd::float32x8(x).to_bits() as Uint32x8
+    return (x as archsimd::Float32x8).to_bits() as Uint32x8
 }
 
 export function (x: Float64x2).abs() -> Float64x2 {
-    return archsimd::float64x2(x).abs() as Float64x2
+    return (x as archsimd::Float64x2).abs() as Float64x2
 }
 
 export function (x: Float64x4).abs() -> Float64x4 {
-    return archsimd::float64x4(x).abs() as Float64x4
+    return (x as archsimd::Float64x4).abs() as Float64x4
 }
 
 export function (x: Float64x8).abs() -> Float64x8 {
-    return archsimd::float64x8(x).abs() as Float64x8
+    return (x as archsimd::Float64x8).abs() as Float64x8
 }
 
 export function (x: Float64x2).add(y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).add(archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).add(y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).add(y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).add(archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).add(y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).add(y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).add(archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).add(y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).div(y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).div(archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).div(y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).div(y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).div(archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).div(y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).div(y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).div(archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).div(y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).equal(y: Float64x2) -> Mask64x2 {
-    return archsimd::float64x2(x).equal(archsimd::float64x2(y)) as Mask64x2
+    return (x as archsimd::Float64x2).equal(y as archsimd::Float64x2) as Mask64x2
 }
 
 export function (x: Float64x4).equal(y: Float64x4) -> Mask64x4 {
-    return archsimd::float64x4(x).equal(archsimd::float64x4(y)) as Mask64x4
+    return (x as archsimd::Float64x4).equal(y as archsimd::Float64x4) as Mask64x4
 }
 
 export function (x: Float64x8).equal(y: Float64x8) -> Mask64x8 {
-    return archsimd::float64x8(x).equal(archsimd::float64x8(y)) as Mask64x8
+    return (x as archsimd::Float64x8).equal(y as archsimd::Float64x8) as Mask64x8
 }
 
 export function (x: Float64x2).greater(y: Float64x2) -> Mask64x2 {
-    return archsimd::float64x2(x).greater(archsimd::float64x2(y)) as Mask64x2
+    return (x as archsimd::Float64x2).greater(y as archsimd::Float64x2) as Mask64x2
 }
 
 export function (x: Float64x4).greater(y: Float64x4) -> Mask64x4 {
-    return archsimd::float64x4(x).greater(archsimd::float64x4(y)) as Mask64x4
+    return (x as archsimd::Float64x4).greater(y as archsimd::Float64x4) as Mask64x4
 }
 
 export function (x: Float64x8).greater(y: Float64x8) -> Mask64x8 {
-    return archsimd::float64x8(x).greater(archsimd::float64x8(y)) as Mask64x8
+    return (x as archsimd::Float64x8).greater(y as archsimd::Float64x8) as Mask64x8
 }
 
 export function (x: Float64x2).greater_equal(y: Float64x2) -> Mask64x2 {
-    return archsimd::float64x2(x).greater_equal(archsimd::float64x2(y)) as Mask64x2
+    return (x as archsimd::Float64x2).greater_equal(y as archsimd::Float64x2) as Mask64x2
 }
 
 export function (x: Float64x4).greater_equal(y: Float64x4) -> Mask64x4 {
-    return archsimd::float64x4(x).greater_equal(archsimd::float64x4(y)) as Mask64x4
+    return (x as archsimd::Float64x4).greater_equal(y as archsimd::Float64x4) as Mask64x4
 }
 
 export function (x: Float64x8).greater_equal(y: Float64x8) -> Mask64x8 {
-    return archsimd::float64x8(x).greater_equal(archsimd::float64x8(y)) as Mask64x8
+    return (x as archsimd::Float64x8).greater_equal(y as archsimd::Float64x8) as Mask64x8
 }
 
 export function (x: Float64x2).if_else(mask: Mask64x2, y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).if_else(archsimd::mask64x2(mask), archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).if_else(mask as archsimd::Mask64x2, y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).if_else(mask: Mask64x4, y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).if_else(archsimd::mask64x4(mask), archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).if_else(mask as archsimd::Mask64x4, y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).if_else(mask: Mask64x8, y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).if_else(archsimd::mask64x8(mask), archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).if_else(mask as archsimd::Mask64x8, y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).len() -> integer {
-    return archsimd::float64x2(x).len()
+    return (x as archsimd::Float64x2).len()
 }
 
 export function (x: Float64x4).len() -> integer {
-    return archsimd::float64x4(x).len()
+    return (x as archsimd::Float64x4).len()
 }
 
 export function (x: Float64x8).len() -> integer {
-    return archsimd::float64x8(x).len()
+    return (x as archsimd::Float64x8).len()
 }
 
 export function (x: Float64x2).less(y: Float64x2) -> Mask64x2 {
-    return archsimd::float64x2(x).less(archsimd::float64x2(y)) as Mask64x2
+    return (x as archsimd::Float64x2).less(y as archsimd::Float64x2) as Mask64x2
 }
 
 export function (x: Float64x4).less(y: Float64x4) -> Mask64x4 {
-    return archsimd::float64x4(x).less(archsimd::float64x4(y)) as Mask64x4
+    return (x as archsimd::Float64x4).less(y as archsimd::Float64x4) as Mask64x4
 }
 
 export function (x: Float64x8).less(y: Float64x8) -> Mask64x8 {
-    return archsimd::float64x8(x).less(archsimd::float64x8(y)) as Mask64x8
+    return (x as archsimd::Float64x8).less(y as archsimd::Float64x8) as Mask64x8
 }
 
 export function (x: Float64x2).less_equal(y: Float64x2) -> Mask64x2 {
-    return archsimd::float64x2(x).less_equal(archsimd::float64x2(y)) as Mask64x2
+    return (x as archsimd::Float64x2).less_equal(y as archsimd::Float64x2) as Mask64x2
 }
 
 export function (x: Float64x4).less_equal(y: Float64x4) -> Mask64x4 {
-    return archsimd::float64x4(x).less_equal(archsimd::float64x4(y)) as Mask64x4
+    return (x as archsimd::Float64x4).less_equal(y as archsimd::Float64x4) as Mask64x4
 }
 
 export function (x: Float64x8).less_equal(y: Float64x8) -> Mask64x8 {
-    return archsimd::float64x8(x).less_equal(archsimd::float64x8(y)) as Mask64x8
+    return (x as archsimd::Float64x8).less_equal(y as archsimd::Float64x8) as Mask64x8
 }
 
 export function (x: Float64x2).masked(mask: Mask64x2) -> Float64x2 {
-    return archsimd::float64x2(x).masked(archsimd::mask64x2(mask)) as Float64x2
+    return (x as archsimd::Float64x2).masked(mask as archsimd::Mask64x2) as Float64x2
 }
 
 export function (x: Float64x4).masked(mask: Mask64x4) -> Float64x4 {
-    return archsimd::float64x4(x).masked(archsimd::mask64x4(mask)) as Float64x4
+    return (x as archsimd::Float64x4).masked(mask as archsimd::Mask64x4) as Float64x4
 }
 
 export function (x: Float64x8).masked(mask: Mask64x8) -> Float64x8 {
-    return archsimd::float64x8(x).masked(archsimd::mask64x8(mask)) as Float64x8
+    return (x as archsimd::Float64x8).masked(mask as archsimd::Mask64x8) as Float64x8
 }
 
 export function (x: Float64x2).max(y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).max(archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).max(y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).max(y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).max(archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).max(y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).max(y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).max(archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).max(y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).min(y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).min(archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).min(y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).min(y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).min(archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).min(y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).min(y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).min(archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).min(y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).mul(y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).mul(archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).mul(y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).mul(y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).mul(archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).mul(y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).mul(y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).mul(archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).mul(y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).mul_add(y: Float64x2, z: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).mul_add(archsimd::float64x2(y), archsimd::float64x2(z)) as Float64x2
+    return (x as archsimd::Float64x2).mul_add(y as archsimd::Float64x2, z as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).mul_add(y: Float64x4, z: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).mul_add(archsimd::float64x4(y), archsimd::float64x4(z)) as Float64x4
+    return (x as archsimd::Float64x4).mul_add(y as archsimd::Float64x4, z as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).mul_add(y: Float64x8, z: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).mul_add(archsimd::float64x8(y), archsimd::float64x8(z)) as Float64x8
+    return (x as archsimd::Float64x8).mul_add(y as archsimd::Float64x8, z as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).neg() -> Float64x2 {
-    return archsimd::float64x2(x).neg() as Float64x2
+    return (x as archsimd::Float64x2).neg() as Float64x2
 }
 
 export function (x: Float64x4).neg() -> Float64x4 {
-    return archsimd::float64x4(x).neg() as Float64x4
+    return (x as archsimd::Float64x4).neg() as Float64x4
 }
 
 export function (x: Float64x8).neg() -> Float64x8 {
-    return archsimd::float64x8(x).neg() as Float64x8
+    return (x as archsimd::Float64x8).neg() as Float64x8
 }
 
 export function (x: Float64x2).not_equal(y: Float64x2) -> Mask64x2 {
-    return archsimd::float64x2(x).not_equal(archsimd::float64x2(y)) as Mask64x2
+    return (x as archsimd::Float64x2).not_equal(y as archsimd::Float64x2) as Mask64x2
 }
 
 export function (x: Float64x4).not_equal(y: Float64x4) -> Mask64x4 {
-    return archsimd::float64x4(x).not_equal(archsimd::float64x4(y)) as Mask64x4
+    return (x as archsimd::Float64x4).not_equal(y as archsimd::Float64x4) as Mask64x4
 }
 
 export function (x: Float64x8).not_equal(y: Float64x8) -> Mask64x8 {
-    return archsimd::float64x8(x).not_equal(archsimd::float64x8(y)) as Mask64x8
+    return (x as archsimd::Float64x8).not_equal(y as archsimd::Float64x8) as Mask64x8
 }
 
 export function (x: Float64x2).sqrt() -> Float64x2 {
-    return archsimd::float64x2(x).sqrt() as Float64x2
+    return (x as archsimd::Float64x2).sqrt() as Float64x2
 }
 
 export function (x: Float64x4).sqrt() -> Float64x4 {
-    return archsimd::float64x4(x).sqrt() as Float64x4
+    return (x as archsimd::Float64x4).sqrt() as Float64x4
 }
 
 export function (x: Float64x8).sqrt() -> Float64x8 {
-    return archsimd::float64x8(x).sqrt() as Float64x8
+    return (x as archsimd::Float64x8).sqrt() as Float64x8
 }
 
 export function (x: Float64x2).store(s: [float]) {
-    archsimd::float64x2(x).store(s)
+    (x as archsimd::Float64x2).store(s)
 }
 
 export function (x: Float64x4).store(s: [float]) {
-    archsimd::float64x4(x).store(s)
+    (x as archsimd::Float64x4).store(s)
 }
 
 export function (x: Float64x8).store(s: [float]) {
-    archsimd::float64x8(x).store(s)
+    (x as archsimd::Float64x8).store(s)
 }
 
 export function (x: Float64x2).store_part(s: [float]) -> integer {
-    return archsimd::float64x2(x).store_part(s)
+    return (x as archsimd::Float64x2).store_part(s)
 }
 
 export function (x: Float64x4).store_part(s: [float]) -> integer {
-    return archsimd::float64x4(x).store_part(s)
+    return (x as archsimd::Float64x4).store_part(s)
 }
 
 export function (x: Float64x8).store_part(s: [float]) -> integer {
-    return archsimd::float64x8(x).store_part(s)
+    return (x as archsimd::Float64x8).store_part(s)
 }
 
 export function (x: Float64x2).string() -> string {
-    return archsimd::float64x2(x).string()
+    return (x as archsimd::Float64x2).string()
 }
 
 export function (x: Float64x4).string() -> string {
-    return archsimd::float64x4(x).string()
+    return (x as archsimd::Float64x4).string()
 }
 
 export function (x: Float64x8).string() -> string {
-    return archsimd::float64x8(x).string()
+    return (x as archsimd::Float64x8).string()
 }
 
 export function (x: Float64x2).sub(y: Float64x2) -> Float64x2 {
-    return archsimd::float64x2(x).sub(archsimd::float64x2(y)) as Float64x2
+    return (x as archsimd::Float64x2).sub(y as archsimd::Float64x2) as Float64x2
 }
 
 export function (x: Float64x4).sub(y: Float64x4) -> Float64x4 {
-    return archsimd::float64x4(x).sub(archsimd::float64x4(y)) as Float64x4
+    return (x as archsimd::Float64x4).sub(y as archsimd::Float64x4) as Float64x4
 }
 
 export function (x: Float64x8).sub(y: Float64x8) -> Float64x8 {
-    return archsimd::float64x8(x).sub(archsimd::float64x8(y)) as Float64x8
+    return (x as archsimd::Float64x8).sub(y as archsimd::Float64x8) as Float64x8
 }
 
 export function (x: Float64x2).to_bits() -> Uint64x2 {
-    return archsimd::float64x2(x).to_bits() as Uint64x2
+    return (x as archsimd::Float64x2).to_bits() as Uint64x2
 }
 
 export function (x: Float64x4).to_bits() -> Uint64x4 {
-    return archsimd::float64x4(x).to_bits() as Uint64x4
+    return (x as archsimd::Float64x4).to_bits() as Uint64x4
 }
 
 export function (x: Float64x8).to_bits() -> Uint64x8 {
-    return archsimd::float64x8(x).to_bits() as Uint64x8
+    return (x as archsimd::Float64x8).to_bits() as Uint64x8
 }
 
 export function (x: Mask8x16).and(y: Mask8x16) -> Mask8x16 {
-    return archsimd::mask8x16(x).and(archsimd::mask8x16(y)) as Mask8x16
+    return (x as archsimd::Mask8x16).and(y as archsimd::Mask8x16) as Mask8x16
 }
 
 export function (x: Mask8x32).and(y: Mask8x32) -> Mask8x32 {
-    return archsimd::mask8x32(x).and(archsimd::mask8x32(y)) as Mask8x32
+    return (x as archsimd::Mask8x32).and(y as archsimd::Mask8x32) as Mask8x32
 }
 
 export function (x: Mask8x64).and(y: Mask8x64) -> Mask8x64 {
-    return archsimd::mask8x64(x).and(archsimd::mask8x64(y)) as Mask8x64
+    return (x as archsimd::Mask8x64).and(y as archsimd::Mask8x64) as Mask8x64
 }
 
 export function (x: Mask8x16).or(y: Mask8x16) -> Mask8x16 {
-    return archsimd::mask8x16(x).or(archsimd::mask8x16(y)) as Mask8x16
+    return (x as archsimd::Mask8x16).or(y as archsimd::Mask8x16) as Mask8x16
 }
 
 export function (x: Mask8x32).or(y: Mask8x32) -> Mask8x32 {
-    return archsimd::mask8x32(x).or(archsimd::mask8x32(y)) as Mask8x32
+    return (x as archsimd::Mask8x32).or(y as archsimd::Mask8x32) as Mask8x32
 }
 
 export function (x: Mask8x64).or(y: Mask8x64) -> Mask8x64 {
-    return archsimd::mask8x64(x).or(archsimd::mask8x64(y)) as Mask8x64
+    return (x as archsimd::Mask8x64).or(y as archsimd::Mask8x64) as Mask8x64
 }
 
 export function (x: Mask8x16).string() -> string {
-    return archsimd::mask8x16(x).string()
+    return (x as archsimd::Mask8x16).string()
 }
 
 export function (x: Mask8x32).string() -> string {
-    return archsimd::mask8x32(x).string()
+    return (x as archsimd::Mask8x32).string()
 }
 
 export function (x: Mask8x64).string() -> string {
-    return archsimd::mask8x64(x).string()
+    return (x as archsimd::Mask8x64).string()
 }
 
 export function (x: Mask8x16).to_int8s() -> Int8x16 {
-    return archsimd::mask8x16(x).to_int8x16() as Int8x16
+    return (x as archsimd::Mask8x16).to_int8x16() as Int8x16
 }
 
 export function (x: Mask8x32).to_int8s() -> Int8x32 {
-    return archsimd::mask8x32(x).to_int8x32() as Int8x32
+    return (x as archsimd::Mask8x32).to_int8x32() as Int8x32
 }
 
 export function (x: Mask8x64).to_int8s() -> Int8x64 {
-    return archsimd::mask8x64(x).to_int8x64() as Int8x64
+    return (x as archsimd::Mask8x64).to_int8x64() as Int8x64
 }
 
 export function (x: Mask16x16).and(y: Mask16x16) -> Mask16x16 {
-    return archsimd::mask16x16(x).and(archsimd::mask16x16(y)) as Mask16x16
+    return (x as archsimd::Mask16x16).and(y as archsimd::Mask16x16) as Mask16x16
 }
 
 export function (x: Mask16x32).and(y: Mask16x32) -> Mask16x32 {
-    return archsimd::mask16x32(x).and(archsimd::mask16x32(y)) as Mask16x32
+    return (x as archsimd::Mask16x32).and(y as archsimd::Mask16x32) as Mask16x32
 }
 
 export function (x: Mask16x8).and(y: Mask16x8) -> Mask16x8 {
-    return archsimd::mask16x8(x).and(archsimd::mask16x8(y)) as Mask16x8
+    return (x as archsimd::Mask16x8).and(y as archsimd::Mask16x8) as Mask16x8
 }
 
 export function (x: Mask16x16).or(y: Mask16x16) -> Mask16x16 {
-    return archsimd::mask16x16(x).or(archsimd::mask16x16(y)) as Mask16x16
+    return (x as archsimd::Mask16x16).or(y as archsimd::Mask16x16) as Mask16x16
 }
 
 export function (x: Mask16x32).or(y: Mask16x32) -> Mask16x32 {
-    return archsimd::mask16x32(x).or(archsimd::mask16x32(y)) as Mask16x32
+    return (x as archsimd::Mask16x32).or(y as archsimd::Mask16x32) as Mask16x32
 }
 
 export function (x: Mask16x8).or(y: Mask16x8) -> Mask16x8 {
-    return archsimd::mask16x8(x).or(archsimd::mask16x8(y)) as Mask16x8
+    return (x as archsimd::Mask16x8).or(y as archsimd::Mask16x8) as Mask16x8
 }
 
 export function (x: Mask16x16).string() -> string {
-    return archsimd::mask16x16(x).string()
+    return (x as archsimd::Mask16x16).string()
 }
 
 export function (x: Mask16x32).string() -> string {
-    return archsimd::mask16x32(x).string()
+    return (x as archsimd::Mask16x32).string()
 }
 
 export function (x: Mask16x8).string() -> string {
-    return archsimd::mask16x8(x).string()
+    return (x as archsimd::Mask16x8).string()
 }
 
 export function (x: Mask16x16).to_int16s() -> Int16x16 {
-    return archsimd::mask16x16(x).to_int16x16() as Int16x16
+    return (x as archsimd::Mask16x16).to_int16x16() as Int16x16
 }
 
 export function (x: Mask16x32).to_int16s() -> Int16x32 {
-    return archsimd::mask16x32(x).to_int16x32() as Int16x32
+    return (x as archsimd::Mask16x32).to_int16x32() as Int16x32
 }
 
 export function (x: Mask16x8).to_int16s() -> Int16x8 {
-    return archsimd::mask16x8(x).to_int16x8() as Int16x8
+    return (x as archsimd::Mask16x8).to_int16x8() as Int16x8
 }
 
 export function (x: Mask32x16).and(y: Mask32x16) -> Mask32x16 {
-    return archsimd::mask32x16(x).and(archsimd::mask32x16(y)) as Mask32x16
+    return (x as archsimd::Mask32x16).and(y as archsimd::Mask32x16) as Mask32x16
 }
 
 export function (x: Mask32x4).and(y: Mask32x4) -> Mask32x4 {
-    return archsimd::mask32x4(x).and(archsimd::mask32x4(y)) as Mask32x4
+    return (x as archsimd::Mask32x4).and(y as archsimd::Mask32x4) as Mask32x4
 }
 
 export function (x: Mask32x8).and(y: Mask32x8) -> Mask32x8 {
-    return archsimd::mask32x8(x).and(archsimd::mask32x8(y)) as Mask32x8
+    return (x as archsimd::Mask32x8).and(y as archsimd::Mask32x8) as Mask32x8
 }
 
 export function (x: Mask32x16).or(y: Mask32x16) -> Mask32x16 {
-    return archsimd::mask32x16(x).or(archsimd::mask32x16(y)) as Mask32x16
+    return (x as archsimd::Mask32x16).or(y as archsimd::Mask32x16) as Mask32x16
 }
 
 export function (x: Mask32x4).or(y: Mask32x4) -> Mask32x4 {
-    return archsimd::mask32x4(x).or(archsimd::mask32x4(y)) as Mask32x4
+    return (x as archsimd::Mask32x4).or(y as archsimd::Mask32x4) as Mask32x4
 }
 
 export function (x: Mask32x8).or(y: Mask32x8) -> Mask32x8 {
-    return archsimd::mask32x8(x).or(archsimd::mask32x8(y)) as Mask32x8
+    return (x as archsimd::Mask32x8).or(y as archsimd::Mask32x8) as Mask32x8
 }
 
 export function (x: Mask32x16).string() -> string {
-    return archsimd::mask32x16(x).string()
+    return (x as archsimd::Mask32x16).string()
 }
 
 export function (x: Mask32x4).string() -> string {
-    return archsimd::mask32x4(x).string()
+    return (x as archsimd::Mask32x4).string()
 }
 
 export function (x: Mask32x8).string() -> string {
-    return archsimd::mask32x8(x).string()
+    return (x as archsimd::Mask32x8).string()
 }
 
 export function (x: Mask32x16).to_int32s() -> Int32x16 {
-    return archsimd::mask32x16(x).to_int32x16() as Int32x16
+    return (x as archsimd::Mask32x16).to_int32x16() as Int32x16
 }
 
 export function (x: Mask32x4).to_int32s() -> Int32x4 {
-    return archsimd::mask32x4(x).to_int32x4() as Int32x4
+    return (x as archsimd::Mask32x4).to_int32x4() as Int32x4
 }
 
 export function (x: Mask32x8).to_int32s() -> Int32x8 {
-    return archsimd::mask32x8(x).to_int32x8() as Int32x8
+    return (x as archsimd::Mask32x8).to_int32x8() as Int32x8
 }
 
 export function (x: Mask64x2).and(y: Mask64x2) -> Mask64x2 {
-    return archsimd::mask64x2(x).and(archsimd::mask64x2(y)) as Mask64x2
+    return (x as archsimd::Mask64x2).and(y as archsimd::Mask64x2) as Mask64x2
 }
 
 export function (x: Mask64x4).and(y: Mask64x4) -> Mask64x4 {
-    return archsimd::mask64x4(x).and(archsimd::mask64x4(y)) as Mask64x4
+    return (x as archsimd::Mask64x4).and(y as archsimd::Mask64x4) as Mask64x4
 }
 
 export function (x: Mask64x8).and(y: Mask64x8) -> Mask64x8 {
-    return archsimd::mask64x8(x).and(archsimd::mask64x8(y)) as Mask64x8
+    return (x as archsimd::Mask64x8).and(y as archsimd::Mask64x8) as Mask64x8
 }
 
 export function (x: Mask64x2).or(y: Mask64x2) -> Mask64x2 {
-    return archsimd::mask64x2(x).or(archsimd::mask64x2(y)) as Mask64x2
+    return (x as archsimd::Mask64x2).or(y as archsimd::Mask64x2) as Mask64x2
 }
 
 export function (x: Mask64x4).or(y: Mask64x4) -> Mask64x4 {
-    return archsimd::mask64x4(x).or(archsimd::mask64x4(y)) as Mask64x4
+    return (x as archsimd::Mask64x4).or(y as archsimd::Mask64x4) as Mask64x4
 }
 
 export function (x: Mask64x8).or(y: Mask64x8) -> Mask64x8 {
-    return archsimd::mask64x8(x).or(archsimd::mask64x8(y)) as Mask64x8
+    return (x as archsimd::Mask64x8).or(y as archsimd::Mask64x8) as Mask64x8
 }
 
 export function (x: Mask64x2).string() -> string {
-    return archsimd::mask64x2(x).string()
+    return (x as archsimd::Mask64x2).string()
 }
 
 export function (x: Mask64x4).string() -> string {
-    return archsimd::mask64x4(x).string()
+    return (x as archsimd::Mask64x4).string()
 }
 
 export function (x: Mask64x8).string() -> string {
-    return archsimd::mask64x8(x).string()
+    return (x as archsimd::Mask64x8).string()
 }
 
 export function (x: Mask64x2).to_int64s() -> Int64x2 {
-    return archsimd::mask64x2(x).to_int64x2() as Int64x2
+    return (x as archsimd::Mask64x2).to_int64x2() as Int64x2
 }
 
 export function (x: Mask64x4).to_int64s() -> Int64x4 {
-    return archsimd::mask64x4(x).to_int64x4() as Int64x4
+    return (x as archsimd::Mask64x4).to_int64x4() as Int64x4
 }
 
 export function (x: Mask64x8).to_int64s() -> Int64x8 {
-    return archsimd::mask64x8(x).to_int64x8() as Int64x8
+    return (x as archsimd::Mask64x8).to_int64x8() as Int64x8
 }

@@ -31,11 +31,11 @@ import time
 let mutable global_skip = function(t: testing::TB) {
 }
 
-let mutable gopath_install_dir: string = ""
+let mutable gopath_install_dir: string
 
-let mutable goroot_install_dir: string = ""
+let mutable goroot_install_dir: string
 
-let mutable old_goroot: string = ""
+let mutable old_goroot: string
 
 // This is the smallest set of packages we can link into a shared
 // library (runtime/cgo is built implicitly).
@@ -43,9 +43,9 @@ let minpkgs = ["runtime", "sync/atomic"]
 
 let soname = "libruntime,sync-atomic.so"
 
-let test_x = flag::bool("testx", false, "if true, pass -x to 'go' subcommands invoked by the test")
+let test_x = flag::bool_val("testx", false, "if true, pass -x to 'go' subcommands invoked by the test")
 
-let test_work = flag::bool("testwork", false, "if true, log and do not delete the temporary working directory")
+let test_work = flag::bool_val("testwork", false, "if true, log and do not delete the temporary working directory")
 
 // run runs a command and calls t.Errorf if it fails.
 function run(t: &testing::T, msg: string, args: [string]...) {
@@ -61,7 +61,7 @@ function run_with_env(mutable t: &testing::T, msg: string, env: [string], args: 
     {
         let (output, err) = c.combined_output()
         if err != nil {
-            t.common.errorf("executing %s (%s) failed %s:\n%s", strings::join(args, " "), msg, err, output)
+            t.errorf("executing %s (%s) failed %s:\n%s", strings::join(args, " "), msg, err, output)
         }
     }
 }
@@ -84,16 +84,16 @@ function go_cmd(mutable t: &testing::T, args: [string]...) -> string {
     let (output, err) = c.output()
     if err != nil {
         if t != nil {
-            t.common.helper()
-            t.common.fatalf("executing %#q failed %v:\n%s\n%s", c, err, stderr, output)
+            t.helper()
+            t.fatalf("executing %#q failed %v:\n%s\n%s", c, err, stderr, output)
         } else {
             log::panicf("executing %#q failed %v:\n%s\n%s", c, err, stderr, output)
         }
     }
     if testing::verbose() and t != nil {
-        t.common.logf("go %s", strings::join(args, " "))
+        t.logf("go %s", strings::join(args, " "))
         if stderr.len() > 0 {
-            t.common.logf("%s", stderr)
+            t.logf("%s", stderr)
         }
     }
     return bytes::trim_space(output) as string
@@ -255,7 +255,7 @@ export function test_so_built(mutable t: &testing::T) {
     global_skip(t)
     let (_, err) = os::stat(filepath::join(goroot_install_dir, soname))
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -293,11 +293,11 @@ export function test_no_textrel(mutable t: &testing::T) {
     let sopath = filepath::join(goroot_install_dir, soname)
     let (mutable f, err) = elf::open(sopath)
     if err != nil {
-        t.common.fatal("elf.Open failed: ", err)
+        t.fatal("elf.Open failed: ", err)
     }
     defer f.close()
     if has_dyn_tag(f, elf::DT_TEXTREL) {
-        t.common.errorf("%s has DT_TEXTREL set", soname)
+        t.errorf("%s has DT_TEXTREL set", soname)
     }
 }
 
@@ -308,18 +308,18 @@ export function test_no_dup_symbols(mutable t: &testing::T) {
     let sopath = filepath::join(goroot_install_dir, soname)
     let (mutable f, mutable err) = elf::open(sopath)
     if err != nil {
-        t.common.fatal("elf.Open failed: ", err)
+        t.fatal("elf.Open failed: ", err)
     }
     defer f.close()
     let mutable syms: [elf::Symbol] = nil
     (syms, err) = f.symbols()
     if err != nil {
-        t.common.errorf("error reading symbols %v", err)
+        t.errorf("error reading symbols %v", err)
         return
     }
     for s in syms {
         if s.name == ".dup" {
-            t.common.fatalf("%s contains symbol called .dup", sopath)
+            t.fatalf("%s contains symbol called .dup", sopath)
         }
     }
 }
@@ -329,7 +329,7 @@ export function test_no_dup_symbols(mutable t: &testing::T) {
 // name of the shared library containing it.
 export function test_shlibname_files(mutable t: &testing::T) {
     global_skip(t)
-    let mutable pkgs = ([string])::with_length(0).extend(minpkgs)
+    let mutable pkgs = (nil as [string]).extend(minpkgs)
     pkgs = pkgs.appending("runtime/cgo")
     if runtime::GOARCH == "arm" {
         pkgs = pkgs.appending("math")
@@ -338,12 +338,12 @@ export function test_shlibname_files(mutable t: &testing::T) {
         let shlibnamefile = filepath::join(goroot_install_dir, pkg + ".shlibname")
         let (contentsb, err) = os::read_file(shlibnamefile)
         if err != nil {
-            t.common.errorf("error reading shlibnamefile for %s: %v", pkg, err)
+            t.errorf("error reading shlibnamefile for %s: %v", pkg, err)
             continue
         }
         let contents = strings::trim_space(contentsb as string)
         if contents != soname {
-            t.common.errorf("shlibnamefile for %s has wrong contents: %q", pkg, contents)
+            t.errorf("shlibnamefile for %s has wrong contents: %q", pkg, contents)
         }
     }
 }
@@ -436,37 +436,37 @@ function read_notes(f: &elf::File) -> ([&Note], Error) {
 }
 
 function dyn_strings(mutable t: &testing::T, path: string, flag: elf::DynTag) -> [string] {
-    t.common.helper()
+    t.helper()
     let (mutable f, mutable err) = elf::open(path)
     if err != nil {
-        t.common.fatalf("elf.Open(%q) failed: %v", path, err)
+        t.fatalf("elf.Open(%q) failed: %v", path, err)
     }
     defer f.close()
     let mutable dynstrings: [string] = nil
     (dynstrings, err) = f.dyn_string(flag)
     if err != nil {
-        t.common.fatalf("DynString(%s) failed on %s: %v", flag, path, err)
+        t.fatalf("DynString(%s) failed on %s: %v", flag, path, err)
     }
     return dynstrings
 }
 
 export function assert_is_linked_to_regexp(mutable t: &testing::T, path: string, mutable re: &regexp::Regexp) {
-    t.common.helper()
+    t.helper()
     for dynstring in dyn_strings(t, path, elf::DT_NEEDED) {
         if re.match_string(dynstring) {
             return
         }
     }
-    t.common.errorf("%s is not linked to anything matching %v", path, re)
+    t.errorf("%s is not linked to anything matching %v", path, re)
 }
 
 export function assert_is_linked_to(mutable t: &testing::T, path: string, lib: string) {
-    t.common.helper()
+    t.helper()
     assert_is_linked_to_regexp(t, path, regexp::must_compile(regexp::quote_meta(lib)))
 }
 
 export function assert_has_r_path(mutable t: &testing::T, path: string, dir: string) {
-    t.common.helper()
+    t.helper()
     for tag in [elf::DT_RPATH, elf::DT_RUNPATH] {
         for dynstring in dyn_strings(t, path, tag) {
             for rpath in strings::split(dynstring, ":") {
@@ -476,7 +476,7 @@ export function assert_has_r_path(mutable t: &testing::T, path: string, dir: str
             }
         }
     }
-    t.common.errorf("%s does not have rpath %s", path, dir)
+    t.errorf("%s does not have rpath %s", path, dir)
 }
 
 // Build a trivial program that links against the shared runtime and check it runs.
@@ -503,12 +503,12 @@ export function test_trivial_executable_pie(t: &testing::T) {
 function check_size(mutable t: &testing::T, f: string, limit: int64) {
     let (fi, err) = os::stat(f)
     if err != nil {
-        t.common.fatalf("stat failed: %v", err)
+        t.fatalf("stat failed: %v", err)
     }
     {
         let sz = fi.size()
         if sz > limit {
-            t.common.errorf("file too large: got %d, want <= %d", sz, limit)
+            t.errorf("file too large: got %d, want <= %d", sz, limit)
         }
     }
 }
@@ -531,20 +531,20 @@ export function test_cgo_executable(t: &testing::T) {
 function check_pie(mutable t: &testing::T, name: string) {
     let (mutable f, err) = elf::open(name)
     if err != nil {
-        t.common.fatal("elf.Open failed: ", err)
+        t.fatal("elf.Open failed: ", err)
     }
     defer f.close()
     if f.file_header.type != elf::ET_DYN {
-        t.common.errorf("%s has type %v, want ET_DYN", name, f.file_header.type)
+        t.errorf("%s has type %v, want ET_DYN", name, f.file_header.type)
     }
     if has_dyn_tag(f, elf::DT_TEXTREL) {
-        t.common.errorf("%s has DT_TEXTREL set", name)
+        t.errorf("%s has DT_TEXTREL set", name)
     }
 }
 
 export function test_trivial_pie(mutable t: &testing::T) {
     if strings::contains(testenv::builder(), "-alpine") {
-        t.common.skip("skipping on alpine until issue #54354 resolved")
+        t.skip("skipping on alpine until issue #54354 resolved")
     }
     global_skip(t)
     testenv::must_have_build_mode(t, "pie")
@@ -585,13 +585,13 @@ export function test_gopath_shlib(t: &testing::T) {
 // that is not mapped into memory.
 function test_pkg_list_note(mutable t: &testing::T, f: &elf::File, note: &Note) {
     if note.section.section_header.flags != 0 {
-        t.common.errorf("package list section has flags %v, want 0", note.section.section_header.flags)
+        t.errorf("package list section has flags %v, want 0", note.section.section_header.flags)
     }
     if is_offset_loaded(f, note.section.section_header.offset) {
-        t.common.errorf("package list section contained in PT_LOAD segment")
+        t.errorf("package list section contained in PT_LOAD segment")
     }
     if note.desc != "testshared/depBase\n" {
-        t.common.errorf("incorrect package list %q, want %q", note.desc, "testshared/depBase\n")
+        t.errorf("incorrect package list %q, want %q", note.desc, "testshared/depBase\n")
     }
 }
 
@@ -600,15 +600,15 @@ function test_pkg_list_note(mutable t: &testing::T, f: &elf::File, note: &Note) 
 // bytes into it.
 function test_abi_hash_note(mutable t: &testing::T, mutable f: &elf::File, note: &Note) {
     if note.section.section_header.flags != elf::SHF_ALLOC {
-        t.common.errorf("abi hash section has flags %v, want SHF_ALLOC", note.section.section_header.flags)
+        t.errorf("abi hash section has flags %v, want SHF_ALLOC", note.section.section_header.flags)
     }
     if not is_offset_loaded(f, note.section.section_header.offset) {
-        t.common.errorf("abihash section not contained in PT_LOAD segment")
+        t.errorf("abihash section not contained in PT_LOAD segment")
     }
     let mutable hashbytes = elf::Symbol {}
     let (symbols, err) = f.symbols()
     if err != nil {
-        t.common.errorf("error reading symbols %v", err)
+        t.errorf("error reading symbols %v", err)
         return
     }
     for sym in symbols {
@@ -617,17 +617,17 @@ function test_abi_hash_note(mutable t: &testing::T, mutable f: &elf::File, note:
         }
     }
     if hashbytes.name == "" {
-        t.common.errorf("no symbol called go:link.abihashbytes")
+        t.errorf("no symbol called go:link.abihashbytes")
         return
     }
     if elf::st_bind(hashbytes.info) != elf::STB_LOCAL {
-        t.common.errorf("%s has incorrect binding %v, want STB_LOCAL", hashbytes.name, elf::st_bind(hashbytes.info))
+        t.errorf("%s has incorrect binding %v, want STB_LOCAL", hashbytes.name, elf::st_bind(hashbytes.info))
     }
     if f.sections[hashbytes.section] != note.section {
-        t.common.errorf("%s has incorrect section %v, want %s", hashbytes.name, f.sections[hashbytes.section].section_header.name, note.section.section_header.name)
+        t.errorf("%s has incorrect section %v, want %s", hashbytes.name, f.sections[hashbytes.section].section_header.name, note.section.section_header.name)
     }
     if hashbytes.value - note.section.section_header.addr != 16 {
-        t.common.errorf("%s has incorrect offset into section %d, want 16", hashbytes.name, hashbytes.value - note.section.section_header.addr)
+        t.errorf("%s has incorrect offset into section %d, want 16", hashbytes.name, hashbytes.value - note.section.section_header.addr)
     }
 }
 
@@ -635,13 +635,13 @@ function test_abi_hash_note(mutable t: &testing::T, mutable f: &elf::File, note:
 // was linked against in an unmapped section.
 function test_deps_note(mutable t: &testing::T, f: &elf::File, note: &Note) {
     if note.section.section_header.flags != 0 {
-        t.common.errorf("package list section has flags %v, want 0", note.section.section_header.flags)
+        t.errorf("package list section has flags %v, want 0", note.section.section_header.flags)
     }
     if is_offset_loaded(f, note.section.section_header.offset) {
-        t.common.errorf("package list section contained in PT_LOAD segment")
+        t.errorf("package list section contained in PT_LOAD segment")
     }
     if note.desc != soname {
-        t.common.errorf("incorrect dependency list %q, want %q", note.desc, soname)
+        t.errorf("incorrect dependency list %q, want %q", note.desc, soname)
     }
 }
 
@@ -652,13 +652,13 @@ export function test_notes(mutable t: &testing::T) {
     let shlib = go_cmd(t, "list", "-f", "{{.Shlib}}", "-buildmode=shared", "-linkshared", "./depBase")
     let (mutable f, mutable err) = elf::open(shlib)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable notes: [&Note] = nil
     (notes, err) = read_notes(f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable pkg_list_note_found = false
     let mutable abi_hash_note_found = false
@@ -670,21 +670,21 @@ export function test_notes(mutable t: &testing::T) {
         when note.tag is {
             1 => {
                 if pkg_list_note_found {
-                    t.common.error("multiple package list notes")
+                    t.error("multiple package list notes")
                 }
                 test_pkg_list_note(t, f, note)
                 pkg_list_note_found = true
             }
             2 => {
                 if abi_hash_note_found {
-                    t.common.error("multiple abi hash notes")
+                    t.error("multiple abi hash notes")
                 }
                 test_abi_hash_note(t, f, note)
                 abi_hash_note_found = true
             }
             3 => {
                 if deps_note_found {
-                    t.common.error("multiple dependency list notes")
+                    t.error("multiple dependency list notes")
                 }
                 test_deps_note(t, f, note)
                 deps_note_found = true
@@ -692,13 +692,13 @@ export function test_notes(mutable t: &testing::T) {
         }
     }
     if not pkg_list_note_found {
-        t.common.error("package list note not found")
+        t.error("package list note not found")
     }
     if not abi_hash_note_found {
-        t.common.error("abi hash note not found")
+        t.error("abi hash note not found")
     }
     if not deps_note_found {
-        t.common.error("deps note not found")
+        t.error("deps note not found")
     }
 }
 
@@ -724,9 +724,9 @@ export function test_three_gopath_shlibs(t: &testing::T) {
 
 // If gccgo is not available or not new enough, call t.Skip.
 function require_gccgo(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     if runtime::GOARCH == "ppc64" or runtime::GOARCH == "ppc64le" {
-        t.common.skip("gccgo test skipped on PPC64 until issue #60798 is resolved")
+        t.skip("gccgo test skipped on PPC64 until issue #60798 is resolved")
     }
     let mutable gccgo_name = os::getenv("GCCGO")
     if gccgo_name == "" {
@@ -734,13 +734,13 @@ function require_gccgo(mutable t: &testing::T) {
     }
     let (gccgo_path, mutable err) = exec::look_path(gccgo_name)
     if err != nil {
-        t.common.skip("gccgo not found")
+        t.skip("gccgo not found")
     }
     let mutable cmd = exec::command(gccgo_path, "-dumpversion")
     let mutable output: [byte] = nil
     (output, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%s -dumpversion failed: %v\n%s", gccgo_path, err, output)
+        t.fatalf("%s -dumpversion failed: %v\n%s", gccgo_path, err, output)
     }
     let dot = bytes::index(output, ['.'])
     if dot > 0 {
@@ -749,18 +749,18 @@ function require_gccgo(mutable t: &testing::T) {
     let mutable major: integer = 0
     (major, err) = strconv::atoi(strings::trim_space(output as string))
     if err != nil {
-        t.common.skipf("can't parse gccgo version number %s", output)
+        t.skipf("can't parse gccgo version number %s", output)
     }
     if major < 5 {
-        t.common.skipf("gccgo too old (%s)", strings::trim_space(output as string))
+        t.skipf("gccgo too old (%s)", strings::trim_space(output as string))
     }
     let mutable gomod: [byte] = nil
     (gomod, err) = exec::command("go", "env", "GOMOD").output()
     if err != nil {
-        t.common.fatalf("go env GOMOD: %v", err)
+        t.fatalf("go env GOMOD: %v", err)
     }
     if bytes::trim_space(gomod).length() > 0 {
-        t.common.skipf("gccgo not supported in module mode; see golang.org/issue/30344")
+        t.skipf("gccgo not supported in module mode; see golang.org/issue/30344")
     }
 }
 
@@ -837,10 +837,10 @@ function reset_file_stamps() {
 // touch changes path and returns a function that changes it back.
 // It also sets the time of the file, so that we can see if it is rewritten.
 function touch(mutable t: &testing::T, path: string) -> () -> unit {
-    t.common.helper()
+    t.helper()
     let (mutable data, mutable err) = os::read_file(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let old = ([byte])::with_length(data.length())
     old.copy_from(data)
@@ -850,11 +850,11 @@ function touch(mutable t: &testing::T, path: string) -> () -> unit {
         const MARKER = "build id \""
         let mutable i = bytes::index(data, MARKER as [byte])
         if i < 0 {
-            t.common.fatal("cannot find build id in archive")
+            t.fatal("cannot find build id in archive")
         }
         let j = bytes::index_byte(data[i + MARKER.length()..], '"')
         if j < 0 {
-            t.common.fatal("cannot find build id in archive")
+            t.fatal("cannot find build id in archive")
         }
         i += MARKER.length() + j - 1
         if data[i] == 'a' {
@@ -872,31 +872,31 @@ function touch(mutable t: &testing::T, path: string) -> () -> unit {
         {
             let err = os::remove(path)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let perm = fi.mode().perm() | 0o200
     {
         let err = os::write_file(path, data, perm)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::chtimes(path, nearly_new, nearly_new)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     return function() {
         {
             let err = os::write_file(path, old, perm)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -904,10 +904,10 @@ function touch(mutable t: &testing::T, path: string) -> () -> unit {
 
 // is_new returns if the path is newer than the time stamp used by touch.
 function is_new(mutable t: &testing::T, path: string) -> boolean {
-    t.common.helper()
+    t.helper()
     let (fi, err) = os::stat(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return fi.mod_time().after(stamp_time)
 }
@@ -915,17 +915,17 @@ function is_new(mutable t: &testing::T, path: string) -> boolean {
 // Fail unless path has been rebuilt (i.e. is newer than the time stamp used by
 // isNew)
 export function assert_rebuilt(mutable t: &testing::T, msg: string, path: string) {
-    t.common.helper()
+    t.helper()
     if not is_new(t, path) {
-        t.common.errorf("%s was not rebuilt (%s)", msg, path)
+        t.errorf("%s was not rebuilt (%s)", msg, path)
     }
 }
 
 // Fail if path has been rebuilt (i.e. is newer than the time stamp used by isNew)
 export function assert_not_rebuilt(mutable t: &testing::T, msg: string, path: string) {
-    t.common.helper()
+    t.helper()
     if is_new(t, path) {
-        t.common.errorf("%s was rebuilt (%s)", msg, path)
+        t.errorf("%s was rebuilt (%s)", msg, path)
     }
 }
 
@@ -935,7 +935,7 @@ export function test_rebuilding(mutable t: &testing::T) {
     go_cmd(t, "install", "-linkshared", "./exe")
     let info = strings::fields(go_cmd(t, "list", "-buildmode=shared", "-linkshared", "-f", "{{.Target}} {{.Shlib}}", "./depBase"))
     if info.length() != 2 {
-        t.common.fatalf("go list failed to report Target and/or Shlib")
+        t.fatalf("go list failed to report Target and/or Shlib")
     }
     let target = info[0]
     let shlib = info[1]
@@ -967,28 +967,28 @@ export function test_rebuilding(mutable t: &testing::T) {
 }
 
 function append_file(mutable t: &testing::T, path: string, content: string) {
-    t.common.helper()
+    t.helper()
     let (mutable f, mutable err) = os::open_file(path, os::O_WRONLY | os::O_APPEND, 0o660)
     if err != nil {
-        t.common.fatalf("os.OpenFile failed: %v", err)
+        t.fatalf("os.OpenFile failed: %v", err)
     }
     defer function() {
         let err = f.close()
         if err != nil {
-            t.common.fatalf("f.Close failed: %v", err)
+            t.fatalf("f.Close failed: %v", err)
         }
     }()
     (_, err) = f.write_string(content)
     if err != nil {
-        t.common.fatalf("f.WriteString failed: %v", err)
+        t.fatalf("f.WriteString failed: %v", err)
     }
 }
 
 function create_file(mutable t: &testing::T, path: string, content: string) {
-    t.common.helper()
+    t.helper()
     let (mutable f, mutable err) = os::open_file(path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, 0o644)
     if err != nil {
-        t.common.fatalf("os.OpenFile failed: %v", err)
+        t.fatalf("os.OpenFile failed: %v", err)
     }
     (_, err) = f.write_string(content)
     {
@@ -998,7 +998,7 @@ function create_file(mutable t: &testing::T, path: string, content: string) {
         }
     }
     if err != nil {
-        t.common.fatalf("WriteString failed: %v", err)
+        t.fatalf("WriteString failed: %v", err)
     }
 }
 
@@ -1013,7 +1013,7 @@ export function test_abi_checking(mutable t: &testing::T) {
     let mutable c = exec::command("../../bin/exe")
     let (output, mutable err) = c.combined_output()
     if err == nil {
-        t.common.fatal("executing exe did not fail after ABI break")
+        t.fatal("executing exe did not fail after ABI break")
     }
     let mutable scanner = bufio::new_scanner(bytes::new_reader(output))
     let mutable found_msg = false
@@ -1027,11 +1027,11 @@ export function test_abi_checking(mutable t: &testing::T) {
     {
         err = scanner.err()
         if err != nil {
-            t.common.errorf("scanner encountered error: %v", err)
+            t.errorf("scanner encountered error: %v", err)
         }
     }
     if not found_msg {
-        t.common.fatalf("exe failed, but without line %q; got output:\n%s", WANT_PREFIX, output)
+        t.fatalf("exe failed, but without line %q; got output:\n%s", WANT_PREFIX, output)
     }
     go_cmd(t, "install", "-linkshared", "./exe")
     run(t, "rebuilt exe", "../../bin/exe")
@@ -1140,11 +1140,11 @@ export function test_issue62277(t: &testing::T) {
 // Test that we can build std in shared mode.
 export function test_std(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skip in short mode")
+        t.skip("skip in short mode")
     }
     global_skip(t)
     t.parallel()
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     run_with_env(t, "building std", ["GOROOT=" + old_goroot, "GOEXPERIMENT=nosimd"], filepath::join(old_goroot, "bin", "go"), "install", "-buildmode=shared", "-pkgdir=" + tmp_dir, "std")
     run_with_env(t, "testing issue #58966", ["GOROOT=" + old_goroot, "GOEXPERIMENT=nosimd"], filepath::join(old_goroot, "bin", "go"), "run", "-linkshared", "-pkgdir=" + tmp_dir, "./issue58966/main.go")
 }

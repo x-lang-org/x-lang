@@ -16,7 +16,7 @@ export function test_is_alias(mutable t: &testing::T) {
         {
             let got = obj.is_alias()
             if got != want {
-                t.common.errorf("%v: got IsAlias = %v; want %v", obj, got, want)
+                t.errorf("%v: got IsAlias = %v; want %v", obj, got, want)
             }
         }
     }
@@ -58,15 +58,15 @@ export function test_embedded_method(mutable t: &testing::T) {
     let eface = universe.lookup("error")
     let (orig, _, _) = lookup_field_or_method(eface.type(), false, nil, "Error")
     if orig == nil {
-        t.common.fatalf("original error.Error not found")
+        t.fatalf("original error.Error not found")
     }
     let iface = pkg.scope().lookup("I")
     let (embed, _, _) = lookup_field_or_method(iface.type(), false, nil, "Error")
     if embed == nil {
-        t.common.fatalf("embedded error.Error not found")
+        t.fatalf("embedded error.Error not found")
     }
     if orig != embed {
-        t.common.fatalf("%s (%p) != %s (%p)", orig, orig, embed, embed)
+        t.fatalf("%s (%p) != %s (%p)", orig, orig, embed, embed)
     }
 }
 
@@ -97,11 +97,11 @@ export function test_object_string(mutable t: &testing::T) {
             let src = "package p; " + test.src
             let (mutable pkg, err) = typecheck(src, nil, nil)
             if err != nil {
-                t.common.fatalf("%s: %s", src, err)
+                t.fatalf("%s: %s", src, err)
             }
             let names = strings::split(test.obj, ".")
             if names.length() != 1 and names.length() != 2 {
-                t.common.fatalf("%s: invalid object path %s", test.src, test.obj)
+                t.fatalf("%s: invalid object path %s", test.src, test.obj)
             }
             let mutable obj: Object = nil
             {
@@ -112,7 +112,7 @@ export function test_object_string(mutable t: &testing::T) {
                 }
             }
             if obj == nil {
-                t.common.fatalf("%s: %s not found", test.src, names[0])
+                t.fatalf("%s: %s not found", test.src, names[0])
             }
             if names.length() == 2 {
                 {
@@ -120,17 +120,17 @@ export function test_object_string(mutable t: &testing::T) {
                     if ok {
                         obj = lookup_type_param_obj(typ.type_params(), names[1])
                         if obj == nil {
-                            t.common.fatalf("%s: %s not found", test.src, test.obj)
+                            t.fatalf("%s: %s not found", test.src, test.obj)
                         }
                     } else {
-                        t.common.fatalf("%s: %s has no type parameters", test.src, names[0])
+                        t.fatalf("%s: %s has no type parameters", test.src, names[0])
                     }
                 }
             }
             {
                 let got = obj.string()
                 if got != test.want {
-                    t.common.errorf("%s: got %s, want %s", test.src, got, test.want)
+                    t.errorf("%s: got %s, want %s", test.src, got, test.want)
                 }
             }
         })
@@ -142,7 +142,7 @@ function lookup_type_param_obj(mutable list: &TypeParamList, name: string) -> Ob
         let mutable i = 0
         while i < list.len() {
             let mutable tpar = list.at(i)
-            if tpar.obj().object.name() == name {
+            if tpar.obj().name() == name {
                 return tpar.obj()
             }
             i += 1

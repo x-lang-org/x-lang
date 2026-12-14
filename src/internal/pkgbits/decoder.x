@@ -26,7 +26,7 @@ export struct PkgDecoder {
     pkg_path_field: string,
     elem_data: string,
     elem_ends: [uint32],
-    elem_ends_ends: [uint32; 10],
+    elem_ends_ends: [uint32; NUM_RELOCS],
     scratch_reloc_ent: [RefTableEntry],
 }
 

@@ -84,7 +84,7 @@ export function add_cleanup<T, S>(mutable ptr: &T, mutable cleanup: (S) -> unit,
     {
         let size = unsafe::sizeof(arg)
         if size < MAX_TINY_SIZE and arg_type.ptr_bytes == 0 {
-            let box = &([uintptr; 2])::zero()
+            let box = &([uintptr; MAX_TINY_SIZE / goarch::PTR_SIZE])::zero()
             argv = box as unsafe::Pointer as &S
         } else {
             argv = &S::zero()
@@ -208,10 +208,11 @@ const CLEANUP_BLOCK_SIZE = 512
 // that the cleanup queue does not grow during marking (but it can shrink).
 struct CleanupBlock {
     cleanup_block_header: CleanupBlockHeader,
-    cleanups: [CleanupFn; 20],
+    cleanups: [CleanupFn; (CLEANUP_BLOCK_SIZE - unsafe::sizeof(CleanupBlockHeader {})) / unsafe::sizeof(CleanupFn {})],
 }
 
-let mutable cleanup_fn_ptr_mask: [byte; 1] = [0b111]
+//go:linkname cleanup_fn_ptr_mask runtime.cleanupFnPtrMask
+let mutable cleanup_fn_ptr_mask = ([byte; 1]) { 0b111 }
 
 // CleanupFn represents a cleanup function with it's argument, yet to be called.
 struct CleanupFn {
@@ -220,7 +221,8 @@ struct CleanupFn {
     arg: unsafe::Pointer,
 }
 
-let mutable cleanup_block_ptr_mask: [byte; 8] = ([byte; 8])::zero()
+//go:linkname cleanup_block_ptr_mask runtime.cleanupBlockPtrMask
+let mutable cleanup_block_ptr_mask: [byte; CLEANUP_BLOCK_SIZE / goarch::PTR_SIZE / 8]
 
 struct CleanupBlockHeader {
     _not_in_heap: sys::NotInHeap,
@@ -269,12 +271,12 @@ function (mutable a: &CleanupBlock).take(mutable b: &CleanupBlock) {
 struct CleanupQueue {
     full: Lfstack,
     work_units: atomic::Uint64,
-    _pad0: [byte; 48],
+    _pad0: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(0 as Lfstack) - unsafe::sizeof(atomic::Uint64 {})],
     free: Lfstack,
     flushed: atomic::Bool,
-    _pad1: [byte; 55],
+    _pad1: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(0 as Lfstack) - 1],
     all: atomic::UnsafePointer,
-    _pad2: [byte; 56],
+    _pad2: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(atomic::UnsafePointer {})],
     lock: Mutex,
     sleeping: GList,
     asleep: atomic::Uint32,
@@ -507,13 +509,16 @@ function (mutable q: &CleanupQueue).read_queue_stats() -> (uint64, uint64) {
     return (queued, executed)
 }
 
+//go:linkname max_cleanup_gs runtime.maxCleanupGs
 function max_cleanup_gs() -> uint32 {
     return max(gomaxprocs_inner / 4, 1) as uint32
 }
 
+//go:linkname gc_cleanups runtime.gcCleanups
 // gc_cleanups is the global cleanup queue.
-let mutable gc_cleanups = CleanupQueue {}
+let mutable gc_cleanups: CleanupQueue
 
+//go:linkname run_cleanups runtime.runCleanups
 // run_cleanups is the entrypoint for all cleanup-running tasks.
 function run_cleanups() {
     loop {
@@ -565,16 +570,17 @@ function (mutable q: &CleanupQueue).block_until_empty(timeout: int64) -> boolean
     return false
 }
 
-//go:linkname unique_runtime_blockUntilEmptyCleanupQueue unique.runtime_blockUntilEmptyCleanupQueue
+//go:linkname unique_runtime_block_until_empty_cleanup_queue unique.runtime_blockUntilEmptyCleanupQueue
 function unique_runtime_block_until_empty_cleanup_queue(timeout: int64) -> boolean {
     return gc_cleanups.block_until_empty(timeout)
 }
 
-//go:linkname sync_test_runtime_blockUntilEmptyCleanupQueue sync_test.runtime_blockUntilEmptyCleanupQueue
+//go:linkname sync_test_runtime_block_until_empty_cleanup_queue sync_test.runtime_blockUntilEmptyCleanupQueue
 function sync_test_runtime_block_until_empty_cleanup_queue(timeout: int64) -> boolean {
     return gc_cleanups.block_until_empty(timeout)
 }
 
+//go:linkname race_enter_new_ctx runtime.raceEnterNewCtx
 // race_enter_new_ctx creates a new racectx and switches the current
 // task to it. Returns the old racectx.
 // Must be running on a user task. nosplit to match other race
@@ -591,6 +597,7 @@ function race_enter_new_ctx() -> uintptr {
     return ctx
 }
 
+//go:linkname race_restore_ctx runtime.raceRestoreCtx
 // race_restore_ctx restores ctx on the task. It is the inverse of
 // raceenternewctx and must be called with its result.
 // Must be running on a user task. nosplit to match other race

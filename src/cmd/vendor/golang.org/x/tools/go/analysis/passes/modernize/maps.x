@@ -193,10 +193,10 @@ function assignable_to_iter_seq2(mutable t: types::Type) -> (types::Type, types:
         if ok {
             if t.params().len() == 1 and t.results().len() == 0 {
                 {
-                    let (mutable yield, ok) = try_as<&types::Signature>(t.params().at(0).object.type())
+                    let (mutable yield, ok) = try_as<&types::Signature>(t.params().at(0).type())
                     if ok {
-                        if yield.params().len() == 2 and yield.results().len() == 1 and types::identical(yield.results().at(0).object.type(), builtin_bool.type()) {
-                            return (yield.params().at(0).object.type(), yield.params().at(1).object.type(), true)
+                        if yield.params().len() == 2 and yield.results().len() == 1 and types::identical(yield.results().at(0).type(), builtin_bool.type()) {
+                            return (yield.params().at(0).type(), yield.params().at(1).type(), true)
                         }
                     }
                 }

@@ -6,16 +6,20 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_amd64.go
 module unix
 
-import syscall
+import syscall as syscall_pkg
+import unsafe as _
 
+//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
+//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec as int32 }
 }
 
+//go:linkname set_kevent golang.org/x/sys/unix.SetKevent
 export function set_kevent(mutable k: &Kevent_t, fd: integer, mode: integer, flags: integer) {
     k.ident = fd as uint64
     k.filter = mode as int16
@@ -38,4 +42,5 @@ export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
     cmsg.len = length as uint32
 }
 
-export extern function syscall9(num: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, syscall::Errno)
+//go:linkname syscall9 golang.org/x/sys/unix.Syscall9
+export extern function syscall9(num: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)

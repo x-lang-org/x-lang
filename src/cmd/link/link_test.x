@@ -69,7 +69,7 @@ export function test_main(mutable m: &testing::M) {
 
 // test_linker is the path of the test executable being run.
 // This is used by `test_script`.
-let mutable test_linker: string = ""
+let mutable test_linker: string
 
 // go_cmd returns a `&exec::Cmd` that runs the go tool using
 // the current linker sources rather than the installed linker.
@@ -96,7 +96,7 @@ function link_cmd(t: &testing::T, mutable args: [string]...) -> &exec::Cmd {
     return cmd
 }
 
-export let mutable author_paid_by_the_column_inch = struct { fog: integer, wind: integer, jarndyce: integer, principle: integer } {}
+export let mutable author_paid_by_the_column_inch: struct { fog: integer, wind: integer, jarndyce: integer, principle: integer }
 
 export function test_large_sym_name(t: &testing::T) {
     _ = author_paid_by_the_column_inch
@@ -107,11 +107,11 @@ export function test_issue21703(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_internal_link(t, testenv::no_special_build_types)
     const SOURCE = "\npackage main\nconst X = \"\\n!\\n\"\nfunc main() {}\n"
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let main = filepath::join(tmpdir, "main.go")
     let mutable err = os::write_file(main, SOURCE as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("failed to write main.go: %v\n", err)
+        t.fatalf("failed to write main.go: %v\n", err)
     }
     let importcfgfile = filepath::join(tmpdir, "importcfg")
     testenv::write_importcfg(t, importcfgfile, nil, main)
@@ -120,7 +120,7 @@ export function test_issue21703(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to compile main.go: %v, output: %s\n", err, out)
+        t.fatalf("failed to compile main.go: %v, output: %s\n", err, out)
     }
     cmd = link_cmd(t, "-importcfg=" + importcfgfile, "main.o")
     cmd.dir = tmpdir
@@ -129,7 +129,7 @@ export function test_issue21703(mutable t: &testing::T) {
         if runtime::GOOS == "android" and runtime::GOARCH == "arm64" {
             testenv::skip_flaky(t, 58806)
         }
-        t.common.fatalf("failed to link main.o: %v, output: %s\n", err, out)
+        t.fatalf("failed to link main.o: %v, output: %s\n", err, out)
     }
 }
 
@@ -141,11 +141,11 @@ export function test_issue28429(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
     testenv::must_internal_link(t, testenv::no_special_build_types)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let write = function(name: string, content: string) {
         let err = os::write_file(filepath::join(tmpdir, name), content as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let run_go = function(args: [string]...) {
@@ -153,7 +153,7 @@ export function test_issue28429(mutable t: &testing::T) {
         cmd.dir = tmpdir
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("'go %s' failed: %v, output: %s", strings::join(args, " "), err, out)
+            t.fatalf("'go %s' failed: %v, output: %s", strings::join(args, " "), err, out)
         }
     }
     write("main.go", "package main; func main() {}")
@@ -170,18 +170,18 @@ export function test_issue28429(mutable t: &testing::T) {
         if runtime::GOOS == "android" and runtime::GOARCH == "arm64" {
             testenv::skip_flaky(t, 58806)
         }
-        t.common.fatalf("linker failed: %v, output %s", err, out)
+        t.fatalf("linker failed: %v, output %s", err, out)
     }
 }
 
 export function test_unresolved(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let write = function(name: string, content: string) {
         let err = os::write_file(filepath::join(tmpdir, name), content as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     write("go.mod", "module testunresolved\n")
@@ -192,13 +192,13 @@ export function test_unresolved(mutable t: &testing::T) {
     cmd.env = cmd.env.appending_all(["GOARCH=amd64", "GOOS=linux", "GOPATH=" + filepath::join(tmpdir, "_gopath")])
     let (mutable out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("expected build to fail, but it succeeded")
+        t.fatalf("expected build to fail, but it succeeded")
     }
     out = regexp::must_compile("(?m)^#.*\n").replace_all(out, nil)
     let got = out as string
     let want = "main.x: relocation target zero not defined\nmain.x: relocation target zero not defined\nmain.x: relocation target main.zero not defined\n"
     if want != got {
-        t.common.fatalf("want:\n%sgot:\n%s", want, got)
+        t.fatalf("want:\n%sgot:\n%s", want, got)
     }
 }
 
@@ -207,11 +207,11 @@ export function test_issue33979(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     testenv::must_internal_link(t, testenv::SpecialBuildTypes { cgo: true })
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let write = function(name: string, content: string) {
         let err = os::write_file(filepath::join(tmpdir, name), content as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let run = function(name: string, args: [string]...) -> string {
@@ -219,7 +219,7 @@ export function test_issue33979(mutable t: &testing::T) {
         cmd.dir = tmpdir
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("'go %s' failed: %v, output: %s", strings::join(args, " "), err, out)
+            t.fatalf("'go %s' failed: %v, output: %s", strings::join(args, " "), err, out)
         }
         return out as string
     }
@@ -242,11 +242,11 @@ export function test_issue33979(mutable t: &testing::T) {
     cmd.dir = tmpdir
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("expected link to fail, but it succeeded")
+        t.fatalf("expected link to fail, but it succeeded")
     }
     let mutable re = regexp::must_compile("(?m)^main\\(.*text\\): relocation target undefined not defined$")
     if not re.match(out) {
-        t.common.fatalf("got:\n%q\nwant:\n%s", out, re)
+        t.fatalf("got:\n%q\nwant:\n%s", out, re)
     }
 }
 
@@ -254,21 +254,21 @@ export function test_build_for_tv_os(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     testenv::must_have_go_build(t)
     if runtime::GOOS != "darwin" {
-        t.common.skip("skipping on non-darwin platform")
+        t.skip("skipping on non-darwin platform")
     }
     if testing::short() and testenv::builder() == "" {
-        t.common.skip("skipping in -short mode with $GO_BUILDER_NAME empty")
+        t.skip("skipping in -short mode with $GO_BUILDER_NAME empty")
     }
     {
         let err = testenv::command(t, "xcrun", "--help").run()
         if err != nil {
-            t.common.skipf("error running xcrun, required for iOS cross build: %v", err)
+            t.skipf("error running xcrun, required for iOS cross build: %v", err)
         }
     }
     t.parallel()
     let (sdk_path, err) = testenv::command(t, "xcrun", "--sdk", "appletvos", "--show-sdk-path").output()
     if err != nil {
-        t.common.skip("failed to locate appletvos SDK, skipping")
+        t.skip("failed to locate appletvos SDK, skipping")
     }
     let cc = [
         "clang", "-arch", "arm64", "-isysroot", strings::trim_space(sdk_path as string),
@@ -276,7 +276,7 @@ export function test_build_for_tv_os(mutable t: &testing::T) {
     ]
     let cgo_ldflags = ["-framework", "CoreFoundation"]
     let lib = filepath::join("testdata", "testBuildFortvOS", "lib.go")
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let ar = filepath::join(tmp_dir, "lib.a")
     let mutable cmd = go_cmd(t, "build", "-buildmode=c-archive", "-o", ar, lib)
     let env = [
@@ -284,22 +284,22 @@ export function test_build_for_tv_os(mutable t: &testing::T) {
         "CGO_LDFLAGS=" + strings::join(cgo_ldflags, " ")
     ]
     cmd.env = cmd.env.extend(env)
-    t.common.logf("%q %v", env, cmd)
+    t.logf("%q %v", env, cmd)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("%v: %v:\n%s", cmd.args, err, out)
+            t.fatalf("%v: %v:\n%s", cmd.args, err, out)
         }
     }
     let mutable link = testenv::command(t, cc[0], cc[1..]...)
     link.args = link.args.extend(cgo_ldflags)
     link.args = link.args.appending_all(["-o", filepath::join(tmp_dir, "a.out")])
     link.args = link.args.appending_all([ar, filepath::join("testdata", "testBuildFortvOS", "main.m")])
-    t.common.log(link)
+    t.log(link)
     {
         let (out, err) = link.combined_output()
         if err != nil {
-            t.common.fatalf("%v: %v:\n%s", link.args, err, out)
+            t.fatalf("%v: %v:\n%s", link.args, err, out)
         }
     }
 }
@@ -309,17 +309,17 @@ let test_x_flag_src = "\npackage main\nvar X = \"hello\"\nvar Z = [99999]int{999
 export function test_x_flag(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "main.go")
     let err = os::write_file(src, test_x_flag_src as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = go_cmd(t, "build", "-ldflags=-X=main.X=meow", "-o", filepath::join(tmpdir, "main"), src)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("%v: %v:\n%s", cmd.args, err, out)
+            t.errorf("%v: %v:\n%s", cmd.args, err, out)
         }
     }
 }
@@ -329,14 +329,14 @@ let trivial_src = "\npackage main\nfunc main() { }\n"
 export function test_mach_o_build_version(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOOS != "darwin" {
-        t.common.skip("skip on non-Mach-O platforms")
+        t.skip("skip on non-Mach-O platforms")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "main.go")
     let mutable err = os::write_file(src, trivial_src as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let exe = filepath::join(tmpdir, "main")
     let mutable cmd = go_cmd(t, "build", "-ldflags=-linkmode=internal", "-o", exe, src)
@@ -344,19 +344,19 @@ export function test_mach_o_build_version(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("%v: %v:\n%s", cmd.args, err, out)
+            t.fatalf("%v: %v:\n%s", cmd.args, err, out)
         }
     }
     let mutable exef: &os::File = nil
     (exef, err) = os::open(exe)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer exef.close()
     let mutable exem: &macho::File = nil
     (exem, err) = macho::new_file(exef)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable found = false
     let check_min = function(ver: uint32) {
@@ -364,7 +364,7 @@ export function test_mach_o_build_version(mutable t: &testing::T) {
         let minor = (ver >> 8) & 0xff
         let patch = (ver >> 0) & 0xff
         if major < 13 {
-            t.common.errorf("LC_BUILD_VERSION version %d.%d.%d < 13.0.0", major, minor, patch)
+            t.errorf("LC_BUILD_VERSION version %d.%d.%d < 13.0.0", major, minor, patch)
         }
     }
     for cmd in exem.loads {
@@ -381,26 +381,26 @@ export function test_mach_o_build_version(mutable t: &testing::T) {
         break
     }
     if not found {
-        t.common.errorf("no LC_BUILD_VERSION load command found")
+        t.errorf("no LC_BUILD_VERSION load command found")
     }
 }
 
 export function test_mach_ouuid(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOOS != "darwin" {
-        t.common.skip("this is only for darwin")
+        t.skip("this is only for darwin")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "main.go")
     let err = os::write_file(src, trivial_src as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let extract_uuid = function(exe: string) -> string {
         let (mutable exem, err) = macho::open(exe)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer exem.close()
         for cmd in exem.loads {
@@ -429,19 +429,19 @@ export function test_mach_ouuid(mutable t: &testing::T) {
             {
                 let (out, err) = cmd.combined_output()
                 if err != nil {
-                    t.common.fatalf("%v: %v:\n%s", cmd.args, err, out)
+                    t.fatalf("%v: %v:\n%s", cmd.args, err, out)
                 }
             }
             let uuid = extract_uuid(exe)
             if test.expect == "gobuildid" {
                 if uuid == "" {
-                    t.common.fatal("expect nonempty UUID, got empty")
+                    t.fatal("expect nonempty UUID, got empty")
                 }
                 if uuid[6] >> 4 != 3 {
-                    t.common.errorf("expect v3 UUID, got %X (version %d)", uuid, uuid[6] >> 4)
+                    t.errorf("expect v3 UUID, got %X (version %d)", uuid, uuid[6] >> 4)
                 }
             } else if uuid != test.expect {
-                t.common.errorf("UUID mismatch: got %X, want %X", uuid, test.expect)
+                t.errorf("UUID mismatch: got %X, want %X", uuid, test.expect)
             }
         })
     }
@@ -452,14 +452,14 @@ export const ISSUE34788SRC = "\n\npackage blah\n\nfunc Blah(i int) int {\n\ta :=
 export function test_issue34788_android386_tls_sequence(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOARCH != "amd64" or (runtime::GOOS != "darwin" and runtime::GOOS != "linux") {
-        t.common.skip("skipping on non-{linux,darwin}/amd64 platform")
+        t.skip("skipping on non-{linux,darwin}/amd64 platform")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "blah.go")
     let err = os::write_file(src, ISSUE34788SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let obj = filepath::join(tmpdir, "blah.o")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-p=blah", "-o", obj, src)
@@ -467,19 +467,19 @@ export function test_issue34788_android386_tls_sequence(mutable t: &testing::T) 
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("failed to compile blah.go: %v, output: %s\n", err, out)
+            t.fatalf("failed to compile blah.go: %v, output: %s\n", err, out)
         }
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "objdump", obj)
     let (out, oerr) = cmd.combined_output()
     if oerr != nil {
-        t.common.fatalf("failed to objdump blah.o: %v, output: %s\n", oerr, out)
+        t.fatalf("failed to objdump blah.o: %v, output: %s\n", oerr, out)
     }
     let mutable scanner = bufio::new_scanner(bytes::new_reader(out))
     while scanner.scan() {
         let line = scanner.text()
         if strings::contains(line, "R_TLS_LE") {
-            t.common.errorf("objdump output contains unexpected R_TLS_LE reloc: %s", line)
+            t.errorf("objdump output contains unexpected R_TLS_LE reloc: %s", line)
         }
     }
 }
@@ -498,42 +498,42 @@ export function test_strict_dup(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let asmfiles: [struct { fname: string, payload: string }] = [struct { fname: string, payload: string } { fname: "a", payload: TEST_STRICT_DUP_ASM_SRC1 }, struct { fname: string, payload: string } { fname: "b", payload: TEST_STRICT_DUP_ASM_SRC2 }, struct { fname: string, payload: string } { fname: "c", payload: TEST_STRICT_DUP_ASM_SRC3 }, struct { fname: string, payload: string } { fname: "d", payload: TEST_STRICT_DUP_ASM_SRC4 }]
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let mutable src = filepath::join(tmpdir, "x.go")
     let mutable err = os::write_file(src, TEST_STRICT_DUP_GO_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for af in asmfiles {
         src = filepath::join(tmpdir, af.fname + ".s")
         err = os::write_file(src, af.payload as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     src = filepath::join(tmpdir, "go.mod")
     err = os::write_file(src, "module teststrictdup\n" as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = go_cmd(t, "build", "-ldflags=-strictdups=1")
     cmd.dir = tmpdir
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("linking with -strictdups=1 failed: %v\n%s", err, out as string)
+        t.errorf("linking with -strictdups=1 failed: %v\n%s", err, out as string)
     }
     if not bytes::contains(out, "mismatched payload" as [byte]) {
-        t.common.errorf("unexpected output:\n%s", out)
+        t.errorf("unexpected output:\n%s", out)
     }
     cmd = go_cmd(t, "build", "-ldflags=-strictdups=2")
     cmd.dir = tmpdir
     (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.errorf("linking with -strictdups=2 did not fail")
+        t.errorf("linking with -strictdups=2 did not fail")
     }
     if not (bytes::contains(out, "mismatched payload: new length" as [byte]) or bytes::contains(out, "mismatched payload: same length but different contents" as [byte])) or not bytes::contains(out, "mismatched payload: different sizes" as [byte]) {
-        t.common.errorf("unexpected output:\n%s", out)
+        t.errorf("unexpected output:\n%s", out)
     }
 }
 
@@ -546,40 +546,40 @@ let test_func_align_asm_sources = { "arm64": "\n#include \"textflag.h\"\n\nTEXT\
 export function test_func_align(mutable t: &testing::T) {
     let test_func_align_asm_src = test_func_align_asm_sources[runtime::GOARCH]
     if test_func_align_asm_src.length() == 0 or runtime::GOOS != "linux" {
-        t.common.skip("skipping on non-linux/{arm64,loong64} platform")
+        t.skip("skipping on non-linux/{arm64,loong64} platform")
     }
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let mutable src = filepath::join(tmpdir, "go.mod")
     let mutable err = os::write_file(src, "module cmd/link/TestFuncAlign/falign" as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     src = filepath::join(tmpdir, "falign.go")
     err = os::write_file(src, TEST_FUNC_ALIGN_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     src = filepath::join(tmpdir, "falign.s")
     err = os::write_file(src, test_func_align_asm_src as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = go_cmd(t, "build", "-o", "falign")
     cmd.dir = tmpdir
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("build failed: %v", err)
+        t.errorf("build failed: %v", err)
     }
     cmd = testenv::command(t, tmpdir + "/falign")
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("failed to run with err %v, output: %s", err, out)
+        t.errorf("failed to run with err %v, output: %s", err, out)
     }
     if out as string != "PASS" {
-        t.common.errorf("unexpected output: %s\n", out)
+        t.errorf("unexpected output: %s\n", out)
     }
 }
 
@@ -589,11 +589,11 @@ const TEST_FUNC_ALIGN_OPTION_SRC = "\npackage main\n//go:noinline\nfunc foo() {\
 export function test_func_align_option(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "falign.go")
     let err = os::write_file(src, TEST_FUNC_ALIGN_OPTION_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let align_test = function(align: uint64) {
         let exe_name = "falign.exe"
@@ -601,25 +601,25 @@ export function test_func_align_option(mutable t: &testing::T) {
         cmd.dir = tmpdir
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("build failed: %v \n%s", err, out)
+            t.errorf("build failed: %v \n%s", err, out)
         }
         let exe = filepath::join(tmpdir, exe_name)
         cmd = testenv::command(t, exe)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("failed to run with err %v, output: %s", err, out)
+            t.errorf("failed to run with err %v, output: %s", err, out)
         }
         let mutable f: &objfile::File = nil
         (f, err) = objfile::open(exe)
         if err != nil {
-            t.common.fatalf("failed to open file:%v\n", err)
+            t.fatalf("failed to open file:%v\n", err)
         }
         defer f.close()
         let mutable fname = { "_main.foo": false, "_main.bar": false, "_main.baz": false }
         let mutable syms: [objfile::Sym] = nil
         (syms, err) = f.symbols()
         if err != nil {
-            t.common.errorf("failed to get symbols with err %v", err)
+            t.errorf("failed to get symbols with err %v", err)
         }
         for s in syms {
             let mutable fn = s.name
@@ -636,13 +636,13 @@ export function test_func_align_option(mutable t: &testing::T) {
                 }
             }
             if s.addr % align != 0 {
-                t.common.fatalf("unaligned function: %s %x. Expected alignment: %d\n", fn, s.addr, align)
+                t.fatalf("unaligned function: %s %x. Expected alignment: %d\n", fn, s.addr, align)
             }
             fname[fn] = true
         }
         for (k, v) in fname {
             if not v {
-                t.common.fatalf("function %s not found\n", k)
+                t.fatalf("function %s not found\n", k)
             }
         }
     }
@@ -665,45 +665,45 @@ export function test_trampoline(mutable t: &testing::T) {
                     buildmodes = buildmodes.appending("pie")
                 }
                 _ => {
-                    t.common.skipf("trampoline insertion is not implemented on %s-%s", runtime::GOARCH, runtime::GOOS)
+                    t.skipf("trampoline insertion is not implemented on %s-%s", runtime::GOARCH, runtime::GOOS)
                 }
             }
         }
         _ => {
-            t.common.skipf("trampoline insertion is not implemented on %s", runtime::GOARCH)
+            t.skipf("trampoline insertion is not implemented on %s", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "hello.go")
     let err = os::write_file(src, TEST_TRAMP_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let exe = filepath::join(tmpdir, "hello.exe")
     for mode in buildmodes {
         let mutable cmd = go_cmd(t, "build", "-buildmode=" + mode, "-ldflags=-debugtramp=2", "-o", exe, src)
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build (%s) failed: %v\n%s", mode, err, out)
+            t.fatalf("build (%s) failed: %v\n%s", mode, err, out)
         }
         cmd = testenv::command(t, exe)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
+            t.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
         }
         if out as string != "hello\n" {
-            t.common.errorf("unexpected output (%s):\n%s", mode, out)
+            t.errorf("unexpected output (%s):\n%s", mode, out)
         }
         (out, err) = testenv::command(t, testenv::go_tool_path(t), "tool", "nm", exe).combined_output()
         if err != nil {
-            t.common.errorf("nm failure: %s\n%s\n", err, out as string)
+            t.errorf("nm failure: %s\n%s\n", err, out as string)
         }
         {
             let (ok, _) = regexp::match("T runtime.deferreturn(\\+0)?-tramp0", out)
             if not ok {
-                t.common.errorf("Trampoline T runtime.deferreturn(+0)?-tramp0 is missing")
+                t.errorf("Trampoline T runtime.deferreturn(+0)?-tramp0 is missing")
             }
         }
     }
@@ -720,32 +720,32 @@ export function test_trampoline_cgo(mutable t: &testing::T) {
             buildmodes = buildmodes.appending("pie")
         }
         _ => {
-            t.common.skipf("trampoline insertion is not implemented on %s", runtime::GOARCH)
+            t.skipf("trampoline insertion is not implemented on %s", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "hello.go")
     let err = os::write_file(src, TEST_TRAMP_CGO_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let exe = filepath::join(tmpdir, "hello.exe")
     for mode in buildmodes {
         let mutable cmd = go_cmd(t, "build", "-buildmode=" + mode, "-ldflags=-debugtramp=2", "-o", exe, src)
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build (%s) failed: %v\n%s", mode, err, out)
+            t.fatalf("build (%s) failed: %v\n%s", mode, err, out)
         }
         cmd = testenv::command(t, exe)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
+            t.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
         }
         if out as string != "hello\n" and out as string != "hello\r\n" {
-            t.common.errorf("unexpected output (%s):\n%s", mode, out)
+            t.errorf("unexpected output (%s):\n%s", mode, out)
         }
         if not testenv::can_internal_link(true) {
             continue
@@ -753,15 +753,15 @@ export function test_trampoline_cgo(mutable t: &testing::T) {
         cmd = go_cmd(t, "build", "-buildmode=" + mode, "-ldflags=-debugtramp=2 -linkmode=internal", "-o", exe, src)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build (%s) failed: %v\n%s", mode, err, out)
+            t.fatalf("build (%s) failed: %v\n%s", mode, err, out)
         }
         cmd = testenv::command(t, exe)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
+            t.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
         }
         if out as string != "hello\n" and out as string != "hello\r\n" {
-            t.common.errorf("unexpected output (%s):\n%s", mode, out)
+            t.errorf("unexpected output (%s):\n%s", mode, out)
         }
     }
 }
@@ -770,7 +770,7 @@ export function test_index_mismatch(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_internal_link(t, testenv::no_special_build_types)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let a_src = filepath::join("testdata", "testIndexMismatch", "a.go")
     let b_src = filepath::join("testdata", "testIndexMismatch", "b.go")
     let m_src = filepath::join("testdata", "testIndexMismatch", "main.go")
@@ -782,90 +782,90 @@ export function test_index_mismatch(mutable t: &testing::T) {
     let importcfg_with_a_file = filepath::join(tmpdir, "witha.importcfg")
     testenv::write_importcfg(t, importcfg_with_a_file, { "a": a_obj }, "runtime")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfg_file, "-p=a", "-o", a_obj, a_src)
-    t.common.log(cmd)
+    t.log(cmd)
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compiling a.go failed: %v\n%s", err, out)
+        t.fatalf("compiling a.go failed: %v\n%s", err, out)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfg_with_a_file, "-p=main", "-I", tmpdir, "-o", m_obj, m_src)
-    t.common.log(cmd)
+    t.log(cmd)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compiling main.go failed: %v\n%s", err, out)
+        t.fatalf("compiling main.go failed: %v\n%s", err, out)
     }
     cmd = link_cmd(t, "-importcfg=" + importcfg_with_a_file, "-L", tmpdir, "-o", exe, m_obj)
-    t.common.log(cmd)
+    t.log(cmd)
     (out, err) = cmd.combined_output()
     if err != nil {
         if runtime::GOOS == "android" and runtime::GOARCH == "arm64" {
             testenv::skip_flaky(t, 58806)
         }
-        t.common.errorf("linking failed: %v\n%s", err, out)
+        t.errorf("linking failed: %v\n%s", err, out)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfg_file, "-p=a", "-o", a_obj, b_src)
-    t.common.log(cmd)
+    t.log(cmd)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compiling a.go failed: %v\n%s", err, out)
+        t.fatalf("compiling a.go failed: %v\n%s", err, out)
     }
     cmd = link_cmd(t, "-importcfg=" + importcfg_with_a_file, "-L", tmpdir, "-o", exe, m_obj)
-    t.common.log(cmd)
+    t.log(cmd)
     (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("linking didn't fail")
+        t.fatalf("linking didn't fail")
     }
     if not bytes::contains(out, "fingerprint mismatch" as [byte]) {
-        t.common.errorf("did not see expected error message. out:\n%s", out)
+        t.errorf("did not see expected error message. out:\n%s", out)
     }
 }
 
 export function test_p_ersrc_binutils(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if (runtime::GOARCH != "386" and runtime::GOARCH != "amd64") or runtime::GOOS != "windows" {
-        t.common.skipf("this is only for windows/amd64 and windows/386")
+        t.skipf("this is only for windows/amd64 and windows/386")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let pkgdir = filepath::join("testdata", "pe-binutils")
     let exe = filepath::join(tmpdir, "a.exe")
     let mutable cmd = go_cmd(t, "build", "-o", exe)
     cmd.dir = pkgdir
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("building failed: %v, output:\n%s", err, out)
+        t.fatalf("building failed: %v, output:\n%s", err, out)
     }
     let mutable b: [byte] = nil
     (b, err) = os::read_file(exe)
     if err != nil {
-        t.common.fatalf("reading output failed: %v", err)
+        t.fatalf("reading output failed: %v", err)
     }
     if not bytes::contains(b, "Hello Gophers!" as [byte]) {
-        t.common.fatalf("binary does not contain expected content")
+        t.fatalf("binary does not contain expected content")
     }
 }
 
 export function test_p_ersrc_llvm(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOOS != "windows" {
-        t.common.skipf("this is a windows-only test")
+        t.skipf("this is a windows-only test")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let pkgdir = filepath::join("testdata", "pe-llvm")
     let exe = filepath::join(tmpdir, "a.exe")
     let mutable cmd = go_cmd(t, "build", "-o", exe)
     cmd.dir = pkgdir
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("building failed: %v, output:\n%s", err, out)
+        t.fatalf("building failed: %v, output:\n%s", err, out)
     }
     let mutable b: [byte] = nil
     (b, err) = os::read_file(exe)
     if err != nil {
-        t.common.fatalf("reading output failed: %v", err)
+        t.fatalf("reading output failed: %v", err)
     }
     if not bytes::contains(b, "resname RCDATA a.rc" as [byte]) {
-        t.common.fatalf("binary does not contain expected content")
+        t.fatalf("binary does not contain expected content")
     }
 }
 
@@ -876,7 +876,7 @@ export function test_content_addressable_symbols(mutable t: &testing::T) {
     let mutable cmd = go_cmd(t, "run", src)
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("command %s failed: %v\n%s", cmd, err, out)
+        t.errorf("command %s failed: %v\n%s", cmd, err, out)
     }
 }
 
@@ -887,7 +887,7 @@ export function test_read_only(mutable t: &testing::T) {
     let mutable cmd = go_cmd(t, "run", src)
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.errorf("running test program did not fail. output:\n%s", out)
+        t.errorf("running test program did not fail. output:\n%s", out)
     }
 }
 
@@ -896,23 +896,23 @@ const TEST_ISSUE38554_SRC = "\npackage main\n\ntype T [10<<20]byte\n\n//go:noinl
 export function test_issue38554(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     let mutable err = os::write_file(src, TEST_ISSUE38554_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("failed to write source file: %v", err)
+        t.fatalf("failed to write source file: %v", err)
     }
     let exe = filepath::join(tmpdir, "x.exe")
     let mutable cmd = go_cmd(t, "build", "-o", exe, src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("build failed: %v\n%s", err, out)
+        t.fatalf("build failed: %v\n%s", err, out)
     }
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::stat(exe)
     if err != nil {
-        t.common.fatalf("failed to stat output file: %v", err)
+        t.fatalf("failed to stat output file: %v", err)
     }
     // The test program is not much different from a helloworld, which is
     // typically a little over 1 MB. We allow 5 MB. If the bad stmp is live,
@@ -921,7 +921,7 @@ export function test_issue38554(mutable t: &testing::T) {
     {
         let got = fi.size()
         if got > WANT {
-            t.common.errorf("binary too big: got %d, want < %d", got, WANT)
+            t.errorf("binary too big: got %d, want < %d", got, WANT)
         }
     }
 }
@@ -931,28 +931,28 @@ const TEST_ISSUE42396SRC = "\npackage main\n\n//go:noinline\n//go:nosplit\nfunc 
 export function test_issue42396(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if not platform::race_detector_supported(runtime::GOOS, runtime::GOARCH) {
-        t.common.skip("no race detector support")
+        t.skip("no race detector support")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "main.go")
     let mutable err = os::write_file(src, TEST_ISSUE42396SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("failed to write source file: %v", err)
+        t.fatalf("failed to write source file: %v", err)
     }
     let exe = filepath::join(tmpdir, "main.exe")
     let mutable cmd = go_cmd(t, "build", "-gcflags=-race", "-o", exe, src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("build unexpectedly succeeded")
+        t.fatalf("build unexpectedly succeeded")
     }
     if strings::contains(out as string, "panic:") {
-        t.common.fatalf("build should not fail with panic:\n%s", out)
+        t.fatalf("build should not fail with panic:\n%s", out)
     }
     const WANT = "reference to undefined builtin"
     if not strings::contains(out as string, WANT) {
-        t.common.fatalf("error message incorrect: expected it to contain %q but instead got:\n%s\n", WANT, out)
+        t.fatalf("error message incorrect: expected it to contain %q but instead got:\n%s\n", WANT, out)
     }
 }
 
@@ -961,23 +961,23 @@ const TEST_LARGE_RELOC_SRC = "\npackage main\n\nvar x = [1<<25]byte{1<<23: 23, 1
 export function test_large_reloc(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     let mutable err = os::write_file(src, TEST_LARGE_RELOC_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("failed to write source file: %v", err)
+        t.fatalf("failed to write source file: %v", err)
     }
     let mutable cmd = go_cmd(t, "run", src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("build failed: %v. output:\n%s", err, out)
+        t.errorf("build failed: %v. output:\n%s", err, out)
     }
     if testenv::has_cgo() {
         cmd = go_cmd(t, "run", "-ldflags=-linkmode=external", src)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed: %v. output:\n%s", err, out)
+            t.fatalf("build failed: %v. output:\n%s", err, out)
         }
     }
 }
@@ -986,9 +986,9 @@ export function test_unlinkable_obj(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
     if true {
-        t.common.skip("TODO(mdempsky): Fix ICE when importing unlinkable objects for GOEXPERIMENT=unified")
+        t.skip("TODO(mdempsky): Fix ICE when importing unlinkable objects for GOEXPERIMENT=unified")
     }
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let x_src = filepath::join(tmpdir, "x.go")
     let p_src = filepath::join(tmpdir, "p.go")
     let x_obj = filepath::join(tmpdir, "x.o")
@@ -998,45 +998,45 @@ export function test_unlinkable_obj(mutable t: &testing::T) {
     testenv::write_importcfg(t, importcfgfile, { "p": p_obj })
     let mutable err = os::write_file(x_src, "package main\nimport _ \"p\"\nfunc main() {}\n" as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("failed to write source file: %v", err)
+        t.fatalf("failed to write source file: %v", err)
     }
     err = os::write_file(p_src, "package p\n" as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("failed to write source file: %v", err)
+        t.fatalf("failed to write source file: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfgfile, "-o", p_obj, p_src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compile p.go failed: %v. output:\n%s", err, out)
+        t.fatalf("compile p.go failed: %v. output:\n%s", err, out)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfgfile, "-p=main", "-o", x_obj, x_src)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compile x.go failed: %v. output:\n%s", err, out)
+        t.fatalf("compile x.go failed: %v. output:\n%s", err, out)
     }
     cmd = link_cmd(t, "-importcfg=" + importcfgfile, "-o", exe, x_obj)
     (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("link did not fail")
+        t.fatalf("link did not fail")
     }
     if not bytes::contains(out, "unlinkable object" as [byte]) {
-        t.common.errorf("did not see expected error message. out:\n%s", out)
+        t.errorf("did not see expected error message. out:\n%s", out)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfgfile, "-p=p", "-o", p_obj, p_src)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compile p.go failed: %v. output:\n%s", err, out)
+        t.fatalf("compile p.go failed: %v. output:\n%s", err, out)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-importcfg=" + importcfgfile, "-o", x_obj, x_src)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compile failed: %v. output:\n%s", err, out)
+        t.fatalf("compile failed: %v. output:\n%s", err, out)
     }
     cmd = link_cmd(t, "-importcfg=" + importcfgfile, "-o", exe, x_obj)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("link failed: %v. output:\n%s", err, out)
+        t.errorf("link failed: %v. output:\n%s", err, out)
     }
 }
 
@@ -1045,12 +1045,12 @@ export function test_ext_link_cmdline_determinism(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     t.parallel()
     let test_src = "\npackage main\nimport \"C\"\n//export F1\nfunc F1() {}\n//export F2\nfunc F2() {}\n//export F3\nfunc F3() {}\nfunc main() {}\n"
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, test_src as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -1058,7 +1058,7 @@ export function test_ext_link_cmdline_determinism(mutable t: &testing::T) {
     {
         let err = os::mkdir(linktmp, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let ldflags = "-ldflags=-v -linkmode=external -tmpdir=" + linktmp
@@ -1071,22 +1071,22 @@ export function test_ext_link_cmdline_determinism(mutable t: &testing::T) {
             let (full_out, err) = cmd.combined_output()
             let mutable out = full_out
             if err != nil {
-                t.common.fatalf("build failed: %v, output:\n%s", err, out)
+                t.fatalf("build failed: %v, output:\n%s", err, out)
             }
             {
                 let err = os::remove(exe)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let j = bytes::index(out, "\nhost link:" as [byte])
             if j == -1 {
-                t.common.fatalf("host link step not found, output:\n%s", out)
+                t.fatalf("host link step not found, output:\n%s", out)
             }
             out = out[j + 1..]
             let k = bytes::index(out, "\n" as [byte])
             if k == -1 {
-                t.common.fatalf("no newline after host link, output:\n%s", out)
+                t.fatalf("no newline after host link, output:\n%s", out)
             }
             out = out[..<k]
             let mutable fs = bytes::fields(out)
@@ -1104,7 +1104,7 @@ export function test_ext_link_cmdline_determinism(mutable t: &testing::T) {
                 continue
             }
             if not bytes::equal(out0, out) {
-                t.common.fatalf("output differ:\n%s\n==========\n%s\n\nfull output:\n%s\n==========\n%s", out0, out, full_out0, full_out)
+                t.fatalf("output differ:\n%s\n==========\n%s\n\nfull output:\n%s\n==========\n%s", out0, out, full_out0, full_out)
             }
             i += 1
         }
@@ -1117,12 +1117,12 @@ export function test_response_file(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, "package main; import \"C\"; func main() {}" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", "output", "x.go")
@@ -1144,33 +1144,33 @@ export function test_response_file(mutable t: &testing::T) {
     cmd.env = cmd.env.appending("GOFLAGS=" + sb.string())
     let (out, err) = cmd.combined_output()
     if out.length() > 0 {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
 export function test_dynimport_var(mutable t: &testing::T) {
     if runtime::GOOS != "darwin" {
-        t.common.skip("skip on non-darwin platform")
+        t.skip("skip on non-darwin platform")
     }
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let exe = filepath::join(tmpdir, "a.exe")
     let src = filepath::join("testdata", "dynimportvar", "main.go")
     for mode in ["internal", "external"] {
         let mutable cmd = go_cmd(t, "build", "-ldflags=-linkmode=" + mode, "-o", exe, src)
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build (linkmode=%s) failed: %v\n%s", mode, err, out)
+            t.fatalf("build (linkmode=%s) failed: %v\n%s", mode, err, out)
         }
         cmd = testenv::command(t, exe)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
+            t.errorf("executable failed to run (%s): %v\n%s", mode, err, out)
         }
     }
 }
@@ -1180,12 +1180,12 @@ const HELLO_SRC = "\npackage main\nvar X = 42\nvar Y int\nfunc main() { println(
 export function test_flag_s(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let exe = filepath::join(tmpdir, "a.exe")
     let src = filepath::join(tmpdir, "a.go")
     let err = os::write_file(src, HELLO_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable modes = ["auto"]
     if testenv::has_cgo() {
@@ -1196,7 +1196,7 @@ export function test_flag_s(mutable t: &testing::T) {
         let mutable cmd = go_cmd(t, "build", "-ldflags=-s -linkmode=" + mode, "-o", exe, src)
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build (linkmode=%s) failed: %v\n%s", mode, err, out)
+            t.fatalf("build (linkmode=%s) failed: %v\n%s", mode, err, out)
         }
         cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "nm", exe)
         (out, err) = cmd.combined_output()
@@ -1204,13 +1204,13 @@ export function test_flag_s(mutable t: &testing::T) {
             {
                 let (_, ok) = errors::as_type<&exec::ExitError>(err)
                 if not ok {
-                    t.common.errorf("(mode=%s) go tool nm failed: %v\n%s", mode, err, out)
+                    t.errorf("(mode=%s) go tool nm failed: %v\n%s", mode, err, out)
                 }
             }
         }
         for s in syms {
             if bytes::contains(out, s as [byte]) {
-                t.common.errorf("(mode=%s): unexpected symbol %s", mode, s)
+                t.errorf("(mode=%s): unexpected symbol %s", mode, s)
             }
         }
     }
@@ -1219,11 +1219,11 @@ export function test_flag_s(mutable t: &testing::T) {
 export function test_rand_layout(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "hello.go")
     let err = os::write_file(src, trivial_src as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable syms: [string; 2] = ([string; 2])::zero()
     for (i, seed) in ["123", "456"] {
@@ -1231,29 +1231,29 @@ export function test_rand_layout(mutable t: &testing::T) {
         let mutable cmd = go_cmd(t, "build", "-ldflags=-randlayout=" + seed, "-o", exe, src)
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("seed=%v: build failed: %v\n%s", seed, err, out)
+            t.fatalf("seed=%v: build failed: %v\n%s", seed, err, out)
         }
         cmd = testenv::command(t, exe)
         err = cmd.run()
         if err != nil {
-            t.common.fatalf("seed=%v: executable failed to run: %v\n%s", seed, err, out)
+            t.fatalf("seed=%v: executable failed to run: %v\n%s", seed, err, out)
         }
         cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "nm", exe)
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("seed=%v: fail to run \"go tool nm\": %v\n%s", seed, err, out)
+            t.fatalf("seed=%v: fail to run \"go tool nm\": %v\n%s", seed, err, out)
         }
         syms[i] = out as string
     }
     if syms[0] == syms[1] {
-        t.common.errorf("randlayout with different seeds produced same layout:\n%s\n===\n\n%s", syms[0], syms[1])
+        t.errorf("randlayout with different seeds produced same layout:\n%s\n===\n\n%s", syms[0], syms[1])
     }
 }
 
 export function test_check_linkname(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let tests: [struct { src: string, ok: boolean }] = [
         struct { src: string, ok: boolean } { src: "ok.go", ok: true },
         struct { src: string, ok: boolean } { src: "push.go", ok: true },
@@ -1277,10 +1277,10 @@ export function test_check_linkname(mutable t: &testing::T) {
             let mutable cmd = go_cmd(t, "build", "-o", exe, src)
             let (out, err) = cmd.combined_output()
             if test.ok and err != nil {
-                t.common.errorf("build failed unexpectedly: %v:\n%s", err, out)
+                t.errorf("build failed unexpectedly: %v:\n%s", err, out)
             }
             if not test.ok and err == nil {
-                t.common.errorf("build succeeded unexpectedly: %v:\n%s", err, out)
+                t.errorf("build succeeded unexpectedly: %v:\n%s", err, out)
             }
         })
     }
@@ -1289,41 +1289,41 @@ export function test_check_linkname(mutable t: &testing::T) {
 export function test_linkname_bss(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join("testdata", "linkname", "sched.go")
     let exe = filepath::join(tmpdir, "sched.exe")
     let mutable cmd = go_cmd(t, "build", "-o", exe, src)
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("build failed unexpectedly: %v:\n%s", err, out)
+        t.fatalf("build failed unexpectedly: %v:\n%s", err, out)
     }
     let mutable f: &objfile::File = nil
     (f, err) = objfile::open(exe)
     if err != nil {
-        t.common.fatalf("fail to open executable: %v", err)
+        t.fatalf("fail to open executable: %v", err)
     }
     defer f.close()
     let mutable syms: [objfile::Sym] = nil
     (syms, err) = f.symbols()
     if err != nil {
-        t.common.fatalf("fail to get symbols: %v", err)
+        t.fatalf("fail to get symbols: %v", err)
     }
     let mutable found = false
     for s in syms {
         if s.name == "runtime.sched" or s.name == "_runtime.sched" {
             found = true
             if s.size < 100 {
-                t.common.errorf("runtime.sched symbol size too small: want > 100, got %d", s.size)
+                t.errorf("runtime.sched symbol size too small: want > 100, got %d", s.size)
             }
         }
     }
     if not found {
-        t.common.errorf("runtime.sched symbol not found")
+        t.errorf("runtime.sched symbol not found")
     }
     cmd = testenv::command(t, exe)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("executable failed to run: %v\n%s", err, out)
+        t.errorf("executable failed to run: %v\n%s", err, out)
     }
 }
 
@@ -1339,12 +1339,12 @@ function set_value_from_bytes<T>(p: &T, s: [byte]) {
 export function test_funcdata_placement(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, trivial_src as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -1352,7 +1352,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed; %v, output:\n%s", err, out)
+            t.fatalf("build failed; %v, output:\n%s", err, out)
         }
     }
     let (mutable ef, _) = elf::open(exe)
@@ -1360,7 +1360,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
     let (mutable pf, _) = pe::open(exe)
     let (mutable xf, _) = xcoff::open(exe)
     if ef == nil and mf == nil and pf == nil and xf == nil {
-        t.common.skip("unrecognized executable file format")
+        t.skip("unrecognized executable file format")
     }
     const MODDATA_SYM_NAME = "runtime.firstmoduledata"
     const GOFUNC_SYM_NAME = "go:func.*"
@@ -1376,7 +1376,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
             defer ef.close()
             let (syms, err) = ef.symbols()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for sym in syms {
                 when sym.name is {
@@ -1392,7 +1392,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 if sec.section_header.name == ".gopclntab" {
                     let (data, err) = sec.data()
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     pclntab = data
                     pclntab_addr = sec.section_header.addr
@@ -1401,7 +1401,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 if sec.section_header.flags & elf::SHF_ALLOC != 0 and moddata_addr >= sec.section_header.addr and moddata_addr < sec.section_header.addr + sec.section_header.size {
                     let (data, err) = sec.data()
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     moddata_bytes = data[moddata_addr - sec.section_header.addr..]
                 }
@@ -1423,7 +1423,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 if sec.section_header.name == "__gopclntab" {
                     let (data, err) = sec.data()
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     pclntab = data
                     pclntab_addr = sec.section_header.addr
@@ -1432,7 +1432,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 if moddata_addr >= sec.section_header.addr and moddata_addr < sec.section_header.addr + sec.section_header.size {
                     let (data, err) = sec.data()
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     moddata_bytes = data[moddata_addr - sec.section_header.addr..]
                 }
@@ -1469,33 +1469,33 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 }
             }
             if moddata_sym == nil {
-                t.common.fatalf("could not find symbol %s", MODDATA_SYM_NAME)
+                t.fatalf("could not find symbol %s", MODDATA_SYM_NAME)
             }
             if gofunc_sym == nil {
-                t.common.fatalf("could not find symbol %s", GOFUNC_SYM_NAME)
+                t.fatalf("could not find symbol %s", GOFUNC_SYM_NAME)
             }
             if pclntab_sym == nil {
-                t.common.fatal("could not find symbol runtime.pclntab")
+                t.fatal("could not find symbol runtime.pclntab")
             }
             if epclntab_sym == nil {
-                t.common.fatal("could not find symbol runtime.epclntab")
+                t.fatal("could not find symbol runtime.epclntab")
             }
             let mutable sec = pf.sections[moddata_sym.section_number - 1]
             let (mutable data, mutable err) = sec.data()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             moddata_bytes = data[moddata_sym.value..]
             moddata_addr = (sec.section_header.virtual_address + moddata_sym.value) as uint64
             sec = pf.sections[gofunc_sym.section_number - 1]
             gofunc_addr = (sec.section_header.virtual_address + gofunc_sym.value) as uint64
             if pclntab_sym.section_number != epclntab_sym.section_number {
-                t.common.fatalf("runtime.pclntab section %d != runtime.epclntab section %d", pclntab_sym.section_number, epclntab_sym.section_number)
+                t.fatalf("runtime.pclntab section %d != runtime.epclntab section %d", pclntab_sym.section_number, epclntab_sym.section_number)
             }
             sec = pf.sections[pclntab_sym.section_number - 1]
             (data, err) = sec.data()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             pclntab = data[pclntab_sym.value..<epclntab_sym.value]
             pclntab_addr = (sec.section_header.virtual_address + pclntab_sym.value) as uint64
@@ -1524,33 +1524,33 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 }
             }
             if moddata_sym == nil {
-                t.common.fatalf("could not find symbol %s", MODDATA_SYM_NAME)
+                t.fatalf("could not find symbol %s", MODDATA_SYM_NAME)
             }
             if gofunc_sym == nil {
-                t.common.fatalf("could not find symbol %s", GOFUNC_SYM_NAME)
+                t.fatalf("could not find symbol %s", GOFUNC_SYM_NAME)
             }
             if pclntab_sym == nil {
-                t.common.fatal("could not find symbol runtime.pclntab")
+                t.fatal("could not find symbol runtime.pclntab")
             }
             if epclntab_sym == nil {
-                t.common.fatal("could not find symbol runtime.epclntab")
+                t.fatal("could not find symbol runtime.epclntab")
             }
             let mutable sec = xf.sections[moddata_sym.section_number - 1]
             let (mutable data, mutable err) = sec.data()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             moddata_bytes = data[moddata_sym.value..]
             moddata_addr = (sec.section_header.virtual_address + moddata_sym.value) as uint64
             sec = xf.sections[gofunc_sym.section_number - 1]
             gofunc_addr = (sec.section_header.virtual_address + gofunc_sym.value) as uint64
             if pclntab_sym.section_number != epclntab_sym.section_number {
-                t.common.fatalf("runtime.pclntab section %d != runtime.epclntab section %d", pclntab_sym.section_number, epclntab_sym.section_number)
+                t.fatalf("runtime.pclntab section %d != runtime.epclntab section %d", pclntab_sym.section_number, epclntab_sym.section_number)
             }
             sec = xf.sections[pclntab_sym.section_number - 1]
             (data, err) = sec.data()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             pclntab = data[pclntab_sym.value..<epclntab_sym.value]
             pclntab_addr = (sec.section_header.virtual_address + pclntab_sym.value) as uint64
@@ -1561,19 +1561,19 @@ export function test_funcdata_placement(mutable t: &testing::T) {
         }
     }
     if pclntab.length() == 0 {
-        t.common.fatal("could not find pclntab section")
+        t.fatal("could not find pclntab section")
     }
     if moddata_addr == 0 {
-        t.common.fatalf("could not find %s symbol", MODDATA_SYM_NAME)
+        t.fatalf("could not find %s symbol", MODDATA_SYM_NAME)
     }
     if gofunc_addr == 0 {
-        t.common.fatalf("could not find %s symbol", GOFUNC_SYM_NAME)
+        t.fatalf("could not find %s symbol", GOFUNC_SYM_NAME)
     }
     if gofunc_addr < pclntab_addr or gofunc_addr >= pclntab_end {
-        t.common.fatalf("%s out of range: value %#x not between %#x and %#x", GOFUNC_SYM_NAME, gofunc_addr, pclntab_addr, pclntab_end)
+        t.fatalf("%s out of range: value %#x not between %#x and %#x", GOFUNC_SYM_NAME, gofunc_addr, pclntab_addr, pclntab_end)
     }
     if moddata_bytes.length() == 0 {
-        t.common.fatal("could not find module data")
+        t.fatal("could not find module data")
     }
     // What a slice looks like in the object file.
     struct ModdataSlice {
@@ -1619,7 +1619,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
     set_value_from_bytes(&moddata, moddata_bytes)
     let ftab_addr = (moddata.ftab.addr as uint64) - image_base
     if ftab_addr < pclntab_addr or ftab_addr >= pclntab_end {
-        t.common.fatalf("ftab address %#x not between %#x and %#x", ftab_addr, pclntab_addr, pclntab_end)
+        t.fatalf("ftab address %#x not between %#x and %#x", ftab_addr, pclntab_addr, pclntab_end)
     }
     // From runtime/symtab.go and the linker function writePCToFunc.
     struct Functab {
@@ -1650,7 +1650,7 @@ export function test_funcdata_placement(mutable t: &testing::T) {
     for (i, ftab_entry) in ftab {
         let func_addr = ftab_base + (ftab_entry.funcoff as uint64)
         if func_addr < pclntab_addr or func_addr >= pclntab_end {
-            t.common.errorf("ftab entry %d address %#x not between %#x and %#x", i, func_addr, pclntab_addr, pclntab_end)
+            t.errorf("ftab entry %d address %#x not between %#x and %#x", i, func_addr, pclntab_addr, pclntab_end)
             continue
         }
         let mutable fe = FuncEntry {}
@@ -1667,14 +1667,14 @@ export function test_funcdata_placement(mutable t: &testing::T) {
                 }
                 let funcdata_addr = gofunc_addr + (funcdata_val as uint64)
                 if funcdata_addr < pclntab_addr or funcdata_addr >= pclntab_end {
-                    t.common.errorf("ftab entry %d funcdata %d address %#x not between %#x and %#x", i, j, funcdata_addr, pclntab_addr, pclntab_end)
+                    t.errorf("ftab entry %d funcdata %d address %#x not between %#x and %#x", i, j, funcdata_addr, pclntab_addr, pclntab_end)
                 }
                 j += 1
             }
         }
     }
     if (moddata.findfunctab as uint64) - image_base < pclntab_addr or (moddata.findfunctab as uint64) - image_base >= pclntab_end {
-        t.common.errorf("findfunctab address %#x not between %#x and %#x", moddata.findfunctab, pclntab_addr, pclntab_end)
+        t.errorf("findfunctab address %#x not between %#x and %#x", moddata.findfunctab, pclntab_addr, pclntab_end)
     }
 }
 
@@ -1682,12 +1682,12 @@ export function test_funcdata_placement(mutable t: &testing::T) {
 export function test_moduledata_placement(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, trivial_src as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -1695,7 +1695,7 @@ export function test_moduledata_placement(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed; %v, output:\n%s", err, out)
+            t.fatalf("build failed; %v, output:\n%s", err, out)
         }
     }
     let (mutable ef, _) = elf::open(exe)
@@ -1703,7 +1703,7 @@ export function test_moduledata_placement(mutable t: &testing::T) {
     let (mutable pf, _) = pe::open(exe)
     let (mutable xf, _) = xcoff::open(exe)
     if ef == nil and mf == nil and pf == nil and xf == nil {
-        t.common.skip("unrecognized executable file format")
+        t.skip("unrecognized executable file format")
     }
     const MODDATA_SYM_NAME = "runtime.firstmoduledata"
     when {
@@ -1711,16 +1711,16 @@ export function test_moduledata_placement(mutable t: &testing::T) {
             defer ef.close()
             let (syms, err) = ef.symbols()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for sym in syms {
                 if sym.name == MODDATA_SYM_NAME {
                     let sec = ef.sections[sym.section]
                     if sec.section_header.name != ".go.module" {
-                        t.common.errorf("moduledata in section %s, not .go.module", sec.section_header.name)
+                        t.errorf("moduledata in section %s, not .go.module", sec.section_header.name)
                     }
                     if sym.value != sec.section_header.addr {
-                        t.common.errorf("moduledata address %#x != section start address %#x", sym.value, sec.section_header.addr)
+                        t.errorf("moduledata address %#x != section start address %#x", sym.value, sec.section_header.addr)
                     }
                     break
                 }
@@ -1731,14 +1731,14 @@ export function test_moduledata_placement(mutable t: &testing::T) {
             for sym in mf.symtab.syms {
                 if sym.name == MODDATA_SYM_NAME {
                     if sym.sect == 0 {
-                        t.common.error("moduledata not in a section")
+                        t.error("moduledata not in a section")
                     } else {
                         let sec = mf.sections[sym.sect - 1]
                         if sec.section_header.name != "__go_module" {
-                            t.common.errorf("moduledata in section %s, not __go.module", sec.section_header.name)
+                            t.errorf("moduledata in section %s, not __go.module", sec.section_header.name)
                         }
                         if sym.value != sec.section_header.addr {
-                            t.common.errorf("moduledata address %#x != section start address %#x", sym.value, sec.section_header.addr)
+                            t.errorf("moduledata address %#x != section start address %#x", sym.value, sec.section_header.addr)
                         }
                     }
                     break
@@ -1762,12 +1762,12 @@ const TYPE_SRC = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"unsafe\"\n)\n\ntype
 export function test_type_placement(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, TYPE_SRC as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -1775,7 +1775,7 @@ export function test_type_placement(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed; %v, output:\n%s", err, out)
+            t.fatalf("build failed; %v, output:\n%s", err, out)
         }
     }
     cmd = testenv::command(t, exe)
@@ -1786,14 +1786,14 @@ export function test_type_placement(mutable t: &testing::T) {
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatalf("running test program failed: %v, stdout:\n%s\nstderr:\n%s", err, &stdout, &stderr)
+            t.fatalf("running test program failed: %v, stdout:\n%s\nstderr:\n%s", err, &stdout, &stderr)
         }
     }
     let stderr_string = stderr.string()
     if stderr_string != "" {
-        t.common.fatalf("running test program printed to stderr:\n%s", stderr_string)
+        t.fatalf("running test program printed to stderr:\n%s", stderr_string)
     }
-    t.common.logf("\n%s", &stdout)
+    t.logf("\n%s", &stdout)
     let mutable global_exe_addr: uint64 = 0
     let mutable addrs: [uint64] = nil
     let mutable global_next = false
@@ -1801,7 +1801,7 @@ export function test_type_placement(mutable t: &testing::T) {
         if global_next {
             let (v, err) = strconv::parse_uint(s, 0, 64)
             if err != nil {
-                t.common.errorf("failed to parse test program output %s: %v", s, err)
+                t.errorf("failed to parse test program output %s: %v", s, err)
             }
             global_exe_addr = v
             global_next = false
@@ -1810,7 +1810,7 @@ export function test_type_placement(mutable t: &testing::T) {
         } else {
             let (addr, err) = strconv::parse_uint(s, 0, 64)
             if err != nil {
-                t.common.errorf("failed to parse test program output %q: %v", s, err)
+                t.errorf("failed to parse test program output %q: %v", s, err)
             }
             addrs = addrs.appending(addr)
         }
@@ -1820,7 +1820,7 @@ export function test_type_placement(mutable t: &testing::T) {
     let (mutable pf, _) = pe::open(exe)
     let (mutable xf, _) = xcoff::open(exe)
     if ef == nil and mf == nil and pf == nil and xf == nil {
-        t.common.skip("unrecognized executable file format")
+        t.skip("unrecognized executable file format")
     }
     const GLOBAL_NAME = "main.global"
     let mutable type_start: uint64 = 0
@@ -1838,7 +1838,7 @@ export function test_type_placement(mutable t: &testing::T) {
             }
             let (syms, err) = ef.symbols()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if type_start == 0 and type_end == 0 {
                 for sym in syms {
@@ -1903,13 +1903,13 @@ export function test_type_placement(mutable t: &testing::T) {
                 }
             }
             if type_sym == nil {
-                t.common.fatal("could not find symbol runtime.types")
+                t.fatal("could not find symbol runtime.types")
             }
             if e_type_sym == nil {
-                t.common.fatal("could not find symbol runtime.etypes")
+                t.fatal("could not find symbol runtime.etypes")
             }
             if type_sym.section_number != e_type_sym.section_number {
-                t.common.fatalf("runtime.types section %d != runtime.etypes section %d", type_sym.section_number, e_type_sym.section_number)
+                t.fatalf("runtime.types section %d != runtime.etypes section %d", type_sym.section_number, e_type_sym.section_number)
             }
             let sec = pf.sections[type_sym.section_number - 1]
             type_start = image_base + ((sec.section_header.virtual_address + type_sym.value) as uint64)
@@ -1934,13 +1934,13 @@ export function test_type_placement(mutable t: &testing::T) {
                 }
             }
             if type_sym == nil {
-                t.common.fatal("could not find symbol runtime.types")
+                t.fatal("could not find symbol runtime.types")
             }
             if e_type_sym == nil {
-                t.common.fatal("could not find symbol runtime.etypes")
+                t.fatal("could not find symbol runtime.etypes")
             }
             if type_sym.section_number != e_type_sym.section_number {
-                t.common.fatalf("runtime.types section %d != runtime.etypes section %d", type_sym.section_number, e_type_sym.section_number)
+                t.fatalf("runtime.types section %d != runtime.etypes section %d", type_sym.section_number, e_type_sym.section_number)
             }
             let sec = xf.sections[type_sym.section_number - 1]
             type_start = (sec.section_header.virtual_address + type_sym.value) as uint64
@@ -1948,18 +1948,18 @@ export function test_type_placement(mutable t: &testing::T) {
         }
     }
     if type_start == 0 or type_end == 0 {
-        t.common.fatalf("failed to find type descriptor addresses; found %#x to %#x", type_start, type_end)
+        t.fatalf("failed to find type descriptor addresses; found %#x to %#x", type_start, type_end)
     }
-    t.common.logf("type start: %#x type end: %#x", type_start, type_end)
+    t.logf("type start: %#x type end: %#x", type_start, type_end)
     let mutable offset = global_exe_addr - global_obj_addr
-    t.common.logf("execution offset: %#x", offset)
+    t.logf("execution offset: %#x", offset)
     if runtime::GOOS == "aix" {
         offset = 0
     }
     for addr in addrs {
         addr -= offset
         if addr < type_start or addr >= type_end {
-            t.common.errorf("type descriptor address %#x out of range: not between %#x and %#x", addr, type_start, type_end)
+            t.errorf("type descriptor address %#x out of range: not between %#x and %#x", addr, type_start, type_end)
         }
     }
 }

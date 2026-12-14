@@ -15,7 +15,7 @@ export function test_error(mutable t: &testing::T) {
     {
         let got = err.msg()
         if got != want {
-            t.common.errorf("empty error: got %q, want %q", got, want)
+            t.errorf("empty error: got %q, want %q", got, want)
         }
     }
     want = "foo 42"
@@ -23,7 +23,7 @@ export function test_error(mutable t: &testing::T) {
     {
         let got = err.msg()
         if got != want {
-            t.common.errorf("simple error: got %q, want %q", got, want)
+            t.errorf("simple error: got %q, want %q", got, want)
         }
     }
     want = "foo 42\n\tbar 43"
@@ -31,7 +31,7 @@ export function test_error(mutable t: &testing::T) {
     {
         let got = err.msg()
         if got != want {
-            t.common.errorf("simple error: got %q, want %q", got, want)
+            t.errorf("simple error: got %q, want %q", got, want)
         }
     }
 }
@@ -46,7 +46,7 @@ export function test_strip_annotations(mutable t: &testing::T) {
     ] {
         let got = strip_annotations(test.in)
         if got != test.want {
-            t.common.errorf("%q: got %q; want %q", test.in, got, test.want)
+            t.errorf("%q: got %q; want %q", test.in, got, test.want)
         }
     }
 }

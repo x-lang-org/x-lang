@@ -439,6 +439,7 @@ export function pull2<K, V>(seq: Seq2<K, V>) -> (() -> (K, V, boolean), () -> un
     return (next, stop)
 }
 
+//go:linkname goexit_panic_value iter.goexitPanicValue
 // goexit_panic_value is a sentinel value indicating that an iterator
 // exited via runtime.Goexit.
 let goexit_panic_value: any = &integer::zero()

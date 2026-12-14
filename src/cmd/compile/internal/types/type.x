@@ -9,7 +9,6 @@ import cmd.compile.internal.base
 import cmd.internal.objabi
 import cmd.internal.src
 import fmt
-import go.constant
 import internal.types.errors
 import sync
 
@@ -130,25 +129,25 @@ export const CBOTH: ChanDir = CRECV | CSEND
 // - Types`TINTER` is the canonical "interface{}" type.
 // - Types`TNIL` represents the predeclared "nil" value's type.
 // - Types`TUNSAFEPTR` is package unsafe's Pointer type.
-export let mutable types: [&Type; 37] = ([&Type; 37])::zero()
+export let mutable types: [&Type; NTYPE]
 
 // Predeclared alias types. These are actually created as distinct
 // defined types for better error messages, but are then specially
 // treated as identical to their respective underlying types.
-export let mutable any_type: &Type = nil
+export let mutable any_type: &Type
 
-export let mutable byte_type: &Type = nil
+export let mutable byte_type: &Type
 
-export let mutable rune_type: &Type = nil
+export let mutable rune_type: &Type
 
 // Predeclared error interface type.
-export let mutable error_type: &Type = nil
+export let mutable error_type: &Type
 
 // Predeclared X Error interface type.
-export let mutable x_error_type: &Type = nil
+export let mutable x_error_type: &Type
 
 // Predeclared comparable interface type.
-export let mutable comparable_type: &Type = nil
+export let mutable comparable_type: &Type
 
 // Types to represent untyped string and boolean constants.
 export let untyped_string = new_type(TSTRING)
@@ -166,10 +165,10 @@ export let untyped_complex = new_type(TIDEAL)
 
 // untyped_types maps from a constant.Kind to its untyped Type
 // representation.
-export let untyped_types: [&Type; 6] = [nil, untyped_bool, untyped_string, untyped_int, untyped_float, untyped_complex]
+export let untyped_types = ([&Type; 6]) { nil, untyped_bool, untyped_string, untyped_int, untyped_float, untyped_complex }
 
 // default_kinds maps from a constant.Kind to its default Kind.
-export let default_kinds: [Kind; 6] = [0, TBOOL, TSTRING, TINT, TFLOAT64, TCOMPLEX128]
+export let default_kinds = ([Kind; 6]) { 0, TBOOL, TSTRING, TINT, TFLOAT64, TCOMPLEX128 }
 
 // A Type represents a Go type.
 // There may be multiple unnamed types with identical structure. However, there must
@@ -1381,7 +1380,7 @@ export function (t: &Type).is_boolean() -> boolean {
     return t.kind_field == TBOOL
 }
 
-let unsigned_e_type: [Kind; 12] = [0, TUINT8, TUINT8, TUINT16, TUINT16, TUINT32, TUINT32, TUINT64, TUINT64, TUINT, TUINT, TUINTPTR]
+let unsigned_e_type = ([Kind; 12]) { 0, TUINT8, TUINT8, TUINT16, TUINT16, TUINT32, TUINT32, TUINT64, TUINT64, TUINT, TUINT, TUINTPTR }
 
 // Type.to_unsigned returns the unsigned equivalent of integer type t.
 export function (mutable t: &Type).to_unsigned() -> &Type {
@@ -1690,7 +1689,7 @@ export function (t: &Type).has_pointers() -> boolean {
     return ptr_data_size(t) > 0
 }
 
-let mutable recv_type: &Type = nil
+let mutable recv_type: &Type
 
 // fake_recv_type returns the singleton type used for interface method receivers.
 export function fake_recv_type() -> &Type {
@@ -1751,7 +1750,7 @@ export function new_named(obj: Object) -> &Type {
         t.set_is_shape(true)
         t.set_has_shape(true)
     }
-    if sym.pkg.path == "internal/runtime/sys" and sym.name == "nih" {
+    if sym.pkg.path == "internal/runtime/sys" and (sym.name == "nih" or sym.name == "Nih") {
         t.set_not_in_heap(true)
     }
     return t
@@ -1873,15 +1872,15 @@ export function new_struct(fields: [&Field]) -> &Type {
     return t
 }
 
-export let mutable is_int: [boolean; 37] = ([boolean; 37])::zero()
+export let mutable is_int: [boolean; NTYPE]
 
-export let mutable is_float: [boolean; 37] = ([boolean; 37])::zero()
+export let mutable is_float: [boolean; NTYPE]
 
-export let mutable is_complex: [boolean; 37] = ([boolean; 37])::zero()
+export let mutable is_complex: [boolean; NTYPE]
 
-export let mutable is_simple: [boolean; 37] = ([boolean; 37])::zero()
+export let mutable is_simple: [boolean; NTYPE]
 
-export let mutable is_ordered: [boolean; 37] = ([boolean; 37])::zero()
+export let mutable is_ordered: [boolean; NTYPE]
 
 // is_reflexive reports whether t has a reflexive equality operator.
 // That is, if x==x for all x of type t.
@@ -2042,11 +2041,11 @@ export function type_sym_name(mutable t: &Type) -> string {
     return name
 }
 
-let mutable typepkgmu = sync::Mutex {}
+let mutable typepkgmu: sync::Mutex
 
 let mutable typepkg = new_pkg("type", "type")
 
-export let mutable sim_type: [Kind; 37] = ([Kind; 37])::zero()
+export let mutable sim_type: [Kind; NTYPE]
 
 // Fake package for shape types (see typecheck.Shapify()).
 export let shape_pkg = new_pkg("go.shape", "go.shape")

@@ -8,12 +8,9 @@ module runtime
 import internal.runtime.syscall.linux
 import unsafe
 
-struct RiscvHWProbePairs {
-    key: int64,
-    value: uint64,
-}
+alias RiscvHWProbePairs = struct { key: int64, value: uint64 }
 
-//go:linkname internal_cpu_riscvHWProbe internal/cpu.riscvHWProbe
+//go:linkname internal_cpu_riscv_hw_probe internal/cpu.riscvHWProbe
 function internal_cpu_riscv_hw_probe(mutable pairs: [RiscvHWProbePairs], flags: uint) -> boolean {
     // SYS_RISCV_HWPROBE is copied from golang.org/x/sys/unix/zsysnum_linux_riscv64.go.
     const SYS_RISCV_HWPROBE: uintptr = 258

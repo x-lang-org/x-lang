@@ -44,17 +44,17 @@ export function test_parse_pkcs1_private_key(mutable t: &testing::T) {
     let (block, _) = pem::decode(pem_private_key as [byte])
     let (mutable priv, mutable err) = parse_pkcs1_private_key(block.bytes)
     if err != nil {
-        t.common.errorf("Failed to parse private key: %s", err)
+        t.errorf("Failed to parse private key: %s", err)
         return
     }
     if priv.public_key.n.cmp(rsa_private_key.public_key.n) != 0 or priv.public_key.e != rsa_private_key.public_key.e or priv.d.cmp(rsa_private_key.d) != 0 or priv.primes[0].cmp(rsa_private_key.primes[0]) != 0 or priv.primes[1].cmp(rsa_private_key.primes[1]) != 0 {
-        t.common.errorf("got:%+v want:%+v", priv, rsa_private_key)
+        t.errorf("got:%+v want:%+v", priv, rsa_private_key)
     }
     let data = "0\x16\x02\x00\x02\x02\u007f\x00\x02\x0200\x02\x0200\x02\x02\x00\x01\x02\x02\u007f\x00" as [byte]
     {
         let (_, err) = parse_pkcs1_private_key(data)
         if err == nil {
-            t.common.errorf("parsing invalid private key did not result in an error")
+            t.errorf("parsing invalid private key did not result in an error")
         }
     }
     let (b, _) = asn1::marshal(struct { export version: integer, export n: &big::Int, export e: integer, export d: &big::Int, export p: &big::Int, export q: &big::Int } {
@@ -67,13 +67,13 @@ export function test_parse_pkcs1_private_key(mutable t: &testing::T) {
     let mutable p2: &rsa::PrivateKey = nil
     (p2, err) = parse_pkcs1_private_key(b)
     if err != nil {
-        t.common.fatalf("parsing partial private key resulted in an error: %v", err)
+        t.fatalf("parsing partial private key resulted in an error: %v", err)
     }
     if not p2.equal(priv) {
-        t.common.errorf("partial private key did not match original key")
+        t.errorf("partial private key did not match original key")
     }
     if p2.precomputed.dp == nil or p2.precomputed.dq == nil or p2.precomputed.qinv == nil {
-        t.common.errorf("precomputed values not recomputed")
+        t.errorf("precomputed values not recomputed")
     }
 }
 
@@ -83,18 +83,18 @@ export function test_pkcs1_mismatch_public_key_format(mutable t: &testing::T) {
     let (der_bytes, _) = hex::decode_string(PKIX_PUBLIC_KEY)
     let (_, err) = parse_pkcs1_public_key(der_bytes)
     if not strings::contains(err.error(), ERROR_CONTAINS) {
-        t.common.errorf("expected error containing %q, got %s", ERROR_CONTAINS, err)
+        t.errorf("expected error containing %q, got %s", ERROR_CONTAINS, err)
     }
 }
 
 export function test_marshal_invalid_public_key(mutable t: &testing::T) {
     let (_, mutable err) = marshal_pkix_public_key(&ecdsa::PublicKey {})
     if err == nil {
-        t.common.errorf("expected error, got MarshalPKIXPublicKey success")
+        t.errorf("expected error, got MarshalPKIXPublicKey success")
     }
     (_, err) = marshal_pkix_public_key(&ecdsa::PublicKey { curve: elliptic::p256(), x: big::new_int(1), y: big::new_int(2) })
     if err == nil {
-        t.common.errorf("expected error, got MarshalPKIXPublicKey success")
+        t.errorf("expected error, got MarshalPKIXPublicKey success")
     }
 }
 
@@ -104,16 +104,16 @@ function test_parse_pkix_public_key_inner(mutable t: &testing::T, pem_bytes: str
     let mutable err: Error = nil
     (pub, err) = parse_pkix_public_key(block.bytes)
     if err != nil {
-        t.common.fatalf("Failed to parse public key: %s", err)
+        t.fatalf("Failed to parse public key: %s", err)
     }
     let mutable pub_bytes2: [byte] = nil
     (pub_bytes2, err) = marshal_pkix_public_key(pub)
     if err != nil {
-        t.common.errorf("Failed to marshal public key for the second time: %s", err)
+        t.errorf("Failed to marshal public key for the second time: %s", err)
         return pub
     }
     if not bytes::equal(pub_bytes2, block.bytes) {
-        t.common.errorf("Reserialization of public key didn't match. got %x, want %x", pub_bytes2, block.bytes)
+        t.errorf("Reserialization of public key didn't match. got %x, want %x", pub_bytes2, block.bytes)
     }
     return pub
 }
@@ -123,21 +123,21 @@ export function test_parse_pkix_public_key(mutable t: &testing::T) {
         let pub = test_parse_pkix_public_key_inner(t, pem_public_key)
         let (_, ok) = try_as<&rsa::PublicKey>(pub)
         if not ok {
-            t.common.errorf("Value returned from ParsePKIXPublicKey was not an RSA public key")
+            t.errorf("Value returned from ParsePKIXPublicKey was not an RSA public key")
         }
     })
     t.run("Ed25519", function(mutable t: &testing::T) {
         let pub = test_parse_pkix_public_key_inner(t, pem_ed25519_key)
         let (_, ok) = try_as<ed25519::PublicKey>(pub)
         if not ok {
-            t.common.errorf("Value returned from ParsePKIXPublicKey was not an Ed25519 public key")
+            t.errorf("Value returned from ParsePKIXPublicKey was not an Ed25519 public key")
         }
     })
     t.run("X25519", function(mutable t: &testing::T) {
         let pub = test_parse_pkix_public_key_inner(t, pem_x25519_key)
         let (mutable k, ok) = try_as<&ecdh::PublicKey>(pub)
         if not ok or k.curve() != ecdh::x25519() {
-            t.common.errorf("Value returned from ParsePKIXPublicKey was not an X25519 public key")
+            t.errorf("Value returned from ParsePKIXPublicKey was not an X25519 public key")
         }
     })
 }
@@ -158,11 +158,11 @@ export function test_pkix_mismatch_public_key_format(mutable t: &testing::T) {
     let (der_bytes, _) = hex::decode_string(PKCS1_PUBLIC_KEY)
     let (_, err) = parse_pkix_public_key(der_bytes)
     if not strings::contains(err.error(), ERROR_CONTAINS) {
-        t.common.errorf("expected error containing %q, got %s", ERROR_CONTAINS, err)
+        t.errorf("expected error containing %q, got %s", ERROR_CONTAINS, err)
     }
 }
 
-let mutable test_private_key: &rsa::PrivateKey = nil
+let mutable test_private_key: &rsa::PrivateKey
 
 function init() {
     let (block, _) = pem::decode(pem_private_key as [byte])
@@ -200,14 +200,14 @@ export function test_marshal_rsa_private_key(mutable t: &testing::T) {
     let der_bytes = marshal_pkcs1_private_key(priv)
     let (priv2, err) = parse_pkcs1_private_key(der_bytes)
     if err != nil {
-        t.common.errorf("error parsing serialized key: %s", err)
+        t.errorf("error parsing serialized key: %s", err)
         return
     }
     if priv.public_key.n.cmp(priv2.public_key.n) != 0 or priv.public_key.e != priv2.public_key.e or priv.d.cmp(priv2.d) != 0 or priv2.primes.length() != 3 or priv.primes[0].cmp(priv2.primes[0]) != 0 or priv.primes[1].cmp(priv2.primes[1]) != 0 or priv.primes[2].cmp(priv2.primes[2]) != 0 {
-        t.common.errorf("wrong priv:\ngot  %+v\nwant %+v", priv2, priv)
+        t.errorf("wrong priv:\ngot  %+v\nwant %+v", priv2, priv)
     }
     if priv.precomputed.dp == nil {
-        t.common.fatalf("Precomputed.Dp is nil")
+        t.fatalf("Precomputed.Dp is nil")
     }
 }
 
@@ -218,15 +218,15 @@ export function test_marshal_rsa_private_key_invalid(mutable t: &testing::T) {
     broken.precomputed.dp = (&big::Int {}).set_uint64(42)
     let (mutable parsed, mutable err) = parse_pkcs1_private_key(marshal_pkcs1_private_key(&broken))
     if err == nil {
-        t.common.errorf("expected error, got success")
+        t.errorf("expected error, got success")
     }
     t.setenv("GODEBUG", "x509rsacrt=0")
     (parsed, err) = parse_pkcs1_private_key(marshal_pkcs1_private_key(&broken))
     if err != nil {
-        t.common.fatalf("expected success, got error: %v", err)
+        t.fatalf("expected success, got error: %v", err)
     }
     if parsed.precomputed.dp.cmp(test_rsa2048.precomputed.dp) != 0 {
-        t.common.errorf("Dp recomputation failed: got %v, want %v", parsed.precomputed.dp, test_rsa2048.precomputed.dp)
+        t.errorf("Dp recomputation failed: got %v, want %v", parsed.precomputed.dp, test_rsa2048.precomputed.dp)
     }
 }
 
@@ -235,26 +235,26 @@ export function test_marshal_rsa_public_key(mutable t: &testing::T) {
     let der_bytes = marshal_pkcs1_public_key(pub)
     let (pub2, mutable err) = parse_pkcs1_public_key(der_bytes)
     if err != nil {
-        t.common.errorf("ParsePKCS1PublicKey: %s", err)
+        t.errorf("ParsePKCS1PublicKey: %s", err)
     }
     if pub.n.cmp(pub2.n) != 0 or pub.e != pub2.e {
-        t.common.errorf("ParsePKCS1PublicKey = %+v, want %+v", pub, pub2)
+        t.errorf("ParsePKCS1PublicKey = %+v, want %+v", pub, pub2)
     }
     let mutable der_bytes2: [byte] = nil
     (der_bytes2, err) = asn1::marshal(*pub)
     if err != nil {
-        t.common.errorf("Marshal(rsa.PublicKey): %v", err)
+        t.errorf("Marshal(rsa.PublicKey): %v", err)
     } else if not bytes::equal(der_bytes, der_bytes2) {
-        t.common.errorf("Marshal(rsa.PublicKey) = %x, want %x", der_bytes2, der_bytes)
+        t.errorf("Marshal(rsa.PublicKey) = %x, want %x", der_bytes2, der_bytes)
     }
     let pub3 = &rsa::PublicKey {}
     let mutable rest: [byte] = nil
     (rest, err) = asn1::unmarshal(der_bytes, pub3)
     if err != nil {
-        t.common.errorf("Unmarshal(rsa.PublicKey): %v", err)
+        t.errorf("Unmarshal(rsa.PublicKey): %v", err)
     }
     if rest.length() != 0 or pub.n.cmp(pub3.n) != 0 or pub.e != pub3.e {
-        t.common.errorf("Unmarshal(rsa.PublicKey) = %+v, %q want %+v, %q", pub, rest, pub2, nil as [byte])
+        t.errorf("Unmarshal(rsa.PublicKey) = %+v, %q want %+v, %q", pub, rest, pub2, nil as [byte])
     }
     let public_keys: [struct { der_bytes: [byte], expected_err_substr: string }] = [
         struct { der_bytes: [byte], expected_err_substr: string } { der_bytes: [0x30, 6, 0x02, 1, 17, 0x02, 1, 3] },
@@ -269,18 +269,18 @@ export function test_marshal_rsa_public_key(mutable t: &testing::T) {
         let (pub, err) = parse_pkcs1_public_key(test.der_bytes)
         if should_fail {
             if err == nil {
-                t.common.errorf("#%d: unexpected success, got %#v", i, pub)
+                t.errorf("#%d: unexpected success, got %#v", i, pub)
             } else if not strings::contains(err.error(), test.expected_err_substr) {
-                t.common.errorf("#%d: expected error containing %q, got %s", i, test.expected_err_substr, err)
+                t.errorf("#%d: expected error containing %q, got %s", i, test.expected_err_substr, err)
             }
         } else {
             if err != nil {
-                t.common.errorf("#%d: unexpected failure: %s", i, err)
+                t.errorf("#%d: unexpected failure: %s", i, err)
                 continue
             }
             let reserialized = marshal_pkcs1_public_key(pub)
             if not bytes::equal(reserialized, test.der_bytes) {
-                t.common.errorf("#%d: failed to reserialize: got %x, expected %x", i, reserialized, test.der_bytes)
+                t.errorf("#%d: failed to reserialize: got %x, expected %x", i, reserialized, test.der_bytes)
             }
         }
     }
@@ -338,7 +338,7 @@ export function test_match_hostnames(mutable t: &testing::T) {
         let mutable c = &Certificate { dns_names: [test.pattern] }
         let r = c.verify_hostname(test.host) == nil
         if r != test.ok {
-            t.common.errorf("#%d mismatch got: %t want: %t when matching '%s' against '%s'", i, r, test.ok, test.host, test.pattern)
+            t.errorf("#%d mismatch got: %t want: %t when matching '%s' against '%s'", i, r, test.ok, test.host, test.pattern)
         }
     }
 }
@@ -347,25 +347,25 @@ export function test_match_ip(mutable t: &testing::T) {
     let mutable c = &Certificate { dns_names: ["*.foo.bar.baz"], subject: pkix::Name { common_name: "*.foo.bar.baz" } }
     let mutable err = c.verify_hostname("quux.foo.bar.baz")
     if err != nil {
-        t.common.fatalf("VerifyHostname(quux.foo.bar.baz): %v", err)
+        t.fatalf("VerifyHostname(quux.foo.bar.baz): %v", err)
     }
     c = &Certificate { dns_names: ["*.2.3.4"], subject: pkix::Name { common_name: "*.2.3.4" } }
     err = c.verify_hostname("1.2.3.4")
     if err == nil {
-        t.common.fatalf("VerifyHostname(1.2.3.4) should have failed, did not")
+        t.fatalf("VerifyHostname(1.2.3.4) should have failed, did not")
     }
     c = &Certificate { ip_addresses: [net::parse_ip("127.0.0.1"), net::parse_ip("::1")] }
     err = c.verify_hostname("127.0.0.1")
     if err != nil {
-        t.common.fatalf("VerifyHostname(127.0.0.1): %v", err)
+        t.fatalf("VerifyHostname(127.0.0.1): %v", err)
     }
     err = c.verify_hostname("::1")
     if err != nil {
-        t.common.fatalf("VerifyHostname(::1): %v", err)
+        t.fatalf("VerifyHostname(::1): %v", err)
     }
     err = c.verify_hostname("[::1]")
     if err != nil {
-        t.common.fatalf("VerifyHostname([::1]): %v", err)
+        t.fatalf("VerifyHostname([::1]): %v", err)
     }
 }
 
@@ -373,27 +373,27 @@ export function test_certificate_parse(mutable t: &testing::T) {
     let (s, _) = base64::std_encoding.decode_string(cert_bytes)
     let (mutable certs, mutable err) = parse_certificates(s)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if certs.length() != 2 {
-        t.common.errorf("Wrong number of certs: got %d want 2", certs.length())
+        t.errorf("Wrong number of certs: got %d want 2", certs.length())
         return
     }
     err = certs[0].check_signature_from(certs[1])
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     {
         let err = certs[0].verify_hostname("mail.google.com")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     const EXPECTED_EXTENSIONS = 10
     {
         let n = certs[0].extensions.length()
         if n != EXPECTED_EXTENSIONS {
-            t.common.errorf("want %d extensions, got %d", EXPECTED_EXTENSIONS, n)
+            t.errorf("want %d extensions, got %d", EXPECTED_EXTENSIONS, n)
         }
     }
 }
@@ -403,37 +403,37 @@ export function test_certificate_equal_on_nil(mutable t: &testing::T) {
     let mutable c_nil1: &Certificate = nil
     let mutable c_nil2: &Certificate = nil
     if not c_nil1.equal(c_nil2) {
-        t.common.error("Nil certificates: cNil1 is not equal to cNil2")
+        t.error("Nil certificates: cNil1 is not equal to cNil2")
     }
     if not c_nil2.equal(c_nil1) {
-        t.common.error("Nil certificates: cNil2 is not equal to cNil1")
+        t.error("Nil certificates: cNil2 is not equal to cNil1")
     }
     if c_nil1.equal(c_non_nil) {
-        t.common.error("Unexpectedly cNil1 is equal to cNonNil")
+        t.error("Unexpectedly cNil1 is equal to cNonNil")
     }
     if c_non_nil.equal(c_nil1) {
-        t.common.error("Unexpectedly cNonNil is equal to cNil1")
+        t.error("Unexpectedly cNonNil is equal to cNil1")
     }
 }
 
 export function test_mismatched_signature_algorithm(mutable t: &testing::T) {
     let (der, _) = pem::decode(rsa_pss_self_signed_pem as [byte])
     if der == nil {
-        t.common.fatal("Failed to find PEM block")
+        t.fatal("Failed to find PEM block")
     }
     let (mutable cert, mutable err) = parse_certificate(der.bytes)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = cert.check_signature(ECDSA_WITH_SHA256, nil, nil)
         if err == nil {
-            t.common.fatal("CheckSignature unexpectedly return no error")
+            t.fatal("CheckSignature unexpectedly return no error")
         }
     }
     const EXPECTED_SUBSTRING = " but have public key of type "
     if not strings::contains(err.error(), EXPECTED_SUBSTRING) {
-        t.common.errorf("Expected error containing %q, but got %q", EXPECTED_SUBSTRING, err)
+        t.errorf("Expected error containing %q, but got %q", EXPECTED_SUBSTRING, err)
     }
 }
 
@@ -459,13 +459,13 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
     let random = rand::reader
     let (mutable ecdsa_priv, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate ECDSA key: %s", err)
+        t.fatalf("Failed to generate ECDSA key: %s", err)
     }
     let mutable ed25519_pub: ed25519::PublicKey = nil
     let mutable ed25519_priv: ed25519::PrivateKey = nil
     (ed25519_pub, ed25519_priv, err) = ed25519::generate_key(random)
     if err != nil {
-        t.common.fatalf("Failed to generate Ed25519 key: %s", err)
+        t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
     struct Test {
         name: string,
@@ -520,7 +520,7 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
     if fips140::version() != "v1.0.0" {
         let (mutable mldsa_priv, err) = mldsa::generate_key(mldsa::mldsa44())
         if err != nil {
-            t.common.fatalf("Failed to generate ML-DSA-44 key: %s", err)
+            t.fatalf("Failed to generate ML-DSA-44 key: %s", err)
         }
         tests = tests.appending(Test { name: "ML-DSA-44", pub: mldsa_priv.public_key(), priv: mldsa_priv, check_sig: true, sig_algo: MLDSA44 })
     }
@@ -566,52 +566,52 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
         }
         let (der_bytes, mutable err) = create_certificate(random, &template, &template, test.pub, test.priv)
         if err != nil {
-            t.common.errorf("%s: failed to create certificate: %s", test.name, err)
+            t.errorf("%s: failed to create certificate: %s", test.name, err)
             continue
         }
         let mutable cert: &Certificate = nil
         (cert, err) = parse_certificate(der_bytes)
         if err != nil {
-            t.common.errorf("%s: failed to parse certificate: %s", test.name, err)
+            t.errorf("%s: failed to parse certificate: %s", test.name, err)
             continue
         }
         if cert.policies.length() != 1 or not cert.policies[0].equal(template.policies[0]) {
-            t.common.errorf("%s: failed to parse policy identifiers: got:%#v want:%#v", test.name, cert.policy_identifiers, template.policies)
+            t.errorf("%s: failed to parse policy identifiers: got:%#v want:%#v", test.name, cert.policy_identifiers, template.policies)
         }
         if cert.permitted_dns_domains.length() != 2 or cert.permitted_dns_domains[0] != ".example.com" or cert.permitted_dns_domains[1] != "example.com" {
-            t.common.errorf("%s: failed to parse name constraints: %#v", test.name, cert.permitted_dns_domains)
+            t.errorf("%s: failed to parse name constraints: %#v", test.name, cert.permitted_dns_domains)
         }
         if cert.excluded_dns_domains.length() != 1 or cert.excluded_dns_domains[0] != "bar.example.com" {
-            t.common.errorf("%s: failed to parse name constraint exclusions: %#v", test.name, cert.excluded_dns_domains)
+            t.errorf("%s: failed to parse name constraint exclusions: %#v", test.name, cert.excluded_dns_domains)
         }
         if cert.permitted_ip_ranges.length() != 2 or cert.permitted_ip_ranges[0].string() != "192.168.0.0/16" or cert.permitted_ip_ranges[1].string() != "1.0.0.0/8" {
-            t.common.errorf("%s: failed to parse IP constraints: %#v", test.name, cert.permitted_ip_ranges)
+            t.errorf("%s: failed to parse IP constraints: %#v", test.name, cert.permitted_ip_ranges)
         }
         if cert.excluded_ip_ranges.length() != 1 or cert.excluded_ip_ranges[0].string() != "2001:db8::/48" {
-            t.common.errorf("%s: failed to parse IP constraint exclusions: %#v", test.name, cert.excluded_ip_ranges)
+            t.errorf("%s: failed to parse IP constraint exclusions: %#v", test.name, cert.excluded_ip_ranges)
         }
         if cert.permitted_email_addresses.length() != 1 or cert.permitted_email_addresses[0] != "foo@example.com" {
-            t.common.errorf("%s: failed to parse permitted email addresses: %#v", test.name, cert.permitted_email_addresses)
+            t.errorf("%s: failed to parse permitted email addresses: %#v", test.name, cert.permitted_email_addresses)
         }
         if cert.excluded_email_addresses.length() != 2 or cert.excluded_email_addresses[0] != ".example.com" or cert.excluded_email_addresses[1] != "example.com" {
-            t.common.errorf("%s: failed to parse excluded email addresses: %#v", test.name, cert.excluded_email_addresses)
+            t.errorf("%s: failed to parse excluded email addresses: %#v", test.name, cert.excluded_email_addresses)
         }
         if cert.permitted_uri_domains.length() != 2 or cert.permitted_uri_domains[0] != ".bar.com" or cert.permitted_uri_domains[1] != "bar.com" {
-            t.common.errorf("%s: failed to parse permitted URIs: %#v", test.name, cert.permitted_uri_domains)
+            t.errorf("%s: failed to parse permitted URIs: %#v", test.name, cert.permitted_uri_domains)
         }
         if cert.excluded_uri_domains.length() != 2 or cert.excluded_uri_domains[0] != ".bar2.com" or cert.excluded_uri_domains[1] != "bar2.com" {
-            t.common.errorf("%s: failed to parse excluded URIs: %#v", test.name, cert.excluded_uri_domains)
+            t.errorf("%s: failed to parse excluded URIs: %#v", test.name, cert.excluded_uri_domains)
         }
         if cert.subject.common_name != common_name {
-            t.common.errorf("%s: subject wasn't correctly copied from the template. Got %s, want %s", test.name, cert.subject.common_name, common_name)
+            t.errorf("%s: subject wasn't correctly copied from the template. Got %s, want %s", test.name, cert.subject.common_name, common_name)
         }
         if cert.subject.country.length() != 1 or cert.subject.country[0] != "NL" {
-            t.common.errorf("%s: ExtraNames didn't override Country", test.name)
+            t.errorf("%s: ExtraNames didn't override Country", test.name)
         }
         for ext in cert.extensions {
             if ext.id.equal(oid_extension_subject_alt_name) {
                 if ext.critical {
-                    t.common.fatal("SAN extension is marked critical")
+                    t.fatal("SAN extension is marked critical")
                 }
             }
         }
@@ -623,51 +623,51 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
             }
         }
         if not found {
-            t.common.errorf("%s: Names didn't contain oid 2.5.4.42 from ExtraNames", test.name)
+            t.errorf("%s: Names didn't contain oid 2.5.4.42 from ExtraNames", test.name)
         }
         if cert.issuer.common_name != common_name {
-            t.common.errorf("%s: issuer wasn't correctly copied from the template. Got %s, want %s", test.name, cert.issuer.common_name, common_name)
+            t.errorf("%s: issuer wasn't correctly copied from the template. Got %s, want %s", test.name, cert.issuer.common_name, common_name)
         }
         if cert.signature_algorithm != test.sig_algo {
-            t.common.errorf("%s: SignatureAlgorithm wasn't copied from template. Got %v, want %v", test.name, cert.signature_algorithm, test.sig_algo)
+            t.errorf("%s: SignatureAlgorithm wasn't copied from template. Got %v, want %v", test.name, cert.signature_algorithm, test.sig_algo)
         }
         if not slices::equal(cert.ext_key_usage, test_ext_key_usage) {
-            t.common.errorf("%s: extkeyusage wasn't correctly copied from the template. Got %v, want %v", test.name, cert.ext_key_usage, test_ext_key_usage)
+            t.errorf("%s: extkeyusage wasn't correctly copied from the template. Got %v, want %v", test.name, cert.ext_key_usage, test_ext_key_usage)
         }
         if not slices::equal_func(cert.unknown_ext_key_usage, test_unknown_ext_key_usage, asn1::ObjectIdentifier::equal) {
-            t.common.errorf("%s: unknown extkeyusage wasn't correctly copied from the template. Got %v, want %v", test.name, cert.unknown_ext_key_usage, test_unknown_ext_key_usage)
+            t.errorf("%s: unknown extkeyusage wasn't correctly copied from the template. Got %v, want %v", test.name, cert.unknown_ext_key_usage, test_unknown_ext_key_usage)
         }
         if not slices::equal(cert.ocsp_server, template.ocsp_server) {
-            t.common.errorf("%s: OCSP servers differ from template. Got %v, want %v", test.name, cert.ocsp_server, template.ocsp_server)
+            t.errorf("%s: OCSP servers differ from template. Got %v, want %v", test.name, cert.ocsp_server, template.ocsp_server)
         }
         if not slices::equal(cert.issuing_certificate_url, template.issuing_certificate_url) {
-            t.common.errorf("%s: Issuing certificate URLs differ from template. Got %v, want %v", test.name, cert.issuing_certificate_url, template.issuing_certificate_url)
+            t.errorf("%s: Issuing certificate URLs differ from template. Got %v, want %v", test.name, cert.issuing_certificate_url, template.issuing_certificate_url)
         }
         if not slices::equal(cert.dns_names, template.dns_names) {
-            t.common.errorf("%s: SAN DNS names differ from template. Got %v, want %v", test.name, cert.dns_names, template.dns_names)
+            t.errorf("%s: SAN DNS names differ from template. Got %v, want %v", test.name, cert.dns_names, template.dns_names)
         }
         if not slices::equal(cert.email_addresses, template.email_addresses) {
-            t.common.errorf("%s: SAN emails differ from template. Got %v, want %v", test.name, cert.email_addresses, template.email_addresses)
+            t.errorf("%s: SAN emails differ from template. Got %v, want %v", test.name, cert.email_addresses, template.email_addresses)
         }
         if cert.ur_is.length() != 1 or cert.ur_is[0].string() != "https://foo.com/wibble#foo" {
-            t.common.errorf("%s: URIs differ from template. Got %v, want %v", test.name, cert.ur_is, template.ur_is)
+            t.errorf("%s: URIs differ from template. Got %v, want %v", test.name, cert.ur_is, template.ur_is)
         }
         if not slices::equal_func(cert.ip_addresses, template.ip_addresses, net::IP::equal) {
-            t.common.errorf("%s: SAN IPs differ from template. Got %v, want %v", test.name, cert.ip_addresses, template.ip_addresses)
+            t.errorf("%s: SAN IPs differ from template. Got %v, want %v", test.name, cert.ip_addresses, template.ip_addresses)
         }
         if not slices::equal(cert.crl_distribution_points, template.crl_distribution_points) {
-            t.common.errorf("%s: CRL distribution points differ from template. Got %v, want %v", test.name, cert.crl_distribution_points, template.crl_distribution_points)
+            t.errorf("%s: CRL distribution points differ from template. Got %v, want %v", test.name, cert.crl_distribution_points, template.crl_distribution_points)
         }
         if not bytes::equal(cert.subject_key_id, [4, 3, 2, 1]) {
-            t.common.errorf("%s: ExtraExtensions didn't override SubjectKeyId", test.name)
+            t.errorf("%s: ExtraExtensions didn't override SubjectKeyId", test.name)
         }
         if not bytes::contains(der_bytes, extra_extension_data) {
-            t.common.errorf("%s: didn't find extra extension in DER output", test.name)
+            t.errorf("%s: didn't find extra extension in DER output", test.name)
         }
         if test.check_sig {
             err = cert.check_signature_from(cert)
             if err != nil {
-                t.common.errorf("%s: signature verification failed: %s", test.name, err)
+                t.errorf("%s: signature verification failed: %s", test.name, err)
             }
         }
     }
@@ -692,31 +692,31 @@ export function test_ecdsa(mutable t: &testing::T) {
         let (pem_block, _) = pem::decode(test.pem_cert as [byte])
         let (mutable cert, mutable err) = parse_certificate(pem_block.bytes)
         if err != nil {
-            t.common.errorf("%d: failed to parse certificate: %s", i, err)
+            t.errorf("%d: failed to parse certificate: %s", i, err)
             continue
         }
         {
             let sa = cert.signature_algorithm
             if sa != test.sig_algo {
-                t.common.errorf("%d: signature algorithm is %v, want %v", i, sa, test.sig_algo)
+                t.errorf("%d: signature algorithm is %v, want %v", i, sa, test.sig_algo)
             }
         }
         {
             let (parsed_key, ok) = try_as<&ecdsa::PublicKey>(cert.public_key)
             if not ok {
-                t.common.errorf("%d: wanted an ECDSA public key but found: %#v", i, parsed_key)
+                t.errorf("%d: wanted an ECDSA public key but found: %#v", i, parsed_key)
             }
         }
         {
             let pka = cert.public_key_algorithm
             if pka != ECDSA {
-                t.common.errorf("%d: public key algorithm is %v, want ECDSA", i, pka)
+                t.errorf("%d: public key algorithm is %v, want ECDSA", i, pka)
             }
         }
         {
             err = cert.check_signature_from(cert)
             if err != nil {
-                t.common.errorf("%d: certificate verification failed: %s", i, err)
+                t.errorf("%d: certificate verification failed: %s", i, err)
             }
         }
     }
@@ -730,17 +730,17 @@ export function test_parse_certificate_with_dsa_public_key(mutable t: &testing::
     let (pem_block, _) = pem::decode(dsa_cert_pem as [byte])
     let (cert, err) = parse_certificate(pem_block.bytes)
     if err != nil {
-        t.common.fatalf("Failed to parse certificate: %s", err)
+        t.fatalf("Failed to parse certificate: %s", err)
     }
     if cert.public_key_algorithm != DSA {
-        t.common.errorf("Parsed key algorithm was not DSA")
+        t.errorf("Parsed key algorithm was not DSA")
     }
     let (parsed_key, ok) = try_as<&dsa::PublicKey>(cert.public_key)
     if not ok {
-        t.common.fatalf("Parsed key was not a DSA key: %s", err)
+        t.fatalf("Parsed key was not a DSA key: %s", err)
     }
     if expected_key.y.cmp(parsed_key.y) != 0 or expected_key.parameters.p.cmp(parsed_key.parameters.p) != 0 or expected_key.parameters.q.cmp(parsed_key.parameters.q) != 0 or expected_key.parameters.g.cmp(parsed_key.parameters.g) != 0 {
-        t.common.fatal("Parsed key differs from expected key")
+        t.fatal("Parsed key differs from expected key")
     }
 }
 
@@ -748,10 +748,10 @@ export function test_parse_certificate_with_dsa_signature_algorithm(mutable t: &
     let (pem_block, _) = pem::decode(dsa_cert_pem as [byte])
     let (cert, err) = parse_certificate(pem_block.bytes)
     if err != nil {
-        t.common.fatalf("Failed to parse certificate: %s", err)
+        t.fatalf("Failed to parse certificate: %s", err)
     }
     if cert.signature_algorithm != DSA_WITH_SHA1 {
-        t.common.errorf("Parsed signature algorithm was not DSAWithSHA1")
+        t.errorf("Parsed signature algorithm was not DSAWithSHA1")
     }
 }
 
@@ -759,12 +759,12 @@ export function test_verify_certificate_with_dsa_signature(mutable t: &testing::
     let (pem_block, _) = pem::decode(dsa_cert_pem as [byte])
     let (mutable cert, mutable err) = parse_certificate(pem_block.bytes)
     if err != nil {
-        t.common.fatalf("Failed to parse certificate: %s", err)
+        t.fatalf("Failed to parse certificate: %s", err)
     }
     {
         err = cert.check_signature_from(cert)
         if err == nil {
-            t.common.fatalf("Expected error verifying DSA certificate")
+            t.fatalf("Expected error verifying DSA certificate")
         }
     }
 }
@@ -781,18 +781,18 @@ export function test_rsapss_self_signed(mutable t: &testing::T) {
     for (i, pem_block) in [rsa_pss_self_signed_pem, rsa_pss_self_signed_open_ssl110_pem] {
         let (der, _) = pem::decode(pem_block as [byte])
         if der == nil {
-            t.common.errorf("#%d: failed to find PEM block", i)
+            t.errorf("#%d: failed to find PEM block", i)
             continue
         }
         let (mutable cert, mutable err) = parse_certificate(der.bytes)
         if err != nil {
-            t.common.errorf("#%d: failed to parse: %s", i, err)
+            t.errorf("#%d: failed to parse: %s", i, err)
             continue
         }
         {
             err = cert.check_signature_from(cert)
             if err != nil {
-                t.common.errorf("#%d: signature check failed: %s", i, err)
+                t.errorf("#%d: signature check failed: %s", i, err)
                 continue
             }
         }
@@ -804,26 +804,26 @@ const ED25519_CERTIFICATE = "\nCertificate:\n    Data:\n        Version: 3 (0x2)
 export function test_ed25519_self_signed(mutable t: &testing::T) {
     let (der, _) = pem::decode(ED25519_CERTIFICATE as [byte])
     if der == nil {
-        t.common.fatalf("Failed to find PEM block")
+        t.fatalf("Failed to find PEM block")
     }
     let (mutable cert, mutable err) = parse_certificate(der.bytes)
     if err != nil {
-        t.common.fatalf("Failed to parse: %s", err)
+        t.fatalf("Failed to parse: %s", err)
     }
     if cert.public_key_algorithm != ED25519 {
-        t.common.fatalf("Parsed key algorithm was not Ed25519")
+        t.fatalf("Parsed key algorithm was not Ed25519")
     }
     let (parsed_key, ok) = try_as<ed25519::PublicKey>(cert.public_key)
     if not ok {
-        t.common.fatalf("Parsed key was not an Ed25519 key: %s", err)
+        t.fatalf("Parsed key was not an Ed25519 key: %s", err)
     }
     if parsed_key.length() != ed25519::PUBLIC_KEY_SIZE {
-        t.common.fatalf("Invalid Ed25519 key")
+        t.fatalf("Invalid Ed25519 key")
     }
     {
         err = cert.check_signature_from(cert)
         if err != nil {
-            t.common.fatalf("Signature check failed: %s", err)
+            t.fatalf("Signature check failed: %s", err)
         }
     }
 }
@@ -853,17 +853,17 @@ export function test_crl_creation(mutable t: &testing::T) {
     for test in tests {
         let (crl_bytes, mutable err) = test.cert.create_crl(rand::reader, test.priv, revoked_certs, now, expiry)
         if err != nil {
-            t.common.errorf("%s: error creating CRL: %s", test.name, err)
+            t.errorf("%s: error creating CRL: %s", test.name, err)
             continue
         }
         let mutable parsed_crl: &pkix::CertificateList = nil
         (parsed_crl, err) = parse_dercrl(crl_bytes)
         if err != nil {
-            t.common.errorf("%s: error reparsing CRL: %s", test.name, err)
+            t.errorf("%s: error reparsing CRL: %s", test.name, err)
             continue
         }
         if not reflect::deep_equal(parsed_crl.tbs_cert_list.revoked_certificates, expected_certs) {
-            t.common.errorf("%s: RevokedCertificates mismatch: got %v; want %v.", test.name, parsed_crl.tbs_cert_list.revoked_certificates, expected_certs)
+            t.errorf("%s: RevokedCertificates mismatch: got %v; want %v.", test.name, parsed_crl.tbs_cert_list.revoked_certificates, expected_certs)
         }
     }
 }
@@ -881,16 +881,16 @@ export function test_parse_dercrl(mutable t: &testing::T) {
     let der_bytes = from_base64(DER_CRL_BASE64)
     let (mutable cert_list, err) = parse_dercrl(der_bytes)
     if err != nil {
-        t.common.errorf("error parsing: %s", err)
+        t.errorf("error parsing: %s", err)
         return
     }
     let num_certs = cert_list.tbs_cert_list.revoked_certificates.length()
     let expected = 88
     if num_certs != expected {
-        t.common.errorf("bad number of revoked certificates. got: %d want: %d", num_certs, expected)
+        t.errorf("bad number of revoked certificates. got: %d want: %d", num_certs, expected)
     }
     if cert_list.has_expired(time::unix(1302517272, 0)) {
-        t.common.errorf("CRL has expired (but shouldn't have)")
+        t.errorf("CRL has expired (but shouldn't have)")
     }
 }
 
@@ -898,10 +898,10 @@ export function test_crl_without_expiry(mutable t: &testing::T) {
     let der_bytes = from_base64("MIHYMIGZMAkGByqGSM44BAMwEjEQMA4GA1UEAxMHQ2FybERTUxcNOTkwODI3MDcwMDAwWjBpMBMCAgDIFw05OTA4MjIwNzAwMDBaMBMCAgDJFw05OTA4MjIwNzAwMDBaMBMCAgDTFw05OTA4MjIwNzAwMDBaMBMCAgDSFw05OTA4MjIwNzAwMDBaMBMCAgDUFw05OTA4MjQwNzAwMDBaMAkGByqGSM44BAMDLwAwLAIUfmVSdjP+NHMX0feW+aDU2G1cfT0CFAJ6W7fVWxjBz4fvftok8yqDnDWh")
     let (cert_list, err) = parse_dercrl(der_bytes)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not cert_list.tbs_cert_list.next_update.is_zero() {
-        t.common.errorf("NextUpdate is not the zero value")
+        t.errorf("NextUpdate is not the zero value")
     }
 }
 
@@ -909,27 +909,27 @@ export function test_parse_pemcrl(mutable t: &testing::T) {
     let pem_bytes = from_base64(PEM_CRL_BASE64)
     let (mutable cert_list, err) = parse_crl(pem_bytes)
     if err != nil {
-        t.common.errorf("error parsing: %s", err)
+        t.errorf("error parsing: %s", err)
         return
     }
     let num_certs = cert_list.tbs_cert_list.revoked_certificates.length()
     let expected = 2
     if num_certs != expected {
-        t.common.errorf("bad number of revoked certificates. got: %d want: %d", num_certs, expected)
+        t.errorf("bad number of revoked certificates. got: %d want: %d", num_certs, expected)
     }
     if cert_list.has_expired(time::unix(1302517272, 0)) {
-        t.common.errorf("CRL has expired (but shouldn't have)")
+        t.errorf("CRL has expired (but shouldn't have)")
     }
 }
 
 export function test_imports(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     {
         let (out, err) = testenv::command(t, testenv::go_tool_path(t), "run", "x509_test_import.go").combined_output()
         if err != nil {
-            t.common.errorf("failed to run x509_test_import.go: %s\n%s", err, out)
+            t.errorf("failed to run x509_test_import.go: %s\n%s", err, out)
         }
     }
 }
@@ -942,22 +942,22 @@ export function test_create_certificate_request(mutable t: &testing::T) {
     let random = rand::reader
     let (ecdsa256_priv, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate ECDSA key: %s", err)
+        t.fatalf("Failed to generate ECDSA key: %s", err)
     }
     let mutable ecdsa384_priv: &ecdsa::PrivateKey = nil
     (ecdsa384_priv, err) = ecdsa::generate_key(elliptic::p384(), rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate ECDSA key: %s", err)
+        t.fatalf("Failed to generate ECDSA key: %s", err)
     }
     let mutable ecdsa521_priv: &ecdsa::PrivateKey = nil
     (ecdsa521_priv, err) = ecdsa::generate_key(elliptic::p521(), rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate ECDSA key: %s", err)
+        t.fatalf("Failed to generate ECDSA key: %s", err)
     }
     let mutable ed25519_priv: ed25519::PrivateKey = nil
     (_, ed25519_priv, err) = ed25519::generate_key(random)
     if err != nil {
-        t.common.fatalf("Failed to generate Ed25519 key: %s", err)
+        t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
     struct Test {
         name: string,
@@ -975,7 +975,7 @@ export function test_create_certificate_request(mutable t: &testing::T) {
     if fips140::version() != "v1.0.0" {
         let (mldsa_priv, err) = mldsa::generate_key(mldsa::mldsa44())
         if err != nil {
-            t.common.fatalf("Failed to generate ML-DSA-44 key: %s", err)
+            t.fatalf("Failed to generate ML-DSA-44 key: %s", err)
         }
         tests = tests.appending(Test { name: "ML-DSA-44", priv: mldsa_priv, sig_algo: MLDSA44 })
     }
@@ -989,44 +989,44 @@ export function test_create_certificate_request(mutable t: &testing::T) {
         }
         let (der_bytes, mutable err) = create_certificate_request(random, &template, test.priv)
         if err != nil {
-            t.common.errorf("%s: failed to create certificate request: %s", test.name, err)
+            t.errorf("%s: failed to create certificate request: %s", test.name, err)
             continue
         }
         let mutable out: &CertificateRequest = nil
         (out, err) = parse_certificate_request(der_bytes)
         if err != nil {
-            t.common.errorf("%s: failed to create certificate request: %s", test.name, err)
+            t.errorf("%s: failed to create certificate request: %s", test.name, err)
             continue
         }
         err = out.check_signature()
         if err != nil {
-            t.common.errorf("%s: failed to check certificate request signature: %s", test.name, err)
+            t.errorf("%s: failed to check certificate request signature: %s", test.name, err)
             continue
         }
         if out.subject.common_name != template.subject.common_name {
-            t.common.errorf("%s: output subject common name and template subject common name don't match", test.name)
+            t.errorf("%s: output subject common name and template subject common name don't match", test.name)
         } else if out.subject.organization.length() != template.subject.organization.length() {
-            t.common.errorf("%s: output subject organisation and template subject organisation don't match", test.name)
+            t.errorf("%s: output subject organisation and template subject organisation don't match", test.name)
         } else if out.dns_names.length() != template.dns_names.length() {
-            t.common.errorf("%s: output DNS names and template DNS names don't match", test.name)
+            t.errorf("%s: output DNS names and template DNS names don't match", test.name)
         } else if out.email_addresses.length() != template.email_addresses.length() {
-            t.common.errorf("%s: output email addresses and template email addresses don't match", test.name)
+            t.errorf("%s: output email addresses and template email addresses don't match", test.name)
         } else if out.ip_addresses.length() != template.ip_addresses.length() {
-            t.common.errorf("%s: output IP addresses and template IP addresses names don't match", test.name)
+            t.errorf("%s: output IP addresses and template IP addresses names don't match", test.name)
         }
     }
 }
 
 function marshal_and_parse_csr(mutable t: &testing::T, template: &CertificateRequest) -> &CertificateRequest {
-    t.common.helper()
+    t.helper()
     let (der_bytes, mutable err) = create_certificate_request(rand::reader, template, test_private_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable csr: &CertificateRequest = nil
     (csr, err) = parse_certificate_request(der_bytes)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return csr
 }
@@ -1034,36 +1034,36 @@ function marshal_and_parse_csr(mutable t: &testing::T, template: &CertificateReq
 export function test_certificate_request_overrides(mutable t: &testing::T) {
     let (san_contents, mutable err) = marshal_sa_ns(["foo.example.com"], nil, nil, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable template = CertificateRequest { subject: pkix::Name { common_name: "test.example.com", organization: ["Σ Acme Co"] }, dns_names: ["test.example.com"], extra_extensions: [pkix::Extension { id: oid_extension_subject_alt_name, value: san_contents, critical: true }] }
     let mutable csr = marshal_and_parse_csr(t, &template)
     if csr.dns_names.length() != 1 or csr.dns_names[0] != "foo.example.com" {
-        t.common.errorf("Extension did not override template. Got %v\n", csr.dns_names)
+        t.errorf("Extension did not override template. Got %v\n", csr.dns_names)
     }
     if csr.extensions.length() != 1 or not csr.extensions[0].id.equal(oid_extension_subject_alt_name) or not csr.extensions[0].critical {
-        t.common.errorf("SAN extension was not faithfully copied, got %#v", csr.extensions)
+        t.errorf("SAN extension was not faithfully copied, got %#v", csr.extensions)
     }
     template.attributes = [pkix::AttributeTypeAndValueSET { type: oid_extension_request, value: [[pkix::AttributeTypeAndValue { type: oid_extension_authority_info_access, value: "foo" as [byte] }]] }]
     csr = marshal_and_parse_csr(t, &template)
     {
         let l = csr.attributes.length()
         if l != 1 {
-            t.common.errorf("incorrect number of attributes: %d\n", l)
+            t.errorf("incorrect number of attributes: %d\n", l)
         }
     }
     if not csr.attributes[0].type.equal(oid_extension_request) or csr.attributes[0].value.length() != 1 or csr.attributes[0].value[0].length() != 2 {
-        t.common.errorf("bad attributes: %#v\n", csr.attributes)
+        t.errorf("bad attributes: %#v\n", csr.attributes)
     }
     let mutable san_contents2: [byte] = nil
     (san_contents2, err) = marshal_sa_ns(["foo2.example.com"], nil, nil, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     template.attributes[0].value[0] = template.attributes[0].value[0].appending(pkix::AttributeTypeAndValue { type: oid_extension_subject_alt_name, value: san_contents2 })
     csr = marshal_and_parse_csr(t, &template)
     if csr.dns_names.length() != 1 or csr.dns_names[0] != "foo2.example.com" {
-        t.common.errorf("Attributes did not override ExtraExtensions. Got %v\n", csr.dns_names)
+        t.errorf("Attributes did not override ExtraExtensions. Got %v\n", csr.dns_names)
     }
 }
 
@@ -1072,16 +1072,16 @@ export function test_parse_certificate_request(mutable t: &testing::T) {
         let csr_bytes = from_base64(csr_base64)
         let (csr, err) = parse_certificate_request(csr_bytes)
         if err != nil {
-            t.common.fatalf("failed to parse CSR: %s", err)
+            t.fatalf("failed to parse CSR: %s", err)
         }
         if csr.email_addresses.length() != 1 or csr.email_addresses[0] != "gopher@golang.org" {
-            t.common.errorf("incorrect email addresses found: %v", csr.email_addresses)
+            t.errorf("incorrect email addresses found: %v", csr.email_addresses)
         }
         if csr.dns_names.length() != 1 or csr.dns_names[0] != "test.example.com" {
-            t.common.errorf("incorrect DNS names found: %v", csr.dns_names)
+            t.errorf("incorrect DNS names found: %v", csr.dns_names)
         }
         if csr.subject.country.length() != 1 or csr.subject.country[0] != "AU" {
-            t.common.errorf("incorrect Subject name: %v", csr.subject)
+            t.errorf("incorrect Subject name: %v", csr.subject)
         }
         let mutable found = false
         for e in csr.extensions {
@@ -1091,7 +1091,7 @@ export function test_parse_certificate_request(mutable t: &testing::T) {
             }
         }
         if not found {
-            t.common.errorf("basic constraints extension not found in CSR")
+            t.errorf("basic constraints extension not found in CSR")
         }
     }
 }
@@ -1103,21 +1103,21 @@ export function test_critical_flag_in_csr_requested_extensions(mutable t: &testi
     let csr_bytes = from_base64(CSR_BASE64)
     let (csr, err) = parse_certificate_request(csr_bytes)
     if err != nil {
-        t.common.fatalf("failed to parse CSR: %s", err)
+        t.fatalf("failed to parse CSR: %s", err)
     }
     let expected: [struct { export id: asn1::ObjectIdentifier, export value: [byte] }] = [struct { export id: asn1::ObjectIdentifier, export value: [byte] } { id: oid_extension_basic_constraints, value: from_base64("MAYBAf8CAQA=") }, struct { export id: asn1::ObjectIdentifier, export value: [byte] } { id: oid_extension_key_usage, value: from_base64("AwIChA==") }]
     {
         let n = csr.extensions.length()
         if n != expected.length() {
-            t.common.fatalf("expected to find %d extensions but found %d", expected.length(), n)
+            t.fatalf("expected to find %d extensions but found %d", expected.length(), n)
         }
     }
     for (i, extension) in csr.extensions {
         if not extension.id.equal(expected[i].id) {
-            t.common.fatalf("extension #%d has unexpected type %v (expected %v)", i, extension.id, expected[i].id)
+            t.fatalf("extension #%d has unexpected type %v (expected %v)", i, extension.id, expected[i].id)
         }
         if not bytes::equal(extension.value, expected[i].value) {
-            t.common.fatalf("extension #%d has unexpected contents %x (expected %x)", i, extension.value, expected[i].value)
+            t.fatalf("extension #%d has unexpected contents %x (expected %x)", i, extension.value, expected[i].value)
         }
     }
 }
@@ -1125,16 +1125,16 @@ export function test_critical_flag_in_csr_requested_extensions(mutable t: &testi
 // serialise_and_parse generates a self-signed certificate from template and
 // returns a parsed version of it.
 function serialise_and_parse(mutable t: &testing::T, template: &Certificate) -> &Certificate {
-    t.common.helper()
+    t.helper()
     let (der_bytes, mutable err) = create_certificate(rand::reader, template, template, &test_private_key.public_key, test_private_key)
     if err != nil {
-        t.common.fatalf("failed to create certificate: %s", err)
+        t.fatalf("failed to create certificate: %s", err)
         return nil
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(der_bytes)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
         return nil
     }
     return cert
@@ -1152,21 +1152,21 @@ export function test_max_path_len_not_ca(mutable t: &testing::T) {
     {
         let m = serialise_and_parse(t, template).max_path_len
         if m != -1 {
-            t.common.errorf("MaxPathLen should be -1 when IsCa is false, got %d", m)
+            t.errorf("MaxPathLen should be -1 when IsCa is false, got %d", m)
         }
     }
     template.max_path_len = -1
     {
         let m = serialise_and_parse(t, template).max_path_len
         if m != -1 {
-            t.common.errorf("MaxPathLen should be -1 when IsCa is false and MaxPathLen set to -1, got %d", m)
+            t.errorf("MaxPathLen should be -1 when IsCa is false and MaxPathLen set to -1, got %d", m)
         }
     }
     template.max_path_len = 5
     {
         let (_, err) = create_certificate(rand::reader, template, template, &test_private_key.public_key, test_private_key)
         if err == nil {
-            t.common.error("specifying a MaxPathLen when IsCA is false should fail")
+            t.error("specifying a MaxPathLen when IsCA is false should fail")
         }
     }
     template.max_path_len = 0
@@ -1174,14 +1174,14 @@ export function test_max_path_len_not_ca(mutable t: &testing::T) {
     {
         let (_, err) = create_certificate(rand::reader, template, template, &test_private_key.public_key, test_private_key)
         if err == nil {
-            t.common.error("setting MaxPathLenZero when IsCA is false should fail")
+            t.error("setting MaxPathLenZero when IsCA is false should fail")
         }
     }
     template.basic_constraints_valid = false
     {
         let m = serialise_and_parse(t, template).max_path_len
         if m != 0 {
-            t.common.errorf("Bad MaxPathLen should be ignored if BasicConstraintsValid is false, got %d", m)
+            t.errorf("Bad MaxPathLen should be ignored if BasicConstraintsValid is false, got %d", m)
         }
     }
 }
@@ -1199,22 +1199,22 @@ export function test_max_path_len(mutable t: &testing::T) {
     {
         let m = cert1.max_path_len
         if m != -1 {
-            t.common.errorf("Omitting MaxPathLen didn't turn into -1, got %d", m)
+            t.errorf("Omitting MaxPathLen didn't turn into -1, got %d", m)
         }
     }
     if cert1.max_path_len_zero {
-        t.common.errorf("Omitting MaxPathLen resulted in MaxPathLenZero")
+        t.errorf("Omitting MaxPathLen resulted in MaxPathLenZero")
     }
     template.max_path_len = 1
     let cert2 = serialise_and_parse(t, template)
     {
         let m = cert2.max_path_len
         if m != 1 {
-            t.common.errorf("Setting MaxPathLen didn't work. Got %d but set 1", m)
+            t.errorf("Setting MaxPathLen didn't work. Got %d but set 1", m)
         }
     }
     if cert2.max_path_len_zero {
-        t.common.errorf("Setting MaxPathLen resulted in MaxPathLenZero")
+        t.errorf("Setting MaxPathLen resulted in MaxPathLenZero")
     }
     template.max_path_len = 0
     template.max_path_len_zero = true
@@ -1222,11 +1222,11 @@ export function test_max_path_len(mutable t: &testing::T) {
     {
         let m = cert3.max_path_len
         if m != 0 {
-            t.common.errorf("Setting MaxPathLenZero didn't work, got %d", m)
+            t.errorf("Setting MaxPathLenZero didn't work, got %d", m)
         }
     }
     if not cert3.max_path_len_zero {
-        t.common.errorf("Setting MaxPathLen to zero didn't result in MaxPathLenZero")
+        t.errorf("Setting MaxPathLen to zero didn't result in MaxPathLenZero")
     }
 }
 
@@ -1243,14 +1243,14 @@ export function test_no_authority_key_id_in_self_signed_cert(mutable t: &testing
     {
         let cert = serialise_and_parse(t, template)
         if cert.authority_key_id.length() != 0 {
-            t.common.fatalf("self-signed certificate contained default authority key id")
+            t.fatalf("self-signed certificate contained default authority key id")
         }
     }
     template.authority_key_id = [1, 2, 3, 4]
     {
         let cert = serialise_and_parse(t, template)
         if cert.authority_key_id.length() == 0 {
-            t.common.fatalf("self-signed certificate erased explicit authority key id")
+            t.fatalf("self-signed certificate erased explicit authority key id")
         }
     }
 }
@@ -1267,21 +1267,21 @@ export function test_no_subject_key_id_in_cert(mutable t: &testing::T) {
     {
         let cert = serialise_and_parse(t, template)
         if cert.subject_key_id.length() == 0 {
-            t.common.fatalf("self-signed certificate did not generate subject key id using the public key")
+            t.fatalf("self-signed certificate did not generate subject key id using the public key")
         }
     }
     template.is_ca = false
     {
         let cert = serialise_and_parse(t, template)
         if cert.subject_key_id.length() != 0 {
-            t.common.fatalf("self-signed certificate generated subject key id when it isn't a CA")
+            t.fatalf("self-signed certificate generated subject key id when it isn't a CA")
         }
     }
     template.subject_key_id = [1, 2, 3, 4]
     {
         let cert = serialise_and_parse(t, template)
         if cert.subject_key_id.length() == 0 {
-            t.common.fatalf("self-signed certificate erased explicit subject key id")
+            t.fatalf("self-signed certificate erased explicit subject key id")
         }
     }
 }
@@ -1301,7 +1301,7 @@ export function test_asn1_bit_length(mutable t: &testing::T) {
         {
             let got = asn1_bit_length(test.bytes)
             if got != test.bit_len {
-                t.common.errorf("#%d: calculated bit-length of %d for %x, wanted %d", i, got, test.bytes, test.bit_len)
+                t.errorf("#%d: calculated bit-length of %d for %x, wanted %d", i, got, test.bytes, test.bit_len)
             }
         }
     }
@@ -1311,7 +1311,7 @@ export function test_verify_empty_certificate(mutable t: &testing::T) {
     {
         let (_, err) = (&Certificate {}).verify(VerifyOptions {})
         if err != err_not_parsed {
-            t.common.errorf("Verifying empty certificate resulted in unexpected error: %q (wanted %q)", err, err_not_parsed)
+            t.errorf("Verifying empty certificate resulted in unexpected error: %q (wanted %q)", err, err_not_parsed)
         }
     }
 }
@@ -1330,7 +1330,7 @@ export function test_insecure_algorithm_error_string(mutable t: &testing::T) {
         {
             let got = fmt::sprint(tt.sa as InsecureAlgorithmError)
             if got != tt.want {
-                t.common.errorf("%d. mismatch.\n got: %s\nwant: %s\n", i, got, tt.want)
+                t.errorf("%d. mismatch.\n got: %s\nwant: %s\n", i, got, tt.want)
             }
         }
     }
@@ -1346,7 +1346,7 @@ export function test_insecure_algorithm_error_string(mutable t: &testing::T) {
 // [ req_attributes ]
 // challengePassword = ignored challenge
 // unstructuredName  = ignored unstructured name
-let csr_base64_array: [string; 2] = ["MIIDHDCCAgQCAQAwfjELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDEUMBIGA1UEAwwLQ29tbW9uIE5hbWUxITAfBgkqhkiG9w0BCQEWEnRlc3RAZW1haWwuYWRkcmVzczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1GY4YFx2ujlZEOJxQVYmsjUnLsd5nFVnNpLE4cV+77sgv9NPNlB8uhn3MXt5leD34rm/2BisCHOifPucYlSrszo2beuKhvwn4+2FxDmWtBEMu/QA16L5IvoOfYZm/gJTsPwKDqvaR0tTU67a9OtxwNTBMI56YKtmwd/o8d3hYv9cg+9ZGAZ/gKONcg/OWYx/XRh6bd0g8DMbCikpWgXKDsvvK1Nk+VtkDO1JxuBaj4Lz/p/MifTfnHoqHxWOWl4EaTs4Ychxsv34/rSj1KD1tJqorIv5Xv2aqv4sjxfbrYzX4kvS5SC1goIovLnhj5UjmQ3Qy8u65eow/LLWw+YFcCAwEAAaBZMFcGCSqGSIb3DQEJDjFKMEgwCQYDVR0TBAIwADALBgNVHQ8EBAMCBeAwLgYDVR0RBCcwJYERZ29waGVyQGdvbGFuZy5vcmeCEHRlc3QuZXhhbXBsZS5jb20wDQYJKoZIhvcNAQELBQADggEBAB6VPMRrchvNW61Tokyq3ZvO6/NoGIbuwUn54q6l5VZW0Ep5Nq8juhegSSnaJ0jrovmUgKDN9vEo2KxuAtwG6udS6Ami3zP+hRd4k9Q8djJPb78nrjzWiindLK5Fps9U5mMoi1ER8ViveyAOTfnZt/jsKUaRsscY2FzE9t9/o5moE6LTcHUS4Ap1eheR+J72WOnQYn3cifYaemsA9MJuLko+kQ6xseqttbh9zjqd9fiCSh/LNkzos9c+mg2yMADitaZinAh+HZi50ooEbjaT3erNq9O6RqwJlgD00g6MQdoz9bTAryCUhCQfkIaepmQ7BxS0pqWNW3MMwfDwx/Snz6g=", "MIIDaTCCAlECAQAwfjELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDEUMBIGA1UEAwwLQ29tbW9uIE5hbWUxITAfBgkqhkiG9w0BCQEWEnRlc3RAZW1haWwuYWRkcmVzczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1GY4YFx2ujlZEOJxQVYmsjUnLsd5nFVnNpLE4cV+77sgv9NPNlB8uhn3MXt5leD34rm/2BisCHOifPucYlSrszo2beuKhvwn4+2FxDmWtBEMu/QA16L5IvoOfYZm/gJTsPwKDqvaR0tTU67a9OtxwNTBMI56YKtmwd/o8d3hYv9cg+9ZGAZ/gKONcg/OWYx/XRh6bd0g8DMbCikpWgXKDsvvK1Nk+VtkDO1JxuBaj4Lz/p/MifTfnHoqHxWOWl4EaTs4Ychxsv34/rSj1KD1tJqorIv5Xv2aqv4sjxfbrYzX4kvS5SC1goIovLnhj5UjmQ3Qy8u65eow/LLWw+YFcCAwEAAaCBpTAgBgkqhkiG9w0BCQcxEwwRaWdub3JlZCBjaGFsbGVuZ2UwKAYJKoZIhvcNAQkCMRsMGWlnbm9yZWQgdW5zdHJ1Y3R1cmVkIG5hbWUwVwYJKoZIhvcNAQkOMUowSDAJBgNVHRMEAjAAMAsGA1UdDwQEAwIF4DAuBgNVHREEJzAlgRFnb3BoZXJAZ29sYW5nLm9yZ4IQdGVzdC5leGFtcGxlLmNvbTANBgkqhkiG9w0BAQsFAAOCAQEAgxe2N5O48EMsYE7o0rZBB0wi3Ov5/yYfnmmVI22Y3sP6VXbLDW0+UWIeSccOhzUCcZ/G4qcrfhhx6gTZTeA01nP7TdTJURvWAH5iFqj9sQ0qnLq6nEcVHij3sG6M5+BxAIVClQBk6lTCzgphc835Fjj6qSLuJ20XHdL5UfUbiJxx299CHgyBRL+hBUIPfz8p+ZgamyAuDLfnj54zzcRVyLlrmMLNPZNll1Q70RxoU6uWvLH8wB8vQe3Q/guSGubLyLRTUQVPh+dw1L4t8MKFWfX/48jwRM4gIRHFHPeAAE9D9YAoqdIvj/iFm/eQ++7DP8MDwOZWsXeB6jjwHuLmkQ=="]
+let csr_base64_array = ([string; 2]) { "MIIDHDCCAgQCAQAwfjELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDEUMBIGA1UEAwwLQ29tbW9uIE5hbWUxITAfBgkqhkiG9w0BCQEWEnRlc3RAZW1haWwuYWRkcmVzczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1GY4YFx2ujlZEOJxQVYmsjUnLsd5nFVnNpLE4cV+77sgv9NPNlB8uhn3MXt5leD34rm/2BisCHOifPucYlSrszo2beuKhvwn4+2FxDmWtBEMu/QA16L5IvoOfYZm/gJTsPwKDqvaR0tTU67a9OtxwNTBMI56YKtmwd/o8d3hYv9cg+9ZGAZ/gKONcg/OWYx/XRh6bd0g8DMbCikpWgXKDsvvK1Nk+VtkDO1JxuBaj4Lz/p/MifTfnHoqHxWOWl4EaTs4Ychxsv34/rSj1KD1tJqorIv5Xv2aqv4sjxfbrYzX4kvS5SC1goIovLnhj5UjmQ3Qy8u65eow/LLWw+YFcCAwEAAaBZMFcGCSqGSIb3DQEJDjFKMEgwCQYDVR0TBAIwADALBgNVHQ8EBAMCBeAwLgYDVR0RBCcwJYERZ29waGVyQGdvbGFuZy5vcmeCEHRlc3QuZXhhbXBsZS5jb20wDQYJKoZIhvcNAQELBQADggEBAB6VPMRrchvNW61Tokyq3ZvO6/NoGIbuwUn54q6l5VZW0Ep5Nq8juhegSSnaJ0jrovmUgKDN9vEo2KxuAtwG6udS6Ami3zP+hRd4k9Q8djJPb78nrjzWiindLK5Fps9U5mMoi1ER8ViveyAOTfnZt/jsKUaRsscY2FzE9t9/o5moE6LTcHUS4Ap1eheR+J72WOnQYn3cifYaemsA9MJuLko+kQ6xseqttbh9zjqd9fiCSh/LNkzos9c+mg2yMADitaZinAh+HZi50ooEbjaT3erNq9O6RqwJlgD00g6MQdoz9bTAryCUhCQfkIaepmQ7BxS0pqWNW3MMwfDwx/Snz6g=", "MIIDaTCCAlECAQAwfjELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDEUMBIGA1UEAwwLQ29tbW9uIE5hbWUxITAfBgkqhkiG9w0BCQEWEnRlc3RAZW1haWwuYWRkcmVzczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1GY4YFx2ujlZEOJxQVYmsjUnLsd5nFVnNpLE4cV+77sgv9NPNlB8uhn3MXt5leD34rm/2BisCHOifPucYlSrszo2beuKhvwn4+2FxDmWtBEMu/QA16L5IvoOfYZm/gJTsPwKDqvaR0tTU67a9OtxwNTBMI56YKtmwd/o8d3hYv9cg+9ZGAZ/gKONcg/OWYx/XRh6bd0g8DMbCikpWgXKDsvvK1Nk+VtkDO1JxuBaj4Lz/p/MifTfnHoqHxWOWl4EaTs4Ychxsv34/rSj1KD1tJqorIv5Xv2aqv4sjxfbrYzX4kvS5SC1goIovLnhj5UjmQ3Qy8u65eow/LLWw+YFcCAwEAAaCBpTAgBgkqhkiG9w0BCQcxEwwRaWdub3JlZCBjaGFsbGVuZ2UwKAYJKoZIhvcNAQkCMRsMGWlnbm9yZWQgdW5zdHJ1Y3R1cmVkIG5hbWUwVwYJKoZIhvcNAQkOMUowSDAJBgNVHRMEAjAAMAsGA1UdDwQEAwIF4DAuBgNVHREEJzAlgRFnb3BoZXJAZ29sYW5nLm9yZ4IQdGVzdC5leGFtcGxlLmNvbTANBgkqhkiG9w0BAQsFAAOCAQEAgxe2N5O48EMsYE7o0rZBB0wi3Ov5/yYfnmmVI22Y3sP6VXbLDW0+UWIeSccOhzUCcZ/G4qcrfhhx6gTZTeA01nP7TdTJURvWAH5iFqj9sQ0qnLq6nEcVHij3sG6M5+BxAIVClQBk6lTCzgphc835Fjj6qSLuJ20XHdL5UfUbiJxx299CHgyBRL+hBUIPfz8p+ZgamyAuDLfnj54zzcRVyLlrmMLNPZNll1Q70RxoU6uWvLH8wB8vQe3Q/guSGubLyLRTUQVPh+dw1L4t8MKFWfX/48jwRM4gIRHFHPeAAE9D9YAoqdIvj/iFm/eQ++7DP8MDwOZWsXeB6jjwHuLmkQ==" }
 
 let md5cert = "\n-----BEGIN CERTIFICATE-----\nMIIB4TCCAUoCCQCfmw3vMgPS5TANBgkqhkiG9w0BAQQFADA1MQswCQYDVQQGEwJB\nVTETMBEGA1UECBMKU29tZS1TdGF0ZTERMA8GA1UEChMITUQ1IEluYy4wHhcNMTUx\nMjAzMTkyOTMyWhcNMjkwODEyMTkyOTMyWjA1MQswCQYDVQQGEwJBVTETMBEGA1UE\nCBMKU29tZS1TdGF0ZTERMA8GA1UEChMITUQ1IEluYy4wgZ8wDQYJKoZIhvcNAQEB\nBQADgY0AMIGJAoGBANrq2nhLQj5mlXbpVX3QUPhfEm/vdEqPkoWtR/jRZIWm4WGf\nWpq/LKHJx2Pqwn+t117syN8l4U5unyAi1BJSXjBwPZNd7dXjcuJ+bRLV7FZ/iuvs\ncfYyQQFTxan4TaJMd0x1HoNDbNbjHa02IyjjYE/r3mb/PIg+J2t5AZEh80lPAgMB\nAAEwDQYJKoZIhvcNAQEEBQADgYEAjGzp3K3ey/YfKHohf33yHHWd695HQxDAP+wY\ncs9/TAyLR+gJzJP7d18EcDDLJWVi7bhfa4EAD86di05azOh9kWSn4b3o9QYRGCSw\nGNnI3Zk0cwNKA49hZntKKiy22DhRk7JAHF01d6Bu3KkHkmENrtJ+zj/+159WAnUa\nqViorq4=\n-----END CERTIFICATE-----\n"
 
@@ -1354,24 +1354,24 @@ export function test_md5(mutable t: &testing::T) {
     let (pem_block, _) = pem::decode(md5cert as [byte])
     let (mutable cert, mutable err) = parse_certificate(pem_block.bytes)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
     }
     {
         let sa = cert.signature_algorithm
         if sa != MD5_WITH_RSA {
-            t.common.errorf("signature algorithm is %v, want %v", sa, MD5_WITH_RSA)
+            t.errorf("signature algorithm is %v, want %v", sa, MD5_WITH_RSA)
         }
     }
     {
         err = cert.check_signature_from(cert)
         if err == nil {
-            t.common.fatalf("certificate verification succeeded incorrectly")
+            t.fatalf("certificate verification succeeded incorrectly")
         }
     }
     {
         let (_, ok) = try_as<InsecureAlgorithmError>(err)
         if not ok {
-            t.common.fatalf("certificate verification returned %v (%T), wanted InsecureAlgorithmError", err, err)
+            t.fatalf("certificate verification returned %v (%T), wanted InsecureAlgorithmError", err, err)
         }
     }
 }
@@ -1380,24 +1380,24 @@ export function test_sha1(mutable t: &testing::T) {
     let (pem_block, _) = pem::decode(ecdsa_sha1_cert_pem as [byte])
     let (mutable cert, mutable err) = parse_certificate(pem_block.bytes)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
     }
     {
         let sa = cert.signature_algorithm
         if sa != ECDSA_WITH_SHA1 {
-            t.common.errorf("signature algorithm is %v, want %v", sa, ECDSA_WITH_SHA1)
+            t.errorf("signature algorithm is %v, want %v", sa, ECDSA_WITH_SHA1)
         }
     }
     {
         err = cert.check_signature_from(cert)
         if err == nil {
-            t.common.fatalf("certificate verification succeeded incorrectly")
+            t.fatalf("certificate verification succeeded incorrectly")
         }
     }
     {
         let (_, ok) = try_as<InsecureAlgorithmError>(err)
         if not ok {
-            t.common.fatalf("certificate verification returned %v (%T), wanted InsecureAlgorithmError", err, err)
+            t.fatalf("certificate verification returned %v (%T), wanted InsecureAlgorithmError", err, err)
         }
     }
 }
@@ -1411,9 +1411,9 @@ export function test_rsa_missing_null_parameters(mutable t: &testing::T) {
     {
         let (_, err) = parse_certificate(block.bytes)
         if err == nil {
-            t.common.error("unexpected success when parsing certificate with missing RSA NULL parameter")
+            t.error("unexpected success when parsing certificate with missing RSA NULL parameter")
         } else if not strings::contains(err.error(), "missing NULL") {
-            t.common.errorf("unrecognised error when parsing certificate with missing RSA NULL parameter: %s", err)
+            t.errorf("unrecognised error when parsing certificate with missing RSA NULL parameter: %s", err)
         }
     }
 }
@@ -1425,9 +1425,9 @@ export function test_isooid_in_certificate(mutable t: &testing::T) {
     {
         let (cert, err) = parse_certificate(block.bytes)
         if err != nil {
-            t.common.errorf("certificate with ISO OID failed to parse: %s", err)
+            t.errorf("certificate with ISO OID failed to parse: %s", err)
         } else if cert.signature_algorithm == UNKNOWN_SIGNATURE_ALGORITHM {
-            t.common.errorf("ISO OID not recognised in certificate")
+            t.errorf("ISO OID not recognised in certificate")
         }
     }
 }
@@ -1441,46 +1441,46 @@ export function test_multiple_rdn(mutable t: &testing::T) {
     let (block, _) = pem::decode(CERT_MULTIPLE_RDN as [byte])
     let (cert, err) = parse_certificate(block.bytes)
     if err != nil {
-        t.common.fatalf("certificate with two elements in an RDN failed to parse: %v", err)
+        t.fatalf("certificate with two elements in an RDN failed to parse: %v", err)
     }
     {
         let want = "eportal.mss.edus.si"
         if cert.subject.common_name != want {
-            t.common.errorf("got common name of %q, but want %q", cert.subject.common_name, want)
+            t.errorf("got common name of %q, but want %q", cert.subject.common_name, want)
         }
     }
     {
         let want = "1236484010010"
         if cert.subject.serial_number != want {
-            t.common.errorf("got serial number of %q, but want %q", cert.subject.serial_number, want)
+            t.errorf("got serial number of %q, but want %q", cert.subject.serial_number, want)
         }
     }
 }
 
 export function test_system_cert_pool(mutable t: &testing::T) {
     if runtime::GOOS == "windows" or runtime::GOOS == "darwin" or runtime::GOOS == "ios" {
-        t.common.skip("not implemented on Windows (Issue 16736, 18609) or darwin (Issue 46287)")
+        t.skip("not implemented on Windows (Issue 16736, 18609) or darwin (Issue 46287)")
     }
     let (a, mutable err) = system_cert_pool()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: &CertPool = nil
     (b, err) = system_cert_pool()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not cert_pool_equal(a, b) {
-        t.common.fatal("two calls to SystemCertPool had different results")
+        t.fatal("two calls to SystemCertPool had different results")
     }
     {
         let ok = b.append_certs_from_pem("\n-----BEGIN CERTIFICATE-----\nMIIDBjCCAe6gAwIBAgIRANXM5I3gjuqDfTp/PYrs+u8wDQYJKoZIhvcNAQELBQAw\nEjEQMA4GA1UEChMHQWNtZSBDbzAeFw0xODAzMjcxOTU2MjFaFw0xOTAzMjcxOTU2\nMjFaMBIxEDAOBgNVBAoTB0FjbWUgQ28wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAw\nggEKAoIBAQDK+9m3rjsO2Djes6bIYQZ3eV29JF09ZrjOrEHLtaKrD6/acsoSoTsf\ncQr+rzzztdB5ijWXCS64zo/0OiqBeZUNZ67jVdToa9qW5UYe2H0Y+ZNdfA5GYMFD\nyk/l3/uBu3suTZPfXiW2TjEi27Q8ruNUIZ54DpTcs6y2rBRFzadPWwn/VQMlvRXM\njrzl8Y08dgnYmaAHprxVzwMXcQ/Brol+v9GvjaH1DooHqkn8O178wsPQNhdtvN01\nIXL46cYdcUwWrE/GX5u+9DaSi+0KWxAPQ+NVD5qUI0CKl4714yGGh7feXMjJdHgl\nVG4QJZlJvC4FsURgCHJT6uHGIelnSwhbAgMBAAGjVzBVMA4GA1UdDwEB/wQEAwIF\noDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMCAGA1UdEQQZMBeC\nFVRlc3RTeXN0ZW1DZXJ0UG9vbC5nbzANBgkqhkiG9w0BAQsFAAOCAQEAwuSRx/VR\nBKh2ICxZjL6jBwk/7UlU1XKbhQD96RqkidDNGEc6eLZ90Z5XXTurEsXqdm5jQYPs\n1cdcSW+fOSMl7MfW9e5tM66FaIPZl9rKZ1r7GkOfgn93xdLAWe8XHd19xRfDreub\nYC8DVqgLASOEYFupVSl76ktPfxkU5KCvmUf3P2PrRybk1qLGFytGxfyice2gHSNI\ngify3K/+H/7wCkyFW4xYvzl7WW4mXxoqPRPjQt1J423DhnnQ4G1P8V/vhUpXNXOq\nN9IEPnWuihC09cyx/WMQIUlWnaQLHdfpPS04Iez3yy2PdfXJzwfPrja7rNE+skK6\npa/O1nF0AfWOpw==\n-----END CERTIFICATE-----\n\t" as [byte])
         if not ok {
-            t.common.fatal("AppendCertsFromPEM failed")
+            t.fatal("AppendCertsFromPEM failed")
         }
     }
     if reflect::deep_equal(a, b) {
-        t.common.fatal("changing one pool modified the other")
+        t.fatal("changing one pool modified the other")
     }
 }
 
@@ -1490,13 +1490,13 @@ export function test_empty_name_constraints(mutable t: &testing::T) {
     let (block, _) = pem::decode(EMPTY_NAME_CONSTRAINTS_PEM as [byte])
     let (_, err) = parse_certificate(block.bytes)
     if err == nil {
-        t.common.fatal("unexpected success")
+        t.fatal("unexpected success")
     }
     const EXPECTED = "empty name constraints"
     {
         let str = err.error()
         if not strings::contains(str, EXPECTED) {
-            t.common.errorf("expected %q in error but got %q", EXPECTED, str)
+            t.errorf("expected %q in error but got %q", EXPECTED, str)
         }
     }
 }
@@ -1504,12 +1504,12 @@ export function test_empty_name_constraints(mutable t: &testing::T) {
 export function test_pkix_name_string(mutable t: &testing::T) {
     let (der, mutable err) = base64::std_encoding.decode_string(cert_bytes)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable certs: [&Certificate] = nil
     (certs, err) = parse_certificates(der)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable rdns = pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "golang.org" }] }.to_rdn_sequence()
     let mutable nn = pkix::Name {}
@@ -1531,12 +1531,12 @@ export function test_pkix_name_string(mutable t: &testing::T) {
         {
             let got = test.dn.string()
             if got != test.want {
-                t.common.errorf("#%d: String() = \n%s\n, want \n%s", i, got, test.want)
+                t.errorf("#%d: String() = \n%s\n, want \n%s", i, got, test.want)
             }
         }
     }
     if extra[0].value != "backing array" {
-        t.common.errorf("the backing array of an empty ExtraNames got modified by String")
+        t.errorf("the backing array of an empty ExtraNames got modified by String")
     }
 }
 
@@ -1550,7 +1550,7 @@ export function test_rdn_sequence_string(mutable t: &testing::T) {
         {
             let got = test.seq.string()
             if got != test.want {
-                t.common.errorf("#%d: String() = \n%s\n, want \n%s", i, got, test.want)
+                t.errorf("#%d: String() = \n%s\n, want \n%s", i, got, test.want)
             }
         }
     }
@@ -1562,12 +1562,12 @@ export function test_critical_name_constraint_with_unknown_type(mutable t: &test
     let (block, _) = pem::decode(CRITICAL_NAME_CONSTRAINT_WITH_UNKNOWN_TYPE_PEM as [byte])
     let (cert, err) = parse_certificate(block.bytes)
     if err != nil {
-        t.common.fatalf("unexpected parsing failure: %s", err)
+        t.fatalf("unexpected parsing failure: %s", err)
     }
     {
         let l = cert.unhandled_critical_extensions.length()
         if l != 1 {
-            t.common.fatalf("expected one unhandled critical extension, but found %d", l)
+            t.fatalf("expected one unhandled critical extension, but found %d", l)
         }
     }
 }
@@ -1578,11 +1578,11 @@ export function test_bad_ip_mask(mutable t: &testing::T) {
     let (block, _) = pem::decode(BAD_IP_MASK_PEM as [byte])
     let (_, err) = parse_certificate(block.bytes)
     if err == nil {
-        t.common.fatalf("unexpected success")
+        t.fatalf("unexpected success")
     }
     const EXPECTED = "contained invalid mask"
     if not strings::contains(err.error(), EXPECTED) {
-        t.common.fatalf("expected %q in error but got: %s", EXPECTED, err)
+        t.fatalf("expected %q in error but got: %s", EXPECTED, err)
     }
 }
 
@@ -1593,7 +1593,7 @@ export function test_addition_fields_in_general_subtree(mutable t: &testing::T) 
     {
         let (_, err) = parse_certificate(block.bytes)
         if err != nil {
-            t.common.fatalf("failed to parse certificate: %s", err)
+            t.fatalf("failed to parse certificate: %s", err)
         }
     }
 }
@@ -1603,28 +1603,28 @@ export function test_empty_serial_number(mutable t: &testing::T) {
     for _ in 0..<100 {
         let (der_bytes, mutable err) = create_certificate(rand::reader, &template, &template, &test_private_key.public_key, test_private_key)
         if err != nil {
-            t.common.fatalf("failed to create certificate: %s", err)
+            t.fatalf("failed to create certificate: %s", err)
         }
         let mutable cert: &Certificate = nil
         (cert, err) = parse_certificate(der_bytes)
         if err != nil {
-            t.common.fatalf("failed to parse certificate: %s", err)
+            t.fatalf("failed to parse certificate: %s", err)
         }
         {
             let sign = cert.serial_number.sign()
             if sign != 1 {
-                t.common.fatalf("generated a non positive serial, sign: %d", sign)
+                t.fatalf("generated a non positive serial, sign: %d", sign)
             }
         }
         let mutable b: [byte] = nil
         (b, err) = asn1::marshal(cert.serial_number)
         if err != nil {
-            t.common.fatalf("failed to marshal generated serial number: %s", err)
+            t.fatalf("failed to marshal generated serial number: %s", err)
         }
         {
             let l = b.length() - 2
             if l > 20 {
-                t.common.fatalf("generated serial number larger than 20 octets when encoded: %d", l)
+                t.fatalf("generated serial number larger than 20 octets when encoded: %d", l)
             }
         }
     }
@@ -1634,22 +1634,22 @@ export function test_empty_subject(mutable t: &testing::T) {
     let mutable template = Certificate { serial_number: big::new_int(1), dns_names: ["example.com"] }
     let (der_bytes, mutable err) = create_certificate(rand::reader, &template, &template, &test_private_key.public_key, test_private_key)
     if err != nil {
-        t.common.fatalf("failed to create certificate: %s", err)
+        t.fatalf("failed to create certificate: %s", err)
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(der_bytes)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
     }
     for ext in cert.extensions {
         if ext.id.equal(oid_extension_subject_alt_name) {
             if not ext.critical {
-                t.common.fatal("SAN extension is not critical")
+                t.fatal("SAN extension is not critical")
             }
             return
         }
     }
-    t.common.fatal("SAN extension is missing")
+    t.fatal("SAN extension is missing")
 }
 
 // MULTIPLE_UR_LS_IN_CRLDPPEM contains two URLs in a single CRL DistributionPoint
@@ -1660,13 +1660,13 @@ export function test_multiple_ur_ls_in_crldp(mutable t: &testing::T) {
     let (block, _) = pem::decode(MULTIPLE_UR_LS_IN_CRLDPPEM as [byte])
     let (cert, err) = parse_certificate(block.bytes)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
     }
     let want = ["http://epscd.catcert.net/crl/ec-acc.crl", "http://epscd2.catcert.net/crl/ec-acc.crl"]
     {
         let got = cert.crl_distribution_points
         if not slices::equal(got, want) {
-            t.common.errorf("CRL distribution points = %#v, want #%v", got, want)
+            t.errorf("CRL distribution points = %#v, want #%v", got, want)
         }
     }
 }
@@ -1682,7 +1682,7 @@ export function test_pkcs1_mismatch_key_format(mutable t: &testing::T) {
         let (der_bytes, _) = hex::decode_string(test.hex_key)
         let (_, err) = parse_pkcs1_private_key(der_bytes)
         if not strings::contains(err.error(), test.error_contains) {
-            t.common.errorf("#%d: expected error containing %q, got %s", i, test.error_contains, err)
+            t.errorf("#%d: expected error containing %q, got %s", i, test.error_contains, err)
         }
     }
 }
@@ -1690,12 +1690,12 @@ export function test_pkcs1_mismatch_key_format(mutable t: &testing::T) {
 export function test_create_revocation_list(mutable t: &testing::T) {
     let (ec256_priv, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate ECDSA P256 key: %s", err)
+        t.fatalf("Failed to generate ECDSA P256 key: %s", err)
     }
     let mutable ed25519_priv: ed25519::PrivateKey = nil
     (_, ed25519_priv, err) = ed25519::generate_key(rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate Ed25519 key: %s", err)
+        t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
     let utf8_ca_str = "MIIEITCCAwmgAwIBAgIUXHXy7NdtDv+ClaHvIvlwCYiI4a4wDQYJKoZIhvcNAQELBQAwgZoxCzAJBgNVBAYTAlVTMRMwEQYDVQQIDApDYWxpZm9ybmlhMRYwFAYDVQQHDA1TYW4gRnJhbmNpc2NvMR8wHQYDVQQKDBZJbnRlcm5ldCBXaWRnZXRzLCBJbmMuMQwwCgYDVQQLDANXV1cxDTALBgNVBAMMBFJvb3QxIDAeBgkqhkiG9w0BCQEWEWFkbWluQGV4YW1wbGUuY29tMB4XDTIyMDcwODE1MzgyMFoXDTIzMDcwODE1MzgyMFowgZoxCzAJBgNVBAYTAlVTMRMwEQYDVQQIDApDYWxpZm9ybmlhMRYwFAYDVQQHDA1TYW4gRnJhbmNpc2NvMR8wHQYDVQQKDBZJbnRlcm5ldCBXaWRnZXRzLCBJbmMuMQwwCgYDVQQLDANXV1cxDTALBgNVBAMMBFJvb3QxIDAeBgkqhkiG9w0BCQEWEWFkbWluQGV4YW1wbGUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmXvp0WNjsZzySWT7Ce5zewQNKq8ujeZGphJ44Vdrwut/b6TcC4iYENds5+7/3PYwBllp3K5TRpCcafSxdhJsvA7/zWlHHNRcJhJLNt9qsKWP6ukI2Iw6OmFMg6kJQ8f67RXkT8HR3v0UqE+lWrA0g+oRuj4erLtfOtSpnl4nsE/Rs2qxbELFWAf7F5qMqH4dUyveWKrNT8eI6YQN+wBg0MAjoKRvDJnBhuo+IvvXX8Aq1QWUcBGPK3or/Ehxy5f/gEmSUXyEU1Ht/vATt2op+eRaEEpBdGRvO+DrKjlcQV2XMN18A9LAX6hCzH43sGye87dj7RZ9yj+waOYNaM7kFQIDAQABo10wWzAdBgNVHQ4EFgQUtbSlrW4hGL2kNjviM6wcCRwvOEEwHwYDVR0jBBgwFoAUtbSlrW4hGL2kNjviM6wcCRwvOEEwDAYDVR0TBAUwAwEB/zALBgNVHQ8EBAMCAbYwDQYJKoZIhvcNAQELBQADggEBAAko82YNNI2n/45L3ya21vufP6nZihIOIxgcRPUMX+IDJZk16qsFdcLgH3KAP8uiVLn8sULuCj35HpViR4IcAk2d+DqfG11l8kY+e5P7nYsViRfy0AatF59/sYlWf+3RdmPXfL70x4mE9OqlMdDm0kR2obps8rng83VLDNvj3R5sBnQwdw6LKLGzaE+RiCTmkH0+P6vnbOJ33su9+9al1+HvJUg3UM1Xq5Bw7TE8DQTetMV3c2Q35RQaJB9pQ4blJOnW9hfnt8yQzU6TU1bU4mRctTm1o1f8btPqUpi+/blhi5MUJK0/myj1XD00pmyfp8QAFl1EfqmTMIBMLg633A0="
     let (utf8_ca_bytes, _) = base64::std_encoding.decode_string(utf8_ca_str)
@@ -1857,7 +1857,7 @@ export function test_create_revocation_list(mutable t: &testing::T) {
     if fips140::version() != "v1.0.0" {
         let (mldsa_priv, err) = mldsa::generate_key(mldsa::mldsa44())
         if err != nil {
-            t.common.fatalf("Failed to generate ML-DSA-44 key: %s", err)
+            t.fatalf("Failed to generate ML-DSA-44 key: %s", err)
         }
         tests = tests.appending(Test {
             name: "valid, ML-DSA-44 key",
@@ -1875,11 +1875,11 @@ export function test_create_revocation_list(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (crl, mutable err) = create_revocation_list(rand::reader, tc.template, tc.issuer, tc.key)
             if err != nil and tc.expected_error == "" {
-                t.common.fatalf("CreateRevocationList failed unexpectedly: %s", err)
+                t.fatalf("CreateRevocationList failed unexpectedly: %s", err)
             } else if err != nil and tc.expected_error != err.error() {
-                t.common.fatalf("CreateRevocationList failed unexpectedly, wanted: %s, got: %s", tc.expected_error, err)
+                t.fatalf("CreateRevocationList failed unexpectedly, wanted: %s, got: %s", tc.expected_error, err)
             } else if err == nil and tc.expected_error != "" {
-                t.common.fatalf("CreateRevocationList didn't fail, expected: %s", tc.expected_error)
+                t.fatalf("CreateRevocationList didn't fail, expected: %s", tc.expected_error)
             }
             if tc.expected_error != "" {
                 return
@@ -1887,83 +1887,83 @@ export function test_create_revocation_list(mutable t: &testing::T) {
             let mutable parsed_crl: &RevocationList = nil
             (parsed_crl, err) = parse_revocation_list(crl)
             if err != nil {
-                t.common.fatalf("Failed to parse generated CRL: %s", err)
+                t.fatalf("Failed to parse generated CRL: %s", err)
             }
             if tc.template.signature_algorithm != UNKNOWN_SIGNATURE_ALGORITHM and parsed_crl.signature_algorithm != tc.template.signature_algorithm {
-                t.common.fatalf("SignatureAlgorithm mismatch: got %v; want %v.", parsed_crl.signature_algorithm, tc.template.signature_algorithm)
+                t.fatalf("SignatureAlgorithm mismatch: got %v; want %v.", parsed_crl.signature_algorithm, tc.template.signature_algorithm)
             }
             if tc.template.revoked_certificates.length() > 0 {
                 if not reflect::deep_equal(parsed_crl.revoked_certificates, tc.template.revoked_certificates) {
-                    t.common.fatalf("RevokedCertificates mismatch: got %v; want %v.", parsed_crl.revoked_certificates, tc.template.revoked_certificates)
+                    t.fatalf("RevokedCertificates mismatch: got %v; want %v.", parsed_crl.revoked_certificates, tc.template.revoked_certificates)
                 }
             } else {
                 if parsed_crl.revoked_certificate_entries.length() != tc.template.revoked_certificate_entries.length() {
-                    t.common.fatalf("RevokedCertificateEntries length mismatch: got %d; want %d.", parsed_crl.revoked_certificate_entries.length(), tc.template.revoked_certificate_entries.length())
+                    t.fatalf("RevokedCertificateEntries length mismatch: got %d; want %d.", parsed_crl.revoked_certificate_entries.length(), tc.template.revoked_certificate_entries.length())
                 }
                 for (i, rce) in parsed_crl.revoked_certificate_entries {
                     let expected = tc.template.revoked_certificate_entries[i]
                     if rce.serial_number.cmp(expected.serial_number) != 0 {
-                        t.common.fatalf("RevocationListEntry serial mismatch: got %d; want %d.", rce.serial_number, expected.serial_number)
+                        t.fatalf("RevocationListEntry serial mismatch: got %d; want %d.", rce.serial_number, expected.serial_number)
                     }
                     if not rce.revocation_time.equal(expected.revocation_time) {
-                        t.common.fatalf("RevocationListEntry revocation time mismatch: got %v; want %v.", rce.revocation_time, expected.revocation_time)
+                        t.fatalf("RevocationListEntry revocation time mismatch: got %v; want %v.", rce.revocation_time, expected.revocation_time)
                     }
                     if rce.reason_code != expected.reason_code {
-                        t.common.fatalf("RevocationListEntry reason code mismatch: got %d; want %d.", rce.reason_code, expected.reason_code)
+                        t.fatalf("RevocationListEntry reason code mismatch: got %d; want %d.", rce.reason_code, expected.reason_code)
                     }
                 }
             }
             if parsed_crl.extensions.length() != 2 + tc.template.extra_extensions.length() {
-                t.common.fatalf("Generated CRL has wrong number of extensions, wanted: %d, got: %d", 2 + tc.template.extra_extensions.length(), parsed_crl.extensions.length())
+                t.fatalf("Generated CRL has wrong number of extensions, wanted: %d, got: %d", 2 + tc.template.extra_extensions.length(), parsed_crl.extensions.length())
             }
             let mutable expected_aki: [byte] = nil
             (expected_aki, err) = asn1::marshal(AuthKeyId { id: tc.issuer.subject_key_id })
             if err != nil {
-                t.common.fatalf("asn1.Marshal failed: %s", err)
+                t.fatalf("asn1.Marshal failed: %s", err)
             }
             let aki_ext = pkix::Extension { id: oid_extension_authority_key_id, value: expected_aki }
             if not reflect::deep_equal(parsed_crl.extensions[0], aki_ext) {
-                t.common.fatalf("Unexpected first extension: got %v, want %v", parsed_crl.extensions[0], aki_ext)
+                t.fatalf("Unexpected first extension: got %v, want %v", parsed_crl.extensions[0], aki_ext)
             }
             let mutable expected_num: [byte] = nil
             (expected_num, err) = asn1::marshal(tc.template.number)
             if err != nil {
-                t.common.fatalf("asn1.Marshal failed: %s", err)
+                t.fatalf("asn1.Marshal failed: %s", err)
             }
             let crl_ext = pkix::Extension { id: oid_extension_crl_number, value: expected_num }
             if not reflect::deep_equal(parsed_crl.extensions[1], crl_ext) {
-                t.common.fatalf("Unexpected second extension: got %v, want %v", parsed_crl.extensions[1], crl_ext)
+                t.fatalf("Unexpected second extension: got %v, want %v", parsed_crl.extensions[1], crl_ext)
             }
             if tc.issuer.raw_subject.length() > 0 {
                 let (issuer_subj, err) = subject_bytes(tc.issuer)
                 if err != nil {
-                    t.common.fatalf("failed to get issuer subject: %s", err)
+                    t.fatalf("failed to get issuer subject: %s", err)
                 }
                 if not bytes::equal(issuer_subj, parsed_crl.raw_issuer) {
-                    t.common.fatalf("Unexpected issuer subject; wanted: %v, got: %v", hex::encode_to_string(issuer_subj), hex::encode_to_string(parsed_crl.raw_issuer))
+                    t.fatalf("Unexpected issuer subject; wanted: %v, got: %v", hex::encode_to_string(issuer_subj), hex::encode_to_string(parsed_crl.raw_issuer))
                 }
             } else {
                 let mutable issuer_rdn = tc.issuer.subject.to_rdn_sequence()
                 let mutable ca_issuer = pkix::Name {}
                 ca_issuer.fill_from_rdn_sequence(&issuer_rdn)
                 if not reflect::deep_equal(ca_issuer, parsed_crl.issuer) {
-                    t.common.fatalf("Expected issuer.Subject, parsedCRL.Issuer to be the same; wanted: %#v, got: %#v", ca_issuer, parsed_crl.issuer)
+                    t.fatalf("Expected issuer.Subject, parsedCRL.Issuer to be the same; wanted: %#v, got: %#v", ca_issuer, parsed_crl.issuer)
                 }
             }
             if parsed_crl.extensions[2..].length() == 0 and tc.template.extra_extensions.length() == 0 {
                 return
             }
             if not reflect::deep_equal(parsed_crl.extensions[2..], tc.template.extra_extensions) {
-                t.common.fatalf("Extensions mismatch: got %v; want %v.", parsed_crl.extensions[2..], tc.template.extra_extensions)
+                t.fatalf("Extensions mismatch: got %v; want %v.", parsed_crl.extensions[2..], tc.template.extra_extensions)
             }
             if tc.template.number != nil and parsed_crl.number == nil {
-                t.common.fatalf("Generated CRL missing Number: got nil, want %s", tc.template.number.string())
+                t.fatalf("Generated CRL missing Number: got nil, want %s", tc.template.number.string())
             }
             if tc.template.number != nil and tc.template.number.cmp(parsed_crl.number) != 0 {
-                t.common.fatalf("Generated CRL has wrong Number: got %s, want %s", parsed_crl.number.string(), tc.template.number.string())
+                t.fatalf("Generated CRL has wrong Number: got %s, want %s", parsed_crl.number.string(), tc.template.number.string())
             }
             if not bytes::equal(parsed_crl.authority_key_id, tc.issuer.subject_key_id) {
-                t.common.fatalf("Generated CRL has wrong AuthorityKeyId: got %x, want %x", parsed_crl.authority_key_id, tc.issuer.subject_key_id)
+                t.fatalf("Generated CRL has wrong AuthorityKeyId: got %x, want %x", parsed_crl.authority_key_id, tc.issuer.subject_key_id)
             }
         })
     }
@@ -1993,12 +1993,12 @@ export function test_rsapsa_parameters(mutable t: &testing::T) {
         let mutable err: Error = nil
         (params.mgf.parameters.full_bytes, err) = asn1::marshal(mgf1_params)
         if err != nil {
-            t.common.fatalf("failed to marshal MGF parameters: %s", err)
+            t.fatalf("failed to marshal MGF parameters: %s", err)
         }
         let mutable serialized: [byte] = nil
         (serialized, err) = asn1::marshal(params)
         if err != nil {
-            t.common.fatalf("failed to marshal parameters: %s", err)
+            t.fatalf("failed to marshal parameters: %s", err)
         }
         return serialized
     }
@@ -2008,7 +2008,7 @@ export function test_rsapsa_parameters(mutable t: &testing::T) {
         }
         let generated = generate_params(detail.hash)
         if not bytes::equal(detail.params.full_bytes, generated) {
-            t.common.errorf("hardcoded parameters for %s didn't match generated parameters: got (generated) %x, wanted (hardcoded) %x", detail.hash, generated, detail.params.full_bytes)
+            t.errorf("hardcoded parameters for %s didn't match generated parameters: got (generated) %x, wanted (hardcoded) %x", detail.hash, generated, detail.params.full_bytes)
         }
     }
 }
@@ -2018,19 +2018,19 @@ export function test_unknown_ext_key(mutable t: &testing::T) {
     let template = &Certificate { serial_number: big::new_int(10), dns_names: ["foo"], ext_key_usage: [(-1) as ExtKeyUsage] }
     let (_, err) = create_certificate(rand::reader, template, template, test_private_key.public(), test_private_key)
     if not strings::contains(err.error(), ERROR_CONTAINS) {
-        t.common.errorf("expected error containing %q, got %s", ERROR_CONTAINS, err)
+        t.errorf("expected error containing %q, got %s", ERROR_CONTAINS, err)
     }
 }
 
 export function test_ia5_san_enforcement(mutable t: &testing::T) {
     let (mutable k, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("ecdsa.GenerateKey failed: %s", err)
+        t.fatalf("ecdsa.GenerateKey failed: %s", err)
     }
     let mutable test_url: &url::URL = nil
     (test_url, err) = url::parse("https://example.com/")
     if err != nil {
-        t.common.fatalf("url.Parse failed: %s", err)
+        t.fatalf("url.Parse failed: %s", err)
     }
     test_url.raw_query = "∞"
     let marshal_tests: [struct { name: string, template: &Certificate, expected_error: string }] = [struct { name: string, template: &Certificate, expected_error: string } { name: "marshal: unicode dNSName", template: &Certificate { serial_number: big::new_int(0), dns_names: ["∞"] }, expected_error: "x509: \"∞\" cannot be encoded as an IA5String" }, struct { name: string, template: &Certificate, expected_error: string } { name: "marshal: unicode rfc822Name", template: &Certificate { serial_number: big::new_int(0), email_addresses: ["∞"] }, expected_error: "x509: \"∞\" cannot be encoded as an IA5String" }, struct { name: string, template: &Certificate, expected_error: string } { name: "marshal: unicode uniformResourceIdentifier", template: &Certificate { serial_number: big::new_int(0), ur_is: [test_url] }, expected_error: "x509: \"https://example.com/?∞\" cannot be encoded as an IA5String" }]
@@ -2038,9 +2038,9 @@ export function test_ia5_san_enforcement(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (_, err) = create_certificate(rand::reader, tc.template, tc.template, k.public(), k)
             if err == nil {
-                t.common.errorf("expected CreateCertificate to fail with template: %v", tc.template)
+                t.errorf("expected CreateCertificate to fail with template: %v", tc.template)
             } else if err.error() != tc.expected_error {
-                t.common.errorf("unexpected error: got %q, want %q", err.error(), tc.expected_error)
+                t.errorf("unexpected error: got %q, want %q", err.error(), tc.expected_error)
             }
         })
     }
@@ -2048,13 +2048,13 @@ export function test_ia5_san_enforcement(mutable t: &testing::T) {
     for tc in unmarshal_tests {
         let (der, mutable err) = hex::decode_string(tc.cert)
         if err != nil {
-            t.common.fatalf("failed to decode test cert: %s", err)
+            t.fatalf("failed to decode test cert: %s", err)
         }
         (_, err) = parse_certificate(der)
         if err == nil {
-            t.common.error("expected CreateCertificate to fail")
+            t.error("expected CreateCertificate to fail")
         } else if err.error() != tc.expected_error {
-            t.common.errorf("unexpected error: got %q, want %q", err.error(), tc.expected_error)
+            t.errorf("unexpected error: got %q, want %q", err.error(), tc.expected_error)
         }
     }
 }
@@ -2064,13 +2064,13 @@ export function benchmark_create_certificate(mutable b: &testing::B) {
     let tests: [struct { name: string, gen: () -> crypto::Signer }] = [struct { name: string, gen: () -> crypto::Signer } { name: "RSA 2048", gen: function() -> crypto::Signer {
         let (k, err) = rsa::generate_key(rand::reader, 2048)
         if err != nil {
-            b.common.fatalf("failed to generate test key: %s", err)
+            b.fatalf("failed to generate test key: %s", err)
         }
         return k
     } }, struct { name: string, gen: () -> crypto::Signer } { name: "ECDSA P256", gen: function() -> crypto::Signer {
         let (k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
         if err != nil {
-            b.common.fatalf("failed to generate test key: %s", err)
+            b.fatalf("failed to generate test key: %s", err)
         }
         return k
     } }]
@@ -2083,7 +2083,7 @@ export function benchmark_create_certificate(mutable b: &testing::B) {
                 while i < b.n {
                     let (_, err) = create_certificate(rand::reader, template, template, k.public(), k)
                     if err != nil {
-                        b.common.fatalf("failed to create certificate: %s", err)
+                        b.fatalf("failed to create certificate: %s", err)
                     }
                     i += 1
                 }
@@ -2109,9 +2109,9 @@ export function test_create_certificate_broken_signer(mutable t: &testing::T) {
     let expected_err = "signature returned by signer is invalid"
     let (_, err) = create_certificate(rand::reader, template, template, test_private_key.public(), &BrokenSigner { pub: test_private_key.public() })
     if err == nil {
-        t.common.fatal("expected CreateCertificate to fail with a broken signer")
+        t.fatal("expected CreateCertificate to fail with a broken signer")
     } else if not strings::contains(err.error(), expected_err) {
-        t.common.fatalf("CreateCertificate returned an unexpected error: got %q, want %q", err, expected_err)
+        t.fatalf("CreateCertificate returned an unexpected error: got %q, want %q", err, expected_err)
     }
 }
 
@@ -2119,24 +2119,24 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
     let rsa_priv = test_private_key
     let (ecdsa_priv, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate ECDSA key: %s", err)
+        t.fatalf("Failed to generate ECDSA key: %s", err)
     }
     let mutable ed25519_priv: ed25519::PrivateKey = nil
     (_, ed25519_priv, err) = ed25519::generate_key(rand::reader)
     if err != nil {
-        t.common.fatalf("Failed to generate Ed25519 key: %s", err)
+        t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
     let mutable mldsa44_priv: crypto::Signer = nil
     let mutable mldsa87_priv: crypto::Signer = nil
     if fips140::version() != "v1.0.0" {
         let (mutable k, mutable err) = mldsa::generate_key(mldsa::mldsa44())
         if err != nil {
-            t.common.fatalf("Failed to generate ML-DSA-44 key: %s", err)
+            t.fatalf("Failed to generate ML-DSA-44 key: %s", err)
         }
         mldsa44_priv = k
         (k, err) = mldsa::generate_key(mldsa::mldsa87())
         if err != nil {
-            t.common.fatalf("Failed to generate ML-DSA-87 key: %s", err)
+            t.fatalf("Failed to generate ML-DSA-87 key: %s", err)
         }
         mldsa87_priv = k
     }
@@ -2202,19 +2202,19 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
         }, Test { name: "MLDSA44-key/MLDSA44-algo", key: mldsa44_priv, sig_algo: MLDSA44, want_err: "", want_algo: MLDSA44 }, Test { name: "MLDSA87-key/MLDSA87-algo", key: mldsa87_priv, sig_algo: MLDSA87, want_err: "", want_algo: MLDSA87 }])
     }
     let check = function(mutable t: &testing::T, op: string, err: Error, want_err: string) {
-        t.common.helper()
+        t.helper()
         if want_err == "" {
             if err != nil {
-                t.common.errorf("%s: unexpected error: %v", op, err)
+                t.errorf("%s: unexpected error: %v", op, err)
             }
             return
         }
         if err == nil {
-            t.common.errorf("%s: expected error containing %q, got nil", op, want_err)
+            t.errorf("%s: expected error containing %q, got nil", op, want_err)
             return
         }
         if not strings::contains(err.error(), want_err) {
-            t.common.errorf("%s: error = %q, want substring %q", op, err, want_err)
+            t.errorf("%s: error = %q, want substring %q", op, err, want_err)
         }
     }
     for tc in tests {
@@ -2225,10 +2225,10 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
             if tc.want_err == "" and err == nil {
                 let (cert, err) = parse_certificate(cert_der)
                 if err != nil {
-                    t.common.fatalf("ParseCertificate: %v", err)
+                    t.fatalf("ParseCertificate: %v", err)
                 }
                 if cert.signature_algorithm != tc.want_algo {
-                    t.common.errorf("Certificate.SignatureAlgorithm = %v, want %v", cert.signature_algorithm, tc.want_algo)
+                    t.errorf("Certificate.SignatureAlgorithm = %v, want %v", cert.signature_algorithm, tc.want_algo)
                 }
             }
             let csr_tmpl = &CertificateRequest { subject: pkix::Name { common_name: "test" }, signature_algorithm: tc.sig_algo }
@@ -2238,10 +2238,10 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
             if tc.want_err == "" and err == nil {
                 let (csr, err) = parse_certificate_request(csr_der)
                 if err != nil {
-                    t.common.fatalf("ParseCertificateRequest: %v", err)
+                    t.fatalf("ParseCertificateRequest: %v", err)
                 }
                 if csr.signature_algorithm != tc.want_algo {
-                    t.common.errorf("CertificateRequest.SignatureAlgorithm = %v, want %v", csr.signature_algorithm, tc.want_algo)
+                    t.errorf("CertificateRequest.SignatureAlgorithm = %v, want %v", csr.signature_algorithm, tc.want_algo)
                 }
             }
             let crl_issuer = &Certificate { key_usage: KEY_USAGE_CRL_SIGN, subject: pkix::Name { common_name: "test" }, subject_key_id: [1, 2, 3] }
@@ -2257,10 +2257,10 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
             if tc.want_err == "" and err == nil {
                 let (crl, err) = parse_revocation_list(crl_der)
                 if err != nil {
-                    t.common.fatalf("ParseRevocationList: %v", err)
+                    t.fatalf("ParseRevocationList: %v", err)
                 }
                 if crl.signature_algorithm != tc.want_algo {
-                    t.common.errorf("RevocationList.SignatureAlgorithm = %v, want %v", crl.signature_algorithm, tc.want_algo)
+                    t.errorf("RevocationList.SignatureAlgorithm = %v, want %v", crl.signature_algorithm, tc.want_algo)
                 }
             }
         })
@@ -2272,14 +2272,14 @@ export function test_create_certificate_legacy(mutable t: &testing::T) {
     let template = &Certificate { serial_number: big::new_int(10), dns_names: ["example.com"], signature_algorithm: sig_alg }
     let (_, err) = create_certificate(rand::reader, template, template, test_private_key.public(), &BrokenSigner { pub: test_private_key.public() })
     if err == nil {
-        t.common.fatal("CreateCertificate didn't fail when SignatureAlgorithm = MD5WithRSA")
+        t.fatal("CreateCertificate didn't fail when SignatureAlgorithm = MD5WithRSA")
     }
 }
 
 function (s: &CertPool).must_cert(mutable t: &testing::T, n: integer) -> &Certificate {
     let (c, err) = s.lazy_certs[n].get_cert()
     if err != nil {
-        t.common.fatalf("failed to load cert %d: %v", n, err)
+        t.fatalf("failed to load cert %d: %v", n, err)
     }
     return c
 }
@@ -2329,12 +2329,12 @@ function cert_pool_equal(a: &CertPool, b: &CertPool) -> boolean {
 export function test_certificate_request_roundtrip_fields(mutable t: &testing::T) {
     let (url_a, mutable err) = url::parse("https://example.com/_")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable url_b: &url::URL = nil
     (url_b, err) = url::parse("https://example.org/_")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let in = &CertificateRequest {
         dns_names: ["example.com", "example.org"],
@@ -2344,16 +2344,16 @@ export function test_certificate_request_roundtrip_fields(mutable t: &testing::T
     }
     let out = marshal_and_parse_csr(t, in)
     if not slices::equal(in.dns_names, out.dns_names) {
-        t.common.fatalf("Unexpected DNSNames: got %v, want %v", out.dns_names, in.dns_names)
+        t.fatalf("Unexpected DNSNames: got %v, want %v", out.dns_names, in.dns_names)
     }
     if not slices::equal(in.email_addresses, out.email_addresses) {
-        t.common.fatalf("Unexpected EmailAddresses: got %v, want %v", out.email_addresses, in.email_addresses)
+        t.fatalf("Unexpected EmailAddresses: got %v, want %v", out.email_addresses, in.email_addresses)
     }
     if in.ip_addresses.length() != out.ip_addresses.length() or not in.ip_addresses[0].equal(out.ip_addresses[0]) or not in.ip_addresses[1].equal(out.ip_addresses[1]) {
-        t.common.fatalf("Unexpected IPAddresses: got %v, want %v", out.ip_addresses, in.ip_addresses)
+        t.fatalf("Unexpected IPAddresses: got %v, want %v", out.ip_addresses, in.ip_addresses)
     }
     if not reflect::deep_equal(in.ur_is, out.ur_is) {
-        t.common.fatalf("Unexpected URIs: got %v, want %v", out.ur_is, in.ur_is)
+        t.fatalf("Unexpected URIs: got %v, want %v", out.ur_is, in.ur_is)
     }
 }
 
@@ -2369,7 +2369,7 @@ export function benchmark_parse_certificate(mutable b: &testing::B) {
                 while i < b.n {
                     let (_, err) = parse_certificate(pem_block.bytes)
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
                     i += 1
                 }
@@ -2380,43 +2380,43 @@ export function benchmark_parse_certificate(mutable b: &testing::B) {
 
 export function test_raw_signature_algorithm(mutable t: &testing::T) {
     let check_ai = function(mutable t: &testing::T, raw: [byte], want_oid: asn1::ObjectIdentifier) {
-        t.common.helper()
+        t.helper()
         if raw.length() == 0 {
-            t.common.fatal("RawSignatureAlgorithm is empty")
+            t.fatal("RawSignatureAlgorithm is empty")
         }
         let mutable ai = pkix::AlgorithmIdentifier {}
         let (rest, err) = asn1::unmarshal(raw, &ai)
         if err != nil {
-            t.common.fatalf("failed to unmarshal RawSignatureAlgorithm: %s", err)
+            t.fatalf("failed to unmarshal RawSignatureAlgorithm: %s", err)
         }
         if rest.length() != 0 {
-            t.common.fatalf("trailing data after RawSignatureAlgorithm: %x", rest)
+            t.fatalf("trailing data after RawSignatureAlgorithm: %x", rest)
         }
         if not ai.algorithm.equal(want_oid) {
-            t.common.fatalf("unexpected OID: got %v, want %v", ai.algorithm, want_oid)
+            t.fatalf("unexpected OID: got %v, want %v", ai.algorithm, want_oid)
         }
     }
     t.run("Certificate", function(mutable t: &testing::T) {
         let (p, _) = pem::decode(PEM_CERTIFICATE as [byte])
         let (cert, err) = parse_certificate(p.bytes)
         if err != nil {
-            t.common.fatalf("failed to parse certificate: %s", err)
+            t.fatalf("failed to parse certificate: %s", err)
         }
         check_ai(t, cert.raw_signature_algorithm, oid_signature_sha256_with_rsa)
     })
     let (mutable priv, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("failed to generate key: %s", err)
+        t.fatalf("failed to generate key: %s", err)
     }
     t.run("CertificateRequest", function(mutable t: &testing::T) {
         let (csr_der, mutable err) = create_certificate_request(rand::reader, &CertificateRequest {}, priv)
         if err != nil {
-            t.common.fatalf("failed to create CSR: %s", err)
+            t.fatalf("failed to create CSR: %s", err)
         }
         let mutable csr: &CertificateRequest = nil
         (csr, err) = parse_certificate_request(csr_der)
         if err != nil {
-            t.common.fatalf("failed to parse CSR: %s", err)
+            t.fatalf("failed to parse CSR: %s", err)
         }
         check_ai(t, csr.raw_signature_algorithm, oid_signature_ecdsa_with_sha256)
     })
@@ -2432,22 +2432,22 @@ export function test_raw_signature_algorithm(mutable t: &testing::T) {
         }
         let (issuer_der, mutable err) = create_certificate(rand::reader, issuer_tmpl, issuer_tmpl, priv.public(), priv)
         if err != nil {
-            t.common.fatalf("failed to create issuer: %s", err)
+            t.fatalf("failed to create issuer: %s", err)
         }
         let mutable issuer: &Certificate = nil
         (issuer, err) = parse_certificate(issuer_der)
         if err != nil {
-            t.common.fatalf("failed to parse issuer: %s", err)
+            t.fatalf("failed to parse issuer: %s", err)
         }
         let mutable crl_der: [byte] = nil
         (crl_der, err) = create_revocation_list(rand::reader, &RevocationList { number: big::new_int(1), this_update: time::now(), next_update: time::now().add(time::HOUR) }, issuer, priv)
         if err != nil {
-            t.common.fatalf("failed to create CRL: %s", err)
+            t.fatalf("failed to create CRL: %s", err)
         }
         let mutable crl: &RevocationList = nil
         (crl, err) = parse_revocation_list(crl_der)
         if err != nil {
-            t.common.fatalf("failed to parse CRL: %s", err)
+            t.fatalf("failed to parse CRL: %s", err)
         }
         check_ai(t, crl.raw_signature_algorithm, oid_signature_ecdsa_with_sha256)
     })
@@ -2457,10 +2457,10 @@ export function test_parse_certificate_raw_equals(mutable t: &testing::T) {
     let (p, _) = pem::decode(PEM_CERTIFICATE as [byte])
     let (cert, err) = parse_certificate(p.bytes)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
     }
     if not bytes::equal(p.bytes, cert.raw) {
-        t.common.fatalf("unexpected Certificate.Raw\ngot: %x\nwant: %x\n", cert.raw, p.bytes)
+        t.fatalf("unexpected Certificate.Raw\ngot: %x\nwant: %x\n", cert.raw, p.bytes)
     }
 }
 
@@ -2478,15 +2478,15 @@ export function test_sig_alg_mismatch(mutable t: &testing::T) {
     for cert_pem in [MISMATCHING_SIG_ALG_IDPEM, MISMATCHING_SIG_ALG_PARAM_PEM] {
         let (b, _) = pem::decode(cert_pem as [byte])
         if b == nil {
-            t.common.fatalf("couldn't decode test certificate")
+            t.fatalf("couldn't decode test certificate")
         }
         let (_, err) = parse_certificate(b.bytes)
         if err == nil {
-            t.common.fatalf("expected ParseCertificate to fail")
+            t.fatalf("expected ParseCertificate to fail")
         }
         let expected = "x509: inner and outer signature algorithm identifiers don't match"
         if err.error() != expected {
-            t.common.errorf("unexpected error from ParseCertificate: got %q, want %q", err.error(), expected)
+            t.errorf("unexpected error from ParseCertificate: got %q, want %q", err.error(), expected)
         }
     }
 }
@@ -2496,11 +2496,11 @@ const OPTIONAL_AUTH_KEY_IDPEM = "-----BEGIN CERTIFICATE-----\nMIIFEjCCBHugAwIBAg
 export function test_auth_key_id_optional(mutable t: &testing::T) {
     let (b, _) = pem::decode(OPTIONAL_AUTH_KEY_IDPEM as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode test certificate")
+        t.fatalf("couldn't decode test certificate")
     }
     let (_, err) = parse_certificate(b.bytes)
     if err != nil {
-        t.common.fatalf("ParseCertificate to failed to parse certificate with optional authority key identifier fields: %s", err)
+        t.fatalf("ParseCertificate to failed to parse certificate with optional authority key identifier fields: %s", err)
     }
 }
 
@@ -2509,11 +2509,11 @@ const LARGE_OIDPEM = "\nCertificate:\n    Data:\n        Version: 3 (0x2)\n     
 export function test_large_oid(mutable t: &testing::T) {
     let (b, _) = pem::decode(LARGE_OIDPEM as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode test certificate")
+        t.fatalf("couldn't decode test certificate")
     }
     let (_, err) = parse_certificate(b.bytes)
     if err != nil {
-        t.common.fatalf("ParseCertificate to failed to parse certificate with large OID: %s", err)
+        t.fatalf("ParseCertificate to failed to parse certificate with large OID: %s", err)
     }
 }
 
@@ -2522,14 +2522,14 @@ const UNIQUE_IDPEM = "-----BEGIN CERTIFICATE-----\nMIIFsDCCBJigAwIBAgIILOyC1ydaf
 export function test_parse_unique_id(mutable t: &testing::T) {
     let (b, _) = pem::decode(UNIQUE_IDPEM as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode test certificate")
+        t.fatalf("couldn't decode test certificate")
     }
     let (cert, err) = parse_certificate(b.bytes)
     if err != nil {
-        t.common.fatalf("ParseCertificate to failed to parse certificate with unique identifier id: %s", err)
+        t.fatalf("ParseCertificate to failed to parse certificate with unique identifier id: %s", err)
     }
     if cert.extensions.length() != 7 {
-        t.common.fatalf("unexpected number of extensions (probably because the extension section was not parsed): got %d, want 7", cert.extensions.length())
+        t.fatalf("unexpected number of extensions (probably because the extension section was not parsed): got %d, want 7", cert.extensions.length())
     }
 }
 
@@ -2546,21 +2546,21 @@ export function test_disable_sha1_for_cert_only(mutable t: &testing::T) {
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, tmpl, tmpl, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("failed to generate test cert: %s", err)
+        t.fatalf("failed to generate test cert: %s", err)
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(cert_der)
     if err != nil {
-        t.common.fatalf("failed to parse test cert: %s", err)
+        t.fatalf("failed to parse test cert: %s", err)
     }
     err = cert.check_signature_from(cert)
     if err == nil {
-        t.common.error("expected CheckSignatureFrom to fail")
+        t.error("expected CheckSignatureFrom to fail")
     } else {
         {
             let (_, ok) = try_as<InsecureAlgorithmError>(err)
             if not ok {
-                t.common.errorf("expected InsecureAlgorithmError error, got %T", err)
+                t.errorf("expected InsecureAlgorithmError error, got %T", err)
             }
         }
     }
@@ -2572,28 +2572,28 @@ export function test_disable_sha1_for_cert_only(mutable t: &testing::T) {
         next_update: time::now().add(time::HOUR),
     }, cert, rsa_private_key)
     if err != nil {
-        t.common.fatalf("failed to generate test CRL: %s", err)
+        t.fatalf("failed to generate test CRL: %s", err)
     }
     let mutable crl: &RevocationList = nil
     (crl, err) = parse_revocation_list(crl_der)
     if err != nil {
-        t.common.fatalf("failed to parse test CRL: %s", err)
+        t.fatalf("failed to parse test CRL: %s", err)
     }
     {
         err = crl.check_signature_from(cert)
         if err != nil {
-            t.common.errorf("unexpected error: %s", err)
+            t.errorf("unexpected error: %s", err)
         }
     }
     let ocsp_tbs_hex = "30819fa2160414884451ff502a695e2d88f421bad90cf2cecbea7c180f32303133303631383037323434335a30743072304a300906052b0e03021a0500041448b60d38238df8456e4ee5843ea394111802979f0414884451ff502a695e2d88f421bad90cf2cecbea7c021100f78b13b946fc9635d8ab49de9d2148218000180f32303133303631383037323434335aa011180f32303133303632323037323434335a"
     let mutable ocsp_tbs: [byte] = nil
     (ocsp_tbs, err) = hex::decode_string(ocsp_tbs_hex)
     if err != nil {
-        t.common.fatalf("failed to decode OCSP response TBS hex: %s", err)
+        t.fatalf("failed to decode OCSP response TBS hex: %s", err)
     }
     err = cert.check_signature(SHA1_WITH_RSA, ocsp_tbs, nil)
     if err != rsa::err_verification {
-        t.common.errorf("unexpected error: %s", err)
+        t.errorf("unexpected error: %s", err)
     }
 }
 
@@ -2601,26 +2601,26 @@ export function test_parse_revocation_list(mutable t: &testing::T) {
     let der_bytes = from_base64(DER_CRL_BASE64)
     let (cert_list, err) = parse_revocation_list(der_bytes)
     if err != nil {
-        t.common.errorf("error parsing: %s", err)
+        t.errorf("error parsing: %s", err)
         return
     }
     let num_certs = cert_list.revoked_certificate_entries.length()
     let num_certs_deprecated = cert_list.revoked_certificate_entries.length()
     let expected = 88
     if num_certs != expected or num_certs_deprecated != expected {
-        t.common.errorf("bad number of revoked certificates. got: %d want: %d", num_certs, expected)
+        t.errorf("bad number of revoked certificates. got: %d want: %d", num_certs, expected)
     }
 }
 
 export function test_revocation_list_check_signature_from(mutable t: &testing::T) {
     let (mutable good_key, mutable err) = ecdsa::generate_key(elliptic::p224(), rand::reader)
     if err != nil {
-        t.common.fatalf("failed to generate test key: %s", err)
+        t.fatalf("failed to generate test key: %s", err)
     }
     let mutable bad_key: &ecdsa::PrivateKey = nil
     (bad_key, err) = ecdsa::generate_key(elliptic::p224(), rand::reader)
     if err != nil {
-        t.common.fatalf("failed to generate test key: %s", err)
+        t.fatalf("failed to generate test key: %s", err)
     }
     let tests: [struct { name: string, issuer: &Certificate, err: string }] = [struct { name: string, issuer: &Certificate, err: string } { name: "valid", issuer: &Certificate {
         version: 3,
@@ -2667,18 +2667,18 @@ export function test_revocation_list_check_signature_from(mutable t: &testing::T
         t.run(tc.name, function(mutable t: &testing::T) {
             let (crl_der, mutable err) = create_revocation_list(rand::reader, &RevocationList { number: big::new_int(1) }, crl_issuer, good_key)
             if err != nil {
-                t.common.fatalf("failed to generate CRL: %s", err)
+                t.fatalf("failed to generate CRL: %s", err)
             }
             let mutable crl: &RevocationList = nil
             (crl, err) = parse_revocation_list(crl_der)
             if err != nil {
-                t.common.fatalf("failed to parse test CRL: %s", err)
+                t.fatalf("failed to parse test CRL: %s", err)
             }
             err = crl.check_signature_from(tc.issuer)
             if err != nil and err.error() != tc.err {
-                t.common.errorf("unexpected error: got %s, want %s", err, tc.err)
+                t.errorf("unexpected error: got %s, want %s", err, tc.err)
             } else if err == nil and tc.err != "" {
-                t.common.errorf("CheckSignatureFrom did not fail: want %s", tc.err)
+                t.errorf("CheckSignatureFrom did not fail: want %s", tc.err)
             }
         })
     }
@@ -2687,7 +2687,7 @@ export function test_revocation_list_check_signature_from(mutable t: &testing::T
 export function test_omit_empty_extensions(mutable t: &testing::T) {
     let (mutable k, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let tmpl = &Certificate {
         serial_number: big::new_int(1),
@@ -2698,11 +2698,11 @@ export function test_omit_empty_extensions(mutable t: &testing::T) {
     let mutable der: [byte] = nil
     (der, err) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let empty_ext_seq: [byte] = [0xA3, 0x02, 0x30, 0x00]
     if bytes::contains(der, empty_ext_seq) {
-        t.common.error("DER encoding contains the an empty extensions SEQUENCE")
+        t.error("DER encoding contains the an empty extensions SEQUENCE")
     }
 }
 
@@ -2712,14 +2712,14 @@ export function test_parse_negative_serial(mutable t: &testing::T) {
     let (pem_block, _) = pem::decode(negative_serial_cert as [byte])
     let (_, err) = parse_certificate(pem_block.bytes)
     if err == nil {
-        t.common.fatal("parsed certificate with negative serial")
+        t.fatal("parsed certificate with negative serial")
     }
 }
 
 export function test_create_negative_serial(mutable t: &testing::T) {
     let (mutable k, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let tmpl = &Certificate {
         serial_number: big::new_int(-1),
@@ -2730,7 +2730,7 @@ export function test_create_negative_serial(mutable t: &testing::T) {
     let expected_err = "x509: serial number must be positive"
     (_, err) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
     if err == nil or err.error() != expected_err {
-        t.common.errorf("CreateCertificate returned unexpected error: want %q, got %q", expected_err, err)
+        t.errorf("CreateCertificate returned unexpected error: want %q, got %q", expected_err, err)
     }
 }
 
@@ -2739,11 +2739,11 @@ const DUP_EXT_CERT = "-----BEGIN CERTIFICATE-----\nMIIBrjCCARegAwIBAgIBATANBgkqh
 export function test_duplicate_extensions_cert(mutable t: &testing::T) {
     let (b, _) = pem::decode(DUP_EXT_CERT as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode test certificate")
+        t.fatalf("couldn't decode test certificate")
     }
     let (_, err) = parse_certificate(b.bytes)
     if err == nil {
-        t.common.fatal("ParseCertificate should fail when parsing certificate with duplicate extensions")
+        t.fatal("ParseCertificate should fail when parsing certificate with duplicate extensions")
     }
 }
 
@@ -2752,11 +2752,11 @@ const DUP_EXT_CSR = "-----BEGIN CERTIFICATE REQUEST-----\nMIIBczCB3QIBADAPMQ0wCw
 export function test_duplicate_extensions_csr(mutable t: &testing::T) {
     let (b, _) = pem::decode(DUP_EXT_CSR as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode test CSR")
+        t.fatalf("couldn't decode test CSR")
     }
     let (_, err) = parse_certificate_request(b.bytes)
     if err == nil {
-        t.common.fatal("ParseCertificateRequest should fail when parsing CSR with duplicate extensions")
+        t.fatal("ParseCertificateRequest should fail when parsing CSR with duplicate extensions")
     }
 }
 
@@ -2765,11 +2765,11 @@ const DUP_ATT_CSR = "-----BEGIN CERTIFICATE REQUEST-----\nMIIBbDCB1gIBADAPMQ0wCw
 export function test_duplicate_attributes_csr(mutable t: &testing::T) {
     let (b, _) = pem::decode(DUP_ATT_CSR as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode test CSR")
+        t.fatalf("couldn't decode test CSR")
     }
     let (_, err) = parse_certificate_request(b.bytes)
     if err != nil {
-        t.common.fatal("ParseCertificateRequest should succeed when parsing CSR with duplicate attributes")
+        t.fatal("ParseCertificateRequest should succeed when parsing CSR with duplicate attributes")
     }
 }
 
@@ -2786,24 +2786,24 @@ export function test_certificate_oid_policies_godebug(mutable t: &testing::T) {
     let expect_policies: [OID] = [must_new_oid_from_ints([1, 2, 3])]
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(cert_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate() unexpected error: %v", err)
+        t.fatalf("ParseCertificate() unexpected error: %v", err)
     }
     if not slices::equal_func(cert.policy_identifiers, expect_policy_identifiers, slices::equal) {
-        t.common.errorf("cert.PolicyIdentifiers = %v, want: %v", cert.policy_identifiers, expect_policy_identifiers)
+        t.errorf("cert.PolicyIdentifiers = %v, want: %v", cert.policy_identifiers, expect_policy_identifiers)
     }
     if not slices::equal_func(cert.policies, expect_policies, OID::equal) {
-        t.common.errorf("cert.Policies = %v, want: %v", cert.policies, expect_policies)
+        t.errorf("cert.Policies = %v, want: %v", cert.policies, expect_policies)
     }
 }
 
 export function test_certificate_policies(mutable t: &testing::T) {
     if x509usepolicies.value() == "0" {
-        t.common.skip("test relies on default x509usepolicies GODEBUG")
+        t.skip("test relies on default x509usepolicies GODEBUG")
     }
     let mutable template = Certificate {
         serial_number: big::new_int(1),
@@ -2816,28 +2816,28 @@ export function test_certificate_policies(mutable t: &testing::T) {
     let mutable expect_policies: [OID] = [must_new_oid_from_ints([1, 2, math::MAX_UINT32 + 1])]
     let (mutable cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(cert_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate() unexpected error: %v", err)
+        t.fatalf("ParseCertificate() unexpected error: %v", err)
     }
     if not slices::equal_func(cert.policies, expect_policies, OID::equal) {
-        t.common.errorf("cert.Policies = %v, want: %v", cert.policies, expect_policies)
+        t.errorf("cert.Policies = %v, want: %v", cert.policies, expect_policies)
     }
     t.setenv("GODEBUG", "x509usepolicies=1")
     expect_policies = [must_new_oid_from_ints([1, 2, math::MAX_UINT32 + 1])]
     (cert_der, err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     (cert, err) = parse_certificate(cert_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate() unexpected error: %v", err)
+        t.fatalf("ParseCertificate() unexpected error: %v", err)
     }
     if not slices::equal_func(cert.policies, expect_policies, OID::equal) {
-        t.common.errorf("cert.Policies = %v, want: %v", cert.policies, expect_policies)
+        t.errorf("cert.Policies = %v, want: %v", cert.policies, expect_policies)
     }
 }
 
@@ -2845,7 +2845,7 @@ export function test_gob(mutable t: &testing::T) {
     let cert = &Certificate {}
     let err = gob::new_encoder(io::discard).encode(cert)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -2859,12 +2859,12 @@ export function test_reject_critical_aki(mutable t: &testing::T) {
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     let expected_err = "x509: authority key identifier incorrectly marked critical"
     (_, err) = parse_certificate(cert_der)
     if err == nil or err.error() != expected_err {
-        t.common.fatalf("ParseCertificate() unexpected error: %v, want: %s", err, expected_err)
+        t.fatalf("ParseCertificate() unexpected error: %v, want: %s", err, expected_err)
     }
 }
 
@@ -2878,12 +2878,12 @@ export function test_reject_critical_aia(mutable t: &testing::T) {
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     let expected_err = "x509: authority info access incorrectly marked critical"
     (_, err) = parse_certificate(cert_der)
     if err == nil or err.error() != expected_err {
-        t.common.fatalf("ParseCertificate() unexpected error: %v, want: %s", err, expected_err)
+        t.fatalf("ParseCertificate() unexpected error: %v, want: %s", err, expected_err)
     }
 }
 
@@ -2897,12 +2897,12 @@ export function test_reject_critical_ski(mutable t: &testing::T) {
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     let expected_err = "x509: subject key identifier incorrectly marked critical"
     (_, err) = parse_certificate(cert_der)
     if err == nil or err.error() != expected_err {
-        t.common.fatalf("ParseCertificate() unexpected error: %v, want: %s", err, expected_err)
+        t.fatalf("ParseCertificate() unexpected error: %v, want: %s", err, expected_err)
     }
 }
 
@@ -2941,17 +2941,17 @@ export function test_message_signer(mutable t: &testing::T) {
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), &MessageSigner {})
     if err != nil {
-        t.common.fatalf("CreateCertificate failed: %s", err)
+        t.fatalf("CreateCertificate failed: %s", err)
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(cert_der)
     if err != nil {
-        t.common.fatalf("ParseCertificate failed: %s", err)
+        t.fatalf("ParseCertificate failed: %s", err)
     }
     {
         let err = cert.check_signature_from(cert)
         if err != nil {
-            t.common.fatalf("CheckSignatureFrom failed: %s", err)
+            t.fatalf("CheckSignatureFrom failed: %s", err)
         }
     }
 }
@@ -2968,12 +2968,12 @@ export function test_create_certificate_negative_max_path_length(mutable t: &tes
     }
     let (_, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate() unexpected error: %v", err)
+        t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
     template.max_path_len = -2
     (_, err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err == nil or err.error() != "x509: invalid MaxPathLen, must be greater or equal to -1" {
-        t.common.fatalf("CreateCertificate() = %v; want = \"x509: invalid MaxPathLen, must be greater or equal to -1\"", err)
+        t.fatalf("CreateCertificate() = %v; want = \"x509: invalid MaxPathLen, must be greater or equal to -1\"", err)
     }
 }
 
@@ -2981,7 +2981,7 @@ export function test_ekuoids(mutable t: &testing::T) {
     for eku in ext_key_usage_oi_ds {
         let oid = eku.ext_key_usage.oid()
         if not oid.equal_asn1_oid(eku.oid) {
-            t.common.errorf("extKeyUsage %v: expected OID %v, got %v", eku.ext_key_usage, eku.oid, oid)
+            t.errorf("extKeyUsage %v: expected OID %v, got %v", eku.ext_key_usage, eku.oid, oid)
         }
     }
 }
@@ -2999,131 +2999,131 @@ export function test_mldsa(mutable t: &testing::T) {
     })
     let (mutable key, mutable err) = parse_pkcs8_private_key(pem_decode(t, rfc9881_example_private_key_mldsa44_expanded))
     if key != nil or err == nil or not strings::contains(err.error(), "supported") {
-        t.common.fatalf("ParsePKCS8PrivateKey should fail when parsing expanded ML-DSA-44 private key: got key %v, err %v", key, err)
+        t.fatalf("ParsePKCS8PrivateKey should fail when parsing expanded ML-DSA-44 private key: got key %v, err %v", key, err)
     }
     (key, err) = parse_pkcs8_private_key(pem_decode(t, rfc9881_example_private_key_mldsa44_both))
     if key != nil or err == nil or not strings::contains(err.error(), "openssl") {
-        t.common.fatalf("ParsePKCS8PrivateKey should fail when parsing ML-DSA-44 private key with both seed and expanded: got key %v, err %v", key, err)
+        t.fatalf("ParsePKCS8PrivateKey should fail when parsing ML-DSA-44 private key with both seed and expanded: got key %v, err %v", key, err)
     }
 }
 
 function test_mldsa_inner(mutable t: &testing::T, private_key_pem: string, public_key_pem: string, cert_pem: string) {
     let (priv_key, mutable err) = parse_pkcs8_private_key(pem_decode(t, private_key_pem))
     if err != nil {
-        t.common.fatalf("ParsePKCS8PrivateKey failed: %s", err)
+        t.fatalf("ParsePKCS8PrivateKey failed: %s", err)
     }
     {
         let (_, ok) = try_as<&mldsa::PrivateKey>(priv_key)
         if not ok {
-            t.common.fatalf("ParsePKCS8PrivateKey returned wrong type: got %T, want *mldsa.PrivateKey", priv_key)
+            t.fatalf("ParsePKCS8PrivateKey returned wrong type: got %T, want *mldsa.PrivateKey", priv_key)
         }
     }
     if hex::encode_to_string((assert_as<&mldsa::PrivateKey>(priv_key)).bytes()) != "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" {
-        t.common.fatal("ParsePKCS8PrivateKey returned wrong private key value")
+        t.fatal("ParsePKCS8PrivateKey returned wrong private key value")
     }
     let mutable got: [byte] = nil
     (got, err) = marshal_pkcs8_private_key(priv_key)
     if err != nil {
-        t.common.fatalf("MarshalPKCS8PrivateKey failed: %s", err)
+        t.fatalf("MarshalPKCS8PrivateKey failed: %s", err)
     }
     if not bytes::equal(got, pem_decode(t, private_key_pem)) {
-        t.common.fatal("MarshalPKCS8PrivateKey did not return original DER bytes")
+        t.fatal("MarshalPKCS8PrivateKey did not return original DER bytes")
     }
     let mutable pub_key: any = nil
     (pub_key, err) = parse_pkix_public_key(pem_decode(t, public_key_pem))
     if err != nil {
-        t.common.fatalf("ParsePKIXPublicKey failed: %s", err)
+        t.fatalf("ParsePKIXPublicKey failed: %s", err)
     }
     {
         let (_, ok) = try_as<&mldsa::PublicKey>(pub_key)
         if not ok {
-            t.common.fatalf("ParsePKIXPublicKey returned wrong type: got %T, want *mldsa.PublicKey", pub_key)
+            t.fatalf("ParsePKIXPublicKey returned wrong type: got %T, want *mldsa.PublicKey", pub_key)
         }
     }
     if not (assert_as<&mldsa::PublicKey>(pub_key)).equal((assert_as<&mldsa::PrivateKey>(priv_key)).public_key()) {
-        t.common.fatal("ParsePKIXPublicKey returned public key that does not match private key")
+        t.fatal("ParsePKIXPublicKey returned public key that does not match private key")
     }
     (got, err) = marshal_pkix_public_key(pub_key)
     if err != nil {
-        t.common.fatalf("MarshalPKIXPublicKey failed: %s", err)
+        t.fatalf("MarshalPKIXPublicKey failed: %s", err)
     }
     if not bytes::equal(got, pem_decode(t, public_key_pem)) {
-        t.common.fatal("MarshalPKIXPublicKey did not return original DER bytes")
+        t.fatal("MarshalPKIXPublicKey did not return original DER bytes")
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(pem_decode(t, cert_pem))
     if err != nil {
-        t.common.fatalf("ParseCertificate failed: %s", err)
+        t.fatalf("ParseCertificate failed: %s", err)
     }
     if not (assert_as<&mldsa::PublicKey>(cert.public_key)).equal((assert_as<&mldsa::PrivateKey>(priv_key)).public_key()) {
-        t.common.fatal("ParseCertificate returned certificate with public key that does not match private key")
+        t.fatal("ParseCertificate returned certificate with public key that does not match private key")
     }
     if cert.public_key_algorithm != MLDSA {
-        t.common.fatalf("ParseCertificate returned certificate with wrong public key algorithm: got %v, want MLDSA", cert.public_key_algorithm)
+        t.fatalf("ParseCertificate returned certificate with wrong public key algorithm: got %v, want MLDSA", cert.public_key_algorithm)
     }
     when (assert_as<&mldsa::PublicKey>(pub_key)).parameters() is {
         mldsa::mldsa44() => {
             if cert.signature_algorithm != MLDSA44 {
-                t.common.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want MLDSA44", cert.signature_algorithm)
+                t.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want MLDSA44", cert.signature_algorithm)
             }
         }
         mldsa::mldsa65() => {
             if cert.signature_algorithm != MLDSA65 {
-                t.common.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want MLDSA65", cert.signature_algorithm)
+                t.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want MLDSA65", cert.signature_algorithm)
             }
         }
         mldsa::mldsa87() => {
             if cert.signature_algorithm != MLDSA87 {
-                t.common.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want MLDSA87", cert.signature_algorithm)
+                t.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want MLDSA87", cert.signature_algorithm)
             }
         }
         _ => {
-            t.common.fatal("ParseCertificate returned certificate with unknown MLDSA parameters")
+            t.fatal("ParseCertificate returned certificate with unknown MLDSA parameters")
         }
     }
     {
         let err = cert.check_signature_from(cert)
         if err != nil {
-            t.common.fatalf("CheckSignatureFrom failed: %s", err)
+            t.fatalf("CheckSignatureFrom failed: %s", err)
         }
     }
     (got, err) = create_certificate(rand::reader, cert, cert, (assert_as<&mldsa::PrivateKey>(priv_key)).public_key(), priv_key)
     if err != nil {
-        t.common.fatalf("CreateCertificate failed: %s", err)
+        t.fatalf("CreateCertificate failed: %s", err)
     }
     let mutable cert2: &Certificate = nil
     (cert2, err) = parse_certificate(got)
     if err != nil {
-        t.common.fatalf("ParseCertificate failed: %s", err)
+        t.fatalf("ParseCertificate failed: %s", err)
     }
     if not (assert_as<&mldsa::PublicKey>(cert2.public_key)).equal((assert_as<&mldsa::PrivateKey>(priv_key)).public_key()) {
-        t.common.fatal("ParseCertificate returned certificate with public key that does not match private key")
+        t.fatal("ParseCertificate returned certificate with public key that does not match private key")
     }
     if cert2.signature_algorithm != cert.signature_algorithm {
-        t.common.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want %v", cert2.signature_algorithm, cert.signature_algorithm)
+        t.fatalf("ParseCertificate returned certificate with wrong signature algorithm: got %v, want %v", cert2.signature_algorithm, cert.signature_algorithm)
     }
     {
         let err = cert2.check_signature_from(cert2)
         if err != nil {
-            t.common.fatalf("CheckSignatureFrom failed: %s", err)
+            t.fatalf("CheckSignatureFrom failed: %s", err)
         }
     }
     let msg = "test message" as [byte]
     let mutable sig: [byte] = nil
     (sig, err) = (assert_as<&mldsa::PrivateKey>(priv_key)).sign(rand::reader, msg, 0 as crypto::Hash)
     if err != nil {
-        t.common.fatalf("Sign failed: %s", err)
+        t.fatalf("Sign failed: %s", err)
     }
     let cert_params = (assert_as<&mldsa::PublicKey>(cert.public_key)).parameters()
     for tc in [struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA44, params: mldsa::mldsa44(), name: "ML-DSA-44" }, struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA65, params: mldsa::mldsa65(), name: "ML-DSA-65" }, struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA87, params: mldsa::mldsa87(), name: "ML-DSA-87" }] {
         let err = cert.check_signature(tc.algo, msg, sig)
         if tc.params == cert_params {
             if err != nil {
-                t.common.errorf("CheckSignature(%v): got %v, want nil", tc.algo, err)
+                t.errorf("CheckSignature(%v): got %v, want nil", tc.algo, err)
             }
         } else {
             if err == nil or not strings::contains(err.error(), tc.name) {
-                t.common.errorf("CheckSignature(%v) on %v key: got %v, want parameter mismatch error mentioning %v", tc.algo, cert_params, err, tc.name)
+                t.errorf("CheckSignature(%v) on %v key: got %v, want parameter mismatch error mentioning %v", tc.algo, cert_params, err, tc.name)
             }
         }
     }
@@ -3132,7 +3132,7 @@ function test_mldsa_inner(mutable t: &testing::T, private_key_pem: string, publi
 function pem_decode(mutable t: &testing::T, pem_str: string) -> [byte] {
     let (b, _) = pem::decode(pem_str as [byte])
     if b == nil {
-        t.common.fatalf("couldn't decode PEM string")
+        t.fatalf("couldn't decode PEM string")
     }
     return b.bytes
 }
@@ -3168,14 +3168,14 @@ export function test_i_pv4_mapped_i_ps_parse(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (der, mutable err) = hex::decode_string(tc.der)
             if err != nil {
-                t.common.fatalf("hex.DecodeString() unexpected error: %v", err)
+                t.fatalf("hex.DecodeString() unexpected error: %v", err)
             }
             let expected_err_suffix = "IPv4-mapped IPv6 address"
             (_, err) = parse_certificate(der)
             if err == nil {
-                t.common.fatal("expected error when parsing certificate containing IPv4-mapped IPv6 address")
+                t.fatal("expected error when parsing certificate containing IPv4-mapped IPv6 address")
             } else if not strings::contains(err.error(), expected_err_suffix) {
-                t.common.fatalf("unexpected error: %v, want suffix: %s", err, expected_err_suffix)
+                t.fatalf("unexpected error: %v, want suffix: %s", err, expected_err_suffix)
             }
         })
     }
@@ -3191,18 +3191,18 @@ export function test_i_pv4_mapped_i_ps_san_create(mutable t: &testing::T) {
     }
     let (der, mutable err) = create_certificate(rand::reader, &tmpl, &tmpl, rsa_private_key.public(), rsa_private_key)
     if err != nil {
-        t.common.fatalf("unexpected error creating certificate: %v", err)
+        t.fatalf("unexpected error creating certificate: %v", err)
     }
     let mutable cert: &Certificate = nil
     (cert, err) = parse_certificate(der)
     if err != nil {
-        t.common.fatalf("unexpected error parsing certificate: %v", err)
+        t.fatalf("unexpected error parsing certificate: %v", err)
     }
     if cert.ip_addresses.length() != 1 {
-        t.common.fatalf("unexpected number of IP addresses in parsed certificate, got %d, want 1", cert.ip_addresses.length())
+        t.fatalf("unexpected number of IP addresses in parsed certificate, got %d, want 1", cert.ip_addresses.length())
     }
     if cert.ip_addresses[0].length() != net::I_PV4LEN {
-        t.common.fatalf("unexpected IP address length in parsed certificate, got %d, want %d", cert.ip_addresses[0].length(), net::I_PV4LEN)
+        t.fatalf("unexpected IP address length in parsed certificate, got %d, want %d", cert.ip_addresses[0].length(), net::I_PV4LEN)
     }
 }
 
@@ -3217,6 +3217,6 @@ export function test_i_pv4_mapped_i_ps_constraint_create(mutable t: &testing::T)
     }
     let (_, err) = create_certificate(rand::reader, &tmpl, &tmpl, rsa_private_key.public(), rsa_private_key)
     if err == nil {
-        t.common.fatalf("unexpected success creating certificate with IPv4-mapped IPv6 address constraint")
+        t.fatalf("unexpected success creating certificate with IPv4-mapped IPv6 address constraint")
     }
 }

@@ -6,8 +6,11 @@
 // Translated from go1.27.5 src/math/exp_noasm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_EXP = false
 
+//go:linkname arch_exp math.archExp
 function arch_exp(x: float) -> float {
     panic("not implemented")
 }

@@ -11,7 +11,7 @@ import slices
 
 // Checker.labels checks correct label use in body.
 function (mutable check: &Checker).labels(mutable body: &syntax::BlockStmt) {
-    let mutable all = new_scope(nil, body.stmt.node.pos(), syntax::end_pos(body), "label")
+    let mutable all = new_scope(nil, body.pos(), syntax::end_pos(body), "label")
     let fwd_jumps = check.block_branches(all, nil, nil, body.list)
     for jmp in fwd_jumps {
         let mutable msg: string = ""
@@ -122,7 +122,7 @@ function (mutable check: &Checker).block_branches(mutable all: &Scope, parent: &
                     {
                         let (mutable d, _) = try_as<&syntax::VarDecl>(d)
                         if d != nil {
-                            record_var_decl(d.decl.node.pos())
+                            record_var_decl(d.pos())
                         }
                     }
                 }
@@ -131,7 +131,7 @@ function (mutable check: &Checker).block_branches(mutable all: &Scope, parent: &
                 {
                     let name = s.label.value
                     if name != "_" {
-                        let mutable lbl = new_label(s.label.expr.node.pos(), check.pkg, name)
+                        let mutable lbl = new_label(s.label.pos(), check.pkg, name)
                         {
                             let alt = all.insert(lbl)
                             if alt != nil {
@@ -221,7 +221,7 @@ function (mutable check: &Checker).block_branches(mutable all: &Scope, parent: &
             }
             &syntax::AssignStmt as s => {
                 if s.op == syntax::DEF {
-                    record_var_decl(s.simple_stmt.stmt.node.pos())
+                    record_var_decl(s.pos())
                 }
             }
             &syntax::BlockStmt as s => {

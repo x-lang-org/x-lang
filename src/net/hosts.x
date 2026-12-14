@@ -28,7 +28,7 @@ struct ByName {
 }
 
 // hosts contains known host entries.
-let mutable hosts = struct { export mutex: sync::Mutex, by_name: {string: ByName}, by_addr: {string: [string]}, expire: time::Time, path: string, mtime: time::Time, size: int64 } {}
+let mutable hosts: struct { export mutex: sync::Mutex, by_name: {string: ByName}, by_addr: {string: [string]}, expire: time::Time, path: string, mtime: time::Time, size: int64 }
 
 function read_hosts() {
     let now = time::now()
@@ -141,10 +141,10 @@ function lookup_static_addr(mutable addr: string) -> [string] {
     }
     if hosts.by_addr.length() != 0 {
         {
-            let (hosts, ok) = hosts.by_addr[addr]
+            let (hosts_1, ok) = hosts.by_addr[addr]
             if ok {
-                let hosts_cp = ([string])::with_length(hosts.length())
-                hosts_cp.copy_from(hosts)
+                let hosts_cp = ([string])::with_length(hosts_1.length())
+                hosts_cp.copy_from(hosts_1)
                 return hosts_cp
             }
         }

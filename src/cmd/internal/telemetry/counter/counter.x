@@ -10,7 +10,7 @@ import flag
 import os
 import "golang.org/x/telemetry/counter"
 
-let mutable open_called_inner: boolean = false
+let mutable open_called_inner: boolean
 
 export function open_called() -> boolean {
     return open_called_inner

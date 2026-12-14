@@ -350,7 +350,7 @@ function parse_simd_types(ops: [Operation]) -> SimdTypeMap {
 }
 
 function v_convert_from_type_map(type_map: SimdTypeMap) -> [SimdTypePair] {
-    let mutable v = []
+    let mutable v: [SimdTypePair] = []
     for ts in type_map.values() {
         for (i, tsrc) in ts {
             for (j, tdst) in ts {
@@ -365,7 +365,7 @@ function v_convert_from_type_map(type_map: SimdTypeMap) -> [SimdTypePair] {
 }
 
 function masks_from_type_map(type_map: SimdTypeMap) -> [SimdType] {
-    let mutable m = []
+    let mutable m: [SimdType] = []
     for ts in type_map.values() {
         for tsrc in ts {
             if tsrc.type == "mask" {
@@ -378,7 +378,7 @@ function masks_from_type_map(type_map: SimdTypeMap) -> [SimdType] {
 }
 
 function types_from_type_map(type_map: SimdTypeMap) -> [SimdType] {
-    let mutable m = []
+    let mutable m: [SimdType] = []
     for ts in type_map.values() {
         for tsrc in ts {
             if tsrc.lanes > 1 {
@@ -527,7 +527,7 @@ function write_simd_features(ops: [Operation]) -> &bytes::Buffer {
     // GODEBUG=cpu.avx=off and it will happily turn off AVX without turning off
     // AVX2. We need to push these dependencies into it somehow.
     struct Feature {
-        feature_key: FeatureKey,
+        export feature_key: FeatureKey,
         export feature_var: string,
         export virtual: boolean,
         export implies: [string],

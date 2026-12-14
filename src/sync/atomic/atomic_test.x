@@ -18,6 +18,7 @@ const MAGIC32 = 0xdedbeef
 
 const MAGIC64 = 0xdeddeadbeefbeef
 
+//go:linkname test_swap_int32 sync/atomic.TestSwapInt32
 export function test_swap_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -28,17 +29,18 @@ export function test_swap_int32(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = swap_int32(&x.i, delta)
             if x.i != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_swap_int32_method sync/atomic.TestSwapInt32Method
 export function test_swap_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -49,17 +51,18 @@ export function test_swap_int32_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.swap(delta)
             if x.i.load() != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_swap_uint32 sync/atomic.TestSwapUint32
 export function test_swap_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -70,17 +73,18 @@ export function test_swap_uint32(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = swap_uint32(&x.i, delta)
             if x.i != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_swap_uint32_method sync/atomic.TestSwapUint32Method
 export function test_swap_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -91,17 +95,18 @@ export function test_swap_uint32_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.swap(delta)
             if x.i.load() != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_swap_int64 sync/atomic.TestSwapInt64
 export function test_swap_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -113,17 +118,18 @@ export function test_swap_int64(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = swap_int64(&x.i, delta)
             if x.i != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_swap_int64_method sync/atomic.TestSwapInt64Method
 export function test_swap_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -135,17 +141,18 @@ export function test_swap_int64_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.swap(delta)
             if x.i.load() != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_swap_uint64 sync/atomic.TestSwapUint64
 export function test_swap_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -157,17 +164,18 @@ export function test_swap_uint64(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = swap_uint64(&x.i, delta)
             if x.i != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_swap_uint64_method sync/atomic.TestSwapUint64Method
 export function test_swap_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -179,17 +187,18 @@ export function test_swap_uint64_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.swap(delta)
             if x.i.load() != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_swap_uintptr sync/atomic.TestSwapUintptr
 export function test_swap_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -202,17 +211,18 @@ export function test_swap_uintptr(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = swap_uintptr(&x.i, delta)
             if x.i != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_swap_uintptr_method sync/atomic.TestSwapUintptrMethod
 export function test_swap_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -225,19 +235,20 @@ export function test_swap_uintptr_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.swap(delta)
             if x.i.load() != delta or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             j = delta
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
-let mutable global: [byte; 1024] = ([byte; 1024])::zero()
+let mutable global: [byte; 1024]
 
+//go:linkname test_pointers sync/atomic.testPointers
 function test_pointers() -> [unsafe::Pointer] {
     let mutable pointers: [unsafe::Pointer] = nil
     {
@@ -252,6 +263,7 @@ function test_pointers() -> [unsafe::Pointer] {
     return pointers
 }
 
+//go:linkname test_swap_pointer sync/atomic.TestSwapPointer
 export function test_swap_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -262,15 +274,16 @@ export function test_swap_pointer(mutable t: &testing::T) {
     for p in test_pointers() {
         let k = swap_pointer(&x.i, p)
         if x.i != p or k != j {
-            t.common.fatalf("p=%p i=%p j=%p k=%p", p, x.i, j, k)
+            t.fatalf("p=%p i=%p j=%p k=%p", p, x.i, j, k)
         }
         j = p
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_swap_pointer_method sync/atomic.TestSwapPointerMethod
 export function test_swap_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -282,15 +295,16 @@ export function test_swap_pointer_method(mutable t: &testing::T) {
         let p = p as &byte
         let k = x.i.swap(p)
         if x.i.load() != p or k != j {
-            t.common.fatalf("p=%p i=%p j=%p k=%p", p, x.i.load(), j, k)
+            t.fatalf("p=%p i=%p j=%p k=%p", p, x.i.load(), j, k)
         }
         j = p
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_add_int32 sync/atomic.TestAddInt32
 export function test_add_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -302,16 +316,17 @@ export function test_add_int32(mutable t: &testing::T) {
             let k = add_int32(&x.i, delta)
             j += delta
             if x.i != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_add_int32_method sync/atomic.TestAddInt32Method
 export function test_add_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -323,16 +338,17 @@ export function test_add_int32_method(mutable t: &testing::T) {
             let k = x.i.add(delta)
             j += delta
             if x.i.load() != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_add_uint32 sync/atomic.TestAddUint32
 export function test_add_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -344,16 +360,17 @@ export function test_add_uint32(mutable t: &testing::T) {
             let k = add_uint32(&x.i, delta)
             j += delta
             if x.i != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_add_uint32_method sync/atomic.TestAddUint32Method
 export function test_add_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -365,16 +382,17 @@ export function test_add_uint32_method(mutable t: &testing::T) {
             let k = x.i.add(delta)
             j += delta
             if x.i.load() != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_add_int64 sync/atomic.TestAddInt64
 export function test_add_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -387,16 +405,17 @@ export function test_add_int64(mutable t: &testing::T) {
             let k = add_int64(&x.i, delta)
             j += delta
             if x.i != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_add_int64_method sync/atomic.TestAddInt64Method
 export function test_add_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -409,16 +428,17 @@ export function test_add_int64_method(mutable t: &testing::T) {
             let k = x.i.add(delta)
             j += delta
             if x.i.load() != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_add_uint64 sync/atomic.TestAddUint64
 export function test_add_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -431,16 +451,17 @@ export function test_add_uint64(mutable t: &testing::T) {
             let k = add_uint64(&x.i, delta)
             j += delta
             if x.i != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_add_uint64_method sync/atomic.TestAddUint64Method
 export function test_add_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -453,16 +474,17 @@ export function test_add_uint64_method(mutable t: &testing::T) {
             let k = x.i.add(delta)
             j += delta
             if x.i.load() != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_add_uintptr sync/atomic.TestAddUintptr
 export function test_add_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -476,16 +498,17 @@ export function test_add_uintptr(mutable t: &testing::T) {
             let k = add_uintptr(&x.i, delta)
             j += delta
             if x.i != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i, j, k)
             }
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_add_uintptr_method sync/atomic.TestAddUintptrMethod
 export function test_add_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -499,16 +522,17 @@ export function test_add_uintptr_method(mutable t: &testing::T) {
             let k = x.i.add(delta)
             j += delta
             if x.i.load() != j or k != j {
-                t.common.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
+                t.fatalf("delta=%d i=%d j=%d k=%d", delta, x.i.load(), j, k)
             }
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_and_int32 sync/atomic.TestAndInt32
 export function test_and_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -522,16 +546,17 @@ export function test_and_int32(mutable t: &testing::T) {
             let k = and_int32(&x.i, ~mask)
             j &= ~mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_and_int32_method sync/atomic.TestAndInt32Method
 export function test_and_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -545,16 +570,17 @@ export function test_and_int32_method(mutable t: &testing::T) {
             let k = x.i.and(~mask)
             j &= ~mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_and_uint32 sync/atomic.TestAndUint32
 export function test_and_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -568,16 +594,17 @@ export function test_and_uint32(mutable t: &testing::T) {
             let k = and_uint32(&x.i, ~mask)
             j &= ~mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_and_uint32_method sync/atomic.TestAndUint32Method
 export function test_and_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -591,16 +618,17 @@ export function test_and_uint32_method(mutable t: &testing::T) {
             let k = x.i.and(~mask)
             j &= ~mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_and_int64 sync/atomic.TestAndInt64
 export function test_and_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -615,16 +643,17 @@ export function test_and_int64(mutable t: &testing::T) {
             let k = and_int64(&x.i, ~mask)
             j &= ~mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_and_int64_method sync/atomic.TestAndInt64Method
 export function test_and_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -639,16 +668,17 @@ export function test_and_int64_method(mutable t: &testing::T) {
             let k = x.i.and(~mask)
             j &= ~mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_and_uint64 sync/atomic.TestAndUint64
 export function test_and_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -663,16 +693,17 @@ export function test_and_uint64(mutable t: &testing::T) {
             let k = and_uint64(&x.i, ~mask)
             j &= ~mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_and_uint64_method sync/atomic.TestAndUint64Method
 export function test_and_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -687,16 +718,17 @@ export function test_and_uint64_method(mutable t: &testing::T) {
             let k = x.i.and(~mask)
             j &= ~mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_and_uintptr sync/atomic.TestAndUintptr
 export function test_and_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -712,16 +744,17 @@ export function test_and_uintptr(mutable t: &testing::T) {
             let k = and_uintptr(&x.i, ~mask)
             j &= ~mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_and_uintptr_method sync/atomic.TestAndUintptrMethod
 export function test_and_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -737,16 +770,17 @@ export function test_and_uintptr_method(mutable t: &testing::T) {
             let k = x.i.and(~mask)
             j &= ~mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_or_int32 sync/atomic.TestOrInt32
 export function test_or_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -759,16 +793,17 @@ export function test_or_int32(mutable t: &testing::T) {
             let k = or_int32(&x.i, mask)
             j |= mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_or_int32_method sync/atomic.TestOrInt32Method
 export function test_or_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -781,16 +816,17 @@ export function test_or_int32_method(mutable t: &testing::T) {
             let k = x.i.or(mask)
             j |= mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_or_uint32 sync/atomic.TestOrUint32
 export function test_or_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -803,16 +839,17 @@ export function test_or_uint32(mutable t: &testing::T) {
             let k = or_uint32(&x.i, mask)
             j |= mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_or_uint32_method sync/atomic.TestOrUint32Method
 export function test_or_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -825,16 +862,17 @@ export function test_or_uint32_method(mutable t: &testing::T) {
             let k = x.i.or(mask)
             j |= mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_or_int64 sync/atomic.TestOrInt64
 export function test_or_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -848,16 +886,17 @@ export function test_or_int64(mutable t: &testing::T) {
             let k = or_int64(&x.i, mask)
             j |= mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_or_int64_method sync/atomic.TestOrInt64Method
 export function test_or_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -871,16 +910,17 @@ export function test_or_int64_method(mutable t: &testing::T) {
             let k = x.i.or(mask)
             j |= mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_or_uint64 sync/atomic.TestOrUint64
 export function test_or_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -894,16 +934,17 @@ export function test_or_uint64(mutable t: &testing::T) {
             let k = or_uint64(&x.i, mask)
             j |= mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_or_uint64_method sync/atomic.TestOrUint64Method
 export function test_or_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -917,16 +958,17 @@ export function test_or_uint64_method(mutable t: &testing::T) {
             let k = x.i.or(mask)
             j |= mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_or_uintptr sync/atomic.TestOrUintptr
 export function test_or_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -941,16 +983,17 @@ export function test_or_uintptr(mutable t: &testing::T) {
             let k = or_uintptr(&x.i, mask)
             j |= mask
             if x.i != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i, j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_or_uintptr_method sync/atomic.TestOrUintptrMethod
 export function test_or_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -965,16 +1008,17 @@ export function test_or_uintptr_method(mutable t: &testing::T) {
             let k = x.i.or(mask)
             j |= mask
             if x.i.load() != j or k != old {
-                t.common.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
+                t.fatalf("mask=%d i=%d j=%d k=%d old=%d", mask, x.i.load(), j, k, old)
             }
             mask <<= 1
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_compare_and_swap_int32 sync/atomic.TestCompareAndSwapInt32
 export function test_compare_and_swap_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -984,26 +1028,27 @@ export function test_compare_and_swap_int32(mutable t: &testing::T) {
         while val + val > val {
             x.i = val
             if not compare_and_swap_int32(&x.i, val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             x.i = val + 1
             if compare_and_swap_int32(&x.i, val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             val += val
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_compare_and_swap_int32_method sync/atomic.TestCompareAndSwapInt32Method
 export function test_compare_and_swap_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -1013,26 +1058,27 @@ export function test_compare_and_swap_int32_method(mutable t: &testing::T) {
         while val + val > val {
             x.i.store(val)
             if not x.i.compare_and_swap(val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             x.i.store(val + 1)
             if x.i.compare_and_swap(val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             val += val
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_compare_and_swap_uint32 sync/atomic.TestCompareAndSwapUint32
 export function test_compare_and_swap_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1042,26 +1088,27 @@ export function test_compare_and_swap_uint32(mutable t: &testing::T) {
         while val + val > val {
             x.i = val
             if not compare_and_swap_uint32(&x.i, val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             x.i = val + 1
             if compare_and_swap_uint32(&x.i, val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             val += val
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_compare_and_swap_uint32_method sync/atomic.TestCompareAndSwapUint32Method
 export function test_compare_and_swap_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1071,26 +1118,27 @@ export function test_compare_and_swap_uint32_method(mutable t: &testing::T) {
         while val + val > val {
             x.i.store(val)
             if not x.i.compare_and_swap(val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             x.i.store(val + 1)
             if x.i.compare_and_swap(val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             val += val
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_compare_and_swap_int64 sync/atomic.TestCompareAndSwapInt64
 export function test_compare_and_swap_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1101,26 +1149,27 @@ export function test_compare_and_swap_int64(mutable t: &testing::T) {
         while val + val > val {
             x.i = val
             if not compare_and_swap_int64(&x.i, val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             x.i = val + 1
             if compare_and_swap_int64(&x.i, val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             val += val
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_compare_and_swap_int64_method sync/atomic.TestCompareAndSwapInt64Method
 export function test_compare_and_swap_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1131,26 +1180,27 @@ export function test_compare_and_swap_int64_method(mutable t: &testing::T) {
         while val + val > val {
             x.i.store(val)
             if not x.i.compare_and_swap(val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             x.i.store(val + 1)
             if x.i.compare_and_swap(val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             val += val
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_compare_and_swap_uint64_inner sync/atomic.testCompareAndSwapUint64
 function test_compare_and_swap_uint64_inner(mutable t: &testing::T, cas: (&uint64, uint64, uint64) -> boolean) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1161,30 +1211,32 @@ function test_compare_and_swap_uint64_inner(mutable t: &testing::T, cas: (&uint6
         while val + val > val {
             x.i = val
             if not cas(&x.i, val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             x.i = val + 1
             if cas(&x.i, val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             val += val
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_compare_and_swap_uint64 sync/atomic.TestCompareAndSwapUint64
 export function test_compare_and_swap_uint64(t: &testing::T) {
     test_compare_and_swap_uint64_inner(t, compare_and_swap_uint64)
 }
 
+//go:linkname test_compare_and_swap_uint64_method sync/atomic.TestCompareAndSwapUint64Method
 export function test_compare_and_swap_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1195,26 +1247,27 @@ export function test_compare_and_swap_uint64_method(mutable t: &testing::T) {
         while val + val > val {
             x.i.store(val)
             if not x.i.compare_and_swap(val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             x.i.store(val + 1)
             if x.i.compare_and_swap(val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             val += val
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_compare_and_swap_uintptr sync/atomic.TestCompareAndSwapUintptr
 export function test_compare_and_swap_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1226,26 +1279,27 @@ export function test_compare_and_swap_uintptr(mutable t: &testing::T) {
         while val + val > val {
             x.i = val
             if not compare_and_swap_uintptr(&x.i, val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             x.i = val + 1
             if compare_and_swap_uintptr(&x.i, val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i, val + 1)
             }
             val += val
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_compare_and_swap_uintptr_method sync/atomic.TestCompareAndSwapUintptrMethod
 export function test_compare_and_swap_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1257,26 +1311,27 @@ export function test_compare_and_swap_uintptr_method(mutable t: &testing::T) {
         while val + val > val {
             x.i.store(val)
             if not x.i.compare_and_swap(val, val + 1) {
-                t.common.fatalf("should have swapped %#x %#x", val, val + 1)
+                t.fatalf("should have swapped %#x %#x", val, val + 1)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             x.i.store(val + 1)
             if x.i.compare_and_swap(val, val + 2) {
-                t.common.fatalf("should not have swapped %#x %#x", val, val + 2)
+                t.fatalf("should not have swapped %#x %#x", val, val + 2)
             }
             if x.i.load() != val + 1 {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
+                t.fatalf("wrong x.i after swap: x.i=%#x val+1=%#x", x.i.load(), val + 1)
             }
             val += val
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr as uintptr, magicptr as uintptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr as uintptr, magicptr as uintptr)
     }
 }
 
+//go:linkname test_compare_and_swap_pointer sync/atomic.TestCompareAndSwapPointer
 export function test_compare_and_swap_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1287,23 +1342,24 @@ export function test_compare_and_swap_pointer(mutable t: &testing::T) {
     for p in test_pointers() {
         x.i = p
         if not compare_and_swap_pointer(&x.i, p, q) {
-            t.common.fatalf("should have swapped %p %p", p, q)
+            t.fatalf("should have swapped %p %p", p, q)
         }
         if x.i != q {
-            t.common.fatalf("wrong x.i after swap: x.i=%p want %p", x.i, q)
+            t.fatalf("wrong x.i after swap: x.i=%p want %p", x.i, q)
         }
         if compare_and_swap_pointer(&x.i, p, nil) {
-            t.common.fatalf("should not have swapped %p nil", p)
+            t.fatalf("should not have swapped %p nil", p)
         }
         if x.i != q {
-            t.common.fatalf("wrong x.i after swap: x.i=%p want %p", x.i, q)
+            t.fatalf("wrong x.i after swap: x.i=%p want %p", x.i, q)
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_compare_and_swap_pointer_method sync/atomic.TestCompareAndSwapPointerMethod
 export function test_compare_and_swap_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1315,23 +1371,24 @@ export function test_compare_and_swap_pointer_method(mutable t: &testing::T) {
         let p = p as &byte
         x.i.store(p)
         if not x.i.compare_and_swap(p, q) {
-            t.common.fatalf("should have swapped %p %p", p, q)
+            t.fatalf("should have swapped %p %p", p, q)
         }
         if x.i.load() != q {
-            t.common.fatalf("wrong x.i after swap: x.i=%p want %p", x.i.load(), q)
+            t.fatalf("wrong x.i after swap: x.i=%p want %p", x.i.load(), q)
         }
         if x.i.compare_and_swap(p, nil) {
-            t.common.fatalf("should not have swapped %p nil", p)
+            t.fatalf("should not have swapped %p nil", p)
         }
         if x.i.load() != q {
-            t.common.fatalf("wrong x.i after swap: x.i=%p want %p", x.i.load(), q)
+            t.fatalf("wrong x.i after swap: x.i=%p want %p", x.i.load(), q)
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_load_int32 sync/atomic.TestLoadInt32
 export function test_load_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -1341,17 +1398,18 @@ export function test_load_int32(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = load_int32(&x.i)
             if k != x.i {
-                t.common.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
+                t.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
             }
             x.i += delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_load_int32_method sync/atomic.TestLoadInt32Method
 export function test_load_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -1362,7 +1420,7 @@ export function test_load_int32_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.load()
             if k != want {
-                t.common.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
+                t.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
             }
             x.i.store(k + delta)
             want = k + delta
@@ -1370,10 +1428,11 @@ export function test_load_int32_method(mutable t: &testing::T) {
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_load_uint32 sync/atomic.TestLoadUint32
 export function test_load_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1383,17 +1442,18 @@ export function test_load_uint32(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = load_uint32(&x.i)
             if k != x.i {
-                t.common.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
+                t.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
             }
             x.i += delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_load_uint32_method sync/atomic.TestLoadUint32Method
 export function test_load_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1404,7 +1464,7 @@ export function test_load_uint32_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.load()
             if k != want {
-                t.common.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
+                t.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
             }
             x.i.store(k + delta)
             want = k + delta
@@ -1412,10 +1472,11 @@ export function test_load_uint32_method(mutable t: &testing::T) {
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_load_int64 sync/atomic.TestLoadInt64
 export function test_load_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1426,17 +1487,18 @@ export function test_load_int64(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = load_int64(&x.i)
             if k != x.i {
-                t.common.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
+                t.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
             }
             x.i += delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_load_int64_method sync/atomic.TestLoadInt64Method
 export function test_load_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1448,7 +1510,7 @@ export function test_load_int64_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.load()
             if k != want {
-                t.common.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
+                t.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
             }
             x.i.store(k + delta)
             want = k + delta
@@ -1456,10 +1518,11 @@ export function test_load_int64_method(mutable t: &testing::T) {
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_load_uint64 sync/atomic.TestLoadUint64
 export function test_load_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1470,17 +1533,18 @@ export function test_load_uint64(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = load_uint64(&x.i)
             if k != x.i {
-                t.common.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
+                t.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
             }
             x.i += delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_load_uint64_method sync/atomic.TestLoadUint64Method
 export function test_load_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1492,7 +1556,7 @@ export function test_load_uint64_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.load()
             if k != want {
-                t.common.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
+                t.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
             }
             x.i.store(k + delta)
             want = k + delta
@@ -1500,10 +1564,11 @@ export function test_load_uint64_method(mutable t: &testing::T) {
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_load_uintptr sync/atomic.TestLoadUintptr
 export function test_load_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1515,17 +1580,18 @@ export function test_load_uintptr(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = load_uintptr(&x.i)
             if k != x.i {
-                t.common.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
+                t.fatalf("delta=%d i=%d k=%d", delta, x.i, k)
             }
             x.i += delta
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_load_uintptr_method sync/atomic.TestLoadUintptrMethod
 export function test_load_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1538,7 +1604,7 @@ export function test_load_uintptr_method(mutable t: &testing::T) {
         while delta + delta > delta {
             let k = x.i.load()
             if k != want {
-                t.common.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
+                t.fatalf("delta=%d i=%d k=%d want=%d", delta, x.i.load(), k, want)
             }
             x.i.store(k + delta)
             want = k + delta
@@ -1546,10 +1612,11 @@ export function test_load_uintptr_method(mutable t: &testing::T) {
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_load_pointer sync/atomic.TestLoadPointer
 export function test_load_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1560,14 +1627,15 @@ export function test_load_pointer(mutable t: &testing::T) {
         x.i = p
         let k = load_pointer(&x.i)
         if k != p {
-            t.common.fatalf("p=%x k=%x", p, k)
+            t.fatalf("p=%x k=%x", p, k)
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_load_pointer_method sync/atomic.TestLoadPointerMethod
 export function test_load_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1579,14 +1647,15 @@ export function test_load_pointer_method(mutable t: &testing::T) {
         x.i.store(p)
         let k = x.i.load()
         if k != p {
-            t.common.fatalf("p=%x k=%x", p, k)
+            t.fatalf("p=%x k=%x", p, k)
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_store_int32 sync/atomic.TestStoreInt32
 export function test_store_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -1597,17 +1666,18 @@ export function test_store_int32(mutable t: &testing::T) {
         while delta + delta > delta {
             store_int32(&x.i, v)
             if x.i != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_store_int32_method sync/atomic.TestStoreInt32Method
 export function test_store_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -1618,17 +1688,18 @@ export function test_store_int32_method(mutable t: &testing::T) {
         while delta + delta > delta {
             x.i.store(v)
             if x.i.load() != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_store_uint32 sync/atomic.TestStoreUint32
 export function test_store_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1639,17 +1710,18 @@ export function test_store_uint32(mutable t: &testing::T) {
         while delta + delta > delta {
             store_uint32(&x.i, v)
             if x.i != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_store_uint32_method sync/atomic.TestStoreUint32Method
 export function test_store_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1660,17 +1732,18 @@ export function test_store_uint32_method(mutable t: &testing::T) {
         while delta + delta > delta {
             x.i.store(v)
             if x.i.load() != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != MAGIC32 or x.after != MAGIC32 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC32, MAGIC32)
     }
 }
 
+//go:linkname test_store_int64 sync/atomic.TestStoreInt64
 export function test_store_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1682,17 +1755,18 @@ export function test_store_int64(mutable t: &testing::T) {
         while delta + delta > delta {
             store_int64(&x.i, v)
             if x.i != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_store_int64_method sync/atomic.TestStoreInt64Method
 export function test_store_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1704,17 +1778,18 @@ export function test_store_int64_method(mutable t: &testing::T) {
         while delta + delta > delta {
             x.i.store(v)
             if x.i.load() != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_store_uint64 sync/atomic.TestStoreUint64
 export function test_store_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1726,17 +1801,18 @@ export function test_store_uint64(mutable t: &testing::T) {
         while delta + delta > delta {
             store_uint64(&x.i, v)
             if x.i != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_store_uint64_method sync/atomic.TestStoreUint64Method
 export function test_store_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1748,17 +1824,18 @@ export function test_store_uint64_method(mutable t: &testing::T) {
         while delta + delta > delta {
             x.i.store(v)
             if x.i.load() != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != magic64 or x.after != magic64 {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magic64, magic64)
     }
 }
 
+//go:linkname test_store_uintptr sync/atomic.TestStoreUintptr
 export function test_store_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1771,17 +1848,18 @@ export function test_store_uintptr(mutable t: &testing::T) {
         while delta + delta > delta {
             store_uintptr(&x.i, v)
             if x.i != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i, v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_store_uintptr_method sync/atomic.TestStoreUintptrMethod
 export function test_store_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1794,17 +1872,18 @@ export function test_store_uintptr_method(mutable t: &testing::T) {
         while delta + delta > delta {
             x.i.store(v)
             if x.i.load() != v {
-                t.common.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
+                t.fatalf("delta=%d i=%d v=%d", delta, x.i.load(), v)
             }
             v += delta
             delta += delta
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_store_pointer sync/atomic.TestStorePointer
 export function test_store_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1814,14 +1893,15 @@ export function test_store_pointer(mutable t: &testing::T) {
     for p in test_pointers() {
         store_pointer(&x.i, p)
         if x.i != p {
-            t.common.fatalf("x.i=%p p=%p", x.i, p)
+            t.fatalf("x.i=%p p=%p", x.i, p)
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
+//go:linkname test_store_pointer_method sync/atomic.TestStorePointerMethod
 export function test_store_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1832,11 +1912,11 @@ export function test_store_pointer_method(mutable t: &testing::T) {
         let p = p as &byte
         x.i.store(p)
         if x.i.load() != p {
-            t.common.fatalf("x.i=%p p=%p", x.i.load(), p)
+            t.fatalf("x.i=%p p=%p", x.i.load(), p)
         }
     }
     if x.before != magicptr or x.after != magicptr {
-        t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
+        t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, magicptr, magicptr)
     }
 }
 
@@ -1873,6 +1953,7 @@ function init() {
     }
 }
 
+//go:linkname hammer_swap_int32 sync/atomic.hammerSwapInt32
 function hammer_swap_int32(uaddr: &uint32, mutable count: integer) {
     let addr = uaddr as unsafe::Pointer as &int32
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1889,6 +1970,7 @@ function hammer_swap_int32(uaddr: &uint32, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_int32_method sync/atomic.hammerSwapInt32Method
 function hammer_swap_int32_method(uaddr: &uint32, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int32
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1905,6 +1987,7 @@ function hammer_swap_int32_method(uaddr: &uint32, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uint32 sync/atomic.hammerSwapUint32
 function hammer_swap_uint32(addr: &uint32, mutable count: integer) {
     let seed = (&count) as unsafe::Pointer as uintptr as integer
     {
@@ -1920,6 +2003,7 @@ function hammer_swap_uint32(addr: &uint32, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uint32_method sync/atomic.hammerSwapUint32Method
 function hammer_swap_uint32_method(uaddr: &uint32, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint32
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1936,6 +2020,7 @@ function hammer_swap_uint32_method(uaddr: &uint32, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uintptr32 sync/atomic.hammerSwapUintptr32
 function hammer_swap_uintptr32(uaddr: &uint32, mutable count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1952,6 +2037,7 @@ function hammer_swap_uintptr32(uaddr: &uint32, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uintptr32_method sync/atomic.hammerSwapUintptr32Method
 function hammer_swap_uintptr32_method(uaddr: &uint32, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1968,6 +2054,7 @@ function hammer_swap_uintptr32_method(uaddr: &uint32, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_add_int32 sync/atomic.hammerAddInt32
 function hammer_add_int32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int32
     {
@@ -1979,6 +2066,7 @@ function hammer_add_int32(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_add_int32_method sync/atomic.hammerAddInt32Method
 function hammer_add_int32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int32
     {
@@ -1990,6 +2078,7 @@ function hammer_add_int32_method(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uint32 sync/atomic.hammerAddUint32
 function hammer_add_uint32(addr: &uint32, count: integer) {
     {
         let mutable i = 0
@@ -2000,6 +2089,7 @@ function hammer_add_uint32(addr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uint32_method sync/atomic.hammerAddUint32Method
 function hammer_add_uint32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint32
     {
@@ -2011,6 +2101,7 @@ function hammer_add_uint32_method(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uintptr32 sync/atomic.hammerAddUintptr32
 function hammer_add_uintptr32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2022,6 +2113,7 @@ function hammer_add_uintptr32(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uintptr32_method sync/atomic.hammerAddUintptr32Method
 function hammer_add_uintptr32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2033,6 +2125,7 @@ function hammer_add_uintptr32_method(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_int32 sync/atomic.hammerCompareAndSwapInt32
 function hammer_compare_and_swap_int32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int32
     {
@@ -2049,6 +2142,7 @@ function hammer_compare_and_swap_int32(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_int32_method sync/atomic.hammerCompareAndSwapInt32Method
 function hammer_compare_and_swap_int32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int32
     {
@@ -2065,6 +2159,7 @@ function hammer_compare_and_swap_int32_method(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uint32 sync/atomic.hammerCompareAndSwapUint32
 function hammer_compare_and_swap_uint32(addr: &uint32, count: integer) {
     {
         let mutable i = 0
@@ -2080,6 +2175,7 @@ function hammer_compare_and_swap_uint32(addr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uint32_method sync/atomic.hammerCompareAndSwapUint32Method
 function hammer_compare_and_swap_uint32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint32
     {
@@ -2096,6 +2192,7 @@ function hammer_compare_and_swap_uint32_method(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uintptr32 sync/atomic.hammerCompareAndSwapUintptr32
 function hammer_compare_and_swap_uintptr32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2112,6 +2209,7 @@ function hammer_compare_and_swap_uintptr32(uaddr: &uint32, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uintptr32_method sync/atomic.hammerCompareAndSwapUintptr32Method
 function hammer_compare_and_swap_uintptr32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2128,6 +2226,7 @@ function hammer_compare_and_swap_uintptr32_method(uaddr: &uint32, count: integer
     }
 }
 
+//go:linkname test_hammer32 sync/atomic.TestHammer32
 export function test_hammer32(mutable t: &testing::T) {
     const P = 4
     let mutable n = 100000
@@ -2146,7 +2245,7 @@ export function test_hammer32(mutable t: &testing::T) {
                         {
                             let err = recover()
                             if err != nil {
-                                t.common.error(assert_as<string>(err))
+                                t.error(assert_as<string>(err))
                             }
                         }
                         c.send(1)
@@ -2164,7 +2263,7 @@ export function test_hammer32(mutable t: &testing::T) {
             }
         }
         if not strings::has_prefix(name, "Swap") and val != (n as uint32) * P {
-            t.common.fatalf("%s: val=%d want %d", name, val, n * P)
+            t.fatalf("%s: val=%d want %d", name, val, n * P)
         }
     }
 }
@@ -2202,6 +2301,7 @@ function init() {
     }
 }
 
+//go:linkname hammer_swap_int64 sync/atomic.hammerSwapInt64
 function hammer_swap_int64(uaddr: &uint64, mutable count: integer) {
     let addr = uaddr as unsafe::Pointer as &int64
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2218,6 +2318,7 @@ function hammer_swap_int64(uaddr: &uint64, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_int64_method sync/atomic.hammerSwapInt64Method
 function hammer_swap_int64_method(uaddr: &uint64, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int64
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2234,6 +2335,7 @@ function hammer_swap_int64_method(uaddr: &uint64, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uint64 sync/atomic.hammerSwapUint64
 function hammer_swap_uint64(addr: &uint64, mutable count: integer) {
     let seed = (&count) as unsafe::Pointer as uintptr as integer
     {
@@ -2249,6 +2351,7 @@ function hammer_swap_uint64(addr: &uint64, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uint64_method sync/atomic.hammerSwapUint64Method
 function hammer_swap_uint64_method(uaddr: &uint64, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint64
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2267,6 +2370,7 @@ function hammer_swap_uint64_method(uaddr: &uint64, mutable count: integer) {
 
 const ARCH32 = unsafe::sizeof(0 as uintptr) == 4
 
+//go:linkname hammer_swap_uintptr64 sync/atomic.hammerSwapUintptr64
 function hammer_swap_uintptr64(uaddr: &uint64, mutable count: integer) {
     if not ARCH32 {
         let addr = uaddr as unsafe::Pointer as &uintptr
@@ -2285,6 +2389,7 @@ function hammer_swap_uintptr64(uaddr: &uint64, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_swap_uintptr64_method sync/atomic.hammerSwapUintptr64Method
 function hammer_swap_uintptr64_method(uaddr: &uint64, mutable count: integer) {
     if not ARCH32 {
         let mutable addr = uaddr as unsafe::Pointer as &Uintptr
@@ -2303,6 +2408,7 @@ function hammer_swap_uintptr64_method(uaddr: &uint64, mutable count: integer) {
     }
 }
 
+//go:linkname hammer_add_int64 sync/atomic.hammerAddInt64
 function hammer_add_int64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int64
     {
@@ -2314,6 +2420,7 @@ function hammer_add_int64(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_add_int64_method sync/atomic.hammerAddInt64Method
 function hammer_add_int64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int64
     {
@@ -2325,6 +2432,7 @@ function hammer_add_int64_method(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uint64 sync/atomic.hammerAddUint64
 function hammer_add_uint64(addr: &uint64, count: integer) {
     {
         let mutable i = 0
@@ -2335,6 +2443,7 @@ function hammer_add_uint64(addr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uint64_method sync/atomic.hammerAddUint64Method
 function hammer_add_uint64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint64
     {
@@ -2346,6 +2455,7 @@ function hammer_add_uint64_method(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uintptr64 sync/atomic.hammerAddUintptr64
 function hammer_add_uintptr64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2357,6 +2467,7 @@ function hammer_add_uintptr64(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_add_uintptr64_method sync/atomic.hammerAddUintptr64Method
 function hammer_add_uintptr64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2368,6 +2479,7 @@ function hammer_add_uintptr64_method(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_int64 sync/atomic.hammerCompareAndSwapInt64
 function hammer_compare_and_swap_int64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int64
     {
@@ -2384,6 +2496,7 @@ function hammer_compare_and_swap_int64(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_int64_method sync/atomic.hammerCompareAndSwapInt64Method
 function hammer_compare_and_swap_int64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int64
     {
@@ -2400,6 +2513,7 @@ function hammer_compare_and_swap_int64_method(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uint64 sync/atomic.hammerCompareAndSwapUint64
 function hammer_compare_and_swap_uint64(addr: &uint64, count: integer) {
     {
         let mutable i = 0
@@ -2415,6 +2529,7 @@ function hammer_compare_and_swap_uint64(addr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uint64_method sync/atomic.hammerCompareAndSwapUint64Method
 function hammer_compare_and_swap_uint64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint64
     {
@@ -2431,6 +2546,7 @@ function hammer_compare_and_swap_uint64_method(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uintptr64 sync/atomic.hammerCompareAndSwapUintptr64
 function hammer_compare_and_swap_uintptr64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2447,6 +2563,7 @@ function hammer_compare_and_swap_uintptr64(uaddr: &uint64, count: integer) {
     }
 }
 
+//go:linkname hammer_compare_and_swap_uintptr64_method sync/atomic.hammerCompareAndSwapUintptr64Method
 function hammer_compare_and_swap_uintptr64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2463,6 +2580,7 @@ function hammer_compare_and_swap_uintptr64_method(uaddr: &uint64, count: integer
     }
 }
 
+//go:linkname test_hammer64 sync/atomic.TestHammer64
 export function test_hammer64(mutable t: &testing::T) {
     const P = 4
     let mutable n = 100000
@@ -2481,7 +2599,7 @@ export function test_hammer64(mutable t: &testing::T) {
                         {
                             let err = recover()
                             if err != nil {
-                                t.common.error(assert_as<string>(err))
+                                t.error(assert_as<string>(err))
                             }
                         }
                         c.send(1)
@@ -2499,18 +2617,19 @@ export function test_hammer64(mutable t: &testing::T) {
             }
         }
         if not strings::has_prefix(name, "Swap") and val != (n as uint64) * P {
-            t.common.fatalf("%s: val=%d want %d", name, val, n * P)
+            t.fatalf("%s: val=%d want %d", name, val, n * P)
         }
     }
 }
 
+//go:linkname hammer_store_load_int32 sync/atomic.hammerStoreLoadInt32
 function hammer_store_load_int32(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &int32
     let v = load_int32(addr)
     let vlo = v & ((1 << 16) - 1)
     let vhi = v >> 16
     if vlo != vhi {
-        t.common.fatalf("Int32: %#x != %#x", vlo, vhi)
+        t.fatalf("Int32: %#x != %#x", vlo, vhi)
     }
     let mutable new = v + 1 + (1 << 16)
     if vlo == 1e4 {
@@ -2519,13 +2638,14 @@ function hammer_store_load_int32(mutable t: &testing::T, paddr: unsafe::Pointer)
     store_int32(addr, new)
 }
 
+//go:linkname hammer_store_load_int32_method sync/atomic.hammerStoreLoadInt32Method
 function hammer_store_load_int32_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &int32
     let v = load_int32(addr)
     let vlo = v & ((1 << 16) - 1)
     let vhi = v >> 16
     if vlo != vhi {
-        t.common.fatalf("Int32: %#x != %#x", vlo, vhi)
+        t.fatalf("Int32: %#x != %#x", vlo, vhi)
     }
     let mutable new = v + 1 + (1 << 16)
     if vlo == 1e4 {
@@ -2534,13 +2654,14 @@ function hammer_store_load_int32_method(mutable t: &testing::T, paddr: unsafe::P
     store_int32(addr, new)
 }
 
+//go:linkname hammer_store_load_uint32 sync/atomic.hammerStoreLoadUint32
 function hammer_store_load_uint32(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &uint32
     let v = load_uint32(addr)
     let vlo = v & ((1 << 16) - 1)
     let vhi = v >> 16
     if vlo != vhi {
-        t.common.fatalf("Uint32: %#x != %#x", vlo, vhi)
+        t.fatalf("Uint32: %#x != %#x", vlo, vhi)
     }
     let mutable new = v + 1 + (1 << 16)
     if vlo == 1e4 {
@@ -2549,13 +2670,14 @@ function hammer_store_load_uint32(mutable t: &testing::T, paddr: unsafe::Pointer
     store_uint32(addr, new)
 }
 
+//go:linkname hammer_store_load_uint32_method sync/atomic.hammerStoreLoadUint32Method
 function hammer_store_load_uint32_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Uint32
     let v = addr.load()
     let vlo = v & ((1 << 16) - 1)
     let vhi = v >> 16
     if vlo != vhi {
-        t.common.fatalf("Uint32: %#x != %#x", vlo, vhi)
+        t.fatalf("Uint32: %#x != %#x", vlo, vhi)
     }
     let mutable new = v + 1 + (1 << 16)
     if vlo == 1e4 {
@@ -2564,54 +2686,59 @@ function hammer_store_load_uint32_method(mutable t: &testing::T, paddr: unsafe::
     addr.store(new)
 }
 
+//go:linkname hammer_store_load_int64 sync/atomic.hammerStoreLoadInt64
 function hammer_store_load_int64(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &int64
     let v = load_int64(addr)
     let vlo = v & ((1 << 32) - 1)
     let vhi = v >> 32
     if vlo != vhi {
-        t.common.fatalf("Int64: %#x != %#x", vlo, vhi)
+        t.fatalf("Int64: %#x != %#x", vlo, vhi)
     }
     let new = v + 1 + (1 << 32)
     store_int64(addr, new)
 }
 
+//go:linkname hammer_store_load_int64_method sync/atomic.hammerStoreLoadInt64Method
 function hammer_store_load_int64_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Int64
     let v = addr.load()
     let vlo = v & ((1 << 32) - 1)
     let vhi = v >> 32
     if vlo != vhi {
-        t.common.fatalf("Int64: %#x != %#x", vlo, vhi)
+        t.fatalf("Int64: %#x != %#x", vlo, vhi)
     }
     let new = v + 1 + (1 << 32)
     addr.store(new)
 }
 
+//go:linkname hammer_store_load_uint64 sync/atomic.hammerStoreLoadUint64
 function hammer_store_load_uint64(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &uint64
     let v = load_uint64(addr)
     let vlo = v & ((1 << 32) - 1)
     let vhi = v >> 32
     if vlo != vhi {
-        t.common.fatalf("Uint64: %#x != %#x", vlo, vhi)
+        t.fatalf("Uint64: %#x != %#x", vlo, vhi)
     }
     let new = v + 1 + (1 << 32)
     store_uint64(addr, new)
 }
 
+//go:linkname hammer_store_load_uint64_method sync/atomic.hammerStoreLoadUint64Method
 function hammer_store_load_uint64_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Uint64
     let v = addr.load()
     let vlo = v & ((1 << 32) - 1)
     let vhi = v >> 32
     if vlo != vhi {
-        t.common.fatalf("Uint64: %#x != %#x", vlo, vhi)
+        t.fatalf("Uint64: %#x != %#x", vlo, vhi)
     }
     let new = v + 1 + (1 << 32)
     addr.store(new)
 }
 
+//go:linkname hammer_store_load_uintptr sync/atomic.hammerStoreLoadUintptr
 function hammer_store_load_uintptr(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &uintptr
     let v = load_uintptr(addr)
@@ -2620,7 +2747,7 @@ function hammer_store_load_uintptr(mutable t: &testing::T, paddr: unsafe::Pointe
         let vlo = v & ((1 << 16) - 1)
         let vhi = v >> 16
         if vlo != vhi {
-            t.common.fatalf("Uintptr: %#x != %#x", vlo, vhi)
+            t.fatalf("Uintptr: %#x != %#x", vlo, vhi)
         }
         new = v + 1 + (1 << 16)
         if vlo == 1e4 {
@@ -2630,7 +2757,7 @@ function hammer_store_load_uintptr(mutable t: &testing::T, paddr: unsafe::Pointe
         let vlo = v & ((1 << 32) - 1)
         let vhi = v >> 32
         if vlo != vhi {
-            t.common.fatalf("Uintptr: %#x != %#x", vlo, vhi)
+            t.fatalf("Uintptr: %#x != %#x", vlo, vhi)
         }
         let inc = (1 + (1 << 32)) as uint64
         new = v + (inc as uintptr)
@@ -2638,6 +2765,7 @@ function hammer_store_load_uintptr(mutable t: &testing::T, paddr: unsafe::Pointe
     store_uintptr(addr, new)
 }
 
+//go:linkname hammer_store_load_uintptr_method sync/atomic.hammerStoreLoadUintptrMethod
 //go:nocheckptr
 function hammer_store_load_uintptr_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Uintptr
@@ -2647,7 +2775,7 @@ function hammer_store_load_uintptr_method(mutable t: &testing::T, paddr: unsafe:
         let vlo = v & ((1 << 16) - 1)
         let vhi = v >> 16
         if vlo != vhi {
-            t.common.fatalf("Uintptr: %#x != %#x", vlo, vhi)
+            t.fatalf("Uintptr: %#x != %#x", vlo, vhi)
         }
         new = v + 1 + (1 << 16)
         if vlo == 1e4 {
@@ -2657,7 +2785,7 @@ function hammer_store_load_uintptr_method(mutable t: &testing::T, paddr: unsafe:
         let vlo = v & ((1 << 32) - 1)
         let vhi = v >> 32
         if vlo != vhi {
-            t.common.fatalf("Uintptr: %#x != %#x", vlo, vhi)
+            t.fatalf("Uintptr: %#x != %#x", vlo, vhi)
         }
         let inc = (1 + (1 << 32)) as uint64
         new = v + (inc as uintptr)
@@ -2665,6 +2793,7 @@ function hammer_store_load_uintptr_method(mutable t: &testing::T, paddr: unsafe:
     addr.store(new)
 }
 
+//go:linkname hammer_store_load_pointer sync/atomic.hammerStoreLoadPointer
 // This code is just testing that LoadPointer/StorePointer operate
 // atomically; it's not actually calculating pointers.
 //go:nocheckptr
@@ -2676,7 +2805,7 @@ function hammer_store_load_pointer(mutable t: &testing::T, paddr: unsafe::Pointe
         let vlo = v & ((1 << 16) - 1)
         let vhi = v >> 16
         if vlo != vhi {
-            t.common.fatalf("Pointer: %#x != %#x", vlo, vhi)
+            t.fatalf("Pointer: %#x != %#x", vlo, vhi)
         }
         new = v + 1 + (1 << 16)
         if vlo == 1e4 {
@@ -2686,7 +2815,7 @@ function hammer_store_load_pointer(mutable t: &testing::T, paddr: unsafe::Pointe
         let vlo = v & ((1 << 32) - 1)
         let vhi = v >> 32
         if vlo != vhi {
-            t.common.fatalf("Pointer: %#x != %#x", vlo, vhi)
+            t.fatalf("Pointer: %#x != %#x", vlo, vhi)
         }
         let inc = (1 + (1 << 32)) as uint64
         new = v + (inc as uintptr)
@@ -2694,6 +2823,7 @@ function hammer_store_load_pointer(mutable t: &testing::T, paddr: unsafe::Pointe
     store_pointer(addr, new as unsafe::Pointer)
 }
 
+//go:linkname hammer_store_load_pointer_method sync/atomic.hammerStoreLoadPointerMethod
 // This code is just testing that LoadPointer/StorePointer operate
 // atomically; it's not actually calculating pointers.
 //go:nocheckptr
@@ -2705,7 +2835,7 @@ function hammer_store_load_pointer_method(mutable t: &testing::T, paddr: unsafe:
         let vlo = v & ((1 << 16) - 1)
         let vhi = v >> 16
         if vlo != vhi {
-            t.common.fatalf("Pointer: %#x != %#x", vlo, vhi)
+            t.fatalf("Pointer: %#x != %#x", vlo, vhi)
         }
         new = v + 1 + (1 << 16)
         if vlo == 1e4 {
@@ -2715,7 +2845,7 @@ function hammer_store_load_pointer_method(mutable t: &testing::T, paddr: unsafe:
         let vlo = v & ((1 << 32) - 1)
         let vhi = v >> 32
         if vlo != vhi {
-            t.common.fatalf("Pointer: %#x != %#x", vlo, vhi)
+            t.fatalf("Pointer: %#x != %#x", vlo, vhi)
         }
         let inc = (1 + (1 << 32)) as uint64
         new = v + (inc as uintptr)
@@ -2723,6 +2853,7 @@ function hammer_store_load_pointer_method(mutable t: &testing::T, paddr: unsafe:
     addr.store(new as unsafe::Pointer as &byte)
 }
 
+//go:linkname test_hammer_store_load sync/atomic.TestHammerStoreLoad
 export function test_hammer_store_load(t: &testing::T) {
     let tests: [(&testing::T, unsafe::Pointer) -> unit] = [
         hammer_store_load_int32, hammer_store_load_uint32, hammer_store_load_uintptr,
@@ -2768,9 +2899,10 @@ export function test_hammer_store_load(t: &testing::T) {
     }
 }
 
+//go:linkname test_store_load_seq_cst32 sync/atomic.TestStoreLoadSeqCst32
 export function test_store_load_seq_cst32(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
-        t.common.skipf("Skipping test on %v processor machine", runtime::num_cpu())
+        t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let mutable n = 1e3 as int32
@@ -2779,7 +2911,7 @@ export function test_store_load_seq_cst32(mutable t: &testing::T) {
     }
     let c = Channel<boolean>::new(2)
     let mutable x = ([int32; 2])::zero()
-    let mutable ack: [[int32; 3]; 2] = [[-1, -1, -1], [-1, -1, -1]]
+    let mutable ack = ([[int32; 3]; 2]) { ([int32; 3]) { -1, -1, -1 }, ([int32; 3]) { -1, -1, -1 } }
     {
         let mutable p = 0
         while p < 2 {
@@ -2802,11 +2934,11 @@ export function test_store_load_seq_cst32(mutable t: &testing::T) {
                         }
                         let his = load_int32(&ack[he][i % 3])
                         if (my != i and my != i - 1) or (his != i and his != i - 1) {
-                            t.common.errorf("invalid values: %d/%d (%d)", my, his, i)
+                            t.errorf("invalid values: %d/%d (%d)", my, his, i)
                             break
                         }
                         if my != i and his != i {
-                            t.common.errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i)
+                            t.errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i)
                             break
                         }
                         store_int32(&ack[me][(i - 1) % 3], -1)
@@ -2822,9 +2954,10 @@ export function test_store_load_seq_cst32(mutable t: &testing::T) {
     c.receive()
 }
 
+//go:linkname test_store_load_seq_cst64 sync/atomic.TestStoreLoadSeqCst64
 export function test_store_load_seq_cst64(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
-        t.common.skipf("Skipping test on %v processor machine", runtime::num_cpu())
+        t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let mutable n = 1e3 as int64
@@ -2833,7 +2966,7 @@ export function test_store_load_seq_cst64(mutable t: &testing::T) {
     }
     let c = Channel<boolean>::new(2)
     let mutable x = ([int64; 2])::zero()
-    let mutable ack: [[int64; 3]; 2] = [[-1, -1, -1], [-1, -1, -1]]
+    let mutable ack = ([[int64; 3]; 2]) { ([int64; 3]) { -1, -1, -1 }, ([int64; 3]) { -1, -1, -1 } }
     {
         let mutable p = 0
         while p < 2 {
@@ -2856,11 +2989,11 @@ export function test_store_load_seq_cst64(mutable t: &testing::T) {
                         }
                         let his = load_int64(&ack[he][i % 3])
                         if (my != i and my != i - 1) or (his != i and his != i - 1) {
-                            t.common.errorf("invalid values: %d/%d (%d)", my, his, i)
+                            t.errorf("invalid values: %d/%d (%d)", my, his, i)
                             break
                         }
                         if my != i and his != i {
-                            t.common.errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i)
+                            t.errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i)
                             break
                         }
                         store_int64(&ack[me][(i - 1) % 3], -1)
@@ -2876,9 +3009,10 @@ export function test_store_load_seq_cst64(mutable t: &testing::T) {
     c.receive()
 }
 
+//go:linkname test_store_load_rel_acq32 sync/atomic.TestStoreLoadRelAcq32
 export function test_store_load_rel_acq32(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
-        t.common.skipf("Skipping test on %v processor machine", runtime::num_cpu())
+        t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let mutable n = 1e3 as int32
@@ -2918,7 +3052,7 @@ export function test_store_load_rel_acq32(mutable t: &testing::T) {
                             let d1 = x.data1
                             let d2 = x.data2
                             if d1 != i or d2 != i as float32 {
-                                t.common.errorf("incorrect data: %d/%g (%d)", d1, d2, i)
+                                t.errorf("incorrect data: %d/%g (%d)", d1, d2, i)
                                 break
                             }
                         }
@@ -2934,9 +3068,10 @@ export function test_store_load_rel_acq32(mutable t: &testing::T) {
     c.receive()
 }
 
+//go:linkname test_store_load_rel_acq64 sync/atomic.TestStoreLoadRelAcq64
 export function test_store_load_rel_acq64(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
-        t.common.skipf("Skipping test on %v processor machine", runtime::num_cpu())
+        t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let mutable n = 1e3 as int64
@@ -2976,7 +3111,7 @@ export function test_store_load_rel_acq64(mutable t: &testing::T) {
                             let d1 = x.data1
                             let d2 = x.data2
                             if d1 != i or d2 != i as float {
-                                t.common.errorf("incorrect data: %d/%g (%d)", d1, d2, i)
+                                t.errorf("incorrect data: %d/%g (%d)", d1, d2, i)
                                 break
                             }
                         }
@@ -2992,18 +3127,19 @@ export function test_store_load_rel_acq64(mutable t: &testing::T) {
     c.receive()
 }
 
+//go:linkname should_panic sync/atomic.shouldPanic
 function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     defer function() {
         runtime::gc()
         let err = recover()
         let want = "unaligned 64-bit atomic operation"
         if err == nil {
-            t.common.errorf("%s did not panic", name)
+            t.errorf("%s did not panic", name)
         } else {
             {
                 let (s, _) = try_as<string>(err)
                 if s != want {
-                    t.common.errorf("%s: wanted panic %q, got %q", name, want, err)
+                    t.errorf("%s: wanted panic %q, got %q", name, want, err)
                 }
             }
         }
@@ -3011,9 +3147,10 @@ function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     f()
 }
 
+//go:linkname test_unaligned64 sync/atomic.TestUnaligned64
 export function test_unaligned64(mutable t: &testing::T) {
     if not ARCH32 {
-        t.common.skip("test only runs on 32-bit systems")
+        t.skip("test only runs on 32-bit systems")
     }
     let mutable x = ([uint32])::with_length(4)
     let p = (&x[1]) as unsafe::Pointer as &uint64
@@ -3043,37 +3180,39 @@ export function test_unaligned64(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_auto_aligned64 sync/atomic.TestAutoAligned64
 export function test_auto_aligned64(mutable t: &testing::T) {
     let mutable signed: struct { _uint32: uint32, i: Int64 } = struct { _uint32: uint32, i: atomic::Int64 } {}
     {
         let o = reflect::type_of(&signed).elem().field(1).offset
         if o != 8 {
-            t.common.fatalf("Int64 offset = %d, want 8", o)
+            t.fatalf("Int64 offset = %d, want 8", o)
         }
     }
     {
         let p = reflect::value_of(&signed).elem().field(1).addr().pointer()
         if p & 7 != 0 {
-            t.common.fatalf("Int64 pointer = %#x, want 8-aligned", p)
+            t.fatalf("Int64 pointer = %#x, want 8-aligned", p)
         }
     }
     let mutable unsigned: struct { _uint32: uint32, i: Uint64 } = struct { _uint32: uint32, i: atomic::Uint64 } {}
     {
         let o = reflect::type_of(&unsigned).elem().field(1).offset
         if o != 8 {
-            t.common.fatalf("Uint64 offset = %d, want 8", o)
+            t.fatalf("Uint64 offset = %d, want 8", o)
         }
     }
     {
         let p = reflect::value_of(&unsigned).elem().field(1).addr().pointer()
         if p & 7 != 0 {
-            t.common.fatalf("Int64 pointer = %#x, want 8-aligned", p)
+            t.fatalf("Int64 pointer = %#x, want 8-aligned", p)
         }
     }
 }
 
+//go:linkname test_nil_deref sync/atomic.TestNilDeref
 export function test_nil_deref(t: &testing::T) {
-    let funcs: [() -> unit; 58] = [function() {
+    let funcs = ([() -> unit; 58]) { function() {
         compare_and_swap_int32(nil, 0, 0)
     }, function() {
         (nil as &Int32).compare_and_swap(0, 0)
@@ -3189,7 +3328,7 @@ export function test_nil_deref(t: &testing::T) {
         store_pointer(nil, nil)
     }, function() {
         (nil as &Pointer<byte>).store(nil)
-    }]
+    } }
     for f in funcs {
         function() {
             defer function() {

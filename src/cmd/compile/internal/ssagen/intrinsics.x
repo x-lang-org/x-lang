@@ -8,6 +8,8 @@ module ssagen
 import fmt
 import internal.abi
 import internal.buildcfg
+import strings
+import unicode
 import cmd.compile.internal.base
 import cmd.compile.internal.ir
 import cmd.compile.internal.ssa
@@ -15,7 +17,7 @@ import cmd.compile.internal.typecheck
 import cmd.compile.internal.types
 import cmd.internal.sys
 
-let mutable intrinsics: IntrinsicBuilders = nil
+let mutable intrinsics: IntrinsicBuilders
 
 // An intrinsicBuilder converts a call node n into an ssa value that
 // implements that call as an intrinsic. args is a list of arguments to the func.
@@ -54,30 +56,57 @@ function (mutable ib: IntrinsicBuilders).add(arch: &sys::Arch, pkg: string, fn: 
 }
 
 // IntrinsicBuilders.add_for_archs adds the intrinsic builder b for pkg.fn for the given architectures.
-function (ib: IntrinsicBuilders).add_for_archs(pkg: string, fn: string, b: IntrinsicBuilder, archs: [&sys::Arch]...) {
+function (mutable ib: IntrinsicBuilders).add_for_archs(pkg: string, fn: string, b: IntrinsicBuilder, archs: [&sys::Arch]...) {
+    let fn_snake = x_snake_intrinsic_name(fn)
     for arch in archs {
         ib.add(arch, pkg, fn, b)
+        if fn_snake != fn {
+            {
+                let (_, found) = ib[IntrinsicKey { arch: arch, pkg: pkg, fn: fn_snake }]
+                if not found {
+                    ib[IntrinsicKey { arch: arch, pkg: pkg, fn: fn_snake }] = b
+                }
+            }
+        }
     }
 }
 
 // IntrinsicBuilders.add_for_families does the same as addForArchs but operates on architecture families.
 function (ib: IntrinsicBuilders).add_for_families(pkg: string, fn: string, b: IntrinsicBuilder, arch_families: [sys::ArchFamily]...) {
+    let fn_snake = x_snake_intrinsic_name(fn)
     for arch in sys::archs {
         if arch.in_family(arch_families...) {
             intrinsics.add(arch, pkg, fn, b)
+            if fn_snake != fn {
+                {
+                    let (_, found) = intrinsics[IntrinsicKey { arch: arch, pkg: pkg, fn: fn_snake }]
+                    if not found {
+                        intrinsics[IntrinsicKey { arch: arch, pkg: pkg, fn: fn_snake }] = b
+                    }
+                }
+            }
         }
     }
 }
 
 // IntrinsicBuilders.alias aliases pkg.fn to targetPkg.targetFn for all architectures in archs
 // for which targetPkg.targetFn already exists.
-function (ib: IntrinsicBuilders).alias(pkg: string, fn: string, target_pkg: string, target_fn: string, archs: [&sys::Arch]...) {
+function (mutable ib: IntrinsicBuilders).alias(pkg: string, fn: string, target_pkg: string, target_fn: string, archs: [&sys::Arch]...) {
     let mutable aliased = false
+    let fn_snake = x_snake_intrinsic_name(fn)
     for arch in archs {
         {
             let b = intrinsics.lookup(arch, target_pkg, target_fn)
             if b != nil {
                 intrinsics.add(arch, pkg, fn, b)
+                if fn_snake != fn {
+                    {
+                        let (_, found) = ib[IntrinsicKey { arch: arch, pkg: pkg, fn: fn_snake }]
+                        if not found {
+                            ib[IntrinsicKey { arch: arch, pkg: pkg, fn: fn_snake }] = b
+                        }
+                    }
+                }
                 aliased = true
             }
         }
@@ -85,6 +114,57 @@ function (ib: IntrinsicBuilders).alias(pkg: string, fn: string, target_pkg: stri
     if not aliased {
         panic(fmt::sprintf("attempted to alias undefined intrinsic: %s.%s", pkg, fn))
     }
+}
+
+function x_snake_intrinsic_name(fn: string) -> string {
+    {
+        let i = strings::last_index_byte(fn, '.')
+        if i >= 0 {
+            return fn[..<i + 1] + x_to_snake(fn[i + 1..])
+        }
+    }
+    return x_to_snake(fn)
+}
+
+function x_to_snake(name: string) -> string {
+    if name == "" or name == "_" {
+        return name
+    }
+    let runes = name as [character]
+    let mutable b = strings::Builder {}
+    for (i, r) in runes {
+        if r == '_' {
+            if b.len() > 0 and not strings::has_suffix(b.string(), "_") {
+                b.write_rune('_')
+            }
+            continue
+        }
+        if unicode::is_upper(r) {
+            if i > 0 {
+                let prev = runes[i - 1]
+                let has_next_lower = i + 1 < runes.length() and unicode::is_lower(runes[i + 1])
+                if prev != '_' and (unicode::is_lower(prev) or unicode::is_digit(prev) or (unicode::is_upper(prev) and has_next_lower)) {
+                    if not strings::has_suffix(b.string(), "_") {
+                        b.write_rune('_')
+                    }
+                }
+            }
+            b.write_rune(unicode::to_lower(r))
+        } else {
+            b.write_rune(r)
+        }
+    }
+    let mutable out = strings::trim(b.string(), "_")
+    while strings::contains(out, "__") {
+        out = strings::replace_all(out, "__", "_")
+    }
+    out = strings::replace_all(out, "_na_n_", "_nan_")
+    if strings::has_suffix(out, "_na_n") {
+        out = strings::trim_suffix(out, "_na_n") + "_nan"
+    } else if out == "na_n" {
+        out = "nan"
+    }
+    return out
 }
 
 // IntrinsicBuilders.lookup looks up the intrinsic for a pkg.fn on the specified architecture.
@@ -132,7 +212,7 @@ function init_intrinsics(mutable cfg: &IntrinsicBuildConfig) {
     }
     if not cfg.instrumenting {
         add("runtime", "slicebytetostringtmp", function(mutable s: &State_inner, mutable n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
-            return s.new_value2(ssa::OP_STRING_MAKE, n.mini_expr.type(), args[0], args[1])
+            return s.new_value2(ssa::OP_STRING_MAKE, n.type(), args[0], args[1])
         }, all...)
     }
     add_f("internal/runtime/math", "MulUintptr", function(mutable s: &State_inner, n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
@@ -1349,7 +1429,7 @@ function imm_jump_table(mutable s: &State_inner, mutable idx: &ssa::Value, mutab
     idx = s.conv(nil, idx, idx.type, t)
     let mutable b = s.cur_block
     b.kind = ssa::BLOCK_JUMP_TABLE
-    b.pos = intrinsic_call.mini_expr.mini_node.pos()
+    b.pos = intrinsic_call.pos()
     b.set_control(idx)
     let mutable targets = ([&ssa::Block; 256])::zero()
     for i in 0..<256 {
@@ -1367,7 +1447,7 @@ function imm_jump_table(mutable s: &State_inner, mutable idx: &ssa::Value, mutab
         s.end_block()
     }
     s.start_block(b_end)
-    let ret = s.variable(intrinsic_call, intrinsic_call.mini_expr.type())
+    let ret = s.variable(intrinsic_call, intrinsic_call.type())
     return ret
 }
 
@@ -1399,10 +1479,10 @@ function branch_table_n(mutable s: &State_inner, mutable idx: &ssa::Value, mutab
     }
     s.start_block(jt)
     jt.kind = ssa::BLOCK_PLAIN
-    jt.pos = intrinsic_call.mini_expr.mini_node.pos()
+    jt.pos = intrinsic_call.pos()
     branch_table_n_inner(s, idx, 0, imm_limit, gen_op, b_end)
     s.start_block(b_end)
-    let ret = s.variable(intrinsic_call, intrinsic_call.mini_expr.type())
+    let ret = s.variable(intrinsic_call, intrinsic_call.type())
     return ret
 }
 
@@ -1463,7 +1543,7 @@ function imm_jump_table_n(mutable s: &State_inner, mutable idx: &ssa::Value, mut
     s.end_block()
     s.start_block(jt)
     jt.kind = ssa::BLOCK_JUMP_TABLE
-    jt.pos = intrinsic_call.mini_expr.mini_node.pos()
+    jt.pos = intrinsic_call.pos()
     if base::flag.cfg.spectre_index {
         idx = s.new_value2(ssa::OP_SPECTRE_SLICE_INDEX, t, idx, s.uintptr_constant(imm_limit - 1))
     }
@@ -1488,7 +1568,7 @@ function imm_jump_table_n(mutable s: &State_inner, mutable idx: &ssa::Value, mut
         s.end_block()
     }
     s.start_block(b_end)
-    let ret = s.variable(intrinsic_call, intrinsic_call.mini_expr.type())
+    let ret = s.variable(intrinsic_call, intrinsic_call.type())
     return ret
 }
 
@@ -1637,13 +1717,13 @@ function op_len4_imm8(op: ssa::Op, t: &types::Type, offset: integer) -> (&State_
 
 function simd_broadcast(op: ssa::Op) -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::Value {
     return function(mutable s: &State_inner, mutable n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
-        return s.new_value2(op, n.mini_expr.type(), args[0], s.mem())
+        return s.new_value2(op, n.type(), args[0], s.mem())
     }
 }
 
 function simd_load() -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::Value {
     return function(mutable s: &State_inner, mutable n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
-        return s.new_value2(ssa::OP_LOAD, n.mini_expr.type(), args[0], s.mem())
+        return s.new_value2(ssa::OP_LOAD, n.type(), args[0], s.mem())
     }
 }
 
@@ -1684,13 +1764,13 @@ function simd_cvt_mask_to_v(elem_bits: integer, lanes: integer) -> (&State_inner
         if op == 0 {
             panic(fmt::sprintf("Unknown mask shape: Mask%dx%d", elem_bits, lanes))
         }
-        return s.new_value1(op, n.mini_expr.type(), args[0])
+        return s.new_value1(op, n.type(), args[0])
     }
 }
 
 function simd_masked_load(op: ssa::Op) -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::Value {
     return function(mutable s: &State_inner, mutable n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
-        return s.new_value3(op, n.mini_expr.type(), args[0], args[1], s.mem())
+        return s.new_value3(op, n.type(), args[0], args[1], s.mem())
     }
 }
 
@@ -1719,12 +1799,26 @@ function find_intrinsic(sym: &types::Sym) -> IntrinsicBuilder {
     }
     let fn = sym.name
     if ssa::intrinsics_disable {
-        if (pkg == "internal/runtime/sys" and (fn == "GetCallerPC" or fn == "GetCallerSP" or fn == "GetClosurePtr")) or pkg == SIMD_PACKAGE {
+        if (pkg == "internal/runtime/sys" and (fn == "GetCallerPC" or fn == "get_caller_pc" or fn == "GetCallerSP" or fn == "get_caller_sp" or fn == "GetClosurePtr" or fn == "get_closure_ptr")) or pkg == SIMD_PACKAGE {
         } else {
             return nil
         }
     }
-    return intrinsics.lookup(arch.link_arch.arch, pkg, fn)
+    {
+        let b = intrinsics.lookup(arch.link_arch.arch, pkg, fn)
+        if b != nil {
+            return b
+        }
+    }
+    if sym.linkname != "" {
+        {
+            let (link_fn, ok) = strings::cut_prefix(sym.linkname, pkg + ".")
+            if ok {
+                return intrinsics.lookup(arch.link_arch.arch, pkg, link_fn)
+            }
+        }
+    }
+    return nil
 }
 
 export function is_intrinsic_call(n: &ir::CallExpr) -> boolean {
@@ -1764,26 +1858,26 @@ export function is_intrinsic_sym(sym: &types::Sym) -> boolean {
 // to fn.
 export function gen_intrinsic_body(mutable fn: &ir::Func) {
     if ir::cur_func != nil {
-        base::fatalf_at(fn.mini_node.pos(), "enqueueFunc %v inside %v", fn, ir::cur_func)
+        base::fatalf_at(fn.pos(), "enqueueFunc %v inside %v", fn, ir::cur_func)
     }
     if base::flag.lower_r != 0 {
         fmt::println("generate intrinsic for", ir::func_name(fn))
     }
-    let pos = fn.mini_node.pos()
+    let pos = fn.pos()
     let mutable ft = fn.type()
     let mutable ret: ir::Node = nil
     let mutable call = ir::new_call_expr(pos, ir::OCALLFUNC, fn.nname, nil)
     call.args = ir::recv_param_names(ft)
     call.is_ddd = ft.is_variadic()
     typecheck::exprs(call.args)
-    call.mini_expr.mini_node.set_typecheck(1)
-    call.mini_expr.mini_node.set_walked(true)
+    call.set_typecheck(1)
+    call.set_walked(true)
     ret = call
     if ft.num_results() > 0 {
         if ft.num_results() == 1 {
-            call.mini_expr.set_type(ft.result(0).type)
+            call.set_type(ft.result(0).type)
         } else {
-            call.mini_expr.set_type(ft.results_tuple())
+            call.set_type(ft.results_tuple())
         }
         let mutable n = ir::new_return_stmt(base::pos, nil)
         n.results = [call]

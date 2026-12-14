@@ -8,6 +8,7 @@ module atomic
 import internal.goarch
 import unsafe
 
+//go:linkname go_xchg8 internal/runtime/atomic.goXchg8
 //go:nosplit
 function go_xchg8(addr: &uint8, v: uint8) -> uint8 {
     let addr32 = ((addr as unsafe::Pointer as uintptr) & ~(3 as uintptr)) as unsafe::Pointer as &uint32

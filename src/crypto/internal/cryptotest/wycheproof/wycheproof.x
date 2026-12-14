@@ -22,7 +22,7 @@ import testing
 
 // wycheproofDir, if set, points to a local Wycheproof checkout that
 // LoadVectorFile should read test vectors from.
-let wycheproof_dir = flag::string("wycheproof-dir", "", "path to a local Wycheproof checkout to load test vectors from.")
+let wycheproof_dir = flag::string_val("wycheproof-dir", "", "path to a local Wycheproof checkout to load test vectors from.")
 
 // load_vector_file unmarshals Wycheproof JSON test vector file by name.
 // Typically, the value argument will be a pointer to a Wycheproof schema
@@ -37,11 +37,11 @@ export function load_vector_file(mutable t: &testing::T, filename: string, value
     }
     let (content, mutable err) = os::read_file(path::join(dir, "testvectors_v1", filename))
     if err != nil {
-        t.common.fatalf("missing Wycheproof vector file %q: %v", filename, err)
+        t.fatalf("missing Wycheproof vector file %q: %v", filename, err)
     }
     err = json::unmarshal(content, value)
     if err != nil {
-        t.common.fatalf("failed to unmarshal vector file %q: %v", filename, err)
+        t.fatalf("failed to unmarshal vector file %q: %v", filename, err)
     }
 }
 
@@ -63,7 +63,7 @@ export function should_pass(mutable t: &testing::T, result: Result, flags: [stri
             for flag in flags {
                 let (pass, ok) = flags_should_pass[flag]
                 if not ok {
-                    t.common.fatalf("unspecified flag: %q", flag)
+                    t.fatalf("unspecified flag: %q", flag)
                 }
                 if not pass {
                     return false
@@ -72,7 +72,7 @@ export function should_pass(mutable t: &testing::T, result: Result, flags: [stri
             return true
         }
         _ => {
-            t.common.fatalf("unexpected result: %v", result)
+            t.fatalf("unexpected result: %v", result)
             return false
         }
     }
@@ -152,12 +152,12 @@ export function must_decode_hex(h: string) -> [byte] {
 // for AEAD ciphers) properly trigger panics rather than silently accepting
 // the bad input.
 export function must_panic(mutable t: &testing::T, name: string, fn: () -> unit) {
-    t.common.helper()
+    t.helper()
     defer function() {
         {
             let r = recover()
             if r == nil {
-                t.common.errorf("%s: expected panic but didn't get one", name)
+                t.errorf("%s: expected panic but didn't get one", name)
             }
         }
     }()

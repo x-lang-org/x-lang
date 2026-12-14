@@ -15,7 +15,7 @@ export struct NotForPublicUse {}
 
 // allow_internal_use is passed from "json" to "jsontext" to authenticate
 // that the caller can have access to internal functionality.
-export let mutable allow_internal_use = NotForPublicUse {}
+export let mutable allow_internal_use: NotForPublicUse
 
 export let err_cycle = errors::new("encountered a cycle")
 
@@ -40,18 +40,18 @@ export function (ve: &ValueError).unwrap() -> Error {
 
 // transform_marshal_error converts a v2 error into a v1 error.
 // It is called only at the top-level of a Marshal function.
-export let mutable transform_marshal_error: (any, Error) -> Error = nil
+export let mutable transform_marshal_error: (any, Error) -> Error
 
 // new_marshaler_error constructs a jsonv1.MarshalerError.
 // It is called after a user-defined Marshal method/function fails.
-export let mutable new_marshaler_error: (any, Error, string) -> Error = nil
+export let mutable new_marshaler_error: (any, Error, string) -> Error
 
 // transform_unmarshal_error converts a v2 error into a v1 error.
 // It is called only at the top-level of an Unmarshal function.
-export let mutable transform_unmarshal_error: (any, Error) -> Error = nil
+export let mutable transform_unmarshal_error: (any, Error) -> Error
 
 // new_raw_number returns new(jsonv1.Number).
-export let mutable new_raw_number: () -> any = nil
+export let mutable new_raw_number: () -> any
 
 // raw_number_of returns jsonv1.Number(b).
-export let mutable raw_number_of: ([byte]) -> any = nil
+export let mutable raw_number_of: ([byte]) -> any

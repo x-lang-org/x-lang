@@ -368,7 +368,7 @@ export function (v: RowsAffected).rows_affected() -> (int64, Error) {
 // result_no_rows is a pre-defined `Result` for drivers to return when a DDL
 // command (such as a CREATE TABLE) succeeds. It returns an error for both
 // LastInsertId and `RowsAffected`.
-export let mutable result_no_rows = NoRows {}
+export let mutable result_no_rows: NoRows
 
 struct NoRows {}
 

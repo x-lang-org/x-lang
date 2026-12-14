@@ -36,7 +36,7 @@ export function (opts: &PSSOptions).hash_func() -> crypto::Hash {
     return opts.hash
 }
 
-function (opts: &PSSOptions).salt_length() -> integer {
+function (opts: &PSSOptions).salt_length_inner() -> integer {
     if opts == nil {
         return PSS_SALT_LENGTH_AUTO
     }
@@ -65,7 +65,7 @@ export function sign_pss(random: io::Reader, mutable priv: &PrivateKey, mutable 
         if err != nil {
             return (nil, err)
         }
-        return boring::sign_rsapss(bkey, hash, digest, opts.salt_length())
+        return boring::sign_rsapss(bkey, hash, digest, opts.salt_length_inner())
     }
     if priv.public_key.n.bit_len() >= 1024 {
         boring::unreachable_except_tests()
@@ -90,7 +90,7 @@ export function sign_pss(random: io::Reader, mutable priv: &PrivateKey, mutable 
     if err != nil {
         return (nil, err)
     }
-    let mutable salt_length = opts.salt_length()
+    let mutable salt_length = opts.salt_length_inner()
     if fips140only::enforced() and salt_length > h.size() {
         return (nil, errors::new("crypto/rsa: use of PSS salt longer than the hash is not allowed in FIPS 140-only mode"))
     }
@@ -133,7 +133,7 @@ export function verify_pss(pub: &PublicKey, hash: crypto::Hash, digest: [byte], 
             return err
         }
         {
-            let err = boring::verify_rsapss(bkey, hash, digest, sig, opts.salt_length())
+            let err = boring::verify_rsapss(bkey, hash, digest, sig, opts.salt_length_inner())
             if err != nil {
                 return err_verification
             }
@@ -157,7 +157,7 @@ export function verify_pss(pub: &PublicKey, hash: crypto::Hash, digest: [byte], 
     if err != nil {
         return err
     }
-    let salt_length = opts.salt_length()
+    let salt_length = opts.salt_length_inner()
     if fips140only::enforced() and salt_length > h.size() {
         return errors::new("crypto/rsa: use of PSS salt longer than the hash is not allowed in FIPS 140-only mode")
     }

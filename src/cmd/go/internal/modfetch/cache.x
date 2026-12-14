@@ -776,11 +776,11 @@ function rewrite_version_list(ctx: context::Context, dir: string) -> Error {
         buf.write_string("\n")
     }
     {
-        let (fi, err) = f.os_file.file.stat()
+        let (fi, err) = f.stat()
         if err == nil and fi.size() as integer == buf.len() {
             let old = ([byte])::with_length(buf.len() + 1)
             {
-                let (n, err) = f.os_file.file.read_at(old, 0)
+                let (n, err) = f.read_at(old, 0)
                 if err == io::eof and n == buf.len() and bytes::equal(buf.bytes(), old[..<n]) {
                     return nil
                 }
@@ -788,30 +788,30 @@ function rewrite_version_list(ctx: context::Context, dir: string) -> Error {
         }
     }
     {
-        let err = f.os_file.file.truncate(0)
+        let err = f.truncate(0)
         if err != nil {
             return err
         }
     }
     {
-        let err = f.os_file.file.truncate(buf.len() as int64)
+        let err = f.truncate(buf.len() as int64)
         if err != nil {
             return err
         }
     }
     {
-        let (_, err) = f.os_file.file.write(buf.bytes())
+        let (_, err) = f.write(buf.bytes())
         if err != nil {
-            f.os_file.file.truncate(0)
+            f.truncate(0)
             return err
         }
     }
     return nil
 }
 
-let mutable stat_cache_once = sync::Once {}
+let mutable stat_cache_once: sync::Once
 
-let mutable stat_cache_err: Error = nil
+let mutable stat_cache_err: Error
 
 let mutable counter_errors_gomodcache_entry_relative = counter::new("go/errors:gomodcache-entry-relative")
 

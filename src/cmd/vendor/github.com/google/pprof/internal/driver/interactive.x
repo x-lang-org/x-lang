@@ -185,7 +185,7 @@ function print_current_options(p: &profile::Profile, ui: plugin::UI) {
         let mutable comment = ""
         when {
             f.choices.length() > 0 => {
-                let values = ([string])::with_length(0).extend(f.choices)
+                let values = (nil as [string]).extend(f.choices)
                 sort::strings(values)
                 comment = "[" + strings::join(values, " | ") + "]"
             }

@@ -6,7 +6,10 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_mipsx.go
 module cpu
 
+import unsafe as _
+
 const CACHE_LINE_SIZE = 32
 
+//go:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
 }

@@ -19,7 +19,7 @@ export struct Node {
     mark: integer,
 }
 
-let tree = &Node { name: "testdata", entries: [&Node { "a", nil, 0 }, &Node { "b", [], 0 }, &Node { "c", nil, 0 }, &Node { "d", [&Node { "x", nil, 0 }, &Node { "y", [], 0 }, &Node { "z", [&Node { "u", nil, 0 }, &Node { "v", nil, 0 }], 0 }], 0 }], mark: 0 }
+let tree = &Node { name: "testdata", entries: [&Node { name: "a", entries: nil, mark: 0 }, &Node { name: "b", entries: [], mark: 0 }, &Node { name: "c", entries: nil, mark: 0 }, &Node { name: "d", entries: [&Node { name: "x", entries: nil, mark: 0 }, &Node { name: "y", entries: [], mark: 0 }, &Node { name: "z", entries: [&Node { name: "u", entries: nil, mark: 0 }, &Node { name: "v", entries: nil, mark: 0 }], mark: 0 }], mark: 0 }], mark: 0 }
 
 function walk_tree(n: &Node, path: string, f: (string, &Node) -> unit) {
     f(path, n)
@@ -61,7 +61,7 @@ function mark(entry: DirEntry, err: Error, mutable errors: &[Error], clear: bool
 }
 
 export function test_walk_dir(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     let fsys = make_tree()
     let mutable errors = ([Error])::with_capacity(10)
     let clear = true
@@ -70,14 +70,14 @@ export function test_walk_dir(mutable t: &testing::T) {
     }
     let err = walk_dir(fsys, ".", mark_fn)
     if err != nil {
-        t.common.fatalf("no error expected, found: %s", err)
+        t.fatalf("no error expected, found: %s", err)
     }
     if errors.length() != 0 {
-        t.common.fatalf("unexpected errors: %s", errors)
+        t.fatalf("unexpected errors: %s", errors)
     }
     walk_tree(tree, tree.name, function(path: string, mutable n: &Node) {
         if n.mark != 1 {
-            t.common.errorf("node %s mark = %d; expected 1", path, n.mark)
+            t.errorf("node %s mark = %d; expected 1", path, n.mark)
         }
         n.mark = 0
     })
@@ -85,10 +85,10 @@ export function test_walk_dir(mutable t: &testing::T) {
 
 export function test_walk_dir_symlink(mutable t: &testing::T) {
     let fsys = {
-        "link": &fstest::MapFile { "dir" as [byte], MODE_SYMLINK },
+        "link": &fstest::MapFile { data: "dir" as [byte], mode: MODE_SYMLINK },
         "dir/a": &fstest::MapFile {},
         "dir/b/c": &fstest::MapFile {},
-        "dir/d": &fstest::MapFile { "b" as [byte], MODE_SYMLINK },
+        "dir/d": &fstest::MapFile { data: "b" as [byte], mode: MODE_SYMLINK },
     }
     let want_types = { "link": MODE_DIR, "link/a": 0, "link/b": MODE_DIR, "link/b/c": 0, "link/d": MODE_SYMLINK }
     let mutable marks = ({string: integer})::new()
@@ -97,42 +97,42 @@ export function test_walk_dir_symlink(mutable t: &testing::T) {
         {
             let (want, ok) = want_types[path]
             if not ok {
-                t.common.errorf("Unexpected path %q in walk", path)
+                t.errorf("Unexpected path %q in walk", path)
             } else {
                 {
                     let got = entry.type()
                     if got != want {
-                        t.common.errorf("%s entry type = %v; want %v", path, got, want)
+                        t.errorf("%s entry type = %v; want %v", path, got, want)
                     }
                 }
             }
         }
         if err != nil {
-            t.common.errorf("Walking %s: %v", path, err)
+            t.errorf("Walking %s: %v", path, err)
         }
         return nil
     }
     let err = walk_dir(fsys, "link", walk_fn)
     if err != nil {
-        t.common.fatalf("no error expected, found: %s", err)
+        t.fatalf("no error expected, found: %s", err)
     }
     for path in want_types.keys() {
         {
             let got = marks[path]
             if got != 1 {
-                t.common.errorf("%s visited %d times; expected 1", path, got)
+                t.errorf("%s visited %d times; expected 1", path, got)
             }
         }
     }
 }
 
 export function test_issue51617(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     for sub in ["a", filepath::join("a", "bad"), filepath::join("a", "next")] {
         {
             let err = os::mkdir(filepath::join(dir, sub), 0o755)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -140,7 +140,7 @@ export function test_issue51617(mutable t: &testing::T) {
     {
         let err = os::chmod(bad, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer os::chmod(bad, 0o700)
@@ -155,10 +155,10 @@ export function test_issue51617(mutable t: &testing::T) {
         return nil
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = [".", "a", "a/bad", "a/next"]
     if not slices::equal(saw, want) {
-        t.common.errorf("got directories %v, want %v", saw, want)
+        t.errorf("got directories %v, want %v", saw, want)
     }
 }

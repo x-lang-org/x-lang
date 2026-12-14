@@ -8,13 +8,12 @@ module unify
 import fmt
 import io
 import strings
-import "gopkg.in/yaml.v3"
 
 // debugDotInHTML, if true, includes dot code for all graphs in the HTML. Useful
 // for debugging the dot output itself.
 const DEBUG_DOT_IN_HTML = false
 
-export let mutable debug = struct { export unify_log: io::Writer, export html: io::Writer } {}
+export let mutable debug: struct { export unify_log: io::Writer, export html: io::Writer }
 
 struct Tracer {
     logw: io::Writer,

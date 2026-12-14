@@ -50,10 +50,7 @@ function svn_read_zip(ctx: context::Context, dst: io::Writer, work_dir: string, 
         return err
     }
     let mutable out: [byte] = nil
-    (out, err) = run(ctx, work_dir, [
-        "svn", "list", "--non-interactive", "--xml", "--incremental", "--recursive", "--revision",
-        rev, "--", remote_path
-    ])
+    (out, err) = run(ctx, work_dir, ([string]) { "svn", "list", "--non-interactive", "--xml", "--incremental", "--recursive", "--revision", rev, "--", remote_path })
     release()
     if err != nil {
         return err
@@ -82,10 +79,7 @@ function svn_read_zip(ctx: context::Context, dst: io::Writer, work_dir: string, 
     if err != nil {
         return err
     }
-    (_, err) = run(ctx, work_dir, [
-        "svn", "export", "--non-interactive", "--quiet", "--native-eol", "LF",
-        "--ignore-externals", "--ignore-keywords", "--revision", rev, "--", remote_path, export_dir
-    ])
+    (_, err) = run(ctx, work_dir, ([string]) { "svn", "export", "--non-interactive", "--quiet", "--native-eol", "LF", "--ignore-externals", "--ignore-keywords", "--revision", rev, "--", remote_path, export_dir })
     release()
     if err != nil {
         return err

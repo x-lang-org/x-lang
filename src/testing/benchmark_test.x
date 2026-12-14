@@ -40,7 +40,7 @@ export function test_pretty_print(mutable t: &testing::T) {
         let mutable buf = &strings::Builder {}
         testing::pretty_print(buf, tt.v, "x")
         if tt.expected != buf.string() {
-            t.common.errorf("prettyPrint(%v): expected %q, actual %q", tt.v, tt.expected, buf.string())
+            t.errorf("prettyPrint(%v): expected %q, actual %q", tt.v, tt.expected, buf.string())
         }
     }
 }
@@ -48,13 +48,13 @@ export function test_pretty_print(mutable t: &testing::T) {
 export function test_result_string(mutable t: &testing::T) {
     let mutable r = testing::BenchmarkResult { n: 100, t: 240 * time::NANOSECOND }
     if r.ns_per_op() != 2 {
-        t.common.errorf("NsPerOp: expected 2, actual %v", r.ns_per_op())
+        t.errorf("NsPerOp: expected 2, actual %v", r.ns_per_op())
     }
     {
         let want = "     100\t         2.400 ns/op"
         let got = r.string()
         if want != got {
-            t.common.errorf("String: expected %q, actual %q", want, got)
+            t.errorf("String: expected %q, actual %q", want, got)
         }
     }
     r.t = 40 * time::NANOSECOND
@@ -62,7 +62,7 @@ export function test_result_string(mutable t: &testing::T) {
         let want = "     100\t         0.4000 ns/op"
         let got = r.string()
         if want != got {
-            t.common.errorf("String: expected %q, actual %q", want, got)
+            t.errorf("String: expected %q, actual %q", want, got)
         }
     }
     r.t = 0
@@ -70,14 +70,14 @@ export function test_result_string(mutable t: &testing::T) {
         let want = "     100"
         let got = r.string()
         if want != got {
-            t.common.errorf("String: expected %q, actual %q", want, got)
+            t.errorf("String: expected %q, actual %q", want, got)
         }
     }
 }
 
 export function test_run_parallel(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     testing::benchmark(function(mutable b: &testing::B) {
         let mutable procs = 0 as uint32
@@ -92,11 +92,11 @@ export function test_run_parallel(mutable t: &testing::T) {
         {
             let want = (3 * runtime::gomaxprocs(0)) as uint32
             if procs != want {
-                t.common.errorf("got %v procs, want %v", procs, want)
+                t.errorf("got %v procs, want %v", procs, want)
             }
         }
         if iters != b.n as uint64 {
-            t.common.errorf("got %v iters, want %v", iters, b.n)
+            t.errorf("got %v iters, want %v", iters, b.n)
         }
     })
 }
@@ -104,8 +104,8 @@ export function test_run_parallel(mutable t: &testing::T) {
 export function test_run_parallel_fail(t: &testing::T) {
     testing::benchmark(function(mutable b: &testing::B) {
         b.run_parallel(function(pb: &testing::PB) {
-            b.common.log("log")
-            b.common.error("error")
+            b.log("log")
+            b.error("error")
         })
     })
 }
@@ -115,7 +115,7 @@ export function test_run_parallel_fatal(t: &testing::T) {
         b.run_parallel(function(mutable pb: &testing::PB) {
             while pb.next() {
                 if b.n > 1 {
-                    b.common.fatal("error")
+                    b.fatal("error")
                 }
             }
         })
@@ -127,7 +127,7 @@ export function test_run_parallel_skip_now(t: &testing::T) {
         b.run_parallel(function(mutable pb: &testing::PB) {
             while pb.next() {
                 if b.n > 1 {
-                    b.common.skip_now()
+                    b.skip_now()
                 }
             }
         })
@@ -136,31 +136,31 @@ export function test_run_parallel_skip_now(t: &testing::T) {
 
 export function test_benchmark_context(mutable t: &testing::T) {
     testing::benchmark(function(mutable b: &testing::B) {
-        let ctx = b.common.context()
+        let ctx = b.context()
         {
             let err = ctx.err()
             if err != nil {
-                b.common.fatalf("expected non-canceled context, got %v", err)
+                b.fatalf("expected non-canceled context, got %v", err)
             }
         }
         let mutable inner_ctx: context::Context = nil
         b.run("inner", function(mutable b: &testing::B) {
-            inner_ctx = b.common.context()
+            inner_ctx = b.context()
             {
                 let err = inner_ctx.err()
                 if err != nil {
-                    b.common.fatalf("expected inner benchmark to not inherit canceled context, got %v", err)
+                    b.fatalf("expected inner benchmark to not inherit canceled context, got %v", err)
                 }
             }
         })
         b.run("inner2", function(b: &testing::B) {
             if not errors::is(inner_ctx.err(), context::canceled) {
-                t.common.fatal("expected context of sibling benchmark to be canceled after its test function finished")
+                t.fatal("expected context of sibling benchmark to be canceled after its test function finished")
             }
         })
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             if not errors::is(ctx.err(), context::canceled) {
-                t.common.fatal("expected context canceled before cleanup")
+                t.fatal("expected context canceled before cleanup")
             }
         })
     })
@@ -183,7 +183,7 @@ function use2(x: any) {
 export function test_benchmark_b_loop_allocs(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping in case sanitizers alter allocation behavior")
+        t.skip("skipping in case sanitizers alter allocation behavior")
     }
     t.run("call-result", function(mutable t: &testing::T) {
         let b_ret = testing::benchmark(function(mutable b: &testing::B) {
@@ -193,10 +193,10 @@ export function test_benchmark_b_loop_allocs(mutable t: &testing::T) {
             }
         })
         if b_ret.n == 0 {
-            t.common.fatalf("benchmark reported 0 iterations")
+            t.fatalf("benchmark reported 0 iterations")
         }
         if b_ret.allocs_per_op() != 0 {
-            t.common.errorf("want 0 allocs, got %d", b_ret.allocs_per_op())
+            t.errorf("want 0 allocs, got %d", b_ret.allocs_per_op())
         }
     })
     t.run("call-arg", function(mutable t: &testing::T) {
@@ -207,10 +207,10 @@ export function test_benchmark_b_loop_allocs(mutable t: &testing::T) {
             }
         })
         if b_ret.n == 0 {
-            t.common.fatalf("benchmark reported 0 iterations")
+            t.fatalf("benchmark reported 0 iterations")
         }
         if b_ret.allocs_per_op() != 0 {
-            t.common.errorf("want 0 allocs, got %d", b_ret.allocs_per_op())
+            t.errorf("want 0 allocs, got %d", b_ret.allocs_per_op())
         }
     })
 }
@@ -234,12 +234,12 @@ export function test_report_metric(mutable t: &testing::T) {
         b.report_metric(0.2, "frobs/op")
     })
     if res.ns_per_op() != 12345 {
-        t.common.errorf("NsPerOp: expected %v, actual %v", 12345, res.ns_per_op())
+        t.errorf("NsPerOp: expected %v, actual %v", 12345, res.ns_per_op())
     }
     res.n = 1
     let want = "       1\t     12345 ns/op\t         0.2000 frobs/op"
     if want != res.string() {
-        t.common.errorf("expected %q, actual %q", want, res.string())
+        t.errorf("expected %q, actual %q", want, res.string())
     }
 }
 

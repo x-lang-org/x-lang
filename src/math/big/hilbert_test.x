@@ -10,6 +10,7 @@ module big
 
 import fmt
 import testing
+import unsafe as _
 
 struct Matrix {
     n: integer,
@@ -31,6 +32,7 @@ function (mutable a: &Matrix).set(i: integer, j: integer, x: &Rat) {
     a.a[i * a.m + j] = x
 }
 
+//go:linkname new_matrix math/big.newMatrix
 function new_matrix(n: integer, m: integer) -> &Matrix {
     if not (0 <= n and 0 <= m) {
         panic("illegal matrix")
@@ -42,6 +44,7 @@ function new_matrix(n: integer, m: integer) -> &Matrix {
     return a
 }
 
+//go:linkname new_unit math/big.newUnit
 function new_unit(n: integer) -> &Matrix {
     let mutable a = new_matrix(n, n)
     {
@@ -64,6 +67,7 @@ function new_unit(n: integer) -> &Matrix {
     return a
 }
 
+//go:linkname new_hilbert math/big.newHilbert
 function new_hilbert(n: integer) -> &Matrix {
     let mutable a = new_matrix(n, n)
     {
@@ -82,6 +86,7 @@ function new_hilbert(n: integer) -> &Matrix {
     return a
 }
 
+//go:linkname new_inverse_hilbert math/big.newInverseHilbert
 function new_inverse_hilbert(n: integer) -> &Matrix {
     let mutable a = new_matrix(n, n)
     {
@@ -181,6 +186,7 @@ export function (mutable a: &Matrix).string() -> string {
     return s
 }
 
+//go:linkname do_hilbert math/big.doHilbert
 function do_hilbert(mutable t: &testing::T, n: integer) {
     let mutable a = new_hilbert(n)
     let b = new_inverse_hilbert(n)
@@ -190,17 +196,19 @@ function do_hilbert(mutable t: &testing::T, n: integer) {
         if t == nil {
             panic("Hilbert failed")
         }
-        t.common.errorf("a   = %s\n", a)
-        t.common.errorf("b   = %s\n", b)
-        t.common.errorf("a*b = %s\n", ab)
-        t.common.errorf("I   = %s\n", i)
+        t.errorf("a   = %s\n", a)
+        t.errorf("b   = %s\n", b)
+        t.errorf("a*b = %s\n", ab)
+        t.errorf("I   = %s\n", i)
     }
 }
 
+//go:linkname test_hilbert math/big.TestHilbert
 export function test_hilbert(t: &testing::T) {
     do_hilbert(t, 10)
 }
 
+//go:linkname benchmark_hilbert math/big.BenchmarkHilbert
 export function benchmark_hilbert(b: &testing::B) {
     {
         let mutable i = 0

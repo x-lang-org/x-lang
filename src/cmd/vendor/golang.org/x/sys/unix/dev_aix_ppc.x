@@ -8,16 +8,21 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/dev_aix_ppc.go
 module unix
 
+import unsafe as _
+
+//go:linkname major golang.org/x/sys/unix.Major
 // major returns the major component of a Linux device number.
 export function major(dev: uint64) -> uint32 {
     return ((dev >> 16) & 0xffff) as uint32
 }
 
+//go:linkname minor golang.org/x/sys/unix.Minor
 // minor returns the minor component of a Linux device number.
 export function minor(dev: uint64) -> uint32 {
     return (dev & 0xffff) as uint32
 }
 
+//go:linkname mkdev golang.org/x/sys/unix.Mkdev
 // mkdev returns a Linux device number generated from the given major and minor
 // components.
 export function mkdev(major: uint32, minor: uint32) -> uint64 {

@@ -168,7 +168,7 @@ export const GDB_SCRIPT_PYTHON_TEXT_ID = 4
 
 export const GDB_SCRIPT_SCHEME_TEXT_ID = 6
 
-let mutable gdbscript: string = ""
+let mutable gdbscript: string
 
 // DwarfSecInfo holds information about a DWARF output section,
 // specifically a section symbol and a list of symbols contained in
@@ -202,7 +202,7 @@ function (dsi: &DwarfSecInfo).sub_syms() -> [loader::Sym] {
 
 // dwarfp stores the collected DWARF symbols created during
 // dwarf generation.
-let mutable dwarfp: [DwarfSecInfo] = nil
+let mutable dwarfp: [DwarfSecInfo]
 
 function (mutable d: &Dwctxt).writeabbrev() -> DwarfSecInfo {
     let mutable abrvs = d.ldr.create_sym_for_update(".debug_abbrev", 0)
@@ -211,7 +211,7 @@ function (mutable d: &Dwctxt).writeabbrev() -> DwarfSecInfo {
     return DwarfSecInfo { syms: [abrvs.sym()] }
 }
 
-let mutable dwtypes = dwarf::DWDie {}
+let mutable dwtypes: dwarf::DWDie
 
 // newattr attaches a new attribute to the specified DIE.
 // FIXME: at the moment attributes are stored in a linked list in a
@@ -443,8 +443,70 @@ function newmemberoffsetattr(die: &dwarf::DWDie, offs: int32) {
     newattr(die, dwarf::DW_AT_DATA_MEMBER_LOCATION, dwarf::DW_CLS_CONSTANT, offs as int64, nil)
 }
 
+function lookup_type_sym_compat(mutable ldr: &loader::Loader, name: string) -> loader::Sym {
+    {
+        let s = ldr.lookup(name, 0)
+        if s != 0 {
+            return s
+        }
+    }
+    if strings::has_prefix(name, "type:") {
+        {
+            let dot = strings::last_index_byte(name, '.')
+            if dot >= 0 and dot + 1 < name.length() {
+                let c = name[dot + 1]
+                if c >= 'a' and c <= 'z' {
+                    let alt = name[..<dot + 1] + ((c - 'a' + 'A') as string) + name[dot + 2..]
+                    {
+                        let s = ldr.lookup(alt, 0)
+                        if s != 0 {
+                            return s
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return 0
+}
+
+function type_sym_lower_key(name: string) -> string {
+    if strings::has_prefix(name, "type:") {
+        {
+            let dot = strings::last_index_byte(name, '.')
+            if dot >= 0 and dot + 1 < name.length() {
+                let c = name[dot + 1]
+                if c >= 'A' and c <= 'Z' {
+                    return name[..<dot + 1] + ((c - 'A' + 'a') as string) + name[dot + 2..]
+                }
+            }
+        }
+    }
+    return ""
+}
+
+function camel_to_snake_field(s: string) -> string {
+    let mutable b = strings::Builder {}
+    {
+        let mutable i = 0
+        while i < s.length() {
+            let c = s[i]
+            if c >= 'A' and c <= 'Z' {
+                if i > 0 {
+                    b.write_byte('_')
+                }
+                b.write_byte(c - 'A' + 'a')
+            } else {
+                b.write_byte(c)
+            }
+            i += 1
+        }
+    }
+    return b.string()
+}
+
 function (mutable d: &Dwctxt).lookup_or_diag(n: string) -> loader::Sym {
-    let sym_idx = d.ldr.lookup(n, 0)
+    let sym_idx = lookup_type_sym_compat(d.ldr, n)
     if sym_idx == 0 {
         exitf("dwarf: missing type: %s", n)
     }
@@ -688,6 +750,18 @@ function (mutable d: &Dwctxt).newtype(gotype: loader::Sym) -> &dwarf::DWDie {
         let (_, ok) = prototypedies[sn]
         if ok {
             prototypedies[sn] = die
+        } else {
+            {
+                let lsn = type_sym_lower_key(sn)
+                if lsn != "" {
+                    {
+                        let (_, ok2) = prototypedies[lsn]
+                        if ok2 {
+                            prototypedies[lsn] = die
+                        }
+                    }
+                }
+            }
         }
     }
     if typedefdie != nil {
@@ -757,7 +831,10 @@ function (mutable d: &Dwctxt).copychildren(ctxt: &Link, dst: &dwarf::DWDie, src:
 // Search children (assumed to have TAG_member) for the one named
 // field and set its AT_type to dwtype
 function (mutable d: &Dwctxt).substitutetype(structdie: &dwarf::DWDie, field: string, dwtype: loader::Sym) {
-    let child = findchild(structdie, field)
+    let mutable child = findchild(structdie, field)
+    if child == nil {
+        child = findchild(structdie, camel_to_snake_field(field))
+    }
     if child == nil {
         exitf("dwarf substitutetype: %s does not have member %s", getattr(structdie, dwarf::DW_AT_NAME).data, field)
         return
@@ -949,17 +1026,17 @@ function (mutable d: &Dwctxt).calc_comp_unit_ranges() {
         if not fi.valid() {
             continue
         }
-        let mutable unit = d.ldr.sym_unit(sym)
-        if unit == nil {
+        let mutable unit_val = d.ldr.sym_unit(sym)
+        if unit_val == nil {
             continue
         }
         let sval = d.ldr.sym_value(sym)
-        let u0val = d.ldr.sym_value(unit.textp[0])
-        if prev_unit != unit {
-            unit.p_cs = unit.p_cs.appending(dwarf::Range { start: sval - u0val })
-            prev_unit = unit
+        let u0val = d.ldr.sym_value(unit_val.textp[0])
+        if prev_unit != unit_val {
+            unit_val.p_cs = unit_val.p_cs.appending(dwarf::Range { start: sval - u0val })
+            prev_unit = unit_val
         }
-        unit.p_cs[unit.p_cs.length() - 1].end = sval - u0val + (d.ldr.data(sym).length() as int64)
+        unit_val.p_cs[unit_val.p_cs.length() - 1].end = sval - u0val + (d.ldr.data(sym).length() as int64)
     }
 }
 
@@ -1064,7 +1141,7 @@ function expand_file(mutable fname: string) -> string {
 // Also worth noting that the line table prolog allows you to control
 // what items or fields appear in file and die entries (as opposed
 // to the fixed dir/time/size/name format for files in DWARF 4).
-function (mutable d: &Dwctxt).write_dir_file_tables(unit: &sym::CompilationUnit, mutable lsu: &loader::SymbolBuilder) {
+function (mutable d: &Dwctxt).write_dir_file_tables(unit_val: &sym::CompilationUnit, mutable lsu: &loader::SymbolBuilder) {
     struct FileDir {
         base: string,
         dir: integer,
@@ -1072,11 +1149,11 @@ function (mutable d: &Dwctxt).write_dir_file_tables(unit: &sym::CompilationUnit,
     let mutable dir_nums = ({string: integer})::new()
     let mutable dirs = ["."]
     dir_nums["."] = 0
-    let mutable files = []
+    let mutable files: [FileDir] = []
     if buildcfg::experiment.flags.dwarf5 {
         files = files.appending(FileDir { base: "?", dir: 0 })
     }
-    for (i, name) in unit.file_table {
+    for (i, name) in unit_val.file_table {
         let mutable name = expand_file(name)
         if name.length() == 0 {
             name = fmt::sprintf("<missing>_%d", i)
@@ -1092,7 +1169,7 @@ function (mutable d: &Dwctxt).write_dir_file_tables(unit: &sym::CompilationUnit,
         files = files.appending(FileDir { base: file, dir: dir_idx })
         {
             let i = strings::index(name, "runtime/proc.go")
-            if i >= 0 and unit.lib.pkg == "runtime" {
+            if i >= 0 and unit_val.lib.pkg == "runtime" {
                 d.dwmu.lock()
                 if gdbscript == "" {
                     let k = strings::index(name, "runtime/proc.go")
@@ -1160,16 +1237,16 @@ function (mutable d: &Dwctxt).write_dir_file_tables(unit: &sym::CompilationUnit,
 // (one per live function), and finally an epilog symbol containing an
 // end-of-sequence operator. The prologue and epilog symbols are passed
 // in (having been created earlier); here we add content to them.
-function (mutable d: &Dwctxt).writelines(unit: &sym::CompilationUnit, line_prolog: loader::Sym) -> [loader::Sym] {
+function (mutable d: &Dwctxt).writelines(unit_val: &sym::CompilationUnit, line_prolog: loader::Sym) -> [loader::Sym] {
     let is_stmt = 1 as uint8
     let mutable unitstart = (-1) as int64
     let mutable headerstart = (-1) as int64
     let mutable headerend = (-1) as int64
-    let mutable syms = ([loader::Sym])::with_capacity(unit.textp.length() + 2)
+    let mutable syms = ([loader::Sym])::with_capacity(unit_val.textp.length() + 2)
     syms = syms.appending(line_prolog)
     let mutable lsu = d.ldr.make_symbol_updater(line_prolog)
     let ls_dwsym = line_prolog as DwSym
-    newattr(unit.dw_info, dwarf::DW_AT_STMT_LIST, dwarf::DW_CLS_PTR, 0, ls_dwsym)
+    newattr(unit_val.dw_info, dwarf::DW_AT_STMT_LIST, dwarf::DW_CLS_PTR, 0, ls_dwsym)
     let unit_length_offset = lsu.size()
     d.create_unit_length(lsu, 0)
     unitstart = lsu.size()
@@ -1201,10 +1278,10 @@ function (mutable d: &Dwctxt).writelines(unit: &sym::CompilationUnit, line_prolo
     lsu.add_uint8(0)
     lsu.add_uint8(1)
     lsu.add_uint8(0)
-    d.write_dir_file_tables(unit, lsu)
+    d.write_dir_file_tables(unit_val, lsu)
     headerend = lsu.size()
     let mutable unitlen = lsu.size() - unitstart
-    for s in unit.textp {
+    for s in unit_val.textp {
         let fn_sym = s
         let (_, _, _, lines) = d.ldr.get_func_dwarf_aux_syms(fn_sym)
         if lines != 0 {
@@ -1213,7 +1290,7 @@ function (mutable d: &Dwctxt).writelines(unit: &sym::CompilationUnit, line_prolo
         }
     }
     if d.linkctxt.target.head_type == objabi::HAIX {
-        add_dwsect_cu_size(".debug_line", unit.lib.pkg, unitlen as uint64)
+        add_dwsect_cu_size(".debug_line", unit_val.lib.pkg, unitlen as uint64)
     }
     if is_dwarf64(d.linkctxt) {
         lsu.set_uint(d.arch, unit_length_offset + 4, unitlen as uint64)
@@ -1228,13 +1305,13 @@ function (mutable d: &Dwctxt).writelines(unit: &sym::CompilationUnit, line_prolo
 // Dwctxt.writepcranges generates the DW_AT_ranges table for compilation unit
 // "unit", and returns a collection of ranges symbols (one for the
 // compilation unit DIE itself and the remainder from functions in the unit).
-function (mutable d: &Dwctxt).writepcranges(unit: &sym::CompilationUnit, base: loader::Sym, pcs: [dwarf::Range], range_prolog: loader::Sym, debugaddrsym: loader::Sym) -> [loader::Sym] {
-    let mutable syms = ([loader::Sym])::with_capacity(unit.range_syms.length() + 1)
+function (mutable d: &Dwctxt).writepcranges(unit_val: &sym::CompilationUnit, base: loader::Sym, pcs: [dwarf::Range], range_prolog: loader::Sym, debugaddrsym: loader::Sym) -> [loader::Sym] {
+    let mutable syms = ([loader::Sym])::with_capacity(unit_val.range_syms.length() + 1)
     syms = syms.appending(range_prolog)
     let mutable rsu = d.ldr.make_symbol_updater(range_prolog)
     let r_dw_sym = range_prolog as DwSym
-    newattr(unit.dw_info, dwarf::DW_AT_RANGES, dwarf::DW_CLS_PTR, rsu.size(), r_dw_sym)
-    newattr(unit.dw_info, dwarf::DW_AT_LOW_PC, dwarf::DW_CLS_ADDRESS, 0, base as DwSym)
+    newattr(unit_val.dw_info, dwarf::DW_AT_RANGES, dwarf::DW_CLS_PTR, rsu.size(), r_dw_sym)
+    newattr(unit_val.dw_info, dwarf::DW_AT_LOW_PC, dwarf::DW_CLS_ADDRESS, 0, base as DwSym)
     if buildcfg::experiment.flags.dwarf5 and debugaddrsym != 0 {
         let debugaddr = d.ldr.make_symbol_updater(debugaddrsym)
         dwarf::put_rng_list_ranges(d, r_dw_sym, base as DwSym, pcs)
@@ -1247,8 +1324,8 @@ function (mutable d: &Dwctxt).writepcranges(unit: &sym::CompilationUnit, base: l
                     ri += 1
                     continue
                 }
-                let cusym = d.dtolsym(unit.dw_info.sym)
-                d.assign_debug_addr_slot(unit, cusym, r, debugaddr)
+                let cusym = d.dtolsym(unit_val.dw_info.sym)
+                d.assign_debug_addr_slot(unit_val, cusym, r, debugaddr)
                 ri += 1
             }
         }
@@ -1256,13 +1333,13 @@ function (mutable d: &Dwctxt).writepcranges(unit: &sym::CompilationUnit, base: l
         dwarf::put_based_ranges(d, r_dw_sym, pcs)
     }
     let mutable rsize = rsu.size() as uint64
-    for ls in unit.range_syms {
+    for ls in unit_val.range_syms {
         let s = ls
         syms = syms.appending(s)
         rsize += d.ldr.sym_size(s) as uint64
     }
     if d.linkctxt.target.head_type == objabi::HAIX {
-        add_dwsect_cu_size(".debug_ranges", unit.lib.pkg, rsize)
+        add_dwsect_cu_size(".debug_ranges", unit_val.lib.pkg, rsize)
     }
     return syms
 }
@@ -1406,7 +1483,7 @@ function (mutable d: &Dwctxt).writeframes(fs: loader::Sym) -> DwarfSecInfo {
 }
 
 function (mutable d: &Dwctxt).write_unit_info(u: &sym::CompilationUnit, abbrevsym: loader::Sym, addrsym: loader::Sym, info_epilog: loader::Sym) -> [loader::Sym] {
-    let syms = []
+    let syms: [loader::Sym] = []
     if u.textp.length() == 0 and u.dw_info.child == nil and u.var_di_es.length() == 0 {
         return syms
     }
@@ -1497,7 +1574,7 @@ function (mutable d: &Dwctxt).writegdbscript() -> DwarfSecInfo {
     return DwarfSecInfo { syms: [gs.sym()] }
 }
 
-let mutable prototypedies: {string: &dwarf::DWDie} = nil
+let mutable prototypedies: {string: &dwarf::DWDie}
 
 function dwarf_enabled(mutable ctxt: &Link) -> boolean {
     if *flag_w {
@@ -1544,22 +1621,22 @@ function (mutable d: &Dwctxt).mk_builtin_type(ctxt: &Link, abrv: integer, tname:
 // section fragment of the specified unit for the function pointed to
 // by R_DWTXTADDR_* relocation r.  The slot index selected will be
 // filled in when the relocation is actually applied/resolved.
-function (mutable d: &Dwctxt).assign_debug_addr_slot(mutable unit: &sym::CompilationUnit, fnsym: loader::Sym, r: loader::Reloc, mutable sb: &loader::SymbolBuilder) {
+function (mutable d: &Dwctxt).assign_debug_addr_slot(mutable unit_val: &sym::CompilationUnit, fnsym: loader::Sym, r: loader::Reloc, mutable sb: &loader::SymbolBuilder) {
     let rsym = r.sym()
-    if unit.addrs == nil {
-        unit.addrs = ({sym::LoaderSym: uint32})::new()
+    if unit_val.addrs == nil {
+        unit_val.addrs = ({sym::LoaderSym: uint32})::new()
     }
     {
-        let (_, ok) = unit.addrs[rsym]
+        let (_, ok) = unit_val.addrs[rsym]
         if ok {
         } else {
-            let sl = unit.addrs.length()
+            let sl = unit_val.addrs.length()
             let rt = r.type()
             let (lim, _) = rt.dw_txt_addr_reloc_params()
             if sl > lim {
                 log::fatalf("internal error: %s relocation overflow on infosym for %s", rt.string(), d.ldr.sym_name(fnsym))
             }
-            unit.addrs[rsym] = sl as uint32
+            unit_val.addrs[rsym] = sl as uint32
             sb.add_addr_plus(d.arch, rsym, 0)
             let data = sb.data()
             if d.arch.ptr_size == 4 {
@@ -1574,18 +1651,18 @@ function (mutable d: &Dwctxt).assign_debug_addr_slot(mutable unit: &sym::Compila
 // Dwctxt.dwarf_visit_function takes a function (text) symbol and processes the
 // subprogram DIE for the function and picks up any other DIEs
 // (absfns, types) that it references.
-function (mutable d: &Dwctxt).dwarf_visit_function(fn_sym: loader::Sym, mutable unit: &sym::CompilationUnit) {
+function (mutable d: &Dwctxt).dwarf_visit_function(fn_sym: loader::Sym, mutable unit_val: &sym::CompilationUnit) {
     let (infosym, _, rangesym, _) = d.ldr.get_func_dwarf_aux_syms(fn_sym)
     if infosym == 0 {
         return
     }
     d.ldr.set_attr_not_in_symbol_table(infosym, true)
     d.ldr.set_attr_reachable(infosym, true)
-    unit.func_di_es = unit.func_di_es.appending(infosym)
+    unit_val.func_di_es = unit_val.func_di_es.appending(infosym)
     if rangesym != 0 {
         d.ldr.set_attr_not_in_symbol_table(rangesym, true)
         d.ldr.set_attr_reachable(rangesym, true)
-        unit.range_syms = unit.range_syms.appending(rangesym)
+        unit_val.range_syms = unit_val.range_syms.appending(rangesym)
     }
     let mutable drelocs = d.ldr.relocs(infosym)
     {
@@ -1606,7 +1683,7 @@ function (mutable d: &Dwctxt).dwarf_visit_function(fn_sym: loader::Sym, mutable 
             if rst == sym::SDWARFABSFCN {
                 if not d.ldr.attr_on_list(rsym) {
                     d.ldr.set_attr_on_list(rsym, true)
-                    unit.abs_fn_di_es = unit.abs_fn_di_es.appending(rsym)
+                    unit_val.abs_fn_di_es = unit_val.abs_fn_di_es.appending(rsym)
                     d.import_info_symbol(rsym)
                 }
                 ri += 1
@@ -1688,27 +1765,27 @@ function dwarf_generate_debug_info(mutable ctxt: &Link) {
     let mutable flag_variants = ({string: boolean})::new()
     for lib in ctxt.library {
         let mutable consts = d.ldr.lookup(dwarf::CONST_INFO_PREFIX + lib.pkg, 0)
-        for unit in lib.units {
+        for unit_val in lib.units {
             if consts != 0 {
-                unit.consts = consts
+                unit_val.consts = consts
                 d.import_info_symbol(consts)
                 consts = 0
             }
-            ctxt.comp_units = ctxt.comp_units.appending(unit)
-            if unit.lib.pkg == "runtime" {
-                ctxt.runtime_cu = unit
+            ctxt.comp_units = ctxt.comp_units.appending(unit_val)
+            if unit_val.lib.pkg == "runtime" {
+                ctxt.runtime_cu = unit_val
             }
             let mutable cuabrv = dwarf::DW_ABRV_COMPUNIT
-            if unit.textp.length() == 0 {
+            if unit_val.textp.length() == 0 {
                 cuabrv = dwarf::DW_ABRV_COMPUNIT_TEXTLESS
             }
-            unit.dw_info = d.newdie(&dwroot, cuabrv, unit.lib.pkg)
-            newattr(unit.dw_info, dwarf::DW_AT_LANGUAGE, dwarf::DW_CLS_CONSTANT, dwarf::DW_LANG_GO as int64, 0)
+            unit_val.dw_info = d.newdie(&dwroot, cuabrv, unit_val.lib.pkg)
+            newattr(unit_val.dw_info, dwarf::DW_AT_LANGUAGE, dwarf::DW_CLS_CONSTANT, dwarf::DW_LANG_GO as int64, 0)
             let comp_dir = get_compilation_dir()
-            newattr(unit.dw_info, dwarf::DW_AT_COMP_DIR, dwarf::DW_CLS_STRING, comp_dir.length() as int64, comp_dir)
+            newattr(unit_val.dw_info, dwarf::DW_AT_COMP_DIR, dwarf::DW_CLS_STRING, comp_dir.length() as int64, comp_dir)
             let mutable pe_data: [byte] = nil
             {
-                let producer_extra = d.ldr.lookup(dwarf::CU_INFO_PREFIX + "producer." + unit.lib.pkg, 0)
+                let producer_extra = d.ldr.lookup(dwarf::CU_INFO_PREFIX + "producer." + unit_val.lib.pkg, 0)
                 if producer_extra != 0 {
                     pe_data = d.ldr.data(producer_extra)
                 }
@@ -1720,21 +1797,21 @@ function dwarf_generate_debug_info(mutable ctxt: &Link) {
             } else {
                 flag_variants[""] = true
             }
-            newattr(unit.dw_info, dwarf::DW_AT_PRODUCER, dwarf::DW_CLS_STRING, producer.length() as int64, producer)
+            newattr(unit_val.dw_info, dwarf::DW_AT_PRODUCER, dwarf::DW_CLS_STRING, producer.length() as int64, producer)
             let mutable pkgname: string = ""
             {
-                let pn_sym_idx = d.ldr.lookup(dwarf::CU_INFO_PREFIX + "packagename." + unit.lib.pkg, 0)
+                let pn_sym_idx = d.ldr.lookup(dwarf::CU_INFO_PREFIX + "packagename." + unit_val.lib.pkg, 0)
                 if pn_sym_idx != 0 {
                     let pns_data = d.ldr.data(pn_sym_idx)
                     pkgname = pns_data as string
                 }
             }
-            newattr(unit.dw_info, dwarf::DW_AT_GO_PACKAGE_NAME, dwarf::DW_CLS_STRING, pkgname.length() as int64, pkgname)
+            newattr(unit_val.dw_info, dwarf::DW_AT_GO_PACKAGE_NAME, dwarf::DW_CLS_STRING, pkgname.length() as int64, pkgname)
             if buildcfg::experiment.flags.dwarf5 and cuabrv == dwarf::DW_ABRV_COMPUNIT {
-                newattr(unit.dw_info, dwarf::DW_AT_ADDR_BASE, dwarf::DW_CLS_REFERENCE, 0, 0)
+                newattr(unit_val.dw_info, dwarf::DW_AT_ADDR_BASE, dwarf::DW_CLS_REFERENCE, 0, 0)
             }
-            for s in unit.textp {
-                d.dwarf_visit_function(s, unit)
+            for s in unit_val.textp {
+                d.dwarf_visit_function(s, unit_val)
             }
         }
     }
@@ -1783,9 +1860,9 @@ function dwarf_generate_debug_info(mutable ctxt: &Link) {
             }
             let var_die = d.ldr.get_var_dwarf_aux_sym(idx)
             if var_die != 0 {
-                let mutable unit = d.ldr.sym_unit(idx)
+                let mutable unit_val = d.ldr.sym_unit(idx)
                 d.defgotype(gt)
-                unit.var_di_es = unit.var_di_es.appending(var_die)
+                unit_val.var_di_es = unit_val.var_di_es.appending(var_die)
             }
             idx += 1
         }
@@ -1845,10 +1922,10 @@ function (mutable d: &Dwctxt).dw_unit_portion(u: &sym::CompilationUnit, abbrevsy
 // we'll need to generate the .debug_addr section for the unit. This
 // will create a map within the unit (as a side effect), mapping func
 // symbol to debug_addr slot.
-function (mutable d: &Dwctxt).writedebugaddr(unit: &sym::CompilationUnit, debugaddr: loader::Sym) {
+function (mutable d: &Dwctxt).writedebugaddr(unit_val: &sym::CompilationUnit, debugaddr: loader::Sym) {
     let dasu = d.ldr.make_symbol_updater(debugaddr)
     let mutable dsyms: [loader::Sym] = nil
-    for s in unit.textp {
+    for s in unit_val.textp {
         let fn_sym = s
         let (infosym, locsym, rangessym, _) = d.ldr.get_func_dwarf_aux_syms(fn_sym)
         dsyms = dsyms[..<0]
@@ -1876,11 +1953,11 @@ function (mutable d: &Dwctxt).writedebugaddr(unit: &sym::CompilationUnit, debuga
                     }
                     {
                         let runit = d.ldr.sym_unit(rsym)
-                        if runit != unit {
-                            log::fatalf("internal error: R_DWTXTADDR_* relocation target text sym unit mismatch (want %q got %q)", unit.lib.pkg, runit.lib.pkg)
+                        if runit != unit_val {
+                            log::fatalf("internal error: R_DWTXTADDR_* relocation target text sym unit mismatch (want %q got %q)", unit_val.lib.pkg, runit.lib.pkg)
                         }
                     }
-                    d.assign_debug_addr_slot(unit, fn_sym, r, dasu)
+                    d.assign_debug_addr_slot(unit_val, fn_sym, r, dasu)
                     ri += 1
                 }
             }
@@ -2063,7 +2140,7 @@ function (mutable d: &Dwctxt).dwarf_generate_debug_syms() {
 }
 
 function (mutable d: &Dwctxt).collect_unit_locs(u: &sym::CompilationUnit) -> [loader::Sym] {
-    let mutable syms = []
+    let mutable syms: [loader::Sym] = []
     for fn in u.func_di_es {
         let mutable relocs = d.ldr.relocs(fn)
         {
@@ -2215,9 +2292,9 @@ function (mutable d: &Dwctxt).get_pkg_from_cu_sym(s: loader::Sym) -> string {
 // dwsectCUSize map will save the size of a compilation unit for
 // the corresponding .dw section.
 // This size can later be retrieved with the index "sectionName.pkgName".
-let mutable dwsect_cu_size_mu = sync::Mutex {}
+let mutable dwsect_cu_size_mu: sync::Mutex
 
-let mutable dwsect_cu_size: {string: uint64} = nil
+let mutable dwsect_cu_size: {string: uint64}
 
 // get_dwsect_cu_size retrieves the corresponding package size inside the current section.
 function get_dwsect_cu_size(sname: string, pkgname: string) -> uint64 {

@@ -47,7 +47,7 @@ export function example_info() {
     fmt::println("Defs and Uses of each named object:")
     let mutable uses_by_obj = ({types2::Object: [string]})::new()
     for (id, obj) in info.uses {
-        let posn = id.expr.node.pos()
+        let posn = id.pos()
         let line_col = fmt::sprintf("%d:%d", posn.line(), posn.col())
         uses_by_obj[obj] = uses_by_obj[obj].appending(line_col)
     }

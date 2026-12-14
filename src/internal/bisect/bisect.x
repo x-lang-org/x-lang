@@ -425,7 +425,7 @@ export function (mutable m: &Matcher).stack(w: Writer) -> boolean {
 // This lets stack's body handle m == nil and potentially be inlined.
 function (mutable m: &Matcher).stack_inner(w: Writer) -> boolean {
     const MAX_STACK = 16
-    let mutable stk: [uintptr; 16] = ([uintptr; 16])::zero()
+    let mutable stk: [uintptr; MAX_STACK] = ([uintptr; 16])::zero()
     let n = runtime::callers(2, stk[..])
     if n <= 1 {
         return false
@@ -515,7 +515,7 @@ export function marker(id: uint64) -> string {
 // append_marker is like `marker` but appends the marker to dst.
 export function append_marker(dst: [byte], mutable id: uint64) -> [byte] {
     const PREFIX = "[bisect-match 0x"
-    let mutable buf: [byte; 33] = ([byte; 33])::zero()
+    let mutable buf: [byte; PREFIX.length() + 16 + 1] = ([byte; 33])::zero()
     buf[..].copy_from(PREFIX)
     {
         let mutable i = 0

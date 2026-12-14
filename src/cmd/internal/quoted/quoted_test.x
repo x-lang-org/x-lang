@@ -31,22 +31,22 @@ export function test_split(mutable t: &testing::T) {
             let (got, err) = split(test.value)
             if err != nil {
                 if test.want_err == "" {
-                    t.common.fatalf("unexpected error: %v", err)
+                    t.fatalf("unexpected error: %v", err)
                 } else {
                     {
                         let err_msg = err.error()
                         if not strings::contains(err_msg, test.want_err) {
-                            t.common.fatalf("error %q does not contain %q", err_msg, test.want_err)
+                            t.fatalf("error %q does not contain %q", err_msg, test.want_err)
                         }
                     }
                 }
                 return
             }
             if test.want_err != "" {
-                t.common.fatalf("unexpected success; wanted error containing %q", test.want_err)
+                t.fatalf("unexpected success; wanted error containing %q", test.want_err)
             }
             if not reflect::deep_equal(got, test.want) {
-                t.common.errorf("got %q; want %q", got, test.want)
+                t.errorf("got %q; want %q", got, test.want)
             }
         })
     }
@@ -66,22 +66,22 @@ export function test_join(mutable t: &testing::T) {
             let (got, err) = join(test.args)
             if err != nil {
                 if test.want_err == "" {
-                    t.common.fatalf("unexpected error: %v", err)
+                    t.fatalf("unexpected error: %v", err)
                 } else {
                     {
                         let err_msg = err.error()
                         if not strings::contains(err_msg, test.want_err) {
-                            t.common.fatalf("error %q does not contain %q", err_msg, test.want_err)
+                            t.fatalf("error %q does not contain %q", err_msg, test.want_err)
                         }
                     }
                 }
                 return
             }
             if test.want_err != "" {
-                t.common.fatalf("unexpected success; wanted error containing %q", test.want_err)
+                t.fatalf("unexpected success; wanted error containing %q", test.want_err)
             }
             if got != test.want {
-                t.common.errorf("got %s; want %s", got, test.want)
+                t.errorf("got %s; want %s", got, test.want)
             }
         })
     }

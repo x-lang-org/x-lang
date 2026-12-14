@@ -32,7 +32,7 @@ export struct Endpoint {
 }
 
 interface EndpointTestHooks {
-    function new_conn(c: &Conn, cids: NewServerConnIDs)
+    private function new_conn(c: &Conn, cids: NewServerConnIDs)
 }
 
 // A packetConn is the interface to sending and receiving UDP packets.
@@ -73,12 +73,15 @@ export function listen(network: string, address: string, listen_config: &Config)
 export function new_endpoint(conn: net::PacketConn, config: &Config) -> (&Endpoint, Error) {
     let mutable pc: PacketConn = nil
     let mutable err: Error = nil
-    when conn is {
-        &net::UDPConn as conn => {
-            (pc, err) = new_net_udp_conn(conn)
-        }
-        _ => {
-            (pc, err) = new_net_packet_conn(conn)
+    {
+        let conn = conn
+        when conn is {
+            &net::UDPConn as conn => {
+                (pc, err) = new_net_udp_conn(conn)
+            }
+            _ => {
+                (pc, err) = new_net_packet_conn(conn)
+            }
         }
     }
     if err != nil {

@@ -102,6 +102,6 @@ function test_config_ping_timeout_transport_inner(mutable t: &testing::T) {
     time::sleep(3 * time::SECOND)
     let err = rt.err()
     if err == nil {
-        t.common.fatalf("expected connection to close")
+        t.fatalf("expected connection to close")
     }
 }

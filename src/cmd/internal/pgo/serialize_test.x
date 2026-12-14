@@ -30,21 +30,21 @@ function test_round_trip_inner(mutable t: &testing::T, mutable d: &Profile) -> [
     let mutable buf = bytes::Buffer {}
     let (n, mutable err) = d.write_to(&buf)
     if err != nil {
-        t.common.fatalf("WriteTo got err %v want nil", err)
+        t.fatalf("WriteTo got err %v want nil", err)
     }
     if n != buf.len() as int64 {
-        t.common.errorf("WriteTo got n %d want %d", n, buf.len() as int64)
+        t.errorf("WriteTo got n %d want %d", n, buf.len() as int64)
     }
     let b = buf.bytes()
     let mutable got: &Profile = nil
     (got, err) = from_serialized(&buf)
     if err != nil {
-        t.common.fatalf("processSerialized got err %v want nil", err)
+        t.fatalf("processSerialized got err %v want nil", err)
     }
     {
         let err = equal(got, d)
         if err != nil {
-            t.common.errorf("processSerialized output does not match input: %v", err)
+            t.errorf("processSerialized output does not match input: %v", err)
         }
     }
     return b
@@ -54,7 +54,7 @@ export function test_empty(mutable t: &testing::T) {
     let d = empty_profile()
     let b = test_round_trip_inner(t, d)
     if b as string != SERIALIZATION_HEADER {
-        t.common.errorf("WriteTo got %q want %q", b as string, SERIALIZATION_HEADER)
+        t.errorf("WriteTo got %q want %q", b as string, SERIALIZATION_HEADER)
     }
 }
 
@@ -95,7 +95,7 @@ function construct_fuzz_profile(mutable t: &testing::T, b: [byte]) -> &Profile {
             break
         }
         if strings::contains_any(caller, " \r\n") {
-            t.common.skip("caller contains space or newline")
+            t.skip("caller contains space or newline")
         }
         let mutable callee: string = ""
         (callee, ok) = consume_string()
@@ -103,7 +103,7 @@ function construct_fuzz_profile(mutable t: &testing::T, b: [byte]) -> &Profile {
             break
         }
         if strings::contains_any(callee, " \r\n") {
-            t.common.skip("callee contains space or newline")
+            t.skip("callee contains space or newline")
         }
         let mutable line: int64 = 0
         (line, ok) = consume_int64()
@@ -119,7 +119,7 @@ function construct_fuzz_profile(mutable t: &testing::T, b: [byte]) -> &Profile {
         {
             let (_, ok) = d.named_edge_map.weight[edge]
             if ok {
-                t.common.skip("duplicate edge")
+                t.skip("duplicate edge")
             }
         }
         d.named_edge_map.weight[edge] = weight

@@ -9,28 +9,30 @@ import reflect
 import testing
 import time
 import time.tzdata as _
+import unsafe as _
 
 let zones = ["Asia/Jerusalem", "America/Los_Angeles"]
 
+//go:linkname test_embedded_tz_data time.TestEmbeddedTZData
 export function test_embedded_tz_data(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()
     for zone in zones {
         let (ref, mutable err) = time::load_location(zone)
         if err != nil {
-            t.common.errorf("LoadLocation(%q): %v", zone, err)
+            t.errorf("LoadLocation(%q): %v", zone, err)
             continue
         }
         let mutable embedded: any = any::zero()
         (embedded, err) = time::load_from_embedded_tz_data(zone)
         if err != nil {
-            t.common.errorf("LoadFromEmbeddedTZData(%q): %v", zone, err)
+            t.errorf("LoadFromEmbeddedTZData(%q): %v", zone, err)
             continue
         }
         let mutable sample: &time::Location = nil
         (sample, err) = time::load_location_from_tz_data(zone, embedded as [byte])
         if err != nil {
-            t.common.errorf("LoadLocationFromTZData failed for %q: %v", zone, err)
+            t.errorf("LoadLocationFromTZData failed for %q: %v", zone, err)
             continue
         }
         let v1 = reflect::value_of(ref).elem()
@@ -48,13 +50,13 @@ export function test_embedded_tz_data(mutable t: &testing::T) {
                 }
                 found += 1
                 if not equal(t, v1.field(i), v2.field(i)) {
-                    t.common.errorf("zone %s: system and embedded tzdata field %s differs", zone, ft.name)
+                    t.errorf("zone %s: system and embedded tzdata field %s differs", zone, ft.name)
                 }
                 i += 1
             }
         }
         if found != 2 {
-            t.common.errorf("test must be updated for change to time.Location struct")
+            t.errorf("test must be updated for change to time.Location struct")
         }
     }
 }
@@ -104,7 +106,7 @@ function equal(mutable t: &testing::T, f1: reflect::Value, f2: reflect::Value) -
             return f1.uint() == f2.uint()
         }
         _ => {
-            t.common.errorf("test internal error: unsupported kind %v", f1.type().kind())
+            t.errorf("test internal error: unsupported kind %v", f1.type().kind())
             return true
         }
     }

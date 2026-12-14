@@ -28,7 +28,7 @@ export function fuzz_equal_fold(mutable f: &testing::F) {
         let got = equal_fold(s1, s2)
         let want = equal_fold_simple(s1, s2)
         if got != want {
-            t.common.errorf("equalFold(%q, %q) = %v, want %v", s1, s2, got, want)
+            t.errorf("equalFold(%q, %q) = %v, want %v", s1, s2, got, want)
         }
     })
 }

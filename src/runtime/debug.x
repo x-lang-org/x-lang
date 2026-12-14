@@ -8,6 +8,7 @@ module runtime
 import internal.runtime.atomic
 import unsafe
 
+//go:linkname gomaxprocs runtime.GOMAXPROCS
 // gomaxprocs sets the maximum number of CPUs that can be executing
 // simultaneously and returns the previous setting. If n < 1, it does not change
 // the current setting.
@@ -74,6 +75,7 @@ export function gomaxprocs(mutable n: integer) -> integer {
     return ret
 }
 
+//go:linkname set_default_gomaxprocs runtime.SetDefaultGOMAXPROCS
 // set_default_gomaxprocs updates the GOMAXPROCS setting to the runtime
 // default, as described by `gomaxprocs`, ignoring the GOMAXPROCS
 // environment variable.
@@ -99,6 +101,7 @@ export function set_default_gomaxprocs() {
     start_the_world_gc(stw)
 }
 
+//go:linkname num_cpu runtime.NumCPU
 // num_cpu returns the number of logical CPUs usable by the current process.
 // The set of available CPUs is checked by querying the operating system
 // at process startup. Changes to operating system CPU allocation after
@@ -107,6 +110,7 @@ export function num_cpu() -> integer {
     return num_cpu_startup as integer
 }
 
+//go:linkname num_cgo_call runtime.NumCgoCall
 // num_cgo_call returns the number of cgo calls made by the current process.
 export function num_cgo_call() -> int64 {
     let mutable n = atomic::load64(&ncgocall) as int64
@@ -120,6 +124,7 @@ export function num_cgo_call() -> int64 {
     return n
 }
 
+//go:linkname total_mutex_wait_time_nanos runtime.totalMutexWaitTimeNanos
 function total_mutex_wait_time_nanos() -> int64 {
     let mutable total = sched.total_mutex_wait_time.load()
     total += sched.total_runtime_lock_wait_time.load()
@@ -133,6 +138,7 @@ function total_mutex_wait_time_nanos() -> int64 {
     return total
 }
 
+//go:linkname num_goroutine runtime.NumGoroutine
 // num_goroutine returns the number of tasks that currently exist.
 export function num_goroutine() -> integer {
     return gcount(false) as integer
@@ -157,7 +163,7 @@ function debug_modinfo() -> string {
 // doesn't currently account for this in nosplit stack depth checking.
 // Ensure mayMoreStackPreempt can be called for all ABIs.
 //go:nosplit
-//go:linkname mayMoreStackPreempt
+//go:linkname may_more_stack_preempt runtime.mayMoreStackPreempt
 function may_more_stack_preempt() {
     let mutable gp = getg()
     if gp == gp.m.g0 or gp == gp.m.gsignal {
@@ -172,7 +178,7 @@ function may_more_stack_preempt() {
 // at every possible point.
 // See mayMoreStackPreempt.
 //go:nosplit
-//go:linkname mayMoreStackMove
+//go:linkname may_more_stack_move runtime.mayMoreStackMove
 function may_more_stack_move() {
     let mutable gp = getg()
     if gp == gp.m.g0 or gp == gp.m.gsignal {
@@ -183,9 +189,11 @@ function may_more_stack_move() {
     }
 }
 
+//go:linkname debug_pinner_keep_unpin runtime.debugPinnerKeepUnpin
 // debug_pinner_keep_unpin is used to make runtime.(*Pinner).Unpin reachable.
 let debug_pinner_keep_unpin: boolean = false
 
+//go:linkname debug_pinner_v1 runtime.debugPinnerV1
 // debug_pinner_v1 returns a new Pinner that pins itself. This function can be
 // used by debuggers to easily obtain a Pinner that will not be garbage
 // collected (or moved in memory) even if no references to it exist in the

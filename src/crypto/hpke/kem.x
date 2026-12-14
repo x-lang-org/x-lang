@@ -19,7 +19,7 @@ export interface KEM {
     function new_public_key(_: [byte]) -> (PublicKey, Error)
     function new_private_key(_: [byte]) -> (PrivateKey, Error)
     function derive_key_pair(ikm: [byte]) -> (PrivateKey, Error)
-    function enc_size() -> integer
+    private function enc_size() -> integer
 }
 
 // new_kem returns the KEM implementation for the given KEM ID.
@@ -67,7 +67,7 @@ export function new_kem(id: uint16) -> (KEM, Error) {
 export interface PublicKey {
     function kem() -> KEM
     function bytes() -> [byte]
-    function encap() -> ([byte], [byte], Error)
+    private function encap() -> ([byte], [byte], Error)
 }
 
 // A PrivateKey is an instantiation of a KEM (one of the three components of
@@ -78,7 +78,7 @@ export interface PrivateKey {
     function kem() -> KEM
     function bytes() -> ([byte], Error)
     function public_key() -> PublicKey
-    function decap(enc: [byte]) -> ([byte], Error)
+    private function decap(enc: [byte]) -> ([byte], Error)
 }
 
 struct DhKEM {
@@ -208,7 +208,7 @@ export function (mutable pk: &DhKEMPublicKey).bytes() -> [byte] {
 
 // testing_only_generate_key is only used during testing, to provide
 // a fixed test key to use when checking the RFC 9180 vectors.
-let mutable testing_only_generate_key: () -> &ecdh::PrivateKey = nil
+let mutable testing_only_generate_key: () -> &ecdh::PrivateKey
 
 function (mutable pk: &DhKEMPublicKey).encap() -> ([byte], [byte], Error) {
     let mutable shared_secret: [byte] = nil

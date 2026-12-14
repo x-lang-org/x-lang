@@ -16,45 +16,42 @@ import strconv
 import strings
 import testing
 
-let ints: [integer; 13] = [74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586]
+let ints_local = ([integer; 13]) { 74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586 }
 
-let float64s: [float; 14] = [
-    74.3, 59.0, math::inf(1), 238.2, -784.0, 2.3, math::nan(), math::nan(), math::inf(-1),
-    9845.768, -959.7485, 905, 7.8, 7.8
-]
+let float64s_local = ([float; 14]) { 74.3, 59.0, math::inf(1), 238.2, -784.0, 2.3, math::nan(), math::nan(), math::inf(-1), 9845.768, -959.7485, 905, 7.8, 7.8 }
 
-let strings_data: [string; 8] = ["", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***"]
+let strings_data = ([string; 8]) { "", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***" }
 
 export function test_sort_int_slice(mutable t: &testing::T) {
-    let data = ints
+    let data = ints_local
     let a = data[0..] as IntSlice
     sort(a)
     if not is_sorted(a) {
-        t.common.errorf("sorted %v", ints)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", ints_local)
+        t.errorf("   got %v", data)
     }
 }
 
 export function test_sort_float64_slice(mutable t: &testing::T) {
-    let data = float64s
+    let data = float64s_local
     let a = data[0..] as Float64Slice
     sort(a)
     if not is_sorted(a) {
-        t.common.errorf("sorted %v", float64s)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", float64s_local)
+        t.errorf("   got %v", data)
     }
 }
 
 // Compare Sort with slices.Sort sorting a float64 slice containing NaNs.
 export function test_sort_float64s_compare_slices_sort(mutable t: &testing::T) {
-    let slice1 = slices::clone(float64s[..])
-    let slice2 = slices::clone(float64s[..])
+    let slice1 = slices::clone(float64s_local[..])
+    let slice2 = slices::clone(float64s_local[..])
     sort(slice1 as Float64Slice)
     slices::sort(slice2)
     if not slices::equal_func(slice1, slice2, function(a: float, b: float) -> boolean {
         return cmp::compare(a, b) == 0
     }) {
-        t.common.errorf("mismatch between Sort and slices.Sort: got %v, want %v", slice1, slice2)
+        t.errorf("mismatch between Sort and slices.Sort: got %v, want %v", slice1, slice2)
     }
 }
 
@@ -63,26 +60,26 @@ export function test_sort_string_slice(mutable t: &testing::T) {
     let a = data[0..] as StringSlice
     sort(a)
     if not is_sorted(a) {
-        t.common.errorf("sorted %v", strings_data)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", strings_data)
+        t.errorf("   got %v", data)
     }
 }
 
 export function test_ints(mutable t: &testing::T) {
-    let data = ints
+    let data = ints_local
     ints(data[0..])
     if not ints_are_sorted(data[0..]) {
-        t.common.errorf("sorted %v", ints)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", ints_local)
+        t.errorf("   got %v", data)
     }
 }
 
 export function test_float64s(mutable t: &testing::T) {
-    let data = float64s
+    let data = float64s_local
     float64s(data[0..])
     if not float64s_are_sorted(data[0..]) {
-        t.common.errorf("sorted %v", float64s)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", float64s_local)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -90,8 +87,8 @@ export function test_strings(mutable t: &testing::T) {
     let data = strings_data
     strings(data[0..])
     if not strings_are_sorted(data[0..]) {
-        t.common.errorf("sorted %v", strings_data)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", strings_data)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -103,8 +100,8 @@ export function test_slice(mutable t: &testing::T) {
     if not slice_is_sorted(data[..], function(i: integer, j: integer) -> boolean {
         return data[i] < data[j]
     }) {
-        t.common.errorf("sorted %v", strings_data)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", strings_data)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -122,17 +119,17 @@ export function test_sort_large_random(mutable t: &testing::T) {
         }
     }
     if ints_are_sorted(data) {
-        t.common.fatalf("terrible rand.rand")
+        t.fatalf("terrible rand.rand")
     }
     ints(data)
     if not ints_are_sorted(data) {
-        t.common.errorf("sort didn't sort - 1M ints")
+        t.errorf("sort didn't sort - 1M ints")
     }
 }
 
 export function test_reverse_sort_int_slice(mutable t: &testing::T) {
-    let data = ints
-    let data1 = ints
+    let data = ints_local
+    let data1 = ints_local
     let a = data[0..] as IntSlice
     sort(a)
     let r = data1[0..] as IntSlice
@@ -141,7 +138,7 @@ export function test_reverse_sort_int_slice(mutable t: &testing::T) {
         let mutable i = 0
         while i < data.length() {
             if a[i] != r[data.length() - 1 - i] {
-                t.common.errorf("reverse sort didn't sort")
+                t.errorf("reverse sort didn't sort")
             }
             if i > data.length() / 2 {
                 break
@@ -169,7 +166,7 @@ export function test_reverse_range(mutable t: &testing::T) {
         let mutable i = data.length() - 1
         while i > 0 {
             if data[i] > data[i - 1] {
-                t.common.fatalf("reverseRange didn't work")
+                t.fatalf("reverseRange didn't work")
             }
             i -= 1
         }
@@ -179,7 +176,7 @@ export function test_reverse_range(mutable t: &testing::T) {
     reverse_range(data1 as IntSlice, 2, 5)
     for (i, v) in data1 {
         if v != data2[i] {
-            t.common.fatalf("reverseRange didn't work")
+            t.fatalf("reverseRange didn't work")
         }
     }
 }
@@ -210,7 +207,7 @@ export function test_non_deterministic_comparison(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.error(r)
+                t.error(r)
             }
         }
     }()
@@ -518,7 +515,7 @@ export function (mutable d: &TestingData).less(i: integer, j: integer) -> boolea
 
 export function (mutable d: &TestingData).swap(i: integer, j: integer) {
     if d.nswap >= d.maxswap {
-        d.t.common.fatalf("%s: used %d swaps sorting slice of %d", d.desc, d.nswap, d.data.length())
+        d.t.fatalf("%s: used %d swaps sorting slice of %d", d.desc, d.nswap, d.data.length())
     }
     d.nswap += 1
     (d.data[i], d.data[j]) = (d.data[j], d.data[i])
@@ -659,7 +656,7 @@ function test_bentley_mc_ilroy(mutable t: &testing::T, sort: (Interface) -> unit
                                 let d = &TestingData { desc: desc, t: t, data: mdata[0..<n], maxswap: maxswap(n) }
                                 sort(d)
                                 if not ints_are_sorted(mdata) {
-                                    t.common.fatalf("%s: ints not sorted\n\t%v", desc, mdata)
+                                    t.fatalf("%s: ints not sorted\n\t%v", desc, mdata)
                                 }
                                 mode += 1
                             }
@@ -709,7 +706,7 @@ export function (d: &AdversaryTestingData).len() -> integer {
 
 export function (mutable d: &AdversaryTestingData).less(i: integer, j: integer) -> boolean {
     if d.ncmp >= d.maxcmp {
-        d.t.common.fatalf("used %d comparisons sorting adversary data with size %d", d.ncmp, d.data.length())
+        d.t.fatalf("used %d comparisons sorting adversary data with size %d", d.ncmp, d.data.length())
     }
     d.ncmp += 1
     if d.data[i] == d.gas and d.data[j] == d.gas {
@@ -753,16 +750,16 @@ export function test_adversary(mutable t: &testing::T) {
     sort(d)
     for (i, v) in d.data {
         if v != i {
-            t.common.fatalf("adversary data not fully sorted")
+            t.fatalf("adversary data not fully sorted")
         }
     }
 }
 
 export function test_stable_ints(mutable t: &testing::T) {
-    let data = ints
+    let data = ints_local
     stable(data[0..] as IntSlice)
     if not ints_are_sorted(data[0..]) {
-        t.common.errorf("nsorted %v\n   got %v", ints, data)
+        t.errorf("nsorted %v\n   got %v", ints_local, data)
     }
 }
 
@@ -826,23 +823,23 @@ export function test_stability(mutable t: &testing::T) {
         }
     }
     if is_sorted(data) {
-        t.common.fatalf("terrible rand.rand")
+        t.fatalf("terrible rand.rand")
     }
     data.init_b()
     stable(data)
     if not is_sorted(data) {
-        t.common.errorf("Stable didn't sort %d ints", n)
+        t.errorf("Stable didn't sort %d ints", n)
     }
     if not data.in_order() {
-        t.common.errorf("Stable wasn't stable on %d ints", n)
+        t.errorf("Stable wasn't stable on %d ints", n)
     }
     data.init_b()
     stable(data)
     if not is_sorted(data) {
-        t.common.errorf("Stable shuffled sorted %d ints (order)", n)
+        t.errorf("Stable shuffled sorted %d ints (order)", n)
     }
     if not data.in_order() {
-        t.common.errorf("Stable shuffled sorted %d ints (stability)", n)
+        t.errorf("Stable shuffled sorted %d ints (stability)", n)
     }
     {
         let mutable i = 0
@@ -854,10 +851,10 @@ export function test_stability(mutable t: &testing::T) {
     data.init_b()
     stable(data)
     if not is_sorted(data) {
-        t.common.errorf("Stable didn't sort %d ints", n)
+        t.errorf("Stable didn't sort %d ints", n)
     }
     if not data.in_order() {
-        t.common.errorf("Stable wasn't stable on %d ints", n)
+        t.errorf("Stable wasn't stable on %d ints", n)
     }
 }
 
@@ -869,7 +866,7 @@ function count_ops(mutable t: &testing::T, algo: (Interface) -> unit, name: stri
         sizes = sizes[..<5]
     }
     if not testing::verbose() {
-        t.common.skip("Counting skipped as non-verbose mode.")
+        t.skip("Counting skipped as non-verbose mode.")
     }
     for n in sizes {
         let mutable td = TestingData { desc: name, t: t, data: ([integer])::with_length(n), maxswap: (1 << 31) - 1 }
@@ -881,7 +878,7 @@ function count_ops(mutable t: &testing::T, algo: (Interface) -> unit, name: stri
             }
         }
         algo(&td)
-        t.common.logf("%s %8d elements: %11d Swap, %10d Less", name, n, td.nswap, td.ncmp)
+        t.logf("%s %8d elements: %11d Swap, %10d Less", name, n, td.nswap, td.ncmp)
     }
 }
 
@@ -895,7 +892,7 @@ export function test_count_sort_ops(t: &testing::T) {
 
 function bench(mutable b: &testing::B, size: integer, algo: (Interface) -> unit, name: string) {
     if strings::has_suffix(testenv::builder(), "-race") and size > 1e4 {
-        b.common.skip("skipping slow benchmark on race builder")
+        b.skip("skipping slow benchmark on race builder")
     }
     b.stop_timer()
     let mutable data = IntPairs::with_length(size)
@@ -923,10 +920,10 @@ function bench(mutable b: &testing::B, size: integer, algo: (Interface) -> unit,
                     algo(data)
                     b.stop_timer()
                     if not is_sorted(data) {
-                        b.common.errorf("%s did not sort %d ints", name, n)
+                        b.errorf("%s did not sort %d ints", name, n)
                     }
                     if name == "Stable" and not data.in_order() {
-                        b.common.errorf("%s unstable on %d ints", name, n)
+                        b.errorf("%s unstable on %d ints", name, n)
                     }
                     n += 1
                 }

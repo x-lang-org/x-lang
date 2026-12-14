@@ -80,13 +80,13 @@ export function test_rotate_params_mask(mutable t: &testing::T) {
         {
             let m = r.out_mask()
             if m != test.out_mask {
-                t.common.errorf("out mask %v: want %#x, got %#x", i, test.out_mask, m)
+                t.errorf("out mask %v: want %#x, got %#x", i, test.out_mask, m)
             }
         }
         {
             let m = r.in_mask()
             if m != test.in_mask {
-                t.common.errorf("in mask %v: want %#x, got %#x", i, test.in_mask, m)
+                t.errorf("in mask %v: want %#x, got %#x", i, test.in_mask, m)
             }
         }
     }
@@ -147,13 +147,13 @@ export function test_rotate_params_merge(mutable t: &testing::T) {
         {
             let r = test.src.in_merge(test.mask)
             if not eq(r, test.in) {
-                t.common.errorf("%v merged with %#x (input): want %v, got %v", test.src, test.mask, test.in, r)
+                t.errorf("%v merged with %#x (input): want %v, got %v", test.src, test.mask, test.in, r)
             }
         }
         {
             let r = test.src.out_merge(test.mask)
             if not eq(r, test.out) {
-                t.common.errorf("%v merged with %#x (output): want %v, got %v", test.src, test.mask, test.out, r)
+                t.errorf("%v merged with %#x (output): want %v, got %v", test.src, test.mask, test.out, r)
             }
         }
     }

@@ -4,6 +4,8 @@
 // Translated from go1.27.5 src/simd/archsimd/types_wasm.go
 module archsimd
 
+import unsafe as _
+
 // V128 is a tag type that tells the compiler that this is really 128-bit SIMD
 struct V128 {
     _128: [() -> unit; 0],
@@ -20,10 +22,12 @@ export function (x: Int8x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_int8x16_array simd/archsimd.LoadInt8x16Array
 // load_int8x16_array loads an Int8x16 from a [16]int8.
 //go:noescape
 export extern function load_int8x16_array(y: &[int8; 16]) -> Int8x16
 
+//go:linkname load_int8x16 simd/archsimd.LoadInt8x16
 // load_int8x16 loads an Int8x16 from a slice of at least 16 int8s.
 export function load_int8x16(s: [int8]) -> Int8x16 {
     return load_int8x16_array(s as &[int8; 16])
@@ -38,6 +42,7 @@ export function (x: Int8x16).store(s: [int8]) {
     x.store_array(s as &[int8; 16])
 }
 
+//go:linkname broadcast_int8x16 simd/archsimd.BroadcastInt8x16
 // broadcast_int8x16 broadcasts an int8 to all elements of an Int8x16 vector.
 export extern function broadcast_int8x16(x: int8) -> Int8x16
 
@@ -52,10 +57,12 @@ export function (x: Int16x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_int16x8_array simd/archsimd.LoadInt16x8Array
 // load_int16x8_array loads an Int16x8 from a [8]int16.
 //go:noescape
 export extern function load_int16x8_array(y: &[int16; 8]) -> Int16x8
 
+//go:linkname load_int16x8 simd/archsimd.LoadInt16x8
 // load_int16x8 loads an Int16x8 from a slice of at least 8 int16s.
 export function load_int16x8(s: [int16]) -> Int16x8 {
     return load_int16x8_array(s as &[int16; 8])
@@ -70,6 +77,7 @@ export function (x: Int16x8).store(s: [int16]) {
     x.store_array(s as &[int16; 8])
 }
 
+//go:linkname broadcast_int16x8 simd/archsimd.BroadcastInt16x8
 // broadcast_int16x8 broadcasts an int16 to all elements of an Int16x8 vector.
 export extern function broadcast_int16x8(x: int16) -> Int16x8
 
@@ -84,10 +92,12 @@ export function (x: Int32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_int32x4_array simd/archsimd.LoadInt32x4Array
 // load_int32x4_array loads an Int32x4 from a [4]int32.
 //go:noescape
 export extern function load_int32x4_array(y: &[int32; 4]) -> Int32x4
 
+//go:linkname load_int32x4 simd/archsimd.LoadInt32x4
 // load_int32x4 loads an Int32x4 from a slice of at least 4 int32s.
 export function load_int32x4(s: [int32]) -> Int32x4 {
     return load_int32x4_array(s as &[int32; 4])
@@ -102,6 +112,7 @@ export function (x: Int32x4).store(s: [int32]) {
     x.store_array(s as &[int32; 4])
 }
 
+//go:linkname broadcast_int32x4 simd/archsimd.BroadcastInt32x4
 // broadcast_int32x4 broadcasts an int32 to all elements of an Int32x4 vector.
 export extern function broadcast_int32x4(x: int32) -> Int32x4
 
@@ -116,10 +127,12 @@ export function (x: Int64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_int64x2_array simd/archsimd.LoadInt64x2Array
 // load_int64x2_array loads an Int64x2 from a [2]int64.
 //go:noescape
 export extern function load_int64x2_array(y: &[int64; 2]) -> Int64x2
 
+//go:linkname load_int64x2 simd/archsimd.LoadInt64x2
 // load_int64x2 loads an Int64x2 from a slice of at least 2 int64s.
 export function load_int64x2(s: [int64]) -> Int64x2 {
     return load_int64x2_array(s as &[int64; 2])
@@ -134,6 +147,7 @@ export function (x: Int64x2).store(s: [int64]) {
     x.store_array(s as &[int64; 2])
 }
 
+//go:linkname broadcast_int64x2 simd/archsimd.BroadcastInt64x2
 // broadcast_int64x2 broadcasts an int64 to all elements of an Int64x2 vector.
 export extern function broadcast_int64x2(x: int64) -> Int64x2
 
@@ -148,10 +162,12 @@ export function (x: Uint8x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_uint8x16_array simd/archsimd.LoadUint8x16Array
 // load_uint8x16_array loads a Uint8x16 from a [16]uint8.
 //go:noescape
 export extern function load_uint8x16_array(y: &[uint8; 16]) -> Uint8x16
 
+//go:linkname load_uint8x16 simd/archsimd.LoadUint8x16
 // load_uint8x16 loads a Uint8x16 from a slice of at least 16 uint8s.
 export function load_uint8x16(s: [uint8]) -> Uint8x16 {
     return load_uint8x16_array(s as &[uint8; 16])
@@ -166,6 +182,7 @@ export function (x: Uint8x16).store(s: [uint8]) {
     x.store_array(s as &[uint8; 16])
 }
 
+//go:linkname broadcast_uint8x16 simd/archsimd.BroadcastUint8x16
 // broadcast_uint8x16 broadcasts a uint8 to all elements of a Uint8x16 vector.
 export extern function broadcast_uint8x16(x: uint8) -> Uint8x16
 
@@ -180,10 +197,12 @@ export function (x: Uint16x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_uint16x8_array simd/archsimd.LoadUint16x8Array
 // load_uint16x8_array loads a Uint16x8 from a [8]uint16.
 //go:noescape
 export extern function load_uint16x8_array(y: &[uint16; 8]) -> Uint16x8
 
+//go:linkname load_uint16x8 simd/archsimd.LoadUint16x8
 // load_uint16x8 loads a Uint16x8 from a slice of at least 8 uint16s.
 export function load_uint16x8(s: [uint16]) -> Uint16x8 {
     return load_uint16x8_array(s as &[uint16; 8])
@@ -198,6 +217,7 @@ export function (x: Uint16x8).store(s: [uint16]) {
     x.store_array(s as &[uint16; 8])
 }
 
+//go:linkname broadcast_uint16x8 simd/archsimd.BroadcastUint16x8
 // broadcast_uint16x8 broadcasts a uint16 to all elements of a Uint16x8 vector.
 export extern function broadcast_uint16x8(x: uint16) -> Uint16x8
 
@@ -212,10 +232,12 @@ export function (x: Uint32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_uint32x4_array simd/archsimd.LoadUint32x4Array
 // load_uint32x4_array loads a Uint32x4 from a [4]uint32.
 //go:noescape
 export extern function load_uint32x4_array(y: &[uint32; 4]) -> Uint32x4
 
+//go:linkname load_uint32x4 simd/archsimd.LoadUint32x4
 // load_uint32x4 loads a Uint32x4 from a slice of at least 4 uint32s.
 export function load_uint32x4(s: [uint32]) -> Uint32x4 {
     return load_uint32x4_array(s as &[uint32; 4])
@@ -230,6 +252,7 @@ export function (x: Uint32x4).store(s: [uint32]) {
     x.store_array(s as &[uint32; 4])
 }
 
+//go:linkname broadcast_uint32x4 simd/archsimd.BroadcastUint32x4
 // broadcast_uint32x4 broadcasts a uint32 to all elements of a Uint32x4 vector.
 export extern function broadcast_uint32x4(x: uint32) -> Uint32x4
 
@@ -244,10 +267,12 @@ export function (x: Uint64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_uint64x2_array simd/archsimd.LoadUint64x2Array
 // load_uint64x2_array loads a Uint64x2 from a [2]uint64.
 //go:noescape
 export extern function load_uint64x2_array(y: &[uint64; 2]) -> Uint64x2
 
+//go:linkname load_uint64x2 simd/archsimd.LoadUint64x2
 // load_uint64x2 loads a Uint64x2 from a slice of at least 2 uint64s.
 export function load_uint64x2(s: [uint64]) -> Uint64x2 {
     return load_uint64x2_array(s as &[uint64; 2])
@@ -262,6 +287,7 @@ export function (x: Uint64x2).store(s: [uint64]) {
     x.store_array(s as &[uint64; 2])
 }
 
+//go:linkname broadcast_uint64x2 simd/archsimd.BroadcastUint64x2
 // broadcast_uint64x2 broadcasts a uint64 to all elements of a Uint64x2 vector.
 export extern function broadcast_uint64x2(x: uint64) -> Uint64x2
 
@@ -276,10 +302,12 @@ export function (x: Float32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_float32x4_array simd/archsimd.LoadFloat32x4Array
 // load_float32x4_array loads a Float32x4 from a [4]float32.
 //go:noescape
 export extern function load_float32x4_array(y: &[float32; 4]) -> Float32x4
 
+//go:linkname load_float32x4 simd/archsimd.LoadFloat32x4
 // load_float32x4 loads a Float32x4 from a slice of at least 4 float32s.
 export function load_float32x4(s: [float32]) -> Float32x4 {
     return load_float32x4_array(s as &[float32; 4])
@@ -294,6 +322,7 @@ export function (x: Float32x4).store(s: [float32]) {
     x.store_array(s as &[float32; 4])
 }
 
+//go:linkname broadcast_float32x4 simd/archsimd.BroadcastFloat32x4
 // broadcast_float32x4 broadcasts a float32 to all elements of a Float32x4 vector.
 export extern function broadcast_float32x4(x: float32) -> Float32x4
 
@@ -308,10 +337,12 @@ export function (x: Float64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_float64x2_array simd/archsimd.LoadFloat64x2Array
 // load_float64x2_array loads a Float64x2 from a [2]float64.
 //go:noescape
 export extern function load_float64x2_array(y: &[float; 2]) -> Float64x2
 
+//go:linkname load_float64x2 simd/archsimd.LoadFloat64x2
 // load_float64x2 loads a Float64x2 from a slice of at least 2 float64s.
 export function load_float64x2(s: [float]) -> Float64x2 {
     return load_float64x2_array(s as &[float; 2])
@@ -326,6 +357,7 @@ export function (x: Float64x2).store(s: [float]) {
     x.store_array(s as &[float; 2])
 }
 
+//go:linkname broadcast_float64x2 simd/archsimd.BroadcastFloat64x2
 // broadcast_float64x2 broadcasts a float64 to all elements of a Float64x2 vector.
 export extern function broadcast_float64x2(x: float) -> Float64x2
 

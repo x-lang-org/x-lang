@@ -26,14 +26,14 @@ export function setup_test_go_root(mutable t: &testing::T, tmpdir: string, goroo
         {
             let err = os::mkdir_all(path, 0o777)
             if err != nil {
-                t.common.fatalf("SetupTestGoRoot mkdir %s failed: %v", path, err)
+                t.fatalf("SetupTestGoRoot mkdir %s failed: %v", path, err)
             }
         }
     }
     let replicate_dir = function(srcdir: string, dstdir: string) {
         let (files, err) = os::read_dir(srcdir)
         if err != nil {
-            t.common.fatalf("inspecting %s: %v", srcdir, err)
+            t.fatalf("inspecting %s: %v", srcdir, err)
         }
         for file in files {
             let fn = file.name()
@@ -44,10 +44,10 @@ export function setup_test_go_root(mutable t: &testing::T, tmpdir: string, goroo
         find_tool_sub(t)
     })
     if toolsub == "" {
-        t.common.fatal("failed to find toolsub")
+        t.fatal("failed to find toolsub")
     }
     let tomake = ["bin", "src", "pkg", filepath::join("pkg", "include"), toolsub]
-    let mutable made = []
+    let mutable made: [string] = []
     let tgr = filepath::join(tmpdir, "testgoroot")
     must_mkdir(tgr)
     for targ in tomake {
@@ -70,7 +70,7 @@ export function replace_go_tool_in_test_go_root(mutable t: &testing::T, testgoro
         find_tool_sub(t)
     })
     if toolsub == "" {
-        t.common.fatal("failed to find toolsub")
+        t.fatal("failed to find toolsub")
     }
     let mutable exename = toolname
     if runtime::GOOS == "windows" {
@@ -80,17 +80,17 @@ export function replace_go_tool_in_test_go_root(mutable t: &testing::T, testgoro
     {
         let err = os::remove(toolpath)
         if err != nil and not errors::is(err, fs::err_not_exist) {
-            t.common.fatalf("removing %s: %v", toolpath, err)
+            t.fatalf("removing %s: %v", toolpath, err)
         }
     }
     link_or_copy(t, newtoolpath, toolpath)
 }
 
 // toolsub is the tool subdirectory underneath GOROOT.
-let mutable toolsub: string = ""
+let mutable toolsub: string
 
 // find_tool_once runs findToolSub only once.
-let mutable find_tool_once = sync::Once {}
+let mutable find_tool_once: sync::Once
 
 // find_tool_sub sets toolsub to the value used by the current go command.
 function find_tool_sub(mutable t: &testing::T) {
@@ -98,7 +98,7 @@ function find_tool_sub(mutable t: &testing::T) {
     gocmd = testenv::clean_cmd_env(gocmd)
     let (go_host_arch_bytes, err) = gocmd.combined_output()
     if err != nil {
-        t.common.fatalf("%s failed: %v\n%s", gocmd, err, go_host_arch_bytes)
+        t.fatalf("%s failed: %v\n%s", gocmd, err, go_host_arch_bytes)
     }
     let go_host_arch = strings::trim_space(go_host_arch_bytes as string)
     toolsub = filepath::join("pkg", "tool", runtime::GOOS + "_" + go_host_arch)
@@ -114,13 +114,13 @@ function link_or_copy(mutable t: &testing::T, src: string, dst: string) {
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::stat(src)
     if err != nil {
-        t.common.fatalf("copying %s to %s: %v", src, dst, err)
+        t.fatalf("copying %s to %s: %v", src, dst, err)
     }
     if fi.is_dir() {
         {
             let err = os::copy_fs(dst, os::dir_fs(src))
             if err != nil {
-                t.common.fatalf("copying %s to %s: %v", src, dst, err)
+                t.fatalf("copying %s to %s: %v", src, dst, err)
             }
         }
         return
@@ -128,14 +128,14 @@ function link_or_copy(mutable t: &testing::T, src: string, dst: string) {
     let mutable srcf: &os::File = nil
     (srcf, err) = os::open(src)
     if err != nil {
-        t.common.fatalf("copying %s to %s: %v", src, dst, err)
+        t.fatalf("copying %s to %s: %v", src, dst, err)
     }
     defer srcf.close()
     let perm = os::O_WRONLY | os::O_CREATE | os::O_EXCL
     let mutable dstf: &os::File = nil
     (dstf, err) = os::open_file(dst, perm, 0o777)
     if err != nil {
-        t.common.fatalf("copying %s to %s: %v", src, dst, err)
+        t.fatalf("copying %s to %s: %v", src, dst, err)
     }
     (_, err) = io::copy(dstf, srcf)
     {
@@ -145,6 +145,6 @@ function link_or_copy(mutable t: &testing::T, src: string, dst: string) {
         }
     }
     if err != nil {
-        t.common.fatalf("copying %s to %s: %v", src, dst, err)
+        t.fatalf("copying %s to %s: %v", src, dst, err)
     }
 }

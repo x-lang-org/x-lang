@@ -14,16 +14,16 @@ import testing
 function test_sigaltstack(mutable t: &testing::T) {
     when {
         runtime::GOOS == "solaris" | runtime::GOOS == "illumos" | runtime::GOOS == "ios" and runtime::GOARCH == "arm64" => {
-            t.common.skipf("switching signal stack not implemented on %s/%s", runtime::GOOS, runtime::GOARCH)
+            t.skipf("switching signal stack not implemented on %s/%s", runtime::GOOS, runtime::GOARCH)
         }
     }
     c::change_signal_stack()
     defer c::restore_signal_stack()
     defer function() {
         if recover() == nil {
-            t.common.error("did not see expected panic")
+            t.error("did not see expected panic")
         }
     }()
     let v = 1 / (c::zero() as integer)
-    t.common.errorf("unexpected success of division by zero == %d", v)
+    t.errorf("unexpected success of division by zero == %d", v)
 }

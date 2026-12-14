@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_loong64.go
 module cpu
 
+import unsafe as _
+
 // CACHE_LINE_PAD_SIZE is used to prevent false sharing of cache lines.
 // We choose 64 because Loongson 3A5000 the L1 Dcache is 4-way 256-line 64-byte-per-line.
 export const CACHE_LINE_PAD_SIZE = 64
@@ -51,6 +53,7 @@ function doinit() {
     os_init()
 }
 
+//go:linkname cfg_is_set internal/cpu.cfgIsSet
 function cfg_is_set(cfg: uint32, val: uint32) -> boolean {
     return cfg & val != 0
 }

@@ -30,11 +30,11 @@ import "golang.org/x/mod/semver"
 import "golang.org/x/mod/sumdb"
 import "golang.org/x/mod/sumdb/dirhash"
 
-let mutable proxy_addr = flag::string("proxy", "", "run proxy on this network address instead of running any tests")
+let mutable proxy_addr = flag::string_val("proxy", "", "run proxy on this network address instead of running any tests")
 
-let mutable proxy_url: string = ""
+let mutable proxy_url: string
 
-let mutable proxy_once = sync::Once {}
+let mutable proxy_once: sync::Once
 
 // start_proxy starts the Go module proxy running on *proxyAddr (like "localhost:1234")
 // and sets proxyURL to the GOPROXY setting to use to access the proxy.
@@ -63,7 +63,7 @@ export function start_proxy() {
     })
 }
 
-let mutable mod_list: [module_val::Version] = nil
+let mutable mod_list: [module_val::Version]
 
 function read_mod_list() {
     let (files, err) = os::read_dir("testdata/mod")
@@ -99,7 +99,7 @@ function read_mod_list() {
     }
 }
 
-let mutable zip_cache = par::ErrCache<&txtar::Archive, [byte]> {}
+let mutable zip_cache: par::ErrCache<&txtar::Archive, [byte]>
 
 const TEST_SUM_DB_NAME = "localhost.localdev/sumdb"
 
@@ -242,7 +242,7 @@ function proxy_handler(w: http::ResponseWriter, mutable r: &http::Request) {
             let mutable enc_vers: string = ""
             (enc_vers, err) = module_val::escape_version(latest)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             path = fmt::sprintf("%s/@v/%s.info", enc, enc_vers)
@@ -327,7 +327,7 @@ function proxy_handler(w: http::ResponseWriter, mutable r: &http::Request) {
         if errors::is(err, fs::err_not_exist) {
             http::not_found(w, r)
         } else {
-            http::error(w, "cannot load archive", 500)
+            http::error_val(w, "cannot load archive", 500)
         }
         return
     }
@@ -378,7 +378,7 @@ function proxy_handler(w: http::ResponseWriter, mutable r: &http::Request) {
                 if testing::verbose() {
                     fmt::fprintf(os::stderr, "go proxy: %v\n", err)
                 }
-                http::error(w, err.error(), 500)
+                http::error_val(w, err.error(), 500)
                 return
             }
             w.write(zip_bytes)
@@ -405,7 +405,7 @@ function find_hash(m: module_val::Version) -> string {
     return info.short
 }
 
-let mutable archive_cache = par::Cache<string, &txtar::Archive> {}
+let mutable archive_cache: par::Cache<string, &txtar::Archive>
 
 let mutable cmd_go_dir
 

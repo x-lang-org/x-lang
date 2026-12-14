@@ -8,6 +8,7 @@ module os
 
 import syscall
 import time
+import unsafe as _
 
 // A fileStat is the implementation of FileInfo returned by Stat and Lstat.
 struct FileStat {
@@ -34,6 +35,7 @@ export function (mutable fs: &FileStat).sys() -> any {
     return &fs.sys_field
 }
 
+//go:linkname same_file_inner os.sameFile
 function same_file_inner(fs1: &FileStat, fs2: &FileStat) -> boolean {
     return fs1.sys_field.dev == fs2.sys_field.dev and fs1.sys_field.ino == fs2.sys_field.ino
 }

@@ -7,8 +7,9 @@ module ssa
 
 import math.rand
 import testing
+import unsafe as _
 
-let mutable d: integer = 0
+let mutable d: integer
 
 //go:noinline
 function fn(a: integer, b: integer) -> boolean {
@@ -22,6 +23,7 @@ function fn(a: integer, b: integer) -> boolean {
     return c
 }
 
+//go:linkname benchmark_phiopt_pass cmd/compile/internal/ssa.BenchmarkPhioptPass
 export function benchmark_phiopt_pass(b: &testing::B) {
     {
         let mutable i = 0
@@ -49,6 +51,7 @@ function sign(p1: Point, p2: Point, p3: Point) -> boolean {
     return (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y) < 0
 }
 
+//go:linkname benchmark_invert_less_than_noov cmd/compile/internal/ssa.BenchmarkInvertLessThanNoov
 export function benchmark_invert_less_than_noov(b: &testing::B) {
     let p1 = Point { x: 1, y: 2 }
     let p2 = Point { x: 2, y: 3 }

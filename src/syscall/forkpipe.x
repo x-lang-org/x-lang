@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/syscall/forkpipe.go
 module syscall
 
+import unsafe as _
+
+//go:linkname fork_exec_pipe syscall.forkExecPipe
 // fork_exec_pipe opens a pipe and non-atomically sets O_CLOEXEC on both file
 // descriptors.
 function fork_exec_pipe(p: [integer]) -> Error {
@@ -21,10 +24,12 @@ function fork_exec_pipe(p: [integer]) -> Error {
     return err
 }
 
+//go:linkname acquire_fork_lock syscall.acquireForkLock
 function acquire_fork_lock() {
     fork_lock.lock()
 }
 
+//go:linkname release_fork_lock syscall.releaseForkLock
 function release_fork_lock() {
     fork_lock.unlock()
 }

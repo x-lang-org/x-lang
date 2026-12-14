@@ -186,12 +186,15 @@ import internal.trace.tracev2
 import unsafe
 
 // trace is global tracing context.
-let mutable trace = struct { lock: Mutex, reading: &TraceBuf, empty: &TraceBuf, full: [TraceBufQueue; 2], work_available: atomic::Bool, reader_gen: atomic::Uintptr, flushed_gen: atomic::Uintptr, header_written: boolean, end_of_generation_written: boolean, done_sema: [uint32; 2], stack_tab: [TraceStackTable; 2], string_tab: [TraceStringTable; 2], type_tab: [TraceTypeTable; 2], cpu_log_read: [&ProfBuf; 2], signal_lock: atomic::Uint32, cpu_log_write: [atomic::Pointer<ProfBuf>; 2], cpu_sleep: &WakeableSleep, cpu_log_done: Channel<struct {}>, cpu_buf: [&TraceBuf; 2], reader: atomic::Pointer<G>, mark_worker_labels: [[TraceArg; 4]; 2], go_stop_reasons: [[TraceArg; 3]; 2], go_block_reasons: [[TraceArg; 17]; 2], enabled: boolean, enabled_with_alloc_free: boolean, gen: atomic::Uintptr, last_non_zero_gen: uintptr, shutdown: atomic::Bool, exiting_syscall: atomic::Int32, seq_gc: uint64, min_page_heap_addr: uint64, debug_malloc: boolean } {}
+let mutable trace: struct { lock: Mutex, reading: &TraceBuf, empty: &TraceBuf, full: [TraceBufQueue; 2], work_available: atomic::Bool, reader_gen: atomic::Uintptr, flushed_gen: atomic::Uintptr, header_written: boolean, end_of_generation_written: boolean, done_sema: [uint32; 2], stack_tab: [TraceStackTable; 2], string_tab: [TraceStringTable; 2], type_tab: [TraceTypeTable; 2], cpu_log_read: [&ProfBuf; 2], signal_lock: atomic::Uint32, cpu_log_write: [atomic::Pointer<ProfBuf>; 2], cpu_sleep: &WakeableSleep, cpu_log_done: Channel<struct {}>, cpu_buf: [&TraceBuf; 2], reader: atomic::Pointer<G>, mark_worker_labels: [[TraceArg; gc_mark_worker_mode_strings.length()]; 2], go_stop_reasons: [[TraceArg; trace_go_stop_reason_strings.length()]; 2], go_block_reasons: [[TraceArg; trace_block_reason_strings.length()]; 2], enabled: boolean, enabled_with_alloc_free: boolean, gen: atomic::Uintptr, last_non_zero_gen: uintptr, shutdown: atomic::Bool, exiting_syscall: atomic::Int32, seq_gc: uint64, min_page_heap_addr: uint64, debug_malloc: boolean }
 
+//go:linkname trace_advance_sema runtime.traceAdvanceSema
 let mutable trace_advance_sema: uint32 = 1
 
+//go:linkname trace_shutdown_sema runtime.traceShutdownSema
 let mutable trace_shutdown_sema: uint32 = 1
 
+//go:linkname start_trace runtime.StartTrace
 // start_trace enables tracing for the current process.
 // While tracing, the data will be buffered and available via `read_trace`.
 // StartTrace returns an error if tracing is already enabled.
@@ -248,6 +251,7 @@ export function start_trace() -> Error {
     return nil
 }
 
+//go:linkname stop_trace runtime.StopTrace
 // stop_trace stops tracing, if it was previously enabled.
 // StopTrace only returns after all the reads for the trace have completed.
 export function stop_trace() {
@@ -259,7 +263,7 @@ export function stop_trace() {
 // altogether instead of advancing to the next generation.
 // traceAdvanceSema must not be held.
 // traceAdvance is called by runtime/trace and golang.org/x/exp/trace using linkname.
-//go:linkname traceAdvance
+//go:linkname trace_advance runtime.traceAdvance
 function trace_advance(stop_trace: boolean) {
     semacquire(&trace_advance_sema)
     let gen = trace.gen.load()
@@ -485,6 +489,7 @@ function trace_advance(stop_trace: boolean) {
     }
 }
 
+//go:linkname trace_next_gen runtime.traceNextGen
 function trace_next_gen(gen: uintptr) -> uintptr {
     if gen == ~(0 as uintptr) {
         return 4
@@ -492,6 +497,7 @@ function trace_next_gen(gen: uintptr) -> uintptr {
     return gen + 1
 }
 
+//go:linkname trace_register_labels_and_reasons runtime.traceRegisterLabelsAndReasons
 // trace_register_labels_and_reasons re-registers mark worker labels and
 // task stop/block reasons in the string table for the provided
 // generation. Note: the provided generation must not have started yet.
@@ -507,6 +513,7 @@ function trace_register_labels_and_reasons(gen: uintptr) {
     }
 }
 
+//go:linkname read_trace runtime.ReadTrace
 // read_trace returns the next chunk of binary tracing data, blocking until data
 // is available. If tracing is turned off and all the data accumulated while it
 // was on has been returned, ReadTrace returns nil. The caller must copy the
@@ -541,6 +548,7 @@ export function read_trace() -> [byte] {
     return buf
 }
 
+//go:linkname read_trace0 runtime.readTrace0
 // read_trace0 is ReadTrace's continuation on g0. This must run on the
 // system stack because it acquires trace.lock.
 //go:systemstack
@@ -617,6 +625,7 @@ function read_trace0() -> ([byte], boolean) {
     return (tbuf.arr[..<tbuf.trace_buf_header.pos], false)
 }
 
+//go:linkname trace_reader runtime.traceReader
 // trace_reader returns the trace reader that should be woken up, if any.
 // Callers should first check (traceEnabled() || traceShuttingDown()).
 // This must run on the system stack because it acquires trace.lock.
@@ -629,6 +638,7 @@ function trace_reader() -> &G {
     return gp
 }
 
+//go:linkname trace_reader_available runtime.traceReaderAvailable
 // trace_reader_available returns the trace reader if it is not currently
 // scheduled and should be. Callers should first check that
 // (traceEnabled() || traceShuttingDown()) is true.
@@ -639,8 +649,9 @@ function trace_reader_available() -> &G {
     return nil
 }
 
+//go:linkname trace_advancer runtime.traceAdvancer
 // Trace advancer task.
-let mutable trace_advancer = TraceAdvancerState {}
+let mutable trace_advancer: TraceAdvancerState
 
 struct TraceAdvancerState {
     timer: &WakeableSleep,
@@ -682,6 +693,7 @@ struct WakeableSleep {
     wakeup: Channel<struct {}>,
 }
 
+//go:linkname new_wakeable_sleep runtime.newWakeableSleep
 // new_wakeable_sleep initializes a new wakeableSleep and returns it.
 function new_wakeable_sleep() -> &WakeableSleep {
     let mutable s = &WakeableSleep {}

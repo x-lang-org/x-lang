@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/runtime/debuglog_on.go
 module runtime
 
+import unsafe as _
+
 const DLOG_ENABLED = true
 
 // Dlogger is the underlying implementation of the dlogger interface, selected
@@ -24,6 +26,7 @@ struct DlogPerM {
     dlog_cache: &DloggerImpl,
 }
 
+//go:linkname get_cached_dlogger runtime.getCachedDlogger
 // get_cached_dlogger returns a cached dlogger if it can do so
 // efficiently, or nil otherwise. The returned dlogger will be owned.
 function get_cached_dlogger() -> &DloggerImpl {
@@ -37,6 +40,7 @@ function get_cached_dlogger() -> &DloggerImpl {
     return l
 }
 
+//go:linkname put_cached_dlogger runtime.putCachedDlogger
 // put_cached_dlogger attempts to return l to the local cache. It
 // returns false if this fails.
 function put_cached_dlogger(l: &DloggerImpl) -> boolean {

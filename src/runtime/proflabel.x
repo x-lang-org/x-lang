@@ -7,7 +7,8 @@ module runtime
 
 import unsafe
 
-let mutable label_sync: uintptr = 0
+//go:linkname label_sync runtime.labelSync
+let mutable label_sync: uintptr
 
 // runtime_set_prof_label should be an internal detail,
 // but widely used packages access it using linkname.
@@ -15,7 +16,7 @@ let mutable label_sync: uintptr = 0
 // - github.com/cloudwego/localsession
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_setProfLabel runtime/pprof.runtime_setProfLabel
+//go:linkname runtime_set_prof_label runtime/pprof.runtime_setProfLabel
 function runtime_set_prof_label(labels: unsafe::Pointer) {
     if RACEENABLED {
         racereleasemerge((&label_sync) as unsafe::Pointer)
@@ -29,7 +30,7 @@ function runtime_set_prof_label(labels: unsafe::Pointer) {
 // - github.com/cloudwego/localsession
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_getProfLabel runtime/pprof.runtime_getProfLabel
+//go:linkname runtime_get_prof_label runtime/pprof.runtime_getProfLabel
 function runtime_get_prof_label() -> unsafe::Pointer {
     return getg().labels
 }

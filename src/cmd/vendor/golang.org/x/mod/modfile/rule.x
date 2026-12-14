@@ -241,6 +241,7 @@ export function parse_lax(file: string, data: [byte], fix: VersionFixer) -> (&Fi
 
 function parse_to_file(file: string, data: [byte], fix: VersionFixer, strict: boolean) -> (&File, Error) {
     let mutable parsed: &File = nil
+    _ = parsed
     let mutable err: Error = nil
     let mutable fs: &FileSyntax = nil
     (fs, err) = parse_inner(file, data)
@@ -569,7 +570,8 @@ function (f: &File).fix_retract(fix: VersionFixer, mutable errs: &ErrorList) {
     let wrap_error = function(err: Error) {
         *errs = (*errs).appending(ErrorValue { filename: f.syntax.name, pos: r.syntax.start, err: err })
     }
-    for r in f.retract {
+    for _range_v in f.retract {
+        r = _range_v
         if path == "" {
             wrap_error(errors::new("no module directive found, so retract cannot be used"))
             return
@@ -1235,19 +1237,22 @@ function (mutable f: &File).set_require_separate_indirect_inner(req: [&Require],
         return block
     }
     let ensure_block = function(i: integer) -> &LineBlock {
-        when f.syntax.stmt[i] is {
-            &LineBlock as stmt => {
-                return stmt
-            }
-            &Line as stmt => {
-                let block = &LineBlock { token: ["require"], line: [stmt] }
-                stmt.token = stmt.token[1..]
-                stmt.in_block = true
-                f.syntax.stmt[i] = block
-                return block
-            }
-            _ => {
-                panic(fmt::sprintf("unexpected statement: %v", stmt))
+        {
+            let stmt = f.syntax.stmt[i]
+            when stmt is {
+                &LineBlock as stmt => {
+                    return stmt
+                }
+                &Line as stmt => {
+                    let block = &LineBlock { token: ["require"], line: [stmt] }
+                    stmt.token = stmt.token[1..]
+                    stmt.in_block = true
+                    f.syntax.stmt[i] = block
+                    return block
+                }
+                _ => {
+                    panic(fmt::sprintf("unexpected statement: %v", stmt))
+                }
             }
         }
     }

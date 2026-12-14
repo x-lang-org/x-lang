@@ -29,7 +29,7 @@ export function test_ed25519_wycheproof(mutable t: &testing::T) {
     for (tg_idx, tg) in testdata.test_groups {
         let (pubkey, err) = parse_spki_pub(wycheproof::must_decode_hex(tg.public_key_der))
         if err != nil {
-            t.common.fatalf("test group %d invalid DER encoded public key: %v", tg_idx + 1, err)
+            t.fatalf("test group %d invalid DER encoded public key: %v", tg_idx + 1, err)
         }
         for tv in tg.tests {
             t.run(wycheproof::test_name(file, tv), function(mutable t: &testing::T) {
@@ -37,7 +37,7 @@ export function test_ed25519_wycheproof(mutable t: &testing::T) {
                 let got = ed25519::verify(pubkey, wycheproof::must_decode_hex(tv.msg), wycheproof::must_decode_hex(tv.sig))
                 let want = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                 if got != want {
-                    t.common.errorf("Verify wanted success: %t", want)
+                    t.errorf("Verify wanted success: %t", want)
                 }
             })
         }

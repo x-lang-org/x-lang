@@ -10,7 +10,7 @@ import internal.sync as isync
 import unsafe
 import weak
 
-let mutable zero: uintptr = 0
+let mutable zero: uintptr
 
 // Handle is a globally unique identity for some value of type T.
 // Two handles compare equal exactly if the two values used to create the handles
@@ -55,25 +55,25 @@ export function make<T: Comparable>(value: T) -> Handle<T> {
 // benefit of not cramming every different type into a single map, but that's certainly
 // not enough to outweigh the cost of two map lookups. What is worth it though, is saving
 // on those allocations.
-let mutable unique_maps = isync::HashTrieMap<&abi::Type, any> {}
+let mutable unique_maps: isync::HashTrieMap<&abi::Type, any>
 
 struct UniqueMap<T: Comparable> {
     canon_map: &CanonMap<T>,
     clone_seq: CloneSeq,
 }
 
-export function (self_recv: UniqueMap<T>).load<T: Comparable>(key: T) -> &T {
+export function (self_recv: UniqueMap<T>).load(key: T) -> &T {
     return self_recv.canon_map.load(key)
 }
 
-export function (self_recv: UniqueMap<T>).load_or_store<T: Comparable>(key: T) -> &T {
+export function (self_recv: UniqueMap<T>).load_or_store(key: T) -> &T {
     return self_recv.canon_map.load_or_store(key)
 }
 
-function (self_recv: UniqueMap<T>).cleanup<T: Comparable>(hash: uintptr, wp: weak::Pointer<T>) {
+function (self_recv: UniqueMap<T>).cleanup(hash: uintptr, wp: weak::Pointer<T>) {
     self_recv.canon_map.cleanup(hash, wp)
 }
 
-function (self_recv: UniqueMap<T>).expand<T: Comparable>(old_entry: &Entry<T>, new_entry: &Entry<T>, new_hash: uintptr, hash_shift: uint, parent: &Indirect<T>) -> &Node<T> {
+function (self_recv: UniqueMap<T>).expand(old_entry: &Entry<T>, new_entry: &Entry<T>, new_hash: uintptr, hash_shift: uint, parent: &Indirect<T>) -> &Node<T> {
     return self_recv.canon_map.expand(old_entry, new_entry, new_hash, hash_shift, parent)
 }

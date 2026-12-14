@@ -54,15 +54,15 @@ export function test_ns_lookup_mx(t: &testing::T) {
     test_lookup(t, function(mutable t: &testing::T, mutable r: &Resolver, server: string) {
         let (mx, mutable err) = r.lookup_mx(context::background(), server)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if mx.length() == 0 {
-            t.common.fatal("no results")
+            t.fatal("no results")
         }
         let mutable expected: [&MX] = nil
         (expected, err) = nslookup_mx(server)
         if err != nil {
-            t.common.skipf("skipping failed nslookup %s test: %s", server, err)
+            t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
         let by_pref_and_host = function(a: &MX, b: &MX) -> integer {
             {
@@ -76,7 +76,7 @@ export function test_ns_lookup_mx(t: &testing::T) {
         slices::sort_func(expected, by_pref_and_host)
         slices::sort_func(mx, by_pref_and_host)
         if not reflect::deep_equal(expected, mx) {
-            t.common.errorf("different results %s:\texp:%v\tgot:%v", server, to_json(expected), to_json(mx))
+            t.errorf("different results %s:\texp:%v\tgot:%v", server, to_json(expected), to_json(mx))
         }
     })
 }
@@ -86,18 +86,18 @@ export function test_ns_lookup_cname(t: &testing::T) {
     test_lookup(t, function(mutable t: &testing::T, mutable r: &Resolver, server: string) {
         let (cname, mutable err) = r.lookup_cname(context::background(), server)
         if err != nil {
-            t.common.fatalf("failed %s: %s", server, err)
+            t.fatalf("failed %s: %s", server, err)
         }
         if cname == "" {
-            t.common.fatalf("no result %s", server)
+            t.fatalf("no result %s", server)
         }
         let mutable expected: string = ""
         (expected, err) = nslookup_cname(server)
         if err != nil {
-            t.common.skipf("skipping failed nslookup %s test: %s", server, err)
+            t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
         if expected != cname {
-            t.common.errorf("different results %s:\texp:%v\tgot:%v", server, expected, cname)
+            t.errorf("different results %s:\texp:%v\tgot:%v", server, expected, cname)
         }
     })
 }
@@ -107,15 +107,15 @@ export function test_ns_lookup_ns(t: &testing::T) {
     test_lookup(t, function(mutable t: &testing::T, mutable r: &Resolver, server: string) {
         let (ns, mutable err) = r.lookup_ns(context::background(), server)
         if err != nil {
-            t.common.fatalf("failed %s: %s", server, err)
+            t.fatalf("failed %s: %s", server, err)
         }
         if ns.length() == 0 {
-            t.common.fatal("no results")
+            t.fatal("no results")
         }
         let mutable expected: [&NS] = nil
         (expected, err) = nslookup_ns(server)
         if err != nil {
-            t.common.skipf("skipping failed nslookup %s test: %s", server, err)
+            t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
         let by_host = function(a: &NS, b: &NS) -> integer {
             return strings::compare(a.host, b.host)
@@ -123,7 +123,7 @@ export function test_ns_lookup_ns(t: &testing::T) {
         slices::sort_func(expected, by_host)
         slices::sort_func(ns, by_host)
         if not reflect::deep_equal(expected, ns) {
-            t.common.errorf("different results %s:\texp:%v\tgot:%v", to_json(server), to_json(expected), ns)
+            t.errorf("different results %s:\texp:%v\tgot:%v", to_json(server), to_json(expected), ns)
         }
     })
 }
@@ -133,20 +133,20 @@ export function test_ns_lookup_txt(t: &testing::T) {
     test_lookup(t, function(mutable t: &testing::T, mutable r: &Resolver, server: string) {
         let (txt, mutable err) = r.lookup_txt(context::background(), server)
         if err != nil {
-            t.common.fatalf("failed %s: %s", server, err)
+            t.fatalf("failed %s: %s", server, err)
         }
         if txt.length() == 0 {
-            t.common.fatalf("no results")
+            t.fatalf("no results")
         }
         let mutable expected: [string] = nil
         (expected, err) = nslookup_txt(server)
         if err != nil {
-            t.common.skipf("skipping failed nslookup %s test: %s", server, err)
+            t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
         slices::sort(expected)
         slices::sort(txt)
         if not slices::equal(expected, txt) {
-            t.common.errorf("different results %s:\texp:%v\tgot:%v", server, to_json(expected), to_json(txt))
+            t.errorf("different results %s:\texp:%v\tgot:%v", server, to_json(expected), to_json(txt))
         }
     })
 }
@@ -155,25 +155,25 @@ export function test_lookup_local_ptr(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     let (addr, mutable err) = local_ip()
     if err != nil {
-        t.common.errorf("failed to get local ip: %s", err)
+        t.errorf("failed to get local ip: %s", err)
     }
     let mutable names: [string] = nil
     (names, err) = lookup_addr(addr.string())
     if err != nil {
-        t.common.errorf("failed %s: %s", addr, err)
+        t.errorf("failed %s: %s", addr, err)
     }
     if names.length() == 0 {
-        t.common.errorf("no results")
+        t.errorf("no results")
     }
     let mutable expected: [string] = nil
     (expected, err) = lookup_ptr(addr.string())
     if err != nil {
-        t.common.skipf("skipping failed lookup %s test: %s", addr.string(), err)
+        t.skipf("skipping failed lookup %s test: %s", addr.string(), err)
     }
     slices::sort(expected)
     slices::sort(names)
     if not slices::equal(expected, names) {
-        t.common.errorf("different results %s:\texp:%v\tgot:%v", addr, to_json(expected), to_json(names))
+        t.errorf("different results %s:\texp:%v\tgot:%v", addr, to_json(expected), to_json(names))
     }
 }
 
@@ -186,21 +186,21 @@ export function test_lookup_ptr(mutable t: &testing::T) {
             if strings::has_suffix(err.error(), dns_error_rcode_server_failure.error()) {
                 testenv::skip_flaky(t, 38111)
             }
-            t.common.errorf("failed %s: %s", addr, err)
+            t.errorf("failed %s: %s", addr, err)
         }
         if names.length() == 0 {
-            t.common.errorf("no results")
+            t.errorf("no results")
         }
         let mutable expected: [string] = nil
         (expected, err) = lookup_ptr(addr)
         if err != nil {
-            t.common.logf("skipping failed lookup %s test: %s", addr, err)
+            t.logf("skipping failed lookup %s test: %s", addr, err)
             continue
         }
         slices::sort(expected)
         slices::sort(names)
         if not slices::equal(expected, names) {
-            t.common.errorf("different results %s:\texp:%v\tgot:%v", addr, to_json(expected), to_json(names))
+            t.errorf("different results %s:\texp:%v\tgot:%v", addr, to_json(expected), to_json(names))
         }
     }
 }

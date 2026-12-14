@@ -11,6 +11,7 @@ import os.signal
 import syscall
 import testing
 import time
+import unsafe as _
 
 function init() {
     pipe_deadlines_test_cases = [PipeDeadlineTest { name: "anonymous pipe", create: function(mutable t: &testing::T) -> (&os::File, &os::File) {
@@ -19,19 +20,20 @@ function init() {
         let mutable err: Error = nil
         (r, w, err) = os::pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return (r, w)
     } }]
 }
 
+//go:linkname test_tty_close os.TestTTYClose
 // Closing a TTY while reading from it should not hang.  Issue 23943.
 export function test_tty_close(mutable t: &testing::T) {
     signal::ignore(syscall::SIGTTIN)
     defer signal::reset(syscall::SIGTTIN)
     let (mutable f, err) = os::open("/dev/tty")
     if err != nil {
-        t.common.skipf("skipping because opening /dev/tty failed: %v", err)
+        t.skipf("skipping because opening /dev/tty failed: %v", err)
     }
     concurrently { function() {
         let buf: [byte; 1] = ([byte; 1])::zero()
@@ -47,7 +49,7 @@ export function test_tty_close(mutable t: &testing::T) {
         c.receive() => {
         }
         time::after(time::SECOND).receive() => {
-            t.common.error("timed out waiting for close")
+            t.error("timed out waiting for close")
         }
     }
 }

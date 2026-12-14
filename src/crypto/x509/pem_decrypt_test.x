@@ -14,64 +14,64 @@ import testing
 
 export function test_decrypt(mutable t: &testing::T) {
     for (i, data) in test_data {
-        t.common.logf("test %v. %v", i, data.kind)
+        t.logf("test %v. %v", i, data.kind)
         let (block, rest) = pem::decode(data.pem_data)
         if rest.length() > 0 {
-            t.common.error("extra data")
+            t.error("extra data")
         }
         let (der, mutable err) = decrypt_pem_block(block, data.password)
         if err != nil {
-            t.common.error("decrypt failed: ", err)
+            t.error("decrypt failed: ", err)
             continue
         }
         {
             let (_, err) = parse_pkcs1_private_key(der)
             if err != nil {
-                t.common.error("invalid private key: ", err)
+                t.error("invalid private key: ", err)
             }
         }
         let mutable plain_der: [byte] = nil
         (plain_der, err) = base64::std_encoding.decode_string(data.plain_der)
         if err != nil {
-            t.common.fatal("cannot decode test DER data: ", err)
+            t.fatal("cannot decode test DER data: ", err)
         }
         if not bytes::equal(der, plain_der) {
-            t.common.error("data mismatch")
+            t.error("data mismatch")
         }
     }
 }
 
 export function test_encrypt(mutable t: &testing::T) {
     for (i, data) in test_data {
-        t.common.logf("test %v. %v", i, data.kind)
+        t.logf("test %v. %v", i, data.kind)
         let (plain_der, mutable err) = base64::std_encoding.decode_string(data.plain_der)
         if err != nil {
-            t.common.fatal("cannot decode test DER data: ", err)
+            t.fatal("cannot decode test DER data: ", err)
         }
         let password = "kremvax1" as [byte]
         let mutable block: &pem::Block = nil
         (block, err) = encrypt_pem_block(rand::reader, "RSA PRIVATE KEY", plain_der, password, data.kind)
         if err != nil {
-            t.common.error("encrypt: ", err)
+            t.error("encrypt: ", err)
             continue
         }
         if not is_encrypted_pem_block(block) {
-            t.common.error("PEM block does not appear to be encrypted")
+            t.error("PEM block does not appear to be encrypted")
         }
         if block.type != "RSA PRIVATE KEY" {
-            t.common.errorf("unexpected block type; got %q want %q", block.type, "RSA PRIVATE KEY")
+            t.errorf("unexpected block type; got %q want %q", block.type, "RSA PRIVATE KEY")
         }
         if block.headers["Proc-Type"] != "4,ENCRYPTED" {
-            t.common.errorf("block does not have correct Proc-Type header")
+            t.errorf("block does not have correct Proc-Type header")
         }
         let mutable der: [byte] = nil
         (der, err) = decrypt_pem_block(block, password)
         if err != nil {
-            t.common.error("decrypt: ", err)
+            t.error("decrypt: ", err)
             continue
         }
         if not bytes::equal(der, plain_der) {
-            t.common.errorf("data mismatch")
+            t.errorf("data mismatch")
         }
     }
 }
@@ -114,13 +114,13 @@ export function test_incomplete_block(mutable t: &testing::T) {
     let (block, _) = pem::decode(incomplete_block_pem as [byte])
     let (_, err) = decrypt_pem_block(block, "foo" as [byte])
     if err == nil {
-        t.common.fatal("Bad PEM data decrypted successfully")
+        t.fatal("Bad PEM data decrypted successfully")
     }
     const EXPECTED_SUBSTR = "block size"
     {
         let e = err.error()
         if not strings::contains(e, EXPECTED_SUBSTR) {
-            t.common.fatalf("Expected error containing %q but got: %q", EXPECTED_SUBSTR, e)
+            t.fatalf("Expected error containing %q but got: %q", EXPECTED_SUBSTR, e)
         }
     }
 }

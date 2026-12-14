@@ -14,21 +14,21 @@ import syscall
 export function test_raw_conn_read_write(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "js" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     t.run("TCP", function(mutable t: &testing::T) {
         let handler = function(ls: &LocalServer, ln: Listener) {
             let (c, mutable err) = ln.accept()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             defer c.close()
             let mutable cc: syscall::RawConn = nil
             (cc, err) = (assert_as<&TCPListener>(ln)).syscall_conn()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable called = false
             let op = function(_: uintptr) -> boolean {
@@ -37,30 +37,30 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
             }
             err = cc.write(op)
             if err == nil {
-                t.common.error("Write should return an error")
+                t.error("Write should return an error")
             }
             if called {
-                t.common.error("Write shouldn't call op")
+                t.error("Write shouldn't call op")
             }
             called = false
             err = cc.read(op)
             if err == nil {
-                t.common.error("Read should return an error")
+                t.error("Read should return an error")
             }
             if called {
-                t.common.error("Read shouldn't call op")
+                t.error("Read shouldn't call op")
             }
             let b: [byte; 32] = ([byte; 32])::zero()
             let mutable n: integer = 0
             (n, err) = c.read(b[..])
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             {
                 let (_, err) = c.write(b[..<n])
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
             }
@@ -70,135 +70,135 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
         {
             let err = ls.buildup(handler)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let (c, mutable err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         let mutable cc: syscall::RawConn = nil
         (cc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let data = "HELLO-R-U-THERE" as [byte]
         {
             let err = write_raw_conn(cc, data)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let b: [byte; 32] = ([byte; 32])::zero()
         let mutable n: integer = 0
         (n, err) = read_raw_conn(cc, b[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if bytes::compare(b[..<n], data) != 0 {
-            t.common.fatalf("got %q; want %q", b[..<n], data)
+            t.fatalf("got %q; want %q", b[..<n], data)
         }
     })
     t.run("Deadline", function(mutable t: &testing::T) {
         when runtime::GOOS is {
             "windows" => {
-                t.common.skipf("not supported on %s", runtime::GOOS)
+                t.skipf("not supported on %s", runtime::GOOS)
             }
         }
         let ln = new_local_listener(t, "tcp")
         defer ln.close()
         let (c, mutable err) = dial(ln.addr().network(), ln.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         let mutable cc: syscall::RawConn = nil
         (cc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let b: [byte; 1] = ([byte; 1])::zero()
         c.set_deadline(no_deadline)
         {
             let err = c.set_deadline(time::now().add(-1))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             err = write_raw_conn(cc, b[..])
             if err == nil {
-                t.common.fatal("Write should fail")
+                t.fatal("Write should fail")
             }
         }
         {
             let perr = parse_write_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("got %v; want timeout", err)
+            t.errorf("got %v; want timeout", err)
         }
         {
             (_, err) = read_raw_conn(cc, b[..])
             if err == nil {
-                t.common.fatal("Read should fail")
+                t.fatal("Read should fail")
             }
         }
         {
             let perr = parse_read_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("got %v; want timeout", err)
+            t.errorf("got %v; want timeout", err)
         }
         c.set_read_deadline(no_deadline)
         {
             let err = c.set_read_deadline(time::now().add(-1))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             (_, err) = read_raw_conn(cc, b[..])
             if err == nil {
-                t.common.fatal("Read should fail")
+                t.fatal("Read should fail")
             }
         }
         {
             let perr = parse_read_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("got %v; want timeout", err)
+            t.errorf("got %v; want timeout", err)
         }
         c.set_write_deadline(no_deadline)
         {
             let err = c.set_write_deadline(time::now().add(-1))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             err = write_raw_conn(cc, b[..])
             if err == nil {
-                t.common.fatal("Write should fail")
+                t.fatal("Write should fail")
             }
         }
         {
             let perr = parse_write_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("got %v; want timeout", err)
+            t.errorf("got %v; want timeout", err)
         }
     })
 }
@@ -206,7 +206,7 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
 export function test_raw_conn_control(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "js" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     t.run("TCP", function(mutable t: &testing::T) {
@@ -214,43 +214,43 @@ export function test_raw_conn_control(mutable t: &testing::T) {
         defer ln.close()
         let (cc1, mutable err) = (assert_as<&TCPListener>(ln)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = control_raw_conn(cc1, ln.addr())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable c: Conn = nil
         (c, err) = dial(ln.addr().network(), ln.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         let mutable cc2: syscall::RawConn = nil
         (cc2, err) = (assert_as<&TCPConn>(c)).syscall_conn()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = control_raw_conn(cc2, c.local_addr())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         ln.close()
         {
             let err = control_raw_conn(cc1, ln.addr())
             if err == nil {
-                t.common.fatal("Control after Close should fail")
+                t.fatal("Control after Close should fail")
             }
         }
         c.close()
         {
             let err = control_raw_conn(cc2, c.local_addr())
             if err == nil {
-                t.common.fatal("Control after Close should fail")
+                t.fatal("Control after Close should fail")
             }
         }
     })

@@ -27,16 +27,16 @@ export function (self_recv: HtmlPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
-function (self_recv: HtmlPrinter).doc_link_url(link: &DocLink) -> string {
-    return self_recv.printer.doc_link_url(link)
+function (self_recv: HtmlPrinter).doc_link_url_inner(link: &DocLink) -> string {
+    return self_recv.printer.doc_link_url_inner(link)
 }
 
-function (self_recv: HtmlPrinter).heading_id(h: &Heading) -> string {
-    return self_recv.printer.heading_id(h)
+function (self_recv: HtmlPrinter).heading_id_inner(h: &Heading) -> string {
+    return self_recv.printer.heading_id_inner(h)
 }
 
-function (self_recv: HtmlPrinter).heading_level() -> integer {
-    return self_recv.printer.heading_level()
+function (self_recv: HtmlPrinter).heading_level_inner() -> integer {
+    return self_recv.printer.heading_level_inner()
 }
 
 // Printer.html returns an HTML formatting of the `Doc`.
@@ -52,71 +52,74 @@ export function (p: &Printer).html(d: &Doc) -> [byte] {
 
 // HtmlPrinter.block prints the block x to out.
 function (mutable p: &HtmlPrinter).block(mutable out: &bytes::Buffer, x: Block) {
-    when x is {
-        _ => {
-            fmt::fprintf(out, "?%T", x)
-        }
-        &Paragraph as x => {
-            if not p.tight {
-                out.write_string("<p>")
+    {
+        let x = x
+        when x is {
+            _ => {
+                fmt::fprintf(out, "?%T", x)
             }
-            p.text(out, x.text)
-            out.write_string("\n")
-        }
-        &Heading as x => {
-            out.write_string("<h")
-            let h = strconv::itoa(p.printer.heading_level())
-            out.write_string(h)
-            {
-                let id = p.printer.heading_id(x)
-                if id != "" {
-                    out.write_string(" id=\"")
-                    p.escape(out, id)
-                    out.write_string("\"")
+            &Paragraph as x => {
+                if not p.tight {
+                    out.write_string("<p>")
                 }
+                p.text(out, x.text)
+                out.write_string("\n")
             }
-            out.write_string(">")
-            p.text(out, x.text)
-            out.write_string("</h")
-            out.write_string(h)
-            out.write_string(">\n")
-        }
-        &Code as x => {
-            out.write_string("<pre>")
-            p.escape(out, x.text)
-            out.write_string("</pre>\n")
-        }
-        &List as x => {
-            let mutable kind = "ol>\n"
-            if x.items[0].number == "" {
-                kind = "ul>\n"
-            }
-            out.write_string("<")
-            out.write_string(kind)
-            let mutable next = "1"
-            for item in x.items {
-                out.write_string("<li")
+            &Heading as x => {
+                out.write_string("<h")
+                let h = strconv::itoa(p.printer.heading_level_inner())
+                out.write_string(h)
                 {
-                    let n = item.number
-                    if n != "" {
-                        if n != next {
-                            out.write_string(" value=\"")
-                            out.write_string(n)
-                            out.write_string("\"")
-                            next = n
-                        }
-                        next = inc(next)
+                    let id = p.printer.heading_id_inner(x)
+                    if id != "" {
+                        out.write_string(" id=\"")
+                        p.escape(out, id)
+                        out.write_string("\"")
                     }
                 }
                 out.write_string(">")
-                p.tight = not x.blank_between()
-                for blk in item.content {
-                    p.block(out, blk)
-                }
-                p.tight = false
+                p.text(out, x.text)
+                out.write_string("</h")
+                out.write_string(h)
+                out.write_string(">\n")
             }
-            out.write_string("</")
-            out.write_string(kind)
+            &Code as x => {
+                out.write_string("<pre>")
+                p.escape(out, x.text)
+                out.write_string("</pre>\n")
+            }
+            &List as x => {
+                let mutable kind = "ol>\n"
+                if x.items[0].number == "" {
+                    kind = "ul>\n"
+                }
+                out.write_string("<")
+                out.write_string(kind)
+                let mutable next = "1"
+                for item in x.items {
+                    out.write_string("<li")
+                    {
+                        let n = item.number
+                        if n != "" {
+                            if n != next {
+                                out.write_string(" value=\"")
+                                out.write_string(n)
+                                out.write_string("\"")
+                                next = n
+                            }
+                            next = inc(next)
+                        }
+                    }
+                    out.write_string(">")
+                    p.tight = not x.blank_between()
+                    for blk in item.content {
+                        p.block(out, blk)
+                    }
+                    p.tight = false
+                }
+                out.write_string("</")
+                out.write_string(kind)
+            }
         }
     }
 }
@@ -159,7 +162,7 @@ function (mutable p: &HtmlPrinter).text(mutable out: &bytes::Buffer, x: [Text]) 
                 out.write_string("</a>")
             }
             &DocLink as t => {
-                let url = p.printer.doc_link_url(t)
+                let url = p.printer.doc_link_url_inner(t)
                 if url != "" {
                     out.write_string("<a href=\"")
                     p.escape(out, url)

@@ -14,7 +14,7 @@ export function must_have_syscall_events(mutable t: &testing::T) {
     if has_syscall_events() {
         return
     }
-    t.common.skip("current platform has no true syscall events")
+    t.skip("current platform has no true syscall events")
 }
 
 // has_syscall_events returns true if the current platform

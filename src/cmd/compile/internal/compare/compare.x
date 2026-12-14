@@ -188,9 +188,9 @@ export function eq_struct(mutable t: &types::Type, np: ir::Node, nq: ir::Node) -
                     f.type.is_string() => {
                         let p = typecheck::dot_field(base::pos, typecheck::expr(np), i)
                         let q = typecheck::dot_field(base::pos, typecheck::expr(nq), i)
-                        let (eqlen, eqmem) = eq_string(p, q)
+                        let (eqlen, eqmem_1) = eq_string(p, q)
                         and_also(eqlen)
-                        and_also(eqmem)
+                        and_also(eqmem_1)
                     }
                     _ => {
                         and_also(eqfield(np, nq, i))
@@ -276,7 +276,7 @@ export function eq_string(mutable s: ir::Node, mutable t: ir::Node) -> (&ir::Bin
     let call = assert_as<&ir::CallExpr>(typecheck::call(base::pos, fn, [sptr, tptr, ir::copy(cmplen)], false))
     let mutable cmp = ir::new_binary_expr(base::pos, ir::OEQ, slen, tlen)
     cmp = assert_as<&ir::BinaryExpr>(typecheck::expr(cmp))
-    cmp.mini_expr.set_type(types::types[types::TBOOL])
+    cmp.set_type(types::types[types::TBOOL])
     return (cmp, call)
 }
 
@@ -300,14 +300,14 @@ export function eq_interface(s: ir::Node, t: ir::Node) -> (&ir::BinaryExpr, &ir:
     let ttab = ir::new_unary_expr(base::pos, ir::OITAB, t)
     let mutable sdata = ir::new_unary_expr(base::pos, ir::OIDATA, s)
     let mutable tdata = ir::new_unary_expr(base::pos, ir::OIDATA, t)
-    sdata.mini_expr.set_type(types::types[types::TUNSAFEPTR])
-    tdata.mini_expr.set_type(types::types[types::TUNSAFEPTR])
-    sdata.mini_expr.mini_node.set_typecheck(1)
-    tdata.mini_expr.mini_node.set_typecheck(1)
+    sdata.set_type(types::types[types::TUNSAFEPTR])
+    tdata.set_type(types::types[types::TUNSAFEPTR])
+    sdata.set_typecheck(1)
+    tdata.set_typecheck(1)
     let call = assert_as<&ir::CallExpr>(typecheck::call(base::pos, fn, [stab, sdata, tdata], false))
     let mutable cmp = ir::new_binary_expr(base::pos, ir::OEQ, stab, ttab)
     cmp = assert_as<&ir::BinaryExpr>(typecheck::expr(cmp))
-    cmp.mini_expr.set_type(types::types[types::TBOOL])
+    cmp.set_type(types::types[types::TBOOL])
     return (cmp, call)
 }
 

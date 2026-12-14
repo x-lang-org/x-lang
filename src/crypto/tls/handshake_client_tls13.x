@@ -321,7 +321,7 @@ function (mutable hs: &ClientHandshakeStateTLS13).process_hello_retry_request() 
             }
             let mutable priv: &KeySharePrivateKeys = nil
             let mutable shares: [KeyShare] = nil
-            (priv, shares, err) = ke.key_shares(c.config.rand())
+            (priv, shares, err) = ke.key_shares(c.config.rand_inner())
             if err != nil {
                 c.send_alert(ALERT_INTERNAL_ERROR)
                 return err
@@ -336,7 +336,7 @@ function (mutable hs: &ClientHandshakeStateTLS13).process_hello_retry_request() 
             return c.send_alert(ALERT_INTERNAL_ERROR)
         }
         if psk_suite.hash == hs.suite.hash {
-            let ticket_age = c.config.time().sub(time::unix(hs.session.created_at as int64, 0))
+            let ticket_age = c.config.time_inner().sub(time::unix(hs.session.created_at as int64, 0))
             hello.psk_identities[0].obfuscated_ticket_age = ((ticket_age / time::MILLISECOND) as uint32) + hs.session.age_add
             let transcript = hs.suite.hash.new()
             transcript.write([TYPE_MESSAGE_HASH, 0, 0, ch_hash.length() as uint8])
@@ -753,7 +753,7 @@ function (mutable hs: &ClientHandshakeStateTLS13).send_client_certificate() -> E
         sign_opts = &rsa::PSSOptions { salt_length: rsa::PSS_SALT_LENGTH_EQUALS_HASH, hash: sig_hash }
     }
     let mutable sig: [byte] = nil
-    (sig, err) = crypto::sign_message(assert_as<crypto::Signer>(cert.private_key), c.config.rand(), signed, sign_opts)
+    (sig, err) = crypto::sign_message(assert_as<crypto::Signer>(cert.private_key), c.config.rand_inner(), signed, sign_opts)
     if err != nil {
         c.send_alert(ALERT_INTERNAL_ERROR)
         return errors::new("tls: failed to sign handshake: " + err.error())
@@ -818,7 +818,7 @@ function (mutable c: &Conn).handle_new_session_ticket(msg: &NewSessionTicketMsgT
     let psk = tls13::expand_label(cipher_suite.hash.new, c.resumption_secret, "resumption", msg.nonce, cipher_suite.hash.size())
     let mutable session = c.session_state()
     session.secret = psk
-    session.use_by = c.config.time().add(lifetime).unix() as uint64
+    session.use_by = c.config.time_inner().add(lifetime).unix() as uint64
     session.age_add = msg.age_add
     session.early_data = c.quic != nil and msg.max_early_data == 0xffffffff
     session.ticket = msg.label

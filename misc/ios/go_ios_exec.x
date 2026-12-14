@@ -19,22 +19,22 @@ import syscall
 
 const DEBUG = false
 
-let mutable tmpdir: string = ""
+let mutable tmpdir: string
 
-let mutable dev_id: string = ""
+let mutable dev_id: string
 
-let mutable app_id: string = ""
+let mutable app_id: string
 
-let mutable team_id: string = ""
+let mutable team_id: string
 
-let mutable bundle_id: string = ""
+let mutable bundle_id: string
 
-let mutable device_id: string = ""
+let mutable device_id: string
 
 // lock is a file lock to serialize iOS runs. It is global to avoid the
 // garbage collector finalizing it, closing the file and releasing the
 // lock prematurely.
-let mutable lock: &os::File = nil
+let mutable lock: &os::File
 
 function main() {
     log::set_flags(0)

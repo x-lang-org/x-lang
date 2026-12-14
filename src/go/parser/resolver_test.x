@@ -29,7 +29,7 @@ export function test_resolution(mutable t: &testing::T) {
     let dir = filepath::join("testdata", "resolution")
     let (fis, err) = os::read_dir(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for fi in fis {
         t.run(fi.name(), function(mutable t: &testing::T) {
@@ -39,7 +39,7 @@ export function test_resolution(mutable t: &testing::T) {
             let mode: Mode = 0
             let (file, err) = parse_file(fset, path, src, mode)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable handle = fset.file(file.package)
             let from_parser = decls_from_parser(file)
@@ -53,13 +53,13 @@ export function test_resolution(mutable t: &testing::T) {
                 {
                     let got = from_parser[k]
                     if got != want {
-                        t.common.errorf("%s resolved to %s, want %s", pos(k), pos(got), pos(want))
+                        t.errorf("%s resolved to %s, want %s", pos(k), pos(got), pos(want))
                     }
                 }
                 from_parser.remove(k)
             }
             for (k, got) in from_parser {
-                t.common.errorf("%s resolved to %s, want no object", pos(k), pos(got))
+                t.errorf("%s resolved to %s, want no object", pos(k), pos(got))
             }
         })
     }

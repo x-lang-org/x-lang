@@ -8,10 +8,12 @@ module runtime
 
 import unsafe
 
+//go:linkname set_vma_name runtime.setVMAName
 // set_vma_name isn’t implemented
 function set_vma_name(start: unsafe::Pointer, len: uintptr, name: string) {
 }
 
+//go:linkname set_vma_name_supported runtime.setVMANameSupported
 function set_vma_name_supported() -> boolean {
     return false
 }

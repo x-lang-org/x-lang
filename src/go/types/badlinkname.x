@@ -13,5 +13,5 @@ import unsafe as _
 // - github.com/goplus/gox
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname badlinkname_Checker_infer go/types.(*Checker).infer
+//go:linkname badlinkname_checker_infer go/types.(*Checker).infer
 extern function badlinkname_checker_infer(_: &Checker, _: Positioner, _: [&TypeParam], _: [Type], _: &Tuple, _: [&Operand], _: boolean, _: &Error_) -> [Type]

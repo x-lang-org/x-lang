@@ -6,9 +6,13 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/net/lif/binary.go
 module lif
 
-let mutable little_endian = BinaryLittleEndian {}
+import unsafe as _
 
-let mutable big_endian = BinaryBigEndian {}
+//go:linkname little_endian golang.org/x/net/lif.littleEndian
+let mutable little_endian: BinaryLittleEndian
+
+//go:linkname big_endian golang.org/x/net/lif.bigEndian
+let mutable big_endian: BinaryBigEndian
 
 interface BinaryByteOrder {
     function uint16(_: [byte]) -> uint16

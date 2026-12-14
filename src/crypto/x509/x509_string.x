@@ -34,7 +34,7 @@ const KEY_USAGE_NAME_6 = "encipherOnly"
 
 const KEY_USAGE_NAME_7 = "decipherOnly"
 
-let key_usage_index_0: [byte; 3] = [0, 16, 33]
+let key_usage_index_0 = ([byte; 3]) { 0, 16, 33 }
 
 export function (mutable i: KeyUsage).string() -> string {
     when {
@@ -89,7 +89,7 @@ function _() {
 
 const EXT_KEY_USAGE_NAME = "anyExtendedKeyUsageserverAuthclientAuthcodeSigningemailProtectionipsecEndSystemipsecTunnelipsecUsertimeStampingOCSPSigningmsSGCnsSGCmsCodeCommsKernelCode"
 
-let ext_key_usage_index: [byte; 15] = [0, 19, 29, 39, 50, 65, 79, 90, 99, 111, 122, 127, 132, 141, 153]
+let ext_key_usage_index = ([byte; 15]) { 0, 19, 29, 39, 50, 65, 79, 90, 99, 111, 122, 127, 132, 141, 153 }
 
 export function (i: ExtKeyUsage).string() -> string {
     let idx = (i as integer) - 0

@@ -472,7 +472,7 @@ function parse_field_options(sf: reflect::StructField) -> (FieldOptions, boolean
             }
         }
         when {
-            out.casing == CASE_IGNORE | CASE_STRICT => {
+            out.casing == (CASE_IGNORE | CASE_STRICT) => {
                 err = cmp::or_else(err, fmt::errorf("Go struct field %s cannot have both `case:ignore` and `case:strict` tag options", sf.name))
             }
             seen_opts[opt] => {

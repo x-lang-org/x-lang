@@ -7,6 +7,7 @@ module ssa
 
 import fmt
 import testing
+import unsafe as _
 
 export const SET_ORDER = "SetOrder"
 
@@ -57,6 +58,7 @@ function vconst(i: integer) -> integer {
     return 1000 + 128 + i
 }
 
+//go:linkname test_poset_ops cmd/compile/internal/ssa.testPosetOps
 function test_poset_ops(mutable t: &testing::T, unsigned: boolean, ops: [PosetTestOp]) {
     let mutable v: [&Value; 1512] = ([&Value; 1512])::zero()
     for i in 0..<v.length() {
@@ -70,93 +72,93 @@ function test_poset_ops(mutable t: &testing::T, unsigned: boolean, ops: [PosetTe
     let mutable po = new_poset()
     po.set_unsigned(unsigned)
     for (idx, op) in ops {
-        t.common.logf("op%d%v", idx, op)
+        t.logf("op%d%v", idx, op)
         when op.typ is {
             SET_ORDER => {
                 if not po.set_order(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             SET_ORDER_FAIL => {
                 if po.set_order(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             SET_ORDER_OR_EQUAL => {
                 if not po.set_order_or_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             SET_ORDER_OR_EQUAL_FAIL => {
                 if po.set_order_or_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             ORDERED => {
                 if not po.ordered(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             ORDERED_FAIL => {
                 if po.ordered(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             ORDERED_OR_EQUAL => {
                 if not po.ordered_or_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             ORDERED_OR_EQUAL_FAIL => {
                 if po.ordered_or_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             SET_EQUAL => {
                 if not po.set_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             SET_EQUAL_FAIL => {
                 if po.set_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             EQUAL => {
                 if not po.equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             EQUAL_FAIL => {
                 if po.equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             SET_NON_EQUAL => {
                 if not po.set_non_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             SET_NON_EQUAL_FAIL => {
                 if po.set_non_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             NON_EQUAL => {
                 if not po.non_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v failed", idx, op)
+                    t.errorf("FAILED: op%d%v failed", idx, op)
                 }
             }
             NON_EQUAL_FAIL => {
                 if po.non_equal(v[op.a], v[op.b]) {
-                    t.common.errorf("FAILED: op%d%v passed", idx, op)
+                    t.errorf("FAILED: op%d%v passed", idx, op)
                 }
             }
             CHECKPOINT => {
                 po.checkpoint()
             }
             UNDO => {
-                t.common.log("Undo stack", po.undo_field)
+                t.log("Undo stack", po.undo_field)
                 po.undo()
             }
             _ => {
@@ -171,11 +173,12 @@ function test_poset_ops(mutable t: &testing::T, unsigned: boolean, ops: [PosetTe
     {
         let err = po.check_empty()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname test_poset cmd/compile/internal/ssa.TestPoset
 export function test_poset(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: ORDERED_FAIL, a: 123, b: 124 },
@@ -297,6 +300,7 @@ export function test_poset(t: &testing::T) {
     ])
 }
 
+//go:linkname test_poset_strict cmd/compile/internal/ssa.TestPosetStrict
 export function test_poset_strict(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: CHECKPOINT, a: 0, b: 0 },
@@ -343,6 +347,7 @@ export function test_poset_strict(t: &testing::T) {
     ])
 }
 
+//go:linkname test_poset_collapse cmd/compile/internal/ssa.TestPosetCollapse
 export function test_poset_collapse(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: CHECKPOINT, a: 0, b: 0 },
@@ -413,6 +418,7 @@ export function test_poset_collapse(t: &testing::T) {
     ])
 }
 
+//go:linkname test_poset_set_equal cmd/compile/internal/ssa.TestPosetSetEqual
 export function test_poset_set_equal(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: CHECKPOINT, a: 0, b: 0 },
@@ -462,6 +468,7 @@ export function test_poset_set_equal(t: &testing::T) {
     ])
 }
 
+//go:linkname test_poset_non_equal cmd/compile/internal/ssa.TestPosetNonEqual
 export function test_poset_non_equal(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: EQUAL_FAIL, a: 10, b: 20 },

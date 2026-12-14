@@ -29,7 +29,7 @@ export function test_actual_content_length(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = actual_content_length(tt.req)
         if got != tt.want {
-            t.common.errorf("test[%d]: got %d; want %d", i, got, tt.want)
+            t.errorf("test[%d]: got %d; want %d", i, got, tt.want)
         }
     }
 }
@@ -41,12 +41,12 @@ export function test_gzip_reader_double_read_crash(mutable t: &testing::T) {
     let buf: [byte; 1] = ([byte; 1])::zero()
     let (mutable n, err1) = gz.read(buf[..])
     if n != 0 or not strings::contains(fmt::sprint(err1), "invalid header") {
-        t.common.fatalf("Read = %v, %v; want 0, invalid header", n, err1)
+        t.fatalf("Read = %v, %v; want 0, invalid header", n, err1)
     }
     let mutable err2: Error = nil
     (n, err2) = gz.read(buf[..])
     if n != 0 or err2 != err1 {
-        t.common.fatalf("second Read = %v, %v; want 0, %v", n, err2, err1)
+        t.fatalf("second Read = %v, %v; want 0, %v", n, err2, err1)
     }
 }
 
@@ -59,17 +59,17 @@ export function test_gzip_reader_read_after_close(mutable t: &testing::T) {
     let buf: [byte; 1] = ([byte; 1])::zero()
     let (mutable n, mutable err) = gz.read(buf[..])
     if n != 1 or err != nil {
-        t.common.fatalf("first Read = %v, %v; want 1, nil", n, err)
+        t.fatalf("first Read = %v, %v; want 1, nil", n, err)
     }
     {
         let err = gz.close()
         if err != nil {
-            t.common.fatalf("gz Close error: %v", err)
+            t.fatalf("gz Close error: %v", err)
         }
     }
     (n, err) = gz.read(buf[..])
     if n != 0 or err != fs::err_closed {
-        t.common.fatalf("Read after close = %v, %v; want 0, fs.ErrClosed", n, err)
+        t.fatalf("Read after close = %v, %v; want 0, fs.ErrClosed", n, err)
     }
 }
 
@@ -89,7 +89,7 @@ export function test_authority_addr(mutable t: &testing::T) {
     for tt in tests {
         let got = authority_addr(tt.scheme, tt.authority)
         if got != tt.want {
-            t.common.errorf("authorityAddr(%q, %q) = %q; want %q", tt.scheme, tt.authority, got, tt.want)
+            t.errorf("authorityAddr(%q, %q) = %q; want %q", tt.scheme, tt.authority, got, tt.want)
         }
     }
 }
@@ -102,7 +102,7 @@ export function test_authority_addr(mutable t: &testing::T) {
 export function test_transport_uses_get_body_when_present(mutable t: &testing::T) {
     let mutable calls = 0
     let some_body = function() -> io::ReadCloser {
-        return struct { export read_closer: io::ReadCloser } { read_closer: io::nop_closer(bytes::new_reader(nil)) }
+        return Anon_transport_internal_test_0 { read_closer: io::nop_closer(bytes::new_reader(nil)) }
     }
     let req = &ClientRequest { body: some_body(), get_body: function() -> (io::ReadCloser, Error) {
         calls += 1
@@ -110,25 +110,25 @@ export function test_transport_uses_get_body_when_present(mutable t: &testing::T
     } }
     let (req2, err) = should_retry_request(req, err_client_conn_unusable_inner)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if calls != 1 {
-        t.common.errorf("Calls = %d; want 1", calls)
+        t.errorf("Calls = %d; want 1", calls)
     }
     if req2 == req {
-        t.common.error("req2 changed")
+        t.error("req2 changed")
     }
     if req2 == nil {
-        t.common.fatal("req2 is nil")
+        t.fatal("req2 is nil")
     }
     if req2.body == nil {
-        t.common.fatal("req2.Body is nil")
+        t.fatal("req2.Body is nil")
     }
     if req2.get_body == nil {
-        t.common.fatal("req2.GetBody is nil")
+        t.fatal("req2.GetBody is nil")
     }
     if req2.body == req.body {
-        t.common.error("req2.Body unchanged")
+        t.error("req2.Body unchanged")
     }
 }
 
@@ -145,7 +145,19 @@ export function test_client_conn_too_idle(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = tt.cc().too_idle_locked()
         if got != tt.want {
-            t.common.errorf("%d. got %v; want %v", i, got, tt.want)
+            t.errorf("%d. got %v; want %v", i, got, tt.want)
         }
     }
+}
+
+struct Anon_transport_internal_test_0 {
+    export read_closer: io::ReadCloser,
+}
+
+export function (self_recv: Anon_transport_internal_test_0).close() -> Error {
+    return self_recv.read_closer.close()
+}
+
+export function (self_recv: Anon_transport_internal_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.read_closer.read(p)
 }

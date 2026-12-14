@@ -7,7 +7,9 @@
 module os
 
 import internal.filepathlite
+import unsafe as _
 
+//go:linkname check_path_escapes os.checkPathEscapes
 function check_path_escapes(mutable r: &Root, name: string) -> Error {
     if r.root.closed.load() {
         return err_closed
@@ -18,6 +20,7 @@ function check_path_escapes(mutable r: &Root, name: string) -> Error {
     return nil
 }
 
+//go:linkname check_path_escapes_lstat os.checkPathEscapesLstat
 function check_path_escapes_lstat(r: &Root, name: string) -> Error {
     return check_path_escapes(r, name)
 }

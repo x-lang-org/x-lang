@@ -15,10 +15,10 @@ export function test_comment(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (pkgs, err) = parser::parse_dir(fset, "testdata/pkgdoc", nil, parser::PARSE_COMMENTS)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if pkgs["pkgdoc"] == nil {
-        t.common.fatal("missing package pkgdoc")
+        t.fatal("missing package pkgdoc")
     }
     let mutable pkg = new(pkgs["pkgdoc"], "testdata/pkgdoc", 0)
     let input = "[T] and [U] are types, and [T.M] is a method, but [V] is a broken link. [rand.Int] and [crand.Reader] are things. [G.X] is a field, [G.M1] and [G.M2] are generic methods. [I.F] is an interface method and [I.V] is a broken link.\n"
@@ -32,25 +32,25 @@ export function test_comment(mutable t: &testing::T) {
     {
         let b = pkg.html(input)
         if b as string != want_html {
-            t.common.errorf("%s", diff::diff("pkg.HTML", b, "want", want_html as [byte]))
+            t.errorf("%s", diff::diff("pkg.HTML", b, "want", want_html as [byte]))
         }
     }
     {
         let b = pkg.markdown(input)
         if b as string != want_markdown {
-            t.common.errorf("%s", diff::diff("pkg.Markdown", b, "want", want_markdown as [byte]))
+            t.errorf("%s", diff::diff("pkg.Markdown", b, "want", want_markdown as [byte]))
         }
     }
     {
         let b = pkg.text(input)
         if b as string != want_text {
-            t.common.errorf("%s", diff::diff("pkg.Text", b, "want", want_text as [byte]))
+            t.errorf("%s", diff::diff("pkg.Text", b, "want", want_text as [byte]))
         }
     }
     {
         let b = pkg.synopsis(input)
         if b != want_synopsis {
-            t.common.errorf("%s", diff::diff("pkg.Synopsis", b as [byte], "want", want_text as [byte]))
+            t.errorf("%s", diff::diff("pkg.Synopsis", b as [byte], "want", want_text as [byte]))
         }
     }
     let mutable buf = bytes::Buffer {}
@@ -59,7 +59,7 @@ export function test_comment(mutable t: &testing::T) {
     {
         let b = buf.bytes()
         if b as string != want_old_html {
-            t.common.errorf("%s", diff::diff("ToHTML", b, "want", want_old_html as [byte]))
+            t.errorf("%s", diff::diff("ToHTML", b, "want", want_old_html as [byte]))
         }
     }
     buf.reset()
@@ -67,13 +67,13 @@ export function test_comment(mutable t: &testing::T) {
     {
         let b = buf.bytes()
         if b as string != want_old_text {
-            t.common.errorf("%s", diff::diff("ToText", b, "want", want_old_text as [byte]))
+            t.errorf("%s", diff::diff("ToText", b, "want", want_old_text as [byte]))
         }
     }
     {
         let b = synopsis(input)
         if b != want_old_synopsis {
-            t.common.errorf("%s", diff::diff("Synopsis", b as [byte], "want", want_old_text as [byte]))
+            t.errorf("%s", diff::diff("Synopsis", b as [byte], "want", want_old_text as [byte]))
         }
     }
 }

@@ -5,6 +5,7 @@
 //go:build !faketime
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 #include "time_windows.h"
 

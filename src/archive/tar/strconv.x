@@ -190,7 +190,7 @@ function parse_pax_time(s: string) -> (time::Time, Error) {
     if sn.length() == 0 {
         return (time::unix(secs, 0), nil)
     }
-    let mutable nano_digits: [byte; 9] = ['0', '0', '0', '0', '0', '0', '0', '0', '0']
+    let mutable nano_digits = ([byte; MAX_NANO_SECOND_DIGITS]) { '0', '0', '0', '0', '0', '0', '0', '0', '0' }
     for i in 0..<sn.length() {
         {
             let c = sn[i]

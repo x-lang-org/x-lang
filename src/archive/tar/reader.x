@@ -682,7 +682,7 @@ export function (mutable fr: &RegFileReader).read(mutable b: [byte]) -> (integer
 }
 
 export function (fr: &RegFileReader).write_to(w: io::Writer) -> (int64, Error) {
-    return io::copy(w, struct { export reader: io::Reader } { reader: fr })
+    return io::copy(w, Anon_reader_0 { reader: fr })
 }
 
 // RegFileReader.logical_remaining implements fileState.logicalRemaining.
@@ -761,7 +761,7 @@ export function (mutable sr: &SparseFileReader).write_to(w: io::Writer) -> (int6
         }
     }
     if not ok {
-        return io::copy(w, struct { export reader: io::Reader } { reader: sr })
+        return io::copy(w, Anon_reader_1 { reader: sr })
     }
     let mutable write_last_byte: boolean = false
     let pos0 = sr.pos
@@ -878,4 +878,20 @@ function discard(r: io::Reader, n: int64) -> Error {
         err = io::err_unexpected_eof
     }
     return err
+}
+
+struct Anon_reader_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_reader_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_reader_1 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_reader_1).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

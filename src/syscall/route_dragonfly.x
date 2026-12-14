@@ -54,7 +54,7 @@ export struct InterfaceMulticastAddrMessage {
 }
 
 function (m: &InterfaceMulticastAddrMessage).sockaddr() -> ([Sockaddr], Error) {
-    let mutable sas: [Sockaddr; 11] = ([Sockaddr; 11])::zero()
+    let mutable sas: [Sockaddr; RTAX_MAX] = ([Sockaddr; 11])::zero()
     let mutable b = m.data[..]
     {
         let mutable i = 0 as uint

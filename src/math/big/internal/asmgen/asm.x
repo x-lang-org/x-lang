@@ -417,10 +417,10 @@ export function (mutable a: &Asm).add(src1: Reg, src2: Reg, dst: Reg, mutable ca
         a.arch.adds != "" and (carry == SET_CARRY or carry == SMASH_CARRY) => {
             a.op3(a.arch.adds, src1, src2, dst)
         }
-        a.arch.adc != "" and (carry == USE_CARRY or carry == USE_CARRY | SMASH_CARRY) => {
+        a.arch.adc != "" and (carry == USE_CARRY or carry == (USE_CARRY | SMASH_CARRY)) => {
             a.op3(a.arch.adc, src1, src2, dst)
         }
-        a.arch.adcs != "" and (carry == USE_CARRY | SET_CARRY or carry == USE_CARRY | SMASH_CARRY) => {
+        a.arch.adcs != "" and (carry == (USE_CARRY | SET_CARRY) or carry == (USE_CARRY | SMASH_CARRY)) => {
             a.op3(a.arch.adcs, src1, src2, dst)
         }
         a.arch.lea != "" and (carry == KEEP_CARRY or carry == SMASH_CARRY) => {
@@ -449,7 +449,7 @@ export function (mutable a: &Asm).add(src1: Reg, src2: Reg, dst: Reg, mutable ca
                 a.fatalf("cannot simulate sub carry without regTmp")
             }
             when carry is {
-                USE_CARRY | USE_CARRY | SMASH_CARRY => {
+                USE_CARRY | (USE_CARRY | SMASH_CARRY) => {
                     if a.is_zero(src1) {
                         a.add(cr, src2, dst, KEEP_CARRY)
                         a.eol("ADC $0, %s, %s", src2, dst)
@@ -486,7 +486,7 @@ export function (mutable a: &Asm).add(src1: Reg, src2: Reg, dst: Reg, mutable ca
                     a.sltu(old, dst, cr)
                     a.eol("...")
                 }
-                USE_CARRY | SET_CARRY => {
+                (USE_CARRY | SET_CARRY) => {
                     if a.is_zero(src1) {
                         a.add(cr, src2, dst, KEEP_CARRY)
                         a.eol("ADCS $0, %s, %s (cr=%s)", src2, dst, cr)
@@ -543,10 +543,10 @@ export function (mutable a: &Asm).sub(mutable src1: Reg, src2: Reg, dst: Reg, ca
         a.arch.subs != "" and (carry == SET_CARRY or carry == SMASH_CARRY) => {
             a.op3(a.arch.subs, src1, src2, dst)
         }
-        a.arch.sbc != "" and (carry == USE_CARRY or carry == USE_CARRY | SMASH_CARRY) => {
+        a.arch.sbc != "" and (carry == USE_CARRY or carry == (USE_CARRY | SMASH_CARRY)) => {
             a.op3(a.arch.sbc, src1, src2, dst)
         }
-        a.arch.sbcs != "" and (carry == USE_CARRY | SET_CARRY or carry == USE_CARRY | SMASH_CARRY) => {
+        a.arch.sbcs != "" and (carry == (USE_CARRY | SET_CARRY) or carry == (USE_CARRY | SMASH_CARRY)) => {
             a.op3(a.arch.sbcs, src1, src2, dst)
         }
         strings::has_prefix(src1.name, "$") and (carry == KEEP_CARRY or carry == SMASH_CARRY) => {
@@ -567,7 +567,7 @@ export function (mutable a: &Asm).sub(mutable src1: Reg, src2: Reg, dst: Reg, ca
                 a.fatalf("cannot simulate carry without regTmp")
             }
             when carry is {
-                USE_CARRY | USE_CARRY | SMASH_CARRY => {
+                USE_CARRY | (USE_CARRY | SMASH_CARRY) => {
                     if a.is_zero(src1) {
                         a.sub(cr, src2, dst, KEEP_CARRY)
                         a.eol("SBC $0, %s, %s", src2, dst)
@@ -588,7 +588,7 @@ export function (mutable a: &Asm).sub(mutable src1: Reg, src2: Reg, dst: Reg, ca
                     a.sub(src1, src2, dst, KEEP_CARRY)
                     a.eol("...")
                 }
-                USE_CARRY | SET_CARRY => {
+                (USE_CARRY | SET_CARRY) => {
                     if a.is_zero(src1) {
                         if src2 == dst {
                             a.sltu(cr, src2, tmp)

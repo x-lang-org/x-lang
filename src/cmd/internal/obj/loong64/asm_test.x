@@ -20,24 +20,24 @@ const GEN_BUF_SIZE = 1024 * 1024 * 32
 // branch, in order to ensure that it assembles successfully.
 export function test_large_branch(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping test in short mode")
+        t.skip("Skipping test in short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(GEN_BUF_SIZE))
     gen_large_branch(buf)
     let tmpfile = filepath::join(dir, "x.s")
     {
         let err = os::write_file(tmpfile, buf.bytes(), 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v", err)
+            t.fatalf("Failed to write file: %v", err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=loong64", "GOOS=linux"])
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Build failed: %v, output: %s", err, out)
+        t.errorf("Build failed: %v, output: %s", err, out)
     }
 }
 
@@ -82,7 +82,7 @@ function gen_large_branch(buf: &bytes::Buffer) {
 // code can be aligned to the alignment value.
 export function test_pcalign(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tmpfile = filepath::join(dir, "testpcalign.s")
     let tmpout = filepath::join(dir, "testpcalign.o")
     let code1 = "TEXT ·foo(SB),$0-0\nMOVW $0, R0\nPCALIGN $8\nADDV $8, R0\nRET\n" as [byte]
@@ -96,35 +96,35 @@ export function test_pcalign(mutable t: &testing::T) {
         {
             let err = os::write_file(tmpfile, test.source, 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-S", "-o", tmpout, tmpfile)
         cmd.env = os::environ().appending_all(["GOARCH=loong64", "GOOS=linux"])
         let (out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("The %s build failed: %v, output: %s", test.name, err, out)
+            t.errorf("The %s build failed: %v, output: %s", test.name, err, out)
             continue
         }
         let mutable matched: boolean = false
         (matched, err) = regexp::match_string(test.want, out as string)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not matched {
-            t.common.errorf("The %s testing failed!\ninput: %s\noutput: %s\n", test.name, test.source, out)
+            t.errorf("The %s testing failed!\ninput: %s\noutput: %s\n", test.name, test.source, out)
         }
     }
 }
 
 export function test_no_ret(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tmpfile = filepath::join(dir, "testnoret.s")
     let tmpout = filepath::join(dir, "testnoret.o")
     {
         let err = os::write_file(tmpfile, "TEXT ·foo(SB),$0-0\nNOP\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", tmpout, tmpfile)
@@ -132,31 +132,31 @@ export function test_no_ret(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("%v\n%s", err, out)
+            t.errorf("%v\n%s", err, out)
         }
     }
 }
 
 export function test_large_call(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping test in short mode")
+        t.skip("Skipping test in short mode")
     }
     if runtime::GOARCH != "loong64" {
-        t.common.skip("Require loong64 to run")
+        t.skip("Require loong64 to run")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), "module largecall" as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let main = "package main\n\nfunc main() {\n        a()\n}\n\nfunc a()\n"
     {
         let err = os::write_file(filepath::join(dir, "largecall.go"), main as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("failed to write main: %v\n", err)
+            t.fatalf("failed to write main: %v\n", err)
         }
     }
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(7000000))
@@ -164,14 +164,14 @@ export function test_large_call(mutable t: &testing::T) {
     {
         let err = os::write_file(filepath::join(dir, "largecall.s"), buf.bytes(), 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build")
     cmd.dir = dir
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Build failed: %v, output: %s", err, out)
+        t.errorf("Build failed: %v, output: %s", err, out)
     }
 }
 

@@ -7,6 +7,7 @@ module cgo
 
 import sync
 import sync.atomic
+import unsafe as _
 
 // Handle provides a way to pass values that contain Go pointers
 // (pointers to memory allocated by Go) between Go and C without
@@ -87,6 +88,7 @@ import sync.atomic
 // }
 export type Handle = uintptr
 
+//go:linkname new_handle runtime/cgo.NewHandle
 // new_handle returns a handle for a given value.
 // The handle is valid until the program calls Delete on it. The handle
 // uses resources, and this package assumes that C code may hold on to
@@ -126,4 +128,5 @@ export function (h: Handle).delete() {
 
 let mutable handles = sync::Map {}
 
-let mutable handle_idx = atomic::Uintptr {}
+//go:linkname handle_idx runtime/cgo.handleIdx
+let mutable handle_idx: atomic::Uintptr

@@ -22,7 +22,7 @@ import "golang.org/x/tools/internal/astutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "slog",
@@ -150,15 +150,15 @@ function short_name(mutable fn: &types::Func) -> string {
             {
                 let (_, mutable named) = typesinternal::receiver_named(recv)
                 if named != nil {
-                    r = named.obj().object.name()
+                    r = named.obj().name()
                 } else {
-                    r = recv.object.type().string()
+                    r = recv.type().string()
                 }
             }
             r += "."
         }
     }
-    return fmt::sprintf("%s.%s%s", fn.pkg().name(), r, fn.object.name())
+    return fmt::sprintf("%s.%s%s", fn.pkg().name(), r, fn.name())
 }
 
 // If fn is a slog function that has a ...any parameter for key-value pairs,
@@ -180,10 +180,10 @@ function kv_func_skip_args(mutable fn: &types::Func) -> (integer, boolean) {
             if named == nil {
                 return (0, false)
             }
-            recv_name = named.obj().object.name()
+            recv_name = named.obj().name()
         }
     }
-    let (skip, ok) = kv_funcs[recv_name][fn.object.name()]
+    let (skip, ok) = kv_funcs[recv_name][fn.name()]
     return (skip, ok)
 }
 

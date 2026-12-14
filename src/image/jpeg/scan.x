@@ -72,7 +72,7 @@ function (mutable d: &Decoder).process_sos(n: integer) -> Error {
     if n != 4 + 2 * n_comp {
         return "SOS length inconsistent with number of components" as FormatError
     }
-    let mutable scan: [struct { comp_index: uint8, td: uint8, ta: uint8 }; 4] = ([struct { comp_index: byte, td: byte, ta: byte }; 4])::zero()
+    let mutable scan: [struct { comp_index: uint8, td: uint8, ta: uint8 }; MAX_COMPONENTS] = ([struct { comp_index: byte, td: byte, ta: byte }; 4])::zero()
     let mutable total_hv = 0
     {
         let mutable i = 0
@@ -158,7 +158,7 @@ function (mutable d: &Decoder).process_sos(n: integer) -> Error {
     let mutable mcu = 0
     let mutable expected_rst = RST0_MARKER as uint8
     let mutable b: Block = Block::zero()
-    let mutable dc: [int32; 4] = ([int32; 4])::zero()
+    let mutable dc: [int32; MAX_COMPONENTS] = ([int32; 4])::zero()
     let mutable bx: integer = 0
     let mutable by: integer = 0
     let mutable block_count: integer = 0
@@ -298,7 +298,7 @@ function (mutable d: &Decoder).process_sos(n: integer) -> Error {
                             expected_rst = RST0_MARKER
                         }
                         d.bits = Bits {}
-                        dc = ([int32; 4])::zero()
+                        dc = ([int32; MAX_COMPONENTS])::zero()
                         d.eob_run = 0
                     }
                     mx += 1

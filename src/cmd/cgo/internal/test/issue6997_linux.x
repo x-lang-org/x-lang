@@ -16,7 +16,7 @@ import time
 function test6997(mutable t: &testing::T) {
     let mutable r = c::start_thread()
     if r != 0 {
-        t.common.error("pthread_create failed")
+        t.error("pthread_create failed")
     }
     let c = Channel<c::Int>::new()
     concurrently { function() {
@@ -26,11 +26,11 @@ function test6997(mutable t: &testing::T) {
     wait race {
         r = c.receive() => {
             if r == 0 {
-                t.common.error("pthread finished but wasn't canceled??")
+                t.error("pthread finished but wasn't canceled??")
             }
         }
         time::after(30 * time::SECOND).receive() => {
-            t.common.error("hung in pthread_cancel/pthread_join")
+            t.error("hung in pthread_cancel/pthread_join")
         }
     }
 }

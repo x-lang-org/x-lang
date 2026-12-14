@@ -49,14 +49,14 @@ export function test_hosting_ourselves(mutable t: &testing::T) {
         let expected = "text/plain; charset=utf-8"
         let got = replay.header().get("Content-Type")
         if got != expected {
-            t.common.errorf("got a Content-Type of %q; expected %q", got, expected)
+            t.errorf("got a Content-Type of %q; expected %q", got, expected)
         }
     }
     {
         let expected = "X-Test-Value"
         let got = replay.header().get("X-Test-Header")
         if got != expected {
-            t.common.errorf("got a X-Test-Header of %q; expected %q", got, expected)
+            t.errorf("got a X-Test-Header of %q; expected %q", got, expected)
         }
     }
 }
@@ -123,7 +123,7 @@ export function test_kill_child_after_copy_error(mutable t: &testing::T) {
     let rw = &CustomWriterRecorder { w: &LimitWriter { w: &out, n: WRITE_LEN }, response_recorder: rec }
     h.serve_http(rw, req)
     if out.len() != WRITE_LEN or out.bytes()[0] != 'a' {
-        t.common.errorf("unexpected output: %q", out.bytes())
+        t.errorf("unexpected output: %q", out.bytes())
     }
 }
 
@@ -138,7 +138,7 @@ export function test_child_only_headers(mutable t: &testing::T) {
         let expected = "X-Test-Value"
         let got = replay.header().get("X-Test-Header")
         if got != expected {
-            t.common.errorf("got a X-Test-Header of %q; expected %q", got, expected)
+            t.errorf("got a X-Test-Header of %q; expected %q", got, expected)
         }
     }
 }
@@ -165,7 +165,7 @@ export function test_child_content_type(mutable t: &testing::T) {
             {
                 let got = replay.header().get("Content-Type")
                 if got != tt.want_ct {
-                    t.common.errorf("got a Content-Type of %q; expected it to start with %q", got, tt.want_ct)
+                    t.errorf("got a Content-Type of %q; expected it to start with %q", got, tt.want_ct)
                 }
             }
         })
@@ -190,6 +190,6 @@ function want500_test(mutable t: &testing::T, path: string) {
     let expected_map = { "_body": "" }
     let replay = run_cgi_test(t, h, "GET " + path + " HTTP/1.0\nHost: example.com\n\n", expected_map)
     if replay.code != 500 {
-        t.common.errorf("Got code %d; want 500", replay.code)
+        t.errorf("Got code %d; want 500", replay.code)
     }
 }

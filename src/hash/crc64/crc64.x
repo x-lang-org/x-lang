@@ -25,9 +25,9 @@ export const ECMA = 0xC96C5795D7870F42
 // Table is a 256-word table representing the polynomial for efficient processing.
 export type Table = [uint64; 256]
 
-let mutable slicing8_table_iso: &[Table; 8] = nil
+let mutable slicing8_table_iso: &[Table; 8]
 
-let mutable slicing8_table_ecma: &[Table; 8] = nil
+let mutable slicing8_table_ecma: &[Table; 8]
 
 let build_slicing8_tables_once = sync::once_func(build_slicing8_tables)
 

@@ -18,20 +18,20 @@ struct NssHostTest {
 }
 
 function nss_str(mutable t: &testing::T, s: string) -> &NssConf {
-    let (mutable f, err) = os::create_temp(t.common.temp_dir(), "nss")
+    let (mutable f, err) = os::create_temp(t.temp_dir(), "nss")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = f.write_string(s)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     return parse_nss_conf_file(f.name())
@@ -42,10 +42,10 @@ let default_resolv_conf = &DnsConfig { servers: default_ns, ndots: 1, timeout: 5
 
 export function test_conf_host_lookup_order(mutable t: &testing::T) {
     if NET_GO_BUILD_TAG {
-        t.common.skip("skipping test because net package built with netgo tag")
+        t.skip("skipping test because net package built with netgo tag")
     }
     if not CGO_AVAILABLE {
-        t.common.skip("skipping test because cgo resolver not available")
+        t.skip("skipping test because cgo resolver not available")
     }
     let tests: [struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] }] = [struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "force",
@@ -256,12 +256,12 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
     defer set_system_nss(get_system_nss(), 0)
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     for tt in tests {
         if not conf.force_update_conf(tt.resolv, distant_future) {
-            t.common.errorf("%s: failed to change resolv config", tt.name)
+            t.errorf("%s: failed to change resolv config", tt.name)
         }
         for ht in tt.host_tests {
             get_hostname = function() -> (string, Error) {
@@ -270,7 +270,7 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
             set_system_nss(tt.nss, time::HOUR)
             let (got_order, _) = tt.c.host_lookup_order(tt.resolver, ht.host)
             if got_order != ht.want {
-                t.common.errorf("%s: hostLookupOrder(%q) = %v; want %v", tt.name, ht.host, got_order, ht.want)
+                t.errorf("%s: hostLookupOrder(%q) = %v; want %v", tt.name, ht.host, got_order, ht.want)
             }
         }
     }
@@ -278,30 +278,30 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
 
 export function test_addr_lookup_order(mutable t: &testing::T) {
     if NET_GO_BUILD_TAG {
-        t.common.skip("skipping test because net package built with netgo tag")
+        t.skip("skipping test because net package built with netgo tag")
     }
     if not CGO_AVAILABLE {
-        t.common.skip("skipping test because cgo resolver not available")
+        t.skip("skipping test because cgo resolver not available")
     }
     defer set_system_nss(get_system_nss(), 0)
     let (mutable c, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.teardown()
     if not c.force_update_conf(default_resolv_conf, time::now().add(time::HOUR)) {
-        t.common.fatal("failed to change resolv config")
+        t.fatal("failed to change resolv config")
     }
     set_system_nss(nss_str(t, "hosts: files myhostname dns"), time::HOUR)
     let mutable cnf = &Conf {}
     let (mutable order, _) = cnf.addr_lookup_order(nil, "192.0.2.1")
     if order != HOST_LOOKUP_CGO {
-        t.common.errorf("addrLookupOrder returned: %v, want cgo", order)
+        t.errorf("addrLookupOrder returned: %v, want cgo", order)
     }
     set_system_nss(nss_str(t, "hosts: files mdns4 dns"), time::HOUR)
     (order, _) = cnf.addr_lookup_order(nil, "192.0.2.1")
     if order != HOST_LOOKUP_CGO {
-        t.common.errorf("addrLookupOrder returned: %v, want cgo", order)
+        t.errorf("addrLookupOrder returned: %v, want cgo", order)
     }
 }
 

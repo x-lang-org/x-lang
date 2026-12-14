@@ -47,7 +47,7 @@ const F_MODE = F_ELEMENT | F_ATTR | F_CDATA | F_CHAR_DATA | F_INNER_XML | F_COMM
 
 const XML_NAME = "XMLName"
 
-let mutable tinfo_map = sync::Map {}
+let mutable tinfo_map: sync::Map
 
 let name_type = reflect::type_for<Name>()
 
@@ -167,7 +167,7 @@ function struct_field_info(typ: reflect::Type, f: &reflect::StructField) -> (&Fi
                 0 => {
                     finfo.flags |= F_ELEMENT
                 }
-                F_ATTR | F_CDATA | F_CHAR_DATA | F_INNER_XML | F_COMMENT | F_ANY | F_ANY | F_ATTR => {
+                F_ATTR | F_CDATA | F_CHAR_DATA | F_INNER_XML | F_COMMENT | F_ANY | (F_ANY | F_ATTR) => {
                     if f.name == XML_NAME or (tag != "" and mode != F_ATTR) {
                         valid = false
                     }

@@ -109,10 +109,10 @@ function (mutable e: &Escape).assign_list(dsts: [ir::Node], srcs: [ir::Node], wh
 function (e: &Escape).reassigned(ks: [Hole], where: ir::Node) {
     {
         let (mutable as, ok) = try_as<&ir::AssignStmt>(where)
-        if ok and as.mini_stmt.mini_node.op() == ir::OAS and as.y == nil {
+        if ok and as.op() == ir::OAS and as.y == nil {
             {
                 let (mutable dst, ok) = try_as<&ir::Name>(as.x)
-                if ok and dst.mini_expr.mini_node.op() == ir::ONAME and dst.defn == nil {
+                if ok and dst.op() == ir::ONAME and dst.defn == nil {
                     return
                 }
             }

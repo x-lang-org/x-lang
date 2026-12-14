@@ -6,3 +6,7 @@
 module syscall
 
 import unsafe as _
+
+//go:linkname unlinkat syscall.unlinkat
+//go:linkname openat syscall.openat
+//go:linkname fstatat syscall.fstatat

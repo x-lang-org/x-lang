@@ -11,6 +11,7 @@ import internal.syscall.unix
 import io
 import sync.atomic
 import syscall
+import unsafe as _
 
 // FD is a file descriptor. The net and os packages use this type as a
 // field of a larger type representing a network connection or OS file.
@@ -727,9 +728,11 @@ export function (mutable fd: &FD).fstat(s: &syscall::Stat_t) -> Error {
     })
 }
 
+//go:linkname dup_cloexec_unsupported internal/poll.dupCloexecUnsupported
 // dup_cloexec_unsupported indicates whether F_DUPFD_CLOEXEC is supported by the kernel.
-let mutable dup_cloexec_unsupported = atomic::Bool {}
+let mutable dup_cloexec_unsupported: atomic::Bool
 
+//go:linkname dup_close_on_exec internal/poll.DupCloseOnExec
 // dup_close_on_exec dups fd and marks it close-on-exec.
 export function dup_close_on_exec(fd: integer) -> (integer, string, Error) {
     if syscall::F_DUPFD_CLOEXEC != 0 and not dup_cloexec_unsupported.load() {
@@ -834,6 +837,7 @@ export function (mutable fd: &FD).raw_write(f: (uintptr) -> boolean) -> Error {
     }
 }
 
+//go:linkname ignoring_eintrio internal/poll.ignoringEINTRIO
 // ignoring_eintrio is like ignoringEINTR, but just for IO calls.
 function ignoring_eintrio(fn: (integer, [byte]) -> (integer, Error), fd: integer, p: [byte]) -> (integer, Error) {
     loop {

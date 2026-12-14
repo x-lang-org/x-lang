@@ -13,7 +13,7 @@ function test_tls(mutable t: &testing::T) {
     {
         let skip = c::check_tls()
         if skip != nil {
-            t.common.skipf("%s", c::go_string(skip))
+            t.skipf("%s", c::go_string(skip))
         }
     }
     runtime::lock_os_thread()
@@ -21,7 +21,7 @@ function test_tls(mutable t: &testing::T) {
     {
         let val = c::get_tls()
         if val != 0 {
-            t.common.fatalf("at start, C.getTLS() = %#x, want 0", val)
+            t.fatalf("at start, C.getTLS() = %#x, want 0", val)
         }
     }
     const KEY_VAL = 0x1234
@@ -29,7 +29,7 @@ function test_tls(mutable t: &testing::T) {
     {
         let val = c::get_tls()
         if val != KEY_VAL {
-            t.common.fatalf("at end, C.getTLS() = %#x, want %#x", val, KEY_VAL)
+            t.fatalf("at end, C.getTLS() = %#x, want %#x", val, KEY_VAL)
         }
     }
 }

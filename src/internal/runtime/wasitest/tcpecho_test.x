@@ -14,14 +14,16 @@ import os
 import os.exec
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_tcp_echo internal/runtime/wasitest.TestTCPEcho
 export function test_tcp_echo(mutable t: &testing::T) {
     if target != "wasip1/wasm" {
-        t.common.skip()
+        t.skip()
     }
     testenv::must_have_go_run(t)
     if os::getenv("GOWASIENABLERACYTEST") != "1" {
-        t.common.skip("skipping WASI test with unavoidable race condition")
+        t.skip("skipping WASI test with unavoidable race condition")
     }
     let mutable host: string = ""
     let mutable port = rand::intn(10000) + 40000
@@ -48,7 +50,7 @@ export function test_tcp_echo(mutable t: &testing::T) {
             sub_process.env = sub_process.env.appending("GOWASIRUNTIMEARGS=--tcplisten=" + host)
         }
         _ => {
-            t.common.skip("WASI runtime does not support sockets")
+            t.skip("WASI runtime does not support sockets")
         }
     }
     let mutable b = bytes::Buffer {}
@@ -57,8 +59,8 @@ export function test_tcp_echo(mutable t: &testing::T) {
     {
         let err = sub_process.start()
         if err != nil {
-            t.common.log(b.string())
-            t.common.fatal(err)
+            t.log(b.string())
+            t.fatal(err)
         }
     }
     defer sub_process.process.kill()
@@ -76,17 +78,17 @@ export function test_tcp_echo(mutable t: &testing::T) {
     {
         let (_, err) = conn.write(payload)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let buf: [byte; 256] = ([byte; 256])::zero()
     let (n, err) = conn.read(buf[..])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if buf[..<n] as string != payload as string {
-        t.common.error("unexpected payload")
-        t.common.logf("expect: %d bytes (%v)", payload.length(), payload)
-        t.common.logf("actual: %d bytes (%v)", n, buf[..<n])
+        t.error("unexpected payload")
+        t.logf("expect: %d bytes (%v)", payload.length(), payload)
+        t.logf("actual: %d bytes (%v)", n, buf[..<n])
     }
 }

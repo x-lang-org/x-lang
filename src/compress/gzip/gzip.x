@@ -137,7 +137,7 @@ export function (mutable z: &Writer).write(p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     if not z.wrote_header {
         z.wrote_header = true
-        z.buf = [GZIP_ID1, GZIP_ID2, GZIP_DEFLATE, 0, 0, 0, 0, 0, 0, 0]
+        z.buf = ([byte; 10]) { GZIP_ID1, GZIP_ID2, GZIP_DEFLATE, 0, 0, 0, 0, 0, 0, 0 }
         if z.header.extra != nil {
             z.buf[3] |= 0x04
         }

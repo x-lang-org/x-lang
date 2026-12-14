@@ -92,19 +92,19 @@ export struct SidIdentifierAuthority {
     export value: [byte; 6],
 }
 
-export let security_null_sid_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 0] }
+export let security_null_sid_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 0 } }
 
-export let security_world_sid_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 1] }
+export let security_world_sid_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 1 } }
 
-export let security_local_sid_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 2] }
+export let security_local_sid_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 2 } }
 
-export let security_creator_sid_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 3] }
+export let security_creator_sid_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 3 } }
 
-export let security_non_unique_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 4] }
+export let security_non_unique_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 4 } }
 
-export let security_nt_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 5] }
+export let security_nt_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 5 } }
 
-export let security_mandatory_label_authority = SidIdentifierAuthority { value: [0, 0, 0, 0, 0, 16] }
+export let security_mandatory_label_authority = SidIdentifierAuthority { value: ([byte; 6]) { 0, 0, 0, 0, 0, 16 } }
 
 export const SECURITY_NULL_RID = 0
 
@@ -782,7 +782,7 @@ export struct Tokengroups {
 
 // Tokengroups.all_groups returns a slice that can be used to iterate over the groups in g.
 export function (mutable g: &Tokengroups).all_groups() -> [SIDAndAttributes] {
-    return ((&g.groups[0]) as unsafe::Pointer as &[SIDAndAttributes; 268435455])[..<g.group_count].clip()
+    return ((&g.groups[0]) as unsafe::Pointer as &[SIDAndAttributes; (1 << 28) - 1])[..<g.group_count].clip()
 }
 
 export struct Tokenprivileges {
@@ -792,7 +792,7 @@ export struct Tokenprivileges {
 
 // Tokenprivileges.all_privileges returns a slice that can be used to iterate over the privileges in p.
 export function (mutable p: &Tokenprivileges).all_privileges() -> [LUIDAndAttributes] {
-    return ((&p.privileges[0]) as unsafe::Pointer as &[LUIDAndAttributes; 134217727])[..<p.privilege_count].clip()
+    return ((&p.privileges[0]) as unsafe::Pointer as &[LUIDAndAttributes; (1 << 27) - 1])[..<p.privilege_count].clip()
 }
 
 export struct Tokenmandatorylabel {
@@ -1724,6 +1724,6 @@ export function acl_from_entries(mutable explicit_entries: [EXPLICIT_ACCESS], me
     }
     defer local_free(win_heap_acl as unsafe::Pointer as Handle)
     let mutable acl_bytes = ([byte])::with_length(win_heap_acl.acl_size)
-    acl_bytes.copy_from((win_heap_acl as unsafe::Pointer as &[byte; 2147483647])[..<acl_bytes.length()].clip())
+    acl_bytes.copy_from((win_heap_acl as unsafe::Pointer as &[byte; (1 << 31) - 1])[..<acl_bytes.length()].clip())
     return ((&acl_bytes[0]) as unsafe::Pointer as &ACL, nil)
 }

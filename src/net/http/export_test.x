@@ -22,9 +22,9 @@ export let new_logging_conn = new_logging_conn_inner
 
 export let export_referer_for_url = referer_for_url
 
-export let export_server_new_conn = &Server::new_conn
+export let export_server_new_conn = (&Server)::new_conn
 
-export let export_close_write_and_wait = &Conn::close_write_and_wait
+export let export_close_write_and_wait = (&Conn)::close_write_and_wait
 
 export let export_err_request_canceled = err_request_canceled
 
@@ -98,7 +98,7 @@ export function set_test_hook_server_serve(fn: (&Server, net::Listener) -> unit)
 
 export function set_test_hook_proxy_connect_timeout(mutable t: &testing::T, f: (context::Context, time::Duration) -> (context::Context, context::CancelFunc)) {
     let orig = test_hook_proxy_connect_timeout
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         test_hook_proxy_connect_timeout = orig
     })
     test_hook_proxy_connect_timeout = f
@@ -254,7 +254,7 @@ export function (mutable s: &Server).export_all_conns_by_state() -> {ConnState: 
 }
 
 export function (mutable r: &Request).with_t(t: &testing::T) -> &Request {
-    return r.with_context(context::with_value(r.context(), TLogKey {}, t.common.logf))
+    return r.with_context(context::with_value(r.context(), TLogKey {}, t.logf))
 }
 
 export function (mutable r: &Request).export_is_replayable() -> boolean {
@@ -296,7 +296,7 @@ function init() {
 // CloseWrite on a connection and fully closing the connection.
 export function set_rst_avoidance_delay(mutable t: &testing::T, d: time::Duration) {
     let prev_delay = rst_avoidance_delay
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         rst_avoidance_delay = prev_delay
     })
     rst_avoidance_delay = d

@@ -9,5 +9,5 @@ module cgotest
 import testing
 
 function test42018(mutable t: &testing::T) {
-    t.common.skip("skipping Windows-only test")
+    t.skip("skipping Windows-only test")
 }

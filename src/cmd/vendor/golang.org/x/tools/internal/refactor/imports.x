@@ -35,7 +35,7 @@ export function add_import(mutable info: &types::Info, file: &ast::File, preferr
     for spec in file.imports {
         let mutable pkgname = info.pkg_name_of(spec)
         if pkgname != nil and pkgname.imported().path() == pkgpath {
-            let name = pkgname.object.name()
+            let name = pkgname.name()
             if preferred_name == "_" {
                 return ("", nil)
             }

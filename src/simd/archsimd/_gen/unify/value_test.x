@@ -24,10 +24,10 @@ function check_decode<T>(mutable t: &testing::T, mutable got: &Value, mutable wa
     {
         let err = got.decode(&got_t)
         if err != nil {
-            t.common.fatalf("Decode failed: %v", err)
+            t.fatalf("Decode failed: %v", err)
         }
     }
     if not reflect::deep_equal(&got_t, &want) {
-        t.common.fatalf("got:\n%s\nwant:\n%s", pretty_yaml(got_t), pretty_yaml(want))
+        t.fatalf("got:\n%s\nwant:\n%s", pretty_yaml(got_t), pretty_yaml(want))
     }
 }

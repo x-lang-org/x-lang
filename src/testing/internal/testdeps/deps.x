@@ -26,15 +26,15 @@ import sync
 import time
 
 // cover indicates whether coverage is enabled.
-export let mutable cover: boolean = false
+export let mutable cover: boolean
 
 // TestDeps is an implementation of the testing.testDeps interface,
 // suitable for passing to [testing.MainStart].
 export struct TestDeps {}
 
-let mutable match_pat: string = ""
+let mutable match_pat: string
 
-let mutable match_re: &regexp::Regexp = nil
+let mutable match_re: &regexp::Regexp
 
 export function (TestDeps).match_string(pat: string, str: string) -> (boolean, Error) {
     let result: boolean = false
@@ -62,13 +62,13 @@ export function (TestDeps).write_profile_to(name: string, w: io::Writer, debug: 
 }
 
 // import_path is the import path of the testing binary, set by the generated main function.
-export let mutable import_path: string = ""
+export let mutable import_path: string
 
 export function (TestDeps).import_path() -> string {
     return import_path
 }
 
-export let mutable module_path: string = ""
+export let mutable module_path: string
 
 export function (TestDeps).module_path() -> string {
     return module_path
@@ -113,7 +113,7 @@ function (mutable l: &TestLog).add(op: string, name: string) {
     l.w.write_byte('\n')
 }
 
-let mutable log = TestLog {}
+let mutable log: TestLog
 
 export function (TestDeps).start_test_log(w: io::Writer) {
     log.mu.lock()
@@ -187,17 +187,17 @@ export function (TestDeps).snapshot_coverage() {
     fuzz::snapshot_coverage()
 }
 
-export let mutable cover_mode: string = ""
+export let mutable cover_mode: string
 
-export let mutable covered: string = ""
+export let mutable covered: string
 
-export let mutable cover_selected_packages: [string] = nil
+export let mutable cover_selected_packages: [string]
 
-export let mutable cover_snapshot_func: () -> float = nil
+export let mutable cover_snapshot_func: () -> float
 
-export let mutable cover_process_test_dir_func: (string, string, string, string, io::Writer, [string]) -> Error = nil
+export let mutable cover_process_test_dir_func: (string, string, string, string, io::Writer, [string]) -> Error
 
-export let mutable cover_mark_profile_emitted_func: (boolean) -> unit = nil
+export let mutable cover_mark_profile_emitted_func: (boolean) -> unit
 
 export function (TestDeps).init_runtime_coverage() -> (string, (string, string) -> (string, Error), () -> float) {
     let mode: string = ""

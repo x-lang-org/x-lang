@@ -24,7 +24,7 @@ function (mutable e: &Escape).call(ks: [Hole], call: ir::Node) {
             let mutable call = assert_as<&ir::CallExpr>(call)
             typecheck::assert_fixed_call(call)
             let mutable fns: [&ir::Name] = nil
-            when call.mini_expr.mini_node.op() is {
+            when call.op() is {
                 ir::OCALLFUNC => {
                     let mutable ro = e.batch.reassign_oracle(e.curfn)
                     let v = ro.static_value(call.fun)
@@ -45,19 +45,19 @@ function (mutable e: &Escape).call(ks: [Hole], call: ir::Node) {
             }
             let mutable fntype = call.fun.type()
             if fns.length() == 1 {
-                fntype = fns[0].mini_expr.type()
+                fntype = fns[0].type()
             }
             if ks != nil {
                 for f in fns {
                     if e.batch.in_mutual_batch(f) {
-                        for (i, result) in f.mini_expr.type().results() {
+                        for (i, result) in f.type().results() {
                             e.expr(ks[i], assert_as<&ir::Name>(result.nname))
                         }
                     }
                 }
             }
             let mutable recv_arg: ir::Node = nil
-            if call.mini_expr.mini_node.op() == ir::OCALLFUNC {
+            if call.op() == ir::OCALLFUNC {
                 let mutable callee_k = e.batch.discard_hole()
                 if fns.length() == 0 {
                     for k in ks {
@@ -202,23 +202,23 @@ function (mutable e: &Escape).call(ks: [Hole], call: ir::Node) {
 // Escape.go_defer_stmt analyzes a "go" or "defer" statement.
 function (mutable e: &Escape).go_defer_stmt(mutable n: &ir::GoDeferStmt) {
     let mutable k = e.batch.heap_hole()
-    if n.mini_stmt.mini_node.op() == ir::ODEFER and e.loop_depth == 1 and n.defer_at == nil {
+    if n.op() == ir::ODEFER and e.loop_depth == 1 and n.defer_at == nil {
         k = e.later(e.batch.discard_hole())
-        n.mini_stmt.mini_node.set_esc(ir::ESC_NEVER)
+        n.set_esc(ir::ESC_NEVER)
     }
     let (mutable call, ok) = try_as<&ir::CallExpr>(n.call)
-    if not ok or call.mini_expr.mini_node.op() != ir::OCALLFUNC {
-        base::fatalf_at(n.mini_stmt.mini_node.pos(), "expected function call: %v", n.call)
+    if not ok or call.op() != ir::OCALLFUNC {
+        base::fatalf_at(n.pos(), "expected function call: %v", n.call)
     }
     {
         let mutable sig = call.fun.type()
         if sig.num_params() + sig.num_results() != 0 {
-            base::fatalf_at(n.mini_stmt.mini_node.pos(), "expected signature without parameters or results: %v", sig)
+            base::fatalf_at(n.pos(), "expected signature without parameters or results: %v", sig)
         }
     }
     {
         let (mutable clo, ok) = try_as<&ir::ClosureExpr>(call.fun)
-        if ok and n.mini_stmt.mini_node.op() == ir::OGO {
+        if ok and n.op() == ir::OGO {
             clo.is_go_wrap = true
         }
     }
@@ -239,13 +239,13 @@ function (mutable e: &Escape).rewrite_argument(arg: ir::Node, mutable call: &ir:
     }
     let unsafe_uintptr = function(arg: ir::Node) {
         let (mutable conv, ok) = try_as<&ir::ConvExpr>(arg)
-        if not ok or conv.mini_expr.mini_node.op() != ir::OCONVNOP {
+        if not ok or conv.op() != ir::OCONVNOP {
             return
         }
-        if not conv.x.type().is_unsafe_ptr() or not conv.mini_expr.type().is_uintptr() {
+        if not conv.x.type().is_unsafe_ptr() or not conv.type().is_uintptr() {
             return
         }
-        let mutable tmp = e.copy_expr(conv.mini_expr.mini_node.pos(), conv.x, call.mini_expr.ptr_init())
+        let mutable tmp = e.copy_expr(conv.pos(), conv.x, call.ptr_init())
         conv.x = tmp
         let mutable k = e.batch.mutator_hole()
         if pragma & ir::UINTPTR_ESCAPES != 0 {
@@ -292,13 +292,13 @@ function (mutable e: &Escape).merged_tag_hole(ks: [Hole], fns: [&ir::Name], para
     }
     let mutable holes = ([Hole])::with_capacity(fns.length())
     for f in fns {
-        let offset = n_params - f.mini_expr.type().params().length()
+        let offset = n_params - f.type().params().length()
         let j = param_idx - offset
         let mutable p: &types::Field = nil
         if j >= 0 {
-            p = f.mini_expr.type().params()[j]
+            p = f.type().params()[j]
         } else {
-            p = f.mini_expr.type().recv()
+            p = f.type().recv()
         }
         holes = holes.appending(e.tag_hole(ks, f, p))
     }

@@ -36,7 +36,7 @@ export const ABSTRACT_FUNC_SUFFIX = "$abstract"
 
 // Controls logging/debugging for selected aspects of DWARF subprogram
 // generation (functions, scopes).
-let mutable log_dwarf: boolean = false
+let mutable log_dwarf: boolean
 
 // Sym represents a symbol.
 export type Sym = any
@@ -224,17 +224,7 @@ export function append_sleb128(mutable b: [byte], mutable v: int64) -> [byte] {
 }
 
 // sevenbits contains all unsigned seven bit numbers, indexed by their value.
-let sevenbits: [byte; 128] = [
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e,
-    0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
-    0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c,
-    0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b,
-    0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a,
-    0x4b, 0x4c, 0x4d, 0x4e, 0x4f, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
-    0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68,
-    0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77,
-    0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f
-]
+let sevenbits = ([byte; 128]) { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f }
 
 // seven_bit_u returns the unsigned LEB128 encoding of v if v is seven bits and nil otherwise.
 // The contents of the returned slice must not be modified.
@@ -382,7 +372,7 @@ struct DwAbbrev {
     attr: [DwAttrForm],
 }
 
-let mutable abbrevs_finalized: boolean = false
+let mutable abbrevs_finalized: boolean
 
 // expand_pseudo_form takes an input DW_FORM_xxx value and translates it
 // into a version- and platform-appropriate concrete form. Existing
@@ -541,15 +531,15 @@ let mutable abbrevs_inner: [DwAbbrev] = [DwAbbrev { tag: 0, children: 0, attr: [
 
 // get_abbrev returns the contents of the .debug_abbrev section.
 export function get_abbrev() -> [byte] {
-    let abbrevs = abbrevs()
+    let abbrevs_1 = abbrevs()
     let mutable buf: [byte] = nil
     {
         let mutable i = 1
-        while i < abbrevs.length() {
+        while i < abbrevs_1.length() {
             buf = append_uleb128(buf, i as uint64)
-            buf = append_uleb128(buf, abbrevs[i].tag as uint64)
-            buf = buf.appending(abbrevs[i].children)
-            for f in abbrevs[i].attr {
+            buf = append_uleb128(buf, abbrevs_1[i].tag as uint64)
+            buf = buf.appending(abbrevs_1[i].children)
+            for f in abbrevs_1[i].attr {
                 buf = append_uleb128(buf, f.attr as uint64)
                 buf = append_uleb128(buf, f.form as uint64)
             }
@@ -693,9 +683,9 @@ function putattr(ctxt: Context, s: Sym, abbrev: integer, form: integer, cls: int
 // Note that we can (and do) add arbitrary attributes to a DIE, but
 // only the ones actually listed in the Abbrev will be written out.
 export function put_attrs(ctxt: Context, s: Sym, abbrev: integer, attr: &DWAttr) {
-    let abbrevs = abbrevs()
+    let abbrevs_1 = abbrevs()
     label 'outer:
-    for f in abbrevs[abbrev].attr {
+    for f in abbrevs_1[abbrev].attr {
         {
             let mutable ap = attr
             while ap != nil {
@@ -712,8 +702,8 @@ export function put_attrs(ctxt: Context, s: Sym, abbrev: integer, attr: &DWAttr)
 
 // has_children reports whether 'die' uses an abbrev that supports children.
 export function has_children(die: &DWDie) -> boolean {
-    let abbrevs = abbrevs()
-    return abbrevs[die.abbrev].children != 0
+    let abbrevs_1 = abbrevs()
+    return abbrevs_1[die.abbrev].children != 0
 }
 
 // put_int_const writes a DIE for an integer constant
@@ -1028,7 +1018,7 @@ export function put_concrete_func(ctxt: Context, mutable s: &FnState, is_wrapper
     uleb128put(ctxt, s.info, abbrev as int64)
     putattr(ctxt, s.info, abbrev, DW_FORM_REF_ADDR, DW_CLS_REFERENCE, 0, s.absfn)
     emit_hi_lo_pc(ctxt, abbrev, s, 0, s.size)
-    putattr(ctxt, s.info, abbrev, DW_FORM_BLOCK1, DW_CLS_BLOCK, 1, [DW_OP_CALL_FRAME_CFA])
+    putattr(ctxt, s.info, abbrev, DW_FORM_BLOCK1, DW_CLS_BLOCK, 1, ([byte]) { DW_OP_CALL_FRAME_CFA })
     if is_wrapper {
         putattr(ctxt, s.info, abbrev, DW_FORM_FLAG, DW_CLS_FLAG, 1 as int64, 0)
     }
@@ -1068,7 +1058,7 @@ export function put_default_func(ctxt: Context, mutable s: &FnState, is_wrapper:
     }
     putattr(ctxt, s.info, DW_ABRV_FUNCTION, DW_FORM_STRING, DW_CLS_STRING, name.length() as int64, name)
     emit_hi_lo_pc(ctxt, abbrev, s, 0, s.size)
-    putattr(ctxt, s.info, abbrev, DW_FORM_BLOCK1, DW_CLS_BLOCK, 1, [DW_OP_CALL_FRAME_CFA])
+    putattr(ctxt, s.info, abbrev, DW_FORM_BLOCK1, DW_CLS_BLOCK, 1, ([byte]) { DW_OP_CALL_FRAME_CFA })
     if is_wrapper {
         putattr(ctxt, s.info, abbrev, DW_FORM_FLAG, DW_CLS_FLAG, 1 as int64, 0)
     } else {

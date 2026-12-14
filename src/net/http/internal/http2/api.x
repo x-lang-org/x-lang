@@ -17,9 +17,9 @@ import net.textproto
 import net.url
 import time
 
-export let mutable no_body: io::ReadCloser = nil
+export let mutable no_body: io::ReadCloser
 
-export let mutable local_addr_context_key: any = nil
+export let mutable local_addr_context_key: any
 
 export let err_abort_handler = internal::err_abort_handler
 

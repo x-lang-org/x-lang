@@ -71,7 +71,7 @@ export function is_riscv64_pseudo_csro(op: obj::As) -> (boolean, integer, boolea
     return (imm, index, ok)
 }
 
-let mutable riscv64_special_operand_inner: {string: riscv::SpecialOperand} = nil
+let mutable riscv64_special_operand_inner: {string: riscv::SpecialOperand}
 
 // riscv64_special_operand returns the internal representation of a special operand.
 export function riscv64_special_operand(name: string) -> riscv::SpecialOperand {

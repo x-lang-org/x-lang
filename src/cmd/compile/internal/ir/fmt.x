@@ -683,7 +683,7 @@ function indent(w: io::Writer, depth: integer) {
 }
 
 // esc_fmt is set by the escape analysis code to add escape analysis details to the node print.
-export let mutable esc_fmt: (Node) -> string = nil
+export let mutable esc_fmt: (Node) -> string
 
 // dump_node_header prints the debug-format node header line to w.
 function dump_node_header(w: io::Writer, n: Node) {
@@ -786,7 +786,7 @@ function dump_node_header(w: io::Writer, n: Node) {
     }
     if n.pos().is_known() {
         fmt::fprint(w, " # ")
-        when n.pos().lico.is_stmt() is {
+        when n.pos().is_stmt() is {
             src::POS_NOT_STMT => {
                 fmt::fprint(w, "_")
             }
@@ -799,7 +799,7 @@ function dump_node_header(w: io::Writer, n: Node) {
             fmt::fprint(w, sep)
             sep = " "
             let file = filepath::base(pos.filename())
-            fmt::fprintf(w, "%s:%d:%d", file, pos.lico.line(), pos.lico.col())
+            fmt::fprintf(w, "%s:%d:%d", file, pos.line(), pos.col())
         })
     }
 }

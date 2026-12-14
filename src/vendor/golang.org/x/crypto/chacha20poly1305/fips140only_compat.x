@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/crypto/chacha20poly1305/fips140only_compat.go
 module chacha20poly1305
 
+import unsafe as _
+
+//go:linkname fips140_enforced golang.org/x/crypto/chacha20poly1305.fips140Enforced
 function fips140_enforced() -> boolean {
     return false
 }

@@ -50,13 +50,13 @@ export function test_clean(mutable t: &testing::T) {
         {
             let s = clean(test.path)
             if s != test.result {
-                t.common.errorf("Clean(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("Clean(%q) = %q, want %q", test.path, s, test.result)
             }
         }
         {
             let s = clean(test.result)
             if s != test.result {
-                t.common.errorf("Clean(%q) = %q, want %q", test.result, s, test.result)
+                t.errorf("Clean(%q) = %q, want %q", test.result, s, test.result)
             }
         }
     }
@@ -64,10 +64,10 @@ export function test_clean(mutable t: &testing::T) {
 
 export function test_clean_mallocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.log("skipping AllocsPerRun checks; GOMAXPROCS>1")
+        t.log("skipping AllocsPerRun checks; GOMAXPROCS>1")
         return
     }
     for test in cleantests {
@@ -75,7 +75,7 @@ export function test_clean_mallocs(mutable t: &testing::T) {
             clean(test.result)
         })
         if allocs > 0 {
-            t.common.errorf("Clean(%q): %v allocs, want zero", test.result, allocs)
+            t.errorf("Clean(%q): %v allocs, want zero", test.result, allocs)
         }
     }
 }
@@ -98,7 +98,7 @@ export function test_split(mutable t: &testing::T) {
         {
             let (d, f) = split(test.path)
             if d != test.dir or f != test.file {
-                t.common.errorf("Split(%q) = %q, %q, want %q, %q", test.path, d, f, test.dir, test.file)
+                t.errorf("Split(%q) = %q, %q, want %q, %q", test.path, d, f, test.dir, test.file)
             }
         }
     }
@@ -123,7 +123,7 @@ export function test_join(mutable t: &testing::T) {
         {
             let p = join(test.elem...)
             if p != test.path {
-                t.common.errorf("Join(%q) = %q, want %q", test.elem, p, test.path)
+                t.errorf("Join(%q) = %q, want %q", test.elem, p, test.path)
             }
         }
     }
@@ -145,7 +145,7 @@ export function test_ext(mutable t: &testing::T) {
         {
             let x = ext(test.path)
             if x != test.ext {
-                t.common.errorf("Ext(%q) = %q, want %q", test.path, x, test.ext)
+                t.errorf("Ext(%q) = %q, want %q", test.path, x, test.ext)
             }
         }
     }
@@ -165,7 +165,7 @@ export function test_base(mutable t: &testing::T) {
         {
             let s = base(test.path)
             if s != test.result {
-                t.common.errorf("Base(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("Base(%q) = %q, want %q", test.path, s, test.result)
             }
         }
     }
@@ -186,7 +186,7 @@ export function test_dir(mutable t: &testing::T) {
         {
             let s = dir(test.path)
             if s != test.result {
-                t.common.errorf("Dir(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("Dir(%q) = %q, want %q", test.path, s, test.result)
             }
         }
     }
@@ -209,7 +209,7 @@ export function test_is_abs(mutable t: &testing::T) {
         {
             let r = is_abs(test.path)
             if r != test.is_abs {
-                t.common.errorf("IsAbs(%q) = %v, want %v", test.path, r, test.is_abs)
+                t.errorf("IsAbs(%q) = %v, want %v", test.path, r, test.is_abs)
             }
         }
     }

@@ -35,10 +35,10 @@ export function test_parse_bool(mutable t: &testing::T) {
     for (i, test) in bool_test_data {
         let (ret, err) = parse_bool(test.in)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if test.ok and ret != test.out {
-            t.common.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
+            t.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
         }
     }
 }
@@ -66,10 +66,10 @@ export function test_parse_int64(mutable t: &testing::T) {
     for (i, test) in int64_test_data {
         let (ret, err) = parse_int64(test.in)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if test.ok and ret != test.out {
-            t.common.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
+            t.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
         }
     }
 }
@@ -97,10 +97,10 @@ export function test_parse_int32(mutable t: &testing::T) {
     for (i, test) in int32_test_data {
         let (ret, err) = parse_int32(test.in)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if test.ok and ret != test.out {
-            t.common.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
+            t.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
         }
     }
 }
@@ -121,21 +121,21 @@ export function test_parse_big_int(mutable t: &testing::T) {
     for (i, test) in big_int_tests {
         let (mutable ret, err) = parse_big_int(test.in)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if test.ok {
             if ret.string() != test.base10 {
-                t.common.errorf("#%d: bad result from %x, got %s want %s", i, test.in, ret.string(), test.base10)
+                t.errorf("#%d: bad result from %x, got %s want %s", i, test.in, ret.string(), test.base10)
             }
             let (e, err) = make_big_int(ret)
             if err != nil {
-                t.common.errorf("%d: err=%q", i, err)
+                t.errorf("%d: err=%q", i, err)
                 continue
             }
             let result = ([byte])::with_length(e.len())
             e.encode(result)
             if not bytes::equal(result, test.in) {
-                t.common.errorf("#%d: got %x from marshaling %s, want %x", i, result, ret, test.in)
+                t.errorf("#%d: got %x from marshaling %s, want %x", i, result, ret, test.in)
             }
         }
     }
@@ -161,11 +161,11 @@ export function test_bit_string(mutable t: &testing::T) {
     for (i, test) in bit_string_test_data {
         let (ret, err) = parse_bit_string(test.in)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if err == nil {
             if test.bit_length != ret.bit_length or not bytes::equal(ret.bytes, test.out) {
-                t.common.errorf("#%d: Bad result: %v (expected %v %v)", i, ret, test.out, test.bit_length)
+                t.errorf("#%d: Bad result: %v (expected %v %v)", i, ret, test.out, test.bit_length)
             }
         }
     }
@@ -174,22 +174,22 @@ export function test_bit_string(mutable t: &testing::T) {
 export function test_bit_string_at(mutable t: &testing::T) {
     let bs = BitString { bytes: [0x82, 0x40], bit_length: 16 }
     if bs.at(0) != 1 {
-        t.common.error("#1: Failed")
+        t.error("#1: Failed")
     }
     if bs.at(1) != 0 {
-        t.common.error("#2: Failed")
+        t.error("#2: Failed")
     }
     if bs.at(6) != 1 {
-        t.common.error("#3: Failed")
+        t.error("#3: Failed")
     }
     if bs.at(9) != 1 {
-        t.common.error("#4: Failed")
+        t.error("#4: Failed")
     }
     if bs.at(-1) != 0 {
-        t.common.error("#5: Failed")
+        t.error("#5: Failed")
     }
     if bs.at(17) != 0 {
-        t.common.error("#6: Failed")
+        t.error("#6: Failed")
     }
 }
 
@@ -213,7 +213,7 @@ export function test_bit_string_right_align(mutable t: &testing::T) {
         let bs = BitString { bytes: test.in, bit_length: test.inlen }
         let out = bs.right_align()
         if not bytes::equal(out, test.out) {
-            t.common.errorf("#%d got: %x want: %x", i, out, test.out)
+            t.errorf("#%d got: %x want: %x", i, out, test.out)
         }
     }
 }
@@ -225,30 +225,30 @@ struct ObjectIdentifierTest {
 }
 
 let object_identifier_test_data: [ObjectIdentifierTest] = [
-    ObjectIdentifierTest { in: [], ok: false, out: [] },
+    ObjectIdentifierTest { in: [], ok: false, out: nil as [integer] },
     ObjectIdentifierTest { in: [85], ok: true, out: [2, 5] },
     ObjectIdentifierTest { in: [85, 0x02], ok: true, out: [2, 5, 2] },
     ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x00], ok: true, out: [2, 5, 2, 0x2000] },
     ObjectIdentifierTest { in: [0x81, 0x34, 0x03], ok: true, out: [2, 100, 3] },
-    ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x80, 0x80, 0x80, 0x80], ok: false, out: [] }
+    ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x80, 0x80, 0x80, 0x80], ok: false, out: nil as [integer] }
 ]
 
 export function test_object_identifier(mutable t: &testing::T) {
     for (i, test) in object_identifier_test_data {
         let (ret, err) = parse_object_identifier(test.in)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if err == nil {
             if not reflect::deep_equal(test.out, ret) {
-                t.common.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
+                t.errorf("#%d: Bad result: %v (expected %v)", i, ret, test.out)
             }
         }
     }
     {
         let s = ([1, 2, 3, 4] as ObjectIdentifier).string()
         if s != "1.2.3.4" {
-            t.common.errorf("bad ObjectIdentifier.String(). Got %s, want 1.2.3.4", s)
+            t.errorf("bad ObjectIdentifier.String(). Got %s, want 1.2.3.4", s)
         }
     }
 }
@@ -296,19 +296,19 @@ export function test_utc_time(mutable t: &testing::T) {
         let (ret, err) = parse_utc_time(test.in as [byte])
         if err != nil {
             if test.ok {
-                t.common.errorf("#%d: parseUTCTime(%q) = error %v", i, test.in, err)
+                t.errorf("#%d: parseUTCTime(%q) = error %v", i, test.in, err)
             }
             continue
         }
         if not test.ok {
-            t.common.errorf("#%d: parseUTCTime(%q) succeeded, should have failed", i, test.in)
+            t.errorf("#%d: parseUTCTime(%q) succeeded, should have failed", i, test.in)
             continue
         }
         const FORMAT = "Jan _2 15:04:05 -0700 2006"
         let have = ret.format(FORMAT)
         let want = test.out.format(FORMAT)
         if have != want {
-            t.common.errorf("#%d: parseUTCTime(%q) = %s, want %s", i, test.in, have, want)
+            t.errorf("#%d: parseUTCTime(%q) = %s, want %s", i, test.in, have, want)
         }
     }
 }
@@ -344,11 +344,11 @@ export function test_generalized_time(mutable t: &testing::T) {
     for (i, test) in generalized_time_test_data {
         let (ret, err) = parse_generalized_time(test.in as [byte])
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did fail? %v, expected: %v)", i, err == nil, test.ok)
         }
         if err == nil {
             if not reflect::deep_equal(test.out, ret) {
-                t.common.errorf("#%d: Bad result: %q → %v (expected %v)", i, test.in, ret, test.out)
+                t.errorf("#%d: Bad result: %q → %v (expected %v)", i, test.in, ret, test.out)
             }
         }
     }
@@ -386,10 +386,10 @@ export function test_parse_tag_and_length(mutable t: &testing::T) {
     for (i, test) in tag_and_length_data {
         let (tag_and_length, _, err) = parse_tag_and_length(test.in, 0)
         if (err == nil) != test.ok {
-            t.common.errorf("#%d: Incorrect error result (did pass? %v, expected: %v)", i, err == nil, test.ok)
+            t.errorf("#%d: Incorrect error result (did pass? %v, expected: %v)", i, err == nil, test.ok)
         }
         if err == nil and not reflect::deep_equal(test.out, tag_and_length) {
-            t.common.errorf("#%d: Bad result: %v (expected %v)", i, tag_and_length, test.out)
+            t.errorf("#%d: Bad result: %v (expected %v)", i, tag_and_length, test.out)
         }
     }
 }
@@ -431,7 +431,7 @@ export function test_parse_field_parameters(mutable t: &testing::T) {
     for (i, test) in parse_field_parameters_test_data {
         let f = parse_field_parameters(test.in)
         if not reflect::deep_equal(f, test.out) {
-            t.common.errorf("#%d: Bad result: %v (expected %v)", i, f, test.out)
+            t.errorf("#%d: Bad result: %v (expected %v)", i, f, test.out)
         }
     }
 }
@@ -497,10 +497,10 @@ export function test_unmarshal(mutable t: &testing::T) {
         let val = pv.interface()
         let (_, err) = unmarshal(test.in, val)
         if err != nil {
-            t.common.errorf("Unmarshal failed at index %d %v", i, err)
+            t.errorf("Unmarshal failed at index %d %v", i, err)
         }
         if not reflect::deep_equal(val, test.out) {
-            t.common.errorf("#%d:\nhave %#v\nwant %#v", i, val, test.out)
+            t.errorf("#%d:\nhave %#v\nwant %#v", i, val, test.out)
         }
     }
 }
@@ -510,14 +510,14 @@ export function test_unmarshal_with_nil_or_non_pointer(mutable t: &testing::T) {
     for test in tests {
         let (_, err) = unmarshal(test.b, test.v)
         if err == nil {
-            t.common.errorf("Unmarshal expecting error, got nil")
+            t.errorf("Unmarshal expecting error, got nil")
             continue
         }
         {
             let g = err.error()
             let w = test.want
             if g != w {
-                t.common.errorf("InvalidUnmarshalError mismatch\nGot:  %q\nWant: %q", g, w)
+                t.errorf("InvalidUnmarshalError mismatch\nGot:  %q\nWant: %q", g, w)
             }
         }
     }
@@ -567,11 +567,11 @@ export function test_certificate(mutable t: &testing::T) {
     {
         let (_, err) = unmarshal(der_encoded_self_signed_cert_bytes, &cert)
         if err != nil {
-            t.common.errorf("Unmarshal failed: %v", err)
+            t.errorf("Unmarshal failed: %v", err)
         }
     }
     if not reflect::deep_equal(cert, der_encoded_self_signed_cert) {
-        t.common.errorf("Bad result:\ngot: %+v\nwant: %+v", cert, der_encoded_self_signed_cert)
+        t.errorf("Bad result:\ngot: %+v\nwant: %+v", cert, der_encoded_self_signed_cert)
     }
 }
 
@@ -580,7 +580,7 @@ export function test_certificate_with_nul(mutable t: &testing::T) {
     {
         let (_, err) = unmarshal(der_encoded_paypal_nul_cert_bytes, &cert)
         if err == nil {
-            t.common.error("Unmarshal succeeded, should not have")
+            t.error("Unmarshal succeeded, should not have")
         }
     }
 }
@@ -595,18 +595,18 @@ export function test_raw_structs(mutable t: &testing::T) {
     let input: [byte] = [0x30, 0x03, 0x02, 0x01, 0x50]
     let (rest, err) = unmarshal(input, &s)
     if rest.length() != 0 {
-        t.common.errorf("incomplete parse: %x", rest)
+        t.errorf("incomplete parse: %x", rest)
         return
     }
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     if s.a != 0x50 {
-        t.common.errorf("bad value for A: got %d want %d", s.a, 0x50)
+        t.errorf("bad value for A: got %d want %d", s.a, 0x50)
     }
     if not bytes::equal(s.raw as [byte], input) {
-        t.common.errorf("bad value for Raw: got %x want %x", s.raw, input)
+        t.errorf("bad value for Raw: got %x want %x", s.raw, input)
     }
 }
 
@@ -623,7 +623,7 @@ export function test_object_identifier_equal(mutable t: &testing::T) {
         {
             let s = o.first.equal(o.second)
             if s != o.same {
-                t.common.errorf("ObjectIdentifier.Equal: got: %t want: %t", s, o.same)
+                t.errorf("ObjectIdentifier.Equal: got: %t want: %t", s, o.same)
             }
         }
     }
@@ -827,15 +827,15 @@ export function test_string_slice(mutable t: &testing::T) {
     for test in string_slice_test_data {
         let (bs, mutable err) = marshal(test)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         let mutable res: [string] = nil
         (_, err) = unmarshal(bs, &res)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         if fmt::sprintf("%v", res) != fmt::sprintf("%v", test) {
-            t.common.errorf("incorrect marshal/unmarshal; %v != %v", res, test)
+            t.errorf("incorrect marshal/unmarshal; %v != %v", res, test)
         }
     }
 }
@@ -854,10 +854,10 @@ export function test_explicit_tagged_time(mutable t: &testing::T) {
         let mutable got = ExplicitTaggedTimeTest {}
         let (_, err) = unmarshal(test.in, &got)
         if err != nil {
-            t.common.errorf("Unmarshal failed at index %d %v", i, err)
+            t.errorf("Unmarshal failed at index %d %v", i, err)
         }
         if not got.time.equal(test.out.time) {
-            t.common.errorf("#%d: got %v, want %v", i, got.time, test.out.time)
+            t.errorf("#%d: got %v, want %v", i, got.time, test.out.time)
         }
     }
 }
@@ -872,13 +872,13 @@ export function test_implicit_tagged_time(mutable t: &testing::T) {
     {
         let (_, err) = unmarshal(der, &result)
         if err != nil {
-            t.common.fatalf("Error while parsing: %s", err)
+            t.fatalf("Error while parsing: %s", err)
         }
     }
     {
         let expected = time::date(1991, 0o5, 0o6, 16, 45, 40, 0, time::utc)
         if not result.time.equal(expected) {
-            t.common.errorf("Wrong result. Got %v, want %v", result.time, expected)
+            t.errorf("Wrong result. Got %v, want %v", result.time, expected)
         }
     }
 }
@@ -893,7 +893,7 @@ export function test_truncated_explicit_tag(mutable t: &testing::T) {
     {
         let (_, err) = unmarshal(der, &result)
         if err == nil {
-            t.common.error("Unmarshal returned without error")
+            t.error("Unmarshal returned without error")
         }
     }
 }
@@ -908,9 +908,9 @@ export function test_unmarshal_invalid_utf8(mutable t: &testing::T) {
     let (_, err) = unmarshal(data, &result)
     const EXPECTED_SUBSTRING = "UTF"
     if err == nil {
-        t.common.fatal("Successfully unmarshaled invalid UTF-8 data")
+        t.fatal("Successfully unmarshaled invalid UTF-8 data")
     } else if not strings::contains(err.error(), EXPECTED_SUBSTRING) {
-        t.common.fatalf("Expected error to mention %q but error was %q", EXPECTED_SUBSTRING, err.error())
+        t.fatalf("Expected error to mention %q but error was %q", EXPECTED_SUBSTRING, err.error())
     }
 }
 
@@ -920,7 +920,7 @@ export function test_marshal_nil_value(mutable t: &testing::T) {
         {
             let (_, err) = marshal(test)
             if err == nil {
-                t.common.fatalf("#%d: successfully marshaled nil value", i)
+                t.fatalf("#%d: successfully marshaled nil value", i)
             }
         }
     }
@@ -940,33 +940,33 @@ export function test_unexported_struct_field(mutable t: &testing::T) {
     let want = StructuralError { msg: "struct contains unexported fields" }
     let (_, mutable err) = marshal(Unexported { x: 5, y: 1 })
     if err != want {
-        t.common.errorf("got %v, want %v", err, want)
+        t.errorf("got %v, want %v", err, want)
     }
     let mutable bs: [byte] = nil
     (bs, err) = marshal(Exported { x: 5, y: 1 })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable u = Unexported {}
     (_, err) = unmarshal(bs, &u)
     if err != want {
-        t.common.errorf("got %v, want %v", err, want)
+        t.errorf("got %v, want %v", err, want)
     }
 }
 
 export function test_null(mutable t: &testing::T) {
     let (marshaled, err) = marshal(null_raw_value)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(null_bytes, marshaled) {
-        t.common.errorf("Expected Marshal of NullRawValue to yield %x, got %x", null_bytes, marshaled)
+        t.errorf("Expected Marshal of NullRawValue to yield %x, got %x", null_bytes, marshaled)
     }
     let mutable unmarshaled = RawValue {}
     {
         let (_, err) = unmarshal(null_bytes, &unmarshaled)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     unmarshaled.full_bytes = null_raw_value.full_bytes
@@ -974,7 +974,7 @@ export function test_null(mutable t: &testing::T) {
         unmarshaled.bytes = null_raw_value.bytes
     }
     if not reflect::deep_equal(null_raw_value, unmarshaled) {
-        t.common.errorf("Expected Unmarshal of NullBytes to yield %v, got %v", null_raw_value, unmarshaled)
+        t.errorf("Expected Unmarshal of NullBytes to yield %v, got %v", null_raw_value, unmarshaled)
     }
 }
 
@@ -986,19 +986,19 @@ export function test_explicit_tag_raw_value_struct(mutable t: &testing::T) {
     let before = Foo { b: [1, 2, 3] }
     let (der_bytes, err) = marshal(before)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable after = Foo {}
     {
         let (rest, err) = unmarshal(der_bytes, &after)
         if err != nil or rest.length() != 0 {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let got = fmt::sprintf("%#v", after)
     let want = fmt::sprintf("%#v", before)
     if got != want {
-        t.common.errorf("got %s, want %s (DER: %x)", got, want, der_bytes)
+        t.errorf("got %s, want %s (DER: %x)", got, want, der_bytes)
     }
 }
 
@@ -1023,14 +1023,14 @@ export function test_tagged_raw_value(mutable t: &testing::T) {
         {
             let (_, err) = unmarshal(test.der_bytes, &tagged)
             if (err == nil) != test.should_match {
-                t.common.errorf("#%d: unexpected result parsing %x: %s", i, test.der_bytes, err)
+                t.errorf("#%d: unexpected result parsing %x: %s", i, test.der_bytes, err)
             }
         }
         let mutable untagged = UntaggedRawValue {}
         {
             let (_, err) = unmarshal(test.der_bytes, &untagged)
             if err != nil {
-                t.common.errorf("#%d: unexpected failure parsing %x with untagged RawValue: %s", i, test.der_bytes, err)
+                t.errorf("#%d: unexpected failure parsing %x with untagged RawValue: %s", i, test.der_bytes, err)
             }
         }
     }
@@ -1083,17 +1083,17 @@ export function test_bmp_string(mutable t: &testing::T) {
         t.run(test.name, function(mutable t: &testing::T) {
             let (encoded, mutable err) = hex::decode_string(test.encoded_hex)
             if err != nil {
-                t.common.fatalf("failed to decode from hex string: %s", err)
+                t.fatalf("failed to decode from hex string: %s", err)
             }
             let mutable decoded: string = ""
             (decoded, err) = parse_bmp_string(encoded)
             if err != nil and not test.invalid {
-                t.common.errorf("parseBMPString failed: %s", err)
+                t.errorf("parseBMPString failed: %s", err)
             } else if test.invalid and err == nil {
-                t.common.error("parseBMPString didn't fail as expected")
+                t.error("parseBMPString didn't fail as expected")
             }
             if decoded != test.decoded {
-                t.common.errorf("parseBMPString(%q): got %q, want %q", encoded, decoded, test.decoded)
+                t.errorf("parseBMPString(%q): got %q, want %q", encoded, decoded, test.decoded)
             }
         })
     }
@@ -1102,12 +1102,12 @@ export function test_bmp_string(mutable t: &testing::T) {
 export function test_non_minimal_encoded_oid(mutable t: &testing::T) {
     let (h, mutable err) = hex::decode_string("060a2a80864886f70d01010b")
     if err != nil {
-        t.common.fatalf("failed to decode from hex string: %s", err)
+        t.fatalf("failed to decode from hex string: %s", err)
     }
     let mutable oid: ObjectIdentifier = nil
     (_, err) = unmarshal(h, &oid)
     if err == nil {
-        t.common.fatalf("accepted non-minimally encoded oid")
+        t.fatalf("accepted non-minimally encoded oid")
     }
 }
 
@@ -1141,17 +1141,17 @@ export function test_implicit_type_roundtrip(mutable t: &testing::T) {
     }
     let (enc, err) = marshal(a)
     if err != nil {
-        t.common.fatalf("Marshal failed: %s", err)
+        t.fatalf("Marshal failed: %s", err)
     }
     let mutable b = Tagged {}
     {
         let (_, err) = unmarshal(enc, &b)
         if err != nil {
-            t.common.fatalf("Unmarshal failed: %s", err)
+            t.fatalf("Unmarshal failed: %s", err)
         }
     }
     if not reflect::deep_equal(a, b) {
-        t.common.fatalf("Unexpected diff after roundtripping struct\na: %#v\nb: %#v", a, b)
+        t.fatalf("Unexpected diff after roundtripping struct\na: %#v\nb: %#v", a, b)
     }
 }
 
@@ -1168,12 +1168,12 @@ export function test_parsing_memory_consumption(mutable t: &testing::T) {
     let mutable out: [struct { export id: [integer], export critical: boolean, export value: [byte] }] = nil
     let (_, err) = unmarshal(der_bomb, &out)
     if not errors::as(err, &SyntaxError {}) {
-        t.common.fatalf("Incorrect error result: want (%v), but got (%v) instead", &SyntaxError {}, err)
+        t.fatalf("Incorrect error result: want (%v), but got (%v) instead", &SyntaxError {}, err)
     }
     runtime::read_mem_stats(&m)
     let mem_diff = m.total_alloc - mem_before
     if mem_diff > 10 << 21 {
-        t.common.errorf("Too much memory allocated while parsing DER: %v MiB", mem_diff / 1024 / 1024)
+        t.errorf("Too much memory allocated while parsing DER: %v MiB", mem_diff / 1024 / 1024)
     }
 }
 
@@ -1190,7 +1190,7 @@ export function test_unmarshal_nesting_limit_slice(mutable t: &testing::T) {
         }
         let (data, err) = marshal(r)
         if err != nil {
-            t.common.fatalf("Marshal failed: %v", err)
+            t.fatalf("Marshal failed: %v", err)
         }
         return data
     }
@@ -1200,7 +1200,7 @@ export function test_unmarshal_nesting_limit_slice(mutable t: &testing::T) {
         {
             let (_, err) = unmarshal(data, &r)
             if err != nil {
-                t.common.errorf("Unmarshal failed at depth %d: %v", limit, err)
+                t.errorf("Unmarshal failed at depth %d: %v", limit, err)
             }
         }
     })
@@ -1209,13 +1209,13 @@ export function test_unmarshal_nesting_limit_slice(mutable t: &testing::T) {
         let mutable r: Recursive = nil
         let (_, err) = unmarshal(data, &r)
         if err == nil {
-            t.common.fatalf("Unmarshal succeeded at depth %d, want error", limit + 1)
+            t.fatalf("Unmarshal succeeded at depth %d, want error", limit + 1)
         }
         {
             let got = err.error()
             let want = "asn1: structure error: nesting depth exceeded"
             if got != want {
-                t.common.errorf("Unmarshal error mismatch\ngot:  %q\nwant: %q", got, want)
+                t.errorf("Unmarshal error mismatch\ngot:  %q\nwant: %q", got, want)
             }
         }
     })
@@ -1239,7 +1239,7 @@ export function test_unmarshal_nesting_limit_struct(mutable t: &testing::T) {
         }
         let (data, err) = marshal(r)
         if err != nil {
-            t.common.fatalf("Marshal failed: %v", err)
+            t.fatalf("Marshal failed: %v", err)
         }
         return data
     }
@@ -1249,7 +1249,7 @@ export function test_unmarshal_nesting_limit_struct(mutable t: &testing::T) {
         {
             let (_, err) = unmarshal(data, &r)
             if err != nil {
-                t.common.errorf("Unmarshal failed at depth %d: %v", limit, err)
+                t.errorf("Unmarshal failed at depth %d: %v", limit, err)
             }
         }
     })
@@ -1258,13 +1258,13 @@ export function test_unmarshal_nesting_limit_struct(mutable t: &testing::T) {
         let mutable r = Recursive {}
         let (_, err) = unmarshal(data, &r)
         if err == nil {
-            t.common.fatalf("Unmarshal succeeded at depth %d, want error", limit + 1)
+            t.fatalf("Unmarshal succeeded at depth %d, want error", limit + 1)
         }
         {
             let got = err.error()
             let want = "asn1: structure error: nesting depth exceeded"
             if got != want {
-                t.common.errorf("Unmarshal error mismatch\ngot:  %q\nwant: %q", got, want)
+                t.errorf("Unmarshal error mismatch\ngot:  %q\nwant: %q", got, want)
             }
         }
     })

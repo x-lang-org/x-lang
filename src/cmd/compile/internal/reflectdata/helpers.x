@@ -70,7 +70,7 @@ export function append_elem_r_type(pos: src::XPos, mutable n: &ir::CallExpr) -> 
     if has_r_type(n, n.r_type, "RType") {
         return n.r_type
     }
-    return slice_elem_r_type(pos, n.mini_expr.type())
+    return slice_elem_r_type(pos, n.type())
 }
 
 // compare_r_type asserts that n is a comparison (== or !=) operation
@@ -79,7 +79,7 @@ export function append_elem_r_type(pos: src::XPos, mutable n: &ir::CallExpr) -> 
 // representing the non-interface type.
 export function compare_r_type(pos: src::XPos, mutable n: &ir::BinaryExpr) -> ir::Node {
     assert_op2(n, ir::OEQ, ir::ONE)
-    base::assertf_at(n.x.type().is_interface() != n.y.type().is_interface(), n.mini_expr.mini_node.pos(), "expect mixed interface and non-interface, have %L and %L", n.x, n.y)
+    base::assertf_at(n.x.type().is_interface() != n.y.type().is_interface(), n.pos(), "expect mixed interface and non-interface, have %L and %L", n.x, n.y)
     if has_r_type(n, n.r_type, "RType") {
         return n.r_type
     }
@@ -99,8 +99,8 @@ export function compare_r_type(pos: src::XPos, mutable n: &ir::BinaryExpr) -> ir
 export function conv_iface_type_word(pos: src::XPos, mutable n: &ir::ConvExpr) -> ir::Node {
     assert_op(n, ir::OCONVIFACE)
     let mutable src = n.x.type()
-    let mutable dst = n.mini_expr.type()
-    base::assertf_at(dst.is_interface(), n.mini_expr.mini_node.pos(), "want interface type, have %L", n)
+    let mutable dst = n.type()
+    base::assertf_at(dst.is_interface(), n.pos(), "want interface type, have %L", n)
     if has_r_type(n, n.type_word, "TypeWord") {
         return n.type_word
     }
@@ -166,7 +166,7 @@ export function make_chan_r_type(pos: src::XPos, mutable n: &ir::MakeExpr) -> ir
     if has_r_type(n, n.r_type, "RType") {
         return n.r_type
     }
-    return chan_r_type(pos, n.mini_expr.type())
+    return chan_r_type(pos, n.type())
 }
 
 // make_map_r_type asserts that n is a "make" operation for a map type,
@@ -177,7 +177,7 @@ export function make_map_r_type(pos: src::XPos, mutable n: &ir::MakeExpr) -> ir:
     if has_r_type(n, n.r_type, "RType") {
         return n.r_type
     }
-    return map_r_type(pos, n.mini_expr.type())
+    return map_r_type(pos, n.type())
 }
 
 // make_slice_elem_r_type asserts that n is a "make" operation for a slice
@@ -188,7 +188,7 @@ export function make_slice_elem_r_type(pos: src::XPos, mutable n: &ir::MakeExpr)
     if has_r_type(n, n.r_type, "RType") {
         return n.r_type
     }
-    return slice_elem_r_type(pos, n.mini_expr.type())
+    return slice_elem_r_type(pos, n.type())
 }
 
 // range_map_r_type asserts that n is a "range" loop over a map value,
@@ -210,5 +210,5 @@ export function unsafe_slice_elem_r_type(pos: src::XPos, mutable n: &ir::BinaryE
     if has_r_type(n, n.r_type, "RType") {
         return n.r_type
     }
-    return slice_elem_r_type(pos, n.mini_expr.type())
+    return slice_elem_r_type(pos, n.type())
 }

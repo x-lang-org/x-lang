@@ -24,15 +24,15 @@ export function test_read_line(mutable t: &testing::T) {
     let mutable r = reader("line1\nline2\n")
     let (mutable s, mutable err) = r.read_line()
     if s != "line1" or err != nil {
-        t.common.fatalf("Line 1: %s, %v", s, err)
+        t.fatalf("Line 1: %s, %v", s, err)
     }
     (s, err) = r.read_line()
     if s != "line2" or err != nil {
-        t.common.fatalf("Line 2: %s, %v", s, err)
+        t.fatalf("Line 2: %s, %v", s, err)
     }
     (s, err) = r.read_line()
     if s != "" or err != io::eof {
-        t.common.fatalf("EOF: %s, %v", s, err)
+        t.fatalf("EOF: %s, %v", s, err)
     }
 }
 
@@ -41,10 +41,10 @@ export function test_read_line_long_line(mutable t: &testing::T) {
     let mutable r = reader(line + "\r\n")
     let (s, err) = r.read_line()
     if err != nil {
-        t.common.fatalf("Line 1: %v", err)
+        t.fatalf("Line 1: %v", err)
     }
     if s != line {
-        t.common.fatalf("%v-byte line does not match expected %v-byte line", s.length(), line.length())
+        t.fatalf("%v-byte line does not match expected %v-byte line", s.length(), line.length())
     }
 }
 
@@ -52,19 +52,19 @@ export function test_read_continued_line(mutable t: &testing::T) {
     let mutable r = reader("line1\nline\n 2\nline3\n")
     let (mutable s, mutable err) = r.read_continued_line()
     if s != "line1" or err != nil {
-        t.common.fatalf("Line 1: %s, %v", s, err)
+        t.fatalf("Line 1: %s, %v", s, err)
     }
     (s, err) = r.read_continued_line()
     if s != "line 2" or err != nil {
-        t.common.fatalf("Line 2: %s, %v", s, err)
+        t.fatalf("Line 2: %s, %v", s, err)
     }
     (s, err) = r.read_continued_line()
     if s != "line3" or err != nil {
-        t.common.fatalf("Line 3: %s, %v", s, err)
+        t.fatalf("Line 3: %s, %v", s, err)
     }
     (s, err) = r.read_continued_line()
     if s != "" or err != io::eof {
-        t.common.fatalf("EOF: %s, %v", s, err)
+        t.fatalf("EOF: %s, %v", s, err)
     }
 }
 
@@ -72,25 +72,25 @@ export function test_read_code_line(mutable t: &testing::T) {
     let mutable r = reader("123 hi\n234 bye\n345 no way\n")
     let (mutable code, mutable msg, mutable err) = r.read_code_line(0)
     if code != 123 or msg != "hi" or err != nil {
-        t.common.fatalf("Line 1: %d, %s, %v", code, msg, err)
+        t.fatalf("Line 1: %d, %s, %v", code, msg, err)
     }
     (code, msg, err) = r.read_code_line(23)
     if code != 234 or msg != "bye" or err != nil {
-        t.common.fatalf("Line 2: %d, %s, %v", code, msg, err)
+        t.fatalf("Line 2: %d, %s, %v", code, msg, err)
     }
     (code, msg, err) = r.read_code_line(346)
     if code != 345 or msg != "no way" or err == nil {
-        t.common.fatalf("Line 3: %d, %s, %v", code, msg, err)
+        t.fatalf("Line 3: %d, %s, %v", code, msg, err)
     }
     {
         let (e, ok) = try_as<&ErrorValue>(err)
         if not ok or e.code != code or e.msg != msg {
-            t.common.fatalf("Line 3: wrong error %v\n", err)
+            t.fatalf("Line 3: wrong error %v\n", err)
         }
     }
     (code, msg, err) = r.read_code_line(1)
     if code != 0 or msg != "" or err != io::eof {
-        t.common.fatalf("EOF: %d, %s, %v", code, msg, err)
+        t.fatalf("EOF: %d, %s, %v", code, msg, err)
     }
 }
 
@@ -99,12 +99,12 @@ export function test_read_dot_lines(mutable t: &testing::T) {
     let (mutable s, mutable err) = r.read_dot_lines()
     let mutable want = ["dotlines", "foo", ".bar", "..baz", "quux", ""]
     if not slices::equal(s, want) or err != nil {
-        t.common.fatalf("ReadDotLines: %v, %v", s, err)
+        t.fatalf("ReadDotLines: %v, %v", s, err)
     }
     (s, err) = r.read_dot_lines()
     want = ["another"]
     if not slices::equal(s, want) or err != io::err_unexpected_eof {
-        t.common.fatalf("ReadDotLines2: %v, %v", s, err)
+        t.fatalf("ReadDotLines2: %v, %v", s, err)
     }
 }
 
@@ -113,12 +113,12 @@ export function test_read_dot_bytes(mutable t: &testing::T) {
     let (mutable b, mutable err) = r.read_dot_bytes()
     let mutable want = "dotlines\nfoo\n.bar\n..baz\nquux\n\n" as [byte]
     if not slices::equal(b, want) or err != nil {
-        t.common.fatalf("ReadDotBytes: %q, %v", b, err)
+        t.fatalf("ReadDotBytes: %q, %v", b, err)
     }
     (b, err) = r.read_dot_bytes()
     want = "anot.her\n" as [byte]
     if not slices::equal(b, want) or err != io::err_unexpected_eof {
-        t.common.fatalf("ReadDotBytes2: %q, %v", b, err)
+        t.fatalf("ReadDotBytes2: %q, %v", b, err)
     }
 }
 
@@ -127,7 +127,7 @@ export function test_read_mime_header(mutable t: &testing::T) {
     let (m, err) = r.read_mime_header()
     let want = { "My-Key": ["Value 1", "Value 2"], "Long-Key": ["Even Longer Value"] }
     if not reflect::deep_equal(m, want) or err != nil {
-        t.common.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
+        t.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
     }
 }
 
@@ -136,7 +136,7 @@ export function test_read_mime_header_single(mutable t: &testing::T) {
     let (m, err) = r.read_mime_header()
     let want = { "Foo": ["bar"] }
     if not reflect::deep_equal(m, want) or err != nil {
-        t.common.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
+        t.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
     }
 }
 
@@ -155,7 +155,7 @@ export function test_reader_upcoming_header_keys(mutable t: &testing::T) {
         let mutable r = reader(test.input)
         let got = r.upcoming_header_keys()
         if test.want != got {
-            t.common.fatalf("upcomingHeaderKeys(%q): %v; want %v", test.input, got, test.want)
+            t.fatalf("upcomingHeaderKeys(%q): %v; want %v", test.input, got, test.want)
         }
     }
 }
@@ -165,7 +165,7 @@ export function test_read_mime_header_no_key(mutable t: &testing::T) {
     let (m, err) = r.read_mime_header()
     let want = MIMEHeader::new()
     if not reflect::deep_equal(m, want) or err == nil {
-        t.common.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
+        t.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
     }
 }
 
@@ -182,11 +182,11 @@ export function test_large_read_mime_header(mutable t: &testing::T) {
     let mutable r = reader("Cookie: " + sdata + "\r\n\n")
     let (m, err) = r.read_mime_header()
     if err != nil {
-        t.common.fatalf("ReadMIMEHeader: %v", err)
+        t.fatalf("ReadMIMEHeader: %v", err)
     }
     let cookie = m.get("Cookie")
     if cookie != sdata {
-        t.common.fatalf("ReadMIMEHeader: %v bytes, want %v bytes", cookie.length(), sdata.length())
+        t.fatalf("ReadMIMEHeader: %v bytes, want %v bytes", cookie.length(), sdata.length())
     }
 }
 
@@ -203,7 +203,7 @@ export function test_read_mime_header_non_compliant(mutable t: &testing::T) {
         "Privilege ": ["127"],
     }
     if not reflect::deep_equal(m, want) or err != nil {
-        t.common.fatalf("ReadMIMEHeader =\n%v, %v; want:\n%v", m, err, want)
+        t.fatalf("ReadMIMEHeader =\n%v, %v; want:\n%v", m, err, want)
     }
 }
 
@@ -223,7 +223,7 @@ export function test_read_mime_header_malformed(mutable t: &testing::T) {
         {
             let (m, err) = r.read_mime_header()
             if err == nil or err == io::eof {
-                t.common.errorf("ReadMIMEHeader(%q) = %v, %v; want nil, err", input, m, err)
+                t.errorf("ReadMIMEHeader(%q) = %v, %v; want nil, err", input, m, err)
             }
         }
     }
@@ -258,7 +258,7 @@ export function test_read_mime_header_bytes(mutable t: &testing::T) {
             }
             let (m, err) = r.read_mime_header()
             if (err != nil) != want_err {
-                t.common.errorf("ReadMIMEHeader(%q) = %v, %v; want error=%v", s, m, err, want_err)
+                t.errorf("ReadMIMEHeader(%q) = %v, %v; want error=%v", s, m, err, want_err)
             }
             i += 1
         }
@@ -285,7 +285,7 @@ export function test_read_mime_header_bytes(mutable t: &testing::T) {
             }
             let (m, err) = r.read_mime_header()
             if (err != nil) != want_err {
-                t.common.errorf("ReadMIMEHeader(%q) = %v, %v; want error=%v", s, m, err, want_err)
+                t.errorf("ReadMIMEHeader(%q) = %v, %v; want error=%v", s, m, err, want_err)
             }
             i += 1
         }
@@ -297,11 +297,11 @@ export function test_read_mime_header_trim_continued(mutable t: &testing::T) {
     let mutable r = reader("" + "a:\n" + " 0 \r\n" + "b:1 \t\r\n" + "c: 2\r\n" + " 3\t\n" + "  \t 4  \r\n\n")
     let (m, err) = r.read_mime_header()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = { "A": ["0"], "B": ["1"], "C": ["2 3 4"] }
     if not reflect::deep_equal(m, want) {
-        t.common.fatalf("ReadMIMEHeader mismatch.\n got: %q\nwant: %q", m, want)
+        t.fatalf("ReadMIMEHeader mismatch.\n got: %q\nwant: %q", m, want)
     }
 }
 
@@ -318,7 +318,7 @@ export function test_read_mime_header_allocations(mutable t: &testing::T) {
             runtime::read_mem_stats(&m1)
             let (_, err) = r.read_mime_header()
             if err != nil {
-                t.common.fatalf("ReadMIMEHeader: %v", err)
+                t.fatalf("ReadMIMEHeader: %v", err)
             }
             runtime::read_mem_stats(&m2)
             total_alloc += m2.total_alloc - m1.total_alloc
@@ -329,7 +329,7 @@ export function test_read_mime_header_allocations(mutable t: &testing::T) {
         let got = total_alloc / COUNT
         let want = 32768 as uint64
         if got > want {
-            t.common.fatalf("ReadMIMEHeader allocated %v bytes, want < %v", got, want)
+            t.fatalf("ReadMIMEHeader allocated %v bytes, want < %v", got, want)
         }
     }
 }
@@ -351,7 +351,7 @@ export function test_read_mime_header_short_limit_long_line(mutable t: &testing:
     } })))
     let (_, err) = read_mime_header(r, 1, 1)
     if err != err_message_too_large {
-        t.common.fatalf("readMIMEHeader = %v, want errMessageTooLarge", err)
+        t.fatalf("readMIMEHeader = %v, want errMessageTooLarge", err)
     }
 }
 
@@ -380,14 +380,14 @@ export function test_rfc959_lines(mutable t: &testing::T) {
         let mutable r = reader(tt.in + "\nFOLLOWING DATA")
         let (code, msg, err) = r.read_response(tt.in_code)
         if err != nil {
-            t.common.errorf("#%d: ReadResponse: %v", i, err)
+            t.errorf("#%d: ReadResponse: %v", i, err)
             continue
         }
         if code != tt.want_code {
-            t.common.errorf("#%d: code=%d, want %d", i, code, tt.want_code)
+            t.errorf("#%d: code=%d, want %d", i, code, tt.want_code)
         }
         if msg != tt.want_msg {
-            t.common.errorf("#%d: msg=%q, want %q", i, msg, tt.want_msg)
+            t.errorf("#%d: msg=%q, want %q", i, msg, tt.want_msg)
         }
     }
 }
@@ -399,16 +399,16 @@ export function test_read_multi_line_error(mutable t: &testing::T) {
     let want_error = "550 \"5.1.1 The email account that you tried to reach does not exist. Please try\\n5.1.1 double-checking the recipient's email address for typos or\\n5.1.1 unnecessary spaces. Learn more at\\nUnexpected but legal text!\\n5.1.1 https://support.google.com/mail/answer/6596 h20si25154304pfd.166 - gsmtp\""
     let (code, msg, err) = r.read_response(250)
     if err == nil {
-        t.common.errorf("ReadResponse: no error, want error")
+        t.errorf("ReadResponse: no error, want error")
     }
     if code != 550 {
-        t.common.errorf("ReadResponse: code=%d, want %d", code, 550)
+        t.errorf("ReadResponse: code=%d, want %d", code, 550)
     }
     if msg != want_msg {
-        t.common.errorf("ReadResponse: msg=%q, want %q", msg, want_msg)
+        t.errorf("ReadResponse: msg=%q, want %q", msg, want_msg)
     }
     if err != nil and err.error() != want_error {
-        t.common.errorf("ReadResponse: error=%q, want %q", err.error(), want_error)
+        t.errorf("ReadResponse: error=%q, want %q", err.error(), want_error)
     }
 }
 
@@ -416,7 +416,7 @@ export function test_common_headers(mutable t: &testing::T) {
     common_header_once.do(init_common_header)
     for h in common_header.keys() {
         if h != canonical_mime_header_key(h) {
-            t.common.errorf("Non-canonical header %q in commonHeader", h)
+            t.errorf("Non-canonical header %q in commonHeader", h)
         }
     }
     let b = "content-Length" as [byte]
@@ -425,12 +425,12 @@ export function test_common_headers(mutable t: &testing::T) {
         {
             let (x, _) = canonical_mime_header_key_inner(b)
             if x != want {
-                t.common.fatalf("canonicalMIMEHeaderKey(%q) = %q; want %q", b, x, want)
+                t.fatalf("canonicalMIMEHeaderKey(%q) = %q; want %q", b, x, want)
             }
         }
     })
     if n > 0 {
-        t.common.errorf("canonicalMIMEHeaderKey allocs = %v; want 0", n)
+        t.errorf("canonicalMIMEHeaderKey allocs = %v; want 0", n)
     }
 }
 
@@ -444,7 +444,7 @@ export function test_issue46363(mutable t: &testing::T) {
     w.write("A: 1\r\nB: 2\r\nC: 3\r\n\r\n" as [byte])
     canonical_mime_header_key("a")
     if common_header == nil {
-        t.common.fatal("CanonicalMIMEHeaderKey should initialize commonHeader")
+        t.fatal("CanonicalMIMEHeaderKey should initialize commonHeader")
     }
 }
 
@@ -466,7 +466,7 @@ export function benchmark_read_mime_header(mutable b: &testing::B) {
                     {
                         let (_, err) = r.read_mime_header()
                         if err != nil {
-                            b.common.fatal(err)
+                            b.fatal(err)
                         }
                     }
                     i += 1
@@ -487,12 +487,12 @@ export function benchmark_uncommon(mutable b: &testing::B) {
             buf.write_string("uncommon-header-for-benchmark: foo\r\n\r\n")
             let (h, err) = r.read_mime_header()
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             {
                 let (_, ok) = h["Uncommon-Header-For-Benchmark"]
                 if not ok {
-                    b.common.fatal("Missing result header.")
+                    b.fatal("Missing result header.")
                 }
             }
             i += 1

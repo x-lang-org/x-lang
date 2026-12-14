@@ -7,7 +7,9 @@
 module pprof
 
 import io
+import unsafe as _
 
+//go:linkname add_max_rss runtime/pprof.addMaxRSS
 // Stub call for platforms that don't support rusage.
 function add_max_rss(w: io::Writer) {
 }

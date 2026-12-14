@@ -23,7 +23,9 @@ function sbrk(mutable n: uintptr) -> unsafe::Pointer {
     return bl as unsafe::Pointer
 }
 
+//go:linkname grow_memory runtime.growMemory
 // Implemented in src/runtime/sys_wasm.s
 extern function grow_memory(pages: int32) -> int32
 
+//go:linkname current_memory runtime.currentMemory
 extern function current_memory() -> int32

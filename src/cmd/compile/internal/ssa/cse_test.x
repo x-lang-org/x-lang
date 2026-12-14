@@ -7,6 +7,7 @@ module ssa
 
 import cmd.compile.internal.types
 import testing
+import unsafe as _
 
 struct TstAux {
     s: string,
@@ -15,6 +16,7 @@ struct TstAux {
 export function (&TstAux).can_be_an_ssa_aux() {
 }
 
+//go:linkname test_cse_aux_partition_bug cmd/compile/internal/ssa.TestCSEAuxPartitionBug
 // This tests for a bug found when partitioning, but not sorting by the Aux value.
 export function test_cse_aux_partition_bug(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -34,45 +36,46 @@ export function test_cse_aux_partition_bug(mutable t: &testing::T) {
             when k is {
                 "r1" => {
                     if s1_cnt == 0 {
-                        t.common.errorf("cse removed all of r1,r2,r3")
+                        t.errorf("cse removed all of r1,r2,r3")
                     }
                     s1_cnt -= 1
                 }
                 "r2" => {
                     if s1_cnt == 0 {
-                        t.common.errorf("cse removed all of r1,r2,r3")
+                        t.errorf("cse removed all of r1,r2,r3")
                     }
                     s1_cnt -= 1
                 }
                 "r3" => {
                     if s1_cnt == 0 {
-                        t.common.errorf("cse removed all of r1,r2,r3")
+                        t.errorf("cse removed all of r1,r2,r3")
                     }
                     s1_cnt -= 1
                 }
                 "r4" => {
                     if s2_cnt == 0 {
-                        t.common.errorf("cse removed all of r4,r5")
+                        t.errorf("cse removed all of r4,r5")
                     }
                     s2_cnt -= 1
                 }
                 "r5" => {
                     if s2_cnt == 0 {
-                        t.common.errorf("cse removed all of r4,r5")
+                        t.errorf("cse removed all of r4,r5")
                     }
                     s2_cnt -= 1
                 }
                 _ => {
-                    t.common.errorf("cse removed %s, but shouldn't have", k)
+                    t.errorf("cse removed %s, but shouldn't have", k)
                 }
             }
         }
     }
     if s1_cnt != 0 or s2_cnt != 0 {
-        t.common.errorf("%d values missed during cse", s1_cnt + s2_cnt)
+        t.errorf("%d values missed during cse", s1_cnt + s2_cnt)
     }
 }
 
+//go:linkname test_zcse cmd/compile/internal/ssa.TestZCSE
 // test_zcse tests the zero arg cse.
 export function test_zcse(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -83,9 +86,9 @@ export function test_zcse(mutable t: &testing::T) {
     deadcode_inner(fun.f)
     check_func(fun.f)
     if fun.values["c1"].op != OP_INVALID and fun.values["c2"].op != OP_INVALID {
-        t.common.errorf("zsce should have removed c1 or c2")
+        t.errorf("zsce should have removed c1 or c2")
     }
     if fun.values["sb1"].op != OP_INVALID and fun.values["sb2"].op != OP_INVALID {
-        t.common.errorf("zsce should have removed sb1 or sb2")
+        t.errorf("zsce should have removed sb1 or sb2")
     }
 }

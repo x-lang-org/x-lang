@@ -21,14 +21,14 @@ let filenames = ["../testdata/gettysburg.txt", "../testdata/e.txt", "../testdata
 function test_file(mutable t: &testing::T, fn: string, order: Order, lit_width: integer) {
     let (mutable golden, mutable err) = os::open(fn)
     if err != nil {
-        t.common.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err)
+        t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err)
         return
     }
     defer golden.close()
     let mutable raw: &os::File = nil
     (raw, err) = os::open(fn)
     if err != nil {
-        t.common.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err)
+        t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err)
         return
     }
     let (mutable piper, mutable pipew) = io::pipe()
@@ -42,12 +42,12 @@ function test_file(mutable t: &testing::T, fn: string, order: Order, lit_width: 
         loop {
             let (n, err0) = raw.read(b[..])
             if err0 != nil and err0 != io::eof {
-                t.common.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err0)
+                t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err0)
                 return
             }
             let (_, err1) = lzww.write(b[..<n])
             if err1 != nil {
-                t.common.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err1)
+                t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err1)
                 return
             }
             if err0 == io::eof {
@@ -60,22 +60,22 @@ function test_file(mutable t: &testing::T, fn: string, order: Order, lit_width: 
     let (b0, err0) = io::read_all(golden)
     let (b1, err1) = io::read_all(lzwr)
     if err0 != nil {
-        t.common.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err0)
+        t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err0)
         return
     }
     if err1 != nil {
-        t.common.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err1)
+        t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err1)
         return
     }
     if b1.length() != b0.length() {
-        t.common.errorf("%s (order=%d litWidth=%d): length mismatch %d != %d", fn, order, lit_width, b1.length(), b0.length())
+        t.errorf("%s (order=%d litWidth=%d): length mismatch %d != %d", fn, order, lit_width, b1.length(), b0.length())
         return
     }
     {
         let mutable i = 0
         while i < b0.length() {
             if b1[i] != b0[i] {
-                t.common.errorf("%s (order=%d litWidth=%d): mismatch at %d, 0x%02x != 0x%02x\n", fn, order, lit_width, i, b1[i], b0[i])
+                t.errorf("%s (order=%d litWidth=%d): mismatch at %d, 0x%02x != 0x%02x\n", fn, order, lit_width, i, b1[i], b0[i])
                 return
             }
             i += 1
@@ -85,7 +85,7 @@ function test_file(mutable t: &testing::T, fn: string, order: Order, lit_width: 
 
 export function test_writer(t: &testing::T) {
     for filename in filenames {
-        for order in [LSB, MSB] {
+        for order in ([Order; 2]) { LSB, MSB } {
             {
                 let mutable lit_width = 6
                 while lit_width <= 8 {
@@ -105,7 +105,7 @@ export function test_writer(t: &testing::T) {
 }
 
 export function test_writer_reset(mutable t: &testing::T) {
-    for order in [LSB, MSB] {
+    for order in ([Order; 2]) { LSB, MSB } {
         t.run(fmt::sprintf("Order %d", order), function(mutable t: &testing::T) {
             {
                 let mutable lit_width = 6
@@ -122,13 +122,13 @@ export function test_writer_reset(mutable t: &testing::T) {
                         {
                             let (_, err) = w.write(data)
                             if err != nil {
-                                t.common.errorf("write: %v: %v", data as string, err)
+                                t.errorf("write: %v: %v", data as string, err)
                             }
                         }
                         {
                             let err = w.close()
                             if err != nil {
-                                t.common.errorf("close: %v", err)
+                                t.errorf("close: %v", err)
                             }
                         }
                         let b1 = buf.bytes()
@@ -137,18 +137,18 @@ export function test_writer_reset(mutable t: &testing::T) {
                         {
                             let (_, err) = w.write(data)
                             if err != nil {
-                                t.common.errorf("write: %v: %v", data as string, err)
+                                t.errorf("write: %v: %v", data as string, err)
                             }
                         }
                         {
                             let err = w.close()
                             if err != nil {
-                                t.common.errorf("close: %v", err)
+                                t.errorf("close: %v", err)
                             }
                         }
                         let b2 = buf.bytes()
                         if not bytes::equal(b1, b2) {
-                            t.common.errorf("bytes written were not same")
+                            t.errorf("bytes written were not same")
                         }
                     })
                     lit_width += 1
@@ -162,7 +162,7 @@ export function test_writer_return_values(mutable t: &testing::T) {
     let w = new_writer(io::discard, LSB, 8)
     let (n, err) = w.write("asdf" as [byte])
     if n != 4 or err != nil {
-        t.common.errorf("got %d, %v, want 4, nil", n, err)
+        t.errorf("got %d, %v, want 4, nil", n, err)
     }
 }
 
@@ -171,13 +171,13 @@ export function test_small_lit_width(mutable t: &testing::T) {
     {
         let (_, err) = w.write([0x03])
         if err != nil {
-            t.common.fatalf("write a byte < 1<<2: %v", err)
+            t.fatalf("write a byte < 1<<2: %v", err)
         }
     }
     {
         let (_, err) = w.write([0x04])
         if err == nil {
-            t.common.fatal("write a byte >= 1<<2: got nil error, want non-nil")
+            t.fatal("write a byte >= 1<<2: got nil error, want non-nil")
         }
     }
 }
@@ -196,7 +196,7 @@ export function test_starts_with_clear_code(mutable t: &testing::T) {
             want = "\x80Hi\x81"
         }
         if got != want {
-            t.common.errorf("empty=%t: got %q, want %q", empty, got, want)
+            t.errorf("empty=%t: got %q, want %q", empty, got, want)
         }
     }
 }
@@ -204,10 +204,10 @@ export function test_starts_with_clear_code(mutable t: &testing::T) {
 export function benchmark_encoder(mutable b: &testing::B) {
     let (buf, err) = os::read_file("../testdata/e.txt")
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     if buf.length() == 0 {
-        b.common.fatalf("test file has no data")
+        b.fatalf("test file has no data")
     }
     {
         let mutable e = 4

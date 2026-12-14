@@ -53,7 +53,7 @@ function test_encoder_inner(mutable t: &testing::T, where: jsontest::CasePos, fo
                 {
                     let err = enc.write_token(tok)
                     if err != nil {
-                        t.common.fatalf("%s: Encoder.WriteToken error: %v", where, err)
+                        t.fatalf("%s: Encoder.WriteToken error: %v", where, err)
                     }
                 }
                 if td.pointers != nil {
@@ -61,14 +61,14 @@ function test_encoder_inner(mutable t: &testing::T, where: jsontest::CasePos, fo
                 }
             }
             if not slices::equal(pointers, td.pointers) {
-                t.common.fatalf("%s: pointers mismatch:\ngot  %q\nwant %q", where, pointers, td.pointers)
+                t.fatalf("%s: pointers mismatch:\ngot  %q\nwant %q", where, pointers, td.pointers)
             }
         }
         "Value" => {
             {
                 let err = enc.write_value(td.in as Value)
                 if err != nil {
-                    t.common.fatalf("%s: Encoder.WriteValue error: %v", where, err)
+                    t.fatalf("%s: Encoder.WriteValue error: %v", where, err)
                 }
             }
         }
@@ -79,7 +79,7 @@ function test_encoder_inner(mutable t: &testing::T, where: jsontest::CasePos, fo
                         {
                             let err = enc.write_token(tok)
                             if err != nil {
-                                t.common.fatalf("%s: Encoder.WriteToken error: %v", where, err)
+                                t.fatalf("%s: Encoder.WriteToken error: %v", where, err)
                             }
                         }
                     }
@@ -91,7 +91,7 @@ function test_encoder_inner(mutable t: &testing::T, where: jsontest::CasePos, fo
                         {
                             let err = enc.write_value(val)
                             if err != nil {
-                                t.common.fatalf("%s: Encoder.WriteValue error: %v", where, err)
+                                t.fatalf("%s: Encoder.WriteValue error: %v", where, err)
                             }
                         }
                     }
@@ -101,7 +101,7 @@ function test_encoder_inner(mutable t: &testing::T, where: jsontest::CasePos, fo
     }
     let got = dst.string()
     if got != want {
-        t.common.errorf("%s: output mismatch:\ngot  %q\nwant %q", where, got, want)
+        t.errorf("%s: output mismatch:\ngot  %q\nwant %q", where, got, want)
     }
 }
 
@@ -124,21 +124,21 @@ function test_faulty_encoder_inner(mutable t: &testing::T, where: jsontest::Case
             for (i, tok) in td.tokens {
                 let err = enc.write_token(tok)
                 if err != nil and not errors::is(err, io::err_short_write) {
-                    t.common.fatalf("%s: %d: Encoder.WriteToken error: %v", where, i, err)
+                    t.fatalf("%s: %d: Encoder.WriteToken error: %v", where, i, err)
                 }
             }
         }
         "Value" => {
             let err = enc.write_value(td.in as Value)
             if err != nil and not errors::is(err, io::err_short_write) {
-                t.common.fatalf("%s: Encoder.WriteValue error: %v", where, err)
+                t.fatalf("%s: Encoder.WriteValue error: %v", where, err)
             }
         }
     }
     let got_output = b.b.extend(enc.s.encode_buffer.unflushed_buffer()) as string
     let want_output = td.out_compacted + "\n"
     if got_output != want_output {
-        t.common.fatalf("%s: output mismatch:\ngot  %s\nwant %s", where, got_output, want_output)
+        t.fatalf("%s: output mismatch:\ngot  %s\nwant %s", where, got_output, want_output)
     }
 }
 
@@ -151,7 +151,7 @@ struct EncoderMethodCall {
 let encoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string }] = [struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidToken"), calls: [EncoderMethodCall { in: zero_token, want_err: e(err_invalid_token), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidValue"), calls: [EncoderMethodCall { in: "#" as Value, want_err: new_invalid_character_error("#", "at start of value"), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidValue/DoubleZero"), calls: [EncoderMethodCall { in: "00" as Value, want_err: new_invalid_character_error("0", "after top-level value").with_pos("0", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("TruncatedValue"), calls: [EncoderMethodCall { in: zero_value, want_err: e(io::err_unexpected_eof).with_pos("", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("TruncatedNull"), calls: [EncoderMethodCall { in: "nul" as Value, want_err: e(io::err_unexpected_eof).with_pos("nul", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidNull"), calls: [EncoderMethodCall { in: "nulL" as Value, want_err: new_invalid_character_error("L", "in literal null (expecting 'l')").with_pos("nul", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("TruncatedFalse"), calls: [EncoderMethodCall { in: "fals" as Value, want_err: e(io::err_unexpected_eof).with_pos("fals", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidFalse"), calls: [EncoderMethodCall { in: "falsE" as Value, want_err: new_invalid_character_error("E", "in literal false (expecting 'e')").with_pos("fals", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("TruncatedTrue"), calls: [EncoderMethodCall { in: "tru" as Value, want_err: e(io::err_unexpected_eof).with_pos("tru", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidTrue"), calls: [EncoderMethodCall { in: "truE" as Value, want_err: new_invalid_character_error("E", "in literal true (expecting 'e')").with_pos("tru", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("TruncatedString"), calls: [EncoderMethodCall { in: "\"star" as Value, want_err: e(io::err_unexpected_eof).with_pos("\"star", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidString"), calls: [EncoderMethodCall { in: ("\"ok" + "\x00") as Value, want_err: new_invalid_character_error("\x00", "in string (expecting non-control character)").with_pos("\"ok", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } {
     name: jsontest::name("ValidString/AllowInvalidUTF8/Token"),
     opts: [allow_invalid_utf8(true)],
-    calls: [EncoderMethodCall { in: string("living\xde\xad\xbe\xef"), want_err: nil, want_pointer: "" }],
+    calls: [EncoderMethodCall { in: string_val("living\xde\xad\xbe\xef"), want_err: nil, want_pointer: "" }],
     want_out: "\"living\xde\xad\ufffd\ufffd\"\n",
 }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } {
     name: jsontest::name("ValidString/AllowInvalidUTF8/Value"),
@@ -162,12 +162,12 @@ let encoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     name: jsontest::name("InvalidString/RejectInvalidUTF8"),
     opts: [allow_invalid_utf8(false)],
     calls: [
-        EncoderMethodCall { in: string("living\xde\xad\xbe\xef"), want_err: e(jsonwire::err_invalid_utf8), want_pointer: "" },
+        EncoderMethodCall { in: string_val("living\xde\xad\xbe\xef"), want_err: e(jsonwire::err_invalid_utf8), want_pointer: "" },
         EncoderMethodCall { in: "\"living\xde\xad\xbe\xef\"" as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("\"living\xde\xad", ""), want_pointer: "" },
         EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-        EncoderMethodCall { in: string("name"), want_err: nil, want_pointer: "" },
+        EncoderMethodCall { in: string_val("name"), want_err: nil, want_pointer: "" },
         EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
-        EncoderMethodCall { in: string("living\xde\xad\xbe\xef"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"name\":[", "/name/0"), want_pointer: "" },
+        EncoderMethodCall { in: string_val("living\xde\xad\xbe\xef"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"name\":[", "/name/0"), want_pointer: "" },
         EncoderMethodCall { in: "\"living\xde\xad\xbe\xef\"" as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"name\":[\"living\xde\xad", "/name/0"), want_pointer: "" }
     ],
     want_out: "{\"name\":[",
@@ -185,7 +185,7 @@ let encoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     EncoderMethodCall { in: "false" as Value, want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
     EncoderMethodCall { in: true_val, want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
     EncoderMethodCall { in: "true" as Value, want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
-    EncoderMethodCall { in: uint(0), want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
+    EncoderMethodCall { in: uint_val(0), want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
     EncoderMethodCall { in: "0" as Value, want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
     EncoderMethodCall { in: "{}" as Value, want_err: e(err_non_string_name).with_pos("{", ""), want_pointer: "" },
@@ -201,10 +201,10 @@ let encoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     EncoderMethodCall { in: end_object, want_err: nil, want_pointer: "" }
 ], want_out: "{}\n" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ValidObject/UniqueNames"), calls: [
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("0"), want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: uint(0), want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("1"), want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: uint(1), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: string_val("0"), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: uint_val(0), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: string_val("1"), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: uint_val(1), want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: end_object, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: " { \"0\" : 0 , \"1\" : 1 } " as Value, want_err: nil, want_pointer: "" }
 ], want_out: "{\"0\":0,\"1\":1}" + "\n" + "{\"0\":0,\"1\":1}" + "\n" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } {
@@ -212,27 +212,27 @@ let encoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     opts: [allow_duplicate_names(true)],
     calls: [
         EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-        EncoderMethodCall { in: string("0"), want_err: nil, want_pointer: "" },
-        EncoderMethodCall { in: uint(0), want_err: nil, want_pointer: "" },
-        EncoderMethodCall { in: string("0"), want_err: nil, want_pointer: "" },
-        EncoderMethodCall { in: uint(0), want_err: nil, want_pointer: "" },
+        EncoderMethodCall { in: string_val("0"), want_err: nil, want_pointer: "" },
+        EncoderMethodCall { in: uint_val(0), want_err: nil, want_pointer: "" },
+        EncoderMethodCall { in: string_val("0"), want_err: nil, want_pointer: "" },
+        EncoderMethodCall { in: uint_val(0), want_err: nil, want_pointer: "" },
         EncoderMethodCall { in: end_object, want_err: nil, want_pointer: "" },
         EncoderMethodCall { in: " { \"0\" : 0 , \"0\" : 0 } " as Value, want_err: nil, want_pointer: "" }
     ],
     want_out: "{\"0\":0,\"0\":0}" + "\n" + "{\"0\":0,\"0\":0}" + "\n",
 }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("InvalidObject/DuplicateNames"), calls: [
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("X"), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: string_val("X"), want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: end_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("X"), want_err: e(err_duplicate_name).with_pos("{\"X\":{},", "/X"), want_pointer: "/X" },
+    EncoderMethodCall { in: string_val("X"), want_err: e(err_duplicate_name).with_pos("{\"X\":{},", "/X"), want_pointer: "/X" },
     EncoderMethodCall { in: "\"X\"" as Value, want_err: e(err_duplicate_name).with_pos("{\"X\":{},", "/X"), want_pointer: "/X" },
-    EncoderMethodCall { in: string("Y"), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: string_val("Y"), want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: end_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("X"), want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/X"), want_pointer: "/Y" },
+    EncoderMethodCall { in: string_val("X"), want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/X"), want_pointer: "/Y" },
     EncoderMethodCall { in: "\"X\"" as Value, want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/X"), want_pointer: "/Y" },
-    EncoderMethodCall { in: string("Y"), want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/Y"), want_pointer: "/Y" },
+    EncoderMethodCall { in: string_val("Y"), want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/Y"), want_pointer: "/Y" },
     EncoderMethodCall { in: "\"Y\"" as Value, want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/Y"), want_pointer: "/Y" },
     EncoderMethodCall { in: end_object, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: " { \"X\" : 0 , \"Y\" : 1 , \"X\" : 0 } " as Value, want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{}}" + "\n" + " { \"X\" : 0 , \"Y\" : 1 , ", "/X"), want_pointer: "" }
@@ -297,141 +297,141 @@ let encoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     opts: [canonicalize_raw_floats(true), space_after_comma(true)],
     calls: [EncoderMethodCall { in: "[0.100,5.0,1E6,-9223372036854775808,-10,-1,-0,0,1,10,9223372036854775807]" as Value, want_err: nil, want_pointer: "" }],
     want_out: "[0.1, 5, 1000000, -9223372036854775808, -10, -1, 0, 0, 1, 10, 9223372036854775807]\n",
-}, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition"), calls: [EncoderMethodCall { in: (" \"a" + "\xff" + "0\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" \"a", ""), want_pointer: "" }, EncoderMethodCall { in: string("a" + "\xff" + "0"), want_err: e(jsonwire::err_invalid_utf8).with_pos("", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/0"), calls: [EncoderMethodCall { in: (" [ \"a" + "\xff" + "1\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a", "/0"), want_pointer: "" }, EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" }, EncoderMethodCall { in: (" \"a" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[ \"a", "/0"), want_pointer: "" }, EncoderMethodCall { in: string("a" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[", "/0"), want_pointer: "" }], want_out: "[" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/1"), calls: [
+}, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition"), calls: [EncoderMethodCall { in: (" \"a" + "\xff" + "0\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" \"a", ""), want_pointer: "" }, EncoderMethodCall { in: string_val("a" + "\xff" + "0"), want_err: e(jsonwire::err_invalid_utf8).with_pos("", ""), want_pointer: "" }] }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/0"), calls: [EncoderMethodCall { in: (" [ \"a" + "\xff" + "1\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a", "/0"), want_pointer: "" }, EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" }, EncoderMethodCall { in: (" \"a" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[ \"a", "/0"), want_pointer: "" }, EncoderMethodCall { in: string_val("a" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[", "/0"), want_pointer: "" }], want_out: "[" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/1"), calls: [
     EncoderMethodCall { in: (" [ \"a1\" , \"b" + "\xff" + "1\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , \"b", "/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\", \"b", "/1"), want_pointer: "" },
-    EncoderMethodCall { in: string("b" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",", "/1"), want_pointer: "" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",", "/1"), want_pointer: "" }
 ], want_out: "[\"a1\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/0/0"), calls: [
     EncoderMethodCall { in: (" [ [ \"a" + "\xff" + "2\" ] ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ [ \"a", "/0/0"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: (" [ \"a" + "\xff" + "2\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[ [ \"a", "/0/0"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "/0" },
     EncoderMethodCall { in: (" \"a" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[[ \"a", "/0/0"), want_pointer: "/0" },
-    EncoderMethodCall { in: string("a" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[[", "/0/0"), want_pointer: "/0" }
+    EncoderMethodCall { in: string_val("a" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[[", "/0/0"), want_pointer: "/0" }
 ], want_out: "[[" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/1/0"), calls: [
     EncoderMethodCall { in: (" [ \"a1\" , [ \"a" + "\xff" + "2\" ] ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a", "/1/0"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/0" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/0" },
     EncoderMethodCall { in: (" [ \"a" + "\xff" + "2\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\", [ \"a", "/1/0"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "/1" },
     EncoderMethodCall { in: (" \"a" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",[ \"a", "/1/0"), want_pointer: "/1" },
-    EncoderMethodCall { in: string("a" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",[", "/1/0"), want_pointer: "/1" }
+    EncoderMethodCall { in: string_val("a" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",[", "/1/0"), want_pointer: "/1" }
 ], want_out: "[\"a1\",[" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/0/1"), calls: [
     EncoderMethodCall { in: (" [ [ \"a2\" , \"b" + "\xff" + "2\" ] ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ [ \"a2\" , \"b", "/0/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: (" [ \"a2\" , \"b" + "\xff" + "2\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[ [ \"a2\" , \"b", "/0/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "/0" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/0/0" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/0/0" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[[\"a2\", \"b", "/0/1"), want_pointer: "/0/0" },
-    EncoderMethodCall { in: string("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[[\"a2\",", "/0/1"), want_pointer: "/0/0" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[[\"a2\",", "/0/1"), want_pointer: "/0/0" }
 ], want_out: "[[\"a2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/1/1"), calls: [
     EncoderMethodCall { in: (" [ \"a1\" , [ \"a2\" , \"b" + "\xff" + "2\" ] ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a2\" , \"b", "/1/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/0" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/0" },
     EncoderMethodCall { in: (" [ \"a2\" , \"b" + "\xff" + "2\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\", [ \"a2\" , \"b", "/1/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "/1" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/1/0" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/1/0" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",[\"a2\", \"b", "/1/1"), want_pointer: "/1/0" },
-    EncoderMethodCall { in: string("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",[\"a2\",", "/1/1"), want_pointer: "/1/0" }
-], want_out: "[\"a1\",[\"a2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1-"), calls: [EncoderMethodCall { in: (" { \"a" + "\xff" + "1\" : \"b1\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a", ""), want_pointer: "" }, EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" }, EncoderMethodCall { in: (" \"a" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{ \"a", ""), want_pointer: "" }, EncoderMethodCall { in: string("a" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{", ""), want_pointer: "" }], want_out: "{" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1"), calls: [
+    EncoderMethodCall { in: string_val("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",[\"a2\",", "/1/1"), want_pointer: "/1/0" }
+], want_out: "[\"a1\",[\"a2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1-"), calls: [EncoderMethodCall { in: (" { \"a" + "\xff" + "1\" : \"b1\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a", ""), want_pointer: "" }, EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" }, EncoderMethodCall { in: (" \"a" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{ \"a", ""), want_pointer: "" }, EncoderMethodCall { in: string_val("a" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{", ""), want_pointer: "" }], want_out: "{" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : \"b" + "\xff" + "1\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b", "/a1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\": \"b", "/a1"), want_pointer: "" },
-    EncoderMethodCall { in: string("b" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":", "/a1"), want_pointer: "" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":", "/a1"), want_pointer: "" }
 ], want_out: "{\"a1\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/c1-"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : \"b1\" , \"c" + "\xff" + "1\" : \"d1\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c", ""), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("b1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("b1"), want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: (" \"c" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\": \"c", ""), want_pointer: "/a1" },
-    EncoderMethodCall { in: string("c" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\":", ""), want_pointer: "/a1" }
+    EncoderMethodCall { in: string_val("c" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\":", ""), want_pointer: "/a1" }
 ], want_out: "{\"a1\":\"b1\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/c1"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : \"b1\" , \"c1\" : \"d" + "\xff" + "1\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c1\" : \"d", "/c1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("b1"), want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("c1"), want_err: nil, want_pointer: "/c1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("b1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("c1"), want_err: nil, want_pointer: "/c1" },
     EncoderMethodCall { in: (" \"d" + "\xff" + "1\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\":\"c1\": \"d", "/c1"), want_pointer: "/c1" },
-    EncoderMethodCall { in: string("d" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\":\"c1\":", "/c1"), want_pointer: "/c1" }
+    EncoderMethodCall { in: string_val("d" + "\xff" + "1"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\":\"c1\":", "/c1"), want_pointer: "/c1" }
 ], want_out: "{\"a1\":\"b1\",\"c1\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1/a2-"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : { \"a" + "\xff" + "2\" : \"b2\" } } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a", "/a1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: (" { \"a" + "\xff" + "2\" : \"b2\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\": { \"a", "/a1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: (" \"a" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{ \"a", "/a1"), want_pointer: "/a1" },
-    EncoderMethodCall { in: string("a" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{", "/a1"), want_pointer: "/a1" }
+    EncoderMethodCall { in: string_val("a" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{", "/a1"), want_pointer: "/a1" }
 ], want_out: "{\"a1\":{" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1/a2"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : { \"a2\" : \"b" + "\xff" + "2\" } } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b", "/a1/a2"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: (" { \"a2\" : \"b" + "\xff" + "2\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\": { \"a2\" : \"b", "/a1/a2"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/a1/a2" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/a1/a2" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\": \"b", "/a1/a2"), want_pointer: "/a1/a2" },
-    EncoderMethodCall { in: string("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":", "/a1/a2"), want_pointer: "/a1/a2" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":", "/a1/a2"), want_pointer: "/a1/a2" }
 ], want_out: "{\"a1\":{\"a2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1/c2-"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : { \"a2\" : \"b2\" , \"c" + "\xff" + "2\" : \"d2\" } } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c", "/a1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/a1/a2" },
-    EncoderMethodCall { in: string("b2"), want_err: nil, want_pointer: "/a1/a2" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/a1/a2" },
+    EncoderMethodCall { in: string_val("b2"), want_err: nil, want_pointer: "/a1/a2" },
     EncoderMethodCall { in: (" \"c" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":\"b2\", \"c", "/a1"), want_pointer: "/a1/a2" },
-    EncoderMethodCall { in: string("c" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":\"b2\",", "/a1"), want_pointer: "/a1/a2" }
+    EncoderMethodCall { in: string_val("c" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":\"b2\",", "/a1"), want_pointer: "/a1/a2" }
 ], want_out: "{\"a1\":{\"a2\":\"b2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/a1/c2"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : { \"a2\" : \"b2\" , \"c2\" : \"d" + "\xff" + "2\" } } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c2\" : \"d", "/a1/c2"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
     EncoderMethodCall { in: (" { \"a2\" : \"b2\" , \"c2\" : \"d" + "\xff" + "2\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\": { \"a2\" : \"b2\" , \"c2\" : \"d", "/a1/c2"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/a1/a2" },
-    EncoderMethodCall { in: string("b2"), want_err: nil, want_pointer: "/a1/a2" },
-    EncoderMethodCall { in: string("c2"), want_err: nil, want_pointer: "/a1/c2" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/a1/a2" },
+    EncoderMethodCall { in: string_val("b2"), want_err: nil, want_pointer: "/a1/a2" },
+    EncoderMethodCall { in: string_val("c2"), want_err: nil, want_pointer: "/a1/c2" },
     EncoderMethodCall { in: (" \"d" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":\"b2\",\"c2\": \"d", "/a1/c2"), want_pointer: "/a1/c2" },
-    EncoderMethodCall { in: string("d" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":\"b2\",\"c2\":", "/a1/c2"), want_pointer: "/a1/c2" }
+    EncoderMethodCall { in: string_val("d" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":{\"a2\":\"b2\",\"c2\":", "/a1/c2"), want_pointer: "/a1/c2" }
 ], want_out: "{\"a1\":{\"a2\":\"b2\",\"c2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/1/a2"), calls: [
     EncoderMethodCall { in: (" [ \"a1\" , { \"a2\" : \"b" + "\xff" + "2\" } ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , { \"a2\" : \"b", "/1/a2"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/0" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/0" },
     EncoderMethodCall { in: (" { \"a2\" : \"b" + "\xff" + "2\" } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\", { \"a2\" : \"b", "/1/a2"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "/1" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/1/a2" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/1/a2" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",{\"a2\": \"b", "/1/a2"), want_pointer: "/1/a2" },
-    EncoderMethodCall { in: string("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",{\"a2\":", "/1/a2"), want_pointer: "/1/a2" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[\"a1\",{\"a2\":", "/1/a2"), want_pointer: "/1/a2" }
 ], want_out: "[\"a1\",{\"a2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/c1/1"), calls: [
     EncoderMethodCall { in: (" { \"a1\" : \"b1\" , \"c1\" : [ \"a2\" , \"b" + "\xff" + "2\" ] } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c1\" : [ \"a2\" , \"b", "/c1/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("b1"), want_err: nil, want_pointer: "/a1" },
-    EncoderMethodCall { in: string("c1"), want_err: nil, want_pointer: "/c1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("b1"), want_err: nil, want_pointer: "/a1" },
+    EncoderMethodCall { in: string_val("c1"), want_err: nil, want_pointer: "/c1" },
     EncoderMethodCall { in: (" [ \"a2\" , \"b" + "\xff" + "2\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\",\"c1\": [ \"a2\" , \"b", "/c1/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "/c1" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/c1/0" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/c1/0" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "2\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\",\"c1\":[\"a2\", \"b", "/c1/1"), want_pointer: "/c1/0" },
-    EncoderMethodCall { in: string("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\",\"c1\":[\"a2\",", "/c1/1"), want_pointer: "/c1/0" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "2"), want_err: e(jsonwire::err_invalid_utf8).with_pos("{\"a1\":\"b1\",\"c1\":[\"a2\",", "/c1/1"), want_pointer: "/c1/0" }
 ], want_out: "{\"a1\":\"b1\",\"c1\":[\"a2\"" }, struct { name: jsontest::CaseName, opts: [Options], calls: [EncoderMethodCall], want_out: string } { name: jsontest::name("ErrorPosition/0/a1/1/c3/1"), calls: [
     EncoderMethodCall { in: (" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b" + "\xff" + "4\" ] } ] } ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
     EncoderMethodCall { in: (" { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b" + "\xff" + "4\" ] } ] } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "/0" },
-    EncoderMethodCall { in: string("a1"), want_err: nil, want_pointer: "/0/a1" },
+    EncoderMethodCall { in: string_val("a1"), want_err: nil, want_pointer: "/0/a1" },
     EncoderMethodCall { in: (" [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b" + "\xff" + "4\" ] } ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[{\"a1\": [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "" },
-    EncoderMethodCall { in: string("a2"), want_err: nil, want_pointer: "/0/a1/0" },
+    EncoderMethodCall { in: string_val("a2"), want_err: nil, want_pointer: "/0/a1/0" },
     EncoderMethodCall { in: (" { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b" + "\xff" + "4\" ] } ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[{\"a1\":[\"a2\", { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_object, want_err: nil, want_pointer: "/0/a1/1" },
-    EncoderMethodCall { in: string("a3"), want_err: nil, want_pointer: "/0/a1/1/a3" },
-    EncoderMethodCall { in: string("b3"), want_err: nil, want_pointer: "/0/a1/1/a3" },
-    EncoderMethodCall { in: string("c3"), want_err: nil, want_pointer: "/0/a1/1/c3" },
+    EncoderMethodCall { in: string_val("a3"), want_err: nil, want_pointer: "/0/a1/1/a3" },
+    EncoderMethodCall { in: string_val("b3"), want_err: nil, want_pointer: "/0/a1/1/a3" },
+    EncoderMethodCall { in: string_val("c3"), want_err: nil, want_pointer: "/0/a1/1/c3" },
     EncoderMethodCall { in: (" [ \"a4\" , \"b" + "\xff" + "4\" ] ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[{\"a1\":[\"a2\",{\"a3\":\"b3\",\"c3\": [ \"a4\" , \"b", "/0/a1/1/c3/1"), want_pointer: "" },
     EncoderMethodCall { in: begin_array, want_err: nil, want_pointer: "/0/a1/1/c3" },
-    EncoderMethodCall { in: string("a4"), want_err: nil, want_pointer: "/0/a1/1/c3/0" },
+    EncoderMethodCall { in: string_val("a4"), want_err: nil, want_pointer: "/0/a1/1/c3/0" },
     EncoderMethodCall { in: (" \"b" + "\xff" + "4\" ") as Value, want_err: e(jsonwire::err_invalid_utf8).with_pos("[{\"a1\":[\"a2\",{\"a3\":\"b3\",\"c3\":[\"a4\", \"b", "/0/a1/1/c3/1"), want_pointer: "/0/a1/1/c3/0" },
-    EncoderMethodCall { in: string("b" + "\xff" + "4"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[{\"a1\":[\"a2\",{\"a3\":\"b3\",\"c3\":[\"a4\",", "/0/a1/1/c3/1"), want_pointer: "/0/a1/1/c3/0" }
+    EncoderMethodCall { in: string_val("b" + "\xff" + "4"), want_err: e(jsonwire::err_invalid_utf8).with_pos("[{\"a1\":[\"a2\",{\"a3\":\"b3\",\"c3\":[\"a4\",", "/0/a1/1/c3/1"), want_pointer: "/0/a1/1/c3/0" }
 ], want_out: "[{\"a1\":[\"a2\",{\"a3\":\"b3\",\"c3\":[\"a4\"" }]
 
 // test_encoder_errors test that Encoder errors occur when we expect and
@@ -458,23 +458,23 @@ function test_encoder_errors_inner(mutable t: &testing::T, where: jsontest::Case
             }
         }
         if not equal_error(got_err, call.want_err) {
-            t.common.fatalf("%s: %d: error mismatch:\ngot  %v\nwant %v", where, i, got_err, call.want_err)
+            t.fatalf("%s: %d: error mismatch:\ngot  %v\nwant %v", where, i, got_err, call.want_err)
         }
         if call.want_pointer != "" {
             let got_pointer = enc.stack_pointer()
             if got_pointer != call.want_pointer {
-                t.common.fatalf("%s: %d: Encoder.StackPointer = %s, want %s", where, i, got_pointer, call.want_pointer)
+                t.fatalf("%s: %d: Encoder.StackPointer = %s, want %s", where, i, got_pointer, call.want_pointer)
             }
         }
     }
     let got_out = dst.string() + (enc.s.encode_buffer.unflushed_buffer() as string)
     if got_out != want_out {
-        t.common.fatalf("%s: output mismatch:\ngot  %q\nwant %q", where, got_out, want_out)
+        t.fatalf("%s: output mismatch:\ngot  %q\nwant %q", where, got_out, want_out)
     }
     let got_offset = enc.output_offset() as integer
     let want_offset = want_out.length()
     if got_offset != want_offset {
-        t.common.fatalf("%s: Encoder.OutputOffset = %v, want %v", where, got_offset, want_offset)
+        t.fatalf("%s: Encoder.OutputOffset = %v, want %v", where, got_offset, want_offset)
     }
 }
 
@@ -485,39 +485,39 @@ function test_encoder_errors_inner(mutable t: &testing::T, where: jsontest::Case
 export function test_encoder_reset(mutable t: &testing::T) {
     let large_json = "{\"key1\":\"value1\",\"key2\":\"value2\",\"key3\":\"value3\",\"key4\":\"value4\",\"key5\":\"value5\"}" + "\n"
     let mutable bb = &bytes::Buffer {}
-    let mutable enc = new_encoder(struct { export writer: io::Writer } { writer: bb })
+    let mutable enc = new_encoder(Anon_encode_test_0 { writer: bb })
     t.run("Test capacity preservation", function(mutable t: &testing::T) {
         let mutable err = enc.write_value(enc.available_buffer().extend(large_json))
         if err != nil {
-            t.common.fatalf("first WriteValue failed: %v", err)
+            t.fatalf("first WriteValue failed: %v", err)
         }
         if bb.string() != large_json {
-            t.common.fatalf("first WriteValue = %q, want %q", bb.string(), large_json)
+            t.fatalf("first WriteValue = %q, want %q", bb.string(), large_json)
         }
         let initial_capacity = enc.s.encode_buffer.buf.capacity()
         let initial_cache_capacity = enc.s.encode_buffer.avail_buffer.capacity()
         if initial_capacity == 0 {
-            t.common.fatalf("expected non-zero buffer capacity after first use")
+            t.fatalf("expected non-zero buffer capacity after first use")
         }
         if initial_cache_capacity == 0 {
-            t.common.fatalf("expected non-zero cache capacity after first use")
+            t.fatalf("expected non-zero cache capacity after first use")
         }
         bb.reset()
-        enc.reset(struct { export writer: io::Writer } { writer: bb })
+        enc.reset(Anon_encode_test_1 { writer: bb })
         let preserved_capacity = enc.s.encode_buffer.buf.capacity()
         if preserved_capacity < initial_capacity {
-            t.common.fatalf("buffer capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
+            t.fatalf("buffer capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
         }
         let preserved_cache_capacity = enc.s.encode_buffer.avail_buffer.capacity()
         if preserved_cache_capacity < initial_cache_capacity {
-            t.common.fatalf("cache capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
+            t.fatalf("cache capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
         }
         err = enc.write_value(enc.available_buffer().extend(large_json))
         if err != nil {
-            t.common.fatalf("second WriteValue failed: %v", err)
+            t.fatalf("second WriteValue failed: %v", err)
         }
         if bb.string() != large_json {
-            t.common.fatalf("second WriteValue = %q, want %q", bb.string(), large_json)
+            t.fatalf("second WriteValue = %q, want %q", bb.string(), large_json)
         }
     })
     t.run("Test aliasing with bytes.Buffer", function(mutable t: &testing::T) {
@@ -525,27 +525,51 @@ export function test_encoder_reset(mutable t: &testing::T) {
         enc.reset(bb)
         let err = enc.write_value(large_json as [byte])
         if err != nil {
-            t.common.fatalf("fourth WriteValue failed: %v", err)
+            t.fatalf("fourth WriteValue failed: %v", err)
         }
         if bb.string() != large_json {
-            t.common.fatalf("fourth WriteValue = %q, want %q", bb.string(), large_json)
+            t.fatalf("fourth WriteValue = %q, want %q", bb.string(), large_json)
         }
         if enc.s.encode_buffer.buf.capacity() == 0 or bb.available_buffer().capacity() == 0 or &enc.s.encode_buffer.buf[..<1][0] != &bb.available_buffer()[..<1][0] {
-            t.common.fatalf("encoder buffer does not alias bytes.Buffer")
+            t.fatalf("encoder buffer does not alias bytes.Buffer")
         }
     })
     t.run("Test aliasing removed after Reset", function(mutable t: &testing::T) {
         bb.reset()
-        enc.reset(struct { export writer: io::Writer } { writer: bb })
+        enc.reset(Anon_encode_test_2 { writer: bb })
         let err = enc.write_value(large_json as [byte])
         if err != nil {
-            t.common.fatalf("fifth WriteValue failed: %v", err)
+            t.fatalf("fifth WriteValue failed: %v", err)
         }
         if bb.string() != large_json {
-            t.common.fatalf("fourth WriteValue = %q, want %q", bb.string(), large_json)
+            t.fatalf("fourth WriteValue = %q, want %q", bb.string(), large_json)
         }
         if enc.s.encode_buffer.buf.capacity() == 0 or bb.available_buffer().capacity() == 0 or &enc.s.encode_buffer.buf[..<1][0] == &bb.available_buffer()[..<1][0] {
-            t.common.fatalf("encoder buffer aliases bytes.Buffer")
+            t.fatalf("encoder buffer aliases bytes.Buffer")
         }
     })
+}
+
+struct Anon_encode_test_0 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_encode_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}
+
+struct Anon_encode_test_1 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_encode_test_1).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}
+
+struct Anon_encode_test_2 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_encode_test_2).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

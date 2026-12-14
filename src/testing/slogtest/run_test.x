@@ -22,7 +22,7 @@ export function test_run(t: &testing::T) {
         {
             let err = json::unmarshal(buf.bytes(), &m)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         return m

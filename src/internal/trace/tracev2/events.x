@@ -138,7 +138,7 @@ export function experiments() -> [string] {
     return experiments_inner[..]
 }
 
-let experiments_inner: [string; 2] = ["None", "AllocFree"]
+let experiments_inner = ([string; 2]) { "None", "AllocFree" }
 
 export const MAX_EVENT: EventType = 127
 
@@ -174,7 +174,7 @@ export function specs() -> [EventSpec] {
     return specs_inner[..]
 }
 
-let specs_inner: [EventSpec; 137] = [EventSpec {}, EventSpec { name: "EventBatch", args: ["gen", "m", "time", "size"] }, EventSpec { name: "Stacks" }, EventSpec { name: "Stack", args: ["id", "nframes"], is_stack: true }, EventSpec { name: "Strings" }, EventSpec { name: "String", args: ["id"], has_data: true }, EventSpec { name: "CPUSamples" }, EventSpec { name: "CPUSample", args: ["time", "m", "p", "g", "stack"], stack_i_ds: [4] }, EventSpec { name: "Frequency", args: ["freq"] }, EventSpec { name: "ProcsChange", args: ["dt", "procs_value", "stack"], is_timed_event: true, stack_i_ds: [2] }, EventSpec { name: "ProcStart", args: ["dt", "p", "p_seq"], is_timed_event: true }, EventSpec { name: "ProcStop", args: ["dt"], is_timed_event: true }, EventSpec { name: "ProcSteal", args: ["dt", "p", "p_seq", "m"], is_timed_event: true }, EventSpec { name: "ProcStatus", args: ["dt", "p", "pstatus"], is_timed_event: true }, EventSpec { name: "GoCreate", args: ["dt", "new_g", "new_stack", "stack"], is_timed_event: true, stack_i_ds: [3, 2] }, EventSpec { name: "GoCreateSyscall", args: ["dt", "new_g"], is_timed_event: true }, EventSpec { name: "GoStart", args: ["dt", "g", "g_seq"], is_timed_event: true }, EventSpec { name: "GoDestroy", args: ["dt"], is_timed_event: true }, EventSpec { name: "GoDestroySyscall", args: ["dt"], is_timed_event: true }, EventSpec {
+let specs_inner = ([EventSpec; 137]) { EventSpec {}, EventSpec { name: "EventBatch", args: ["gen", "m", "time", "size"] }, EventSpec { name: "Stacks" }, EventSpec { name: "Stack", args: ["id", "nframes"], is_stack: true }, EventSpec { name: "Strings" }, EventSpec { name: "String", args: ["id"], has_data: true }, EventSpec { name: "CPUSamples" }, EventSpec { name: "CPUSample", args: ["time", "m", "p", "g", "stack"], stack_i_ds: [4] }, EventSpec { name: "Frequency", args: ["freq"] }, EventSpec { name: "ProcsChange", args: ["dt", "procs_value", "stack"], is_timed_event: true, stack_i_ds: [2] }, EventSpec { name: "ProcStart", args: ["dt", "p", "p_seq"], is_timed_event: true }, EventSpec { name: "ProcStop", args: ["dt"], is_timed_event: true }, EventSpec { name: "ProcSteal", args: ["dt", "p", "p_seq", "m"], is_timed_event: true }, EventSpec { name: "ProcStatus", args: ["dt", "p", "pstatus"], is_timed_event: true }, EventSpec { name: "GoCreate", args: ["dt", "new_g", "new_stack", "stack"], is_timed_event: true, stack_i_ds: [3, 2] }, EventSpec { name: "GoCreateSyscall", args: ["dt", "new_g"], is_timed_event: true }, EventSpec { name: "GoStart", args: ["dt", "g", "g_seq"], is_timed_event: true }, EventSpec { name: "GoDestroy", args: ["dt"], is_timed_event: true }, EventSpec { name: "GoDestroySyscall", args: ["dt"], is_timed_event: true }, EventSpec {
     name: "GoStop",
     args: ["dt", "reason_string", "stack"],
     is_timed_event: true,
@@ -237,7 +237,7 @@ let specs_inner: [EventSpec; 137] = [EventSpec {}, EventSpec { name: "EventBatch
     args: ["dt", "id", "npages_value", "kindclass"],
     is_timed_event: true,
     experiment: ALLOC_FREE,
-}, EventSpec { name: "SpanFree", args: ["dt", "id"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "HeapObject", args: ["dt", "id", "type"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "HeapObjectAlloc", args: ["dt", "id", "type"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "HeapObjectFree", args: ["dt", "id"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "GoroutineStack", args: ["dt", "id", "order"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "GoroutineStackAlloc", args: ["dt", "id", "order"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "GoroutineStackFree", args: ["dt", "id"], is_timed_event: true, experiment: ALLOC_FREE }]
+}, EventSpec { name: "SpanFree", args: ["dt", "id"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "HeapObject", args: ["dt", "id", "type"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "HeapObjectAlloc", args: ["dt", "id", "type"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "HeapObjectFree", args: ["dt", "id"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "GoroutineStack", args: ["dt", "id", "order"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "GoroutineStackAlloc", args: ["dt", "id", "order"], is_timed_event: true, experiment: ALLOC_FREE }, EventSpec { name: "GoroutineStackFree", args: ["dt", "id"], is_timed_event: true, experiment: ALLOC_FREE } }
 
 // GoStatus is the status of a task.
 // They correspond directly to the various task states.

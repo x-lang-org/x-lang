@@ -9,6 +9,7 @@ module unix
 import syscall
 import unsafe
 
+//go:linkname fchmodat internal/syscall/unix.Fchmodat
 export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {

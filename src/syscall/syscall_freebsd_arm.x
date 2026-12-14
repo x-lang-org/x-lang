@@ -7,14 +7,17 @@ module syscall
 
 import unsafe
 
+//go:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec as int32 }
 }
 
+//go:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec as int32 }
 }
 
+//go:linkname set_kevent syscall.SetKevent
 export function set_kevent(mutable k: &Kevent_t, fd: integer, mode: integer, flags: integer) {
     k.ident = fd as uint32
     k.filter = mode as int16
@@ -33,6 +36,7 @@ export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
     cmsg.len = length as uint32
 }
 
+//go:linkname sendfile_inner syscall.sendfile
 function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     let mutable written: integer = 0
     let mutable err: Error = nil

@@ -57,32 +57,32 @@ function run(mutable t: &testing::T, dir: string, lto: boolean, args: [string]..
     }
     let (out, err) = cmd.combined_output()
     if out as string != "OK\n" {
-        t.common.errorf("%s", out as string)
+        t.errorf("%s", out as string)
     }
     if err != nil {
-        t.common.errorf("%s", err)
+        t.errorf("%s", err)
     }
 }
 
 function must_have_cxx(mutable t: &testing::T) {
     let (cxx, mutable err) = exec::command(testenv::go_tool_path(t), "env", "CXX").combined_output()
     if err != nil {
-        t.common.fatalf("go env CXX failed: %s", err)
+        t.fatalf("go env CXX failed: %s", err)
     }
     let mutable args: [string] = nil
     (args, err) = quoted::split(cxx as string)
     if err != nil {
-        t.common.skipf("could not parse 'go env CXX' output %q: %s", cxx as string, err)
+        t.skipf("could not parse 'go env CXX' output %q: %s", cxx as string, err)
     }
     if args.length() == 0 {
-        t.common.skip("no C++ compiler")
+        t.skip("no C++ compiler")
     }
     testenv::must_have_exec_path(t, args[0])
 }
 
-let mutable swig_once = sync::Once {}
+let mutable swig_once: sync::Once
 
-let mutable have_swig: boolean = false
+let mutable have_swig: boolean
 
 function must_have_swig(mutable t: &testing::T) {
     swig_once.do(function() {
@@ -90,34 +90,34 @@ function must_have_swig(mutable t: &testing::T) {
         have_swig = true
     })
     if not have_swig {
-        t.common.skip("swig not found")
+        t.skip("swig not found")
     }
 }
 
 function must_have_swig_once(mutable t: &testing::T) {
     let (swig, mutable err) = exec::look_path("swig")
     if err != nil {
-        t.common.skipf("swig not in PATH: %s", err)
+        t.skipf("swig not in PATH: %s", err)
     }
     let mutable output: [byte] = nil
     (output, err) = exec::command(swig, "-go", "-swiglib").output()
     if err != nil {
-        t.common.skip("swig is missing Go support")
+        t.skip("swig is missing Go support")
     }
     let swig_dir = strings::trim_space(output as string)
     (_, err) = os::stat(filepath::join(swig_dir, "go"))
     if err != nil {
-        t.common.skip("swig is missing Go support")
+        t.skip("swig is missing Go support")
     }
     let mutable out: [byte] = nil
     (out, err) = exec::command(swig, "-version").combined_output()
     if err != nil {
-        t.common.skipf("failed to get swig version:%s\n%s", err, out as string)
+        t.skipf("failed to get swig version:%s\n%s", err, out as string)
     }
     let mutable re = regexp::must_compile("[vV]ersion +(\\d+)([.]\\d+)?([.]\\d+)?")
     let matches = re.find_submatch(out)
     if matches == nil {
-        t.common.logf("failed to find swig version, continuing")
+        t.logf("failed to find swig version, continuing")
         return
     }
     let mutable parse_error: Error = nil
@@ -139,11 +139,11 @@ function must_have_swig_once(mutable t: &testing::T) {
         patch = atoi(matches[3][1..] as string)
     }
     if parse_error != nil {
-        t.common.logf("error parsing swig version %q, continuing anyway: %s", matches[0] as string, parse_error)
+        t.logf("error parsing swig version %q, continuing anyway: %s", matches[0] as string, parse_error)
         return
     }
-    t.common.logf("found swig version %d.%d.%d", major, minor, patch)
+    t.logf("found swig version %d.%d.%d", major, minor, patch)
     if major < 3 or (major == 3 and minor == 0 and patch < 6) {
-        t.common.skip("test requires swig 3.0.6 or later")
+        t.skip("test requires swig 3.0.6 or later")
     }
 }

@@ -11,7 +11,7 @@ import internal.testenv
 import runtime
 import testing
 
-let fix_readme = flag::bool("fixreadme", false, "if true, update README for script tests")
+let fix_readme = flag::bool_val("fixreadme", false, "if true, update README for script tests")
 
 export function test_script(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
@@ -21,10 +21,10 @@ export function test_script(mutable t: &testing::T) {
             do_replacement = false
         }
     }
-    let mutable repls = []
+    let mutable repls: [scripttest::ToolReplacement] = []
     if do_replacement {
         if test_linker == "" {
-            t.common.fatalf("testLinker not set, can't replace")
+            t.fatalf("testLinker not set, can't replace")
         }
         repls = [scripttest::ToolReplacement { tool_name: "link", replacement_path: test_linker, env_var: "LINK_TEST_EXEC_LINKER=1" }]
     }

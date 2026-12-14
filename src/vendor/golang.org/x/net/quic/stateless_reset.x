@@ -15,7 +15,7 @@ const STATELESS_RESET_TOKEN_LEN = 128 / 8
 
 // A statelessResetToken is a stateless reset token.
 // https://www.rfc-editor.org/rfc/rfc9000#section-10.3
-type StatelessResetToken = [byte; 16]
+type StatelessResetToken = [byte; STATELESS_RESET_TOKEN_LEN]
 
 struct StatelessResetTokenGenerator {
     can_reset: boolean,

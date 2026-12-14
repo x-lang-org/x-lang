@@ -11,6 +11,7 @@ import cmp
 import container.heap
 import slices
 import sort
+import unsafe as _
 
 export const SCORE_PHI = 0
 
@@ -318,6 +319,7 @@ function schedule(mutable f: &Func) {
     f.scheduled = true
 }
 
+//go:linkname store_order cmd/compile/internal/ssa.storeOrder
 // store_order orders values with respect to stores. That is,
 // if v transitively depends on store s, v is ordered after s,
 // otherwise v is ordered before s.
@@ -499,6 +501,7 @@ function (v: &Value).has_flag_input() -> boolean {
     return false
 }
 
+//go:linkname value_pos_cmp cmd/compile/internal/ssa.valuePosCmp
 function value_pos_cmp(a: &Value, b: &Value) -> integer {
     if a.pos.before(b.pos) {
         return -1

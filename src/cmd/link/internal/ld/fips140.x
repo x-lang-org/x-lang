@@ -128,7 +128,7 @@ let mutable fips_syms: [struct { name: string, kind: sym::SymKind, sym: loader::
 ]
 
 // fipsinfo is the loader symbol for go:fipsinfo.
-let mutable fipsinfo: loader::Sym = 0
+let mutable fipsinfo: loader::Sym
 
 const FIPS_MAGIC = "\xff Go fipsinfo \xff\x00"
 
@@ -301,7 +301,7 @@ function hostlinkfips(mutable ctxt: &Link, exe: string, fipso: string) -> Error 
         return nil
     }
     when {
-        ctxt.target.is_elf() => {
+        ctxt.target.is_elf_inner() => {
             return elffips(ctxt, exe, fipso)
         }
         ctxt.target.head_type == objabi::HDARWIN => {
@@ -446,6 +446,7 @@ function elffips(ctxt: &Link, exe: string, fipso: string) -> Error {
                         return err
                     }
                 }
+                i += 1
                 continue 'addrs
             }
         }
@@ -549,6 +550,7 @@ function pefips(ctxt: &Link, exe: string, fipso: string) -> Error {
                         return err
                     }
                 }
+                i += 1
                 continue 'addrs
             }
         }

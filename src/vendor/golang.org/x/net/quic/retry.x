@@ -79,7 +79,7 @@ function (mutable rs: &RetryState).validate_token(now: time::Time, token: [byte]
     if token.length() < token_nonce_len {
         return (nil, false)
     }
-    let mutable nonce = ([byte])::with_length(0).extend(dst_conn_id)
+    let mutable nonce = (nil as [byte]).extend(dst_conn_id)
     nonce = nonce.extend(token[..<token_nonce_len])
     let ciphertext = token[token_nonce_len..]
     if nonce.length() != rs.aead.nonce_size() {

@@ -5,9 +5,9 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/zsyscall_linux_sparc64.go
 module unix
 
-import syscall
 import unsafe
 
+//go:linkname fanotify_mark golang.org/x/sys/unix.fanotifyMark
 function fanotify_mark(fd: integer, flags: uint, mask: uint64, dir_fd: integer, pathname: &byte) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall6(sys_fanotify_mark, fd as uintptr, flags as uintptr, mask as uintptr, dir_fd as uintptr, pathname as unsafe::Pointer as uintptr, 0)
@@ -17,6 +17,7 @@ function fanotify_mark(fd: integer, flags: uint, mask: uint64, dir_fd: integer, 
     return err
 }
 
+//go:linkname fallocate golang.org/x/sys/unix.Fallocate
 export function fallocate(fd: integer, mode: uint32, off: int64, len: int64) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall6(sys_fallocate, fd as uintptr, mode as uintptr, off as uintptr, len as uintptr, 0, 0)
@@ -26,6 +27,7 @@ export function fallocate(fd: integer, mode: uint32, off: int64, len: int64) -> 
     return err
 }
 
+//go:linkname tee golang.org/x/sys/unix.Tee
 export function tee(rfd: integer, wfd: integer, len: integer, flags: integer) -> (int64, Error) {
     let mutable n: int64 = 0
     let mutable err: Error = nil
@@ -37,6 +39,7 @@ export function tee(rfd: integer, wfd: integer, len: integer, flags: integer) ->
     return (n, err)
 }
 
+//go:linkname epoll_wait golang.org/x/sys/unix.EpollWait
 export function epoll_wait(epfd: integer, mutable events: [EpollEvent], msec: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -54,6 +57,7 @@ export function epoll_wait(epfd: integer, mutable events: [EpollEvent], msec: in
     return (n, err)
 }
 
+//go:linkname fadvise golang.org/x/sys/unix.Fadvise
 export function fadvise(fd: integer, offset: int64, length: int64, advice: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall6(sys_fadvise64, fd as uintptr, offset as uintptr, length as uintptr, advice as uintptr, 0, 0)
@@ -63,6 +67,7 @@ export function fadvise(fd: integer, offset: int64, length: int64, advice: integ
     return err
 }
 
+//go:linkname fchown golang.org/x/sys/unix.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_fchown, fd as uintptr, uid as uintptr, gid as uintptr)
@@ -72,6 +77,7 @@ export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname fstat golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_fstat, fd as uintptr, stat as unsafe::Pointer as uintptr, 0)
@@ -81,6 +87,7 @@ export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname fstatat golang.org/x/sys/unix.Fstatat
 export function fstatat(dirfd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -95,6 +102,7 @@ export function fstatat(dirfd: integer, path: string, stat: &Stat_t, flags: inte
     return err
 }
 
+//go:linkname fstatfs golang.org/x/sys/unix.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_fstatfs, fd as uintptr, buf as unsafe::Pointer as uintptr, 0)
@@ -104,6 +112,7 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname ftruncate golang.org/x/sys/unix.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_ftruncate, fd as uintptr, length as uintptr, 0)
@@ -113,6 +122,7 @@ export function ftruncate(fd: integer, length: int64) -> Error {
     return err
 }
 
+//go:linkname getegid golang.org/x/sys/unix.Getegid
 export function getegid() -> integer {
     let mutable egid: integer = 0
     let (r0, _) = raw_syscall_no_error(sys_getegid, 0, 0, 0)
@@ -120,6 +130,7 @@ export function getegid() -> integer {
     return egid
 }
 
+//go:linkname geteuid golang.org/x/sys/unix.Geteuid
 export function geteuid() -> integer {
     let mutable euid: integer = 0
     let (r0, _) = raw_syscall_no_error(sys_geteuid, 0, 0, 0)
@@ -127,6 +138,7 @@ export function geteuid() -> integer {
     return euid
 }
 
+//go:linkname getgid golang.org/x/sys/unix.Getgid
 export function getgid() -> integer {
     let mutable gid: integer = 0
     let (r0, _) = raw_syscall_no_error(sys_getgid, 0, 0, 0)
@@ -134,6 +146,7 @@ export function getgid() -> integer {
     return gid
 }
 
+//go:linkname getrlimit golang.org/x/sys/unix.Getrlimit
 export function getrlimit(resource: integer, rlim: &Rlimit) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(sys_getrlimit, resource as uintptr, rlim as unsafe::Pointer as uintptr, 0)
@@ -143,6 +156,7 @@ export function getrlimit(resource: integer, rlim: &Rlimit) -> Error {
     return err
 }
 
+//go:linkname getuid golang.org/x/sys/unix.Getuid
 export function getuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _) = raw_syscall_no_error(sys_getuid, 0, 0, 0)
@@ -150,6 +164,7 @@ export function getuid() -> integer {
     return uid
 }
 
+//go:linkname lchown golang.org/x/sys/unix.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -164,6 +179,7 @@ export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname listen golang.org/x/sys/unix.Listen
 export function listen(s: integer, n: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_listen, s as uintptr, n as uintptr, 0)
@@ -173,6 +189,7 @@ export function listen(s: integer, n: integer) -> Error {
     return err
 }
 
+//go:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -187,6 +204,7 @@ export function lstat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname pause golang.org/x/sys/unix.Pause
 export function pause() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_pause, 0, 0, 0)
@@ -230,6 +248,7 @@ function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Erro
     return (n, err)
 }
 
+//go:linkname renameat golang.org/x/sys/unix.Renameat
 export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -249,6 +268,7 @@ export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, 
     return err
 }
 
+//go:linkname seek golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable off: int64 = 0
     let mutable err: Error = nil
@@ -260,6 +280,7 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (off, err)
 }
 
+//go:linkname select golang.org/x/sys/unix.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -304,6 +325,7 @@ function setfsuid(uid: integer) -> (integer, Error) {
     return (prev, err)
 }
 
+//go:linkname shutdown golang.org/x/sys/unix.Shutdown
 export function shutdown(fd: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(sys_shutdown, fd as uintptr, how as uintptr, 0)
@@ -313,6 +335,7 @@ export function shutdown(fd: integer, how: integer) -> Error {
     return err
 }
 
+//go:linkname splice golang.org/x/sys/unix.Splice
 export function splice(rfd: integer, roff: &int64, wfd: integer, woff: &int64, len: integer, flags: integer) -> (int64, Error) {
     let mutable n: int64 = 0
     let mutable err: Error = nil
@@ -324,6 +347,7 @@ export function splice(rfd: integer, roff: &int64, wfd: integer, woff: &int64, l
     return (n, err)
 }
 
+//go:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -338,6 +362,7 @@ export function stat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname statfs golang.org/x/sys/unix.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -352,6 +377,7 @@ export function statfs(path: string, buf: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname sync_file_range golang.org/x/sys/unix.SyncFileRange
 export function sync_file_range(fd: integer, off: int64, n: int64, flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall6(sys_sync_file_range, fd as uintptr, off as uintptr, n as uintptr, flags as uintptr, 0, 0)
@@ -361,6 +387,7 @@ export function sync_file_range(fd: integer, off: int64, n: int64, flags: intege
     return err
 }
 
+//go:linkname truncate golang.org/x/sys/unix.Truncate
 export function truncate(path: string, length: int64) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -559,6 +586,7 @@ function futimesat(dirfd: integer, path: string, times: &[Timeval; 2]) -> Error 
     return err
 }
 
+//go:linkname gettimeofday golang.org/x/sys/unix.Gettimeofday
 export function gettimeofday(tv: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(sys_gettimeofday, tv as unsafe::Pointer as uintptr, 0, 0)
@@ -568,6 +596,7 @@ export function gettimeofday(tv: &Timeval) -> Error {
     return err
 }
 
+//go:linkname utime golang.org/x/sys/unix.Utime
 export function utime(path: string, buf: &Utimbuf) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -596,6 +625,7 @@ function utimes(path: string, times: &[Timeval; 2]) -> Error {
     return err
 }
 
+//go:linkname alarm golang.org/x/sys/unix.Alarm
 export function alarm(seconds: uint) -> (uint, Error) {
     let mutable remaining: uint = 0
     let mutable err: Error = nil

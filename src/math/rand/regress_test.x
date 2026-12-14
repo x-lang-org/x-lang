@@ -17,7 +17,7 @@ import math.rand as .
 import reflect
 import testing
 
-let printgolden = flag::bool("printgolden", false, "print golden results for regression test")
+let printgolden = flag::bool_val("printgolden", false, "print golden results for regression test")
 
 export function test_regress(mutable t: &testing::T) {
     let int32s: [int32] = [1, 10, 32, 1 << 20, (1 << 20) + 1, 1000000000, 1 << 30, (1 << 31) - 2, (1 << 31) - 1]
@@ -83,7 +83,7 @@ export function test_regress(mutable t: &testing::T) {
                                 }
                             }
                             _ => {
-                                t.common.fatalf("unexpected argument type for r.%s", m.name)
+                                t.fatalf("unexpected argument type for r.%s", m.name)
                             }
                         }
                         argstr = fmt::sprint(x)
@@ -114,7 +114,7 @@ export function test_regress(mutable t: &testing::T) {
                             want = (((assert_as<int64>(want) as uint) << 1) >> 1) as integer as int64
                         }
                         if not reflect::deep_equal(out, want) {
-                            t.common.errorf("r.%s(%s) = %v, want %v", m.name, argstr, out, want)
+                            t.errorf("r.%s(%s) = %v, want %v", m.name, argstr, out, want)
                         }
                     }
                     p += 1
@@ -186,32 +186,36 @@ let regress_golden: [any] = [
     0.37056410998929545 as float, 1.0156889027029008 as float, (-0.5174422210625114) as float,
     (-0.5565834214413804) as float, 0.778320596648391 as float, (-1.8970718197702225) as float,
     0.5229525761688676 as float, (-1.5515595563231523) as float, 0.0182029289376123 as float,
-    (-0.6820951356608795) as float, (-0.5987943422687668) as float, [], [0], [0, 4, 1, 3, 2],
-    [3, 1, 0, 4, 7, 5, 2, 6], [5, 0, 3, 6, 7, 4, 2, 1, 8], [4, 5, 0, 2, 6, 9, 3, 1, 8, 7],
-    [14, 2, 0, 8, 3, 5, 13, 12, 1, 4, 6, 7, 11, 9, 15, 10], [], [0], [3, 0, 1, 2, 4],
-    [5, 1, 2, 0, 4, 7, 3, 6], [4, 0, 6, 8, 1, 5, 2, 7, 3], [8, 6, 1, 7, 5, 4, 3, 2, 9, 0],
-    [0, 3, 13, 2, 15, 4, 10, 1, 8, 14, 7, 6, 12, 9, 5, 11], [], [0], [0, 4, 2, 1, 3],
-    [2, 1, 7, 0, 6, 3, 4, 5], [8, 7, 5, 3, 4, 6, 0, 1, 2], [1, 0, 2, 5, 7, 6, 9, 8, 3, 4],
-    [0x1], [0x94, 0xfd, 0xc2, 0xfa, 0x2f, 0xfc, 0xc0],
-    [0x41, 0xd3, 0xff, 0x12, 0x4, 0x5b, 0x73, 0xc8],
-    [0x6e, 0x4f, 0xf9, 0x5f, 0xf6, 0x62, 0xa5, 0xee, 0xe8],
-    [0x2a, 0xbd, 0xf4, 0x4a, 0x2d, 0xb, 0x75, 0xfb, 0x18, 0xd], [0xaf],
-    [0x48, 0xa7, 0x9e, 0xe0, 0xb1, 0xd, 0x39], [0x46, 0x51, 0x85, 0xf, 0xd4, 0xa1, 0x78, 0x89],
-    [0x2e, 0xe2, 0x85, 0xec, 0xe1, 0x51, 0x14, 0x55, 0x78],
-    [0x8, 0x75, 0xd6, 0x4e, 0xe2, 0xd3, 0xd0, 0xd0, 0xde, 0x6b], [0xf8],
-    [0xf9, 0xb4, 0x4c, 0xe8, 0x5f, 0xf0, 0x44],
-    [0xc6, 0xb1, 0xf8, 0x3b, 0x8e, 0x88, 0x3b, 0xbf],
-    [0x85, 0x7a, 0xab, 0x99, 0xc5, 0xb2, 0x52, 0xc7, 0x42],
-    [0x9c, 0x32, 0xf3, 0xa8, 0xae, 0xb7, 0x9e, 0xf8, 0x56, 0xf6], [0x59],
-    [0xc1, 0x8f, 0xd, 0xce, 0xcc, 0x77, 0xc7],
-    [0x5e, 0x7a, 0x81, 0xbf, 0xde, 0x27, 0x5f, 0x67],
-    [0xcf, 0xe2, 0x42, 0xcf, 0x3c, 0xc3, 0x54, 0xf3, 0xed],
-    [0xe2, 0xd6, 0xbe, 0xcc, 0x4e, 0xa3, 0xae, 0x5e, 0x88, 0x52], 4059586549 as uint32,
-    1052117029 as uint32, 2817310706 as uint32, 233405013 as uint32, 1578775030 as uint32,
-    1243308993 as uint32, 826517535 as uint32, 2814630155 as uint32, 3853314576 as uint32,
-    718781857 as uint32, 1239465936 as uint32, 3876658295 as uint32, 3649778518 as uint32,
-    1172727096 as uint32, 2615979505 as uint32, 1089444252 as uint32, 3327114623 as uint32,
-    75079301 as uint32, 3380456901 as uint32, 3433369789 as uint32,
+    (-0.6820951356608795) as float, (-0.5987943422687668) as float, nil as [integer],
+    ([integer]) { 0 }, ([integer]) { 0, 4, 1, 3, 2 }, ([integer]) { 3, 1, 0, 4, 7, 5, 2, 6 },
+    ([integer]) { 5, 0, 3, 6, 7, 4, 2, 1, 8 }, ([integer]) { 4, 5, 0, 2, 6, 9, 3, 1, 8, 7 },
+    ([integer]) { 14, 2, 0, 8, 3, 5, 13, 12, 1, 4, 6, 7, 11, 9, 15, 10 }, nil as [integer],
+    ([integer]) { 0 }, ([integer]) { 3, 0, 1, 2, 4 }, ([integer]) { 5, 1, 2, 0, 4, 7, 3, 6 },
+    ([integer]) { 4, 0, 6, 8, 1, 5, 2, 7, 3 }, ([integer]) { 8, 6, 1, 7, 5, 4, 3, 2, 9, 0 },
+    ([integer]) { 0, 3, 13, 2, 15, 4, 10, 1, 8, 14, 7, 6, 12, 9, 5, 11 }, nil as [integer],
+    ([integer]) { 0 }, ([integer]) { 0, 4, 2, 1, 3 }, ([integer]) { 2, 1, 7, 0, 6, 3, 4, 5 },
+    ([integer]) { 8, 7, 5, 3, 4, 6, 0, 1, 2 }, ([integer]) { 1, 0, 2, 5, 7, 6, 9, 8, 3, 4 },
+    ([byte]) { 0x1 }, ([byte]) { 0x94, 0xfd, 0xc2, 0xfa, 0x2f, 0xfc, 0xc0 },
+    ([byte]) { 0x41, 0xd3, 0xff, 0x12, 0x4, 0x5b, 0x73, 0xc8 },
+    ([byte]) { 0x6e, 0x4f, 0xf9, 0x5f, 0xf6, 0x62, 0xa5, 0xee, 0xe8 },
+    ([byte]) { 0x2a, 0xbd, 0xf4, 0x4a, 0x2d, 0xb, 0x75, 0xfb, 0x18, 0xd }, ([byte]) { 0xaf },
+    ([byte]) { 0x48, 0xa7, 0x9e, 0xe0, 0xb1, 0xd, 0x39 },
+    ([byte]) { 0x46, 0x51, 0x85, 0xf, 0xd4, 0xa1, 0x78, 0x89 },
+    ([byte]) { 0x2e, 0xe2, 0x85, 0xec, 0xe1, 0x51, 0x14, 0x55, 0x78 },
+    ([byte]) { 0x8, 0x75, 0xd6, 0x4e, 0xe2, 0xd3, 0xd0, 0xd0, 0xde, 0x6b }, ([byte]) { 0xf8 },
+    ([byte]) { 0xf9, 0xb4, 0x4c, 0xe8, 0x5f, 0xf0, 0x44 },
+    ([byte]) { 0xc6, 0xb1, 0xf8, 0x3b, 0x8e, 0x88, 0x3b, 0xbf },
+    ([byte]) { 0x85, 0x7a, 0xab, 0x99, 0xc5, 0xb2, 0x52, 0xc7, 0x42 },
+    ([byte]) { 0x9c, 0x32, 0xf3, 0xa8, 0xae, 0xb7, 0x9e, 0xf8, 0x56, 0xf6 }, ([byte]) { 0x59 },
+    ([byte]) { 0xc1, 0x8f, 0xd, 0xce, 0xcc, 0x77, 0xc7 },
+    ([byte]) { 0x5e, 0x7a, 0x81, 0xbf, 0xde, 0x27, 0x5f, 0x67 },
+    ([byte]) { 0xcf, 0xe2, 0x42, 0xcf, 0x3c, 0xc3, 0x54, 0xf3, 0xed },
+    ([byte]) { 0xe2, 0xd6, 0xbe, 0xcc, 0x4e, 0xa3, 0xae, 0x5e, 0x88, 0x52 },
+    4059586549 as uint32, 1052117029 as uint32, 2817310706 as uint32, 233405013 as uint32,
+    1578775030 as uint32, 1243308993 as uint32, 826517535 as uint32, 2814630155 as uint32,
+    3853314576 as uint32, 718781857 as uint32, 1239465936 as uint32, 3876658295 as uint32,
+    3649778518 as uint32, 1172727096 as uint32, 2615979505 as uint32, 1089444252 as uint32,
+    3327114623 as uint32, 75079301 as uint32, 3380456901 as uint32, 3433369789 as uint32,
     8717895732742165505 as uint64, 2259404117704393152 as uint64,
     6050128673802995827 as uint64, 9724605487393973602 as uint64,
     12613765599614152010 as uint64, 11893357769247901871 as uint64,

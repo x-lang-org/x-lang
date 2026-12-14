@@ -95,7 +95,7 @@ function format_bits(dst: [byte], mutable u: uint64, base: integer, neg: boolean
     if base < 2 or base == 10 or base > DIGITS.length() {
         panic("strconv: illegal AppendInt/FormatInt base")
     }
-    let mutable a: [byte; 65] = ([byte; 65])::zero()
+    let mutable a: [byte; 64 + 1] = ([byte; 65])::zero()
     let mutable i = a.length()
     if neg {
         u = -u

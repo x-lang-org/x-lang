@@ -134,8 +134,8 @@ export function (self_recv: &Link).is_dynlinking_go() -> boolean {
     return self_recv.target.is_dynlinking_go()
 }
 
-export function (self_recv: &Link).is_elf() -> boolean {
-    return self_recv.target.is_elf()
+export function (self_recv: &Link).is_elf_inner() -> boolean {
+    return self_recv.target.is_elf_inner()
 }
 
 export function (self_recv: &Link).is_exe() -> boolean {

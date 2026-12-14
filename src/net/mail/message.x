@@ -104,11 +104,11 @@ function read_header(mutable r: &textproto::Reader) -> ({string: [string]}, Erro
 // Layouts suitable for passing to time.Parse.
 // These are tried in order.
 let date_layouts = sync::once_value(function() -> [string] {
-    let dows: [string; 2] = ["", "Mon, "]
-    let days: [string; 2] = ["2", "02"]
-    let years: [string; 2] = ["2006", "06"]
-    let seconds: [string; 2] = [":05", ""]
-    let zones: [string; 3] = ["-0700", "MST", "UT"]
+    let dows = ([string; 2]) { "", "Mon, " }
+    let days = ([string; 2]) { "2", "02" }
+    let years = ([string; 2]) { "2006", "06" }
+    let seconds = ([string; 2]) { ":05", "" }
+    let zones = ([string; 3]) { "-0700", "MST", "UT" }
     let total = dows.length() * days.length() * years.length() * seconds.length() * zones.length()
     let mutable layouts = ([string])::with_capacity(total)
     for dow in dows {
@@ -354,7 +354,7 @@ function (mutable p: &AddrParser).parse_address(handle_group: boolean) -> ([&Add
                 return (nil, err)
             }
         }
-        return ([&Address { display_name, spec }], err)
+        return ([&Address { name: display_name, address: spec }], err)
     }
     debug.printf("parseAddress: not an addr-spec: %v", err)
     debug.printf("parseAddress: state is now %q", p.s)
@@ -393,7 +393,7 @@ function (mutable p: &AddrParser).parse_address(handle_group: boolean) -> ([&Add
         return (nil, errors::new("mail: unclosed angle-addr"))
     }
     debug.printf("parseAddress: spec=%q", spec)
-    return ([&Address { display_name, spec }], nil)
+    return ([&Address { name: display_name, address: spec }], nil)
 }
 
 function (mutable p: &AddrParser).consume_group_list() -> ([&Address], Error) {

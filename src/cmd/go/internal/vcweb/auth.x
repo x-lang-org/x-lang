@@ -38,7 +38,7 @@ export function (h: &AuthHandler).handler(dir: string, env: [string], mutable lo
     let handler = function(w: http::ResponseWriter, mutable req: &http::Request) {
         let url_path = req.url.path
         if url_path != "" and strings::has_prefix(path::base(url_path), ".") {
-            http::error(w, "filename contains leading dot", http::STATUS_BAD_REQUEST)
+            http::error_val(w, "filename contains leading dot", http::STATUS_BAD_REQUEST)
             return
         }
         let (f, mutable err) = fs.open(url_path)
@@ -46,7 +46,7 @@ export function (h: &AuthHandler).handler(dir: string, env: [string], mutable lo
             if os::is_not_exist(err) {
                 http::not_found(w, req)
             } else {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
             }
             return
         }
@@ -67,11 +67,11 @@ export function (h: &AuthHandler).handler(dir: string, env: [string], mutable lo
                 break
             }
             if not os::is_not_exist(err) {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             if access_dir == "." {
-                http::error(w, "failed to locate access file", http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, "failed to locate access file", http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             access_dir = path::dir(access_dir)
@@ -79,7 +79,7 @@ export function (h: &AuthHandler).handler(dir: string, env: [string], mutable lo
         let mutable data: [byte] = nil
         (data, err) = io::read_all(access_file)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         let mutable token = AccessToken {}
@@ -87,7 +87,7 @@ export function (h: &AuthHandler).handler(dir: string, env: [string], mutable lo
             let err = json::unmarshal(data, &token)
             if err != nil {
                 logger.print(err)
-                http::error(w, "malformed access file", http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, "malformed access file", http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -101,7 +101,7 @@ export function (h: &AuthHandler).handler(dir: string, env: [string], mutable lo
                 if code == http::STATUS_UNAUTHORIZED {
                     w.header().add("WWW-Authenticate", fmt::sprintf("basic realm=%s", access_dir))
                 }
-                http::error(w, token.message, code)
+                http::error_val(w, token.message, code)
                 return
             }
         }

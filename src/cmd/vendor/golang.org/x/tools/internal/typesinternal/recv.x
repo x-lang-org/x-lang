@@ -15,7 +15,7 @@ import go.types
 export function receiver_named(mutable recv: &types::Var) -> (boolean, &types::Named) {
     let mutable is_ptr: boolean = false
     let mutable named: &types::Named = nil
-    let mutable t = recv.object.type()
+    let mutable t = recv.type()
     {
         let (mutable ptr, ok) = try_as<&types::Pointer>(types::unalias(t))
         if ok {

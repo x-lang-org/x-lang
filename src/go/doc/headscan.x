@@ -28,9 +28,9 @@ import runtime
 import strings
 import go.ast
 
-let root = flag::string("root", filepath::join(runtime::goroot(), "src"), "root of filesystem tree to scan")
+let root = flag::string_val("root", filepath::join(runtime::goroot(), "src"), "root of filesystem tree to scan")
 
-let verbose = flag::bool("v", false, "verbose mode")
+let verbose = flag::bool_val("v", false, "verbose mode")
 
 // ToHTML in comment.go assigns a (possibly blank) ID to each heading
 let html_h = regexp::must_compile("<h3 id=\"[^\"]*\">")

@@ -26,7 +26,7 @@ export struct LinkDef {
 // A Block is block-level content in a doc comment,
 // one of `&Code`, `&Heading`, `&List`, or `&Paragraph`.
 export interface Block {
-    function block()
+    private function block()
 }
 
 // A Heading is a doc comment heading.
@@ -104,7 +104,7 @@ function (&Code).block() {
 // A Text is text-level content in a doc comment,
 // one of `Plain`, `Italic`, `&Link`, or `&DocLink`.
 export interface Text {
-    function text()
+    private function text()
 }
 
 // A Plain is a string rendered as plain text (not italicized).
@@ -126,7 +126,7 @@ export struct Link {
     export url: string,
 }
 
-function (&Link).text() {
+function (&Link).text_inner() {
 }
 
 // A DocLink is a link to documentation for a Go package or symbol.
@@ -137,7 +137,7 @@ export struct DocLink {
     export name: string,
 }
 
-function (&DocLink).text() {
+function (&DocLink).text_inner() {
 }
 
 // A Parser is a doc comment parser.
@@ -899,7 +899,7 @@ function auto_url(s: string) -> (string, boolean) {
         i += 1
     }
     i = end
-    let mutable stk = []
+    let mutable stk: [byte] = []
     end = i
     label 'path:
     while i < s.length() {

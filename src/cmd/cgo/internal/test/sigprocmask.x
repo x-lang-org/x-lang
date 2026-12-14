@@ -12,7 +12,7 @@ import os.signal
 import syscall
 import testing
 
-let mutable blocked: boolean = false
+let mutable blocked: boolean
 
 //export IntoGoAndBack
 export function into_go_and_back() {
@@ -24,10 +24,10 @@ function test_sigprocmask(mutable t: &testing::T) {
     {
         let r = c::run_sig_thread()
         if r != 0 {
-            t.common.errorf("pthread_create/pthread_join failed: %d", r)
+            t.errorf("pthread_create/pthread_join failed: %d", r)
         }
     }
     if not blocked {
-        t.common.error("Go runtime unblocked SIGIO")
+        t.error("Go runtime unblocked SIGIO")
     }
 }

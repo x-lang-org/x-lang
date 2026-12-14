@@ -35,7 +35,7 @@ export struct CovCounterBlob {
 
 // meta is the top-level container for bits of state related to
 // code coverage meta-data in the runtime.
-export let mutable meta = struct { export list: [CovMetaBlob], export pkg_map: {integer: integer}, hard_coded_list_needs_updating: boolean } {}
+export let mutable meta: struct { export list: [CovMetaBlob], export pkg_map: {integer: integer}, hard_coded_list_needs_updating: boolean }
 
 // add_meta is invoked during package "init" functions by the
 // compiler when compiling for coverage instrumentation; here 'p' is a

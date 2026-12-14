@@ -41,6 +41,7 @@ import log
 import math
 import math.bits
 import slices
+import unsafe as _
 
 // Ctxt7 holds state while assembling a single function.
 // Each function gets a fresh ctxt7.
@@ -76,6 +77,7 @@ export struct Optab {
     scond: uint8,
 }
 
+//go:linkname is_atomic_instruction cmd/internal/obj/arm64.IsAtomicInstruction
 export function is_atomic_instruction(as: obj::As) -> boolean {
     {
         let (_, ok) = atomic_ldadd[as]
@@ -92,6 +94,7 @@ export function is_atomic_instruction(as: obj::As) -> boolean {
     return false
 }
 
+//go:linkname atomic_ldadd cmd/internal/obj/arm64.atomicLDADD
 // known field values of an instruction.
 let atomic_ldadd = {
     ALDADDAD: (3 << 30) | (0x1c5 << 21) | (0x00 << 10),
@@ -160,6 +163,7 @@ let atomic_ldadd = {
     ALDORLB: (0 << 30) | (0x1c3 << 21) | (0x0c << 10),
 }
 
+//go:linkname atomic_swp cmd/internal/obj/arm64.atomicSWP
 let atomic_swp = {
     ASWPAD: (3 << 30) | (0x1c5 << 21) | (0x20 << 10),
     ASWPAW: (2 << 30) | (0x1c5 << 21) | (0x20 << 10),
@@ -191,11 +195,12 @@ let atomic_swp = {
     ACASALB: (0 << 30) | (0x47 << 21) | (0x3f << 10),
 }
 
+//go:linkname atomic_casp cmd/internal/obj/arm64.atomicCASP
 let atomic_casp = { ACASPD: (1 << 30) | (0x41 << 21) | (0x1f << 10), ACASPW: (0 << 30) | (0x41 << 21) | (0x1f << 10) }
 
-let mutable oprange: [[Optab]; 2048] = ([[Optab]; 2048])::zero()
+let mutable oprange: [[Optab]; obj::ALLOWED_OP_CODES]
 
-let mutable xcmp: [[boolean; 117]; 117] = ([[boolean; 117]; 117])::zero()
+let mutable xcmp: [[boolean; C_NCLASS]; C_NCLASS]
 
 export const S32 = 0 << 31
 
@@ -207,98 +212,122 @@ export const LSL0_32 = 2 << 13
 
 export const LSL0_64 = 3 << 13
 
+//go:linkname opdp2 cmd/internal/obj/arm64.OPDP2
 export function opdp2(x: uint32) -> uint32 {
     return (0 << 30) | (0 << 29) | (0xd6 << 21) | (x << 10)
 }
 
+//go:linkname opdp3 cmd/internal/obj/arm64.OPDP3
 export function opdp3(sf: uint32, op54: uint32, op31: uint32, o0: uint32) -> uint32 {
     return (sf << 31) | (op54 << 29) | (0x1B << 24) | (op31 << 21) | (o0 << 15)
 }
 
+//go:linkname op_bcc cmd/internal/obj/arm64.OPBcc
 export function op_bcc(x: uint32) -> uint32 {
     return (0x2A << 25) | (0 << 24) | (0 << 4) | (x & 15)
 }
 
+//go:linkname opblr cmd/internal/obj/arm64.OPBLR
 export function opblr(x: uint32) -> uint32 {
     return (0x6B << 25) | (0 << 23) | (x << 21) | (0x1F << 16) | (0 << 10)
 }
 
+//go:linkname sysop cmd/internal/obj/arm64.SYSOP
 export function sysop(l: uint32, op0: uint32, op1: uint32, crn: uint32, crm: uint32, op2: uint32, rt: uint32) -> uint32 {
     return (0x354 << 22) | (l << 21) | (op0 << 19) | (op1 << 16) | ((crn & 15) << 12) | ((crm & 15) << 8) | (op2 << 5) | rt
 }
 
+//go:linkname syshint cmd/internal/obj/arm64.SYSHINT
 export function syshint(x: uint32) -> uint32 {
     return sysop(0, 0, 3, 2, 0, x, 0x1F)
 }
 
+//go:linkname ldstr cmd/internal/obj/arm64.LDSTR
 export function ldstr(sz: uint32, v: uint32, opc: uint32) -> uint32 {
     return (sz << 30) | (7 << 27) | (v << 26) | (opc << 22)
 }
 
+//go:linkname ld2_str cmd/internal/obj/arm64.LD2STR
 export function ld2_str(o: uint32) -> uint32 {
     return o & ~((3 << 22) as uint32)
 }
 
+//go:linkname ldstx cmd/internal/obj/arm64.LDSTX
 export function ldstx(sz: uint32, o2: uint32, l: uint32, o1: uint32, o0: uint32) -> uint32 {
     return (sz << 30) | (0x8 << 24) | (o2 << 23) | (l << 22) | (o1 << 21) | (o0 << 15)
 }
 
+//go:linkname fpcmp cmd/internal/obj/arm64.FPCMP
 export function fpcmp(m: uint32, s: uint32, type_: uint32, op: uint32, op2: uint32) -> uint32 {
     return (m << 31) | (s << 29) | (0x1E << 24) | (type_ << 22) | (1 << 21) | (op << 14) | (8 << 10) | op2
 }
 
+//go:linkname fpccmp cmd/internal/obj/arm64.FPCCMP
 export function fpccmp(m: uint32, s: uint32, type_: uint32, op: uint32) -> uint32 {
     return (m << 31) | (s << 29) | (0x1E << 24) | (type_ << 22) | (1 << 21) | (1 << 10) | (op << 4)
 }
 
+//go:linkname fpop1_s cmd/internal/obj/arm64.FPOP1S
 export function fpop1_s(m: uint32, s: uint32, type_: uint32, op: uint32) -> uint32 {
     return (m << 31) | (s << 29) | (0x1E << 24) | (type_ << 22) | (1 << 21) | (op << 15) | (0x10 << 10)
 }
 
+//go:linkname fpop2_s cmd/internal/obj/arm64.FPOP2S
 export function fpop2_s(m: uint32, s: uint32, type_: uint32, op: uint32) -> uint32 {
     return (m << 31) | (s << 29) | (0x1E << 24) | (type_ << 22) | (1 << 21) | (op << 12) | (2 << 10)
 }
 
+//go:linkname fpop3_s cmd/internal/obj/arm64.FPOP3S
 export function fpop3_s(m: uint32, s: uint32, type_: uint32, op: uint32, op2: uint32) -> uint32 {
     return (m << 31) | (s << 29) | (0x1F << 24) | (type_ << 22) | (op << 21) | (op2 << 15)
 }
 
+//go:linkname fpcvti cmd/internal/obj/arm64.FPCVTI
 export function fpcvti(sf: uint32, s: uint32, type_: uint32, rmode: uint32, op: uint32) -> uint32 {
     return (sf << 31) | (s << 29) | (0x1E << 24) | (type_ << 22) | (1 << 21) | (rmode << 19) | (op << 16) | (0 << 10)
 }
 
+//go:linkname adr cmd/internal/obj/arm64.ADR
 export function adr(p: uint32, o: uint32, rt: uint32) -> uint32 {
     return (p << 31) | ((o & 3) << 29) | (0x10 << 24) | (((o >> 2) & 0x7FFFF) << 5) | (rt & 31)
 }
 
+//go:linkname opbit cmd/internal/obj/arm64.OPBIT
 export function opbit(x: uint32) -> uint32 {
     return (1 << 30) | (0 << 29) | (0xD6 << 21) | (0 << 16) | (x << 10)
 }
 
+//go:linkname movconst cmd/internal/obj/arm64.MOVCONST
 export function movconst(d: int64, s: integer, rt: integer) -> uint32 {
     return ((((d >> ((s * 16) as uint)) & 0xFFFF) << 5) as uint32) | (((s as uint32) & 3) << 21) | ((rt & 31) as uint32)
 }
 
+//go:linkname asimdall cmd/internal/obj/arm64.ASIMDALL
 export function asimdall(u: uint32, size: uint32, opcode: uint32) -> uint32 {
     return (u << 29) | (0x7 << 25) | (size << 22) | (3 << 20) | (opcode << 12) | (1 << 11)
 }
 
+//go:linkname asimddiff cmd/internal/obj/arm64.ASIMDDIFF
 export function asimddiff(u: uint32, opcode: uint32) -> uint32 {
     return (u << 29) | (0x7 << 25) | (1 << 21) | (opcode << 12)
 }
 
+//go:linkname asimdmisc cmd/internal/obj/arm64.ASIMDMISC
 export function asimdmisc(u: uint32, size: uint32, opcode: uint32) -> uint32 {
     return (u << 29) | (0x7 << 25) | (size << 22) | (1 << 21) | (opcode << 12) | (1 << 11)
 }
 
+//go:linkname asimdperm cmd/internal/obj/arm64.ASIMDPERM
 export function asimdperm(opcode: uint32) -> uint32 {
     return (0x7 << 25) | (opcode << 12) | (1 << 11)
 }
 
+//go:linkname asimdsame cmd/internal/obj/arm64.ASIMDSAME
 export function asimdsame(u: uint32, size: uint32, opcode: uint32) -> uint32 {
     return (u << 29) | (0x7 << 25) | (size << 22) | (1 << 21) | (opcode << 11) | (1 << 10)
 }
 
+//go:linkname asimdshf cmd/internal/obj/arm64.ASIMDSHF
 export function asimdshf(u: uint32, opcode: uint32) -> uint32 {
     return (u << 29) | (0xF << 24) | (opcode << 11) | (1 << 10)
 }
@@ -6919,6 +6948,7 @@ let prfopfield = {
     SPOP_PSTL3_STRM: 21,
 }
 
+//go:linkname sys_inst_fields cmd/internal/obj/arm64.sysInstFields
 // sys_inst_fields helps convert SYS alias instructions to SYS instructions.
 // For example, the format of TLBI is: TLBI <tlbi_op>{, <Xt>}.
 // It's equivalent to: SYS #<op1>, C8, <Cm>, #<op2>{, <Xt>}.
@@ -7963,6 +7993,7 @@ function (mutable c: &Ctxt7).addpool(mutable p: &obj::Prog, a: &obj::Addr) {
     p.pool = t
 }
 
+//go:linkname round_up cmd/internal/obj/arm64.roundUp
 // round_up rounds up x to "to".
 function round_up(x: uint32, to: uint32) -> uint32 {
     if to == 0 or to & (to - 1) != 0 {
@@ -7971,6 +8002,7 @@ function round_up(x: uint32, to: uint32) -> uint32 {
     return (x + to - 1) & ~(to - 1)
 }
 
+//go:linkname split_imm24u_scaled cmd/internal/obj/arm64.splitImm24uScaled
 // split_imm24u_scaled returns hi, lo such that v == hi + lo<<shift.
 // Always 0 <= lo <= 0xfff, and hi is either 0 <= hi <= 0xfff, or (hi&0xfff == 0 && 0 <= hi <= 0xfff000).
 function split_imm24u_scaled(v: int32, shift: integer) -> (int32, int32, Error) {
@@ -8005,6 +8037,7 @@ function (mutable c: &Ctxt7).regoff(a: &obj::Addr) -> int32 {
     return c.instoffset as int32
 }
 
+//go:linkname is_stlx_rop cmd/internal/obj/arm64.isSTLXRop
 function is_stlx_rop(op: obj::As) -> boolean {
     when op is {
         ASTLXR | ASTLXRW | ASTLXRB | ASTLXRH | ASTXR | ASTXRW | ASTXRB | ASTXRH => {
@@ -8014,6 +8047,7 @@ function is_stlx_rop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_stx_pop cmd/internal/obj/arm64.isSTXPop
 function is_stx_pop(op: obj::As) -> boolean {
     when op is {
         ASTXP | ASTLXP | ASTXPW | ASTLXPW => {
@@ -8023,6 +8057,7 @@ function is_stx_pop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_an_dop cmd/internal/obj/arm64.isANDop
 function is_an_dop(op: obj::As) -> boolean {
     when op is {
         AAND | AORR | AEOR | AANDS | ATST | ABIC | AEON | AORN | ABICS => {
@@ -8032,6 +8067,7 @@ function is_an_dop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_and_wop cmd/internal/obj/arm64.isANDWop
 function is_and_wop(op: obj::As) -> boolean {
     when op is {
         AANDW | AORRW | AEORW | AANDSW | ATSTW | ABICW | AEONW | AORNW | ABICSW => {
@@ -8041,6 +8077,7 @@ function is_and_wop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_ad_dop cmd/internal/obj/arm64.isADDop
 function is_ad_dop(op: obj::As) -> boolean {
     when op is {
         AADD | AADDS | ASUB | ASUBS | ACMN | ACMP => {
@@ -8050,6 +8087,7 @@ function is_ad_dop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_add_wop cmd/internal/obj/arm64.isADDWop
 function is_add_wop(op: obj::As) -> boolean {
     when op is {
         AADDW | AADDSW | ASUBW | ASUBSW | ACMNW | ACMPW => {
@@ -8059,6 +8097,7 @@ function is_add_wop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_add_sop cmd/internal/obj/arm64.isADDSop
 function is_add_sop(op: obj::As) -> boolean {
     when op is {
         AADDS | AADDSW | ASUBS | ASUBSW => {
@@ -8068,6 +8107,7 @@ function is_add_sop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_ne_gop cmd/internal/obj/arm64.isNEGop
 function is_ne_gop(op: obj::As) -> boolean {
     when op is {
         ANEG | ANEGW | ANEGS | ANEGSW => {
@@ -8077,6 +8117,7 @@ function is_ne_gop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_load_store_pair_op cmd/internal/obj/arm64.isLoadStorePairOp
 function is_load_store_pair_op(op: obj::As) -> boolean {
     when op is {
         AFLDPQ | AFSTPQ | ALDP | ASTP | ALDPW | ASTPW => {
@@ -8086,6 +8127,7 @@ function is_load_store_pair_op(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_mo_vop cmd/internal/obj/arm64.isMOVop
 function is_mo_vop(op: obj::As) -> boolean {
     when op is {
         AMOVB | AMOVBU | AMOVH | AMOVHU | AMOVW | AMOVWU | AMOVD | AFMOVS | AFMOVD | AFMOVQ => {
@@ -8095,6 +8137,7 @@ function is_mo_vop(op: obj::As) -> boolean {
     return false
 }
 
+//go:linkname is_reg_shift_or_ext cmd/internal/obj/arm64.isRegShiftOrExt
 function is_reg_shift_or_ext(a: &obj::Addr) -> boolean {
     return (a.index - obj::R_BASE_ARM64) & REG_EXT != 0 or (a.index - obj::R_BASE_ARM64) & REG_LSL != 0
 }
@@ -8135,15 +8178,15 @@ function isbitcon(mutable x: uint64) -> boolean {
         return false
     }
     when {
-        x != (x >> 32) | (x << 32) => {
+        x != ((x >> 32) | (x << 32)) => {
         }
-        x != (x >> 16) | (x << 48) => {
+        x != ((x >> 16) | (x << 48)) => {
             x = x as int32 as int64 as uint64
         }
-        x != (x >> 8) | (x << 56) => {
+        x != ((x >> 8) | (x << 56)) => {
             x = x as int16 as int64 as uint64
         }
-        x != (x >> 4) | (x << 60) => {
+        x != ((x >> 4) | (x << 60)) => {
             x = x as int8 as int64 as uint64
         }
         _ => {
@@ -8153,6 +8196,7 @@ function isbitcon(mutable x: uint64) -> boolean {
     return sequence_of_ones(x) or sequence_of_ones(~x)
 }
 
+//go:linkname sequence_of_ones cmd/internal/obj/arm64.sequenceOfOnes
 // sequence_of_ones tests whether a constant is a sequence of ones in binary, with leading and trailing zeros.
 function sequence_of_ones(x: uint64) -> boolean {
     let mutable y = x & -x
@@ -8160,6 +8204,7 @@ function sequence_of_ones(x: uint64) -> boolean {
     return (y - 1) & y == 0
 }
 
+//go:linkname bitcon_encode cmd/internal/obj/arm64.bitconEncode
 // bitcon_encode returns the encoding of a bitcon used in logical instructions
 // x is known to be a bitcon
 // a bitcon is a sequence of n ones at low bits (i.e. 1<<n-1), right rotated
@@ -8180,22 +8225,22 @@ function bitcon_encode(mutable x: uint64, mode: integer) -> uint32 {
     }
     let mutable period: uint32 = 0
     when {
-        x != (x >> 32) | (x << 32) => {
+        x != ((x >> 32) | (x << 32)) => {
             period = 64
         }
-        x != (x >> 16) | (x << 48) => {
+        x != ((x >> 16) | (x << 48)) => {
             period = 32
             x = x as int32 as int64 as uint64
         }
-        x != (x >> 8) | (x << 56) => {
+        x != ((x >> 8) | (x << 56)) => {
             period = 16
             x = x as int16 as int64 as uint64
         }
-        x != (x >> 4) | (x << 60) => {
+        x != ((x >> 4) | (x << 60)) => {
             period = 8
             x = x as int8 as int64 as uint64
         }
-        x != (x >> 2) | (x << 62) => {
+        x != ((x >> 2) | (x << 62)) => {
             period = 4
             x = (((x << 60) as int64) >> 60) as uint64
         }
@@ -8768,6 +8813,7 @@ function (mutable c: &Ctxt7).aclass(mutable a: &obj::Addr) -> integer {
     return C_GOK
 }
 
+//go:linkname sve_optab cmd/internal/obj/arm64.sveOptab
 // SVE instructions, type 127 is reserved for SVE instructions.
 // All SVE instructions are sized 4 bytes.
 let mutable sve_optab = Optab {
@@ -8784,6 +8830,7 @@ let mutable sve_optab = Optab {
     scond: 0,
 }
 
+//go:linkname is_sve cmd/internal/obj/arm64.isSVE
 function is_sve(as: obj::As) -> boolean {
     return as > ASVESTART
 }
@@ -9988,11 +10035,13 @@ function (c: &Ctxt7).chipfloat7(e: float) -> integer {
     return n
 }
 
+//go:linkname sysarg5 cmd/internal/obj/arm64.SYSARG5
 // form offset parameter to SYS; special register number
 export function sysarg5(op0: integer, op1: integer, cn: integer, cm: integer, op2: integer) -> integer {
     return (op0 << 19) | (op1 << 16) | (cn << 12) | (cm << 8) | (op2 << 5)
 }
 
+//go:linkname sysarg4 cmd/internal/obj/arm64.SYSARG4
 export function sysarg4(op1: integer, cn: integer, cm: integer, op2: integer) -> integer {
     return sysarg5(0, op1, cn, cm, op2)
 }
@@ -15029,6 +15078,7 @@ function pack(q: uint32, arng_a: uint8, arng_b: uint8) -> uint32 {
     return (q << 16) | ((arng_a as uint32) << 8) | (arng_b as uint32)
 }
 
+//go:linkname encode_register_extension cmd/internal/obj/arm64.EncodeRegisterExtension
 // encode_register_extension constructs an ARM64 register with extension or arrangement in the argument a.
 export function encode_register_extension(mutable a: &obj::Addr, ext: string, mutable reg: int16, num: int16, is_amount: boolean, is_index: boolean) -> Error {
     let rnum = (reg & 31) + (num << 5)
@@ -15221,6 +15271,7 @@ export function encode_register_extension(mutable a: &obj::Addr, ext: string, mu
     return nil
 }
 
+//go:linkname read_arrangement cmd/internal/obj/arm64.readArrangement
 // read_arrangement returns arrangement constant (or -1 for unknown arrangement)
 // and a boolean flag specifying whether it refers to a vector element.
 function read_arrangement(name: string) -> (int16, boolean) {
@@ -15270,6 +15321,7 @@ function read_arrangement(name: string) -> (int16, boolean) {
     }
 }
 
+//go:linkname register_arrangement cmd/internal/obj/arm64.RegisterArrangement
 // register_arrangement encodes specified simd register number and arrangement.
 export function register_arrangement(reg: int16, mutable arng: int16, is_index: boolean) -> (int16, Error) {
     arng &= 15
@@ -15291,6 +15343,7 @@ export function register_arrangement(reg: int16, mutable arng: int16, is_index: 
     return (0, errors::new("unsupported simd register arrangement: " + fmt::sprint(arng)))
 }
 
+//go:linkname register_list_offset cmd/internal/obj/arm64.RegisterListOffset
 // register_list_offset generates offset encoding according to AArch64 specification.
 export function register_list_offset(first_reg: integer, reg_cnt: integer, arrangement: int64, scale: int16) -> (int64, Error) {
     let mutable offset = first_reg as int64

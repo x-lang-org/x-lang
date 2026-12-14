@@ -670,7 +670,7 @@ function (mutable e: &Escaper).escape_template_body(c: Context, mutable t: &temp
 }
 
 // delim_ends maps each delim to a string of characters that terminate it.
-let delim_ends: [string; 4] = ["", "\"", "'", " \t\n\f\r>"]
+let delim_ends = ([string; 4]) { "", "\"", "'", " \t\n\f\r>" }
 
 // Per WHATWG HTML specification, section 4.12.1.3, there are extremely
 // complicated rules for how to handle the set of opening tags <!--,

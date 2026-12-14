@@ -50,7 +50,7 @@ export function test_comment_map(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let (f, err) = parser::parse_file(fset, "", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cmap = new_comment_map(fset, f, f.comments)
     for (n, list) in cmap {
@@ -58,13 +58,13 @@ export function test_comment_map(mutable t: &testing::T) {
         let got = ctext(list)
         let want = res[key]
         if got != want {
-            t.common.errorf("%s: got %q; want %q", key, got, want)
+            t.errorf("%s: got %q; want %q", key, got, want)
         }
     }
     {
         let n = cmap.comments().length()
         if n != f.comments.length() {
-            t.common.errorf("got %d comment groups in map; want %d", n, f.comments.length())
+            t.errorf("got %d comment groups in map; want %d", n, f.comments.length())
         }
     }
     // support code to update test:
@@ -86,7 +86,7 @@ export function test_filter(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let (mutable f, err) = parser::parse_file(fset, "", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cmap = new_comment_map(fset, f, f.comments)
     for (i, decl) in f.decls {
@@ -105,7 +105,7 @@ export function test_filter(mutable t: &testing::T) {
         let got = ctext(list)
         let want = res[key]
         if key == "25: *ast.GenDecl" or got != want {
-            t.common.errorf("%s: got %q; want %q", key, got, want)
+            t.errorf("%s: got %q; want %q", key, got, want)
         }
     }
 }

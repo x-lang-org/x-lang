@@ -669,11 +669,11 @@ function test_all<K: Comparable, V: Comparable>(mutable t: &testing::T, mutable 
     m.all()(function(key: K, got: V) -> boolean {
         let (want, ok) = test_data[key]
         if not ok {
-            t.common.errorf("unexpected key %v in map", key)
+            t.errorf("unexpected key %v in map", key)
             return false
         }
         if got != want {
-            t.common.errorf("expected key %v to have value %v, got %v", key, want, got)
+            t.errorf("expected key %v to have value %v, got %v", key, want, got)
             return false
         }
         visited[key] += 1
@@ -681,146 +681,146 @@ function test_all<K: Comparable, V: Comparable>(mutable t: &testing::T, mutable 
     })
     for (key, n) in visited {
         if n > 1 {
-            t.common.errorf("visited key %v more than once", key)
+            t.errorf("visited key %v more than once", key)
         }
     }
 }
 
 function expect_present<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, want: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(got: V, ok: boolean) {
-        t.common.helper()
+        t.helper()
         if not ok {
-            t.common.errorf("expected key %v to be present in map", key)
+            t.errorf("expected key %v to be present in map", key)
         }
         if ok and got != want {
-            t.common.errorf("expected key %v to have value %v, got %v", key, want, got)
+            t.errorf("expected key %v to have value %v, got %v", key, want, got)
         }
     }
 }
 
 function expect_missing<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, want: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     if want != *(&V::zero()) {
         panic("expectMissing must always have a zero value variable")
     }
     return function(got: V, ok: boolean) {
-        t.common.helper()
+        t.helper()
         if ok {
-            t.common.errorf("expected key %v to be missing from map, got value %v", key, got)
+            t.errorf("expected key %v to be missing from map, got value %v", key, got)
         }
         if not ok and got != want {
-            t.common.errorf("expected missing key %v to be paired with the zero value; got %v", key, got)
+            t.errorf("expected missing key %v to be paired with the zero value; got %v", key, got)
         }
     }
 }
 
 function expect_loaded<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, want: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(got: V, loaded: boolean) {
-        t.common.helper()
+        t.helper()
         if not loaded {
-            t.common.errorf("expected key %v to have been loaded, not stored", key)
+            t.errorf("expected key %v to have been loaded, not stored", key)
         }
         if got != want {
-            t.common.errorf("expected key %v to have value %v, got %v", key, want, got)
+            t.errorf("expected key %v to have value %v, got %v", key, want, got)
         }
     }
 }
 
 function expect_stored<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, want: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(got: V, loaded: boolean) {
-        t.common.helper()
+        t.helper()
         if loaded {
-            t.common.errorf("expected inserted key %v to have been stored, not loaded", key)
+            t.errorf("expected inserted key %v to have been stored, not loaded", key)
         }
         if got != want {
-            t.common.errorf("expected inserted key %v to have value %v, got %v", key, want, got)
+            t.errorf("expected inserted key %v to have value %v, got %v", key, want, got)
         }
     }
 }
 
 function expect_deleted<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, old: V) -> (boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(deleted: boolean) {
-        t.common.helper()
+        t.helper()
         if not deleted {
-            t.common.errorf("expected key %v with value %v to be in map and deleted", key, old)
+            t.errorf("expected key %v with value %v to be in map and deleted", key, old)
         }
     }
 }
 
 function expect_not_deleted<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, old: V) -> (boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(deleted: boolean) {
-        t.common.helper()
+        t.helper()
         if deleted {
-            t.common.errorf("expected key %v with value %v to not be in map and thus not deleted", key, old)
+            t.errorf("expected key %v with value %v to not be in map and thus not deleted", key, old)
         }
     }
 }
 
 function expect_swapped<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, old: V, new: V) -> (boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(swapped: boolean) {
-        t.common.helper()
+        t.helper()
         if not swapped {
-            t.common.errorf("expected key %v with value %v to be in map and swapped for %v", key, old, new)
+            t.errorf("expected key %v with value %v to be in map and swapped for %v", key, old, new)
         }
     }
 }
 
 function expect_not_swapped<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, old: V, new: V) -> (boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(swapped: boolean) {
-        t.common.helper()
+        t.helper()
         if swapped {
-            t.common.errorf("expected key %v with value %v to not be in map or not swapped for %v", key, old, new)
+            t.errorf("expected key %v with value %v to not be in map or not swapped for %v", key, old, new)
         }
     }
 }
 
 function expect_loaded_from_swap<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, want: V, new: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(got: V, loaded: boolean) {
-        t.common.helper()
+        t.helper()
         if not loaded {
-            t.common.errorf("expected key %v to be in map and for %v to have been swapped for %v", key, want, new)
+            t.errorf("expected key %v to be in map and for %v to have been swapped for %v", key, want, new)
         } else if want != got {
-            t.common.errorf("key %v had its value %v swapped for %v, but expected it to have value %v", key, got, new, want)
+            t.errorf("key %v had its value %v swapped for %v, but expected it to have value %v", key, got, new, want)
         }
     }
 }
 
 function expect_not_loaded_from_swap<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, new: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(old: V, loaded: boolean) {
-        t.common.helper()
+        t.helper()
         if loaded {
-            t.common.errorf("expected key %v to not be in map, but found value %v for it", key, old)
+            t.errorf("expected key %v to not be in map, but found value %v for it", key, old)
         }
     }
 }
 
 function expect_loaded_from_delete<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, want: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(got: V, loaded: boolean) {
-        t.common.helper()
+        t.helper()
         if not loaded {
-            t.common.errorf("expected key %v to be in map to be deleted", key)
+            t.errorf("expected key %v to be in map to be deleted", key)
         } else if want != got {
-            t.common.errorf("key %v was deleted with value %v, but expected it to have value %v", key, got, want)
+            t.errorf("key %v was deleted with value %v, but expected it to have value %v", key, got, want)
         }
     }
 }
 
 function expect_not_loaded_from_delete<K: Comparable, V: Comparable>(mutable t: &testing::T, key: K, _: V) -> (V, boolean) -> unit {
-    t.common.helper()
+    t.helper()
     return function(old: V, loaded: boolean) {
-        t.common.helper()
+        t.helper()
         if loaded {
-            t.common.errorf("expected key %v to not be in map, but found value %v for it", key, old)
+            t.errorf("expected key %v to not be in map, but found value %v for it", key, old)
         }
     }
 }
@@ -833,11 +833,11 @@ function test_data_map(data: [string]) -> {string: integer} {
     return m
 }
 
-let mutable test_data_small: [string; 8] = ([string; 8])::zero()
+let mutable test_data_small: [string; 8]
 
-let mutable test_data: [string; 128] = ([string; 128])::zero()
+let mutable test_data: [string; 128]
 
-let mutable test_data_large: [string; 131072] = ([string; 131072])::zero()
+let mutable test_data_large: [string; 128 << 10]
 
 function init() {
     for i in 0..<test_data_small.length() {
@@ -898,7 +898,7 @@ export function test_concurrent_cache(mutable t: &testing::T) {
             let a = get(&m, i % P)
             let b = get(&m, i % P)
             if a != b {
-                t.common.errorf("consecutive cache reads returned different values: a != b (%p vs %p)\n", a, b)
+                t.errorf("consecutive cache reads returned different values: a != b (%p vs %p)\n", a, b)
             }
         }() }
     }

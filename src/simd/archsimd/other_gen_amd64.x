@@ -4,243 +4,275 @@
 // Translated from go1.27.5 src/simd/archsimd/other_gen_amd64.go
 module archsimd
 
+import unsafe as _
+
+//go:linkname broadcast_int8x16 simd/archsimd.BroadcastInt8x16
 // broadcast_int8x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int8x16(x: int8) -> Int8x16 {
-    let z: Int8x16 = any::zero()
+    let z = Int8x16 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_int16x8 simd/archsimd.BroadcastInt16x8
 // broadcast_int16x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int16x8(x: int16) -> Int16x8 {
-    let z: Int16x8 = any::zero()
+    let z = Int16x8 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_int32x4 simd/archsimd.BroadcastInt32x4
 // broadcast_int32x4 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int32x4(x: int32) -> Int32x4 {
-    let z: Int32x4 = any::zero()
+    let z = Int32x4 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_int64x2 simd/archsimd.BroadcastInt64x2
 // broadcast_int64x2 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int64x2(x: int64) -> Int64x2 {
-    let z: Int64x2 = any::zero()
+    let z = Int64x2 {}
     return z.set_elem(0, x).broadcast1_to2()
 }
 
+//go:linkname broadcast_uint8x16 simd/archsimd.BroadcastUint8x16
 // broadcast_uint8x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint8x16(x: uint8) -> Uint8x16 {
-    let z: Uint8x16 = any::zero()
+    let z = Uint8x16 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_uint16x8 simd/archsimd.BroadcastUint16x8
 // broadcast_uint16x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint16x8(x: uint16) -> Uint16x8 {
-    let z: Uint16x8 = any::zero()
+    let z = Uint16x8 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_uint32x4 simd/archsimd.BroadcastUint32x4
 // broadcast_uint32x4 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint32x4(x: uint32) -> Uint32x4 {
-    let z: Uint32x4 = any::zero()
+    let z = Uint32x4 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_uint64x2 simd/archsimd.BroadcastUint64x2
 // broadcast_uint64x2 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint64x2(x: uint64) -> Uint64x2 {
-    let z: Uint64x2 = any::zero()
+    let z = Uint64x2 {}
     return z.set_elem(0, x).broadcast1_to2()
 }
 
+//go:linkname broadcast_float32x4 simd/archsimd.BroadcastFloat32x4
 // broadcast_float32x4 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_float32x4(x: float32) -> Float32x4 {
-    let z: Float32x4 = any::zero()
+    let z = Float32x4 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_float64x2 simd/archsimd.BroadcastFloat64x2
 // broadcast_float64x2 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_float64x2(x: float) -> Float64x2 {
-    let z: Float64x2 = any::zero()
+    let z = Float64x2 {}
     return z.set_elem(0, x).broadcast1_to2()
 }
 
+//go:linkname broadcast_int8x32 simd/archsimd.BroadcastInt8x32
 // broadcast_int8x32 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int8x32(x: int8) -> Int8x32 {
-    let z: Int8x16 = any::zero()
+    let z = Int8x16 {}
     return z.set_elem(0, x).broadcast1_to32()
 }
 
+//go:linkname broadcast_int16x16 simd/archsimd.BroadcastInt16x16
 // broadcast_int16x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int16x16(x: int16) -> Int16x16 {
-    let z: Int16x8 = any::zero()
+    let z = Int16x8 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_int32x8 simd/archsimd.BroadcastInt32x8
 // broadcast_int32x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int32x8(x: int32) -> Int32x8 {
-    let z: Int32x4 = any::zero()
+    let z = Int32x4 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_int64x4 simd/archsimd.BroadcastInt64x4
 // broadcast_int64x4 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_int64x4(x: int64) -> Int64x4 {
-    let z: Int64x2 = any::zero()
+    let z = Int64x2 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_uint8x32 simd/archsimd.BroadcastUint8x32
 // broadcast_uint8x32 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint8x32(x: uint8) -> Uint8x32 {
-    let z: Uint8x16 = any::zero()
+    let z = Uint8x16 {}
     return z.set_elem(0, x).broadcast1_to32()
 }
 
+//go:linkname broadcast_uint16x16 simd/archsimd.BroadcastUint16x16
 // broadcast_uint16x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint16x16(x: uint16) -> Uint16x16 {
-    let z: Uint16x8 = any::zero()
+    let z = Uint16x8 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_uint32x8 simd/archsimd.BroadcastUint32x8
 // broadcast_uint32x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint32x8(x: uint32) -> Uint32x8 {
-    let z: Uint32x4 = any::zero()
+    let z = Uint32x4 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_uint64x4 simd/archsimd.BroadcastUint64x4
 // broadcast_uint64x4 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_uint64x4(x: uint64) -> Uint64x4 {
-    let z: Uint64x2 = any::zero()
+    let z = Uint64x2 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_float32x8 simd/archsimd.BroadcastFloat32x8
 // broadcast_float32x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_float32x8(x: float32) -> Float32x8 {
-    let z: Float32x4 = any::zero()
+    let z = Float32x4 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_float64x4 simd/archsimd.BroadcastFloat64x4
 // broadcast_float64x4 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX2
 export function broadcast_float64x4(x: float) -> Float64x4 {
-    let z: Float64x2 = any::zero()
+    let z = Float64x2 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_int8x64 simd/archsimd.BroadcastInt8x64
 // broadcast_int8x64 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512BW
 export function broadcast_int8x64(x: int8) -> Int8x64 {
-    let z: Int8x16 = any::zero()
+    let z = Int8x16 {}
     return z.set_elem(0, x).broadcast1_to64()
 }
 
+//go:linkname broadcast_int16x32 simd/archsimd.BroadcastInt16x32
 // broadcast_int16x32 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512BW
 export function broadcast_int16x32(x: int16) -> Int16x32 {
-    let z: Int16x8 = any::zero()
+    let z = Int16x8 {}
     return z.set_elem(0, x).broadcast1_to32()
 }
 
+//go:linkname broadcast_int32x16 simd/archsimd.BroadcastInt32x16
 // broadcast_int32x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512F
 export function broadcast_int32x16(x: int32) -> Int32x16 {
-    let z: Int32x4 = any::zero()
+    let z = Int32x4 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_int64x8 simd/archsimd.BroadcastInt64x8
 // broadcast_int64x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512F
 export function broadcast_int64x8(x: int64) -> Int64x8 {
-    let z: Int64x2 = any::zero()
+    let z = Int64x2 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_uint8x64 simd/archsimd.BroadcastUint8x64
 // broadcast_uint8x64 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512BW
 export function broadcast_uint8x64(x: uint8) -> Uint8x64 {
-    let z: Uint8x16 = any::zero()
+    let z = Uint8x16 {}
     return z.set_elem(0, x).broadcast1_to64()
 }
 
+//go:linkname broadcast_uint16x32 simd/archsimd.BroadcastUint16x32
 // broadcast_uint16x32 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512BW
 export function broadcast_uint16x32(x: uint16) -> Uint16x32 {
-    let z: Uint16x8 = any::zero()
+    let z = Uint16x8 {}
     return z.set_elem(0, x).broadcast1_to32()
 }
 
+//go:linkname broadcast_uint32x16 simd/archsimd.BroadcastUint32x16
 // broadcast_uint32x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512F
 export function broadcast_uint32x16(x: uint32) -> Uint32x16 {
-    let z: Uint32x4 = any::zero()
+    let z = Uint32x4 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_uint64x8 simd/archsimd.BroadcastUint64x8
 // broadcast_uint64x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512F
 export function broadcast_uint64x8(x: uint64) -> Uint64x8 {
-    let z: Uint64x2 = any::zero()
+    let z = Uint64x2 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_float32x16 simd/archsimd.BroadcastFloat32x16
 // broadcast_float32x16 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512F
 export function broadcast_float32x16(x: float32) -> Float32x16 {
-    let z: Float32x4 = any::zero()
+    let z = Float32x4 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_float64x8 simd/archsimd.BroadcastFloat64x8
 // broadcast_float64x8 returns a vector with the input
 // x assigned to all elements of the output.
 // Emulated, CPU Feature: AVX512F
 export function broadcast_float64x8(x: float) -> Float64x8 {
-    let z: Float64x2 = any::zero()
+    let z = Float64x2 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
@@ -313,7 +345,7 @@ export function (x: Int8x16).not() -> Int8x16 {
 // Int8x16.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX
 export function (x: Int8x16).neg() -> Int8x16 {
-    let zero: Int8x16 = any::zero()
+    let zero = Int8x16 {}
     return zero.sub(x)
 }
 
@@ -326,7 +358,7 @@ export function (x: Int16x8).not() -> Int16x8 {
 // Int16x8.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX
 export function (x: Int16x8).neg() -> Int16x8 {
-    let zero: Int16x8 = any::zero()
+    let zero = Int16x8 {}
     return zero.sub(x)
 }
 
@@ -339,7 +371,7 @@ export function (x: Int32x4).not() -> Int32x4 {
 // Int32x4.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX
 export function (x: Int32x4).neg() -> Int32x4 {
-    let zero: Int32x4 = any::zero()
+    let zero = Int32x4 {}
     return zero.sub(x)
 }
 
@@ -352,7 +384,7 @@ export function (x: Int64x2).not() -> Int64x2 {
 // Int64x2.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX
 export function (x: Int64x2).neg() -> Int64x2 {
-    let zero: Int64x2 = any::zero()
+    let zero = Int64x2 {}
     return zero.sub(x)
 }
 
@@ -365,7 +397,7 @@ export function (x: Int8x32).not() -> Int8x32 {
 // Int8x32.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX2
 export function (x: Int8x32).neg() -> Int8x32 {
-    let zero: Int8x32 = any::zero()
+    let zero = Int8x32 {}
     return zero.sub(x)
 }
 
@@ -378,7 +410,7 @@ export function (x: Int16x16).not() -> Int16x16 {
 // Int16x16.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX2
 export function (x: Int16x16).neg() -> Int16x16 {
-    let zero: Int16x16 = any::zero()
+    let zero = Int16x16 {}
     return zero.sub(x)
 }
 
@@ -391,7 +423,7 @@ export function (x: Int32x8).not() -> Int32x8 {
 // Int32x8.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX2
 export function (x: Int32x8).neg() -> Int32x8 {
-    let zero: Int32x8 = any::zero()
+    let zero = Int32x8 {}
     return zero.sub(x)
 }
 
@@ -404,7 +436,7 @@ export function (x: Int64x4).not() -> Int64x4 {
 // Int64x4.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX2
 export function (x: Int64x4).neg() -> Int64x4 {
-    let zero: Int64x4 = any::zero()
+    let zero = Int64x4 {}
     return zero.sub(x)
 }
 
@@ -417,7 +449,7 @@ export function (x: Int8x64).not() -> Int8x64 {
 // Int8x64.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX512
 export function (x: Int8x64).neg() -> Int8x64 {
-    let zero: Int8x64 = any::zero()
+    let zero = Int8x64 {}
     return zero.sub(x)
 }
 
@@ -430,7 +462,7 @@ export function (x: Int16x32).not() -> Int16x32 {
 // Int16x32.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX512
 export function (x: Int16x32).neg() -> Int16x32 {
-    let zero: Int16x32 = any::zero()
+    let zero = Int16x32 {}
     return zero.sub(x)
 }
 
@@ -443,7 +475,7 @@ export function (x: Int32x16).not() -> Int32x16 {
 // Int32x16.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX512
 export function (x: Int32x16).neg() -> Int32x16 {
-    let zero: Int32x16 = any::zero()
+    let zero = Int32x16 {}
     return zero.sub(x)
 }
 
@@ -456,7 +488,7 @@ export function (x: Int64x8).not() -> Int64x8 {
 // Int64x8.neg returns the element-wise negation of x.
 // Emulated, CPU Feature: AVX512
 export function (x: Int64x8).neg() -> Int64x8 {
-    let zero: Int64x8 = any::zero()
+    let zero = Int64x8 {}
     return zero.sub(x)
 }
 

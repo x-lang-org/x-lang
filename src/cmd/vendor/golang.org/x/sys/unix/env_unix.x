@@ -8,23 +8,29 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname getenv golang.org/x/sys/unix.Getenv
 export function getenv(key: string) -> (string, boolean) {
     return syscall::getenv(key)
 }
 
+//go:linkname setenv golang.org/x/sys/unix.Setenv
 export function setenv(key: string, value: string) -> Error {
     return syscall::setenv(key, value)
 }
 
+//go:linkname clearenv golang.org/x/sys/unix.Clearenv
 export function clearenv() {
     syscall::clearenv()
 }
 
+//go:linkname environ golang.org/x/sys/unix.Environ
 export function environ() -> [string] {
     return syscall::environ()
 }
 
+//go:linkname unsetenv golang.org/x/sys/unix.Unsetenv
 export function unsetenv(key: string) -> Error {
     return syscall::unsetenv(key)
 }

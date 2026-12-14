@@ -41,14 +41,17 @@ struct XRegPerP {
     cache: &XRegState,
 }
 
+//go:linkname x_reg_alloc runtime.xRegAlloc
 // x_reg_alloc allocates xRegState objects.
-let mutable x_reg_alloc = struct { lock: Mutex, alloc: Fixalloc } {}
+let mutable x_reg_alloc: struct { lock: Mutex, alloc: Fixalloc }
 
+//go:linkname x_reg_init_alloc runtime.xRegInitAlloc
 function x_reg_init_alloc() {
     lock_init(&x_reg_alloc.lock, LOCK_RANK_X_REG_ALLOC)
     x_reg_alloc.alloc.init(unsafe::sizeof(XRegState {}), nil, nil, &memstats.other_sys)
 }
 
+//go:linkname x_reg_save runtime.xRegSave
 // x_reg_save saves the extended register state on this P to gp.
 // This must run on the system stack because it assumes the P won't change.
 //go:systemstack
@@ -70,6 +73,7 @@ function x_reg_save(mutable gp: &G) {
     gp.x_regs.state = dest
 }
 
+//go:linkname x_reg_restore runtime.xRegRestore
 // x_reg_restore prepares the extended register state on gp to be restored.
 // It moves the state to gp.m.p.xRegs.cache where `async_preempt` expects to find
 // it. This means nothing else may use the cache between this call and the
@@ -101,6 +105,7 @@ function (mutable x_regs: &XRegPerP).free() {
     }
 }
 
+//go:linkname x_reg_scan runtime.xRegScan
 // x_reg_scan conservatively scans the extended register state.
 // This is supposed to be called only by scanstack when it handles async preemption.
 function x_reg_scan(mutable gp: &G, gcw: &GcWork, state: &StackScanState) {
@@ -109,7 +114,7 @@ function x_reg_scan(mutable gp: &G, gcw: &GcWork, state: &StackScanState) {
         {
             u.init(gp, 0)
             while u.valid() {
-                if u.frame.fn.valid() and u.frame.fn.func.func_id == abi::FUNC_ID_DEBUG_CALL_V2 {
+                if u.frame.fn.valid() and u.frame.fn.func_field.func_id == abi::FUNC_ID_DEBUG_CALL_V2 {
                     return
                 }
                 u.next()

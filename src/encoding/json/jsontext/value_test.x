@@ -117,31 +117,31 @@ export function test_value_methods(mutable t: &testing::T) {
             let v = td.in as Value
             let got_valid = v.is_valid()
             if got_valid != td.want_valid {
-                t.common.errorf("%s: Value.IsValid = %v, want %v", td.name.where, got_valid, td.want_valid)
+                t.errorf("%s: Value.IsValid = %v, want %v", td.name.where, got_valid, td.want_valid)
             }
             let mutable got_compacted = td.in as Value
             let got_compact_err = got_compacted.compact()
             if got_compacted as string != td.want_compacted {
-                t.common.errorf("%s: Value.Compact = %s, want %s", td.name.where, got_compacted, td.want_compacted)
+                t.errorf("%s: Value.Compact = %s, want %s", td.name.where, got_compacted, td.want_compacted)
             }
             if not equal_error(got_compact_err, td.want_compact_err) {
-                t.common.errorf("%s: Value.Compact error mismatch:\ngot  %v\nwant %v", td.name.where, got_compact_err, td.want_compact_err)
+                t.errorf("%s: Value.Compact error mismatch:\ngot  %v\nwant %v", td.name.where, got_compact_err, td.want_compact_err)
             }
             let mutable got_indented = td.in as Value
             let got_indent_err = got_indented.indent(with_indent_prefix("\t"), with_indent("    "))
             if got_indented as string != td.want_indented {
-                t.common.errorf("%s: Value.Indent = %s, want %s", td.name.where, got_indented, td.want_indented)
+                t.errorf("%s: Value.Indent = %s, want %s", td.name.where, got_indented, td.want_indented)
             }
             if not equal_error(got_indent_err, td.want_indent_err) {
-                t.common.errorf("%s: Value.Indent error mismatch:\ngot  %v\nwant %v", td.name.where, got_indent_err, td.want_indent_err)
+                t.errorf("%s: Value.Indent error mismatch:\ngot  %v\nwant %v", td.name.where, got_indent_err, td.want_indent_err)
             }
             let mutable got_canonicalized = td.in as Value
             let got_canonicalize_err = got_canonicalized.canonicalize()
             if got_canonicalized as string != td.want_canonicalized {
-                t.common.errorf("%s: Value.Canonicalize = %s, want %s", td.name.where, got_canonicalized, td.want_canonicalized)
+                t.errorf("%s: Value.Canonicalize = %s, want %s", td.name.where, got_canonicalized, td.want_canonicalized)
             }
             if not equal_error(got_canonicalize_err, td.want_canonicalize_err) {
-                t.common.errorf("%s: Value.Canonicalize error mismatch:\ngot  %v\nwant %v", td.name.where, got_canonicalize_err, td.want_canonicalize_err)
+                t.errorf("%s: Value.Canonicalize error mismatch:\ngot  %v\nwant %v", td.name.where, got_canonicalize_err, td.want_canonicalize_err)
             }
         })
     }
@@ -159,12 +159,12 @@ export function benchmark_append_format(mutable b: &testing::B) {
             {
                 (output, err) = append_format(output[..<0], input_string)
                 if err != nil {
-                    b.common.fatalf("AppendFormat error: %v", err)
+                    b.fatalf("AppendFormat error: %v", err)
                 }
             }
         }
         if output as string != output_want {
-            b.common.fatalf("AppendFormat mismatch:\n\tgot:  %s\n\twant: %s", output, output_want)
+            b.fatalf("AppendFormat mismatch:\n\tgot:  %s\n\twant: %s", output, output_want)
         }
     })
     b.run("FromBytes", function(mutable b: &testing::B) {
@@ -173,12 +173,12 @@ export function benchmark_append_format(mutable b: &testing::B) {
             {
                 (output, err) = append_format(output[..<0], input_bytes)
                 if err != nil {
-                    b.common.fatalf("AppendFormat error: %v", err)
+                    b.fatalf("AppendFormat error: %v", err)
                 }
             }
         }
         if output as string != output_want {
-            b.common.fatalf("AppendFormat mismatch:\n\tgot:  %s\n\twant: %s", output, output_want)
+            b.fatalf("AppendFormat mismatch:\n\tgot:  %s\n\twant: %s", output, output_want)
         }
     })
 }

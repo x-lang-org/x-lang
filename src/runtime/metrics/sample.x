@@ -14,9 +14,11 @@ export struct Sample {
     export value: Value,
 }
 
+//go:linkname runtime_read_metrics runtime/metrics.runtime_readMetrics
 // Implemented in the runtime.
 extern function runtime_read_metrics(_: unsafe::Pointer, _: integer, _: integer)
 
+//go:linkname read runtime/metrics.Read
 // read populates each `Value` field in the given slice of metric samples.
 // Desired metrics should be present in the slice with the appropriate name.
 // The user of this API is encouraged to re-use the same slice between calls for

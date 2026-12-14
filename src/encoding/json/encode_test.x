@@ -48,12 +48,12 @@ export function test_omit_empty(mutable t: &testing::T) {
     o.mo = ({string: any})::new()
     let (got, err) = marshal_indent(&o, "", " ")
     if err != nil {
-        t.common.fatalf("MarshalIndent error: %v", err)
+        t.fatalf("MarshalIndent error: %v", err)
     }
     {
         let got = got as string
         if got != WANT {
-            t.common.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
+            t.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
         }
     }
 }
@@ -114,7 +114,7 @@ export function test_omit_zero(mutable t: &testing::T) {
     o.mr = ({string: any})::new()
     o.mo = ({string: any})::new()
     o.foo = -0
-    o.foo2 = [+0, -0]
+    o.foo2 = ([float; 2]) { +0, -0 }
     o.time_local = time::Time {}.local()
     o.non_nil_is_zeroer = time::Time {}
     o.no_panic_struct0 = nil as &NoPanicStruct
@@ -122,12 +122,12 @@ export function test_omit_zero(mutable t: &testing::T) {
     o.no_panic_struct3 = &NoPanicStruct {}
     let (got, err) = marshal_indent(&o, "", " ")
     if err != nil {
-        t.common.fatalf("MarshalIndent error: %v", err)
+        t.fatalf("MarshalIndent error: %v", err)
     }
     {
         let got = got as string
         if got != WANT {
-            t.common.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
+            t.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
         }
     }
 }
@@ -137,13 +137,13 @@ export function test_omit_zero_map(mutable t: &testing::T) {
     let m = { "foo": OptionalsZero {} }
     let (got, err) = marshal_indent(m, "", " ")
     if err != nil {
-        t.common.fatalf("MarshalIndent error: %v", err)
+        t.fatalf("MarshalIndent error: %v", err)
     }
     {
         let got = got as string
         if got != WANT {
             fmt::println(got)
-            t.common.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
+            t.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
         }
     }
 }
@@ -179,12 +179,12 @@ export function test_omit_empty_zero(mutable t: &testing::T) {
     o.mo = ({string: any})::new()
     let (got, err) = marshal_indent(&o, "", " ")
     if err != nil {
-        t.common.fatalf("MarshalIndent error: %v", err)
+        t.fatalf("MarshalIndent error: %v", err)
     }
     {
         let got = got as string
         if got != WANT {
-            t.common.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
+            t.errorf("MarshalIndent:\n\tgot:  %s\n\twant: %s\n", indent_newlines(got), indent_newlines(WANT))
         }
     }
 }
@@ -203,23 +203,23 @@ export function test_roundtrip_string_tag(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (got, err) = marshal_indent(&tt.in, "", "\t")
             if err != nil {
-                t.common.fatalf("%s: MarshalIndent error: %v", tt.where, err)
+                t.fatalf("%s: MarshalIndent error: %v", tt.where, err)
             }
             {
                 let got = got as string
                 if got != tt.want {
-                    t.common.fatalf("%s: MarshalIndent:\n\tgot:  %s\n\twant: %s", tt.where, strip_whitespace(got), strip_whitespace(tt.want))
+                    t.fatalf("%s: MarshalIndent:\n\tgot:  %s\n\twant: %s", tt.where, strip_whitespace(got), strip_whitespace(tt.want))
                 }
             }
             let mutable s2 = StringTag {}
             {
                 let err = unmarshal(got, &s2)
                 if err != nil {
-                    t.common.fatalf("%s: Decode error: %v", tt.where, err)
+                    t.fatalf("%s: Decode error: %v", tt.where, err)
                 }
             }
             if not reflect::deep_equal(s2, tt.in) {
-                t.common.fatalf("%s: Decode:\n\tinput: %s\n\tgot:  %#v\n\twant: %#v", tt.where, indent_newlines(got as string), s2, tt.in)
+                t.fatalf("%s: Decode:\n\tinput: %s\n\tgot:  %#v\n\twant: %#v", tt.where, indent_newlines(got as string), s2, tt.in)
             }
         })
     }
@@ -236,19 +236,19 @@ export function test_encode_renamed_byte_slice(mutable t: &testing::T) {
     let s = "abc" as RenamedByteSlice
     let (mutable got, mutable err) = marshal(s)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let want = "\"YWJj\""
     if got as string != want {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
     let r = "abc" as RenamedRenamedByteSlice
     (got, err) = marshal(r)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if got as string != want {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -304,7 +304,7 @@ export function test_same_pointer_no_cycle(mutable t: &testing::T) {
     {
         let (_, err) = marshal(same_pointer_no_cycle)
         if err != nil {
-            t.common.fatalf("Marshal error: %v", err)
+            t.fatalf("Marshal error: %v", err)
         }
     }
 }
@@ -313,7 +313,7 @@ export function test_slice_no_cycle(mutable t: &testing::T) {
     {
         let (_, err) = marshal(slice_no_cycle)
         if err != nil {
-            t.common.fatalf("Marshal error: %v", err)
+            t.fatalf("Marshal error: %v", err)
         }
     }
 }
@@ -337,11 +337,11 @@ export function test_unsupported_values(mutable t: &testing::T) {
                     {
                         let (_, ok) = try_as<&UnsupportedValueError>(err)
                         if not ok {
-                            t.common.errorf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", tt.where, err, &UnsupportedValueError::zero())
+                            t.errorf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", tt.where, err, &UnsupportedValueError::zero())
                         }
                     }
                 } else {
-                    t.common.errorf("%s: Marshal error: got nil, want non-nil", tt.where)
+                    t.errorf("%s: Marshal error: got nil, want non-nil", tt.where)
                 }
             }
         })
@@ -356,7 +356,7 @@ export function test_unsupported_value_error_value(mutable t: &testing::T) {
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: math::inf(-1), want: math::inf(-1) },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: math::inf(1) as NamedFloat, want: math::inf(1) as NamedFloat },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: { "x": math::inf(1) }, want: math::inf(1) },
-        struct { export case_name: any, in: any, want: any } { case_name: name(""), in: [math::nan() as NamedFloat], want: math::nan() as NamedFloat },
+        struct { export case_name: any, in: any, want: any } { case_name: name(""), in: ([NamedFloat]) { math::nan() as NamedFloat }, want: math::nan() as NamedFloat },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: struct { export f: float } { f: math::inf(-1) }, want: math::inf(-1) }
     ]
     for tt in tests {
@@ -364,18 +364,18 @@ export function test_unsupported_value_error_value(mutable t: &testing::T) {
             let (_, err) = marshal(tt.in)
             let (uve, ok) = try_as<&UnsupportedValueError>(err)
             if not ok {
-                t.common.fatalf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", tt.where, err, &UnsupportedValueError::zero())
+                t.fatalf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", tt.where, err, &UnsupportedValueError::zero())
             }
             let got = uve.value
             let want = reflect::value_of(tt.want)
             if got.type() != want.type() {
-                t.common.fatalf("%s: UnsupportedValueError.Value.Type = %v, want %v", tt.where, got.type(), want.type())
+                t.fatalf("%s: UnsupportedValueError.Value.Type = %v, want %v", tt.where, got.type(), want.type())
             }
             let equal_float = function(x: float, y: float) -> boolean {
                 return x == y or math::is_nan(x) == math::is_nan(y)
             }
             if not equal_float(got.float(), want.float()) {
-                t.common.fatalf("%s: UnsupportedValueError.Value.Float = %v, want %v", tt.where, got.float(), want.float())
+                t.fatalf("%s: UnsupportedValueError.Value.Float = %v, want %v", tt.where, got.float(), want.float())
             }
         })
     }
@@ -395,22 +395,22 @@ export function test_unsupported_value_error_value_cycle(mutable t: &testing::T)
             let (_, err) = marshal(tt.in)
             let (uve, ok) = try_as<&UnsupportedValueError>(err)
             if not ok {
-                t.common.fatalf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", tt.where, err, &UnsupportedValueError::zero())
+                t.fatalf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", tt.where, err, &UnsupportedValueError::zero())
             }
             if not uve.value.is_valid() {
-                t.common.fatalf("%s: UnsupportedValueError.Value is invalid", tt.where)
+                t.fatalf("%s: UnsupportedValueError.Value is invalid", tt.where)
             }
             {
                 let got = uve.value.type()
                 if got != tt.want {
-                    t.common.fatalf("%s: UnsupportedValueError.Value.Type = %v, want %v", tt.where, got, tt.want)
+                    t.fatalf("%s: UnsupportedValueError.Value.Type = %v, want %v", tt.where, got, tt.want)
                 }
             }
             {
                 let got = uve.str
                 let want = "encountered a cycle via " + tt.want.string()
                 if got != want {
-                    t.common.fatalf("%s: UnsupportedValueError.Str = %q, want %q", tt.where, got, want)
+                    t.fatalf("%s: UnsupportedValueError.Str = %q, want %q", tt.where, got, want)
                 }
             }
         })
@@ -422,11 +422,11 @@ export function test_marshal_text_float_map(mutable t: &testing::T) {
     let m = { math::nan() as Textfloat: "1", math::nan() as Textfloat: "1" }
     let (got, err) = marshal(m)
     if err != nil {
-        t.common.errorf("Marshal error: %v", err)
+        t.errorf("Marshal error: %v", err)
     }
     let want = "{\"TF:NaN\":\"1\",\"TF:NaN\":\"1\"}"
     if got as string != want {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -482,12 +482,12 @@ export function test_ref_val_marshal(mutable t: &testing::T) {
     const WANT = "{\"R0\":\"ref\",\"R1\":\"ref\",\"R2\":\"\\\"ref\\\"\",\"R3\":\"\\\"ref\\\"\",\"V0\":\"val\",\"V1\":\"val\",\"V2\":\"\\\"val\\\"\",\"V3\":\"\\\"val\\\"\"}"
     let (b, err) = marshal(&s)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     {
         let got = b as string
         if got != WANT {
-            t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
+            t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
         }
     }
 }
@@ -511,59 +511,59 @@ export function test_marshaler_escaping(mutable t: &testing::T) {
     let mutable want = "\"\\u003c\\u0026\\u003e\""
     let (mutable b, mutable err) = marshal(c)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     {
         let got = b as string
         if got != want {
-            t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+            t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
         }
     }
     let ct: CText = 0
     want = "\"\\\"\\u003c\\u0026\\u003e\\\"\""
     (b, err) = marshal(ct)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     {
         let got = b as string
         if got != want {
-            t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+            t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
         }
     }
 }
 
 export function test_anonymous_fields(mutable t: &testing::T) {
     let tests: [struct { export case_name: CaseName, make_input: () -> any, want: string }] = [struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("AmbiguousField"), make_input: function() -> any {
-        struct S1 {
+        struct S1_1 {
             x: integer,
             export x: integer,
         }
-        struct S2 {
+        struct S2_1 {
             x: integer,
             export x: integer,
         }
         struct S {
-            export s1: S1,
-            export s2: S2,
+            export s1: S1_1,
+            export s2: S2_1,
         }
-        return S { s1: S1 { x: 1, x: 2 }, s2: S2 { x: 3, x: 4 } }
+        return S { s1: S1_1 { x: 1, x: 2 }, s2: S2_1 { x: 3, x: 4 } }
     }, want: "{}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("DominantField"), make_input: function() -> any {
-        struct S1 {
+        struct S1_1 {
             x: integer,
             export x: integer,
         }
-        struct S2 {
+        struct S2_1 {
             x: integer,
             export x: integer,
         }
         struct S {
-            export s1: S1,
-            export s2: S2,
+            export s1: S1_1,
+            export s2: S2_1,
             x: integer,
             export x: integer,
         }
-        return S { s1: S1 { x: 1, x: 2 }, s2: S2 { x: 3, x: 4 }, x: 5, x: 6 }
+        return S { s1: S1_1 { x: 1, x: 2 }, s2: S2_1 { x: 3, x: 4 }, x: 5, x: 6 }
     }, want: "{\"X\":6}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("UnexportedEmbeddedInt"), make_input: function() -> any {
         type MyInt = integer
         struct S {
@@ -571,9 +571,9 @@ export function test_anonymous_fields(mutable t: &testing::T) {
         }
         return S { my_int: 5 }
     }, want: "{}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("ExportedEmbeddedInt"), make_input: function() -> any {
-        type MyInt = integer
+        type MyInt_1 = integer
         struct S {
-            export my_int: MyInt,
+            export my_int: MyInt_1,
         }
         return S { my_int: 5 }
     }, want: "{\"MyInt\":5}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("UnexportedEmbeddedIntPointer"), make_input: function() -> any {
@@ -585,11 +585,11 @@ export function test_anonymous_fields(mutable t: &testing::T) {
         *s.my_int = 5
         return s
     }, want: "{}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("ExportedEmbeddedIntPointer"), make_input: function() -> any {
-        type MyInt = integer
+        type MyInt_1 = integer
         struct S {
-            export my_int: &MyInt,
+            export my_int: &MyInt_1,
         }
-        let mutable s = S { my_int: &MyInt::zero() }
+        let mutable s = S { my_int: &MyInt_1::zero() }
         *s.my_int = 5
         return s
     }, want: "{\"MyInt\":5}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("EmbeddedStruct"), make_input: function() -> any {
@@ -597,29 +597,29 @@ export function test_anonymous_fields(mutable t: &testing::T) {
             x: integer,
             export x: integer,
         }
-        struct S2 {
+        struct S2_1 {
             y: integer,
             export y: integer,
         }
         struct S {
-            s1: S1,
-            export s2: S2,
+            export s1: S1,
+            export s2: S2_1,
         }
-        return S { s1: S1 { x: 1, x: 2 }, s2: S2 { y: 3, y: 4 } }
+        return S { s1: S1 { x: 1, x: 2 }, s2: S2_1 { y: 3, y: 4 } }
     }, want: "{\"X\":2,\"Y\":4}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("EmbeddedStructPointer"), make_input: function() -> any {
         struct S1 {
             x: integer,
             export x: integer,
         }
-        struct S2 {
+        struct S2_1 {
             y: integer,
             export y: integer,
         }
         struct S {
-            s1: &S1,
-            export s2: &S2,
+            export s1: &S1,
+            export s2: &S2_1,
         }
-        return S { s1: &S1 { x: 1, x: 2 }, s2: &S2 { y: 3, y: 4 } }
+        return S { s1: &S1 { x: 1, x: 2 }, s2: &S2_1 { y: 3, y: 4 } }
     }, want: "{\"X\":2,\"Y\":4}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("NestedStructAndInts"), make_input: function() -> any {
         type MyInt1 = integer
         type MyInt2 = integer
@@ -631,19 +631,19 @@ export function test_anonymous_fields(mutable t: &testing::T) {
         struct S1 {
             export my_int1: MyInt1,
             my_int: MyInt,
-            s2: S2,
+            export s2: S2,
         }
         struct S {
-            s1: S1,
+            export s1: S1,
             my_int: MyInt,
         }
         return S { s1: S1 { my_int1: 1, my_int: 2, s2: S2 { my_int2: 3, my_int: 4 } }, my_int: 6 }
     }, want: "{\"MyInt1\":1,\"MyInt2\":3}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("EmbeddedFieldBehindNilPointer"), make_input: function() -> any {
-        struct S2 {
+        struct S2_1 {
             export field: string,
         }
         struct S {
-            export s2: &S2,
+            export s2: &S2_1,
         }
         return S {}
     }, want: "{}" }]
@@ -651,10 +651,10 @@ export function test_anonymous_fields(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (b, err) = marshal(tt.make_input())
             if err != nil {
-                t.common.fatalf("%s: Marshal error: %v", tt.where, err)
+                t.fatalf("%s: Marshal error: %v", tt.where, err)
             }
             if b as string != tt.want {
-                t.common.fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, b, tt.want)
+                t.fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, b, tt.want)
             }
         })
     }
@@ -727,10 +727,10 @@ export function test_nil_marshal(mutable t: &testing::T) {
                 let (got, err) = marshal(tt.in)
                 when {
                     err != nil => {
-                        t.common.fatalf("%s: Marshal error: %v", tt.where, err)
+                        t.fatalf("%s: Marshal error: %v", tt.where, err)
                     }
                     got as string != tt.want => {
-                        t.common.fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.want)
+                        t.fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.want)
                     }
                 }
             }
@@ -743,22 +743,22 @@ export function test_embedded_bug(mutable t: &testing::T) {
     let v = BugB { bug_a: BugA { s: "A" }, s: "B" }
     let (mutable b, mutable err) = marshal(v)
     if err != nil {
-        t.common.fatal("Marshal error:", err)
+        t.fatal("Marshal error:", err)
     }
     let mutable want = "{\"S\":\"B\"}"
     let mutable got = b as string
     if got != want {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
     let x = BugX { a: 23 }
     (b, err) = marshal(x)
     if err != nil {
-        t.common.fatal("Marshal error:", err)
+        t.fatal("Marshal error:", err)
     }
     want = "{\"A\":23}"
     got = b as string
     if got != want {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -777,12 +777,12 @@ export function test_tagged_field_dominates(mutable t: &testing::T) {
     let v = BugY { bug_a: BugA { s: "BugA" }, bug_d: BugD { xxx: "BugD" } }
     let (b, err) = marshal(v)
     if err != nil {
-        t.common.fatal("Marshal error:", err)
+        t.fatal("Marshal error:", err)
     }
     let want = "{\"S\":\"BugD\"}"
     let got = b as string
     if got != want {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -797,12 +797,12 @@ export function test_duplicated_field_disappears(mutable t: &testing::T) {
     let v = BugZ { bug_a: BugA { s: "BugA" }, bug_c: BugC { s: "BugC" }, bug_y: BugY { bug_a: BugA { s: "nested BugA" }, bug_d: BugD { xxx: "nested BugD" } } }
     let (b, err) = marshal(v)
     if err != nil {
-        t.common.fatal("Marshal error:", err)
+        t.fatal("Marshal error:", err)
     }
     let want = "{}"
     let got = b as string
     if got != want {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -814,7 +814,7 @@ export function test_issue10281(mutable t: &testing::T) {
     {
         let (_, err) = marshal(&x)
         if err == nil {
-            t.common.fatalf("Marshal error: got nil, want non-nil")
+            t.fatalf("Marshal error: got nil, want non-nil")
         }
     }
 }
@@ -832,7 +832,7 @@ export function test_marshal_error_and_reuse_encode_state(mutable t: &testing::T
     {
         let (_, err) = marshal(dummy)
         if err == nil {
-            t.common.errorf("Marshal error: got nil, want non-nil")
+            t.errorf("Marshal error: got nil, want non-nil")
         }
     }
     struct Data {
@@ -842,17 +842,17 @@ export function test_marshal_error_and_reuse_encode_state(mutable t: &testing::T
     let want = Data { a: "a", i: 1 }
     let (b, err) = marshal(want)
     if err != nil {
-        t.common.errorf("Marshal error: %v", err)
+        t.errorf("Marshal error: %v", err)
     }
     let mutable got = Data {}
     {
         let err = unmarshal(b, &got)
         if err != nil {
-            t.common.errorf("Unmarshal error: %v", err)
+            t.errorf("Unmarshal error: %v", err)
         }
     }
     if got != want {
-        t.common.errorf("Unmarshal:\n\tgot:  %v\n\twant: %v", got, want)
+        t.errorf("Unmarshal:\n\tgot:  %v\n\twant: %v", got, want)
     }
 }
 
@@ -863,7 +863,7 @@ export function test_html_escape(mutable t: &testing::T) {
     want.write("{\"M\":\"\\u003chtml\\u003efoo \\u0026\\u2028 \\u2029\\u003c/html\\u003e\"}" as [byte])
     html_escape(&b, m as [byte])
     if not bytes::equal(b.bytes(), want.bytes()) {
-        t.common.errorf("HTMLEscape:\n\tgot:  %s\n\twant: %s", b.bytes(), want.bytes())
+        t.errorf("HTMLEscape:\n\tgot:  %s\n\twant: %s", b.bytes(), want.bytes())
     }
 }
 
@@ -875,13 +875,13 @@ export function test_encode_pointer_string(mutable t: &testing::T) {
     let mutable n: int64 = 42
     let (b, mutable err) = marshal(StringPointer { n: &n })
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     {
         let got = b as string
         let want = "{\"n\":\"42\"}"
         if got != want {
-            t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+            t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
         }
     }
     let mutable back = StringPointer {}
@@ -889,13 +889,13 @@ export function test_encode_pointer_string(mutable t: &testing::T) {
         err = unmarshal(b, &back)
         when {
             err != nil => {
-                t.common.fatalf("Unmarshal error: %v", err)
+                t.fatalf("Unmarshal error: %v", err)
             }
             back.n == nil => {
-                t.common.fatalf("Unmarshal: back.N = nil, want non-nil")
+                t.fatalf("Unmarshal: back.N = nil, want non-nil")
             }
             *back.n != 42 => {
-                t.common.fatalf("Unmarshal: *back.N = %d, want 42", *back.n)
+                t.fatalf("Unmarshal: *back.N = %d, want 42", *back.n)
             }
         }
     }
@@ -940,12 +940,12 @@ export function test_encode_string(mutable t: &testing::T) {
     for tt in encode_string_tests {
         let (b, err) = marshal(tt.in)
         if err != nil {
-            t.common.errorf("Marshal(%q) error: %v", tt.in, err)
+            t.errorf("Marshal(%q) error: %v", tt.in, err)
             continue
         }
         let out = b as string
         if out != tt.out {
-            t.common.errorf("Marshal(%q) = %#q, want %#q", tt.in, out, tt.out)
+            t.errorf("Marshal(%q) = %#q, want %#q", tt.in, out, tt.out)
         }
     }
 }
@@ -994,25 +994,25 @@ export function test_encode_bytekind(mutable t: &testing::T) {
         struct { export case_name: any, in: any, want: string } { case_name: name(""), in: 4 as Textbyte, want: "\"TB:4\"" },
         struct { export case_name: any, in: any, want: string } { case_name: name(""), in: 5 as Jsonint, want: "{\"JI\":5}" },
         struct { export case_name: any, in: any, want: string } { case_name: name(""), in: 1 as Textint, want: "\"TI:1\"" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [0, 1], want: "\"AAE=\"" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [0, 1], want: "[{\"JB\":0},{\"JB\":1}]" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [[0, 1], [3]], want: "[[{\"JB\":0},{\"JB\":1}],[{\"JB\":3}]]" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [2, 3], want: "[\"TB:2\",\"TB:3\"]" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [5, 4], want: "[{\"JI\":5},{\"JI\":4}]" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [9, 3], want: "[\"TI:9\",\"TI:3\"]" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [9, 3], want: "[9,3]" },
-        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: [12, 3], want: "[\"TF:12.00\",\"TF:3.00\"]" }
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([byte]) { 0, 1 }, want: "\"AAE=\"" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([Jsonbyte]) { 0, 1 }, want: "[{\"JB\":0},{\"JB\":1}]" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([[Jsonbyte]]) { [0, 1], [3] }, want: "[[{\"JB\":0},{\"JB\":1}],[{\"JB\":3}]]" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([Textbyte]) { 2, 3 }, want: "[\"TB:2\",\"TB:3\"]" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([Jsonint]) { 5, 4 }, want: "[{\"JI\":5},{\"JI\":4}]" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([Textint]) { 9, 3 }, want: "[\"TI:9\",\"TI:3\"]" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([integer]) { 9, 3 }, want: "[9,3]" },
+        struct { export case_name: any, in: any, want: string } { case_name: name(""), in: ([Textfloat]) { 12, 3 }, want: "[\"TF:12.00\",\"TF:3.00\"]" }
     ]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (b, err) = marshal(tt.in)
             if err != nil {
-                t.common.errorf("%s: Marshal error: %v", tt.where, err)
+                t.errorf("%s: Marshal error: %v", tt.where, err)
             }
             let got = b as string
             let want = tt.want
             if got != want {
-                t.common.errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, got, want)
+                t.errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, got, want)
             }
         })
     }
@@ -1021,11 +1021,11 @@ export function test_encode_bytekind(mutable t: &testing::T) {
 export function test_text_marshaler_map_keys_are_sorted(mutable t: &testing::T) {
     let (got, err) = marshal({ any { "x", "y" }: 1, any { "y", "x" }: 2, any { "a", "z" }: 3, any { "z", "a" }: 4 })
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     const WANT = "{\"a:z\":3,\"x:y\":1,\"y:x\":2,\"z:a\":4}"
     if got as string != WANT {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
     }
 }
 
@@ -1033,11 +1033,11 @@ export function test_text_marshaler_map_keys_are_sorted(mutable t: &testing::T) 
 export function test_nil_marshaler_text_map_key(mutable t: &testing::T) {
     let (got, err) = marshal({ (*unmarshaler_text)(nil): 1, any { "A", "B" }: 2 })
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     const WANT = "{\"\":1,\"A:B\":2}"
     if got as string != WANT {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
     }
 }
 
@@ -1057,11 +1057,11 @@ export function (s: TextMarshalerString).append_text(b: [byte]) -> ([byte], Erro
 export function test_string_kind_text_marshaler_map_key(mutable t: &testing::T) {
     let (got, err) = marshal({ "foo": "bar" })
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     const WANT = "{\"foo\":\"X_bar\"}"
     if got as string != WANT {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, WANT)
     }
 }
 
@@ -1086,7 +1086,7 @@ export function test_marshal_float(mutable t: &testing::T) {
         }
         let (bout, mutable err) = marshal(vf)
         if err != nil {
-            t.common.errorf("Marshal(%T(%g)) error: %v", vf, vf, err)
+            t.errorf("Marshal(%T(%g)) error: %v", vf, vf, err)
             nfail += 1
             return
         }
@@ -1094,12 +1094,12 @@ export function test_marshal_float(mutable t: &testing::T) {
         let mutable g: float = 0.0
         (g, err) = strconv::parse_float(out, bits)
         if err != nil {
-            t.common.errorf("ParseFloat(%q) error: %v", out, err)
+            t.errorf("ParseFloat(%q) error: %v", out, err)
             nfail += 1
             return
         }
         if f != g or fmt::sprint(f) != fmt::sprint(g) {
-            t.common.errorf("ParseFloat(%q):\n\tgot:  %g\n\twant: %g", out, g as float32, vf)
+            t.errorf("ParseFloat(%q):\n\tgot:  %g\n\twant: %g", out, g as float32, vf)
             nfail += 1
             return
         }
@@ -1109,7 +1109,7 @@ export function test_marshal_float(mutable t: &testing::T) {
         }
         for re in bad {
             if re.match_string(out) {
-                t.common.errorf("Marshal(%T(%g)) = %q; must not match /%s/", vf, vf, out, re)
+                t.errorf("Marshal(%T(%g)) = %q; must not match /%s/", vf, vf, out, re)
                 nfail += 1
                 return
             }
@@ -1146,7 +1146,7 @@ export function test_marshal_float(mutable t: &testing::T) {
                                 test(next(f, bigger), bits)
                                 test(next(f, smaller), bits)
                                 if nfail > 50 {
-                                    t.common.fatalf("stopping test early")
+                                    t.fatalf("stopping test early")
                                 }
                                 bits += 32
                             }
@@ -1172,7 +1172,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         export m: &RawMessage,
     }
     let mutable raw_nil = raw_message(nil)
-    let mutable raw_empty = raw_message([])
+    let mutable raw_empty = raw_message(nil as [byte])
     let mutable raw_text = raw_message("\"foo\"" as [byte])
     let tests: [struct { export case_name: CaseName, in: any, want: string, ok: boolean }] = [struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
@@ -1186,7 +1186,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: [raw_nil],
+        in: ([any]) { raw_nil },
         want: "[null]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1196,7 +1196,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: [&raw_nil],
+        in: ([any]) { &raw_nil },
         want: "[null]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1276,7 +1276,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: [raw_empty],
+        in: ([any]) { raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1286,7 +1286,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: [&raw_empty],
+        in: ([any]) { &raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1366,7 +1366,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: [raw_text],
+        in: ([any]) { raw_text },
         want: "[\"foo\"]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1376,7 +1376,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: [&raw_text],
+        in: ([any]) { &raw_text },
         want: "[\"foo\"]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1452,16 +1452,16 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
                 let ok = err == nil
                 if ok != tt.ok {
                     if err != nil {
-                        t.common.errorf("%s: Marshal error: %v", tt.where, err)
+                        t.errorf("%s: Marshal error: %v", tt.where, err)
                     } else {
-                        t.common.errorf("%s: Marshal error: got nil, want non-nil", tt.where)
+                        t.errorf("%s: Marshal error: got nil, want non-nil", tt.where)
                     }
                 }
             }
             {
                 let got = b as string
                 if got != tt.want {
-                    t.common.errorf("%s: Marshal:\n\tinput: %#v\n\tgot:  %s\n\twant: %s", tt.where, tt.in, got, tt.want)
+                    t.errorf("%s: Marshal:\n\tinput: %#v\n\tgot:  %s\n\twant: %s", tt.where, tt.in, got, tt.want)
                 }
             }
         })
@@ -1479,24 +1479,24 @@ export function test_marshal_panic(mutable t: &testing::T) {
         {
             let got = recover()
             if not reflect::deep_equal(got, 0xdead) {
-                t.common.errorf("panic() = (%T)(%v), want 0xdead", got, got)
+                t.errorf("panic() = (%T)(%v), want 0xdead", got, got)
             }
         }
     }()
     marshal(&MarshalPanic {})
-    t.common.error("Marshal should have panicked")
+    t.error("Marshal should have panicked")
 }
 
 export function test_marshal_uncommon_field_names(mutable t: &testing::T) {
     let v = struct { export a0: integer, export à: integer, export aβ: integer } {}
     let (b, err) = marshal(v)
     if err != nil {
-        t.common.fatal("Marshal error:", err)
+        t.fatal("Marshal error:", err)
     }
     let want = "{\"A0\":0,\"À\":0,\"Aβ\":0}"
     let got = b as string
     if got != want {
-        t.common.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -1509,7 +1509,7 @@ export function test_marshaler_error(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let got = tt.err.error()
             if got != tt.want {
-                t.common.errorf("%s: Error:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.want)
+                t.errorf("%s: Error:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.want)
             }
         })
     }
@@ -1525,7 +1525,7 @@ export function test_issue63379(mutable t: &testing::T) {
     for v in ["[]<", "[]>", "[]&", "[]\u2028", "[]\u2029", "{}<", "{}>", "{}&", "{}\u2028", "{}\u2029"] {
         let (_, err) = marshal(v as MarshaledValue)
         if err == nil {
-            t.common.errorf("expected error for %q", v)
+            t.errorf("expected error for %q", v)
         }
     }
 }
@@ -1538,9 +1538,9 @@ export function test_synctest_marshal(t: &testing::T) {
     for _ in 0..<5 {
         wg.go(function() {
             synctest::test(t, function(mutable t: &testing::T) {
-                let (_, err) = marshal([])
+                let (_, err) = marshal(nil as [string])
                 if err != nil {
-                    t.common.errorf("Marshal: %v", err)
+                    t.errorf("Marshal: %v", err)
                 }
             })
         })

@@ -7,9 +7,11 @@
 module cpu
 
 import runtime
+import unsafe as _
 
 const CACHE_LINE_SIZE = 64
 
+//go:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "adx", feature: &x86.has_adx },
@@ -60,6 +62,7 @@ function init_options() {
     ]
 }
 
+//go:linkname arch_init golang.org/x/sys/cpu.archInit
 function arch_init() {
     // eax bits
     const CPUID_AVXVNNI = 1 << 4
@@ -94,11 +97,11 @@ function arch_init() {
     const CPUID_AVX512_BW = 1 << 30
     const CPUID_AVX512_VL = 1 << 31
     // "Extended Feature Flag" bits returned in ECX for CPUID EAX=0x7 ECX=0x0
-    const CPUID_AVX512_VBMI = 1 << 1
-    const CPUID_AVX512_VBMI2 = 1 << 6
+    const CPUID_AVX512_VBMI_1 = 1 << 1
+    const CPUID_AVX512_VBMI2_1 = 1 << 6
     const CPUID_GFNI = 1 << 8
     const CPUID_AVX512_VPCLMULQDQ = 1 << 10
-    const CPUID_AVX512_BITALG = 1 << 12
+    const CPUID_AVX512_BITALG_1 = 1 << 12
     // edx bits
     const CPUID_FSRM = 1 << 4
     // edx bits for CPUID 0x80000001
@@ -174,7 +177,7 @@ function arch_init() {
         x86.has_avx512_bw = is_set(ebx7, CPUID_AVX512_BW)
         x86.has_avx512_dq = is_set(ebx7, CPUID_AVX512_DQ)
         x86.has_avx512_ifma = is_set(ebx7, CPUID_AVX512_IFMA)
-        x86.has_avx512_vbmi = is_set(ecx7, CPUID_AVX512_VBMI)
+        x86.has_avx512_vbmi = is_set(ecx7, CPUID_AVX512_VBMI_1)
         x86.has_avx5124_vnniw = is_set(edx7, CPUID_AVX5124_VNNIW)
         x86.has_avx5124_fmaps = is_set(edx7, CPUID_AVX5124_FMAPS)
         x86.has_avx512_vpopcntdq = is_set(ecx7, CPUID_AVX512_VPOPCNTDQ)
@@ -201,6 +204,7 @@ function arch_init() {
     }
 }
 
+//go:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint32, value: uint32) -> boolean {
     return hwc & value != 0
 }

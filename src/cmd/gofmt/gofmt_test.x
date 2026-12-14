@@ -14,7 +14,7 @@ import strings
 import testing
 import text.scanner
 
-let update = flag::bool("update", false, "update .golden files")
+let update = flag::bool_val("update", false, "update .golden files")
 
 // gofmt_flags looks for a comment of the form
 // //gofmt flags
@@ -31,7 +31,7 @@ function gofmt_flags(filename: string, max_lines: integer) -> string {
     s.init(f)
     s.error = function(_: &scanner::Scanner, _: string) {
     }
-    s.mode = scanner::GO_TOKENS & ~(scanner::SKIP_COMMENTS as integer)
+    s.mode = scanner::GO_TOKENS & ~scanner::SKIP_COMMENTS
     while s.position.line <= max_lines {
         when s.scan() is {
             scanner::COMMENT => {
@@ -66,7 +66,7 @@ function run_test(mutable t: &testing::T, in: string, out: string) {
     reset_flags()
     let (mutable info, mutable err) = os::lstat(in)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     for flag in strings::split(gofmt_flags(in, 20), " ") {
@@ -89,7 +89,7 @@ function run_test(mutable t: &testing::T, in: string, out: string) {
                 info = nil
             }
             _ => {
-                t.common.errorf("unrecognized flag name: %s", name)
+                t.errorf("unrecognized flag name: %s", name)
             }
         }
     }
@@ -103,15 +103,15 @@ function run_test(mutable t: &testing::T, in: string, out: string) {
         return process_file(in, info, nil, r)
     })
     if err_buf.len() > 0 {
-        t.common.logf("%q", err_buf.bytes())
+        t.logf("%q", err_buf.bytes())
     }
     if s.get_exit_code() != 0 {
-        t.common.fail()
+        t.fail()
     }
     let mutable expected: [byte] = nil
     (expected, err) = os::read_file(out)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     {
@@ -122,18 +122,18 @@ function run_test(mutable t: &testing::T, in: string, out: string) {
                     {
                         let err = os::write_file(out, got, 0o666)
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                         }
                     }
                     return
                 }
-                t.common.errorf("WARNING: -update did not rewrite input file %s", in)
+                t.errorf("WARNING: -update did not rewrite input file %s", in)
             }
-            t.common.errorf("(gofmt %s) != %s (see %s.gofmt)\n%s", in, out, in, diff::diff("expected", expected, "got", got))
+            t.errorf("(gofmt %s) != %s (see %s.gofmt)\n%s", in, out, in, diff::diff("expected", expected, "got", got))
             {
                 let err = os::write_file(in + ".gofmt", got, 0o666)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         }
@@ -148,7 +148,7 @@ function run_test(mutable t: &testing::T, in: string, out: string) {
 export function test_rewrite(mutable t: &testing::T) {
     let (mutable match, err) = filepath::glob("testdata/*.input")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     match = match.appending_all(["gofmt.go", "gofmt_test.go"])
     for in in match {
@@ -159,7 +159,7 @@ export function test_rewrite(mutable t: &testing::T) {
                 out = in[..<in.length() - ".input".length()] + ".golden"
             }
             run_test(t, in, out)
-            if in != out and not t.common.failed() {
+            if in != out and not t.failed() {
                 run_test(t, out, out)
             }
         })
@@ -177,7 +177,7 @@ export function test_diff(mutable t: &testing::T) {
         init_rewrite()
         let (info, err) = os::lstat(tt.in)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         const MAX_WEIGHT = 2 << 20
@@ -188,10 +188,10 @@ export function test_diff(mutable t: &testing::T) {
             return process_file(tt.in, info, nil, r)
         })
         if err_buf.len() > 0 {
-            t.common.logf("%q", err_buf.bytes())
+            t.logf("%q", err_buf.bytes())
         }
         if s.get_exit_code() != tt.exit_code {
-            t.common.errorf("%s: expected exit code %d, got %d", tt.in, tt.exit_code, s.get_exit_code())
+            t.errorf("%s: expected exit code %d, got %d", tt.in, tt.exit_code, s.get_exit_code())
         }
     }
 }
@@ -202,30 +202,30 @@ export function test_crlf(mutable t: &testing::T) {
     const GOLDEN = "testdata/crlf.golden"
     let (mutable data, mutable err) = os::read_file(INPUT)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if not bytes::contains(data, "\r\n" as [byte]) {
-        t.common.errorf("%s contains no CR/LF's", INPUT)
+        t.errorf("%s contains no CR/LF's", INPUT)
     }
     (data, err) = os::read_file(GOLDEN)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if bytes::contains(data, "\r" as [byte]) {
-        t.common.errorf("%s contains CR's", GOLDEN)
+        t.errorf("%s contains CR's", GOLDEN)
     }
 }
 
 export function test_backup_file(mutable t: &testing::T) {
     let (dir, mutable err) = os::mkdir_temp("", "gofmt_test")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove_all(dir)
     let mutable name: string = ""
     (name, err) = backup_file(filepath::join(dir, "foo.go"), "  package main" as [byte], 0o644)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("Created: %s", name)
+    t.logf("Created: %s", name)
 }

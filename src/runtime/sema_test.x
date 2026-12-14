@@ -10,7 +10,9 @@ import runtime as .
 import sync
 import sync.atomic
 import testing
+import unsafe as _
 
+//go:linkname test_sema_handoff runtime.TestSemaHandoff
 // test_sema_handoff checks that when semrelease+handoff is
 // requested, the G that releases the semaphore yields its
 // P directly to the first waiter in line.
@@ -28,28 +30,31 @@ export function test_sema_handoff(mutable t: &testing::T) {
         }
     }
     if ok < ITER * 2 / 3 {
-        t.common.fatal("direct handoff < 2/3:", ok, ITER)
+        t.fatal("direct handoff < 2/3:", ok, ITER)
     }
 }
 
+//go:linkname test_sema_handoff1 runtime.TestSemaHandoff1
 export function test_sema_handoff1(mutable t: &testing::T) {
     if gomaxprocs(-1) <= 1 {
-        t.common.skip("GOMAXPROCS <= 1")
+        t.skip("GOMAXPROCS <= 1")
     }
     defer gomaxprocs(gomaxprocs(-1))
     gomaxprocs(1)
     test_sema_handoff(t)
 }
 
+//go:linkname test_sema_handoff2 runtime.TestSemaHandoff2
 export function test_sema_handoff2(mutable t: &testing::T) {
     if gomaxprocs(-1) <= 2 {
-        t.common.skip("GOMAXPROCS <= 2")
+        t.skip("GOMAXPROCS <= 2")
     }
     defer gomaxprocs(gomaxprocs(-1))
     gomaxprocs(2)
     test_sema_handoff(t)
 }
 
+//go:linkname test_sema_handoff_inner runtime.testSemaHandoff
 function test_sema_handoff_inner() -> boolean {
     let mutable sema: uint32 = 0
     let mutable res: uint32 = 0
@@ -92,6 +97,7 @@ function test_sema_handoff_inner() -> boolean {
     return res == 1
 }
 
+//go:linkname benchmark_sem_table runtime.BenchmarkSemTable
 export function benchmark_sem_table(mutable b: &testing::B) {
     for n in [1000, 2000, 4000, 8000] {
         b.run(fmt::sprintf("OneAddrCollision/n=%d", n), function(mutable b: &testing::B) {
@@ -122,7 +128,7 @@ export function benchmark_sem_table(mutable b: &testing::B) {
                                 ok = tab.dequeue(&u[sem_table_size])
                             }
                             if not ok {
-                                b.common.fatal("failed to dequeue")
+                                b.fatal("failed to dequeue")
                             }
                             i += 1
                         }
@@ -149,7 +155,7 @@ export function benchmark_sem_table(mutable b: &testing::B) {
                         let mutable i = 0
                         while i < n {
                             if not tab.dequeue(&u[i * sem_table_size]) {
-                                b.common.fatal("failed to dequeue")
+                                b.fatal("failed to dequeue")
                             }
                             i += 1
                         }

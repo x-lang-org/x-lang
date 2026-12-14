@@ -9,7 +9,9 @@ import errors
 import internal.poll
 import os
 import syscall
+import unsafe as _
 
+//go:linkname bad_state_file internal/poll.badStateFile
 function bad_state_file() -> (&os::File, Error) {
     if os::getuid() != 0 {
         return (nil, errors::new("must be root"))
@@ -17,6 +19,7 @@ function bad_state_file() -> (&os::File, Error) {
     return os::open_file("/dev/net/tun", os::O_RDWR, 0)
 }
 
+//go:linkname is_bad_state_file_error internal/poll.isBadStateFileError
 function is_bad_state_file_error(err: Error) -> (string, boolean) {
     when err is {
         poll::err_not_pollable | syscall::EBADFD => {

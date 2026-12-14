@@ -9,7 +9,9 @@ import cmd.compile.internal.ir
 import cmd.internal.obj.s390x
 import math
 import math.bits
+import unsafe as _
 
+//go:linkname check_func cmd/compile/internal/ssa.checkFunc
 // check_func checks invariants of f.
 function check_func(mutable f: &Func) {
     let mutable block_mark = ([boolean])::with_length(f.num_blocks())
@@ -374,8 +376,8 @@ function check_func(mutable f: &Func) {
                     }
                     OP_VAR_DEF => {
                         let mutable n = assert_as<&ir::Name>(v.aux)
-                        if not n.mini_expr.type().has_pointers() and not is_merge_candidate(n) {
-                            f.fatalf("vardef must be merge candidate or have pointer type %s", (assert_as<&ir::Name>(v.aux)).mini_expr.type().string())
+                        if not n.type().has_pointers() and not is_merge_candidate(n) {
+                            f.fatalf("vardef must be merge candidate or have pointer type %s", (assert_as<&ir::Name>(v.aux)).type().string())
                         }
                     }
                     OP_NIL_CHECK => {
@@ -534,6 +536,7 @@ function check_func(mutable f: &Func) {
     mem_check(f)
 }
 
+//go:linkname mem_check cmd/compile/internal/ssa.memCheck
 function mem_check(mutable f: &Func) {
     for b in f.blocks {
         for v in b.values {
@@ -668,6 +671,7 @@ function mem_check(mutable f: &Func) {
     }
 }
 
+//go:linkname dom_check cmd/compile/internal/ssa.domCheck
 // dom_check reports whether x dominates y (including x==y).
 function dom_check(f: &Func, sdom: SparseTree, x: &Block, y: &Block) -> boolean {
     if not sdom.is_ancestor_eq(f.entry, y) {
@@ -676,6 +680,7 @@ function dom_check(f: &Func, sdom: SparseTree, x: &Block, y: &Block) -> boolean 
     return sdom.is_ancestor_eq(x, y)
 }
 
+//go:linkname is_exact_float32 cmd/compile/internal/ssa.isExactFloat32
 // is_exact_float32 reports whether x can be exactly represented as a float32.
 function is_exact_float32(x: float) -> boolean {
     if bits::trailing_zeros64(math::float64bits(x)) < 52 - 23 {

@@ -9,6 +9,7 @@ import crypto.internal.fips140
 import crypto.internal.fips140.aes
 import crypto.internal.fips140.alias
 import errors
+import unsafe as _
 
 // GCM represents a Galois Counter Mode with a specific key.
 export struct GCM {
@@ -18,10 +19,12 @@ export struct GCM {
     gcm_platform_data: GcmPlatformData,
 }
 
+//go:linkname new crypto/internal/fips140/aes/gcm.New
 export function new(cipher: &aes::Block, nonce_size: integer, tag_size: integer) -> (&GCM, Error) {
     return new_gcm(&GCM {}, cipher, nonce_size, tag_size)
 }
 
+//go:linkname new_gcm crypto/internal/fips140/aes/gcm.newGCM
 // new_gcm is marked go:noinline to avoid it inlining into New, and making New
 // too complex to inline itself.
 //go:noinline
@@ -84,6 +87,7 @@ function (g: &GCM).seal_after_indicator(dst: [byte], nonce: [byte], plaintext: [
     return ret
 }
 
+//go:linkname err_open crypto/internal/fips140/aes/gcm.errOpen
 let err_open = errors::new("cipher: message authentication failed")
 
 export function (g: &GCM).open(dst: [byte], nonce: [byte], ciphertext: [byte], data: [byte]) -> ([byte], Error) {
@@ -117,6 +121,7 @@ export function (g: &GCM).open(dst: [byte], nonce: [byte], ciphertext: [byte], d
     return (ret, nil)
 }
 
+//go:linkname slice_for_append crypto/internal/fips140/aes/gcm.sliceForAppend
 // slice_for_append takes a slice and a requested number of bytes. It returns a
 // slice with the contents of the given slice followed by that many bytes and a
 // second slice that aliases into it and contains only the extra bytes. If the

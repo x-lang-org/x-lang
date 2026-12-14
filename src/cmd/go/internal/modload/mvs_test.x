@@ -24,7 +24,7 @@ export function test_reqs_max(mutable t: &testing::T) {
     ] {
         let max = reqs.max("", tc.a, tc.b)
         if max != tc.want {
-            t.common.errorf("(%T).Max(%q, %q) = %q; want %q", reqs, tc.a, tc.b, max, tc.want)
+            t.errorf("(%T).Max(%q, %q) = %q; want %q", reqs, tc.a, tc.b, max, tc.want)
         }
     }
 }

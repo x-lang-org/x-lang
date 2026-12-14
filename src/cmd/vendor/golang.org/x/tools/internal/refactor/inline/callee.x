@@ -86,13 +86,13 @@ struct Object {
 export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &token::FileSet, mutable pkg: &types::Package, mutable info: &types::Info, mutable decl: &ast::FuncDecl, mutable content: [byte]) -> (&Callee, Error) {
     check_info_fields(info)
     let mutable fn = assert_as<&types::Func>(info.defs[decl.name])
-    let mutable sig = assert_as<&types::Signature>(fn.object.type())
+    let mutable sig = assert_as<&types::Signature>(fn.type())
     logf("analyzeCallee %v @ %v", fn, fset.position_for(decl.pos(), false))
     let mutable name: string = ""
     if sig.recv() == nil {
-        name = fmt::sprintf("%s.%s", fn.pkg().name(), fn.object.name())
+        name = fmt::sprintf("%s.%s", fn.pkg().name(), fn.name())
     } else {
-        name = fmt::sprintf("(%s).%s", types::type_string(sig.recv().object.type(), &types::Package::name), fn.object.name())
+        name = fmt::sprintf("(%s).%s", types::type_string(sig.recv().type(), (&types::Package)::name), fn.name())
     }
     if decl.body == nil {
         return (nil, fmt::errorf("cannot inline function %s as it has no body", name))
@@ -104,7 +104,7 @@ export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &tok
             break
         }
     }
-    let field_objs = field_objs(sig)
+    let field_objs_1 = field_objs(sig)
     let mutable free_obj_index = ({types::Object: integer})::new()
     let mutable free_objs: [Object] = nil
     let mutable free_refs: [FreeRef] = nil
@@ -149,8 +149,8 @@ export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &tok
                                     value = elt
                                 }
                             }
-                            if not within(field.object.pos(), decl) and not field.object.exported() {
-                                let sym = fmt::sprintf("(%s).%s", lit_type, field.object.name())
+                            if not within(field.pos(), decl) and not field.exported() {
+                                let sym = fmt::sprintf("(%s).%s", lit_type, field.name())
                                 unexported = unexported.appending(sym)
                             }
                             visit(value, stack)
@@ -194,7 +194,7 @@ export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &tok
                                 })
                                 free_obj_index[obj] = objidx
                             }
-                            free_objs[objidx].shadow = free_objs[objidx].shadow.add(info, field_objs, obj.name(), stack)
+                            free_objs[objidx].shadow = free_objs[objidx].shadow.add(info, field_objs_1, obj.name(), stack)
                             free_refs = free_refs.appending(FreeRef { offset: (n.pos() - decl.pos()) as integer, object: objidx })
                         }
                     }
@@ -220,7 +220,7 @@ export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &tok
                             {
                                 let (mutable builtin, ok) = try_as<&types::Builtin>(callee)
                                 if ok {
-                                    return builtin.object.name() == "copy" or builtin.object.name() == "recover"
+                                    return builtin.name() == "copy" or builtin.name() == "recover"
                                 }
                             }
                             return true
@@ -259,7 +259,7 @@ export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &tok
                     if n.results.length() == 1 and sig.results().len() > 1 {
                         let mutable tuple = assert_as<&types::Tuple>(info.type_of(n.results[0]))
                         arg_info = function(i: integer) -> (ast::Expr, types::Type) {
-                            return (nil, tuple.at(i).object.type())
+                            return (nil, tuple.at(i).type())
                         }
                     }
                     for i in 0..<sig.results().len() {
@@ -268,7 +268,7 @@ export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &tok
                         if typ == types::typ[types::UNTYPED_NIL] {
                             flags |= UNTYPED_NIL_RESULT
                         }
-                        if not trivial_conversion(info.types[expr].value, typ, sig.results().at(i).object.type()) {
+                        if not trivial_conversion(info.types[expr].value, typ, sig.results().at(i).type()) {
                             flags |= NON_TRIVIAL_RESULT
                         }
                         result_info = result_info.appending(flags)
@@ -364,10 +364,10 @@ function analyze_params(logf: (string, [any]) -> unit, fset: &token::FileSet, in
     {
         let new_param_info = function(mutable param: &types::Var, is_result: boolean) -> &ParamInfo {
             let info = &ParamInfo {
-                name: param.object.name(),
+                name: param.name(),
                 is_result: is_result,
                 index: param_infos.length(),
-                is_interface: is_non_type_param_interface(param.object.type()),
+                is_interface: is_non_type_param_interface(param.type()),
             }
             param_infos[param] = info
             return info
@@ -394,7 +394,7 @@ function analyze_params(logf: (string, [any]) -> unit, fset: &token::FileSet, in
             }
         }
     })
-    let field_objs = field_objs(sig)
+    let field_objs_1 = field_objs(sig)
     let mutable stack: [ast::Node] = nil
     stack = stack.appending(decl.type)
     ast::preorder_stack(decl.body, stack, function(n: ast::Node, mutable stack: [ast::Node]) -> boolean {
@@ -417,7 +417,7 @@ function analyze_params(logf: (string, [any]) -> unit, fset: &token::FileSet, in
                                     is_selection_operand: is_selection_operand(stack),
                                 }
                                 pinfo.refs = pinfo.refs.appending(ref)
-                                pinfo.shadow = pinfo.shadow.add(info, field_objs, pinfo.name, stack)
+                                pinfo.shadow = pinfo.shadow.add(info, field_objs_1, pinfo.name, stack)
                             }
                         }
                     }
@@ -428,8 +428,8 @@ function analyze_params(logf: (string, [any]) -> unit, fset: &token::FileSet, in
     })
     effects = calleefx(info, decl.body, param_infos)
     logf("effects list = %v", effects)
-    let falcon = falcon(logf, fset, param_infos, info, decl)
-    return (params, results, effects, falcon)
+    let falcon_1 = falcon(logf, fset, param_infos, info, decl)
+    return (params, results, effects, falcon_1)
 }
 
 // analyze_type_params computes information about the type parameters of the function declared by decl.
@@ -440,7 +440,7 @@ function analyze_type_params(_: Logger, fset: &token::FileSet, info: &types::Inf
     let collect = function(mutable tpl: &types::TypeParamList) {
         for tparam in tpl.type_params() {
             let mutable type_name = tparam.obj()
-            let info = &ParamInfo { name: type_name.object.name() }
+            let info = &ParamInfo { name: type_name.name() }
             params = params.appending(info)
             param_infos[type_name] = info
         }
@@ -590,7 +590,7 @@ function analyze_assignment(mutable info: &types::Info, stack: [ast::Node]) -> (
                             if id != nil {
                                 for field in under.fields() {
                                     if info.uses[id] == field {
-                                        return (true, types::is_interface(field.object.type()), false)
+                                        return (true, types::is_interface(field.type()), false)
                                     }
                                 }
                             }
@@ -619,7 +619,7 @@ function analyze_assignment(mutable info: &types::Info, stack: [ast::Node]) -> (
                         }
                         &types::Struct as under => {
                             if i < under.num_fields() {
-                                return (true, types::is_interface(under.field(i).object.type()), false)
+                                return (true, types::is_interface(under.field(i).type()), false)
                             }
                         }
                     }
@@ -663,7 +663,7 @@ function analyze_assignment(mutable info: &types::Info, stack: [ast::Node]) -> (
                         let mutable affects_inference = false
                         when typeutil::callee(info, call) is {
                             &types::Builtin as callee => {
-                                when callee.object.name() is {
+                                when callee.name() is {
                                     "new" | "complex" | "real" | "imag" | "min" | "max" => {
                                         affects_inference = true
                                     }
@@ -695,13 +695,13 @@ function param_type_at_index(mutable sig: &types::Signature, call: &ast::CallExp
         let plen = sig.params().len()
         if sig.variadic() and index >= plen - 1 and not call.ellipsis.is_valid() {
             {
-                let (mutable s, ok) = try_as<&types::Slice>(sig.params().at(plen - 1).object.type())
+                let (mutable s, ok) = try_as<&types::Slice>(sig.params().at(plen - 1).type())
                 if ok {
                     return s.elem()
                 }
             }
         } else if index < plen {
-            return sig.params().at(index).object.type()
+            return sig.params().at(index).type()
         }
     }
     return nil
@@ -806,7 +806,7 @@ function field_objs(mutable sig: &types::Signature) -> {types::Object: integer} 
     for i in 0..<sig.params().len() {
         {
             let mutable p = sig.params().at(i)
-            if p.object.name() != "" and p.object.name() != "_" {
+            if p.name() != "" and p.name() != "_" {
                 m[p] = i
             }
         }
@@ -827,7 +827,7 @@ function is_field(obj: types::Object) -> boolean {
 function is_method(obj: types::Object) -> boolean {
     {
         let (mutable f, ok) = try_as<&types::Func>(obj)
-        if ok and (assert_as<&types::Signature>(f.object.type())).recv() != nil {
+        if ok and (assert_as<&types::Signature>(f.type())).recv() != nil {
             return true
         }
     }

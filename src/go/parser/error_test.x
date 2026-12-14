@@ -31,7 +31,7 @@ import regexp
 import strings
 import testing
 
-let trace_errs = flag::bool("trace_errs", false, "whether to enable tracing for error tests")
+let trace_errs = flag::bool_val("trace_errs", false, "whether to enable tracing for error tests")
 
 const TESTDATA = "testdata"
 
@@ -116,50 +116,50 @@ function expected_errors(fset: &token::FileSet, filename: string, src: [byte]) -
 // compare_errors compares the map of expected error messages with the list
 // of found errors and reports discrepancies.
 function compare_errors(mutable t: &testing::T, mutable fset: &token::FileSet, expected: {token::Pos: string}, found: scanner::ErrorList) {
-    t.common.helper()
-    for error in found {
-        let pos = get_pos(fset, error.pos.filename, error.pos.offset)
+    t.helper()
+    for error_val in found {
+        let pos = get_pos(fset, error_val.pos.filename, error_val.pos.offset)
         {
             let (msg, found) = expected[pos]
             if found {
                 let (mutable rx, err) = regexp::compile(msg)
                 if err != nil {
-                    t.common.errorf("%s: %v", error.pos, err)
+                    t.errorf("%s: %v", error_val.pos, err)
                     continue
                 }
                 {
-                    let match = rx.match_string(error.msg)
+                    let match = rx.match_string(error_val.msg)
                     if not match {
-                        t.common.errorf("%s: %q does not match %q", error.pos, error.msg, msg)
+                        t.errorf("%s: %q does not match %q", error_val.pos, error_val.msg, msg)
                         continue
                     }
                 }
                 expected.remove(pos)
             } else {
-                t.common.errorf("%s: unexpected error: %s", error.pos, error.msg)
+                t.errorf("%s: unexpected error: %s", error_val.pos, error_val.msg)
             }
         }
     }
     if expected.length() > 0 {
-        t.common.errorf("%d errors not reported:", expected.length())
+        t.errorf("%d errors not reported:", expected.length())
         for (pos, msg) in expected {
-            t.common.errorf("%s: %s\n", fset.position(pos), msg)
+            t.errorf("%s: %s\n", fset.position(pos), msg)
         }
     }
 }
 
 function check_errors(mutable t: &testing::T, filename: string, input: any, mode: Mode, expect_errors: boolean) {
-    t.common.helper()
+    t.helper()
     let (src, mutable err) = read_source(filename, input)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let fset = token::new_file_set()
     (_, err) = parse_file(fset, filename, src, mode)
     let (mutable found, ok) = try_as<scanner::ErrorList>(err)
     if err != nil and not ok {
-        t.common.error(err)
+        t.error(err)
         return
     }
     found.remove_multiples()
@@ -173,7 +173,7 @@ function check_errors(mutable t: &testing::T, filename: string, input: any, mode
 export function test_errors(mutable t: &testing::T) {
     let (list, err) = os::read_dir(TESTDATA)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for d in list {
         let name = d.name()

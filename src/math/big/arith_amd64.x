@@ -7,5 +7,7 @@
 module big
 
 import internal.cpu
+import unsafe as _
 
+//go:linkname has_adx math/big.hasADX
 let has_adx = cpu::x86.has_adx and cpu::x86.has_bmi2

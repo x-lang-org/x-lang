@@ -17,7 +17,9 @@ import slices
 import strings
 import sync
 import testing
+import unsafe as _
 
+//go:linkname type_names internal/reflectlite.typeNames
 let type_names = [
     "uncommonType", "arrayType", "chanType", "funcType", "interfaceType", "ptrType",
     "sliceType", "structType"
@@ -27,6 +29,7 @@ struct Visitor {
     m: {string: {string: boolean}},
 }
 
+//go:linkname new_visitor internal/reflectlite.newVisitor
 function new_visitor() -> Visitor {
     let mutable v = Visitor {}
     v.m = ({string: {string: boolean}})::new()
@@ -60,6 +63,7 @@ export function (mutable v: Visitor).visit(n: ast::Node) -> ast::Visitor {
     return v
 }
 
+//go:linkname load_types internal/reflectlite.loadTypes
 function load_types(path: string, pkg_name: string, v: Visitor) {
     let fset = token::new_file_set()
     let filter = function(fi: fs::FileInfo) -> boolean {
@@ -75,13 +79,14 @@ function load_types(path: string, pkg_name: string, v: Visitor) {
     }
 }
 
+//go:linkname test_mirror_with_reflect internal/reflectlite.TestMirrorWithReflect
 export function test_mirror_with_reflect(mutable t: &testing::T) {
-    t.common.skipf("reflect and reflectlite are out of sync for now")
+    t.skipf("reflect and reflectlite are out of sync for now")
     let reflect_dir = filepath::join(runtime::goroot(), "src", "reflect")
     {
         let (_, err) = os::stat(reflect_dir)
         if os::is_not_exist(err) {
-            t.common.skipf("GOROOT source not present")
+            t.skipf("GOROOT source not present")
         }
     }
     let mutable wg = sync::WaitGroup {}
@@ -96,18 +101,18 @@ export function test_mirror_with_reflect(mutable t: &testing::T) {
     }
     wg.wait()
     if rl.m.length() != r.m.length() {
-        t.common.fatalf("number of types mismatch, reflect: %d, reflectlite: %d (%+v, %+v)", r.m.length(), rl.m.length(), r.m, rl.m)
+        t.fatalf("number of types mismatch, reflect: %d, reflectlite: %d (%+v, %+v)", r.m.length(), rl.m.length(), r.m, rl.m)
     }
     for typ_name in r.m.keys() {
         if r.m[typ_name].length() != rl.m[typ_name].length() {
-            t.common.errorf("type %s number of fields mismatch, reflect: %d, reflectlite: %d", typ_name, r.m[typ_name].length(), rl.m[typ_name].length())
+            t.errorf("type %s number of fields mismatch, reflect: %d, reflectlite: %d", typ_name, r.m[typ_name].length(), rl.m[typ_name].length())
             continue
         }
         for field in r.m[typ_name].keys() {
             {
                 let (_, ok) = rl.m[typ_name][field]
                 if not ok {
-                    t.common.errorf("Field mismatch, reflect have \"%s\", relectlite does not.", field)
+                    t.errorf("Field mismatch, reflect have \"%s\", relectlite does not.", field)
                 }
             }
         }

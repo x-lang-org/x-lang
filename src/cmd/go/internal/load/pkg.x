@@ -49,6 +49,7 @@ import cmd.internal.pathcache
 import cmd.internal.pkgpattern
 import "golang.org/x/mod/modfile"
 import "golang.org/x/mod/module" as module_val
+import unsafe as _
 
 // A Package describes a single package found in a directory.
 export struct Package {
@@ -843,10 +844,10 @@ struct ResolvedImport {
 }
 
 // resolved_import_cache maps import strings to canonical package names.
-let mutable resolved_import_cache = par::Cache<ImportSpec, ResolvedImport> {}
+let mutable resolved_import_cache: par::Cache<ImportSpec, ResolvedImport>
 
 // package_data_cache maps canonical package names (string) to package metadata.
-let mutable package_data_cache = par::ErrCache<string, &build::Package> {}
+let mutable package_data_cache: par::ErrCache<string, &build::Package>
 
 // preload_worker_count is the number of concurrent tasks that can load
 // packages. Experimentally, there are diminishing returns with more than
@@ -960,7 +961,7 @@ function clean_import(mutable path: string) -> string {
     return path
 }
 
-let mutable is_dir_cache = par::Cache<string, boolean> {}
+let mutable is_dir_cache: par::Cache<string, boolean>
 
 function is_dir(path: string) -> boolean {
     return is_dir_cache.do(path, function() -> boolean {
@@ -1065,7 +1066,7 @@ function vendored_import_path(path: string, parent_path: string, parent_dir: str
 
 let module_prefix = "\nmodule " as [byte]
 
-let mutable go_mod_path_cache = par::Cache<string, string> {}
+let mutable go_mod_path_cache: par::Cache<string, string>
 
 // go_mod_path returns the module path in the go.mod in dir, if any.
 function go_mod_path(dir: string) -> string {
@@ -1590,8 +1591,8 @@ function (mutable p: &Package).load(mutable ld: &modload::Loader, ctx: context::
     }
     let mutable allow_internal_simd_import = 0
     {
-        let has_simd = has_simd(p.package_public.imports)
-        if has_simd {
+        let has_simd_1 = has_simd(p.package_public.imports)
+        if has_simd_1 {
             add_import(SIMD_BRIDGE_PKG, true)
             allow_internal_simd_import = ALLOW_SIMD_INTERNAL_BRIDGE
         }
@@ -1764,7 +1765,7 @@ function resolve_embed_inner(pkgdir: string, patterns: [string]) -> ([string], {
     let mutable files: [string] = nil
     let mutable pmap: {string: [string]} = nil
     let mutable err: Error = nil
-    let pattern: string = ""
+    let mutable pattern: string = ""
     defer function() {
         if err != nil {
             err = &EmbedError { pattern: pattern, err: err }
@@ -1774,7 +1775,8 @@ function resolve_embed_inner(pkgdir: string, patterns: [string]) -> ([string], {
     let mutable have = ({string: integer})::new()
     let mutable dir_ok = ({string: boolean})::new()
     let mutable pid = 0
-    for pattern in patterns {
+    for _range_v in patterns {
+        pattern = _range_v
         pid += 1
         let (glob, all) = strings::cut_prefix(pattern, "all:")
         {
@@ -1941,7 +1943,7 @@ function is_bad_embed_name(name: string) -> boolean {
 
 // vcs_status_cache maps repository directories (string)
 // to their VCS information.
-let mutable vcs_status_cache = par::ErrCache<string, vcs::Status> {}
+let mutable vcs_status_cache: par::ErrCache<string, vcs::Status>
 
 function append_build_setting(mutable info: &debug::BuildInfo, key: string, mutable value: string) {
     value = strings::replace_all(value, "\n", " ")
@@ -2355,7 +2357,7 @@ export function (p: &Package).uses_cgo() -> boolean {
 // as visited in a depth-first post-order traversal.
 export function package_list(roots: [&Package]) -> [&Package] {
     let mutable seen = ({&Package: boolean})::new()
-    let mutable all = []
+    let mutable all: [&Package] = []
     let mutable walk: (&Package) -> unit = nil
     walk = function(p: &Package) {
         if seen[p] {
@@ -2378,7 +2380,7 @@ export function package_list(roots: [&Package]) -> [&Package] {
 // imports of the roots. This ignores errors in test packages.
 export function test_package_list(ld: &modload::Loader, ctx: context::Context, opts: PackageOpts, roots: [&Package]) -> [&Package] {
     let mutable seen = ({&Package: boolean})::new()
-    let mutable all = []
+    let mutable all: [&Package] = []
     let mutable walk: (&Package) -> unit = nil
     walk = function(p: &Package) {
         if seen[p] {
@@ -2928,7 +2930,7 @@ export function ensure_import(s: &modload::Loader, mutable p: &Package, pkg: str
             return
         }
     }
-    let (p1, err) = load_import(s, context::todo(), PackageOpts {}, nil, pkg, p.package_public.dir, p, &[], nil, 0)
+    let (p1, err) = load_import(s, context::todo(), PackageOpts {}, nil, pkg, p.package_public.dir, p, &(nil as ImportStack), nil, 0)
     if err != nil {
         base::fatalf("load %s: %v", pkg, err)
     }
@@ -2974,7 +2976,7 @@ export function select_cover_packages(s: &modload::Loader, roots: [&Package], ma
             panic("internal error, bad mode passed to SelectCoverPackages")
         }
     }
-    let mutable covered = []
+    let mutable covered: [&Package] = []
     let mutable matched = ([boolean])::with_length(match.length())
     for p in roots {
         let mutable have_match = false

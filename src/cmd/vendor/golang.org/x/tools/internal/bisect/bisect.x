@@ -327,7 +327,7 @@ export function marker(id: uint64) -> string {
 // append_marker is like `marker` but appends the marker to dst.
 export function append_marker(dst: [byte], mutable id: uint64) -> [byte] {
     const PREFIX = "[bisect-match 0x"
-    let mutable buf: [byte; 33] = ([byte; 33])::zero()
+    let mutable buf: [byte; PREFIX.length() + 16 + 1] = ([byte; 33])::zero()
     buf[..].copy_from(PREFIX)
     for i in 0..<16 {
         buf[PREFIX.length() + i] = "0123456789abcdef"[id >> 60]

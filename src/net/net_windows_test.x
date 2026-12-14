@@ -85,7 +85,7 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
         if envaddr != "" {
             let (c, err) = dial("tcp", envaddr)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             fmt::printf("sleeping\n")
             time::sleep(time::MINUTE)
@@ -94,7 +94,7 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
     }
     let (ln, mutable err) = listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestAcceptIgnoreSomeErrors$")
@@ -102,17 +102,17 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
     let mutable stdout: io::ReadCloser = nil
     (stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatalf("cmd.StdoutPipe failed: %v", err)
+        t.fatalf("cmd.StdoutPipe failed: %v", err)
     }
     err = cmd.start()
     if err != nil {
-        t.common.fatalf("cmd.Start failed: %v\n", err)
+        t.fatalf("cmd.Start failed: %v\n", err)
     }
     let mutable out_reader = bufio::new_reader(stdout)
     loop {
         let (s, err) = out_reader.read_string('\n')
         if err != nil {
-            t.common.fatalf("reading stdout failed: %v", err)
+            t.fatalf("reading stdout failed: %v", err)
         }
         if s == "sleeping\n" {
             break
@@ -135,13 +135,13 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
     defer function() {
         let err = result.receive()
         if err != nil {
-            t.common.fatalf("send failed: %v", err)
+            t.fatalf("send failed: %v", err)
         }
     }()
     let mutable s: string = ""
     (s, err) = recv(ln, true)
     if err != nil {
-        t.common.fatalf("recv failed: %v", err)
+        t.fatalf("recv failed: %v", err)
     }
     when s is {
         "" => {
@@ -150,15 +150,15 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
             return
         }
         _ => {
-            t.common.fatalf("\"%s\" received from recv, but \"\" or \"abc\" expected", s)
+            t.fatalf("\"%s\" received from recv, but \"\" or \"abc\" expected", s)
         }
     }
     (s, err) = recv(ln, false)
     if err != nil {
-        t.common.fatalf("recv failed: %v", err)
+        t.fatalf("recv failed: %v", err)
     }
     if s != "abc" {
-        t.common.fatalf("\"%s\" received from recv, but \"abc\" expected", s)
+        t.fatalf("\"%s\" received from recv, but \"abc\" expected", s)
     }
 }
 
@@ -205,13 +205,13 @@ function check_netsh(mutable t: &testing::T) {
     }
     let (out, err) = run_cmd("netsh", "help")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bytes::contains(out, "The following helper DLL cannot be loaded" as [byte]) {
-        t.common.skipf("powershell failure:\n%s", err)
+        t.skipf("powershell failure:\n%s", err)
     }
     if not bytes::contains(out, "The following commands are available:" as [byte]) {
-        t.common.skipf("powershell does not speak English:\n%s", out)
+        t.skipf("powershell does not speak English:\n%s", out)
     }
 }
 
@@ -264,7 +264,7 @@ export function test_interfaces_with_netsh(mutable t: &testing::T) {
     }
     let (ift, mutable err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable have = ([string])::with_length(0)
     for ifi in ift {
@@ -274,11 +274,11 @@ export function test_interfaces_with_netsh(mutable t: &testing::T) {
     let ifaces = ({string: boolean})::new()
     err = netsh_interface_ip_show_interface("ipv6", ifaces)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = netsh_interface_ip_show_interface("ipv4", ifaces)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable want = ([string])::with_length(0)
     for (name, isup) in ifaces {
@@ -286,7 +286,7 @@ export function test_interfaces_with_netsh(mutable t: &testing::T) {
     }
     slices::sort(want)
     if not slices::equal(want, have) {
-        t.common.fatalf("unexpected interface list %q, want %q", have, want)
+        t.fatalf("unexpected interface list %q, want %q", have, want)
     }
 }
 
@@ -375,17 +375,17 @@ export function test_interface_addrs_with_netsh(mutable t: &testing::T) {
     check_netsh(t)
     let (out_ipv4, mutable err) = run_cmd("netsh", "interface", "ipv4", "show", "address")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable out_ipv6: [byte] = nil
     (out_ipv6, err) = run_cmd("netsh", "interface", "ipv6", "show", "address", "level=verbose")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ift: [Interface] = nil
     (ift, err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for ifi in ift {
         if ifi.flags & FLAG_UP == 0 {
@@ -394,7 +394,7 @@ export function test_interface_addrs_with_netsh(mutable t: &testing::T) {
         let mutable have = ([string])::with_length(0)
         let (addrs, err) = ifi.addrs()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         for addr in addrs {
             when addr is {
@@ -422,7 +422,7 @@ export function test_interface_addrs_with_netsh(mutable t: &testing::T) {
         want = want.extend(want_i_pv6)
         slices::sort(want)
         if not slices::equal(want, have) {
-            t.common.errorf("%s: unexpected addresses list %q, want %q", ifi.name, have, want)
+            t.errorf("%s: unexpected addresses list %q, want %q", ifi.name, have, want)
         }
     }
 }
@@ -433,12 +433,12 @@ function check_getmac(mutable t: &testing::T) {
     let (out, err) = run_cmd("getmac", "/?")
     if err != nil {
         if strings::contains(err.error(), "term 'getmac' is not recognized as the name of a cmdlet") {
-            t.common.skipf("getmac not available")
+            t.skipf("getmac not available")
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::contains(out, "network adapters on a system" as [byte]) {
-        t.common.skipf("skipping test on non-English system")
+        t.skipf("skipping test on non-English system")
     }
 }
 
@@ -446,7 +446,7 @@ export function test_interface_hardware_addr_with_getmac(mutable t: &testing::T)
     check_getmac(t)
     let (ift, mutable err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable have = ({string: string})::new()
     for ifi in ift {
@@ -458,17 +458,17 @@ export function test_interface_hardware_addr_with_getmac(mutable t: &testing::T)
     let mutable out: [byte] = nil
     (out, err) = run_cmd("getmac", "/fo", "list", "/v")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable want = ({string: string})::new()
     let mutable group = ({string: string})::new()
     let get_value = function(name: string) -> string {
         let (value, found) = group[name]
         if not found {
-            t.common.fatalf("%q has no %q line in it", group, name)
+            t.fatalf("%q has no %q line in it", group, name)
         }
         if value == "" {
-            t.common.fatalf("%q has empty %q value", group, name)
+            t.fatalf("%q has empty %q value", group, name)
         }
         return value
     }
@@ -496,7 +496,7 @@ export function test_interface_hardware_addr_with_getmac(mutable t: &testing::T)
         }
         let i = bytes::index_byte(line, ':')
         if i == -1 {
-            t.common.fatalf("line %q has no : in it", line)
+            t.fatalf("line %q has no : in it", line)
         }
         group[line[..<i] as string] = bytes::trim_space(line[i + 1..]) as string
     }
@@ -517,7 +517,7 @@ export function test_interface_hardware_addr_with_getmac(mutable t: &testing::T)
             let (have_addr, ok) = have[name]
             if ok {
                 if have_addr != want_addr {
-                    t.common.errorf("unexpected MAC address for %q - %v, want %v", name, have_addr, want_addr)
+                    t.errorf("unexpected MAC address for %q - %v, want %v", name, have_addr, want_addr)
                 }
                 continue
             }
@@ -535,6 +535,6 @@ export function test_interface_hardware_addr_with_getmac(mutable t: &testing::T)
                 }
             }
         }
-        t.common.errorf("getmac lists %q, but it could not be found among Go interfaces %v", name, have)
+        t.errorf("getmac lists %q, but it could not be found among Go interfaces %v", name, have)
     }
 }

@@ -41,8 +41,8 @@ export function fixup() {
     let mutable metavar: &ir::Name = nil
     let mutable pkgidvar: &ir::Name = nil
     let ck_typ_sanity = function(mutable nm: &ir::Name, tag: string) {
-        if nm.mini_expr.type() == nil or nm.mini_expr.type().has_pointers() {
-            base::fatalf("unsuitable %s %q mentioned in coveragecfg, improper type '%v'", tag, nm.sym().name, nm.mini_expr.type())
+        if nm.type() == nil or nm.type().has_pointers() {
+            base::fatalf("unsuitable %s %q mentioned in coveragecfg, improper type '%v'", tag, nm.sym().name, nm.type())
         }
     }
     for nm in typecheck::target.externs {
@@ -88,7 +88,7 @@ export function fixup() {
     }
     let mutable cnames = Names { meta_var: metavar, pkg_id_var: pkgidvar, counter_mode: cm, counter_gran: cg }
     for fn in typecheck::target.funcs {
-        if ir::func_name(fn) == "init" {
+        if fn.is_package_init() {
             cnames.init_fn = fn
             break
         }
@@ -127,7 +127,7 @@ function meta_hash_and_len() -> ([byte; 16], integer) {
 }
 
 function register_meta(mutable cnames: Names, hashv: [byte; 16], mdlen: integer) {
-    let pos = cnames.init_fn.mini_node.pos()
+    let pos = cnames.init_fn.pos()
     let mutable elist = ([ir::Node])::with_capacity(16)
     {
         let mutable i = 0
@@ -162,7 +162,7 @@ function register_meta(mutable cnames: Names, hashv: [byte; 16], mdlen: integer)
 // an exit hook to emit counter data).
 function add_init_hook_call(mutable initfn: &ir::Func, cmode: coverage::CounterMode) {
     typecheck::init_coverage()
-    let pos = initfn.mini_node.pos()
+    let pos = initfn.pos()
     let istest = cmode == coverage::CTR_MODE_TEST_MAIN
     let initf = typecheck::lookup_coverage("initHook")
     let istest_node = ir::new_bool(base::pos, istest)

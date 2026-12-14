@@ -17,22 +17,22 @@ export function test_queue(mutable t: &testing::T) {
             {
                 let (got, ok) = q.pop()
                 if not ok {
-                    t.common.fatalf("check %q: expected to be able to pop after %d pops", name, i + 1)
+                    t.fatalf("check %q: expected to be able to pop after %d pops", name, i + 1)
                 } else if got != want {
-                    t.common.fatalf("check %q: expected value %d after on pop %d, got %d", name, want, i + 1, got)
+                    t.fatalf("check %q: expected value %d after on pop %d, got %d", name, want, i + 1, got)
                 }
             }
         }
         {
             let (_, ok) = q.pop()
             if ok {
-                t.common.fatalf("check %q: did not expect to be able to pop more values", name)
+                t.fatalf("check %q: did not expect to be able to pop more values", name)
             }
         }
         {
             let (_, ok) = q.pop()
             if ok {
-                t.common.fatalf("check %q: did not expect to be able to pop more values a second time", name)
+                t.fatalf("check %q: did not expect to be able to pop more values a second time", name)
             }
         }
     }

@@ -51,12 +51,12 @@ export function test_pure_go_tag(mutable t: &testing::T) {
             }
             let (pkg, err) = context.import(pkg_name, "", 0)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if pkg.s_files.length() == 0 {
                 continue
             }
-            t.common.errorf("package %s has purego assembly files on %s: %v", pkg_name, goarch, pkg.s_files)
+            t.errorf("package %s has purego assembly files on %s: %v", pkg_name, goarch, pkg.s_files)
         }
     }
 }

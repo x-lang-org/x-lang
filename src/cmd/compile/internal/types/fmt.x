@@ -15,16 +15,16 @@ import cmd.compile.internal.base
 import cmd.internal.hash
 
 // builtin_pkg is a fake package that declares the universe block.
-export let mutable builtin_pkg: &Pkg = nil
+export let mutable builtin_pkg: &Pkg
 
 // local_pkg is the package being compiled.
-export let mutable local_pkg: &Pkg = nil
+export let mutable local_pkg: &Pkg
 
 // unsafe_pkg is package unsafe.
-export let mutable unsafe_pkg: &Pkg = nil
+export let mutable unsafe_pkg: &Pkg
 
 // blank_sym is the blank (_) symbol.
-export let mutable blank_sym: &Sym = nil
+export let mutable blank_sym: &Sym
 
 // numImport tracks how often a package with a given name is imported.
 // It is used to provide a better error message (by using the package

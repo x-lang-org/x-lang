@@ -19,47 +19,49 @@ import strconv
 import strings
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_death_signal_setuid syscall.TestDeathSignalSetuid
 // test_death_signal_setuid verifies that a command run with a different UID still
 // receives PDeathsig; it is a regression test for https://go.dev/issue/9686.
 export function test_death_signal_setuid(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test that copies its binary into temp dir")
+        t.skipf("skipping test that copies its binary into temp dir")
     }
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     os::chmod(temp_dir, 0o755)
     let tmp_binary = filepath::join(temp_dir, filepath::base(os::args[0]))
     let (mutable src, mutable err) = os::open(os::args[0])
     if err != nil {
-        t.common.fatalf("cannot open binary %q, %v", os::args[0], err)
+        t.fatalf("cannot open binary %q, %v", os::args[0], err)
     }
     defer src.close()
     let mutable dst: &os::File = nil
     (dst, err) = os::open_file(tmp_binary, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o755)
     if err != nil {
-        t.common.fatalf("cannot create temporary binary %q, %v", tmp_binary, err)
+        t.fatalf("cannot create temporary binary %q, %v", tmp_binary, err)
     }
     {
         let (_, err) = io::copy(dst, src)
         if err != nil {
-            t.common.fatalf("failed to copy test binary to %q, %v", tmp_binary, err)
+            t.fatalf("failed to copy test binary to %q, %v", tmp_binary, err)
         }
     }
     err = dst.close()
     if err != nil {
-        t.common.fatalf("failed to close test binary %q, %v", tmp_binary, err)
+        t.fatalf("failed to close test binary %q, %v", tmp_binary, err)
     }
     let mutable cmd = testenv::command(t, tmp_binary)
     cmd.env = cmd.environ().appending("GO_DEATHSIG_PARENT=1")
     let mutable chld_stdin: io::WriteCloser = nil
     (chld_stdin, err) = cmd.stdin_pipe()
     if err != nil {
-        t.common.fatalf("failed to create new stdin pipe: %v", err)
+        t.fatalf("failed to create new stdin pipe: %v", err)
     }
     let mutable chld_stdout: io::ReadCloser = nil
     (chld_stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatalf("failed to create new stdout pipe: %v", err)
+        t.fatalf("failed to create new stdout pipe: %v", err)
     }
     let mutable stderr = &strings::Builder {}
     cmd.stderr = stderr
@@ -68,11 +70,11 @@ export function test_death_signal_setuid(mutable t: &testing::T) {
         chld_stdin.close()
         cmd.wait()
         if stderr.len() > 0 {
-            t.common.logf("stderr:\n%s", stderr)
+            t.logf("stderr:\n%s", stderr)
         }
     }()
     if err != nil {
-        t.common.fatalf("failed to start first child process: %v", err)
+        t.fatalf("failed to start first child process: %v", err)
     }
     let mutable chld_pipe = bufio::new_reader(chld_stdout)
     {
@@ -83,17 +85,18 @@ export function test_death_signal_setuid(mutable t: &testing::T) {
             {
                 (got, err) = chld_pipe.read_string('\n')
                 if got != want {
-                    t.common.fatalf("expected %q, received %q, %v", want, got, err)
+                    t.fatalf("expected %q, received %q, %v", want, got, err)
                 }
             }
         } else if got == "skip\n" {
-            t.common.skipf("skipping: parent could not run child program as selected user")
+            t.skipf("skipping: parent could not run child program as selected user")
         } else {
-            t.common.fatalf("did not receive start from child, received %q, %v", got, err)
+            t.fatalf("did not receive start from child, received %q, %v", got, err)
         }
     }
 }
 
+//go:linkname death_signal_parent syscall.deathSignalParent
 function death_signal_parent() {
     let mutable u: &user::User = nil
     let mutable err: Error = nil
@@ -151,6 +154,7 @@ function death_signal_parent() {
     os::exit(0)
 }
 
+//go:linkname death_signal_child syscall.deathSignalChild
 function death_signal_child() {
     let c = Channel<os::Signal>::new(1)
     signal::notify(c, syscall::SIGUSR1)

@@ -39,7 +39,7 @@ export function user_tasks_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
         })
         let err = templ_user_task_types.execute(w, user_tasks)
         if err != nil {
-            http::error(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
     }
@@ -71,7 +71,7 @@ export function user_task_handler_func(mutable t: &ParsedTrace) -> http::Handler
     return function(w: http::ResponseWriter, r: &http::Request) {
         let (mutable filter, mutable err) = new_task_filter(r)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             return
         }
         struct Event {
@@ -148,7 +148,7 @@ export function user_task_handler_func(mutable t: &ParsedTrace) -> http::Handler
         err = templ_user_task_type.execute(w, struct { export name: string, export tasks: [Task] } { name: filter.name, tasks: tasks })
         if err != nil {
             log::printf("failed to execute template: %v", err)
-            http::error(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
     }

@@ -35,28 +35,28 @@ export function benchmark_tcp4_persistent_timeout(b: &testing::B) {
 
 export function benchmark_tcp6_one_shot(mutable b: &testing::B) {
     if not supports_i_pv6() {
-        b.common.skip("ipv6 is not supported")
+        b.skip("ipv6 is not supported")
     }
     benchmark_tcp(b, false, false, "[::1]:0")
 }
 
 export function benchmark_tcp6_one_shot_timeout(mutable b: &testing::B) {
     if not supports_i_pv6() {
-        b.common.skip("ipv6 is not supported")
+        b.skip("ipv6 is not supported")
     }
     benchmark_tcp(b, false, true, "[::1]:0")
 }
 
 export function benchmark_tcp6_persistent(mutable b: &testing::B) {
     if not supports_i_pv6() {
-        b.common.skip("ipv6 is not supported")
+        b.skip("ipv6 is not supported")
     }
     benchmark_tcp(b, true, false, "[::1]:0")
 }
 
 export function benchmark_tcp6_persistent_timeout(mutable b: &testing::B) {
     if not supports_i_pv6() {
-        b.common.skip("ipv6 is not supported")
+        b.skip("ipv6 is not supported")
     }
     benchmark_tcp(b, true, true, "[::1]:0")
 }
@@ -80,7 +80,7 @@ function benchmark_tcp(mutable b: &testing::B, persistent: boolean, timeout: boo
     let send_msg = function(c: Conn, buf: [byte]) -> boolean {
         let (n, err) = c.write(buf)
         if n != buf.length() or err != nil {
-            b.common.log(err)
+            b.log(err)
             return false
         }
         return true
@@ -92,7 +92,7 @@ function benchmark_tcp(mutable b: &testing::B, persistent: boolean, timeout: boo
                 let (n, err) = c.read(buf)
                 read += n
                 if err != nil {
-                    b.common.log(err)
+                    b.log(err)
                     return false
                 }
             }
@@ -101,7 +101,7 @@ function benchmark_tcp(mutable b: &testing::B, persistent: boolean, timeout: boo
     }
     let (ln, err) = listen("tcp", laddr)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer ln.close()
     let server_sem = Channel<boolean>::new(num_concurrent)
@@ -120,7 +120,7 @@ function benchmark_tcp(mutable b: &testing::B, persistent: boolean, timeout: boo
                 if timeout {
                     c.set_deadline(time::now().add(time::HOUR))
                 }
-                let buf: [byte; 512] = ([byte; 512])::zero()
+                let buf: [byte; MSG_LEN] = ([byte; 512])::zero()
                 {
                     let mutable m = 0
                     while m < msgs {
@@ -144,14 +144,14 @@ function benchmark_tcp(mutable b: &testing::B, persistent: boolean, timeout: boo
                 }()
                 let (c, err) = dial("tcp", ln.addr().string())
                 if err != nil {
-                    b.common.log(err)
+                    b.log(err)
                     return
                 }
                 defer c.close()
                 if timeout {
                     c.set_deadline(time::now().add(time::HOUR))
                 }
-                let buf: [byte; 512] = ([byte; 512])::zero()
+                let buf: [byte; MSG_LEN] = ([byte; 512])::zero()
                 {
                     let mutable m = 0
                     while m < msgs {
@@ -181,7 +181,7 @@ export function benchmark_tcp4_concurrent_read_write(b: &testing::B) {
 
 export function benchmark_tcp6_concurrent_read_write(mutable b: &testing::B) {
     if not supports_i_pv6() {
-        b.common.skip("ipv6 is not supported")
+        b.skip("ipv6 is not supported")
     }
     benchmark_tcp_concurrent_read_write(b, "[::1]:0")
 }
@@ -196,7 +196,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
     let mutable servers = ([Conn])::with_length(p_1)
     let (ln, err) = listen("tcp", laddr)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer ln.close()
     let done = Channel<boolean>::new()
@@ -206,7 +206,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
             while p < p_1 {
                 let (s, err) = ln.accept()
                 if err != nil {
-                    b.common.error(err)
+                    b.error(err)
                     return
                 }
                 servers[p] = s
@@ -220,7 +220,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
         while p < p_1 {
             let (c, err) = dial("tcp", ln.addr().string())
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             clients[p] = c
             p += 1
@@ -250,7 +250,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
                         buf[0] = v
                         let (_, err) = c.write(buf[..])
                         if err != nil {
-                            b.common.error(err)
+                            b.error(err)
                             return
                         }
                         i += 1
@@ -266,7 +266,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
                     while i < n {
                         let (_, err) = s.read(buf[..])
                         if err != nil {
-                            b.common.error(err)
+                            b.error(err)
                             return
                         }
                         pipe.send(buf[0])
@@ -291,7 +291,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
                         buf[0] = v
                         let (_, err) = s.write(buf[..])
                         if err != nil {
-                            b.common.error(err)
+                            b.error(err)
                             return
                         }
                         i += 1
@@ -307,7 +307,7 @@ function benchmark_tcp_concurrent_read_write(mutable b: &testing::B, laddr: stri
                     while i < n {
                         let (_, err) = c.read(buf[..])
                         if err != nil {
-                            b.common.error(err)
+                            b.error(err)
                             return
                         }
                         i += 1
@@ -424,13 +424,13 @@ export function test_resolve_tcp_addr(mutable t: &testing::T) {
     for tt in resolve_tcp_addr_tests {
         let (mutable addr, err) = resolve_tcp_addr(tt.network, tt.lit_addr_or_name)
         if not reflect::deep_equal(addr, tt.addr) or not reflect::deep_equal(err, tt.err) {
-            t.common.errorf("ResolveTCPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.lit_addr_or_name, addr, err, tt.addr, tt.err)
+            t.errorf("ResolveTCPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.lit_addr_or_name, addr, err, tt.addr, tt.err)
             continue
         }
         if err == nil {
             let (addr2, err) = resolve_tcp_addr(addr.network(), addr.string())
             if not reflect::deep_equal(addr2, tt.addr) or err != tt.err {
-                t.common.errorf("(%q, %q): ResolveTCPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.lit_addr_or_name, addr.network(), addr.string(), addr2, err, tt.addr, tt.err)
+                t.errorf("(%q, %q): ResolveTCPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.lit_addr_or_name, addr.network(), addr.string(), addr2, err, tt.addr, tt.err)
             }
         }
     }
@@ -443,14 +443,14 @@ export function test_tcp_listener_name(mutable t: &testing::T) {
     for tt in tcp_listener_name_tests {
         let (mutable ln, err) = listen_tcp(tt.net, tt.laddr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer ln.close()
         let la = ln.addr()
         {
             let (a, ok) = try_as<&TCPAddr>(la)
             if not ok or a.port == 0 {
-                t.common.fatalf("got %v; expected a proper address with non-zero port number", la)
+                t.fatalf("got %v; expected a proper address with non-zero port number", la)
             }
         }
     }
@@ -459,12 +459,12 @@ export function test_tcp_listener_name(mutable t: &testing::T) {
 export function test_i_pv6_link_local_unicast_tcp(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     if not supports_i_pv6() {
-        t.common.skip("IPv6 is not supported")
+        t.skip("IPv6 is not supported")
     }
     for (i, tt) in ipv6_link_local_unicast_tcp_tests {
         let (ln, mutable err) = listen(tt.network, tt.address)
         if err != nil {
-            t.common.log(err)
+            t.log(err)
             continue
         }
         let mutable ls = (&StreamListener { listener: ln }).new_local_server()
@@ -476,48 +476,48 @@ export function test_i_pv6_link_local_unicast_tcp(mutable t: &testing::T) {
         {
             let err = ls.buildup(handler)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let (la, ok) = try_as<&TCPAddr>(ln.addr())
             if not ok or (not tt.name_lookup and la.zone == "") {
-                t.common.fatalf("got %v; expected a proper address with zone identifier", la)
+                t.fatalf("got %v; expected a proper address with zone identifier", la)
             }
         }
         let mutable c: Conn = nil
         (c, err) = dial(tt.network, ls.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         {
             let (la, ok) = try_as<&TCPAddr>(c.local_addr())
             if not ok or (not tt.name_lookup and la.zone == "") {
-                t.common.fatalf("got %v; expected a proper address with zone identifier", la)
+                t.fatalf("got %v; expected a proper address with zone identifier", la)
             }
         }
         {
             let (ra, ok) = try_as<&TCPAddr>(c.remote_addr())
             if not ok or (not tt.name_lookup and ra.zone == "") {
-                t.common.fatalf("got %v; expected a proper address with zone identifier", ra)
+                t.fatalf("got %v; expected a proper address with zone identifier", ra)
             }
         }
         {
             let (_, err) = c.write("TCP OVER IPV6 LINKLOCAL TEST" as [byte])
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let b = ([byte])::with_length(32)
         {
             let (_, err) = c.read(b)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         for err in ch {
-            t.common.errorf("#%d: %v", i, err)
+            t.errorf("#%d: %v", i, err)
         }
     }
 }
@@ -526,7 +526,7 @@ export function test_tcp_concurrent_accept(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let (ln, err) = listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const N = 10
     let mutable wg = sync::WaitGroup {}
@@ -565,23 +565,23 @@ export function test_tcp_concurrent_accept(mutable t: &testing::T) {
     ln.close()
     wg.wait()
     if fails > attempts / 9 {
-        t.common.fatalf("too many Dial failed: %v", fails)
+        t.fatalf("too many Dial failed: %v", fails)
     }
     if fails > 0 {
-        t.common.logf("# of failed Dials: %v", fails)
+        t.logf("# of failed Dials: %v", fails)
     }
 }
 
 export function test_tcp_read_write_allocs(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     testenv::skip_if_optimization_off(t)
     let (ln, mutable err) = listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     let mutable server: Conn = nil
@@ -594,13 +594,13 @@ export function test_tcp_read_write_allocs(mutable t: &testing::T) {
     let mutable client: Conn = nil
     (client, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer client.close()
     {
         let err = errc.receive()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer server.close()
@@ -608,15 +608,15 @@ export function test_tcp_read_write_allocs(mutable t: &testing::T) {
     let mutable allocs = testing::allocs_per_run(1000, function() {
         let (_, mutable err) = server.write(buf[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         (_, err) = io::read_full(client, buf[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     })
     if allocs > 0 {
-        t.common.errorf("got %v; want 0", allocs)
+        t.errorf("got %v; want 0", allocs)
     }
     let bufwrt: [byte; 128] = ([byte; 128])::zero()
     let ch = Channel<boolean>::new()
@@ -632,18 +632,18 @@ export function test_tcp_read_write_allocs(mutable t: &testing::T) {
         {
             (_, err) = io::read_full(client, buf[..])
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = errc.receive()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     })
     if allocs > 0 {
-        t.common.errorf("got %v; want 0", allocs)
+        t.errorf("got %v; want 0", allocs)
     }
 }
 
@@ -657,7 +657,7 @@ export function test_tcp_stress(mutable t: &testing::T) {
     let send_msg = function(c: Conn, buf: [byte]) -> boolean {
         let (n, err) = c.write(buf)
         if n != buf.length() or err != nil {
-            t.common.log(err)
+            t.log(err)
             return false
         }
         return true
@@ -669,7 +669,7 @@ export function test_tcp_stress(mutable t: &testing::T) {
                 let (n, err) = c.read(buf)
                 read += n
                 if err != nil {
-                    t.common.log(err)
+                    t.log(err)
                     return false
                 }
             }
@@ -678,7 +678,7 @@ export function test_tcp_stress(mutable t: &testing::T) {
     }
     let (ln, err) = listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let done = Channel<boolean>::new()
     concurrently { function() {
@@ -692,7 +692,7 @@ export function test_tcp_stress(mutable t: &testing::T) {
             }
             concurrently { function(c: Conn) {
                 defer c.close()
-                let buf: [byte; 512] = ([byte; 512])::zero()
+                let buf: [byte; MSG_LEN] = ([byte; 512])::zero()
                 {
                     let mutable m = 0
                     while m < msgs {
@@ -714,11 +714,11 @@ export function test_tcp_stress(mutable t: &testing::T) {
                 }()
                 let (c, err) = dial("tcp", ln.addr().string())
                 if err != nil {
-                    t.common.log(err)
+                    t.log(err)
                     return
                 }
                 defer c.close()
-                let buf: [byte; 512] = ([byte; 512])::zero()
+                let buf: [byte; MSG_LEN] = ([byte; 512])::zero()
                 {
                     let mutable m = 0
                     while m < msgs {
@@ -747,7 +747,7 @@ export function test_tcp_stress(mutable t: &testing::T) {
 // On 32-bit systems this tests that maxint reads work.
 export function test_tcp_big(mutable t: &testing::T) {
     if not (*test_tcp_big_inner) {
-        t.common.skip("test disabled; use -tcpbig to enable")
+        t.skip("test disabled; use -tcpbig to enable")
     }
     for writev in [false, true] {
         t.run(fmt::sprintf("writev=%v", writev), function(mutable t: &testing::T) {
@@ -760,32 +760,32 @@ export function test_tcp_big(mutable t: &testing::T) {
                 defer done.close()
                 let (c, mutable err) = ln.accept()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 let buf = ([byte])::with_length(x)
                 let mutable n: integer = 0
                 if writev {
                     let mutable n64: int64 = 0
-                    (n64, err) = (&[buf]).write_to(c)
+                    (n64, err) = (&Buffers { buf }).write_to(c)
                     n = n64 as integer
                 } else {
                     (n, err) = c.write(buf)
                 }
                 if n != buf.length() or err != nil {
-                    t.common.errorf("Write(buf) = %d, %v, want %d, nil", n, err, x)
+                    t.errorf("Write(buf) = %d, %v, want %d, nil", n, err, x)
                 }
                 c.close()
             }() }
             let (c, mutable err) = dial("tcp", ln.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let buf = ([byte])::with_length(x)
             let mutable n: integer = 0
             (n, err) = io::read_full(c, buf)
             if n != buf.length() or err != nil {
-                t.common.errorf("Read(buf) = %d, %v, want %d, nil", n, err, x)
+                t.errorf("Read(buf) = %d, %v, want %d, nil", n, err, x)
             }
             c.close()
             done.receive()
@@ -796,7 +796,7 @@ export function test_tcp_big(mutable t: &testing::T) {
 export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" | "wasip1" => {
-            t.common.skipf("skipping: os.Pipe not supported on %s", runtime::GOOS)
+            t.skipf("skipping: os.Pipe not supported on %s", runtime::GOOS)
         }
     }
     let ln = new_local_listener(t, "tcp")
@@ -806,7 +806,7 @@ export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
         {
             let err = errc.receive()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }()
@@ -828,14 +828,14 @@ export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
     }() }
     let (c, mutable err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let mutable r: &os::File = nil
     let mutable w: &os::File = nil
     (r, w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     let errc2 = Channel<Error>::new(1)
@@ -843,7 +843,7 @@ export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
         {
             let err = errc2.receive()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }()
@@ -855,12 +855,12 @@ export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
     let packet = ([byte])::with_length(1)
     (_, err) = w.write(packet)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     time::sleep(100 * time::MILLISECOND)
     (_, err) = w.write(packet)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -876,13 +876,13 @@ export function benchmark_set_read_deadline(mutable b: &testing::B) {
     }() }
     let (c, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer c.close()
     {
         let err = done.receive()
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
     defer serv.close()
@@ -912,11 +912,11 @@ export function test_dial_tcp_default_keep_alive(mutable t: &testing::T) {
     }()
     let (mutable c, err) = dial_tcp("tcp", nil, assert_as<&TCPAddr>(ln.addr()))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.conn.close()
     if got != 0 {
-        t.common.errorf("got keepalive %v; want %v", got, DEFAULT_TCP_KEEP_ALIVE_IDLE)
+        t.errorf("got keepalive %v; want %v", got, DEFAULT_TCP_KEEP_ALIVE_IDLE)
     }
 }
 
@@ -945,7 +945,7 @@ export function test_tcp_listen_after_close(mutable t: &testing::T) {
     if err == nil {
         c.close()
     } else {
-        t.common.error(err)
+        t.error(err)
     }
     time::sleep(10 * time::MILLISECOND)
     cancel()
@@ -956,6 +956,6 @@ export function test_tcp_listen_after_close(mutable t: &testing::T) {
         if err == nil {
             c.close()
         }
-        t.common.errorf("after l.Close(), l.Accept() = _, %v\nwant %v", err, err_closed)
+        t.errorf("after l.Close(), l.Accept() = _, %v\nwant %v", err, err_closed)
     }
 }

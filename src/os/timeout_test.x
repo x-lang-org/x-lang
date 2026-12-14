@@ -14,15 +14,17 @@ import runtime
 import sync
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_nonpollable_deadline os.TestNonpollableDeadline
 export function test_nonpollable_deadline(mutable t: &testing::T) {
     if runtime::GOOS != "linux" and runtime::GOOS != "windows" {
-        t.common.skipf("skipping on %s", runtime::GOOS)
+        t.skipf("skipping on %s", runtime::GOOS)
     }
     t.parallel()
     let (mutable f, err) = os::create_temp("", "ostest")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove(f.name())
     defer f.close()
@@ -30,19 +32,19 @@ export function test_nonpollable_deadline(mutable t: &testing::T) {
     {
         let err = f.set_deadline(deadline)
         if err != os::err_no_deadline {
-            t.common.errorf("SetDeadline on file returned %v, wanted %v", err, os::err_no_deadline)
+            t.errorf("SetDeadline on file returned %v, wanted %v", err, os::err_no_deadline)
         }
     }
     {
         let err = f.set_read_deadline(deadline)
         if err != os::err_no_deadline {
-            t.common.errorf("SetReadDeadline on file returned %v, wanted %v", err, os::err_no_deadline)
+            t.errorf("SetReadDeadline on file returned %v, wanted %v", err, os::err_no_deadline)
         }
     }
     {
         let err = f.set_write_deadline(deadline)
         if err != os::err_no_deadline {
-            t.common.errorf("SetWriteDeadline on file returned %v, wanted %v", err, os::err_no_deadline)
+            t.errorf("SetWriteDeadline on file returned %v, wanted %v", err, os::err_no_deadline)
         }
     }
 }
@@ -52,13 +54,17 @@ struct PipeDeadlineTest {
     create: (&testing::T) -> (&os::File, &os::File),
 }
 
-let mutable pipe_deadlines_test_cases: [PipeDeadlineTest] = nil
+//go:linkname pipe_deadlines_test_cases os.pipeDeadlinesTestCases
+let mutable pipe_deadlines_test_cases: [PipeDeadlineTest]
 
+//go:linkname no_deadline os.noDeadline
 // no_deadline is a zero time.Time value, which cancels a deadline.
-let mutable no_deadline = time::Time {}
+let mutable no_deadline: time::Time
 
-let read_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: [os::err_deadline_exceeded, os::err_deadline_exceeded] }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: [nil, os::err_deadline_exceeded] }]
+//go:linkname read_timeout_tests os.readTimeoutTests
+let read_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
+//go:linkname test_read_timeout os.TestReadTimeout
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_timeout(mutable t: &testing::T) {
     t.parallel()
@@ -71,14 +77,14 @@ export function test_read_timeout(mutable t: &testing::T) {
             {
                 let (_, err) = w.write("READ TIMEOUT TEST" as [byte])
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             for (i, tt) in read_timeout_tests {
                 {
                     let err = r.set_read_deadline(time::now().add(tt.timeout))
                     if err != nil {
-                        t.common.fatalf("#%d: %v", i, err)
+                        t.fatalf("#%d: %v", i, err)
                     }
                 }
                 let b: [byte; 1] = ([byte; 1])::zero()
@@ -87,7 +93,7 @@ export function test_read_timeout(mutable t: &testing::T) {
                         let (n, err) = r.read(b[..])
                         if xerr != nil {
                             if not is_deadline_exceeded(err) {
-                                t.common.fatalf("#%d/%d: %v", i, j, err)
+                                t.fatalf("#%d/%d: %v", i, j, err)
                             }
                         }
                         if err == nil {
@@ -95,7 +101,7 @@ export function test_read_timeout(mutable t: &testing::T) {
                             continue
                         }
                         if n != 0 {
-                            t.common.fatalf("#%d/%d: read %d; want 0", i, j, n)
+                            t.fatalf("#%d/%d: read %d; want 0", i, j, n)
                         }
                         break
                     }
@@ -105,6 +111,7 @@ export function test_read_timeout(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_read_timeout_must_not_return os.TestReadTimeoutMustNotReturn
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
@@ -121,19 +128,19 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
                 {
                     let err = r.set_deadline(time::now().add(-5 * time::SECOND))
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 {
                     let err = r.set_write_deadline(time::now().add(-5 * time::SECOND))
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 {
                     let err = r.set_read_deadline(no_deadline)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 let b: [byte; 1] = ([byte; 1])::zero()
@@ -142,13 +149,13 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
             }() }
             wait race {
                 let err = ch.receive() => {
-                    t.common.fatalf("expected Read to not return, but it returned with %v", err)
+                    t.fatalf("expected Read to not return, but it returned with %v", err)
                 }
                 max.c.receive() => {
                     w.close()
                     let err = ch.receive()
                     if os::is_timeout(err) {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -156,8 +163,10 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
     }
 }
 
-let write_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: [os::err_deadline_exceeded, os::err_deadline_exceeded] }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 10 * time::MILLISECOND, xerrs: [nil, os::err_deadline_exceeded] }]
+//go:linkname write_timeout_tests os.writeTimeoutTests
+let write_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 10 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
+//go:linkname test_write_timeout os.TestWriteTimeout
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_write_timeout(mutable t: &testing::T) {
     t.parallel()
@@ -172,7 +181,7 @@ export function test_write_timeout(mutable t: &testing::T) {
                     {
                         let err = w.set_write_deadline(time::now().add(tt.timeout))
                         if err != nil {
-                            t.common.fatalf("%v", err)
+                            t.fatalf("%v", err)
                         }
                     }
                     for (j, xerr) in tt.xerrs {
@@ -180,7 +189,7 @@ export function test_write_timeout(mutable t: &testing::T) {
                             let (n, err) = w.write("WRITE TIMEOUT TEST" as [byte])
                             if xerr != nil {
                                 if not is_deadline_exceeded(err) {
-                                    t.common.fatalf("%d: %v", j, err)
+                                    t.fatalf("%d: %v", j, err)
                                 }
                             }
                             if err == nil {
@@ -188,7 +197,7 @@ export function test_write_timeout(mutable t: &testing::T) {
                                 continue
                             }
                             if n != 0 {
-                                t.common.fatalf("%d: wrote %d; want 0", j, n)
+                                t.fatalf("%d: wrote %d; want 0", j, n)
                             }
                             break
                         }
@@ -199,6 +208,7 @@ export function test_write_timeout(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_write_timeout_must_not_return os.TestWriteTimeoutMustNotReturn
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_write_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
@@ -215,19 +225,19 @@ export function test_write_timeout_must_not_return(mutable t: &testing::T) {
                 {
                     let err = w.set_deadline(time::now().add(-5 * time::SECOND))
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 {
                     let err = w.set_read_deadline(time::now().add(-5 * time::SECOND))
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 {
                     let err = w.set_write_deadline(no_deadline)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 let b: [byte; 1] = ([byte; 1])::zero()
@@ -243,13 +253,13 @@ export function test_write_timeout_must_not_return(mutable t: &testing::T) {
             }() }
             wait race {
                 let err = ch.receive() => {
-                    t.common.fatalf("expected Write to not return, but it returned with %v", err)
+                    t.fatalf("expected Write to not return, but it returned with %v", err)
                 }
                 max.c.receive() => {
                     r.close()
                     let err = ch.receive()
                     if os::is_timeout(err) {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -271,6 +281,7 @@ const MIN_DYNAMIC_TIMEOUT = 1 * time::MILLISECOND
 // would increase the timeout beyond this value, the test fails.
 const MAX_DYNAMIC_TIMEOUT = 4 * time::SECOND
 
+//go:linkname timeout_upper_bound os.timeoutUpperBound
 // timeout_upper_bound returns the maximum time that we expect a timeout of
 // duration d to take to return the caller.
 function timeout_upper_bound(d: time::Duration) -> time::Duration {
@@ -282,6 +293,7 @@ function timeout_upper_bound(d: time::Duration) -> time::Duration {
     return d * 11 / 10
 }
 
+//go:linkname next_timeout os.nextTimeout
 // next_timeout returns the next timeout to try after an operation took the given
 // actual duration with a timeout shorter than that duration.
 function next_timeout(actual: time::Duration) -> (time::Duration, boolean) {
@@ -293,6 +305,7 @@ function next_timeout(actual: time::Duration) -> (time::Duration, boolean) {
     return (min(next, MAX_DYNAMIC_TIMEOUT), true)
 }
 
+//go:linkname test_read_timeout_fluctuation os.TestReadTimeoutFluctuation
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_timeout_fluctuation(mutable t: &testing::T) {
     t.parallel()
@@ -305,13 +318,13 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
             let mutable d = MIN_DYNAMIC_TIMEOUT
             let b = ([byte])::with_length(256)
             loop {
-                t.common.logf("SetReadDeadline(+%v)", d)
+                t.logf("SetReadDeadline(+%v)", d)
                 let t0 = time::now()
                 let deadline = t0.add(d)
                 {
                     let err = r.set_read_deadline(deadline)
                     if err != nil {
-                        t.common.fatalf("SetReadDeadline(%v): %v", deadline, err)
+                        t.fatalf("SetReadDeadline(%v): %v", deadline, err)
                     }
                 }
                 let mutable n: integer = 0
@@ -319,13 +332,13 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
                 (n, err) = r.read(b)
                 let t1 = time::now()
                 if n != 0 or err == nil or not is_deadline_exceeded(err) {
-                    t.common.errorf("Read did not return (0, timeout): (%d, %v)", n, err)
+                    t.errorf("Read did not return (0, timeout): (%d, %v)", n, err)
                 }
                 let actual = t1.sub(t0)
                 if t1.before(deadline) {
-                    t.common.errorf("Read took %s; expected at least %s", actual, d)
+                    t.errorf("Read took %s; expected at least %s", actual, d)
                 }
-                if t.common.failed() {
+                if t.failed() {
                     return
                 }
                 {
@@ -333,9 +346,9 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
                     if actual > want {
                         let (next, ok) = next_timeout(actual)
                         if not ok {
-                            t.common.fatalf("Read took %s; expected at most %v", actual, want)
+                            t.fatalf("Read took %s; expected at most %v", actual, want)
                         }
-                        t.common.logf("Read took %s (expected %s); trying with longer timeout", actual, d)
+                        t.logf("Read took %s (expected %s); trying with longer timeout", actual, d)
                         d = next
                         continue
                     }
@@ -346,6 +359,7 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_write_timeout_fluctuation os.TestWriteTimeoutFluctuation
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_write_timeout_fluctuation(mutable t: &testing::T) {
     t.parallel()
@@ -357,13 +371,13 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
             defer w.close()
             let mutable d = MIN_DYNAMIC_TIMEOUT
             loop {
-                t.common.logf("SetWriteDeadline(+%v)", d)
+                t.logf("SetWriteDeadline(+%v)", d)
                 let t0 = time::now()
                 let deadline = t0.add(d)
                 {
                     let err = w.set_write_deadline(deadline)
                     if err != nil {
-                        t.common.fatalf("SetWriteDeadline(%v): %v", deadline, err)
+                        t.fatalf("SetWriteDeadline(%v): %v", deadline, err)
                     }
                 }
                 let mutable n: int64 = 0
@@ -378,20 +392,20 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
                 }
                 let t1 = time::now()
                 if not is_deadline_exceeded(err) {
-                    t.common.fatalf("Write did not return (any, timeout): (%d, %v)", n, err)
+                    t.fatalf("Write did not return (any, timeout): (%d, %v)", n, err)
                 }
                 let actual = t1.sub(t0)
                 if t1.before(deadline) {
-                    t.common.errorf("Write took %s; expected at least %s", actual, d)
+                    t.errorf("Write took %s; expected at least %s", actual, d)
                 }
-                if t.common.failed() {
+                if t.failed() {
                     return
                 }
                 {
                     let want = timeout_upper_bound(d)
                     if actual > want {
                         if n > 0 {
-                            t.common.logf("Wrote %d bytes into send buffer; retrying until buffer is full", n)
+                            t.logf("Wrote %d bytes into send buffer; retrying until buffer is full", n)
                             if d <= MAX_DYNAMIC_TIMEOUT / 2 {
                                 d *= 2
                             }
@@ -399,9 +413,9 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
                             {
                                 let (next, ok) = next_timeout(actual)
                                 if not ok {
-                                    t.common.fatalf("Write took %s; expected at most %s", actual, want)
+                                    t.fatalf("Write took %s; expected at most %s", actual, want)
                                 } else {
-                                    t.common.logf("Write took %s (expected %s); trying with longer timeout", actual, d)
+                                    t.logf("Write took %s (expected %s); trying with longer timeout", actual, d)
                                     d = next
                                 }
                             }
@@ -415,6 +429,7 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_various_deadlines os.TestVariousDeadlines
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_various_deadlines(mutable t: &testing::T) {
     t.parallel()
@@ -426,10 +441,11 @@ export function test_various_deadlines(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_various_deadlines1_proc os.TestVariousDeadlines1Proc
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_various_deadlines1_proc(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     for tc in pipe_deadlines_test_cases {
@@ -440,10 +456,11 @@ export function test_various_deadlines1_proc(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_various_deadlines4_proc os.TestVariousDeadlines4Proc
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_various_deadlines4_proc(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     for tc in pipe_deadlines_test_cases {
@@ -463,6 +480,7 @@ export function (b: NeverEnding).read(mutable p: [byte]) -> (integer, Error) {
     return (p.length(), nil)
 }
 
+//go:linkname test_various_deadlines_inner os.testVariousDeadlines
 function test_various_deadlines_inner(mutable t: &testing::T, create: (&testing::T) -> (&os::File, &os::File)) {
     struct Result {
         n: int64,
@@ -508,7 +526,7 @@ function test_various_deadlines_inner(mutable t: &testing::T, create: (&testing:
                         {
                             let err = r.set_deadline(t0.add(timeout))
                             if err != nil {
-                                t.common.error(err)
+                                t.error(err)
                             }
                         }
                         let (n, err) = io::copy(io::discard, r)
@@ -519,21 +537,21 @@ function test_various_deadlines_inner(mutable t: &testing::T, create: (&testing:
                     wait race {
                         let res = actvch.receive() => {
                             if is_deadline_exceeded(res.err) {
-                                t.common.logf("good client timeout after %v, reading %d bytes", res.d, res.n)
+                                t.logf("good client timeout after %v, reading %d bytes", res.d, res.n)
                             } else {
-                                t.common.fatalf("client Copy = %d, %v; want timeout", res.n, res.err)
+                                t.fatalf("client Copy = %d, %v; want timeout", res.n, res.err)
                             }
                         }
                         max.c.receive() => {
-                            t.common.fatalf("timeout (%v) waiting for client to timeout (%v) reading", too_long, timeout)
+                            t.fatalf("timeout (%v) waiting for client to timeout (%v) reading", too_long, timeout)
                         }
                     }
                     wait race {
                         let res = pasvch.receive() => {
-                            t.common.logf("writer in %v wrote %d: %v", res.d, res.n, res.err)
+                            t.logf("writer in %v wrote %d: %v", res.d, res.n, res.err)
                         }
                         max.c.receive() => {
-                            t.common.fatalf("timeout waiting for writer to finish writing")
+                            t.fatalf("timeout waiting for writer to finish writing")
                         }
                     }
                 })
@@ -543,6 +561,7 @@ function test_various_deadlines_inner(mutable t: &testing::T, create: (&testing:
     }
 }
 
+//go:linkname test_read_write_deadline_race os.TestReadWriteDeadlineRace
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_write_deadline_race(mutable t: &testing::T) {
     t.parallel()
@@ -590,7 +609,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
                     while i < n {
                         let (_, err) = r.read(b[..])
                         if err != nil and not is_deadline_exceeded(err) {
-                            t.common.error("Read returned non-timeout error", err)
+                            t.error("Read returned non-timeout error", err)
                         }
                         i += 1
                     }
@@ -604,7 +623,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
                     while i < n {
                         let (_, err) = w.write(b[..])
                         if err != nil and not is_deadline_exceeded(err) {
-                            t.common.error("Write returned non-timeout error", err)
+                            t.error("Write returned non-timeout error", err)
                         }
                         i += 1
                     }
@@ -615,6 +634,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_racy_read os.TestRacyRead
 // test_racy_read tests that it is safe to mutate the input Read buffer
 // immediately after cancellation has occurred.
 export function test_racy_read(mutable t: &testing::T) {
@@ -644,7 +664,7 @@ export function test_racy_read(mutable t: &testing::T) {
                                 b1.copy_from(b2)
                                 if err != nil {
                                     if not is_deadline_exceeded(err) {
-                                        t.common.error(err)
+                                        t.error(err)
                                     }
                                     r.set_read_deadline(time::now().add(time::MILLISECOND))
                                 }
@@ -659,6 +679,7 @@ export function test_racy_read(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_racy_write os.TestRacyWrite
 // test_racy_write tests that it is safe to mutate the input Write buffer
 // immediately after cancellation has occurred.
 export function test_racy_write(mutable t: &testing::T) {
@@ -688,7 +709,7 @@ export function test_racy_write(mutable t: &testing::T) {
                                 b1.copy_from(b2)
                                 if err != nil {
                                     if not is_deadline_exceeded(err) {
-                                        t.common.error(err)
+                                        t.error(err)
                                     }
                                     w.set_write_deadline(time::now().add(time::MILLISECOND))
                                 }

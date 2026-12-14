@@ -9,7 +9,7 @@ import cmd.compile.internal.base
 import cmd.compile.internal.ir
 import cmd.compile.internal.logopt
 import cmd.compile.internal.types
-import fmt
+import fmt as fmt_pkg
 
 // A location represents an abstract location that stores a Go
 // variable.
@@ -152,12 +152,12 @@ function (mutable b: &Batch).flow(k: Hole, mutable src: &Location) {
         if base::flag.lower_m >= 2 or logopt::enabled() {
             let pos = base::fmt_pos(src.n.pos())
             if base::flag.lower_m >= 2 {
-                fmt::printf("%s: %v escapes to heap in %v:\n", pos, src.n, ir::func_name(src.curfn))
+                fmt_pkg::printf("%s: %v escapes to heap in %v:\n", pos, src.n, ir::func_name(src.curfn))
             }
             let explanation = b.explain_flow(pos, dst, src, k.derefs, k.notes, [])
             if logopt::enabled() {
                 let e_curfn: &ir::Func = nil
-                logopt::log_opt(src.n.pos(), "escapes", "escape", ir::func_name(e_curfn), fmt::sprintf("%v escapes to heap", src.n), explanation)
+                logopt::log_opt(src.n.pos(), "escapes", "escape", ir::func_name(e_curfn), fmt_pkg::sprintf("%v escapes to heap", src.n), explanation)
             }
         }
         src.attrs |= ATTR_ESCAPES | ATTR_PERSISTS | ATTR_MUTATES | ATTR_CALLS
@@ -184,7 +184,7 @@ function (mutable b: &Batch).discard_hole() -> Hole {
 
 function (b: &Batch).old_loc(mutable n: &ir::Name) -> &Location {
     if n.canonical().opt == nil {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "%v has no location", n)
+        base::fatalf_at(n.pos(), "%v has no location", n)
     }
     return assert_as<&Location>(n.canonical().opt)
 }
@@ -219,10 +219,10 @@ function (mutable e: &Escape).new_loc(n: ir::Node, persists: boolean) -> &Locati
             let mutable n = assert_as<&ir::Name>(n)
             if n.class == ir::PPARAM and n.curfn == nil {
             } else if n.curfn != e.curfn {
-                base::fatalf_at(n.mini_expr.mini_node.pos(), "curfn mismatch: %v != %v for %v", n.curfn, e.curfn, n)
+                base::fatalf_at(n.pos(), "curfn mismatch: %v != %v for %v", n.curfn, e.curfn, n)
             }
             if n.opt != nil {
-                base::fatalf_at(n.mini_expr.mini_node.pos(), "%v already has a location", n)
+                base::fatalf_at(n.pos(), "%v already has a location", n)
             }
             n.opt = loc
         }
@@ -275,7 +275,7 @@ export function fmt(n: ir::Node) -> string {
             text = "esc(N)"
         }
         _ => {
-            text = fmt::sprintf("esc(%d)", n.esc())
+            text = fmt_pkg::sprintf("esc(%d)", n.esc())
         }
     }
     if n.op() == ir::ONAME {
@@ -286,7 +286,7 @@ export function fmt(n: ir::Node) -> string {
                 if text != "" {
                     text += " "
                 }
-                text += fmt::sprintf("ld(%d)", loc.loop_depth)
+                text += fmt_pkg::sprintf("ld(%d)", loc.loop_depth)
             }
         }
     }

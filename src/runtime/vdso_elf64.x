@@ -26,7 +26,7 @@ struct ElfVerdef {
 }
 
 struct ElfEhdr {
-    e_ident: [byte; 16],
+    e_ident: [byte; EI_NIDENT],
     e_type: uint16,
     e_machine: uint16,
     e_version: uint32,

@@ -28,10 +28,10 @@ import cmd.internal.src
 
 // walk_switch walks a switch statement.
 function walk_switch(mutable sw: &ir::SwitchStmt) {
-    if sw.mini_stmt.mini_node.walked() {
+    if sw.walked() {
         return
     }
-    sw.mini_stmt.mini_node.set_walked(true)
+    sw.set_walked(true)
     if sw.tag != nil and sw.tag.op() == ir::OTYPESW {
         walk_switch_type(sw)
     } else {
@@ -54,7 +54,7 @@ function walk_switch_expr(mutable sw: &ir::SwitchStmt) {
         let mutable cond = assert_as<&ir::ConvExpr>(cond)
         cond.set_op(ir::OBYTES2_STRTMP)
     }
-    cond = walk_expr(cond, sw.mini_stmt.ptr_init())
+    cond = walk_expr(cond, sw.ptr_init())
     if cond.op() != ir::OLITERAL and cond.op() != ir::ONIL {
         cond = copy_expr(cond, cond.type(), &sw.compiled)
     }
@@ -65,7 +65,7 @@ function walk_switch_expr(mutable sw: &ir::SwitchStmt) {
     let mutable body: ir::Nodes = nil
     for ncase in sw.cases {
         let label = typecheck::auto_label(".s")
-        let jmp = ir::new_branch_stmt(ncase.mini_stmt.mini_node.pos(), ir::OGOTO, label)
+        let jmp = ir::new_branch_stmt(ncase.pos(), ir::OGOTO, label)
         if ncase.list.length() == 0 {
             if default_goto != nil {
                 base::fatalf("duplicate default case not detected during typechecking")
@@ -77,15 +77,15 @@ function walk_switch_expr(mutable sw: &ir::SwitchStmt) {
             if i < ncase.r_types.length() {
                 rtype = ncase.r_types[i]
             }
-            s.add(ncase.mini_stmt.mini_node.pos(), n1, rtype, jmp)
+            s.add(ncase.pos(), n1, rtype, jmp)
         }
-        body.append(ir::new_label_stmt(ncase.mini_stmt.mini_node.pos(), label))
+        body.append(ir::new_label_stmt(ncase.pos(), label))
         body.append(ncase.body...)
         {
             let (fall, pos) = ends_in_fallthrough(ncase.body)
             if not fall {
                 let mutable br = ir::new_branch_stmt(base::pos, ir::OBREAK, nil)
-                br.mini_stmt.mini_node.set_pos(pos)
+                br.set_pos(pos)
                 body.append(br)
             }
         }
@@ -93,7 +93,7 @@ function walk_switch_expr(mutable sw: &ir::SwitchStmt) {
     sw.cases = nil
     if default_goto == nil {
         let mutable br = ir::new_branch_stmt(base::pos, ir::OBREAK, nil)
-        br.mini_stmt.mini_node.set_pos(br.mini_stmt.mini_node.pos().with_not_stmt())
+        br.set_pos(br.pos().with_not_stmt())
         default_goto = br
     }
     s.emit(&sw.compiled)
@@ -247,7 +247,7 @@ function (s: &ExprSwitch).try_jump_table(cc: [ExprClause], mutable out: &ir::Nod
     let mutable jt = ir::new_jump_table_stmt(base::pos, s.exprname)
     for c in cc {
         let mutable jmp = assert_as<&ir::BranchStmt>(c.jmp)
-        if jmp.mini_stmt.mini_node.op() != ir::OGOTO or jmp.label == nil {
+        if jmp.op() != ir::OGOTO or jmp.label == nil {
             panic("bad switch case body")
         }
         {
@@ -398,7 +398,7 @@ function try_lookup_table(mutable sw: &ir::SwitchStmt, cond: ir::Node) {
             }
         }
     }
-    let pos = sw.mini_stmt.mini_node.pos()
+    let pos = sw.pos()
     let int_type = types::types[types::TINT]
     let wide_cond = typecheck::conv(cond, int_type)
     let mutable idx: ir::Node = nil
@@ -415,7 +415,7 @@ function try_lookup_table(mutable sw: &ir::SwitchStmt, cond: ir::Node) {
     let mutable bounds_check = typecheck::expr(ir::new_binary_expr(pos, ir::OLE, uidx, range_lit))
     bounds_check = typecheck::default_lit(bounds_check, nil)
     let mutable lookup = ir::new_index_expr(pos, tab_name, uidx)
-    lookup.mini_expr.set_bounded(true)
+    lookup.set_bounded(true)
     lookup = assert_as<&ir::IndexExpr>(typecheck::expr(lookup))
     let ret_stmt = ir::new_return_stmt(pos, [lookup])
     let mutable if_body: [ir::Node] = nil
@@ -431,7 +431,7 @@ function try_lookup_table(mutable sw: &ir::SwitchStmt, cond: ir::Node) {
             mask_check = typecheck::expr(ir::new_binary_expr(pos, ir::ONE, masked, zero))
         } else {
             let mutable mask_lookup = ir::new_index_expr(pos, mask_name, uidx)
-            mask_lookup.mini_expr.set_bounded(true)
+            mask_lookup.set_bounded(true)
             mask_lookup = assert_as<&ir::IndexExpr>(typecheck::expr(mask_lookup))
             let zero = ir::new_basic_lit(pos, types::types[types::TUINT8], constant::make_int64(0))
             mask_check = typecheck::expr(ir::new_binary_expr(pos, ir::ONE, mask_lookup, zero))
@@ -540,14 +540,14 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
     let mutable s = TypeSwitch {}
     let orig_src = (assert_as<&ir::TypeSwitchGuard>(sw.tag)).x
     s.src_name = orig_src
-    s.src_name = walk_expr(s.src_name, sw.mini_stmt.ptr_init())
+    s.src_name = walk_expr(s.src_name, sw.ptr_init())
     s.src_name = copy_expr(s.src_name, s.src_name.type(), &sw.compiled)
     s.ok_name = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TBOOL])
     s.itab_name = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TUINT8].ptr_to())
     let src_itab = ir::new_unary_expr(base::pos, ir::OITAB, s.src_name)
     let mutable src_data = ir::new_unary_expr(base::pos, ir::OIDATA, s.src_name)
-    src_data.mini_expr.set_type(types::types[types::TUINT8].ptr_to())
-    src_data.mini_expr.mini_node.set_typecheck(1)
+    src_data.set_type(types::types[types::TUINT8].ptr_to())
+    src_data.set_typecheck(1)
     let mutable if_nil = ir::new_if_stmt(base::pos, nil, nil, nil)
     if_nil.cond = ir::new_binary_expr(base::pos, ir::OEQ, src_itab, typecheck::nod_nil())
     base::pos = base::pos.with_not_stmt()
@@ -555,7 +555,7 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
     if_nil.cond = typecheck::default_lit(if_nil.cond, nil)
     sw.compiled.append(if_nil)
     let mutable dot_hash = type_hash_field_of(base::pos, src_itab)
-    s.hash_name = copy_expr(dot_hash, dot_hash.mini_expr.type(), &sw.compiled)
+    s.hash_name = copy_expr(dot_hash, dot_hash.type(), &sw.compiled)
     let mutable labels = ([&types::Sym])::with_length(sw.cases.length())
     for i in 0..<sw.cases.length() {
         labels[i] = typecheck::auto_label(".s")
@@ -575,7 +575,7 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
     let mutable default_goto: ir::Node = nil
     let mutable nil_goto: ir::Node = nil
     for (i, ncase) in sw.cases {
-        let jmp = ir::new_branch_stmt(ncase.mini_stmt.mini_node.pos(), ir::OGOTO, labels[i])
+        let jmp = ir::new_branch_stmt(ncase.pos(), ir::OGOTO, labels[i])
         if ncase.list.length() == 0 {
             if default_goto != nil {
                 base::fatalf("duplicate default case not detected during typechecking")
@@ -593,10 +593,10 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
             let mutable idx = -1
             let mutable val: ir::Node = nil
             if ncase.list.length() == 1 and ncase.list[0].op() == ir::ODYNAMICTYPE and ncase.var != nil {
-                val = typecheck::temp_at(ncase.mini_stmt.mini_node.pos(), ir::cur_func, ncase.var.mini_expr.type())
+                val = typecheck::temp_at(ncase.pos(), ir::cur_func, ncase.var.type())
                 idx = i
             }
-            cases = cases.appending(OneCase { pos: ncase.mini_stmt.mini_node.pos(), typ: n1, jmp: jmp, val: val, idx: idx })
+            cases = cases.appending(OneCase { pos: ncase.pos(), typ: n1, jmp: jmp, val: val, idx: idx })
         }
     }
     if default_goto == nil {
@@ -664,8 +664,8 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
             let dt = assert_as<&ir::DynamicType>(c.typ)
             let mutable dot = ir::new_dynamic_type_assert_expr(c.pos, ir::ODYNAMICDOTTYPE, s.src_name, dt.r_type)
             dot.i_tab = dt.i_tab
-            dot.mini_expr.set_type(c.typ.type())
-            dot.mini_expr.mini_node.set_typecheck(1)
+            dot.set_type(c.typ.type())
+            dot.set_typecheck(1)
             let mutable as = ir::new_assign_list_stmt(c.pos, ir::OAS2, nil, nil)
             as.lhs = [ir::blank_node, s.ok_name]
             if c.val != nil {
@@ -694,7 +694,7 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
     flush()
     sw.compiled.append(default_goto)
     for (i, ncase) in sw.cases {
-        sw.compiled.append(ir::new_label_stmt(ncase.mini_stmt.mini_node.pos(), labels[i]))
+        sw.compiled.append(ir::new_label_stmt(ncase.pos(), labels[i]))
         {
             let mutable case_var = ncase.var
             if case_var != nil {
@@ -709,14 +709,14 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
                                     typ = src_itab
                                 } else {
                                     typ = itab_type(src_itab)
-                                    typ.set_pos(ncase.mini_stmt.mini_node.pos())
+                                    typ.set_pos(ncase.pos())
                                 }
-                                val = ir::new_binary_expr(ncase.mini_stmt.mini_node.pos(), ir::OMAKEFACE, typ, src_data)
+                                val = ir::new_binary_expr(ncase.pos(), ir::OMAKEFACE, typ, src_data)
                             } else {
-                                val = ir::new_binary_expr(ncase.mini_stmt.mini_node.pos(), ir::OMAKEFACE, s.itab_name, src_data)
+                                val = ir::new_binary_expr(ncase.pos(), ir::OMAKEFACE, s.itab_name, src_data)
                             }
                         } else {
-                            val = iface_data(ncase.mini_stmt.mini_node.pos(), s.src_name, t)
+                            val = iface_data(ncase.pos(), s.src_name, t)
                         }
                     } else if ncase.list[0].op() == ir::ODYNAMICTYPE {
                         let mutable found: boolean = false
@@ -734,10 +734,10 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
                     } else {
                         base::fatalf("unhandled type switch case %v", ncase.list[0])
                     }
-                    val.set_type(case_var.mini_expr.type())
+                    val.set_type(case_var.type())
                     val.set_typecheck(1)
                 }
-                let l: [ir::Node] = [ir::new_decl(ncase.mini_stmt.mini_node.pos(), ir::ODCL, case_var), ir::new_assign_stmt(ncase.mini_stmt.mini_node.pos(), case_var, val)]
+                let l: [ir::Node] = [ir::new_decl(ncase.pos(), ir::ODCL, case_var), ir::new_assign_stmt(ncase.pos(), case_var, val)]
                 typecheck::stmts(l)
                 sw.compiled.append(l...)
             }
@@ -750,14 +750,14 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
     sw.cases = nil
 }
 
-let mutable interface_switch_gen: integer = 0
+let mutable interface_switch_gen: integer
 
 // type_hash_field_of returns an expression to select the type hash field
 // from an interface's descriptor word (whether a *runtime._type or
 // *runtime.itab pointer).
 function type_hash_field_of(pos: src::XPos, mutable itab: &ir::UnaryExpr) -> &ir::SelectorExpr {
-    if itab.mini_expr.mini_node.op() != ir::OITAB {
-        base::fatalf("expected OITAB, got %v", itab.mini_expr.mini_node.op())
+    if itab.op() != ir::OITAB {
+        base::fatalf("expected OITAB, got %v", itab.op())
     }
     let mutable hash_field: &types::Field = nil
     if itab.x.type().is_empty_interface() {
@@ -774,9 +774,9 @@ function type_hash_field_of(pos: src::XPos, mutable itab: &ir::UnaryExpr) -> &ir
     return bounded_dot_ptr(pos, itab, hash_field)
 }
 
-let mutable rtype_hash_field: &types::Field = nil
+let mutable rtype_hash_field: &types::Field
 
-let mutable itab_hash_field: &types::Field = nil
+let mutable itab_hash_field: &types::Field
 
 // A typeSwitch walks a type switch.
 struct TypeSwitch {
@@ -847,6 +847,7 @@ function (s: &TypeSwitch).try_jump_table(cc: [TypeClause], mutable out: &ir::Nod
                     let mutable j = 1
                     while j < hashes.length() {
                         if hashes[j] == hashes[j - 1] {
+                            i += 1
                             continue 'pick_i
                         }
                         j += 1
@@ -973,8 +974,8 @@ function string_search(expr: ir::Node, cc: [ExprClause], mutable out: &ir::Nodes
         base::fatalf("unable to split string set")
     }
     let mutable slice = ir::new_conv_expr(base::pos, ir::OSTR2_BYTESTMP, types::new_slice(types::types[types::TINT8]), expr)
-    slice.mini_expr.mini_node.set_typecheck(1)
-    slice.mini_expr.mark_non_nil()
+    slice.set_typecheck(1)
+    slice.mark_non_nil()
     let load = ir::new_index_expr(base::pos, slice, ir::new_int(base::pos, best_idx as int64))
     let mutable cmp = ir::new_binary_expr(base::pos, ir::OLE, load, ir::new_int(base::pos, best_byte as int64)) as ir::Node
     cmp = typecheck::default_lit(typecheck::expr(cmp), nil)

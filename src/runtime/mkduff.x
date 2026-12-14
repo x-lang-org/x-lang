@@ -25,6 +25,7 @@ import fmt
 import io
 import log
 import os
+import unsafe as _
 
 function main() {
     gen("386", notags, zero386, copy386)
@@ -56,6 +57,7 @@ function notags(w: io::Writer) {
     fmt::fprintln(w)
 }
 
+//go:linkname zero_amd64 runtime.zeroAMD64
 function zero_amd64(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffzero<ABIInternal>(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -73,6 +75,7 @@ function zero_amd64(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname copy_amd64 runtime.copyAMD64
 function copy_amd64(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffcopy<ABIInternal>(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -117,6 +120,7 @@ function copy386(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname zero_arm runtime.zeroARM
 function zero_arm(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffzero(SB), NOSPLIT, $0-0")
     {
@@ -129,6 +133,7 @@ function zero_arm(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname copy_arm runtime.copyARM
 function copy_arm(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffcopy(SB), NOSPLIT, $0-0")
     {
@@ -143,6 +148,7 @@ function copy_arm(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname zero_arm64 runtime.zeroARM64
 function zero_arm64(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffzero<ABIInternal>(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -156,6 +162,7 @@ function zero_arm64(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname copy_arm64 runtime.copyARM64
 function copy_arm64(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffcopy<ABIInternal>(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -170,12 +177,14 @@ function copy_arm64(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname tags_ppc64x runtime.tagsPPC64x
 function tags_ppc64x(w: io::Writer) {
     fmt::fprintln(w)
     fmt::fprintln(w, "//go:build ppc64 || ppc64le")
     fmt::fprintln(w)
 }
 
+//go:linkname zero_ppc64x runtime.zeroPPC64x
 function zero_ppc64x(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffzero<ABIInternal>(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -188,6 +197,7 @@ function zero_ppc64x(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname copy_ppc64x runtime.copyPPC64x
 function copy_ppc64x(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffcopy<ABIInternal>(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -201,12 +211,14 @@ function copy_ppc64x(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname tags_mips64x runtime.tagsMIPS64x
 function tags_mips64x(w: io::Writer) {
     fmt::fprintln(w)
     fmt::fprintln(w, "//go:build mips64 || mips64le")
     fmt::fprintln(w)
 }
 
+//go:linkname zero_mips64x runtime.zeroMIPS64x
 function zero_mips64x(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffzero(SB), NOSPLIT|NOFRAME, $0-0")
     {
@@ -220,6 +232,7 @@ function zero_mips64x(w: io::Writer) {
     fmt::fprintln(w, "\tRET")
 }
 
+//go:linkname copy_mips64x runtime.copyMIPS64x
 function copy_mips64x(w: io::Writer) {
     fmt::fprintln(w, "TEXT runtime·duffcopy(SB), NOSPLIT|NOFRAME, $0-0")
     {

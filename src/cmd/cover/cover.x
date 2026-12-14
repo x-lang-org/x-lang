@@ -39,33 +39,33 @@ function usage() {
     os::exit(2)
 }
 
-let mode = flag::string("mode", "", "coverage mode: set, count, atomic")
+let mode = flag::string_val("mode", "", "coverage mode: set, count, atomic")
 
-let var_var = flag::string("var", "GoCover", "name of coverage variable to generate")
+let var_var = flag::string_val("var", "GoCover", "name of coverage variable to generate")
 
-let output = flag::string("o", "", "file for output")
+let output = flag::string_val("o", "", "file for output")
 
-let outfilelist = flag::string("outfilelist", "", "file containing list of output files (one per line) if -pkgcfg is in use")
+let outfilelist = flag::string_val("outfilelist", "", "file containing list of output files (one per line) if -pkgcfg is in use")
 
-let html_out = flag::string("html", "", "generate HTML representation of coverage profile")
+let html_out = flag::string_val("html", "", "generate HTML representation of coverage profile")
 
-let func_out = flag::string("func", "", "output coverage profile information for each function")
+let func_out = flag::string_val("func", "", "output coverage profile information for each function")
 
-let pkgcfg = flag::string("pkgcfg", "", "enable full-package instrumentation mode using params from specified config file")
+let pkgcfg = flag::string_val("pkgcfg", "", "enable full-package instrumentation mode using params from specified config file")
 
-let mutable pkgconfig = covcmd::CoverPkgConfig {}
+let mutable pkgconfig: covcmd::CoverPkgConfig
 
-let mutable outputfiles: [string] = nil
+let mutable outputfiles: [string]
 
-let mutable profile: string = ""
+let mutable profile: string
 
-let mutable counter_stmt: (&File, string) -> string = nil
+let mutable counter_stmt: (&File, string) -> string
 
-let mutable covervarsoutfile: string = ""
+let mutable covervarsoutfile: string
 
-let mutable cmode: coverage::CounterMode = 0
+let mutable cmode: coverage::CounterMode
 
-let mutable cgran: coverage::CounterGranularity = 0
+let mutable cgran: coverage::CounterGranularity
 
 const ATOMIC_PACKAGE_PATH = "sync/atomic"
 
@@ -727,14 +727,14 @@ function (mutable f: &File).new_counter(start: token::Pos, end: token::Pos, num_
         let mutable stpos = f.position(start)
         let mutable enpos = f.position(end)
         (stpos, enpos) = dedup(stpos, enpos)
-        let unit = coverage::CoverableUnit {
+        let unit_val = coverage::CoverableUnit {
             st_line: stpos.line as uint32,
             st_col: stpos.column as uint32,
             en_line: enpos.line as uint32,
             en_col: enpos.column as uint32,
             nx_stmts: num_stmt as uint32,
         }
-        f.fn.units = f.fn.units.appending(unit)
+        f.fn.units = f.fn.units.appending(unit_val)
     } else {
         stmt = counter_stmt(f, fmt::sprintf("%s.Count[%d]", *var_var, f.blocks.length()))
         f.blocks = f.blocks.appending(Block { start_byte: start, end_byte: end, num_stmt: num_stmt })

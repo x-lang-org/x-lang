@@ -130,7 +130,7 @@ export function (mutable pkg: &Pkg).selector(name: string) -> &Sym {
     return pkg.lookup(name)
 }
 
-let mutable interned_stringsmu = sync::Mutex {}
+let mutable interned_stringsmu: sync::Mutex
 
 let mutable interned_strings = ({string: string})::new()
 

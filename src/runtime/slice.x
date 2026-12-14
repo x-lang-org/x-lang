@@ -82,7 +82,7 @@ function makeslicecopy(mutable et: &Type, tolen: integer, fromlen: integer, from
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname makeslice
+//go:linkname makeslice runtime.makeslice
 function makeslice(et: &Type, len: integer, cap: integer) -> unsafe::Pointer {
     let (mem, overflow) = math::mul_uintptr(et.size_, cap as uintptr)
     if overflow or mem > MAX_ALLOC or len < 0 or len > cap {
@@ -140,7 +140,7 @@ function makeslice64(et: &Type, len64: int64, cap64: int64) -> unsafe::Pointer {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname growslice
+//go:linkname growslice runtime.growslice
 function growslice(old_ptr: unsafe::Pointer, new_len: integer, old_cap: integer, num: integer, mutable et: &Type) -> Slice {
     let old_len = new_len - num
     if RACEENABLED {
@@ -220,6 +220,7 @@ function growslice(old_ptr: unsafe::Pointer, new_len: integer, old_cap: integer,
     return Slice { array: p, len: new_len, cap: newcap }
 }
 
+//go:linkname growslice_no_alias runtime.growsliceNoAlias
 // growslice_no_alias is like growslice but only for the case where
 // we know that oldPtr is not aliased.
 // In other words, the caller must know that there are no other references
@@ -287,6 +288,7 @@ function reflect_growslice(mutable et: &Type, old: Slice, mutable num: integer) 
     return new
 }
 
+//go:linkname is_power_of_two runtime.isPowerOfTwo
 function is_power_of_two(x: uintptr) -> boolean {
     return x & (x - 1) == 0
 }
@@ -326,7 +328,7 @@ function slicecopy(to_ptr: unsafe::Pointer, to_len: integer, from_ptr: unsafe::P
     return n
 }
 
-//go:linkname bytealg_MakeNoZero internal/bytealg.MakeNoZero
+//go:linkname bytealg_make_no_zero internal/bytealg.MakeNoZero
 function bytealg_make_no_zero(len: integer) -> [byte] {
     if len as uintptr > MAX_ALLOC {
         panicmakeslicelen()
@@ -335,6 +337,7 @@ function bytealg_make_no_zero(len: integer) -> [byte] {
     return unsafe::slice(mallocgc(cap, nil, false) as &byte, cap)[..<len]
 }
 
+//go:linkname move_slice runtime.moveSlice
 // move_slice copies the input slice to the heap and returns it.
 // et is the element type of the slice.
 function move_slice(et: &Type, mutable old: unsafe::Pointer, len: integer, cap: integer) -> (unsafe::Pointer, integer, integer) {
@@ -351,6 +354,7 @@ function move_slice(et: &Type, mutable old: unsafe::Pointer, len: integer, cap: 
     return (new, len, cap)
 }
 
+//go:linkname move_slice_no_scan runtime.moveSliceNoScan
 // move_slice_no_scan is like moveSlice except the element type is known to
 // not have any pointers. We instead pass in the size of the element.
 function move_slice_no_scan(elem_size: uintptr, mutable old: unsafe::Pointer, len: integer, cap: integer) -> (unsafe::Pointer, integer, integer) {
@@ -366,6 +370,7 @@ function move_slice_no_scan(elem_size: uintptr, mutable old: unsafe::Pointer, le
     return (new, len, cap)
 }
 
+//go:linkname move_slice_no_cap runtime.moveSliceNoCap
 // move_slice_no_cap is like moveSlice, but can pick any appropriate capacity
 // for the returned slice.
 // Elements between len and cap in the returned slice will be zeroed.
@@ -385,6 +390,7 @@ function move_slice_no_cap(et: &Type, mutable old: unsafe::Pointer, len: integer
     return (new, len, cap as integer)
 }
 
+//go:linkname move_slice_no_cap_no_scan runtime.moveSliceNoCapNoScan
 // move_slice_no_cap_no_scan is a combination of moveSliceNoScan and moveSliceNoCap.
 function move_slice_no_cap_no_scan(elem_size: uintptr, mutable old: unsafe::Pointer, len: integer) -> (unsafe::Pointer, integer, integer) {
     if len == 0 {
@@ -403,6 +409,7 @@ function move_slice_no_cap_no_scan(elem_size: uintptr, mutable old: unsafe::Poin
     return (new, len, (capmem / elem_size) as integer)
 }
 
+//go:linkname growslice_buf runtime.growsliceBuf
 // growslice_buf is like growslice, but we can use the given buffer
 // as a backing store if we want. bufPtr must be on the stack.
 function growslice_buf(old_ptr: unsafe::Pointer, new_len: integer, old_cap: integer, num: integer, mutable et: &Type, buf_ptr: unsafe::Pointer, buf_len: integer) -> Slice {
@@ -420,6 +427,7 @@ function growslice_buf(old_ptr: unsafe::Pointer, new_len: integer, old_cap: inte
     return Slice { array: buf_ptr, len: new_len, cap: new_cap }
 }
 
+//go:linkname growslice_buf_no_alias runtime.growsliceBufNoAlias
 // growslice_buf_no_alias is a combination of growsliceBuf and growsliceNoAlias.
 // bufPtr must be on the stack.
 function growslice_buf_no_alias(old_ptr: unsafe::Pointer, new_len: integer, old_cap: integer, num: integer, mutable et: &Type, buf_ptr: unsafe::Pointer, buf_len: integer) -> Slice {

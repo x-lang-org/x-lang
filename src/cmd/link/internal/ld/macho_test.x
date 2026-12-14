@@ -52,13 +52,13 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
             if test.must_have_cgo {
                 testenv::must_have_cgo(t)
             }
-            let dir = t.common.temp_dir()
+            let dir = t.temp_dir()
             let src = filepath::join(dir, fmt::sprintf("macho_%s.go", test.name))
             let bin_file = filepath::join(dir, test.name)
             {
                 let err = os::write_file(src, test.prog as [byte], 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let cmd_args = ["build", "-o", bin_file].extend(test.args.appending(src))
@@ -66,18 +66,18 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
             {
                 let (out, err) = cmd.combined_output()
                 if err != nil {
-                    t.common.fatalf("failed to build %v: %v:\n%s", cmd.args, err, out)
+                    t.fatalf("failed to build %v: %v:\n%s", cmd.args, err, out)
                 }
             }
             let (mutable fi, mutable err) = os::open(bin_file)
             if err != nil {
-                t.common.fatalf("failed to open built file: %v", err)
+                t.fatalf("failed to open built file: %v", err)
             }
             defer fi.close()
             let mutable macho_file: &macho::File = nil
             (macho_file, err) = macho::new_file(fi)
             if err != nil {
-                t.common.fatalf("failed to parse macho file: %v", err)
+                t.fatalf("failed to parse macho file: %v", err)
             }
             defer macho_file.close()
             let mutable segs = ({string: &macho::Segment})::new()
@@ -96,7 +96,7 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
                     if s.section_header.name == wsroname {
                         let seg = segs[s.section_header.seg]
                         if seg == nil {
-                            t.common.fatalf("test %s: can't locate segment for %q section", test.name, wsroname)
+                            t.fatalf("test %s: can't locate segment for %q section", test.name, wsroname)
                         }
                         if seg.segment_header.flag == 0x10 {
                             found_ro = true
@@ -106,23 +106,23 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
                     }
                 }
                 if wsro == nil {
-                    t.common.fatalf("test %s: can't locate %q section", test.name, wsroname)
+                    t.fatalf("test %s: can't locate %q section", test.name, wsroname)
                     continue
                 }
                 if not found_ro {
-                    t.common.logf("test %s: %q section not in readonly segment", wsro.section_header.name, test.name)
-                    t.common.logf("section %s location: st=0x%x en=0x%x\n", wsro.section_header.name, wsro.section_header.addr, wsro.section_header.addr + wsro.section_header.size)
-                    t.common.logf("sec %s found in this segment: ", wsro.section_header.seg)
-                    t.common.logf("\nall segments: \n")
+                    t.logf("test %s: %q section not in readonly segment", wsro.section_header.name, test.name)
+                    t.logf("section %s location: st=0x%x en=0x%x\n", wsro.section_header.name, wsro.section_header.addr, wsro.section_header.addr + wsro.section_header.size)
+                    t.logf("sec %s found in this segment: ", wsro.section_header.seg)
+                    t.logf("\nall segments: \n")
                     for l in macho_file.loads {
                         {
                             let (s, ok) = try_as<&macho::Segment>(l)
                             if ok {
-                                t.common.logf("cmd=%s fl=%d st=0x%x en=0x%x\n", s.segment_header.cmd, s.segment_header.flag, s.segment_header.addr, s.segment_header.addr + s.segment_header.filesz)
+                                t.logf("cmd=%s fl=%d st=0x%x en=0x%x\n", s.segment_header.cmd, s.segment_header.flag, s.segment_header.addr, s.segment_header.addr + s.segment_header.filesz)
                             }
                         }
                     }
-                    t.common.fatalf("test %s failed", test.name)
+                    t.fatalf("test %s failed", test.name)
                 }
             }
         })

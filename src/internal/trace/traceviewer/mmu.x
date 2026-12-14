@@ -108,7 +108,7 @@ function (mutable m: &Mmu).get(flags: trace::UtilFlags) -> ([[trace::MutatorUtil
 export function (mutable m: &Mmu).handle_plot(w: http::ResponseWriter, mutable r: &http::Request) {
     let (mu, mutable mmu_curve, mutable err) = m.get(request_util_flags(r))
     if err != nil {
-        http::error(w, fmt::sprintf("failed to produce MMU data: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+        http::error_val(w, fmt::sprintf("failed to produce MMU data: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
         return
     }
     let mutable quantiles: [float] = nil
@@ -177,14 +177,14 @@ let templ_mmu = "<!doctype html>\n<html>\n  <head>\n    <meta charset=\"utf-8\">
 export function (mutable m: &Mmu).handle_details(w: http::ResponseWriter, mutable r: &http::Request) {
     let (_, mutable mmu_curve, mutable err) = m.get(request_util_flags(r))
     if err != nil {
-        http::error(w, fmt::sprintf("failed to produce MMU data: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+        http::error_val(w, fmt::sprintf("failed to produce MMU data: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
         return
     }
     let window_str = r.form_value("window")
     let mutable window: uint64 = 0
     (window, err) = strconv::parse_uint(window_str, 10, 64)
     if err != nil {
-        http::error(w, fmt::sprintf("failed to parse window parameter %q: %v", window_str, err), http::STATUS_BAD_REQUEST)
+        http::error_val(w, fmt::sprintf("failed to parse window parameter %q: %v", window_str, err), http::STATUS_BAD_REQUEST)
         return
     }
     let worst = mmu_curve.examples(window as time::Duration, 10)
@@ -205,8 +205,9 @@ struct LinkedUtilWindow {
 }
 
 function (m: &Mmu).new_linked_util_window(ui: trace::UtilWindow, window: time::Duration) -> LinkedUtilWindow {
-    let r = Range {}
-    for r in m.ranges {
+    let mutable r = Range {}
+    for _range_v in m.ranges {
+        r = _range_v
         if r.end_time > ui.time {
             break
         }

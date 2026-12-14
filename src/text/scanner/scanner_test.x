@@ -43,7 +43,7 @@ function read_rune_segments(mutable t: &testing::T, segments: [string]) {
         got += ch as string
     }
     if got != want {
-        t.common.errorf("segments=%v got=%s want=%s", segments, got, want)
+        t.errorf("segments=%v got=%s want=%s", segments, got, want)
     }
 }
 
@@ -157,18 +157,18 @@ function make_source(pattern: string) -> &bytes::Buffer {
 
 function check_tok(mutable t: &testing::T, mutable s: &Scanner, line: integer, got: character, want: character, text: string) {
     if got != want {
-        t.common.fatalf("tok = %s, want %s for %q", token_string(got), token_string(want), text)
+        t.fatalf("tok = %s, want %s for %q", token_string(got), token_string(want), text)
     }
     if s.position.line != line {
-        t.common.errorf("line = %d, want %d for %q", s.position.line, line, text)
+        t.errorf("line = %d, want %d for %q", s.position.line, line, text)
     }
     let mutable stext = s.token_text()
     if stext != text {
-        t.common.errorf("text = %q, want %q", stext, text)
+        t.errorf("text = %q, want %q", stext, text)
     } else {
         stext = s.token_text()
         if stext != text {
-            t.common.errorf("text = %q, want %q (idempotency check)", stext, text)
+            t.errorf("text = %q, want %q (idempotency check)", stext, text)
         }
     }
 }
@@ -177,7 +177,7 @@ function check_tok_err(mutable t: &testing::T, mutable s: &Scanner, line: intege
     let prev_count = s.error_count
     check_tok(t, s, line, s.scan(), want, text)
     if s.error_count != prev_count + 1 {
-        t.common.fatalf("want error for %q", text)
+        t.fatalf("want error for %q", text)
     }
 }
 
@@ -208,7 +208,7 @@ function test_scan_inner(t: &testing::T, mode: uint) {
 
 export function test_scan(t: &testing::T) {
     test_scan_inner(t, GO_TOKENS)
-    test_scan_inner(t, GO_TOKENS & ~(SKIP_COMMENTS as integer))
+    test_scan_inner(t, GO_TOKENS & ~SKIP_COMMENTS)
 }
 
 export function test_invalid_exponent(mutable t: &testing::T) {
@@ -217,7 +217,7 @@ export function test_invalid_exponent(mutable t: &testing::T) {
     s.error = function(mutable s: &Scanner, msg: string) {
         const WANT = "exponent has no digits"
         if msg != WANT {
-            t.common.errorf("%s: got error %q; want %q", s.token_text(), msg, WANT)
+            t.errorf("%s: got error %q; want %q", s.token_text(), msg, WANT)
         }
     }
     check_tok_err(t, s, 1, FLOAT, "1.5e")
@@ -228,32 +228,32 @@ export function test_invalid_exponent(mutable t: &testing::T) {
     check_tok(t, s, 1, s.scan(), IDENT, "z")
     check_tok(t, s, 1, s.scan(), EOF, "")
     if s.error_count != 4 {
-        t.common.errorf("%d errors, want 4", s.error_count)
+        t.errorf("%d errors, want 4", s.error_count)
     }
 }
 
 export function test_position(mutable t: &testing::T) {
     let src = make_source("\t\t\t\t%s\n")
     let mutable s = (&Scanner {}).init(src)
-    s.mode = GO_TOKENS & ~(SKIP_COMMENTS as integer)
+    s.mode = GO_TOKENS & ~SKIP_COMMENTS
     s.scan()
     let mutable pos = Position { filename: "", offset: 4, line: 1, column: 5 }
     for k in token_list {
         if s.position.offset != pos.offset {
-            t.common.errorf("offset = %d, want %d for %q", s.position.offset, pos.offset, k.text)
+            t.errorf("offset = %d, want %d for %q", s.position.offset, pos.offset, k.text)
         }
         if s.position.line != pos.line {
-            t.common.errorf("line = %d, want %d for %q", s.position.line, pos.line, k.text)
+            t.errorf("line = %d, want %d for %q", s.position.line, pos.line, k.text)
         }
         if s.position.column != pos.column {
-            t.common.errorf("column = %d, want %d for %q", s.position.column, pos.column, k.text)
+            t.errorf("column = %d, want %d for %q", s.position.column, pos.column, k.text)
         }
         pos.offset += 4 + k.text.length() + 1
         pos.line += count_newlines(k.text) + 1
         s.scan()
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
 }
 
@@ -266,15 +266,15 @@ export function test_scan_zero_mode(mutable t: &testing::T) {
     let mutable tok = s.scan()
     for (i, ch) in str {
         if tok != ch {
-            t.common.fatalf("%d. tok = %s, want %s", i, token_string(tok), token_string(ch))
+            t.fatalf("%d. tok = %s, want %s", i, token_string(tok), token_string(ch))
         }
         tok = s.scan()
     }
     if tok != EOF {
-        t.common.fatalf("tok = %s, want EOF", token_string(tok))
+        t.fatalf("tok = %s, want EOF", token_string(tok))
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
 }
 
@@ -285,12 +285,12 @@ function test_scan_selected_mode(mutable t: &testing::T, mode: uint, class_val: 
     let mutable tok = s.scan()
     while tok != EOF {
         if tok < 0 and tok != class_val {
-            t.common.fatalf("tok = %s, want %s", token_string(tok), token_string(class_val))
+            t.fatalf("tok = %s, want %s", token_string(tok), token_string(class_val))
         }
         tok = s.scan()
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
 }
 
@@ -342,7 +342,7 @@ export function test_scan_next(mutable t: &testing::T) {
     check_tok(t, s, 3, s.scan(), BOM, bo_ms)
     check_tok(t, s, 3, s.scan(), -1, "")
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
 }
 
@@ -364,7 +364,7 @@ export function test_scan_whitespace(mutable t: &testing::T) {
     s.whitespace = ws
     let tok = s.scan()
     if tok != ORIG {
-        t.common.errorf("tok = %s, want %s", token_string(tok), token_string(ORIG))
+        t.errorf("tok = %s, want %s", token_string(tok), token_string(ORIG))
     }
 }
 
@@ -376,24 +376,24 @@ function test_error_inner(mutable t: &testing::T, src: string, pos: string, msg:
             {
                 let p = s.pos().string()
                 if p != pos {
-                    t.common.errorf("pos = %q, want %q for %q", p, pos, src)
+                    t.errorf("pos = %q, want %q for %q", p, pos, src)
                 }
             }
             if m != msg {
-                t.common.errorf("msg = %q, want %q for %q", m, msg, src)
+                t.errorf("msg = %q, want %q for %q", m, msg, src)
             }
             error_called = true
         }
     }
     let tk = s.scan()
     if tk != tok {
-        t.common.errorf("tok = %s, want %s for %q", token_string(tk), token_string(tok), src)
+        t.errorf("tok = %s, want %s for %q", token_string(tk), token_string(tok), src)
     }
     if not error_called {
-        t.common.errorf("error handler not called for %q", src)
+        t.errorf("error handler not called for %q", src)
     }
     if s.error_count == 0 {
-        t.common.errorf("count = %d, want > 0 for %q", s.error_count, src)
+        t.errorf("count = %d, want > 0 for %q", s.error_count, src)
     }
 }
 
@@ -444,7 +444,7 @@ export function test_io_error(mutable t: &testing::T) {
             {
                 let want = io::err_no_progress.error()
                 if msg != want {
-                    t.common.errorf("msg = %q, want %q", msg, want)
+                    t.errorf("msg = %q, want %q", msg, want)
                 }
             }
             error_called = true
@@ -452,16 +452,16 @@ export function test_io_error(mutable t: &testing::T) {
     }
     let tok = s.scan()
     if tok != EOF {
-        t.common.errorf("tok = %s, want EOF", token_string(tok))
+        t.errorf("tok = %s, want EOF", token_string(tok))
     }
     if not error_called {
-        t.common.errorf("error handler not called")
+        t.errorf("error handler not called")
     }
 }
 
 function check_pos(mutable t: &testing::T, got: Position, want: Position) {
     if got.offset != want.offset or got.line != want.line or got.column != want.column {
-        t.common.errorf("got offset, line, column = %d, %d, %d; want %d, %d, %d", got.offset, got.line, got.column, want.offset, want.line, want.column)
+        t.errorf("got offset, line, column = %d, %d, %d; want %d, %d, %d", got.offset, got.line, got.column, want.offset, want.line, want.column)
     }
 }
 
@@ -469,7 +469,7 @@ function check_next_pos(mutable t: &testing::T, mutable s: &Scanner, offset: int
     {
         let ch = s.next()
         if ch != char {
-            t.common.errorf("ch = %s, want %s", token_string(ch), token_string(char))
+            t.errorf("ch = %s, want %s", token_string(ch), token_string(char))
         }
     }
     let want = Position { offset: offset, line: line, column: column }
@@ -482,9 +482,9 @@ function check_scan_pos(mutable t: &testing::T, mutable s: &Scanner, offset: int
     {
         let ch = s.scan()
         if ch != char {
-            t.common.errorf("ch = %s, want %s", token_string(ch), token_string(char))
+            t.errorf("ch = %s, want %s", token_string(ch), token_string(char))
             if ch as string != s.token_text() {
-                t.common.errorf("tok = %q, want %q", s.token_text(), ch as string)
+                t.errorf("tok = %q, want %q", s.token_text(), ch as string)
             }
         }
     }
@@ -507,7 +507,7 @@ export function test_pos(mutable t: &testing::T) {
         }
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
     s = (&Scanner {}).init(strings::new_reader("本"))
     check_pos(t, s.pos(), Position { offset: 0, line: 1, column: 1 })
@@ -520,7 +520,7 @@ export function test_pos(mutable t: &testing::T) {
         }
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
     s = (&Scanner {}).init(strings::new_reader("  foo६४  \n\n本語\n"))
     check_next_pos(t, s, 1, 1, 2, ' ')
@@ -546,7 +546,7 @@ export function test_pos(mutable t: &testing::T) {
         }
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
     s = (&Scanner {}).init(strings::new_reader("abc\n本語\n\nx"))
     s.mode = 0
@@ -569,7 +569,7 @@ export function test_pos(mutable t: &testing::T) {
         }
     }
     if s.error_count != 0 {
-        t.common.errorf("%d errors", s.error_count)
+        t.errorf("%d errors", s.error_count)
     }
 }
 
@@ -585,14 +585,14 @@ export function test_next_eof_handling(mutable t: &testing::T) {
     let mutable s = (&Scanner {}).init(&r)
     let mutable tok = s.next()
     if tok != EOF {
-        t.common.error("1) EOF not reported")
+        t.error("1) EOF not reported")
     }
     tok = s.peek()
     if tok != EOF {
-        t.common.error("2) EOF not reported")
+        t.error("2) EOF not reported")
     }
     if r != 1 {
-        t.common.errorf("scanner called Read %d times, not once", r)
+        t.errorf("scanner called Read %d times, not once", r)
     }
 }
 
@@ -601,14 +601,14 @@ export function test_scan_eof_handling(mutable t: &testing::T) {
     let mutable s = (&Scanner {}).init(&r)
     let mutable tok = s.scan()
     if tok != EOF {
-        t.common.error("1) EOF not reported")
+        t.error("1) EOF not reported")
     }
     tok = s.peek()
     if tok != EOF {
-        t.common.error("2) EOF not reported")
+        t.error("2) EOF not reported")
     }
     if r != 1 {
-        t.common.errorf("scanner called Read %d times, not once", r)
+        t.errorf("scanner called Read %d times, not once", r)
     }
 }
 
@@ -618,7 +618,7 @@ export function test_issue29723(mutable t: &testing::T) {
         let got = s.token_text()
         const WANT = "\""
         if got != WANT {
-            t.common.errorf("got %q; want %q", got, WANT)
+            t.errorf("got %q; want %q", got, WANT)
         }
     }
     {
@@ -944,20 +944,20 @@ export function test_numbers(mutable t: &testing::T) {
             let lit = s.token_text()
             if i == 0 {
                 if tok != test.tok {
-                    t.common.errorf("%q: got token %s; want %s", test.src, token_string(tok), token_string(test.tok))
+                    t.errorf("%q: got token %s; want %s", test.src, token_string(tok), token_string(test.tok))
                 }
                 if err != test.err {
-                    t.common.errorf("%q: got error %q; want %q", test.src, err, test.err)
+                    t.errorf("%q: got error %q; want %q", test.src, err, test.err)
                 }
             }
             if lit != want {
-                t.common.errorf("%q: got literal %q (%s); want %s", test.src, lit, token_string(tok), want)
+                t.errorf("%q: got literal %q (%s); want %s", test.src, lit, token_string(tok), want)
             }
         }
         {
             let tok = s.scan()
             if tok != EOF {
-                t.common.errorf("%q: got %s; want EOF", test.src, token_string(tok))
+                t.errorf("%q: got %s; want EOF", test.src, token_string(tok))
             }
         }
     }
@@ -974,7 +974,7 @@ export function test_issue30320(mutable t: &testing::T) {
     ] {
         let got = extract_ints(test.in, test.mode)
         if got != test.want {
-            t.common.errorf("%q: got %q; want %q", test.in, got, test.want)
+            t.errorf("%q: got %q; want %q", test.in, got, test.want)
         }
     }
 }
@@ -1017,6 +1017,6 @@ export function test_issue50909(mutable t: &testing::T) {
     const R = "hello world!"
     const N = 3
     if r != R or n != N {
-        t.common.errorf("got %q (n = %d); want %q (n = %d)", r, n, R, N)
+        t.errorf("got %q (n = %d); want %q (n = %d)", r, n, R, N)
     }
 }

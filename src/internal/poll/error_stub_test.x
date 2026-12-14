@@ -9,11 +9,14 @@ module poll_test
 import errors
 import os
 import runtime
+import unsafe as _
 
+//go:linkname bad_state_file internal/poll.badStateFile
 function bad_state_file() -> (&os::File, Error) {
     return (nil, errors::new("not supported on " + runtime::GOOS))
 }
 
+//go:linkname is_bad_state_file_error internal/poll.isBadStateFileError
 function is_bad_state_file_error(err: Error) -> (string, boolean) {
     return ("", false)
 }

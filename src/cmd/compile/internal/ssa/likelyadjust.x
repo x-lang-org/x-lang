@@ -6,6 +6,7 @@
 module ssa
 
 import fmt
+import unsafe as _
 
 struct Loop {
     header: &Block,
@@ -52,8 +53,9 @@ const BL_RET = 2
 
 const BL_EXIT = 3
 
-let bllikelies: [string; 4] = ["default", "call", "ret", "exit"]
+let bllikelies = ([string; 4]) { "default", "call", "ret", "exit" }
 
+//go:linkname describe_prediction_agrees cmd/compile/internal/ssa.describePredictionAgrees
 function describe_prediction_agrees(b: &Block, prediction: BranchPrediction) -> string {
     let mutable s = ""
     if prediction == b.likely {
@@ -64,6 +66,7 @@ function describe_prediction_agrees(b: &Block, prediction: BranchPrediction) -> 
     return s
 }
 
+//go:linkname describe_branch_prediction cmd/compile/internal/ssa.describeBranchPrediction
 function describe_branch_prediction(mutable f: &Func, b: &Block, likely: int8, negate: int8, prediction: BranchPrediction) {
     f.warnl(b.pos, "Branch prediction rule %s < %s%s", bllikelies[likely - BL_MIN], bllikelies[negate - BL_MIN], describe_prediction_agrees(b, prediction))
 }

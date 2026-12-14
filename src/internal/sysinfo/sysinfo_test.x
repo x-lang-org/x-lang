@@ -9,6 +9,6 @@ import internal.sysinfo as .
 import testing
 
 export function test_cpu_name(mutable t: &testing::T) {
-    t.common.logf("CPUName: %s", cpu_name())
-    t.common.logf("osCPUInfoName: %s", xos_cpu_info_name())
+    t.logf("CPUName: %s", cpu_name())
+    t.logf("osCPUInfoName: %s", xos_cpu_info_name())
 }

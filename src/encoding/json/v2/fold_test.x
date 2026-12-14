@@ -56,7 +56,7 @@ export function test_equal_fold(mutable t: &testing::T) {
     for tt in equal_fold_testdata {
         let got = equal_fold(tt.in1 as [byte], tt.in2 as [byte])
         if got != tt.want {
-            t.common.errorf("equalFold(%q, %q) = %v, want %v", tt.in1, tt.in2, got, tt.want)
+            t.errorf("equalFold(%q, %q) = %v, want %v", tt.in1, tt.in2, got, tt.want)
         }
     }
 }
@@ -67,7 +67,7 @@ function equal_fold(x: [byte], y: [byte]) -> boolean {
 
 export function test_fold_rune(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip()
+        t.skip()
     }
     let mutable fold_set: [character] = nil
     {
@@ -87,11 +87,11 @@ export function test_fold_rune(mutable t: &testing::T) {
                 within_set = within_set or rr0 == r
                 let rr = fold_rune(r)
                 if rr0 != rr {
-                    t.common.errorf("foldRune(%q) = %q, want %q", r, rr, rr0)
+                    t.errorf("foldRune(%q) = %q, want %q", r, rr, rr0)
                 }
             }
             if not within_set {
-                t.common.errorf("foldRune(%q) = %q not in fold set %q", fold_set[0], rr0, fold_set as string)
+                t.errorf("foldRune(%q) = %q not in fold set %q", fold_set[0], rr0, fold_set as string)
             }
             r += 1
         }
@@ -101,20 +101,20 @@ export function test_fold_rune(mutable t: &testing::T) {
 // test_benchmark_unmarshal_unknown unmarshals an unknown field into a struct with
 // varying number of fields. Since the unknown field does not directly match
 // any known field by name, it must fall back on case-insensitive matching.
-export function test_benchmark_unmarshal_unknown(mutable t: &testing::T) {
+export function test_benchmark_unmarshal_unknown(mutable t_1: &testing::T) {
     let in = "{\"NameUnknown\":null}" as [byte]
     for n in [1, 2, 5, 10, 20, 50, 100] {
-        let unmarshal = unmarshal
+        let unmarshal_1 = unmarshal
         let mutable fields: [reflect::StructField] = nil
         for i in 0..<n {
             fields = fields.appending(reflect::StructField { name: fmt::sprintf("Name%d", i), type: t<integer>(), tag: "json:\",case:ignore\"" })
         }
         let out = reflect::new(reflect::struct_of(fields)).interface()
-        t.run(fmt::sprintf("N%d", n), function(mutable t: &testing::T) {
+        t_1.run(fmt::sprintf("N%d", n), function(mutable t: &testing::T) {
             {
-                let err = unmarshal(in, out)
+                let err = unmarshal_1(in, out)
                 if err != nil {
-                    t.common.fatalf("Unmarshal error: %v", err)
+                    t.fatalf("Unmarshal error: %v", err)
                 }
             }
         })

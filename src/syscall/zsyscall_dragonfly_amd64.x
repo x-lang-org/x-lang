@@ -7,6 +7,7 @@ module syscall
 
 import unsafe
 
+//go:linkname getgroups_inner syscall.getgroups
 function getgroups_inner(ngid: integer, gid: &Gid_t) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -18,6 +19,7 @@ function getgroups_inner(ngid: integer, gid: &Gid_t) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname setgroups_inner syscall.setgroups
 function setgroups_inner(ngid: integer, gid: &Gid_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETGROUPS, ngid as uintptr, gid as unsafe::Pointer as uintptr, 0)
@@ -27,6 +29,7 @@ function setgroups_inner(ngid: integer, gid: &Gid_t) -> Error {
     return err
 }
 
+//go:linkname wait4_inner syscall.wait4
 function wait4_inner(pid: integer, wstatus: &C_int, options: integer, rusage: &Rusage) -> (integer, Error) {
     let mutable wpid: integer = 0
     let mutable err: Error = nil
@@ -38,6 +41,7 @@ function wait4_inner(pid: integer, wstatus: &C_int, options: integer, rusage: &R
     return (wpid, err)
 }
 
+//go:linkname accept_inner syscall.accept
 function accept_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -49,6 +53,7 @@ function accept_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (i
     return (fd, err)
 }
 
+//go:linkname bind_inner syscall.bind
 function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_BIND, s as uintptr, addr as uintptr, addrlen as uintptr)
@@ -58,6 +63,7 @@ function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Erro
     return err
 }
 
+//go:linkname connect_inner syscall.connect
 function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_CONNECT, s as uintptr, addr as uintptr, addrlen as uintptr)
@@ -67,6 +73,7 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
     return err
 }
 
+//go:linkname socket_inner syscall.socket
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -96,6 +103,7 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
+//go:linkname getpeername_inner syscall.getpeername
 function getpeername_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_GETPEERNAME, fd as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr)
@@ -105,6 +113,7 @@ function getpeername_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen)
     return err
 }
 
+//go:linkname getsockname_inner syscall.getsockname
 function getsockname_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_GETSOCKNAME, fd as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr)
@@ -114,6 +123,7 @@ function getsockname_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen)
     return err
 }
 
+//go:linkname shutdown syscall.Shutdown
 export function shutdown(s: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_SHUTDOWN, s as uintptr, how as uintptr, 0)
@@ -123,6 +133,7 @@ export function shutdown(s: integer, how: integer) -> Error {
     return err
 }
 
+//go:linkname socketpair_inner syscall.socketpair
 function socketpair_inner(domain: integer, typ: integer, proto: integer, fd: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall6(SYS_SOCKETPAIR, domain as uintptr, typ as uintptr, proto as uintptr, fd as unsafe::Pointer as uintptr, 0, 0)
@@ -132,6 +143,7 @@ function socketpair_inner(domain: integer, typ: integer, proto: integer, fd: &[i
     return err
 }
 
+//go:linkname recvfrom_inner syscall.recvfrom
 function recvfrom_inner(fd: integer, mutable p: [byte], flags: integer, from: &RawSockaddrAny, fromlen: &Socklen) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -149,6 +161,7 @@ function recvfrom_inner(fd: integer, mutable p: [byte], flags: integer, from: &R
     return (n, err)
 }
 
+//go:linkname sendto_inner syscall.sendto
 function sendto_inner(s: integer, mutable buf: [byte], flags: integer, to: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -164,6 +177,7 @@ function sendto_inner(s: integer, mutable buf: [byte], flags: integer, to: unsaf
     return err
 }
 
+//go:linkname recvmsg_inner syscall.recvmsg
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -175,6 +189,7 @@ function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
+//go:linkname sendmsg_inner syscall.sendmsg
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -186,6 +201,7 @@ function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
+//go:linkname kevent_inner syscall.kevent
 function kevent_inner(kq: integer, change: unsafe::Pointer, nchange: integer, event: unsafe::Pointer, nevent: integer, timeout: &Timespec) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -197,6 +213,7 @@ function kevent_inner(kq: integer, change: unsafe::Pointer, nchange: integer, ev
     return (n, err)
 }
 
+//go:linkname utimes_inner syscall.utimes
 function utimes_inner(path: string, timeval: &[Timeval; 2]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -211,6 +228,7 @@ function utimes_inner(path: string, timeval: &[Timeval; 2]) -> Error {
     return err
 }
 
+//go:linkname futimes_inner syscall.futimes
 function futimes_inner(fd: integer, timeval: &[Timeval; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FUTIMES, fd as uintptr, timeval as unsafe::Pointer as uintptr, 0)
@@ -231,6 +249,7 @@ function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname fcntl_ptr syscall.fcntlPtr
 function fcntl_ptr(fd: integer, cmd: integer, arg: unsafe::Pointer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -260,6 +279,7 @@ function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error {
     return err
 }
 
+//go:linkname pipe_inner syscall.pipe
 function pipe_inner() -> (integer, integer, Error) {
     let mutable r: integer = 0
     let mutable w: integer = 0
@@ -273,6 +293,7 @@ function pipe_inner() -> (integer, integer, Error) {
     return (r, w, err)
 }
 
+//go:linkname pipe2_inner syscall.pipe2
 function pipe2_inner(p: &[C_int; 2], flags: integer) -> (integer, integer, Error) {
     let mutable r: integer = 0
     let mutable w: integer = 0
@@ -320,6 +341,7 @@ function extpwrite(fd: integer, mutable p: [byte], flags: integer, offset: int64
     return (n, err)
 }
 
+//go:linkname access syscall.Access
 export function access(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -334,6 +356,7 @@ export function access(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname adjtime syscall.Adjtime
 export function adjtime(delta: &Timeval, olddelta: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_ADJTIME, delta as unsafe::Pointer as uintptr, olddelta as unsafe::Pointer as uintptr, 0)
@@ -343,6 +366,7 @@ export function adjtime(delta: &Timeval, olddelta: &Timeval) -> Error {
     return err
 }
 
+//go:linkname chdir syscall.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -357,6 +381,7 @@ export function chdir(path: string) -> Error {
     return err
 }
 
+//go:linkname chflags syscall.Chflags
 export function chflags(path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -371,6 +396,7 @@ export function chflags(path: string, flags: integer) -> Error {
     return err
 }
 
+//go:linkname chmod syscall.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -385,6 +411,7 @@ export function chmod(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname chown syscall.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -399,6 +426,7 @@ export function chown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname chroot syscall.Chroot
 export function chroot(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -413,6 +441,7 @@ export function chroot(path: string) -> Error {
     return err
 }
 
+//go:linkname close syscall.Close
 export function close(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_CLOSE, fd as uintptr, 0, 0)
@@ -422,6 +451,7 @@ export function close(fd: integer) -> Error {
     return err
 }
 
+//go:linkname dup syscall.Dup
 export function dup(fd: integer) -> (integer, Error) {
     let mutable nfd: integer = 0
     let mutable err: Error = nil
@@ -433,6 +463,7 @@ export function dup(fd: integer) -> (integer, Error) {
     return (nfd, err)
 }
 
+//go:linkname dup2 syscall.Dup2
 export function dup2(from: integer, to: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_DUP2, from as uintptr, to as uintptr, 0)
@@ -442,6 +473,7 @@ export function dup2(from: integer, to: integer) -> Error {
     return err
 }
 
+//go:linkname fchdir syscall.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FCHDIR, fd as uintptr, 0, 0)
@@ -451,6 +483,7 @@ export function fchdir(fd: integer) -> Error {
     return err
 }
 
+//go:linkname fchflags syscall.Fchflags
 export function fchflags(fd: integer, flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FCHFLAGS, fd as uintptr, flags as uintptr, 0)
@@ -460,6 +493,7 @@ export function fchflags(fd: integer, flags: integer) -> Error {
     return err
 }
 
+//go:linkname fchmod syscall.Fchmod
 export function fchmod(fd: integer, mode: uint32) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FCHMOD, fd as uintptr, mode as uintptr, 0)
@@ -469,6 +503,7 @@ export function fchmod(fd: integer, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname fchown syscall.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FCHOWN, fd as uintptr, uid as uintptr, gid as uintptr)
@@ -478,6 +513,7 @@ export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname flock syscall.Flock
 export function flock(fd: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FLOCK, fd as uintptr, how as uintptr, 0)
@@ -487,6 +523,7 @@ export function flock(fd: integer, how: integer) -> Error {
     return err
 }
 
+//go:linkname fpathconf syscall.Fpathconf
 export function fpathconf(fd: integer, name: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -498,6 +535,7 @@ export function fpathconf(fd: integer, name: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname fstat syscall.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FSTAT, fd as uintptr, stat as unsafe::Pointer as uintptr, 0)
@@ -507,6 +545,7 @@ export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname fstatfs syscall.Fstatfs
 export function fstatfs(fd: integer, stat: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FSTATFS, fd as uintptr, stat as unsafe::Pointer as uintptr, 0)
@@ -516,6 +555,7 @@ export function fstatfs(fd: integer, stat: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname fsync syscall.Fsync
 export function fsync(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FSYNC, fd as uintptr, 0, 0)
@@ -525,6 +565,7 @@ export function fsync(fd: integer) -> Error {
     return err
 }
 
+//go:linkname ftruncate syscall.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_FTRUNCATE, fd as uintptr, 0, length as uintptr)
@@ -534,6 +575,7 @@ export function ftruncate(fd: integer, length: int64) -> Error {
     return err
 }
 
+//go:linkname getdirentries syscall.Getdirentries
 export function getdirentries(fd: integer, mutable buf: [byte], basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -551,6 +593,7 @@ export function getdirentries(fd: integer, mutable buf: [byte], basep: &uintptr)
     return (n, err)
 }
 
+//go:linkname getdtablesize syscall.Getdtablesize
 export function getdtablesize() -> integer {
     let mutable size: integer = 0
     let (r0, _, _) = syscall(SYS_GETDTABLESIZE, 0, 0, 0)
@@ -558,6 +601,7 @@ export function getdtablesize() -> integer {
     return size
 }
 
+//go:linkname getegid syscall.Getegid
 export function getegid() -> integer {
     let mutable egid: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETEGID, 0, 0, 0)
@@ -565,6 +609,7 @@ export function getegid() -> integer {
     return egid
 }
 
+//go:linkname geteuid syscall.Geteuid
 export function geteuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETEUID, 0, 0, 0)
@@ -572,6 +617,7 @@ export function geteuid() -> integer {
     return uid
 }
 
+//go:linkname getgid syscall.Getgid
 export function getgid() -> integer {
     let mutable gid: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETGID, 0, 0, 0)
@@ -579,6 +625,7 @@ export function getgid() -> integer {
     return gid
 }
 
+//go:linkname getpgid syscall.Getpgid
 export function getpgid(pid: integer) -> (integer, Error) {
     let mutable pgid: integer = 0
     let mutable err: Error = nil
@@ -590,6 +637,7 @@ export function getpgid(pid: integer) -> (integer, Error) {
     return (pgid, err)
 }
 
+//go:linkname getpgrp syscall.Getpgrp
 export function getpgrp() -> integer {
     let mutable pgrp: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETPGRP, 0, 0, 0)
@@ -597,6 +645,7 @@ export function getpgrp() -> integer {
     return pgrp
 }
 
+//go:linkname getpid syscall.Getpid
 export function getpid() -> integer {
     let mutable pid: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETPID, 0, 0, 0)
@@ -604,6 +653,7 @@ export function getpid() -> integer {
     return pid
 }
 
+//go:linkname getppid syscall.Getppid
 export function getppid() -> integer {
     let mutable ppid: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETPPID, 0, 0, 0)
@@ -611,6 +661,7 @@ export function getppid() -> integer {
     return ppid
 }
 
+//go:linkname getpriority syscall.Getpriority
 export function getpriority(which: integer, who: integer) -> (integer, Error) {
     let mutable prio: integer = 0
     let mutable err: Error = nil
@@ -622,6 +673,7 @@ export function getpriority(which: integer, who: integer) -> (integer, Error) {
     return (prio, err)
 }
 
+//go:linkname getrlimit syscall.Getrlimit
 export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_GETRLIMIT, which as uintptr, lim as unsafe::Pointer as uintptr, 0)
@@ -631,6 +683,7 @@ export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     return err
 }
 
+//go:linkname getrusage syscall.Getrusage
 export function getrusage(who: integer, rusage: &Rusage) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_GETRUSAGE, who as uintptr, rusage as unsafe::Pointer as uintptr, 0)
@@ -640,6 +693,7 @@ export function getrusage(who: integer, rusage: &Rusage) -> Error {
     return err
 }
 
+//go:linkname getsid syscall.Getsid
 export function getsid(pid: integer) -> (integer, Error) {
     let mutable sid: integer = 0
     let mutable err: Error = nil
@@ -651,6 +705,7 @@ export function getsid(pid: integer) -> (integer, Error) {
     return (sid, err)
 }
 
+//go:linkname gettimeofday syscall.Gettimeofday
 export function gettimeofday(tv: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_GETTIMEOFDAY, tv as unsafe::Pointer as uintptr, 0, 0)
@@ -660,6 +715,7 @@ export function gettimeofday(tv: &Timeval) -> Error {
     return err
 }
 
+//go:linkname getuid syscall.Getuid
 export function getuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = raw_syscall(SYS_GETUID, 0, 0, 0)
@@ -667,6 +723,7 @@ export function getuid() -> integer {
     return uid
 }
 
+//go:linkname issetugid syscall.Issetugid
 export function issetugid() -> boolean {
     let mutable tainted: boolean = false
     let (r0, _, _) = syscall(SYS_ISSETUGID, 0, 0, 0)
@@ -674,6 +731,7 @@ export function issetugid() -> boolean {
     return tainted
 }
 
+//go:linkname kill syscall.Kill
 export function kill(pid: integer, signum: Signal) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_KILL, pid as uintptr, signum as uintptr, 0)
@@ -683,6 +741,7 @@ export function kill(pid: integer, signum: Signal) -> Error {
     return err
 }
 
+//go:linkname kqueue syscall.Kqueue
 export function kqueue() -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -694,6 +753,7 @@ export function kqueue() -> (integer, Error) {
     return (fd, err)
 }
 
+//go:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -708,6 +768,7 @@ export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname link syscall.Link
 export function link(path: string, link: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -727,6 +788,7 @@ export function link(path: string, link: string) -> Error {
     return err
 }
 
+//go:linkname listen syscall.Listen
 export function listen(s: integer, backlog: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_LISTEN, s as uintptr, backlog as uintptr, 0)
@@ -736,6 +798,7 @@ export function listen(s: integer, backlog: integer) -> Error {
     return err
 }
 
+//go:linkname lstat syscall.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -750,6 +813,7 @@ export function lstat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname mkdir syscall.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -764,6 +828,7 @@ export function mkdir(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname mkfifo syscall.Mkfifo
 export function mkfifo(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -778,6 +843,7 @@ export function mkfifo(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname mknod syscall.Mknod
 export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -792,6 +858,7 @@ export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     return err
 }
 
+//go:linkname nanosleep syscall.Nanosleep
 export function nanosleep(time: &Timespec, leftover: &Timespec) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_NANOSLEEP, time as unsafe::Pointer as uintptr, leftover as unsafe::Pointer as uintptr, 0)
@@ -801,6 +868,7 @@ export function nanosleep(time: &Timespec, leftover: &Timespec) -> Error {
     return err
 }
 
+//go:linkname open syscall.Open
 export function open(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -817,6 +885,7 @@ export function open(path: string, mode: integer, perm: uint32) -> (integer, Err
     return (fd, err)
 }
 
+//go:linkname pathconf syscall.Pathconf
 export function pathconf(path: string, name: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -833,6 +902,7 @@ export function pathconf(path: string, name: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname read_inner syscall.read
 function read_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -850,6 +920,7 @@ function read_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname readlink syscall.Readlink
 export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -872,6 +943,7 @@ export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) 
     return (n, err)
 }
 
+//go:linkname rename syscall.Rename
 export function rename(from: string, to: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -891,6 +963,7 @@ export function rename(from: string, to: string) -> Error {
     return err
 }
 
+//go:linkname revoke syscall.Revoke
 export function revoke(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -905,6 +978,7 @@ export function revoke(path: string) -> Error {
     return err
 }
 
+//go:linkname rmdir syscall.Rmdir
 export function rmdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -919,6 +993,7 @@ export function rmdir(path: string) -> Error {
     return err
 }
 
+//go:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
@@ -930,6 +1005,7 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (newoffset, err)
 }
 
+//go:linkname select syscall.Select
 export function select(n: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall6(SYS_SELECT, n as uintptr, r as unsafe::Pointer as uintptr, w as unsafe::Pointer as uintptr, e as unsafe::Pointer as uintptr, timeout as unsafe::Pointer as uintptr, 0)
@@ -939,6 +1015,7 @@ export function select(n: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Ti
     return err
 }
 
+//go:linkname setegid syscall.Setegid
 export function setegid(egid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETEGID, egid as uintptr, 0, 0)
@@ -948,6 +1025,7 @@ export function setegid(egid: integer) -> Error {
     return err
 }
 
+//go:linkname seteuid syscall.Seteuid
 export function seteuid(euid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETEUID, euid as uintptr, 0, 0)
@@ -957,6 +1035,7 @@ export function seteuid(euid: integer) -> Error {
     return err
 }
 
+//go:linkname setgid syscall.Setgid
 export function setgid(gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETGID, gid as uintptr, 0, 0)
@@ -966,6 +1045,7 @@ export function setgid(gid: integer) -> Error {
     return err
 }
 
+//go:linkname setlogin syscall.Setlogin
 export function setlogin(name: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -980,6 +1060,7 @@ export function setlogin(name: string) -> Error {
     return err
 }
 
+//go:linkname setpgid syscall.Setpgid
 export function setpgid(pid: integer, pgid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETPGID, pid as uintptr, pgid as uintptr, 0)
@@ -989,6 +1070,7 @@ export function setpgid(pid: integer, pgid: integer) -> Error {
     return err
 }
 
+//go:linkname setpriority syscall.Setpriority
 export function setpriority(which: integer, who: integer, prio: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_SETPRIORITY, which as uintptr, who as uintptr, prio as uintptr)
@@ -998,6 +1080,7 @@ export function setpriority(which: integer, who: integer, prio: integer) -> Erro
     return err
 }
 
+//go:linkname setregid syscall.Setregid
 export function setregid(rgid: integer, egid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETREGID, rgid as uintptr, egid as uintptr, 0)
@@ -1007,6 +1090,7 @@ export function setregid(rgid: integer, egid: integer) -> Error {
     return err
 }
 
+//go:linkname setreuid syscall.Setreuid
 export function setreuid(ruid: integer, euid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETREUID, ruid as uintptr, euid as uintptr, 0)
@@ -1016,6 +1100,7 @@ export function setreuid(ruid: integer, euid: integer) -> Error {
     return err
 }
 
+//go:linkname setrlimit_inner syscall.setrlimit
 function setrlimit_inner(which: integer, lim: &Rlimit) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETRLIMIT, which as uintptr, lim as unsafe::Pointer as uintptr, 0)
@@ -1025,6 +1110,7 @@ function setrlimit_inner(which: integer, lim: &Rlimit) -> Error {
     return err
 }
 
+//go:linkname setsid syscall.Setsid
 export function setsid() -> (integer, Error) {
     let mutable pid: integer = 0
     let mutable err: Error = nil
@@ -1036,6 +1122,7 @@ export function setsid() -> (integer, Error) {
     return (pid, err)
 }
 
+//go:linkname settimeofday syscall.Settimeofday
 export function settimeofday(tp: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETTIMEOFDAY, tp as unsafe::Pointer as uintptr, 0, 0)
@@ -1045,6 +1132,7 @@ export function settimeofday(tp: &Timeval) -> Error {
     return err
 }
 
+//go:linkname setuid syscall.Setuid
 export function setuid(uid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_syscall(SYS_SETUID, uid as uintptr, 0, 0)
@@ -1054,6 +1142,7 @@ export function setuid(uid: integer) -> Error {
     return err
 }
 
+//go:linkname stat syscall.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1068,6 +1157,7 @@ export function stat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname statfs syscall.Statfs
 export function statfs(path: string, stat: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1082,6 +1172,7 @@ export function statfs(path: string, stat: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname symlink syscall.Symlink
 export function symlink(path: string, link: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1101,6 +1192,7 @@ export function symlink(path: string, link: string) -> Error {
     return err
 }
 
+//go:linkname sync syscall.Sync
 export function sync() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_SYNC, 0, 0, 0)
@@ -1110,6 +1202,7 @@ export function sync() -> Error {
     return err
 }
 
+//go:linkname truncate syscall.Truncate
 export function truncate(path: string, length: int64) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1124,6 +1217,7 @@ export function truncate(path: string, length: int64) -> Error {
     return err
 }
 
+//go:linkname umask syscall.Umask
 export function umask(newmask: integer) -> integer {
     let mutable oldmask: integer = 0
     let (r0, _, _) = syscall(SYS_UMASK, newmask as uintptr, 0, 0)
@@ -1131,6 +1225,7 @@ export function umask(newmask: integer) -> integer {
     return oldmask
 }
 
+//go:linkname undelete syscall.Undelete
 export function undelete(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1145,6 +1240,7 @@ export function undelete(path: string) -> Error {
     return err
 }
 
+//go:linkname unlink syscall.Unlink
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1159,6 +1255,7 @@ export function unlink(path: string) -> Error {
     return err
 }
 
+//go:linkname unmount syscall.Unmount
 export function unmount(path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1173,6 +1270,7 @@ export function unmount(path: string, flags: integer) -> Error {
     return err
 }
 
+//go:linkname write_inner syscall.write
 function write_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1201,6 +1299,7 @@ function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flag: integer
     return (ret, err)
 }
 
+//go:linkname munmap_inner syscall.munmap
 function munmap_inner(addr: uintptr, length: uintptr) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall(SYS_MUNMAP, addr as uintptr, length as uintptr, 0)
@@ -1221,6 +1320,7 @@ function readlen(fd: integer, buf: &byte, nbuf: integer) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname accept4_inner syscall.accept4
 function accept4_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable nfd: integer = 0
     let mutable err: Error = nil

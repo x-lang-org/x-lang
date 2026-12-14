@@ -11,6 +11,7 @@ import runtime
 import testing
 import unsafe
 
+//go:linkname run_parallel internal/runtime/atomic.runParallel
 function run_parallel(n: integer, iter: integer, f: () -> unit) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(n as integer))
     let done = Channel<boolean>::new()
@@ -39,6 +40,7 @@ function run_parallel(n: integer, iter: integer, f: () -> unit) {
     }
 }
 
+//go:linkname test_xadduintptr internal/runtime/atomic.TestXadduintptr
 export function test_xadduintptr(mutable t: &testing::T) {
     let mutable n = 20
     let mutable iter = 100000
@@ -54,7 +56,7 @@ export function test_xadduintptr(mutable t: &testing::T) {
     {
         let want = ((n * iter) as uintptr) * inc
         if want != total {
-            t.common.fatalf("xadduintpr error, want %d, got %d", want, total)
+            t.fatalf("xadduintpr error, want %d, got %d", want, total)
         }
     }
     total = 0
@@ -63,36 +65,38 @@ export function test_xadduintptr(mutable t: &testing::T) {
         atomic::xadduintptr(&total, (-(inc as int64)) as uintptr)
     })
     if total != 0 {
-        t.common.fatalf("xadduintpr total error, want %d, got %d", 0, total)
+        t.fatalf("xadduintpr total error, want %d, got %d", 0, total)
     }
 }
 
+//go:linkname test_xadduintptr_on_uint64 internal/runtime/atomic.TestXadduintptrOnUint64
 // Tests that xadduintptr correctly updates 64-bit values. The place where
 // we actually do so is mstats.go, functions mSysStat{Inc,Dec}.
 export function test_xadduintptr_on_uint64(mutable t: &testing::T) {
     if goarch::BIG_ENDIAN {
-        t.common.skip("skip xadduintptr on big endian architecture")
+        t.skip("skip xadduintptr on big endian architecture")
     }
     const INC = 100
     let mutable val = 0 as uint64
     atomic::xadduintptr((&val) as unsafe::Pointer as &uintptr, INC)
     if INC != val {
-        t.common.fatalf("xadduintptr should increase lower-order bits, want %d, got %d", INC, val)
+        t.fatalf("xadduintptr should increase lower-order bits, want %d, got %d", INC, val)
     }
 }
 
+//go:linkname should_panic internal/runtime/atomic.shouldPanic
 function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     defer function() {
         runtime::gc()
         let err = recover()
         let want = "unaligned 64-bit atomic operation"
         if err == nil {
-            t.common.errorf("%s did not panic", name)
+            t.errorf("%s did not panic", name)
         } else {
             {
                 let (s, _) = try_as<string>(err)
                 if s != want {
-                    t.common.errorf("%s: wanted panic %q, got %q", name, want, err)
+                    t.errorf("%s: wanted panic %q, got %q", name, want, err)
                 }
             }
         }
@@ -100,10 +104,11 @@ function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     f()
 }
 
+//go:linkname test_unaligned64 internal/runtime/atomic.TestUnaligned64
 // Variant of sync/atomic's TestUnaligned64:
 export function test_unaligned64(mutable t: &testing::T) {
     if unsafe::sizeof(0 as integer) != 4 {
-        t.common.skip("test only runs on 32-bit systems")
+        t.skip("test only runs on 32-bit systems")
     }
     let mutable x = ([uint32])::with_length(4)
     let u = (((&x[0]) as unsafe::Pointer as uintptr) | 4) as unsafe::Pointer
@@ -129,6 +134,7 @@ export function test_unaligned64(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_and8 internal/runtime/atomic.TestAnd8
 export function test_and8(mutable t: &testing::T) {
     let mutable x = 0xff as uint8
     {
@@ -138,7 +144,7 @@ export function test_and8(mutable t: &testing::T) {
             {
                 let r = (0xff as uint8) << (i + 1)
                 if x != r {
-                    t.common.fatalf("clearing bit %#x: want %#x, got %#x", (1 << i) as uint8, r, x)
+                    t.fatalf("clearing bit %#x: want %#x, got %#x", (1 << i) as uint8, r, x)
                 }
             }
             i += 1
@@ -171,11 +177,12 @@ export function test_and8(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v != 0 {
-            t.common.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint8, v)
+            t.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint8, v)
         }
     }
 }
 
+//go:linkname test_and internal/runtime/atomic.TestAnd
 export function test_and(mutable t: &testing::T) {
     let mutable x = 0xffffffff as uint32
     {
@@ -185,7 +192,7 @@ export function test_and(mutable t: &testing::T) {
             {
                 let r = (0xffffffff as uint32) << (i + 1)
                 if x != r {
-                    t.common.fatalf("clearing bit %#x: want %#x, got %#x", (1 << i) as uint32, r, x)
+                    t.fatalf("clearing bit %#x: want %#x, got %#x", (1 << i) as uint32, r, x)
                 }
             }
             i += 1
@@ -218,11 +225,12 @@ export function test_and(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v != 0 {
-            t.common.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint32, v)
+            t.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint32, v)
         }
     }
 }
 
+//go:linkname test_or8 internal/runtime/atomic.TestOr8
 export function test_or8(mutable t: &testing::T) {
     let mutable x = 0 as uint8
     {
@@ -232,7 +240,7 @@ export function test_or8(mutable t: &testing::T) {
             {
                 let r = ((1 as uint8) << (i + 1)) - 1
                 if x != r {
-                    t.common.fatalf("setting bit %#x: want %#x, got %#x", (1 as uint8) << i, r, x)
+                    t.fatalf("setting bit %#x: want %#x, got %#x", (1 as uint8) << i, r, x)
                 }
             }
             i += 1
@@ -262,11 +270,12 @@ export function test_or8(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v != 0xff {
-            t.common.fatalf("a[%v] not fully set: want %#x, got %#x", i, 0xff as uint8, v)
+            t.fatalf("a[%v] not fully set: want %#x, got %#x", i, 0xff as uint8, v)
         }
     }
 }
 
+//go:linkname test_or internal/runtime/atomic.TestOr
 export function test_or(mutable t: &testing::T) {
     let mutable x = 0 as uint32
     {
@@ -276,7 +285,7 @@ export function test_or(mutable t: &testing::T) {
             {
                 let r = ((1 as uint32) << (i + 1)) - 1
                 if x != r {
-                    t.common.fatalf("setting bit %#x: want %#x, got %#x", (1 as uint32) << i, r, x)
+                    t.fatalf("setting bit %#x: want %#x, got %#x", (1 as uint32) << i, r, x)
                 }
             }
             i += 1
@@ -306,11 +315,12 @@ export function test_or(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v != 0xffffffff {
-            t.common.fatalf("a[%v] not fully set: want %#x, got %#x", i, 0xffffffff as uint32, v)
+            t.fatalf("a[%v] not fully set: want %#x, got %#x", i, 0xffffffff as uint32, v)
         }
     }
 }
 
+//go:linkname test_bitwise_contended8 internal/runtime/atomic.TestBitwiseContended8
 export function test_bitwise_contended8(mutable t: &testing::T) {
     let mutable a = ([uint8])::with_length(16)
     let mutable n_1 = 1 << 16
@@ -329,11 +339,11 @@ export function test_bitwise_contended8(mutable t: &testing::T) {
                         for i in 0..<a.length() {
                             atomic::or8(&a[i], m)
                             if atomic::load8(&a[i]) & m != m {
-                                t.common.errorf("a[%v] bit %#x not set", i, m)
+                                t.errorf("a[%v] bit %#x not set", i, m)
                             }
                             atomic::and8(&a[i], ~m)
                             if atomic::load8(&a[i]) & m != 0 {
-                                t.common.errorf("a[%v] bit %#x not clear", i, m)
+                                t.errorf("a[%v] bit %#x not clear", i, m)
                             }
                         }
                         n += 1
@@ -353,11 +363,12 @@ export function test_bitwise_contended8(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v != 0 {
-            t.common.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint8, v)
+            t.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint8, v)
         }
     }
 }
 
+//go:linkname test_bitwise_contended internal/runtime/atomic.TestBitwiseContended
 export function test_bitwise_contended(mutable t: &testing::T) {
     let mutable a = ([uint32])::with_length(16)
     let mutable n_1 = 1 << 16
@@ -376,11 +387,11 @@ export function test_bitwise_contended(mutable t: &testing::T) {
                         for i in 0..<a.length() {
                             atomic::or_else(&a[i], m)
                             if atomic::load(&a[i]) & m != m {
-                                t.common.errorf("a[%v] bit %#x not set", i, m)
+                                t.errorf("a[%v] bit %#x not set", i, m)
                             }
                             atomic::and_also(&a[i], ~m)
                             if atomic::load(&a[i]) & m != 0 {
-                                t.common.errorf("a[%v] bit %#x not clear", i, m)
+                                t.errorf("a[%v] bit %#x not clear", i, m)
                             }
                         }
                         n += 1
@@ -400,11 +411,12 @@ export function test_bitwise_contended(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v != 0 {
-            t.common.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint32, v)
+            t.fatalf("a[%v] not cleared: want %#x, got %#x", i, 0 as uint32, v)
         }
     }
 }
 
+//go:linkname test_cas_rel internal/runtime/atomic.TestCasRel
 export function test_cas_rel(mutable t: &testing::T) {
     const MAGIC = 0x5a5aa5a5
     let mutable x = struct { before: uint32, i: uint32, after: uint32, o: uint32, n: uint32 } {}
@@ -417,25 +429,26 @@ export function test_cas_rel(mutable t: &testing::T) {
             x.o = (1 << j) + 0
             x.n = (1 << j) + 1
             if not atomic::cas_rel(&x.i, x.o, x.n) {
-                t.common.fatalf("should have swapped %#x %#x", x.o, x.n)
+                t.fatalf("should have swapped %#x %#x", x.o, x.n)
             }
             if x.i != x.n {
-                t.common.fatalf("wrong x.i after swap: x.i=%#x x.n=%#x", x.i, x.n)
+                t.fatalf("wrong x.i after swap: x.i=%#x x.n=%#x", x.i, x.n)
             }
             if x.before != MAGIC or x.after != MAGIC {
-                t.common.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC, MAGIC)
+                t.fatalf("wrong magic: %#x _ %#x != %#x _ %#x", x.before, x.after, MAGIC, MAGIC)
             }
             j += 1
         }
     }
 }
 
+//go:linkname test_storep_no_wb internal/runtime/atomic.TestStorepNoWB
 export function test_storep_no_wb(mutable t: &testing::T) {
     let mutable p: [&integer; 2] = ([&integer; 2])::zero()
     for i in 0..<p.length() {
         atomic::storep_no_wb((&p[i]) as unsafe::Pointer, (&integer::zero()) as unsafe::Pointer)
     }
     if p[0] == p[1] {
-        t.common.error("Bad escape analysis of StorepNoWB")
+        t.error("Bad escape analysis of StorepNoWB")
     }
 }

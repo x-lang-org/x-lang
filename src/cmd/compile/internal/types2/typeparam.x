@@ -10,7 +10,7 @@ import sync.atomic
 // Note: This is a uint32 rather than a uint64 because the
 // respective 64 bit atomic instructions are not available
 // on all platforms.
-let mutable last_id = atomic::Uint32 {}
+let mutable last_id: atomic::Uint32
 
 // next_id returns a value increasing monotonically by 1 with
 // each call, starting with 1. It may be called concurrently.

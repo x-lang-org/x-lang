@@ -45,32 +45,35 @@ function dump_block(b: md::Block, depth: integer) {
 
 function dump_inlines(ins: [md::Inline], depth: integer) {
     for in in ins {
-        when in is {
-            &md::Plain as in => {
-                dprintf(depth, "Plain(%q)\n", in.text)
-            }
-            &md::Code as in => {
-                dprintf(depth, "Code(%q)\n", in.text)
-            }
-            &md::Link as in => {
-                dprintf(depth, "Link:\n")
-                dump_inlines(in.inner, depth + 1)
-                dprintf(depth + 1, "URL: %q\n", in.url)
-            }
-            &md::Strong as in => {
-                dprintf(depth, "Strong(%q):\n", in.marker)
-                dump_inlines(in.inner, depth + 1)
-            }
-            &md::Emph as in => {
-                dprintf(depth, "Emph(%q):\n", in.marker)
-                dump_inlines(in.inner, depth + 1)
-            }
-            &md::Del as in => {
-                dprintf(depth, "Del(%q):\n", in.marker)
-                dump_inlines(in.inner, depth + 1)
-            }
-            _ => {
-                fmt::printf("%*s%#v\n", depth * 4, "", in)
+        {
+            let in = in
+            when in is {
+                &md::Plain as in => {
+                    dprintf(depth, "Plain(%q)\n", in.text)
+                }
+                &md::Code as in => {
+                    dprintf(depth, "Code(%q)\n", in.text)
+                }
+                &md::Link as in => {
+                    dprintf(depth, "Link:\n")
+                    dump_inlines(in.inner, depth + 1)
+                    dprintf(depth + 1, "URL: %q\n", in.url)
+                }
+                &md::Strong as in => {
+                    dprintf(depth, "Strong(%q):\n", in.marker)
+                    dump_inlines(in.inner, depth + 1)
+                }
+                &md::Emph as in => {
+                    dprintf(depth, "Emph(%q):\n", in.marker)
+                    dump_inlines(in.inner, depth + 1)
+                }
+                &md::Del as in => {
+                    dprintf(depth, "Del(%q):\n", in.marker)
+                    dump_inlines(in.inner, depth + 1)
+                }
+                _ => {
+                    fmt::printf("%*s%#v\n", depth * 4, "", in)
+                }
             }
         }
     }

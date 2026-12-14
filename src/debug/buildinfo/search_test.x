@@ -69,14 +69,14 @@ export function test_search_magic(mutable t: &testing::T) {
             let (addr, err) = search_magic(x, data_addr, data_size)
             if tc.want_err == nil {
                 if err != nil {
-                    t.common.errorf("searchMagic got err %v want nil", err)
+                    t.errorf("searchMagic got err %v want nil", err)
                 }
                 if addr != tc.want {
-                    t.common.errorf("searchMagic got addr %d want %d", addr, tc.want)
+                    t.errorf("searchMagic got addr %d want %d", addr, tc.want)
                 }
             } else {
                 if err != tc.want_err {
-                    t.common.errorf("searchMagic got err %v want %v", err, tc.want_err)
+                    t.errorf("searchMagic got err %v want %v", err, tc.want_err)
                 }
             }
         })

@@ -10,6 +10,6 @@ import testing
 export function test_nop(mutable t: &testing::T) {
     let i = no_cgo()
     if i != 42 {
-        t.common.errorf("got %d, want %d", i, 42)
+        t.errorf("got %d, want %d", i, 42)
     }
 }

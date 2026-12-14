@@ -6,8 +6,11 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_riscv64.go
 module cpu
 
+import unsafe as _
+
 const CACHE_LINE_SIZE = 64
 
+//go:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "fastmisaligned", feature: &riscv64.has_fast_misaligned },

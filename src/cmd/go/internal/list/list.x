@@ -52,9 +52,9 @@ let mutable list_fmt = cmd_list.flag.string("f", "", "")
 
 let list_find = cmd_list.flag.bool("find", false, "")
 
-let mutable list_json: boolean = false
+let mutable list_json: boolean
 
-let mutable list_json_fields: JsonFlag = nil
+let mutable list_json_fields: JsonFlag
 
 let list_m = cmd_list.flag.bool("m", false, "")
 
@@ -277,11 +277,11 @@ function run_list(ctx: context::Context, cmd: &base::Command, args: [string]) {
         if not (*list_e) {
             for m in mods {
                 if m.error != nil {
-                    base::error(errors::new(m.error.err))
+                    base::error_val(errors::new(m.error.err))
                 }
             }
             if err != nil {
-                base::error(err)
+                base::error_val(err)
             }
             base::exit_if_errors()
         }
@@ -515,7 +515,7 @@ function run_list(ctx: context::Context, cmd: &base::Command, args: [string]) {
             }
             let (rmods, err) = modload::list_modules(module_loader, ctx, args, mode, *list_reuse)
             if err != nil and not (*list_e) {
-                base::error(err)
+                base::error_val(err)
             }
             for (i, arg) in args {
                 let rmod = rmods[i]

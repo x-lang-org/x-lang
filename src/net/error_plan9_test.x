@@ -9,7 +9,7 @@ import syscall
 
 let err_op_not_supported = syscall::eplan9
 
-let mutable aborted_conn_request_errors: [Error] = nil
+let mutable aborted_conn_request_errors: [Error]
 
 function is_platform_error(err: Error) -> boolean {
     let (_, ok) = try_as<syscall::ErrorString>(err)

@@ -6,7 +6,9 @@
 module runtime
 
 import internal.abi
+import unsafe as _
 
+//go:linkname cgo_sigtramp runtime.cgoSigtramp
 extern function cgo_sigtramp()
 
 //go:nosplit

@@ -11,17 +11,18 @@ import syscall
 import testing
 import unsafe
 
+//go:linkname test_non_go_memory runtime/race.TestNonGoMemory
 // Test that race detector does not crash when accessing non-Go allocated memory (issue 9136).
 export function test_non_go_memory(mutable t: &testing::T) {
     let (mutable data, err) = syscall::mmap(-1, 0, 4096, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_ANON | syscall::MAP_PRIVATE)
     if err != nil {
-        t.common.fatalf("failed to mmap memory: %v", err)
+        t.fatalf("failed to mmap memory: %v", err)
     }
     defer syscall::munmap(data)
     let mutable p = (&data[0]) as unsafe::Pointer as &uint32
     atomic::add_uint32(p, 1)
     *p += 1
     if *p != 2 {
-        t.common.fatalf("data[0] = %v, expect 2", *p)
+        t.fatalf("data[0] = %v, expect 2", *p)
     }
 }

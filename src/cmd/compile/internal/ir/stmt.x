@@ -117,7 +117,7 @@ function (&Decl).is_stmt() {
 // necessary. Maybe instead we will introduce ExprStmt at
 // some point.)
 export interface Stmt extends Node {
-    function is_stmt()
+    private function is_stmt()
     function ptr_init() -> &Nodes
 }
 

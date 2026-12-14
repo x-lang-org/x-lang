@@ -9,13 +9,16 @@ module poly1305
 
 import encoding.binary
 import math.bits
+import unsafe as _
 
-function sum_generic(out: &[byte; 16], msg: [byte], key: &[byte; 32]) {
+//go:linkname sum_generic golang.org/x/crypto/internal/poly1305.sumGeneric
+function sum_generic(out: &[byte; TAG_SIZE], msg: [byte], key: &[byte; 32]) {
     let mutable h = new_mac_generic(key)
     h.write(msg)
     h.sum(out)
 }
 
+//go:linkname new_mac_generic golang.org/x/crypto/internal/poly1305.newMACGeneric
 function new_mac_generic(key: &[byte; 32]) -> MacGeneric {
     let mutable m = MacGeneric {}
     initialize(key, &m.mac_state)
@@ -32,7 +35,7 @@ struct MacState {
 
 struct MacGeneric {
     mac_state: MacState,
-    buffer: [byte; 16],
+    buffer: [byte; TAG_SIZE],
     offset: integer,
 }
 
@@ -66,7 +69,7 @@ export function (mutable h: &MacGeneric).write(mutable p: [byte]) -> (integer, E
 // MacGeneric.sum flushes the last incomplete chunk from the buffer, if any, and generates
 // the MAC output. It does not modify its state, in order to allow for multiple
 // calls to Sum, even if no Write is allowed after Sum.
-export function (h: &MacGeneric).sum(out: &[byte; 16]) {
+export function (h: &MacGeneric).sum(out: &[byte; TAG_SIZE]) {
     let mutable state = h.mac_state
     if h.offset > 0 {
         update_generic(&state, h.buffer[..<h.offset])
@@ -108,12 +111,14 @@ function add128(a: Uint128, b: Uint128) -> Uint128 {
     return Uint128 { lo: lo, hi: hi }
 }
 
+//go:linkname shift_right_by2 golang.org/x/crypto/internal/poly1305.shiftRightBy2
 function shift_right_by2(mutable a: Uint128) -> Uint128 {
     a.lo = (a.lo >> 2) | ((a.hi & 3) << 62)
     a.hi = a.hi >> 2
     return a
 }
 
+//go:linkname update_generic golang.org/x/crypto/internal/poly1305.updateGeneric
 // update_generic absorbs msg into the state.h accumulator. For each chunk m of
 // 128 bits of message, it computes
 // h₊ = (h + m) * r  mod  2¹³⁰ - 5
@@ -133,7 +138,7 @@ function update_generic(mutable state: &MacState, mutable msg: [byte]) {
             h2 += c + 1
             msg = msg[TAG_SIZE..]
         } else {
-            let mutable buf: [byte; 16] = ([byte; 16])::zero()
+            let mutable buf: [byte; TAG_SIZE] = ([byte; 16])::zero()
             buf[..].copy_from(msg)
             buf[msg.length()] = 1
             (h0, c) = bits::add64(h0, binary::little_endian.uint64(buf[0..<8]), 0)
@@ -193,7 +198,7 @@ const P2 = 0x0000000000000003
 
 // finalize completes the modular reduction of h and computes
 // out = h + s  mod  2¹²⁸
-function finalize(out: &[byte; 16], h: &[uint64; 3], s: &[uint64; 2]) {
+function finalize(out: &[byte; TAG_SIZE], h: &[uint64; 3], s: &[uint64; 2]) {
     let mutable h0 = h[0]
     let mutable h1 = h[1]
     let h2 = h[2]

@@ -199,7 +199,7 @@ function plan9_arg(inst: &Inst, arg_index: integer, pc: uint64, arg: Arg, symnam
             if inst.op == ISEL {
                 return fmt::sprintf("$%d", arg - COND0_LT)
             }
-            let bit = ["LT", "GT", "EQ", "SO"][(arg - COND0_LT) % 4]
+            let bit = ([string; 4]) { "LT", "GT", "EQ", "SO" }[(arg - COND0_LT) % 4]
             if arg <= COND0_SO {
                 return bit
             } else if arg > COND0_SO and arg <= COND7_SO {

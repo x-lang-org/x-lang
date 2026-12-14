@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/security_nonunix.go
 module runtime
 
+import unsafe as _
+
+//go:linkname is_secure_mode runtime.isSecureMode
 function is_secure_mode() -> boolean {
     return false
 }

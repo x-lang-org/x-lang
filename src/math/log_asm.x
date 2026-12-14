@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/math/log_asm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_LOG = true
 
+//go:linkname arch_log math.archLog
 extern function arch_log(x: float) -> float

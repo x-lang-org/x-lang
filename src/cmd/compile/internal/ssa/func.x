@@ -15,6 +15,7 @@ import cmd.internal.src
 import fmt
 import math
 import strings
+import unsafe as _
 
 // A Func represents a Go func declaration (or function literal) and its body.
 // This package compiles each Func independently.
@@ -102,6 +103,7 @@ export function (mutable f: &Func).name_abi() -> string {
     return func_name_abi(f.name, f.abi_self.which())
 }
 
+//go:linkname func_name_abi cmd/compile/internal/ssa.FuncNameABI
 // func_name_abi returns n followed by a comma and the value of a.
 // This is a separate function to allow a single point encoding
 // of the format, which is used in places where there's not a Func yet.
@@ -180,7 +182,7 @@ export function (mutable f: &Func).split_interface(name: &LocalSlot) -> (&LocalS
     let mutable u = types::types[types::TUINTPTR]
     let t = types::new_ptr(types::types[types::TUINT8])
     let mutable sfx = ".itab"
-    if n.mini_expr.type().is_empty_interface() {
+    if n.type().is_empty_interface() {
         sfx = ".type"
     }
     let c = f.split_slot(name, sfx, 0, u)
@@ -232,7 +234,7 @@ export function (mutable f: &Func).split_array(name: &LocalSlot) -> &LocalSlot {
     let mutable n = name.n
     let mutable at = name.type
     if at.num_elem() != 1 {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "bad array size")
+        base::fatalf_at(n.pos(), "bad array size")
     }
     let et = at.elem()
     return f.split_slot(name, "[0]", 0, et)
@@ -856,13 +858,14 @@ export function (f: &Func).new_local(pos: src::XPos, typ: &types::Type) -> &ir::
     return nn
 }
 
+//go:linkname is_merge_candidate cmd/compile/internal/ssa.IsMergeCandidate
 // is_merge_candidate returns true if variable n could participate in
 // stack slot merging. For now we're restricting the set to things to
 // items larger than what CanSSA would allow (approximateky, we disallow things
 // marked as open defer slots so as to avoid complicating liveness
 // analysis.
 export function is_merge_candidate(mutable n: &ir::Name) -> boolean {
-    if base::debug.merge_locals == 0 or base::flag.n != 0 or n.class != ir::PAUTO or n.mini_expr.type().size() <= (3 * types::ptr_size) as int64 or n.addrtaken() or n.non_mergeable() or n.open_defer_slot() {
+    if base::debug.merge_locals == 0 or base::flag.n != 0 or n.class != ir::PAUTO or n.type().size() <= (3 * types::ptr_size) as int64 or n.addrtaken() or n.non_mergeable() or n.open_defer_slot() {
         return false
     }
     return true

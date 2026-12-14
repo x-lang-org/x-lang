@@ -10,11 +10,14 @@ import io
 import strings
 import cmd.internal.hash
 import cmd.internal.src
+import unsafe as _
 
+//go:linkname print_func cmd/compile/internal/ssa.printFunc
 function print_func(mutable f: &Func) {
     f.logf("%s", f)
 }
 
+//go:linkname hash_func cmd/compile/internal/ssa.hashFunc
 function hash_func(f: &Func) -> [byte] {
     let h = hash::new32()
     let p = StringFuncPrinter { w: h, print_dead: true }
@@ -38,13 +41,13 @@ function (f: &Func).rewrite_hash() -> string {
 }
 
 interface FuncPrinter {
-    function header(f: &Func)
-    function start_block(b: &Block, reachable: boolean)
-    function end_block(b: &Block, reachable: boolean)
-    function value(v: &Value, live: boolean)
-    function start_dep_cycle()
-    function end_dep_cycle()
-    function named(n: LocalSlot, vals: [&Value])
+    private function header(f: &Func)
+    private function start_block(b: &Block, reachable: boolean)
+    private function end_block(b: &Block, reachable: boolean)
+    private function value(v: &Value, live: boolean)
+    private function start_dep_cycle()
+    private function end_dep_cycle()
+    private function named(n: LocalSlot, vals: [&Value])
 }
 
 struct StringFuncPrinter {
@@ -83,17 +86,18 @@ function (p: StringFuncPrinter).end_block(mutable b: &Block, reachable: boolean)
     fmt::fprintln(p.w, "    " + b.long_string())
 }
 
+//go:linkname stmt_string cmd/compile/internal/ssa.StmtString
 export function stmt_string(p: src::XPos) -> string {
     let mutable linenumber = "(?) "
     if p.is_known() {
         let mutable pfx = ""
-        if p.lico.is_stmt() == src::POS_IS_STMT {
+        if p.is_stmt() == src::POS_IS_STMT {
             pfx = "+"
         }
-        if p.lico.is_stmt() == src::POS_NOT_STMT {
+        if p.is_stmt() == src::POS_NOT_STMT {
             pfx = "-"
         }
-        linenumber = fmt::sprintf("(%s%d) ", pfx, p.lico.line())
+        linenumber = fmt::sprintf("(%s%d) ", pfx, p.line())
     }
     return linenumber
 }
@@ -121,6 +125,7 @@ function (p: StringFuncPrinter).named(n: LocalSlot, vals: [&Value]) {
     fmt::fprintf(p.w, "name %s: %v\n", n, vals)
 }
 
+//go:linkname fprint_func cmd/compile/internal/ssa.fprintFunc
 function fprint_func(p: FuncPrinter, mutable f: &Func) {
     let (reachable, live) = findlive(f)
     defer f.cache.free_bool_slice(live)

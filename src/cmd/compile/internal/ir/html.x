@@ -628,7 +628,7 @@ function (mutable h: &HTMLWriter).dump_node_header_html(n: Node) {
     }
     if n.pos().is_known() {
         h.html_writer_base.print(" <span class=\"line-number\">")
-        when n.pos().lico.is_stmt() is {
+        when n.pos().is_stmt() is {
             src::POS_NOT_STMT => {
                 h.html_writer_base.print("_")
             }
@@ -643,11 +643,11 @@ function (mutable h: &HTMLWriter).dump_node_header_html(n: Node) {
             let file = pos.filename()
             let hash = sha256::sum256(file as [byte])
             let file_id = "loc-" + hex::encode_to_string(hash[..<6])
-            let line_id = fmt::sprintf("%s-L%d", file_id, pos.lico.line())
-            let col_id = fmt::sprintf("%s-C%d", line_id, pos.lico.col())
+            let line_id = fmt::sprintf("%s-L%d", file_id, pos.line())
+            let col_id = fmt::sprintf("%s-C%d", line_id, pos.col())
             h.html_writer_base.printf("<span class=\"%s line-number\">%s</span>:", file_id, html::escape_string(filepath::base(file)))
-            h.html_writer_base.printf("<span class=\"%s %s line-number\">%d</span>:", line_id, file_id, pos.lico.line())
-            h.html_writer_base.printf("<span class=\"%s %s %s line-number\">%d</span>", col_id, line_id, file_id, pos.lico.col())
+            h.html_writer_base.printf("<span class=\"%s %s line-number\">%d</span>:", line_id, file_id, pos.line())
+            h.html_writer_base.printf("<span class=\"%s %s %s line-number\">%d</span>", col_id, line_id, file_id, pos.col())
         })
         h.html_writer_base.print("</span>")
     }

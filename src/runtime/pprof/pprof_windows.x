@@ -11,6 +11,7 @@ import io
 import syscall
 import unsafe
 
+//go:linkname add_max_rss runtime/pprof.addMaxRSS
 function add_max_rss(w: io::Writer) {
     let mutable m = windows::PROCESS_MEMORY_COUNTERS {}
     let (p, _) = syscall::get_current_process()

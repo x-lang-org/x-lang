@@ -26,6 +26,7 @@ module registry
 
 import runtime
 import syscall
+import unsafe as _
 
 // Registry key security and access rights.
 // See https://learn.microsoft.com/en-us/windows/win32/sysinfo/registry-key-security-and-access-rights
@@ -79,6 +80,7 @@ export function (k: Key).close() -> Error {
     return syscall::reg_close_key(k as syscall::Handle)
 }
 
+//go:linkname open_key internal/syscall/windows/registry.OpenKey
 // open_key opens a new key with path name relative to key k.
 // It accepts any open key, including CURRENT_USER and others,
 // and returns the new key and an error.
@@ -128,6 +130,7 @@ export function (k: Key).read_sub_key_names() -> ([string], Error) {
     return (names, nil)
 }
 
+//go:linkname create_key internal/syscall/windows/registry.CreateKey
 // create_key creates a key named path under open key k.
 // CreateKey returns the new key and a boolean flag that reports
 // whether the key already existed.
@@ -149,6 +152,7 @@ export function create_key(k: Key, path: string, access: uint32) -> (Key, boolea
     return (h as Key, d == REG_OPENED_EXISTING_KEY, nil)
 }
 
+//go:linkname delete_key internal/syscall/windows/registry.DeleteKey
 // delete_key deletes the subkey path of key k and its values.
 export function delete_key(k: Key, path: string) -> Error {
     let (pathp, err) = syscall::utf16_ptr_from_string(path)

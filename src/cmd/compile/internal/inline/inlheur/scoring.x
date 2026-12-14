@@ -139,7 +139,7 @@ function adj_value(x: ScoreAdjustTyp) -> integer {
     }
 }
 
-let may_must_adj: [struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp }; 4] = [struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_CONST_TO_NESTED_IF_ADJ, must: PASS_CONST_TO_IF_ADJ }, struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_CONCRETE_TO_NESTED_ITF_CALL_ADJ, must: PASS_CONCRETE_TO_ITF_CALL_ADJ }, struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_FUNC_TO_NESTED_IND_CALL_ADJ, must: PASS_FUNC_TO_NESTED_IND_CALL_ADJ }, struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_INLINABLE_FUNC_TO_NESTED_IND_CALL_ADJ, must: PASS_INLINABLE_FUNC_TO_IND_CALL_ADJ }]
+let may_must_adj = ([struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp }; 4]) { struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_CONST_TO_NESTED_IF_ADJ, must: PASS_CONST_TO_IF_ADJ }, struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_CONCRETE_TO_NESTED_ITF_CALL_ADJ, must: PASS_CONCRETE_TO_ITF_CALL_ADJ }, struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_FUNC_TO_NESTED_IND_CALL_ADJ, must: PASS_FUNC_TO_NESTED_IND_CALL_ADJ }, struct { may: ScoreAdjustTyp, must: ScoreAdjustTyp } { may: PASS_INLINABLE_FUNC_TO_NESTED_IND_CALL_ADJ, must: PASS_INLINABLE_FUNC_TO_IND_CALL_ADJ } }
 
 function is_may(x: ScoreAdjustTyp) -> boolean {
     return may_to_must(x) != 0
@@ -181,7 +181,7 @@ function (mutable cs: &CallSite).compute_call_site_score(csa: &CallSiteAnalyzer,
     let mutable score = callee.inl.cost as integer
     let mutable tmask: ScoreAdjustTyp = 0
     if DEBUG_TRACE & DEBUG_TRACE_SCORING != 0 {
-        fmt::fprintf(os::stderr, "=-= scoring call to %s at %s , initial=%d\n", callee.sym().name, fmt_full_pos(call.mini_expr.mini_node.pos()), score)
+        fmt::fprintf(os::stderr, "=-= scoring call to %s at %s , initial=%d\n", callee.sym().name, fmt_full_pos(call.pos()), score)
     }
     if csflags & CALL_SITE_ON_PANIC_PATH != 0 {
         (score, tmask) = adjust_score(PANIC_PATH_ADJ, score, tmask)
@@ -273,9 +273,9 @@ function adjust_score(typ: ScoreAdjustTyp, mutable score: integer, mutable mask:
     return (score, mask)
 }
 
-let mutable result_flag_to_positive_adj: {ResultPropBits: ScoreAdjustTyp} = nil
+let mutable result_flag_to_positive_adj: {ResultPropBits: ScoreAdjustTyp}
 
-let mutable param_flag_to_positive_adj: {ParamPropBits: ScoreAdjustTyp} = nil
+let mutable param_flag_to_positive_adj: {ParamPropBits: ScoreAdjustTyp}
 
 function setup_flag_to_adj_maps() {
     result_flag_to_positive_adj = {
@@ -345,12 +345,12 @@ export function largest_negative_score_adjustment(fn: &ir::Func, props: &FuncPro
 // in the future (for example, we might want to score the callsites
 // in multiple functions in parallel); if the inliner evolves in this
 // direction we'll need to come up with a different approach here.
-let mutable call_site_tab: CallSiteTab = nil
+let mutable call_site_tab: CallSiteTab
 
 // score_calls_cache caches a call site table and call site list between
 // invocations of ScoreCalls so that we can reuse previously allocated
 // storage.
-let mutable score_calls_cache = ScoreCallsCacheType {}
+let mutable score_calls_cache: ScoreCallsCacheType
 
 struct ScoreCallsCacheType {
     tab: CallSiteTab,
@@ -436,7 +436,7 @@ function (mutable csa: &CallSiteAnalyzer).score_calls_region(fn: &ir::Func, regi
                 desercprops = true
             } else {
                 if base::debug.dump_inl_func_props != "" {
-                    fmt::fprintf(os::stderr, "=-= *** unable to score call to %s from %s\n", cs.callee.sym().name, fmt_full_pos(cs.call.mini_expr.mini_node.pos()))
+                    fmt::fprintf(os::stderr, "=-= *** unable to score call to %s from %s\n", cs.callee.sym().name, fmt_full_pos(cs.call.pos()))
                     panic("should never happen")
                 } else {
                     continue
@@ -446,12 +446,12 @@ function (mutable csa: &CallSiteAnalyzer).score_calls_region(fn: &ir::Func, regi
         cs.compute_call_site_score(csa, cprops)
         if do_call_results {
             if DEBUG_TRACE & DEBUG_TRACE_SCORING != 0 {
-                fmt::fprintf(os::stderr, "=-= examineCallResults at %s: flags=%d score=%d funcInlHeur=%v deser=%v\n", fmt_full_pos(cs.call.mini_expr.mini_node.pos()), cs.flags, cs.score, fihcprops, desercprops)
+                fmt::fprintf(os::stderr, "=-= examineCallResults at %s: flags=%d score=%d funcInlHeur=%v deser=%v\n", fmt_full_pos(cs.call.pos()), cs.flags, cs.score, fihcprops, desercprops)
             }
             result_name_tab = csa.examine_call_results(cs, result_name_tab)
         }
         if DEBUG_TRACE & DEBUG_TRACE_SCORING != 0 {
-            fmt::fprintf(os::stderr, "=-= scoring call at %s: flags=%d score=%d funcInlHeur=%v deser=%v\n", fmt_full_pos(cs.call.mini_expr.mini_node.pos()), cs.flags, cs.score, fihcprops, desercprops)
+            fmt::fprintf(os::stderr, "=-= scoring call at %s: flags=%d score=%d funcInlHeur=%v deser=%v\n", fmt_full_pos(cs.call.pos()), cs.flags, cs.score, fihcprops, desercprops)
         }
     }
     if result_name_tab != nil {
@@ -462,7 +462,7 @@ function (mutable csa: &CallSiteAnalyzer).score_calls_region(fn: &ir::Func, regi
         {
             let err = call_site_tab.merge(cstab)
             if err != nil {
-                base::fatalf_at(ic.mini_expr.mini_node.pos(), "%v", err)
+                base::fatalf_at(ic.pos(), "%v", err)
             }
         }
     } else {
@@ -524,7 +524,7 @@ export function budget_expansion(max_budget: int32) -> int32 {
     return max_budget
 }
 
-let mutable all_call_sites: CallSiteTab = nil
+let mutable all_call_sites: CallSiteTab
 
 // dump_inl_call_site_scores is invoked by the inliner if the debug flag
 // "-d=dumpinlcallsitescores" is set; it dumps out a human-readable

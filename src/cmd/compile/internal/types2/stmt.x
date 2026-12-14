@@ -17,13 +17,13 @@ function (mutable check: &Checker).func_body(decl: &DeclInfo, name: string, muta
         panic("function body not ignored")
     }
     if check.conf.trace {
-        check.trace(body.stmt.node.pos(), "-- %s: %s", name, sig)
+        check.trace(body.pos(), "-- %s: %s", name, sig)
     }
     defer function(env: Environment, indent: integer) {
         check.environment = env
         check.indent = indent
     }(check.environment, check.indent)
-    check.environment = Environment { decl: decl, scope: sig.scope, version: check.environment.version, iota: 0, sig: sig }
+    check.environment = Environment { decl: decl, scope: sig.scope, version: check.environment.version, iota: iota, sig: sig }
     check.indent = 0
     check.stmt_list(0, body.list)
     if check.environment.has_label and not check.conf.ignore_branch_errors {
@@ -120,7 +120,7 @@ function (mutable check: &Checker).multiple_switch_defaults(list: [&syntax::Case
     for c in list {
         if c.cases == nil {
             if first != nil {
-                check.errorf(c, DUPLICATE_DEFAULT, "multiple defaults (first at %s)", first.node.pos())
+                check.errorf(c, DUPLICATE_DEFAULT, "multiple defaults (first at %s)", first.pos())
             } else {
                 first = c
             }
@@ -133,7 +133,7 @@ function (mutable check: &Checker).multiple_select_defaults(list: [&syntax::Comm
     for c in list {
         if c.comm == nil {
             if first != nil {
-                check.errorf(c, DUPLICATE_DEFAULT, "multiple defaults (first at %s)", first.node.pos())
+                check.errorf(c, DUPLICATE_DEFAULT, "multiple defaults (first at %s)", first.pos())
             } else {
                 first = c
             }
@@ -398,309 +398,312 @@ function (mutable check: &Checker).stmt(ctxt: StmtContext, s: syntax::Stmt) {
     }
     defer check.process_delayed(check.delayed.length())
     let mutable inner = ctxt & ~((FALLTHROUGH_OK | FINAL_SWITCH_CASE | IN_TYPE_SWITCH) as StmtContext)
-    when s is {
-        &syntax::EmptyStmt => {
-        }
-        &syntax::DeclStmt as s => {
-            check.decl_stmt(s.decl_list)
-        }
-        &syntax::LabeledStmt as s => {
-            check.environment.has_label = true
-            check.stmt(ctxt, s.stmt)
-        }
-        &syntax::ExprStmt as s => {
-            if check.is_x_file() and check.try_x_chan_send_stmt(s) {
-                return
+    {
+        let s = s
+        when s is {
+            &syntax::EmptyStmt => {
             }
-            let mutable x = Operand {}
-            let kind = check.raw_expr(nil, &x, s.x, nil, false)
-            let mutable msg: string = ""
-            let mutable code: Code = 0
-            when x.mode() is {
-                BUILTIN => {
-                    msg = "must be called"
-                    code = UNCALLED_BUILTIN
+            &syntax::DeclStmt as s => {
+                check.decl_stmt(s.decl_list)
+            }
+            &syntax::LabeledStmt as s => {
+                check.environment.has_label = true
+                check.stmt(ctxt, s.stmt)
+            }
+            &syntax::ExprStmt as s => {
+                if check.is_x_file() and check.try_x_chan_send_stmt(s) {
+                    return
                 }
-                TYPEXPR => {
-                    msg = "is not an expression"
-                    code = NOT_AN_EXPR
+                let mutable x = Operand {}
+                let kind = check.raw_expr(nil, &x, s.x, nil, false)
+                let mutable msg: string = ""
+                let mutable code: Code = 0
+                when x.mode() is {
+                    BUILTIN => {
+                        msg = "must be called"
+                        code = UNCALLED_BUILTIN
+                    }
+                    TYPEXPR => {
+                        msg = "is not an expression"
+                        code = NOT_AN_EXPR
+                    }
+                    _ => {
+                        if kind == STATEMENT {
+                            return
+                        }
+                        msg = "is not used"
+                        code = UNUSED_EXPR
+                    }
                 }
-                _ => {
-                    if kind == STATEMENT {
+                check.errorf(&x, code, "%s %s", &x, msg)
+            }
+            &syntax::SendStmt as s => {
+                let mutable ch = Operand {}
+                let mutable val = Operand {}
+                check.expr(nil, &ch, s.chan)
+                check.generic_expr(&val, s.value, nil)
+                if not ch.is_valid() or not val.is_valid() {
+                    return
+                }
+                {
+                    let elem = check.chan_elem(s, &ch, false)
+                    if elem != nil {
+                        check.assignment(&val, elem, "send")
+                    }
+                }
+            }
+            &syntax::AssignStmt as s => {
+                if s.rhs == nil {
+                    let mutable x = Operand {}
+                    check.expr(nil, &x, s.lhs)
+                    if not x.is_valid() {
                         return
                     }
-                    msg = "is not used"
-                    code = UNUSED_EXPR
+                    if not all_numeric(x.typ()) {
+                        check.errorf(s.lhs, NON_NUMERIC_INC_DEC, INVALID_OP + "%s%s%s (non-numeric type %s)", s.lhs, s.op, s.op, x.typ())
+                        return
+                    }
+                    check.assign_var(s.lhs, nil, &x, "assignment")
+                    return
                 }
-            }
-            check.errorf(&x, code, "%s %s", &x, msg)
-        }
-        &syntax::SendStmt as s => {
-            let mutable ch = Operand {}
-            let mutable val = Operand {}
-            check.expr(nil, &ch, s.chan)
-            check.generic_expr(&val, s.value, nil)
-            if not ch.is_valid() or not val.is_valid() {
-                return
-            }
-            {
-                let elem = check.chan_elem(s, &ch, false)
-                if elem != nil {
-                    check.assignment(&val, elem, "send")
+                let lhs = syntax::unpack_list_expr(s.lhs)
+                let rhs = syntax::unpack_list_expr(s.rhs)
+                when s.op is {
+                    0 => {
+                        check.assign_vars(lhs, rhs)
+                        return
+                    }
+                    syntax::DEF => {
+                        check.short_var_decl(s.pos(), lhs, rhs)
+                        return
+                    }
                 }
-            }
-        }
-        &syntax::AssignStmt as s => {
-            if s.rhs == nil {
+                if lhs.length() != 1 or rhs.length() != 1 {
+                    check.errorf(s, MULTI_VAL_ASSIGN_OP, "assignment operation %s requires single-valued expressions", s.op)
+                    return
+                }
                 let mutable x = Operand {}
-                check.expr(nil, &x, s.lhs)
-                if not x.is_valid() {
-                    return
-                }
-                if not all_numeric(x.typ()) {
-                    check.errorf(s.lhs, NON_NUMERIC_INC_DEC, INVALID_OP + "%s%s%s (non-numeric type %s)", s.lhs, s.op, s.op, x.typ())
-                    return
-                }
-                check.assign_var(s.lhs, nil, &x, "assignment")
-                return
+                check.binary(&x, nil, lhs[0], rhs[0], s.op)
+                check.assign_var(lhs[0], nil, &x, "assignment")
             }
-            let lhs = syntax::unpack_list_expr(s.lhs)
-            let rhs = syntax::unpack_list_expr(s.rhs)
-            when s.op is {
-                0 => {
-                    check.assign_vars(lhs, rhs)
-                    return
+            &syntax::CallStmt as s => {
+                let mutable kind = "go"
+                if s.tok == syntax::DEFER {
+                    kind = "defer"
                 }
-                syntax::DEF => {
-                    check.short_var_decl(s.simple_stmt.stmt.node.pos(), lhs, rhs)
-                    return
-                }
+                check.suspended_call(kind, s.call)
             }
-            if lhs.length() != 1 or rhs.length() != 1 {
-                check.errorf(s, MULTI_VAL_ASSIGN_OP, "assignment operation %s requires single-valued expressions", s.op)
-                return
-            }
-            let mutable x = Operand {}
-            check.binary(&x, nil, lhs[0], rhs[0], s.op)
-            check.assign_var(lhs[0], nil, &x, "assignment")
-        }
-        &syntax::CallStmt as s => {
-            let mutable kind = "go"
-            if s.tok == syntax::DEFER {
-                kind = "defer"
-            }
-            check.suspended_call(kind, s.call)
-        }
-        &syntax::ReturnStmt as s => {
-            let mutable res = check.environment.sig.results_field
-            let results = syntax::unpack_list_expr(s.results)
-            if results.length() == 0 and res.len() > 0 and res.vars[0].object.name_field != "" {
-                for obj in res.vars {
-                    {
-                        let alt = check.environment.lookup(obj.object.name_field)
-                        if alt != nil and alt != obj {
-                            let mutable err = check.new_error(OUT_OF_SCOPE_RESULT)
-                            err.addf(s, "result parameter %s not in scope at return", obj.object.name_field)
-                            err.addf(alt, "inner declaration of %s", obj)
-                            err.report()
-                        }
-                    }
-                }
-            } else {
-                let mutable lhs: [&Var] = nil
-                if res.len() > 0 {
-                    lhs = res.vars
-                }
-                check.init_vars(lhs, results, s)
-            }
-        }
-        &syntax::BranchStmt as s => {
-            if s.label != nil {
-                check.environment.has_label = true
-                break
-            }
-            if check.conf.ignore_branch_errors {
-                break
-            }
-            when s.tok is {
-                syntax::BREAK => {
-                    if ctxt & BREAK_OK == 0 {
-                        check.error(s, MISPLACED_BREAK, "break not in for, switch, or select statement")
-                    }
-                }
-                syntax::CONTINUE => {
-                    if ctxt & CONTINUE_OK == 0 {
-                        check.error(s, MISPLACED_CONTINUE, "continue not in for statement")
-                    }
-                }
-                syntax::FALLTHROUGH => {
-                    if ctxt & FALLTHROUGH_OK == 0 {
-                        let mutable msg: string = ""
-                        when {
-                            ctxt & FINAL_SWITCH_CASE != 0 => {
-                                msg = "cannot fallthrough final case in switch"
-                            }
-                            ctxt & IN_TYPE_SWITCH != 0 => {
-                                msg = "cannot fallthrough in type switch"
-                            }
-                            _ => {
-                                msg = "fallthrough statement out of place"
-                            }
-                        }
-                        check.error(s, MISPLACED_FALLTHROUGH, msg)
-                    }
-                }
-                syntax::GOTO => {
-                    check.errorf(s, INVALID_SYNTAX_TREE, "branch statement: %s", s.tok)
-                }
-                _ => {
-                    check.errorf(s, INVALID_SYNTAX_TREE, "branch statement: %s", s.tok)
-                }
-            }
-        }
-        &syntax::BlockStmt as s => {
-            check.open_scope(s, "block")
-            defer check.close_scope()
-            check.stmt_list(inner, s.list)
-        }
-        &syntax::IfStmt as s => {
-            check.open_scope(s, "if")
-            defer check.close_scope()
-            check.simple_stmt(s.init)
-            let mutable x = Operand {}
-            check.expr(nil, &x, s.cond)
-            if x.is_valid() and not all_boolean(x.typ()) {
-                check.error(s.cond, INVALID_COND, "non-boolean condition in if statement")
-            }
-            check.stmt(inner, s.then)
-            when s.else is {
-                nil => {
-                }
-                &syntax::IfStmt | &syntax::BlockStmt => {
-                    check.stmt(inner, s.else)
-                }
-                _ => {
-                    check.error(s.else, INVALID_SYNTAX_TREE, "invalid else branch in if statement")
-                }
-            }
-        }
-        &syntax::SwitchStmt as s => {
-            inner |= BREAK_OK
-            check.open_scope(s, "switch")
-            defer check.close_scope()
-            check.simple_stmt(s.init)
-            {
-                let (g, _) = try_as<&syntax::TypeSwitchGuard>(s.tag)
-                if g != nil {
-                    check.type_switch_stmt(inner | IN_TYPE_SWITCH, s, g)
-                } else if check.is_x_file() and check.is_x_type_switch_target(s) {
-                    let mutable g = &syntax::TypeSwitchGuard { x: s.tag }
-                    g.expr.node.set_pos(syntax::start_pos(s.tag))
-                    s.tag = g
-                    check.type_switch_stmt(inner | IN_TYPE_SWITCH, s, g)
-                } else {
-                    check.switch_stmt(inner, s)
-                }
-            }
-        }
-        &syntax::SelectStmt as s => {
-            inner |= BREAK_OK
-            check.multiple_select_defaults(s.body)
-            for clause in s.body {
-                if clause == nil {
-                    continue
-                }
-                let mutable valid = false
-                let mutable rhs: syntax::Expr = nil
-                when clause.comm is {
-                    nil | &syntax::SendStmt => {
-                        valid = true
-                    }
-                    &syntax::AssignStmt as s => {
+            &syntax::ReturnStmt as s => {
+                let mutable res = check.environment.sig.results_field
+                let results = syntax::unpack_list_expr(s.results)
+                if results.length() == 0 and res.len() > 0 and res.vars[0].object.name_field != "" {
+                    for obj in res.vars {
                         {
-                            let (_, ok) = try_as<&syntax::ListExpr>(s.rhs)
-                            if not ok {
-                                rhs = s.rhs
+                            let alt = check.environment.lookup(obj.object.name_field)
+                            if alt != nil and alt != obj {
+                                let mutable err = check.new_error(OUT_OF_SCOPE_RESULT)
+                                err.addf(s, "result parameter %s not in scope at return", obj.object.name_field)
+                                err.addf(alt, "inner declaration of %s", obj)
+                                err.report()
                             }
                         }
                     }
-                    &syntax::ExprStmt as s => {
-                        if check.is_x_file() and check.is_x_chan_send_expr(s.x) {
-                            valid = true
-                        } else {
-                            rhs = s.x
-                        }
+                } else {
+                    let mutable lhs: [&Var] = nil
+                    if res.len() > 0 {
+                        lhs = res.vars
                     }
+                    check.init_vars(lhs, results, s)
                 }
-                if rhs != nil {
-                    {
-                        let (x, _) = try_as<&syntax::Operation>(syntax::unparen(rhs))
-                        if x != nil and x.y == nil and x.op == syntax::RECV {
-                            valid = true
-                        } else if check.is_x_file() and check.is_x_chan_recv_expr(rhs) {
-                            valid = true
-                        }
-                    }
-                }
-                if not valid {
-                    check.error(clause.comm, INVALID_SELECT_CASE, "select case must be send or receive (possibly with assignment)")
-                    continue
-                }
-                check.open_scope(clause, "case")
-                if clause.comm != nil {
-                    check.stmt(inner, clause.comm)
-                }
-                check.stmt_list(inner, clause.body)
-                check.close_scope()
             }
-        }
-        &syntax::ForStmt as s => {
-            inner |= BREAK_OK | CONTINUE_OK
-            {
-                let (rclause, _) = try_as<&syntax::RangeClause>(s.init)
-                if rclause != nil {
-                    let mutable s_key = rclause.lhs
-                    let mutable s_value: syntax::Expr = nil
-                    let mutable s_extra: syntax::Expr = nil
-                    {
-                        let (p, _) = try_as<&syntax::ListExpr>(s_key)
-                        if p != nil {
-                            if p.elem_list.length() < 2 {
-                                check.error(s, INVALID_SYNTAX_TREE, "invalid lhs in range clause")
-                                return
-                            }
-                            s_key = p.elem_list[0]
-                            s_value = p.elem_list[1]
-                            if p.elem_list.length() > 2 {
-                                s_extra = p.elem_list[2]
-                            }
-                        }
-                    }
-                    check.range_stmt(inner, s, s, s_key, s_value, s_extra, rclause.x, rclause.def)
+            &syntax::BranchStmt as s => {
+                if s.label != nil {
+                    check.environment.has_label = true
                     break
                 }
+                if check.conf.ignore_branch_errors {
+                    break
+                }
+                when s.tok is {
+                    syntax::BREAK => {
+                        if ctxt & BREAK_OK == 0 {
+                            check.error(s, MISPLACED_BREAK, "break not in for, switch, or select statement")
+                        }
+                    }
+                    syntax::CONTINUE => {
+                        if ctxt & CONTINUE_OK == 0 {
+                            check.error(s, MISPLACED_CONTINUE, "continue not in for statement")
+                        }
+                    }
+                    syntax::FALLTHROUGH => {
+                        if ctxt & FALLTHROUGH_OK == 0 {
+                            let mutable msg: string = ""
+                            when {
+                                ctxt & FINAL_SWITCH_CASE != 0 => {
+                                    msg = "cannot fallthrough final case in switch"
+                                }
+                                ctxt & IN_TYPE_SWITCH != 0 => {
+                                    msg = "cannot fallthrough in type switch"
+                                }
+                                _ => {
+                                    msg = "fallthrough statement out of place"
+                                }
+                            }
+                            check.error(s, MISPLACED_FALLTHROUGH, msg)
+                        }
+                    }
+                    syntax::GOTO => {
+                        check.errorf(s, INVALID_SYNTAX_TREE, "branch statement: %s", s.tok)
+                    }
+                    _ => {
+                        check.errorf(s, INVALID_SYNTAX_TREE, "branch statement: %s", s.tok)
+                    }
+                }
             }
-            check.open_scope(s, "for")
-            defer check.close_scope()
-            check.simple_stmt(s.init)
-            if s.cond != nil {
+            &syntax::BlockStmt as s => {
+                check.open_scope(s, "block")
+                defer check.close_scope()
+                check.stmt_list(inner, s.list)
+            }
+            &syntax::IfStmt as s => {
+                check.open_scope(s, "if")
+                defer check.close_scope()
+                check.simple_stmt(s.init)
                 let mutable x = Operand {}
                 check.expr(nil, &x, s.cond)
                 if x.is_valid() and not all_boolean(x.typ()) {
-                    check.error(s.cond, INVALID_COND, "non-boolean condition in for statement")
+                    check.error(s.cond, INVALID_COND, "non-boolean condition in if statement")
+                }
+                check.stmt(inner, s.then)
+                when s.else is {
+                    nil => {
+                    }
+                    &syntax::IfStmt | &syntax::BlockStmt => {
+                        check.stmt(inner, s.else)
+                    }
+                    _ => {
+                        check.error(s.else, INVALID_SYNTAX_TREE, "invalid else branch in if statement")
+                    }
                 }
             }
-            check.simple_stmt(s.post)
-            {
-                let (s, _) = try_as<&syntax::AssignStmt>(s.post)
-                if s != nil and s.op == syntax::DEF {
-                    check.use(s.lhs)
+            &syntax::SwitchStmt as s => {
+                inner |= BREAK_OK
+                check.open_scope(s, "switch")
+                defer check.close_scope()
+                check.simple_stmt(s.init)
+                {
+                    let (g, _) = try_as<&syntax::TypeSwitchGuard>(s.tag)
+                    if g != nil {
+                        check.type_switch_stmt(inner | IN_TYPE_SWITCH, s, g)
+                    } else if check.is_x_file() and check.is_x_type_switch_target(s) {
+                        let mutable g = &syntax::TypeSwitchGuard { x: s.tag }
+                        g.set_pos(syntax::start_pos(s.tag))
+                        s.tag = g
+                        check.type_switch_stmt(inner | IN_TYPE_SWITCH, s, g)
+                    } else {
+                        check.switch_stmt(inner, s)
+                    }
                 }
             }
-            check.stmt(inner, s.body)
-        }
-        _ => {
-            check.error(s, INVALID_SYNTAX_TREE, "invalid statement")
+            &syntax::SelectStmt as s => {
+                inner |= BREAK_OK
+                check.multiple_select_defaults(s.body)
+                for clause in s.body {
+                    if clause == nil {
+                        continue
+                    }
+                    let mutable valid = false
+                    let mutable rhs: syntax::Expr = nil
+                    when clause.comm is {
+                        nil | &syntax::SendStmt => {
+                            valid = true
+                        }
+                        &syntax::AssignStmt as s => {
+                            {
+                                let (_, ok) = try_as<&syntax::ListExpr>(s.rhs)
+                                if not ok {
+                                    rhs = s.rhs
+                                }
+                            }
+                        }
+                        &syntax::ExprStmt as s => {
+                            if check.is_x_file() and check.is_x_chan_send_expr(s.x) {
+                                valid = true
+                            } else {
+                                rhs = s.x
+                            }
+                        }
+                    }
+                    if rhs != nil {
+                        {
+                            let (x, _) = try_as<&syntax::Operation>(syntax::unparen(rhs))
+                            if x != nil and x.y == nil and x.op == syntax::RECV {
+                                valid = true
+                            } else if check.is_x_file() and check.is_x_chan_recv_expr(rhs) {
+                                valid = true
+                            }
+                        }
+                    }
+                    if not valid {
+                        check.error(clause.comm, INVALID_SELECT_CASE, "select case must be send or receive (possibly with assignment)")
+                        continue
+                    }
+                    check.open_scope(clause, "case")
+                    if clause.comm != nil {
+                        check.stmt(inner, clause.comm)
+                    }
+                    check.stmt_list(inner, clause.body)
+                    check.close_scope()
+                }
+            }
+            &syntax::ForStmt as s => {
+                inner |= BREAK_OK | CONTINUE_OK
+                {
+                    let (rclause, _) = try_as<&syntax::RangeClause>(s.init)
+                    if rclause != nil {
+                        let mutable s_key = rclause.lhs
+                        let mutable s_value: syntax::Expr = nil
+                        let mutable s_extra: syntax::Expr = nil
+                        {
+                            let (p, _) = try_as<&syntax::ListExpr>(s_key)
+                            if p != nil {
+                                if p.elem_list.length() < 2 {
+                                    check.error(s, INVALID_SYNTAX_TREE, "invalid lhs in range clause")
+                                    return
+                                }
+                                s_key = p.elem_list[0]
+                                s_value = p.elem_list[1]
+                                if p.elem_list.length() > 2 {
+                                    s_extra = p.elem_list[2]
+                                }
+                            }
+                        }
+                        check.range_stmt(inner, s, s, s_key, s_value, s_extra, rclause.x, rclause.def)
+                        break
+                    }
+                }
+                check.open_scope(s, "for")
+                defer check.close_scope()
+                check.simple_stmt(s.init)
+                if s.cond != nil {
+                    let mutable x = Operand {}
+                    check.expr(nil, &x, s.cond)
+                    if x.is_valid() and not all_boolean(x.typ()) {
+                        check.error(s.cond, INVALID_COND, "non-boolean condition in for statement")
+                    }
+                }
+                check.simple_stmt(s.post)
+                {
+                    let (s, _) = try_as<&syntax::AssignStmt>(s.post)
+                    if s != nil and s.op == syntax::DEF {
+                        check.use(s.lhs)
+                    }
+                }
+                check.stmt(inner, s.body)
+            }
+            _ => {
+                check.error(s, INVALID_SYNTAX_TREE, "invalid statement")
+            }
         }
     }
 }
@@ -710,7 +713,7 @@ function (mutable check: &Checker).switch_stmt(inner: StmtContext, mutable s: &s
     if s.tag != nil {
         check.expr(nil, &x, s.tag)
         check.assignment(&x, nil, "switch expression")
-        if x.is_valid() and not comparable(x.typ()) and not has_nil(x.typ()) {
+        if x.is_valid() and not comparable_val(x.typ()) and not has_nil(x.typ()) {
             check.errorf(&x, INVALID_EXPR_SWITCH, "cannot switch on %s (%s is not comparable)", &x, x.typ())
             x.invalidate()
         }
@@ -720,7 +723,7 @@ function (mutable check: &Checker).switch_stmt(inner: StmtContext, mutable s: &s
         x.val = constant::make_bool(true)
         let mutable pos = s.rbrace
         if s.body.length() > 0 {
-            pos = s.body[0].node.pos()
+            pos = s.body[0].pos()
         }
         x.expr = syntax::new_name(pos, "true")
     }
@@ -780,7 +783,7 @@ function (mutable check: &Checker).type_switch_stmt(inner: StmtContext, s: &synt
         let t = check.case_types(sx, cases, seen)
         check.open_scope(clause, "case")
         if lhs != nil {
-            let obj = new_var_inner(LOCAL_VAR, lhs.expr.node.pos(), check.pkg, lhs.value, t)
+            let obj = new_var_inner(LOCAL_VAR, lhs.pos(), check.pkg, lhs.value, t)
             check.declare(check.environment.scope, nil, obj, clause.colon)
             check.record_implicit(clause, obj)
             lhs_vars = lhs_vars.appending(obj)

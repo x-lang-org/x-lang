@@ -27,7 +27,7 @@ import unsafe
 // get_cov_counter_list returns a list of counter-data blobs registered
 // for the currently executing instrumented program. It is defined in the
 // runtime.
-//go:linkname getCovCounterList
+//go:linkname get_cov_counter_list internal/coverage/cfile.getCovCounterList
 extern function get_cov_counter_list() -> [rtcov::CovCounterBlob]
 
 // EmitState holds useful state information during the emit process.
@@ -62,34 +62,41 @@ struct EmitState {
     debug: boolean,
 }
 
+//go:linkname final_hash internal/coverage/cfile.finalHash
 // final_hash is computed at init time from the list of meta-data
 // symbols registered during init. It is used both for writing the
 // meta-data file and counter-data files.
-let mutable final_hash: [byte; 16] = ([byte; 16])::zero()
+let mutable final_hash: [byte; 16]
 
+//go:linkname final_hash_computed internal/coverage/cfile.finalHashComputed
 // Set to true when we've computed finalHash + finalMetaLen.
-let mutable final_hash_computed: boolean = false
+let mutable final_hash_computed: boolean
 
+//go:linkname final_meta_len internal/coverage/cfile.finalMetaLen
 // Total meta-data length.
-let mutable final_meta_len: uint64 = 0
+let mutable final_meta_len: uint64
 
+//go:linkname meta_data_emit_attempted internal/coverage/cfile.metaDataEmitAttempted
 // Records whether we've already attempted to write meta-data.
-let mutable meta_data_emit_attempted: boolean = false
+let mutable meta_data_emit_attempted: boolean
 
 // Counter mode for this instrumented program run.
-let mutable cmode: coverage::CounterMode = 0
+let mutable cmode: coverage::CounterMode
 
 // Counter granularity for this instrumented program run.
-let mutable cgran: coverage::CounterGranularity = 0
+let mutable cgran: coverage::CounterGranularity
 
+//go:linkname go_cover_dir internal/coverage/cfile.goCoverDir
 // Cached value of GOCOVERDIR environment variable.
-let mutable go_cover_dir: string = ""
+let mutable go_cover_dir: string
 
+//go:linkname captured_os_args internal/coverage/cfile.capturedOsArgs
 // Copy of os.Args made at init time, converted into map format.
-let mutable captured_os_args: {string: string} = nil
+let mutable captured_os_args: {string: string}
 
+//go:linkname cov_profile_already_emitted internal/coverage/cfile.covProfileAlreadyEmitted
 // Flag used in tests to signal that coverage data already written.
-let mutable cov_profile_already_emitted: boolean = false
+let mutable cov_profile_already_emitted: boolean
 
 // FileType is used to select between counter-data files and
 // meta-data files.
@@ -101,6 +108,7 @@ const META_DATA_FILE = 2
 
 const COUNTER_DATA_FILE = 4
 
+//go:linkname emit_meta_data internal/coverage/cfile.emitMetaData
 // emit_meta_data emits the meta-data output file for this coverage run.
 // This entry point is intended to be invoked by the compiler from
 // an instrumented program's main package init func.
@@ -135,6 +143,7 @@ function emit_meta_data() {
     }
 }
 
+//go:linkname mode_clash internal/coverage/cfile.modeClash
 function mode_clash(m: coverage::CounterMode) -> boolean {
     if m == coverage::CTR_MODE_REG_ONLY or m == coverage::CTR_MODE_TEST_MAIN {
         return false
@@ -146,6 +155,7 @@ function mode_clash(m: coverage::CounterMode) -> boolean {
     return cmode != m
 }
 
+//go:linkname gran_clash internal/coverage/cfile.granClash
 function gran_clash(g: coverage::CounterGranularity) -> boolean {
     if cgran == coverage::CTR_GRANULARITY_INVALID {
         cgran = g
@@ -154,6 +164,7 @@ function gran_clash(g: coverage::CounterGranularity) -> boolean {
     return cgran != g
 }
 
+//go:linkname prepare_for_meta_emit internal/coverage/cfile.prepareForMetaEmit
 // prepare_for_meta_emit performs preparatory steps needed prior to
 // emitting a meta-data file, notably computing a final hash of
 // all meta-data blobs and capturing os args.
@@ -208,6 +219,7 @@ function prepare_for_meta_emit() -> ([rtcov::CovMetaBlob], Error) {
     return (ml, nil)
 }
 
+//go:linkname emit_meta_data_to_directory internal/coverage/cfile.emitMetaDataToDirectory
 // emit_meta_data_to_directory emits the meta-data output file to the specified
 // directory, returning an error if something went wrong.
 function emit_meta_data_to_directory(outdir: string, mutable ml: [rtcov::CovMetaBlob]) -> Error {
@@ -238,6 +250,7 @@ function emit_meta_data_to_directory(outdir: string, mutable ml: [rtcov::CovMeta
     return nil
 }
 
+//go:linkname emit_counter_data internal/coverage/cfile.emitCounterData
 // emit_counter_data emits the counter data output file for this coverage run.
 // This entry point is intended to be invoked by the runtime when an
 // instrumented program is terminating or calling os.Exit().
@@ -256,6 +269,7 @@ function emit_counter_data() {
     }
 }
 
+//go:linkname emit_counter_data_to_directory internal/coverage/cfile.emitCounterDataToDirectory
 // emit_counter_data_to_directory emits the counter-data output file for this coverage run.
 function emit_counter_data_to_directory(outdir: string) -> Error {
     let cl = get_cov_counter_list()
@@ -414,6 +428,7 @@ function (s: &EmitState).need_meta_data_file() -> boolean {
     return s.mf != nil
 }
 
+//go:linkname write_meta_data internal/coverage/cfile.writeMetaData
 function write_meta_data(w: io::Writer, metalist: [rtcov::CovMetaBlob], cmode: coverage::CounterMode, gran: coverage::CounterGranularity, final_hash: [byte; 16]) -> Error {
     let mutable mfw = encodemeta::new_coverage_meta_file_writer("<io.Writer>", w)
     let mutable blobs: [[byte]] = nil
@@ -507,6 +522,7 @@ export function (s: &EmitState).visit_funcs(f: encodecounter::CounterVisitorFn) 
     return nil
 }
 
+//go:linkname capture_os_args internal/coverage/cfile.captureOsArgs
 // capture_os_args converts os.Args() into the format we use to store
 // this info in the counter data file (counter data file "args"
 // section is a generic key-value collection). See the 'args' section
@@ -536,6 +552,7 @@ function (s: &EmitState).emit_counter_data_file(final_hash: [byte; 16], w: io::W
     return nil
 }
 
+//go:linkname mark_profile_emitted internal/coverage/cfile.MarkProfileEmitted
 // mark_profile_emitted signals the coverage machinery that
 // coverage data output files have already been written out, and there
 // is no need to take any additional action at exit time. This
@@ -545,6 +562,7 @@ export function mark_profile_emitted(val: boolean) {
     cov_profile_already_emitted = val
 }
 
+//go:linkname report_error_in_hardcoded_list internal/coverage/cfile.reportErrorInHardcodedList
 function report_error_in_hardcoded_list(slot: int32, pkg_id: int32, fn_id: uint32, n_ctrs: uint32) {
     let meta_list = rtcov::meta.list
     let pkg_map = rtcov::meta.pkg_map

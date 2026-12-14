@@ -8,9 +8,9 @@ module test
 import fmt
 import testing
 
-let mutable globl: int64 = 0
+let mutable globl: int64
 
-let mutable globl32: int32 = 0
+let mutable globl32: int32
 
 export function benchmark_load_add(b: &testing::B) {
     let x = ([int64])::with_length(1024)
@@ -250,7 +250,7 @@ export function benchmark_simplify_neg_div(mutable b: &testing::B) {
     }
 }
 
-let mutable globbool: boolean = false
+let mutable globbool: boolean
 
 // contains_right compares strs[i] == str (slice element on left).
 //go:noinline

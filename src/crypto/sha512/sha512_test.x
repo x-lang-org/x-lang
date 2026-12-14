@@ -161,7 +161,7 @@ function test_hash_inner(mutable t: &testing::T, name: string, in: string, out_h
     {
         let calculated = hex::encode_to_string(one_shot_result)
         if calculated != out_hex {
-            t.common.errorf("one-shot result for %s(%q) = %q, but expected %q", name, in, calculated, out_hex)
+            t.errorf("one-shot result for %s(%q) = %q, but expected %q", name, in, calculated, out_hex)
             return
         }
     }
@@ -178,7 +178,7 @@ function test_hash_inner(mutable t: &testing::T, name: string, in: string, out_h
             {
                 let calculated = hex::encode_to_string(digest_func.sum(nil))
                 if calculated != out_hex {
-                    t.common.errorf("%s(%q) = %q (in pass #%d), but expected %q", name, in, calculated, pass, out_hex)
+                    t.errorf("%s(%q) = %q (in pass #%d), but expected %q", name, in, calculated, pass, out_hex)
                 }
             }
             digest_func.reset()
@@ -251,28 +251,28 @@ function test_golden_marshal_inner(mutable t: &testing::T) {
                 io::write_string(h, test.in[..<test.in.length() / 2])
                 let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
                 if err != nil {
-                    t.common.errorf("could not marshal: %v", err)
+                    t.errorf("could not marshal: %v", err)
                     return
                 }
                 let mutable state_append: [byte] = nil
                 (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
                 if err != nil {
-                    t.common.errorf("could not marshal: %v", err)
+                    t.errorf("could not marshal: %v", err)
                     return
                 }
                 state_append = state_append[4..]
                 if state as string != test.half_state {
-                    t.common.errorf("New%s(%q) state = %q, want %q", tt.name, test.in, state, test.half_state)
+                    t.errorf("New%s(%q) state = %q, want %q", tt.name, test.in, state, test.half_state)
                     continue
                 }
                 if state_append as string != test.half_state {
-                    t.common.errorf("New%s(%q) stateAppend = %q, want %q", tt.name, test.in, state_append, test.half_state)
+                    t.errorf("New%s(%q) stateAppend = %q, want %q", tt.name, test.in, state_append, test.half_state)
                     continue
                 }
                 {
                     let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                     if err != nil {
-                        t.common.errorf("could not unmarshal: %v", err)
+                        t.errorf("could not unmarshal: %v", err)
                         return
                     }
                 }
@@ -282,7 +282,7 @@ function test_golden_marshal_inner(mutable t: &testing::T) {
                     let actual = h.sum(nil)
                     let actual2 = h2.sum(nil)
                     if not bytes::equal(actual, actual2) {
-                        t.common.errorf("New%s(%q) = 0x%x != marshaled 0x%x", tt.name, test.in, actual, actual2)
+                        t.errorf("New%s(%q) = 0x%x != marshaled 0x%x", tt.name, test.in, actual, actual2)
                     }
                 }
             }
@@ -301,13 +301,13 @@ export function test_marshal_mismatch(mutable t: &testing::T) {
             let h2 = fn2()
             let (state, err) = (assert_as<encoding::BinaryMarshaler>(h1)).marshal_binary()
             if err != nil {
-                t.common.errorf("i=%d: could not marshal: %v", i, err)
+                t.errorf("i=%d: could not marshal: %v", i, err)
                 continue
             }
             {
                 let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                 if err == nil {
-                    t.common.errorf("i=%d, j=%d: got no error, expected one: %v", i, j, err)
+                    t.errorf("i=%d, j=%d: got no error, expected one: %v", i, j, err)
                 }
             }
         }
@@ -319,28 +319,28 @@ export function test_size(mutable t: &testing::T) {
     {
         let got = c.size()
         if got != SIZE {
-            t.common.errorf("Size = %d; want %d", got, SIZE)
+            t.errorf("Size = %d; want %d", got, SIZE)
         }
     }
     c = new384()
     {
         let got = c.size()
         if got != SIZE384 {
-            t.common.errorf("New384.Size = %d; want %d", got, SIZE384)
+            t.errorf("New384.Size = %d; want %d", got, SIZE384)
         }
     }
     c = new512_224()
     {
         let got = c.size()
         if got != SIZE224 {
-            t.common.errorf("New512224.Size = %d; want %d", got, SIZE224)
+            t.errorf("New512224.Size = %d; want %d", got, SIZE224)
         }
     }
     c = new512_256()
     {
         let got = c.size()
         if got != SIZE256 {
-            t.common.errorf("New512256.Size = %d; want %d", got, SIZE256)
+            t.errorf("New512256.Size = %d; want %d", got, SIZE256)
         }
     }
 }
@@ -350,7 +350,7 @@ export function test_block_size(mutable t: &testing::T) {
     {
         let got = c.block_size()
         if got != BLOCK_SIZE {
-            t.common.errorf("BlockSize = %d; want %d", got, BLOCK_SIZE)
+            t.errorf("BlockSize = %d; want %d", got, BLOCK_SIZE)
         }
     }
 }
@@ -372,6 +372,7 @@ let large_unmarshal_tests: [UnmarshalTest] = [UnmarshalTest { state: "sha\aηe\x
 
 function safe_sum(h: hash::Hash) -> ([byte], Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let r = recover()
@@ -389,17 +390,17 @@ export function test_large_hashes(mutable t: &testing::T) {
         {
             let err = (assert_as<encoding::BinaryUnmarshaler>(h)).unmarshal_binary(test.state as [byte])
             if err != nil {
-                t.common.errorf("test %d could not unmarshal: %v", i, err)
+                t.errorf("test %d could not unmarshal: %v", i, err)
                 continue
             }
         }
         let (sum, err) = safe_sum(h)
         if err != nil {
-            t.common.errorf("test %d could not sum: %v", i, err)
+            t.errorf("test %d could not sum: %v", i, err)
             continue
         }
         if fmt::sprintf("%x", sum) != test.sum {
-            t.common.errorf("test %d sum mismatch: expect %s got %x", i, test.sum, sum)
+            t.errorf("test %d sum mismatch: expect %s got %x", i, test.sum, sum)
         }
     }
 }
@@ -440,7 +441,7 @@ export function test_allocations(mutable t: &testing::T) {
             sum512_256(in)
         })
         if n > 0 {
-            t.common.errorf("allocs = %v, want 0", n)
+            t.errorf("allocs = %v, want 0", n)
         }
     }
 }

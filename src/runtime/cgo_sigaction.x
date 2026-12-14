@@ -13,8 +13,8 @@ import unsafe
 
 // cgo_sigaction is filled in by runtime/cgo when it is linked into the
 // program, so it is only non-nil when using cgo.
-//go:linkname _cgo_sigaction _cgo_sigaction
-let mutable cgo_sigaction: unsafe::Pointer = nil
+//go:linkname cgo_sigaction _cgo_sigaction
+let mutable cgo_sigaction: unsafe::Pointer
 
 //go:nosplit
 //go:nowritebarrierrec
@@ -61,6 +61,7 @@ function sigaction(mutable sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     }
 }
 
+//go:linkname call_cgo_sigaction runtime.callCgoSigaction
 // call_cgo_sigaction calls the sigaction function in the runtime/cgo package
 // using the GCC calling convention. It is implemented in assembly.
 //go:noescape

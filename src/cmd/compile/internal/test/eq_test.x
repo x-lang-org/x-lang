@@ -13,14 +13,14 @@ import unsafe
 //go:noinline
 function check_eq(mutable t: &testing::T, x: any, y: any) {
     if x != y {
-        t.common.errorf("%#v != %#v, wanted equal", x, y)
+        t.errorf("%#v != %#v, wanted equal", x, y)
     }
 }
 
 //go:noinline
 function check_ne(mutable t: &testing::T, x: any, y: any) {
     if x == y {
-        t.common.errorf("%#v == %#v, wanted not equal", x, y)
+        t.errorf("%#v == %#v, wanted not equal", x, y)
     }
 }
 
@@ -28,7 +28,7 @@ function check_ne(mutable t: &testing::T, x: any, y: any) {
 function check_panic(mutable t: &testing::T, x: any, y: any) {
     defer function() {
         if recover() == nil {
-            t.common.errorf("%#v == %#v didn't panic", x, y)
+            t.errorf("%#v == %#v didn't panic", x, y)
         }
     }()
     _ = x == y
@@ -84,7 +84,7 @@ function test_eq(x: any, y: any) -> EqResult {
 // by field.
 function test_compare(mutable t: &testing::T, typ: reflect::Type, vals: [[any]]) {
     if vals.length() != typ.num_field() {
-        t.common.fatalf("bad test, have %d fields in the list, but %d fields in the type", vals.length(), typ.num_field())
+        t.fatalf("bad test, have %d fields in the list, but %d fields in the type", vals.length(), typ.num_field())
     }
     let x = reflect::new(typ).elem()
     let y = reflect::new(typ).elem()
@@ -109,7 +109,7 @@ function test_compare(mutable t: &testing::T, typ: reflect::Type, vals: [[any]])
             }
             let got = test_eq(x.interface(), y.interface())
             if got != want {
-                t.common.errorf("%#v == %#v, got %s want %s\n", x, y, got, want)
+                t.errorf("%#v == %#v, got %s want %s\n", x, y, got, want)
             }
         }
     }
@@ -190,7 +190,7 @@ export function test_compare_ordering(t: &testing::T) {
         export e: any,
         export b: string,
     }
-    test_compare(t, reflect::type_of(S {}), [["a", "b", "cc"], [3, [0], [1]], ["a", "b", "cc"]])
+    test_compare(t, reflect::type_of(S {}), [["a", "b", "cc"], [3, ([byte]) { 0 }, ([byte]) { 1 }], ["a", "b", "cc"]])
 }
 
 export function test_compare_interfaces(t: &testing::T) {
@@ -198,7 +198,7 @@ export function test_compare_interfaces(t: &testing::T) {
         export a: any,
         export b: Fooer,
     }
-    test_compare(t, reflect::type_of(S {}), [[3, [0]], [FooComparable { x: 3 }, FooIncomparable { b: nil }]])
+    test_compare(t, reflect::type_of(S {}), [[3, ([byte]) { 0 }], [FooComparable { x: 3 }, FooIncomparable { b: nil }]])
 }
 
 export function test_compare_skip(mutable t: &testing::T) {
@@ -219,7 +219,7 @@ export function test_compare_skip(mutable t: &testing::T) {
     {
         let got = test_eq(x, y)
         if got != want {
-            t.common.errorf("%#v == %#v, got %s want %s", x, y, got, want)
+            t.errorf("%#v == %#v, got %s want %s", x, y, got, want)
         }
     }
 }
@@ -249,7 +249,7 @@ export function test_compare_panic(t: &testing::T) {
         export x4: string,
     }
     test_compare(t, reflect::type_of(S {}), [
-        ["a", "b", "cc"], [3, [1]], ["a", "b", "cc"],
+        ["a", "b", "cc"], [3, ([byte]) { 1 }], ["a", "b", "cc"],
         [FooComparable { x: 3 }, FooIncomparable { b: nil }], ["a", "b", "cc"]
     ])
 }

@@ -80,7 +80,7 @@ export function (priv: PrivateKey).seed() -> [byte] {
 
 // private_key_cache uses a pointer to the first byte of underlying storage as a
 // key, because `PrivateKey` is a slice header passed around by value.
-let mutable private_key_cache = fips140cache::Cache<byte, ed25519::PrivateKey> {}
+let mutable private_key_cache: fips140cache::Cache<byte, ed25519::PrivateKey>
 
 // PrivateKey.sign signs the given message with priv. rand is ignored and can be nil.
 // If opts.HashFunc() is `crypto::SHA512`, the pre-hashed variant Ed25519ph is used

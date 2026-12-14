@@ -834,6 +834,7 @@ function check_chain_for_key_usage(chain: [&Certificate], key_usages: [ExtKeyUsa
         }
         for usage in cert.ext_key_usage {
             if usage == EXT_KEY_USAGE_ANY {
+                i -= 1
                 continue 'next_cert
             }
         }

@@ -88,7 +88,7 @@ export function test_encode_word(mutable t: &testing::T) {
         {
             let s = test.enc.encode(test.charset, test.src)
             if s != test.exp {
-                t.common.errorf("Encode(%q) = %q, want %q", test.src, s, test.exp)
+                t.errorf("Encode(%q) = %q, want %q", test.src, s, test.exp)
             }
         }
     }
@@ -116,7 +116,7 @@ export function test_encoded_word_length(mutable t: &testing::T) {
                 }
                 word_len += 1
                 if word_len > MAX_ENCODED_WORD_LEN {
-                    t.common.errorf("Encode(%q) has more than %d characters: %q", test.src, MAX_ENCODED_WORD_LEN, s)
+                    t.errorf("Encode(%q) has more than %d characters: %q", test.src, MAX_ENCODED_WORD_LEN, s)
                 }
                 i += 1
             }
@@ -144,15 +144,15 @@ export function test_decode_word(mutable t: &testing::T) {
         let mutable dec = &WordDecoder {}
         let (s, err) = dec.decode(test.src)
         if test.has_err and err == nil {
-            t.common.errorf("Decode(%q) should return an error", test.src)
+            t.errorf("Decode(%q) should return an error", test.src)
             continue
         }
         if not test.has_err and err != nil {
-            t.common.errorf("Decode(%q): %v", test.src, err)
+            t.errorf("Decode(%q): %v", test.src, err)
             continue
         }
         if s != test.exp {
-            t.common.errorf("Decode(%q) = %q, want %q", test.src, s, test.exp)
+            t.errorf("Decode(%q) = %q, want %q", test.src, s, test.exp)
         }
     }
 }
@@ -192,10 +192,10 @@ export function test_decode_header(mutable t: &testing::T) {
         let mutable dec = &WordDecoder {}
         let (s, err) = dec.decode_header(test.src)
         if err != nil {
-            t.common.errorf("DecodeHeader(%q): %v", test.src, err)
+            t.errorf("DecodeHeader(%q): %v", test.src, err)
         }
         if s != test.exp {
-            t.common.errorf("DecodeHeader(%q) = %q, want %q", test.src, s, test.exp)
+            t.errorf("DecodeHeader(%q) = %q, want %q", test.src, s, test.exp)
         }
     }
 }
@@ -236,25 +236,25 @@ export function test_charset_decoder(mutable t: &testing::T) {
         let mutable i = 0
         let mutable dec = &WordDecoder { charset_reader: function(charset: string, input: io::Reader) -> (io::Reader, Error) {
             if charset != test.charsets[i] {
-                t.common.errorf("DecodeHeader(%q), got charset %q, want %q", test.src, charset, test.charsets[i])
+                t.errorf("DecodeHeader(%q), got charset %q, want %q", test.src, charset, test.charsets[i])
             }
             let (content, err) = io::read_all(input)
             if err != nil {
-                t.common.errorf("DecodeHeader(%q), error in reader: %v", test.src, err)
+                t.errorf("DecodeHeader(%q), error in reader: %v", test.src, err)
             }
             let got = content as string
             if got != test.content[i] {
-                t.common.errorf("DecodeHeader(%q), got content %q, want %q", test.src, got, test.content[i])
+                t.errorf("DecodeHeader(%q), got content %q, want %q", test.src, got, test.content[i])
             }
             i += 1
             return (strings::new_reader(got), nil)
         } }
         let (got, err) = dec.decode_header(test.src)
         if err != nil {
-            t.common.errorf("DecodeHeader(%q): %v", test.src, err)
+            t.errorf("DecodeHeader(%q): %v", test.src, err)
         }
         if got != test.want {
-            t.common.errorf("DecodeHeader(%q) = %q, want %q", test.src, got, test.want)
+            t.errorf("DecodeHeader(%q) = %q, want %q", test.src, got, test.want)
         }
     }
 }
@@ -266,7 +266,7 @@ export function test_charset_decoder_error(mutable t: &testing::T) {
     {
         let (_, err) = dec.decode_header("=?charset?Q?foo?=")
         if err == nil {
-            t.common.error("DecodeHeader should return an error")
+            t.error("DecodeHeader should return an error")
         }
     }
 }

@@ -14,22 +14,22 @@ import testing
 
 function check_pos(mutable t: &testing::T, msg: string, got: Position, want: Position) {
     if got.filename != want.filename {
-        t.common.errorf("%s: got filename = %q; want %q", msg, got.filename, want.filename)
+        t.errorf("%s: got filename = %q; want %q", msg, got.filename, want.filename)
     }
     if got.offset != want.offset {
-        t.common.errorf("%s: got offset = %d; want %d", msg, got.offset, want.offset)
+        t.errorf("%s: got offset = %d; want %d", msg, got.offset, want.offset)
     }
     if got.line != want.line {
-        t.common.errorf("%s: got line = %d; want %d", msg, got.line, want.line)
+        t.errorf("%s: got line = %d; want %d", msg, got.line, want.line)
     }
     if got.column != want.column {
-        t.common.errorf("%s: got column = %d; want %d", msg, got.column, want.column)
+        t.errorf("%s: got column = %d; want %d", msg, got.column, want.column)
     }
 }
 
 export function test_no_pos(mutable t: &testing::T) {
     if NO_POS.is_valid() {
-        t.common.errorf("NoPos should not be valid")
+        t.errorf("NoPos should not be valid")
     }
     let mutable fset: &FileSet = nil
     check_pos(t, "nil NoPos", fset.position(NO_POS), Position {})
@@ -97,7 +97,7 @@ function verify_positions(mutable t: &testing::T, mutable fset: &FileSet, mutabl
             let p = f.pos(offs)
             let offs2 = f.offset(p)
             if offs2 != offs {
-                t.common.errorf("%s, Offset: got offset %d; want %d", f.name(), offs2, offs)
+                t.errorf("%s, Offset: got offset %d; want %d", f.name(), offs2, offs)
             }
             let (line, col) = linecol(lines, offs)
             let msg = fmt::sprintf("%s (offs = %d, p = %d)", f.name(), offs, p)
@@ -123,40 +123,40 @@ export function test_positions(mutable t: &testing::T) {
     let mutable fset = new_file_set()
     for test in tests {
         if test.source != nil and test.source.length() != test.size {
-            t.common.errorf("%s: inconsistent test case: got file size %d; want %d", test.filename, test.source.length(), test.size)
+            t.errorf("%s: inconsistent test case: got file size %d; want %d", test.filename, test.source.length(), test.size)
         }
         let mutable f = fset.add_file(test.filename, fset.base() + DELTA, test.size)
         if f.name() != test.filename {
-            t.common.errorf("got filename %q; want %q", f.name(), test.filename)
+            t.errorf("got filename %q; want %q", f.name(), test.filename)
         }
         if f.size() != test.size {
-            t.common.errorf("%s: got file size %d; want %d", f.name(), f.size(), test.size)
+            t.errorf("%s: got file size %d; want %d", f.name(), f.size(), test.size)
         }
         if fset.file(f.pos(0)) != f {
-            t.common.errorf("%s: f.Pos(0) was not found in f", f.name())
+            t.errorf("%s: f.Pos(0) was not found in f", f.name())
         }
         for (i, offset) in test.lines {
             f.add_line(offset)
             if f.line_count() != i + 1 {
-                t.common.errorf("%s, AddLine: got line count %d; want %d", f.name(), f.line_count(), i + 1)
+                t.errorf("%s, AddLine: got line count %d; want %d", f.name(), f.line_count(), i + 1)
             }
             f.add_line(offset)
             if f.line_count() != i + 1 {
-                t.common.errorf("%s, AddLine: got unchanged line count %d; want %d", f.name(), f.line_count(), i + 1)
+                t.errorf("%s, AddLine: got unchanged line count %d; want %d", f.name(), f.line_count(), i + 1)
             }
             verify_positions(t, fset, f, test.lines[0..<i + 1])
         }
         {
             let ok = f.set_lines(test.lines)
             if not ok {
-                t.common.errorf("%s: SetLines failed", f.name())
+                t.errorf("%s: SetLines failed", f.name())
             }
         }
         if f.line_count() != test.lines.length() {
-            t.common.errorf("%s, SetLines: got line count %d; want %d", f.name(), f.line_count(), test.lines.length())
+            t.errorf("%s, SetLines: got line count %d; want %d", f.name(), f.line_count(), test.lines.length())
         }
         if not slices::equal(f.lines(), test.lines) {
-            t.common.errorf("%s, Lines after SetLines(v): got %v; want %v", f.name(), f.lines(), test.lines)
+            t.errorf("%s, Lines after SetLines(v): got %v; want %v", f.name(), f.lines(), test.lines)
         }
         verify_positions(t, fset, f, test.lines)
         let mutable src = test.source
@@ -165,7 +165,7 @@ export function test_positions(mutable t: &testing::T) {
         }
         f.set_lines_for_content(src)
         if f.line_count() != test.lines.length() {
-            t.common.errorf("%s, SetLinesForContent: got line count %d; want %d", f.name(), f.line_count(), test.lines.length())
+            t.errorf("%s, SetLinesForContent: got line count %d; want %d", f.name(), f.line_count(), test.lines.length())
         }
         verify_positions(t, fset, f, test.lines)
     }
@@ -203,13 +203,13 @@ export function test_files(mutable t: &testing::T) {
         let mutable j = 0
         fset.iterate(function(mutable f: &File) -> boolean {
             if f.name() != tests[j].filename {
-                t.common.errorf("got filename = %s; want %s", f.name(), tests[j].filename)
+                t.errorf("got filename = %s; want %s", f.name(), tests[j].filename)
             }
             j += 1
             return true
         })
         if j != i + 1 {
-            t.common.errorf("got %d files; want %d", j, i + 1)
+            t.errorf("got %d files; want %d", j, i + 1)
         }
     }
 }
@@ -223,7 +223,7 @@ export function test_file_set_past_end(mutable t: &testing::T) {
     {
         let f = fset.file(fset.base() as Pos)
         if f != nil {
-            t.common.errorf("got %v, want nil", f)
+            t.errorf("got %v, want nil", f)
         }
     }
 }
@@ -238,7 +238,7 @@ export function test_file_set_cache_unlikely(mutable t: &testing::T) {
     for (file, pos) in offsets {
         let mutable f = fset.file(pos as Pos)
         if f.name() != file {
-            t.common.errorf("got %q at position %d, want %q", f.name(), pos, file)
+            t.errorf("got %q at position %d, want %q", f.name(), pos, file)
         }
     }
 }
@@ -364,7 +364,7 @@ export function test_line_start(mutable t: &testing::T) {
             let pos = f.line_start(line)
             let position = fset.position(pos)
             if position.line != line or position.column != 1 {
-                t.common.errorf("LineStart(%d) returned wrong pos %d: %s", line, pos, position)
+                t.errorf("LineStart(%d) returned wrong pos %d: %s", line, pos, position)
             }
             line += 1
         }
@@ -383,7 +383,7 @@ export function test_remove_file(mutable t: &testing::T) {
         {
             let got = fset.position(pos).string()
             if got != want {
-                t.common.errorf("Position(%d) = %s, want %s", pos, got, want)
+                t.errorf("Position(%d) = %s, want %s", pos, got, want)
             }
         }
     }
@@ -394,7 +394,7 @@ export function test_remove_file(mutable t: &testing::T) {
             return true
         })
         if got != want {
-            t.common.errorf("Iterate called %d times, want %d", got, want)
+            t.errorf("Iterate called %d times, want %d", got, want)
         }
     }
     let apos3 = a.pos(3)
@@ -432,7 +432,7 @@ export function test_file_add_line_column_info(mutable t: &testing::T) {
                 f.add_line_column_info(info.offset, info.filename, info.line, info.column)
             }
             if not slices::equal(f.infos, test.want) {
-                t.common.errorf("\ngot %+v, \nwant %+v", f.infos, test.want)
+                t.errorf("\ngot %+v, \nwant %+v", f.infos, test.want)
             }
         })
     }
@@ -442,7 +442,7 @@ export function test_issue57490(mutable t: &testing::T) {
     if DEBUG {
         defer function() {
             if recover() == nil {
-                t.common.errorf("got no panic")
+                t.errorf("got no panic")
             }
         }()
     }
@@ -453,45 +453,45 @@ export function test_issue57490(mutable t: &testing::T) {
     {
         let got = f.offset(NO_POS)
         if got != 0 {
-            t.common.errorf("offset = %d, want %d", got, 0)
+            t.errorf("offset = %d, want %d", got, 0)
         }
     }
     {
         let got = f.offset((-1) as Pos)
         if got != 0 {
-            t.common.errorf("offset = %d, want %d", got, 0)
+            t.errorf("offset = %d, want %d", got, 0)
         }
     }
     {
         let got = f.offset((base + FSIZE + 1) as Pos)
         if got != FSIZE {
-            t.common.errorf("offset = %d, want %d", got, FSIZE)
+            t.errorf("offset = %d, want %d", got, FSIZE)
         }
     }
     {
         let got = f.pos(-1)
         if got != base as Pos {
-            t.common.errorf("pos = %d, want %d", got, base)
+            t.errorf("pos = %d, want %d", got, base)
         }
     }
     {
         let got = f.pos(FSIZE + 1)
         if got != (base + FSIZE) as Pos {
-            t.common.errorf("pos = %d, want %d", got, base + FSIZE)
+            t.errorf("pos = %d, want %d", got, base + FSIZE)
         }
     }
     let mutable want = fmt::sprintf("%s:1:1", f.name())
     {
         let got = f.position((-1) as Pos).string()
         if got != want {
-            t.common.errorf("position = %s, want %s", got, want)
+            t.errorf("position = %s, want %s", got, want)
         }
     }
     want = fmt::sprintf("%s:1:%d", f.name(), FSIZE + 1)
     {
         let got = f.position((FSIZE + 1) as Pos).string()
         if got != want {
-            t.common.errorf("position = %s, want %s", got, want)
+            t.errorf("position = %s, want %s", got, want)
         }
     }
     // check invariants
@@ -503,14 +503,14 @@ export function test_issue57490(mutable t: &testing::T) {
             {
                 let got = f.offset(f.pos(offset))
                 if got != want1 {
-                    t.common.errorf("offset = %d, want %d", got, want1)
+                    t.errorf("offset = %d, want %d", got, want1)
                 }
             }
             let want2 = f.pos(offset)
             {
                 let got = f.pos(f.offset(want2))
                 if got != want2 {
-                    t.common.errorf("pos = %d, want %d", got, want2)
+                    t.errorf("pos = %d, want %d", got, want2)
                 }
             }
             offset += 1
@@ -521,11 +521,11 @@ export function test_issue57490(mutable t: &testing::T) {
 export function test_file_set_add_existing_files(mutable t: &testing::T) {
     let mutable fset = new_file_set()
     let check = function(descr: string, want: string) {
-        t.common.helper()
+        t.helper()
         {
             let got = fset_string(fset)
             if got != want {
-                t.common.errorf("%s: got %s, want %s", descr, got, want)
+                t.errorf("%s: got %s, want %s", descr, got, want)
             }
         }
     }
@@ -588,7 +588,7 @@ export function test_remove_file_race(mutable t: &testing::T) {
         fset.remove_file(f)
         let got = fset.file((f.base() as Pos) + 5)
         if got != nil {
-            t.common.fatalf("file was not removed correctly")
+            t.fatalf("file was not removed correctly")
         }
         start.send(struct {})
     }
@@ -609,7 +609,7 @@ export function test_removed_file_file_returns_nil(mutable t: &testing::T) {
         {
             let mutable got = fset.file((f.base() as Pos) + 10)
             if got != nil {
-                t.common.fatalf("file was not removed correctly; got file with base: %v", got.base())
+                t.fatalf("file was not removed correctly; got file with base: %v", got.base())
             }
         }
     }
@@ -621,7 +621,7 @@ export function test_file_end(mutable t: &testing::T) {
     {
         let want = "100, 142"
         if got != want {
-            t.common.errorf("Base, End = %s, want %s", got, want)
+            t.errorf("Base, End = %s, want %s", got, want)
         }
     }
 }
@@ -632,7 +632,7 @@ export function test_file_string(mutable t: &testing::T) {
     {
         let want = "a.go(100-142)"
         if got != want {
-            t.common.errorf("String = %q, want %q", got, want)
+            t.errorf("String = %q, want %q", got, want)
         }
     }
 }

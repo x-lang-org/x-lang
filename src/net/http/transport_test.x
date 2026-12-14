@@ -155,7 +155,7 @@ function (mutable tcs: &TestConnSet).check(mutable t: &testing::T) {
                     tcs.mu.lock()
                     continue
                 }
-                t.common.errorf("TCP connection #%d, %p (of %d total) was not closed", i + 1, c, tcs.list.length())
+                t.errorf("TCP connection #%d, %p (of %d total) was not closed", i + 1, c, tcs.list.length())
             }
             i -= 1
         }
@@ -174,26 +174,26 @@ function test_reuse_request_inner(mutable t: &testing::T, mode: TestMode) {
     let (req, _) = new_request("GET", ts.url, nil)
     let (mutable res, mutable err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = res.body.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = res.body.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
 // Two subsequent requests and verify their response is the same.
 // The response from the server is our own IP:port
 export function test_transport_keep_alives(t: &testing::T) {
-    run(t, test_transport_keep_alives_inner, [HTTP1_MODE])
+    run(t, test_transport_keep_alives_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_keep_alives_inner(mutable t: &testing::T, mode: TestMode) {
@@ -204,12 +204,12 @@ function test_transport_keep_alives_inner(mutable t: &testing::T, mode: TestMode
         let fetch = function(n: integer) -> string {
             let (res, mutable err) = c.get(ts.url)
             if err != nil {
-                t.common.fatalf("error in disableKeepAlive=%v, req #%d, GET: %v", disable_keep_alive, n, err)
+                t.fatalf("error in disableKeepAlive=%v, req #%d, GET: %v", disable_keep_alive, n, err)
             }
             let mutable body: [byte] = nil
             (body, err) = io::read_all(res.body)
             if err != nil {
-                t.common.fatalf("error in disableKeepAlive=%v, req #%d, ReadAll: %v", disable_keep_alive, n, err)
+                t.fatalf("error in disableKeepAlive=%v, req #%d, ReadAll: %v", disable_keep_alive, n, err)
             }
             return body as string
         }
@@ -217,7 +217,7 @@ function test_transport_keep_alives_inner(mutable t: &testing::T, mode: TestMode
         let body2 = fetch(2)
         let bodies_differ = body1 != body2
         if bodies_differ != disable_keep_alive {
-            t.common.errorf("error in disableKeepAlive=%v. unexpected bodiesDiffer=%v; body1=%q; body2=%q", disable_keep_alive, bodies_differ, body1, body2)
+            t.errorf("error in disableKeepAlive=%v. unexpected bodiesDiffer=%v; body1=%q; body2=%q", disable_keep_alive, bodies_differ, body1, body2)
         }
     }
 }
@@ -238,7 +238,7 @@ function test_transport_connection_close_on_response_inner(mutable t: &testing::
             let mutable err: Error = nil
             (req.url, err) = url::parse(ts.url + fmt::sprintf("/?close=%v", connection_close))
             if err != nil {
-                t.common.fatalf("URL parse error: %v", err)
+                t.fatalf("URL parse error: %v", err)
             }
             req.method = "GET"
             req.proto = "HTTP/1.1"
@@ -247,13 +247,13 @@ function test_transport_connection_close_on_response_inner(mutable t: &testing::
             let mutable res: &http::Response = nil
             (res, err) = c.do(req)
             if err != nil {
-                t.common.fatalf("error in connectionClose=%v, req #%d, Do: %v", connection_close, n, err)
+                t.fatalf("error in connectionClose=%v, req #%d, Do: %v", connection_close, n, err)
             }
             defer res.body.close()
             let mutable body: [byte] = nil
             (body, err) = io::read_all(res.body)
             if err != nil {
-                t.common.fatalf("error in connectionClose=%v, req #%d, ReadAll: %v", connection_close, n, err)
+                t.fatalf("error in connectionClose=%v, req #%d, ReadAll: %v", connection_close, n, err)
             }
             return body as string
         }
@@ -261,7 +261,7 @@ function test_transport_connection_close_on_response_inner(mutable t: &testing::
         let body2 = fetch(2)
         let bodies_differ = body1 != body2
         if bodies_differ != connection_close {
-            t.common.errorf("error in connectionClose=%v. unexpected bodiesDiffer=%v; body1=%q; body2=%q", connection_close, bodies_differ, body1, body2)
+            t.errorf("error in connectionClose=%v. unexpected bodiesDiffer=%v; body1=%q; body2=%q", connection_close, bodies_differ, body1, body2)
         }
         tr.close_idle_connections()
     }
@@ -274,7 +274,7 @@ function test_transport_connection_close_on_response_inner(mutable t: &testing::
 // describes the source connection it got (remote port number +
 // address of its net.Conn).
 export function test_transport_connection_close_on_request(t: &testing::T) {
-    run(t, test_transport_connection_close_on_request_inner, [HTTP1_MODE])
+    run(t, test_transport_connection_close_on_request_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_connection_close_on_request_inner(mutable t: &testing::T, mode: TestMode) {
@@ -289,7 +289,7 @@ function test_transport_connection_close_on_request_inner(mutable t: &testing::T
             let mutable err: Error = nil
             (req.url, err) = url::parse(ts.url)
             if err != nil {
-                t.common.fatalf("URL parse error: %v", err)
+                t.fatalf("URL parse error: %v", err)
             }
             req.method = "GET"
             req.proto = "HTTP/1.1"
@@ -299,19 +299,19 @@ function test_transport_connection_close_on_request_inner(mutable t: &testing::T
             let mutable res: &http::Response = nil
             (res, err) = c.do(req)
             if err != nil {
-                t.common.fatalf("error in Request.Close=%v, req #%d, Do: %v", req_close, n, err)
+                t.fatalf("error in Request.Close=%v, req #%d, Do: %v", req_close, n, err)
             }
             {
                 let got = res.header.get("X-Saw-Close")
                 let want = fmt::sprint(req_close)
                 if got != want {
-                    t.common.errorf("for Request.Close = %v; handler's X-Saw-Close was %v; want %v", req_close, got, not req_close)
+                    t.errorf("for Request.Close = %v; handler's X-Saw-Close was %v; want %v", req_close, got, not req_close)
                 }
             }
             let mutable body: [byte] = nil
             (body, err) = io::read_all(res.body)
             if err != nil {
-                t.common.fatalf("for Request.Close=%v, on request %v/2: ReadAll: %v", req_close, n, err)
+                t.fatalf("for Request.Close=%v, on request %v/2: ReadAll: %v", req_close, n, err)
             }
             return body as string
         }
@@ -326,7 +326,7 @@ function test_transport_connection_close_on_request_inner(mutable t: &testing::T
             want = 2
         }
         if got != want {
-            t.common.errorf("for Request.Close=%v: server saw %v unique connections, wanted %v\n\nbodies were: %q and %q", req_close, got, want, body1, body2)
+            t.errorf("for Request.Close=%v: server saw %v unique connections, wanted %v\n\nbodies were: %q and %q", req_close, got, want, body1, body2)
         }
         tr.close_idle_connections()
     }
@@ -337,7 +337,7 @@ function test_transport_connection_close_on_request_inner(mutable t: &testing::T
 // send Connection: close.
 // HTTP/1-only (Connection: close doesn't exist in h2)
 export function test_transport_connection_close_on_request_disable_keep_alive(t: &testing::T) {
-    run(t, test_transport_connection_close_on_request_disable_keep_alive_inner, [HTTP1_MODE])
+    run(t, test_transport_connection_close_on_request_disable_keep_alive_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_connection_close_on_request_disable_keep_alive_inner(mutable t: &testing::T, mode: TestMode) {
@@ -346,18 +346,18 @@ function test_transport_connection_close_on_request_disable_keep_alive_inner(mut
     (assert_as<&Transport>(c.transport)).disable_keep_alives = true
     let (res, err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     if res.header.get("X-Saw-Close") != "true" {
-        t.common.errorf("handler didn't see Connection: close ")
+        t.errorf("handler didn't see Connection: close ")
     }
 }
 
 // Test that Transport only sends one "Connection: close", regardless of
 // how "close" was indicated.
 export function test_transport_respect_request_wants_close(t: &testing::T) {
-    run(t, test_transport_respect_request_wants_close_inner, [HTTP1_MODE])
+    run(t, test_transport_respect_request_wants_close_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_respect_request_wants_close_inner(mutable t: &testing::T, mode: TestMode) {
@@ -369,7 +369,7 @@ function test_transport_respect_request_wants_close_inner(mutable t: &testing::T
             (assert_as<&Transport>(c.transport)).disable_keep_alives = tc.disable_keep_alives
             let (mutable req, mutable err) = new_request("GET", ts.url, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable count = 0
             let trace = &httptrace::ClientTrace { wrote_header_field: function(key: string, field: [string]) {
@@ -385,13 +385,13 @@ function test_transport_respect_request_wants_close_inner(mutable t: &testing::T
             let mutable res: &http::Response = nil
             (res, err) = c.do(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer res.body.close()
             {
                 let want = tc.disable_keep_alives or tc.close
                 if count > 1 or (count == 1) != want {
-                    t.common.errorf("expecting want:%v, got 'Connection: close':%d", want, count)
+                    t.errorf("expecting want:%v, got 'Connection: close':%d", want, count)
                 }
             }
         })
@@ -399,7 +399,7 @@ function test_transport_respect_request_wants_close_inner(mutable t: &testing::T
 }
 
 export function test_transport_idle_cache_keys(t: &testing::T) {
-    run(t, test_transport_idle_cache_keys_inner, [HTTP1_MODE])
+    run(t, test_transport_idle_cache_keys_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_idle_cache_keys_inner(mutable t: &testing::T, mode: TestMode) {
@@ -410,12 +410,12 @@ function test_transport_idle_cache_keys_inner(mutable t: &testing::T, mode: Test
         let e = 0
         let g = tr.idle_conn_keys_for_testing().length()
         if e != g {
-            t.common.errorf("After CloseIdleConnections expected %d idle conn cache keys; got %d", e, g)
+            t.errorf("After CloseIdleConnections expected %d idle conn cache keys; got %d", e, g)
         }
     }
     let (resp, err) = c.get(ts.url)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     io::read_all(resp.body)
     let keys = tr.idle_conn_keys_for_testing()
@@ -423,13 +423,13 @@ function test_transport_idle_cache_keys_inner(mutable t: &testing::T, mode: Test
         let e = 1
         let g = keys.length()
         if e != g {
-            t.common.fatalf("After Get expected %d idle conn cache keys; got %d", e, g)
+            t.fatalf("After Get expected %d idle conn cache keys; got %d", e, g)
         }
     }
     {
         let e = "|http|" + ts.listener.addr().string()
         if keys[0] != e {
-            t.common.errorf("Expected idle cache key %q; got %q", e, keys[0])
+            t.errorf("Expected idle cache key %q; got %q", e, keys[0])
         }
     }
     tr.close_idle_connections()
@@ -437,7 +437,7 @@ function test_transport_idle_cache_keys_inner(mutable t: &testing::T, mode: Test
         let e = 0
         let g = tr.idle_conn_keys_for_testing().length()
         if e != g {
-            t.common.errorf("After CloseIdleConnections expected %d idle conn cache keys; got %d", e, g)
+            t.errorf("After CloseIdleConnections expected %d idle conn cache keys; got %d", e, g)
         }
     }
 }
@@ -467,22 +467,22 @@ function test_transport_read_to_end_reuses_conn_inner(mutable t: &testing::T, mo
         for _ in 0..<3 {
             let (res, mutable err) = ts.client().get(ts.url + path)
             if err != nil {
-                t.common.errorf("Get %s: %v", path, err)
+                t.errorf("Get %s: %v", path, err)
                 continue
             }
             defer res.body.close()
             if res.content_length != want_len as int64 {
-                t.common.errorf("%s res.ContentLength = %d; want %d", path, res.content_length, want_len)
+                t.errorf("%s res.ContentLength = %d; want %d", path, res.content_length, want_len)
             }
             let mutable got: [byte] = nil
             (got, err) = io::read_all(res.body)
             if got as string != MSG or err != nil {
-                t.common.errorf("%s ReadAll(Body) = %q, %v; want %q, nil", path, got as string, err, MSG)
+                t.errorf("%s ReadAll(Body) = %q, %v; want %q, nil", path, got as string, err, MSG)
             }
             addr_seen[res.header.get("Remote-Addr")] += 1
         }
         if addr_seen.length() != 1 {
-            t.common.errorf("for %s, server saw %d distinct client addresses; want 1", path, addr_seen.length())
+            t.errorf("for %s, server saw %d distinct client addresses; want 1", path, addr_seen.length())
         }
     }
 }
@@ -492,7 +492,7 @@ function test_transport_read_to_end_reuses_conn_inner(mutable t: &testing::T, mo
 // manage to drain it before the next request, the connection is re-used;
 // otherwise, a new connection is made.
 export function test_transport_not_read_to_end_connection_reuse(t: &testing::T) {
-    run(t, test_transport_not_read_to_end_connection_reuse_inner, [HTTP1_MODE, HTTPS1_MODE])
+    run(t, test_transport_not_read_to_end_connection_reuse_inner, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE })
 }
 
 function test_transport_not_read_to_end_connection_reuse_inner(mutable t: &testing::T, mode: TestMode) {
@@ -556,17 +556,17 @@ function test_transport_not_read_to_end_connection_reuse_inner(mutable t: &testi
                     let mutable resp: &http::Response = nil
                     (resp, err) = ts.client().do(req)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     if resp.status_code != http::STATUS_OK {
-                        t.common.errorf("expected HTTP 200, got: %v", resp.status_code)
+                        t.errorf("expected HTTP 200, got: %v", resp.status_code)
                     }
                     resp.body.close()
                     cancel()
                     {
                         let (n, err) = resp.body.read([])
                         if n != 0 or err == nil {
-                            t.common.errorf("read after body has been closed should not succeed, but read %v byte with %v error", n, err)
+                            t.errorf("read after body has been closed should not succeed, but read %v byte with %v error", n, err)
                         }
                     }
                 })
@@ -575,7 +575,7 @@ function test_transport_not_read_to_end_connection_reuse_inner(mutable t: &testi
             }
             wg.wait()
             if (addr_seen.length() == 1) != tc.want_reuse {
-                t.common.errorf("want connection reuse to be %v, but %v connections were created", tc.want_reuse, addr_seen.length())
+                t.errorf("want connection reuse to be %v, but %v connections were created", tc.want_reuse, addr_seen.length())
             }
         }
         t.run(tc.name, function(t: &testing::T) {
@@ -585,7 +585,7 @@ function test_transport_not_read_to_end_connection_reuse_inner(mutable t: &testi
 }
 
 export function test_transport_max_per_host_idle_conns(t: &testing::T) {
-    run(t, test_transport_max_per_host_idle_conns_inner, [HTTP1_MODE])
+    run(t, test_transport_max_per_host_idle_conns_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mode: TestMode) {
@@ -605,7 +605,7 @@ function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mo
         }
         let (_, err) = w.write(msg as [byte])
         if err != nil {
-            t.common.errorf("Write: %v", err)
+            t.errorf("Write: %v", err)
             return
         }
     } as HandlerFunc).ts
@@ -620,19 +620,19 @@ function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mo
                 stop.receive() => {
                     return
                 }
-                donech.send(t.common.failed()) => {
+                donech.send(t.failed()) => {
                 }
             }
         }()
         let (resp, err) = c.get(ts.url)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         {
             let (_, err) = io::read_all(resp.body)
             if err != nil {
-                t.common.errorf("ReadAll: %v", err)
+                t.errorf("ReadAll: %v", err)
                 return
             }
         }
@@ -647,7 +647,7 @@ function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mo
         let e = 0
         let g = tr.idle_conn_keys_for_testing().length()
         if e != g {
-            t.common.fatalf("Before writes, expected %d idle conn cache keys; got %d", e, g)
+            t.fatalf("Before writes, expected %d idle conn cache keys; got %d", e, g)
         }
     }
     resch.send("res1")
@@ -657,19 +657,19 @@ function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mo
         let e = 1
         let g = keys.length()
         if e != g {
-            t.common.fatalf("after first response, expected %d idle conn cache keys; got %d", e, g)
+            t.fatalf("after first response, expected %d idle conn cache keys; got %d", e, g)
         }
     }
     let addr = ts.listener.addr().string()
     let cache_key = "|http|" + addr
     if keys[0] != cache_key {
-        t.common.fatalf("Expected idle cache key %q; got %q", cache_key, keys[0])
+        t.fatalf("Expected idle cache key %q; got %q", cache_key, keys[0])
     }
     {
         let e = 1
         let g = tr.idle_conn_count_for_testing("http", addr)
         if e != g {
-            t.common.errorf("after first response, expected %d idle conns; got %d", e, g)
+            t.errorf("after first response, expected %d idle conns; got %d", e, g)
         }
     }
     resch.send("res2")
@@ -678,7 +678,7 @@ function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mo
         let g = tr.idle_conn_count_for_testing("http", addr)
         let w = 2
         if g != w {
-            t.common.errorf("after second response, idle conns = %d; want %d", g, w)
+            t.errorf("after second response, idle conns = %d; want %d", g, w)
         }
     }
     resch.send("res3")
@@ -687,7 +687,7 @@ function test_transport_max_per_host_idle_conns_inner(mutable t: &testing::T, mo
         let g = tr.idle_conn_count_for_testing("http", addr)
         let w = max_idle_conns_per_host
         if g != w {
-            t.common.errorf("after third response, idle conns = %d; want %d", g, w)
+            t.errorf("after third response, idle conns = %d; want %d", g, w)
         }
     }
 }
@@ -700,7 +700,7 @@ function test_transport_max_conns_per_host_include_dial_in_progress_inner(mutabl
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (_, err) = w.write("foo" as [byte])
         if err != nil {
-            t.common.fatalf("Write: %v", err)
+            t.fatalf("Write: %v", err)
         }
     } as HandlerFunc).ts
     let c = ts.client()
@@ -724,11 +724,11 @@ function test_transport_max_conns_per_host_include_dial_in_progress_inner(mutabl
         req = req.with_context(httptrace::with_client_trace(req.context(), trace))
         let (resp, mutable err) = tr.round_trip(req)
         if err != nil {
-            t.common.errorf("unexpected error for request %s: %v", req_id, err)
+            t.errorf("unexpected error for request %s: %v", req_id, err)
         }
         (_, err) = io::read_all(resp.body)
         if err != nil {
-            t.common.errorf("unexpected error for request %s: %v", req_id, err)
+            t.errorf("unexpected error for request %s: %v", req_id, err)
         }
         req_complete.send(struct {})
     }
@@ -739,7 +739,7 @@ function test_transport_max_conns_per_host_include_dial_in_progress_inner(mutabl
     pre_dial.receive()
     wait race {
         dial_started.receive() => {
-            t.common.error("req2 dial started while req1 dial in progress")
+            t.error("req2 dial started while req1 dial in progress")
             return
         }
         _ => {
@@ -753,7 +753,7 @@ function test_transport_max_conns_per_host_include_dial_in_progress_inner(mutabl
 }
 
 export function test_transport_max_conns_per_host(t: &testing::T) {
-    run(t, test_transport_max_conns_per_host_inner, [HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_transport_max_conns_per_host_inner, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_transport_max_conns_per_host_inner(mutable t: &testing::T, mode: TestMode) {
@@ -761,7 +761,7 @@ function test_transport_max_conns_per_host_inner(mutable t: &testing::T, mode: T
     let h = function(w: ResponseWriter, r: &Request) {
         let (_, err) = w.write("foo" as [byte])
         if err != nil {
-            t.common.fatalf("Write: %v", err)
+            t.fatalf("Write: %v", err)
         }
     } as HandlerFunc
     let mutable ts = new_client_server_test(t, mode, h).ts
@@ -793,12 +793,12 @@ function test_transport_max_conns_per_host_inner(mutable t: &testing::T, mode: T
         req = req.with_context(httptrace::with_client_trace(req.context(), trace))
         let (resp, mutable err) = c.do(req)
         if err != nil {
-            t.common.fatalf("request failed: %v", err)
+            t.fatalf("request failed: %v", err)
         }
         defer resp.body.close()
         (_, err) = io::read_all(resp.body)
         if err != nil {
-            t.common.fatalf("read body failed: %v", err)
+            t.fatalf("read body failed: %v", err)
         }
     }
     let mutable wg = sync::WaitGroup {}
@@ -816,16 +816,16 @@ function test_transport_max_conns_per_host_inner(mutable t: &testing::T, mode: T
     wg.wait()
     let mutable expected = tr.max_conns_per_host as int32
     if dial_cnt != expected {
-        t.common.errorf("round 1: too many dials: %d != %d", dial_cnt, expected)
+        t.errorf("round 1: too many dials: %d != %d", dial_cnt, expected)
     }
     if got_conn_cnt != expected {
-        t.common.errorf("round 1: too many get connections: %d != %d", got_conn_cnt, expected)
+        t.errorf("round 1: too many get connections: %d != %d", got_conn_cnt, expected)
     }
     if ts.tls != nil and tls_handshake_cnt != expected {
-        t.common.errorf("round 1: too many tls handshakes: %d != %d", tls_handshake_cnt, expected)
+        t.errorf("round 1: too many tls handshakes: %d != %d", tls_handshake_cnt, expected)
     }
-    if t.common.failed() {
-        t.common.fail_now()
+    if t.failed() {
+        t.fail_now()
     }
     mu.lock()
     for c in conns {
@@ -837,18 +837,18 @@ function test_transport_max_conns_per_host_inner(mutable t: &testing::T, mode: T
     do_req()
     expected += 1
     if dial_cnt != expected {
-        t.common.errorf("round 2: too many dials: %d", dial_cnt)
+        t.errorf("round 2: too many dials: %d", dial_cnt)
     }
     if got_conn_cnt != expected {
-        t.common.errorf("round 2: too many get connections: %d != %d", got_conn_cnt, expected)
+        t.errorf("round 2: too many get connections: %d != %d", got_conn_cnt, expected)
     }
     if ts.tls != nil and tls_handshake_cnt != expected {
-        t.common.errorf("round 2: too many tls handshakes: %d != %d", tls_handshake_cnt, expected)
+        t.errorf("round 2: too many tls handshakes: %d != %d", tls_handshake_cnt, expected)
     }
 }
 
 export function test_transport_max_conns_per_host_dial_cancellation(t: &testing::T) {
-    run(t, test_transport_max_conns_per_host_dial_cancellation_inner, test_not_parallel, [HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_transport_max_conns_per_host_dial_cancellation_inner, test_not_parallel, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_transport_max_conns_per_host_dial_cancellation_inner(mutable t: &testing::T, mode: TestMode) {
@@ -856,7 +856,7 @@ function test_transport_max_conns_per_host_dial_cancellation_inner(mutable t: &t
     let h = function(w: ResponseWriter, r: &Request) {
         let (_, err) = w.write("foo" as [byte])
         if err != nil {
-            t.common.fatalf("Write: %v", err)
+            t.fatalf("Write: %v", err)
         }
     } as HandlerFunc
     let mutable cst = new_client_server_test(t, mode, h)
@@ -872,24 +872,24 @@ function test_transport_max_conns_per_host_dial_cancellation_inner(mutable t: &t
     let (mutable req, _) = new_request_with_context(ctx, "GET", ts.url, nil)
     let (_, mutable err) = c.do(req)
     if not errors::is(err, context::canceled) {
-        t.common.errorf("expected error %v, got %v", context::canceled, err)
+        t.errorf("expected error %v, got %v", context::canceled, err)
     }
     set_pending_dial_hooks(nil, nil)
     (req, _) = new_request("GET", ts.url, nil)
     let mutable resp: &http::Response = nil
     (resp, err) = c.do(req)
     if err != nil {
-        t.common.fatalf("request failed: %v", err)
+        t.fatalf("request failed: %v", err)
     }
     defer resp.body.close()
     (_, err) = io::read_all(resp.body)
     if err != nil {
-        t.common.fatalf("read body failed: %v", err)
+        t.fatalf("read body failed: %v", err)
     }
 }
 
 export function test_transport_removes_dead_idle_connections(t: &testing::T) {
-    run(t, test_transport_removes_dead_idle_connections_inner, [HTTP1_MODE])
+    run(t, test_transport_removes_dead_idle_connections_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_removes_dead_idle_connections_inner(mutable t: &testing::T, mode: TestMode) {
@@ -901,18 +901,18 @@ function test_transport_removes_dead_idle_connections_inner(mutable t: &testing:
     let do_req = function(name: string) {
         let (res, mutable err) = c.post(ts.url, "", nil)
         if err != nil {
-            t.common.fatalf("%s: %v", name, err)
+            t.fatalf("%s: %v", name, err)
         }
         if res.status_code != 200 {
-            t.common.fatalf("%s: %v", name, res.status)
+            t.fatalf("%s: %v", name, res.status)
         }
         defer res.body.close()
         let mutable slurp: [byte] = nil
         (slurp, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatalf("%s: %v", name, err)
+            t.fatalf("%s: %v", name, err)
         }
-        t.common.logf("%s: ok (%q)", name, slurp)
+        t.logf("%s: ok (%q)", name, slurp)
     }
     do_req("first")
     let keys1 = tr.idle_conn_keys_for_testing()
@@ -922,7 +922,7 @@ function test_transport_removes_dead_idle_connections_inner(mutable t: &testing:
         keys2 = tr.idle_conn_keys_for_testing()
         if keys2.length() != 0 {
             if d > 0 {
-                t.common.logf("Transport hasn't noticed idle connection's death in %v.\nbefore: %q\n after: %q\n", d, keys1, keys2)
+                t.logf("Transport hasn't noticed idle connection's death in %v.\nbefore: %q\n after: %q\n", d, keys1, keys2)
             }
             return false
         }
@@ -934,7 +934,7 @@ function test_transport_removes_dead_idle_connections_inner(mutable t: &testing:
 // Test that the Transport notices when a server hangs up on its
 // unexpectedly (a keep-alive connection is closed).
 export function test_transport_server_closing_unexpectedly(t: &testing::T) {
-    run(t, test_transport_server_closing_unexpectedly_inner, [HTTP1_MODE])
+    run(t, test_transport_server_closing_unexpectedly_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_server_closing_unexpectedly_inner(mutable t: &testing::T, mode: TestMode) {
@@ -943,9 +943,9 @@ function test_transport_server_closing_unexpectedly_inner(mutable t: &testing::T
     let fetch = function(n: integer, mutable retries: integer) -> string {
         let cond_fatalf = function(format: string, arg: [any]...) {
             if retries <= 0 {
-                t.common.fatalf(format, arg...)
+                t.fatalf(format, arg...)
             }
-            t.common.logf("retrying shortly after expected error: " + format, arg...)
+            t.logf("retrying shortly after expected error: " + format, arg...)
             time::sleep(time::SECOND / (retries as time::Duration))
         }
         while retries >= 0 {
@@ -971,22 +971,22 @@ function test_transport_server_closing_unexpectedly_inner(mutable t: &testing::T
     export_close_transport_conns_abruptly(assert_as<&Transport>(c.transport))
     let body3 = fetch(3, 5)
     if body1 != body2 {
-        t.common.errorf("expected body1 and body2 to be equal")
+        t.errorf("expected body1 and body2 to be equal")
     }
     if body2 == body3 {
-        t.common.errorf("expected body2 and body3 to be different")
+        t.errorf("expected body2 and body3 to be different")
     }
 }
 
 // Test for https://golang.org/issue/2616 (appropriate issue number)
 // This fails pretty reliably with GOMAXPROCS=100 or something high.
 export function test_stress_surprise_server_closes(t: &testing::T) {
-    run(t, test_stress_surprise_server_closes_inner, [HTTP1_MODE])
+    run(t, test_stress_surprise_server_closes_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_stress_surprise_server_closes_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         w.header().set("Content-Length", "5")
@@ -1044,7 +1044,7 @@ function test_transport_head_responses_inner(mutable t: &testing::T, mode: TestM
         while i < 2 {
             let (res, err) = c.head(ts.url)
             if err != nil {
-                t.common.errorf("error on loop %d: %v", i, err)
+                t.errorf("error on loop %d: %v", i, err)
                 i += 1
                 continue
             }
@@ -1052,22 +1052,22 @@ function test_transport_head_responses_inner(mutable t: &testing::T, mode: TestM
                 let e = "123"
                 let g = res.header.get("Content-Length")
                 if e != g {
-                    t.common.errorf("loop %d: expected Content-Length header of %q, got %q", i, e, g)
+                    t.errorf("loop %d: expected Content-Length header of %q, got %q", i, e, g)
                 }
             }
             {
                 let e = 123 as int64
                 let g = res.content_length
                 if e != g {
-                    t.common.errorf("loop %d: expected res.ContentLength of %v, got %v", i, e, g)
+                    t.errorf("loop %d: expected res.ContentLength of %v, got %v", i, e, g)
                 }
             }
             {
                 let (all, err) = io::read_all(res.body)
                 if err != nil {
-                    t.common.errorf("loop %d: Body ReadAll: %v", i, err)
+                    t.errorf("loop %d: Body ReadAll: %v", i, err)
                 } else if all.length() != 0 {
-                    t.common.errorf("Bogus body %q", all)
+                    t.errorf("Bogus body %q", all)
                 }
             }
             i += 1
@@ -1078,7 +1078,7 @@ function test_transport_head_responses_inner(mutable t: &testing::T, mode: TestM
 // test_transport_head_chunked_response verifies that we ignore chunked transfer-encoding
 // on responses to HEAD requests.
 export function test_transport_head_chunked_response(t: &testing::T) {
-    run(t, test_transport_head_chunked_response_inner, [HTTP1_MODE], test_not_parallel)
+    run(t, test_transport_head_chunked_response_inner, ([TestMode]) { HTTP1_MODE }, test_not_parallel)
 }
 
 function test_transport_head_chunked_response_inner(mutable t: &testing::T, mode: TestMode) {
@@ -1099,19 +1099,19 @@ function test_transport_head_chunked_response_inner(mutable t: &testing::T, mode
     let (res1, mutable err) = c.head(ts.url)
     did_read.receive()
     if err != nil {
-        t.common.fatalf("request 1 error: %v", err)
+        t.fatalf("request 1 error: %v", err)
     }
     let mutable res2: &http::Response = nil
     (res2, err) = c.head(ts.url)
     did_read.receive()
     if err != nil {
-        t.common.fatalf("request 2 error: %v", err)
+        t.fatalf("request 2 error: %v", err)
     }
     {
         let v1 = res1.header.get("x-client-ipport")
         let v2 = res2.header.get("x-client-ipport")
         if v1 != v2 {
-            t.common.errorf("ip/ports differed between head requests: %q vs %q", v1, v2)
+            t.errorf("ip/ports differed between head requests: %q vs %q", v1, v2)
         }
     }
 }
@@ -1130,7 +1130,7 @@ function test_round_trip_gzip_inner(mutable t: &testing::T, mode: TestMode) {
         {
             let expect = req.form_value("expect_accept")
             if accept != expect {
-                t.common.errorf("in handler, test %v: Accept-Encoding = %q, want %q", req.form_value("testnum"), accept, expect)
+                t.errorf("in handler, test %v: Accept-Encoding = %q, want %q", req.form_value("testnum"), accept, expect)
             }
         }
         if accept == "gzip" {
@@ -1151,7 +1151,7 @@ function test_round_trip_gzip_inner(mutable t: &testing::T, mode: TestMode) {
         }
         let (res, mutable err) = tr.round_trip(req)
         if err != nil {
-            t.common.errorf("%d. RoundTrip: %v", i, err)
+            t.errorf("%d. RoundTrip: %v", i, err)
             continue
         }
         let mutable body: [byte] = nil
@@ -1159,7 +1159,7 @@ function test_round_trip_gzip_inner(mutable t: &testing::T, mode: TestMode) {
             let mutable r: &gzip::Reader = nil
             (r, err) = gzip::new_reader(res.body)
             if err != nil {
-                t.common.errorf("%d. gzip NewReader: %v", i, err)
+                t.errorf("%d. gzip NewReader: %v", i, err)
                 continue
             }
             (body, err) = io::read_all(r)
@@ -1168,28 +1168,28 @@ function test_round_trip_gzip_inner(mutable t: &testing::T, mode: TestMode) {
             (body, err) = io::read_all(res.body)
         }
         if err != nil {
-            t.common.errorf("%d. Error: %q", i, err)
+            t.errorf("%d. Error: %q", i, err)
             continue
         }
         {
             let g = body as string
             let e = RESPONSE_BODY
             if g != e {
-                t.common.errorf("%d. body = %q; want %q", i, g, e)
+                t.errorf("%d. body = %q; want %q", i, g, e)
             }
         }
         {
             let g = req.header.get("Accept-Encoding")
             let e = test.accept
             if g != e {
-                t.common.errorf("%d. Accept-Encoding = %q; want %q (it was mutated, in violation of RoundTrip contract)", i, g, e)
+                t.errorf("%d. Accept-Encoding = %q; want %q (it was mutated, in violation of RoundTrip contract)", i, g, e)
             }
         }
         {
             let g = res.header.get("Content-Encoding")
             let e = test.accept
             if g != e {
-                t.common.errorf("%d. Content-Encoding = %q; want %q", i, g, e)
+                t.errorf("%d. Content-Encoding = %q; want %q", i, g, e)
             }
         }
     }
@@ -1207,7 +1207,7 @@ function test_transport_gzip_inner(mutable t: &testing::T, mode: TestMode) {
             {
                 let g = req.header.get("Accept-Encoding")
                 if g != "" {
-                    t.common.errorf("HEAD request sent with Accept-Encoding of %q; want none", g)
+                    t.errorf("HEAD request sent with Accept-Encoding of %q; want none", g)
                 }
             }
             return
@@ -1216,7 +1216,7 @@ function test_transport_gzip_inner(mutable t: &testing::T, mode: TestMode) {
             let g = req.header.get("Accept-Encoding")
             let e = "gzip"
             if g != e {
-                t.common.errorf("Accept-Encoding = %q, want %q", g, e)
+                t.errorf("Accept-Encoding = %q, want %q", g, e)
             }
         }
         rw.header().set("Content-Encoding", "gzip")
@@ -1240,65 +1240,65 @@ function test_transport_gzip_inner(mutable t: &testing::T, mode: TestMode) {
     for chunked in ["1", "0"] {
         let (mutable res, mutable err) = c.get(ts.url + "/?body=large&chunked=" + chunked)
         if err != nil {
-            t.common.fatalf("large get: %v", err)
+            t.fatalf("large get: %v", err)
         }
         let buf = ([byte])::with_length(TEST_STRING.length())
         let mutable n: integer = 0
         (n, err) = io::read_full(res.body, buf)
         if err != nil {
-            t.common.fatalf("partial read of large response: size=%d, %v", n, err)
+            t.fatalf("partial read of large response: size=%d, %v", n, err)
         }
         {
             let e = TEST_STRING
             let g = buf as string
             if e != g {
-                t.common.errorf("partial read got %q, expected %q", g, e)
+                t.errorf("partial read got %q, expected %q", g, e)
             }
         }
         res.body.close()
         (n, err) = res.body.read(buf)
         if n != 0 or err == nil {
-            t.common.errorf("expected error post-closed large Read; got = %d, %v", n, err)
+            t.errorf("expected error post-closed large Read; got = %d, %v", n, err)
         }
         (res, err) = c.get(ts.url + "/?chunked=" + chunked)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable body: [byte] = nil
         (body, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let g = body as string
             let e = TEST_STRING
             if g != e {
-                t.common.fatalf("body = %q; want %q", g, e)
+                t.fatalf("body = %q; want %q", g, e)
             }
         }
         {
             let g = res.header.get("Content-Encoding")
             let e = ""
             if g != e {
-                t.common.fatalf("Content-Encoding = %q; want %q", g, e)
+                t.fatalf("Content-Encoding = %q; want %q", g, e)
             }
         }
         (n, err) = res.body.read(buf)
         if n != 0 or err == nil {
-            t.common.errorf("expected Read error after exhausted reads; got %d, %v", n, err)
+            t.errorf("expected Read error after exhausted reads; got %d, %v", n, err)
         }
         res.body.close()
         (n, err) = res.body.read(buf)
         if n != 0 or err == nil {
-            t.common.errorf("expected Read error after Close; got %d, %v", n, err)
+            t.errorf("expected Read error after Close; got %d, %v", n, err)
         }
     }
     let (res, err) = c.head(ts.url)
     if err != nil {
-        t.common.fatalf("Head: %v", err)
+        t.fatalf("Head: %v", err)
     }
     if res.status_code != 200 {
-        t.common.errorf("Head status=%d; want=200", res.status_code)
+        t.errorf("Head status=%d; want=200", res.status_code)
     }
 }
 
@@ -1333,24 +1333,24 @@ function new_transport100_continue_test(mutable t: &testing::T, timeout: time::D
     }() }
     let (c, mutable err) = ln.accept()
     if err != nil {
-        t.common.fatalf("Accept: %v", err)
+        t.fatalf("Accept: %v", err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         c.close()
     })
     let br = bufio::new_reader(c)
     (_, err) = read_request(br)
     if err != nil {
-        t.common.fatalf("ReadRequest: %v", err)
+        t.fatalf("ReadRequest: %v", err)
     }
     test.conn = c
     test.reader = br
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         test.reqdone.receive()
         tr.close_idle_connections()
         let (got, _) = io::read_all(test.reader)
         if got.length() > 0 {
-            t.common.fatalf("Transport sent unexpected bytes: %q", got)
+            t.fatalf("Transport sent unexpected bytes: %q", got)
         }
     })
     return test
@@ -1362,14 +1362,14 @@ function (mutable test: &Transport100ContinueTest).respond(lines: [string]...) {
         {
             let (_, err) = test.conn.write((line + "\r\n") as [byte])
             if err != nil {
-                test.t.common.fatalf("Write: %v", err)
+                test.t.fatalf("Write: %v", err)
             }
         }
     }
     {
         let (_, err) = test.conn.write("\r\n" as [byte])
         if err != nil {
-            test.t.common.fatalf("Write: %v", err)
+            test.t.fatalf("Write: %v", err)
         }
     }
 }
@@ -1378,13 +1378,13 @@ function (mutable test: &Transport100ContinueTest).respond(lines: [string]...) {
 function (mutable test: &Transport100ContinueTest).want_body_sent() {
     let (got, err) = io::read_all(io::limit_reader(test.reader, TRANSPORT100_CONTINUE_TEST_BODY.length() as int64))
     if err != nil {
-        test.t.common.fatalf("unexpected error reading body: %v", err)
+        test.t.fatalf("unexpected error reading body: %v", err)
     }
     {
         let got = got as string
         let want = TRANSPORT100_CONTINUE_TEST_BODY
         if got != want {
-            test.t.common.fatalf("unexpected body: got %q, want %q", got, want)
+            test.t.fatalf("unexpected body: got %q, want %q", got, want)
         }
     }
 }
@@ -1393,12 +1393,12 @@ function (mutable test: &Transport100ContinueTest).want_body_sent() {
 function (mutable test: &Transport100ContinueTest).want_request_done(want: integer) {
     test.reqdone.receive()
     if test.resp_err != nil {
-        test.t.common.fatalf("unexpected RoundTrip error: %v", test.resp_err)
+        test.t.fatalf("unexpected RoundTrip error: %v", test.resp_err)
     }
     {
         let got = test.resp.status_code
         if got != want {
-            test.t.common.fatalf("unexpected response code: got %v, want %v", got, want)
+            test.t.fatalf("unexpected response code: got %v, want %v", got, want)
         }
     }
 }
@@ -1439,7 +1439,7 @@ export function test_transport_expect100_continue500_response_timeout(t: &testin
 }
 
 export function test_socks5_proxy(t: &testing::T) {
-    run(t, test_socks5_proxy_inner, [HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_socks5_proxy_inner, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
@@ -1450,7 +1450,7 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
     let proxy = function(mutable t: &testing::T) {
         let (s, mutable err) = l.accept()
         if err != nil {
-            t.common.errorf("socks5 proxy Accept(): %v", err)
+            t.errorf("socks5 proxy Accept(): %v", err)
             return
         }
         defer s.close()
@@ -1458,35 +1458,35 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
         {
             let (_, err) = io::read_full(s, buf[..<3])
             if err != nil {
-                t.common.errorf("socks5 proxy initial read: %v", err)
+                t.errorf("socks5 proxy initial read: %v", err)
                 return
             }
         }
         {
             let want: [byte] = [5, 1, 0]
             if not bytes::equal(buf[..<3], want) {
-                t.common.errorf("socks5 proxy initial read: got %v, want %v", buf[..<3], want)
+                t.errorf("socks5 proxy initial read: got %v, want %v", buf[..<3], want)
                 return
             }
         }
         {
             let (_, err) = s.write([5, 0])
             if err != nil {
-                t.common.errorf("socks5 proxy initial write: %v", err)
+                t.errorf("socks5 proxy initial write: %v", err)
                 return
             }
         }
         {
             let (_, err) = io::read_full(s, buf[..<4])
             if err != nil {
-                t.common.errorf("socks5 proxy second read: %v", err)
+                t.errorf("socks5 proxy second read: %v", err)
                 return
             }
         }
         {
             let want: [byte] = [5, 1, 0]
             if not bytes::equal(buf[..<3], want) {
-                t.common.errorf("socks5 proxy second read: got %v, want %v", buf[..<3], want)
+                t.errorf("socks5 proxy second read: got %v, want %v", buf[..<3], want)
                 return
             }
         }
@@ -1499,14 +1499,14 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
                 ip_len = net::I_PV6LEN
             }
             _ => {
-                t.common.errorf("socks5 proxy second read: unexpected address type %v", buf[4])
+                t.errorf("socks5 proxy second read: unexpected address type %v", buf[4])
                 return
             }
         }
         {
             let (_, err) = io::read_full(s, buf[4..<ip_len + 6])
             if err != nil {
-                t.common.errorf("socks5 proxy address read: %v", err)
+                t.errorf("socks5 proxy address read: %v", err)
                 return
             }
         }
@@ -1516,7 +1516,7 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
         {
             let (_, err) = s.write(buf[..<ip_len + 6])
             if err != nil {
-                t.common.errorf("socks5 proxy connect write: %v", err)
+                t.errorf("socks5 proxy connect write: %v", err)
                 return
             }
         }
@@ -1525,7 +1525,7 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
         let mutable target_conn: net::Conn = nil
         (target_conn, err) = net::dial("tcp", target_host)
         if err != nil {
-            t.common.errorf("net.Dial failed")
+            t.errorf("net.Dial failed")
             return
         }
         concurrently { io::copy(target_conn, s) }
@@ -1534,7 +1534,7 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
     }
     let (pu, err) = url::parse("socks5://" + l.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let sentinel_header = "X-Sentinel"
     let sentinel_value = "12345"
@@ -1549,21 +1549,21 @@ function test_socks5_proxy_inner(mutable t: &testing::T, mode: TestMode) {
             (assert_as<&Transport>(c.transport)).proxy = proxy_url(pu)
             let (r, mutable err) = c.head(ts.url)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if r.header.get(sentinel_header) != sentinel_value {
-                t.common.errorf("Failed to retrieve sentinel value")
+                t.errorf("Failed to retrieve sentinel value")
             }
             let got = ch.receive()
             ts.close()
             let mutable tsu: &url::URL = nil
             (tsu, err) = url::parse(ts.url)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let want = "proxy for " + tsu.host
             if got != want {
-                t.common.errorf("got %q, want %q", got, want)
+                t.errorf("got %q, want %q", got, want)
             }
         })
     }
@@ -1586,25 +1586,25 @@ export function test_transport_proxy(mutable t: &testing::T) {
                 if r.method == "CONNECT" {
                     let (hijacker, ok) = try_as<Hijacker>(w)
                     if not ok {
-                        t.common.errorf("hijack not allowed")
+                        t.errorf("hijack not allowed")
                         return
                     }
                     let (client_conn, _, mutable err) = hijacker.hijack()
                     if err != nil {
-                        t.common.errorf("hijacking failed")
+                        t.errorf("hijacking failed")
                         return
                     }
                     let mutable res = &Response { status_code: STATUS_OK, proto: "HTTP/1.1", proto_major: 1, proto_minor: 1, header: Header::new() }
                     let mutable target_conn: net::Conn = nil
                     (target_conn, err) = net::dial("tcp", r.url.host)
                     if err != nil {
-                        t.common.errorf("net.Dial(%q) failed: %v", r.url.host, err)
+                        t.errorf("net.Dial(%q) failed: %v", r.url.host, err)
                         return
                     }
                     {
                         let err = res.write(client_conn)
                         if err != nil {
-                            t.common.errorf("Writing 200 OK failed: %v", err)
+                            t.errorf("Writing 200 OK failed: %v", err)
                             return
                         }
                     }
@@ -1619,7 +1619,7 @@ export function test_transport_proxy(mutable t: &testing::T) {
             let mutable proxy = new_client_server_test(t, proxy_mode, h2).ts
             let (pu, err) = url::parse(proxy.url)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable c = proxy.client()
             if site_mode == HTTPS1_MODE {
@@ -1629,7 +1629,7 @@ export function test_transport_proxy(mutable t: &testing::T) {
             {
                 let (_, err) = c.head(ts.url)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             let mutable got = proxy_ch.receive()
@@ -1638,37 +1638,37 @@ export function test_transport_proxy(mutable t: &testing::T) {
             proxy.close()
             if site_mode == HTTPS1_MODE {
                 if got.method != "CONNECT" {
-                    t.common.errorf("Wrong method for secure proxying: %q", got.method)
+                    t.errorf("Wrong method for secure proxying: %q", got.method)
                 }
                 let got_host = got.url.host
                 let (pu, err) = url::parse(ts.url)
                 if err != nil {
-                    t.common.fatal("Invalid site URL")
+                    t.fatal("Invalid site URL")
                 }
                 {
                     let want_host = pu.host
                     if got_host != want_host {
-                        t.common.errorf("Got CONNECT host %q, want %q", got_host, want_host)
+                        t.errorf("Got CONNECT host %q, want %q", got_host, want_host)
                     }
                 }
                 let mutable next = site_ch.receive()
                 if next.method != "HEAD" {
-                    t.common.errorf("Wrong method at destination: %s", next.method)
+                    t.errorf("Wrong method at destination: %s", next.method)
                 }
                 {
                     let next_url = next.url.string()
                     if next_url != "/" {
-                        t.common.errorf("Wrong URL at destination: %s", next_url)
+                        t.errorf("Wrong URL at destination: %s", next_url)
                     }
                 }
             } else {
                 if got.method != "HEAD" {
-                    t.common.errorf("Wrong method for destination: %q", got.method)
+                    t.errorf("Wrong method for destination: %q", got.method)
                 }
                 let got_url = got.url.string()
                 let want_url = ts.url + "/"
                 if got_url != want_url {
-                    t.common.errorf("Got URL %q, want %q", got_url, want_url)
+                    t.errorf("Got URL %q, want %q", got_url, want_url)
                 }
             }
         })
@@ -1687,7 +1687,7 @@ export function test_transport_https_proxy_http2_pool_poisoning(t: &testing::T) 
         protocols.set_http2(true)
         let (cert, mutable err) = tls::x509_key_pair(testcert::localhost_cert, testcert::localhost_key)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let server_tls_conf = &tls::Config { certificates: [cert] }
         let mutable got_connect = atomic::Bool {}
@@ -1695,7 +1695,7 @@ export function test_transport_https_proxy_http2_pool_poisoning(t: &testing::T) 
         defer li.close()
         let mutable proxy = &Server { handler: function(w: ResponseWriter, r: &Request) {
             if r.proto_major != 1 {
-                t.common.errorf("proxy received ProtoMajor=%v; want 1", r.proto_major)
+                t.errorf("proxy received ProtoMajor=%v; want 1", r.proto_major)
             }
             if r.method == "CONNECT" {
                 got_connect.store(true)
@@ -1703,7 +1703,7 @@ export function test_transport_https_proxy_http2_pool_poisoning(t: &testing::T) 
                 return
             }
             if r.url.path == "/https" {
-                t.common.errorf("proxy received HTTPS request")
+                t.errorf("proxy received HTTPS request")
             }
         } as HandlerFunc, tls_config: server_tls_conf, protocols: protocols }
         concurrently { proxy.serve_tls(li, "", "") }
@@ -1722,7 +1722,7 @@ export function test_transport_https_proxy_http2_pool_poisoning(t: &testing::T) 
         let mutable resp1: &http::Response = nil
         (resp1, err) = tr.round_trip(req1)
         if err != nil {
-            t.common.fatalf("%v: %v", req1.url, err)
+            t.fatalf("%v: %v", req1.url, err)
         }
         resp1.body.close()
         let (req2, _) = new_request("GET", "https://target.tld:443/https", nil)
@@ -1730,10 +1730,10 @@ export function test_transport_https_proxy_http2_pool_poisoning(t: &testing::T) 
         (resp2, err) = tr.round_trip(req2)
         if err == nil {
             resp2.body.close()
-            t.common.fatalf("%v: unexpected success (want proxy error)", req2.url)
+            t.fatalf("%v: unexpected success (want proxy error)", req2.url)
         }
         if not got_connect.load() {
-            t.common.errorf("expected proxy to receive CONNECT; did not")
+            t.errorf("expected proxy to receive CONNECT; did not")
         }
     })
 }
@@ -1750,7 +1750,7 @@ export function test_proxy_with_infinite_header(mutable t: &testing::T) {
     concurrently { function() {
         let (c, mutable err) = ln.accept()
         if err != nil {
-            t.common.errorf("Accept: %v", err)
+            t.errorf("Accept: %v", err)
             return
         }
         defer c.close()
@@ -1758,11 +1758,11 @@ export function test_proxy_with_infinite_header(mutable t: &testing::T) {
         let mutable cr: &http::Request = nil
         (cr, err) = read_request(br)
         if err != nil {
-            t.common.errorf("proxy server failed to read CONNECT request")
+            t.errorf("proxy server failed to read CONNECT request")
             return
         }
         if cr.method != "CONNECT" {
-            t.common.errorf("unexpected method %q", cr.method)
+            t.errorf("unexpected method %q", cr.method)
             return
         }
         loop {
@@ -1782,11 +1782,11 @@ export function test_proxy_with_infinite_header(mutable t: &testing::T) {
     }, max_response_header_bytes: 1024 } }
     let (req, mutable err) = new_request("GET", "https://golang.fake.tld/", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = c.do(req)
     if err == nil {
-        t.common.errorf("unexpected Get success")
+        t.errorf("unexpected Get success")
     }
 }
 
@@ -1803,25 +1803,25 @@ export function test_on_proxy_connect_response(mutable t: &testing::T) {
                 }
                 let (hijacker, ok) = try_as<Hijacker>(w)
                 if not ok {
-                    t.common.errorf("hijack not allowed")
+                    t.errorf("hijack not allowed")
                     return
                 }
                 let (client_conn, _, mutable err) = hijacker.hijack()
                 if err != nil {
-                    t.common.errorf("hijacking failed")
+                    t.errorf("hijacking failed")
                     return
                 }
                 let mutable res = &Response { status_code: STATUS_OK, proto: "HTTP/1.1", proto_major: 1, proto_minor: 1, header: Header::new() }
                 let mutable target_conn: net::Conn = nil
                 (target_conn, err) = net::dial("tcp", r.url.host)
                 if err != nil {
-                    t.common.errorf("net.Dial(%q) failed: %v", r.url.host, err)
+                    t.errorf("net.Dial(%q) failed: %v", r.url.host, err)
                     return
                 }
                 {
                     let err = res.write(client_conn)
                     if err != nil {
-                        t.common.errorf("Writing 200 OK failed: %v", err)
+                        t.errorf("Writing 200 OK failed: %v", err)
                         return
                     }
                 }
@@ -1836,7 +1836,7 @@ export function test_on_proxy_connect_response(mutable t: &testing::T) {
         let mutable proxy = new_client_server_test(t, HTTPS1_MODE, h2).ts
         let (mutable pu, err) = url::parse(proxy.url)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable c = proxy.client()
         let mutable dials = atomic::Int32 {}
@@ -1854,10 +1854,10 @@ export function test_on_proxy_connect_response(mutable t: &testing::T) {
         (assert_as<&Transport>(c.transport)).proxy = proxy_url(pu)
         (assert_as<&Transport>(c.transport)).on_proxy_connect_response = function(ctx: context::Context, mutable proxy_url: &url::URL, mutable connect_req: &Request, connect_res: &Response) -> Error {
             if proxy_url.string() != pu.string() {
-                t.common.errorf("proxy url got %s, want %s", proxy_url, pu)
+                t.errorf("proxy url got %s, want %s", proxy_url, pu)
             }
             if "https://" + connect_req.url.string() != ts.url {
-                t.common.errorf("connect url got %s, want %s", connect_req.url, ts.url)
+                t.errorf("connect url got %s, want %s", connect_req.url, ts.url)
             }
             return tcase.err
         }
@@ -1867,11 +1867,11 @@ export function test_on_proxy_connect_response(mutable t: &testing::T) {
             if err != nil {
                 want_closes = 1
                 if tcase.err != nil and not strings::contains(err.error(), tcase.err.error()) {
-                    t.common.errorf("got %v, want %v", err, tcase.err)
+                    t.errorf("got %v, want %v", err, tcase.err)
                 }
             } else {
                 if tcase.err != nil {
-                    t.common.errorf("got %v, want nil", err)
+                    t.errorf("got %v, want nil", err)
                 }
             }
         }
@@ -1879,14 +1879,14 @@ export function test_on_proxy_connect_response(mutable t: &testing::T) {
             let got = dials.load()
             let want = 1 as int32
             if got != want {
-                t.common.errorf("got %v dials, want %v", got, want)
+                t.errorf("got %v dials, want %v", got, want)
             }
         }
         {
             let got = closes.load()
             let want = want_closes
             if got != want {
-                t.common.errorf("got %v closes, want %v", got, want)
+                t.errorf("got %v closes, want %v", got, want)
             }
         }
     }
@@ -1918,7 +1918,7 @@ export function test_transport_proxy_https_connect_leak(mutable t: &testing::T) 
         defer listener_done.close()
         let (c, mutable err) = ln.accept()
         if err != nil {
-            t.common.errorf("Accept: %v", err)
+            t.errorf("Accept: %v", err)
             return
         }
         defer c.close()
@@ -1926,18 +1926,18 @@ export function test_transport_proxy_https_connect_leak(mutable t: &testing::T) 
         let mutable cr: &http::Request = nil
         (cr, err) = read_request(br)
         if err != nil {
-            t.common.errorf("proxy server failed to read CONNECT request")
+            t.errorf("proxy server failed to read CONNECT request")
             return
         }
         if cr.method != "CONNECT" {
-            t.common.errorf("unexpected method %q", cr.method)
+            t.errorf("unexpected method %q", cr.method)
             return
         }
         cancelc.close()
         let buf: [byte; 1] = ([byte; 1])::zero()
         (_, err) = br.read(buf[..])
         if err != io::eof {
-            t.common.errorf("proxy server Read err = %v; want EOF", err)
+            t.errorf("proxy server Read err = %v; want EOF", err)
         }
         return
     }() }
@@ -1946,11 +1946,11 @@ export function test_transport_proxy_https_connect_leak(mutable t: &testing::T) 
     } } }
     let (req, mutable err) = new_request("GET", "https://golang.fake.tld/", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = c.do(req)
     if err == nil {
-        t.common.errorf("unexpected Get success")
+        t.errorf("unexpected Get success")
     }
     listener_done.receive()
 }
@@ -1970,20 +1970,20 @@ export function test_transport_dial_preserves_net_op_proxy_error(mutable t: &tes
     let (res, err) = c.do(req)
     if err == nil {
         res.body.close()
-        t.common.fatal("wanted a non-nil error")
+        t.fatal("wanted a non-nil error")
     }
     let (uerr, mutable ok) = try_as<&url::ErrorValue>(err)
     if not ok {
-        t.common.fatalf("got %T, want *url.Error", err)
+        t.fatalf("got %T, want *url.Error", err)
     }
     let mutable oe: &net::OpError = nil
     (oe, ok) = try_as<&net::OpError>(uerr.err)
     if not ok {
-        t.common.fatalf("url.Error.Err =  %T; want *net.OpError", uerr.err)
+        t.fatalf("url.Error.Err =  %T; want *net.OpError", uerr.err)
     }
     let want = &net::OpError { op: "proxyconnect", net: "tcp", err: err_dial }
     if not reflect::deep_equal(oe, want) {
-        t.common.errorf("Got error %#v; want %#v", oe, want)
+        t.errorf("Got error %#v; want %#v", oe, want)
     }
 }
 
@@ -2011,14 +2011,14 @@ function test_transport_proxy_dial_does_not_mutate_proxy_connect_header_inner(mu
     tr.proxy_connect_header = h.clone()
     let (req, mutable err) = new_request("GET", "https://golang.fake.tld/", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = c.do(req)
     if err == nil {
-        t.common.errorf("unexpected Get success")
+        t.errorf("unexpected Get success")
     }
     if not reflect::deep_equal(tr.proxy_connect_header, h) {
-        t.common.errorf("tr.ProxyConnectHeader = %v; want %v", tr.proxy_connect_header, h)
+        t.errorf("tr.ProxyConnectHeader = %v; want %v", tr.proxy_connect_header, h)
     }
 }
 
@@ -2038,21 +2038,21 @@ function test_transport_gzip_recursive_inner(mutable t: &testing::T, mode: TestM
     let mutable c = ts.client()
     let (res, mutable err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable body: [byte] = nil
     (body, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(body, rgz) {
-        t.common.fatalf("Incorrect result from recursive gz:\nhave=%x\nwant=%x", body, rgz)
+        t.fatalf("Incorrect result from recursive gz:\nhave=%x\nwant=%x", body, rgz)
     }
     {
         let g = res.header.get("Content-Encoding")
         let e = ""
         if g != e {
-            t.common.fatalf("Content-Encoding = %q; want %q", g, e)
+            t.fatalf("Content-Encoding = %q; want %q", g, e)
         }
     }
 }
@@ -2071,15 +2071,15 @@ function test_transport_gzip_short_inner(mutable t: &testing::T, mode: TestMode)
     let mutable c = ts.client()
     let (res, mutable err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     (_, err) = io::read_all(res.body)
     if err == nil {
-        t.common.fatal("Expect an error from reading a body.")
+        t.fatal("Expect an error from reading a body.")
     }
     if err != io::err_unexpected_eof {
-        t.common.errorf("ReadAll error = %v; want io.ErrUnexpectedEOF", err)
+        t.errorf("ReadAll error = %v; want io.ErrUnexpectedEOF", err)
     }
 }
 
@@ -2098,7 +2098,7 @@ function test_transport_gzip_concurrent_close_and_read_inner(mutable t: &testing
     }
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let read_err_ch = Channel<Error>::new(1)
     concurrently { function() {
@@ -2110,18 +2110,18 @@ function test_transport_gzip_concurrent_close_and_read_inner(mutable t: &testing
     {
         let err = res.body.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     synctest::wait()
     wait race {
         let err = read_err_ch.receive() => {
             if err == nil {
-                t.common.error("Read returned nil error, want error")
+                t.error("Read returned nil error, want error")
             }
         }
         _ => {
-            t.common.fatal("Read did not unblock on Close")
+            t.fatal("Read did not unblock on Close")
         }
     }
 }
@@ -2148,7 +2148,7 @@ export function test_transport_persist_conn_leak(t: &testing::T) {
 
 function test_transport_persist_conn_leak_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_MODE or mode == HTTP3_MODE {
-        t.common.skip("flaky in HTTP/2 and HTTP/3")
+        t.skip("flaky in HTTP/2 and HTTP/3")
     }
     // Not parallel: counts tasks
     const NUM_REQ = 25
@@ -2172,7 +2172,7 @@ function test_transport_persist_conn_leak_inner(mutable t: &testing::T, mode: Te
                 let (res, err) = c.get(ts.url)
                 did_req_ch.send(true)
                 if err != nil {
-                    t.common.logf("client fetch error: %v", err)
+                    t.logf("client fetch error: %v", err)
                     failed.send(true)
                     return
                 }
@@ -2206,8 +2206,8 @@ function test_transport_persist_conn_leak_inner(mutable t: &testing::T, mode: Te
     let nfinal = wait_num_goroutine(n0 + 5)
     let growth = nfinal - n0
     if growth as integer > 5 {
-        t.common.logf("goroutine growth: %d -> %d -> %d (delta: %d)", n0, nhigh, nfinal, growth)
-        t.common.error("too many new goroutines")
+        t.logf("goroutine growth: %d -> %d -> %d (delta: %d)", n0, nhigh, nfinal, growth)
+        t.error("too many new goroutines")
     }
 }
 
@@ -2219,7 +2219,7 @@ export function test_transport_persist_conn_leak_short_body(t: &testing::T) {
 
 function test_transport_persist_conn_leak_short_body_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_MODE or mode == HTTP3_MODE {
-        t.common.skip("flaky in HTTP/2 and HTTP/3")
+        t.skip("flaky in HTTP/2 and HTTP/3")
     }
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
     } as HandlerFunc).ts
@@ -2232,12 +2232,12 @@ function test_transport_persist_conn_leak_short_body_inner(mutable t: &testing::
         while i < 20 {
             let (mutable req, mutable err) = new_request("POST", ts.url, bytes::new_reader(body))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             req.content_length = (body.length() - 2) as int64
             (_, err) = c.do(req)
             if err == nil {
-                t.common.fatal("Expect an error from writing too long of a body.")
+                t.fatal("Expect an error from writing too long of a body.")
             }
             i += 1
         }
@@ -2246,9 +2246,9 @@ function test_transport_persist_conn_leak_short_body_inner(mutable t: &testing::
     tr.close_idle_connections()
     let nfinal = wait_num_goroutine(n0 + 5)
     let growth = nfinal - n0
-    t.common.logf("goroutine growth: %d -> %d -> %d (delta: %d)", n0, nhigh, nfinal, growth)
+    t.logf("goroutine growth: %d -> %d -> %d (delta: %d)", n0, nhigh, nfinal, growth)
     if growth as integer > 5 {
-        t.common.error("too many new goroutines")
+        t.error("too many new goroutines")
     }
 }
 
@@ -2327,14 +2327,14 @@ export function (mutable d: &CountingDialer).read() -> (int64, int64) {
 }
 
 export function test_transport_persist_conn_leak_never_idle(t: &testing::T) {
-    run(t, test_transport_persist_conn_leak_never_idle_inner, [HTTP1_MODE])
+    run(t, test_transport_persist_conn_leak_never_idle_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_persist_conn_leak_never_idle_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (conn, _, err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.errorf("Hijack failed unexpectedly: %v", err)
+            t.errorf("Hijack failed unexpectedly: %v", err)
             return
         }
         conn.close()
@@ -2351,15 +2351,15 @@ function test_transport_persist_conn_leak_never_idle_inner(mutable t: &testing::
                 break
             }
             if i >= 1 << 12 {
-                t.common.fatalf("Count of live client net.Conns (%d) not lower than total (%d) after %d Do / GC iterations.", live, total, i)
+                t.fatalf("Count of live client net.Conns (%d) not lower than total (%d) after %d Do / GC iterations.", live, total, i)
             }
             let (req, mutable err) = new_request("POST", ts.url, bytes::new_reader(body))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             (_, err) = c.do(req)
             if err == nil {
-                t.common.fatal("expected broken connection")
+                t.fatal("expected broken connection")
             }
             runtime::gc()
             i += 1
@@ -2422,7 +2422,7 @@ export function test_transport_persist_conn_context_leak_max_conns_per_host(t: &
 
 function test_transport_persist_conn_context_leak_max_conns_per_host_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_MODE {
-        t.common.skip("https://go.dev/issue/56021")
+        t.skip("https://go.dev/issue/56021")
     }
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         runtime::gosched()
@@ -2443,11 +2443,11 @@ function test_transport_persist_conn_context_leak_max_conns_per_host_inner(mutab
                     let ctx = cc.track(ctx)
                     let (mutable req, mutable err) = new_request("POST", ts.url, bytes::new_reader(body))
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                     (_, err) = c.do(req.with_context(ctx))
                     if err != nil {
-                        t.common.errorf("Do failed with error: %v", err)
+                        t.errorf("Do failed with error: %v", err)
                     }
                 }() }
                 n -= 1
@@ -2466,7 +2466,7 @@ function test_transport_persist_conn_context_leak_max_conns_per_host_inner(mutab
                 break
             }
             if i >= 100 {
-                t.common.fatalf("%d Contexts still not finalized after %d GC cycles.", live, i)
+                t.fatalf("%d Contexts still not finalized after %d GC cycles.", live, i)
             }
             do_posts(&flush_cc)
             runtime::gc()
@@ -2493,7 +2493,7 @@ function test_transport_idle_conn_crash_inner(mutable t: &testing::T, mode: Test
     concurrently { function() {
         let (res, err) = c.get(ts.url)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         } else {
             res.body.close()
         }
@@ -2526,16 +2526,16 @@ function test_issue3644_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable c = ts.client()
     let (res, mutable err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     let mutable bs: [byte] = nil
     (bs, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bs.length() != NUM_FOOS * "foo ".length() {
-        t.common.errorf("unexpected response length")
+        t.errorf("unexpected response length")
     }
 }
 
@@ -2552,10 +2552,10 @@ function test_issue3595_inner(t: &testing::T, mode: TestMode) {
         5 * time::SECOND
     ], function(mutable t: &testing::T, timeout: time::Duration) -> Error {
         set_rst_avoidance_delay(t, timeout)
-        t.common.logf("set RST avoidance delay to %v", timeout)
+        t.logf("set RST avoidance delay to %v", timeout)
         const DENIED_MSG = "sorry, denied."
         let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
-            error(w, DENIED_MSG, STATUS_UNAUTHORIZED)
+            error_val(w, DENIED_MSG, STATUS_UNAUTHORIZED)
         } as HandlerFunc)
         defer cst.close()
         let mutable ts = cst.ts
@@ -2569,9 +2569,9 @@ function test_issue3595_inner(t: &testing::T, mode: TestMode) {
         if err != nil {
             return fmt::errorf("Body ReadAll: %v", err)
         }
-        t.common.logf("server response:\n%s", got)
+        t.logf("server response:\n%s", got)
         if not strings::contains(got as string, DENIED_MSG) {
-            t.common.errorf("Known bug: response %q does not contain %q", got, DENIED_MSG)
+            t.errorf("Known bug: response %q does not contain %q", got, DENIED_MSG)
         }
         return nil
     })
@@ -2595,7 +2595,7 @@ function test_chunked_no_content_inner(mutable t: &testing::T, mode: TestMode) {
             while i <= N {
                 let (res, err) = c.get(ts.url)
                 if err != nil {
-                    t.common.errorf("closingBody=%v, req %d/%d: %v", close_body, i, N, err)
+                    t.errorf("closingBody=%v, req %d/%d: %v", close_body, i, N, err)
                 } else {
                     if close_body {
                         res.body.close()
@@ -2608,7 +2608,7 @@ function test_chunked_no_content_inner(mutable t: &testing::T, mode: TestMode) {
 }
 
 export function test_transport_concurrency(t: &testing::T) {
-    run(t, test_transport_concurrency_inner, test_not_parallel, [HTTP1_MODE])
+    run(t, test_transport_concurrency_inner, test_not_parallel, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_concurrency_inner(mutable t: &testing::T, mode: TestMode) {
@@ -2638,10 +2638,10 @@ function test_transport_concurrency_inner(mutable t: &testing::T, mode: TestMode
                     let (res, mutable err) = c.get(ts.url + "/?echo=" + req)
                     if err != nil {
                         if runtime::GOOS == "netbsd" and strings::has_suffix(err.error(), ": connection reset by peer") {
-                            t.common.logf("error on req %s: %v", req, err)
-                            t.common.logf("(see https://go.dev/issue/52168)")
+                            t.logf("error on req %s: %v", req, err)
+                            t.logf("(see https://go.dev/issue/52168)")
                         } else {
-                            t.common.errorf("error on req %s: %v", req, err)
+                            t.errorf("error on req %s: %v", req, err)
                         }
                         wg.done()
                         continue
@@ -2649,9 +2649,9 @@ function test_transport_concurrency_inner(mutable t: &testing::T, mode: TestMode
                     let mutable all: [byte] = nil
                     (all, err) = io::read_all(res.body)
                     if err != nil {
-                        t.common.errorf("read error on req %s: %v", req, err)
+                        t.errorf("read error on req %s: %v", req, err)
                     } else if all as string != req {
-                        t.common.errorf("body of req %s = %q; want %q", req, all, req)
+                        t.errorf("body of req %s = %q; want %q", req, all, req)
                     }
                     res.body.close()
                     wg.done()
@@ -2697,19 +2697,19 @@ function test_issue4191_infinite_get_timeout_inner(mutable t: &testing::T, mode:
     }
     let (res, mutable err) = c.get(ts.url + "/get")
     if err != nil {
-        t.common.fatalf("Error issuing GET: %v", err)
+        t.fatalf("Error issuing GET: %v", err)
     }
     defer res.body.close()
     let conn = connc.receive()
     conn.set_deadline(time::now().add(1 * time::MILLISECOND))
     (_, err) = io::copy(io::discard, res.body)
     if err == nil {
-        t.common.errorf("Unexpected successful copy")
+        t.errorf("Unexpected successful copy")
     }
 }
 
 export function test_issue4191_infinite_get_to_put_timeout(t: &testing::T) {
-    run(t, test_issue4191_infinite_get_to_put_timeout_inner, [HTTP1_MODE])
+    run(t, test_issue4191_infinite_get_to_put_timeout_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_issue4191_infinite_get_to_put_timeout_inner(mutable t: &testing::T, mode: TestMode) {
@@ -2751,20 +2751,20 @@ function test_issue4191_infinite_get_to_put_timeout_inner(mutable t: &testing::T
             if err != nil {
                 if not get_failed {
                     get_failed = true
-                    t.common.logf("increasing timeout")
+                    t.logf("increasing timeout")
                     i -= 1
                     timeout *= 10
                     i += 1
                     continue
                 }
-                t.common.errorf("Error issuing GET: %v", err)
+                t.errorf("Error issuing GET: %v", err)
                 break
             }
             let (req, _) = new_request("PUT", ts.url + "/put", sres.body)
             (_, err) = c.do(req)
             if err == nil {
                 sres.body.close()
-                t.common.errorf("Unexpected successful PUT")
+                t.errorf("Unexpected successful PUT")
                 break
             }
             sres.body.close()
@@ -2783,11 +2783,11 @@ export function test_transport_response_header_timeout(t: &testing::T) {
 
 function test_transport_response_header_timeout_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
-        t.common.skip("skipping timeout test in -short mode")
+        t.skip("skipping timeout test in -short mode")
     }
     let mutable timeout = 2 * time::MILLISECOND
     let mutable retry = true
-    while retry and not t.common.failed() {
+    while retry and not t.failed() {
         let mutable srv_wg = sync::WaitGroup {}
         let in_handler = Channel<boolean>::new(1)
         let mutable mux = new_serve_mux()
@@ -2814,37 +2814,37 @@ function test_transport_response_header_timeout_inner(mutable t: &testing::T, mo
             if err != nil {
                 let (uerr, mutable ok) = try_as<&url::ErrorValue>(err)
                 if not ok {
-                    t.common.errorf("error is not a url.Error; got: %#v", err)
+                    t.errorf("error is not a url.Error; got: %#v", err)
                     continue
                 }
                 let mutable nerr: net::ErrorValue = nil
                 (nerr, ok) = try_as<net::ErrorValue>(uerr.err)
                 if not ok {
-                    t.common.errorf("error does not satisfy net.Error interface; got: %#v", err)
+                    t.errorf("error does not satisfy net.Error interface; got: %#v", err)
                     continue
                 }
                 if not nerr.timeout() {
-                    t.common.errorf("want timeout error; got: %q", nerr)
+                    t.errorf("want timeout error; got: %q", nerr)
                     continue
                 }
                 if not tt.want_timeout {
                     if not retry {
-                        t.common.logf("unexpected timeout for path %q after %v; retrying with longer timeout", tt.path, timeout)
+                        t.logf("unexpected timeout for path %q after %v; retrying with longer timeout", tt.path, timeout)
                         timeout *= 2
                         retry = true
                     }
                 }
                 if not strings::contains(err.error(), "timeout awaiting response headers") {
-                    t.common.errorf("%d. unexpected error: %v", i, err)
+                    t.errorf("%d. unexpected error: %v", i, err)
                 }
                 continue
             }
             if tt.want_timeout {
-                t.common.errorf("no error for path %q; expected \"timeout awaiting response headers\"", tt.path)
+                t.errorf("no error for path %q; expected \"timeout awaiting response headers\"", tt.path)
                 continue
             }
             if res.status_code != 200 {
-                t.common.errorf("%d for path %q status = %d; want 200", i, tt.path, res.status_code)
+                t.errorf("%d for path %q status = %d; want 200", i, tt.path, res.status_code)
             }
         }
         srv_wg.wait()
@@ -2873,7 +2873,7 @@ function run_cancel_test_transport(mutable t: &testing::T, mode: TestMode, f: (&
             },
             check_err: function(when_val: string, err: Error) {
                 if not errors::is(err, export_err_request_canceled) and not errors::is(err, export_err_request_canceled_conn) {
-                    t.common.errorf("%v error = %v, want errRequestCanceled or errRequestCanceledConn", when_val, err)
+                    t.errorf("%v error = %v, want errRequestCanceled or errRequestCanceledConn", when_val, err)
                 }
             },
         })
@@ -2897,7 +2897,7 @@ function run_cancel_test_channel(mutable t: &testing::T, mode: TestMode, f: (&te
         },
         check_err: function(when_val: string, err: Error) {
             if not errors::is(err, export_err_request_canceled) and not errors::is(err, export_err_request_canceled_conn) {
-                t.common.errorf("%v error = %v, want errRequestCanceled or errRequestCanceledConn", when_val, err)
+                t.errorf("%v error = %v, want errRequestCanceled or errRequestCanceledConn", when_val, err)
             }
         },
     })
@@ -2916,7 +2916,7 @@ function run_cancel_test_context(mutable t: &testing::T, mode: TestMode, f: (&te
         },
         check_err: function(when_val: string, err: Error) {
             if not errors::is(err, context::canceled) {
-                t.common.errorf("%v error = %v, want context.Canceled", when_val, err)
+                t.errorf("%v error = %v, want context.Canceled", when_val, err)
             }
         },
     })
@@ -2944,7 +2944,7 @@ export function test_transport_cancel_request(t: &testing::T) {
 
 function test_transport_cancel_request_inner(mutable t: &testing::T, test: CancelTest) {
     if testing::short() {
-        t.common.skip("skipping test in -short mode")
+        t.skip("skipping test in -short mode")
     }
     const MSG = "Hello"
     let unblockc = Channel<boolean>::new()
@@ -2960,12 +2960,12 @@ function test_transport_cancel_request_inner(mutable t: &testing::T, test: Cance
     req = test.new_req(req)
     let (res, mutable err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let body = ([byte])::with_length(MSG.length())
     let (n, _) = io::read_full(res.body, body)
     if n != body.length() or not bytes::equal(body, MSG as [byte]) {
-        t.common.errorf("Body = %q; want %q", body[..<n], MSG)
+        t.errorf("Body = %q; want %q", body[..<n], MSG)
     }
     test.cancel(tr, req)
     let mutable tail: [byte] = nil
@@ -2973,13 +2973,13 @@ function test_transport_cancel_request_inner(mutable t: &testing::T, test: Cance
     res.body.close()
     test.check_err("Body.Read", err)
     if tail.length() > 0 {
-        t.common.errorf("Spurious bytes from Body.Read: %q", tail)
+        t.errorf("Spurious bytes from Body.Read: %q", tail)
     }
     wait_condition(t, 10 * time::MILLISECOND, function(d: time::Duration) -> boolean {
         let n = tr.num_pending_requests_for_testing()
         if n > 0 {
             if d > 0 {
-                t.common.logf("pending requests = %d after %v (want 0)", n, d)
+                t.logf("pending requests = %d after %v (want 0)", n, d)
             }
             return false
         }
@@ -2989,7 +2989,7 @@ function test_transport_cancel_request_inner(mutable t: &testing::T, test: Cance
 
 function test_transport_cancel_request_in_do_inner(mutable t: &testing::T, test: CancelTest, body: io::Reader) {
     if testing::short() {
-        t.common.skip("skipping test in -short mode")
+        t.skip("skipping test in -short mode")
     }
     let unblockc = Channel<boolean>::new()
     let mutable ts = new_client_server_test(t, test.mode, function(w: ResponseWriter, r: &Request) {
@@ -3014,7 +3014,7 @@ function test_transport_cancel_request_in_do_inner(mutable t: &testing::T, test:
             }
             _ => {
                 if d > 0 {
-                    t.common.logf("Do of canceled request has not returned after %v", d)
+                    t.logf("Do of canceled request has not returned after %v", d)
                 }
                 return false
             }
@@ -3041,7 +3041,7 @@ export function test_transport_cancel_request_in_dial(t: &testing::T) {
 function test_transport_cancel_request_in_dial_inner(mutable t: &testing::T, test: CancelTest) {
     defer after_test(t)
     if testing::short() {
-        t.common.skip("skipping test in -short mode")
+        t.skip("skipping test in -short mode")
     }
     let mutable logbuf = strings::Builder {}
     let mutable event_log = log::new(&logbuf, "", 0)
@@ -3075,7 +3075,7 @@ function test_transport_cancel_request_in_dial_inner(mutable t: &testing::T, tes
         if ok {
             let timeout = time::until(d) * 19 / 20
             let mutable timer = time::after_func(timeout, function() {
-                panic(fmt::sprintf("hang in %s. events are: %s", t.common.name(), logbuf.string()))
+                panic(fmt::sprintf("hang in %s. events are: %s", t.name(), logbuf.string()))
             })
             defer timer.stop()
         }
@@ -3084,7 +3084,7 @@ function test_transport_cancel_request_in_dial_inner(mutable t: &testing::T, tes
     let got = logbuf.string()
     let want = "dial: blocking\ncanceling\nGet error = true\n"
     if got != want {
-        t.common.errorf("Got events:\n%s\nWant:\n%s", got, want)
+        t.errorf("Got events:\n%s\nWant:\n%s", got, want)
     }
 }
 
@@ -3095,7 +3095,7 @@ export function test_transport_cancel_request_with_body(t: &testing::T) {
 
 function test_transport_cancel_request_with_body_inner(mutable t: &testing::T, test: CancelTest) {
     if testing::short() {
-        t.common.skip("skipping test in -short mode")
+        t.skip("skipping test in -short mode")
     }
     const MSG = "Hello"
     let unblockc = Channel<struct {}>::new()
@@ -3111,12 +3111,12 @@ function test_transport_cancel_request_with_body_inner(mutable t: &testing::T, t
     req = test.new_req(req)
     let (res, mutable err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let body = ([byte])::with_length(MSG.length())
     let (n, _) = io::read_full(res.body, body)
     if n != body.length() or not bytes::equal(body, MSG as [byte]) {
-        t.common.errorf("Body = %q; want %q", body[..<n], MSG)
+        t.errorf("Body = %q; want %q", body[..<n], MSG)
     }
     test.cancel(tr, req)
     let mutable tail: [byte] = nil
@@ -3124,13 +3124,13 @@ function test_transport_cancel_request_with_body_inner(mutable t: &testing::T, t
     res.body.close()
     test.check_err("Body.Read", err)
     if tail.length() > 0 {
-        t.common.errorf("Spurious bytes from Body.Read: %q", tail)
+        t.errorf("Spurious bytes from Body.Read: %q", tail)
     }
     wait_condition(t, 10 * time::MILLISECOND, function(d: time::Duration) -> boolean {
         let n = tr.num_pending_requests_for_testing()
         if n > 0 {
             if d > 0 {
-                t.common.logf("pending requests = %d after %v (want 0)", n, d)
+                t.logf("pending requests = %d after %v (want 0)", n, d)
             }
             return false
         }
@@ -3165,7 +3165,7 @@ function test_transport_cancel_request_before_do_inner(t: &testing::T, test: Can
 
 // Issue 11020. The returned error message should be errRequestCanceled
 export function test_transport_cancel_request_before_response_headers(t: &testing::T) {
-    run_cancel_test(t, test_transport_cancel_request_before_response_headers_inner, [HTTP1_MODE])
+    run_cancel_test(t, test_transport_cancel_request_before_response_headers_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_cancel_request_before_response_headers_inner(mutable t: &testing::T, test: CancelTest) {
@@ -3189,17 +3189,17 @@ function test_transport_cancel_request_before_response_headers_inner(mutable t: 
     {
         let (_, err) = io::read_full(sc, verb)
         if err != nil {
-            t.common.errorf("Error reading HTTP verb from server: %v", err)
+            t.errorf("Error reading HTTP verb from server: %v", err)
         }
     }
     if verb as string != "GET" {
-        t.common.errorf("server received %q; want GET", verb)
+        t.errorf("server received %q; want GET", verb)
     }
     defer sc.close()
     test.cancel(tr, req)
     let err = errc.receive()
     if err == nil {
-        t.common.fatalf("unexpected success from RoundTrip")
+        t.fatalf("unexpected success from RoundTrip")
     }
     test.check_err("RoundTrip", err)
 }
@@ -3230,28 +3230,28 @@ function test_transport_close_response_body_inner(mutable t: &testing::T, mode: 
     defer tr.cancel_request(req)
     let (res, mutable err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const REPEATS = 3
     let buf = ([byte])::with_length(msg.length() * REPEATS)
     let want = bytes::repeat(msg, REPEATS)
     (_, err) = io::read_full(res.body, buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(buf, want) {
-        t.common.fatalf("read %q; want %q", buf, want)
+        t.fatalf("read %q; want %q", buf, want)
     }
     {
         let err = res.body.close()
         if err != nil {
-            t.common.errorf("Close = %v", err)
+            t.errorf("Close = %v", err)
         }
     }
     {
         let err = write_err.receive()
         if err == nil {
-            t.common.errorf("expected non-nil write error")
+            t.errorf("expected non-nil write error")
         }
     }
 }
@@ -3275,18 +3275,18 @@ export function test_transport_alt_proto(mutable t: &testing::T) {
     tr.register_protocol("foo", FooProto {})
     let (res, mutable err) = c.get("foo://bar.com/path")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable bodyb: [byte] = nil
     (bodyb, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let body = bodyb as string
     {
         let e = "You wanted foo://bar.com/path"
         if body != e {
-            t.common.errorf("got response %q, want %q", body, e)
+            t.errorf("got response %q, want %q", body, e)
         }
     }
 }
@@ -3299,7 +3299,7 @@ export function test_transport_no_host(mutable t: &testing::T) {
     {
         let got = fmt::sprint(err)
         if got != want {
-            t.common.errorf("error = %v; want %q", err, want)
+            t.errorf("error = %v; want %q", err, want)
         }
     }
 }
@@ -3310,10 +3310,10 @@ export function test_transport_empty_method(mutable t: &testing::T) {
     req.method = ""
     let (got, err) = httputil::dump_request_out(req, false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not strings::contains(got as string, "GET ") {
-        t.common.fatalf("expected substring 'GET '; got: %s", got)
+        t.fatalf("expected substring 'GET '; got: %s", got)
     }
 }
 
@@ -3354,18 +3354,18 @@ function test_transport_socket_late_binding_inner(mutable t: &testing::T, mode: 
     dial_gate.send(true)
     let (foo_res, mutable err) = c.get(ts.url + "/foo")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let foo_addr = foo_res.header.get("foo-ipport")
     if foo_addr == "" {
-        t.common.fatal("No addr on /foo request")
+        t.fatal("No addr on /foo request")
     }
     let foo_done = Channel<struct {}>::new()
     concurrently { function() {
         if mode == HTTP2_MODE {
             wait race {
                 dialing.receive() => {
-                    t.common.errorf("unexpected second Dial in HTTP/2 mode")
+                    t.errorf("unexpected second Dial in HTTP/2 mode")
                 }
                 time::after(10 * time::MILLISECOND).receive() => {
                 }
@@ -3384,11 +3384,11 @@ function test_transport_socket_late_binding_inner(mutable t: &testing::T, mode: 
     let mutable bar_res: &http::Response = nil
     (bar_res, err) = c.get(ts.url + "/bar")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let bar_addr = bar_res.header.get("bar-ipport")
     if bar_addr != foo_addr {
-        t.common.fatalf("/foo came from conn %q; /bar came from %q instead", foo_addr, bar_addr)
+        t.fatalf("/foo came from conn %q; /bar came from %q instead", foo_addr, bar_addr)
     }
     bar_res.body.close()
 }
@@ -3415,13 +3415,13 @@ export function test_transport_reading100_continue(mutable t: &testing::T) {
                 return
             }
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             let mutable slurp: [byte] = nil
             (slurp, err) = io::read_all(req.body)
             if err != nil {
-                t.common.errorf("Server request body slurp: %v", err)
+                t.errorf("Server request body slurp: %v", err)
                 return
             }
             let id = req.header.get("Request-Id")
@@ -3429,7 +3429,7 @@ export function test_transport_reading100_continue(mutable t: &testing::T) {
             if res_code == "" {
                 res_code = "100 Continue"
                 if slurp as string != req_body(n) {
-                    t.common.errorf("Server got %q, %v; want %q", slurp, err, req_body(n))
+                    t.errorf("Server got %q, %v; want %q", slurp, err, req_body(n))
                 }
             }
             let body = fmt::sprintf("Response number %d", n)
@@ -3454,24 +3454,24 @@ export function test_transport_reading100_continue(mutable t: &testing::T) {
     defer tr.close_idle_connections()
     let mutable c = &Client { transport: tr }
     let test_response = function(req: &Request, name: string, want_code: integer) {
-        t.common.helper()
+        t.helper()
         let (res, mutable err) = c.do(req)
         if err != nil {
-            t.common.fatalf("%s: Do: %v", name, err)
+            t.fatalf("%s: Do: %v", name, err)
         }
         if res.status_code != want_code {
-            t.common.fatalf("%s: Response Statuscode=%d; want %d", name, res.status_code, want_code)
+            t.fatalf("%s: Response Statuscode=%d; want %d", name, res.status_code, want_code)
         }
         {
             let id = req.header.get("Request-Id")
             let id_back = res.header.get("Echo-Request-Id")
             if id != "" and id != id_back {
-                t.common.errorf("%s: response id %q != request id %q", name, id_back, id)
+                t.errorf("%s: response id %q != request id %q", name, id_back, id)
             }
         }
         (_, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatalf("%s: Slurp error: %v", name, err)
+            t.fatalf("%s: Slurp error: %v", name, err)
         }
     }
     {
@@ -3488,7 +3488,7 @@ export function test_transport_reading100_continue(mutable t: &testing::T) {
 // Issue 17739: the HTTP client must ignore any unknown 1xx
 // informational responses before the actual response.
 export function test_transport_ignore1xx_responses(t: &testing::T) {
-    run(t, test_transport_ignore1xx_responses_inner, [HTTP1_MODE])
+    run(t, test_transport_ignore1xx_responses_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_ignore1xx_responses_inner(mutable t: &testing::T, mode: TestMode) {
@@ -3507,13 +3507,13 @@ function test_transport_ignore1xx_responses_inner(mutable t: &testing::T, mode: 
     } }))
     let (mutable res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     res.write(&got)
     let want = "1xx: code=123, header=map[Foo:[bar]]\nHTTP/1.1 200 OK\r\nContent-Length: 5\r\nBar: baz\r\n\r\nHello"
     if got.string() != want {
-        t.common.errorf(" got: %q\nwant: %q\n", got.string(), want)
+        t.errorf(" got: %q\nwant: %q\n", got.string(), want)
     }
 }
 
@@ -3538,14 +3538,14 @@ function test_transport_limits1xx_responses_inner(mutable t: &testing::T, mode: 
     let (res, err) = cst.c.get(cst.ts.url)
     if err == nil {
         res.body.close()
-        t.common.fatalf("RoundTrip succeeded; want error")
+        t.fatalf("RoundTrip succeeded; want error")
     }
     for want in ["response headers exceeded", "too many 1xx", "header list too large"] {
         if strings::contains(err.error(), want) {
             return
         }
     }
-    t.common.errorf("got error %q; want \"response headers exceeded\" or \"too many 1xx\"", err)
+    t.errorf("got error %q; want \"response headers exceeded\" or \"too many 1xx\"", err)
 }
 
 export function test_transport_does_not_limit_delivered1xx_responses(t: &testing::T) {
@@ -3554,7 +3554,7 @@ export function test_transport_does_not_limit_delivered1xx_responses(t: &testing
 
 function test_transport_does_not_limit_delivered1xx_responses_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_MODE {
-        t.common.skip("skip until x/net/http2 updated")
+        t.skip("skip until x/net/http2 updated")
     }
     const NUM1XX = 10
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -3578,18 +3578,18 @@ function test_transport_does_not_limit_delivered1xx_responses_inner(mutable t: &
     let (req, _) = new_request_with_context(ctx, "GET", cst.ts.url, nil)
     let (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     if got1xx != NUM1XX {
-        t.common.errorf("Got %v 1xx responses, want %x", got1xx, NUM1XX)
+        t.errorf("Got %v 1xx responses, want %x", got1xx, NUM1XX)
     }
 }
 
 // Issue 26161: the HTTP client must treat 101 responses
 // as the final response.
 export function test_transport_treat101_terminal(t: &testing::T) {
-    run(t, test_transport_treat101_terminal_inner, [HTTP1_MODE])
+    run(t, test_transport_treat101_terminal_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_treat101_terminal_inner(mutable t: &testing::T, mode: TestMode) {
@@ -3602,11 +3602,11 @@ function test_transport_treat101_terminal_inner(mutable t: &testing::T, mode: Te
     } as HandlerFunc)
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code != STATUS_SWITCHING_PROTOCOLS {
-        t.common.errorf("StatusCode = %v; want 101 Switching Protocols", res.status_code)
+        t.errorf("StatusCode = %v; want 101 Switching Protocols", res.status_code)
     }
 }
 
@@ -3674,7 +3674,7 @@ let proxy_from_env_tests: [ProxyFromEnvTest] = [ProxyFromEnvTest { env: "127.0.0
 }, ProxyFromEnvTest { want: "<nil>" }, ProxyFromEnvTest { noenv: "example.com", req: "http://example.com/", env: "proxy", want: "<nil>" }, ProxyFromEnvTest { noenv: ".example.com", req: "http://example.com/", env: "proxy", want: "http://proxy" }, ProxyFromEnvTest { noenv: "ample.com", req: "http://example.com/", env: "proxy", want: "http://proxy" }, ProxyFromEnvTest { noenv: "example.com", req: "http://foo.example.com/", env: "proxy", want: "<nil>" }, ProxyFromEnvTest { noenv: ".foo.com", req: "http://example.com/", env: "proxy", want: "http://proxy" }]
 
 function test_proxy_for_request(mutable t: &testing::T, tt: ProxyFromEnvTest, proxy_for_request: (&Request) -> (&url::URL, Error)) {
-    t.common.helper()
+    t.helper()
     let mutable req_url = tt.req
     if req_url == "" {
         req_url = "http://example.com"
@@ -3685,14 +3685,14 @@ function test_proxy_for_request(mutable t: &testing::T, tt: ProxyFromEnvTest, pr
         let g = fmt::sprintf("%v", err)
         let e = fmt::sprintf("%v", tt.wanterr)
         if g != e {
-            t.common.errorf("%v: got error = %q, want %q", tt, g, e)
+            t.errorf("%v: got error = %q, want %q", tt, g, e)
             return
         }
     }
     {
         let got = fmt::sprintf("%s", url)
         if got != tt.want {
-            t.common.errorf("%v: got URL = %q, want %q", tt, url, tt.want)
+            t.errorf("%v: got URL = %q, want %q", tt, url, tt.want)
         }
     }
 }
@@ -3728,7 +3728,7 @@ export function test_proxy_from_environment_lower_case(t: &testing::T) {
 }
 
 export function test_idle_conn_channel_leak(t: &testing::T) {
-    run(t, test_idle_conn_channel_leak_inner, [HTTP1_MODE], test_not_parallel)
+    run(t, test_idle_conn_channel_leak_inner, ([TestMode]) { HTTP1_MODE }, test_not_parallel)
 }
 
 function test_idle_conn_channel_leak_inner(mutable t: &testing::T, mode: TestMode) {
@@ -3757,7 +3757,7 @@ function test_idle_conn_channel_leak_inner(mutable t: &testing::T, mode: TestMod
             while i < N_REQS {
                 let (_, err) = c.get(fmt::sprintf("http://foo-host-%d.tld/", i))
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 i += 1
             }
@@ -3772,7 +3772,7 @@ function test_idle_conn_channel_leak_inner(mutable t: &testing::T, mode: TestMod
         {
             let got = tr.idle_conn_wait_map_size_for_testing()
             if got != 0 {
-                t.common.fatalf("for DisableKeepAlives = %v, map size = %d; want 0", disable_keep, got)
+                t.fatalf("for DisableKeepAlives = %v, map size = %d; want 0", disable_keep, got)
             }
         }
     }
@@ -3782,7 +3782,7 @@ function test_idle_conn_channel_leak_inner(mutable t: &testing::T, mode: TestMod
 // body into a ReadCloser if it's a Closer, and that the Transport
 // then closes it.
 export function test_transport_closes_request_body(t: &testing::T) {
-    run(t, test_transport_closes_request_body_inner, [HTTP1_MODE])
+    run(t, test_transport_closes_request_body_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_closes_request_body_inner(mutable t: &testing::T, mode: TestMode) {
@@ -3793,18 +3793,18 @@ function test_transport_closes_request_body_inner(mutable t: &testing::T, mode: 
     let mutable closes = 0
     let (res, err) = c.post(ts.url, "text/plain", CountCloseReader { n: &closes, reader: strings::new_reader("hello") })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     if closes != 1 {
-        t.common.errorf("closes = %d; want 1", closes)
+        t.errorf("closes = %d; want 1", closes)
     }
 }
 
 export function test_transport_tls_handshake_timeout(mutable t: &testing::T) {
     defer after_test(t)
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let ln = new_local_listener(t)
     defer ln.close()
@@ -3813,7 +3813,7 @@ export function test_transport_tls_handshake_timeout(mutable t: &testing::T) {
     concurrently { function() {
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         testdonec.receive()
@@ -3825,31 +3825,31 @@ export function test_transport_tls_handshake_timeout(mutable t: &testing::T) {
     let mutable cl = &Client { transport: tr }
     let (_, err) = cl.get("https://dummy.tld/")
     if err == nil {
-        t.common.error("expected error")
+        t.error("expected error")
         return
     }
     let (ue, mutable ok) = try_as<&url::ErrorValue>(err)
     if not ok {
-        t.common.errorf("expected url.Error; got %#v", err)
+        t.errorf("expected url.Error; got %#v", err)
         return
     }
     let mutable ne: net::ErrorValue = nil
     (ne, ok) = try_as<net::ErrorValue>(ue.err)
     if not ok {
-        t.common.errorf("expected net.Error; got %#v", err)
+        t.errorf("expected net.Error; got %#v", err)
         return
     }
     if not ne.timeout() {
-        t.common.errorf("expected timeout error; got %v", err)
+        t.errorf("expected timeout error; got %v", err)
     }
     if not strings::contains(err.error(), "handshake timeout") {
-        t.common.errorf("expected 'handshake timeout' in error; got %v", err)
+        t.errorf("expected 'handshake timeout' in error; got %v", err)
     }
 }
 
 // Trying to repro golang.org/issue/3514
 export function test_tls_server_closes_connection(t: &testing::T) {
-    run(t, test_tls_server_closes_connection_inner, [HTTPS1_MODE])
+    run(t, test_tls_server_closes_connection_inner, ([TestMode]) { HTTPS1_MODE })
 }
 
 function test_tls_server_closes_connection_inner(mutable t: &testing::T, mode: TestMode) {
@@ -3875,16 +3875,16 @@ function test_tls_server_closes_connection_inner(mutable t: &testing::T, mode: T
             tr.close_idle_connections()
             let (mutable res, mutable err) = c.get(ts.url + "/keep-alive-then-die")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             closedc.receive()
             let mutable slurp: [byte] = nil
             (slurp, err) = io::read_all(res.body)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if slurp as string != "foo" {
-                t.common.errorf("Got %q, want foo", slurp)
+                t.errorf("Got %q, want foo", slurp)
             }
             (res, err) = c.get(ts.url + "/")
             if err != nil {
@@ -3903,12 +3903,12 @@ function test_tls_server_closes_connection_inner(mutable t: &testing::T, mode: T
         }
     }
     if n_success > 0 {
-        t.common.logf("successes = %d of %d", n_success, TRIALS)
+        t.logf("successes = %d of %d", n_success, TRIALS)
     } else {
-        t.common.errorf("All runs failed:")
+        t.errorf("All runs failed:")
     }
     for err in errs {
-        t.common.logf("  err: %v", err)
+        t.logf("  err: %v", err)
     }
 }
 
@@ -3938,7 +3938,7 @@ export function (c: ByteFromChanReader).read(mutable p: [byte]) -> (integer, Err
 // questionable state.
 // golang.org/issue/7569
 export function test_transport_no_reuse_after_early_response(t: &testing::T) {
-    run(t, test_transport_no_reuse_after_early_response_inner, [HTTP1_MODE], test_not_parallel)
+    run(t, test_transport_no_reuse_after_early_response_inner, ([TestMode]) { HTTP1_MODE }, test_not_parallel)
 }
 
 function test_transport_no_reuse_after_early_response_inner(mutable t: &testing::T, mode: TestMode) {
@@ -3956,7 +3956,7 @@ function test_transport_no_reuse_after_early_response_inner(mutable t: &testing:
             sconn.c.close()
             sconn.c = nil
             if not get_okay {
-                t.common.logf("Closed server connection")
+                t.logf("Closed server connection")
             }
         }
     }
@@ -3989,14 +3989,14 @@ function test_transport_no_reuse_after_early_response_inner(mutable t: &testing:
     {
         let err = want_body(res, err, "foo")
         if err != nil {
-            t.common.errorf("POST response: %v", err)
+            t.errorf("POST response: %v", err)
         }
     }
     (res, err) = c.get(ts.url)
     {
         let err = want_body(res, err, "bar")
         if err != nil {
-            t.common.errorf("GET response: %v", err)
+            t.errorf("GET response: %v", err)
             return
         }
     }
@@ -4008,7 +4008,7 @@ function test_transport_no_reuse_after_early_response_inner(mutable t: &testing:
 // Tests that we don't leak Transport persistConn.readLoop tasks
 // when a server hangs up immediately after saying it would keep-alive.
 export function test_transport_issue10457(t: &testing::T) {
-    run(t, test_transport_issue10457_inner, [HTTP1_MODE])
+    run(t, test_transport_issue10457_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_issue10457_inner(mutable t: &testing::T, mode: TestMode) {
@@ -4020,14 +4020,14 @@ function test_transport_issue10457_inner(mutable t: &testing::T, mode: TestMode)
     let mutable c = ts.client()
     let (res, err) = c.get(ts.url)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     {
         let got = res.header.get("Foo")
         let want = "Bar"
         if got != want {
-            t.common.errorf("Foo header = %q; want %q", got, want)
+            t.errorf("Foo header = %q; want %q", got, want)
         }
     }
 }
@@ -4086,14 +4086,14 @@ export function (c: WriterFuncConn).write(p: [byte]) -> (integer, Error) {
 // This automatically prevents an infinite resend loop because we'll run out of
 // the cached keep-alive connections eventually.
 export function test_retry_requests_on_error(t: &testing::T) {
-    run(t, test_retry_requests_on_error_inner, test_not_parallel, [HTTP1_MODE])
+    run(t, test_retry_requests_on_error_inner, test_not_parallel, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_retry_requests_on_error_inner(mutable t: &testing::T, mode: TestMode) {
     let new_request = function(method: string, url_str: string, body: io::Reader) -> &Request {
         let (req, err) = new_request(method, url_str, body)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return req
     }
@@ -4177,13 +4177,13 @@ function test_retry_requests_on_error_inner(mutable t: &testing::T, mode: TestMo
                             mu.lock()
                             let got = logbuf.string()
                             mu.unlock()
-                            t.common.fatalf("i=%d: Do = %v; log:\n%s", i, err, got)
+                            t.fatalf("i=%d: Do = %v; log:\n%s", i, err, got)
                         }
-                        t.common.skipf("connection likely wasn't recycled within %d, interfering with actual test; skipping", *max_write_wait_before_conn_reuse)
+                        t.skipf("connection likely wasn't recycled within %d, interfering with actual test; skipping", *max_write_wait_before_conn_reuse)
                     }
                     res.body.close()
                     if res.request != req {
-                        t.common.errorf("Response.Request != original request; want identical Request")
+                        t.errorf("Response.Request != original request; want identical Request")
                     }
                     i += 1
                 }
@@ -4193,7 +4193,7 @@ function test_retry_requests_on_error_inner(mutable t: &testing::T, mode: TestMo
             mu.unlock()
             let want = fmt::sprintf("Dial\nWrite(\"%s\")\nHandler\nintentional write failure\nRetried.\nDial\nWrite(\"%s\")\nHandler\nWrite(\"%s\")\nHandler\n", tc.req_string, tc.req_string, tc.req_string)
             if got != want {
-                t.common.errorf("Log of events differs. Got:\n%s\nWant:\n%s", got, want)
+                t.errorf("Log of events differs. Got:\n%s\nWant:\n%s", got, want)
             }
         })
     }
@@ -4213,7 +4213,7 @@ function test_transport_closes_body_on_error_inner(mutable t: &testing::T, mode:
     let mutable c = ts.client()
     let fake_err = errors::new("fake error")
     let did_close = Channel<boolean>::new(1)
-    let (req, _) = new_request("POST", ts.url, struct { export reader: io::Reader, export closer: io::Closer } { reader: io::multi_reader(io::limit_reader('x' as NeverEnding, 1 << 20), iotest::err_reader(fake_err)), closer: function() -> Error {
+    let (req, _) = new_request("POST", ts.url, Anon_transport_test_0 { reader: io::multi_reader(io::limit_reader('x' as NeverEnding, 1 << 20), iotest::err_reader(fake_err)), closer: function() -> Error {
         wait race {
             did_close.send(true) => {
             }
@@ -4228,25 +4228,25 @@ function test_transport_closes_body_on_error_inner(mutable t: &testing::T, mode:
         defer res.body.close()
     }
     if err == nil or not strings::contains(err.error(), fake_err.error()) {
-        t.common.fatalf("Do error = %v; want something containing %q", err, fake_err.error())
+        t.fatalf("Do error = %v; want something containing %q", err, fake_err.error())
     }
     {
         let err = read_body.receive()
         if err == nil {
-            t.common.errorf("Unexpected success reading request body from handler; want 'unexpected EOF reading trailer'")
+            t.errorf("Unexpected success reading request body from handler; want 'unexpected EOF reading trailer'")
         }
     }
     wait race {
         did_close.receive() => {
         }
         _ => {
-            t.common.errorf("didn't see Body.Close")
+            t.errorf("didn't see Body.Close")
         }
     }
 }
 
 export function test_transport_dial_tls(t: &testing::T) {
-    run(t, test_transport_dial_tls_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_transport_dial_tls_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_transport_dial_tls_inner(mutable t: &testing::T, mode: TestMode) {
@@ -4271,15 +4271,15 @@ function test_transport_dial_tls_inner(mutable t: &testing::T, mode: TestMode) {
     }
     let (res, err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     mu.lock()
     if not got_req {
-        t.common.error("didn't get request")
+        t.error("didn't get request")
     }
     if not did_dial {
-        t.common.error("didn't use dial hook")
+        t.error("didn't use dial hook")
     }
 }
 
@@ -4307,30 +4307,30 @@ function test_transport_dial_context_inner(mutable t: &testing::T, mode: TestMod
     }
     let (mutable req, mutable err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ctx = context::with_value(context::background(), ctx_key, ctx_value)
     let mutable res: &http::Response = nil
     (res, err) = c.do(req.with_context(ctx))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     mu.lock()
     if not got_req {
-        t.common.error("didn't get request")
+        t.error("didn't get request")
     }
     {
         let got = got_ctx_value
         let want = ctx_value
         if got != want {
-            t.common.errorf("got context with value %v, want %v", got, want)
+            t.errorf("got context with value %v, want %v", got, want)
         }
     }
 }
 
 export function test_transport_dial_tls_context(t: &testing::T) {
-    run(t, test_transport_dial_tls_context_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_transport_dial_tls_context_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_transport_dial_tls_context_inner(mutable t: &testing::T, mode: TestMode) {
@@ -4357,24 +4357,24 @@ function test_transport_dial_tls_context_inner(mutable t: &testing::T, mode: Tes
     }
     let (mutable req, mutable err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ctx = context::with_value(context::background(), ctx_key, ctx_value)
     let mutable res: &http::Response = nil
     (res, err) = c.do(req.with_context(ctx))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     mu.lock()
     if not got_req {
-        t.common.error("didn't get request")
+        t.error("didn't get request")
     }
     {
         let got = got_ctx_value
         let want = ctx_value
         if got != want {
-            t.common.errorf("got context with value %v, want %v", got, want)
+            t.errorf("got context with value %v, want %v", got, want)
         }
     }
 }
@@ -4389,7 +4389,7 @@ export function test_round_trip_returns_proxy_error(mutable t: &testing::T) {
     let (req, _) = new_request("GET", "http://example.com", nil)
     let (_, err) = tr.round_trip(req)
     if err == nil {
-        t.common.error("Expected proxy error to be returned by RoundTrip")
+        t.error("Expected proxy error to be returned by RoundTrip")
     }
 }
 
@@ -4401,32 +4401,32 @@ export function test_transport_close_idle_conns_then_return(mutable t: &testing:
         if got == n {
             return true
         }
-        t.common.errorf("%s: idle conns = %d; want %d", when_val, got, n)
+        t.errorf("%s: idle conns = %d; want %d", when_val, got, n)
         return false
     }
     want_idle("start", 0)
     if not tr.put_idle_test_conn("http", "example.com") {
-        t.common.fatal("put failed")
+        t.fatal("put failed")
     }
     if not tr.put_idle_test_conn("http", "example.com") {
-        t.common.fatal("second put failed")
+        t.fatal("second put failed")
     }
     want_idle("after put", 2)
     tr.close_idle_connections()
     if not tr.is_idle_for_testing() {
-        t.common.error("should be idle after CloseIdleConnections")
+        t.error("should be idle after CloseIdleConnections")
     }
     want_idle("after close idle", 0)
     if tr.put_idle_test_conn("http", "example.com") {
-        t.common.fatal("put didn't fail")
+        t.fatal("put didn't fail")
     }
     want_idle("after second put", 0)
     tr.queue_for_idle_conn_for_testing()
     if tr.is_idle_for_testing() {
-        t.common.error("shouldn't be idle after QueueForIdleConnForTesting")
+        t.error("shouldn't be idle after QueueForIdleConnForTesting")
     }
     if not tr.put_idle_test_conn("http", "example.com") {
-        t.common.fatal("after re-activation")
+        t.fatal("after re-activation")
     }
     want_idle("after final put", 1)
 }
@@ -4440,23 +4440,23 @@ export function test_transport_trace_got_conn_h2_idle_conns(mutable t: &testing:
         if got == n {
             return true
         }
-        t.common.errorf("%s: idle conns = %d; want %d", when_val, got, n)
+        t.errorf("%s: idle conns = %d; want %d", when_val, got, n)
         return false
     }
     want_idle("start", 0)
     let alt = function() {
     } as FuncRoundTripper
     if not tr.put_idle_test_conn_h2("https", "example.com:443", alt) {
-        t.common.fatal("put failed")
+        t.fatal("put failed")
     }
     want_idle("after put", 1)
     let ctx = httptrace::with_client_trace(context::background(), &httptrace::ClientTrace { got_conn: function(_: httptrace::GotConnInfo) {
-        t.common.error("GotConn called")
+        t.error("GotConn called")
     } })
     let (req, _) = new_request_with_context(ctx, METHOD_GET, "https://example.com", nil)
     let (_, err) = tr.round_trip(req)
     if err != err_fake_round_trip {
-        t.common.errorf("got error: %v; want %q", err, err_fake_round_trip)
+        t.errorf("got error: %v; want %q", err, err_fake_round_trip)
     }
     want_idle("after round trip", 1)
 }
@@ -4466,12 +4466,12 @@ export function test_transport_trace_got_conn_h2_idle_conns(mutable t: &testing:
 // If the first request on a connection races with IdleConnTimeout,
 // we should not fail the request.
 export function test_transport_idle_conn_races_request(t: &testing::T) {
-    run_synctest(t, test_transport_idle_conn_races_request_inner, [HTTP1_MODE, HTTP2_UNENCRYPTED_MODE])
+    run_synctest(t, test_transport_idle_conn_races_request_inner, ([TestMode]) { HTTP1_MODE, HTTP2_UNENCRYPTED_MODE })
 }
 
 function test_transport_idle_conn_races_request_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_UNENCRYPTED_MODE {
-        t.common.skip("remove skip when #70515 is fixed")
+        t.skip("remove skip when #70515 is fixed")
     }
     let timeout = 1 * time::MILLISECOND
     let tr_func = function(mutable tr: &Transport) {
@@ -4504,7 +4504,7 @@ function test_transport_idle_conn_races_request_inner(mutable t: &testing::T, mo
     {
         let err = req1c.receive()
         if err == nil {
-            t.common.fatal("expected request to fail, but it succeeded")
+            t.fatal("expected request to fail, but it succeeded")
         }
     }
     dialc.close()
@@ -4523,7 +4523,7 @@ function test_transport_idle_conn_races_request_inner(mutable t: &testing::T, mo
     {
         let err = req2c.receive()
         if err != nil {
-            t.common.fatalf("Get: %v", err)
+            t.fatalf("Get: %v", err)
         }
     }
 }
@@ -4534,7 +4534,7 @@ export function test_transport_removes_conns_after_idle(t: &testing::T) {
 
 function test_transport_removes_conns_after_idle_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let timeout = 1 * time::SECOND
     let tr_func = function(mutable tr: &Transport) {
@@ -4548,7 +4548,7 @@ function test_transport_removes_conns_after_idle_inner(mutable t: &testing::T, m
     let make_request = function() -> string {
         let (resp, err) = cst.c.get(cst.ts.url)
         if err != nil {
-            t.common.fatalf("got error: %s", err)
+            t.fatalf("got error: %s", err)
         }
         resp.body.close()
         return resp.header.get("X-Addr")
@@ -4558,13 +4558,13 @@ function test_transport_removes_conns_after_idle_inner(mutable t: &testing::T, m
     synctest::wait()
     let addr2 = make_request()
     if addr1 != addr2 {
-        t.common.fatalf("two requests made within IdleConnTimeout should have used the same conn, but used %v, %v", addr1, addr2)
+        t.fatalf("two requests made within IdleConnTimeout should have used the same conn, but used %v, %v", addr1, addr2)
     }
     time::sleep(timeout)
     synctest::wait()
     let addr3 = make_request()
     if addr1 == addr3 {
-        t.common.fatalf("two requests made more than IdleConnTimeout apart should have used different conns, but used %v, %v", addr1, addr3)
+        t.fatalf("two requests made more than IdleConnTimeout apart should have used different conns, but used %v, %v", addr1, addr3)
     }
 }
 
@@ -4574,7 +4574,7 @@ export function test_transport_removes_conns_after_broken(t: &testing::T) {
 
 function test_transport_removes_conns_after_broken_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let tr_func = function(mutable tr: &Transport) {
         tr.max_conns_per_host = 1
@@ -4587,7 +4587,7 @@ function test_transport_removes_conns_after_broken_inner(mutable t: &testing::T,
     let make_request = function() -> string {
         let (resp, err) = cst.c.get(cst.ts.url)
         if err != nil {
-            t.common.fatalf("got error: %s", err)
+            t.fatalf("got error: %s", err)
         }
         resp.body.close()
         return resp.header.get("X-Addr")
@@ -4595,14 +4595,14 @@ function test_transport_removes_conns_after_broken_inner(mutable t: &testing::T,
     let addr1 = make_request()
     let addr2 = make_request()
     if addr1 != addr2 {
-        t.common.fatalf("successive requests should have used the same conn, but used %v, %v", addr1, addr2)
+        t.fatalf("successive requests should have used the same conn, but used %v, %v", addr1, addr2)
     }
     synctest::wait()
     cst.li.conns[0].peer.close()
     synctest::wait()
     let addr3 = make_request()
     if addr1 == addr3 {
-        t.common.fatalf("successive requests made with conn broken between should have used different conns, but used %v, %v", addr1, addr3)
+        t.fatalf("successive requests made with conn broken between should have used different conns, but used %v, %v", addr1, addr3)
     }
 }
 
@@ -4617,10 +4617,10 @@ export function test_transport_range_and_gzip(t: &testing::T) {
 function test_transport_range_and_gzip_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         if strings::contains(r.header.get("Accept-Encoding"), "gzip") {
-            t.common.error("Transport advertised gzip support in the Accept header")
+            t.error("Transport advertised gzip support in the Accept header")
         }
         if r.header.get("Range") == "" {
-            t.common.error("no Range in request")
+            t.error("no Range in request")
         }
     } as HandlerFunc).ts
     let mutable c = ts.client()
@@ -4628,7 +4628,7 @@ function test_transport_range_and_gzip_inner(mutable t: &testing::T, mode: TestM
     req.header.set("Range", "bytes=7-11")
     let (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }
@@ -4646,28 +4646,28 @@ function test_transport_response_cancel_race_inner(mutable t: &testing::T, mode:
     let mutable tr = assert_as<&Transport>(ts.client().transport)
     let (req, mutable err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: &http::Response = nil
     (res, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = io::copy(io::discard, res.body)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable req2: &http::Request = nil
     (req2, err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tr.cancel_request(req)
     (res, err) = tr.round_trip(req2)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }
@@ -4689,16 +4689,16 @@ function test_transport_content_encoding_case_insensitive_inner(mutable t: &test
             } as HandlerFunc).ts
             let (res, mutable err) = ts.client().get(ts.url)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable body: [byte] = nil
             (body, err) = io::read_all(res.body)
             res.body.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if body as string != ENCODED_STRING {
-                t.common.fatalf("Expected body %q, got: %q\n", ENCODED_STRING, body as string)
+                t.fatalf("Expected body %q, got: %q\n", ENCODED_STRING, body as string)
             }
         })
     }
@@ -4706,7 +4706,7 @@ function test_transport_content_encoding_case_insensitive_inner(mutable t: &test
 
 // https://go.dev/issue/49621
 export function test_conn_closed_before_request_is_written(t: &testing::T) {
-    run(t, test_conn_closed_before_request_is_written_inner, test_not_parallel, [HTTP1_MODE])
+    run(t, test_conn_closed_before_request_is_written_inner, test_not_parallel, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_conn_closed_before_request_is_written_inner(mutable t: &testing::T, mode: TestMode) {
@@ -4727,10 +4727,10 @@ function test_conn_closed_before_request_is_written_inner(mutable t: &testing::T
     let mutable closes: integer = 0
     let (_, err) = ts.client().post(ts.url, "text/plain", CountCloseReader { n: &closes, reader: strings::new_reader("hello") })
     if err == nil {
-        t.common.fatalf("expected request to fail, but it did not")
+        t.fatalf("expected request to fail, but it did not")
     }
     if closes != 1 {
-        t.common.errorf("after RoundTrip, request body was closed %v times; want 1", closes)
+        t.errorf("after RoundTrip, request body was closed %v times; want 1", closes)
     }
 }
 
@@ -4810,7 +4810,7 @@ export function test_transport_flushes_body_chunks(mutable t: &testing::T) {
         req.header.set("User-Agent", "x")
         let (res, err) = tr.round_trip(req)
         if err != nil {
-            t.common.errorf("RoundTrip: %v", err)
+            t.errorf("RoundTrip: %v", err)
             resc.close()
             return
         }
@@ -4818,7 +4818,7 @@ export function test_transport_flushes_body_chunks(mutable t: &testing::T) {
     }() }
     let (req, err) = read_request(bufio::new_reader(connr))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     io::copy(io::discard, req.body)
     res_body.send(strings::new_reader("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"))
@@ -4832,7 +4832,7 @@ export function test_transport_flushes_body_chunks(mutable t: &testing::T) {
         "5\r\nnum0\n\r\n", "5\r\nnum1\n\r\n", "5\r\nnum2\n\r\n", "0\r\n\r\n"
     ]
     if not slices::equal(lw.writes, want) {
-        t.common.errorf("Writes differed.\n Got: %q\nWant: %q\n", lw.writes, want)
+        t.errorf("Writes differed.\n Got: %q\nWant: %q\n", lw.writes, want)
     }
 }
 
@@ -4849,14 +4849,14 @@ function test_transport_flushes_request_header_inner(mutable t: &testing::T, mod
     let (pr, mutable pw) = io::pipe()
     let (req, err) = new_request("POST", cst.ts.url, pr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let got_res = Channel<struct {}>::new()
     concurrently { function() {
         defer got_res.close()
         let (res, err) = cst.tr.round_trip(req)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         res.body.close()
@@ -4892,7 +4892,7 @@ export function test_transport_prefers_response_over_write_error(t: &testing::T)
 
 function test_transport_prefers_response_over_write_error_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     run_time_sensitive_test(t, [
         1 * time::MILLISECOND, 5 * time::MILLISECOND, 10 * time::MILLISECOND,
@@ -4900,7 +4900,7 @@ function test_transport_prefers_response_over_write_error_inner(mutable t: &test
         5 * time::SECOND
     ], function(mutable t: &testing::T, timeout: time::Duration) -> Error {
         set_rst_avoidance_delay(t, timeout)
-        t.common.logf("set RST avoidance delay to %v", timeout)
+        t.logf("set RST avoidance delay to %v", timeout)
         const CONTENT_LENGTH_LIMIT = 1024 * 1024
         let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
             if r.content_length >= CONTENT_LENGTH_LIMIT {
@@ -4929,7 +4929,7 @@ function test_transport_prefers_response_over_write_error_inner(mutable t: &test
                 let (mutable req, mutable err) = new_request("PUT", ts.url, req_body)
                 if err != nil {
                     req_body.close()
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 req.content_length = big_body.length() as int64
                 req.get_body = get_body
@@ -4940,7 +4940,7 @@ function test_transport_prefers_response_over_write_error_inner(mutable t: &test
                 } else {
                     resp.body.close()
                     if resp.status_code != 400 {
-                        t.common.errorf("Expected status code 400, got %v", resp.status)
+                        t.errorf("Expected status code 400, got %v", resp.status)
                     }
                 }
                 i += 1
@@ -4995,12 +4995,12 @@ function test_transport_auto_http(mutable t: &testing::T, mutable tr: &Transport
     cond_skip_http2(t)
     let (_, err) = tr.round_trip(&Request {})
     if err == nil {
-        t.common.error("expected error from RoundTrip")
+        t.error("expected error from RoundTrip")
     }
     {
         let reg = tr.tls_next_proto["h2"] != nil
         if reg != want_h2 {
-            t.common.errorf("HTTP/2 registered = %v; want %v", reg, want_h2)
+            t.errorf("HTTP/2 registered = %v; want %v", reg, want_h2)
         }
     }
 }
@@ -5036,7 +5036,7 @@ function test_transport_reuse_conn_empty_response_body_inner(mutable t: &testing
             if i == 0 {
                 first_addr = addr
             } else if addr != first_addr {
-                t.common.fatalf("On request %d, addr %q != original addr %q", i + 1, addr, first_addr)
+                t.fatalf("On request %d, addr %q != original addr %q", i + 1, addr, first_addr)
             }
             res.body.close()
             i += 1
@@ -5048,7 +5048,7 @@ function test_transport_reuse_conn_empty_response_body_inner(mutable t: &testing
 export function test_no_crash_returning_transport_alt_conn(mutable t: &testing::T) {
     let (cert, mutable err) = tls::x509_key_pair(testcert::localhost_cert, testcert::localhost_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ln = new_local_listener(t)
     defer ln.close()
@@ -5063,13 +5063,13 @@ export function test_no_crash_returning_transport_alt_conn(mutable t: &testing::
         let tln = tls::new_listener(ln, &tls::Config { next_protos: ["foo"], certificates: [cert] })
         let (sc, err) = tln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         {
             let err = (assert_as<&tls::Conn>(sc)).handshake()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
         }
@@ -5087,7 +5087,7 @@ export function test_no_crash_returning_transport_alt_conn(mutable t: &testing::
         tls_next_proto: { "foo": function(authority: string, c: &tls::Conn) -> RoundTripper {
             made_round_tripper.send(true)
             return function() {
-                t.common.error("foo RoundTripper should not be called")
+                t.error("foo RoundTripper should not be called")
             } as FuncRoundTripper
         } },
         dial: function(_: string, _: string) -> (net::Conn, Error) {
@@ -5114,7 +5114,7 @@ export function test_no_crash_returning_transport_alt_conn(mutable t: &testing::
     {
         let (ue, ok) = try_as<&url::ErrorValue>(err)
         if not ok or ue.err != export_err_request_canceled_conn {
-            t.common.fatalf("Do error = %v; want url.Error with errRequestCanceledConn", err)
+            t.fatalf("Do error = %v; want url.Error with errRequestCanceledConn", err)
         }
     }
     do_returned.send(true)
@@ -5148,19 +5148,19 @@ function test_transport_reuse_connection_gzip(mutable t: &testing::T, mode: Test
     let mutable c = ts.client()
     let trace = &httptrace::ClientTrace {
         get_conn: function(host_port: string) {
-            t.common.logf("GetConn(%q)", host_port)
+            t.logf("GetConn(%q)", host_port)
         },
         got_conn: function(ci: httptrace::GotConnInfo) {
-            t.common.logf("GotConn(%+v)", ci)
+            t.logf("GotConn(%+v)", ci)
         },
         put_idle_conn: function(err: Error) {
-            t.common.logf("PutIdleConn(%v)", err)
+            t.logf("PutIdleConn(%v)", err)
         },
         connect_start: function(network: string, addr: string) {
-            t.common.logf("ConnectStart(%q, %q)", network, addr)
+            t.logf("ConnectStart(%q, %q)", network, addr)
         },
         connect_done: function(network: string, addr: string, err: Error) {
-            t.common.logf("ConnectDone(%q, %q, %v)", network, addr, err)
+            t.logf("ConnectDone(%q, %q, %v)", network, addr, err)
         },
     }
     let ctx = httptrace::with_client_trace(context::background(), trace)
@@ -5171,13 +5171,13 @@ function test_transport_reuse_connection_gzip(mutable t: &testing::T, mode: Test
             req = req.with_context(ctx)
             let (res, err) = c.do(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let buf = ([byte])::with_length(rgz.length())
             {
                 let (n, err) = io::read_full(res.body, buf)
                 if err != nil {
-                    t.common.errorf("%d. ReadFull = %v, %v", i, n, err)
+                    t.errorf("%d. ReadFull = %v, %v", i, n, err)
                 }
             }
             i += 1
@@ -5186,7 +5186,7 @@ function test_transport_reuse_connection_gzip(mutable t: &testing::T, mode: Test
     let a1 = addr.receive()
     let a2 = addr.receive()
     if a1 != a2 {
-        t.common.fatalf("didn't reuse connection")
+        t.fatalf("didn't reuse connection")
     }
 }
 
@@ -5196,7 +5196,7 @@ export function test_transport_response_header_length(t: &testing::T) {
 
 function test_transport_response_header_length_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_MODE {
-        t.common.skip("HTTP/2 Transport doesn't support MaxResponseHeaderBytes")
+        t.skip("HTTP/2 Transport doesn't support MaxResponseHeaderBytes")
     }
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         if r.url.path == "/long" {
@@ -5208,7 +5208,7 @@ function test_transport_response_header_length_inner(mutable t: &testing::T, mod
     {
         let (res, err) = c.get(ts.url)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else {
             res.body.close()
         }
@@ -5222,12 +5222,12 @@ function test_transport_response_header_length_inner(mutable t: &testing::T, mod
                 n += (k.length() as int64) + (v.length() as int64)
             }
         }
-        t.common.fatalf("Unexpected success. Got %v and %d bytes of response headers", res.status, n)
+        t.fatalf("Unexpected success. Got %v and %d bytes of response headers", res.status, n)
     }
     {
         let want = "server response headers exceeded 524288 bytes"
         if not strings::contains(err.error(), want) {
-            t.common.errorf("got error: %v; want %q", err, want)
+            t.errorf("got error: %v; want %q", err, want)
         }
     }
 }
@@ -5255,7 +5255,7 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
         {
             let (_, err) = io::read_all(r.body)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         if not no_hooks {
@@ -5280,11 +5280,11 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
     let addr_str = cst.ts.listener.addr().string()
     let (ip, port, mutable err) = net::split_host_port(addr_str)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ctx = context::with_value(context::background(), nettrace::LookupIPAltResolverKey {}, function(ctx: context::Context, network: string, host: string) -> ([net::IPAddr], Error) {
         if host != "dns-is-faked.golang" {
-            t.common.errorf("unexpected DNS host lookup for %q/%q", network, host)
+            t.errorf("unexpected DNS host lookup for %q/%q", network, host)
             return (nil, nil)
         }
         return ([net::IPAddr { ip: net::parse_ip(ip) }], nil)
@@ -5316,7 +5316,7 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
         },
         connect_done: function(network: string, addr: string, err: Error) {
             if err != nil {
-                t.common.errorf("ConnectDone: %v", err)
+                t.errorf("ConnectDone: %v", err)
             }
             logf("ConnectDone: connected to %s %s = %v", network, addr, err)
         },
@@ -5353,17 +5353,17 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
     let mutable res: &http::Response = nil
     (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     logf("got roundtrip.response")
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     logf("consumed body")
     if slurp as string != RES_BODY or res.status_code != 200 {
-        t.common.fatalf("Got %q, %v; want %q, 200 OK", slurp, res.status, RES_BODY)
+        t.fatalf("Got %q, %v; want %q, 200 OK", slurp, res.status, RES_BODY)
     }
     res.body.close()
     if no_hooks {
@@ -5374,12 +5374,12 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
     mu.unlock()
     let want_once = function(sub: string) {
         if strings::count(got, sub) != 1 {
-            t.common.errorf("expected substring %q exactly once in output.", sub)
+            t.errorf("expected substring %q exactly once in output.", sub)
         }
     }
     let want_once_or_more = function(sub: string) {
         if strings::count(got, sub) == 0 {
-            t.common.errorf("expected substring %q at least once in output.", sub)
+            t.errorf("expected substring %q at least once in output.", sub)
         }
     }
     want_once("Getting conn for dns-is-faked.golang:" + port)
@@ -5406,19 +5406,19 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
     want_once("Got100Continue")
     want_once("WroteRequest: {Err:<nil>}")
     if strings::contains(got, " to udp ") {
-        t.common.errorf("should not see UDP (DNS) connections")
+        t.errorf("should not see UDP (DNS) connections")
     }
-    if t.common.failed() {
-        t.common.errorf("Output:\n%s", got)
+    if t.failed() {
+        t.errorf("Output:\n%s", got)
     }
     (req, _) = new_request("GET", cst.scheme() + "://dns-is-faked.golang:" + port, nil)
     req = req.with_context(httptrace::with_client_trace(ctx, trace))
     (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != 200 {
-        t.common.fatal(res.status)
+        t.fatal(res.status)
     }
     res.body.close()
     mu.lock()
@@ -5429,13 +5429,13 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
         let gotn = strings::count(got, sub)
         let want = 2
         if gotn != want {
-            t.common.errorf("substring %q appeared %d times; want %d. Log:\n%s", sub, gotn, want, got)
+            t.errorf("substring %q appeared %d times; want %d. Log:\n%s", sub, gotn, want, got)
         }
     }
 }
 
 export function test_transport_event_trace_tls_verify(t: &testing::T) {
-    run(t, test_transport_event_trace_tls_verify_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_transport_event_trace_tls_verify_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_transport_event_trace_tls_verify_inner(mutable t: &testing::T, mode: TestMode) {
@@ -5448,7 +5448,7 @@ function test_transport_event_trace_tls_verify_inner(mutable t: &testing::T, mod
         buf.write_byte('\n')
     }
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
-        t.common.error("Unexpected request")
+        t.error("Unexpected request")
     } as HandlerFunc, function(mutable ts: &httptest::Server) {
         ts.config.error_log = log::new(function(p: [byte]) -> (integer, Error) {
             logf("%s", p)
@@ -5467,21 +5467,21 @@ function test_transport_event_trace_tls_verify_inner(mutable t: &testing::T, mod
     req = req.with_context(httptrace::with_client_trace(context::background(), trace))
     let (_, err) = c.do(req)
     if err == nil {
-        t.common.error("Expected request to fail TLS verification")
+        t.error("Expected request to fail TLS verification")
     }
     mu.lock()
     let got = buf.string()
     mu.unlock()
     let want_once = function(sub: string) {
         if strings::count(got, sub) != 1 {
-            t.common.errorf("expected substring %q exactly once in output.", sub)
+            t.errorf("expected substring %q exactly once in output.", sub)
         }
     }
     want_once("TLSHandshakeStart")
     want_once("TLSHandshakeDone")
     want_once("err = tls: failed to verify certificate: x509: certificate is valid for example.com")
-    if t.common.failed() {
-        t.common.errorf("Output:\n%s", got)
+    if t.failed() {
+        t.errorf("Output:\n%s", got)
     }
 }
 
@@ -5492,7 +5492,7 @@ let is_dns_hijacked = sync::once_value(function() -> boolean {
 
 function skip_if_dns_hijacked(mutable t: &testing::T) {
     if is_dns_hijacked() {
-        t.common.skip("skipping; test requires non-hijacking DNS server")
+        t.skip("skipping; test requires non-hijacking DNS server")
     }
 }
 
@@ -5529,23 +5529,23 @@ export function test_transport_event_trace_real_dns(mutable t: &testing::T) {
     let (resp, err) = c.do(req)
     if err == nil {
         resp.body.close()
-        t.common.fatal("expected error during DNS lookup")
+        t.fatal("expected error during DNS lookup")
     }
     mu.lock()
     let got = buf.string()
     mu.unlock()
     let want_sub = function(sub: string) {
         if not strings::contains(got, sub) {
-            t.common.errorf("expected substring %q in output.", sub)
+            t.errorf("expected substring %q in output.", sub)
         }
     }
     want_sub("DNSStart: {Host:dns-should-not-resolve.golang}")
     want_sub("DNSDone: {Addrs:[] Err:")
     if strings::contains(got, "ConnectStart") or strings::contains(got, "ConnectDone") {
-        t.common.errorf("should not see Connect events")
+        t.errorf("should not see Connect events")
     }
-    if t.common.failed() {
-        t.common.errorf("Output:\n%s", got)
+    if t.failed() {
+        t.errorf("Output:\n%s", got)
     }
 }
 
@@ -5554,23 +5554,23 @@ export function test_transport_rejects_alpha_port(mutable t: &testing::T) {
     let (res, err) = get("http://dummy.tld:123foo/bar")
     if err == nil {
         res.body.close()
-        t.common.fatal("unexpected success")
+        t.fatal("unexpected success")
     }
     let (ue, ok) = try_as<&url::ErrorValue>(err)
     if not ok {
-        t.common.fatalf("got %#v; want *url.Error", err)
+        t.fatalf("got %#v; want *url.Error", err)
     }
     let got = ue.err.error()
     let want = "invalid port \":123foo\" after host"
     if got != want {
-        t.common.errorf("got error %q; want %q", got, want)
+        t.errorf("got error %q; want %q", got, want)
     }
 }
 
 // Test the httptrace.TLSHandshake{Start,Done} hooks with an https http1
 // connections. The http2 test is done in TestTransportEventTrace_h2
 export function test_tls_handshake_trace(t: &testing::T) {
-    run(t, test_tls_handshake_trace_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_tls_handshake_trace_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_tls_handshake_trace_inner(mutable t: &testing::T, mode: TestMode) {
@@ -5588,33 +5588,33 @@ function test_tls_handshake_trace_inner(mutable t: &testing::T, mode: TestMode) 
         defer mu.unlock()
         done = true
         if err != nil {
-            t.common.fatal("Expected error to be nil but was:", err)
+            t.fatal("Expected error to be nil but was:", err)
         }
     } }
     let mutable c = ts.client()
     let (mutable req, mutable err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal("Unable to construct test request:", err)
+        t.fatal("Unable to construct test request:", err)
     }
     req = req.with_context(httptrace::with_client_trace(req.context(), trace))
     let mutable r: &http::Response = nil
     (r, err) = c.do(req)
     if err != nil {
-        t.common.fatal("Unexpected error making request:", err)
+        t.fatal("Unexpected error making request:", err)
     }
     r.body.close()
     mu.lock()
     defer mu.unlock()
     if not start {
-        t.common.fatal("Expected TLSHandshakeStart to be called, but wasn't")
+        t.fatal("Expected TLSHandshakeStart to be called, but wasn't")
     }
     if not done {
-        t.common.fatal("Expected TLSHandshakeDone to be called, but wasn't")
+        t.fatal("Expected TLSHandshakeDone to be called, but wasn't")
     }
 }
 
 export function test_transport_max_idle_conns(t: &testing::T) {
-    run(t, test_transport_max_idle_conns_inner, [HTTP1_MODE])
+    run(t, test_transport_max_idle_conns_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_max_idle_conns_inner(mutable t: &testing::T, mode: TestMode) {
@@ -5625,7 +5625,7 @@ function test_transport_max_idle_conns_inner(mutable t: &testing::T, mode: TestM
     tr.max_idle_conns = 4
     let (ip, port, err) = net::split_host_port(ts.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ctx = context::with_value(context::background(), nettrace::LookupIPAltResolverKey {}, function(ctx: context::Context, _: string, host: string) -> ([net::IPAddr], Error) {
         return ([net::IPAddr { ip: net::parse_ip(ip) }], nil)
@@ -5635,7 +5635,7 @@ function test_transport_max_idle_conns_inner(mutable t: &testing::T, mode: TestM
         req = req.with_context(ctx)
         let (res, err) = c.do(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
     }
@@ -5650,7 +5650,7 @@ function test_transport_max_idle_conns_inner(mutable t: &testing::T, mode: TestM
     {
         let got = tr.idle_conn_keys_for_testing()
         if not slices::equal(got, want) {
-            t.common.fatalf("idle conn keys mismatch.\n got: %q\nwant: %q\n", got, want)
+            t.fatalf("idle conn keys mismatch.\n got: %q\nwant: %q\n", got, want)
         }
     }
     hit_host(4)
@@ -5658,7 +5658,7 @@ function test_transport_max_idle_conns_inner(mutable t: &testing::T, mode: TestM
     {
         let got = tr.idle_conn_keys_for_testing()
         if not slices::equal(got, want) {
-            t.common.fatalf("idle conn keys mismatch after 5th host.\n got: %q\nwant: %q\n", got, want)
+            t.fatalf("idle conn keys mismatch after 5th host.\n got: %q\nwant: %q\n", got, want)
         }
     }
 }
@@ -5669,7 +5669,7 @@ export function test_transport_idle_conn_timeout(t: &testing::T) {
 
 function test_transport_idle_conn_timeout_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let mutable timeout = 1 * time::MILLISECOND
     label 'timeout_loop:
@@ -5688,13 +5688,13 @@ function test_transport_idle_conn_timeout_inner(mutable t: &testing::T, mode: Te
             let (mutable req, _) = new_request("GET", cst.ts.url, nil)
             req = req.with_context(httptrace::with_client_trace(context::background(), &httptrace::ClientTrace { put_idle_conn: function(err: Error) {
                 if err != nil {
-                    t.common.errorf("failed to keep idle conn: %v", err)
+                    t.errorf("failed to keep idle conn: %v", err)
                 }
             } }))
             let (res, err) = c.do(req)
             if err != nil {
                 if strings::contains(err.error(), "use of closed network connection") {
-                    t.common.logf("req %v: connection closed prematurely", n)
+                    t.logf("req %v: connection closed prematurely", n)
                     return false
                 }
             }
@@ -5704,16 +5704,16 @@ function test_transport_idle_conn_timeout_inner(mutable t: &testing::T, mode: Te
             let conns = idle_conns()
             if conns.length() != 1 {
                 if conns.length() == 0 {
-                    t.common.logf("req %v: no idle conns", n)
+                    t.logf("req %v: no idle conns", n)
                     return false
                 }
-                t.common.fatalf("req %v: unexpected number of idle conns: %q", n, conns)
+                t.fatalf("req %v: unexpected number of idle conns: %q", n, conns)
             }
             if conn == "" {
                 conn = conns[0]
             }
             if conn != conns[0] {
-                t.common.logf("req %v: cached connection changed; expected the same one throughout the test", n)
+                t.logf("req %v: cached connection changed; expected the same one throughout the test", n)
                 return false
             }
             return true
@@ -5722,7 +5722,7 @@ function test_transport_idle_conn_timeout_inner(mutable t: &testing::T, mode: Te
             let mutable i = 0
             while i < 3 {
                 if not do_req(i) {
-                    t.common.logf("idle conn timeout %v appears to be too short; retrying with longer", timeout)
+                    t.logf("idle conn timeout %v appears to be too short; retrying with longer", timeout)
                     timeout *= 2
                     cst.close()
                     continue 'timeout_loop
@@ -5736,7 +5736,7 @@ function test_transport_idle_conn_timeout_inner(mutable t: &testing::T, mode: Te
                 let got = idle_conns()
                 if got.length() != 0 {
                     if d >= timeout * 3 / 2 {
-                        t.common.logf("after %v, idle conns = %q", d, got)
+                        t.logf("after %v, idle conns = %q", d, got)
                     }
                     return false
                 }
@@ -5758,7 +5758,7 @@ function test_transport_idle_conn_timeout_inner(mutable t: &testing::T, mode: Te
 // know the successful tls.Dial from DialTLS will need to go into the
 // idle pool. Then we give it a of time to explode.
 export function test_idle_conn_h2_crash(t: &testing::T) {
-    run(t, test_idle_conn_h2_crash_inner, [HTTP2_MODE])
+    run(t, test_idle_conn_h2_crash_inner, ([TestMode]) { HTTP2_MODE })
 }
 
 function test_idle_conn_h2_crash_inner(mutable t: &testing::T, mode: TestMode) {
@@ -5773,13 +5773,13 @@ function test_idle_conn_h2_crash_inner(mutable t: &testing::T, mode: TestMode) {
     cst.tr.dial_tls = function(network: string, addr: string) -> (net::Conn, Error) {
         let (mutable c, err) = tls::dial(network, addr, &tls::Config { insecure_skip_verify: true, next_protos: ["h2"] })
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return (nil, err)
         }
         {
             let cs = c.connection_state()
             if cs.negotiated_protocol != "h2" {
-                t.common.errorf("protocol = %q; want %q", cs.negotiated_protocol, "h2")
+                t.errorf("protocol = %q; want %q", cs.negotiated_protocol, "h2")
                 c.close()
                 return (nil, errors::new("bogus"))
             }
@@ -5798,7 +5798,7 @@ function test_idle_conn_h2_crash_inner(mutable t: &testing::T, mode: TestMode) {
     let (res, err) = cst.c.do(req)
     if err == nil {
         res.body.close()
-        t.common.fatal("unexpected success")
+        t.fatal("unexpected success")
     }
     saw_do_err.send(true)
     time::sleep(cst.tr.idle_conn_timeout * 10)
@@ -5862,7 +5862,7 @@ export function test_transport_returns_peek_error(mutable t: &testing::T) {
     } }
     let (_, err) = tr.round_trip(httptest::new_request("GET", "http://fake.tld/", nil))
     if err != err_value {
-        t.common.errorf("error = %#v; want %v", err, err_value)
+        t.errorf("error = %#v; want %v", err, err_value)
     }
 }
 
@@ -5878,13 +5878,13 @@ function test_transport_idna_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let want = PUNY_DOMAIN + ":" + port
         if r.host != want {
-            t.common.errorf("Host header = %q; want %q", r.host, want)
+            t.errorf("Host header = %q; want %q", r.host, want)
         }
         if mode == HTTP2_MODE {
             if r.tls == nil {
-                t.common.errorf("r.TLS == nil")
+                t.errorf("r.TLS == nil")
             } else if r.tls.server_name != PUNY_DOMAIN {
-                t.common.errorf("TLS.ServerName = %q; want %q", r.tls.server_name, PUNY_DOMAIN)
+                t.errorf("TLS.ServerName = %q; want %q", r.tls.server_name, PUNY_DOMAIN)
             }
         }
         w.header().set("Hit-Handler", "1")
@@ -5897,11 +5897,11 @@ function test_transport_idna_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable err: Error = nil
     (ip, port, err) = net::split_host_port(cst.ts.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ctx = context::with_value(context::background(), nettrace::LookupIPAltResolverKey {}, function(ctx: context::Context, network: string, host: string) -> ([net::IPAddr], Error) {
         if host != PUNY_DOMAIN {
-            t.common.errorf("got DNS host lookup for %q/%q; want %q", network, host, PUNY_DOMAIN)
+            t.errorf("got DNS host lookup for %q/%q; want %q", network, host, PUNY_DOMAIN)
             return (nil, nil)
         }
         return ([net::IPAddr { ip: net::parse_ip(ip) }], nil)
@@ -5910,44 +5910,44 @@ function test_transport_idna_inner(mutable t: &testing::T, mode: TestMode) {
     let trace = &httptrace::ClientTrace { get_conn: function(host_port: string) {
         let want = net::join_host_port(PUNY_DOMAIN, port)
         if host_port != want {
-            t.common.errorf("getting conn for %q; want %q", host_port, want)
+            t.errorf("getting conn for %q; want %q", host_port, want)
         }
     }, dns_start: function(e: httptrace::DNSStartInfo) {
         if e.host != PUNY_DOMAIN {
-            t.common.errorf("DNSStart Host = %q; want %q", e.host, PUNY_DOMAIN)
+            t.errorf("DNSStart Host = %q; want %q", e.host, PUNY_DOMAIN)
         }
     } }
     req = req.with_context(httptrace::with_client_trace(ctx, trace))
     let mutable res: &http::Response = nil
     (res, err) = cst.tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.header.get("Hit-Handler") != "1" {
         let (out, err) = httputil::dump_response(res, true)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
-        t.common.errorf("Response body wasn't from Handler. Got:\n%s\n", out)
+        t.errorf("Response body wasn't from Handler. Got:\n%s\n", out)
     }
 }
 
 // Issue 13290: send User-Agent in proxy CONNECT
 export function test_transport_proxy_connect_header(t: &testing::T) {
-    run(t, test_transport_proxy_connect_header_inner, [HTTP1_MODE])
+    run(t, test_transport_proxy_connect_header_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_proxy_connect_header_inner(mutable t: &testing::T, mode: TestMode) {
     let reqc = Channel<&Request>::new(1)
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         if r.method != "CONNECT" {
-            t.common.errorf("method = %q; want CONNECT", r.method)
+            t.errorf("method = %q; want CONNECT", r.method)
         }
         reqc.send(r)
         let (c, _, err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.errorf("Hijack: %v", err)
+            t.errorf("Hijack: %v", err)
             return
         }
         c.close()
@@ -5960,39 +5960,39 @@ function test_transport_proxy_connect_header_inner(mutable t: &testing::T, mode:
     let (res, err) = c.get("https://dummy.tld/")
     if err == nil {
         res.body.close()
-        t.common.errorf("unexpected success")
+        t.errorf("unexpected success")
     }
     let r = reqc.receive()
     {
         let got = r.header.get("User-Agent")
         let want = "foo"
         if got != want {
-            t.common.errorf("CONNECT request User-Agent = %q; want %q", got, want)
+            t.errorf("CONNECT request User-Agent = %q; want %q", got, want)
         }
     }
     {
         let got = r.header.get("Other")
         let want = "bar"
         if got != want {
-            t.common.errorf("CONNECT request Other = %q; want %q", got, want)
+            t.errorf("CONNECT request Other = %q; want %q", got, want)
         }
     }
 }
 
 export function test_transport_proxy_get_connect_header(t: &testing::T) {
-    run(t, test_transport_proxy_get_connect_header_inner, [HTTP1_MODE])
+    run(t, test_transport_proxy_get_connect_header_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_proxy_get_connect_header_inner(mutable t: &testing::T, mode: TestMode) {
     let reqc = Channel<&Request>::new(1)
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         if r.method != "CONNECT" {
-            t.common.errorf("method = %q; want CONNECT", r.method)
+            t.errorf("method = %q; want CONNECT", r.method)
         }
         reqc.send(r)
         let (c, _, err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.errorf("Hijack: %v", err)
+            t.errorf("Hijack: %v", err)
             return
         }
         c.close()
@@ -6008,21 +6008,21 @@ function test_transport_proxy_get_connect_header_inner(mutable t: &testing::T, m
     let (res, err) = c.get("https://dummy.tld/")
     if err == nil {
         res.body.close()
-        t.common.errorf("unexpected success")
+        t.errorf("unexpected success")
     }
     let r = reqc.receive()
     {
         let got = r.header.get("User-Agent")
         let want = "foo2"
         if got != want {
-            t.common.errorf("CONNECT request User-Agent = %q; want %q", got, want)
+            t.errorf("CONNECT request User-Agent = %q; want %q", got, want)
         }
     }
     {
         let got = r.header.get("Other")
         let want = "bar2"
         if got != want {
-            t.common.errorf("CONNECT request Other = %q; want %q", got, want)
+            t.errorf("CONNECT request Other = %q; want %q", got, want)
         }
     }
 }
@@ -6063,7 +6063,7 @@ function new_local_listener(mutable t: &testing::T) -> net::Listener {
         (ln, err) = net::listen("tcp6", "[::1]:0")
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return ln
 }
@@ -6124,7 +6124,7 @@ export function test_missing_status_no_panic(mutable t: &testing::T) {
     }() }
     let (proxy_url, mutable err) = url::parse(full_addr_url)
     if err != nil {
-        t.common.fatalf("proxyURL: %v", err)
+        t.fatalf("proxyURL: %v", err)
     }
     let tr = &Transport { proxy: proxy_url(proxy_url) }
     let (req, _) = new_request("GET", "https://golang.org/", nil)
@@ -6132,14 +6132,14 @@ export function test_missing_status_no_panic(mutable t: &testing::T) {
     let mutable panicked: boolean = false
     (res, err, panicked) = do_fetch_check_panic(tr, req)
     if panicked {
-        t.common.error("panicked, expecting an error")
+        t.error("panicked, expecting an error")
     }
     if res != nil and res.body != nil {
         io::copy(io::discard, res.body)
         res.body.close()
     }
     if err == nil or not strings::contains(err.error(), WANT) {
-        t.common.errorf("got=%v want=%q", err, WANT)
+        t.errorf("got=%v want=%q", err, WANT)
     }
     ln.close()
     done.receive()
@@ -6164,7 +6164,7 @@ function do_fetch_check_panic(mutable tr: &Transport, req: &Request) -> (&Respon
 // Issue 22330: do not allow the response body to be read when the status code
 // forbids a response body.
 export function test_no_body_on_chunked304_response(t: &testing::T) {
-    run(t, test_no_body_on_chunked304_response_inner, [HTTP1_MODE])
+    run(t, test_no_body_on_chunked304_response_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_no_body_on_chunked304_response_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6177,10 +6177,10 @@ function test_no_body_on_chunked304_response_inner(mutable t: &testing::T, mode:
     cst.tr.disable_keep_alives = true
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.body != no_body {
-        t.common.errorf("Unexpected body on 304 response")
+        t.errorf("Unexpected body on 304 response")
     }
 }
 
@@ -6221,7 +6221,7 @@ export function test_transport_check_context_done_early(mutable t: &testing::T) 
     req = req.with_context(DoneContext { context: context::background(), err_field: want_err })
     let (_, err) = tr.round_trip(req)
     if err != want_err {
-        t.common.errorf("error = %v; want %v", err, want_err)
+        t.errorf("error = %v; want %v", err, want_err)
     }
 }
 
@@ -6230,7 +6230,7 @@ export function test_transport_check_context_done_early(mutable t: &testing::T) 
 // This is the test variant that times out before the server replies with
 // any response headers.
 export function test_client_timeout_kills_conn_before_headers(t: &testing::T) {
-    run(t, test_client_timeout_kills_conn_before_headers_inner, [HTTP1_MODE])
+    run(t, test_client_timeout_kills_conn_before_headers_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_client_timeout_kills_conn_before_headers_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6253,13 +6253,13 @@ function test_client_timeout_kills_conn_before_headers_inner(mutable t: &testing
             }()
             let (conn, _, mutable err) = (assert_as<Hijacker>(w)).hijack()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             let mutable n: integer = 0
             (n, err) = conn.read([0])
             if n != 0 or err != io::eof {
-                t.common.errorf("unexpected Read result: %v, %v", n, err)
+                t.errorf("unexpected Read result: %v, %v", n, err)
             }
             conn.close()
         } as HandlerFunc)
@@ -6267,12 +6267,12 @@ function test_client_timeout_kills_conn_before_headers_inner(mutable t: &testing
         let (_, err) = cst.c.get(cst.ts.url)
         if err == nil {
             cancel_handler.close()
-            t.common.fatal("unexpected Get success")
+            t.fatal("unexpected Get success")
         }
         let mutable too_slow = time::new_timer(timeout * 10)
         wait race {
             too_slow.c.receive() => {
-                t.common.logf("no handler seen in %v; retrying with longer timeout", timeout)
+                t.logf("no handler seen in %v; retrying with longer timeout", timeout)
                 cancel_handler.close()
                 cst.close()
                 timeout *= 2
@@ -6292,7 +6292,7 @@ function test_client_timeout_kills_conn_before_headers_inner(mutable t: &testing
 // This is the test variant that has the server send response headers
 // first, and time out during the write of the response body.
 export function test_client_timeout_kills_conn_after_headers(t: &testing::T) {
-    run(t, test_client_timeout_kills_conn_after_headers_inner, [HTTP1_MODE])
+    run(t, test_client_timeout_kills_conn_after_headers_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_client_timeout_kills_conn_after_headers_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6314,14 +6314,14 @@ function test_client_timeout_kills_conn_after_headers_inner(mutable t: &testing:
         }()
         let (conn, _, mutable err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         conn.write("foo" as [byte])
         let mutable n: integer = 0
         (n, err) = conn.read([0])
         if n != 0 or err == nil {
-            t.common.errorf("unexpected Read result: %v, %v", n, err)
+            t.errorf("unexpected Read result: %v, %v", n, err)
         }
         conn.close()
     } as HandlerFunc)
@@ -6332,20 +6332,20 @@ function test_client_timeout_kills_conn_after_headers_inner(mutable t: &testing:
     let (res, mutable err) = cst.c.do(req)
     if err != nil {
         cancel_handler.close()
-        t.common.fatalf("Get error: %v", err)
+        t.fatalf("Get error: %v", err)
     }
     cancel_req.close()
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     if err == nil {
-        t.common.errorf("unexpected success; read %q, nil", got)
+        t.errorf("unexpected success; read %q, nil", got)
     }
     in_handler.receive()
     handler_done.receive()
 }
 
 export function test_transport_response_body_writable_on_protocol_switch(t: &testing::T) {
-    run(t, test_transport_response_body_writable_on_protocol_switch_inner, [HTTP1_MODE])
+    run(t, test_transport_response_body_writable_on_protocol_switch_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_response_body_writable_on_protocol_switch_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6354,7 +6354,7 @@ function test_transport_response_body_writable_on_protocol_switch_inner(mutable 
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (conn, _, err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer conn.close()
@@ -6369,60 +6369,60 @@ function test_transport_response_body_writable_on_protocol_switch_inner(mutable 
     req.header.set("Connection", "upgrade")
     let (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != 101 {
-        t.common.fatalf("expected 101 switching protocols; got %v, %v", res.status, res.header)
+        t.fatalf("expected 101 switching protocols; got %v, %v", res.status, res.header)
     }
     let (rwc, ok) = try_as<io::ReadWriteCloser>(res.body)
     if not ok {
-        t.common.fatalf("expected a ReadWriteCloser; got a %T", res.body)
+        t.fatalf("expected a ReadWriteCloser; got a %T", res.body)
     }
     defer rwc.close()
     let mutable bs = bufio::new_scanner(rwc)
     if not bs.scan() {
-        t.common.fatalf("expected readable input")
+        t.fatalf("expected readable input")
     }
     {
         let got = bs.text()
         let want = "Some buffered data"
         if got != want {
-            t.common.errorf("read %q; want %q", got, want)
+            t.errorf("read %q; want %q", got, want)
         }
     }
     io::write_string(rwc, "echo\n")
     if not bs.scan() {
-        t.common.fatalf("expected another line")
+        t.fatalf("expected another line")
     }
     {
         let got = bs.text()
         let want = "ECHO"
         if got != want {
-            t.common.errorf("read %q; want %q", got, want)
+            t.errorf("read %q; want %q", got, want)
         }
     }
 }
 
 export function test_transport_connect_bidi(t: &testing::T) {
-    run(t, test_transport_connect_bidi_inner, [HTTP1_MODE])
+    run(t, test_transport_connect_bidi_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_connect_bidi_inner(mutable t: &testing::T, mode: TestMode) {
     const TARGET = "backend:443"
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         if r.method != "CONNECT" {
-            t.common.errorf("unexpected method %q", r.method)
+            t.errorf("unexpected method %q", r.method)
             w.write_header(500)
             return
         }
         if r.request_uri != TARGET {
-            t.common.errorf("unexpected CONNECT target %q", r.request_uri)
+            t.errorf("unexpected CONNECT target %q", r.request_uri)
             w.write_header(500)
             return
         }
         let (nc, mutable brw, err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer nc.close()
@@ -6431,7 +6431,7 @@ function test_transport_connect_bidi_inner(mutable t: &testing::T, mode: TestMod
             let (line, err) = brw.reader.read_string('\n')
             if err != nil {
                 if err != io::eof {
-                    t.common.error(err)
+                    t.error(err)
                 }
                 return
             }
@@ -6443,35 +6443,35 @@ function test_transport_connect_bidi_inner(mutable t: &testing::T, mode: TestMod
     defer pw.close()
     let (mutable req, mutable err) = new_request("CONNECT", cst.ts.url, pr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.url.opaque = TARGET
     let mutable res: &http::Response = nil
     (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code != 200 {
-        t.common.fatalf("status code = %d; want 200", res.status_code)
+        t.fatalf("status code = %d; want 200", res.status_code)
     }
     let mutable br = bufio::new_reader(res.body)
     for str in ["foo", "bar", "baz"] {
         fmt::fprintf(pw, "%s\n", str)
         let (mutable got, err) = br.read_string('\n')
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         got = strings::trim_space(got)
         let want = strings::to_upper(str)
         if got != want {
-            t.common.fatalf("got %q; want %q", got, want)
+            t.fatalf("got %q; want %q", got, want)
         }
     }
 }
 
 export function test_transport_connect_rejected(t: &testing::T) {
-    run_synctest(t, test_transport_connect_rejected_inner, [HTTP1_MODE])
+    run_synctest(t, test_transport_connect_rejected_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_connect_rejected_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6490,7 +6490,7 @@ function test_transport_connect_rejected_inner(mutable t: &testing::T, mode: Tes
         let got = recv_req.url.path
         let want = sent_req.url.path
         if got != want {
-            t.common.fatalf("read request path %q, want %q", got, want)
+            t.fatalf("read request path %q, want %q", got, want)
         }
     }
     conn.write_message("HTTP/1.1 405 We Have No Connections Today", "Content-Length: 0", "")
@@ -6513,7 +6513,7 @@ export function test_transport_request_replayable(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let got = tt.req.export_is_replayable()
             if got != tt.want {
-                t.common.errorf("replyable = %v; want %v", got, tt.want)
+                t.errorf("replyable = %v; want %v", got, tt.want)
             }
         })
     }
@@ -6617,7 +6617,7 @@ function test_transport_request_write_round_trip_inner(mutable t: &testing::T, m
         t.run(tc.name, function(mutable t: &testing::T) {
             let (r, cleanup, mutable err) = tc.reader_func()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer cleanup()
             let mutable t_conn = &TestMockTCPConn {}
@@ -6644,28 +6644,28 @@ function test_transport_request_write_round_trip_inner(mutable t: &testing::T, m
             let mutable req: &http::Request = nil
             (req, err) = new_request("PUT", cst.ts.url, r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             req.content_length = tc.content_length
             req.header.set("Content-Type", "application/octet-stream")
             let mutable resp: &http::Response = nil
             (resp, err) = cst.c.do(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer resp.body.close()
             if resp.status_code != 200 {
-                t.common.fatalf("status code = %d; want 200", resp.status_code)
+                t.fatalf("status code = %d; want 200", resp.status_code)
             }
             let mutable expected_read_from = tc.expected_read_from
             if mode != HTTP1_MODE {
                 expected_read_from = false
             }
             if not t_conn.read_from_called and expected_read_from {
-                t.common.fatalf("did not call ReadFrom")
+                t.fatalf("did not call ReadFrom")
             }
             if t_conn.read_from_called and not expected_read_from {
-                t.common.fatalf("ReadFrom was unexpectedly invoked")
+                t.fatalf("ReadFrom was unexpectedly invoked")
             }
         })
     }
@@ -6729,7 +6729,7 @@ export function test_transport_clone(mutable t: &testing::T) {
                 continue
             }
             if rv.field(i).is_zero() {
-                t.common.errorf("cloned field t2.%s is zero", sf.name)
+                t.errorf("cloned field t2.%s is zero", sf.name)
             }
             i += 1
         }
@@ -6737,13 +6737,13 @@ export function test_transport_clone(mutable t: &testing::T) {
     {
         let (_, ok) = tr2.tls_next_proto["foo"]
         if not ok {
-            t.common.errorf("cloned Transport lacked TLSNextProto 'foo' key")
+            t.errorf("cloned Transport lacked TLSNextProto 'foo' key")
         }
     }
     tr = &Transport {}
     tr2 = tr.clone()
     if tr2.tls_next_proto != nil {
-        t.common.errorf("Transport.TLSNextProto unexpected non-nil")
+        t.errorf("Transport.TLSNextProto unexpected non-nil")
     }
 }
 
@@ -6762,14 +6762,14 @@ export function test_is408(mutable t: &testing::T) {
         {
             let got = export_is408_message(tt.in as [byte])
             if got != tt.want {
-                t.common.errorf("is408Message(%q) = %v; want %v", tt.in, got, tt.want)
+                t.errorf("is408Message(%q) = %v; want %v", tt.in, got, tt.want)
             }
         }
     }
 }
 
 export function test_transport_ignores408(t: &testing::T) {
-    run(t, test_transport_ignores408_inner, [HTTP1_MODE], test_not_parallel)
+    run(t, test_transport_ignores408_inner, ([TestMode]) { HTTP1_MODE }, test_not_parallel)
 }
 
 function test_transport_ignores408_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6780,7 +6780,7 @@ function test_transport_ignores408_inner(mutable t: &testing::T, mode: TestMode)
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (nc, _, err) = (assert_as<Hijacker>(w)).hijack()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer nc.close()
@@ -6789,30 +6789,30 @@ function test_transport_ignores408_inner(mutable t: &testing::T, mode: TestMode)
     } as HandlerFunc)
     let (req, mutable err) = new_request("GET", cst.ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: &http::Response = nil
     (res, err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if slurp as string != "ok" {
-        t.common.fatalf("got %q; want ok", slurp)
+        t.fatalf("got %q; want ok", slurp)
     }
     wait_condition(t, 1 * time::MILLISECOND, function(d: time::Duration) -> boolean {
         {
             let n = cst.tr.idle_conn_key_count_for_testing()
             if n != 0 {
                 if d > 0 {
-                    t.common.logf("%v idle conns still present after %v", n, d)
+                    t.logf("%v idle conns still present after %v", n, d)
                 }
                 return false
             }
@@ -6822,13 +6822,13 @@ function test_transport_ignores408_inner(mutable t: &testing::T, mode: TestMode)
     {
         let got = logout.string()
         if got != "" {
-            t.common.fatalf("expected no log output; got: %s", got)
+            t.fatalf("expected no log output; got: %s", got)
         }
     }
 }
 
 export function test_invalid_header_response(t: &testing::T) {
-    run(t, test_invalid_header_response_inner, [HTTP1_MODE])
+    run(t, test_invalid_header_response_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_invalid_header_response_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6840,19 +6840,19 @@ function test_invalid_header_response_inner(mutable t: &testing::T, mode: TestMo
     } as HandlerFunc)
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     {
         let v = res.header.get("Foo")
         if v != "" {
-            t.common.errorf("unexpected \"Foo\" header: %q", v)
+            t.errorf("unexpected \"Foo\" header: %q", v)
         }
     }
     {
         let v = res.header.get("Foo ")
         if v != "bar" {
-            t.common.errorf("bad \"Foo \" header value: %q, want %q", v, "bar")
+            t.errorf("bad \"Foo \" header value: %q, want %q", v, "bar")
         }
     }
 }
@@ -6876,7 +6876,7 @@ export function test_transport_closes_body_on_invalid_requests(t: &testing::T) {
 
 function test_transport_closes_body_on_invalid_requests_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
-        t.common.errorf("Should not have been invoked")
+        t.errorf("Should not have been invoked")
     } as HandlerFunc).ts
     let (u, _) = url::parse(cst.url)
     let tests: [struct { name: string, req: &Request, want_err: string }] = [
@@ -6894,16 +6894,16 @@ function test_transport_closes_body_on_invalid_requests_inner(mutable t: &testin
             req.body = &bc
             let (_, err) = cst.client().do(tt.req)
             if err == nil {
-                t.common.fatal("Expected an error")
+                t.fatal("Expected an error")
             }
             if not bc {
-                t.common.fatal("Expected body to have been closed")
+                t.fatal("Expected body to have been closed")
             }
             {
                 let g = err.error()
                 let w = tt.want_err
                 if not strings::has_suffix(g, w) {
-                    t.common.fatalf("Error mismatch: %q does not end with %q", g, w)
+                    t.fatalf("Error mismatch: %q does not end with %q", g, w)
                 }
             }
         })
@@ -6914,7 +6914,7 @@ function test_transport_closes_body_on_invalid_requests_inner(mutable t: &testin
 // that will fail when its brokenState is true.
 struct BreakableConn {
     export conn: net::Conn,
-    broken_state: &BrokenState,
+    export broken_state: &BrokenState,
 }
 
 export function (self_recv: BreakableConn).close() -> Error {
@@ -6985,7 +6985,7 @@ export function (mutable w: &BreakableConn).write(b: [byte]) -> (integer, Error)
 
 // Issue 34978: don't cache a broken HTTP/2 connection
 export function test_dont_cache_broken_http2_conn(t: &testing::T) {
-    run(t, test_dont_cache_broken_http2_conn_inner, [HTTP2_MODE])
+    run(t, test_dont_cache_broken_http2_conn_inner, ([TestMode]) { HTTP2_MODE })
 }
 
 function test_dont_cache_broken_http2_conn_inner(mutable t: &testing::T, mode: TestMode) {
@@ -6999,7 +6999,7 @@ function test_dont_cache_broken_http2_conn_inner(mutable t: &testing::T, mode: T
         atomic::add_uint32(&num_dials, 1)
         let (c, err) = net::dial(netw, addr)
         if err != nil {
-            t.common.errorf("unexpected Dial error: %v", err)
+            t.errorf("unexpected Dial error: %v", err)
             return (nil, err)
         }
         return (&BreakableConn { conn: c, broken_state: &broken_state }, err)
@@ -7012,7 +7012,7 @@ function test_dont_cache_broken_http2_conn_inner(mutable t: &testing::T, mode: T
             broken_state.mutex.unlock()
             let do_break = i != NUM_REQS
             let ctx = httptrace::with_client_trace(context::background(), &httptrace::ClientTrace { got_conn: function(info: httptrace::GotConnInfo) {
-                t.common.logf("got conn: %v, reused=%v, wasIdle=%v, idleTime=%v", info.conn.local_addr(), info.reused, info.was_idle, info.idle_time)
+                t.logf("got conn: %v, reused=%v, wasIdle=%v, idleTime=%v", info.conn.local_addr(), info.reused, info.was_idle, info.idle_time)
                 atomic::add_uint32(&got_conns, 1)
             }, tls_handshake_done: function(cfg: tls::ConnectionState, err: Error) {
                 broken_state.mutex.lock()
@@ -7023,11 +7023,11 @@ function test_dont_cache_broken_http2_conn_inner(mutable t: &testing::T, mode: T
             } })
             let (req, mutable err) = new_request_with_context(ctx, "GET", cst.ts.url, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             (_, err) = cst.c.do(req)
             if do_break != (err != nil) {
-                t.common.errorf("for iteration %d, doBreak=%v; unexpected error %v", i, do_break, err)
+                t.errorf("for iteration %d, doBreak=%v; unexpected error %v", i, do_break, err)
             }
             i += 1
         }
@@ -7036,14 +7036,14 @@ function test_dont_cache_broken_http2_conn_inner(mutable t: &testing::T, mode: T
         let got = atomic::load_uint32(&got_conns)
         let want = 1
         if got as integer != want {
-            t.common.errorf("GotConn calls = %v; want %v", got, want)
+            t.errorf("GotConn calls = %v; want %v", got, want)
         }
     }
     {
         let got = atomic::load_uint32(&num_dials)
         let want = NUM_REQS
         if got as integer != want {
-            t.common.errorf("Dials = %v; want %v", got, want)
+            t.errorf("Dials = %v; want %v", got, want)
         }
     }
 }
@@ -7053,7 +7053,7 @@ function test_dont_cache_broken_http2_conn_inner(mutable t: &testing::T, mode: T
 // http.http2noCachedConnError is reported on multiple requests. There should
 // only be one decrement regardless of the number of failures.
 export function test_transport_decrement_conn_when_idle_conn_removed(t: &testing::T) {
-    run(t, test_transport_decrement_conn_when_idle_conn_removed_inner, [HTTP2_MODE])
+    run(t, test_transport_decrement_conn_when_idle_conn_removed_inner, ([TestMode]) { HTTP2_MODE })
 }
 
 function test_transport_decrement_conn_when_idle_conn_removed_inner(mutable t: &testing::T, mode: TestMode) {
@@ -7061,7 +7061,7 @@ function test_transport_decrement_conn_when_idle_conn_removed_inner(mutable t: &
     let h = function(w: ResponseWriter, r: &Request) {
         let (_, err) = w.write("foo" as [byte])
         if err != nil {
-            t.common.fatalf("Write: %v", err)
+            t.fatalf("Write: %v", err)
         }
     } as HandlerFunc
     let mutable ts = new_client_server_test(t, mode, h).ts
@@ -7096,7 +7096,7 @@ function test_transport_decrement_conn_when_idle_conn_removed_inner(mutable t: &
     wg.wait()
     err_ch.close()
     for err in err_ch {
-        t.common.errorf("error occurred: %v", err)
+        t.errorf("error occurred: %v", err)
     }
 }
 
@@ -7110,9 +7110,9 @@ export function test_alt_proto_cancellation(mutable t: &testing::T) {
     tr.register_protocol("cancel", CancelProto {})
     let (_, err) = c.get("cancel://bar.com/path")
     if err == nil {
-        t.common.error("request unexpectedly succeeded")
+        t.error("request unexpectedly succeeded")
     } else if not strings::contains(err.error(), err_cancel_proto.error()) {
-        t.common.errorf("got error %q, does not contain expected string %q", err, err_cancel_proto)
+        t.errorf("got error %q, does not contain expected string %q", err, err_cancel_proto)
     }
 }
 
@@ -7133,7 +7133,7 @@ export function (f: RoundTripFunc).round_trip(r: &Request) -> (&Response, Error)
 
 // Issue 32441: body is not reset after ErrSkipAltProtocol
 export function test_issue32441(t: &testing::T) {
-    run(t, test_issue32441_inner, [HTTP1_MODE])
+    run(t, test_issue32441_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_issue32441_inner(mutable t: &testing::T, mode: TestMode) {
@@ -7141,7 +7141,7 @@ function test_issue32441_inner(mutable t: &testing::T, mode: TestMode) {
         {
             let (n, _) = io::copy(io::discard, r.body)
             if n == 0 {
-                t.common.error("body length is zero")
+                t.error("body length is zero")
             }
         }
     } as HandlerFunc).ts
@@ -7150,7 +7150,7 @@ function test_issue32441_inner(mutable t: &testing::T, mode: TestMode) {
         {
             let (n, _) = io::copy(io::discard, r.body)
             if n == 0 {
-                t.common.error("body length is zero during round trip")
+                t.error("body length is zero during round trip")
             }
         }
         return (nil, err_skip_alt_protocol)
@@ -7158,7 +7158,7 @@ function test_issue32441_inner(mutable t: &testing::T, mode: TestMode) {
     {
         let (_, err) = c.post(ts.url, "application/octet-stream", bytes::new_buffer_string("data"))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -7166,7 +7166,7 @@ function test_issue32441_inner(mutable t: &testing::T, mode: TestMode) {
 // Issue 39017. Ensure that HTTP/1 transports reject Content-Length headers
 // that contain a sign (eg. "+3"), per RFC 2616, Section 14.13.
 export function test_transport_rejects_sign_in_content_length(t: &testing::T) {
-    run(t, test_transport_rejects_sign_in_content_length_inner, [HTTP1_MODE])
+    run(t, test_transport_rejects_sign_in_content_length_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_rejects_sign_in_content_length_inner(mutable t: &testing::T, mode: TestMode) {
@@ -7177,13 +7177,13 @@ function test_transport_rejects_sign_in_content_length_inner(mutable t: &testing
     let mutable c = cst.client()
     let (res, err) = c.get(cst.url)
     if err == nil or res != nil {
-        t.common.fatal("Expected a non-nil error and a nil http.Response")
+        t.fatal("Expected a non-nil error and a nil http.Response")
     }
     {
         let got = err.error()
         let want = "bad Content-Length \"+3\""
         if not strings::contains(got, want) {
-            t.common.fatalf("Error mismatch\nGot: %q\nWanted substring: %q", got, want)
+            t.fatalf("Error mismatch\nGot: %q\nWanted substring: %q", got, want)
         }
     }
 }
@@ -7296,7 +7296,7 @@ export function test_error_write_loop_race(mutable t: &testing::T) {
             let r = bytes::new_buffer(([byte])::with_length(10000))
             let (req, err) = new_request_with_context(ctx, METHOD_POST, "http://example.com", r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             test_transport_race(req)
             i += 1
@@ -7308,7 +7308,7 @@ export function test_error_write_loop_race(mutable t: &testing::T) {
 // Test that a new request which uses the connection of an active request
 // cannot cause it to be canceled as well.
 export function test_cancel_request_when_sharing_connection(t: &testing::T) {
-    run(t, test_cancel_request_when_sharing_connection_inner, [HTTP1_MODE])
+    run(t, test_cancel_request_when_sharing_connection_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_cancel_request_when_sharing_connection_inner(mutable t: &testing::T, mode: TestMode) {
@@ -7345,7 +7345,7 @@ function test_cancel_request_when_sharing_connection_inner(mutable t: &testing::
     }() }
     wait race {
         let err = reqerrc.receive() => {
-            t.common.fatalf("request 1: got err %v, want nil", err)
+            t.fatalf("request 1: got err %v, want nil", err)
         }
         let r1c = reqc.receive() => {
             r1c.close()
@@ -7354,7 +7354,7 @@ function test_cancel_request_when_sharing_connection_inner(mutable t: &testing::
     let mutable idlec: Channel<struct {}> = nil
     wait race {
         let err = reqerrc.receive() => {
-            t.common.fatalf("request 1: got err %v, want nil", err)
+            t.fatalf("request 1: got err %v, want nil", err)
         }
         idlec = putidlec.receive() => {
         }
@@ -7369,7 +7369,7 @@ function test_cancel_request_when_sharing_connection_inner(mutable t: &testing::
             res.body.close()
         }
         if not errors::is(err, context::canceled) {
-            t.common.errorf("request 2: got err %v, want Canceled", err)
+            t.errorf("request 2: got err %v, want Canceled", err)
         }
         idlec.close()
     }() }
@@ -7422,13 +7422,13 @@ export function test_request_sanitization(t: &testing::T) {
 
 function test_request_sanitization_inner(mutable t: &testing::T, mode: TestMode) {
     if mode == HTTP2_MODE {
-        t.common.skip("https://go.dev/issue/60374 test fails when run with HTTP/2")
+        t.skip("https://go.dev/issue/60374 test fails when run with HTTP/2")
     }
     let mutable ts = new_client_server_test(t, mode, function(rw: ResponseWriter, req: &Request) {
         {
             let (h, ok) = req.header["X-Evil"]
             if ok {
-                t.common.errorf("request has X-Evil header: %q", h)
+                t.errorf("request has X-Evil header: %q", h)
             }
         }
     } as HandlerFunc).ts
@@ -7441,7 +7441,7 @@ function test_request_sanitization_inner(mutable t: &testing::T, mode: TestMode)
 }
 
 export function test_proxy_auth_header(t: &testing::T) {
-    run(t, test_proxy_auth_header_inner, [HTTP1_MODE], test_not_parallel)
+    run(t, test_proxy_auth_header_inner, ([TestMode]) { HTTP1_MODE }, test_not_parallel)
 }
 
 function test_proxy_auth_header_inner(mutable t: &testing::T, mode: TestMode) {
@@ -7452,12 +7452,12 @@ function test_proxy_auth_header_inner(mutable t: &testing::T, mode: TestMode) {
         r2.header = { "Authorization": req.header["Proxy-Authorization"] }
         let (gotuser, gotpass, ok) = r2.basic_auth()
         if not ok or gotuser != USERNAME or gotpass != PASSWORD {
-            t.common.errorf("req.BasicAuth() = %q, %q, %v; want %q, %q, true", gotuser, gotpass, ok, USERNAME, PASSWORD)
+            t.errorf("req.BasicAuth() = %q, %q, %v; want %q, %q, true", gotuser, gotpass, ok, USERNAME, PASSWORD)
         }
     } as HandlerFunc)
     let (mutable u, mutable err) = url::parse(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     u.user = url::user_password(USERNAME, PASSWORD)
     t.setenv("HTTP_PROXY", u.string())
@@ -7465,7 +7465,7 @@ function test_proxy_auth_header_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable resp: &http::Response = nil
     (resp, err) = cst.c.get("http://_/")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     resp.body.close()
 }
@@ -7478,13 +7478,13 @@ export function test_transport_req_canceler_cleanup_on_request_body_write_error(
     concurrently { function() {
         let (conn, err) = ln.accept()
         if err != nil {
-            t.common.errorf("ln.Accept: %v", err)
+            t.errorf("ln.Accept: %v", err)
             return
         }
         {
             let (_, err) = io::read_full(conn, ([byte])::with_length(1))
             if err != nil {
-                t.common.errorf("conn.Read: %v", err)
+                t.errorf("conn.Read: %v", err)
                 return
             }
         }
@@ -7500,12 +7500,12 @@ export function test_transport_req_canceler_cleanup_on_request_body_write_error(
     let mutable tr = &Transport {}
     let (req, mutable err) = new_request("POST", "http://" + addr, io::limit_reader('x' as NeverEnding, 1 << 30))
     if err != nil {
-        t.common.fatalf("NewRequest: %v", err)
+        t.fatalf("NewRequest: %v", err)
     }
     let mutable resp: &http::Response = nil
     (resp, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatalf("tr.RoundTrip: %v", err)
+        t.fatalf("tr.RoundTrip: %v", err)
     }
     done.close()
     did_read.receive()
@@ -7514,7 +7514,7 @@ export function test_transport_req_canceler_cleanup_on_request_body_write_error(
         let n = tr.num_pending_requests_for_testing()
         if n > 0 {
             if d > 0 {
-                t.common.logf("pending requests = %d after %v (want 0)", n, d)
+                t.logf("pending requests = %d after %v (want 0)", n, d)
             }
             return false
         }
@@ -7563,9 +7563,9 @@ export function test_transport_response_body_drain_read_and_close(t: &testing::T
         want_reuse: true,
     }]
     let synctest_subtest = function(mutable t: &testing::T, name: string, f: (&testing::T) -> unit) {
-        t.common.helper()
+        t.helper()
         t.run(name, function(mutable t: &testing::T) {
-            t.common.helper()
+            t.helper()
             synctest::test(t, f)
         })
     }
@@ -7591,7 +7591,7 @@ export function test_transport_response_body_drain_read_and_close(t: &testing::T
                 {
                     let err = res.body.close()
                     if not errors::is(err, tc.want_close_err) {
-                        t.common.fatalf("Close = %v, want %v", err, tc.want_close_err)
+                        t.fatalf("Close = %v, want %v", err, tc.want_close_err)
                     }
                 }
             }
@@ -7605,7 +7605,7 @@ export function test_transport_response_body_drain_read_and_close(t: &testing::T
                 {
                     let err = read_err.receive()
                     if not errors::is(err, tc.want_read_err) {
-                        t.common.fatalf("Read = %v, want %v", err, tc.want_read_err)
+                        t.fatalf("Read = %v, want %v", err, tc.want_read_err)
                     }
                 }
             }
@@ -7613,7 +7613,7 @@ export function test_transport_response_body_drain_read_and_close(t: &testing::T
                 {
                     let err = res.body.close()
                     if not errors::is(err, tc.want_close_err) {
-                        t.common.fatalf("Close = %v, want %v", err, tc.want_close_err)
+                        t.fatalf("Close = %v, want %v", err, tc.want_close_err)
                     }
                 }
             }
@@ -7626,7 +7626,7 @@ export function test_transport_response_body_drain_read_and_close(t: &testing::T
                 {
                     let got = conn.read_request().url.path
                     if got != "/next" {
-                        t.common.fatalf("request path = %q, want /next", got)
+                        t.fatalf("request path = %q, want /next", got)
                     }
                 }
                 conn.write_message("HTTP/1.1 200 OK", "Content-Length: 0", "")
@@ -7652,7 +7652,7 @@ export function test_transport_response_body_drain_drops_trailers(t: &testing::T
         {
             let err = res.body.close()
             if err != nil {
-                t.common.fatalf("Close = %v, want nil", err)
+                t.fatalf("Close = %v, want nil", err)
             }
         }
         conn.write_message("0", "X-Test: v", "")
@@ -7660,7 +7660,7 @@ export function test_transport_response_body_drain_drops_trailers(t: &testing::T
         {
             let got = res.trailer.get("X-Test")
             if got != "" {
-                t.common.error("drained response body unexpectedly has populated trailers")
+                t.error("drained response body unexpectedly has populated trailers")
             }
         }
         (req, _) = new_request("GET", "http://example.tld/next", nil)
@@ -7668,7 +7668,7 @@ export function test_transport_response_body_drain_drops_trailers(t: &testing::T
         {
             let got = conn.read_request().url.path
             if got != "/next" {
-                t.common.fatalf("request path = %q, want /next", got)
+                t.fatalf("request path = %q, want /next", got)
             }
         }
         conn.write_message("HTTP/1.1 200 OK", "Content-Length: 0", "")
@@ -7690,23 +7690,23 @@ function test_validate_client_request_trailers_inner(mutable t: &testing::T, mod
         t.run(test_name, function(mutable t: &testing::T) {
             let (mutable req, mutable err) = new_request("GET", cst.url, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             req.trailer = tt.trailer
             let mutable res: &http::Response = nil
             (res, err) = cst.client().do(req)
             if err == nil {
-                t.common.fatal("Expected an error")
+                t.fatal("Expected an error")
             }
             {
                 let g = err.error()
                 let w = tt.want_err
                 if not strings::contains(g, w) {
-                    t.common.fatalf("Mismatched error\n\t%q\ndoes not contain\n\t%q", g, w)
+                    t.fatalf("Mismatched error\n\t%q\ndoes not contain\n\t%q", g, w)
                 }
             }
             if res != nil {
-                t.common.fatal("Unexpected non-nil response")
+                t.fatal("Unexpected non-nil response")
             }
         })
     }
@@ -7717,12 +7717,12 @@ export function test_transport_server_protocols(mutable t: &testing::T) {
     (assert_as<&Transport>(default_transport)).close_idle_connections()
     let (cert, mutable err) = tls::x509_key_pair(testcert::localhost_cert, testcert::localhost_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable leaf_cert: &x509::Certificate = nil
     (leaf_cert, err) = x509::parse_certificate(cert.certificate[0])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable certpool = x509::new_cert_pool()
     certpool.add_cert(leaf_cert)
@@ -7928,7 +7928,7 @@ export function test_transport_server_protocols(mutable t: &testing::T) {
                     }
                 }
             }() }
-            t.common.cleanup(function() {
+            t.cleanup(function() {
                 srv.close()
                 srvc.receive()
             })
@@ -7938,12 +7938,12 @@ export function test_transport_server_protocols(mutable t: &testing::T) {
                 if test.want == "error" {
                     return
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let got = resp.header.get("X-Proto")
                 if got != test.want {
-                    t.common.fatalf("request proto %q, want %q", got, test.want)
+                    t.fatalf("request proto %q, want %q", got, test.want)
                 }
             }
         })
@@ -7983,14 +7983,14 @@ export function (TestHTTP2ServerConfig).serve_conn_func(_: (context::Context, ne
 }
 
 export function test_issue61474(t: &testing::T) {
-    run(t, test_issue61474_inner, [HTTP2_MODE])
+    run(t, test_issue61474_inner, ([TestMode]) { HTTP2_MODE })
 }
 
 function test_issue61474_inner(mutable t: &testing::T, mode: TestMode) {
     if testing::short() {
         return
     }
-    t.common.skip("test is too large")
+    t.skip("test is too large")
     let mutable cst = new_client_server_test(t, mode, function(rw: ResponseWriter, req: &Request) {
     } as HandlerFunc, function(mutable tr: &Transport) {
         tr.max_conns_per_host = 1
@@ -7999,7 +7999,7 @@ function test_issue61474_inner(mutable t: &testing::T, mode: TestMode) {
     defer wg.wait()
     for _ in 0..<100000 {
         wg.go(function() {
-            let (ctx, cancel) = context::with_timeout(t.common.context(), 1 * time::MILLISECOND)
+            let (ctx, cancel) = context::with_timeout(t.context(), 1 * time::MILLISECOND)
             defer cancel()
             let (req, _) = new_request_with_context(ctx, "GET", cst.ts.url, nil)
             let (resp, err) = cst.c.do(req)
@@ -8013,7 +8013,7 @@ function test_issue61474_inner(mutable t: &testing::T, mode: TestMode) {
 // After Body.Close returns, the Response belongs to the caller. readLoop
 // used to read resp.ContentLength after letting Close return; run with -race.
 export function test_transport_response_write_after_early_close(t: &testing::T) {
-    run(t, test_transport_response_write_after_early_close_inner, [HTTP1_MODE])
+    run(t, test_transport_response_write_after_early_close_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_transport_response_write_after_early_close_inner(mutable t: &testing::T, mode: TestMode) {
@@ -8022,13 +8022,26 @@ function test_transport_response_write_after_early_close_inner(mutable t: &testi
     } as HandlerFunc)
     let (mutable res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = res.body.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     res.content_length = 0
+}
+
+struct Anon_transport_test_0 {
+    export reader: io::Reader,
+    export closer: io::Closer,
+}
+
+export function (self_recv: Anon_transport_test_0).close() -> Error {
+    return self_recv.closer.close()
+}
+
+export function (self_recv: Anon_transport_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

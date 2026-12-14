@@ -21,9 +21,9 @@ import path.filepath
 import strconv
 import strings
 
-let stdout = flag::bool("stdout", false, "write to stdout instead of builtin.go")
+let stdout = flag::bool_val("stdout", false, "write to stdout instead of builtin.go")
 
-let nofmt = flag::bool("nofmt", false, "skip formatting builtin.go")
+let nofmt = flag::bool_val("nofmt", false, "skip formatting builtin.go")
 
 function main() {
     flag::parse()
@@ -66,39 +66,42 @@ function mkbuiltin(w: io::Writer, name: string) {
     let mutable interner = TypeInterner {}
     fmt::fprintf(w, "var %sDecls = [...]struct { name string; tag int; typ int }{\n", name)
     for decl in f.decls {
-        when decl is {
-            &ast::FuncDecl as decl => {
-                if decl.recv != nil {
-                    log::fatal("methods unsupported")
-                }
-                if decl.body != nil {
-                    log::fatal("unexpected function body")
-                }
-                fmt::fprintf(w, "{%q, funcTag, %d},\n", decl.name.name, interner.intern(decl.type))
-            }
-            &ast::GenDecl as decl => {
-                if decl.tok == token::IMPORT {
-                    if decl.specs.length() != 1 or (assert_as<&ast::ImportSpec>(decl.specs[0])).path.value != "\"unsafe\"" {
-                        log::fatal("runtime cannot import other package")
+        {
+            let decl = decl
+            when decl is {
+                &ast::FuncDecl as decl => {
+                    if decl.recv != nil {
+                        log::fatal("methods unsupported")
                     }
-                    continue
-                }
-                if decl.tok != token::VAR {
-                    log::fatal("unhandled declaration kind", decl.tok)
-                }
-                for spec in decl.specs {
-                    let spec = assert_as<&ast::ValueSpec>(spec)
-                    if spec.values.length() != 0 {
-                        log::fatal("unexpected values")
+                    if decl.body != nil {
+                        log::fatal("unexpected function body")
                     }
-                    let typ = interner.intern(spec.type)
-                    for name in spec.names {
-                        fmt::fprintf(w, "{%q, varTag, %d},\n", name.name, typ)
+                    fmt::fprintf(w, "{%q, funcTag, %d},\n", decl.name.name, interner.intern(decl.type))
+                }
+                &ast::GenDecl as decl => {
+                    if decl.tok == token::IMPORT {
+                        if decl.specs.length() != 1 or (assert_as<&ast::ImportSpec>(decl.specs[0])).path.value != "\"unsafe\"" {
+                            log::fatal("runtime cannot import other package")
+                        }
+                        continue
+                    }
+                    if decl.tok != token::VAR {
+                        log::fatal("unhandled declaration kind", decl.tok)
+                    }
+                    for spec in decl.specs {
+                        let spec = assert_as<&ast::ValueSpec>(spec)
+                        if spec.values.length() != 0 {
+                            log::fatal("unexpected values")
+                        }
+                        let typ = interner.intern(spec.type)
+                        for name in spec.names {
+                            fmt::fprintf(w, "{%q, varTag, %d},\n", name.name, typ)
+                        }
                     }
                 }
-            }
-            _ => {
-                log::fatal("unhandled decl type", decl)
+                _ => {
+                    log::fatal("unhandled decl type", decl)
+                }
             }
         }
     }
@@ -140,63 +143,66 @@ function (mutable i: &TypeInterner).subtype(t: ast::Expr) -> string {
 }
 
 function (mutable i: &TypeInterner).mktype(t: ast::Expr) -> string {
-    when t is {
-        &ast::Ident as t => {
-            when t.name is {
-                "byte" => {
-                    return "types.ByteType"
+    {
+        let t = t
+        when t is {
+            &ast::Ident as t => {
+                when t.name is {
+                    "byte" => {
+                        return "types.ByteType"
+                    }
+                    "rune" => {
+                        return "types.RuneType"
+                    }
                 }
-                "rune" => {
-                    return "types.RuneType"
-                }
+                return fmt::sprintf("types.Types[types.T%s]", strings::to_upper(t.name))
             }
-            return fmt::sprintf("types.Types[types.T%s]", strings::to_upper(t.name))
-        }
-        &ast::SelectorExpr as t => {
-            if (assert_as<&ast::Ident>(t.x)).name != "unsafe" or t.sel.name != "Pointer" {
+            &ast::SelectorExpr as t => {
+                if (assert_as<&ast::Ident>(t.x)).name != "unsafe" or t.sel.name != "Pointer" {
+                    log::fatalf("unhandled type: %#v", t)
+                }
+                return "types.Types[types.TUNSAFEPTR]"
+            }
+            &ast::ArrayType as t => {
+                if t.len == nil {
+                    return fmt::sprintf("types.NewSlice(%s)", i.subtype(t.elt))
+                }
+                return fmt::sprintf("types.NewArray(%s, %d)", i.subtype(t.elt), intconst(t.len))
+            }
+            &ast::ChanType as t => {
+                let mutable dir = "types.Cboth"
+                when t.dir is {
+                    ast::SEND => {
+                        dir = "types.Csend"
+                    }
+                    ast::RECV => {
+                        dir = "types.Crecv"
+                    }
+                }
+                return fmt::sprintf("types.NewChan(%s, %s)", i.subtype(t.value), dir)
+            }
+            &ast::FuncType as t => {
+                return fmt::sprintf("newSig(%s, %s)", i.fields(t.params, false), i.fields(t.results, false))
+            }
+            &ast::InterfaceType as t => {
+                if t.methods.list.length() != 0 {
+                    log::fatal("non-empty interfaces unsupported")
+                }
+                return "types.Types[types.TINTER]"
+            }
+            &ast::MapType as t => {
+                return fmt::sprintf("types.NewMap(%s, %s)", i.subtype(t.key), i.subtype(t.value))
+            }
+            &ast::StarExpr as t => {
+                return fmt::sprintf("types.NewPtr(%s)", i.subtype(t.x))
+            }
+            &ast::StructType as t => {
+                return fmt::sprintf("types.NewStruct(%s)", i.fields(t.fields, true))
+            }
+            _ => {
                 log::fatalf("unhandled type: %#v", t)
+                panic("unreachable")
             }
-            return "types.Types[types.TUNSAFEPTR]"
-        }
-        &ast::ArrayType as t => {
-            if t.len == nil {
-                return fmt::sprintf("types.NewSlice(%s)", i.subtype(t.elt))
-            }
-            return fmt::sprintf("types.NewArray(%s, %d)", i.subtype(t.elt), intconst(t.len))
-        }
-        &ast::ChanType as t => {
-            let mutable dir = "types.Cboth"
-            when t.dir is {
-                ast::SEND => {
-                    dir = "types.Csend"
-                }
-                ast::RECV => {
-                    dir = "types.Crecv"
-                }
-            }
-            return fmt::sprintf("types.NewChan(%s, %s)", i.subtype(t.value), dir)
-        }
-        &ast::FuncType as t => {
-            return fmt::sprintf("newSig(%s, %s)", i.fields(t.params, false), i.fields(t.results, false))
-        }
-        &ast::InterfaceType as t => {
-            if t.methods.list.length() != 0 {
-                log::fatal("non-empty interfaces unsupported")
-            }
-            return "types.Types[types.TINTER]"
-        }
-        &ast::MapType as t => {
-            return fmt::sprintf("types.NewMap(%s, %s)", i.subtype(t.key), i.subtype(t.value))
-        }
-        &ast::StarExpr as t => {
-            return fmt::sprintf("types.NewPtr(%s)", i.subtype(t.x))
-        }
-        &ast::StructType as t => {
-            return fmt::sprintf("types.NewStruct(%s)", i.fields(t.fields, true))
-        }
-        _ => {
-            log::fatalf("unhandled type: %#v", t)
-            panic("unreachable")
         }
     }
 }
@@ -227,20 +233,23 @@ function (mutable i: &TypeInterner).fields(fl: &ast::FieldList, keep_names: bool
 }
 
 function intconst(e: ast::Expr) -> int64 {
-    when e is {
-        &ast::BasicLit as e => {
-            if e.kind != token::INT {
-                log::fatalf("expected INT, got %v", e.kind)
+    {
+        let e = e
+        when e is {
+            &ast::BasicLit as e => {
+                if e.kind != token::INT {
+                    log::fatalf("expected INT, got %v", e.kind)
+                }
+                let (x, err) = strconv::parse_int(e.value, 0, 64)
+                if err != nil {
+                    log::fatal(err)
+                }
+                return x
             }
-            let (x, err) = strconv::parse_int(e.value, 0, 64)
-            if err != nil {
-                log::fatal(err)
+            _ => {
+                log::fatalf("unhandled expr: %#v", e)
+                panic("unreachable")
             }
-            return x
-        }
-        _ => {
-            log::fatalf("unhandled expr: %#v", e)
-            panic("unreachable")
         }
     }
 }

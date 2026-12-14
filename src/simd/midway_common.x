@@ -9,14 +9,18 @@ module simd
 import fmt
 import internal.godebug
 import strconv
+import unsafe as _
 
-let simd = godebug::new("#simd")
+let mutable simd = godebug::new("#simd")
 
-let mutable max_vector_size: integer = 0
+//go:linkname max_vector_size simd.maxVectorSize
+let mutable max_vector_size: integer
 
-let emulated_inner = false
+//go:linkname emulated_inner simd.emulated
+let mutable emulated_inner = false
 
-let hw_clmul = true
+//go:linkname hw_clmul simd.hwClmul
+let mutable hw_clmul = true
 
 function init() {
     let (actual_max, all_feature_size) = arch_max_vector_size()
@@ -72,6 +76,7 @@ function init() {
     return
 }
 
+//go:linkname vector_bit_size simd.VectorBitSize
 // vector_bit_size returns the bit length of the longest vector available
 // on the current hardware.  It can be artificially reduced by setting
 // GODEBUG=simd=<smaller size> environment variable before running a program.
@@ -79,12 +84,14 @@ export function vector_bit_size() -> integer {
     return max_vector_size
 }
 
+//go:linkname emulated simd.Emulated
 // emulated returns whether simd operations are emulated or
 // running on actual vector hardware.
 export function emulated() -> boolean {
     return emulated_inner
 }
 
+//go:linkname has_hardware_carryless_multiply simd.HasHardwareCarrylessMultiply
 // has_hardware_carryless_multiply returns whether this platform
 // as a hardware-implemented version of carryless multiply.
 // With default GODEBUG=simd settings, if this is false,
@@ -92,5 +99,5 @@ export function emulated() -> boolean {
 // this can indicate the possibility of a missing instruction
 // that will fail ("SIGILL") if it is executed.
 export function has_hardware_carryless_multiply() -> boolean {
-    return hw_clmul and arch_has_hw_clmul
+    return hw_clmul and ARCH_HAS_HW_CLMUL
 }

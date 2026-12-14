@@ -100,7 +100,7 @@ export function test_match(mutable t: &testing::T) {
         }
         let (ok, err) = match(pattern, s)
         if ok != tt.match or err != tt.err {
-            t.common.errorf("Match(%#q, %#q) = %v, %q want %v, %q", pattern, s, ok, errp(err), tt.match, errp(tt.err))
+            t.errorf("Match(%#q, %#q) = %v, %q want %v, %q", pattern, s, ok, errp(err), tt.match, errp(tt.err))
         }
     }
 }
@@ -117,9 +117,9 @@ export function benchmark_match(mutable b: &testing::B) {
     }
 }
 
-let mutable b_sink: boolean = false
+let mutable b_sink: boolean
 
-let mutable err_sink: Error = nil
+let mutable err_sink: Error
 
 let glob_tests: [struct { pattern: string, result: string }] = [struct { pattern: string, result: string } { pattern: "match.go", result: "match.go" }, struct { pattern: string, result: string } { pattern: "mat?h.go", result: "match.go" }, struct { pattern: string, result: string } { pattern: "*", result: "match.go" }, struct { pattern: string, result: string } { pattern: "../*/match.go", result: "../filepath/match.go" }]
 
@@ -133,21 +133,21 @@ export function test_glob(mutable t: &testing::T) {
         }
         let (matches, err) = glob(pattern)
         if err != nil {
-            t.common.errorf("Glob error for %q: %s", pattern, err)
+            t.errorf("Glob error for %q: %s", pattern, err)
             continue
         }
         if not slices::contains(matches, result) {
-            t.common.errorf("Glob(%#q) = %#v want %v", pattern, matches, result)
+            t.errorf("Glob(%#q) = %#v want %v", pattern, matches, result)
         }
     }
     for pattern in ["no_match", "../*/no_match"] {
         let (matches, err) = glob(pattern)
         if err != nil {
-            t.common.errorf("Glob error for %q: %s", pattern, err)
+            t.errorf("Glob error for %q: %s", pattern, err)
             continue
         }
         if matches.length() != 0 {
-            t.common.errorf("Glob(%#q) = %#v want []", pattern, matches)
+            t.errorf("Glob(%#q) = %#v want []", pattern, matches)
         }
     }
 }
@@ -155,7 +155,7 @@ export function test_glob(mutable t: &testing::T) {
 export function test_cve202230632(mutable t: &testing::T) {
     let (_, err) = glob("/*" + strings::repeat("/", 10001))
     if err != err_bad_pattern {
-        t.common.fatalf("Glob returned err=%v, want ErrBadPattern", err)
+        t.fatalf("Glob returned err=%v, want ErrBadPattern", err)
     }
 }
 
@@ -165,7 +165,7 @@ export function test_glob_error(mutable t: &testing::T) {
         {
             let (_, err) = glob(pattern)
             if err != err_bad_pattern {
-                t.common.errorf("Glob(%#q) returned err=%v, want ErrBadPattern", pattern, err)
+                t.errorf("Glob(%#q) returned err=%v, want ErrBadPattern", pattern, err)
             }
         }
     }
@@ -179,23 +179,23 @@ let glob_symlink_tests: [struct { path: string, dest: string, broken_link: boole
 
 export function test_glob_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     for tt in glob_symlink_tests {
         let path = join(tmp_dir, tt.path)
         let dest = join(tmp_dir, tt.dest)
         let (mutable f, mutable err) = os::create(path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = f.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         err = os::symlink(path, dest)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if tt.broken_link {
             os::remove(path)
@@ -203,10 +203,10 @@ export function test_glob_symlink(mutable t: &testing::T) {
         let mutable matches: [string] = nil
         (matches, err) = glob(dest)
         if err != nil {
-            t.common.errorf("GlobSymlink error for %q: %s", dest, err)
+            t.errorf("GlobSymlink error for %q: %s", dest, err)
         }
         if not slices::contains(matches, dest) {
-            t.common.errorf("Glob(%#q) = %#v want %v", dest, matches, dest)
+            t.errorf("Glob(%#q) = %#v want %v", dest, matches, dest)
         }
     }
 }
@@ -259,27 +259,27 @@ function (mutable test: &GlobTest).glob_rel(root: string) -> Error {
 
 export function test_windows_glob(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
-        t.common.skipf("skipping windows specific test")
+        t.skipf("skipping windows specific test")
     }
     let tmp_dir = temp_dir_canonical(t)
     if tmp_dir.length() < 3 {
-        t.common.fatalf("tmpDir path %q is too short", tmp_dir)
+        t.fatalf("tmpDir path %q is too short", tmp_dir)
     }
     if tmp_dir[1] != ':' {
-        t.common.fatalf("tmpDir path %q must have drive letter in it", tmp_dir)
+        t.fatalf("tmpDir path %q must have drive letter in it", tmp_dir)
     }
     let dirs = ["a", "b", "dir/d/bin"]
     let files = ["dir/d/bin/git.exe"]
     for dir in dirs {
         let err = os::mkdir_all(join(tmp_dir, dir), 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for file in files {
         let err = os::write_file(join(tmp_dir, file), nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let tests: [GlobTest] = [
@@ -297,7 +297,7 @@ export function test_windows_glob(mutable t: &testing::T) {
         {
             let err = test.glob_abs(tmp_dir, tmp_dir)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         p = tmp_dir
@@ -305,7 +305,7 @@ export function test_windows_glob(mutable t: &testing::T) {
         {
             let err = test.glob_abs(tmp_dir, p)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         p = tmp_dir
@@ -315,7 +315,7 @@ export function test_windows_glob(mutable t: &testing::T) {
         {
             let err = test.glob_abs(tmp_dir, p)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }
@@ -323,30 +323,30 @@ export function test_windows_glob(mutable t: &testing::T) {
     for test in tests {
         let mutable err = test.glob_rel("")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         err = test.glob_rel(".\\")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         err = test.glob_rel(tmp_dir[..<2])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
 export function test_non_windows_glob_escape(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skipf("skipping non-windows specific test")
+        t.skipf("skipping non-windows specific test")
     }
     let pattern = "\\match.go"
     let want = ["match.go"]
     let (matches, err) = glob(pattern)
     if err != nil {
-        t.common.fatalf("Glob error for %q: %s", pattern, err)
+        t.fatalf("Glob error for %q: %s", pattern, err)
     }
     if not slices::equal(matches, want) {
-        t.common.fatalf("Glob(%#q) = %v want %v", pattern, matches, want)
+        t.fatalf("Glob(%#q) = %v want %v", pattern, matches, want)
     }
 }

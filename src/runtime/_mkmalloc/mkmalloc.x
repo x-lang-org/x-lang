@@ -17,9 +17,11 @@ import os
 import strings
 import "golang.org/x/tools/go/ast/astutil"
 import runtime._mkmalloc.astutil as internalastutil
+import unsafe as _
 
-let stdout = flag::bool("stdout", false, "write sizeclasses source to stdout instead of sizeclasses.go")
+let stdout = flag::bool_val("stdout", false, "write sizeclasses source to stdout instead of sizeclasses.go")
 
+//go:linkname make_size_to_size_class runtime/_mkmalloc.makeSizeToSizeClass
 function make_size_to_size_class(classes: [Class]) -> [uint8] {
     let mutable sc = 0 as uint8
     let mutable ret = ([uint8])::with_length(BENCHMARK_MAX + 1)
@@ -76,6 +78,7 @@ function main() {
     }
 }
 
+//go:linkname with_line_numbers runtime/_mkmalloc.withLineNumbers
 // with_line_numbers returns b with line numbers added to help debugging.
 function with_line_numbers(b: [byte]) -> [byte] {
     let mutable buf = bytes::Buffer {}
@@ -87,6 +90,7 @@ function with_line_numbers(b: [byte]) -> [byte] {
     return buf.bytes()
 }
 
+//go:linkname must_format runtime/_mkmalloc.mustFormat
 // must_format formats the input source, or exits if there's an error.
 function must_format(b: [byte]) -> [byte] {
     let (formatted, err) = format::source(b)
@@ -134,6 +138,7 @@ struct Op {
     to: string,
 }
 
+//go:linkname small_scan_no_header_sc_func_name runtime/_mkmalloc.smallScanNoHeaderSCFuncName
 function small_scan_no_header_sc_func_name(sc: uint8, sc_max: uint8) -> string {
     if sc == 0 or sc > sc_max {
         return "mallocPanic"
@@ -143,6 +148,7 @@ function small_scan_no_header_sc_func_name(sc: uint8, sc_max: uint8) -> string {
 
 const TINY_FUNC_NAME = "mallocgcTinySC2"
 
+//go:linkname small_no_scan_sc_func_name runtime/_mkmalloc.smallNoScanSCFuncName
 function small_no_scan_sc_func_name(sc: uint8, sc_max: uint8) -> string {
     if sc < 2 or sc > sc_max {
         return "mallocPanic"
@@ -150,6 +156,7 @@ function small_no_scan_sc_func_name(sc: uint8, sc_max: uint8) -> string {
     return fmt::sprintf("mallocgcSmallNoScanSC%d", sc)
 }
 
+//go:linkname specialized_malloc_config runtime/_mkmalloc.specializedMallocConfig
 // specialized_malloc_config produces an inlining config to stamp out the definitions of the size-specialized
 // malloc functions to be written by mkmalloc.
 function specialized_malloc_config(classes: [Class], size_to_size_class: [uint8]) -> GeneratorConfig {
@@ -273,7 +280,7 @@ function inline(config: GeneratorConfig) -> [byte] {
         log::fatalf("parsing %s: %v", config.file, err)
     }
     let mutable func_decls = ({string: &ast::FuncDecl})::new()
-    let mutable import_decls = []
+    let mutable import_decls: [&ast::GenDecl] = []
     for decl in f.decls {
         when decl is {
             &ast::FuncDecl as decl => {
@@ -335,6 +342,7 @@ function inline(config: GeneratorConfig) -> [byte] {
     return out.bytes()
 }
 
+//go:linkname substitute_with_basic_lit runtime/_mkmalloc.substituteWithBasicLit
 // substitute_with_basic_lit recursively renames identifiers in the provided AST
 // according to 'from' and 'to'.
 function substitute_with_basic_lit(node: ast::Node, from: string, to: string) -> ast::Node {
@@ -359,6 +367,7 @@ function substitute_with_basic_lit(node: ast::Node, from: string, to: string) ->
     }, nil)
 }
 
+//go:linkname substitute_ident runtime/_mkmalloc.substituteIdent
 // substitute_ident replaces the ident named 'from' to 'to'.
 function substitute_ident(node: ast::Node, from: string, to: string) -> ast::Node {
     return astutil::apply(node, function(mutable cursor: &astutil::Cursor) -> boolean {
@@ -372,6 +381,7 @@ function substitute_ident(node: ast::Node, from: string, to: string) -> ast::Nod
     }, nil)
 }
 
+//go:linkname fold_if_condition runtime/_mkmalloc.foldIfCondition
 // fold_if_condition replaces 'from' with 'to', which must be "true" or "false".
 // It then applies simplifications to any boolean expressions that have literal
 // true or false values, from the bottom up. Any if statements that have a condition
@@ -505,6 +515,7 @@ function fold_if_condition(node: ast::Node, from: string, to: string) -> ast::No
     return astutil::apply(node, nil, handle_ifs)
 }
 
+//go:linkname clean_labels runtime/_mkmalloc.cleanLabels
 function clean_labels(node: ast::Node) -> ast::Node {
     let mutable found = ({string: boolean})::new()
     ast::inspect(node, function(node: ast::Node) -> boolean {
@@ -538,6 +549,7 @@ function clean_labels(node: ast::Node) -> ast::Node {
     })
 }
 
+//go:linkname is_named_const_decl runtime/_mkmalloc.isNamedConstDecl
 // reports whether this is a non-grouped constant decl named 'name'.
 function is_named_const_decl(node: ast::Node, name: string) -> boolean {
     let (decl_stmt, mutable ok) = try_as<&ast::DeclStmt>(node)
@@ -560,6 +572,7 @@ function is_named_const_decl(node: ast::Node, name: string) -> boolean {
     return vs.names[0].name == name
 }
 
+//go:linkname delete_const_decl runtime/_mkmalloc.deleteConstDecl
 // delete_const_decl removes const declarations whose name matches the given name.
 // It only applies to declaration statements with a single declaration.
 function delete_const_decl(node: ast::Node, name: string) -> ast::Node {
@@ -571,6 +584,7 @@ function delete_const_decl(node: ast::Node, name: string) -> ast::Node {
     }, nil)
 }
 
+//go:linkname inline_function runtime/_mkmalloc.inlineFunction
 // inline_function recursively replaces calls to the function 'from' with the body of the function
 // 'toDecl'. All calls to 'from' must either have no return values and appear in standalone expression statements
 // or otherwise must appear in assignment statements.
@@ -631,6 +645,7 @@ function inline_function(node: ast::Node, from: string, to_decl: &ast::FuncDecl)
     }, nil)
 }
 
+//go:linkname args_match_parameters runtime/_mkmalloc.argsMatchParameters
 // args_match_parameters reports whether the arguments given by args are all identifiers
 // whose names are the same as the corresponding parameters in params.
 function args_match_parameters(args: [ast::Expr], params: &ast::FieldList) -> boolean {
@@ -649,6 +664,7 @@ function args_match_parameters(args: [ast::Expr], params: &ast::FieldList) -> bo
     return true
 }
 
+//go:linkname is_ident_with_name runtime/_mkmalloc.isIdentWithName
 // is_ident_with_name reports whether the expression is an identifier with the given name.
 function is_ident_with_name(expr: ast::Node, name: string) -> boolean {
     let (ident, ok) = try_as<&ast::Ident>(expr)
@@ -658,6 +674,7 @@ function is_ident_with_name(expr: ast::Node, name: string) -> boolean {
     return ident.name == name
 }
 
+//go:linkname is_call_to runtime/_mkmalloc.isCallTo
 // is_call_to reports whether the expression is a call expression to the function with the given name.
 function is_call_to(expr: ast::Expr, name: string) -> boolean {
     let (callexpr, ok) = try_as<&ast::CallExpr>(expr)
@@ -667,6 +684,7 @@ function is_call_to(expr: ast::Expr, name: string) -> boolean {
     return is_ident_with_name(callexpr.fun, name)
 }
 
+//go:linkname replace_call_expr_stmt runtime/_mkmalloc.replaceCallExprStmt
 // replace_call_expr_stmt replaces a standalone expression statement calling a function with no
 // return values with the body of the function.
 function replace_call_expr_stmt(mutable cursor: &astutil::Cursor, funcdecl: &ast::FuncDecl) {
@@ -677,6 +695,7 @@ function replace_call_expr_stmt(mutable cursor: &astutil::Cursor, funcdecl: &ast
     cursor.delete()
 }
 
+//go:linkname replace_tail_call runtime/_mkmalloc.replaceTailCall
 function replace_tail_call(mutable cursor: &astutil::Cursor, funcdecl: &ast::FuncDecl) {
     if not has_terminating_return(funcdecl.body) {
         log::fatal("function being inlined must have a return at the end")
@@ -691,6 +710,7 @@ function replace_tail_call(mutable cursor: &astutil::Cursor, funcdecl: &ast::Fun
     cursor.delete()
 }
 
+//go:linkname replace_assignment runtime/_mkmalloc.replaceAssignment
 // replace_assignment replaces an assignment statement where the right hand side is a function call
 // whose arguments have the same names as the parameters to funcdecl with the body of funcdecl.
 // It sets the left hand side of the assignment to the return values of the function.
@@ -718,12 +738,14 @@ function replace_assignment(mutable cursor: &astutil::Cursor, assign: &ast::Assi
     replace_with_assignment(cursor, assign.lhs, results, assign.tok)
 }
 
+//go:linkname has_terminating_return runtime/_mkmalloc.hasTerminatingReturn
 // has_terminating_return reparts whether the block ends in a return statement.
 function has_terminating_return(block: &ast::BlockStmt) -> boolean {
     let (_, ok) = try_as<&ast::ReturnStmt>(block.list[block.list.length() - 1])
     return ok
 }
 
+//go:linkname has_terminating_and_nonterminating_return runtime/_mkmalloc.hasTerminatingAndNonterminatingReturn
 // has_terminating_and_nonterminating_return reports whether the block ends in a return
 // statement, and also has a return elsewhere in it.
 function has_terminating_and_nonterminating_return(block: &ast::BlockStmt) -> boolean {
@@ -744,6 +766,7 @@ function has_terminating_and_nonterminating_return(block: &ast::BlockStmt) -> bo
     return ret
 }
 
+//go:linkname everything_following_in_parent runtime/_mkmalloc.everythingFollowingInParent
 // everything_following_in_parent returns a block with everything in the parent block node of the cursor after
 // the cursor itself. The cursor must point to an element in a block node's list.
 function everything_following_in_parent(mutable cursor: &astutil::Cursor) -> &ast::BlockStmt {
@@ -764,6 +787,7 @@ function everything_following_in_parent(mutable cursor: &astutil::Cursor) -> &as
     return blockcopy
 }
 
+//go:linkname add_continues runtime/_mkmalloc.addContinues
 // in the case that there's a return in the body being inlined (toBlock), addContinues
 // replaces those returns that are not at the end of the function with the code in the
 // caller after the function call that execution would continue with after the return.
@@ -787,6 +811,7 @@ function add_continues(cursor: &astutil::Cursor, assign_node: &ast::AssignStmt, 
     return astutil::apply(to_block, apply_func, nil)
 }
 
+//go:linkname debug_print runtime/_mkmalloc.debugPrint
 // debug_print prints out the expressions given by nodes for debugging.
 function debug_print(nodes: [ast::Expr]...) -> string {
     let mutable b = strings::Builder {}
@@ -799,6 +824,7 @@ function debug_print(nodes: [ast::Expr]...) -> string {
     return b.string()
 }
 
+//go:linkname must_format_node runtime/_mkmalloc.mustFormatNode
 // must_format_node produces the formatted Go code for the given node.
 function must_format_node(fset: &token::FileSet, node: any) -> [byte] {
     let mutable buf = bytes::Buffer {}
@@ -806,6 +832,7 @@ function must_format_node(fset: &token::FileSet, node: any) -> [byte] {
     return buf.bytes()
 }
 
+//go:linkname must_match_exprs runtime/_mkmalloc.mustMatchExprs
 // must_match_exprs makes sure that the expression lists have the same length,
 // and returns the lists of the expressions on the lhs and rhs where the
 // identifiers are not the same. These are used to produce assignment statements
@@ -828,6 +855,7 @@ function must_match_exprs(lhs: [ast::Expr], rhs: [ast::Expr]) -> ([ast::Expr], [
     return (new_lhs, new_rhs)
 }
 
+//go:linkname replace_with_assignment runtime/_mkmalloc.replaceWithAssignment
 // replace_with_assignment replaces the node pointed to by the cursor with an assignment of the
 // left hand side to the righthand side, removing any redundant assignments of a variable to itself,
 // and replacing an assignment to a single basic literal with a constant declaration.
@@ -851,6 +879,7 @@ function replace_with_assignment(mutable cursor: &astutil::Cursor, lhs: [ast::Ex
     cursor.replace(new_assignment)
 }
 
+//go:linkname generate_table runtime/_mkmalloc.generateTable
 // generate_table generates the file with the jump tables for the specialized malloc functions.
 function generate_table(size_to_size_class: [uint8]) -> [byte] {
     let sc_max = size_to_size_class[SPECIALIZED_MALLOC_MAX]
@@ -881,6 +910,7 @@ function generate_table(size_to_size_class: [uint8]) -> [byte] {
 
 const BENCHMARK_MAX = MAX_PTR_SIZE * MAX_PTR_BITS
 
+//go:linkname benchmark_config runtime/_mkmalloc.benchmarkConfig
 // benchmark_config produces an inlining config to stamp out microbenchmarks.
 function benchmark_config(classes: [Class], size_to_size_class: [uint8]) -> GeneratorConfig {
     let mutable config = GeneratorConfig { file: "../malloc_stubs_test.go" }
@@ -906,6 +936,7 @@ function benchmark_config(classes: [Class], size_to_size_class: [uint8]) -> Gene
     return config
 }
 
+//go:linkname generate_top_benchmark runtime/_mkmalloc.generateTopBenchmark
 function generate_top_benchmark(classes: [Class], size_to_size_class: [uint8]) -> string {
     let sc_max = size_to_size_class[BENCHMARK_MAX]
     let mutable bench = "func BenchmarkMallocgc(b *testing.B) {\n\t\tb.Run(\"scan=noscan\", func(b *testing.B) {\n"

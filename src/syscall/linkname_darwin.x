@@ -6,3 +6,12 @@
 module syscall
 
 import unsafe as _
+
+//go:linkname closedir syscall.closedir
+//go:linkname readdir_r syscall.readdir_r
+//go:linkname fdopendir syscall.fdopendir
+//go:linkname unlinkat syscall.unlinkat
+//go:linkname openat syscall.openat
+//go:linkname fstatat syscall.fstatat
+//go:linkname msync syscall.msync
+//go:linkname fcntl syscall.fcntl

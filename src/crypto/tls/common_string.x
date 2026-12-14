@@ -44,9 +44,9 @@ const SIGNATURE_SCHEME_NAME_8 = "PSSWithSHA256PSSWithSHA384PSSWithSHA512Ed25519"
 
 const SIGNATURE_SCHEME_NAME_9 = "MLDSA44MLDSA65MLDSA87"
 
-let signature_scheme_index_8: [byte; 5] = [0, 13, 26, 39, 46]
+let signature_scheme_index_8 = ([byte; 5]) { 0, 13, 26, 39, 46 }
 
-let signature_scheme_index_9: [byte; 4] = [0, 7, 14, 21]
+let signature_scheme_index_9 = ([byte; 4]) { 0, 7, 14, 21 }
 
 export function (mutable i: SignatureScheme).string() -> string {
     when {
@@ -108,9 +108,9 @@ const CURVE_ID_NAME_2 = "MLKEM1024"
 
 const CURVE_ID_NAME_3 = "SecP256r1MLKEM768X25519MLKEM768SecP384r1MLKEM1024"
 
-let curve_id_index_0: [byte; 4] = [0, 9, 18, 27]
+let curve_id_index_0 = ([byte; 4]) { 0, 9, 18, 27 }
 
-let curve_id_index_3: [byte; 4] = [0, 17, 31, 49]
+let curve_id_index_3 = ([byte; 4]) { 0, 17, 31, 49 }
 
 export function (mutable i: CurveID).string() -> string {
     when {
@@ -145,7 +145,7 @@ function _() {
 
 const CLIENT_AUTH_TYPE_NAME = "NoClientCertRequestClientCertRequireAnyClientCertVerifyClientCertIfGivenRequireAndVerifyClientCert"
 
-let client_auth_type_index: [byte; 6] = [0, 12, 29, 49, 72, 98]
+let client_auth_type_index = ([byte; 6]) { 0, 12, 29, 49, 72, 98 }
 
 export function (i: ClientAuthType).string() -> string {
     let idx = (i as integer) - 0

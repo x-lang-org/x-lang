@@ -226,44 +226,47 @@ function compute_interface_type_set(mutable check: &Checker, mutable pos: syntax
         if ityp.embed_pos != nil {
             pos = (*ityp.embed_pos)[i]
         }
-        let mutable comparable: boolean = false
+        let mutable comparable_val: boolean = false
         let mutable terms: Termlist = nil
-        when typ.underlying() is {
-            &Interface as u => {
-                assert(not is_type_param(typ))
-                let tset = compute_interface_type_set(check, pos, u)
-                if pos.is_known() and check != nil and check.is_imported_constraint(typ) and not check.verify_versionf(at_pos(pos), go1_18, "embedding constraint interface %s", typ) {
-                    continue
+        {
+            let u = typ.underlying()
+            when u is {
+                &Interface as u => {
+                    assert(not is_type_param(typ))
+                    let tset = compute_interface_type_set(check, pos, u)
+                    if pos.is_known() and check != nil and check.is_imported_constraint(typ) and not check.verify_versionf(at_pos(pos), go1_18, "embedding constraint interface %s", typ) {
+                        continue
+                    }
+                    comparable_val = tset.comparable
+                    for m in tset.methods {
+                        add_method(pos, m, false)
+                    }
+                    terms = tset.terms
                 }
-                comparable = tset.comparable
-                for m in tset.methods {
-                    add_method(pos, m, false)
+                &Union as u => {
+                    if pos.is_known() and check != nil and not check.verify_versionf(at_pos(pos), go1_18, "embedding interface element %s", u) {
+                        continue
+                    }
+                    let tset = compute_union_type_set(check, union_sets, pos, u)
+                    if tset == &invalid_type_set {
+                        continue
+                    }
+                    assert(not tset.comparable)
+                    assert(tset.methods.length() == 0)
+                    terms = tset.terms
                 }
-                terms = tset.terms
-            }
-            &Union as u => {
-                if pos.is_known() and check != nil and not check.verify_versionf(at_pos(pos), go1_18, "embedding interface element %s", u) {
-                    continue
+                _ => {
+                    if not is_valid(u) {
+                        continue
+                    }
+                    if pos.is_known() and check != nil and not check.verify_versionf(at_pos(pos), go1_18, "embedding non-interface type %s", typ) {
+                        continue
+                    }
+                    terms = [&Term_inner { tilde_field: false, typ: typ }]
                 }
-                let tset = compute_union_type_set(check, union_sets, pos, u)
-                if tset == &invalid_type_set {
-                    continue
-                }
-                assert(not tset.comparable)
-                assert(tset.methods.length() == 0)
-                terms = tset.terms
-            }
-            _ => {
-                if not is_valid(u) {
-                    continue
-                }
-                if pos.is_known() and check != nil and not check.verify_versionf(at_pos(pos), go1_18, "embedding non-interface type %s", typ) {
-                    continue
-                }
-                terms = [&Term_inner { false, typ }]
             }
         }
-        (all_terms, all_comparable) = intersect_term_lists(all_terms, all_comparable, terms, comparable)
+        (all_terms, all_comparable) = intersect_term_lists(all_terms, all_comparable, terms, comparable_val)
     }
     ityp.tset.comparable = all_comparable
     if all_methods.length() != 0 {
@@ -317,7 +320,7 @@ function assert_sorted_methods(list: [&Func]) {
 // invalid_type_set is a singleton type set to signal an invalid type set
 // due to an error. It's also a valid empty type set, so consumers of
 // type sets may choose to ignore it.
-let mutable invalid_type_set = TypeSet {}
+let mutable invalid_type_set: TypeSet
 
 // compute_union_type_set may be called with check == nil.
 // The result is &invalidTypeSet if the union overflows.

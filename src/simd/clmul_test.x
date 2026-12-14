@@ -11,6 +11,7 @@ import math.bits
 import math.rand
 import simd
 import testing
+import unsafe as _
 
 function vpsumd(xlo: uint64, xhi: uint64, ylo: uint64, yhi: uint64) -> (uint64, uint64) {
     let mutable lo: uint64 = 0
@@ -57,7 +58,7 @@ function em1(a: uint64, b: uint64, c: uint64, d: uint64) -> string {
 }
 
 function set0(v: uint64) -> simd::Uint64s {
-    let a: [uint64; 2] = [v, 0]
+    let a = ([uint64; 2]) { v, 0 }
     let (r, _) = simd::load_uint64s_part(a[..])
     return r
 }
@@ -78,6 +79,7 @@ function em3(xlo: uint64, xhi: uint64, ylo: uint64, yhi: uint64) -> string {
     return fmt::sprintf("0x%08x%08x", hi, lo)
 }
 
+//go:linkname test_cl_mul simd.TestClMul
 export function test_cl_mul(mutable t: &testing::T) {
     fmt::println("Vector length:", simd::vector_bit_size())
     fmt::println("Emulated:", simd::emulated())
@@ -108,15 +110,15 @@ export function test_cl_mul(mutable t: &testing::T) {
     fmt::printf("clmul(0x%08x, 0x%08x, 0x%08x, 0x%08x) = %s\n", 1, 2, y * 4, y, em3(1, 2, y * 4, y))
     fmt::printf("clmul(0x%08x, 0x%08x, 0x%08x, 0x%08x) = %s\n", a, b, c, d, em3(a, b, c, d))
     for i in 0..<10000 {
-        let a = rand::uint64()
-        let b = rand::uint64()
-        let c = rand::uint64()
-        let d = rand::uint64()
+        let a = rand::uint64_val()
+        let b = rand::uint64_val()
+        let c = rand::uint64_val()
+        let d = rand::uint64_val()
         let e1 = em1(a, b, c, d)
         let e2 = em2(a, b, c, d)
         let e3 = em3(a, b, c, d)
         if e1 != e2 or e1 != e3 {
-            t.common.errorf("Mismatch at %d, a,b,c,d = 0x%08x, 0x%08x, 0x%08x, 0x%08x; e1=%s, e2=%s, e3=%s", i, a, b, c, d, e1, e2, e3)
+            t.errorf("Mismatch at %d, a,b,c,d = 0x%08x, 0x%08x, 0x%08x, 0x%08x; e1=%s, e2=%s, e3=%s", i, a, b, c, d, e1, e2, e3)
             if i > 5 {
                 return
             }
@@ -129,6 +131,7 @@ export struct T {
     b: uint64,
 }
 
+//go:linkname new_t simd.newT
 function new_t(lo: uint64, hi: uint64) -> T {
     return T { a: lo, b: hi }
 }

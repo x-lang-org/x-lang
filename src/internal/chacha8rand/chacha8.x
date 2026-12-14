@@ -58,7 +58,7 @@ export function (mutable s: &State).next() -> (uint64, boolean) {
 
 // State.init seeds the State with the given seed value.
 export function (mutable s: &State).init(seed: [byte; 32]) {
-    s.init64([byteorder::le_uint64(seed[0 * 8..]), byteorder::le_uint64(seed[1 * 8..]), byteorder::le_uint64(seed[2 * 8..]), byteorder::le_uint64(seed[3 * 8..])])
+    s.init64(([uint64; 4]) { byteorder::le_uint64(seed[0 * 8..]), byteorder::le_uint64(seed[1 * 8..]), byteorder::le_uint64(seed[2 * 8..]), byteorder::le_uint64(seed[3 * 8..]) })
 }
 
 // State.init64 seeds the state with the given seed value.
@@ -109,6 +109,7 @@ export function (mutable s: &State).reseed() {
     s.init64(seed)
 }
 
+//go:linkname marshal internal/chacha8rand.Marshal
 // marshal marshals the state into a byte slice.
 // Marshal and Unmarshal are functions, not methods,
 // so that they will not be linked into the runtime
@@ -131,6 +132,7 @@ export function (&ErrUnmarshalChaCha8).error() -> string {
     return "invalid ChaCha8 encoding"
 }
 
+//go:linkname unmarshal internal/chacha8rand.Unmarshal
 // unmarshal unmarshals the state from a byte slice.
 export function unmarshal(mutable s: &State, data: [byte]) -> Error {
     if data.length() != 6 * 8 or data[..<8] as string != "chacha8:" {

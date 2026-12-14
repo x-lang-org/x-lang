@@ -24,10 +24,10 @@ import time
 import "golang.org/x/net/dns/dnsmessage"
 
 // Test address from 192.0.2.0/24 block, reserved by RFC 5737 for documentation.
-export let test_addr: [byte; 4] = [0xc0, 0x00, 0x02, 0x01]
+export let test_addr = ([byte; 4]) { 0xc0, 0x00, 0x02, 0x01 }
 
 // Test address from 2001:db8::/32 block, reserved by RFC 3849 for documentation.
-export let test_addr6: [byte; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+export let test_addr6 = ([byte; 16]) { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }
 
 function must_new_name(name: string) -> dnsmessage::Name {
     let (nn, err) = dnsmessage::new_name(name)
@@ -67,11 +67,11 @@ export function test_dns_transport_fallback(mutable t: &testing::T) {
         defer cancel()
         let (_, h, err) = r.exchange(ctx, tt.server, tt.question, time::SECOND, USE_UDP_OR_TCP, false)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if h.r_code != tt.rcode {
-            t.common.errorf("got %v from %v; want %v", h.r_code, tt.server, tt.rcode)
+            t.errorf("got %v from %v; want %v", h.r_code, tt.server, tt.rcode)
             continue
         }
     }
@@ -96,21 +96,21 @@ export function test_dns_transport_no_fallback_on_tcp(mutable t: &testing::T) {
         defer cancel()
         let (mutable p, h, mutable err) = r.exchange(ctx, tt.server, tt.question, time::SECOND, USE_UDP_OR_TCP, false)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if h.r_code != tt.rcode {
-            t.common.errorf("got %v from %v; want %v", h.r_code, tt.server, tt.rcode)
+            t.errorf("got %v from %v; want %v", h.r_code, tt.server, tt.rcode)
             continue
         }
         let mutable a: [dnsmessage::Resource] = nil
         (a, err) = p.all_answers()
         if err != nil {
-            t.common.errorf("unexpected error %v getting all answers from %v", err, tt.server)
+            t.errorf("unexpected error %v getting all answers from %v", err, tt.server)
             continue
         }
         if a.length() != 1 {
-            t.common.errorf("got %d answers from %v; want 1", a.length(), tt.server)
+            t.errorf("got %d answers from %v; want 1", a.length(), tt.server)
             continue
         }
     }
@@ -146,11 +146,11 @@ export function test_special_domain_name(mutable t: &testing::T) {
         defer cancel()
         let (_, h, err) = r.exchange(ctx, server, tt.question, 3 * time::SECOND, USE_UDP_OR_TCP, false)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if h.r_code != tt.rcode {
-            t.common.errorf("got %v from %v; want %v", h.r_code, server, tt.rcode)
+            t.errorf("got %v from %v; want %v", h.r_code, server, tt.rcode)
             continue
         }
     }
@@ -178,7 +178,7 @@ export function test_avoid_dns_name(mutable t: &testing::T) {
     for tt in tests {
         let got = avoid_dns(tt.name)
         if got != tt.avoid {
-            t.common.errorf("avoidDNS(%q) = %v; want %v", tt.name, got, tt.avoid)
+            t.errorf("avoidDNS(%q) = %v; want %v", tt.name, got, tt.avoid)
         }
     }
 }
@@ -187,11 +187,11 @@ export function test_name_list_avoid_dns(mutable t: &testing::T) {
     let mutable c = &DnsConfig { search: ["go.dev.", "onion."] }
     let mutable got = c.name_list("www")
     if not slices::equal(got, ["www.", "www.go.dev."]) {
-        t.common.fatalf("nameList(\"www\") = %v, want \"www.\", \"www.go.dev.\"", got)
+        t.fatalf("nameList(\"www\") = %v, want \"www.\", \"www.go.dev.\"", got)
     }
     got = c.name_list("www.onion")
     if not slices::equal(got, ["www.onion.go.dev."]) {
-        t.common.fatalf("nameList(\"www.onion\") = %v, want \"www.onion.go.dev.\"", got)
+        t.fatalf("nameList(\"www.onion\") = %v, want \"www.onion.go.dev.\"", got)
     }
 }
 
@@ -214,10 +214,10 @@ export function test_lookup_tor_onion(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake_dns_server_successful.dial_context }
     let (addrs, err) = r.lookup_ip_addr(context::background(), "foo.onion.")
     if err != nil {
-        t.common.fatalf("lookup = %v; want nil", err)
+        t.fatalf("lookup = %v; want nil", err)
     }
     if addrs.length() > 0 {
-        t.common.errorf("unexpected addresses: %v", addrs)
+        t.errorf("unexpected addresses: %v", addrs)
     }
 }
 
@@ -324,14 +324,14 @@ export function test_update_resolv_conf(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake_dns_server_successful.dial_context }
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     for (i, tt) in update_resolv_conf_tests {
         {
             let err = conf.write_and_update(tt.lines)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
         }
@@ -346,11 +346,11 @@ export function test_update_resolv_conf(mutable t: &testing::T) {
                         defer wg.done()
                         let (ips, err) = r.lookup_ip_addr(context::background(), name)
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                             return
                         }
                         if ips.length() == 0 {
-                            t.common.errorf("no records for %s", name)
+                            t.errorf("no records for %s", name)
                             return
                         }
                     }(tt.name) }
@@ -361,7 +361,7 @@ export function test_update_resolv_conf(mutable t: &testing::T) {
         }
         let servers = conf.servers()
         if not slices::equal(servers, tt.servers) {
-            t.common.errorf("#%d: got %v; want %v", i, servers, tt.servers)
+            t.errorf("#%d: got %v; want %v", i, servers, tt.servers)
             continue
         }
     }
@@ -483,14 +483,14 @@ export function test_go_lookup_ip_with_resolver_config(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     for tt in go_lookup_ip_with_resolver_config_tests {
         {
             let err = conf.write_and_update(tt.lines)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
         }
@@ -499,23 +499,23 @@ export function test_go_lookup_ip_with_resolver_config(mutable t: &testing::T) {
             {
                 let (err, ok) = try_as<&DNSError>(err)
                 if not ok or (tt.error != nil and (err.name != (assert_as<&DNSError>(tt.error)).name or err.server != (assert_as<&DNSError>(tt.error)).server or err.is_timeout != (assert_as<&DNSError>(tt.error)).is_timeout)) {
-                    t.common.errorf("got %v; want %v", err, tt.error)
+                    t.errorf("got %v; want %v", err, tt.error)
                 }
             }
             continue
         }
         if addrs.length() == 0 {
-            t.common.errorf("no records for %s", tt.name)
+            t.errorf("no records for %s", tt.name)
         }
         if not tt.a and not tt.aaaa and addrs.length() > 0 {
-            t.common.errorf("unexpected %v for %s", addrs, tt.name)
+            t.errorf("unexpected %v for %s", addrs, tt.name)
         }
         for addr in addrs {
             if not tt.a and addr.ip.to4() != nil {
-                t.common.errorf("got %v; must not be IPv4 address", addr)
+                t.errorf("got %v; must not be IPv4 address", addr)
             }
             if not tt.aaaa and addr.ip.to16() != nil and addr.ip.to4() == nil {
-                t.common.errorf("got %v; must not be IPv6 address", addr)
+                t.errorf("got %v; must not be IPv6 address", addr)
             }
         }
     }
@@ -531,13 +531,13 @@ export function test_go_lookup_ip_order_fallback_to_file(mutable t: &testing::T)
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     {
         let err = conf.write_and_update([])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer function(orig: string) {
@@ -548,24 +548,24 @@ export function test_go_lookup_ip_order_fallback_to_file(mutable t: &testing::T)
         let name = fmt::sprintf("order %v", order)
         let (_, _, mutable err) = r.go_lookup_ipcname_order(context::background(), "ip", "notarealhost", order, nil)
         if err == nil {
-            t.common.errorf("%s: expected error while looking up name not in hosts file", name)
+            t.errorf("%s: expected error while looking up name not in hosts file", name)
             continue
         }
         let mutable addrs: [IPAddr] = nil
         (addrs, _, err) = r.go_lookup_ipcname_order(context::background(), "ip", "thor", order, nil)
         if err != nil {
-            t.common.errorf("%s: expected to successfully lookup host entry", name)
+            t.errorf("%s: expected to successfully lookup host entry", name)
             continue
         }
         if addrs.length() != 1 {
-            t.common.errorf("%s: expected exactly one result, but got %v", name, addrs)
+            t.errorf("%s: expected exactly one result, but got %v", name, addrs)
             continue
         }
         {
             let got = addrs[0].string()
             let want = "127.1.1.1"
             if got != want {
-                t.common.errorf("%s: address doesn't match expectation. got %v, want %v", name, got, want)
+                t.errorf("%s: address doesn't match expectation. got %v, want %v", name, got, want)
             }
         }
     }
@@ -580,13 +580,13 @@ export function test_error_for_original_name_when_searching(mutable t: &testing:
     const FQDN = "doesnotexist.domain"
     let (mutable conf, mutable err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     {
         let err = conf.write_and_update(["search servfail"])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let fake = FakeDNSServer { rh: function(_: string, _: string, q: dnsmessage::Message, _: time::Time) -> (dnsmessage::Message, Error) {
@@ -606,13 +606,13 @@ export function test_error_for_original_name_when_searching(mutable t: &testing:
         let mutable r = Resolver { prefer_go: true, strict_errors: tt.strict_errors, dial: fake.dial_context }
         (_, err) = r.lookup_ip_addr(context::background(), FQDN)
         if err == nil {
-            t.common.fatal("expected an error")
+            t.fatal("expected an error")
         }
         let want = tt.want_err
         {
             let (err, ok) = try_as<&DNSError>(err)
             if not ok or err.name != want.name or err.err != want.err or err.is_temporary != want.is_temporary {
-                t.common.errorf("got %v; want %v", err, want)
+                t.errorf("got %v; want %v", err, want)
             }
         }
     }
@@ -623,17 +623,17 @@ export function test_ignore_lame_referrals(mutable t: &testing::T) {
     defer dns_wait_group.wait()
     let (mutable conf, mutable err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     {
         let err = conf.write_and_update(["nameserver 192.0.2.1", "nameserver 192.0.2.2"])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let fake = FakeDNSServer { rh: function(_: string, s: string, q: dnsmessage::Message, _: time::Time) -> (dnsmessage::Message, Error) {
-        t.common.log(s, q)
+        t.log(s, q)
         let mutable r = dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true }, questions: q.questions }
         if s == "192.0.2.2:53" {
             r.header.recursion_available = true
@@ -658,28 +658,28 @@ export function test_ignore_lame_referrals(mutable t: &testing::T) {
     let mutable addrs: [IP] = nil
     (addrs, err) = r.lookup_ip(context::background(), "ip4", "www.golang.org")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = addrs.length()
         if got != 1 {
-            t.common.fatalf("got %d addresses, want 1", got)
+            t.fatalf("got %d addresses, want 1", got)
         }
     }
     {
         let got = addrs[0].string()
         let want = "192.0.2.1"
         if got != want {
-            t.common.fatalf("got address %v, want %v", got, want)
+            t.fatalf("got address %v, want %v", got, want)
         }
     }
     (_, err) = r.lookup_ip(context::background(), "ip4", "empty.com")
     let (de, ok) = try_as<&DNSError>(err)
     if not ok {
-        t.common.fatalf("err = %#v; wanted a *net.DNSError", err)
+        t.fatalf("err = %#v; wanted a *net.DNSError", err)
     }
     if de.err != err_no_such_host.error() {
-        t.common.fatalf("Err = %#v; wanted %q", de.err, err_no_such_host.error())
+        t.fatalf("Err = %#v; wanted %q", de.err, err_no_such_host.error())
     }
 }
 
@@ -713,14 +713,14 @@ export function benchmark_go_lookup_ip_with_broken_name_server(mutable b: &testi
     test_hook_uninstaller.do(uninstall_test_hooks)
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer conf.teardown()
     let lines = ["nameserver 203.0.113.254", "nameserver 8.8.8.8"]
     {
         let err = conf.write_and_update(lines)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
     let ctx = context::background()
@@ -824,7 +824,7 @@ export function (mutable f: &FakeDNSConn).set_deadline(t: time::Time) -> Error {
 
 struct FakeDNSPacketConn {
     export packet_conn: PacketConn,
-    fake_dns_conn: FakeDNSConn,
+    export fake_dns_conn: FakeDNSConn,
 }
 
 export function (self_recv: FakeDNSPacketConn).local_addr() -> Addr {
@@ -874,12 +874,12 @@ export function test_ignore_dns_forgeries(mutable t: &testing::T) {
         let mutable b = ([byte])::with_length(MAX_DNS_PACKET_SIZE)
         let (n, mutable err) = s.read(b)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         let mutable msg = dnsmessage::Message {}
         if msg.unpack(b[..<n]) != nil {
-            t.common.error("invalid DNS query:", err)
+            t.error("invalid DNS query:", err)
             return
         }
         s.write("garbage DNS response packet" as [byte])
@@ -888,7 +888,7 @@ export function test_ignore_dns_forgeries(mutable t: &testing::T) {
         {
             (b, err) = msg.pack()
             if err != nil {
-                t.common.error("failed to pack DNS response:", err)
+                t.error("failed to pack DNS response:", err)
                 return
             }
         }
@@ -902,7 +902,7 @@ export function test_ignore_dns_forgeries(mutable t: &testing::T) {
         }, body: &dnsmessage::AResource { a: test_addr } }]
         (b, err) = msg.pack()
         if err != nil {
-            t.common.error("failed to pack DNS response:", err)
+            t.error("failed to pack DNS response:", err)
             return
         }
         s.write(b)
@@ -910,23 +910,23 @@ export function test_ignore_dns_forgeries(mutable t: &testing::T) {
     let mutable msg = dnsmessage::Message { header: dnsmessage::Header { id: 42 }, questions: [dnsmessage::Question { name: must_new_name("www.example.com."), type: dnsmessage::TYPE_A, class: dnsmessage::CLASS_INET }] }
     let (b, mutable err) = msg.pack()
     if err != nil {
-        t.common.fatal("Pack failed:", err)
+        t.fatal("Pack failed:", err)
     }
     let mutable p = dnsmessage::Parser {}
     (p, _, err) = dns_packet_round_trip(c, 42, msg.questions[0], b)
     if err != nil {
-        t.common.fatalf("dnsPacketRoundTrip failed: %v", err)
+        t.fatalf("dnsPacketRoundTrip failed: %v", err)
     }
     p.skip_all_questions()
     let mutable as: [dnsmessage::Resource] = nil
     (as, err) = p.all_answers()
     if err != nil {
-        t.common.fatal("AllAnswers failed:", err)
+        t.fatal("AllAnswers failed:", err)
     }
     {
         let got = (assert_as<&dnsmessage::AResource>(as[0].body)).a
         if got != test_addr {
-            t.common.errorf("got address %v, want %v", got, test_addr)
+            t.errorf("got address %v, want %v", got, test_addr)
         }
     }
 }
@@ -936,21 +936,21 @@ export function test_retry_timeout(mutable t: &testing::T) {
     defer dns_wait_group.wait()
     let (mutable conf, mutable err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     let test_conf = ["nameserver 192.0.2.1", "nameserver 192.0.2.2"]
     {
         let err = conf.write_and_update(test_conf)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable deadline0 = time::Time {}
     let fake = FakeDNSServer { rh: function(_: string, s: string, q: dnsmessage::Message, deadline: time::Time) -> (dnsmessage::Message, Error) {
-        t.common.log(s, q, deadline)
+        t.log(s, q, deadline)
         if deadline.is_zero() {
-            t.common.error("zero deadline")
+            t.error("zero deadline")
         }
         if s == "192.0.2.1:53" {
             deadline0 = deadline
@@ -958,17 +958,17 @@ export function test_retry_timeout(mutable t: &testing::T) {
             return (dnsmessage::Message {}, os::err_deadline_exceeded)
         }
         if deadline.equal(deadline0) {
-            t.common.error("deadline didn't change")
+            t.error("deadline didn't change")
         }
         return (mock_txt_response(q), nil)
     } }
     let mutable r = &Resolver { prefer_go: true, dial: fake.dial_context }
     (_, err) = r.lookup_txt(context::background(), "www.golang.org")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if deadline0.is_zero() {
-        t.common.error("deadline0 still zero", deadline0)
+        t.error("deadline0 still zero", deadline0)
     }
 }
 
@@ -981,7 +981,7 @@ function test_rotate_inner(mutable t: &testing::T, rotate: boolean, nameservers:
     defer dns_wait_group.wait()
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     let mutable conf_lines: [string] = nil
@@ -994,7 +994,7 @@ function test_rotate_inner(mutable t: &testing::T, rotate: boolean, nameservers:
     {
         let err = conf.write_and_update(conf_lines)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable used_servers: [string] = nil
@@ -1009,14 +1009,14 @@ function test_rotate_inner(mutable t: &testing::T, rotate: boolean, nameservers:
             {
                 let (_, err) = r.lookup_txt(context::background(), "www.golang.org")
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             i += 1
         }
     }
     if not slices::equal(used_servers, want_servers) {
-        t.common.errorf("rotate=%t got used servers:\n%v\nwant:\n%v", rotate, used_servers, want_servers)
+        t.errorf("rotate=%t got used servers:\n%v\nwant:\n%v", rotate, used_servers, want_servers)
     }
 }
 
@@ -1031,14 +1031,14 @@ export function test_strict_errors_lookup_ip(mutable t: &testing::T) {
     defer dns_wait_group.wait()
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     let conf_data = ["nameserver 192.0.2.53", "search x.golang.org y.golang.org"]
     {
         let err = conf.write_and_update(conf_data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const NAME = "test-issue19592"
@@ -1126,7 +1126,7 @@ export function test_strict_errors_lookup_ip(mutable t: &testing::T) {
     }]
     for (i, tt) in cases {
         let fake = FakeDNSServer { rh: function(_: string, s: string, q: dnsmessage::Message, deadline: time::Time) -> (dnsmessage::Message, Error) {
-            t.common.log(s, q)
+            t.log(s, q)
             when tt.resolve_which(q.questions[0]) is {
                 RESOLVE_OK => {
                 }
@@ -1140,7 +1140,7 @@ export function test_strict_errors_lookup_ip(mutable t: &testing::T) {
                     return (dnsmessage::Message {}, os::err_deadline_exceeded)
                 }
                 _ => {
-                    t.common.fatal("Impossible resolveWhich")
+                    t.fatal("Impossible resolveWhich")
                 }
             }
             when q.questions[0].name.string() is {
@@ -1187,7 +1187,7 @@ export function test_strict_errors_lookup_ip(mutable t: &testing::T) {
                 want_err = tt.want_lax_err
             }
             if not reflect::deep_equal(err, want_err) {
-                t.common.errorf("#%d (%s) strict=%v: got err %#v; want %#v", i, tt.desc, strict, err, want_err)
+                t.errorf("#%d (%s) strict=%v: got err %#v; want %#v", i, tt.desc, strict, err, want_err)
             }
             let mutable got_i_ps = ({string: struct {}})::new()
             for ip in ips {
@@ -1200,7 +1200,7 @@ export function test_strict_errors_lookup_ip(mutable t: &testing::T) {
                 }
             }
             if not maps::equal(got_i_ps, want_i_ps) {
-                t.common.errorf("#%d (%s) strict=%v: got ips %v; want %v", i, tt.desc, strict, got_i_ps, want_i_ps)
+                t.errorf("#%d (%s) strict=%v: got ips %v; want %v", i, tt.desc, strict, got_i_ps, want_i_ps)
             }
         }
     }
@@ -1212,14 +1212,14 @@ export function test_strict_errors_lookup_txt(mutable t: &testing::T) {
     defer dns_wait_group.wait()
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     let conf_data = ["nameserver 192.0.2.53", "search x.golang.org y.golang.org"]
     {
         let err = conf.write_and_update(conf_data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const NAME = "test"
@@ -1228,7 +1228,7 @@ export function test_strict_errors_lookup_txt(mutable t: &testing::T) {
     const SEARCH_Y = "test.y.golang.org."
     const TXT = "Hello World"
     let fake = FakeDNSServer { rh: function(_: string, s: string, q: dnsmessage::Message, deadline: time::Time) -> (dnsmessage::Message, Error) {
-        t.common.log(s, q)
+        t.log(s, q)
         when q.questions[0].name.string() is {
             SEARCH_X => {
                 return (dnsmessage::Message {}, os::err_deadline_exceeded)
@@ -1252,7 +1252,7 @@ export function test_strict_errors_lookup_txt(mutable t: &testing::T) {
             want_r_rs = 1
         }
         if not reflect::deep_equal(err, want_err) {
-            t.common.errorf("strict=%v: got err %#v; want %#v", strict, err, want_err)
+            t.errorf("strict=%v: got err %#v; want %#v", strict, err, want_err)
         }
         let mutable a: [dnsmessage::Resource] = nil
         (a, err) = p.all_answers()
@@ -1260,7 +1260,7 @@ export function test_strict_errors_lookup_txt(mutable t: &testing::T) {
             a = nil
         }
         if a.length() != want_r_rs {
-            t.common.errorf("strict=%v: got %v; want %v", strict, a.length(), want_r_rs)
+            t.errorf("strict=%v: got %v; want %v", strict, a.length(), want_r_rs)
         }
     }
 }
@@ -1278,7 +1278,7 @@ export function test_dns_goroutine_race(mutable t: &testing::T) {
     defer cancel()
     let (_, err) = r.lookup_ip_addr(ctx, "where.are.they.now")
     if err == nil {
-        t.common.fatal("fake DNS lookup unexpectedly succeeded")
+        t.fatal("fake DNS lookup unexpectedly succeeded")
     }
 }
 
@@ -1298,22 +1298,22 @@ export function test_issue8434(mutable t: &testing::T) {
         return (dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true, r_code: dnsmessage::R_CODE_SERVER_FAILURE }, questions: q.questions }, nil)
     } }, "golang.org.", dnsmessage::TYPE_ALL)
     if err == nil {
-        t.common.fatal("expected an error")
+        t.fatal("expected an error")
     }
     {
         let (ne, ok) = try_as<ErrorValue>(err)
         if not ok {
-            t.common.fatalf("err = %#v; wanted something supporting net.Error", err)
+            t.fatalf("err = %#v; wanted something supporting net.Error", err)
         } else if not ne.temporary() {
-            t.common.fatalf("Temporary = false for err = %#v; want Temporary == true", err)
+            t.fatalf("Temporary = false for err = %#v; want Temporary == true", err)
         }
     }
     {
         let (de, ok) = try_as<&DNSError>(err)
         if not ok {
-            t.common.fatalf("err = %#v; wanted a *net.DNSError", err)
+            t.fatalf("err = %#v; wanted a *net.DNSError", err)
         } else if not de.is_temporary {
-            t.common.fatalf("IsTemporary = false for err = %#v; want IsTemporary == true", err)
+            t.fatalf("IsTemporary = false for err = %#v; want IsTemporary == true", err)
         }
     }
 }
@@ -1323,20 +1323,20 @@ export function test_issue_no_such_host_exists(mutable t: &testing::T) {
         return (dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true, r_code: dnsmessage::R_CODE_NAME_ERROR }, questions: q.questions }, nil)
     } }, "golang.org.", dnsmessage::TYPE_ALL)
     if err == nil {
-        t.common.fatal("expected an error")
+        t.fatal("expected an error")
     }
     {
         let (_, ok) = try_as<ErrorValue>(err)
         if not ok {
-            t.common.fatalf("err = %#v; wanted something supporting net.Error", err)
+            t.fatalf("err = %#v; wanted something supporting net.Error", err)
         }
     }
     {
         let (de, ok) = try_as<&DNSError>(err)
         if not ok {
-            t.common.fatalf("err = %#v; wanted a *net.DNSError", err)
+            t.fatalf("err = %#v; wanted a *net.DNSError", err)
         } else if not de.is_not_found {
-            t.common.fatalf("IsNotFound = false for err = %#v; want IsNotFound == true", err)
+            t.fatalf("IsNotFound = false for err = %#v; want IsNotFound == true", err)
         }
     }
 }
@@ -1372,20 +1372,20 @@ export function test_no_such_host(mutable t: &testing::T) {
                 return test.f(n, s, q, d)
             } }, ".", dnsmessage::TYPE_ALL)
             if lookups != 1 {
-                t.common.errorf("got %d lookups, wanted 1", lookups)
+                t.errorf("got %d lookups, wanted 1", lookups)
             }
             if err == nil {
-                t.common.fatal("expected an error")
+                t.fatal("expected an error")
             }
             let (de, ok) = try_as<&DNSError>(err)
             if not ok {
-                t.common.fatalf("err = %#v; wanted a *net.DNSError", err)
+                t.fatalf("err = %#v; wanted a *net.DNSError", err)
             }
             if de.err != err_no_such_host.error() {
-                t.common.fatalf("Err = %#v; wanted %q", de.err, err_no_such_host.error())
+                t.fatalf("Err = %#v; wanted %q", de.err, err_no_such_host.error())
             }
             if not de.is_not_found {
-                t.common.fatalf("IsNotFound = %v wanted true", de.is_not_found)
+                t.fatalf("IsNotFound = %v wanted true", de.is_not_found)
             }
         })
     }
@@ -1402,7 +1402,7 @@ export function test_dns_dial_tcp(mutable t: &testing::T) {
     let ctx = context::background()
     let (_, _, err) = r.exchange(ctx, "0.0.0.0", must_question("com.", dnsmessage::TYPE_ALL, dnsmessage::CLASS_INET), time::SECOND, USE_UDP_OR_TCP, false)
     if err != nil {
-        t.common.fatal("exchange failed:", err)
+        t.fatal("exchange failed:", err)
     }
 }
 
@@ -1415,24 +1415,24 @@ export function test_txt_record_two_strings(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (txt, err) = r.lookup_txt_inner(context::background(), "golang.org")
     if err != nil {
-        t.common.fatal("LookupTXT failed:", err)
+        t.fatal("LookupTXT failed:", err)
     }
     {
         let want = 2
         if txt.length() != want {
-            t.common.fatalf("len(txt), got %d, want %d", txt.length(), want)
+            t.fatalf("len(txt), got %d, want %d", txt.length(), want)
         }
     }
     {
         let want = "string1 string2"
         if txt[0] != want {
-            t.common.errorf("txt[0], got %q, want %q", txt[0], want)
+            t.errorf("txt[0], got %q, want %q", txt[0], want)
         }
     }
     {
         let want = "onestring"
         if txt[1] != want {
-            t.common.errorf("txt[1], got %q, want %q", txt[1], want)
+            t.errorf("txt[1], got %q, want %q", txt[1], want)
         }
     }
 }
@@ -1453,7 +1453,7 @@ export function test_single_request_lookup(mutable t: &testing::T) {
                         time::sleep(10 * time::MILLISECOND)
                     }
                     if not atomic::compare_and_swap_int32(&firstcalled, 0, ipv4) {
-                        t.common.errorf("the A query was received after the AAAA query !")
+                        t.errorf("the A query was received after the AAAA query !")
                     }
                     r.answers = r.answers.appending(dnsmessage::Resource { header: dnsmessage::ResourceHeader {
                         name: q.questions[0].name,
@@ -1478,20 +1478,20 @@ export function test_single_request_lookup(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     {
         let err = conf.write_and_update(["options single-request"])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for name in ["hostname.example.net", "slowipv4.example.net"] {
         firstcalled = 0
         let (_, err) = r.lookup_ip_addr(context::background(), name)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -1501,7 +1501,7 @@ export function test_dns_use_tcp(mutable t: &testing::T) {
     let fake = FakeDNSServer { rh: function(n: string, _: string, q: dnsmessage::Message, _: time::Time) -> (dnsmessage::Message, Error) {
         let r = dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true, r_code: dnsmessage::R_CODE_SUCCESS }, questions: q.questions }
         if n == "udp" {
-            t.common.fatal("udp protocol was used instead of tcp")
+            t.fatal("udp protocol was used instead of tcp")
         }
         return (r, nil)
     } }
@@ -1510,7 +1510,7 @@ export function test_dns_use_tcp(mutable t: &testing::T) {
     defer cancel()
     let (_, _, err) = r.exchange(ctx, "0.0.0.0", must_question("com.", dnsmessage::TYPE_ALL, dnsmessage::CLASS_INET), time::SECOND, USE_TCP_ONLY, false)
     if err != nil {
-        t.common.fatal("exchange failed:", err)
+        t.fatal("exchange failed:", err)
     }
 }
 
@@ -1523,7 +1523,7 @@ export function test_dns_use_tcp_truncated(mutable t: &testing::T) {
             length: 4,
         }, body: &dnsmessage::AResource { a: test_addr } }] }
         if n == "udp" {
-            t.common.fatal("udp protocol was used instead of tcp")
+            t.fatal("udp protocol was used instead of tcp")
         }
         return (r, nil)
     } }
@@ -1532,15 +1532,15 @@ export function test_dns_use_tcp_truncated(mutable t: &testing::T) {
     defer cancel()
     let (mutable p, _, mutable err) = r.exchange(ctx, "0.0.0.0", must_question("com.", dnsmessage::TYPE_ALL, dnsmessage::CLASS_INET), time::SECOND, USE_TCP_ONLY, false)
     if err != nil {
-        t.common.fatal("exchange failed:", err)
+        t.fatal("exchange failed:", err)
     }
     let mutable a: [dnsmessage::Resource] = nil
     (a, err) = p.all_answers()
     if err != nil {
-        t.common.fatalf("unexpected error %v getting all answers", err)
+        t.fatalf("unexpected error %v getting all answers", err)
     }
     if a.length() != 1 {
-        t.common.fatalf("got %d answers; want 1", a.length())
+        t.fatalf("got %d answers; want 1", a.length())
     }
 }
 
@@ -1553,12 +1553,12 @@ export function test_pt_rand_non_ptr(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (names, err) = r.lookup_addr_inner(context::background(), "192.0.2.123")
     if err != nil {
-        t.common.fatalf("LookupAddr: %v", err)
+        t.fatalf("LookupAddr: %v", err)
     }
     {
         let want = ["golang.org."]
         if not slices::equal(names, want) {
-            t.common.errorf("names = %q; want %q", names, want)
+            t.errorf("names = %q; want %q", names, want)
         }
     }
 }
@@ -1661,42 +1661,42 @@ export function test_cve202133195(mutable t: &testing::T) {
         let mutable expected_err = &DNSError { err: err_malformed_dns_records_detail, name: "golang.org" }
         let (_, mutable err) = r.lookup_cname(context::background(), "golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         (_, err) = lookup_cname("golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
     } }, struct { name: string, f: (&testing::T) -> unit } { name: "SRV (bad record)", f: function(mutable t: &testing::T) {
-        let expected: [&SRV] = [&SRV { "good.golang.org." }]
+        let expected: [&SRV] = [&SRV { target: "good.golang.org." }]
         let mutable expected_err = &DNSError { err: err_malformed_dns_records_detail, name: "golang.org" }
         let (_, mutable records, mutable err) = r.lookup_srv(context::background(), "target", "tcp", "golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         if not reflect::deep_equal(records, expected) {
-            t.common.error("Unexpected record set")
+            t.error("Unexpected record set")
         }
         (_, records, err) = lookup_srv("target", "tcp", "golang.org")
         if err.error() != expected_err.error() {
-            t.common.errorf("unexpected error: %s", err)
+            t.errorf("unexpected error: %s", err)
         }
         if not reflect::deep_equal(records, expected) {
-            t.common.error("Unexpected record set")
+            t.error("Unexpected record set")
         }
     } }, struct { name: string, f: (&testing::T) -> unit } { name: "SRV (bad header)", f: function(mutable t: &testing::T) {
         let (_, _, mutable err) = r.lookup_srv(context::background(), "hdr", "tcp", "golang.org.")
         {
             let expected = "lookup golang.org.: SRV header name is invalid"
             if err == nil or err.error() != expected {
-                t.common.errorf("Resolver.LookupSRV returned unexpected error, got %q, want %q", err, expected)
+                t.errorf("Resolver.LookupSRV returned unexpected error, got %q, want %q", err, expected)
             }
         }
         (_, _, err) = lookup_srv("hdr", "tcp", "golang.org.")
         {
             let expected = "lookup golang.org.: SRV header name is invalid"
             if err == nil or err.error() != expected {
-                t.common.errorf("LookupSRV returned unexpected error, got %q, want %q", err, expected)
+                t.errorf("LookupSRV returned unexpected error, got %q, want %q", err, expected)
             }
         }
     } }, struct { name: string, f: (&testing::T) -> unit } { name: "MX", f: function(mutable t: &testing::T) {
@@ -1704,7 +1704,7 @@ export function test_cve202133195(mutable t: &testing::T) {
         let mutable expected_err = &DNSError { err: err_malformed_dns_records_detail, name: "golang.org" }
         let (mutable records, mutable err) = r.lookup_mx(context::background(), "golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         let hosts = function(records: [&MX]) -> [string] {
             let mutable got: [string] = nil
@@ -1716,49 +1716,49 @@ export function test_cve202133195(mutable t: &testing::T) {
         }
         let mutable got = hosts(records)
         if not slices::equal(got, expected) {
-            t.common.errorf("Unexpected record set: got %v, want %v", got, expected)
+            t.errorf("Unexpected record set: got %v, want %v", got, expected)
         }
         (records, err) = lookup_mx("golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         got = hosts(records)
         if not slices::equal(got, expected) {
-            t.common.errorf("Unexpected record set: got %v, want %v", got, expected)
+            t.errorf("Unexpected record set: got %v, want %v", got, expected)
         }
     } }, struct { name: string, f: (&testing::T) -> unit } { name: "NS", f: function(mutable t: &testing::T) {
-        let expected: [&NS] = [&NS { "good.golang.org." }]
+        let expected: [&NS] = [&NS { host: "good.golang.org." }]
         let mutable expected_err = &DNSError { err: err_malformed_dns_records_detail, name: "golang.org" }
         let (mutable records, mutable err) = r.lookup_ns(context::background(), "golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         if not reflect::deep_equal(records, expected) {
-            t.common.error("Unexpected record set")
+            t.error("Unexpected record set")
         }
         (records, err) = lookup_ns("golang.org")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         if not reflect::deep_equal(records, expected) {
-            t.common.error("Unexpected record set")
+            t.error("Unexpected record set")
         }
     } }, struct { name: string, f: (&testing::T) -> unit } { name: "Addr", f: function(mutable t: &testing::T) {
         let expected = ["good.golang.org."]
         let mutable expected_err = &DNSError { err: err_malformed_dns_records_detail, name: "192.0.2.42" }
         let (mutable records, mutable err) = r.lookup_addr(context::background(), "192.0.2.42")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         if not slices::equal(records, expected) {
-            t.common.error("Unexpected record set")
+            t.error("Unexpected record set")
         }
         (records, err) = lookup_addr("192.0.2.42")
         if err.error() != expected_err.error() {
-            t.common.fatalf("unexpected error: %s", err)
+            t.fatalf("unexpected error: %s", err)
         }
         if not slices::equal(records, expected) {
-            t.common.error("Unexpected record set")
+            t.error("Unexpected record set")
         }
     } }]
     for tc in tests {
@@ -1774,16 +1774,16 @@ export function test_null_mx(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (rrset, err) = r.lookup_mx(context::background(), "golang.org")
     if err != nil {
-        t.common.fatalf("LookupMX: %v", err)
+        t.fatalf("LookupMX: %v", err)
     }
     {
         let want: [&MX] = [&MX { host: "." }]
         if not reflect::deep_equal(rrset, want) {
-            let mutable records = []
+            let mutable records: [string] = []
             for rr in rrset {
                 records = records.appending(fmt::sprintf("%v", rr))
             }
-            t.common.errorf("records = [%v]; want [%v]", strings::join(records, " "), want[0])
+            t.errorf("records = [%v]; want [%v]", strings::join(records, " "), want[0])
         }
     }
 }
@@ -1796,16 +1796,16 @@ export function test_root_ns(mutable t: &testing::T) {
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
     let (rrset, err) = r.lookup_ns(context::background(), ".")
     if err != nil {
-        t.common.fatalf("LookupNS: %v", err)
+        t.fatalf("LookupNS: %v", err)
     }
     {
         let want: [&NS] = [&NS { host: "i.root-servers.net." }]
         if not reflect::deep_equal(rrset, want) {
-            let mutable records = []
+            let mutable records: [string] = []
             for rr in rrset {
                 records = records.appending(fmt::sprintf("%v", rr))
             }
-            t.common.errorf("records = [%v]; want [%v]", strings::join(records, " "), want[0])
+            t.errorf("records = [%v]; want [%v]", strings::join(records, " "), want[0])
         }
     }
 }
@@ -1849,7 +1849,7 @@ function test_go_lookup_ipcname_order_hosts_aliases(mutable t: &testing::T, mode
     let fake = FakeDNSServer { rh: function(_: string, _: string, q: dnsmessage::Message, _: time::Time) -> (dnsmessage::Message, Error) {
         let answers: [dnsmessage::Resource] = nil
         if mode != HOST_LOOKUP_DNS_FILES {
-            t.common.fatal("received unexpected DNS query")
+            t.fatal("received unexpected DNS query")
         }
         return (dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true }, questions: [q.questions[0]], answers: answers }, nil)
     } }
@@ -1858,10 +1858,10 @@ function test_go_lookup_ipcname_order_hosts_aliases(mutable t: &testing::T, mode
     for in in ins {
         let (_, res, err) = r.go_lookup_ipcname_order(context::background(), "ip", in, mode, nil)
         if err != nil {
-            t.common.errorf("expected err == nil, but got error: %v", err)
+            t.errorf("expected err == nil, but got error: %v", err)
         }
         if res.string() != lookup_res {
-            t.common.errorf("goLookupIPCNAMEOrder(%v): got %v, want %v", in, res, lookup_res)
+            t.errorf("goLookupIPCNAMEOrder(%v): got %v, want %v", in, res, lookup_res)
         }
     }
 }
@@ -1882,23 +1882,23 @@ function test_dns_packet_size_inner(mutable t: &testing::T, disable: boolean) {
     let fake = FakeDNSServer { rh: function(_: string, _: string, q: dnsmessage::Message, _: time::Time) -> (dnsmessage::Message, Error) {
         if disable {
             if q.additionals.length() > 0 {
-                t.common.error("unexpected additional record")
+                t.error("unexpected additional record")
             }
         } else {
             if q.additionals.length() == 0 {
-                t.common.error("missing EDNS record")
+                t.error("missing EDNS record")
             } else {
                 {
                     let (opt, ok) = try_as<&dnsmessage::OPTResource>(q.additionals[0].body)
                     if not ok {
-                        t.common.errorf("additional record type %T, expected OPTResource", q.additionals[0])
+                        t.errorf("additional record type %T, expected OPTResource", q.additionals[0])
                     } else if opt.options.length() != 0 {
-                        t.common.errorf("found %d Options, expected none", opt.options.length())
+                        t.errorf("found %d Options, expected none", opt.options.length())
                     } else {
                         let got = q.additionals[0].header.class as integer
-                        t.common.logf("EDNS packet size == %d", got)
+                        t.logf("EDNS packet size == %d", got)
                         if got != MAX_DNS_PACKET_SIZE {
-                            t.common.errorf("EDNS packet size == %d, want %d", got, MAX_DNS_PACKET_SIZE)
+                            t.errorf("EDNS packet size == %d, want %d", got, MAX_DNS_PACKET_SIZE)
                         }
                     }
                 }
@@ -1922,7 +1922,7 @@ function test_dns_packet_size_inner(mutable t: &testing::T, disable: boolean) {
     {
         let (_, err) = r.lookup_ip_addr(context::background(), "go.dev")
         if err != nil {
-            t.common.errorf("lookup failed: %v", err)
+            t.errorf("lookup failed: %v", err)
         }
     }
 }
@@ -2019,18 +2019,18 @@ export function test_long_dns_names(mutable t: &testing::T) {
             let err = query(test_name, v.req)
             if v.fail {
                 if err == nil {
-                    t.common.errorf("%v: Lookup%v: unexpected success", i, test_name)
+                    t.errorf("%v: Lookup%v: unexpected success", i, test_name)
                     break
                 }
                 let expected_err = DNSError { err: err_no_such_host.error(), name: v.req, is_not_found: true }
                 let (dns_err, _) = errors::as_type<&DNSError>(err)
                 if dns_err == nil or *dns_err != expected_err {
-                    t.common.errorf("%v: Lookup%v: unexpected error: %v", i, test_name, err)
+                    t.errorf("%v: Lookup%v: unexpected error: %v", i, test_name, err)
                 }
                 break
             }
             if err != nil {
-                t.common.errorf("%v: Lookup%v: unexpected error: %v", i, test_name, err)
+                t.errorf("%v: Lookup%v: unexpected error: %v", i, test_name, err)
             }
         }
     }
@@ -2039,10 +2039,10 @@ export function test_long_dns_names(mutable t: &testing::T) {
 export function test_dns_trust_ad(mutable t: &testing::T) {
     let fake = FakeDNSServer { rh: function(_: string, _: string, q: dnsmessage::Message, _: time::Time) -> (dnsmessage::Message, Error) {
         if q.questions[0].name.string() == "notrustad.go.dev." and q.header.authentic_data {
-            t.common.error("unexpected AD bit")
+            t.error("unexpected AD bit")
         }
         if q.questions[0].name.string() == "trustad.go.dev." and not q.header.authentic_data {
-            t.common.error("expected AD bit")
+            t.error("expected AD bit")
         }
         let mutable r = dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true, r_code: dnsmessage::R_CODE_SUCCESS }, questions: q.questions }
         if q.questions[0].type == dnsmessage::TYPE_A {
@@ -2058,27 +2058,27 @@ export function test_dns_trust_ad(mutable t: &testing::T) {
     let mutable r = &Resolver { prefer_go: true, dial: fake.dial_context }
     let (mutable conf, mutable err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     err = conf.write_and_update(["nameserver 127.0.0.1"])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = r.lookup_ip_addr(context::background(), "notrustad.go.dev")
         if err != nil {
-            t.common.errorf("lookup failed: %v", err)
+            t.errorf("lookup failed: %v", err)
         }
     }
     err = conf.write_and_update(["nameserver 127.0.0.1", "options trust-ad"])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = r.lookup_ip_addr(context::background(), "trustad.go.dev")
         if err != nil {
-            t.common.errorf("lookup failed: %v", err)
+            t.errorf("lookup failed: %v", err)
         }
     }
 }
@@ -2092,27 +2092,27 @@ export function test_dns_config_no_reload(mutable t: &testing::T) {
     } }
     let (mutable conf, mutable err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     err = conf.write_and_update_with_last_checked_time(["nameserver 192.0.2.1", "options no-reload"], time::now().add(-time::HOUR))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         (_, err) = r.lookup_host(context::background(), "go.dev")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     err = conf.write(["nameserver 192.0.2.200"])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         (_, err) = r.lookup_host(context::background(), "go.dev")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -2127,7 +2127,7 @@ export function test_lookup_order_files_no_such_host(mutable t: &testing::T) {
     }
     let (mutable conf, mutable err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     let mutable resolv_conf = DnsConfig { servers: default_ns }
@@ -2135,20 +2135,20 @@ export function test_lookup_order_files_no_such_host(mutable t: &testing::T) {
         resolv_conf.err = os::err_not_exist
     }
     if not conf.force_update_conf(&resolv_conf, time::now().add(time::HOUR)) {
-        t.common.fatal("failed to update resolv config")
+        t.fatal("failed to update resolv config")
     }
-    let tmp_file = filepath::join(t.common.temp_dir(), "hosts")
+    let tmp_file = filepath::join(t.temp_dir(), "hosts")
     {
         let err = os::write_file(tmp_file, [], 0o660)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     hosts_file_path = tmp_file
     const TEST_NAME = "test.invalid"
     let (order, _) = system_conf().host_lookup_order(default_resolver, TEST_NAME)
     if order != HOST_LOOKUP_FILES {
-        t.common.skipf("hostLookupOrder did not return hostLookupFiles")
+        t.skipf("hostLookupOrder did not return hostLookupFiles")
     }
     let lookup_tests: [struct { name: string, lookup: (string) -> Error }] = [struct { name: string, lookup: (string) -> Error } { name: "Host", lookup: function(name: string) -> Error {
         (_, err) = default_resolver.lookup_host(context::background(), name)
@@ -2166,13 +2166,13 @@ export function test_lookup_order_files_no_such_host(mutable t: &testing::T) {
     for v in lookup_tests {
         let err = v.lookup(TEST_NAME)
         if err == nil {
-            t.common.errorf("Lookup%v: unexpected success", v.name)
+            t.errorf("Lookup%v: unexpected success", v.name)
             continue
         }
         let expected_err = DNSError { err: err_no_such_host.error(), name: TEST_NAME, is_not_found: true }
         let (dns_err, _) = errors::as_type<&DNSError>(err)
         if dns_err == nil or *dns_err != expected_err {
-            t.common.errorf("Lookup%v: unexpected error: %v", v.name, err)
+            t.errorf("Lookup%v: unexpected error: %v", v.name, err)
         }
     }
 }
@@ -2189,7 +2189,7 @@ export function test_extended_r_code(mutable t: &testing::T) {
     {
         let (dns_err, ok) = errors::as_type<&DNSError>(err)
         if not ok or dns_err.err != err_server_misbehaving.error() {
-            t.common.fatalf("r.tryOneName(): unexpected error: %v", err)
+            t.fatalf("r.tryOneName(): unexpected error: %v", err)
         }
     }
 }
@@ -2199,25 +2199,25 @@ export function test_extended_r_code(mutable t: &testing::T) {
 export function test_empty_resolv_conf_replaced_with_conf_haing_nameservers(mutable t: &testing::T) {
     let (mutable conf, err) = new_resolv_conf_test()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conf.teardown()
     {
         let err = conf.write_and_update_with_last_checked_time(["# empty resolv.conf file"], time::now())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not get_system_dns_config_named(conf.path).is_default_ns() {
-        t.common.fatal("resolv.conf was not re-loaded")
+        t.fatal("resolv.conf was not re-loaded")
     }
     {
         let err = conf.write_and_update_with_last_checked_time(["nameserver 192.0.2.1"], time::now())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if get_system_dns_config_named(conf.path).is_default_ns() {
-        t.common.fatal("resolv.conf was not re-loaded")
+        t.fatal("resolv.conf was not re-loaded")
     }
 }

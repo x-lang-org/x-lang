@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/riscv/anames.go
 module riscv
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "ADDI", "SLTI", "SLTIU",
     "ANDI", "ORI", "XORI", "SLLI", "SRLI", "SRAI", "LUI", "AUIPC", "ADD", "SLT", "SLTU", "AND",

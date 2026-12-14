@@ -30,15 +30,15 @@ export function test_encode(mutable t: &testing::T) {
         let mutable dst = ([byte])::with_length(encoded_len(test.dec.length()))
         let n = encode(dst, test.dec)
         if n != dst.length() {
-            t.common.errorf("#%d: bad return value: got: %d want: %d", i, n, dst.length())
+            t.errorf("#%d: bad return value: got: %d want: %d", i, n, dst.length())
         }
         if dst as string != test.enc {
-            t.common.errorf("#%d: got: %#v want: %#v", i, dst, test.enc)
+            t.errorf("#%d: got: %#v want: %#v", i, dst, test.enc)
         }
         dst = "lead" as [byte]
         dst = append_encode(dst, test.dec)
         if dst as string != "lead" + test.enc {
-            t.common.errorf("#%d: got: %#v want: %#v", i, dst, "lead" + test.enc)
+            t.errorf("#%d: got: %#v want: %#v", i, dst, "lead" + test.enc)
         }
     }
 }
@@ -49,16 +49,16 @@ export function test_decode(mutable t: &testing::T) {
         let mutable dst = ([byte])::with_length(decoded_len(test.enc.length()))
         let (n, mutable err) = decode(dst, test.enc as [byte])
         if err != nil {
-            t.common.errorf("#%d: bad return value: got:%d want:%d", i, n, dst.length())
+            t.errorf("#%d: bad return value: got:%d want:%d", i, n, dst.length())
         } else if not bytes::equal(dst, test.dec) {
-            t.common.errorf("#%d: got: %#v want: %#v", i, dst, test.dec)
+            t.errorf("#%d: got: %#v want: %#v", i, dst, test.dec)
         }
         dst = "lead" as [byte]
         (dst, err) = append_decode(dst, test.enc as [byte])
         if err != nil {
-            t.common.errorf("#%d: AppendDecode error: %v", i, err)
+            t.errorf("#%d: AppendDecode error: %v", i, err)
         } else if dst as string != "lead" + (test.dec as string) {
-            t.common.errorf("#%d: got: %#v want: %#v", i, dst, "lead" + (test.dec as string))
+            t.errorf("#%d: got: %#v want: %#v", i, dst, "lead" + (test.dec as string))
         }
     }
 }
@@ -67,7 +67,7 @@ export function test_encode_to_string(mutable t: &testing::T) {
     for (i, test) in enc_dec_tests {
         let s = encode_to_string(test.dec)
         if s != test.enc {
-            t.common.errorf("#%d got:%s want:%s", i, s, test.enc)
+            t.errorf("#%d got:%s want:%s", i, s, test.enc)
         }
     }
 }
@@ -76,11 +76,11 @@ export function test_decode_string(mutable t: &testing::T) {
     for (i, test) in enc_dec_tests {
         let (dst, err) = decode_string(test.enc)
         if err != nil {
-            t.common.errorf("#%d: unexpected err value: %s", i, err)
+            t.errorf("#%d: unexpected err value: %s", i, err)
             continue
         }
         if not bytes::equal(dst, test.dec) {
-            t.common.errorf("#%d: got: %#v want: #%v", i, dst, test.dec)
+            t.errorf("#%d: got: %#v want: #%v", i, dst, test.dec)
         }
     }
 }
@@ -102,7 +102,7 @@ export function test_decode_err(mutable t: &testing::T) {
         let out = ([byte])::with_length(tt.in.length() + 10)
         let (n, err) = decode(out, tt.in as [byte])
         if out[..<n] as string != tt.out or err != tt.err {
-            t.common.errorf("Decode(%q) = %q, %v, want %q, %v", tt.in, out[..<n] as string, err, tt.out, tt.err)
+            t.errorf("Decode(%q) = %q, %v, want %q, %v", tt.in, out[..<n] as string, err, tt.out, tt.err)
         }
     }
 }
@@ -111,7 +111,7 @@ export function test_decode_string_err(mutable t: &testing::T) {
     for tt in err_tests {
         let (out, err) = decode_string(tt.in)
         if out as string != tt.out or err != tt.err {
-            t.common.errorf("DecodeString(%q) = %q, %v, want %q, %v", tt.in, out, err, tt.out, tt.err)
+            t.errorf("DecodeString(%q) = %q, %v, want %q, %v", tt.in, out, err, tt.out, tt.err)
         }
     }
 }
@@ -127,14 +127,14 @@ export function test_encoder_decoder(mutable t: &testing::T) {
             {
                 let (n, err) = io::copy_buffer(enc, r, ([byte])::with_length(7))
                 if n != input.length() as int64 or err != nil {
-                    t.common.errorf("encoder.Write(%q*%d) = (%d, %v), want (%d, nil)", test.dec, multiplier, n, err, input.length())
+                    t.errorf("encoder.Write(%q*%d) = (%d, %v), want (%d, nil)", test.dec, multiplier, n, err, input.length())
                     continue
                 }
             }
             {
                 let enc_dst = buf.string()
                 if enc_dst != output {
-                    t.common.errorf("buf(%q*%d) = %v, want %v", test.dec, multiplier, enc_dst, output)
+                    t.errorf("buf(%q*%d) = %v, want %v", test.dec, multiplier, enc_dst, output)
                     continue
                 }
             }
@@ -144,11 +144,11 @@ export function test_encoder_decoder(mutable t: &testing::T) {
             {
                 let (_, err) = io::copy_buffer(w, dec, ([byte])::with_length(7))
                 if err != nil or dec_buf.len() != input.length() {
-                    t.common.errorf("decoder.Read(%q*%d) = (%d, %v), want (%d, nil)", test.enc, multiplier, dec_buf.len(), err, input.length())
+                    t.errorf("decoder.Read(%q*%d) = (%d, %v), want (%d, nil)", test.enc, multiplier, dec_buf.len(), err, input.length())
                 }
             }
             if not bytes::equal(dec_buf.bytes(), input) {
-                t.common.errorf("decBuf(%q*%d) = %v, want %v", test.dec, multiplier, dec_buf.bytes(), input)
+                t.errorf("decBuf(%q*%d) = %v, want %v", test.dec, multiplier, dec_buf.bytes(), input)
                 continue
             }
         }
@@ -164,7 +164,7 @@ export function test_decoder_err(mutable t: &testing::T) {
             want_err = io::err_unexpected_eof
         }
         if out as string != tt.out or err != want_err {
-            t.common.errorf("NewDecoder(%q) = %q, %v, want %q, %v", tt.in, out, err, tt.out, want_err)
+            t.errorf("NewDecoder(%q) = %q, %v, want %q, %v", tt.in, out, err, tt.out, want_err)
         }
     }
 }
@@ -178,19 +178,19 @@ export function test_dumper(mutable t: &testing::T) {
         let mutable stride = 1
         while stride < in.length() {
             let mutable out = bytes::Buffer {}
-            let dumper = dumper(&out)
+            let dumper_1 = dumper(&out)
             let mutable done = 0
             while done < in.length() {
                 let mutable todo = done + stride
                 if todo > in.length() {
                     todo = in.length()
                 }
-                dumper.write(in[done..<todo])
+                dumper_1.write(in[done..<todo])
                 done = todo
             }
-            dumper.close()
+            dumper_1.close()
             if not bytes::equal(out.bytes(), expected_hex_dump) {
-                t.common.errorf("stride: %d failed. got:\n%s\nwant:\n%s", stride, out.bytes(), expected_hex_dump)
+                t.errorf("stride: %d failed. got:\n%s\nwant:\n%s", stride, out.bytes(), expected_hex_dump)
             }
             stride += 1
         }
@@ -199,26 +199,26 @@ export function test_dumper(mutable t: &testing::T) {
 
 export function test_dumper_doubleclose(mutable t: &testing::T) {
     let mutable out = strings::Builder {}
-    let dumper = dumper(&out)
-    dumper.write("gopher" as [byte])
-    dumper.close()
-    dumper.close()
-    dumper.write("gopher" as [byte])
-    dumper.close()
+    let dumper_1 = dumper(&out)
+    dumper_1.write("gopher" as [byte])
+    dumper_1.close()
+    dumper_1.close()
+    dumper_1.write("gopher" as [byte])
+    dumper_1.close()
     let expected = "00000000  67 6f 70 68 65 72                                 |gopher|\n"
     if out.string() != expected {
-        t.common.fatalf("got:\n%#v\nwant:\n%#v", out.string(), expected)
+        t.fatalf("got:\n%#v\nwant:\n%#v", out.string(), expected)
     }
 }
 
 export function test_dumper_earlyclose(mutable t: &testing::T) {
     let mutable out = strings::Builder {}
-    let dumper = dumper(&out)
-    dumper.close()
-    dumper.write("gopher" as [byte])
+    let dumper_1 = dumper(&out)
+    dumper_1.close()
+    dumper_1.write("gopher" as [byte])
     let expected = ""
     if out.string() != expected {
-        t.common.fatalf("got:\n%#v\nwant:\n%#v", out.string(), expected)
+        t.fatalf("got:\n%#v\nwant:\n%#v", out.string(), expected)
     }
 }
 
@@ -229,13 +229,13 @@ export function test_dump(mutable t: &testing::T) {
     }
     let out = dump(in[..]) as [byte]
     if not bytes::equal(out, expected_hex_dump) {
-        t.common.errorf("got:\n%s\nwant:\n%s", out, expected_hex_dump)
+        t.errorf("got:\n%s\nwant:\n%s", out, expected_hex_dump)
     }
 }
 
 let expected_hex_dump = "00000000  1e 1f 20 21 22 23 24 25  26 27 28 29 2a 2b 2c 2d  |.. !\"#$%&'()*+,-|\n00000010  2e 2f 30 31 32 33 34 35  36 37 38 39 3a 3b 3c 3d  |./0123456789:;<=|\n00000020  3e 3f 40 41 42 43 44 45                           |>?@ABCDE|\n" as [byte]
 
-let mutable sink: [byte] = nil
+let mutable sink: [byte]
 
 export function benchmark_encode(mutable b: &testing::B) {
     for size in [256, 1024, 4096, 16384] {

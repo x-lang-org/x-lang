@@ -15,7 +15,7 @@ export function test_log10_pow2(mutable t: &testing::T) {
             let i_math = log10_pow2(x)
             let f_math = math::floor((x as float) * math::LN2 / math::LN10) as integer
             if i_math != f_math {
-                t.common.errorf("log10Pow2(%d) = %d, want %d\n", x, i_math, f_math)
+                t.errorf("log10Pow2(%d) = %d, want %d\n", x, i_math, f_math)
             }
             x += 1
         }
@@ -29,7 +29,7 @@ export function test_log2_pow10(mutable t: &testing::T) {
             let i_math = log2_pow10(x)
             let f_math = math::floor((x as float) * math::LN10 / math::LN2) as integer
             if i_math != f_math {
-                t.common.errorf("log2Pow10(%d) = %d, want %d\n", x, i_math, f_math)
+                t.errorf("log2Pow10(%d) = %d, want %d\n", x, i_math, f_math)
             }
             x += 1
         }

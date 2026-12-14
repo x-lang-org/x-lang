@@ -109,7 +109,7 @@ const AES_DECRYPT: AesDirection = 1
 // Set the GOENTROPYSOURCEACVP environment variable to use these capabilities in place of
 // capabilitiesJson
 //go:embed acvp_capabilities.entropy.json
-let mutable entropy_capabilities_json: [byte] = nil
+let mutable entropy_capabilities_json: [byte]
 
 // commands should reflect what config says we support. E.g. adding a command here will be a NOP
 // unless the configuration/acvp_capabilities.json indicates the command's associated algorithm
@@ -1924,27 +1924,27 @@ export function test_acvp(mutable t: &testing::T) {
     {
         let (_, err) = os::stat(test_config_file)
         if err != nil {
-            t.common.fatalf("failed to stat config file: %s", err)
+            t.fatalf("failed to stat config file: %s", err)
         }
     }
     let bssl_dir = cryptotest::fetch_module(t, BSSL_MODULE, BSSL_VERSION)
-    t.common.log("building acvptool")
-    let tool_path = filepath::join(t.common.temp_dir(), "acvptool.exe")
+    t.log("building acvptool")
+    let tool_path = filepath::join(t.temp_dir(), "acvptool.exe")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", tool_path, "./util/fipstools/acvp/acvptool")
     cmd.dir = bssl_dir
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("failed to build acvptool: %s\n%s", err, out)
+            t.fatalf("failed to build acvptool: %s\n%s", err, out)
         }
     }
     let data_dir = cryptotest::fetch_module(t, GO_ACVP_MODULE, GO_ACVP_VERSION)
     let (cwd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatalf("failed to fetch cwd: %s", err)
+        t.fatalf("failed to fetch cwd: %s", err)
     }
     let config_path = filepath::join(cwd, test_config_file)
-    t.common.logf("running check_expected.go\ncwd: %q\ndata_dir: %q\nconfig: %q\ntool: %q\nmodule-wrapper: %q\n", cwd, data_dir, config_path, tool_path, testenv::executable(t))
+    t.logf("running check_expected.go\ncwd: %q\ndata_dir: %q\nconfig: %q\ntool: %q\nmodule-wrapper: %q\n", cwd, data_dir, config_path, tool_path, testenv::executable(t))
     let args = [
         "run", filepath::join(bssl_dir, "util/fipstools/acvp/acvptool/test/check_expected.go"),
         "-tool", tool_path, "-module-wrappers", "go:" + testenv::executable(t), "-tests",
@@ -1955,9 +1955,9 @@ export function test_acvp(mutable t: &testing::T) {
     cmd.env = os::environ().appending_all(["ACVP_WRAPPER=1", "GODEBUG=fips140=on"])
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
-    t.common.logf("\n%s", out)
+    t.logf("\n%s", out)
     if err != nil {
-        t.common.fatalf("failed to run acvp tests: %s", err)
+        t.fatalf("failed to run acvp tests: %s", err)
     }
 }
 
@@ -1974,11 +1974,11 @@ export function test_too_few_args(mutable t: &testing::T) {
     let mutable output = bytes::Buffer {}
     let err = processing_loop(mock_request(t, "test", nil), &output)
     if err == nil {
-        t.common.fatalf("expected error, got nil")
+        t.fatalf("expected error, got nil")
     }
     let expected_err = "expected 1 args, got 0"
     if not strings::contains(err.error(), expected_err) {
-        t.common.errorf("expected error to contain %q, got %v", expected_err, err)
+        t.errorf("expected error to contain %q, got %v", expected_err, err)
     }
 }
 
@@ -1995,11 +1995,11 @@ export function test_too_many_args(mutable t: &testing::T) {
     let mutable output = bytes::Buffer {}
     let err = processing_loop(mock_request(t, "test", ["one" as [byte], "two" as [byte]]), &output)
     if err == nil {
-        t.common.fatalf("expected error, got nil")
+        t.fatalf("expected error, got nil")
     }
     let expected_err = "expected 1 args, got 2"
     if not strings::contains(err.error(), expected_err) {
-        t.common.errorf("expected error to contain %q, got %v", expected_err, err)
+        t.errorf("expected error to contain %q, got %v", expected_err, err)
     }
 }
 
@@ -2007,14 +2007,14 @@ export function test_get_config(mutable t: &testing::T) {
     let mutable output = bytes::Buffer {}
     let err = processing_loop(mock_request(t, "getConfig", nil), &output)
     if err != nil {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
     let resp_args = read_response(t, &output)
     if resp_args.length() != 1 {
-        t.common.fatalf("expected 1 response arg, got %d", resp_args.length())
+        t.fatalf("expected 1 response arg, got %d", resp_args.length())
     }
     if not bytes::equal(resp_args[0], capabilities_json) {
-        t.common.errorf("expected config %q, got %q", capabilities_json as string, resp_args[0] as string)
+        t.errorf("expected config %q, got %q", capabilities_json as string, resp_args[0] as string)
     }
 }
 
@@ -2027,25 +2027,25 @@ export function test_sha2256(mutable t: &testing::T) {
     let mutable output = bytes::Buffer {}
     let err = processing_loop(mock_request(t, "SHA2-256", [test_message]), &output)
     if err != nil {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
     let resp_args = read_response(t, &output)
     if resp_args.length() != 1 {
-        t.common.fatalf("expected 1 response arg, got %d", resp_args.length())
+        t.fatalf("expected 1 response arg, got %d", resp_args.length())
     }
     if not bytes::equal(resp_args[0], expected_digest) {
-        t.common.errorf("expected digest %v, got %v", expected_digest, resp_args[0])
+        t.errorf("expected digest %v, got %v", expected_digest, resp_args[0])
     }
 }
 
 function mock_request(mutable t: &testing::T, cmd: string, args: [[byte]]) -> io::Reader {
-    t.common.helper()
+    t.helper()
     let msg_data = [cmd as [byte]].extend(args)
     let mutable buf = bytes::Buffer {}
     {
         let err = write_response(&buf, msg_data)
         if err != nil {
-            t.common.fatalf("writeResponse error: %v", err)
+            t.fatalf("writeResponse error: %v", err)
         }
     }
     return &buf
@@ -2056,12 +2056,12 @@ function read_response(mutable t: &testing::T, reader: io::Reader) -> [[byte]] {
     {
         let err = binary::read(reader, binary::little_endian, &num_args)
         if err != nil {
-            t.common.fatalf("failed to read response args count: %v", err)
+            t.fatalf("failed to read response args count: %v", err)
         }
     }
     let (args, err) = read_args(reader, num_args)
     if err != nil {
-        t.common.fatalf("failed to read %d response args: %v", num_args, err)
+        t.fatalf("failed to read %d response args: %v", num_args, err)
     }
     return args
 }

@@ -9,42 +9,44 @@ module syscall_test
 import os.exec
 import syscall
 import testing
+import unsafe as _
 
 export const MNT_WAIT = 1
 
 export const MNT_NOWAIT = 2
 
+//go:linkname test_getfsstat syscall.TestGetfsstat
 export function test_getfsstat(mutable t: &testing::T) {
     const FLAGS = MNT_NOWAIT
     let (n, mutable err) = syscall::getfsstat(nil, FLAGS)
-    t.common.logf("Getfsstat(nil, %d) = (%v, %v)", FLAGS, n, err)
+    t.logf("Getfsstat(nil, %d) = (%v, %v)", FLAGS, n, err)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let data = ([syscall::Statfs_t])::with_length(n)
     let mutable n2: integer = 0
     (n2, err) = syscall::getfsstat(data, FLAGS)
-    t.common.logf("Getfsstat([]syscall.Statfs_t, %d) = (%v, %v)", FLAGS, n2, err)
+    t.logf("Getfsstat([]syscall.Statfs_t, %d) = (%v, %v)", FLAGS, n2, err)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != n2 {
-        t.common.errorf("Getfsstat(nil) = %d, but subsequent Getfsstat(slice) = %d", n, n2)
+        t.errorf("Getfsstat(nil) = %d, but subsequent Getfsstat(slice) = %d", n, n2)
     }
     for (i, stat) in data {
         if stat == syscall::Statfs_t {} {
-            t.common.errorf("index %v is an empty Statfs_t struct", i)
+            t.errorf("index %v is an empty Statfs_t struct", i)
         }
     }
-    if t.common.failed() {
+    if t.failed() {
         for (i, stat) in data[..<n2] {
-            t.common.logf("data[%v] = %+v", i, stat)
+            t.logf("data[%v] = %+v", i, stat)
         }
         let (mount, err) = exec::command("mount").combined_output()
         if err != nil {
-            t.common.logf("mount: %v\n%s", err, mount)
+            t.logf("mount: %v\n%s", err, mount)
         } else {
-            t.common.logf("mount: %s", mount)
+            t.logf("mount: %s", mount)
         }
     }
 }

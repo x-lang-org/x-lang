@@ -26,7 +26,7 @@ export function test_transport_persist_conn_read_loop_eof(mutable t: &testing::T
         defer connc.close()
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         connc.send(c)
@@ -39,7 +39,7 @@ export function test_transport_persist_conn_read_loop_eof(mutable t: &testing::T
     let cm = ConnectMethod { target_scheme: "http", target_addr: ln.addr().string() }
     let (mutable pc, mutable err) = tr.get_conn(treq, cm)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer pc.close(errors::new("test over"))
     let conn = connc.receive()
@@ -49,12 +49,12 @@ export function test_transport_persist_conn_read_loop_eof(mutable t: &testing::T
     conn.close()
     (_, err) = pc.round_trip(treq)
     if not is_nothing_written_error(err) and not is_transport_read_from_server_error(err) and err != err_server_closed_idle {
-        t.common.errorf("roundTrip = %#v, %v; want errServerClosedIdle, transportReadFromServerError, or nothingWrittenError", err, err)
+        t.errorf("roundTrip = %#v, %v; want errServerClosedIdle, transportReadFromServerError, or nothingWrittenError", err, err)
     }
     pc.closech.receive()
     err = pc.closed
     if not is_nothing_written_error(err) and not is_transport_read_from_server_error(err) and err != err_server_closed_idle {
-        t.common.errorf("pc.closed = %#v, %v; want errServerClosedIdle or transportReadFromServerError, or nothingWrittenError", err, err)
+        t.errorf("pc.closed = %#v, %v; want errServerClosedIdle or transportReadFromServerError, or nothingWrittenError", err, err)
     }
 }
 
@@ -74,7 +74,7 @@ function new_local_listener(mutable t: &testing::T) -> net::Listener {
         (ln, err) = net::listen("tcp6", "[::1]:0")
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return ln
 }
@@ -166,7 +166,7 @@ export function test_transport_should_retry_request(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = tt.pc.should_retry_request(tt.req, tt.err)
         if got != tt.want {
-            t.common.errorf("%d. shouldRetryRequest = %v; want %v", i, got, tt.want)
+            t.errorf("%d. shouldRetryRequest = %v; want %v", i, got, tt.want)
         }
     }
 }
@@ -181,7 +181,7 @@ export function (f: RoundTripFunc).round_trip(r: &Request) -> (&Response, Error)
 export function test_transport_body_alt_rewind(mutable t: &testing::T) {
     let (cert, mutable err) = tls::x509_key_pair(testcert::localhost_cert, testcert::localhost_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ln = new_local_listener(t)
     defer ln.close()
@@ -192,13 +192,13 @@ export function test_transport_body_alt_rewind(mutable t: &testing::T) {
             while i < 2 {
                 let (sc, err) = tln.accept()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 {
                     let err = (assert_as<&tls::Conn>(sc)).handshake()
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                         return
                     }
                 }
@@ -214,7 +214,7 @@ export function test_transport_body_alt_rewind(mutable t: &testing::T) {
         return function(r: &Request) -> (&Response, Error) {
             let (n, _) = io::copy(io::discard, r.body)
             if n == 0 {
-                t.common.error("body length is zero")
+                t.error("body length is zero")
             }
             if round_tripped {
                 return (&Response { body: no_body, status_code: 200 }, nil)
@@ -238,6 +238,6 @@ export function test_transport_body_alt_rewind(mutable t: &testing::T) {
     let mutable c = &Client { transport: tr }
     (_, err) = c.do(req)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }

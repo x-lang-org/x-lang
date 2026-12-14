@@ -17,13 +17,13 @@ export function benchmark_lookup_field_or_method(mutable b: &testing::B) {
     let path = filepath::join(runtime::goroot(), "src", "net", "http")
     let (files, mutable err) = pkg_files(path)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable conf = Config { importer: default_importer() }
     let mutable pkg: &types2::Package = nil
     (pkg, err) = conf.check("http", files, nil)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable scope = pkg.scope()
     let names = scope.names()

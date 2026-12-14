@@ -36,7 +36,7 @@ export struct Dirs {
     offset: integer,
 }
 
-let mutable dirs = Dirs {}
+let mutable dirs: Dirs
 
 // dirs_init starts the scanning of package directories in GOROOT and GOPATH. Any
 // extra paths passed to it are included in the channel.
@@ -89,7 +89,7 @@ function (mutable d: &Dirs).walk(roots: [Dir]) {
 // Each Go source directory it finds is delivered on d.scan.
 function (d: &Dirs).bfs_walk_root(mutable root: Dir) {
     root.dir = filepath::clean(root.dir)
-    let mutable this = []
+    let mutable this: [string] = []
     let mutable next = [root.dir]
     while next.length() > 0 {
         (this, next) = (next, this[0..<0])
@@ -157,9 +157,9 @@ function code_roots() -> [Dir] {
     return code_roots_cache.roots
 }
 
-let mutable code_roots_cache = struct { once: sync::Once, roots: [Dir] } {}
+let mutable code_roots_cache: struct { once: sync::Once, roots: [Dir] }
 
-let mutable using_modules: boolean = false
+let mutable using_modules: boolean
 
 function find_code_roots() -> [Dir] {
     let mutable list: [Dir] = nil
@@ -186,11 +186,11 @@ function find_code_roots() -> [Dir] {
         }
         return list
     }
-    let (main_mod, vendor_enabled, err) = vendor_enabled()
+    let (main_mod, vendor_enabled_1, err) = vendor_enabled()
     if err != nil {
         return list
     }
-    if vendor_enabled {
+    if vendor_enabled_1 {
         list = [Dir { dir: filepath::join(main_mod.dir, "vendor"), in_module: false }].extend(list)
         if main_mod.path != "std" {
             list = list.appending(Dir { import_path: main_mod.path, dir: main_mod.dir, in_module: true })

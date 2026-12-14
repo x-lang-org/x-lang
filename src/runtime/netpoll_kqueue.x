@@ -12,7 +12,8 @@ import unsafe
 
 let mutable kq: int32 = -1
 
-let mutable netpoll_wake_sig = atomic::Uint32 {}
+//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+let mutable netpoll_wake_sig: atomic::Uint32
 
 function netpollinit() {
     kq = kqueue()
@@ -54,6 +55,7 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts a kevent.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {

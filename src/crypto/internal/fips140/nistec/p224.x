@@ -10,6 +10,7 @@ import crypto.internal.constanttime
 import crypto.internal.fips140.nistec.fiat
 import errors
 import sync
+import unsafe as _
 
 // P224_ELEMENT_LENGTH is the length of an element of the base or scalar field,
 // which have the same bytes length for all NIST P curves.
@@ -22,6 +23,7 @@ export struct P224Point {
     z: &fiat::P224Element,
 }
 
+//go:linkname new_p224_point crypto/internal/fips140/nistec.NewP224Point
 // new_p224_point returns a new P224Point representing the point at infinity point.
 export function new_p224_point() -> &P224Point {
     return &P224Point { x: &fiat::P224Element {}, y: (&fiat::P224Element {}).one(), z: &fiat::P224Element {} }
@@ -103,10 +105,13 @@ export function (mutable p: &P224Point).set_bytes(b: [byte]) -> (&P224Point, Err
     }
 }
 
-let mutable p224_b: &fiat::P224Element = nil
+//go:linkname p224_b crypto/internal/fips140/nistec._p224B
+let mutable p224_b: &fiat::P224Element
 
-let mutable p224_b_once = sync::Once {}
+//go:linkname p224_b_once crypto/internal/fips140/nistec._p224BOnce
+let mutable p224_b_once: sync::Once
 
+//go:linkname p224_b_inner crypto/internal/fips140/nistec.p224B
 function p224_b_inner() -> &fiat::P224Element {
     p224_b_once.do(function() {
         (p224_b, _) = (&fiat::P224Element {}).set_bytes([
@@ -117,6 +122,7 @@ function p224_b_inner() -> &fiat::P224Element {
     return p224_b
 }
 
+//go:linkname p224_polynomial crypto/internal/fips140/nistec.p224Polynomial
 // p224_polynomial sets y2 to x³ - 3x + b, and returns y2.
 function p224_polynomial(mutable y2: &fiat::P224Element, x: &fiat::P224Element) -> &fiat::P224Element {
     y2.square(x)
@@ -127,6 +133,7 @@ function p224_polynomial(mutable y2: &fiat::P224Element, x: &fiat::P224Element) 
     return y2.add(y2, p224_b_inner())
 }
 
+//go:linkname p224_check_on_curve crypto/internal/fips140/nistec.p224CheckOnCurve
 function p224_check_on_curve(x: &fiat::P224Element, y: &fiat::P224Element) -> Error {
     let mutable rhs = p224_polynomial(&fiat::P224Element {}, x)
     let lhs = (&fiat::P224Element {}).square(y)
@@ -140,11 +147,11 @@ function p224_check_on_curve(x: &fiat::P224Element, y: &fiat::P224Element) -> Er
 // SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the point at
 // infinity is shorter than all other encodings.
 export function (mutable p: &P224Point).bytes() -> [byte] {
-    let mutable out: [byte; 57] = ([byte; 57])::zero()
+    let mutable out: [byte; 1 + 2 * P224_ELEMENT_LENGTH] = ([byte; 57])::zero()
     return p.bytes_inner(&out)
 }
 
-function (mutable p: &P224Point).bytes_inner(out: &[byte; 57]) -> [byte] {
+function (mutable p: &P224Point).bytes_inner(out: &[byte; 1 + 2 * P224_ELEMENT_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -160,11 +167,11 @@ function (mutable p: &P224Point).bytes_inner(out: &[byte; 57]) -> [byte] {
 // P224Point.bytes_x returns the encoding of the x-coordinate of p, as specified in SEC 1,
 // Version 2.0, Section 2.3.5, or an error if p is the point at infinity.
 export function (mutable p: &P224Point).bytes_x() -> ([byte], Error) {
-    let mutable out: [byte; 28] = ([byte; 28])::zero()
+    let mutable out: [byte; P224_ELEMENT_LENGTH] = ([byte; 28])::zero()
     return p.bytes_x_inner(&out)
 }
 
-function (mutable p: &P224Point).bytes_x_inner(out: &[byte; 28]) -> ([byte], Error) {
+function (mutable p: &P224Point).bytes_x_inner(out: &[byte; P224_ELEMENT_LENGTH]) -> ([byte], Error) {
     if p.z.is_zero() == 1 {
         return (nil, errors::new("P224 point is the point at infinity"))
     }
@@ -177,11 +184,11 @@ function (mutable p: &P224Point).bytes_x_inner(out: &[byte; 28]) -> ([byte], Err
 // specified in SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the
 // point at infinity is shorter than all other encodings.
 export function (mutable p: &P224Point).bytes_compressed() -> [byte] {
-    let mutable out: [byte; 29] = ([byte; 29])::zero()
+    let mutable out: [byte; 1 + P224_ELEMENT_LENGTH] = ([byte; 29])::zero()
     return p.bytes_compressed_inner(&out)
 }
 
-function (mutable p: &P224Point).bytes_compressed_inner(out: &[byte; 29]) -> [byte] {
+function (mutable p: &P224Point).bytes_compressed_inner(out: &[byte; 1 + P224_ELEMENT_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -319,11 +326,7 @@ export function (table: &P224Table).select(mutable p: &P224Point, n: uint8) {
 
 // P224Point.scalar_mult sets p = scalar * q, and returns p.
 export function (mutable p: &P224Point).scalar_mult(q: &P224Point, scalar: [byte]) -> (&P224Point, Error) {
-    let mutable table: P224Table = [
-        new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(),
-        new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(),
-        new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point()
-    ]
+    let mutable table = P224Table { new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point(), new_p224_point() }
     table[0].set(q)
     {
         let mutable i = 1
@@ -335,37 +338,39 @@ export function (mutable p: &P224Point).scalar_mult(q: &P224Point, scalar: [byte
     }
     let t = new_p224_point()
     p.set(new_p224_point())
-    for (i, byte) in scalar {
+    for (i, byte_val) in scalar {
         if i != 0 {
             p.double(p)
             p.double(p)
             p.double(p)
             p.double(p)
         }
-        let mutable window_value = byte >> 4
+        let mutable window_value = byte_val >> 4
         table.select(t, window_value)
         p.add(p, t)
         p.double(p)
         p.double(p)
         p.double(p)
         p.double(p)
-        window_value = byte & 0b1111
+        window_value = byte_val & 0b1111
         table.select(t, window_value)
         p.add(p, t)
     }
     return (p, nil)
 }
 
-let mutable p224_generator_table: &[P224Table; 56] = nil
+//go:linkname p224_generator_table crypto/internal/fips140/nistec.p224GeneratorTable
+let mutable p224_generator_table: &[P224Table; P224_ELEMENT_LENGTH * 2]
 
-let mutable p224_generator_table_once = sync::Once {}
+//go:linkname p224_generator_table_once crypto/internal/fips140/nistec.p224GeneratorTableOnce
+let mutable p224_generator_table_once: sync::Once
 
 // P224Point.generator_table returns a sequence of p224Tables. The first table contains
 // multiples of G. Each successive table is the previous table doubled four
 // times.
-function (p: &P224Point).generator_table() -> &[P224Table; 56] {
+function (p: &P224Point).generator_table() -> &[P224Table; P224_ELEMENT_LENGTH * 2] {
     p224_generator_table_once.do(function() {
-        p224_generator_table = &([P224Table; 56])::zero()
+        p224_generator_table = &([P224Table; P224_ELEMENT_LENGTH * 2])::zero()
         let mutable base = new_p224_point().set_generator()
         {
             let mutable i = 0
@@ -399,12 +404,12 @@ export function (mutable p: &P224Point).scalar_base_mult(scalar: [byte]) -> (&P2
     let t = new_p224_point()
     p.set(new_p224_point())
     let mutable table_index = tables.length() - 1
-    for byte in scalar {
-        let mutable window_value = byte >> 4
+    for byte_val in scalar {
+        let mutable window_value = byte_val >> 4
         tables[table_index].select(t, window_value)
         p.add(p, t)
         table_index -= 1
-        window_value = byte & 0b1111
+        window_value = byte_val & 0b1111
         tables[table_index].select(t, window_value)
         p.add(p, t)
         table_index -= 1
@@ -412,6 +417,7 @@ export function (mutable p: &P224Point).scalar_base_mult(scalar: [byte]) -> (&P2
     return (p, nil)
 }
 
+//go:linkname p224_sqrt crypto/internal/fips140/nistec.p224Sqrt
 // p224_sqrt sets e to a square root of x. If x is not a square, p224Sqrt returns
 // false and e is unchanged. e and x can overlap.
 function p224_sqrt(mutable e: &fiat::P224Element, x: &fiat::P224Element) -> boolean {

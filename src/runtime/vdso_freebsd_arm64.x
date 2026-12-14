@@ -5,8 +5,11 @@
 // Translated from go1.27.5 src/runtime/vdso_freebsd_arm64.go
 module runtime
 
+import unsafe as _
+
 const VDSO_TH_ALGO_ARM_GENTIM = 1
 
+//go:linkname get_cntxct runtime.getCntxct
 extern function get_cntxct(physical: boolean) -> uint32
 
 //go:nosplit

@@ -8,6 +8,7 @@ module syscall
 
 import unsafe
 
+//go:linkname tcgetpgrp syscall.Tcgetpgrp
 export function tcgetpgrp(fd: integer) -> (int32, Error) {
     let mutable pgid: int32 = 0
     {
@@ -19,6 +20,7 @@ export function tcgetpgrp(fd: integer) -> (int32, Error) {
     return (pgid, nil)
 }
 
+//go:linkname tcsetpgrp syscall.Tcsetpgrp
 export function tcsetpgrp(fd: integer, mutable pgid: int32) -> Error {
     return ioctl_ptr(fd, TIOCSPGRP, (&pgid) as unsafe::Pointer)
 }

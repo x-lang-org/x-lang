@@ -37,9 +37,9 @@ export function fprint(w: io::Writer, x: Node, form: Form) -> (integer, Error) {
     return (n, err)
 }
 
-// string is a convenience function that prints n in ShortForm
+// string_val is a convenience function that prints n in ShortForm
 // and returns the printed string.
-export function string(n: Node) -> string {
+export function string_val(n: Node) -> string {
     let mutable buf = strings::Builder {}
     let (_, err) = fprint(&buf, n, SHORT_FORM)
     if err != nil {
@@ -219,56 +219,59 @@ function (mutable p: &Printer).print(args: [any]...) {
     {
         let mutable i = 0
         while i < args.length() {
-            when args[i] is {
-                nil => {
-                }
-                Node as x => {
-                    p.print_node(x)
-                }
-                Token_inner as x => {
-                    let mutable s: string = ""
-                    if x == NAME {
-                        i += 1
-                        if i >= args.length() {
-                            panic("missing string argument after _Name")
+            {
+                let x = args[i]
+                when x is {
+                    nil => {
+                    }
+                    Node as x => {
+                        p.print_node(x)
+                    }
+                    Token_inner as x => {
+                        let mutable s: string = ""
+                        if x == NAME {
+                            i += 1
+                            if i >= args.length() {
+                                panic("missing string argument after _Name")
+                            }
+                            s = assert_as<string>(args[i])
+                        } else {
+                            s = x.string()
                         }
-                        s = assert_as<string>(args[i])
-                    } else {
-                        s = x.string()
-                    }
-                    if may_combine(p.last_tok, s[0]) {
-                        panic("adjacent tokens combine without whitespace")
-                    }
-                    if x == SEMI {
-                        p.add_whitespace(SEMI_inner, "")
-                    } else {
-                        p.flush(x)
-                        p.write_string(s)
-                        p.nlcount = 0
-                        p.last_tok = x
-                    }
-                }
-                Operator as x => {
-                    if x != 0 {
-                        p.flush(OPERATOR)
-                        p.write_string(x.string())
-                    }
-                }
-                CtrlSymbol as x => {
-                    when x is {
-                        NONE | SEMI_inner => {
-                            panic("unreachable")
+                        if may_combine(p.last_tok, s[0]) {
+                            panic("adjacent tokens combine without whitespace")
                         }
-                        NEWLINE => {
-                            if not p.linebreaks {
-                                x = BLANK
+                        if x == SEMI {
+                            p.add_whitespace(SEMI_inner, "")
+                        } else {
+                            p.flush(x)
+                            p.write_string(s)
+                            p.nlcount = 0
+                            p.last_tok = x
+                        }
+                    }
+                    Operator as x => {
+                        if x != 0 {
+                            p.flush(OPERATOR)
+                            p.write_string(x.string())
+                        }
+                    }
+                    CtrlSymbol as x => {
+                        when x is {
+                            NONE | SEMI_inner => {
+                                panic("unreachable")
+                            }
+                            NEWLINE => {
+                                if not p.linebreaks {
+                                    x = BLANK
+                                }
                             }
                         }
+                        p.add_whitespace(x, "")
                     }
-                    p.add_whitespace(x, "")
-                }
-                _ => {
-                    panic(fmt::sprintf("unexpected argument %v (%T)", x, x))
+                    _ => {
+                        panic(fmt::sprintf("unexpected argument %v (%T)", x, x))
+                    }
                 }
             }
             i += 1
@@ -281,383 +284,386 @@ function (mutable p: &Printer).print_node(n: Node) {
 }
 
 function (mutable p: &Printer).print_raw_node(n: Node) {
-    when n is {
-        nil => {
-        }
-        &BadExpr => {
-            p.print(NAME, "<bad expr>")
-        }
-        &Name as n => {
-            p.print(NAME, n.value)
-        }
-        &BasicLit as n => {
-            p.print(NAME, n.value)
-        }
-        &FuncLit as n => {
-            p.print(n.type, BLANK)
-            if n.body != nil {
+    {
+        let n = n
+        when n is {
+            nil => {
+            }
+            &BadExpr => {
+                p.print(NAME, "<bad expr>")
+            }
+            &Name as n => {
+                p.print(NAME, n.value)
+            }
+            &BasicLit as n => {
+                p.print(NAME, n.value)
+            }
+            &FuncLit as n => {
+                p.print(n.type, BLANK)
+                if n.body != nil {
+                    if p.form == SHORT_FORM {
+                        p.print(LBRACE)
+                        if n.body.list.length() > 0 {
+                            p.print(NAME, "…")
+                        }
+                        p.print(RBRACE)
+                    } else {
+                        p.print(n.body)
+                    }
+                }
+            }
+            &CompositeLit as n => {
+                if n.type != nil {
+                    p.print(n.type)
+                }
+                p.print(LBRACE)
                 if p.form == SHORT_FORM {
-                    p.print(LBRACE)
-                    if n.body.list.length() > 0 {
+                    if n.elem_list.length() > 0 {
                         p.print(NAME, "…")
                     }
-                    p.print(RBRACE)
                 } else {
-                    p.print(n.body)
+                    if n.n_keys > 0 and n.n_keys == n.elem_list.length() {
+                        p.print_expr_lines(n.elem_list)
+                    } else {
+                        p.print_expr_list(n.elem_list)
+                    }
                 }
+                p.print(RBRACE)
             }
-        }
-        &CompositeLit as n => {
-            if n.type != nil {
-                p.print(n.type)
+            &ParenExpr as n => {
+                p.print(LPAREN, n.x, RPAREN)
             }
-            p.print(LBRACE)
-            if p.form == SHORT_FORM {
-                if n.elem_list.length() > 0 {
-                    p.print(NAME, "…")
+            &SelectorExpr as n => {
+                p.print(n.x, DOT, n.sel)
+            }
+            &IndexExpr as n => {
+                p.print(n.x, LBRACK, n.index, RBRACK)
+            }
+            &SliceExpr as n => {
+                p.print(n.x, LBRACK)
+                {
+                    let i = n.index[0]
+                    if i != nil {
+                        p.print_node(i)
+                    }
                 }
-            } else {
-                if n.n_keys > 0 and n.n_keys == n.elem_list.length() {
-                    p.print_expr_lines(n.elem_list)
+                p.print(COLON)
+                {
+                    let j = n.index[1]
+                    if j != nil {
+                        p.print_node(j)
+                    }
+                }
+                {
+                    let k = n.index[2]
+                    if k != nil {
+                        p.print(COLON, k)
+                    }
+                }
+                p.print(RBRACK)
+            }
+            &AssertExpr as n => {
+                p.print(n.x, DOT, LPAREN, n.type, RPAREN)
+            }
+            &TypeSwitchGuard as n => {
+                if n.lhs != nil {
+                    p.print(n.lhs, BLANK, DEFINE, BLANK)
+                }
+                p.print(n.x, DOT, LPAREN, TYPE, RPAREN)
+            }
+            &CallExpr as n => {
+                p.print(n.fun, LPAREN)
+                p.print_expr_list(n.arg_list)
+                if n.has_dots {
+                    p.print(DOT_DOT_DOT)
+                }
+                p.print(RPAREN)
+            }
+            &Operation as n => {
+                if n.y == nil {
+                    p.print(n.op)
+                    p.print(n.x)
                 } else {
-                    p.print_expr_list(n.elem_list)
+                    p.print(n.x, BLANK, n.op, BLANK, n.y)
                 }
             }
-            p.print(RBRACE)
-        }
-        &ParenExpr as n => {
-            p.print(LPAREN, n.x, RPAREN)
-        }
-        &SelectorExpr as n => {
-            p.print(n.x, DOT, n.sel)
-        }
-        &IndexExpr as n => {
-            p.print(n.x, LBRACK, n.index, RBRACK)
-        }
-        &SliceExpr as n => {
-            p.print(n.x, LBRACK)
-            {
-                let i = n.index[0]
-                if i != nil {
-                    p.print_node(i)
+            &KeyValueExpr as n => {
+                p.print(n.key, COLON, BLANK, n.value)
+            }
+            &ListExpr as n => {
+                p.print_expr_list(n.elem_list)
+            }
+            &ArrayType as n => {
+                let mutable len: any = DOT_DOT_DOT
+                if n.len != nil {
+                    len = n.len
                 }
+                p.print(LBRACK, len, RBRACK, n.elem)
             }
-            p.print(COLON)
-            {
-                let j = n.index[1]
-                if j != nil {
-                    p.print_node(j)
+            &SliceType as n => {
+                p.print(LBRACK, RBRACK, n.elem)
+            }
+            &DotsType as n => {
+                p.print(DOT_DOT_DOT, n.elem)
+            }
+            &StructType as n => {
+                p.print(STRUCT)
+                if n.field_list.length() > 0 and p.linebreaks {
+                    p.print(BLANK)
                 }
-            }
-            {
-                let k = n.index[2]
-                if k != nil {
-                    p.print(COLON, k)
+                p.print(LBRACE)
+                if n.field_list.length() > 0 {
+                    if p.linebreaks {
+                        p.print(NEWLINE, INDENT)
+                        p.print_field_list(n.field_list, n.tag_list, SEMI)
+                        p.print(OUTDENT, NEWLINE)
+                    } else {
+                        p.print_field_list(n.field_list, n.tag_list, SEMI)
+                    }
                 }
+                p.print(RBRACE)
             }
-            p.print(RBRACK)
-        }
-        &AssertExpr as n => {
-            p.print(n.x, DOT, LPAREN, n.type, RPAREN)
-        }
-        &TypeSwitchGuard as n => {
-            if n.lhs != nil {
-                p.print(n.lhs, BLANK, DEFINE, BLANK)
+            &FuncType as n => {
+                p.print(FUNC)
+                p.print_signature(n)
             }
-            p.print(n.x, DOT, LPAREN, TYPE, RPAREN)
-        }
-        &CallExpr as n => {
-            p.print(n.fun, LPAREN)
-            p.print_expr_list(n.arg_list)
-            if n.has_dots {
-                p.print(DOT_DOT_DOT)
-            }
-            p.print(RPAREN)
-        }
-        &Operation as n => {
-            if n.y == nil {
-                p.print(n.op)
-                p.print(n.x)
-            } else {
-                p.print(n.x, BLANK, n.op, BLANK, n.y)
-            }
-        }
-        &KeyValueExpr as n => {
-            p.print(n.key, COLON, BLANK, n.value)
-        }
-        &ListExpr as n => {
-            p.print_expr_list(n.elem_list)
-        }
-        &ArrayType as n => {
-            let mutable len: any = DOT_DOT_DOT
-            if n.len != nil {
-                len = n.len
-            }
-            p.print(LBRACK, len, RBRACK, n.elem)
-        }
-        &SliceType as n => {
-            p.print(LBRACK, RBRACK, n.elem)
-        }
-        &DotsType as n => {
-            p.print(DOT_DOT_DOT, n.elem)
-        }
-        &StructType as n => {
-            p.print(STRUCT)
-            if n.field_list.length() > 0 and p.linebreaks {
-                p.print(BLANK)
-            }
-            p.print(LBRACE)
-            if n.field_list.length() > 0 {
-                if p.linebreaks {
+            &InterfaceType as n => {
+                p.print(INTERFACE)
+                if p.linebreaks and n.method_list.length() > 1 {
+                    p.print(BLANK)
+                    p.print(LBRACE)
                     p.print(NEWLINE, INDENT)
-                    p.print_field_list(n.field_list, n.tag_list, SEMI)
+                    p.print_method_list(n.method_list)
                     p.print(OUTDENT, NEWLINE)
                 } else {
-                    p.print_field_list(n.field_list, n.tag_list, SEMI)
+                    p.print(LBRACE)
+                    p.print_method_list(n.method_list)
                 }
+                p.print(RBRACE)
             }
-            p.print(RBRACE)
-        }
-        &FuncType as n => {
-            p.print(FUNC)
-            p.print_signature(n)
-        }
-        &InterfaceType as n => {
-            p.print(INTERFACE)
-            if p.linebreaks and n.method_list.length() > 1 {
+            &MapType as n => {
+                p.print(MAP, LBRACK, n.key, RBRACK, n.value)
+            }
+            &ChanType as n => {
+                if n.dir == RECV_ONLY {
+                    p.print(ARROW)
+                }
+                p.print(CHAN)
+                if n.dir == SEND_ONLY {
+                    p.print(ARROW)
+                }
                 p.print(BLANK)
-                p.print(LBRACE)
-                p.print(NEWLINE, INDENT)
-                p.print_method_list(n.method_list)
-                p.print(OUTDENT, NEWLINE)
-            } else {
-                p.print(LBRACE)
-                p.print_method_list(n.method_list)
+                {
+                    let (e, _) = try_as<&ChanType>(n.elem)
+                    if n.dir == 0 and e != nil and e.dir == RECV_ONLY {
+                        p.print(LPAREN)
+                        p.print(n.elem)
+                        p.print(RPAREN)
+                    } else {
+                        p.print(n.elem)
+                    }
+                }
             }
-            p.print(RBRACE)
-        }
-        &MapType as n => {
-            p.print(MAP, LBRACK, n.key, RBRACK, n.value)
-        }
-        &ChanType as n => {
-            if n.dir == RECV_ONLY {
-                p.print(ARROW)
+            &DeclStmt as n => {
+                p.print_decl(n.decl_list)
             }
-            p.print(CHAN)
-            if n.dir == SEND_ONLY {
-                p.print(ARROW)
+            &EmptyStmt => {
             }
-            p.print(BLANK)
-            {
-                let (e, _) = try_as<&ChanType>(n.elem)
-                if n.dir == 0 and e != nil and e.dir == RECV_ONLY {
-                    p.print(LPAREN)
-                    p.print(n.elem)
-                    p.print(RPAREN)
+            &LabeledStmt as n => {
+                p.print(OUTDENT, n.label, COLON, INDENT, NEWLINE, n.stmt)
+            }
+            &ExprStmt as n => {
+                p.print(n.x)
+            }
+            &SendStmt as n => {
+                p.print(n.chan, BLANK, ARROW, BLANK, n.value)
+            }
+            &AssignStmt as n => {
+                p.print(n.lhs)
+                if n.rhs == nil {
+                    p.print(n.op, n.op)
                 } else {
-                    p.print(n.elem)
+                    p.print(BLANK, n.op, ASSIGN, BLANK)
+                    p.print(n.rhs)
                 }
             }
-        }
-        &DeclStmt as n => {
-            p.print_decl(n.decl_list)
-        }
-        &EmptyStmt => {
-        }
-        &LabeledStmt as n => {
-            p.print(OUTDENT, n.label, COLON, INDENT, NEWLINE, n.stmt)
-        }
-        &ExprStmt as n => {
-            p.print(n.x)
-        }
-        &SendStmt as n => {
-            p.print(n.chan, BLANK, ARROW, BLANK, n.value)
-        }
-        &AssignStmt as n => {
-            p.print(n.lhs)
-            if n.rhs == nil {
-                p.print(n.op, n.op)
-            } else {
-                p.print(BLANK, n.op, ASSIGN, BLANK)
-                p.print(n.rhs)
+            &CallStmt as n => {
+                p.print(n.tok, BLANK, n.call)
             }
-        }
-        &CallStmt as n => {
-            p.print(n.tok, BLANK, n.call)
-        }
-        &ReturnStmt as n => {
-            p.print(RETURN)
-            if n.results != nil {
-                p.print(BLANK, n.results)
-            }
-        }
-        &BranchStmt as n => {
-            p.print(n.tok)
-            if n.label != nil {
-                p.print(BLANK, n.label)
-            }
-        }
-        &BlockStmt as n => {
-            p.print(LBRACE)
-            if n.list.length() > 0 {
-                p.print(NEWLINE, INDENT)
-                p.print_stmt_list(n.list, true)
-                p.print(OUTDENT, NEWLINE)
-            }
-            p.print(RBRACE)
-        }
-        &IfStmt as n => {
-            p.print(IF, BLANK)
-            if n.init != nil {
-                p.print(n.init, SEMI, BLANK)
-            }
-            p.print(n.cond, BLANK, n.then)
-            if n.else != nil {
-                p.print(BLANK, ELSE, BLANK, n.else)
-            }
-        }
-        &SwitchStmt as n => {
-            p.print(SWITCH, BLANK)
-            if n.init != nil {
-                p.print(n.init, SEMI, BLANK)
-            }
-            if n.tag != nil {
-                p.print(n.tag, BLANK)
-            }
-            p.print_switch_body(n.body)
-        }
-        &SelectStmt as n => {
-            p.print(SELECT, BLANK)
-            p.print_select_body(n.body)
-        }
-        &RangeClause as n => {
-            if n.lhs != nil {
-                let mutable tok = ASSIGN
-                if n.def {
-                    tok = DEFINE
+            &ReturnStmt as n => {
+                p.print(RETURN)
+                if n.results != nil {
+                    p.print(BLANK, n.results)
                 }
-                p.print(n.lhs, BLANK, tok, BLANK)
             }
-            p.print(RANGE, BLANK, n.x)
-        }
-        &ForStmt as n => {
-            p.print(FOR, BLANK)
-            if n.init == nil and n.post == nil {
-                if n.cond != nil {
-                    p.print(n.cond, BLANK)
+            &BranchStmt as n => {
+                p.print(n.tok)
+                if n.label != nil {
+                    p.print(BLANK, n.label)
                 }
-            } else {
+            }
+            &BlockStmt as n => {
+                p.print(LBRACE)
+                if n.list.length() > 0 {
+                    p.print(NEWLINE, INDENT)
+                    p.print_stmt_list(n.list, true)
+                    p.print(OUTDENT, NEWLINE)
+                }
+                p.print(RBRACE)
+            }
+            &IfStmt as n => {
+                p.print(IF, BLANK)
                 if n.init != nil {
-                    p.print(n.init)
-                    {
-                        let (_, ok) = try_as<&RangeClause>(n.init)
-                        if ok {
-                            p.print(BLANK, n.body)
-                            break
+                    p.print(n.init, SEMI, BLANK)
+                }
+                p.print(n.cond, BLANK, n.then)
+                if n.else != nil {
+                    p.print(BLANK, ELSE, BLANK, n.else)
+                }
+            }
+            &SwitchStmt as n => {
+                p.print(SWITCH, BLANK)
+                if n.init != nil {
+                    p.print(n.init, SEMI, BLANK)
+                }
+                if n.tag != nil {
+                    p.print(n.tag, BLANK)
+                }
+                p.print_switch_body(n.body)
+            }
+            &SelectStmt as n => {
+                p.print(SELECT, BLANK)
+                p.print_select_body(n.body)
+            }
+            &RangeClause as n => {
+                if n.lhs != nil {
+                    let mutable tok = ASSIGN
+                    if n.def {
+                        tok = DEFINE
+                    }
+                    p.print(n.lhs, BLANK, tok, BLANK)
+                }
+                p.print(RANGE, BLANK, n.x)
+            }
+            &ForStmt as n => {
+                p.print(FOR, BLANK)
+                if n.init == nil and n.post == nil {
+                    if n.cond != nil {
+                        p.print(n.cond, BLANK)
+                    }
+                } else {
+                    if n.init != nil {
+                        p.print(n.init)
+                        {
+                            let (_, ok) = try_as<&RangeClause>(n.init)
+                            if ok {
+                                p.print(BLANK, n.body)
+                                break
+                            }
                         }
                     }
-                }
-                p.print(SEMI, BLANK)
-                if n.cond != nil {
-                    p.print(n.cond)
-                }
-                p.print(SEMI, BLANK)
-                if n.post != nil {
-                    p.print(n.post, BLANK)
-                }
-            }
-            p.print(n.body)
-        }
-        &ImportDecl as n => {
-            if n.group == nil {
-                p.print(IMPORT, BLANK)
-            }
-            if n.local_pkg_name != nil {
-                p.print(n.local_pkg_name, BLANK)
-            }
-            p.print(n.path)
-        }
-        &ConstDecl as n => {
-            if n.group == nil {
-                p.print(CONST, BLANK)
-            }
-            p.print_name_list(n.name_list)
-            if n.type != nil {
-                p.print(BLANK, n.type)
-            }
-            if n.values != nil {
-                p.print(BLANK, ASSIGN, BLANK, n.values)
-            }
-        }
-        &TypeDecl as n => {
-            if n.group == nil {
-                p.print(TYPE, BLANK)
-            }
-            p.print(n.name)
-            if n.t_param_list != nil {
-                p.print_parameter_list(n.t_param_list, TYPE)
-            }
-            p.print(BLANK)
-            if n.alias {
-                p.print(ASSIGN, BLANK)
-            }
-            p.print(n.type)
-        }
-        &VarDecl as n => {
-            if n.group == nil {
-                p.print(VAR, BLANK)
-            }
-            p.print_name_list(n.name_list)
-            if n.type != nil {
-                p.print(BLANK, n.type)
-            }
-            if n.values != nil {
-                p.print(BLANK, ASSIGN, BLANK, n.values)
-            }
-        }
-        &FuncDecl as n => {
-            p.print(FUNC, BLANK)
-            {
-                let r = n.recv
-                if r != nil {
-                    p.print(LPAREN)
-                    if r.name != nil {
-                        p.print(r.name, BLANK)
+                    p.print(SEMI, BLANK)
+                    if n.cond != nil {
+                        p.print(n.cond)
                     }
-                    p.print_node(r.type)
-                    p.print(RPAREN, BLANK)
+                    p.print(SEMI, BLANK)
+                    if n.post != nil {
+                        p.print(n.post, BLANK)
+                    }
+                }
+                p.print(n.body)
+            }
+            &ImportDecl as n => {
+                if n.group == nil {
+                    p.print(IMPORT, BLANK)
+                }
+                if n.local_pkg_name != nil {
+                    p.print(n.local_pkg_name, BLANK)
+                }
+                p.print(n.path)
+            }
+            &ConstDecl as n => {
+                if n.group == nil {
+                    p.print(CONST, BLANK)
+                }
+                p.print_name_list(n.name_list)
+                if n.type != nil {
+                    p.print(BLANK, n.type)
+                }
+                if n.values != nil {
+                    p.print(BLANK, ASSIGN, BLANK, n.values)
                 }
             }
-            p.print(n.name)
-            if n.t_param_list != nil {
-                p.print_parameter_list(n.t_param_list, FUNC)
-            }
-            p.print_signature(n.type)
-            if n.body != nil {
-                p.print(BLANK, n.body)
-            }
-        }
-        &PrintGroup as n => {
-            p.print(n.tok, BLANK, LPAREN)
-            if n.decls.length() > 0 {
-                p.print(NEWLINE, INDENT)
-                for d in n.decls {
-                    p.print_node(d)
-                    p.print(SEMI, NEWLINE)
+            &TypeDecl as n => {
+                if n.group == nil {
+                    p.print(TYPE, BLANK)
                 }
-                p.print(OUTDENT)
+                p.print(n.name)
+                if n.t_param_list != nil {
+                    p.print_parameter_list(n.t_param_list, TYPE)
+                }
+                p.print(BLANK)
+                if n.alias {
+                    p.print(ASSIGN, BLANK)
+                }
+                p.print(n.type)
             }
-            p.print(RPAREN)
-        }
-        &File as n => {
-            p.print(PACKAGE, BLANK, n.pkg_name)
-            if n.decl_list.length() > 0 {
-                p.print(SEMI, NEWLINE, NEWLINE)
-                p.print_decl_list(n.decl_list)
+            &VarDecl as n => {
+                if n.group == nil {
+                    p.print(VAR, BLANK)
+                }
+                p.print_name_list(n.name_list)
+                if n.type != nil {
+                    p.print(BLANK, n.type)
+                }
+                if n.values != nil {
+                    p.print(BLANK, ASSIGN, BLANK, n.values)
+                }
             }
-        }
-        _ => {
-            panic(fmt::sprintf("syntax.Iterate: unexpected node type %T", n))
+            &FuncDecl as n => {
+                p.print(FUNC, BLANK)
+                {
+                    let r = n.recv
+                    if r != nil {
+                        p.print(LPAREN)
+                        if r.name != nil {
+                            p.print(r.name, BLANK)
+                        }
+                        p.print_node(r.type)
+                        p.print(RPAREN, BLANK)
+                    }
+                }
+                p.print(n.name)
+                if n.t_param_list != nil {
+                    p.print_parameter_list(n.t_param_list, FUNC)
+                }
+                p.print_signature(n.type)
+                if n.body != nil {
+                    p.print(BLANK, n.body)
+                }
+            }
+            &PrintGroup as n => {
+                p.print(n.tok, BLANK, LPAREN)
+                if n.decls.length() > 0 {
+                    p.print(NEWLINE, INDENT)
+                    for d in n.decls {
+                        p.print_node(d)
+                        p.print(SEMI, NEWLINE)
+                    }
+                    p.print(OUTDENT)
+                }
+                p.print(RPAREN)
+            }
+            &File as n => {
+                p.print(PACKAGE, BLANK, n.pkg_name)
+                if n.decl_list.length() > 0 {
+                    p.print(SEMI, NEWLINE, NEWLINE)
+                    p.print_decl_list(n.decl_list)
+                }
+            }
+            _ => {
+                panic(fmt::sprintf("syntax.Iterate: unexpected node type %T", n))
+            }
         }
     }
 }

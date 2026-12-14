@@ -138,7 +138,7 @@ struct ClientTest {
     send_key_update: boolean,
 }
 
-let mutable server_command: [string] = nil
+let mutable server_command: [string]
 
 // ClientTest.conn_from_command starts the reference server process, connects to it and
 // returns a recordingConn for the connection. The stdin return value is an
@@ -253,18 +253,18 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
         let mutable err: Error = nil
         (recording_conn, child_process, stdin, stdout, err) = test.conn_from_command()
         if err != nil {
-            t.common.fatalf("Failed to start subcommand: %s", err)
+            t.fatalf("Failed to start subcommand: %s", err)
         }
         client_conn = recording_conn
         defer function() {
-            if t.common.failed() {
-                t.common.logf("OpenSSL output:\n\n%s", stdout.all)
+            if t.failed() {
+                t.logf("OpenSSL output:\n\n%s", stdout.all)
             }
         }()
     } else {
         let (flows, err) = test.load_data()
         if err != nil {
-            t.common.fatalf("failed to load data from %s: %v", test.data_path(), err)
+            t.fatalf("failed to load data from %s: %v", test.data_path(), err)
         }
         client_conn = &ReplayingConn { t: t, flows: flows, reading: false }
     }
@@ -273,12 +273,12 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
         config = test_config_client
     }
     config = config.clone()
-    let mutable client = client(client_conn, config)
-    defer client.close()
+    let mutable client_1 = client(client_conn, config)
+    defer client_1.close()
     {
-        let (_, err) = client.write("hello\n" as [byte])
+        let (_, err) = client_1.write("hello\n" as [byte])
         if err != nil {
-            t.common.errorf("Client.Write failed: %s", err)
+            t.errorf("Client.Write failed: %s", err)
             return
         }
     }
@@ -295,7 +295,7 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
             concurrently { function() {
                 defer signal_chan.close()
                 let mutable buf = ([byte])::with_length(256)
-                let (n, mutable err) = client.read(buf)
+                let (n, mutable err) = client_1.read(buf)
                 if test.check_renegotiation_error != nil {
                     let new_err = test.check_renegotiation_error(i, err)
                     if err != nil and new_err == nil {
@@ -304,17 +304,17 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
                     err = new_err
                 }
                 if err != nil {
-                    t.common.errorf("Client.Read failed after renegotiation #%d: %s", i, err)
+                    t.errorf("Client.Read failed after renegotiation #%d: %s", i, err)
                     return
                 }
                 buf = buf[..<n]
                 if not bytes::equal(OPENSSL_SENTINEL as [byte], buf) {
-                    t.common.errorf("Client.Read returned %q, but wanted %q", buf as string, OPENSSL_SENTINEL)
+                    t.errorf("Client.Read returned %q, but wanted %q", buf as string, OPENSSL_SENTINEL)
                 }
                 {
                     let expected = i + 1
-                    if client.handshakes != expected {
-                        t.common.errorf("client should have recorded %d handshakes, but believes that %d have occurred", expected, client.handshakes)
+                    if client_1.handshakes != expected {
+                        t.errorf("client should have recorded %d handshakes, but believes that %d have occurred", expected, client_1.handshakes)
                     }
                 }
             }() }
@@ -335,14 +335,14 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
         concurrently { function() {
             defer done_read.close()
             let mutable buf = ([byte])::with_length(256)
-            let (n, err) = client.read(buf)
+            let (n, err) = client_1.read(buf)
             if err != nil {
-                t.common.errorf("Client.Read failed after KeyUpdate: %s", err)
+                t.errorf("Client.Read failed after KeyUpdate: %s", err)
                 return
             }
             buf = buf[..<n]
             if not bytes::equal(OPENSSL_SENTINEL as [byte], buf) {
-                t.common.errorf("Client.Read returned %q, but wanted %q", buf as string, OPENSSL_SENTINEL)
+                t.errorf("Client.Read returned %q, but wanted %q", buf as string, OPENSSL_SENTINEL)
             }
         }() }
         if write {
@@ -351,54 +351,54 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
         }
         done_read.receive()
         {
-            let (_, err) = client.write("hello again\n" as [byte])
+            let (_, err) = client_1.write("hello again\n" as [byte])
             if err != nil {
-                t.common.errorf("Client.Write failed: %s", err)
+                t.errorf("Client.Write failed: %s", err)
                 return
             }
         }
     }
     if test.validate != nil {
         {
-            let err = test.validate(client.connection_state())
+            let err = test.validate(client_1.connection_state())
             if err != nil {
-                t.common.errorf("validate callback returned error: %s", err)
+                t.errorf("validate callback returned error: %s", err)
             }
         }
     }
     if write and test.renegotiation_expected_to_fail == 0 {
         {
-            let err = peek_error(client)
+            let err = peek_error(client_1)
             if err != nil {
-                t.common.errorf("final Read returned an error: %s", err)
+                t.errorf("final Read returned an error: %s", err)
             }
         }
     }
     if write {
-        client.close()
+        client_1.close()
         recording_conn.conn.close()
         stdin.close()
         {
             let err = child_process.wait()
             if err != nil {
-                t.common.errorf("OpenSSL exited with error: %s", err)
+                t.errorf("OpenSSL exited with error: %s", err)
             }
         }
-        if t.common.failed() {
-            t.common.logf("OpenSSL output:\n\n%s", stdout.all)
+        if t.failed() {
+            t.logf("OpenSSL output:\n\n%s", stdout.all)
             return
         }
         if recording_conn.flows.length() < 3 {
-            t.common.fatalf("Client connection didn't work")
+            t.fatalf("Client connection didn't work")
         }
         let path = test.data_path()
         let (mutable out, err) = os::open_file(path, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
         if err != nil {
-            t.common.fatalf("Failed to create output file: %s", err)
+            t.fatalf("Failed to create output file: %s", err)
         }
         defer out.close()
         recording_conn.write_to(out)
-        t.common.logf("Wrote %s\n", path)
+        t.logf("Wrote %s\n", path)
     }
 }
 
@@ -769,7 +769,7 @@ export function test_resumption(mutable t: &testing::T) {
 
 function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     let test_certificates: [Certificate] = [test_rsa2048_cert]
     let mutable server_config = &Config {
@@ -787,22 +787,22 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
         time: test_time,
     }
     let test_resume_state = function(test: string, did_resume: boolean) {
-        t.common.helper()
+        t.helper()
         let (_, hs, err) = test_handshake(t, client_config, server_config)
         if err != nil {
-            t.common.fatalf("%s: handshake failed: %s", test, err)
+            t.fatalf("%s: handshake failed: %s", test, err)
         }
         if hs.did_resume != did_resume {
-            t.common.fatalf("%s resumed: %v, expected: %v", test, hs.did_resume, did_resume)
+            t.fatalf("%s resumed: %v, expected: %v", test, hs.did_resume, did_resume)
         }
         if did_resume and (hs.peer_certificates == nil or hs.verified_chains == nil) {
-            t.common.fatalf("expected non-nil certificates after resumption. Got peerCertificates: %#v, verifiedCertificates: %#v", hs.peer_certificates, hs.verified_chains)
+            t.fatalf("expected non-nil certificates after resumption. Got peerCertificates: %#v, verifiedCertificates: %#v", hs.peer_certificates, hs.verified_chains)
         }
         {
             let got = hs.server_name
             let want = client_config.server_name
             if got != want {
-                t.common.errorf("%s: server name %s, want %s", test, got, want)
+                t.errorf("%s: server name %s, want %s", test, got, want)
             }
         }
     }
@@ -819,9 +819,9 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     let random_key = function() -> [byte; 32] {
         let k: [byte; 32] = ([byte; 32])::zero()
         {
-            let (_, err) = io::read_full(server_config.rand(), k[..])
+            let (_, err) = io::read_full(server_config.rand_inner(), k[..])
             if err != nil {
-                t.common.fatalf("Failed to read new SessionTicketKey: %s", err)
+                t.fatalf("Failed to read new SessionTicketKey: %s", err)
             }
         }
         return k
@@ -830,7 +830,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     let mutable ticket = get_ticket()
     test_resume_state("Resume", true)
     if bytes::equal(ticket, get_ticket()) {
-        t.common.fatal("ticket didn't change after resumption")
+        t.fatal("ticket didn't change after resumption")
     }
     ticket = get_ticket()
     server_config.time = function() -> time::Time {
@@ -838,7 +838,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     }
     test_resume_state("ResumeWithOldTicket", true)
     if bytes::equal(ticket, get_ticket()) {
-        t.common.fatal("old first ticket matches the fresh one")
+        t.fatal("old first ticket matches the fresh one")
     }
     ticket = get_ticket()
     server_config.time = function() -> time::Time {
@@ -846,7 +846,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     }
     test_resume_state("ResumeWithExpiredTicket", false)
     if bytes::equal(ticket, get_ticket()) {
-        t.common.fatal("expired first ticket matches the fresh one")
+        t.fatal("expired first ticket matches the fresh one")
     }
     server_config.time = test_time
     let key1 = random_key()
@@ -858,7 +858,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     ticket = get_ticket()
     test_resume_state("KeyChange", true)
     if bytes::equal(ticket, get_ticket()) {
-        t.common.fatal("new ticket wasn't included while resuming")
+        t.fatal("new ticket wasn't included while resuming")
     }
     test_resume_state("KeyChangeFinish", true)
     server_config.time = function() -> time::Time {
@@ -871,7 +871,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     }
     test_resume_state("ExpiredSessionTicket", false)
     if bytes::equal(ticket, get_ticket()) {
-        t.common.fatal("new ticket wasn't provided after old ticket expired")
+        t.fatal("new ticket wasn't provided after old ticket expired")
     }
     let mutable d = 0 * time::HOUR
     server_config.time = function() -> time::Time {
@@ -894,7 +894,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
         test_resume_state("ExpiredSessionTicket", false)
     }
     if bytes::equal(ticket, get_ticket()) {
-        t.common.fatal("new ticket wasn't provided after old ticket expired")
+        t.fatal("new ticket wasn't provided after old ticket expired")
     }
     server_config = &Config {
         max_version: version,
@@ -939,7 +939,7 @@ function test_resumption_inner(mutable t: &testing::T, version: uint16) {
     corrupt_ticket()
     let (_, _, err) = test_handshake(t, client_config, server_config)
     if err == nil {
-        t.common.fatalf("handshake did not fail with a corrupted client secret")
+        t.fatalf("handshake did not fail with a corrupted client secret")
     }
     test_resume_state("AfterHandshakeFailure", false)
     client_config.client_session_cache = nil
@@ -961,13 +961,13 @@ export function (mutable c: &SerializingClientCache).get(session_key: string) ->
     }
     let (state, mutable err) = parse_session_state(c.state)
     if err != nil {
-        c.t.common.error(err)
+        c.t.error(err)
         return (nil, false)
     }
     let mutable cs: &ClientSessionState = nil
     (cs, err) = new_resumption_state(c.ticket, state)
     if err != nil {
-        c.t.common.error(err)
+        c.t.error(err)
         return (nil, false)
     }
     return (cs, true)
@@ -980,13 +980,13 @@ export function (mutable c: &SerializingClientCache).put(session_key: string, mu
     }
     let (ticket, mutable state, mutable err) = cs.resumption_state()
     if err != nil {
-        c.t.common.error(err)
+        c.t.error(err)
         return
     }
     let mutable state_bytes: [byte] = nil
     (state_bytes, err) = state.bytes()
     if err != nil {
-        c.t.common.error(err)
+        c.t.error(err)
         return
     }
     (c.ticket, c.state) = (ticket, state_bytes)
@@ -1009,7 +1009,7 @@ export function test_lru_client_session_cache(mutable t: &testing::T) {
             {
                 let (s, ok) = cache.get(keys[i])
                 if not ok or s != &cs[i] {
-                    t.common.fatalf("session cache failed lookup for added key: %s", keys[i])
+                    t.fatalf("session cache failed lookup for added key: %s", keys[i])
                 }
             }
             i += 1
@@ -1028,7 +1028,7 @@ export function test_lru_client_session_cache(mutable t: &testing::T) {
             {
                 let (s, ok) = cache.get(keys[i])
                 if ok or s != nil {
-                    t.common.fatalf("session cache should have evicted key: %s", keys[i])
+                    t.fatalf("session cache should have evicted key: %s", keys[i])
                 }
             }
             i += 1
@@ -1039,28 +1039,28 @@ export function test_lru_client_session_cache(mutable t: &testing::T) {
     {
         let (s, ok) = cache.get(keys[3])
         if ok or s != nil {
-            t.common.fatalf("session cache should have evicted key 3")
+            t.fatalf("session cache should have evicted key 3")
         }
     }
     cache.put(keys[0], &cs[3])
     {
         let (s, ok) = cache.get(keys[0])
         if not ok or s != &cs[3] {
-            t.common.fatalf("session cache failed update for key 0")
+            t.fatalf("session cache failed update for key 0")
         }
     }
     cache.put(keys[0], nil)
     {
         let (_, ok) = cache.get(keys[0])
         if ok {
-            t.common.fatalf("session cache failed to delete key 0")
+            t.fatalf("session cache failed to delete key 0")
         }
     }
     cache.put(keys[2], nil)
     {
         let (_, ok) = cache.get(keys[2])
         if ok {
-            t.common.fatalf("session cache failed to delete key 4")
+            t.fatalf("session cache failed to delete key 4")
         }
     }
     {
@@ -1069,7 +1069,7 @@ export function test_lru_client_session_cache(mutable t: &testing::T) {
             {
                 let (s, ok) = cache.get(keys[i])
                 if not ok or s != &cs[i] {
-                    t.common.fatalf("session cache should not have deleted key: %s", keys[i])
+                    t.fatalf("session cache should not have deleted key: %s", keys[i])
                 }
             }
             i += 1
@@ -1093,7 +1093,7 @@ export function test_key_log_tls12(mutable t: &testing::T) {
         {
             let err = server(s, server_config).handshake()
             if err != nil {
-                t.common.errorf("server: %s", err)
+                t.errorf("server: %s", err)
                 return
             }
         }
@@ -1102,40 +1102,40 @@ export function test_key_log_tls12(mutable t: &testing::T) {
     {
         let err = client(c, client_config).handshake()
         if err != nil {
-            t.common.fatalf("client: %s", err)
+            t.fatalf("client: %s", err)
         }
     }
     c.close()
     done.receive()
     let check_keylog_line = function(side: string, logged_line: string) {
         if logged_line.length() == 0 {
-            t.common.fatalf("%s: no keylog line was produced", side)
+            t.fatalf("%s: no keylog line was produced", side)
         }
         let (mutable rest, mutable ok) = strings::cut_suffix(logged_line, "\n")
         if not ok {
-            t.common.fatalf("%s: keylog line is missing trailing newline: %q", side, logged_line)
+            t.fatalf("%s: keylog line is missing trailing newline: %q", side, logged_line)
         }
         let mutable label: string = ""
         (label, rest, ok) = strings::cut(rest, " ")
         if not ok or label != "CLIENT_RANDOM" {
-            t.common.fatalf("%s: keylog line has incorrect label: %q", side, logged_line)
+            t.fatalf("%s: keylog line has incorrect label: %q", side, logged_line)
         }
         let mutable client_random: string = ""
         let mutable master_secret: string = ""
         (client_random, master_secret, ok) = strings::cut(rest, " ")
         if not ok {
-            t.common.fatalf("%s: keylog line is missing master secret: %q", side, logged_line)
+            t.fatalf("%s: keylog line is missing master secret: %q", side, logged_line)
         }
         {
             let (b, err) = hex::decode_string(client_random)
             if err != nil or b.length() != 32 {
-                t.common.fatalf("%s: keylog line has invalid client random: %q", side, logged_line)
+                t.fatalf("%s: keylog line has invalid client random: %q", side, logged_line)
             }
         }
         {
             let (b, err) = hex::decode_string(master_secret)
             if err != nil or b.length() != 48 {
-                t.common.fatalf("%s: keylog line has invalid master secret: %q", side, logged_line)
+                t.fatalf("%s: keylog line has invalid master secret: %q", side, logged_line)
             }
         }
     }
@@ -1157,7 +1157,7 @@ export function test_key_log_tls13(mutable t: &testing::T) {
         {
             let err = server(s, server_config).handshake()
             if err != nil {
-                t.common.errorf("server: %s", err)
+                t.errorf("server: %s", err)
                 return
             }
         }
@@ -1166,7 +1166,7 @@ export function test_key_log_tls13(mutable t: &testing::T) {
     {
         let err = client(c, client_config).handshake()
         if err != nil {
-            t.common.fatalf("client: %s", err)
+            t.fatalf("client: %s", err)
         }
     }
     c.close()
@@ -1175,7 +1175,7 @@ export function test_key_log_tls13(mutable t: &testing::T) {
         logged_lines = strings::trim_space(logged_lines)
         let lines = strings::split(logged_lines, "\n")
         if lines.length() != 4 {
-            t.common.errorf("Expected the %s to log 4 lines, got %d", side, lines.length())
+            t.errorf("Expected the %s to log 4 lines, got %d", side, lines.length())
         }
     }
     check_keylog_lines("client", client_buf.string())
@@ -1199,14 +1199,14 @@ export function test_server_selecting_unconfigured_application_protocol(mutable 
     let (c, s) = local_pipe(t)
     let err_chan = Channel<Error>::new(1)
     concurrently { function() {
-        let mutable client = client(c, &Config { server_name: "foo", cipher_suites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], next_protos: ["http", "something-else"] })
-        err_chan.send(client.handshake())
+        let mutable client_1 = client(c, &Config { server_name: "foo", cipher_suites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], next_protos: ["http", "something-else"] })
+        err_chan.send(client_1.handshake())
     }() }
     let header: [byte; 5] = ([byte; 5])::zero()
     {
         let (_, err) = io::read_full(s, header[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let record_len = ((header[3] as integer) << 8) | (header[4] as integer)
@@ -1214,7 +1214,7 @@ export function test_server_selecting_unconfigured_application_protocol(mutable 
     {
         let (_, err) = io::read_full(s, record)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let server_hello = &ServerHelloMsg {
@@ -1234,7 +1234,7 @@ export function test_server_selecting_unconfigured_application_protocol(mutable 
     {
         let err = err_chan.receive()
         if not strings::contains(err.error(), "server selected unadvertised ALPN protocol") {
-            t.common.fatalf("Expected error about unconfigured ALPN protocol but got %q", err)
+            t.fatalf("Expected error about unconfigured ALPN protocol but got %q", err)
         }
     }
 }
@@ -1245,7 +1245,7 @@ const SCTS_BASE64 = "ABIBaQFnAHUApLkJkLQYWBSHuxOizGdwCjw1mAT5G9+443fNDsgN3BAAAAF
 export function test_handshake_client_sc_ts(mutable t: &testing::T) {
     let (scts, err) = base64::std_encoding.decode_string(SCTS_BASE64)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let test = &ClientTest { name: "SCT", extensions: [scts], validate: function(state: ConnectionState) -> Error {
         let expected_sc_ts: [[byte]] = [scts[8..<125], scts[127..<245], scts[247..]]
@@ -1366,7 +1366,7 @@ export function test_hostname_in_sni(mutable t: &testing::T) {
         {
             let (_, err) = io::read_full(s, header[..])
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let record_len = ((header[3] as integer) << 8) | (header[4] as integer)
@@ -1374,21 +1374,21 @@ export function test_hostname_in_sni(mutable t: &testing::T) {
         {
             let (_, err) = io::read_full(s, record[..])
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         c.close()
         s.close()
         let mutable m = ClientHelloMsg {}
         if not m.unmarshal(record) {
-            t.common.errorf("unmarshaling ClientHello for %q failed", tt.in)
+            t.errorf("unmarshaling ClientHello for %q failed", tt.in)
             continue
         }
         if tt.in != tt.out and m.server_name == tt.in {
-            t.common.errorf("prohibited %q found in ClientHello: %x", tt.in, record)
+            t.errorf("prohibited %q found in ClientHello: %x", tt.in, record)
         }
         if m.server_name != tt.out {
-            t.common.errorf("expected %q not found in ClientHello: %x", tt.out, record)
+            t.errorf("expected %q not found in ClientHello: %x", tt.out, record)
         }
     }
 }
@@ -1397,14 +1397,14 @@ export function test_server_selecting_unconfigured_cipher_suite(mutable t: &test
     let (c, s) = local_pipe(t)
     let err_chan = Channel<Error>::new(1)
     concurrently { function() {
-        let mutable client = client(c, &Config { server_name: "foo", cipher_suites: [TLS_RSA_WITH_AES_128_GCM_SHA256] })
-        err_chan.send(client.handshake())
+        let mutable client_1 = client(c, &Config { server_name: "foo", cipher_suites: [TLS_RSA_WITH_AES_128_GCM_SHA256] })
+        err_chan.send(client_1.handshake())
     }() }
     let header: [byte; 5] = ([byte; 5])::zero()
     {
         let (_, err) = io::read_full(s, header[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let record_len = ((header[3] as integer) << 8) | (header[4] as integer)
@@ -1412,7 +1412,7 @@ export function test_server_selecting_unconfigured_cipher_suite(mutable t: &test
     {
         let (_, err) = io::read_full(s, record)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let server_hello = &ServerHelloMsg { vers: VERSION_TLS12, random: ([byte])::with_length(32), cipher_suite: TLS_RSA_WITH_AES_256_GCM_SHA384 }
@@ -1427,7 +1427,7 @@ export function test_server_selecting_unconfigured_cipher_suite(mutable t: &test
     {
         let err = err_chan.receive()
         if not strings::contains(err.error(), "unconfigured cipher") {
-            t.common.fatalf("Expected error about unconfigured cipher suite but got %q", err)
+            t.fatalf("Expected error about unconfigured cipher suite but got %q", err)
         }
     }
 }
@@ -1613,20 +1613,20 @@ function test_verify_connection_inner(mutable t: &testing::T, version: uint16) {
         let test_handshake_state = function(name: string, did_resume: boolean) {
             let (_, hs, err) = test_handshake(t, client_config, server_config)
             if err != nil {
-                t.common.fatalf("%s: handshake failed: %s", name, err)
+                t.fatalf("%s: handshake failed: %s", name, err)
             }
             if hs.did_resume != did_resume {
-                t.common.errorf("%s: resumed: %v, expected: %v", name, hs.did_resume, did_resume)
+                t.errorf("%s: resumed: %v, expected: %v", name, hs.did_resume, did_resume)
             }
             let mutable want_called = 1
             if did_resume {
                 want_called = 2
             }
             if client_called != want_called {
-                t.common.errorf("%s: expected client VerifyConnection called %d times, did %d times", name, want_called, client_called)
+                t.errorf("%s: expected client VerifyConnection called %d times, did %d times", name, want_called, client_called)
             }
             if server_called != want_called {
-                t.common.errorf("%s: expected server VerifyConnection called %d times, did %d times", name, want_called, server_called)
+                t.errorf("%s: expected server VerifyConnection called %d times, did %d times", name, want_called, server_called)
             }
         }
         test_handshake_state(fmt::sprintf("%s-FullHandshake", test.name), false)
@@ -1686,16 +1686,16 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         }
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if client_err != nil {
-            t.common.errorf("test[%d]: client handshake failed: %v", test_no, client_err)
+            t.errorf("test[%d]: client handshake failed: %v", test_no, client_err)
         }
         if server_err != nil {
-            t.common.errorf("test[%d]: server handshake failed: %v", test_no, server_err)
+            t.errorf("test[%d]: server handshake failed: %v", test_no, server_err)
         }
         if not client_called {
-            t.common.errorf("test[%d]: client did not call callback", test_no)
+            t.errorf("test[%d]: client did not call callback", test_no)
         }
         if not server_called {
-            t.common.errorf("test[%d]: server did not call callback", test_no)
+            t.errorf("test[%d]: server did not call callback", test_no)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1706,7 +1706,7 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         config.verify_peer_certificate = nil
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if server_err != sentinel_err {
-            t.common.errorf("#%d: got server error %v, wanted sentinelErr", test_no, server_err)
+            t.errorf("#%d: got server error %v, wanted sentinelErr", test_no, server_err)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1716,7 +1716,7 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         }
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if client_err != sentinel_err {
-            t.common.errorf("#%d: got client error %v, wanted sentinelErr", test_no, client_err)
+            t.errorf("#%d: got client error %v, wanted sentinelErr", test_no, client_err)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1740,13 +1740,13 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         }
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if client_err != nil {
-            t.common.errorf("test[%d]: client handshake failed: %v", test_no, client_err)
+            t.errorf("test[%d]: client handshake failed: %v", test_no, client_err)
         }
         if server_err != nil {
-            t.common.errorf("test[%d]: server handshake failed: %v", test_no, server_err)
+            t.errorf("test[%d]: server handshake failed: %v", test_no, server_err)
         }
         if not client_called {
-            t.common.errorf("test[%d]: client did not call callback", test_no)
+            t.errorf("test[%d]: client did not call callback", test_no)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1760,16 +1760,16 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         }
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if client_err != nil {
-            t.common.errorf("test[%d]: client handshake failed: %v", test_no, client_err)
+            t.errorf("test[%d]: client handshake failed: %v", test_no, client_err)
         }
         if server_err != nil {
-            t.common.errorf("test[%d]: server handshake failed: %v", test_no, server_err)
+            t.errorf("test[%d]: server handshake failed: %v", test_no, server_err)
         }
         if not client_called {
-            t.common.errorf("test[%d]: client did not call callback", test_no)
+            t.errorf("test[%d]: client did not call callback", test_no)
         }
         if not server_called {
-            t.common.errorf("test[%d]: server did not call callback", test_no)
+            t.errorf("test[%d]: server did not call callback", test_no)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1781,7 +1781,7 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         config.verify_connection = nil
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if server_err != sentinel_err {
-            t.common.errorf("#%d: got server error %v, wanted sentinelErr", test_no, server_err)
+            t.errorf("#%d: got server error %v, wanted sentinelErr", test_no, server_err)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1793,7 +1793,7 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         }
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if client_err != sentinel_err {
-            t.common.errorf("#%d: got client error %v, wanted sentinelErr", test_no, client_err)
+            t.errorf("#%d: got client error %v, wanted sentinelErr", test_no, client_err)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1809,10 +1809,10 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         config.verify_connection = nil
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if server_err != sentinel_err {
-            t.common.errorf("#%d: got server error %v, wanted sentinelErr", test_no, server_err)
+            t.errorf("#%d: got server error %v, wanted sentinelErr", test_no, server_err)
         }
         if not server_called {
-            t.common.errorf("test[%d]: server did not call callback", test_no)
+            t.errorf("test[%d]: server did not call callback", test_no)
         }
     } }, struct { configure_server: (&Config, &boolean) -> unit, configure_client: (&Config, &boolean) -> unit, validate: (&testing::T, integer, boolean, boolean, Error, Error) -> unit } { configure_server: function(mutable config: &Config, called: &boolean) {
         config.insecure_skip_verify = false
@@ -1828,10 +1828,10 @@ function test_verify_peer_certificate_inner(t: &testing::T, version: uint16) {
         }
     }, validate: function(mutable t: &testing::T, test_no: integer, client_called: boolean, server_called: boolean, client_err: Error, server_err: Error) {
         if client_err != sentinel_err {
-            t.common.errorf("#%d: got client error %v, wanted sentinelErr", test_no, client_err)
+            t.errorf("#%d: got client error %v, wanted sentinelErr", test_no, client_err)
         }
         if not client_called {
-            t.common.errorf("test[%d]: client did not call callback", test_no)
+            t.errorf("test[%d]: client did not call callback", test_no)
         }
     } }]
     for (i, test) in tests {
@@ -1921,7 +1921,7 @@ export function test_failed_write(mutable t: &testing::T) {
         let broken_c = &BrokenConn { conn: c, break_after: break_after }
         let err = client(broken_c, test_config_client.clone()).handshake()
         if err != broken_conn_err {
-            t.common.errorf("#%d: expected error from brokenConn but got %q", break_after, err)
+            t.errorf("#%d: expected error from brokenConn but got %q", break_after, err)
         }
         broken_c.conn.close()
         done.receive()
@@ -1990,7 +1990,7 @@ function test_buffering_inner(mutable t: &testing::T, version: uint16) {
     }() }
     let err = client(client_wcc, test_config_client.clone()).handshake()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     client_wcc.conn.close()
     done.receive()
@@ -2006,13 +2006,13 @@ function test_buffering_inner(mutable t: &testing::T, version: uint16) {
     {
         let n = client_wcc.num_writes
         if n != expected_client {
-            t.common.errorf("expected client handshake to complete with %d writes, but saw %d", expected_client, n)
+            t.errorf("expected client handshake to complete with %d writes, but saw %d", expected_client, n)
         }
     }
     {
         let n = server_wcc.num_writes
         if n != expected_server {
-            t.common.errorf("expected server handshake to complete with %d writes, but saw %d", expected_server, n)
+            t.errorf("expected server handshake to complete with %d writes, but saw %d", expected_server, n)
         }
     }
 }
@@ -2033,13 +2033,13 @@ export function test_alert_flushing(mutable t: &testing::T) {
     }() }
     let err = client(client_wcc, test_config_client.clone()).handshake()
     if err == nil {
-        t.common.fatal("client unexpectedly returned no error")
+        t.fatal("client unexpectedly returned no error")
     }
     const EXPECTED_ERROR = "remote error: tls: internal error"
     {
         let e = err.error()
         if not strings::contains(e, EXPECTED_ERROR) {
-            t.common.fatalf("expected to find %q in error but error was %q", EXPECTED_ERROR, e)
+            t.fatalf("expected to find %q in error but error was %q", EXPECTED_ERROR, e)
         }
     }
     client_wcc.conn.close()
@@ -2047,14 +2047,14 @@ export function test_alert_flushing(mutable t: &testing::T) {
     {
         let n = server_wcc.num_writes
         if n != 1 {
-            t.common.errorf("expected server handshake to complete with one write, but saw %d", n)
+            t.errorf("expected server handshake to complete with one write, but saw %d", n)
         }
     }
 }
 
 export function test_handshake_race(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     t.parallel()
     {
@@ -2062,37 +2062,37 @@ export function test_handshake_race(mutable t: &testing::T) {
         while i < 32 {
             let (c, s) = local_pipe(t)
             concurrently { function() {
-                let mutable server = server(s, test_config_server.clone())
+                let mutable server_1 = server(s, test_config_server.clone())
                 {
-                    let err = server.handshake()
+                    let err = server_1.handshake()
                     if err != nil {
                         panic(err)
                     }
                 }
                 let request: [byte; 1] = ([byte; 1])::zero()
                 {
-                    let (n, err) = server.read(request[..])
+                    let (n, err) = server_1.read(request[..])
                     if err != nil or n != 1 {
                         panic(err)
                     }
                 }
-                server.write(request[..])
-                server.close()
+                server_1.write(request[..])
+                server_1.close()
             }() }
             let start_write = Channel<struct {}>::new()
             let start_read = Channel<struct {}>::new()
             let read_done = Channel<struct {}>::new(1)
-            let mutable client = client(c, test_config_client.clone())
+            let mutable client_1 = client(c, test_config_client.clone())
             concurrently { function() {
                 start_write.receive()
                 let request: [byte; 1] = ([byte; 1])::zero()
-                client.write(request[..])
+                client_1.write(request[..])
             }() }
             concurrently { function() {
                 start_read.receive()
                 let reply: [byte; 1] = ([byte; 1])::zero()
                 {
-                    let (_, err) = io::read_full(client, reply[..])
+                    let (_, err) = io::read_full(client_1, reply[..])
                     if err != nil {
                         panic(err)
                     }
@@ -2128,7 +2128,7 @@ let get_client_certificate_tests: [struct { setup: (&Config, &Config) -> unit, e
     {
         let l = cs.peer_certificates.length()
         if l != 0 {
-            t.common.errorf("#%d: expected no certificates but got %d", test_num, l)
+            t.errorf("#%d: expected no certificates but got %d", test_num, l)
         }
     }
 } }, struct { setup: (&Config, &Config) -> unit, expected_client_error: string, verify: (&testing::T, integer, &ConnectionState) -> unit } { setup: function(mutable client_config: &Config, server_config: &Config) {
@@ -2143,7 +2143,7 @@ let get_client_certificate_tests: [struct { setup: (&Config, &Config) -> unit, e
     {
         let l = cs.peer_certificates.length()
         if l != 0 {
-            t.common.errorf("#%d: expected no certificates but got %d", test_num, l)
+            t.errorf("#%d: expected no certificates but got %d", test_num, l)
         }
     }
 } }, struct { setup: (&Config, &Config) -> unit, expected_client_error: string, verify: (&testing::T, integer, &ConnectionState) -> unit } { setup: function(mutable client_config: &Config, server_config: &Config) {
@@ -2161,7 +2161,7 @@ let get_client_certificate_tests: [struct { setup: (&Config, &Config) -> unit, e
     }
 }, expected_client_error: "", verify: function(mutable t: &testing::T, test_num: integer, cs: &ConnectionState) {
     if cs.verified_chains.length() == 0 {
-        t.common.errorf("#%d: expected some verified chains, but found none", test_num)
+        t.errorf("#%d: expected some verified chains, but found none", test_num)
     }
 } }]
 
@@ -2187,7 +2187,7 @@ function test_get_client_certificate_inner(mutable t: &testing::T, version: uint
         client_config.max_version = version
         test.setup(client_config, server_config)
         if fips140tls::required() and client_config.max_version == VERSION_TLS11 {
-            t.common.logf("skipping test %d for FIPS mode", i)
+            t.logf("skipping test %d for FIPS mode", i)
             continue
         }
         struct ServerResult {
@@ -2198,11 +2198,11 @@ function test_get_client_certificate_inner(mutable t: &testing::T, version: uint
         let done = Channel<ServerResult>::new()
         concurrently { function() {
             defer s.close()
-            let mutable server = server(s, server_config)
-            let err = server.handshake()
+            let mutable server_1 = server(s, server_config)
+            let err = server_1.handshake()
             let mutable cs = ConnectionState {}
             if err == nil {
-                cs = server.connection_state()
+                cs = server_1.connection_state()
             }
             done.send(ServerResult { cs: cs, err: err })
         }() }
@@ -2211,24 +2211,24 @@ function test_get_client_certificate_inner(mutable t: &testing::T, version: uint
         let mutable result = done.receive()
         if client_err != nil {
             if test.expected_client_error.length() == 0 {
-                t.common.errorf("#%d: client error: %v", i, client_err)
+                t.errorf("#%d: client error: %v", i, client_err)
             } else {
                 {
                     let got = client_err.error()
                     if got != test.expected_client_error {
-                        t.common.errorf("#%d: expected client error %q, but got %q", i, test.expected_client_error, got)
+                        t.errorf("#%d: expected client error %q, but got %q", i, test.expected_client_error, got)
                     } else {
                         test.verify(t, i, &result.cs)
                     }
                 }
             }
         } else if test.expected_client_error.length() > 0 {
-            t.common.errorf("#%d: expected client error %q, but got no error", i, test.expected_client_error)
+            t.errorf("#%d: expected client error %q, but got no error", i, test.expected_client_error)
         } else {
             {
                 let err = result.err
                 if err != nil {
-                    t.common.errorf("#%d: server error: %v", i, err)
+                    t.errorf("#%d: server error: %v", i, err)
                 } else {
                     test.verify(t, i, &result.cs)
                 }
@@ -2240,7 +2240,7 @@ function test_get_client_certificate_inner(mutable t: &testing::T, version: uint
 export function test_rsapss_key_error(mutable t: &testing::T) {
     let (b, _) = pem::decode("\n-----BEGIN CERTIFICATE-----\nMIIDZTCCAhygAwIBAgIUCF2x0FyTgZG0CC9QTDjGWkB5vgEwPgYJKoZIhvcNAQEK\nMDGgDTALBglghkgBZQMEAgGhGjAYBgkqhkiG9w0BAQgwCwYJYIZIAWUDBAIBogQC\nAgDeMBIxEDAOBgNVBAMMB1JTQS1QU1MwHhcNMTgwNjI3MjI0NDM2WhcNMTgwNzI3\nMjI0NDM2WjASMRAwDgYDVQQDDAdSU0EtUFNTMIIBIDALBgkqhkiG9w0BAQoDggEP\nADCCAQoCggEBANxDm0f76JdI06YzsjB3AmmjIYkwUEGxePlafmIASFjDZl/elD0Z\n/a7xLX468b0qGxLS5al7XCcEprSdsDR6DF5L520+pCbpfLyPOjuOvGmk9KzVX4x5\nb05YXYuXdsQ0Kjxcx2i3jjCday6scIhMJVgBZxTEyMj1thPQM14SHzKCd/m6HmCL\nQmswpH2yMAAcBRWzRpp/vdH5DeOJEB3aelq7094no731mrLUCHRiZ1htq8BDB3ou\nczwqgwspbqZ4dnMXl2MvfySQ5wJUxQwILbiuAKO2lVVPUbFXHE9pgtznNoPvKwQT\nJNcX8ee8WIZc2SEGzofjk3NpjR+2ADB2u3sCAwEAAaNTMFEwHQYDVR0OBBYEFNEz\nAdyJ2f+fU+vSCS6QzohnOnprMB8GA1UdIwQYMBaAFNEzAdyJ2f+fU+vSCS6Qzohn\nOnprMA8GA1UdEwEB/wQFMAMBAf8wPgYJKoZIhvcNAQEKMDGgDTALBglghkgBZQME\nAgGhGjAYBgkqhkiG9w0BAQgwCwYJYIZIAWUDBAIBogQCAgDeA4IBAQCjEdrR5aab\nsZmCwrMeKidXgfkmWvfuLDE+TCbaqDZp7BMWcMQXT9O0UoUT5kqgKj2ARm2pEW0Z\nH3Z1vj3bbds72qcDIJXp+l0fekyLGeCrX/CbgnMZXEP7+/+P416p34ChR1Wz4dU1\nKD3gdsUuTKKeMUog3plxlxQDhRQmiL25ygH1LmjLd6dtIt0GVRGr8lj3euVeprqZ\nbZ3Uq5eLfsn8oPgfC57gpO6yiN+UURRTlK3bgYvLh4VWB3XXk9UaQZ7Mq1tpXjoD\nHYFybkWzibkZp4WRo+Fa28rirH+/wHt0vfeN7UCceURZEx4JaxIIfe4ku7uDRhJi\nRwBA9Xk1KBNF\n-----END CERTIFICATE-----" as [byte])
     if b == nil {
-        t.common.fatal("Failed to decode certificate")
+        t.fatal("Failed to decode certificate")
     }
     let (cert, err) = x509::parse_certificate(b.bytes)
     if err != nil {
@@ -2249,30 +2249,30 @@ export function test_rsapss_key_error(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<&rsa::PublicKey>(cert.public_key)
         if ok {
-            t.common.error("A RSASSA-PSS certificate was parsed like a PKCS#1 v1.5 one, and it will be mistakenly used with rsa_pss_rsae_* signature algorithms")
+            t.error("A RSASSA-PSS certificate was parsed like a PKCS#1 v1.5 one, and it will be mistakenly used with rsa_pss_rsae_* signature algorithms")
         }
     }
 }
 
 export function test_close_client_connection_on_idle_server(mutable t: &testing::T) {
     let (client_conn, server_conn) = local_pipe(t)
-    let mutable client = client(client_conn, test_config_client.clone())
+    let mutable client_1 = client(client_conn, test_config_client.clone())
     concurrently { function() {
         let b: [byte; 1] = ([byte; 1])::zero()
         server_conn.read(b[..])
-        client.close()
+        client_1.close()
     }() }
-    client.set_write_deadline(time::now().add(time::MINUTE))
-    let err = client.handshake()
+    client_1.set_write_deadline(time::now().add(time::MINUTE))
+    let err = client_1.handshake()
     if err != nil {
         {
             let (err, ok) = try_as<net::ErrorValue>(err)
             if ok and err.timeout() {
-                t.common.errorf("Expected a closed network connection error but got '%s'", err.error())
+                t.errorf("Expected a closed network connection error but got '%s'", err.error())
             }
         }
     } else {
-        t.common.errorf("Error expected, but no error returned")
+        t.errorf("Error expected, but no error returned")
     }
 }
 
@@ -2295,63 +2295,63 @@ export function test_downgrade_canary(mutable t: &testing::T) {
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS13, VERSION_TLS12)
         if err == nil {
-            t.common.errorf("downgrade from TLS 1.3 to TLS 1.2 was not detected")
+            t.errorf("downgrade from TLS 1.3 to TLS 1.2 was not detected")
         }
     }
     if testing::short() {
-        t.common.skip("skipping the rest of the checks in short mode")
+        t.skip("skipping the rest of the checks in short mode")
     }
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS13, VERSION_TLS11)
         if err == nil {
-            t.common.errorf("downgrade from TLS 1.3 to TLS 1.1 was not detected")
+            t.errorf("downgrade from TLS 1.3 to TLS 1.1 was not detected")
         }
     }
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS13, VERSION_TLS10)
         if err == nil {
-            t.common.errorf("downgrade from TLS 1.3 to TLS 1.0 was not detected")
+            t.errorf("downgrade from TLS 1.3 to TLS 1.0 was not detected")
         }
     }
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS12, VERSION_TLS11)
         if err == nil {
-            t.common.errorf("downgrade from TLS 1.2 to TLS 1.1 was not detected")
+            t.errorf("downgrade from TLS 1.2 to TLS 1.1 was not detected")
         }
     }
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS12, VERSION_TLS10)
         if err == nil {
-            t.common.errorf("downgrade from TLS 1.2 to TLS 1.0 was not detected")
+            t.errorf("downgrade from TLS 1.2 to TLS 1.0 was not detected")
         }
     }
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS13, VERSION_TLS13)
         if err != nil {
-            t.common.errorf("server unexpectedly sent downgrade canary for TLS 1.3")
+            t.errorf("server unexpectedly sent downgrade canary for TLS 1.3")
         }
     }
     {
         let err = test_downgrade_canary_inner(t, VERSION_TLS12, VERSION_TLS12)
         if err != nil {
-            t.common.errorf("client didn't ignore expected TLS 1.2 canary")
+            t.errorf("client didn't ignore expected TLS 1.2 canary")
         }
     }
     if not fips140tls::required() {
         {
             let err = test_downgrade_canary_inner(t, VERSION_TLS11, VERSION_TLS11)
             if err != nil {
-                t.common.errorf("client unexpectedly reacted to a canary in TLS 1.1")
+                t.errorf("client unexpectedly reacted to a canary in TLS 1.1")
             }
         }
         {
             let err = test_downgrade_canary_inner(t, VERSION_TLS10, VERSION_TLS10)
             if err != nil {
-                t.common.errorf("client unexpectedly reacted to a canary in TLS 1.0")
+                t.errorf("client unexpectedly reacted to a canary in TLS 1.0")
             }
         }
     } else {
-        t.common.logf("skipping TLS 1.1 and TLS 1.0 downgrade canary checks in FIPS mode")
+        t.logf("skipping TLS 1.1 and TLS 1.0 downgrade canary checks in FIPS mode")
     }
 }
 
@@ -2379,28 +2379,28 @@ function test_resumption_keeps_ocsp_and_sct_inner(mutable t: &testing::T, ver: u
     server_config.certificates[0].signed_certificate_timestamps = [[4, 5, 6]]
     let (_, mutable ccs, mutable err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if not bytes::equal(ccs.ocsp_response, server_config.certificates[0].ocsp_staple) {
-        t.common.errorf("client ConnectionState contained unexpected OCSPResponse: wanted %v, got %v", server_config.certificates[0].ocsp_staple, ccs.ocsp_response)
+        t.errorf("client ConnectionState contained unexpected OCSPResponse: wanted %v, got %v", server_config.certificates[0].ocsp_staple, ccs.ocsp_response)
     }
     if not reflect::deep_equal(ccs.signed_certificate_timestamps, server_config.certificates[0].signed_certificate_timestamps) {
-        t.common.errorf("client ConnectionState contained unexpected SignedCertificateTimestamps: wanted %v, got %v", server_config.certificates[0].signed_certificate_timestamps, ccs.signed_certificate_timestamps)
+        t.errorf("client ConnectionState contained unexpected SignedCertificateTimestamps: wanted %v, got %v", server_config.certificates[0].signed_certificate_timestamps, ccs.signed_certificate_timestamps)
     }
     let old_sc_ts = server_config.certificates[0].signed_certificate_timestamps
     server_config.certificates[0].signed_certificate_timestamps = nil
     (_, ccs, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if not ccs.did_resume {
-        t.common.fatalf("expected session to be resumed")
+        t.fatalf("expected session to be resumed")
     }
     if not bytes::equal(ccs.ocsp_response, server_config.certificates[0].ocsp_staple) {
-        t.common.errorf("client ConnectionState contained unexpected OCSPResponse after resumption: wanted %v, got %v", server_config.certificates[0].ocsp_staple, ccs.ocsp_response)
+        t.errorf("client ConnectionState contained unexpected OCSPResponse after resumption: wanted %v, got %v", server_config.certificates[0].ocsp_staple, ccs.ocsp_response)
     }
     if not reflect::deep_equal(ccs.signed_certificate_timestamps, old_sc_ts) {
-        t.common.errorf("client ConnectionState contained unexpected SignedCertificateTimestamps after resumption: wanted %v, got %v", old_sc_ts, ccs.signed_certificate_timestamps)
+        t.errorf("client ConnectionState contained unexpected SignedCertificateTimestamps after resumption: wanted %v, got %v", old_sc_ts, ccs.signed_certificate_timestamps)
     }
     if ver == VERSION_TLS13 {
         return
@@ -2408,13 +2408,13 @@ function test_resumption_keeps_ocsp_and_sct_inner(mutable t: &testing::T, ver: u
     server_config.certificates[0].signed_certificate_timestamps = [[7, 8, 9]]
     (_, ccs, err) = test_handshake(t, client_config, server_config)
     if err != nil {
-        t.common.fatalf("handshake failed: %s", err)
+        t.fatalf("handshake failed: %s", err)
     }
     if not ccs.did_resume {
-        t.common.fatalf("expected session to be resumed")
+        t.fatalf("expected session to be resumed")
     }
     if not reflect::deep_equal(ccs.signed_certificate_timestamps, server_config.certificates[0].signed_certificate_timestamps) {
-        t.common.errorf("client ConnectionState contained unexpected SignedCertificateTimestamps after resumption: wanted %v, got %v", server_config.certificates[0].signed_certificate_timestamps, ccs.signed_certificate_timestamps)
+        t.errorf("client ConnectionState contained unexpected SignedCertificateTimestamps after resumption: wanted %v, got %v", server_config.certificates[0].signed_certificate_timestamps, ccs.signed_certificate_timestamps)
     }
 }
 
@@ -2434,17 +2434,17 @@ export function test_client_handshake_context_cancellation(mutable t: &testing::
     let mutable cli = client(c, test_config_client.clone())
     let mutable err = cli.handshake_context(ctx)
     if err == nil {
-        t.common.fatal("Client handshake did not error when the context was canceled")
+        t.fatal("Client handshake did not error when the context was canceled")
     }
     if err != context::canceled {
-        t.common.errorf("Unexpected client handshake error: %v", err)
+        t.errorf("Unexpected client handshake error: %v", err)
     }
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
-        t.common.skip("conn.Close does not error as expected when called multiple times on GOOS=js or GOOS=wasip1")
+        t.skip("conn.Close does not error as expected when called multiple times on GOOS=js or GOOS=wasip1")
     }
     err = cli.close()
     if err == nil {
-        t.common.error("Client connection was not closed when the context was canceled")
+        t.error("Client connection was not closed when the context was canceled")
     }
 }
 
@@ -2473,14 +2473,14 @@ function test_tls13_only_client_hello_cipher_suite_inner(mutable t: &testing::T,
             expected_ciphersuites = allowed_cipher_suites_tls13_fips
         }
         if chi.cipher_suites.length() != expected_ciphersuites.length() {
-            t.common.errorf("only TLS 1.3 suites should be advertised, got=%x", chi.cipher_suites)
+            t.errorf("only TLS 1.3 suites should be advertised, got=%x", chi.cipher_suites)
         } else {
             for i in 0..<expected_ciphersuites.length() {
                 {
                     let want = expected_ciphersuites[i]
                     let got = chi.cipher_suites[i]
                     if want != got {
-                        t.common.errorf("cipher at index %d does not match, want=%x, got=%x", i, want, got)
+                        t.errorf("cipher at index %d does not match, want=%x, got=%x", i, want, got)
                     }
                 }
             }
@@ -2491,7 +2491,7 @@ function test_tls13_only_client_hello_cipher_suite_inner(mutable t: &testing::T,
     {
         let (_, _, err) = test_handshake(t, client_config, server_config)
         if err != nil {
-            t.common.fatalf("handshake failed: %s", err)
+            t.fatalf("handshake failed: %s", err)
         }
     }
 }
@@ -2541,12 +2541,12 @@ export function test_handshake_rsa_too_big(mutable t: &testing::T) {
     let mutable expected_err = "tls: server sent certificate containing RSA key larger than 8192 bits"
     let mutable err = c.verify_server_certificate([test_cert.bytes])
     if err == nil or err.error() != expected_err {
-        t.common.errorf("Conn.verifyServerCertificate unexpected error: want %q, got %q", expected_err, err)
+        t.errorf("Conn.verifyServerCertificate unexpected error: want %q, got %q", expected_err, err)
     }
     expected_err = "tls: client sent certificate containing RSA key larger than 8192 bits"
     err = c.process_certs_from_client(Certificate { certificate: [test_cert.bytes] })
     if err == nil or err.error() != expected_err {
-        t.common.errorf("Conn.processCertsFromClient unexpected error: want %q, got %q", expected_err, err)
+        t.errorf("Conn.processCertsFromClient unexpected error: want %q, got %q", expected_err, err)
     }
 }
 
@@ -2554,7 +2554,7 @@ export function test_tls13_ech_rejection_callbacks(mutable t: &testing::T) {
     set_policy(t, "all", "all")
     let (mutable k, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let tmpl = &x509::Certificate {
         serial_number: big::new_int(1),
@@ -2566,12 +2566,12 @@ export function test_tls13_ech_rejection_callbacks(mutable t: &testing::T) {
     let mutable cert_der: [byte] = nil
     (cert_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cert: &x509::Certificate = nil
     (cert, err) = x509::parse_certificate(cert_der)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable client_config = test_config_client.clone()
     let mutable server_config = test_config_server.clone()
@@ -2606,9 +2606,9 @@ export function test_tls13_ech_rejection_callbacks(mutable t: &testing::T) {
             let client_err = client(c, c_config).handshake()
             c.close()
             if tc.expected_err == "" and client_err != nil {
-                t.common.fatalf("unexpected err: %s", client_err)
+                t.fatalf("unexpected err: %s", client_err)
             } else if client_err != nil and tc.expected_err != client_err.error() {
-                t.common.fatalf("unexpected err: got %q, want %q", client_err, tc.expected_err)
+                t.fatalf("unexpected err: got %q, want %q", client_err, tc.expected_err)
             }
         })
     }
@@ -2624,6 +2624,6 @@ export function test_echtls12_server(mutable t: &testing::T) {
     let expected_err = "server: tls: client offered only unsupported versions: [304]\nclient: remote error: tls: protocol version not supported"
     let (_, _, err) = test_handshake(t, client_config, server_config)
     if err == nil or err.error() != expected_err {
-        t.common.fatalf("unexpected handshake error: got %q, want %q", err, expected_err)
+        t.fatalf("unexpected handshake error: got %q, want %q", err, expected_err)
     }
 }

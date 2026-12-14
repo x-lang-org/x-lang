@@ -10,7 +10,7 @@ import testing
 export function test_is_bad_cipher_bad(mutable t: &testing::T) {
     for c in bad_ciphers {
         if not is_bad_cipher(c) {
-            t.common.errorf("Wrong result for isBadCipher(%d), want true", c)
+            t.errorf("Wrong result for isBadCipher(%d), want true", c)
         }
     }
 }
@@ -24,7 +24,7 @@ export function test_is_bad_cipher_good(mutable t: &testing::T) {
     }
     for (c, name) in good_ciphers {
         if is_bad_cipher(c) {
-            t.common.errorf("Wrong result for isBadCipher(%d) %s, want false", c, name)
+            t.errorf("Wrong result for isBadCipher(%d) %s, want false", c, name)
         }
     }
 }

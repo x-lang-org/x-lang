@@ -13,9 +13,11 @@ import internal.race
 import internal.testenv
 import runtime
 import testing
+import unsafe as _
 
 export const N = 20
 
+//go:linkname benchmark_make_slice_copy runtime.BenchmarkMakeSliceCopy
 export function benchmark_make_slice_copy(mutable b: &testing::B) {
     const LENGTH = 32
     let bytes = ([byte])::with_length(8 * LENGTH)
@@ -149,6 +151,7 @@ struct Struct40 {
     e: int64,
 }
 
+//go:linkname benchmark_make_slice runtime.BenchmarkMakeSlice
 export function benchmark_make_slice(mutable b: &testing::B) {
     const LENGTH = 2
     b.run("Byte", function(b: &testing::B) {
@@ -232,6 +235,7 @@ export function benchmark_make_slice(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_grow_slice runtime.BenchmarkGrowSlice
 export function benchmark_grow_slice(mutable b: &testing::B) {
     b.run("Byte", function(b: &testing::B) {
         let x = ([byte])::with_length(9)
@@ -307,10 +311,13 @@ export function benchmark_grow_slice(mutable b: &testing::B) {
     })
 }
 
-export let mutable sink_int_slice: [integer] = nil
+//go:linkname sink_int_slice runtime.SinkIntSlice
+export let mutable sink_int_slice: [integer]
 
-export let mutable sink_int_pointer_slice: [&integer] = nil
+//go:linkname sink_int_pointer_slice runtime.SinkIntPointerSlice
+export let mutable sink_int_pointer_slice: [&integer]
 
+//go:linkname benchmark_extend_slice runtime.BenchmarkExtendSlice
 export function benchmark_extend_slice(mutable b: &testing::B) {
     let length = 4
     b.run("IntSlice", function(b: &testing::B) {
@@ -348,6 +355,7 @@ export function benchmark_extend_slice(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_append runtime.BenchmarkAppend
 export function benchmark_append(mutable b: &testing::B) {
     b.stop_timer()
     let mutable x = ([integer])::with_capacity(N)
@@ -368,6 +376,7 @@ export function benchmark_append(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_append_grow_byte runtime.BenchmarkAppendGrowByte
 export function benchmark_append_grow_byte(b: &testing::B) {
     {
         let mutable i = 0
@@ -385,6 +394,7 @@ export function benchmark_append_grow_byte(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_append_grow_string runtime.BenchmarkAppendGrowString
 export function benchmark_append_grow_string(b: &testing::B) {
     let s: string = ""
     {
@@ -403,6 +413,7 @@ export function benchmark_append_grow_string(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_append_slice runtime.BenchmarkAppendSlice
 export function benchmark_append_slice(mutable b: &testing::B) {
     for length in [1, 4, 7, 8, 15, 16, 32] {
         b.run(fmt::sprint(length, "Bytes"), function(b: &testing::B) {
@@ -420,8 +431,9 @@ export function benchmark_append_slice(mutable b: &testing::B) {
     }
 }
 
-let mutable blackhole: [byte] = nil
+let mutable blackhole: [byte]
 
+//go:linkname benchmark_append_slice_large runtime.BenchmarkAppendSliceLarge
 export function benchmark_append_slice_large(mutable b: &testing::B) {
     for length in [1 << 10, 4 << 10, 16 << 10, 64 << 10, 256 << 10, 1024 << 10] {
         let y = ([byte])::with_length(length)
@@ -438,6 +450,7 @@ export function benchmark_append_slice_large(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_append_str runtime.BenchmarkAppendStr
 export function benchmark_append_str(mutable b: &testing::B) {
     for str in ["1", "1234", "12345678", "1234567890123456", "12345678901234567890123456789012"] {
         b.run(fmt::sprint(str.length(), "Bytes"), function(b: &testing::B) {
@@ -454,6 +467,7 @@ export function benchmark_append_str(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_append_special_case runtime.BenchmarkAppendSpecialCase
 export function benchmark_append_special_case(mutable b: &testing::B) {
     b.stop_timer()
     let mutable x = ([integer])::with_capacity(N)
@@ -479,31 +493,34 @@ export function benchmark_append_special_case(mutable b: &testing::B) {
     }
 }
 
-let mutable x: [integer] = nil
+let mutable x: [integer]
 
 function f() -> integer {
     x[..<1][0] = 3
     return 2
 }
 
+//go:linkname test_side_effect_order runtime.TestSideEffectOrder
 export function test_side_effect_order(mutable t: &testing::T) {
     x = ([integer])::with_capacity(10)
     x = x.appending_all([1, f()])
     if x[0] != 1 or x[1] != 2 {
-        t.common.error("append failed: ", x[0], x[1])
+        t.error("append failed: ", x[0], x[1])
     }
 }
 
+//go:linkname test_append_overlap runtime.TestAppendOverlap
 export function test_append_overlap(mutable t: &testing::T) {
     let mutable x = "1234" as [byte]
     x = x[1..].extend(x)
     let got = x as string
     let want = "2341234"
     if got != want {
-        t.common.errorf("overlap failed: got %q want %q", got, want)
+        t.errorf("overlap failed: got %q want %q", got, want)
     }
 }
 
+//go:linkname benchmark_copy runtime.BenchmarkCopy
 export function benchmark_copy(mutable b: &testing::B) {
     for l in [1, 2, 4, 8, 12, 16, 32, 128, 1024] {
         let buf = ([byte])::with_length(4096)
@@ -534,16 +551,22 @@ export function benchmark_copy(mutable b: &testing::B) {
     }
 }
 
-let mutable s_byte: [byte] = nil
+//go:linkname s_byte runtime.sByte
+let mutable s_byte: [byte]
 
-let mutable s1_ptr: [uintptr] = nil
+//go:linkname s1_ptr runtime.s1Ptr
+let mutable s1_ptr: [uintptr]
 
-let mutable s2_ptr: [[uintptr; 2]] = nil
+//go:linkname s2_ptr runtime.s2Ptr
+let mutable s2_ptr: [[uintptr; 2]]
 
-let mutable s3_ptr: [[uintptr; 3]] = nil
+//go:linkname s3_ptr runtime.s3Ptr
+let mutable s3_ptr: [[uintptr; 3]]
 
-let mutable s4_ptr: [[uintptr; 4]] = nil
+//go:linkname s4_ptr runtime.s4Ptr
+let mutable s4_ptr: [[uintptr; 4]]
 
+//go:linkname benchmark_append_in_place runtime.BenchmarkAppendInPlace
 // benchmark_append_in_place tests the performance of append
 // when the result is being written back to the same slice.
 // In order for the in-place optimization to occur,
@@ -601,7 +624,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
                     {
                         let mutable j = 0
                         while j < C {
-                            s2_ptr = s2_ptr.appending([0x77, 0x88])
+                            s2_ptr = s2_ptr.appending(([uintptr; 2]) { 0x77, 0x88 })
                             j += 1
                         }
                     }
@@ -617,7 +640,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
                     {
                         let mutable j = 0
                         while j < C {
-                            s3_ptr = s3_ptr.appending([0x77, 0x88, 0x99])
+                            s3_ptr = s3_ptr.appending(([uintptr; 3]) { 0x77, 0x88, 0x99 })
                             j += 1
                         }
                     }
@@ -633,7 +656,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
                     {
                         let mutable j = 0
                         while j < C {
-                            s4_ptr = s4_ptr.appending([0x77, 0x88, 0x99, 0xAA])
+                            s4_ptr = s4_ptr.appending(([uintptr; 4]) { 0x77, 0x88, 0x99, 0xAA })
                             j += 1
                         }
                     }
@@ -686,7 +709,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
                     {
                         let mutable j = 0
                         while j < C {
-                            s2_ptr = s2_ptr.appending([0x77, 0x88])
+                            s2_ptr = s2_ptr.appending(([uintptr; 2]) { 0x77, 0x88 })
                             s2_ptr = s2_ptr[..<s2_ptr.capacity()]
                             j += 1
                         }
@@ -703,7 +726,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
                     {
                         let mutable j = 0
                         while j < C {
-                            s3_ptr = s3_ptr.appending([0x77, 0x88, 0x99])
+                            s3_ptr = s3_ptr.appending(([uintptr; 3]) { 0x77, 0x88, 0x99 })
                             s3_ptr = s3_ptr[..<s3_ptr.capacity()]
                             j += 1
                         }
@@ -720,7 +743,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
                     {
                         let mutable j = 0
                         while j < C {
-                            s4_ptr = s4_ptr.appending([0x77, 0x88, 0x99, 0xAA])
+                            s4_ptr = s4_ptr.appending(([uintptr; 4]) { 0x77, 0x88, 0x99, 0xAA })
                             s4_ptr = s4_ptr[..<s4_ptr.capacity()]
                             j += 1
                         }
@@ -732,6 +755,7 @@ export function benchmark_append_in_place(mutable b: &testing::B) {
     })
 }
 
+//go:linkname byte_slice runtime.byteSlice
 //go:noinline
 function byte_slice(n: integer) -> [byte] {
     let mutable r: [byte] = nil
@@ -741,18 +765,21 @@ function byte_slice(n: integer) -> [byte] {
     return r
 }
 
+//go:linkname test_append_byte_in_loop runtime.TestAppendByteInLoop
 export function test_append_byte_in_loop(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if race::ENABLED {
-        t.common.skip("skipping in -race mode")
+        t.skip("skipping in -race mode")
     }
     if asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping in sanitizer mode")
+        t.skip("skipping in sanitizer mode")
     }
     for test in [
-        [0, 0, 0], [1, 1, 8], [2, 1, 8], [8, 1, 8], [9, 1, 16], [16, 1, 16], [17, 1, 24],
-        [24, 1, 24], [25, 1, 32], [32, 1, 32], [33, 1, 64], [48, 1, 64], [49, 1, 64], [64, 1, 64],
-        [65, 2, 128]
+        ([integer; 3]) { 0, 0, 0 }, ([integer; 3]) { 1, 1, 8 }, ([integer; 3]) { 2, 1, 8 },
+        ([integer; 3]) { 8, 1, 8 }, ([integer; 3]) { 9, 1, 16 }, ([integer; 3]) { 16, 1, 16 },
+        ([integer; 3]) { 17, 1, 24 }, ([integer; 3]) { 24, 1, 24 }, ([integer; 3]) { 25, 1, 32 },
+        ([integer; 3]) { 32, 1, 32 }, ([integer; 3]) { 33, 1, 64 }, ([integer; 3]) { 48, 1, 64 },
+        ([integer; 3]) { 49, 1, 64 }, ([integer; 3]) { 64, 1, 64 }, ([integer; 3]) { 65, 2, 128 }
     ] {
         let n = test[0]
         let mutable want = test[1]
@@ -765,14 +792,15 @@ export function test_append_byte_in_loop(mutable t: &testing::T) {
             r = byte_slice(n)
         })
         if got != want as float {
-            t.common.errorf("for size %d, got %f allocs want %d", n, got, want)
+            t.errorf("for size %d, got %f allocs want %d", n, got, want)
         }
         if r.capacity() != want_cap {
-            t.common.errorf("for size %d, got capacity %d want %d", n, r.capacity(), want_cap)
+            t.errorf("for size %d, got capacity %d want %d", n, r.capacity(), want_cap)
         }
     }
 }
 
+//go:linkname ptr_slice runtime.ptrSlice
 //go:noinline
 function ptr_slice(n: integer, mutable p: &[&byte]) {
     let mutable r: [&byte] = nil
@@ -782,25 +810,31 @@ function ptr_slice(n: integer, mutable p: &[&byte]) {
     *p = r
 }
 
+//go:linkname test_append_ptr_in_loop runtime.TestAppendPtrInLoop
 export function test_append_ptr_in_loop(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if race::ENABLED {
-        t.common.skip("skipping in -race mode")
+        t.skip("skipping in -race mode")
     }
     if asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping in sanitizer mode")
+        t.skip("skipping in sanitizer mode")
     }
     let mutable tests: [[integer; 3]] = nil
     if runtime::ptr_size == 8 {
         tests = [
-            [0, 0, 0], [1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 8], [6, 1, 8], [7, 1, 8],
-            [8, 1, 8], [9, 2, 16]
+            ([integer; 3]) { 0, 0, 0 }, ([integer; 3]) { 1, 1, 1 }, ([integer; 3]) { 2, 1, 2 },
+            ([integer; 3]) { 3, 1, 3 }, ([integer; 3]) { 4, 1, 4 }, ([integer; 3]) { 5, 1, 8 },
+            ([integer; 3]) { 6, 1, 8 }, ([integer; 3]) { 7, 1, 8 }, ([integer; 3]) { 8, 1, 8 },
+            ([integer; 3]) { 9, 2, 16 }
         ]
     } else {
         tests = [
-            [0, 0, 0], [1, 1, 2], [2, 1, 2], [3, 1, 4], [4, 1, 4], [5, 1, 6], [6, 1, 6], [7, 1, 8],
-            [8, 1, 8], [9, 1, 16], [10, 1, 16], [11, 1, 16], [12, 1, 16], [13, 1, 16], [14, 1, 16],
-            [15, 1, 16], [16, 1, 16], [17, 2, 32]
+            ([integer; 3]) { 0, 0, 0 }, ([integer; 3]) { 1, 1, 2 }, ([integer; 3]) { 2, 1, 2 },
+            ([integer; 3]) { 3, 1, 4 }, ([integer; 3]) { 4, 1, 4 }, ([integer; 3]) { 5, 1, 6 },
+            ([integer; 3]) { 6, 1, 6 }, ([integer; 3]) { 7, 1, 8 }, ([integer; 3]) { 8, 1, 8 },
+            ([integer; 3]) { 9, 1, 16 }, ([integer; 3]) { 10, 1, 16 }, ([integer; 3]) { 11, 1, 16 },
+            ([integer; 3]) { 12, 1, 16 }, ([integer; 3]) { 13, 1, 16 }, ([integer; 3]) { 14, 1, 16 },
+            ([integer; 3]) { 15, 1, 16 }, ([integer; 3]) { 16, 1, 16 }, ([integer; 3]) { 17, 2, 32 }
         ]
     }
     for test in tests {
@@ -812,14 +846,15 @@ export function test_append_ptr_in_loop(mutable t: &testing::T) {
             ptr_slice(n, &r)
         })
         if got != want as float {
-            t.common.errorf("for size %d, got %f allocs want %d", n, got, want)
+            t.errorf("for size %d, got %f allocs want %d", n, got, want)
         }
         if r.capacity() != want_cap {
-            t.common.errorf("for size %d, got capacity %d want %d", n, r.capacity(), want_cap)
+            t.errorf("for size %d, got capacity %d want %d", n, r.capacity(), want_cap)
         }
     }
 }
 
+//go:linkname byte_cap_slice runtime.byteCapSlice
 //go:noinline
 function byte_cap_slice(n: integer) -> ([byte], integer) {
     let mutable r: [byte] = nil
@@ -829,18 +864,21 @@ function byte_cap_slice(n: integer) -> ([byte], integer) {
     return (r, r.capacity())
 }
 
+//go:linkname test_append_byte_cap_in_loop runtime.TestAppendByteCapInLoop
 export function test_append_byte_cap_in_loop(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if race::ENABLED {
-        t.common.skip("skipping in -race mode")
+        t.skip("skipping in -race mode")
     }
     if asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping in sanitizer mode")
+        t.skip("skipping in sanitizer mode")
     }
     for test in [
-        [0, 0, 0], [1, 1, 8], [2, 1, 8], [8, 1, 8], [9, 1, 16], [16, 1, 16], [17, 1, 24],
-        [24, 1, 24], [25, 1, 32], [32, 1, 32], [33, 1, 64], [48, 1, 64], [49, 1, 64], [64, 1, 64],
-        [65, 2, 128]
+        ([integer; 3]) { 0, 0, 0 }, ([integer; 3]) { 1, 1, 8 }, ([integer; 3]) { 2, 1, 8 },
+        ([integer; 3]) { 8, 1, 8 }, ([integer; 3]) { 9, 1, 16 }, ([integer; 3]) { 16, 1, 16 },
+        ([integer; 3]) { 17, 1, 24 }, ([integer; 3]) { 24, 1, 24 }, ([integer; 3]) { 25, 1, 32 },
+        ([integer; 3]) { 32, 1, 32 }, ([integer; 3]) { 33, 1, 64 }, ([integer; 3]) { 48, 1, 64 },
+        ([integer; 3]) { 49, 1, 64 }, ([integer; 3]) { 64, 1, 64 }, ([integer; 3]) { 65, 2, 128 }
     ] {
         let n = test[0]
         let mutable want = test[1]
@@ -853,19 +891,20 @@ export function test_append_byte_cap_in_loop(mutable t: &testing::T) {
             (r, _) = byte_cap_slice(n)
         })
         if got != want as float {
-            t.common.errorf("for size %d, got %f allocs want %d", n, got, want)
+            t.errorf("for size %d, got %f allocs want %d", n, got, want)
         }
         if r.capacity() != want_cap {
-            t.common.errorf("for size %d, got capacity %d want %d", n, r.capacity(), want_cap)
+            t.errorf("for size %d, got capacity %d want %d", n, r.capacity(), want_cap)
         }
     }
 }
 
+//go:linkname test_append_generic runtime.TestAppendGeneric
 export function test_append_generic(mutable t: &testing::T) {
     type I = &integer
     let r = test_append_generic_inner<I>(100)
     if r.length() != 100 {
-        t.common.errorf("bad length")
+        t.errorf("bad length")
     }
 }
 
@@ -879,6 +918,7 @@ function test_append_generic_inner<E>(n: integer) -> [E] {
     return r
 }
 
+//go:linkname append_some_bytes runtime.appendSomeBytes
 function append_some_bytes(mutable r: [byte], s: [byte]) -> [byte] {
     for b in s {
         r = r.appending(b)
@@ -886,6 +926,7 @@ function append_some_bytes(mutable r: [byte], s: [byte]) -> [byte] {
     return r
 }
 
+//go:linkname test_append_of_arg runtime.TestAppendOfArg
 export function test_append_of_arg(mutable t: &testing::T) {
     let mutable r = ([byte])::with_length(24)
     {
@@ -907,11 +948,12 @@ export function test_append_of_arg(mutable t: &testing::T) {
     append_some_bytes(s, [99, 99, 99])
     for (i, b) in r {
         if b != i as byte {
-            t.common.errorf("r[%d]=%d, want %d", i, b, i as byte)
+            t.errorf("r[%d]=%d, want %d", i, b, i as byte)
         }
     }
 }
 
+//go:linkname benchmark_append_in_loop runtime.BenchmarkAppendInLoop
 export function benchmark_append_in_loop(mutable b: &testing::B) {
     for size in [0, 1, 8, 16, 32, 64, 128] {
         b.run(fmt::sprintf("%d", size), function(mutable b: &testing::B) {
@@ -923,6 +965,7 @@ export function benchmark_append_in_loop(mutable b: &testing::B) {
     }
 }
 
+//go:linkname test_move_to_heap_early runtime.TestMoveToHeapEarly
 export function test_move_to_heap_early(t: &testing::T) {
     let mutable x: [integer] = nil
     let y = x
@@ -932,6 +975,7 @@ export function test_move_to_heap_early(t: &testing::T) {
     _ = y
 }
 
+//go:linkname test_move_to_heap_cap runtime.TestMoveToHeapCap
 export function test_move_to_heap_cap(mutable t: &testing::T) {
     let mutable c: integer = 0
     let r = function() -> [byte] {
@@ -943,7 +987,7 @@ export function test_move_to_heap_cap(mutable t: &testing::T) {
         return s
     }()
     if c != r.capacity() {
-        t.common.errorf("got cap=%d, want %d", c, r.capacity())
+        t.errorf("got cap=%d, want %d", c, r.capacity())
     }
     sink_slice = r
 }
@@ -953,6 +997,7 @@ function runit(f: () -> unit) {
     f()
 }
 
+//go:linkname test_move_to_heap_closure1 runtime.TestMoveToHeapClosure1
 export function test_move_to_heap_closure1(mutable t: &testing::T) {
     let mutable c: integer = 0
     let r = function() -> [byte] {
@@ -966,11 +1011,12 @@ export function test_move_to_heap_closure1(mutable t: &testing::T) {
         return s
     }()
     if c != r.capacity() {
-        t.common.errorf("got cap=%d, want %d", c, r.capacity())
+        t.errorf("got cap=%d, want %d", c, r.capacity())
     }
     sink_slice = r
 }
 
+//go:linkname test_move_to_heap_closure2 runtime.TestMoveToHeapClosure2
 export function test_move_to_heap_closure2(mutable t: &testing::T) {
     let mutable c: integer = 0
     let r = function() -> [byte] {
@@ -984,11 +1030,12 @@ export function test_move_to_heap_closure2(mutable t: &testing::T) {
         return s
     }()
     if c != r.capacity() {
-        t.common.errorf("got cap=%d, want %d", c, r.capacity())
+        t.errorf("got cap=%d, want %d", c, r.capacity())
     }
     sink_slice = r
 }
 
+//go:linkname build_closure runtime.buildClosure
 //go:noinline
 function build_closure(mutable t: &testing::T) -> ([byte], () -> unit) {
     let mutable s: [byte] = nil
@@ -998,19 +1045,21 @@ function build_closure(mutable t: &testing::T) -> ([byte], () -> unit) {
     let c = function() {
         for (i, b) in s {
             if b != i as byte {
-                t.common.errorf("s[%d]=%d, want %d", i, b, i)
+                t.errorf("s[%d]=%d, want %d", i, b, i)
             }
         }
     }
     return (s, c)
 }
 
+//go:linkname test_move_to_heap_closure3 runtime.TestMoveToHeapClosure3
 export function test_move_to_heap_closure3(t: &testing::T) {
     let (_, f) = build_closure(t)
     overwrite_stack(0)
     f()
 }
 
+//go:linkname overwrite_stack runtime.overwriteStack
 //go:noinline
 function overwrite_stack(n: integer) -> uint64 {
     let mutable x: [uint64; 100] = ([uint64; 100])::zero()
@@ -1020,4 +1069,5 @@ function overwrite_stack(n: integer) -> uint64 {
     return x[n]
 }
 
-let mutable sink_slice: [byte] = nil
+//go:linkname sink_slice runtime.sinkSlice
+let mutable sink_slice: [byte]

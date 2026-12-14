@@ -421,7 +421,7 @@ export function (mutable t: &StructType).string() -> string {
     return t.defn()
 }
 
-function (f: &StructField).bit_offset() -> int64 {
+function (f: &StructField).bit_offset_inner() -> int64 {
     if f.bit_offset != 0 {
         return f.bit_offset
     }
@@ -446,7 +446,7 @@ export function (t: &StructType).defn() -> string {
         s += "@" + strconv::format_int(f.byte_offset, 10)
         if f.bit_size > 0 {
             s += " : " + strconv::format_int(f.bit_size, 10)
-            s += "@" + strconv::format_int(f.bit_offset(), 10)
+            s += "@" + strconv::format_int(f.bit_offset_inner(), 10)
         }
     }
     s += "}"
@@ -584,8 +584,8 @@ export function (t: &UnsupportedType).string() -> string {
 interface TypeReader {
     function seek(_: Offset)
     function next() -> (&Entry, Error)
-    function clone() -> TypeReader
-    function offset() -> Offset
+    private function clone() -> TypeReader
+    private function offset() -> Offset
     function address_size() -> integer
 }
 

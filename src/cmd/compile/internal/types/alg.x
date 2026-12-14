@@ -49,7 +49,7 @@ export const ASPECIAL: AlgKind = 17
 
 // Most kinds are priority 0. Higher numbers are higher priority, in that
 // the higher priority kinds override lower priority kinds.
-let alg_priority: [int8; 18] = [0, 2, 3, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+let alg_priority = ([int8; ASPECIAL + 1]) { 0, 2, 3, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }
 
 // Type.set_alg sets the algorithm type of t to a, if it is of higher
 // priority to the current algorithm type.

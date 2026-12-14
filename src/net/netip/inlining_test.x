@@ -17,7 +17,7 @@ export function test_inlining(mutable t: &testing::T) {
     t.parallel()
     let (out, err) = exec::command(testenv::go_tool_path(t), "build", "--gcflags=-m", "net/netip").combined_output()
     if err != nil {
-        t.common.fatalf("go build: %v, %s", err, out)
+        t.fatalf("go build: %v, %s", err, out)
     }
     let mutable got = ({string: boolean})::new()
     regexp::must_compile(" can inline (\\S+)").replace_all_func(out, function(match: [byte]) -> [byte] {
@@ -42,7 +42,7 @@ export function test_inlining(mutable t: &testing::T) {
     }
     for want in want_inlinable {
         if not got[want] {
-            t.common.errorf("%q is no longer inlinable", want)
+            t.errorf("%q is no longer inlinable", want)
             continue
         }
         got.remove(want)
@@ -51,6 +51,6 @@ export function test_inlining(mutable t: &testing::T) {
         if strings::contains(sym, ".func") {
             continue
         }
-        t.common.logf("not in expected set, but also inlinable: %q", sym)
+        t.logf("not in expected set, but also inlinable: %q", sym)
     }
 }

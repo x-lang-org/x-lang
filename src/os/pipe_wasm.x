@@ -7,7 +7,9 @@
 module os
 
 import syscall
+import unsafe as _
 
+//go:linkname pipe os.Pipe
 // pipe returns a connected pair of Files; reads from r return bytes written to w.
 // It returns the files and an error, if any.
 export function pipe() -> (&File, &File, Error) {

@@ -149,7 +149,7 @@ export function test_writer(mutable t: &testing::T) {
         uname: "vbatts",
         gname: "users",
         mod_time: time::unix(1425484303, 0),
-    }, want_err: nil }, TestWrite { str: "", want_cnt: 0, want_err: nil }, TestClose { want_err: nil }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "bad-null.txt", xattrs: { "null\x00null\x00": "fizzbuzz" } }, want_err: [] }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "null\x00.txt" }, want_err: [] }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { file: "testdata/pax-records.tar", tests: [TestHeader { hdr: Header {
+    }, want_err: nil }, TestWrite { str: "", want_cnt: 0, want_err: nil }, TestClose { want_err: nil }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "bad-null.txt", xattrs: { "null\x00null\x00": "fizzbuzz" } }, want_err: nil as HeaderError }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "null\x00.txt" }, want_err: nil as HeaderError }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { file: "testdata/pax-records.tar", tests: [TestHeader { hdr: Header {
         typeflag: TYPE_REG,
         name: "file",
         uname: strings::repeat("long", 10),
@@ -194,42 +194,45 @@ export function test_writer(mutable t: &testing::T) {
             let mutable buf = &bytes::Buffer {}
             let mutable tw = new_writer(iotest::truncate_writer(buf, MAX_SIZE))
             for (i, tf) in v.tests {
-                when tf is {
-                    TestHeader as tf => {
-                        let err = tw.write_header(&tf.hdr)
-                        if not equal_error(err, tf.want_err) {
-                            t.common.fatalf("test %d, WriteHeader() = %v, want %v", i, err, tf.want_err)
-                        }
-                    }
-                    TestWrite as tf => {
-                        let (got, err) = tw.write(tf.str as [byte])
-                        if got != tf.want_cnt or not equal_error(err, tf.want_err) {
-                            t.common.fatalf("test %d, Write() = (%d, %v), want (%d, %v)", i, got, err, tf.want_cnt, tf.want_err)
-                        }
-                    }
-                    TestReadFrom as tf => {
-                        let f = &TestFile { ops: tf.ops }
-                        let (got, err) = tw.read_from(f)
-                        {
-                            let (_, ok) = try_as<TestError>(err)
-                            if ok {
-                                t.common.errorf("test %d, ReadFrom(): %v", i, err)
-                            } else if got != tf.want_cnt or not equal_error(err, tf.want_err) {
-                                t.common.errorf("test %d, ReadFrom() = (%d, %v), want (%d, %v)", i, got, err, tf.want_cnt, tf.want_err)
+                {
+                    let tf = tf
+                    when tf is {
+                        TestHeader as tf => {
+                            let err = tw.write_header(&tf.hdr)
+                            if not equal_error(err, tf.want_err) {
+                                t.fatalf("test %d, WriteHeader() = %v, want %v", i, err, tf.want_err)
                             }
                         }
-                        if f.ops.length() > 0 {
-                            t.common.errorf("test %d, expected %d more operations", i, f.ops.length())
+                        TestWrite as tf => {
+                            let (got, err) = tw.write(tf.str as [byte])
+                            if got != tf.want_cnt or not equal_error(err, tf.want_err) {
+                                t.fatalf("test %d, Write() = (%d, %v), want (%d, %v)", i, got, err, tf.want_cnt, tf.want_err)
+                            }
                         }
-                    }
-                    TestClose as tf => {
-                        let err = tw.close()
-                        if not equal_error(err, tf.want_err) {
-                            t.common.fatalf("test %d, Close() = %v, want %v", i, err, tf.want_err)
+                        TestReadFrom as tf => {
+                            let f = &TestFile { ops: tf.ops }
+                            let (got, err) = tw.read_from(f)
+                            {
+                                let (_, ok) = try_as<TestError>(err)
+                                if ok {
+                                    t.errorf("test %d, ReadFrom(): %v", i, err)
+                                } else if got != tf.want_cnt or not equal_error(err, tf.want_err) {
+                                    t.errorf("test %d, ReadFrom() = (%d, %v), want (%d, %v)", i, got, err, tf.want_cnt, tf.want_err)
+                                }
+                            }
+                            if f.ops.length() > 0 {
+                                t.errorf("test %d, expected %d more operations", i, f.ops.length())
+                            }
                         }
-                    }
-                    _ => {
-                        t.common.fatalf("test %d, unknown test operation: %T", i, tf)
+                        TestClose as tf => {
+                            let err = tw.close()
+                            if not equal_error(err, tf.want_err) {
+                                t.fatalf("test %d, Close() = %v, want %v", i, err, tf.want_err)
+                            }
+                        }
+                        _ => {
+                            t.fatalf("test %d, unknown test operation: %T", i, tf)
+                        }
                     }
                 }
             }
@@ -238,17 +241,17 @@ export function test_writer(mutable t: &testing::T) {
                 if v.obscured {
                     let (tf, err) = obscuretestdata::decode_to_temp_file(path)
                     if err != nil {
-                        t.common.fatalf("obscuretestdata.DecodeToTempFile(%s): %v", path, err)
+                        t.fatalf("obscuretestdata.DecodeToTempFile(%s): %v", path, err)
                     }
                     path = tf
                 }
                 let (want, err) = os::read_file(path)
                 if err != nil {
-                    t.common.fatalf("ReadFile() = %v, want nil", err)
+                    t.fatalf("ReadFile() = %v, want nil", err)
                 }
                 let got = buf.bytes()
                 if not bytes::equal(want, got) {
-                    t.common.fatalf("incorrect result: (-got +want)\n%v", bytediff(got, want))
+                    t.fatalf("incorrect result: (-got +want)\n%v", bytediff(got, want))
                 }
             }
         })
@@ -258,12 +261,12 @@ export function test_writer(mutable t: &testing::T) {
 export function test_pax(mutable t: &testing::T) {
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable hdr: &Header = nil
     (hdr, err) = file_info_header(fileinfo, "")
     if err != nil {
-        t.common.fatalf("os.Stat: %v", err)
+        t.fatalf("os.Stat: %v", err)
     }
     let long_name = strings::repeat("ab", 100)
     let contents = strings::repeat(" ", hdr.size as integer)
@@ -273,43 +276,43 @@ export function test_pax(mutable t: &testing::T) {
     {
         let err = writer.write_header(hdr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         (_, err) = writer.write(contents as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = writer.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not bytes::contains(buf.bytes(), "PaxHeaders.0" as [byte]) {
-        t.common.fatal("Expected at least one PAX header to be written.")
+        t.fatal("Expected at least one PAX header to be written.")
     }
     let mutable reader = new_reader(&buf)
     (hdr, err) = reader.next()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if hdr.name != long_name {
-        t.common.fatal("Couldn't recover long file name")
+        t.fatal("Couldn't recover long file name")
     }
 }
 
 export function test_pax_symlink(mutable t: &testing::T) {
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable hdr: &Header = nil
     (hdr, err) = file_info_header(fileinfo, "")
     if err != nil {
-        t.common.fatalf("os.Stat:1 %v", err)
+        t.fatalf("os.Stat:1 %v", err)
     }
     hdr.typeflag = TYPE_SYMLINK
     let long_linkname = strings::repeat("1234567890/1234567890", 10)
@@ -320,37 +323,37 @@ export function test_pax_symlink(mutable t: &testing::T) {
     {
         let err = writer.write_header(hdr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = writer.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not bytes::contains(buf.bytes(), "PaxHeaders.0" as [byte]) {
-        t.common.fatal("Expected at least one PAX header to be written.")
+        t.fatal("Expected at least one PAX header to be written.")
     }
     let mutable reader = new_reader(&buf)
     (hdr, err) = reader.next()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if hdr.linkname != long_linkname {
-        t.common.fatal("Couldn't recover long link name")
+        t.fatal("Couldn't recover long link name")
     }
 }
 
 export function test_pax_non_ascii(mutable t: &testing::T) {
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable hdr: &Header = nil
     (hdr, err) = file_info_header(fileinfo, "")
     if err != nil {
-        t.common.fatalf("os.Stat:1 %v", err)
+        t.fatalf("os.Stat:1 %v", err)
     }
     let chinese_filename = "文件名"
     let chinese_groupname = "組"
@@ -364,37 +367,37 @@ export function test_pax_non_ascii(mutable t: &testing::T) {
     {
         let err = writer.write_header(hdr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         (_, err) = writer.write(contents as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = writer.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not bytes::contains(buf.bytes(), "PaxHeaders.0" as [byte]) {
-        t.common.fatal("Expected at least one PAX header to be written.")
+        t.fatal("Expected at least one PAX header to be written.")
     }
     let mutable reader = new_reader(&buf)
     (hdr, err) = reader.next()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if hdr.name != chinese_filename {
-        t.common.fatal("Couldn't recover unicode name")
+        t.fatal("Couldn't recover unicode name")
     }
     if hdr.gname != chinese_groupname {
-        t.common.fatal("Couldn't recover unicode group")
+        t.fatal("Couldn't recover unicode group")
     }
     if hdr.uname != chinese_username {
-        t.common.fatal("Couldn't recover unicode user")
+        t.fatal("Couldn't recover unicode user")
     }
 }
 
@@ -402,12 +405,12 @@ export function test_pax_xattrs(mutable t: &testing::T) {
     let xattrs = { "user.key": "value" }
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable hdr: &Header = nil
     (hdr, err) = file_info_header(fileinfo, "")
     if err != nil {
-        t.common.fatalf("os.Stat: %v", err)
+        t.fatalf("os.Stat: %v", err)
     }
     let contents = "Kilts"
     hdr.xattrs = xattrs
@@ -416,40 +419,40 @@ export function test_pax_xattrs(mutable t: &testing::T) {
     {
         let err = writer.write_header(hdr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         (_, err) = writer.write(contents as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = writer.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable reader = new_reader(&buf)
     (hdr, err) = reader.next()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not maps::equal(hdr.xattrs, xattrs) {
-        t.common.fatalf("xattrs did not survive round trip: got %+v, want %+v", hdr.xattrs, xattrs)
+        t.fatalf("xattrs did not survive round trip: got %+v, want %+v", hdr.xattrs, xattrs)
     }
 }
 
 export function test_pax_headers_sorted(mutable t: &testing::T) {
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable hdr: &Header = nil
     (hdr, err) = file_info_header(fileinfo, "")
     if err != nil {
-        t.common.fatalf("os.Stat: %v", err)
+        t.fatalf("os.Stat: %v", err)
     }
     let contents = strings::repeat(" ", hdr.size as integer)
     hdr.xattrs = { "foo": "foo", "bar": "bar", "baz": "baz", "qux": "qux" }
@@ -458,39 +461,39 @@ export function test_pax_headers_sorted(mutable t: &testing::T) {
     {
         let err = writer.write_header(hdr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         (_, err) = writer.write(contents as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = writer.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not bytes::contains(buf.bytes(), "PaxHeaders.0" as [byte]) {
-        t.common.fatal("Expected at least one PAX header to be written.")
+        t.fatal("Expected at least one PAX header to be written.")
     }
     let indices = [bytes::index(buf.bytes(), "bar=bar" as [byte]), bytes::index(buf.bytes(), "baz=baz" as [byte]), bytes::index(buf.bytes(), "foo=foo" as [byte]), bytes::index(buf.bytes(), "qux=qux" as [byte])]
     if not slices::is_sorted(indices) {
-        t.common.fatal("PAX headers are not sorted")
+        t.fatal("PAX headers are not sorted")
     }
 }
 
 export function test_ustar_long_name(mutable t: &testing::T) {
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable hdr: &Header = nil
     (hdr, err) = file_info_header(fileinfo, "")
     if err != nil {
-        t.common.fatalf("os.Stat:1 %v", err)
+        t.fatalf("os.Stat:1 %v", err)
     }
     hdr.typeflag = TYPE_DIR
     let long_name = "/0000_0000000/00000-000000000/0000_0000000/00000-0000000000000/0000_0000000/00000-0000000-00000000/0000_0000000/00000000/0000_0000000/000/0000_0000000/00000000v00/0000_0000000/000000/0000_0000000/0000000/0000_0000000/00000y-00/0000/0000/00000000/0x000000/"
@@ -501,22 +504,22 @@ export function test_ustar_long_name(mutable t: &testing::T) {
     {
         let err = writer.write_header(hdr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = writer.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable reader = new_reader(&buf)
     (hdr, err) = reader.next()
     if err != nil and err != err_insecure_path {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if hdr.name != long_name {
-        t.common.fatal("Couldn't recover long name")
+        t.fatal("Couldn't recover long name")
     }
 }
 
@@ -528,13 +531,13 @@ export function test_valid_typeflag_with_pax_header(mutable t: &testing::T) {
     {
         let err = tw.write_header(hdr)
         if err != nil {
-            t.common.fatalf("Failed to write header: %s", err)
+            t.fatalf("Failed to write header: %s", err)
         }
     }
     {
         let (_, err) = tw.write("fooo" as [byte])
         if err != nil {
-            t.common.fatalf("Failed to write the file's data: %s", err)
+            t.fatalf("Failed to write the file's data: %s", err)
         }
     }
     tw.close()
@@ -545,10 +548,10 @@ export function test_valid_typeflag_with_pax_header(mutable t: &testing::T) {
             break
         }
         if err != nil {
-            t.common.fatalf("Failed to read header: %s", err)
+            t.fatalf("Failed to read header: %s", err)
         }
         if header.typeflag != TYPE_REG {
-            t.common.fatalf("Typeflag should've been %d, found %d", TYPE_REG, header.typeflag)
+            t.fatalf("Typeflag should've been %d, found %d", TYPE_REG, header.typeflag)
         }
     }
 }
@@ -571,13 +574,13 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let err = tw.write_header(hdr)
             if err != nil {
-                t.common.fatalf("WriteHeader() = %v, want nil", err)
+                t.fatalf("WriteHeader() = %v, want nil", err)
             }
         }
         {
             let (_, err) = tw.write([0x00])
             if err != err_write_too_long {
-                t.common.fatalf("Write() = %v, want %v", err, err_write_too_long)
+                t.fatalf("Write() = %v, want %v", err, err_write_too_long)
             }
         }
     })
@@ -587,7 +590,7 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let err = tw.write_header(hdr)
             if err == nil {
-                t.common.fatalf("WriteHeader() = nil, want non-nil error")
+                t.fatalf("WriteHeader() = nil, want non-nil error")
             }
         }
     })
@@ -596,7 +599,7 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let (_, err) = tw.write("Kilts" as [byte])
             if err != err_write_too_long {
-                t.common.fatalf("Write() = %v, want %v", err, err_write_too_long)
+                t.fatalf("Write() = %v, want %v", err, err_write_too_long)
             }
         }
     })
@@ -606,31 +609,31 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let err = tw.write_header(hdr)
             if err != nil {
-                t.common.fatalf("WriteHeader() = %v, want nil", err)
+                t.fatalf("WriteHeader() = %v, want nil", err)
             }
         }
         {
             let err = tw.close()
             if err != nil {
-                t.common.fatalf("Close() = %v, want nil", err)
+                t.fatalf("Close() = %v, want nil", err)
             }
         }
         {
             let (_, err) = tw.write("Kilts" as [byte])
             if err != err_write_after_close {
-                t.common.fatalf("Write() = %v, want %v", err, err_write_after_close)
+                t.fatalf("Write() = %v, want %v", err, err_write_after_close)
             }
         }
         {
             let err = tw.flush()
             if err != err_write_after_close {
-                t.common.fatalf("Flush() = %v, want %v", err, err_write_after_close)
+                t.fatalf("Flush() = %v, want %v", err, err_write_after_close)
             }
         }
         {
             let err = tw.close()
             if err != nil {
-                t.common.fatalf("Close() = %v, want nil", err)
+                t.fatalf("Close() = %v, want nil", err)
             }
         }
     })
@@ -640,13 +643,13 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let err = tw.write_header(hdr)
             if err != nil {
-                t.common.fatalf("WriteHeader() = %v, want nil", err)
+                t.fatalf("WriteHeader() = %v, want nil", err)
             }
         }
         {
             let err = tw.flush()
             if err == nil {
-                t.common.fatalf("Flush() = %v, want non-nil error", err)
+                t.fatalf("Flush() = %v, want non-nil error", err)
             }
         }
     })
@@ -656,13 +659,13 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let err = tw.write_header(hdr)
             if err != nil {
-                t.common.fatalf("WriteHeader() = %v, want nil", err)
+                t.fatalf("WriteHeader() = %v, want nil", err)
             }
         }
         {
             let err = tw.close()
             if err == nil {
-                t.common.fatalf("Close() = %v, want non-nil error", err)
+                t.fatalf("Close() = %v, want non-nil error", err)
             }
         }
     })
@@ -671,31 +674,31 @@ export function test_writer_errors(mutable t: &testing::T) {
         {
             let err = tw.write_header(&Header {})
             if err != io::err_short_write {
-                t.common.fatalf("WriteHeader() = %v, want %v", err, io::err_short_write)
+                t.fatalf("WriteHeader() = %v, want %v", err, io::err_short_write)
             }
         }
         {
             let err = tw.write_header(&Header { name: "small.txt" })
             if err == nil {
-                t.common.errorf("WriteHeader() = got %v, want non-nil error", err)
+                t.errorf("WriteHeader() = got %v, want non-nil error", err)
             }
         }
         {
             let (_, err) = tw.write(nil)
             if err == nil {
-                t.common.errorf("Write() = %v, want non-nil error", err)
+                t.errorf("Write() = %v, want non-nil error", err)
             }
         }
         {
             let err = tw.flush()
             if err == nil {
-                t.common.errorf("Flush() = %v, want non-nil error", err)
+                t.errorf("Flush() = %v, want non-nil error", err)
             }
         }
         {
             let err = tw.close()
             if err == nil {
-                t.common.errorf("Close() = %v, want non-nil error", err)
+                t.errorf("Close() = %v, want non-nil error", err)
             }
         }
     })
@@ -767,7 +770,7 @@ export function test_split_ustar_path(mutable t: &testing::T) {
     for v in vectors {
         let (prefix, suffix, ok) = split_ustar_path(v.input)
         if prefix != v.prefix or suffix != v.suffix or ok != v.ok {
-            t.common.errorf("splitUSTARPath(%q):\ngot  (%q, %q, %v)\nwant (%q, %q, %v)", v.input, prefix, suffix, ok, v.prefix, v.suffix, v.ok)
+            t.errorf("splitUSTARPath(%q):\ngot  (%q, %q, %v)\nwant (%q, %q, %v)", v.input, prefix, suffix, ok, v.prefix, v.suffix, v.ok)
         }
     }
 }
@@ -790,13 +793,13 @@ export function test_issue12594(mutable t: &testing::T) {
         {
             let err = tw.write_header(&Header { name: name, uid: 1 << 25 })
             if err != nil {
-                t.common.errorf("test %d, unexpected WriteHeader error: %v", i, err)
+                t.errorf("test %d, unexpected WriteHeader error: %v", i, err)
             }
         }
         {
             let err = tw.close()
             if err != nil {
-                t.common.errorf("test %d, unexpected Close error: %v", i, err)
+                t.errorf("test %d, unexpected Close error: %v", i, err)
             }
         }
         let mutable blk: Block = Block::zero()
@@ -804,15 +807,15 @@ export function test_issue12594(mutable t: &testing::T) {
         let mutable prefix = blk.to_ustar().prefix() as string
         (prefix, _, _) = strings::cut(prefix, "\x00")
         if blk.get_format() == FORMAT_GNU and prefix.length() > 0 and strings::has_prefix(name, prefix) {
-            t.common.errorf("test %d, found prefix in GNU format: %s", i, prefix)
+            t.errorf("test %d, found prefix in GNU format: %s", i, prefix)
         }
         let mutable tr = new_reader(&b)
         let (hdr, err) = tr.next()
         if err != nil and err != err_insecure_path {
-            t.common.errorf("test %d, unexpected Next error: %v", i, err)
+            t.errorf("test %d, unexpected Next error: %v", i, err)
         }
         if hdr.name != name {
-            t.common.errorf("test %d, hdr.Name = %s, want %s", i, hdr.name, name)
+            t.errorf("test %d, hdr.Name = %s, want %s", i, hdr.name, name)
         }
     }
 }
@@ -829,7 +832,7 @@ export function test_write_long_header(mutable t: &testing::T) {
         {
             let err = w.write_header(test.h)
             if err != err_field_too_long {
-                t.common.errorf("%v: w.WriteHeader() = %v, want ErrFieldTooLong", test.name, err)
+                t.errorf("%v: w.WriteHeader() = %v, want ErrFieldTooLong", test.name, err)
             }
         }
     }
@@ -937,70 +940,76 @@ export function test_file_writer(mutable t: &testing::T) {
         let mutable bb = &strings::Builder {}
         let w = TestNonEmptyWriter { writer: bb }
         let mutable fw: FileWriter = nil
-        when v.maker is {
-            MakeReg as maker => {
-                fw = &RegFileWriter { w: w, nb: maker.size }
-                want_str = maker.want_str
-            }
-            MakeSparse as maker => {
-                if not validate_sparse_entries(maker.sph, maker.size) {
-                    t.common.fatalf("invalid sparse map: %v", maker.sph)
+        {
+            let maker = v.maker
+            when maker is {
+                MakeReg as maker => {
+                    fw = &RegFileWriter { w: w, nb: maker.size }
+                    want_str = maker.want_str
                 }
-                let spd = invert_sparse_entries(maker.sph, maker.size)
-                fw = &RegFileWriter { w: w, nb: maker.make_reg.size }
-                fw = &SparseFileWriter { fw: fw, sp: spd, pos: 0 }
-                want_str = maker.make_reg.want_str
-            }
-            _ => {
-                t.common.fatalf("test %d, unknown make operation: %T", i, maker)
+                MakeSparse as maker => {
+                    if not validate_sparse_entries(maker.sph, maker.size) {
+                        t.fatalf("invalid sparse map: %v", maker.sph)
+                    }
+                    let spd = invert_sparse_entries(maker.sph, maker.size)
+                    fw = &RegFileWriter { w: w, nb: maker.make_reg.size }
+                    fw = &SparseFileWriter { fw: fw, sp: spd, pos: 0 }
+                    want_str = maker.make_reg.want_str
+                }
+                _ => {
+                    t.fatalf("test %d, unknown make operation: %T", i, maker)
+                }
             }
         }
         for (j, tf) in v.tests {
-            when tf is {
-                TestWrite as tf => {
-                    let (got, err) = fw.write(tf.str as [byte])
-                    if got != tf.want_cnt or err != tf.want_err {
-                        t.common.errorf("test %d.%d, Write(%s):\ngot  (%d, %v)\nwant (%d, %v)", i, j, tf.str, got, err, tf.want_cnt, tf.want_err)
-                    }
-                }
-                TestReadFrom as tf => {
-                    let f = &TestFile { ops: tf.ops }
-                    let (got, err) = fw.read_from(f)
-                    {
-                        let (_, ok) = try_as<TestError>(err)
-                        if ok {
-                            t.common.errorf("test %d.%d, ReadFrom(): %v", i, j, err)
-                        } else if got != tf.want_cnt or err != tf.want_err {
-                            t.common.errorf("test %d.%d, ReadFrom() = (%d, %v), want (%d, %v)", i, j, got, err, tf.want_cnt, tf.want_err)
+            {
+                let tf = tf
+                when tf is {
+                    TestWrite as tf => {
+                        let (got, err) = fw.write(tf.str as [byte])
+                        if got != tf.want_cnt or err != tf.want_err {
+                            t.errorf("test %d.%d, Write(%s):\ngot  (%d, %v)\nwant (%d, %v)", i, j, tf.str, got, err, tf.want_cnt, tf.want_err)
                         }
                     }
-                    if f.ops.length() > 0 {
-                        t.common.errorf("test %d.%d, expected %d more operations", i, j, f.ops.length())
-                    }
-                }
-                TestRemaining as tf => {
-                    {
-                        let got = fw.logical_remaining()
-                        if got != tf.want_l_cnt {
-                            t.common.errorf("test %d.%d, logicalRemaining() = %d, want %d", i, j, got, tf.want_l_cnt)
+                    TestReadFrom as tf => {
+                        let f = &TestFile { ops: tf.ops }
+                        let (got, err) = fw.read_from(f)
+                        {
+                            let (_, ok) = try_as<TestError>(err)
+                            if ok {
+                                t.errorf("test %d.%d, ReadFrom(): %v", i, j, err)
+                            } else if got != tf.want_cnt or err != tf.want_err {
+                                t.errorf("test %d.%d, ReadFrom() = (%d, %v), want (%d, %v)", i, j, got, err, tf.want_cnt, tf.want_err)
+                            }
+                        }
+                        if f.ops.length() > 0 {
+                            t.errorf("test %d.%d, expected %d more operations", i, j, f.ops.length())
                         }
                     }
-                    {
-                        let got = fw.physical_remaining()
-                        if got != tf.want_p_cnt {
-                            t.common.errorf("test %d.%d, physicalRemaining() = %d, want %d", i, j, got, tf.want_p_cnt)
+                    TestRemaining as tf => {
+                        {
+                            let got = fw.logical_remaining()
+                            if got != tf.want_l_cnt {
+                                t.errorf("test %d.%d, logicalRemaining() = %d, want %d", i, j, got, tf.want_l_cnt)
+                            }
+                        }
+                        {
+                            let got = fw.physical_remaining()
+                            if got != tf.want_p_cnt {
+                                t.errorf("test %d.%d, physicalRemaining() = %d, want %d", i, j, got, tf.want_p_cnt)
+                            }
                         }
                     }
-                }
-                _ => {
-                    t.common.fatalf("test %d.%d, unknown test operation: %T", i, j, tf)
+                    _ => {
+                        t.fatalf("test %d.%d, unknown test operation: %T", i, j, tf)
+                    }
                 }
             }
         }
         {
             let got = bb.string()
             if got != want_str {
-                t.common.fatalf("test %d, String() = %q, want %q", i, got, want_str)
+                t.fatalf("test %d, String() = %q, want %q", i, got, want_str)
             }
         }
     }
@@ -1008,23 +1017,23 @@ export function test_file_writer(mutable t: &testing::T) {
 
 export function test_writer_add_fs(mutable t: &testing::T) {
     let mutable fsys = {
-        "emptyfolder": &fstest::MapFile { 0o755 | os::MODE_DIR },
-        "file.go": &fstest::MapFile { "hello" as [byte] },
-        "subfolder/another.go": &fstest::MapFile { "world" as [byte] },
-        "symlink.go": &fstest::MapFile { 0o777 | os::MODE_SYMLINK, "file.go" as [byte] },
+        "emptyfolder": &fstest::MapFile { mode: 0o755 | os::MODE_DIR },
+        "file.go": &fstest::MapFile { data: "hello" as [byte] },
+        "subfolder/another.go": &fstest::MapFile { data: "world" as [byte] },
+        "symlink.go": &fstest::MapFile { mode: 0o777 | os::MODE_SYMLINK, data: "file.go" as [byte] },
     }
     let mutable buf = bytes::Buffer {}
     let mutable tw = new_writer(&buf)
     {
         let err = tw.add_fs(fsys)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = tw.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     fsys["subfolder"] = &fstest::MapFile { mode: 0o555 | os::MODE_DIR }
@@ -1039,7 +1048,7 @@ export function test_writer_add_fs(mutable t: &testing::T) {
         entries_left -= 1
         let (entry_info, mutable err) = fsys.lstat(name)
         if err != nil {
-            t.common.fatalf("getting entry info error: %v", err)
+            t.fatalf("getting entry info error: %v", err)
         }
         let mutable hdr: &Header = nil
         (hdr, err) = tr.next()
@@ -1047,17 +1056,17 @@ export function test_writer_add_fs(mutable t: &testing::T) {
             break
         }
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable tmp_name = name
         if entry_info.is_dir() {
             tmp_name += "/"
         }
         if hdr.name != tmp_name {
-            t.common.errorf("test fs has filename %v; archive header has %v", name, hdr.name)
+            t.errorf("test fs has filename %v; archive header has %v", name, hdr.name)
         }
         if entry_info.mode() != hdr.file_info().mode() {
-            t.common.errorf("%s: test fs has mode %v; archive header has %v", name, entry_info.mode(), hdr.file_info().mode())
+            t.errorf("%s: test fs has mode %v; archive header has %v", name, entry_info.mode(), hdr.file_info().mode())
         }
         when entry_info.mode().type() is {
             fs::MODE_DIR => {
@@ -1065,34 +1074,34 @@ export function test_writer_add_fs(mutable t: &testing::T) {
             fs::MODE_SYMLINK => {
                 let origtarget = fsys[name].data as string
                 if hdr.linkname != origtarget {
-                    t.common.fatalf("test fs has link content %s; archive header %v", origtarget, hdr.linkname)
+                    t.fatalf("test fs has link content %s; archive header %v", origtarget, hdr.linkname)
                 }
             }
             _ => {
                 let (data, err) = io::read_all(tr)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let origdata = fsys[name].data
                 if data as string != origdata as string {
-                    t.common.fatalf("test fs has file content %v; archive header has %v", origdata, data)
+                    t.fatalf("test fs has file content %v; archive header has %v", origdata, data)
                 }
             }
         }
     }
     if entries_left > 0 {
-        t.common.fatalf("not all entries are in the archive")
+        t.fatalf("not all entries are in the archive")
     }
 }
 
 export function test_writer_add_fs_non_regular_files(mutable t: &testing::T) {
-    let fsys = { "device": &fstest::MapFile { "hello" as [byte], 0o755 | fs::MODE_DEVICE }, "symlink": &fstest::MapFile { "world" as [byte], 0o755 | fs::MODE_SYMLINK } }
+    let fsys = { "device": &fstest::MapFile { data: "hello" as [byte], mode: 0o755 | fs::MODE_DEVICE }, "symlink": &fstest::MapFile { data: "world" as [byte], mode: 0o755 | fs::MODE_SYMLINK } }
     let mutable buf = bytes::Buffer {}
     let mutable tw = new_writer(&buf)
     {
         let err = tw.add_fs(fsys)
         if err == nil {
-            t.common.fatal("expected error, got nil")
+            t.fatal("expected error, got nil")
         }
     }
 }

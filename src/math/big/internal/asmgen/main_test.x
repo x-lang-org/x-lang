@@ -11,7 +11,7 @@ import internal.diff
 import os
 import testing
 
-let generate_flag = flag::bool("generate", false, "generate files")
+let generate_flag = flag::bool_val("generate", false, "generate files")
 
 export function test(mutable t: &testing::T) {
     for arch in arches {
@@ -25,15 +25,15 @@ export function test(mutable t: &testing::T) {
                 {
                     let err = os::write_file("../../" + file, data, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 return
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
-            t.common.fatalf("generated assembly differs:\n%s\n", diff::diff("../../" + file, old, "regenerated", data))
+            t.fatalf("generated assembly differs:\n%s\n", diff::diff("../../" + file, old, "regenerated", data))
         })
     }
 }

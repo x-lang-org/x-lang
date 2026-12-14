@@ -6,8 +6,10 @@
 module runtime
 
 import internal.cpu
+import unsafe as _
 
-let mutable memmove_bits: uint8 = 0
+//go:linkname memmove_bits runtime.memmoveBits
+let mutable memmove_bits: uint8
 
 // AVX_SUPPORTED indicates that the CPU supports AVX instructions.
 const AVX_SUPPORTED = 1 << 0

@@ -43,11 +43,11 @@ export function test_asan(mutable t: &testing::T) {
                     // symbolizer program and can't find it.
                     const NO_SYMBOLIZER = "external symbolizer"
                     if tc.error_location != "" and not strings::contains(out, tc.error_location) and not strings::contains(out, NO_SYMBOLIZER) and compiler_supports_location() {
-                        t.common.errorf("%#q exited without expected location of the error\n%s; got failure\n%s", cmd, tc.error_location, out)
+                        t.errorf("%#q exited without expected location of the error\n%s; got failure\n%s", cmd, tc.error_location, out)
                     }
                     return
                 }
-                t.common.fatalf("%#q exited without expected memory access error\n%s; got failure\n%s", cmd, tc.memory_access_error, out)
+                t.fatalf("%#q exited without expected memory access error\n%s; got failure\n%s", cmd, tc.memory_access_error, out)
             }
             must_run(t, cmd)
         })
@@ -82,25 +82,25 @@ export function test_asan_fuzz(mutable t: &testing::T) {
     defer dir.remove_all(t)
     let exe = dir.join("asan_fuzz_test.exe")
     let mutable cmd = config.go_cmd("test", "-c", "-o", exe, src_path("asan_fuzz_test.go"))
-    t.common.logf("%v", cmd)
+    t.logf("%v", cmd)
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     cmd = exec::command(exe, "-test.fuzz=Fuzz", "-test.fuzzcachedir=" + dir.base())
     cmd.dir = dir.base()
-    t.common.logf("%v", cmd)
+    t.logf("%v", cmd)
     (out, err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err == nil {
-        t.common.error("expected fuzzing failure")
+        t.error("expected fuzzing failure")
     }
     if bytes::contains(out, "AddressSanitizer" as [byte]) {
-        t.common.error("output contains \"AddressSanitizer\", but should not")
+        t.error("output contains \"AddressSanitizer\", but should not")
     }
     if not bytes::contains(out, "FUZZ FAILED" as [byte]) {
-        t.common.error("fuzz test did not fail with a \"FUZZ FAILED\" sentinel error")
+        t.error("fuzz test did not fail with a \"FUZZ FAILED\" sentinel error")
     }
 }
 
@@ -109,21 +109,21 @@ function must_have_asan(mutable t: &testing::T) -> &Config {
     testenv::must_have_cgo(t)
     let (goos, mutable err) = go_env("GOOS")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable goarch: string = ""
     (goarch, err) = go_env("GOARCH")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not platform::a_san_supported(goos, goarch) {
-        t.common.skipf("skipping on %s/%s; -asan option is not supported.", goos, goarch)
+        t.skipf("skipping on %s/%s; -asan option is not supported.", goos, goarch)
     }
     if fips140::enabled() {
-        t.common.skipf("skipping with FIPS 140 mode; -asan option is not supported.")
+        t.skipf("skipping with FIPS 140 mode; -asan option is not supported.")
     }
     if not compiler_required_asan_version(goos, goarch) {
-        t.common.skipf("skipping on %s/%s: too old version of compiler", goos, goarch)
+        t.skipf("skipping on %s/%s: too old version of compiler", goos, goarch)
     }
     require_overcommit(t)
     let mutable config = configure("address")

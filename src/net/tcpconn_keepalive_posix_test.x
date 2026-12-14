@@ -63,33 +63,33 @@ function verify_keep_alive_settings(mutable t: &testing::T, fd: FdType, old_cfg:
     }
     let (tcp_keep_alive, mutable err) = syscall::getsockopt_int(fd, syscall::SOL_SOCKET, syscall::SO_KEEPALIVE)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if (tcp_keep_alive != 0) != cfg.enable {
-        t.common.fatalf("SO_KEEPALIVE: got %t; want %t", tcp_keep_alive != 0, cfg.enable)
+        t.fatalf("SO_KEEPALIVE: got %t; want %t", tcp_keep_alive != 0, cfg.enable)
     }
     let mutable tcp_keep_alive_idle: integer = 0
     (tcp_keep_alive_idle, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if (tcp_keep_alive_idle as time::Duration) * time::SECOND != cfg.idle {
-        t.common.fatalf("TCP_KEEPIDLE: got %ds; want %v", tcp_keep_alive_idle, cfg.idle)
+        t.fatalf("TCP_KEEPIDLE: got %ds; want %v", tcp_keep_alive_idle, cfg.idle)
     }
     let mutable tcp_keep_alive_interval: integer = 0
     (tcp_keep_alive_interval, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if (tcp_keep_alive_interval as time::Duration) * time::SECOND != cfg.interval {
-        t.common.fatalf("TCP_KEEPINTVL: got %ds; want %v", tcp_keep_alive_interval, cfg.interval)
+        t.fatalf("TCP_KEEPINTVL: got %ds; want %v", tcp_keep_alive_interval, cfg.interval)
     }
     let mutable tcp_keep_alive_count: integer = 0
     (tcp_keep_alive_count, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if tcp_keep_alive_count != cfg.count {
-        t.common.fatalf("TCP_KEEPCNT: got %d; want %d", tcp_keep_alive_count, cfg.count)
+        t.fatalf("TCP_KEEPCNT: got %d; want %d", tcp_keep_alive_count, cfg.count)
     }
 }

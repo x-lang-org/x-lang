@@ -37,7 +37,7 @@ export let mutable cmd_tool = &base::Command {
     long: "\nTool runs the go tool command identified by the arguments.\n\nGo ships with a number of builtin tools, and additional tools\nmay be defined in the go.mod of the current module. 'go get -tool'\ncan be used to define additional tools in the current module's\ngo.mod file. See 'go help get' for more information.\n\nThe command can be specified using the full package path to the tool declared with\na tool directive. The default binary name of the tool, which is the last component of\nthe package path, excluding the major version suffix, can also be used if it is unique\namong declared tools.\n\nWith no arguments it prints the list of known tools.\n\nThe -n flag causes tool to print the command that would be\nexecuted but not execute it.\n\nThe -modfile=file.mod build flag causes tool to use an alternate file\ninstead of the go.mod in the module root directory.\n\nTool also provides the -C, -overlay, and -modcacherw build flags.\n\nThe go command places $GOROOT/bin at the beginning of $PATH in the\nenvironment of commands run via tool directives, so that they use the\nsame 'go' as the parent 'go tool'.\n\nFor more about build flags, see 'go help build'.\n\nFor more about each builtin tool command, see 'go doc cmd/<command>'.\n",
 }
 
-let mutable tool_n: boolean = false
+let mutable tool_n: boolean
 
 // Return whether tool can be expected in the gccgo tool directory.
 // Other binaries could be in the same directory so don't
@@ -225,7 +225,7 @@ function load_builtin_tool(tool_name: string) -> string {
 function load_mod_tool(mutable ld: &modload::Loader, ctx: context::Context, name: string) -> string {
     ld.init_workfile()
     modload::load_mod_file(ld, ctx)
-    let mutable matches = []
+    let mutable matches: [string] = []
     for tool in ld.main_modules.tools().keys() {
         if tool == name or default_exec_name(tool) == name {
             matches = matches.appending(tool)

@@ -124,7 +124,7 @@ function compute_call_site_table(fn: &ir::Func, region: ir::Nodes, cstab: CallSi
 function (mutable cstb: &CallSiteTableBuilder).flags_for_node(mutable call: &ir::CallExpr) -> CSPropBits {
     let mutable r: CSPropBits = 0
     if DEBUG_TRACE & DEBUG_TRACE_CALLS != 0 {
-        fmt::fprintf(os::stderr, "=-= analyzing call at %s\n", fmt_full_pos(call.mini_expr.mini_node.pos()))
+        fmt::fprintf(os::stderr, "=-= analyzing call at %s\n", fmt_full_pos(call.pos()))
     }
     if cstb.loop_nest > 0 {
         r |= CALL_SITE_IN_LOOP
@@ -240,7 +240,7 @@ function (mutable cstb: &CallSiteTableBuilder).add_call_site(callee: &ir::Func, 
     {
         let (_, ok) = cstb.cstab[call]
         if ok {
-            fmt::fprintf(os::stderr, "*** cstab duplicate entry at: %s\n", fmt_full_pos(call.mini_expr.mini_node.pos()))
+            fmt::fprintf(os::stderr, "*** cstab duplicate entry at: %s\n", fmt_full_pos(call.pos()))
             fmt::fprintf(os::stderr, "*** call: %+v\n", call)
             panic("bad")
         }
@@ -251,7 +251,7 @@ function (mutable cstb: &CallSiteTableBuilder).add_call_site(callee: &ir::Func, 
     }
     cstb.cstab[call] = cs
     if DEBUG_TRACE & DEBUG_TRACE_CALLS != 0 {
-        fmt::fprintf(os::stderr, "=-= added callsite: caller=%v callee=%v n=%s\n", cstb.fn, callee, fmt_full_pos(call.mini_expr.mini_node.pos()))
+        fmt::fprintf(os::stderr, "=-= added callsite: caller=%v callee=%v n=%s\n", cstb.fn, callee, fmt_full_pos(call.pos()))
     }
 }
 
@@ -343,7 +343,7 @@ function (cstb: &CallSiteTableBuilder).containing_assignment(n: ir::Node) -> ir:
     let parent = cstb.nstack[cstb.nstack.length() - 1]
     let assigns_only_auto_temps = function(x: ir::Node) -> boolean {
         let mutable alst = assert_as<&ir::AssignListStmt>(x)
-        let oa2init = alst.mini_stmt.init()
+        let oa2init = alst.init()
         if oa2init.length() == 0 {
             return false
         }
@@ -392,7 +392,7 @@ export function update_callsite_table(callerfn: &ir::Func, mutable n: &ir::CallE
         return
     }
     if DEBUG_TRACE & DEBUG_TRACE_CALLS != 0 {
-        fmt::fprintf(os::stderr, "=-= UpdateCallsiteTable(caller=%v, cs=%s)\n", callerfn, fmt_full_pos(n.mini_expr.mini_node.pos()))
+        fmt::fprintf(os::stderr, "=-= UpdateCallsiteTable(caller=%v, cs=%s)\n", callerfn, fmt_full_pos(n.pos()))
     }
     let mutable oldcs: &CallSite = nil
     (oldcs, ok) = func_inl_heur.cstab[n]

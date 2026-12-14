@@ -63,7 +63,7 @@ export function test_find(mutable t: &testing::T) {
     for test in find_tests {
         let mutable re = must_compile(test.pat)
         if re.string() != test.pat {
-            t.common.errorf("re.String() = %q, want %q", re.string(), test.pat)
+            t.errorf("re.String() = %q, want %q", re.string(), test.pat)
         }
         let result = re.find(test.text as [byte])
         when {
@@ -72,18 +72,18 @@ export function test_find(mutable t: &testing::T) {
             test.matches.length() == 0 and result.length() == 0 => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.errorf("got no match, want one: %s", test)
+                t.errorf("got no match, want one: %s", test)
             }
             test.matches != nil and result != nil => {
                 let want = test.text[test.matches[0][0]..<test.matches[0][1]]
                 if result.length() != result.capacity() {
-                    t.common.errorf("got capacity %d, want %d: %s", result.capacity(), result.length(), test)
+                    t.errorf("got capacity %d, want %d: %s", result.capacity(), result.length(), test)
                 }
                 if want != result as string {
-                    t.common.errorf("got %q, want %q: %s", result, want, test)
+                    t.errorf("got %q, want %q: %s", result, want, test)
                 }
             }
         }
@@ -99,17 +99,17 @@ export function test_find_string(mutable t: &testing::T) {
             test.matches.length() == 0 and result.length() == 0 => {
             }
             test.matches == nil and result != "" => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == "" => {
                 if test.matches[0][0] != test.matches[0][1] {
-                    t.common.errorf("got no match, want one: %s", test)
+                    t.errorf("got no match, want one: %s", test)
                 }
             }
             test.matches != nil and result != "" => {
                 let want = test.text[test.matches[0][0]..<test.matches[0][1]]
                 if want != result {
-                    t.common.errorf("got %q, want %q: %s", result, want, test)
+                    t.errorf("got %q, want %q: %s", result, want, test)
                 }
             }
         }
@@ -123,15 +123,15 @@ function test_find_index_inner(test: &FindTest, result: [integer], mutable t: &t
         test.matches.length() == 0 and result.length() == 0 => {
         }
         test.matches == nil and result != nil => {
-            t.common.errorf("got match %v, want none: %s", result, test)
+            t.errorf("got match %v, want none: %s", result, test)
         }
         test.matches != nil and result == nil => {
-            t.common.errorf("got no match, want one: %s", test)
+            t.errorf("got no match, want one: %s", test)
         }
         test.matches != nil and result != nil => {
             let want = test.matches[0]
             if want[0] != result[0] or want[1] != result[1] {
-                t.common.errorf("got %v, want %v: %s", result, want, test)
+                t.errorf("got %v, want %v: %s", result, want, test)
             }
         }
     }
@@ -162,24 +162,24 @@ export function test_find_all(mutable t: &testing::T) {
             test.matches == nil and result == nil => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.fatalf("got no match, want one: %s", test)
+                t.fatalf("got no match, want one: %s", test)
             }
             test.matches != nil and result != nil => {
                 if test.matches.length() != result.length() {
-                    t.common.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
+                    t.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
                     continue
                 }
                 for (k, e) in test.matches {
                     let got = result[k]
                     if got.length() != got.capacity() {
-                        t.common.errorf("match %d: got capacity %d, want %d: %s", k, got.capacity(), got.length(), test)
+                        t.errorf("match %d: got capacity %d, want %d: %s", k, got.capacity(), got.length(), test)
                     }
                     let want = test.text[e[0]..<e[1]]
                     if want != got as string {
-                        t.common.errorf("match %d: got %q, want %q: %s", k, got, want, test)
+                        t.errorf("match %d: got %q, want %q: %s", k, got, want, test)
                     }
                 }
             }
@@ -194,20 +194,20 @@ export function test_find_all_string(mutable t: &testing::T) {
             test.matches == nil and result == nil => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.errorf("got no match, want one: %s", test)
+                t.errorf("got no match, want one: %s", test)
             }
             test.matches != nil and result != nil => {
                 if test.matches.length() != result.length() {
-                    t.common.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
+                    t.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
                     continue
                 }
                 for (k, e) in test.matches {
                     let want = test.text[e[0]..<e[1]]
                     if want != result[k] {
-                        t.common.errorf("got %q, want %q: %s", result[k], want, test)
+                        t.errorf("got %q, want %q: %s", result[k], want, test)
                     }
                 }
             }
@@ -220,19 +220,19 @@ function test_find_all_index_inner(test: &FindTest, result: [[integer]], mutable
         test.matches == nil and result == nil => {
         }
         test.matches == nil and result != nil => {
-            t.common.errorf("got match %v, want none: %s", result, test)
+            t.errorf("got match %v, want none: %s", result, test)
         }
         test.matches != nil and result == nil => {
-            t.common.errorf("got no match, want one: %s", test)
+            t.errorf("got no match, want one: %s", test)
         }
         test.matches != nil and result != nil => {
             if test.matches.length() != result.length() {
-                t.common.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
+                t.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
                 return
             }
             for (k, e) in test.matches {
                 if e[0] != result[k][0] or e[1] != result[k][1] {
-                    t.common.errorf("match %d: got %v, want %v: %s", k, result[k], e, test)
+                    t.errorf("match %d: got %v, want %v: %s", k, result[k], e, test)
                 }
             }
         }
@@ -253,7 +253,7 @@ export function test_find_all_string_index(t: &testing::T) {
 
 function test_submatch_bytes(test: &FindTest, n: integer, submatches: [integer], result: [[byte]], mutable t: &testing::T) {
     if submatches.length() != result.length() * 2 {
-        t.common.errorf("match %d: got %d submatches, want %d: %s", n, result.length(), submatches.length() / 2, test)
+        t.errorf("match %d: got %d submatches, want %d: %s", n, result.length(), submatches.length() / 2, test)
         return
     }
     {
@@ -261,19 +261,19 @@ function test_submatch_bytes(test: &FindTest, n: integer, submatches: [integer],
         while k < submatches.length() {
             if submatches[k] == -1 {
                 if result[k / 2] != nil {
-                    t.common.errorf("match %d: got %q, want nil: %s", n, result, test)
+                    t.errorf("match %d: got %q, want nil: %s", n, result, test)
                 }
                 k += 2
                 continue
             }
             let got = result[k / 2]
             if got.length() != got.capacity() {
-                t.common.errorf("match %d: got capacity %d, want %d: %s", n, got.capacity(), got.length(), test)
+                t.errorf("match %d: got capacity %d, want %d: %s", n, got.capacity(), got.length(), test)
                 return
             }
             let want = test.text[submatches[k]..<submatches[k + 1]]
             if want != got as string {
-                t.common.errorf("match %d: got %q, want %q: %s", n, got, want, test)
+                t.errorf("match %d: got %q, want %q: %s", n, got, want, test)
                 return
             }
             k += 2
@@ -290,10 +290,10 @@ export function test_find_submatch(mutable t: &testing::T) {
             test.matches == nil and result == nil => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.errorf("got no match, want one: %s", test)
+                t.errorf("got no match, want one: %s", test)
             }
             test.matches != nil and result != nil => {
                 test_submatch_bytes(&test, 0, test.matches[0], result, t)
@@ -304,7 +304,7 @@ export function test_find_submatch(mutable t: &testing::T) {
 
 function test_submatch_string(test: &FindTest, n: integer, submatches: [integer], result: [string], mutable t: &testing::T) {
     if submatches.length() != result.length() * 2 {
-        t.common.errorf("match %d: got %d submatches, want %d: %s", n, result.length(), submatches.length() / 2, test)
+        t.errorf("match %d: got %d submatches, want %d: %s", n, result.length(), submatches.length() / 2, test)
         return
     }
     {
@@ -312,14 +312,14 @@ function test_submatch_string(test: &FindTest, n: integer, submatches: [integer]
         while k < submatches.length() {
             if submatches[k] == -1 {
                 if result[k / 2] != "" {
-                    t.common.errorf("match %d: got %q, want empty string: %s", n, result, test)
+                    t.errorf("match %d: got %q, want empty string: %s", n, result, test)
                 }
                 k += 2
                 continue
             }
             let want = test.text[submatches[k]..<submatches[k + 1]]
             if want != result[k / 2] {
-                t.common.errorf("match %d: got %q, want %q: %s", n, result[k / 2], want, test)
+                t.errorf("match %d: got %q, want %q: %s", n, result[k / 2], want, test)
                 return
             }
             k += 2
@@ -336,10 +336,10 @@ export function test_find_string_submatch(mutable t: &testing::T) {
             test.matches == nil and result == nil => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.errorf("got no match, want one: %s", test)
+                t.errorf("got no match, want one: %s", test)
             }
             test.matches != nil and result != nil => {
                 test_submatch_string(&test, 0, test.matches[0], result, t)
@@ -350,12 +350,12 @@ export function test_find_string_submatch(mutable t: &testing::T) {
 
 function test_submatch_indices(test: &FindTest, n: integer, want: [integer], result: [integer], mutable t: &testing::T) {
     if want.length() != result.length() {
-        t.common.errorf("match %d: got %d matches, want %d: %s", n, result.length() / 2, want.length() / 2, test)
+        t.errorf("match %d: got %d matches, want %d: %s", n, result.length() / 2, want.length() / 2, test)
         return
     }
     for (k, e) in want {
         if e != result[k] {
-            t.common.errorf("match %d: submatch error: got %v, want %v: %s", n, result, want, test)
+            t.errorf("match %d: submatch error: got %v, want %v: %s", n, result, want, test)
         }
     }
 }
@@ -367,10 +367,10 @@ function test_find_submatch_index_inner(test: &FindTest, result: [integer], muta
         test.matches == nil and result == nil => {
         }
         test.matches == nil and result != nil => {
-            t.common.errorf("got match %v, want none: %s", result, test)
+            t.errorf("got match %v, want none: %s", result, test)
         }
         test.matches != nil and result == nil => {
-            t.common.errorf("got no match, want one: %s", test)
+            t.errorf("got no match, want one: %s", test)
         }
         test.matches != nil and result != nil => {
             test_submatch_indices(test, 0, test.matches[0], result, t)
@@ -403,13 +403,13 @@ export function test_find_all_submatch(mutable t: &testing::T) {
             test.matches == nil and result == nil => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.errorf("got no match, want one: %s", test)
+                t.errorf("got no match, want one: %s", test)
             }
             test.matches.length() != result.length() => {
-                t.common.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
+                t.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
             }
             test.matches != nil and result != nil => {
                 for (k, match) in test.matches {
@@ -427,13 +427,13 @@ export function test_find_all_string_submatch(mutable t: &testing::T) {
             test.matches == nil and result == nil => {
             }
             test.matches == nil and result != nil => {
-                t.common.errorf("got match %q, want none: %s", result, test)
+                t.errorf("got match %q, want none: %s", result, test)
             }
             test.matches != nil and result == nil => {
-                t.common.errorf("got no match, want one: %s", test)
+                t.errorf("got no match, want one: %s", test)
             }
             test.matches.length() != result.length() => {
-                t.common.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
+                t.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
             }
             test.matches != nil and result != nil => {
                 for (k, match) in test.matches {
@@ -449,13 +449,13 @@ function test_find_all_submatch_index_inner(test: &FindTest, result: [[integer]]
         test.matches == nil and result == nil => {
         }
         test.matches == nil and result != nil => {
-            t.common.errorf("got match %v, want none: %s", result, test)
+            t.errorf("got match %v, want none: %s", result, test)
         }
         test.matches != nil and result == nil => {
-            t.common.errorf("got no match, want one: %s", test)
+            t.errorf("got no match, want one: %s", test)
         }
         test.matches.length() != result.length() => {
-            t.common.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
+            t.errorf("got %d matches, want %d: %s", result.length(), test.matches.length(), test)
         }
         test.matches != nil and result != nil => {
             for (k, match) in test.matches {

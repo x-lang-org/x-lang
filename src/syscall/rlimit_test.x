@@ -9,7 +9,9 @@ module syscall_test
 import os
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_open_file_limit syscall.TestOpenFileLimit
 export function test_open_file_limit(mutable t: &testing::T) {
     let mutable file_count = 1200
     if runtime::GOOS == "openbsd" {
@@ -21,7 +23,7 @@ export function test_open_file_limit(mutable t: &testing::T) {
         while i < file_count {
             let (f, err) = os::open("rlimit.go")
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 break
             }
             files = files.appending(f)

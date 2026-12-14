@@ -14,7 +14,9 @@ import sync
 import sync.atomic
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_goroutine_profile runtime.TestGoroutineProfile
 export function test_goroutine_profile(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(100))
     let mutable stop: uint32 = 0
@@ -43,7 +45,7 @@ export function test_goroutine_profile(mutable t: &testing::T) {
         while n < max {
             let (_, ok) = runtime::goroutine_profile(stk)
             if not ok {
-                t.common.fatalf("GoroutineProfile failed")
+                t.fatalf("GoroutineProfile failed")
             }
             n += 1
         }

@@ -237,6 +237,6 @@ export function test_dict_decoder(mutable t: &testing::T) {
     want.write(want.bytes()[want.len() - dd.hist_size()..][..<10])
     got.write(dd.read_flush())
     if got.string() != want.string() {
-        t.common.errorf("final string mismatch:\ngot  %q\nwant %q", got.string(), want.string())
+        t.errorf("final string mismatch:\ngot  %q\nwant %q", got.string(), want.string())
     }
 }

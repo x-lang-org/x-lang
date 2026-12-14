@@ -141,17 +141,17 @@ function (mutable check: &Checker).init_var(mutable lhs: &Var, mutable x: &Opera
         return
     }
     if lhs.object.typ == nil {
-        let mutable typ = x.typ()
-        if is_untyped(typ) {
-            if typ == typ[UNTYPED_NIL] {
+        let mutable typ_1 = x.typ()
+        if is_untyped(typ_1) {
+            if typ_1 == typ[UNTYPED_NIL] {
                 check.errorf(x, UNTYPED_NIL_USE, "use of untyped nil in %s", context)
                 lhs.object.typ = typ[INVALID]
                 x.invalidate()
                 return
             }
-            typ = default(typ)
+            typ_1 = default(typ_1)
         }
-        lhs.object.typ = typ
+        lhs.object.typ = typ_1
     }
     check.assignment(x, lhs.object.typ, context)
 }
@@ -320,11 +320,11 @@ function (mutable check: &Checker).types_summary(list: [Type], variadic: boolean
     return "(" + strings::join(res, ", ") + ")"
 }
 
-function measure(x: integer, mutable unit: string) -> string {
+function measure(x: integer, mutable unit_val: string) -> string {
     if x != 1 {
-        unit += "s"
+        unit_val += "s"
     }
-    return fmt::sprintf("%d %s", x, unit)
+    return fmt::sprintf("%d %s", x, unit_val)
 }
 
 function (mutable check: &Checker).assign_error(rhs: [syntax::Expr], l: integer, r: integer) {
@@ -513,7 +513,7 @@ function (mutable check: &Checker).short_var_decl(pos: Poser, lhs: [syntax::Expr
                 continue
             }
         }
-        let obj = new_var_inner(LOCAL_VAR, ident.expr.node.pos(), check.pkg, name, nil)
+        let obj = new_var_inner(LOCAL_VAR, ident.pos(), check.pkg, name, nil)
         lhs_vars[i] = obj
         if name != "_" {
             new_vars = new_vars.appending(obj)

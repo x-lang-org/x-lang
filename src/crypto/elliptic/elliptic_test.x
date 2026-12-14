@@ -47,7 +47,7 @@ export function test_on_curve(mutable t: &testing::T) {
     t.parallel()
     test_all_curves(t, function(mutable t: &testing::T, curve: Curve) {
         if not curve.is_on_curve(curve.params().gx, curve.params().gy) {
-            t.common.error("basepoint is not on the curve")
+            t.error("basepoint is not on the curve")
         }
     })
 }
@@ -58,7 +58,7 @@ export function test_off_curve(mutable t: &testing::T) {
         let mutable x = (&big::Int {}).set_int64(1)
         let mutable y = (&big::Int {}).set_int64(1)
         if curve.is_on_curve(x, y) {
-            t.common.errorf("point off curve is claimed to be on the curve")
+            t.errorf("point off curve is claimed to be on the curve")
         }
         let byte_len = (curve.params().bit_size + 7) / 8
         let mutable b = ([byte])::with_length(1 + 2 * byte_len)
@@ -67,7 +67,7 @@ export function test_off_curve(mutable t: &testing::T) {
         y.fill_bytes(b[1 + byte_len..<1 + 2 * byte_len])
         let (x1, y1) = unmarshal(curve, b)
         if x1 != nil or y1 != nil {
-            t.common.errorf("unmarshaling a point not on the curve succeeded")
+            t.errorf("unmarshaling a point not on the curve succeeded")
         }
     })
 }
@@ -87,53 +87,53 @@ function test_infinity_inner(mutable t: &testing::T, curve: Curve) {
     let x_g = curve.params().gx
     let y_g = curve.params().gy
     if not is_infinity(curve.scalar_mult(x_g, y_g, curve.params().n.bytes())) {
-        t.common.errorf("x^q != ∞")
+        t.errorf("x^q != ∞")
     }
     if not is_infinity(curve.scalar_mult(x_g, y_g, [0])) {
-        t.common.errorf("x^0 != ∞")
+        t.errorf("x^0 != ∞")
     }
     if not is_infinity(curve.scalar_mult(x0, y0, [1, 2, 3])) {
-        t.common.errorf("∞^k != ∞")
+        t.errorf("∞^k != ∞")
     }
     if not is_infinity(curve.scalar_mult(x0, y0, [0])) {
-        t.common.errorf("∞^0 != ∞")
+        t.errorf("∞^0 != ∞")
     }
     if not is_infinity(curve.scalar_base_mult(curve.params().n.bytes())) {
-        t.common.errorf("b^q != ∞")
+        t.errorf("b^q != ∞")
     }
     if not is_infinity(curve.scalar_base_mult([0])) {
-        t.common.errorf("b^0 != ∞")
+        t.errorf("b^0 != ∞")
     }
     if not is_infinity(curve.double(x0, y0)) {
-        t.common.errorf("2∞ != ∞")
+        t.errorf("2∞ != ∞")
     }
     let mutable n_minus_one = (&big::Int {}).sub(curve.params().n, big::new_int(1))
     let (mutable x, mutable y) = curve.scalar_mult(x_g, y_g, n_minus_one.bytes())
     (x, y) = curve.add(x, y, x_g, y_g)
     if not is_infinity(x, y) {
-        t.common.errorf("x^(q-1) + x != ∞")
+        t.errorf("x^(q-1) + x != ∞")
     }
     (x, y) = curve.add(x_g, y_g, x0, y0)
     if x.cmp(x_g) != 0 or y.cmp(y_g) != 0 {
-        t.common.errorf("x+∞ != x")
+        t.errorf("x+∞ != x")
     }
     (x, y) = curve.add(x0, y0, x_g, y_g)
     if x.cmp(x_g) != 0 or y.cmp(y_g) != 0 {
-        t.common.errorf("∞+x != x")
+        t.errorf("∞+x != x")
     }
     if curve.is_on_curve(x0, y0) {
-        t.common.errorf("IsOnCurve(∞) == true")
+        t.errorf("IsOnCurve(∞) == true")
     }
     {
         let (xx, yy) = unmarshal(curve, marshal(curve, x0, y0))
         if xx != nil or yy != nil {
-            t.common.errorf("Unmarshal(Marshal(∞)) did not return an error")
+            t.errorf("Unmarshal(Marshal(∞)) did not return an error")
         }
     }
     {
         let (xx, yy) = unmarshal(curve, [0x00])
         if xx != nil or yy != nil {
-            t.common.errorf("Unmarshal(∞) did not return an error")
+            t.errorf("Unmarshal(∞) did not return an error")
         }
     }
     let byte_len = (curve.params().bit_size + 7) / 8
@@ -142,7 +142,7 @@ function test_infinity_inner(mutable t: &testing::T, curve: Curve) {
     {
         let (xx, yy) = unmarshal(curve, buf)
         if xx != nil or yy != nil {
-            t.common.errorf("Unmarshal((0,0)) did not return an error")
+            t.errorf("Unmarshal((0,0)) did not return an error")
         }
     }
 }
@@ -152,15 +152,15 @@ export function test_marshal(mutable t: &testing::T) {
     test_all_curves(t, function(mutable t: &testing::T, curve: Curve) {
         let (_, x, y, err) = generate_key(curve, rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let serialized = marshal(curve, x, y)
         let (mutable xx, mutable yy) = unmarshal(curve, serialized)
         if xx == nil {
-            t.common.fatal("failed to unmarshal")
+            t.fatal("failed to unmarshal")
         }
         if xx.cmp(x) != 0 or yy.cmp(y) != 0 {
-            t.common.fatal("unmarshal returned different values")
+            t.fatal("unmarshal returned different values")
         }
     })
 }
@@ -183,7 +183,7 @@ function test_unmarshal_to_large_coordinates_inner(mutable t: &testing::T, curve
     {
         let (x_1, y_1) = unmarshal(curve, invalid)
         if x_1 != nil or y_1 != nil {
-            t.common.errorf("Unmarshal accepts invalid X coordinate")
+            t.errorf("Unmarshal accepts invalid X coordinate")
         }
     }
     if curve == p256_inner {
@@ -191,14 +191,14 @@ function test_unmarshal_to_large_coordinates_inner(mutable t: &testing::T, curve
         (y, _) = (&big::Int {}).set_string("5208467867388784005506817585327037698770365050895731383201516607147", 10)
         y.add(y, p)
         if p.cmp(y) > 0 or y.bit_len() != 256 {
-            t.common.fatal("y not within expected range")
+            t.fatal("y not within expected range")
         }
         x.fill_bytes(invalid[1..<1 + byte_len])
         y.fill_bytes(invalid[1 + byte_len..])
         {
             let (x_1, y_1) = unmarshal(curve, invalid)
             if x_1 != nil or y_1 != nil {
-                t.common.errorf("Unmarshal accepts invalid Y coordinate")
+                t.errorf("Unmarshal accepts invalid Y coordinate")
             }
         }
     }
@@ -215,7 +215,7 @@ export function test_invalid_coordinates(mutable t: &testing::T) {
 function test_invalid_coordinates_inner(mutable t: &testing::T, curve: Curve) {
     let check_is_on_curve_false = function(name: string, x: &big::Int, y: &big::Int) {
         if curve.is_on_curve(x, y) {
-            t.common.errorf("IsOnCurve(%s) unexpectedly returned true", name)
+            t.errorf("IsOnCurve(%s) unexpectedly returned true", name)
         }
     }
     let p = curve.params().p
@@ -242,7 +242,7 @@ function test_invalid_coordinates_inner(mutable t: &testing::T, curve: Curve) {
         let yy = (&big::Int {}).mod_sqrt(curve.params().b, p)
         if yy != nil {
             if not curve.is_on_curve(big::new_int(0), yy) {
-                t.common.fatal("(0, mod_sqrt(B)) is not on the curve?")
+                t.fatal("(0, mod_sqrt(B)) is not on the curve?")
             }
             check_is_on_curve_false("P, y", p, yy)
         }
@@ -267,16 +267,16 @@ export function test_marshal_compressed(mutable t: &testing::T) {
         let (data, _) = hex::decode_string("02fd4bf61763b46581fd9174d623516cf3c81edd40e29ffa2777fb6cb0ae3ce535")
         let (x_1, y_1) = unmarshal_compressed(p256(), data)
         if x_1 != nil or y_1 != nil {
-            t.common.error("expected an error for invalid encoding")
+            t.error("expected an error for invalid encoding")
         }
     })
     if testing::short() {
-        t.common.skip("skipping other curves on short test")
+        t.skip("skipping other curves on short test")
     }
     test_all_curves(t, function(mutable t: &testing::T, curve: Curve) {
         let (_, x, y, err) = generate_key(curve, rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         test_marshal_compressed_inner(t, curve, x, y, nil)
     })
@@ -284,21 +284,21 @@ export function test_marshal_compressed(mutable t: &testing::T) {
 
 function test_marshal_compressed_inner(mutable t: &testing::T, curve: Curve, x: &big::Int, y: &big::Int, want: [byte]) {
     if not curve.is_on_curve(x, y) {
-        t.common.fatal("invalid test point")
+        t.fatal("invalid test point")
     }
     let got = marshal_compressed(curve, x, y)
     if want != nil and not bytes::equal(got, want) {
-        t.common.errorf("got unexpected MarshalCompressed result: got %x, want %x", got, want)
+        t.errorf("got unexpected MarshalCompressed result: got %x, want %x", got, want)
     }
     let (mutable x_1, mutable y_1) = unmarshal_compressed(curve, got)
     if x_1 == nil or y_1 == nil {
-        t.common.fatalf("UnmarshalCompressed failed unexpectedly")
+        t.fatalf("UnmarshalCompressed failed unexpectedly")
     }
     if not curve.is_on_curve(x_1, y_1) {
-        t.common.error("UnmarshalCompressed returned a point not on the curve")
+        t.error("UnmarshalCompressed returned a point not on the curve")
     }
     if x_1.cmp(x) != 0 or y_1.cmp(y) != 0 {
-        t.common.errorf("point did not round-trip correctly: got (%v, %v), want (%v, %v)", x_1, y_1, x, y)
+        t.errorf("point did not round-trip correctly: got (%v, %v), want (%v, %v)", x_1, y_1, x, y)
     }
 }
 
@@ -308,7 +308,7 @@ export function test_large_is_on_curve(mutable t: &testing::T) {
         let mutable large = big::new_int(1)
         large.lsh(large, 1000)
         if curve.is_on_curve(large, large) {
-            t.common.errorf("(2^1000, 2^1000) is reported on the curve")
+            t.errorf("(2^1000, 2^1000) is reported on the curve")
         }
     })
 }
@@ -366,7 +366,7 @@ export function benchmark_marshal_unmarshal(b: &testing::B) {
                     let buf = marshal(curve, x, y)
                     let (mutable xx, mutable yy) = unmarshal(curve, buf)
                     if xx.cmp(x) != 0 or yy.cmp(y) != 0 {
-                        b.common.error("Unmarshal output different from Marshal input")
+                        b.error("Unmarshal output different from Marshal input")
                     }
                     i += 1
                 }
@@ -380,7 +380,7 @@ export function benchmark_marshal_unmarshal(b: &testing::B) {
                     let buf = marshal_compressed(curve, x, y)
                     let (mutable xx, mutable yy) = unmarshal_compressed(curve, buf)
                     if xx.cmp(x) != 0 or yy.cmp(y) != 0 {
-                        b.common.error("Unmarshal output different from Marshal input")
+                        b.error("Unmarshal output different from Marshal input")
                     }
                     i += 1
                 }

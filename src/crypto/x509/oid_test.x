@@ -5,7 +5,6 @@
 // Translated from go1.27.5 src/crypto/x509/oid_test.go
 module x509
 
-import encoding
 import encoding.asn1
 import math
 import testing
@@ -136,7 +135,7 @@ export function test_oid(mutable t: &testing::T) {
     for v in oid_tests {
         let (oid, mutable ok) = new_oid_from_der(v.raw)
         if ok != v.valid {
-            t.common.errorf("newOIDFromDER(%v) = (%v, %v); want = (OID, %v)", v.raw, oid, ok, v.valid)
+            t.errorf("newOIDFromDER(%v) = (%v, %v); want = (OID, %v)", v.raw, oid, ok, v.valid)
             continue
         }
         if not ok {
@@ -145,7 +144,7 @@ export function test_oid(mutable t: &testing::T) {
         {
             let str = oid.string()
             if str != v.str {
-                t.common.errorf("(%#v).String() = %v, want; %v", oid, str, v.str)
+                t.errorf("(%#v).String() = %v, want; %v", oid, str, v.str)
             }
         }
         let mutable asn1_oid: asn1::ObjectIdentifier = nil
@@ -161,20 +160,20 @@ export function test_oid(mutable t: &testing::T) {
         {
             let should_ok = asn1_oid != nil
             if should_ok != ok {
-                t.common.errorf("(%#v).toASN1OID() = (%v, %v); want = (%v, %v)", oid, o, ok, asn1_oid, should_ok)
+                t.errorf("(%#v).toASN1OID() = (%v, %v); want = (%v, %v)", oid, o, ok, asn1_oid, should_ok)
                 continue
             }
         }
         if asn1_oid != nil and not o.equal(asn1_oid) {
-            t.common.errorf("(%#v).toASN1OID() = (%v, true); want = (%v, true)", oid, o, asn1_oid)
+            t.errorf("(%#v).toASN1OID() = (%v, true); want = (%v, true)", oid, o, asn1_oid)
         }
         if v.ints != nil {
             let (oid2, err) = oid_from_ints(v.ints)
             if err != nil {
-                t.common.errorf("OIDFromInts(%v) = (%v, %v); want = (%v, nil)", v.ints, oid2, err, oid)
+                t.errorf("OIDFromInts(%v) = (%v, %v); want = (%v, nil)", v.ints, oid2, err, oid)
             }
             if not oid2.equal(oid) {
-                t.common.errorf("OIDFromInts(%v) = (%v, nil); want = (%v, nil)", v.ints, oid2, oid)
+                t.errorf("OIDFromInts(%v) = (%v, nil); want = (%v, nil)", v.ints, oid2, oid)
             }
         }
     }
@@ -192,17 +191,17 @@ export function test_invalid_oid(mutable t: &testing::T) {
     for tt in cases {
         let (oid, mutable err) = oid_from_ints(tt.ints)
         if err == nil {
-            t.common.errorf("OIDFromInts(%v) = (%v, %v); want = (OID{}, %v)", tt.ints, oid, err, err_invalid_oid)
+            t.errorf("OIDFromInts(%v) = (%v, %v); want = (OID{}, %v)", tt.ints, oid, err, err_invalid_oid)
         }
         let mutable oid2 = OID {}
         (oid2, err) = parse_oid(tt.str)
         if err == nil {
-            t.common.errorf("ParseOID(%v) = (%v, %v); want = (OID{}, %v)", tt.str, oid2, err, err_invalid_oid)
+            t.errorf("ParseOID(%v) = (%v, %v); want = (OID{}, %v)", tt.str, oid2, err, err_invalid_oid)
         }
         let mutable oid3 = OID {}
         err = oid3.unmarshal_text(tt.str as [byte])
         if err == nil {
-            t.common.errorf("(*OID).UnmarshalText(%v) = (%v, %v); want = (OID{}, %v)", tt.str, oid3, err, err_invalid_oid)
+            t.errorf("(*OID).UnmarshalText(%v) = (%v, %v); want = (OID{}, %v)", tt.str, oid3, err, err_invalid_oid)
         }
     }
 }
@@ -220,7 +219,7 @@ export function test_oid_equal(mutable t: &testing::T) {
         {
             let eq = tt.oid.equal(tt.oid2)
             if eq != tt.eq {
-                t.common.errorf("(%v).Equal(%v) = %v, want %v", tt.oid, tt.oid2, eq, tt.eq)
+                t.errorf("(%v).Equal(%v) = %v, want %v", tt.oid, tt.oid2, eq, tt.eq)
             }
         }
     }
@@ -254,70 +253,70 @@ export function test_oid_marshal(mutable t: &testing::T) {
     for tt in cases {
         let (o, mutable err) = parse_oid(tt.in)
         if err != tt.err {
-            t.common.errorf("ParseOID(%q) = %v; want = %v", tt.in, err, tt.err)
+            t.errorf("ParseOID(%q) = %v; want = %v", tt.in, err, tt.err)
             continue
         }
         let mutable o2 = OID {}
         err = o2.unmarshal_text(tt.in as [byte])
         if err != tt.err {
-            t.common.errorf("(*OID).UnmarshalText(%q) = %v; want = %v", tt.in, err, tt.err)
+            t.errorf("(*OID).UnmarshalText(%q) = %v; want = %v", tt.in, err, tt.err)
             continue
         }
         if err != nil {
             continue
         }
         if not o.equal(tt.out) {
-            t.common.errorf("(*OID).UnmarshalText(%q) = %v; want = %v", tt.in, o, tt.out)
+            t.errorf("(*OID).UnmarshalText(%q) = %v; want = %v", tt.in, o, tt.out)
             continue
         }
         if not o2.equal(tt.out) {
-            t.common.errorf("ParseOID(%q) = %v; want = %v", tt.in, o2, tt.out)
+            t.errorf("ParseOID(%q) = %v; want = %v", tt.in, o2, tt.out)
             continue
         }
         let mutable marshalled: [byte] = nil
         (marshalled, err) = o.marshal_text()
         if marshalled as string != tt.in or err != nil {
-            t.common.errorf("(%#v).MarshalText() = (%v, %v); want = (%v, nil)", o, marshalled as string, err, tt.in)
+            t.errorf("(%#v).MarshalText() = (%v, %v); want = (%v, nil)", o, marshalled as string, err, tt.in)
             continue
         }
         let mutable text_append = ([byte])::with_length(4)
         (text_append, err) = o.append_text(text_append)
         text_append = text_append[4..]
         if text_append as string != tt.in or err != nil {
-            t.common.errorf("(%#v).AppendText() = (%v, %v); want = (%v, nil)", o, text_append as string, err, tt.in)
+            t.errorf("(%#v).AppendText() = (%v, %v); want = (%v, nil)", o, text_append as string, err, tt.in)
             continue
         }
         let mutable binary: [byte] = nil
         (binary, err) = o.marshal_binary()
         if err != nil {
-            t.common.errorf("(%#v).MarshalBinary() = %v; want = nil", o, err)
+            t.errorf("(%#v).MarshalBinary() = %v; want = nil", o, err)
         }
         let mutable o3 = OID {}
         {
             let err = o3.unmarshal_binary(binary)
             if err != nil {
-                t.common.errorf("(*OID).UnmarshalBinary(%v) = %v; want = nil", binary, err)
+                t.errorf("(*OID).UnmarshalBinary(%v) = %v; want = nil", binary, err)
             }
         }
         if not o3.equal(tt.out) {
-            t.common.errorf("(*OID).UnmarshalBinary(%v) = %v; want = %v", binary, o3, tt.out)
+            t.errorf("(*OID).UnmarshalBinary(%v) = %v; want = %v", binary, o3, tt.out)
             continue
         }
         let mutable binary_append = ([byte])::with_length(4)
         (binary_append, err) = o.append_binary(binary_append)
         binary_append = binary_append[4..]
         if err != nil {
-            t.common.errorf("(%#v).AppendBinary() = %v; want = nil", o, err)
+            t.errorf("(%#v).AppendBinary() = %v; want = nil", o, err)
         }
         let mutable o4 = OID {}
         {
             let err = o4.unmarshal_binary(binary_append)
             if err != nil {
-                t.common.errorf("(*OID).UnmarshalBinary(%v) = %v; want = nil", binary_append, err)
+                t.errorf("(*OID).UnmarshalBinary(%v) = %v; want = nil", binary_append, err)
             }
         }
         if not o4.equal(tt.out) {
-            t.common.errorf("(*OID).UnmarshalBinary(%v) = %v; want = %v", binary_append, o4, tt.out)
+            t.errorf("(*OID).UnmarshalBinary(%v) = %v; want = %v", binary_append, o4, tt.out)
             continue
         }
     }
@@ -353,7 +352,7 @@ export function test_oid_equal_asn1_oid(mutable t: &testing::T) {
         {
             let eq = tt.oid.equal_asn1_oid(tt.oid2)
             if eq != tt.eq {
-                t.common.errorf("(%v).EqualASN1OID(%v) = %v, want %v", tt.oid, tt.oid2, eq, tt.eq)
+                t.errorf("(%v).EqualASN1OID(%v) = %v, want %v", tt.oid, tt.oid2, eq, tt.eq)
             }
         }
     }
@@ -368,7 +367,7 @@ export function test_oid_unmarshal_binary(mutable t: &testing::T) {
             expect_err = nil
         }
         if err != expect_err {
-            t.common.errorf("(o *OID).UnmarshalBinary(%v) = %v; want = %v; (o = %v)", tt.raw, err, expect_err, o)
+            t.errorf("(o *OID).UnmarshalBinary(%v) = %v; want = %v; (o = %v)", tt.raw, err, expect_err, o)
         }
     }
 }
@@ -378,13 +377,13 @@ export function benchmark_oid_marshal_unmarshal_text(mutable b: &testing::B) {
     for _ in 0..<b.n {
         let (text, err) = oid.marshal_text()
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         let mutable o = OID {}
         {
             let err = o.unmarshal_text(text)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
         }
     }
@@ -394,21 +393,21 @@ export function test_oid_from_asn1_oid(mutable t: &testing::T) {
     let negative_component_oid = [-1]
     let (_, mutable err) = oid_from_asn1_oid(negative_component_oid)
     if err == nil or err.error() != "x509: OID components must be non-negative" {
-        t.common.fatalf("OIDFromASN1OID() = %v; want = \"x509: OID components must be non-negative\"", err)
+        t.fatalf("OIDFromASN1OID() = %v; want = \"x509: OID components must be non-negative\"", err)
     }
     let short_oid = [1]
     (_, err) = oid_from_asn1_oid(short_oid)
     if err == nil or err != err_invalid_oid {
-        t.common.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
+        t.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
     }
     let invalid_oid_first_component = [255, 1]
     (_, err) = oid_from_asn1_oid(invalid_oid_first_component)
     if err == nil or err != err_invalid_oid {
-        t.common.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
+        t.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
     }
     let invalid_oid_second_component = [1, 255]
     (_, err) = oid_from_asn1_oid(invalid_oid_second_component)
     if err == nil or err != err_invalid_oid {
-        t.common.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
+        t.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
     }
 }

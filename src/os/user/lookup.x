@@ -29,7 +29,7 @@ export function current() -> (&User, Error) {
 }
 
 // cache of the current user
-let mutable cache = struct { export once: sync::Once, u: &User, err: Error } {}
+let mutable cache: struct { export once: sync::Once, u: &User, err: Error }
 
 // lookup looks up a user by username. If the user cannot be found, the
 // returned error is of type `UnknownUserError`.

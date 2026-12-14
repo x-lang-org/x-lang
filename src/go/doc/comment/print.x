@@ -23,21 +23,21 @@ export struct Printer {
     export text_width: integer,
 }
 
-function (p: &Printer).heading_level() -> integer {
+function (p: &Printer).heading_level_inner() -> integer {
     if p.heading_level <= 0 {
         return 3
     }
     return p.heading_level
 }
 
-function (p: &Printer).heading_id(mutable h: &Heading) -> string {
+function (p: &Printer).heading_id_inner(mutable h: &Heading) -> string {
     if p.heading_id == nil {
         return h.default_id()
     }
     return p.heading_id(h)
 }
 
-function (p: &Printer).doc_link_url(mutable link: &DocLink) -> string {
+function (p: &Printer).doc_link_url_inner(mutable link: &DocLink) -> string {
     if p.doc_link_url != nil {
         return p.doc_link_url(link)
     }
@@ -127,16 +127,16 @@ export function (self_recv: CommentPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
-function (self_recv: CommentPrinter).doc_link_url(link: &DocLink) -> string {
-    return self_recv.printer.doc_link_url(link)
+function (self_recv: CommentPrinter).doc_link_url_inner(link: &DocLink) -> string {
+    return self_recv.printer.doc_link_url_inner(link)
 }
 
-function (self_recv: CommentPrinter).heading_id(h: &Heading) -> string {
-    return self_recv.printer.heading_id(h)
+function (self_recv: CommentPrinter).heading_id_inner(h: &Heading) -> string {
+    return self_recv.printer.heading_id_inner(h)
 }
 
-function (self_recv: CommentPrinter).heading_level() -> integer {
-    return self_recv.printer.heading_level()
+function (self_recv: CommentPrinter).heading_level_inner() -> integer {
+    return self_recv.printer.heading_level_inner()
 }
 
 // Printer.comment returns the standard Go formatting of the `Doc`,
@@ -188,51 +188,54 @@ function blank_before(x: Block) -> boolean {
 
 // CommentPrinter.block prints the block x to out.
 function (mutable p: &CommentPrinter).block(mutable out: &bytes::Buffer, x: Block) {
-    when x is {
-        _ => {
-            fmt::fprintf(out, "?%T", x)
-        }
-        &Paragraph as x => {
-            p.text(out, "", x.text)
-            out.write_string("\n")
-        }
-        &Heading as x => {
-            out.write_string("# ")
-            p.text(out, "", x.text)
-            out.write_string("\n")
-        }
-        &Code as x => {
-            let mutable md = x.text
-            while md != "" {
-                let mutable line: string = ""
-                (line, md, _) = strings::cut(md, "\n")
-                if line != "" {
-                    out.write_string("\t")
-                    out.write_string(line)
-                }
+    {
+        let x = x
+        when x is {
+            _ => {
+                fmt::fprintf(out, "?%T", x)
+            }
+            &Paragraph as x => {
+                p.text(out, "", x.text)
                 out.write_string("\n")
             }
-        }
-        &List as x => {
-            let loose = x.blank_between()
-            for (i, item) in x.items {
-                if i > 0 and loose {
-                    out.write_string("\n")
-                }
-                out.write_string(" ")
-                if item.number == "" {
-                    out.write_string(" - ")
-                } else {
-                    out.write_string(item.number)
-                    out.write_string(". ")
-                }
-                for (i, blk) in item.content {
-                    const FOUR_SPACE = "    "
-                    if i > 0 {
-                        out.write_string("\n" + FOUR_SPACE)
+            &Heading as x => {
+                out.write_string("# ")
+                p.text(out, "", x.text)
+                out.write_string("\n")
+            }
+            &Code as x => {
+                let mutable md = x.text
+                while md != "" {
+                    let mutable line: string = ""
+                    (line, md, _) = strings::cut(md, "\n")
+                    if line != "" {
+                        out.write_string("\t")
+                        out.write_string(line)
                     }
-                    p.text(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
                     out.write_string("\n")
+                }
+            }
+            &List as x => {
+                let loose = x.blank_between()
+                for (i, item) in x.items {
+                    if i > 0 and loose {
+                        out.write_string("\n")
+                    }
+                    out.write_string(" ")
+                    if item.number == "" {
+                        out.write_string(" - ")
+                    } else {
+                        out.write_string(item.number)
+                        out.write_string(". ")
+                    }
+                    for (i, blk) in item.content {
+                        const FOUR_SPACE = "    "
+                        if i > 0 {
+                            out.write_string("\n" + FOUR_SPACE)
+                        }
+                        p.text(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
+                        out.write_string("\n")
+                    }
                 }
             }
         }

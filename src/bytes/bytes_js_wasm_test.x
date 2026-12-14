@@ -14,6 +14,6 @@ export function test_issue65571(mutable t: &testing::T) {
     b[1 << 31] = 1
     let i = bytes::index_byte(b, 1)
     if i != 1 << 31 {
-        t.common.errorf("IndexByte(b, 1) = %d; want %d", i, 1 << 31)
+        t.errorf("IndexByte(b, 1) = %d; want %d", i, 1 << 31)
     }
 }

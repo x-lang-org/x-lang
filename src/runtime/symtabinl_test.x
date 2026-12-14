@@ -8,7 +8,9 @@ module runtime
 import internal.abi
 import internal.runtime.sys
 import internal.stringslite
+import unsafe as _
 
+//go:linkname x_test_inline_unwinder runtime.XTestInlineUnwinder
 export function x_test_inline_unwinder(t: TestingT) {
     if testenv_optimization_off() {
         t.skip("skipping test with inlining optimizations disabled")
@@ -86,30 +88,35 @@ export function x_test_inline_unwinder(t: TestingT) {
     }
 }
 
+//go:linkname line_number runtime.lineNumber
 function line_number() -> integer {
     let (_, _, line, _) = caller(1)
     return line
 }
 
+//go:linkname tiu_start runtime.tiuStart
 let tiu_start = line_number()
 
-let mutable tiu2: integer = 0
+let mutable tiu2: integer
 
-let mutable tiu3: integer = 0
+let mutable tiu3: integer
 
+//go:linkname tiu_inlined1 runtime.tiuInlined1
 function tiu_inlined1(i: integer) {
     tiu1[i] += 1
 }
 
+//go:linkname tiu_inlined2 runtime.tiuInlined2
 function tiu_inlined2() {
     tiu_inlined1(1)
     tiu2 += 1
 }
 
+//go:linkname tiu_test runtime.tiuTest
 function tiu_test() {
     tiu_inlined1(0)
     tiu_inlined2()
     tiu3 += 1
 }
 
-let mutable tiu1: [integer; 2] = ([integer; 2])::zero()
+let mutable tiu1: [integer; 2]

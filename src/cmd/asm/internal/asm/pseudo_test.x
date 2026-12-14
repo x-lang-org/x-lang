@@ -10,7 +10,7 @@ import testing
 import cmd.asm.internal.lex
 
 function tokenize(s: string) -> [[lex::Token]] {
-    let mutable res = []
+    let mutable res: [[lex::Token]] = []
     if s.length() == 0 {
         return res
     }
@@ -65,11 +65,11 @@ export function test_erroneous(mutable t: &testing::T) {
             parser.error_count = 0
             parser.line_num += 1
             if not parser.pseudo(test.pseudo, tokenize(test.operands)) {
-                t.common.fatalf("Wrong pseudo-instruction: %s", test.pseudo)
+                t.fatalf("Wrong pseudo-instruction: %s", test.pseudo)
             }
             let error_line = buf.string()
             if test.expected != error_line {
-                t.common.errorf("Unexpected error %q; expected %q", error_line, test.expected)
+                t.errorf("Unexpected error %q; expected %q", error_line, test.expected)
             }
             buf.reset()
         }

@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_zos_s390x.go
 module cpu
 
+import unsafe as _
+
+//go:linkname init_s390_xbase golang.org/x/sys/cpu.initS390Xbase
 function init_s390_xbase() {
     let facilities = stfle()
     s390_x.has_zarch = facilities.has(zarch)

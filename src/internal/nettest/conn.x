@@ -371,8 +371,8 @@ struct ConnDeadline {
 }
 
 interface Locker {
-    function lock()
-    function unlock()
+    private function lock()
+    private function unlock()
 }
 
 function (mutable d: &ConnDeadline).set_deadline(mu: Locker, t: time::Time) {

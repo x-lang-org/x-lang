@@ -12,4 +12,4 @@ import unsafe
 
 // This will cause a compile error when the size of
 // unix.ResState is too small.
-type _ = [byte; 0]
+type _ = [byte; unsafe::sizeof(unix::ResState {}) - unsafe::sizeof(c::Struct___res_state {})]

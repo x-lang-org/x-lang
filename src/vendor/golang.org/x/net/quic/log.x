@@ -9,7 +9,7 @@ import fmt
 import os
 import strings
 
-let mutable log_packets: boolean = false
+let mutable log_packets: boolean
 
 // Parse GODEBUG settings.
 // GODEBUG=quiclogpackets=1 -- log every packet sent and received.

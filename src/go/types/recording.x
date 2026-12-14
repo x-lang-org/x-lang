@@ -13,28 +13,28 @@ import go.ast
 import go.constant
 
 function (mutable check: &Checker).record(mutable x: &Operand) {
-    let mutable typ: Type = nil
+    let mutable typ_1: Type = nil
     let mutable val: constant::Value = nil
     when x.mode() is {
         INVALID_inner => {
-            typ = typ[INVALID]
+            typ_1 = typ[INVALID]
         }
         NOVALUE => {
-            typ = nil as &Tuple
+            typ_1 = nil as &Tuple
         }
         CONSTANT_ => {
-            typ = x.typ()
+            typ_1 = x.typ()
             val = x.val
         }
         _ => {
-            typ = x.typ()
+            typ_1 = x.typ()
         }
     }
-    assert(x.expr != nil and typ != nil)
-    if is_untyped(typ) {
-        check.remember_untyped(x.expr, false, x.mode(), assert_as<&Basic>(typ), val)
+    assert(x.expr != nil and typ_1 != nil)
+    if is_untyped(typ_1) {
+        check.remember_untyped(x.expr, false, x.mode(), assert_as<&Basic>(typ_1), val)
     } else {
-        check.record_type_and_value(x.expr, x.mode(), typ, val)
+        check.record_type_and_value(x.expr, x.mode(), typ_1, val)
     }
 }
 

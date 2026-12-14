@@ -28,16 +28,16 @@ import time
 
 const USAGE_MESSAGE = "" + "Usage of 'go tool trace':\nGiven a trace file produced by 'go test':\n\tgo test -trace=trace.out pkg\n\nOpen a web browser displaying trace:\n\tgo tool trace [flags] [pkg.test] trace.out\n\nGenerate a pprof-like profile from the trace:\n    go tool trace -pprof=TYPE [pkg.test] trace.out\n\n[pkg.test] argument is required for traces produced by Go 1.6 and below.\nGo 1.7 does not require the binary argument.\n\nSupported profile types are:\n    - net: network blocking profile\n    - sync: synchronization blocking profile\n    - syscall: syscall blocking profile\n    - sched: scheduler latency profile\n\nFlags:\n\t-http=addr: HTTP server listen address (e.g., ':6060')\n\t-pprof=type: print a pprof-like profile instead\n\t-d=mode: print debug info and exit (modes: wire, parsed, footprint)\n\nWhen providing only a port to -http (e.g., ':6060'), the tool listens only on localhost.\nTo listen on all addresses, explicitly add the unspecified address (e.g., '0.0.0.0:6060').\n\nNote that while the various profiles available when launching\n'go tool trace' work on every browser, the trace viewer itself\n(the 'view trace' page) comes from the Chrome/Chromium project\nand is only actively tested on that browser.\n"
 
-let http_flag = flag::string("http", "localhost:0", "HTTP server listen address (e.g., ':6060')")
+let http_flag = flag::string_val("http", "localhost:0", "HTTP server listen address (e.g., ':6060')")
 
-let pprof_flag = flag::string("pprof", "", "print a pprof-like profile instead")
+let pprof_flag = flag::string_val("pprof", "", "print a pprof-like profile instead")
 
-let debug_flag = flag::string("d", "", "print debug info and exit (modes: wire, parsed, footprint)")
+let debug_flag = flag::string_val("d", "", "print debug info and exit (modes: wire, parsed, footprint)")
 
 // The binary file name, left here for serveSVGProfile.
-let mutable program_binary: string = ""
+let mutable program_binary: string
 
-let mutable trace_file: string = ""
+let mutable trace_file: string
 
 function main() {
     counter::open()

@@ -7,12 +7,15 @@
 module big
 
 import testing
+import unsafe as _
 
+//go:linkname test_add_vv_no_vec math/big.TestAddVVNoVec
 export function test_add_vv_no_vec(t: &testing::T) {
     set_during_test(t, &has_vx, false)
     test_add_vv(t)
 }
 
+//go:linkname test_sub_vv_no_vec math/big.TestSubVVNoVec
 export function test_sub_vv_no_vec(t: &testing::T) {
     set_during_test(t, &has_vx, false)
     test_sub_vv(t)

@@ -110,7 +110,7 @@ function assign(stmt: ir::Node, mutable lhs: [ir::Node], mutable rhs: [ir::Node]
         {
             let (mutable r, ok) = try_as<&ir::CallExpr>(rhs[0])
             if ok and rhs.length() == 1 {
-                if r.mini_expr.type() != nil {
+                if r.type() != nil {
                     base::errorf_at(stmt.pos(), errors::WRONG_ASSIGN_COUNT, "assignment mismatch: %d variable%s but %v returns %d value%s", lhs.length(), plural(lhs.length()), r.fun, cr, plural(cr))
                 }
             } else {
@@ -126,7 +126,7 @@ function assign(stmt: ir::Node, mutable lhs: [ir::Node], mutable rhs: [ir::Node]
         let mutable stmt = assert_as<&ir::AssignListStmt>(stmt)
         stmt.set_op(ir::OAS2_FUNC)
         let mutable r = assert_as<&ir::CallExpr>(rhs[0])
-        let mutable rtyp = r.mini_expr.type()
+        let mutable rtyp = r.type()
         let mutable mismatched = false
         let mutable failed = false
         for i in 0..<lhs.length() {
@@ -162,14 +162,14 @@ function plural(n: integer) -> string {
 function tc_check_nil(mutable n: &ir::UnaryExpr) -> ir::Node {
     n.x = expr(n.x)
     if not n.x.type().is_ptr_shaped() {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "%L is not pointer shaped", n.x)
+        base::fatalf_at(n.pos(), "%L is not pointer shaped", n.x)
     }
     return n
 }
 
 // tc_for typechecks an OFOR node.
 function tc_for(mutable n: &ir::ForStmt) -> ir::Node {
-    stmts(n.mini_stmt.init())
+    stmts(n.init())
     n.cond = expr(n.cond)
     n.cond = default_lit(n.cond, nil)
     if n.cond != nil {
@@ -185,7 +185,7 @@ function tc_for(mutable n: &ir::ForStmt) -> ir::Node {
 
 // tc_go_defer typechecks (normalizes) an OGO/ODEFER statement.
 function tc_go_defer(mutable n: &ir::GoDeferStmt) {
-    let mutable call = normalize_go_defer_call(n.mini_stmt.mini_node.pos(), n.mini_stmt.mini_node.op(), n.call, n.mini_stmt.ptr_init())
+    let mutable call = normalize_go_defer_call(n.pos(), n.op(), n.call, n.ptr_init())
     call.go_defer = true
     n.call = call
 }
@@ -198,15 +198,15 @@ function tc_go_defer(mutable n: &ir::GoDeferStmt) {
 // into:
 // x1, y1 := x, y          // added to init
 // func() { f(x1, y1) }()  // result
-function normalize_go_defer_call(pos: src::XPos, op: ir::Op, call: ir::Node, mutable init: &ir::Nodes) -> &ir::CallExpr {
-    init.append(ir::take_init(call)...)
+function normalize_go_defer_call(pos: src::XPos, op: ir::Op, call_1: ir::Node, mutable init: &ir::Nodes) -> &ir::CallExpr {
+    init.append(ir::take_init(call_1)...)
     {
-        let (mutable call, ok) = try_as<&ir::CallExpr>(call)
-        if ok and call.mini_expr.mini_node.op() == ir::OCALLFUNC {
+        let (mutable call_1, ok) = try_as<&ir::CallExpr>(call_1)
+        if ok and call_1.op() == ir::OCALLFUNC {
             {
-                let mutable sig = call.fun.type()
+                let mutable sig = call_1.fun.type()
                 if sig.num_params() + sig.num_results() == 0 {
-                    return call
+                    return call_1
                 }
             }
         }
@@ -239,7 +239,7 @@ function normalize_go_defer_call(pos: src::XPos, op: ir::Op, call: ir::Node, mut
             }
             ir::OCONVNOP => {
                 let mutable arg = assert_as<&ir::ConvExpr>(arg)
-                if arg.mini_expr.type().is_uintptr() and arg.x.type().is_unsafe_ptr() {
+                if arg.type().is_uintptr() and arg.x.type().is_unsafe_ptr() {
                     visit(&arg.x)
                     return
                 }
@@ -269,40 +269,40 @@ function normalize_go_defer_call(pos: src::XPos, op: ir::Op, call: ir::Node, mut
             visit(&list[i])
         }
     }
-    when call.op() is {
+    when call_1.op() is {
         ir::OCALLFUNC => {
-            let mutable call = assert_as<&ir::CallExpr>(call)
+            let mutable call_1 = assert_as<&ir::CallExpr>(call_1)
             {
-                let wrapped = ir::static_callee_name(call.fun)
+                let wrapped = ir::static_callee_name(call_1.fun)
                 if wrapped != nil {
                     wrapper_fn.wrapped_func = wrapped.func
                 }
             }
-            visit(&call.fun)
-            visit_list(call.args)
+            visit(&call_1.fun)
+            visit_list(call_1.args)
         }
         ir::OCALLINTER => {
-            let call = assert_as<&ir::CallExpr>(call)
-            argps = argps.appending(&(assert_as<&ir::SelectorExpr>(call.fun)).x)
-            visit_list(call.args)
+            let call_1 = assert_as<&ir::CallExpr>(call_1)
+            argps = argps.appending(&(assert_as<&ir::SelectorExpr>(call_1.fun)).x)
+            visit_list(call_1.args)
         }
         ir::OAPPEND | ir::ODELETE | ir::OPRINT | ir::OPRINTLN | ir::ORECOVER => {
-            let mutable call = assert_as<&ir::CallExpr>(call)
-            visit_list(call.args)
-            visit(&call.r_type)
+            let mutable call_1 = assert_as<&ir::CallExpr>(call_1)
+            visit_list(call_1.args)
+            visit(&call_1.r_type)
         }
         ir::OCOPY => {
-            let mutable call = assert_as<&ir::BinaryExpr>(call)
-            visit(&call.x)
-            visit(&call.y)
-            visit(&call.r_type)
+            let mutable call_1 = assert_as<&ir::BinaryExpr>(call_1)
+            visit(&call_1.x)
+            visit(&call_1.y)
+            visit(&call_1.r_type)
         }
         ir::OCLEAR | ir::OCLOSE | ir::OPANIC => {
-            let mutable call = assert_as<&ir::UnaryExpr>(call)
-            visit(&call.x)
+            let mutable call_1 = assert_as<&ir::UnaryExpr>(call_1)
+            visit(&call_1.x)
         }
         _ => {
-            base::fatalf("unexpected call op: %v", call.op())
+            base::fatalf("unexpected call op: %v", call_1.op())
         }
     }
     if argps.length() != 0 {
@@ -323,18 +323,18 @@ function normalize_go_defer_call(pos: src::XPos, op: ir::Op, call: ir::Node, mut
             *argp = ir::new_closure_var(pos, wrapper_fn, tmp)
         }
         init.append(stmt(as))
-        if call.op() == ir::OCALLINTER {
+        if call_1.op() == ir::OCALLINTER {
             let iface = as.lhs[0]
             init.append(stmt(ir::new_unary_expr(stmt_pos, ir::OCHECKNIL, ir::new_unary_expr(iface.pos(), ir::OITAB, iface))))
         }
     }
-    wrapper_fn.body = [call]
-    return assert_as<&ir::CallExpr>(call(call.pos(), wrapper_fn.o_closure, nil, false))
+    wrapper_fn.body = [call_1]
+    return assert_as<&ir::CallExpr>(call(call_1.pos(), wrapper_fn.o_closure, nil, false))
 }
 
 // tc_if typechecks an OIF node.
 function tc_if(mutable n: &ir::IfStmt) -> ir::Node {
-    stmts(n.mini_stmt.init())
+    stmts(n.init())
     n.cond = expr(n.cond)
     n.cond = default_lit(n.cond, nil)
     if n.cond != nil {
@@ -363,7 +363,7 @@ function tc_range(mutable n: &ir::RangeStmt) {
         }
         checkassign(n.value)
     }
-    n.mini_stmt.mini_node.set_typecheck(1)
+    n.set_typecheck(1)
     if n.key != nil and n.key.typecheck() == 0 {
         n.key = assign_expr(n.key)
     }
@@ -376,7 +376,7 @@ function tc_range(mutable n: &ir::RangeStmt) {
 // tc_return typechecks an ORETURN node.
 function tc_return(mutable n: &ir::ReturnStmt) -> ir::Node {
     if ir::cur_func == nil {
-        base::fatalf_at(n.mini_stmt.mini_node.pos(), "return outside function")
+        base::fatalf_at(n.pos(), "return outside function")
     }
     typecheckargs(n)
     if n.results.length() != 0 {
@@ -391,11 +391,11 @@ function tc_return(mutable n: &ir::ReturnStmt) -> ir::Node {
 function tc_select(mutable sel: &ir::SelectStmt) {
     let mutable def: &ir::CommClause = nil
     let lno = ir::set_pos(sel)
-    stmts(sel.mini_stmt.init())
+    stmts(sel.init())
     for ncase in sel.cases {
         if ncase.comm == nil {
             if def != nil {
-                base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::DUPLICATE_DEFAULT, "multiple defaults in select (first at %v)", ir::line(def))
+                base::errorf_at(ncase.pos(), errors::DUPLICATE_DEFAULT, "multiple defaults in select (first at %v)", ir::line(def))
             } else {
                 def = ncase
             }
@@ -405,8 +405,8 @@ function tc_select(mutable sel: &ir::SelectStmt) {
             let oselrecv2 = function(dst: ir::Node, recv: ir::Node, def: boolean) {
                 let mutable selrecv = ir::new_assign_list_stmt(n.pos(), ir::OSELRECV2, [dst, ir::blank_node], [recv])
                 selrecv.def = def
-                selrecv.mini_stmt.mini_node.set_typecheck(1)
-                selrecv.mini_stmt.set_init(n.init())
+                selrecv.set_typecheck(1)
+                selrecv.set_init(n.init())
                 ncase.comm = selrecv
             }
             when n.op() is {
@@ -422,7 +422,7 @@ function tc_select(mutable sel: &ir::SelectStmt) {
                         }
                     }
                     if n.y.op() != ir::ORECV {
-                        base::errorf_at(n.mini_stmt.mini_node.pos(), errors::INVALID_SELECT_CASE, "select assignment must have receive on right hand side")
+                        base::errorf_at(n.pos(), errors::INVALID_SELECT_CASE, "select assignment must have receive on right hand side")
                         break
                     }
                     oselrecv2(n.x, n.y, n.def)
@@ -430,7 +430,7 @@ function tc_select(mutable sel: &ir::SelectStmt) {
                 ir::OAS2_RECV => {
                     let mutable n = assert_as<&ir::AssignListStmt>(n)
                     if n.rhs[0].op() != ir::ORECV {
-                        base::errorf_at(n.mini_stmt.mini_node.pos(), errors::INVALID_SELECT_CASE, "select assignment must have receive on right hand side")
+                        base::errorf_at(n.pos(), errors::INVALID_SELECT_CASE, "select assignment must have receive on right hand side")
                         break
                     }
                     n.set_op(ir::OSELRECV2)
@@ -445,7 +445,7 @@ function tc_select(mutable sel: &ir::SelectStmt) {
                 _ => {
                     let mutable pos = n.pos()
                     if n.op() == ir::ONAME {
-                        pos = ncase.mini_stmt.mini_node.pos()
+                        pos = ncase.pos()
                     }
                     base::errorf_at(pos, errors::INVALID_SELECT_CASE, "select case must be receive, send or assign recv")
                 }
@@ -482,7 +482,7 @@ function tc_send(mutable n: &ir::SendStmt) -> ir::Node {
 
 // tc_switch typechecks a switch statement.
 function tc_switch(mutable n: &ir::SwitchStmt) {
-    stmts(n.mini_stmt.init())
+    stmts(n.init())
     if n.tag != nil and n.tag.op() == ir::OTYPESW {
         tc_switch_type(n)
     } else {
@@ -511,9 +511,9 @@ function tc_switch_expr(mutable n: &ir::SwitchStmt) {
             }
             not types::is_comparable(t) => {
                 if t.is_struct() {
-                    base::errorf_at(n.mini_stmt.mini_node.pos(), errors::INVALID_EXPR_SWITCH, "cannot switch on %L (struct containing %v cannot be compared)", n.tag, types::incomparable_field(t).type)
+                    base::errorf_at(n.pos(), errors::INVALID_EXPR_SWITCH, "cannot switch on %L (struct containing %v cannot be compared)", n.tag, types::incomparable_field(t).type)
                 } else {
-                    base::errorf_at(n.mini_stmt.mini_node.pos(), errors::INVALID_EXPR_SWITCH, "cannot switch on %L", n.tag)
+                    base::errorf_at(n.pos(), errors::INVALID_EXPR_SWITCH, "cannot switch on %L", n.tag)
                 }
                 t = nil
             }
@@ -524,7 +524,7 @@ function tc_switch_expr(mutable n: &ir::SwitchStmt) {
         let mutable ls = ncase.list
         if ls.length() == 0 {
             if def_case != nil {
-                base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::DUPLICATE_DEFAULT, "multiple defaults in switch (first at %v)", ir::line(def_case))
+                base::errorf_at(ncase.pos(), errors::DUPLICATE_DEFAULT, "multiple defaults in switch (first at %v)", ir::line(def_case))
             } else {
                 def_case = ncase
             }
@@ -538,17 +538,17 @@ function tc_switch_expr(mutable n: &ir::SwitchStmt) {
                 continue
             }
             if nilonly != "" and not ir::is_nil(n1) {
-                base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::MISMATCHED_TYPES, "invalid case %v in switch (can only compare %s %v to nil)", n1, nilonly, n.tag)
+                base::errorf_at(ncase.pos(), errors::MISMATCHED_TYPES, "invalid case %v in switch (can only compare %s %v to nil)", n1, nilonly, n.tag)
             } else if t.is_interface() and not n1.type().is_interface() and not types::is_comparable(n1.type()) {
-                base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::UNDEFINED_OP, "invalid case %L in switch (incomparable type)", n1)
+                base::errorf_at(ncase.pos(), errors::UNDEFINED_OP, "invalid case %L in switch (incomparable type)", n1)
             } else {
                 let (op1, _) = assign_op(n1.type(), t)
                 let (op2, _) = assign_op(t, n1.type())
                 if op1 == ir::OXXX and op2 == ir::OXXX {
                     if n.tag != nil {
-                        base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::MISMATCHED_TYPES, "invalid case %v in switch on %v (mismatched types %v and %v)", n1, n.tag, n1.type(), t)
+                        base::errorf_at(ncase.pos(), errors::MISMATCHED_TYPES, "invalid case %v in switch on %v (mismatched types %v and %v)", n1, n.tag, n1.type(), t)
                     } else {
-                        base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::MISMATCHED_TYPES, "invalid case %v in switch (mismatched types %v and bool)", n1, n1.type())
+                        base::errorf_at(ncase.pos(), errors::MISMATCHED_TYPES, "invalid case %v in switch (mismatched types %v and bool)", n1, n1.type())
                     }
                 }
             }
@@ -562,13 +562,13 @@ function tc_switch_type(mutable n: &ir::SwitchStmt) {
     guard.x = expr(guard.x)
     let mutable t = guard.x.type()
     if t != nil and not t.is_interface() {
-        base::errorf_at(n.mini_stmt.mini_node.pos(), errors::INVALID_TYPE_SWITCH, "cannot type switch on non-interface value %L", guard.x)
+        base::errorf_at(n.pos(), errors::INVALID_TYPE_SWITCH, "cannot type switch on non-interface value %L", guard.x)
         t = nil
     }
     {
         let mutable v = guard.tag
         if v != nil and not ir::is_blank(v) and n.cases.length() == 0 {
-            base::errorf_at(v.mini_expr.mini_node.pos(), errors::UNUSED_VAR, "%v declared but not used", v.sym())
+            base::errorf_at(v.pos(), errors::UNUSED_VAR, "%v declared but not used", v.sym())
         }
     }
     let mutable def_case: ir::Node = nil
@@ -578,7 +578,7 @@ function tc_switch_type(mutable n: &ir::SwitchStmt) {
         let mutable ls = ncase.list
         if ls.length() == 0 {
             if def_case != nil {
-                base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::DUPLICATE_DEFAULT, "multiple defaults in switch (first at %v)", ir::line(def_case))
+                base::errorf_at(ncase.pos(), errors::DUPLICATE_DEFAULT, "multiple defaults in switch (first at %v)", ir::line(def_case))
             } else {
                 def_case = ncase
             }
@@ -591,7 +591,7 @@ function tc_switch_type(mutable n: &ir::SwitchStmt) {
             }
             if ir::is_nil(n1) {
                 if nil_case != nil {
-                    base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::DUPLICATE_CASE, "multiple nil cases in type switch (first at %v)", ir::line(nil_case))
+                    base::errorf_at(ncase.pos(), errors::DUPLICATE_CASE, "multiple nil cases in type switch (first at %v)", ir::line(nil_case))
                 } else {
                     nil_case = ncase
                 }
@@ -601,17 +601,17 @@ function tc_switch_type(mutable n: &ir::SwitchStmt) {
                 continue
             }
             if n1.op() != ir::OTYPE {
-                base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::NOT_A_TYPE, "%L is not a type", n1)
+                base::errorf_at(ncase.pos(), errors::NOT_A_TYPE, "%L is not a type", n1)
                 continue
             }
             if not n1.type().is_interface() {
                 let why = implements_explain(n1.type(), t)
                 if why != "" {
-                    base::errorf_at(ncase.mini_stmt.mini_node.pos(), errors::IMPOSSIBLE_ASSERT, "impossible type switch case: %L cannot have dynamic type %v (%s)", guard.x, n1.type(), why)
+                    base::errorf_at(ncase.pos(), errors::IMPOSSIBLE_ASSERT, "impossible type switch case: %L cannot have dynamic type %v (%s)", guard.x, n1.type(), why)
                 }
                 continue
             }
-            ts.add(ncase.mini_stmt.mini_node.pos(), n1.type())
+            ts.add(ncase.pos(), n1.type())
         }
         if ncase.var != nil {
             let mutable vt = t
@@ -623,11 +623,11 @@ function tc_switch_type(mutable n: &ir::SwitchStmt) {
                 }
             }
             let mutable nvar = ncase.var
-            nvar.mini_expr.set_type(vt)
+            nvar.set_type(vt)
             if vt != nil {
                 nvar = assert_as<&ir::Name>(assign_expr(nvar))
             } else {
-                nvar.mini_expr.mini_node.set_typecheck(1)
+                nvar.set_typecheck(1)
             }
             ncase.var = nvar
         }

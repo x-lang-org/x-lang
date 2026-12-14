@@ -16,22 +16,22 @@ export function test_template_clone(mutable t: &testing::T) {
     let mutable orig = new("name")
     let (mutable clone, mutable err) = orig.clone()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if clone.templates().length() != orig.templates().length() {
-        t.common.fatalf("Invalid length of t.Clone().Templates()")
+        t.fatalf("Invalid length of t.Clone().Templates()")
     }
     const WANT = "stuff"
     let mutable parsed = must(clone.parse(WANT))
     let mutable buf = strings::Builder {}
     err = parsed.execute(&buf, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = buf.string()
         if got != WANT {
-            t.common.fatalf("got %q; want %q", got, WANT)
+            t.fatalf("got %q; want %q", got, WANT)
         }
     }
 }
@@ -106,19 +106,19 @@ export function test_redefine_other_parsers(mutable t: &testing::T) {
     {
         let (_, err) = c.root.parse_files("no.template")
         if err == nil or not strings::contains(err.error(), "Execute") {
-            t.common.errorf("ParseFiles: %v\nwanted error about already having Executed", err)
+            t.errorf("ParseFiles: %v\nwanted error about already having Executed", err)
         }
     }
     {
         let (_, err) = c.root.parse_glob("*.no.template")
         if err == nil or not strings::contains(err.error(), "Execute") {
-            t.common.errorf("ParseGlob: %v\nwanted error about already having Executed", err)
+            t.errorf("ParseGlob: %v\nwanted error about already having Executed", err)
         }
     }
     {
         let (_, err) = c.root.add_parse_tree("t1", c.root.tree)
         if err == nil or not strings::contains(err.error(), "Execute") {
-            t.common.errorf("AddParseTree: %v\nwanted error about already having Executed", err)
+            t.errorf("AddParseTree: %v\nwanted error about already having Executed", err)
         }
     }
 }
@@ -152,7 +152,7 @@ export function test_strings_in_scripts_with_json_content_type_are_correctly_esc
             {
                 let err = tpl.execute(&buf, tt.in)
                 if err != nil {
-                    t.common.fatalf("Cannot render template: %v", err)
+                    t.fatalf("Cannot render template: %v", err)
                 }
             }
             let trimmed = bytes::trim_suffix(bytes::trim_prefix(buf.bytes(), PREFIX as [byte]), SUFFIX as [byte])
@@ -160,11 +160,11 @@ export function test_strings_in_scripts_with_json_content_type_are_correctly_esc
             {
                 let err = json::unmarshal(trimmed, &got)
                 if err != nil {
-                    t.common.fatalf("Cannot parse JS string %q as JSON: %v", trimmed[1..<trimmed.length() - 1], err)
+                    t.fatalf("Cannot parse JS string %q as JSON: %v", trimmed[1..<trimmed.length() - 1], err)
                 }
             }
             if got != tt.in {
-                t.common.errorf("Serialization changed the string value: got %q want %q", got, tt.in)
+                t.errorf("Serialization changed the string value: got %q want %q", got, tt.in)
             }
         })
     }
@@ -176,11 +176,11 @@ export function test_skip_escape_comments(mutable t: &testing::T) {
     tr.mode = parse::PARSE_COMMENTS
     let (new_t, mutable err) = tr.parse("{{/* A comment */}}{{ 1 }}{{/* Another comment */}}", "", "", ({string: &parse::Tree})::new())
     if err != nil {
-        t.common.fatalf("Cannot parse template text: %v", err)
+        t.fatalf("Cannot parse template text: %v", err)
     }
     (c.root, err) = c.root.add_parse_tree("root", new_t)
     if err != nil {
-        t.common.fatalf("Cannot add parse tree to template: %v", err)
+        t.fatalf("Cannot add parse tree to template: %v", err)
     }
     c.must_execute(c.root, nil, "1")
 }
@@ -201,14 +201,14 @@ function (mutable c: &TestCase).lookup(name: string) -> &Template {
 function (mutable c: &TestCase).must_parse(mutable t: &Template, text: string) {
     let (_, err) = t.parse(text)
     if err != nil {
-        c.t.common.fatalf("parse: %v", err)
+        c.t.fatalf("parse: %v", err)
     }
 }
 
 function (mutable c: &TestCase).must_not_parse(mutable t: &Template, text: string) {
     let (_, err) = t.parse(text)
     if err == nil {
-        c.t.common.fatalf("parse: unexpected success")
+        c.t.fatalf("parse: unexpected success")
     }
 }
 
@@ -216,9 +216,9 @@ function (mutable c: &TestCase).must_execute(mutable t: &Template, val: any, wan
     let mutable buf = strings::Builder {}
     let err = t.execute(&buf, val)
     if err != nil {
-        c.t.common.fatalf("execute: %v", err)
+        c.t.fatalf("execute: %v", err)
     }
     if buf.string() != want {
-        c.t.common.fatalf("template output:\n%s\nwant:\n%s", buf.string(), want)
+        c.t.fatalf("template output:\n%s\nwant:\n%s", buf.string(), want)
     }
 }

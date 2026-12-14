@@ -7,6 +7,7 @@ module syscall
 
 import unsafe
 
+//go:linkname fcntl_flock syscall.FcntlFlock
 // fcntl_flock performs a fcntl syscall for the `F_GETLK`, `F_SETLK` or `F_SETLKW` command.
 export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
     let mutable err: Error = nil

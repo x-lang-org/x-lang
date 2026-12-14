@@ -20,17 +20,17 @@ export function test_text(mutable t: &testing::T) {
     for _ in 0..<rounds {
         let s = rand::text()
         if s.length() != 26 {
-            t.common.errorf("len(Text()) = %d, want = 26", s.length())
+            t.errorf("len(Text()) = %d, want = 26", s.length())
         }
         for (i, r) in s {
             if ('A' > r or r > 'Z') and ('2' > r or r > '7') {
-                t.common.errorf("Text()[%d] = %v, outside of base32 alphabet", i, r)
+                t.errorf("Text()[%d] = %v, outside of base32 alphabet", i, r)
             }
         }
         {
             let (_, ok) = set[s]
             if ok {
-                t.common.errorf("Text() = %s, duplicate of previously produced string", s)
+                t.errorf("Text() = %s, duplicate of previously produced string", s)
             }
         }
         set[s] = struct {}
@@ -46,7 +46,7 @@ export function test_text(mutable t: &testing::T) {
         }
     }
     if not done {
-        t.common.errorf("failed to produce every char at every index after %d rounds", rounds)
+        t.errorf("failed to produce every char at every index after %d rounds", rounds)
         index_set_table(t, index_set)
     }
 }
@@ -57,12 +57,12 @@ function index_set_table(mutable t: &testing::T, index_set: [{character: integer
     for r in alphabet {
         line += fmt::sprintf(" %3s", r as string)
     }
-    t.common.log(line)
+    t.log(line)
     for (i, set) in index_set {
         line = fmt::sprintf("%2d:", i)
         for r in alphabet {
             line += fmt::sprintf(" %3d", set[r])
         }
-        t.common.log(line)
+        t.log(line)
     }
 }

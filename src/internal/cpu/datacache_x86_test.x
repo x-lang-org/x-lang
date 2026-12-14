@@ -8,13 +8,15 @@ module cpu_test
 
 import internal.cpu
 import testing
+import unsafe as _
 
+//go:linkname test_data_cache_sizes internal/cpu.TestDataCacheSizes
 // Tests fetching data cache sizes. This test only checks that DataCacheSizes
 // won't explode. Otherwise it's just informational, and dumps the current
 // data cache sizes.
 export function test_data_cache_sizes(mutable t: &testing::T) {
     let caches = cpu::data_cache_sizes()
     for (i, size) in caches {
-        t.common.logf("L%d: %d", i + 1, size)
+        t.logf("L%d: %d", i + 1, size)
     }
 }

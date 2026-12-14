@@ -25,21 +25,21 @@ import os
 import strings
 import time
 
-let host = flag::string("host", "", "Comma-separated hostnames and IPs to generate a certificate for")
+let host = flag::string_val("host", "", "Comma-separated hostnames and IPs to generate a certificate for")
 
-let valid_from = flag::string("start-date", "", "Creation date formatted as Jan 1 15:04:05 2011")
+let valid_from = flag::string_val("start-date", "", "Creation date formatted as Jan 1 15:04:05 2011")
 
 let valid_for = flag::duration("duration", 365 * 24 * time::HOUR, "Duration that certificate is valid for")
 
-let is_ca = flag::bool("ca", false, "whether this cert should be its own Certificate Authority")
+let is_ca = flag::bool_val("ca", false, "whether this cert should be its own Certificate Authority")
 
-let rsa_bits = flag::int("rsa-bits", 2048, "Size of RSA key to generate. Ignored if --ecdsa-curve is set")
+let rsa_bits = flag::int_val("rsa-bits", 2048, "Size of RSA key to generate. Ignored if --ecdsa-curve is set")
 
-let ecdsa_curve = flag::string("ecdsa-curve", "", "ECDSA curve to use to generate a key. Valid values are P224, P256 (recommended), P384, P521")
+let ecdsa_curve = flag::string_val("ecdsa-curve", "", "ECDSA curve to use to generate a key. Valid values are P224, P256 (recommended), P384, P521")
 
-let ed25519_key = flag::bool("ed25519", false, "Generate an Ed25519 key")
+let ed25519_key = flag::bool_val("ed25519", false, "Generate an Ed25519 key")
 
-let mldsa_key = flag::bool("mldsa", false, "Generate an ML-DSA-44 key")
+let mldsa_key = flag::bool_val("mldsa", false, "Generate an ML-DSA-44 key")
 
 function public_key(priv: any) -> any {
     when priv is {
@@ -116,7 +116,7 @@ function main() {
     let not_after = not_before.add(*valid_for)
     let serial_number_limit = (&big::Int {}).lsh(big::new_int(1), 128)
     let mutable serial_number: &big::Int = nil
-    (serial_number, err) = rand::int(rand::reader, serial_number_limit)
+    (serial_number, err) = rand::int_val(rand::reader, serial_number_limit)
     if err != nil {
         log::fatalf("Failed to generate serial number: %v", err)
     }

@@ -28,7 +28,7 @@ export function test_round_robin_scheduler(mutable t: &testing::T) {
     for _ in 0..<CONTROL_FRAMES {
         let (wr, ok) = ws.pop()
         if not ok or wr.stream_id() != 0 {
-            t.common.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
+            t.fatalf("wr.Pop() = stream %v, %v; want 0, true", wr.stream_id(), ok)
         }
     }
     let want: [uint32] = [1, 2, 3, 4, 2, 3, 4, 3, 4, 4]
@@ -39,11 +39,11 @@ export function test_round_robin_scheduler(mutable t: &testing::T) {
             break
         }
         if wr.data_size() != MAX_FRAME_SIZE {
-            t.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+            t.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
         }
         got = got.appending(wr.stream_id())
     }
     if not reflect::deep_equal(got, want) {
-        t.common.fatalf("popped streams %v, want %v", got, want)
+        t.fatalf("popped streams %v, want %v", got, want)
     }
 }

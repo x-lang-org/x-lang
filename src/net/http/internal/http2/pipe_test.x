@@ -19,7 +19,7 @@ export function test_pipe_close(mutable t: &testing::T) {
     p.close_with_error(b)
     let (_, err) = p.read(([byte])::with_length(1))
     if err != a {
-        t.common.errorf("err = %v want %v", err, a)
+        t.errorf("err = %v want %v", err, a)
     }
 }
 
@@ -28,7 +28,7 @@ export function test_pipe_done_chan(mutable t: &testing::T) {
     let done = p.done()
     wait race {
         done.receive() => {
-            t.common.fatal("done too soon")
+            t.fatal("done too soon")
         }
         _ => {
         }
@@ -38,7 +38,7 @@ export function test_pipe_done_chan(mutable t: &testing::T) {
         done.receive() => {
         }
         _ => {
-            t.common.fatal("should be done")
+            t.fatal("should be done")
         }
     }
 }
@@ -51,7 +51,7 @@ export function test_pipe_done_chan_err_first(mutable t: &testing::T) {
         done.receive() => {
         }
         _ => {
-            t.common.fatal("should be done")
+            t.fatal("should be done")
         }
     }
 }
@@ -61,7 +61,7 @@ export function test_pipe_done_chan_break(mutable t: &testing::T) {
     let done = p.done()
     wait race {
         done.receive() => {
-            t.common.fatal("done too soon")
+            t.fatal("done too soon")
         }
         _ => {
         }
@@ -71,7 +71,7 @@ export function test_pipe_done_chan_break(mutable t: &testing::T) {
         done.receive() => {
         }
         _ => {
-            t.common.fatal("should be done")
+            t.fatal("should be done")
         }
     }
 }
@@ -84,7 +84,7 @@ export function test_pipe_done_chan_break_err_first(mutable t: &testing::T) {
         done.receive() => {
         }
         _ => {
-            t.common.fatal("should be done")
+            t.fatal("should be done")
         }
     }
 }
@@ -97,28 +97,28 @@ export function test_pipe_close_with_error(mutable t: &testing::T) {
     p.close_with_error(a)
     let (all, err) = io::read_all(p)
     if all as string != BODY {
-        t.common.errorf("read bytes = %q; want %q", all, BODY)
+        t.errorf("read bytes = %q; want %q", all, BODY)
     }
     if err != a {
-        t.common.logf("read error = %v, %v", err, a)
+        t.logf("read error = %v, %v", err, a)
     }
     if p.len() != 0 {
-        t.common.errorf("pipe should have 0 unread bytes")
+        t.errorf("pipe should have 0 unread bytes")
     }
     {
         let (n, err) = p.write("abc" as [byte])
         if err != err_closed_pipe_write or n != 0 {
-            t.common.errorf("Write(abc) after close\ngot %v, %v\nwant 0, %v", n, err, err_closed_pipe_write)
+            t.errorf("Write(abc) after close\ngot %v, %v\nwant 0, %v", n, err, err_closed_pipe_write)
         }
     }
     {
         let (n, err) = p.read(([byte])::with_length(1))
         if err == nil or n != 0 {
-            t.common.errorf("Read() after close\ngot %v, nil\nwant 0, %v", n, err_closed_pipe_write)
+            t.errorf("Read() after close\ngot %v, nil\nwant 0, %v", n, err_closed_pipe_write)
         }
     }
     if p.len() != 0 {
-        t.common.errorf("pipe should have 0 unread bytes")
+        t.errorf("pipe should have 0 unread bytes")
     }
 }
 
@@ -129,33 +129,33 @@ export function test_pipe_break_with_error(mutable t: &testing::T) {
     p.break_with_error(a)
     let (all, err) = io::read_all(p)
     if all as string != "" {
-        t.common.errorf("read bytes = %q; want empty string", all)
+        t.errorf("read bytes = %q; want empty string", all)
     }
     if err != a {
-        t.common.logf("read error = %v, %v", err, a)
+        t.logf("read error = %v, %v", err, a)
     }
     if p.b != nil {
-        t.common.errorf("buffer should be nil after BreakWithError")
+        t.errorf("buffer should be nil after BreakWithError")
     }
     if p.len() != 3 {
-        t.common.errorf("pipe should have 3 unread bytes")
+        t.errorf("pipe should have 3 unread bytes")
     }
     {
         let (n, err) = p.write("abc" as [byte])
         if err != err_closed_pipe_write or n != 0 {
-            t.common.errorf("Write(abc) after break\ngot %v, %v\nwant 0, errClosedPipeWrite", n, err)
+            t.errorf("Write(abc) after break\ngot %v, %v\nwant 0, errClosedPipeWrite", n, err)
         }
     }
     if p.b != nil {
-        t.common.errorf("buffer should be nil after Write")
+        t.errorf("buffer should be nil after Write")
     }
     if p.len() != 3 {
-        t.common.errorf("pipe should have 6 unread bytes")
+        t.errorf("pipe should have 6 unread bytes")
     }
     {
         let (n, err) = p.read(([byte])::with_length(1))
         if err == nil or n != 0 {
-            t.common.errorf("Read() after close\ngot %v, nil\nwant 0, not nil", n)
+            t.errorf("Read() after close\ngot %v, nil\nwant 0, not nil", n)
         }
     }
 }

@@ -14,13 +14,14 @@ import strings
 import testing
 import unsafe
 
+//go:linkname test_hexdumper runtime.TestHexdumper
 export function test_hexdumper(mutable t: &testing::T) {
     let check = function(label: string, mutable got: string, mutable want: string) {
         got = strings::trim_right(got, "\n")
         want = strings::trim_prefix(want, "\n")
         want = strings::trim_right(want, "\n")
         if got != want {
-            t.common.errorf("%s: got\n%s\nwant\n%s", label, got, want)
+            t.errorf("%s: got\n%s\nwant\n%s", label, got, want)
         }
     }
     let mutable data = ([byte])::with_length(32)
@@ -61,9 +62,10 @@ export function test_hexdumper(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_hexdump_words runtime.TestHexdumpWords
 export function test_hexdump_words(mutable t: &testing::T) {
     if goarch::BIG_ENDIAN or goarch::PTR_SIZE != 8 {
-        t.common.skip("requires 64-bit little endian")
+        t.skip("requires 64-bit little endian")
     }
     let pc = abi::func_pcabi_internal(test_hexdump_words)
     let mutable pcs = slices::repeat([pc], 3)
@@ -87,6 +89,6 @@ export function test_hexdump_words(mutable t: &testing::T) {
     let mutable want = fmt::sprintf("\n                   7 6 5 4  3 2 1 0   f e d c  b a 9 8  0123456789abcdef\n%016x: %s  %s  %s%s\n                  ^ <runtime_test.TestHexdumpWords+0x0>\n                                     ^ <runtime_test.TestHexdumpWords+0x0>\n", start, pc_str, pc_str, ascii, ascii)
     want = strings::trim_prefix(want, "\n")
     if got != want {
-        t.common.errorf("got\n%s\nwant\n%s", got, want)
+        t.errorf("got\n%s\nwant\n%s", got, want)
     }
 }

@@ -56,7 +56,7 @@ export function test_sort_by_rfc6724(mutable t: &testing::T) {
         src_copy.copy_from(tt.srcs)
         sort_by_rfc6724with_srcs(in_copy, src_copy)
         if not reflect::deep_equal(in_copy, tt.want) {
-            t.common.errorf("test %d:\nin = %s\ngot: %s\nwant: %s\n", i, tt.in, in_copy, tt.want)
+            t.errorf("test %d:\nin = %s\ngot: %s\nwant: %s\n", i, tt.in, in_copy, tt.want)
         }
         if tt.reverse {
             in_copy.copy_from(tt.in)
@@ -72,7 +72,7 @@ export function test_sort_by_rfc6724(mutable t: &testing::T) {
             }
             sort_by_rfc6724with_srcs(in_copy, src_copy)
             if not reflect::deep_equal(in_copy, tt.want) {
-                t.common.errorf("test %d, starting backwards:\nin = %s\ngot: %s\nwant: %s\n", i, tt.in, in_copy, tt.want)
+                t.errorf("test %d, starting backwards:\nin = %s\ngot: %s\nwant: %s\n", i, tt.in, in_copy, tt.want)
             }
         }
     }
@@ -83,7 +83,7 @@ export function test_rfc6724_policy_table_order(mutable t: &testing::T) {
         let mutable i = 0
         while i < rfc6724policy_table.length() - 1 {
             if not (rfc6724policy_table[i].prefix.bits() >= rfc6724policy_table[i + 1].prefix.bits()) {
-                t.common.errorf("rfc6724policyTable item number %d sorted in wrong order = %d bits, next item = %d bits;", i, rfc6724policy_table[i].prefix.bits(), rfc6724policy_table[i + 1].prefix.bits())
+                t.errorf("rfc6724policyTable item number %d sorted in wrong order = %d bits, next item = %d bits;", i, rfc6724policy_table[i].prefix.bits(), rfc6724policy_table[i + 1].prefix.bits())
             }
             i += 1
         }
@@ -103,7 +103,7 @@ export function test_rfc6724_policy_table_content(mutable t: &testing::T) {
         PolicyTableEntry { prefix: netip::must_parse_prefix("::/0"), precedence: 40, label: 1 }
     ]
     if not reflect::deep_equal(rfc6724policy_table, expected_rfc6724policy_table) {
-        t.common.errorf("rfc6724policyTable has wrong contend = %v; want %v", rfc6724policy_table, expected_rfc6724policy_table)
+        t.errorf("rfc6724policyTable has wrong contend = %v; want %v", rfc6724policy_table, expected_rfc6724policy_table)
     }
 }
 
@@ -112,7 +112,7 @@ export function test_rfc6724_policy_table_classify(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = rfc6724policy_table.classify(tt.ip)
         if not reflect::deep_equal(got, tt.want) {
-            t.common.errorf("%d. Classify(%s) = %v; want %v", i, tt.ip, got, tt.want)
+            t.errorf("%d. Classify(%s) = %v; want %v", i, tt.ip, got, tt.want)
         }
     }
 }
@@ -128,15 +128,15 @@ export function test_rfc6724_classify_scope(mutable t: &testing::T) {
         struct { ip: netip::Addr, want: Scope } { ip: netip::must_parse_addr("ff05::"), want: SCOPE_SITE_LOCAL },
         struct { ip: netip::Addr, want: Scope } { ip: netip::must_parse_addr("ff04::"), want: SCOPE_ADMIN_LOCAL },
         struct { ip: netip::Addr, want: Scope } { ip: netip::must_parse_addr("ff0e::"), want: SCOPE_GLOBAL },
-        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from16([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe0, 0, 0, 0]), want: SCOPE_GLOBAL },
-        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from16([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe0, 2, 2, 2]), want: SCOPE_GLOBAL },
-        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from4([0xe0, 0, 0, 0]), want: SCOPE_GLOBAL },
-        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from4([0xe0, 2, 2, 2]), want: SCOPE_GLOBAL }
+        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe0, 0, 0, 0 }), want: SCOPE_GLOBAL },
+        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe0, 2, 2, 2 }), want: SCOPE_GLOBAL },
+        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from4(([byte; 4]) { 0xe0, 0, 0, 0 }), want: SCOPE_GLOBAL },
+        struct { ip: netip::Addr, want: Scope } { ip: netip::addr_from4(([byte; 4]) { 0xe0, 2, 2, 2 }), want: SCOPE_GLOBAL }
     ]
     for (i, tt) in tests {
         let got = classify_scope(tt.ip)
         if got != tt.want {
-            t.common.errorf("%d. classifyScope(%s) = %x; want %x", i, tt.ip, got, tt.want)
+            t.errorf("%d. classifyScope(%s) = %x; want %x", i, tt.ip, got, tt.want)
         }
     }
 }
@@ -146,21 +146,21 @@ export function test_rfc6724_common_prefix_length(mutable t: &testing::T) {
         struct { a: netip::Addr, b: IP, want: integer } { a: netip::must_parse_addr("fe80::1"), b: parse_ip("fe80::2"), want: 64 },
         struct { a: netip::Addr, b: IP, want: integer } { a: netip::must_parse_addr("fe81::1"), b: parse_ip("fe80::2"), want: 15 },
         struct { a: netip::Addr, b: IP, want: integer } { a: netip::must_parse_addr("127.0.0.1"), b: parse_ip("fe80::1"), want: 0 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 3, 4]), b: [1, 2, 3, 4], want: 32 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 255, 255]), b: [1, 2, 0, 0], want: 16 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 127, 255]), b: [1, 2, 0, 0], want: 17 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 63, 255]), b: [1, 2, 0, 0], want: 18 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 31, 255]), b: [1, 2, 0, 0], want: 19 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 15, 255]), b: [1, 2, 0, 0], want: 20 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 7, 255]), b: [1, 2, 0, 0], want: 21 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 3, 255]), b: [1, 2, 0, 0], want: 22 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 1, 255]), b: [1, 2, 0, 0], want: 23 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4([1, 2, 0, 255]), b: [1, 2, 0, 0], want: 24 }
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 3, 4 }), b: [1, 2, 3, 4], want: 32 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 255, 255 }), b: [1, 2, 0, 0], want: 16 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 127, 255 }), b: [1, 2, 0, 0], want: 17 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 63, 255 }), b: [1, 2, 0, 0], want: 18 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 31, 255 }), b: [1, 2, 0, 0], want: 19 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 15, 255 }), b: [1, 2, 0, 0], want: 20 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 7, 255 }), b: [1, 2, 0, 0], want: 21 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 3, 255 }), b: [1, 2, 0, 0], want: 22 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 1, 255 }), b: [1, 2, 0, 0], want: 23 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 0, 255 }), b: [1, 2, 0, 0], want: 24 }
     ]
     for (i, tt) in tests {
         let got = common_prefix_len(tt.a, tt.b)
         if got != tt.want {
-            t.common.errorf("%d. commonPrefixLen(%s, %s) = %d; want %d", i, tt.a, tt.b, got, tt.want)
+            t.errorf("%d. commonPrefixLen(%s, %s) = %d; want %d", i, tt.a, tt.b, got, tt.want)
         }
     }
 }

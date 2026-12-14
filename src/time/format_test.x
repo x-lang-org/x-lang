@@ -13,13 +13,16 @@ import strings
 import testing
 import testing.quick
 import time as .
+import unsafe as _
 
+//go:linkname next_std_chunk_tests time.nextStdChunkTests
 let next_std_chunk_tests = [
     "(2006)-(01)-(02)T(15):(04):(05)(Z07:00)", "(2006)-(01)-(02) (002) (15):(04):(05)",
     "(2006)-(01) (002) (15):(04):(05)", "(2006)-(002) (15):(04):(05)",
     "(2006)(002)(01) (15):(04):(05)", "(2006)(002)(04) (15):(04):(05)"
 ]
 
+//go:linkname test_next_std_chunk time.TestNextStdChunk
 export function test_next_std_chunk(mutable t: &testing::T) {
     let mark_chunks = function(format: string) -> string {
         let mutable out = ""
@@ -46,7 +49,7 @@ export function test_next_std_chunk(mutable t: &testing::T) {
         let format = strings::map(no_parens, marked)
         let out = mark_chunks(format)
         if out != marked {
-            t.common.errorf("nextStdChunk parses %q as %q, want %q", format, out, marked)
+            t.errorf("nextStdChunk parses %q as %q, want %q", format, out, marked)
         }
     }
 }
@@ -56,18 +59,21 @@ export struct TimeFormatTest {
     formatted_value: string,
 }
 
+//go:linkname rfc3339_formats time.rfc3339Formats
 let rfc3339_formats: [TimeFormatTest] = [TimeFormatTest { time: date(2008, 9, 17, 20, 4, 26, 0, utc), formatted_value: "2008-09-17T20:04:26Z" }, TimeFormatTest { time: date(1994, 9, 17, 20, 4, 26, 0, fixed_zone("EST", -18000)), formatted_value: "1994-09-17T20:04:26-05:00" }, TimeFormatTest { time: date(2000, 12, 26, 1, 15, 6, 0, fixed_zone("OTO", 15600)), formatted_value: "2000-12-26T01:15:06+04:20" }]
 
+//go:linkname test_rfc3339_conversion time.TestRFC3339Conversion
 export function test_rfc3339_conversion(mutable t: &testing::T) {
     for f in rfc3339_formats {
         if f.time.format(RFC3339) != f.formatted_value {
-            t.common.error("RFC3339:")
-            t.common.errorf("  want=%+v", f.formatted_value)
-            t.common.errorf("  have=%+v", f.time.format(RFC3339))
+            t.error("RFC3339:")
+            t.errorf("  want=%+v", f.formatted_value)
+            t.errorf("  have=%+v", f.time.format(RFC3339))
         }
     }
 }
 
+//go:linkname test_append_int time.TestAppendInt
 export function test_append_int(mutable t: &testing::T) {
     let tests: [struct { in: integer, width: integer, want: string }] = [
         struct { in: integer, width: integer, want: string } { in: 0, width: 0, want: "0" },
@@ -104,7 +110,7 @@ export function test_append_int(mutable t: &testing::T) {
     for tt in tests {
         got = append_int(got[..<0], tt.in, tt.width)
         if got as string != tt.want {
-            t.common.errorf("appendInt(%d, %d) = %s, want %s", tt.in, tt.width, got, tt.want)
+            t.errorf("appendInt(%d, %d) = %s, want %s", tt.in, tt.width, got, tt.want)
         }
     }
 }
@@ -115,6 +121,7 @@ export struct FormatTest {
     result: string,
 }
 
+//go:linkname format_tests time.formatTests
 let format_tests: [FormatTest] = [
     FormatTest { name: "ANSIC", format: ANSIC, result: "Wed Feb  4 21:00:57 2009" },
     FormatTest { name: "UnixDate", format: UNIX_DATE, result: "Wed Feb  4 21:00:57 PST 2009" },
@@ -147,36 +154,41 @@ let format_tests: [FormatTest] = [
     FormatTest { name: "Second", format: "5 05 _5", result: "57 57 _57" }
 ]
 
+//go:linkname test_format time.TestFormat
 export function test_format(mutable t: &testing::T) {
     let time = unix(0, 1233810057012345600)
     for test in format_tests {
         let result = time.format(test.format)
         if result != test.result {
-            t.common.errorf("%s expected %q got %q", test.name, test.result, result)
+            t.errorf("%s expected %q got %q", test.name, test.result, result)
         }
     }
 }
 
+//go:linkname go_string_tests time.goStringTests
 let go_string_tests: [struct { in: Time, want: string }] = [struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, utc), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.UTC)" }, struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, local), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.Local)" }, struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, fixed_zone("Europe/Berlin", 3 * 60 * 60)), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.Location(\"Europe/Berlin\"))" }, struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, fixed_zone("Non-ASCII character ⏰", 3 * 60 * 60)), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.Location(\"Non-ASCII character \\xe2\\x8f\\xb0\"))" }]
 
+//go:linkname test_go_string time.TestGoString
 export function test_go_string(mutable t: &testing::T) {
     for tt in go_string_tests {
         if tt.in.go_string() != tt.want {
-            t.common.errorf("GoString (%q): got %q want %q", tt.in, tt.in.go_string(), tt.want)
+            t.errorf("GoString (%q): got %q want %q", tt.in, tt.in.go_string(), tt.want)
         }
     }
 }
 
+//go:linkname test_format_single_digits time.TestFormatSingleDigits
 // issue 12440.
 export function test_format_single_digits(mutable t: &testing::T) {
     let time = date(2001, 2, 3, 4, 5, 6, 700000000, utc)
     let test = FormatTest { name: "single digit format", format: "3:4:5", result: "4:5:6" }
     let result = time.format(test.format)
     if result != test.result {
-        t.common.errorf("%s expected %q got %q", test.name, test.result, result)
+        t.errorf("%s expected %q got %q", test.name, test.result, result)
     }
 }
 
+//go:linkname test_format_short_year time.TestFormatShortYear
 export function test_format_short_year(mutable t: &testing::T) {
     let years = [
         -100001, -100000, -99999, -10001, -10000, -9999, -1001, -1000, -999, -101, -100, -99, -11,
@@ -193,7 +205,7 @@ export function test_format_short_year(mutable t: &testing::T) {
             want = fmt::sprintf("%04d.%02d.%02d", y, 1, 1)
         }
         if result != want {
-            t.common.errorf("(jan 1 %d).Format(\"2006.01.02\") = %q, want %q", y, result, want)
+            t.errorf("(jan 1 %d).Format(\"2006.01.02\") = %q, want %q", y, result, want)
         }
     }
 }
@@ -208,6 +220,7 @@ export struct ParseTest {
     frac_digits: integer,
 }
 
+//go:linkname parse_tests time.parseTests
 let parse_tests: [ParseTest] = [ParseTest {
     name: "ANSIC",
     format: ANSIC,
@@ -754,17 +767,19 @@ let parse_tests: [ParseTest] = [ParseTest {
     frac_digits: 0,
 }]
 
+//go:linkname test_parse time.TestParse
 export function test_parse(mutable t: &testing::T) {
     for test in parse_tests {
         let (time, err) = parse(test.format, test.value)
         if err != nil {
-            t.common.errorf("%s error: %v", test.name, err)
+            t.errorf("%s error: %v", test.name, err)
         } else {
             check_time(time, &test, t)
         }
     }
 }
 
+//go:linkname day_out_of_range_tests time.dayOutOfRangeTests
 // All parsed with ANSIC.
 let day_out_of_range_tests: [struct { date: string, ok: boolean }] = [
     struct { date: string, ok: boolean } { date: "Thu Jan 99 21:00:57 2010", ok: false },
@@ -796,6 +811,7 @@ let day_out_of_range_tests: [struct { date: string, ok: boolean }] = [
     struct { date: string, ok: boolean } { date: "Thu Dec 00 21:00:57 2010", ok: false }
 ]
 
+//go:linkname test_parse_day_out_of_range time.TestParseDayOutOfRange
 export function test_parse_day_out_of_range(mutable t: &testing::T) {
     for test in day_out_of_range_tests {
         let (_, err) = parse(ANSIC, test.date)
@@ -804,19 +820,20 @@ export function test_parse_day_out_of_range(mutable t: &testing::T) {
             }
             not test.ok and err != nil => {
                 if not strings::contains(err.error(), "day out of range") {
-                    t.common.errorf("%q: expected 'day' error, got %v", test.date, err)
+                    t.errorf("%q: expected 'day' error, got %v", test.date, err)
                 }
             }
             test.ok and err != nil => {
-                t.common.errorf("%q: unexpected error: %v", test.date, err)
+                t.errorf("%q: unexpected error: %v", test.date, err)
             }
             not test.ok and err == nil => {
-                t.common.errorf("%q: expected 'day' error, got none", test.date)
+                t.errorf("%q: expected 'day' error, got none", test.date)
             }
         }
     }
 }
 
+//go:linkname test_parse_in_location time.TestParseInLocation
 // test_parse_in_location checks that the Parse and ParseInLocation
 // functions do not get confused by the fact that AST (Arabia Standard
 // Time) and AST (Atlantic Standard Time) are different time zones,
@@ -829,52 +846,54 @@ export function test_parse_day_out_of_range(mutable t: &testing::T) {
 export function test_parse_in_location(mutable t: &testing::T) {
     let (baghdad, mutable err) = load_location("Asia/Baghdad")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable t1: Time = time::Time {}
     let mutable t2: Time = time::Time {}
     (t1, err) = parse_in_location("Jan 02 2006 MST", "Feb 01 2013 AST", baghdad)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (_, mutable offset) = t1.zone()
     if offset != 0 {
         t2 = date(2013, FEBRUARY, 1, 0o0, 0o0, 0o0, 0, baghdad)
         if t1 != t2 {
-            t.common.fatalf("ParseInLocation(Feb 01 2013 AST, Baghdad) = %v, want %v", t1, t2)
+            t.fatalf("ParseInLocation(Feb 01 2013 AST, Baghdad) = %v, want %v", t1, t2)
         }
         if offset != 3 * 60 * 60 {
-            t.common.fatalf("ParseInLocation(Feb 01 2013 AST, Baghdad).Zone = _, %d, want _, %d", offset, 3 * 60 * 60)
+            t.fatalf("ParseInLocation(Feb 01 2013 AST, Baghdad).Zone = _, %d, want _, %d", offset, 3 * 60 * 60)
         }
     }
     let mutable blanc_sablon: &time::Location = nil
     (blanc_sablon, err) = load_location("America/Blanc-Sablon")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (t1, err) = parse_in_location("Jan 02 2006 MST", "Feb 01 2013 AST", blanc_sablon)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t2 = date(2013, FEBRUARY, 1, 0o0, 0o0, 0o0, 0, blanc_sablon)
     if t1 != t2 {
-        t.common.fatalf("ParseInLocation(Feb 01 2013 AST, Blanc-Sablon) = %v, want %v", t1, t2)
+        t.fatalf("ParseInLocation(Feb 01 2013 AST, Blanc-Sablon) = %v, want %v", t1, t2)
     }
     (_, offset) = t1.zone()
     if offset != -4 * 60 * 60 {
-        t.common.fatalf("ParseInLocation(Feb 01 2013 AST, Blanc-Sablon).Zone = _, %d, want _, %d", offset, -4 * 60 * 60)
+        t.fatalf("ParseInLocation(Feb 01 2013 AST, Blanc-Sablon).Zone = _, %d, want _, %d", offset, -4 * 60 * 60)
     }
 }
 
+//go:linkname test_load_location_zip_file time.TestLoadLocationZipFile
 export function test_load_location_zip_file(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()
     let (_, err) = load_location("Australia/Sydney")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
+//go:linkname ruby_tests time.rubyTests
 let ruby_tests: [ParseTest] = [ParseTest {
     name: "RubyDate",
     format: RUBY_DATE,
@@ -909,53 +928,56 @@ let ruby_tests: [ParseTest] = [ParseTest {
     frac_digits: 0,
 }]
 
+//go:linkname test_ruby_parse time.TestRubyParse
 // Problematic time zone format needs special tests.
 export function test_ruby_parse(mutable t: &testing::T) {
     for test in ruby_tests {
         let (time, err) = parse(test.format, test.value)
         if err != nil {
-            t.common.errorf("%s error: %v", test.name, err)
+            t.errorf("%s error: %v", test.name, err)
         } else {
             check_time(time, &test, t)
         }
     }
 }
 
+//go:linkname check_time time.checkTime
 function check_time(time: Time, test: &ParseTest, mutable t: &testing::T) {
     if test.year_sign >= 0 and test.year_sign * time.year() != 2010 {
-        t.common.errorf("%s: bad year: %d not %d", test.name, time.year(), 2010)
+        t.errorf("%s: bad year: %d not %d", test.name, time.year(), 2010)
     }
     if time.month() != FEBRUARY {
-        t.common.errorf("%s: bad month: %s not %s", test.name, time.month(), FEBRUARY)
+        t.errorf("%s: bad month: %s not %s", test.name, time.month(), FEBRUARY)
     }
     if time.day() != 4 {
-        t.common.errorf("%s: bad day: %d not %d", test.name, time.day(), 4)
+        t.errorf("%s: bad day: %d not %d", test.name, time.day(), 4)
     }
     if time.hour() != 21 {
-        t.common.errorf("%s: bad hour: %d not %d", test.name, time.hour(), 21)
+        t.errorf("%s: bad hour: %d not %d", test.name, time.hour(), 21)
     }
     if time.minute() != 0 {
-        t.common.errorf("%s: bad minute: %d not %d", test.name, time.minute(), 0)
+        t.errorf("%s: bad minute: %d not %d", test.name, time.minute(), 0)
     }
     if time.second() != 57 {
-        t.common.errorf("%s: bad second: %d not %d", test.name, time.second(), 57)
+        t.errorf("%s: bad second: %d not %d", test.name, time.second(), 57)
     }
     let (nanosec, err) = strconv::parse_uint("012345678"[..<test.frac_digits] + "000000000"[..<9 - test.frac_digits], 10, 0)
     if err != nil {
         panic(err)
     }
     if time.nanosecond() != nanosec as integer {
-        t.common.errorf("%s: bad nanosecond: %d not %d", test.name, time.nanosecond(), nanosec)
+        t.errorf("%s: bad nanosecond: %d not %d", test.name, time.nanosecond(), nanosec)
     }
     let (name, offset) = time.zone()
     if test.has_tz and offset != -28800 {
-        t.common.errorf("%s: bad tz offset: %s %d not %d", test.name, name, offset, -28800)
+        t.errorf("%s: bad tz offset: %s %d not %d", test.name, name, offset, -28800)
     }
     if test.has_wd and time.weekday() != THURSDAY {
-        t.common.errorf("%s: bad weekday: %s not %s", test.name, time.weekday(), THURSDAY)
+        t.errorf("%s: bad weekday: %s not %s", test.name, time.weekday(), THURSDAY)
     }
 }
 
+//go:linkname test_format_and_parse time.TestFormatAndParse
 export function test_format_and_parse(mutable t: &testing::T) {
     const FMT = "Mon MST " + RFC3339
     let f = function(sec: int64) -> boolean {
@@ -965,11 +987,11 @@ export function test_format_and_parse(mutable t: &testing::T) {
         }
         let (t2, err) = parse(FMT, t1.format(FMT))
         if err != nil {
-            t.common.errorf("error: %s", err)
+            t.errorf("error: %s", err)
             return false
         }
         if t1.unix() != t2.unix() or t1.nanosecond() != t2.nanosecond() {
-            t.common.errorf("FormatAndParse %d: %q(%d) %q(%d)", sec, t1, t1.unix(), t2, t2.unix())
+            t.errorf("FormatAndParse %d: %q(%d) %q(%d)", sec, t1, t1.unix(), t2, t2.unix())
             return false
         }
         return true
@@ -981,13 +1003,13 @@ export function test_format_and_parse(mutable t: &testing::T) {
     {
         let err = quick::check(f32, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = quick::check(f, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -998,6 +1020,7 @@ export struct ParseTimeZoneTest {
     ok: boolean,
 }
 
+//go:linkname parse_time_zone_tests time.parseTimeZoneTests
 let parse_time_zone_tests: [ParseTimeZoneTest] = [
     ParseTimeZoneTest { value: "gmt hi there", length: 0, ok: false },
     ParseTimeZoneTest { value: "GMT hi there", length: 3, ok: true },
@@ -1030,13 +1053,14 @@ let parse_time_zone_tests: [ParseTimeZoneTest] = [
     ParseTimeZoneTest { value: "+24", length: 0, ok: false }
 ]
 
+//go:linkname test_parse_time_zone time.TestParseTimeZone
 export function test_parse_time_zone(mutable t: &testing::T) {
     for test in parse_time_zone_tests {
         let (length, ok) = parse_time_zone(test.value)
         if ok != test.ok {
-            t.common.errorf("expected %t for %q got %t", test.ok, test.value, ok)
+            t.errorf("expected %t for %q got %t", test.ok, test.value, ok)
         } else if length != test.length {
-            t.common.errorf("expected %d for %q got %d", test.length, test.value, length)
+            t.errorf("expected %d for %q got %d", test.length, test.value, length)
         }
     }
 }
@@ -1047,6 +1071,7 @@ export struct ParseErrorTest {
     expect: string,
 }
 
+//go:linkname parse_error_tests time.parseErrorTests
 let parse_error_tests: [ParseErrorTest] = [
     ParseErrorTest { format: ANSIC, value: "Feb  4 21:00:60 2010", expect: "cannot parse \"Feb  4 21:00:60 2010\" as \"Mon\"" },
     ParseErrorTest { format: ANSIC, value: "Thu Feb  4 21:00:57 @2010", expect: "cannot parse \"@2010\" as \"2006\"" },
@@ -1086,100 +1111,107 @@ let parse_error_tests: [ParseErrorTest] = [
     ParseErrorTest { format: "Z07:00:00", value: "+23:59:61", expect: "time zone offset second out of range" }
 ]
 
+//go:linkname test_parse_errors time.TestParseErrors
 export function test_parse_errors(mutable t: &testing::T) {
     for test in parse_error_tests {
         let (_, err) = parse(test.format, test.value)
         if err == nil {
-            t.common.errorf("expected error for %q %q", test.format, test.value)
+            t.errorf("expected error for %q %q", test.format, test.value)
         } else if not strings::contains(err.error(), test.expect) {
-            t.common.errorf("expected error with %q for %q %q; got %s", test.expect, test.format, test.value, err)
+            t.errorf("expected error with %q for %q %q; got %s", test.expect, test.format, test.value, err)
         }
     }
 }
 
+//go:linkname test_noon_is12_pm time.TestNoonIs12PM
 export function test_noon_is12_pm(mutable t: &testing::T) {
     let noon = date(0, JANUARY, 1, 12, 0, 0, 0, utc)
     const EXPECT = "12:00PM"
     let mutable got = noon.format("3:04PM")
     if got != EXPECT {
-        t.common.errorf("got %q; expect %q", got, EXPECT)
+        t.errorf("got %q; expect %q", got, EXPECT)
     }
     got = noon.format("03:04PM")
     if got != EXPECT {
-        t.common.errorf("got %q; expect %q", got, EXPECT)
+        t.errorf("got %q; expect %q", got, EXPECT)
     }
 }
 
+//go:linkname test_midnight_is12_am time.TestMidnightIs12AM
 export function test_midnight_is12_am(mutable t: &testing::T) {
     let midnight = date(0, JANUARY, 1, 0, 0, 0, 0, utc)
     let expect = "12:00AM"
     let mutable got = midnight.format("3:04PM")
     if got != expect {
-        t.common.errorf("got %q; expect %q", got, expect)
+        t.errorf("got %q; expect %q", got, expect)
     }
     got = midnight.format("03:04PM")
     if got != expect {
-        t.common.errorf("got %q; expect %q", got, expect)
+        t.errorf("got %q; expect %q", got, expect)
     }
 }
 
+//go:linkname test12_pm_is_noon time.Test12PMIsNoon
 export function test12_pm_is_noon(mutable t: &testing::T) {
     let (mutable noon, mutable err) = parse("3:04PM", "12:00PM")
     if err != nil {
-        t.common.fatal("error parsing date:", err)
+        t.fatal("error parsing date:", err)
     }
     if noon.hour() != 12 {
-        t.common.errorf("got %d; expect 12", noon.hour())
+        t.errorf("got %d; expect 12", noon.hour())
     }
     (noon, err) = parse("03:04PM", "12:00PM")
     if err != nil {
-        t.common.fatal("error parsing date:", err)
+        t.fatal("error parsing date:", err)
     }
     if noon.hour() != 12 {
-        t.common.errorf("got %d; expect 12", noon.hour())
+        t.errorf("got %d; expect 12", noon.hour())
     }
 }
 
+//go:linkname test12_am_is_midnight time.Test12AMIsMidnight
 export function test12_am_is_midnight(mutable t: &testing::T) {
     let (mutable midnight, mutable err) = parse("3:04PM", "12:00AM")
     if err != nil {
-        t.common.fatal("error parsing date:", err)
+        t.fatal("error parsing date:", err)
     }
     if midnight.hour() != 0 {
-        t.common.errorf("got %d; expect 0", midnight.hour())
+        t.errorf("got %d; expect 0", midnight.hour())
     }
     (midnight, err) = parse("03:04PM", "12:00AM")
     if err != nil {
-        t.common.fatal("error parsing date:", err)
+        t.fatal("error parsing date:", err)
     }
     if midnight.hour() != 0 {
-        t.common.errorf("got %d; expect 0", midnight.hour())
+        t.errorf("got %d; expect 0", midnight.hour())
     }
 }
 
+//go:linkname test_missing_zone time.TestMissingZone
 // Check that a time without a Zone still produces a (numeric) time zone
 // when formatted with MST as a requested zone.
 export function test_missing_zone(mutable t: &testing::T) {
     let (time, err) = parse(RUBY_DATE, "Thu Feb 02 16:10:03 -0500 2006")
     if err != nil {
-        t.common.fatal("error parsing date:", err)
+        t.fatal("error parsing date:", err)
     }
     let expect = "Thu Feb  2 16:10:03 -0500 2006"
     let str = time.format(UNIX_DATE)
     if str != expect {
-        t.common.errorf("got %s; expect %s", str, expect)
+        t.errorf("got %s; expect %s", str, expect)
     }
 }
 
+//go:linkname test_minutes_in_time_zone time.TestMinutesInTimeZone
 export function test_minutes_in_time_zone(mutable t: &testing::T) {
     let (time, err) = parse(RUBY_DATE, "Mon Jan 02 15:04:05 +0123 2006")
     if err != nil {
-        t.common.fatal("error parsing date:", err)
+        t.fatal("error parsing date:", err)
     }
     let expected = (1 * 60 + 23) * 60
     let (_, offset) = time.zone()
     if offset != expected {
-        t.common.errorf("ZoneOffset = %d, want %d", offset, expected)
+        t.errorf("ZoneOffset = %d, want %d", offset, expected)
     }
 }
 
@@ -1189,6 +1221,7 @@ export struct SecondsTimeZoneOffsetTest {
     expectedoffset: integer,
 }
 
+//go:linkname seconds_time_zone_offset_tests time.secondsTimeZoneOffsetTests
 let seconds_time_zone_offset_tests: [SecondsTimeZoneOffsetTest] = [
     SecondsTimeZoneOffsetTest { format: "2006-01-02T15:04:05-070000", value: "1871-01-01T05:33:02-003408", expectedoffset: -(34 * 60 + 8) },
     SecondsTimeZoneOffsetTest { format: "2006-01-02T15:04:05-07:00:00", value: "1871-01-01T05:33:02-00:34:08", expectedoffset: -(34 * 60 + 8) },
@@ -1201,98 +1234,105 @@ let seconds_time_zone_offset_tests: [SecondsTimeZoneOffsetTest] = [
     SecondsTimeZoneOffsetTest { format: "2006-01-02T15:04:05Z07", value: "1871-01-01T05:33:02-02", expectedoffset: -2 * 60 * 60 }
 ]
 
+//go:linkname test_parse_seconds_in_time_zone time.TestParseSecondsInTimeZone
 export function test_parse_seconds_in_time_zone(mutable t: &testing::T) {
     for test in seconds_time_zone_offset_tests {
         let (time, err) = parse(test.format, test.value)
         if err != nil {
-            t.common.fatal("error parsing date:", err)
+            t.fatal("error parsing date:", err)
         }
         let (_, offset) = time.zone()
         if offset != test.expectedoffset {
-            t.common.errorf("ZoneOffset = %d, want %d", offset, test.expectedoffset)
+            t.errorf("ZoneOffset = %d, want %d", offset, test.expectedoffset)
         }
     }
 }
 
+//go:linkname test_format_seconds_in_time_zone time.TestFormatSecondsInTimeZone
 export function test_format_seconds_in_time_zone(mutable t: &testing::T) {
     for test in seconds_time_zone_offset_tests {
         let d = date(1871, 1, 1, 5, 33, 2, 0, fixed_zone("LMT", test.expectedoffset))
         let timestr = d.format(test.format)
         if timestr != test.value {
-            t.common.errorf("Format = %s, want %s", timestr, test.value)
+            t.errorf("Format = %s, want %s", timestr, test.value)
         }
     }
 }
 
+//go:linkname test_underscore_two_thousand time.TestUnderscoreTwoThousand
 // Issue 11334.
 export function test_underscore_two_thousand(mutable t: &testing::T) {
     let format = "15:04_20060102"
     let input = "14:38_20150618"
     let (time, err) = parse(format, input)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     {
         let (y, m, d) = time.date()
         if y != 2015 or m != 6 or d != 18 {
-            t.common.errorf("Incorrect y/m/d, got %d/%d/%d", y, m, d)
+            t.errorf("Incorrect y/m/d, got %d/%d/%d", y, m, d)
         }
     }
     {
         let h = time.hour()
         if h != 14 {
-            t.common.errorf("Incorrect hour, got %d", h)
+            t.errorf("Incorrect hour, got %d", h)
         }
     }
     {
         let m = time.minute()
         if m != 38 {
-            t.common.errorf("Incorrect minute, got %d", m)
+            t.errorf("Incorrect minute, got %d", m)
         }
     }
 }
 
+//go:linkname test_std0x_parse_error time.TestStd0xParseError
 // Issue 29918, 29916
 export function test_std0x_parse_error(mutable t: &testing::T) {
     let tests: [struct { format: string, value: string, value_elem_prefix: string }] = [struct { format: string, value: string, value_elem_prefix: string } { format: "01 MST", value: "0 MST", value_elem_prefix: "0" }, struct { format: string, value: string, value_elem_prefix: string } { format: "01 MST", value: "1 MST", value_elem_prefix: "1" }, struct { format: string, value: string, value_elem_prefix: string } { format: RFC850, value: "Thursday, 04-Feb-1 21:00:57 PST", value_elem_prefix: "1" }]
     for tt in tests {
         let (_, err) = parse(tt.format, tt.value)
         if err == nil {
-            t.common.errorf("Parse(%q, %q) did not fail as expected", tt.format, tt.value)
+            t.errorf("Parse(%q, %q) did not fail as expected", tt.format, tt.value)
         } else {
             {
                 let (mutable perr, ok) = try_as<&ParseError>(err)
                 if not ok {
-                    t.common.errorf("Parse(%q, %q) returned error type %T, expected ParseError", tt.format, tt.value, perr)
+                    t.errorf("Parse(%q, %q) returned error type %T, expected ParseError", tt.format, tt.value, perr)
                 } else if not strings::contains(perr.error(), "cannot parse") or not strings::has_prefix(perr.value_elem, tt.value_elem_prefix) {
-                    t.common.errorf("Parse(%q, %q) returned wrong parsing error message: %v", tt.format, tt.value, perr)
+                    t.errorf("Parse(%q, %q) returned wrong parsing error message: %v", tt.format, tt.value, perr)
                 }
             }
         }
     }
 }
 
+//go:linkname month_out_of_range_tests time.monthOutOfRangeTests
 let month_out_of_range_tests: [struct { value: string, ok: boolean }] = [struct { value: string, ok: boolean } { value: "00-01", ok: false }, struct { value: string, ok: boolean } { value: "13-01", ok: false }, struct { value: string, ok: boolean } { value: "01-01", ok: true }]
 
+//go:linkname test_parse_month_out_of_range time.TestParseMonthOutOfRange
 export function test_parse_month_out_of_range(mutable t: &testing::T) {
     for test in month_out_of_range_tests {
         let (_, err) = parse("01-02", test.value)
         when {
             not test.ok and err != nil => {
                 if not strings::contains(err.error(), "month out of range") {
-                    t.common.errorf("%q: expected 'month' error, got %v", test.value, err)
+                    t.errorf("%q: expected 'month' error, got %v", test.value, err)
                 }
             }
             test.ok and err != nil => {
-                t.common.errorf("%q: unexpected error: %v", test.value, err)
+                t.errorf("%q: unexpected error: %v", test.value, err)
             }
             not test.ok and err == nil => {
-                t.common.errorf("%q: expected 'month' error, got none", test.value)
+                t.errorf("%q: expected 'month' error, got none", test.value)
             }
         }
     }
 }
 
+//go:linkname test_parse_yday time.TestParseYday
 // Issue 37387.
 export function test_parse_yday(mutable t: &testing::T) {
     t.parallel()
@@ -1302,15 +1342,16 @@ export function test_parse_yday(mutable t: &testing::T) {
             let d = fmt::sprintf("2020-%03d", i)
             let (tm, err) = parse("2006-002", d)
             if err != nil {
-                t.common.errorf("unexpected error for %s: %v", d, err)
+                t.errorf("unexpected error for %s: %v", d, err)
             } else if tm.year() != 2020 or tm.year_day() != i {
-                t.common.errorf("got year %d yearday %d, want %d %d", tm.year(), tm.year_day(), 2020, i)
+                t.errorf("got year %d yearday %d, want %d %d", tm.year(), tm.year_day(), 2020, i)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_quote time.TestQuote
 // Issue 45391.
 export function test_quote(mutable t: &testing::T) {
     let tests: [struct { s: string, want: string }] = [
@@ -1326,12 +1367,13 @@ export function test_quote(mutable t: &testing::T) {
         {
             let q = quote(tt.s)
             if q != tt.want {
-                t.common.errorf("Quote(%q) = got %q, want %q", tt.s, q, tt.want)
+                t.errorf("Quote(%q) = got %q, want %q", tt.s, q, tt.want)
             }
         }
     }
 }
 
+//go:linkname test_format_fractional_second_separators time.TestFormatFractionalSecondSeparators
 // Issue 48037
 export function test_format_fractional_second_separators(mutable t: &testing::T) {
     let tests: [struct { s: string, want: string }] = [struct { s: string, want: string } { s: "15:04:05.000", want: "21:00:57.012" }, struct { s: string, want: string } { s: "15:04:05.999", want: "21:00:57.012" }, struct { s: string, want: string } { s: "15:04:05,000", want: "21:00:57,012" }, struct { s: string, want: string } { s: "15:04:05,999", want: "21:00:57,012" }]
@@ -1340,12 +1382,13 @@ export function test_format_fractional_second_separators(mutable t: &testing::T)
         {
             let q = time.format(tt.s)
             if q != tt.want {
-                t.common.errorf("Format(%q) = got %q, want %q", tt.s, q, tt.want)
+                t.errorf("Format(%q) = got %q, want %q", tt.s, q, tt.want)
             }
         }
     }
 }
 
+//go:linkname long_fractional_digits_tests time.longFractionalDigitsTests
 let long_fractional_digits_tests: [struct { value: string, want: integer }] = [
     struct { value: string, want: integer } { value: "2021-09-29T16:04:33.000000000Z", want: 0 },
     struct { value: string, want: integer } { value: "2021-09-29T16:04:33.000000001Z", want: 1 },
@@ -1365,29 +1408,32 @@ let long_fractional_digits_tests: [struct { value: string, want: integer }] = [
     struct { value: string, want: integer } { value: "2021-09-29T16:04:33.9999999999999999Z", want: 999_999_999 }
 ]
 
+//go:linkname test_parse_fractional_seconds_longer_than_nine_digits time.TestParseFractionalSecondsLongerThanNineDigits
 // Issue 48685 and 54567.
 export function test_parse_fractional_seconds_longer_than_nine_digits(mutable t: &testing::T) {
     for tt in long_fractional_digits_tests {
         for format in [RFC3339, RFC3339_NANO] {
             let (tm, err) = parse(format, tt.value)
             if err != nil {
-                t.common.errorf("Parse(%q, %q) error: %v", format, tt.value, err)
+                t.errorf("Parse(%q, %q) error: %v", format, tt.value, err)
                 continue
             }
             {
                 let got = tm.nanosecond()
                 if got != tt.want {
-                    t.common.errorf("Parse(%q, %q) = got %d, want %d", format, tt.value, got, tt.want)
+                    t.errorf("Parse(%q, %q) = got %d, want %d", format, tt.value, got, tt.want)
                 }
             }
         }
     }
 }
 
+//go:linkname fuzz_format_rfc3339 time.FuzzFormatRFC3339
 export function fuzz_format_rfc3339(mutable f: &testing::F) {
     for ts in [
-        [math::MIN_INT64, math::MIN_INT64], [-62167219200, 0], [1661201140, 676836973],
-        [253402300799, 999999999], [math::MAX_INT64, math::MAX_INT64]
+        ([int64; 2]) { math::MIN_INT64, math::MIN_INT64 }, ([int64; 2]) { -62167219200, 0 },
+        ([int64; 2]) { 1661201140, 676836973 }, ([int64; 2]) { 253402300799, 999999999 },
+        ([int64; 2]) { math::MAX_INT64, math::MAX_INT64 }
     ] {
         f.add(ts[0], ts[1], true, false, 0)
         f.add(ts[0], ts[1], false, true, 0)
@@ -1413,16 +1459,17 @@ export function fuzz_format_rfc3339(mutable f: &testing::F) {
         let got = append_format_rfc3339(ts, nil, false)
         let want = append_format_any(ts, nil, RFC3339)
         if not bytes::equal(got, want) {
-            t.common.errorf("Format(%s, RFC3339) mismatch:\n\tgot:  %s\n\twant: %s", ts, got, want)
+            t.errorf("Format(%s, RFC3339) mismatch:\n\tgot:  %s\n\twant: %s", ts, got, want)
         }
         let got_nanos = append_format_rfc3339(ts, nil, true)
         let want_nanos = append_format_any(ts, nil, RFC3339_NANO)
         if not bytes::equal(got_nanos, want_nanos) {
-            t.common.errorf("Format(%s, RFC3339Nano) mismatch:\n\tgot:  %s\n\twant: %s", ts, got_nanos, want_nanos)
+            t.errorf("Format(%s, RFC3339Nano) mismatch:\n\tgot:  %s\n\twant: %s", ts, got_nanos, want_nanos)
         }
     })
 }
 
+//go:linkname fuzz_parse_rfc3339 time.FuzzParseRFC3339
 export function fuzz_parse_rfc3339(mutable f: &testing::F) {
     for tt in format_tests {
         f.add(tt.result)
@@ -1447,10 +1494,10 @@ export function fuzz_parse_rfc3339(mutable f: &testing::F) {
             let (t2, err2) = parse_any(RFC3339_NANO, s, utc, tz)
             when {
                 (err1 == nil) != (err2 == nil) => {
-                    t.common.fatalf("ParseAny(%q) error mismatch:\n\tgot:  %v\n\twant: %v", s, err1, err2)
+                    t.fatalf("ParseAny(%q) error mismatch:\n\tgot:  %v\n\twant: %v", s, err1, err2)
                 }
                 not equal_time(t1, t2) => {
-                    t.common.fatalf("ParseAny(%q) value mismatch:\n\tgot:  %v\n\twant: %v", s, t1, t2)
+                    t.fatalf("ParseAny(%q) value mismatch:\n\tgot:  %v\n\twant: %v", s, t1, t2)
                 }
             }
             if err1 == nil {
@@ -1459,13 +1506,13 @@ export function fuzz_parse_rfc3339(mutable f: &testing::F) {
                 }
                 when {
                     s.length() > 12 and s[12] == ':' => {
-                        t.common.skipf("ParseAny(%q) incorrectly allows single-digit hour fields", s)
+                        t.skipf("ParseAny(%q) incorrectly allows single-digit hour fields", s)
                     }
                     s.length() > 19 and s[19] == ',' => {
-                        t.common.skipf("ParseAny(%q) incorrectly allows comma as sub-second separator", s)
+                        t.skipf("ParseAny(%q) incorrectly allows comma as sub-second separator", s)
                     }
                     not strings::has_suffix(s, "Z") and s.length() > 4 and (num2(s[s.length() - 5..]) >= 24 or num2(s[s.length() - 2..]) >= 60) => {
-                        t.common.skipf("ParseAny(%q) incorrectly allows out-of-range zone offset", s)
+                        t.skipf("ParseAny(%q) incorrectly allows out-of-range zone offset", s)
                     }
                 }
             }
@@ -1473,10 +1520,10 @@ export function fuzz_parse_rfc3339(mutable f: &testing::F) {
                 let (got, ok) = parse_rfc3339(s, tz)
                 when {
                     ok != (err1 == nil) => {
-                        t.common.fatalf("ParseRFC3339(%q) error mismatch:\n\tgot:  %v\n\twant: %v", s, ok, err1 == nil)
+                        t.fatalf("ParseRFC3339(%q) error mismatch:\n\tgot:  %v\n\twant: %v", s, ok, err1 == nil)
                     }
                     not equal_time(got, t1) => {
-                        t.common.fatalf("ParseRFC3339(%q) value mismatch:\n\tgot:  %v\n\twant: %v", s, got, t2)
+                        t.fatalf("ParseRFC3339(%q) value mismatch:\n\tgot:  %v\n\twant: %v", s, got, t2)
                     }
                 }
             }

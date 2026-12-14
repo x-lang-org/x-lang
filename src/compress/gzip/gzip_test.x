@@ -18,31 +18,31 @@ export function test_empty(mutable t: &testing::T) {
     {
         let err = new_writer(buf).close()
         if err != nil {
-            t.common.fatalf("Writer.Close: %v", err)
+            t.fatalf("Writer.Close: %v", err)
         }
     }
     let (mutable r, mutable err) = new_reader(buf)
     if err != nil {
-        t.common.fatalf("NewReader: %v", err)
+        t.fatalf("NewReader: %v", err)
     }
     {
         let want = Header { os: 255 }
         if not reflect::deep_equal(r.header, want) {
-            t.common.errorf("Header mismatch:\ngot  %#v\nwant %#v", r.header, want)
+            t.errorf("Header mismatch:\ngot  %#v\nwant %#v", r.header, want)
         }
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(r)
     if err != nil {
-        t.common.fatalf("ReadAll: %v", err)
+        t.fatalf("ReadAll: %v", err)
     }
     if b.length() != 0 {
-        t.common.fatalf("got %d bytes, want 0", b.length())
+        t.fatalf("got %d bytes, want 0", b.length())
     }
     {
         let err = r.close()
         if err != nil {
-            t.common.fatalf("Reader.Close: %v", err)
+            t.fatalf("Reader.Close: %v", err)
         }
     }
 }
@@ -59,43 +59,43 @@ export function test_round_trip(mutable t: &testing::T) {
     {
         let (_, err) = w.write("payload" as [byte])
         if err != nil {
-            t.common.fatalf("Write: %v", err)
+            t.fatalf("Write: %v", err)
         }
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatalf("Writer.Close: %v", err)
+            t.fatalf("Writer.Close: %v", err)
         }
     }
     let (mutable r, mutable err) = new_reader(buf)
     if err != nil {
-        t.common.fatalf("NewReader: %v", err)
+        t.fatalf("NewReader: %v", err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(r)
     if err != nil {
-        t.common.fatalf("ReadAll: %v", err)
+        t.fatalf("ReadAll: %v", err)
     }
     if b as string != "payload" {
-        t.common.fatalf("payload is %q, want %q", b as string, "payload")
+        t.fatalf("payload is %q, want %q", b as string, "payload")
     }
     if r.header.comment != "comment" {
-        t.common.fatalf("comment is %q, want %q", r.header.comment, "comment")
+        t.fatalf("comment is %q, want %q", r.header.comment, "comment")
     }
     if r.header.extra as string != "extra" {
-        t.common.fatalf("extra is %q, want %q", r.header.extra, "extra")
+        t.fatalf("extra is %q, want %q", r.header.extra, "extra")
     }
     if r.header.mod_time.unix() != 1e8 {
-        t.common.fatalf("mtime is %d, want %d", r.header.mod_time.unix(), 1e8 as uint32)
+        t.fatalf("mtime is %d, want %d", r.header.mod_time.unix(), 1e8 as uint32)
     }
     if r.header.name != "name" {
-        t.common.fatalf("name is %q, want %q", r.header.name, "name")
+        t.fatalf("name is %q, want %q", r.header.name, "name")
     }
     {
         let err = r.close()
         if err != nil {
-            t.common.fatalf("Reader.Close: %v", err)
+            t.fatalf("Reader.Close: %v", err)
         }
     }
 }
@@ -107,22 +107,22 @@ export function test_latin1(mutable t: &testing::T) {
     let mutable z = Reader { r: bufio::new_reader(bytes::new_reader(latin1)) }
     let (mutable s, mutable err) = z.read_string()
     if err != nil {
-        t.common.fatalf("readString: %v", err)
+        t.fatalf("readString: %v", err)
     }
     if s != utf8 {
-        t.common.fatalf("read latin-1: got %q, want %q", s, utf8)
+        t.fatalf("read latin-1: got %q, want %q", s, utf8)
     }
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(latin1.length()))
     let mutable c = Writer { w: buf }
     {
         err = c.write_string(utf8)
         if err != nil {
-            t.common.fatalf("writeString: %v", err)
+            t.fatalf("writeString: %v", err)
         }
     }
     s = buf.string()
     if s != latin1 as string {
-        t.common.fatalf("write utf-8: got %q, want %q", s, latin1 as string)
+        t.fatalf("write utf-8: got %q, want %q", s, latin1 as string)
     }
 }
 
@@ -147,7 +147,7 @@ export function test_latin1_round_trip(mutable t: &testing::T) {
         w.header.name = tc.name
         let mutable err = w.close()
         if (err == nil) != tc.ok {
-            t.common.errorf("Writer.Close: name = %q, err = %v", tc.name, err)
+            t.errorf("Writer.Close: name = %q, err = %v", tc.name, err)
             continue
         }
         if not tc.ok {
@@ -156,22 +156,22 @@ export function test_latin1_round_trip(mutable t: &testing::T) {
         let mutable r: &Reader = nil
         (r, err) = new_reader(buf)
         if err != nil {
-            t.common.errorf("NewReader: %v", err)
+            t.errorf("NewReader: %v", err)
             continue
         }
         (_, err) = io::read_all(r)
         if err != nil {
-            t.common.errorf("ReadAll: %v", err)
+            t.errorf("ReadAll: %v", err)
             continue
         }
         if r.header.name != tc.name {
-            t.common.errorf("name is %q, want %q", r.header.name, tc.name)
+            t.errorf("name is %q, want %q", r.header.name, tc.name)
             continue
         }
         {
             let err = r.close()
             if err != nil {
-                t.common.errorf("Reader.Close: %v", err)
+                t.errorf("Reader.Close: %v", err)
                 continue
             }
         }
@@ -187,37 +187,37 @@ export function test_writer_flush(mutable t: &testing::T) {
     w.header.name = "name"
     let n0 = buf.len()
     if n0 != 0 {
-        t.common.fatalf("buffer size = %d before writes; want 0", n0)
+        t.fatalf("buffer size = %d before writes; want 0", n0)
     }
     {
         let err = w.flush()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let n1 = buf.len()
     if n1 == 0 {
-        t.common.fatal("no data after first flush")
+        t.fatal("no data after first flush")
     }
     w.write("x" as [byte])
     let n2 = buf.len()
     if n1 != n2 {
-        t.common.fatalf("after writing a single byte, size changed from %d to %d; want no change", n1, n2)
+        t.fatalf("after writing a single byte, size changed from %d to %d; want no change", n1, n2)
     }
     {
         let err = w.flush()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let n3 = buf.len()
     if n2 == n3 {
-        t.common.fatal("Flush didn't flush any data")
+        t.fatal("Flush didn't flush any data")
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -233,12 +233,12 @@ export function test_concat(mutable t: &testing::T) {
     w.close()
     let (r, mutable err) = new_reader(&buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable data: [byte] = nil
     (data, err) = io::read_all(r)
     if data as string != "hello world\n" or err != nil {
-        t.common.fatalf("ReadAll = %q, %v, want %q, nil", data, err, "hello world")
+        t.fatalf("ReadAll = %q, %v, want %q, nil", data, err, "hello world")
     }
 }
 
@@ -253,7 +253,7 @@ export function test_writer_reset(mutable t: &testing::T) {
     z.write(msg)
     z.close()
     if buf.string() != buf2.string() {
-        t.common.errorf("buf2 %q != original buf of %q", buf2.string(), buf.string())
+        t.errorf("buf2 %q != original buf of %q", buf2.string(), buf.string())
     }
 }
 
@@ -283,7 +283,7 @@ export function test_limited_write(mutable t: &testing::T) {
             {
                 let (n, _) = z.write(msg)
                 if n > msg.length() {
-                    t.common.errorf("Write() = %d, want %d or less", n, msg.length())
+                    t.errorf("Write() = %d, want %d or less", n, msg.length())
                 }
             }
             z.reset(&LimitedWriter { n: lim })
@@ -291,7 +291,7 @@ export function test_limited_write(mutable t: &testing::T) {
             {
                 let (n, _) = z.write(msg)
                 if n > msg.length() {
-                    t.common.errorf("Write() = %d, want %d or less", n, msg.length())
+                    t.errorf("Write() = %d, want %d or less", n, msg.length())
                 }
             }
             lim += 1

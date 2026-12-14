@@ -56,15 +56,17 @@ struct PoolLocalInternal {
 
 struct PoolLocal {
     pool_local_internal: PoolLocalInternal,
-    pad: [byte; 96],
+    pad: [byte; 128 - unsafe::sizeof(PoolLocalInternal {}) % 128],
 }
 
 // from runtime
 //go:linkname runtime_randn runtime.randn
 extern function runtime_randn(n: uint32) -> uint32
 
-let mutable pool_race_hash: [uint64; 128] = ([uint64; 128])::zero()
+//go:linkname pool_race_hash sync.poolRaceHash
+let mutable pool_race_hash: [uint64; 128]
 
+//go:linkname pool_race_addr sync.poolRaceAddr
 // pool_race_addr returns an address to use as the synchronization point
 // for race detector logic. We don't use the actual pointer stored in x
 // directly, for fear of conflicting with other synchronization on that address.
@@ -222,7 +224,7 @@ function (mutable p: &Pool).pin_slow() -> (&PoolLocal, integer) {
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname poolCleanup
+//go:linkname pool_cleanup sync.poolCleanup
 function pool_cleanup() {
     for p in old_pools {
         p.victim = nil
@@ -237,29 +239,36 @@ function pool_cleanup() {
     (old_pools, all_pools) = (all_pools, nil)
 }
 
-let mutable all_pools_mu = Mutex {}
+//go:linkname all_pools_mu sync.allPoolsMu
+let mutable all_pools_mu: Mutex
 
+//go:linkname all_pools sync.allPools
 // all_pools is the set of pools that have non-empty primary
 // caches. Protected by either 1) allPoolsMu and pinning or 2)
 // STW.
-let mutable all_pools: [&Pool] = nil
+let mutable all_pools: [&Pool]
 
+//go:linkname old_pools sync.oldPools
 // old_pools is the set of pools that may have non-empty victim
 // caches. Protected by STW.
-let mutable old_pools: [&Pool] = nil
+let mutable old_pools: [&Pool]
 
 function init() {
     runtime_register_pool_cleanup(pool_cleanup)
 }
 
+//go:linkname index_local sync.indexLocal
 function index_local(l: unsafe::Pointer, i: integer) -> &PoolLocal {
     let lp = ((l as uintptr) + (i as uintptr) * unsafe::sizeof(PoolLocal {})) as unsafe::Pointer
     return lp as &PoolLocal
 }
 
+//go:linkname runtime_register_pool_cleanup sync.runtime_registerPoolCleanup
 // Implemented in runtime.
 extern function runtime_register_pool_cleanup(cleanup: () -> unit)
 
+//go:linkname runtime_proc_pin sync.runtime_procPin
 extern function runtime_proc_pin() -> integer
 
+//go:linkname runtime_proc_unpin sync.runtime_procUnpin
 extern function runtime_proc_unpin()

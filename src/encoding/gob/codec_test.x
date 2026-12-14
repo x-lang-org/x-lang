@@ -16,7 +16,7 @@ import testing
 import time
 import unsafe
 
-let do_fuzz_tests = flag::bool("gob.fuzz", false, "run the fuzz tests, which are large and very slow")
+let do_fuzz_tests = flag::bool_val("gob.fuzz", false, "run the fuzz tests, which are large and very slow")
 
 // Guarantee encoding format by comparing some encodings to hand-written values
 export struct EncodeT {
@@ -45,7 +45,7 @@ function test_error(mutable t: &testing::T) {
     {
         let e = recover()
         if e != nil {
-            t.common.error((assert_as<GobError>(e)).err)
+            t.error((assert_as<GobError>(e)).err)
         }
     }
 }
@@ -63,7 +63,7 @@ export function test_uint_codec(mutable t: &testing::T) {
         b.reset()
         enc_state.encode_uint(tt.x)
         if not bytes::equal(tt.b, b.bytes()) {
-            t.common.errorf("encodeUint: %#x encode: expected % x got % x", tt.x, tt.b, b.bytes())
+            t.errorf("encodeUint: %#x encode: expected % x got % x", tt.x, tt.b, b.bytes())
         }
     }
     {
@@ -74,7 +74,7 @@ export function test_uint_codec(mutable t: &testing::T) {
             let mutable dec_state = new_decode_state(new_dec_buffer(b.bytes()))
             let v = dec_state.decode_uint()
             if u != v {
-                t.common.errorf("Encode/Decode: sent %#x received %#x", u, v)
+                t.errorf("Encode/Decode: sent %#x received %#x", u, v)
             }
             if u & (1 << 63) != 0 {
                 break
@@ -92,7 +92,7 @@ function verify_int(i: int64, mutable t: &testing::T) {
     let mutable dec_state = new_decode_state(new_dec_buffer(b.bytes()))
     let j = dec_state.decode_int()
     if i != j {
-        t.common.errorf("Encode/Decode: sent %#x received %#x", i as uint64, j as uint64)
+        t.errorf("Encode/Decode: sent %#x received %#x", i as uint64, j as uint64)
     }
 }
 
@@ -153,7 +153,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(bool_result, b.bytes()) {
-            t.common.errorf("bool enc instructions: expected % x got % x", bool_result, b.bytes())
+            t.errorf("bool enc instructions: expected % x got % x", bool_result, b.bytes())
         }
     }
     {
@@ -163,7 +163,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(signed_result, b.bytes()) {
-            t.common.errorf("int enc instructions: expected % x got % x", signed_result, b.bytes())
+            t.errorf("int enc instructions: expected % x got % x", signed_result, b.bytes())
         }
     }
     {
@@ -173,7 +173,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(unsigned_result, b.bytes()) {
-            t.common.errorf("uint enc instructions: expected % x got % x", unsigned_result, b.bytes())
+            t.errorf("uint enc instructions: expected % x got % x", unsigned_result, b.bytes())
         }
     }
     {
@@ -183,7 +183,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(signed_result, b.bytes()) {
-            t.common.errorf("int8 enc instructions: expected % x got % x", signed_result, b.bytes())
+            t.errorf("int8 enc instructions: expected % x got % x", signed_result, b.bytes())
         }
     }
     {
@@ -193,7 +193,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(unsigned_result, b.bytes()) {
-            t.common.errorf("uint8 enc instructions: expected % x got % x", unsigned_result, b.bytes())
+            t.errorf("uint8 enc instructions: expected % x got % x", unsigned_result, b.bytes())
         }
     }
     {
@@ -203,7 +203,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(signed_result, b.bytes()) {
-            t.common.errorf("int16 enc instructions: expected % x got % x", signed_result, b.bytes())
+            t.errorf("int16 enc instructions: expected % x got % x", signed_result, b.bytes())
         }
     }
     {
@@ -213,7 +213,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(unsigned_result, b.bytes()) {
-            t.common.errorf("uint16 enc instructions: expected % x got % x", unsigned_result, b.bytes())
+            t.errorf("uint16 enc instructions: expected % x got % x", unsigned_result, b.bytes())
         }
     }
     {
@@ -223,7 +223,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(signed_result, b.bytes()) {
-            t.common.errorf("int32 enc instructions: expected % x got % x", signed_result, b.bytes())
+            t.errorf("int32 enc instructions: expected % x got % x", signed_result, b.bytes())
         }
     }
     {
@@ -233,7 +233,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(unsigned_result, b.bytes()) {
-            t.common.errorf("uint32 enc instructions: expected % x got % x", unsigned_result, b.bytes())
+            t.errorf("uint32 enc instructions: expected % x got % x", unsigned_result, b.bytes())
         }
     }
     {
@@ -243,7 +243,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(signed_result, b.bytes()) {
-            t.common.errorf("int64 enc instructions: expected % x got % x", signed_result, b.bytes())
+            t.errorf("int64 enc instructions: expected % x got % x", signed_result, b.bytes())
         }
     }
     {
@@ -253,7 +253,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(unsigned_result, b.bytes()) {
-            t.common.errorf("uint64 enc instructions: expected % x got % x", unsigned_result, b.bytes())
+            t.errorf("uint64 enc instructions: expected % x got % x", unsigned_result, b.bytes())
         }
     }
     {
@@ -263,7 +263,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(float_result, b.bytes()) {
-            t.common.errorf("float32 enc instructions: expected % x got % x", float_result, b.bytes())
+            t.errorf("float32 enc instructions: expected % x got % x", float_result, b.bytes())
         }
     }
     {
@@ -273,7 +273,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(float_result, b.bytes()) {
-            t.common.errorf("float64 enc instructions: expected % x got % x", float_result, b.bytes())
+            t.errorf("float64 enc instructions: expected % x got % x", float_result, b.bytes())
         }
     }
     {
@@ -283,7 +283,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(bytes_result, b.bytes()) {
-            t.common.errorf("bytes enc instructions: expected % x got % x", bytes_result, b.bytes())
+            t.errorf("bytes enc instructions: expected % x got % x", bytes_result, b.bytes())
         }
     }
     {
@@ -293,7 +293,7 @@ export function test_scalar_enc_instructions(mutable t: &testing::T) {
         let state = new_encoder_state(b)
         instr.op(instr, state, reflect::value_of(data))
         if not bytes::equal(bytes_result, b.bytes()) {
-            t.common.errorf("string enc instructions: expected % x got % x", bytes_result, b.bytes())
+            t.errorf("string enc instructions: expected % x got % x", bytes_result, b.bytes())
         }
     }
 }
@@ -302,7 +302,7 @@ function exec_dec(instr: &DecInstr, mutable state: &DecoderState, mutable t: &te
     defer test_error(t)
     let v = state.decode_uint() as integer
     if v + state.fieldnum != 6 {
-        t.common.fatalf("decoding field number %d, got %d", 6, v + state.fieldnum)
+        t.fatalf("decoding field number %d, got %d", 6, v + state.fieldnum)
     }
     instr.op(instr, state, value.elem())
     state.fieldnum = 6
@@ -325,7 +325,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(bool_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != true {
-            t.common.errorf("bool a = %v not true", data)
+            t.errorf("bool a = %v not true", data)
         }
     }
     {
@@ -334,7 +334,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(signed_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("int a = %v not 17", data)
+            t.errorf("int a = %v not 17", data)
         }
     }
     {
@@ -343,7 +343,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(unsigned_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("uint a = %v not 17", data)
+            t.errorf("uint a = %v not 17", data)
         }
     }
     {
@@ -352,7 +352,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(signed_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("int8 a = %v not 17", data)
+            t.errorf("int8 a = %v not 17", data)
         }
     }
     {
@@ -361,7 +361,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(unsigned_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("uint8 a = %v not 17", data)
+            t.errorf("uint8 a = %v not 17", data)
         }
     }
     {
@@ -370,7 +370,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(signed_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("int16 a = %v not 17", data)
+            t.errorf("int16 a = %v not 17", data)
         }
     }
     {
@@ -379,7 +379,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(unsigned_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("uint16 a = %v not 17", data)
+            t.errorf("uint16 a = %v not 17", data)
         }
     }
     {
@@ -388,7 +388,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(signed_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("int32 a = %v not 17", data)
+            t.errorf("int32 a = %v not 17", data)
         }
     }
     {
@@ -397,7 +397,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(unsigned_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("uint32 a = %v not 17", data)
+            t.errorf("uint32 a = %v not 17", data)
         }
     }
     {
@@ -406,7 +406,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(unsigned_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("uintptr a = %v not 17", data)
+            t.errorf("uintptr a = %v not 17", data)
         }
     }
     {
@@ -415,7 +415,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(signed_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("int64 a = %v not 17", data)
+            t.errorf("int64 a = %v not 17", data)
         }
     }
     {
@@ -424,7 +424,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(unsigned_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("uint64 a = %v not 17", data)
+            t.errorf("uint64 a = %v not 17", data)
         }
     }
     {
@@ -433,7 +433,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(float_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("float32 a = %v not 17", data)
+            t.errorf("float32 a = %v not 17", data)
         }
     }
     {
@@ -442,7 +442,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(float_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 {
-            t.common.errorf("float64 a = %v not 17", data)
+            t.errorf("float64 a = %v not 17", data)
         }
     }
     {
@@ -451,7 +451,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(complex_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 + 19i {
-            t.common.errorf("complex a = %v not 17+19i", data)
+            t.errorf("complex a = %v not 17+19i", data)
         }
     }
     {
@@ -460,7 +460,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(complex_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != 17 + 19i {
-            t.common.errorf("complex a = %v not 17+19i", data)
+            t.errorf("complex a = %v not 17+19i", data)
         }
     }
     {
@@ -469,7 +469,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(bytes_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data as string != "hello" {
-            t.common.errorf("bytes a = %q not \"hello\"", data as string)
+            t.errorf("bytes a = %q not \"hello\"", data as string)
         }
     }
     {
@@ -478,7 +478,7 @@ export function test_scalar_dec_instructions(mutable t: &testing::T) {
         let state = new_decode_state_from_data(bytes_result)
         exec_dec(instr, state, t, reflect::value_of(&data))
         if data != "hello" {
-            t.common.errorf("bytes a = %q not \"hello\"", data)
+            t.errorf("bytes a = %q not \"hello\"", data)
         }
     }
 }
@@ -542,8 +542,8 @@ export function test_end_to_end(mutable t: &testing::T) {
         mcomp: { comp1: comp2, comp2: comp1 },
         marr: { arr1: float_arr1, arr2: float_arr2 },
         empty_map: ({string: integer})::new(),
-        n: &[1.5, 2.5, 3.5],
-        strs: &[s1, s2],
+        n: &([float; 3]) { 1.5, 2.5, 3.5 },
+        strs: &([string; 2]) { s1, s2 },
         int64s: &[77, 89, 123412342134],
         ri: 17 - 23i,
         s: "Now is the time",
@@ -553,21 +553,21 @@ export function test_end_to_end(mutable t: &testing::T) {
     let b = &bytes::Buffer {}
     let mutable err = new_encoder(b).encode(t1)
     if err != nil {
-        t.common.error("encode:", err)
+        t.error("encode:", err)
     }
     let mutable t1_1 = T1 {}
     err = new_decoder(b).decode(&t1_1)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if not reflect::deep_equal(t1, &t1_1) {
-        t.common.errorf("encode expected %v got %v", *t1, t1_1)
+        t.errorf("encode expected %v got %v", *t1, t1_1)
     }
     if t1.empty_map == nil {
-        t.common.errorf("nil map sent")
+        t.errorf("nil map sent")
     }
     if t1_1.empty_map == nil {
-        t.common.errorf("nil map received")
+        t.errorf("nil map received")
     }
 }
 
@@ -596,14 +596,14 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o1)
     if err == nil or err.error() != "value for \"Maxi\" out of range" {
-        t.common.error("wrong overflow error for int8:", err)
+        t.error("wrong overflow error for int8:", err)
     }
     it = InputT { mini: math::MIN_INT8 - 1 }
     b.reset()
     enc.encode(it)
     err = dec.decode(&o1)
     if err == nil or err.error() != "value for \"Mini\" out of range" {
-        t.common.error("wrong underflow error for int8:", err)
+        t.error("wrong underflow error for int8:", err)
     }
     b.reset()
     it = InputT { maxi: math::MAX_INT16 + 1 }
@@ -615,14 +615,14 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o2)
     if err == nil or err.error() != "value for \"Maxi\" out of range" {
-        t.common.error("wrong overflow error for int16:", err)
+        t.error("wrong overflow error for int16:", err)
     }
     it = InputT { mini: math::MIN_INT16 - 1 }
     b.reset()
     enc.encode(it)
     err = dec.decode(&o2)
     if err == nil or err.error() != "value for \"Mini\" out of range" {
-        t.common.error("wrong underflow error for int16:", err)
+        t.error("wrong underflow error for int16:", err)
     }
     b.reset()
     it = InputT { maxi: math::MAX_INT32 + 1 }
@@ -634,14 +634,14 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o3)
     if err == nil or err.error() != "value for \"Maxi\" out of range" {
-        t.common.error("wrong overflow error for int32:", err)
+        t.error("wrong overflow error for int32:", err)
     }
     it = InputT { mini: math::MIN_INT32 - 1 }
     b.reset()
     enc.encode(it)
     err = dec.decode(&o3)
     if err == nil or err.error() != "value for \"Mini\" out of range" {
-        t.common.error("wrong underflow error for int32:", err)
+        t.error("wrong underflow error for int32:", err)
     }
     b.reset()
     it = InputT { maxu: math::MAX_UINT8 + 1 }
@@ -652,7 +652,7 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o4)
     if err == nil or err.error() != "value for \"Maxu\" out of range" {
-        t.common.error("wrong overflow error for uint8:", err)
+        t.error("wrong overflow error for uint8:", err)
     }
     b.reset()
     it = InputT { maxu: math::MAX_UINT16 + 1 }
@@ -663,7 +663,7 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o5)
     if err == nil or err.error() != "value for \"Maxu\" out of range" {
-        t.common.error("wrong overflow error for uint16:", err)
+        t.error("wrong overflow error for uint16:", err)
     }
     b.reset()
     it = InputT { maxu: math::MAX_UINT32 + 1 }
@@ -674,7 +674,7 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o6)
     if err == nil or err.error() != "value for \"Maxu\" out of range" {
-        t.common.error("wrong overflow error for uint32:", err)
+        t.error("wrong overflow error for uint32:", err)
     }
     b.reset()
     it = InputT { maxf: math::MAX_FLOAT32 * 2 }
@@ -686,7 +686,7 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o7)
     if err == nil or err.error() != "value for \"Maxf\" out of range" {
-        t.common.error("wrong overflow error for float32:", err)
+        t.error("wrong overflow error for float32:", err)
     }
     b.reset()
     it = InputT { maxc: complex(math::MAX_FLOAT32 * 2, math::MAX_FLOAT32 * 2) }
@@ -698,7 +698,7 @@ export function test_overflow(mutable t: &testing::T) {
     enc.encode(it)
     err = dec.decode(&o8)
     if err == nil or err.error() != "value for \"Maxc\" out of range" {
-        t.common.error("wrong overflow error for complex64:", err)
+        t.error("wrong overflow error for complex64:", err)
     }
 }
 
@@ -717,16 +717,16 @@ export function test_nesting(mutable t: &testing::T) {
     let mutable dec = new_decoder(b)
     let err = dec.decode(&drt)
     if err != nil {
-        t.common.fatal("decoder error:", err)
+        t.fatal("decoder error:", err)
     }
     if drt.a != rt.a {
-        t.common.errorf("nesting: encode expected %v got %v", *rt, drt)
+        t.errorf("nesting: encode expected %v got %v", *rt, drt)
     }
     if drt.next == nil {
-        t.common.errorf("nesting: recursion failed")
+        t.errorf("nesting: recursion failed")
     }
     if drt.next.a != rt.next.a {
-        t.common.errorf("nesting: encode expected %v got %v", *rt.next, *drt.next)
+        t.errorf("nesting: encode expected %v got %v", *rt.next, *drt.next)
     }
 }
 
@@ -771,7 +771,7 @@ export function test_auto_indirection(mutable t: &testing::T) {
     let mutable t0 = T0 {}
     dec.decode(&t0)
     if t0.a != 17 or t0.b != 177 or t0.c != 1777 or t0.d != 17777 {
-        t.common.errorf("t1->t0: expected {17 177 1777 17777}; got %v", t0)
+        t.errorf("t1->t0: expected {17 177 1777 17777}; got %v", t0)
     }
     let mutable t2 = T2 {}
     t2.d = 17777
@@ -789,7 +789,7 @@ export function test_auto_indirection(mutable t: &testing::T) {
     t0 = T0 {}
     dec.decode(&t0)
     if t0.a != 17 or t0.b != 177 or t0.c != 1777 or t0.d != 17777 {
-        t.common.errorf("t2->t0 expected {17 177 1777 17777}; got %v", t0)
+        t.errorf("t2->t0 expected {17 177 1777 17777}; got %v", t0)
     }
     t0 = T0 { a: 17, b: 177, c: 1777, d: 17777 }
     b.reset()
@@ -797,14 +797,14 @@ export function test_auto_indirection(mutable t: &testing::T) {
     t1 = T1 {}
     dec.decode(&t1)
     if t1.a != 17 or *t1.b != 177 or **t1.c != 1777 or ***t1.d != 17777 {
-        t.common.errorf("t0->t1 expected {17 177 1777 17777}; got {%d %d %d %d}", t1.a, *t1.b, **t1.c, ***t1.d)
+        t.errorf("t0->t1 expected {17 177 1777 17777}; got {%d %d %d %d}", t1.a, *t1.b, **t1.c, ***t1.d)
     }
     b.reset()
     enc.encode(t0)
     t2 = T2 {}
     dec.decode(&t2)
     if ***t2.a != 17 or **t2.b != 177 or *t2.c != 1777 or t2.d != 17777 {
-        t.common.errorf("t0->t2 expected {17 177 1777 17777}; got {%d %d %d %d}", ***t2.a, **t2.b, *t2.c, t2.d)
+        t.errorf("t0->t2 expected {17 177 1777 17777}; got {%d %d %d %d}", ***t2.a, **t2.b, *t2.c, t2.d)
     }
     b.reset()
     enc.encode(t0)
@@ -814,7 +814,7 @@ export function test_auto_indirection(mutable t: &testing::T) {
     t2.d = 0
     dec.decode(&t2)
     if ***t2.a != 17 or **t2.b != 177 or *t2.c != 1777 or t2.d != 17777 {
-        t.common.errorf("t0->t2 expected {17 177 1777 17777}; got {%d %d %d %d}", ***t2.a, **t2.b, *t2.c, t2.d)
+        t.errorf("t0->t2 expected {17 177 1777 17777}; got {%d %d %d %d}", ***t2.a, **t2.b, *t2.c, t2.d)
     }
 }
 
@@ -842,10 +842,10 @@ export function test_reordered_fields(mutable t: &testing::T) {
     let mutable rt1 = RT1 {}
     let err = dec.decode(&rt1)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if rt0.a != rt1.a or rt0.b != rt1.b or rt0.c != rt1.c {
-        t.common.errorf("rt1->rt0: expected %v; got %v", rt0, rt1)
+        t.errorf("rt1->rt0: expected %v; got %v", rt0, rt1)
     }
 }
 
@@ -883,10 +883,10 @@ export function test_ignored_fields(mutable t: &testing::T) {
     let mutable rt1 = RT1 {}
     let err = dec.decode(&rt1)
     if err != nil {
-        t.common.error("error: ", err)
+        t.error("error: ", err)
     }
     if it0.a as integer != rt1.a or it0.b != rt1.b or it0.c != rt1.c {
-        t.common.errorf("rt0->rt1: expected %v; got %v", it0, rt1)
+        t.errorf("rt0->rt1: expected %v; got %v", it0, rt1)
     }
 }
 
@@ -896,9 +896,9 @@ export function test_bad_recursive_type(mutable t: &testing::T) {
     let b = &bytes::Buffer {}
     let err = new_encoder(b).encode(&rec)
     if err == nil {
-        t.common.error("expected error; got none")
+        t.error("expected error; got none")
     } else if not strings::contains(err.error(), "recursive") {
-        t.common.error("expected recursive type error; got", err)
+        t.error("expected recursive type error; got", err)
     }
 }
 
@@ -919,7 +919,7 @@ export function test_indirect_slice_map_array(mutable t: &testing::T) {
     i.a = &(&&[integer; 3])::zero()
     *i.a = &(&[integer; 3])::zero()
     **i.a = &([integer; 3])::zero()
-    ***i.a = [1, 2, 3]
+    ***i.a = ([integer; 3]) { 1, 2, 3 }
     i.s = &(&&[integer])::zero()
     *i.s = &(&[integer])::zero()
     **i.s = &([integer])::zero()
@@ -935,18 +935,18 @@ export function test_indirect_slice_map_array(mutable t: &testing::T) {
     let mutable d = Direct {}
     let mutable err = dec.decode(&d)
     if err != nil {
-        t.common.error("error: ", err)
+        t.error("error: ", err)
     }
     if d.a.length() != 3 or d.a[0] != 1 or d.a[1] != 2 or d.a[2] != 3 {
-        t.common.errorf("indirect to direct: d.A is %v not %v", d.a, ***i.a)
+        t.errorf("indirect to direct: d.A is %v not %v", d.a, ***i.a)
     }
     if d.s.length() != 3 or d.s[0] != 4 or d.s[1] != 5 or d.s[2] != 6 {
-        t.common.errorf("indirect to direct: d.S is %v not %v", d.s, ***i.s)
+        t.errorf("indirect to direct: d.S is %v not %v", d.s, ***i.s)
     }
     if d.m.length() != 3 or d.m["one"] != 1 or d.m["two"] != 2 or d.m["three"] != 3 {
-        t.common.errorf("indirect to direct: d.M is %v not %v", d.m, ***i.m)
+        t.errorf("indirect to direct: d.M is %v not %v", d.m, ***i.m)
     }
-    d.a = [11, 22, 33]
+    d.a = ([integer; 3]) { 11, 22, 33 }
     d.s = [44, 55, 66]
     d.m = { "four": 4, "five": 5, "six": 6 }
     i = &Indirect {}
@@ -955,16 +955,16 @@ export function test_indirect_slice_map_array(mutable t: &testing::T) {
     dec = new_decoder(b)
     err = dec.decode(&i)
     if err != nil {
-        t.common.fatal("error: ", err)
+        t.fatal("error: ", err)
     }
     if (***i.a).length() != 3 or (***i.a)[0] != 11 or (***i.a)[1] != 22 or (***i.a)[2] != 33 {
-        t.common.errorf("direct to indirect: ***i.A is %v not %v", ***i.a, d.a)
+        t.errorf("direct to indirect: ***i.A is %v not %v", ***i.a, d.a)
     }
     if (***i.s).length() != 3 or (***i.s)[0] != 44 or (***i.s)[1] != 55 or (***i.s)[2] != 66 {
-        t.common.errorf("direct to indirect: ***i.S is %v not %v", ***i.s, ***i.s)
+        t.errorf("direct to indirect: ***i.S is %v not %v", ***i.s, ***i.s)
     }
     if (****i.m).length() != 3 or (****i.m)["four"] != 4 or (****i.m)["five"] != 5 or (****i.m)["six"] != 6 {
-        t.common.errorf("direct to indirect: ****i.M is %v not %v", ****i.m, d.m)
+        t.errorf("direct to indirect: ****i.M is %v not %v", ****i.m, d.m)
     }
 }
 
@@ -1028,42 +1028,42 @@ export function test_interface(mutable t: &testing::T) {
     let item1 = &InterfaceItem { i: 1, sq1: i_val, sq2: f_val, sq3: v_val, f: 11.5, sq: [i_val, f_val, nil, v_val] }
     register(0 as Int)
     register(0 as FloatValue)
-    register([])
+    register(nil as Vector)
     let mutable err = new_encoder(b).encode(item1)
     if err != nil {
-        t.common.error("expected no encode error; got", err)
+        t.error("expected no encode error; got", err)
     }
     let mutable item2 = InterfaceItem {}
     err = new_decoder(b).decode(&item2)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if item2.i != item1.i {
-        t.common.error("normal int did not decode correctly")
+        t.error("normal int did not decode correctly")
     }
     if item2.sq1 == nil or item2.sq1.square() != i_val.square() {
-        t.common.error("Int did not decode correctly")
+        t.error("Int did not decode correctly")
     }
     if item2.sq2 == nil or item2.sq2.square() != f_val.square() {
-        t.common.error("Float did not decode correctly")
+        t.error("Float did not decode correctly")
     }
     if item2.sq3 == nil or item2.sq3.square() != v_val.square() {
-        t.common.error("Vector did not decode correctly")
+        t.error("Vector did not decode correctly")
     }
     if item2.f != item1.f {
-        t.common.error("normal float did not decode correctly")
+        t.error("normal float did not decode correctly")
     }
     if item1.sq.length() != item2.sq.length() {
-        t.common.fatalf("[]Squarer length wrong: got %d; expected %d", item2.sq.length(), item1.sq.length())
+        t.fatalf("[]Squarer length wrong: got %d; expected %d", item2.sq.length(), item1.sq.length())
     }
     for (i, v1) in item1.sq {
         let v2 = item2.sq[i]
         if v1 == nil or v2 == nil {
             if v1 != nil or v2 != nil {
-                t.common.errorf("item %d inconsistent nils", i)
+                t.errorf("item %d inconsistent nils", i)
             }
         } else if v1.square() != v2.square() {
-            t.common.errorf("item %d inconsistent values: %v %v", i, v1, v2)
+            t.errorf("item %d inconsistent values: %v %v", i, v1, v2)
         }
     }
 }
@@ -1112,26 +1112,26 @@ export function test_interface_basic(mutable t: &testing::T) {
     }
     let mutable err = new_encoder(b).encode(item1)
     if err != nil {
-        t.common.error("expected no encode error; got", err)
+        t.error("expected no encode error; got", err)
     }
     let mutable item2 = &BasicInterfaceItem {}
     err = new_decoder(b).decode(&item2)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if not reflect::deep_equal(item1, item2) {
-        t.common.errorf("encode expected %v got %v", item1, item2)
+        t.errorf("encode expected %v got %v", item1, item2)
     }
     {
         let (v, ok) = try_as<boolean>(item2.bool)
         if not ok or not v {
-            t.common.error("boolean should be true")
+            t.error("boolean should be true")
         }
     }
     {
         let (v, ok) = try_as<string>(item2.string)
         if not ok or v != assert_as<string>(item1.string) {
-            t.common.errorf("string should be %v is %v", item1.string, v)
+            t.errorf("string should be %v is %v", item1.string, v)
         }
     }
 }
@@ -1153,23 +1153,23 @@ export function test_interface_pointer(mutable t: &testing::T) {
     register(str2)
     let mutable err = new_encoder(b).encode(item1)
     if err != nil {
-        t.common.error("expected no encode error; got", err)
+        t.error("expected no encode error; got", err)
     }
     let mutable item2 = &PtrInterfaceItem {}
     err = new_decoder(b).decode(&item2)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     {
         let (v, ok) = try_as<string>(item2.str1)
         if not ok or v != str1 {
-            t.common.errorf("basic string failed: %q should be %q", v, str1)
+            t.errorf("basic string failed: %q should be %q", v, str1)
         }
     }
     {
         let (v, ok) = try_as<StringValue>(item2.str2)
         if not ok or v != str2 {
-            t.common.errorf("derived type String failed: %q should be %q", v, str2)
+            t.errorf("derived type String failed: %q should be %q", v, str2)
         }
     }
 }
@@ -1185,18 +1185,18 @@ export function test_ignore_interface(mutable t: &testing::T) {
     register(Point {})
     let mutable err = new_encoder(b).encode(item1)
     if err != nil {
-        t.common.error("expected no encode error; got", err)
+        t.error("expected no encode error; got", err)
     }
     let mutable item2 = NoInterfaceItem {}
     err = new_decoder(b).decode(&item2)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if item2.i != item1.i {
-        t.common.error("normal int did not decode correctly")
+        t.error("normal int did not decode correctly")
     }
     if item2.f != item1.f {
-        t.common.error("normal float did not decode correctly")
+        t.error("normal float did not decode correctly")
     }
 }
 
@@ -1220,17 +1220,20 @@ export function test_unexported_fields(mutable t: &testing::T) {
     u1.c = 1234.
     let err = dec.decode(&u1)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if u0.a != u1.a or u0.b != u1.b or u0.d != u1.d {
-        t.common.errorf("u1->u0: expected %v; got %v", u0, u1)
+        t.errorf("u1->u0: expected %v; got %v", u0, u1)
     }
     if u1.c != 1234. {
-        t.common.error("u1.c modified")
+        t.error("u1.c modified")
     }
 }
 
-let singletons: [any] = [true, 7, 10 as uint, 3.2, "hello", [11, 22, 33], [0.5, 0.25, 0.125], { "one": 1, "two": 2 }]
+let singletons: [any] = [
+    true, 7, 10 as uint, 3.2, "hello", ([integer; 3]) { 11, 22, 33 },
+    ([float32]) { 0.5, 0.25, 0.125 }, { "one": 1, "two": 2 }
+]
 
 export function test_debug_singleton(mutable t: &testing::T) {
     if debug_func == nil {
@@ -1240,7 +1243,7 @@ export function test_debug_singleton(mutable t: &testing::T) {
     for x in singletons {
         let err = new_encoder(b).encode(x)
         if err != nil {
-            t.common.fatal("encode:", err)
+            t.fatal("encode:", err)
         }
     }
     debug_func(b)
@@ -1272,7 +1275,7 @@ function new_dt() -> DT {
     dt.j = OnTheFly { a: 3 }
     dt.i_nil = nil
     dt.m = { "one": 1, "two": 2 }
-    dt.t = [11, 22, 33]
+    dt.t = ([integer; 3]) { 11, 22, 33 }
     dt.s = ["hi", "joe"]
     return dt
 }
@@ -1286,13 +1289,13 @@ export function test_debug_struct(mutable t: &testing::T) {
     let mutable b = &bytes::Buffer {}
     let mutable err = new_encoder(b).encode(dt)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     let debug_buffer = bytes::new_buffer(b.bytes())
     let mutable dt2 = &DT {}
     err = new_decoder(b).decode(&dt2)
     if err != nil {
-        t.common.error("decode:", err)
+        t.error("decode:", err)
     }
     debug_func(debug_buffer)
 }
@@ -1326,7 +1329,7 @@ function enc_fuzz_dec(mutable rng: &rand::Rand, mutable in: any) -> Error {
 // This does some "fuzz testing" by attempting to decode a sequence of random bytes.
 export function test_fuzz(mutable t: &testing::T) {
     if not (*do_fuzz_tests) {
-        t.common.skipf("disabled; run with -gob.fuzz to enable")
+        t.skipf("disabled; run with -gob.fuzz to enable")
     }
     let input: [any] = [
         &integer::zero(), &float32::zero(), &float::zero(), &complex64::zero(),
@@ -1338,7 +1341,7 @@ export function test_fuzz(mutable t: &testing::T) {
 
 export function test_fuzz_regressions(mutable t: &testing::T) {
     if not (*do_fuzz_tests) {
-        t.common.skipf("disabled; run with -gob.fuzz to enable")
+        t.skipf("disabled; run with -gob.fuzz to enable")
     }
     test_fuzz_inner(t, 1328492090837718000, 100, &float32::zero())
     test_fuzz_inner(t, 1330522872628565000, 100, &integer::zero())
@@ -1346,7 +1349,7 @@ export function test_fuzz_regressions(mutable t: &testing::T) {
 
 function test_fuzz_inner(mutable t: &testing::T, seed: int64, n: integer, input: [any]...) {
     for e in input {
-        t.common.logf("seed=%d n=%d e=%T", seed, n, e)
+        t.logf("seed=%d n=%d e=%T", seed, n, e)
         let rng = rand::new(rand::new_source(seed))
         {
             let mutable i = 0
@@ -1362,7 +1365,7 @@ function test_fuzz_inner(mutable t: &testing::T, seed: int64, n: integer, input:
 // and checks that no panic occurs.
 export function test_fuzz_one_byte(mutable t: &testing::T) {
     if not (*do_fuzz_tests) {
-        t.common.skipf("disabled; run with -gob.fuzz to enable")
+        t.skipf("disabled; run with -gob.fuzz to enable")
     }
     let mutable buf = &strings::Builder {}
     register(OnTheFly {})
@@ -1370,7 +1373,7 @@ export function test_fuzz_one_byte(mutable t: &testing::T) {
     {
         let err = new_encoder(buf).encode(dt)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let s = buf.string()
@@ -1407,7 +1410,7 @@ export function test_fuzz_one_byte(mutable t: &testing::T) {
                         {
                             let p = recover()
                             if p != nil {
-                                t.common.errorf("crash for b[%d] ^= 0x%x", i, j)
+                                t.errorf("crash for b[%d] ^= 0x%x", i, j)
                                 panic(p)
                             }
                         }
@@ -1432,7 +1435,7 @@ export function test_error_invalid_type_id(mutable t: &testing::T) {
             let mutable foo = struct {}
             let err = d.decode(&foo)
             if err != err_bad_type {
-                t.common.fatalf("decode: expected %s, got %s", err_bad_type, err)
+                t.fatalf("decode: expected %s, got %s", err_bad_type, err)
             }
             i += 1
         }
@@ -1461,18 +1464,18 @@ export struct LargeSliceString {
 }
 
 function test_encode_decode(mutable t: &testing::T, in: any, out: any) {
-    t.common.helper()
+    t.helper()
     let mutable b = bytes::Buffer {}
     let mutable err = new_encoder(&b).encode(in)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     err = new_decoder(&b).decode(out)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if not reflect::deep_equal(in, out) {
-        t.common.errorf("output mismatch")
+        t.errorf("output mismatch")
     }
 }
 
@@ -1534,6 +1537,6 @@ export function test_local_remote_types_mismatch(mutable t: &testing::T) {
     let buf = bytes::new_buffer(test_data)
     let err = new_decoder(buf).decode(&v)
     if err == nil {
-        t.common.error("Encode/Decode: expected error but got err == nil")
+        t.error("Encode/Decode: expected error but got err == nil")
     }
 }

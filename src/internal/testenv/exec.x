@@ -82,7 +82,7 @@ let exe_path = sync::once_values(function() -> (string, Error) {
     return os::executable()
 })
 
-let mutable exec_paths = sync::Map {}
+let mutable exec_paths: sync::Map
 
 // must_have_exec_path checks that the current system can start the named executable
 // using os.StartProcess or (more commonly) exec.Command.
@@ -135,7 +135,7 @@ export function command_context(t: testing::TB, mutable ctx: context::Context, n
     let mutable cancel_ctx: context::CancelFunc = nil
     let mutable grace_period: time::Duration = 0
     {
-        let (t, ok) = try_as<interface { function deadline() -> (time::Time, boolean) }>(t)
+        let (t, ok) = try_as<interface { testing::TB; function deadline() -> (time::Time, boolean) }>(t)
         if ok {
             {
                 let (td, ok) = t.deadline()

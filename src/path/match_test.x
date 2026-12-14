@@ -79,7 +79,7 @@ export function test_match(mutable t: &testing::T) {
     for tt in match_tests {
         let (ok, err) = match(tt.pattern, tt.s)
         if ok != tt.match or err != tt.err {
-            t.common.errorf("Match(%#q, %#q) = %v, %v want %v, %v", tt.pattern, tt.s, ok, err, tt.match, tt.err)
+            t.errorf("Match(%#q, %#q) = %v, %v want %v, %v", tt.pattern, tt.s, ok, err, tt.match, tt.err)
         }
     }
 }
@@ -96,6 +96,6 @@ export function benchmark_match(mutable b: &testing::B) {
     }
 }
 
-let mutable b_sink: boolean = false
+let mutable b_sink: boolean
 
-let mutable err_sink: Error = nil
+let mutable err_sink: Error

@@ -20,6 +20,7 @@ export type Handle = uintptr
 
 export const INVALID_HANDLE = ~(0 as Handle)
 
+//go:linkname string_to_utf16 syscall.StringToUTF16
 // string_to_utf16 returns the UTF-16 encoding of the UTF-8 string s,
 // with a terminating NUL added. If s contains a NUL byte this
 // function panics instead of returning an error.
@@ -32,6 +33,7 @@ export function string_to_utf16(s: string) -> [uint16] {
     return a
 }
 
+//go:linkname utf16_from_string syscall.UTF16FromString
 // utf16_from_string returns the UTF-16 encoding of the UTF-8 string
 // s, with a terminating NUL added. If s contains a NUL byte at any
 // location, it returns (nil, `EINVAL`). Unpaired surrogates
@@ -45,6 +47,7 @@ export function utf16_from_string(s: string) -> ([uint16], Error) {
     return (buf.appending(0), nil)
 }
 
+//go:linkname utf16_to_string syscall.UTF16ToString
 // utf16_to_string returns the UTF-8 encoding of the UTF-16 sequence s,
 // with a terminating NUL removed. Unpaired surrogates are decoded
 // using WTF-8 instead of UTF-8 encoding.
@@ -71,6 +74,7 @@ export function utf16_to_string(mutable s: [uint16]) -> string {
     return unsafe::string(unsafe::slice_data(buf), buf.length())
 }
 
+//go:linkname utf16_ptr_to_string syscall.utf16PtrToString
 // utf16_ptr_to_string is like UTF16ToString, but takes *uint16
 // as a parameter instead of []uint16.
 function utf16_ptr_to_string(p: &uint16) -> string {
@@ -86,6 +90,7 @@ function utf16_ptr_to_string(p: &uint16) -> string {
     return utf16_to_string(unsafe::slice(p, n))
 }
 
+//go:linkname string_to_utf16_ptr syscall.StringToUTF16Ptr
 // string_to_utf16_ptr returns pointer to the UTF-16 encoding of
 // the UTF-8 string s, with a terminating NUL added. If s
 // contains a NUL byte this function panics instead of
@@ -95,6 +100,7 @@ export function string_to_utf16_ptr(s: string) -> &uint16 {
     return &string_to_utf16(s)[0]
 }
 
+//go:linkname utf16_ptr_from_string syscall.UTF16PtrFromString
 // utf16_ptr_from_string returns pointer to the UTF-16 encoding of
 // the UTF-8 string s, with a terminating NUL added. If s
 // contains a NUL byte at any location, it returns (nil, EINVAL).
@@ -118,6 +124,7 @@ function langid(pri: uint16, sub: uint16) -> uint32 {
     return ((sub as uint32) << 10) | (pri as uint32)
 }
 
+//go:linkname format_message syscall.FormatMessage
 // format_message is deprecated (msgsrc should be uintptr, not uint32, but can
 // not be changed due to the Go 1 compatibility guarantee).
 // Deprecated: Use FormatMessage from golang.org/x/sys/windows instead.
@@ -125,7 +132,8 @@ export function format_message(flags: uint32, msgsrc: uint32, msgid: uint32, lan
     return format_message_inner(flags, msgsrc as uintptr, msgid, langid, buf, args)
 }
 
-let mutable errno_error_cache = sync::Map {}
+//go:linkname errno_error_cache syscall.errnoErrorCache
+let mutable errno_error_cache: sync::Map
 
 export function (e: Errno).error() -> string {
     let idx = (e - APPLICATION_ERROR) as integer
@@ -201,9 +209,11 @@ export function (e: Errno).timeout() -> boolean {
     return e == EAGAIN or e == EWOULDBLOCK or e == ETIMEDOUT
 }
 
+//go:linkname compile_callback syscall.compileCallback
 // Implemented in runtime/syscall_windows.go.
 extern function compile_callback(fn: any, cleanstack: boolean) -> uintptr
 
+//go:linkname new_callback syscall.NewCallback
 // new_callback converts a Go function to a function pointer conforming to the stdcall calling convention.
 // This is useful when interoperating with Windows code requiring callbacks.
 // The argument is expected to be a function with one uintptr-sized result. The function must not have arguments with size larger than the size of uintptr.
@@ -214,6 +224,7 @@ export function new_callback(fn: any) -> uintptr {
     return compile_callback(fn, true)
 }
 
+//go:linkname new_callback_c_decl syscall.NewCallbackCDecl
 // new_callback_c_decl converts a Go function to a function pointer conforming to the cdecl calling convention.
 // This is useful when interoperating with Windows code requiring callbacks.
 // The argument is expected to be a function with one uintptr-sized result. The function must not have arguments with size larger than the size of uintptr.
@@ -224,6 +235,7 @@ export function new_callback_c_decl(fn: any) -> uintptr {
     return compile_callback(fn, false)
 }
 
+//go:linkname make_inherit_sa syscall.makeInheritSa
 function make_inherit_sa() -> &SecurityAttributes {
     let mutable sa = SecurityAttributes {}
     sa.length = unsafe::sizeof(sa) as uint32
@@ -231,6 +243,7 @@ function make_inherit_sa() -> &SecurityAttributes {
     return &sa
 }
 
+//go:linkname open syscall.Open
 export function open(name: string, flag: integer, perm: uint32) -> (Handle, Error) {
     let mutable err: Error = nil
     if name.length() == 0 {
@@ -292,7 +305,7 @@ export function open(name: string, flag: integer, perm: uint32) -> (Handle, Erro
     }
     let mutable createmode: uint32 = 0
     when {
-        flag & (O_CREAT | O_EXCL) == O_CREAT | O_EXCL => {
+        flag & (O_CREAT | O_EXCL) == (O_CREAT | O_EXCL) => {
             createmode = CREATE_NEW
             attrs |= FILE_FLAG_OPEN_REPARSE_POINT
         }
@@ -346,6 +359,7 @@ export function open(name: string, flag: integer, perm: uint32) -> (Handle, Erro
     return (h, nil)
 }
 
+//go:linkname read syscall.Read
 export function read(fd: Handle, p: [byte]) -> (integer, Error) {
     let mutable done: uint32 = 0
     let e = read_file(fd, p, &done, nil)
@@ -358,6 +372,7 @@ export function read(fd: Handle, p: [byte]) -> (integer, Error) {
     return (done as integer, nil)
 }
 
+//go:linkname write syscall.Write
 export function write(fd: Handle, p: [byte]) -> (integer, Error) {
     let mutable done: uint32 = 0
     let e = write_file(fd, p, &done, nil)
@@ -367,6 +382,7 @@ export function write(fd: Handle, p: [byte]) -> (integer, Error) {
     return (done as integer, nil)
 }
 
+//go:linkname read_file syscall.ReadFile
 export function read_file(fd: Handle, mutable p: [byte], done: &uint32, overlapped: &Overlapped) -> Error {
     let err = read_file_inner(fd, p, done, overlapped)
     if race::ENABLED {
@@ -384,6 +400,7 @@ export function read_file(fd: Handle, mutable p: [byte], done: &uint32, overlapp
     return err
 }
 
+//go:linkname write_file syscall.WriteFile
 export function write_file(fd: Handle, mutable p: [byte], done: &uint32, overlapped: &Overlapped) -> Error {
     if race::ENABLED {
         race::release_merge((&io_sync) as unsafe::Pointer)
@@ -401,12 +418,15 @@ export function write_file(fd: Handle, mutable p: [byte], done: &uint32, overlap
     return err
 }
 
-let mutable io_sync: int64 = 0
+//go:linkname io_sync syscall.ioSync
+let mutable io_sync: int64
 
+//go:linkname proc_set_file_pointer_ex syscall.procSetFilePointerEx
 let mutable proc_set_file_pointer_ex = modkernel32.new_proc("SetFilePointerEx")
 
 const PTR_SIZE = unsafe::sizeof(0 as uintptr)
 
+//go:linkname set_file_pointer_ex syscall.setFilePointerEx
 // set_file_pointer_ex calls SetFilePointerEx.
 // See https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfilepointerex
 function set_file_pointer_ex(handle: Handle, dist_to_move: int64, new_file_pointer: &int64, whence: uint32) -> Error {
@@ -422,6 +442,7 @@ function set_file_pointer_ex(handle: Handle, dist_to_move: int64, new_file_point
     return nil
 }
 
+//go:linkname seek syscall.Seek
 export function seek(fd: Handle, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
@@ -441,16 +462,21 @@ export function seek(fd: Handle, offset: int64, whence: integer) -> (int64, Erro
     return (newoffset, err)
 }
 
+//go:linkname close syscall.Close
 export function close(fd: Handle) -> Error {
     return close_handle(fd)
 }
 
+//go:linkname stdin syscall.Stdin
 export let mutable stdin = get_std_handle_inner(STD_INPUT_HANDLE)
 
+//go:linkname stdout syscall.Stdout
 export let mutable stdout = get_std_handle_inner(STD_OUTPUT_HANDLE)
 
+//go:linkname stderr syscall.Stderr
 export let mutable stderr = get_std_handle_inner(STD_ERROR_HANDLE)
 
+//go:linkname get_std_handle_inner syscall.getStdHandle
 function get_std_handle_inner(h: integer) -> Handle {
     let (r, _) = get_std_handle(h)
     return r
@@ -458,6 +484,7 @@ function get_std_handle_inner(h: integer) -> Handle {
 
 export const IMPLEMENTS_GETWD = true
 
+//go:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     let mutable b = ([uint16])::with_length(300)
     loop {
@@ -472,6 +499,7 @@ export function getwd() -> (string, Error) {
     }
 }
 
+//go:linkname chdir syscall.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable pathp: &uint16 = nil
@@ -482,6 +510,7 @@ export function chdir(path: string) -> Error {
     return set_current_directory(pathp)
 }
 
+//go:linkname mkdir syscall.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable pathp: &uint16 = nil
@@ -492,6 +521,7 @@ export function mkdir(path: string, mode: uint32) -> Error {
     return create_directory(pathp, nil)
 }
 
+//go:linkname rmdir syscall.Rmdir
 export function rmdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable pathp: &uint16 = nil
@@ -502,6 +532,7 @@ export function rmdir(path: string) -> Error {
     return remove_directory(pathp)
 }
 
+//go:linkname unlink syscall.Unlink
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
     let mutable pathp: &uint16 = nil
@@ -512,6 +543,7 @@ export function unlink(path: string) -> Error {
     return delete_file(pathp)
 }
 
+//go:linkname rename syscall.Rename
 export function rename(oldpath: string, newpath: string) -> Error {
     let mutable err: Error = nil
     let mutable from: &uint16 = nil
@@ -527,6 +559,7 @@ export function rename(oldpath: string, newpath: string) -> Error {
     return move_file(from, to)
 }
 
+//go:linkname computer_name syscall.ComputerName
 export function computer_name() -> (string, Error) {
     let mutable n: uint32 = MAX_COMPUTERNAME_LENGTH + 1
     let mutable b = ([uint16])::with_length(n)
@@ -537,16 +570,18 @@ export function computer_name() -> (string, Error) {
     return (utf16_to_string(b[..<n]), nil)
 }
 
+//go:linkname ftruncate syscall.Ftruncate
 export function ftruncate(fd: Handle, length: int64) -> Error {
     struct FILE_END_OF_FILE_INFO {
         export end_of_file: int64,
     }
-    const FILE_END_OF_FILE_INFO = 6
+    const FILE_END_OF_FILE_INFO_1 = 6
     let mutable info = FILE_END_OF_FILE_INFO {}
     info.end_of_file = length
-    return set_file_information_by_handle(fd, FILE_END_OF_FILE_INFO, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32)
+    return set_file_information_by_handle(fd, FILE_END_OF_FILE_INFO_1, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32)
 }
 
+//go:linkname gettimeofday syscall.Gettimeofday
 export function gettimeofday(mutable tv: &Timeval) -> Error {
     let mutable ft = Filetime {}
     get_system_time_as_file_time(&ft)
@@ -554,6 +589,7 @@ export function gettimeofday(mutable tv: &Timeval) -> Error {
     return nil
 }
 
+//go:linkname pipe syscall.Pipe
 export function pipe(mutable p: [Handle]) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -569,6 +605,7 @@ export function pipe(mutable p: [Handle]) -> Error {
     return nil
 }
 
+//go:linkname utimes syscall.Utimes
 export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     if tv.length() != 2 {
         return EINVAL
@@ -597,6 +634,7 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
 // This matches the value in os/file_windows.go.
 const UTIME_OMIT = -1
 
+//go:linkname utimes_nano syscall.UtimesNano
 export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     if ts.length() != 2 {
         return EINVAL
@@ -622,10 +660,12 @@ export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     return set_file_time(h, nil, &a, &w)
 }
 
+//go:linkname fsync syscall.Fsync
 export function fsync(fd: Handle) -> Error {
     return flush_file_buffers(fd)
 }
 
+//go:linkname chmod syscall.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     let (p, mutable e) = utf16_ptr_from_string(path)
     if e != nil {
@@ -644,19 +684,22 @@ export function chmod(path: string, mode: uint32) -> Error {
     return set_file_attributes(p, attrs)
 }
 
+//go:linkname load_cancel_io_ex syscall.LoadCancelIoEx
 export function load_cancel_io_ex() -> Error {
     return proc_cancel_io_ex.find()
 }
 
+//go:linkname load_set_file_completion_notification_modes syscall.LoadSetFileCompletionNotificationModes
 export function load_set_file_completion_notification_modes() -> Error {
     return proc_set_file_completion_notification_modes.find()
 }
 
 const SOCKET_ERROR = (~(0 as uint32)) as uintptr
 
+//go:linkname socket_disable_i_pv6 syscall.SocketDisableIPv6
 // For testing: clients can set this flag to force
 // creation of IPv6 sockets to return `EAFNOSUPPORT`.
-export let mutable socket_disable_i_pv6: boolean = false
+export let mutable socket_disable_i_pv6: boolean
 
 export struct RawSockaddrInet4 {
     export family: uint16,
@@ -684,7 +727,7 @@ export struct RawSockaddrAny {
 }
 
 export interface Sockaddr {
-    function sockaddr() -> (unsafe::Pointer, int32, Error)
+    private function sockaddr() -> (unsafe::Pointer, int32, Error)
 }
 
 export struct SockaddrInet4 {
@@ -727,7 +770,7 @@ function (mutable sa: &SockaddrInet6).sockaddr() -> (unsafe::Pointer, int32, Err
 
 export struct RawSockaddrUnix {
     export family: uint16,
-    export path: [int8; 108],
+    export path: [int8; UNIX_PATH_MAX],
 }
 
 export struct SockaddrUnix {
@@ -798,6 +841,7 @@ export function (rsa: &RawSockaddrAny).sockaddr() -> (Sockaddr, Error) {
     return (nil, EAFNOSUPPORT)
 }
 
+//go:linkname socket syscall.Socket
 export function socket(domain: integer, typ: integer, proto: integer) -> (Handle, Error) {
     if domain == AF_INET6 and socket_disable_i_pv6 {
         return (INVALID_HANDLE, EAFNOSUPPORT)
@@ -805,11 +849,13 @@ export function socket(domain: integer, typ: integer, proto: integer) -> (Handle
     return socket_inner(domain as int32, typ as int32, proto as int32)
 }
 
+//go:linkname setsockopt_int syscall.SetsockoptInt
 export function setsockopt_int(fd: Handle, level: integer, opt: integer, value: integer) -> Error {
     let mutable v = value as int32
     return setsockopt(fd, level as int32, opt as int32, (&v) as unsafe::Pointer as &byte, unsafe::sizeof(v) as int32)
 }
 
+//go:linkname bind syscall.Bind
 export function bind(fd: Handle, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -821,6 +867,7 @@ export function bind(fd: Handle, sa: Sockaddr) -> Error {
     return bind_inner(fd, ptr, n)
 }
 
+//go:linkname connect syscall.Connect
 export function connect(fd: Handle, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -832,6 +879,7 @@ export function connect(fd: Handle, sa: Sockaddr) -> Error {
     return connect_inner(fd, ptr, n)
 }
 
+//go:linkname getsockname syscall.Getsockname
 export function getsockname(fd: Handle) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -846,6 +894,7 @@ export function getsockname(fd: Handle) -> (Sockaddr, Error) {
     return rsa.sockaddr()
 }
 
+//go:linkname getpeername syscall.Getpeername
 export function getpeername(fd: Handle) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -860,14 +909,17 @@ export function getpeername(fd: Handle) -> (Sockaddr, Error) {
     return rsa.sockaddr()
 }
 
+//go:linkname listen syscall.Listen
 export function listen(s: Handle, n: integer) -> Error {
     return listen_inner(s, n as int32)
 }
 
+//go:linkname shutdown syscall.Shutdown
 export function shutdown(fd: Handle, how: integer) -> Error {
     return shutdown_inner(fd, how as int32)
 }
 
+//go:linkname wsa_sendto syscall.WSASendto
 export function wsa_sendto(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, to: Sockaddr, overlapped: &Overlapped, croutine: &byte) -> Error {
     let mutable err: Error = nil
     let mutable rsa: unsafe::Pointer = nil
@@ -889,6 +941,7 @@ export function wsa_sendto(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint
     return err
 }
 
+//go:linkname wsa_sendto_inet4 syscall.wsaSendtoInet4
 function wsa_sendto_inet4(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, mutable to: &SockaddrInet4, overlapped: &Overlapped, croutine: &byte) -> Error {
     let mutable err: Error = nil
     let mutable rsa: unsafe::Pointer = nil
@@ -908,6 +961,7 @@ function wsa_sendto_inet4(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint3
     return err
 }
 
+//go:linkname wsa_sendto_inet6 syscall.wsaSendtoInet6
 function wsa_sendto_inet6(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, mutable to: &SockaddrInet6, overlapped: &Overlapped, croutine: &byte) -> Error {
     let mutable err: Error = nil
     let mutable rsa: unsafe::Pointer = nil
@@ -927,12 +981,15 @@ function wsa_sendto_inet6(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint3
     return err
 }
 
+//go:linkname load_get_addr_info syscall.LoadGetAddrInfo
 export function load_get_addr_info() -> Error {
     return proc_get_addr_info_w.find()
 }
 
-let mutable connect_ex_func = struct { once: sync::Once, addr: uintptr, err: Error } {}
+//go:linkname connect_ex_func syscall.connectExFunc
+let mutable connect_ex_func: struct { once: sync::Once, addr: uintptr, err: Error }
 
+//go:linkname load_connect_ex syscall.LoadConnectEx
 export function load_connect_ex() -> Error {
     connect_ex_func.once.do(function() {
         let mutable s: Handle = 0
@@ -947,6 +1004,7 @@ export function load_connect_ex() -> Error {
     return connect_ex_func.err
 }
 
+//go:linkname connect_ex_inner syscall.connectEx
 function connect_ex_inner(s: Handle, name: unsafe::Pointer, namelen: int32, send_buf: &byte, send_data_len: uint32, bytes_sent: &uint32, overlapped: &Overlapped) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall9(connect_ex_func.addr, 7, s as uintptr, name as uintptr, namelen as uintptr, send_buf as unsafe::Pointer as uintptr, send_data_len as uintptr, bytes_sent as unsafe::Pointer as uintptr, overlapped as unsafe::Pointer as uintptr, 0, 0)
@@ -960,6 +1018,7 @@ function connect_ex_inner(s: Handle, name: unsafe::Pointer, namelen: int32, send
     return err
 }
 
+//go:linkname connect_ex syscall.ConnectEx
 export function connect_ex(fd: Handle, sa: Sockaddr, send_buf: &byte, send_data_len: uint32, bytes_sent: &uint32, overlapped: &Overlapped) -> Error {
     let mutable err = load_connect_ex()
     if err != nil {
@@ -1029,10 +1088,12 @@ export struct Timespec {
     export nsec: int64,
 }
 
+//go:linkname timespec_to_nsec syscall.TimespecToNsec
 export function timespec_to_nsec(ts: Timespec) -> int64 {
     return (ts.sec as int64) * 1e9 + (ts.nsec as int64)
 }
 
+//go:linkname nsec_to_timespec syscall.NsecToTimespec
 export function nsec_to_timespec(nsec: int64) -> Timespec {
     let mutable ts = Timespec {}
     ts.sec = nsec / 1e9
@@ -1040,18 +1101,22 @@ export function nsec_to_timespec(nsec: int64) -> Timespec {
     return ts
 }
 
+//go:linkname accept syscall.Accept
 export function accept(fd: Handle) -> (Handle, Sockaddr, Error) {
     return (0, nil, EWINDOWS)
 }
 
+//go:linkname recvfrom syscall.Recvfrom
 export function recvfrom(fd: Handle, p: [byte], flags: integer) -> (integer, Sockaddr, Error) {
     return (0, nil, EWINDOWS)
 }
 
+//go:linkname sendto syscall.Sendto
 export function sendto(fd: Handle, p: [byte], flags: integer, to: Sockaddr) -> Error {
     return EWINDOWS
 }
 
+//go:linkname setsockopt_timeval syscall.SetsockoptTimeval
 export function setsockopt_timeval(fd: Handle, level: integer, opt: integer, tv: &Timeval) -> Error {
     return EWINDOWS
 }
@@ -1076,6 +1141,7 @@ export struct IPv6Mreq {
     export interface: uint32,
 }
 
+//go:linkname getsockopt_int syscall.GetsockoptInt
 export function getsockopt_int(fd: Handle, level: integer, opt: integer) -> (integer, Error) {
     let mutable optval = 0 as int32
     let mutable optlen = unsafe::sizeof(optval) as int32
@@ -1083,27 +1149,33 @@ export function getsockopt_int(fd: Handle, level: integer, opt: integer) -> (int
     return (optval as integer, err)
 }
 
+//go:linkname setsockopt_linger syscall.SetsockoptLinger
 export function setsockopt_linger(fd: Handle, level: integer, opt: integer, l: &Linger) -> Error {
     let mutable sys = SysLinger { onoff: l.onoff as uint16, linger: l.linger as uint16 }
     return setsockopt(fd, level as int32, opt as int32, (&sys) as unsafe::Pointer as &byte, unsafe::sizeof(sys) as int32)
 }
 
+//go:linkname setsockopt_inet4_addr syscall.SetsockoptInet4Addr
 export function setsockopt_inet4_addr(fd: Handle, level: integer, opt: integer, mutable value: [byte; 4]) -> Error {
     return setsockopt(fd, level as int32, opt as int32, (&value[0]) as unsafe::Pointer as &byte, 4)
 }
 
+//go:linkname setsockopt_ip_mreq syscall.SetsockoptIPMreq
 export function setsockopt_ip_mreq(fd: Handle, level: integer, opt: integer, mreq: &IPMreq) -> Error {
     return setsockopt(fd, level as int32, opt as int32, mreq as unsafe::Pointer as &byte, unsafe::sizeof(*mreq) as int32)
 }
 
+//go:linkname setsockopt_i_pv6_mreq syscall.SetsockoptIPv6Mreq
 export function setsockopt_i_pv6_mreq(fd: Handle, level: integer, opt: integer, mreq: &IPv6Mreq) -> Error {
     return setsockopt(fd, level as int32, opt as int32, mreq as unsafe::Pointer as &byte, unsafe::sizeof(*mreq) as int32)
 }
 
+//go:linkname getpid syscall.Getpid
 export function getpid() -> integer {
     return get_current_process_id() as integer
 }
 
+//go:linkname find_first_file syscall.FindFirstFile
 export function find_first_file(name: &uint16, data: &Win32finddata) -> (Handle, Error) {
     let mutable handle: Handle = 0
     let mutable err: Error = nil
@@ -1115,6 +1187,7 @@ export function find_first_file(name: &uint16, data: &Win32finddata) -> (Handle,
     return (handle, err)
 }
 
+//go:linkname find_next_file syscall.FindNextFile
 export function find_next_file(handle: Handle, data: &Win32finddata) -> Error {
     let mutable err: Error = nil
     let mutable data1 = Win32finddata1 {}
@@ -1125,6 +1198,7 @@ export function find_next_file(handle: Handle, data: &Win32finddata) -> Error {
     return err
 }
 
+//go:linkname get_process_entry syscall.getProcessEntry
 function get_process_entry(pid: integer) -> (&ProcessEntry32, Error) {
     let (snapshot, mutable err) = create_toolhelp32_snapshot(TH32_CS_SNAPPROCESS, 0)
     if err != nil {
@@ -1150,6 +1224,7 @@ function get_process_entry(pid: integer) -> (&ProcessEntry32, Error) {
     }
 }
 
+//go:linkname getppid syscall.Getppid
 export function getppid() -> integer {
     let (pe, err) = get_process_entry(getpid())
     if err != nil {
@@ -1175,9 +1250,10 @@ function fdpath(fd: Handle, mutable buf: [uint16]) -> ([uint16], Error) {
     return (buf, nil)
 }
 
+//go:linkname fchdir syscall.Fchdir
 export function fchdir(fd: Handle) -> Error {
     let mutable err: Error = nil
-    let buf: [uint16; 261] = ([uint16; 261])::zero()
+    let buf: [uint16; MAX_PATH + 1] = ([uint16; 261])::zero()
     let mutable path: [uint16] = nil
     (path, err) = fdpath(fd, buf[..])
     if err != nil {
@@ -1189,47 +1265,58 @@ export function fchdir(fd: Handle) -> Error {
     return set_current_directory(&path[0])
 }
 
+//go:linkname link syscall.Link
 // TODO(brainman): fix all needed for os
 export function link(oldpath: string, newpath: string) -> Error {
     return EWINDOWS
 }
 
+//go:linkname symlink syscall.Symlink
 export function symlink(path: string, link: string) -> Error {
     return EWINDOWS
 }
 
+//go:linkname fchmod syscall.Fchmod
 export function fchmod(fd: Handle, mode: uint32) -> Error {
     return EWINDOWS
 }
 
+//go:linkname chown syscall.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     return EWINDOWS
 }
 
+//go:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return EWINDOWS
 }
 
+//go:linkname fchown syscall.Fchown
 export function fchown(fd: Handle, uid: integer, gid: integer) -> Error {
     return EWINDOWS
 }
 
+//go:linkname getuid syscall.Getuid
 export function getuid() -> integer {
     return -1
 }
 
+//go:linkname geteuid syscall.Geteuid
 export function geteuid() -> integer {
     return -1
 }
 
+//go:linkname getgid syscall.Getgid
 export function getgid() -> integer {
     return -1
 }
 
+//go:linkname getegid syscall.Getegid
 export function getegid() -> integer {
     return -1
 }
 
+//go:linkname getgroups syscall.Getgroups
 export function getgroups() -> ([integer], Error) {
     return (nil, EWINDOWS)
 }
@@ -1249,10 +1336,12 @@ export function (s: Signal).string() -> string {
     return "signal " + strconv::itoa(s as integer)
 }
 
+//go:linkname load_create_symbolic_link syscall.LoadCreateSymbolicLink
 export function load_create_symbolic_link() -> Error {
     return proc_create_symbolic_link_w.find()
 }
 
+//go:linkname readlink syscall.Readlink
 // readlink returns the destination of the named symbolic link.
 export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
@@ -1279,7 +1368,7 @@ export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     when rdb.reparse_tag is {
         IO_REPARSE_TAG_SYMLINK => {
             let mutable data = (&rdb.reparse_buffer) as unsafe::Pointer as &SymbolicLinkReparseBuffer
-            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 65535]
+            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 0xffff]
             s = utf16_to_string(p[data.substitute_name_offset / 2..<(data.substitute_name_offset + data.substitute_name_length) / 2])
             if data.flags & SYMLINK_FLAG_RELATIVE == 0 {
                 if s.length() >= 4 and s[..<4] == "\\??\\" {
@@ -1298,7 +1387,7 @@ export function readlink(path: string, buf: [byte]) -> (integer, Error) {
         }
         IO_REPARSE_TAG_MOUNT_POINT => {
             let mutable data = (&rdb.reparse_buffer) as unsafe::Pointer as &MountPointReparseBuffer
-            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 65535]
+            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 0xffff]
             s = utf16_to_string(p[data.substitute_name_offset / 2..<(data.substitute_name_offset + data.substitute_name_length) / 2])
             if s.length() >= 4 and s[..<4] == "\\??\\" {
                 s = s[4..]
@@ -1312,11 +1401,13 @@ export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     return (n, nil)
 }
 
+//go:linkname create_io_completion_port syscall.CreateIoCompletionPort
 // Deprecated: CreateIoCompletionPort has the wrong function signature. Use x/sys/windows.CreateIoCompletionPort.
 export function create_io_completion_port(filehandle: Handle, cphandle: Handle, key: uint32, threadcnt: uint32) -> (Handle, Error) {
     return create_io_completion_port_inner(filehandle, cphandle, key as uintptr, threadcnt)
 }
 
+//go:linkname get_queued_completion_status syscall.GetQueuedCompletionStatus
 // Deprecated: GetQueuedCompletionStatus has the wrong function signature. Use x/sys/windows.GetQueuedCompletionStatus.
 export function get_queued_completion_status(cphandle: Handle, qty: &uint32, mutable key: &uint32, overlapped: &&Overlapped, timeout: uint32) -> Error {
     let mutable ukey: uintptr = 0
@@ -1335,11 +1426,13 @@ export function get_queued_completion_status(cphandle: Handle, qty: &uint32, mut
     return err
 }
 
+//go:linkname post_queued_completion_status syscall.PostQueuedCompletionStatus
 // Deprecated: PostQueuedCompletionStatus has the wrong function signature. Use x/sys/windows.PostQueuedCompletionStatus.
 export function post_queued_completion_status(cphandle: Handle, qty: uint32, key: uint32, overlapped: &Overlapped) -> Error {
     return post_queued_completion_status_inner(cphandle, qty, key as uintptr, overlapped)
 }
 
+//go:linkname new_proc_thread_attribute_list syscall.newProcThreadAttributeList
 // new_proc_thread_attribute_list allocates a new `ProcThreadAttributeListContainer`, with the requested maximum number of attributes.
 function new_proc_thread_attribute_list(max_attr_count: uint32) -> (&ProcThreadAttributeListContainer, Error) {
     let mutable size: uintptr = 0
@@ -1384,6 +1477,7 @@ function (al: &ProcThreadAttributeListContainer).list() -> &PROC_THREAD_ATTRIBUT
     return al.data
 }
 
+//go:linkname reg_enum_key_ex syscall.RegEnumKeyEx
 // reg_enum_key_ex enumerates the subkeys of an open registry key.
 // Each call retrieves information about one subkey. name is
 // a buffer that should be large enough to hold the name of the
@@ -1408,11 +1502,13 @@ export function reg_enum_key_ex(key: Handle, index: uint32, name: &uint16, name_
     return reg_enum_key_ex_inner(key, index, name, name_len, reserved, class_val, class_len, last_write_time)
 }
 
+//go:linkname get_startup_info syscall.GetStartupInfo
 export function get_startup_info(startup_info: &StartupInfo) -> Error {
     get_startup_info_inner(startup_info)
     return nil
 }
 
+//go:linkname create_file syscall.CreateFile
 export function create_file(name: &uint16, access: uint32, mode: uint32, sa: &SecurityAttributes, createmode: uint32, attrs: uint32, templatefile: int32) -> (Handle, Error) {
     let mutable handle: Handle = 0
     let mutable err: Error = nil

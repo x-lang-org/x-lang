@@ -15,14 +15,14 @@ export function test_builtin(mutable t: &testing::T) {
     t.parallel()
     let (old, mutable err) = os::read_file("builtin.go")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable new: [byte] = nil
     (new, err) = testenv::command(t, testenv::go_tool_path(t), "run", "mkbuiltin.go", "-stdout").output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(old, new) {
-        t.common.fatal("builtin.go out of date; run mkbuiltin.go")
+        t.fatal("builtin.go out of date; run mkbuiltin.go")
     }
 }

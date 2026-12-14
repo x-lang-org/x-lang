@@ -35,6 +35,7 @@ export struct FlightRecorder {
     want_dur: time::Duration,
 }
 
+//go:linkname new_flight_recorder runtime/trace.NewFlightRecorder
 // new_flight_recorder creates a new flight recorder from the provided configuration.
 export function new_flight_recorder(cfg: FlightRecorderConfig) -> &FlightRecorder {
     let mutable fr = &FlightRecorder {}
@@ -134,8 +135,8 @@ export struct FlightRecorderConfig {
     export max_bytes: uint64,
 }
 
-//go:linkname runtime_traceClockUnitsPerSecond
+//go:linkname runtime_trace_clock_units_per_second runtime/trace.runtime_traceClockUnitsPerSecond
 extern function runtime_trace_clock_units_per_second() -> uint64
 
-//go:linkname runtime_traceAdvance runtime.traceAdvance
+//go:linkname runtime_trace_advance runtime.traceAdvance
 extern function runtime_trace_advance(stop_trace: boolean)

@@ -183,7 +183,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             return true
         }
         objabi::R_ADDR => {
-            if ldr.sym_type(s) == sym::STEXT and target.is_elf() {
+            if ldr.sym_type(s) == sym::STEXT and target.is_elf_inner() {
                 ld::add_got_sym(target, ldr, syms, targ, elf::R_LARCH_64 as uint32)
                 let mutable su = ldr.make_symbol_updater(s)
                 su.set_reloc_sym(r_idx, syms.got)
@@ -201,7 +201,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
                     break
                 }
             }
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 let mutable rela = ldr.make_symbol_updater(syms.rela)
                 rela.add_addr_plus(target.arch, s, r.reloc.off() as int64)
                 if r.reloc.siz() == 8 {
@@ -266,7 +266,7 @@ function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
         return
     }
     ld::adddynsym(ldr, target, syms, s)
-    if target.is_elf() {
+    if target.is_elf_inner() {
         let mutable plt = ldr.make_symbol_updater(syms.plt)
         let mutable gotplt = ldr.make_symbol_updater(syms.gotplt)
         let mutable rela = ldr.make_symbol_updater(syms.rela_plt)
@@ -498,7 +498,7 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             return ((val & 0xfc0003e0) | (((t >> 2) & 0xffff) << 10) | (((t >> 2) & 0x1f0000) >> 16), NO_EXT_RELOC, IS_OK)
         }
         objabi::R_LOONG64_TLS_IE_HI | objabi::R_LOONG64_TLS_IE_LO => {
-            if target.is_pie() and target.is_elf() {
+            if target.is_pie() and target.is_elf_inner() {
                 if not target.is_linux() {
                     ldr.errorf(s, "TLS reloc on unsupported OS %v", target.head_type)
                 }

@@ -206,7 +206,7 @@ function minimize_tags(mutable t: Tag) -> (Tag, Error) {
     if err != nil {
         return (t, err)
     }
-    for id in [Tag { lang_id: t.lang_id }, Tag { lang_id: t.lang_id, region_id: t.region_id }, Tag { lang_id: t.lang_id, script_id: t.script_id }] {
+    for id in ([Tag; 3]) { Tag { lang_id: t.lang_id }, Tag { lang_id: t.lang_id, region_id: t.region_id }, Tag { lang_id: t.lang_id, script_id: t.script_id } } {
         {
             let (x, err) = add_tags(id)
             if err == nil and max.equal_tags(x) {

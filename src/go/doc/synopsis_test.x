@@ -39,11 +39,11 @@ export function test_synopsis(mutable t: &testing::T) {
     for e in tests {
         let fs = first_sentence(e.txt)
         if fs != e.txt[..<e.fsl] {
-            t.common.errorf("firstSentence(%q) = %q, want %q", e.txt, fs, e.txt[..<e.fsl])
+            t.errorf("firstSentence(%q) = %q, want %q", e.txt, fs, e.txt[..<e.fsl])
         }
         let syn = synopsis(e.txt)
         if syn != e.syn {
-            t.common.errorf("Synopsis(%q) = %q, want %q", e.txt, syn, e.syn)
+            t.errorf("Synopsis(%q) = %q, want %q", e.txt, syn, e.syn)
         }
     }
 }

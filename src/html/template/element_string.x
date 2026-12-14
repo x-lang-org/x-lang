@@ -17,7 +17,7 @@ function _() {
 
 const ELEMENT_NAME = "elementNoneelementScriptelementStyleelementTextareaelementTitleelementMeta"
 
-let element_index: [byte; 7] = [0, 11, 24, 36, 51, 63, 74]
+let element_index = ([byte; 7]) { 0, 11, 24, 36, 51, 63, 74 }
 
 export function (i: Element).string() -> string {
     let idx = (i as integer) - 0

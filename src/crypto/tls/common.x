@@ -43,6 +43,7 @@ export const VERSION_TLS13 = 0x0304
 // supported by this package. See golang.org/issue/32716.
 export const VERSION_SSL30 = 0x0300
 
+//go:linkname version_name crypto/tls.VersionName
 // version_name returns the name for the provided TLS version number
 // (e.g. "TLS 1.3"), or a fallback representation of the value if the
 // version is not implemented by this package.
@@ -198,6 +199,7 @@ export const SEC_P384R1_MLKEM1024: CurveID = 4589
 
 export const MLKEM1024: CurveID = 514
 
+//go:linkname is_tls13_only_key_exchange crypto/tls.isTLS13OnlyKeyExchange
 function is_tls13_only_key_exchange(curve: CurveID) -> boolean {
     when curve is {
         X25519_MLKEM768 | SEC_P256R1_MLKEM768 | SEC_P384R1_MLKEM1024 | MLKEM1024 => {
@@ -209,6 +211,7 @@ function is_tls13_only_key_exchange(curve: CurveID) -> boolean {
     }
 }
 
+//go:linkname is_pq_key_exchange crypto/tls.isPQKeyExchange
 function is_pq_key_exchange(curve: CurveID) -> boolean {
     when curve is {
         X25519_MLKEM768 | SEC_P256R1_MLKEM768 | SEC_P384R1_MLKEM1024 | MLKEM1024 => {
@@ -258,11 +261,13 @@ const SIGNATURE_ED25519: uint8 = 228
 
 const SIGNATURE_MLDSA: uint8 = 229
 
+//go:linkname direct_signing crypto/tls.directSigning
 // direct_signing is a standard Hash value that signals that no pre-hashing
 // should be performed, and that the input should be signed directly. It is the
 // hash function associated with the Ed25519 and ML-DSA signature schemes.
 let direct_signing: crypto::Hash = 0
 
+//go:linkname hello_retry_request_random crypto/tls.helloRetryRequestRandom
 // hello_retry_request_random is set as the Random value of a ServerHello
 // to signal that the message is actually a HelloRetryRequest.
 let hello_retry_request_random: [byte] = [
@@ -278,9 +283,10 @@ const DOWNGRADE_CANARY_TLS12 = "DOWNGRD\x01"
 
 const DOWNGRADE_CANARY_TLS11 = "DOWNGRD\x00"
 
+//go:linkname testing_only_force_downgrade_canary crypto/tls.testingOnlyForceDowngradeCanary
 // testing_only_force_downgrade_canary is set in tests to force the server side to
 // include downgrade canaries even if it's using its highers supported version.
-let mutable testing_only_force_downgrade_canary: boolean = false
+let mutable testing_only_force_downgrade_canary: boolean
 
 // ConnectionState records basic TLS details about the connection.
 export struct ConnectionState {
@@ -343,6 +349,7 @@ export const VERIFY_CLIENT_CERT_IF_GIVEN: ClientAuthType = 3
 // to be sent by the client.
 export const REQUIRE_AND_VERIFY_CLIENT_CERT: ClientAuthType = 4
 
+//go:linkname requires_client_cert crypto/tls.requiresClientCert
 // requires_client_cert reports whether the ClientAuthType requires a client
 // certificate to be provided.
 function requires_client_cert(c: ClientAuthType) -> boolean {
@@ -551,7 +558,7 @@ function (mutable c: &Config).ticket_key_from_bytes(b: [byte; 32]) -> TicketKey 
     const LEGACY_TICKET_KEY_NAME_LEN = 16
     key.aes_key[..].copy_from(hashed[LEGACY_TICKET_KEY_NAME_LEN..])
     key.hmac_key[..].copy_from(hashed[LEGACY_TICKET_KEY_NAME_LEN + key.aes_key.length()..])
-    key.created = c.time()
+    key.created = c.time_inner()
     return key
 }
 
@@ -611,6 +618,7 @@ export function (mutable c: &Config).clone() -> &Config {
     }
 }
 
+//go:linkname deprecated_session_ticket_key crypto/tls.deprecatedSessionTicketKey
 // deprecated_session_ticket_key is set as the prefix of SessionTicketKey if it was
 // randomized for backwards compatibility but is not in use.
 let deprecated_session_ticket_key = "DEPRECATED" as [byte]
@@ -627,7 +635,7 @@ function (mutable c: &Config).init_legacy_session_ticket_key_r_locked() {
     defer c.mutex.unlock()
     if c.session_ticket_key == ([byte; 32])::zero() {
         {
-            let (_, err) = io::read_full(c.rand(), c.session_ticket_key[..])
+            let (_, err) = io::read_full(c.rand_inner(), c.session_ticket_key[..])
             if err != nil {
                 panic(fmt::sprintf("tls: unable to generate random session ticket key: %v", err))
             }
@@ -671,17 +679,17 @@ function (mutable c: &Config).ticket_keys(mutable config_for_client: &Config) ->
     if c.session_ticket_keys.length() != 0 {
         return c.session_ticket_keys
     }
-    if c.auto_session_ticket_keys.length() > 0 and c.time().sub(c.auto_session_ticket_keys[0].created) < TICKET_KEY_ROTATION {
+    if c.auto_session_ticket_keys.length() > 0 and c.time_inner().sub(c.auto_session_ticket_keys[0].created) < TICKET_KEY_ROTATION {
         return c.auto_session_ticket_keys
     }
     c.mutex.r_unlock()
     defer c.mutex.r_lock()
     c.mutex.lock()
     defer c.mutex.unlock()
-    if c.auto_session_ticket_keys.length() == 0 or c.time().sub(c.auto_session_ticket_keys[0].created) >= TICKET_KEY_ROTATION {
+    if c.auto_session_ticket_keys.length() == 0 or c.time_inner().sub(c.auto_session_ticket_keys[0].created) >= TICKET_KEY_ROTATION {
         let new_key: [byte; 32] = ([byte; 32])::zero()
         {
-            let (_, err) = io::read_full(c.rand(), new_key[..])
+            let (_, err) = io::read_full(c.rand_inner(), new_key[..])
             if err != nil {
                 panic(fmt::sprintf("unable to generate random session ticket key: %v", err))
             }
@@ -689,7 +697,7 @@ function (mutable c: &Config).ticket_keys(mutable config_for_client: &Config) ->
         let mutable valid = ([TicketKey])::with_capacity(c.auto_session_ticket_keys.length() + 1)
         valid = valid.appending(c.ticket_key_from_bytes(new_key))
         for k in c.auto_session_ticket_keys {
-            if c.time().sub(k.created) < TICKET_KEY_LIFETIME {
+            if c.time_inner().sub(k.created) < TICKET_KEY_LIFETIME {
                 valid = valid.appending(k)
             }
         }
@@ -721,7 +729,7 @@ export function (mutable c: &Config).set_session_ticket_keys(keys: [[byte; 32]])
     c.mutex.unlock()
 }
 
-function (c: &Config).rand() -> io::Reader {
+function (c: &Config).rand_inner() -> io::Reader {
     let r = c.rand
     if r == nil {
         return rand::reader
@@ -729,7 +737,7 @@ function (c: &Config).rand() -> io::Reader {
     return r
 }
 
-function (c: &Config).time() -> time::Time {
+function (c: &Config).time_inner() -> time::Time {
     let mutable t = c.time
     if t == nil {
         t = time::now
@@ -737,7 +745,7 @@ function (c: &Config).time() -> time::Time {
     return t()
 }
 
-function (c: &Config).cipher_suites(aes_gcm_preferred: boolean) -> [uint16] {
+function (c: &Config).cipher_suites_inner(aes_gcm_preferred: boolean) -> [uint16] {
     let mutable cipher_suites: [uint16] = nil
     if c.cipher_suites == nil {
         cipher_suites = default_cipher_suites(aes_gcm_preferred)
@@ -758,9 +766,10 @@ function (c: &Config).cipher_suites(aes_gcm_preferred: boolean) -> [uint16] {
 // Config.supported_cipher_suites returns the supported TLS 1.0–1.2 cipher suites in an
 // undefined order. For preference ordering, use `Config.cipher_suites`.
 function (mutable c: &Config).supported_cipher_suites() -> [uint16] {
-    return c.cipher_suites(false)
+    return c.cipher_suites_inner(false)
 }
 
+//go:linkname supported_versions crypto/tls.supportedVersions
 let supported_versions: [uint16] = [VERSION_TLS13, VERSION_TLS12, VERSION_TLS11, VERSION_TLS10]
 
 // ROLE_CLIENT and roleServer are meant to call supportedVersions and parents
@@ -808,6 +817,7 @@ function (mutable c: &Config).max_supported_version(is_client: boolean, is_quic:
     return supported_versions[0]
 }
 
+//go:linkname supported_versions_from_max crypto/tls.supportedVersionsFromMax
 // supported_versions_from_max returns a list of supported versions derived from a
 // legacy maximum version value. Note that only versions supported by this
 // library are returned. Any newer peer will use supportedVersions anyway.
@@ -822,7 +832,7 @@ function supported_versions_from_max(max_version: uint16) -> [uint16] {
     return versions
 }
 
-function (mutable c: &Config).curve_preferences(version: uint16) -> [CurveID] {
+function (mutable c: &Config).curve_preferences_inner(version: uint16) -> [CurveID] {
     return slices::delete_func(curve_preference_order(), function(x: CurveID) -> boolean {
         return not c.supports_curve(version, x)
     })
@@ -873,12 +883,12 @@ function (mutable c: &Config).mutual_version(is_client: boolean, is_quic: boolea
 // - github.com/xtls/xray-core
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname errNoCertificates
+//go:linkname err_no_certificates crypto/tls.errNoCertificates
 let err_no_certificates = errors::new("tls: no certificates configured")
 
-// Config.get_certificate returns the best certificate for the given ClientHelloInfo,
+// Config.get_certificate_inner returns the best certificate for the given ClientHelloInfo,
 // defaulting to the first element of c.Certificates.
-function (mutable c: &Config).get_certificate(mutable client_hello: &ClientHelloInfo) -> (&Certificate, Error) {
+function (mutable c: &Config).get_certificate_inner(mutable client_hello: &ClientHelloInfo) -> (&Certificate, Error) {
     if c.get_certificate != nil and (c.certificates.length() == 0 or client_hello.server_name.length() > 0) {
         let (cert, err) = c.get_certificate(client_hello)
         if cert != nil or err != nil {
@@ -941,7 +951,7 @@ export function (chi: &ClientHelloInfo).supports_certificate(mutable c: &Certifi
         return errors::new("no mutually supported protocol versions")
     }
     if chi.server_name != "" {
-        let (mutable x509_cert, err) = c.leaf()
+        let (mutable x509_cert, err) = c.leaf_inner()
         if err != nil {
             return fmt::errorf("failed to parse certificate: %w", err)
         }
@@ -1123,7 +1133,7 @@ export function (mutable c: &Config).build_name_to_certificate() {
     c.name_to_certificate = ({string: &Certificate})::new()
     for i in 0..<c.certificates.length() {
         let mutable cert = &c.certificates[i]
-        let (x509_cert, err) = cert.leaf()
+        let (x509_cert, err) = cert.leaf_inner()
         if err != nil {
             continue
         }
@@ -1160,9 +1170,10 @@ function (c: &Config).write_key_log(label: string, client_random: [byte], secret
     return nil
 }
 
+//go:linkname writer_mutex crypto/tls.writerMutex
 // writer_mutex protects all KeyLogWriters globally. It is rarely enabled,
 // and is only for debugging, so a global mutex saves space.
-let mutable writer_mutex = sync::Mutex {}
+let mutable writer_mutex: sync::Mutex
 
 // A Certificate is a chain of one or more certificates, leaf first.
 export struct Certificate {
@@ -1174,9 +1185,9 @@ export struct Certificate {
     export leaf: &x509::Certificate,
 }
 
-// Certificate.leaf returns the parsed leaf certificate, either from c.Leaf or by parsing
+// Certificate.leaf_inner returns the parsed leaf certificate, either from c.Leaf or by parsing
 // the corresponding c.Certificate[0].
-function (c: &Certificate).leaf() -> (&x509::Certificate, Error) {
+function (c: &Certificate).leaf_inner() -> (&x509::Certificate, Error) {
     if c.leaf != nil {
         return (c.leaf, nil)
     }
@@ -1184,12 +1195,12 @@ function (c: &Certificate).leaf() -> (&x509::Certificate, Error) {
 }
 
 interface HandshakeMessage {
-    function marshal() -> ([byte], Error)
-    function unmarshal(_: [byte]) -> boolean
+    private function marshal() -> ([byte], Error)
+    private function unmarshal(_: [byte]) -> boolean
 }
 
 interface HandshakeMessageWithOriginalBytes extends HandshakeMessage {
-    function original_bytes() -> [byte]
+    private function original_bytes() -> [byte]
 }
 
 // LruSessionCache is a ClientSessionCache implementation that uses an LRU
@@ -1218,6 +1229,7 @@ struct LruSessionCacheEntry {
     state: &ClientSessionState,
 }
 
+//go:linkname new_lru_client_session_cache crypto/tls.NewLRUClientSessionCache
 // new_lru_client_session_cache returns a `ClientSessionCache` with the given
 // capacity that uses an LRU strategy. If capacity is < 1, a default capacity
 // is used instead.
@@ -1277,18 +1289,23 @@ export function (mutable c: &LruSessionCache).get(session_key: string) -> (&Clie
     return (nil, false)
 }
 
-let mutable empty_config = Config {}
+//go:linkname empty_config crypto/tls.emptyConfig
+let mutable empty_config: Config
 
+//go:linkname default_config crypto/tls.defaultConfig
 function default_config() -> &Config {
     return &empty_config
 }
 
+//go:linkname unexpected_message_error crypto/tls.unexpectedMessageError
 function unexpected_message_error(wanted: any, got: any) -> Error {
     return fmt::errorf("tls: received unexpected handshake message of type %T when waiting for %T", got, wanted)
 }
 
-let mutable testing_only_supported_signature_algorithms: [SignatureScheme] = nil
+//go:linkname testing_only_supported_signature_algorithms crypto/tls.testingOnlySupportedSignatureAlgorithms
+let mutable testing_only_supported_signature_algorithms: [SignatureScheme]
 
+//go:linkname supported_signature_algorithms crypto/tls.supportedSignatureAlgorithms
 // supported_signature_algorithms returns the supported signature algorithms for
 // the given range of TLS versions, to advertise in ClientHello and
 // CertificateRequest messages. An algorithm is included if it is enabled at any
@@ -1317,6 +1334,7 @@ function supported_signature_algorithms(min_vers: uint16, max_vers: uint16) -> [
 
 let mutable tlssha1 = godebug::new("tlssha1")
 
+//go:linkname is_disabled_signature_algorithm crypto/tls.isDisabledSignatureAlgorithm
 function is_disabled_signature_algorithm(version: uint16, s: SignatureScheme, is_cert: boolean) -> boolean {
     if fips140tls::required() and not slices::contains(allowed_signature_algorithms_fips, s) {
         return true
@@ -1354,6 +1372,7 @@ function is_disabled_signature_algorithm(version: uint16, s: SignatureScheme, is
     return false
 }
 
+//go:linkname supported_signature_algorithms_cert crypto/tls.supportedSignatureAlgorithmsCert
 // supported_signature_algorithms_cert returns the algorithms to advertise for
 // signatures in certificates.
 function supported_signature_algorithms_cert(min_vers: uint16, max_vers: uint16) -> [SignatureScheme] {
@@ -1375,6 +1394,7 @@ function supported_signature_algorithms_cert(min_vers: uint16, max_vers: uint16)
     })
 }
 
+//go:linkname is_supported_signature_algorithm crypto/tls.isSupportedSignatureAlgorithm
 function is_supported_signature_algorithm(sig_alg: SignatureScheme, supported_signature_algorithms: [SignatureScheme]) -> boolean {
     return slices::contains(supported_signature_algorithms, sig_alg)
 }
@@ -1393,6 +1413,7 @@ export function (e: &CertificateVerificationError).unwrap() -> Error {
     return e.err
 }
 
+//go:linkname allowed_chains crypto/tls.allowedChains
 // allowed_chains returns chains that are allowed to be used in a TLS connection
 // based on the current fips140tls enforcement setting and on the tlsauth
 // GODEBUG setting. If this results in no chains it returns an error.
@@ -1405,6 +1426,7 @@ function allowed_chains(mutable chains: [[&x509::Certificate]]) -> ([[&x509::Cer
     return auth_policy_allowed_chains(chains)
 }
 
+//go:linkname fips_allowed_chains crypto/tls.fipsAllowedChains
 // fips_allowed_chains returns chains that are allowed to be used in a TLS connection
 // based on the current fips140tls enforcement setting.
 // If fips140tls is not required, the chains are returned as-is with no processing.
@@ -1426,6 +1448,7 @@ function fips_allowed_chains(chains: [[&x509::Certificate]]) -> ([[&x509::Certif
     return (permitted_chains, nil)
 }
 
+//go:linkname fips_allow_chain crypto/tls.fipsAllowChain
 function fips_allow_chain(chain: [&x509::Certificate]) -> boolean {
     if chain.length() == 0 {
         return false
@@ -1438,6 +1461,7 @@ function fips_allow_chain(chain: [&x509::Certificate]) -> boolean {
     return true
 }
 
+//go:linkname any_valid_verified_chain crypto/tls.anyValidVerifiedChain
 // any_valid_verified_chain reports if at least one of the chains in verifiedChains
 // is valid, as indicated by none of the certificates being expired and the root
 // being in opts.Roots (or in the system root pool if opts.Roots is nil). If
@@ -1468,7 +1492,7 @@ function any_valid_verified_chain(verified_chains: [[&x509::Certificate]], mutab
             return true
         }
         for path in paths {
-            if slices::equal_func(path, suffix, &x509::Certificate::equal) {
+            if slices::equal_func(path, suffix, (&x509::Certificate)::equal) {
                 return true
             }
         }

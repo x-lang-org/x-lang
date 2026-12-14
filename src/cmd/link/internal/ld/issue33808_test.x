@@ -19,12 +19,12 @@ export function test_issue33808(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, "-ldflags=-linkmode=external")
     f.file.close()
     let (syms, err) = f.file.symbols()
     if err != nil {
-        t.common.fatalf("Error reading symbols: %v", err)
+        t.fatalf("Error reading symbols: %v", err)
     }
     let name = "log.Fatalf"
     for sym in syms {
@@ -32,5 +32,5 @@ export function test_issue33808(mutable t: &testing::T) {
             return
         }
     }
-    t.common.fatalf("Didn't find %v", name)
+    t.fatalf("Didn't find %v", name)
 }

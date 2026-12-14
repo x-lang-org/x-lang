@@ -111,58 +111,61 @@ function (mutable enc: &DotEncoder).value(v: &Value) -> string {
         return id
     }
     enc.val_limit -= 1
-    when v.domain is {
-        _ => {
-            panic(fmt::sprintf("unknown domain type %T", vd))
-        }
-        nil => {
-            return enc.node("_|_", "")
-        }
-        Top => {
-            return enc.node("_", "")
-        }
-        Def as vd => {
-            let node = enc.node("Def", "")
-            for (k, v) in vd.all() {
-                enc.edge(node, enc.value(v), "%s", k)
-                if enc.val_limit <= 0 {
-                    break
-                }
+    {
+        let vd = v.domain
+        when vd is {
+            _ => {
+                panic(fmt::sprintf("unknown domain type %T", vd))
             }
-            return node
-        }
-        Tuple as vd => {
-            if vd.repeat == nil {
-                let label = "Tuple"
-                let node = enc.node(label, "")
-                for (i, elt) in vd.vs {
-                    enc.edge(node, enc.value(elt), "%d", i)
+            nil => {
+                return enc.node("_|_", "")
+            }
+            Top => {
+                return enc.node("_", "")
+            }
+            Def as vd => {
+                let node = enc.node("Def", "")
+                for (k, v) in vd.all() {
+                    enc.edge(node, enc.value(v), "%s", k)
                     if enc.val_limit <= 0 {
                         break
                     }
                 }
                 return node
-            } else {
-                return enc.node("TODO: Repeat", "")
             }
-        }
-        StringValue as vd => {
-            when vd.kind is {
-                STRING_EXACT => {
-                    return enc.node(fmt::sprintf("%q", vd.exact_field), "")
-                }
-                STRING_REGEX => {
-                    let mutable parts: [string] = nil
-                    for re in vd.re {
-                        parts = parts.appending(fmt::sprintf("%q", re))
+            Tuple as vd => {
+                if vd.repeat == nil {
+                    let label = "Tuple"
+                    let node = enc.node(label, "")
+                    for (i, elt) in vd.vs {
+                        enc.edge(node, enc.value(elt), "%d", i)
+                        if enc.val_limit <= 0 {
+                            break
+                        }
                     }
-                    return enc.node(strings::join(parts, "&"), "")
+                    return node
+                } else {
+                    return enc.node("TODO: Repeat", "")
                 }
             }
-            panic("bad String kind")
-        }
-        Var as vd => {
-            return enc.node(fmt::sprintf("Var %s", enc.idp.unique(vd.id)), "")
+            StringValue as vd => {
+                when vd.kind is {
+                    STRING_EXACT => {
+                        return enc.node(fmt::sprintf("%q", vd.exact_field), "")
+                    }
+                    STRING_REGEX => {
+                        let mutable parts: [string] = nil
+                        for re in vd.re {
+                            parts = parts.appending(fmt::sprintf("%q", re))
+                        }
+                        return enc.node(strings::join(parts, "&"), "")
+                    }
+                }
+                panic("bad String kind")
+            }
+            Var as vd => {
+                return enc.node(fmt::sprintf("Var %s", enc.idp.unique(vd.id)), "")
+            }
         }
     }
 }

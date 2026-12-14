@@ -9,7 +9,9 @@ module os
 import io
 import runtime
 import syscall
+import unsafe as _
 
+//go:linkname remove_all_inner os.removeAll
 function remove_all_inner(mutable path: string) -> Error {
     if path == "" {
         return nil

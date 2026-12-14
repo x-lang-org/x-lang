@@ -15,7 +15,7 @@ export function test_cmac(mutable t: &testing::T) {
     let tests: [struct { in: string, out: string }] = [struct { in: string, out: string } { in: "", out: "BB1D6929 E9593728 7FA37D12 9B756746" }, struct { in: string, out: string } { in: "6BC1BEE2 2E409F96 E93D7E11 7393172A", out: "070A16B4 6B4D4144 F79BDD9D D04A287C" }, struct { in: string, out: string } { in: "6BC1BEE2 2E409F96 E93D7E11 7393172A AE2D8A57", out: "7D85449E A6EA19C8 23A7BF78 837DFADE" }]
     let (b, err) = aes::new(decode_hex(t, key))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c = gcm::new_cmac(b)
     for (i, test) in tests {
@@ -23,7 +23,7 @@ export function test_cmac(mutable t: &testing::T) {
         let out = decode_hex(t, test.out)
         let got = c.mac(in)
         if not bytes::equal(got[..], out) {
-            t.common.errorf("test %d: got %x, want %x", i, got, out)
+            t.errorf("test %d: got %x, want %x", i, got, out)
         }
     }
 }

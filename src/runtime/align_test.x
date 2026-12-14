@@ -18,7 +18,9 @@ import regexp
 import runtime
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_atomic_alignment runtime.TestAtomicAlignment
 // Check that 64-bit fields on which we apply atomic operations
 // are aligned to 8 bytes. This can be a problem on 32-bit systems.
 export function test_atomic_alignment(mutable t: &testing::T) {
@@ -26,7 +28,7 @@ export function test_atomic_alignment(mutable t: &testing::T) {
     let mutable checked = ({string: boolean})::new()
     let (x, mutable err) = os::read_file("./align_runtime_test.go")
     if err != nil {
-        t.common.fatalf("read failed: %v", err)
+        t.fatalf("read failed: %v", err)
     }
     let mutable field_desc = ({integer: string})::new()
     let mutable r = regexp::must_compile("unsafe[.]Offsetof[(](\\w+){}[.](\\w+)[)]")
@@ -44,19 +46,19 @@ export function test_atomic_alignment(mutable t: &testing::T) {
     }
     for (i, d) in runtime::atomic_fields {
         if d % 8 != 0 {
-            t.common.errorf("field alignment of %s failed: offset is %d", field_desc[i], d)
+            t.errorf("field alignment of %s failed: offset is %d", field_desc[i], d)
         }
     }
     for (i, p) in runtime::atomic_variables {
         if (p as uintptr) % 8 != 0 {
-            t.common.errorf("variable alignment of %s failed: address is %x", var_desc[i], p)
+            t.errorf("variable alignment of %s failed: address is %x", var_desc[i], p)
         }
     }
     let fset = token::new_file_set()
     let mutable m: {string: &ast::Package} = nil
     (m, err) = parser::parse_dir(fset, ".", nil, 0)
     if err != nil {
-        t.common.fatalf("parsing runtime failed: %v", err)
+        t.fatalf("parsing runtime failed: %v", err)
     }
     let pkg = m["runtime"]
     let mutable file_map = ({string: boolean})::new()
@@ -74,7 +76,7 @@ export function test_atomic_alignment(mutable t: &testing::T) {
     let mutable conf = types::Config { importer: importer::default() }
     (_, err) = conf.check("runtime", fset, files, &info)
     if err != nil {
-        t.common.fatalf("typechecking runtime failed: %v", err)
+        t.fatalf("typechecking runtime failed: %v", err)
     }
     let mutable v = Visitor { t: t, fset: fset, types: info.types, checked: checked }
     ast::walk(&v, pkg)
@@ -116,47 +118,50 @@ export function (mutable v: &Visitor).visit(n: ast::Node) -> ast::Visitor {
             return v
         }
     }
-    v.t.common.logf("unchecked atomic operation %s %v", v.fset.position(n.pos()), v.print(n))
+    v.t.logf("unchecked atomic operation %s %v", v.fset.position(n.pos()), v.print(n))
     return v
 }
 
 // Visitor.check_addr checks to make sure n is a properly aligned address for a 64-bit atomic operation.
 function (mutable v: &Visitor).check_addr(n: ast::Node) {
-    when n is {
-        &ast::IndexExpr as n => {
-            v.check_addr(n.x)
-            return
-        }
-        &ast::Ident as n => {
-            let key = "var " + v.print(n)
-            if not v.checked[key] {
-                v.t.common.errorf("unchecked variable %s %s", v.fset.position(n.pos()), key)
-            }
-            return
-        }
-        &ast::SelectorExpr as n => {
-            let mutable t = v.types[n.x].type
-            if t == nil {
+    {
+        let n = n
+        when n is {
+            &ast::IndexExpr as n => {
+                v.check_addr(n.x)
                 return
             }
-            {
-                let (mutable p, ok) = try_as<&types::Pointer>(t)
-                if ok {
-                    t = p.elem()
-                } else {
-                    v.check_addr(n.x)
+            &ast::Ident as n => {
+                let key = "var " + v.print(n)
+                if not v.checked[key] {
+                    v.t.errorf("unchecked variable %s %s", v.fset.position(n.pos()), key)
+                }
+                return
+            }
+            &ast::SelectorExpr as n => {
+                let mutable t = v.types[n.x].type
+                if t == nil {
+                    return
+                }
+                {
+                    let (mutable p, ok) = try_as<&types::Pointer>(t)
+                    if ok {
+                        t = p.elem()
+                    } else {
+                        v.check_addr(n.x)
+                    }
+                }
+                if t.underlying() == t {
+                    v.t.errorf("analysis can't handle unnamed type %s %v", v.fset.position(n.pos()), t)
+                }
+                let key = "field " + t.string() + "." + n.sel.name
+                if not v.checked[key] {
+                    v.t.errorf("unchecked field %s %s", v.fset.position(n.pos()), key)
                 }
             }
-            if t.underlying() == t {
-                v.t.common.errorf("analysis can't handle unnamed type %s %v", v.fset.position(n.pos()), t)
+            _ => {
+                v.t.errorf("unchecked atomic address %s %v", v.fset.position(n.pos()), v.print(n))
             }
-            let key = "field " + t.string() + "." + n.sel.name
-            if not v.checked[key] {
-                v.t.common.errorf("unchecked field %s %s", v.fset.position(n.pos()), key)
-            }
-        }
-        _ => {
-            v.t.common.errorf("unchecked atomic address %s %v", v.fset.position(n.pos()), v.print(n))
         }
     }
 }
@@ -167,6 +172,7 @@ function (v: &Visitor).print(n: ast::Node) -> string {
     return b.string()
 }
 
+//go:linkname buildable_files runtime.buildableFiles
 // buildable_files returns the list of files in the given directory
 // that are actually used for the build, given GOOS/GOARCH restrictions.
 function buildable_files(mutable t: &testing::T, dir: string) -> [string] {
@@ -174,7 +180,7 @@ function buildable_files(mutable t: &testing::T, dir: string) -> [string] {
     ctxt.cgo_enabled = true
     let (pkg, err) = ctxt.import_dir(dir, 0)
     if err != nil {
-        t.common.fatalf("can't find buildable files: %v", err)
+        t.fatalf("can't find buildable files: %v", err)
     }
     return pkg.go_files
 }

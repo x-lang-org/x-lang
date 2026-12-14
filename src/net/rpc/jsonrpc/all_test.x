@@ -86,11 +86,11 @@ export function test_server_no_params(mutable t: &testing::T) {
     {
         let err = dec.decode(&resp)
         if err != nil {
-            t.common.fatalf("Decode after no params: %s", err)
+            t.fatalf("Decode after no params: %s", err)
         }
     }
     if resp.error == nil {
-        t.common.fatalf("Expected error, got nil")
+        t.fatalf("Expected error, got nil")
     }
 }
 
@@ -104,11 +104,11 @@ export function test_server_empty_message(mutable t: &testing::T) {
     {
         let err = dec.decode(&resp)
         if err != nil {
-            t.common.fatalf("Decode after empty: %s", err)
+            t.fatalf("Decode after empty: %s", err)
         }
     }
     if resp.error == nil {
-        t.common.fatalf("Expected error, got nil")
+        t.fatalf("Expected error, got nil")
     }
 }
 
@@ -124,16 +124,16 @@ export function test_server(mutable t: &testing::T) {
             let mutable resp = ArithAddResp {}
             let err = dec.decode(&resp)
             if err != nil {
-                t.common.fatalf("Decode: %s", err)
+                t.fatalf("Decode: %s", err)
             }
             if resp.error != nil {
-                t.common.fatalf("resp.Error: %s", resp.error)
+                t.fatalf("resp.Error: %s", resp.error)
             }
             if assert_as<string>(resp.id) != i as character as string {
-                t.common.fatalf("resp: bad id %q want %q", assert_as<string>(resp.id), i as character as string)
+                t.fatalf("resp: bad id %q want %q", assert_as<string>(resp.id), i as character as string)
             }
             if resp.result.c != 2 * i + 1 {
-                t.common.fatalf("resp: bad result: %d+%d=%d", i, i + 1, resp.result.c)
+                t.fatalf("resp: bad result: %d+%d=%d", i, i + 1, resp.result.c)
             }
             i += 1
         }
@@ -149,19 +149,19 @@ export function test_client(mutable t: &testing::T) {
     let mutable reply = &Reply {}
     let mutable err = client.call("Arith.Add", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: got %d expected %d", reply.c, args.a + args.b)
+        t.errorf("Add: got %d expected %d", reply.c, args.a + args.b)
     }
     args = &Args { a: 7, b: 8 }
     reply = &Reply {}
     err = client.call("Arith.Mul", args, reply)
     if err != nil {
-        t.common.errorf("Mul: expected no error but got string %q", err.error())
+        t.errorf("Mul: expected no error but got string %q", err.error())
     }
     if reply.c != args.a * args.b {
-        t.common.errorf("Mul: got %d expected %d", reply.c, args.a * args.b)
+        t.errorf("Mul: got %d expected %d", reply.c, args.a * args.b)
     }
     args = &Args { a: 7, b: 8 }
     let mul_reply = &Reply {}
@@ -170,25 +170,25 @@ export function test_client(mutable t: &testing::T) {
     let mutable add_call = client.go("Arith.Add", args, add_reply, nil)
     add_call = add_call.done.receive()
     if add_call.error != nil {
-        t.common.errorf("Add: expected no error but got string %q", add_call.error.error())
+        t.errorf("Add: expected no error but got string %q", add_call.error.error())
     }
     if add_reply.c != args.a + args.b {
-        t.common.errorf("Add: got %d expected %d", add_reply.c, args.a + args.b)
+        t.errorf("Add: got %d expected %d", add_reply.c, args.a + args.b)
     }
     mul_call = mul_call.done.receive()
     if mul_call.error != nil {
-        t.common.errorf("Mul: expected no error but got string %q", mul_call.error.error())
+        t.errorf("Mul: expected no error but got string %q", mul_call.error.error())
     }
     if mul_reply.c != args.a * args.b {
-        t.common.errorf("Mul: got %d expected %d", mul_reply.c, args.a * args.b)
+        t.errorf("Mul: got %d expected %d", mul_reply.c, args.a * args.b)
     }
     args = &Args { a: 7, b: 0 }
     reply = &Reply {}
     err = client.call("Arith.Div", args, reply)
     if err == nil {
-        t.common.error("Div: expected error")
+        t.error("Div: expected error")
     } else if err.error() != "divide by zero" {
-        t.common.error("Div: expected divide by zero error; got", err)
+        t.error("Div: expected divide by zero error; got", err)
     }
 }
 
@@ -201,31 +201,31 @@ export function test_builtin_types(mutable t: &testing::T) {
     let mutable reply_map = ({integer: integer})::new()
     let mutable err = client.call("BuiltinTypes.Map", arg, &reply_map)
     if err != nil {
-        t.common.errorf("Map: expected no error but got string %q", err.error())
+        t.errorf("Map: expected no error but got string %q", err.error())
     }
     if reply_map[arg] != arg {
-        t.common.errorf("Map: expected %d got %d", arg, reply_map[arg])
+        t.errorf("Map: expected %d got %d", arg, reply_map[arg])
     }
-    let mutable reply_slice = []
+    let mutable reply_slice: [integer] = []
     err = client.call("BuiltinTypes.Slice", arg, &reply_slice)
     if err != nil {
-        t.common.errorf("Slice: expected no error but got string %q", err.error())
+        t.errorf("Slice: expected no error but got string %q", err.error())
     }
     {
         let e = [arg]
         if not reflect::deep_equal(reply_slice, e) {
-            t.common.errorf("Slice: expected %v got %v", e, reply_slice)
+            t.errorf("Slice: expected %v got %v", e, reply_slice)
         }
     }
     let mutable reply_array = ([integer; 1])::zero()
     err = client.call("BuiltinTypes.Array", arg, &reply_array)
     if err != nil {
-        t.common.errorf("Array: expected no error but got string %q", err.error())
+        t.errorf("Array: expected no error but got string %q", err.error())
     }
     {
-        let e: [integer; 1] = [arg]
+        let e = ([integer; 1]) { arg }
         if not reflect::deep_equal(reply_array, e) {
-            t.common.errorf("Array: expected %v got %v", e, reply_array)
+            t.errorf("Array: expected %v got %v", e, reply_array)
         }
     }
 }
@@ -246,31 +246,31 @@ export function test_malformed_output(mutable t: &testing::T) {
     let reply = &Reply {}
     let err = client.call("Arith.Add", args, reply)
     if err == nil {
-        t.common.error("expected error")
+        t.error("expected error")
     }
 }
 
 export function test_server_error_has_null_result(mutable t: &testing::T) {
     let mutable out = strings::Builder {}
-    let sc = new_server_codec(struct { export reader: io::Reader, export writer: io::Writer, export closer: io::Closer } { reader: strings::new_reader("{\"method\": \"Arith.Add\", \"id\": \"123\", \"params\": []}"), writer: &out, closer: io::nop_closer(nil) })
+    let sc = new_server_codec(Anon_all_test_0 { reader: strings::new_reader("{\"method\": \"Arith.Add\", \"id\": \"123\", \"params\": []}"), writer: &out, closer: io::nop_closer(nil) })
     let r = &rpc::Request {}
     {
         let err = sc.read_request_header(r)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const VALUE_TEXT = "the value we don't want to see"
     const ERROR_TEXT = "some error"
     let err = sc.write_response(&rpc::Response { service_method: "Method", seq: 1, error: ERROR_TEXT }, VALUE_TEXT)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not strings::contains(out.string(), ERROR_TEXT) {
-        t.common.fatalf("Response didn't contain expected error %q: %s", ERROR_TEXT, &out)
+        t.fatalf("Response didn't contain expected error %q: %s", ERROR_TEXT, &out)
     }
     if strings::contains(out.string(), VALUE_TEXT) {
-        t.common.errorf("Response contains both an error and value: %s", &out)
+        t.errorf("Response contains both an error and value: %s", &out)
     }
 }
 
@@ -337,4 +337,22 @@ export function (p: &Pipe).set_read_timeout(nsec: int64) -> Error {
 
 export function (p: &Pipe).set_write_timeout(nsec: int64) -> Error {
     return errors::new("net.Pipe does not support timeouts")
+}
+
+struct Anon_all_test_0 {
+    export reader: io::Reader,
+    export writer: io::Writer,
+    export closer: io::Closer,
+}
+
+export function (self_recv: Anon_all_test_0).close() -> Error {
+    return self_recv.closer.close()
+}
+
+export function (self_recv: Anon_all_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+export function (self_recv: Anon_all_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

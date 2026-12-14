@@ -9,6 +9,7 @@ import fmt
 import go.ast
 import reflect
 import sort
+import go.token
 
 // An ApplyFunc is invoked by Apply for each node n, even if n is nil,
 // before and/or after the node's children, using a Cursor describing
@@ -35,7 +36,7 @@ export type ApplyFunc = (&Cursor) -> boolean
 // traversed in the filenames' alphabetical order.
 export function apply(root: ast::Node, pre: ApplyFunc, post: ApplyFunc) -> ast::Node {
     let mutable result: ast::Node = nil
-    let parent = &struct { export node: ast::Node } { node: root }
+    let parent = &Anon_rewrite_0 { node: root }
     defer function() {
         {
             let r = recover()
@@ -209,243 +210,246 @@ function (mutable a: &Application).apply(parent: ast::Node, name: string, iter: 
         a.cursor = saved
         return
     }
-    when n is {
-        nil => {
-        }
-        &ast::Comment => {
-        }
-        &ast::CommentGroup as n => {
-            if n != nil {
+    {
+        let n = n
+        when n is {
+            nil => {
+            }
+            &ast::Comment => {
+            }
+            &ast::CommentGroup as n => {
+                if n != nil {
+                    a.apply_list(n, "List")
+                }
+            }
+            &ast::Field as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply_list(n, "Names")
+                a.apply(n, "Type", nil, n.type)
+                a.apply(n, "Tag", nil, n.tag)
+                a.apply(n, "Comment", nil, n.comment)
+            }
+            &ast::FieldList as n => {
                 a.apply_list(n, "List")
             }
-        }
-        &ast::Field as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply_list(n, "Names")
-            a.apply(n, "Type", nil, n.type)
-            a.apply(n, "Tag", nil, n.tag)
-            a.apply(n, "Comment", nil, n.comment)
-        }
-        &ast::FieldList as n => {
-            a.apply_list(n, "List")
-        }
-        &ast::BadExpr | &ast::Ident | &ast::BasicLit => {
-        }
-        &ast::Ellipsis as n => {
-            a.apply(n, "Elt", nil, n.elt)
-        }
-        &ast::FuncLit as n => {
-            a.apply(n, "Type", nil, n.type)
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::CompositeLit as n => {
-            a.apply(n, "Type", nil, n.type)
-            a.apply_list(n, "Elts")
-        }
-        &ast::ParenExpr as n => {
-            a.apply(n, "X", nil, n.x)
-        }
-        &ast::SelectorExpr as n => {
-            a.apply(n, "X", nil, n.x)
-            a.apply(n, "Sel", nil, n.sel)
-        }
-        &ast::IndexExpr as n => {
-            a.apply(n, "X", nil, n.x)
-            a.apply(n, "Index", nil, n.index)
-        }
-        &ast::IndexListExpr as n => {
-            a.apply(n, "X", nil, n.x)
-            a.apply_list(n, "Indices")
-        }
-        &ast::SliceExpr as n => {
-            a.apply(n, "X", nil, n.x)
-            a.apply(n, "Low", nil, n.low)
-            a.apply(n, "High", nil, n.high)
-            a.apply(n, "Max", nil, n.max)
-        }
-        &ast::TypeAssertExpr as n => {
-            a.apply(n, "X", nil, n.x)
-            a.apply(n, "Type", nil, n.type)
-        }
-        &ast::CallExpr as n => {
-            a.apply(n, "Fun", nil, n.fun)
-            a.apply_list(n, "Args")
-        }
-        &ast::StarExpr as n => {
-            a.apply(n, "X", nil, n.x)
-        }
-        &ast::UnaryExpr as n => {
-            a.apply(n, "X", nil, n.x)
-        }
-        &ast::BinaryExpr as n => {
-            a.apply(n, "X", nil, n.x)
-            a.apply(n, "Y", nil, n.y)
-        }
-        &ast::KeyValueExpr as n => {
-            a.apply(n, "Key", nil, n.key)
-            a.apply(n, "Value", nil, n.value)
-        }
-        &ast::ArrayType as n => {
-            a.apply(n, "Len", nil, n.len)
-            a.apply(n, "Elt", nil, n.elt)
-        }
-        &ast::StructType as n => {
-            a.apply(n, "Fields", nil, n.fields)
-        }
-        &ast::FuncType as n => {
-            {
-                let tparams = n.type_params
-                if tparams != nil {
-                    a.apply(n, "TypeParams", nil, tparams)
+            &ast::BadExpr | &ast::Ident | &ast::BasicLit => {
+            }
+            &ast::Ellipsis as n => {
+                a.apply(n, "Elt", nil, n.elt)
+            }
+            &ast::FuncLit as n => {
+                a.apply(n, "Type", nil, n.type)
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::CompositeLit as n => {
+                a.apply(n, "Type", nil, n.type)
+                a.apply_list(n, "Elts")
+            }
+            &ast::ParenExpr as n => {
+                a.apply(n, "X", nil, n.x)
+            }
+            &ast::SelectorExpr as n => {
+                a.apply(n, "X", nil, n.x)
+                a.apply(n, "Sel", nil, n.sel)
+            }
+            &ast::IndexExpr as n => {
+                a.apply(n, "X", nil, n.x)
+                a.apply(n, "Index", nil, n.index)
+            }
+            &ast::IndexListExpr as n => {
+                a.apply(n, "X", nil, n.x)
+                a.apply_list(n, "Indices")
+            }
+            &ast::SliceExpr as n => {
+                a.apply(n, "X", nil, n.x)
+                a.apply(n, "Low", nil, n.low)
+                a.apply(n, "High", nil, n.high)
+                a.apply(n, "Max", nil, n.max)
+            }
+            &ast::TypeAssertExpr as n => {
+                a.apply(n, "X", nil, n.x)
+                a.apply(n, "Type", nil, n.type)
+            }
+            &ast::CallExpr as n => {
+                a.apply(n, "Fun", nil, n.fun)
+                a.apply_list(n, "Args")
+            }
+            &ast::StarExpr as n => {
+                a.apply(n, "X", nil, n.x)
+            }
+            &ast::UnaryExpr as n => {
+                a.apply(n, "X", nil, n.x)
+            }
+            &ast::BinaryExpr as n => {
+                a.apply(n, "X", nil, n.x)
+                a.apply(n, "Y", nil, n.y)
+            }
+            &ast::KeyValueExpr as n => {
+                a.apply(n, "Key", nil, n.key)
+                a.apply(n, "Value", nil, n.value)
+            }
+            &ast::ArrayType as n => {
+                a.apply(n, "Len", nil, n.len)
+                a.apply(n, "Elt", nil, n.elt)
+            }
+            &ast::StructType as n => {
+                a.apply(n, "Fields", nil, n.fields)
+            }
+            &ast::FuncType as n => {
+                {
+                    let tparams = n.type_params
+                    if tparams != nil {
+                        a.apply(n, "TypeParams", nil, tparams)
+                    }
+                }
+                a.apply(n, "Params", nil, n.params)
+                a.apply(n, "Results", nil, n.results)
+            }
+            &ast::InterfaceType as n => {
+                a.apply(n, "Methods", nil, n.methods)
+            }
+            &ast::MapType as n => {
+                a.apply(n, "Key", nil, n.key)
+                a.apply(n, "Value", nil, n.value)
+            }
+            &ast::ChanType as n => {
+                a.apply(n, "Value", nil, n.value)
+            }
+            &ast::BadStmt => {
+            }
+            &ast::DeclStmt as n => {
+                a.apply(n, "Decl", nil, n.decl)
+            }
+            &ast::EmptyStmt => {
+            }
+            &ast::LabeledStmt as n => {
+                a.apply(n, "Label", nil, n.label)
+                a.apply(n, "Stmt", nil, n.stmt)
+            }
+            &ast::ExprStmt as n => {
+                a.apply(n, "X", nil, n.x)
+            }
+            &ast::SendStmt as n => {
+                a.apply(n, "Chan", nil, n.chan)
+                a.apply(n, "Value", nil, n.value)
+            }
+            &ast::IncDecStmt as n => {
+                a.apply(n, "X", nil, n.x)
+            }
+            &ast::AssignStmt as n => {
+                a.apply_list(n, "Lhs")
+                a.apply_list(n, "Rhs")
+            }
+            &ast::GoStmt as n => {
+                a.apply(n, "Call", nil, n.call)
+            }
+            &ast::DeferStmt as n => {
+                a.apply(n, "Call", nil, n.call)
+            }
+            &ast::ReturnStmt as n => {
+                a.apply_list(n, "Results")
+            }
+            &ast::BranchStmt as n => {
+                a.apply(n, "Label", nil, n.label)
+            }
+            &ast::BlockStmt as n => {
+                a.apply_list(n, "List")
+            }
+            &ast::IfStmt as n => {
+                a.apply(n, "Init", nil, n.init)
+                a.apply(n, "Cond", nil, n.cond)
+                a.apply(n, "Body", nil, n.body)
+                a.apply(n, "Else", nil, n.else)
+            }
+            &ast::CaseClause as n => {
+                a.apply_list(n, "List")
+                a.apply_list(n, "Body")
+            }
+            &ast::SwitchStmt as n => {
+                a.apply(n, "Init", nil, n.init)
+                a.apply(n, "Tag", nil, n.tag)
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::TypeSwitchStmt as n => {
+                a.apply(n, "Init", nil, n.init)
+                a.apply(n, "Assign", nil, n.assign)
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::CommClause as n => {
+                a.apply(n, "Comm", nil, n.comm)
+                a.apply_list(n, "Body")
+            }
+            &ast::SelectStmt as n => {
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::ForStmt as n => {
+                a.apply(n, "Init", nil, n.init)
+                a.apply(n, "Cond", nil, n.cond)
+                a.apply(n, "Post", nil, n.post)
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::RangeStmt as n => {
+                a.apply(n, "Key", nil, n.key)
+                a.apply(n, "Value", nil, n.value)
+                a.apply(n, "X", nil, n.x)
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::ImportSpec as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply(n, "Name", nil, n.name)
+                a.apply(n, "Path", nil, n.path)
+                a.apply(n, "Comment", nil, n.comment)
+            }
+            &ast::ValueSpec as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply_list(n, "Names")
+                a.apply(n, "Type", nil, n.type)
+                a.apply_list(n, "Values")
+                a.apply(n, "Comment", nil, n.comment)
+            }
+            &ast::TypeSpec as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply(n, "Name", nil, n.name)
+                {
+                    let tparams = n.type_params
+                    if tparams != nil {
+                        a.apply(n, "TypeParams", nil, tparams)
+                    }
+                }
+                a.apply(n, "Type", nil, n.type)
+                a.apply(n, "Comment", nil, n.comment)
+            }
+            &ast::BadDecl => {
+            }
+            &ast::GenDecl as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply_list(n, "Specs")
+            }
+            &ast::FuncDecl as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply(n, "Recv", nil, n.recv)
+                a.apply(n, "Name", nil, n.name)
+                a.apply(n, "Type", nil, n.type)
+                a.apply(n, "Body", nil, n.body)
+            }
+            &ast::File as n => {
+                a.apply(n, "Doc", nil, n.doc)
+                a.apply(n, "Name", nil, n.name)
+                a.apply_list(n, "Decls")
+            }
+            &ast::Package as n => {
+                let mutable names: [string] = nil
+                for name in n.files.keys() {
+                    names = names.appending(name)
+                }
+                sort::strings(names)
+                for name in names {
+                    a.apply(n, name, nil, n.files[name])
                 }
             }
-            a.apply(n, "Params", nil, n.params)
-            a.apply(n, "Results", nil, n.results)
-        }
-        &ast::InterfaceType as n => {
-            a.apply(n, "Methods", nil, n.methods)
-        }
-        &ast::MapType as n => {
-            a.apply(n, "Key", nil, n.key)
-            a.apply(n, "Value", nil, n.value)
-        }
-        &ast::ChanType as n => {
-            a.apply(n, "Value", nil, n.value)
-        }
-        &ast::BadStmt => {
-        }
-        &ast::DeclStmt as n => {
-            a.apply(n, "Decl", nil, n.decl)
-        }
-        &ast::EmptyStmt => {
-        }
-        &ast::LabeledStmt as n => {
-            a.apply(n, "Label", nil, n.label)
-            a.apply(n, "Stmt", nil, n.stmt)
-        }
-        &ast::ExprStmt as n => {
-            a.apply(n, "X", nil, n.x)
-        }
-        &ast::SendStmt as n => {
-            a.apply(n, "Chan", nil, n.chan)
-            a.apply(n, "Value", nil, n.value)
-        }
-        &ast::IncDecStmt as n => {
-            a.apply(n, "X", nil, n.x)
-        }
-        &ast::AssignStmt as n => {
-            a.apply_list(n, "Lhs")
-            a.apply_list(n, "Rhs")
-        }
-        &ast::GoStmt as n => {
-            a.apply(n, "Call", nil, n.call)
-        }
-        &ast::DeferStmt as n => {
-            a.apply(n, "Call", nil, n.call)
-        }
-        &ast::ReturnStmt as n => {
-            a.apply_list(n, "Results")
-        }
-        &ast::BranchStmt as n => {
-            a.apply(n, "Label", nil, n.label)
-        }
-        &ast::BlockStmt as n => {
-            a.apply_list(n, "List")
-        }
-        &ast::IfStmt as n => {
-            a.apply(n, "Init", nil, n.init)
-            a.apply(n, "Cond", nil, n.cond)
-            a.apply(n, "Body", nil, n.body)
-            a.apply(n, "Else", nil, n.else)
-        }
-        &ast::CaseClause as n => {
-            a.apply_list(n, "List")
-            a.apply_list(n, "Body")
-        }
-        &ast::SwitchStmt as n => {
-            a.apply(n, "Init", nil, n.init)
-            a.apply(n, "Tag", nil, n.tag)
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::TypeSwitchStmt as n => {
-            a.apply(n, "Init", nil, n.init)
-            a.apply(n, "Assign", nil, n.assign)
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::CommClause as n => {
-            a.apply(n, "Comm", nil, n.comm)
-            a.apply_list(n, "Body")
-        }
-        &ast::SelectStmt as n => {
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::ForStmt as n => {
-            a.apply(n, "Init", nil, n.init)
-            a.apply(n, "Cond", nil, n.cond)
-            a.apply(n, "Post", nil, n.post)
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::RangeStmt as n => {
-            a.apply(n, "Key", nil, n.key)
-            a.apply(n, "Value", nil, n.value)
-            a.apply(n, "X", nil, n.x)
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::ImportSpec as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply(n, "Name", nil, n.name)
-            a.apply(n, "Path", nil, n.path)
-            a.apply(n, "Comment", nil, n.comment)
-        }
-        &ast::ValueSpec as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply_list(n, "Names")
-            a.apply(n, "Type", nil, n.type)
-            a.apply_list(n, "Values")
-            a.apply(n, "Comment", nil, n.comment)
-        }
-        &ast::TypeSpec as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply(n, "Name", nil, n.name)
-            {
-                let tparams = n.type_params
-                if tparams != nil {
-                    a.apply(n, "TypeParams", nil, tparams)
-                }
+            _ => {
+                panic(fmt::sprintf("Apply: unexpected node type %T", n))
             }
-            a.apply(n, "Type", nil, n.type)
-            a.apply(n, "Comment", nil, n.comment)
-        }
-        &ast::BadDecl => {
-        }
-        &ast::GenDecl as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply_list(n, "Specs")
-        }
-        &ast::FuncDecl as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply(n, "Recv", nil, n.recv)
-            a.apply(n, "Name", nil, n.name)
-            a.apply(n, "Type", nil, n.type)
-            a.apply(n, "Body", nil, n.body)
-        }
-        &ast::File as n => {
-            a.apply(n, "Doc", nil, n.doc)
-            a.apply(n, "Name", nil, n.name)
-            a.apply_list(n, "Decls")
-        }
-        &ast::Package as n => {
-            let mutable names: [string] = nil
-            for name in n.files.keys() {
-                names = names.appending(name)
-            }
-            sort::strings(names)
-            for name in names {
-                a.apply(n, name, nil, n.files[name])
-            }
-        }
-        _ => {
-            panic(fmt::sprintf("Apply: unexpected node type %T", n))
         }
     }
     if a.post != nil and not a.post(&a.cursor) {
@@ -480,4 +484,16 @@ function (mutable a: &Application).apply_list(parent: ast::Node, name: string) {
         a.iter.index += a.iter.step
     }
     a.iter = saved
+}
+
+struct Anon_rewrite_0 {
+    export node: ast::Node,
+}
+
+export function (self_recv: Anon_rewrite_0).end() -> token::Pos {
+    return self_recv.node.end()
+}
+
+export function (self_recv: Anon_rewrite_0).pos() -> token::Pos {
+    return self_recv.node.pos()
 }

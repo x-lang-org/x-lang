@@ -22,7 +22,7 @@ export function example_multi_handler() {
     let json_handler = slog::new_json_handler(&json_buf, &slog::HandlerOptions { replace_attr: remove_time })
     let multi_handler = slog::new_multi_handler(text_handler, json_handler)
     let mutable logger = slog::new(multi_handler)
-    logger.info("login", slog::string("name", "whoami"), slog::int("id", 42))
+    logger.info("login", slog::string_val("name", "whoami"), slog::int_val("id", 42))
     os::stdout.write_string(text_buf.string())
     os::stdout.write_string(json_buf.string())
 }

@@ -7,12 +7,10 @@
 module json
 
 import bytes
-import encoding
 import errors
 import io
 import reflect
 import sync
-import time
 import encoding.json.internal
 import encoding.json.internal.jsonflags
 import encoding.json.internal.jsonopts
@@ -772,7 +770,7 @@ struct Arshaler {
     non_default: boolean,
 }
 
-let mutable lookup_arshaler_cache = sync::Map {}
+let mutable lookup_arshaler_cache: sync::Map
 
 function lookup_arshaler(t: reflect::Type) -> &Arshaler {
     {

@@ -11,17 +11,20 @@ import go.token
 import internal.reflectlite as .
 import io
 import testing
+import unsafe as _
 
+//go:linkname test_implicit_set_conversion internal/reflectlite.TestImplicitSetConversion
 export function test_implicit_set_conversion(mutable t: &testing::T) {
     let mutable r: io::Reader = nil
     let b = &bytes::Buffer {}
     let rv = value_of(&r).elem()
     rv.set(value_of(b))
     if r != b {
-        t.common.errorf("after Set: r=%T(%v)", r, r)
+        t.errorf("after Set: r=%T(%v)", r, r)
     }
 }
 
+//go:linkname implements_tests internal/reflectlite.implementsTests
 let implements_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &(&bytes::Buffer)::zero(), t: &io::Reader::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &bytes::Buffer {}, t: &io::Reader::zero(), b: false },
@@ -52,7 +55,7 @@ function (NotAnExpr).expr_node() {
 interface NotASTExpr {
     function pos() -> token::Pos
     function end() -> token::Pos
-    function expr_node()
+    private function expr_node()
 }
 
 type MapError = {string: string}
@@ -61,6 +64,7 @@ export function (MapError).error() -> string {
     return "mapError"
 }
 
+//go:linkname test_implements internal/reflectlite.TestImplements
 export function test_implements(mutable t: &testing::T) {
     for tt in implements_tests {
         let xv = type_of(tt.x).elem()
@@ -68,12 +72,13 @@ export function test_implements(mutable t: &testing::T) {
         {
             let b = xv.implements(xt)
             if b != tt.b {
-                t.common.errorf("(%s).Implements(%s) = %v, want %v", type_string(xv), type_string(xt), b, tt.b)
+                t.errorf("(%s).Implements(%s) = %v, want %v", type_string(xv), type_string(xt), b, tt.b)
             }
         }
     }
 }
 
+//go:linkname assignable_tests internal/reflectlite.assignableTests
 let assignable_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: false },
@@ -89,6 +94,7 @@ export type IntPtr1 = &integer
 
 export type Ch = Channel<any>
 
+//go:linkname test_assignable_to internal/reflectlite.TestAssignableTo
 export function test_assignable_to(mutable t: &testing::T) {
     for (i, tt) in assignable_tests.extend(implements_tests) {
         let xv = type_of(tt.x).elem()
@@ -96,7 +102,7 @@ export function test_assignable_to(mutable t: &testing::T) {
         {
             let b = xv.assignable_to(xt)
             if b != tt.b {
-                t.common.errorf("%d:AssignableTo: got %v, want %v", i, b, tt.b)
+                t.errorf("%d:AssignableTo: got %v, want %v", i, b, tt.b)
             }
         }
     }

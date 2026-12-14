@@ -8,6 +8,7 @@ module time
 
 import unsafe as _
 
+//go:linkname high_precision_now crypto/internal/fips140deps/time.HighPrecisionNow
 // high_precision_now returns a high-resolution timestamp suitable for measuring
 // small time differences. It uses the time package's monotonic clock.
 // Its unit, epoch, and resolution are unspecified, and may change, but can be
@@ -17,5 +18,5 @@ export function high_precision_now() -> int64 {
     return mono_time()
 }
 
-//go:linkname monoTime
+//go:linkname mono_time crypto/internal/fips140deps/time.monoTime
 extern function mono_time() -> int64

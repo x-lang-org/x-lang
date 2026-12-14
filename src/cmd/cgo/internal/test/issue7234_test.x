@@ -7,10 +7,10 @@ module cgotest
 
 import testing
 
-let v7234: [string; 1] = ["runtime/cgo"]
+let v7234 = ([string; 1]) { "runtime/cgo" }
 
 export function test7234(mutable t: &testing::T) {
     if v7234[0] != "runtime/cgo" {
-        t.common.errorf("bad string constant %q", v7234[0])
+        t.errorf("bad string constant %q", v7234[0])
     }
 }

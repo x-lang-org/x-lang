@@ -36,14 +36,7 @@ struct RuleTransition {
     mask: uint16,
 }
 
-let transitions: [[RuleTransition; 2]; 6] = [
-    [RuleTransition { next: RULE_LTR_FINAL, mask: 1 << bidi::L }, RuleTransition { next: RULE_RTL_FINAL, mask: (1 << bidi::R) | (1 << bidi::AL) }],
-    [RuleTransition { next: RULE_LTR_FINAL, mask: (1 << bidi::L) | (1 << bidi::EN) }, RuleTransition { next: RULE_LTR, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) | (1 << bidi::NSM) }],
-    [RuleTransition { next: RULE_LTR_FINAL, mask: (1 << bidi::L) | (1 << bidi::EN) | (1 << bidi::NSM) }, RuleTransition { next: RULE_LTR, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) }],
-    [RuleTransition { next: RULE_RTL_FINAL, mask: (1 << bidi::R) | (1 << bidi::AL) | (1 << bidi::EN) | (1 << bidi::AN) }, RuleTransition { next: RULE_RTL, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) | (1 << bidi::NSM) }],
-    [RuleTransition { next: RULE_RTL_FINAL, mask: (1 << bidi::R) | (1 << bidi::AL) | (1 << bidi::EN) | (1 << bidi::AN) | (1 << bidi::NSM) }, RuleTransition { next: RULE_RTL, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) }],
-    [RuleTransition { next: RULE_INVALID, mask: 0 }, RuleTransition { next: RULE_INVALID, mask: 0 }]
-]
+let transitions = ([[RuleTransition; 2]; 6]) { ([RuleTransition; 2]) { RuleTransition { next: RULE_LTR_FINAL, mask: 1 << bidi::L }, RuleTransition { next: RULE_RTL_FINAL, mask: (1 << bidi::R) | (1 << bidi::AL) } }, ([RuleTransition; 2]) { RuleTransition { next: RULE_LTR_FINAL, mask: (1 << bidi::L) | (1 << bidi::EN) }, RuleTransition { next: RULE_LTR, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) | (1 << bidi::NSM) } }, ([RuleTransition; 2]) { RuleTransition { next: RULE_LTR_FINAL, mask: (1 << bidi::L) | (1 << bidi::EN) | (1 << bidi::NSM) }, RuleTransition { next: RULE_LTR, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) } }, ([RuleTransition; 2]) { RuleTransition { next: RULE_RTL_FINAL, mask: (1 << bidi::R) | (1 << bidi::AL) | (1 << bidi::EN) | (1 << bidi::AN) }, RuleTransition { next: RULE_RTL, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) | (1 << bidi::NSM) } }, ([RuleTransition; 2]) { RuleTransition { next: RULE_RTL_FINAL, mask: (1 << bidi::R) | (1 << bidi::AL) | (1 << bidi::EN) | (1 << bidi::AN) | (1 << bidi::NSM) }, RuleTransition { next: RULE_RTL, mask: (1 << bidi::ES) | (1 << bidi::CS) | (1 << bidi::ET) | (1 << bidi::ON) | (1 << bidi::BN) } }, ([RuleTransition; 2]) { RuleTransition { next: RULE_INVALID, mask: 0 }, RuleTransition { next: RULE_INVALID, mask: 0 } } }
 
 // [2.4] In an RTL label, if an EN is present, no AN may be present, and
 // vice versa.
@@ -186,7 +179,7 @@ export function (mutable t: &Transformer).span(src: [byte], at_eof: boolean) -> 
 
 // Precomputing the ASCII values decreases running time for the ASCII fast path
 // by about 30%.
-let mutable ascii_table: [bidi::Properties; 128] = ([bidi::Properties; 128])::zero()
+let mutable ascii_table: [bidi::Properties; 128]
 
 function init() {
     for i in 0..<ascii_table.length() {

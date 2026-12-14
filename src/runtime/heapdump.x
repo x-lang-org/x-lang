@@ -12,10 +12,10 @@ module runtime
 
 import internal.abi
 import internal.goarch
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import unsafe
 
-//go:linkname runtime_debug_WriteHeapDump runtime/debug.WriteHeapDump
+//go:linkname runtime_debug_write_heap_dump runtime/debug.WriteHeapDump
 function runtime_debug_write_heap_dump(fd: uintptr) {
     let stw = stop_the_world(STW_WRITE_HEAP_DUMP)
     let mutable m = MemStats {}
@@ -70,23 +70,23 @@ const TAG_MEM_PROF = 16
 
 const TAG_ALLOC_SAMPLE = 17
 
-let mutable dumpfd: uintptr = 0
+let mutable dumpfd: uintptr
 
-let mutable tmpbuf: [byte] = nil
+let mutable tmpbuf: [byte]
 
 // buffer of pending write data
 const BUF_SIZE = 4096
 
-let mutable buf: [byte; 4096] = ([byte; 4096])::zero()
+let mutable buf: [byte; BUF_SIZE]
 
-let mutable nbuf: uintptr = 0
+let mutable nbuf: uintptr
 
 function dwrite(data: unsafe::Pointer, len: uintptr) {
     if len == 0 {
         return
     }
     if nbuf + len <= BUF_SIZE {
-        buf[nbuf..].copy_from((data as &[byte; 4096])[..<len])
+        buf[nbuf..].copy_from((data as &[byte; BUF_SIZE])[..<len])
         nbuf += len
         return
     }
@@ -95,7 +95,7 @@ function dwrite(data: unsafe::Pointer, len: uintptr) {
         write(dumpfd, data, len as int32)
         nbuf = 0
     } else {
-        buf[..].copy_from((data as &[byte; 4096])[..<len])
+        buf[..].copy_from((data as &[byte; BUF_SIZE])[..<len])
         nbuf = len
     }
 }
@@ -114,10 +114,10 @@ const TYPE_CACHE_BUCKETS = 256
 const TYPE_CACHE_ASSOC = 4
 
 struct TypeCacheBucket {
-    t: [&Type; 4],
+    t: [&Type; TYPE_CACHE_ASSOC],
 }
 
-let mutable typecache: [TypeCacheBucket; 256] = ([TypeCacheBucket; 256])::zero()
+let mutable typecache: [TypeCacheBucket; TYPE_CACHE_BUCKETS]
 
 // dump a uint64 in a varint format parseable by encoding/binary.
 function dumpint(mutable v: uint64) {
@@ -479,7 +479,7 @@ function dumproots() {
 
 // Bit vector of free marks.
 // Needs to be as big as the largest number of objects per span.
-let mutable freemark: [boolean; 1024] = ([boolean; 1024])::zero()
+let mutable freemark: [boolean; gc_pkg::MAX_OBJS_PER_SPAN]
 
 function dumpobjs() {
     assert_world_stopped()
@@ -489,7 +489,7 @@ function dumpobjs() {
         }
         let mutable p = s.base()
         let size = s.elemsize
-        let n = (s.npages << gc::PAGE_SHIFT) / size
+        let n = (s.npages << gc_pkg::PAGE_SHIFT) / size
         if n > freemark.length() as uintptr {
             throw("freemark array doesn't have enough entries")
         }
@@ -745,7 +745,7 @@ function makeheapobjbv(p: uintptr, size: uintptr) -> Bitvector {
         if p == nil {
             throw("heapdump: out of memory")
         }
-        tmpbuf = (p as &[byte; 1073741824])[..<n]
+        tmpbuf = (p as &[byte; 1 << 30])[..<n]
     }
     tmpbuf[..<nptr / 8 + 1].clear()
     let mutable s = span_of(p)

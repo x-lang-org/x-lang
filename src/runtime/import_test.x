@@ -27,16 +27,19 @@ import fmt
 import internal.testenv
 import runtime
 import testing
+import unsafe as _
 
 function init() {
     runtime::fmt_sprintf = fmt::sprintf
     runtime::testenv_optimization_off = testenv::optimization_off
 }
 
+//go:linkname test_inline_unwinder runtime.TestInlineUnwinder
 export function test_inline_unwinder(t: &testing::T) {
     runtime::x_test_inline_unwinder(t)
 }
 
+//go:linkname test_sp_write runtime.TestSPWrite
 export function test_sp_write(t: &testing::T) {
     runtime::x_test_sp_write(t)
 }

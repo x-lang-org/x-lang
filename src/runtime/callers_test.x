@@ -9,6 +9,7 @@ import runtime
 import slices
 import strings
 import testing
+import unsafe as _
 
 function f1(pan: boolean) -> [uintptr] {
     return f2(pan)
@@ -26,6 +27,7 @@ function f3(pan: boolean) -> [uintptr] {
     return ret[..<runtime::callers(0, ret)]
 }
 
+//go:linkname test_callers_inner runtime.testCallers
 function test_callers_inner(mutable t: &testing::T, pcs: [uintptr], pan: boolean) {
     let mutable m = ({string: integer})::with_capacity(pcs.length())
     let mutable frames = runtime::callers_frames(pcs)
@@ -42,7 +44,7 @@ function test_callers_inner(mutable t: &testing::T, pcs: [uintptr], pan: boolean
     for k in m.keys() {
         seen = seen.appending(k)
     }
-    t.common.logf("functions seen: %s", strings::join(seen, " "))
+    t.logf("functions seen: %s", strings::join(seen, " "))
     let mutable f3_line: integer = 0
     if pan {
         f3_line = 24
@@ -54,14 +56,15 @@ function test_callers_inner(mutable t: &testing::T, pcs: [uintptr], pan: boolean
         {
             let got = m["runtime_test." + w.name]
             if got != w.line {
-                t.common.errorf("%s is line %d, want %d", w.name, got, w.line)
+                t.errorf("%s is line %d, want %d", w.name, got, w.line)
             }
         }
     }
 }
 
+//go:linkname test_callers_equal runtime.testCallersEqual
 function test_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [string]) {
-    t.common.helper()
+    t.helper()
     let mutable got = ([string])::with_capacity(want.length())
     let mutable frames = runtime::callers_frames(pcs)
     loop {
@@ -72,14 +75,16 @@ function test_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [strin
         got = got.appending(frame.function)
     }
     if not slices::equal(want, got) {
-        t.common.fatalf("wanted %v, got %v", want, got)
+        t.fatalf("wanted %v, got %v", want, got)
     }
 }
 
+//go:linkname test_callers runtime.TestCallers
 export function test_callers(t: &testing::T) {
     test_callers_inner(t, f1(false), false)
 }
 
+//go:linkname test_callers_panic runtime.TestCallersPanic
 export function test_callers_panic(mutable t: &testing::T) {
     let want = [
         "runtime.Callers", "runtime_test.TestCallersPanic.func1", "runtime.gopanic",
@@ -89,7 +94,7 @@ export function test_callers_panic(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let mutable pcs = ([uintptr])::with_length(20)
@@ -100,6 +105,7 @@ export function test_callers_panic(mutable t: &testing::T) {
     f1(true)
 }
 
+//go:linkname test_callers_double_panic runtime.TestCallersDoublePanic
 export function test_callers_double_panic(mutable t: &testing::T) {
     let want = [
         "runtime.Callers", "runtime_test.TestCallersDoublePanic.func1.1", "runtime.gopanic",
@@ -111,18 +117,19 @@ export function test_callers_double_panic(mutable t: &testing::T) {
             let mutable pcs = ([uintptr])::with_length(20)
             pcs = pcs[..<runtime::callers(0, pcs)]
             if recover() == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
             test_callers_equal(t, pcs, want)
         }()
         if recover() == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         panic(2)
     }()
     panic(1)
 }
 
+//go:linkname test_callers_after_recovery runtime.TestCallersAfterRecovery
 // Test that a defer after a successful recovery looks like it is called directly
 // from the function with the defers.
 export function test_callers_after_recovery(mutable t: &testing::T) {
@@ -134,18 +141,19 @@ export function test_callers_after_recovery(mutable t: &testing::T) {
     }()
     defer function() {
         if recover() == nil {
-            t.common.fatal("did not recover from panic")
+            t.fatal("did not recover from panic")
         }
     }()
     panic(1)
 }
 
+//go:linkname test_callers_aborted_panic runtime.TestCallersAbortedPanic
 export function test_callers_aborted_panic(mutable t: &testing::T) {
     let want = ["runtime.Callers", "runtime_test.TestCallersAbortedPanic.func2", "runtime_test.TestCallersAbortedPanic"]
     defer function() {
         let r = recover()
         if r != nil {
-            t.common.fatalf("should be no panic remaining to recover")
+            t.fatalf("should be no panic remaining to recover")
         }
     }()
     defer function() {
@@ -156,7 +164,7 @@ export function test_callers_aborted_panic(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r != "panic2" {
-            t.common.fatalf("got %v, wanted %v", r, "panic2")
+            t.fatalf("got %v, wanted %v", r, "panic2")
         }
     }()
     defer function() {
@@ -165,12 +173,13 @@ export function test_callers_aborted_panic(mutable t: &testing::T) {
     panic("panic1")
 }
 
+//go:linkname test_callers_aborted_panic2 runtime.TestCallersAbortedPanic2
 export function test_callers_aborted_panic2(mutable t: &testing::T) {
     let want = ["runtime.Callers", "runtime_test.TestCallersAbortedPanic2.func2", "runtime_test.TestCallersAbortedPanic2"]
     defer function() {
         let r = recover()
         if r != nil {
-            t.common.fatalf("should be no panic remaining to recover")
+            t.fatalf("should be no panic remaining to recover")
         }
     }()
     defer function() {
@@ -182,7 +191,7 @@ export function test_callers_aborted_panic2(mutable t: &testing::T) {
         defer function() {
             let r = recover()
             if r != "panic2" {
-                t.common.fatalf("got %v, wanted %v", r, "panic2")
+                t.fatalf("got %v, wanted %v", r, "panic2")
             }
         }()
         function() {
@@ -194,6 +203,7 @@ export function test_callers_aborted_panic2(mutable t: &testing::T) {
     }()
 }
 
+//go:linkname test_callers_nil_pointer_panic runtime.TestCallersNilPointerPanic
 export function test_callers_nil_pointer_panic(mutable t: &testing::T) {
     let want = [
         "runtime.Callers", "runtime_test.TestCallersNilPointerPanic.func1", "runtime.gopanic",
@@ -203,7 +213,7 @@ export function test_callers_nil_pointer_panic(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let mutable pcs = ([uintptr])::with_length(20)
@@ -212,10 +222,11 @@ export function test_callers_nil_pointer_panic(mutable t: &testing::T) {
     }()
     let p: &integer = nil
     if *p == 3 {
-        t.common.fatal("did not see nil pointer panic")
+        t.fatal("did not see nil pointer panic")
     }
 }
 
+//go:linkname test_callers_div_zero_panic runtime.TestCallersDivZeroPanic
 export function test_callers_div_zero_panic(mutable t: &testing::T) {
     let want = [
         "runtime.Callers", "runtime_test.TestCallersDivZeroPanic.func1", "runtime.gopanic",
@@ -225,7 +236,7 @@ export function test_callers_div_zero_panic(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let mutable pcs = ([uintptr])::with_length(20)
@@ -234,10 +245,11 @@ export function test_callers_div_zero_panic(mutable t: &testing::T) {
     }()
     let n: integer = 0
     if 5 / n == 1 {
-        t.common.fatal("did not see divide-by-sizer panic")
+        t.fatal("did not see divide-by-sizer panic")
     }
 }
 
+//go:linkname test_callers_defer_nil_func_panic runtime.TestCallersDeferNilFuncPanic
 export function test_callers_defer_nil_func_panic(mutable t: &testing::T) {
     let mutable state = 1
     let want = [
@@ -248,14 +260,14 @@ export function test_callers_defer_nil_func_panic(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let mutable pcs = ([uintptr])::with_length(20)
         pcs = pcs[..<runtime::callers(0, pcs)]
         test_callers_equal(t, pcs, want)
         if state == 1 {
-            t.common.fatal("nil defer func panicked at defer time rather than function exit time")
+            t.fatal("nil defer func panicked at defer time rather than function exit time")
         }
     }()
     let f: () -> unit = nil
@@ -263,6 +275,7 @@ export function test_callers_defer_nil_func_panic(mutable t: &testing::T) {
     state = 2
 }
 
+//go:linkname test_callers_defer_nil_func_panic_with_loop runtime.TestCallersDeferNilFuncPanicWithLoop
 // Same test, but forcing non-open-coded defer by putting the defer in a loop.  See
 // issue #36050
 export function test_callers_defer_nil_func_panic_with_loop(mutable t: &testing::T) {
@@ -276,14 +289,14 @@ export function test_callers_defer_nil_func_panic_with_loop(mutable t: &testing:
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let mutable pcs = ([uintptr])::with_length(20)
         pcs = pcs[..<runtime::callers(0, pcs)]
         test_callers_equal(t, pcs, want)
         if state == 1 {
-            t.common.fatal("nil defer func panicked at defer time rather than function exit time")
+            t.fatal("nil defer func panicked at defer time rather than function exit time")
         }
     }()
     {
@@ -297,6 +310,7 @@ export function test_callers_defer_nil_func_panic_with_loop(mutable t: &testing:
     state = 2
 }
 
+//go:linkname test_callers_endlineno runtime.TestCallersEndlineno
 // issue #51988
 // Func.Endlineno was lost when instantiating generic functions, leading to incorrect
 // stack trace positions.
@@ -305,6 +319,7 @@ export function test_callers_endlineno(t: &testing::T) {
     test_generic_endlineno<integer>(t)
 }
 
+//go:linkname test_normal_endlineno runtime.testNormalEndlineno
 function test_normal_endlineno(t: &testing::T) {
     defer test_caller_line(t, caller_line(t, 0) + 1)
 }
@@ -313,23 +328,26 @@ function test_generic_endlineno<_>(t: &testing::T) {
     defer test_caller_line(t, caller_line(t, 0) + 1)
 }
 
+//go:linkname test_caller_line runtime.testCallerLine
 function test_caller_line(mutable t: &testing::T, want: integer) {
     {
         let have = caller_line(t, 1)
         if have != want {
-            t.common.errorf("callerLine(1) returned %d, but want %d\n", have, want)
+            t.errorf("callerLine(1) returned %d, but want %d\n", have, want)
         }
     }
 }
 
+//go:linkname caller_line runtime.callerLine
 function caller_line(mutable t: &testing::T, skip: integer) -> integer {
     let (_, _, line, ok) = runtime::caller(skip + 1)
     if not ok {
-        t.common.fatalf("runtime.Caller(%d) failed", skip + 1)
+        t.fatalf("runtime.Caller(%d) failed", skip + 1)
     }
     return line
 }
 
+//go:linkname benchmark_callers runtime.BenchmarkCallers
 export function benchmark_callers(mutable b: &testing::B) {
     b.run("cached", function(b: &testing::B) {
         callers_cached(b, 100)
@@ -342,6 +360,7 @@ export function benchmark_callers(mutable b: &testing::B) {
     })
 }
 
+//go:linkname callers_cached runtime.callersCached
 function callers_cached(mutable b: &testing::B, n: integer) -> integer {
     if n <= 0 {
         let pcs = ([uintptr])::with_length(32)
@@ -359,6 +378,7 @@ function callers_cached(mutable b: &testing::B, n: integer) -> integer {
     return 1 + callers_cached(b, n - 1)
 }
 
+//go:linkname callers_inlined runtime.callersInlined
 function callers_inlined(mutable b: &testing::B, n: integer) -> integer {
     if n <= 0 {
         let pcs = ([uintptr])::with_length(32)
@@ -376,22 +396,27 @@ function callers_inlined(mutable b: &testing::B, n: integer) -> integer {
     return 1 + callers_inlined1(b, n - 1)
 }
 
+//go:linkname callers_inlined1 runtime.callersInlined1
 function callers_inlined1(b: &testing::B, n: integer) -> integer {
     return callers_inlined2(b, n)
 }
 
+//go:linkname callers_inlined2 runtime.callersInlined2
 function callers_inlined2(b: &testing::B, n: integer) -> integer {
     return callers_inlined3(b, n)
 }
 
+//go:linkname callers_inlined3 runtime.callersInlined3
 function callers_inlined3(b: &testing::B, n: integer) -> integer {
     return callers_inlined4(b, n)
 }
 
+//go:linkname callers_inlined4 runtime.callersInlined4
 function callers_inlined4(b: &testing::B, n: integer) -> integer {
     return callers_inlined(b, n)
 }
 
+//go:linkname callers_no_cache runtime.callersNoCache
 function callers_no_cache(mutable b: &testing::B, n: integer) -> integer {
     if n <= 0 {
         let pcs = ([uintptr])::with_length(32)
@@ -458,12 +483,14 @@ function callers_no_cache(mutable b: &testing::B, n: integer) -> integer {
     }
 }
 
+//go:linkname benchmark_fp_callers runtime.BenchmarkFPCallers
 export function benchmark_fp_callers(mutable b: &testing::B) {
     b.run("cached", function(b: &testing::B) {
         fp_callers_cached(b, 100)
     })
 }
 
+//go:linkname fp_callers_cached runtime.fpCallersCached
 function fp_callers_cached(mutable b: &testing::B, n: integer) -> integer {
     if n <= 0 {
         let pcs = ([uintptr])::with_length(32)
@@ -481,9 +508,10 @@ function fp_callers_cached(mutable b: &testing::B, n: integer) -> integer {
     return 1 + fp_callers_cached(b, n - 1)
 }
 
+//go:linkname test_fp_unwind_after_recovery runtime.TestFPUnwindAfterRecovery
 export function test_fp_unwind_after_recovery(mutable t: &testing::T) {
     if not runtime::frame_pointer_enabled {
-        t.common.skip("frame pointers not supported for this architecture")
+        t.skip("frame pointers not supported for this architecture")
     }
     defer function() {
         let mutable pcs = ([uintptr])::with_length(32)
@@ -491,11 +519,11 @@ export function test_fp_unwind_after_recovery(mutable t: &testing::T) {
             pcs[i] = 10
         }
         runtime::fp_callers(pcs)
-        t.common.logf("%v", pcs)
+        t.logf("%v", pcs)
     }()
     defer function() {
         if recover() == nil {
-            t.common.fatal("did not recover from panic")
+            t.fatal("did not recover from panic")
         }
     }()
     panic(1)
@@ -508,15 +536,16 @@ function deref() -> integer {
     return *i
 }
 
+//go:linkname test_fp_unwind_stack_growth_after_recovery runtime.TestFPUnwindStackGrowthAfterRecovery
 export function test_fp_unwind_stack_growth_after_recovery(mutable t: &testing::T) {
     if not runtime::frame_pointer_enabled {
-        t.common.skip("frame pointers not supported for this architecture")
+        t.skip("frame pointers not supported for this architecture")
     }
     let state = runtime::stack_poison_copy()
     defer state.restore()
     defer function() {
         if recover() == nil {
-            t.common.fatal("did not recover from panic")
+            t.fatal("did not recover from panic")
         }
         grow_stack(nil)
         let pcs: [uintptr; 32] = ([uintptr; 32])::zero()

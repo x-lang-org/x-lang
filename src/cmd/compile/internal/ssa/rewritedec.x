@@ -4,7 +4,9 @@
 module ssa
 
 import cmd.compile.internal.types
+import unsafe as _
 
+//go:linkname rewrite_valuedec cmd/compile/internal/ssa.rewriteValuedec
 function rewrite_valuedec(v: &Value) -> boolean {
     when v.op is {
         OP_ARRAY_MAKE1 => {
@@ -62,6 +64,7 @@ function rewrite_valuedec(v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_array_make1 cmd/compile/internal/ssa.rewriteValuedec_OpArrayMake1
 function rewrite_valuedec_op_array_make1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -75,6 +78,7 @@ function rewrite_valuedec_op_array_make1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_array_select cmd/compile/internal/ssa.rewriteValuedec_OpArraySelect
 function rewrite_valuedec_op_array_select(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -127,6 +131,7 @@ function rewrite_valuedec_op_array_select(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_complex_imag cmd/compile/internal/ssa.rewriteValuedec_OpComplexImag
 function rewrite_valuedec_op_complex_imag(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -182,6 +187,7 @@ function rewrite_valuedec_op_complex_imag(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_complex_real cmd/compile/internal/ssa.rewriteValuedec_OpComplexReal
 function rewrite_valuedec_op_complex_real(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -231,6 +237,7 @@ function rewrite_valuedec_op_complex_real(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_i_data cmd/compile/internal/ssa.rewriteValuedec_OpIData
 function rewrite_valuedec_op_i_data(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -270,6 +277,7 @@ function rewrite_valuedec_op_i_data(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_i_make cmd/compile/internal/ssa.rewriteValuedec_OpIMake
 function rewrite_valuedec_op_i_make(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -293,6 +301,7 @@ function rewrite_valuedec_op_i_make(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_i_tab cmd/compile/internal/ssa.rewriteValuedec_OpITab
 function rewrite_valuedec_op_i_tab(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -325,6 +334,7 @@ function rewrite_valuedec_op_i_tab(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_load cmd/compile/internal/ssa.rewriteValuedec_OpLoad
 function rewrite_valuedec_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -429,6 +439,7 @@ function rewrite_valuedec_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_slice_cap cmd/compile/internal/ssa.rewriteValuedec_OpSliceCap
 function rewrite_valuedec_op_slice_cap(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -465,6 +476,7 @@ function rewrite_valuedec_op_slice_cap(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_slice_len cmd/compile/internal/ssa.rewriteValuedec_OpSliceLen
 function rewrite_valuedec_op_slice_len(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -501,6 +513,7 @@ function rewrite_valuedec_op_slice_len(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_slice_ptr cmd/compile/internal/ssa.rewriteValuedec_OpSlicePtr
 function rewrite_valuedec_op_slice_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -532,6 +545,7 @@ function rewrite_valuedec_op_slice_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_slice_ptr_unchecked cmd/compile/internal/ssa.rewriteValuedec_OpSlicePtrUnchecked
 function rewrite_valuedec_op_slice_ptr_unchecked(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -545,6 +559,7 @@ function rewrite_valuedec_op_slice_ptr_unchecked(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_store cmd/compile/internal/ssa.rewriteValuedec_OpStore
 function rewrite_valuedec_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -694,6 +709,7 @@ function rewrite_valuedec_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_string_len cmd/compile/internal/ssa.rewriteValuedec_OpStringLen
 function rewrite_valuedec_op_string_len(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -730,6 +746,7 @@ function rewrite_valuedec_op_string_len(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_string_ptr cmd/compile/internal/ssa.rewriteValuedec_OpStringPtr
 function rewrite_valuedec_op_string_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -762,6 +779,7 @@ function rewrite_valuedec_op_string_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_struct_make cmd/compile/internal/ssa.rewriteValuedec_OpStructMake
 function rewrite_valuedec_op_struct_make(mutable v: &Value) -> boolean {
     loop {
         if v.args.length() != 1 {
@@ -777,6 +795,7 @@ function rewrite_valuedec_op_struct_make(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_valuedec_op_struct_select cmd/compile/internal/ssa.rewriteValuedec_OpStructSelect
 function rewrite_valuedec_op_struct_select(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -840,6 +859,7 @@ function rewrite_valuedec_op_struct_select(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_blockdec cmd/compile/internal/ssa.rewriteBlockdec
 function rewrite_blockdec(b: &Block) -> boolean {
     return false
 }

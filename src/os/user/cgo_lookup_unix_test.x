@@ -16,14 +16,14 @@ export function test_negative_uid(mutable t: &testing::T) {
         let g = u.uid
         let w = "4294967294"
         if g != w {
-            t.common.errorf("Uid = %q; want %q", g, w)
+            t.errorf("Uid = %q; want %q", g, w)
         }
     }
     {
         let g = u.gid
         let w = "4294967293"
         if g != w {
-            t.common.errorf("Gid = %q; want %q", g, w)
+            t.errorf("Gid = %q; want %q", g, w)
         }
     }
 }

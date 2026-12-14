@@ -10,14 +10,14 @@ import unsafe as _
 
 //go:cgo_import_static x_cgo_mmap
 //go:linkname x_cgo_mmap x_cgo_mmap
-//go:linkname _cgo_mmap _cgo_mmap
-let mutable x_cgo_mmap: byte = 0
+//go:linkname cgo_mmap _cgo_mmap
+let mutable x_cgo_mmap: byte
 
 let cgo_mmap = &x_cgo_mmap
 
 //go:cgo_import_static x_cgo_munmap
 //go:linkname x_cgo_munmap x_cgo_munmap
-//go:linkname _cgo_munmap _cgo_munmap
-let mutable x_cgo_munmap: byte = 0
+//go:linkname cgo_munmap _cgo_munmap
+let mutable x_cgo_munmap: byte
 
 let cgo_munmap = &x_cgo_munmap

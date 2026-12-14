@@ -11,7 +11,8 @@ import unsafe
 
 const VDSO_TH_NUM = 4
 
-let mutable timekeep_shared_page: &VdsoTimekeep = nil
+//go:linkname timekeep_shared_page runtime.timekeepSharedPage
+let mutable timekeep_shared_page: &VdsoTimekeep
 
 //go:nosplit
 export function (mutable bt: &Bintime).add(bt2: &Bintime) {
@@ -32,18 +33,20 @@ export function (mutable bt: &Bintime).add_x(x: uint64) {
     }
 }
 
+//go:linkname binuptime_dummy runtime.binuptimeDummy
 // binuptime_dummy is used in binuptime as the address of an atomic.Load, to simulate
 // an atomic_thread_fence_acq() call which behaves as an instruction reordering and
 // memory barrier.
-let mutable binuptime_dummy: uint32 = 0
+let mutable binuptime_dummy: uint32
 
-let mutable zero_bintime = Bintime {}
+//go:linkname zero_bintime runtime.zeroBintime
+let mutable zero_bintime: Bintime
 
 // based on /usr/src/lib/libc/sys/__vdso_gettimeofday.c
 //go:nosplit
 function binuptime(abs: boolean) -> Bintime {
     let mutable bt = Bintime {}
-    let mutable timehands = add(timekeep_shared_page as unsafe::Pointer, VDSO_TIMEKEEP_SIZE) as &[VdsoTimehands; 4]
+    let mutable timehands = add(timekeep_shared_page as unsafe::Pointer, VDSO_TIMEKEEP_SIZE) as &[VdsoTimehands; VDSO_TH_NUM]
     loop {
         if timekeep_shared_page.enabled == 0 {
             return zero_bintime
@@ -75,6 +78,7 @@ function binuptime(abs: boolean) -> Bintime {
     return bt
 }
 
+//go:linkname vdso_clock_gettime runtime.vdsoClockGettime
 //go:nosplit
 function vdso_clock_gettime(clock_id: int32) -> Bintime {
     if timekeep_shared_page == nil or timekeep_shared_page.ver != VDSO_TK_VER_CURR {

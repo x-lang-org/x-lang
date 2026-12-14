@@ -32,13 +32,13 @@ function run_gen_test(mutable t: &testing::T, filename: string, tmpname: string,
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatalf("Failed: %v:\nOut: %s\nStderr: %s\n", err, &stdout, &stderr)
+            t.fatalf("Failed: %v:\nOut: %s\nStderr: %s\n", err, &stdout, &stderr)
         }
     }
-    let rungo = filepath::join(t.common.temp_dir(), "run.go")
+    let rungo = filepath::join(t.temp_dir(), "run.go")
     let ok = os::write_file(rungo, stdout.bytes(), 0o600)
     if ok != nil {
-        t.common.fatalf("Failed to create temporary file %s", rungo)
+        t.fatalf("Failed to create temporary file %s", rungo)
     }
     stdout.reset()
     stderr.reset()
@@ -48,25 +48,25 @@ function run_gen_test(mutable t: &testing::T, filename: string, tmpname: string,
     cmd.env = cmd.env.extend(ev)
     let err = cmd.run()
     if err != nil {
-        t.common.fatalf("Failed: %v:\nOut: %s\nStderr: %s\n", err, &stdout, &stderr)
+        t.fatalf("Failed: %v:\nOut: %s\nStderr: %s\n", err, &stdout, &stderr)
     }
     {
         let s = stderr.string()
         if s != "" {
-            t.common.errorf("Stderr = %s\nWant empty", s)
+            t.errorf("Stderr = %s\nWant empty", s)
         }
     }
     {
         let s = stdout.string()
         if s != "" {
-            t.common.errorf("Stdout = %s\nWant empty", s)
+            t.errorf("Stdout = %s\nWant empty", s)
         }
     }
 }
 
 export function test_gen_flow_graph(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("not run in short mode.")
+        t.skip("not run in short mode.")
     }
     run_gen_test(t, "flowgraph_generator1.go", "ssa_fg_tmp1")
 }
@@ -78,7 +78,7 @@ export function test_gen_flow_graph(mutable t: &testing::T) {
 export function test_code(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let gotool = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let mutable srcs: [string] = nil
     struct Test {
         name: string,
@@ -87,7 +87,7 @@ export function test_code(mutable t: &testing::T) {
     let mutable tests: [Test] = nil
     let (files, err) = os::read_dir("testdata")
     if err != nil {
-        t.common.fatalf("can't read testdata directory: %v", err)
+        t.fatalf("can't read testdata directory: %v", err)
     }
     for f in files {
         if not strings::has_suffix(f.name(), "_test.go") {
@@ -95,13 +95,13 @@ export function test_code(mutable t: &testing::T) {
         }
         let (text, mutable err) = os::read_file(filepath::join("testdata", f.name()))
         if err != nil {
-            t.common.fatalf("can't read testdata/%s: %v", f.name(), err)
+            t.fatalf("can't read testdata/%s: %v", f.name(), err)
         }
         let fset = token::new_file_set()
         let mutable code: &ast::File = nil
         (code, err) = parser::parse_file(fset, f.name(), text, parser::SKIP_OBJECT_RESOLUTION)
         if err != nil {
-            t.common.fatalf("can't parse testdata/%s: %v", f.name(), err)
+            t.fatalf("can't parse testdata/%s: %v", f.name(), err)
         }
         srcs = srcs.appending(filepath::join("testdata", f.name()))
         let mutable found_test = false
@@ -151,7 +151,7 @@ export function test_code(mutable t: &testing::T) {
             found_test = true
         }
         if not found_test {
-            t.common.fatalf("test file testdata/%s has no tests in it", f.name())
+            t.fatalf("test file testdata/%s has no tests in it", f.name())
         }
     }
     let mutable flags = [""]
@@ -163,7 +163,7 @@ export function test_code(mutable t: &testing::T) {
         args = args.extend(srcs)
         let (out, err) = testenv::command(t, gotool, args...).combined_output()
         if err != nil or out.length() != 0 {
-            t.common.fatalf("Build failed: %v\n%s\n", err, out)
+            t.fatalf("Build failed: %v\n%s\n", err, out)
         }
         for test in tests {
             if flag == ",softfloat" and not test.uses_float {
@@ -172,7 +172,7 @@ export function test_code(mutable t: &testing::T) {
             t.run(fmt::sprintf("%s%s", test.name[4..], flag), function(mutable t: &testing::T) {
                 let (out, err) = testenv::command(t, filepath::join(tmpdir, "code.test"), "-test.run=^" + test.name + "$").combined_output()
                 if err != nil or out as string != "PASS\n" {
-                    t.common.errorf("Failed:\n%s\n", out)
+                    t.errorf("Failed:\n%s\n", out)
                 }
             })
         }

@@ -35,7 +35,7 @@ const X_BINARY = 2
 
 const X_TEXT = 3
 
-let mutable user_type_cache = sync::Map {}
+let mutable user_type_cache: sync::Map
 
 // valid_user_type returns, and saves, the information associated with user-provided type rt.
 // If the user type is not valid, err will be non-nil. To be used when the error handler
@@ -159,23 +159,23 @@ function user_type(rt: reflect::Type) -> &UserTypeInfo {
 // Internally, typeIds are used as keys to a map to recover the underlying type info.
 type TypeId = int32
 
-let mutable type_lock = sync::Mutex {}
+let mutable type_lock: sync::Mutex
 
 const FIRST_USER_ID = 64
 
 interface GobType {
-    function id() -> TypeId
-    function set_id(id: TypeId)
-    function name() -> string
-    function string() -> string
-    function safe_string(seen: {TypeId: boolean}) -> string
+    private function id() -> TypeId
+    private function set_id(id: TypeId)
+    private function name() -> string
+    private function string() -> string
+    private function safe_string(seen: {TypeId: boolean}) -> string
 }
 
 let mutable types = ({reflect::Type: GobType})::with_capacity(32)
 
 let mutable id_to_type_slice = ([GobType])::with_length_and_capacity(1, FIRST_USER_ID)
 
-let mutable builtin_id_to_type_slice: [GobType; 64] = ([GobType; 64])::zero()
+let mutable builtin_id_to_type_slice: [GobType; FIRST_USER_ID]
 
 function id_to_type(id: TypeId) -> GobType {
     if id < 0 or id as integer >= id_to_type_slice.length() {
@@ -232,7 +232,7 @@ export struct CommonType {
     export id: TypeId,
 }
 
-function (t: &CommonType).id() -> TypeId {
+function (t: &CommonType).id_inner() -> TypeId {
     return t.id
 }
 
@@ -248,7 +248,7 @@ function (t: &CommonType).safe_string(seen: {TypeId: boolean}) -> string {
     return t.name
 }
 
-function (t: &CommonType).name() -> string {
+function (t: &CommonType).name_inner() -> string {
     return t.name
 }
 
@@ -289,7 +289,7 @@ let t_reserved1 = bootstrap_type("_reserved1", nil as &struct { r1: integer })
 // Predefined because it's needed by the Decoder
 let t_wire_type = must_get_type_info(wire_type_type).id
 
-let mutable wire_type_user_info: &UserTypeInfo = nil
+let mutable wire_type_user_info: &UserTypeInfo
 
 function init() {
     check_id(16, t_wire_type)
@@ -318,12 +318,12 @@ struct ArrayType {
     export len: integer,
 }
 
-function (self_recv: &ArrayType).id() -> TypeId {
-    return self_recv.common_type.id()
+function (self_recv: &ArrayType).id_inner() -> TypeId {
+    return self_recv.common_type.id_inner()
 }
 
-function (self_recv: &ArrayType).name() -> string {
-    return self_recv.common_type.name()
+function (self_recv: &ArrayType).name_inner() -> string {
+    return self_recv.common_type.name_inner()
 }
 
 function (self_recv: &ArrayType).set_id(id: TypeId) {
@@ -358,12 +358,12 @@ struct GobEncoderType {
     export common_type: CommonType,
 }
 
-function (self_recv: &GobEncoderType).id() -> TypeId {
-    return self_recv.common_type.id()
+function (self_recv: &GobEncoderType).id_inner() -> TypeId {
+    return self_recv.common_type.id_inner()
 }
 
-function (self_recv: &GobEncoderType).name() -> string {
-    return self_recv.common_type.name()
+function (self_recv: &GobEncoderType).name_inner() -> string {
+    return self_recv.common_type.name_inner()
 }
 
 function (self_recv: &GobEncoderType).set_id(id: TypeId) {
@@ -391,12 +391,12 @@ struct MapType {
     export elem: TypeId,
 }
 
-function (self_recv: &MapType).id() -> TypeId {
-    return self_recv.common_type.id()
+function (self_recv: &MapType).id_inner() -> TypeId {
+    return self_recv.common_type.id_inner()
 }
 
-function (self_recv: &MapType).name() -> string {
-    return self_recv.common_type.name()
+function (self_recv: &MapType).name_inner() -> string {
+    return self_recv.common_type.name_inner()
 }
 
 function (self_recv: &MapType).set_id(id: TypeId) {
@@ -434,12 +434,12 @@ struct SliceType {
     export elem: TypeId,
 }
 
-function (self_recv: &SliceType).id() -> TypeId {
-    return self_recv.common_type.id()
+function (self_recv: &SliceType).id_inner() -> TypeId {
+    return self_recv.common_type.id_inner()
 }
 
-function (self_recv: &SliceType).name() -> string {
-    return self_recv.common_type.name()
+function (self_recv: &SliceType).name_inner() -> string {
+    return self_recv.common_type.name_inner()
 }
 
 function (self_recv: &SliceType).set_id(id: TypeId) {
@@ -482,12 +482,12 @@ struct StructType {
     export field: [FieldType],
 }
 
-function (self_recv: &StructType).id() -> TypeId {
-    return self_recv.common_type.id()
+function (self_recv: &StructType).id_inner() -> TypeId {
+    return self_recv.common_type.id_inner()
 }
 
-function (self_recv: &StructType).name() -> string {
-    return self_recv.common_type.name()
+function (self_recv: &StructType).name_inner() -> string {
+    return self_recv.common_type.name_inner()
 }
 
 function (self_recv: &StructType).set_id(id: TypeId) {
@@ -604,7 +604,7 @@ function new_type_object(name: string, ut: &UserTypeInfo, rt: reflect::Type) -> 
             reflect::STRUCT => {
                 let mutable st = new_struct_type(name)
                 types[rt] = st
-                id_to_type_slice[st.common_type.id()] = st
+                id_to_type_slice[st.common_type.id_inner()] = st
                 {
                     let mutable i = 0
                     while i < t.num_field() {
@@ -641,8 +641,8 @@ function new_type_object(name: string, ut: &UserTypeInfo, rt: reflect::Type) -> 
 
 // is_exported reports whether this is an exported - upper case - name.
 function is_exported(name: string) -> boolean {
-    let (rune, _) = utf8::decode_rune_in_string(name)
-    return unicode::is_upper(rune)
+    let (rune_val, _) = utf8::decode_rune_in_string(name)
+    return unicode::is_upper(rune_val)
 }
 
 // is_sent reports whether this struct field is to be transmitted.
@@ -705,7 +705,7 @@ function bootstrap_type(name: string, e: any) -> TypeId {
     let mutable typ = &CommonType { name: name }
     types[rt] = typ
     set_type_id(typ)
-    return typ.id()
+    return typ.id_inner()
 }
 
 // Representation of the information we send and receive about this type.
@@ -773,7 +773,7 @@ struct TypeInfo {
 // the map and atomically update the pointer to point to the new map.
 // Under heavy read contention, this is significantly faster than a map
 // protected by a mutex.
-let mutable type_info_map = atomic::Value {}
+let mutable type_info_map: atomic::Value
 
 // type_info_map_init is used instead of typeInfoMap during init time,
 // as types are registered sequentially during init and we can save
@@ -905,9 +905,9 @@ export interface GobDecoder {
     function gob_decode(_: [byte]) -> Error
 }
 
-let mutable name_to_concrete_type = sync::Map {}
+let mutable name_to_concrete_type: sync::Map
 
-let mutable concrete_type_to_name = sync::Map {}
+let mutable concrete_type_to_name: sync::Map
 
 // register_name is like `register` but uses the provided name rather than the
 // type's default.

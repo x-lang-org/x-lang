@@ -12,6 +12,7 @@ import unsafe
 
 const CGO_WRITE_BARRIER_FAIL = "unpinned Go pointer stored into non-Go memory"
 
+//go:linkname cgo_check_ptr_write runtime.cgoCheckPtrWrite
 // cgo_check_ptr_write is called whenever a pointer is stored into memory.
 // It throws if the program is storing an unpinned Go pointer into non-Go
 // memory.
@@ -47,6 +48,7 @@ function cgo_check_ptr_write(dst: &unsafe::Pointer, src: unsafe::Pointer) {
     })
 }
 
+//go:linkname cgo_check_memmove runtime.cgoCheckMemmove
 // cgo_check_memmove is called when moving a block of memory.
 // It throws if the program is copying a block that contains an unpinned Go
 // pointer into non-Go memory.
@@ -57,6 +59,7 @@ function cgo_check_memmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointe
     cgo_check_memmove2(typ, dst, src, 0, typ.size_)
 }
 
+//go:linkname cgo_check_memmove2 runtime.cgoCheckMemmove2
 // cgo_check_memmove2 is called when moving a block of memory.
 // dst and src point off bytes into the value to copy.
 // size is the number of bytes to copy.
@@ -77,6 +80,7 @@ function cgo_check_memmove2(mutable typ: &Type, dst: unsafe::Pointer, src: unsaf
     cgo_check_typed_block(typ, src, off, size)
 }
 
+//go:linkname cgo_check_slice_copy runtime.cgoCheckSliceCopy
 // cgo_check_slice_copy is called when copying n elements of a slice.
 // src and dst are pointers to the first element of the slice.
 // typ is the element type of the slice.
@@ -105,6 +109,7 @@ function cgo_check_slice_copy(mutable typ: &Type, dst: unsafe::Pointer, src: uns
     }
 }
 
+//go:linkname cgo_check_typed_block runtime.cgoCheckTypedBlock
 // cgo_check_typed_block checks the block of memory at src, for up to size bytes,
 // and throws if it finds an unpinned Go pointer. The type of the memory is typ,
 // and src is off bytes into that type.
@@ -123,6 +128,7 @@ function cgo_check_typed_block(typ: &Type, src: unsafe::Pointer, off: uintptr, m
     cgo_check_bits(src, get_gc_mask(typ), off, size)
 }
 
+//go:linkname cgo_check_bits runtime.cgoCheckBits
 // cgo_check_bits checks the block of memory at src, for up to size
 // bytes, and throws if it finds an unpinned Go pointer. The gcbits mark each
 // pointer value. The src pointer is off bytes into the gcbits.

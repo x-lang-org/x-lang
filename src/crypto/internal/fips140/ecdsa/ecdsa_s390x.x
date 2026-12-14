@@ -10,6 +10,7 @@ import crypto.internal.fips140.bigmod
 import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
 import errors
+import unsafe as _
 
 // kdsa invokes the "compute digital signature authentication"
 // instruction with the given function code and 4096 byte
@@ -20,12 +21,14 @@ import errors
 //go:noescape
 extern function kdsa(fc: uint64, params: &[byte; 4096]) -> uint64
 
+//go:linkname supports_kdsa crypto/internal/fips140/ecdsa.supportsKDSA
 let mutable supports_kdsa = cpu::s390_x_has_ecdsa
 
 function init() {
     impl::register("ecdsa", "CPACF", &supports_kdsa)
 }
 
+//go:linkname can_use_kdsa crypto/internal/fips140/ecdsa.canUseKDSA
 // can_use_kdsa checks if KDSA instruction is available, and if it is, it checks
 // the name of the curve to see if it matches the curves supported(P-256, P-384, P-521).
 // Then, based on the curve name, a function code and a block size will be assigned.
@@ -83,6 +86,7 @@ function random_scalar<P: Point<P>>(mutable c: &Curve<P>, generate: ([byte]) -> 
     }
 }
 
+//go:linkname append_block crypto/internal/fips140/ecdsa.appendBlock
 function append_block(mutable p: [byte], blocksize: integer, b: [byte]) -> [byte] {
     if b.length() > blocksize {
         panic("ecdsa: internal error: appendBlock input larger than block")
@@ -92,6 +96,7 @@ function append_block(mutable p: [byte], blocksize: integer, b: [byte]) -> [byte
     return p.extend(b)
 }
 
+//go:linkname trim_block crypto/internal/fips140/ecdsa.trimBlock
 function trim_block(p: [byte], size: integer) -> ([byte], Error) {
     for b in p[..<p.length() - size] {
         if b != 0 {

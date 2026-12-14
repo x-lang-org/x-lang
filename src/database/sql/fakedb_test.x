@@ -62,7 +62,7 @@ export function (c: &FakeConnector).connect(_: context::Context) -> (driver::Con
 }
 
 function get_fake_conn(c: driver::Conn) -> &FakeConn {
-    return (assert_as<interface { function get_fake_conn() -> &FakeConn }>(c)).get_fake_conn()
+    return (assert_as<interface { private function get_fake_conn() -> &FakeConn }>(c)).get_fake_conn()
 }
 
 function (c: &FakeConn).get_fake_conn() -> &FakeConn {
@@ -70,7 +70,7 @@ function (c: &FakeConn).get_fake_conn() -> &FakeConn {
 }
 
 function get_rows_cursor(rs: &Rows) -> &RowsCursor {
-    return (assert_as<interface { function get_rows_cursor() -> &RowsCursor }>(rs.rowsi)).get_rows_cursor()
+    return (assert_as<interface { private function get_rows_cursor() -> &RowsCursor }>(rs.rowsi)).get_rows_cursor()
 }
 
 function (rc: &RowsCursor).get_rows_cursor() -> &RowsCursor {
@@ -142,7 +142,7 @@ struct Row_inner {
 }
 
 interface MemToucher {
-    function touch_mem()
+    private function touch_mem()
 }
 
 struct FakeConn {
@@ -222,12 +222,12 @@ export function test_drivers(mutable t: &testing::T) {
     register("invalid", Dummy {})
     let all = drivers()
     if all.length() < 2 or not slices::is_sorted(all) or not slices::contains(all, "test") or not slices::contains(all, "invalid") {
-        t.common.fatalf("Drivers = %v, want sorted list with at least [invalid, test]", all)
+        t.fatalf("Drivers = %v, want sorted list with at least [invalid, test]", all)
     }
 }
 
 // hook to simulate connection failures
-let mutable hook_open_err = struct { export mutex: sync::Mutex, fn: () -> Error } {}
+let mutable hook_open_err: struct { export mutex: sync::Mutex, fn: () -> Error }
 
 function set_hook_open_err(fn: () -> Error) {
     hook_open_err.mutex.lock()
@@ -382,7 +382,7 @@ export function (mutable c: &FakeConn).begin() -> (driver::Tx, Error) {
     return (c.curr_tx, nil)
 }
 
-let mutable hook_post_close_conn = struct { export mutex: sync::Mutex, fn: (&FakeConn, Error) -> unit } {}
+let mutable hook_post_close_conn: struct { export mutex: sync::Mutex, fn: (&FakeConn, Error) -> unit }
 
 function set_hookpost_close_conn(fn: (&FakeConn, Error) -> unit) {
     hook_post_close_conn.mutex.lock()
@@ -390,7 +390,7 @@ function set_hookpost_close_conn(fn: (&FakeConn, Error) -> unit) {
     hook_post_close_conn.fn = fn
 }
 
-let mutable test_strict_close: &testing::T = nil
+let mutable test_strict_close: &testing::T
 
 // set_strict_fake_conn_close sets the t to Errorf on when fakeConn.Close
 // fails to close. If nil, the check is disabled.
@@ -416,7 +416,7 @@ export function (mutable c: &FakeConn).close() -> Error {
     let mutable drv = assert_as<&FakeDriver>(fdriver)
     defer function() {
         if err != nil and test_strict_close != nil {
-            test_strict_close.common.errorf("failed to close a test fakeConn: %v", err)
+            test_strict_close.errorf("failed to close a test fakeConn: %v", err)
         }
         hook_post_close_conn.mutex.lock()
         let fn = hook_post_close_conn.fn
@@ -611,7 +611,7 @@ function (mutable c: &FakeConn).prepare_insert(ctx: context::Context, mutable st
 }
 
 // hook to simulate broken connections
-let mutable hook_prepare_bad_conn: () -> boolean = nil
+let mutable hook_prepare_bad_conn: () -> boolean
 
 export function (c: &FakeConn).prepare(query: string) -> (driver::Stmt, Error) {
     panic("use PrepareContext")
@@ -743,7 +743,7 @@ export function (mutable s: &FakeStmt).close() -> Error {
 let err_closed = errors::new("fakedb: statement has been closed")
 
 // hook to simulate broken connections
-let mutable hook_exec_bad_conn: () -> boolean = nil
+let mutable hook_exec_bad_conn: () -> boolean
 
 export function (s: &FakeStmt).exec(args: [driver::Value]) -> (driver::Result, Error) {
     panic("Using ExecContext")
@@ -869,7 +869,7 @@ function (s: &FakeStmt).exec_insert(args: [driver::NamedValue], do_insert: boole
 }
 
 // hook to simulate broken connections
-let mutable hook_query_bad_conn: () -> boolean = nil
+let mutable hook_query_bad_conn: () -> boolean
 
 export function (s: &FakeStmt).query(args: [driver::Value]) -> (driver::Rows, Error) {
     panic("Use QueryContext")
@@ -923,7 +923,7 @@ export function (mutable s: &FakeStmt).query_context(ctx: context::Context, args
                 db: s.c.db,
                 parent_mem: s.c,
                 pos_row: -1,
-                rows: [[&Row_inner { [tx_status] }]],
+                rows: [[&Row_inner { cols: [tx_status] }]],
                 cols: [["tx_status"]],
                 col_type: [["string"]],
                 err_pos: -1,
@@ -940,7 +940,7 @@ export function (mutable s: &FakeStmt).query_context(ctx: context::Context, args
             }
             col_idx[name] = idx
         }
-        let mutable mrows = []
+        let mutable mrows: [&Row_inner] = []
         label 'rows:
         for trow in t.rows {
             for wcol in s.where_col {
@@ -1010,7 +1010,7 @@ export function (s: &FakeStmt).num_input() -> integer {
 }
 
 // hook to simulate broken connections
-let mutable hook_commit_bad_conn: () -> boolean = nil
+let mutable hook_commit_bad_conn: () -> boolean
 
 export function (mutable tx: &FakeTx).commit() -> Error {
     tx.c.curr_tx = nil
@@ -1022,7 +1022,7 @@ export function (mutable tx: &FakeTx).commit() -> Error {
 }
 
 // hook to simulate broken connections
-let mutable hook_rollback_bad_conn: () -> boolean = nil
+let mutable hook_rollback_bad_conn: () -> boolean
 
 export function (mutable tx: &FakeTx).rollback() -> Error {
     tx.c.curr_tx = nil
@@ -1079,7 +1079,7 @@ export function (rc: &RowsCursor).column_type_scan_type(index: integer) -> refle
     return col_type_to_reflect_type(rc.col_type[rc.pos_set][index])
 }
 
-let mutable rows_cursor_next_hook: ([driver::Value]) -> Error = nil
+let mutable rows_cursor_next_hook: ([driver::Value]) -> Error
 
 export function (mutable rc: &RowsCursor).next(mutable dest: [driver::Value]) -> Error {
     if rows_cursor_next_hook != nil {
@@ -1157,16 +1157,16 @@ export function (AnyTypeConverter).convert_value(v: any) -> (driver::Value, Erro
 function converter_for_type(typ: string) -> driver::ValueConverter {
     when typ is {
         "bool" => {
-            return driver::bool
+            return driver::bool_val
         }
         "nullbool" => {
-            return driver::Null { converter: driver::bool }
+            return driver::Null { converter: driver::bool_val }
         }
         "byte" | "int16" => {
             return driver::NotNull { converter: driver::default_parameter_converter }
         }
         "int32" => {
-            return driver::int32
+            return driver::int32_val
         }
         "nullbyte" | "nullint32" | "nullint16" => {
             return driver::Null { converter: driver::default_parameter_converter }

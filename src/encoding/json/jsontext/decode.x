@@ -12,7 +12,7 @@ import io
 import encoding.json.internal.jsonflags
 import encoding.json.internal.jsonopts
 import encoding.json.internal.jsonwire
-import encoding.json.internal
+import encoding.json.internal as internal_pkg
 
 // Decoder is a streaming decoder for raw JSON tokens and values.
 // It is used to read a stream of top-level JSON values,
@@ -45,7 +45,7 @@ export struct Decoder {
 // DecoderState is the low-level state of Decoder.
 // It has exported fields and methods for use by the "json" package.
 struct DecoderState {
-    state: State,
+    export state: State,
     decode_buffer: DecodeBuffer,
     export struct: jsonopts::Struct,
     export string_cache: &[string; 256],
@@ -56,7 +56,7 @@ export function (self_recv: &DecoderState).initialize_multiline() {
     self_recv.struct.initialize_multiline()
 }
 
-export function (self_recv: &DecoderState).json_options(p_0: internal::NotForPublicUse) {
+export function (self_recv: &DecoderState).json_options(p_0: internal_pkg::NotForPublicUse) {
     self_recv.struct.json_options(p_0)
 }
 

@@ -84,7 +84,7 @@ export function (mutable t: &Tag).remake_string() {
         t.p_ext = 0
         return
     }
-    let buf: [byte; 32] = ([byte; 32])::zero()
+    let buf: [byte; MAX99TH_PERCENTILE_SIZE] = ([byte; 32])::zero()
     let mutable b = buf[..<t.gen_core_bytes(buf[..])]
     if extra != "" {
         let diff = b.length() - (t.p_variant as integer)
@@ -123,7 +123,7 @@ export function (mutable t: Tag).string() -> string {
     if t.script_id == 0 and t.region_id == 0 {
         return t.lang_id.string()
     }
-    let buf = ([byte; 12])::zero()
+    let buf = ([byte; MAX_CORE_SIZE])::zero()
     return buf[..<t.gen_core_bytes(buf[..])] as string
 }
 
@@ -135,7 +135,7 @@ export function (mutable t: Tag).marshal_text() -> ([byte], Error) {
     } else if t.script_id == 0 and t.region_id == 0 {
         text = text.extend(t.lang_id.string())
     } else {
-        let buf = ([byte; 12])::zero()
+        let buf = ([byte; MAX_CORE_SIZE])::zero()
         text = buf[..<t.gen_core_bytes(buf[..])]
     }
     return (text, nil)
@@ -221,7 +221,9 @@ export function (mutable t: Tag).parent() -> Tag {
 // parse_extension parses s as an extension and returns it on success.
 export function parse_extension(s: string) -> (string, Error) {
     let mutable ext: string = ""
+    _ = ext
     let mutable err: Error = nil
+    _ = err
     defer function() {
         if recover() != nil {
             ext = ""
@@ -273,7 +275,7 @@ export function (t: Tag).extension(x: byte) -> (string, boolean) {
 
 // Tag.extensions returns all extensions of t.
 export function (t: Tag).extensions() -> [string] {
-    let mutable e = []
+    let mutable e: [string] = []
     {
         let mutable i = t.p_ext as integer
         while i < t.str.length() - 1 {
@@ -346,7 +348,7 @@ export function (mutable t: Tag).set_type_for_key(key: string, value: string) ->
     if value.length() < 3 or value.length() > 8 {
         return (t, err_invalid_arguments)
     }
-    let mutable buf: [byte; 26] = ([byte; 26])::zero()
+    let mutable buf: [byte; MAX_CORE_SIZE + MAX_SIMPLE_U_EXTENSION_SIZE] = ([byte; 26])::zero()
     let mutable u_start: integer = 0
     if t.str == "" {
         u_start = t.gen_core_bytes(buf[..])
@@ -451,7 +453,9 @@ function (t: Tag).find_type_for_key(key: string) -> (integer, integer, integer, 
 // or another error if another error occurred.
 export function parse_base(s: string) -> (Language, Error) {
     let mutable l: Language = 0
+    _ = l
     let mutable err: Error = nil
+    _ = err
     defer function() {
         if recover() != nil {
             l = 0
@@ -473,7 +477,9 @@ export function parse_base(s: string) -> (Language, Error) {
 // or another error if another error occurred.
 export function parse_script(s: string) -> (Script, Error) {
     let mutable scr: Script = 0
+    _ = scr
     let mutable err: Error = nil
+    _ = err
     defer function() {
         if recover() != nil {
             scr = 0
@@ -498,7 +504,9 @@ export function encode_m49(r: integer) -> (Region, Error) {
 // or another error if another error occurred.
 export function parse_region(s: string) -> (Region, Error) {
     let mutable r: Region = 0
+    _ = r
     let mutable err: Error = nil
+    _ = err
     defer function() {
         if recover() != nil {
             r = 0
@@ -593,7 +601,9 @@ export struct Variant {
 // a valid variant.
 export function parse_variant(mutable s: string) -> (Variant, Error) {
     let mutable v = Variant {}
+    _ = v
     let mutable err: Error = nil
+    _ = err
     defer function() {
         if recover() != nil {
             v = Variant {}

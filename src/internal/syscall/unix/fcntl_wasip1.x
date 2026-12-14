@@ -7,7 +7,9 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname fcntl internal/syscall/unix.Fcntl
 export function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     if cmd == syscall::F_GETFL {
         let (flags, err) = fd_fdstat_get_flags(fd)

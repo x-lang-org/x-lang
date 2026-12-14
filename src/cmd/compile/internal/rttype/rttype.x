@@ -20,40 +20,40 @@ import internal.abi
 import reflect
 
 // The type structures shared with the runtime.
-export let mutable type_val: &types::Type = nil
+export let mutable type_val: &types::Type
 
-export let mutable array_type: &types::Type = nil
+export let mutable array_type: &types::Type
 
-export let mutable chan_type: &types::Type = nil
+export let mutable chan_type: &types::Type
 
-export let mutable func_type: &types::Type = nil
+export let mutable func_type: &types::Type
 
-export let mutable interface_type: &types::Type = nil
+export let mutable interface_type: &types::Type
 
-export let mutable map_type: &types::Type = nil
+export let mutable map_type: &types::Type
 
-export let mutable ptr_type: &types::Type = nil
+export let mutable ptr_type: &types::Type
 
-export let mutable slice_type: &types::Type = nil
+export let mutable slice_type: &types::Type
 
-export let mutable struct_type: &types::Type = nil
+export let mutable struct_type: &types::Type
 
 // Types that are parts of the types above.
-export let mutable i_method: &types::Type = nil
+export let mutable i_method: &types::Type
 
-export let mutable method: &types::Type = nil
+export let mutable method: &types::Type
 
-export let mutable struct_field: &types::Type = nil
+export let mutable struct_field: &types::Type
 
-export let mutable uncommon_type: &types::Type = nil
+export let mutable uncommon_type: &types::Type
 
 // Type switches and asserts
-export let mutable interface_switch: &types::Type = nil
+export let mutable interface_switch: &types::Type
 
-export let mutable type_assert: &types::Type = nil
+export let mutable type_assert: &types::Type
 
 // Interface tables (itabs)
-export let mutable i_tab: &types::Type = nil
+export let mutable i_tab: &types::Type
 
 export function init() {
     type_val = from_reflect(reflect::type_for<abi::Type>())
@@ -233,7 +233,7 @@ export function (mutable c: Cursor).write_ptr(target: &obj::LSym) {
         base::fatalf("can't write ptr, it has kind %s", c.typ.kind())
     }
     if target == nil {
-        objw::uintptr(c.lsym, c.offset as integer, 0)
+        objw::uintptr_val(c.lsym, c.offset as integer, 0)
     } else {
         objw::sym_ptr(c.lsym, c.offset as integer, target, 0)
     }
@@ -250,49 +250,49 @@ export function (mutable c: Cursor).write_uintptr(val: uint64) {
     if c.typ.kind() != types::TUINTPTR {
         base::fatalf("can't write uintptr, it has kind %s", c.typ.kind())
     }
-    objw::uintptr(c.lsym, c.offset as integer, val)
+    objw::uintptr_val(c.lsym, c.offset as integer, val)
 }
 
 export function (mutable c: Cursor).write_uint32(val: uint32) {
     if c.typ.kind() != types::TUINT32 {
         base::fatalf("can't write uint32, it has kind %s", c.typ.kind())
     }
-    objw::uint32(c.lsym, c.offset as integer, val)
+    objw::uint32_val(c.lsym, c.offset as integer, val)
 }
 
 export function (mutable c: Cursor).write_uint16(val: uint16) {
     if c.typ.kind() != types::TUINT16 {
         base::fatalf("can't write uint16, it has kind %s", c.typ.kind())
     }
-    objw::uint16(c.lsym, c.offset as integer, val)
+    objw::uint16_val(c.lsym, c.offset as integer, val)
 }
 
 export function (mutable c: Cursor).write_uint8(val: uint8) {
     if c.typ.kind() != types::TUINT8 {
         base::fatalf("can't write uint8, it has kind %s", c.typ.kind())
     }
-    objw::uint8(c.lsym, c.offset as integer, val)
+    objw::uint8_val(c.lsym, c.offset as integer, val)
 }
 
 export function (mutable c: Cursor).write_int(val: int64) {
     if c.typ.kind() != types::TINT {
         base::fatalf("can't write int, it has kind %s", c.typ.kind())
     }
-    objw::uintptr(c.lsym, c.offset as integer, val as uint64)
+    objw::uintptr_val(c.lsym, c.offset as integer, val as uint64)
 }
 
 export function (mutable c: Cursor).write_int32(val: int32) {
     if c.typ.kind() != types::TINT32 {
         base::fatalf("can't write int32, it has kind %s", c.typ.kind())
     }
-    objw::uint32(c.lsym, c.offset as integer, val as uint32)
+    objw::uint32_val(c.lsym, c.offset as integer, val as uint32)
 }
 
 export function (mutable c: Cursor).write_bool(val: boolean) {
     if c.typ.kind() != types::TBOOL {
         base::fatalf("can't write bool, it has kind %s", c.typ.kind())
     }
-    objw::bool(c.lsym, c.offset as integer, val)
+    objw::bool_val(c.lsym, c.offset as integer, val)
 }
 
 // Cursor.write_sym_ptr_off writes a "pointer" to the given symbol. The symbol
@@ -302,7 +302,7 @@ export function (mutable c: Cursor).write_sym_ptr_off(target: &obj::LSym, weak: 
         base::fatalf("can't write SymPtr, it has kind %s", c.typ.kind())
     }
     if target == nil {
-        objw::uint32(c.lsym, c.offset as integer, 0)
+        objw::uint32_val(c.lsym, c.offset as integer, 0)
     } else if weak {
         objw::sym_ptr_weak_off(c.lsym, c.offset as integer, target)
     } else {
@@ -316,8 +316,8 @@ export function (mutable c: Cursor).write_slice(target: &obj::LSym, off: int64, 
         base::fatalf("can't write slice, it has kind %s", c.typ.kind())
     }
     objw::sym_ptr(c.lsym, c.offset as integer, target, off as integer)
-    objw::uintptr(c.lsym, (c.offset as integer) + types::ptr_size, len as uint64)
-    objw::uintptr(c.lsym, (c.offset as integer) + 2 * types::ptr_size, cap as uint64)
+    objw::uintptr_val(c.lsym, (c.offset as integer) + types::ptr_size, len as uint64)
+    objw::uintptr_val(c.lsym, (c.offset as integer) + 2 * types::ptr_size, cap as uint64)
     if len != cap {
         base::fatalf("len != cap (%d != %d)", len, cap)
     }

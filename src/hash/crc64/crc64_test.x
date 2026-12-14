@@ -230,13 +230,13 @@ export function test_golden(mutable t: &testing::T) {
             io::write_string(c, g.in)
             let mutable s = c.sum64()
             if s != g.out_iso {
-                t.common.fatalf("ISO crc64(%s) = 0x%x want 0x%x", g.in, s, g.out_iso)
+                t.fatalf("ISO crc64(%s) = 0x%x want 0x%x", g.in, s, g.out_iso)
             }
             c = new(tab_ecma)
             io::write_string(c, g.in)
             s = c.sum64()
             if s != g.out_ecma {
-                t.common.fatalf("ECMA crc64(%s) = 0x%x want 0x%x", g.in, s, g.out_ecma)
+                t.fatalf("ECMA crc64(%s) = 0x%x want 0x%x", g.in, s, g.out_ecma)
             }
             i += 1
         }
@@ -252,35 +252,35 @@ export function test_golden_marshal(mutable t: &testing::T) {
             io::write_string(h, g.in[..<g.in.length() / 2])
             let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             let mutable state_append: [byte] = nil
             (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             state_append = state_append[4..]
             if state as string != g.half_state_iso {
-                t.common.errorf("ISO crc64(%q) state = %q, want %q", g.in, state, g.half_state_iso)
+                t.errorf("ISO crc64(%q) state = %q, want %q", g.in, state, g.half_state_iso)
                 continue
             }
             if state_append as string != g.half_state_iso {
-                t.common.errorf("ISO crc64(%q) state = %q, want %q", g.in, state_append, g.half_state_iso)
+                t.errorf("ISO crc64(%q) state = %q, want %q", g.in, state_append, g.half_state_iso)
                 continue
             }
             {
                 let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                 if err != nil {
-                    t.common.errorf("could not unmarshal: %v", err)
+                    t.errorf("could not unmarshal: %v", err)
                     continue
                 }
             }
             io::write_string(h, g.in[g.in.length() / 2..])
             io::write_string(h2, g.in[g.in.length() / 2..])
             if h.sum64() != h2.sum64() {
-                t.common.errorf("ISO crc64(%s) = 0x%x != marshaled (0x%x)", g.in, h.sum64(), h2.sum64())
+                t.errorf("ISO crc64(%s) = 0x%x != marshaled (0x%x)", g.in, h.sum64(), h2.sum64())
             }
         }
     })
@@ -292,35 +292,35 @@ export function test_golden_marshal(mutable t: &testing::T) {
             io::write_string(h, g.in[..<g.in.length() / 2])
             let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             let mutable state_append: [byte] = nil
             (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             state_append = state_append[4..]
             if state as string != g.half_state_ecma {
-                t.common.errorf("ECMA crc64(%q) state = %q, want %q", g.in, state, g.half_state_ecma)
+                t.errorf("ECMA crc64(%q) state = %q, want %q", g.in, state, g.half_state_ecma)
                 continue
             }
             if state_append as string != g.half_state_ecma {
-                t.common.errorf("ECMA crc64(%q) state = %q, want %q", g.in, state_append, g.half_state_ecma)
+                t.errorf("ECMA crc64(%q) state = %q, want %q", g.in, state_append, g.half_state_ecma)
                 continue
             }
             {
                 let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                 if err != nil {
-                    t.common.errorf("could not unmarshal: %v", err)
+                    t.errorf("could not unmarshal: %v", err)
                     continue
                 }
             }
             io::write_string(h, g.in[g.in.length() / 2..])
             io::write_string(h2, g.in[g.in.length() / 2..])
             if h.sum64() != h2.sum64() {
-                t.common.errorf("ECMA crc64(%s) = 0x%x != marshaled (0x%x)", g.in, h.sum64(), h2.sum64())
+                t.errorf("ECMA crc64(%s) = 0x%x != marshaled (0x%x)", g.in, h.sum64(), h2.sum64())
             }
         }
     })
@@ -331,12 +331,12 @@ export function test_marshal_table_mismatch(mutable t: &testing::T) {
     let h2 = new(make_table(ECMA))
     let (state1, err) = (assert_as<encoding::BinaryMarshaler>(h1)).marshal_binary()
     if err != nil {
-        t.common.errorf("could not marshal: %v", err)
+        t.errorf("could not marshal: %v", err)
     }
     {
         let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state1)
         if err == nil {
-            t.common.errorf("no error when one was expected")
+            t.errorf("no error when one was expected")
         }
     }
 }

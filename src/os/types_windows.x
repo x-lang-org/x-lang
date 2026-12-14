@@ -44,6 +44,7 @@ export function (self_recv: &FileStat).unlock() {
     self_recv.mutex.unlock()
 }
 
+//go:linkname new_file_stat_from_get_file_information_by_handle os.newFileStatFromGetFileInformationByHandle
 // new_file_stat_from_get_file_information_by_handle calls GetFileInformationByHandle
 // to gather all required information about the file handle h.
 function new_file_stat_from_get_file_information_by_handle(path: string, h: syscall::Handle) -> (&FileStat, Error) {
@@ -56,7 +57,7 @@ function new_file_stat_from_get_file_information_by_handle(path: string, h: sysc
     let mutable reparse_tag: uint32 = 0
     if d.file_attributes & syscall::FILE_ATTRIBUTE_REPARSE_POINT != 0 {
         let mutable ti = windows::FILE_ATTRIBUTE_TAG_INFO {}
-        err = windows::get_file_information_by_handle_ex(h, windows::FILE_ATTRIBUTE_TAG_INFO, (&ti) as unsafe::Pointer as &byte, unsafe::sizeof(ti) as uint32)
+        err = windows::get_file_information_by_handle_ex(h, windows::FILE_ATTRIBUTE_TAG_INFO_inner, (&ti) as unsafe::Pointer as &byte, unsafe::sizeof(ti) as uint32)
         if err != nil {
             return (nil, &PathError { op: "GetFileInformationByHandleEx", path: path, err: err })
         }
@@ -77,6 +78,7 @@ function new_file_stat_from_get_file_information_by_handle(path: string, h: sysc
     }, nil)
 }
 
+//go:linkname new_file_stat_from_win32_file_attribute_data os.newFileStatFromWin32FileAttributeData
 // new_file_stat_from_win32_file_attribute_data copies all required information
 // from syscall.Win32FileAttributeData d into the newly created fileStat.
 function new_file_stat_from_win32_file_attribute_data(d: &syscall::Win32FileAttributeData) -> &FileStat {
@@ -90,6 +92,7 @@ function new_file_stat_from_win32_file_attribute_data(d: &syscall::Win32FileAttr
     }
 }
 
+//go:linkname new_file_stat_from_file_id_both_dir_info os.newFileStatFromFileIDBothDirInfo
 // new_file_stat_from_file_id_both_dir_info copies all required information
 // from windows.FILE_ID_BOTH_DIR_INFO d into the newly created fileStat.
 function new_file_stat_from_file_id_both_dir_info(d: &windows::FILE_ID_BOTH_DIR_INFO) -> &FileStat {
@@ -106,6 +109,7 @@ function new_file_stat_from_file_id_both_dir_info(d: &windows::FILE_ID_BOTH_DIR_
     }
 }
 
+//go:linkname new_file_stat_from_file_full_dir_info os.newFileStatFromFileFullDirInfo
 // new_file_stat_from_file_full_dir_info copies all required information
 // from windows.FILE_FULL_DIR_INFO d into the newly created fileStat.
 function new_file_stat_from_file_full_dir_info(d: &windows::FILE_FULL_DIR_INFO) -> &FileStat {
@@ -120,6 +124,7 @@ function new_file_stat_from_file_full_dir_info(d: &windows::FILE_FULL_DIR_INFO) 
     }
 }
 
+//go:linkname new_file_stat_from_win32finddata os.newFileStatFromWin32finddata
 // new_file_stat_from_win32finddata copies all required information
 // from syscall.Win32finddata d into the newly created fileStat.
 function new_file_stat_from_win32finddata(d: &syscall::Win32finddata) -> &FileStat {
@@ -306,6 +311,7 @@ function (mutable fs: &FileStat).save_info_from_path(path: string) -> Error {
     return nil
 }
 
+//go:linkname same_file_inner os.sameFile
 function same_file_inner(mutable fs1: &FileStat, mutable fs2: &FileStat) -> boolean {
     let mutable e = fs1.load_file_id()
     if e != nil {

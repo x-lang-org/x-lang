@@ -18,16 +18,16 @@ import os
 import sort
 import strings
 
-let mutable textfmtoutflag: &string = nil
+let mutable textfmtoutflag: &string
 
-let mutable liveflag: &boolean = nil
+let mutable liveflag: &boolean
 
 function make_dump_op(cmd: string) -> CovOperation {
     if cmd == TEXTFMT_MODE or cmd == PERCENT_MODE {
-        textfmtoutflag = flag::string("o", "", "Output text format to file")
+        textfmtoutflag = flag::string_val("o", "", "Output text format to file")
     }
     if cmd == DEBUG_DUMP_MODE {
-        liveflag = flag::bool("live", false, "Select only live (executed) functions for dump output.")
+        liveflag = flag::bool_val("live", false, "Select only live (executed) functions for dump output.")
     }
     let mutable d = &Dstate { cmd: cmd, cm: &cmerge::Merger {} }
     if d.cmd == PERCENT_MODE or d.cmd == FUNC_MODE or d.cmd == PKGLIST_MODE {
@@ -213,7 +213,7 @@ export function (mutable d: &Dstate).visit_meta_data_file(mdf: string, mutable m
     }
     d.pkm = ({uint32: uint32})::new()
     let np = mfr.num_packages() as uint32
-    let mutable payload = []
+    let mutable payload: [byte] = []
     {
         let mutable pk_idx = 0 as uint32
         while pk_idx < np {

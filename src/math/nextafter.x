@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/nextafter.go
 module math
 
+import unsafe as _
+
+//go:linkname nextafter32 math.Nextafter32
 // nextafter32 returns the next representable float32 value after x towards y.
 // Special cases are:
 // Nextafter32(x, y)   = x when x == y
@@ -33,6 +36,7 @@ export function nextafter32(x: float32, y: float32) -> float32 {
     return r
 }
 
+//go:linkname nextafter math.Nextafter
 // nextafter returns the next representable float64 value after x towards y.
 // Special cases are:
 // Nextafter(x, y)   = x when x == y

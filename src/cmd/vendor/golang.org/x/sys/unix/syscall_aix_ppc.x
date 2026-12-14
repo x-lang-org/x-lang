@@ -6,12 +6,16 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_aix_ppc.go
 module unix
 
+import unsafe as _
+
+//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
-    return Timespec { sec as int32, nsec as int32 }
+    return Timespec { sec: sec as int32, nsec: nsec as int32 }
 }
 
+//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
-    return Timeval { sec as int32, usec as int32 }
+    return Timeval { sec: sec as int32, usec: usec as int32 }
 }
 
 export function (mutable iov: &Iovec).set_len(length: integer) {
@@ -30,18 +34,22 @@ export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
     cmsg.len = length as uint32
 }
 
+//go:linkname fstat golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return fstat(fd, stat)
 }
 
+//go:linkname fstatat golang.org/x/sys/unix.Fstatat
 export function fstatat(dirfd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     return fstatat(dirfd, path, stat, flags)
 }
 
+//go:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     return lstat(path, stat)
 }
 
+//go:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, statptr: &Stat_t) -> Error {
     return stat(path, statptr)
 }

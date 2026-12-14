@@ -104,7 +104,7 @@ struct WebArgs {
     export flame_graph: template::JS,
     export stacks: template::JS,
     export configs: [ConfigMenuEntry],
-    export unit_defs: [measurement::UnitType],
+    export unit_defs: [measurement::UnitType_inner],
 }
 
 function serve_web_interface(hostport: string, mutable p: &profile::Profile, o: &plugin::Options, disable_browser: boolean) -> Error {
@@ -201,7 +201,7 @@ function default_web_server(args: &plugin::HTTPServerArgs) -> Error {
         if is_local {
             let (host, _, err) = net::split_host_port(req.remote_addr)
             if err != nil or not is_localhost(host) {
-                http::error(w, "permission denied", http::STATUS_FORBIDDEN)
+                http::error_val(w, "permission denied", http::STATUS_FORBIDDEN)
                 return
             }
         }
@@ -263,7 +263,7 @@ function (ui: &WebInterface).make_report(w: http::ResponseWriter, mutable req: &
     {
         let err = cfg.apply_url(req.url.query())
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             ui.options.ui.print_err(err)
             return (nil, nil)
         }
@@ -276,7 +276,7 @@ function (ui: &WebInterface).make_report(w: http::ResponseWriter, mutable req: &
     options.ui = catcher
     let (_, rpt, err) = generate_raw_report(ui.copier.new_copy(), cmd, cfg, &options)
     if err != nil {
-        http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+        http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
         ui.options.ui.print_err(err)
         return (nil, nil)
     }
@@ -304,7 +304,7 @@ function (ui: &WebInterface).render(w: http::ResponseWriter, req: &http::Request
     {
         let err = render_html(html, tmpl, rpt, err_list, legend, data)
         if err != nil {
-            http::error(w, "internal template error", http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, "internal template error", http::STATUS_INTERNAL_SERVER_ERROR)
             ui.options.ui.print_err(err)
             return
         }
@@ -326,7 +326,7 @@ function (mutable ui: &WebInterface).dot(w: http::ResponseWriter, req: &http::Re
     graph::compose_dot(dot, g, &graph::DotAttributes {}, config)
     let (svg, err) = dot_to_svg(dot.bytes())
     if err != nil {
-        http::error(w, "Could not execute dot; may need to install graphviz.", http::STATUS_NOT_IMPLEMENTED)
+        http::error_val(w, "Could not execute dot; may need to install graphviz.", http::STATUS_NOT_IMPLEMENTED)
         ui.options.ui.print_err("Failed to execute dot. Is Graphviz installed?\n", err)
         return
     }
@@ -383,7 +383,7 @@ function (mutable ui: &WebInterface).disasm(w: http::ResponseWriter, mutable req
     {
         let err = report::print_assembly(out, rpt, ui.options.obj, MAX_ENTRIES)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             ui.options.ui.print_err(err)
             return
         }
@@ -402,7 +402,7 @@ function (mutable ui: &WebInterface).source(w: http::ResponseWriter, mutable req
     }
     let (listing, err) = report::make_web_list(rpt, ui.options.obj, MAX_ENTRIES)
     if err != nil {
-        http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+        http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
         ui.options.ui.print_err(err)
         return
     }
@@ -423,7 +423,7 @@ function (mutable ui: &WebInterface).peek(w: http::ResponseWriter, mutable req: 
     {
         let err = report::generate(out, rpt, ui.options.obj)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             ui.options.ui.print_err(err)
             return
         }
@@ -437,7 +437,7 @@ function (ui: &WebInterface).save_config(w: http::ResponseWriter, req: &http::Re
     {
         let err = set_config(ui.settings_file, *req.url)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             ui.options.ui.print_err(err)
             return
         }
@@ -450,7 +450,7 @@ function (ui: &WebInterface).delete_config(w: http::ResponseWriter, mutable req:
     {
         let err = remove_config(ui.settings_file, name)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             ui.options.ui.print_err(err)
             return
         }

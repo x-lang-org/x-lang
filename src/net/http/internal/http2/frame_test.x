@@ -24,7 +24,7 @@ export function test_frame_sizes(mutable t: &testing::T) {
         let got = unsafe::sizeof(FrameHeader {}) as integer
         let want = 12
         if got != want {
-            t.common.errorf("FrameHeader size = %d; want %d", got, want)
+            t.errorf("FrameHeader size = %d; want %d", got, want)
         }
     }
 }
@@ -34,7 +34,7 @@ export function test_frame_type_string(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = tt.ft.string()
         if got != tt.want {
-            t.common.errorf("%d. String(FrameType %d) = %q; want %q", i, tt.ft as integer, got, tt.want)
+            t.errorf("%d. String(FrameType %d) = %q; want %q", i, tt.ft as integer, got, tt.want)
         }
     }
 }
@@ -46,15 +46,15 @@ export function test_write_rst(mutable t: &testing::T) {
     fr.write_rst_stream(stream_id, err_code as ErrCode)
     const WANT_ENC = "\x00\x00\x04\x03\x00\x01\x02\x03\x04\x07\x06\x05\x04"
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = &RSTStreamFrame { frame_header: FrameHeader { valid: true, type: 0x3, flags: 0x0, length: 0x4, stream_id: 0x1020304 }, err_code: 0x7060504 }
     if not reflect::deep_equal(f, want) {
-        t.common.errorf("parsed back %#v; want %#v", f, want)
+        t.errorf("parsed back %#v; want %#v", f, want)
     }
 }
 
@@ -65,26 +65,26 @@ export function test_write_data(mutable t: &testing::T) {
     fr.write_data(stream_id, true, data)
     const WANT_ENC = "\x00\x00\x03\x00\x01\x01\x02\x03\x04ABC"
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (mutable df, ok) = try_as<&DataFrame>(f)
     if not ok {
-        t.common.fatalf("got %T; want *DataFrame", f)
+        t.fatalf("got %T; want *DataFrame", f)
     }
     if not bytes::equal(df.data(), data) {
-        t.common.errorf("got %q; want %q", df.data(), data)
+        t.errorf("got %q; want %q", df.data(), data)
     }
     if f.header().flags & 1 == 0 {
-        t.common.errorf("didn't see END_STREAM flag")
+        t.errorf("didn't see END_STREAM flag")
     }
 }
 
 export function test_write_data_padded(mutable t: &testing::T) {
-    let tests: [struct { stream_id: uint32, end_stream: boolean, data: [byte], pad: [byte], want_header: FrameHeader }; 3] = [struct { stream_id: uint32, end_stream: boolean, data: [byte], pad: [byte], want_header: FrameHeader } {
+    let tests = ([struct { stream_id: uint32, end_stream: boolean, data: [byte], pad: [byte], want_header: FrameHeader }; 3]) { struct { stream_id: uint32, end_stream: boolean, data: [byte], pad: [byte], want_header: FrameHeader } {
         stream_id: 1,
         end_stream: true,
         data: "foo" as [byte],
@@ -102,24 +102,24 @@ export function test_write_data_padded(mutable t: &testing::T) {
         data: "foo" as [byte],
         pad: [0, 0, 0],
         want_header: FrameHeader { type: FRAME_DATA, flags: FLAG_DATA_PADDED, length: 7, stream_id: 1 },
-    }]
+    } }
     for (i, tt) in tests {
         let (mutable fr, _) = test_framer()
         fr.write_data_padded(tt.stream_id, tt.end_stream, tt.data, tt.pad)
         let (f, err) = fr.read_frame()
         if err != nil {
-            t.common.errorf("%d. ReadFrame: %v", i, err)
+            t.errorf("%d. ReadFrame: %v", i, err)
             continue
         }
         let got = f.header()
         tt.want_header.valid = true
         if not got.equal(tt.want_header) {
-            t.common.errorf("%d. read %+v; want %+v", i, got, tt.want_header)
+            t.errorf("%d. read %+v; want %+v", i, got, tt.want_header)
             continue
         }
         let mutable df = assert_as<&DataFrame>(f)
         if not bytes::equal(df.data(), tt.data) {
-            t.common.errorf("%d. got %q; want %q", i, df.data(), tt.data)
+            t.errorf("%d. got %q; want %q", i, df.data(), tt.data)
         }
     }
 }
@@ -216,20 +216,20 @@ export function test_write_headers(mutable t: &testing::T) {
         {
             let err = fr.write_headers(tt.p)
             if err != nil {
-                t.common.errorf("test %q: %v", tt.name, err)
+                t.errorf("test %q: %v", tt.name, err)
                 continue
             }
         }
         if buf.string() != tt.want_enc {
-            t.common.errorf("test %q: encoded %q; want %q", tt.name, buf.bytes(), tt.want_enc)
+            t.errorf("test %q: encoded %q; want %q", tt.name, buf.bytes(), tt.want_enc)
         }
         let (f, err) = fr.read_frame()
         if err != nil {
-            t.common.errorf("test %q: failed to read the frame back: %v", tt.name, err)
+            t.errorf("test %q: failed to read the frame back: %v", tt.name, err)
             continue
         }
         if not reflect::deep_equal(f, tt.want_frame) {
-            t.common.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
+            t.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
         }
     }
 }
@@ -238,11 +238,11 @@ export function test_write_invalid_stream_dep(mutable t: &testing::T) {
     let (mutable fr, _) = test_framer()
     let mutable err = fr.write_headers(HeadersFrameParam { stream_id: 42, priority: PriorityParam { stream_dep: 1 << 31 } })
     if err != err_dep_stream_id {
-        t.common.errorf("header error = %v; want %q", err, err_dep_stream_id)
+        t.errorf("header error = %v; want %q", err, err_dep_stream_id)
     }
     err = fr.write_priority(2, PriorityParam { stream_dep: 1 << 31 })
     if err != err_dep_stream_id {
-        t.common.errorf("priority error = %v; want %q", err, err_dep_stream_id)
+        t.errorf("priority error = %v; want %q", err, err_dep_stream_id)
     }
 }
 
@@ -270,18 +270,18 @@ export function test_write_continuation(mutable t: &testing::T) {
         {
             let err = fr.write_continuation(STREAM_ID, tt.end, tt.frag)
             if err != nil {
-                t.common.errorf("test %q: %v", tt.name, err)
+                t.errorf("test %q: %v", tt.name, err)
                 continue
             }
         }
         fr.allow_illegal_reads = true
         let (f, err) = fr.read_frame()
         if err != nil {
-            t.common.errorf("test %q: failed to read the frame back: %v", tt.name, err)
+            t.errorf("test %q: failed to read the frame back: %v", tt.name, err)
             continue
         }
         if not reflect::deep_equal(f, tt.want_frame) {
-            t.common.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
+            t.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
         }
     }
 }
@@ -331,10 +331,10 @@ export function test_parse_rfc9218_priority(mutable t: &testing::T) {
     for tt in tests {
         let (got, got_ok) = parse_rfc9218_priority(tt.priority_str, true)
         if got_ok != tt.want_ok {
-            t.common.errorf("test %q: mismatch.\n got ok: %#v\nwant ok: %#v\n", tt.name, got, tt.want)
+            t.errorf("test %q: mismatch.\n got ok: %#v\nwant ok: %#v\n", tt.name, got, tt.want)
         }
         if got != tt.want {
-            t.common.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, got, tt.want)
+            t.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, got, tt.want)
         }
     }
 }
@@ -347,17 +347,17 @@ export function test_write_priority(mutable t: &testing::T) {
         {
             let err = fr.write_priority(STREAM_ID, tt.priority)
             if err != nil {
-                t.common.errorf("test %q: %v", tt.name, err)
+                t.errorf("test %q: %v", tt.name, err)
                 continue
             }
         }
         let (f, err) = fr.read_frame()
         if err != nil {
-            t.common.errorf("test %q: failed to read the frame back: %v", tt.name, err)
+            t.errorf("test %q: failed to read the frame back: %v", tt.name, err)
             continue
         }
         if not reflect::deep_equal(f, tt.want_frame) {
-            t.common.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
+            t.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
         }
     }
 }
@@ -377,17 +377,17 @@ export function test_write_priority_update(mutable t: &testing::T) {
         {
             let err = fr.write_priority_update(STREAM_ID, tt.priority)
             if err != nil {
-                t.common.errorf("test %q: %v", tt.name, err)
+                t.errorf("test %q: %v", tt.name, err)
                 continue
             }
         }
         let (f, err) = fr.read_frame()
         if err != nil {
-            t.common.errorf("test %q: failed to read the frame back: %v", tt.name, err)
+            t.errorf("test %q: failed to read the frame back: %v", tt.name, err)
             continue
         }
         if not reflect::deep_equal(f, tt.want_frame) {
-            t.common.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
+            t.errorf("test %q: mismatch.\n got: %#v\nwant: %#v\n", tt.name, f, tt.want_frame)
         }
     }
 }
@@ -398,27 +398,27 @@ export function test_write_settings(mutable t: &testing::T) {
     fr.write_settings(settings...)
     const WANT_ENC = "\x00\x00\f\x04\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x03\x00\x00\x00\x04"
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (mutable sf, ok) = try_as<&SettingsFrame>(f)
     if not ok {
-        t.common.fatalf("Got a %T; want a SettingsFrame", f)
+        t.fatalf("Got a %T; want a SettingsFrame", f)
     }
     let mutable got: [Setting] = nil
     sf.foreach_setting(function(s: Setting) -> Error {
         got = got.appending(s)
         let (val_back, ok) = sf.value(s.id)
         if not ok or val_back != s.val {
-            t.common.errorf("Value(%d) = %v, %v; want %v, true", s.id, val_back, ok, s.val)
+            t.errorf("Value(%d) = %v, %v; want %v, true", s.id, val_back, ok, s.val)
         }
         return nil
     })
     if not reflect::deep_equal(settings, got) {
-        t.common.errorf("Read settings %+v != written settings %+v", got, settings)
+        t.errorf("Read settings %+v != written settings %+v", got, settings)
     }
 }
 
@@ -427,7 +427,7 @@ export function test_write_settings_ack(mutable t: &testing::T) {
     fr.write_settings_ack()
     const WANT_ENC = "\x00\x00\x00\x04\x01\x00\x00\x00\x00"
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
 }
 
@@ -438,20 +438,20 @@ export function test_write_window_update(mutable t: &testing::T) {
     {
         let err = fr.write_window_update(STREAM_ID, INCR)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const WANT_ENC = "\x00\x00\x04\x08\x00\x01\x02\x03\x04\x07\x06\x05\x04"
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = &WindowUpdateFrame { frame_header: FrameHeader { valid: true, type: 0x8, flags: 0x0, length: 0x4, stream_id: 0x1020304 }, increment: 0x7060504 }
     if not reflect::deep_equal(f, want) {
-        t.common.errorf("parsed back %#v; want %#v", f, want)
+        t.errorf("parsed back %#v; want %#v", f, want)
     }
 }
 
@@ -466,9 +466,9 @@ export function test_write_ping_ack(t: &testing::T) {
 function test_write_ping_inner(mutable t: &testing::T, ack: boolean) {
     let (mutable fr, mutable buf) = test_framer()
     {
-        let err = fr.write_ping(ack, [1, 2, 3, 4, 5, 6, 7, 8])
+        let err = fr.write_ping(ack, ([byte; 8]) { 1, 2, 3, 4, 5, 6, 7, 8 })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable want_flags: Flags = 0
@@ -477,15 +477,15 @@ function test_write_ping_inner(mutable t: &testing::T, ack: boolean) {
     }
     let want_enc = "\x00\x00\x08\x06" + (want_flags as string) + "\x00\x00\x00\x00" + "\x01\x02\x03\x04\x05\x06\x07\x08"
     if buf.string() != want_enc {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), want_enc)
+        t.errorf("encoded as %q; want %q", buf.bytes(), want_enc)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let want = &PingFrame { frame_header: FrameHeader { valid: true, type: 0x6, flags: want_flags, length: 0x8, stream_id: 0 }, data: [1, 2, 3, 4, 5, 6, 7, 8] }
+    let want = &PingFrame { frame_header: FrameHeader { valid: true, type: 0x6, flags: want_flags, length: 0x8, stream_id: 0 }, data: ([byte; 8]) { 1, 2, 3, 4, 5, 6, 7, 8 } }
     if not reflect::deep_equal(f, want) {
-        t.common.errorf("parsed back %#v; want %#v", f, want)
+        t.errorf("parsed back %#v; want %#v", f, want)
     }
 }
 
@@ -494,12 +494,12 @@ export function test_read_frame_header(mutable t: &testing::T) {
     for (i, tt) in tests {
         let (got, err) = read_frame_header_inner(([byte])::with_length(9), strings::new_reader(tt.in))
         if err != nil {
-            t.common.errorf("%d. readFrameHeader(%q) = %v", i, tt.in, err)
+            t.errorf("%d. readFrameHeader(%q) = %v", i, tt.in, err)
             continue
         }
         tt.want.valid = true
         if not got.equal(tt.want) {
-            t.common.errorf("%d. readFrameHeader(%q) = %+v; want %+v", i, tt.in, got, tt.want)
+            t.errorf("%d. readFrameHeader(%q) = %+v; want %+v", i, tt.in, got, tt.want)
         }
     }
 }
@@ -518,11 +518,11 @@ export function test_read_write_frame_header(mutable t: &testing::T) {
         fr.end_write()
         let (fh, err) = read_frame_header(buf)
         if err != nil {
-            t.common.errorf("ReadFrameHeader(%+v) = %v", tt, err)
+            t.errorf("ReadFrameHeader(%+v) = %v", tt, err)
             continue
         }
         if fh.type != tt.typ or fh.flags != tt.flags or fh.length != tt.len or fh.stream_id != tt.stream_id {
-            t.common.errorf("ReadFrameHeader(%+v) = %+v; mismatch", tt, fh)
+            t.errorf("ReadFrameHeader(%+v) = %+v; mismatch", tt, fh)
         }
     }
 }
@@ -533,7 +533,7 @@ export function test_write_too_large_frame(mutable t: &testing::T) {
     fr.write_bytes(([byte])::with_length(1 << 24))
     let err = fr.end_write()
     if err != err_frame_too_large {
-        t.common.errorf("endWrite = %v; want errFrameTooLarge", err)
+        t.errorf("endWrite = %v; want errFrameTooLarge", err)
     }
 }
 
@@ -543,16 +543,16 @@ export function test_write_go_away(mutable t: &testing::T) {
     {
         let err = fr.write_go_away(0x01020304, 0x05060708, DEBUG as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const WANT_ENC = "\x00\x00\v\a\x00\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08" + DEBUG
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = &GoAwayFrame {
         frame_header: FrameHeader { valid: true, type: 0x7, flags: 0, length: (4 + 4 + DEBUG.length()) as uint32, stream_id: 0 },
@@ -561,12 +561,12 @@ export function test_write_go_away(mutable t: &testing::T) {
         debug_data_field: DEBUG as [byte],
     }
     if not reflect::deep_equal(f, want) {
-        t.common.fatalf("parsed back:\n%#v\nwant:\n%#v", f, want)
+        t.fatalf("parsed back:\n%#v\nwant:\n%#v", f, want)
     }
     {
         let got = (assert_as<&GoAwayFrame>(f)).debug_data() as string
         if got != DEBUG {
-            t.common.errorf("debug data = %q; want %q", got, DEBUG)
+            t.errorf("debug data = %q; want %q", got, DEBUG)
         }
     }
 }
@@ -577,24 +577,24 @@ export function test_write_push_promise(mutable t: &testing::T) {
     {
         let err = fr.write_push_promise(pp)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const WANT_ENC = "\x00\x00\x07\x05\x00\x00\x00\x00*\x00\x00\x00*abc"
     if buf.string() != WANT_ENC {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
+        t.errorf("encoded as %q; want %q", buf.bytes(), WANT_ENC)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (_, ok) = try_as<&PushPromiseFrame>(f)
     if not ok {
-        t.common.fatalf("got %T; want *PushPromiseFrame", f)
+        t.fatalf("got %T; want *PushPromiseFrame", f)
     }
     let want = &PushPromiseFrame { frame_header: FrameHeader { valid: true, type: 0x5, flags: 0x0, length: 0x7, stream_id: 42 }, promise_id: 42, header_frag_buf: "abc" as [byte] }
     if not reflect::deep_equal(f, want) {
-        t.common.fatalf("parsed back:\n%#v\nwant:\n%#v", f, want)
+        t.fatalf("parsed back:\n%#v\nwant:\n%#v", f, want)
     }
 }
 
@@ -606,7 +606,7 @@ export function test_read_frame_order(mutable t: &testing::T) {
     let cont = function(mutable f: &Framer, id: uint32, end: boolean) {
         f.write_continuation(id, end, "foo" as [byte])
     }
-    let tests: [struct { name: string, w: (&Framer) -> unit, at_least: integer, want_err: string }; 11] = [struct { name: string, w: (&Framer) -> unit, at_least: integer, want_err: string } { w: function(f: &Framer) {
+    let tests = ([struct { name: string, w: (&Framer) -> unit, at_least: integer, want_err: string }; 11]) { struct { name: string, w: (&Framer) -> unit, at_least: integer, want_err: string } { w: function(f: &Framer) {
         head(f, 1, true)
     } }, struct { name: string, w: (&Framer) -> unit, at_least: integer, want_err: string } { w: function(f: &Framer) {
         head(f, 1, true)
@@ -639,7 +639,7 @@ export function test_read_frame_order(mutable t: &testing::T) {
         cont(f, 1, false)
         cont(f, 1, true)
         cont(f, 1, false)
-    } }]
+    } } }
     for (i, tt) in tests {
         let buf = &bytes::Buffer {}
         let mutable f = new_framer(buf, buf)
@@ -663,18 +663,18 @@ export function test_read_frame_order(mutable t: &testing::T) {
         }
         let ok = tt.want_err == ""
         if ok and err != nil {
-            t.common.errorf("%d. after %d good frames, ReadFrame = %v; want success\n%s", i, n, err, log.bytes())
+            t.errorf("%d. after %d good frames, ReadFrame = %v; want success\n%s", i, n, err, log.bytes())
             continue
         }
         if not ok and err != ERR_CODE_PROTOCOL as ConnectionError {
-            t.common.errorf("%d. after %d good frames, ReadFrame = %v; want ConnectionError(ErrCodeProtocol)\n%s", i, n, err, log.bytes())
+            t.errorf("%d. after %d good frames, ReadFrame = %v; want ConnectionError(ErrCodeProtocol)\n%s", i, n, err, log.bytes())
             continue
         }
         if not ((f.err_detail == nil and tt.want_err == "") or fmt::sprint(f.err_detail) == tt.want_err) {
-            t.common.errorf("%d. framer error = %q; want %q\n%s", i, f.err_detail, tt.want_err, log.bytes())
+            t.errorf("%d. framer error = %q; want %q\n%s", i, f.err_detail, tt.want_err, log.bytes())
         }
         if n < tt.at_least {
-            t.common.errorf("%d. framer only read %d frames; want at least %d\n%s", i, n, tt.at_least, log.bytes())
+            t.errorf("%d. framer only read %d frames; want at least %d\n%s", i, n, tt.at_least, log.bytes())
         }
     }
 }
@@ -709,7 +709,7 @@ export function test_meta_frame_header(mutable t: &testing::T) {
         trailer_names = trailer_names.appending(fmt::sprintf("x-trailer-%d", i))
     }
     let trailer_decl = strings::join(trailer_names, ",")
-    let tests: [struct { name: string, w: (&Framer) -> unit, want: any, want_err_reason: string, max_header_list_size: uint32 }; 15] = [struct { name: string, w: (&Framer) -> unit, want: any, want_err_reason: string, max_header_list_size: uint32 } { name: "single_headers", w: function(f: &Framer) {
+    let tests = ([struct { name: string, w: (&Framer) -> unit, want: any, want_err_reason: string, max_header_list_size: uint32 }; 15]) { struct { name: string, w: (&Framer) -> unit, want: any, want_err_reason: string, max_header_list_size: uint32 } { name: "single_headers", w: function(f: &Framer) {
         let all = encode_header_raw_inner(t, ":method", "GET", ":path", "/")
         write(f, all)
     }, want: want(FLAG_HEADERS_END_HEADERS, 2, ":method", "GET", ":path", "/") }, struct { name: string, w: (&Framer) -> unit, want: any, want_err_reason: string, max_header_list_size: uint32 } { name: "with_continuation", w: function(f: &Framer) {
@@ -799,7 +799,7 @@ export function test_meta_frame_header(mutable t: &testing::T) {
         },
         max_header_list_size: 512,
         want: truncated(want(FLAG_HEADERS_END_HEADERS, 193, ":method", "GET", ":path", "/")),
-    }]
+    } }
     for (i, tt) in tests {
         let buf = &bytes::Buffer {}
         let mutable f = new_framer(buf, buf)
@@ -833,7 +833,7 @@ export function test_meta_frame_header(mutable t: &testing::T) {
                             let hg = mhg.headers_frame
                             let hw = mhw.headers_frame
                             if hg != nil and hw != nil and not reflect::deep_equal(*hg, *hw) {
-                                t.common.errorf("%s: headers differ:\n got: %+v\nwant: %+v\n", name, *hg, *hw)
+                                t.errorf("%s: headers differ:\n got: %+v\nwant: %+v\n", name, *hg, *hw)
                             }
                         }
                     }
@@ -849,10 +849,10 @@ export function test_meta_frame_header(mutable t: &testing::T) {
                     }
                 }
             }
-            t.common.errorf("%s:\n got: %v\nwant: %s", name, str(got), str(tt.want))
+            t.errorf("%s:\n got: %v\nwant: %s", name, str(got), str(tt.want))
         }
         if tt.want_err_reason != "" and tt.want_err_reason != fmt::sprint(f.err_detail) {
-            t.common.errorf("%s: got error reason %q; want %q", name, f.err_detail, tt.want_err_reason)
+            t.errorf("%s: got error reason %q; want %q", name, f.err_detail, tt.want_err_reason)
         }
     }
 }
@@ -864,19 +864,19 @@ export function test_set_reuse_frames(mutable t: &testing::T) {
     for _ in 0..<10 {
         let mutable df = read_and_verify_data_frame("XYZ", 3, fr, buf, t)
         if df != first_df {
-            t.common.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
+            t.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
         }
     }
     for _ in 0..<10 {
         let mutable df = read_and_verify_data_frame("", 0, fr, buf, t)
         if df != first_df {
-            t.common.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
+            t.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
         }
     }
     for _ in 0..<10 {
         let mutable df = read_and_verify_data_frame("HHH", 3, fr, buf, t)
         if df != first_df {
-            t.common.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
+            t.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
         }
     }
 }
@@ -890,7 +890,7 @@ export function test_set_reuse_frames_more_than_once(mutable t: &testing::T) {
         let mutable df = read_and_verify_data_frame("XYZ", 3, fr, buf, t)
         fr.set_reuse_frames()
         if df != first_df {
-            t.common.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
+            t.errorf("Expected Framer to return references to the same DataFrame. Have %v and %v", &df, &first_df)
         }
     }
 }
@@ -903,7 +903,7 @@ export function test_no_set_reuse_frames(mutable t: &testing::T) {
         let df = read_and_verify_data_frame("XYZ", 3, fr, buf, t)
         for item in df_so_far {
             if df == item {
-                t.common.errorf("Expected Framer to return new DataFrames since SetNoReuseFrames not set.")
+                t.errorf("Expected Framer to return new DataFrames since SetNoReuseFrames not set.")
             }
         }
         df_so_far[i] = df
@@ -915,21 +915,21 @@ function read_and_verify_data_frame(data: string, length: byte, mutable fr: &Fra
     fr.write_data(stream_id, true, data as [byte])
     let want_enc = "\x00\x00" + (length as string) + "\x00\x01\x01\x02\x03\x04" + data
     if buf.string() != want_enc {
-        t.common.errorf("encoded as %q; want %q", buf.bytes(), want_enc)
+        t.errorf("encoded as %q; want %q", buf.bytes(), want_enc)
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (mutable df, ok) = try_as<&DataFrame>(f)
     if not ok {
-        t.common.fatalf("got %T; want *DataFrame", f)
+        t.fatalf("got %T; want *DataFrame", f)
     }
     if not bytes::equal(df.data(), data as [byte]) {
-        t.common.errorf("got %q; want %q", df.data(), data as [byte])
+        t.errorf("got %q; want %q", df.data(), data as [byte])
     }
     if f.header().flags & 1 == 0 {
-        t.common.errorf("didn't see END_STREAM flag")
+        t.errorf("didn't see END_STREAM flag")
     }
     return df
 }
@@ -964,30 +964,30 @@ export function test_settings_duplicates(mutable t: &testing::T) {
         fr.write_settings(tt.settings...)
         let (f, err) = fr.read_frame()
         if err != nil {
-            t.common.fatalf("%d. ReadFrame: %v", i, err)
+            t.fatalf("%d. ReadFrame: %v", i, err)
         }
         let mutable sf = assert_as<&SettingsFrame>(f)
         let got = sf.has_duplicates()
         if got != tt.want {
-            t.common.errorf("%d. HasDuplicates = %v; want %v", i, got, tt.want)
+            t.errorf("%d. HasDuplicates = %v; want %v", i, got, tt.want)
         }
     }
 }
 
 export function test_type_frame_parser(mutable t: &testing::T) {
     if frame_names.length() != frame_parsers.length() {
-        t.common.errorf("expected len(frameNames)=%d to equal len(frameParsers)=%d", frame_names.length(), frame_parsers.length())
+        t.errorf("expected len(frameNames)=%d to equal len(frameParsers)=%d", frame_names.length(), frame_parsers.length())
     }
     let unknown_frame_type = (FRAME_PRIORITY_UPDATE + 1) as FrameType
     let unknown_parser = type_frame_parser(unknown_frame_type)
     let (frame, err) = unknown_parser(nil, FrameHeader {}, nil, nil)
     if err != nil {
-        t.common.errorf("unknownParser() must not return an error: %v", err)
+        t.errorf("unknownParser() must not return an error: %v", err)
     }
     {
         let (_, is_unknown) = try_as<&UnknownFrame>(frame)
         if not is_unknown {
-            t.common.errorf("expected UnknownFrame, got %T", frame)
+            t.errorf("expected UnknownFrame, got %T", frame)
         }
     }
 }
@@ -999,41 +999,41 @@ export function test_read_frame_header_and_body(mutable t: &testing::T) {
     {
         let err = fr.write_data(stream_id, true, data)
         if err != nil {
-            t.common.fatalf("WriteData(%d, true, %q) failed: %v", stream_id, data, err)
+            t.fatalf("WriteData(%d, true, %q) failed: %v", stream_id, data, err)
         }
     }
     let (fh, mutable err) = fr.read_frame_header()
     if err != nil {
-        t.common.fatalf("ReadFrameHeader failed: %v", err)
+        t.fatalf("ReadFrameHeader failed: %v", err)
     }
     let want_header = FrameHeader { type: FRAME_DATA, flags: FLAG_DATA_END_STREAM, length: 3, stream_id: 1, valid: true }
     if not fh.equal(want_header) {
-        t.common.fatalf("ReadFrameHeader = %+v; want %+v", fh, want_header)
+        t.fatalf("ReadFrameHeader = %+v; want %+v", fh, want_header)
     }
     let mutable f: Frame = nil
     (f, err) = fr.read_frame_for_header(fh)
     if err != nil {
-        t.common.fatalf("ReadFrameForHeader failed: %v", err)
+        t.fatalf("ReadFrameForHeader failed: %v", err)
     }
     if not fh.equal(f.header()) {
-        t.common.fatalf("Frame.Header() = %+v; want %+v", f.header(), fh)
+        t.fatalf("Frame.Header() = %+v; want %+v", f.header(), fh)
     }
     let (mutable df, ok) = try_as<&DataFrame>(f)
     if not ok {
-        t.common.fatalf("got %T; want *DataFrame", f)
+        t.fatalf("got %T; want *DataFrame", f)
     }
     {
         let got = df.data()
         let want = data
         if not bytes::equal(got, want) {
-            t.common.errorf("DataFrame.Data() = %q; want %q", got as string, want as string)
+            t.errorf("DataFrame.Data() = %q; want %q", got as string, want as string)
         }
     }
     {
         let got = df.stream_ended()
         let want = true
         if got != want {
-            t.common.errorf("DataFrame.StreamEnded() = %v; want %v", got, want)
+            t.errorf("DataFrame.StreamEnded() = %v; want %v", got, want)
         }
     }
 }
@@ -1044,7 +1044,7 @@ export function test_read_frame_header_frame_too_large(mutable t: &testing::T) {
     {
         let err = fr.write_data(1, true, "ABC" as [byte])
         if err != nil {
-            t.common.fatalf("WriteData failed: %v", err)
+            t.fatalf("WriteData failed: %v", err)
         }
     }
     let (fh, err) = fr.read_frame_header()
@@ -1052,11 +1052,11 @@ export function test_read_frame_header_frame_too_large(mutable t: &testing::T) {
         let got_err = err
         let want_err = err_frame_too_large
         if got_err != want_err {
-            t.common.fatalf("ReadFrameHeader returned error %v; want %v", got_err, want_err)
+            t.fatalf("ReadFrameHeader returned error %v; want %v", got_err, want_err)
         }
     }
     if fh.stream_id != 1 {
-        t.common.errorf("ReadFrameHeader = %v, %v; want StreamID 1", fh, err)
+        t.errorf("ReadFrameHeader = %v, %v; want StreamID 1", fh, err)
     }
 }
 
@@ -1065,29 +1065,29 @@ export function test_read_frame_header_bad_frame_order(mutable t: &testing::T) {
     {
         let err = fr.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: "foo" as [byte], end_headers: false })
         if err != nil {
-            t.common.fatalf("WriteHeaders failed: %v", err)
+            t.fatalf("WriteHeaders failed: %v", err)
         }
     }
     {
         let err = fr.write_continuation(2, true, "foo" as [byte])
         if err != nil {
-            t.common.fatalf("WriteContinuation failed: %v", err)
+            t.fatalf("WriteContinuation failed: %v", err)
         }
     }
     let (fh, mutable err) = fr.read_frame_header()
     if err != nil {
-        t.common.fatalf("ReadFrameHeader failed: %v", err)
+        t.fatalf("ReadFrameHeader failed: %v", err)
     }
     {
         (_, err) = fr.read_frame_for_header(fh)
         if err != nil {
-            t.common.fatalf("ReadFrameForHeader failed: %v", err)
+            t.fatalf("ReadFrameForHeader failed: %v", err)
         }
     }
     {
         let (_, err) = fr.read_frame_header()
         if err != ERR_CODE_PROTOCOL as ConnectionError {
-            t.common.fatalf("ReadFrameHeader returned error %v; want ConnectionError(ErrCodeProtocol)", err)
+            t.fatalf("ReadFrameHeader returned error %v; want ConnectionError(ErrCodeProtocol)", err)
         }
     }
 }
@@ -1097,17 +1097,17 @@ export function test_read_frame_for_header_unexpected_eof(mutable t: &testing::T
     {
         let err = fr.write_data(1, true, "ABC" as [byte])
         if err != nil {
-            t.common.fatalf("WriteData failed: %v", err)
+            t.fatalf("WriteData failed: %v", err)
         }
     }
     let (fh, mutable err) = fr.read_frame_header()
     if err != nil {
-        t.common.fatalf("ReadFrameHeader failed: %v", err)
+        t.fatalf("ReadFrameHeader failed: %v", err)
     }
     b.truncate(b.len() - 1)
     (_, err) = fr.read_frame_for_header(fh)
     if err != io::err_unexpected_eof {
-        t.common.fatalf("ReadFrameForHeader with short body = %v; want io.ErrUnexpectedEOF", err)
+        t.fatalf("ReadFrameForHeader with short body = %v; want io.ErrUnexpectedEOF", err)
     }
 }
 
@@ -1116,17 +1116,17 @@ export function test_type_frame_parser_hole_panic(mutable t: &testing::T) {
     {
         let err = fr.write_raw_frame(0x0a as FrameType, 0, 1, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (f, err) = fr.read_frame()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, ok) = try_as<&UnknownFrame>(f)
         if not ok {
-            t.common.errorf("got %T; want *UnknownFrame", f)
+            t.errorf("got %T; want *UnknownFrame", f)
         }
     }
 }

@@ -11,7 +11,7 @@ import os
 import os.exec
 import testing
 
-let test_flag_arg = flag::string("test_flag_arg", "", "TestFlag: passing -v option")
+let test_flag_arg = flag::string_val("test_flag_arg", "", "TestFlag: passing -v option")
 
 const FLAG_TEST_ENV = "GO_WANT_FLAG_HELPER_PROCESS"
 
@@ -31,10 +31,10 @@ export function test_flag(mutable t: &testing::T) {
             cmd.env = cmd.environ().appending(FLAG_TEST_ENV + "=1")
             let (b, err) = cmd.combined_output()
             if b.length() > 0 {
-                t.common.logf("%q", b)
+                t.logf("%q", b)
             }
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         })
     }
@@ -44,18 +44,18 @@ export function test_flag(mutable t: &testing::T) {
 function test_flag_helper(mutable t: &testing::T) {
     let f = flag::lookup("test.v")
     if f == nil {
-        t.common.fatal("flag.Lookup(\"test.v\") failed")
+        t.fatal("flag.Lookup(\"test.v\") failed")
     }
     let (bf, mutable ok) = try_as<interface { function is_bool_flag() -> boolean }>(f.value)
     if not ok {
-        t.common.errorf("test.v flag (type %T) does not have IsBoolFlag method", f)
+        t.errorf("test.v flag (type %T) does not have IsBoolFlag method", f)
     } else if not bf.is_bool_flag() {
-        t.common.error("test.v IsBoolFlag() returned false")
+        t.error("test.v IsBoolFlag() returned false")
     }
     let mutable gf: flag::Getter = nil
     (gf, ok) = try_as<flag::Getter>(f.value)
     if not ok {
-        t.common.fatalf("test.v flag (type %T) does not have Get method", f)
+        t.fatalf("test.v flag (type %T) does not have Get method", f)
     }
     let v = gf.get()
     let mutable want: any = nil
@@ -70,10 +70,10 @@ function test_flag_helper(mutable t: &testing::T) {
             want = "test2json"
         }
         _ => {
-            t.common.fatalf("unexpected test_flag_arg %q", *test_flag_arg)
+            t.fatalf("unexpected test_flag_arg %q", *test_flag_arg)
         }
     }
     if v != want {
-        t.common.errorf("test.v is %v want %v", v, want)
+        t.errorf("test.v is %v want %v", v, want)
     }
 }

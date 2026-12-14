@@ -153,8 +153,8 @@ function is_test(name: string, prefix: string) -> boolean {
     if name.length() == prefix.length() {
         return true
     }
-    let (rune, _) = utf8::decode_rune_in_string(name[prefix.length()..])
-    return not unicode::is_lower(rune)
+    let (rune_val, _) = utf8::decode_rune_in_string(name[prefix.length()..])
+    return not unicode::is_lower(rune_val)
 }
 
 // play_example synthesizes a new *ast.File based on the provided

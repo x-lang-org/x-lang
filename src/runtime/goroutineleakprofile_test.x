@@ -11,7 +11,9 @@ import os
 import regexp
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_goroutine_leak_profile runtime.TestGoroutineLeakProfile
 export function test_goroutine_leak_profile(mutable t: &testing::T) {
     for cfg in ["mayMoreStackPreempt", "mayMoreStackMove"] {
         if strings::contains(os::getenv("GOFLAGS"), cfg) {
@@ -84,7 +86,7 @@ export function test_goroutine_leak_profile(mutable t: &testing::T) {
                 }
             }
             if func_name == "" {
-                t.common.fatalf("failed to extract function name from stack trace: %s", lines)
+                t.fatalf("failed to extract function name from stack trace: %s", lines)
             }
             leaks = leaks.appending(func_name + " " + wait_reason)
         }
@@ -185,7 +187,7 @@ export function test_goroutine_leak_profile(mutable t: &testing::T) {
     let run_tests = function(exepath: string, test_cases: [TestCase]) {
         let (exe, err) = build_test_prog(t, exepath)
         if err != nil {
-            t.common.fatal(fmt::sprintf("building testgoroutineleakprofile failed: %v", err))
+            t.fatal(fmt::sprintf("building testgoroutineleakprofile failed: %v", err))
         }
         for tcase in test_cases {
             t.run(tcase.name, function(mutable t: &testing::T) {
@@ -200,10 +202,10 @@ export function test_goroutine_leak_profile(mutable t: &testing::T) {
                     while i < tcase.repetitions {
                         let (run_output, err) = run_built_test_prog_err(t, exe, tcase.name, cmd_env...)
                         if run_output.length() == 0 {
-                            t.common.errorf("Test %s produced no output. Is the goroutine leak profile collected?", tcase.name)
+                            t.errorf("Test %s produced no output. Is the goroutine leak profile collected?", tcase.name)
                         }
                         if err != nil {
-                            t.common.errorf("unexpected failure\noutput:\n%s\n\n", run_output)
+                            t.errorf("unexpected failure\noutput:\n%s\n\n", run_output)
                         }
                         output += run_output + "\n\n"
                         i += 1
@@ -211,7 +213,7 @@ export function test_goroutine_leak_profile(mutable t: &testing::T) {
                 }
                 let found_leaks = extract_leaks(output)
                 if tcase.expected_leaks.length() + tcase.flaky_leaks.length() == 0 and found_leaks.length() > 0 {
-                    t.common.errorf("output:\n%s\n\ngoroutines leaks detected in case with no leaks", output)
+                    t.errorf("output:\n%s\n\ngoroutines leaks detected in case with no leaks", output)
                 }
                 let mutable unexpected_leaks = ([string])::with_capacity(found_leaks.length())
                 label 'leaks:
@@ -253,7 +255,7 @@ export function test_goroutine_leak_profile(mutable t: &testing::T) {
                     errors = errors.appending(fmt::errorf("missing expected leaks:\n%s\n", strings::join(missing_leak_strs, ", ")))
                 }
                 if errors.length() > 0 {
-                    t.common.fatalf("Failed with the following errors:\n%s\n\noutput:\n%s", errors, output)
+                    t.fatalf("Failed with the following errors:\n%s\n\noutput:\n%s", errors, output)
                 }
             })
         }

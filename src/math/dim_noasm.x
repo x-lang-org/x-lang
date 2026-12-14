@@ -6,14 +6,18 @@
 // Translated from go1.27.5 src/math/dim_noasm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_MAX = false
 
+//go:linkname arch_max math.archMax
 function arch_max(x: float, y: float) -> float {
     panic("not implemented")
 }
 
 const HAVE_ARCH_MIN = false
 
+//go:linkname arch_min math.archMin
 function arch_min(x: float, y: float) -> float {
     panic("not implemented")
 }

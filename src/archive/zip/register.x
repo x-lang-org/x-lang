@@ -24,7 +24,7 @@ export type Compressor = (io::Writer) -> (io::WriteCloser, Error)
 // one task at a time.
 export type Decompressor = (io::Reader) -> io::ReadCloser
 
-let mutable flate_writer_pool = sync::Pool {}
+let mutable flate_writer_pool: sync::Pool
 
 function new_flate_writer(w: io::Writer) -> io::WriteCloser {
     let (mutable fw, ok) = try_as<&flate::Writer>(flate_writer_pool.get())
@@ -62,7 +62,7 @@ export function (mutable w: &PooledFlateWriter).close() -> Error {
     return err
 }
 
-let mutable flate_reader_pool = sync::Pool {}
+let mutable flate_reader_pool: sync::Pool
 
 function new_flate_reader(r: io::Reader) -> io::ReadCloser {
     let (mutable fr, ok) = try_as<io::ReadCloser>(flate_reader_pool.get())
@@ -100,9 +100,9 @@ export function (mutable r: &PooledFlateReader).close() -> Error {
     return err
 }
 
-let mutable compressors = sync::Map {}
+let mutable compressors: sync::Map
 
-let mutable decompressors = sync::Map {}
+let mutable decompressors: sync::Map
 
 function init() {
     compressors.store(STORE, function(w: io::Writer) -> (io::WriteCloser, Error) {

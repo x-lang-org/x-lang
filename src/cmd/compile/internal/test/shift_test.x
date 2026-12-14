@@ -301,289 +301,289 @@ export function test_shift_of_zero(mutable t: &testing::T) {
     {
         let got = ofz64l64(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64l32(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64l16(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64l8(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64r64(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64r32(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64r16(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64r8(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64ur64(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64ur32(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64ur16(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz64ur8(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32l64(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32l32(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32l16(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32l8(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32r64(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32r32(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32r16(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32r8(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32ur64(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32ur32(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32ur16(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz32ur8(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16l64(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16l32(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16l16(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16l8(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16r64(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16r32(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16r16(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16r8(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16ur64(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16ur32(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16ur16(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz16ur8(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8l64(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8l32(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8l16(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8l8(5)
         if got != 0 {
-            t.common.errorf("0<<5 == %d, want 0", got)
+            t.errorf("0<<5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8r64(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8r32(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8r16(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8r8(5)
         if got != 0 {
-            t.common.errorf("0>>5 == %d, want 0", got)
+            t.errorf("0>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8ur64(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8ur32(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8ur16(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
     {
         let got = ofz8ur8(5)
         if got != 0 {
-            t.common.errorf("0>>>5 == %d, want 0", got)
+            t.errorf("0>>>5 == %d, want 0", got)
         }
     }
 }
@@ -654,13 +654,13 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz64l(n)
             if got != n {
-                t.common.errorf("%x<<0 == %x, want %x", n, got, n)
+                t.errorf("%x<<0 == %x, want %x", n, got, n)
             }
         }
         {
             let got = byz64r(n)
             if got != n {
-                t.common.errorf("%x>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -669,7 +669,7 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz64ur(n)
             if got != n {
-                t.common.errorf("%x>>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -678,13 +678,13 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz32l(n)
             if got != n {
-                t.common.errorf("%x<<0 == %x, want %x", n, got, n)
+                t.errorf("%x<<0 == %x, want %x", n, got, n)
             }
         }
         {
             let got = byz32r(n)
             if got != n {
-                t.common.errorf("%x>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -693,7 +693,7 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz32ur(n)
             if got != n {
-                t.common.errorf("%x>>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -702,13 +702,13 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz16l(n)
             if got != n {
-                t.common.errorf("%x<<0 == %x, want %x", n, got, n)
+                t.errorf("%x<<0 == %x, want %x", n, got, n)
             }
         }
         {
             let got = byz16r(n)
             if got != n {
-                t.common.errorf("%x>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -717,7 +717,7 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz16ur(n)
             if got != n {
-                t.common.errorf("%x>>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -726,13 +726,13 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz8l(n)
             if got != n {
-                t.common.errorf("%x<<0 == %x, want %x", n, got, n)
+                t.errorf("%x<<0 == %x, want %x", n, got, n)
             }
         }
         {
             let got = byz8r(n)
             if got != n {
-                t.common.errorf("%x>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -741,7 +741,7 @@ export function test_shift_by_zero(mutable t: &testing::T) {
         {
             let got = byz8ur(n)
             if got != n {
-                t.common.errorf("%x>>>0 == %x, want %x", n, got, n)
+                t.errorf("%x>>>0 == %x, want %x", n, got, n)
             }
         }
     }
@@ -812,84 +812,84 @@ export function test_shift_combine(mutable t: &testing::T) {
         let got = two64l(4)
         let want = 16 as int64
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = two64r(64)
         let want = 16 as int64
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two64ur(64)
         let want = 16 as uint64
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two32l(4)
         let want = 16 as int32
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = two32r(64)
         let want = 16 as int32
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two32ur(64)
         let want = 16 as uint32
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two16l(4)
         let want = 16 as int16
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = two16r(64)
         let want = 16 as int16
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two16ur(64)
         let want = 16 as uint16
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two8l(4)
         let want = 16 as int8
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = two8r(64)
         let want = 16 as int8
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = two8ur(64)
         let want = 16 as uint8
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
 }
@@ -979,112 +979,112 @@ export function test_shift_combine3(mutable t: &testing::T) {
         let got = three64l(4)
         let want = 64 as int64
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three64ul(4)
         let want = 64 as uint64
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three64r(64)
         let want = 4 as int64
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three64ur(64)
         let want = 4 as uint64
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three32l(4)
         let want = 64 as int32
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three32ul(4)
         let want = 64 as uint32
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three32r(64)
         let want = 4 as int32
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three32ur(64)
         let want = 4 as uint32
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three16l(4)
         let want = 64 as int16
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three16ul(4)
         let want = 64 as uint16
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three16r(64)
         let want = 4 as int16
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three16ur(64)
         let want = 4 as uint16
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three8l(4)
         let want = 64 as int8
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three8ul(4)
         let want = 64 as uint8
         if want != got {
-            t.common.errorf("4<<1<<1 == %d, want %d", got, want)
+            t.errorf("4<<1<<1 == %d, want %d", got, want)
         }
     }
     {
         let got = three8r(64)
         let want = 4 as int8
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
     {
         let got = three8ur(64)
         let want = 4 as uint8
         if want != got {
-            t.common.errorf("64>>1>>1 == %d, want %d", got, want)
+            t.errorf("64>>1>>1 == %d, want %d", got, want)
         }
     }
 }
@@ -1108,97 +1108,97 @@ let one8u: uint8 = 1
 export function test_shift_large_combine(mutable t: &testing::T) {
     let n: uint64 = 0x8000000000000000
     if one64 << n << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one64 >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one64u >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one32 << n << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one32 >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one32u >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one16 << n << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one16 >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one16u >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one8 << n << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one8 >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if one8u >> n >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
 }
 
 export function test_shift_large_combine3(mutable t: &testing::T) {
     let n: uint64 = 0x8000000000000001
     if ((one64 << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one64u << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one64 >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one64u >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one32 << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one32u << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one32 >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one32u >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one16 << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one16u << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one16 >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one16u >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one8 << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one8u << n) >> 2) << n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one8 >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
     if ((one8u >> n) << 2) >> n == 1 {
-        t.common.errorf("shift overflow mishandled")
+        t.errorf("shift overflow mishandled")
     }
 }
 
 export function test_shift_generic(mutable t: &testing::T) {
-    for test in [struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any } {
+    for test in ([struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any }; 48]) { struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any } {
         value_width: 64,
         signed: true,
         shift_width: 64,
@@ -1582,7 +1582,7 @@ export function test_shift_generic(mutable t: &testing::T) {
         f: function(n: uint8, s: uint8) -> uint8 {
             return n >> s
         },
-    }] {
+    } } {
         let fv = reflect::value_of(test.f)
         let mutable args: [reflect::Value; 2] = ([reflect::Value; 2])::zero()
         {
@@ -1659,7 +1659,7 @@ export function test_shift_generic(mutable t: &testing::T) {
                         }
                         let res = fv.call(args[..])[0].convert(reflect::value_of(r).type())
                         if res.int() != r {
-                            t.common.errorf("%s%dx%d(%x,%x)=%x, want %x", op, test.value_width, test.shift_width, n, s, res.int(), r)
+                            t.errorf("%s%dx%d(%x,%x)=%x, want %x", op, test.value_width, test.shift_width, n, s, res.int(), r)
                         }
                         s += 1
                     }
@@ -1670,7 +1670,7 @@ export function test_shift_generic(mutable t: &testing::T) {
     }
 }
 
-let mutable shift_sink64: int64 = 0
+let mutable shift_sink64: int64
 
 export function benchmark_shift_arithmetic_right(b: &testing::B) {
     let mutable x = shift_sink64
@@ -1699,13 +1699,13 @@ export function test_incorrect_rotate(mutable t: &testing::T) {
     {
         let got = incorrect_rotate1(1, 66)
         if got != 0 {
-            t.common.errorf("got %x want 0", got)
+            t.errorf("got %x want 0", got)
         }
     }
     {
         let got = incorrect_rotate2(1)
         if got != 0 {
-            t.common.errorf("got %x want 0", got)
+            t.errorf("got %x want 0", got)
         }
     }
 }
@@ -1764,49 +1764,49 @@ export function test_shift_overflow(mutable t: &testing::T) {
     {
         let (v, w, z) = variable_shift_overflow64x8(-64, make_u8(255), 2)
         if v != -32 or w != -128 or z != 0x7fffffffffffffe0 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffffffffffe0", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffffffffffe0", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow32x8(-64, make_u8(255), 2)
         if v != -32 or w != -128 or z != 0x7fffffe0 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffe0", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffe0", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow16x8(-64, make_u8(255), 2)
         if v != -32 or w != -128 or z != 0x7fe0 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x7fe0", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x7fe0", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow8x8(-64, make_u8(255), 2)
         if v != -32 or w != -128 or z != 0x60 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x60", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x60", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow64x16(-64, make_u16(0xffff), 2)
         if v != -32 or w != -128 or z != 0x7fffffffffffffe0 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffffffffffe0", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffffffffffe0", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow32x16(-64, make_u16(0xffff), 2)
         if v != -32 or w != -128 or z != 0x7fffffe0 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffe0,", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x7fffffe0,", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow16x16(-64, make_u16(0xffff), 2)
         if v != -32 or w != -128 or z != 0x7fe0 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x7fe0", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x7fe0", v, w, z)
         }
     }
     {
         let (v, w, z) = variable_shift_overflow8x16(-64, make_u16(0xffff), 2)
         if v != -32 or w != -128 or z != 0x60 {
-            t.common.errorf("got %d %d 0x%x, expected -32 -128 0x60", v, w, z)
+            t.errorf("got %d %d 0x%x, expected -32 -128 0x60", v, w, z)
         }
     }
 }
@@ -1906,11 +1906,11 @@ export function test_over_shift_left(mutable t: &testing::T) {
                 let got = f.call([one, reflect::value_of(k)])[0].interface()
                 if k >= (typ.size() * 8) as integer {
                     if got != zero {
-                        t.common.errorf("shifted to zero prematurely: %s %d %v", typ, k, got)
+                        t.errorf("shifted to zero prematurely: %s %d %v", typ, k, got)
                     }
                 } else {
                     if got == zero {
-                        t.common.errorf("shift doesn't result in zero: %s %d %v", typ, k, got)
+                        t.errorf("shift doesn't result in zero: %s %d %v", typ, k, got)
                     }
                 }
                 k += 1
@@ -1930,11 +1930,11 @@ export function test_over_shift_right_u(mutable t: &testing::T) {
                 let got = f.call([max, reflect::value_of(k)])[0].interface()
                 if k >= (typ.size() * 8) as integer {
                     if got != zero {
-                        t.common.errorf("shifted to zero prematurely: %s %d %v", typ, k, got)
+                        t.errorf("shifted to zero prematurely: %s %d %v", typ, k, got)
                     }
                 } else {
                     if got == zero {
-                        t.common.errorf("shift doesn't result in zero: %s %d %v", typ, k, got)
+                        t.errorf("shift doesn't result in zero: %s %d %v", typ, k, got)
                     }
                 }
                 k += 1
@@ -1954,11 +1954,11 @@ export function test_over_shift_right_s(mutable t: &testing::T) {
                 let got = f.call([max_int, reflect::value_of(k)])[0].interface()
                 if k < ((typ.size() * 8) as integer) - 1 {
                     if got == zero {
-                        t.common.errorf("shifted to zero prematurely: %s %d %v", typ, k, got)
+                        t.errorf("shifted to zero prematurely: %s %d %v", typ, k, got)
                     }
                 } else {
                     if got != zero {
-                        t.common.errorf("shift doesn't result in zero: %s %d %v", typ, k, got)
+                        t.errorf("shift doesn't result in zero: %s %d %v", typ, k, got)
                     }
                 }
                 k += 1
@@ -1972,11 +1972,11 @@ export function test_over_shift_right_s(mutable t: &testing::T) {
                 let got = f.call([min_int, reflect::value_of(k)])[0].interface()
                 if k < ((typ.size() * 8) as integer) - 1 {
                     if got == neg_one {
-                        t.common.errorf("shifted to negative one prematurely: %s %d %v", typ, k, got)
+                        t.errorf("shifted to negative one prematurely: %s %d %v", typ, k, got)
                     }
                 } else {
                     if got != neg_one {
-                        t.common.errorf("shift doesn't result in negative one: %s %d %v", typ, k, got)
+                        t.errorf("shift doesn't result in negative one: %s %d %v", typ, k, got)
                     }
                 }
                 k += 1

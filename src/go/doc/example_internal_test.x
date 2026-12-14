@@ -25,18 +25,18 @@ export function test_import_group_starts(mutable t: &testing::T) {
             let fset = token::new_file_set()
             let (file, mutable err) = parser::parse_file(fset, "test.go", strings::new_reader(test.in), parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let imps = find_import_group_starts1(file.imports)
             let mutable got = ([string])::with_length(imps.length())
             for (i, imp) in imps {
                 (got[i], err) = strconv::unquote(imp.path.value)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if not reflect::deep_equal(got, test.want) {
-                t.common.errorf("got %v, want %v", got, test.want)
+                t.errorf("got %v, want %v", got, test.want)
             }
         })
     }

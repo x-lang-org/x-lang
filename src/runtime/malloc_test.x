@@ -23,8 +23,10 @@ import testing
 import time
 import unsafe
 
-let mutable test_mem_stats_count: integer = 0
+//go:linkname test_mem_stats_count runtime.testMemStatsCount
+let mutable test_mem_stats_count: integer
 
+//go:linkname test_mem_stats runtime.TestMemStats
 export function test_mem_stats(mutable t: &testing::T) {
     test_mem_stats_count += 1
     gc()
@@ -97,7 +99,7 @@ export function test_mem_stats(mutable t: &testing::T) {
             let val = rst.field(i).interface()
             let (checks, ok) = fields[name]
             if not ok {
-                t.common.errorf("unknown MemStats field %s", name)
+                t.errorf("unknown MemStats field %s", name)
                 i += 1
                 continue
             }
@@ -105,7 +107,7 @@ export function test_mem_stats(mutable t: &testing::T) {
                 {
                     let err = check(val)
                     if err != nil {
-                        t.common.errorf("%s = %v: %s", name, val, err)
+                        t.errorf("%s = %v: %s", name, val, err)
                     }
                 }
             }
@@ -113,15 +115,15 @@ export function test_mem_stats(mutable t: &testing::T) {
         }
     }
     if st.sys != st.heap_sys + st.stack_sys + st.m_span_sys + st.m_cache_sys + st.buck_hash_sys + st.gc_sys + st.other_sys {
-        t.common.fatalf("Bad sys value: %+v", *st)
+        t.fatalf("Bad sys value: %+v", *st)
     }
     if st.heap_idle + st.heap_inuse != st.heap_sys {
-        t.common.fatalf("HeapIdle(%d) + HeapInuse(%d) should be equal to HeapSys(%d), but isn't.", st.heap_idle, st.heap_inuse, st.heap_sys)
+        t.fatalf("HeapIdle(%d) + HeapInuse(%d) should be equal to HeapSys(%d), but isn't.", st.heap_idle, st.heap_inuse, st.heap_sys)
     }
     {
         let lpe = st.pause_end[((st.num_gc + 255) as integer) % st.pause_end.length()]
         if st.last_gc != lpe {
-            t.common.fatalf("LastGC(%d) != last PauseEnd(%d)", st.last_gc, lpe)
+            t.fatalf("LastGC(%d) != last PauseEnd(%d)", st.last_gc, lpe)
         }
     }
     let mutable pause_total: uint64 = 0
@@ -130,30 +132,31 @@ export function test_mem_stats(mutable t: &testing::T) {
     }
     if st.num_gc as integer < st.pause_ns.length() {
         if st.pause_total_ns != pause_total {
-            t.common.fatalf("PauseTotalNs(%d) != sum PauseNs(%d)", st.pause_total_ns, pause_total)
+            t.fatalf("PauseTotalNs(%d) != sum PauseNs(%d)", st.pause_total_ns, pause_total)
         }
         {
             let mutable i = st.num_gc as integer
             while i < st.pause_ns.length() {
                 if st.pause_ns[i] != 0 {
-                    t.common.fatalf("Non-zero PauseNs[%d]: %+v", i, st)
+                    t.fatalf("Non-zero PauseNs[%d]: %+v", i, st)
                 }
                 if st.pause_end[i] != 0 {
-                    t.common.fatalf("Non-zero PauseEnd[%d]: %+v", i, st)
+                    t.fatalf("Non-zero PauseEnd[%d]: %+v", i, st)
                 }
                 i += 1
             }
         }
     } else {
         if st.pause_total_ns < pause_total {
-            t.common.fatalf("PauseTotalNs(%d) < sum PauseNs(%d)", st.pause_total_ns, pause_total)
+            t.fatalf("PauseTotalNs(%d) < sum PauseNs(%d)", st.pause_total_ns, pause_total)
         }
     }
     if st.num_forced_gc > st.num_gc {
-        t.common.fatalf("NumForcedGC(%d) > NumGC(%d)", st.num_forced_gc, st.num_gc)
+        t.fatalf("NumForcedGC(%d) > NumGC(%d)", st.num_forced_gc, st.num_gc)
     }
 }
 
+//go:linkname test_string_concatenation_allocs runtime.TestStringConcatenationAllocs
 export function test_string_concatenation_allocs(mutable t: &testing::T) {
     let n = testing::allocs_per_run(1e3, function() {
         let mutable b = ([byte])::with_length(10)
@@ -168,24 +171,25 @@ export function test_string_concatenation_allocs(mutable t: &testing::T) {
         {
             let want = "foo0123456789"
             if s != want {
-                t.common.fatalf("want %v, got %v", want, s)
+                t.fatalf("want %v, got %v", want, s)
             }
         }
     })
     if n != 1 {
-        t.common.fatalf("want 1 allocation, got %v", n)
+        t.fatalf("want 1 allocation, got %v", n)
     }
 }
 
+//go:linkname test_tiny_alloc runtime.TestTinyAlloc
 export function test_tiny_alloc(mutable t: &testing::T) {
     if runtime::raceenabled {
-        t.common.skip("tinyalloc suppressed when running in race mode")
+        t.skip("tinyalloc suppressed when running in race mode")
     }
     if asan::ENABLED {
-        t.common.skip("tinyalloc suppressed when running in asan mode due to redzone")
+        t.skip("tinyalloc suppressed when running in asan mode due to redzone")
     }
     const N = 16
-    let mutable v: [unsafe::Pointer; 16] = ([unsafe::Pointer; 16])::zero()
+    let mutable v: [unsafe::Pointer; N] = ([unsafe::Pointer; 16])::zero()
     for i in 0..<v.length() {
         v[i] = (&byte::zero()) as unsafe::Pointer
     }
@@ -194,7 +198,7 @@ export function test_tiny_alloc(mutable t: &testing::T) {
         chunks[(p as uintptr) & ~(7 as uintptr)] = true
     }
     if chunks.length() == N {
-        t.common.fatal("no bytes allocated within the same 8-byte chunk")
+        t.fatal("no bytes allocated within the same 8-byte chunk")
     }
 }
 
@@ -203,12 +207,13 @@ struct Obj12 {
     b: uint32,
 }
 
+//go:linkname test_tiny_alloc_issue37262 runtime.TestTinyAllocIssue37262
 export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
     if runtime::raceenabled {
-        t.common.skip("tinyalloc suppressed when running in race mode")
+        t.skip("tinyalloc suppressed when running in race mode")
     }
     if asan::ENABLED {
-        t.common.skip("tinyalloc suppressed when running in asan mode due to redzone")
+        t.skip("tinyalloc suppressed when running in asan mode due to redzone")
     }
     runtime::gc()
     runtime::gc()
@@ -227,7 +232,7 @@ export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
     }
     if not aligned {
         runtime::releasem()
-        t.common.fatal("unable to get a fresh tiny slot")
+        t.fatal("unable to get a fresh tiny slot")
     }
     runtime::escape(&uint32::zero())
     let mutable tiny_obj12 = runtime::escape(&Obj12 {})
@@ -235,6 +240,7 @@ export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
     runtime::releasem()
 }
 
+//go:linkname test_freegc runtime.TestFreegc
 // test_freegc does basic testing of explicit frees.
 export function test_freegc(mutable t: &testing::T) {
     let tests: [struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean }] = [
@@ -245,7 +251,7 @@ export function test_freegc(mutable t: &testing::T) {
         struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean } { size: "size=512", f: test_freegc_inner<[byte; 512]>, noscan: true },
         struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean } { size: "size=4096", f: test_freegc_inner<[byte; 4096]>, noscan: true },
         struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean } { size: "size=20000", f: test_freegc_inner<[byte; 20000]>, noscan: true },
-        struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean } { size: "size=32KiB-8", f: test_freegc_inner<[byte; 32760]>, noscan: true }
+        struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean } { size: "size=32KiB-8", f: test_freegc_inner<[byte; 1 << 15 - 8]>, noscan: true }
     ]
     for tt in tests {
         runtime::gc()
@@ -268,19 +274,19 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
     }
     return function(mutable t: &testing::T) {
         let alloc = function() -> &T {
-            t.common.helper()
+            t.helper()
             let p = escape(&T::zero())
             let zero: T = T::zero()
             if *p != zero {
-                t.common.fatalf("allocator returned non-zero memory: %v", *p)
+                t.fatalf("allocator returned non-zero memory: %v", *p)
             }
             return p
         }
         let free = function(p: &T) {
-            t.common.helper()
+            t.helper()
             let zero: T = T::zero()
             if *p != zero {
-                t.common.fatalf("found non-zero memory before freegc (tests do not modify memory): %v", *p)
+                t.fatalf("found non-zero memory before freegc (tests do not modify memory): %v", *p)
             }
             runtime::freegc(p as unsafe::Pointer, unsafe::sizeof(*p), noscan)
         }
@@ -306,15 +312,15 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
                 }
             })
             if allocs < 100 {
-                t.common.fatalf("expected >=100 allocations, got %v", allocs)
+                t.fatalf("expected >=100 allocations, got %v", allocs)
             }
         })
         t.run("allocs-with-free", function(mutable t: &testing::T) {
             if size_specialized_malloc_enabled and not noscan {
-                t.common.skip("temporarily skipping alloc tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
+                t.skip("temporarily skipping alloc tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
             }
             if not runtime_freegc_enabled {
-                t.common.skip("skipping alloc tests with runtime.freegc disabled")
+                t.skip("skipping alloc tests with runtime.freegc disabled")
             }
             let allocs = testing::allocs_per_run(100, function() {
                 for _ in 0..<100 {
@@ -323,15 +329,15 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
                 }
             })
             if allocs != 0 {
-                t.common.fatalf("expected 0 allocations, got %v", allocs)
+                t.fatalf("expected 0 allocations, got %v", allocs)
             }
         })
         t.run("free-multiple", function(mutable t: &testing::T) {
             if size_specialized_malloc_enabled and not noscan {
-                t.common.skip("temporarily skipping alloc tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
+                t.skip("temporarily skipping alloc tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
             }
             if not runtime_freegc_enabled {
-                t.common.skip("skipping alloc tests with runtime.freegc disabled")
+                t.skip("skipping alloc tests with runtime.freegc disabled")
             }
             const MAX_OUTSTANDING = 20
             let mutable s = ([&T])::with_capacity(MAX_OUTSTANDING)
@@ -346,11 +352,11 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
                 }
             })
             if allocs != 0 {
-                t.common.fatalf("expected 0 allocations, got %v", allocs)
+                t.fatalf("expected 0 allocations, got %v", allocs)
             }
         })
         if runtime::GOARCH == "wasm" {
-            t.common.skip("skipping remaining freegc tests, was timing out on wasm")
+            t.skip("skipping remaining freegc tests, was timing out on wasm")
         }
         t.run("free-many", function(t: &testing::T) {
             let mutable s = ([&T])::with_capacity(1000)
@@ -374,7 +380,7 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
                     let p = alloc()
                     let uptr = p as unsafe::Pointer as uintptr
                     if live[uptr] {
-                        t.common.fatalf("found duplicate pointer (0x%x). i: %d j: %d", uptr, i, j)
+                        t.fatalf("found duplicate pointer (0x%x). i: %d j: %d", uptr, i, j)
                     }
                     live[uptr] = true
                     s = s.appending(p)
@@ -438,10 +444,10 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
         })
         t.run("assist-credit", function(mutable t: &testing::T) {
             if size_specialized_malloc_enabled and not noscan {
-                t.common.skip("temporarily skip assist credit tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
+                t.skip("temporarily skip assist credit tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
             }
             if not runtime_freegc_enabled {
-                t.common.skip("skipping assist credit test with runtime.freegc disabled")
+                t.skip("skipping assist credit test with runtime.freegc disabled")
             }
             let done = Channel<struct {}>::new()
             defer done.close()
@@ -478,12 +484,12 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
                     gosched_if_busy()
                     let delta = credit_end - credit_start
                     if delta != 0 {
-                        t.common.logf("assist credit non-zero delta: %d", delta)
-                        t.common.logf("\t| size: %d i: %d count: %d", size, i, count)
-                        t.common.logf("\t| credit before: %d credit after: %d", credit_start, credit_end)
-                        t.common.logf("\t| alloc delta: %d free delta: %d", credit_after_alloc - credit_start, credit_end - credit_after_alloc)
-                        t.common.logf("\t| gcBlackenEnable (start / after alloc / end): %v/%v/%v", blacken_start, blacken_after_alloc, blacken_end)
-                        t.common.fail_now()
+                        t.logf("assist credit non-zero delta: %d", delta)
+                        t.logf("\t| size: %d i: %d count: %d", size, i, count)
+                        t.logf("\t| credit before: %d credit after: %d", credit_start, credit_end)
+                        t.logf("\t| alloc delta: %d free delta: %d", credit_after_alloc - credit_start, credit_end - credit_after_alloc)
+                        t.logf("\t| gcBlackenEnable (start / after alloc / end): %v/%v/%v", blacken_start, blacken_after_alloc, blacken_end)
+                        t.fail_now()
                     }
                 }
             }
@@ -491,44 +497,49 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
     }
 }
 
+//go:linkname test_page_cache_leak runtime.TestPageCacheLeak
 export function test_page_cache_leak(mutable t: &testing::T) {
     defer gomaxprocs(gomaxprocs(1))
     let leaked = page_cache_pages_leaked()
     if leaked != 0 {
-        t.common.fatalf("found %d leaked pages in page caches", leaked)
+        t.fatalf("found %d leaked pages in page caches", leaked)
     }
 }
 
+//go:linkname test_physical_memory_utilization runtime.TestPhysicalMemoryUtilization
 export function test_physical_memory_utilization(mutable t: &testing::T) {
     let got = run_test_prog(t, "testprog", "GCPhys")
     let want = "OK\n"
     if got != want {
-        t.common.fatalf("expected %q, but got %q", want, got)
+        t.fatalf("expected %q, but got %q", want, got)
     }
 }
 
+//go:linkname test_scavenged_bits_cleared runtime.TestScavengedBitsCleared
 export function test_scavenged_bits_cleared(mutable t: &testing::T) {
     let mismatches: [BitsMismatch; 128] = ([any; 128])::zero()
     {
         let (n, ok) = check_scavenged_bits_cleared(mismatches[..])
         if not ok {
-            t.common.errorf("uncleared scavenged bits")
+            t.errorf("uncleared scavenged bits")
             for m in mismatches[..<n] {
-                t.common.logf("\t@ address 0x%x", m.base)
-                t.common.logf("\t|  got: %064b", m.got)
-                t.common.logf("\t| want: %064b", m.want)
+                t.logf("\t@ address 0x%x", m.base)
+                t.logf("\t|  got: %064b", m.got)
+                t.logf("\t| want: %064b", m.want)
             }
-            t.common.fail_now()
+            t.fail_now()
         }
     }
 }
 
 struct AcLink {
-    x: [byte; 1048576],
+    x: [byte; 1 << 20],
 }
 
-let mutable arena_collision_sink: [&AcLink] = nil
+//go:linkname arena_collision_sink runtime.arenaCollisionSink
+let mutable arena_collision_sink: [&AcLink]
 
+//go:linkname test_arena_collision runtime.TestArenaCollision
 export function test_arena_collision(mutable t: &testing::T) {
     if os::getenv("TEST_ARENA_COLLISION") != "1" {
         let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestArenaCollision$", "-test.v"))
@@ -538,35 +549,35 @@ export function test_arena_collision(mutable t: &testing::T) {
             {
                 let want = "too many address space collisions"
                 if not strings::contains(out as string, want) {
-                    t.common.fatalf("want %q, got:\n%s", want, out as string)
+                    t.fatalf("want %q, got:\n%s", want, out as string)
                 }
             }
         } else if not strings::contains(out as string, "PASS\n") or err != nil {
-            t.common.fatalf("%s\n(exit status %v)", out as string, err)
+            t.fatalf("%s\n(exit status %v)", out as string, err)
         }
         return
     }
-    let mutable disallowed = []
+    let mutable disallowed: [[uintptr; 2]] = []
     keep_n_arena_hints(3)
     {
         let mutable i = 0
         while i < 5 {
             let (start, end, mutable ok) = map_next_arena_hint()
             if not ok {
-                t.common.skipf("failed to reserve memory at next arena hint [%#x, %#x)", start, end)
+                t.skipf("failed to reserve memory at next arena hint [%#x, %#x)", start, end)
             }
-            t.common.logf("reserved [%#x, %#x)", start, end)
-            disallowed = disallowed.appending([start, end])
+            t.logf("reserved [%#x, %#x)", start, end)
+            disallowed = disallowed.appending(([uintptr; 2]) { start, end })
             let mutable hint: any = any::zero()
             (hint, ok) = next_arena_hint()
             if not ok {
-                t.common.skip("ran out of arena hints")
+                t.skip("ran out of arena hints")
             }
             loop {
                 {
                     let (next, ok) = next_arena_hint()
                     if not ok {
-                        t.common.skip("ran out of arena hints")
+                        t.skip("ran out of arena hints")
                     } else if next != hint {
                         break
                     }
@@ -576,7 +587,7 @@ export function test_arena_collision(mutable t: &testing::T) {
                 let p = ac as unsafe::Pointer as uintptr
                 for d in disallowed {
                     if d[0] <= p and p < d[1] {
-                        t.common.fatalf("allocation %#x in reserved region [%#x, %#x)", p, d[0], d[1])
+                        t.fatalf("allocation %#x in reserved region [%#x, %#x)", p, d[0], d[1])
                     }
                 }
             }
@@ -585,6 +596,7 @@ export function test_arena_collision(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_malloc8 runtime.BenchmarkMalloc8
 export function benchmark_malloc8(b: &testing::B) {
     {
         let mutable i = 0
@@ -596,6 +608,7 @@ export function benchmark_malloc8(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_malloc16 runtime.BenchmarkMalloc16
 export function benchmark_malloc16(b: &testing::B) {
     {
         let mutable i = 0
@@ -607,6 +620,7 @@ export function benchmark_malloc16(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_malloc32 runtime.BenchmarkMalloc32
 export function benchmark_malloc32(b: &testing::B) {
     {
         let mutable i = 0
@@ -618,33 +632,36 @@ export function benchmark_malloc32(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_malloc_type_info8 runtime.BenchmarkMallocTypeInfo8
 export function benchmark_malloc_type_info8(b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            let p = &struct { p: [&integer; 1] } {}
+            let p = &struct { p: [&integer; 8 / unsafe::sizeof(0 as uintptr)] } {}
             escape(p)
             i += 1
         }
     }
 }
 
+//go:linkname benchmark_malloc_type_info16 runtime.BenchmarkMallocTypeInfo16
 export function benchmark_malloc_type_info16(b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            let p = &struct { p: [&integer; 2] } {}
+            let p = &struct { p: [&integer; 16 / unsafe::sizeof(0 as uintptr)] } {}
             escape(p)
             i += 1
         }
     }
 }
 
+//go:linkname benchmark_malloc_type_info32 runtime.BenchmarkMallocTypeInfo32
 export function benchmark_malloc_type_info32(b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            let p = &struct { p: [&integer; 4] } {}
+            let p = &struct { p: [&integer; 32 / unsafe::sizeof(0 as uintptr)] } {}
             escape(p)
             i += 1
         }
@@ -655,6 +672,7 @@ export struct LargeStruct {
     x: [[byte]; 16],
 }
 
+//go:linkname benchmark_malloc_large_struct runtime.BenchmarkMallocLargeStruct
 export function benchmark_malloc_large_struct(b: &testing::B) {
     {
         let mutable i = 0
@@ -666,8 +684,9 @@ export function benchmark_malloc_large_struct(b: &testing::B) {
     }
 }
 
-let n = flag::int("n", 1000, "number of goroutines")
+let n = flag::int_val("n", 1000, "number of goroutines")
 
+//go:linkname benchmark_goroutine_select runtime.BenchmarkGoroutineSelect
 export function benchmark_goroutine_select(b: &testing::B) {
     let quit = Channel<struct {}>::new()
     let read = function(ch: Channel<struct {}>) {
@@ -687,6 +706,7 @@ export function benchmark_goroutine_select(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
+//go:linkname benchmark_goroutine_blocking runtime.BenchmarkGoroutineBlocking
 export function benchmark_goroutine_blocking(b: &testing::B) {
     let read = function(ch: Channel<struct {}>) {
         loop {
@@ -701,6 +721,7 @@ export function benchmark_goroutine_blocking(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
+//go:linkname benchmark_goroutine_for_range runtime.BenchmarkGoroutineForRange
 export function benchmark_goroutine_for_range(b: &testing::B) {
     let read = function(ch: Channel<struct {}>) {
         for _ in ch {
@@ -709,6 +730,7 @@ export function benchmark_goroutine_for_range(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
+//go:linkname bench_helper runtime.benchHelper
 function bench_helper(mutable b: &testing::B, n: integer, read: (Channel<struct {}>) -> unit) {
     let mutable m = ([Channel<struct {}>])::with_length(n)
     for i in 0..<m.length() {
@@ -739,6 +761,7 @@ function bench_helper(mutable b: &testing::B, n: integer, read: (Channel<struct 
     time::sleep(10 * time::MILLISECOND)
 }
 
+//go:linkname benchmark_goroutine_idle runtime.BenchmarkGoroutineIdle
 export function benchmark_goroutine_idle(mutable b: &testing::B) {
     let quit = Channel<struct {}>::new()
     let fn = function() {
@@ -765,19 +788,21 @@ export function benchmark_goroutine_idle(mutable b: &testing::B) {
     time::sleep(10 * time::MILLISECOND)
 }
 
+//go:linkname test_mkmalloc runtime.TestMkmalloc
 export function test_mkmalloc(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     testenv::must_have_external_network(t)
     let (output, err) = exec::command("go", "-C", "_mkmalloc", "test").combined_output()
-    t.common.logf("test output:\n%s", output)
+    t.logf("test output:\n%s", output)
     if err != nil {
-        t.common.errorf("_mkmalloc tests failed: %v", err)
+        t.errorf("_mkmalloc tests failed: %v", err)
     }
 }
 
+//go:linkname test_scan_alloc_issue77573 runtime.TestScanAllocIssue77573
 export function test_scan_alloc_issue77573(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("extra allocations with -asan causes this to fail")
+        t.skip("extra allocations with -asan causes this to fail")
     }
     let verify_scan_alloc = function(mutable t: &testing::T, f: () -> unit, expect_size: uintptr) {
         runtime::acquirem()
@@ -791,14 +816,14 @@ export function test_scan_alloc_issue77573(mutable t: &testing::T) {
                 if after > before {
                     let actual_size = after - before
                     if actual_size != expect_size {
-                        t.common.errorf("wrong GC Scan Alloc Size:\nwant %+v\ngot  %+v", expect_size, actual_size)
+                        t.errorf("wrong GC Scan Alloc Size:\nwant %+v\ngot  %+v", expect_size, actual_size)
                     }
                     return
                 }
                 i += 1
             }
         }
-        t.common.error("always refill, it still fails after running multiple times")
+        t.error("always refill, it still fails after running multiple times")
     }
     t.run("heap slice ([]*int, 1)", function(t: &testing::T) {
         verify_scan_alloc(t, function() {

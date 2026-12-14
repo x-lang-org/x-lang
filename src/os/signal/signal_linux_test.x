@@ -10,9 +10,11 @@ import os
 import syscall
 import testing
 import time
+import unsafe as _
 
 const PR_SET_KEEP_CAPS = 8
 
+//go:linkname test_all_threads_syscall_signals os/signal.TestAllThreadsSyscallSignals
 // This test validates that syscall.AllThreadsSyscall() can reliably
 // reach all 'm' (threads) of the nocgo runtime even when one thread
 // is blocked waiting to receive signals from the kernel. This monitors
@@ -21,7 +23,7 @@ export function test_all_threads_syscall_signals(mutable t: &testing::T) {
     {
         let (_, _, err) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEP_CAPS, 0, 0)
         if err == syscall::ENOTSUP {
-            t.common.skip("AllThreadsSyscall disabled with cgo")
+            t.skip("AllThreadsSyscall disabled with cgo")
         }
     }
     let sig = Channel<os::Signal>::new(1)
@@ -32,7 +34,7 @@ export function test_all_threads_syscall_signals(mutable t: &testing::T) {
             {
                 let (_, _, errno) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEP_CAPS, (i & 1) as uintptr, 0)
                 if errno != 0 {
-                    t.common.fatalf("[%d] failed to set KEEP_CAPS=%d: %v", i, i & 1, errno)
+                    t.fatalf("[%d] failed to set KEEP_CAPS=%d: %v", i, i & 1, errno)
                 }
             }
             i += 1
@@ -42,7 +44,7 @@ export function test_all_threads_syscall_signals(mutable t: &testing::T) {
         time::after(10 * time::MILLISECOND).receive() => {
         }
         sig.receive() => {
-            t.common.fatal("unexpected signal")
+            t.fatal("unexpected signal")
         }
     }
     stop(sig)

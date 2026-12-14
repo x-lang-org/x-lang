@@ -34,7 +34,7 @@ export function example_string_replace() {
         }
         if tok.kind() == '"' and strings::contains(tok.string(), "Golang") {
             replacements = replacements.appending(dec.stack_pointer())
-            tok = jsontext::string(strings::replace_all(tok.string(), "Golang", "Go"))
+            tok = jsontext::string_val(strings::replace_all(tok.string(), "Golang", "Go"))
         }
         {
             let err = enc.write_token(tok)

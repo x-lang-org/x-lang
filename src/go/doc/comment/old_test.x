@@ -31,7 +31,7 @@ let old_heading_tests: [struct { line: string, ok: boolean }] = [
 export function test_is_old_heading(mutable t: &testing::T) {
     for tt in old_heading_tests {
         if is_old_heading(tt.line, ["Text.", "", tt.line, "", "Text."], 2) != tt.ok {
-            t.common.errorf("isOldHeading(%q) = %v, want %v", tt.line, not tt.ok, tt.ok)
+            t.errorf("isOldHeading(%q) = %v, want %v", tt.line, not tt.ok, tt.ok)
         }
     }
 }
@@ -69,7 +69,7 @@ export function test_auto_url(mutable t: &testing::T) {
     for tt in auto_url_tests {
         let (url, ok) = auto_url(tt.in)
         if url != tt.out or ok != (tt.out != "") {
-            t.common.errorf("autoURL(%q) = %q, %v, want %q, %v", tt.in, url, ok, tt.out, tt.out != "")
+            t.errorf("autoURL(%q) = %q, %v, want %q, %v", tt.in, url, ok, tt.out, tt.out != "")
         }
     }
 }

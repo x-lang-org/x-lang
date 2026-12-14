@@ -23,13 +23,13 @@ function init() {
 // TODO(cmang): Add tests for SVN.
 export function test_repo_root_for_import_path(mutable t: &testing::T) {
     let ts = httptest::new_server(http::not_found_handler())
-    t.common.cleanup(ts.close)
+    t.cleanup(ts.close)
     let mutable interceptors: [intercept::Interceptor] = nil
     for d in ["hub.jazz.net", "hubajazz.net", "hub2.jazz.net", "different.example.com"] {
         interceptors = interceptors.appending_all([intercept::Interceptor { scheme: "https", from_host: d, to_host: ts.listener.addr().string() }, intercept::Interceptor { scheme: "http", from_host: d, to_host: ts.listener.addr().string() }])
     }
     intercept::enable_test_hooks(interceptors)
-    t.common.cleanup(intercept::disable_test_hooks)
+    t.cleanup(intercept::disable_test_hooks)
     let tests: [struct { path: string, want: &RepoRoot }] = [
         struct { path: string, want: &RepoRoot } { path: "github.com/golang/groupcache", want: &RepoRoot { vcs: vcs_git, repo: "https://github.com/golang/groupcache" } },
         struct { path: string, want: &RepoRoot } { path: "github.com/user/unicode/испытание", want: nil },
@@ -65,16 +65,16 @@ export function test_repo_root_for_import_path(mutable t: &testing::T) {
         let want = test.want
         if want == nil {
             if err == nil {
-                t.common.errorf("RepoRootForImportPath(%q): Error expected but not received", test.path)
+                t.errorf("RepoRootForImportPath(%q): Error expected but not received", test.path)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("RepoRootForImportPath(%q): %v", test.path, err)
+            t.errorf("RepoRootForImportPath(%q): %v", test.path, err)
             continue
         }
         if got.vcs.name != want.vcs.name or got.repo != want.repo {
-            t.common.errorf("RepoRootForImportPath(%q) = VCS(%s) Repo(%s), want VCS(%s) Repo(%s)", test.path, got.vcs, got.repo, want.vcs, want.repo)
+            t.errorf("RepoRootForImportPath(%q) = VCS(%s) Repo(%s), want VCS(%s) Repo(%s)", test.path, got.vcs, got.repo, want.vcs, want.repo)
         }
     }
 }
@@ -115,30 +115,30 @@ export function test_from_dir(mutable t: &testing::T) {
     }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
-            let temp_dir = t.common.temp_dir()
+            let temp_dir = t.temp_dir()
             let repo_dir = filepath::join(temp_dir, "example.com")
             {
                 let err = mkdir(repo_dir)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let root_path = filepath::join(repo_dir, tt.root)
             {
                 let err = tt.create(root_path)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let (got_repo_dir, got_vcs, err) = from_dir(repo_dir, temp_dir)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if got_repo_dir != repo_dir {
-                t.common.errorf("RepoDir = %q, want %q", got_repo_dir, repo_dir)
+                t.errorf("RepoDir = %q, want %q", got_repo_dir, repo_dir)
             }
             if got_vcs.name != tt.vcs {
-                t.common.errorf("VCS = %q, want %q", got_vcs.name, tt.vcs)
+                t.errorf("VCS = %q, want %q", got_vcs.name, tt.vcs)
             }
         })
     }
@@ -185,7 +185,7 @@ export function test_is_secure(mutable t: &testing::T) {
     for test in tests {
         let secure = test.vcs.is_secure(test.url)
         if secure != test.secure {
-            t.common.errorf("%s isSecure(%q) = %t; want %t", test.vcs, test.url, secure, test.secure)
+            t.errorf("%s isSecure(%q) = %t; want %t", test.vcs, test.url, secure, test.secure)
         }
     }
 }
@@ -215,7 +215,7 @@ export function test_is_secure_git_allow_protocol(mutable t: &testing::T) {
     for test in tests {
         let secure = test.vcs.is_secure(test.url)
         if secure != test.secure {
-            t.common.errorf("%s isSecure(%q) = %t; want %t", test.vcs, test.url, secure, test.secure)
+            t.errorf("%s isSecure(%q) = %t; want %t", test.vcs, test.url, secure, test.secure)
         }
     }
 }
@@ -250,12 +250,12 @@ export function test_match_go_import(mutable t: &testing::T) {
     for test in tests {
         let (mi, err) = match_go_import(test.imports, test.path)
         if mi != test.mi {
-            t.common.errorf("unexpected metaImport; got %v, want %v", mi, test.mi)
+            t.errorf("unexpected metaImport; got %v, want %v", mi, test.mi)
         }
         let got = err
         let want = test.err
         if (got == nil) != (want == nil) {
-            t.common.errorf("unexpected error; got %v, want %v", got, want)
+            t.errorf("unexpected error; got %v, want %v", got, want)
         }
     }
 }
@@ -277,7 +277,7 @@ export function test_validate_repo_root(mutable t: &testing::T) {
             if test.ok {
                 want = "nil"
             }
-            t.common.errorf("validateRepoRoot(%q) = %q, want %s", test.root, err, want)
+            t.errorf("validateRepoRoot(%q) = %q, want %s", test.root, err, want)
         }
     }
 }
@@ -292,7 +292,7 @@ export function test_validate_repo_sub_dir(mutable t: &testing::T) {
             if test.ok {
                 want = "nil"
             }
-            t.common.errorf("validateRepoSubDir(%q) = %q, want %s", test.subdir, err, want)
+            t.errorf("validateRepoSubDir(%q) = %q, want %s", test.subdir, err, want)
         }
     }
 }
@@ -508,13 +508,13 @@ export function test_govcs(mutable t: &testing::T) {
     for tt in govcs_tests {
         let (mutable cfg, err) = parse_govcs(tt.govcs)
         if err != nil {
-            t.common.errorf("parseGOVCS(%q): %v", tt.govcs, err)
+            t.errorf("parseGOVCS(%q): %v", tt.govcs, err)
             continue
         }
         let private = strings::has_prefix(tt.path, "is-private")
         let ok = cfg.allow(tt.path, private, tt.vcs)
         if ok != tt.ok {
-            t.common.errorf("parseGOVCS(%q).allow(%q, %v, %q) = %v, want %v", tt.govcs, tt.path, private, tt.vcs, ok, tt.ok)
+            t.errorf("parseGOVCS(%q).allow(%q, %v, %q) = %v, want %v", tt.govcs, tt.path, private, tt.vcs, ok, tt.ok)
         }
     }
 }
@@ -541,7 +541,7 @@ export function test_govcs_errors(mutable t: &testing::T) {
     for tt in govcs_errors {
         let (_, err) = parse_govcs(tt.s)
         if err == nil or not strings::contains(err.error(), tt.err) {
-            t.common.errorf("parseGOVCS(%s): err=%v, want %v", tt.s, err, tt.err)
+            t.errorf("parseGOVCS(%s): err=%v, want %v", tt.s, err, tt.err)
         }
     }
 }

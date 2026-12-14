@@ -7,14 +7,16 @@
 module runtime
 
 import internal.abi
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import internal.trace.tracev2
+import unsafe as _
 
 const TRACE_ALLOC_FREE_TYPES_BATCH = 0
 
 const TRACE_ALLOC_FREE_INFO_BATCH = 1
 
+//go:linkname trace_snapshot_memory runtime.traceSnapshotMemory
 // trace_snapshot_memory takes a snapshot of all runtime memory that there are events for
 // (heap spans, heap objects, task stacks, etc.) and writes out events for them.
 // The world must be stopped and tracing must be enabled when this function is called.
@@ -28,18 +30,18 @@ function trace_snapshot_memory(gen: uintptr) {
     }
     w.trace_buf.varint(trace.min_page_heap_addr)
     w.trace_buf.varint(PAGE_SIZE_inner as uint64)
-    w.trace_buf.varint(gc::MIN_HEAP_ALIGN as uint64)
+    w.trace_buf.varint(gc_pkg::MIN_HEAP_ALIGN as uint64)
     w.trace_buf.varint(FIXED_STACK as uint64)
     w.flush().end()
-    let trace = trace_acquire()
-    if not trace.ok() {
+    let trace_1 = trace_acquire()
+    if not trace_1.ok() {
         throw("traceSnapshotMemory: tracing is not enabled")
     }
     for s in mheap_.allspans {
         if s.state.get() == M_SPAN_DEAD {
             continue
         }
-        trace.span_exists(s)
+        trace_1.span_exists(s)
         if s.state.get() != M_SPAN_IN_USE {
             continue
         }
@@ -49,7 +51,7 @@ function trace_snapshot_memory(gen: uintptr) {
             while i < s.nelems as uintptr {
                 if abits.index < s.freeindex as uintptr or abits.is_marked() {
                     let x = s.base() + i * s.elemsize
-                    trace.heap_object_exists(x, s.type_pointers_of_unchecked(x).typ)
+                    trace_1.heap_object_exists(x, s.type_pointers_of_unchecked(x).typ)
                 }
                 abits.advance()
                 i += 1
@@ -57,11 +59,12 @@ function trace_snapshot_memory(gen: uintptr) {
         }
     }
     for_each_g_race(function(gp: &G) {
-        trace.goroutine_stack_exists(gp.stack.lo, gp.stack.hi - gp.stack.lo)
+        trace_1.goroutine_stack_exists(gp.stack.lo, gp.stack.hi - gp.stack.lo)
     })
-    trace_release(trace)
+    trace_release(trace_1)
 }
 
+//go:linkname trace_span_type_and_class runtime.traceSpanTypeAndClass
 function trace_span_type_and_class(mutable s: &Mspan) -> TraceArg {
     if s.state.get() == M_SPAN_IN_USE {
         return (s.spanclass as TraceArg) << 1
@@ -84,6 +87,7 @@ export function (tl: TraceLocker).span_free(s: &Mspan) {
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_SPAN_FREE, trace_span_id(s))
 }
 
+//go:linkname trace_span_id runtime.traceSpanID
 // trace_span_id creates a trace ID for the span s for the trace.
 function trace_span_id(mutable s: &Mspan) -> TraceArg {
     return (((s.base() as uint64) - trace.min_page_heap_addr) as TraceArg) / PAGE_SIZE_inner
@@ -108,9 +112,10 @@ export function (tl: TraceLocker).heap_object_free(addr: uintptr) {
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_HEAP_OBJECT_FREE, trace_heap_object_id(addr))
 }
 
+//go:linkname trace_heap_object_id runtime.traceHeapObjectID
 // trace_heap_object_id creates a trace ID for a heap object at address addr.
 function trace_heap_object_id(addr: uintptr) -> TraceArg {
-    return (((addr as uint64) - trace.min_page_heap_addr) as TraceArg) / gc::MIN_HEAP_ALIGN
+    return (((addr as uint64) - trace.min_page_heap_addr) as TraceArg) / gc_pkg::MIN_HEAP_ALIGN
 }
 
 // TraceLocker.goroutine_stack_exists records that a task stack already exists at address base with the provided size.
@@ -130,11 +135,13 @@ export function (tl: TraceLocker).goroutine_stack_free(base: uintptr) {
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_GOROUTINE_STACK_FREE, trace_goroutine_stack_id(base))
 }
 
+//go:linkname trace_goroutine_stack_id runtime.traceGoroutineStackID
 // trace_goroutine_stack_id creates a trace ID for the task stack from its base address.
 function trace_goroutine_stack_id(base: uintptr) -> TraceArg {
     return (((base as uint64) - trace.min_page_heap_addr) as TraceArg) / FIXED_STACK
 }
 
+//go:linkname trace_compress_stack_size runtime.traceCompressStackSize
 // trace_compress_stack_size assumes size is a power of 2 and returns log2(size).
 function trace_compress_stack_size(size: uintptr) -> TraceArg {
     if size & (size - 1) != 0 {

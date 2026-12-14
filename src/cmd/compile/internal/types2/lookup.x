@@ -349,7 +349,8 @@ function (mutable check: &Checker).missing_method(v: Type, t: Type, static: bool
         let (mutable u, _) = try_as<&Interface>(v.underlying())
         if u != nil {
             let mutable tset = u.type_set()
-            for m in methods {
+            for _range_v in methods {
+                m = _range_v
                 (_, f) = tset.lookup_method(m.object.pkg_field, m.object.name_field, false)
                 if f == nil {
                     if not static {
@@ -364,7 +365,8 @@ function (mutable check: &Checker).missing_method(v: Type, t: Type, static: bool
                 }
             }
         } else {
-            for m in methods {
+            for _range_v in methods {
+                m = _range_v
                 let (mutable obj, index, indirect) = lookup_field_or_method_impl(v, false, m.object.pkg_field, m.object.name_field, false)
                 if obj == nil {
                     when {
@@ -564,9 +566,9 @@ function (mutable check: &Checker).new_assertable_to(v: Type, t: Type, cause: &s
 // deref dereferences typ if it is a *Pointer (but not a *Named type
 // with an underlying pointer type!) and returns its base and true.
 // Otherwise it returns (typ, false).
-function deref(typ: Type) -> (Type, boolean) {
+function deref(typ_1: Type) -> (Type, boolean) {
     {
-        let (p, _) = try_as<&Pointer>(unalias(typ))
+        let (p, _) = try_as<&Pointer>(unalias(typ_1))
         if p != nil {
             if p.base == nil {
                 if DEBUG {
@@ -577,7 +579,7 @@ function deref(typ: Type) -> (Type, boolean) {
             return (p.base, true)
         }
     }
-    return (typ, false)
+    return (typ_1, false)
 }
 
 // deref_struct_ptr dereferences typ if it is a (named or unnamed) pointer to a

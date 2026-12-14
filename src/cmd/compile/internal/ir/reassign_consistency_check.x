@@ -39,7 +39,7 @@ function fmt_full_pos(p: src::XPos) -> string {
         sb.write_string(sep)
         sep = "|"
         let file = filepath::base(pos.filename())
-        fmt::fprintf(&sb, "%s:%d:%d", file, pos.lico.line(), pos.lico.col())
+        fmt::fprintf(&sb, "%s:%d:%d", file, pos.line(), pos.col())
     })
     return sb.string()
 }

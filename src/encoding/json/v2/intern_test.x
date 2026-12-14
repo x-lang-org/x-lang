@@ -21,7 +21,7 @@ export function test_intern(mutable t: &testing::T) {
         {
             let got = make_string(&sc, want as [byte])
             if got != want {
-                t.common.fatalf("make = %v, want %v", got, want)
+                t.fatalf("make = %v, want %v", got, want)
             }
         }
     }
@@ -30,13 +30,13 @@ export function test_intern(mutable t: &testing::T) {
         {
             let got = make_string(&sc, want as [byte])
             if got != want {
-                t.common.fatalf("make = %v, want %v", got, want)
+                t.fatalf("make = %v, want %v", got, want)
             }
         }
     }
 }
 
-let mutable sink: string = ""
+let mutable sink: string
 
 export function benchmark_intern(mutable b: &testing::B) {
     let dataset_strings = function(name: string) -> [[byte]] {
@@ -56,7 +56,7 @@ export function benchmark_intern(mutable b: &testing::B) {
                 if err == io::eof {
                     break
                 }
-                b.common.fatalf("ReadToken error: %v", err)
+                b.fatalf("ReadToken error: %v", err)
             }
             if tok.kind() == '"' and not is_object_name {
                 out = out.appending(tok.string() as [byte])

@@ -6,4 +6,7 @@
 // Translated from go1.27.5 src/internal/cpu/export_x86_test.go
 module cpu
 
+import unsafe as _
+
+//go:linkname get_goamd64level internal/cpu.GetGOAMD64level
 export let get_goamd64level = get_goamd64level_inner

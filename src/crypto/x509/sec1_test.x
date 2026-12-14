@@ -17,16 +17,16 @@ export function test_parse_ec_private_key(mutable t: &testing::T) {
         let (der_bytes, _) = hex::decode_string(test.der_hex)
         let (key, mutable err) = parse_ec_private_key(der_bytes)
         if err != nil {
-            t.common.fatalf("#%d: failed to decode EC private key: %s", i, err)
+            t.fatalf("#%d: failed to decode EC private key: %s", i, err)
         }
         let mutable serialized: [byte] = nil
         (serialized, err) = marshal_ec_private_key(key)
         if err != nil {
-            t.common.fatalf("#%d: failed to encode EC private key: %s", i, err)
+            t.fatalf("#%d: failed to encode EC private key: %s", i, err)
         }
         let matches = bytes::equal(serialized, der_bytes)
         if matches != test.should_reserialize {
-            t.common.fatalf("#%d: when serializing key: matches=%t, should match=%t: original %x, reserialized %x", i, matches, test.should_reserialize, serialized, der_bytes)
+            t.fatalf("#%d: when serializing key: matches=%t, should match=%t: original %x, reserialized %x", i, matches, test.should_reserialize, serialized, der_bytes)
         }
     }
 }
@@ -42,7 +42,7 @@ export function test_ec_mismatch_key_format(mutable t: &testing::T) {
         let (der_bytes, _) = hex::decode_string(test.hex_key)
         let (_, err) = parse_ec_private_key(der_bytes)
         if not strings::contains(err.error(), test.error_contains) {
-            t.common.errorf("#%d: expected error containing %q, got %s", i, test.error_contains, err)
+            t.errorf("#%d: expected error containing %q, got %s", i, test.error_contains, err)
         }
     }
 }

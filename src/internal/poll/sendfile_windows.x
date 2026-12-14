@@ -7,7 +7,9 @@ module poll
 
 import io
 import syscall
+import unsafe as _
 
+//go:linkname send_file internal/poll.SendFile
 // send_file wraps the TransmitFile call.
 export function send_file(mutable fd: &FD, src: uintptr, mutable size: int64) -> (int64, Error, boolean) {
     let mutable written: int64 = 0

@@ -33,28 +33,31 @@ export function test_find_group_name(mutable t: &testing::T) {
         let (got, err) = find_group_name(tt.name, strings::new_reader(tt.in))
         if tt.gid == "" {
             if err == nil {
-                t.common.errorf("findGroupName(%s): got nil error, expected err", tt.name)
+                t.errorf("findGroupName(%s): got nil error, expected err", tt.name)
                 continue
             }
-            when err is {
-                UnknownGroupError as terr => {
-                    if terr.error() != "group: unknown group " + tt.name {
-                        t.common.errorf("findGroupName(%s): got %v, want %v", tt.name, terr, tt.name)
+            {
+                let terr = err
+                when terr is {
+                    UnknownGroupError as terr => {
+                        if terr.error() != "group: unknown group " + tt.name {
+                            t.errorf("findGroupName(%s): got %v, want %v", tt.name, terr, tt.name)
+                        }
                     }
-                }
-                _ => {
-                    t.common.errorf("findGroupName(%s): got unexpected error %v", tt.name, terr)
+                    _ => {
+                        t.errorf("findGroupName(%s): got unexpected error %v", tt.name, terr)
+                    }
                 }
             }
         } else {
             if err != nil {
-                t.common.fatalf("findGroupName(%s): got unexpected error %v", tt.name, err)
+                t.fatalf("findGroupName(%s): got unexpected error %v", tt.name, err)
             }
             if got.gid != tt.gid {
-                t.common.errorf("findGroupName(%s): got gid %v, want %s", tt.name, got.gid, tt.gid)
+                t.errorf("findGroupName(%s): got gid %v, want %s", tt.name, got.gid, tt.gid)
             }
             if got.name != tt.name {
-                t.common.errorf("findGroupName(%s): got name %s, want %s", tt.name, got.name, tt.name)
+                t.errorf("findGroupName(%s): got name %s, want %s", tt.name, got.name, tt.name)
             }
         }
     }
@@ -77,28 +80,31 @@ export function test_find_group_id(mutable t: &testing::T) {
         let (got, err) = find_group_id(tt.gid, strings::new_reader(tt.in))
         if tt.name == "" {
             if err == nil {
-                t.common.errorf("findGroupId(%s): got nil error, expected err", tt.gid)
+                t.errorf("findGroupId(%s): got nil error, expected err", tt.gid)
                 continue
             }
-            when err is {
-                UnknownGroupIdError as terr => {
-                    if terr.error() != "group: unknown groupid " + tt.gid {
-                        t.common.errorf("findGroupId(%s): got %v, want %v", tt.name, terr, tt.name)
+            {
+                let terr = err
+                when terr is {
+                    UnknownGroupIdError as terr => {
+                        if terr.error() != "group: unknown groupid " + tt.gid {
+                            t.errorf("findGroupId(%s): got %v, want %v", tt.name, terr, tt.name)
+                        }
                     }
-                }
-                _ => {
-                    t.common.errorf("findGroupId(%s): got unexpected error %v", tt.name, terr)
+                    _ => {
+                        t.errorf("findGroupId(%s): got unexpected error %v", tt.name, terr)
+                    }
                 }
             }
         } else {
             if err != nil {
-                t.common.fatalf("findGroupId(%s): got unexpected error %v", tt.name, err)
+                t.fatalf("findGroupId(%s): got unexpected error %v", tt.name, err)
             }
             if got.gid != tt.gid {
-                t.common.errorf("findGroupId(%s): got gid %v, want %s", tt.name, got.gid, tt.gid)
+                t.errorf("findGroupId(%s): got gid %v, want %s", tt.name, got.gid, tt.gid)
             }
             if got.name != tt.name {
-                t.common.errorf("findGroupId(%s): got name %s, want %s", tt.name, got.name, tt.name)
+                t.errorf("findGroupId(%s): got name %s, want %s", tt.name, got.name, tt.name)
             }
         }
     }
@@ -123,12 +129,12 @@ let user_id_tests: [struct { in: string, uid: string, name: string }] = [
 export function test_invalid_user_id(mutable t: &testing::T) {
     let (_, err) = find_user_id("notanumber", strings::new_reader(""))
     if err == nil {
-        t.common.fatalf("findUserId('notanumber'): got nil error")
+        t.fatalf("findUserId('notanumber'): got nil error")
     }
     {
         let want = "user: invalid userid notanumber"
         if err.error() != want {
-            t.common.errorf("findUserId('notanumber'): got %v, want %s", err, want)
+            t.errorf("findUserId('notanumber'): got %v, want %s", err, want)
         }
     }
 }
@@ -138,31 +144,34 @@ export function test_lookup_user_id(mutable t: &testing::T) {
         let (got, err) = find_user_id(tt.uid, strings::new_reader(tt.in))
         if tt.name == "" {
             if err == nil {
-                t.common.errorf("findUserId(%s): got nil error, expected err", tt.uid)
+                t.errorf("findUserId(%s): got nil error, expected err", tt.uid)
                 continue
             }
-            when err is {
-                UnknownUserIdError as terr => {
-                    {
-                        let want = "user: unknown userid " + tt.uid
-                        if terr.error() != want {
-                            t.common.errorf("findUserId(%s): got %v, want %v", tt.name, terr, want)
+            {
+                let terr = err
+                when terr is {
+                    UnknownUserIdError as terr => {
+                        {
+                            let want = "user: unknown userid " + tt.uid
+                            if terr.error() != want {
+                                t.errorf("findUserId(%s): got %v, want %v", tt.name, terr, want)
+                            }
                         }
                     }
-                }
-                _ => {
-                    t.common.errorf("findUserId(%s): got unexpected error %v", tt.name, terr)
+                    _ => {
+                        t.errorf("findUserId(%s): got unexpected error %v", tt.name, terr)
+                    }
                 }
             }
         } else {
             if err != nil {
-                t.common.fatalf("findUserId(%s): got unexpected error %v", tt.name, err)
+                t.fatalf("findUserId(%s): got unexpected error %v", tt.name, err)
             }
             if got.uid != tt.uid {
-                t.common.errorf("findUserId(%s): got uid %v, want %s", tt.name, got.uid, tt.uid)
+                t.errorf("findUserId(%s): got uid %v, want %s", tt.name, got.uid, tt.uid)
             }
             if got.username != tt.name {
-                t.common.errorf("findUserId(%s): got name %s, want %s", tt.name, got.username, tt.name)
+                t.errorf("findUserId(%s): got name %s, want %s", tt.name, got.username, tt.name)
             }
         }
     }
@@ -171,11 +180,11 @@ export function test_lookup_user_id(mutable t: &testing::T) {
 export function test_lookup_user_populates_all_fields(mutable t: &testing::T) {
     let (u, err) = find_username("allfields", strings::new_reader(TEST_USER_FILE))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = &User { username: "allfields", uid: "6", gid: "12", name: "mansplit", home_dir: "/home/allfields" }
     if not reflect::deep_equal(u, want) {
-        t.common.errorf("findUsername: got %#v, want %#v", u, want)
+        t.errorf("findUsername: got %#v, want %#v", u, want)
     }
 }
 
@@ -201,31 +210,34 @@ export function test_lookup_user(mutable t: &testing::T) {
         let (got, err) = find_username(tt.name, strings::new_reader(tt.in))
         if tt.uid == "" {
             if err == nil {
-                t.common.errorf("lookupUser(%s): got nil error, expected err", tt.uid)
+                t.errorf("lookupUser(%s): got nil error, expected err", tt.uid)
                 continue
             }
-            when err is {
-                UnknownUserError as terr => {
-                    {
-                        let want = "user: unknown user " + tt.name
-                        if terr.error() != want {
-                            t.common.errorf("lookupUser(%s): got %v, want %v", tt.name, terr, want)
+            {
+                let terr = err
+                when terr is {
+                    UnknownUserError as terr => {
+                        {
+                            let want = "user: unknown user " + tt.name
+                            if terr.error() != want {
+                                t.errorf("lookupUser(%s): got %v, want %v", tt.name, terr, want)
+                            }
                         }
                     }
-                }
-                _ => {
-                    t.common.errorf("lookupUser(%s): got unexpected error %v", tt.name, terr)
+                    _ => {
+                        t.errorf("lookupUser(%s): got unexpected error %v", tt.name, terr)
+                    }
                 }
             }
         } else {
             if err != nil {
-                t.common.fatalf("lookupUser(%s): got unexpected error %v", tt.name, err)
+                t.fatalf("lookupUser(%s): got unexpected error %v", tt.name, err)
             }
             if got.uid != tt.uid {
-                t.common.errorf("lookupUser(%s): got uid %v, want %s", tt.name, got.uid, tt.uid)
+                t.errorf("lookupUser(%s): got uid %v, want %s", tt.name, got.uid, tt.uid)
             }
             if got.username != tt.name {
-                t.common.errorf("lookupUser(%s): got name %s, want %s", tt.name, got.username, tt.name)
+                t.errorf("lookupUser(%s): got name %s, want %s", tt.name, got.username, tt.name)
             }
         }
     }

@@ -32,13 +32,13 @@ export interface Object {
     function set_export_flag(_: uint8)
     function id() -> string
     function string() -> string
-    function order() -> uint32
-    function set_type(_: Type)
-    function set_order(_: uint32)
-    function set_parent(_: &Scope)
-    function same_id(pkg: &Package, name: string, fold_case: boolean) -> boolean
-    function scope_pos() -> syntax::Pos
-    function set_scope_pos(pos: syntax::Pos)
+    private function order() -> uint32
+    private function set_type(_: Type)
+    private function set_order(_: uint32)
+    private function set_parent(_: &Scope)
+    private function same_id(pkg: &Package, name: string, fold_case: boolean) -> boolean
+    private function scope_pos() -> syntax::Pos
+    private function set_scope_pos(pos: syntax::Pos)
 }
 
 function is_exported(name: string) -> boolean {
@@ -631,7 +631,7 @@ export const RESULT_VAR: VarKind = 5
 
 export const FIELD_VAR: VarKind = 6
 
-let var_kind_names: [string; 7] = ["VarKind(0)", "PackageVar", "LocalVar", "RecvVar", "ParamVar", "ResultVar", "FieldVar"]
+let var_kind_names = ([string; 7]) { "VarKind(0)", "PackageVar", "LocalVar", "RecvVar", "ParamVar", "ResultVar", "FieldVar" }
 
 export function (kind: VarKind).string() -> string {
     if 0 <= kind and kind as integer < var_kind_names.length() {
@@ -1113,56 +1113,59 @@ function (self_recv: &Nil).set_type(typ: Type) {
 function write_object(mutable buf: &bytes::Buffer, obj: Object, qf: Qualifier) {
     let mutable tname: &TypeName = nil
     let mutable typ = obj.type()
-    when obj is {
-        &PkgName as obj => {
-            fmt::fprintf(buf, "package %s", obj.object.name())
-            {
-                let path = obj.imported_field.path_field
-                if path != "" and path != obj.object.name_field {
-                    fmt::fprintf(buf, " (%q)", path)
+    {
+        let obj = obj
+        when obj is {
+            &PkgName as obj => {
+                fmt::fprintf(buf, "package %s", obj.object.name())
+                {
+                    let path = obj.imported_field.path_field
+                    if path != "" and path != obj.object.name_field {
+                        fmt::fprintf(buf, " (%q)", path)
+                    }
+                }
+                return
+            }
+            &Const => {
+                buf.write_string("const")
+            }
+            &TypeName as obj => {
+                tname = obj
+                buf.write_string("type")
+                if is_type_param(typ) {
+                    buf.write_string(" parameter")
                 }
             }
-            return
-        }
-        &Const => {
-            buf.write_string("const")
-        }
-        &TypeName as obj => {
-            tname = obj
-            buf.write_string("type")
-            if is_type_param(typ) {
-                buf.write_string(" parameter")
+            &Var as obj => {
+                if obj.is_field() {
+                    buf.write_string("field")
+                } else {
+                    buf.write_string("var")
+                }
             }
-        }
-        &Var as obj => {
-            if obj.is_field() {
-                buf.write_string("field")
-            } else {
-                buf.write_string("var")
+            &Func as obj => {
+                buf.write_string("func ")
+                write_func_name(buf, obj, qf)
+                if typ != nil {
+                    write_signature(buf, assert_as<&Signature>(typ), qf)
+                }
+                return
             }
-        }
-        &Func as obj => {
-            buf.write_string("func ")
-            write_func_name(buf, obj, qf)
-            if typ != nil {
-                write_signature(buf, assert_as<&Signature>(typ), qf)
+            &Label => {
+                buf.write_string("label")
+                typ = nil
             }
-            return
-        }
-        &Label => {
-            buf.write_string("label")
-            typ = nil
-        }
-        &Builtin => {
-            buf.write_string("builtin")
-            typ = nil
-        }
-        &Nil => {
-            buf.write_string("nil")
-            return
-        }
-        _ => {
-            panic(fmt::sprintf("writeObject(%T)", obj))
+            &Builtin => {
+                buf.write_string("builtin")
+                typ = nil
+            }
+            &Nil => {
+                buf.write_string("nil")
+                return
+            }
+            _ => {
+                panic(fmt::sprintf("writeObject(%T)", obj))
+            }
         }
     }
     buf.write_byte(' ')

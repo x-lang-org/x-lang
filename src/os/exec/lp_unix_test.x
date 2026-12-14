@@ -11,23 +11,23 @@ import os.exec
 import testing
 
 export function test_look_path_unix_empty_path(mutable t: &testing::T) {
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     t.chdir(tmp)
     let (mutable f, mutable err) = os::open_file("exec_me", os::O_CREATE | os::O_EXCL, 0o700)
     if err != nil {
-        t.common.fatal("OpenFile failed: ", err)
+        t.fatal("OpenFile failed: ", err)
     }
     err = f.close()
     if err != nil {
-        t.common.fatal("Close failed: ", err)
+        t.fatal("Close failed: ", err)
     }
     t.setenv("PATH", "")
     let mutable path: string = ""
     (path, err) = exec::look_path("exec_me")
     if err == nil {
-        t.common.fatal("LookPath found exec_me in empty $PATH")
+        t.fatal("LookPath found exec_me in empty $PATH")
     }
     if path != "" {
-        t.common.fatalf("LookPath path == %q when err != nil", path)
+        t.fatalf("LookPath path == %q when err != nil", path)
     }
 }

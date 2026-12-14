@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/runtime/export_debuglog_test.go
 module runtime
 
+import unsafe as _
+
 export const DLOG_ENABLED = DLOG_ENABLED_inner
 
 export const DEBUG_LOG_BYTES = DEBUG_LOG_BYTES_inner
@@ -14,6 +16,7 @@ export const DEBUG_LOG_STRING_LIMIT = DEBUG_LOG_STRING_LIMIT_inner
 
 export alias Dlogger = DloggerImpl
 
+//go:linkname dlog runtime.Dlog
 export function dlog() -> &Dlogger {
     return dlog_impl()
 }
@@ -54,6 +57,7 @@ export function (mutable l: &DloggerImpl).pc(x: uintptr) -> &DloggerImpl {
     return l.pc_inner(x)
 }
 
+//go:linkname dump_debug_log runtime.DumpDebugLog
 export function dump_debug_log() -> string {
     let mutable gp = getg_inner()
     gp.writebuf = ([byte])::with_capacity(1 << 20)
@@ -63,6 +67,7 @@ export function dump_debug_log() -> string {
     return buf as string
 }
 
+//go:linkname reset_debug_log runtime.ResetDebugLog
 export function reset_debug_log() {
     let stw = stop_the_world(STW_FOR_TEST_RESET_DEBUG_LOG)
     {
@@ -78,6 +83,7 @@ export function reset_debug_log() {
     start_the_world(stw)
 }
 
+//go:linkname count_debug_log runtime.CountDebugLog
 export function count_debug_log() -> integer {
     let stw = stop_the_world(STW_FOR_TEST_RESET_DEBUG_LOG)
     let mutable i = 0

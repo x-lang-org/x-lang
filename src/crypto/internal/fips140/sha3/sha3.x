@@ -25,7 +25,7 @@ const SPONGE_ABSORBING: SpongeDirection = 0
 const SPONGE_SQUEEZING: SpongeDirection = 1
 
 export struct Digest {
-    a: [byte; 200],
+    a: [byte; 1600 / 8],
     n: integer,
     rate: integer,
     dsbyte: byte,

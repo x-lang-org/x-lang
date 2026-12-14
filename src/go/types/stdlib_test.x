@@ -36,14 +36,14 @@ let std_lib_importer = importer::for_compiler(token::new_file_set(), "source", n
 
 export function test_stdlib(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     testenv::must_have_go_build(t)
     let mutable dir_files = ({string: [string]})::new()
     let root = filepath::join(testenv::goroot(t), "src")
     walk_pkg_dirs(root, function(dir: string, filenames: [string]) {
         dir_files[dir] = filenames
-    }, t.common.error)
+    }, t.error)
     let mutable c = &StdlibChecker { dir_files: dir_files, pkgs: ({string: &FuturePackage})::new() }
     let start = time::now()
     let cpulimit = Channel<struct {}>::new(runtime::gomaxprocs(0))
@@ -58,7 +58,7 @@ export function test_stdlib(mutable t: &testing::T) {
             }()
             let (_, err) = c.get_dir_package(dir)
             if err != nil {
-                t.common.errorf("error checking %s: %v", dir, err)
+                t.errorf("error checking %s: %v", dir, err)
             }
         }() }
     }
@@ -138,7 +138,7 @@ function first_comment(filename: string) -> string {
         return ""
     }
     defer f.close()
-    let src: [byte; 4096] = ([byte; 4096])::zero()
+    let src: [byte; 4 << 10] = ([byte; 4096])::zero()
     let (n, _) = f.read(src[..])
     let mutable first: string = ""
     let mutable s = scanner::Scanner {}
@@ -174,12 +174,12 @@ function test_test_dir(mutable t: &testing::T, path: string, ignore: [string]...
                 {
                     let (_, err) = os::stat(filepath::join(testenv::goroot(t), "VERSION"))
                     if err == nil {
-                        t.common.skipf("skipping: GOROOT/test not present")
+                        t.skipf("skipping: GOROOT/test not present")
                     }
                 }
             }
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable excluded = ({string: boolean})::new()
     for filename in ignore {
@@ -227,11 +227,11 @@ function test_test_dir(mutable t: &testing::T, path: string, ignore: [string]...
         }
         if expect_errors {
             if err == nil {
-                t.common.errorf("expected errors but found none in %s", filename)
+                t.errorf("expected errors but found none in %s", filename)
             }
         } else {
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }
@@ -240,7 +240,7 @@ function test_test_dir(mutable t: &testing::T, path: string, ignore: [string]...
 export function test_std_test(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if testing::short() and testenv::builder() == "" {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     test_test_dir(t, filepath::join(testenv::goroot(t), "test"), "cmplxdivide.go", "directive.go", "directive2.go", "embedfunc.go", "embedvers.go", "linkname2.go", "linkname3.go")
 }
@@ -248,7 +248,7 @@ export function test_std_test(mutable t: &testing::T) {
 export function test_std_fixed(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if testing::short() and testenv::builder() == "" {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     test_test_dir(t, filepath::join(testenv::goroot(t), "test", "fixedbugs"), "bug248.go", "bug302.go", "bug369.go", "bug398.go", "issue6889.go", "issue11362.go", "issue16369.go", "issue18459.go", "issue18882.go", "issue20027.go", "issue20529.go", "issue22200.go", "issue22200b.go", "issue25507.go", "issue20780.go", "bug251.go", "issue42058a.go", "issue42058b.go", "issue48097.go", "issue48230.go", "issue49767.go", "issue49814.go", "issue78355.go", "issue56103.go", "issue52697.go", "bug514.go", "issue40954.go", "issue42032.go", "issue42076.go", "issue46903.go", "issue51733.go", "notinheap2.go", "notinheap3.go")
 }
@@ -278,7 +278,7 @@ let excluded = {
 // the typecheckFiles function.
 // Without synchronization, package files may be interleaved during concurrent
 // type-checking.
-let mutable print_package_mu = sync::Mutex {}
+let mutable print_package_mu: sync::Mutex
 
 // typecheck_files typechecks the given package files.
 function typecheck_files(path: string, filenames: [string], importer: Importer) -> (&Package, Error) {

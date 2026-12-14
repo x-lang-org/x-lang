@@ -141,7 +141,7 @@ export function goroutine_handler(summaries: {trace::GoID: &trace::GoroutineSumm
             range_stats: all_range_stats,
         })
         if err != nil {
-            http::error(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
     }

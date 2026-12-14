@@ -8,13 +8,15 @@ module runtime_test
 import runtime
 import slices
 import testing
+import unsafe as _
 
+//go:linkname test_unconditional_panic runtime.TestUnconditionalPanic
 // Make sure open-coded defer exit code is not lost, even when there is an
 // unconditional panic (hence no return from the function)
 export function test_unconditional_panic(mutable t: &testing::T) {
     defer function() {
         if recover() != "testUnconditional" {
-            t.common.fatal("expected unconditional panic")
+            t.fatal("expected unconditional panic")
         }
     }()
     panic("testUnconditional")
@@ -22,13 +24,14 @@ export function test_unconditional_panic(mutable t: &testing::T) {
 
 let glob: integer = 3
 
+//go:linkname test_open_and_non_open_defers runtime.TestOpenAndNonOpenDefers
 // Test an open-coded defer and non-open-coded defer - make sure both defers run
 // and call recover()
 export function test_open_and_non_open_defers(mutable t: &testing::T) {
     loop {
         defer function(n: integer) {
             if recover() != "testNonOpenDefer" {
-                t.common.fatal("expected testNonOpen panic")
+                t.fatal("expected testNonOpen panic")
             }
         }(3)
         if glob > 2 {
@@ -39,11 +42,12 @@ export function test_open_and_non_open_defers(mutable t: &testing::T) {
     panic("testNonOpenDefer")
 }
 
+//go:linkname test_open runtime.testOpen
 //go:noinline
 function test_open(mutable t: &testing::T, arg: integer) {
     defer function(n: integer) {
         if recover() != "testOpenDefer" {
-            t.common.fatal("expected testOpen panic")
+            t.fatal("expected testOpen panic")
         }
     }(4)
     if arg > 2 {
@@ -51,6 +55,7 @@ function test_open(mutable t: &testing::T, arg: integer) {
     }
 }
 
+//go:linkname test_non_open_and_open_defers runtime.TestNonOpenAndOpenDefers
 // Test a non-open-coded defer and an open-coded defer - make sure both defers run
 // and call recover()
 export function test_non_open_and_open_defers(mutable t: &testing::T) {
@@ -58,7 +63,7 @@ export function test_non_open_and_open_defers(mutable t: &testing::T) {
     loop {
         defer function(n: integer) {
             if recover() != "testNonOpenDefer" {
-                t.common.fatal("expected testNonOpen panic")
+                t.fatal("expected testNonOpen panic")
             }
         }(3)
         if glob > 2 {
@@ -68,24 +73,26 @@ export function test_non_open_and_open_defers(mutable t: &testing::T) {
     panic("testNonOpenDefer")
 }
 
-let mutable list: [integer] = nil
+let mutable list: [integer]
 
+//go:linkname test_conditional_defers runtime.TestConditionalDefers
 // Make sure that conditional open-coded defers are activated correctly and run in
 // the correct order.
 export function test_conditional_defers(mutable t: &testing::T) {
     list = ([integer])::with_capacity(10)
     defer function() {
         if recover() != "testConditional" {
-            t.common.fatal("expected panic")
+            t.fatal("expected panic")
         }
         let want = [4, 2, 1]
         if not slices::equal(want, list) {
-            t.common.fatalf("wanted %v, got %v", want, list)
+            t.fatalf("wanted %v, got %v", want, list)
         }
     }()
     test_conditional_defers_inner(8)
 }
 
+//go:linkname test_conditional_defers_inner runtime.testConditionalDefers
 function test_conditional_defers_inner(n: integer) {
     let doappend = function(i: integer) {
         list = list.appending(i)
@@ -102,18 +109,20 @@ function test_conditional_defers_inner(n: integer) {
     panic("testConditional")
 }
 
+//go:linkname test_disappearing_defer runtime.TestDisappearingDefer
 // Test that there is no compile-time or run-time error if an open-coded defer
 // call is removed by constant propagation and dead-code elimination.
 export function test_disappearing_defer(mutable t: &testing::T) {
     when runtime::GOOS is {
         "invalidOS" => {
             defer function() {
-                t.common.fatal("Defer shouldn't run")
+                t.fatal("Defer shouldn't run")
             }()
         }
     }
 }
 
+//go:linkname test_aborted_panic runtime.TestAbortedPanic
 // This tests an extra recursive panic behavior that is only specified in the
 // code. Suppose a first panic P1 happens and starts processing defer calls. If a
 // second panic P2 happens while processing defer call D in frame F, then defer
@@ -127,13 +136,13 @@ export function test_aborted_panic(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r != nil {
-            t.common.fatalf("wanted nil recover, got %v", r)
+            t.fatalf("wanted nil recover, got %v", r)
         }
     }()
     defer function() {
         let r = recover()
         if r != "panic2" {
-            t.common.fatalf("wanted %v, got %v", "panic2", r)
+            t.fatalf("wanted %v, got %v", "panic2", r)
         }
     }()
     defer function() {
@@ -142,6 +151,7 @@ export function test_aborted_panic(mutable t: &testing::T) {
     panic("panic1")
 }
 
+//go:linkname test_recover_matching runtime.TestRecoverMatching
 // This tests that recover() does not succeed unless it is called directly from a
 // defer function that is directly called by the panic.  Here, we first call it
 // from a defer function that is created by the defer function called directly by
@@ -150,14 +160,14 @@ export function test_recover_matching(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r != "panic1" {
-            t.common.fatalf("wanted %v, got %v", "panic1", r)
+            t.fatalf("wanted %v, got %v", "panic1", r)
         }
     }()
     defer function() {
         defer function() {
             let r = recover()
             if r != nil {
-                t.common.fatalf("wanted nil recover, got %v", r)
+                t.fatalf("wanted nil recover, got %v", r)
             }
         }()
     }()
@@ -179,16 +189,17 @@ struct ContainsBigStruct {
     element: BigStruct_inner,
 }
 
+//go:linkname mknon_ss_aable runtime.mknonSSAable
 function mknon_ss_aable() -> NonSSAable {
     globint1 += 1
-    return [0, 0, 0, 0, 5]
+    return NonSSAable { 0, 0, 0, 0, 5 }
 }
 
-let mutable globint1: integer = 0
+let mutable globint1: integer
 
-let mutable globint2: integer = 0
+let mutable globint2: integer
 
-let mutable globint3: integer = 0
+let mutable globint3: integer
 
 //go:noinline
 function sideeffect(n: int64) -> int64 {
@@ -201,6 +212,7 @@ function sideeffect2(in: ContainsBigStruct) -> ContainsBigStruct {
     return in
 }
 
+//go:linkname test_non_ss_aable_args runtime.TestNonSSAableArgs
 // Test that nonSSAable arguments to defer are handled correctly and only evaluated once.
 export function test_non_ss_aable_args(mutable t: &testing::T) {
     globint1 = 0
@@ -212,25 +224,25 @@ export function test_non_ss_aable_args(mutable t: &testing::T) {
     let mutable save4: int64 = 0
     defer function() {
         if globint1 != 1 {
-            t.common.fatalf("globint1:  wanted: 1, got %v", globint1)
+            t.fatalf("globint1:  wanted: 1, got %v", globint1)
         }
         if save1 != 5 {
-            t.common.fatalf("save1:  wanted: 5, got %v", save1)
+            t.fatalf("save1:  wanted: 5, got %v", save1)
         }
         if globint2 != 1 {
-            t.common.fatalf("globint2:  wanted: 1, got %v", globint2)
+            t.fatalf("globint2:  wanted: 1, got %v", globint2)
         }
         if save2 != 2 {
-            t.common.fatalf("save2:  wanted: 2, got %v", save2)
+            t.fatalf("save2:  wanted: 2, got %v", save2)
         }
         if save3 != 4 {
-            t.common.fatalf("save3:  wanted: 4, got %v", save3)
+            t.fatalf("save3:  wanted: 4, got %v", save3)
         }
         if globint3 != 1 {
-            t.common.fatalf("globint3:  wanted: 1, got %v", globint3)
+            t.fatalf("globint3:  wanted: 1, got %v", globint3)
         }
         if save4 != 4 {
-            t.common.fatalf("save1:  wanted: 4, got %v", save4)
+            t.fatalf("save1:  wanted: 4, got %v", save4)
         }
     }()
     defer function(n: NonSSAable) {
@@ -249,19 +261,21 @@ export function test_non_ss_aable_args(mutable t: &testing::T) {
     }(sideeffect2(foo).element)
 }
 
+//go:linkname do_panic runtime.doPanic
 //go:noinline
 function do_panic() {
     panic("Test panic")
 }
 
+//go:linkname test_defer_for_func_with_no_exit runtime.TestDeferForFuncWithNoExit
 export function test_defer_for_func_with_no_exit(mutable t: &testing::T) {
     let mutable cond = 1
     defer function() {
         if cond != 2 {
-            t.common.fatalf("cond: wanted 2, got %v", cond)
+            t.fatalf("cond: wanted 2, got %v", cond)
         }
         if recover() != "Test panic" {
-            t.common.fatal("Didn't find expected panic")
+            t.fatal("Didn't find expected panic")
         }
     }()
     let mutable x = 0
@@ -272,6 +286,7 @@ export function test_defer_for_func_with_no_exit(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_defer_with_repeated_repanics runtime.TestDeferWithRepeatedRepanics
 // Test case approximating issue #37664, where a recursive function (interpreter)
 // may do repeated recovers/re-panics until it reaches the frame where the panic
 // can actually be handled. The recurseFnPanicRec() function is testing that there
@@ -304,6 +319,7 @@ function interpreter(level: integer, maxlevel: integer, rec: integer) {
     }
 }
 
+//go:linkname recurse_fn_panic_rec runtime.recurseFnPanicRec
 function recurse_fn_panic_rec(level: integer, maxlevel: integer) {
     defer function() {
         recover()
@@ -311,17 +327,12 @@ function recurse_fn_panic_rec(level: integer, maxlevel: integer) {
     recurse_fn(level, maxlevel)
 }
 
-let mutable save_int: uint32 = 0
+//go:linkname save_int runtime.saveInt
+let mutable save_int: uint32
 
+//go:linkname recurse_fn runtime.recurseFn
 function recurse_fn(level: integer, maxlevel: integer) {
-    let a: [uint32; 40] = [
-        0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
-        0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
-        0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
-        0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
-        0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
-        0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff
-    ]
+    let a = ([uint32; 40]) { 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff }
     if level + 1 < maxlevel {
         save_int = a[4]
         recurse_fn(level + 1, maxlevel)
@@ -330,6 +341,7 @@ function recurse_fn(level: integer, maxlevel: integer) {
     }
 }
 
+//go:linkname test_issue37688 runtime.TestIssue37688
 // Try to reproduce issue #37688, where a pointer to an open-coded defer struct is
 // mistakenly held, and that struct keeps a pointer to a stack-allocated defer
 // struct, and that stack-allocated struct gets overwritten or the stack gets
@@ -375,7 +387,7 @@ function g3() {
     g2()
 }
 
-let mutable globstruct = struct { a: integer, b: integer, c: integer, d: integer, e: integer, f: integer, g: integer, h: integer, i: integer } {}
+let mutable globstruct: struct { a: integer, b: integer, c: integer, d: integer, e: integer, f: integer, g: integer, h: integer, i: integer }
 
 function ff1(mutable ap: &Foo, a: integer, b: integer, c: integer, d: integer, e: integer, f: integer, g: integer, h: integer, i: integer) {
     defer ap.method1()
@@ -403,6 +415,7 @@ function rec1(max: integer) {
     }
 }
 
+//go:linkname test_issue43921 runtime.TestIssue43921
 export function test_issue43921(t: &testing::T) {
     defer function() {
         expect(t, 1, recover())
@@ -425,10 +438,11 @@ export function test_issue43921(t: &testing::T) {
 
 function expect(mutable t: &testing::T, n: integer, err: any) {
     if n != err {
-        t.common.fatalf("have %v, want %v", err, n)
+        t.fatalf("have %v, want %v", err, n)
     }
 }
 
+//go:linkname test_issue43920 runtime.TestIssue43920
 export function test_issue43920(t: &testing::T) {
     let mutable steps: integer = 0
     defer function() {
@@ -458,10 +472,11 @@ export function test_issue43920(t: &testing::T) {
 function step(mutable t: &testing::T, mutable steps: &integer, want: integer) {
     *steps += 1
     if *steps != want {
-        t.common.fatalf("have %v, want %v", *steps, want)
+        t.fatalf("have %v, want %v", *steps, want)
     }
 }
 
+//go:linkname test_issue43941 runtime.TestIssue43941
 export function test_issue43941(t: &testing::T) {
     let mutable steps: integer = 7
     defer function() {

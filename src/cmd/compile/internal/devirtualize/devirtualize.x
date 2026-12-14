@@ -25,7 +25,7 @@ export function static_call(s: &State, mutable call: &ir::CallExpr) {
     if call.go_defer {
         return
     }
-    if call.mini_expr.mini_node.op() != ir::OCALLINTER {
+    if call.op() != ir::OCALLINTER {
         return
     }
     let mutable sel = assert_as<&ir::SelectorExpr>(call.fun)
@@ -54,52 +54,52 @@ export function static_call(s: &State, mutable call: &ir::CallExpr) {
     }
     if typ.has_shape() {
         if base::flag.lower_m != 0 {
-            base::warnf_at(call.mini_expr.mini_node.pos(), "cannot devirtualize %v: shaped receiver %v", call, typ)
+            base::warnf_at(call.pos(), "cannot devirtualize %v: shaped receiver %v", call, typ)
         }
         return
     }
     if sel.x.type().has_shape() {
         if base::flag.lower_m != 0 {
-            base::warnf_at(call.mini_expr.mini_node.pos(), "cannot devirtualize %v: shaped interface %v", call, sel.x.type())
+            base::warnf_at(call.pos(), "cannot devirtualize %v: shaped interface %v", call, sel.x.type())
         }
         return
     }
-    let mutable dt = ir::new_type_assert_expr(sel.mini_expr.mini_node.pos(), sel.x, typ)
+    let mutable dt = ir::new_type_assert_expr(sel.pos(), sel.x, typ)
     if GO126_IMPROVED_CONCRETE_TYPE_ANALYSIS {
         dt.use_nil_panic = true
-        dt.mini_expr.mini_node.set_pos(call.mini_expr.mini_node.pos())
+        dt.set_pos(call.pos())
     }
-    let mutable x = typecheck::x_dot_method(sel.mini_expr.mini_node.pos(), dt, sel.sel, true)
-    when x.mini_expr.mini_node.op() is {
+    let mutable x = typecheck::x_dot_method(sel.pos(), dt, sel.sel, true)
+    when x.op() is {
         ir::ODOTMETH => {
             if base::flag.lower_m != 0 {
-                base::warnf_at(call.mini_expr.mini_node.pos(), "devirtualizing %v to %v", sel, typ)
+                base::warnf_at(call.pos(), "devirtualizing %v to %v", sel, typ)
             }
             call.set_op(ir::OCALLMETH)
             call.fun = x
         }
         ir::ODOTINTER => {
             if base::flag.lower_m != 0 {
-                base::warnf_at(call.mini_expr.mini_node.pos(), "partially devirtualizing %v to %v", sel, typ)
+                base::warnf_at(call.pos(), "partially devirtualizing %v to %v", sel, typ)
             }
             call.set_op(ir::OCALLINTER)
             call.fun = x
         }
         _ => {
-            base::fatalf_at(call.mini_expr.mini_node.pos(), "failed to devirtualize %v (%v)", x, x.mini_expr.mini_node.op())
+            base::fatalf_at(call.pos(), "failed to devirtualize %v (%v)", x, x.op())
         }
     }
-    types::check_size(x.mini_expr.type())
+    types::check_size(x.type())
     {
-        let mutable ft = x.mini_expr.type()
+        let mutable ft = x.type()
         when ft.num_results() is {
             0 => {
             }
             1 => {
-                call.mini_expr.set_type(ft.result(0).type)
+                call.set_type(ft.result(0).type)
             }
             _ => {
-                call.mini_expr.set_type(ft.results_tuple())
+                call.set_type(ft.results_tuple())
             }
         }
     }
@@ -134,7 +134,7 @@ function concrete_type(s: &State, n: ir::Node) -> &types::Type {
 }
 
 // no_type is a sentinel value returned by `concrete_type1`.
-let mutable no_type = types::Type {}
+let mutable no_type: types::Type
 
 // concrete_type1 analyzes the node n and returns its concrete type if it is statically known.
 // Otherwise, it returns a nil Type, indicating that a concrete type was not determined.
@@ -163,20 +163,20 @@ function concrete_type1(mutable s: &State, mutable n: ir::Node, mutable seen: {&
         }
         when n is {
             &ir::ConvExpr as n1 => {
-                if n1.mini_expr.mini_node.op() == ir::OCONVNOP {
-                    if not n1.mini_expr.type().is_interface() or not types::identical(n1.mini_expr.type().underlying(), n1.x.type().underlying()) {
-                        base::fatalf_at(n1.mini_expr.mini_node.pos(), "not identical/interface types found n1.Type = %v; n1.X.Type = %v", n1.mini_expr.type(), n1.x.type())
+                if n1.op() == ir::OCONVNOP {
+                    if not n1.type().is_interface() or not types::identical(n1.type().underlying(), n1.x.type().underlying()) {
+                        base::fatalf_at(n1.pos(), "not identical/interface types found n1.Type = %v; n1.X.Type = %v", n1.type(), n1.x.type())
                     }
                     n = n1.x
                     continue
                 }
-                if n1.mini_expr.mini_node.op() == ir::OCONVIFACE {
+                if n1.op() == ir::OCONVIFACE {
                     n = n1.x
                     continue
                 }
             }
             &ir::InlinedCallExpr as n1 => {
-                if n1.mini_expr.mini_node.op() == ir::OINLCALL {
+                if n1.op() == ir::OINLCALL {
                     n = n1.single_result()
                     continue
                 }
@@ -199,11 +199,11 @@ function concrete_type1(mutable s: &State, mutable n: ir::Node, mutable seen: {&
     if name.class != ir::PAUTO {
         return nil
     }
-    if name.mini_expr.mini_node.op() != ir::ONAME {
-        base::fatalf_at(name.mini_expr.mini_node.pos(), "name.Op = %v; want = ONAME", n.op())
+    if name.op() != ir::ONAME {
+        base::fatalf_at(name.pos(), "name.Op = %v; want = ONAME", n.op())
     }
     if name.curfn == nil {
-        base::fatalf_at(name.mini_expr.mini_node.pos(), "name.Curfn = nil; want not nil")
+        base::fatalf_at(name.pos(), "name.Curfn = nil; want not nil")
     }
     if name.addrtaken() {
         return nil
@@ -278,7 +278,7 @@ export function (mutable s: &State).inlined_call(fun: &ir::Func, orig_call: &ir:
             return
         }
     }
-    s.analyze(inlined_call.mini_expr.init())
+    s.analyze(inlined_call.init())
     s.analyze(inlined_call.body)
     let (refs, ok) = s.iface_call_expr_assigns[orig_call]
     if not ok {
@@ -301,13 +301,13 @@ export function (mutable s: &State).inlined_call(fun: &ir::Func, orig_call: &ir:
 function (mutable s: &State).assignments(mutable n: &ir::Name) -> [Assignment] {
     let mutable fun = n.curfn
     if fun == nil {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "n.Curfn = <nil>")
+        base::fatalf_at(n.pos(), "n.Curfn = <nil>")
     }
     if n.class != ir::PAUTO {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "n.Class = %v; want = PAUTO", n.class)
+        base::fatalf_at(n.pos(), "n.Class = %v; want = PAUTO", n.class)
     }
-    if not n.mini_expr.type().is_interface() {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "name passed to assignments is not of an interface type: %v", n.mini_expr.type())
+    if not n.type().is_interface() {
+        base::fatalf_at(n.pos(), "name passed to assignments is not of an interface type: %v", n.type())
     }
     {
         let (_, ok) = s.analyzed_funcs[fun]
@@ -321,7 +321,7 @@ function (mutable s: &State).assignments(mutable n: &ir::Name) -> [Assignment] {
                 s.analyzed_funcs = ({&ir::Func: struct {}})::new()
             }
             s.analyzed_funcs[fun] = struct {}
-            s.analyze(fun.mini_node.init())
+            s.analyze(fun.init())
             s.analyze(fun.body)
         }
     }
@@ -338,12 +338,12 @@ function (mutable s: &State).analyze(nodes: ir::Nodes) {
         if not ok or n.curfn == nil {
             return (nil, -1)
         }
-        if not n.mini_expr.type().is_interface() {
+        if not n.type().is_interface() {
             return (nil, -1)
         }
         n = n.canonical()
-        if n.mini_expr.mini_node.op() != ir::ONAME {
-            base::fatalf_at(n.mini_expr.mini_node.pos(), "n.Op = %v; want = ONAME", n.mini_expr.mini_node.op())
+        if n.op() != ir::ONAME {
+            base::fatalf_at(n.pos(), "n.Op = %v; want = ONAME", n.op())
         }
         if n.class != ir::PAUTO {
             return (nil, -1)
@@ -415,7 +415,7 @@ function (mutable s: &State).analyze(nodes: ir::Nodes) {
             ir::OAS2_DOTTYPE => {
                 let mutable n = assert_as<&ir::AssignListStmt>(n)
                 if n.rhs[0] == nil {
-                    base::fatalf_at(n.mini_stmt.mini_node.pos(), "n.Rhs[0] == nil; n = %v", n)
+                    base::fatalf_at(n.pos(), "n.Rhs[0] == nil; n = %v", n)
                 }
                 assign(n.lhs[0], n.rhs[0])
                 assign(n.lhs[1], nil)
@@ -423,7 +423,7 @@ function (mutable s: &State).analyze(nodes: ir::Nodes) {
             ir::OAS2_MAPR | ir::OAS2_RECV | ir::OSELRECV2 => {
                 let mutable n = assert_as<&ir::AssignListStmt>(n)
                 if n.rhs[0] == nil {
-                    base::fatalf_at(n.mini_stmt.mini_node.pos(), "n.Rhs[0] == nil; n = %v", n)
+                    base::fatalf_at(n.pos(), "n.Rhs[0] == nil; n = %v", n)
                 }
                 assign(n.lhs[0], n.rhs[0].type())
                 assign(n.lhs[1], nil)
@@ -459,7 +459,7 @@ function (mutable s: &State).analyze(nodes: ir::Nodes) {
                                     assign(p, call.return_vars[i])
                                 }
                             } else {
-                                base::fatalf_at(n.mini_stmt.mini_node.pos(), "unexpected type %T in OAS2FUNC Rhs[0]", call)
+                                base::fatalf_at(n.pos(), "unexpected type %T in OAS2FUNC Rhs[0]", call)
                             }
                         }
                     }
@@ -476,7 +476,7 @@ function (mutable s: &State).analyze(nodes: ir::Nodes) {
                     assign(n.value, x_typ.elem())
                 } else if x_typ.is_chan() {
                     assign(n.key, x_typ.elem())
-                    base::assertf_at(n.value == nil, n.mini_stmt.mini_node.pos(), "n.Value != nil in range over chan")
+                    base::assertf_at(n.value == nil, n.pos(), "n.Value != nil in range over chan")
                 } else if x_typ.is_map() {
                     assign(n.key, x_typ.key())
                     assign(n.value, x_typ.elem())
@@ -484,7 +484,7 @@ function (mutable s: &State).analyze(nodes: ir::Nodes) {
                     assign(n.key, nil)
                     assign(n.value, nil)
                 } else {
-                    base::fatalf_at(n.mini_stmt.mini_node.pos(), "range over unexpected type %v", n.x.type())
+                    base::fatalf_at(n.pos(), "range over unexpected type %v", n.x.type())
                 }
             }
             ir::OSWITCH => {

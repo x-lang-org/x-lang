@@ -126,8 +126,8 @@ let exp_variants: [Variant] = [Variant {
 }]
 
 function main() {
-    let gen_generic = flag::bool("generic", false, "generate generic versions")
-    let gen_exp = flag::bool("exp", false, "generate x/exp/slices versions")
+    let gen_generic = flag::bool_val("generic", false, "generate generic versions")
+    let gen_exp = flag::bool_val("exp", false, "generate x/exp/slices versions")
     flag::parse()
     let mutable variants: [Variant] = nil
     if *gen_exp {

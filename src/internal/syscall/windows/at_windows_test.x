@@ -12,13 +12,14 @@ import syscall
 import testing
 import unsafe
 
+//go:linkname test_open internal/syscall/windows.TestOpen
 export function test_open(mutable t: &testing::T) {
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let file = filepath::join(dir, "a")
     let (mutable f, err) = os::create(file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     f.close()
     let tests: [struct { path: string, flag: integer, err: Error }] = [
@@ -36,7 +37,7 @@ export function test_open(mutable t: &testing::T) {
         let dir = filepath::dir(tt.path)
         let (dirfd, mutable err) = syscall::open(dir, syscall::O_RDONLY, 0)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         let base = filepath::base(tt.path)
@@ -47,69 +48,72 @@ export function test_open(mutable t: &testing::T) {
             syscall::close_handle(h)
         }
         if err != tt.err {
-            t.common.errorf("%d: Open got %q, want %q", i, err, tt.err)
+            t.errorf("%d: Open got %q, want %q", i, err, tt.err)
         }
     }
 }
 
+//go:linkname test_delete_at internal/syscall/windows.TestDeleteAt
 export function test_delete_at(mutable t: &testing::T) {
     let test_cases: [struct { name: string, modifier: (&testing::T, string) -> unit }] = [struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes normal file", modifier: function(t: &testing::T, name: string) {
     } }, struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes file with no read permission", modifier: make_file_not_readable }, struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes readonly file", modifier: make_file_readonly }]
     for tc in test_cases {
         t.run(tc.name, function(mutable t: &testing::T) {
             t.parallel()
-            let dir = t.common.temp_dir()
+            let dir = t.temp_dir()
             let file = filepath::join(dir, "a")
             let (mutable f, mutable err) = os::create(file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             f.close()
             tc.modifier(t, file)
             let mutable dirfd: syscall::Handle = 0
             (dirfd, err) = syscall::open(dir, syscall::O_RDONLY, 0)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let base = filepath::base(file)
             err = windows::deleteat(dirfd, base, 0)
             syscall::close_handle(dirfd)
             if err != nil {
-                t.common.fatalf("Deleteat failed: %v", err)
+                t.fatalf("Deleteat failed: %v", err)
             }
             {
                 let (_, err) = os::stat(file)
                 if not os::is_not_exist(err) {
-                    t.common.fatalf("file still exists after DeleteAt")
+                    t.fatalf("file still exists after DeleteAt")
                 }
             }
         })
     }
 }
 
+//go:linkname make_file_readonly internal/syscall/windows.makeFileReadonly
 function make_file_readonly(mutable t: &testing::T, name: string) {
     {
         let err = os::chmod(name, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname make_file_not_readable internal/syscall/windows.makeFileNotReadable
 function make_file_not_readable(mutable t: &testing::T, name: string) {
     let (creator_owner_sid, mutable err) = syscall::string_to_sid("S-1-3-0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable creator_group_sid: &syscall::SID = nil
     (creator_group_sid, err) = syscall::string_to_sid("S-1-3-1")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable everyone_sid: &syscall::SID = nil
     (everyone_sid, err) = syscall::string_to_sid("S-1-1-0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let entry_for_sid = function(sid: &syscall::SID) -> windows::EXPLICIT_ACCESS {
         return windows::EXPLICIT_ACCESS {
@@ -125,14 +129,14 @@ function make_file_not_readable(mutable t: &testing::T, name: string) {
     {
         let err = windows::set_entries_in_acl(entries.length() as uint32, &entries[0], old_acl, &new_acl)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer syscall::local_free(new_acl as unsafe::Pointer as syscall::Handle)
     {
         let err = windows::set_named_security_info(name, windows::SE_FILE_OBJECT, windows::DACL_SECURITY_INFORMATION | windows::PROTECTED_DACL_SECURITY_INFORMATION, nil, nil, new_acl, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }

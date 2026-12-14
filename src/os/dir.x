@@ -10,6 +10,7 @@ import internal.filepathlite
 import io
 import io.fs
 import slices
+import unsafe as _
 
 type ReaddirMode = integer
 
@@ -93,6 +94,7 @@ export function (mutable f: &File).read_dir(n: integer) -> ([DirEntry], Error) {
     return (dirents, err)
 }
 
+//go:linkname read_dir os.ReadDir
 // read_dir reads the named directory,
 // returning all its directory entries sorted by filename.
 // If an error occurs reading the directory,
@@ -112,6 +114,7 @@ export function read_dir(name: string) -> ([DirEntry], Error) {
     return (dirs, err)
 }
 
+//go:linkname copy_fs os.CopyFS
 // copy_fs copies the file system fsys into the directory dir,
 // creating dir if necessary.
 // Files are created with mode 0o666 plus any execute permissions

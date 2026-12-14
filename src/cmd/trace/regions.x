@@ -48,7 +48,7 @@ export function user_regions_handler_func(t: &ParsedTrace) -> http::HandlerFunc 
         })
         let err = templ_user_region_types.execute(w, user_regions)
         if err != nil {
-            http::error(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
     }
@@ -76,7 +76,7 @@ function region_top_stack_frame(r: &trace::UserRegionSummary) -> trace::StackFra
 }
 
 struct RegionStats {
-    region_fingerprint: RegionFingerprint,
+    export region_fingerprint: RegionFingerprint,
     export histogram: traceviewer::TimeHistogram,
 }
 
@@ -97,7 +97,7 @@ export function user_region_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
     return function(w: http::ResponseWriter, mutable r: &http::Request) {
         let (mutable filter, mutable err) = new_region_filter(r)
         if err != nil {
-            http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+            http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             return
         }
         // Collect all the regions with their tasks.
@@ -179,7 +179,7 @@ export function user_region_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
             range_stats: all_range_stats,
         })
         if err != nil {
-            http::error(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to execute template: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
     }

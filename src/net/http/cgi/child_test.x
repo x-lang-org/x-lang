@@ -29,78 +29,78 @@ export function test_request(mutable t: &testing::T) {
     }
     let (mutable req, err) = request_from_map(env)
     if err != nil {
-        t.common.fatalf("RequestFromMap: %v", err)
+        t.fatalf("RequestFromMap: %v", err)
     }
     {
         let g = req.user_agent()
         let e = "goclient"
         if e != g {
-            t.common.errorf("expected UserAgent %q; got %q", e, g)
+            t.errorf("expected UserAgent %q; got %q", e, g)
         }
     }
     {
         let g = req.method
         let e = "GET"
         if e != g {
-            t.common.errorf("expected Method %q; got %q", e, g)
+            t.errorf("expected Method %q; got %q", e, g)
         }
     }
     {
         let g = req.header.get("Content-Type")
         let e = "text/xml"
         if e != g {
-            t.common.errorf("expected Content-Type %q; got %q", e, g)
+            t.errorf("expected Content-Type %q; got %q", e, g)
         }
     }
     {
         let g = req.content_length
         let e = 123 as int64
         if e != g {
-            t.common.errorf("expected ContentLength %d; got %d", e, g)
+            t.errorf("expected ContentLength %d; got %d", e, g)
         }
     }
     {
         let g = req.referer()
         let e = "elsewhere"
         if e != g {
-            t.common.errorf("expected Referer %q; got %q", e, g)
+            t.errorf("expected Referer %q; got %q", e, g)
         }
     }
     if req.header == nil {
-        t.common.fatalf("unexpected nil Header")
+        t.fatalf("unexpected nil Header")
     }
     {
         let g = req.header.get("Foo-Bar")
         let e = "baz"
         if e != g {
-            t.common.errorf("expected Foo-Bar %q; got %q", e, g)
+            t.errorf("expected Foo-Bar %q; got %q", e, g)
         }
     }
     {
         let g = req.url.string()
         let e = "http://example.com/path?a=b"
         if e != g {
-            t.common.errorf("expected URL %q; got %q", e, g)
+            t.errorf("expected URL %q; got %q", e, g)
         }
     }
     {
         let g = req.form_value("a")
         let e = "b"
         if e != g {
-            t.common.errorf("expected FormValue(a) %q; got %q", e, g)
+            t.errorf("expected FormValue(a) %q; got %q", e, g)
         }
     }
     if req.trailer == nil {
-        t.common.errorf("unexpected nil Trailer")
+        t.errorf("unexpected nil Trailer")
     }
     if req.tls != nil {
-        t.common.errorf("expected nil TLS")
+        t.errorf("expected nil TLS")
     }
     {
         let e = "5.6.7.8:54321"
         let g = req.remote_addr
         if e != g {
-            t.common.errorf("RemoteAddr: got %q; want %q", g, e)
+            t.errorf("RemoteAddr: got %q; want %q", g, e)
         }
     }
 }
@@ -118,17 +118,17 @@ export function test_request_with_tls(mutable t: &testing::T) {
     }
     let (mutable req, err) = request_from_map(env)
     if err != nil {
-        t.common.fatalf("RequestFromMap: %v", err)
+        t.fatalf("RequestFromMap: %v", err)
     }
     {
         let g = req.url.string()
         let e = "https://example.com/path?a=b"
         if e != g {
-            t.common.errorf("expected URL %q; got %q", e, g)
+            t.errorf("expected URL %q; got %q", e, g)
         }
     }
     if req.tls == nil {
-        t.common.errorf("expected non-nil TLS")
+        t.errorf("expected non-nil TLS")
     }
 }
 
@@ -142,16 +142,16 @@ export function test_request_without_host(mutable t: &testing::T) {
     }
     let (mutable req, err) = request_from_map(env)
     if err != nil {
-        t.common.fatalf("RequestFromMap: %v", err)
+        t.fatalf("RequestFromMap: %v", err)
     }
     if req.url == nil {
-        t.common.fatalf("unexpected nil URL")
+        t.fatalf("unexpected nil URL")
     }
     {
         let g = req.url.string()
         let e = "/path?a=b"
         if e != g {
-            t.common.errorf("URL = %q; want %q", g, e)
+            t.errorf("URL = %q; want %q", g, e)
         }
     }
 }
@@ -168,16 +168,16 @@ export function test_request_without_request_uri(mutable t: &testing::T) {
     }
     let (mutable req, err) = request_from_map(env)
     if err != nil {
-        t.common.fatalf("RequestFromMap: %v", err)
+        t.fatalf("RequestFromMap: %v", err)
     }
     if req.url == nil {
-        t.common.fatalf("unexpected nil URL")
+        t.fatalf("unexpected nil URL")
     }
     {
         let g = req.url.string()
         let e = "http://example.com/dir/scriptname/p1/p2?a=1&b=2"
         if e != g {
-            t.common.errorf("URL = %q; want %q", g, e)
+            t.errorf("URL = %q; want %q", g, e)
         }
     }
 }
@@ -193,13 +193,13 @@ export function test_request_without_remote_port(mutable t: &testing::T) {
     }
     let (req, err) = request_from_map(env)
     if err != nil {
-        t.common.fatalf("RequestFromMap: %v", err)
+        t.fatalf("RequestFromMap: %v", err)
     }
     {
         let e = "5.6.7.8:0"
         let g = req.remote_addr
         if e != g {
-            t.common.errorf("RemoteAddr: got %q; want %q", g, e)
+            t.errorf("RemoteAddr: got %q; want %q", g, e)
         }
     }
 }
@@ -210,22 +210,22 @@ export function test_included_server_protocol(mutable t: &testing::T) {
     let env = { "REQUEST_METHOD": "GET", "SERVER_PROTOCOL": "INCLUDED" }
     let (req, err) = request_from_map(env)
     if req.proto != "INCLUDED" {
-        t.common.errorf("unexpected change to SERVER_PROTOCOL")
+        t.errorf("unexpected change to SERVER_PROTOCOL")
     }
     {
         let major = req.proto_major
         if major != 1 {
-            t.common.errorf("ProtoMajor: got %d, want %d", major, 1)
+            t.errorf("ProtoMajor: got %d, want %d", major, 1)
         }
     }
     {
         let minor = req.proto_minor
         if minor != 0 {
-            t.common.errorf("ProtoMinor: got %d, want %d", minor, 0)
+            t.errorf("ProtoMinor: got %d, want %d", minor, 0)
         }
     }
     if err != nil {
-        t.common.fatalf("expected INCLUDED to be treated as HTTP/1.0 request")
+        t.fatalf("expected INCLUDED to be treated as HTTP/1.0 request")
     }
 }
 
@@ -237,12 +237,12 @@ export function test_response(mutable t: &testing::T) {
             let mutable resp = Response { req: httptest::new_request("GET", "/", nil), header_field: http::Header::new(), bufw: bufio::new_writer(&buf) }
             let (n, err) = resp.write(tt.body as [byte])
             if err != nil {
-                t.common.errorf("Write: unexpected %v", err)
+                t.errorf("Write: unexpected %v", err)
             }
             {
                 let want = tt.body.length()
                 if n != want {
-                    t.common.errorf("reported short Write: got %v want %v", n, want)
+                    t.errorf("reported short Write: got %v want %v", n, want)
                 }
             }
             resp.write_cgi_header(nil)
@@ -250,11 +250,11 @@ export function test_response(mutable t: &testing::T) {
             {
                 let got = resp.header().get("Content-Type")
                 if got != tt.want_ct {
-                    t.common.errorf("wrong content-type: got %q, want %q", got, tt.want_ct)
+                    t.errorf("wrong content-type: got %q, want %q", got, tt.want_ct)
                 }
             }
             if not bytes::has_suffix(buf.bytes(), tt.body as [byte]) {
-                t.common.errorf("body was not correctly written")
+                t.errorf("body was not correctly written")
             }
         })
     }

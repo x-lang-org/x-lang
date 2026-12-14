@@ -13,19 +13,23 @@ import runtime
 import strings
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_getwd_deep os.TestGetwdDeep
 export function test_getwd_deep(t: &testing::T) {
     test_getwd_deep_inner(t, false)
 }
 
+//go:linkname test_getwd_deep_with_pwd_set os.TestGetwdDeepWithPWDSet
 export function test_getwd_deep_with_pwd_set(t: &testing::T) {
     test_getwd_deep_inner(t, true)
 }
 
+//go:linkname test_getwd_deep_inner os.testGetwdDeep
 // test_getwd_deep_inner checks that os.Getwd is able to return paths
 // longer than syscall.PathMax (with or without PWD set).
 function test_getwd_deep_inner(mutable t: &testing::T, set_pwd: boolean) {
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     let mutable dir = temp_dir
     t.chdir(dir)
     if set_pwd {
@@ -38,13 +42,13 @@ function test_getwd_deep_inner(mutable t: &testing::T, set_pwd: boolean) {
         {
             let err = mkdir(name, 0o700)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = chdir(name)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         if set_pwd {
@@ -52,36 +56,36 @@ function test_getwd_deep_inner(mutable t: &testing::T, set_pwd: boolean) {
             {
                 let err = setenv("PWD", dir)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
-            t.common.logf(" $PWD len: %d", dir.length())
+            t.logf(" $PWD len: %d", dir.length())
         }
         let (wd, err) = getwd()
-        t.common.logf("Getwd len: %d", wd.length())
+        t.logf("Getwd len: %d", wd.length())
         if err != nil {
             if errors::is(err, syscall::EACCES) or errors::is(err, syscall::EPERM) {
-                t.common.logf("ignoring EACCES/EPERM error: %v", err)
+                t.logf("ignoring EACCES/EPERM error: %v", err)
                 break
             }
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if set_pwd and wd != dir {
             if dir.length() > 1000 {
                 let (sym_dir, err) = filepath::eval_symlinks(temp_dir)
                 if err == nil and sym_dir != temp_dir {
-                    t.common.logf("EvalSymlinks(%q) = %q", temp_dir, sym_dir)
+                    t.logf("EvalSymlinks(%q) = %q", temp_dir, sym_dir)
                     if strings::replace(dir, temp_dir, sym_dir, 1) == wd {
                         break
                     }
                 }
             }
-            t.common.fatalf("Getwd: got %q, want same value as $PWD: %q", wd, dir)
+            t.fatalf("Getwd: got %q, want same value as $PWD: %q", wd, dir)
         }
         {
             let (_, err) = stat(wd)
             if err != nil or wd.length() > 4096 {
-                t.common.logf("Done; len(wd)=%d", wd.length())
+                t.logf("Done; len(wd)=%d", wd.length())
                 when {
                     err == nil => {
                     }
@@ -90,7 +94,7 @@ function test_getwd_deep_inner(mutable t: &testing::T, set_pwd: boolean) {
                     runtime::GOOS == "dragonfly" and errors::is(err, syscall::EFAULT) => {
                     }
                     _ => {
-                        t.common.fatalf("unexpected Stat error: %v", err)
+                        t.fatalf("unexpected Stat error: %v", err)
                     }
                 }
                 break

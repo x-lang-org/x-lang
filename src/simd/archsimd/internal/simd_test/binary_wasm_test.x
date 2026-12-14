@@ -10,16 +10,16 @@ import simd.archsimd
 import testing
 
 export function test_max_wasm(t: &testing::T) {
-    test_int64x2_binary(t, archsimd::int64x2.max, max_slice<int64>)
-    test_uint64x2_binary(t, archsimd::uint64x2.max, max_slice<uint64>)
+    test_int64x2_binary(t, archsimd::Int64x2::max, max_slice<int64>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::max, max_slice<uint64>)
 }
 
 export function test_min_wasm(t: &testing::T) {
-    test_int64x2_binary(t, archsimd::int64x2.min, min_slice<int64>)
-    test_uint64x2_binary(t, archsimd::uint64x2.min, min_slice<uint64>)
+    test_int64x2_binary(t, archsimd::Int64x2::min, min_slice<int64>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::min, min_slice<uint64>)
 }
 
 export function test_mul_wasm(t: &testing::T) {
-    test_int64x2_binary(t, archsimd::int64x2.mul, mul_slice<int64>)
-    test_uint64x2_binary(t, archsimd::uint64x2.mul, mul_slice<uint64>)
+    test_int64x2_binary(t, archsimd::Int64x2::mul, mul_slice<int64>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::mul, mul_slice<uint64>)
 }

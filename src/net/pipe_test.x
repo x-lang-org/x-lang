@@ -32,37 +32,37 @@ export function test_pipe_close_error(mutable t: &testing::T) {
     {
         let (_, err) = c1.read(nil)
         if err != io::err_closed_pipe {
-            t.common.errorf("c1.Read() = %v, want io.ErrClosedPipe", err)
+            t.errorf("c1.Read() = %v, want io.ErrClosedPipe", err)
         }
     }
     {
         let (_, err) = c1.write(nil)
         if err != io::err_closed_pipe {
-            t.common.errorf("c1.Write() = %v, want io.ErrClosedPipe", err)
+            t.errorf("c1.Write() = %v, want io.ErrClosedPipe", err)
         }
     }
     {
         let err = c1.set_deadline(time::Time {})
         if err != io::err_closed_pipe {
-            t.common.errorf("c1.SetDeadline() = %v, want io.ErrClosedPipe", err)
+            t.errorf("c1.SetDeadline() = %v, want io.ErrClosedPipe", err)
         }
     }
     {
         let (_, err) = c2.read(nil)
         if err != io::eof {
-            t.common.errorf("c2.Read() = %v, want io.EOF", err)
+            t.errorf("c2.Read() = %v, want io.EOF", err)
         }
     }
     {
         let (_, err) = c2.write(nil)
         if err != io::err_closed_pipe {
-            t.common.errorf("c2.Write() = %v, want io.ErrClosedPipe", err)
+            t.errorf("c2.Write() = %v, want io.ErrClosedPipe", err)
         }
     }
     {
         let err = c2.set_deadline(time::Time {})
         if err != io::err_closed_pipe {
-            t.common.errorf("c2.SetDeadline() = %v, want io.ErrClosedPipe", err)
+            t.errorf("c2.SetDeadline() = %v, want io.ErrClosedPipe", err)
         }
     }
 }

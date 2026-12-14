@@ -64,7 +64,7 @@ function check_serialize(mutable t: &testing::T, mutable p: &FileSet) {
     {
         let err = p.write(encode)
         if err != nil {
-            t.common.errorf("writing fileset failed: %s", err)
+            t.errorf("writing fileset failed: %s", err)
             return
         }
     }
@@ -75,14 +75,14 @@ function check_serialize(mutable t: &testing::T, mutable p: &FileSet) {
     {
         let err = q.read(decode)
         if err != nil {
-            t.common.errorf("reading fileset failed: %s", err)
+            t.errorf("reading fileset failed: %s", err)
             return
         }
     }
     {
         let err = equal(p, q)
         if err != nil {
-            t.common.errorf("filesets not identical: %s", err)
+            t.errorf("filesets not identical: %s", err)
         }
     }
 }

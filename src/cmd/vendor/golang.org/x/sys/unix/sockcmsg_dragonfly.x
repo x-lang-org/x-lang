@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/sockcmsg_dragonfly.go
 module unix
 
+import unsafe as _
+
+//go:linkname cmsg_align_of golang.org/x/sys/unix.cmsgAlignOf
 // Round the length of a raw sockaddr up to align it properly.
 function cmsg_align_of(salen: integer) -> integer {
     let mutable salign = SIZEOF_PTR

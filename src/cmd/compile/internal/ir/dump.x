@@ -127,7 +127,7 @@ export function ast_dump(fn: &Func, mutable why: string) {
     }
 }
 
-let mutable mu = sync::Mutex {}
+let mutable mu: sync::Mutex
 
 let mutable ast_dump_files = ({string: boolean})::new()
 
@@ -176,7 +176,7 @@ function with_lock_and_file(fn: &Func, dump: (io::Writer) -> unit) -> Error {
 
 let mutable html_writers = ({&Func: &HTMLWriter})::new()
 
-let mutable ordered_funcs = []
+let mutable ordered_funcs: [&Func] = []
 
 // dump_node_html dumps the node n to the HTML writer for fn.
 // It uses the same phase name as the text dump.

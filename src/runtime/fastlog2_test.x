@@ -8,7 +8,9 @@ module runtime_test
 import math
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_fast_log2 runtime.TestFastLog2
 export function test_fast_log2(mutable t: &testing::T) {
     // Compute the euclidean distance between math.Log2 and the FastLog2
     // implementation over the range of interest for heap sampling.
@@ -30,6 +32,6 @@ export function test_fast_log2(mutable t: &testing::T) {
     }
     e = math::sqrt(e)
     if e > 1.0 {
-        t.common.fatalf("imprecision on fastlog2 implementation, want <=1.0, got %f", e)
+        t.fatalf("imprecision on fastlog2 implementation, want <=1.0, got %f", e)
     }
 }

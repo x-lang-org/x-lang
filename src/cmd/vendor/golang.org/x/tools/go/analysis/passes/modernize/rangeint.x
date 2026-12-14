@@ -81,7 +81,7 @@ function rangeint(pass: &analysis::Pass) -> (any, Error) {
                                     if ok {
                                         {
                                             let (mutable v, ok) = try_as<&types::Var>(info.uses[id])
-                                            if ok and not (v.object.exported() and typesinternal::is_package_level(v)) {
+                                            if ok and not (v.exported() and typesinternal::is_package_level(v)) {
                                                 for cur in typeindex.uses(v) {
                                                     if typesinternal::is_assigned_or_address_taken(info, cur) {
                                                         continue 'next_loop
@@ -146,14 +146,14 @@ function rangeint(pass: &analysis::Pass) -> (any, Error) {
                                                 continue 'next_loop
                                             }
                                             for cur_defer in cur_id.enclosing(nil as &ast::DeferStmt) {
-                                                if cur_defer.node().pos() > v.object.pos() {
+                                                if cur_defer.node().pos() > v.pos() {
                                                     continue 'next_loop
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                let (mutable terms, err) = typeparams::normal_terms(v.object.type())
+                                let (mutable terms, err) = typeparams::normal_terms(v.type())
                                 if err != nil {
                                     log::fatalf("internal error: cannot compute type set of loop var %v: %v", v, err)
                                 }

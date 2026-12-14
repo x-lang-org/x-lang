@@ -5,7 +5,9 @@ module ssa
 
 import internal.buildcfg
 import cmd.compile.internal.types
+import unsafe as _
 
+//go:linkname rewrite_value_arm cmd/compile/internal/ssa.rewriteValueARM
 function rewrite_value_arm(mutable v: &Value) -> boolean {
     when v.op is {
         OP_ARMADC => {
@@ -1329,6 +1331,7 @@ function rewrite_value_arm(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadc cmd/compile/internal/ssa.rewriteValueARM_OpARMADC
 function rewrite_value_arm_op_armadc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -1479,6 +1482,7 @@ function rewrite_value_arm_op_armadc(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cconst cmd/compile/internal/ssa.rewriteValueARM_OpARMADCconst
 function rewrite_value_arm_op_armad_cconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1511,6 +1515,7 @@ function rewrite_value_arm_op_armad_cconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMADCshiftLL
 function rewrite_value_arm_op_armad_cshift_ll(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1548,6 +1553,7 @@ function rewrite_value_arm_op_armad_cshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMADCshiftLLreg
 function rewrite_value_arm_op_armad_cshift_l_lreg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1588,6 +1594,7 @@ function rewrite_value_arm_op_armad_cshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMADCshiftRA
 function rewrite_value_arm_op_armad_cshift_ra(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1625,6 +1632,7 @@ function rewrite_value_arm_op_armad_cshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMADCshiftRAreg
 function rewrite_value_arm_op_armad_cshift_r_areg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1665,6 +1673,7 @@ function rewrite_value_arm_op_armad_cshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMADCshiftRL
 function rewrite_value_arm_op_armad_cshift_rl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1702,6 +1711,7 @@ function rewrite_value_arm_op_armad_cshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_cshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMADCshiftRLreg
 function rewrite_value_arm_op_armad_cshift_r_lreg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1742,6 +1752,7 @@ function rewrite_value_arm_op_armad_cshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd cmd/compile/internal/ssa.rewriteValueARM_OpARMADD
 function rewrite_value_arm_op_armadd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1955,6 +1966,7 @@ function rewrite_value_arm_op_armadd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armaddd cmd/compile/internal/ssa.rewriteValueARM_OpARMADDD
 function rewrite_value_arm_op_armaddd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2007,6 +2019,7 @@ function rewrite_value_arm_op_armaddd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armaddf cmd/compile/internal/ssa.rewriteValueARM_OpARMADDF
 function rewrite_value_arm_op_armaddf(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2059,6 +2072,7 @@ function rewrite_value_arm_op_armaddf(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadds cmd/compile/internal/ssa.rewriteValueARM_OpARMADDS
 function rewrite_value_arm_op_armadds(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2201,6 +2215,7 @@ function rewrite_value_arm_op_armadds(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd_sshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMADDSshiftLL
 function rewrite_value_arm_op_armadd_sshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2235,6 +2250,7 @@ function rewrite_value_arm_op_armadd_sshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd_sshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMADDSshiftLLreg
 function rewrite_value_arm_op_armadd_sshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2272,6 +2288,7 @@ function rewrite_value_arm_op_armadd_sshift_l_lreg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd_sshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMADDSshiftRA
 function rewrite_value_arm_op_armadd_sshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2306,6 +2323,7 @@ function rewrite_value_arm_op_armadd_sshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd_sshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMADDSshiftRAreg
 function rewrite_value_arm_op_armadd_sshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2343,6 +2361,7 @@ function rewrite_value_arm_op_armadd_sshift_r_areg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd_sshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMADDSshiftRL
 function rewrite_value_arm_op_armadd_sshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2377,6 +2396,7 @@ function rewrite_value_arm_op_armadd_sshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armadd_sshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMADDSshiftRLreg
 function rewrite_value_arm_op_armadd_sshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2414,6 +2434,7 @@ function rewrite_value_arm_op_armadd_sshift_r_lreg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dconst cmd/compile/internal/ssa.rewriteValueARM_OpARMADDconst
 function rewrite_value_arm_op_armad_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -2509,6 +2530,7 @@ function rewrite_value_arm_op_armad_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMADDshiftLL
 function rewrite_value_arm_op_armad_dshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2572,6 +2594,7 @@ function rewrite_value_arm_op_armad_dshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMADDshiftLLreg
 function rewrite_value_arm_op_armad_dshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2609,6 +2632,7 @@ function rewrite_value_arm_op_armad_dshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMADDshiftRA
 function rewrite_value_arm_op_armad_dshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2643,6 +2667,7 @@ function rewrite_value_arm_op_armad_dshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMADDshiftRAreg
 function rewrite_value_arm_op_armad_dshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2680,6 +2705,7 @@ function rewrite_value_arm_op_armad_dshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMADDshiftRL
 function rewrite_value_arm_op_armad_dshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2714,6 +2740,7 @@ function rewrite_value_arm_op_armad_dshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armad_dshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMADDshiftRLreg
 function rewrite_value_arm_op_armad_dshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2751,6 +2778,7 @@ function rewrite_value_arm_op_armad_dshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armand cmd/compile/internal/ssa.rewriteValueARM_OpARMAND
 function rewrite_value_arm_op_armand(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2979,6 +3007,7 @@ function rewrite_value_arm_op_armand(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dconst cmd/compile/internal/ssa.rewriteValueARM_OpARMANDconst
 function rewrite_value_arm_op_arman_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3045,6 +3074,7 @@ function rewrite_value_arm_op_arman_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMANDshiftLL
 function rewrite_value_arm_op_arman_dshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3092,6 +3122,7 @@ function rewrite_value_arm_op_arman_dshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMANDshiftLLreg
 function rewrite_value_arm_op_arman_dshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3129,6 +3160,7 @@ function rewrite_value_arm_op_arman_dshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMANDshiftRA
 function rewrite_value_arm_op_arman_dshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3176,6 +3208,7 @@ function rewrite_value_arm_op_arman_dshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMANDshiftRAreg
 function rewrite_value_arm_op_arman_dshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3213,6 +3246,7 @@ function rewrite_value_arm_op_arman_dshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMANDshiftRL
 function rewrite_value_arm_op_arman_dshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3260,6 +3294,7 @@ function rewrite_value_arm_op_arman_dshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arman_dshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMANDshiftRLreg
 function rewrite_value_arm_op_arman_dshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3297,6 +3332,7 @@ function rewrite_value_arm_op_arman_dshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbfx cmd/compile/internal/ssa.rewriteValueARM_OpARMBFX
 function rewrite_value_arm_op_armbfx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3312,6 +3348,7 @@ function rewrite_value_arm_op_armbfx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbfxu cmd/compile/internal/ssa.rewriteValueARM_OpARMBFXU
 function rewrite_value_arm_op_armbfxu(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3327,6 +3364,7 @@ function rewrite_value_arm_op_armbfxu(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbic cmd/compile/internal/ssa.rewriteValueARM_OpARMBIC
 function rewrite_value_arm_op_armbic(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3422,6 +3460,7 @@ function rewrite_value_arm_op_armbic(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cconst cmd/compile/internal/ssa.rewriteValueARM_OpARMBICconst
 function rewrite_value_arm_op_armbi_cconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3488,6 +3527,7 @@ function rewrite_value_arm_op_armbi_cconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMBICshiftLL
 function rewrite_value_arm_op_armbi_cshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3519,6 +3559,7 @@ function rewrite_value_arm_op_armbi_cshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMBICshiftLLreg
 function rewrite_value_arm_op_armbi_cshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3541,6 +3582,7 @@ function rewrite_value_arm_op_armbi_cshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMBICshiftRA
 function rewrite_value_arm_op_armbi_cshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3572,6 +3614,7 @@ function rewrite_value_arm_op_armbi_cshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMBICshiftRAreg
 function rewrite_value_arm_op_armbi_cshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3594,6 +3637,7 @@ function rewrite_value_arm_op_armbi_cshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMBICshiftRL
 function rewrite_value_arm_op_armbi_cshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3625,6 +3669,7 @@ function rewrite_value_arm_op_armbi_cshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armbi_cshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMBICshiftRLreg
 function rewrite_value_arm_op_armbi_cshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3647,6 +3692,7 @@ function rewrite_value_arm_op_armbi_cshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcmn cmd/compile/internal/ssa.rewriteValueARM_OpARMCMN
 function rewrite_value_arm_op_armcmn(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3789,6 +3835,7 @@ function rewrite_value_arm_op_armcmn(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nconst cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNconst
 function rewrite_value_arm_op_armcm_nconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3804,6 +3851,7 @@ function rewrite_value_arm_op_armcm_nconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNshiftLL
 function rewrite_value_arm_op_armcm_nshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3838,6 +3886,7 @@ function rewrite_value_arm_op_armcm_nshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNshiftLLreg
 function rewrite_value_arm_op_armcm_nshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3875,6 +3924,7 @@ function rewrite_value_arm_op_armcm_nshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNshiftRA
 function rewrite_value_arm_op_armcm_nshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3909,6 +3959,7 @@ function rewrite_value_arm_op_armcm_nshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNshiftRAreg
 function rewrite_value_arm_op_armcm_nshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3946,6 +3997,7 @@ function rewrite_value_arm_op_armcm_nshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNshiftRL
 function rewrite_value_arm_op_armcm_nshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3980,6 +4032,7 @@ function rewrite_value_arm_op_armcm_nshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_nshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMCMNshiftRLreg
 function rewrite_value_arm_op_armcm_nshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4017,6 +4070,7 @@ function rewrite_value_arm_op_armcm_nshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcmovwh_sconst cmd/compile/internal/ssa.rewriteValueARM_OpARMCMOVWHSconst
 function rewrite_value_arm_op_armcmovwh_sconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4060,6 +4114,7 @@ function rewrite_value_arm_op_armcmovwh_sconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcmovwl_sconst cmd/compile/internal/ssa.rewriteValueARM_OpARMCMOVWLSconst
 function rewrite_value_arm_op_armcmovwl_sconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4103,6 +4158,7 @@ function rewrite_value_arm_op_armcmovwl_sconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcmp cmd/compile/internal/ssa.rewriteValueARM_OpARMCMP
 function rewrite_value_arm_op_armcmp(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4296,6 +4352,7 @@ function rewrite_value_arm_op_armcmp(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcmpd cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPD
 function rewrite_value_arm_op_armcmpd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4311,6 +4368,7 @@ function rewrite_value_arm_op_armcmpd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcmpf cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPF
 function rewrite_value_arm_op_armcmpf(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4326,6 +4384,7 @@ function rewrite_value_arm_op_armcmpf(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pconst cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPconst
 function rewrite_value_arm_op_armcm_pconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4385,6 +4444,7 @@ function rewrite_value_arm_op_armcm_pconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPshiftLL
 function rewrite_value_arm_op_armcm_pshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4421,6 +4481,7 @@ function rewrite_value_arm_op_armcm_pshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPshiftLLreg
 function rewrite_value_arm_op_armcm_pshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4460,6 +4521,7 @@ function rewrite_value_arm_op_armcm_pshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPshiftRA
 function rewrite_value_arm_op_armcm_pshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4496,6 +4558,7 @@ function rewrite_value_arm_op_armcm_pshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPshiftRAreg
 function rewrite_value_arm_op_armcm_pshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4535,6 +4598,7 @@ function rewrite_value_arm_op_armcm_pshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPshiftRL
 function rewrite_value_arm_op_armcm_pshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4571,6 +4635,7 @@ function rewrite_value_arm_op_armcm_pshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armcm_pshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMCMPshiftRLreg
 function rewrite_value_arm_op_armcm_pshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4610,6 +4675,7 @@ function rewrite_value_arm_op_armcm_pshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_equal cmd/compile/internal/ssa.rewriteValueARM_OpARMEqual
 function rewrite_value_arm_op_arm_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4633,6 +4699,7 @@ function rewrite_value_arm_op_arm_equal(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_greater_equal cmd/compile/internal/ssa.rewriteValueARM_OpARMGreaterEqual
 function rewrite_value_arm_op_arm_greater_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4656,6 +4723,7 @@ function rewrite_value_arm_op_arm_greater_equal(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_greater_equal_u cmd/compile/internal/ssa.rewriteValueARM_OpARMGreaterEqualU
 function rewrite_value_arm_op_arm_greater_equal_u(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4679,6 +4747,7 @@ function rewrite_value_arm_op_arm_greater_equal_u(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_greater_than cmd/compile/internal/ssa.rewriteValueARM_OpARMGreaterThan
 function rewrite_value_arm_op_arm_greater_than(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4702,6 +4771,7 @@ function rewrite_value_arm_op_arm_greater_than(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_greater_than_u cmd/compile/internal/ssa.rewriteValueARM_OpARMGreaterThanU
 function rewrite_value_arm_op_arm_greater_than_u(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4725,6 +4795,7 @@ function rewrite_value_arm_op_arm_greater_than_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_less_equal cmd/compile/internal/ssa.rewriteValueARM_OpARMLessEqual
 function rewrite_value_arm_op_arm_less_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4748,6 +4819,7 @@ function rewrite_value_arm_op_arm_less_equal(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_less_equal_u cmd/compile/internal/ssa.rewriteValueARM_OpARMLessEqualU
 function rewrite_value_arm_op_arm_less_equal_u(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4771,6 +4843,7 @@ function rewrite_value_arm_op_arm_less_equal_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_less_than cmd/compile/internal/ssa.rewriteValueARM_OpARMLessThan
 function rewrite_value_arm_op_arm_less_than(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4794,6 +4867,7 @@ function rewrite_value_arm_op_arm_less_than(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_less_than_u cmd/compile/internal/ssa.rewriteValueARM_OpARMLessThanU
 function rewrite_value_arm_op_arm_less_than_u(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4817,6 +4891,7 @@ function rewrite_value_arm_op_arm_less_than_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValueARM_OpARMLoweredPanicBoundsRC
 function rewrite_value_arm_op_arm_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4837,6 +4912,7 @@ function rewrite_value_arm_op_arm_lowered_panic_bounds_rc(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValueARM_OpARMLoweredPanicBoundsRR
 function rewrite_value_arm_op_arm_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4872,6 +4948,7 @@ function rewrite_value_arm_op_arm_lowered_panic_bounds_rr(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_lowered_panic_extend_rc cmd/compile/internal/ssa.rewriteValueARM_OpARMLoweredPanicExtendRC
 function rewrite_value_arm_op_arm_lowered_panic_extend_rc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4897,6 +4974,7 @@ function rewrite_value_arm_op_arm_lowered_panic_extend_rc(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_lowered_panic_extend_rr cmd/compile/internal/ssa.rewriteValueARM_OpARMLoweredPanicExtendRR
 function rewrite_value_arm_op_arm_lowered_panic_extend_rr(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -4938,6 +5016,7 @@ function rewrite_value_arm_op_arm_lowered_panic_extend_rr(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmovb_uload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBUload
 function rewrite_value_arm_op_armmovb_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5039,6 +5118,7 @@ function rewrite_value_arm_op_armmovb_uload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmovb_uloadidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBUloadidx
 function rewrite_value_arm_op_armmovb_uloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5085,6 +5165,7 @@ function rewrite_value_arm_op_armmovb_uloadidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmovb_ureg cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBUreg
 function rewrite_value_arm_op_armmovb_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5128,6 +5209,7 @@ function rewrite_value_arm_op_armmovb_ureg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_bload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBload
 function rewrite_value_arm_op_armmov_bload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5229,6 +5311,7 @@ function rewrite_value_arm_op_armmov_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_bloadidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBloadidx
 function rewrite_value_arm_op_armmov_bloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5275,6 +5358,7 @@ function rewrite_value_arm_op_armmov_bloadidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_breg cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBreg
 function rewrite_value_arm_op_armmov_breg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5321,6 +5405,7 @@ function rewrite_value_arm_op_armmov_breg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_bstore cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBstore
 function rewrite_value_arm_op_armmov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5459,6 +5544,7 @@ function rewrite_value_arm_op_armmov_bstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_bstoreidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVBstoreidx
 function rewrite_value_arm_op_armmov_bstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -5493,6 +5579,7 @@ function rewrite_value_arm_op_armmov_bstoreidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_dload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVDload
 function rewrite_value_arm_op_armmov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5565,6 +5652,7 @@ function rewrite_value_arm_op_armmov_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_dstore cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVDstore
 function rewrite_value_arm_op_armmov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5624,6 +5712,7 @@ function rewrite_value_arm_op_armmov_dstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_fload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVFload
 function rewrite_value_arm_op_armmov_fload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5696,6 +5785,7 @@ function rewrite_value_arm_op_armmov_fload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_fstore cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVFstore
 function rewrite_value_arm_op_armmov_fstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5755,6 +5845,7 @@ function rewrite_value_arm_op_armmov_fstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmovh_uload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHUload
 function rewrite_value_arm_op_armmovh_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5858,6 +5949,7 @@ function rewrite_value_arm_op_armmovh_uload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmovh_uloadidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHUloadidx
 function rewrite_value_arm_op_armmovh_uloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5904,6 +5996,7 @@ function rewrite_value_arm_op_armmovh_uloadidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmovh_ureg cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHUreg
 function rewrite_value_arm_op_armmovh_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5965,6 +6058,7 @@ function rewrite_value_arm_op_armmovh_ureg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_hload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHload
 function rewrite_value_arm_op_armmov_hload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6068,6 +6162,7 @@ function rewrite_value_arm_op_armmov_hload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_hloadidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHloadidx
 function rewrite_value_arm_op_armmov_hloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6114,6 +6209,7 @@ function rewrite_value_arm_op_armmov_hloadidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_hreg cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHreg
 function rewrite_value_arm_op_armmov_hreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6196,6 +6292,7 @@ function rewrite_value_arm_op_armmov_hreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_hstore cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHstore
 function rewrite_value_arm_op_armmov_hstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6304,6 +6401,7 @@ function rewrite_value_arm_op_armmov_hstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_hstoreidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVHstoreidx
 function rewrite_value_arm_op_armmov_hstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -6338,6 +6436,7 @@ function rewrite_value_arm_op_armmov_hstoreidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wload cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWload
 function rewrite_value_arm_op_armmov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6500,6 +6599,7 @@ function rewrite_value_arm_op_armmov_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wloadidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWloadidx
 function rewrite_value_arm_op_armmov_wloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6623,6 +6723,7 @@ function rewrite_value_arm_op_armmov_wloadidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wloadshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWloadshiftLL
 function rewrite_value_arm_op_armmov_wloadshift_ll(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6659,6 +6760,7 @@ function rewrite_value_arm_op_armmov_wloadshift_ll(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wloadshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWloadshiftRA
 function rewrite_value_arm_op_armmov_wloadshift_ra(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6695,6 +6797,7 @@ function rewrite_value_arm_op_armmov_wloadshift_ra(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wloadshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWloadshiftRL
 function rewrite_value_arm_op_armmov_wloadshift_rl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6731,6 +6834,7 @@ function rewrite_value_arm_op_armmov_wloadshift_rl(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wnop cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWnop
 function rewrite_value_arm_op_armmov_wnop(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6745,6 +6849,7 @@ function rewrite_value_arm_op_armmov_wnop(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wreg cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWreg
 function rewrite_value_arm_op_armmov_wreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6768,6 +6873,7 @@ function rewrite_value_arm_op_armmov_wreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wstore cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWstore
 function rewrite_value_arm_op_armmov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6909,6 +7015,7 @@ function rewrite_value_arm_op_armmov_wstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wstoreidx cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWstoreidx
 function rewrite_value_arm_op_armmov_wstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -7027,6 +7134,7 @@ function rewrite_value_arm_op_armmov_wstoreidx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wstoreshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWstoreshiftLL
 function rewrite_value_arm_op_armmov_wstoreshift_ll(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -7049,6 +7157,7 @@ function rewrite_value_arm_op_armmov_wstoreshift_ll(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wstoreshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWstoreshiftRA
 function rewrite_value_arm_op_armmov_wstoreshift_ra(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -7071,6 +7180,7 @@ function rewrite_value_arm_op_armmov_wstoreshift_ra(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmov_wstoreshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMMOVWstoreshiftRL
 function rewrite_value_arm_op_armmov_wstoreshift_rl(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -7093,6 +7203,7 @@ function rewrite_value_arm_op_armmov_wstoreshift_rl(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmul cmd/compile/internal/ssa.rewriteValueARM_OpARMMUL
 function rewrite_value_arm_op_armmul(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -7350,6 +7461,7 @@ function rewrite_value_arm_op_armmul(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmula cmd/compile/internal/ssa.rewriteValueARM_OpARMMULA
 function rewrite_value_arm_op_armmula(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7699,6 +7811,7 @@ function rewrite_value_arm_op_armmula(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmuld cmd/compile/internal/ssa.rewriteValueARM_OpARMMULD
 function rewrite_value_arm_op_armmuld(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -7727,6 +7840,7 @@ function rewrite_value_arm_op_armmuld(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmulf cmd/compile/internal/ssa.rewriteValueARM_OpARMMULF
 function rewrite_value_arm_op_armmulf(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -7755,6 +7869,7 @@ function rewrite_value_arm_op_armmulf(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmuls cmd/compile/internal/ssa.rewriteValueARM_OpARMMULS
 function rewrite_value_arm_op_armmuls(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8104,6 +8219,7 @@ function rewrite_value_arm_op_armmuls(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmvn cmd/compile/internal/ssa.rewriteValueARM_OpARMMVN
 function rewrite_value_arm_op_armmvn(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8181,6 +8297,7 @@ function rewrite_value_arm_op_armmvn(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmv_nshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMMVNshiftLL
 function rewrite_value_arm_op_armmv_nshift_ll(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8196,6 +8313,7 @@ function rewrite_value_arm_op_armmv_nshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmv_nshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMMVNshiftLLreg
 function rewrite_value_arm_op_armmv_nshift_l_lreg(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8216,6 +8334,7 @@ function rewrite_value_arm_op_armmv_nshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmv_nshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMMVNshiftRA
 function rewrite_value_arm_op_armmv_nshift_ra(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8231,6 +8350,7 @@ function rewrite_value_arm_op_armmv_nshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmv_nshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMMVNshiftRAreg
 function rewrite_value_arm_op_armmv_nshift_r_areg(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8251,6 +8371,7 @@ function rewrite_value_arm_op_armmv_nshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmv_nshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMMVNshiftRL
 function rewrite_value_arm_op_armmv_nshift_rl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8266,6 +8387,7 @@ function rewrite_value_arm_op_armmv_nshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armmv_nshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMMVNshiftRLreg
 function rewrite_value_arm_op_armmv_nshift_r_lreg(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8286,6 +8408,7 @@ function rewrite_value_arm_op_armmv_nshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armnegd cmd/compile/internal/ssa.rewriteValueARM_OpARMNEGD
 function rewrite_value_arm_op_armnegd(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8304,6 +8427,7 @@ function rewrite_value_arm_op_armnegd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armnegf cmd/compile/internal/ssa.rewriteValueARM_OpARMNEGF
 function rewrite_value_arm_op_armnegf(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8322,6 +8446,7 @@ function rewrite_value_arm_op_armnegf(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armnmuld cmd/compile/internal/ssa.rewriteValueARM_OpARMNMULD
 function rewrite_value_arm_op_armnmuld(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -8346,6 +8471,7 @@ function rewrite_value_arm_op_armnmuld(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armnmulf cmd/compile/internal/ssa.rewriteValueARM_OpARMNMULF
 function rewrite_value_arm_op_armnmulf(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -8370,6 +8496,7 @@ function rewrite_value_arm_op_armnmulf(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_arm_not_equal cmd/compile/internal/ssa.rewriteValueARM_OpARMNotEqual
 function rewrite_value_arm_op_arm_not_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8393,6 +8520,7 @@ function rewrite_value_arm_op_arm_not_equal(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armor cmd/compile/internal/ssa.rewriteValueARM_OpARMOR
 function rewrite_value_arm_op_armor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -8543,6 +8671,7 @@ function rewrite_value_arm_op_armor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rconst cmd/compile/internal/ssa.rewriteValueARM_OpARMORconst
 function rewrite_value_arm_op_armo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8587,6 +8716,7 @@ function rewrite_value_arm_op_armo_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMORshiftLL
 function rewrite_value_arm_op_armo_rshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8663,6 +8793,7 @@ function rewrite_value_arm_op_armo_rshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMORshiftLLreg
 function rewrite_value_arm_op_armo_rshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8700,6 +8831,7 @@ function rewrite_value_arm_op_armo_rshift_l_lreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMORshiftRA
 function rewrite_value_arm_op_armo_rshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8747,6 +8879,7 @@ function rewrite_value_arm_op_armo_rshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMORshiftRAreg
 function rewrite_value_arm_op_armo_rshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8784,6 +8917,7 @@ function rewrite_value_arm_op_armo_rshift_r_areg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMORshiftRL
 function rewrite_value_arm_op_armo_rshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8831,6 +8965,7 @@ function rewrite_value_arm_op_armo_rshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armo_rshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMORshiftRLreg
 function rewrite_value_arm_op_armo_rshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8868,6 +9003,7 @@ function rewrite_value_arm_op_armo_rshift_r_lreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb cmd/compile/internal/ssa.rewriteValueARM_OpARMRSB
 function rewrite_value_arm_op_armrsb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9057,6 +9193,7 @@ function rewrite_value_arm_op_armrsb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb_sshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBSshiftLL
 function rewrite_value_arm_op_armrsb_sshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9091,6 +9228,7 @@ function rewrite_value_arm_op_armrsb_sshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb_sshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBSshiftLLreg
 function rewrite_value_arm_op_armrsb_sshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9128,6 +9266,7 @@ function rewrite_value_arm_op_armrsb_sshift_l_lreg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb_sshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBSshiftRA
 function rewrite_value_arm_op_armrsb_sshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9162,6 +9301,7 @@ function rewrite_value_arm_op_armrsb_sshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb_sshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBSshiftRAreg
 function rewrite_value_arm_op_armrsb_sshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9199,6 +9339,7 @@ function rewrite_value_arm_op_armrsb_sshift_r_areg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb_sshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBSshiftRL
 function rewrite_value_arm_op_armrsb_sshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9233,6 +9374,7 @@ function rewrite_value_arm_op_armrsb_sshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrsb_sshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBSshiftRLreg
 function rewrite_value_arm_op_armrsb_sshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9270,6 +9412,7 @@ function rewrite_value_arm_op_armrsb_sshift_r_lreg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bconst cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBconst
 function rewrite_value_arm_op_armrs_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9321,6 +9464,7 @@ function rewrite_value_arm_op_armrs_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBshiftLL
 function rewrite_value_arm_op_armrs_bshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9368,6 +9512,7 @@ function rewrite_value_arm_op_armrs_bshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBshiftLLreg
 function rewrite_value_arm_op_armrs_bshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9405,6 +9550,7 @@ function rewrite_value_arm_op_armrs_bshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBshiftRA
 function rewrite_value_arm_op_armrs_bshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9452,6 +9598,7 @@ function rewrite_value_arm_op_armrs_bshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBshiftRAreg
 function rewrite_value_arm_op_armrs_bshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9489,6 +9636,7 @@ function rewrite_value_arm_op_armrs_bshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBshiftRL
 function rewrite_value_arm_op_armrs_bshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9536,6 +9684,7 @@ function rewrite_value_arm_op_armrs_bshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_bshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSBshiftRLreg
 function rewrite_value_arm_op_armrs_bshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9573,6 +9722,7 @@ function rewrite_value_arm_op_armrs_bshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cconst cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCconst
 function rewrite_value_arm_op_armrs_cconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9605,6 +9755,7 @@ function rewrite_value_arm_op_armrs_cconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCshiftLL
 function rewrite_value_arm_op_armrs_cshift_ll(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9642,6 +9793,7 @@ function rewrite_value_arm_op_armrs_cshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCshiftLLreg
 function rewrite_value_arm_op_armrs_cshift_l_lreg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -9682,6 +9834,7 @@ function rewrite_value_arm_op_armrs_cshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCshiftRA
 function rewrite_value_arm_op_armrs_cshift_ra(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9719,6 +9872,7 @@ function rewrite_value_arm_op_armrs_cshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCshiftRAreg
 function rewrite_value_arm_op_armrs_cshift_r_areg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -9759,6 +9913,7 @@ function rewrite_value_arm_op_armrs_cshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCshiftRL
 function rewrite_value_arm_op_armrs_cshift_rl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9796,6 +9951,7 @@ function rewrite_value_arm_op_armrs_cshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armrs_cshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMRSCshiftRLreg
 function rewrite_value_arm_op_armrs_cshift_r_lreg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -9836,6 +9992,7 @@ function rewrite_value_arm_op_armrs_cshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsbc cmd/compile/internal/ssa.rewriteValueARM_OpARMSBC
 function rewrite_value_arm_op_armsbc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10017,6 +10174,7 @@ function rewrite_value_arm_op_armsbc(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cconst cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCconst
 function rewrite_value_arm_op_armsb_cconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10049,6 +10207,7 @@ function rewrite_value_arm_op_armsb_cconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCshiftLL
 function rewrite_value_arm_op_armsb_cshift_ll(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10086,6 +10245,7 @@ function rewrite_value_arm_op_armsb_cshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCshiftLLreg
 function rewrite_value_arm_op_armsb_cshift_l_lreg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -10126,6 +10286,7 @@ function rewrite_value_arm_op_armsb_cshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCshiftRA
 function rewrite_value_arm_op_armsb_cshift_ra(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10163,6 +10324,7 @@ function rewrite_value_arm_op_armsb_cshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCshiftRAreg
 function rewrite_value_arm_op_armsb_cshift_r_areg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -10203,6 +10365,7 @@ function rewrite_value_arm_op_armsb_cshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCshiftRL
 function rewrite_value_arm_op_armsb_cshift_rl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10240,6 +10403,7 @@ function rewrite_value_arm_op_armsb_cshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsb_cshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMSBCshiftRLreg
 function rewrite_value_arm_op_armsb_cshift_r_lreg(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -10280,6 +10444,7 @@ function rewrite_value_arm_op_armsb_cshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsll cmd/compile/internal/ssa.rewriteValueARM_OpARMSLL
 function rewrite_value_arm_op_armsll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10300,6 +10465,7 @@ function rewrite_value_arm_op_armsll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsl_lconst cmd/compile/internal/ssa.rewriteValueARM_OpARMSLLconst
 function rewrite_value_arm_op_armsl_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -10315,6 +10481,7 @@ function rewrite_value_arm_op_armsl_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsra cmd/compile/internal/ssa.rewriteValueARM_OpARMSRA
 function rewrite_value_arm_op_armsra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10335,6 +10502,7 @@ function rewrite_value_arm_op_armsra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsr_acond cmd/compile/internal/ssa.rewriteValueARM_OpARMSRAcond
 function rewrite_value_arm_op_armsr_acond(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10370,6 +10538,7 @@ function rewrite_value_arm_op_armsr_acond(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsr_aconst cmd/compile/internal/ssa.rewriteValueARM_OpARMSRAconst
 function rewrite_value_arm_op_armsr_aconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -10400,6 +10569,7 @@ function rewrite_value_arm_op_armsr_aconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsrl cmd/compile/internal/ssa.rewriteValueARM_OpARMSRL
 function rewrite_value_arm_op_armsrl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10420,6 +10590,7 @@ function rewrite_value_arm_op_armsrl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsr_lconst cmd/compile/internal/ssa.rewriteValueARM_OpARMSRLconst
 function rewrite_value_arm_op_armsr_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -10450,6 +10621,7 @@ function rewrite_value_arm_op_armsr_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsrr cmd/compile/internal/ssa.rewriteValueARM_OpARMSRR
 function rewrite_value_arm_op_armsrr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10467,6 +10639,7 @@ function rewrite_value_arm_op_armsrr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub cmd/compile/internal/ssa.rewriteValueARM_OpARMSUB
 function rewrite_value_arm_op_armsub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10656,6 +10829,7 @@ function rewrite_value_arm_op_armsub(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsubd cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBD
 function rewrite_value_arm_op_armsubd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10690,6 +10864,7 @@ function rewrite_value_arm_op_armsubd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsubf cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBF
 function rewrite_value_arm_op_armsubf(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10724,6 +10899,7 @@ function rewrite_value_arm_op_armsubf(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsubs cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBS
 function rewrite_value_arm_op_armsubs(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10879,6 +11055,7 @@ function rewrite_value_arm_op_armsubs(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub_sshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBSshiftLL
 function rewrite_value_arm_op_armsub_sshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10913,6 +11090,7 @@ function rewrite_value_arm_op_armsub_sshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub_sshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBSshiftLLreg
 function rewrite_value_arm_op_armsub_sshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10950,6 +11128,7 @@ function rewrite_value_arm_op_armsub_sshift_l_lreg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub_sshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBSshiftRA
 function rewrite_value_arm_op_armsub_sshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10984,6 +11163,7 @@ function rewrite_value_arm_op_armsub_sshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub_sshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBSshiftRAreg
 function rewrite_value_arm_op_armsub_sshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11021,6 +11201,7 @@ function rewrite_value_arm_op_armsub_sshift_r_areg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub_sshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBSshiftRL
 function rewrite_value_arm_op_armsub_sshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11055,6 +11236,7 @@ function rewrite_value_arm_op_armsub_sshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsub_sshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBSshiftRLreg
 function rewrite_value_arm_op_armsub_sshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11092,6 +11274,7 @@ function rewrite_value_arm_op_armsub_sshift_r_lreg(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bconst cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBconst
 function rewrite_value_arm_op_armsu_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11187,6 +11370,7 @@ function rewrite_value_arm_op_armsu_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBshiftLL
 function rewrite_value_arm_op_armsu_bshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11234,6 +11418,7 @@ function rewrite_value_arm_op_armsu_bshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBshiftLLreg
 function rewrite_value_arm_op_armsu_bshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11271,6 +11456,7 @@ function rewrite_value_arm_op_armsu_bshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBshiftRA
 function rewrite_value_arm_op_armsu_bshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11318,6 +11504,7 @@ function rewrite_value_arm_op_armsu_bshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBshiftRAreg
 function rewrite_value_arm_op_armsu_bshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11355,6 +11542,7 @@ function rewrite_value_arm_op_armsu_bshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBshiftRL
 function rewrite_value_arm_op_armsu_bshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11402,6 +11590,7 @@ function rewrite_value_arm_op_armsu_bshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armsu_bshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMSUBshiftRLreg
 function rewrite_value_arm_op_armsu_bshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11439,6 +11628,7 @@ function rewrite_value_arm_op_armsu_bshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armteq cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQ
 function rewrite_value_arm_op_armteq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11581,6 +11771,7 @@ function rewrite_value_arm_op_armteq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qconst cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQconst
 function rewrite_value_arm_op_armte_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11596,6 +11787,7 @@ function rewrite_value_arm_op_armte_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQshiftLL
 function rewrite_value_arm_op_armte_qshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11630,6 +11822,7 @@ function rewrite_value_arm_op_armte_qshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQshiftLLreg
 function rewrite_value_arm_op_armte_qshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11667,6 +11860,7 @@ function rewrite_value_arm_op_armte_qshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQshiftRA
 function rewrite_value_arm_op_armte_qshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11701,6 +11895,7 @@ function rewrite_value_arm_op_armte_qshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQshiftRAreg
 function rewrite_value_arm_op_armte_qshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11738,6 +11933,7 @@ function rewrite_value_arm_op_armte_qshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQshiftRL
 function rewrite_value_arm_op_armte_qshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11772,6 +11968,7 @@ function rewrite_value_arm_op_armte_qshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armte_qshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMTEQshiftRLreg
 function rewrite_value_arm_op_armte_qshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11809,6 +12006,7 @@ function rewrite_value_arm_op_armte_qshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armtst cmd/compile/internal/ssa.rewriteValueARM_OpARMTST
 function rewrite_value_arm_op_armtst(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11951,6 +12149,7 @@ function rewrite_value_arm_op_armtst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tconst cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTconst
 function rewrite_value_arm_op_armts_tconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11966,6 +12165,7 @@ function rewrite_value_arm_op_armts_tconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTshiftLL
 function rewrite_value_arm_op_armts_tshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12000,6 +12200,7 @@ function rewrite_value_arm_op_armts_tshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTshiftLLreg
 function rewrite_value_arm_op_armts_tshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12037,6 +12238,7 @@ function rewrite_value_arm_op_armts_tshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTshiftRA
 function rewrite_value_arm_op_armts_tshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12071,6 +12273,7 @@ function rewrite_value_arm_op_armts_tshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTshiftRAreg
 function rewrite_value_arm_op_armts_tshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12108,6 +12311,7 @@ function rewrite_value_arm_op_armts_tshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTshiftRL
 function rewrite_value_arm_op_armts_tshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12142,6 +12346,7 @@ function rewrite_value_arm_op_armts_tshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armts_tshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMTSTshiftRLreg
 function rewrite_value_arm_op_armts_tshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12179,6 +12384,7 @@ function rewrite_value_arm_op_armts_tshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxor cmd/compile/internal/ssa.rewriteValueARM_OpARMXOR
 function rewrite_value_arm_op_armxor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12350,6 +12556,7 @@ function rewrite_value_arm_op_armxor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rconst cmd/compile/internal/ssa.rewriteValueARM_OpARMXORconst
 function rewrite_value_arm_op_armxo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12385,6 +12592,7 @@ function rewrite_value_arm_op_armxo_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_ll cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftLL
 function rewrite_value_arm_op_armxo_rshift_ll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12461,6 +12669,7 @@ function rewrite_value_arm_op_armxo_rshift_ll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_l_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftLLreg
 function rewrite_value_arm_op_armxo_rshift_l_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12498,6 +12707,7 @@ function rewrite_value_arm_op_armxo_rshift_l_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_ra cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftRA
 function rewrite_value_arm_op_armxo_rshift_ra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12545,6 +12755,7 @@ function rewrite_value_arm_op_armxo_rshift_ra(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_r_areg cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftRAreg
 function rewrite_value_arm_op_armxo_rshift_r_areg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12582,6 +12793,7 @@ function rewrite_value_arm_op_armxo_rshift_r_areg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_rl cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftRL
 function rewrite_value_arm_op_armxo_rshift_rl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12629,6 +12841,7 @@ function rewrite_value_arm_op_armxo_rshift_rl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_r_lreg cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftRLreg
 function rewrite_value_arm_op_armxo_rshift_r_lreg(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12666,6 +12879,7 @@ function rewrite_value_arm_op_armxo_rshift_r_lreg(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_arm_op_armxo_rshift_rr cmd/compile/internal/ssa.rewriteValueARM_OpARMXORshiftRR
 function rewrite_value_arm_op_armxo_rshift_rr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12700,6 +12914,7 @@ function rewrite_value_arm_op_armxo_rshift_rr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_addr cmd/compile/internal/ssa.rewriteValueARM_OpAddr
 function rewrite_value_arm_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12712,6 +12927,7 @@ function rewrite_value_arm_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_avg32u cmd/compile/internal/ssa.rewriteValueARM_OpAvg32u
 function rewrite_value_arm_op_avg32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12731,6 +12947,7 @@ function rewrite_value_arm_op_avg32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_bit_len16 cmd/compile/internal/ssa.rewriteValueARM_OpBitLen16
 function rewrite_value_arm_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12745,6 +12962,7 @@ function rewrite_value_arm_op_bit_len16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_bit_len32 cmd/compile/internal/ssa.rewriteValueARM_OpBitLen32
 function rewrite_value_arm_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12760,6 +12978,7 @@ function rewrite_value_arm_op_bit_len32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_bit_len8 cmd/compile/internal/ssa.rewriteValueARM_OpBitLen8
 function rewrite_value_arm_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12774,6 +12993,7 @@ function rewrite_value_arm_op_bit_len8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_bswap32 cmd/compile/internal/ssa.rewriteValueARM_OpBswap32
 function rewrite_value_arm_op_bswap32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12814,6 +13034,7 @@ function rewrite_value_arm_op_bswap32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_const16 cmd/compile/internal/ssa.rewriteValueARM_OpConst16
 function rewrite_value_arm_op_const16(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int16(v.aux_int)
@@ -12823,6 +13044,7 @@ function rewrite_value_arm_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_const32 cmd/compile/internal/ssa.rewriteValueARM_OpConst32
 function rewrite_value_arm_op_const32(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int32(v.aux_int)
@@ -12832,6 +13054,7 @@ function rewrite_value_arm_op_const32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_const32_f cmd/compile/internal/ssa.rewriteValueARM_OpConst32F
 function rewrite_value_arm_op_const32_f(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_float32(v.aux_int)
@@ -12841,6 +13064,7 @@ function rewrite_value_arm_op_const32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_const64_f cmd/compile/internal/ssa.rewriteValueARM_OpConst64F
 function rewrite_value_arm_op_const64_f(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_float64(v.aux_int)
@@ -12850,6 +13074,7 @@ function rewrite_value_arm_op_const64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_const8 cmd/compile/internal/ssa.rewriteValueARM_OpConst8
 function rewrite_value_arm_op_const8(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int8(v.aux_int)
@@ -12859,6 +13084,7 @@ function rewrite_value_arm_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_const_bool cmd/compile/internal/ssa.rewriteValueARM_OpConstBool
 function rewrite_value_arm_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let t = aux_int_to_bool(v.aux_int)
@@ -12868,6 +13094,7 @@ function rewrite_value_arm_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_const_nil cmd/compile/internal/ssa.rewriteValueARM_OpConstNil
 function rewrite_value_arm_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_ARMMOV_WCONST)
@@ -12876,6 +13103,7 @@ function rewrite_value_arm_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_ctz16 cmd/compile/internal/ssa.rewriteValueARM_OpCtz16
 function rewrite_value_arm_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12923,6 +13151,7 @@ function rewrite_value_arm_op_ctz16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_ctz32 cmd/compile/internal/ssa.rewriteValueARM_OpCtz32
 function rewrite_value_arm_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12963,6 +13192,7 @@ function rewrite_value_arm_op_ctz32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_ctz8 cmd/compile/internal/ssa.rewriteValueARM_OpCtz8
 function rewrite_value_arm_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13010,6 +13240,7 @@ function rewrite_value_arm_op_ctz8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_div16 cmd/compile/internal/ssa.rewriteValueARM_OpDiv16
 function rewrite_value_arm_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13028,6 +13259,7 @@ function rewrite_value_arm_op_div16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_div16u cmd/compile/internal/ssa.rewriteValueARM_OpDiv16u
 function rewrite_value_arm_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13046,6 +13278,7 @@ function rewrite_value_arm_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_div32 cmd/compile/internal/ssa.rewriteValueARM_OpDiv32
 function rewrite_value_arm_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13082,6 +13315,7 @@ function rewrite_value_arm_op_div32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_div32u cmd/compile/internal/ssa.rewriteValueARM_OpDiv32u
 function rewrite_value_arm_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13099,6 +13333,7 @@ function rewrite_value_arm_op_div32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_div8 cmd/compile/internal/ssa.rewriteValueARM_OpDiv8
 function rewrite_value_arm_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13117,6 +13352,7 @@ function rewrite_value_arm_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_div8u cmd/compile/internal/ssa.rewriteValueARM_OpDiv8u
 function rewrite_value_arm_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13135,6 +13371,7 @@ function rewrite_value_arm_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq16 cmd/compile/internal/ssa.rewriteValueARM_OpEq16
 function rewrite_value_arm_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13155,6 +13392,7 @@ function rewrite_value_arm_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq32 cmd/compile/internal/ssa.rewriteValueARM_OpEq32
 function rewrite_value_arm_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13170,6 +13408,7 @@ function rewrite_value_arm_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq32_f cmd/compile/internal/ssa.rewriteValueARM_OpEq32F
 function rewrite_value_arm_op_eq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13185,6 +13424,7 @@ function rewrite_value_arm_op_eq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq64_f cmd/compile/internal/ssa.rewriteValueARM_OpEq64F
 function rewrite_value_arm_op_eq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13200,6 +13440,7 @@ function rewrite_value_arm_op_eq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq8 cmd/compile/internal/ssa.rewriteValueARM_OpEq8
 function rewrite_value_arm_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13220,6 +13461,7 @@ function rewrite_value_arm_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq_b cmd/compile/internal/ssa.rewriteValueARM_OpEqB
 function rewrite_value_arm_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13237,6 +13479,7 @@ function rewrite_value_arm_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_eq_ptr cmd/compile/internal/ssa.rewriteValueARM_OpEqPtr
 function rewrite_value_arm_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13252,6 +13495,7 @@ function rewrite_value_arm_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_fma cmd/compile/internal/ssa.rewriteValueARM_OpFMA
 function rewrite_value_arm_op_fma(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -13266,6 +13510,7 @@ function rewrite_value_arm_op_fma(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_is_in_bounds cmd/compile/internal/ssa.rewriteValueARM_OpIsInBounds
 function rewrite_value_arm_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13281,6 +13526,7 @@ function rewrite_value_arm_op_is_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_is_non_nil cmd/compile/internal/ssa.rewriteValueARM_OpIsNonNil
 function rewrite_value_arm_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13295,6 +13541,7 @@ function rewrite_value_arm_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValueARM_OpIsSliceInBounds
 function rewrite_value_arm_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13310,6 +13557,7 @@ function rewrite_value_arm_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq16 cmd/compile/internal/ssa.rewriteValueARM_OpLeq16
 function rewrite_value_arm_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13330,6 +13578,7 @@ function rewrite_value_arm_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq16_u cmd/compile/internal/ssa.rewriteValueARM_OpLeq16U
 function rewrite_value_arm_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13350,6 +13599,7 @@ function rewrite_value_arm_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq32 cmd/compile/internal/ssa.rewriteValueARM_OpLeq32
 function rewrite_value_arm_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13365,6 +13615,7 @@ function rewrite_value_arm_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq32_f cmd/compile/internal/ssa.rewriteValueARM_OpLeq32F
 function rewrite_value_arm_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13380,6 +13631,7 @@ function rewrite_value_arm_op_leq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq32_u cmd/compile/internal/ssa.rewriteValueARM_OpLeq32U
 function rewrite_value_arm_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13395,6 +13647,7 @@ function rewrite_value_arm_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq64_f cmd/compile/internal/ssa.rewriteValueARM_OpLeq64F
 function rewrite_value_arm_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13410,6 +13663,7 @@ function rewrite_value_arm_op_leq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq8 cmd/compile/internal/ssa.rewriteValueARM_OpLeq8
 function rewrite_value_arm_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13430,6 +13684,7 @@ function rewrite_value_arm_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_leq8_u cmd/compile/internal/ssa.rewriteValueARM_OpLeq8U
 function rewrite_value_arm_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13450,6 +13705,7 @@ function rewrite_value_arm_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less16 cmd/compile/internal/ssa.rewriteValueARM_OpLess16
 function rewrite_value_arm_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13470,6 +13726,7 @@ function rewrite_value_arm_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less16_u cmd/compile/internal/ssa.rewriteValueARM_OpLess16U
 function rewrite_value_arm_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13490,6 +13747,7 @@ function rewrite_value_arm_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less32 cmd/compile/internal/ssa.rewriteValueARM_OpLess32
 function rewrite_value_arm_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13505,6 +13763,7 @@ function rewrite_value_arm_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less32_f cmd/compile/internal/ssa.rewriteValueARM_OpLess32F
 function rewrite_value_arm_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13520,6 +13779,7 @@ function rewrite_value_arm_op_less32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less32_u cmd/compile/internal/ssa.rewriteValueARM_OpLess32U
 function rewrite_value_arm_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13535,6 +13795,7 @@ function rewrite_value_arm_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less64_f cmd/compile/internal/ssa.rewriteValueARM_OpLess64F
 function rewrite_value_arm_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13550,6 +13811,7 @@ function rewrite_value_arm_op_less64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less8 cmd/compile/internal/ssa.rewriteValueARM_OpLess8
 function rewrite_value_arm_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13570,6 +13832,7 @@ function rewrite_value_arm_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_less8_u cmd/compile/internal/ssa.rewriteValueARM_OpLess8U
 function rewrite_value_arm_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13590,6 +13853,7 @@ function rewrite_value_arm_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_load cmd/compile/internal/ssa.rewriteValueARM_OpLoad
 function rewrite_value_arm_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13684,6 +13948,7 @@ function rewrite_value_arm_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_local_addr cmd/compile/internal/ssa.rewriteValueARM_OpLocalAddr
 function rewrite_value_arm_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13719,6 +13984,7 @@ function rewrite_value_arm_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueARM_OpLsh16x16
 function rewrite_value_arm_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13741,6 +14007,7 @@ function rewrite_value_arm_op_lsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueARM_OpLsh16x32
 function rewrite_value_arm_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13760,6 +14027,7 @@ function rewrite_value_arm_op_lsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh16x64 cmd/compile/internal/ssa.rewriteValueARM_OpLsh16x64
 function rewrite_value_arm_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13792,6 +14060,7 @@ function rewrite_value_arm_op_lsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueARM_OpLsh16x8
 function rewrite_value_arm_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13808,6 +14077,7 @@ function rewrite_value_arm_op_lsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueARM_OpLsh32x16
 function rewrite_value_arm_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13830,6 +14100,7 @@ function rewrite_value_arm_op_lsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueARM_OpLsh32x32
 function rewrite_value_arm_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13849,6 +14120,7 @@ function rewrite_value_arm_op_lsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh32x64 cmd/compile/internal/ssa.rewriteValueARM_OpLsh32x64
 function rewrite_value_arm_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13881,6 +14153,7 @@ function rewrite_value_arm_op_lsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueARM_OpLsh32x8
 function rewrite_value_arm_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13897,6 +14170,7 @@ function rewrite_value_arm_op_lsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueARM_OpLsh8x16
 function rewrite_value_arm_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13919,6 +14193,7 @@ function rewrite_value_arm_op_lsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueARM_OpLsh8x32
 function rewrite_value_arm_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13938,6 +14213,7 @@ function rewrite_value_arm_op_lsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_lsh8x64 cmd/compile/internal/ssa.rewriteValueARM_OpLsh8x64
 function rewrite_value_arm_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13970,6 +14246,7 @@ function rewrite_value_arm_op_lsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueARM_OpLsh8x8
 function rewrite_value_arm_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13986,6 +14263,7 @@ function rewrite_value_arm_op_lsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_mod16 cmd/compile/internal/ssa.rewriteValueARM_OpMod16
 function rewrite_value_arm_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14004,6 +14282,7 @@ function rewrite_value_arm_op_mod16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_mod16u cmd/compile/internal/ssa.rewriteValueARM_OpMod16u
 function rewrite_value_arm_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14022,6 +14301,7 @@ function rewrite_value_arm_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_mod32 cmd/compile/internal/ssa.rewriteValueARM_OpMod32
 function rewrite_value_arm_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14054,6 +14334,7 @@ function rewrite_value_arm_op_mod32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_mod32u cmd/compile/internal/ssa.rewriteValueARM_OpMod32u
 function rewrite_value_arm_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14071,6 +14352,7 @@ function rewrite_value_arm_op_mod32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_mod8 cmd/compile/internal/ssa.rewriteValueARM_OpMod8
 function rewrite_value_arm_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14089,6 +14371,7 @@ function rewrite_value_arm_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_mod8u cmd/compile/internal/ssa.rewriteValueARM_OpMod8u
 function rewrite_value_arm_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14107,6 +14390,7 @@ function rewrite_value_arm_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_move cmd/compile/internal/ssa.rewriteValueARM_OpMove
 function rewrite_value_arm_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -14301,6 +14585,7 @@ function rewrite_value_arm_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_neg16 cmd/compile/internal/ssa.rewriteValueARM_OpNeg16
 function rewrite_value_arm_op_neg16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14312,6 +14597,7 @@ function rewrite_value_arm_op_neg16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neg32 cmd/compile/internal/ssa.rewriteValueARM_OpNeg32
 function rewrite_value_arm_op_neg32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14323,6 +14609,7 @@ function rewrite_value_arm_op_neg32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neg8 cmd/compile/internal/ssa.rewriteValueARM_OpNeg8
 function rewrite_value_arm_op_neg8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14334,6 +14621,7 @@ function rewrite_value_arm_op_neg8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neq16 cmd/compile/internal/ssa.rewriteValueARM_OpNeq16
 function rewrite_value_arm_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14354,6 +14642,7 @@ function rewrite_value_arm_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neq32 cmd/compile/internal/ssa.rewriteValueARM_OpNeq32
 function rewrite_value_arm_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14369,6 +14658,7 @@ function rewrite_value_arm_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neq32_f cmd/compile/internal/ssa.rewriteValueARM_OpNeq32F
 function rewrite_value_arm_op_neq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14384,6 +14674,7 @@ function rewrite_value_arm_op_neq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neq64_f cmd/compile/internal/ssa.rewriteValueARM_OpNeq64F
 function rewrite_value_arm_op_neq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14399,6 +14690,7 @@ function rewrite_value_arm_op_neq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neq8 cmd/compile/internal/ssa.rewriteValueARM_OpNeq8
 function rewrite_value_arm_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14419,6 +14711,7 @@ function rewrite_value_arm_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_neq_ptr cmd/compile/internal/ssa.rewriteValueARM_OpNeqPtr
 function rewrite_value_arm_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14434,6 +14727,7 @@ function rewrite_value_arm_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_not cmd/compile/internal/ssa.rewriteValueARM_OpNot
 function rewrite_value_arm_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14445,6 +14739,7 @@ function rewrite_value_arm_op_not(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_off_ptr cmd/compile/internal/ssa.rewriteValueARM_OpOffPtr
 function rewrite_value_arm_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14468,6 +14763,7 @@ function rewrite_value_arm_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rotate_left16 cmd/compile/internal/ssa.rewriteValueARM_OpRotateLeft16
 function rewrite_value_arm_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14495,6 +14791,7 @@ function rewrite_value_arm_op_rotate_left16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rotate_left32 cmd/compile/internal/ssa.rewriteValueARM_OpRotateLeft32
 function rewrite_value_arm_op_rotate_left32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14511,6 +14808,7 @@ function rewrite_value_arm_op_rotate_left32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rotate_left8 cmd/compile/internal/ssa.rewriteValueARM_OpRotateLeft8
 function rewrite_value_arm_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14538,6 +14836,7 @@ function rewrite_value_arm_op_rotate_left8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16Ux16
 function rewrite_value_arm_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14562,6 +14861,7 @@ function rewrite_value_arm_op_rsh16_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16Ux32
 function rewrite_value_arm_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14584,6 +14884,7 @@ function rewrite_value_arm_op_rsh16_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16Ux64
 function rewrite_value_arm_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14621,6 +14922,7 @@ function rewrite_value_arm_op_rsh16_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16Ux8
 function rewrite_value_arm_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14639,6 +14941,7 @@ function rewrite_value_arm_op_rsh16_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16x16
 function rewrite_value_arm_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14660,6 +14963,7 @@ function rewrite_value_arm_op_rsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16x32
 function rewrite_value_arm_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14679,6 +14983,7 @@ function rewrite_value_arm_op_rsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16x64
 function rewrite_value_arm_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14721,6 +15026,7 @@ function rewrite_value_arm_op_rsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueARM_OpRsh16x8
 function rewrite_value_arm_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14739,6 +15045,7 @@ function rewrite_value_arm_op_rsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32Ux16
 function rewrite_value_arm_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14761,6 +15068,7 @@ function rewrite_value_arm_op_rsh32_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32Ux32
 function rewrite_value_arm_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14780,6 +15088,7 @@ function rewrite_value_arm_op_rsh32_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32Ux64
 function rewrite_value_arm_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14812,6 +15121,7 @@ function rewrite_value_arm_op_rsh32_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32Ux8
 function rewrite_value_arm_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14828,6 +15138,7 @@ function rewrite_value_arm_op_rsh32_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32x16
 function rewrite_value_arm_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14847,6 +15158,7 @@ function rewrite_value_arm_op_rsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32x32
 function rewrite_value_arm_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14863,6 +15175,7 @@ function rewrite_value_arm_op_rsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32x64
 function rewrite_value_arm_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14897,6 +15210,7 @@ function rewrite_value_arm_op_rsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueARM_OpRsh32x8
 function rewrite_value_arm_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14913,6 +15227,7 @@ function rewrite_value_arm_op_rsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8Ux16
 function rewrite_value_arm_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14937,6 +15252,7 @@ function rewrite_value_arm_op_rsh8_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8Ux32
 function rewrite_value_arm_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14959,6 +15275,7 @@ function rewrite_value_arm_op_rsh8_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8Ux64
 function rewrite_value_arm_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14996,6 +15313,7 @@ function rewrite_value_arm_op_rsh8_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8Ux8
 function rewrite_value_arm_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15014,6 +15332,7 @@ function rewrite_value_arm_op_rsh8_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8x16
 function rewrite_value_arm_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15035,6 +15354,7 @@ function rewrite_value_arm_op_rsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8x32
 function rewrite_value_arm_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15054,6 +15374,7 @@ function rewrite_value_arm_op_rsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8x64
 function rewrite_value_arm_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15096,6 +15417,7 @@ function rewrite_value_arm_op_rsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueARM_OpRsh8x8
 function rewrite_value_arm_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15114,6 +15436,7 @@ function rewrite_value_arm_op_rsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_select0 cmd/compile/internal/ssa.rewriteValueARM_OpSelect0
 function rewrite_value_arm_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -15173,6 +15496,7 @@ function rewrite_value_arm_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_select1 cmd/compile/internal/ssa.rewriteValueARM_OpSelect1
 function rewrite_value_arm_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -15232,6 +15556,7 @@ function rewrite_value_arm_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_signmask cmd/compile/internal/ssa.rewriteValueARM_OpSignmask
 function rewrite_value_arm_op_signmask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -15243,6 +15568,7 @@ function rewrite_value_arm_op_signmask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_slicemask cmd/compile/internal/ssa.rewriteValueARM_OpSlicemask
 function rewrite_value_arm_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -15259,6 +15585,7 @@ function rewrite_value_arm_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_arm_op_store cmd/compile/internal/ssa.rewriteValueARM_OpStore
 function rewrite_value_arm_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15326,6 +15653,7 @@ function rewrite_value_arm_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_zero cmd/compile/internal/ssa.rewriteValueARM_OpZero
 function rewrite_value_arm_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15497,6 +15825,7 @@ function rewrite_value_arm_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm_op_zeromask cmd/compile/internal/ssa.rewriteValueARM_OpZeromask
 function rewrite_value_arm_op_zeromask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -15513,6 +15842,7 @@ function rewrite_value_arm_op_zeromask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_block_arm cmd/compile/internal/ssa.rewriteBlockARM
 function rewrite_block_arm(mutable b: &Block) -> boolean {
     when b.kind is {
         BLOCK_ARMEQ => {

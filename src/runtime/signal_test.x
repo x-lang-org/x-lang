@@ -7,15 +7,17 @@ module runtime_test
 
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_signal_bogus runtime.TestSignalBogus
 export function test_signal_bogus(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("No syscall.Signal on plan9")
+        t.skip("No syscall.Signal on plan9")
     }
     t.parallel()
     let output = run_test_prog(t, "testprog", "SignalBogus")
     let want = "OK\n"
     if output != want {
-        t.common.fatalf("output is not %q\n%s", want, output)
+        t.fatalf("output is not %q\n%s", want, output)
     }
 }

@@ -9,6 +9,7 @@ module os
 import errors
 import syscall
 import time
+import unsafe as _
 
 // Special values for Process.Pid.
 const PID_UNSET = 0
@@ -83,6 +84,7 @@ function (mutable p: &Process).pid_signal(s: syscall::Signal) -> Error {
     return convert_esrch(syscall::kill(p.pid, s))
 }
 
+//go:linkname convert_esrch os.convertESRCH
 function convert_esrch(err: Error) -> Error {
     if err == syscall::ESRCH {
         return err_process_done
@@ -90,6 +92,7 @@ function convert_esrch(err: Error) -> Error {
     return err
 }
 
+//go:linkname find_process_inner os.findProcess
 function find_process_inner(pid: integer) -> (&Process, Error) {
     let mutable err: Error = nil
     let mutable h: uintptr = 0

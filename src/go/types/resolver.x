@@ -455,17 +455,20 @@ function (mutable check: &Checker).unpack_recv(rtyp: ast::Expr, unpack_params: b
             if unpack_params {
                 for arg in ix.indices {
                     let mutable par: &ast::Ident = nil
-                    when arg is {
-                        &ast::Ident as arg => {
-                            par = arg
-                        }
-                        &ast::BadExpr => {
-                        }
-                        nil => {
-                            check.error(ix.orig, INVALID_SYNTAX_TREE, "parameterized receiver contains nil parameters")
-                        }
-                        _ => {
-                            check.errorf(arg, BAD_DECL, "receiver type parameter %s must be an identifier", arg)
+                    {
+                        let arg = arg
+                        when arg is {
+                            &ast::Ident as arg => {
+                                par = arg
+                            }
+                            &ast::BadExpr => {
+                            }
+                            nil => {
+                                check.error(ix.orig, INVALID_SYNTAX_TREE, "parameterized receiver contains nil parameters")
+                            }
+                            _ => {
+                                check.errorf(arg, BAD_DECL, "receiver type parameter %s must be an identifier", arg)
+                            }
                         }
                     }
                     if par == nil {

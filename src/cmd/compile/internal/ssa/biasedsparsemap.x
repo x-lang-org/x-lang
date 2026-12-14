@@ -6,6 +6,7 @@
 module ssa
 
 import math
+import unsafe as _
 
 // A biasedSparseMap is a sparseMap for integers between J and K inclusive,
 // where J might be somewhat larger than zero (and K-J is probably much smaller than J).
@@ -17,6 +18,7 @@ struct BiasedSparseMap {
     first: integer,
 }
 
+//go:linkname new_biased_sparse_map cmd/compile/internal/ssa.newBiasedSparseMap
 // new_biased_sparse_map returns a new biasedSparseMap for values between first and last, inclusive.
 function new_biased_sparse_map(first: integer, last: integer) -> &BiasedSparseMap {
     if first > last {

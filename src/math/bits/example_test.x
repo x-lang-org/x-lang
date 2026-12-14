@@ -8,130 +8,159 @@ module bits_test
 
 import fmt
 import math.bits
+import unsafe as _
 
+//go:linkname example_leading_zeros8 math/bits.ExampleLeadingZeros8
 export function example_leading_zeros8() {
     fmt::printf("LeadingZeros8(%08b) = %d\n", 1, bits::leading_zeros8(1))
 }
 
+//go:linkname example_leading_zeros16 math/bits.ExampleLeadingZeros16
 export function example_leading_zeros16() {
     fmt::printf("LeadingZeros16(%016b) = %d\n", 1, bits::leading_zeros16(1))
 }
 
+//go:linkname example_leading_zeros32 math/bits.ExampleLeadingZeros32
 export function example_leading_zeros32() {
     fmt::printf("LeadingZeros32(%032b) = %d\n", 1, bits::leading_zeros32(1))
 }
 
+//go:linkname example_leading_zeros64 math/bits.ExampleLeadingZeros64
 export function example_leading_zeros64() {
     fmt::printf("LeadingZeros64(%064b) = %d\n", 1, bits::leading_zeros64(1))
 }
 
+//go:linkname example_trailing_zeros8 math/bits.ExampleTrailingZeros8
 export function example_trailing_zeros8() {
     fmt::printf("TrailingZeros8(%08b) = %d\n", 14, bits::trailing_zeros8(14))
 }
 
+//go:linkname example_trailing_zeros16 math/bits.ExampleTrailingZeros16
 export function example_trailing_zeros16() {
     fmt::printf("TrailingZeros16(%016b) = %d\n", 14, bits::trailing_zeros16(14))
 }
 
+//go:linkname example_trailing_zeros32 math/bits.ExampleTrailingZeros32
 export function example_trailing_zeros32() {
     fmt::printf("TrailingZeros32(%032b) = %d\n", 14, bits::trailing_zeros32(14))
 }
 
+//go:linkname example_trailing_zeros64 math/bits.ExampleTrailingZeros64
 export function example_trailing_zeros64() {
     fmt::printf("TrailingZeros64(%064b) = %d\n", 14, bits::trailing_zeros64(14))
 }
 
+//go:linkname example_ones_count math/bits.ExampleOnesCount
 export function example_ones_count() {
     fmt::printf("OnesCount(%b) = %d\n", 14, bits::ones_count(14))
 }
 
+//go:linkname example_ones_count8 math/bits.ExampleOnesCount8
 export function example_ones_count8() {
     fmt::printf("OnesCount8(%08b) = %d\n", 14, bits::ones_count8(14))
 }
 
+//go:linkname example_ones_count16 math/bits.ExampleOnesCount16
 export function example_ones_count16() {
     fmt::printf("OnesCount16(%016b) = %d\n", 14, bits::ones_count16(14))
 }
 
+//go:linkname example_ones_count32 math/bits.ExampleOnesCount32
 export function example_ones_count32() {
     fmt::printf("OnesCount32(%032b) = %d\n", 14, bits::ones_count32(14))
 }
 
+//go:linkname example_ones_count64 math/bits.ExampleOnesCount64
 export function example_ones_count64() {
     fmt::printf("OnesCount64(%064b) = %d\n", 14, bits::ones_count64(14))
 }
 
+//go:linkname example_rotate_left8 math/bits.ExampleRotateLeft8
 export function example_rotate_left8() {
     fmt::printf("%08b\n", 15)
     fmt::printf("%08b\n", bits::rotate_left8(15, 2))
     fmt::printf("%08b\n", bits::rotate_left8(15, -2))
 }
 
+//go:linkname example_rotate_left16 math/bits.ExampleRotateLeft16
 export function example_rotate_left16() {
     fmt::printf("%016b\n", 15)
     fmt::printf("%016b\n", bits::rotate_left16(15, 2))
     fmt::printf("%016b\n", bits::rotate_left16(15, -2))
 }
 
+//go:linkname example_rotate_left32 math/bits.ExampleRotateLeft32
 export function example_rotate_left32() {
     fmt::printf("%032b\n", 15)
     fmt::printf("%032b\n", bits::rotate_left32(15, 2))
     fmt::printf("%032b\n", bits::rotate_left32(15, -2))
 }
 
+//go:linkname example_rotate_left64 math/bits.ExampleRotateLeft64
 export function example_rotate_left64() {
     fmt::printf("%064b\n", 15)
     fmt::printf("%064b\n", bits::rotate_left64(15, 2))
     fmt::printf("%064b\n", bits::rotate_left64(15, -2))
 }
 
+//go:linkname example_reverse8 math/bits.ExampleReverse8
 export function example_reverse8() {
     fmt::printf("%08b\n", 19)
     fmt::printf("%08b\n", bits::reverse8(19))
 }
 
+//go:linkname example_reverse16 math/bits.ExampleReverse16
 export function example_reverse16() {
     fmt::printf("%016b\n", 19)
     fmt::printf("%016b\n", bits::reverse16(19))
 }
 
+//go:linkname example_reverse32 math/bits.ExampleReverse32
 export function example_reverse32() {
     fmt::printf("%032b\n", 19)
     fmt::printf("%032b\n", bits::reverse32(19))
 }
 
+//go:linkname example_reverse64 math/bits.ExampleReverse64
 export function example_reverse64() {
     fmt::printf("%064b\n", 19)
     fmt::printf("%064b\n", bits::reverse64(19))
 }
 
+//go:linkname example_reverse_bytes16 math/bits.ExampleReverseBytes16
 export function example_reverse_bytes16() {
     fmt::printf("%016b\n", 15)
     fmt::printf("%016b\n", bits::reverse_bytes16(15))
 }
 
+//go:linkname example_reverse_bytes32 math/bits.ExampleReverseBytes32
 export function example_reverse_bytes32() {
     fmt::printf("%032b\n", 15)
     fmt::printf("%032b\n", bits::reverse_bytes32(15))
 }
 
+//go:linkname example_reverse_bytes64 math/bits.ExampleReverseBytes64
 export function example_reverse_bytes64() {
     fmt::printf("%064b\n", 15)
     fmt::printf("%064b\n", bits::reverse_bytes64(15))
 }
 
+//go:linkname example_len8 math/bits.ExampleLen8
 export function example_len8() {
     fmt::printf("Len8(%08b) = %d\n", 8, bits::len8(8))
 }
 
+//go:linkname example_len16 math/bits.ExampleLen16
 export function example_len16() {
     fmt::printf("Len16(%016b) = %d\n", 8, bits::len16(8))
 }
 
+//go:linkname example_len32 math/bits.ExampleLen32
 export function example_len32() {
     fmt::printf("Len32(%032b) = %d\n", 8, bits::len32(8))
 }
 
+//go:linkname example_len64 math/bits.ExampleLen64
 export function example_len64() {
     fmt::printf("Len64(%064b) = %d\n", 8, bits::len64(8))
 }

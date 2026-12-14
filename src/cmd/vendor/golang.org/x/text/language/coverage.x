@@ -150,41 +150,44 @@ export function (s: &Coverage_inner).regions() -> [Region] {
 export function new_coverage(list: [any]...) -> Coverage {
     let mutable s = &Coverage_inner {}
     for x in list {
-        when x is {
-            () -> [Base] as v => {
-                s.bases = v
-            }
-            () -> [Script] as v => {
-                s.scripts_field = v
-            }
-            () -> [Region] as v => {
-                s.regions_field = v
-            }
-            () -> [Tag] as v => {
-                s.tags_field = v
-            }
-            [Base] as v => {
-                s.bases = function() -> [Base] {
-                    return v
+        {
+            let v = x
+            when v is {
+                () -> [Base] as v => {
+                    s.bases = v
                 }
-            }
-            [Script] as v => {
-                s.scripts_field = function() -> [Script] {
-                    return v
+                () -> [Script] as v => {
+                    s.scripts_field = v
                 }
-            }
-            [Region] as v => {
-                s.regions_field = function() -> [Region] {
-                    return v
+                () -> [Region] as v => {
+                    s.regions_field = v
                 }
-            }
-            [Tag] as v => {
-                s.tags_field = function() -> [Tag] {
-                    return v
+                () -> [Tag] as v => {
+                    s.tags_field = v
                 }
-            }
-            _ => {
-                panic(fmt::sprintf("language: unsupported set type %T", v))
+                [Base] as v => {
+                    s.bases = function() -> [Base] {
+                        return v
+                    }
+                }
+                [Script] as v => {
+                    s.scripts_field = function() -> [Script] {
+                        return v
+                    }
+                }
+                [Region] as v => {
+                    s.regions_field = function() -> [Region] {
+                        return v
+                    }
+                }
+                [Tag] as v => {
+                    s.tags_field = function() -> [Tag] {
+                        return v
+                    }
+                }
+                _ => {
+                    panic(fmt::sprintf("language: unsupported set type %T", v))
+                }
             }
         }
     }

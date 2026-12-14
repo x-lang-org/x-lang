@@ -15,7 +15,7 @@ import strings
 function read_archive_header(b: &bufio::Reader, name: string) -> integer {
     // architecture-independent object file output
     const HEADER_SIZE = 60
-    let buf: [byte; 60] = ([byte; 60])::zero()
+    let buf: [byte; HEADER_SIZE] = ([byte; 60])::zero()
     {
         let (_, err) = io::read_full(b, buf[..])
         if err != nil {

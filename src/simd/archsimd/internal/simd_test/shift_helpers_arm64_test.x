@@ -14,18 +14,18 @@ import testing
 // and the second operand is Int8x16 (mixed-type shift).
 function test_uint8x16_shift(mutable t: &testing::T, f: (archsimd::Uint8x16, archsimd::Int8x16) -> archsimd::Uint8x16, want: ([uint8], [int8]) -> [uint8]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice_mixed(t, uint8s, int8s, n, function(x: [uint8], y: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let b = archsimd::load_int8x16(y)
         let g = ([uint8])::with_length(n)
         f(a, b).store(g)
         let w = want(x, y)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
         })
     })
 }
@@ -34,18 +34,18 @@ function test_uint8x16_shift(mutable t: &testing::T, f: (archsimd::Uint8x16, arc
 // and the second operand is Int16x8 (mixed-type shift).
 function test_uint16x8_shift(mutable t: &testing::T, f: (archsimd::Uint16x8, archsimd::Int16x8) -> archsimd::Uint16x8, want: ([uint16], [int16]) -> [uint16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice_mixed(t, uint16s, int16s, n, function(x: [uint16], y: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let b = archsimd::load_int16x8(y)
         let g = ([uint16])::with_length(n)
         f(a, b).store(g)
         let w = want(x, y)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
         })
     })
 }
@@ -54,18 +54,18 @@ function test_uint16x8_shift(mutable t: &testing::T, f: (archsimd::Uint16x8, arc
 // and the second operand is Int32x4 (mixed-type shift).
 function test_uint32x4_shift(mutable t: &testing::T, f: (archsimd::Uint32x4, archsimd::Int32x4) -> archsimd::Uint32x4, want: ([uint32], [int32]) -> [uint32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice_mixed(t, uint32s, int32s, n, function(x: [uint32], y: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let b = archsimd::load_int32x4(y)
         let g = ([uint32])::with_length(n)
         f(a, b).store(g)
         let w = want(x, y)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
         })
     })
 }
@@ -74,18 +74,18 @@ function test_uint32x4_shift(mutable t: &testing::T, f: (archsimd::Uint32x4, arc
 // and the second operand is Int64x2 (mixed-type shift).
 function test_uint64x2_shift(mutable t: &testing::T, f: (archsimd::Uint64x2, archsimd::Int64x2) -> archsimd::Uint64x2, want: ([uint64], [int64]) -> [uint64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice_mixed(t, uint64s, int64s, n, function(x: [uint64], y: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let b = archsimd::load_int64x2(y)
         let g = ([uint64])::with_length(n)
         f(a, b).store(g)
         let w = want(x, y)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
-            t.common.logf("y=%v", y)
+            t.helper()
+            t.logf("x=%v", x)
+            t.logf("y=%v", y)
         })
     })
 }

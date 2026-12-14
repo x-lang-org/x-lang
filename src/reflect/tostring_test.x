@@ -10,7 +10,9 @@ module reflect_test
 
 import reflect as .
 import strconv
+import unsafe as _
 
+//go:linkname value_to_string reflect.valueToString
 // value_to_string returns a textual representation of the reflection value val.
 // For debugging only.
 function value_to_string(val: Value) -> string {

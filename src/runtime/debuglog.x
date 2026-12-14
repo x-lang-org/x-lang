@@ -58,12 +58,14 @@ function dlog() -> Dlogger {
     return dlog1()
 }
 
+//go:linkname dlog_fake runtime.dlogFake
 //go:nosplit
 //go:nowritebarrierrec
 function dlog_fake() -> DloggerFake {
     return DloggerFake {}
 }
 
+//go:linkname dlog_impl runtime.dlogImpl
 //go:nosplit
 //go:nowritebarrierrec
 function dlog_impl() -> &DloggerImpl {
@@ -130,10 +132,11 @@ struct DloggerImpl {
     owned: atomic::Uint32,
 }
 
+//go:linkname all_dloggers runtime.allDloggers
 // all_dloggers is a list of all dloggers, linked through
 // dlogger.allLink. This is accessed atomically. This is prepend only,
 // so it doesn't need to protect against ABA races.
-let mutable all_dloggers: &DloggerImpl = nil
+let mutable all_dloggers: &DloggerImpl
 
 // A dloggerFake is a no-op implementation of dlogger.
 struct DloggerFake {}
@@ -453,7 +456,7 @@ struct DebugLogWriter {
 
 struct DebugLogBuf {
     _not_in_heap: sys::NotInHeap,
-    b: [byte; 16384],
+    b: [byte; DEBUG_LOG_BYTES],
 }
 
 // DEBUG_LOG_HEADER_SIZE is the number of bytes in the framing
@@ -757,6 +760,7 @@ function (mutable r: &DebugLogReader).print_val() -> boolean {
     return true
 }
 
+//go:linkname print_debug_log runtime.printDebugLog
 // print_debug_log prints the debug log.
 function print_debug_log() {
     if DLOG_ENABLED {
@@ -764,6 +768,7 @@ function print_debug_log() {
     }
 }
 
+//go:linkname print_debug_log_impl runtime.printDebugLogImpl
 function print_debug_log_impl() {
     printlock()
     let allp = (&all_dloggers) as unsafe::Pointer as &uintptr
@@ -793,7 +798,7 @@ function print_debug_log_impl() {
         printunlock()
         return
     }
-    let mutable state = (state1 as &[ReadState; 1048576])[..<n]
+    let mutable state = (state1 as &[ReadState; 1 << 20])[..<n]
     {
         let mutable l = all
         for i in 0..<state.length() {
@@ -860,6 +865,7 @@ function print_debug_log_impl() {
     printunlock()
 }
 
+//go:linkname print_debug_log_pc runtime.printDebugLogPC
 // print_debug_log_pc prints a single symbolized PC. If returnPC is true,
 // pc is a return PC that must first be converted to a call PC.
 function print_debug_log_pc(mutable pc: uintptr, return_pc: boolean) {

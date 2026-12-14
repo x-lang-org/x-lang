@@ -7,6 +7,7 @@ module ssa
 
 import cmd.internal.src
 import fmt
+import unsafe as _
 
 struct LineRange {
     first: uint32,
@@ -23,6 +24,7 @@ struct Xposmap {
     last_map: &BiasedSparseMap,
 }
 
+//go:linkname new_xposmap cmd/compile/internal/ssa.newXposmap
 // new_xposmap constructs an xposmap valid for inputs which have a file index in the keys of x,
 // and line numbers in the range x[file index].
 // The resulting xposmap will panic if a caller attempts to set or add an XPos not in that range.
@@ -63,7 +65,7 @@ function (mutable m: &Xposmap).set(p: src::XPos, v: int32) {
     if s == nil {
         panic(fmt::sprintf("xposmap.set(%d), file index not found in map\n", p.file_index()))
     }
-    s.set(p.lico.line(), v)
+    s.set(p.line(), v)
 }
 
 // Xposmap.get returns the int32 associated with the file index and line of p.
@@ -72,7 +74,7 @@ function (mutable m: &Xposmap).get(p: src::XPos) -> (int32, boolean) {
     if s == nil {
         return (0, false)
     }
-    return s.get(p.lico.line())
+    return s.get(p.line())
 }
 
 // Xposmap.add adds p to m, treating m as a set instead of as a map.
@@ -89,7 +91,7 @@ function (mutable m: &Xposmap).contains(p: src::XPos) -> boolean {
     if s == nil {
         return false
     }
-    return s.contains(p.lico.line())
+    return s.contains(p.line())
 }
 
 // Xposmap.remove removes the file index and line for p from m,
@@ -99,7 +101,7 @@ function (mutable m: &Xposmap).remove(p: src::XPos) {
     if s == nil {
         return
     }
-    s.remove(p.lico.line())
+    s.remove(p.line())
 }
 
 // Xposmap.foreach_entry applies f to each (fileindex, line, value) triple in m.

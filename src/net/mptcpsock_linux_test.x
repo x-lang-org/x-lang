@@ -15,20 +15,20 @@ function new_local_listener_mptcp(mutable t: &testing::T, env_var: boolean) -> L
     let mutable lc = &ListenConfig {}
     if env_var {
         if not lc.multipath_tcp() {
-            t.common.fatal("MultipathTCP Listen is not on despite GODEBUG=multipathtcp=1")
+            t.fatal("MultipathTCP Listen is not on despite GODEBUG=multipathtcp=1")
         }
     } else {
         if lc.multipath_tcp() {
-            t.common.error("MultipathTCP should be off by default")
+            t.error("MultipathTCP should be off by default")
         }
         lc.set_multipath_tcp(true)
         if not lc.multipath_tcp() {
-            t.common.fatal("MultipathTCP is not on after having been forced to on")
+            t.fatal("MultipathTCP is not on after having been forced to on")
         }
     }
     let (ln, err) = lc.listen(context::background(), "tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return ln
 }
@@ -64,54 +64,54 @@ function dialer_mptcp(mutable t: &testing::T, addr: string, env_var: boolean) {
     let mutable d = &Dialer {}
     if env_var {
         if not d.multipath_tcp() {
-            t.common.fatal("MultipathTCP Dialer is not on despite GODEBUG=multipathtcp=1")
+            t.fatal("MultipathTCP Dialer is not on despite GODEBUG=multipathtcp=1")
         }
     } else {
         if d.multipath_tcp() {
-            t.common.error("MultipathTCP should be off by default")
+            t.error("MultipathTCP should be off by default")
         }
         d.set_multipath_tcp(true)
         if not d.multipath_tcp() {
-            t.common.fatal("MultipathTCP is not on after having been forced to on")
+            t.fatal("MultipathTCP is not on after having been forced to on")
         }
     }
     let (c, mutable err) = d.dial("tcp", addr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let (mutable tcp, ok) = try_as<&TCPConn>(c)
     if not ok {
-        t.common.fatal("struct is not a TCPConn")
+        t.fatal("struct is not a TCPConn")
     }
     let snt = "MPTCP TEST" as [byte]
     {
         let (_, err) = c.write(snt)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let b = ([byte])::with_length(snt.length())
     {
         let (_, err) = c.read(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not bytes::equal(snt, b) {
-        t.common.errorf("sent bytes (%s) are different from received ones (%s)", snt, b)
+        t.errorf("sent bytes (%s) are different from received ones (%s)", snt, b)
     }
     let mutable mptcp: boolean = false
     (mptcp, err) = tcp.multipath_tcp()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("outgoing connection from %s with mptcp: %t", addr, mptcp)
+    t.logf("outgoing connection from %s with mptcp: %t", addr, mptcp)
     if not mptcp {
-        t.common.error("outgoing connection is not with MPTCP")
+        t.error("outgoing connection is not with MPTCP")
     }
     if has_solmptcp and not is_using_mptcp_proto(tcp.conn.fd) {
-        t.common.error("outgoing connection is not an MPTCP proto")
+        t.error("outgoing connection is not an MPTCP proto")
     }
 }
 
@@ -126,10 +126,10 @@ function can_create_mptcp_socket() -> boolean {
 
 function test_multi_path_tcp_inner(mutable t: &testing::T, env_var: boolean) {
     if env_var {
-        t.common.log("Test with GODEBUG=multipathtcp=1")
+        t.log("Test with GODEBUG=multipathtcp=1")
         t.setenv("GODEBUG", "multipathtcp=1")
     } else {
-        t.common.log("Test with GODEBUG=multipathtcp=0")
+        t.log("Test with GODEBUG=multipathtcp=0")
         t.setenv("GODEBUG", "multipathtcp=0")
     }
     let ln = new_local_listener_mptcp(t, env_var)
@@ -139,7 +139,7 @@ function test_multi_path_tcp_inner(mutable t: &testing::T, env_var: boolean) {
         let g = ls.listener.addr().network()
         let w = "tcp"
         if g != w {
-            t.common.fatalf("Network type mismatch: got %q, want %q", g, w)
+            t.fatalf("Network type mismatch: got %q, want %q", g, w)
         }
     }
     let generic_ch = Channel<Error>::new()
@@ -151,27 +151,27 @@ function test_multi_path_tcp_inner(mutable t: &testing::T, env_var: boolean) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     dialer_mptcp(t, ln.addr().string(), env_var)
     {
         let err = generic_ch.receive()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = mptcp_ch.receive()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
 export function test_multi_path_tcp(mutable t: &testing::T) {
     if not can_create_mptcp_socket() {
-        t.common.skip("Cannot create MPTCP sockets")
+        t.skip("Cannot create MPTCP sockets")
     }
     for env_var in [false, true] {
         test_multi_path_tcp_inner(t, env_var)

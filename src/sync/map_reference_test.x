@@ -5,7 +5,6 @@
 // Translated from go1.27.5 src/sync/map_reference_test.go
 module sync_test
 
-import internal.sync as isync
 import sync
 import sync.atomic
 

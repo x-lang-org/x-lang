@@ -176,7 +176,7 @@ const F_GETFL = 0x3
 
 type Sigset = [uint64; 4]
 
-let mutable sigset_all: Sigset = [~(0 as uint64), ~(0 as uint64), ~(0 as uint64), ~(0 as uint64)]
+let mutable sigset_all = Sigset { ~(0 as uint64), ~(0 as uint64), ~(0 as uint64), ~(0 as uint64) }
 
 struct Siginfo {
     si_signo: int32,

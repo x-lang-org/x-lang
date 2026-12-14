@@ -9,11 +9,13 @@ module runtime_test
 import runtime
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_syscall_flag_alignment runtime.TestSyscallFlagAlignment
 export function test_syscall_flag_alignment(mutable t: &testing::T) {
     let check = function(name: string, got: integer, want: integer) {
         if got != want {
-            t.common.errorf("flag %s does not line up: got %d, want %d", name, got, want)
+            t.errorf("flag %s does not line up: got %d, want %d", name, got, want)
         }
     }
     check("O_WRONLY", runtime::o_wronly, syscall::O_WRONLY)

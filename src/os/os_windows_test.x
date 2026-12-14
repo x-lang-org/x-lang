@@ -37,39 +37,40 @@ let mutable winreadlinkvolume = godebug::new("winreadlinkvolume")
 // For TestRawConnReadWrite.
 alias SyscallDescriptor = syscall::Handle
 
+//go:linkname test_same_windows_file os.TestSameWindowsFile
 export function test_same_windows_file(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     let (mutable f, mutable err) = os::create("a")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     f.close()
     let mutable ia1: os::FileInfo = nil
     (ia1, err) = os::stat("a")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable path: string = ""
     (path, err) = filepath::abs("a")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ia2: os::FileInfo = nil
     (ia2, err) = os::stat(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(ia1, ia2) {
-        t.common.errorf("files should be same")
+        t.errorf("files should be same")
     }
     let p = filepath::volume_name(path) + filepath::base(path)
     let mutable ia3: os::FileInfo = nil
     (ia3, err) = os::stat(p)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(ia1, ia3) {
-        t.common.errorf("files should be same")
+        t.errorf("files should be same")
     }
 }
 
@@ -79,65 +80,66 @@ struct DirLinkTest {
     is_mount_point: boolean,
 }
 
+//go:linkname test_dir_links os.testDirLinks
 function test_dir_links(mutable t: &testing::T, tests: [DirLinkTest]) {
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     t.chdir(tmpdir)
     let dir = filepath::join(tmpdir, "dir")
     let mutable err = os::mkdir(dir, 0o777)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::stat(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = os::write_file(filepath::join(dir, "abc"), "abc" as [byte], 0o644)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for test in tests {
         let link = filepath::join(tmpdir, test.name + "_link")
         let mutable err = test.mklink(link, dir)
         if err != nil {
-            t.common.errorf("creating link for %q test failed: %v", test.name, err)
+            t.errorf("creating link for %q test failed: %v", test.name, err)
             continue
         }
         let mutable data: [byte] = nil
         (data, err) = os::read_file(filepath::join(link, "abc"))
         if err != nil {
-            t.common.errorf("failed to read abc file: %v", err)
+            t.errorf("failed to read abc file: %v", err)
             continue
         }
         if data as string != "abc" {
-            t.common.errorf("abc file is expected to have \"abc\" in it, but has %v", data)
+            t.errorf("abc file is expected to have \"abc\" in it, but has %v", data)
             continue
         }
         let mutable fi1: os::FileInfo = nil
         (fi1, err) = os::stat(link)
         if err != nil {
-            t.common.errorf("failed to stat link %v: %v", link, err)
+            t.errorf("failed to stat link %v: %v", link, err)
             continue
         }
         {
             let tp = fi1.mode().type()
             if tp != fs::MODE_DIR {
-                t.common.errorf("Stat(%q) is type %v; want %v", link, tp, fs::MODE_DIR)
+                t.errorf("Stat(%q) is type %v; want %v", link, tp, fs::MODE_DIR)
                 continue
             }
         }
         if fi1.name() != filepath::base(link) {
-            t.common.errorf("Stat(%q).Name() = %q, want %q", link, fi1.name(), filepath::base(link))
+            t.errorf("Stat(%q).Name() = %q, want %q", link, fi1.name(), filepath::base(link))
             continue
         }
         if not os::same_file(fi, fi1) {
-            t.common.errorf("%q should point to %q", link, dir)
+            t.errorf("%q should point to %q", link, dir)
             continue
         }
         let mutable fi2: os::FileInfo = nil
         (fi2, err) = os::lstat(link)
         if err != nil {
-            t.common.errorf("failed to lstat link %v: %v", link, err)
+            t.errorf("failed to lstat link %v: %v", link, err)
             continue
         }
         let mutable want_type: fs::FileMode = 0
@@ -149,7 +151,7 @@ function test_dir_links(mutable t: &testing::T, tests: [DirLinkTest]) {
         {
             let tp = fi2.mode().type()
             if tp != want_type {
-                t.common.errorf("Lstat(%q) is type %v; want %v", link, tp, want_type)
+                t.errorf("Lstat(%q) is type %v; want %v", link, tp, want_type)
             }
         }
     }
@@ -211,9 +213,10 @@ function (rd: &ReparseData).path_buffe_len() -> uint16 {
 // union part of SymbolicLinkReparseBuffer or MountPointReparseBuffer type.
 struct REPARSE_DATA_BUFFER {
     header: windows::REPARSE_DATA_BUFFER_HEADER,
-    detail: [byte; 16384],
+    detail: [byte; syscall::MAXIMUM_REPARSE_DATA_BUFFER_SIZE],
 }
 
+//go:linkname create_dir_link os.createDirLink
 function create_dir_link(link: string, mutable rdb: &REPARSE_DATA_BUFFER) -> Error {
     let mutable err = os::mkdir(link, 0o777)
     if err != nil {
@@ -231,6 +234,7 @@ function create_dir_link(link: string, mutable rdb: &REPARSE_DATA_BUFFER) -> Err
     return syscall::device_io_control(fd, windows::FSCTL_SET_REPARSE_POINT, (&rdb.header) as unsafe::Pointer as &byte, buflen, nil, 0, &bytes_returned, nil)
 }
 
+//go:linkname create_mount_point os.createMountPoint
 function create_mount_point(link: string, mutable target: &ReparseData) -> Error {
     let mutable buf: &windows::MountPointReparseBuffer = nil
     let buflen = (unsafe::offsetof(buf.path_buffer) as uint16) + target.path_buffe_len()
@@ -249,6 +253,7 @@ function create_mount_point(link: string, mutable target: &ReparseData) -> Error
     return create_dir_link(link, &rdb)
 }
 
+//go:linkname test_directory_junction os.TestDirectoryJunction
 export function test_directory_junction(mutable t: &testing::T) {
     let mutable tests: [DirLinkTest] = [DirLinkTest { name: "standard", is_mount_point: true, mklink: function(link: string, target: string) -> Error {
         let mutable t = ReparseData {}
@@ -267,16 +272,17 @@ export function test_directory_junction(mutable t: &testing::T) {
         tests = tests.appending(DirLinkTest { name: "use_mklink_cmd", is_mount_point: true, mklink: function(link: string, target: string) -> Error {
             let (output, err) = testenv::command(t, "cmd", "/c", "mklink", "/J", link, target).combined_output()
             if err != nil {
-                t.common.errorf("failed to run mklink %v %v: %v %q", link, target, err, output)
+                t.errorf("failed to run mklink %v %v: %v %q", link, target, err, output)
             }
             return nil
         } })
     } else {
-        t.common.log("skipping \"use_mklink_cmd\" test, mklink does not supports directory junctions")
+        t.log("skipping \"use_mklink_cmd\" test, mklink does not supports directory junctions")
     }
     test_dir_links(t, tests)
 }
 
+//go:linkname enable_current_thread_privilege os.enableCurrentThreadPrivilege
 function enable_current_thread_privilege(privilege_name: string) -> Error {
     let (ct, mutable err) = windows::get_current_thread()
     if err != nil {
@@ -303,6 +309,7 @@ function enable_current_thread_privilege(privilege_name: string) -> Error {
     return windows::adjust_token_privileges(t, false, &tp, 0, nil, nil)
 }
 
+//go:linkname create_symbolic_link os.createSymbolicLink
 function create_symbolic_link(link: string, mutable target: &ReparseData, isrelative: boolean) -> Error {
     let mutable buf: &windows::SymbolicLinkReparseBuffer = nil
     let buflen = (unsafe::offsetof(buf.path_buffer) as uint16) + target.path_buffe_len()
@@ -324,6 +331,7 @@ function create_symbolic_link(link: string, mutable target: &ReparseData, isrela
     return create_dir_link(link, &rdb)
 }
 
+//go:linkname test_directory_symbolic_link os.TestDirectorySymbolicLink
 export function test_directory_symbolic_link(mutable t: &testing::T) {
     let mutable tests: [DirLinkTest] = nil
     let (output, _) = testenv::command(t, "cmd", "/c", "mklink", "/?").output()
@@ -332,23 +340,23 @@ export function test_directory_symbolic_link(mutable t: &testing::T) {
         tests = tests.appending(DirLinkTest { name: "use_mklink_cmd", mklink: function(link: string, target: string) -> Error {
             let (output, err) = testenv::command(t, "cmd", "/c", "mklink", "/D", link, target).combined_output()
             if err != nil {
-                t.common.errorf("failed to run mklink %v %v: %v %q", link, target, err, output)
+                t.errorf("failed to run mklink %v %v: %v %q", link, target, err, output)
             }
             return nil
         } })
     } else {
-        t.common.log("skipping \"use_mklink_cmd\" test, mklink does not supports directory symbolic links")
+        t.log("skipping \"use_mklink_cmd\" test, mklink does not supports directory symbolic links")
     }
     runtime::lock_os_thread()
     defer runtime::unlock_os_thread()
     let mutable err = windows::impersonate_self(windows::SECURITY_IMPERSONATION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer windows::revert_to_self()
     err = enable_current_thread_privilege("SeCreateSymbolicLinkPrivilege")
     if err != nil {
-        t.common.skipf("skipping some tests, could not enable \"SeCreateSymbolicLinkPrivilege\": %v", err)
+        t.skipf("skipping some tests, could not enable \"SeCreateSymbolicLinkPrivilege\": %v", err)
     }
     tests = tests.appending_all([DirLinkTest { name: "use_os_pkg", mklink: function(link: string, target: string) -> Error {
         return os::symlink(target, link)
@@ -366,6 +374,7 @@ export function test_directory_symbolic_link(mutable t: &testing::T) {
     test_dir_links(t, tests)
 }
 
+//go:linkname must_have_workstation os.mustHaveWorkstation
 function must_have_workstation(mutable t: &testing::T) {
     let (mar, mutable err) = windows::open_sc_manager(nil, nil, windows::SERVICE_QUERY_STATUS)
     if err != nil {
@@ -384,14 +393,15 @@ function must_have_workstation(mutable t: &testing::T) {
         return
     }
     if state.current_state != windows::SERVICE_RUNNING {
-        t.common.skip("Requires the Windows service Workstation, but it is detected that it is not enabled.")
+        t.skip("Requires the Windows service Workstation, but it is detected that it is not enabled.")
     }
 }
 
+//go:linkname test_network_symbolic_link os.TestNetworkSymbolicLink
 export function test_network_symbolic_link(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     const NERR_SERVER_NOT_STARTED = 2114 as syscall::Errno
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     t.chdir(dir)
     let pid = os::getpid()
     let share_name = fmt::sprintf("GoSymbolicLinkTestShare%d", pid)
@@ -399,17 +409,17 @@ export function test_network_symbolic_link(mutable t: &testing::T) {
     let test_dir = "TestDir"
     let mutable err = os::mkdir_all(filepath::join(share_path, test_dir), 0o777)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable w_share_name: &uint16 = nil
     (w_share_name, err) = syscall::utf16_ptr_from_string(share_name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable w_share_path: &uint16 = nil
     (w_share_path, err) = syscall::utf16_ptr_from_string(share_path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     // Per https://learn.microsoft.com/en-us/windows/win32/api/lmshare/ns-lmshare-share_info_2:
     // “[The shi2_permissions field] indicates the shared resource's permissions
@@ -432,91 +442,93 @@ export function test_network_symbolic_link(mutable t: &testing::T) {
     err = windows::net_share_add(nil, 2, (&p) as unsafe::Pointer as &byte, nil)
     if err != nil {
         if err == syscall::ERROR_ACCESS_DENIED or err == NERR_SERVER_NOT_STARTED {
-            t.common.skipf("skipping: NetShareAdd: %v", err)
+            t.skipf("skipping: NetShareAdd: %v", err)
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         let err = windows::net_share_del(nil, w_share_name, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }()
     let unc_path = "\\\\localhost\\" + share_name + "\\"
     let mutable fi1: os::FileInfo = nil
     (fi1, err) = os::stat(share_path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fi2: os::FileInfo = nil
     (fi2, err) = os::stat(unc_path)
     if err != nil {
         must_have_workstation(t)
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(fi1, fi2) {
-        t.common.fatalf("%q and %q should be the same directory, but not", share_path, unc_path)
+        t.fatalf("%q and %q should be the same directory, but not", share_path, unc_path)
     }
     let target = filepath::join(unc_path, test_dir)
     let link = "link"
     err = os::symlink(target, link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove(link)
     let mutable got: string = ""
     (got, err) = os::readlink(link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got != target {
-        t.common.errorf("os.Readlink(%#q): got %v, want %v", link, got, target)
+        t.errorf("os.Readlink(%#q): got %v, want %v", link, got, target)
     }
     (got, err) = filepath::eval_symlinks(link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got != target {
-        t.common.errorf("filepath.EvalSymlinks(%#q): got %v, want %v", link, got, target)
+        t.errorf("filepath.EvalSymlinks(%#q): got %v, want %v", link, got, target)
     }
 }
 
+//go:linkname test_stat_lx_sym_link os.TestStatLxSymLink
 export function test_stat_lx_sym_link(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("wsl")
         if err != nil {
-            t.common.skip("skipping: WSL not detected")
+            t.skip("skipping: WSL not detected")
         }
     }
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     const TARGET = "target"
     const LINK = "link"
     let (_, mutable err) = testenv::command(t, "wsl", "/bin/mkdir", TARGET).output()
     if err != nil {
-        t.common.skipf("skipping: WSL is not correctly installed: %v", err)
+        t.skipf("skipping: WSL is not correctly installed: %v", err)
     }
     (_, err) = testenv::command(t, "wsl", "/bin/ln", "-s", TARGET, LINK).output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::lstat(LINK)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let m = fi.mode()
         if m & fs::MODE_SYMLINK != 0 {
-            t.common.skip("skipping: WSL created reparse tag IO_REPARSE_TAG_SYMLINK instead of an IO_REPARSE_TAG_LX_SYMLINK")
+            t.skip("skipping: WSL created reparse tag IO_REPARSE_TAG_SYMLINK instead of an IO_REPARSE_TAG_LX_SYMLINK")
         }
     }
     (_, err) = os::stat(LINK)
     const ERROR_CANT_ACCESS_FILE = 1920 as syscall::Errno
     if err == nil or not errors::is(err, ERROR_CANT_ACCESS_FILE) {
-        t.common.fatalf("os.Stat(%q): got %v, want ERROR_CANT_ACCESS_FILE", LINK, err)
+        t.fatalf("os.Stat(%q): got %v, want ERROR_CANT_ACCESS_FILE", LINK, err)
     }
 }
 
+//go:linkname test_start_process_attr os.TestStartProcessAttr
 export function test_start_process_attr(mutable t: &testing::T) {
     t.parallel()
     let (mutable p, err) = os::start_process(os::getenv("COMSPEC"), ["/c", "cd"], &os::ProcAttr {})
@@ -524,106 +536,112 @@ export function test_start_process_attr(mutable t: &testing::T) {
         return
     }
     defer p.wait()
-    t.common.fatalf("StartProcess expected to fail, but succeeded.")
+    t.fatalf("StartProcess expected to fail, but succeeded.")
 }
 
+//go:linkname test_share_not_exist_error os.TestShareNotExistError
 export function test_share_not_exist_error(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("slow test that uses network; skipping")
+        t.skip("slow test that uses network; skipping")
     }
     t.parallel()
     let (_, err) = os::stat("\\\\no_such_server\\no_such_share\\no_such_file")
     if err == nil {
-        t.common.fatal("stat succeeded, but expected to fail")
+        t.fatal("stat succeeded, but expected to fail")
     }
     if not os::is_not_exist(err) {
-        t.common.fatalf("os.Stat failed with %q, but os.IsNotExist(err) is false", err)
+        t.fatalf("os.Stat failed with %q, but os.IsNotExist(err) is false", err)
     }
 }
 
+//go:linkname test_bad_net_path_error os.TestBadNetPathError
 export function test_bad_net_path_error(mutable t: &testing::T) {
     const ERROR_BAD_NETPATH = 53 as syscall::Errno
     if not os::is_not_exist(ERROR_BAD_NETPATH) {
-        t.common.fatal("os.IsNotExist(syscall.Errno(53)) is false, but want true")
+        t.fatal("os.IsNotExist(syscall.Errno(53)) is false, but want true")
     }
 }
 
+//go:linkname test_stat_dir os.TestStatDir
 export function test_stat_dir(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     let (mutable f, mutable err) = os::open(".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable fi: os::FileInfo = nil
     (fi, err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = os::chdir("..")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fi2: os::FileInfo = nil
     (fi2, err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(fi, fi2) {
-        t.common.fatal("race condition occurred")
+        t.fatal("race condition occurred")
     }
 }
 
+//go:linkname test_open_volume_name os.TestOpenVolumeName
 export function test_open_volume_name(mutable t: &testing::T) {
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     t.chdir(tmpdir)
     let want = ["file1", "file2", "file3", "gopher.txt"]
     slices::sort(want)
     for name in want {
         let err = os::write_file(filepath::join(tmpdir, name), nil, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable f, mutable err) = os::open(filepath::volume_name(tmpdir))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable have: [string] = nil
     (have, err) = f.readdirnames(-1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     slices::sort(have)
     if not slices::equal(want, have) {
-        t.common.fatalf("unexpected file list %q, want %q", have, want)
+        t.fatalf("unexpected file list %q, want %q", have, want)
     }
 }
 
+//go:linkname test_delete_read_only os.TestDeleteReadOnly
 export function test_delete_read_only(mutable t: &testing::T) {
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let p = filepath::join(tmpdir, "a")
     let (mutable f, mutable err) = os::open_file(p, os::O_CREATE, 0o400)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     f.close()
     {
         err = os::chmod(p, 0o400)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         err = os::remove(p)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_read_stdin os.TestReadStdin
 export function test_read_stdin(mutable t: &testing::T) {
     let old = poll::read_console
     defer function() {
@@ -631,12 +649,12 @@ export function test_read_stdin(mutable t: &testing::T) {
     }()
     let (p, mutable err) = syscall::get_current_process()
     if err != nil {
-        t.common.fatalf("Unable to get handle to current process: %v", err)
+        t.fatalf("Unable to get handle to current process: %v", err)
     }
     let mutable stdin_duplicate: syscall::Handle = 0
     err = syscall::duplicate_handle(p, syscall::stdin as syscall::Handle, p, &stdin_duplicate, 0, false, syscall::DUPLICATE_SAME_ACCESS)
     if err != nil {
-        t.common.fatalf("Unable to duplicate stdin: %v", err)
+        t.fatalf("Unable to duplicate stdin: %v", err)
     }
     let test_console = os::new_console_file(stdin_duplicate, "test")
     let tests = ["abc", "äöü", "\u3042", "“hi”™", "hello\x1aworld", "\U0001F648\U0001F649\U0001F64A"]
@@ -647,7 +665,7 @@ export function test_read_stdin(mutable t: &testing::T) {
                     let mutable s16 = utf16::encode(s as [character])
                     poll::read_console = function(h: syscall::Handle, buf: &uint16, toread: uint32, mutable read: &uint32, input_control: &byte) -> Error {
                         if input_control != nil {
-                            t.common.fatalf("inputControl not nil")
+                            t.fatalf("inputControl not nil")
                         }
                         let mutable n = toread as integer
                         if n > console_size {
@@ -656,7 +674,7 @@ export function test_read_stdin(mutable t: &testing::T) {
                         n = (buf as unsafe::Pointer as &[uint16; 10000])[..<n].clip().copy_from(s16)
                         s16 = s16[n..]
                         *read = n as uint32
-                        t.common.logf("read %d -> %d", toread, *read)
+                        t.logf("read %d -> %d", toread, *read)
                         return nil
                     }
                     let mutable all: [string] = nil
@@ -672,10 +690,10 @@ export function test_read_stdin(mutable t: &testing::T) {
                             }
                             buf = buf[..<0]
                         } else if err != nil {
-                            t.common.fatalf("reading %q: error: %v", s, err)
+                            t.fatalf("reading %q: error: %v", s, err)
                         }
                         if buf.length() >= 2000 {
-                            t.common.fatalf("reading %q: stuck in loop: %q", s, buf)
+                            t.fatalf("reading %q: stuck in loop: %q", s, buf)
                         }
                     }
                     let mutable want = strings::split(s, "\x1a")
@@ -683,7 +701,7 @@ export function test_read_stdin(mutable t: &testing::T) {
                         want = want.appending("")
                     }
                     if not slices::equal(all, want) {
-                        t.common.errorf("reading %q:\nhave %x\nwant %x", s, all, want)
+                        t.errorf("reading %q:\nhave %x\nwant %x", s, all, want)
                     }
                 })
             }
@@ -691,23 +709,25 @@ export function test_read_stdin(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_stat_pagefile os.TestStatPagefile
 export function test_stat_pagefile(mutable t: &testing::T) {
     t.parallel()
     const PATH = "c:\\pagefile.sys"
     let (fi, err) = os::stat(PATH)
     if err == nil {
         if fi.name() == "" {
-            t.common.fatalf("Stat(%q).Name() is empty", PATH)
+            t.fatalf("Stat(%q).Name() is empty", PATH)
         }
-        t.common.logf("Stat(%q).Size() = %v", PATH, fi.size())
+        t.logf("Stat(%q).Size() = %v", PATH, fi.size())
         return
     }
     if os::is_not_exist(err) {
-        t.common.skip("skipping because c:\\pagefile.sys is not found")
+        t.skip("skipping because c:\\pagefile.sys is not found")
     }
-    t.common.fatal(err)
+    t.fatal(err)
 }
 
+//go:linkname syscall_command_line_to_argv os.syscallCommandLineToArgv
 // syscall_command_line_to_argv calls syscall.CommandLineToArgv
 // and converts returned result into []string.
 function syscall_command_line_to_argv(cmd: string) -> ([string], Error) {
@@ -724,37 +744,39 @@ function syscall_command_line_to_argv(cmd: string) -> ([string], Error) {
     return (args, nil)
 }
 
+//go:linkname compare_command_line_to_argv_with_syscall os.compareCommandLineToArgvWithSyscall
 // compare_command_line_to_argv_with_syscall ensures that
 // os.CommandLineToArgv(cmd) and syscall.CommandLineToArgv(cmd)
 // return the same result.
 function compare_command_line_to_argv_with_syscall(mutable t: &testing::T, cmd: string) {
     let (syscall_args, err) = syscall_command_line_to_argv(cmd)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let args = os::command_line_to_argv(cmd)
     {
         let want = fmt::sprintf("%q", syscall_args)
         let have = fmt::sprintf("%q", args)
         if want != have {
-            t.common.errorf("testing os.commandLineToArgv(%q) failed: have %q want %q", cmd, args, syscall_args)
+            t.errorf("testing os.commandLineToArgv(%q) failed: have %q want %q", cmd, args, syscall_args)
             return
         }
     }
 }
 
+//go:linkname test_cmd_args os.TestCmdArgs
 export function test_cmd_args(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("in short mode; skipping test that builds a binary")
+        t.skipf("in short mode; skipping test that builds a binary")
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     const PROG = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc main() {\n\tfmt.Printf(\"%q\", os.Args)\n}\n"
     let src = filepath::join(tmpdir, "main.go")
     {
         let err = os::write_file(src, PROG as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "main.exe")
@@ -762,7 +784,7 @@ export function test_cmd_args(mutable t: &testing::T) {
     cmd.dir = tmpdir
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("building main.exe failed: %v\n%s", err, out)
+        t.fatalf("building main.exe failed: %v\n%s", err, out)
     }
     let cmds = [
         "", " a b c", " \"", " \"\"", " \"\"\"", " \"\" a", " \"123\"", " \\\"123\\\"",
@@ -784,19 +806,20 @@ export function test_cmd_args(mutable t: &testing::T) {
         let args = os::command_line_to_argv(exe + cmd)
         let (out, err) = testenv::command(t, args[0], args[1..]...).combined_output()
         if err != nil {
-            t.common.fatalf("running %q failed: %v\n%v", args, err, out as string)
+            t.fatalf("running %q failed: %v\n%v", args, err, out as string)
         }
         {
             let want = fmt::sprintf("%q", args)
             let have = out as string
             if want != have {
-                t.common.errorf("wrong output of executing %q: have %q want %q", args, have, want)
+                t.errorf("wrong output of executing %q: have %q want %q", args, have, want)
                 continue
             }
         }
     }
 }
 
+//go:linkname find_one_drive_dir os.findOneDriveDir
 function find_one_drive_dir() -> (string, Error) {
     // as per https://stackoverflow.com/questions/42519624/how-to-determine-location-of-onedrive-on-windows-7-and-8-in-c
     const ONEDRIVEKEY = "SOFTWARE\\Microsoft\\OneDrive"
@@ -821,105 +844,111 @@ function find_one_drive_dir() -> (string, Error) {
     return (path, nil)
 }
 
+//go:linkname test_one_drive os.TestOneDrive
 // test_one_drive verifies that OneDrive folder is a directory and not a symlink.
 export function test_one_drive(mutable t: &testing::T) {
     t.parallel()
     let (dir, err) = find_one_drive_dir()
     if err != nil {
-        t.common.skipf("Skipping, because we did not find OneDrive directory: %v", err)
+        t.skipf("Skipping, because we did not find OneDrive directory: %v", err)
     }
     test_dir_stats(t, dir)
 }
 
+//go:linkname test_windows_dev_null_file os.TestWindowsDevNullFile
 export function test_windows_dev_null_file(mutable t: &testing::T) {
     t.parallel()
     let (mutable f1, mutable err) = os::open("NUL")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f1.close()
     let mutable fi1: os::FileInfo = nil
     (fi1, err) = f1.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable f2: &os::File = nil
     (f2, err) = os::open("nul")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f2.close()
     let mutable fi2: os::FileInfo = nil
     (fi2, err) = f2.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(fi1, fi2) {
-        t.common.errorf("\"NUL\" and \"nul\" are not the same file")
+        t.errorf("\"NUL\" and \"nul\" are not the same file")
     }
 }
 
+//go:linkname test_file_stat_nul os.TestFileStatNUL
 export function test_file_stat_nul(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = os::open("NUL")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable fi: os::FileInfo = nil
     (fi, err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fi.mode()
         let want = os::MODE_DEVICE | os::MODE_CHAR_DEVICE | 0o666
         if got != want {
-            t.common.errorf("Open(%q).Stat().Mode() = %v, want %v", "NUL", got, want)
+            t.errorf("Open(%q).Stat().Mode() = %v, want %v", "NUL", got, want)
         }
     }
 }
 
+//go:linkname test_stat_nul os.TestStatNUL
 export function test_stat_nul(mutable t: &testing::T) {
     t.parallel()
     let (fi, err) = os::stat("NUL")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fi.mode()
         let want = os::MODE_DEVICE | os::MODE_CHAR_DEVICE | 0o666
         if got != want {
-            t.common.errorf("Stat(%q).Mode() = %v, want %v", "NUL", got, want)
+            t.errorf("Stat(%q).Mode() = %v, want %v", "NUL", got, want)
         }
     }
 }
 
+//go:linkname test_symlink_creation os.TestSymlinkCreation
 // test_symlink_creation verifies that creating a symbolic link
 // works on Windows when developer mode is active.
 // This is supported starting Windows 10 (1703, v10.0.14972).
 export function test_symlink_creation(mutable t: &testing::T) {
     if not testenv::has_symlink() {
-        t.common.skip("skipping test; no symlink support")
+        t.skip("skipping test; no symlink support")
     }
     t.parallel()
-    let temp = t.common.temp_dir()
+    let temp = t.temp_dir()
     let dummy_file = filepath::join(temp, "file")
     {
         let err = os::write_file(dummy_file, "" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let link_file = filepath::join(temp, "link")
     {
         let err = os::symlink(dummy_file, link_file)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_root_relative_dir_symlink os.TestRootRelativeDirSymlink
 // test_root_relative_dir_symlink verifies that symlinks to paths relative to the
 // drive root (beginning with "\" but no volume name) are created with the
 // correct symlink type.
@@ -927,117 +956,120 @@ export function test_symlink_creation(mutable t: &testing::T) {
 export function test_root_relative_dir_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
-    let temp = t.common.temp_dir()
+    let temp = t.temp_dir()
     let dir = filepath::join(temp, "dir")
     {
         let err = os::mkdir(dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let volume_rel_dir = strings::trim_prefix(dir, filepath::volume_name(dir))
     let link = filepath::join(temp, "link")
     let mutable err = os::symlink(volume_rel_dir, link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("Symlink(%#q, %#q)", volume_rel_dir, link)
+    t.logf("Symlink(%#q, %#q)", volume_rel_dir, link)
     let mutable f: &os::File = nil
     (f, err) = os::open(link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     {
         let (fi, err) = f.stat()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if not fi.is_dir() {
-            t.common.errorf("Open(%#q).Stat().IsDir() = false; want true", f.name())
+            t.errorf("Open(%#q).Stat().IsDir() = false; want true", f.name())
         }
     }
 }
 
+//go:linkname test_working_directory_relative_symlink os.TestWorkingDirectoryRelativeSymlink
 // test_working_directory_relative_symlink verifies that symlinks to paths relative
 // to the current working directory for the drive, such as "C:File.txt", are
 // correctly converted to absolute links of the correct symlink type (per
 // https://docs.microsoft.com/en-us/windows/win32/fileio/creating-symbolic-links).
 export function test_working_directory_relative_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let temp = t.common.temp_dir()
+    let temp = t.temp_dir()
     {
         let v = filepath::volume_name(temp)
         if v.length() < 2 or v[1] != ':' {
-            t.common.skipf("Can't test relative symlinks: t.TempDir() (%#q) does not begin with a drive letter.", temp)
+            t.skipf("Can't test relative symlinks: t.TempDir() (%#q) does not begin with a drive letter.", temp)
         }
     }
     let abs_dir = filepath::join(temp, "dir\\sub")
     {
         let err = os::mkdir_all(abs_dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (oldwd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t.chdir(temp)
-    t.common.logf("Chdir(%#q)", temp)
+    t.logf("Chdir(%#q)", temp)
     let wd_rel_dir = filepath::volume_name(temp) + "dir\\sub"
     let abs_link = filepath::join(temp, "link")
     err = os::symlink(wd_rel_dir, abs_link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("Symlink(%#q, %#q)", wd_rel_dir, abs_link)
+    t.logf("Symlink(%#q, %#q)", wd_rel_dir, abs_link)
     {
         let err = os::chdir(oldwd)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("Chdir(%#q)", oldwd)
+    t.logf("Chdir(%#q)", oldwd)
     let mutable resolved: string = ""
     (resolved, err) = os::readlink(abs_link)
     if err != nil {
-        t.common.errorf("Readlink(%#q): %v", abs_link, err)
+        t.errorf("Readlink(%#q): %v", abs_link, err)
     } else if resolved != abs_dir {
-        t.common.errorf("Readlink(%#q) = %#q; want %#q", abs_link, resolved, abs_dir)
+        t.errorf("Readlink(%#q) = %#q; want %#q", abs_link, resolved, abs_dir)
     }
     let mutable link_file: &os::File = nil
     (link_file, err) = os::open(abs_link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer link_file.close()
     let mutable link_info: os::FileInfo = nil
     (link_info, err) = link_file.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not link_info.is_dir() {
-        t.common.errorf("Open(%#q).Stat().IsDir() = false; want true", abs_link)
+        t.errorf("Open(%#q).Stat().IsDir() = false; want true", abs_link)
     }
     let mutable abs_info: os::FileInfo = nil
     (abs_info, err) = os::stat(abs_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(abs_info, link_info) {
-        t.common.errorf("SameFile(Stat(%#q), Open(%#q).Stat()) = false; want true", abs_dir, abs_link)
+        t.errorf("SameFile(Stat(%#q), Open(%#q).Stat()) = false; want true", abs_dir, abs_link)
     }
 }
 
+//go:linkname test_stat_of_invalid_name os.TestStatOfInvalidName
 // test_stat_of_invalid_name is regression test for issue #24999.
 export function test_stat_of_invalid_name(mutable t: &testing::T) {
     t.parallel()
     let (_, err) = os::stat("*.go")
     if err == nil {
-        t.common.fatal("os.Stat(\"*.go\") unexpectedly succeeded")
+        t.fatal("os.Stat(\"*.go\") unexpectedly succeeded")
     }
 }
 
+//go:linkname find_unused_drive_letter os.findUnusedDriveLetter
 // find_unused_drive_letter searches mounted drive list on the system
 // (starting from Z: and ending at D:) for unused drive letter.
 // It returns path to the found drive root directory (like Z:\) or error.
@@ -1056,6 +1088,7 @@ function find_unused_drive_letter() -> (string, Error) {
     return ("", errors::new("Could not find unused drive letter."))
 }
 
+//go:linkname test_root_dir_as_temp os.TestRootDirAsTemp
 export function test_root_dir_as_temp(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         fmt::print(os::temp_dir())
@@ -1066,7 +1099,7 @@ export function test_root_dir_as_temp(mutable t: &testing::T) {
     let exe = testenv::executable(t)
     let (newtmp, mutable err) = find_unused_drive_letter()
     if err != nil {
-        t.common.skip(err)
+        t.skip(err)
     }
     let mutable cmd = testenv::command(t, exe, "-test.run=^TestRootDirAsTemp$")
     cmd.env = cmd.environ()
@@ -1076,30 +1109,32 @@ export function test_root_dir_as_temp(mutable t: &testing::T) {
     let mutable output: [byte] = nil
     (output, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("Failed to spawn child process: %v %q", err, output as string)
+        t.fatalf("Failed to spawn child process: %v %q", err, output as string)
     }
     {
         let want = newtmp
         let have = output as string
         if have != want {
-            t.common.fatalf("unexpected child process output %q, want %q", have, want)
+            t.fatalf("unexpected child process output %q, want %q", have, want)
         }
     }
 }
 
+//go:linkname replace_drive_with_volume_id os.replaceDriveWithVolumeID
 // replace_drive_with_volume_id returns path with its volume name replaced with
 // the mounted volume ID. E.g. C:\foo -> \\?\Volume{GUID}\foo.
 function replace_drive_with_volume_id(mutable t: &testing::T, path: string) -> string {
-    t.common.helper()
+    t.helper()
     let mutable cmd = testenv::command(t, "cmd", "/c", "mountvol", filepath::volume_name(path), "/L")
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%v: %v\n%s", cmd, err, out)
+        t.fatalf("%v: %v\n%s", cmd, err, out)
     }
     let vol = strings::trim(out as string, " \n\r")
     return filepath::join(vol, path[filepath::volume_name(path).length()..])
 }
 
+//go:linkname test_readlink os.TestReadlink
 export function test_readlink(mutable t: &testing::T) {
     let tests: [struct { junction: boolean, dir: boolean, drive: boolean, relative: boolean }] = [struct { junction: boolean, dir: boolean, drive: boolean, relative: boolean } {
         junction: true,
@@ -1177,9 +1212,9 @@ export function test_readlink(mutable t: &testing::T) {
             if not tt.relative {
                 t.parallel()
             }
-            let (tmpdir, mutable err) = filepath::eval_symlinks(t.common.temp_dir())
+            let (tmpdir, mutable err) = filepath::eval_symlinks(t.temp_dir())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable link = filepath::join(tmpdir, "link")
             let mutable target = filepath::join(tmpdir, "target")
@@ -1187,14 +1222,14 @@ export function test_readlink(mutable t: &testing::T) {
                 {
                     let err = os::mkdir_all(target, 0o777)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             } else {
                 {
                     let err = os::write_file(target, nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -1227,124 +1262,127 @@ export function test_readlink(mutable t: &testing::T) {
                 {
                     let (out, err) = cmd.combined_output()
                     if err != nil {
-                        t.common.fatalf("%v: %v\n%s", cmd, err, out)
+                        t.fatalf("%v: %v\n%s", cmd, err, out)
                     }
                 }
             } else {
                 {
                     let err = os::symlink(target, link)
                     if err != nil {
-                        t.common.fatalf("Symlink(%#q, %#q): %v", target, link, err)
+                        t.fatalf("Symlink(%#q, %#q): %v", target, link, err)
                     }
                 }
             }
             let mutable got: string = ""
             (got, err) = os::readlink(link)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if got != want {
-                t.common.fatalf("Readlink(%#q) = %#q; want %#q", target, got, want)
+                t.fatalf("Readlink(%#q) = %#q; want %#q", target, got, want)
             }
         })
     }
 }
 
+//go:linkname test_open_dir_toctou os.TestOpenDirTOCTOU
 export function test_open_dir_toctou(mutable t: &testing::T) {
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let dir = filepath::join(tmpdir, "dir")
     {
         let err = os::mkdir(dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable f, mutable err) = os::open(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let newpath = filepath::join(tmpdir, "dir1")
     err = os::rename(dir, newpath)
     if err == nil or not errors::is(err, windows::ERROR_SHARING_VIOLATION) {
         f.close()
-        t.common.fatalf("Rename(%q, %q) = %v; want windows.ERROR_SHARING_VIOLATION", dir, newpath, err)
+        t.fatalf("Rename(%q, %q) = %v; want windows.ERROR_SHARING_VIOLATION", dir, newpath, err)
     }
     f.close()
     err = os::rename(dir, newpath)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
+//go:linkname test_app_exec_link_stat os.TestAppExecLinkStat
 export function test_app_exec_link_stat(mutable t: &testing::T) {
     let appdata = os::getenv("LOCALAPPDATA")
     if appdata == "" {
-        t.common.skipf("skipping: LOCALAPPDATA not set")
+        t.skipf("skipping: LOCALAPPDATA not set")
     }
     let python_exe_name = "python3.exe"
     let python_path = filepath::join(appdata, "Microsoft\\WindowsApps", python_exe_name)
     let (lfi, mutable err) = os::lstat(python_path)
     if err != nil {
-        t.common.skip("skipping test, because Python 3 is not installed via the Windows App Store on this system; see https://golang.org/issue/42919")
+        t.skip("skipping test, because Python 3 is not installed via the Windows App Store on this system; see https://golang.org/issue/42919")
     }
     let mutable link_name: string = ""
     (link_name, err) = os::readlink(python_path)
     if err == nil {
-        t.common.errorf("os.Readlink(%q) = %q, but expected an error\n(should be an APPEXECLINK reparse point, not a symlink)", python_path, link_name)
+        t.errorf("os.Readlink(%q) = %q, but expected an error\n(should be an APPEXECLINK reparse point, not a symlink)", python_path, link_name)
     }
     let mutable sfi: os::FileInfo = nil
     (sfi, err) = os::stat(python_path)
     if err != nil {
-        t.common.fatalf("Stat %s: %v", python_path, err)
+        t.fatalf("Stat %s: %v", python_path, err)
     }
     if lfi.name() != sfi.name() {
-        t.common.logf("os.Lstat(%q) = %+v", python_path, lfi)
-        t.common.logf("os.Stat(%q)  = %+v", python_path, sfi)
-        t.common.errorf("files should be same")
+        t.logf("os.Lstat(%q) = %+v", python_path, lfi)
+        t.logf("os.Stat(%q)  = %+v", python_path, sfi)
+        t.errorf("files should be same")
     }
     if lfi.name() != python_exe_name {
-        t.common.errorf("Stat %s: got %q, but wanted %q", python_path, lfi.name(), python_exe_name)
+        t.errorf("Stat %s: got %q, but wanted %q", python_path, lfi.name(), python_exe_name)
     }
     {
         let tp = lfi.mode().type()
         if tp != fs::MODE_IRREGULAR {
-            t.common.errorf("%q should not be a an irregular file (mode=0x%x)", python_path, tp as uint32)
+            t.errorf("%q should not be a an irregular file (mode=0x%x)", python_path, tp as uint32)
         }
     }
     if sfi.name() != python_exe_name {
-        t.common.errorf("Stat %s: got %q, but wanted %q", python_path, sfi.name(), python_exe_name)
+        t.errorf("Stat %s: got %q, but wanted %q", python_path, sfi.name(), python_exe_name)
     }
     {
         let m = sfi.mode()
         if m & fs::MODE_SYMLINK != 0 {
-            t.common.errorf("%q should be a file, not a link (mode=0x%x)", python_path, m as uint32)
+            t.errorf("%q should be a file, not a link (mode=0x%x)", python_path, m as uint32)
         }
     }
     {
         let m = sfi.mode()
         if m & fs::MODE_DIR != 0 {
-            t.common.errorf("%q should be a file, not a directory (mode=0x%x)", python_path, m as uint32)
+            t.errorf("%q should be a file, not a directory (mode=0x%x)", python_path, m as uint32)
         }
     }
     {
         let m = sfi.mode()
         if m & fs::MODE_IRREGULAR == 0 {
-            t.common.errorf("%q should not be a regular file (mode=0x%x)", python_path, m as uint32)
+            t.errorf("%q should not be a regular file (mode=0x%x)", python_path, m as uint32)
         }
     }
     let mutable p: string = ""
     (p, err) = exec::look_path(python_path)
     if err != nil {
-        t.common.errorf("exec.LookPath(%q): %v", python_path, err)
+        t.errorf("exec.LookPath(%q): %v", python_path, err)
     }
     if p != python_path {
-        t.common.errorf("exec.LookPath(%q) = %q; want %q", python_path, p, python_path)
+        t.errorf("exec.LookPath(%q) = %q; want %q", python_path, p, python_path)
     }
 }
 
+//go:linkname test_illformed_utf16_file_name os.TestIllformedUTF16FileName
 export function test_illformed_utf16_file_name(mutable t: &testing::T) {
-    let mutable dir = t.common.temp_dir()
+    let mutable dir = t.temp_dir()
     const SEP = os::PATH_SEPARATOR as string
     if not strings::has_suffix(dir, SEP) {
         dir += SEP
@@ -1354,7 +1392,7 @@ export function test_illformed_utf16_file_name(mutable t: &testing::T) {
     let mutable pathw = dirw.extend(namew)
     let (fd, mutable err) = syscall::create_file(&pathw[0], syscall::GENERIC_ALL, 0, nil, syscall::CREATE_NEW, 0, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     syscall::close_handle(fd)
     let name = syscall::utf16_to_string(namew)
@@ -1362,40 +1400,41 @@ export function test_illformed_utf16_file_name(mutable t: &testing::T) {
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::lstat(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fi.name()
         if got != name {
-            t.common.errorf("got %q, want %q", got, name)
+            t.errorf("got %q, want %q", got, name)
         }
     }
     let mutable f: &os::File = nil
     (f, err) = os::open(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable files: [string] = nil
     (files, err) = f.readdirnames(0)
     f.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not slices::contains(files, name) {
-        t.common.error("file not listed")
+        t.error("file not listed")
     }
     err = os::remove_all(dir)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
+//go:linkname test_utf16_alloc os.TestUTF16Alloc
 export function test_utf16_alloc(mutable t: &testing::T) {
     let allows_per_run = function(want: integer, f: () -> unit) {
-        t.common.helper()
+        t.helper()
         let got = testing::allocs_per_run(5, f) as integer
         if got != want {
-            t.common.errorf("got %d allocs, want %d", got, want)
+            t.errorf("got %d allocs, want %d", got, want)
         }
     }
     allows_per_run(1, function() {
@@ -1406,125 +1445,130 @@ export function test_utf16_alloc(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_new_file_invalid os.TestNewFileInvalid
 export function test_new_file_invalid(mutable t: &testing::T) {
     t.parallel()
     {
         let f = os::new_file(syscall::INVALID_HANDLE as uintptr, "invalid")
         if f != nil {
-            t.common.errorf("NewFile(InvalidHandle) got %v want nil", f)
+            t.errorf("NewFile(InvalidHandle) got %v want nil", f)
         }
     }
 }
 
+//go:linkname test_read_dir_pipe os.TestReadDirPipe
 export function test_read_dir_pipe(mutable t: &testing::T) {
     let dir = "\\\\.\\pipe\\"
     let (fi, mutable err) = os::stat(dir)
     if err != nil or not fi.is_dir() {
-        t.common.skipf("%s is not a directory", dir)
+        t.skipf("%s is not a directory", dir)
     }
     (_, err) = os::read_dir(dir)
     if err != nil {
-        t.common.errorf("ReadDir(%q) = %v", dir, err)
+        t.errorf("ReadDir(%q) = %v", dir, err)
     }
 }
 
+//go:linkname test_read_dir_no_file_id os.TestReadDirNoFileID
 export function test_read_dir_no_file_id(mutable t: &testing::T) {
     *os::allow_read_dir_file_id = false
     defer function() {
         *os::allow_read_dir_file_id = true
     }()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let path_a = filepath::join(dir, "a")
     let path_b = filepath::join(dir, "b")
     {
         let err = os::write_file(path_a, nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(path_b, nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (files, mutable err) = os::read_dir(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if files.length() != 2 {
-        t.common.fatalf("ReadDir(%q) = %v; want 2 files", dir, files)
+        t.fatalf("ReadDir(%q) = %v; want 2 files", dir, files)
     }
     let mutable f1: fs::FileInfo = nil
     (f1, err) = files[0].info()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable f2: fs::FileInfo = nil
     (f2, err) = files[1].info()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(f1, f1) {
-        t.common.errorf("SameFile(%v, %v) = false; want true", f1, f1)
+        t.errorf("SameFile(%v, %v) = false; want true", f1, f1)
     }
     if not os::same_file(f2, f2) {
-        t.common.errorf("SameFile(%v, %v) = false; want true", f2, f2)
+        t.errorf("SameFile(%v, %v) = false; want true", f2, f2)
     }
     if os::same_file(f1, f2) {
-        t.common.errorf("SameFile(%v, %v) = true; want false", f1, f2)
+        t.errorf("SameFile(%v, %v) = true; want false", f1, f2)
     }
     let mutable f1s: os::FileInfo = nil
     (f1s, err) = os::stat(path_a)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable f2s: os::FileInfo = nil
     (f2s, err) = os::stat(path_b)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not os::same_file(f1, f1s) {
-        t.common.errorf("SameFile(%v, %v) = false; want true", f1, f1s)
+        t.errorf("SameFile(%v, %v) = false; want true", f1, f1s)
     }
     if not os::same_file(f2, f2s) {
-        t.common.errorf("SameFile(%v, %v) = false; want true", f2, f2s)
+        t.errorf("SameFile(%v, %v) = false; want true", f2, f2s)
     }
 }
 
+//go:linkname test_read_write_file_overlapped os.TestReadWriteFileOverlapped
 export function test_read_write_file_overlapped(mutable t: &testing::T) {
     t.parallel()
-    let name = filepath::join(t.common.temp_dir(), "test.txt")
+    let name = filepath::join(t.temp_dir(), "test.txt")
     let (mutable f, mutable err) = os::open_file(name, os::O_RDWR | os::O_CREATE | windows::O_FILE_FLAG_OVERLAPPED, 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let data = "test" as [byte]
     let mutable n: integer = 0
     (n, err) = f.write(data)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != data.length() {
-        t.common.fatalf("Write = %d; want %d", n, data.length())
+        t.fatalf("Write = %d; want %d", n, data.length())
     }
     {
         let (_, err) = f.seek(0, io::SEEK_START)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable got: [byte] = nil
     (got, err) = io::read_all(f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(got, data) {
-        t.common.fatalf("Read = %q; want %q", got, data)
+        t.fatalf("Read = %q; want %q", got, data)
     }
 }
 
+//go:linkname test_stdin_overlapped_pipe os.TestStdinOverlappedPipe
 export function test_stdin_overlapped_pipe(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let mutable buf: string = ""
@@ -1542,30 +1586,31 @@ export function test_stdin_overlapped_pipe(mutable t: &testing::T) {
     defer r.close()
     let (mutable w, mutable err) = os::open_file(name, os::O_WRONLY, 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer w.close()
     let want = "test\n" as [byte]
     {
         let (_, err) = w.write(want)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    let mutable cmd = testenv::command(t, testenv::executable(t), fmt::sprintf("-test.run=^%s$", t.common.name()), "-test.v")
+    let mutable cmd = testenv::command(t, testenv::executable(t), fmt::sprintf("-test.run=^%s$", t.name()), "-test.v")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     cmd.stdin = r
     let mutable got: [byte] = nil
     (got, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("running %q failed: %v\n%s", cmd, err, got)
+        t.fatalf("running %q failed: %v\n%s", cmd, err, got)
     }
     if not bytes::contains(got, want) {
-        t.common.fatalf("output %q does not contain %q", got, want)
+        t.fatalf("output %q does not contain %q", got, want)
     }
 }
 
+//go:linkname new_file_overlapped os.newFileOverlapped
 function new_file_overlapped(t: testing::TB, name: string, overlapped: boolean) -> &os::File {
     let mutable flags = os::O_RDWR | os::O_CREATE
     if overlapped {
@@ -1586,24 +1631,30 @@ function new_file_overlapped(t: testing::TB, name: string, overlapped: boolean) 
     return f
 }
 
+//go:linkname current_process os.currentProcess
 let current_process = sync::once_value(function() -> string {
     return strconv::format_uint(os::getpid() as uint64, 10)
 })
 
-let mutable pipe_counter = atomic::Uint64 {}
+//go:linkname pipe_counter os.pipeCounter
+let mutable pipe_counter: atomic::Uint64
 
+//go:linkname new_byte_pipe os.newBytePipe
 function new_byte_pipe(t: testing::TB, name: string, overlapped: boolean) -> &os::File {
     return new_pipe(t, name, 4096, false, overlapped)
 }
 
+//go:linkname new_message_pipe os.newMessagePipe
 function new_message_pipe(t: testing::TB, name: string, overlapped: boolean) -> &os::File {
     return new_pipe(t, name, 4096, true, overlapped)
 }
 
+//go:linkname pipe_name os.pipeName
 function pipe_name() -> string {
     return "\\\\.\\pipe\\go-os-test-" + current_process() + "-" + strconv::format_uint(pipe_counter.add(1), 10)
 }
 
+//go:linkname new_pipe os.newPipe
 function new_pipe(t: testing::TB, name: string, buf_size: uint32, message: boolean, overlapped: boolean) -> &os::File {
     let (wname, mutable err) = syscall::utf16_ptr_from_string(name)
     if err != nil {
@@ -1634,6 +1685,7 @@ function new_pipe(t: testing::TB, name: string, buf_size: uint32, message: boole
     return f
 }
 
+//go:linkname test_read_write os.testReadWrite
 function test_read_write(mutable t: &testing::T, fdr: &os::File, mutable fdw: &os::File) {
     let write = Channel<string>::new(1)
     let read = Channel<struct {}>::new(1)
@@ -1642,10 +1694,10 @@ function test_read_write(mutable t: &testing::T, fdr: &os::File, mutable fdw: &o
             let (n, err) = fdw.write(s as [byte])
             read.send(struct {})
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
             if n != s.length() {
-                t.common.errorf("expected to write %d bytes, got %d", s.length(), n)
+                t.errorf("expected to write %d bytes, got %d", s.length(), n)
             }
         }
     }() }
@@ -1656,16 +1708,17 @@ function test_read_write(mutable t: &testing::T, fdr: &os::File, mutable fdw: &o
         let buf = ([byte])::with_length(s.length())
         let (_, err) = io::read_full(fdr, buf)
         if err != nil {
-            t.common.fatalf("read failed: %v", err)
+            t.fatalf("read failed: %v", err)
         }
         if not bytes::equal(buf, s as [byte]) {
-            t.common.fatalf("expected %q, got %q", s, buf)
+            t.fatalf("expected %q, got %q", s, buf)
         }
     }
     read.close()
     write.close()
 }
 
+//go:linkname test_pread_pwrite os.testPreadPwrite
 function test_pread_pwrite(mutable t: &testing::T, mutable fdr: &os::File, mutable fdw: &os::File) {
     struct Op {
         s: string,
@@ -1678,10 +1731,10 @@ function test_pread_pwrite(mutable t: &testing::T, mutable fdr: &os::File, mutab
             let (n, err) = fdw.write_at(o.s as [byte], o.off)
             read.send(struct {})
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
             if n != o.s.length() {
-                t.common.errorf("expected to write %d bytes, got %d", o.s.length(), n)
+                t.errorf("expected to write %d bytes, got %d", o.s.length(), n)
             }
         }
     }() }
@@ -1693,49 +1746,51 @@ function test_pread_pwrite(mutable t: &testing::T, mutable fdr: &os::File, mutab
         let buf = ([byte])::with_length(s.length())
         let (n, err) = fdr.read_at(buf, off)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if n != s.length() {
-            t.common.fatalf("expected to read %d bytes, got %d", s.length(), n)
+            t.fatalf("expected to read %d bytes, got %d", s.length(), n)
         }
         if not bytes::equal(buf, s as [byte]) {
-            t.common.fatalf("expected %q, got %q", s, buf)
+            t.fatalf("expected %q, got %q", s, buf)
         }
     }
     read.close()
     write.close()
 }
 
+//go:linkname test_file_read_eof os.testFileReadEOF
 function test_file_read_eof(mutable t: &testing::T, mutable f: &os::File) {
     let (end, mutable err) = f.seek(0, io::SEEK_END)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let buf: [byte; 1] = ([byte; 1])::zero()
     let mutable n: integer = 0
     (n, err) = f.read(buf[..])
     if err != nil and err != io::eof {
-        t.common.errorf("expected EOF, got %v", err)
+        t.errorf("expected EOF, got %v", err)
     }
     if n != 0 {
-        t.common.errorf("expected 0 bytes, got %d", n)
+        t.errorf("expected 0 bytes, got %d", n)
     }
     (n, err) = f.read_at(buf[..], end)
     if err != nil and err != io::eof {
-        t.common.errorf("expected EOF, got %v", err)
+        t.errorf("expected EOF, got %v", err)
     }
     if n != 0 {
-        t.common.errorf("expected 0 bytes, got %d", n)
+        t.errorf("expected 0 bytes, got %d", n)
     }
 }
 
+//go:linkname test_file os.TestFile
 export function test_file(mutable t: &testing::T) {
     t.parallel()
     let tests: [struct { name: string, overlapped_read: boolean, overlapped_write: boolean }] = [struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "overlapped", overlapped_read: true, overlapped_write: true }, struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "overlapped-read", overlapped_read: true, overlapped_write: false }, struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "overlapped-write", overlapped_read: false, overlapped_write: true }, struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "sync", overlapped_read: false, overlapped_write: false }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             t.parallel()
-            let name = filepath::join(t.common.temp_dir(), "foo")
+            let name = filepath::join(t.temp_dir(), "foo")
             let rh = new_file_overlapped(t, name, tt.overlapped_read)
             let wh = new_file_overlapped(t, name, tt.overlapped_write)
             test_read_write(t, rh, wh)
@@ -1745,126 +1800,130 @@ export function test_file(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_file_overlapped_seek os.TestFileOverlappedSeek
 export function test_file_overlapped_seek(mutable t: &testing::T) {
     t.parallel()
-    let name = filepath::join(t.common.temp_dir(), "foo")
+    let name = filepath::join(t.temp_dir(), "foo")
     let mutable f = new_file_overlapped(t, name, true)
     let content = "foo" as [byte]
     {
         let (_, err) = f.write(content)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable n, mutable err) = f.seek(0, io::SEEK_CURRENT)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != content.length() as int64 {
-        t.common.errorf("expected file pointer to be at offset %d, got %d", content.length(), n)
+        t.errorf("expected file pointer to be at offset %d, got %d", content.length(), n)
     }
     {
         let (_, err) = f.seek(0, io::SEEK_START)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let buf: [byte; 1] = ([byte; 1])::zero()
     {
         let (_, err) = f.read(buf[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not bytes::equal(buf[..], content[..<buf.length()]) {
-        t.common.errorf("expected %q, got %q", content[..<buf.length()], buf[..])
+        t.errorf("expected %q, got %q", content[..<buf.length()], buf[..])
     }
     (n, err) = f.seek(0, io::SEEK_CURRENT)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != buf.length() as int64 {
-        t.common.errorf("expected file pointer to be at offset %d, got %d", buf.length(), n)
+        t.errorf("expected file pointer to be at offset %d, got %d", buf.length(), n)
     }
     {
         (n, err) = f.seek(1, io::SEEK_START)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != 1 {
-            t.common.errorf("expected file pointer to be at offset %d, got %d", 1, n)
+            t.errorf("expected file pointer to be at offset %d, got %d", 1, n)
         }
     }
     {
         (n, err) = f.seek(-1, io::SEEK_END)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != (content.length() - 1) as int64 {
-            t.common.errorf("expected file pointer to be at offset %d, got %d", content.length() - 1, n)
+            t.errorf("expected file pointer to be at offset %d, got %d", content.length() - 1, n)
         }
     }
     {
         let (_, err) = f.seek(-1, io::SEEK_START)
         if not errors::is(err, windows::ERROR_NEGATIVE_SEEK) {
-            t.common.errorf("expected ERROR_NEGATIVE_SEEK, got %v", err)
+            t.errorf("expected ERROR_NEGATIVE_SEEK, got %v", err)
         }
     }
     {
         let (_, err) = f.seek(0, -1)
         if not errors::is(err, windows::ERROR_INVALID_PARAMETER) {
-            t.common.errorf("expected ERROR_INVALID_PARAMETER, got %v", err)
+            t.errorf("expected ERROR_INVALID_PARAMETER, got %v", err)
         }
     }
 }
 
+//go:linkname test_file_overlapped_read_at_seek_volume os.TestFileOverlappedReadAtSeekVolume
 export function test_file_overlapped_read_at_seek_volume(mutable t: &testing::T) {
     t.parallel()
-    let name = "\\\\.\\" + filepath::volume_name(t.common.temp_dir())
+    let name = "\\\\.\\" + filepath::volume_name(t.temp_dir())
     let (mutable f, err) = os::open_file(name, os::O_RDWR | os::O_CREATE | windows::O_FILE_FLAG_OVERLAPPED, 0o666)
     if err != nil {
         if errors::is(err, syscall::ERROR_ACCESS_DENIED) {
-            t.common.skip("skipping test: access denied")
+            t.skip("skipping test: access denied")
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let buf: [byte; 0] = ([byte; 0])::zero()
     {
         let (_, err) = f.read_at(buf[..], 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = f.seek(0, io::SEEK_CURRENT)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_pipe os.TestPipe
 export function test_pipe(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         {
             let err = r.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = w.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }()
     test_read_write(t, r, w)
 }
 
+//go:linkname test_named_pipe os.TestNamedPipe
 export function test_named_pipe(mutable t: &testing::T) {
     t.parallel()
     let tests: [struct { name: string, overlapped_read: boolean, overlapped_write: boolean }] = [struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "overlapped", overlapped_read: true, overlapped_write: true }, struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "overlapped-write", overlapped_read: false, overlapped_write: true }, struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "overlapped-read", overlapped_read: true, overlapped_write: false }, struct { name: string, overlapped_read: boolean, overlapped_write: boolean } { name: "sync", overlapped_read: false, overlapped_write: false }]
@@ -1879,6 +1938,7 @@ export function test_named_pipe(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_pipe_message_read_eof os.TestPipeMessageReadEOF
 export function test_pipe_message_read_eof(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -1886,19 +1946,20 @@ export function test_pipe_message_read_eof(mutable t: &testing::T) {
     let mutable file = new_file_overlapped(t, name, true)
     let (_, mutable err) = pipe.write(nil)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     let buf: [byte; 10] = ([byte; 10])::zero()
     let mutable n: integer = 0
     (n, err) = file.read(buf[..])
     if err != io::eof {
-        t.common.errorf("expected EOF, got %v", err)
+        t.errorf("expected EOF, got %v", err)
     }
     if n != 0 {
-        t.common.errorf("expected 0 bytes, got %d", n)
+        t.errorf("expected 0 bytes, got %d", n)
     }
 }
 
+//go:linkname test_pipe_closed_eof os.TestPipeClosedEOF
 export function test_pipe_closed_eof(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -1908,13 +1969,14 @@ export function test_pipe_closed_eof(mutable t: &testing::T) {
     let buf: [byte; 10] = ([byte; 10])::zero()
     let (n, err) = file.read(buf[..])
     if err != io::eof {
-        t.common.errorf("expected EOF, got %v", err)
+        t.errorf("expected EOF, got %v", err)
     }
     if n != 0 {
-        t.common.errorf("expected 0 bytes, got %d", n)
+        t.errorf("expected 0 bytes, got %d", n)
     }
 }
 
+//go:linkname test_pipe_read_timeout os.TestPipeReadTimeout
 export function test_pipe_read_timeout(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -1922,15 +1984,16 @@ export function test_pipe_read_timeout(mutable t: &testing::T) {
     let mutable file = new_file_overlapped(t, name, true)
     let mutable err = file.set_read_deadline(time::now().add(time::MILLISECOND))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let buf: [byte; 10] = ([byte; 10])::zero()
     (_, err) = file.read(buf[..])
     if not errors::is(err, os::err_deadline_exceeded) {
-        t.common.errorf("expected deadline exceeded, got %v", err)
+        t.errorf("expected deadline exceeded, got %v", err)
     }
 }
 
+//go:linkname test_pipe_canceled os.TestPipeCanceled
 export function test_pipe_canceled(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -1946,7 +2009,7 @@ export function test_pipe_canceled(mutable t: &testing::T) {
                 _ => {
                     let (sc, err) = file.syscall_conn()
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                         return
                     }
                     {
@@ -1954,7 +2017,7 @@ export function test_pipe_canceled(mutable t: &testing::T) {
                             syscall::cancel_io_ex(fd as syscall::Handle, nil)
                         })
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                             return
                         }
                     }
@@ -1967,27 +2030,29 @@ export function test_pipe_canceled(mutable t: &testing::T) {
     let (_, err) = file.read(tmp[..])
     ch.send(struct {})
     if errors::is(err, os::err_deadline_exceeded) {
-        t.common.skip("took too long to cancel")
+        t.skip("took too long to cancel")
     }
     if not errors::is(err, syscall::ERROR_OPERATION_ABORTED) {
-        t.common.errorf("expected ERROR_OPERATION_ABORTED, got %v", err)
+        t.errorf("expected ERROR_OPERATION_ABORTED, got %v", err)
     }
 }
 
+//go:linkname iocp_associate_file os.iocpAssociateFile
 function iocp_associate_file(mutable f: &os::File, iocp: syscall::Handle) -> Error {
     let (_, err) = windows::create_io_completion_port(f.fd() as syscall::Handle, iocp, 0, 0)
     return err
 }
 
+//go:linkname test_file_associated_with_external_iocp os.TestFileAssociatedWithExternalIOCP
 export function test_file_associated_with_external_iocp(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
     let mutable pipe = new_message_pipe(t, name, true)
     _ = new_file_overlapped(t, name, true)
-    let mutable file = new_file_overlapped(t, filepath::join(t.common.temp_dir(), "a"), true)
+    let mutable file = new_file_overlapped(t, filepath::join(t.temp_dir(), "a"), true)
     let (mutable iocp, mutable err) = windows::create_io_completion_port(syscall::INVALID_HANDLE, 0, 0, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         if iocp == syscall::INVALID_HANDLE {
@@ -1996,7 +2061,7 @@ export function test_file_associated_with_external_iocp(mutable t: &testing::T) 
         {
             let err = syscall::close_handle(iocp)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }()
@@ -2011,38 +2076,38 @@ export function test_file_associated_with_external_iocp(mutable t: &testing::T) 
     {
         let err = iocp_associate_file(pipe, iocp)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = iocp_associate_file(file, iocp)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = pipe.write("hello" as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = file.write("hello" as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = file.write_at("hello" as [byte], 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     time::sleep(100 * time::MILLISECOND)
     {
         let err = syscall::close_handle(iocp)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     err = ch.receive()
@@ -2052,17 +2117,18 @@ export function test_file_associated_with_external_iocp(mutable t: &testing::T) 
         ERROR_ABANDONED_WAIT_0 => {
         }
         nil => {
-            t.common.error("unexpected queued completion")
+            t.error("unexpected queued completion")
         }
         _ => {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname test_file_write_fd_race os.TestFileWriteFdRace
 export function test_file_write_fd_race(mutable t: &testing::T) {
     t.parallel()
-    let mutable f = new_file_overlapped(t, filepath::join(t.common.temp_dir(), "a"), true)
+    let mutable f = new_file_overlapped(t, filepath::join(t.temp_dir(), "a"), true)
     let mutable wg = sync::WaitGroup {}
     wg.add(2)
     concurrently { function() {
@@ -2073,13 +2139,13 @@ export function test_file_write_fd_race(mutable t: &testing::T) {
                 errors::is(err, windows::ERROR_INVALID_HANDLE) => {
                 }
                 _ => {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             return
         }
         if n != 2 {
-            t.common.errorf("wrote %d bytes, expected 2", n)
+            t.errorf("wrote %d bytes, expected 2", n)
             return
         }
     }() }
@@ -2090,23 +2156,24 @@ export function test_file_write_fd_race(mutable t: &testing::T) {
     wg.wait()
     let (iocp, err) = windows::create_io_completion_port(syscall::INVALID_HANDLE, 0, 0, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer syscall::close_handle(iocp)
     {
         let err = iocp_associate_file(f, iocp)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = f.write("hi" as [byte])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname test_file_fd_with_concurrent_io os.TestFileFdWithConcurrentIO
 export function test_file_fd_with_concurrent_io(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -2115,54 +2182,55 @@ export function test_file_fd_with_concurrent_io(mutable t: &testing::T) {
     const WRITE_SIZE = 2
     let mutable wg = sync::WaitGroup {}
     wg.go(function() {
-        let tmp: [byte; 1] = ([byte; 1])::zero()
+        let tmp: [byte; WRITE_SIZE / 2] = ([byte; 1])::zero()
         {
             let (_, err) = file.read(tmp[..])
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         pipe.fd()
         {
             let (_, err) = file.read(tmp[..])
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     })
-    let tmp: [byte; 2] = ([byte; 2])::zero()
+    let tmp: [byte; WRITE_SIZE] = ([byte; 2])::zero()
     let (n, mutable err) = pipe.write(tmp[..])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != WRITE_SIZE {
-        t.common.fatalf("expected to write %d bytes, got %d", WRITE_SIZE, n)
+        t.fatalf("expected to write %d bytes, got %d", WRITE_SIZE, n)
     }
     wg.wait()
     let mutable iocp: syscall::Handle = 0
     (iocp, err) = windows::create_io_completion_port(syscall::INVALID_HANDLE, 0, 0, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer syscall::close_handle(iocp)
     let mutable sc: syscall::RawConn = nil
     (sc, err) = pipe.syscall_conn()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = sc.control(function(fd: uintptr) {
             (_, err) = windows::create_io_completion_port(fd as syscall::Handle, iocp, 0, 0)
             if err == nil {
-                t.common.fatal("pipe should still be associated with the Go runtime IOCP")
+                t.fatal("pipe should still be associated with the Go runtime IOCP")
             }
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_split_path os.TestSplitPath
 export function test_split_path(mutable t: &testing::T) {
     t.parallel()
     for tt in [
@@ -2196,12 +2264,13 @@ export function test_split_path(mutable t: &testing::T) {
         {
             let (dir, base) = os::split_path(tt.path)
             if dir != tt.want_dir or base != tt.want_base {
-                t.common.errorf("splitPath(%q) = %q, %q, want %q, %q", tt.path, dir, base, tt.want_dir, tt.want_base)
+                t.errorf("splitPath(%q) = %q, %q, want %q, %q", tt.path, dir, base, tt.want_dir, tt.want_base)
             }
         }
     }
 }
 
+//go:linkname test_open_file_flags os.TestOpenFileFlags
 export function test_open_file_flags(mutable t: &testing::T) {
     t.parallel()
     let tests: [struct { flag: uint32, want_mode: uint32 }] = [
@@ -2215,58 +2284,61 @@ export function test_open_file_flags(mutable t: &testing::T) {
     for (i, tt) in tests {
         t.run(strconv::itoa(i), function(mutable t: &testing::T) {
             t.parallel()
-            let (mutable f, err) = os::open_file(filepath::join(t.common.temp_dir(), "test.txt"), syscall::O_RDWR | syscall::O_CREAT | (tt.flag as integer), 0o666)
+            let (mutable f, err) = os::open_file(filepath::join(t.temp_dir(), "test.txt"), syscall::O_RDWR | syscall::O_CREAT | (tt.flag as integer), 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             let mutable info = windows::FILE_MODE_INFORMATION {}
             {
-                let err = windows::nt_query_information_file(f.fd() as syscall::Handle, &windows::IO_STATUS_BLOCK {}, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32, windows::FILE_MODE_INFORMATION)
+                let err = windows::nt_query_information_file(f.fd() as syscall::Handle, &windows::IO_STATUS_BLOCK {}, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32, windows::FILE_MODE_INFORMATION_inner)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if info.mode != tt.want_mode {
-                t.common.errorf("file mode = 0x%x; want 0x%x", info.mode, tt.want_mode)
+                t.errorf("file mode = 0x%x; want 0x%x", info.mode, tt.want_mode)
             }
         })
     }
 }
 
+//go:linkname test_open_file_delete_on_close os.TestOpenFileDeleteOnClose
 export function test_open_file_delete_on_close(mutable t: &testing::T) {
     t.parallel()
-    let name = filepath::join(t.common.temp_dir(), "test.txt")
+    let name = filepath::join(t.temp_dir(), "test.txt")
     let (mutable f, err) = os::open_file(name, syscall::O_RDWR | syscall::O_CREAT | windows::O_FILE_FLAG_DELETE_ON_CLOSE, 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = os::stat(name)
         if not errors::is(err, os::err_not_exist) {
-            t.common.errorf("expected file to be deleted, got %v", err)
+            t.errorf("expected file to be deleted, got %v", err)
         }
     }
 }
 
+//go:linkname test_open_file_flag_invalid os.TestOpenFileFlagInvalid
 export function test_open_file_flag_invalid(mutable t: &testing::T) {
     t.parallel()
     // INVALID_FILE_FLAG is the only value in the file flag range that is not supported,
     // as it is not defined in the Windows API.
     const INVALID_FILE_FLAG = 0x00400000
-    let (mutable f, err) = os::open_file(filepath::join(t.common.temp_dir(), "test.txt"), syscall::O_RDWR | syscall::O_CREAT | INVALID_FILE_FLAG, 0o666)
+    let (mutable f, err) = os::open_file(filepath::join(t.temp_dir(), "test.txt"), syscall::O_RDWR | syscall::O_CREAT | INVALID_FILE_FLAG, 0o666)
     if not errors::is(err, os::err_invalid) {
-        t.common.fatalf("expected os.ErrInvalid, got %v", err)
+        t.fatalf("expected os.ErrInvalid, got %v", err)
     }
     f.close()
 }
 
+//go:linkname test_open_file_truncate_named_pipe os.TestOpenFileTruncateNamedPipe
 export function test_open_file_truncate_named_pipe(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -2274,76 +2346,78 @@ export function test_open_file_truncate_named_pipe(mutable t: &testing::T) {
     defer pipe.close()
     let (mutable f, err) = os::open_file(name, os::O_TRUNC | os::O_RDWR | os::O_CREATE, 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     f.close()
 }
 
+//go:linkname test_file_keeps_completion_notification_modes os.TestFileKeepsCompletionNotificationModes
 export function test_file_keeps_completion_notification_modes(mutable t: &testing::T) {
     t.parallel()
     for tt in [struct { name: string, modes: byte } { name: "none", modes: 0 }, struct { name: string, modes: byte } { name: "skipSuccess", modes: syscall::FILE_SKIP_COMPLETION_PORT_ON_SUCCESS }, struct { name: string, modes: byte } { name: "skipEvent", modes: syscall::FILE_SKIP_SET_EVENT_ON_HANDLE }, struct { name: string, modes: byte } { name: "both", modes: syscall::FILE_SKIP_COMPLETION_PORT_ON_SUCCESS | syscall::FILE_SKIP_SET_EVENT_ON_HANDLE }] {
         t.run(tt.name, function(mutable t: &testing::T) {
             t.parallel()
-            let name = filepath::join(t.common.temp_dir(), "file")
+            let name = filepath::join(t.temp_dir(), "file")
             let (namep, mutable err) = syscall::utf16_ptr_from_string(name)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable h: syscall::Handle = 0
             (h, err) = syscall::create_file(namep, syscall::GENERIC_READ | syscall::GENERIC_WRITE, 0, nil, syscall::CREATE_ALWAYS, syscall::FILE_FLAG_OVERLAPPED, 0)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let err = syscall::set_file_completion_notification_modes(h, tt.modes)
                 if err != nil {
                     syscall::close_handle(h)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable f = os::new_file(h as uintptr, name)
             if f == nil {
                 syscall::close_handle(h)
-                t.common.fatal("NewFile returned nil")
+                t.fatal("NewFile returned nil")
             }
             defer f.close()
             let mutable info = windows::FILE_IO_COMPLETION_NOTIFICATION_INFORMATION {}
             {
-                let err = windows::nt_query_information_file(h, &windows::IO_STATUS_BLOCK {}, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32, windows::FILE_IO_COMPLETION_NOTIFICATION_INFORMATION)
+                let err = windows::nt_query_information_file(h, &windows::IO_STATUS_BLOCK {}, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32, windows::FILE_IO_COMPLETION_NOTIFICATION_INFORMATION_inner)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if info.flags != tt.modes as uint32 {
-                t.common.fatalf("completion modes = %#x; want %#x", info.flags, tt.modes)
+                t.fatalf("completion modes = %#x; want %#x", info.flags, tt.modes)
             }
             {
                 let err = f.set_deadline(time::Time {})
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             const WANT = "hello"
             {
                 let (n, err) = f.write(WANT as [byte])
                 if err != nil or n != WANT.length() {
-                    t.common.fatalf("Write = %d, %v; want %d, nil", n, err, WANT.length())
+                    t.fatalf("Write = %d, %v; want %d, nil", n, err, WANT.length())
                 }
             }
             let buf = ([byte])::with_length(WANT.length())
             {
                 let (n, err) = f.read_at(buf, 0)
                 if err != nil or n != WANT.length() {
-                    t.common.fatalf("ReadAt = %d, %v; want %d, nil", n, err, WANT.length())
+                    t.fatalf("ReadAt = %d, %v; want %d, nil", n, err, WANT.length())
                 }
             }
             if buf as string != WANT {
-                t.common.fatalf("ReadAt returned %q; want %q", buf, WANT)
+                t.fatalf("ReadAt returned %q; want %q", buf, WANT)
             }
         })
     }
 }
 
+//go:linkname test_new_file_stdin_blocked os.TestNewFileStdinBlocked
 export function test_new_file_stdin_blocked(mutable t: &testing::T) {
     t.parallel()
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
@@ -2357,25 +2431,25 @@ export function test_new_file_stdin_blocked(mutable t: &testing::T) {
         {
             let (_, err) = stdin.read(([byte])::with_length(1))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     })
     time::sleep(100 * time::MILLISECOND)
-    let mutable cmd = testenv::command_context(t, t.common.context(), testenv::executable(t), fmt::sprintf("-test.run=^%s$", t.common.name()))
+    let mutable cmd = testenv::command_context(t, t.context(), testenv::executable(t), fmt::sprintf("-test.run=^%s$", t.name()))
     cmd.env = cmd.environ()
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     cmd.stdin = stdin
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = file.write(([byte])::with_length(1))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     wg.wait()

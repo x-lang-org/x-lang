@@ -455,7 +455,7 @@ function split_pkg(name: string) -> (string, string) {
     return ("", name)
 }
 
-export let mutable cur_func: &Func = nil
+export let mutable cur_func: &Func
 
 // with_func invokes do with CurFunc and base.Pos set to curfn and
 // curfn.Pos(), respectively, and then restores their previous values
@@ -490,7 +490,7 @@ export function closure_debug_runtime_check(mutable clo: &ClosureExpr) {
 }
 
 // glob_closgen is like Func.Closgen, but for the global scope.
-let mutable glob_closgen: int32 = 0
+let mutable glob_closgen: int32
 
 // closure_name generates a new unique name for a closure within outerfn at pos.
 // gen is an optional counter for the closure name. If it is 0, the counter
@@ -613,7 +613,7 @@ export function is_func_pc_intrinsic(mutable n: &CallExpr) -> boolean {
         return false
     }
     let fn = (assert_as<&Name>(n.fun)).sym()
-    return (fn.name == "FuncPCABI0" or fn.name == "FuncPCABIInternal") and fn.pkg.path == "internal/abi"
+    return (fn.name == "FuncPCABI0" or fn.name == "func_pcabi0" or fn.name == "FuncPCABIInternal" or fn.name == "func_pcabi_internal") and fn.pkg.path == "internal/abi"
 }
 
 // is_iface_of_func inspects whether n is an interface conversion from a direct

@@ -45,7 +45,7 @@ export function (mutable h: &FossilHandler).handler(dir: string, env: [string], 
         {
             let (_, err) = os::stat(db)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }

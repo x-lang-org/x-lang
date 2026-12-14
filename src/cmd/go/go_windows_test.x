@@ -18,18 +18,18 @@ export function test_absolute_path(mutable t: &testing::T) {
     tg.parallel()
     let (tmp, mutable err) = os::mkdir_temp("", "TestAbsolutePath")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer robustio::remove_all(tmp)
     let file = filepath::join(tmp, "a.go")
     err = os::write_file(file, [], 0o644)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let dir = filepath::join(tmp, "dir")
     err = os::mkdir(dir, 0o777)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let no_volume = file[filepath::volume_name(file).length()..]
     let wrong_path = filepath::join(dir, no_volume)
@@ -38,9 +38,9 @@ export function test_absolute_path(mutable t: &testing::T) {
     let mutable output: [byte] = nil
     (output, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatal("build should fail")
+        t.fatal("build should fail")
     }
     if strings::contains(output as string, wrong_path) {
-        t.common.fatalf("wrong output found: %v %v", err, output as string)
+        t.fatalf("wrong output found: %v %v", err, output as string)
     }
 }

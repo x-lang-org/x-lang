@@ -219,6 +219,7 @@ function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
     return (netfd, nil)
 }
 
+//go:linkname new_windows_file net.newWindowsFile
 // Defined in os package.
 extern function new_windows_file(h: syscall::Handle, name: string) -> &os::File
 

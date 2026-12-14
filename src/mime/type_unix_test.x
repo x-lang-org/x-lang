@@ -12,7 +12,7 @@ function init_mime_unix_test(mutable t: &testing::T) {
     once.do(init_mime)
     let err = load_mime_globs_file("testdata/test.types.globs2")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     load_mime_file("testdata/test.types")
 }
@@ -34,7 +34,7 @@ export function test_type_by_extension_unix(mutable t: &testing::T) {
     for (ext, want) in type_tests {
         let val = type_by_extension(ext)
         if val != want {
-            t.common.errorf("TypeByExtension(%q) = %q, want %q", ext, val, want)
+            t.errorf("TypeByExtension(%q) = %q, want %q", ext, val, want)
         }
     }
 }

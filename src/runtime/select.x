@@ -94,15 +94,15 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     if DEBUG_SELECT {
         print("select: cas0=", cas0, "\n")
     }
-    let cas1 = cas0 as unsafe::Pointer as &[Scase; 65536]
-    let order1 = order0 as unsafe::Pointer as &[uint16; 131072]
+    let cas1 = cas0 as unsafe::Pointer as &[Scase; 1 << 16]
+    let order1 = order0 as unsafe::Pointer as &[uint16; 1 << 17]
     let ncases = nsends + nrecvs
     let mutable scases = cas1[..<ncases].clip()
     let mutable pollorder = order1[..<ncases].clip()
     let mutable lockorder = order1[ncases..][..<ncases].clip()
     let mutable pcs: [uintptr] = nil
     if RACEENABLED and pc0 != nil {
-        let pc1 = pc0 as unsafe::Pointer as &[uintptr; 65536]
+        let pc1 = pc0 as unsafe::Pointer as &[uintptr; 1 << 16]
         pcs = pc1[..<ncases].clip()
     }
     let case_pc = function(casi: integer) -> uintptr {

@@ -881,7 +881,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
             if logopt::enabled() {
                 logopt::log_opt(v.pos, "nilcheck", "genssa", v.block.func.name)
             }
-            if base::debug.nil_val != 0 and v.pos.lico.line() > 1 {
+            if base::debug.nil_val != 0 and v.pos.line() > 1 {
                 base::warnf_at(v.pos, "generated nil check")
             }
         }
@@ -918,14 +918,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
     }
 }
 
-let block_branch: [obj::As; 126] = [
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, riscv::ABEQ,
-    riscv::ABNE, riscv::ABLT, riscv::ABGE, riscv::ABLTU, riscv::ABGEU, riscv::ABEQZ,
-    riscv::ABNEZ, riscv::ABLEZ, riscv::ABGEZ, riscv::ABLTZ, riscv::ABGTZ
-]
+let block_branch = ([obj::As; 126]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, riscv::ABEQ, riscv::ABNE, riscv::ABLT, riscv::ABGE, riscv::ABLTU, riscv::ABGEU, riscv::ABEQZ, riscv::ABNEZ, riscv::ABLEZ, riscv::ABGEZ, riscv::ABLTZ, riscv::ABGTZ }
 
 function ssa_gen_block(mutable s: &ssagen::State, mutable b: &ssa::Block, next: &ssa::Block) {
     s.set_pos(b.pos)

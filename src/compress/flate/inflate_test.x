@@ -27,7 +27,7 @@ export function test_reset(mutable t: &testing::T) {
     f.close()
     for (i, s) in ss {
         if s != inflated[i].string() {
-            t.common.errorf("inflated[%d]:\ngot  %q\nwant %q", i, &inflated[i], s)
+            t.errorf("inflated[%d]:\ngot  %q\nwant %q", i, &inflated[i], s)
         }
     }
 }
@@ -50,10 +50,10 @@ export function test_reader_truncated(mutable t: &testing::T) {
         let zr = new_reader(r)
         let (b, err) = io::read_all(zr)
         if err != io::err_unexpected_eof {
-            t.common.errorf("test %d, error mismatch: got %v, want io.ErrUnexpectedEOF", i, err)
+            t.errorf("test %d, error mismatch: got %v, want io.ErrUnexpectedEOF", i, err)
         }
         if b as string != v.output {
-            t.common.errorf("test %d, output mismatch: got %q, want %q", i, b, v.output)
+            t.errorf("test %d, output mismatch: got %q, want %q", i, b, v.output)
         }
     }
 }
@@ -76,7 +76,7 @@ export function test_reset_dict(mutable t: &testing::T) {
     f.close()
     for (i, s) in ss {
         if s != inflated[i].string() {
-            t.common.errorf("inflated[%d]:\ngot  %q\nwant %q", i, &inflated[i], s)
+            t.errorf("inflated[%d]:\ngot  %q\nwant %q", i, &inflated[i], s)
         }
     }
 }
@@ -88,11 +88,11 @@ export function test_reader_reuses_reader_buffer(mutable t: &testing::T) {
         let mutable f = assert_as<&Decompressor>(new_reader(encoded_not_byte_reader))
         let (bufio_r, ok) = try_as<&bufio::Reader>(f.r)
         if not ok {
-            t.common.fatalf("bufio.Reader should be created")
+            t.fatalf("bufio.Reader should be created")
         }
         f.reset(encoded_not_byte_reader, nil)
         if bufio_r != f.r {
-            t.common.fatalf("bufio.Reader was not reused")
+            t.fatalf("bufio.Reader was not reused")
         }
     })
     t.run("BufferIsNotReusedWhenGotByteReader", function(mutable t: &testing::T) {
@@ -100,25 +100,25 @@ export function test_reader_reuses_reader_buffer(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&bufio::Reader>(f.r)
             if not ok {
-                t.common.fatalf("bufio.Reader should be created")
+                t.fatalf("bufio.Reader should be created")
             }
         }
         f.reset(encoded_reader, nil)
         if f.r != encoded_reader {
-            t.common.fatalf("provided io.ByteReader should be used directly")
+            t.fatalf("provided io.ByteReader should be used directly")
         }
     })
     t.run("BufferIsCreatedAfterByteReader", function(mutable t: &testing::T) {
         for (i, r) in [encoded_reader, bufio::new_reader(encoded_reader)] {
             let mutable f = assert_as<&Decompressor>(new_reader(r))
             if f.r != r {
-                t.common.fatalf("provided io.ByteReader should be used directly, i=%d", i)
+                t.fatalf("provided io.ByteReader should be used directly, i=%d", i)
             }
             f.reset(encoded_not_byte_reader, nil)
             {
                 let (_, ok) = try_as<&bufio::Reader>(f.r)
                 if not ok {
-                    t.common.fatalf("bufio.Reader should be created, i=%d", i)
+                    t.fatalf("bufio.Reader should be created, i=%d", i)
                 }
             }
         }

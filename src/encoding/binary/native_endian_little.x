@@ -47,4 +47,4 @@ export function (self_recv: NativeEndian).uint64(b: [byte]) -> uint64 {
 }
 
 // native_endian is the native-endian implementation of `ByteOrder` and `AppendByteOrder`.
-export let mutable native_endian = NativeEndian {}
+export let mutable native_endian: NativeEndian

@@ -21,8 +21,8 @@ export function test_cache(mutable t: &testing::T) {
         return false
     }
     let new_not_called = function() -> (&Value, Error) {
-        t.common.helper()
-        t.common.fatal("new called")
+        t.helper()
+        t.fatal("new called")
         return (nil, nil)
     }
     let mutable k1 = new_key()
@@ -49,7 +49,7 @@ export function test_cache(mutable t: &testing::T) {
         return (nil, err1)
     }, check_true)
     if err != err1 {
-        t.common.errorf("got %v, want %v", err, err1)
+        t.errorf("got %v, want %v", err, err1)
     }
     expect_map_size(t, c, 0)
     (v, err) = c.get(k2, function() -> (&Value, Error) {
@@ -60,7 +60,7 @@ export function test_cache(mutable t: &testing::T) {
         return (v2, err1)
     }, check_false)
     if err != err1 {
-        t.common.errorf("got %v, want %v", err, err1)
+        t.errorf("got %v, want %v", err, err1)
     }
     (v, err) = c.get(k2, new_not_called, check_true)
     expect_value(t, v, err, v1)
@@ -127,20 +127,20 @@ function new_key() -> &Key {
 }
 
 function expect_value(mutable t: &testing::T, v: &Value, err: Error, want: [&Value]...) {
-    t.common.helper()
+    t.helper()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for w in want {
         if v == w {
             return
         }
     }
-    t.common.errorf("got %p, want %p", v, want)
+    t.errorf("got %p, want %p", v, want)
 }
 
 function expect_map_size(mutable t: &testing::T, mutable c: &Cache<Key, Value>, want: integer) {
-    t.common.helper()
+    t.helper()
     let mutable size: integer = 0
     for _ in 0..<10 {
         size = 0
@@ -153,11 +153,11 @@ function expect_map_size(mutable t: &testing::T, mutable c: &Cache<Key, Value>, 
         }
         time::sleep(100 * time::MILLISECOND)
     }
-    t.common.errorf("got %d, want %d", size, want)
+    t.errorf("got %d, want %d", size, want)
 }
 
 function wait_unreachable(mutable t: &testing::T, mutable k: &&Key) {
-    let (ctx, cancel) = context::with_cancel(t.common.context())
+    let (ctx, cancel) = context::with_cancel(t.context())
     defer cancel()
     runtime::add_cleanup(*k, function(_: &integer) {
         cancel()
@@ -167,6 +167,6 @@ function wait_unreachable(mutable t: &testing::T, mutable k: &&Key) {
         runtime::gc()
     }
     if ctx.err() != context::canceled {
-        t.common.fatal(ctx.err())
+        t.fatal(ctx.err())
     }
 }

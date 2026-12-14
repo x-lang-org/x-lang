@@ -15,7 +15,7 @@ import internal.msan
 import internal.race
 import internal.testenv
 import io
-import log
+import log as log_pkg
 import log.internal as loginternal
 import os
 import os.exec
@@ -26,7 +26,7 @@ import slices
 import strings
 import sync
 import testing
-import time
+import time as time_pkg
 
 // TEXT_TIME_RE is a regexp to match log timestamps for Text handler.
 // This is RFC3339Nano with the fixed 3 digit sub-second precision.
@@ -41,7 +41,7 @@ export function test_log_text_handler(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let mutable l = new(new_text_handler(&buf, nil))
     let check = function(mutable want: string) {
-        t.common.helper()
+        t.helper()
         if want != "" {
             want = "time=" + TEXT_TIME_RE + " " + want
         }
@@ -50,19 +50,19 @@ export function test_log_text_handler(mutable t: &testing::T) {
     }
     l.info("msg", "a", 1, "b", 2)
     check("level=INFO msg=msg a=1 b=2")
-    l.debug("bg", int("a", 1), "b", 2)
+    l.debug("bg", int_val("a", 1), "b", 2)
     check("")
-    l.warn("w", duration("dur", 3 * time::SECOND))
+    l.warn("w", duration("dur", 3 * time_pkg::SECOND))
     check("level=WARN msg=w dur=3s")
     l.error("bad", "a", 1)
     check("level=ERROR msg=bad a=1")
-    l.log(ctx, LEVEL_WARN + 1, "w", int("a", 1), string("b", "two"))
+    l.log(ctx, LEVEL_WARN + 1, "w", int_val("a", 1), string_val("b", "two"))
     check("level=WARN\\+1 msg=w a=1 b=two")
-    l.log_attrs(ctx, LEVEL_INFO + 1, "a b c", int("a", 1), string("b", "two"))
+    l.log_attrs(ctx, LEVEL_INFO + 1, "a b c", int_val("a", 1), string_val("b", "two"))
     check("level=INFO\\+1 msg=\"a b c\" a=1 b=two")
-    l.info("info", "a", [int("i", 1)])
+    l.info("info", "a", ([Attr]) { int_val("i", 1) })
     check("level=INFO msg=info a.i=1")
-    l.info("info", "a", group_value(int("i", 1)))
+    l.info("info", "a", group_value(int_val("i", 1)))
     check("level=INFO msg=info a.i=1")
 }
 
@@ -70,16 +70,16 @@ export function test_connections(mutable t: &testing::T) {
     let mutable logbuf = bytes::Buffer {}
     let mutable slogbuf = bytes::Buffer {}
     let current_logger = default()
-    let current_log_writer = log::writer()
-    let current_log_flags = log::flags()
+    let current_log_writer = log_pkg::writer()
+    let current_log_flags = log_pkg::flags()
     set_default(new(new_default_handler(loginternal::default_output)))
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         set_default(current_logger)
-        log::set_output(current_log_writer)
-        log::set_flags(current_log_flags)
+        log_pkg::set_output(current_log_writer)
+        log_pkg::set_flags(current_log_flags)
     })
-    log::set_output(&logbuf)
-    log::set_flags(log::LSHORTFILE & ~(log::LSTD_FLAGS as integer))
+    log_pkg::set_output(&logbuf)
+    log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
     info("msg", "a", 1)
     check_log_output(t, logbuf.string(), "logger_test.go:\\d+: INFO msg a=1")
     logbuf.reset()
@@ -93,7 +93,7 @@ export function test_connections(mutable t: &testing::T) {
     warn("msg", "b", 2)
     check_log_output(t, logbuf.string(), "logger_test.go:\\d+: WARN msg b=2")
     logbuf.reset()
-    error("msg", "err", io::eof, "c", 3)
+    error_val("msg", "err", io::eof, "c", 3)
     check_log_output(t, logbuf.string(), "logger_test.go:\\d+: ERROR msg err=EOF c=3")
     logbuf.reset()
     debug("msg", "c", 3)
@@ -104,27 +104,27 @@ export function test_connections(mutable t: &testing::T) {
         check_log_output(t, logbuf.string(), "logger_test.go:\\d+: INFO msg d=4")
     })
     set_default(new(new_text_handler(&slogbuf, &HandlerOptions { add_source: true })))
-    log::print("msg2")
+    log_pkg::print("msg2")
     check_log_output(t, slogbuf.string(), "time=" + TEXT_TIME_RE + " level=INFO source=.*logger_test.go:\\d{3}\"? msg=msg2")
     slogbuf.reset()
     set_default(new(new_text_handler(&slogbuf, &HandlerOptions { level: LEVEL_WARN })))
-    log::print("should not appear")
+    log_pkg::print("should not appear")
     {
         let got = slogbuf.string()
         if got != "" {
-            t.common.errorf("got %q, want empty", got)
+            t.errorf("got %q, want empty", got)
         }
     }
     logbuf.reset()
     slogbuf.reset()
-    log::set_output(&logbuf)
-    log::set_flags(log::LSHORTFILE & ~(log::LSTD_FLAGS as integer))
-    log::print("msg3")
+    log_pkg::set_output(&logbuf)
+    log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
+    log_pkg::print("msg3")
     check_log_output(t, logbuf.string(), "logger_test.go:\\d+: msg3")
     {
         let got = slogbuf.string()
         if got != "" {
-            t.common.errorf("got %q, want empty", got)
+            t.errorf("got %q, want empty", got)
         }
     }
 }
@@ -151,17 +151,17 @@ export function (h: WrappingHandler).handle(ctx: context::Context, r: Record) ->
 
 export function test_attrs(mutable t: &testing::T) {
     let check = function(got: [Attr], want: [Attr]...) {
-        t.common.helper()
+        t.helper()
         if not attrs_equal(got, want) {
-            t.common.errorf("got %v, want %v", got, want)
+            t.errorf("got %v, want %v", got, want)
         }
     }
     let mutable l1 = new(&CaptureHandler {}).with("a", 1)
     let mutable l2 = new(l1.handler()).with("b", 2)
     l2.info("m", "c", 3)
     let h = assert_as<&CaptureHandler>(l2.handler())
-    check(h.attrs, int("a", 1), int("b", 2))
-    check(attrs_slice(h.r), int("c", 3))
+    check(h.attrs, int_val("a", 1), int_val("b", 2))
+    check(attrs_slice(h.r), int_val("c", 3))
 }
 
 export function test_call_depth(mutable t: &testing::T) {
@@ -169,17 +169,17 @@ export function test_call_depth(mutable t: &testing::T) {
     let h = &CaptureHandler {}
     let mutable start_line: integer = 0
     let check = function(count: integer) {
-        t.common.helper()
+        t.helper()
         const WANT_FUNC = "log/slog.TestCallDepth"
         const WANT_FILE = "logger_test.go"
         let want_line = start_line + count * 2
         let got = h.r.source()
         if got == nil {
-            t.common.fatal("got nil source")
+            t.fatal("got nil source")
         }
         let got_file = filepath::base(got.file)
         if got.function != WANT_FUNC or got_file != WANT_FILE or got.line != want_line {
-            t.common.errorf("got (%s, %s, %d), want (%s, %s, %d)", got.function, got_file, got.line, WANT_FUNC, WANT_FILE, want_line)
+            t.errorf("got (%s, %s, %d), want (%s, %s, %d)", got.function, got_file, got.line, WANT_FUNC, WANT_FILE, want_line)
         }
     }
     defer set_default(default())
@@ -205,7 +205,7 @@ export function test_call_depth(mutable t: &testing::T) {
     check(7)
     warn("")
     check(8)
-    error("")
+    error_val("")
     check(9)
     log(ctx, LEVEL_INFO, "")
     check(10)
@@ -215,45 +215,45 @@ export function test_call_depth(mutable t: &testing::T) {
 
 export function test_call_depth_connection(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     testenv::must_have_exec(t)
     let (ep, err) = os::executable()
     if err != nil {
-        t.common.fatalf("Executable failed: %v", err)
+        t.fatalf("Executable failed: %v", err)
     }
     let tests: [struct { name: string, log: () -> unit }] = [struct { name: string, log: () -> unit } { name: "log.Fatal", log: function() {
-        log::fatal("log.Fatal")
+        log_pkg::fatal("log.Fatal")
     } }, struct { name: string, log: () -> unit } { name: "log.Fatalf", log: function() {
-        log::fatalf("log.Fatalf")
+        log_pkg::fatalf("log.Fatalf")
     } }, struct { name: string, log: () -> unit } { name: "log.Fatalln", log: function() {
-        log::fatalln("log.Fatalln")
+        log_pkg::fatalln("log.Fatalln")
     } }, struct { name: string, log: () -> unit } { name: "log.Output", log: function() {
-        log::output(1, "log.Output")
+        log_pkg::output(1, "log.Output")
     } }, struct { name: string, log: () -> unit } { name: "log.Panic", log: function() {
-        log::panic("log.Panic")
+        log_pkg::panic("log.Panic")
     } }, struct { name: string, log: () -> unit } { name: "log.Panicf", log: function() {
-        log::panicf("log.Panicf")
+        log_pkg::panicf("log.Panicf")
     } }, struct { name: string, log: () -> unit } { name: "log.Panicln", log: function() {
-        log::panicf("log.Panicln")
+        log_pkg::panicf("log.Panicln")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Fatal", log: function() {
-        log::default().fatal("log.Default.Fatal")
+        log_pkg::default().fatal("log.Default.Fatal")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Fatalf", log: function() {
-        log::default().fatalf("log.Default.Fatalf")
+        log_pkg::default().fatalf("log.Default.Fatalf")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Fatalln", log: function() {
-        log::default().fatalln("log.Default.Fatalln")
+        log_pkg::default().fatalln("log.Default.Fatalln")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Output", log: function() {
-        log::default().output(1, "log.Default.Output")
+        log_pkg::default().output(1, "log.Default.Output")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Panic", log: function() {
-        log::default().panic("log.Default.Panic")
+        log_pkg::default().panic("log.Default.Panic")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Panicf", log: function() {
-        log::default().panicf("log.Default.Panicf")
+        log_pkg::default().panicf("log.Default.Panicf")
     } }, struct { name: string, log: () -> unit } { name: "log.Default.Panicln", log: function() {
-        log::default().panicf("log.Default.Panicln")
+        log_pkg::default().panicf("log.Default.Panicln")
     } }]
     let (_, _, mutable line, ok) = runtime::caller(0)
     if not ok {
-        t.common.fatalf("runtime.Caller failed")
+        t.fatalf("runtime.Caller failed")
     }
     line -= tests.length() + 3
     for (i, tt) in tests {
@@ -268,28 +268,28 @@ export function test_call_depth_connection(mutable t: &testing::T) {
                     return Attr {}
                 } })
                 set_default(new(h))
-                log::set_flags(log::LSHORTFILE)
+                log_pkg::set_flags(log_pkg::LSHORTFILE)
                 tt.log()
                 os::exit(1)
             }
-            let mutable cmd = testenv::command(t, ep, "-test.run=^" + regexp::quote_meta(t.common.name()) + "$", "-test.count=1")
+            let mutable cmd = testenv::command(t, ep, "-test.run=^" + regexp::quote_meta(t.name()) + "$", "-test.count=1")
             cmd.env = cmd.environ().appending(ENV_VAR + "=1")
             let (out, mutable err) = cmd.combined_output()
             {
                 let (_, ok) = errors::as_type<&exec::ExitError>(err)
                 if not ok {
-                    t.common.fatalf("expected exec.ExitError: %v", err)
+                    t.fatalf("expected exec.ExitError: %v", err)
                 }
             }
             let mutable first_line: [byte] = nil
             (_, first_line, err) = bufio::scan_lines(out, true)
             if err != nil {
-                t.common.fatalf("failed to split line: %v", err)
+                t.fatalf("failed to split line: %v", err)
             }
             let got = first_line as string
             let want = fmt::sprintf("msg=\"logger_test.go:%d: %s\"", line + i, tt.name)
             if got != want {
-                t.common.errorf("output from %s() mismatch:\n\t got: %s\n\twant: %s", tt.name, got, want)
+                t.errorf("output from %s() mismatch:\n\t got: %s\n\twant: %s", tt.name, got, want)
             }
         })
     }
@@ -307,7 +307,7 @@ export function test_alloc(mutable t: &testing::T) {
     })
     t.run("Error", function(t: &testing::T) {
         want_allocs(t, 0, function() {
-            error("hello")
+            error_val("hello")
         })
     })
     t.run("logger.Info", function(t: &testing::T) {
@@ -348,7 +348,7 @@ export function test_alloc(mutable t: &testing::T) {
     t.run("9 kvs", function(t: &testing::T) {
         let s = "abc"
         let i = 2000
-        let d = time::SECOND
+        let d = time_pkg::SECOND
         want_allocs(t, 1, function() {
             dl.info("hello", "n", i, "s", s, "d", d, "n", i, "s", s, "d", d, "n", i, "s", s, "d", d)
         })
@@ -360,7 +360,7 @@ export function test_alloc(mutable t: &testing::T) {
     })
     t.run("attrs1", function(t: &testing::T) {
         want_allocs(t, 0, function() {
-            dl.log_attrs(ctx, LEVEL_INFO, "", int("a", 1))
+            dl.log_attrs(ctx, LEVEL_INFO, "", int_val("a", 1))
         })
         want_allocs(t, 0, function() {
             dl.log_attrs(ctx, LEVEL_INFO, "", any_val("error", io::eof))
@@ -368,23 +368,23 @@ export function test_alloc(mutable t: &testing::T) {
     })
     t.run("attrs3", function(t: &testing::T) {
         want_allocs(t, 0, function() {
-            dl.log_attrs(ctx, LEVEL_INFO, "hello", int("a", 1), string("b", "two"), duration("c", time::SECOND))
+            dl.log_attrs(ctx, LEVEL_INFO, "hello", int_val("a", 1), string_val("b", "two"), duration("c", time_pkg::SECOND))
         })
     })
     t.run("attrs3 disabled", function(t: &testing::T) {
         let mutable logger = new(discard_handler)
         want_allocs(t, 0, function() {
-            logger.log_attrs(ctx, LEVEL_INFO, "hello", int("a", 1), string("b", "two"), duration("c", time::SECOND))
+            logger.log_attrs(ctx, LEVEL_INFO, "hello", int_val("a", 1), string_val("b", "two"), duration("c", time_pkg::SECOND))
         })
     })
     t.run("attrs6", function(t: &testing::T) {
         want_allocs(t, 1, function() {
-            dl.log_attrs(ctx, LEVEL_INFO, "hello", int("a", 1), string("b", "two"), duration("c", time::SECOND), int("d", 1), string("e", "two"), duration("f", time::SECOND))
+            dl.log_attrs(ctx, LEVEL_INFO, "hello", int_val("a", 1), string_val("b", "two"), duration("c", time_pkg::SECOND), int_val("d", 1), string_val("e", "two"), duration("f", time_pkg::SECOND))
         })
     })
     t.run("attrs9", function(t: &testing::T) {
         want_allocs(t, 1, function() {
-            dl.log_attrs(ctx, LEVEL_INFO, "hello", int("a", 1), string("b", "two"), duration("c", time::SECOND), int("d", 1), string("e", "two"), duration("f", time::SECOND), int("d", 1), string("e", "two"), duration("f", time::SECOND))
+            dl.log_attrs(ctx, LEVEL_INFO, "hello", int_val("a", 1), string_val("b", "two"), duration("c", time_pkg::SECOND), int_val("d", 1), string_val("e", "two"), duration("f", time_pkg::SECOND), int_val("d", 1), string_val("e", "two"), duration("f", time_pkg::SECOND))
         })
     })
 }
@@ -392,28 +392,28 @@ export function test_alloc(mutable t: &testing::T) {
 export function test_set_attrs(mutable t: &testing::T) {
     for test in [
         struct { args: [any], want: [Attr] } { args: nil, want: nil },
-        struct { args: [any], want: [Attr] } { args: ["a", 1], want: [int("a", 1)] },
-        struct { args: [any], want: [Attr] } { args: ["a", 1, "b", "two"], want: [int("a", 1), string("b", "two")] },
-        struct { args: [any], want: [Attr] } { args: ["a"], want: [string(BAD_KEY, "a")] },
-        struct { args: [any], want: [Attr] } { args: ["a", 1, "b"], want: [int("a", 1), string(BAD_KEY, "b")] },
-        struct { args: [any], want: [Attr] } { args: ["a", 1, 2, 3], want: [int("a", 1), int(BAD_KEY, 2), int(BAD_KEY, 3)] }
+        struct { args: [any], want: [Attr] } { args: ["a", 1], want: [int_val("a", 1)] },
+        struct { args: [any], want: [Attr] } { args: ["a", 1, "b", "two"], want: [int_val("a", 1), string_val("b", "two")] },
+        struct { args: [any], want: [Attr] } { args: ["a"], want: [string_val(BAD_KEY, "a")] },
+        struct { args: [any], want: [Attr] } { args: ["a", 1, "b"], want: [int_val("a", 1), string_val(BAD_KEY, "b")] },
+        struct { args: [any], want: [Attr] } { args: ["a", 1, 2, 3], want: [int_val("a", 1), int_val(BAD_KEY, 2), int_val(BAD_KEY, 3)] }
     ] {
-        let mutable r = new_record(time::Time {}, 0, "", 0)
+        let mutable r = new_record(time_pkg::Time {}, 0, "", 0)
         r.add(test.args...)
         let got = attrs_slice(r)
         if not attrs_equal(got, test.want) {
-            t.common.errorf("%v:\ngot  %v\nwant %v", test.args, got, test.want)
+            t.errorf("%v:\ngot  %v\nwant %v", test.args, got, test.want)
         }
     }
 }
 
 export function test_set_default(mutable t: &testing::T) {
-    let (ctx, cancel) = context::with_timeout(context::background(), time::SECOND)
+    let (ctx, cancel) = context::with_timeout(context::background(), time_pkg::SECOND)
     defer cancel()
     defer function(w: io::Writer) {
-        log::set_output(w)
-    }(log::writer())
-    log::set_output(io::discard)
+        log_pkg::set_output(w)
+    }(log_pkg::writer())
+    log_pkg::set_output(io::discard)
     concurrently { function() {
         info("A")
         set_default(default())
@@ -424,7 +424,7 @@ export function test_set_default(mutable t: &testing::T) {
     {
         let err = ctx.err()
         if err != context::canceled {
-            t.common.errorf("wanted canceled, got %v", err)
+            t.errorf("wanted canceled, got %v", err)
         }
     }
 }
@@ -432,16 +432,16 @@ export function test_set_default(mutable t: &testing::T) {
 // Test defaultHandler minimum level without calling slog.SetDefault.
 export function test_log_logger_level_for_default_handler(mutable t: &testing::T) {
     let current_log_logger_level = log_logger_level.level()
-    let current_log_writer = log::writer()
-    let current_log_flags = log::flags()
-    t.common.cleanup(function() {
+    let current_log_writer = log_pkg::writer()
+    let current_log_flags = log_pkg::flags()
+    t.cleanup(function() {
         log_logger_level.set(current_log_logger_level)
-        log::set_output(current_log_writer)
-        log::set_flags(current_log_flags)
+        log_pkg::set_output(current_log_writer)
+        log_pkg::set_flags(current_log_flags)
     })
     let mutable log_buf = bytes::Buffer {}
-    log::set_output(&log_buf)
-    log::set_flags(0)
+    log_pkg::set_output(&log_buf)
+    log_pkg::set_flags(0)
     for test in [struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_DEBUG, log_fn: debug, want: "DEBUG a" }, struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_DEBUG, log_fn: info, want: "INFO a" }, struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_INFO, log_fn: debug, want: "" }, struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_INFO, log_fn: info, want: "INFO a" }] {
         set_log_logger_level(test.log_level)
         test.log_fn("a")
@@ -460,20 +460,20 @@ export function test_log_logger_level_for_handler_writer(mutable t: &testing::T)
     }
     let current_logger = default()
     let current_log_logger_level = log_logger_level.level()
-    let current_log_writer = log::writer()
-    let current_flags = log::flags()
-    t.common.cleanup(function() {
+    let current_log_writer = log_pkg::writer()
+    let current_flags = log_pkg::flags()
+    t.cleanup(function() {
         set_default(current_logger)
         log_logger_level.set(current_log_logger_level)
-        log::set_output(current_log_writer)
-        log::set_flags(current_flags)
+        log_pkg::set_output(current_log_writer)
+        log_pkg::set_flags(current_flags)
     })
     let mutable log_buf = bytes::Buffer {}
-    log::set_output(&log_buf)
-    log::set_flags(0)
+    log_pkg::set_output(&log_buf)
+    log_pkg::set_flags(0)
     set_log_logger_level(LEVEL_ERROR)
     set_default(new(new_text_handler(&log_buf, &HandlerOptions { replace_attr: remove_time })))
-    log::print("error")
+    log_pkg::print("error")
     check_log_output(t, log_buf.string(), "level=ERROR msg=error")
 }
 
@@ -505,13 +505,13 @@ export function test_new_log_logger(t: &testing::T) {
 export function test_logger_no_ops(mutable t: &testing::T) {
     let mutable l = default()
     if l.with() != l {
-        t.common.error("wanted receiver, didn't get it")
+        t.error("wanted receiver, didn't get it")
     }
     if with_val() != l {
-        t.common.error("wanted receiver, didn't get it")
+        t.error("wanted receiver, didn't get it")
     }
     if l.with_group("") != l {
-        t.common.error("wanted receiver, didn't get it")
+        t.error("wanted receiver, didn't get it")
     }
 }
 
@@ -536,22 +536,22 @@ export function test_context(mutable t: &testing::T) {
         {
             let gv = h.ctx.value("L")
             if gv != test.want_level or h.r.level != test.want_level {
-                t.common.errorf("got context value %v, level %s; want %s for both", gv, h.r.level, test.want_level)
+                t.errorf("got context value %v, level %s; want %s for both", gv, h.r.level, test.want_level)
             }
         }
     }
 }
 
 function check_log_output(mutable t: &testing::T, mutable got: string, mutable want_regexp: string) {
-    t.common.helper()
+    t.helper()
     got = clean(got)
     want_regexp = "^" + want_regexp + "$"
     let (matched, err) = regexp::match_string(want_regexp, got)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not matched {
-        t.common.errorf("\ngot  %s\nwant %s", got, want_regexp)
+        t.errorf("\ngot  %s\nwant %s", got, want_regexp)
     }
 }
 
@@ -659,7 +659,7 @@ export function benchmark_nop_log(mutable b: &testing::B) {
         {
             let mutable i = 0
             while i < b.n {
-                l.log_attrs(ctx, LEVEL_INFO, "msg", int("a", 1), string("b", "two"), bool("c", true))
+                l.log_attrs(ctx, LEVEL_INFO, "msg", int_val("a", 1), string_val("b", "two"), bool_val("c", true))
                 i += 1
             }
         }
@@ -668,7 +668,7 @@ export function benchmark_nop_log(mutable b: &testing::B) {
         b.report_allocs()
         b.run_parallel(function(mutable pb: &testing::PB) {
             while pb.next() {
-                l.log_attrs(ctx, LEVEL_INFO, "msg", int("a", 1), string("b", "two"), bool("c", true))
+                l.log_attrs(ctx, LEVEL_INFO, "msg", int_val("a", 1), string_val("b", "two"), bool_val("c", true))
             }
         })
     })
@@ -687,7 +687,7 @@ export function benchmark_nop_log(mutable b: &testing::B) {
         {
             let mutable i = 0
             while i < b.n {
-                l.log_attrs(ctx, LEVEL_INFO, "msg2", int("a", 1), string("b", "two"), bool("c", true))
+                l.log_attrs(ctx, LEVEL_INFO, "msg2", int_val("a", 1), string_val("b", "two"), bool_val("c", true))
                 i += 1
             }
         }
@@ -696,7 +696,7 @@ export function benchmark_nop_log(mutable b: &testing::B) {
         b.report_allocs()
         b.run_parallel(function(mutable pb: &testing::PB) {
             while pb.next() {
-                l.log_attrs(ctx, LEVEL_INFO, "msg", int("a", 1), string("b", "two"), bool("c", true))
+                l.log_attrs(ctx, LEVEL_INFO, "msg", int_val("a", 1), string_val("b", "two"), bool_val("c", true))
             }
         })
     })
@@ -711,13 +711,13 @@ function caller_pc(depth: integer) -> uintptr {
 
 function want_allocs(mutable t: &testing::T, want: integer, f: () -> unit) {
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping test in race, asan, and msan modes")
+        t.skip("skipping test in race, asan, and msan modes")
     }
     testenv::skip_if_optimization_off(t)
-    t.common.helper()
+    t.helper()
     let got = testing::allocs_per_run(5, f) as integer
     if got != want {
-        t.common.errorf("got %d allocs, want %d", got, want)
+        t.errorf("got %d allocs, want %d", got, want)
     }
 }
 
@@ -736,16 +736,16 @@ export function (p: PanicTextAndJsonMarshaler).marshal_json() -> ([byte], Error)
 
 export function test_panics(mutable t: &testing::T) {
     let current_logger = default()
-    let current_log_writer = log::writer()
-    let current_log_flags = log::flags()
-    t.common.cleanup(function() {
+    let current_log_writer = log_pkg::writer()
+    let current_log_flags = log_pkg::flags()
+    t.cleanup(function() {
         set_default(current_logger)
-        log::set_output(current_log_writer)
-        log::set_flags(current_log_flags)
+        log_pkg::set_output(current_log_writer)
+        log_pkg::set_flags(current_log_flags)
     })
     let mutable log_buf = bytes::Buffer {}
-    log::set_output(&log_buf)
-    log::set_flags(log::LSHORTFILE & ~(log::LSTD_FLAGS as integer))
+    log_pkg::set_output(&log_buf)
+    log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
     set_default(new(new_default_handler(loginternal::default_output)))
     for pt in [struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "logger_test.go:\\d+: INFO msg p=<nil>" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: unexpected EOF\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: panicking\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: 42\"" }] {
         info("msg", "p", pt.in)

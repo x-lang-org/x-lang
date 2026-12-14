@@ -54,23 +54,23 @@ let tcp_listener_tests: [struct { network: string, address: string }] = [
 export function test_tcp_listener(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for tt in tcp_listener_tests {
         if not testable_listen_args(tt.network, join_host_port(tt.address, "0"), "") {
-            t.common.logf("skipping %s test", tt.network + " " + tt.address)
+            t.logf("skipping %s test", tt.network + " " + tt.address)
             continue
         }
         let (ln1, mutable err) = listen(tt.network, join_host_port(tt.address, "0"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = check_first_listener(tt.network, ln1)
             if err != nil {
                 ln1.close()
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable ln2: Listener = nil
@@ -82,7 +82,7 @@ export function test_tcp_listener(mutable t: &testing::T) {
             let err = check_second_listener(tt.network, tt.address, err)
             if err != nil {
                 ln1.close()
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         ln1.close()
@@ -113,23 +113,23 @@ let udp_listener_tests: [struct { network: string, address: string }] = [
 export function test_udp_listener(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for tt in udp_listener_tests {
         if not testable_listen_args(tt.network, join_host_port(tt.address, "0"), "") {
-            t.common.logf("skipping %s test", tt.network + " " + tt.address)
+            t.logf("skipping %s test", tt.network + " " + tt.address)
             continue
         }
         let (c1, mutable err) = listen_packet(tt.network, join_host_port(tt.address, "0"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = check_first_listener(tt.network, c1)
             if err != nil {
                 c1.close()
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable c2: PacketConn = nil
@@ -141,7 +141,7 @@ export function test_udp_listener(mutable t: &testing::T) {
             let err = check_second_listener(tt.network, tt.address, err)
             if err != nil {
                 c1.close()
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         c1.close()
@@ -260,15 +260,15 @@ let dual_stack_tcp_listener_tests: [struct { network1: string, address1: string,
 export function test_dual_stack_tcp_listener(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     for tt in dual_stack_tcp_listener_tests {
         if not testable_listen_args(tt.network1, join_host_port(tt.address1, "0"), "") {
-            t.common.logf("skipping %s test", tt.network1 + " " + tt.address1)
+            t.logf("skipping %s test", tt.network1 + " " + tt.address1)
             continue
         }
         if not supports_i_pv4map() and different_wildcard_addr(tt.address1, tt.address2) {
@@ -281,7 +281,7 @@ export function test_dual_stack_tcp_listener(mutable t: &testing::T) {
             while i < 5 {
                 let (mutable lns, mutable err) = new_dual_stack_listener()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let port = lns[0].port()
                 for ln in lns {
@@ -297,7 +297,7 @@ export function test_dual_stack_tcp_listener(mutable t: &testing::T) {
                     let err = check_first_listener(tt.network1, ln1)
                     if err != nil {
                         ln1.close()
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 let mutable ln2: Listener = nil
@@ -319,10 +319,10 @@ export function test_dual_stack_tcp_listener(mutable t: &testing::T) {
             }
         }
         if first_err != nil {
-            t.common.error(first_err)
+            t.error(first_err)
         }
         if second_err != nil {
-            t.common.error(second_err)
+            t.error(second_err)
         }
     }
 }
@@ -439,15 +439,15 @@ let dual_stack_udp_listener_tests: [struct { network1: string, address1: string,
 export function test_dual_stack_udp_listener(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     for tt in dual_stack_udp_listener_tests {
         if not testable_listen_args(tt.network1, join_host_port(tt.address1, "0"), "") {
-            t.common.logf("skipping %s test", tt.network1 + " " + tt.address1)
+            t.logf("skipping %s test", tt.network1 + " " + tt.address1)
             continue
         }
         if not supports_i_pv4map() and different_wildcard_addr(tt.address1, tt.address2) {
@@ -460,7 +460,7 @@ export function test_dual_stack_udp_listener(mutable t: &testing::T) {
             while i < 5 {
                 let (mutable cs, mutable err) = new_dual_stack_packet_listener()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let port = cs[0].port()
                 for c in cs {
@@ -476,7 +476,7 @@ export function test_dual_stack_udp_listener(mutable t: &testing::T) {
                     let err = check_first_listener(tt.network1, c1)
                     if err != nil {
                         c1.close()
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 let mutable c2: PacketConn = nil
@@ -498,10 +498,10 @@ export function test_dual_stack_udp_listener(mutable t: &testing::T) {
             }
         }
         if first_err != nil {
-            t.common.error(first_err)
+            t.error(first_err)
         }
         if second_err != nil {
-            t.common.error(second_err)
+            t.error(second_err)
         }
     }
 }
@@ -606,31 +606,34 @@ function check_dual_stack_second_listener(network: string, address: string, err:
 }
 
 function check_dual_stack_addr_family(fd: &NetFD) -> Error {
-    when fd.laddr is {
-        &TCPAddr as a => {
-            if supports_i_pv4map() and (assert_as<&TCPAddr>(fd.laddr)).is_wildcard() {
-                if fd.family != syscall::AF_INET6 {
-                    return fmt::errorf("Listen(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, syscall::AF_INET6)
-                }
-            } else {
-                if fd.family != a.family() {
-                    return fmt::errorf("Listen(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, a.family())
-                }
-            }
-        }
-        &UDPAddr as a => {
-            if supports_i_pv4map() and (assert_as<&UDPAddr>(fd.laddr)).is_wildcard() {
-                if fd.family != syscall::AF_INET6 {
-                    return fmt::errorf("ListenPacket(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, syscall::AF_INET6)
-                }
-            } else {
-                if fd.family != a.family() {
-                    return fmt::errorf("ListenPacket(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, a.family())
+    {
+        let a = fd.laddr
+        when a is {
+            &TCPAddr as a => {
+                if supports_i_pv4map() and (assert_as<&TCPAddr>(fd.laddr)).is_wildcard() {
+                    if fd.family != syscall::AF_INET6 {
+                        return fmt::errorf("Listen(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, syscall::AF_INET6)
+                    }
+                } else {
+                    if fd.family != a.family() {
+                        return fmt::errorf("Listen(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, a.family())
+                    }
                 }
             }
-        }
-        _ => {
-            return fmt::errorf("unexpected protocol address type: %T", a)
+            &UDPAddr as a => {
+                if supports_i_pv4map() and (assert_as<&UDPAddr>(fd.laddr)).is_wildcard() {
+                    if fd.family != syscall::AF_INET6 {
+                        return fmt::errorf("ListenPacket(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, syscall::AF_INET6)
+                    }
+                } else {
+                    if fd.family != a.family() {
+                        return fmt::errorf("ListenPacket(%s, %v) returns %v; want %v", fd.net, fd.laddr, fd.family, a.family())
+                    }
+                }
+            }
+            _ => {
+                return fmt::errorf("unexpected protocol address type: %T", a)
+            }
         }
     }
     return nil
@@ -640,14 +643,14 @@ export function test_wild_wildcard_listener(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     defer function() {
         {
             let p = recover()
             if p != nil {
-                t.common.fatalf("panicked: %v", p)
+                t.fatalf("panicked: %v", p)
             }
         }
     }()
@@ -692,11 +695,11 @@ export function test_i_pv4_multicast_listener(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     when runtime::GOOS is {
         "android" | "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not supports_i_pv4() {
-        t.common.skip("IPv4 is not supported")
+        t.skip("IPv4 is not supported")
     }
     let closer = function(cs: [&UDPConn]) {
         for c in cs {
@@ -715,28 +718,28 @@ export function test_i_pv4_multicast_listener(mutable t: &testing::T) {
             {
                 (cs[0], err) = listen_multicast_udp(tt.net, ifi, tt.gaddr)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let err = check_multicast_listener(cs[0], tt.gaddr.ip)
                 if err != nil {
                     closer(cs)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 (cs[1], err) = listen_multicast_udp(tt.net, ifi, tt.gaddr)
                 if err != nil {
                     closer(cs)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let err = check_multicast_listener(cs[1], tt.gaddr.ip)
                 if err != nil {
                     closer(cs)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             closer(cs)
@@ -766,14 +769,14 @@ export function test_i_pv6_multicast_listener(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not supports_i_pv6() {
-        t.common.skip("IPv6 is not supported")
+        t.skip("IPv6 is not supported")
     }
     if runtime::GOOS != "windows" and os::getuid() != 0 {
-        t.common.skip("must be root")
+        t.skip("must be root")
     }
     let closer = function(cs: [&UDPConn]) {
         for c in cs {
@@ -792,28 +795,28 @@ export function test_i_pv6_multicast_listener(mutable t: &testing::T) {
             {
                 (cs[0], err) = listen_multicast_udp(tt.net, ifi, tt.gaddr)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let err = check_multicast_listener(cs[0], tt.gaddr.ip)
                 if err != nil {
                     closer(cs)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 (cs[1], err) = listen_multicast_udp(tt.net, ifi, tt.gaddr)
                 if err != nil {
                     closer(cs)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let err = check_multicast_listener(cs[1], tt.gaddr.ip)
                 if err != nil {
                     closer(cs)
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             closer(cs)
@@ -886,7 +889,7 @@ export function test_closing_listener(mutable t: &testing::T) {
     ln.close()
     let (ln2, err) = listen("tcp", addr.string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     ln2.close()
 }
@@ -894,7 +897,7 @@ export function test_closing_listener(mutable t: &testing::T) {
 export function test_listen_config_control(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     t.run("StreamListen", function(t: &testing::T) {

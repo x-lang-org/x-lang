@@ -49,25 +49,25 @@ export function new224() -> hash::Hash {
 }
 
 // sum256 returns the SHA256 checksum of the data.
-export function sum256(data: [byte]) -> [byte; 32] {
+export function sum256(data: [byte]) -> [byte; SIZE] {
     if boring::ENABLED {
         return boring::sha256(data)
     }
     let h = new()
     h.write(data)
-    let sum: [byte; 32] = ([byte; 32])::zero()
+    let sum: [byte; SIZE] = ([byte; 32])::zero()
     h.sum(sum[..<0])
     return sum
 }
 
 // sum224 returns the SHA224 checksum of the data.
-export function sum224(data: [byte]) -> [byte; 28] {
+export function sum224(data: [byte]) -> [byte; SIZE224] {
     if boring::ENABLED {
         return boring::sha224(data)
     }
     let h = new224()
     h.write(data)
-    let sum: [byte; 28] = ([byte; 28])::zero()
+    let sum: [byte; SIZE224] = ([byte; 28])::zero()
     h.sum(sum[..<0])
     return sum
 }

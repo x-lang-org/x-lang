@@ -10,7 +10,7 @@ import syscall
 import testing
 import unsafe
 
-let mutable issue8517counter: integer = 0
+let mutable issue8517counter: integer
 
 let mutable kernel32 = syscall::must_load_dll("kernel32.dll")
 
@@ -21,7 +21,7 @@ function process_handle_count(mutable t: &testing::T) -> integer {
     let mutable c: uint32 = 0
     let (r, _, err) = get_process_handle_count.call(CURRENT_PROCESS, (&c) as unsafe::Pointer as uintptr)
     if r == 0 {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return c as integer
 }
@@ -31,7 +31,7 @@ function test8517(mutable t: &testing::T) {
     c::test_handle_leaks()
     let c2 = process_handle_count(t)
     if c1 + issue8517counter <= c2 {
-        t.common.fatalf("too many handles leaked: issue8517counter=%v c1=%v c2=%v", issue8517counter, c1, c2)
+        t.fatalf("too many handles leaked: issue8517counter=%v c1=%v c2=%v", issue8517counter, c1, c2)
     }
 }
 

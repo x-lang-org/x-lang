@@ -80,7 +80,7 @@ export function merge_locals(mutable fn: &ir::Func, f: &ssa::Func) -> &MergeLoca
     {
         let err = rv.check()
         if err != nil {
-            base::fatalf_at(fn.mini_node.pos(), "invalid mergelocals state: %v", err)
+            base::fatalf_at(fn.pos(), "invalid mergelocals state: %v", err)
         }
     }
     return rv
@@ -150,8 +150,8 @@ export function (mutable mls: &MergeLocalsState).est_savings() -> (integer, inte
     let mutable totp = 0
     for n in mls.partition.keys() {
         if mls.subsumed(n) {
-            let sz = n.mini_expr.type().size() as integer
-            if n.mini_expr.type().has_pointers() {
+            let sz = n.type().size() as integer
+            if n.type().has_pointers() {
                 totp += sz
             } else {
                 totnp += sz
@@ -218,14 +218,14 @@ function (mutable mls: &MergeLocalsState).check() -> Error {
         let mutable vl = mls.vars[sl[0]]
         for v in sl[1..] {
             let mutable vv = mls.vars[v]
-            if vv.mini_expr.type().size() > vl.mini_expr.type().size() {
-                return fmt::errorf("k=%s v=+%v follower %s size %d larger than leader %s size %d", k.sym().name, sl, vv.sym().name, vv.mini_expr.type().size(), vl.sym().name, vl.mini_expr.type().size())
+            if vv.type().size() > vl.type().size() {
+                return fmt::errorf("k=%s v=+%v follower %s size %d larger than leader %s size %d", k.sym().name, sl, vv.sym().name, vv.type().size(), vl.sym().name, vl.type().size())
             }
-            if vv.mini_expr.type().has_pointers() and not vl.mini_expr.type().has_pointers() {
+            if vv.type().has_pointers() and not vl.type().has_pointers() {
                 return fmt::errorf("k=%s v=+%v follower %s hasptr=true but leader %s hasptr=false", k.sym().name, sl, vv.sym().name, vl.sym().name)
             }
-            if vv.mini_expr.type().alignment() > vl.mini_expr.type().alignment() {
-                return fmt::errorf("k=%s v=+%v follower %s align %d greater than leader %s align %d", k.sym().name, sl, vv.sym().name, vv.mini_expr.type().alignment(), vl.sym().name, vl.mini_expr.type().alignment())
+            if vv.type().alignment() > vl.type().alignment() {
+                return fmt::errorf("k=%s v=+%v follower %s align %d greater than leader %s align %d", k.sym().name, sl, vv.sym().name, vv.type().alignment(), vl.sym().name, vl.type().alignment())
             }
         }
     }
@@ -377,7 +377,7 @@ function (mutable cs: &Cstate).setup_hash_bisection(cands: [&ir::Name]) {
     let mutable deselected = ({&ir::Name: boolean})::new()
     let mutable sel_count = 0
     for cand in cands {
-        if not base::merge_locals_hash.match_pos_with_info(cand.mini_expr.mini_node.pos(), "mergelocals", nil) {
+        if not base::merge_locals_hash.match_pos_with_info(cand.pos(), "mergelocals", nil) {
             deselected[cand] = true
         } else {
             deselected[cand] = false
@@ -563,19 +563,19 @@ struct NameCount {
 // 4:    wxy     [9]int32   4        36
 // 5:    jkl     [8]int32   4        32
 function name_less(mutable ci: &ir::Name, mutable cj: &ir::Name) -> boolean {
-    if ci.mini_expr.type().has_pointers() != cj.mini_expr.type().has_pointers() {
-        return ci.mini_expr.type().has_pointers()
+    if ci.type().has_pointers() != cj.type().has_pointers() {
+        return ci.type().has_pointers()
     }
-    if ci.mini_expr.type().alignment() != cj.mini_expr.type().alignment() {
-        return cj.mini_expr.type().alignment() < ci.mini_expr.type().alignment()
+    if ci.type().alignment() != cj.type().alignment() {
+        return cj.type().alignment() < ci.type().alignment()
     }
-    if ci.mini_expr.type().size() != cj.mini_expr.type().size() {
-        return cj.mini_expr.type().size() < ci.mini_expr.type().size()
+    if ci.type().size() != cj.type().size() {
+        return cj.type().size() < ci.type().size()
     }
     if ci.sym().name != cj.sym().name {
         return ci.sym().name < cj.sym().name
     }
-    return fmt::sprintf("%v", ci.mini_expr.mini_node.pos()) < fmt::sprintf("%v", cj.mini_expr.mini_node.pos())
+    return fmt::sprintf("%v", ci.pos()) < fmt::sprintf("%v", cj.pos())
 }
 
 // next_region starts at location idx and walks forward in the cands
@@ -589,17 +589,17 @@ function next_region(cands: [&ir::Name], idx: integer) -> integer {
         return -1
     }
     let mutable c0 = cands[idx]
-    let mutable szprev = c0.mini_expr.type().size()
-    let mutable alnprev = c0.mini_expr.type().alignment()
+    let mutable szprev = c0.type().size()
+    let mutable alnprev = c0.type().alignment()
     {
         let mutable j = idx + 1
         while j < n {
             let mutable cj = cands[j]
-            let szj = cj.mini_expr.type().size()
+            let szj = cj.type().size()
             if szj > szprev {
                 return j - 1
             }
-            let alnj = cj.mini_expr.type().alignment()
+            let alnj = cj.type().alignment()
             if alnj > alnprev {
                 return j - 1
             }
@@ -719,7 +719,7 @@ function (mutable cs: &Cstate).perform_merging() -> &MergeLocalsState {
         fmt::fprintf(os::stderr, "=-= cands live before overlap:\n")
         for i in 0..<cands.length() {
             let mutable c = cands[i]
-            fmt::fprintf(os::stderr, "%d: %v sz=%d ivs=%s\n", i, c.sym().name, c.mini_expr.type().size(), cs.ivs[i].string())
+            fmt::fprintf(os::stderr, "%d: %v sz=%d ivs=%s\n", i, c.sym().name, c.type().size(), cs.ivs[i].string())
         }
         fmt::fprintf(os::stderr, "=-= regions (%d): ", cs.regions.length())
         for cr in cs.regions {
@@ -887,7 +887,7 @@ function (mutable cs: &Cstate).compute_intervals() {
         (ivs[i], err) = ibuilders[i].finish()
         if err != nil {
             cs.dump_func()
-            base::fatalf_at(cs.cands[i].mini_expr.mini_node.pos(), "interval construct error for var %q in func %q (%d instrs): %v", cs.cands[i].sym().name, ir::func_name(cs.fn), ninstr, err)
+            base::fatalf_at(cs.cands[i].pos(), "interval construct error for var %q in func %q (%d instrs): %v", cs.cands[i].sym().name, ir::func_name(cs.fn), ninstr, err)
         }
     }
     cs.ivs = ivs
@@ -900,13 +900,13 @@ function fmt_full_pos(p: src::XPos) -> string {
         sb.write_string(sep)
         sep = "|"
         let file = filepath::base(pos.filename())
-        fmt::fprintf(&sb, "%s:%d:%d", file, pos.lico.line(), pos.lico.col())
+        fmt::fprintf(&sb, "%s:%d:%d", file, pos.line(), pos.col())
     })
     return sb.string()
 }
 
 function dump_cand(mutable c: &ir::Name, i: integer) {
-    fmt::fprintf(os::stderr, " %d: %s %q sz=%d hp=%v align=%d t=%v\n", i, fmt_full_pos(c.mini_expr.mini_node.pos()), c.sym().name, c.mini_expr.type().size(), c.mini_expr.type().has_pointers(), c.mini_expr.type().alignment(), c.mini_expr.type())
+    fmt::fprintf(os::stderr, " %d: %s %q sz=%d hp=%v align=%d t=%v\n", i, fmt_full_pos(c.pos()), c.sym().name, c.type().size(), c.type().has_pointers(), c.type().alignment(), c.type())
 }
 
 // for unit testing only.

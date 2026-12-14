@@ -28,20 +28,20 @@ import cmd.internal.telemetry.counter
 import "golang.org/x/sync/semaphore"
 
 // main operation modes
-let list = flag::bool("l", false, "list files whose formatting differs from gofmt's")
+let list = flag::bool_val("l", false, "list files whose formatting differs from gofmt's")
 
-let write = flag::bool("w", false, "write result to (source) file instead of stdout")
+let write = flag::bool_val("w", false, "write result to (source) file instead of stdout")
 
-let rewrite_rule = flag::string("r", "", "rewrite rule (e.g., 'a[b:len(a)] -> a[b:]')")
+let rewrite_rule = flag::string_val("r", "", "rewrite rule (e.g., 'a[b:len(a)] -> a[b:]')")
 
-let simplify_ast = flag::bool("s", false, "simplify code")
+let simplify_ast = flag::bool_val("s", false, "simplify code")
 
-let do_diff = flag::bool("d", false, "display diffs instead of rewriting files")
+let do_diff = flag::bool_val("d", false, "display diffs instead of rewriting files")
 
-let all_errors = flag::bool("e", false, "report all errors (not just the first 10 on different lines)")
+let all_errors = flag::bool_val("e", false, "report all errors (not just the first 10 on different lines)")
 
 // debugging
-let cpuprofile = flag::string("cpuprofile", "", "write cpu profile to this file")
+let cpuprofile = flag::string_val("cpuprofile", "", "write cpu profile to this file")
 
 // errors
 let err_formatting_differs = fmt::errorf("formatting differs from gofmt's")
@@ -63,9 +63,9 @@ const PRINTER_NORMALIZE_NUMBERS = 1 << 30
 // so this limit may be approximate.
 let fd_sem = Channel<boolean>::new(200)
 
-let mutable rewrite: (&token::FileSet, &ast::File) -> &ast::File = nil
+let mutable rewrite: (&token::FileSet, &ast::File) -> &ast::File
 
-let mutable parser_mode: parser::Mode = 0
+let mutable parser_mode: parser::Mode
 
 function usage() {
     fmt::fprintf(os::stderr, "usage: gofmt [flags] [path ...]\n")
@@ -495,7 +495,7 @@ function backup_file(filename: string, data: [byte], perm: fs::FileMode) -> (str
         fd_sem.receive()
     }()
     let next_random = function() -> string {
-        return strconv::itoa(rand::int())
+        return strconv::itoa(rand::int_val())
     }
     let (dir, base) = filepath::split(filename)
     let mutable bakname: string = ""

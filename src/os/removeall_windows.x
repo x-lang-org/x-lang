@@ -7,7 +7,9 @@
 module os
 
 import syscall
+import unsafe as _
 
+//go:linkname new_dir_file os.newDirFile
 function new_dir_file(fd: syscall::Handle, name: string) -> (&File, Error) {
     return (new_file_inner(fd, name, KIND_OPEN_FILE, false), nil)
 }

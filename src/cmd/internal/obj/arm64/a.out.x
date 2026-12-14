@@ -32,6 +32,7 @@
 module arm64
 
 import cmd.internal.obj
+import unsafe as _
 
 export const NSNAME = 8
 
@@ -457,6 +458,7 @@ export const FREGMAX = REG_F26
 
 export const FREGEXT = REG_F26
 
+//go:linkname arm64_dwarf_registers cmd/internal/obj/arm64.ARM64DWARFRegisters
 // http://infocenter.arm.com/help/topic/com.arm.doc.ecm0665627/abi_sve_aadwarf_100985_0000_00_en.pdf
 export let arm64_dwarf_registers = {
     REG_R0: 0,

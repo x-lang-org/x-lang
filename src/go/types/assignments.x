@@ -143,17 +143,17 @@ function (mutable check: &Checker).init_var(mutable lhs: &Var, mutable x: &Opera
         return
     }
     if lhs.object.typ == nil {
-        let mutable typ = x.typ()
-        if is_untyped(typ) {
-            if typ == typ[UNTYPED_NIL] {
+        let mutable typ_1 = x.typ()
+        if is_untyped(typ_1) {
+            if typ_1 == typ[UNTYPED_NIL] {
                 check.errorf(x, UNTYPED_NIL_USE, "use of untyped nil in %s", context)
                 lhs.object.typ = typ[INVALID]
                 x.invalidate()
                 return
             }
-            typ = default(typ)
+            typ_1 = default(typ_1)
         }
-        lhs.object.typ = typ
+        lhs.object.typ = typ_1
     }
     check.assignment(x, lhs.object.typ, context)
 }
@@ -318,11 +318,11 @@ function (mutable check: &Checker).types_summary(list: [Type], variadic: boolean
     return "(" + strings::join(res, ", ") + ")"
 }
 
-function measure(x: integer, mutable unit: string) -> string {
+function measure(x: integer, mutable unit_val: string) -> string {
     if x != 1 {
-        unit += "s"
+        unit_val += "s"
     }
-    return fmt::sprintf("%d %s", x, unit)
+    return fmt::sprintf("%d %s", x, unit_val)
 }
 
 function (mutable check: &Checker).assign_error(rhs: [ast::Expr], l: integer, r: integer) {

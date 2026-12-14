@@ -10,7 +10,9 @@ import internal.cpu as .
 import os
 import regexp
 import testing
+import unsafe as _
 
+//go:linkname get_feature_list internal/cpu.getFeatureList
 function get_feature_list() -> ([string], Error) {
     let (cpuinfo, err) = os::read_file("/proc/cpuinfo")
     if err != nil {
@@ -24,6 +26,7 @@ function get_feature_list() -> ([string], Error) {
     return (regexp::must_compile("\\s+").split(b[1] as string, -1), nil)
 }
 
+//go:linkname test_s390_x_against_cpu_info internal/cpu.TestS390XAgainstCPUInfo
 export function test_s390_x_against_cpu_info(mutable t: &testing::T) {
     let mutable mapping = ({string: &boolean})::new()
     for (_, option) in options {
@@ -36,7 +39,7 @@ export function test_s390_x_against_cpu_info(mutable t: &testing::T) {
     mandatory["stfle"] = false
     let (features, err) = get_feature_list()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     for feature in features {
         {
@@ -49,16 +52,16 @@ export function test_s390_x_against_cpu_info(mutable t: &testing::T) {
             let (flag, ok) = mapping[feature]
             if ok {
                 if not (*flag) {
-                    t.common.errorf("feature '%v' not detected", feature)
+                    t.errorf("feature '%v' not detected", feature)
                 }
             } else {
-                t.common.logf("no entry for '%v'", feature)
+                t.logf("no entry for '%v'", feature)
             }
         }
     }
     for (k, v) in mandatory {
         if not v {
-            t.common.errorf("mandatory feature '%v' not detected", k)
+            t.errorf("mandatory feature '%v' not detected", k)
         }
     }
 }

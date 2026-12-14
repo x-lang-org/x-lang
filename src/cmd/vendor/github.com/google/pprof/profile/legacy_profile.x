@@ -99,7 +99,7 @@ function parse_go_count(b: [byte]) -> (&Profile, Error) {
         return (nil, err_unrecognized)
     }
     let profile_type = m[1]
-    let mutable p = &Profile { period_type: &ValueType { type: profile_type, unit: "count" }, period: 1, sample_type: [&ValueType { profile_type, "count" }] }
+    let mutable p = &Profile { period_type: &ValueType { type: profile_type, unit: "count" }, period: 1, sample_type: [&ValueType { type: profile_type, unit: "count" }] }
     let mutable locations = ({uint64: &Location})::new()
     while s.scan() {
         let line = s.text()
@@ -283,13 +283,14 @@ function get64b(b: [byte]) -> (uint64, [byte]) {
 // 4th word -- Sampling period (in microseconds).
 // 5th word -- Padding.
 function parse_cpu(mutable b: [byte]) -> (&Profile, Error) {
-    let parse: ([byte]) -> (uint64, [byte]) = nil
+    let mutable parse: ([byte]) -> (uint64, [byte]) = nil
     let mutable n1: uint64 = 0
     let mutable n2: uint64 = 0
     let mutable n3: uint64 = 0
     let mutable n4: uint64 = 0
     let mutable n5: uint64 = 0
-    for parse in cpu_ints {
+    for _range_v in cpu_ints {
+        parse = _range_v
         let mutable tmp: [byte] = nil
         (n1, tmp) = parse(b)
         (n2, tmp) = parse(tmp)
@@ -313,7 +314,7 @@ function parse_cpu(mutable b: [byte]) -> (&Profile, Error) {
 // period, and parse is a function to parse 8-byte chunks from the
 // profile in its native endianness.
 function cpu_profile(mutable b: [byte], period: int64, parse: ([byte]) -> (uint64, [byte])) -> (&Profile, Error) {
-    let mutable p = &Profile { period: period * 1000, period_type: &ValueType { type: "cpu", unit: "nanoseconds" }, sample_type: [&ValueType { "samples", "count" }, &ValueType { "cpu", "nanoseconds" }] }
+    let mutable p = &Profile { period: period * 1000, period_type: &ValueType { type: "cpu", unit: "nanoseconds" }, sample_type: [&ValueType { type: "samples", unit: "count" }, &ValueType { type: "cpu", unit: "nanoseconds" }] }
     let mutable err: Error = nil
     {
         (b, _, err) = parse_cpu_samples(b, parse, true, p)
@@ -466,9 +467,9 @@ function parse_heap(b: [byte]) -> (&Profile, Error) {
         }
     }
     if has_alloc {
-        p.sample_type = [&ValueType { "alloc_objects", "count" }, &ValueType { "alloc_space", "bytes" }, &ValueType { "inuse_objects", "count" }, &ValueType { "inuse_space", "bytes" }]
+        p.sample_type = [&ValueType { type: "alloc_objects", unit: "count" }, &ValueType { type: "alloc_space", unit: "bytes" }, &ValueType { type: "inuse_objects", unit: "count" }, &ValueType { type: "inuse_space", unit: "bytes" }]
     } else {
-        p.sample_type = [&ValueType { "objects", "count" }, &ValueType { "space", "bytes" }]
+        p.sample_type = [&ValueType { type: "objects", unit: "count" }, &ValueType { type: "space", unit: "bytes" }]
     }
     let mutable locs = ({uint64: &Location})::new()
     while s.scan() {
@@ -668,7 +669,7 @@ function parse_contention(b: [byte]) -> (&Profile, Error) {
             }
         }
     }
-    let mutable p = &Profile { period_type: &ValueType { type: "contentions", unit: "count" }, period: 1, sample_type: [&ValueType { "contentions", "count" }, &ValueType { "delay", "nanoseconds" }] }
+    let mutable p = &Profile { period_type: &ValueType { type: "contentions", unit: "count" }, period: 1, sample_type: [&ValueType { type: "contentions", unit: "count" }, &ValueType { type: "delay", unit: "nanoseconds" }] }
     let mutable cpu_hz: int64 = 0
     // Parse text of the form "attribute = value" before the samples.
     const DELIMITER = "="
@@ -837,7 +838,7 @@ function parse_thread(b: [byte]) -> (&Profile, Error) {
             }
         }
     }
-    let mutable p = &Profile { sample_type: [&ValueType { "thread", "count" }], period_type: &ValueType { type: "thread", unit: "count" }, period: 1 }
+    let mutable p = &Profile { sample_type: [&ValueType { type: "thread", unit: "count" }], period_type: &ValueType { type: "thread", unit: "count" }, period: 1 }
     let mutable locs = ({uint64: &Location})::new()
     while not is_memory_map_sentinel(line) {
         if strings::has_prefix(line, "---- no stack trace for") {

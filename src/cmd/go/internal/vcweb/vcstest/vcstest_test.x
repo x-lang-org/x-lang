@@ -22,11 +22,11 @@ import strings
 import testing
 import time
 
-let dir = flag::string("dir", "../../../testdata/vcstest", "directory containing scripts to serve")
+let dir = flag::string_val("dir", "../../../testdata/vcstest", "directory containing scripts to serve")
 
-let host = flag::string("host", "localhost", "hostname on which to serve HTTP")
+let host = flag::string_val("host", "localhost", "hostname on which to serve HTTP")
 
-let port = flag::int("port", -1, "port on which to serve HTTP; if nonnegative, skips running tests")
+let port = flag::int_val("port", -1, "port on which to serve HTTP; if nonnegative, skips running tests")
 
 export function test_main(mutable m: &testing::M) {
     flag::parse()
@@ -81,12 +81,12 @@ function serve_standalone(host: string, port: integer) -> Error {
 export function test_scripts(mutable t: &testing::T) {
     let (script_dir, mutable err) = filepath::abs(*dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable s: &vcweb::Server = nil
-    (s, err) = vcweb::new_server(script_dir, t.common.temp_dir(), log::default())
+    (s, err) = vcweb::new_server(script_dir, t.temp_dir(), log::default())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable srv = httptest::new_server(s)
     t.run("overview", function(mutable t: &testing::T) {
@@ -97,21 +97,21 @@ export function test_scripts(mutable t: &testing::T) {
             io::copy(io::discard, resp.body)
             resp.body.close()
         } else {
-            t.common.error(err)
+            t.error(err)
         }
     })
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         let (resp, mutable err) = http::get(srv.url)
         if err == nil {
             let mutable body: [byte] = nil
             (body, err) = io::read_all(resp.body)
             if err == nil and testing::verbose() {
-                t.common.logf("GET %s:\n%s", srv.url, body)
+                t.logf("GET %s:\n%s", srv.url, body)
             }
             resp.body.close()
         }
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         srv.close()
     })
@@ -134,31 +134,31 @@ export function test_scripts(mutable t: &testing::T) {
             let err = s.handle_script(rel, logger, function(_: http::Handler) {
             })
             if buf.len() > 0 {
-                t.common.log(buf)
+                t.log(buf)
             }
             if err != nil {
                 {
                     let (_, ok) = errors::as_type<vcweb::ServerNotInstalledError>(err)
                     if ok or errors::is(err, exec::err_not_found) {
-                        t.common.skip(err)
+                        t.skip(err)
                     }
                 }
                 {
                     let (skip, ok) = errors::as_type<vcweb::SkipError>(err)
                     if ok {
                         if skip.msg == "" {
-                            t.common.skip("SKIP")
+                            t.skip("SKIP")
                         } else {
-                            t.common.skipf("SKIP: %v", skip.msg)
+                            t.skipf("SKIP: %v", skip.msg)
                         }
                     }
                 }
-                t.common.error(err)
+                t.error(err)
             }
         })
         return nil
     })
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }

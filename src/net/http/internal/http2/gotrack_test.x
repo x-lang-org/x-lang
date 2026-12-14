@@ -21,9 +21,9 @@ export function test_goroutine_lock(mutable t: &testing::T) {
     }() }
     let e = saw_panic.receive()
     if e == nil {
-        t.common.fatal("did not see panic from check in other goroutine")
+        t.fatal("did not see panic from check in other goroutine")
     }
     if not strings::contains(fmt::sprint(e), "wrong goroutine") {
-        t.common.errorf("expected on see panic about running on the wrong goroutine; got %v", e)
+        t.errorf("expected on see panic about running on the wrong goroutine; got %v", e)
     }
 }

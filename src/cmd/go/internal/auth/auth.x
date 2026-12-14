@@ -17,9 +17,9 @@ import slices
 import strings
 import sync
 
-let mutable credential_cache = sync::Map {}
+let mutable credential_cache: sync::Map
 
-let mutable auth_once = sync::Once {}
+let mutable auth_once: sync::Once
 
 // add_credentials populates the request header with the user's credentials
 // as specified by the GOAUTH environment variable.

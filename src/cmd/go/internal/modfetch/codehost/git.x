@@ -95,14 +95,14 @@ function new_git_repo(ctx: context::Context, remote: string, local: boolean) -> 
                     }
                 }
             }
-            let (git_supports_sha256, git_vers_err) = git_supports_sha256()
+            let (git_supports_sha256_1, git_vers_err) = git_supports_sha256()
             if git_vers_err != nil {
                 return (nil, fmt::errorf("unable to resolve git version: %w", git_vers_err))
             }
-            let mutable obj_format_flag = []
+            let mutable obj_format_flag: [string] = []
             if repo_sha256_hash {
                 obj_format_flag = ["--object-format=sha256"]
-            } else if git_supports_sha256 {
+            } else if git_supports_sha256_1 {
                 obj_format_flag = ["--object-format=sha1"]
             }
             {
@@ -771,7 +771,7 @@ export function (mutable r: &GitRepo).descends_from(ctx: context::Context, rev: 
 
 export function (mutable r: &GitRepo).read_zip(ctx: context::Context, rev: string, subdir: string, max_size: int64) -> (io::ReadCloser, Error) {
     let mutable err: Error = nil
-    let mutable args = []
+    let mutable args: [string] = []
     if subdir != "" {
         args = args.appending(subdir)
     }

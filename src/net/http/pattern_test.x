@@ -45,7 +45,7 @@ export function test_parse_pattern(mutable t: &testing::T) {
     ] {
         let mutable got = must_parse_pattern(t, test.in)
         if not got.equal(&test.want) {
-            t.common.errorf("%q:\ngot  %#v\nwant %#v", test.in, got, &test.want)
+            t.errorf("%q:\ngot  %#v\nwant %#v", test.in, got, &test.want)
         }
     }
 }
@@ -76,7 +76,7 @@ export function test_parse_pattern_error(mutable t: &testing::T) {
     ] {
         let (_, err) = parse_pattern(test.in)
         if err == nil or not strings::contains(err.error(), test.contains) {
-            t.common.errorf("%q:\ngot %v, want error containing %q", test.in, err, test.contains)
+            t.errorf("%q:\ngot %v, want error containing %q", test.in, err, test.contains)
         }
     }
 }
@@ -109,12 +109,12 @@ export function test_compare_methods(mutable t: &testing::T) {
         let mutable pat2 = must_parse_pattern(t, test.p2)
         let got = pat1.compare_methods(pat2)
         if got != test.want {
-            t.common.errorf("%s vs %s: got %s, want %s", test.p1, test.p2, got, test.want)
+            t.errorf("%s vs %s: got %s, want %s", test.p1, test.p2, got, test.want)
         }
         let got2 = pat2.compare_methods(pat1)
         let want2 = inverse_relationship(test.want)
         if got2 != want2 {
-            t.common.errorf("%s vs %s: got %s, want %s", test.p2, test.p1, got2, want2)
+            t.errorf("%s vs %s: got %s, want %s", test.p2, test.p1, got2, want2)
         }
     }
 }
@@ -233,25 +233,25 @@ export function test_compare_paths(mutable t: &testing::T) {
         {
             let g = pat1.compare_paths(pat1)
             if g != EQUIVALENT {
-                t.common.errorf("%s does not match itself; got %s", pat1, g)
+                t.errorf("%s does not match itself; got %s", pat1, g)
             }
         }
         {
             let g = pat2.compare_paths(pat2)
             if g != EQUIVALENT {
-                t.common.errorf("%s does not match itself; got %s", pat2, g)
+                t.errorf("%s does not match itself; got %s", pat2, g)
             }
         }
         let got = pat1.compare_paths(pat2)
         if got != test.want {
-            t.common.errorf("%s vs %s: got %s, want %s", test.p1, test.p2, got, test.want)
-            t.common.logf("pat1: %+v\n", pat1.segments)
-            t.common.logf("pat2: %+v\n", pat2.segments)
+            t.errorf("%s vs %s: got %s, want %s", test.p1, test.p2, got, test.want)
+            t.logf("pat1: %+v\n", pat1.segments)
+            t.logf("pat2: %+v\n", pat2.segments)
         }
         let want2 = inverse_relationship(test.want)
         let got2 = pat2.compare_paths(pat1)
         if got2 != want2 {
-            t.common.errorf("%s vs %s: got %s, want %s", test.p2, test.p1, got2, want2)
+            t.errorf("%s vs %s: got %s, want %s", test.p2, test.p1, got2, want2)
         }
     }
 }
@@ -284,11 +284,11 @@ export function test_conflicts_with(mutable t: &testing::T) {
         let mutable pat2 = must_parse_pattern(t, test.p2)
         let mutable got = pat1.conflicts_with(pat2)
         if got != test.want {
-            t.common.errorf("%q.ConflictsWith(%q) = %t, want %t", test.p1, test.p2, got, test.want)
+            t.errorf("%q.ConflictsWith(%q) = %t, want %t", test.p1, test.p2, got, test.want)
         }
         got = pat2.conflicts_with(pat1)
         if got != test.want {
-            t.common.errorf("%q.ConflictsWith(%q) = %t, want %t", test.p2, test.p1, got, test.want)
+            t.errorf("%q.ConflictsWith(%q) = %t, want %t", test.p2, test.p1, got, test.want)
         }
     }
 }
@@ -299,7 +299,7 @@ export function test_register_conflict(mutable t: &testing::T) {
     {
         let err = mux.register_err(pat1, not_found_handler())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let pat2 = "/a/{y}/{z...}"
@@ -312,7 +312,7 @@ export function test_register_conflict(mutable t: &testing::T) {
     }
     let want = "matches the same requests as"
     if not strings::contains(got, want) {
-        t.common.errorf("got\n%s\nwant\n%s", got, want)
+        t.errorf("got\n%s\nwant\n%s", got, want)
     }
 }
 
@@ -327,7 +327,7 @@ export function test_describe_conflict(mutable t: &testing::T) {
     ] {
         let got = describe_conflict(must_parse_pattern(t, test.p1), must_parse_pattern(t, test.p2))
         if not strings::contains(got, test.want) {
-            t.common.errorf("%s vs. %s:\ngot:\n%s\nwhich does not contain %q", test.p1, test.p2, got, test.want)
+            t.errorf("%s vs. %s:\ngot:\n%s\nwhich does not contain %q", test.p1, test.p2, got, test.want)
         }
     }
 }
@@ -348,11 +348,11 @@ export function test_common_path(mutable t: &testing::T) {
         let mutable pat1 = must_parse_pattern(t, test.p1)
         let pat2 = must_parse_pattern(t, test.p2)
         if pat1.compare_paths(pat2) != OVERLAPS {
-            t.common.fatalf("%s does not overlap %s", test.p1, test.p2)
+            t.fatalf("%s does not overlap %s", test.p1, test.p2)
         }
         let got = common_path(pat1, pat2)
         if got != test.want {
-            t.common.errorf("%s vs. %s: got %q, want %q", test.p1, test.p2, got, test.want)
+            t.errorf("%s vs. %s: got %q, want %q", test.p1, test.p2, got, test.want)
         }
     }
 }
@@ -389,11 +389,11 @@ export function test_difference_path(mutable t: &testing::T) {
         let pat2 = must_parse_pattern(t, test.p2)
         let rel = pat1.compare_paths(pat2)
         if rel != OVERLAPS and rel != MORE_GENERAL {
-            t.common.fatalf("%s vs. %s are %s, need overlaps or moreGeneral", pat1, pat2, rel)
+            t.fatalf("%s vs. %s are %s, need overlaps or moreGeneral", pat1, pat2, rel)
         }
         let got = difference_path(pat1, pat2)
         if got != test.want {
-            t.common.errorf("%s vs. %s: got %q, want %q", test.p1, test.p2, got, test.want)
+            t.errorf("%s vs. %s: got %q, want %q", test.p1, test.p2, got, test.want)
         }
     }
 }

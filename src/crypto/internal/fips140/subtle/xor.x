@@ -6,7 +6,9 @@
 module subtle
 
 import crypto.internal.fips140.alias
+import unsafe as _
 
+//go:linkname xor_bytes crypto/internal/fips140/subtle.XORBytes
 // xor_bytes sets dst[i] = x[i] ^ y[i] for all i < n = min(x.length(), y.length()),
 // returning n, the number of bytes written to dst.
 // If dst does not have length at least n,

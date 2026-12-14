@@ -22,33 +22,25 @@ const PAGE_ALLOC64_BIT = 1
 // there should this number change.
 const PALLOC_CHUNKS_L1_BITS = 13
 
+//go:linkname level_bits runtime.levelBits
 // level_bits is the number of bits in the radix for a given level in the super summary
 // structure.
 // The sum of all the entries of levelBits should equal heapAddrBits.
-let level_bits: [uint; 5] = [SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS]
+let level_bits = ([uint; SUMMARY_LEVELS]) { SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS }
 
+//go:linkname level_shift runtime.levelShift
 // level_shift is the number of bits to shift to acquire the radix for a given level
 // in the super summary structure.
 // With levelShift, one can compute the index of the summary at level l related to a
 // pointer p by doing:
 // p >> levelShift[l]
-let level_shift: [uint; 5] = [
-    HEAP_ADDR_BITS - SUMMARY_L0_BITS,
-    HEAP_ADDR_BITS - SUMMARY_L0_BITS - 1 * SUMMARY_LEVEL_BITS,
-    HEAP_ADDR_BITS - SUMMARY_L0_BITS - 2 * SUMMARY_LEVEL_BITS,
-    HEAP_ADDR_BITS - SUMMARY_L0_BITS - 3 * SUMMARY_LEVEL_BITS,
-    HEAP_ADDR_BITS - SUMMARY_L0_BITS - 4 * SUMMARY_LEVEL_BITS
-]
+let level_shift = ([uint; SUMMARY_LEVELS]) { HEAP_ADDR_BITS - SUMMARY_L0_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 1 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 2 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 3 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 4 * SUMMARY_LEVEL_BITS }
 
+//go:linkname level_log_pages runtime.levelLogPages
 // level_log_pages is log2 the maximum number of runtime pages in the address space
 // a summary in the given level represents.
 // The leaf level always represents exactly log2 of 1 chunk's worth of pages.
-let level_log_pages: [uint; 5] = [
-    LOG_PALLOC_CHUNK_PAGES + 4 * SUMMARY_LEVEL_BITS,
-    LOG_PALLOC_CHUNK_PAGES + 3 * SUMMARY_LEVEL_BITS,
-    LOG_PALLOC_CHUNK_PAGES + 2 * SUMMARY_LEVEL_BITS,
-    LOG_PALLOC_CHUNK_PAGES + 1 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES
-]
+let level_log_pages = ([uint; SUMMARY_LEVELS]) { LOG_PALLOC_CHUNK_PAGES + 4 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 3 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 2 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 1 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES }
 
 // PageAlloc.sys_init performs architecture-dependent initialization of fields
 // in pageAlloc. pageAlloc should be uninitialized except for sysStat

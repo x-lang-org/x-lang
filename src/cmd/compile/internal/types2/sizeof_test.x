@@ -44,7 +44,7 @@ export function test_sizeof(mutable t: &testing::T) {
             want = test._64bit
         }
         if got != want {
-            t.common.errorf("unsafe.Sizeof(%T) = %d, want %d", test.val, got, want)
+            t.errorf("unsafe.Sizeof(%T) = %d, want %d", test.val, got, want)
         }
     }
 }

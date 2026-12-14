@@ -16,7 +16,7 @@ import go.format
 import log
 import os
 
-let output = flag::string("output", "dec_helpers.go", "file name to write")
+let output = flag::string_val("output", "dec_helpers.go", "file name to write")
 
 export struct Type {
     lower: string,

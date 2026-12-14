@@ -5,9 +5,9 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/_gen/decOps.go
 module main
 
-let dec_ops = []
+let dec_ops: [OpData] = []
 
-let dec_blocks = []
+let dec_blocks: [BlockData] = []
 
 function init() {
     archs = archs.appending(Arch { name_field: "dec", ops: dec_ops, blocks: dec_blocks, generic: true })

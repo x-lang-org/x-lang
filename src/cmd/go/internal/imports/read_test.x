@@ -55,22 +55,22 @@ function test_read(mutable t: &testing::T, tests: [ReadTest], read: (io::Reader)
         let (buf, err) = read(r)
         if err != nil {
             if tt.err == "" {
-                t.common.errorf("#%d: err=%q, expected success (%q)", i, err, buf as string)
+                t.errorf("#%d: err=%q, expected success (%q)", i, err, buf as string)
                 continue
             }
             if not strings::contains(err.error(), tt.err) {
-                t.common.errorf("#%d: err=%q, expected %q", i, err, tt.err)
+                t.errorf("#%d: err=%q, expected %q", i, err, tt.err)
                 continue
             }
             continue
         }
         if tt.err != "" {
-            t.common.errorf("#%d: success, expected %q", i, tt.err)
+            t.errorf("#%d: success, expected %q", i, tt.err)
             continue
         }
         let out = buf as string
         if out != test_out {
-            t.common.errorf("#%d: wrong output:\nhave %q\nwant %q\n", i, out, test_out)
+            t.errorf("#%d: wrong output:\nhave %q\nwant %q\n", i, out, test_out)
         }
     }
 }

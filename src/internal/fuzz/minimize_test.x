@@ -38,8 +38,8 @@ export function test_minimize_input(mutable t: &testing::T) {
             }
             return nil
         },
-        input: [[0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-        expected: [[1, 1, 1]],
+        input: [([byte]) { 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }],
+        expected: [([byte]) { 1, 1, 1 }],
     }, Testcase {
         name: "single_bytes",
         fn: function(e: CorpusEntry) -> Error {
@@ -52,7 +52,7 @@ export function test_minimize_input(mutable t: &testing::T) {
             }
             return fmt::errorf("bad %v", e.values[0])
         },
-        input: [[1, 2, 3, 4, 5]],
+        input: [([byte]) { 1, 2, 3, 4, 5 }],
         expected: ["00" as [byte]],
     }, Testcase {
         name: "set_of_bytes",
@@ -66,8 +66,8 @@ export function test_minimize_input(mutable t: &testing::T) {
             }
             return nil
         },
-        input: [[0, 1, 2, 3, 4, 5]],
-        expected: [[0, 4, 5]],
+        input: [([byte]) { 0, 1, 2, 3, 4, 5 }],
+        expected: [([byte]) { 0, 4, 5 }],
     }, Testcase {
         name: "non_ascii_bytes",
         fn: function(e: CorpusEntry) -> Error {
@@ -130,19 +130,19 @@ export function test_minimize_input(mutable t: &testing::T) {
             let vals = tc.input
             let (success, err) = ws.minimize_input(context::background(), vals, mem, MinimizeArgs {})
             if not success {
-                t.common.errorf("minimizeInput did not succeed")
+                t.errorf("minimizeInput did not succeed")
             }
             if err == nil {
-                t.common.fatal("minimizeInput didn't provide an error")
+                t.fatal("minimizeInput didn't provide an error")
             }
             {
                 let expected = fmt::sprintf("bad %v", tc.expected[0])
                 if err.error() != expected {
-                    t.common.errorf("unexpected error: got %q, want %q", err, expected)
+                    t.errorf("unexpected error: got %q, want %q", err, expected)
                 }
             }
             if not reflect::deep_equal(vals, tc.expected) {
-                t.common.errorf("unexpected results: got %v, want %v", vals, tc.expected)
+                t.errorf("unexpected results: got %v, want %v", vals, tc.expected)
             }
         })
     }
@@ -160,15 +160,15 @@ export function test_minimize_flaky(mutable t: &testing::T) {
     let args = MinimizeArgs { keep_coverage: ([byte])::with_length(coverage_snapshot.length()) }
     let (success, err) = ws.minimize_input(context::background(), vals, mem, args)
     if success {
-        t.common.error("unexpected success")
+        t.error("unexpected success")
     }
     if err != nil {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
     {
         let count = mem.header().count
         if count != 1 {
-            t.common.errorf("count: got %d, want 1", count)
+            t.errorf("count: got %d, want 1", count)
         }
     }
 }

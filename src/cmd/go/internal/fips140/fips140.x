@@ -123,7 +123,7 @@ export function init() {
     }
 }
 
-let mutable init_done: boolean = false
+let mutable init_done: boolean
 
 // check_init panics if Init has not been called.
 function check_init() {
@@ -156,7 +156,7 @@ export function snapshot() -> boolean {
     return version_inner != "latest" and version_inner != "off"
 }
 
-let mutable version_inner: string = ""
+let mutable version_inner: string
 
 function init_version() {
     let mutable v = cfg::gofips140
@@ -209,7 +209,7 @@ export function dir() -> string {
     return dir_inner
 }
 
-let mutable dir_inner: string = ""
+let mutable dir_inner: string
 
 function init_dir() {
     let v = version_inner
@@ -303,7 +303,7 @@ function verify_zip_sum(zipfile: string, sumfile: string) -> Error {
 // FIPS snapshot.
 export function resolve_import(imp: string) -> (string, string, boolean) {
     let mutable new_path: string = ""
-    let mutable dir: string = ""
+    let mutable dir_1: string = ""
     check_init()
     const FIPS = "crypto/internal/fips140"
     if not snapshot() or not str::has_path_prefix(imp, FIPS) {
@@ -317,6 +317,6 @@ export function resolve_import(imp: string) -> (string, string, boolean) {
         sub = "." + imp[FIPS.length()..]
     }
     new_path = path::join(FIPS, version_inner, sub)
-    dir = filepath::join(dir(), version_inner, sub)
-    return (new_path, dir, true)
+    dir_1 = filepath::join(dir(), version_inner, sub)
+    return (new_path, dir_1, true)
 }

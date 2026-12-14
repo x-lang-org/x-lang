@@ -30,7 +30,7 @@ export let std_iterators_analyzer = &analysis::Analyzer {
 // stditerators_table records std types that have legacy T.{Len,At}
 // iteration methods as well as a newer T.All method that returns an
 // iter.Seq.
-let stditerators_table: [struct { pkgpath: string, typename: string, lenmethod: string, atmethod: string, itermethod: string, elemname: string, seqn: integer }; 17] = [struct { pkgpath: string, typename: string, lenmethod: string, atmethod: string, itermethod: string, elemname: string, seqn: integer } {
+let stditerators_table = ([struct { pkgpath: string, typename: string, lenmethod: string, atmethod: string, itermethod: string, elemname: string, seqn: integer }; 17]) { struct { pkgpath: string, typename: string, lenmethod: string, atmethod: string, itermethod: string, elemname: string, seqn: integer } {
     pkgpath: "go/types",
     typename: "Interface",
     lenmethod: "NumEmbeddeds",
@@ -166,7 +166,7 @@ let stditerators_table: [struct { pkgpath: string, typename: string, lenmethod: 
     itermethod: "Methods",
     elemname: "method",
     seqn: 2,
-}]
+} }
 
 // stditerators suggests fixes to replace loops using Len/At-style
 // iterator APIs by a range loop over an iterator. The set of
@@ -224,7 +224,7 @@ function stditerators(pass: &analysis::Pass) -> (any, Error) {
                 {
                     let mutable v = is_var_assign(body.list[0])
                     if v != nil {
-                        return (v.object.name(), v)
+                        return (v.name(), v)
                     }
                 }
                 {
@@ -233,7 +233,7 @@ function stditerators(pass: &analysis::Pass) -> (any, Error) {
                         {
                             let mutable v = is_var_assign(ifstmt.init)
                             if v != nil {
-                                return (v.object.name(), v)
+                                return (v.name(), v)
                             }
                         }
                     }
@@ -276,7 +276,7 @@ function stditerators(pass: &analysis::Pass) -> (any, Error) {
                             cur_body = cur_for.child_at(edge::FOR_STMT_BODY, -1)
                             (elem, elem_var) = choose_name(cur_body, len_sel.x, index_var)
                             let elem_prefix = cond(row.seqn == 2, "_, ", "")
-                            edits = [analysis::TextEdit { pos: v.object.pos(), end: v.object.pos() + (v.object.name().length() as token::Pos), new_text: (elem_prefix + elem) as [byte] }, analysis::TextEdit { pos: (assert_as<&ast::AssignStmt>(loop_count.init)).rhs[0].pos(), end: cmp.y.pos(), new_text: "range " as [byte] }, analysis::TextEdit { pos: len_sel.sel.pos(), end: len_sel.sel.end(), new_text: row.itermethod as [byte] }, analysis::TextEdit { pos: cur_len_call.node().end(), end: loop_count.post.end() }]
+                            edits = [analysis::TextEdit { pos: v.pos(), end: v.pos() + (v.name().length() as token::Pos), new_text: (elem_prefix + elem) as [byte] }, analysis::TextEdit { pos: (assert_as<&ast::AssignStmt>(loop_count.init)).rhs[0].pos(), end: cmp.y.pos(), new_text: "range " as [byte] }, analysis::TextEdit { pos: len_sel.sel.pos(), end: len_sel.sel.end(), new_text: row.itermethod as [byte] }, analysis::TextEdit { pos: cur_len_call.node().end(), end: loop_count.post.end() }]
                         }
                     }
                 }
@@ -320,7 +320,7 @@ function stditerators(pass: &analysis::Pass) -> (any, Error) {
                 }
                 {
                     let obj = lookup(info, cur_at_call, elem)
-                    if obj != nil and obj != elem_var and obj.pos() > index_var.object.pos() {
+                    if obj != nil and obj != elem_var and obj.pos() > index_var.pos() {
                         continue 'next_call
                     }
                 }

@@ -22,39 +22,39 @@ export function test_inst(mutable t: &testing::T) {
     let exename = "ptrsort"
     let outname = "ptrsort.out"
     let gotool = testenv::go_tool_path(t)
-    let dest = filepath::join(t.common.temp_dir(), exename)
+    let dest = filepath::join(t.temp_dir(), exename)
     let mutable cmd = testenv::command(t, gotool, "build", "-o", dest, filepath::join("testdata", filename))
     {
         (output, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("Failed: %v:\nOutput: %s\n", err, output)
+            t.fatalf("Failed: %v:\nOutput: %s\n", err, output)
         }
     }
     cmd = testenv::command(t, gotool, "tool", "nm", dest)
     {
         (output, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("Failed: %v:\nOut: %s\n", err, output)
+            t.fatalf("Failed: %v:\nOut: %s\n", err, output)
         }
     }
     let mutable re = regexp::must_compile("\\bSort\\[.*shape.*\\][^-]")
     let r = re.find_all_index(output, -1)
     if r.length() != 1 {
-        t.common.fatalf("Wanted 1 instantiations of Sort function, got %d\n", r.length())
+        t.fatalf("Wanted 1 instantiations of Sort function, got %d\n", r.length())
     }
     cmd = testenv::command(t, gotool, "run", filepath::join("testdata", filename))
     {
         (output, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("Failed: %v:\nOut: %s\n", err, output)
+            t.fatalf("Failed: %v:\nOut: %s\n", err, output)
         }
     }
     let mutable out: [byte] = nil
     (out, err) = os::read_file(filepath::join("testdata", outname))
     if err != nil {
-        t.common.fatalf("Could not find %s\n", outname)
+        t.fatalf("Could not find %s\n", outname)
     }
     if out as string != output as string {
-        t.common.fatalf("Wanted output %v, got %v\n", out as string, output as string)
+        t.fatalf("Wanted output %v, got %v\n", out as string, output as string)
     }
 }

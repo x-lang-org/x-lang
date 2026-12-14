@@ -7,9 +7,12 @@
 module poll
 
 import syscall
+import unsafe as _
 
+//go:linkname close_func internal/poll.CloseFunc
 // close_func is used to hook the close call.
 export let close_func: (integer) -> Error = syscall::close
 
+//go:linkname accept_func internal/poll.AcceptFunc
 // accept_func is used to hook the accept call.
 export let accept_func: (integer) -> (integer, syscall::Sockaddr, Error) = syscall::accept

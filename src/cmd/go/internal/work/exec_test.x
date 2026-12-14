@@ -34,7 +34,7 @@ export function test_encode_args(mutable t: &testing::T) {
         {
             let got = encode_arg(test.arg)
             if got != test.want {
-                t.common.errorf("encodeArg(%q) = %q, want %q", test.arg, got, test.want)
+                t.errorf("encodeArg(%q) = %q, want %q", test.arg, got, test.want)
             }
         }
     }
@@ -50,21 +50,21 @@ export function test_encode_decode(mutable t: &testing::T) {
         let encoded = encode_arg(arg)
         let args = objabi::parse_args(encoded as [byte])
         if args.length() != 1 or args[0] != arg {
-            t.common.errorf("ParseArgs(encodeArg(%q)) = %q (encoded: %q)", arg, args, encoded)
+            t.errorf("ParseArgs(encodeArg(%q)) = %q (encoded: %q)", arg, args, encoded)
         }
     }
 }
 
 export function test_encode_decode_fuzz(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("fuzz test is slow")
+        t.skip("fuzz test is slow")
     }
     t.parallel()
     let n_runes = sys::EXEC_ARG_LENGTH_LIMIT + 100
     let r_buffer = ([character])::with_length(n_runes)
     let mutable buf = bytes::new_buffer(r_buffer as string as [byte])
     let seed = time::now().unix_nano()
-    t.common.logf("rand seed: %v", seed)
+    t.logf("rand seed: %v", seed)
     let mutable rng = rand::new(rand::new_source(seed))
     {
         let mutable i = 0
@@ -84,7 +84,7 @@ export function test_encode_decode_fuzz(mutable t: &testing::T) {
             let encoded = encode_arg(arg)
             let args = objabi::parse_args(encoded as [byte])
             if args.length() != 1 or args[0] != arg {
-                t.common.errorf("[%d] ParseArgs(encodeArg(%q)) = %q [seed: %v]", i, arg, args, seed)
+                t.errorf("[%d] ParseArgs(encodeArg(%q)) = %q [seed: %v]", i, arg, args, seed)
             }
             i += 1
         }

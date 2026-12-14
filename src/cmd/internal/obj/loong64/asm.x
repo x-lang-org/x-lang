@@ -3396,9 +3396,9 @@ function pc_align_pad_length(mutable ctxt: &obj::Link, pc: int64, aligned_value:
     return (-pc & (aligned_value - 1)) as integer
 }
 
-let mutable oprange: [[Optab]; 823] = ([[Optab]; 823])::zero()
+let mutable oprange: [[Optab]; ALAST & obj::A_MASK]
 
-let mutable xcmp: [[boolean; 71]; 71] = ([[boolean; 71]; 71])::zero()
+let mutable xcmp: [[boolean; C_NCLASS]; C_NCLASS]
 
 function span0(mutable ctxt: &obj::Link, mutable cursym: &obj::LSym, newprog: obj::ProgAlloc) {
     if ctxt.retpoline {
@@ -3988,7 +3988,7 @@ function (mutable c: &Ctxt0).oplook(mutable p: &obj::Prog) -> &Optab {
         c.ctxt.diag("too many RestArgs: got %v, maximum is 2\n", rest_args_len)
         return nil
     }
-    let mutable rest_argsv: [integer; 2] = [C_NONE + 1, C_NONE + 1]
+    let mutable rest_argsv = ([integer; 2]) { C_NONE + 1, C_NONE + 1 }
     for (i, ap) in p.rest_args {
         rest_argsv[i] = ap.addr.class as integer
         if rest_argsv[i] == 0 {

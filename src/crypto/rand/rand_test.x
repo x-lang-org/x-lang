@@ -40,14 +40,14 @@ function test_read_inner(mutable t: &testing::T, read: ([byte]) -> (integer, Err
     let mutable err: Error = nil
     (n, err) = read(b)
     if n != b.length() or err != nil {
-        t.common.fatalf("Read(buf) = %d, %s", n, err)
+        t.fatalf("Read(buf) = %d, %s", n, err)
     }
     let mutable z = bytes::Buffer {}
     let (mutable f, _) = flate::new_writer(&z, 5)
     f.write(b)
     f.close()
     if z.len() < b.length() * 99 / 100 {
-        t.common.fatalf("Compressed %d -> %d", b.length(), z.len())
+        t.fatalf("Compressed %d -> %d", b.length(), z.len())
     }
 }
 
@@ -61,7 +61,7 @@ function test_read_byte_values_inner(mutable t: &testing::T, read: ([byte]) -> (
     loop {
         let (n, err) = read(b)
         if n != 1 or err != nil {
-            t.common.fatalf("Read(b) = %d, %v", n, err)
+            t.fatalf("Read(b) = %d, %v", n, err)
         }
         v[b[0]] = true
         if v.length() == 256 {
@@ -79,9 +79,9 @@ function test_large_read_inner(mutable t: &testing::T, read: ([byte]) -> (intege
     {
         let (n, err) = read(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != b.length() {
-            t.common.fatalf("Read(b) = %d, want %d", n, b.length())
+            t.fatalf("Read(b) = %d, want %d", n, b.length())
         }
     }
 }
@@ -93,11 +93,11 @@ export function test_read_empty(t: &testing::T) {
 function test_read_empty_inner(mutable t: &testing::T, read: ([byte]) -> (integer, Error)) {
     let (mutable n, mutable err) = read(([byte])::with_length(0))
     if n != 0 or err != nil {
-        t.common.fatalf("Read(make([]byte, 0)) = %d, %v", n, err)
+        t.fatalf("Read(make([]byte, 0)) = %d, %v", n, err)
     }
     (n, err) = read(nil)
     if n != 0 or err != nil {
-        t.common.fatalf("Read(nil) = %d, %v", n, err)
+        t.fatalf("Read(nil) = %d, %v", n, err)
     }
 }
 
@@ -118,10 +118,10 @@ export function test_read_uses_reader(mutable t: &testing::T) {
     } as ReaderFunc
     let (n, err) = read(([byte])::with_length(32))
     if n != 32 or err != nil {
-        t.common.fatalf("Read(make([]byte, 32)) = %d, %v", n, err)
+        t.fatalf("Read(make([]byte, 32)) = %d, %v", n, err)
     }
     if not called {
-        t.common.error("Read did not use Reader")
+        t.error("Read did not use Reader")
     }
 }
 
@@ -131,7 +131,7 @@ export function test_concurrent_read(t: &testing::T) {
 
 function test_concurrent_read_inner(mutable t: &testing::T, read: ([byte]) -> (integer, Error)) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     const N = 100
     const M = 1000
@@ -148,7 +148,7 @@ function test_concurrent_read_inner(mutable t: &testing::T, read: ([byte]) -> (i
                         let b = ([byte])::with_length(32)
                         let (n, err) = read(b)
                         if n != 32 or err != nil {
-                            t.common.errorf("Read = %d, %v", n, err)
+                            t.errorf("Read = %d, %v", n, err)
                         }
                         i += 1
                     }
@@ -160,7 +160,7 @@ function test_concurrent_read_inner(mutable t: &testing::T, read: ([byte]) -> (i
     wg.wait()
 }
 
-let mutable sink: byte = 0
+let mutable sink: byte
 
 export function test_allocations(mutable t: &testing::T) {
     cryptotest::skip_test_allocations(t)
@@ -170,13 +170,13 @@ export function test_allocations(mutable t: &testing::T) {
         sink ^= buf[0]
     }) as integer
     if n > 0 {
-        t.common.errorf("allocs = %d, want 0", n)
+        t.errorf("allocs = %d, want 0", n)
     }
 }
 
 export function test_read_error(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     if os::getenv("GO_TEST_READ_ERROR") == "1" {
         defer function(r: io::Reader) {
@@ -186,18 +186,18 @@ export function test_read_error(mutable t: &testing::T) {
             return (0, errors::new("error"))
         } as ReaderFunc
         read(([byte])::with_length(32))
-        t.common.error("Read did not crash")
+        t.error("Read did not crash")
         return
     }
     let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestReadError$", "-test.v")
     cmd.env = os::environ().appending("GO_TEST_READ_ERROR=1")
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.error("subprocess succeeded unexpectedly")
+        t.error("subprocess succeeded unexpectedly")
     }
     let exp = "fatal error: crypto/rand: failed to read random data"
     if not bytes::contains(out, exp as [byte]) {
-        t.common.errorf("subprocess output does not contain %q: %s", exp, out)
+        t.errorf("subprocess output does not contain %q: %s", exp, out)
     }
 }
 
@@ -229,7 +229,7 @@ function benchmark_read_inner(mutable b: &testing::B, size: integer) {
             {
                 let (_, err) = read(buf)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -239,7 +239,7 @@ function benchmark_read_inner(mutable b: &testing::B, size: integer) {
 
 export function test_default_reader(mutable t: &testing::T) {
     if not rand::is_default_reader(reader) {
-        t.common.error("rand.IsDefaultReader(Reader) == False")
+        t.error("rand.IsDefaultReader(Reader) == False")
     }
     let typ = reflect::value_of(reader).type()
     for method in typ.methods() {
@@ -247,12 +247,12 @@ export function test_default_reader(mutable t: &testing::T) {
             continue
         }
         if method.is_exported() {
-            t.common.fatal("unexpected exported method")
+            t.fatal("unexpected exported method")
         }
     }
     for field in typ.fields() {
         if field.is_exported() {
-            t.common.fatal("unexpected exported field")
+            t.fatal("unexpected exported field")
         }
     }
 }

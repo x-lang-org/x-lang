@@ -10,12 +10,15 @@ import encoding.gob
 import encoding.json
 import encoding.xml
 import testing
+import unsafe as _
 
+//go:linkname encoding_tests math/big.encodingTests
 let encoding_tests = [
     "0", "1", "2", "10", "1000", "1234567890",
     "298472983472983471903246121093472394872319615612417471234712061"
 ]
 
+//go:linkname test_int_gob_encoding math/big.TestIntGobEncoding
 export function test_int_gob_encoding(mutable t: &testing::T) {
     let mutable medium = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&medium)
@@ -29,7 +32,7 @@ export function test_int_gob_encoding(mutable t: &testing::T) {
             {
                 let err = enc.encode(&tx)
                 if err != nil {
-                    t.common.errorf("encoding of %s failed: %s", &tx, err)
+                    t.errorf("encoding of %s failed: %s", &tx, err)
                     continue
                 }
             }
@@ -37,17 +40,18 @@ export function test_int_gob_encoding(mutable t: &testing::T) {
             {
                 let err = dec.decode(&rx)
                 if err != nil {
-                    t.common.errorf("decoding of %s failed: %s", &tx, err)
+                    t.errorf("decoding of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("transmission of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("transmission of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }
 }
 
+//go:linkname test_gob_encoding_nil_int_in_slice math/big.TestGobEncodingNilIntInSlice
 // Sending a nil Int pointer (inside a slice) on a round trip through gob should yield a zero.
 // TODO: top-level nils.
 export function test_gob_encoding_nil_int_in_slice(mutable t: &testing::T) {
@@ -57,22 +61,23 @@ export function test_gob_encoding_nil_int_in_slice(mutable t: &testing::T) {
     let mutable in = ([&Int])::with_length(1)
     let mutable err = enc.encode(&in)
     if err != nil {
-        t.common.errorf("gob encode failed: %q", err)
+        t.errorf("gob encode failed: %q", err)
     }
     let mutable out: [&Int] = nil
     err = dec.decode(&out)
     if err != nil {
-        t.common.fatalf("gob decode failed: %q", err)
+        t.fatalf("gob decode failed: %q", err)
     }
     if out.length() != 1 {
-        t.common.fatalf("wrong len; want 1 got %d", out.length())
+        t.fatalf("wrong len; want 1 got %d", out.length())
     }
     let mutable zero = Int {}
     if out[0].cmp(&zero) != 0 {
-        t.common.fatalf("transmission of (*Int)(nil) failed: got %s want 0", out)
+        t.fatalf("transmission of (*Int)(nil) failed: got %s want 0", out)
     }
 }
 
+//go:linkname test_int_json_encoding math/big.TestIntJSONEncoding
 export function test_int_json_encoding(mutable t: &testing::T) {
     for test in encoding_tests {
         for sign in ["", "+", "-"] {
@@ -81,37 +86,39 @@ export function test_int_json_encoding(mutable t: &testing::T) {
             tx.set_string(x, 10)
             let (b, err) = json::marshal(&tx)
             if err != nil {
-                t.common.errorf("marshaling of %s failed: %s", &tx, err)
+                t.errorf("marshaling of %s failed: %s", &tx, err)
                 continue
             }
             let mutable rx = Int {}
             {
                 let err = json::unmarshal(b, &rx)
                 if err != nil {
-                    t.common.errorf("unmarshaling of %s failed: %s", &tx, err)
+                    t.errorf("unmarshaling of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("JSON encoding of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("JSON encoding of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }
 }
 
+//go:linkname test_int_json_encoding_nil math/big.TestIntJSONEncodingNil
 export function test_int_json_encoding_nil(mutable t: &testing::T) {
     let mutable x: &Int = nil
     let (b, err) = x.marshal_json()
     if err != nil {
-        t.common.fatalf("marshaling of nil failed: %s", err)
+        t.fatalf("marshaling of nil failed: %s", err)
     }
     let got = b as string
     let want = "null"
     if got != want {
-        t.common.fatalf("marshaling of nil failed: got %s want %s", got, want)
+        t.fatalf("marshaling of nil failed: got %s want %s", got, want)
     }
 }
 
+//go:linkname test_int_xml_encoding math/big.TestIntXMLEncoding
 export function test_int_xml_encoding(mutable t: &testing::T) {
     for test in encoding_tests {
         for sign in ["", "+", "-"] {
@@ -120,24 +127,25 @@ export function test_int_xml_encoding(mutable t: &testing::T) {
             tx.set_string(x, 0)
             let (b, err) = xml::marshal(&tx)
             if err != nil {
-                t.common.errorf("marshaling of %s failed: %s", &tx, err)
+                t.errorf("marshaling of %s failed: %s", &tx, err)
                 continue
             }
             let mutable rx = Int {}
             {
                 let err = xml::unmarshal(b, &rx)
                 if err != nil {
-                    t.common.errorf("unmarshaling of %s failed: %s", &tx, err)
+                    t.errorf("unmarshaling of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("XML encoding of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("XML encoding of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }
 }
 
+//go:linkname test_int_append_text math/big.TestIntAppendText
 export function test_int_append_text(mutable t: &testing::T) {
     for test in encoding_tests {
         for sign in ["", "+", "-"] {
@@ -147,29 +155,30 @@ export function test_int_append_text(mutable t: &testing::T) {
             let buf = ([byte])::with_length_and_capacity(4, 32)
             let (b, err) = tx.append_text(buf)
             if err != nil {
-                t.common.errorf("marshaling of %s failed: %s", &tx, err)
+                t.errorf("marshaling of %s failed: %s", &tx, err)
                 continue
             }
             let mutable rx = Int {}
             {
                 let err = rx.unmarshal_text(b[4..])
                 if err != nil {
-                    t.common.errorf("unmarshaling of %s failed: %s", &tx, err)
+                    t.errorf("unmarshaling of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("AppendText of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("AppendText of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }
 }
 
+//go:linkname test_int_append_text_nil math/big.TestIntAppendTextNil
 export function test_int_append_text_nil(mutable t: &testing::T) {
     let mutable x: &Int = nil
     let buf = ([byte])::with_length_and_capacity(4, 16)
     let (data, _) = x.append_text(buf)
     if data[4..] as string != "<nil>" {
-        t.common.errorf("got %q, want <nil>", data[4..])
+        t.errorf("got %q, want <nil>", data[4..])
     }
 }

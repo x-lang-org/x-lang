@@ -11,6 +11,7 @@ import crypto.internal.fips140
 import crypto.internal.fips140deps.byteorder
 import errors
 import hash
+import unsafe as _
 
 // SIZE512 is the size, in bytes, of a SHA-512 checksum.
 const SIZE512 = 64
@@ -98,7 +99,7 @@ const INIT7_384 = 0x47b5481dbefa4fa4
 // implementation.
 export struct Digest {
     h: [uint64; 8],
-    x: [byte; 128],
+    x: [byte; CHUNK],
     nx: integer,
     len: uint64,
     size_field: integer,
@@ -235,6 +236,7 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
+//go:linkname consume_uint64 crypto/internal/fips140/sha512.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b))
 }
@@ -244,6 +246,7 @@ export function (d: &Digest).clone() -> (hash::Cloner, Error) {
     return (&r, nil)
 }
 
+//go:linkname new crypto/internal/fips140/sha512.New
 // new returns a new Digest computing the SHA-512 hash.
 export function new() -> &Digest {
     let mutable d = &Digest { size_field: SIZE512 }
@@ -251,6 +254,7 @@ export function new() -> &Digest {
     return d
 }
 
+//go:linkname new512_224 crypto/internal/fips140/sha512.New512_224
 // new512_224 returns a new Digest computing the SHA-512/224 hash.
 export function new512_224() -> &Digest {
     let mutable d = &Digest { size_field: SIZE224 }
@@ -258,6 +262,7 @@ export function new512_224() -> &Digest {
     return d
 }
 
+//go:linkname new512_256 crypto/internal/fips140/sha512.New512_256
 // new512_256 returns a new Digest computing the SHA-512/256 hash.
 export function new512_256() -> &Digest {
     let mutable d = &Digest { size_field: SIZE256 }
@@ -265,6 +270,7 @@ export function new512_256() -> &Digest {
     return d
 }
 
+//go:linkname new384 crypto/internal/fips140/sha512.New384
 // new384 returns a new Digest computing the SHA-384 hash.
 export function new384() -> &Digest {
     let mutable d = &Digest { size_field: SIZE384 }
@@ -313,9 +319,9 @@ export function (d: &Digest).sum(in: [byte]) -> [byte] {
     return in.extend(hash[..<d.size_field])
 }
 
-function (mutable d: &Digest).check_sum() -> [byte; 64] {
+function (mutable d: &Digest).check_sum() -> [byte; SIZE512] {
     let mutable len = d.len
-    let mutable tmp: [byte; 144] = ([byte; 144])::zero()
+    let mutable tmp: [byte; 128 + 16] = ([byte; 144])::zero()
     tmp[0] = 0x80
     let mutable t: uint64 = 0
     if len % 128 < 112 {
@@ -330,7 +336,7 @@ function (mutable d: &Digest).check_sum() -> [byte; 64] {
     if d.nx != 0 {
         panic("d.nx != 0")
     }
-    let digest: [byte; 64] = ([byte; 64])::zero()
+    let digest: [byte; SIZE512] = ([byte; 64])::zero()
     byteorder::be_put_uint64(digest[0..], d.h[0])
     byteorder::be_put_uint64(digest[8..], d.h[1])
     byteorder::be_put_uint64(digest[16..], d.h[2])

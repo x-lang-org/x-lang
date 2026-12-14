@@ -15,7 +15,7 @@ import testing
 import encoding.json.internal.jsonwire
 import encoding.json.jsontext
 
-export function test_semantic_error(mutable t: &testing::T) {
+export function test_semantic_error(mutable t_1: &testing::T) {
     let tests: [struct { err: Error, want: string }] = [struct { err: Error, want: string } { err: &SemanticError {}, want: "json: cannot handle" }, struct { err: Error, want: string } { err: &SemanticError { json_kind: 'n' }, want: "json: cannot handle JSON null" }, struct { err: Error, want: string } { err: &SemanticError { action: "unmarshal", json_kind: 't' }, want: "json: cannot unmarshal JSON boolean" }, struct { err: Error, want: string } { err: &SemanticError { action: "unmarshal", json_kind: 'x' }, want: "json: cannot unmarshal" }, struct { err: Error, want: string } { err: &SemanticError { action: "marshal", json_kind: '"' }, want: "json: cannot marshal JSON string" }, struct { err: Error, want: string } { err: &SemanticError { go_type: t<boolean>() }, want: "json: cannot handle Go bool" }, struct { err: Error, want: string } { err: &SemanticError { action: "marshal", go_type: t<integer>() }, want: "json: cannot marshal from Go int" }, struct { err: Error, want: string } { err: &SemanticError { action: "unmarshal", go_type: t<uint>() }, want: "json: cannot unmarshal into Go uint" }, struct { err: Error, want: string } { err: &SemanticError { go_type: t<struct { export alpha: string, export bravo: string, export charlie: string, export delta: string, export echo: string, export foxtrot: string, export golf: string, export hotel: string }>() }, want: "json: cannot handle Go struct" }, struct { err: Error, want: string } { err: &SemanticError { go_type: t<struct { export alpha: string, export bravo: string, export charlie: string, export delta: string, export echo: string, export foxtrot: string, export golf: string, export hotel: string, x: string }>() }, want: "json: cannot handle Go v2.struct" }, struct { err: Error, want: string } { err: &SemanticError { json_kind: '0', go_type: t<tar::Header>() }, want: "json: cannot handle JSON number with Go tar.Header" }, struct { err: Error, want: string } { err: &SemanticError { action: "unmarshal", json_kind: '0', json_value: "1e1000" as jsontext::Value, go_type: t<integer>() }, want: "json: cannot unmarshal JSON number 1e1000 into Go int" }, struct { err: Error, want: string } { err: &SemanticError { action: "marshal", json_kind: '{', go_type: t<bytes::Buffer>() }, want: "json: cannot marshal JSON object from Go bytes.Buffer" }, struct { err: Error, want: string } { err: &SemanticError { action: "unmarshal", json_kind: ']', go_type: t<strings::Reader>() }, want: "json: cannot unmarshal JSON array into Go strings.Reader" }, struct { err: Error, want: string } { err: &SemanticError { action: "unmarshal", json_kind: '{', go_type: t<float>(), byte_offset: 123 }, want: "json: cannot unmarshal JSON object into Go float64 after offset 123" }, struct { err: Error, want: string } { err: &SemanticError {
         action: "marshal",
         json_kind: 'f',
@@ -56,7 +56,7 @@ export function test_semantic_error(mutable t: &testing::T) {
             got = ERROR_PREFIX + "cannot " + strings::trim_prefix(got, ERROR_PREFIX + "unable to ")
         }
         if got != tt.want {
-            t.common.errorf("%#v.Error mismatch:\ngot  %v\nwant %v", tt.err, got, tt.want)
+            t_1.errorf("%#v.Error mismatch:\ngot  %v\nwant %v", tt.err, got, tt.want)
         }
     }
 }

@@ -22,7 +22,7 @@ let err_short = fmt::errorf("truncated instruction")
 
 let err_unknown = fmt::errorf("unknown instruction")
 
-let mutable decoder_cover: [boolean] = nil
+let mutable decoder_cover: [boolean]
 
 function init() {
     decoder_cover = ([boolean])::with_length(inst_formats.length())

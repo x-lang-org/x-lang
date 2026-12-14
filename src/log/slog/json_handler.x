@@ -15,7 +15,7 @@ import io
 import log.slog.internal.buffer
 import strconv
 import sync
-import time
+import time as time_pkg
 import unicode.utf8
 
 // JSONHandler is a `Handler` that writes Records to an `io::Writer` as
@@ -86,7 +86,7 @@ export function (mutable h: &JSONHandler).handle(_: context::Context, r: Record)
 }
 
 // Adapted from time.Time.MarshalJSON to avoid allocation.
-function append_json_time(mutable s: &HandleState, t: time::Time) {
+function append_json_time(mutable s: &HandleState, t: time_pkg::Time) {
     {
         let y = t.year()
         if y < 0 or y >= 10000 {
@@ -95,7 +95,7 @@ function append_json_time(mutable s: &HandleState, t: time::Time) {
         }
     }
     s.buf.write_byte('"')
-    *s.buf = t.append_format(*s.buf, time::RFC3339_NANO)
+    *s.buf = t.append_format(*s.buf, time_pkg::RFC3339_NANO)
     s.buf.write_byte('"')
 }
 
@@ -271,14 +271,4 @@ const HEX = "0123456789abcdef"
 // escaping.
 // All values are true except for the ASCII control characters (0-31), the
 // double quote ("), and the backslash character ("\").
-let safe_set: [boolean; 128] = [
-    false, false, false, false, false, false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, true, true, false, true, true, true, true, true,
-    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
-    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
-    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
-    true, true, true, true, true, true, true, false, true, true, true, true, true, true, true,
-    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
-    true, true, true, true, true, true, true, true, true, true, true, true, true
-]
+let safe_set = ([boolean; utf8::RUNE_SELF]) { false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true }

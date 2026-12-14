@@ -23,143 +23,146 @@ export function expr_string(x: ast::Expr) -> string {
 // Shortened representations are suitable for user interfaces but may not
 // necessarily follow Go syntax.
 export function write_expr(mutable buf: &bytes::Buffer, x: ast::Expr) {
-    when x is {
-        _ => {
-            fmt::fprintf(buf, "(ast: %T)", x)
-        }
-        &ast::Ident as x => {
-            buf.write_string(x.name)
-        }
-        &ast::Ellipsis as x => {
-            buf.write_string("...")
-            if x.elt != nil {
+    {
+        let x = x
+        when x is {
+            _ => {
+                fmt::fprintf(buf, "(ast: %T)", x)
+            }
+            &ast::Ident as x => {
+                buf.write_string(x.name)
+            }
+            &ast::Ellipsis as x => {
+                buf.write_string("...")
+                if x.elt != nil {
+                    write_expr(buf, x.elt)
+                }
+            }
+            &ast::BasicLit as x => {
+                buf.write_string(x.value)
+            }
+            &ast::FuncLit as x => {
+                buf.write_byte('(')
+                write_expr(buf, x.type)
+                buf.write_string(" literal)")
+            }
+            &ast::CompositeLit as x => {
+                write_expr(buf, x.type)
+                buf.write_byte('{')
+                if x.elts.length() > 0 {
+                    buf.write_string("…")
+                }
+                buf.write_byte('}')
+            }
+            &ast::ParenExpr as x => {
+                buf.write_byte('(')
+                write_expr(buf, x.x)
+                buf.write_byte(')')
+            }
+            &ast::SelectorExpr as x => {
+                write_expr(buf, x.x)
+                buf.write_byte('.')
+                buf.write_string(x.sel.name)
+            }
+            &ast::IndexExpr | &ast::IndexListExpr as x => {
+                let ix = unpack_indexed_expr(x)
+                write_expr(buf, ix.x)
+                buf.write_byte('[')
+                write_expr_list(buf, ix.indices)
+                buf.write_byte(']')
+            }
+            &ast::SliceExpr as x => {
+                write_expr(buf, x.x)
+                buf.write_byte('[')
+                if x.low != nil {
+                    write_expr(buf, x.low)
+                }
+                buf.write_byte(':')
+                if x.high != nil {
+                    write_expr(buf, x.high)
+                }
+                if x.slice3 {
+                    buf.write_byte(':')
+                    if x.max != nil {
+                        write_expr(buf, x.max)
+                    }
+                }
+                buf.write_byte(']')
+            }
+            &ast::TypeAssertExpr as x => {
+                write_expr(buf, x.x)
+                buf.write_string(".(")
+                write_expr(buf, x.type)
+                buf.write_byte(')')
+            }
+            &ast::CallExpr as x => {
+                write_expr(buf, x.fun)
+                buf.write_byte('(')
+                write_expr_list(buf, x.args)
+                if has_dots(x) {
+                    buf.write_string("...")
+                }
+                buf.write_byte(')')
+            }
+            &ast::StarExpr as x => {
+                buf.write_byte('*')
+                write_expr(buf, x.x)
+            }
+            &ast::UnaryExpr as x => {
+                buf.write_string(x.op.string())
+                write_expr(buf, x.x)
+            }
+            &ast::BinaryExpr as x => {
+                write_expr(buf, x.x)
+                buf.write_byte(' ')
+                buf.write_string(x.op.string())
+                buf.write_byte(' ')
+                write_expr(buf, x.y)
+            }
+            &ast::ArrayType as x => {
+                buf.write_byte('[')
+                if x.len != nil {
+                    write_expr(buf, x.len)
+                }
+                buf.write_byte(']')
                 write_expr(buf, x.elt)
             }
-        }
-        &ast::BasicLit as x => {
-            buf.write_string(x.value)
-        }
-        &ast::FuncLit as x => {
-            buf.write_byte('(')
-            write_expr(buf, x.type)
-            buf.write_string(" literal)")
-        }
-        &ast::CompositeLit as x => {
-            write_expr(buf, x.type)
-            buf.write_byte('{')
-            if x.elts.length() > 0 {
-                buf.write_string("…")
+            &ast::StructType as x => {
+                buf.write_string("struct{")
+                write_field_list(buf, x.fields.list, "; ", false)
+                buf.write_byte('}')
             }
-            buf.write_byte('}')
-        }
-        &ast::ParenExpr as x => {
-            buf.write_byte('(')
-            write_expr(buf, x.x)
-            buf.write_byte(')')
-        }
-        &ast::SelectorExpr as x => {
-            write_expr(buf, x.x)
-            buf.write_byte('.')
-            buf.write_string(x.sel.name)
-        }
-        &ast::IndexExpr | &ast::IndexListExpr as x => {
-            let ix = unpack_indexed_expr(x)
-            write_expr(buf, ix.x)
-            buf.write_byte('[')
-            write_expr_list(buf, ix.indices)
-            buf.write_byte(']')
-        }
-        &ast::SliceExpr as x => {
-            write_expr(buf, x.x)
-            buf.write_byte('[')
-            if x.low != nil {
-                write_expr(buf, x.low)
+            &ast::FuncType as x => {
+                buf.write_string("func")
+                write_sig_expr(buf, x)
             }
-            buf.write_byte(':')
-            if x.high != nil {
-                write_expr(buf, x.high)
+            &ast::InterfaceType as x => {
+                buf.write_string("interface{")
+                write_field_list(buf, x.methods.list, "; ", true)
+                buf.write_byte('}')
             }
-            if x.slice3 {
-                buf.write_byte(':')
-                if x.max != nil {
-                    write_expr(buf, x.max)
+            &ast::MapType as x => {
+                buf.write_string("map[")
+                write_expr(buf, x.key)
+                buf.write_byte(']')
+                write_expr(buf, x.value)
+            }
+            &ast::ChanType as x => {
+                let mutable s: string = ""
+                when x.dir is {
+                    ast::SEND => {
+                        s = "chan<- "
+                    }
+                    ast::RECV => {
+                        s = "<-chan "
+                    }
+                    _ => {
+                        s = "chan "
+                    }
                 }
+                buf.write_string(s)
+                write_expr(buf, x.value)
             }
-            buf.write_byte(']')
-        }
-        &ast::TypeAssertExpr as x => {
-            write_expr(buf, x.x)
-            buf.write_string(".(")
-            write_expr(buf, x.type)
-            buf.write_byte(')')
-        }
-        &ast::CallExpr as x => {
-            write_expr(buf, x.fun)
-            buf.write_byte('(')
-            write_expr_list(buf, x.args)
-            if has_dots(x) {
-                buf.write_string("...")
-            }
-            buf.write_byte(')')
-        }
-        &ast::StarExpr as x => {
-            buf.write_byte('*')
-            write_expr(buf, x.x)
-        }
-        &ast::UnaryExpr as x => {
-            buf.write_string(x.op.string())
-            write_expr(buf, x.x)
-        }
-        &ast::BinaryExpr as x => {
-            write_expr(buf, x.x)
-            buf.write_byte(' ')
-            buf.write_string(x.op.string())
-            buf.write_byte(' ')
-            write_expr(buf, x.y)
-        }
-        &ast::ArrayType as x => {
-            buf.write_byte('[')
-            if x.len != nil {
-                write_expr(buf, x.len)
-            }
-            buf.write_byte(']')
-            write_expr(buf, x.elt)
-        }
-        &ast::StructType as x => {
-            buf.write_string("struct{")
-            write_field_list(buf, x.fields.list, "; ", false)
-            buf.write_byte('}')
-        }
-        &ast::FuncType as x => {
-            buf.write_string("func")
-            write_sig_expr(buf, x)
-        }
-        &ast::InterfaceType as x => {
-            buf.write_string("interface{")
-            write_field_list(buf, x.methods.list, "; ", true)
-            buf.write_byte('}')
-        }
-        &ast::MapType as x => {
-            buf.write_string("map[")
-            write_expr(buf, x.key)
-            buf.write_byte(']')
-            write_expr(buf, x.value)
-        }
-        &ast::ChanType as x => {
-            let mutable s: string = ""
-            when x.dir is {
-                ast::SEND => {
-                    s = "chan<- "
-                }
-                ast::RECV => {
-                    s = "<-chan "
-                }
-                _ => {
-                    s = "chan "
-                }
-            }
-            buf.write_string(s)
-            write_expr(buf, x.value)
         }
     }
 }

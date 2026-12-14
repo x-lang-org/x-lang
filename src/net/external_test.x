@@ -14,23 +14,23 @@ import testing
 export function test_resolve_google(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     if not supports_i_pv4() or not supports_i_pv6() or not (*test_i_pv4) or not (*test_i_pv6) {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     for network in ["tcp", "tcp4", "tcp6"] {
         let (addr, err) = resolve_tcp_addr(network, "www.google.com:http")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         when {
             network == "tcp" and addr.ip.to4() == nil => {
-                t.common.errorf("got %v; want an IPv4 address on %s", addr, network)
+                t.errorf("got %v; want an IPv4 address on %s", addr, network)
             }
             network == "tcp4" and addr.ip.to4() == nil => {
-                t.common.errorf("got %v; want an IPv4 address on %s", addr, network)
+                t.errorf("got %v; want an IPv4 address on %s", addr, network)
             }
             network == "tcp6" and (addr.ip.to16() == nil or addr.ip.to4() != nil) => {
-                t.common.errorf("got %v; want an IPv6 address on %s", addr, network)
+                t.errorf("got %v; want an IPv6 address on %s", addr, network)
             }
         }
     }
@@ -41,12 +41,12 @@ let mutable dial_google_tests: [struct { dial: (string, string) -> (Conn, Error)
 export function test_dial_google(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     if not supports_i_pv4() or not supports_i_pv6() or not (*test_i_pv4) or not (*test_i_pv6) {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     let mutable err: Error = nil
     (dial_google_tests[1].addrs, dial_google_tests[2].addrs, err) = google_literal_addrs()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     for tt in dial_google_tests {
         for network in tt.networks {
@@ -55,7 +55,7 @@ export function test_dial_google(mutable t: &testing::T) {
                 {
                     let err = fetch_google(tt.dial, network, addr)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
             }
@@ -64,14 +64,9 @@ export function test_dial_google(mutable t: &testing::T) {
     }
 }
 
-let mutable literal_addrs4: [string; 9] = [
-    "%d.%d.%d.%d:80", "www.google.com:80", "%d.%d.%d.%d:http", "www.google.com:http",
-    "[::ffff:%d.%d.%d.%d]:80", "[::ffff:%02x%02x:%02x%02x]:80",
-    "[0:0:0:0:0000:ffff:%d.%d.%d.%d]:80", "[0:0:0:0:000000:ffff:%d.%d.%d.%d]:80",
-    "[0:0:0:0::ffff:%d.%d.%d.%d]:80"
-]
+let mutable literal_addrs4 = ([string; 9]) { "%d.%d.%d.%d:80", "www.google.com:80", "%d.%d.%d.%d:http", "www.google.com:http", "[::ffff:%d.%d.%d.%d]:80", "[::ffff:%02x%02x:%02x%02x]:80", "[0:0:0:0:0000:ffff:%d.%d.%d.%d]:80", "[0:0:0:0:000000:ffff:%d.%d.%d.%d]:80", "[0:0:0:0::ffff:%d.%d.%d.%d]:80" }
 
-let mutable literal_addrs6: [string; 4] = ["[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]:80", "ipv6.google.com:80", "[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]:http", "ipv6.google.com:http"]
+let mutable literal_addrs6 = ([string; 4]) { "[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]:80", "ipv6.google.com:80", "[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]:http", "ipv6.google.com:http" }
 
 function google_literal_addrs() -> ([string], [string], Error) {
     let mutable lits4: [string] = nil

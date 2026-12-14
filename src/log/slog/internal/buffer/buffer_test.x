@@ -18,13 +18,13 @@ export function test(mutable t: &testing::T) {
     let got = b.string()
     let want = "hello, world"
     if got != want {
-        t.common.errorf("got %q, want %q", got, want)
+        t.errorf("got %q, want %q", got, want)
     }
 }
 
 export function test_alloc(mutable t: &testing::T) {
     if race::ENABLED {
-        t.common.skip("skipping test in race mode")
+        t.skip("skipping test in race mode")
     }
     testenv::skip_if_optimization_off(t)
     let got = testing::allocs_per_run(5, function() {
@@ -33,6 +33,6 @@ export function test_alloc(mutable t: &testing::T) {
         b.write_string("not 1K worth of bytes")
     }) as integer
     if got != 0 {
-        t.common.errorf("got %d allocs, want 0", got)
+        t.errorf("got %d allocs, want 0", got)
     }
 }

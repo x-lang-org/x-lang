@@ -15,7 +15,7 @@ export function test_initial_permute(mutable t: &testing::T) {
             let got = permute_initial_block(bit)
             let want = (1 as uint64) << final_permutation[63 - i]
             if got != want {
-                t.common.errorf("permute(%x) = %x, want %x", bit, got, want)
+                t.errorf("permute(%x) = %x, want %x", bit, got, want)
             }
             i += 1
         }
@@ -30,7 +30,7 @@ export function test_final_permute(mutable t: &testing::T) {
             let got = permute_final_block(bit)
             let want = (1 as uint64) << initial_permutation[63 - i]
             if got != want {
-                t.common.errorf("permute(%x) = %x, want %x", bit, got, want)
+                t.errorf("permute(%x) = %x, want %x", bit, got, want)
             }
             i += 1
         }

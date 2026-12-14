@@ -40,6 +40,7 @@ export function parse(s: string) -> (Tag, Error) {
 // The resulting tag is canonicalized using the canonicalization type c.
 export function (c: CanonType).parse(s: string) -> (Tag, Error) {
     let mutable t = Tag {}
+    _ = t
     let mutable err: Error = nil
     defer function() {
         if recover() != nil {
@@ -86,6 +87,7 @@ export function compose(part: [any]...) -> (Tag, Error) {
 // are encountered, one of the errors is returned.
 export function (c: CanonType).compose(part: [any]...) -> (Tag, Error) {
     let mutable t = Tag {}
+    _ = t
     let mutable err: Error = nil
     defer function() {
         if recover() != nil {
@@ -173,6 +175,7 @@ export function parse_accept_language(mutable s: string) -> ([Tag], [float32], E
     let mutable tag: [Tag] = nil
     let mutable q: [float32] = nil
     let mutable err: Error = nil
+    _ = err
     defer function() {
         if recover() != nil {
             tag = nil

@@ -35,6 +35,7 @@ function new_parser_inner(goarch: string) -> &Parser {
 // For unexpected panics, calls t.Fatal.
 function try_parse(mutable t: &testing::T, parse: () -> unit) -> Error {
     let mutable err: Error = nil
+    _ = err
     panic_on_error = true
     defer function() {
         panic_on_error = false
@@ -43,7 +44,7 @@ function try_parse(mutable t: &testing::T, parse: () -> unit) -> Error {
         {
             (err, ok) = try_as<Error>(e)
             if e != nil and not ok {
-                t.common.fatal(e)
+                t.fatal(e)
             }
         }
     }()
@@ -60,10 +61,10 @@ function test_bad_operand_parser(mutable t: &testing::T, mutable parser: &Parser
         })
         when {
             err == nil => {
-                t.common.errorf("fail at %s: got no errors; expected %s\n", test.input, test.error)
+                t.errorf("fail at %s: got no errors; expected %s\n", test.input, test.error)
             }
             not strings::contains(err.error(), test.error) => {
-                t.common.errorf("fail at %s: got %s; expected %s", test.input, err, test.error)
+                t.errorf("fail at %s: got %s; expected %s", test.input, err, test.error)
             }
         }
     }
@@ -81,7 +82,7 @@ function test_operand_parser(mutable t: &testing::T, mutable parser: &Parser, te
             result = obj::dconv(&empty_prog, &addr)
         }
         if result != test.output {
-            t.common.errorf("fail at %s: got %s; expected %s\n", test.input, result, test.output)
+            t.errorf("fail at %s: got %s; expected %s\n", test.input, result, test.output)
         }
     }
 }
@@ -171,7 +172,7 @@ export function test_func_address(mutable t: &testing::T) {
                     }
                 }
                 if ok != is_func_sym or name != want_name {
-                    t.common.errorf("fail at %s as function address: got %s, %v; expected %s, %v", test.input, name, ok, want_name, is_func_sym)
+                    t.errorf("fail at %s as function address: got %s, %v; expected %s, %v", test.input, name, ok, want_name, is_func_sym)
                 }
             }
         })

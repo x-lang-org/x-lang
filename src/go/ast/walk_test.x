@@ -62,10 +62,10 @@ export function test_preorder_stack(mutable t: &testing::T) {
         "ExprStmt", "CallExpr", "Ident", "BasicLit", "ExprStmt", "CallExpr", "Ident", "BasicLit"
     ]
     if not slices::equal(events, want_events) {
-        t.common.errorf("PreorderStack events:\ngot:  %s\nwant: %s", events, want_events)
+        t.errorf("PreorderStack events:\ngot:  %s\nwant: %s", events, want_events)
     }
     let want_stack = ["File", "FuncDecl", "BlockStmt", "ExprStmt", "CallExpr"]
     if not slices::equal(got_stack, want_stack) {
-        t.common.errorf("PreorderStack stack:\ngot:  %s\nwant: %s", got_stack, want_stack)
+        t.errorf("PreorderStack stack:\ngot:  %s\nwant: %s", got_stack, want_stack)
     }
 }

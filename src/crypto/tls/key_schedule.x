@@ -56,9 +56,9 @@ struct KeySharePrivateKeys {
 
 // A keyExchange implements a TLS 1.3 KEM.
 interface KeyExchange {
-    function key_shares(rand: io::Reader) -> (&KeySharePrivateKeys, [KeyShare], Error)
-    function server_shared_secret(rand: io::Reader, client_key_share: [byte]) -> ([byte], KeyShare, Error)
-    function client_shared_secret(priv: &KeySharePrivateKeys, server_key_share: [byte]) -> ([byte], Error)
+    private function key_shares(rand: io::Reader) -> (&KeySharePrivateKeys, [KeyShare], Error)
+    private function server_shared_secret(rand: io::Reader, client_key_share: [byte]) -> ([byte], KeyShare, Error)
+    private function client_shared_secret(priv: &KeySharePrivateKeys, server_key_share: [byte]) -> ([byte], Error)
 }
 
 function key_exchange_for_curve_id(id: CurveID) -> (KeyExchange, Error) {

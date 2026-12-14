@@ -36,16 +36,16 @@ export function test_summarize_goroutines_trace(mutable t: &testing::T) {
         has_unknown_time = has_unknown_time or summary.goroutine_exec_stats.unknown_time() > 0
     }
     if not has_sched_wait_time {
-        t.common.error("missing sched wait time")
+        t.error("missing sched wait time")
     }
     if not has_sync_block_time {
-        t.common.error("missing sync block time")
+        t.error("missing sync block time")
     }
     if not has_gc_mark_assist_time {
-        t.common.error("missing GC mark assist time")
+        t.error("missing GC mark assist time")
     }
     if has_unknown_time {
-        t.common.error("has time that is unaccounted for")
+        t.error("has time that is unaccounted for")
     }
 }
 
@@ -75,7 +75,7 @@ export function test_summarize_goroutines_regions_trace(mutable t: &testing::T) 
         }
     }
     if want_regions.length() != 0 {
-        t.common.errorf("failed to find regions: %#v", want_regions)
+        t.errorf("failed to find regions: %#v", want_regions)
     }
 }
 
@@ -126,16 +126,16 @@ export function test_summarize_tasks_trace(mutable t: &testing::T) {
             continue
         }
         if id != summary.id {
-            t.common.errorf("ambiguous task %d (or %d?): field likely set incorrectly", id, summary.id)
+            t.errorf("ambiguous task %d (or %d?): field likely set incorrectly", id, summary.id)
         }
         if want.parent != nil {
             if summary.parent == nil {
-                t.common.errorf("expected parent %d for task %d without a parent", *want.parent, id)
+                t.errorf("expected parent %d for task %d without a parent", *want.parent, id)
             } else if summary.parent.id != *want.parent {
-                t.common.errorf("bad parent for task %d: want %d, got %d", id, *want.parent, summary.parent.id)
+                t.errorf("bad parent for task %d: want %d, got %d", id, *want.parent, summary.parent.id)
             }
         } else if summary.parent != nil {
-            t.common.errorf("unexpected parent %d for task %d", summary.parent.id, id)
+            t.errorf("unexpected parent %d for task %d", summary.parent.id, id)
         }
         let mutable got_children = ({trace::TaskID: struct {}})::new()
         for child in summary.children {
@@ -147,42 +147,42 @@ export function test_summarize_tasks_trace(mutable t: &testing::T) {
                 if ok {
                     got_children.remove(want_child)
                 } else {
-                    t.common.errorf("expected child task %d for task %d not found", want_child, id)
+                    t.errorf("expected child task %d for task %d not found", want_child, id)
                 }
             }
         }
         if got_children.length() != 0 {
             for child in got_children.keys() {
-                t.common.errorf("unexpected child task %d for task %d", child, id)
+                t.errorf("unexpected child task %d for task %d", child, id)
             }
         }
         if want.logs.length() != summary.logs.length() {
-            t.common.errorf("wanted %d logs for task %d, got %d logs instead", want.logs.length(), id, summary.logs.length())
+            t.errorf("wanted %d logs for task %d, got %d logs instead", want.logs.length(), id, summary.logs.length())
         } else {
             for i in 0..<want.logs.length() {
                 if want.logs[i] != summary.logs[i].log() {
-                    t.common.errorf("log mismatch: want %#v, got %#v", want.logs[i], summary.logs[i].log())
+                    t.errorf("log mismatch: want %#v, got %#v", want.logs[i], summary.logs[i].log())
                 }
             }
         }
         if want.goroutines.length() != summary.goroutines.length() {
-            t.common.errorf("wanted %d goroutines for task %d, got %d goroutines instead", want.goroutines.length(), id, summary.goroutines.length())
+            t.errorf("wanted %d goroutines for task %d, got %d goroutines instead", want.goroutines.length(), id, summary.goroutines.length())
         } else {
             for goid in want.goroutines {
                 let (g, ok) = summary.goroutines[goid]
                 if not ok {
-                    t.common.errorf("want goroutine %d for task %d, not found", goid, id)
+                    t.errorf("want goroutine %d for task %d, not found", goid, id)
                     continue
                 }
                 if g.id != goid {
-                    t.common.errorf("goroutine summary for %d does not match task %d listing of %d", g.id, id, goid)
+                    t.errorf("goroutine summary for %d does not match task %d listing of %d", g.id, id, goid)
                 }
             }
         }
         want_tasks.remove(id)
     }
     if want_tasks.length() != 0 {
-        t.common.errorf("failed to find tasks: %#v", want_tasks)
+        t.errorf("failed to find tasks: %#v", want_tasks)
     }
 }
 
@@ -192,19 +192,19 @@ function assert_contains_goroutine(mutable t: &testing::T, summaries: {trace::Go
             return
         }
     }
-    t.common.errorf("missing goroutine %s", name)
+    t.errorf("missing goroutine %s", name)
 }
 
 function basic_goroutine_summary_checks(mutable t: &testing::T, mutable summary: &trace::GoroutineSummary) {
     if summary.id == trace::NO_GOROUTINE {
-        t.common.error("summary found for no goroutine")
+        t.error("summary found for no goroutine")
         return
     }
     if (summary.start_time != 0 and summary.creation_time > summary.start_time) or (summary.start_time != 0 and summary.end_time != 0 and summary.start_time > summary.end_time) {
-        t.common.errorf("bad summary creation/start/end times for G %d: creation=%d start=%d end=%d", summary.id, summary.creation_time, summary.start_time, summary.end_time)
+        t.errorf("bad summary creation/start/end times for G %d: creation=%d start=%d end=%d", summary.id, summary.creation_time, summary.start_time, summary.end_time)
     }
     if (summary.pc != 0 and summary.name == "") or (summary.pc == 0 and summary.name != "") {
-        t.common.errorf("bad name and/or PC for G %d: pc=0x%x name=%q", summary.id, summary.pc, summary.name)
+        t.errorf("bad name and/or PC for G %d: pc=0x%x name=%q", summary.id, summary.pc, summary.name)
     }
     basic_goroutine_exec_stats_checks(t, &summary.goroutine_exec_stats)
     for region in summary.regions {
@@ -215,13 +215,13 @@ function basic_goroutine_summary_checks(mutable t: &testing::T, mutable summary:
 function summarize_trace_test(mutable t: &testing::T, test_path: string) -> &trace::Summary {
     let (trc, _, _, mutable err) = testtrace::parse_file(test_path)
     if err != nil {
-        t.common.fatalf("malformed test %s: bad trace file: %v", test_path, err)
+        t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
     }
     let mutable s = trace::new_summarizer()
     let mutable r: &trace::Reader = nil
     (r, err) = trace::new_reader(trc)
     if err != nil {
-        t.common.fatalf("failed to create trace reader for %s: %v", test_path, err)
+        t.fatalf("failed to create trace reader for %s: %v", test_path, err)
     }
     loop {
         let (mutable ev, err) = r.read_event()
@@ -229,7 +229,7 @@ function summarize_trace_test(mutable t: &testing::T, test_path: string) -> &tra
             break
         }
         if err != nil {
-            t.common.fatalf("failed to process trace %s: %v", test_path, err)
+            t.fatalf("failed to process trace %s: %v", test_path, err)
         }
         s.event(&ev)
     }
@@ -240,105 +240,105 @@ function check_region_events(mutable t: &testing::T, want_start: trace::EventKin
     when want_start is {
         trace::EVENT_BAD => {
             if region.start != nil {
-                t.common.errorf("expected nil region start event, got\n%s", region.start.string())
+                t.errorf("expected nil region start event, got\n%s", region.start.string())
             }
         }
         trace::EVENT_STATE_TRANSITION | trace::EVENT_REGION_BEGIN => {
             if region.start == nil {
-                t.common.error("expected non-nil region start event, got nil")
+                t.error("expected non-nil region start event, got nil")
             }
             let kind = region.start.kind()
             if kind != want_start {
-                t.common.errorf("wanted region start event %s, got %s", want_start, kind)
+                t.errorf("wanted region start event %s, got %s", want_start, kind)
             }
             if kind == trace::EVENT_REGION_BEGIN {
                 if region.start.region().type != region.name {
-                    t.common.errorf("region name mismatch: event has %s, summary has %s", region.start.region().type, region.name)
+                    t.errorf("region name mismatch: event has %s, summary has %s", region.start.region().type, region.name)
                 }
             } else {
                 let st = region.start.state_transition()
                 if st.resource.kind != trace::RESOURCE_GOROUTINE {
-                    t.common.errorf("found region start event for the wrong resource: %s", st.resource)
+                    t.errorf("found region start event for the wrong resource: %s", st.resource)
                 }
                 if st.resource.goroutine() != goid {
-                    t.common.errorf("found region start event for the wrong resource: wanted goroutine %d, got %s", goid, st.resource)
+                    t.errorf("found region start event for the wrong resource: wanted goroutine %d, got %s", goid, st.resource)
                 }
                 {
                     let (old, _) = st.goroutine()
                     if old != trace::GO_NOT_EXIST and old != trace::GO_UNDETERMINED {
-                        t.common.errorf("expected transition from GoNotExist or GoUndetermined, got transition from %s instead", old)
+                        t.errorf("expected transition from GoNotExist or GoUndetermined, got transition from %s instead", old)
                     }
                 }
             }
         }
         _ => {
-            t.common.errorf("unexpected want start event type: %s", want_start)
+            t.errorf("unexpected want start event type: %s", want_start)
         }
     }
     when want_end is {
         trace::EVENT_BAD => {
             if region.end != nil {
-                t.common.errorf("expected nil region end event, got\n%s", region.end.string())
+                t.errorf("expected nil region end event, got\n%s", region.end.string())
             }
         }
         trace::EVENT_STATE_TRANSITION | trace::EVENT_REGION_END => {
             if region.end == nil {
-                t.common.error("expected non-nil region end event, got nil")
+                t.error("expected non-nil region end event, got nil")
             }
             let kind = region.end.kind()
             if kind != want_end {
-                t.common.errorf("wanted region end event %s, got %s", want_end, kind)
+                t.errorf("wanted region end event %s, got %s", want_end, kind)
             }
             if kind == trace::EVENT_REGION_END {
                 if region.end.region().type != region.name {
-                    t.common.errorf("region name mismatch: event has %s, summary has %s", region.end.region().type, region.name)
+                    t.errorf("region name mismatch: event has %s, summary has %s", region.end.region().type, region.name)
                 }
             } else {
                 let st = region.end.state_transition()
                 if st.resource.kind != trace::RESOURCE_GOROUTINE {
-                    t.common.errorf("found region end event for the wrong resource: %s", st.resource)
+                    t.errorf("found region end event for the wrong resource: %s", st.resource)
                 }
                 if st.resource.goroutine() != goid {
-                    t.common.errorf("found region end event for the wrong resource: wanted goroutine %d, got %s", goid, st.resource)
+                    t.errorf("found region end event for the wrong resource: wanted goroutine %d, got %s", goid, st.resource)
                 }
                 {
                     let (_, new) = st.goroutine()
                     if new != trace::GO_NOT_EXIST {
-                        t.common.errorf("expected transition to GoNotExist, got transition to %s instead", new)
+                        t.errorf("expected transition to GoNotExist, got transition to %s instead", new)
                     }
                 }
             }
         }
         _ => {
-            t.common.errorf("unexpected want end event type: %s", want_end)
+            t.errorf("unexpected want end event type: %s", want_end)
         }
     }
 }
 
 function basic_goroutine_exec_stats_checks(mutable t: &testing::T, stats: &trace::GoroutineExecStats) {
     if stats.exec_time < 0 {
-        t.common.error("found negative ExecTime")
+        t.error("found negative ExecTime")
     }
     if stats.sched_wait_time < 0 {
-        t.common.error("found negative SchedWaitTime")
+        t.error("found negative SchedWaitTime")
     }
     if stats.syscall_time < 0 {
-        t.common.error("found negative SyscallTime")
+        t.error("found negative SyscallTime")
     }
     if stats.syscall_block_time < 0 {
-        t.common.error("found negative SyscallBlockTime")
+        t.error("found negative SyscallBlockTime")
     }
     if stats.total_time < 0 {
-        t.common.error("found negative TotalTime")
+        t.error("found negative TotalTime")
     }
     for (reason, dt) in stats.block_time_by_reason {
         if dt < 0 {
-            t.common.errorf("found negative BlockTimeByReason for %s", reason)
+            t.errorf("found negative BlockTimeByReason for %s", reason)
         }
     }
     for (name, dt) in stats.range_time {
         if dt < 0 {
-            t.common.errorf("found negative RangeTime for range %s", name)
+            t.errorf("found negative RangeTime for range %s", name)
         }
     }
 }
@@ -347,12 +347,12 @@ export function test_related_goroutines_v2_trace(mutable t: &testing::T) {
     let test_path = "testdata/tests/go122-gc-stress.test"
     let (trc, _, _, mutable err) = testtrace::parse_file(test_path)
     if err != nil {
-        t.common.fatalf("malformed test %s: bad trace file: %v", test_path, err)
+        t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
     }
     let mutable r: &trace::Reader = nil
     (r, err) = trace::new_reader(trc)
     if err != nil {
-        t.common.fatalf("failed to create trace reader for %s: %v", test_path, err)
+        t.fatalf("failed to create trace reader for %s: %v", test_path, err)
     }
     let mutable events: [trace::Event] = nil
     loop {
@@ -361,7 +361,7 @@ export function test_related_goroutines_v2_trace(mutable t: &testing::T) {
             break
         }
         if err != nil {
-            t.common.fatalf("failed to process trace %s: %v", test_path, err)
+            t.fatalf("failed to process trace %s: %v", test_path, err)
         }
         events = events.appending(ev)
     }
@@ -379,13 +379,13 @@ export function test_related_goroutines_v2_trace(mutable t: &testing::T) {
             if ok {
                 want.remove(goid)
             } else {
-                t.common.errorf("unexpected goroutine %d found in related goroutines for %d in test %s", goid, targetg, test_path)
+                t.errorf("unexpected goroutine %d found in related goroutines for %d in test %s", goid, targetg, test_path)
             }
         }
     }
     if want.length() != 0 {
         for goid in want.keys() {
-            t.common.errorf("failed to find related goroutine %d for goroutine %d in test %s", goid, targetg, test_path)
+            t.errorf("failed to find related goroutine %d for goroutine %d in test %s", goid, targetg, test_path)
         }
     }
 }

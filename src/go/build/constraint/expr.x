@@ -24,7 +24,7 @@ const MAX_SIZE = 1000
 export interface Expr {
     function string() -> string
     function eval(ok: (string) -> boolean) -> boolean
-    function is_expr()
+    private function is_expr()
 }
 
 // A TagExpr is an `Expr` for the single tag Tag.
@@ -213,6 +213,7 @@ struct ExprParser {
 function parse_expr(text: string) -> (Expr, Error) {
     let mutable x: Expr = nil
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let e = recover()
@@ -531,46 +532,49 @@ export function plus_build_lines(mutable x: Expr) -> ([string], Error) {
 // so that only tags are negated in the result.
 // (It applies the rewrites !(X && Y) => (!X || !Y) and !(X || Y) => (!X && !Y).)
 function push_not(x: Expr, negate: boolean) -> Expr {
-    when x is {
-        _ => {
-            return x
-        }
-        &NotExpr as x => {
-            {
-                let (_, ok) = try_as<&TagExpr>(x.x)
-                if ok and not negate {
+    {
+        let x = x
+        when x is {
+            _ => {
+                return x
+            }
+            &NotExpr as x => {
+                {
+                    let (_, ok) = try_as<&TagExpr>(x.x)
+                    if ok and not negate {
+                        return x
+                    }
+                }
+                return push_not(x.x, not negate)
+            }
+            &TagExpr as x => {
+                if negate {
+                    return &NotExpr { x: x }
+                }
+                return x
+            }
+            &AndExpr as x => {
+                let x1 = push_not(x.x, negate)
+                let y1 = push_not(x.y, negate)
+                if negate {
+                    return or_else(x1, y1)
+                }
+                if x1 == x.x and y1 == x.y {
                     return x
                 }
-            }
-            return push_not(x.x, not negate)
-        }
-        &TagExpr as x => {
-            if negate {
-                return &NotExpr { x: x }
-            }
-            return x
-        }
-        &AndExpr as x => {
-            let x1 = push_not(x.x, negate)
-            let y1 = push_not(x.y, negate)
-            if negate {
-                return or_else(x1, y1)
-            }
-            if x1 == x.x and y1 == x.y {
-                return x
-            }
-            return and_also(x1, y1)
-        }
-        &OrExpr as x => {
-            let x1 = push_not(x.x, negate)
-            let y1 = push_not(x.y, negate)
-            if negate {
                 return and_also(x1, y1)
             }
-            if x1 == x.x and y1 == x.y {
-                return x
+            &OrExpr as x => {
+                let x1 = push_not(x.x, negate)
+                let y1 = push_not(x.y, negate)
+                if negate {
+                    return and_also(x1, y1)
+                }
+                if x1 == x.x and y1 == x.y {
+                    return x
+                }
+                return or_else(x1, y1)
             }
-            return or_else(x1, y1)
         }
     }
 }

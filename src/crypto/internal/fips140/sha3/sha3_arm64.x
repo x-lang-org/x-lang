@@ -9,7 +9,9 @@ module sha3
 import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
 import runtime
+import unsafe as _
 
+//go:linkname use_sha3 crypto/internal/fips140/sha3.useSHA3
 // On non-Apple ARM64, the SHA-3 instructions are apparently slower than the
 // pure Go implementation. Checking GOOS is a bit blunt, as it also excludes
 // Asahi Linux; we might consider checking the MIDR model in the future.
@@ -19,9 +21,11 @@ function init() {
     impl::register("sha3", "Armv8.2", &use_sha3)
 }
 
+//go:linkname keccak_f1600_neon crypto/internal/fips140/sha3.keccakF1600NEON
 //go:noescape
 extern function keccak_f1600_neon(a: &[byte; 200])
 
+//go:linkname keccak_f1600 crypto/internal/fips140/sha3.keccakF1600
 function keccak_f1600(a: &[byte; 200]) {
     if use_sha3 {
         keccak_f1600_neon(a)

@@ -234,7 +234,7 @@ export function (e: &RunError).error() -> string {
     return text
 }
 
-let mutable dir_lock = sync::Map {}
+let mutable dir_lock: sync::Map
 
 export struct RunArgs {
     cmdline: [any],

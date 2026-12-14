@@ -21,7 +21,7 @@ export function test_append_of_make(mutable t: &testing::T) {
             {
                 let n = testing::allocs_per_run(10, f)
                 if n > 0 {
-                    t.common.errorf("got %f allocs, want 0", n)
+                    t.errorf("got %f allocs, want 0", n)
                 }
             }
             type S = [byte]
@@ -32,7 +32,7 @@ export function test_append_of_make(mutable t: &testing::T) {
             {
                 let n = testing::allocs_per_run(10, g)
                 if n > 0 {
-                    t.common.errorf("got %f allocs, want 0", n)
+                    t.errorf("got %f allocs, want 0", n)
                 }
             }
             let h = function() {
@@ -41,7 +41,7 @@ export function test_append_of_make(mutable t: &testing::T) {
             {
                 let n = testing::allocs_per_run(10, h)
                 if n > 0 {
-                    t.common.errorf("got %f allocs, want 0", n)
+                    t.errorf("got %f allocs, want 0", n)
                 }
             }
             let i = function() {
@@ -50,7 +50,7 @@ export function test_append_of_make(mutable t: &testing::T) {
             {
                 let n = testing::allocs_per_run(10, i)
                 if n > 0 {
-                    t.common.errorf("got %f allocs, want 0", n)
+                    t.errorf("got %f allocs, want 0", n)
                 }
             }
             n += 1

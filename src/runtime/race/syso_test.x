@@ -11,21 +11,23 @@ import os.exec
 import path.filepath
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_issue37485 runtime/race.TestIssue37485
 export function test_issue37485(mutable t: &testing::T) {
     let (files, err) = filepath::glob("./*.syso")
     if err != nil {
-        t.common.fatalf("can't find syso files: %s", err)
+        t.fatalf("can't find syso files: %s", err)
     }
     for f in files {
         let mutable cmd = exec::command(filepath::join(runtime::goroot(), "bin", "go"), "tool", "nm", f)
         let (res, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("nm of %s failed: %s", f, err)
+            t.errorf("nm of %s failed: %s", f, err)
             continue
         }
         if bytes::contains(res, "getauxval" as [byte]) {
-            t.common.errorf("%s contains getauxval", f)
+            t.errorf("%s contains getauxval", f)
         }
     }
 }

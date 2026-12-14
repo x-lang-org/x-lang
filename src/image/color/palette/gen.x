@@ -14,7 +14,7 @@ import io
 import log
 import os
 
-let filename = flag::string("output", "palette.go", "output file name")
+let filename = flag::string_val("output", "palette.go", "output file name")
 
 function main() {
     flag::parse()
@@ -107,7 +107,7 @@ function print_plan9(w: io::Writer) {
 }
 
 function print_web_safe(w: io::Writer) {
-    let mutable lines = ([string; 216])::zero()
+    let mutable lines = ([string; 6 * 6 * 6])::zero()
     {
         let mutable r = 0
         while r < 6 {

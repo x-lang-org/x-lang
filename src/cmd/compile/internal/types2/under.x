@@ -45,7 +45,7 @@ struct TypeError {
     args: [any],
 }
 
-let mutable empty_type_error = TypeError {}
+let mutable empty_type_error: TypeError
 
 function type_errorf(format: string, args: [any]...) -> &TypeError {
     if format == "" {

@@ -107,7 +107,7 @@ export function test_custom_context_after_func_unregister_cancel(mutable t: &tes
         let got = ctx0.after_funcs.length()
         let want = 2
         if got != want {
-            t.common.errorf("after WithCancel(ctx0): ctx0 has %v afterFuncs, want %v", got, want)
+            t.errorf("after WithCancel(ctx0): ctx0 has %v afterFuncs, want %v", got, want)
         }
     }
     cancel1()
@@ -116,7 +116,7 @@ export function test_custom_context_after_func_unregister_cancel(mutable t: &tes
         let got = ctx0.after_funcs.length()
         let want = 0
         if got != want {
-            t.common.errorf("after canceling WithCancel(ctx0): ctx0 has %v afterFuncs, want %v", got, want)
+            t.errorf("after canceling WithCancel(ctx0): ctx0 has %v afterFuncs, want %v", got, want)
         }
     }
 }
@@ -128,7 +128,7 @@ export function test_custom_context_after_func_unregister_timeout(mutable t: &te
         let got = ctx0.after_funcs.length()
         let want = 1
         if got != want {
-            t.common.errorf("after WithTimeout(ctx0, d): ctx0 has %v afterFuncs, want %v", got, want)
+            t.errorf("after WithTimeout(ctx0, d): ctx0 has %v afterFuncs, want %v", got, want)
         }
     }
     cancel()
@@ -136,7 +136,7 @@ export function test_custom_context_after_func_unregister_timeout(mutable t: &te
         let got = ctx0.after_funcs.length()
         let want = 0
         if got != want {
-            t.common.errorf("after canceling WithTimeout(ctx0, d): ctx0 has %v afterFuncs, want %v", got, want)
+            t.errorf("after canceling WithTimeout(ctx0, d): ctx0 has %v afterFuncs, want %v", got, want)
         }
     }
 }
@@ -149,7 +149,7 @@ export function test_custom_context_after_func_unregister_after_func(mutable t: 
         let got = ctx0.after_funcs.length()
         let want = 1
         if got != want {
-            t.common.errorf("after AfterFunc(ctx0, f): ctx0 has %v afterFuncs, want %v", got, want)
+            t.errorf("after AfterFunc(ctx0, f): ctx0 has %v afterFuncs, want %v", got, want)
         }
     }
     stop()
@@ -157,7 +157,7 @@ export function test_custom_context_after_func_unregister_after_func(mutable t: 
         let got = ctx0.after_funcs.length()
         let want = 0
         if got != want {
-            t.common.errorf("after stopping AfterFunc(ctx0, f): ctx0 has %v afterFuncs, want %v", got, want)
+            t.errorf("after stopping AfterFunc(ctx0, f): ctx0 has %v afterFuncs, want %v", got, want)
         }
     }
 }

@@ -6,5 +6,8 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_riscv64_other.go
 module cpu
 
+import unsafe as _
+
+//go:linkname os_init internal/cpu.osInit
 function os_init() {
 }

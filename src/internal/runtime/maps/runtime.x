@@ -14,34 +14,34 @@ import internal.runtime.sys
 import unsafe
 
 // Functions below pushed from runtime.
-//go:linkname fatal
+//go:linkname fatal internal/runtime/maps.fatal
 extern function fatal(s: string)
 
-//go:linknamestd bootstrapRand runtime.bootstrapRand
+//go:linknamestd bootstrap_rand runtime.bootstrapRand
 extern function bootstrap_rand() -> uint64
 
-//go:linkname rand
+//go:linkname rand internal/runtime/maps.rand
 extern function rand() -> uint64
 
-//go:linkname typedmemmove
+//go:linkname typedmemmove internal/runtime/maps.typedmemmove
 extern function typedmemmove(typ: &abi::Type, dst: unsafe::Pointer, src: unsafe::Pointer)
 
-//go:linkname typedmemclr
+//go:linkname typedmemclr internal/runtime/maps.typedmemclr
 extern function typedmemclr(typ: &abi::Type, ptr: unsafe::Pointer)
 
-//go:linkname newarray
+//go:linkname newarray internal/runtime/maps.newarray
 extern function newarray(typ: &abi::Type, n: integer) -> unsafe::Pointer
 
-//go:linkname newobject
+//go:linkname newobject internal/runtime/maps.newobject
 extern function newobject(typ: &abi::Type) -> unsafe::Pointer
 
 // Pushed from runtime in order to use runtime.plainError
-//go:linkname errNilAssign
-let mutable err_nil_assign: Error = nil
+//go:linkname err_nil_assign internal/runtime/maps.errNilAssign
+let mutable err_nil_assign: Error
 
 // TODO: move zeroVal to internal/abi?
-//go:linkname zeroVal runtime.zeroVal
-let mutable zero_val: [byte; 1024] = ([byte; 1024])::zero()
+//go:linkname zero_val runtime.zeroVal
+let mutable zero_val: [byte; abi::ZERO_VAL_SIZE]
 
 // mapaccess1 returns a pointer to h[key].  Never returns nil, instead
 // it will return a reference to the zero object for the elem type if

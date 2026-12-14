@@ -7,12 +7,14 @@ module reflect_test
 
 import reflect
 import testing
+import unsafe as _
 
+//go:linkname test_group_size_zero reflect.TestGroupSizeZero
 // See also runtime_test.TestGroupSizeZero.
 export function test_group_size_zero(mutable t: &testing::T) {
     let st = reflect::type_for<struct {}>()
     let grp = reflect::map_group_of(st, st)
     if grp.size() <= 8 {
-        t.common.errorf("Group size got %d want >8", grp.size())
+        t.errorf("Group size got %d want >8", grp.size())
     }
 }

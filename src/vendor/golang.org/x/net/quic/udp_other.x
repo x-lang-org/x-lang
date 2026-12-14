@@ -22,11 +22,11 @@ function new_net_udp_conn(uc: &net::UDPConn) -> (&NetUDPConn, Error) {
 }
 
 export function (mutable c: &NetUDPConn).close() -> Error {
-    return c.c.conn.close()
+    return c.c.close()
 }
 
 export function (mutable c: &NetUDPConn).local_addr() -> netip::AddrPort {
-    let (mutable a, _) = try_as<&net::UDPAddr>(c.c.conn.local_addr())
+    let (mutable a, _) = try_as<&net::UDPAddr>(c.c.local_addr())
     return a.addr_port()
 }
 

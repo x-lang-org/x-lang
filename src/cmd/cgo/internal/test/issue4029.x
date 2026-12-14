@@ -12,7 +12,7 @@ import "C" as c
 import testing
 import unsafe
 
-let mutable callbacks: integer = 0
+let mutable callbacks: integer
 
 //export IMPIsOpaque
 export function imp_is_opaque() {
@@ -40,14 +40,14 @@ function test4029(mutable t: &testing::T) {
     load_thy_self(t, "IMPInitWithFrame")
     load_thy_self(t, "IMPIsOpaque")
     if callbacks != 4 {
-        t.common.errorf("got %d callbacks, expected 4", callbacks)
+        t.errorf("got %d callbacks, expected 4", callbacks)
     }
 }
 
 function load_thy_self(mutable t: &testing::T, symbol: string) {
     let this_process = c::dlopen4029(nil, c::rtld_now)
     if this_process == 0 {
-        t.common.error("dlopen:", c::go_string(c::dlerror()))
+        t.error("dlopen:", c::go_string(c::dlerror()))
         return
     }
     defer c::dlclose4029(this_process)
@@ -55,9 +55,9 @@ function load_thy_self(mutable t: &testing::T, symbol: string) {
     defer c::free(sym_c_str as unsafe::Pointer)
     let symbol_address = c::dlsym4029(this_process, sym_c_str)
     if symbol_address == 0 {
-        t.common.error("dlsym:", c::go_string(c::dlerror()))
+        t.error("dlsym:", c::go_string(c::dlerror()))
         return
     }
-    t.common.log(symbol, symbol_address)
+    t.log(symbol, symbol_address)
     c::call4029(symbol_address)
 }

@@ -17,11 +17,11 @@ import os
 import regexp
 import strings
 
-let input = flag::string("i", "", "input file name")
+let input = flag::string_val("i", "", "input file name")
 
-let output = flag::string("o", "", "output file name")
+let output = flag::string_val("o", "", "output file name")
 
-let pkg = flag::string("p", "", "package name")
+let pkg = flag::string_val("p", "", "package name")
 
 let cname_exp = regexp::must_compile("^\\tC_([A-Za-z0-9_]+)")
 

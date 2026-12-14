@@ -9,7 +9,7 @@ import cmd.compile.internal.types
 import cmd.internal.obj
 
 // syms holds known symbols.
-export let mutable syms = SymsStruct {}
+export let mutable syms: SymsStruct
 
 struct SymsStruct {
     export assert_e2_i: &obj::LSym,
@@ -89,4 +89,4 @@ struct SymsStruct {
 }
 
 // pkgs holds known packages.
-export let mutable pkgs = struct { export go: &types::Pkg, export itab: &types::Pkg, export runtime: &types::Pkg, export internal_maps: &types::Pkg, export coverage: &types::Pkg } {}
+export let mutable pkgs: struct { export go: &types::Pkg, export itab: &types::Pkg, export runtime: &types::Pkg, export internal_maps: &types::Pkg, export coverage: &types::Pkg }

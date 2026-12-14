@@ -67,7 +67,7 @@ function default_config() -> Config {
 // flags and interactive assignments.
 let mutable current_cfg = default_config()
 
-let mutable current_mu = sync::Mutex {}
+let mutable current_mu: sync::Mutex
 
 function current_config() -> Config {
     current_mu.lock()
@@ -91,11 +91,11 @@ struct ConfigField {
     default_value: string,
 }
 
-let mutable config_fields: [ConfigField] = nil
+let mutable config_fields: [ConfigField]
 
 // config_field_map holds an entry for every config field as well as an
 // entry for every valid choice for a multi-choice field.
-let mutable config_field_map: {string: ConfigField} = nil
+let mutable config_field_map: {string: ConfigField}
 
 function init() {
     let not_saved = {

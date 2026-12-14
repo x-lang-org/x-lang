@@ -24,12 +24,14 @@ const B = 1 << W
 
 const M = B - 1
 
+//go:linkname mul_ww math/big.mulWW
 // z1<<_W + z0 = x*y
 function mul_ww(x: Word, y: Word) -> (Word, Word) {
     let (hi, lo) = bits::mul(x as uint, y as uint)
     return (hi as Word, lo as Word)
 }
 
+//go:linkname mul_add_www_g math/big.mulAddWWW_g
 // z1<<_W + z0 = x*y + c
 function mul_add_www_g(x: Word, y: Word, c: Word) -> (Word, Word) {
     let (hi, mutable lo) = bits::mul(x as uint, y as uint)
@@ -44,6 +46,7 @@ function nlz(x: Word) -> uint {
     return bits::leading_zeros(x as uint) as uint
 }
 
+//go:linkname add_vv_g math/big.addVV_g
 // The resulting carry c is either 0 or 1.
 function add_vv_g(mutable z: [Word], x: [Word], y: [Word]) -> Word {
     let mutable c: Word = 0
@@ -58,6 +61,7 @@ function add_vv_g(mutable z: [Word], x: [Word], y: [Word]) -> Word {
     return c
 }
 
+//go:linkname sub_vv_g math/big.subVV_g
 // The resulting carry c is either 0 or 1.
 function sub_vv_g(mutable z: [Word], x: [Word], y: [Word]) -> Word {
     let mutable c: Word = 0
@@ -81,7 +85,7 @@ function sub_vv_g(mutable z: [Word], x: [Word], y: [Word]) -> Word {
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname addVW
+//go:linkname add_vw math/big.addVW
 function add_vw(mutable z: [Word], mutable x: [Word], y: Word) -> Word {
     if x.length() != z.length() {
         panic("addVW len")
@@ -115,6 +119,7 @@ function add_vw(mutable z: [Word], mutable x: [Word], y: Word) -> Word {
     return 1
 }
 
+//go:linkname add_vw_ref math/big.addVW_ref
 // add_vw_ref is the reference implementation for addVW, used only for testing.
 function add_vw_ref(mutable z: [Word], x: [Word], y: Word) -> Word {
     let mutable c: Word = 0
@@ -136,7 +141,7 @@ function add_vw_ref(mutable z: [Word], x: [Word], y: Word) -> Word {
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname subVW
+//go:linkname sub_vw math/big.subVW
 function sub_vw(mutable z: [Word], mutable x: [Word], y: Word) -> Word {
     if x.length() != z.length() {
         panic("subVW len")
@@ -170,6 +175,7 @@ function sub_vw(mutable z: [Word], mutable x: [Word], y: Word) -> Word {
     return 1
 }
 
+//go:linkname sub_vw_ref math/big.subVW_ref
 // sub_vw_ref is the reference implementation for subVW, used only for testing.
 function sub_vw_ref(mutable z: [Word], x: [Word], y: Word) -> Word {
     let mutable c: Word = 0
@@ -182,6 +188,7 @@ function sub_vw_ref(mutable z: [Word], x: [Word], y: Word) -> Word {
     return c
 }
 
+//go:linkname lsh_vu_g math/big.lshVU_g
 function lsh_vu_g(mutable z: [Word], x: [Word], mutable s: uint) -> Word {
     let mutable c: Word = 0
     if x.length() != z.length() {
@@ -209,6 +216,7 @@ function lsh_vu_g(mutable z: [Word], x: [Word], mutable s: uint) -> Word {
     return c
 }
 
+//go:linkname rsh_vu_g math/big.rshVU_g
 function rsh_vu_g(mutable z: [Word], x: [Word], mutable s: uint) -> Word {
     let mutable c: Word = 0
     if x.length() != z.length() {
@@ -236,6 +244,7 @@ function rsh_vu_g(mutable z: [Word], x: [Word], mutable s: uint) -> Word {
     return c
 }
 
+//go:linkname mul_add_vww_g math/big.mulAddVWW_g
 function mul_add_vww_g(mutable z: [Word], x: [Word], y: Word, r: Word) -> Word {
     let mutable c: Word = 0
     if x.length() != z.length() {
@@ -248,6 +257,7 @@ function mul_add_vww_g(mutable z: [Word], x: [Word], y: Word, r: Word) -> Word {
     return c
 }
 
+//go:linkname add_mul_vvww_g math/big.addMulVVWW_g
 function add_mul_vvww_g(mutable z: [Word], x: [Word], y: [Word], m: Word, a: Word) -> Word {
     let mutable c: Word = 0
     if x.length() != z.length() or y.length() != z.length() {
@@ -263,6 +273,7 @@ function add_mul_vvww_g(mutable z: [Word], x: [Word], y: [Word], m: Word, a: Wor
     return c
 }
 
+//go:linkname div_ww math/big.divWW
 // q = ( x1 << _W + x0 - r)/y. m = floor(( _B^2 - 1 ) / d - _B). Requiring x1<y.
 // An approximate reciprocal with a reference to "Improved Division by Invariant Integers
 // (IEEE Transactions on Computers, 11 Jun. 2010)"
@@ -292,6 +303,7 @@ function div_ww(mutable x1: Word, mutable x0: Word, mutable y: Word, m: Word) ->
     return (qq as Word, (r0 >> s) as Word)
 }
 
+//go:linkname reciprocal_word math/big.reciprocalWord
 // reciprocal_word return the reciprocal of the divisor. rec = floor(( _B^2 - 1 ) / u - _B). u = d1 << nlz(d1).
 function reciprocal_word(d1: Word) -> Word {
     let u = (d1 << nlz(d1)) as uint

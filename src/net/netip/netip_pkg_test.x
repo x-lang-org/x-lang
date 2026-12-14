@@ -39,11 +39,11 @@ export function test_prefix_valid(mutable t: &testing::T) {
     for tt in tests {
         let got = tt.ipp.is_valid()
         if got != tt.want {
-            t.common.errorf("(%v).IsValid() = %v want %v", tt.ipp, got, tt.want)
+            t.errorf("(%v).IsValid() = %v want %v", tt.ipp, got, tt.want)
         }
         let invalid = prefix_from(tt.ipp.addr(), -1)
         if not got and tt.ipp != invalid {
-            t.common.errorf("(%v == %v) = false, want true", tt.ipp, invalid)
+            t.errorf("(%v == %v) = false, want true", tt.ipp, invalid)
         }
     }
 }
@@ -66,7 +66,7 @@ export function test_ip_next_prev(mutable t: &testing::T) {
     for ip in [must_ip("0.0.0.0"), must_ip("::")] {
         let got = ip.prev()
         if not got.is_zero_inner() {
-            t.common.errorf("IP(%v).Prev = %v; want zero", ip, got)
+            t.errorf("IP(%v).Prev = %v; want zero", ip, got)
         }
     }
     let mutable all_ff: [byte; 16] = ([byte; 16])::zero()
@@ -76,7 +76,7 @@ export function test_ip_next_prev(mutable t: &testing::T) {
     for ip in [must_ip("255.255.255.255"), addr_from16(all_ff)] {
         let got = ip.next()
         if not got.is_zero_inner() {
-            t.common.errorf("IP(%v).Next = %v; want zero", ip, got)
+            t.errorf("IP(%v).Next = %v; want zero", ip, got)
         }
     }
 }
@@ -122,7 +122,7 @@ export function test_ip_bit_len(mutable t: &testing::T) {
     for tt in tests {
         let got = tt.ip.bit_len()
         if got != tt.want {
-            t.common.errorf("BitLen(%v) = %d; want %d", tt.ip, got, tt.want)
+            t.errorf("BitLen(%v) = %d; want %d", tt.ip, got, tt.want)
         }
     }
 }
@@ -157,7 +157,7 @@ export function test_prefix_contains(mutable t: &testing::T) {
     for tt in tests {
         let got = tt.ipp.contains(tt.ip)
         if got != tt.want {
-            t.common.errorf("(%v).Contains(%v) = %v want %v", tt.ipp, tt.ip, got, tt.want)
+            t.errorf("(%v).Contains(%v) = %v want %v", tt.ipp, tt.ip, got, tt.want)
         }
     }
 }
@@ -174,12 +174,12 @@ export function test_parse_ip_error(mutable t: &testing::T) {
         t.run(test.ip, function(mutable t: &testing::T) {
             let (_, err) = parse_addr(test.ip)
             if err == nil {
-                t.common.fatal("no error")
+                t.fatal("no error")
             }
             {
                 let (_, ok) = try_as<ParseAddrError>(err)
                 if not ok {
-                    t.common.errorf("error type is %T, want parseIPError", err)
+                    t.errorf("error type is %T, want parseIPError", err)
                 }
             }
             if test.errstr == "" {
@@ -188,7 +188,7 @@ export function test_parse_ip_error(mutable t: &testing::T) {
             {
                 let got = err.error()
                 if not strings::contains(got, test.errstr) {
-                    t.common.errorf("error is missing substring %q: %s", test.errstr, got)
+                    t.errorf("error is missing substring %q: %s", test.errstr, got)
                 }
             }
         })
@@ -212,13 +212,13 @@ export function test_parse_addr_port(mutable t: &testing::T) {
                 if test.want_err {
                     return
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if got != test.want {
-                t.common.errorf("got %v; want %v", got, test.want)
+                t.errorf("got %v; want %v", got, test.want)
             }
             if got.string() != test.in {
-                t.common.errorf("String = %q; want %q", got.string(), test.in)
+                t.errorf("String = %q; want %q", got.string(), test.in)
             }
         })
         t.run(test.in + "/AppendTo", function(t: &testing::T) {
@@ -235,18 +235,18 @@ export function test_parse_addr_port(mutable t: &testing::T) {
                 if test.want_err {
                     return
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if got != test.want {
-                t.common.errorf("got %v; want %v", got, test.want)
+                t.errorf("got %v; want %v", got, test.want)
             }
             let mutable gotb: [byte] = nil
             (gotb, err) = json::marshal(got)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if gotb as string != jsin {
-                t.common.errorf("Marshal = %q; want %q", gotb as string, jsin)
+                t.errorf("Marshal = %q; want %q", gotb as string, jsin)
             }
         })
     }
@@ -261,16 +261,16 @@ export function test_addr_port_marshal_unmarshal(mutable t: &testing::T) {
             {
                 let err = json::unmarshal(orig as [byte], &ipp)
                 if err != nil {
-                    t.common.fatalf("failed to unmarshal: %v", err)
+                    t.fatalf("failed to unmarshal: %v", err)
                 }
             }
             let (ippb, err) = json::marshal(ipp)
             if err != nil {
-                t.common.fatalf("failed to marshal: %v", err)
+                t.fatalf("failed to marshal: %v", err)
             }
             let back = ippb as string
             if orig != back {
-                t.common.errorf("Marshal = %q; want %q", back, orig)
+                t.errorf("Marshal = %q; want %q", back, orig)
             }
             test_append_to_marshal_inner(t, ipp)
         })
@@ -284,15 +284,15 @@ interface AppendMarshaler extends encoding::TextMarshaler {
 // test_append_to_marshal_inner tests that x's AppendTo and MarshalText methods yield the same results.
 // x's MarshalText method must not return an error.
 function test_append_to_marshal_inner(mutable t: &testing::T, x: AppendMarshaler) {
-    t.common.helper()
+    t.helper()
     let (m, err) = x.marshal_text()
     if err != nil {
-        t.common.fatalf("(%v).MarshalText: %v", x, err)
+        t.fatalf("(%v).MarshalText: %v", x, err)
     }
     let mutable a = ([byte])::with_capacity(m.length())
     a = x.append_to(a)
     if not bytes::equal(m, a) {
-        t.common.errorf("(%v).MarshalText = %q, (%v).AppendTo = %q", x, m, x, a)
+        t.errorf("(%v).MarshalText = %q, (%v).AppendTo = %q", x, m, x, a)
     }
 }
 
@@ -307,7 +307,7 @@ export function test_i_pv6_accessor(mutable t: &testing::T) {
             let got = ip.v6(i as uint8)
             let want = (i as uint8) + 1
             if got != want {
-                t.common.errorf("v6(%v) = %v; want %v", i, got, want)
+                t.errorf("v6(%v) = %v; want %v", i, got, want)
             }
         }
     }

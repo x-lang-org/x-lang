@@ -7,7 +7,7 @@ module test
 
 import testing
 
-let mutable output_inner: integer = 0
+let mutable output_inner: integer
 
 export struct Object {
     export val: integer,
@@ -38,7 +38,7 @@ export function test_autotmp_loop_depth(mutable t: &testing::T) {
     {
         let n = testing::allocs_per_run(10, f)
         if n > 0 {
-            t.common.error("obj moved to heap")
+            t.error("obj moved to heap")
         }
     }
 }

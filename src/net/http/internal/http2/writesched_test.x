@@ -55,13 +55,13 @@ export function test_frame_write_request_non_data(mutable t: &testing::T) {
         let got = wr.data_size()
         let want = 0
         if got != want {
-            t.common.errorf("DataSize: got %v, want %v", got, want)
+            t.errorf("DataSize: got %v, want %v", got, want)
         }
     }
     {
         let err = check_consume(wr, 0, [wr])
         if err != nil {
-            t.common.errorf("Consume:\n%v", err)
+            t.errorf("Consume:\n%v", err)
         }
     }
     wr = make_write_rst_stream(123)
@@ -69,13 +69,13 @@ export function test_frame_write_request_non_data(mutable t: &testing::T) {
         let got = wr.data_size()
         let want = 0
         if got != want {
-            t.common.errorf("DataSize: got %v, want %v", got, want)
+            t.errorf("DataSize: got %v, want %v", got, want)
         }
     }
     {
         let err = check_consume(wr, 0, [wr])
         if err != nil {
-            t.common.errorf("Consume:\n%v", err)
+            t.errorf("Consume:\n%v", err)
         }
     }
 }
@@ -92,13 +92,13 @@ export function test_frame_write_request_with_data(mutable t: &testing::T) {
         let got = wr.data_size()
         let want = SIZE
         if got != want {
-            t.common.errorf("DataSize: got %v, want %v", got, want)
+            t.errorf("DataSize: got %v, want %v", got, want)
         }
     }
     {
         let err = check_consume(wr, math::MAX_INT32, [])
         if err != nil {
-            t.common.errorf("Consume(limited by flow control):\n%v", err)
+            t.errorf("Consume(limited by flow control):\n%v", err)
         }
     }
     wr = make_write_non_stream_request()
@@ -106,13 +106,13 @@ export function test_frame_write_request_with_data(mutable t: &testing::T) {
         let got = wr.data_size()
         let want = 0
         if got != want {
-            t.common.errorf("DataSize: got %v, want %v", got, want)
+            t.errorf("DataSize: got %v, want %v", got, want)
         }
     }
     {
         let err = check_consume(wr, 0, [wr])
         if err != nil {
-            t.common.errorf("Consume:\n%v", err)
+            t.errorf("Consume:\n%v", err)
         }
     }
     wr = make_write_rst_stream(1)
@@ -120,13 +120,13 @@ export function test_frame_write_request_with_data(mutable t: &testing::T) {
         let got = wr.data_size()
         let want = 0
         if got != want {
-            t.common.errorf("DataSize: got %v, want %v", got, want)
+            t.errorf("DataSize: got %v, want %v", got, want)
         }
     }
     {
         let err = check_consume(wr, 0, [wr])
         if err != nil {
-            t.common.errorf("Consume:\n%v", err)
+            t.errorf("Consume:\n%v", err)
         }
     }
 }
@@ -141,13 +141,13 @@ export function test_frame_write_request_data(mutable t: &testing::T) {
         let got = wr.data_size()
         let want = SIZE
         if got != want {
-            t.common.errorf("DataSize: got %v, want %v", got, want)
+            t.errorf("DataSize: got %v, want %v", got, want)
         }
     }
     {
         let err = check_consume(wr, math::MAX_INT32, [])
         if err != nil {
-            t.common.errorf("Consume(limited by flow control):\n%v", err)
+            t.errorf("Consume(limited by flow control):\n%v", err)
         }
     }
     st.flow.add(SIZE)
@@ -155,7 +155,7 @@ export function test_frame_write_request_data(mutable t: &testing::T) {
     {
         let err = check_consume(wr, math::MAX_INT32, want)
         if err != nil {
-            t.common.errorf("Consume(limited by maxFrameSize):\n%v", err)
+            t.errorf("Consume(limited by maxFrameSize):\n%v", err)
         }
     }
     let mutable rest = want[1]
@@ -163,7 +163,7 @@ export function test_frame_write_request_data(mutable t: &testing::T) {
     {
         let err = check_consume(rest, 8, want)
         if err != nil {
-            t.common.errorf("Consume(8):\n%v", err)
+            t.errorf("Consume(8):\n%v", err)
         }
     }
     rest = want[1]
@@ -171,7 +171,7 @@ export function test_frame_write_request_data(mutable t: &testing::T) {
     {
         let err = check_consume(rest, math::MAX_INT32, want)
         if err != nil {
-            t.common.errorf("Consume(remainder):\n%v", err)
+            t.errorf("Consume(remainder):\n%v", err)
         }
     }
 }
@@ -182,7 +182,7 @@ export function test_frame_write_request_stream_id(mutable t: &testing::T) {
     {
         let got = wr.stream_id()
         if got != STREAM_ID {
-            t.common.errorf("FrameWriteRequest(StreamError) = %v; want %v", got, STREAM_ID)
+            t.errorf("FrameWriteRequest(StreamError) = %v; want %v", got, STREAM_ID)
         }
     }
 }

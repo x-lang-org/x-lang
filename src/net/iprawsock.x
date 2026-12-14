@@ -138,10 +138,6 @@ function (self_recv: &IPConn).ok() -> boolean {
     return self_recv.conn.ok()
 }
 
-function (self_recv: &IPConn).write_buffers(v: &Buffers) -> (int64, Error) {
-    return self_recv.conn.write_buffers(v)
-}
-
 // IPConn.syscall_conn returns a raw network connection.
 // This implements the `syscall::Conn` interface.
 export function (mutable c: &IPConn).syscall_conn() -> (syscall::RawConn, Error) {

@@ -20,7 +20,7 @@ function callutimes(p0: uintptr, times: uintptr) -> (uintptr, Errno) {
 function callutimensat(dirfd: integer, p0: uintptr, times: uintptr, flag: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::utimensat(c::int(dirfd), c::uintptr_t(p0), c::uintptr_t(times), c::int(flag)) as uintptr
+    r1 = c::utimensat(c::int_val(dirfd), c::uintptr_t(p0), c::uintptr_t(times), c::int_val(flag)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -36,7 +36,7 @@ function callgetcwd(p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
 function callaccept(s: integer, rsa: uintptr, addrlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::accept(c::int(s), c::uintptr_t(rsa), c::uintptr_t(addrlen)) as uintptr
+    r1 = c::accept(c::int_val(s), c::uintptr_t(rsa), c::uintptr_t(addrlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -44,7 +44,7 @@ function callaccept(s: integer, rsa: uintptr, addrlen: uintptr) -> (uintptr, Err
 function callgetdirent(fd: integer, p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getdirent(c::int(fd), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
+    r1 = c::getdirent(c::int_val(fd), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -52,7 +52,7 @@ function callgetdirent(fd: integer, p0: uintptr, lenp0: integer) -> (uintptr, Er
 function callwait4(pid: integer, status: uintptr, options: integer, rusage: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::wait4(c::int(pid), c::uintptr_t(status), c::int(options), c::uintptr_t(rusage)) as uintptr
+    r1 = c::wait4(c::int_val(pid), c::uintptr_t(status), c::int_val(options), c::uintptr_t(rusage)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -60,7 +60,7 @@ function callwait4(pid: integer, status: uintptr, options: integer, rusage: uint
 function callioctl(fd: integer, req: integer, arg: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::ioctl(c::int(fd), c::int(req), c::uintptr_t(arg)) as uintptr
+    r1 = c::ioctl(c::int_val(fd), c::int_val(req), c::uintptr_t(arg)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -68,7 +68,7 @@ function callioctl(fd: integer, req: integer, arg: uintptr) -> (uintptr, Errno) 
 function callioctl_ptr(fd: integer, req: integer, arg: unsafe::Pointer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::ioctl(c::int(fd), c::int(req), c::uintptr_t(arg as uintptr)) as uintptr
+    r1 = c::ioctl(c::int_val(fd), c::int_val(req), c::uintptr_t(arg as uintptr)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -76,7 +76,7 @@ function callioctl_ptr(fd: integer, req: integer, arg: unsafe::Pointer) -> (uint
 function callfcntl(fd: uintptr, cmd: integer, arg: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fcntl(c::uintptr_t(fd), c::int(cmd), c::uintptr_t(arg)) as uintptr
+    r1 = c::fcntl(c::uintptr_t(fd), c::int_val(cmd), c::uintptr_t(arg)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -84,7 +84,7 @@ function callfcntl(fd: uintptr, cmd: integer, arg: uintptr) -> (uintptr, Errno) 
 function callfsync_range(fd: integer, how: integer, start: int64, length: int64) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fsync_range(c::int(fd), c::int(how), c::longlong(start), c::longlong(length)) as uintptr
+    r1 = c::fsync_range(c::int_val(fd), c::int_val(how), c::longlong(start), c::longlong(length)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -116,7 +116,7 @@ function callchroot(p0: uintptr) -> (uintptr, Errno) {
 function callclose(fd: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::close(c::int(fd)) as uintptr
+    r1 = c::close(c::int_val(fd)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -124,7 +124,7 @@ function callclose(fd: integer) -> (uintptr, Errno) {
 function calldup(oldfd: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::dup(c::int(oldfd)) as uintptr
+    r1 = c::dup(c::int_val(oldfd)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -132,7 +132,7 @@ function calldup(oldfd: integer) -> (uintptr, Errno) {
 function callexit(code: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::exit(c::int(code)) as uintptr
+    r1 = c::exit(c::int_val(code)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -140,7 +140,7 @@ function callexit(code: integer) -> (uintptr, Errno) {
 function callfaccessat(dirfd: integer, p0: uintptr, mode: uint32, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::faccessat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode), c::int(flags)) as uintptr
+    r1 = c::faccessat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -148,7 +148,7 @@ function callfaccessat(dirfd: integer, p0: uintptr, mode: uint32, flags: integer
 function callfchdir(fd: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fchdir(c::int(fd)) as uintptr
+    r1 = c::fchdir(c::int_val(fd)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -156,7 +156,7 @@ function callfchdir(fd: integer) -> (uintptr, Errno) {
 function callfchmod(fd: integer, mode: uint32) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fchmod(c::int(fd), c::uint(mode)) as uintptr
+    r1 = c::fchmod(c::int_val(fd), c::uint_val(mode)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -164,7 +164,7 @@ function callfchmod(fd: integer, mode: uint32) -> (uintptr, Errno) {
 function callfchmodat(dirfd: integer, p0: uintptr, mode: uint32, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fchmodat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode), c::int(flags)) as uintptr
+    r1 = c::fchmodat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -172,7 +172,7 @@ function callfchmodat(dirfd: integer, p0: uintptr, mode: uint32, flags: integer)
 function callfchownat(dirfd: integer, p0: uintptr, uid: integer, gid: integer, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fchownat(c::int(dirfd), c::uintptr_t(p0), c::int(uid), c::int(gid), c::int(flags)) as uintptr
+    r1 = c::fchownat(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(uid), c::int_val(gid), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -180,7 +180,7 @@ function callfchownat(dirfd: integer, p0: uintptr, uid: integer, gid: integer, f
 function callfdatasync(fd: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fdatasync(c::int(fd)) as uintptr
+    r1 = c::fdatasync(c::int_val(fd)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -188,7 +188,7 @@ function callfdatasync(fd: integer) -> (uintptr, Errno) {
 function callgetpgid(pid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getpgid(c::int(pid)) as uintptr
+    r1 = c::getpgid(c::int_val(pid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -220,7 +220,7 @@ function callgetppid() -> (uintptr, Errno) {
 function callgetpriority(which: integer, who: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getpriority(c::int(which), c::int(who)) as uintptr
+    r1 = c::getpriority(c::int_val(which), c::int_val(who)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -228,7 +228,7 @@ function callgetpriority(which: integer, who: integer) -> (uintptr, Errno) {
 function callgetrusage(who: integer, rusage: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getrusage(c::int(who), c::uintptr_t(rusage)) as uintptr
+    r1 = c::getrusage(c::int_val(who), c::uintptr_t(rusage)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -236,7 +236,7 @@ function callgetrusage(who: integer, rusage: uintptr) -> (uintptr, Errno) {
 function callgetsid(pid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getsid(c::int(pid)) as uintptr
+    r1 = c::getsid(c::int_val(pid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -244,7 +244,7 @@ function callgetsid(pid: integer) -> (uintptr, Errno) {
 function callkill(pid: integer, sig: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::kill(c::int(pid), c::int(sig)) as uintptr
+    r1 = c::kill(c::int_val(pid), c::int_val(sig)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -252,7 +252,7 @@ function callkill(pid: integer, sig: integer) -> (uintptr, Errno) {
 function callsyslog(typ: integer, p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::syslog(c::int(typ), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
+    r1 = c::syslog(c::int_val(typ), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -260,7 +260,7 @@ function callsyslog(typ: integer, p0: uintptr, lenp0: integer) -> (uintptr, Errn
 function callmkdir(dirfd: integer, p0: uintptr, mode: uint32) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mkdir(c::int(dirfd), c::uintptr_t(p0), c::uint(mode)) as uintptr
+    r1 = c::mkdir(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -268,7 +268,7 @@ function callmkdir(dirfd: integer, p0: uintptr, mode: uint32) -> (uintptr, Errno
 function callmkdirat(dirfd: integer, p0: uintptr, mode: uint32) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mkdirat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode)) as uintptr
+    r1 = c::mkdirat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -276,7 +276,7 @@ function callmkdirat(dirfd: integer, p0: uintptr, mode: uint32) -> (uintptr, Err
 function callmkfifo(p0: uintptr, mode: uint32) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mkfifo(c::uintptr_t(p0), c::uint(mode)) as uintptr
+    r1 = c::mkfifo(c::uintptr_t(p0), c::uint_val(mode)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -284,7 +284,7 @@ function callmkfifo(p0: uintptr, mode: uint32) -> (uintptr, Errno) {
 function callmknod(p0: uintptr, mode: uint32, dev: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mknod(c::uintptr_t(p0), c::uint(mode), c::int(dev)) as uintptr
+    r1 = c::mknod(c::uintptr_t(p0), c::uint_val(mode), c::int_val(dev)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -292,7 +292,7 @@ function callmknod(p0: uintptr, mode: uint32, dev: integer) -> (uintptr, Errno) 
 function callmknodat(dirfd: integer, p0: uintptr, mode: uint32, dev: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mknodat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode), c::int(dev)) as uintptr
+    r1 = c::mknodat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode), c::int_val(dev)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -308,7 +308,7 @@ function callnanosleep(time: uintptr, leftover: uintptr) -> (uintptr, Errno) {
 function callopen64(p0: uintptr, mode: integer, perm: uint32) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::open64(c::uintptr_t(p0), c::int(mode), c::uint(perm)) as uintptr
+    r1 = c::open64(c::uintptr_t(p0), c::int_val(mode), c::uint_val(perm)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -316,7 +316,7 @@ function callopen64(p0: uintptr, mode: integer, perm: uint32) -> (uintptr, Errno
 function callopenat(dirfd: integer, p0: uintptr, flags: integer, mode: uint32) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::openat(c::int(dirfd), c::uintptr_t(p0), c::int(flags), c::uint(mode)) as uintptr
+    r1 = c::openat(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(flags), c::uint_val(mode)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -324,7 +324,7 @@ function callopenat(dirfd: integer, p0: uintptr, flags: integer, mode: uint32) -
 function callread(fd: integer, p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::read(c::int(fd), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
+    r1 = c::read(c::int_val(fd), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -340,7 +340,7 @@ function callreadlink(p0: uintptr, p1: uintptr, lenp1: integer) -> (uintptr, Err
 function callrenameat(olddirfd: integer, p0: uintptr, newdirfd: integer, p1: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::renameat(c::int(olddirfd), c::uintptr_t(p0), c::int(newdirfd), c::uintptr_t(p1)) as uintptr
+    r1 = c::renameat(c::int_val(olddirfd), c::uintptr_t(p0), c::int_val(newdirfd), c::uintptr_t(p1)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -364,7 +364,7 @@ function callsethostname(p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
 function callsetpgid(pid: integer, pgid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setpgid(c::int(pid), c::int(pgid)) as uintptr
+    r1 = c::setpgid(c::int_val(pid), c::int_val(pgid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -388,7 +388,7 @@ function callsettimeofday(tv: uintptr) -> (uintptr, Errno) {
 function callsetuid(uid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setuid(c::int(uid)) as uintptr
+    r1 = c::setuid(c::int_val(uid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -396,7 +396,7 @@ function callsetuid(uid: integer) -> (uintptr, Errno) {
 function callsetgid(uid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setgid(c::int(uid)) as uintptr
+    r1 = c::setgid(c::int_val(uid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -404,7 +404,7 @@ function callsetgid(uid: integer) -> (uintptr, Errno) {
 function callsetpriority(which: integer, who: integer, prio: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setpriority(c::int(which), c::int(who), c::int(prio)) as uintptr
+    r1 = c::setpriority(c::int_val(which), c::int_val(who), c::int_val(prio)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -412,7 +412,7 @@ function callsetpriority(which: integer, who: integer, prio: integer) -> (uintpt
 function callstatx(dirfd: integer, p0: uintptr, flags: integer, mask: integer, stat: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::statx(c::int(dirfd), c::uintptr_t(p0), c::int(flags), c::int(mask), c::uintptr_t(stat)) as uintptr
+    r1 = c::statx(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(flags), c::int_val(mask), c::uintptr_t(stat)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -436,7 +436,7 @@ function calltimes(tms: uintptr) -> (uintptr, Errno) {
 function callumask(mask: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::umask(c::int(mask)) as uintptr
+    r1 = c::umask(c::int_val(mask)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -460,7 +460,7 @@ function callunlink(p0: uintptr) -> (uintptr, Errno) {
 function callunlinkat(dirfd: integer, p0: uintptr, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::unlinkat(c::int(dirfd), c::uintptr_t(p0), c::int(flags)) as uintptr
+    r1 = c::unlinkat(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -468,7 +468,7 @@ function callunlinkat(dirfd: integer, p0: uintptr, flags: integer) -> (uintptr, 
 function callustat(dev: integer, ubuf: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::ustat(c::int(dev), c::uintptr_t(ubuf)) as uintptr
+    r1 = c::ustat(c::int_val(dev), c::uintptr_t(ubuf)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -476,7 +476,7 @@ function callustat(dev: integer, ubuf: uintptr) -> (uintptr, Errno) {
 function callwrite(fd: integer, p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::write(c::int(fd), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
+    r1 = c::write(c::int_val(fd), c::uintptr_t(p0), c::size_t(lenp0)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -484,7 +484,7 @@ function callwrite(fd: integer, p0: uintptr, lenp0: integer) -> (uintptr, Errno)
 function calldup2(oldfd: integer, newfd: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::dup2(c::int(oldfd), c::int(newfd)) as uintptr
+    r1 = c::dup2(c::int_val(oldfd), c::int_val(newfd)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -492,7 +492,7 @@ function calldup2(oldfd: integer, newfd: integer) -> (uintptr, Errno) {
 function callposix_fadvise64(fd: integer, offset: int64, length: int64, advice: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::posix_fadvise64(c::int(fd), c::longlong(offset), c::longlong(length), c::int(advice)) as uintptr
+    r1 = c::posix_fadvise64(c::int_val(fd), c::longlong(offset), c::longlong(length), c::int_val(advice)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -500,7 +500,7 @@ function callposix_fadvise64(fd: integer, offset: int64, length: int64, advice: 
 function callfchown(fd: integer, uid: integer, gid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fchown(c::int(fd), c::int(uid), c::int(gid)) as uintptr
+    r1 = c::fchown(c::int_val(fd), c::int_val(uid), c::int_val(gid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -508,7 +508,7 @@ function callfchown(fd: integer, uid: integer, gid: integer) -> (uintptr, Errno)
 function callfstat(fd: integer, stat: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fstat(c::int(fd), c::uintptr_t(stat)) as uintptr
+    r1 = c::fstat(c::int_val(fd), c::uintptr_t(stat)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -516,7 +516,7 @@ function callfstat(fd: integer, stat: uintptr) -> (uintptr, Errno) {
 function callfstatat(dirfd: integer, p0: uintptr, stat: uintptr, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fstatat(c::int(dirfd), c::uintptr_t(p0), c::uintptr_t(stat), c::int(flags)) as uintptr
+    r1 = c::fstatat(c::int_val(dirfd), c::uintptr_t(p0), c::uintptr_t(stat), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -524,7 +524,7 @@ function callfstatat(dirfd: integer, p0: uintptr, stat: uintptr, flags: integer)
 function callfstatfs(fd: integer, buf: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::fstatfs(c::int(fd), c::uintptr_t(buf)) as uintptr
+    r1 = c::fstatfs(c::int_val(fd), c::uintptr_t(buf)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -532,7 +532,7 @@ function callfstatfs(fd: integer, buf: uintptr) -> (uintptr, Errno) {
 function callftruncate(fd: integer, length: int64) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::ftruncate(c::int(fd), c::longlong(length)) as uintptr
+    r1 = c::ftruncate(c::int_val(fd), c::longlong(length)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -572,7 +572,7 @@ function callgetuid() -> (uintptr, Errno) {
 function calllchown(p0: uintptr, uid: integer, gid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::lchown(c::uintptr_t(p0), c::int(uid), c::int(gid)) as uintptr
+    r1 = c::lchown(c::uintptr_t(p0), c::int_val(uid), c::int_val(gid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -580,7 +580,7 @@ function calllchown(p0: uintptr, uid: integer, gid: integer) -> (uintptr, Errno)
 function calllisten(s: integer, n: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::listen(c::int(s), c::int(n)) as uintptr
+    r1 = c::listen(c::int_val(s), c::int_val(n)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -604,7 +604,7 @@ function callpause() -> (uintptr, Errno) {
 function callpread64(fd: integer, p0: uintptr, lenp0: integer, offset: int64) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::pread64(c::int(fd), c::uintptr_t(p0), c::size_t(lenp0), c::longlong(offset)) as uintptr
+    r1 = c::pread64(c::int_val(fd), c::uintptr_t(p0), c::size_t(lenp0), c::longlong(offset)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -612,7 +612,7 @@ function callpread64(fd: integer, p0: uintptr, lenp0: integer, offset: int64) ->
 function callpwrite64(fd: integer, p0: uintptr, lenp0: integer, offset: int64) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::pwrite64(c::int(fd), c::uintptr_t(p0), c::size_t(lenp0), c::longlong(offset)) as uintptr
+    r1 = c::pwrite64(c::int_val(fd), c::uintptr_t(p0), c::size_t(lenp0), c::longlong(offset)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -620,7 +620,7 @@ function callpwrite64(fd: integer, p0: uintptr, lenp0: integer, offset: int64) -
 function callselect(nfd: integer, r: uintptr, w: uintptr, e: uintptr, timeout: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::c_select(c::int(nfd), c::uintptr_t(r), c::uintptr_t(w), c::uintptr_t(e), c::uintptr_t(timeout)) as uintptr
+    r1 = c::c_select(c::int_val(nfd), c::uintptr_t(r), c::uintptr_t(w), c::uintptr_t(e), c::uintptr_t(timeout)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -628,7 +628,7 @@ function callselect(nfd: integer, r: uintptr, w: uintptr, e: uintptr, timeout: u
 function callpselect(nfd: integer, r: uintptr, w: uintptr, e: uintptr, timeout: uintptr, sigmask: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::pselect(c::int(nfd), c::uintptr_t(r), c::uintptr_t(w), c::uintptr_t(e), c::uintptr_t(timeout), c::uintptr_t(sigmask)) as uintptr
+    r1 = c::pselect(c::int_val(nfd), c::uintptr_t(r), c::uintptr_t(w), c::uintptr_t(e), c::uintptr_t(timeout), c::uintptr_t(sigmask)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -636,7 +636,7 @@ function callpselect(nfd: integer, r: uintptr, w: uintptr, e: uintptr, timeout: 
 function callsetregid(rgid: integer, egid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setregid(c::int(rgid), c::int(egid)) as uintptr
+    r1 = c::setregid(c::int_val(rgid), c::int_val(egid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -644,7 +644,7 @@ function callsetregid(rgid: integer, egid: integer) -> (uintptr, Errno) {
 function callsetreuid(ruid: integer, euid: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setreuid(c::int(ruid), c::int(euid)) as uintptr
+    r1 = c::setreuid(c::int_val(ruid), c::int_val(euid)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -652,7 +652,7 @@ function callsetreuid(ruid: integer, euid: integer) -> (uintptr, Errno) {
 function callshutdown(fd: integer, how: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::shutdown(c::int(fd), c::int(how)) as uintptr
+    r1 = c::shutdown(c::int_val(fd), c::int_val(how)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -660,7 +660,7 @@ function callshutdown(fd: integer, how: integer) -> (uintptr, Errno) {
 function callsplice(rfd: integer, roff: uintptr, wfd: integer, woff: uintptr, len: integer, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::splice(c::int(rfd), c::uintptr_t(roff), c::int(wfd), c::uintptr_t(woff), c::int(len), c::int(flags)) as uintptr
+    r1 = c::splice(c::int_val(rfd), c::uintptr_t(roff), c::int_val(wfd), c::uintptr_t(woff), c::int_val(len), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -692,7 +692,7 @@ function calltruncate(p0: uintptr, length: int64) -> (uintptr, Errno) {
 function callbind(s: integer, addr: uintptr, addrlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::bind(c::int(s), c::uintptr_t(addr), c::uintptr_t(addrlen)) as uintptr
+    r1 = c::bind(c::int_val(s), c::uintptr_t(addr), c::uintptr_t(addrlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -700,7 +700,7 @@ function callbind(s: integer, addr: uintptr, addrlen: uintptr) -> (uintptr, Errn
 function callconnect(s: integer, addr: uintptr, addrlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::connect(c::int(s), c::uintptr_t(addr), c::uintptr_t(addrlen)) as uintptr
+    r1 = c::connect(c::int_val(s), c::uintptr_t(addr), c::uintptr_t(addrlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -708,7 +708,7 @@ function callconnect(s: integer, addr: uintptr, addrlen: uintptr) -> (uintptr, E
 function callgetgroups(n: integer, list: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getgroups(c::int(n), c::uintptr_t(list)) as uintptr
+    r1 = c::getgroups(c::int_val(n), c::uintptr_t(list)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -716,7 +716,7 @@ function callgetgroups(n: integer, list: uintptr) -> (uintptr, Errno) {
 function callsetgroups(n: integer, list: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setgroups(c::int(n), c::uintptr_t(list)) as uintptr
+    r1 = c::setgroups(c::int_val(n), c::uintptr_t(list)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -724,7 +724,7 @@ function callsetgroups(n: integer, list: uintptr) -> (uintptr, Errno) {
 function callgetsockopt(s: integer, level: integer, name: integer, val: uintptr, vallen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getsockopt(c::int(s), c::int(level), c::int(name), c::uintptr_t(val), c::uintptr_t(vallen)) as uintptr
+    r1 = c::getsockopt(c::int_val(s), c::int_val(level), c::int_val(name), c::uintptr_t(val), c::uintptr_t(vallen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -732,7 +732,7 @@ function callgetsockopt(s: integer, level: integer, name: integer, val: uintptr,
 function callsetsockopt(s: integer, level: integer, name: integer, val: uintptr, vallen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::setsockopt(c::int(s), c::int(level), c::int(name), c::uintptr_t(val), c::uintptr_t(vallen)) as uintptr
+    r1 = c::setsockopt(c::int_val(s), c::int_val(level), c::int_val(name), c::uintptr_t(val), c::uintptr_t(vallen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -740,7 +740,7 @@ function callsetsockopt(s: integer, level: integer, name: integer, val: uintptr,
 function callsocket(domain: integer, typ: integer, proto: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::socket(c::int(domain), c::int(typ), c::int(proto)) as uintptr
+    r1 = c::socket(c::int_val(domain), c::int_val(typ), c::int_val(proto)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -748,7 +748,7 @@ function callsocket(domain: integer, typ: integer, proto: integer) -> (uintptr, 
 function callsocketpair(domain: integer, typ: integer, proto: integer, fd: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::socketpair(c::int(domain), c::int(typ), c::int(proto), c::uintptr_t(fd)) as uintptr
+    r1 = c::socketpair(c::int_val(domain), c::int_val(typ), c::int_val(proto), c::uintptr_t(fd)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -756,7 +756,7 @@ function callsocketpair(domain: integer, typ: integer, proto: integer, fd: uintp
 function callgetpeername(fd: integer, rsa: uintptr, addrlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getpeername(c::int(fd), c::uintptr_t(rsa), c::uintptr_t(addrlen)) as uintptr
+    r1 = c::getpeername(c::int_val(fd), c::uintptr_t(rsa), c::uintptr_t(addrlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -764,7 +764,7 @@ function callgetpeername(fd: integer, rsa: uintptr, addrlen: uintptr) -> (uintpt
 function callgetsockname(fd: integer, rsa: uintptr, addrlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getsockname(c::int(fd), c::uintptr_t(rsa), c::uintptr_t(addrlen)) as uintptr
+    r1 = c::getsockname(c::int_val(fd), c::uintptr_t(rsa), c::uintptr_t(addrlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -772,7 +772,7 @@ function callgetsockname(fd: integer, rsa: uintptr, addrlen: uintptr) -> (uintpt
 function callrecvfrom(fd: integer, p0: uintptr, lenp0: integer, flags: integer, from: uintptr, fromlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::recvfrom(c::int(fd), c::uintptr_t(p0), c::size_t(lenp0), c::int(flags), c::uintptr_t(from), c::uintptr_t(fromlen)) as uintptr
+    r1 = c::recvfrom(c::int_val(fd), c::uintptr_t(p0), c::size_t(lenp0), c::int_val(flags), c::uintptr_t(from), c::uintptr_t(fromlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -780,7 +780,7 @@ function callrecvfrom(fd: integer, p0: uintptr, lenp0: integer, flags: integer, 
 function callsendto(s: integer, p0: uintptr, lenp0: integer, flags: integer, to: uintptr, addrlen: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::sendto(c::int(s), c::uintptr_t(p0), c::size_t(lenp0), c::int(flags), c::uintptr_t(to), c::uintptr_t(addrlen)) as uintptr
+    r1 = c::sendto(c::int_val(s), c::uintptr_t(p0), c::size_t(lenp0), c::int_val(flags), c::uintptr_t(to), c::uintptr_t(addrlen)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -788,7 +788,7 @@ function callsendto(s: integer, p0: uintptr, lenp0: integer, flags: integer, to:
 function callnrecvmsg(s: integer, msg: uintptr, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::nrecvmsg(c::int(s), c::uintptr_t(msg), c::int(flags)) as uintptr
+    r1 = c::nrecvmsg(c::int_val(s), c::uintptr_t(msg), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -796,7 +796,7 @@ function callnrecvmsg(s: integer, msg: uintptr, flags: integer) -> (uintptr, Err
 function callnsendmsg(s: integer, msg: uintptr, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::nsendmsg(c::int(s), c::uintptr_t(msg), c::int(flags)) as uintptr
+    r1 = c::nsendmsg(c::int_val(s), c::uintptr_t(msg), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -812,7 +812,7 @@ function callmunmap(addr: uintptr, length: uintptr) -> (uintptr, Errno) {
 function callmadvise(p0: uintptr, lenp0: integer, advice: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::madvise(c::uintptr_t(p0), c::size_t(lenp0), c::int(advice)) as uintptr
+    r1 = c::madvise(c::uintptr_t(p0), c::size_t(lenp0), c::int_val(advice)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -820,7 +820,7 @@ function callmadvise(p0: uintptr, lenp0: integer, advice: integer) -> (uintptr, 
 function callmprotect(p0: uintptr, lenp0: integer, prot: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mprotect(c::uintptr_t(p0), c::size_t(lenp0), c::int(prot)) as uintptr
+    r1 = c::mprotect(c::uintptr_t(p0), c::size_t(lenp0), c::int_val(prot)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -836,7 +836,7 @@ function callmlock(p0: uintptr, lenp0: integer) -> (uintptr, Errno) {
 function callmlockall(flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mlockall(c::int(flags)) as uintptr
+    r1 = c::mlockall(c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -844,7 +844,7 @@ function callmlockall(flags: integer) -> (uintptr, Errno) {
 function callmsync(p0: uintptr, lenp0: integer, flags: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::msync(c::uintptr_t(p0), c::size_t(lenp0), c::int(flags)) as uintptr
+    r1 = c::msync(c::uintptr_t(p0), c::size_t(lenp0), c::int_val(flags)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -876,7 +876,7 @@ function callpipe(p: uintptr) -> (uintptr, Errno) {
 function callpoll(fds: uintptr, nfds: integer, timeout: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::poll(c::uintptr_t(fds), c::int(nfds), c::int(timeout)) as uintptr
+    r1 = c::poll(c::uintptr_t(fds), c::int_val(nfds), c::int_val(timeout)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -908,7 +908,7 @@ function callutime(p0: uintptr, buf: uintptr) -> (uintptr, Errno) {
 function callgetsystemcfg(label: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getsystemcfg(c::int(label)) as uintptr
+    r1 = c::getsystemcfg(c::int_val(label)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -924,7 +924,7 @@ function callumount(p0: uintptr) -> (uintptr, Errno) {
 function callgetrlimit(resource: integer, rlim: uintptr) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::getrlimit(c::int(resource), c::uintptr_t(rlim)) as uintptr
+    r1 = c::getrlimit(c::int_val(resource), c::uintptr_t(rlim)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -932,7 +932,7 @@ function callgetrlimit(resource: integer, rlim: uintptr) -> (uintptr, Errno) {
 function calllseek(fd: integer, offset: int64, whence: integer) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::lseek(c::int(fd), c::longlong(offset), c::int(whence)) as uintptr
+    r1 = c::lseek(c::int_val(fd), c::longlong(offset), c::int_val(whence)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }
@@ -940,7 +940,7 @@ function calllseek(fd: integer, offset: int64, whence: integer) -> (uintptr, Err
 function callmmap64(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable e1: Errno = any::zero()
-    r1 = c::mmap64(c::uintptr_t(addr), c::uintptr_t(length), c::int(prot), c::int(flags), c::int(fd), c::longlong(offset)) as uintptr
+    r1 = c::mmap64(c::uintptr_t(addr), c::uintptr_t(length), c::int_val(prot), c::int_val(flags), c::int_val(fd), c::longlong(offset)) as uintptr
     e1 = syscall::get_errno()
     return (r1, e1)
 }

@@ -35,9 +35,9 @@ module obj
 export const LOG = 5
 
 function mkfwd(mutable sym: &LSym) {
-    let mutable dwn: [int32; 5] = ([int32; 5])::zero()
-    let mutable cnt: [int32; 5] = ([int32; 5])::zero()
-    let mutable lst: [&Prog; 5] = ([&Prog; 5])::zero()
+    let mutable dwn: [int32; LOG] = ([int32; 5])::zero()
+    let mutable cnt: [int32; LOG] = ([int32; 5])::zero()
+    let mutable lst: [&Prog; LOG] = ([&Prog; 5])::zero()
     {
         let mutable i = 0
         while i < LOG {

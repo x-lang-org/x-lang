@@ -37,13 +37,13 @@ export function test_smhasher_sanity(mutable t: &testing::T) {
                     {
                         let mutable i = 0
                         while i < OFFMAX {
-                            let b: [byte; 176] = ([byte; 176])::zero()
-                            let c: [byte; 176] = ([byte; 176])::zero()
+                            let b: [byte; KEYMAX + OFFMAX + 2 * PAD] = ([byte; 176])::zero()
+                            let c: [byte; KEYMAX + OFFMAX + 2 * PAD] = ([byte; 176])::zero()
                             rand_bytes(r, b[..])
                             rand_bytes(r, c[..])
                             c[PAD + i..<PAD + i + n].copy_from(b[PAD..<PAD + n])
                             if bytes_hash(b[PAD..<PAD + n]) != bytes_hash(c[PAD + i..<PAD + i + n]) {
-                                t.common.errorf("hash depends on bytes outside key")
+                                t.errorf("hash depends on bytes outside key")
                             }
                             i += 1
                         }
@@ -105,7 +105,7 @@ function (mutable s: &HashSet).add_s_seed(x: string, seed: Seed) {
 }
 
 function (mutable s: &HashSet).check(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     let list = s.list
     slices::sort(list)
     let mutable collisions = 0
@@ -124,7 +124,7 @@ function (mutable s: &HashSet).check(mutable t: &testing::T) {
     let expected = (pairs as float) / math::pow(2.0, HASH_SIZE as float)
     let stddev = math::sqrt(expected)
     if collisions as float > expected + SLOP * (3 * stddev + 1) {
-        t.common.errorf("unexpected number of collisions: got=%d mean=%f stddev=%f", collisions, expected, stddev)
+        t.errorf("unexpected number of collisions: got=%d mean=%f stddev=%f", collisions, expected, stddev)
     }
     s.list = s.list[..<0]
 }
@@ -200,10 +200,10 @@ export function test_smhasher_zeros(mutable t: &testing::T) {
 // Strings with up to two nonzero bytes all have distinct hashes.
 export function test_smhasher_two_nonzero(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
-        t.common.skip("Too slow on wasm")
+        t.skip("Too slow on wasm")
     }
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     testenv::parallel_on64_bit(t)
     let mutable h = new_hash_set()
@@ -269,7 +269,7 @@ function two_non_zero(mutable h: &HashSet, n: integer) {
 // Test strings with repeats, like "abcdabcdabcdabcd..."
 export function test_smhasher_cyclic(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     t.parallel()
     let r = rand::new(rand::new_source(1234))
@@ -308,10 +308,10 @@ export function test_smhasher_cyclic(mutable t: &testing::T) {
 // Test strings with only a few bits set
 export function test_smhasher_sparse(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
-        t.common.skip("Too slow on wasm")
+        t.skip("Too slow on wasm")
     }
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     t.parallel()
     let h = new_hash_set()
@@ -326,7 +326,7 @@ export function test_smhasher_sparse(mutable t: &testing::T) {
 }
 
 function sparse(mutable t: &testing::T, mutable h: &HashSet, n: integer, k: integer) {
-    t.common.helper()
+    t.helper()
     let b = ([byte])::with_length(n / 8)
     setbits(h, b, 0, k)
     h.check(t)
@@ -353,10 +353,10 @@ function setbits(mutable h: &HashSet, mutable b: [byte], i: integer, k: integer)
 // "permutation" is a bad name here, but it is what Smhasher uses.
 export function test_smhasher_permutation(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
-        t.common.skip("Too slow on wasm")
+        t.skip("Too slow on wasm")
     }
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     testenv::parallel_on64_bit(t)
     let h = new_hash_set()
@@ -368,7 +368,7 @@ export function test_smhasher_permutation(mutable t: &testing::T) {
 }
 
 function permutation(mutable t: &testing::T, mutable h: &HashSet, s: [uint32], n: integer) {
-    t.common.helper()
+    t.helper()
     let b = ([byte])::with_length(n * 4)
     gen_perm(h, b, s, 0)
     h.check(t)
@@ -389,12 +389,12 @@ function gen_perm(mutable h: &HashSet, mutable b: [byte], s: [uint32], n: intege
 }
 
 interface Key {
-    function clear()
-    function random(r: &rand::Rand)
-    function bits() -> integer
-    function flip_bit(i: integer)
-    function hash() -> uint64
-    function name() -> string
+    private function clear()
+    private function random(r: &rand::Rand)
+    private function bits() -> integer
+    private function flip_bit(i: integer)
+    private function hash() -> uint64
+    private function name() -> string
 }
 
 struct BytesKey {
@@ -428,10 +428,10 @@ function (k: &BytesKey).name() -> string {
 // Flipping a single bit of a key should flip each output bit with 50% probability.
 export function test_smhasher_avalanche(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
-        t.common.skip("Too slow on wasm")
+        t.skip("Too slow on wasm")
     }
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     t.parallel()
     avalanche_test1(t, &BytesKey { b: ([byte])::with_length(2) })
@@ -443,11 +443,11 @@ export function test_smhasher_avalanche(mutable t: &testing::T) {
 }
 
 function avalanche_test1(mutable t: &testing::T, k: Key) {
-    t.common.helper()
+    t.helper()
     const REP = 100000
     let r = rand::new(rand::new_source(1234))
     let n = k.bits()
-    let mutable grid = ([[integer; 64]])::with_length(n)
+    let mutable grid = ([[integer; HASH_SIZE]])::with_length(n)
     {
         let mutable z = 0
         while z < REP {
@@ -495,7 +495,7 @@ function avalanche_test1(mutable t: &testing::T, k: Key) {
                 while j < HASH_SIZE {
                     let x = grid[i][j]
                     if x < low or x > high {
-                        t.common.errorf("bad bias for %s bit %d -> bit %d: %d/%d\n", k.name(), i, j, x, REP)
+                        t.errorf("bad bias for %s bit %d -> bit %d: %d/%d\n", k.name(), i, j, x, REP)
                     }
                     j += 1
                 }
@@ -513,10 +513,10 @@ export function test_smhasher_windowed(mutable t: &testing::T) {
 
 function windowed(mutable t: &testing::T, k: Key) {
     if runtime::GOARCH == "wasm" {
-        t.common.skip("Too slow on wasm")
+        t.skip("Too slow on wasm")
     }
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     const BITS = 16
     let mutable h = new_hash_set()
@@ -549,7 +549,7 @@ function windowed(mutable t: &testing::T, k: Key) {
 // All keys of the form prefix + [A-Za-z0-9]*N + suffix.
 export function test_smhasher_text(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping in short mode")
+        t.skip("Skipping in short mode")
     }
     t.parallel()
     let h = new_hash_set()
@@ -559,7 +559,7 @@ export function test_smhasher_text(mutable t: &testing::T) {
 }
 
 function text(mutable t: &testing::T, mutable h: &HashSet, prefix: string, suffix: string) {
-    t.common.helper()
+    t.helper()
     const N = 4
     const S = "ABCDEFGHIJKLMNOPQRSTabcdefghijklmnopqrst0123456789"
     const L = S.length()
@@ -602,7 +602,7 @@ function text(mutable t: &testing::T, mutable h: &HashSet, prefix: string, suffi
 // Make sure different seed values generate different hashes.
 export function test_smhasher_seed(mutable t: &testing::T) {
     if not maps::USE64_BIT_HASH {
-        t.common.skip("32-bit platforms don't have ideal seed-input distributions (see issue 33988)")
+        t.skip("32-bit platforms don't have ideal seed-input distributions (see issue 33988)")
     }
     t.parallel()
     let mutable h = new_hash_set()

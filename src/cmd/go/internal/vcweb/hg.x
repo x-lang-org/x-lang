@@ -94,14 +94,14 @@ export function (mutable h: &HgHandler).handler(dir: string, env: [string], muta
         let (stdout, mutable err) = cmd.stdout_pipe()
         if err != nil {
             h.mu.unlock()
-            http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         {
             let err = cmd.start()
             if err != nil {
                 h.mu.unlock()
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -110,7 +110,7 @@ export function (mutable h: &HgHandler).handler(dir: string, env: [string], muta
         (line, err) = r.read_string('\n')
         if err != nil {
             h.mu.unlock()
-            http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         h.wg.add(1)
@@ -124,7 +124,7 @@ export function (mutable h: &HgHandler).handler(dir: string, env: [string], muta
         if err != nil {
             h.mu.unlock()
             logger.printf("%v: %v", cmd, err)
-            http::error(w, err.error(), http::STATUS_BAD_GATEWAY)
+            http::error_val(w, err.error(), http::STATUS_BAD_GATEWAY)
             return
         }
         if h.url == nil {

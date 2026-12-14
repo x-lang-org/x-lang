@@ -296,3 +296,5 @@ export function (conf: &Config).check(path: string, fset: &token::FileSet, files
     let pkg = new_package(path, "")
     return (pkg, new_checker(conf, fset, pkg, info).files(files))
 }
+
+//go:linkname srcimporter_set_uses_cgo go/types.srcimporter_setUsesCgo

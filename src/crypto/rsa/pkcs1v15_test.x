@@ -47,11 +47,11 @@ export function test_decrypt_pkcs1v15(mutable t: &testing::T) {
         for (i, test) in decrypt_pkcs1v15_tests {
             let (out, err) = decrypt_func(decode_base64(test.in))
             if err != nil {
-                t.common.errorf("#%d error decrypting: %v", i, err)
+                t.errorf("#%d error decrypting: %v", i, err)
             }
             let want = test.out as [byte]
             if not bytes::equal(out, want) {
-                t.common.errorf("#%d got:%#v want:%#v", i, out, want)
+                t.errorf("#%d got:%#v want:%#v", i, out, want)
             }
         }
     }
@@ -66,7 +66,7 @@ export function test_encrypt_pkcs1v15(mutable t: &testing::T) {
         }
         let (ciphertext, mutable err) = encrypt_pkcs1v15(random, &rsa_private_key.public_key, in)
         if err != nil {
-            t.common.errorf("error encrypting: %s", err)
+            t.errorf("error encrypting: %s", err)
             return false
         }
         let mutable rand: io::Reader = nil
@@ -78,11 +78,11 @@ export function test_encrypt_pkcs1v15(mutable t: &testing::T) {
         let mutable plaintext: [byte] = nil
         (plaintext, err) = decrypt_pkcs1v15(rand, rsa_private_key, ciphertext)
         if err != nil {
-            t.common.errorf("error decrypting: %s", err)
+            t.errorf("error decrypting: %s", err)
             return false
         }
         if not bytes::equal(plaintext, in) {
-            t.common.errorf("output mismatch: %#v %#v", plaintext, in)
+            t.errorf("output mismatch: %#v %#v", plaintext, in)
             return false
         }
         return true
@@ -103,11 +103,11 @@ export function test_encrypt_pkcs1v15_session_key(mutable t: &testing::T) {
         let key = "FAIL" as [byte]
         let err = decrypt_pkcs1v15_session_key(nil, test512_key, decode_base64(test.in), key)
         if err != nil {
-            t.common.errorf("#%d error decrypting", i)
+            t.errorf("#%d error decrypting", i)
         }
         let want = test.out as [byte]
         if not bytes::equal(key, want) {
-            t.common.errorf("#%d got:%#v want:%#v", i, key, want)
+            t.errorf("#%d got:%#v want:%#v", i, key, want)
         }
     }
 }
@@ -117,13 +117,13 @@ export function test_encrypt_pkcs1v15_decrypter_session_key(mutable t: &testing:
     for (i, test) in decrypt_pkcs1v15_session_key_tests {
         let (plaintext, err) = test512_key.decrypt(rand::reader, decode_base64(test.in), &PKCS1v15DecryptOptions { session_key_len: 4 })
         if err != nil {
-            t.common.fatalf("#%d: error decrypting: %s", i, err)
+            t.fatalf("#%d: error decrypting: %s", i, err)
         }
         if plaintext.length() != 4 {
-            t.common.fatalf("#%d: incorrect length plaintext: got %d, want 4", i, plaintext.length())
+            t.fatalf("#%d: incorrect length plaintext: got %d, want 4", i, plaintext.length())
         }
         if test.out != "FAIL" and not bytes::equal(plaintext, test.out as [byte]) {
-            t.common.errorf("#%d: incorrect plaintext: got %x, want %x", i, plaintext, test.out)
+            t.errorf("#%d: incorrect plaintext: got %x, want %x", i, plaintext, test.out)
         }
     }
 }
@@ -133,11 +133,11 @@ export function test_non_zero_random_bytes(mutable t: &testing::T) {
     let b = ([byte])::with_length(512)
     let err = non_zero_random_bytes(b, random)
     if err != nil {
-        t.common.errorf("returned error: %s", err)
+        t.errorf("returned error: %s", err)
     }
     for b in b {
         if b == 0 {
-            t.common.errorf("Zero octet found")
+            t.errorf("Zero octet found")
             return
         }
     }
@@ -160,11 +160,11 @@ export function test_sign_pkcs1v15(mutable t: &testing::T) {
         let digest = h.sum(nil)
         let (s, err) = sign_pkcs1v15(nil, test512_key, crypto::SHA1, digest)
         if err != nil {
-            t.common.errorf("#%d %s", i, err)
+            t.errorf("#%d %s", i, err)
         }
         let (expected, _) = hex::decode_string(test.out)
         if not bytes::equal(s, expected) {
-            t.common.errorf("#%d got: %x want: %x", i, s, expected)
+            t.errorf("#%d got: %x want: %x", i, s, expected)
         }
     }
 }
@@ -178,7 +178,7 @@ export function test_verify_pkcs1v15(mutable t: &testing::T) {
         let (sig, _) = hex::decode_string(test.out)
         let err = verify_pkcs1v15(&test512_key.public_key, crypto::SHA1, digest, sig)
         if err != nil {
-            t.common.errorf("#%d %s", i, err)
+            t.errorf("#%d %s", i, err)
         }
     }
 }
@@ -188,7 +188,7 @@ export function test_overlong_message_pkcs1v15(mutable t: &testing::T) {
     let ciphertext = decode_base64("fjOVdirUzFoLlukv80dBllMLjXythIf22feqPrNo0YoIjzyzyoMFiLjAc/Y4krkeZ11XFThIrEvw\nkRiZcCq5ng==")
     let (_, err) = decrypt_pkcs1v15(nil, test512_key, ciphertext)
     if err == nil {
-        t.common.error("RSA decrypted a message that was too long.")
+        t.error("RSA decrypted a message that was too long.")
     }
 }
 
@@ -198,15 +198,15 @@ export function test_unpadded_signature(mutable t: &testing::T) {
     let expected_sig = decode_base64("pX4DR8azytjdQ1rtUiC040FjkepuQut5q2ZFX1pTjBrOVKNjgsCDyiJDGZTCNoh9qpXYbhl7iEym30BWWwuiZg==")
     let (sig, err) = sign_pkcs1v15(nil, test512_key, 0 as crypto::Hash, msg)
     if err != nil {
-        t.common.fatalf("SignPKCS1v15 failed: %s", err)
+        t.fatalf("SignPKCS1v15 failed: %s", err)
     }
     if not bytes::equal(sig, expected_sig) {
-        t.common.fatalf("signature is not expected value: got %x, want %x", sig, expected_sig)
+        t.fatalf("signature is not expected value: got %x, want %x", sig, expected_sig)
     }
     {
         let err = verify_pkcs1v15(&test512_key.public_key, 0 as crypto::Hash, msg, sig)
         if err != nil {
-            t.common.fatalf("signature failed to verify: %s", err)
+            t.fatalf("signature failed to verify: %s", err)
         }
     }
 }
@@ -214,18 +214,18 @@ export function test_unpadded_signature(mutable t: &testing::T) {
 export function test_short_session_key(mutable t: &testing::T) {
     let (ciphertext, err) = encrypt_pkcs1v15(rand::reader, &rsa_private_key.public_key, [1])
     if err != nil {
-        t.common.fatalf("Failed to encrypt short message: %s", err)
+        t.fatalf("Failed to encrypt short message: %s", err)
     }
     let key: [byte; 32] = ([byte; 32])::zero()
     {
         let err = decrypt_pkcs1v15_session_key(nil, rsa_private_key, ciphertext, key[..])
         if err != nil {
-            t.common.fatalf("Failed to decrypt short message: %s", err)
+            t.fatalf("Failed to decrypt short message: %s", err)
         }
     }
     for v in key {
         if v != 0 {
-            t.common.fatal("key was modified when ciphertext was invalid")
+            t.fatal("key was modified when ciphertext was invalid")
         }
     }
 }
@@ -243,11 +243,11 @@ export function test_short_pkcs1v15_signature(mutable t: &testing::T) {
     let pub = parse_public_key("-----BEGIN RSA PUBLIC KEY-----\nMEgCQQCd9BVzo775lkohasxjnefF1nCMcNoibqIWEVDe/K7M2GSoO4zlSQB+gkix\nO3AnTcdHB51iaZpWfxPSnew8yfulAgMBAAE=\n-----END RSA PUBLIC KEY-----")
     let (sig, mutable err) = hex::decode_string("193a310d0dcf64094c6e3a00c8219b80ded70535473acff72c08e1222974bb24a93a535b1dc4c59fc0e65775df7ba2007dd20e9193f4c4025a18a7070aee93")
     if err != nil {
-        t.common.fatalf("failed to decode signature: %s", err)
+        t.fatalf("failed to decode signature: %s", err)
     }
     let h = sha256::sum256("hello" as [byte])
     err = verify_pkcs1v15(pub, crypto::SHA256, h[..], sig)
     if err == nil {
-        t.common.fatal("VerifyPKCS1v15 accepted a truncated signature")
+        t.fatal("VerifyPKCS1v15 accepted a truncated signature")
     }
 }

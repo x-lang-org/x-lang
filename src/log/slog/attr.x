@@ -5,7 +5,7 @@
 // Translated from go1.27.5 src/log/slog/attr.go
 module slog
 
-import time
+import time as time_pkg
 
 // An Attr is a key-value pair.
 export struct Attr {
@@ -13,45 +13,45 @@ export struct Attr {
     export value: Value,
 }
 
-// string returns an Attr for a string value.
-export function string(key: string, value: string) -> Attr {
+// string_val returns an Attr for a string value.
+export function string_val(key: string, value: string) -> Attr {
     return Attr { key: key, value: string_value(value) }
 }
 
-// int64 returns an Attr for an int64.
-export function int64(key: string, value: int64) -> Attr {
+// int64_val returns an Attr for an int64.
+export function int64_val(key: string, value: int64) -> Attr {
     return Attr { key: key, value: int64_value(value) }
 }
 
-// int converts an int to an int64 and returns
+// int_val converts an int to an int64 and returns
 // an Attr with that value.
-export function int(key: string, value: integer) -> Attr {
-    return int64(key, value as int64)
+export function int_val(key: string, value: integer) -> Attr {
+    return int64_val(key, value as int64)
 }
 
-// uint64 returns an Attr for a uint64.
-export function uint64(key: string, v: uint64) -> Attr {
+// uint64_val returns an Attr for a uint64.
+export function uint64_val(key: string, v: uint64) -> Attr {
     return Attr { key: key, value: uint64_value(v) }
 }
 
-// float64 returns an Attr for a floating-point number.
-export function float64(key: string, v: float) -> Attr {
+// float64_val returns an Attr for a floating-point number.
+export function float64_val(key: string, v: float) -> Attr {
     return Attr { key: key, value: float64_value(v) }
 }
 
-// bool returns an Attr for a bool.
-export function bool(key: string, v: boolean) -> Attr {
+// bool_val returns an Attr for a bool.
+export function bool_val(key: string, v: boolean) -> Attr {
     return Attr { key: key, value: bool_value(v) }
 }
 
-// time returns an Attr for a `time::Time`.
+// time returns an Attr for a `time_pkg::Time`.
 // It discards the monotonic portion.
-export function time(key: string, v: time::Time) -> Attr {
+export function time(key: string, v: time_pkg::Time) -> Attr {
     return Attr { key: key, value: time_value(v) }
 }
 
-// duration returns an Attr for a `time::Duration`.
-export function duration(key: string, v: time::Duration) -> Attr {
+// duration returns an Attr for a `time_pkg::Duration`.
+export function duration(key: string, v: time_pkg::Duration) -> Attr {
     return Attr { key: key, value: duration_value(v) }
 }
 

@@ -2463,63 +2463,7 @@ export const SIGXFSZ = 0x1f as Signal
 export const SIGXRES = 0x26 as Signal
 
 // Error table
-let errors: [string; 152] = [
-    "", "not owner", "no such file or directory", "no such process", "interrupted system call",
-    "I/O error", "no such device or address", "arg list too long", "exec format error",
-    "bad file number", "no child processes", "resource temporarily unavailable",
-    "not enough space", "permission denied", "bad address", "block device required",
-    "device busy", "file exists", "cross-device link", "no such device", "not a directory",
-    "is a directory", "invalid argument", "file table overflow", "too many open files",
-    "inappropriate ioctl for device", "text file busy", "file too large",
-    "no space left on device", "illegal seek", "read-only file system", "too many links",
-    "broken pipe", "argument out of domain", "result too large", "no message of desired type",
-    "identifier removed", "channel number out of range", "level 2 not synchronized",
-    "level 3 halted", "level 3 reset", "link number out of range",
-    "protocol driver not attached", "no CSI structure available", "level 2 halted",
-    "deadlock situation detected/avoided", "no record locks available", "operation canceled",
-    "operation not supported", "disc quota exceeded", "bad exchange descriptor",
-    "bad request descriptor", "message tables full", "anode table overflow",
-    "bad request code", "invalid slot", "file locking deadlock", "bad font file format",
-    "owner of the lock died", "lock is not recoverable", "not a stream device",
-    "no data available", "timer expired", "out of stream resources",
-    "machine is not on the network", "package not installed", "object is remote",
-    "link has been severed", "advertise error", "srmount error", "communication error on send",
-    "protocol error", "locked lock was unmapped ", "facility is not active",
-    "multihop attempted", "", "", "not a data message", "file name too long",
-    "value too large for defined data type", "name not unique on network",
-    "file descriptor in bad state", "remote address changed",
-    "can not access a needed shared library", "accessing a corrupted shared library",
-    ".lib section in a.out corrupted",
-    "attempting to link in more shared libraries than system limit",
-    "can not exec a shared library directly", "illegal byte sequence",
-    "operation not applicable",
-    "number of symbolic links encountered during path name traversal exceeds MAXSYMLINKS",
-    "error 91", "error 92", "directory not empty", "too many users",
-    "socket operation on non-socket", "destination address required", "message too long",
-    "protocol wrong type for socket", "option not supported by protocol", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "protocol not supported",
-    "socket type not supported", "operation not supported on transport endpoint",
-    "protocol family not supported", "address family not supported by protocol family",
-    "address already in use", "cannot assign requested address", "network is down",
-    "network is unreachable", "network dropped connection because of reset",
-    "software caused connection abort", "connection reset by peer",
-    "no buffer space available", "transport endpoint is already connected",
-    "transport endpoint is not connected", "", "", "", "", "", "", "", "",
-    "cannot send after socket shutdown", "too many references: cannot splice",
-    "connection timed out", "connection refused", "host is down", "no route to host",
-    "operation already in progress", "operation now in progress", "stale NFS file handle"
-]
+let errors = ([string; 152]) { "", "not owner", "no such file or directory", "no such process", "interrupted system call", "I/O error", "no such device or address", "arg list too long", "exec format error", "bad file number", "no child processes", "resource temporarily unavailable", "not enough space", "permission denied", "bad address", "block device required", "device busy", "file exists", "cross-device link", "no such device", "not a directory", "is a directory", "invalid argument", "file table overflow", "too many open files", "inappropriate ioctl for device", "text file busy", "file too large", "no space left on device", "illegal seek", "read-only file system", "too many links", "broken pipe", "argument out of domain", "result too large", "no message of desired type", "identifier removed", "channel number out of range", "level 2 not synchronized", "level 3 halted", "level 3 reset", "link number out of range", "protocol driver not attached", "no CSI structure available", "level 2 halted", "deadlock situation detected/avoided", "no record locks available", "operation canceled", "operation not supported", "disc quota exceeded", "bad exchange descriptor", "bad request descriptor", "message tables full", "anode table overflow", "bad request code", "invalid slot", "file locking deadlock", "bad font file format", "owner of the lock died", "lock is not recoverable", "not a stream device", "no data available", "timer expired", "out of stream resources", "machine is not on the network", "package not installed", "object is remote", "link has been severed", "advertise error", "srmount error", "communication error on send", "protocol error", "locked lock was unmapped ", "facility is not active", "multihop attempted", "", "", "not a data message", "file name too long", "value too large for defined data type", "name not unique on network", "file descriptor in bad state", "remote address changed", "can not access a needed shared library", "accessing a corrupted shared library", ".lib section in a.out corrupted", "attempting to link in more shared libraries than system limit", "can not exec a shared library directly", "illegal byte sequence", "operation not applicable", "number of symbolic links encountered during path name traversal exceeds MAXSYMLINKS", "error 91", "error 92", "directory not empty", "too many users", "socket operation on non-socket", "destination address required", "message too long", "protocol wrong type for socket", "option not supported by protocol", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "protocol not supported", "socket type not supported", "operation not supported on transport endpoint", "protocol family not supported", "address family not supported by protocol family", "address already in use", "cannot assign requested address", "network is down", "network is unreachable", "network dropped connection because of reset", "software caused connection abort", "connection reset by peer", "no buffer space available", "transport endpoint is already connected", "transport endpoint is not connected", "", "", "", "", "", "", "", "", "cannot send after socket shutdown", "too many references: cannot splice", "connection timed out", "connection refused", "host is down", "no route to host", "operation already in progress", "operation now in progress", "stale NFS file handle" }
 
 // Signal table
-let signals: [string; 41] = [
-    "", "hangup", "interrupt", "quit", "illegal Instruction", "trace/Breakpoint Trap", "abort",
-    "emulation Trap", "arithmetic Exception", "killed", "bus Error", "segmentation Fault",
-    "bad System Call", "broken Pipe", "alarm Clock", "terminated", "user Signal 1",
-    "user Signal 2", "child Status Changed", "power-Fail/Restart", "window Size Change",
-    "urgent Socket Condition", "pollable Event", "stopped (signal)", "stopped (user)",
-    "continued", "stopped (tty input)", "stopped (tty output)", "virtual Timer Expired",
-    "profiling Timer Expired", "cpu Limit Exceeded", "file Size Limit Exceeded",
-    "no runnable lwp", "inter-lwp signal", "checkpoint Freeze", "checkpoint Thaw",
-    "thread Cancellation", "resource Lost", "resource Control Exceeded", "reserved for JVM 1",
-    "reserved for JVM 2"
-]
+let signals = ([string; 41]) { "", "hangup", "interrupt", "quit", "illegal Instruction", "trace/Breakpoint Trap", "abort", "emulation Trap", "arithmetic Exception", "killed", "bus Error", "segmentation Fault", "bad System Call", "broken Pipe", "alarm Clock", "terminated", "user Signal 1", "user Signal 2", "child Status Changed", "power-Fail/Restart", "window Size Change", "urgent Socket Condition", "pollable Event", "stopped (signal)", "stopped (user)", "continued", "stopped (tty input)", "stopped (tty output)", "virtual Timer Expired", "profiling Timer Expired", "cpu Limit Exceeded", "file Size Limit Exceeded", "no runnable lwp", "inter-lwp signal", "checkpoint Freeze", "checkpoint Thaw", "thread Cancellation", "resource Lost", "resource Control Exceeded", "reserved for JVM 1", "reserved for JVM 2" }

@@ -19,14 +19,14 @@ export function test_stack_check_output(mutable t: &testing::T) {
     cmd.env = os::environ().appending_all(["GOARCH=amd64", "GOOS=linux"])
     let (out_b, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("expected link to fail")
+        t.fatalf("expected link to fail")
     }
     let mutable out = out_b as string
-    t.common.logf("linker output:\n%s", out)
+    t.logf("linker output:\n%s", out)
     let mutable limit_re = regexp::must_compile("nosplit stack over (\\d+) byte limit")
     let m = limit_re.find_string_submatch(out)
     if m == nil {
-        t.common.fatalf("no overflow errors in output")
+        t.fatalf("no overflow errors in output")
     }
     let (limit, _) = strconv::atoi(m[1])
     let want_map = {
@@ -39,16 +39,16 @@ export function test_stack_check_output(mutable t: &testing::T) {
     while out.length() > 0 {
         let m = stanza.find_string_submatch(out)
         if m == nil {
-            t.common.fatalf("unexpected output:\n%s", out)
+            t.fatalf("unexpected output:\n%s", out)
         }
         out = out[m[0].length()..]
         let fn = m[1]
         let got = m[2]
         let (want, ok) = want_map[fn]
         if not ok {
-            t.common.errorf("unexpected function: %s", fn)
+            t.errorf("unexpected function: %s", fn)
         } else if want != got {
-            t.common.errorf("want:\n%sgot:\n%s", want, got)
+            t.errorf("want:\n%sgot:\n%s", want, got)
         }
     }
 }

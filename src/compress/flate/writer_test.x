@@ -31,7 +31,7 @@ export function benchmark_encode(b: &testing::B) {
         buf0 = nil
         let (mutable w, err) = new_writer(io::discard, level)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         runtime::gc()
         b.start_timer()
@@ -59,7 +59,7 @@ export function benchmark_writer_mem_usage(mutable b: &testing::B) {
                 while b.loop() {
                     (zr, err) = new_writer(io::discard, level)
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
                     zr.write(data)
                     zr.close()
@@ -107,36 +107,36 @@ export function test_write_error(mutable t: &testing::T) {
                 let ew = &ErrorWriter { n: fail }
                 let (mutable w, mutable err) = new_writer(ew, l)
                 if err != nil {
-                    t.common.fatalf("NewWriter: level %d: %v", l, err)
+                    t.fatalf("NewWriter: level %d: %v", l, err)
                 }
                 let mutable n: int64 = 0
-                (n, err) = io::copy_buffer(w, struct { export reader: io::Reader } { reader: bytes::new_buffer(in) }, copy_buffer)
+                (n, err) = io::copy_buffer(w, Anon_writer_test_0 { reader: bytes::new_buffer(in) }, copy_buffer)
                 if err == nil {
-                    t.common.fatalf("Level %d: Expected an error, writer was %#v", l, ew)
+                    t.fatalf("Level %d: Expected an error, writer was %#v", l, ew)
                 }
                 let mutable n2: integer = 0
                 (n2, err) = w.write([1, 2, 2, 3, 4, 5])
                 if n2 != 0 {
-                    t.common.fatal("Level", l, "Expected 0 length write, got", n)
+                    t.fatal("Level", l, "Expected 0 length write, got", n)
                 }
                 if err == nil {
-                    t.common.fatal("Level", l, "Expected an error")
+                    t.fatal("Level", l, "Expected an error")
                 }
                 err = w.flush()
                 if err == nil {
-                    t.common.fatal("Level", l, "Expected an error on flush")
+                    t.fatal("Level", l, "Expected an error on flush")
                 }
                 err = w.close()
                 if err == nil {
-                    t.common.fatal("Level", l, "Expected an error on close")
+                    t.fatal("Level", l, "Expected an error on close")
                 }
                 w.reset(io::discard)
                 (n2, err) = w.write([1, 2, 3, 4, 5, 6])
                 if err != nil {
-                    t.common.fatal("Level", l, "Got unexpected error after reset:", err)
+                    t.fatal("Level", l, "Got unexpected error after reset:", err)
                 }
                 if n2 == 0 {
-                    t.common.fatal("Level", l, "Got 0 length write, expected > 0")
+                    t.fatal("Level", l, "Got 0 length write, expected > 0")
                 }
                 if testing::short() {
                     return
@@ -176,10 +176,10 @@ export function test_writer_reset_inner(mutable t: &testing::T) {
             while offset <= 256 {
                 let (mutable w, mutable err) = new_writer(io::discard, l)
                 if err != nil {
-                    t.common.fatalf("NewWriter: level %d: %v", l, err)
+                    t.fatalf("NewWriter: level %d: %v", l, err)
                 }
                 if w.d.fast == nil {
-                    t.common.skip("Not Fast...")
+                    t.skip("Not Fast...")
                     return
                 }
                 {
@@ -192,7 +192,7 @@ export function test_writer_reset_inner(mutable t: &testing::T) {
                 w.d.fast.reset()
                 (_, err) = w.write(in)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 for _ in 0..<50 {
                     w.d.fast.reset()
@@ -200,18 +200,18 @@ export function test_writer_reset_inner(mutable t: &testing::T) {
                 w.d.fast.reset()
                 (_, err) = w.write(in)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 for _ in 0..<(math::MAX_UINT32 - BUFFER_RESET) / MAX_MATCH_OFFSET {
                     w.d.fast.reset()
                 }
                 (_, err) = w.write(in)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 err = w.close()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 offset *= 2
             }
@@ -252,12 +252,12 @@ function test_deterministic_inner(i: integer, mutable t: &testing::T) {
     let mutable br = bytes::new_buffer(t1)
     let (mutable w, mutable err) = new_writer(&b1, i)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cbuf = ([byte])::with_length(787)
-    (_, err) = io::copy_buffer(w, struct { export reader: io::Reader } { reader: br }, cbuf)
+    (_, err) = io::copy_buffer(w, Anon_writer_test_1 { reader: br }, cbuf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     w.close()
     let mutable b2 = bytes::Buffer {}
@@ -266,32 +266,32 @@ function test_deterministic_inner(i: integer, mutable t: &testing::T) {
     let mutable w2: &Writer = nil
     (w2, err) = new_writer(&b2, i)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    (_, err) = io::copy_buffer(w2, struct { export reader: io::Reader } { reader: br2 }, cbuf)
+    (_, err) = io::copy_buffer(w2, Anon_writer_test_2 { reader: br2 }, cbuf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     w2.close()
     let b1b = b1.bytes()
     let b2b = b2.bytes()
     if not bytes::equal(b1b, b2b) {
-        t.common.errorf("level %d did not produce deterministic result, result mismatch, len(a) = %d, len(b) = %d", i, b1b.length(), b2b.length())
+        t.errorf("level %d did not produce deterministic result, result mismatch, len(a) = %d, len(b) = %d", i, b1b.length(), b2b.length())
     }
     let mutable b3 = bytes::Buffer {}
     br = bytes::new_buffer(t1)
     (w, err) = new_writer(&b3, i)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = br.write_to(w)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     w.close()
     let b3b = b3.bytes()
     if not bytes::equal(b1b, b3b) {
-        t.common.errorf("level %d (io.WriterTo) did not produce deterministic result, result mismatch, len(a) = %d, len(b) = %d", i, b1b.length(), b3b.length())
+        t.errorf("level %d (io.WriterTo) did not produce deterministic result, result mismatch, len(a) = %d, len(b) = %d", i, b1b.length(), b3b.length())
     }
 }
 
@@ -318,7 +318,7 @@ export function test_deflate_fast_reset(mutable t: &testing::T) {
     let mutable want = bytes::Buffer {}
     let (mutable w, err) = new_writer(&want, LEVEL)
     if err != nil {
-        t.common.fatalf("NewWriter: level %d: %v", LEVEL, err)
+        t.fatalf("NewWriter: level %d: %v", LEVEL, err)
     }
     w.write(in)
     w.write(in)
@@ -327,7 +327,7 @@ export function test_deflate_fast_reset(mutable t: &testing::T) {
     while offset <= 256 {
         let (mutable w, mutable err) = new_writer(io::discard, LEVEL)
         if err != nil {
-            t.common.fatalf("NewWriter: level %d: %v", LEVEL, err)
+            t.fatalf("NewWriter: level %d: %v", LEVEL, err)
         }
         {
             let mutable i = 0
@@ -343,18 +343,42 @@ export function test_deflate_fast_reset(mutable t: &testing::T) {
             while i < 3 {
                 (_, err) = w.write(in)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 i += 1
             }
         }
         err = w.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not bytes::equal(got.bytes(), want.bytes()) {
-            t.common.fatalf("output did not match at wraparound, len(want)  = %d, len(got) = %d", want.len(), got.len())
+            t.fatalf("output did not match at wraparound, len(want)  = %d, len(got) = %d", want.len(), got.len())
         }
         offset *= 2
     }
+}
+
+struct Anon_writer_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_writer_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_writer_test_1 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_writer_test_1).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_writer_test_2 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_writer_test_2).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

@@ -79,14 +79,14 @@ export function test_fips_server_protocol_version(t: &testing::T) {
             let (_, _, err) = test_handshake(t, client_config, server_config)
             if msg == "" {
                 if err != nil {
-                    t.common.fatalf("got error: %v, expected success", err)
+                    t.fatalf("got error: %v, expected success", err)
                 }
             } else {
                 if err == nil {
-                    t.common.fatalf("got success, expected error")
+                    t.fatalf("got success, expected error")
                 }
                 if not strings::contains(err.error(), msg) {
-                    t.common.fatalf("got error %v, expected %q", err, msg)
+                    t.fatalf("got error %v, expected %q", err, msg)
                 }
             }
         })
@@ -241,16 +241,16 @@ export function test_fips_server_curves(mutable t: &testing::T) {
                 {
                     let (_, _, err) = test_handshake(t, test_config, test_config)
                     if err != nil {
-                        t.common.fatalf("got error: %v, expected success", err)
+                        t.fatalf("got error: %v, expected success", err)
                     }
                 }
             })
             run_with_fips_enabled(t, function(mutable t: &testing::T) {
                 let (_, _, err) = test_handshake(t, test_config, test_config)
                 if err != nil and is_fips_curve(curveid) {
-                    t.common.fatalf("got error: %v, expected success", err)
+                    t.fatalf("got error: %v, expected success", err)
                 } else if err == nil and not is_fips_curve(curveid) {
-                    t.common.fatalf("got success, expected error")
+                    t.fatalf("got success, expected error")
                 }
             })
         })
@@ -264,14 +264,14 @@ function fips_handshake(t: &testing::T, client_config: &Config, server_config: &
     let mutable client_err: Error = nil
     let mutable server_err: Error = nil
     let (c, s) = local_pipe(t)
-    let mutable client = client(c, client_config)
-    let mutable server = server(s, server_config)
+    let mutable client_1 = client(c, client_config)
+    let mutable server_1 = server(s, server_config)
     let done = Channel<Error>::new(1)
     concurrently { function() {
-        done.send(client.handshake())
+        done.send(client_1.handshake())
         c.close()
     }() }
-    server_err = server.handshake()
+    server_err = server_1.handshake()
     s.close()
     client_err = done.receive()
     return (client_err, server_err)
@@ -296,18 +296,18 @@ export function test_fips_server_signature_and_hash(mutable t: &testing::T) {
             run_with_fips_disabled(t, function(mutable t: &testing::T) {
                 let (client_err, server_err) = fips_handshake(t, test_config_fips140, server_config)
                 if client_err != nil {
-                    t.common.fatalf("expected handshake with %v to succeed; client error: %v; server error: %v", sig_hash, client_err, server_err)
+                    t.fatalf("expected handshake with %v to succeed; client error: %v; server error: %v", sig_hash, client_err, server_err)
                 }
             })
             run_with_fips_enabled(t, function(mutable t: &testing::T) {
                 let (client_err, _) = fips_handshake(t, test_config_fips140, server_config)
                 if is_fips_signature_scheme(sig_hash) {
                     if client_err != nil {
-                        t.common.fatalf("expected handshake with %v to succeed; err=%v", sig_hash, client_err)
+                        t.fatalf("expected handshake with %v to succeed; err=%v", sig_hash, client_err)
                     }
                 } else {
                     if client_err == nil {
-                        t.common.fatalf("expected handshake with %v to fail, but it succeeded", sig_hash)
+                        t.fatalf("expected handshake with %v to fail, but it succeeded", sig_hash)
                     }
                 }
             })
@@ -335,40 +335,40 @@ function test_fips_client_hello_inner(mutable t: &testing::T) {
     let mutable srv = server(s, test_config_fips140)
     let (msg, err) = srv.read_handshake(nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (hello, ok) = try_as<&ClientHelloMsg>(msg)
     if not ok {
-        t.common.fatalf("unexpected message type %T", msg)
+        t.fatalf("unexpected message type %T", msg)
     }
     if not is_fips_version(hello.vers) {
-        t.common.errorf("client vers=%#x", hello.vers)
+        t.errorf("client vers=%#x", hello.vers)
     }
     for v in hello.supported_versions {
         if not is_fips_version(v) {
-            t.common.errorf("client offered disallowed version %#x", v)
+            t.errorf("client offered disallowed version %#x", v)
         }
     }
     for id in hello.cipher_suites {
         if not is_fips_cipher_suite(id) {
-            t.common.errorf("client offered disallowed suite %v", cipher_suite_name(id))
+            t.errorf("client offered disallowed suite %v", cipher_suite_name(id))
         }
     }
     for id in hello.supported_curves {
         if not is_fips_curve(id) {
-            t.common.errorf("client offered disallowed curve %v", id)
+            t.errorf("client offered disallowed curve %v", id)
         }
     }
     for sig_hash in hello.supported_signature_algorithms {
         if not is_fips_signature_scheme(sig_hash) {
-            t.common.errorf("client offered disallowed signature-and-hash %v", sig_hash)
+            t.errorf("client offered disallowed signature-and-hash %v", sig_hash)
         }
     }
 }
 
 export function test_fips_cert_algs(mutable t: &testing::T) {
     if testenv::cpu_is_slow() {
-        t.common.skipf("skipping on %s/%s because key generation takes too long", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s because key generation takes too long", runtime::GOOS, runtime::GOARCH)
     }
     let r1 = fips_cert(t, "R1", fips_rsa_key(t, 2048), nil, FIPS_CERT_CA | FIPS_CERT_FIPSOK)
     let r2 = fips_cert(t, "R2", fips_rsa_key(t, 1024), nil, FIPS_CERT_CA)
@@ -407,15 +407,15 @@ export function test_fips_cert_algs(mutable t: &testing::T) {
         let (client_err, _) = fips_handshake(t, client_config, server_config)
         if (client_err == nil) == ok {
             if ok {
-                t.common.logf("%s: accept", desc)
+                t.logf("%s: accept", desc)
             } else {
-                t.common.logf("%s: reject", desc)
+                t.logf("%s: reject", desc)
             }
         } else {
             if ok {
-                t.common.errorf("%s: BAD reject (%v)", desc, client_err)
+                t.errorf("%s: BAD reject (%v)", desc, client_err)
             } else {
-                t.common.errorf("%s: BAD accept", desc)
+                t.errorf("%s: BAD accept", desc)
             }
         }
     }
@@ -435,15 +435,15 @@ export function test_fips_cert_algs(mutable t: &testing::T) {
         let (_, server_err) = fips_handshake(t, client_config, server_config)
         if (server_err == nil) == ok {
             if ok {
-                t.common.logf("%s: accept", desc)
+                t.logf("%s: accept", desc)
             } else {
-                t.common.logf("%s: reject", desc)
+                t.logf("%s: reject", desc)
             }
         } else {
             if ok {
-                t.common.errorf("%s: BAD reject (%v)", desc, server_err)
+                t.errorf("%s: BAD reject (%v)", desc, server_err)
             } else {
-                t.common.errorf("%s: BAD accept", desc)
+                t.errorf("%s: BAD accept", desc)
             }
         }
     }
@@ -465,11 +465,11 @@ export function test_fips_cert_algs(mutable t: &testing::T) {
             test_client_cert(t, "basic ML-DSA (fips, client cert)", r1pool, l3_i.key, [l3_i.der, i_r1.der], l3_i.fips_ok)
         }
     })
-    if t.common.failed() {
-        t.common.fatal("basic test failed, skipping exhaustive test")
+    if t.failed() {
+        t.fatal("basic test failed, skipping exhaustive test")
     }
     if testing::short() {
-        t.common.logf("basic test passed; skipping exhaustive test in -short mode")
+        t.logf("basic test passed; skipping exhaustive test in -short mode")
         return
     }
     {
@@ -554,7 +554,7 @@ const FIPS_CERT_FIPSOK = 0x80
 function fips_rsa_key(mutable t: &testing::T, size: integer) -> &rsa::PrivateKey {
     let (k, err) = rsa::generate_key(rand::reader, size)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return k
 }
@@ -562,7 +562,7 @@ function fips_rsa_key(mutable t: &testing::T, size: integer) -> &rsa::PrivateKey
 function fips_ecdsa_key(mutable t: &testing::T, curve: elliptic::Curve) -> &ecdsa::PrivateKey {
     let (k, err) = ecdsa::generate_key(curve, rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return k
 }
@@ -570,7 +570,7 @@ function fips_ecdsa_key(mutable t: &testing::T, curve: elliptic::Curve) -> &ecds
 function fips_mldsa_key(mutable t: &testing::T, params: mldsa::Parameters) -> &mldsa::PrivateKey {
     let (k, err) = mldsa::generate_key(params)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return k
 }
@@ -635,22 +635,22 @@ function fips_cert(mutable t: &testing::T, name: string, key: any, parent: &Fips
             desc = k.public_key().parameters().string()
         }
         _ => {
-            t.common.fatalf("invalid key %T", key)
+            t.fatalf("invalid key %T", key)
         }
     }
     let (der, mutable err) = x509::create_certificate(rand::reader, tmpl, pcert, pub, pkey)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cert: &x509::Certificate = nil
     (cert, err) = x509::parse_certificate(der)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let fips_ok = mode & FIPS_CERT_FIPSOK != 0
     run_with_fips_enabled(t, function(mutable t: &testing::T) {
         if is_certificate_allowed_fips(cert) != fips_ok {
-            t.common.errorf("fipsAllowCert(cert with %s key) = %v, want %v", desc, not fips_ok, fips_ok)
+            t.errorf("fipsAllowCert(cert with %s key) = %v, want %v", desc, not fips_ok, fips_ok)
         }
     })
     return &FipsCertificate { name: name, org: org, parent_org: parent_org, der: der, cert: cert, key: key, fips_ok: fips_ok }

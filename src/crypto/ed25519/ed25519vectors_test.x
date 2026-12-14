@@ -30,7 +30,7 @@ export function test_ed25519_vectors(mutable t: &testing::T) {
     {
         let err = json::unmarshal(json_vectors, &vectors)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for (i, v) in vectors {
@@ -50,10 +50,10 @@ export function test_ed25519_vectors(mutable t: &testing::T) {
         let message = v.m as [byte]
         let did_verify = ed25519::verify(public_key, message, signature)
         if did_verify and not expected_to_verify {
-            t.common.errorf("#%d: vector with flags %s unexpectedly verified", i, v.flags)
+            t.errorf("#%d: vector with flags %s unexpectedly verified", i, v.flags)
         }
         if not did_verify and expected_to_verify {
-            t.common.errorf("#%d: vector with flags %s unexpectedly rejected", i, v.flags)
+            t.errorf("#%d: vector with flags %s unexpectedly rejected", i, v.flags)
         }
     }
 }
@@ -64,16 +64,16 @@ function download_ed25519_vectors(mutable t: &testing::T) -> [byte] {
     let dir = cryptotest::fetch_module(t, path, version)
     let (json_vectors, err) = os::read_file(filepath::join(dir, "ed25519vectors.json"))
     if err != nil {
-        t.common.fatalf("failed to read ed25519vectors.json: %v", err)
+        t.fatalf("failed to read ed25519vectors.json: %v", err)
     }
     return json_vectors
 }
 
 function decode_hex(mutable t: &testing::T, s: string) -> [byte] {
-    t.common.helper()
+    t.helper()
     let (b, err) = hex::decode_string(s)
     if err != nil {
-        t.common.errorf("invalid hex: %v", err)
+        t.errorf("invalid hex: %v", err)
     }
     return b
 }

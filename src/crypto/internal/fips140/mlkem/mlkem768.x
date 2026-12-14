@@ -71,7 +71,7 @@ export struct DecapsulationKey768 {
 // DecapsulationKey768.bytes returns the decapsulation key as a 64-byte seed in the "d || z" form.
 // The decapsulation key must be kept secret.
 export function (dk: &DecapsulationKey768).bytes() -> [byte] {
-    let b: [byte; 64] = ([byte; 64])::zero()
+    let b: [byte; SEED_SIZE] = ([byte; 64])::zero()
     b[..].copy_from(dk.d[..])
     b[32..].copy_from(dk.z[..])
     return b[..]
@@ -125,13 +125,13 @@ function (ek: &EncapsulationKey768).bytes_inner(mutable b: [byte]) -> [byte] {
 
 // EncryptionKey is the parsed and expanded form of a PKE encryption key.
 struct EncryptionKey {
-    t: [NttElement; 3],
-    a: [NttElement; 9],
+    t: [NttElement; K],
+    a: [NttElement; K * K],
 }
 
 // DecryptionKey is the parsed and expanded form of a PKE decryption key.
 struct DecryptionKey {
-    s: [NttElement; 3],
+    s: [NttElement; K],
 }
 
 // generate_key768 generates a new decapsulation key, drawing random bytes from
@@ -295,13 +295,13 @@ function kem_pct(mutable dk: &DecapsulationKey768) -> Error {
 // encapsulation key, drawing random bytes from a DRBG.
 // The shared key must be kept secret.
 export function (mutable ek: &EncapsulationKey768).encapsulate() -> ([byte], [byte]) {
-    let mutable cc: [byte; 1088] = ([byte; 1088])::zero()
+    let mutable cc: [byte; CIPHERTEXT_SIZE768] = ([byte; 1088])::zero()
     return ek.encapsulate_inner(&cc)
 }
 
-function (ek: &EncapsulationKey768).encapsulate_inner(cc: &[byte; 1088]) -> ([byte], [byte]) {
+function (ek: &EncapsulationKey768).encapsulate_inner(cc: &[byte; CIPHERTEXT_SIZE768]) -> ([byte], [byte]) {
     fips_self_test()
-    let mutable m: [byte; 32] = ([byte; 32])::zero()
+    let mutable m: [byte; MESSAGE_SIZE] = ([byte; 32])::zero()
     drbg::read(m[..])
     fips140::record_approved()
     return kem_encaps(cc, ek, &m)
@@ -311,13 +311,13 @@ function (ek: &EncapsulationKey768).encapsulate_inner(cc: &[byte; 1088]) -> ([by
 // use in tests.
 export function (ek: &EncapsulationKey768).encapsulate_internal(m: &[byte; 32]) -> ([byte], [byte]) {
     fips_self_test()
-    let cc = &([byte; 1088])::zero()
+    let cc = &([byte; CIPHERTEXT_SIZE768])::zero()
     return kem_encaps(cc, ek, m)
 }
 
 // kem_encaps generates a shared key and an associated ciphertext.
 // It implements ML-KEM.Encaps_internal according to FIPS 203, Algorithm 17.
-function kem_encaps(cc: &[byte; 1088], mutable ek: &EncapsulationKey768, m: &[byte; 32]) -> ([byte], [byte]) {
+function kem_encaps(cc: &[byte; CIPHERTEXT_SIZE768], mutable ek: &EncapsulationKey768, m: &[byte; MESSAGE_SIZE]) -> ([byte], [byte]) {
     let mutable k: [byte] = nil
     let mutable c: [byte] = nil
     let mutable g = sha3::new512()
@@ -375,7 +375,7 @@ function parse_ek(mutable ek: &EncapsulationKey768, mutable ek_pke: [byte]) -> (
 // pke_encrypt encrypt a plaintext message.
 // It implements K-PKE.Encrypt according to FIPS 203, Algorithm 14, although the
 // computation of t and AT is done in parseEK.
-function pke_encrypt(cc: &[byte; 1088], ex: &EncryptionKey, m: &[byte; 32], rnd: [byte]) -> [byte] {
+function pke_encrypt(cc: &[byte; CIPHERTEXT_SIZE768], ex: &EncryptionKey, m: &[byte; MESSAGE_SIZE], rnd: [byte]) -> [byte] {
     let mutable n: byte = 0
     let mutable r = ([NttElement])::with_length(K)
     let mutable e1 = ([RingElement])::with_length(K)
@@ -418,15 +418,15 @@ export function (dk: &DecapsulationKey768).decapsulate(ciphertext: [byte]) -> ([
     if ciphertext.length() != CIPHERTEXT_SIZE768 {
         return (nil, errors::new("mlkem: invalid ciphertext length"))
     }
-    let c = ciphertext as &[byte; 1088]
+    let c = ciphertext as &[byte; CIPHERTEXT_SIZE768]
     return (kem_decaps(dk, c), nil)
 }
 
-let mutable testing_only_rejection_outcome: (integer) -> unit = nil
+let mutable testing_only_rejection_outcome: (integer) -> unit
 
 // kem_decaps produces a shared key from a ciphertext.
 // It implements ML-KEM.Decaps_internal according to FIPS 203, Algorithm 18.
-function kem_decaps(mutable dk: &DecapsulationKey768, c: &[byte; 1088]) -> [byte] {
+function kem_decaps(mutable dk: &DecapsulationKey768, c: &[byte; CIPHERTEXT_SIZE768]) -> [byte] {
     fips140::record_approved()
     let m = pke_decrypt(&dk.decryption_key, c)
     let mutable g = sha3::new512()
@@ -440,7 +440,7 @@ function kem_decaps(mutable dk: &DecapsulationKey768, c: &[byte; 1088]) -> [byte
     j.write(c[..])
     let kout = ([byte])::with_length(SHARED_KEY_SIZE)
     j.read(kout)
-    let mutable cc: [byte; 1088] = ([byte; 1088])::zero()
+    let mutable cc: [byte; CIPHERTEXT_SIZE768] = ([byte; 1088])::zero()
     let c1 = pke_encrypt(&cc, &dk.encryption_key, m as &[byte; 32], r)
     if testing_only_rejection_outcome != nil {
         testing_only_rejection_outcome(subtle::constant_time_compare(c[..], c1))
@@ -452,13 +452,13 @@ function kem_decaps(mutable dk: &DecapsulationKey768, c: &[byte; 1088]) -> [byte
 // pke_decrypt decrypts a ciphertext.
 // It implements K-PKE.Decrypt according to FIPS 203, Algorithm 15,
 // although s is retained from kemKeyGen.
-function pke_decrypt(dx: &DecryptionKey, c: &[byte; 1088]) -> [byte] {
+function pke_decrypt(dx: &DecryptionKey, c: &[byte; CIPHERTEXT_SIZE768]) -> [byte] {
     let mutable u = ([RingElement])::with_length(K)
     for i in 0..<u.length() {
-        let b = c[ENCODING_SIZE10 * i..<ENCODING_SIZE10 * (i + 1)] as &[byte; 320]
+        let b = c[ENCODING_SIZE10 * i..<ENCODING_SIZE10 * (i + 1)] as &[byte; ENCODING_SIZE10]
         u[i] = ring_decode_and_decompress10(b)
     }
-    let b = c[ENCODING_SIZE10 * K..] as &[byte; 128]
+    let b = c[ENCODING_SIZE10 * K..] as &[byte; ENCODING_SIZE4]
     let v = ring_decode_and_decompress4(b)
     let mutable mask: NttElement = NttElement::zero()
     for i in 0..<dx.s.length() {

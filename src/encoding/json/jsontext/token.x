@@ -43,7 +43,7 @@ let err_invalid_token = errors::new("invalid jsontext.Token")
 // Call `Token.clone` to copy the raw text into an independent allocation
 // that persists beyond subsequent `Decoder` calls.
 // - As a typed Go value: a self-contained representation produced by
-// the constructor functions (e.g., `string`, `int`, `uint`, `float`).
+// the constructor functions (e.g., `string_val`, `int_val`, `uint_val`, `float_val`).
 // Such tokens are valid indefinitely and do not need to be cloned.
 export struct Token {
     non_comparable: NonComparable,
@@ -70,35 +70,35 @@ let zero_string: Token = raw_token("\"\"")
 
 let zero_number: Token = raw_token("0")
 
-let nan_string: Token = string("NaN")
+let nan_string: Token = string_val("NaN")
 
-let pinf_string: Token = string("Infinity")
+let pinf_string: Token = string_val("Infinity")
 
-let ninf_string: Token = string("-Infinity")
+let ninf_string: Token = string_val("-Infinity")
 
 function raw_token(s: string) -> Token {
     return Token { raw: &DecodeBuffer { buf: s as [byte], prev_start: 0, prev_end: s.length() } }
 }
 
-// bool constructs a Token representing a JSON boolean.
-export function bool(b: boolean) -> Token {
+// bool_val constructs a Token representing a JSON boolean.
+export function bool_val(b: boolean) -> Token {
     if b {
         return true_val
     }
     return false_val
 }
 
-// string constructs a Token representing a JSON string.
+// string_val constructs a Token representing a JSON string.
 // The provided string should contain valid UTF-8, otherwise invalid characters
 // may be mangled as the Unicode replacement character.
-export function string(s: string) -> Token {
+export function string_val(s: string) -> Token {
     if s.length() == 0 {
         return zero_string
     }
     return Token { str: s }
 }
 
-// float32 constructs a Token representing a JSON number as
+// float32_val constructs a Token representing a JSON number as
 // a 32-bit floating-point number formatted according to
 // ECMA-262, 10th edition, section 7.1.12.1,
 // with the exception that -0 is still formatted as -0.
@@ -108,21 +108,21 @@ export function string(s: string) -> Token {
 // are 64-bit floating-point numbers. Use of 32-bit precision should
 // only be used if the corresponding decoder knows that
 // this JSON number token is expected to only have 32-bit precision.
-// For all other situations, prefer using the `float` constructor instead.
-export function float32(n: float32) -> Token {
+// For all other situations, prefer using the `float_val` constructor instead.
+export function float32_val(n: float32) -> Token {
     if n != 0 and not math::is_nan(n as float) and not math::is_inf(n as float, 0) {
         return Token { str: "F", num: math::float32bits(n) as uint64 }
     }
-    return float(n as float)
+    return float_val(n as float)
 }
 
-// float constructs a Token representing a JSON number as
+// float_val constructs a Token representing a JSON number as
 // a 64-bit floating-point number formatted according to
 // ECMA-262, 10th edition, section 7.1.12.1 and RFC 8785, section 3.2.2.3.
 // with the exception that -0 is still formatted as -0.
 // The values NaN, +Inf, and -Inf will be represented
 // as a JSON string with the values "NaN", "Infinity", and "-Infinity".
-export function float(n: float) -> Token {
+export function float_val(n: float) -> Token {
     when {
         math::float64bits(n) == 0 => {
             return zero_number
@@ -140,16 +140,16 @@ export function float(n: float) -> Token {
     return Token { str: "f", num: math::float64bits(n) }
 }
 
-// int constructs a Token representing a JSON number from an int64.
-export function int(n: int64) -> Token {
+// int_val constructs a Token representing a JSON number from an int64.
+export function int_val(n: int64) -> Token {
     if n == 0 {
         return zero_number
     }
     return Token { str: "i", num: n as uint64 }
 }
 
-// uint constructs a Token representing a JSON number from a uint64.
-export function uint(n: uint64) -> Token {
+// uint_val constructs a Token representing a JSON number from a uint64.
+export function uint_val(n: uint64) -> Token {
     if n == 0 {
         return zero_number
     }
@@ -328,7 +328,7 @@ function (t: Token).append_number(dst: [byte], flags: &jsonflags::Flags) -> ([by
 // This method should only be used if the caller knows
 // from other context that this token is a JSON number
 // formatted only to 32 bits of precision (such as being encoded
-// using the `float32` constructor). For all other situations,
+// using the `float32_val` constructor). For all other situations,
 // prefer using the `Token.float` accessor instead.
 export function (t: Token).float32() -> (float32, Error) {
     let (f, err) = t.float_inner(32)
@@ -678,17 +678,7 @@ export function (k: Kind).string() -> string {
     }
 }
 
-let norm_kind: [Kind; 256] = [
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, '"', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '0', 0, 0, '0', '0', '0', '0', '0', '0',
-    '0', '0', '0', '0', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, '[', 0, ']', 0, 0, 0, 0, 0, 0, 0, 0, 'f', 0, 0, 0, 0, 0, 0, 0,
-    'n', 0, 0, 0, 0, 0, 't', 0, 0, 0, 0, 0, 0, '{', 0, '}', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-]
+let norm_kind = ([Kind; 256]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '"', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '0', 0, 0, '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '[', 0, ']', 0, 0, 0, 0, 0, 0, 0, 0, 'f', 0, 0, 0, 0, 0, 0, 0, 'n', 0, 0, 0, 0, 0, 't', 0, 0, 0, 0, 0, 0, '{', 0, '}', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 
 // Kind.normalize coalesces all possible starting characters of a number as just '0',
 // and converts all invalid kinds to 0.

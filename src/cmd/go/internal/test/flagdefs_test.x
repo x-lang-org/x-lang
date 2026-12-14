@@ -29,17 +29,17 @@ export function test_pass_flag_to_test(mutable t: &testing::T) {
         }
     }
     if missing.length() > 0 {
-        t.common.errorf("passFlagToTest is missing entries: %v", missing)
+        t.errorf("passFlagToTest is missing entries: %v", missing)
     }
     let extra = maps::clone(pass_flag_to_test)
     for name in want_names {
         extra.remove(name)
     }
     if extra.length() > 0 {
-        t.common.errorf("passFlagToTest contains extra entries: %v", extra)
+        t.errorf("passFlagToTest contains extra entries: %v", extra)
     }
-    if t.common.failed() {
-        t.common.logf("To regenerate:\n\tgo generate cmd/go/internal/test")
+    if t.failed() {
+        t.logf("To regenerate:\n\tgo generate cmd/go/internal/test")
     }
 }
 
@@ -47,7 +47,7 @@ export function test_pass_analyzers_to_vet(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (want_names, err) = genflags::vet_analyzers()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable missing = ({string: boolean})::new()
     for name in want_names {
@@ -56,16 +56,16 @@ export function test_pass_analyzers_to_vet(mutable t: &testing::T) {
         }
     }
     if missing.length() > 0 {
-        t.common.errorf("passAnalyzersToVet is missing entries: %v", missing)
+        t.errorf("passAnalyzersToVet is missing entries: %v", missing)
     }
     let extra = maps::clone(pass_analyzers_to_vet)
     for name in want_names {
         extra.remove(name)
     }
     if extra.length() > 0 {
-        t.common.errorf("passFlagToTest contains extra entries: %v", extra)
+        t.errorf("passFlagToTest contains extra entries: %v", extra)
     }
-    if t.common.failed() {
-        t.common.logf("To regenerate:\n\tgo generate cmd/go/internal/test")
+    if t.failed() {
+        t.logf("To regenerate:\n\tgo generate cmd/go/internal/test")
     }
 }

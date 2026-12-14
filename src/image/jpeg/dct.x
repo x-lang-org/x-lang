@@ -25,7 +25,7 @@ function dct_box(x0: int32, x1: int32, kcos: int32, ksin: int32) -> (int32, int3
 // so we define only a single block type of [8*8]int32.
 // A 2D DCT is implemented as 1D DCTs over the rows and columns.
 // dct_test.go defines a String method for nice printing in tests.
-type Block = [int32; 64]
+type Block = [int32; BLOCK_SIZE]
 
 const BLOCK_SIZE = 8 * 8
 

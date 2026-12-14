@@ -19,7 +19,7 @@ export function example_group() {
         }
         return a
     } }))
-    logger.info("finished", slog::group("req", slog::string("method", r.method), slog::string("url", r.url.string())), slog::int("status", http::STATUS_OK), slog::duration("duration", time::SECOND))
+    logger.info("finished", slog::group("req", slog::string_val("method", r.method), slog::string_val("url", r.url.string())), slog::int_val("status", http::STATUS_OK), slog::duration("duration", time::SECOND))
 }
 
 export function example_group_attrs() {
@@ -30,11 +30,11 @@ export function example_group_attrs() {
         }
         return a
     } }))
-    let mutable attrs: [slog::Attr] = [slog::string("method", r.method)]
-    attrs = attrs.appending(slog::string("url", r.url.string()))
+    let mutable attrs: [slog::Attr] = [slog::string_val("method", r.method)]
+    attrs = attrs.appending(slog::string_val("url", r.url.string()))
     if r.method == "POST" {
-        attrs = attrs.appending(slog::int("content-length", r.content_length as integer))
+        attrs = attrs.appending(slog::int_val("content-length", r.content_length as integer))
     }
-    logger.log_attrs(context::background(), slog::LEVEL_INFO, "finished", slog::int("status", http::STATUS_OK), slog::group_attrs("req", attrs...))
-    logger.log_attrs(context::background(), slog::LEVEL_INFO, "finished", slog::int("status", http::STATUS_OK), slog::group_attrs("", attrs...))
+    logger.log_attrs(context::background(), slog::LEVEL_INFO, "finished", slog::int_val("status", http::STATUS_OK), slog::group_attrs("req", attrs...))
+    logger.log_attrs(context::background(), slog::LEVEL_INFO, "finished", slog::int_val("status", http::STATUS_OK), slog::group_attrs("", attrs...))
 }

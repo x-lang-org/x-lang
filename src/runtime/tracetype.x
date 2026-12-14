@@ -43,6 +43,7 @@ function (mutable t: &TraceTypeTable).dump(gen: uintptr) {
     t.tab.reset()
 }
 
+//go:linkname dump_types_rec runtime.dumpTypesRec
 function dump_types_rec(mutable node: &TraceMapNode, mutable w: TraceWriter) -> TraceWriter {
     let mutable typ = (*((&node.data[0]) as unsafe::Pointer as &unsafe::Pointer)) as &abi::Type
     let typ_name = to_r_type(typ).string()

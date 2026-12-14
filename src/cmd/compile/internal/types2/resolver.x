@@ -106,7 +106,7 @@ function (mutable check: &Checker).declare_pkg_obj(ident: &syntax::Name, obj: Ob
 function (check: &Checker).filename(file_no: integer) -> string {
     let mutable file = check.files_field[file_no]
     {
-        let pos = file.node.pos()
+        let pos = file.pos()
         if pos.is_known() {
             return pos.rel_filename()
         }
@@ -196,12 +196,12 @@ function (mutable check: &Checker).collect_objects() {
     let mutable methods: [MethodInfo] = nil
     let mutable file_scopes = ([&Scope])::with_length(check.files_field.length())
     for (file_no, file) in check.files_field {
-        check.environment.version = as_go_version(check.versions[file.node.pos().file_base()])
+        check.environment.version = as_go_version(check.versions[file.pos().file_base()])
         check.record_def(file.pkg_name, nil)
         let mutable file_scope = new_scope(pkg.scope_field, syntax::start_pos(file), syntax::end_pos(file), check.filename(file_no))
         file_scopes[file_no] = file_scope
         check.record_scope(file, file_scope)
-        let file_dir = dir(file.pkg_name.expr.node.pos().rel_filename())
+        let file_dir = dir(file.pkg_name.pos().rel_filename())
         let mutable first = -1
         let mutable last: &syntax::ConstDecl = nil
         for (index, decl) in file.decl_list {
@@ -211,189 +211,192 @@ function (mutable check: &Checker).collect_objects() {
                     first = -1
                 }
             }
-            when decl is {
-                &syntax::ImportDecl as s => {
-                    if s.path == nil or s.path.bad {
-                        continue
-                    }
-                    let (path, err) = validated_import_path(s.path.value)
-                    if err != nil {
-                        check.errorf(s.path, BAD_IMPORT_PATH, "invalid import path (%s)", err)
-                        continue
-                    }
-                    let imp = check.import_package(s.path.expr.node.pos(), path, file_dir)
-                    if imp == nil {
-                        continue
-                    }
-                    let mutable name = imp.name_field
-                    if s.local_pkg_name != nil {
-                        name = s.local_pkg_name.value
-                        if path == "C" {
-                            check.error(s.local_pkg_name, IMPORT_C_RENAMED, "cannot rename import \"C\"")
+            {
+                let s = decl
+                when s is {
+                    &syntax::ImportDecl as s => {
+                        if s.path == nil or s.path.bad {
                             continue
                         }
-                    }
-                    if name == "init" {
-                        check.error(s, INVALID_INIT_DECL, "cannot import package as init - init must be a func")
-                        continue
-                    }
-                    if not pkg_imports[imp] {
-                        pkg_imports[imp] = true
-                        pkg.imports_field = pkg.imports_field.appending(imp)
-                    }
-                    let pkg_name = new_pkg_name(s.decl.node.pos(), pkg, name, imp)
-                    if s.local_pkg_name != nil {
-                        check.record_def(s.local_pkg_name, pkg_name)
-                    } else {
-                        check.record_implicit(s, pkg_name)
-                    }
-                    if imp.fake {
-                        check.used_pkg_names[pkg_name] = true
-                    }
-                    check.imports = check.imports.appending(pkg_name)
-                    if name == "." {
-                        if check.dot_import_map == nil {
-                            check.dot_import_map = ({DotImportKey: &PkgName})::new()
+                        let (path, err) = validated_import_path(s.path.value)
+                        if err != nil {
+                            check.errorf(s.path, BAD_IMPORT_PATH, "invalid import path (%s)", err)
+                            continue
                         }
-                        for (name, elem) in imp.scope_field.elems {
-                            {
-                                let obj = resolve(name, elem)
-                                if obj != nil and obj.exported() {
-                                    {
-                                        let alt = file_scope.lookup(name)
-                                        if alt != nil {
-                                            let mutable err = check.new_error(DUPLICATE_DECL)
-                                            err.addf(s.local_pkg_name, "%s redeclared in this block", alt.name())
-                                            err.add_alt_decl(alt)
-                                            err.report()
-                                        } else {
-                                            file_scope.insert_inner(name, obj)
-                                            check.dot_import_map[DotImportKey { scope: file_scope, name: name }] = pkg_name
+                        let imp = check.import_package(s.path.pos(), path, file_dir)
+                        if imp == nil {
+                            continue
+                        }
+                        let mutable name = imp.name_field
+                        if s.local_pkg_name != nil {
+                            name = s.local_pkg_name.value
+                            if path == "C" {
+                                check.error(s.local_pkg_name, IMPORT_C_RENAMED, "cannot rename import \"C\"")
+                                continue
+                            }
+                        }
+                        if name == "init" {
+                            check.error(s, INVALID_INIT_DECL, "cannot import package as init - init must be a func")
+                            continue
+                        }
+                        if not pkg_imports[imp] {
+                            pkg_imports[imp] = true
+                            pkg.imports_field = pkg.imports_field.appending(imp)
+                        }
+                        let pkg_name = new_pkg_name(s.pos(), pkg, name, imp)
+                        if s.local_pkg_name != nil {
+                            check.record_def(s.local_pkg_name, pkg_name)
+                        } else {
+                            check.record_implicit(s, pkg_name)
+                        }
+                        if imp.fake {
+                            check.used_pkg_names[pkg_name] = true
+                        }
+                        check.imports = check.imports.appending(pkg_name)
+                        if name == "." {
+                            if check.dot_import_map == nil {
+                                check.dot_import_map = ({DotImportKey: &PkgName})::new()
+                            }
+                            for (name, elem) in imp.scope_field.elems {
+                                {
+                                    let obj = resolve(name, elem)
+                                    if obj != nil and obj.exported() {
+                                        {
+                                            let alt = file_scope.lookup(name)
+                                            if alt != nil {
+                                                let mutable err = check.new_error(DUPLICATE_DECL)
+                                                err.addf(s.local_pkg_name, "%s redeclared in this block", alt.name())
+                                                err.add_alt_decl(alt)
+                                                err.report()
+                                            } else {
+                                                file_scope.insert_inner(name, obj)
+                                                check.dot_import_map[DotImportKey { scope: file_scope, name: name }] = pkg_name
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                    } else {
-                        check.declare(file_scope, nil, pkg_name, nopos)
-                    }
-                }
-                &syntax::ConstDecl as s => {
-                    if first < 0 or s.group == nil or (assert_as<&syntax::ConstDecl>(file.decl_list[index - 1])).group != s.group {
-                        first = index
-                        last = nil
-                    }
-                    let iota = constant::make_int64((index - first) as int64)
-                    let mutable inherited = true
-                    when {
-                        s.type != nil or s.values != nil => {
-                            last = s
-                            inherited = false
-                        }
-                        last == nil => {
-                            last = &syntax::ConstDecl {}
-                            inherited = false
+                        } else {
+                            check.declare(file_scope, nil, pkg_name, nopos)
                         }
                     }
-                    let values = syntax::unpack_list_expr(last.values)
-                    for (i, name) in s.name_list {
-                        let mutable obj = new_const(name.expr.node.pos(), pkg, name.value, nil, 0)
-                        obj.object.set_export_flag(name.export_flag)
-                        let mutable init: syntax::Expr = nil
-                        if i < values.length() {
-                            init = values[i]
+                    &syntax::ConstDecl as s => {
+                        if first < 0 or s.group == nil or (assert_as<&syntax::ConstDecl>(file.decl_list[index - 1])).group != s.group {
+                            first = index
+                            last = nil
                         }
-                        let d = &DeclInfo { file: file_scope, version: check.environment.version, vtyp: last.type, init: init, inherited: inherited }
-                        check.declare_pkg_obj(name, obj, d)
-                    }
-                    check.arity(s.decl.node.pos(), s.name_list, values, true, inherited)
-                }
-                &syntax::VarDecl as s => {
-                    let mutable lhs = ([&Var])::with_length(s.name_list.length())
-                    let mutable d1: &DeclInfo = nil
-                    {
-                        let (_, ok) = try_as<&syntax::ListExpr>(s.values)
-                        if not ok {
-                            d1 = &DeclInfo { file: file_scope, version: check.environment.version, lhs: lhs, vtyp: s.type, init: s.values }
+                        let iota = constant::make_int64((index - first) as int64)
+                        let mutable inherited = true
+                        when {
+                            s.type != nil or s.values != nil => {
+                                last = s
+                                inherited = false
+                            }
+                            last == nil => {
+                                last = &syntax::ConstDecl {}
+                                inherited = false
+                            }
                         }
-                    }
-                    let values = syntax::unpack_list_expr(s.values)
-                    for (i, name) in s.name_list {
-                        let mutable obj = new_var_inner(PACKAGE_VAR, name.expr.node.pos(), pkg, name.value, nil)
-                        obj.object.set_export_flag(name.export_flag)
-                        lhs[i] = obj
-                        let mutable d = d1
-                        if d == nil {
+                        let values = syntax::unpack_list_expr(last.values)
+                        for (i, name) in s.name_list {
+                            let mutable obj = new_const(name.pos(), pkg, name.value, nil, iota)
+                            obj.object.set_export_flag(name.export_flag)
                             let mutable init: syntax::Expr = nil
                             if i < values.length() {
                                 init = values[i]
                             }
-                            d = &DeclInfo { file: file_scope, version: check.environment.version, vtyp: s.type, init: init }
+                            let d = &DeclInfo { file: file_scope, version: check.environment.version, vtyp: last.type, init: init, inherited: inherited }
+                            check.declare_pkg_obj(name, obj, d)
                         }
-                        check.declare_pkg_obj(name, obj, d)
+                        check.arity(s.pos(), s.name_list, values, true, inherited)
                     }
-                    if s.type == nil or values != nil {
-                        check.arity(s.decl.node.pos(), s.name_list, values, false, false)
-                    }
-                }
-                &syntax::TypeDecl as s => {
-                    let mutable obj = new_type_name(s.name.expr.node.pos(), pkg, s.name.value, nil)
-                    obj.object.set_export_flag(s.name.export_flag)
-                    check.declare_pkg_obj(s.name, obj, &DeclInfo { file: file_scope, version: check.environment.version, tdecl: s })
-                }
-                &syntax::FuncDecl as s => {
-                    let name = s.name.value
-                    let mutable obj = new_func(s.name.expr.node.pos(), pkg, name, nil)
-                    obj.object.set_export_flag(s.name.export_flag)
-                    let mutable tparam0: &syntax::Field = nil
-                    if s.t_param_list.length() > 0 {
-                        tparam0 = s.t_param_list[0]
-                    }
-                    if s.recv == nil {
-                        let is_package_init = name == "init" and not (check.is_x_file() and s.name.export_flag == syntax::EXPORT_PUBLIC)
-                        if is_package_init or (name == "main" and pkg.name_field == "main") {
-                            let mutable code = INVALID_INIT_DECL
-                            if name == "main" {
-                                code = INVALID_MAIN_DECL
+                    &syntax::VarDecl as s => {
+                        let mutable lhs = ([&Var])::with_length(s.name_list.length())
+                        let mutable d1: &DeclInfo = nil
+                        {
+                            let (_, ok) = try_as<&syntax::ListExpr>(s.values)
+                            if not ok {
+                                d1 = &DeclInfo { file: file_scope, version: check.environment.version, lhs: lhs, vtyp: s.type, init: s.values }
                             }
-                            if tparam0 != nil {
-                                check.soft_errorf(tparam0, code, "func %s must have no type parameters", name)
+                        }
+                        let values = syntax::unpack_list_expr(s.values)
+                        for (i, name) in s.name_list {
+                            let mutable obj = new_var_inner(PACKAGE_VAR, name.pos(), pkg, name.value, nil)
+                            obj.object.set_export_flag(name.export_flag)
+                            lhs[i] = obj
+                            let mutable d = d1
+                            if d == nil {
+                                let mutable init: syntax::Expr = nil
+                                if i < values.length() {
+                                    init = values[i]
+                                }
+                                d = &DeclInfo { file: file_scope, version: check.environment.version, vtyp: s.type, init: init }
                             }
+                            check.declare_pkg_obj(name, obj, d)
+                        }
+                        if s.type == nil or values != nil {
+                            check.arity(s.pos(), s.name_list, values, false, false)
+                        }
+                    }
+                    &syntax::TypeDecl as s => {
+                        let mutable obj = new_type_name(s.name.pos(), pkg, s.name.value, nil)
+                        obj.object.set_export_flag(s.name.export_flag)
+                        check.declare_pkg_obj(s.name, obj, &DeclInfo { file: file_scope, version: check.environment.version, tdecl: s })
+                    }
+                    &syntax::FuncDecl as s => {
+                        let name = s.name.value
+                        let mutable obj = new_func(s.name.pos(), pkg, name, nil)
+                        obj.object.set_export_flag(s.name.export_flag)
+                        let mutable tparam0: &syntax::Field = nil
+                        if s.t_param_list.length() > 0 {
+                            tparam0 = s.t_param_list[0]
+                        }
+                        if s.recv == nil {
+                            let is_package_init = name == "init" and not (check.is_x_file() and s.name.export_flag == syntax::EXPORT_PUBLIC)
+                            if is_package_init or (name == "main" and pkg.name_field == "main") {
+                                let mutable code = INVALID_INIT_DECL
+                                if name == "main" {
+                                    code = INVALID_MAIN_DECL
+                                }
+                                if tparam0 != nil {
+                                    check.soft_errorf(tparam0, code, "func %s must have no type parameters", name)
+                                }
+                                {
+                                    let t = s.type
+                                    if t.param_list.length() != 0 or t.result_list.length() != 0 {
+                                        check.soft_errorf(s.name, code, "func %s must have no arguments and no return values", name)
+                                    }
+                                }
+                            } else {
+                                _ = tparam0 != nil and check.verify_versionf(tparam0, go1_18, "type parameter")
+                            }
+                            if is_package_init {
+                                obj.object.parent_field = pkg.scope_field
+                                check.record_def(s.name, obj)
+                                if s.body == nil {
+                                    check.soft_errorf(obj.object.pos_field, MISSING_INIT_BODY, "func init must have a body")
+                                }
+                            } else {
+                                check.declare(pkg.scope_field, s.name, obj, nopos)
+                            }
+                        } else {
+                            let (ptr, base, _) = check.unpack_recv(s.recv.type, false)
                             {
-                                let t = s.type
-                                if t.param_list.length() != 0 or t.result_list.length() != 0 {
-                                    check.soft_errorf(s.name, code, "func %s must have no arguments and no return values", name)
+                                let (recv, _) = try_as<&syntax::Name>(base)
+                                if recv != nil and name != "_" {
+                                    methods = methods.appending(MethodInfo { obj: obj, ptr: ptr, recv: recv })
                                 }
                             }
-                        } else {
-                            _ = tparam0 != nil and check.verify_versionf(tparam0, go1_18, "type parameter")
-                        }
-                        if is_package_init {
-                            obj.object.parent_field = pkg.scope_field
+                            _ = tparam0 != nil and check.verify_versionf(tparam0, go1_27, "generic method")
                             check.record_def(s.name, obj)
-                            if s.body == nil {
-                                check.soft_errorf(obj.object.pos_field, MISSING_INIT_BODY, "func init must have a body")
-                            }
-                        } else {
-                            check.declare(pkg.scope_field, s.name, obj, nopos)
                         }
-                    } else {
-                        let (ptr, base, _) = check.unpack_recv(s.recv.type, false)
-                        {
-                            let (recv, _) = try_as<&syntax::Name>(base)
-                            if recv != nil and name != "_" {
-                                methods = methods.appending(MethodInfo { obj: obj, ptr: ptr, recv: recv })
-                            }
-                        }
-                        _ = tparam0 != nil and check.verify_versionf(tparam0, go1_27, "generic method")
-                        check.record_def(s.name, obj)
+                        let info = &DeclInfo { file: file_scope, version: check.environment.version, fdecl: s }
+                        check.obj_map[obj] = info
+                        obj.object.set_order(check.obj_map.length() as uint32)
                     }
-                    let info = &DeclInfo { file: file_scope, version: check.environment.version, fdecl: s }
-                    check.obj_map[obj] = info
-                    obj.object.set_order(check.obj_map.length() as uint32)
-                }
-                _ => {
-                    check.errorf(s, INVALID_SYNTAX_TREE, "unknown syntax.Decl node %T", s)
+                    _ => {
+                        check.errorf(s, INVALID_SYNTAX_TREE, "unknown syntax.Decl node %T", s)
+                    }
                 }
             }
         }
@@ -473,17 +476,20 @@ function (mutable check: &Checker).unpack_recv(rtyp: syntax::Expr, unpack_params
             if unpack_params {
                 for arg in syntax::unpack_list_expr(ptyp.index) {
                     let mutable par: &syntax::Name = nil
-                    when arg is {
-                        &syntax::Name as arg => {
-                            par = arg
-                        }
-                        &syntax::BadExpr => {
-                        }
-                        nil => {
-                            check.error(ptyp, INVALID_SYNTAX_TREE, "parameterized receiver contains nil parameters")
-                        }
-                        _ => {
-                            check.errorf(arg, BAD_DECL, "receiver type parameter %s must be an identifier", arg)
+                    {
+                        let arg = arg
+                        when arg is {
+                            &syntax::Name as arg => {
+                                par = arg
+                            }
+                            &syntax::BadExpr => {
+                            }
+                            nil => {
+                                check.error(ptyp, INVALID_SYNTAX_TREE, "parameterized receiver contains nil parameters")
+                            }
+                            _ => {
+                                check.errorf(arg, BAD_DECL, "receiver type parameter %s must be an identifier", arg)
+                            }
                         }
                     }
                     if par == nil {
@@ -595,7 +601,7 @@ function (mutable check: &Checker).unused_imports() {
             if skipped_bases == nil {
                 skipped_bases = ({&syntax::PosBase: boolean})::new()
             }
-            skipped_bases[f.node.pos().base()] = true
+            skipped_bases[f.pos().base()] = true
         }
     }
     for obj in check.imports {

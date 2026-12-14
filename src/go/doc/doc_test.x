@@ -21,9 +21,9 @@ import testing
 import text.template
 import go.doc.comment
 
-let update = flag::bool("update", false, "update golden (.out) files")
+let update = flag::bool_val("update", false, "update golden (.out) files")
 
-let files = flag::string("files", "", "consider only Go test files matching this regular expression")
+let files = flag::string_val("files", "", "consider only Go test files matching this regular expression")
 
 const DATA_DIR = "testdata"
 
@@ -136,7 +136,7 @@ function test_inner(mutable t: &testing::T, mode: Mode) {
     if *files != "" {
         let (mutable rx, err) = regexp::compile(*files)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         filter = function(fi: fs::FileInfo) -> boolean {
             return is_go_file(fi) and rx.match_string(fi.name())
@@ -145,18 +145,18 @@ function test_inner(mutable t: &testing::T, mode: Mode) {
     let fset = token::new_file_set()
     let (pkgs, err) = parser::parse_dir(fset, DATA_DIR, filter, parser::PARSE_COMMENTS)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for pkg in pkgs.values() {
         t.run(pkg.name, function(mutable t: &testing::T) {
             let import_path = DATA_DIR + "/" + pkg.name
-            let mutable files: [&ast::File] = nil
+            let mutable files_1: [&ast::File] = nil
             for f in pkg.files.values() {
-                files = files.appending(f)
+                files_1 = files_1.appending(f)
             }
-            let (mutable doc, mutable err) = new_from_files(fset, files, import_path, mode)
+            let (mutable doc, mutable err) = new_from_files(fset, files_1, import_path, mode)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for (i, filename) in doc.filenames {
                 doc.filenames[i] = filepath::to_slash(filename)
@@ -165,7 +165,7 @@ function test_inner(mutable t: &testing::T, mode: Mode) {
             {
                 let err = template_txt.execute(&buf, Bundle { package: doc, f_set: fset })
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let got = buf.bytes()
@@ -173,16 +173,16 @@ function test_inner(mutable t: &testing::T, mode: Mode) {
             if *update {
                 let err = os::write_file(golden, got, 0o644)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable want: [byte] = nil
             (want, err) = os::read_file(golden)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not bytes::equal(got, want) {
-                t.common.errorf("package %s\n\tgot:\n%s\n\twant:\n%s", pkg.name, got, want)
+                t.errorf("package %s\n\tgot:\n%s\n\twant:\n%s", pkg.name, got, want)
             }
         })
     }
@@ -204,12 +204,12 @@ export function test_funcs(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (file, mutable err) = parser::parse_file(fset, "funcs.go", strings::new_reader(FUNCS_TEST_FILE), parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable doc: &Package = nil
     (doc, err) = new_from_files(fset, [file], "importPath", 0 as Mode)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for f in doc.funcs {
         f.decl = nil
@@ -226,13 +226,13 @@ export function test_funcs(mutable t: &testing::T) {
         got.decl = nil
         got.examples = nil
         if not (got.doc == want.doc and got.name == want.name and got.recv == want.recv and got.orig == want.orig and got.level == want.level) {
-            t.common.errorf("%s:\ngot  %+v\nwant %+v", msg, got, want)
+            t.errorf("%s:\ngot  %+v\nwant %+v", msg, got, want)
         }
     }
     compare_slices(t, "Funcs", doc.funcs, funcs_package.funcs, compare_funcs)
     compare_slices(t, "Types", doc.types, funcs_package.types, function(mutable t: &testing::T, msg: string, got: &Type, want: &Type) {
         if got.name != want.name {
-            t.common.errorf("%s.Name: got %q, want %q", msg, got.name, want.name)
+            t.errorf("%s.Name: got %q, want %q", msg, got.name, want.name)
         } else {
             compare_slices(t, got.name + ".Funcs", got.funcs, want.funcs, compare_funcs)
             compare_slices(t, got.name + ".Methods", got.methods, want.methods, compare_funcs)
@@ -242,7 +242,7 @@ export function test_funcs(mutable t: &testing::T) {
 
 function compare_slices<E>(mutable t: &testing::T, name: string, got: [E], want: [E], compare_elem: (&testing::T, string, E, E) -> unit) {
     if got.length() != want.length() {
-        t.common.errorf("%s: got %d, want %d", name, got.length(), want.length())
+        t.errorf("%s: got %d, want %d", name, got.length(), want.length())
     }
     {
         let mutable i = 0
@@ -255,4 +255,4 @@ function compare_slices<E>(mutable t: &testing::T, name: string, got: [E], want:
 
 const FUNCS_TEST_FILE = "\npackage funcs\n\nfunc F() {}\n\ntype S1 struct {\n\tS2  // embedded, exported\n\ts3  // embedded, unexported\n}\n\nfunc NewS1()  S1 {return S1{} }\nfunc NewS1p() *S1 { return &S1{} }\n\nfunc (S1) M1() {}\nfunc (r S1) M2() {}\nfunc(S1) m3() {}\t\t// unexported not shown\nfunc (*S1) P1() {}\t\t// pointer receiver\n\ntype S2 int\nfunc (S2) M3() {}\t\t// shown on S2\n\ntype s3 int\nfunc (s3) M4() {}\t\t// shown on S1\n\ntype G1[T any] struct {\n\t*s3\n}\n\nfunc NewG1[T any]() G1[T] { return G1[T]{} }\n\nfunc (G1[T]) MG1() {}\nfunc (*G1[U]) MG2() {}\n\ntype G2[T, U any] struct {}\n\nfunc NewG2[T, U any]() G2[T, U] { return G2[T, U]{} }\n\nfunc (G2[T, U]) MG3() {}\nfunc (*G2[A, B]) MG4() {}\n\n\n"
 
-let funcs_package = &Package { funcs: [&Func { "F" }], types: [&Type { "G1", [&Func { "NewG1" }], [&Func { "M4", "G1", "s3", 1 }, &Func { "MG1", "G1[T]", "G1[T]", 0 }, &Func { "MG2", "*G1[U]", "*G1[U]", 0 }] }, &Type { "G2", [&Func { "NewG2" }], [&Func { "MG3", "G2[T, U]", "G2[T, U]", 0 }, &Func { "MG4", "*G2[A, B]", "*G2[A, B]", 0 }] }, &Type { "S1", [&Func { "NewS1" }, &Func { "NewS1p" }], [&Func { "M1", "S1", "S1", 0 }, &Func { "M2", "S1", "S1", 0 }, &Func { "M4", "S1", "s3", 1 }, &Func { "P1", "*S1", "*S1", 0 }] }, &Type { "S2", [&Func { "M3", "S2", "S2", 0 }] }] }
+let funcs_package = &Package { funcs: [&Func { name: "F" }], types: [&Type { name: "G1", funcs: [&Func { name: "NewG1" }], methods: [&Func { name: "M4", recv: "G1", orig: "s3", level: 1 }, &Func { name: "MG1", recv: "G1[T]", orig: "G1[T]", level: 0 }, &Func { name: "MG2", recv: "*G1[U]", orig: "*G1[U]", level: 0 }] }, &Type { name: "G2", funcs: [&Func { name: "NewG2" }], methods: [&Func { name: "MG3", recv: "G2[T, U]", orig: "G2[T, U]", level: 0 }, &Func { name: "MG4", recv: "*G2[A, B]", orig: "*G2[A, B]", level: 0 }] }, &Type { name: "S1", funcs: [&Func { name: "NewS1" }, &Func { name: "NewS1p" }], methods: [&Func { name: "M1", recv: "S1", orig: "S1", level: 0 }, &Func { name: "M2", recv: "S1", orig: "S1", level: 0 }, &Func { name: "M4", recv: "S1", orig: "s3", level: 1 }, &Func { name: "P1", recv: "*S1", orig: "*S1", level: 0 }] }, &Type { name: "S2", methods: [&Func { name: "M3", recv: "S2", orig: "S2", level: 0 }] }] }

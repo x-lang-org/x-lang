@@ -9,7 +9,7 @@ module diff
 import fmt
 import slices
 import sort
-import strings
+import strings as strings_pkg
 
 // An Edit describes the replacement of a portion of a text file.
 export struct Edit {
@@ -132,7 +132,7 @@ function line_edits(src: string, mutable edits: [Edit]) -> ([Edit], Error) {
     let mutable prev = edits[0]
     for edit in edits[1..] {
         let between = src[prev.end..<edit.start]
-        if not strings::contains(between, "\n") {
+        if not strings_pkg::contains(between, "\n") {
             prev.new += between + edit.new
             prev.end = edit.end
         } else {
@@ -147,7 +147,7 @@ function line_edits(src: string, mutable edits: [Edit]) -> ([Edit], Error) {
 function expand_edit(mutable edit: Edit, src: string) -> Edit {
     let start = edit.start
     {
-        let delta = start - 1 - strings::last_index(src[..<start], "\n")
+        let delta = start - 1 - strings_pkg::last_index(src[..<start], "\n")
         if delta > 0 {
             edit.start -= delta
             edit.new = src[start - delta..<start] + edit.new
@@ -156,7 +156,7 @@ function expand_edit(mutable edit: Edit, src: string) -> Edit {
     let end = edit.end
     if (end > 0 and src[end - 1] != '\n') or (edit.new != "" and edit.new[edit.new.length() - 1] != '\n') {
         {
-            let nl = strings::index_byte(src[end..], '\n')
+            let nl = strings_pkg::index_byte(src[end..], '\n')
             if nl < 0 {
                 edit.end = src.length()
             } else {

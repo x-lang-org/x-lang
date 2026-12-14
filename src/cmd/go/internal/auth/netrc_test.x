@@ -14,6 +14,6 @@ export function test_parse_netrc(mutable t: &testing::T) {
     let lines = parse_netrc(test_netrc)
     let want: [NetrcLine] = [NetrcLine { machine: "api.github.com", login: "user", password: "pwd" }, NetrcLine { machine: "test.host", login: "user2", password: "pwd2" }, NetrcLine { machine: "oneline", login: "user3", password: "pwd3" }, NetrcLine { machine: "hasmacro.too", login: "user4", password: "pwd4" }]
     if not reflect::deep_equal(lines, want) {
-        t.common.errorf("parseNetrc:\nhave %q\nwant %q", lines, want)
+        t.errorf("parseNetrc:\nhave %q\nwant %q", lines, want)
     }
 }

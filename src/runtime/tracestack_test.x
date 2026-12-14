@@ -8,7 +8,9 @@ module runtime_test
 import runtime
 import strconv
 import testing
+import unsafe as _
 
+//go:linkname benchmark_trace_stack runtime.BenchmarkTraceStack
 export function benchmark_trace_stack(mutable b: &testing::B) {
     for stack_depth in [1, 10, 100] {
         b.run("stackDepth=" + strconv::itoa(stack_depth), function(b: &testing::B) {
@@ -17,6 +19,7 @@ export function benchmark_trace_stack(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_trace_stack_inner runtime.benchmarkTraceStack
 function benchmark_trace_stack_inner(mutable b: &testing::B, stack_depth: integer) {
     let mutable tab: runtime::TraceStackTable = any::zero()
     defer tab.reset()

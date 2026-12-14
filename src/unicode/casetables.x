@@ -11,6 +11,6 @@ module unicode
 
 export let turkish_case: SpecialCase = turkish_case_inner
 
-let turkish_case_inner: SpecialCase = [CaseRange { lo: 0x0049, hi: 0x0049, delta: [0, 0x131 - 0x49, 0] }, CaseRange { lo: 0x0069, hi: 0x0069, delta: [0x130 - 0x69, 0, 0x130 - 0x69] }, CaseRange { lo: 0x0130, hi: 0x0130, delta: [0, 0x69 - 0x130, 0] }, CaseRange { lo: 0x0131, hi: 0x0131, delta: [0x49 - 0x131, 0, 0x49 - 0x131] }]
+let turkish_case_inner: SpecialCase = [CaseRange { lo: 0x0049, hi: 0x0049, delta: D { 0, 0x131 - 0x49, 0 } }, CaseRange { lo: 0x0069, hi: 0x0069, delta: D { 0x130 - 0x69, 0, 0x130 - 0x69 } }, CaseRange { lo: 0x0130, hi: 0x0130, delta: D { 0, 0x69 - 0x130, 0 } }, CaseRange { lo: 0x0131, hi: 0x0131, delta: D { 0x49 - 0x131, 0, 0x49 - 0x131 } }]
 
 export let azeri_case: SpecialCase = turkish_case_inner

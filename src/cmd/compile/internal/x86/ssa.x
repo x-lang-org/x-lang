@@ -964,7 +964,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
             if logopt::enabled() {
                 logopt::log_opt(v.pos, "nilcheck", "genssa", v.block.func.name)
             }
-            if base::debug.nil_val != 0 and v.pos.lico.line() > 1 {
+            if base::debug.nil_val != 0 and v.pos.line() > 1 {
                 base::warnf_at(v.pos, "generated nil check")
             }
         }
@@ -1035,28 +1035,11 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
     }
 }
 
-let block_jump: [struct { asm: obj::As, invasm: obj::As }; 17] = [
-    struct { asm: obj::As, invasm: obj::As } {},
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJEQ, invasm: x86::AJNE },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJNE, invasm: x86::AJEQ },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJLT, invasm: x86::AJGE },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJLE, invasm: x86::AJGT },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJGT, invasm: x86::AJLE },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJGE, invasm: x86::AJLT },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJOS, invasm: x86::AJOC },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJOC, invasm: x86::AJOS },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJCS, invasm: x86::AJCC },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJLS, invasm: x86::AJHI },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJHI, invasm: x86::AJLS },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJCC, invasm: x86::AJCS },
-    struct { asm: obj::As, invasm: obj::As } {}, struct { asm: obj::As, invasm: obj::As } {},
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJPC, invasm: x86::AJPS },
-    struct { asm: obj::As, invasm: obj::As } { asm: x86::AJPS, invasm: x86::AJPC }
-]
+let block_jump = ([struct { asm: obj::As, invasm: obj::As }; 17]) { struct { asm: obj::As, invasm: obj::As } {}, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJEQ, invasm: x86::AJNE }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJNE, invasm: x86::AJEQ }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJLT, invasm: x86::AJGE }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJLE, invasm: x86::AJGT }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJGT, invasm: x86::AJLE }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJGE, invasm: x86::AJLT }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJOS, invasm: x86::AJOC }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJOC, invasm: x86::AJOS }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJCS, invasm: x86::AJCC }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJLS, invasm: x86::AJHI }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJHI, invasm: x86::AJLS }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJCC, invasm: x86::AJCS }, struct { asm: obj::As, invasm: obj::As } {}, struct { asm: obj::As, invasm: obj::As } {}, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJPC, invasm: x86::AJPS }, struct { asm: obj::As, invasm: obj::As } { asm: x86::AJPS, invasm: x86::AJPC } }
 
-let mutable eqf_jumps: [[ssagen::IndexJump; 2]; 2] = [[ssagen::IndexJump { jump: x86::AJNE, index: 1 }, ssagen::IndexJump { jump: x86::AJPS, index: 1 }], [ssagen::IndexJump { jump: x86::AJNE, index: 1 }, ssagen::IndexJump { jump: x86::AJPC, index: 0 }]]
+let mutable eqf_jumps = ([[ssagen::IndexJump; 2]; 2]) { ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: x86::AJNE, index: 1 }, ssagen::IndexJump { jump: x86::AJPS, index: 1 } }, ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: x86::AJNE, index: 1 }, ssagen::IndexJump { jump: x86::AJPC, index: 0 } } }
 
-let mutable nef_jumps: [[ssagen::IndexJump; 2]; 2] = [[ssagen::IndexJump { jump: x86::AJNE, index: 0 }, ssagen::IndexJump { jump: x86::AJPC, index: 1 }], [ssagen::IndexJump { jump: x86::AJNE, index: 0 }, ssagen::IndexJump { jump: x86::AJPS, index: 0 }]]
+let mutable nef_jumps = ([[ssagen::IndexJump; 2]; 2]) { ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: x86::AJNE, index: 0 }, ssagen::IndexJump { jump: x86::AJPC, index: 1 } }, ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: x86::AJNE, index: 0 }, ssagen::IndexJump { jump: x86::AJPS, index: 0 } } }
 
 function ssa_gen_block(mutable s: &ssagen::State, mutable b: &ssa::Block, next: &ssa::Block) {
     when b.kind is {

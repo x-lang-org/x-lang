@@ -11,7 +11,7 @@ import runtime
 import syscall
 
 function join_i_pv4_group(mutable fd: &NetFD, ifi: &Interface, ip: IP) -> Error {
-    let mreq = &syscall::IPMreq { multiaddr: [ip[0], ip[1], ip[2], ip[3]] }
+    let mreq = &syscall::IPMreq { multiaddr: ([byte; 4]) { ip[0], ip[1], ip[2], ip[3] } }
     {
         let err = set_i_pv4_mreq_to_interface(mreq, ifi)
         if err != nil {

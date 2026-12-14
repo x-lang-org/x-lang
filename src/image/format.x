@@ -22,9 +22,9 @@ struct Format {
     decode_config: (io::Reader) -> (Config, Error),
 }
 
-let mutable formats_mu = sync::Mutex {}
+let mutable formats_mu: sync::Mutex
 
-let mutable atomic_formats = atomic::Value {}
+let mutable atomic_formats: atomic::Value
 
 // register_format registers an image format for use by `decode`.
 // Name is the name of the format, like "jpeg" or "png".

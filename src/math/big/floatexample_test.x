@@ -8,7 +8,9 @@ module big_test
 import fmt
 import math
 import math.big
+import unsafe as _
 
+//go:linkname example_float_add math/big.ExampleFloat_Add
 export function example_float_add() {
     let mutable x = big::FloatValue {}
     let mutable y = big::FloatValue {}
@@ -22,6 +24,7 @@ export function example_float_add() {
     fmt::printf("z = %.10g (%s, prec = %d, acc = %s)\n", &z, z.text('p', 0), z.prec(), z.acc())
 }
 
+//go:linkname example_float_shift math/big.ExampleFloat_shift
 export function example_float_shift() {
     {
         let mutable s = -5
@@ -34,6 +37,7 @@ export function example_float_shift() {
     }
 }
 
+//go:linkname example_float_cmp math/big.ExampleFloat_Cmp
 export function example_float_cmp() {
     let inf = math::inf(1)
     let zero = 0.0
@@ -50,6 +54,7 @@ export function example_float_cmp() {
     }
 }
 
+//go:linkname example_rounding_mode math/big.ExampleRoundingMode
 export function example_rounding_mode() {
     let operands = [2.6, 2.5, 2.1, -2.1, -2.5, -2.6]
     fmt::print("   x")
@@ -75,6 +80,7 @@ export function example_rounding_mode() {
     }
 }
 
+//go:linkname example_float_copy math/big.ExampleFloat_Copy
 export function example_float_copy() {
     let mutable x = big::FloatValue {}
     let mutable z = big::FloatValue {}

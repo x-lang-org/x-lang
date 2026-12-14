@@ -9,7 +9,7 @@ import cmd.compile.internal.base
 import cmd.compile.internal.ir
 import cmd.compile.internal.logopt
 import cmd.internal.src
-import fmt
+import fmt as fmt_pkg
 import math.bits
 import strings
 
@@ -81,12 +81,12 @@ function (mutable b: &Batch).walk_one(mutable root: &Location, walkgen: uint32, 
             if b.outlives(root, l) {
                 if not l.has_attr(ATTR_ESCAPES) and (logopt::enabled() or base::flag.lower_m >= 2) {
                     if base::flag.lower_m >= 2 {
-                        fmt::printf("%s: %v escapes to heap in %v:\n", base::fmt_pos(l.n.pos()), l.n, ir::func_name(l.curfn))
+                        fmt_pkg::printf("%s: %v escapes to heap in %v:\n", base::fmt_pos(l.n.pos()), l.n, ir::func_name(l.curfn))
                     }
                     let explanation = b.explain_path(root, l)
                     if logopt::enabled() {
                         let e_curfn: &ir::Func = nil
-                        logopt::log_opt(l.n.pos(), "escape", "escape", ir::func_name(e_curfn), fmt::sprintf("%v escapes to heap", l.n), explanation)
+                        logopt::log_opt(l.n.pos(), "escape", "escape", ir::func_name(e_curfn), fmt_pkg::sprintf("%v escapes to heap", l.n), explanation)
                     }
                 }
                 new_attrs |= ATTR_ESCAPES | ATTR_PERSISTS | ATTR_MUTATES | ATTR_CALLS
@@ -101,12 +101,12 @@ function (mutable b: &Batch).walk_one(mutable root: &Location, walkgen: uint32, 
             if b.outlives(root, l) {
                 if not l.has_attr(ATTR_ESCAPES) and (logopt::enabled() or base::flag.lower_m >= 2) {
                     if base::flag.lower_m >= 2 {
-                        fmt::printf("%s: parameter %v leaks to %s for %v with derefs=%d:\n", base::fmt_pos(l.n.pos()), l.n, b.explain_loc(root), ir::func_name(l.curfn), derefs)
+                        fmt_pkg::printf("%s: parameter %v leaks to %s for %v with derefs=%d:\n", base::fmt_pos(l.n.pos()), l.n, b.explain_loc(root), ir::func_name(l.curfn), derefs)
                     }
                     let explanation = b.explain_path(root, l)
                     if logopt::enabled() {
                         let e_curfn: &ir::Func = nil
-                        logopt::log_opt(l.n.pos(), "leak", "escape", ir::func_name(e_curfn), fmt::sprintf("parameter %v leaks to %s with derefs=%d", l.n, b.explain_loc(root), derefs), explanation)
+                        logopt::log_opt(l.n.pos(), "leak", "escape", ir::func_name(e_curfn), fmt_pkg::sprintf("parameter %v leaks to %s with derefs=%d", l.n, b.explain_loc(root), derefs), explanation)
                     }
                 }
                 l.leak_to(root, derefs)
@@ -152,7 +152,7 @@ function (mutable b: &Batch).explain_path(root: &Location, mutable src: &Locatio
     loop {
         if visited[src] {
             if base::flag.lower_m >= 2 {
-                fmt::printf("%s:   warning: truncated explanation due to assignment cycle; see golang.org/issue/35518\n", pos)
+                fmt_pkg::printf("%s:   warning: truncated explanation due to assignment cycle; see golang.org/issue/35518\n", pos)
             }
             break
         }
@@ -177,9 +177,9 @@ function (mutable b: &Batch).explain_flow(pos: string, dst: &Location, srcloc: &
         ops = strings::repeat("*", derefs)
     }
     let print = base::flag.lower_m >= 2
-    let flow = fmt::sprintf("   flow: %s ← %s%v:", b.explain_loc(dst), ops, b.explain_loc(srcloc))
+    let flow = fmt_pkg::sprintf("   flow: %s ← %s%v:", b.explain_loc(dst), ops, b.explain_loc(srcloc))
     if print {
-        fmt::printf("%s:%s\n", pos, flow)
+        fmt_pkg::printf("%s:%s\n", pos, flow)
     }
     if logopt::enabled() {
         let mutable epos = src::XPos {}
@@ -195,12 +195,12 @@ function (mutable b: &Batch).explain_flow(pos: string, dst: &Location, srcloc: &
         let mutable note = notes
         while note != nil {
             if print {
-                fmt::printf("%s:     from %v (%v) at %s\n", pos, note.where, note.why, base::fmt_pos(note.where.pos()))
+                fmt_pkg::printf("%s:     from %v (%v) at %s\n", pos, note.where, note.why, base::fmt_pos(note.where.pos()))
             }
             if logopt::enabled() {
                 let e_curfn: &ir::Func = nil
                 let note_pos = note.where.pos()
-                explanation = explanation.appending(logopt::new_logged_opt(note_pos, note_pos, "escflow", "escape", ir::func_name(e_curfn), fmt::sprintf("     from %v (%v)", note.where, note.why)))
+                explanation = explanation.appending(logopt::new_logged_opt(note_pos, note_pos, "escflow", "escape", ir::func_name(e_curfn), fmt_pkg::sprintf("     from %v (%v)", note.where, note.why)))
             }
             note = note.next
         }
@@ -216,9 +216,9 @@ function (mutable b: &Batch).explain_loc(l: &Location) -> string {
         return "{temp}"
     }
     if l.n.op() == ir::ONAME {
-        return fmt::sprintf("%v", l.n)
+        return fmt_pkg::sprintf("%v", l.n)
     }
-    return fmt::sprintf("{storage for %v}", l.n)
+    return fmt_pkg::sprintf("{storage for %v}", l.n)
 }
 
 // Batch.outlives reports whether values stored in l may survive beyond

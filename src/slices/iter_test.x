@@ -23,14 +23,14 @@ export function test_all(mutable t: &testing::T) {
             let mutable cnt = 0
             for (i, v) in all(s) {
                 if i != ei or v != ev {
-                    t.common.errorf("at iteration %d got %d, %d want %d, %d", cnt, i, v, ei, ev)
+                    t.errorf("at iteration %d got %d, %d want %d, %d", cnt, i, v, ei, ev)
                 }
                 ei += 1
                 ev += 1
                 cnt += 1
             }
             if cnt != size {
-                t.common.errorf("read %d values expected %d", cnt, size)
+                t.errorf("read %d values expected %d", cnt, size)
             }
             size += 1
         }
@@ -50,14 +50,14 @@ export function test_backward(mutable t: &testing::T) {
             let mutable cnt = 0
             for (i, v) in backward(s) {
                 if i != ei or v != ev {
-                    t.common.errorf("at iteration %d got %d, %d want %d, %d", cnt, i, v, ei, ev)
+                    t.errorf("at iteration %d got %d, %d want %d, %d", cnt, i, v, ei, ev)
                 }
                 ei -= 1
                 ev -= 1
                 cnt += 1
             }
             if cnt != size {
-                t.common.errorf("read %d values expected %d", cnt, size)
+                t.errorf("read %d values expected %d", cnt, size)
             }
             size += 1
         }
@@ -76,13 +76,13 @@ export function test_values(mutable t: &testing::T) {
             let mutable cnt = 0
             for v in values(s) {
                 if v != ev {
-                    t.common.errorf("at iteration %d got %d want %d", cnt, v, ev)
+                    t.errorf("at iteration %d got %d want %d", cnt, v, ev)
                 }
                 ev += 1
                 cnt += 1
             }
             if cnt != size {
-                t.common.errorf("read %d values expected %d", cnt, size)
+                t.errorf("read %d values expected %d", cnt, size)
             }
             size += 1
         }
@@ -107,7 +107,7 @@ export function test_append_seq(mutable t: &testing::T) {
     let s = append_seq([1, 2], test_seq)
     let want = [1, 2].extend(test_seq_result)
     if not equal(s, want) {
-        t.common.errorf("got %v, want %v", s, want)
+        t.errorf("got %v, want %v", s, want)
     }
 }
 
@@ -115,7 +115,7 @@ export function test_collect(mutable t: &testing::T) {
     let s = collect(test_seq)
     let want = test_seq_result
     if not equal(s, want) {
-        t.common.errorf("got %v, want %v", s, want)
+        t.errorf("got %v, want %v", s, want)
     }
 }
 
@@ -127,7 +127,7 @@ export function test_values_append_seq(mutable t: &testing::T) {
             let got = append_seq(prefix, values(s))
             let want = prefix.extend(s)
             if not equal(got, want) {
-                t.common.errorf("AppendSeq(%v, Values(%v)) == %v, want %v", prefix, s, got, want)
+                t.errorf("AppendSeq(%v, Values(%v)) == %v, want %v", prefix, s, got, want)
             }
         }
     }
@@ -137,7 +137,7 @@ export function test_values_collect(mutable t: &testing::T) {
     for s in iter_tests {
         let got = collect(values(s))
         if not equal(got, s) {
-            t.common.errorf("Collect(Values(%v)) == %v, want %v", s, got, s)
+            t.errorf("Collect(Values(%v)) == %v, want %v", s, got, s)
         }
     }
 }
@@ -145,8 +145,8 @@ export function test_values_collect(mutable t: &testing::T) {
 export function test_sorted(mutable t: &testing::T) {
     let s = sorted(values(ints[..]))
     if not is_sorted(s) {
-        t.common.errorf("sorted %v", ints)
-        t.common.errorf("   got %v", s)
+        t.errorf("sorted %v", ints)
+        t.errorf("   got %v", s)
     }
 }
 
@@ -155,8 +155,8 @@ export function test_sorted_func(mutable t: &testing::T) {
         return a - b
     })
     if not is_sorted(s) {
-        t.common.errorf("sorted %v", ints)
-        t.common.errorf("   got %v", s)
+        t.errorf("sorted %v", ints)
+        t.errorf("   got %v", s)
     }
 }
 
@@ -170,10 +170,10 @@ export function test_sorted_stable_func(mutable t: &testing::T) {
     data.init_b()
     let mutable s = sorted_stable_func(values(data), int_pair_cmp) as IntPairs
     if not is_sorted_func(s, int_pair_cmp) {
-        t.common.errorf("SortedStableFunc didn't sort %d ints", n)
+        t.errorf("SortedStableFunc didn't sort %d ints", n)
     }
     if not s.in_order(false) {
-        t.common.errorf("SortedStableFunc wasn't stable on %d ints", n)
+        t.errorf("SortedStableFunc wasn't stable on %d ints", n)
     }
     let iter_val = function(seq: iter::Seq2<integer, IntPair>) -> iter::Seq<IntPair> {
         return function(yield: (IntPair) -> boolean) {
@@ -186,10 +186,10 @@ export function test_sorted_stable_func(mutable t: &testing::T) {
     }
     s = sorted_stable_func(iter_val(backward(data)), int_pair_cmp) as IntPairs
     if not is_sorted_func(s, int_pair_cmp) {
-        t.common.errorf("SortedStableFunc didn't sort %d reverse ints", n)
+        t.errorf("SortedStableFunc didn't sort %d reverse ints", n)
     }
     if not s.in_order(true) {
-        t.common.errorf("SortedStableFunc wasn't stable on %d reverse ints", n)
+        t.errorf("SortedStableFunc wasn't stable on %d reverse ints", n)
     }
 }
 
@@ -222,7 +222,7 @@ export function test_chunk(mutable t: &testing::T) {
                 chunks = chunks.appending(c)
             }
             if not chunk_equal(chunks, tc.chunks) {
-                t.common.errorf("Chunk(%v, %d) = %v, want %v", tc.s, tc.n, chunks, tc.chunks)
+                t.errorf("Chunk(%v, %d) = %v, want %v", tc.s, tc.n, chunks, tc.chunks)
             }
             if chunks.length() == 0 {
                 return
@@ -230,7 +230,7 @@ export function test_chunk(mutable t: &testing::T) {
             let s = clone(tc.s)
             chunks[0] = chunks[0].appending(-1)
             if not equal(s, tc.s) {
-                t.common.errorf("slice was clobbered: %v, want %v", s, tc.s)
+                t.errorf("slice was clobbered: %v, want %v", s, tc.s)
             }
         })
     }
@@ -241,7 +241,7 @@ export function test_chunk_panics(mutable t: &testing::T) {
         if not panics(function() {
             _ = chunk(test.x, test.n)
         }) {
-            t.common.errorf("Chunk %s: got no panic, want panic", test.name)
+            t.errorf("Chunk %s: got no panic, want panic", test.name)
         }
     }
 }
@@ -257,7 +257,7 @@ export function test_chunk_range(mutable t: &testing::T) {
     {
         let want: [[integer]] = [[1, 2], [3, 4]]
         if not chunk_equal(got, want) {
-            t.common.errorf("Chunk iteration did not stop, got %v, want %v", got, want)
+            t.errorf("Chunk iteration did not stop, got %v, want %v", got, want)
         }
     }
 }

@@ -16,17 +16,17 @@ import time
 export function test_tcp_listener_specific_methods(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let (la, mutable err) = resolve_tcp_addr("tcp4", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ln: &TCPListener = nil
     (ln, err) = listen_tcp("tcp4", la)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     ln.addr()
@@ -35,7 +35,7 @@ export function test_tcp_listener_specific_methods(mutable t: &testing::T) {
         let (c, err) = ln.accept()
         if err != nil {
             if not (assert_as<ErrorValue>(err)).timeout() {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         } else {
             c.close()
@@ -45,7 +45,7 @@ export function test_tcp_listener_specific_methods(mutable t: &testing::T) {
         let (mutable c, err) = ln.accept_tcp()
         if err != nil {
             if not (assert_as<ErrorValue>(err)).timeout() {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         } else {
             c.conn.close()
@@ -64,12 +64,12 @@ export function test_tcp_listener_specific_methods(mutable t: &testing::T) {
 export function test_tcp_conn_specific_methods(mutable t: &testing::T) {
     let (la, mutable err) = resolve_tcp_addr("tcp4", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ln: &TCPListener = nil
     (ln, err) = listen_tcp("tcp4", la)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ch = Channel<Error>::new(1)
     let handler = function(mutable ls: &LocalServer, ln: Listener) {
@@ -80,18 +80,18 @@ export function test_tcp_conn_specific_methods(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable ra: &TCPAddr = nil
     (ra, err) = resolve_tcp_addr("tcp4", ls.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c: &TCPConn = nil
     (c, err) = dial_tcp("tcp4", nil, ra)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.conn.close()
     c.set_keep_alive(false)
@@ -106,30 +106,30 @@ export function test_tcp_conn_specific_methods(mutable t: &testing::T) {
     {
         let (_, err) = c.conn.write("TCPCONN TEST" as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let rb = ([byte])::with_length(128)
     {
         let (_, err) = c.conn.read(rb)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for err in ch {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
 export function test_udp_conn_specific_methods(mutable t: &testing::T) {
     let (la, mutable err) = resolve_udp_addr("udp4", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c: &UDPConn = nil
     (c, err) = listen_udp("udp4", la)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.conn.close()
     c.conn.local_addr()
@@ -144,13 +144,13 @@ export function test_udp_conn_specific_methods(mutable t: &testing::T) {
     {
         let (_, err) = c.write_to_udp(wb, assert_as<&UDPAddr>(c.conn.local_addr()))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, _, err) = c.read_from_udp(rb)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
@@ -177,7 +177,7 @@ export function test_udp_conn_specific_methods(mutable t: &testing::T) {
         {
             let p = recover()
             if p != nil {
-                t.common.fatalf("panicked: %v", p)
+                t.fatalf("panicked: %v", p)
             }
         }
     }()
@@ -187,18 +187,18 @@ export function test_udp_conn_specific_methods(mutable t: &testing::T) {
 
 export function test_ip_conn_specific_methods(mutable t: &testing::T) {
     if not testable_network("ip4") {
-        t.common.skip("skipping: ip4 not supported")
+        t.skip("skipping: ip4 not supported")
     }
     let (la, mutable err) = resolve_ip_addr("ip4", "127.0.0.1")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c: &IPConn = nil
     (c, err) = listen_ip("ip4:icmp", la)
     if testenv::syscall_is_not_supported(err) {
-        t.common.skipf("skipping: %v", err)
+        t.skipf("skipping: %v", err)
     } else if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.conn.close()
     c.conn.local_addr()
@@ -220,7 +220,7 @@ export function test_ip_conn_specific_methods(mutable t: &testing::T) {
         {
             let p = recover()
             if p != nil {
-                t.common.fatalf("panicked: %v", p)
+                t.fatalf("panicked: %v", p)
             }
         }
     }()
@@ -231,17 +231,17 @@ export function test_ip_conn_specific_methods(mutable t: &testing::T) {
 
 export function test_unix_listener_specific_methods(mutable t: &testing::T) {
     if not testable_network("unix") {
-        t.common.skip("unix test")
+        t.skip("unix test")
     }
     let addr = test_unix_addr(t)
     let (la, mutable err) = resolve_unix_addr("unix", addr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ln: &UnixListener = nil
     (ln, err) = listen_unix("unix", la)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     defer os::remove(addr)
@@ -251,7 +251,7 @@ export function test_unix_listener_specific_methods(mutable t: &testing::T) {
         let (c, err) = ln.accept()
         if err != nil {
             if not (assert_as<ErrorValue>(err)).timeout() {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         } else {
             c.close()
@@ -261,7 +261,7 @@ export function test_unix_listener_specific_methods(mutable t: &testing::T) {
         let (mutable c, err) = ln.accept_unix()
         if err != nil {
             if not (assert_as<ErrorValue>(err)).timeout() {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         } else {
             c.conn.close()
@@ -279,19 +279,19 @@ export function test_unix_listener_specific_methods(mutable t: &testing::T) {
 
 export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     if not testable_network("unixgram") {
-        t.common.skip("unixgram test")
+        t.skip("unixgram test")
     }
     let addr1 = test_unix_addr(t)
     let addr2 = test_unix_addr(t)
     let addr3 = test_unix_addr(t)
     let (a1, mutable err) = resolve_unix_addr("unixgram", addr1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c1: &UnixConn = nil
     (c1, err) = dial_unix("unixgram", a1, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c1.conn.close()
     defer os::remove(addr1)
@@ -305,12 +305,12 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     let mutable a2: &UnixAddr = nil
     (a2, err) = resolve_unix_addr("unixgram", addr2)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c2: &UnixConn = nil
     (c2, err) = dial_unix("unixgram", a2, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c2.conn.close()
     defer os::remove(addr2)
@@ -324,12 +324,12 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     let mutable a3: &UnixAddr = nil
     (a3, err) = resolve_unix_addr("unixgram", addr3)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c3: &UnixConn = nil
     (c3, err) = listen_unixgram("unixgram", a3)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c3.conn.close()
     defer os::remove(addr3)
@@ -347,49 +347,49 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     {
         let (_, _, err) = c1.write_msg_unix(wb, nil, a2)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, _, _, _, err) = c2.read_msg_unix(rb2, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = c2.write_to_unix(wb, a1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, _, err) = c1.read_from_unix(rb1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = c3.write_to_unix(wb, a1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, _, err) = c1.read_from_unix(rb1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = c2.write_to_unix(wb, a3)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, _, err) = c3.read_from_unix(rb3)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
@@ -404,7 +404,7 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
         {
             let p = recover()
             if p != nil {
-                t.common.fatalf("panicked: %v", p)
+                t.fatalf("panicked: %v", p)
             }
         }
     }()

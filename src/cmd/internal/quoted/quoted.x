@@ -6,7 +6,6 @@
 // Translated from go1.27.5 src/cmd/internal/quoted/quoted.go
 module quoted
 
-import flag
 import fmt
 import strings
 import unicode

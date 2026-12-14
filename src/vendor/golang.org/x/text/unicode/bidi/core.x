@@ -201,9 +201,9 @@ const MAX_DEPTH = 125
 // statuses
 struct DirectionalStatusStack {
     stack_counter: integer,
-    embedding_level_stack: [Level; 126],
-    override_status_stack: [Class; 126],
-    isolate_status_stack: [boolean; 126],
+    embedding_level_stack: [Level; MAX_DEPTH + 1],
+    override_status_stack: [Class; MAX_DEPTH + 1],
+    isolate_status_stack: [boolean; MAX_DEPTH + 1],
 }
 
 function (mutable s: &DirectionalStatusStack).empty() {
@@ -579,6 +579,7 @@ function (s: &IsolatingRunSequence).find_run_limit(mutable index: integer, valid
         let t = s.types[index]
         for valid in valid_set {
             if t == valid {
+                index += 1
                 continue 'loop
             }
         }
@@ -608,8 +609,8 @@ function (s: &IsolatingRunSequence).assert_only(codes: [Class]...) {
 // runs, in the way that makes sure the characters that are supposed to be
 // removed are not included in the runs.
 function (p: &Paragraph_inner).determine_level_runs() -> [[integer]] {
-    let mutable run = []
-    let mutable all_runs = []
+    let mutable run: [integer] = []
+    let mutable all_runs: [[integer]] = []
     let mutable current_level = IMPLICIT_LEVEL
     for i in 0..<p.initial_types.length() {
         if not is_removed_by_x9(p.initial_types[i]) {
@@ -638,7 +639,7 @@ function (mutable p: &Paragraph_inner).determine_isolating_run_sequences() -> [&
             run_for_character[index] = i
         }
     }
-    let mutable sequences = []
+    let mutable sequences: [&IsolatingRunSequence] = []
     let mutable current_run_sequence: [integer] = nil
     for run in level_runs {
         let first = run[0]

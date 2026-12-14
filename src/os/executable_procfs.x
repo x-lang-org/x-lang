@@ -9,7 +9,9 @@ module os
 import errors
 import internal.stringslite
 import runtime
+import unsafe as _
 
+//go:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let mutable procfn: string = ""
     when runtime::GOOS is {

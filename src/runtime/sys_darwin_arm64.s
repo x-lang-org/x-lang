@@ -7,6 +7,7 @@
 // trampolines that convert from Go to C calling convention.
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 #include "cgo/abi_arm64.h"

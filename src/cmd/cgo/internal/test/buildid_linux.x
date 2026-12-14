@@ -14,9 +14,9 @@ function test_build_id(mutable t: &testing::T) {
     let (mutable f, err) = elf::open("/proc/self/exe")
     if err != nil {
         if os::is_not_exist(err) {
-            t.common.skip("no /proc/self/exe")
+            t.skip("no /proc/self/exe")
         }
-        t.common.fatal("opening /proc/self/exe: ", err)
+        t.fatal("opening /proc/self/exe: ", err)
     }
     defer f.close()
     let mutable c = 0
@@ -27,12 +27,12 @@ function test_build_id(mutable t: &testing::T) {
         }
         let (mutable d, err) = s.data()
         if err != nil {
-            t.common.logf("reading data of note section %d: %v", i, err)
+            t.logf("reading data of note section %d: %v", i, err)
             continue
         }
         while d.length() > 0 {
             if d.length() < 12 {
-                t.common.logf("note section %d too short (%d < 12)", i, d.length())
+                t.logf("note section %d too short (%d < 12)", i, d.length())
                 continue 'sections
             }
             let namesz = f.file_header.byte_order.uint32(d)
@@ -41,7 +41,7 @@ function test_build_id(mutable t: &testing::T) {
             let an = (namesz + 3) & ~(3 as uint32)
             let ad = (descsz + 3) & ~(3 as uint32)
             if (12 + an + ad) as integer > d.length() {
-                t.common.logf("note section %d too short for header (%d < 12 + align(%d,4) + align(%d,4))", i, d.length(), namesz, descsz)
+                t.logf("note section %d too short for header (%d < 12 + align(%d,4) + align(%d,4))", i, d.length(), namesz, descsz)
                 continue 'sections
             }
             if typ == 3 and namesz == 4 and bytes::equal(d[12..<16], "GNU\000" as [byte]) {
@@ -51,6 +51,6 @@ function test_build_id(mutable t: &testing::T) {
         }
     }
     if c > 1 {
-        t.common.errorf("found %d build ID notes", c)
+        t.errorf("found %d build ID notes", c)
     }
 }

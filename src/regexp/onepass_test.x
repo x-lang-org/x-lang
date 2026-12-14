@@ -107,10 +107,10 @@ export function test_merge_rune_set(mutable t: &testing::T) {
     for (ix, test) in rune_merge_tests {
         let (merged, next) = merge_rune_sets(&test.left, &test.right, test.left_pc, test.right_pc)
         if not slices::equal(merged, test.merged) {
-            t.common.errorf("mergeRuneSet :%d (%v, %v) merged\n have\n%v\nwant\n%v", ix, test.left, test.right, merged, test.merged)
+            t.errorf("mergeRuneSet :%d (%v, %v) merged\n have\n%v\nwant\n%v", ix, test.left, test.right, merged, test.merged)
         }
         if not slices::equal(next, test.next) {
-            t.common.errorf("mergeRuneSet :%d(%v, %v) next\n have\n%v\nwant\n%v", ix, test.left, test.right, next, test.next)
+            t.errorf("mergeRuneSet :%d(%v, %v) next\n have\n%v\nwant\n%v", ix, test.left, test.right, next, test.next)
         }
     }
 }
@@ -163,7 +163,7 @@ export function test_compile_one_pass(mutable t: &testing::T) {
         {
             (re, err) = syntax::parse(test.re, syntax::PERL)
             if err != nil {
-                t.common.errorf("Parse(%q) got err:%s, want success", test.re, err)
+                t.errorf("Parse(%q) got err:%s, want success", test.re, err)
                 continue
             }
         }
@@ -171,13 +171,13 @@ export function test_compile_one_pass(mutable t: &testing::T) {
         {
             (p, err) = syntax::compile(re)
             if err != nil {
-                t.common.errorf("Compile(%q) got err:%s, want success", test.re, err)
+                t.errorf("Compile(%q) got err:%s, want success", test.re, err)
                 continue
             }
         }
         let is_one_pass = compile_one_pass(p) != nil
         if is_one_pass != test.is_one_pass {
-            t.common.errorf("CompileOnePass(%q) got isOnePass=%v, expected %v", test.re, is_one_pass, test.is_one_pass)
+            t.errorf("CompileOnePass(%q) got isOnePass=%v, expected %v", test.re, is_one_pass, test.is_one_pass)
         }
     }
 }
@@ -189,15 +189,15 @@ export function test_run_one_pass(mutable t: &testing::T) {
     for test in one_pass_tests1 {
         let (mutable re, err) = compile(test.re)
         if err != nil {
-            t.common.errorf("Compile(%q): got err: %s", test.re, err)
+            t.errorf("Compile(%q): got err: %s", test.re, err)
             continue
         }
         if re.onepass == nil {
-            t.common.errorf("Compile(%q): got nil, want one-pass", test.re)
+            t.errorf("Compile(%q): got nil, want one-pass", test.re)
             continue
         }
         if not re.match_string(test.match) {
-            t.common.errorf("onepass %q did not match %q", test.re, test.match)
+            t.errorf("onepass %q did not match %q", test.re, test.match)
         }
     }
 }

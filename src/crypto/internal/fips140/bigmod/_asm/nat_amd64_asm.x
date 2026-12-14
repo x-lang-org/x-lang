@@ -24,10 +24,10 @@ function add_mul_vvw(bits: integer) {
         panic("bit size unsupported")
     }
     implement("addMulVVW" + strconv::itoa(bits))
-    cmpb(Mem { Symbol { "·supportADX" }, static_base }, imm(1))
+    cmpb(Mem { symbol: Symbol { name: "·supportADX" }, base: static_base }, imm(1))
     jeq(label_ref("adx"))
-    let mutable z = Mem { load(param("z"), gp64()) }
-    let mutable x = Mem { load(param("x"), gp64()) }
+    let mutable z = Mem { base: load(param("z"), gp64()) }
+    let mutable x = Mem { base: load(param("x"), gp64()) }
     let y = load(param("y"), gp64())
     let mutable carry = gp64()
     xorq(carry, carry)
@@ -51,8 +51,8 @@ function add_mul_vvw(bits: integer) {
     store(carry, return_index(0))
     ret()
     label("adx")
-    z = Mem { load(param("z"), gp64()) }
-    x = Mem { load(param("x"), gp64()) }
+    z = Mem { base: load(param("z"), gp64()) }
+    x = Mem { base: load(param("x"), gp64()) }
     load(param("y"), rdx)
     carry = gp64()
     xorq(carry, carry)

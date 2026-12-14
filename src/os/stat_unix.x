@@ -7,6 +7,7 @@
 module os
 
 import syscall
+import unsafe as _
 
 // File.stat returns the `FileInfo` structure describing file.
 // If there is an error, it will be of type `&PathError`.
@@ -23,6 +24,7 @@ export function (mutable f: &File).stat() -> (FileInfo, Error) {
     return (&fs, nil)
 }
 
+//go:linkname stat_nolog os.statNolog
 // stat_nolog stats a file with no test logging.
 function stat_nolog(name: string) -> (FileInfo, Error) {
     let mutable fs = FileStat {}
@@ -36,6 +38,7 @@ function stat_nolog(name: string) -> (FileInfo, Error) {
     return (&fs, nil)
 }
 
+//go:linkname lstat_nolog os.lstatNolog
 // lstat_nolog lstats a file with no test logging.
 function lstat_nolog(name: string) -> (FileInfo, Error) {
     let mutable fs = FileStat {}

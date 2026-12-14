@@ -35,14 +35,14 @@ function test_cipher_encrypt_inner(mutable t: &testing::T) {
     for (i, tt) in encrypt_tests {
         let (c, err) = new_cipher(tt.key)
         if err != nil {
-            t.common.errorf("NewCipher(%d bytes) = %s", tt.key.length(), err)
+            t.errorf("NewCipher(%d bytes) = %s", tt.key.length(), err)
             continue
         }
         let out = ([byte])::with_length(tt.in.length())
         c.encrypt(out, tt.in)
         for (j, v) in out {
             if v != tt.out[j] {
-                t.common.errorf("Cipher.Encrypt %d: out[%d] = %#x, want %#x", i, j, v, tt.out[j])
+                t.errorf("Cipher.Encrypt %d: out[%d] = %#x, want %#x", i, j, v, tt.out[j])
                 break
             }
         }
@@ -58,14 +58,14 @@ function test_cipher_decrypt_inner(mutable t: &testing::T) {
     for (i, tt) in encrypt_tests {
         let (c, err) = new_cipher(tt.key)
         if err != nil {
-            t.common.errorf("NewCipher(%d bytes) = %s", tt.key.length(), err)
+            t.errorf("NewCipher(%d bytes) = %s", tt.key.length(), err)
             continue
         }
         let plain = ([byte])::with_length(tt.in.length())
         c.decrypt(plain, tt.out)
         for (j, v) in plain {
             if v != tt.in[j] {
-                t.common.errorf("decryptBlock %d: plain[%d] = %#x, want %#x", i, j, v, tt.in[j])
+                t.errorf("decryptBlock %d: plain[%d] = %#x, want %#x", i, j, v, tt.in[j])
                 break
             }
         }
@@ -87,7 +87,7 @@ function test_aes_block_inner(mutable t: &testing::T) {
 
 export function test_extra_methods(mutable t: &testing::T) {
     if boring::ENABLED {
-        t.common.skip("Go+BoringCrypto still uses the interface upgrades in crypto/cipher")
+        t.skip("Go+BoringCrypto still uses the interface upgrades in crypto/cipher")
     }
     cryptotest::test_all_implementations(t, "aes", function(t: &testing::T) {
         let (mutable b, _) = new_cipher(([byte])::with_length(16))
@@ -110,7 +110,7 @@ export function benchmark_encrypt(mutable b: &testing::B) {
 function benchmark_encrypt_inner(mutable b: &testing::B, tt: CryptTest) {
     let (c, err) = new_cipher(tt.key)
     if err != nil {
-        b.common.fatal("NewCipher:", err)
+        b.fatal("NewCipher:", err)
     }
     let out = ([byte])::with_length(tt.in.length())
     b.set_bytes(out.length() as int64)
@@ -139,7 +139,7 @@ export function benchmark_decrypt(mutable b: &testing::B) {
 function benchmark_decrypt_inner(mutable b: &testing::B, tt: CryptTest) {
     let (c, err) = new_cipher(tt.key)
     if err != nil {
-        b.common.fatal("NewCipher:", err)
+        b.fatal("NewCipher:", err)
     }
     let out = ([byte])::with_length(tt.out.length())
     b.set_bytes(out.length() as int64)
@@ -173,7 +173,7 @@ function benchmark_create_cipher_inner(mutable b: &testing::B, tt: CryptTest) {
             {
                 let (_, err) = new_cipher(tt.key)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1

@@ -38,7 +38,7 @@ import internal.abi
 import internal.buildcfg
 import log
 
-let mutable progedit_tlsfallback: &obj::LSym = nil
+let mutable progedit_tlsfallback: &obj::LSym
 
 function progedit(mutable ctxt: &obj::Link, mutable p: &obj::Prog, newprog: obj::ProgAlloc) {
     p.from.class = 0

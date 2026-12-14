@@ -164,6 +164,7 @@ struct Eface {
     data: unsafe::Pointer,
 }
 
+//go:linkname eface_of runtime.efaceOf
 function eface_of(ep: &any) -> &Eface {
     return ep as unsafe::Pointer as &Eface
 }
@@ -209,6 +210,7 @@ function (gp: &G).guintptr() -> Guintptr {
     return gp as unsafe::Pointer as Guintptr
 }
 
+//go:linkname set_g_no_wb runtime.setGNoWB
 // set_g_no_wb performs *gp = new without a write barrier.
 // For times when it's impractical to use a guintptr.
 //go:nosplit
@@ -247,6 +249,7 @@ function (mutable mp: &Muintptr).set(m: &M) {
     *mp = m as unsafe::Pointer as Muintptr
 }
 
+//go:linkname set_m_no_wb runtime.setMNoWB
 // set_m_no_wb performs *mp = new without a write barrier.
 // For times when it's impractical to use an muintptr.
 //go:nosplit
@@ -480,7 +483,7 @@ struct M {
     gsignal: &G,
     go_sig_stack: GsignalStack,
     sigmask: Sigset,
-    tls: [uintptr; 6],
+    tls: [uintptr; TLS_SLOTS],
     mstartfn: () -> unit,
     curg: &G,
     caughtsig: Guintptr,
@@ -554,7 +557,7 @@ const M_RED_ZONE_SIZE = (16 << 3) * ASANENABLED_BIT
 
 struct MPadded {
     m: M,
-    _pad0: [byte; 208],
+    _pad0: [byte; (1 - goarch::IS_WASM) * (2048 - MALLOC_HEADER_SIZE - M_RED_ZONE_SIZE - unsafe::sizeof(M {}))],
 }
 
 function (self_recv: &MPadded).become_spinning() {
@@ -583,6 +586,7 @@ struct MWeakPointer {
     m: &atomic::Pointer<M>,
 }
 
+//go:linkname new_m_weak_pointer runtime.newMWeakPointer
 function new_m_weak_pointer(mp: &M) -> MWeakPointer {
     let mutable w = MWeakPointer { m: &atomic::Pointer<M> {} }
     w.m.store(mp)
@@ -925,20 +929,8 @@ const WAIT_REASON_SYNCTEST_WAIT_GROUP_WAIT: WaitReason = 45
 
 const WAIT_REASON_CLEANUP_WAIT: WaitReason = 46
 
-let wait_reason_strings: [string; 47] = [
-    "", "GC assist marking", "IO wait", "dumping heap", "garbage collection",
-    "garbage collection scan", "panicwait", "GC assist wait", "GC sweep wait",
-    "GC scavenge wait", "finalizer wait", "force gc (idle)", "GOMAXPROCS updater (idle)",
-    "semacquire", "sleep", "chan receive (nil chan)", "chan send (nil chan)",
-    "select (no cases)", "select", "chan receive", "chan send", "sync.Cond.Wait",
-    "sync.Mutex.Lock", "sync.RWMutex.RLock", "sync.RWMutex.Lock", "sync.WaitGroup.Wait",
-    "trace reader (blocked)", "wait for GC cycle", "GC worker (idle)", "GC worker (active)",
-    "preempted", "debug call", "GC mark termination", "stopping the world",
-    "flushing proc caches", "trace goroutine status", "trace proc status", "page trace flush",
-    "coroutine", "GC weak to strong wait", "synctest.Run", "synctest.Wait",
-    "chan receive (durable)", "chan send (durable)", "select (durable)",
-    "sync.WaitGroup.Wait (durable)", "cleanup wait"
-]
+//go:linkname wait_reason_strings runtime.waitReasonStrings
+let wait_reason_strings = ([string; 47]) { "", "GC assist marking", "IO wait", "dumping heap", "garbage collection", "garbage collection scan", "panicwait", "GC assist wait", "GC sweep wait", "GC scavenge wait", "finalizer wait", "force gc (idle)", "GOMAXPROCS updater (idle)", "semacquire", "sleep", "chan receive (nil chan)", "chan send (nil chan)", "select (no cases)", "select", "chan receive", "chan send", "sync.Cond.Wait", "sync.Mutex.Lock", "sync.RWMutex.RLock", "sync.RWMutex.Lock", "sync.WaitGroup.Wait", "trace reader (blocked)", "wait for GC cycle", "GC worker (idle)", "GC worker (active)", "preempted", "debug call", "GC mark termination", "stopping the world", "flushing proc caches", "trace goroutine status", "trace proc status", "page trace flush", "coroutine", "GC weak to strong wait", "synctest.Run", "synctest.Wait", "chan receive (durable)", "chan send (durable)", "select (durable)", "sync.WaitGroup.Wait (durable)", "cleanup wait" }
 
 export function (w: WaitReason).string() -> string {
     if w < 0 or w >= wait_reason_strings.length() as WaitReason {
@@ -972,51 +964,47 @@ function (w: WaitReason).is_waiting_for_suspend_g() -> boolean {
     return is_waiting_for_suspend_g[w]
 }
 
+//go:linkname is_waiting_for_suspend_g runtime.isWaitingForSuspendG
 // is_waiting_for_suspend_g indicates that a task is only entering _Gwaiting and
 // setting a waitReason because it needs to be able to let the suspendG
 // (used by the GC and the execution tracer) take ownership of its stack.
 // The G is always actually executing on the system stack in these cases.
 // TODO(mknyszek): Consider replacing this with a new dedicated G status.
-let is_waiting_for_suspend_g: [boolean; 47] = [
-    false, true, false, false, true, true, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false, false, false, false, false, false,
-    false, false, false, true, false, false, true, true, true, true, true, true, false, false,
-    false, false, false, false, false, false, false
-]
+let is_waiting_for_suspend_g = ([boolean; wait_reason_strings.length()]) { false, true, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false }
 
 function (w: WaitReason).is_idle_in_synctest() -> boolean {
     return is_idle_in_synctest[w]
 }
 
+//go:linkname is_idle_in_synctest runtime.isIdleInSynctest
 // is_idle_in_synctest indicates that a task is considered idle by synctest.Wait.
-let is_idle_in_synctest: [boolean; 47] = [
-    false, false, false, false, false, false, false, false, false, false, false, false, false,
-    false, true, true, true, true, false, false, false, true, false, false, false, false,
-    false, false, false, false, false, false, false, false, false, false, false, false, true,
-    false, true, true, true, true, true, true, false
-]
+let is_idle_in_synctest = ([boolean; wait_reason_strings.length()]) { false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, true, true, true, true, true, false }
 
 // Linked-list of all Ms. Written under sched.lock, read atomically.
-let mutable allm: &M = nil
+let mutable allm: &M
 
-let mutable gomaxprocs_inner: int32 = 0
+//go:linkname gomaxprocs_inner runtime.gomaxprocs
+let mutable gomaxprocs_inner: int32
 
-let mutable num_cpu_startup: int32 = 0
+//go:linkname num_cpu_startup runtime.numCPUStartup
+let mutable num_cpu_startup: int32
 
-let mutable forcegc = Forcegcstate {}
+let mutable forcegc: Forcegcstate
 
-let mutable sched = Schedt {}
+let mutable sched: Schedt
 
-let mutable newprocs: int32 = 0
+let mutable newprocs: int32
 
+//go:linkname allp_lock runtime.allpLock
 // allp_lock protects P-less reads and size changes of allp, idlepMask,
 // and timerpMask, and all writes to allp.
-let mutable allp_lock = Mutex {}
+let mutable allp_lock: Mutex
 
 // allp.length() == gomaxprocs; may change at safe points, otherwise
 // immutable.
-let mutable allp: [&P] = nil
+let mutable allp: [&P]
 
+//go:linkname idlep_mask runtime.idlepMask
 // Bitmask of Ps in _Pidle list, one bit per P. Reads and writes must
 // be atomic. Length may change at safe points.
 // Each P must update only its own bit. In order to maintain
@@ -1025,8 +1013,9 @@ let mutable allp: [&P] = nil
 // pidleget may clear the mask before pidleput sets the mask,
 // corrupting the bitmap.
 // N.B., procresize takes ownership of all Ps in stopTheWorldWithSema.
-let mutable idlep_mask: PMask = nil
+let mutable idlep_mask: PMask
 
+//go:linkname timerp_mask runtime.timerpMask
 // Bitmask of Ps that may have a timer, one bit per P. Reads and writes
 // must be atomic. Length may change at safe points.
 // Ideally, the timer mask would be kept immediately consistent on any timer
@@ -1047,30 +1036,34 @@ let mutable idlep_mask: PMask = nil
 // added at any time.
 // TODO(prattmic): Additional targeted updates may improve the above cases.
 // e.g., updating the mask when stealing a timer.
-let mutable timerp_mask: PMask = nil
+let mutable timerp_mask: PMask
 
+//go:linkname gc_bg_mark_worker_pool runtime.gcBgMarkWorkerPool
 // Pool of GC parked background workers. Entries are type
 // *gcBgMarkWorkerNode.
-let mutable gc_bg_mark_worker_pool: Lfstack = 0
+let mutable gc_bg_mark_worker_pool: Lfstack
 
+//go:linkname gc_bg_mark_worker_count runtime.gcBgMarkWorkerCount
 // Total number of gcBgMarkWorker tasks. Protected by worldsema.
-let mutable gc_bg_mark_worker_count: int32 = 0
+let mutable gc_bg_mark_worker_count: int32
 
+//go:linkname processor_version_info runtime.processorVersionInfo
 // Information about what cpu features are available.
 // Packages outside the runtime should not use these
 // as they are not an external api.
 // Set on startup in asm_{386,amd64}.s
-let mutable processor_version_info: uint32 = 0
+let mutable processor_version_info: uint32
 
-let mutable is_intel: boolean = false
+//go:linkname is_intel runtime.isIntel
+let mutable is_intel: boolean
 
-let mutable goarm: uint8 = 0
+let mutable goarm: uint8
 
-let mutable goarmsoftfp: uint8 = 0
+let mutable goarmsoftfp: uint8
 
-let mutable islibrary: boolean = false
+let mutable islibrary: boolean
 
-let mutable isarchive: boolean = false
+let mutable isarchive: boolean
 
 // Must agree with internal/buildcfg.FramePointerEnabled.
 const FRAMEPOINTER_ENABLED = GOARCH == "amd64" or GOARCH == "arm64"
@@ -1087,3 +1080,5 @@ function getcallerfp() -> uintptr {
     }
     return fp
 }
+
+//go:linkname goarmsoftfp runtime.goarmsoftfp

@@ -6,12 +6,14 @@
 module cpu
 
 import runtime
+import unsafe as _
 
 // CACHE_LINE_SIZE is used to prevent false sharing of cache lines.
 // We choose 128 because Apple Silicon, a.k.a. M1, has 128-byte cache line size.
 // It doesn't cost much and is much more future-proof.
 const CACHE_LINE_SIZE = 128
 
+//go:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "fp", feature: &arm64.has_fp },
@@ -44,6 +46,7 @@ function init_options() {
     ]
 }
 
+//go:linkname arch_init golang.org/x/sys/cpu.archInit
 function arch_init() {
     if runtime::GOOS == "freebsd" {
         read_arm64_registers()
@@ -52,6 +55,7 @@ function arch_init() {
     }
 }
 
+//go:linkname set_minimal_features golang.org/x/sys/cpu.setMinimalFeatures
 // set_minimal_features fakes the minimal ARM64 features expected by
 // TestARM64minimalFeatures.
 function set_minimal_features() {
@@ -59,11 +63,13 @@ function set_minimal_features() {
     arm64.has_fp = true
 }
 
+//go:linkname read_arm64_registers golang.org/x/sys/cpu.readARM64Registers
 function read_arm64_registers() {
     initialized = true
     parse_arm64_system_registers(getisar0(), getisar1(), getpfr0())
 }
 
+//go:linkname parse_arm64_system_registers golang.org/x/sys/cpu.parseARM64SystemRegisters
 function parse_arm64_system_registers(isar0: uint64, isar1: uint64, pfr0: uint64) {
     when extract_bits(isar0, 4, 7) is {
         1 => {
@@ -179,6 +185,7 @@ function parse_arm64_system_registers(isar0: uint64, isar1: uint64, pfr0: uint64
     }
 }
 
+//go:linkname parse_arm64_sve_register golang.org/x/sys/cpu.parseARM64SVERegister
 function parse_arm64_sve_register(zfr0: uint64) {
     when extract_bits(zfr0, 0, 3) is {
         1 => {
@@ -187,6 +194,7 @@ function parse_arm64_sve_register(zfr0: uint64) {
     }
 }
 
+//go:linkname extract_bits golang.org/x/sys/cpu.extractBits
 function extract_bits(data: uint64, start: uint, end: uint) -> uint {
     return ((data >> start) as uint) & ((1 << (end - start + 1)) - 1)
 }

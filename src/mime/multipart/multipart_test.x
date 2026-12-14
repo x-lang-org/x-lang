@@ -18,19 +18,19 @@ import testing
 export function test_boundary_line(mutable t: &testing::T) {
     let mutable mr = new_reader(strings::new_reader(""), "myBoundary")
     if not mr.is_boundary_delimiter_line("--myBoundary\r\n" as [byte]) {
-        t.common.error("expected")
+        t.error("expected")
     }
     if not mr.is_boundary_delimiter_line("--myBoundary \r\n" as [byte]) {
-        t.common.error("expected")
+        t.error("expected")
     }
     if not mr.is_boundary_delimiter_line("--myBoundary \n" as [byte]) {
-        t.common.error("expected")
+        t.error("expected")
     }
     if mr.is_boundary_delimiter_line("--myBoundary bogus \n" as [byte]) {
-        t.common.error("expected fail")
+        t.error("expected fail")
     }
     if mr.is_boundary_delimiter_line("--myBoundary bogus--" as [byte]) {
-        t.common.error("expected fail")
+        t.error("expected fail")
     }
 }
 
@@ -43,26 +43,11 @@ function expect_eq(mutable t: &testing::T, expected: string, actual: string, wha
     if expected == actual {
         return
     }
-    t.common.errorf("Unexpected value for %s; got %s (len %d) but expected: %s (len %d)", what, escape_string(actual), actual.length(), escape_string(expected), expected.length())
+    t.errorf("Unexpected value for %s; got %s (len %d) but expected: %s (len %d)", what, escape_string(actual), actual.length(), escape_string(expected), expected.length())
 }
 
 export function test_name_accessors(mutable t: &testing::T) {
-    let tests: [[string; 3]; 17] = [
-        ["form-data; name=\"foo\"", "foo", ""], [" form-data ; name=foo", "foo", ""],
-        ["FORM-DATA;name=\"foo\"", "foo", ""], [" FORM-DATA ; name=\"foo\"", "foo", ""],
-        [" FORM-DATA ; name=\"foo\"", "foo", ""], [" FORM-DATA ; name=foo", "foo", ""],
-        [" FORM-DATA ; filename=\"foo.txt\"; name=foo; baz=quux", "foo", "foo.txt"],
-        [" not-form-data ; filename=\"bar.txt\"; name=foo; baz=quux", "", "bar.txt"],
-        [" form-data ; name=\"foo\"; filename*=UTF-8''bar-%c3%a4.txt", "foo", "bar-ä.txt"],
-        [" form-data ; name=\"foo\"; filename=\"fallback.txt\"; filename*=UTF-8''bar-%c3%a4.txt", "foo", "bar-ä.txt"],
-        [" form-data ; name=\"foo\"; filename=\"fallback.txt\"; filename*=ISO-8859-1''bar.txt", "foo", "fallback.txt"],
-        [" form-data ; name=\"foo\"; filename*0=\"bar\"; filename*1=\".txt\"", "foo", ""],
-        [" form-data ; name=\"foo\"; name=\"bar\"", "", ""],
-        [" form-data ; name=\"foo\"; name=\"foo\"", "foo", ""],
-        [" attachment ; filename*=UTF-8''foo-%c3%a4.txt", "", "foo-ä.txt"],
-        [" attachment ; filename*0=\"foo\"; filename*1=\".txt\"", "", ""],
-        [" form-data ; filename=\"foo.txt\"; bogus", "", ""]
-    ]
+    let tests = ([[string; 3]; 17]) { ([string; 3]) { "form-data; name=\"foo\"", "foo", "" }, ([string; 3]) { " form-data ; name=foo", "foo", "" }, ([string; 3]) { "FORM-DATA;name=\"foo\"", "foo", "" }, ([string; 3]) { " FORM-DATA ; name=\"foo\"", "foo", "" }, ([string; 3]) { " FORM-DATA ; name=\"foo\"", "foo", "" }, ([string; 3]) { " FORM-DATA ; name=foo", "foo", "" }, ([string; 3]) { " FORM-DATA ; filename=\"foo.txt\"; name=foo; baz=quux", "foo", "foo.txt" }, ([string; 3]) { " not-form-data ; filename=\"bar.txt\"; name=foo; baz=quux", "", "bar.txt" }, ([string; 3]) { " form-data ; name=\"foo\"; filename*=UTF-8''bar-%c3%a4.txt", "foo", "bar-ä.txt" }, ([string; 3]) { " form-data ; name=\"foo\"; filename=\"fallback.txt\"; filename*=UTF-8''bar-%c3%a4.txt", "foo", "bar-ä.txt" }, ([string; 3]) { " form-data ; name=\"foo\"; filename=\"fallback.txt\"; filename*=ISO-8859-1''bar.txt", "foo", "fallback.txt" }, ([string; 3]) { " form-data ; name=\"foo\"; filename*0=\"bar\"; filename*1=\".txt\"", "foo", "" }, ([string; 3]) { " form-data ; name=\"foo\"; name=\"bar\"", "", "" }, ([string; 3]) { " form-data ; name=\"foo\"; name=\"foo\"", "foo", "" }, ([string; 3]) { " attachment ; filename*=UTF-8''foo-%c3%a4.txt", "", "foo-ä.txt" }, ([string; 3]) { " attachment ; filename*0=\"foo\"; filename*1=\".txt\"", "", "" }, ([string; 3]) { " form-data ; filename=\"foo.txt\"; bogus", "", "" } }
     for (i, test) in tests {
         let mutable p = &Part { header: ({string: [string]})::new() }
         p.header.set("Content-Disposition", test[0])
@@ -70,14 +55,14 @@ export function test_name_accessors(mutable t: &testing::T) {
             let g = p.form_name()
             let e = test[1]
             if g != e {
-                t.common.errorf("test %d: FormName() = %q; want %q", i, g, e)
+                t.errorf("test %d: FormName() = %q; want %q", i, g, e)
             }
         }
         {
             let g = p.file_name()
             let e = test[2]
             if g != e {
-                t.common.errorf("test %d: FileName() = %q; want %q", i, g, e)
+                t.errorf("test %d: FileName() = %q; want %q", i, g, e)
             }
         }
     }
@@ -112,32 +97,32 @@ function test_multipart_inner(mutable t: &testing::T, r: io::Reader, only_newlin
     let mutable buf = &strings::Builder {}
     let (mutable part, mutable err) = reader.next_part()
     if part == nil or err != nil {
-        t.common.error("Expected part1")
+        t.error("Expected part1")
         return
     }
     {
         let x = part.header.get("Header1")
         if x != "value1" {
-            t.common.errorf("part.Header.Get(%q) = %q, want %q", "Header1", x, "value1")
+            t.errorf("part.Header.Get(%q) = %q, want %q", "Header1", x, "value1")
         }
     }
     {
         let x = part.header.get("foo-bar")
         if x != "baz" {
-            t.common.errorf("part.Header.Get(%q) = %q, want %q", "foo-bar", x, "baz")
+            t.errorf("part.Header.Get(%q) = %q, want %q", "foo-bar", x, "baz")
         }
     }
     {
         let x = part.header.get("Foo-Bar")
         if x != "baz" {
-            t.common.errorf("part.Header.Get(%q) = %q, want %q", "Foo-Bar", x, "baz")
+            t.errorf("part.Header.Get(%q) = %q, want %q", "Foo-Bar", x, "baz")
         }
     }
     buf.reset()
     {
         let (_, err) = io::copy(buf, part)
         if err != nil {
-            t.common.errorf("part 1 copy: %v", err)
+            t.errorf("part 1 copy: %v", err)
         }
     }
     let adjust_newlines = function(s: string) -> string {
@@ -149,65 +134,62 @@ function test_multipart_inner(mutable t: &testing::T, r: io::Reader, only_newlin
     expect_eq(t, adjust_newlines("My value\r\nThe end."), buf.string(), "Value of first part")
     (part, err) = reader.next_part()
     if err != nil {
-        t.common.fatalf("Expected part2; got: %v", err)
+        t.fatalf("Expected part2; got: %v", err)
         return
     }
     {
         let e = "bigsection"
         let g = part.header.get("name")
         if e != g {
-            t.common.errorf("part2's name header: expected %q, got %q", e, g)
+            t.errorf("part2's name header: expected %q, got %q", e, g)
         }
     }
     buf.reset()
     {
         let (_, err) = io::copy(buf, part)
         if err != nil {
-            t.common.errorf("part 2 copy: %v", err)
+            t.errorf("part 2 copy: %v", err)
         }
     }
     let s = buf.string()
     if s.length() != long_line.length() {
-        t.common.errorf("part2 body expected long line of length %d; got length %d", long_line.length(), s.length())
+        t.errorf("part2 body expected long line of length %d; got length %d", long_line.length(), s.length())
     }
     if s != long_line {
-        t.common.errorf("part2 long body didn't match")
+        t.errorf("part2 long body didn't match")
     }
     (part, err) = reader.next_part()
     if part == nil or err != nil {
-        t.common.error("Expected part3")
+        t.error("Expected part3")
         return
     }
     if part.header.get("foo-bar") != "bazb" {
-        t.common.error("Expected foo-bar: bazb")
+        t.error("Expected foo-bar: bazb")
     }
     buf.reset()
     {
         let (_, err) = io::copy(buf, part)
         if err != nil {
-            t.common.errorf("part 3 copy: %v", err)
+            t.errorf("part 3 copy: %v", err)
         }
     }
     expect_eq(t, adjust_newlines("Line 1\r\nLine 2\r\nLine 3 ends in a newline, but just one.\r\n"), buf.string(), "body of part 3")
     (part, err) = reader.next_part()
     if part == nil or err != nil {
-        t.common.error("Expected part 4 without errors")
+        t.error("Expected part 4 without errors")
         return
     }
     (part, err) = reader.next_part()
     if part != nil {
-        t.common.error("Didn't expect a fifth part.")
+        t.error("Didn't expect a fifth part.")
     }
     if err != io::eof {
-        t.common.errorf("On fifth part expected io.EOF; got %v", err)
+        t.errorf("On fifth part expected io.EOF; got %v", err)
     }
 }
 
 export function test_various_text_line_endings(mutable t: &testing::T) {
-    let tests: [string; 7] = [
-        "Foo\nBar", "Foo\nBar\n", "Foo\r\nBar", "Foo\r\nBar\r\n", "Foo\rBar", "Foo\rBar\r",
-        "\x00\x01\x02\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10"
-    ]
+    let tests = ([string; 7]) { "Foo\nBar", "Foo\nBar\n", "Foo\r\nBar", "Foo\r\nBar\r\n", "Foo\rBar", "Foo\rBar\r", "\x00\x01\x02\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10" }
     for (test_num, expected_body) in tests {
         let body = "--BOUNDARY\r\n" + "Content-Disposition: form-data; name=\"value\"\r\n" + "\r\n" + expected_body + "\r\n--BOUNDARY--\r\n"
         let body_reader = strings::new_reader(body)
@@ -215,25 +197,25 @@ export function test_various_text_line_endings(mutable t: &testing::T) {
         let mutable buf = &bytes::Buffer {}
         let (mutable part, mutable err) = reader.next_part()
         if part == nil {
-            t.common.errorf("Expected a body part on text %d", test_num)
+            t.errorf("Expected a body part on text %d", test_num)
             continue
         }
         if err != nil {
-            t.common.errorf("Unexpected error on text %d: %v", test_num, err)
+            t.errorf("Unexpected error on text %d: %v", test_num, err)
             continue
         }
         let mutable written: int64 = 0
         (written, err) = io::copy(buf, part)
         expect_eq(t, expected_body, buf.string(), fmt::sprintf("test %d", test_num))
         if err != nil {
-            t.common.errorf("Error copying multipart; bytes=%v, error=%v", written, err)
+            t.errorf("Error copying multipart; bytes=%v, error=%v", written, err)
         }
         (part, err) = reader.next_part()
         if part != nil {
-            t.common.errorf("Unexpected part in test %d", test_num)
+            t.errorf("Unexpected part in test %d", test_num)
         }
         if err != io::eof {
-            t.common.errorf("On test %d expected io.EOF; got %v", test_num, err)
+            t.errorf("On test %d expected io.EOF; got %v", test_num, err)
         }
     }
 }
@@ -248,7 +230,7 @@ const MAX_READ_THRESHOLD = 1 << 20
 export function (mutable mr: &MaliciousReader).read(b: [byte]) -> (integer, Error) {
     mr.n += b.length()
     if mr.n >= MAX_READ_THRESHOLD {
-        mr.t.common.fatal("too much was read")
+        mr.t.fatal("too much was read")
         return (0, io::eof)
     }
     return (b.length(), nil)
@@ -259,13 +241,13 @@ export function test_line_limit(mutable t: &testing::T) {
     let mutable r = new_reader(mr, "fooBoundary")
     let (part, err) = r.next_part()
     if part != nil {
-        t.common.errorf("unexpected part read")
+        t.errorf("unexpected part read")
     }
     if err == nil {
-        t.common.errorf("expected an error")
+        t.errorf("expected an error")
     }
     if mr.n >= MAX_READ_THRESHOLD {
-        t.common.errorf("expected to read < %d bytes; read %d", MAX_READ_THRESHOLD, mr.n)
+        t.errorf("expected to read < %d bytes; read %d", MAX_READ_THRESHOLD, mr.n)
     }
 }
 
@@ -276,11 +258,11 @@ export function test_multipart_truncated(mutable t: &testing::T) {
         let mutable r = new_reader(body_reader, "MyBoundary")
         let (part, mutable err) = r.next_part()
         if err != nil {
-            t.common.fatalf("didn't get a part")
+            t.fatalf("didn't get a part")
         }
         (_, err) = io::copy(io::discard, part)
         if err != io::err_unexpected_eof {
-            t.common.fatalf("expected error io.ErrUnexpectedEOF; got %v", err)
+            t.fatalf("expected error io.ErrUnexpectedEOF; got %v", err)
         }
     }
 }
@@ -320,23 +302,23 @@ export function test_multipart_stream_readahead(mutable t: &testing::T) {
     let read_part = function(hdr: textproto::MIMEHeader, body: string) {
         let (part, mutable err) = reader.next_part()
         if part == nil or err != nil {
-            t.common.fatalf("Part %d: NextPart failed: %v", i, err)
+            t.fatalf("Part %d: NextPart failed: %v", i, err)
         }
         if not reflect::deep_equal(part.header, hdr) {
-            t.common.errorf("Part %d: part.Header = %v, want %v", i, part.header, hdr)
+            t.errorf("Part %d: part.Header = %v, want %v", i, part.header, hdr)
         }
         let mutable data: [byte] = nil
         (data, err) = io::read_all(part)
         expect_eq(t, body, data as string, fmt::sprintf("Part %d body", i))
         if err != nil {
-            t.common.fatalf("Part %d: ReadAll failed: %v", i, err)
+            t.fatalf("Part %d: ReadAll failed: %v", i, err)
         }
         i += 1
     }
     read_part({ "Foo-Bar": ["baz"] }, "Body")
     wait race {
         done1.receive() => {
-            t.common.errorf("Reader read past second boundary")
+            t.errorf("Reader read past second boundary")
         }
         _ => {
         }
@@ -352,16 +334,16 @@ export function test_line_continuation(mutable t: &testing::T) {
         while i < 2 {
             let (part, mutable err) = r.next_part()
             if err != nil {
-                t.common.fatalf("didn't get a part")
+                t.fatalf("didn't get a part")
             }
             let mutable buf = strings::Builder {}
             let mutable n: int64 = 0
             (n, err) = io::copy(&buf, part)
             if err != nil {
-                t.common.errorf("error reading part: %v\nread so far: %q", err, buf.string())
+                t.errorf("error reading part: %v\nread so far: %q", err, buf.string())
             }
             if n <= 0 {
-                t.common.errorf("read %d bytes; expected >0", n)
+                t.errorf("read %d bytes; expected >0", n)
             }
             i += 1
         }
@@ -381,23 +363,23 @@ function test_quoted_printable_encoding_inner(mutable t: &testing::T, cte: strin
     let mutable r = new_reader(strings::new_reader(body), "0016e68ee29c5d515f04cedf6733")
     let (part, mutable err) = r.next_part()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (te, ok) = part.header["Content-Transfer-Encoding"]
         if ok {
-            t.common.errorf("unexpected Content-Transfer-Encoding of %q", te)
+            t.errorf("unexpected Content-Transfer-Encoding of %q", te)
         }
     }
     let mutable buf = strings::Builder {}
     (_, err) = io::copy(&buf, part)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     let got = buf.string()
     let want = "words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words"
     if got != want {
-        t.common.errorf("wrong part value:\n got: %q\nwant: %q", got, want)
+        t.errorf("wrong part value:\n got: %q\nwant: %q", got, want)
     }
 }
 
@@ -406,43 +388,43 @@ export function test_raw_part(mutable t: &testing::T) {
     let mutable r = new_reader(strings::new_reader(body), "0016e68ee29c5d515f04cedf6733")
     let (mutable part, mutable err) = r.next_raw_part()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, ok) = part.header["Content-Transfer-Encoding"]
         if not ok {
-            t.common.errorf("missing Content-Transfer-Encoding")
+            t.errorf("missing Content-Transfer-Encoding")
         }
     }
     let mutable buf = strings::Builder {}
     (_, err) = io::copy(&buf, part)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     let mutable got = buf.string()
     let mutable want = "<div dir=3D\"ltr\">Hello World.</div>"
     if got != want {
-        t.common.errorf("wrong part value:\n got: %q\nwant: %q", got, want)
+        t.errorf("wrong part value:\n got: %q\nwant: %q", got, want)
     }
     (part, err) = r.next_part()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (te, ok) = part.header["Content-Transfer-Encoding"]
         if ok {
-            t.common.errorf("unexpected Content-Transfer-Encoding of %q", te)
+            t.errorf("unexpected Content-Transfer-Encoding of %q", te)
         }
     }
     buf.reset()
     (_, err) = io::copy(&buf, part)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     got = buf.string()
     want = "<div dir=\"ltr\">Hello World.</div>"
     if got != want {
-        t.common.errorf("wrong part value:\n got: %q\nwant: %q", got, want)
+        t.errorf("wrong part value:\n got: %q\nwant: %q", got, want)
     }
 }
 
@@ -450,47 +432,47 @@ export function test_raw_part(mutable t: &testing::T) {
 export function test_nested(mutable t: &testing::T) {
     let (mutable f, mutable err) = os::open("testdata/nested-mime")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable mr = new_reader(f, "e89a8ff1c1e83553e304be640612")
     let mutable p: &Part = nil
     (p, err) = mr.next_part()
     if err != nil {
-        t.common.fatalf("error reading first section (alternative): %v", err)
+        t.fatalf("error reading first section (alternative): %v", err)
     }
     let mutable mr2 = new_reader(p, "e89a8ff1c1e83553e004be640610")
     (p, err) = mr2.next_part()
     if err != nil {
-        t.common.fatalf("reading text/plain part: %v", err)
+        t.fatalf("reading text/plain part: %v", err)
     }
     {
         let (b, err) = io::read_all(p)
         if b as string != "*body*\r\n" or err != nil {
-            t.common.fatalf("reading text/plain part: got %q, %v", b, err)
+            t.fatalf("reading text/plain part: got %q, %v", b, err)
         }
     }
     (p, err) = mr2.next_part()
     if err != nil {
-        t.common.fatalf("reading text/html part: %v", err)
+        t.fatalf("reading text/html part: %v", err)
     }
     {
         let (b, err) = io::read_all(p)
         if b as string != "<b>body</b>\r\n" or err != nil {
-            t.common.fatalf("reading text/html part: got %q, %v", b, err)
+            t.fatalf("reading text/html part: got %q, %v", b, err)
         }
     }
     (p, err) = mr2.next_part()
     if err != io::eof {
-        t.common.fatalf("final inner NextPart = %v; want io.EOF", err)
+        t.fatalf("final inner NextPart = %v; want io.EOF", err)
     }
     (_, err) = mr.next_part()
     if err != nil {
-        t.common.fatalf("error reading the image attachment at the end: %v", err)
+        t.fatalf("error reading the image attachment at the end: %v", err)
     }
     (_, err) = mr.next_part()
     if err != io::eof {
-        t.common.fatalf("final outer NextPart = %v; want io.EOF", err)
+        t.fatalf("final outer NextPart = %v; want io.EOF", err)
     }
 }
 
@@ -612,32 +594,32 @@ export function test_parse(mutable t: &testing::T) {
     label 'cases:
     for tt in parse_tests {
         let mutable r = new_reader(strings::new_reader(tt.in), tt.sep)
-        let mutable got = []
+        let mutable got: [HeaderBody] = []
         loop {
             let (p, mutable err) = r.next_part()
             if err == io::eof {
                 break
             }
             if err != nil {
-                t.common.errorf("in test %q, NextPart: %v", tt.name, err)
+                t.errorf("in test %q, NextPart: %v", tt.name, err)
                 continue 'cases
             }
             let mutable pbody: [byte] = nil
             (pbody, err) = io::read_all(p)
             if err != nil {
-                t.common.errorf("in test %q, error reading part: %v", tt.name, err)
+                t.errorf("in test %q, error reading part: %v", tt.name, err)
                 continue 'cases
             }
             got = got.appending(HeaderBody { header: p.header, body: pbody as string })
         }
         if not reflect::deep_equal(tt.want, got) {
-            t.common.errorf("test %q:\n got: %v\nwant: %v", tt.name, got, tt.want)
+            t.errorf("test %q:\n got: %v\nwant: %v", tt.name, got, tt.want)
             if tt.want.length() != got.length() {
-                t.common.errorf("test %q: got %d parts, want %d", tt.name, got.length(), tt.want.length())
+                t.errorf("test %q: got %d parts, want %d", tt.name, got.length(), tt.want.length())
             } else if got.length() > 1 {
                 for (pi, want_part) in tt.want {
                     if not reflect::deep_equal(want_part, got[pi]) {
-                        t.common.errorf("test %q, part %d:\n got: %v\nwant: %v", tt.name, pi, got[pi], want_part)
+                        t.errorf("test %q, part %d:\n got: %v\nwant: %v", tt.name, pi, got[pi], want_part)
                     }
                 }
             }
@@ -646,7 +628,7 @@ export function test_parse(mutable t: &testing::T) {
 }
 
 function parts_from_reader(mutable r: &Reader) -> ([HeaderBody], Error) {
-    let mutable got = []
+    let mutable got: [HeaderBody] = []
     loop {
         let (p, mutable err) = r.next_part()
         if err == io::eof {
@@ -686,17 +668,17 @@ export function test_parse_all_sizes(mutable t: &testing::T) {
             let r = new_reader(&buf, w.boundary())
             let (got, err) = parts_from_reader(r)
             if err != nil {
-                t.common.errorf("For size %d: %v", size, err)
+                t.errorf("For size %d: %v", size, err)
                 size += 1
                 continue
             }
             if got.length() != 2 {
-                t.common.errorf("For size %d, num parts = %d; want 2", size, got.length())
+                t.errorf("For size %d, num parts = %d; want 2", size, got.length())
                 size += 1
                 continue
             }
             if got[0].body != body[..<size] {
-                t.common.errorf("For size %d, got unexpected len %d: %q", size, got[0].body.length(), got[0].body)
+                t.errorf("For size %d, got unexpected len %d: %q", size, got[0].body.length(), got[0].body)
             }
             size += 1
         }
@@ -733,7 +715,7 @@ export function test_no_boundary(mutable t: &testing::T) {
         let got = fmt::sprint(err)
         let want = "multipart: boundary is empty"
         if got != want {
-            t.common.errorf("NextPart error = %v; want %v", got, want)
+            t.errorf("NextPart error = %v; want %v", got, want)
         }
     }
 }

@@ -8,7 +8,9 @@ module md5
 
 import internal.byteorder
 import math.bits
+import unsafe as _
 
+//go:linkname block_generic crypto/md5.blockGeneric
 function block_generic(mutable dig: &Digest, p: [byte]) {
     let mutable a = dig.s[0]
     let mutable b = dig.s[1]

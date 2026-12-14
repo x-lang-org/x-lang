@@ -38,60 +38,60 @@ export function test_round_trip(mutable t: &testing::T) {
 function test_round_trip_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mutable t: &testing::T, generate_key: () -> (D, Error), new_encapsulation_key: ([byte]) -> (E, Error), new_decapsulation_key: ([byte]) -> (D, Error)) {
     let (dk, mutable err) = generate_key()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ek = dk.encapsulation_key()
     let (ke, c) = ek.encapsulate()
     let mutable kd: [byte] = nil
     (kd, err) = dk.decapsulate(c)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(ke, kd) {
-        t.common.fail()
+        t.fail()
     }
     let mutable ek1: E = E::zero()
     (ek1, err) = new_encapsulation_key(ek.bytes())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(ek.bytes(), ek1.bytes()) {
-        t.common.fail()
+        t.fail()
     }
     let mutable dk1: D = D::zero()
     (dk1, err) = new_decapsulation_key(dk.bytes())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(dk.bytes(), dk1.bytes()) {
-        t.common.fail()
+        t.fail()
     }
     let (ke1, c1) = ek1.encapsulate()
     let mutable kd1: [byte] = nil
     (kd1, err) = dk1.decapsulate(c1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(ke1, kd1) {
-        t.common.fail()
+        t.fail()
     }
     let mutable dk2: D = D::zero()
     (dk2, err) = generate_key()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bytes::equal(dk.encapsulation_key().bytes(), dk2.encapsulation_key().bytes()) {
-        t.common.fail()
+        t.fail()
     }
     if bytes::equal(dk.bytes(), dk2.bytes()) {
-        t.common.fail()
+        t.fail()
     }
     let (ke2, c2) = dk.encapsulation_key().encapsulate()
     if bytes::equal(c, c2) {
-        t.common.fail()
+        t.fail()
     }
     if bytes::equal(ke, ke2) {
-        t.common.fail()
+        t.fail()
     }
 }
 
@@ -108,7 +108,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
     let (dk, err) = generate_key()
     let dk_bytes = dk.bytes()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ek = dk.encapsulation_key()
     let ek_bytes = dk.encapsulation_key().bytes()
@@ -119,7 +119,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
             {
                 let (_, err) = new_decapsulation_key(dk_bytes[..<i])
                 if err == nil {
-                    t.common.errorf("expected error for dk length %d", i)
+                    t.errorf("expected error for dk length %d", i)
                 }
             }
             i += 1
@@ -133,7 +133,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
             {
                 let (_, err) = new_decapsulation_key(dk_long)
                 if err == nil {
-                    t.common.errorf("expected error for dk length %d", dk_long.length())
+                    t.errorf("expected error for dk length %d", dk_long.length())
                 }
             }
             i += 1
@@ -145,7 +145,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
             {
                 let (_, err) = new_encapsulation_key(ek_bytes[..<i])
                 if err == nil {
-                    t.common.errorf("expected error for ek length %d", i)
+                    t.errorf("expected error for ek length %d", i)
                 }
             }
             i += 1
@@ -159,7 +159,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
             {
                 let (_, err) = new_encapsulation_key(ek_long)
                 if err == nil {
-                    t.common.errorf("expected error for ek length %d", ek_long.length())
+                    t.errorf("expected error for ek length %d", ek_long.length())
                 }
             }
             i += 1
@@ -171,7 +171,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
             {
                 let (_, err) = dk.decapsulate(c[..<i])
                 if err == nil {
-                    t.common.errorf("expected error for c length %d", i)
+                    t.errorf("expected error for c length %d", i)
                 }
             }
             i += 1
@@ -185,7 +185,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
             {
                 let (_, err) = dk.decapsulate(c_long)
                 if err == nil {
-                    t.common.errorf("expected error for c length %d", c_long.length())
+                    t.errorf("expected error for c length %d", c_long.length())
                 }
             }
             i += 1
@@ -193,7 +193,7 @@ function test_bad_lengths_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(mut
     }
 }
 
-let million_flag = flag::bool("million", false, "run the million vector test")
+let million_flag = flag::bool_val("million", false, "run the million vector test")
 
 // test_accumulated accumulates 10k (or 100, or 1M) random vectors and checks the
 // hash of the result, to avoid checking in 150MB of test vectors.
@@ -219,7 +219,7 @@ export function test_accumulated(mutable t: &testing::T) {
             s.read(seed)
             let (mutable dk, mutable err) = new_decapsulation_key768(seed)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable ek = dk.encapsulation_key()
             o.write(ek.bytes())
@@ -228,23 +228,23 @@ export function test_accumulated(mutable t: &testing::T) {
             let mutable ct: [byte] = nil
             (k, ct, err) = mlkemtest::encapsulate768(ek, msg)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             o.write(ct)
             o.write(k)
             let mutable kk: [byte] = nil
             (kk, err) = dk.decapsulate(ct)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not bytes::equal(kk, k) {
-                t.common.errorf("k: got %x, expected %x", kk, k)
+                t.errorf("k: got %x, expected %x", kk, k)
             }
             s.read(ct1)
             let mutable k1: [byte] = nil
             (k1, err) = dk.decapsulate(ct1)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             o.write(k1)
             i += 1
@@ -252,11 +252,11 @@ export function test_accumulated(mutable t: &testing::T) {
     }
     let got = hex::encode_to_string(o.sum(nil))
     if got != expected {
-        t.common.errorf("got %s, expected %s", got, expected)
+        t.errorf("got %s, expected %s", got, expected)
     }
 }
 
-let mutable sink: byte = 0
+let mutable sink: byte
 
 export function benchmark_key_gen(mutable b: &testing::B) {
     let mutable d: [byte; 32] = ([byte; 32])::zero()
@@ -279,7 +279,7 @@ export function benchmark_encaps(mutable b: &testing::B) {
     rand::read(seed)
     let (mutable dk, err) = new_decapsulation_key768(seed)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let ek_bytes = dk.encapsulation_key().bytes()
     b.reset_timer()
@@ -288,7 +288,7 @@ export function benchmark_encaps(mutable b: &testing::B) {
         while i < b.n {
             let (mutable ek, err) = new_encapsulation_key768(ek_bytes)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             let (k, c) = ek.encapsulate()
             sink ^= c[0] ^ k[0]
@@ -300,7 +300,7 @@ export function benchmark_encaps(mutable b: &testing::B) {
 export function benchmark_decaps(mutable b: &testing::B) {
     let (mutable dk, err) = generate_key768()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable ek = dk.encapsulation_key()
     let (_, c) = ek.encapsulate()
@@ -318,7 +318,7 @@ export function benchmark_decaps(mutable b: &testing::B) {
 export function benchmark_round_trip(mutable b: &testing::B) {
     let (mutable dk, err) = generate_key768()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable ek = dk.encapsulation_key()
     let ek_bytes = ek.bytes()
@@ -329,14 +329,14 @@ export function benchmark_round_trip(mutable b: &testing::B) {
             while i < b.n {
                 let (mutable dk_s, mutable err) = generate_key768()
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 let ek_s = dk_s.encapsulation_key().bytes()
                 sink ^= ek_s[0]
                 let mutable ks: [byte] = nil
                 (ks, err) = dk.decapsulate(c)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 sink ^= ks[0]
                 i += 1
@@ -349,7 +349,7 @@ export function benchmark_round_trip(mutable b: &testing::B) {
             while i < b.n {
                 let (mutable ek, err) = new_encapsulation_key768(ek_bytes)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 let (ks, c_s) = ek.encapsulate()
                 sink ^= c_s[0] ^ ks[0]
@@ -362,21 +362,21 @@ export function benchmark_round_trip(mutable b: &testing::B) {
 // Test that the constants from the public API match the corresponding values from the internal API.
 export function test_constant_sizes(mutable t: &testing::T) {
     if SHARED_KEY_SIZE != mlkem::SHARED_KEY_SIZE {
-        t.common.errorf("SharedKeySize mismatch: got %d, want %d", SHARED_KEY_SIZE, mlkem::SHARED_KEY_SIZE)
+        t.errorf("SharedKeySize mismatch: got %d, want %d", SHARED_KEY_SIZE, mlkem::SHARED_KEY_SIZE)
     }
     if SEED_SIZE != mlkem::SEED_SIZE {
-        t.common.errorf("SeedSize mismatch: got %d, want %d", SEED_SIZE, mlkem::SEED_SIZE)
+        t.errorf("SeedSize mismatch: got %d, want %d", SEED_SIZE, mlkem::SEED_SIZE)
     }
     if CIPHERTEXT_SIZE768 != mlkem::CIPHERTEXT_SIZE768 {
-        t.common.errorf("CiphertextSize768 mismatch: got %d, want %d", CIPHERTEXT_SIZE768, mlkem::CIPHERTEXT_SIZE768)
+        t.errorf("CiphertextSize768 mismatch: got %d, want %d", CIPHERTEXT_SIZE768, mlkem::CIPHERTEXT_SIZE768)
     }
     if ENCAPSULATION_KEY_SIZE768 != mlkem::ENCAPSULATION_KEY_SIZE768 {
-        t.common.errorf("EncapsulationKeySize768 mismatch: got %d, want %d", ENCAPSULATION_KEY_SIZE768, mlkem::ENCAPSULATION_KEY_SIZE768)
+        t.errorf("EncapsulationKeySize768 mismatch: got %d, want %d", ENCAPSULATION_KEY_SIZE768, mlkem::ENCAPSULATION_KEY_SIZE768)
     }
     if CIPHERTEXT_SIZE1024 != mlkem::CIPHERTEXT_SIZE1024 {
-        t.common.errorf("CiphertextSize1024 mismatch: got %d, want %d", CIPHERTEXT_SIZE1024, mlkem::CIPHERTEXT_SIZE1024)
+        t.errorf("CiphertextSize1024 mismatch: got %d, want %d", CIPHERTEXT_SIZE1024, mlkem::CIPHERTEXT_SIZE1024)
     }
     if ENCAPSULATION_KEY_SIZE1024 != mlkem::ENCAPSULATION_KEY_SIZE1024 {
-        t.common.errorf("EncapsulationKeySize1024 mismatch: got %d, want %d", ENCAPSULATION_KEY_SIZE1024, mlkem::ENCAPSULATION_KEY_SIZE1024)
+        t.errorf("EncapsulationKeySize1024 mismatch: got %d, want %d", ENCAPSULATION_KEY_SIZE1024, mlkem::ENCAPSULATION_KEY_SIZE1024)
     }
 }

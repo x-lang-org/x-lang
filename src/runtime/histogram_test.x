@@ -8,9 +8,12 @@ module runtime_test
 import math
 import runtime as .
 import testing
+import unsafe as _
 
-let mutable dummy_time_histogram: TimeHistogram = any::zero()
+//go:linkname dummy_time_histogram runtime.dummyTimeHistogram
+let mutable dummy_time_histogram: TimeHistogram
 
+//go:linkname test_time_histogram runtime.TestTimeHistogram
 export function test_time_histogram(mutable t: &testing::T) {
     let h = &dummy_time_histogram
     {
@@ -59,12 +62,12 @@ export function test_time_histogram(mutable t: &testing::T) {
                 while j < time_hist_num_sub_buckets {
                     let (c, ok) = h.count(i, j)
                     if not ok {
-                        t.common.errorf("unexpected invalid bucket: (%d, %d)", i, j)
+                        t.errorf("unexpected invalid bucket: (%d, %d)", i, j)
                     } else {
                         {
                             let idx = (i * time_hist_num_sub_buckets + j) as uint64
                             if c != idx {
-                                t.common.errorf("bucket (%d, %d) has count that is not %d: %d", i, j, idx, c)
+                                t.errorf("bucket (%d, %d) has count that is not %d: %d", i, j, idx, c)
                             }
                         }
                     }
@@ -76,27 +79,28 @@ export function test_time_histogram(mutable t: &testing::T) {
     }
     let (mutable c, mutable ok) = h.count(-1, 0)
     if ok {
-        t.common.errorf("expected to hit underflow bucket: (%d, %d)", -1, 0)
+        t.errorf("expected to hit underflow bucket: (%d, %d)", -1, 0)
     }
     if c != 1 {
-        t.common.errorf("overflow bucket has count that is not 1: %d", c)
+        t.errorf("overflow bucket has count that is not 1: %d", c)
     }
     (c, ok) = h.count(time_hist_num_buckets + 1, 0)
     if ok {
-        t.common.errorf("expected to hit overflow bucket: (%d, %d)", time_hist_num_buckets + 1, 0)
+        t.errorf("expected to hit overflow bucket: (%d, %d)", time_hist_num_buckets + 1, 0)
     }
     if c != 2 {
-        t.common.errorf("overflow bucket has count that is not 2: %d", c)
+        t.errorf("overflow bucket has count that is not 2: %d", c)
     }
     dummy_time_histogram = TimeHistogram {}
 }
 
+//go:linkname test_time_histogram_metrics_buckets runtime.TestTimeHistogramMetricsBuckets
 export function test_time_histogram_metrics_buckets(mutable t: &testing::T) {
     let buckets = time_histogram_metrics_buckets()
     let non_inf_buckets_len = time_hist_num_sub_buckets * time_hist_num_buckets
     let exp_buckets_len = non_inf_buckets_len + 3
     if buckets.length() != exp_buckets_len {
-        t.common.fatalf("unexpected length of buckets: got %d, want %d", buckets.length(), exp_buckets_len)
+        t.fatalf("unexpected length of buckets: got %d, want %d", buckets.length(), exp_buckets_len)
     }
     let idx_to_bucket = {
         0: math::inf(-1),
@@ -117,7 +121,7 @@ export function test_time_histogram_metrics_buckets(mutable t: &testing::T) {
         81: (0x8000000 as float) / 1e9,
         82: (0xa000000 as float) / 1e9,
         108: (0x380000000 as float) / 1e9,
-        exp_buckets_len - 2: float64(0x1 << 47) / 1e9,
+        exp_buckets_len - 2: float64_val(0x1 << 47) / 1e9,
         exp_buckets_len - 1: math::inf(1),
     }
     for (idx, bucket) in idx_to_bucket {
@@ -125,7 +129,7 @@ export function test_time_histogram_metrics_buckets(mutable t: &testing::T) {
             let got = buckets[idx]
             let want = bucket
             if got != want {
-                t.common.errorf("expected bucket %d to have value %e, got %e", idx, want, got)
+                t.errorf("expected bucket %d to have value %e, got %e", idx, want, got)
             }
         }
     }

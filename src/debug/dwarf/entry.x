@@ -878,18 +878,18 @@ function (r: &Reader).offset() -> Offset {
 // the caller wishes to do repeated fast PC lookups, it should build
 // an appropriate index using the Ranges method.
 export function (mutable r: &Reader).seek_pc(pc: uint64) -> (&Entry, Error) {
-    let mutable unit = r.unit
+    let mutable unit_val = r.unit
     {
         let mutable i = 0
         while i < r.d.unit.length() {
-            if unit >= r.d.unit.length() {
-                unit = 0
+            if unit_val >= r.d.unit.length() {
+                unit_val = 0
             }
             r.err = nil
             r.last_children = false
-            r.unit = unit
+            r.unit = unit_val
             r.cu = nil
-            let u = &r.d.unit[unit]
+            let u = &r.d.unit[unit_val]
             r.b = make_buf(r.d, u, "info", u.off, u.data)
             r.collect_dwarf5_base_offsets(u)
             let (e, mutable err) = r.next()
@@ -909,7 +909,7 @@ export function (mutable r: &Reader).seek_pc(pc: uint64) -> (&Entry, Error) {
                     return (e, nil)
                 }
             }
-            unit += 1
+            unit_val += 1
             i += 1
         }
     }
@@ -940,7 +940,7 @@ export function (mutable d: &Data).ranges(mutable e: &Entry) -> ([[uint64; 2]], 
         }
     }
     if low_ok and high_ok {
-        ret = ret.appending([low, high])
+        ret = ret.appending(([uint64; 2]) { low, high })
     }
     let mutable u: &UnitType = nil
     {
@@ -1044,7 +1044,7 @@ function (d: &Data).dwarf2_ranges(mutable u: &UnitType, mutable base: uint64, ra
         if low == ~(0 as uint64) >> (((8 - u.addrsize()) * 8) as uint) {
             base = high
         } else {
-            ret = ret.appending([base + low, base + high])
+            ret = ret.appending(([uint64; 2]) { base + low, base + high })
         }
     }
     return (ret, nil)
@@ -1091,7 +1091,7 @@ function (mutable d: &Data).dwarf5_ranges(u: &UnitType, mutable cu: &Entry, muta
                 if err != nil {
                     return (nil, err)
                 }
-                ret = ret.appending([start, end])
+                ret = ret.appending(([uint64; 2]) { start, end })
             }
             RLE_STARTX_LENGTH => {
                 let start_idx = buf.uint()
@@ -1100,12 +1100,12 @@ function (mutable d: &Data).dwarf5_ranges(u: &UnitType, mutable cu: &Entry, muta
                 if err != nil {
                     return (nil, err)
                 }
-                ret = ret.appending([start, start + len])
+                ret = ret.appending(([uint64; 2]) { start, start + len })
             }
             RLE_OFFSET_PAIR => {
                 let off1 = buf.uint()
                 let off2 = buf.uint()
-                ret = ret.appending([base + off1, base + off2])
+                ret = ret.appending(([uint64; 2]) { base + off1, base + off2 })
             }
             RLE_BASE_ADDRESS => {
                 base = buf.addr()
@@ -1113,12 +1113,12 @@ function (mutable d: &Data).dwarf5_ranges(u: &UnitType, mutable cu: &Entry, muta
             RLE_START_END => {
                 let start = buf.addr()
                 let end = buf.addr()
-                ret = ret.appending([start, end])
+                ret = ret.appending(([uint64; 2]) { start, end })
             }
             RLE_START_LENGTH => {
                 let start = buf.addr()
                 let len = buf.uint()
-                ret = ret.appending([start, start + len])
+                ret = ret.appending(([uint64; 2]) { start, start + len })
             }
         }
     }

@@ -22,23 +22,23 @@ export function test_clobber_dead_reg(t: &testing::T) {
 
 function run_hello(mutable t: &testing::T, flag: string) {
     if testing::short() {
-        t.common.skip("skip in short mode")
+        t.skip("skip in short mode")
     }
     testenv::must_have_go_run(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     let mutable err = os::write_file(src, HELLO_SRC as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("write file failed: %v", err)
+        t.fatalf("write file failed: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "run", "-gcflags=all=" + flag, src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go run failed: %v\n%s", err, out)
+        t.fatalf("go run failed: %v\n%s", err, out)
     }
     if out as string != "hello\n" {
-        t.common.errorf("wrong output: got %q, want %q", out, "hello\n")
+        t.errorf("wrong output: got %q, want %q", out, "hello\n")
     }
 }

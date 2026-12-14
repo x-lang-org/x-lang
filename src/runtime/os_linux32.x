@@ -8,6 +8,7 @@ module runtime
 
 import unsafe
 
+//go:linkname configure64bits_time_on32_bits_architectures runtime.configure64bitsTimeOn32BitsArchitectures
 // configure64bits_time_on32_bits_architectures decides whether to use the
 // 64-bit time variants of futex and timer_settime on 32-bit Linux.
 // The choice is normally made by parsing the kernel release string
@@ -32,6 +33,7 @@ function configure64bits_time_on32_bits_architectures() {
     use64bits_time_on32bits = probe_futex_time64()
 }
 
+//go:linkname probe_futex_time64 runtime.probeFutexTime64
 // probe_futex_time64 reports whether the futex_time64 syscall is
 // available on the running kernel. It issues a FUTEX_WAKE_PRIVATE
 // with a wake count of 0, which is a no-op if the syscall exists and
@@ -49,7 +51,8 @@ extern function futex_time32(addr: unsafe::Pointer, op: int32, val: uint32, ts: 
 //go:noescape
 extern function futex_time64(addr: unsafe::Pointer, op: int32, val: uint32, ts: &Timespec, addr2: unsafe::Pointer, val3: uint32) -> int32
 
-let mutable use64bits_time_on32bits: boolean = false
+//go:linkname use64bits_time_on32bits runtime.use64bitsTimeOn32bits
+let mutable use64bits_time_on32bits: boolean
 
 //go:nosplit
 function futex(addr: unsafe::Pointer, op: int32, val: uint32, ts: &Timespec, addr2: unsafe::Pointer, val3: uint32) -> int32 {

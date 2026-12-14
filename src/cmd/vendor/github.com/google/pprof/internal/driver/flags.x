@@ -25,27 +25,27 @@ export struct GoFlags {
 
 // GoFlags.bool implements the plugin.FlagSet interface.
 export function (&GoFlags).bool(o: string, d: boolean, c: string) -> &boolean {
-    return flag::bool(o, d, c)
+    return flag::bool_val(o, d, c)
 }
 
 // GoFlags.int implements the plugin.FlagSet interface.
 export function (&GoFlags).int(o: string, d: integer, c: string) -> &integer {
-    return flag::int(o, d, c)
+    return flag::int_val(o, d, c)
 }
 
 // GoFlags.float64 implements the plugin.FlagSet interface.
 export function (&GoFlags).float64(o: string, d: float, c: string) -> &float {
-    return flag::float64(o, d, c)
+    return flag::float64_val(o, d, c)
 }
 
 // GoFlags.string implements the plugin.FlagSet interface.
 export function (&GoFlags).string(o: string, d: string, c: string) -> &string {
-    return flag::string(o, d, c)
+    return flag::string_val(o, d, c)
 }
 
 // GoFlags.string_list implements the plugin.FlagSet interface.
 export function (&GoFlags).string_list(o: string, d: string, c: string) -> &[&string] {
-    return &[flag::string(o, d, c)]
+    return &[flag::string_val(o, d, c)]
 }
 
 // GoFlags.extra_usage implements the plugin.FlagSet interface.

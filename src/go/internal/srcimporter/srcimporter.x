@@ -29,6 +29,7 @@ export struct Importer {
     packages: {string: &types::Package},
 }
 
+//go:linkname new go/internal/srcimporter.New
 // new returns a new Importer for the given context, file set, and map
 // of packages. The context is used to resolve import paths to package paths,
 // and identifying the files belonging to the package. If the context provides
@@ -41,7 +42,7 @@ export function new(ctxt: &build::Context, fset: &token::FileSet, packages: {str
 
 // Importing is a sentinel taking the place in Importer.packages
 // for a package that is in the process of being imported.
-let mutable importing = types::Package {}
+let mutable importing: types::Package
 
 // Import(path) is a shortcut for ImportFrom(path, ".", 0).
 export function (mutable p: &Importer).import(path: string) -> (&types::Package, Error) {
@@ -236,5 +237,5 @@ function (p: &Importer).join_path(elem: [string]...) -> string {
     return filepath::join(elem...)
 }
 
-//go:linkname setUsesCgo go/types.srcimporter_setUsesCgo
+//go:linkname set_uses_cgo go/types.srcimporter_setUsesCgo
 extern function set_uses_cgo(conf: &types::Config)

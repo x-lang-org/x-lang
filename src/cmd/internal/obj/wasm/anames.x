@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/wasm/anames.go
 module wasm
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Get", "Set", "Tee", "Not",
     "Unreachable", "Nop", "Block", "Loop", "If", "Else", "End", "Br", "BrIf", "BrTable",

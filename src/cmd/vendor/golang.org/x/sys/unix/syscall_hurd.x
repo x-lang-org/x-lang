@@ -11,16 +11,17 @@ import unsafe
 
 function ioctl(fd: integer, req: uint, arg: uintptr) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::ioctl(c::int(fd), c::ulong(req), c::uintptr_t(arg))
+    let (r0, er) = c::ioctl(c::int_val(fd), c::ulong(req), c::uintptr_t(arg))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname ioctl_ptr golang.org/x/sys/unix.ioctlPtr
 function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::ioctl(c::int(fd), c::ulong(req), c::uintptr_t(arg as uintptr))
+    let (r0, er) = c::ioctl(c::int_val(fd), c::ulong(req), c::uintptr_t(arg as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }

@@ -9,12 +9,14 @@ module syscall
 
 import runtime
 import sync
+import unsafe as _
 
+//go:linkname env_lock syscall.envLock
 // env_lock guards env and envs.
-let mutable env_lock = sync::RWMutex {}
+let mutable env_lock: sync::RWMutex
 
 // env maps from an environment variable to its first occurrence in envs.
-let mutable env: {string: integer} = nil
+let mutable env: {string: integer}
 
 // envs is provided by the runtime. elements are expected to
 // be of the form "key=value". An empty string means deleted
@@ -47,6 +49,7 @@ let copyenv = sync::once_func(function() {
     }
 })
 
+//go:linkname unsetenv syscall.Unsetenv
 export function unsetenv(key: string) -> Error {
     copyenv()
     env_lock.lock()
@@ -62,6 +65,7 @@ export function unsetenv(key: string) -> Error {
     return nil
 }
 
+//go:linkname getenv syscall.Getenv
 export function getenv(key: string) -> (string, boolean) {
     copyenv()
     if key.length() == 0 {
@@ -86,6 +90,7 @@ export function getenv(key: string) -> (string, boolean) {
     return ("", false)
 }
 
+//go:linkname setenv syscall.Setenv
 export function setenv(key: string, value: string) -> Error {
     copyenv()
     if key.length() == 0 {
@@ -126,6 +131,7 @@ export function setenv(key: string, value: string) -> Error {
     return nil
 }
 
+//go:linkname clearenv syscall.Clearenv
 export function clearenv() {
     copyenv()
     env_lock.lock()
@@ -135,6 +141,7 @@ export function clearenv() {
     envs = []
 }
 
+//go:linkname environ syscall.Environ
 export function environ() -> [string] {
     copyenv()
     env_lock.r_lock()

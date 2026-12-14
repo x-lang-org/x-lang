@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/layout.go
 module ssa
 
+import unsafe as _
+
 // layout orders basic blocks in f with the goal of minimizing control flow instructions.
 // After this phase returns, the order of f.Blocks matters and is the order
 // in which those blocks will appear in the assembly output.
@@ -12,12 +14,14 @@ function layout(mutable f: &Func) {
     f.blocks = layout_order(f)
 }
 
+//go:linkname layout_regalloc_order cmd/compile/internal/ssa.layoutRegallocOrder
 // Register allocation may use a different order which has constraints
 // imposed by the linear-scan algorithm.
 function layout_regalloc_order(f: &Func) -> [&Block] {
     return f.blocks
 }
 
+//go:linkname layout_order cmd/compile/internal/ssa.layoutOrder
 function layout_order(mutable f: &Func) -> [&Block] {
     let mutable order = ([&Block])::with_capacity(f.num_blocks())
     let mutable scheduled = f.cache.alloc_bool_slice(f.num_blocks())

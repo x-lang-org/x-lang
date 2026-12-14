@@ -109,21 +109,21 @@ export function test_clean(mutable t: &testing::T) {
         {
             let s = filepath::clean(test.path)
             if s != test.result {
-                t.common.errorf("Clean(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("Clean(%q) = %q, want %q", test.path, s, test.result)
             }
         }
         {
             let s = filepath::clean(test.result)
             if s != test.result {
-                t.common.errorf("Clean(%q) = %q, want %q", test.result, s, test.result)
+                t.errorf("Clean(%q) = %q, want %q", test.result, s, test.result)
             }
         }
     }
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.log("skipping AllocsPerRun checks; GOMAXPROCS>1")
+        t.log("skipping AllocsPerRun checks; GOMAXPROCS>1")
         return
     }
     for test in tests {
@@ -131,7 +131,7 @@ export function test_clean(mutable t: &testing::T) {
             filepath::clean(test.result)
         })
         if allocs > 0 {
-            t.common.errorf("Clean(%q): %v allocs, want zero", test.result, allocs)
+            t.errorf("Clean(%q): %v allocs, want zero", test.result, allocs)
         }
     }
 }
@@ -203,7 +203,7 @@ export function test_is_local(mutable t: &testing::T) {
         {
             let got = filepath::is_local(test.path)
             if got != test.is_local {
-                t.common.errorf("IsLocal(%q) = %v, want %v", test.path, got, test.is_local)
+                t.errorf("IsLocal(%q) = %v, want %v", test.path, got, test.is_local)
             }
         }
     }
@@ -258,7 +258,7 @@ export function test_localize(mutable t: &testing::T) {
             want_err = "error"
         }
         if got != test.want or (err == nil) != (test.want != "") {
-            t.common.errorf("IsLocal(%q) = %q, %v want %q, %v", test.path, got, err, test.want, want_err)
+            t.errorf("IsLocal(%q) = %q, %v want %q, %v", test.path, got, err, test.want, want_err)
         }
     }
 }
@@ -272,13 +272,13 @@ export function test_from_and_to_slash(mutable t: &testing::T) {
         {
             let s = filepath::from_slash(test.path)
             if s != test.result {
-                t.common.errorf("FromSlash(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("FromSlash(%q) = %q, want %q", test.path, s, test.result)
             }
         }
         {
             let s = filepath::to_slash(test.result)
             if s != test.path {
-                t.common.errorf("ToSlash(%q) = %q, want %q", test.result, s, test.path)
+                t.errorf("ToSlash(%q) = %q, want %q", test.result, s, test.path)
             }
         }
     }
@@ -319,7 +319,7 @@ export function test_split_list(mutable t: &testing::T) {
         {
             let l = filepath::split_list(test.list)
             if not slices::equal(l, test.result) {
-                t.common.errorf("SplitList(%#q) = %#q, want %#q", test.list, l, test.result)
+                t.errorf("SplitList(%#q) = %#q, want %#q", test.list, l, test.result)
             }
         }
     }
@@ -361,7 +361,7 @@ export function test_split(mutable t: &testing::T) {
         {
             let (d, f) = filepath::split(test.path)
             if d != test.dir or f != test.file {
-                t.common.errorf("Split(%q) = %q, %q, want %q, %q", test.path, d, f, test.dir, test.file)
+                t.errorf("Split(%q) = %q, %q, want %q, %q", test.path, d, f, test.dir, test.file)
             }
         }
     }
@@ -429,7 +429,7 @@ export function test_join(mutable t: &testing::T) {
         {
             let p = filepath::join(test.elem...)
             if p != expected {
-                t.common.errorf("join(%q) = %q, want %q", test.elem, p, expected)
+                t.errorf("join(%q) = %q, want %q", test.elem, p, expected)
             }
         }
     }
@@ -451,7 +451,7 @@ export function test_ext(mutable t: &testing::T) {
         {
             let x = filepath::ext(test.path)
             if x != test.ext {
-                t.common.errorf("Ext(%q) = %q, want %q", test.path, x, test.ext)
+                t.errorf("Ext(%q) = %q, want %q", test.path, x, test.ext)
             }
         }
     }
@@ -463,7 +463,7 @@ export struct Node {
     mark: integer,
 }
 
-let mutable tree = &Node { name: "testdata", entries: [&Node { "a", nil, 0 }, &Node { "b", [], 0 }, &Node { "c", nil, 0 }, &Node { "d", [&Node { "x", nil, 0 }, &Node { "y", [], 0 }, &Node { "z", [&Node { "u", nil, 0 }, &Node { "v", nil, 0 }], 0 }], 0 }], mark: 0 }
+let mutable tree = &Node { name: "testdata", entries: [&Node { name: "a", entries: nil, mark: 0 }, &Node { name: "b", entries: [], mark: 0 }, &Node { name: "c", entries: nil, mark: 0 }, &Node { name: "d", entries: [&Node { name: "x", entries: nil, mark: 0 }, &Node { name: "y", entries: [], mark: 0 }, &Node { name: "z", entries: [&Node { name: "u", entries: nil, mark: 0 }, &Node { name: "v", entries: nil, mark: 0 }], mark: 0 }], mark: 0 }], mark: 0 }
 
 function walk_tree(n: &Node, path: string, f: (string, &Node) -> unit) {
     f(path, n)
@@ -477,7 +477,7 @@ function make_tree(mutable t: &testing::T) {
         if n.entries == nil {
             let (mutable fd, err) = os::create(path)
             if err != nil {
-                t.common.errorf("makeTree: %v", err)
+                t.errorf("makeTree: %v", err)
                 return
             }
             fd.close()
@@ -496,7 +496,7 @@ function mark_tree(n: &Node) {
 function check_marks(mutable t: &testing::T, report: boolean) {
     walk_tree(tree, tree.name, function(path: string, mutable n: &Node) {
         if n.mark != 1 and report {
-            t.common.errorf("node %s mark = %d; expected 1", path, n.mark)
+            t.errorf("node %s mark = %d; expected 1", path, n.mark)
         }
         n.mark = 0
     })
@@ -525,10 +525,10 @@ function mark(d: fs::DirEntry, err: Error, mutable errors: &[Error], clear: bool
 // temp_dir_canonical returns a temporary directory for the test to use, ensuring
 // that the returned path does not contain symlinks.
 function temp_dir_canonical(mutable t: &testing::T) -> string {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (cdir, err) = filepath::eval_symlinks(dir)
     if err != nil {
-        t.common.errorf("tempDirCanonical: %v", err)
+        t.errorf("tempDirCanonical: %v", err)
     }
     return cdir
 }
@@ -547,7 +547,7 @@ export function test_walk_dir(t: &testing::T) {
 }
 
 function test_walk_inner(mutable t: &testing::T, walk: (string, fs::WalkDirFunc) -> Error, err_visit: integer) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     make_tree(t)
     let mutable errors = ([Error])::with_capacity(10)
     let mutable clear = true
@@ -556,22 +556,22 @@ function test_walk_inner(mutable t: &testing::T, walk: (string, fs::WalkDirFunc)
     }
     let err = walk(tree.name, mark_fn)
     if err != nil {
-        t.common.fatalf("no error expected, found: %s", err)
+        t.fatalf("no error expected, found: %s", err)
     }
     if errors.length() != 0 {
-        t.common.fatalf("unexpected errors: %s", errors)
+        t.fatalf("unexpected errors: %s", errors)
     }
     check_marks(t, true)
     errors = errors[0..<0]
     t.run("PermErr", function(mutable t: &testing::T) {
         if runtime::GOOS == "windows" or runtime::GOOS == "wasip1" {
-            t.common.skip("skipping on " + runtime::GOOS)
+            t.skip("skipping on " + runtime::GOOS)
         }
         if os::getuid() == 0 {
-            t.common.skip("skipping as root")
+            t.skip("skipping as root")
         }
         if testing::short() {
-            t.common.skip("skipping in short mode")
+            t.skip("skipping in short mode")
         }
         os::chmod(filepath::join(tree.name, tree.entries[1].name), 0)
         os::chmod(filepath::join(tree.name, tree.entries[3].name), 0)
@@ -581,10 +581,10 @@ function test_walk_inner(mutable t: &testing::T, walk: (string, fs::WalkDirFunc)
         tree.entries[3].mark -= err_visit
         let mutable err = walk(tree.name, mark_fn)
         if err != nil {
-            t.common.fatalf("expected no error return from Walk, got %s", err)
+            t.fatalf("expected no error return from Walk, got %s", err)
         }
         if errors.length() != 2 {
-            t.common.errorf("expected 2 errors, got %d: %s", errors.length(), errors)
+            t.errorf("expected 2 errors, got %d: %s", errors.length(), errors)
         }
         check_marks(t, true)
         errors = errors[0..<0]
@@ -595,10 +595,10 @@ function test_walk_inner(mutable t: &testing::T, walk: (string, fs::WalkDirFunc)
         clear = false
         err = walk(tree.name, mark_fn)
         if err == nil {
-            t.common.fatalf("expected error return from Walk")
+            t.fatalf("expected error return from Walk")
         }
         if errors.length() != 1 {
-            t.common.errorf("expected 1 error, got %d: %s", errors.length(), errors)
+            t.errorf("expected 1 error, got %d: %s", errors.length(), errors)
         }
         check_marks(t, false)
         errors = errors[0..<0]
@@ -610,22 +610,22 @@ function test_walk_inner(mutable t: &testing::T, walk: (string, fs::WalkDirFunc)
 function touch(mutable t: &testing::T, name: string) {
     let (mutable f, err) = os::create(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
 export function test_walk_skip_dir_on_file(mutable t: &testing::T) {
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     {
         let err = os::mkdir_all(filepath::join(td, "dir"), 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     touch(t, filepath::join(td, "dir/foo1"))
@@ -647,14 +647,14 @@ export function test_walk_skip_dir_on_file(mutable t: &testing::T) {
         return walker(path)
     }
     let check = function(mutable t: &testing::T, walk: (string) -> Error, root: string) {
-        t.common.helper()
+        t.helper()
         saw_foo2 = false
         let err = walk(root)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if saw_foo2 {
-            t.common.errorf("SkipDir on file foo1 did not block processing of foo2")
+            t.errorf("SkipDir on file foo1 did not block processing of foo2")
         }
     }
     t.run("Walk", function(t: &testing::T) {
@@ -674,17 +674,17 @@ export function test_walk_skip_dir_on_file(mutable t: &testing::T) {
 }
 
 export function test_walk_skip_all_on_file(mutable t: &testing::T) {
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     {
         let err = os::mkdir_all(filepath::join(td, "dir", "subdir"), 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::mkdir_all(filepath::join(td, "dir2"), 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     touch(t, filepath::join(td, "dir", "foo1"))
@@ -710,16 +710,16 @@ export function test_walk_skip_all_on_file(mutable t: &testing::T) {
         return walker(path)
     }
     let check = function(mutable t: &testing::T, walk: (string) -> Error, root: string) {
-        t.common.helper()
+        t.helper()
         remaining_were_skipped = true
         {
             let err = walk(root)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         if not remaining_were_skipped {
-            t.common.errorf("SkipAll on file foo2 did not block processing of remaining files and directories")
+            t.errorf("SkipAll on file foo2 did not block processing of remaining files and directories")
         }
     }
     t.run("Walk", function(t: &testing::T) {
@@ -739,14 +739,14 @@ export function test_walk_skip_all_on_file(mutable t: &testing::T) {
 }
 
 export function test_walk_file_error(mutable t: &testing::T) {
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     touch(t, filepath::join(td, "foo"))
     touch(t, filepath::join(td, "bar"))
     let dir = filepath::join(td, "dir")
     {
         let err = os::mkdir_all(filepath::join(td, "dir"), 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     touch(t, filepath::join(dir, "baz"))
@@ -768,22 +768,22 @@ export function test_walk_file_error(mutable t: &testing::T) {
         return nil
     })
     if err != nil {
-        t.common.errorf("Walk error: %v", err)
+        t.errorf("Walk error: %v", err)
     }
     let want = { ".": nil, "foo": nil, "bar": nil, "dir": nil, "dir/baz": nil, "dir/stat-error": stat_err }
     if not reflect::deep_equal(got, want) {
-        t.common.errorf("Walked %#v; want %#v", got, want)
+        t.errorf("Walked %#v; want %#v", got, want)
     }
 }
 
 export function test_walk_symlink_root(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     let dir = filepath::join(td, "dir")
     {
         let err = os::mkdir_all(filepath::join(td, "dir"), 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     touch(t, filepath::join(dir, "foo"))
@@ -791,21 +791,21 @@ export function test_walk_symlink_root(mutable t: &testing::T) {
     {
         let err = os::symlink("dir", link)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let abslink = filepath::join(td, "abslink")
     {
         let err = os::symlink(dir, abslink)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let linklink = filepath::join(td, "linklink")
     {
         let err = os::symlink("link", linklink)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for tt in [struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "no slash", root: link, want: [link] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "slash", root: link + (filepath::SEPARATOR as string), want: [link, filepath::join(link, "foo")] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "abs no slash", root: abslink, want: [abslink] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "abs with slash", root: abslink + (filepath::SEPARATOR as string), want: [abslink, filepath::join(abslink, "foo")] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "double link no slash", root: linklink, want: [linklink] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } {
@@ -820,19 +820,19 @@ export function test_walk_symlink_root(mutable t: &testing::T) {
                 if err != nil {
                     return err
                 }
-                t.common.logf("%#q: %v", path, info.mode())
+                t.logf("%#q: %v", path, info.mode())
                 walked = walked.appending(filepath::clean(path))
                 return nil
             })
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not slices::equal(walked, tt.want) {
-                t.common.logf("Walk(%#q) visited %#q; want %#q", tt.root, walked, tt.want)
+                t.logf("Walk(%#q) visited %#q; want %#q", tt.root, walked, tt.want)
                 if slices::contains(tt.buggy_goos, runtime::GOOS) {
-                    t.common.logf("(ignoring known bug on %v)", runtime::GOOS)
+                    t.logf("(ignoring known bug on %v)", runtime::GOOS)
                 } else {
-                    t.common.fail()
+                    t.fail()
                 }
             }
         })
@@ -869,7 +869,7 @@ export function test_base(mutable t: &testing::T) {
         {
             let s = filepath::base(test.path)
             if s != test.result {
-                t.common.errorf("Base(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("Base(%q) = %q, want %q", test.path, s, test.result)
             }
         }
     }
@@ -911,7 +911,7 @@ export function test_dir(mutable t: &testing::T) {
         {
             let s = filepath::dir(test.path)
             if s != test.result {
-                t.common.errorf("Dir(%q) = %q, want %q", test.path, s, test.result)
+                t.errorf("Dir(%q) = %q, want %q", test.path, s, test.result)
             }
         }
     }
@@ -966,7 +966,7 @@ export function test_is_abs(mutable t: &testing::T) {
         {
             let r = filepath::is_abs(test.path)
             if r != test.is_abs {
-                t.common.errorf("IsAbs(%q) = %v, want %v", test.path, r, test.is_abs)
+                t.errorf("IsAbs(%q) = %v, want %v", test.path, r, test.is_abs)
             }
         }
     }
@@ -1021,11 +1021,11 @@ function simple_join(dir: string, path: string) -> string {
 function test_eval_symlinks_inner(mutable t: &testing::T, path: string, want: string) {
     let (have, err) = filepath::eval_symlinks(path)
     if err != nil {
-        t.common.errorf("EvalSymlinks(%q) error: %v", path, err)
+        t.errorf("EvalSymlinks(%q) error: %v", path, err)
         return
     }
     if filepath::clean(have) != filepath::clean(want) {
-        t.common.errorf("EvalSymlinks(%q) returns %q, want %q", path, have, want)
+        t.errorf("EvalSymlinks(%q) returns %q, want %q", path, have, want)
     }
 }
 
@@ -1033,21 +1033,21 @@ function test_eval_symlinks_after_chdir(mutable t: &testing::T, wd: string, path
     t.chdir(wd)
     let (have, err) = filepath::eval_symlinks(path)
     if err != nil {
-        t.common.errorf("EvalSymlinks(%q) in %q directory error: %v", path, wd, err)
+        t.errorf("EvalSymlinks(%q) in %q directory error: %v", path, wd, err)
         return
     }
     if filepath::clean(have) != filepath::clean(want) {
-        t.common.errorf("EvalSymlinks(%q) in %q directory returns %q, want %q", path, wd, have, want)
+        t.errorf("EvalSymlinks(%q) in %q directory returns %q, want %q", path, wd, have, want)
     }
 }
 
 export function test_eval_symlinks(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let mutable tmp_dir = t.common.temp_dir()
+    let mutable tmp_dir = t.temp_dir()
     let mutable err: Error = nil
     (tmp_dir, err) = filepath::eval_symlinks(tmp_dir)
     if err != nil {
-        t.common.fatal("eval symlink for tmp dir:", err)
+        t.fatal("eval symlink for tmp dir:", err)
     }
     for d in eval_symlinks_test_dirs {
         let mutable err: Error = nil
@@ -1058,7 +1058,7 @@ export function test_eval_symlinks(mutable t: &testing::T) {
             err = os::symlink(d.dest, path)
         }
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for test in eval_symlinks_tests {
@@ -1084,54 +1084,54 @@ export function test_eval_symlinks(mutable t: &testing::T) {
 
 export function test_eval_symlinks_is_not_exist(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     let (_, mutable err) = filepath::eval_symlinks("notexist")
     if not os::is_not_exist(err) {
-        t.common.errorf("expected the file is not found, got %v\n", err)
+        t.errorf("expected the file is not found, got %v\n", err)
     }
     err = os::symlink("notexist", "link")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove("link")
     (_, err) = filepath::eval_symlinks("link")
     if not os::is_not_exist(err) {
-        t.common.errorf("expected the file is not found, got %v\n", err)
+        t.errorf("expected the file is not found, got %v\n", err)
     }
 }
 
 export function test_issue13582(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let dir = filepath::join(tmp_dir, "dir")
     let mutable err = os::mkdir(dir, 0o755)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let link_to_dir = filepath::join(tmp_dir, "link_to_dir")
     err = os::symlink(dir, link_to_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let file = filepath::join(link_to_dir, "file")
     err = os::write_file(file, nil, 0o644)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let link1 = filepath::join(link_to_dir, "link1")
     err = os::symlink(file, link1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let link2 = filepath::join(link_to_dir, "link2")
     err = os::symlink(link1, link2)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable real_tmp_dir: string = ""
     (real_tmp_dir, err) = filepath::eval_symlinks(tmp_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let real_dir = filepath::join(real_tmp_dir, "dir")
     let real_file = filepath::join(real_dir, "file")
@@ -1145,10 +1145,10 @@ export function test_issue13582(mutable t: &testing::T) {
     for (i, test) in tests {
         let (have, err) = filepath::eval_symlinks(test.path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if have != test.want {
-            t.common.errorf("test#%d: EvalSymlinks(%q) returns %q, want %q", i, test.path, have, test.want)
+            t.errorf("test#%d: EvalSymlinks(%q) returns %q, want %q", i, test.path, have, test.want)
         }
     }
 }
@@ -1156,28 +1156,28 @@ export function test_issue13582(mutable t: &testing::T) {
 // Issue 57905.
 export function test_relative_symlink_to_absolute(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     t.chdir(tmp_dir)
     {
         let err = os::symlink(tmp_dir, "link")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("os.Symlink(%q, \"link\")", tmp_dir)
+    t.logf("os.Symlink(%q, \"link\")", tmp_dir)
     let (p, mutable err) = filepath::eval_symlinks("link")
     if err != nil {
-        t.common.fatalf("EvalSymlinks(\"link\"): %v", err)
+        t.fatalf("EvalSymlinks(\"link\"): %v", err)
     }
     let mutable want: string = ""
     (want, err) = filepath::eval_symlinks(tmp_dir)
     if err != nil {
-        t.common.fatalf("EvalSymlinks(%q): %v", tmp_dir, err)
+        t.fatalf("EvalSymlinks(%q): %v", tmp_dir, err)
     }
     if p != want {
-        t.common.errorf("EvalSymlinks(\"link\") = %q; want %q", p, want)
+        t.errorf("EvalSymlinks(\"link\") = %q; want %q", p, want)
     }
-    t.common.logf("EvalSymlinks(\"link\") = %q", p)
+    t.logf("EvalSymlinks(\"link\") = %q", p)
 }
 
 // Test directories relative to temporary directory.
@@ -1193,12 +1193,12 @@ let abs_tests = [
 ]
 
 export function test_abs(mutable t: &testing::T) {
-    let root = t.common.temp_dir()
+    let root = t.temp_dir()
     t.chdir(root)
     for dir in abs_test_dirs {
         let err = os::mkdir(dir, 0o777)
         if err != nil {
-            t.common.fatal("Mkdir failed: ", err)
+            t.fatal("Mkdir failed: ", err)
         }
     }
     let mutable tests = abs_tests
@@ -1216,31 +1216,31 @@ export function test_abs(mutable t: &testing::T) {
     }
     let err = os::chdir(abs_test_dirs[0])
     if err != nil {
-        t.common.fatal("chdir failed: ", err)
+        t.fatal("chdir failed: ", err)
     }
     for path in tests {
         path = strings::replace_all(path, "$", root)
         let (info, mutable err) = os::stat(path)
         if err != nil {
-            t.common.errorf("%s: %s", path, err)
+            t.errorf("%s: %s", path, err)
             continue
         }
         let mutable abspath: string = ""
         (abspath, err) = filepath::abs(path)
         if err != nil {
-            t.common.errorf("Abs(%q) error: %v", path, err)
+            t.errorf("Abs(%q) error: %v", path, err)
             continue
         }
         let mutable absinfo: os::FileInfo = nil
         (absinfo, err) = os::stat(abspath)
         if err != nil or not os::same_file(absinfo, info) {
-            t.common.errorf("Abs(%q)=%q, not the same file", path, abspath)
+            t.errorf("Abs(%q)=%q, not the same file", path, abspath)
         }
         if not filepath::is_abs(abspath) {
-            t.common.errorf("Abs(%q)=%q, not an absolute path", path, abspath)
+            t.errorf("Abs(%q)=%q, not an absolute path", path, abspath)
         }
         if filepath::is_abs(abspath) and abspath != filepath::clean(abspath) {
-            t.common.errorf("Abs(%q)=%q, isn't clean", path, abspath)
+            t.errorf("Abs(%q)=%q, isn't clean", path, abspath)
         }
     }
 }
@@ -1249,27 +1249,27 @@ export function test_abs(mutable t: &testing::T) {
 // We test it separately from all other absTests because the empty string is not
 // a valid path, so it can't be used with os.Stat.
 export function test_abs_empty_string(mutable t: &testing::T) {
-    let root = t.common.temp_dir()
+    let root = t.temp_dir()
     t.chdir(root)
     let (info, mutable err) = os::stat(root)
     if err != nil {
-        t.common.fatalf("%s: %s", root, err)
+        t.fatalf("%s: %s", root, err)
     }
     let mutable abspath: string = ""
     (abspath, err) = filepath::abs("")
     if err != nil {
-        t.common.fatalf("Abs(\"\") error: %v", err)
+        t.fatalf("Abs(\"\") error: %v", err)
     }
     let mutable absinfo: os::FileInfo = nil
     (absinfo, err) = os::stat(abspath)
     if err != nil or not os::same_file(absinfo, info) {
-        t.common.errorf("Abs(\"\")=%q, not the same file", abspath)
+        t.errorf("Abs(\"\")=%q, not the same file", abspath)
     }
     if not filepath::is_abs(abspath) {
-        t.common.errorf("Abs(\"\")=%q, not an absolute path", abspath)
+        t.errorf("Abs(\"\")=%q, not an absolute path", abspath)
     }
     if filepath::is_abs(abspath) and abspath != filepath::clean(abspath) {
-        t.common.errorf("Abs(\"\")=%q, isn't clean", abspath)
+        t.errorf("Abs(\"\")=%q, isn't clean", abspath)
     }
 }
 
@@ -1333,7 +1333,7 @@ let winreltests: [RelTests] = [
 ]
 
 export function test_rel(mutable t: &testing::T) {
-    let mutable tests = ([RelTests])::with_length(0).extend(reltests)
+    let mutable tests = (nil as [RelTests]).extend(reltests)
     if runtime::GOOS == "windows" {
         for i in 0..<tests.length() {
             tests[i].want = filepath::from_slash(tests[i].want)
@@ -1344,15 +1344,15 @@ export function test_rel(mutable t: &testing::T) {
         let (got, err) = filepath::rel(test.root, test.path)
         if test.want == "err" {
             if err == nil {
-                t.common.errorf("Rel(%q, %q)=%q, want error", test.root, test.path, got)
+                t.errorf("Rel(%q, %q)=%q, want error", test.root, test.path, got)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("Rel(%q, %q): want %q, got error: %s", test.root, test.path, test.want, err)
+            t.errorf("Rel(%q, %q): want %q, got error: %s", test.root, test.path, test.want, err)
         }
         if got != test.want {
-            t.common.errorf("Rel(%q, %q)=%q, want %q", test.root, test.path, got, test.want)
+            t.errorf("Rel(%q, %q)=%q, want %q", test.root, test.path, got, test.want)
         }
     }
 }
@@ -1424,7 +1424,7 @@ export function test_volume_name(mutable t: &testing::T) {
         {
             let vol = filepath::volume_name(v.path)
             if vol != v.vol {
-                t.common.errorf("VolumeName(%q)=%q, want %q", v.path, vol, v.vol)
+                t.errorf("VolumeName(%q)=%q, want %q", v.path, vol, v.vol)
             }
         }
     }
@@ -1436,27 +1436,27 @@ export function test_drive_letter_in_eval_symlinks(mutable t: &testing::T) {
     }
     let (wd, _) = os::getwd()
     if wd.length() < 3 {
-        t.common.errorf("Current directory path %q is too short", wd)
+        t.errorf("Current directory path %q is too short", wd)
     }
     let lp = strings::to_lower(wd)
     let up = strings::to_upper(wd)
     let (flp, mutable err) = filepath::eval_symlinks(lp)
     if err != nil {
-        t.common.fatalf("EvalSymlinks(%q) failed: %q", lp, err)
+        t.fatalf("EvalSymlinks(%q) failed: %q", lp, err)
     }
     let mutable fup: string = ""
     (fup, err) = filepath::eval_symlinks(up)
     if err != nil {
-        t.common.fatalf("EvalSymlinks(%q) failed: %q", up, err)
+        t.fatalf("EvalSymlinks(%q) failed: %q", up, err)
     }
     if flp != fup {
-        t.common.errorf("Results of EvalSymlinks do not match: %q and %q", flp, fup)
+        t.errorf("Results of EvalSymlinks do not match: %q and %q", flp, fup)
     }
 }
 
 export function test_bug3486(mutable t: &testing::T) {
     if runtime::GOOS == "ios" {
-        t.common.skipf("skipping on %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     let root = filepath::join(testenv::goroot(t), "src", "unicode")
     let utf16 = filepath::join(root, "utf16")
@@ -1465,7 +1465,7 @@ export function test_bug3486(mutable t: &testing::T) {
     let mutable seen_utf8 = false
     let err = filepath::walk(root, function(pth: string, info: fs::FileInfo, err: Error) -> Error {
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         when pth is {
             utf16 => {
@@ -1474,7 +1474,7 @@ export function test_bug3486(mutable t: &testing::T) {
             }
             utf8 => {
                 if not seen_utf16 {
-                    t.common.fatal("filepath.Walk out of order - utf8 before utf16")
+                    t.fatal("filepath.Walk out of order - utf8 before utf16")
                 }
                 seen_utf8 = true
             }
@@ -1482,40 +1482,40 @@ export function test_bug3486(mutable t: &testing::T) {
         return nil
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not seen_utf8 {
-        t.common.fatalf("%q not seen", utf8)
+        t.fatalf("%q not seen", utf8)
     }
 }
 
 function test_walk_symlink_inner(mutable t: &testing::T, mklink: (string, string) -> Error) {
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     t.chdir(tmpdir)
     let mutable err = mklink(tmpdir, "link")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable visited: [string] = nil
     err = filepath::walk(tmpdir, function(path: string, info: fs::FileInfo, mutable err: Error) -> Error {
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable rel: string = ""
         (rel, err) = filepath::rel(tmpdir, path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         visited = visited.appending(rel)
         return nil
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     slices::sort(visited)
     let want = [".", "link"]
     if fmt::sprintf("%q", visited) != fmt::sprintf("%q", want) {
-        t.common.errorf("unexpected paths visited %q, want %q", visited, want)
+        t.errorf("unexpected paths visited %q, want %q", visited, want)
     }
 }
 
@@ -1525,11 +1525,11 @@ export function test_walk_symlink(t: &testing::T) {
 }
 
 export function test_issue29372(mutable t: &testing::T) {
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let path = filepath::join(tmp_dir, "file.txt")
     let mutable err = os::write_file(path, nil, 0o644)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let path_separator = filepath::SEPARATOR as string
     let tests = [
@@ -1542,7 +1542,7 @@ export function test_issue29372(mutable t: &testing::T) {
     for (i, test) in tests {
         (_, err) = filepath::eval_symlinks(test)
         if err != syscall::ENOTDIR {
-            t.common.fatalf("test#%d: want %q, got %q", i, syscall::ENOTDIR, err)
+            t.fatalf("test#%d: want %q, got %q", i, syscall::ENOTDIR, err)
         }
     }
 }
@@ -1551,27 +1551,27 @@ export function test_issue29372(mutable t: &testing::T) {
 export function test_eval_symlinks_above_root(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let (eval_tmp_dir, err) = filepath::eval_symlinks(tmp_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = os::mkdir(filepath::join(eval_tmp_dir, "a"), 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::symlink(filepath::join(eval_tmp_dir, "a"), filepath::join(eval_tmp_dir, "b"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(eval_tmp_dir, "a", "file"), nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let vol = filepath::volume_name(eval_tmp_dir)
@@ -1596,13 +1596,13 @@ export function test_eval_symlinks_above_root(mutable t: &testing::T) {
                 testenv::skip_flaky(t, 37910)
             }
             err != nil => {
-                t.common.errorf("EvalSymlinks(%q) failed: %v", check, err)
+                t.errorf("EvalSymlinks(%q) failed: %v", check, err)
             }
             not strings::has_suffix(resolved, want_suffix) => {
-                t.common.errorf("EvalSymlinks(%q) = %q does not end with %q", check, resolved, want_suffix)
+                t.errorf("EvalSymlinks(%q) = %q does not end with %q", check, resolved, want_suffix)
             }
             _ => {
-                t.common.logf("EvalSymlinks(%q) = %q", check, resolved)
+                t.logf("EvalSymlinks(%q) = %q", check, resolved)
             }
         }
     }
@@ -1611,37 +1611,37 @@ export function test_eval_symlinks_above_root(mutable t: &testing::T) {
 // Issue 30520 part 2.
 export function test_eval_symlinks_above_root_chdir(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     let mutable subdir = filepath::join("a", "b")
     {
         let err = os::mkdir_all(subdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::symlink(subdir, "c")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(subdir, "file"), nil, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     subdir = filepath::join("d", "e", "f")
     {
         let err = os::mkdir_all(subdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::chdir(subdir)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let check = filepath::join("..", "..", "..", "c", "file")
@@ -1649,22 +1649,22 @@ export function test_eval_symlinks_above_root_chdir(mutable t: &testing::T) {
     {
         let (resolved, err) = filepath::eval_symlinks(check)
         if err != nil {
-            t.common.errorf("EvalSymlinks(%q) failed: %v", check, err)
+            t.errorf("EvalSymlinks(%q) failed: %v", check, err)
         } else if not strings::has_suffix(resolved, want_suffix) {
-            t.common.errorf("EvalSymlinks(%q) = %q does not end with %q", check, resolved, want_suffix)
+            t.errorf("EvalSymlinks(%q) = %q does not end with %q", check, resolved, want_suffix)
         } else {
-            t.common.logf("EvalSymlinks(%q) = %q", check, resolved)
+            t.logf("EvalSymlinks(%q) = %q", check, resolved)
         }
     }
 }
 
 export function test_issue51617(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     for sub in ["a", filepath::join("a", "bad"), filepath::join("a", "next")] {
         {
             let err = os::mkdir(filepath::join(dir, sub), 0o755)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -1672,7 +1672,7 @@ export function test_issue51617(mutable t: &testing::T) {
     {
         let err = os::chmod(bad, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer os::chmod(bad, 0o700)
@@ -1684,24 +1684,24 @@ export function test_issue51617(mutable t: &testing::T) {
         if d.is_dir() {
             let (rel, err) = filepath::rel(dir, path)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             saw = saw.appending(rel)
         }
         return nil
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = [".", "a", filepath::join("a", "bad"), filepath::join("a", "next")]
     if not slices::equal(saw, want) {
-        t.common.errorf("got directories %v, want %v", saw, want)
+        t.errorf("got directories %v, want %v", saw, want)
     }
 }
 
 export function test_escaping(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
-    t.chdir(t.common.temp_dir())
+    let dir = t.temp_dir()
+    t.chdir(t.temp_dir())
     for p in [filepath::join(dir, "x")] {
         if not filepath::is_local(p) {
             continue
@@ -1713,24 +1713,24 @@ export function test_escaping(mutable t: &testing::T) {
         let mutable ents: [os::DirEntry] = nil
         (ents, err) = os::read_dir(dir)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         for e in ents {
-            t.common.fatalf("found: %v", e.name())
+            t.fatalf("found: %v", e.name())
         }
     }
 }
 
 export function test_eval_symlinks_too_many_links(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let dir = filepath::join(t.common.temp_dir(), "dir")
+    let dir = filepath::join(t.temp_dir(), "dir")
     let mutable err = os::symlink(dir, dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = filepath::eval_symlinks(dir)
     if err == nil {
-        t.common.fatal("expected error, got nil")
+        t.fatal("expected error, got nil")
     }
 }
 

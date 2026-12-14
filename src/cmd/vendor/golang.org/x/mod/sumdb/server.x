@@ -52,7 +52,7 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
         strings::has_prefix(r.url.path, "/lookup/") => {
             let mod = strings::trim_prefix(r.url.path, "/lookup/")
             if not mod_ver_re.match_string(mod) {
-                http::error(w, "invalid module@version syntax", http::STATUS_BAD_REQUEST)
+                http::error_val(w, "invalid module@version syntax", http::STATUS_BAD_REQUEST)
                 return
             }
             let (esc_path, esc_vers, _) = strings::cut(mod, "@")
@@ -76,23 +76,23 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
             let mutable records: [[byte]] = nil
             (records, err) = s.ops.read_records(ctx, id, 1)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             if records.length() != 1 {
-                http::error(w, "invalid record count returned by ReadRecords", http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, "invalid record count returned by ReadRecords", http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             let mutable msg: [byte] = nil
             (msg, err) = tlog::format_record(id, records[0])
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             let mutable signed: [byte] = nil
             (signed, err) = s.ops.signed(ctx)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             w.header().set("Content-Type", "text/plain; charset=UTF-8")
@@ -102,7 +102,7 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
         r.url.path == "/latest" => {
             let (data, err) = s.ops.signed(ctx)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             w.header().set("Content-Type", "text/plain; charset=UTF-8")
@@ -111,7 +111,7 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
         strings::has_prefix(r.url.path, "/tile/") => {
             let (t, mutable err) = tlog::parse_tile_path(r.url.path[1..])
             if err != nil {
-                http::error(w, "invalid tile syntax", http::STATUS_BAD_REQUEST)
+                http::error_val(w, "invalid tile syntax", http::STATUS_BAD_REQUEST)
                 return
             }
             if t.l == -1 {
@@ -122,14 +122,14 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
                     return
                 }
                 if records.length() != t.w {
-                    http::error(w, "invalid record count returned by ReadRecords", http::STATUS_INTERNAL_SERVER_ERROR)
+                    http::error_val(w, "invalid record count returned by ReadRecords", http::STATUS_INTERNAL_SERVER_ERROR)
                     return
                 }
                 let mutable data: [byte] = nil
                 for (i, text) in records {
                     let (mutable msg, err) = tlog::format_record(start + (i as int64), text)
                     if err != nil {
-                        http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                        http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                         return
                     }
                     (_, msg, _) = bytes::cut(msg, ['\n'])
@@ -161,8 +161,8 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
 // a not-found err should be reported as 404.
 function report_error(w: http::ResponseWriter, err: Error) {
     if os::is_not_exist(err) {
-        http::error(w, err.error(), http::STATUS_NOT_FOUND)
+        http::error_val(w, err.error(), http::STATUS_NOT_FOUND)
         return
     }
-    http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+    http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
 }

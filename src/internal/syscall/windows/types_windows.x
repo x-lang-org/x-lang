@@ -332,7 +332,7 @@ export struct FILE_RENAME_INFORMATION {
     export replace_if_exists: byte,
     export root_directory: syscall::Handle,
     export file_name_length: uint32,
-    export file_name: [uint16; 260],
+    export file_name: [uint16; syscall::MAX_PATH],
 }
 
 // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information
@@ -340,7 +340,7 @@ export struct FILE_RENAME_INFORMATION_EX {
     export flags: uint32,
     export root_directory: syscall::Handle,
     export file_name_length: uint32,
-    export file_name: [uint16; 260],
+    export file_name: [uint16; syscall::MAX_PATH],
 }
 
 // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_link_information
@@ -348,7 +348,7 @@ export struct FILE_LINK_INFORMATION {
     export replace_if_exists: byte,
     export root_directory: syscall::Handle,
     export file_name_length: uint32,
-    export file_name: [uint16; 260],
+    export file_name: [uint16; syscall::MAX_PATH],
 }
 
 export const FILE_IO_COMPLETION_NOTIFICATION_INFORMATION_inner = 41

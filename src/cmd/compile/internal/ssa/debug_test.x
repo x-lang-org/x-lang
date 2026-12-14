@@ -18,31 +18,39 @@ import strconv
 import strings
 import testing
 import time
+import unsafe as _
 
-let update = flag::bool("u", false, "update test reference files")
+let update = flag::bool_val("u", false, "update test reference files")
 
-let verbose = flag::bool("v", false, "print debugger interactions (very verbose)")
+let verbose = flag::bool_val("v", false, "print debugger interactions (very verbose)")
 
-let dryrun = flag::bool("n", false, "just print the command line and first debugging bits")
+let dryrun = flag::bool_val("n", false, "just print the command line and first debugging bits")
 
-let use_gdb = flag::bool("g", false, "use Gdb instead of Delve (dlv), use gdb reference files")
+//go:linkname use_gdb cmd/compile/internal/ssa.useGdb
+let use_gdb = flag::bool_val("g", false, "use Gdb instead of Delve (dlv), use gdb reference files")
 
-let force = flag::bool("f", false, "force run under not linux-amd64; also do not use tempdir")
+let force = flag::bool_val("f", false, "force run under not linux-amd64; also do not use tempdir")
 
-let repeats = flag::bool("r", false, "detect repeats in debug steps and don't ignore them")
+let repeats = flag::bool_val("r", false, "detect repeats in debug steps and don't ignore them")
 
-let inlines = flag::bool("i", false, "do inlining for gdb (makes testing flaky till inlining info is correct)")
+let inlines = flag::bool_val("i", false, "do inlining for gdb (makes testing flaky till inlining info is correct)")
 
+//go:linkname hex_re cmd/compile/internal/ssa.hexRe
 let mutable hex_re = regexp::must_compile("0x[a-zA-Z0-9]+")
 
+//go:linkname num_re cmd/compile/internal/ssa.numRe
 let mutable num_re = regexp::must_compile("-?\\d+")
 
+//go:linkname string_re cmd/compile/internal/ssa.stringRe
 let mutable string_re = regexp::must_compile("([^\\\"]|(\\.))*")
 
+//go:linkname leading_dollar_number_re cmd/compile/internal/ssa.leadingDollarNumberRe
 let mutable leading_dollar_number_re = regexp::must_compile("^[$]\\d+")
 
+//go:linkname opt_out_gdb_re cmd/compile/internal/ssa.optOutGdbRe
 let mutable opt_out_gdb_re = regexp::must_compile("[<]optimized out[>]")
 
+//go:linkname number_colon_re cmd/compile/internal/ssa.numberColonRe
 let mutable number_colon_re = regexp::must_compile("^ *\\d+:")
 
 let mutable gdb = "gdb"
@@ -51,9 +59,11 @@ let mutable debugger = "dlv"
 
 let gogcflags = os::getenv("GO_GCFLAGS")
 
+//go:linkname optimized_libs cmd/compile/internal/ssa.optimizedLibs
 // optimized_libs usually means "not running in a noopt test builder".
 let optimized_libs = not strings::contains(gogcflags, "-N") and not strings::contains(gogcflags, "-l")
 
+//go:linkname test_nexting cmd/compile/internal/ssa.TestNexting
 // test_nexting go-builds a file, then uses a debugger (default delve, optionally gdb)
 // to next through the generated executable, recording each line landed at, and
 // then compares those lines with reference file(s).
@@ -127,14 +137,14 @@ export function test_nexting(mutable t: &testing::T) {
         }
     }
     if skip_reasons != "" {
-        t.common.skip(skip_reasons[..<skip_reasons.length() - 2])
+        t.skip(skip_reasons[..<skip_reasons.length() - 2])
     }
     let mutable opt_flags = ""
     let dbg_flags = "-N -l"
     if *use_gdb and not (*inlines) {
         opt_flags += " -l"
     }
-    let mutable moreargs = []
+    let mutable moreargs: [string] = []
     if *use_gdb and (runtime::GOOS == "darwin" or runtime::GOOS == "windows") {
         moreargs = moreargs.appending("-ldflags=-compressdwarf=false")
     }
@@ -147,28 +157,31 @@ export function test_nexting(mutable t: &testing::T) {
     skip_sub_test(t, debugger + "-opt", "infloop", opt_flags, 10, moreargs...)
 }
 
+//go:linkname sub_test cmd/compile/internal/ssa.subTest
 // sub_test creates a subtest that compiles basename.go with the specified gcflags and additional compiler arguments,
 // then runs the debugger on the resulting binary, with any comment-specified actions matching tag triggered.
 function sub_test(mutable t: &testing::T, tag: string, basename: string, gcflags: string, moreargs: [string]...) {
     t.run(tag + "-" + basename, function(mutable t: &testing::T) {
-        if t.common.name() == "TestNexting/gdb-dbg-i22558" {
+        if t.name() == "TestNexting/gdb-dbg-i22558" {
             testenv::skip_flaky(t, 31263)
         }
         test_nexting_inner(t, basename, tag, gcflags, 1000, moreargs...)
     })
 }
 
+//go:linkname skip_sub_test cmd/compile/internal/ssa.skipSubTest
 // skip_sub_test is the same as subTest except that it skips the test if execution is not forced (-f)
 function skip_sub_test(mutable t: &testing::T, tag: string, basename: string, gcflags: string, count: integer, moreargs: [string]...) {
     t.run(tag + "-" + basename, function(mutable t: &testing::T) {
         if *force {
             test_nexting_inner(t, basename, tag, gcflags, count, moreargs...)
         } else {
-            t.common.skip("skipping flaky test because not forced (-f)")
+            t.skip("skipping flaky test because not forced (-f)")
         }
     })
 }
 
+//go:linkname opt_sub_test cmd/compile/internal/ssa.optSubTest
 // opt_sub_test is the same as subTest except that it skips the test if the runtime and libraries
 // were not compiled with optimization turned on.  (The skip may not be necessary with Go 1.10 and later)
 function opt_sub_test(mutable t: &testing::T, tag: string, basename: string, gcflags: string, count: integer, moreargs: [string]...) {
@@ -176,16 +189,17 @@ function opt_sub_test(mutable t: &testing::T, tag: string, basename: string, gcf
         if *force or optimized_libs {
             test_nexting_inner(t, basename, tag, gcflags, count, moreargs...)
         } else {
-            t.common.skip("skipping for unoptimized stdlib/runtime")
+            t.skip("skipping for unoptimized stdlib/runtime")
         }
     })
 }
 
+//go:linkname test_nexting_inner cmd/compile/internal/ssa.testNexting
 function test_nexting_inner(mutable t: &testing::T, base: string, tag: string, gcflags: string, count: integer, more_args: [string]...) {
     let testbase = filepath::join("testdata", base) + "." + tag
     let mutable tmpbase = filepath::join("testdata", "test-" + base + "." + tag)
     if not (*force) {
-        let tmpdir = t.common.temp_dir()
+        let tmpdir = t.temp_dir()
         tmpbase = filepath::join(tmpdir, "test-" + base + "." + tag)
         if *verbose {
             fmt::printf("Tempdir is %s\n", tmpdir)
@@ -220,21 +234,22 @@ function test_nexting_inner(mutable t: &testing::T, base: string, tag: string, g
             let line = as_command_line("", cmd)
             let (bytes, err) = cmd.combined_output()
             if err != nil and bytes.length() == 0 {
-                t.common.fatalf("step/next histories differ, diff command %s failed with error=%v", line, err)
+                t.fatalf("step/next histories differ, diff command %s failed with error=%v", line, err)
             }
-            t.common.fatalf("step/next histories differ, diff=\n%s", bytes as string)
+            t.fatalf("step/next histories differ, diff=\n%s", bytes as string)
         }
     }
 }
 
 interface Dbgr {
-    function start()
-    function stepnext(s: string) -> boolean
-    function quit()
-    function hist() -> &NextHist
-    function tag() -> string
+    private function start()
+    private function stepnext(s: string) -> boolean
+    private function quit()
+    private function hist() -> &NextHist
+    private function tag() -> string
 }
 
+//go:linkname run_dbgr cmd/compile/internal/ssa.runDbgr
 function run_dbgr(dbg: Dbgr, max_next: integer) -> &NextHist {
     dbg.start()
     if *dryrun {
@@ -254,6 +269,7 @@ function run_dbgr(dbg: Dbgr, max_next: integer) -> &NextHist {
     return h
 }
 
+//go:linkname run_go cmd/compile/internal/ssa.runGo
 function run_go(mutable t: &testing::T, dir: string, args: [string]...) -> string {
     let mutable stdout = strings::Builder {}
     let mutable stderr = strings::Builder {}
@@ -268,13 +284,13 @@ function run_go(mutable t: &testing::T, dir: string, args: [string]...) -> strin
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatalf("error running cmd (%s): %v\nstdout:\n%sstderr:\n%s\n", as_command_line("", cmd), err, stdout.string(), stderr.string())
+            t.fatalf("error running cmd (%s): %v\nstdout:\n%sstderr:\n%s\n", as_command_line("", cmd), err, stdout.string(), stderr.string())
         }
     }
     {
         let s = stderr.string()
         if s != "" {
-            t.common.fatalf("Stderr = %s\nWant empty", s)
+            t.fatalf("Stderr = %s\nWant empty", s)
         }
     }
     return stdout.string()
@@ -389,6 +405,7 @@ function (mutable h: &NextHist).add_var(text: string) {
     h.vars[l - 1] = h.vars[l - 1].appending(text)
 }
 
+//go:linkname invert_map_su8 cmd/compile/internal/ssa.invertMapSU8
 function invert_map_su8(hf2i: {string: uint8}) -> {uint8: string} {
     let mutable hi2f = ({uint8: string})::new()
     for (hs, i) in hf2i {
@@ -430,6 +447,7 @@ function (h: &NextHist).equals(k: &NextHist) -> boolean {
     return true
 }
 
+//go:linkname canon_file_name cmd/compile/internal/ssa.canonFileName
 // canon_file_name strips everything before "/src/" from a filename.
 // This makes file names portable across different machines,
 // home directories, and temporary directories.
@@ -472,6 +490,7 @@ function (self_recv: DelveState).write_read_expect(ss: string, expect_re: string
     return self_recv.io_state.write_read_expect(ss, expect_re)
 }
 
+//go:linkname new_delve cmd/compile/internal/ssa.newDelve
 function new_delve(t: testing::TB, tag: string, executable: string, args: [string]...) -> Dbgr {
     let mutable cmd = testenv::command(t, "dlv", "exec", executable)
     cmd.env = replace_env(cmd.env, "TERM", "dumb")
@@ -571,6 +590,7 @@ function (self_recv: GdbState).write_read_expect(ss: string, expect_re: string) 
     return self_recv.io_state.write_read_expect(ss, expect_re)
 }
 
+//go:linkname new_gdb cmd/compile/internal/ssa.newGdb
 function new_gdb(t: testing::TB, tag: string, executable: string, args: [string]...) -> Dbgr {
     let mutable cmd = testenv::command(t, gdb, "-nx", "-iex", fmt::sprintf("add-auto-load-safe-path %s/src/runtime", runtime::goroot()), "-ex", "set startup-with-shell off", executable)
     cmd.env = replace_env(cmd.env, "TERM", "dumb")
@@ -655,6 +675,7 @@ function (mutable s: &GdbState).stepnext(ss: string) -> boolean {
     return true
 }
 
+//go:linkname print_variable_and_normalize cmd/compile/internal/ssa.printVariableAndNormalize
 // print_variable_and_normalize extracts any slash-indicated normalizing requests from the variable
 // name, then uses printer to get the value of the variable from the debugger, and then
 // normalizes and returns the response.
@@ -697,6 +718,7 @@ function print_variable_and_normalize(mutable v: string, printer: (string) -> st
     return response
 }
 
+//go:linkname vars_to_print cmd/compile/internal/ssa.varsToPrint
 // vars_to_print takes a source code line, and extracts the comma-separated variable names
 // found between lookfor and the next ")".
 // For example, if line includes "... //gdb-foo=(v1,v2,v3)" and
@@ -748,6 +770,7 @@ struct IoState {
     history: &NextHist,
 }
 
+//go:linkname new_io_state cmd/compile/internal/ssa.newIoState
 function new_io_state(mutable cmd: &exec::Cmd) -> &IoState {
     let mutable err: Error = nil
     let mutable s = &IoState {}
@@ -923,6 +946,7 @@ function (mutable s: &IoState).read_simple_expecting(expected_re: string) -> Tst
     return s.last
 }
 
+//go:linkname replace_env cmd/compile/internal/ssa.replaceEnv
 // replace_env returns a new environment derived from env
 // by removing any existing definition of ev and adding ev=evv.
 function replace_env(mutable env: [string], ev: string, evv: string) -> [string] {
@@ -943,6 +967,7 @@ function replace_env(mutable env: [string], ev: string, evv: string) -> [string]
     return env
 }
 
+//go:linkname as_command_line cmd/compile/internal/ssa.asCommandLine
 // as_command_line renders cmd as something that could be copy-and-pasted into a command line
 // If cwd is not empty and different from the command's directory, prepend an appropriate "cd"
 function as_command_line(cwd: string, cmd: &exec::Cmd) -> string {

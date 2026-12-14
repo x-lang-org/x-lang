@@ -17,7 +17,7 @@ import "golang.org/x/tools/go/types/typeutil"
 import "golang.org/x/tools/internal/analysis/analyzerutil"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "appends",
@@ -33,7 +33,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
     inspect.preorder(node_filter, function(n: ast::Node) {
         let call = assert_as<&ast::CallExpr>(n)
         let (mutable b, ok) = try_as<&types::Builtin>(typeutil::callee(pass.types_info, call))
-        if ok and b.object.name() == "append" and call.args.length() == 1 {
+        if ok and b.name() == "append" and call.args.length() == 1 {
             pass.report_rangef(call, "append with no values")
         }
     })

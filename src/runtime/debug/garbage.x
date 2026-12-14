@@ -8,6 +8,7 @@ module debug
 import runtime
 import slices
 import time
+import unsafe as _
 
 // GCStats collect information about recent garbage collections.
 export struct GCStats {
@@ -19,6 +20,7 @@ export struct GCStats {
     export pause_quantiles: [time::Duration],
 }
 
+//go:linkname read_gc_stats runtime/debug.ReadGCStats
 // read_gc_stats reads statistics about garbage collection into stats.
 // The number of entries in the pause history is system-dependent;
 // stats.Pause slice will be reused if large enough, reallocated otherwise.
@@ -71,6 +73,7 @@ export function read_gc_stats(mutable stats: &GCStats) {
     }
 }
 
+//go:linkname set_gc_percent runtime/debug.SetGCPercent
 // set_gc_percent sets the garbage collection target percentage:
 // a collection is triggered when the ratio of freshly allocated data
 // to live data remaining after the previous collection reaches this percentage.
@@ -86,6 +89,7 @@ export function set_gc_percent(percent: integer) -> integer {
     return set_gc_percent_inner(percent as int32) as integer
 }
 
+//go:linkname free_os_memory runtime/debug.FreeOSMemory
 // free_os_memory forces a garbage collection followed by an
 // attempt to return as much memory to the operating system
 // as possible. (Even if this is not called, the runtime gradually
@@ -94,6 +98,7 @@ export function free_os_memory() {
     free_os_memory_inner()
 }
 
+//go:linkname set_max_stack runtime/debug.SetMaxStack
 // set_max_stack sets the maximum amount of memory that
 // can be used by a single task stack.
 // If any task exceeds this limit while growing its stack,
@@ -109,6 +114,7 @@ export function set_max_stack(bytes: integer) -> integer {
     return set_max_stack_inner(bytes)
 }
 
+//go:linkname set_max_threads runtime/debug.SetMaxThreads
 // set_max_threads sets the maximum number of operating system
 // threads that the Go program can use. If it attempts to use more than
 // this many, the program crashes.
@@ -125,6 +131,7 @@ export function set_max_threads(threads: integer) -> integer {
     return set_max_threads_inner(threads)
 }
 
+//go:linkname set_panic_on_fault runtime/debug.SetPanicOnFault
 // set_panic_on_fault controls the runtime's behavior when a program faults
 // at an unexpected (non-nil) address. Such faults are typically caused by
 // bugs such as runtime memory corruption, so the default response is to crash
@@ -143,6 +150,7 @@ export function set_panic_on_fault(enabled: boolean) -> boolean {
     return set_panic_on_fault_inner(enabled)
 }
 
+//go:linkname write_heap_dump runtime/debug.WriteHeapDump
 // write_heap_dump writes a description of the heap and the objects in
 // it to the given file descriptor.
 // WriteHeapDump suspends the execution of all tasks until the heap
@@ -152,6 +160,7 @@ export function set_panic_on_fault(enabled: boolean) -> boolean {
 // The heap dump format is defined at https://golang.org/s/go15heapdump.
 export extern function write_heap_dump(fd: uintptr)
 
+//go:linkname set_traceback runtime/debug.SetTraceback
 // set_traceback sets the amount of detail printed by the runtime in
 // the traceback it prints before exiting due to an unrecovered panic
 // or an internal runtime error.
@@ -163,6 +172,7 @@ export extern function write_heap_dump(fd: uintptr)
 // environment variable, the call is ignored.
 export extern function set_traceback(level: string)
 
+//go:linkname set_memory_limit runtime/debug.SetMemoryLimit
 // set_memory_limit provides the runtime with a soft memory limit.
 // The runtime undertakes several processes to try to respect this
 // memory limit, including adjustments to the frequency of garbage

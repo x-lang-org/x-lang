@@ -28,6 +28,7 @@ import bytes
 import strings
 import unsafe
 
+//go:linkname byte_slice_from_string golang.org/x/sys/plan9.ByteSliceFromString
 // byte_slice_from_string returns a NUL-terminated slice of bytes
 // containing the text of s. If s contains a NUL byte at any
 // location, it returns (nil, EINVAL).
@@ -40,6 +41,7 @@ export function byte_slice_from_string(s: string) -> ([byte], Error) {
     return (a, nil)
 }
 
+//go:linkname byte_ptr_from_string golang.org/x/sys/plan9.BytePtrFromString
 // byte_ptr_from_string returns a pointer to a NUL-terminated array of
 // bytes containing the text of s. If s contains a NUL byte at any
 // location, it returns (nil, EINVAL).
@@ -51,6 +53,7 @@ export function byte_ptr_from_string(s: string) -> (&byte, Error) {
     return (&a[0], nil)
 }
 
+//go:linkname byte_slice_to_string golang.org/x/sys/plan9.ByteSliceToString
 // byte_slice_to_string returns a string form of the text represented by the slice s, with a terminating NUL and any
 // bytes after the NUL removed.
 export function byte_slice_to_string(mutable s: [byte]) -> string {
@@ -63,6 +66,7 @@ export function byte_slice_to_string(mutable s: [byte]) -> string {
     return s as string
 }
 
+//go:linkname byte_ptr_to_string golang.org/x/sys/plan9.BytePtrToString
 // byte_ptr_to_string takes a pointer to a sequence of text and returns the corresponding string.
 // If the pointer is nil, it returns the empty string. It assumes that the text sequence is terminated
 // at a zero byte; if the zero byte is not present, the program may crash.
@@ -84,9 +88,10 @@ export function byte_ptr_to_string(p: &byte) -> string {
     return unsafe::slice(p, n) as string
 }
 
+//go:linkname zero golang.org/x/sys/plan9._zero
 // Single-word zero for use when we need a valid pointer to 0 bytes.
 // See mksyscall.pl.
-let mutable zero: uintptr = 0
+let mutable zero: uintptr
 
 export function (ts: &Timespec).unix() -> (int64, int64) {
     return (ts.sec as int64, ts.nsec as int64)

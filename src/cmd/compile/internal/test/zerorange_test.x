@@ -9,7 +9,7 @@ import testing
 
 let mutable glob = 3
 
-let mutable globp: &int64 = nil
+let mutable globp: &int64
 
 export function test_zero_range(t: &testing::T) {
     test_zero_range8(t)
@@ -195,19 +195,19 @@ export function test_zerorange45372(mutable t: &testing::T) {
     {
         let r = trigger_zerorange_large(101, 303, 505)
         if r != 1010 {
-            t.common.errorf("large: wanted %d got %d", 1010, r)
+            t.errorf("large: wanted %d got %d", 1010, r)
         }
     }
     {
         let r = trigger_zerorange_medium(101, 303, 505)
         if r != 1010 {
-            t.common.errorf("medium: wanted %d got %d", 1010, r)
+            t.errorf("medium: wanted %d got %d", 1010, r)
         }
     }
     {
         let r = trigger_zerorange_small(101, 303, 505)
         if r != 1010 {
-            t.common.errorf("small: wanted %d got %d", 1010, r)
+            t.errorf("small: wanted %d got %d", 1010, r)
         }
     }
 }

@@ -355,7 +355,7 @@ export function (mutable t: Tag).variants() -> [Variant] {
     if not (t as compact::Tag).may_have_variants() {
         return nil
     }
-    let mutable v = []
+    let mutable v: [Variant] = []
     let mutable x = ""
     let mutable str = t.tag().variants()
     while str != "" {
@@ -437,7 +437,7 @@ export function (mutable t: Tag).extensions() -> [Extension] {
     if not (t as compact::Tag).may_have_extensions() {
         return nil
     }
-    let mutable e = []
+    let mutable e: [Extension] = []
     for ext in t.tag().extensions() {
         e = e.appending(Extension { s: ext })
     }

@@ -10,6 +10,7 @@ import cmd.compile.internal.types
 import cmd.internal.src
 import cmp
 import slices
+import unsafe as _
 
 // memcombine combines smaller loads and stores into larger ones.
 // We ensure this generates good code for encoding/binary operations.
@@ -22,6 +23,7 @@ function memcombine(f: &Func) {
     memcombine_stores(f)
 }
 
+//go:linkname memcombine_loads cmd/compile/internal/ssa.memcombineLoads
 function memcombine_loads(mutable f: &Func) {
     let mutable mark = f.new_sparse_set(f.num_values())
     defer f.ret_sparse_set(mark)
@@ -96,6 +98,7 @@ export struct BaseAddress {
     idx: &Value,
 }
 
+//go:linkname split_ptr cmd/compile/internal/ssa.splitPtr
 // split_ptr returns the base address of ptr and any
 // constant offset from that base.
 // BaseAddress{ptr,nil},0 is always a valid result, but splitPtr
@@ -128,6 +131,7 @@ function split_ptr(mutable ptr: &Value) -> (BaseAddress, int64) {
     }
 }
 
+//go:linkname combine_loads cmd/compile/internal/ssa.combineLoads
 function combine_loads(mutable root: &Value, n: int64) -> boolean {
     let or_op = root.op
     let mutable shift_op: Op = 0
@@ -322,6 +326,7 @@ function combine_loads(mutable root: &Value, n: int64) -> boolean {
     return true
 }
 
+//go:linkname memcombine_stores cmd/compile/internal/ssa.memcombineStores
 function memcombine_stores(mutable f: &Func) {
     let mutable mark = f.new_sparse_set(f.num_values())
     defer f.ret_sparse_set(mark)
@@ -362,6 +367,7 @@ function memcombine_stores(mutable f: &Func) {
     }
 }
 
+//go:linkname combine_stores cmd/compile/internal/ssa.combineStores
 // combine_stores tries to combine the stores ending in root.
 function combine_stores(mutable root: &Value) {
     let max_reg_size = root.block.func.config.reg_size
@@ -737,6 +743,7 @@ function combine_stores(mutable root: &Value) {
     }
 }
 
+//go:linkname size_type cmd/compile/internal/ssa.sizeType
 function size_type(size: int64) -> &types::Type {
     when size is {
         8 => {
@@ -773,6 +780,7 @@ function truncate(mutable b: &Block, pos: src::XPos, v: &Value, from: int64, to:
     }
 }
 
+//go:linkname zero_extend cmd/compile/internal/ssa.zeroExtend
 function zero_extend(mutable b: &Block, pos: src::XPos, v: &Value, from: int64, to: int64) -> &Value {
     when from * 10 + to is {
         24 => {
@@ -791,6 +799,7 @@ function zero_extend(mutable b: &Block, pos: src::XPos, v: &Value, from: int64, 
     }
 }
 
+//go:linkname left_shift cmd/compile/internal/ssa.leftShift
 function left_shift(mutable b: &Block, pos: src::XPos, mutable v: &Value, shift: int64) -> &Value {
     let s = b.func.const_int64(types::types[types::TUINT64], shift)
     let size = v.type.size()
@@ -811,6 +820,7 @@ function left_shift(mutable b: &Block, pos: src::XPos, mutable v: &Value, shift:
     }
 }
 
+//go:linkname right_shift cmd/compile/internal/ssa.rightShift
 function right_shift(mutable b: &Block, pos: src::XPos, mutable v: &Value, shift: int64) -> &Value {
     let s = b.func.const_int64(types::types[types::TUINT64], shift)
     let size = v.type.size()
@@ -831,6 +841,7 @@ function right_shift(mutable b: &Block, pos: src::XPos, mutable v: &Value, shift
     }
 }
 
+//go:linkname byte_swap cmd/compile/internal/ssa.byteSwap
 function byte_swap(mutable b: &Block, pos: src::XPos, mutable v: &Value) -> &Value {
     when v.type.size() is {
         8 => {

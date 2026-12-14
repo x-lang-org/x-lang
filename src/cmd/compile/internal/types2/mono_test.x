@@ -29,7 +29,7 @@ export function test_mono_good(mutable t: &testing::T) {
         {
             let err = check_mono(t, good)
             if err != nil {
-                t.common.errorf("%d: unexpected failure: %v", i, err)
+                t.errorf("%d: unexpected failure: %v", i, err)
             }
         }
     }
@@ -40,9 +40,9 @@ export function test_mono_bad(mutable t: &testing::T) {
         {
             let err = check_mono(t, bad)
             if err == nil {
-                t.common.errorf("%d: unexpected success", i)
+                t.errorf("%d: unexpected success", i)
             } else {
-                t.common.log(err)
+                t.log(err)
             }
         }
     }

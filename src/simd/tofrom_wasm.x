@@ -14,7 +14,7 @@ interface ArchSimdInt8s = archsimd::Int8x16
 export function int8s_from_arch<T: ArchSimdInt8s>(x: T) -> Int8s {
     when x as any is {
         archsimd::Int8x16 as a => {
-            let t: bridge::Int8x16 = bridge::int8x16(a)
+            let t: bridge::Int8x16 = a as bridge::Int8x16
             return assert_as<Int8s>(t as any)
         }
     }
@@ -28,7 +28,7 @@ interface ArchSimdInt16s = archsimd::Int16x8
 export function int16s_from_arch<T: ArchSimdInt16s>(x: T) -> Int16s {
     when x as any is {
         archsimd::Int16x8 as a => {
-            let t: bridge::Int16x8 = bridge::int16x8(a)
+            let t: bridge::Int16x8 = a as bridge::Int16x8
             return assert_as<Int16s>(t as any)
         }
     }
@@ -42,7 +42,7 @@ interface ArchSimdInt32s = archsimd::Int32x4
 export function int32s_from_arch<T: ArchSimdInt32s>(x: T) -> Int32s {
     when x as any is {
         archsimd::Int32x4 as a => {
-            let t: bridge::Int32x4 = bridge::int32x4(a)
+            let t: bridge::Int32x4 = a as bridge::Int32x4
             return assert_as<Int32s>(t as any)
         }
     }
@@ -56,7 +56,7 @@ interface ArchSimdInt64s = archsimd::Int64x2
 export function int64s_from_arch<T: ArchSimdInt64s>(x: T) -> Int64s {
     when x as any is {
         archsimd::Int64x2 as a => {
-            let t: bridge::Int64x2 = bridge::int64x2(a)
+            let t: bridge::Int64x2 = a as bridge::Int64x2
             return assert_as<Int64s>(t as any)
         }
     }
@@ -70,7 +70,7 @@ interface ArchSimdUint8s = archsimd::Uint8x16
 export function uint8s_from_arch<T: ArchSimdUint8s>(x: T) -> Uint8s {
     when x as any is {
         archsimd::Uint8x16 as a => {
-            let t: bridge::Uint8x16 = bridge::uint8x16(a)
+            let t: bridge::Uint8x16 = a as bridge::Uint8x16
             return assert_as<Uint8s>(t as any)
         }
     }
@@ -84,7 +84,7 @@ interface ArchSimdUint16s = archsimd::Uint16x8
 export function uint16s_from_arch<T: ArchSimdUint16s>(x: T) -> Uint16s {
     when x as any is {
         archsimd::Uint16x8 as a => {
-            let t: bridge::Uint16x8 = bridge::uint16x8(a)
+            let t: bridge::Uint16x8 = a as bridge::Uint16x8
             return assert_as<Uint16s>(t as any)
         }
     }
@@ -98,7 +98,7 @@ interface ArchSimdUint32s = archsimd::Uint32x4
 export function uint32s_from_arch<T: ArchSimdUint32s>(x: T) -> Uint32s {
     when x as any is {
         archsimd::Uint32x4 as a => {
-            let t: bridge::Uint32x4 = bridge::uint32x4(a)
+            let t: bridge::Uint32x4 = a as bridge::Uint32x4
             return assert_as<Uint32s>(t as any)
         }
     }
@@ -112,7 +112,7 @@ interface ArchSimdUint64s = archsimd::Uint64x2
 export function uint64s_from_arch<T: ArchSimdUint64s>(x: T) -> Uint64s {
     when x as any is {
         archsimd::Uint64x2 as a => {
-            let t: bridge::Uint64x2 = bridge::uint64x2(a)
+            let t: bridge::Uint64x2 = a as bridge::Uint64x2
             return assert_as<Uint64s>(t as any)
         }
     }
@@ -126,7 +126,7 @@ interface ArchSimdFloat32s = archsimd::Float32x4
 export function float32s_from_arch<T: ArchSimdFloat32s>(x: T) -> Float32s {
     when x as any is {
         archsimd::Float32x4 as a => {
-            let t: bridge::Float32x4 = bridge::float32x4(a)
+            let t: bridge::Float32x4 = a as bridge::Float32x4
             return assert_as<Float32s>(t as any)
         }
     }
@@ -140,7 +140,7 @@ interface ArchSimdFloat64s = archsimd::Float64x2
 export function float64s_from_arch<T: ArchSimdFloat64s>(x: T) -> Float64s {
     when x as any is {
         archsimd::Float64x2 as a => {
-            let t: bridge::Float64x2 = bridge::float64x2(a)
+            let t: bridge::Float64x2 = a as bridge::Float64x2
             return assert_as<Float64s>(t as any)
         }
     }
@@ -154,7 +154,7 @@ interface ArchSimdMask8s = archsimd::Mask8x16
 export function mask8s_from_arch<T: ArchSimdMask8s>(x: T) -> Mask8s {
     when x as any is {
         archsimd::Mask8x16 as a => {
-            let t: bridge::Mask8x16 = bridge::mask8x16(a)
+            let t: bridge::Mask8x16 = a as bridge::Mask8x16
             return assert_as<Mask8s>(t as any)
         }
     }
@@ -168,7 +168,7 @@ interface ArchSimdMask16s = archsimd::Mask16x8
 export function mask16s_from_arch<T: ArchSimdMask16s>(x: T) -> Mask16s {
     when x as any is {
         archsimd::Mask16x8 as a => {
-            let t: bridge::Mask16x8 = bridge::mask16x8(a)
+            let t: bridge::Mask16x8 = a as bridge::Mask16x8
             return assert_as<Mask16s>(t as any)
         }
     }
@@ -182,7 +182,7 @@ interface ArchSimdMask32s = archsimd::Mask32x4
 export function mask32s_from_arch<T: ArchSimdMask32s>(x: T) -> Mask32s {
     when x as any is {
         archsimd::Mask32x4 as a => {
-            let t: bridge::Mask32x4 = bridge::mask32x4(a)
+            let t: bridge::Mask32x4 = a as bridge::Mask32x4
             return assert_as<Mask32s>(t as any)
         }
     }
@@ -196,7 +196,7 @@ interface ArchSimdMask64s = archsimd::Mask64x2
 export function mask64s_from_arch<T: ArchSimdMask64s>(x: T) -> Mask64s {
     when x as any is {
         archsimd::Mask64x2 as a => {
-            let t: bridge::Mask64x2 = bridge::mask64x2(a)
+            let t: bridge::Mask64x2 = a as bridge::Mask64x2
             return assert_as<Mask64s>(t as any)
         }
     }

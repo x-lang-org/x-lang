@@ -17,16 +17,16 @@ import testing
 // of the API even if undocumented per Hyrum's Law.
 // ms must be a pointer to a non-nil interface.
 export function no_extra_methods(mutable t: &testing::T, ms: any, allowed: [string]...) {
-    t.common.helper()
-    let (extra_methods, err) = extra_methods(ms)
+    t.helper()
+    let (extra_methods_1, err) = extra_methods(ms)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    for m in extra_methods {
+    for m in extra_methods_1 {
         if slices::contains(allowed, m) {
             continue
         }
-        t.common.errorf("unexpected method %q", m)
+        t.errorf("unexpected method %q", m)
     }
 }
 

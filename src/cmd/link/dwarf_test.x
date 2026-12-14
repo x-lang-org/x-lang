@@ -24,7 +24,7 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
     testenv::must_have_cgo(t)
     testenv::must_have_go_build(t)
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
     t.parallel()
     for prog in ["testprog", "testprogcgo"] {
@@ -36,16 +36,16 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             }
             let (extld_args, mutable err) = quoted::split(extld)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             (expect_dwarf, err) = cmddwarf::is_dwarf_enabled_on_aix_ld(extld_args)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         t.run(prog, function(mutable t: &testing::T) {
             t.parallel()
-            let tmp_dir = t.common.temp_dir()
+            let tmp_dir = t.temp_dir()
             let mutable exe = filepath::join(tmp_dir, prog + ".exe")
             let dir = "../../runtime/testdata/" + prog
             let mutable cmd = go_cmd(t, "build", "-o", exe)
@@ -57,7 +57,7 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             cmd.env = cmd.env.appending("CGO_CFLAGS=")
             let (mutable out, mutable err) = cmd.combined_output()
             if err != nil {
-                t.common.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
+                t.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
             }
             if buildmode == "c-archive" {
                 let mutable ar = os::getenv("AR")
@@ -69,7 +69,7 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
                 {
                     let (out, err) = cmd.combined_output()
                     if err != nil {
-                        t.common.fatalf("%s -x %s: %v\n%s", ar, exe, err, out)
+                        t.fatalf("%s -x %s: %v\n%s", ar, exe, err, out)
                     }
                 }
                 exe = filepath::join(tmp_dir, "go.o")
@@ -81,12 +81,12 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
                     if err == nil {
                         (out, err) = testenv::command(t, "symbols", exe).combined_output()
                         if err != nil {
-                            t.common.fatalf("symbols %v: %v: %s", filepath::base(exe), err, out)
+                            t.fatalf("symbols %v: %v: %s", filepath::base(exe), err, out)
                         } else {
                             if bytes::has_prefix(out, "Unable to find file" as [byte]) {
-                                t.common.fatalf("symbols %v: failed to parse file", filepath::base(exe))
+                                t.fatalf("symbols %v: failed to parse file", filepath::base(exe))
                             } else if bytes::contains(out, ", Empty]" as [byte]) {
-                                t.common.fatalf("symbols %v: parsed as empty", filepath::base(exe))
+                                t.fatalf("symbols %v: parsed as empty", filepath::base(exe))
                             }
                         }
                     }
@@ -95,13 +95,13 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             let mutable f: &objfile::File = nil
             (f, err) = objfile::open(exe)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             let mutable syms: [objfile::Sym] = nil
             (syms, err) = f.symbols()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable addr: uint64 = 0
             for sym in syms {
@@ -111,18 +111,18 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
                 }
             }
             if addr == 0 {
-                t.common.fatal("cannot find main.main in symbols")
+                t.fatal("cannot find main.main in symbols")
             }
             let mutable d: &dwarf::Data = nil
             (d, err) = f.dwarf()
             if err != nil {
                 if expect_dwarf {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 return
             } else {
                 if not expect_dwarf {
-                    t.common.fatal("unexpected DWARF section")
+                    t.fatal("unexpected DWARF section")
                 }
             }
             let want_file = path::join(prog, "main.go")
@@ -131,24 +131,24 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             let mutable entry: &dwarf::Entry = nil
             (entry, err) = r.seek_pc(addr)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable lr: &dwarf::LineReader = nil
             (lr, err) = d.line_reader(entry)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable line = dwarf::LineEntry {}
             {
                 let err = lr.seek_pc(addr, &line)
                 if err == dwarf::err_unknown_pc {
-                    t.common.fatalf("did not find file:line for %#x (main.main)", addr)
+                    t.fatalf("did not find file:line for %#x (main.main)", addr)
                 } else if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if not strings::has_suffix(line.file.name, want_file) or line.line != want_line {
-                t.common.errorf("%#x is %s:%d, want %s:%d", addr, line.file.name, line.line, filepath::join("...", want_file), want_line)
+                t.errorf("%#x is %s:%d, want %s:%d", addr, line.file.name, line.line, filepath::join("...", want_file), want_line)
             }
             if buildmode != "c-archive" {
                 test_moduledata(t, d)
@@ -165,11 +165,11 @@ function test_moduledata(mutable t: &testing::T, mutable d: &dwarf::Data) {
     loop {
         let (mutable e, mutable err) = r.next()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         if e == nil {
-            t.common.errorf("did not find DWARF entry for %s", SYM_NAME)
+            t.errorf("did not find DWARF entry for %s", SYM_NAME)
             return
         }
         when e.tag is {
@@ -210,26 +210,26 @@ function test_moduledata(mutable t: &testing::T, mutable d: &dwarf::Data) {
             continue
         }
         if type_idx == -1 {
-            t.common.errorf("%s has no DWARF type", SYM_NAME)
+            t.errorf("%s has no DWARF type", SYM_NAME)
             return
         }
         let mutable off: dwarf::Offset = 0
         (off, ok) = try_as<dwarf::Offset>(e.field[type_idx].val)
         if not ok {
-            t.common.errorf("unexpected Go type %T for DWARF type for %s; expected %T", e.field[type_idx].val, SYM_NAME, 0 as dwarf::Offset)
+            t.errorf("unexpected Go type %T for DWARF type for %s; expected %T", e.field[type_idx].val, SYM_NAME, 0 as dwarf::Offset)
             return
         }
         let mutable type_info: dwarf::Type = nil
         (type_info, err) = d.type(off)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         let type_name = type_info.common().name
         {
             let want = "runtime.moduledata"
             if type_name != want {
-                t.common.errorf("type of %s is %s, expected %s", SYM_NAME, type_name, want)
+                t.errorf("type of %s is %s, expected %s", SYM_NAME, type_name, want)
             }
         }
         loop {
@@ -242,7 +242,7 @@ function test_moduledata(mutable t: &testing::T, mutable d: &dwarf::Data) {
         {
             let (_, ok) = try_as<&dwarf::StructType>(type_info)
             if not ok {
-                t.common.errorf("type of %s is %T, expected %T", SYM_NAME, type_info, dwarf::StructType {})
+                t.errorf("type of %s is %T, expected %T", SYM_NAME, type_info, dwarf::StructType {})
             }
         }
         return
@@ -253,10 +253,10 @@ export function test_dwarf(mutable t: &testing::T) {
     test_dwarf_inner(t, "", true)
     if not testing::short() {
         if runtime::GOOS == "windows" {
-            t.common.skip("skipping Windows/c-archive; see Issue 35512 for more.")
+            t.skip("skipping Windows/c-archive; see Issue 35512 for more.")
         }
         if not platform::build_mode_supported(runtime::COMPILER, "c-archive", runtime::GOOS, runtime::GOARCH) {
-            t.common.skipf("skipping c-archive test on unsupported platform %s-%s", runtime::GOOS, runtime::GOARCH)
+            t.skipf("skipping c-archive test on unsupported platform %s-%s", runtime::GOOS, runtime::GOARCH)
         }
         t.run("c-archive", function(t: &testing::T) {
             test_dwarf_inner(t, "c-archive", true)
@@ -266,23 +266,23 @@ export function test_dwarf(mutable t: &testing::T) {
 
 export function test_dwar_fi_os(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     if runtime::GOARCH != "amd64" or runtime::GOOS != "darwin" {
-        t.common.skip("skipping on non-darwin/amd64 platform")
+        t.skip("skipping on non-darwin/amd64 platform")
     }
     {
         let err = testenv::command(t, "xcrun", "--help").run()
         if err != nil {
-            t.common.skipf("error running xcrun, required for iOS cross build: %v", err)
+            t.skipf("error running xcrun, required for iOS cross build: %v", err)
         }
     }
     {
         let (output, err) = testenv::command(t, "xcodebuild", "-showsdks").combined_output()
         if err != nil {
-            t.common.skipf("error running xcodebuild, required for iOS cross build: %v", err)
+            t.skipf("error running xcodebuild, required for iOS cross build: %v", err)
         } else if not strings::contains(output as string, "iOS SDK") {
-            t.common.skipf("iOS SDK not detected.")
+            t.skipf("iOS SDK not detected.")
         }
     }
     let cc = "CC=" + runtime::goroot() + "/misc/ios/clangwrap.sh"
@@ -303,39 +303,39 @@ export function test_dwar_fi_os(mutable t: &testing::T) {
 // particularly in functions where `linkname` is involved.
 export function test_dwarf_location_list(mutable t: &testing::T) {
     if runtime::GOOS != "linux" {
-        t.common.skip("skipping test on non-linux OS")
+        t.skip("skipping test on non-linux OS")
     }
     testenv::must_have_cgo(t)
     testenv::must_have_go_build(t)
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
     t.parallel()
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let exe = filepath::join(tmp_dir, "issue65405.exe")
     let dir = "./testdata/dwarf/issue65405"
     let mutable cmd = go_cmd(t, "build", "-gcflags=all=-N -l", "-o", exe, dir)
     cmd.env = cmd.env.appending("CGO_CFLAGS=")
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
+        t.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
     }
     let mutable f: &objfile::File = nil
     (f, err) = objfile::open(exe)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable d: &dwarf::Data = nil
     (d, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable reader = d.reader()
     loop {
         let (mutable entry, err) = reader.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if entry == nil {
             break
@@ -349,7 +349,7 @@ export function test_dwarf_location_list(mutable t: &testing::T) {
             loop {
                 let (mutable param_entry, err) = reader.next()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if param_entry == nil or param_entry.tag == 0 {
                     break
@@ -359,25 +359,28 @@ export function test_dwarf_location_list(mutable t: &testing::T) {
                     {
                         let loc = param_entry.val(dwarf::ATTR_LOCATION)
                         if loc != nil {
-                            when loc is {
-                                [byte] as loc_data => {
-                                    if loc_data.length() == 0 {
-                                        t.common.errorf("%s return parameter %q has empty location list", fn_name, param_name)
-                                        return
+                            {
+                                let loc_data = loc
+                                when loc_data is {
+                                    [byte] as loc_data => {
+                                        if loc_data.length() == 0 {
+                                            t.errorf("%s return parameter %q has empty location list", fn_name, param_name)
+                                            return
+                                        }
                                     }
-                                }
-                                int64 as loc_data => {
-                                    if loc_data == 0 {
-                                        t.common.errorf("%s return parameter %q has zero location list offset", fn_name, param_name)
-                                        return
+                                    int64 as loc_data => {
+                                        if loc_data == 0 {
+                                            t.errorf("%s return parameter %q has zero location list offset", fn_name, param_name)
+                                            return
+                                        }
                                     }
-                                }
-                                _ => {
-                                    t.common.errorf("%s return parameter %q has unexpected location type %T: %v", fn_name, param_name, loc_data, loc_data)
+                                    _ => {
+                                        t.errorf("%s return parameter %q has unexpected location type %T: %v", fn_name, param_name, loc_data, loc_data)
+                                    }
                                 }
                             }
                         } else {
-                            t.common.errorf("%s return parameter %q has no location attribute", fn_name, param_name)
+                            t.errorf("%s return parameter %q has no location attribute", fn_name, param_name)
                         }
                     }
                 }
@@ -389,17 +392,17 @@ export function test_dwarf_location_list(mutable t: &testing::T) {
 export function test_flag_w(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     if runtime::GOOS == "aix" {
-        t.common.skip("internal/xcoff cannot parse file without symbol table")
+        t.skip("internal/xcoff cannot parse file without symbol table")
     }
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "a.go")
     let err = os::write_file(src, HELLO_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     struct TestCase {
         flag: string,
@@ -413,27 +416,27 @@ export function test_flag_w(mutable t: &testing::T) {
         let name = strings::replace_all(test.flag, " ", "_")
         t.run(name, function(mutable t: &testing::T) {
             let ldflags = "-ldflags=" + test.flag
-            let exe = filepath::join(t.common.temp_dir(), "a.exe")
+            let exe = filepath::join(t.temp_dir(), "a.exe")
             let mutable cmd = go_cmd(t, "build", ldflags, "-o", exe, src)
             let (out, mutable err) = cmd.combined_output()
             if err != nil {
-                t.common.fatalf("build failed: %v\n%s", err, out)
+                t.fatalf("build failed: %v\n%s", err, out)
             }
             let mutable f: &objfile::File = nil
             (f, err) = objfile::open(exe)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             let mutable d: &dwarf::Data = nil
             (d, err) = f.dwarf()
             if test.want_dwarf {
                 if err != nil {
-                    t.common.errorf("want binary with DWARF, got error %v", err)
+                    t.errorf("want binary with DWARF, got error %v", err)
                 }
             } else {
                 if d != nil {
-                    t.common.errorf("want binary with no DWARF, got DWARF")
+                    t.errorf("want binary with no DWARF, got DWARF")
                 }
             }
         })

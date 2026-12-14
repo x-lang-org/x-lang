@@ -67,7 +67,7 @@ export function test_format_complex(mutable t: &testing::T) {
     for test in tests {
         let out = format_complex(test.c, test.fmt, test.prec, test.bit_size)
         if out != test.out {
-            t.common.fatalf("FormatComplex(%v, %q, %d, %d) = %q; want %q", test.c, test.fmt, test.prec, test.bit_size, out, test.out)
+            t.fatalf("FormatComplex(%v, %q, %d, %d) = %q; want %q", test.c, test.fmt, test.prec, test.bit_size, out, test.out)
         }
     }
 }
@@ -77,7 +77,7 @@ export function test_format_complex_invalid_bit_size(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatalf("expected panic due to invalid bitSize")
+                t.fatalf("expected panic due to invalid bitSize")
             }
         }
     }()

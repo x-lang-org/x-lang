@@ -40,8 +40,8 @@ struct Encoder {
     g: GIF,
     global_ct: integer,
     buf: [byte; 256],
-    global_color_table: [byte; 768],
-    local_color_table: [byte; 768],
+    global_color_table: [byte; 3 * 256],
+    local_color_table: [byte; 3 * 256],
 }
 
 // BlockWriter writes the block structure of GIF image data, which

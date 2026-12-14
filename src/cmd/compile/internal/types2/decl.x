@@ -251,20 +251,20 @@ function first_in_src(path: [Object]) -> integer {
     return fst
 }
 
-function (mutable check: &Checker).const_decl(mutable obj: &Const, typ: syntax::Expr, init: syntax::Expr, inherited: boolean) {
+function (mutable check: &Checker).const_decl(mutable obj: &Const, typ_1: syntax::Expr, init: syntax::Expr, inherited: boolean) {
     assert(obj.object.typ == nil)
     defer function(iota: constant::Value, errpos: syntax::Pos) {
-        check.environment.iota = 0
+        check.environment.iota = iota
         check.environment.errpos = errpos
     }(check.environment.iota, check.environment.errpos)
     check.environment.iota = obj.val_field
     check.environment.errpos = nopos
     obj.val_field = constant::make_unknown()
-    if typ != nil {
-        let t = check.typ(typ)
+    if typ_1 != nil {
+        let t = check.typ(typ_1)
         if not is_const_type(t) {
             if is_valid(t.underlying()) {
-                check.errorf(typ, INVALID_CONST_TYPE, "invalid constant type %s", t)
+                check.errorf(typ_1, INVALID_CONST_TYPE, "invalid constant type %s", t)
             }
             obj.object.typ = typ[INVALID]
             return
@@ -281,13 +281,13 @@ function (mutable check: &Checker).const_decl(mutable obj: &Const, typ: syntax::
     check.init_const(obj, &x)
 }
 
-function (mutable check: &Checker).var_decl(mutable obj: &Var, lhs: [&Var], typ: syntax::Expr, init: syntax::Expr) {
+function (mutable check: &Checker).var_decl(mutable obj: &Var, lhs: [&Var], typ_1: syntax::Expr, init: syntax::Expr) {
     assert(obj.object.typ == nil)
-    if typ != nil {
-        obj.object.typ = check.var_type(typ)
+    if typ_1 != nil {
+        obj.object.typ = check.var_type(typ_1)
     }
     if init == nil {
-        if typ == nil {
+        if typ_1 == nil {
             obj.object.typ = typ[INVALID]
         }
         return
@@ -304,7 +304,7 @@ function (mutable check: &Checker).var_decl(mutable obj: &Var, lhs: [&Var], typ:
             panic("inconsistent lhs")
         }
     }
-    if typ != nil {
+    if typ_1 != nil {
         for lhs in lhs {
             lhs.object.typ = obj.object.typ
         }
@@ -391,7 +391,7 @@ function (mutable check: &Checker).type_decl(mutable obj: &TypeName, tdecl: &syn
 function (mutable check: &Checker).collect_type_params(mutable dst: &&TypeParamList, mutable list: [&syntax::Field]) {
     let mutable tparams = ([&TypeParam])::with_length(list.length())
     if list.length() > 0 {
-        let scope_pos = list[0].node.pos()
+        let scope_pos = list[0].pos()
         for (i, f) in list {
             tparams[i] = check.declare_type_param(f.name, scope_pos)
         }
@@ -419,7 +419,7 @@ function (mutable check: &Checker).bound(x: syntax::Expr) -> Type {
     {
         let (op, _) = try_as<&syntax::Operation>(x)
         if op != nil and (op.op == syntax::TILDE or op.op == syntax::OR) {
-            let t = check.typ(&syntax::InterfaceType { method_list: [&syntax::Field { x }] })
+            let t = check.typ(&syntax::InterfaceType { method_list: [&syntax::Field { type: x }] })
             {
                 let (mutable t, _) = try_as<&Interface>(t)
                 if t != nil {
@@ -433,7 +433,7 @@ function (mutable check: &Checker).bound(x: syntax::Expr) -> Type {
 }
 
 function (mutable check: &Checker).declare_type_param(mutable name: &syntax::Name, scope_pos: syntax::Pos) -> &TypeParam {
-    let tname = new_type_name(name.expr.node.pos(), check.pkg, name.value, nil)
+    let tname = new_type_name(name.pos(), check.pkg, name.value, nil)
     let tpar = check.new_type_param(tname, typ[INVALID])
     check.declare(check.environment.scope, name, tname, scope_pos)
     return tpar
@@ -529,7 +529,7 @@ function (mutable check: &Checker).func_decl(mutable obj: &Func, decl: &DeclInfo
             }
         }
     }
-    sig.scope.pos = fdecl.decl.node.pos()
+    sig.scope.pos = fdecl.pos()
     sig.scope.end = syntax::end_pos(fdecl)
     if fdecl.t_param_list.length() > 0 and fdecl.body == nil {
         check.soft_errorf(fdecl, BAD_DECL, "generic function is missing function body")
@@ -552,100 +552,103 @@ function (mutable check: &Checker).decl_stmt(list: [syntax::Decl]) {
                 first = -1
             }
         }
-        when decl is {
-            &syntax::ConstDecl as s => {
-                let top = check.delayed.length()
-                if first < 0 or s.group == nil or (assert_as<&syntax::ConstDecl>(list[index - 1])).group != s.group {
-                    first = index
-                    last = nil
-                }
-                let iota = constant::make_int64((index - first) as int64)
-                let mutable inherited = true
-                when {
-                    s.type != nil or s.values != nil => {
-                        last = s
-                        inherited = false
+        {
+            let s = decl
+            when s is {
+                &syntax::ConstDecl as s => {
+                    let top = check.delayed.length()
+                    if first < 0 or s.group == nil or (assert_as<&syntax::ConstDecl>(list[index - 1])).group != s.group {
+                        first = index
+                        last = nil
                     }
-                    last == nil => {
-                        last = &syntax::ConstDecl {}
-                        inherited = false
+                    let iota = constant::make_int64((index - first) as int64)
+                    let mutable inherited = true
+                    when {
+                        s.type != nil or s.values != nil => {
+                            last = s
+                            inherited = false
+                        }
+                        last == nil => {
+                            last = &syntax::ConstDecl {}
+                            inherited = false
+                        }
                     }
-                }
-                let mutable lhs = ([&Const])::with_length(s.name_list.length())
-                let values = syntax::unpack_list_expr(last.values)
-                for (i, name) in s.name_list {
-                    let obj = new_const(name.expr.node.pos(), pkg, name.value, nil, 0)
-                    lhs[i] = obj
-                    let mutable init: syntax::Expr = nil
-                    if i < values.length() {
-                        init = values[i]
-                    }
-                    check.const_decl(obj, last.type, init, inherited)
-                }
-                check.arity(s.decl.node.pos(), s.name_list, values, true, inherited)
-                check.process_delayed(top)
-                let scope_pos = syntax::end_pos(s)
-                for (i, name) in s.name_list {
-                    check.declare(check.environment.scope, name, lhs[i], scope_pos)
-                }
-            }
-            &syntax::VarDecl as s => {
-                let top = check.delayed.length()
-                let mutable lhs0 = ([&Var])::with_length(s.name_list.length())
-                for (i, name) in s.name_list {
-                    let mutable v = new_var_inner(LOCAL_VAR, name.expr.node.pos(), pkg, name.value, nil)
-                    if is_x_pos(name.expr.node.pos()) and not name.mutable and name.value != "_" {
-                        v.immutable = true
-                    }
-                    lhs0[i] = v
-                }
-                let values = syntax::unpack_list_expr(s.values)
-                for (i, obj) in lhs0 {
-                    let mutable lhs: [&Var] = nil
-                    let mutable init: syntax::Expr = nil
-                    when values.length() is {
-                        s.name_list.length() => {
+                    let mutable lhs = ([&Const])::with_length(s.name_list.length())
+                    let values = syntax::unpack_list_expr(last.values)
+                    for (i, name) in s.name_list {
+                        let obj = new_const(name.pos(), pkg, name.value, nil, iota)
+                        lhs[i] = obj
+                        let mutable init: syntax::Expr = nil
+                        if i < values.length() {
                             init = values[i]
                         }
-                        1 => {
-                            lhs = lhs0
-                            init = values[0]
+                        check.const_decl(obj, last.type, init, inherited)
+                    }
+                    check.arity(s.pos(), s.name_list, values, true, inherited)
+                    check.process_delayed(top)
+                    let scope_pos = syntax::end_pos(s)
+                    for (i, name) in s.name_list {
+                        check.declare(check.environment.scope, name, lhs[i], scope_pos)
+                    }
+                }
+                &syntax::VarDecl as s => {
+                    let top = check.delayed.length()
+                    let mutable lhs0 = ([&Var])::with_length(s.name_list.length())
+                    for (i, name) in s.name_list {
+                        let mutable v = new_var_inner(LOCAL_VAR, name.pos(), pkg, name.value, nil)
+                        if is_x_pos(name.pos()) and not name.mutable and name.value != "_" {
+                            v.immutable = true
                         }
-                        _ => {
-                            if i < values.length() {
+                        lhs0[i] = v
+                    }
+                    let values = syntax::unpack_list_expr(s.values)
+                    for (i, obj) in lhs0 {
+                        let mutable lhs: [&Var] = nil
+                        let mutable init: syntax::Expr = nil
+                        when values.length() is {
+                            s.name_list.length() => {
                                 init = values[i]
                             }
-                        }
-                    }
-                    check.var_decl(obj, lhs, s.type, init)
-                    if values.length() == 1 {
-                        if DEBUG {
-                            for obj in lhs0 {
-                                assert(obj.object.typ != nil)
+                            1 => {
+                                lhs = lhs0
+                                init = values[0]
+                            }
+                            _ => {
+                                if i < values.length() {
+                                    init = values[i]
+                                }
                             }
                         }
-                        break
+                        check.var_decl(obj, lhs, s.type, init)
+                        if values.length() == 1 {
+                            if DEBUG {
+                                for obj in lhs0 {
+                                    assert(obj.object.typ != nil)
+                                }
+                            }
+                            break
+                        }
+                    }
+                    if s.type == nil or values != nil {
+                        check.arity(s.pos(), s.name_list, values, false, false)
+                    }
+                    check.process_delayed(top)
+                    let scope_pos = syntax::end_pos(s)
+                    for (i, name) in s.name_list {
+                        check.declare(check.environment.scope, name, lhs0[i], scope_pos)
                     }
                 }
-                if s.type == nil or values != nil {
-                    check.arity(s.decl.node.pos(), s.name_list, values, false, false)
+                &syntax::TypeDecl as s => {
+                    let obj = new_type_name(s.name.pos(), pkg, s.name.value, nil)
+                    let scope_pos = s.name.pos()
+                    check.declare(check.environment.scope, s.name, obj, scope_pos)
+                    check.push(obj)
+                    check.type_decl(obj, s)
+                    check.pop()
                 }
-                check.process_delayed(top)
-                let scope_pos = syntax::end_pos(s)
-                for (i, name) in s.name_list {
-                    check.declare(check.environment.scope, name, lhs0[i], scope_pos)
+                _ => {
+                    check.errorf(s, INVALID_SYNTAX_TREE, "unknown syntax.Decl node %T", s)
                 }
-            }
-            &syntax::TypeDecl as s => {
-                let obj = new_type_name(s.name.expr.node.pos(), pkg, s.name.value, nil)
-                let scope_pos = s.name.expr.node.pos()
-                check.declare(check.environment.scope, s.name, obj, scope_pos)
-                check.push(obj)
-                check.type_decl(obj, s)
-                check.pop()
-            }
-            _ => {
-                check.errorf(s, INVALID_SYNTAX_TREE, "unknown syntax.Decl node %T", s)
             }
         }
     }

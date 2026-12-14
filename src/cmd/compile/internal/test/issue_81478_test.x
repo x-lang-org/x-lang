@@ -20,34 +20,34 @@ import testing
 // synchronization operations dramatically slower.
 export function test_issue81478(mutable t: &testing::T) {
     if not platform::race_detector_supported(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("race detector not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("race detector not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let src = filepath::join(dir, "x.go")
     {
         let err = os::write_file(src, issue81478src as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("could not write file: %v", err)
+            t.fatalf("could not write file: %v", err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-race", "-p=main", "-S", "-o", filepath::join(dir, "x.o"), src)
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("compile failed: %v\n%s", err, out)
+        t.fatalf("compile failed: %v\n%s", err, out)
     }
     for wrapper in ["main.(*W).F", "main.(*S).G"] {
         let (body, ok) = func_body(out as string, wrapper)
         if not ok {
-            t.common.errorf("no assembly found for %s", wrapper)
+            t.errorf("no assembly found for %s", wrapper)
             continue
         }
         let enter = strings::count(body, "runtime.racefuncenter")
         let exit = strings::count(body, "runtime.racefuncexit")
         if enter == 0 {
-            t.common.errorf("%s: not instrumented for the race detector\n%s", wrapper, body)
+            t.errorf("%s: not instrumented for the race detector\n%s", wrapper, body)
         } else if enter != exit {
-            t.common.errorf("%s: unbalanced race instrumentation: %d racefuncenter, %d racefuncexit\n%s", wrapper, enter, exit, body)
+            t.errorf("%s: unbalanced race instrumentation: %d racefuncenter, %d racefuncexit\n%s", wrapper, enter, exit, body)
         }
     }
 }

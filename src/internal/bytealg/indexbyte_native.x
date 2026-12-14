@@ -6,8 +6,12 @@
 // Translated from go1.27.5 src/internal/bytealg/indexbyte_native.go
 module bytealg
 
+import unsafe as _
+
+//go:linkname index_byte internal/bytealg.IndexByte
 //go:noescape
 export extern function index_byte(b: [byte], c: byte) -> integer
 
+//go:linkname index_byte_string internal/bytealg.IndexByteString
 //go:noescape
 export extern function index_byte_string(s: string, c: byte) -> integer

@@ -47,7 +47,7 @@ export function test_lex(mutable t: &testing::T) {
         input.push(new_tokenizer(test.name, strings::new_reader(test.input), nil))
         let result = drain(input)
         if result != test.output {
-            t.common.errorf("%s: got %q expected %q", test.name, result, test.output)
+            t.errorf("%s: got %q expected %q", test.name, result, test.output)
         }
     }
 }
@@ -96,11 +96,11 @@ export function test_bad_lex(mutable t: &testing::T) {
         input.push(new_tokenizer(test.error, strings::new_reader(test.input), nil))
         let err = first_error(input)
         if err == nil {
-            t.common.errorf("%s: got no error", test.error)
+            t.errorf("%s: got no error", test.error)
             continue
         }
         if not strings::contains(err.error(), test.error) {
-            t.common.errorf("got error %q expected %q", err.error(), test.error)
+            t.errorf("got error %q expected %q", err.error(), test.error)
         }
     }
 }
@@ -113,6 +113,7 @@ function first_error(mutable input: &Input) -> Error {
         panic_on_error = false
         {
             let e = recover()
+            let e = e
             when e is {
                 nil => {
                 }

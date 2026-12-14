@@ -20,7 +20,7 @@ export function test_lookup_or_zero(t: &testing::T) {
 
 export function test_cl_mul(mutable t: &testing::T) {
     if not archsimd::arm64.pmull() {
-        t.common.skip("no carryless multiply")
+        t.skip("no carryless multiply")
     }
     let x = archsimd::load_uint64x2([1, 5])
     let y = archsimd::load_uint64x2([3, 9])

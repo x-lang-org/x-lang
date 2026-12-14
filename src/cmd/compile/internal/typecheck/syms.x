@@ -32,7 +32,7 @@ function subst_arg_types(mutable old: &ir::Name, mutable types_: [&types::Type].
     for t in types_ {
         types::calc_size(t)
     }
-    let mutable n = ir::new_name_at(old.mini_expr.mini_node.pos(), old.sym(), types::subst_any(old.mini_expr.type(), &types_))
+    let mutable n = ir::new_name_at(old.pos(), old.sym(), types::subst_any(old.type(), &types_))
     n.class = old.class
     n.func = old.func
     if types_.length() > 0 {

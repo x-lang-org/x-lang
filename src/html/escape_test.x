@@ -32,7 +32,7 @@ export function test_unescape(mutable t: &testing::T) {
     for tt in unescape_tests {
         let unescaped = unescape_string(tt.html)
         if unescaped != tt.unescaped {
-            t.common.errorf("TestUnescape %s: want %q, got %q", tt.desc, tt.unescaped, unescaped)
+            t.errorf("TestUnescape %s: want %q, got %q", tt.desc, tt.unescaped, unescaped)
         }
     }
 }
@@ -47,7 +47,7 @@ export function test_unescape_escape(mutable t: &testing::T) {
         {
             let got = unescape_string(escape_string(s))
             if got != s {
-                t.common.errorf("got %q want %q", got, s)
+                t.errorf("got %q want %q", got, s)
             }
         }
     }

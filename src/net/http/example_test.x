@@ -18,12 +18,12 @@ export function example_hijacker() {
     http::handle_func("/hijack", function(w: http::ResponseWriter, r: &http::Request) {
         let (hj, ok) = try_as<http::Hijacker>(w)
         if not ok {
-            http::error(w, "webserver doesn't support hijacking", http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, "webserver doesn't support hijacking", http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         let (conn, mutable bufrw, mutable err) = hj.hijack()
         if err != nil {
-            http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         defer conn.close()

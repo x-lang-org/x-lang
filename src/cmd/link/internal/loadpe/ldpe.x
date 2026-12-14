@@ -287,7 +287,7 @@ struct PeImportSymsState {
     arch: &sys::Arch,
 }
 
-let mutable import_syms_state: &PeImportSymsState = nil
+let mutable import_syms_state: &PeImportSymsState
 
 function create_import_syms_state(l: &loader::Loader, arch: &sys::Arch) {
     if import_syms_state != nil {
@@ -312,7 +312,7 @@ struct PeLoaderState {
 // comdat_definitions records the names of symbols for which we've
 // previously seen a definition in COMDAT. Key is symbol name, value
 // is symbol size (or -1 if we're using the "any" strategy).
-let mutable comdat_definitions: {string: int64} = nil
+let mutable comdat_definitions: {string: int64}
 
 // Symbols contains the symbols that can be loaded from a PE file.
 export struct Symbols {
@@ -357,7 +357,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
         let s = state.l.lookup_or_create_cgo_export(name, local_sym_version)
         let mutable bld = l.make_symbol_updater(s)
         when sect.section_header.characteristics & (pe::IMAGE_SCN_CNT_UNINITIALIZED_DATA | pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ | pe::IMAGE_SCN_MEM_WRITE | pe::IMAGE_SCN_CNT_CODE | pe::IMAGE_SCN_MEM_EXECUTE) is {
-            pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ => {
+            (pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ) => {
                 if issehsect(arch, sect) {
                     bld.set_type(sym::SSEHSECT)
                     bld.set_align(4)
@@ -365,13 +365,13 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
                     bld.set_type(sym::SRODATA)
                 }
             }
-            pe::IMAGE_SCN_CNT_UNINITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ | pe::IMAGE_SCN_MEM_WRITE => {
+            ((pe::IMAGE_SCN_CNT_UNINITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ) | pe::IMAGE_SCN_MEM_WRITE) => {
                 bld.set_type(sym::SNOPTRBSS)
             }
-            pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ | pe::IMAGE_SCN_MEM_WRITE => {
+            ((pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ) | pe::IMAGE_SCN_MEM_WRITE) => {
                 bld.set_type(sym::SNOPTRDATA)
             }
-            pe::IMAGE_SCN_CNT_CODE | pe::IMAGE_SCN_MEM_EXECUTE | pe::IMAGE_SCN_MEM_READ => {
+            ((pe::IMAGE_SCN_CNT_CODE | pe::IMAGE_SCN_MEM_EXECUTE) | pe::IMAGE_SCN_MEM_READ) => {
                 bld.set_type(sym::STEXT)
             }
             _ => {
@@ -421,7 +421,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
             continue
         }
         let split_resources = strings::has_prefix(rsect.section_header.name, ".rsrc$")
-        let issehsect = issehsect(arch, rsect)
+        let issehsect_1 = issehsect(arch, rsect)
         let mutable sb = l.make_symbol_updater(state.sectsyms[rsect])
         for (j, r) in rsect.relocs {
             if r.symbol_table_index as integer >= f.coff_symbols.length() {
@@ -542,7 +542,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
             if issect(pesym) or split_resources {
                 r_add += pesym.value as int64
             }
-            if issehsect {
+            if issehsect_1 {
                 r_type |= objabi::R_WEAK
             }
             let (mutable rel, _) = sb.add_rel(r_type)

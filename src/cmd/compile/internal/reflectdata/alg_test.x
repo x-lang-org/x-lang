@@ -110,8 +110,8 @@ export function benchmark_eq_array_of_structs_eq(mutable b: &testing::B) {
     }
     const SIZE = 1024
     let str1 = "foobar"
-    let mutable a: [T2; 1024] = ([T2; 1024])::zero()
-    let mutable c: [T2; 1024] = ([T2; 1024])::zero()
+    let mutable a: [T2; SIZE] = ([T2; 1024])::zero()
+    let mutable c: [T2; SIZE] = ([T2; 1024])::zero()
     {
         let mutable i = 0
         while i < SIZE {
@@ -138,8 +138,8 @@ export function benchmark_eq_array_of_structs_not_eq(mutable b: &testing::B) {
     const SIZE = 1024
     let str1 = "foobar"
     let str2 = "foobarz"
-    let mutable a: [T2; 1024] = ([T2; 1024])::zero()
-    let mutable c: [T2; 1024] = ([T2; 1024])::zero()
+    let mutable a: [T2; SIZE] = ([T2; 1024])::zero()
+    let mutable c: [T2; SIZE] = ([T2; 1024])::zero()
     {
         let mutable i = 0
         while i < SIZE {
@@ -162,14 +162,14 @@ export function benchmark_eq_array_of_structs_not_eq(mutable b: &testing::B) {
 const SIZE = 16
 
 export struct T1 {
-    a: [byte; 16],
+    a: [byte; SIZE],
 }
 
 export function benchmark_eq_struct(b: &testing::B) {
     let mutable x = T1 {}
     let mutable y = T1 {}
-    x.a = [1, 2, 3, 4, 5, 6, 7, 8]
-    y.a = [2, 3, 4, 5, 6, 7, 8, 9]
+    x.a = ([byte; SIZE]) { 1, 2, 3, 4, 5, 6, 7, 8 }
+    y.a = ([byte; SIZE]) { 2, 3, 4, 5, 6, 7, 8, 9 }
     {
         let mutable i = 0
         while i < b.n {

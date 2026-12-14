@@ -6,4 +6,7 @@
 // Translated from go1.27.5 src/os/export_unix_test.go
 module os
 
+import unsafe as _
+
+//go:linkname split_path os.SplitPath
 export let split_path = split_path_inner

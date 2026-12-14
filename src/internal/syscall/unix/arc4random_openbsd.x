@@ -14,6 +14,9 @@ extern function syscall_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintp
 
 extern function libc_arc4random_buf_trampoline()
 
+//go:linkname arc4_random internal/syscall/unix.ARC4Random
 export function arc4_random(p: [byte]) {
     syscall_syscall(abi::func_pcabi0(libc_arc4random_buf_trampoline), unsafe::slice_data(p) as unsafe::Pointer as uintptr, p.length() as uintptr, 0)
 }
+
+//go:cgo_import_dynamic libc_arc4random_buf arc4random_buf "libc.so"

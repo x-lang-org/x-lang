@@ -153,7 +153,7 @@ export function (ctxt: &Link).is_fips() -> boolean {
 }
 
 // bisect_fips controls bisect-based debugging of FIPS symbol assignment.
-let mutable bisect_fips: &bisect::Matcher = nil
+let mutable bisect_fips: &bisect::Matcher
 
 // set_fips_debug_hash sets the bisect pattern for debugging FIPS changes.
 // The compiler calls this with the pattern set by -d=fipshash=pattern,

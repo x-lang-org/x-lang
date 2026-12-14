@@ -3,6 +3,7 @@
 //go:build mips64 || mips64le
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·asyncPreempt(SB),NOSPLIT|NOFRAME,$0-0

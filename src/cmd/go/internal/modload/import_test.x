@@ -34,18 +34,18 @@ export function test_query_import(mutable t: &testing::T) {
             let (m, err) = query_import(ld, ctx, tt.path, rs)
             if tt.err == "" {
                 if err != nil {
-                    t.common.fatalf("queryImport(_, %q): %v", tt.path, err)
+                    t.fatalf("queryImport(_, %q): %v", tt.path, err)
                 }
             } else {
                 if err == nil {
-                    t.common.fatalf("queryImport(_, %q) = %v, nil; expected error", tt.path, m)
+                    t.fatalf("queryImport(_, %q) = %v, nil; expected error", tt.path, m)
                 }
                 if not regexp::must_compile(tt.err).match_string(err.error()) {
-                    t.common.fatalf("queryImport(_, %q): error %q, want error matching %#q", tt.path, err, tt.err)
+                    t.fatalf("queryImport(_, %q): error %q, want error matching %#q", tt.path, err, tt.err)
                 }
             }
             if m.path != tt.m.path or (tt.m.version != "" and m.version != tt.m.version) {
-                t.common.errorf("queryImport(_, %q) = %v, _; want %v", tt.path, m, tt.m)
+                t.errorf("queryImport(_, %q) = %v, _; want %v", tt.path, m, tt.m)
             }
         })
     }

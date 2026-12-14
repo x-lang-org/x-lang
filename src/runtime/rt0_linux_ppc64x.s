@@ -5,6 +5,7 @@
 //go:build (ppc64 || ppc64le) && linux
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 #include "asm_ppc64x.h"
 

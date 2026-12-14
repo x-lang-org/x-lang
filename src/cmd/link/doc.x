@@ -133,3 +133,5 @@
 
 // Translated from go1.27.5 src/cmd/link/doc.go
 module main
+
+import unsafe as _

@@ -15,11 +15,11 @@ import cmd.internal.sys
 import go.constant
 import testing
 
-let mutable pos = src::XPos {}
+let mutable pos: src::XPos
 
-let mutable local: &types::Pkg = nil
+let mutable local: &types::Pkg
 
-let mutable f: &ir::Func = nil
+let mutable f: &ir::Func
 
 function init() {
     types::ptr_size = 8
@@ -68,7 +68,7 @@ function (mutable s: &State).nm(name: string, t: &types::Type) -> &ir::Name {
     {
         let (mutable n, ok) = s.ntab[name]
         if ok {
-            if n.mini_expr.type() != t {
+            if n.type() != t {
                 panic("bad")
             }
             return n
@@ -103,7 +103,7 @@ export function test_classify_integer_compare(mutable t: &testing::T) {
     let wantv = true
     let v = should_fold_if_name_constant(nandand, [nn])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", nandand, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", nandand, wantv, v)
     }
 }
 
@@ -118,7 +118,7 @@ export function test_classify_string_compare(mutable t: &testing::T) {
     let wantv = true
     let v = should_fold_if_name_constant(top, [nn])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", top, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", top, wantv, v)
     }
 }
 
@@ -140,7 +140,7 @@ export function test_classify_integer_arith(mutable t: &testing::T) {
     let wantv = true
     let v = should_fold_if_name_constant(top, [nn])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", top, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", top, wantv, v)
     }
 }
 
@@ -152,7 +152,7 @@ export function test_classify_assorted_shifts(mutable t: &testing::T) {
         let wantv = false
         let v = should_fold_if_name_constant(typecheck::expr(bc), [nn])
         if v != wantv {
-            t.common.errorf("wanted shouldfold(%v) %v, got %v", bc, wantv, v)
+            t.errorf("wanted shouldfold(%v) %v, got %v", bc, wantv, v)
         }
     }
 }
@@ -166,7 +166,7 @@ export function test_classify_float(mutable t: &testing::T) {
     let wantv = false
     let v = should_fold_if_name_constant(typecheck::expr(add), [nn])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", add, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", add, wantv, v)
     }
 }
 
@@ -180,12 +180,12 @@ export function test_multiple_names_all_used(mutable t: &testing::T) {
     let mutable wantv = true
     let mutable v = should_fold_if_name_constant(nandand, [nn, nm])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", nandand, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", nandand, wantv, v)
     }
     wantv = false
     v = should_fold_if_name_constant(nne101, [nn, nm])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", nne101, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", nne101, wantv, v)
     }
     let np = s.nmi64("p")
     let pne0 = bin(np, ir::ONE, liti(101))
@@ -193,6 +193,6 @@ export function test_multiple_names_all_used(mutable t: &testing::T) {
     wantv = false
     v = should_fold_if_name_constant(noror, [nn, nm])
     if v != wantv {
-        t.common.errorf("wanted shouldfold(%v) %v, got %v", noror, wantv, v)
+        t.errorf("wanted shouldfold(%v) %v, got %v", noror, wantv, v)
     }
 }

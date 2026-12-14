@@ -203,7 +203,7 @@ function (mutable r: &Resolver).exchange(ctx: context::Context, server: string, 
     for network in networks {
         let (ctx, cancel) = context::with_deadline(ctx, time::now().add(timeout))
         defer cancel()
-        let (c, mutable err) = r.dial(ctx, network, server)
+        let (c, mutable err) = r.dial_inner(ctx, network, server)
         if err != nil {
             return (dnsmessage::Parser {}, dnsmessage::Header {}, err)
         }
@@ -380,7 +380,7 @@ struct ResolverConfig {
     dns_config: atomic::Pointer<DnsConfig>,
 }
 
-let mutable resolv_conf = ResolverConfig {}
+let mutable resolv_conf: ResolverConfig
 
 function get_system_dns_config() -> &DnsConfig {
     return get_system_dns_config_named("/etc/resolv.conf")
@@ -478,7 +478,7 @@ function (mutable r: &Resolver).lookup(ctx: context::Context, name: string, qtyp
         }
         {
             let (nerr, ok) = try_as<ErrorValue>(err)
-            if ok and nerr.temporary() and r.strict_errors() {
+            if ok and nerr.temporary() and r.strict_errors_inner() {
                 break
             }
         }
@@ -701,7 +701,7 @@ function (mutable r: &Resolver).go_lookup_ipcname_order(ctx: context::Context, n
             if result.error != nil {
                 {
                     let (nerr, ok) = try_as<ErrorValue>(result.error)
-                    if ok and nerr.temporary() and r.strict_errors() {
+                    if ok and nerr.temporary() and r.strict_errors_inner() {
                         hit_strict_error = true
                         last_err = result.error
                     } else if last_err == nil or fqdn == name + "." {

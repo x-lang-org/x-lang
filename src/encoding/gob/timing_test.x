@@ -24,7 +24,7 @@ function benchmark_end_to_end(mutable b: &testing::B, ctor: () -> any, pipe: () 
     b.run_parallel(function(mutable pb: &testing::PB) {
         let (r, w, err) = pipe()
         if err != nil {
-            b.common.fatal("can't get pipe:", err)
+            b.fatal("can't get pipe:", err)
         }
         let v = ctor()
         let mutable enc = new_encoder(w)
@@ -33,13 +33,13 @@ function benchmark_end_to_end(mutable b: &testing::B, ctor: () -> any, pipe: () 
             {
                 let err = enc.encode(v)
                 if err != nil {
-                    b.common.fatal("encode error:", err)
+                    b.fatal("encode error:", err)
                 }
             }
             {
                 let err = dec.decode(v)
                 if err != nil {
-                    b.common.fatal("decode error:", err)
+                    b.fatal("decode error:", err)
                 }
             }
         }
@@ -84,10 +84,10 @@ export function benchmark_end_to_end_slice_byte_buffer(b: &testing::B) {
 
 export function test_count_encode_mallocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     const N = 1000
     let mutable buf = bytes::Buffer {}
@@ -96,20 +96,20 @@ export function test_count_encode_mallocs(mutable t: &testing::T) {
     let allocs = testing::allocs_per_run(N, function() {
         let err = enc.encode(bench)
         if err != nil {
-            t.common.fatal("encode:", err)
+            t.fatal("encode:", err)
         }
     })
     if allocs != 0 {
-        t.common.fatalf("mallocs per encode of type Bench: %v; wanted 0\n", allocs)
+        t.fatalf("mallocs per encode of type Bench: %v; wanted 0\n", allocs)
     }
 }
 
 export function test_count_decode_mallocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     const N = 1000
     let mutable buf = bytes::Buffer {}
@@ -118,7 +118,7 @@ export function test_count_decode_mallocs(mutable t: &testing::T) {
     testing::allocs_per_run(N, function() {
         let err = enc.encode(bench)
         if err != nil {
-            t.common.fatal("encode:", err)
+            t.fatal("encode:", err)
         }
     })
     let mutable dec = new_decoder(&buf)
@@ -126,11 +126,11 @@ export function test_count_decode_mallocs(mutable t: &testing::T) {
         *bench = Bench {}
         let err = dec.decode(&bench)
         if err != nil {
-            t.common.fatal("decode:", err)
+            t.fatal("decode:", err)
         }
     })
     if allocs != 3 {
-        t.common.fatalf("mallocs per decode of type Bench: %v; wanted 3\n", allocs)
+        t.fatalf("mallocs per decode of type Bench: %v; wanted 3\n", allocs)
     }
 }
 
@@ -144,7 +144,7 @@ function benchmark_encode_slice(mutable b: &testing::B, a: any) {
             buf.reset()
             let err = enc.encode(a)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
         }
     })
@@ -227,7 +227,7 @@ function benchmark_decode_slice(mutable b: &testing::B, a: any) {
     let mutable enc = new_encoder(&buf)
     let err = enc.encode(a)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let ra = reflect::value_of(a)
     let rt = ra.type()
@@ -243,7 +243,7 @@ function benchmark_decode_slice(mutable b: &testing::B, a: any) {
             let mutable dec = new_decoder(&bbuf)
             let err = dec.decode(p)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
         }
     })
@@ -319,7 +319,7 @@ export function benchmark_decode_map(mutable b: &testing::B) {
     let mutable enc = new_encoder(&buf)
     let err = enc.encode(m)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable bbuf = BenchmarkBuf { data: buf.bytes() }
     b.reset_timer()
@@ -332,7 +332,7 @@ export function benchmark_decode_map(mutable b: &testing::B) {
             let mutable dec = new_decoder(&bbuf)
             let err = dec.decode(&rm)
             if err != nil {
-                b.common.fatal(i, err)
+                b.fatal(i, err)
             }
             i += 1
         }

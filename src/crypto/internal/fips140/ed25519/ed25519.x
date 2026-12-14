@@ -24,10 +24,10 @@ const SIGNATURE_SIZE = 64
 const SHA512_SIZE = 64
 
 export struct PrivateKey {
-    seed_field: [byte; 32],
-    pub: [byte; 32],
+    seed_field: [byte; SEED_SIZE],
+    pub: [byte; PUBLIC_KEY_SIZE],
     s: edwards25519::Scalar,
-    prefix: [byte; 32],
+    prefix: [byte; SHA512_SIZE / 2],
 }
 
 export function (priv: &PrivateKey).bytes() -> [byte] {

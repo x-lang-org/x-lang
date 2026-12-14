@@ -10,7 +10,9 @@ import runtime
 import sync
 import testing
 import time as .
+import unsafe as _
 
+//go:linkname test_ticker time.TestTicker
 export function test_ticker(mutable t: &testing::T) {
     t.parallel()
     let mutable base_count = 10
@@ -22,7 +24,7 @@ export function test_ticker(mutable t: &testing::T) {
     let mutable errs: [string] = nil
     let log_errs = function() {
         for e in errs {
-            t.common.log(e)
+            t.log(e)
         }
     }
     for test in [struct { count: integer, delta: time::Duration } { count: base_count, delta: base_delta }, struct { count: integer, delta: time::Duration } { count: 8, delta: 1 * SECOND }] {
@@ -59,15 +61,16 @@ export function test_ticker(mutable t: &testing::T) {
             }
         }
         if errs.length() > 0 {
-            t.common.logf("saw %d errors, ignoring to avoid flakiness", errs.length())
+            t.logf("saw %d errors, ignoring to avoid flakiness", errs.length())
             log_errs()
         }
         return
     }
-    t.common.errorf("saw %d errors", errs.length())
+    t.errorf("saw %d errors", errs.length())
     log_errs()
 }
 
+//go:linkname test_ticker_stop_with_direct_initialization time.TestTickerStopWithDirectInitialization
 // Issue 21874
 export function test_ticker_stop_with_direct_initialization(t: &testing::T) {
     let c = Channel<Time>::new()
@@ -75,6 +78,7 @@ export function test_ticker_stop_with_direct_initialization(t: &testing::T) {
     tk.stop()
 }
 
+//go:linkname test_teardown time.TestTeardown
 // Test that a bug tearing down a ticker has been fixed. This routine should not deadlock.
 export function test_teardown(mutable t: &testing::T) {
     t.parallel()
@@ -89,36 +93,39 @@ export function test_teardown(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_tick time.TestTick
 // Test the Tick convenience wrapper.
 export function test_tick(mutable t: &testing::T) {
     {
         let got = tick(-1)
         if got != nil {
-            t.common.errorf("Tick(-1) = %v; want nil", got)
+            t.errorf("Tick(-1) = %v; want nil", got)
         }
     }
 }
 
+//go:linkname test_new_ticker_lt_zero_duration time.TestNewTickerLtZeroDuration
 // Test that NewTicker panics when given a duration less than zero.
 export function test_new_ticker_lt_zero_duration(mutable t: &testing::T) {
     defer function() {
         {
             let err = recover()
             if err == nil {
-                t.common.errorf("NewTicker(-1) should have panicked")
+                t.errorf("NewTicker(-1) should have panicked")
             }
         }
     }()
     new_ticker(-1)
 }
 
+//go:linkname test_ticker_reset_lt_zero_duration time.TestTickerResetLtZeroDuration
 // Test that Ticker.Reset panics when given a duration less than zero.
 export function test_ticker_reset_lt_zero_duration(mutable t: &testing::T) {
     defer function() {
         {
             let err = recover()
             if err == nil {
-                t.common.errorf("Ticker.Reset(0) should have panicked")
+                t.errorf("Ticker.Reset(0) should have panicked")
             }
         }
     }()
@@ -126,12 +133,13 @@ export function test_ticker_reset_lt_zero_duration(mutable t: &testing::T) {
     tk.reset(0)
 }
 
+//go:linkname test_long_adjust_timers time.TestLongAdjustTimers
 export function test_long_adjust_timers(mutable t: &testing::T) {
     if runtime::GOOS == "android" or runtime::GOOS == "ios" or runtime::GOOS == "plan9" {
-        t.common.skipf("skipping on %s - too slow", runtime::GOOS)
+        t.skipf("skipping on %s - too slow", runtime::GOOS)
     }
     if testing::short() and runtime::num_cpu() < 2 {
-        t.common.skipf("skipping in short mode, insufficient CPUs")
+        t.skipf("skipping in short mode, insufficient CPUs")
     }
     t.parallel()
     let mutable wg = sync::WaitGroup {}
@@ -193,20 +201,21 @@ export function test_long_adjust_timers(mutable t: &testing::T) {
             wait race {
                 let (_, ok) = out_q.receive() => {
                     if not ok {
-                        t.common.fatal("output channel is closed")
+                        t.fatal("output channel is closed")
                     }
                 }
                 after(5 * SECOND).receive() => {
-                    t.common.fatalf("failed to read work, iteration %d", i)
+                    t.fatalf("failed to read work, iteration %d", i)
                 }
                 done.receive() => {
-                    t.common.fatal("timer expired")
+                    t.fatal("timer expired")
                 }
             }
         }
     }
 }
 
+//go:linkname benchmark_ticker time.BenchmarkTicker
 export function benchmark_ticker(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         let mutable ticker = new_ticker(NANOSECOND)
@@ -217,6 +226,7 @@ export function benchmark_ticker(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_ticker_reset time.BenchmarkTickerReset
 export function benchmark_ticker_reset(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         let mutable ticker = new_ticker(NANOSECOND)
@@ -227,6 +237,7 @@ export function benchmark_ticker_reset(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_ticker_reset_naive time.BenchmarkTickerResetNaive
 export function benchmark_ticker_reset_naive(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         let mutable ticker = new_ticker(NANOSECOND)
@@ -238,11 +249,12 @@ export function benchmark_ticker_reset_naive(b: &testing::B) {
     })
 }
 
+//go:linkname test_timer_gc time.TestTimerGC
 export function test_timer_gc(t: &testing::T) {
     let run = function(mutable t: &testing::T, what: string, f: () -> unit) {
-        t.common.helper()
+        t.helper()
         t.run(what, function(mutable t: &testing::T) {
-            t.common.helper()
+            t.helper()
             const N = 1e4
             let mutable stats = runtime::MemStats {}
             runtime::gc()
@@ -264,12 +276,12 @@ export function test_timer_gc(t: &testing::T) {
             let after = (stats.mallocs - stats.frees) as int64
             let mutable inuse = after - before
             if inuse >= N {
-                t.common.errorf("%s did not get GC'ed: %d allocations", what, inuse)
+                t.errorf("%s did not get GC'ed: %d allocations", what, inuse)
                 sleep(1 * SECOND)
                 runtime::read_mem_stats(&stats)
                 let after = (stats.mallocs - stats.frees) as int64
                 inuse = after - before
-                t.common.errorf("after a sleep: %d allocations", inuse)
+                t.errorf("after a sleep: %d allocations", inuse)
             }
         })
     }
@@ -293,6 +305,7 @@ export function test_timer_gc(t: &testing::T) {
     })
 }
 
+//go:linkname test_chan time.TestChan
 export function test_chan(mutable t: &testing::T) {
     t.run("Timer", function(t: &testing::T) {
         let tim = new_timer(10000 * SECOND)
@@ -304,7 +317,7 @@ export function test_chan(mutable t: &testing::T) {
     })
 }
 
-interface Timer {
+interface Timer_local {
     function stop() -> boolean
     function reset(_: Duration) -> boolean
 }
@@ -330,24 +343,25 @@ export function (mutable t: &TickerTimer).reset(d: Duration) -> boolean {
     return pending
 }
 
-function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>) {
+//go:linkname test_timer_chan time.testTimerChan
+function test_timer_chan(mutable t: &testing::T, tim: Timer_local, c_1: Channel<Time>) {
     let (_, is_timer) = try_as<&Timer>(tim)
     let is_ticker = not is_timer
     const SCHED = 10 * MILLISECOND
     const TRIES = 100
     const DRAIN_TRIES = 5
     let no_tick = function() {
-        t.common.helper()
+        t.helper()
         wait race {
             _ => {
             }
             c_1.receive() => {
-                t.common.errorf("extra tick")
+                t.errorf("extra tick")
             }
         }
     }
     let assert_tick = function() {
-        t.common.helper()
+        t.helper()
         wait race {
             _ => {
             }
@@ -365,7 +379,7 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
                 }
             }
         }
-        t.common.errorf("missing tick")
+        t.errorf("missing tick")
     }
     tim.stop()
     no_tick()
@@ -377,7 +391,7 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
         let l = c_1.length()
         let c = c_1.capacity()
         if l != 0 or c != 0 {
-            t.common.fatalf("len(C), cap(C) = %d, %d, want 0, 0", l, c)
+            t.fatalf("len(C), cap(C) = %d, %d, want 0, 0", l, c)
         }
     }
     assert_tick()
@@ -385,17 +399,17 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
     tim.reset(10000 * SECOND)
     no_tick()
     let not_done = function(done: Channel<boolean>) {
-        t.common.helper()
+        t.helper()
         wait race {
             _ => {
             }
             done.receive() => {
-                t.common.fatalf("early done")
+                t.fatalf("early done")
             }
         }
     }
     let wait_done = function(done: Channel<boolean>) {
-        t.common.helper()
+        t.helper()
         for _ in 0..<TRIES {
             sleep(SCHED)
             wait race {
@@ -406,7 +420,7 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
                 }
             }
         }
-        t.common.fatalf("never got done")
+        t.fatalf("never got done")
     }
     tim.reset(10000 * SECOND)
     let mutable done = Channel<boolean>::new()
@@ -501,7 +515,7 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
     {
         let pending = tim.stop()
         if pending != true {
-            t.common.errorf("tim.Stop() = %v, want true", pending)
+            t.errorf("tim.Stop() = %v, want true", pending)
         }
     }
     no_tick()
@@ -510,7 +524,7 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
     {
         let pending = tim.reset(1)
         if pending != true {
-            t.common.errorf("tim.Stop() = %v, want true", pending)
+            t.errorf("tim.Stop() = %v, want true", pending)
         }
     }
     assert_tick()
@@ -525,18 +539,20 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer, c_1: Channel<Time>)
         let pending = tim.reset(HOUR)
         let want = is_ticker
         if pending != want {
-            t.common.errorf("tim.Stop() = %v, want %v", pending, want)
+            t.errorf("tim.Stop() = %v, want %v", pending, want)
         }
     }
     no_tick()
 }
 
+//go:linkname test_manual_ticker time.TestManualTicker
 export function test_manual_ticker(t: &testing::T) {
     let c = Channel<Time>::new()
     let mutable tick = &Ticker { c: c }
     tick.stop()
 }
 
+//go:linkname test_after_times time.TestAfterTimes
 export function test_after_times(mutable t: &testing::T) {
     t.parallel()
     for _ in 0..<10 {
@@ -547,11 +563,12 @@ export function test_after_times(mutable t: &testing::T) {
         if dt < 400 * MILLISECOND {
             return
         }
-        t.common.logf("After(10ms) time is +%v, want <400ms", dt)
+        t.logf("After(10ms) time is +%v, want <400ms", dt)
     }
-    t.common.errorf("not working")
+    t.errorf("not working")
 }
 
+//go:linkname test_tick_times time.TestTickTimes
 export function test_tick_times(mutable t: &testing::T) {
     t.parallel()
     for _ in 0..<10 {
@@ -562,7 +579,7 @@ export function test_tick_times(mutable t: &testing::T) {
         if dt < 400 * MILLISECOND {
             return
         }
-        t.common.logf("Tick(10ms) time is +%v, want <400ms", dt)
+        t.logf("Tick(10ms) time is +%v, want <400ms", dt)
     }
-    t.common.errorf("not working")
+    t.errorf("not working")
 }

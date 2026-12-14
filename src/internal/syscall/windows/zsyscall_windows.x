@@ -11,10 +11,13 @@ import unsafe
 // Errno values.
 const ERRNO_ERROR_IO_PENDING = 997
 
+//go:linkname err_error_io_pending internal/syscall/windows.errERROR_IO_PENDING
 let err_error_io_pending: Error = ERRNO_ERROR_IO_PENDING as syscall::Errno
 
+//go:linkname err_error_einval internal/syscall/windows.errERROR_EINVAL
 let err_error_einval: Error = syscall::EINVAL
 
+//go:linkname errno_err internal/syscall/windows.errnoErr
 // errno_err returns common boxed Errno values, to prevent
 // allocations at runtime.
 function errno_err(e: syscall::Errno) -> Error {
@@ -47,140 +50,208 @@ let mutable moduserenv = syscall::new_lazy_dll(sysdll::add("userenv.dll"))
 
 let mutable modws2_32 = syscall::new_lazy_dll(sysdll::add("ws2_32.dll"))
 
+//go:linkname proc_adjust_token_privileges internal/syscall/windows.procAdjustTokenPrivileges
 let mutable proc_adjust_token_privileges = modadvapi32.new_proc("AdjustTokenPrivileges")
 
+//go:linkname proc_duplicate_token_ex internal/syscall/windows.procDuplicateTokenEx
 let mutable proc_duplicate_token_ex = modadvapi32.new_proc("DuplicateTokenEx")
 
+//go:linkname proc_get_sid_identifier_authority internal/syscall/windows.procGetSidIdentifierAuthority
 let mutable proc_get_sid_identifier_authority = modadvapi32.new_proc("GetSidIdentifierAuthority")
 
+//go:linkname proc_get_sid_sub_authority internal/syscall/windows.procGetSidSubAuthority
 let mutable proc_get_sid_sub_authority = modadvapi32.new_proc("GetSidSubAuthority")
 
+//go:linkname proc_get_sid_sub_authority_count internal/syscall/windows.procGetSidSubAuthorityCount
 let mutable proc_get_sid_sub_authority_count = modadvapi32.new_proc("GetSidSubAuthorityCount")
 
+//go:linkname proc_impersonate_logged_on_user internal/syscall/windows.procImpersonateLoggedOnUser
 let mutable proc_impersonate_logged_on_user = modadvapi32.new_proc("ImpersonateLoggedOnUser")
 
+//go:linkname proc_impersonate_self internal/syscall/windows.procImpersonateSelf
 let mutable proc_impersonate_self = modadvapi32.new_proc("ImpersonateSelf")
 
+//go:linkname proc_is_valid_sid internal/syscall/windows.procIsValidSid
 let mutable proc_is_valid_sid = modadvapi32.new_proc("IsValidSid")
 
+//go:linkname proc_logon_user_w internal/syscall/windows.procLogonUserW
 let mutable proc_logon_user_w = modadvapi32.new_proc("LogonUserW")
 
+//go:linkname proc_lookup_privilege_value_w internal/syscall/windows.procLookupPrivilegeValueW
 let mutable proc_lookup_privilege_value_w = modadvapi32.new_proc("LookupPrivilegeValueW")
 
+//go:linkname proc_open_sc_manager_w internal/syscall/windows.procOpenSCManagerW
 let mutable proc_open_sc_manager_w = modadvapi32.new_proc("OpenSCManagerW")
 
+//go:linkname proc_open_service_w internal/syscall/windows.procOpenServiceW
 let mutable proc_open_service_w = modadvapi32.new_proc("OpenServiceW")
 
+//go:linkname proc_open_thread_token internal/syscall/windows.procOpenThreadToken
 let mutable proc_open_thread_token = modadvapi32.new_proc("OpenThreadToken")
 
+//go:linkname proc_query_service_status internal/syscall/windows.procQueryServiceStatus
 let mutable proc_query_service_status = modadvapi32.new_proc("QueryServiceStatus")
 
+//go:linkname proc_revert_to_self internal/syscall/windows.procRevertToSelf
 let mutable proc_revert_to_self = modadvapi32.new_proc("RevertToSelf")
 
+//go:linkname proc_set_entries_in_acl_w internal/syscall/windows.procSetEntriesInAclW
 let mutable proc_set_entries_in_acl_w = modadvapi32.new_proc("SetEntriesInAclW")
 
+//go:linkname proc_set_named_security_info_w internal/syscall/windows.procSetNamedSecurityInfoW
 let mutable proc_set_named_security_info_w = modadvapi32.new_proc("SetNamedSecurityInfoW")
 
+//go:linkname proc_set_token_information internal/syscall/windows.procSetTokenInformation
 let mutable proc_set_token_information = modadvapi32.new_proc("SetTokenInformation")
 
+//go:linkname proc_process_prng internal/syscall/windows.procProcessPrng
 let mutable proc_process_prng = modbcryptprimitives.new_proc("ProcessPrng")
 
+//go:linkname proc_get_adapters_addresses internal/syscall/windows.procGetAdaptersAddresses
 let mutable proc_get_adapters_addresses = modiphlpapi.new_proc("GetAdaptersAddresses")
 
+//go:linkname proc_create_event_w internal/syscall/windows.procCreateEventW
 let mutable proc_create_event_w = modkernel32.new_proc("CreateEventW")
 
+//go:linkname proc_create_io_completion_port internal/syscall/windows.procCreateIoCompletionPort
 let mutable proc_create_io_completion_port = modkernel32.new_proc("CreateIoCompletionPort")
 
+//go:linkname proc_create_named_pipe_w internal/syscall/windows.procCreateNamedPipeW
 let mutable proc_create_named_pipe_w = modkernel32.new_proc("CreateNamedPipeW")
 
+//go:linkname proc_get_acp internal/syscall/windows.procGetACP
 let mutable proc_get_acp = modkernel32.new_proc("GetACP")
 
+//go:linkname proc_get_computer_name_ex_w internal/syscall/windows.procGetComputerNameExW
 let mutable proc_get_computer_name_ex_w = modkernel32.new_proc("GetComputerNameExW")
 
+//go:linkname proc_get_console_cp internal/syscall/windows.procGetConsoleCP
 let mutable proc_get_console_cp = modkernel32.new_proc("GetConsoleCP")
 
+//go:linkname proc_get_current_thread internal/syscall/windows.procGetCurrentThread
 let mutable proc_get_current_thread = modkernel32.new_proc("GetCurrentThread")
 
+//go:linkname proc_get_file_information_by_handle_ex internal/syscall/windows.procGetFileInformationByHandleEx
 let mutable proc_get_file_information_by_handle_ex = modkernel32.new_proc("GetFileInformationByHandleEx")
 
+//go:linkname proc_get_file_size_ex internal/syscall/windows.procGetFileSizeEx
 let mutable proc_get_file_size_ex = modkernel32.new_proc("GetFileSizeEx")
 
+//go:linkname proc_get_final_path_name_by_handle_w internal/syscall/windows.procGetFinalPathNameByHandleW
 let mutable proc_get_final_path_name_by_handle_w = modkernel32.new_proc("GetFinalPathNameByHandleW")
 
+//go:linkname proc_get_module_file_name_w internal/syscall/windows.procGetModuleFileNameW
 let mutable proc_get_module_file_name_w = modkernel32.new_proc("GetModuleFileNameW")
 
+//go:linkname proc_get_module_handle_w internal/syscall/windows.procGetModuleHandleW
 let mutable proc_get_module_handle_w = modkernel32.new_proc("GetModuleHandleW")
 
+//go:linkname proc_get_overlapped_result internal/syscall/windows.procGetOverlappedResult
 let mutable proc_get_overlapped_result = modkernel32.new_proc("GetOverlappedResult")
 
+//go:linkname proc_get_temp_path2_w internal/syscall/windows.procGetTempPath2W
 let mutable proc_get_temp_path2_w = modkernel32.new_proc("GetTempPath2W")
 
+//go:linkname proc_get_volume_information_by_handle_w internal/syscall/windows.procGetVolumeInformationByHandleW
 let mutable proc_get_volume_information_by_handle_w = modkernel32.new_proc("GetVolumeInformationByHandleW")
 
+//go:linkname proc_get_volume_name_for_volume_mount_point_w internal/syscall/windows.procGetVolumeNameForVolumeMountPointW
 let mutable proc_get_volume_name_for_volume_mount_point_w = modkernel32.new_proc("GetVolumeNameForVolumeMountPointW")
 
+//go:linkname proc_is_processor_feature_present internal/syscall/windows.procIsProcessorFeaturePresent
 let mutable proc_is_processor_feature_present = modkernel32.new_proc("IsProcessorFeaturePresent")
 
+//go:linkname proc_lock_file_ex internal/syscall/windows.procLockFileEx
 let mutable proc_lock_file_ex = modkernel32.new_proc("LockFileEx")
 
+//go:linkname proc_module32_first_w internal/syscall/windows.procModule32FirstW
 let mutable proc_module32_first_w = modkernel32.new_proc("Module32FirstW")
 
+//go:linkname proc_module32_next_w internal/syscall/windows.procModule32NextW
 let mutable proc_module32_next_w = modkernel32.new_proc("Module32NextW")
 
+//go:linkname proc_move_file_ex_w internal/syscall/windows.procMoveFileExW
 let mutable proc_move_file_ex_w = modkernel32.new_proc("MoveFileExW")
 
+//go:linkname proc_multi_byte_to_wide_char internal/syscall/windows.procMultiByteToWideChar
 let mutable proc_multi_byte_to_wide_char = modkernel32.new_proc("MultiByteToWideChar")
 
+//go:linkname proc_re_open_file internal/syscall/windows.procReOpenFile
 let mutable proc_re_open_file = modkernel32.new_proc("ReOpenFile")
 
+//go:linkname proc_rtl_lookup_function_entry internal/syscall/windows.procRtlLookupFunctionEntry
 let mutable proc_rtl_lookup_function_entry = modkernel32.new_proc("RtlLookupFunctionEntry")
 
+//go:linkname proc_rtl_virtual_unwind internal/syscall/windows.procRtlVirtualUnwind
 let mutable proc_rtl_virtual_unwind = modkernel32.new_proc("RtlVirtualUnwind")
 
+//go:linkname proc_set_file_information_by_handle internal/syscall/windows.procSetFileInformationByHandle
 let mutable proc_set_file_information_by_handle = modkernel32.new_proc("SetFileInformationByHandle")
 
+//go:linkname proc_unlock_file_ex internal/syscall/windows.procUnlockFileEx
 let mutable proc_unlock_file_ex = modkernel32.new_proc("UnlockFileEx")
 
+//go:linkname proc_virtual_query internal/syscall/windows.procVirtualQuery
 let mutable proc_virtual_query = modkernel32.new_proc("VirtualQuery")
 
+//go:linkname proc_net_share_add internal/syscall/windows.procNetShareAdd
 let mutable proc_net_share_add = modnetapi32.new_proc("NetShareAdd")
 
+//go:linkname proc_net_share_del internal/syscall/windows.procNetShareDel
 let mutable proc_net_share_del = modnetapi32.new_proc("NetShareDel")
 
+//go:linkname proc_net_user_add internal/syscall/windows.procNetUserAdd
 let mutable proc_net_user_add = modnetapi32.new_proc("NetUserAdd")
 
+//go:linkname proc_net_user_del internal/syscall/windows.procNetUserDel
 let mutable proc_net_user_del = modnetapi32.new_proc("NetUserDel")
 
+//go:linkname proc_net_user_get_local_groups internal/syscall/windows.procNetUserGetLocalGroups
 let mutable proc_net_user_get_local_groups = modnetapi32.new_proc("NetUserGetLocalGroups")
 
+//go:linkname proc_nt_create_file internal/syscall/windows.procNtCreateFile
 let mutable proc_nt_create_file = modntdll.new_proc("NtCreateFile")
 
+//go:linkname proc_nt_open_file internal/syscall/windows.procNtOpenFile
 let mutable proc_nt_open_file = modntdll.new_proc("NtOpenFile")
 
+//go:linkname proc_nt_query_information_file internal/syscall/windows.procNtQueryInformationFile
 let mutable proc_nt_query_information_file = modntdll.new_proc("NtQueryInformationFile")
 
+//go:linkname proc_nt_set_information_file internal/syscall/windows.procNtSetInformationFile
 let mutable proc_nt_set_information_file = modntdll.new_proc("NtSetInformationFile")
 
+//go:linkname proc_rtl_get_version internal/syscall/windows.procRtlGetVersion
 let mutable proc_rtl_get_version = modntdll.new_proc("RtlGetVersion")
 
+//go:linkname proc_rtl_is_dos_device_name_u internal/syscall/windows.procRtlIsDosDeviceName_U
 let mutable proc_rtl_is_dos_device_name_u = modntdll.new_proc("RtlIsDosDeviceName_U")
 
+//go:linkname proc_rtl_nt_status_to_dos_error_no_teb internal/syscall/windows.procRtlNtStatusToDosErrorNoTeb
 let mutable proc_rtl_nt_status_to_dos_error_no_teb = modntdll.new_proc("RtlNtStatusToDosErrorNoTeb")
 
+//go:linkname proc_get_process_memory_info internal/syscall/windows.procGetProcessMemoryInfo
 let mutable proc_get_process_memory_info = modpsapi.new_proc("GetProcessMemoryInfo")
 
+//go:linkname proc_create_environment_block internal/syscall/windows.procCreateEnvironmentBlock
 let mutable proc_create_environment_block = moduserenv.new_proc("CreateEnvironmentBlock")
 
+//go:linkname proc_destroy_environment_block internal/syscall/windows.procDestroyEnvironmentBlock
 let mutable proc_destroy_environment_block = moduserenv.new_proc("DestroyEnvironmentBlock")
 
+//go:linkname proc_get_profiles_directory_w internal/syscall/windows.procGetProfilesDirectoryW
 let mutable proc_get_profiles_directory_w = moduserenv.new_proc("GetProfilesDirectoryW")
 
+//go:linkname proc_wsa_duplicate_socket_w internal/syscall/windows.procWSADuplicateSocketW
 let mutable proc_wsa_duplicate_socket_w = modws2_32.new_proc("WSADuplicateSocketW")
 
+//go:linkname proc_wsa_get_overlapped_result internal/syscall/windows.procWSAGetOverlappedResult
 let mutable proc_wsa_get_overlapped_result = modws2_32.new_proc("WSAGetOverlappedResult")
 
+//go:linkname proc_wsa_socket_w internal/syscall/windows.procWSASocketW
 let mutable proc_wsa_socket_w = modws2_32.new_proc("WSASocketW")
 
+//go:linkname adjust_token_privileges_inner internal/syscall/windows.adjustTokenPrivileges
 function adjust_token_privileges_inner(token: syscall::Token, disable_all_privileges: boolean, newstate: &TOKEN_PRIVILEGES, buflen: uint32, prevstate: &TOKEN_PRIVILEGES, returnlen: &uint32) -> (uint32, Error) {
     let mutable ret: uint32 = 0
     let mutable err: Error = nil
@@ -196,6 +267,7 @@ function adjust_token_privileges_inner(token: syscall::Token, disable_all_privil
     return (ret, err)
 }
 
+//go:linkname duplicate_token_ex internal/syscall/windows.DuplicateTokenEx
 export function duplicate_token_ex(h_existing_token: syscall::Token, dw_desired_access: uint32, lp_token_attributes: &syscall::SecurityAttributes, impersonation_level: uint32, token_type: TokenType, ph_new_token: &syscall::Token) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_duplicate_token_ex.addr(), h_existing_token as uintptr, dw_desired_access as uintptr, lp_token_attributes as unsafe::Pointer as uintptr, impersonation_level as uintptr, token_type as uintptr, ph_new_token as unsafe::Pointer as uintptr)
@@ -205,6 +277,7 @@ export function duplicate_token_ex(h_existing_token: syscall::Token, dw_desired_
     return err
 }
 
+//go:linkname get_sid_identifier_authority_inner internal/syscall/windows.getSidIdentifierAuthority
 function get_sid_identifier_authority_inner(sid: &syscall::SID) -> uintptr {
     let mutable idauth: uintptr = 0
     let (r0, _, _) = syscall::syscall_n(proc_get_sid_identifier_authority.addr(), sid as unsafe::Pointer as uintptr)
@@ -212,6 +285,7 @@ function get_sid_identifier_authority_inner(sid: &syscall::SID) -> uintptr {
     return idauth
 }
 
+//go:linkname get_sid_sub_authority_inner internal/syscall/windows.getSidSubAuthority
 function get_sid_sub_authority_inner(sid: &syscall::SID, sub_authority_idx: uint32) -> uintptr {
     let mutable sub_auth: uintptr = 0
     let (r0, _, _) = syscall::syscall_n(proc_get_sid_sub_authority.addr(), sid as unsafe::Pointer as uintptr, sub_authority_idx as uintptr)
@@ -219,6 +293,7 @@ function get_sid_sub_authority_inner(sid: &syscall::SID, sub_authority_idx: uint
     return sub_auth
 }
 
+//go:linkname get_sid_sub_authority_count_inner internal/syscall/windows.getSidSubAuthorityCount
 function get_sid_sub_authority_count_inner(sid: &syscall::SID) -> uintptr {
     let mutable count: uintptr = 0
     let (r0, _, _) = syscall::syscall_n(proc_get_sid_sub_authority_count.addr(), sid as unsafe::Pointer as uintptr)
@@ -226,6 +301,7 @@ function get_sid_sub_authority_count_inner(sid: &syscall::SID) -> uintptr {
     return count
 }
 
+//go:linkname impersonate_logged_on_user internal/syscall/windows.ImpersonateLoggedOnUser
 export function impersonate_logged_on_user(token: syscall::Token) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_impersonate_logged_on_user.addr(), token as uintptr)
@@ -235,6 +311,7 @@ export function impersonate_logged_on_user(token: syscall::Token) -> Error {
     return err
 }
 
+//go:linkname impersonate_self internal/syscall/windows.ImpersonateSelf
 export function impersonate_self(impersonationlevel: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_impersonate_self.addr(), impersonationlevel as uintptr)
@@ -244,6 +321,7 @@ export function impersonate_self(impersonationlevel: uint32) -> Error {
     return err
 }
 
+//go:linkname is_valid_sid internal/syscall/windows.IsValidSid
 export function is_valid_sid(sid: &syscall::SID) -> boolean {
     let mutable valid: boolean = false
     let (r0, _, _) = syscall::syscall_n(proc_is_valid_sid.addr(), sid as unsafe::Pointer as uintptr)
@@ -251,6 +329,7 @@ export function is_valid_sid(sid: &syscall::SID) -> boolean {
     return valid
 }
 
+//go:linkname logon_user internal/syscall/windows.LogonUser
 export function logon_user(username: &uint16, domain: &uint16, password: &uint16, logon_type: uint32, logon_provider: uint32, token: &syscall::Token) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_logon_user_w.addr(), username as unsafe::Pointer as uintptr, domain as unsafe::Pointer as uintptr, password as unsafe::Pointer as uintptr, logon_type as uintptr, logon_provider as uintptr, token as unsafe::Pointer as uintptr)
@@ -260,6 +339,7 @@ export function logon_user(username: &uint16, domain: &uint16, password: &uint16
     return err
 }
 
+//go:linkname lookup_privilege_value internal/syscall/windows.LookupPrivilegeValue
 export function lookup_privilege_value(systemname: &uint16, name: &uint16, luid: &LUID) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_lookup_privilege_value_w.addr(), systemname as unsafe::Pointer as uintptr, name as unsafe::Pointer as uintptr, luid as unsafe::Pointer as uintptr)
@@ -269,6 +349,7 @@ export function lookup_privilege_value(systemname: &uint16, name: &uint16, luid:
     return err
 }
 
+//go:linkname open_sc_manager internal/syscall/windows.OpenSCManager
 export function open_sc_manager(machine_name: &uint16, database_name: &uint16, access: uint32) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -280,6 +361,7 @@ export function open_sc_manager(machine_name: &uint16, database_name: &uint16, a
     return (handle, err)
 }
 
+//go:linkname open_service internal/syscall/windows.OpenService
 export function open_service(mgr: syscall::Handle, service_name: &uint16, access: uint32) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -291,6 +373,7 @@ export function open_service(mgr: syscall::Handle, service_name: &uint16, access
     return (handle, err)
 }
 
+//go:linkname open_thread_token internal/syscall/windows.OpenThreadToken
 export function open_thread_token(h: syscall::Handle, access: uint32, openasself: boolean, token: &syscall::Token) -> Error {
     let mutable err: Error = nil
     let mutable p0: uint32 = 0
@@ -304,6 +387,7 @@ export function open_thread_token(h: syscall::Handle, access: uint32, openasself
     return err
 }
 
+//go:linkname query_service_status internal/syscall/windows.QueryServiceStatus
 export function query_service_status(h_service: syscall::Handle, lp_service_status: &SERVICE_STATUS) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_query_service_status.addr(), h_service as uintptr, lp_service_status as unsafe::Pointer as uintptr)
@@ -313,6 +397,7 @@ export function query_service_status(h_service: syscall::Handle, lp_service_stat
     return err
 }
 
+//go:linkname revert_to_self internal/syscall/windows.RevertToSelf
 export function revert_to_self() -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_revert_to_self.addr())
@@ -322,6 +407,7 @@ export function revert_to_self() -> Error {
     return err
 }
 
+//go:linkname set_entries_in_acl internal/syscall/windows.SetEntriesInAcl
 export function set_entries_in_acl(count_explicit_entries: uint32, explicit_entries: &EXPLICIT_ACCESS, old_acl: &ACL, new_acl: &&ACL) -> Error {
     let mutable ret: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_set_entries_in_acl_w.addr(), count_explicit_entries as uintptr, explicit_entries as unsafe::Pointer as uintptr, old_acl as unsafe::Pointer as uintptr, new_acl as unsafe::Pointer as uintptr)
@@ -331,6 +417,7 @@ export function set_entries_in_acl(count_explicit_entries: uint32, explicit_entr
     return ret
 }
 
+//go:linkname set_named_security_info internal/syscall/windows.SetNamedSecurityInfo
 export function set_named_security_info(object_name: string, object_type: uint32, security_information: uint32, owner: &syscall::SID, group: &syscall::SID, dacl: &ACL, sacl: &ACL) -> Error {
     let mutable ret: Error = nil
     let mutable p0: &uint16 = nil
@@ -341,6 +428,7 @@ export function set_named_security_info(object_name: string, object_type: uint32
     return set_named_security_info_inner(p0, object_type, security_information, owner, group, dacl, sacl)
 }
 
+//go:linkname set_named_security_info_inner internal/syscall/windows._SetNamedSecurityInfo
 function set_named_security_info_inner(object_name: &uint16, object_type: uint32, security_information: uint32, owner: &syscall::SID, group: &syscall::SID, dacl: &ACL, sacl: &ACL) -> Error {
     let mutable ret: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_set_named_security_info_w.addr(), object_name as unsafe::Pointer as uintptr, object_type as uintptr, security_information as uintptr, owner as unsafe::Pointer as uintptr, group as unsafe::Pointer as uintptr, dacl as unsafe::Pointer as uintptr, sacl as unsafe::Pointer as uintptr)
@@ -350,6 +438,7 @@ function set_named_security_info_inner(object_name: &uint16, object_type: uint32
     return ret
 }
 
+//go:linkname set_token_information internal/syscall/windows.SetTokenInformation
 export function set_token_information(token_handle: syscall::Token, token_information_class: uint32, token_information: unsafe::Pointer, token_information_length: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_set_token_information.addr(), token_handle as uintptr, token_information_class as uintptr, token_information as uintptr, token_information_length as uintptr)
@@ -359,6 +448,7 @@ export function set_token_information(token_handle: syscall::Token, token_inform
     return err
 }
 
+//go:linkname process_prng internal/syscall/windows.ProcessPrng
 export function process_prng(mutable buf: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -372,6 +462,7 @@ export function process_prng(mutable buf: [byte]) -> Error {
     return err
 }
 
+//go:linkname get_adapters_addresses internal/syscall/windows.GetAdaptersAddresses
 export function get_adapters_addresses(family: uint32, flags: uint32, reserved: unsafe::Pointer, adapter_addresses: &IpAdapterAddresses, size_pointer: &uint32) -> Error {
     let mutable errcode: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_get_adapters_addresses.addr(), family as uintptr, flags as uintptr, reserved as uintptr, adapter_addresses as unsafe::Pointer as uintptr, size_pointer as unsafe::Pointer as uintptr)
@@ -381,6 +472,7 @@ export function get_adapters_addresses(family: uint32, flags: uint32, reserved: 
     return errcode
 }
 
+//go:linkname create_event internal/syscall/windows.CreateEvent
 export function create_event(event_attrs: &SecurityAttributes, manual_reset: uint32, initial_state: uint32, name: &uint16) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -392,6 +484,7 @@ export function create_event(event_attrs: &SecurityAttributes, manual_reset: uin
     return (handle, err)
 }
 
+//go:linkname create_io_completion_port internal/syscall/windows.CreateIoCompletionPort
 export function create_io_completion_port(filehandle: syscall::Handle, cphandle: syscall::Handle, key: uintptr, threadcnt: uint32) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -403,6 +496,7 @@ export function create_io_completion_port(filehandle: syscall::Handle, cphandle:
     return (handle, err)
 }
 
+//go:linkname create_named_pipe internal/syscall/windows.CreateNamedPipe
 export function create_named_pipe(name: &uint16, flags: uint32, pipe_mode: uint32, max_instances: uint32, out_size: uint32, in_size: uint32, default_timeout: uint32, sa: &syscall::SecurityAttributes) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -414,6 +508,7 @@ export function create_named_pipe(name: &uint16, flags: uint32, pipe_mode: uint3
     return (handle, err)
 }
 
+//go:linkname get_acp internal/syscall/windows.GetACP
 export function get_acp() -> uint32 {
     let mutable acp: uint32 = 0
     let (r0, _, _) = syscall::syscall_n(proc_get_acp.addr())
@@ -421,6 +516,7 @@ export function get_acp() -> uint32 {
     return acp
 }
 
+//go:linkname get_computer_name_ex internal/syscall/windows.GetComputerNameEx
 export function get_computer_name_ex(nameformat: uint32, buf: &uint16, n: &uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_computer_name_ex_w.addr(), nameformat as uintptr, buf as unsafe::Pointer as uintptr, n as unsafe::Pointer as uintptr)
@@ -430,6 +526,7 @@ export function get_computer_name_ex(nameformat: uint32, buf: &uint16, n: &uint3
     return err
 }
 
+//go:linkname get_console_cp internal/syscall/windows.GetConsoleCP
 export function get_console_cp() -> uint32 {
     let mutable ccp: uint32 = 0
     let (r0, _, _) = syscall::syscall_n(proc_get_console_cp.addr())
@@ -437,6 +534,7 @@ export function get_console_cp() -> uint32 {
     return ccp
 }
 
+//go:linkname get_current_thread internal/syscall/windows.GetCurrentThread
 export function get_current_thread() -> (syscall::Handle, Error) {
     let mutable pseudo_handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -448,6 +546,7 @@ export function get_current_thread() -> (syscall::Handle, Error) {
     return (pseudo_handle, err)
 }
 
+//go:linkname get_file_information_by_handle_ex internal/syscall/windows.GetFileInformationByHandleEx
 export function get_file_information_by_handle_ex(handle: syscall::Handle, class_val: uint32, info: &byte, bufsize: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_file_information_by_handle_ex.addr(), handle as uintptr, class_val as uintptr, info as unsafe::Pointer as uintptr, bufsize as uintptr)
@@ -457,6 +556,7 @@ export function get_file_information_by_handle_ex(handle: syscall::Handle, class
     return err
 }
 
+//go:linkname get_file_size_ex internal/syscall/windows.GetFileSizeEx
 export function get_file_size_ex(handle: syscall::Handle, size: &int64) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_file_size_ex.addr(), handle as uintptr, size as unsafe::Pointer as uintptr)
@@ -466,6 +566,7 @@ export function get_file_size_ex(handle: syscall::Handle, size: &int64) -> Error
     return err
 }
 
+//go:linkname get_final_path_name_by_handle internal/syscall/windows.GetFinalPathNameByHandle
 export function get_final_path_name_by_handle(file: syscall::Handle, file_path: &uint16, file_path_size: uint32, flags: uint32) -> (uint32, Error) {
     let mutable n: uint32 = 0
     let mutable err: Error = nil
@@ -477,6 +578,7 @@ export function get_final_path_name_by_handle(file: syscall::Handle, file_path: 
     return (n, err)
 }
 
+//go:linkname get_module_file_name internal/syscall/windows.GetModuleFileName
 export function get_module_file_name(module_val: syscall::Handle, fn: &uint16, len: uint32) -> (uint32, Error) {
     let mutable n: uint32 = 0
     let mutable err: Error = nil
@@ -488,6 +590,7 @@ export function get_module_file_name(module_val: syscall::Handle, fn: &uint16, l
     return (n, err)
 }
 
+//go:linkname get_module_handle internal/syscall/windows.GetModuleHandle
 export function get_module_handle(modulename: &uint16) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -499,6 +602,7 @@ export function get_module_handle(modulename: &uint16) -> (syscall::Handle, Erro
     return (handle, err)
 }
 
+//go:linkname get_overlapped_result internal/syscall/windows.GetOverlappedResult
 export function get_overlapped_result(handle: syscall::Handle, overlapped: &syscall::Overlapped, done: &uint32, wait: boolean) -> Error {
     let mutable err: Error = nil
     let mutable p0: uint32 = 0
@@ -512,6 +616,7 @@ export function get_overlapped_result(handle: syscall::Handle, overlapped: &sysc
     return err
 }
 
+//go:linkname get_temp_path2 internal/syscall/windows.GetTempPath2
 export function get_temp_path2(buflen: uint32, buf: &uint16) -> (uint32, Error) {
     let mutable n: uint32 = 0
     let mutable err: Error = nil
@@ -523,6 +628,7 @@ export function get_temp_path2(buflen: uint32, buf: &uint16) -> (uint32, Error) 
     return (n, err)
 }
 
+//go:linkname get_volume_information_by_handle internal/syscall/windows.GetVolumeInformationByHandle
 export function get_volume_information_by_handle(file: syscall::Handle, volume_name_buffer: &uint16, volume_name_size: uint32, volume_name_serial_number: &uint32, maximum_component_length: &uint32, file_system_flags: &uint32, file_system_name_buffer: &uint16, file_system_name_size: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_volume_information_by_handle_w.addr(), file as uintptr, volume_name_buffer as unsafe::Pointer as uintptr, volume_name_size as uintptr, volume_name_serial_number as unsafe::Pointer as uintptr, maximum_component_length as unsafe::Pointer as uintptr, file_system_flags as unsafe::Pointer as uintptr, file_system_name_buffer as unsafe::Pointer as uintptr, file_system_name_size as uintptr)
@@ -532,6 +638,7 @@ export function get_volume_information_by_handle(file: syscall::Handle, volume_n
     return err
 }
 
+//go:linkname get_volume_name_for_volume_mount_point internal/syscall/windows.GetVolumeNameForVolumeMountPoint
 export function get_volume_name_for_volume_mount_point(volume_mount_point: &uint16, volume_name: &uint16, bufferlength: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_volume_name_for_volume_mount_point_w.addr(), volume_mount_point as unsafe::Pointer as uintptr, volume_name as unsafe::Pointer as uintptr, bufferlength as uintptr)
@@ -541,6 +648,7 @@ export function get_volume_name_for_volume_mount_point(volume_mount_point: &uint
     return err
 }
 
+//go:linkname is_processor_feature_present internal/syscall/windows.IsProcessorFeaturePresent
 export function is_processor_feature_present(processor_feature: uint32) -> boolean {
     let mutable ret: boolean = false
     let (r0, _, _) = syscall::syscall_n(proc_is_processor_feature_present.addr(), processor_feature as uintptr)
@@ -548,6 +656,7 @@ export function is_processor_feature_present(processor_feature: uint32) -> boole
     return ret
 }
 
+//go:linkname lock_file_ex internal/syscall/windows.LockFileEx
 export function lock_file_ex(file: syscall::Handle, flags: uint32, reserved: uint32, bytes_low: uint32, bytes_high: uint32, overlapped: &syscall::Overlapped) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_lock_file_ex.addr(), file as uintptr, flags as uintptr, reserved as uintptr, bytes_low as uintptr, bytes_high as uintptr, overlapped as unsafe::Pointer as uintptr)
@@ -557,6 +666,7 @@ export function lock_file_ex(file: syscall::Handle, flags: uint32, reserved: uin
     return err
 }
 
+//go:linkname module32_first internal/syscall/windows.Module32First
 export function module32_first(snapshot: syscall::Handle, module_entry: &ModuleEntry32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_module32_first_w.addr(), snapshot as uintptr, module_entry as unsafe::Pointer as uintptr)
@@ -566,6 +676,7 @@ export function module32_first(snapshot: syscall::Handle, module_entry: &ModuleE
     return err
 }
 
+//go:linkname module32_next internal/syscall/windows.Module32Next
 export function module32_next(snapshot: syscall::Handle, module_entry: &ModuleEntry32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_module32_next_w.addr(), snapshot as uintptr, module_entry as unsafe::Pointer as uintptr)
@@ -575,6 +686,7 @@ export function module32_next(snapshot: syscall::Handle, module_entry: &ModuleEn
     return err
 }
 
+//go:linkname move_file_ex internal/syscall/windows.MoveFileEx
 export function move_file_ex(from: &uint16, to: &uint16, flags: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_move_file_ex_w.addr(), from as unsafe::Pointer as uintptr, to as unsafe::Pointer as uintptr, flags as uintptr)
@@ -584,6 +696,7 @@ export function move_file_ex(from: &uint16, to: &uint16, flags: uint32) -> Error
     return err
 }
 
+//go:linkname multi_byte_to_wide_char internal/syscall/windows.MultiByteToWideChar
 export function multi_byte_to_wide_char(code_page: uint32, dw_flags: uint32, str: &byte, nstr: int32, wchar: &uint16, nwchar: int32) -> (int32, Error) {
     let mutable nwrite: int32 = 0
     let mutable err: Error = nil
@@ -595,6 +708,7 @@ export function multi_byte_to_wide_char(code_page: uint32, dw_flags: uint32, str
     return (nwrite, err)
 }
 
+//go:linkname re_open_file internal/syscall/windows.ReOpenFile
 export function re_open_file(filehandle: syscall::Handle, desired_access: uint32, share_mode: uint32, flag_and_attributes: uint32) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil
@@ -606,6 +720,7 @@ export function re_open_file(filehandle: syscall::Handle, desired_access: uint32
     return (handle, err)
 }
 
+//go:linkname rtl_lookup_function_entry internal/syscall/windows.RtlLookupFunctionEntry
 export function rtl_lookup_function_entry(pc: uintptr, base_address: &uintptr, table: unsafe::Pointer) -> &RUNTIME_FUNCTION {
     let mutable ret: &RUNTIME_FUNCTION = nil
     let (r0, _, _) = syscall::syscall_n(proc_rtl_lookup_function_entry.addr(), pc as uintptr, base_address as unsafe::Pointer as uintptr, table as uintptr)
@@ -613,6 +728,7 @@ export function rtl_lookup_function_entry(pc: uintptr, base_address: &uintptr, t
     return ret
 }
 
+//go:linkname rtl_virtual_unwind internal/syscall/windows.RtlVirtualUnwind
 export function rtl_virtual_unwind(handler_type: uint32, base_address: uintptr, pc: uintptr, entry: &RUNTIME_FUNCTION, ctxt: unsafe::Pointer, data: unsafe::Pointer, frame: &uintptr, ctxptrs: unsafe::Pointer) -> uintptr {
     let mutable ret: uintptr = 0
     let (r0, _, _) = syscall::syscall_n(proc_rtl_virtual_unwind.addr(), handler_type as uintptr, base_address as uintptr, pc as uintptr, entry as unsafe::Pointer as uintptr, ctxt as uintptr, data as uintptr, frame as unsafe::Pointer as uintptr, ctxptrs as uintptr)
@@ -620,6 +736,7 @@ export function rtl_virtual_unwind(handler_type: uint32, base_address: uintptr, 
     return ret
 }
 
+//go:linkname set_file_information_by_handle internal/syscall/windows.SetFileInformationByHandle
 export function set_file_information_by_handle(handle: syscall::Handle, file_information_class: uint32, buf: unsafe::Pointer, bufsize: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_set_file_information_by_handle.addr(), handle as uintptr, file_information_class as uintptr, buf as uintptr, bufsize as uintptr)
@@ -629,6 +746,7 @@ export function set_file_information_by_handle(handle: syscall::Handle, file_inf
     return err
 }
 
+//go:linkname unlock_file_ex internal/syscall/windows.UnlockFileEx
 export function unlock_file_ex(file: syscall::Handle, reserved: uint32, bytes_low: uint32, bytes_high: uint32, overlapped: &syscall::Overlapped) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_unlock_file_ex.addr(), file as uintptr, reserved as uintptr, bytes_low as uintptr, bytes_high as uintptr, overlapped as unsafe::Pointer as uintptr)
@@ -638,6 +756,7 @@ export function unlock_file_ex(file: syscall::Handle, reserved: uint32, bytes_lo
     return err
 }
 
+//go:linkname virtual_query internal/syscall/windows.VirtualQuery
 export function virtual_query(address: uintptr, buffer: &MemoryBasicInformation, length: uintptr) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_virtual_query.addr(), address as uintptr, buffer as unsafe::Pointer as uintptr, length as uintptr)
@@ -647,6 +766,7 @@ export function virtual_query(address: uintptr, buffer: &MemoryBasicInformation,
     return err
 }
 
+//go:linkname net_share_add internal/syscall/windows.NetShareAdd
 export function net_share_add(server_name: &uint16, level: uint32, buf: &byte, parm_err: &uint16) -> Error {
     let mutable neterr: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_net_share_add.addr(), server_name as unsafe::Pointer as uintptr, level as uintptr, buf as unsafe::Pointer as uintptr, parm_err as unsafe::Pointer as uintptr)
@@ -656,6 +776,7 @@ export function net_share_add(server_name: &uint16, level: uint32, buf: &byte, p
     return neterr
 }
 
+//go:linkname net_share_del internal/syscall/windows.NetShareDel
 export function net_share_del(server_name: &uint16, net_name: &uint16, reserved: uint32) -> Error {
     let mutable neterr: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_net_share_del.addr(), server_name as unsafe::Pointer as uintptr, net_name as unsafe::Pointer as uintptr, reserved as uintptr)
@@ -665,6 +786,7 @@ export function net_share_del(server_name: &uint16, net_name: &uint16, reserved:
     return neterr
 }
 
+//go:linkname net_user_add internal/syscall/windows.NetUserAdd
 export function net_user_add(server_name: &uint16, level: uint32, buf: &byte, parm_err: &uint32) -> Error {
     let mutable neterr: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_net_user_add.addr(), server_name as unsafe::Pointer as uintptr, level as uintptr, buf as unsafe::Pointer as uintptr, parm_err as unsafe::Pointer as uintptr)
@@ -674,6 +796,7 @@ export function net_user_add(server_name: &uint16, level: uint32, buf: &byte, pa
     return neterr
 }
 
+//go:linkname net_user_del internal/syscall/windows.NetUserDel
 export function net_user_del(server_name: &uint16, user_name: &uint16) -> Error {
     let mutable neterr: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_net_user_del.addr(), server_name as unsafe::Pointer as uintptr, user_name as unsafe::Pointer as uintptr)
@@ -683,6 +806,7 @@ export function net_user_del(server_name: &uint16, user_name: &uint16) -> Error 
     return neterr
 }
 
+//go:linkname net_user_get_local_groups internal/syscall/windows.NetUserGetLocalGroups
 export function net_user_get_local_groups(server_name: &uint16, user_name: &uint16, level: uint32, flags: uint32, buf: &&byte, pref_max_len: uint32, entries_read: &uint32, total_entries: &uint32) -> Error {
     let mutable neterr: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_net_user_get_local_groups.addr(), server_name as unsafe::Pointer as uintptr, user_name as unsafe::Pointer as uintptr, level as uintptr, flags as uintptr, buf as unsafe::Pointer as uintptr, pref_max_len as uintptr, entries_read as unsafe::Pointer as uintptr, total_entries as unsafe::Pointer as uintptr)
@@ -692,6 +816,7 @@ export function net_user_get_local_groups(server_name: &uint16, user_name: &uint
     return neterr
 }
 
+//go:linkname nt_create_file internal/syscall/windows.NtCreateFile
 export function nt_create_file(handle: &syscall::Handle, access: uint32, oa: &OBJECT_ATTRIBUTES, iosb: &IO_STATUS_BLOCK, allocation_size: &int64, attributes: uint32, share: uint32, disposition: uint32, options: uint32, eabuffer: unsafe::Pointer, ealength: uint32) -> Error {
     let mutable ntstatus: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_nt_create_file.addr(), handle as unsafe::Pointer as uintptr, access as uintptr, oa as unsafe::Pointer as uintptr, iosb as unsafe::Pointer as uintptr, allocation_size as unsafe::Pointer as uintptr, attributes as uintptr, share as uintptr, disposition as uintptr, options as uintptr, eabuffer as uintptr, ealength as uintptr)
@@ -701,6 +826,7 @@ export function nt_create_file(handle: &syscall::Handle, access: uint32, oa: &OB
     return ntstatus
 }
 
+//go:linkname nt_open_file internal/syscall/windows.NtOpenFile
 export function nt_open_file(handle: &syscall::Handle, access: uint32, oa: &OBJECT_ATTRIBUTES, iosb: &IO_STATUS_BLOCK, share: uint32, options: uint32) -> Error {
     let mutable ntstatus: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_nt_open_file.addr(), handle as unsafe::Pointer as uintptr, access as uintptr, oa as unsafe::Pointer as uintptr, iosb as unsafe::Pointer as uintptr, share as uintptr, options as uintptr)
@@ -710,6 +836,7 @@ export function nt_open_file(handle: &syscall::Handle, access: uint32, oa: &OBJE
     return ntstatus
 }
 
+//go:linkname nt_query_information_file internal/syscall/windows.NtQueryInformationFile
 export function nt_query_information_file(handle: syscall::Handle, iosb: &IO_STATUS_BLOCK, in_buffer: unsafe::Pointer, in_buffer_len: uint32, class_val: uint32) -> Error {
     let mutable ntstatus: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_nt_query_information_file.addr(), handle as uintptr, iosb as unsafe::Pointer as uintptr, in_buffer as uintptr, in_buffer_len as uintptr, class_val as uintptr)
@@ -719,6 +846,7 @@ export function nt_query_information_file(handle: syscall::Handle, iosb: &IO_STA
     return ntstatus
 }
 
+//go:linkname nt_set_information_file internal/syscall/windows.NtSetInformationFile
 export function nt_set_information_file(handle: syscall::Handle, iosb: &IO_STATUS_BLOCK, in_buffer: unsafe::Pointer, in_buffer_len: uint32, class_val: uint32) -> Error {
     let mutable ntstatus: Error = nil
     let (r0, _, _) = syscall::syscall_n(proc_nt_set_information_file.addr(), handle as uintptr, iosb as unsafe::Pointer as uintptr, in_buffer as uintptr, in_buffer_len as uintptr, class_val as uintptr)
@@ -728,11 +856,13 @@ export function nt_set_information_file(handle: syscall::Handle, iosb: &IO_STATU
     return ntstatus
 }
 
+//go:linkname rtl_get_version internal/syscall/windows.rtlGetVersion
 function rtl_get_version(info: &OSVERSIONINFOEXW) {
     syscall::syscall_n(proc_rtl_get_version.addr(), info as unsafe::Pointer as uintptr)
     return
 }
 
+//go:linkname rtl_is_dos_device_name_u internal/syscall/windows.RtlIsDosDeviceName_U
 export function rtl_is_dos_device_name_u(name: &uint16) -> uint32 {
     let mutable ret: uint32 = 0
     let (r0, _, _) = syscall::syscall_n(proc_rtl_is_dos_device_name_u.addr(), name as unsafe::Pointer as uintptr)
@@ -740,6 +870,7 @@ export function rtl_is_dos_device_name_u(name: &uint16) -> uint32 {
     return ret
 }
 
+//go:linkname rtl_nt_status_to_dos_error_no_teb internal/syscall/windows.rtlNtStatusToDosErrorNoTeb
 function rtl_nt_status_to_dos_error_no_teb(ntstatus: NTStatus) -> syscall::Errno {
     let mutable ret: syscall::Errno = 0
     let (r0, _, _) = syscall::syscall_n(proc_rtl_nt_status_to_dos_error_no_teb.addr(), ntstatus as uintptr)
@@ -747,6 +878,7 @@ function rtl_nt_status_to_dos_error_no_teb(ntstatus: NTStatus) -> syscall::Errno
     return ret
 }
 
+//go:linkname get_process_memory_info internal/syscall/windows.GetProcessMemoryInfo
 export function get_process_memory_info(handle: syscall::Handle, mem_counters: &PROCESS_MEMORY_COUNTERS, cb: uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_process_memory_info.addr(), handle as uintptr, mem_counters as unsafe::Pointer as uintptr, cb as uintptr)
@@ -756,6 +888,7 @@ export function get_process_memory_info(handle: syscall::Handle, mem_counters: &
     return err
 }
 
+//go:linkname create_environment_block internal/syscall/windows.CreateEnvironmentBlock
 export function create_environment_block(block: &&uint16, token: syscall::Token, inherit_existing: boolean) -> Error {
     let mutable err: Error = nil
     let mutable p0: uint32 = 0
@@ -769,6 +902,7 @@ export function create_environment_block(block: &&uint16, token: syscall::Token,
     return err
 }
 
+//go:linkname destroy_environment_block internal/syscall/windows.DestroyEnvironmentBlock
 export function destroy_environment_block(block: &uint16) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_destroy_environment_block.addr(), block as unsafe::Pointer as uintptr)
@@ -778,6 +912,7 @@ export function destroy_environment_block(block: &uint16) -> Error {
     return err
 }
 
+//go:linkname get_profiles_directory internal/syscall/windows.GetProfilesDirectory
 export function get_profiles_directory(dir: &uint16, dir_len: &uint32) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_get_profiles_directory_w.addr(), dir as unsafe::Pointer as uintptr, dir_len as unsafe::Pointer as uintptr)
@@ -787,6 +922,7 @@ export function get_profiles_directory(dir: &uint16, dir_len: &uint32) -> Error 
     return err
 }
 
+//go:linkname wsa_duplicate_socket internal/syscall/windows.WSADuplicateSocket
 export function wsa_duplicate_socket(s: syscall::Handle, process_id: uint32, info: &syscall::WSAProtocolInfo) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall::syscall_n(proc_wsa_duplicate_socket_w.addr(), s as uintptr, process_id as uintptr, info as unsafe::Pointer as uintptr)
@@ -796,6 +932,7 @@ export function wsa_duplicate_socket(s: syscall::Handle, process_id: uint32, inf
     return err
 }
 
+//go:linkname wsa_get_overlapped_result internal/syscall/windows.WSAGetOverlappedResult
 export function wsa_get_overlapped_result(h: syscall::Handle, o: &syscall::Overlapped, bytes: &uint32, wait: boolean, flags: &uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: uint32 = 0
@@ -809,6 +946,7 @@ export function wsa_get_overlapped_result(h: syscall::Handle, o: &syscall::Overl
     return err
 }
 
+//go:linkname wsa_socket internal/syscall/windows.WSASocket
 export function wsa_socket(af: int32, typ: int32, protocol: int32, protinfo: &syscall::WSAProtocolInfo, group: uint32, flags: uint32) -> (syscall::Handle, Error) {
     let mutable handle: syscall::Handle = 0
     let mutable err: Error = nil

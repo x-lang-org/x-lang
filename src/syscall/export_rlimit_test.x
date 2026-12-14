@@ -7,11 +7,14 @@
 module syscall
 
 import sync.atomic
+import unsafe as _
 
+//go:linkname orig_rlimit_nofile syscall.OrigRlimitNofile
 export function orig_rlimit_nofile() -> &Rlimit {
     return orig_rlimit_nofile_inner.load()
 }
 
+//go:linkname get_internal_orig_rlimit_nofile syscall.GetInternalOrigRlimitNofile
 export function get_internal_orig_rlimit_nofile() -> &atomic::Pointer<Rlimit> {
     return &orig_rlimit_nofile_inner
 }

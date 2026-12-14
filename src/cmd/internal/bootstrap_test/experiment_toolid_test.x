@@ -22,37 +22,37 @@ import testing
 // Verifies go.dev/issue/33091.
 export function test_experiment_tool_id(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test that rebuilds the entire toolchain twice")
+        t.skip("skipping test that rebuilds the entire toolchain twice")
     }
     when runtime::GOOS is {
         "android" | "ios" | "js" | "wasip1" => {
-            t.common.skipf("skipping because the toolchain does not have to bootstrap on GOOS=%s", runtime::GOOS)
+            t.skipf("skipping because the toolchain does not have to bootstrap on GOOS=%s", runtime::GOOS)
         }
     }
     let real_goroot = testenv::goroot(t)
-    let goroot = t.common.temp_dir()
+    let goroot = t.temp_dir()
     let goroot_src = filepath::join(goroot, "src")
     {
         let err = overlay_dir(goroot_src, filepath::join(real_goroot, "src"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let goroot_lib = filepath::join(goroot, "lib")
     {
         let err = overlay_dir(goroot_lib, filepath::join(real_goroot, "lib"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(goroot, "VERSION"), "go1.999" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable env = os::environ().appending_all(["GOROOT=", "GOROOT_BOOTSTRAP=" + real_goroot])
-    let gocache = t.common.temp_dir()
+    let gocache = t.temp_dir()
     env = env.appending("GOCACHE=" + gocache)
     let mutable make_script: string = ""
     when runtime::GOOS is {
@@ -72,7 +72,7 @@ export function test_experiment_tool_id(mutable t: &testing::T) {
     let mutable got_version = bytes::trim_space(run_cmd(t, goroot_src, env, go_cmd_path, "tool", "compile", "-V=full"))
     let mutable want_version = "compile version go1.999" as [byte]
     if not bytes::equal(got_version, want_version) {
-        t.common.errorf("compile version without experiment is unexpected:\ngot  %q\nwant %q", got_version, want_version)
+        t.errorf("compile version without experiment is unexpected:\ngot  %q\nwant %q", got_version, want_version)
     }
     run_cmd(t, goroot_src, env, go_cmd_path, "build", "-race", "archive/tar")
     env = env.appending("GOEXPERIMENT=fieldtrack")
@@ -80,7 +80,7 @@ export function test_experiment_tool_id(mutable t: &testing::T) {
     got_version = bytes::trim_space(run_cmd(t, goroot_src, env, go_cmd_path, "tool", "compile", "-V=full"))
     want_version = "compile version go1.999 X:fieldtrack" as [byte]
     if not bytes::equal(got_version, want_version) {
-        t.common.errorf("compile version with experiment is unexpected:\ngot  %q\nwant %q", got_version, want_version)
+        t.errorf("compile version with experiment is unexpected:\ngot  %q\nwant %q", got_version, want_version)
     }
     run_cmd(t, goroot_src, env, go_cmd_path, "build", "-race", "archive/tar")
 }
@@ -97,7 +97,7 @@ function run_cmd(mutable t: &testing::T, dir: string, env: [string], path: strin
                 out = out.extend(ee.stderr)
             }
         }
-        t.common.fatalf("%s failed:\n%s\n%s", cmd, out, err)
+        t.fatalf("%s failed:\n%s\n%s", cmd, out, err)
     }
     return out
 }

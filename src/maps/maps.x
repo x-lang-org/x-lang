@@ -46,7 +46,7 @@ export function equal_func<M1: {K: V1}, M2: {K: V2}, K: Comparable, V1, V2>(m1: 
 }
 
 // clone_inner is implemented in the runtime package.
-//go:linkname clone maps.clone
+//go:linkname clone_inner maps.clone
 extern function clone_inner(m: any) -> any
 
 // clone returns a copy of m.  This is a shallow clone:

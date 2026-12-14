@@ -226,12 +226,12 @@ function (rpt: &Report).select_output_unit(g: &graph::Graph) {
     }
     let (_, min_unit) = measurement::scale(min_value, o.sample_unit, "minimum")
     let (_, max_unit) = measurement::scale(max_value, o.sample_unit, "minimum")
-    let mutable unit = min_unit
+    let mutable unit_val = min_unit
     if min_unit != max_unit and min_value * 100 < max_value and o.output_format != CALLGRIND {
-        (_, unit) = measurement::scale(100 * min_value, o.sample_unit, "minimum")
+        (_, unit_val) = measurement::scale(100 * min_value, o.sample_unit, "minimum")
     }
-    if unit != "" {
-        o.output_unit = unit
+    if unit_val != "" {
+        o.output_unit = unit_val
     } else {
         o.output_unit = o.sample_unit
     }
@@ -251,12 +251,12 @@ function (rpt: &Report).new_graph(nodes: graph::NodeSet) -> &graph::Graph {
         let mutable num_units = ({string: [string]})::with_capacity(s.num_label.length())
         for (k, vs) in s.num_label {
             if k == "bytes" {
-                let unit = o.num_label_units[k]
+                let unit_val = o.num_label_units[k]
                 let mutable num_values = ([int64])::with_length(vs.length())
                 let mutable num_unit = ([string])::with_length(vs.length())
                 for (i, v) in vs {
                     num_values[i] = v
-                    num_unit[i] = unit
+                    num_unit[i] = unit_val
                 }
                 num_labels[k] = num_labels[k].extend(num_values)
                 num_units[k] = num_units[k].extend(num_unit)
@@ -310,7 +310,7 @@ function print_top_proto(w: io::Writer, mutable rpt: &Report) -> Error {
     let (g, _, _, _) = rpt.new_trimmed_graph()
     rpt.select_output_unit(g)
     let mutable out = profile::Profile {
-        sample_type: [&profile::ValueType { "cum", o.output_unit }, &profile::ValueType { "flat", o.output_unit }],
+        sample_type: [&profile::ValueType { type: "cum", unit: o.output_unit }, &profile::ValueType { type: "flat", unit: o.output_unit }],
         time_nanos: p.time_nanos,
         duration_nanos: p.duration_nanos,
         period_type: p.period_type,
@@ -648,8 +648,8 @@ function value_or_dot(value: int64, rpt: &Report) -> string {
 function print_tags(w: io::Writer, mutable rpt: &Report) -> Error {
     let p = rpt.prof
     let o = rpt.options
-    let format_tag = function(v: int64, unit: string) -> string {
-        return measurement::scaled_label(v, unit, o.output_unit)
+    let format_tag = function(v: int64, unit_val: string) -> string {
+        return measurement::scaled_label(v, unit_val, o.output_unit)
     }
     let mutable tag_map = ({string: {string: int64}})::new()
     let mutable tag_total_map = ({string: int64})::new()
@@ -667,9 +667,9 @@ function print_tags(w: io::Writer, mutable rpt: &Report) -> Error {
             }
         }
         for (key, vals) in s.num_label {
-            let unit = o.num_label_units[key]
+            let unit_val = o.num_label_units[key]
             for nval in vals {
-                let val = format_tag(nval, unit)
+                let val = format_tag(nval, unit_val)
                 let (mutable value_map, ok) = tag_map[key]
                 if not ok {
                     value_map = ({string: int64})::new()
@@ -820,10 +820,10 @@ function print_traces(w: io::Writer, rpt: &Report) -> Error {
         fmt::fprint(w, strings::join(labels, ""))
         let mutable num_labels: [string] = nil
         for (key, vals) in sample.num_label {
-            let unit = o.num_label_units[key]
+            let unit_val = o.num_label_units[key]
             let mutable num_values = ([string])::with_length(vals.length())
             for (i, vv) in vals {
-                num_values[i] = measurement::label(vv, unit)
+                num_values[i] = measurement::label(vv, unit_val)
             }
             num_labels = num_labels.appending(fmt::sprintf("%10s:  %s\n", key, strings::join(num_values, " ")))
         }
@@ -1041,7 +1041,7 @@ function print_dot(w: io::Writer, rpt: &Report) -> Error {
 
 // profile_labels returns printable labels for a profile.
 export function profile_labels(rpt: &Report) -> [string] {
-    let mutable label = []
+    let mutable label: [string] = []
     let prof = rpt.prof
     let o = rpt.options
     if prof.mapping.length() > 0 {

@@ -8,7 +8,7 @@ module escape
 import cmd.compile.internal.base
 import cmd.compile.internal.ir
 import cmd.internal.src
-import fmt
+import fmt as fmt_pkg
 import maps
 import path.filepath
 
@@ -46,12 +46,12 @@ function (mutable aa: &AliasAnalysis).analyze(mutable fn: &ir::Func) {
     aa.double_check = base::debug.escape_alias_check > 0
     aa.processed = ({ir::Node: integer})::new()
     if base::debug.escape_alias >= 2 {
-        aa.diag(fn.mini_node.pos(), fn, "====== starting func", "======")
+        aa.diag(fn.pos(), fn, "====== starting func", "======")
     }
     ir::do_children(fn, aa.visit)
     for call in aa.no_alias_appends {
         if base::debug.escape_alias >= 1 {
-            base::warnf_at(call.mini_expr.mini_node.pos(), "alias analysis: append using non-aliased slice: %v in func %v", call, fn)
+            base::warnf_at(call.pos(), "alias analysis: append using non-aliased slice: %v in func %v", call, fn)
         }
         if base::debug.free_append > 0 {
             call.append_no_alias = true
@@ -67,13 +67,13 @@ function (mutable aa: &AliasAnalysis).visit(n: ir::Node) -> boolean {
         return false
     }
     if base::debug.escape_alias >= 3 {
-        fmt::printf("%-25s alias analysis: visiting node: %12s  %-18T  %v\n", fmt_pos_short(n.pos()) + ":", n.op().string(), n, n)
+        fmt_pkg::printf("%-25s alias analysis: visiting node: %12s  %-18T  %v\n", fmt_pos_short(n.pos()) + ":", n.op().string(), n, n)
     }
     aa.count_processed(n)
     when n.op() is {
         ir::ODCL => {
             let mutable decl = assert_as<&ir::Decl>(n)
-            if decl.x != nil and decl.x.mini_expr.type().is_slice() and decl.x.class == ir::PAUTO {
+            if decl.x != nil and decl.x.type().is_slice() and decl.x.class == ir::PAUTO {
                 let s = decl.x
                 {
                     let (_, ok) = aa.candidate_slices[s]
@@ -161,7 +161,7 @@ function (mutable aa: &AliasAnalysis).visit(n: ir::Node) -> boolean {
         ir::OLEN | ir::OCAP => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             if n.x.op() == ir::ONAME {
-                aa.visit_list(n.mini_expr.init())
+                aa.visit_list(n.init())
                 aa.count_processed(n.x)
             } else {
                 ir::do_children(n, aa.visit)
@@ -214,7 +214,7 @@ function (mutable aa: &AliasAnalysis).analyze_assign(assign: ir::Node, dsts: [ir
         if base::debug.escape_alias >= 4 {
             let mutable srcfn = ""
             if src.op() == ir::ONAME {
-                srcfn = fmt::sprintf("%v.", src.name().curfn)
+                srcfn = fmt_pkg::sprintf("%v.", src.name().curfn)
             }
             aa.diag(assign.pos(), assign, "visiting slice assignment", "%v.%v = %s%v (%s %T = %s %T)", dst.name().curfn, dst, srcfn, src, dst.op().string(), dst, src.op().string(), src)
         }
@@ -267,7 +267,7 @@ function (mutable aa: &AliasAnalysis).count_processed(nodes: [ir::Node]...) {
 }
 
 function (aa: &AliasAnalysis).diag(pos: src::XPos, n: ir::Node, what: string, format: string, args: [any]...) {
-    fmt::printf("%-25s alias analysis: %-30s  %-20s  %s\n", fmt_pos_short(pos) + ":", what + ":", fmt::sprintf("%v", n), fmt::sprintf(format, args...))
+    fmt_pkg::printf("%-25s alias analysis: %-30s  %-20s  %s\n", fmt_pos_short(pos) + ":", what + ":", fmt_pkg::sprintf("%v", n), fmt_pkg::sprintf(format, args...))
 }
 
 // double_check_processed does a sanity check for missed nodes in our visit.
@@ -286,7 +286,7 @@ function double_check_processed(mutable fn: &ir::Func, processed: {ir::Node: int
                 base::warnf_at(n.pos(), "alias analysis: mismatch for %T: %v: processed %d times, observed %d times", n, n, processed_count, observed_count)
             }
         }
-        base::fatalf_at(fn.mini_node.pos(), "alias analysis: mismatch in visited nodes")
+        base::fatalf_at(fn.pos(), "alias analysis: mismatch in visited nodes")
     }
 }
 

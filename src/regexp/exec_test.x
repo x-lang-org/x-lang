@@ -64,7 +64,7 @@ export function test_re2_search(t: &testing::T) {
 function test_re2(mutable t: &testing::T, mutable file: string) {
     let (mutable f, err) = os::open(file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable txt: io::Reader = nil
@@ -90,14 +90,14 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
             let line = scanner.text()
             when {
                 line == "" => {
-                    t.common.fatalf("%s:%d: unexpected blank line", file, lineno)
+                    t.fatalf("%s:%d: unexpected blank line", file, lineno)
                 }
                 line[0] == '#' => {
                     lineno += 1
                     continue
                 }
                 'A' <= line[0] and line[0] <= 'Z' => {
-                    t.common.logf("%s\n", line)
+                    t.logf("%s\n", line)
                     lineno += 1
                     continue
                 }
@@ -111,7 +111,7 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                 line[0] == '"' => {
                     let (q, mutable err) = strconv::unquote(line)
                     if err != nil {
-                        t.common.fatalf("%s:%d: unquote %s: %v", file, lineno, line, err)
+                        t.fatalf("%s:%d: unquote %s: %v", file, lineno, line, err)
                     }
                     if in_strings {
                         str = str.appending(q)
@@ -119,7 +119,7 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                         continue
                     }
                     if input.length() != 0 {
-                        t.common.fatalf("%s:%d: out of sync: have %d strings left before %#q", file, lineno, input.length(), q)
+                        t.fatalf("%s:%d: out of sync: have %d strings left before %#q", file, lineno, input.length(), q)
                     }
                     (re, err) = try_compile(q)
                     if err != nil {
@@ -127,11 +127,11 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                             lineno += 1
                             continue
                         }
-                        t.common.errorf("%s:%d: compile %#q: %v", file, lineno, q, err)
+                        t.errorf("%s:%d: compile %#q: %v", file, lineno, q, err)
                         {
                             nfail += 1
                             if nfail >= 100 {
-                                t.common.fatalf("stopping after %d errors", nfail)
+                                t.fatalf("stopping after %d errors", nfail)
                             }
                         }
                         lineno += 1
@@ -140,7 +140,7 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                     let full = "\\A(?:" + q + ")\\z"
                     (refull, err) = try_compile(full)
                     if err != nil {
-                        t.common.fatalf("%s:%d: compile full %#q: %v", file, lineno, full, err)
+                        t.fatalf("%s:%d: compile full %#q: %v", file, lineno, full, err)
                     }
                     input = str
                 }
@@ -151,7 +151,7 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                         continue
                     }
                     if input.length() == 0 {
-                        t.common.fatalf("%s:%d: out of sync: no input remaining", file, lineno)
+                        t.fatalf("%s:%d: out of sync: no input remaining", file, lineno)
                     }
                     let mutable text: string = ""
                     (text, input) = (input[0], input[1..])
@@ -161,17 +161,17 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                     }
                     let res = strings::split(line, ";")
                     if res.length() != run.length() {
-                        t.common.fatalf("%s:%d: have %d test results, want %d", file, lineno, res.length(), run.length())
+                        t.fatalf("%s:%d: have %d test results, want %d", file, lineno, res.length(), run.length())
                     }
                     for i in 0..<res.length() {
                         let (have, mutable suffix) = run[i](re, refull, text)
                         let want = parse_result(t, file, lineno, res[i])
                         if not slices::equal(have, want) {
-                            t.common.errorf("%s:%d: %#q%s.FindSubmatchIndex(%#q) = %v, want %v", file, lineno, re, suffix, text, have, want)
+                            t.errorf("%s:%d: %#q%s.FindSubmatchIndex(%#q) = %v, want %v", file, lineno, re, suffix, text, have, want)
                             {
                                 nfail += 1
                                 if nfail >= 100 {
-                                    t.common.fatalf("stopping after %d errors", nfail)
+                                    t.fatalf("stopping after %d errors", nfail)
                                 }
                             }
                             continue
@@ -179,11 +179,11 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                         let mutable b: boolean = false
                         (b, suffix) = match_inner[i](re, refull, text)
                         if b != (want != nil) {
-                            t.common.errorf("%s:%d: %#q%s.MatchString(%#q) = %v, want %v", file, lineno, re, suffix, text, b, not b)
+                            t.errorf("%s:%d: %#q%s.MatchString(%#q) = %v, want %v", file, lineno, re, suffix, text, b, not b)
                             {
                                 nfail += 1
                                 if nfail >= 100 {
-                                    t.common.fatalf("stopping after %d errors", nfail)
+                                    t.fatalf("stopping after %d errors", nfail)
                                 }
                             }
                             continue
@@ -191,7 +191,7 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                     }
                 }
                 _ => {
-                    t.common.fatalf("%s:%d: out of sync: %s\n", file, lineno, line)
+                    t.fatalf("%s:%d: out of sync: %s\n", file, lineno, line)
                 }
             }
             lineno += 1
@@ -200,13 +200,13 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatalf("%s:%d: %v", file, lineno, err)
+            t.fatalf("%s:%d: %v", file, lineno, err)
         }
     }
     if input.length() != 0 {
-        t.common.fatalf("%s:%d: out of sync: have %d strings left at EOF", file, lineno, input.length())
+        t.fatalf("%s:%d: out of sync: have %d strings left at EOF", file, lineno, input.length())
     }
-    t.common.logf("%d cases tested", ncase)
+    t.logf("%d cases tested", ncase)
 }
 
 let run: [(&Regexp, &Regexp, string) -> ([integer], string)] = [run_full, run_partial, run_full_longest, run_partial_longest]
@@ -264,6 +264,7 @@ function is_single_bytes(s: string) -> boolean {
 
 function try_compile(s: string) -> (&Regexp, Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let r = recover()
@@ -305,7 +306,7 @@ function parse_result(mutable t: &testing::T, file: string, lineno: integer, res
                     let (lo, err1) = strconv::atoi(lo_str)
                     let (hi, err2) = strconv::atoi(hi_str)
                     if err1 != nil or err2 != nil or lo > hi {
-                        t.common.fatalf("%s:%d: invalid pair %s", file, lineno, pair)
+                        t.fatalf("%s:%d: invalid pair %s", file, lineno, pair)
                     }
                     out[n] = lo
                     out[n + 1] = hi
@@ -325,10 +326,10 @@ function parse_result(mutable t: &testing::T, file: string, lineno: integer, res
 export function test_fowler(mutable t: &testing::T) {
     let (files, err) = filepath::glob("testdata/*.dat")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
-        t.common.log(file)
+        t.log(file)
         test_fowler_inner(t, file)
     }
 }
@@ -338,7 +339,7 @@ let mutable notab = must_compile_posix("[^\\t]+")
 function test_fowler_inner(mutable t: &testing::T, file: string) {
     let (mutable f, err) = os::open(file)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     defer f.close()
@@ -351,7 +352,7 @@ function test_fowler_inner(mutable t: &testing::T, file: string) {
         let (mutable line, mutable err) = b.read_string('\n')
         if err != nil {
             if err != io::eof {
-                t.common.errorf("%s:%d: %v", file, lineno, err)
+                t.errorf("%s:%d: %v", file, lineno, err)
             }
             break 'reading
         }
@@ -365,7 +366,7 @@ function test_fowler_inner(mutable t: &testing::T, file: string) {
                 field[i] = ""
             }
             if f == "NIL" {
-                t.common.logf("%s:%d: skip: %s", file, lineno, line)
+                t.logf("%s:%d: skip: %s", file, lineno, line)
                 continue 'reading
             }
         }
@@ -385,18 +386,18 @@ function test_fowler_inner(mutable t: &testing::T, file: string) {
                 {
                     (_, flag, ok) = strings::cut(flag[1..], ":")
                     if not ok {
-                        t.common.logf("skip: %s", line)
+                        t.logf("skip: %s", line)
                         continue 'reading
                     }
                 }
             }
             'C' | 'N' | 'T' | '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' => {
-                t.common.logf("skip: %s", line)
+                t.logf("skip: %s", line)
                 continue 'reading
             }
         }
         if field.length() < 4 {
-            t.common.errorf("%s:%d: too few fields: %s", file, lineno, line)
+            t.errorf("%s:%d: too few fields: %s", file, lineno, line)
             continue 'reading
         }
         if strings::contains(flag, "$") {
@@ -404,14 +405,14 @@ function test_fowler_inner(mutable t: &testing::T, file: string) {
             {
                 (field[1], err) = strconv::unquote(f)
                 if err != nil {
-                    t.common.errorf("%s:%d: cannot unquote %s", file, lineno, f)
+                    t.errorf("%s:%d: cannot unquote %s", file, lineno, f)
                 }
             }
             f = "\"" + field[2] + "\""
             {
                 (field[2], err) = strconv::unquote(f)
                 if err != nil {
-                    t.common.errorf("%s:%d: cannot unquote %s", file, lineno, f)
+                    t.errorf("%s:%d: cannot unquote %s", file, lineno, f)
                 }
             }
         }
@@ -422,7 +423,7 @@ function test_fowler_inner(mutable t: &testing::T, file: string) {
         let text = field[2]
         let (ok, should_compile, should_match, pos) = parse_fowler_result(field[3])
         if not ok {
-            t.common.errorf("%s:%d: cannot parse result %#q", file, lineno, field[3])
+            t.errorf("%s:%d: cannot parse result %#q", file, lineno, field[3])
             continue 'reading
         }
         label 'testing:
@@ -449,29 +450,29 @@ function test_fowler_inner(mutable t: &testing::T, file: string) {
             let (mutable re, err) = compile_inner(pattern, syn, true)
             if err != nil {
                 if should_compile {
-                    t.common.errorf("%s:%d: %#q did not compile", file, lineno, pattern)
+                    t.errorf("%s:%d: %#q did not compile", file, lineno, pattern)
                 }
                 continue 'testing
             }
             if not should_compile {
-                t.common.errorf("%s:%d: %#q should not compile", file, lineno, pattern)
+                t.errorf("%s:%d: %#q should not compile", file, lineno, pattern)
                 continue 'testing
             }
             let match = re.match_string(text)
             if match != should_match {
-                t.common.errorf("%s:%d: %#q.Match(%#q) = %v, want %v", file, lineno, pattern, text, match, should_match)
+                t.errorf("%s:%d: %#q.Match(%#q) = %v, want %v", file, lineno, pattern, text, match, should_match)
                 continue 'testing
             }
             let mutable have = re.find_string_submatch_index(text)
             if (have.length() > 0) != match {
-                t.common.errorf("%s:%d: %#q.Match(%#q) = %v, but %#q.FindSubmatchIndex(%#q) = %v", file, lineno, pattern, text, match, pattern, text, have)
+                t.errorf("%s:%d: %#q.Match(%#q) = %v, but %#q.FindSubmatchIndex(%#q) = %v", file, lineno, pattern, text, match, pattern, text, have)
                 continue 'testing
             }
             if have.length() > pos.length() {
                 have = have[..<pos.length()]
             }
             if not slices::equal(have, pos) {
-                t.common.errorf("%s:%d: %#q.FindSubmatchIndex(%#q) = %v, want %v", file, lineno, pattern, text, have, pos)
+                t.errorf("%s:%d: %#q.FindSubmatchIndex(%#q) = %v, want %v", file, lineno, pattern, text, have, pos)
             }
         }
     }
@@ -543,7 +544,7 @@ function parse_fowler_result(mutable s: string) -> (boolean, boolean, boolean, [
     return (ok, compiled, matched, pos)
 }
 
-let mutable text: [byte] = nil
+let mutable text: [byte]
 
 function make_text(n: integer) -> [byte] {
     if text.length() >= n {
@@ -581,7 +582,7 @@ export function benchmark_match(mutable b: &testing::B) {
                     let mutable i = 0
                     while i < b.n {
                         if r.match(t) {
-                            b.common.fatal("match!")
+                            b.fatal("match!")
                         }
                         i += 1
                     }
@@ -595,7 +596,7 @@ export function benchmark_match_onepass_regex(mutable b: &testing::B) {
     let is_race_builder = strings::has_suffix(testenv::builder(), "-race")
     let mutable r = must_compile("(?s)\\A.*\\z")
     if r.onepass == nil {
-        b.common.fatalf("want onepass regex, but %q is not onepass", r)
+        b.fatalf("want onepass regex, but %q is not onepass", r)
     }
     for size in bench_sizes {
         if (is_race_builder or testing::short()) and size.n > 1 << 10 {
@@ -609,7 +610,7 @@ export function benchmark_match_onepass_regex(mutable b: &testing::B) {
                 let mutable i = 0
                 while i < b.n {
                     if not r.match(t) {
-                        b.common.fatal("not match!")
+                        b.fatal("not match!")
                     }
                     i += 1
                 }
@@ -639,13 +640,13 @@ let bench_sizes: [struct { name: string, n: integer }] = [
 export function test_longest(mutable t: &testing::T) {
     let (mutable re, err) = compile("a(|b)")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = re.find_string("ab")
         let w = "a"
         if g != w {
-            t.common.errorf("first match was %q, want %q", g, w)
+            t.errorf("first match was %q, want %q", g, w)
         }
     }
     re.longest()
@@ -653,7 +654,7 @@ export function test_longest(mutable t: &testing::T) {
         let g = re.find_string("ab")
         let w = "ab"
         if g != w {
-            t.common.errorf("longest match was %q, want %q", g, w)
+            t.errorf("longest match was %q, want %q", g, w)
         }
     }
 }
@@ -663,9 +664,9 @@ export function test_longest(mutable t: &testing::T) {
 export function test_program_too_long_for_backtrack(mutable t: &testing::T) {
     let mutable long_regex = must_compile("(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|twentyone|twentytwo|twentythree|twentyfour|twentyfive|twentysix|twentyseven|twentyeight|twentynine|thirty|thirtyone|thirtytwo|thirtythree|thirtyfour|thirtyfive|thirtysix|thirtyseven|thirtyeight|thirtynine|forty|fortyone|fortytwo|fortythree|fortyfour|fortyfive|fortysix|fortyseven|fortyeight|fortynine|fifty|fiftyone|fiftytwo|fiftythree|fiftyfour|fiftyfive|fiftysix|fiftyseven|fiftyeight|fiftynine|sixty|sixtyone|sixtytwo|sixtythree|sixtyfour|sixtyfive|sixtysix|sixtyseven|sixtyeight|sixtynine|seventy|seventyone|seventytwo|seventythree|seventyfour|seventyfive|seventysix|seventyseven|seventyeight|seventynine|eighty|eightyone|eightytwo|eightythree|eightyfour|eightyfive|eightysix|eightyseven|eightyeight|eightynine|ninety|ninetyone|ninetytwo|ninetythree|ninetyfour|ninetyfive|ninetysix|ninetyseven|ninetyeight|ninetynine|onehundred)")
     if not long_regex.match_string("two") {
-        t.common.errorf("longRegex.MatchString(\"two\") was false, want true")
+        t.errorf("longRegex.MatchString(\"two\") was false, want true")
     }
     if long_regex.match_string("xxx") {
-        t.common.errorf("longRegex.MatchString(\"xxx\") was true, want false")
+        t.errorf("longRegex.MatchString(\"xxx\") was true, want false")
     }
 }

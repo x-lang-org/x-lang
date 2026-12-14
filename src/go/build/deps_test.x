@@ -64,7 +64,7 @@ export function test_dependencies(mutable t: &testing::T) {
     let ctxt = default
     let (all, err) = list_std_pkgs(ctxt.goroot)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     slices::sort(all)
     let mutable saw_import = ({string: {string: boolean}})::new()
@@ -72,7 +72,7 @@ export function test_dependencies(mutable t: &testing::T) {
     for pkg in all {
         let (imports, err) = find_imports(pkg)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if saw_import[pkg] == nil {
@@ -86,7 +86,7 @@ export function test_dependencies(mutable t: &testing::T) {
             }
         }
         if bad != nil {
-            t.common.errorf("unexpected dependency: %s imports %v", pkg, bad)
+            t.errorf("unexpected dependency: %s imports %v", pkg, bad)
         }
     }
 }
@@ -149,7 +149,7 @@ function find_imports(pkg: string) -> ([string], Error) {
 function deps_policy(mutable t: &testing::T) -> &dag::Graph {
     let (g, err) = dag::parse(deps_rules)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return g
 }
@@ -161,11 +161,11 @@ export function test_stdlib_lowercase(mutable t: &testing::T) {
     let ctxt = default
     let (all, err) = list_std_pkgs(ctxt.goroot)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for pkgname in all {
         if strings::to_lower(pkgname) != pkgname {
-            t.common.errorf("package %q should not use upper-case path", pkgname)
+            t.errorf("package %q should not use upper-case path", pkgname)
         }
     }
 }
@@ -174,9 +174,9 @@ export function test_stdlib_lowercase(mutable t: &testing::T) {
 export function test_find_imports(mutable t: &testing::T) {
     let (imports, err) = find_imports("go/build")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("go/build imports %q", imports)
+    t.logf("go/build imports %q", imports)
     let want = ["bytes", "os", "path/filepath", "strings"]
     label 'want_loop:
     for w in want {
@@ -185,6 +185,6 @@ export function test_find_imports(mutable t: &testing::T) {
                 continue 'want_loop
             }
         }
-        t.common.errorf("expected to find %q in import list", w)
+        t.errorf("expected to find %q in import list", w)
     }
 }

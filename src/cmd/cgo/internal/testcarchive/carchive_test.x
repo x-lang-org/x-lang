@@ -34,23 +34,23 @@ let mutable global_skip = function(t: testing::TB) {
 }
 
 // Program to run.
-let mutable bin: [string] = nil
+let mutable bin: [string]
 
 // C compiler with args (from $(go env CC) $(go env GOGCCFLAGS)).
-let mutable cc: [string] = nil
+let mutable cc: [string]
 
 // ".exe" on Windows.
-let mutable exe_suffix: string = ""
+let mutable exe_suffix: string
 
-export let mutable goos: string = ""
+export let mutable goos: string
 
-export let mutable goarch: string = ""
+export let mutable goarch: string
 
-export let mutable gopath: string = ""
+export let mutable gopath: string
 
-let mutable libgodir: string = ""
+let mutable libgodir: string
 
-let mutable test_work: boolean = false
+let mutable test_work: boolean
 
 export function test_main(m: &testing::M) {
     flag::bool_var(&test_work, "testwork", false, "if true, log and preserve the test's temporary working directory")
@@ -202,39 +202,39 @@ function cmd_to_run(name: string) -> [string] {
 // source files in dir.
 // TODO(golang.org/issue/35715): This should be simpler.
 function gen_header(mutable t: &testing::T, header: string, dir: string) {
-    t.common.helper()
+    t.helper()
     let (obj_dir, mutable err) = os::mkdir_temp(gopath, "_obj")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove_all(obj_dir)
     let mutable files: [string] = nil
     (files, err) = filepath::glob(filepath::join(dir, "*.go"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "cgo", "-objdir", obj_dir, "-exportheader", header)
     cmd.args = cmd.args.extend(files)
-    t.common.log(cmd.args)
+    t.log(cmd.args)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
 }
 
 function test_install_inner(mutable t: &testing::T, exe: string, libgoa: string, libgoh: string, buildcmd: [string]...) {
-    t.common.helper()
+    t.helper()
     let mutable cmd = exec::command(buildcmd[0], buildcmd[1..]...)
     cmd.env = cmd.environ().appending("GO111MODULE=off")
-    t.common.log(buildcmd)
+    t.log(buildcmd)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     if not test_work {
@@ -252,12 +252,12 @@ function test_install_inner(mutable t: &testing::T, exe: string, libgoa: string,
     if runtime::COMPILER == "gccgo" {
         cc_args = cc_args.appending("-lgo")
     }
-    t.common.log(cc_args)
+    t.log(cc_args)
     {
         let (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     if not test_work {
@@ -271,8 +271,8 @@ function test_install_inner(mutable t: &testing::T, exe: string, libgoa: string,
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     check_line_comments(t, libgoh)
@@ -289,14 +289,14 @@ function check_line_comments(mutable t: &testing::T, hdrname: string) {
     let (hdr, err) = os::read_file(hdrname)
     if err != nil {
         if not os::is_not_exist(err) {
-            t.common.error(err)
+            t.error(err)
         }
         return
     }
     {
         let line = bad_line_regexp.find(hdr)
         if line != nil {
-            t.common.errorf("bad #line directive with absolute path in %s: %q", hdrname, line)
+            t.errorf("bad #line directive with absolute path in %s: %q", hdrname, line)
         }
     }
 }
@@ -304,13 +304,13 @@ function check_line_comments(mutable t: &testing::T, hdrname: string) {
 // check_archive verifies that the created library looks OK.
 // We just check a couple of things now, we can add more checks as needed.
 function check_archive(mutable t: &testing::T, arname: string) {
-    t.common.helper()
+    t.helper()
     when goos is {
         "aix" | "darwin" | "ios" | "windows" => {
             {
                 let (_, err) = os::stat(arname)
                 if err != nil {
-                    t.common.errorf("archive %s does not exist: %v", arname, err)
+                    t.errorf("archive %s does not exist: %v", arname, err)
                 }
             }
         }
@@ -322,10 +322,10 @@ function check_archive(mutable t: &testing::T, arname: string) {
 
 // check_elf_archive checks an ELF archive.
 function check_elf_archive(mutable t: &testing::T, arname: string) {
-    t.common.helper()
+    t.helper()
     let (mutable f, err) = os::open(arname)
     if err != nil {
-        t.common.errorf("archive %s does not exist: %v", arname, err)
+        t.errorf("archive %s does not exist: %v", arname, err)
         return
     }
     defer f.close()
@@ -348,16 +348,16 @@ function check_elf_archive(mutable t: &testing::T, arname: string) {
         size: string,
         fmag: string,
     }
-    let magbuf: [byte; 8] = ([byte; 8])::zero()
+    let magbuf: [byte; MAGIC.length()] = ([byte; 8])::zero()
     {
         let (_, err) = io::read_full(f, magbuf[..])
         if err != nil {
-            t.common.errorf("%s: archive too short", arname)
+            t.errorf("%s: archive too short", arname)
             return
         }
     }
     if magbuf[..] as string != MAGIC {
-        t.common.errorf("%s: incorrect archive magic string %q", arname, magbuf)
+        t.errorf("%s: incorrect archive magic string %q", arname, magbuf)
     }
     let mutable off = MAGIC.length() as int64
     loop {
@@ -369,19 +369,19 @@ function check_elf_archive(mutable t: &testing::T, arname: string) {
                     if err == io::eof {
                         break
                     }
-                    t.common.errorf("%s: error skipping alignment byte at %d: %v", arname, off, err)
+                    t.errorf("%s: error skipping alignment byte at %d: %v", arname, off, err)
                 }
             }
             off += 1
         }
-        let hdrbuf: [byte; 60] = ([byte; 60])::zero()
+        let hdrbuf: [byte; HDRLEN] = ([byte; 60])::zero()
         {
             let (_, err) = io::read_full(f, hdrbuf[..])
             if err != nil {
                 if err == io::eof {
                     break
                 }
-                t.common.errorf("%s: error reading archive header at %d: %v", arname, off, err)
+                t.errorf("%s: error reading archive header at %d: %v", arname, off, err)
                 return
             }
         }
@@ -400,15 +400,15 @@ function check_elf_archive(mutable t: &testing::T, arname: string) {
         hdr.fmag = hdrslice[..<FMAGLEN] as string
         hdrslice = hdrslice[FMAGLEN..]
         if hdrslice.length() != 0 {
-            t.common.fatalf("internal error: len(hdrslice) == %d", hdrslice.length())
+            t.fatalf("internal error: len(hdrslice) == %d", hdrslice.length())
         }
         if hdr.fmag != FMAG {
-            t.common.errorf("%s: invalid fmagic value %q at %d", arname, hdr.fmag, off)
+            t.errorf("%s: invalid fmagic value %q at %d", arname, hdr.fmag, off)
             return
         }
         let (size, err) = strconv::parse_int(hdr.size, 10, 64)
         if err != nil {
-            t.common.errorf("%s: error parsing size %q at %d: %v", arname, hdr.size, off, err)
+            t.errorf("%s: error parsing size %q at %d: %v", arname, hdr.size, off, err)
             return
         }
         off += HDRLEN
@@ -425,7 +425,7 @@ function check_elf_archive(mutable t: &testing::T, arname: string) {
         {
             let (_, err) = f.seek(off, io::SEEK_START)
             if err != nil {
-                t.common.errorf("%s: failed to seek to %d: %v", arname, off, err)
+                t.errorf("%s: failed to seek to %d: %v", arname, off, err)
             }
         }
     }
@@ -433,10 +433,10 @@ function check_elf_archive(mutable t: &testing::T, arname: string) {
 
 // check_elf_archive_object checks an object in an ELF archive.
 function check_elf_archive_object(mutable t: &testing::T, arname: string, off: int64, obj: io::ReaderAt) {
-    t.common.helper()
+    t.helper()
     let (mutable ef, err) = elf::new_file(obj)
     if err != nil {
-        t.common.errorf("%s: failed to open ELF file at %d: %v", arname, off, err)
+        t.errorf("%s: failed to open ELF file at %d: %v", arname, off, err)
         return
     }
     defer ef.close()
@@ -466,7 +466,7 @@ function check_elf_archive_object(mutable t: &testing::T, arname: string, off: i
             }
         }
         if want != elf::SHT_NULL and sec.section_header.type != want {
-            t.common.errorf("%s: incorrect section type in elf file at %d for section %q: got %v want %v", arname, off, sec.section_header.name, sec.section_header.type, want)
+            t.errorf("%s: incorrect section type in elf file at %d for section %q: got %v want %v", arname, off, sec.section_header.name, sec.section_header.type, want)
         }
     }
 }
@@ -494,12 +494,12 @@ export function test_early_signal_handler(mutable t: &testing::T) {
         "ios" => {
             when goarch is {
                 "arm64" => {
-                    t.common.skipf("skipping on %s/%s; see https://golang.org/issue/13701", goos, goarch)
+                    t.skipf("skipping on %s/%s; see https://golang.org/issue/13701", goos, goarch)
                 }
             }
         }
         "windows" => {
-            t.common.skip("skipping signal test on Windows")
+            t.skip("skipping signal test on Windows")
         }
     }
     global_skip(t)
@@ -518,8 +518,8 @@ export function test_early_signal_handler(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     check_line_comments(t, "libgo2.h")
@@ -531,8 +531,8 @@ export function test_early_signal_handler(mutable t: &testing::T) {
     {
         let (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let mutable darwin = "0"
@@ -543,8 +543,8 @@ export function test_early_signal_handler(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
 }
@@ -555,13 +555,13 @@ export function test_signal_forwarding(mutable t: &testing::T) {
     build_signal_forwarding_test(t)
     let mutable cmd = exec::command(bin[0], bin[1..].appending("1")...)
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     expect_signal(t, err, syscall::SIGSEGV, 0)
     if runtime::GOOS != "darwin" and runtime::GOOS != "ios" {
         cmd = exec::command(bin[0], bin[1..].appending("3")...)
         (out, err) = cmd.combined_output()
         if out.length() > 0 {
-            t.common.logf("%s", out)
+            t.logf("%s", out)
         }
         expect_signal(t, err, syscall::SIGPIPE, 0)
     }
@@ -569,9 +569,9 @@ export function test_signal_forwarding(mutable t: &testing::T) {
 
 export function test_signal_forwarding_external(mutable t: &testing::T) {
     if goos == "freebsd" or goos == "aix" {
-        t.common.skipf("skipping on %s/%s; signal always goes to the Go runtime", goos, goarch)
+        t.skipf("skipping on %s/%s; signal always goes to the Go runtime", goos, goarch)
     } else if goos == "darwin" and goarch == "amd64" {
-        t.common.skipf("skipping on %s/%s: runtime does not permit SI_USER SIGSEGV", goos, goarch)
+        t.skipf("skipping on %s/%s: runtime does not permit SI_USER SIGSEGV", goos, goarch)
     }
     global_skip(t)
     check_signal_forwarding_test(t)
@@ -600,12 +600,12 @@ export function test_signal_forwarding_external(mutable t: &testing::T) {
             i += 1
         }
     }
-    t.common.errorf("program succeeded unexpectedly %d times", TRIES)
+    t.errorf("program succeeded unexpectedly %d times", TRIES)
 }
 
 export function test_signal_forwarding_go(mutable t: &testing::T) {
     if runtime::GOOS == "darwin" and runtime::GOARCH == "amd64" {
-        t.common.skip("not supported on darwin-amd64")
+        t.skip("not supported on darwin-amd64")
     }
     global_skip(t)
     check_signal_forwarding_test(t)
@@ -621,12 +621,12 @@ function check_signal_forwarding_test(mutable t: &testing::T) {
         "darwin" | "ios" => {
             when goarch is {
                 "arm64" => {
-                    t.common.skipf("skipping on %s/%s; see https://golang.org/issue/13701", goos, goarch)
+                    t.skipf("skipping on %s/%s; see https://golang.org/issue/13701", goos, goarch)
                 }
             }
         }
         "windows" => {
-            t.common.skip("skipping signal test on Windows")
+            t.skip("skipping signal test on Windows")
         }
     }
     testenv::must_have_go_build(t)
@@ -638,21 +638,21 @@ function check_signal_forwarding_test(mutable t: &testing::T) {
 // signal forwarding tests.
 function build_signal_forwarding_test(mutable t: &testing::T) {
     if not test_work {
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             os::remove("libgo2.a")
             os::remove("libgo2.h")
             os::remove("testp" + exe_suffix)
             os::remove_all(filepath::join(gopath, "pkg"))
         })
     }
-    t.common.log("go build -buildmode=c-archive -o libgo2.a ./libgo2")
+    t.log("go build -buildmode=c-archive -o libgo2.a ./libgo2")
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-o", "libgo2.a", "./libgo2")
     let (mutable out, mutable err) = cmd.combined_output()
     if out.length() > 0 {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_line_comments(t, "libgo2.h")
     check_archive(t, "libgo2.a")
@@ -660,35 +660,35 @@ function build_signal_forwarding_test(mutable t: &testing::T) {
     if runtime::COMPILER == "gccgo" {
         cc_args = cc_args.appending("-lgo")
     }
-    t.common.log(cc_args)
+    t.log(cc_args)
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
     if out.length() > 0 {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
 function run_signal_forwarding_test(mutable t: &testing::T, arg: string) -> Error {
-    t.common.logf("%v %s", bin, arg)
+    t.logf("%v %s", bin, arg)
     let mutable cmd = exec::command(bin[0], bin[1..].appending(arg)...)
     let mutable out = strings::Builder {}
     cmd.stdout = &out
     let (stderr, mutable err) = cmd.stderr_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer stderr.close()
     let mutable r = bufio::new_reader(stderr)
     err = cmd.start()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ok: string = ""
     (ok, err) = r.read_string('\n')
     if err != nil or ok != "OK\n" {
-        t.common.fatal("Did not receive OK signal")
+        t.fatal("Did not receive OK signal")
     }
     let mutable wg = sync::WaitGroup {}
     wg.add(1)
@@ -702,12 +702,12 @@ function run_signal_forwarding_test(mutable t: &testing::T, arg: string) -> Erro
     err = cmd.wait()
     let mutable s = out.string()
     if s.length() > 0 {
-        t.common.log(s)
+        t.log(s)
     }
     wg.wait()
     s = errsb.string()
     if s.length() > 0 {
-        t.common.log(s)
+        t.log(s)
     }
     return err
 }
@@ -716,24 +716,24 @@ function run_signal_forwarding_test(mutable t: &testing::T, arg: string) -> Erro
 // shows a failure due to a specific signal or two. Returns whether we
 // found an expected signal.
 function expect_signal(mutable t: &testing::T, err: Error, sig1: syscall::Signal, sig2: syscall::Signal) -> boolean {
-    t.common.helper()
+    t.helper()
     if err == nil {
-        t.common.error("test program succeeded unexpectedly")
+        t.error("test program succeeded unexpectedly")
     } else {
         {
             let (mutable ee, ok) = try_as<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("error (%v) has type %T; expected exec.ExitError", err, err)
+                t.errorf("error (%v) has type %T; expected exec.ExitError", err, err)
             } else {
                 {
                     let (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
                     if not ok {
-                        t.common.errorf("error.Sys (%v) has type %T; expected syscall.WaitStatus", ee.process_state.sys(), ee.process_state.sys())
+                        t.errorf("error.Sys (%v) has type %T; expected syscall.WaitStatus", ee.process_state.sys(), ee.process_state.sys())
                     } else if not ws.signaled() or (ws.signal() != sig1 and ws.signal() != sig2) {
                         if sig2 == 0 {
-                            t.common.errorf("got %q; expected signal %q", ee, sig1)
+                            t.errorf("got %q; expected signal %q", ee, sig1)
                         } else {
-                            t.common.errorf("got %q; expected signal %q or %q", ee, sig1, sig2)
+                            t.errorf("got %q; expected signal %q or %q", ee, sig1, sig2)
                         }
                     } else {
                         return true
@@ -748,7 +748,7 @@ function expect_signal(mutable t: &testing::T, err: Error, sig1: syscall::Signal
 export function test_os_signal(mutable t: &testing::T) {
     when goos is {
         "windows" => {
-            t.common.skip("skipping signal test on Windows")
+            t.skip("skipping signal test on Windows")
         }
     }
     global_skip(t)
@@ -767,8 +767,8 @@ export function test_os_signal(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     check_line_comments(t, "libgo3.h")
@@ -780,15 +780,15 @@ export function test_os_signal(mutable t: &testing::T) {
     {
         let (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     {
         let (out, err) = exec::command(bin[0], bin[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
 }
@@ -796,7 +796,7 @@ export function test_os_signal(mutable t: &testing::T) {
 export function test_sigaltstack(mutable t: &testing::T) {
     when goos is {
         "windows" => {
-            t.common.skip("skipping signal test on Windows")
+            t.skip("skipping signal test on Windows")
         }
     }
     global_skip(t)
@@ -815,8 +815,8 @@ export function test_sigaltstack(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     check_line_comments(t, "libgo4.h")
@@ -828,15 +828,15 @@ export function test_sigaltstack(mutable t: &testing::T) {
     {
         let (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     {
         let (out, err) = exec::command(bin[0], bin[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
 }
@@ -846,11 +846,11 @@ const TESTAR = "#!/usr/bin/env bash\nwhile [[ $1 == -* ]] >/dev/null; do\n  shif
 export function test_extar(mutable t: &testing::T) {
     when goos is {
         "windows" => {
-            t.common.skip("skipping signal test on Windows")
+            t.skip("skipping signal test on Windows")
         }
     }
     if runtime::COMPILER == "gccgo" {
-        t.common.skip("skipping -extar test when using gccgo")
+        t.skip("skipping -extar test when using gccgo")
     }
     global_skip(t)
     testenv::must_have_go_build(t)
@@ -869,21 +869,21 @@ export function test_extar(mutable t: &testing::T) {
     os::remove("testar")
     let (dir, err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let s = strings::replace(TESTAR, "PWD", dir, 1)
     {
         let err = os::write_file("testar", s as [byte], 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-ldflags=-extar=" + filepath::join(dir, "testar"), "-o", "libgo4.a", "./libgo4")
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     check_line_comments(t, "libgo4.h")
@@ -891,9 +891,9 @@ export function test_extar(mutable t: &testing::T) {
         let (_, err) = os::stat("testar.ran")
         if err != nil {
             if os::is_not_exist(err) {
-                t.common.error("testar does not exist after go build")
+                t.error("testar does not exist after go build")
             } else {
-                t.common.errorf("error checking testar: %v", err)
+                t.errorf("error checking testar: %v", err)
             }
         }
     }
@@ -902,7 +902,7 @@ export function test_extar(mutable t: &testing::T) {
 export function test_pie(mutable t: &testing::T) {
     when goos is {
         "windows" | "darwin" | "ios" | "plan9" => {
-            t.common.skipf("skipping PIE test on %s", goos)
+            t.skipf("skipping PIE test on %s", goos)
         }
     }
     global_skip(t)
@@ -925,8 +925,8 @@ export function test_pie(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let mutable cc_args = cc.appending_all(["-fPIE", "-pie", "-o", "testp" + exe_suffix, "main.c", "main_unix.c", libgoa])
@@ -936,8 +936,8 @@ export function test_pie(mutable t: &testing::T) {
     {
         let (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let bin_args = bin.appending_all(["arg1", "arg2"])
@@ -948,18 +948,18 @@ export function test_pie(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     if goos != "aix" {
         let (mutable f, err) = elf::open("testp" + exe_suffix)
         if err != nil {
-            t.common.fatal("elf.Open failed: ", err)
+            t.fatal("elf.Open failed: ", err)
         }
         defer f.close()
         if has_dyn_tag(t, f, elf::DT_TEXTREL) {
-            t.common.errorf("%s has DT_TEXTREL flag", "testp" + exe_suffix)
+            t.errorf("%s has DT_TEXTREL flag", "testp" + exe_suffix)
         }
     }
 }
@@ -967,12 +967,12 @@ export function test_pie(mutable t: &testing::T) {
 function has_dyn_tag(mutable t: &testing::T, mutable f: &elf::File, tag: elf::DynTag) -> boolean {
     let mutable ds = f.section_by_type(elf::SHT_DYNAMIC)
     if ds == nil {
-        t.common.error("no SHT_DYNAMIC section")
+        t.error("no SHT_DYNAMIC section")
         return false
     }
     let (mutable d, err) = ds.data()
     if err != nil {
-        t.common.errorf("can't read SHT_DYNAMIC contents: %v", err)
+        t.errorf("can't read SHT_DYNAMIC contents: %v", err)
         return false
     }
     while d.length() > 0 {
@@ -997,10 +997,10 @@ function has_dyn_tag(mutable t: &testing::T, mutable f: &elf::File, tag: elf::Dy
 export function test_sigprof(mutable t: &testing::T) {
     when goos is {
         "windows" | "plan9" => {
-            t.common.skipf("skipping SIGPROF test on %s", goos)
+            t.skipf("skipping SIGPROF test on %s", goos)
         }
         "darwin" | "ios" => {
-            t.common.skipf("skipping SIGPROF test on %s; see https://golang.org/issue/19320", goos)
+            t.skipf("skipping SIGPROF test on %s; see https://golang.org/issue/19320", goos)
         }
     }
     global_skip(t)
@@ -1017,9 +1017,9 @@ export function test_sigprof(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-o", "libgo6.a", "./libgo6")
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_line_comments(t, "libgo6.h")
     check_archive(t, "libgo6.a")
@@ -1028,16 +1028,16 @@ export function test_sigprof(mutable t: &testing::T) {
         cc_args = cc_args.appending("-lgo")
     }
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", cc_args, out)
+    t.logf("%v\n%s", cc_args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let argv = cmd_to_run("./testp6")
     cmd = exec::command(argv[0], argv[1..]...)
     (out, err) = cmd.combined_output()
-    t.common.logf("%v\n%s", argv, out)
+    t.logf("%v\n%s", argv, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -1059,9 +1059,9 @@ export function test_compile_without_shared(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-gcflags=-shared=false", "-o", "libgo2.a", "./libgo2")
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_line_comments(t, "libgo2.h")
     check_archive(t, "libgo2.a")
@@ -1071,31 +1071,31 @@ export function test_compile_without_shared(mutable t: &testing::T) {
         cc_args = cc_args.appending("-lgo")
     }
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", cc_args, out)
+    t.logf("%v\n%s", cc_args, out)
     if err != nil and bytes::contains(out, "unknown" as [byte]) and not strings::contains(cc[0], "gcc") {
         cc_args = cc.appending_all(["-o", exe, "-nopie", "main5.c", "libgo2.a"])
         (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-        t.common.logf("%v\n%s", cc_args, out)
+        t.logf("%v\n%s", cc_args, out)
     }
     if err != nil and bytes::contains(out, "unrecognized" as [byte]) {
         cc_args = cc.appending_all(["-o", exe, "main5.c", "libgo2.a"])
         (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-        t.common.logf("%v\n%s", cc_args, out)
+        t.logf("%v\n%s", cc_args, out)
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not test_work {
         defer os::remove(exe)
     }
     let bin_args = cmd_to_run(exe).appending("1")
     (out, err) = exec::command(bin_args[0], bin_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", bin_args, out)
+    t.logf("%v\n%s", bin_args, out)
     expect_signal(t, err, syscall::SIGSEGV, 0)
     if runtime::GOOS != "darwin" and runtime::GOOS != "ios" {
         let bin_args = cmd_to_run(exe).appending("3")
         (out, err) = exec::command(bin_args[0], bin_args[1..]...).combined_output()
-        t.common.logf("%v\n%s", bin_args, out)
+        t.logf("%v\n%s", bin_args, out)
         expect_signal(t, err, syscall::SIGPIPE, 0)
     }
 }
@@ -1113,40 +1113,40 @@ export function test_cached_install(mutable t: &testing::T) {
     let buildcmd = ["go", "install", "-buildmode=c-archive", "./libgo"]
     let mutable cmd = exec::command(buildcmd[0], buildcmd[1..]...)
     cmd.env = cmd.environ().appending("GO111MODULE=off")
-    t.common.log(buildcmd)
+    t.log(buildcmd)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = os::stat(h)
         if err != nil {
-            t.common.errorf("libgo.h not installed: %v", err)
+            t.errorf("libgo.h not installed: %v", err)
         }
     }
     {
         let err = os::remove(h)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     cmd = exec::command(buildcmd[0], buildcmd[1..]...)
     cmd.env = cmd.environ().appending("GO111MODULE=off")
-    t.common.log(buildcmd)
+    t.log(buildcmd)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = os::stat(h)
         if err != nil {
-            t.common.errorf("libgo.h not installed in second run: %v", err)
+            t.errorf("libgo.h not installed in second run: %v", err)
         }
     }
 }
@@ -1167,9 +1167,9 @@ export function test_many_calls(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-o", "libgo7.a", "./libgo7")
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_line_comments(t, "libgo7.h")
     check_archive(t, "libgo7.a")
@@ -1178,9 +1178,9 @@ export function test_many_calls(mutable t: &testing::T) {
         cc_args = cc_args.appending("-lgo")
     }
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", cc_args, out)
+    t.logf("%v\n%s", cc_args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let argv = cmd_to_run("./testp7")
     cmd = testenv::command(t, argv[0], argv[1..]...)
@@ -1190,20 +1190,20 @@ export function test_many_calls(mutable t: &testing::T) {
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     err = cmd.wait()
-    t.common.logf("%v\n%s", cmd.args, sb)
+    t.logf("%v\n%s", cmd.args, sb)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
 // Issue 49288.
 export function test_preemption(mutable t: &testing::T) {
     if runtime::COMPILER == "gccgo" {
-        t.common.skip("skipping asynchronous preemption test with gccgo")
+        t.skip("skipping asynchronous preemption test with gccgo")
     }
     global_skip(t)
     testenv::must_have_go_build(t)
@@ -1219,17 +1219,17 @@ export function test_preemption(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-o", "libgo8.a", "./libgo8")
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_line_comments(t, "libgo8.h")
     check_archive(t, "libgo8.a")
     let cc_args = cc.appending_all(["-o", "testp8" + exe_suffix, "main8.c", "libgo8.a"])
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", cc_args, out)
+    t.logf("%v\n%s", cc_args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let argv = cmd_to_run("./testp8")
     cmd = testenv::command(t, argv[0], argv[1..]...)
@@ -1239,13 +1239,13 @@ export function test_preemption(mutable t: &testing::T) {
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     err = cmd.wait()
-    t.common.logf("%v\n%s", cmd.args, sb)
+    t.logf("%v\n%s", cmd.args, sb)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -1266,17 +1266,17 @@ export function test_deep_stack(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-o", "libgo9.a", "./libgo9")
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_line_comments(t, "libgo9.h")
     check_archive(t, "libgo9.a")
     let cc_args = cc.appending_all(["-O0", "-o", "testp9" + exe_suffix, "main9.c", "libgo9.a"])
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", cc_args, out)
+    t.logf("%v\n%s", cc_args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let argv = cmd_to_run("./testp9")
     cmd = exec::command(argv[0], argv[1..]...)
@@ -1286,18 +1286,18 @@ export function test_deep_stack(mutable t: &testing::T) {
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable timer = time::after_func(time::MINUTE, function() {
-        t.common.error("test program timed out")
+        t.error("test program timed out")
         cmd.process.kill()
     })
     defer timer.stop()
     err = cmd.wait()
-    t.common.logf("%v\n%s", cmd.args, sb)
+    t.logf("%v\n%s", cmd.args, sb)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -1315,15 +1315,15 @@ export function benchmark_cgo_callback_main_thread(mutable b: &testing::B) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(b), "build", "-buildmode=c-archive", "-o", "libgo10.a", "./libgo10")
     let (mutable out, mutable err) = cmd.combined_output()
-    b.common.logf("%v\n%s", cmd.args, out)
+    b.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let cc_args = cc.appending_all(["-o", "testp10" + exe_suffix, "main10.c", "libgo10.a"])
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    b.common.logf("%v\n%s", cc_args, out)
+    b.logf("%v\n%s", cc_args, out)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable argv = cmd_to_run("./testp10")
     argv = argv.appending(fmt::sprint(b.n))
@@ -1331,7 +1331,7 @@ export function benchmark_cgo_callback_main_thread(mutable b: &testing::B) {
     b.reset_timer()
     err = cmd.run()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
 }
 
@@ -1350,14 +1350,14 @@ export function test_shared_object(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-buildmode=c-archive", "-o", "libgo_s.a", "./libgo")
     let (mutable out, mutable err) = cmd.combined_output()
-    t.common.logf("%v\n%s", cmd.args, out)
+    t.logf("%v\n%s", cmd.args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cc_args = cc.appending_all(["-shared", "-o", "libgo_s.so", "libgo_s.a"])
     (out, err) = exec::command(cc_args[0], cc_args[1..]...).combined_output()
-    t.common.logf("%v\n%s", cc_args, out)
+    t.logf("%v\n%s", cc_args, out)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }

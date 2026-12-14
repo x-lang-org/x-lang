@@ -12,9 +12,11 @@ import os
 import path.filepath
 import regexp
 import testing
+import unsafe as _
 
+//go:linkname run_assembler cmd/internal/obj/arm64.runAssembler
 function run_assembler(mutable t: &testing::T, srcdata: string) -> [byte] {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     defer os::remove_all(dir)
     let srcfile = filepath::join(dir, "testdata.s")
     let outfile = filepath::join(dir, "testdata.o")
@@ -23,11 +25,12 @@ function run_assembler(mutable t: &testing::T, srcdata: string) -> [byte] {
     cmd.env = os::environ().appending_all(["GOOS=linux", "GOARCH=arm64"])
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("The build failed: %v, output:\n%s", err, out)
+        t.errorf("The build failed: %v, output:\n%s", err, out)
     }
     return out
 }
 
+//go:linkname test_split_imm24u_scaled cmd/internal/obj/arm64.TestSplitImm24uScaled
 export function test_split_imm24u_scaled(mutable t: &testing::T) {
     let tests: [struct { v: int32, shift: integer, want_err: boolean, want_hi: int32, want_lo: int32 }] = [struct { v: int32, shift: integer, want_err: boolean, want_hi: int32, want_lo: int32 } {
         v: 0,
@@ -204,24 +207,24 @@ export function test_split_imm24u_scaled(mutable t: &testing::T) {
         let (hi, lo, err) = split_imm24u_scaled(test.v, test.shift)
         when {
             err == nil and test.want_err => {
-                t.common.errorf("splitImm24uScaled(%v, %v) succeeded, want error", test.v, test.shift)
+                t.errorf("splitImm24uScaled(%v, %v) succeeded, want error", test.v, test.shift)
             }
             err != nil and not test.want_err => {
-                t.common.errorf("splitImm24uScaled(%v, %v) failed: %v", test.v, test.shift, err)
+                t.errorf("splitImm24uScaled(%v, %v) failed: %v", test.v, test.shift, err)
             }
             not test.want_err => {
                 {
                     let got = hi
                     let want = test.want_hi
                     if got != want {
-                        t.common.errorf("splitImm24uScaled(%x, %x) - got hi %x, want %x", test.v, test.shift, got, want)
+                        t.errorf("splitImm24uScaled(%x, %x) - got hi %x, want %x", test.v, test.shift, got, want)
                     }
                 }
                 {
                     let got = lo
                     let want = test.want_lo
                     if got != want {
-                        t.common.errorf("splitImm24uScaled(%x, %x) - got lo %x, want %x", test.v, test.shift, got, want)
+                        t.errorf("splitImm24uScaled(%x, %x) - got lo %x, want %x", test.v, test.shift, got, want)
                     }
                 }
             }
@@ -235,10 +238,10 @@ export function test_split_imm24u_scaled(mutable t: &testing::T) {
                 while v < 0xfff000 + (0xfff << shift) {
                     let (hi, lo, err) = split_imm24u_scaled(v, shift)
                     if err != nil {
-                        t.common.fatalf("splitImm24uScaled(%x, %x) failed: %v", v, shift, err)
+                        t.fatalf("splitImm24uScaled(%x, %x) failed: %v", v, shift, err)
                     }
                     if hi + (lo << shift) != v {
-                        t.common.fatalf("splitImm24uScaled(%x, %x) = (%x, %x) is incorrect", v, shift, hi, lo)
+                        t.fatalf("splitImm24uScaled(%x, %x) = (%x, %x) is incorrect", v, shift, hi, lo)
                     }
                     v = v + (1 << shift)
                 }
@@ -255,10 +258,10 @@ export function test_split_imm24u_scaled(mutable t: &testing::T) {
                 while v <= max_unshifted {
                     let (hi, lo, err) = split_imm24u_scaled(v, shift)
                     if err != nil {
-                        t.common.fatalf("splitImm24uScaled(%x, %x) failed: %v", v, shift, err)
+                        t.fatalf("splitImm24uScaled(%x, %x) failed: %v", v, shift, err)
                     }
                     if hi + (lo << shift) != v {
-                        t.common.fatalf("splitImm24uScaled(%x, %x) = (%x, %x) is incorrect", v, shift, hi, lo)
+                        t.fatalf("splitImm24uScaled(%x, %x) = (%x, %x) is incorrect", v, shift, hi, lo)
                     }
                     v += 1
                 }
@@ -268,6 +271,7 @@ export function test_split_imm24u_scaled(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_large cmd/internal/obj/arm64.TestLarge
 // test_large generates a very large file to verify that large
 // program builds successfully, in particular, too-far
 // conditional branches are fixed, and also verify that the
@@ -275,7 +279,7 @@ export function test_split_imm24u_scaled(mutable t: &testing::T) {
 // need to be fixed.
 export function test_large(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skip in short mode")
+        t.skip("Skip in short mode")
     }
     testenv::must_have_go_build(t)
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(7000000))
@@ -298,18 +302,20 @@ export function test_large(mutable t: &testing::T) {
     let pattern = "0x0080\\s00128\\s\\(.*\\)\\tMOVD\\t\\$3,\\sR3"
     let (matched, err) = regexp::match_string(pattern, out as string)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not matched {
-        t.common.errorf("The alignment is not correct: %t\n", matched)
+        t.errorf("The alignment is not correct: %t\n", matched)
     }
 }
 
+//go:linkname test_no_ret cmd/internal/obj/arm64.TestNoRet
 // Issue 20348.
 export function test_no_ret(t: &testing::T) {
     run_assembler(t, "TEXT ·stub(SB),$0-0\nNOP\n")
 }
 
+//go:linkname test_pcalign cmd/internal/obj/arm64.TestPCALIGN
 // test_pcalign verifies the correctness of the PCALIGN by checking if the
 // code can be aligned to the alignment value.
 export function test_pcalign(mutable t: &testing::T) {
@@ -323,10 +329,10 @@ export function test_pcalign(mutable t: &testing::T) {
         let out = run_assembler(t, test.code)
         let (matched, err) = regexp::match_string(test.out, out as string)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not matched {
-            t.common.errorf("The %s testing failed!\ninput: %s\noutput: %s\n", test.name, test.code, out)
+            t.errorf("The %s testing failed!\ninput: %s\noutput: %s\n", test.name, test.code, out)
         }
     }
 }

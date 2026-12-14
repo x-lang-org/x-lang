@@ -8,6 +8,7 @@ module runtime
 import internal.abi
 import internal.bytealg
 import internal.runtime.sys
+import unsafe as _
 
 // ErrorValue identifies a runtime error used in panic.
 // The Go runtime triggers panics for a variety of cases, as described by the
@@ -122,29 +123,20 @@ struct BoundsError {
     code: abi::BoundsErrorCode,
 }
 
+//go:linkname bounds_error_fmts runtime.boundsErrorFmts
 // bounds_error_fmts provide error text for various out-of-bounds panics.
 // Note: if you change these strings, you should adjust the size of the buffer
 // in boundsError.Error below as well.
-let bounds_error_fmts: [string; 9] = [
-    "index out of range [%x] with length %y", "slice bounds out of range [:%x] with length %y",
-    "slice bounds out of range [:%x] with capacity %y", "slice bounds out of range [%x:%y]",
-    "slice bounds out of range [::%x] with length %y",
-    "slice bounds out of range [::%x] with capacity %y", "slice bounds out of range [:%x:%y]",
-    "slice bounds out of range [%x:%y:]",
-    "cannot convert slice with length %y to array or pointer to array with length %x"
-]
+let bounds_error_fmts = ([string; 9]) { "index out of range [%x] with length %y", "slice bounds out of range [:%x] with length %y", "slice bounds out of range [:%x] with capacity %y", "slice bounds out of range [%x:%y]", "slice bounds out of range [::%x] with length %y", "slice bounds out of range [::%x] with capacity %y", "slice bounds out of range [:%x:%y]", "slice bounds out of range [%x:%y:]", "cannot convert slice with length %y to array or pointer to array with length %x" }
 
+//go:linkname bounds_neg_error_fmts runtime.boundsNegErrorFmts
 // bounds_neg_error_fmts are overriding formats if x is negative. In this case there's no need to report y.
-let bounds_neg_error_fmts: [string; 8] = [
-    "index out of range [%x]", "slice bounds out of range [:%x]",
-    "slice bounds out of range [:%x]", "slice bounds out of range [%x:]",
-    "slice bounds out of range [::%x]", "slice bounds out of range [::%x]",
-    "slice bounds out of range [:%x:]", "slice bounds out of range [%x::]"
-]
+let bounds_neg_error_fmts = ([string; 8]) { "index out of range [%x]", "slice bounds out of range [:%x]", "slice bounds out of range [:%x]", "slice bounds out of range [%x:]", "slice bounds out of range [::%x]", "slice bounds out of range [::%x]", "slice bounds out of range [:%x:]", "slice bounds out of range [%x::]" }
 
 export function (e: BoundsError).runtime_error() {
 }
 
+//go:linkname append_int_str runtime.appendIntStr
 function append_int_str(mutable b: [byte], mutable v: int64, signed: boolean) -> [byte] {
     if signed and v < 0 {
         b = b.appending('-')
@@ -198,63 +190,66 @@ interface Stringer {
 // strings, newlines in the string representation of v are replaced by
 // "\n\t".
 function printpanicval(v: any) {
-    when v is {
-        nil => {
-            print("nil")
-        }
-        boolean as v => {
-            print(v)
-        }
-        integer as v => {
-            print(v)
-        }
-        int8 as v => {
-            print(v)
-        }
-        int16 as v => {
-            print(v)
-        }
-        int32 as v => {
-            print(v)
-        }
-        int64 as v => {
-            print(v)
-        }
-        uint as v => {
-            print(v)
-        }
-        uint8 as v => {
-            print(v)
-        }
-        uint16 as v => {
-            print(v)
-        }
-        uint32 as v => {
-            print(v)
-        }
-        uint64 as v => {
-            print(v)
-        }
-        uintptr as v => {
-            print(v)
-        }
-        float32 as v => {
-            print(v)
-        }
-        float as v => {
-            print(v)
-        }
-        complex32 as v => {
-            print(v)
-        }
-        complex64 as v => {
-            print(v)
-        }
-        string as v => {
-            printindented(v)
-        }
-        _ => {
-            printanycustomtype(v)
+    {
+        let v = v
+        when v is {
+            nil => {
+                print("nil")
+            }
+            boolean as v => {
+                print(v)
+            }
+            integer as v => {
+                print(v)
+            }
+            int8 as v => {
+                print(v)
+            }
+            int16 as v => {
+                print(v)
+            }
+            int32 as v => {
+                print(v)
+            }
+            int64 as v => {
+                print(v)
+            }
+            uint as v => {
+                print(v)
+            }
+            uint8 as v => {
+                print(v)
+            }
+            uint16 as v => {
+                print(v)
+            }
+            uint32 as v => {
+                print(v)
+            }
+            uint64 as v => {
+                print(v)
+            }
+            uintptr as v => {
+                print(v)
+            }
+            float32 as v => {
+                print(v)
+            }
+            float as v => {
+                print(v)
+            }
+            complex32 as v => {
+                print(v)
+            }
+            complex64 as v => {
+                print(v)
+            }
+            string as v => {
+                printindented(v)
+            }
+            _ => {
+                printanycustomtype(v)
+            }
         }
     }
 }

@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/x86/aenum.go
 module x86
 
-import cmd.internal.obj
-
 export const AAAA = 6159
 
 export const AAAD = 6160

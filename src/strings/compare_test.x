@@ -35,7 +35,7 @@ export function test_compare(mutable t: &testing::T) {
                 let shifted_b = (repeat("*", offset) + tt.b)[offset..]
                 let cmp = compare(tt.a, shifted_b)
                 if cmp != tt.i {
-                    t.common.errorf("Compare(%q, %q), offset %d = %v; want %v", tt.a, tt.b, offset, cmp, tt.i)
+                    t.errorf("Compare(%q, %q), offset %d = %v; want %v", tt.a, tt.b, offset, cmp, tt.i)
                 }
                 offset += 1
             }
@@ -46,10 +46,10 @@ export function test_compare(mutable t: &testing::T) {
 export function test_compare_identical_string(mutable t: &testing::T) {
     let s = "Hello Gophers!"
     if compare(s, s) != 0 {
-        t.common.error("s != s")
+        t.error("s != s")
     }
     if compare(s, s[..<1]) != 1 {
-        t.common.error("s > s[:1] failed")
+        t.error("s > s[:1] failed")
     }
 }
 
@@ -94,16 +94,16 @@ export function test_compare_strings(mutable t: &testing::T) {
         let sb = unsafe_string(b)
         let mutable cmp = compare(sa[..<len], sb[..<len])
         if cmp != 0 {
-            t.common.errorf("CompareIdentical(%d) = %d", len, cmp)
+            t.errorf("CompareIdentical(%d) = %d", len, cmp)
         }
         if len > 0 {
             cmp = compare(sa[..<len - 1], sb[..<len])
             if cmp != -1 {
-                t.common.errorf("CompareAshorter(%d) = %d", len, cmp)
+                t.errorf("CompareAshorter(%d) = %d", len, cmp)
             }
             cmp = compare(sa[..<len], sb[..<len - 1])
             if cmp != 1 {
-                t.common.errorf("CompareBshorter(%d) = %d", len, cmp)
+                t.errorf("CompareBshorter(%d) = %d", len, cmp)
             }
         }
         {
@@ -112,12 +112,12 @@ export function test_compare_strings(mutable t: &testing::T) {
                 b[k] = a[k] - 1
                 cmp = compare(unsafe_string(a[..<len]), unsafe_string(b[..<len]))
                 if cmp != 1 {
-                    t.common.errorf("CompareAbigger(%d,%d) = %d", len, k, cmp)
+                    t.errorf("CompareAbigger(%d,%d) = %d", len, k, cmp)
                 }
                 b[k] = a[k] + 1
                 cmp = compare(unsafe_string(a[..<len]), unsafe_string(b[..<len]))
                 if cmp != -1 {
-                    t.common.errorf("CompareBbigger(%d,%d) = %d", len, k, cmp)
+                    t.errorf("CompareBbigger(%d,%d) = %d", len, k, cmp)
                 }
                 b[k] = a[k]
                 k += 1

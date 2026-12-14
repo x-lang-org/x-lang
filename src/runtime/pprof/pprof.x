@@ -156,23 +156,32 @@ export struct Profile {
     write: (io::Writer, integer) -> Error,
 }
 
+//go:linkname profiles_inner runtime/pprof.profiles
 // profiles_inner records all registered profiles.
-let mutable profiles_inner = struct { mu: sync::Mutex, m: {string: &Profile} } {}
+let mutable profiles_inner: struct { mu: sync::Mutex, m: {string: &Profile} }
 
+//go:linkname goroutine_profile runtime/pprof.goroutineProfile
 let goroutine_profile = &Profile { name_field: "goroutine", count_field: count_goroutine, write: write_goroutine }
 
+//go:linkname goroutine_leak_profile runtime/pprof.goroutineLeakProfile
 let goroutine_leak_profile = &Profile { name_field: "goroutineleak", count_field: runtime_goroutineleakcount, write: write_goroutine_leak }
 
+//go:linkname threadcreate_profile runtime/pprof.threadcreateProfile
 let threadcreate_profile = &Profile { name_field: "threadcreate", count_field: count_thread_create, write: write_thread_create }
 
+//go:linkname heap_profile runtime/pprof.heapProfile
 let heap_profile = &Profile { name_field: "heap", count_field: count_heap, write: write_heap }
 
+//go:linkname allocs_profile runtime/pprof.allocsProfile
 let allocs_profile = &Profile { name_field: "allocs", count_field: count_heap, write: write_alloc }
 
+//go:linkname block_profile runtime/pprof.blockProfile
 let block_profile = &Profile { name_field: "block", count_field: count_block, write: write_block }
 
+//go:linkname mutex_profile runtime/pprof.mutexProfile
 let mutex_profile = &Profile { name_field: "mutex", count_field: count_mutex, write: write_mutex }
 
+//go:linkname goroutine_leak_profile_lock runtime/pprof.goroutineLeakProfileLock
 // goroutine_leak_profile_lock ensures that the task leak profile writer observes the
 // leaked tasks discovered during the task leak detection GC cycle
 // that was triggered by the profile request.
@@ -194,8 +203,9 @@ let mutex_profile = &Profile { name_field: "mutex", count_field: count_mutex, wr
 // .                     | .                           | Write profile
 // ----------------------+-----------------------------+---------------------
 // Incomplete profile    |+++++++++++++++++++++++++++++| Complete profile
-let mutable goroutine_leak_profile_lock = sync::Mutex {}
+let mutable goroutine_leak_profile_lock: sync::Mutex
 
+//go:linkname lock_profiles runtime/pprof.lockProfiles
 function lock_profiles() {
     profiles_inner.mu.lock()
     if profiles_inner.m == nil {
@@ -211,10 +221,12 @@ function lock_profiles() {
     }
 }
 
+//go:linkname unlock_profiles runtime/pprof.unlockProfiles
 function unlock_profiles() {
     profiles_inner.mu.unlock()
 }
 
+//go:linkname new_profile runtime/pprof.NewProfile
 // new_profile creates a new profile with the given name.
 // If a profile with that name already exists, NewProfile panics.
 // The convention is to use a 'import/path.' prefix to create
@@ -235,6 +247,7 @@ export function new_profile(name: string) -> &Profile {
     return p
 }
 
+//go:linkname lookup runtime/pprof.Lookup
 // lookup returns the profile with the given name, or nil if no such profile exists.
 export function lookup(name: string) -> &Profile {
     lock_profiles()
@@ -242,6 +255,7 @@ export function lookup(name: string) -> &Profile {
     return profiles_inner.m[name]
 }
 
+//go:linkname profiles runtime/pprof.Profiles
 // profiles returns a slice of all the known profiles, sorted by name.
 export function profiles() -> [&Profile] {
     lock_profiles()
@@ -368,6 +382,7 @@ interface CountProfile {
     function label(i: integer) -> &LabelMap
 }
 
+//go:linkname expand_inlined_frames runtime/pprof.expandInlinedFrames
 // expand_inlined_frames copies the call stack from pcs into dst, expanding any
 // PCs corresponding to inlined calls into the corresponding PCs for the inlined
 // functions. Returns the number of frames copied to dst.
@@ -385,6 +400,7 @@ function expand_inlined_frames(mutable dst: [uintptr], pcs: [uintptr]) -> intege
     return n
 }
 
+//go:linkname print_count_cycle_profile runtime/pprof.printCountCycleProfile
 // print_count_cycle_profile outputs block profile records (for block or mutex profiles)
 // as the pprof-proto format output. Translations from cycle count to time duration
 // are done because The proto expects count and time (nanoseconds) instead of count
@@ -409,6 +425,7 @@ function print_count_cycle_profile(w: io::Writer, count_name: string, cycle_name
     return b.build()
 }
 
+//go:linkname print_count_profile runtime/pprof.printCountProfile
 // print_count_profile prints a countProfile at the specified debug level.
 // The profile will be in compressed proto format unless debug is nonzero.
 function print_count_profile(w: io::Writer, debug: integer, name: string, p: CountProfile) -> Error {
@@ -499,6 +516,7 @@ export function (x: &KeysByCount).less(i: integer, j: integer) -> boolean {
     return ki < kj
 }
 
+//go:linkname print_stack_record runtime/pprof.printStackRecord
 // print_stack_record prints the function + source line information
 // for a single stack trace.
 function print_stack_record(w: io::Writer, stk: [uintptr], all_frames: boolean) {
@@ -525,29 +543,34 @@ function print_stack_record(w: io::Writer, stk: [uintptr], all_frames: boolean) 
     fmt::fprintf(w, "\n")
 }
 
+//go:linkname write_heap_profile runtime/pprof.WriteHeapProfile
 // write_heap_profile is shorthand for [Lookup]("heap").WriteTo(w, 0).
 // It is preserved for backwards compatibility.
 export function write_heap_profile(w: io::Writer) -> Error {
     return write_heap(w, 0)
 }
 
+//go:linkname count_heap runtime/pprof.countHeap
 // count_heap returns the number of records in the heap profile.
 function count_heap() -> integer {
     let (n, _) = runtime::mem_profile(nil, true)
     return n
 }
 
+//go:linkname write_heap runtime/pprof.writeHeap
 // write_heap writes the current runtime heap profile to w.
 function write_heap(w: io::Writer, debug: integer) -> Error {
     return write_heap_internal(w, debug, "")
 }
 
+//go:linkname write_alloc runtime/pprof.writeAlloc
 // write_alloc writes the current runtime heap profile to w
 // with the total allocation space as the default sample type.
 function write_alloc(w: io::Writer, debug: integer) -> Error {
     return write_heap_internal(w, debug, "alloc_space")
 }
 
+//go:linkname write_heap_internal runtime/pprof.writeHeapInternal
 function write_heap_internal(mutable w: io::Writer, debug: integer, default_sample_type: string) -> Error {
     let mutable mem_stats: &runtime::MemStats = nil
     if debug != 0 {
@@ -630,12 +653,14 @@ function write_heap_internal(mutable w: io::Writer, debug: integer, default_samp
     return b.flush()
 }
 
+//go:linkname count_thread_create runtime/pprof.countThreadCreate
 // count_thread_create returns the size of the current ThreadCreateProfile.
 function count_thread_create() -> integer {
     let (n, _) = runtime::thread_create_profile(nil)
     return n
 }
 
+//go:linkname write_thread_create runtime/pprof.writeThreadCreate
 // write_thread_create writes the current runtime ThreadCreateProfile to w.
 function write_thread_create(w: io::Writer, debug: integer) -> Error {
     return write_runtime_profile(w, debug, "threadcreate", function(p: [profilerecord::StackRecord], _: [unsafe::Pointer]) -> (integer, boolean) {
@@ -643,11 +668,13 @@ function write_thread_create(w: io::Writer, debug: integer) -> Error {
     })
 }
 
+//go:linkname count_goroutine runtime/pprof.countGoroutine
 // count_goroutine returns the number of tasks.
 function count_goroutine() -> integer {
     return runtime::num_goroutine()
 }
 
+//go:linkname write_goroutine runtime/pprof.writeGoroutine
 // write_goroutine writes the current runtime GoroutineProfile to w.
 function write_goroutine(w: io::Writer, debug: integer) -> Error {
     if debug >= 2 {
@@ -656,6 +683,7 @@ function write_goroutine(w: io::Writer, debug: integer) -> Error {
     return write_runtime_profile(w, debug, "goroutine", pprof_goroutine_profile_with_labels)
 }
 
+//go:linkname write_goroutine_leak runtime/pprof.writeGoroutineLeak
 // write_goroutine_leak first invokes a GC cycle that performs task leak detection.
 // It then writes the task profile, filtering for leaked tasks.
 function write_goroutine_leak(w: io::Writer, debug: integer) -> Error {
@@ -668,6 +696,7 @@ function write_goroutine_leak(w: io::Writer, debug: integer) -> Error {
     return write_runtime_profile(w, debug, "goroutineleak", pprof_goroutine_leak_profile_with_labels)
 }
 
+//go:linkname write_goroutine_stacks runtime/pprof.writeGoroutineStacks
 function write_goroutine_stacks(w: io::Writer) -> Error {
     let mutable buf = ([byte])::with_length(1 << 20)
     {
@@ -689,6 +718,7 @@ function write_goroutine_stacks(w: io::Writer) -> Error {
     return err
 }
 
+//go:linkname write_runtime_profile runtime/pprof.writeRuntimeProfile
 function write_runtime_profile(w: io::Writer, debug: integer, name: string, fetch: ([profilerecord::StackRecord], [unsafe::Pointer]) -> (integer, boolean)) -> Error {
     let mutable p: [profilerecord::StackRecord] = nil
     let mutable labels: [unsafe::Pointer] = nil
@@ -722,8 +752,9 @@ export function (p: &RuntimeProfile).label(i: integer) -> &LabelMap {
     return p.labels[i] as &LabelMap
 }
 
-let mutable cpu = struct { export mutex: sync::Mutex, profiling: boolean, done: Channel<boolean> } {}
+let mutable cpu: struct { export mutex: sync::Mutex, profiling: boolean, done: Channel<boolean> }
 
+//go:linkname start_cpu_profile runtime/pprof.StartCPUProfile
 // start_cpu_profile enables CPU profiling for the current process.
 // While profiling, the profile will be buffered and written to w.
 // StartCPUProfile returns an error if profiling is already enabled.
@@ -759,6 +790,7 @@ export function start_cpu_profile(w: io::Writer) -> Error {
     return nil
 }
 
+//go:linkname read_profile runtime/pprof.readProfile
 // readProfile, provided by the runtime, returns the next chunk of
 // binary CPU profiling stack trace data, blocking until data is available.
 // If profiling is turned off and all the profile data accumulated while it was
@@ -766,6 +798,7 @@ export function start_cpu_profile(w: io::Writer) -> Error {
 // The caller must save the returned data and tags before calling readProfile again.
 extern function read_profile() -> ([uint64], [unsafe::Pointer], boolean)
 
+//go:linkname profile_writer runtime/pprof.profileWriter
 function profile_writer(w: io::Writer) {
     let mutable b = new_profile_builder(w)
     let mutable err: Error = nil
@@ -791,6 +824,7 @@ function profile_writer(w: io::Writer) {
     cpu.done.send(true)
 }
 
+//go:linkname stop_cpu_profile runtime/pprof.StopCPUProfile
 // stop_cpu_profile stops the current CPU profile, if any.
 // StopCPUProfile only returns after all the writes for the
 // profile have completed.
@@ -805,28 +839,33 @@ export function stop_cpu_profile() {
     cpu.done.receive()
 }
 
+//go:linkname count_block runtime/pprof.countBlock
 // count_block returns the number of records in the blocking profile.
 function count_block() -> integer {
     let (n, _) = runtime::block_profile(nil)
     return n
 }
 
+//go:linkname count_mutex runtime/pprof.countMutex
 // count_mutex returns the number of records in the mutex profile.
 function count_mutex() -> integer {
     let (n, _) = runtime::mutex_profile(nil)
     return n
 }
 
+//go:linkname write_block runtime/pprof.writeBlock
 // write_block writes the current blocking profile to w.
 function write_block(w: io::Writer, debug: integer) -> Error {
     return write_profile_internal(w, debug, "contention", pprof_block_profile_internal)
 }
 
+//go:linkname write_mutex runtime/pprof.writeMutex
 // write_mutex writes the current mutex profile to w.
 function write_mutex(w: io::Writer, debug: integer) -> Error {
     return write_profile_internal(w, debug, "mutex", pprof_mutex_profile_internal)
 }
 
+//go:linkname write_profile_internal runtime/pprof.writeProfileInternal
 // write_profile_internal writes the current blocking or mutex profile depending on the passed parameters.
 function write_profile_internal(mutable w: io::Writer, debug: integer, name: string, runtime_profile: ([profilerecord::BlockProfileRecord]) -> (integer, boolean)) -> Error {
     let mutable p: [profilerecord::BlockProfileRecord] = nil
@@ -873,29 +912,29 @@ function write_profile_internal(mutable w: io::Writer, debug: integer, name: str
     return b.flush()
 }
 
-//go:linkname pprof_goroutineProfileWithLabels runtime.pprof_goroutineProfileWithLabels
+//go:linkname pprof_goroutine_profile_with_labels runtime.pprof_goroutineProfileWithLabels
 extern function pprof_goroutine_profile_with_labels(p: [profilerecord::StackRecord], labels: [unsafe::Pointer]) -> (integer, boolean)
 
-//go:linkname pprof_goroutineLeakProfileWithLabels runtime.pprof_goroutineLeakProfileWithLabels
+//go:linkname pprof_goroutine_leak_profile_with_labels runtime.pprof_goroutineLeakProfileWithLabels
 extern function pprof_goroutine_leak_profile_with_labels(p: [profilerecord::StackRecord], labels: [unsafe::Pointer]) -> (integer, boolean)
 
-//go:linkname pprof_cyclesPerSecond runtime/pprof.runtime_cyclesPerSecond
+//go:linkname pprof_cycles_per_second runtime/pprof.runtime_cyclesPerSecond
 extern function pprof_cycles_per_second() -> int64
 
-//go:linkname pprof_memProfileInternal runtime.pprof_memProfileInternal
+//go:linkname pprof_mem_profile_internal runtime.pprof_memProfileInternal
 extern function pprof_mem_profile_internal(p: [profilerecord::MemProfileRecord], inuse_zero: boolean) -> (integer, boolean)
 
-//go:linkname pprof_blockProfileInternal runtime.pprof_blockProfileInternal
+//go:linkname pprof_block_profile_internal runtime.pprof_blockProfileInternal
 extern function pprof_block_profile_internal(p: [profilerecord::BlockProfileRecord]) -> (integer, boolean)
 
-//go:linkname pprof_mutexProfileInternal runtime.pprof_mutexProfileInternal
+//go:linkname pprof_mutex_profile_internal runtime.pprof_mutexProfileInternal
 extern function pprof_mutex_profile_internal(p: [profilerecord::BlockProfileRecord]) -> (integer, boolean)
 
-//go:linkname pprof_threadCreateInternal runtime.pprof_threadCreateInternal
+//go:linkname pprof_thread_create_internal runtime.pprof_threadCreateInternal
 extern function pprof_thread_create_internal(p: [profilerecord::StackRecord]) -> (integer, boolean)
 
-//go:linkname pprof_fpunwindExpand runtime.pprof_fpunwindExpand
+//go:linkname pprof_fpunwind_expand runtime.pprof_fpunwindExpand
 extern function pprof_fpunwind_expand(dst: [uintptr], src: [uintptr]) -> integer
 
-//go:linkname pprof_makeProfStack runtime.pprof_makeProfStack
+//go:linkname pprof_make_prof_stack runtime.pprof_makeProfStack
 extern function pprof_make_prof_stack() -> [uintptr]

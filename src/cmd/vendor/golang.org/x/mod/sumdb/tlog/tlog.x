@@ -18,7 +18,7 @@ import fmt
 import math.bits
 
 // A Hash is a hash identifying a log record or tree root.
-export type Hash = [byte; 32]
+export type Hash = [byte; HASH_SIZE]
 
 // HASH_SIZE is the size of a Hash in bytes.
 export const HASH_SIZE = 32
@@ -83,7 +83,7 @@ export function record_hash(data: [byte]) -> Hash {
 
 // node_hash returns the hash for an interior tree node with the given left and right hashes.
 export function node_hash(left: Hash, right: Hash) -> Hash {
-    let mutable buf: [byte; 65] = ([byte; 65])::zero()
+    let mutable buf: [byte; 1 + HASH_SIZE + HASH_SIZE] = ([byte; 65])::zero()
     buf[0] = 0x01
     buf[1..].copy_from(left[..])
     buf[1 + HASH_SIZE..].copy_from(right[..])
@@ -197,11 +197,7 @@ export function (f: HashReaderFunc).read_hashes(indexes: [int64]) -> ([Hash], Er
 
 // empty_hash is the hash of the empty tree, per RFC 6962, Section 2.1.
 // It is the hash of the empty string.
-let empty_hash: Hash = [
-    0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9,
-    0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52,
-    0xb8, 0x55
-]
+let empty_hash = Hash { 0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9, 0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52, 0xb8, 0x55 }
 
 // tree_hash computes the hash for the root of the tree with n records,
 // using the HashReader to obtain previously stored hashes

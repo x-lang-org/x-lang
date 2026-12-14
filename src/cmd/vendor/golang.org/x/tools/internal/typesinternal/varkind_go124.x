@@ -23,7 +23,7 @@ export const RESULT_VAR: VarKind = 5
 export const FIELD_VAR: VarKind = 6
 
 export function (kind: VarKind).string() -> string {
-    return ["VarKind(0)", "PackageVar", "LocalVar", "RecvVar", "ParamVar", "ResultVar", "FieldVar"][kind]
+    return ([string; 7]) { "VarKind(0)", "PackageVar", "LocalVar", "RecvVar", "ParamVar", "ResultVar", "FieldVar" }[kind]
 }
 
 // get_var_kind returns an invalid VarKind.

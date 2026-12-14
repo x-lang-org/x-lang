@@ -8,7 +8,7 @@ module flate
 // Level 1 uses a single small table with 5 byte hashes.
 struct FastEncL1 {
     fast_gen: FastGen,
-    table: [TableEntry; 32768],
+    table: [TableEntry; TABLE_SIZE],
 }
 
 function (self_recv: &FastEncL1).add_block(src: [byte]) -> int32 {

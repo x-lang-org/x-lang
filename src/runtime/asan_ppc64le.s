@@ -5,6 +5,7 @@
 //go:build asan
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 #define RARG0 R3

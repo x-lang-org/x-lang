@@ -8,7 +8,7 @@ module unix
 import syscall
 import unsafe
 
-let mutable proc_faccessat: uintptr = 0
+let mutable proc_faccessat: uintptr
 
 function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
@@ -21,3 +21,5 @@ function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -
     }
     return nil
 }
+
+//go:linkname proc_faccessat libc_faccessat

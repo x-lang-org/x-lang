@@ -22,28 +22,28 @@ export function test_set_global_random(mutable t: &testing::T) {
             set_global_random(t, 1)
             rand::read(buf)
             if not bytes::equal(buf, seed1) {
-                t.common.errorf("rand.Read with seed 1 = %x; want %x", buf, seed1)
+                t.errorf("rand.Read with seed 1 = %x; want %x", buf, seed1)
             }
             rand::read(buf)
             if bytes::equal(buf, seed1) {
-                t.common.errorf("rand.Read with seed 1 returned same output twice: %x", buf)
+                t.errorf("rand.Read with seed 1 returned same output twice: %x", buf)
             }
             set_global_random(t, 1)
             rand::read(buf)
             if not bytes::equal(buf, seed1) {
-                t.common.errorf("rand.Read with seed 1 after reset = %x; want %x", buf, seed1)
+                t.errorf("rand.Read with seed 1 after reset = %x; want %x", buf, seed1)
             }
             set_global_random(t, 1)
         })
         rand::read(buf)
         if bytes::equal(buf, seed1) {
-            t.common.errorf("rand.Read returned seeded output after test end")
+            t.errorf("rand.Read returned seeded output after test end")
         }
         t.run("seed 2", function(mutable t: &testing::T) {
             set_global_random(t, 2)
             rand::read(buf)
             if bytes::equal(buf, seed1) {
-                t.common.errorf("rand.Read with seed 2 = %x; want different from %x", buf, seed1)
+                t.errorf("rand.Read with seed 2 = %x; want different from %x", buf, seed1)
             }
         })
     })
@@ -53,16 +53,16 @@ export function test_set_global_random(mutable t: &testing::T) {
             set_global_random(t, 1)
             rand::reader.read(buf)
             if not bytes::equal(buf, seed1) {
-                t.common.errorf("rand.Reader.Read with seed 1 = %x; want %x", buf, seed1)
+                t.errorf("rand.Reader.Read with seed 1 = %x; want %x", buf, seed1)
             }
             set_global_random(t, 1)
         })
         rand::reader.read(buf)
         if bytes::equal(buf, seed1) {
-            t.common.errorf("rand.Reader.Read returned seeded output after test end")
+            t.errorf("rand.Reader.Read returned seeded output after test end")
         }
         let old_reader = rand::reader
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             rand::reader = old_reader
         })
         rand::reader = bytes::new_reader(bytes::repeat([5], 64))
@@ -70,45 +70,45 @@ export function test_set_global_random(mutable t: &testing::T) {
             set_global_random(t, 1)
             rand::reader.read(buf)
             if not bytes::equal(buf, seed1) {
-                t.common.errorf("rand.Reader.Read with seed 1 = %x; want %x", buf, seed1)
+                t.errorf("rand.Reader.Read with seed 1 = %x; want %x", buf, seed1)
             }
         })
         rand::reader.read(buf)
         if not bytes::equal(buf, bytes::repeat([5], 64)) {
-            t.common.errorf("rand.Reader not restored")
+            t.errorf("rand.Reader not restored")
         }
     })
     t.run("mlkem.GenerateKey768", function(mutable t: &testing::T) {
         let (mutable exp, mutable err) = mlkem::new_decapsulation_key768(seed1)
         if err != nil {
-            t.common.fatalf("mlkem.NewDecapsulationKey768: %v", err)
+            t.fatalf("mlkem.NewDecapsulationKey768: %v", err)
         }
         set_global_random(t, 1)
         let mutable got: &mlkem::DecapsulationKey768 = nil
         (got, err) = mlkem::generate_key768()
         if err != nil {
-            t.common.fatalf("mlkem.GenerateKey768: %v", err)
+            t.fatalf("mlkem.GenerateKey768: %v", err)
         }
         {
             let got_bytes = got.bytes()
             if not bytes::equal(got_bytes, exp.bytes()) {
-                t.common.errorf("mlkem.GenerateKey768 with seed 1 = %x; want %x", got_bytes, exp.bytes())
+                t.errorf("mlkem.GenerateKey768 with seed 1 = %x; want %x", got_bytes, exp.bytes())
             }
         }
     })
     t.run("ecdsa.GenerateKey", function(mutable t: &testing::T) {
         let (mutable exp, mutable err) = ecdsa::parse_raw_private_key(elliptic::p384(), seed1[..<48])
         if err != nil {
-            t.common.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
+            t.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
         }
         set_global_random(t, 1)
         let mutable got: &ecdsa::PrivateKey = nil
         (got, err) = ecdsa::generate_key(elliptic::p384(), bytes::new_reader("this reader is ignored" as [byte]))
         if err != nil {
-            t.common.fatalf("ecdsa.GenerateKey: %v", err)
+            t.fatalf("ecdsa.GenerateKey: %v", err)
         }
         if not got.equal(exp) {
-            t.common.errorf("ecdsa.GenerateKey with seed 1 = %x; want %x", got.d.bytes(), exp.d.bytes())
+            t.errorf("ecdsa.GenerateKey with seed 1 = %x; want %x", got.d.bytes(), exp.d.bytes())
         }
     })
     t.run("cryptocustomrand=1", function(mutable t: &testing::T) {
@@ -124,12 +124,12 @@ export function test_set_global_random(mutable t: &testing::T) {
         }
         let (mutable exp1, mutable err) = ecdsa::parse_raw_private_key(elliptic::p384(), buf[..<48])
         if err != nil {
-            t.common.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
+            t.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
         }
         let mutable exp2: &ecdsa::PrivateKey = nil
         (exp2, err) = ecdsa::parse_raw_private_key(elliptic::p384(), buf[1..<49])
         if err != nil {
-            t.common.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
+            t.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
         }
         let mutable seen = ([boolean; 2])::zero()
         {
@@ -138,7 +138,7 @@ export function test_set_global_random(mutable t: &testing::T) {
                 let r = bytes::new_reader(buf)
                 let (mutable got, err) = ecdsa::generate_key(elliptic::p384(), r)
                 if err != nil {
-                    t.common.fatalf("ecdsa.GenerateKey: %v", err)
+                    t.fatalf("ecdsa.GenerateKey: %v", err)
                 }
                 when {
                     got.equal(exp1) => {
@@ -148,7 +148,7 @@ export function test_set_global_random(mutable t: &testing::T) {
                         seen[1] = true
                     }
                     _ => {
-                        t.common.fatalf("ecdsa.GenerateKey with custom reader = %x; want %x or %x", got.d.bytes(), exp1.d.bytes(), exp2.d.bytes())
+                        t.fatalf("ecdsa.GenerateKey with custom reader = %x; want %x or %x", got.d.bytes(), exp1.d.bytes(), exp2.d.bytes())
                     }
                 }
                 if seen[0] and seen[1] {
@@ -158,7 +158,7 @@ export function test_set_global_random(mutable t: &testing::T) {
             }
         }
         if not seen[0] or not seen[1] {
-            t.common.errorf("ecdsa.GenerateKey with custom reader did not produce both expected keys")
+            t.errorf("ecdsa.GenerateKey with custom reader did not produce both expected keys")
         }
         set_global_random(t, 1)
         seen = ([boolean; 2])::zero()
@@ -168,7 +168,7 @@ export function test_set_global_random(mutable t: &testing::T) {
                 let r = bytes::new_reader(buf)
                 let (mutable got, err) = ecdsa::generate_key(elliptic::p384(), r)
                 if err != nil {
-                    t.common.fatalf("ecdsa.GenerateKey: %v", err)
+                    t.fatalf("ecdsa.GenerateKey: %v", err)
                 }
                 when {
                     got.equal(exp1) => {
@@ -178,7 +178,7 @@ export function test_set_global_random(mutable t: &testing::T) {
                         seen[1] = true
                     }
                     _ => {
-                        t.common.fatalf("ecdsa.GenerateKey with custom reader and SetGlobalRandom = %x; want %x or %x", got.d.bytes(), exp1.d.bytes(), exp2.d.bytes())
+                        t.fatalf("ecdsa.GenerateKey with custom reader and SetGlobalRandom = %x; want %x or %x", got.d.bytes(), exp1.d.bytes(), exp2.d.bytes())
                     }
                 }
                 if seen[0] and seen[1] {
@@ -188,7 +188,7 @@ export function test_set_global_random(mutable t: &testing::T) {
             }
         }
         if not seen[0] or not seen[1] {
-            t.common.errorf("ecdsa.GenerateKey with custom reader and SetGlobalRandom did not produce both expected keys")
+            t.errorf("ecdsa.GenerateKey with custom reader and SetGlobalRandom did not produce both expected keys")
         }
     })
 }

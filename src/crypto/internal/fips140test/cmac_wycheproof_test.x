@@ -35,17 +35,17 @@ export function test_cmac_wycheproof(mutable t: &testing::T) {
                 let want_pass = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                 let (b, err) = aes::new(key)
                 if err != nil {
-                    t.common.fatalf("aes.New: %v", err)
+                    t.fatalf("aes.New: %v", err)
                 }
                 let mutable c = gcm::new_cmac(b)
                 let tag = c.mac(msg)
                 if bytes::equal(tag[..], expected_tag) {
                     if not want_pass {
-                        t.common.errorf("expected failure but tag matched")
+                        t.errorf("expected failure but tag matched")
                     }
                 } else {
                     if want_pass {
-                        t.common.errorf("tag mismatch: got %x, want %x", tag[..], expected_tag)
+                        t.errorf("tag mismatch: got %x, want %x", tag[..], expected_tag)
                     }
                 }
             })

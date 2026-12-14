@@ -41,13 +41,13 @@ export struct VarAndLoop {
 export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
     let mutable transformed: [VarAndLoop] = nil
     let describe = function(mutable n: &ir::Name) -> string {
-        let pos = n.mini_expr.mini_node.pos()
+        let pos = n.pos()
         let inner = base::ctxt.innermost_pos(pos)
         let outer = base::ctxt.outermost_pos(pos)
         if inner == outer {
             return fmt::sprintf("loop variable %v now per-iteration", n)
         }
-        return fmt::sprintf("loop variable %v now per-iteration (loop inlined into %s:%d)", n, outer.filename(), outer.lico.line())
+        return fmt::sprintf("loop variable %v now per-iteration (loop inlined into %s:%d)", n, outer.filename(), outer.line())
     }
     let for_capture = function() {
         let mutable seq = 1
@@ -59,7 +59,7 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
             {
                 let (mutable n, ok) = try_as<&ir::Name>(x)
                 if ok {
-                    if n.mini_expr.type().kind() == types::TBLANK {
+                    if n.type().kind() == types::TBLANK {
                         return
                     }
                     possibly_leaked[n] = base::debug.loop_var >= 11
@@ -68,9 +68,9 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
         }
         let mutable last_pos = src::XPos {}
         let update_last_pos = function(p: src::XPos) {
-            let pl = p.lico.line()
-            let ll = last_pos.lico.line()
-            if p.same_file(last_pos) and (pl > ll or (pl == ll and p.lico.col() > last_pos.lico.col())) {
+            let pl = p.line()
+            let ll = last_pos.line()
+            if p.same_file(last_pos) and (pl > ll or (pl == ll and p.col() > last_pos.col())) {
                 last_pos = p
             }
         }
@@ -81,13 +81,13 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                     let desc = function() -> string {
                         return describe(n)
                     }
-                    if base::loop_var_hash.match_pos(n.mini_expr.mini_node.pos(), desc) {
+                    if base::loop_var_hash.match_pos(n.pos(), desc) {
                         transformed = transformed.appending(VarAndLoop { name: n, loop: x, last_pos: last_pos })
-                        let mutable tk = typecheck::temp_at(base::pos, fn, n.mini_expr.type())
-                        tk.mini_expr.mini_node.set_typecheck(1)
-                        let mutable as = ir::new_assign_stmt(x.mini_stmt.mini_node.pos(), n, tk)
+                        let mutable tk = typecheck::temp_at(base::pos, fn, n.type())
+                        tk.set_typecheck(1)
+                        let mutable as = ir::new_assign_stmt(x.pos(), n, tk)
                         as.def = true
-                        as.mini_stmt.mini_node.set_typecheck(1)
+                        as.set_typecheck(1)
                         x.body.prepend(as)
                         dcl_fixups[n] = as
                         return tk
@@ -155,7 +155,7 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                     note_may_leak(x.value)
                     loop_depth += 1
                     let saved_last_pos = last_pos
-                    last_pos = x.mini_stmt.mini_node.pos()
+                    last_pos = x.pos()
                     ir::do_children(n, scan_children_then_transform)
                     loop_depth -= 1
                     x.key = maybe_replace_var(x.key, x)
@@ -173,7 +173,7 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                     for_all_def_in_init(x, note_may_leak)
                     loop_depth += 1
                     let saved_last_pos = last_pos
-                    last_pos = x.mini_stmt.mini_node.pos()
+                    last_pos = x.pos()
                     ir::do_children(n, scan_children_then_transform)
                     loop_depth -= 1
                     let mutable leaked: [&ir::Name] = nil
@@ -184,7 +184,7 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                                 let desc = function() -> string {
                                     return describe(n)
                                 }
-                                if base::loop_var_hash.match_pos(n.mini_expr.mini_node.pos(), desc) {
+                                if base::loop_var_hash.match_pos(n.pos(), desc) {
                                     leaked = leaked.appending(n)
                                 }
                             }
@@ -196,30 +196,30 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                         let mutable z_prime_for_z = ({&ir::Name: &ir::Name})::new()
                         for z in leaked {
                             transformed = transformed.appending(VarAndLoop { name: z, loop: x, last_pos: last_pos })
-                            let mutable tz = typecheck::temp_at(base::pos, fn, z.mini_expr.type())
-                            tz.mini_expr.mini_node.set_typecheck(1)
+                            let mutable tz = typecheck::temp_at(base::pos, fn, z.type())
+                            tz.set_typecheck(1)
                             z_prime_for_z[z] = tz
-                            let mutable as = ir::new_assign_stmt(x.mini_stmt.mini_node.pos(), z, tz)
+                            let mutable as = ir::new_assign_stmt(x.pos(), z, tz)
                             as.def = true
-                            as.mini_stmt.mini_node.set_typecheck(1)
+                            as.set_typecheck(1)
                             z.defn = as
                             pre_body.append(as)
                             dcl_fixups[z] = as
-                            as = ir::new_assign_stmt(x.mini_stmt.mini_node.pos(), tz, z)
-                            as.mini_stmt.mini_node.set_typecheck(1)
+                            as = ir::new_assign_stmt(x.pos(), tz, z)
+                            as.set_typecheck(1)
                             post_body.append(as)
                         }
                         let label = typecheck::lookup(fmt::sprintf(".3clNext_%d", seq))
                         seq += 1
-                        let mutable label_stmt = ir::new_label_stmt(x.mini_stmt.mini_node.pos(), label)
-                        label_stmt.mini_stmt.mini_node.set_typecheck(1)
+                        let mutable label_stmt = ir::new_label_stmt(x.pos(), label)
+                        label_stmt.set_typecheck(1)
                         let loop_label = x.label
                         let mutable loop_depth = 0
                         let mutable edit_continues: (ir::Node) -> boolean = nil
                         edit_continues = function(x: ir::Node) -> boolean {
                             when x is {
                                 &ir::BranchStmt as c => {
-                                    if c.mini_stmt.mini_node.op() == ir::OCONTINUE and ((loop_depth == 0 and c.label == nil) or (loop_label != nil and c.label == loop_label)) {
+                                    if c.op() == ir::OCONTINUE and ((loop_depth == 0 and c.label == nil) or (loop_label != nil and c.label == loop_label)) {
                                         c.label = label
                                         c.set_op(ir::OGOTO)
                                     }
@@ -250,24 +250,24 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                         let mutable tmp_first_dcl: ir::Node = nil
                         if post_not_nil {
                             let tmp_first = typecheck::temp_at(base::pos, fn, types::types[types::TBOOL])
-                            tmp_first_dcl = typecheck::stmt(ir::new_assign_stmt(x.mini_stmt.mini_node.pos(), tmp_first, ir::new_bool(base::pos, true)))
-                            let tmp_first_set_false = typecheck::stmt(ir::new_assign_stmt(x.mini_stmt.mini_node.pos(), tmp_first, ir::new_bool(base::pos, false)))
-                            let mutable if_tmp_first = ir::new_if_stmt(x.mini_stmt.mini_node.pos(), tmp_first, [tmp_first_set_false], [x.post])
-                            if_tmp_first.mini_stmt.ptr_init().append(typecheck::stmt(ir::new_decl(base::pos, ir::ODCL, tmp_first)))
+                            tmp_first_dcl = typecheck::stmt(ir::new_assign_stmt(x.pos(), tmp_first, ir::new_bool(base::pos, true)))
+                            let tmp_first_set_false = typecheck::stmt(ir::new_assign_stmt(x.pos(), tmp_first, ir::new_bool(base::pos, false)))
+                            let mutable if_tmp_first = ir::new_if_stmt(x.pos(), tmp_first, ir::Nodes { tmp_first_set_false }, ir::Nodes { x.post })
+                            if_tmp_first.ptr_init().append(typecheck::stmt(ir::new_decl(base::pos, ir::ODCL, tmp_first)))
                             pre_body.append(typecheck::stmt(if_tmp_first))
                         }
                         if x.cond != nil {
                             let mutable not_cond = ir::new_unary_expr(x.cond.pos(), ir::ONOT, x.cond)
-                            not_cond.mini_expr.set_type(x.cond.type())
-                            not_cond.mini_expr.mini_node.set_typecheck(1)
-                            let mutable new_break = ir::new_branch_stmt(x.mini_stmt.mini_node.pos(), ir::OBREAK, nil)
-                            new_break.mini_stmt.mini_node.set_typecheck(1)
-                            let mutable if_not_cond = ir::new_if_stmt(x.mini_stmt.mini_node.pos(), not_cond, [new_break], nil)
-                            if_not_cond.mini_stmt.mini_node.set_typecheck(1)
+                            not_cond.set_type(x.cond.type())
+                            not_cond.set_typecheck(1)
+                            let mutable new_break = ir::new_branch_stmt(x.pos(), ir::OBREAK, nil)
+                            new_break.set_typecheck(1)
+                            let mutable if_not_cond = ir::new_if_stmt(x.pos(), not_cond, ir::Nodes { new_break }, nil)
+                            if_not_cond.set_typecheck(1)
                             pre_body.append(if_not_cond)
                         }
                         if post_not_nil {
-                            x.mini_stmt.ptr_init().append(tmp_first_dcl)
+                            x.ptr_init().append(tmp_first_dcl)
                         }
                         pre_body.append(body_continue...)
                         pre_body.append(label_stmt)
@@ -299,7 +299,7 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
                                 if s != nil {
                                     when s is {
                                         &ir::AssignStmt as a => {
-                                            a.mini_stmt.ptr_init().prepend(d)
+                                            a.ptr_init().prepend(d)
                                             dcl_fixups.remove(d.x)
                                         }
                                         _ => {
@@ -336,7 +336,7 @@ export function for_capture(fn: &ir::Func) -> [VarAndLoop] {
 // for_all_def_in_init_update applies "do" to all the defining assignments in the Init clause of a ForStmt.
 // This abstracts away some of the boilerplate from the already complex and verbose for-3-clause case.
 function for_all_def_in_init_update(mutable x: &ir::ForStmt, do: (ir::Node, &ir::Node) -> unit) {
-    for s in x.mini_stmt.init() {
+    for s in x.init() {
         when s is {
             &ir::AssignListStmt as y => {
                 if not y.def {
@@ -444,7 +444,7 @@ export function log_transformations(transformed: [VarAndLoop]) {
                     loops = loops.appending(LoopPos { loop: l, last: lv.last_pos, curfn: n.curfn })
                 }
             }
-            let pos = n.mini_expr.mini_node.pos()
+            let pos = n.pos()
             let inner = base::ctxt.innermost_pos(pos)
             let outer = base::ctxt.outermost_pos(pos)
             if logopt::enabled() {
@@ -452,7 +452,7 @@ export function log_transformations(transformed: [VarAndLoop]) {
                 if inner != outer {
                     n_string = fmt::sprintf("%v (from inline)", n)
                 }
-                if n.mini_expr.mini_node.esc() == ir::ESC_HEAP {
+                if n.esc() == ir::ESC_HEAP {
                     logopt::log_opt(pos, "iteration-variable-to-heap", "loopvar", ir::func_name(n.curfn), n_string)
                 } else {
                     logopt::log_opt(pos, "iteration-variable-to-stack", "loopvar", ir::func_name(n.curfn), n_string)
@@ -460,17 +460,17 @@ export function log_transformations(transformed: [VarAndLoop]) {
             }
             if print {
                 if inner == outer {
-                    if n.mini_expr.mini_node.esc() == ir::ESC_HEAP {
+                    if n.esc() == ir::ESC_HEAP {
                         base::warnf_at(pos, "loop variable %v now per-iteration, heap-allocated", n)
                     } else {
                         base::warnf_at(pos, "loop variable %v now per-iteration, stack-allocated", n)
                     }
                 } else {
                     let inner_x_pos = true_inlined_pos(inner)
-                    if n.mini_expr.mini_node.esc() == ir::ESC_HEAP {
-                        base::warnf_at(inner_x_pos, "loop variable %v now per-iteration, heap-allocated (loop inlined into %s:%d)", n, outer.filename(), outer.lico.line())
+                    if n.esc() == ir::ESC_HEAP {
+                        base::warnf_at(inner_x_pos, "loop variable %v now per-iteration, heap-allocated (loop inlined into %s:%d)", n, outer.filename(), outer.line())
                     } else {
-                        base::warnf_at(inner_x_pos, "loop variable %v now per-iteration, stack-allocated (loop inlined into %s:%d)", n, outer.filename(), outer.lico.line())
+                        base::warnf_at(inner_x_pos, "loop variable %v now per-iteration, stack-allocated (loop inlined into %s:%d)", n, outer.filename(), outer.line())
                     }
                 }
             }
@@ -492,11 +492,11 @@ export function log_transformations(transformed: [VarAndLoop]) {
                 let inner = base::ctxt.innermost_pos(pos)
                 let outer = base::ctxt.outermost_pos(pos)
                 if inner == outer {
-                    base::warnf_at(pos, "%s loop ending at %d:%d was modified", loop_kind, last.lico.line(), last.lico.col())
+                    base::warnf_at(pos, "%s loop ending at %d:%d was modified", loop_kind, last.line(), last.col())
                 } else {
                     pos = true_inlined_pos(inner)
                     last = true_inlined_pos(base::ctxt.innermost_pos(last))
-                    base::warnf_at(pos, "%s loop ending at %d:%d was modified (loop inlined into %s:%d)", loop_kind, last.lico.line(), last.lico.col(), outer.filename(), outer.lico.line())
+                    base::warnf_at(pos, "%s loop ending at %d:%d was modified (loop inlined into %s:%d)", loop_kind, last.line(), last.col(), outer.filename(), outer.line())
                 }
             }
         }

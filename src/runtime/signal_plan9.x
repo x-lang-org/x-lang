@@ -16,20 +16,4 @@ struct SigTabT {
 // of these.
 // If you add entries to this table, you must respect the prefix ordering
 // and also update the constant values is os2_plan9.go.
-let sigtable: [SigTabT; 15] = [
-    SigTabT { flags: SIG_THROW, name: "sys: trap: debug exception" },
-    SigTabT { flags: SIG_THROW, name: "sys: trap: invalid opcode" },
-    SigTabT { flags: SIG_PANIC, name: "sys: trap: fault read" },
-    SigTabT { flags: SIG_PANIC, name: "sys: trap: fault write" },
-    SigTabT { flags: SIG_PANIC, name: "sys: trap: divide error" },
-    SigTabT { flags: SIG_PANIC, name: "sys: fp:" },
-    SigTabT { flags: SIG_PANIC, name: "sys: trap:" },
-    SigTabT { flags: SIG_NOTIFY, name: "sys: write on closed pipe" },
-    SigTabT { flags: SIG_THROW, name: "sys:" },
-    SigTabT { flags: SIG_GO_EXIT, name: "go: exit " },
-    SigTabT { flags: SIG_KILL, name: "kill" },
-    SigTabT { flags: SIG_NOTIFY + SIG_KILL, name: "interrupt" },
-    SigTabT { flags: SIG_NOTIFY + SIG_KILL, name: "hangup" },
-    SigTabT { flags: SIG_NOTIFY, name: "alarm" },
-    SigTabT { flags: SIG_NOTIFY + SIG_THROW, name: "abort" }
-]
+let sigtable = ([SigTabT; 15]) { SigTabT { flags: SIG_THROW, name: "sys: trap: debug exception" }, SigTabT { flags: SIG_THROW, name: "sys: trap: invalid opcode" }, SigTabT { flags: SIG_PANIC, name: "sys: trap: fault read" }, SigTabT { flags: SIG_PANIC, name: "sys: trap: fault write" }, SigTabT { flags: SIG_PANIC, name: "sys: trap: divide error" }, SigTabT { flags: SIG_PANIC, name: "sys: fp:" }, SigTabT { flags: SIG_PANIC, name: "sys: trap:" }, SigTabT { flags: SIG_NOTIFY, name: "sys: write on closed pipe" }, SigTabT { flags: SIG_THROW, name: "sys:" }, SigTabT { flags: SIG_GO_EXIT, name: "go: exit " }, SigTabT { flags: SIG_KILL, name: "kill" }, SigTabT { flags: SIG_NOTIFY + SIG_KILL, name: "interrupt" }, SigTabT { flags: SIG_NOTIFY + SIG_KILL, name: "hangup" }, SigTabT { flags: SIG_NOTIFY, name: "alarm" }, SigTabT { flags: SIG_NOTIFY + SIG_THROW, name: "abort" } }

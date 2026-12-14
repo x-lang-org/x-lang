@@ -8,7 +8,9 @@ module arm64
 import math.bits
 import testing
 import cmd.internal.obj
+import unsafe as _
 
+//go:linkname decode_logical_imm_arr_encoding cmd/internal/obj/arm64.decodeLogicalImmArrEncoding
 // decode_logical_imm_arr_encoding is translated from DecodeBitMasks in ARM64
 // ASL. It implements the decoding logic of imm13 defined by ARM64 specification.
 function decode_logical_imm_arr_encoding(imm13: uint32, arr: uint32) -> (uint64, boolean) {
@@ -65,6 +67,7 @@ function decode_logical_imm_arr_encoding(imm13: uint32, arr: uint32) -> (uint64,
     return (wmask & mask, true)
 }
 
+//go:linkname fuzz_logical_imm_arr_encoding cmd/internal/obj/arm64.FuzzLogicalImmArrEncoding
 export function fuzz_logical_imm_arr_encoding(mutable f: &testing::F) {
     f.add(0x55 as uint64, ARNG_B as uint32)
     f.add(0xAA as uint64, ARNG_B as uint32)
@@ -88,7 +91,7 @@ export function fuzz_logical_imm_arr_encoding(mutable f: &testing::F) {
         let mutable decoded: uint64 = 0
         (decoded, ok) = decode_logical_imm_arr_encoding(imm13, arr)
         if not ok {
-            t.common.errorf("Failed to decode imm13=0x%x arr=%d", imm13, arr)
+            t.errorf("Failed to decode imm13=0x%x arr=%d", imm13, arr)
             return
         }
         let mutable mask: uint64 = 0
@@ -108,7 +111,7 @@ export function fuzz_logical_imm_arr_encoding(mutable f: &testing::F) {
         }
         let expected = v & mask
         if decoded != expected {
-            t.common.errorf("Fuzz roundtrip failed for v=0x%x arr=%d. Expected 0x%x, got 0x%x (imm13=0x%x)", v, arr, expected, decoded, imm13)
+            t.errorf("Fuzz roundtrip failed for v=0x%x arr=%d. Expected 0x%x, got 0x%x (imm13=0x%x)", v, arr, expected, decoded, imm13)
         }
     })
 }

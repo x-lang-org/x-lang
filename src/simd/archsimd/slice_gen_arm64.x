@@ -4,6 +4,9 @@
 // Translated from go1.27.5 src/simd/archsimd/slice_gen_arm64.go
 module archsimd
 
+import unsafe as _
+
+//go:linkname load_int8x16 simd/archsimd.LoadInt8x16
 // load_int8x16 loads an Int8x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_int8x16(s: [int8]) -> Int8x16 {
@@ -16,6 +19,7 @@ export function (x: Int8x16).store(s: [int8]) {
     x.store_array(s as &[int8; 16])
 }
 
+//go:linkname load_int16x8 simd/archsimd.LoadInt16x8
 // load_int16x8 loads an Int16x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_int16x8(s: [int16]) -> Int16x8 {
@@ -28,6 +32,7 @@ export function (x: Int16x8).store(s: [int16]) {
     x.store_array(s as &[int16; 8])
 }
 
+//go:linkname load_int32x4 simd/archsimd.LoadInt32x4
 // load_int32x4 loads an Int32x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_int32x4(s: [int32]) -> Int32x4 {
@@ -40,6 +45,7 @@ export function (x: Int32x4).store(s: [int32]) {
     x.store_array(s as &[int32; 4])
 }
 
+//go:linkname load_int64x2 simd/archsimd.LoadInt64x2
 // load_int64x2 loads an Int64x2 from a slice of elements.
 // If s does not have at least 2 elements, it panics.
 export function load_int64x2(s: [int64]) -> Int64x2 {
@@ -52,6 +58,7 @@ export function (x: Int64x2).store(s: [int64]) {
     x.store_array(s as &[int64; 2])
 }
 
+//go:linkname load_uint8x16 simd/archsimd.LoadUint8x16
 // load_uint8x16 loads an Uint8x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_uint8x16(s: [uint8]) -> Uint8x16 {
@@ -64,6 +71,7 @@ export function (x: Uint8x16).store(s: [uint8]) {
     x.store_array(s as &[uint8; 16])
 }
 
+//go:linkname load_uint16x8 simd/archsimd.LoadUint16x8
 // load_uint16x8 loads an Uint16x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_uint16x8(s: [uint16]) -> Uint16x8 {
@@ -76,6 +84,7 @@ export function (x: Uint16x8).store(s: [uint16]) {
     x.store_array(s as &[uint16; 8])
 }
 
+//go:linkname load_uint32x4 simd/archsimd.LoadUint32x4
 // load_uint32x4 loads an Uint32x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_uint32x4(s: [uint32]) -> Uint32x4 {
@@ -88,6 +97,7 @@ export function (x: Uint32x4).store(s: [uint32]) {
     x.store_array(s as &[uint32; 4])
 }
 
+//go:linkname load_uint64x2 simd/archsimd.LoadUint64x2
 // load_uint64x2 loads an Uint64x2 from a slice of elements.
 // If s does not have at least 2 elements, it panics.
 export function load_uint64x2(s: [uint64]) -> Uint64x2 {
@@ -100,6 +110,7 @@ export function (x: Uint64x2).store(s: [uint64]) {
     x.store_array(s as &[uint64; 2])
 }
 
+//go:linkname load_float32x4 simd/archsimd.LoadFloat32x4
 // load_float32x4 loads a Float32x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_float32x4(s: [float32]) -> Float32x4 {
@@ -112,6 +123,7 @@ export function (x: Float32x4).store(s: [float32]) {
     x.store_array(s as &[float32; 4])
 }
 
+//go:linkname load_float64x2 simd/archsimd.LoadFloat64x2
 // load_float64x2 loads a Float64x2 from a slice of elements.
 // If s does not have at least 2 elements, it panics.
 export function load_float64x2(s: [float]) -> Float64x2 {

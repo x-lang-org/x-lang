@@ -37,7 +37,7 @@ export function test_get_line(mutable t: &testing::T) {
     for (i, test) in get_line_tests {
         let (x, y, _) = get_line(test.in as [byte])
         if x as string != test.out1 or y as string != test.out2 {
-            t.common.errorf("#%d got:%+v,%+v want:%s,%s", i, x, y, test.out1, test.out2)
+            t.errorf("#%d got:%+v,%+v want:%s,%s", i, x, y, test.out1, test.out2)
         }
     }
 }
@@ -45,37 +45,37 @@ export function test_get_line(mutable t: &testing::T) {
 export function test_decode(mutable t: &testing::T) {
     let (mutable result, mutable remainder) = decode(pem_data as [byte])
     if not reflect::deep_equal(result, certificate) {
-        t.common.errorf("#0 got:%#v want:%#v", result, certificate)
+        t.errorf("#0 got:%#v want:%#v", result, certificate)
     }
     (result, remainder) = decode(remainder)
     if not reflect::deep_equal(result, private_key) {
-        t.common.errorf("#1 got:%#v want:%#v", result, private_key)
+        t.errorf("#1 got:%#v want:%#v", result, private_key)
     }
     let is_empty = function(block: &Block) -> boolean {
         return block != nil and block.type == "EMPTY" and block.headers.length() == 0 and block.bytes.length() == 0
     }
     (result, remainder) = decode(remainder)
     if not is_empty(result) {
-        t.common.errorf("#2 should be empty but got:%#v", result)
+        t.errorf("#2 should be empty but got:%#v", result)
     }
     (result, remainder) = decode(remainder)
     if not is_empty(result) {
-        t.common.errorf("#3 should be empty but got:%#v", result)
+        t.errorf("#3 should be empty but got:%#v", result)
     }
     (result, remainder) = decode(remainder)
     if not is_empty(result) {
-        t.common.errorf("#4 should be empty but got:%#v", result)
+        t.errorf("#4 should be empty but got:%#v", result)
     }
     (result, remainder) = decode(remainder)
     if result == nil or result.type != "VALID HEADERS" or result.headers.length() != 1 {
-        t.common.errorf("#5 expected single header block but got :%v", result)
+        t.errorf("#5 expected single header block but got :%v", result)
     }
     if remainder.length() != 0 {
-        t.common.errorf("expected nothing remaining of pemData, but found %s", remainder as string)
+        t.errorf("expected nothing remaining of pemData, but found %s", remainder as string)
     }
     (result, _) = decode(pem_private_key2 as [byte])
     if not reflect::deep_equal(result, private_key2) {
-        t.common.errorf("#2 got:%#v want:%#v", result, private_key2)
+        t.errorf("#2 got:%#v want:%#v", result, private_key2)
     }
 }
 
@@ -107,10 +107,10 @@ export function test_bad_decode(mutable t: &testing::T) {
     for test in bad_pem_tests {
         let (result, rest) = decode(test.input as [byte])
         if result != nil {
-            t.common.errorf("unexpected success while parsing %q", test.name)
+            t.errorf("unexpected success while parsing %q", test.name)
         }
         if rest as string != test.input {
-            t.common.errorf("unexpected rest: %q; want = %q", rest, test.input)
+            t.errorf("unexpected rest: %q; want = %q", rest, test.input)
         }
     }
 }
@@ -119,14 +119,14 @@ export function test_cve202224675(mutable t: &testing::T) {
     let input = strings::repeat("-----BEGIN \n", 10000000) as [byte]
     let (result, rest) = decode(input)
     if result != nil or not bytes::equal(rest, input) {
-        t.common.errorf("Encode of %#v decoded as %#v", input, rest)
+        t.errorf("Encode of %#v decoded as %#v", input, rest)
     }
 }
 
 export function test_encode(mutable t: &testing::T) {
     let r = encode_to_memory(private_key2)
     if r as string != pem_private_key2 {
-        t.common.errorf("got:%s want:%s", r, pem_private_key2)
+        t.errorf("got:%s want:%s", r, pem_private_key2)
     }
 }
 
@@ -152,18 +152,18 @@ export function test_line_breaker(mutable t: &testing::T) {
         breaker.out = buf
         let (_, mutable err) = breaker.write(test.in as [byte])
         if err != nil {
-            t.common.errorf("#%d: error from Write: %s", i, err)
+            t.errorf("#%d: error from Write: %s", i, err)
             continue
         }
         err = breaker.close()
         if err != nil {
-            t.common.errorf("#%d: error from Close: %s", i, err)
+            t.errorf("#%d: error from Close: %s", i, err)
             continue
         }
         {
             let got = buf.string()
             if got != test.out {
-                t.common.errorf("#%d: got:%s want:%s", i, got, test.out)
+                t.errorf("#%d: got:%s want:%s", i, got, test.out)
             }
         }
     }
@@ -176,7 +176,7 @@ export function test_line_breaker(mutable t: &testing::T) {
             while i < test.in.length() {
                 let (_, err) = breaker.write(test.in[i..<i + 1] as [byte])
                 if err != nil {
-                    t.common.errorf("#%d: error from Write (byte by byte): %s", i, err)
+                    t.errorf("#%d: error from Write (byte by byte): %s", i, err)
                     i += 1
                     continue
                 }
@@ -185,13 +185,13 @@ export function test_line_breaker(mutable t: &testing::T) {
         }
         let err = breaker.close()
         if err != nil {
-            t.common.errorf("#%d: error from Close (byte by byte): %s", i, err)
+            t.errorf("#%d: error from Close (byte by byte): %s", i, err)
             continue
         }
         {
             let got = buf.string()
             if got != test.out {
-                t.common.errorf("#%d: (byte by byte) got:%s want:%s", i, got, test.out)
+                t.errorf("#%d: (byte by byte) got:%s want:%s", i, got, test.out)
             }
         }
     }
@@ -214,7 +214,7 @@ export function test_fuzz(mutable t: &testing::T) {
         {
             let err = encode(&buf, &block)
             if err != nil {
-                t.common.errorf("Encode of %#v resulted in error: %s", &block, err)
+                t.errorf("Encode of %#v resulted in error: %s", &block, err)
                 return false
             }
         }
@@ -226,11 +226,11 @@ export function test_fuzz(mutable t: &testing::T) {
             block.bytes = ([byte])::with_length(0)
         }
         if not reflect::deep_equal(decoded, &block) {
-            t.common.errorf("Encode of %#v decoded as %#v", &block, decoded)
+            t.errorf("Encode of %#v decoded as %#v", &block, decoded)
             return false
         }
         if rest.length() != 0 {
-            t.common.errorf("Encode of %#v decoded correctly, but with %x left over", block, rest)
+            t.errorf("Encode of %#v decoded correctly, but with %x left over", block, rest)
             return false
         }
         return true
@@ -420,16 +420,16 @@ export function test_bad_encode(mutable t: &testing::T) {
     {
         let err = encode(&buf, b)
         if err == nil {
-            t.common.fatalf("Encode did not report invalid header")
+            t.fatalf("Encode did not report invalid header")
         }
     }
     if buf.len() != 0 {
-        t.common.fatalf("Encode wrote data before reporting invalid header")
+        t.fatalf("Encode wrote data before reporting invalid header")
     }
     {
         let data = encode_to_memory(b)
         if data != nil {
-            t.common.fatalf("EncodeToMemory returned non-nil data")
+            t.fatalf("EncodeToMemory returned non-nil data")
         }
     }
 }
@@ -453,13 +453,13 @@ export function test_decode_strange_cases(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (block, _) = decode(tc.pem as [byte])
             if block == nil {
-                t.common.fatal("expected valid block")
+                t.fatal("expected valid block")
             }
             if block.type != sentinel_type {
-                t.common.fatalf("unexpected block returned, got type %q, want type %q", block.type, sentinel_type)
+                t.fatalf("unexpected block returned, got type %q, want type %q", block.type, sentinel_type)
             }
             if not bytes::equal(block.bytes, sentinel_bytes) {
-                t.common.fatalf("unexpected block content, got %x, want %x", block.bytes, sentinel_bytes)
+                t.fatalf("unexpected block content, got %x, want %x", block.bytes, sentinel_bytes)
             }
         })
     }
@@ -469,7 +469,7 @@ export function test_just_end(mutable t: &testing::T) {
     let pem_data = "\n-----END PUBLIC KEY-----"
     let (block, _) = decode(pem_data as [byte])
     if block != nil {
-        t.common.fatal("unexpected block")
+        t.fatal("unexpected block")
     }
 }
 

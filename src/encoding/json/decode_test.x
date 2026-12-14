@@ -7,7 +7,6 @@
 module json
 
 import bytes
-import encoding
 import errors
 import fmt
 import image
@@ -64,7 +63,7 @@ export struct PP {
 export type SS = string
 
 export function (&SS).unmarshal_json(data: [byte]) -> Error {
-    return &UnmarshalTypeError { "number", reflect::type_for<SS>() }
+    return &UnmarshalTypeError { value: "number", type: reflect::type_for<SS>() }
 }
 
 export type TAlias = T
@@ -90,14 +89,14 @@ export struct TOuter {
 let iface_num_as_float64 = {
     "k1": 1 as float,
     "k2": "s",
-    "k3": [1 as float, 2.0 as float, 3e-3 as float],
+    "k3": ([any]) { 1 as float, 2.0 as float, 3e-3 as float },
     "k4": { "kk1": "s", "kk2": 2 as float },
 }
 
 let iface_num_as_number = {
     "k1": number("1"),
     "k2": "s",
-    "k3": [number("1"), number("2.0"), number("3e-3")],
+    "k3": ([any]) { number("1"), number("2.0"), number("3e-3") },
     "k4": { "kk1": "s", "kk2": number("2") },
 }
 
@@ -191,7 +190,7 @@ export struct Top {
     export loop: Loop,
     export embed0p: Embed0p,
     export embed0q: Embed0q,
-    embed: Embed,
+    export embed: Embed,
 }
 
 export function (self_recv: Top).add(q: image::Point) -> image::Point {
@@ -504,7 +503,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     in: "1e1000",
     ptr: &float::zero(),
     out: 0 as float,
-    err: &UnmarshalTypeError { "number 1e1000", reflect::type_for<float>(), len64("1e1000") },
+    err: &UnmarshalTypeError { value: "number 1e1000", type: reflect::type_for<float>(), offset: len64("1e1000") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "-5",
@@ -713,17 +712,17 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "[1, 2, 3]",
     ptr: &([integer; 3])::zero(),
-    out: [1, 2, 3],
+    out: ([integer; 3]) { 1, 2, 3 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[1, 2, 3]",
     ptr: &([integer; 1])::zero(),
-    out: [1],
+    out: ([integer; 1]) { 1 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[1, 2, 3]",
     ptr: &([integer; 5])::zero(),
-    out: [1, 2, 3, 0, 0],
+    out: ([integer; 5]) { 1, 2, 3, 0, 0 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[1, 2, 3]",
@@ -733,7 +732,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "[]",
     ptr: &([any])::zero(),
-    out: [],
+    out: nil as [any],
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "null",
@@ -743,7 +742,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"T\":[]}",
     ptr: &({string: any})::zero(),
-    out: { "T": [] },
+    out: { "T": nil as [any] },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"T\":null}",
@@ -880,37 +879,37 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     in: "{\"abc\":\"abc\"}",
     ptr: &({integer: string})::zero(),
     out: ({integer: string})::new(),
-    err: &UnmarshalTypeError { "number abc", reflect::type_for<integer>(), len64("{\"") },
+    err: &UnmarshalTypeError { value: "number abc", type: reflect::type_for<integer>(), offset: len64("{\"") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"256\":\"abc\"}",
     ptr: &({uint8: string})::zero(),
     out: ({uint8: string})::new(),
-    err: &UnmarshalTypeError { "number 256", reflect::type_for<uint8>(), len64("{\"") },
+    err: &UnmarshalTypeError { value: "number 256", type: reflect::type_for<uint8>(), offset: len64("{\"") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"128\":\"abc\"}",
     ptr: &({int8: string})::zero(),
     out: ({int8: string})::new(),
-    err: &UnmarshalTypeError { "number 128", reflect::type_for<int8>(), len64("{\"") },
+    err: &UnmarshalTypeError { value: "number 128", type: reflect::type_for<int8>(), offset: len64("{\"") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"-1\":\"abc\"}",
     ptr: &({uint8: string})::zero(),
     out: ({uint8: string})::new(),
-    err: &UnmarshalTypeError { "number -1", reflect::type_for<uint8>(), len64("{\"") },
+    err: &UnmarshalTypeError { value: "number -1", type: reflect::type_for<uint8>(), offset: len64("{\"") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"F\":{\"a\":2,\"3\":4}}",
     ptr: &({string: {integer: integer}})::zero(),
     out: { "F": { 3: 4 } },
-    err: &UnmarshalTypeError { "number a", reflect::type_for<integer>(), len64("{\"F\":{\"") },
+    err: &UnmarshalTypeError { value: "number a", type: reflect::type_for<integer>(), offset: len64("{\"F\":{\"") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"F\":{\"a\":2,\"3\":4}}",
     ptr: &({string: {uint: integer}})::zero(),
     out: { "F": { 3: 4 } },
-    err: &UnmarshalTypeError { "number a", reflect::type_for<uint>(), len64("{\"F\":{\"") },
+    err: &UnmarshalTypeError { value: "number a", type: reflect::type_for<uint>(), offset: len64("{\"F\":{\"") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"x:y\":true}",
@@ -1013,79 +1012,79 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"2009-11-10T23:00:00Z\": \"hello world\"}",
     ptr: &({Point: string})::zero(),
-    err: &UnmarshalTypeError { "object", reflect::type_for<{Point: string}>(), len64("{") },
+    err: &UnmarshalTypeError { value: "object", type: reflect::type_for<{Point: string}>(), offset: len64("{") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"asdf\": \"hello world\"}",
     ptr: &({Unmarshaler: string})::zero(),
-    err: &UnmarshalTypeError { "object", reflect::type_for<{Unmarshaler: string}>(), len64("{") },
+    err: &UnmarshalTypeError { value: "object", type: reflect::type_for<{Unmarshaler: string}>(), offset: len64("{") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "\"AQID\"",
     ptr: &([ByteWithMarshalJSON])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithMarshalJSON]) { 1, 2, 3 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([ByteWithMarshalJSON])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithMarshalJSON]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "\"AQID\"",
     ptr: &([ByteWithMarshalText])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithMarshalText]) { 1, 2, 3 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([ByteWithMarshalText])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithMarshalText]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "\"AQID\"",
     ptr: &([ByteWithPtrMarshalJSON])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithPtrMarshalJSON]) { 1, 2, 3 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([ByteWithPtrMarshalJSON])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithPtrMarshalJSON]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "\"AQID\"",
     ptr: &([ByteWithPtrMarshalText])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithPtrMarshalText]) { 1, 2, 3 },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([ByteWithPtrMarshalText])::zero(),
-    out: [1, 2, 3],
+    out: ([ByteWithPtrMarshalText]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([IntWithMarshalJSON])::zero(),
-    out: [1, 2, 3],
+    out: ([IntWithMarshalJSON]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([IntWithMarshalText])::zero(),
-    out: [1, 2, 3],
+    out: ([IntWithMarshalText]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([IntWithPtrMarshalJSON])::zero(),
-    out: [1, 2, 3],
+    out: ([IntWithPtrMarshalJSON]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[\"Z01\",\"Z02\",\"Z03\"]",
     ptr: &([IntWithPtrMarshalText])::zero(),
-    out: [1, 2, 3],
+    out: ([IntWithPtrMarshalText]) { 1, 2, 3 },
     golden: true,
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
@@ -1157,19 +1156,37 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"V\": {\"F2\": \"hello\"}}",
     ptr: &VOuter {},
-    err: &UnmarshalTypeError { "string", "V", "V.F2", reflect::type_for<int32>(), len64("{\"V\": {\"F2\": \"hello\"") },
+    err: &UnmarshalTypeError {
+        value: "string",
+        struct: "V",
+        field: "V.F2",
+        type: reflect::type_for<int32>(),
+        offset: len64("{\"V\": {\"F2\": \"hello\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"V\": {\"F4\": {}, \"F2\": \"hello\"}}",
     ptr: &VOuter {},
     out: VOuter { v: V { f4: &VOuter {} } },
-    err: &UnmarshalTypeError { "string", "V", "V.F2", reflect::type_for<int32>(), len64("{\"V\": {\"F4\": {}, \"F2\": \"hello\"") },
+    err: &UnmarshalTypeError {
+        value: "string",
+        struct: "V",
+        field: "V.F2",
+        type: reflect::type_for<int32>(),
+        offset: len64("{\"V\": {\"F4\": {}, \"F2\": \"hello\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"Level1a\": \"hello\"}",
     ptr: &Top {},
     out: Top { embed0a: &Embed0a {} },
-    err: &UnmarshalTypeError { "string", "Top", "Embed0a.Level1a", reflect::type_for<integer>(), len64("{\"Level1a\": \"hello\"") },
+    err: &UnmarshalTypeError {
+        value: "string",
+        struct: "Top",
+        field: "Embed0a.Level1a",
+        type: reflect::type_for<integer>(),
+        offset: len64("{\"Level1a\": \"hello\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"B\":\"true\"}",
@@ -1249,39 +1266,63 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     in: "{\"data\":{\"test1\": \"bob\", \"test2\": 123}}",
     ptr: &MapStringToStringData {},
     out: MapStringToStringData { data: { "test1": "bob", "test2": "" } },
-    err: &UnmarshalTypeError { "number", reflect::type_for<string>(), len64("{\"data\":{\"test1\": \"bob\", \"test2\": 123"), "mapStringToStringData", "data" },
+    err: &UnmarshalTypeError {
+        value: "number",
+        type: reflect::type_for<string>(),
+        offset: len64("{\"data\":{\"test1\": \"bob\", \"test2\": 123"),
+        struct: "mapStringToStringData",
+        field: "data",
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"data\":{\"test1\": 123, \"test2\": \"bob\"}}",
     ptr: &MapStringToStringData {},
     out: MapStringToStringData { data: { "test1": "", "test2": "bob" } },
-    err: &UnmarshalTypeError { "number", reflect::type_for<string>(), len64("{\"data\":{\"test1\": 123"), "mapStringToStringData", "data" },
+    err: &UnmarshalTypeError {
+        value: "number",
+        type: reflect::type_for<string>(),
+        offset: len64("{\"data\":{\"test1\": 123"),
+        struct: "mapStringToStringData",
+        field: "data",
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[1, 2, 3]",
     ptr: &MustNotUnmarshalText {},
-    err: &UnmarshalTypeError { "array", reflect::type_for<&MustNotUnmarshalText>(), len64("[") },
+    err: &UnmarshalTypeError { value: "array", type: reflect::type_for<&MustNotUnmarshalText>(), offset: len64("[") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"foo\": \"bar\"}",
     ptr: &MustNotUnmarshalText {},
-    err: &UnmarshalTypeError { "object", reflect::type_for<&MustNotUnmarshalText>(), len64("{") },
+    err: &UnmarshalTypeError { value: "object", type: reflect::type_for<&MustNotUnmarshalText>(), offset: len64("{") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"PP\": {\"T\": {\"Y\": \"bad-type\"}}}",
     ptr: &P {},
-    err: &UnmarshalTypeError { "string", "T", "PP.T.Y", reflect::type_for<integer>(), len64("{\"PP\": {\"T\": {\"Y\": \"bad-type\"") },
+    err: &UnmarshalTypeError {
+        value: "string",
+        struct: "T",
+        field: "PP.T.Y",
+        type: reflect::type_for<integer>(),
+        offset: len64("{\"PP\": {\"T\": {\"Y\": \"bad-type\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"Ts\": [{\"Y\": 1}, {\"Y\": 2}, {\"Y\": \"bad-type\"}]}",
     ptr: &PP {},
     out: PP { ts: [T { y: 1 }, T { y: 2 }, T { y: 0 }] },
-    err: &UnmarshalTypeError { "string", "T", "Ts.Y", reflect::type_for<integer>(), len64("{\"Ts\": [{\"Y\": 1}, {\"Y\": 2}, {\"Y\": \"bad-type\"") },
+    err: &UnmarshalTypeError {
+        value: "string",
+        struct: "T",
+        field: "Ts.Y",
+        type: reflect::type_for<integer>(),
+        offset: len64("{\"Ts\": [{\"Y\": 1}, {\"Y\": 2}, {\"Y\": \"bad-type\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "invalid",
     ptr: &Number::zero(),
-    err: &SyntaxError { "invalid character 'i' looking for beginning of value", len64("i") },
+    err: &SyntaxError { msg: "invalid character 'i' looking for beginning of value", offset: len64("i") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "\"invalid\"",
@@ -1337,13 +1378,13 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "[1,2,true,4,5}",
     ptr: &([integer])::zero(),
-    err: &SyntaxError { "invalid character '}' after array element", len64("[1,2,true,4,5}") },
+    err: &SyntaxError { msg: "invalid character '}' after array element", offset: len64("[1,2,true,4,5}") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[1,2,true,4,5]",
     ptr: &([integer])::zero(),
-    out: [1, 2, 0, 4, 5],
-    err: &UnmarshalTypeError { "bool", reflect::type_for<integer>(), len64("[1,2,true") },
+    out: ([integer]) { 1, 2, 0, 4, 5 },
+    err: &UnmarshalTypeError { value: "bool", type: reflect::type_for<integer>(), offset: len64("[1,2,true") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("DashComma"),
     in: "{\"-\":\"hello\"}",
@@ -1359,19 +1400,24 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     in: "{\"F\":{\"V\":\"s\"}}",
     ptr: &NestedUnamed {},
     out: NestedUnamed {},
-    err: &UnmarshalTypeError { "string", reflect::type_for<integer>(), len64("{\"F\":{\"V\":\"s\""), "F.V" },
+    err: &UnmarshalTypeError {
+        value: "string",
+        type: reflect::type_for<integer>(),
+        offset: len64("{\"F\":{\"V\":\"s\""),
+        field: "F.V",
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("ErrorInterface"),
     in: "1",
     ptr: &Error::zero(),
     out: nil as Error,
-    err: &UnmarshalTypeError { "number", reflect::type_for<Error>(), len64("1") },
+    err: &UnmarshalTypeError { value: "number", type: reflect::type_for<Error>(), offset: len64("1") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("ErrorChan"),
     in: "1",
     ptr: &Channel<integer>::zero(),
     out: nil as Channel<integer>,
-    err: &UnmarshalTypeError { "number", reflect::type_for<Channel<integer>>(), len64("1") },
+    err: &UnmarshalTypeError { value: "number", type: reflect::type_for<Channel<integer>>(), offset: len64("1") },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedInt/GoSyntax"),
     in: "{\"X\": \"-0000123\"}",
@@ -1381,7 +1427,12 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name("QuotedInt/Invalid"),
     in: "{\"X\": \"123 \"}",
     ptr: &struct { export x: int64 } {},
-    err: &UnmarshalTypeError { "number 123 ", reflect::type_for<int64>(), "X", len64("{\"X\": \"123 \"") },
+    err: &UnmarshalTypeError {
+        value: "number 123 ",
+        type: reflect::type_for<int64>(),
+        field: "X",
+        offset: len64("{\"X\": \"123 \""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedUint/GoSyntax"),
     in: "{\"X\": \"0000123\"}",
@@ -1391,7 +1442,12 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name("QuotedUint/Invalid"),
     in: "{\"X\": \"0x123\"}",
     ptr: &struct { export x: uint64 } {},
-    err: &UnmarshalTypeError { "number 0x123", reflect::type_for<uint64>(), "X", len64("{\"X\": \"0x123\"") },
+    err: &UnmarshalTypeError {
+        value: "number 0x123",
+        type: reflect::type_for<uint64>(),
+        field: "X",
+        offset: len64("{\"X\": \"0x123\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedFloat/GoSyntax"),
     in: "{\"X\": \"0x1_4p-2\"}",
@@ -1401,13 +1457,23 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name("QuotedFloat/Invalid"),
     in: "{\"X\": \"1.5e1_\"}",
     ptr: &struct { export x: float } {},
-    err: &UnmarshalTypeError { "number 1.5e1_", reflect::type_for<float>(), "X", len64("{\"X\": \"1.5e1_\"") },
+    err: &UnmarshalTypeError {
+        value: "number 1.5e1_",
+        type: reflect::type_for<float>(),
+        field: "X",
+        offset: len64("{\"X\": \"1.5e1_\""),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("UnsupportedTypes"),
     in: "{\"A\":null,\"B\":[1,2,3],\"C\":321,\"D\":\"X\"}",
     ptr: &struct { export a: Channel<integer>, export b: complex64, export c: integer, export d: () -> unit } {},
     out: struct { export a: Channel<integer>, export b: complex64, export c: integer, export d: () -> unit } { c: 321 },
-    err: &UnmarshalTypeError { "array", reflect::type_for<complex64>(), "B", len64("{\"A\":null,\"B\":[") },
+    err: &UnmarshalTypeError {
+        value: "array",
+        type: reflect::type_for<complex64>(),
+        field: "B",
+        offset: len64("{\"A\":null,\"B\":["),
+    },
 }, struct { export case_name: any, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedNull"),
     in: "{\"A\":\"null\", \"B\":\"null\", \"C\":\"null\", \"D\":\"null\"}",
@@ -1418,19 +1484,19 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 export function test_marshal(mutable t: &testing::T) {
     let (mutable b, mutable err) = marshal(all_value)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if b as string != all_value_compact {
-        t.common.errorf("Marshal:")
+        t.errorf("Marshal:")
         diff(t, b, all_value_compact as [byte])
         return
     }
     (b, err) = marshal(pall_value)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if b as string != pall_value_compact {
-        t.common.errorf("Marshal:")
+        t.errorf("Marshal:")
         diff(t, b, pall_value_compact as [byte])
         return
     }
@@ -1449,7 +1515,7 @@ export function test_marshal_invalid_utf8(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (got, err) = marshal(tt.in)
             if got as string != tt.want or err != nil {
-                t.common.errorf("%s: Marshal(%q):\n\tgot:  (%q, %v)\n\twant: (%q, nil)", tt.where, tt.in, got, err, tt.want)
+                t.errorf("%s: Marshal(%q):\n\tgot:  (%q, %v)\n\twant: (%q, nil)", tt.where, tt.in, got, err, tt.want)
             }
         })
     }
@@ -1459,11 +1525,11 @@ export function test_marshal_number_zero_val(mutable t: &testing::T) {
     let n: Number = any::zero()
     let (out, err) = marshal(n)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let got = out as string
     if got != "0" {
-        t.common.fatalf("Marshal: got %s, want 0", got)
+        t.fatalf("Marshal: got %s, want 0", got)
     }
 }
 
@@ -1480,11 +1546,11 @@ export function test_marshal_embeds(mutable t: &testing::T) {
     }
     let (got, err) = marshal(top)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let want = "{\"Level0\":1,\"Level1b\":2,\"Level1c\":3,\"Level1a\":5,\"LEVEL1B\":6,\"e\":{\"Level1a\":8,\"Level1b\":9,\"Level1c\":10,\"Level1d\":11,\"x\":12},\"Loop1\":13,\"Loop2\":14,\"X\":15,\"Y\":16,\"Z\":17,\"Q\":18}"
     if got as string != want {
-        t.common.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
+        t.errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
     }
 }
 
@@ -1515,7 +1581,7 @@ export function test_unmarshal(mutable t: &testing::T) {
                 let err = check_valid(in, &scan)
                 if err != nil {
                     if not equal_error(err, tt.err) {
-                        t.common.fatalf("%s: checkValid error:\n\tgot  %#v\n\twant %#v", tt.where, err, tt.err)
+                        t.fatalf("%s: checkValid error:\n\tgot  %#v\n\twant %#v", tt.where, err, tt.err)
                     }
                 }
             }
@@ -1524,12 +1590,12 @@ export function test_unmarshal(mutable t: &testing::T) {
             }
             let mutable typ = reflect::type_of(tt.ptr)
             if typ.kind() != reflect::POINTER {
-                t.common.fatalf("%s: unmarshalTest.ptr %T is not a pointer type", tt.where, tt.ptr)
+                t.fatalf("%s: unmarshalTest.ptr %T is not a pointer type", tt.where, tt.ptr)
             }
             typ = typ.elem()
             let v = reflect::new(typ)
             if not reflect::deep_equal(tt.ptr, v.interface()) {
-                t.common.fatalf("%s: unmarshalTest.ptr %#v is not a pointer to a zero value", tt.where, tt.ptr)
+                t.fatalf("%s: unmarshalTest.ptr %#v is not a pointer to a zero value", tt.where, tt.ptr)
             }
             let mutable dec = new_decoder(bytes::new_reader(in))
             if tt.use_number {
@@ -1548,7 +1614,7 @@ export function test_unmarshal(mutable t: &testing::T) {
             {
                 let err = dec.decode(v.interface())
                 if not equal_error(err, tt.err) {
-                    t.common.fatalf("%s: Decode error:\n\tgot:  %v\n\twant: %v\n\n\tgot:  %#v\n\twant: %#v", tt.where, err, tt.err, err, tt.err)
+                    t.fatalf("%s: Decode error:\n\tgot:  %v\n\twant: %v\n\n\tgot:  %#v\n\twant: %#v", tt.where, err, tt.err, err, tt.err)
                 } else if err != nil and tt.out == nil {
                     tt.out = reflect::zero(v.elem().type()).interface()
                 }
@@ -1558,16 +1624,16 @@ export function test_unmarshal(mutable t: &testing::T) {
                 if not reflect::deep_equal(got, tt.out) {
                     let (got_json, _) = marshal(got)
                     let (want_json, _) = marshal(tt.out)
-                    t.common.fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s", tt.where, got, tt.out, got_json, want_json)
+                    t.fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s", tt.where, got, tt.out, got_json, want_json)
                 }
             }
             if tt.err == nil {
                 let (enc, err) = marshal(v.interface())
                 if err != nil {
-                    t.common.fatalf("%s: Marshal error after roundtrip: %v", tt.where, err)
+                    t.fatalf("%s: Marshal error after roundtrip: %v", tt.where, err)
                 }
                 if tt.golden and not bytes::equal(enc, in) {
-                    t.common.errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, enc, in)
+                    t.errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, enc, in)
                 }
                 let vv = reflect::new(reflect::type_of(tt.ptr).elem())
                 dec = new_decoder(bytes::new_reader(enc))
@@ -1577,11 +1643,11 @@ export function test_unmarshal(mutable t: &testing::T) {
                 {
                     let err = dec.decode(vv.interface())
                     if err != nil {
-                        t.common.fatalf("%s: Decode(%#q) error after roundtrip: %v", tt.where, enc, err)
+                        t.fatalf("%s: Decode(%#q) error after roundtrip: %v", tt.where, enc, err)
                     }
                 }
                 if not reflect::deep_equal(v.elem().interface(), vv.elem().interface()) {
-                    t.common.fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s", tt.where, v.elem().interface(), vv.elem().interface(), strip_whitespace(enc as string), strip_whitespace(in as string))
+                    t.fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s", tt.where, v.elem().interface(), vv.elem().interface(), strip_whitespace(enc as string), strip_whitespace(in as string))
                 }
             }
         })
@@ -1594,15 +1660,15 @@ export function test_unmarshal_marshal(mutable t: &testing::T) {
     {
         let err = unmarshal(json_big, &v)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     let (b, err) = marshal(v)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if not bytes::equal(json_big, b) {
-        t.common.errorf("Marshal:")
+        t.errorf("Marshal:")
         diff(t, b, json_big)
         return
     }
@@ -1632,23 +1698,23 @@ export function test_number_accessors(mutable t: &testing::T) {
             {
                 let got = n.string()
                 if got != tt.in {
-                    t.common.errorf("%s: Number(%q).String() = %s, want %s", tt.where, tt.in, got, tt.in)
+                    t.errorf("%s: Number(%q).String() = %s, want %s", tt.where, tt.in, got, tt.in)
                 }
             }
             {
                 let (i, err) = n.int64()
                 if err == nil and tt.int_err == "" and i != tt.i {
-                    t.common.errorf("%s: Number(%q).Int64() = %d, want %d", tt.where, tt.in, i, tt.i)
+                    t.errorf("%s: Number(%q).Int64() = %d, want %d", tt.where, tt.in, i, tt.i)
                 } else if (err == nil and tt.int_err != "") or (err != nil and err.error() != tt.int_err) {
-                    t.common.errorf("%s: Number(%q).Int64() error:\n\tgot:  %v\n\twant: %v", tt.where, tt.in, err, tt.int_err)
+                    t.errorf("%s: Number(%q).Int64() error:\n\tgot:  %v\n\twant: %v", tt.where, tt.in, err, tt.int_err)
                 }
             }
             {
                 let (f, err) = n.float64()
                 if err == nil and tt.float_err == "" and f != tt.f {
-                    t.common.errorf("%s: Number(%q).Float64() = %g, want %g", tt.where, tt.in, f, tt.f)
+                    t.errorf("%s: Number(%q).Float64() = %g, want %g", tt.where, tt.in, f, tt.f)
                 } else if (err == nil and tt.float_err != "") or (err != nil and err.error() != tt.float_err) {
-                    t.common.errorf("%s: Number(%q).Float64() error:\n\tgot  %v\n\twant: %v", tt.where, tt.in, err, tt.float_err)
+                    t.errorf("%s: Number(%q).Float64() error:\n\tgot  %v\n\twant: %v", tt.where, tt.in, err, tt.float_err)
                 }
             }
         })
@@ -1662,17 +1728,17 @@ export function test_large_byte_slice(mutable t: &testing::T) {
     }
     let (b, err) = marshal(s0)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let mutable s1: [byte] = nil
     {
         let err = unmarshal(b, &s1)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     if not bytes::equal(s0, s1) {
-        t.common.errorf("Marshal:")
+        t.errorf("Marshal:")
         diff(t, s0, s1)
     }
 }
@@ -1687,11 +1753,11 @@ export function test_unmarshal_interface(mutable t: &testing::T) {
     {
         let err = unmarshal("{\"X\":1}" as [byte], &i)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     if xint.x != 1 {
-        t.common.fatalf("xint.X = %d, want 1", xint.x)
+        t.fatalf("xint.X = %d, want 1", xint.x)
     }
 }
 
@@ -1701,11 +1767,11 @@ export function test_unmarshal_ptr_ptr(mutable t: &testing::T) {
     {
         let err = unmarshal("{\"X\":1}" as [byte], &pxint)
         if err != nil {
-            t.common.fatalf("Unmarshal: %v", err)
+            t.fatalf("Unmarshal: %v", err)
         }
     }
     if xint.x != 1 {
-        t.common.fatalf("xint.X = %d, want 1", xint.x)
+        t.fatalf("xint.X = %d, want 1", xint.x)
     }
 }
 
@@ -1714,10 +1780,10 @@ export function test_escape(mutable t: &testing::T) {
     const WANT = "\"\\\"foobar\\\"\\u003chtml\\u003e [\\u2028 \\u2029]\""
     let (got, err) = marshal(INPUT)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     if got as string != WANT {
-        t.common.errorf("Marshal(%#q):\n\tgot:  %s\n\twant: %s", INPUT, got, WANT)
+        t.errorf("Marshal(%#q):\n\tgot:  %s\n\twant: %s", INPUT, got, WANT)
     }
 }
 
@@ -1743,7 +1809,7 @@ export function test_error_message_from_misused_string(mutable t: &testing::T) {
             let err = new_decoder(r).decode(&s)
             let got = fmt::sprintf("%v", err)
             if got != tt.err {
-                t.common.errorf("%s: Decode error:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.err)
+                t.errorf("%s: Decode error:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.err)
             }
         })
     }
@@ -1832,10 +1898,10 @@ let all_value = All {
     uintptr_str: 44,
     string: "16",
     map: { "17": Small { tag: "tag17" }, "18": Small { tag: "tag18" } },
-    map_p: { "19": &Small { "tag19" }, "20": nil },
+    map_p: { "19": &Small { tag: "tag19" }, "20": nil },
     empty_map: ({string: Small})::new(),
     slice: [Small { tag: "tag20" }, Small { tag: "tag21" }],
-    slice_p: [&Small { "tag22" }, nil, &Small { "tag23" }],
+    slice_p: [&Small { tag: "tag22" }, nil, &Small { tag: "tag23" }],
     empty_slice: [],
     string_slice: ["str24", "str25", "str26"],
     byte_slice: [27, 28, 29],
@@ -1891,11 +1957,11 @@ export function test_ref_unmarshal(mutable t: &testing::T) {
     {
         let err = unmarshal("{\"R0\":\"ref\",\"R1\":\"ref\",\"R2\":\"ref\",\"R3\":\"ref\"}" as [byte], &got)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     if not reflect::deep_equal(got, want) {
-        t.common.errorf("Unmarsha:\n\tgot:  %+v\n\twant: %+v", got, want)
+        t.errorf("Unmarsha:\n\tgot:  %+v\n\twant: %+v", got, want)
     }
 }
 
@@ -1913,10 +1979,10 @@ export function test_empty_string(mutable t: &testing::T) {
         let err = dec.decode(&got)
         when {
             err == nil => {
-                t.common.fatalf("Decode error: got nil, want non-nil")
+                t.fatalf("Decode error: got nil, want non-nil")
             }
             got.number1 != 1 => {
-                t.common.fatalf("Decode: got.Number1 = %d, want 1", got.number1)
+                t.fatalf("Decode: got.Number1 = %d, want 1", got.number1)
             }
         }
     }
@@ -1939,13 +2005,13 @@ export function test_null_string(mutable t: &testing::T) {
         let err = unmarshal(data, &s)
         when {
             err != nil => {
-                t.common.fatalf("Unmarshal error: %v", err)
+                t.fatalf("Unmarshal error: %v", err)
             }
             s.b != 1 => {
-                t.common.fatalf("Unmarshal: s.B = %d, want 1", s.b)
+                t.fatalf("Unmarshal: s.B = %d, want 1", s.b)
             }
             s.c != nil => {
-                t.common.fatalf("Unmarshal: s.C = %d, want non-nil", s.c)
+                t.fatalf("Unmarshal: s.C = %d, want non-nil", s.c)
             }
         }
     }
@@ -1956,7 +2022,7 @@ function addr<T>(mutable v: T) -> &T {
 }
 
 export function test_interface_set(mutable t: &testing::T) {
-    let err_unmarshal = &UnmarshalTypeError { "object", len64("{\"X\":{"), reflect::type_for<integer>(), "X" }
+    let err_unmarshal = &UnmarshalTypeError { value: "object", offset: len64("{\"X\":{"), type: reflect::type_for<integer>(), field: "X" }
     let tests: [struct { export case_name: CaseName, pre: any, json: string, post: any }] = [struct { export case_name: any, pre: any, json: string, post: any } {
         case_name: name(""),
         pre: "foo",
@@ -1984,7 +2050,7 @@ export function test_interface_set(mutable t: &testing::T) {
         post: true,
     }, struct { export case_name: any, pre: any, json: string, post: any } {
         case_name: name(""),
-        pre: [],
+        pre: nil as [string],
         json: "true",
         post: true,
     }, struct { export case_name: any, pre: any, json: string, post: any } {
@@ -2176,11 +2242,11 @@ export function test_interface_set(mutable t: &testing::T) {
                             return
                         }
                     }
-                    t.common.fatalf("%s: Unmarshal(%#q) error: %v", tt.where, blob, err)
+                    t.fatalf("%s: Unmarshal(%#q) error: %v", tt.where, blob, err)
                 }
             }
             if not reflect::deep_equal(b.x, tt.post) {
-                t.common.errorf("%s: Unmarshal(%#q):\n\tpre.X:  %#v\n\tgot.X:  %#v\n\twant.X: %#v", tt.where, blob, tt.pre, b.x, tt.post)
+                t.errorf("%s: Unmarshal(%#q):\n\tpre.X:  %#v\n\tgot.X:  %#v\n\twant.X: %#v", tt.where, blob, tt.pre, b.x, tt.post)
             }
         })
     }
@@ -2255,49 +2321,49 @@ export function test_unmarshal_nulls(mutable t: &testing::T) {
     let before = nulls.time.string()
     let err = unmarshal(json_data, &nulls)
     if err != nil {
-        t.common.errorf("Unmarshal of null values failed: %v", err)
+        t.errorf("Unmarshal of null values failed: %v", err)
     }
     if not nulls.bool or nulls.int != 2 or nulls.int8 != 3 or nulls.int16 != 4 or nulls.int32 != 5 or nulls.int64 != 6 or nulls.uint != 7 or nulls.uint8 != 8 or nulls.uint16 != 9 or nulls.uint32 != 10 or nulls.uint64 != 11 or nulls.float32 != 12.1 or nulls.float64 != 13.1 or nulls.string != "14" {
-        t.common.errorf("Unmarshal of null values affected primitives")
+        t.errorf("Unmarshal of null values affected primitives")
     }
     if nulls.p_bool != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PBool")
+        t.errorf("Unmarshal of null did not clear nulls.PBool")
     }
     if nulls.map != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.Map")
+        t.errorf("Unmarshal of null did not clear nulls.Map")
     }
     if nulls.slice != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.Slice")
+        t.errorf("Unmarshal of null did not clear nulls.Slice")
     }
     if nulls.interface != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.Interface")
+        t.errorf("Unmarshal of null did not clear nulls.Interface")
     }
     if nulls.p_raw != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PRaw")
+        t.errorf("Unmarshal of null did not clear nulls.PRaw")
     }
     if nulls.p_time != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PTime")
+        t.errorf("Unmarshal of null did not clear nulls.PTime")
     }
     if nulls.p_big_int != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PBigInt")
+        t.errorf("Unmarshal of null did not clear nulls.PBigInt")
     }
     if nulls.p_text != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PText")
+        t.errorf("Unmarshal of null did not clear nulls.PText")
     }
     if nulls.p_buffer != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PBuffer")
+        t.errorf("Unmarshal of null did not clear nulls.PBuffer")
     }
     if nulls.p_struct != nil {
-        t.common.errorf("Unmarshal of null did not clear nulls.PStruct")
+        t.errorf("Unmarshal of null did not clear nulls.PStruct")
     }
     if nulls.raw as string != "null" {
-        t.common.errorf("Unmarshal of RawMessage null did not record null: %v", nulls.raw as string)
+        t.errorf("Unmarshal of RawMessage null did not record null: %v", nulls.raw as string)
     }
     if nulls.time.string() != before {
-        t.common.errorf("Unmarshal of time.Time null set time to %v", nulls.time.string())
+        t.errorf("Unmarshal of time.Time null set time to %v", nulls.time.string())
     }
     if nulls.big_int.string() != "123" {
-        t.common.errorf("Unmarshal of big.Int null set int to %v", nulls.big_int.string())
+        t.errorf("Unmarshal of big.Int null set int to %v", nulls.big_int.string())
     }
 }
 
@@ -2318,15 +2384,15 @@ export function test_string_kind(mutable t: &testing::T) {
     let want = { "foo": 42 }
     let (data, mutable err) = marshal(want)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let mutable got: {StringKind: integer} = nil
     err = unmarshal(data, &got)
     if err != nil {
-        t.common.fatalf("Unmarshal error: %v", err)
+        t.fatalf("Unmarshal error: %v", err)
     }
     if not maps::equal(got, want) {
-        t.common.fatalf("Marshal/Unmarshal mismatch:\n\tgot:  %v\n\twant: %v", got, want)
+        t.fatalf("Marshal/Unmarshal mismatch:\n\tgot:  %v\n\twant: %v", got, want)
     }
 }
 
@@ -2338,15 +2404,15 @@ export function test_byte_kind(mutable t: &testing::T) {
     let want = "hello" as ByteKind
     let (data, mutable err) = marshal(want)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let mutable got: ByteKind = nil
     err = unmarshal(data, &got)
     if err != nil {
-        t.common.fatalf("Unmarshal error: %v", err)
+        t.fatalf("Unmarshal error: %v", err)
     }
     if not slices::equal(got, want) {
-        t.common.fatalf("Marshal/Unmarshal mismatch:\n\tgot:  %v\n\twant: %v", got, want)
+        t.fatalf("Marshal/Unmarshal mismatch:\n\tgot:  %v\n\twant: %v", got, want)
     }
 }
 
@@ -2357,15 +2423,15 @@ export function test_slice_of_custom_byte(mutable t: &testing::T) {
     let want = "hello" as [Uint8]
     let (data, mutable err) = marshal(want)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let mutable got: [Uint8] = nil
     err = unmarshal(data, &got)
     if err != nil {
-        t.common.fatalf("Unmarshal error: %v", err)
+        t.fatalf("Unmarshal error: %v", err)
     }
     if not slices::equal(got, want) {
-        t.common.fatalf("Marshal/Unmarshal mismatch:\n\tgot:  %v\n\twant: %v", got, want)
+        t.fatalf("Marshal/Unmarshal mismatch:\n\tgot:  %v\n\twant: %v", got, want)
     }
 }
 
@@ -2384,7 +2450,7 @@ export function test_unmarshal_type_error(mutable t: &testing::T) {
             {
                 let (_, ok) = try_as<&UnmarshalTypeError>(err)
                 if not ok {
-                    t.common.errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %T\n\twant: %T", tt.where, tt.in, tt.dest, err, &UnmarshalTypeError::zero())
+                    t.errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %T\n\twant: %T", tt.where, tt.in, tt.dest, err, &UnmarshalTypeError::zero())
                 }
             }
         })
@@ -2409,7 +2475,7 @@ export function test_unmarshal_syntax(mutable t: &testing::T) {
             {
                 let (_, ok) = try_as<&SyntaxError>(err)
                 if not ok {
-                    t.common.errorf("%s: Unmarshal(%#q, any):\n\tgot:  %T\n\twant: %T", tt.where, tt.in, err, &SyntaxError::zero())
+                    t.errorf("%s: Unmarshal(%#q, any):\n\tgot:  %T\n\twant: %T", tt.where, tt.in, err, &SyntaxError::zero())
                 }
             }
         })
@@ -2431,10 +2497,10 @@ export function test_unmarshal_unexported(mutable t: &testing::T) {
     let out = &UnexportedFields {}
     let err = unmarshal(input as [byte], out)
     if err != nil {
-        t.common.errorf("Unmarshal error: %v", err)
+        t.errorf("Unmarshal error: %v", err)
     }
     if not reflect::deep_equal(out, want) {
-        t.common.errorf("Unmarshal:\n\tgot:  %+v\n\twant: %+v", out, want)
+        t.errorf("Unmarshal:\n\tgot:  %+v\n\twant: %+v", out, want)
     }
 }
 
@@ -2460,10 +2526,10 @@ export function test_unmarshal_json_literal_error(mutable t: &testing::T) {
         let err = unmarshal("\"0000-00-00T00:00:00Z\"" as [byte], &t3)
         when {
             err == nil => {
-                t.common.fatalf("Unmarshal error: got nil, want non-nil")
+                t.fatalf("Unmarshal error: got nil, want non-nil")
             }
             not strings::contains(err.error(), "range") => {
-                t.common.errorf("Unmarshal error:\n\tgot:  %v\n\twant: out of range", err)
+                t.errorf("Unmarshal error:\n\tgot:  %v\n\twant: out of range", err)
             }
         }
     }
@@ -2477,7 +2543,7 @@ export function test_skip_array_objects(mutable t: &testing::T) {
     let mutable dest: [any; 0] = ([any; 0])::zero()
     let err = unmarshal(json as [byte], &dest)
     if err != nil {
-        t.common.errorf("Unmarshal error: %v", err)
+        t.errorf("Unmarshal error: %v", err)
     }
 }
 
@@ -2508,35 +2574,35 @@ export function test_prefilled(mutable t: &testing::T) {
     }, struct { export case_name: any, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "[2, 3]",
-        ptr: &[1],
-        out: &[2],
+        ptr: &([integer; 1]) { 1 },
+        out: &([integer; 1]) { 2 },
     }, struct { export case_name: any, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "[3]",
-        ptr: &[1, 2],
-        out: &[3, 0],
+        ptr: &([integer; 2]) { 1, 2 },
+        out: &([integer; 2]) { 3, 0 },
     }, struct { export case_name: any, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "1e1000",
         ptr: addr(math::PI as float),
         out: addr(math::PI as float),
-        want_err: &UnmarshalTypeError { "number 1e1000", reflect::type_for<float>(), len64("1e1000") },
+        want_err: &UnmarshalTypeError { value: "number 1e1000", type: reflect::type_for<float>(), offset: len64("1e1000") },
     }, struct { export case_name: any, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "1e1000",
         ptr: addr(0 as float as any),
         out: addr(0 as float as any),
-        want_err: &UnmarshalTypeError { "number 1e1000", reflect::type_for<float>(), len64("1e1000") + 1 },
+        want_err: &UnmarshalTypeError { value: "number 1e1000", type: reflect::type_for<float>(), offset: len64("1e1000") + 1 },
     }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             let ptrstr = fmt::sprintf("%v", tt.ptr)
             let err = unmarshal(tt.in as [byte], tt.ptr)
             if not reflect::deep_equal(tt.ptr, tt.out) {
-                t.common.errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %v\n\twant: %v", tt.where, tt.in, ptrstr, tt.ptr, tt.out)
+                t.errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %v\n\twant: %v", tt.where, tt.in, ptrstr, tt.ptr, tt.out)
             }
             if not reflect::deep_equal(err, tt.want_err) {
-                t.common.errorf("%s: Unmarshal(%#q, %T) error:\n\tgot:  %v\n\twant: %v", tt.where, tt.in, ptrstr, err, tt.want_err)
+                t.errorf("%s: Unmarshal(%#q, %T) error:\n\tgot:  %v\n\twant: %v", tt.where, tt.in, ptrstr, err, tt.want_err)
             }
         })
     }
@@ -2577,7 +2643,7 @@ export function test_invalid_unmarshal(mutable t: &testing::T) {
         case_name: name(""),
         in: "123",
         v: &net::IP::zero(),
-        want_err: &UnmarshalTypeError { "number", reflect::type_for<&net::IP>(), len64("123") },
+        want_err: &UnmarshalTypeError { value: "number", type: reflect::type_for<&net::IP>(), offset: len64("123") },
     }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
@@ -2585,10 +2651,10 @@ export function test_invalid_unmarshal(mutable t: &testing::T) {
                 let got_err = unmarshal(tt.in as [byte], tt.v)
                 when {
                     got_err == nil => {
-                        t.common.fatalf("%s: Unmarshal error: got nil, want non-nil", tt.where)
+                        t.fatalf("%s: Unmarshal error: got nil, want non-nil", tt.where)
                     }
                     not reflect::deep_equal(got_err, tt.want_err) => {
-                        t.common.errorf("%s: Unmarshal error:\n\tgot:  %#v\n\twant: %#v", tt.where, got_err, tt.want_err)
+                        t.errorf("%s: Unmarshal error:\n\tgot:  %#v\n\twant: %#v", tt.where, got_err, tt.want_err)
                     }
                 }
             }
@@ -2608,11 +2674,11 @@ export function test_invalid_string_option(mutable t: &testing::T) {
     }
     let (data, mutable err) = marshal(item)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     err = unmarshal(data, &item)
     if err != nil {
-        t.common.fatalf("Unmarshal error: %v", err)
+        t.fatalf("Unmarshal error: %v", err)
     }
 }
 
@@ -2634,35 +2700,35 @@ export function test_unmarshal_embedded_unexported(mutable t: &testing::T) {
         export q: int64,
     }
     struct S1 {
-        embed1: &Embed1,
+        export embed1: &Embed1,
         export r: integer,
     }
     struct S2 {
-        embed1: &Embed1,
+        export embed1: &Embed1,
         export q: integer,
     }
     struct S3 {
-        embed1: Embed1,
+        export embed1: Embed1,
         export r: integer,
     }
     struct S4 {
-        embed1: &Embed1,
-        embed2: Embed2,
+        export embed1: &Embed1,
+        export embed2: Embed2,
     }
     struct S5 {
-        embed3: &Embed3,
+        export embed3: &Embed3,
         export r: integer,
     }
     struct S6 {
-        embed1: Embed1,
+        export embed1: Embed1,
     }
     struct S7 {
-        embed1: Embed1,
-        embed2: Embed2,
+        export embed1: Embed1,
+        export embed2: Embed2,
     }
     struct S8 {
-        embed1: Embed1,
-        embed2: Embed2,
+        export embed1: Embed1,
+        export embed2: Embed2,
         export q: integer,
     }
     struct S9 {
@@ -2720,10 +2786,10 @@ export function test_unmarshal_embedded_unexported(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let err = unmarshal(tt.in as [byte], tt.ptr)
             if not equal_error(err, tt.err) {
-                t.common.errorf("%s: Unmarshal error:\n\tgot:  %v\n\twant: %v", tt.where, err, tt.err)
+                t.errorf("%s: Unmarshal error:\n\tgot:  %v\n\twant: %v", tt.where, err, tt.err)
             }
             if not reflect::deep_equal(tt.ptr, tt.out) {
-                t.common.errorf("%s: Unmarshal:\n\tgot:  %#+v\n\twant: %#+v", tt.where, tt.ptr, tt.out)
+                t.errorf("%s: Unmarshal:\n\tgot:  %#+v\n\twant: %#+v", tt.where, tt.ptr, tt.out)
             }
         })
     }
@@ -2746,7 +2812,7 @@ export function test_unmarshal_error_after_multiple_json(mutable t: &testing::T)
                 err = dec.decode(&v)
             }
             if not reflect::deep_equal(err, tt.err) {
-                t.common.errorf("%s: Decode error:\n\tgot:  %v\n\twant: %v", tt.where, err, tt.err)
+                t.errorf("%s: Decode error:\n\tgot:  %v\n\twant: %v", tt.where, err, tt.err)
             }
         })
     }
@@ -2763,12 +2829,12 @@ export function test_unmarshal_panic(mutable t: &testing::T) {
         {
             let got = recover()
             if not reflect::deep_equal(got, 0xdead) {
-                t.common.errorf("panic() = (%T)(%v), want 0xdead", got, got)
+                t.errorf("panic() = (%T)(%v), want 0xdead", got, got)
             }
         }
     }()
     unmarshal("{}" as [byte], &UnmarshalPanic {})
-    t.common.fatalf("Unmarshal should have panicked")
+    t.fatalf("Unmarshal should have panicked")
 }
 
 // The decoder used to hang if decoding into an interface pointing to its own address.
@@ -2780,7 +2846,7 @@ export function test_unmarshal_recursive_pointer(mutable t: &testing::T) {
     {
         let err = unmarshal(data, v)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
 }
@@ -2799,13 +2865,13 @@ export function test_unmarshal_map_with_text_unmarshaler_string_key(mutable t: &
     {
         let err = unmarshal("{\"FOO\": \"1\"}" as [byte], &p)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     {
         let (_, ok) = p["foo"]
         if not ok {
-            t.common.errorf("key \"foo\" missing in map: %v", p)
+            t.errorf("key \"foo\" missing in map: %v", p)
         }
     }
 }
@@ -2815,13 +2881,13 @@ export function test_unmarshal_rescan_literal_mangled_unquote(mutable t: &testin
     {
         let err = unmarshal("{\"开源\":\"12345开源\"}" as [byte], &p)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     {
         let (_, ok) = p["开源"]
         if not ok {
-            t.common.errorf("key \"开源\" missing in map: %v", p)
+            t.errorf("key \"开源\" missing in map: %v", p)
         }
     }
     // See golang.org/issues/38126.
@@ -2831,34 +2897,34 @@ export function test_unmarshal_rescan_literal_mangled_unquote(mutable t: &testin
     let want_t = T { f1: "aaa\tbbb" }
     let (b, mutable err) = marshal(want_t)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let mutable got_t = T {}
     {
         let err = unmarshal(b, &got_t)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     if got_t != want_t {
-        t.common.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %q\n\twant: %q", got_t, want_t)
+        t.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %q\n\twant: %q", got_t, want_t)
     }
     let input = { "FOO": "", "\"": "" }
     let mutable encoded: any = any::zero()
     (encoded, err) = marshal(input)
     if err != nil {
-        t.common.fatalf("Marshal error: %v", err)
+        t.fatalf("Marshal error: %v", err)
     }
     let mutable got: {TextUnmarshalerString: string} = nil
     {
         let err = unmarshal(encoded, &got)
         if err != nil {
-            t.common.fatalf("Unmarshal error: %v", err)
+            t.fatalf("Unmarshal error: %v", err)
         }
     }
     let want = { "foo": "", "\"": "" }
     if not maps::equal(got, want) {
-        t.common.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %q\n\twant: %q", got_t, want_t)
+        t.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %q\n\twant: %q", got_t, want_t)
     }
 }
 
@@ -2890,11 +2956,11 @@ export function test_unmarshal_max_depth(mutable t: &testing::T) {
                 let err = unmarshal(tt.data as [byte], target.new_value())
                 if not tt.err_max_depth {
                     if err != nil {
-                        t.common.errorf("%s: %s: Unmarshal error: %v", tt.where, target.where, err)
+                        t.errorf("%s: %s: Unmarshal error: %v", tt.where, target.where, err)
                     }
                 } else {
                     if err == nil or not strings::contains(err.error(), "exceeded max depth") {
-                        t.common.errorf("%s: %s: Unmarshal error:\n\tgot:  %v\n\twant: exceeded max depth", tt.where, target.where, err)
+                        t.errorf("%s: %s: Unmarshal error:\n\tgot:  %v\n\twant: exceeded max depth", tt.where, target.where, err)
                     }
                 }
             })

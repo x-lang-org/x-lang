@@ -22,7 +22,7 @@ export function (h: &InsecureHandler).handler(dir: string, env: [string], logger
 
 export function (h: &InsecureHandler).serve_http(w: http::ResponseWriter, req: &http::Request) {
     if req.host == "" and req.url.host == "" {
-        http::error(w, "no Host provided in request", http::STATUS_BAD_REQUEST)
+        http::error_val(w, "no Host provided in request", http::STATUS_BAD_REQUEST)
         return
     }
     let mutable u = *req.url

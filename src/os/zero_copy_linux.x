@@ -8,9 +8,12 @@ module os
 import internal.poll
 import io
 import syscall
+import unsafe as _
 
+//go:linkname poll_copy_file_range os.pollCopyFileRange
 let poll_copy_file_range = poll::copy_file_range
 
+//go:linkname poll_splice os.pollSplice
 let poll_splice = poll::splice
 
 function (mutable f: &File).write_to_inner(w: io::Writer) -> (int64, boolean, Error) {
@@ -107,6 +110,7 @@ function (mutable f: &File).copy_file_range(mutable r: io::Reader) -> (int64, bo
     return (written, handled, wrap_syscall_error("copy_file_range", err))
 }
 
+//go:linkname get_poll_fd_and_network os.getPollFDAndNetwork
 // get_poll_fd_and_network tries to get the poll.FD and network type from the given interface
 // by expecting the underlying type of i to be the implementation of syscall.Conn
 // that contains a *net.rawConn.
@@ -127,6 +131,7 @@ function get_poll_fd_and_network(i: any) -> (&poll::FD, poll::StringValue) {
     return (irc.poll_fd(), irc.network())
 }
 
+//go:linkname is_unix_or_tcp os.isUnixOrTCP
 function is_unix_or_tcp(network: string) -> boolean {
     when network is {
         "tcp" | "tcp4" | "tcp6" | "unix" => {

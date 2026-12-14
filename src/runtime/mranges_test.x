@@ -7,12 +7,14 @@ module runtime_test
 
 import runtime as .
 import testing
+import unsafe as _
 
+//go:linkname validate_addr_ranges runtime.validateAddrRanges
 function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [AddrRange]...) {
     let ranges = a.ranges()
     if ranges.length() != want.length() {
-        t.common.errorf("want %v, got %v", want, ranges)
-        t.common.fatal("different lengths")
+        t.errorf("want %v, got %v", want, ranges)
+        t.fatal("different lengths")
     }
     let mutable got_total_bytes = 0 as uintptr
     let mutable want_total_bytes = 0 as uintptr
@@ -20,38 +22,39 @@ function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [Add
         got_total_bytes += ranges[i].size()
         want_total_bytes += want[i].size()
         if ranges[i].base() >= ranges[i].limit() {
-            t.common.error("empty range found")
+            t.error("empty range found")
         }
         if not ranges[i].equals(want[i]) {
-            t.common.errorf("range %d: got [0x%x, 0x%x), want [0x%x, 0x%x)", i, ranges[i].base(), ranges[i].limit(), want[i].base(), want[i].limit())
+            t.errorf("range %d: got [0x%x, 0x%x), want [0x%x, 0x%x)", i, ranges[i].base(), ranges[i].limit(), want[i].base(), want[i].limit())
         }
         if i != 0 {
             if ranges[i - 1].base() >= ranges[i].base() {
-                t.common.errorf("ranges %d and %d are out of sorted order", i - 1, i)
+                t.errorf("ranges %d and %d are out of sorted order", i - 1, i)
             }
             if ranges[i - 1].limit() == ranges[i].base() {
-                t.common.errorf("ranges %d and %d should have coalesced", i - 1, i)
+                t.errorf("ranges %d and %d should have coalesced", i - 1, i)
             }
             if ranges[i - 1].limit() > ranges[i].base() {
-                t.common.errorf("ranges %d and %d overlap", i - 1, i)
+                t.errorf("ranges %d and %d overlap", i - 1, i)
             }
         }
     }
     if want_total_bytes != got_total_bytes {
-        t.common.errorf("expected %d total bytes, got %d", want_total_bytes, got_total_bytes)
+        t.errorf("expected %d total bytes, got %d", want_total_bytes, got_total_bytes)
     }
     {
         let b = a.total_bytes()
         if b != got_total_bytes {
-            t.common.errorf("inconsistent total bytes: want %d, got %d", got_total_bytes, b)
+            t.errorf("inconsistent total bytes: want %d, got %d", got_total_bytes, b)
         }
     }
-    if t.common.failed() {
-        t.common.errorf("addrRanges: %v", ranges)
-        t.common.fatal("detected bad addrRanges")
+    if t.failed() {
+        t.errorf("addrRanges: %v", ranges)
+        t.fatal("detected bad addrRanges")
     }
 }
 
+//go:linkname test_addr_ranges_add runtime.TestAddrRangesAdd
 export function test_addr_ranges_add(t: &testing::T) {
     let mutable a = new_addr_ranges()
     a.add(make_addr_range(512, 1024))
@@ -88,6 +91,7 @@ export function test_addr_ranges_add(t: &testing::T) {
     }
 }
 
+//go:linkname test_addr_ranges_find_succ runtime.TestAddrRangesFindSucc
 export function test_addr_ranges_find_succ(mutable t: &testing::T) {
     let mutable large: [AddrRange] = nil
     {
@@ -129,7 +133,7 @@ export function test_addr_ranges_find_succ(mutable t: &testing::T) {
             let a = make_addr_ranges(test.ranges...)
             let i = a.find_succ(test.base)
             if i != test.expect {
-                t.common.fatalf("expected %d, got %d", test.expect, i)
+                t.fatalf("expected %d, got %d", test.expect, i)
             }
         })
     }

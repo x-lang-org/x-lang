@@ -65,7 +65,7 @@ let cases: [TestCase] = [TestCase {
     name: "groups",
     explanation: with_source("a Handler should handle Group attributes"),
     f: function(mutable l: &slog::Logger) {
-        l.info("msg", "a", "b", slog::group("G", slog::string("c", "d")), "e", "f")
+        l.info("msg", "a", "b", slog::group("G", slog::string_val("c", "d")), "e", "f")
     },
     checks: [has_attr("a", "b"), in_group("G", has_attr("c", "d")), has_attr("e", "f")],
 }, TestCase {
@@ -79,7 +79,7 @@ let cases: [TestCase] = [TestCase {
     name: "inline-group",
     explanation: with_source("a Handler should inline the Attrs of a group with an empty key"),
     f: function(mutable l: &slog::Logger) {
-        l.info("msg", "a", "b", slog::group("", slog::string("c", "d")), "e", "f")
+        l.info("msg", "a", "b", slog::group("", slog::string_val("c", "d")), "e", "f")
     },
     checks: [has_attr("a", "b"), has_attr("c", "d"), has_attr("e", "f")],
 }, TestCase {
@@ -135,7 +135,7 @@ let cases: [TestCase] = [TestCase {
     name: "resolve-groups",
     explanation: with_source("a Handler should call Resolve on attribute values in groups"),
     f: function(mutable l: &slog::Logger) {
-        l.info("msg", slog::group("G", slog::string("a", "v1"), slog::any_val("b", &Replace { v: "v2" })))
+        l.info("msg", slog::group("G", slog::string_val("a", "v1"), slog::any_val("b", &Replace { v: "v2" })))
     },
     checks: [in_group("G", has_attr("a", "v1")), in_group("G", has_attr("b", "v2"))],
 }, TestCase {
@@ -150,7 +150,7 @@ let cases: [TestCase] = [TestCase {
     name: "resolve-WithAttrs-groups",
     explanation: with_source("a Handler should call Resolve on attribute values in groups from WithAttrs"),
     f: function(mutable l: &slog::Logger) {
-        l = l.with(slog::group("G", slog::string("a", "v1"), slog::any_val("b", &Replace { v: "v2" })))
+        l = l.with(slog::group("G", slog::string_val("a", "v1"), slog::any_val("b", &Replace { v: "v2" })))
         l.info("msg")
     },
     checks: [in_group("G", has_attr("a", "v1")), in_group("G", has_attr("b", "v2"))],
@@ -231,7 +231,7 @@ export function run(mutable t: &testing::T, new_handler: (&testing::T) -> slog::
                 {
                     let p = check(got)
                     if p != "" {
-                        t.common.errorf("%s: %s", p, c.explanation)
+                        t.errorf("%s: %s", p, c.explanation)
                     }
                 }
             }

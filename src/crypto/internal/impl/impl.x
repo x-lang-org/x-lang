@@ -16,7 +16,7 @@ struct Implementation {
     export toggle: &boolean,
 }
 
-let mutable all_implementations: [Implementation] = nil
+let mutable all_implementations: [Implementation]
 
 // register records an alternative implementation of a cryptographic primitive.
 // The implementation might be available or not based on CPU support. If

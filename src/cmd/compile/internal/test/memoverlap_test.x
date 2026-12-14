@@ -9,19 +9,19 @@ import testing
 
 const ARR_FOO_SIZE = 96
 
-type ArrFoo = [integer; 96]
+type ArrFoo = [integer; ARR_FOO_SIZE]
 
 //go:noinline
 function bad_copy(dst: [integer], src: [integer]) {
-    let mutable p = dst[..<ARR_FOO_SIZE] as &[integer; 96]
-    let q = src[..<ARR_FOO_SIZE] as &[integer; 96]
+    let mutable p = dst[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
+    let q = src[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
     *p = (*q) as ArrFoo
 }
 
 //go:noinline
 function good_copy(dst: [integer], src: [integer]) {
-    let mutable p = dst[..<ARR_FOO_SIZE] as &[integer; 96]
-    let q = src[..<ARR_FOO_SIZE] as &[integer; 96]
+    let mutable p = dst[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
+    let q = src[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
     *p = *q
 }
 
@@ -36,7 +36,7 @@ export function test_overlaped_move_with_noop_i_conv(mutable t: &testing::T) {
     good_copy(h2[1..], h2[..<ARR_FOO_SIZE])
     for i in 0..<ARR_FOO_SIZE + 1 {
         if h1[i] != h2[i] {
-            t.common.errorf("h1 and h2 differ at index %d, expect them to be the same", i)
+            t.errorf("h1 and h2 differ at index %d, expect them to be the same", i)
         }
     }
 }

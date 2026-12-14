@@ -153,12 +153,12 @@ export function test_response_write(mutable t: &testing::T) {
         let mutable braw = strings::Builder {}
         let err = tt.resp.write(&braw)
         if err != nil {
-            t.common.errorf("error writing #%d: %s", i, err)
+            t.errorf("error writing #%d: %s", i, err)
             continue
         }
         let sraw = braw.string()
         if sraw != tt.raw {
-            t.common.errorf("Test %d, expecting:\n%q\nGot:\n%q\n", i, tt.raw, sraw)
+            t.errorf("Test %d, expecting:\n%q\nGot:\n%q\n", i, tt.raw, sraw)
             continue
         }
     }
@@ -185,7 +185,7 @@ export function test_response_write_invalid_trailer(mutable t: &testing::T) {
             let mutable b = strings::Builder {}
             let err = resp.write(&b)
             if err == nil or err.error() != tt.want_err {
-                t.common.fatalf("Response.Write error = %v, want %q", err, tt.want_err)
+                t.fatalf("Response.Write error = %v, want %q", err, tt.want_err)
             }
         })
     }

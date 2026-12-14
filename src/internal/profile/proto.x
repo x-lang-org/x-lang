@@ -36,8 +36,8 @@ struct Buffer {
 type Decoder = (&Buffer, Message) -> Error
 
 interface Message {
-    function decoder() -> [Decoder]
-    function encode(_: &Buffer)
+    private function decoder() -> [Decoder]
+    private function encode(_: &Buffer)
 }
 
 function marshal(m: Message) -> [byte] {

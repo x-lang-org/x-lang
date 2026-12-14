@@ -29,12 +29,12 @@ export function fuzz_unmarshal_json(mutable f: &testing::F) {
             }
             let (encoded, err) = marshal(i)
             if err != nil {
-                t.common.fatalf("failed to marshal: %s", err)
+                t.fatalf("failed to marshal: %s", err)
             }
             {
                 let err = unmarshal(encoded, i)
                 if err != nil {
-                    t.common.fatalf("failed to roundtrip: %s", err)
+                    t.fatalf("failed to roundtrip: %s", err)
                 }
             }
         }

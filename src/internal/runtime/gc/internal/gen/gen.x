@@ -14,6 +14,7 @@ import log
 import os
 import reflect
 import strings
+import unsafe as _
 
 const LOG_COMPILE = true
 
@@ -27,6 +28,7 @@ export struct File {
     consts: [FileConst],
 }
 
+//go:linkname new_file internal/runtime/gc/internal/gen.NewFile
 export function new_file(w: io::Writer) -> &File {
     return &File { w: w }
 }
@@ -51,6 +53,7 @@ export struct Func {
     ops: [&Op],
 }
 
+//go:linkname new_func internal/runtime/gc/internal/gen.NewFunc
 export function new_func(name: string) -> &Func {
     let fn = &Func { name: name }
     return fn
@@ -82,6 +85,7 @@ export function arg<W: Wrap<T>, T: Word>(mutable fn: &Func) -> T {
     return x.wrap(o)
 }
 
+//go:linkname ret_val internal/runtime/gc/internal/gen.Return
 export function ret_val(results: [Value]...) {
     let mutable args = ([&Op])::with_length(results.length())
     for (i, res) in results {
@@ -194,7 +198,7 @@ function (fn: &Func).cse() -> boolean {
                     panic("ops not in dependency order")
                 }
             }
-            binary::native_endian.little_endian.put_uint64(bbuf[..], hashes[arg])
+            binary::native_endian.put_uint64(bbuf[..], hashes[arg])
             h.write(bbuf[..])
         }
         hashes[op] = h.sum64()
@@ -256,6 +260,7 @@ function (mutable fn: &Func).deadcode() -> boolean {
     return true
 }
 
+//go:linkname can_mem internal/runtime/gc/internal/gen.canMem
 // can_mem is a map from operation to a bitmap of which arguments can use a
 // direct memory reference.
 let can_mem = {
@@ -300,6 +305,7 @@ function (fn: &Func).op_refs() -> {&Op: integer} {
     return refs
 }
 
+//go:linkname make_load internal/runtime/gc/internal/gen.makeLoad
 function make_load(deref: &Op) -> &Op {
     let mutable inst: string = ""
     when deref.kind.reg is {

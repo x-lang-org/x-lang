@@ -10,7 +10,9 @@ import crypto.internal.fips140.bigmod
 import crypto.rand
 import io
 import testing
+import unsafe as _
 
+//go:linkname test_random_point crypto/internal/fips140/ecdsa.TestRandomPoint
 export function test_random_point(mutable t: &testing::T) {
     t.run("P-224", function(t: &testing::T) {
         test_random_point_inner(t, p224())
@@ -27,7 +29,7 @@ export function test_random_point(mutable t: &testing::T) {
 }
 
 function test_random_point_inner<P: Point<P>>(mutable t: &testing::T, c: &Curve<P>) {
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         testing_only_rejection_sampling_looped = nil
     })
     let mutable loop_count: integer = 0
@@ -41,15 +43,15 @@ function test_random_point_inner<P: Point<P>>(mutable t: &testing::T, c: &Curve<
             return err
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if k.is_zero() == 1 {
-            t.common.error("k is zero")
+            t.error("k is zero")
         } else if p.bytes()[0] != 4 {
-            t.common.error("p is infinity")
+            t.error("p is infinity")
         }
     }
     if loop_count == 0 {
-        t.common.error("overflow was not rejected")
+        t.error("overflow was not rejected")
     }
     loop_count = 0
     r = io::multi_reader(bytes::new_reader(bytes::repeat([0], 100)), rand::reader)
@@ -59,15 +61,15 @@ function test_random_point_inner<P: Point<P>>(mutable t: &testing::T, c: &Curve<
             return err
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if k.is_zero() == 1 {
-            t.common.error("k is zero")
+            t.error("k is zero")
         } else if p.bytes()[0] != 4 {
-            t.common.error("p is infinity")
+            t.error("p is infinity")
         }
     }
     if loop_count == 0 {
-        t.common.error("zero was not rejected")
+        t.error("zero was not rejected")
     }
     loop_count = 0
     if c.curve == P256 {
@@ -79,18 +81,19 @@ function test_random_point_inner<P: Point<P>>(mutable t: &testing::T, c: &Curve<
             return err
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if k.is_zero() == 1 {
-            t.common.error("k is zero")
+            t.error("k is zero")
         } else if p.bytes()[0] != 4 {
-            t.common.error("p is infinity")
+            t.error("p is infinity")
         }
     }
     if loop_count > 0 {
-        t.common.error("unexpected rejection")
+        t.error("unexpected rejection")
     }
 }
 
+//go:linkname test_hash_to_nat crypto/internal/fips140/ecdsa.TestHashToNat
 export function test_hash_to_nat(mutable t: &testing::T) {
     t.run("P-224", function(t: &testing::T) {
         test_hash_to_nat_inner(t, p224())

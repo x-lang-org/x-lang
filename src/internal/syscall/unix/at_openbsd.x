@@ -11,6 +11,7 @@ import unsafe
 
 extern function libc_readlinkat_trampoline()
 
+//go:linkname readlinkat internal/syscall/unix.Readlinkat
 export function readlinkat(dirfd: integer, path: string, mutable buf: [byte]) -> (integer, Error) {
     let (p0, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -31,6 +32,7 @@ export function readlinkat(dirfd: integer, path: string, mutable buf: [byte]) ->
 
 extern function libc_mkdirat_trampoline()
 
+//go:linkname mkdirat internal/syscall/unix.Mkdirat
 export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -45,6 +47,7 @@ export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
 
 extern function libc_fchmodat_trampoline()
 
+//go:linkname fchmodat internal/syscall/unix.Fchmodat
 export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -59,6 +62,7 @@ export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: inte
 
 extern function libc_fchownat_trampoline()
 
+//go:linkname fchownat internal/syscall/unix.Fchownat
 export function fchownat(dirfd: integer, path: string, uid: integer, gid: integer, flags: integer) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -73,6 +77,7 @@ export function fchownat(dirfd: integer, path: string, uid: integer, gid: intege
 
 extern function libc_renameat_trampoline()
 
+//go:linkname renameat internal/syscall/unix.Renameat
 export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let (oldp, mutable err) = syscall::byte_ptr_from_string(oldpath)
     if err != nil {
@@ -92,6 +97,7 @@ export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, 
 
 extern function libc_linkat_trampoline()
 
+//go:linkname linkat internal/syscall/unix.Linkat
 export function linkat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string, flag: integer) -> Error {
     let (oldp, mutable err) = syscall::byte_ptr_from_string(oldpath)
     if err != nil {
@@ -111,6 +117,7 @@ export function linkat(olddirfd: integer, oldpath: string, newdirfd: integer, ne
 
 extern function libc_symlinkat_trampoline()
 
+//go:linkname symlinkat internal/syscall/unix.Symlinkat
 export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let (oldp, mutable err) = syscall::byte_ptr_from_string(oldpath)
     if err != nil {
@@ -127,3 +134,11 @@ export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -
     }
     return nil
 }
+
+//go:cgo_import_dynamic libc_readlinkat readlinkat "libc.so"
+//go:cgo_import_dynamic libc_mkdirat mkdirat "libc.so"
+//go:cgo_import_dynamic libc_fchmodat fchmodat "libc.so"
+//go:cgo_import_dynamic libc_fchownat fchownat "libc.so"
+//go:cgo_import_dynamic libc_renameat renameat "libc.so"
+//go:cgo_import_dynamic libc_linkat linkat "libc.so"
+//go:cgo_import_dynamic libc_symlinkat symlinkat "libc.so"

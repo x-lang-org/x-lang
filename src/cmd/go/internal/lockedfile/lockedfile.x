@@ -21,7 +21,7 @@ import time
 // the lock but may not do so promptly: callers must ensure that all locked
 // files are closed before exiting.
 export struct File {
-    os_file: OsFile,
+    export os_file: OsFile,
     closed: boolean,
     cleanup: runtime::Cleanup,
 }

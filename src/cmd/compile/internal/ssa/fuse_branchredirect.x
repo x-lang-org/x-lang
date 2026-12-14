@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/fuse_branchredirect.go
 module ssa
 
+import unsafe as _
+
+//go:linkname fuse_branch_redirect cmd/compile/internal/ssa.fuseBranchRedirect
 // fuse_branch_redirect checks for a CFG in which the outbound branch
 // of an If block can be derived from its predecessor If block, in
 // some such cases, we can redirect the predecessor If block to the
@@ -56,7 +59,7 @@ function fuse_branch_redirect(f: &Func) -> boolean {
                     ft.checkpoint()
                     add_branch_restrictions(ft, p, pbranch)
                     let parent = b
-                    for (j, bbranch) in [POSITIVE, NEGATIVE] {
+                    for (j, bbranch) in ([Branch; 2]) { POSITIVE, NEGATIVE } {
                         ft.checkpoint()
                         add_branch_restrictions(ft, parent, bbranch)
                         let unsat = ft.unsat

@@ -67,7 +67,7 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
         if dirent.ino == 0 {
             continue
         }
-        let mutable name = ((&dirent.name) as unsafe::Pointer as &[byte; 1024])[..]
+        let mutable name = ((&dirent.name) as unsafe::Pointer as &[byte; syscall::Dirent {}.name.length()])[..]
         for (i, c) in name {
             if c == 0 {
                 name = name[..<i]
@@ -109,6 +109,7 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
     return (names, dirents, infos, nil)
 }
 
+//go:linkname dt_to_type os.dtToType
 function dt_to_type(typ: uint8) -> FileMode {
     when typ is {
         syscall::DT_BLK => {

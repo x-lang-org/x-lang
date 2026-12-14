@@ -8,7 +8,9 @@ module os
 
 import errors
 import runtime
+import unsafe as _
 
+//go:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     return ("", errors::new("Executable not implemented for " + runtime::GOOS))
 }

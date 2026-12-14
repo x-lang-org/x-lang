@@ -8,13 +8,16 @@ module os
 import syscall
 import unsafe as _
 
-//go:linkname executablePath
-let mutable executable_path: string = ""
+//go:linkname executable_path os.executablePath
+let mutable executable_path: string
 
+//go:linkname init_cwd os.initCwd
 let mutable init_cwd
 
+//go:linkname init_cwd_err os.initCwdErr
 let mutable init_cwd_err
 
+//go:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let mutable path = executable_path
     if path.length() == 0 {

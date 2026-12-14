@@ -9,23 +9,26 @@ import fmt
 import math.rand
 import runtime as .
 import testing
+import unsafe as _
 
+//go:linkname check_palloc_bits runtime.checkPallocBits
 // Ensures that got and want are the same, and if not, reports
 // detailed diff information.
 function check_palloc_bits(mutable t: &testing::T, got: &PallocBits, want: &PallocBits) -> boolean {
     let d = diff_palloc_bits(got, want)
     if d.length() != 0 {
-        t.common.errorf("%d range(s) different", d.length())
+        t.errorf("%d range(s) different", d.length())
         for (_, bits) in d {
-            t.common.logf("\t@ bit index %d", bits.i)
-            t.common.logf("\t|  got: %s", stringify_palloc_bits(got, bits))
-            t.common.logf("\t| want: %s", stringify_palloc_bits(want, bits))
+            t.logf("\t@ bit index %d", bits.i)
+            t.logf("\t|  got: %s", stringify_palloc_bits(got, bits))
+            t.logf("\t| want: %s", stringify_palloc_bits(want, bits))
         }
         return false
     }
     return true
 }
 
+//go:linkname make_palloc_bits runtime.makePallocBits
 // make_palloc_bits produces an initialized PallocBits by setting
 // the ranges in s to 1 and the rest to zero.
 function make_palloc_bits(s: [BitRange]) -> &PallocBits {
@@ -36,6 +39,7 @@ function make_palloc_bits(s: [BitRange]) -> &PallocBits {
     return b
 }
 
+//go:linkname test_palloc_bits_alloc_range runtime.TestPallocBitsAllocRange
 // Ensures that PallocBits.AllocRange works, which is a fundamental
 // method used for testing and initialization since it's used by
 // makePallocBits.
@@ -94,6 +98,7 @@ export function test_palloc_bits_alloc_range(mutable t: &testing::T) {
     })
 }
 
+//go:linkname invert_palloc_bits runtime.invertPallocBits
 // Inverts every bit in the PallocBits.
 function invert_palloc_bits(mutable b: &PallocBits) {
     for i in b {
@@ -101,6 +106,7 @@ function invert_palloc_bits(mutable b: &PallocBits) {
     }
 }
 
+//go:linkname check_palloc_sum runtime.checkPallocSum
 // Ensures two packed summaries are identical, and reports a detailed description
 // of the difference if they're not.
 function check_palloc_sum(t: testing::TB, got: PallocSum, want: PallocSum) {
@@ -115,6 +121,7 @@ function check_palloc_sum(t: testing::TB, got: PallocSum, want: PallocSum) {
     }
 }
 
+//go:linkname test_malloc_bits_popcnt_range runtime.TestMallocBitsPopcntRange
 export function test_malloc_bits_popcnt_range(mutable t: &testing::T) {
     struct Test {
         i: uint,
@@ -178,7 +185,7 @@ export function test_malloc_bits_popcnt_range(mutable t: &testing::T) {
                 {
                     let got = b.popcnt_range(h.i, h.n)
                     if got != h.want {
-                        t.common.errorf("bad popcnt (i=%d, n=%d): got %d, want %d", h.i, h.n, got, h.want)
+                        t.errorf("bad popcnt (i=%d, n=%d): got %d, want %d", h.i, h.n, got, h.want)
                     }
                 }
             }
@@ -186,6 +193,7 @@ export function test_malloc_bits_popcnt_range(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_palloc_bits_summarize_random runtime.TestPallocBitsSummarizeRandom
 // Ensures computing bit summaries works as expected by generating random
 // bitmaps and checking against a reference implementation.
 export function test_palloc_bits_summarize_random(t: &testing::T) {
@@ -194,7 +202,7 @@ export function test_palloc_bits_summarize_random(t: &testing::T) {
         let mutable i = 0
         while i < 1000 {
             for i in b {
-                b[i] = rand::uint64()
+                b[i] = rand::uint64_val()
             }
             check_palloc_sum(t, b.summarize(), summarize_slow(b))
             i += 1
@@ -202,6 +210,7 @@ export function test_palloc_bits_summarize_random(t: &testing::T) {
     }
 }
 
+//go:linkname test_palloc_bits_summarize runtime.TestPallocBitsSummarize
 // Ensures computing bit summaries works as expected.
 export function test_palloc_bits_summarize(mutable t: &testing::T) {
     let empty_sum = pack_palloc_sum(palloc_chunk_pages, palloc_chunk_pages, palloc_chunk_pages)
@@ -232,6 +241,7 @@ export function test_palloc_bits_summarize(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_palloc_bits_summarize runtime.BenchmarkPallocBitsSummarize
 // Benchmarks how quickly we can summarize a PallocBits.
 export function benchmark_palloc_bits_summarize(mutable b: &testing::B) {
     let patterns: [uint64] = [
@@ -261,6 +271,7 @@ export function benchmark_palloc_bits_summarize(mutable b: &testing::B) {
     }
 }
 
+//go:linkname test_palloc_bits_alloc runtime.TestPallocBitsAlloc
 // Ensures page allocation works.
 export function test_palloc_bits_alloc(mutable t: &testing::T) {
     struct Test {
@@ -340,7 +351,7 @@ export function test_palloc_bits_alloc(mutable t: &testing::T) {
             for (iter, i) in v.hits {
                 let (a, _) = b.find(v.npages, 0)
                 if i != a {
-                    t.common.fatalf("find #%d picked wrong index: want %d, got %d", iter + 1, i, a)
+                    t.fatalf("find #%d picked wrong index: want %d, got %d", iter + 1, i, a)
                 }
                 if i != ~(0 as uint) {
                     b.alloc_range(a, v.npages as uint)
@@ -352,6 +363,7 @@ export function test_palloc_bits_alloc(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_palloc_bits_free runtime.TestPallocBitsFree
 // Ensures page freeing works.
 export function test_palloc_bits_free(mutable t: &testing::T) {
     struct Test {
@@ -389,13 +401,14 @@ export function test_palloc_bits_free(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_find_bit_range64 runtime.TestFindBitRange64
 export function test_find_bit_range64(mutable t: &testing::T) {
     let check = function(x: uint64, n: uint, result: uint) {
         let i = find_bit_range64(x, n)
         if result == ~(0 as uint) and i < 64 {
-            t.common.errorf("case (%016x, %d): got %d, want failure", x, n, i)
+            t.errorf("case (%016x, %d): got %d, want failure", x, n, i)
         } else if result != ~(0 as uint) and i != result {
-            t.common.errorf("case (%016x, %d): got %d, want %d", x, n, i, result)
+            t.errorf("case (%016x, %d): got %d, want %d", x, n, i, result)
         }
     }
     {
@@ -422,6 +435,7 @@ export function test_find_bit_range64(mutable t: &testing::T) {
     check(0x0fff03ff01079fff, 16, ~(0 as uint))
 }
 
+//go:linkname benchmark_find_bit_range64 runtime.BenchmarkFindBitRange64
 export function benchmark_find_bit_range64(mutable b: &testing::B) {
     let patterns: [uint64] = [
         0, ~(0 as uint64), 0xaa, 0xaaaaaaaaaaaaaaaa, 0x80000000aaaaaaaa, 0xaaaaaaaa00000001,

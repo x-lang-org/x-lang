@@ -49,7 +49,7 @@ function test_string_pairs(mutable t: &testing::T, name: string, tests: [StringP
         {
             let out = f(tt.in1, tt.in2)
             if out != tt.out {
-                t.common.errorf("%s(%q, %q) = %v, want %v", name, tt.in1, tt.in2, out, tt.out)
+                t.errorf("%s(%q, %q) = %v, want %v", name, tt.in1, tt.in2, out, tt.out)
             }
         }
     }
@@ -77,13 +77,13 @@ function test_patterns(mutable t: &testing::T, name: string, tests: string, fn: 
                 for pattern in patterns {
                     for in in f[1..] {
                         if fn(pattern, in) != want {
-                            t.common.errorf("%s(%q, %q) = %v, want %v", name, pattern, in, not want, want)
+                            t.errorf("%s(%q, %q) = %v, want %v", name, pattern, in, not want, want)
                         }
                     }
                 }
             }
             _ => {
-                t.common.fatalf("unknown directive %q", f[0])
+                t.fatalf("unknown directive %q", f[0])
             }
         }
     }

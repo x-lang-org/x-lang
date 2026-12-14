@@ -60,11 +60,13 @@ const VDSO_HASH_SIZE = VDSO_ARRAY_MAX / 4
 // but contain uintptrs
 const VDSO_BLOOM_SIZE_SCALE = unsafe::sizeof(0 as uintptr) / 4
 
+//go:linkname elf_st_bind runtime._ELF_ST_BIND
 // How to extract and insert information held in the st_info field.
 function elf_st_bind(val: byte) -> byte {
     return val >> 4
 }
 
+//go:linkname elf_st_type runtime._ELF_ST_TYPE
 function elf_st_type(val: byte) -> byte {
     return val & 0xf
 }
@@ -85,26 +87,29 @@ struct VdsoInfo {
     valid: boolean,
     load_addr: uintptr,
     load_offset: uintptr,
-    symtab: &[ElfSym; 134217727],
-    symstrings: &[byte; 2147483647],
+    symtab: &[ElfSym; VDSO_SYM_TAB_SIZE],
+    symstrings: &[byte; VDSO_SYM_STRINGS_SIZE],
     chain: [uint32],
     bucket: [uint32],
     sym_off: uint32,
     is_gnu_hash: boolean,
-    versym: &[uint16; 1073741823],
+    versym: &[uint16; VDSO_VER_SYM_SIZE],
     verdef: &ElfVerdef,
 }
 
-let mutable vdso_load_start: uintptr = 0
+//go:linkname vdso_load_start runtime.vdsoLoadStart
+let mutable vdso_load_start: uintptr
 
-let mutable vdso_load_end: uintptr = 0
+//go:linkname vdso_load_end runtime.vdsoLoadEnd
+let mutable vdso_load_end: uintptr
 
+//go:linkname vdso_init_from_sysinfo_ehdr runtime.vdsoInitFromSysinfoEhdr
 function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
     info.valid = false
     info.load_addr = hdr as unsafe::Pointer as uintptr
     let pt = (info.load_addr + (hdr.e_phoff as uintptr)) as unsafe::Pointer
     let mutable found_vaddr: boolean = false
-    let mutable dyn: &[ElfDyn; 268435455] = nil
+    let mutable dyn: &[ElfDyn; VDSO_DYN_SIZE] = nil
     {
         let mutable i = 0 as uint16
         while i < hdr.e_phnum {
@@ -119,7 +124,7 @@ function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
                     }
                 }
                 PT_DYNAMIC => {
-                    dyn = (info.load_addr + (pt.p_offset as uintptr)) as unsafe::Pointer as &[ElfDyn; 268435455]
+                    dyn = (info.load_addr + (pt.p_offset as uintptr)) as unsafe::Pointer as &[ElfDyn; VDSO_DYN_SIZE]
                 }
             }
             i += 1
@@ -128,8 +133,8 @@ function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
     if not found_vaddr or dyn == nil {
         return
     }
-    let mutable hash: &[uint32; 536870911] = nil
-    let mutable gnuhash: &[uint32; 536870911] = nil
+    let mutable hash: &[uint32; VDSO_HASH_SIZE] = nil
+    let mutable gnuhash: &[uint32; VDSO_HASH_SIZE] = nil
     info.symstrings = nil
     info.symtab = nil
     info.versym = nil
@@ -141,19 +146,19 @@ function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
             let p = info.load_offset + (dt.d_val as uintptr)
             when dt.d_tag is {
                 DT_STRTAB => {
-                    info.symstrings = p as unsafe::Pointer as &[byte; 2147483647]
+                    info.symstrings = p as unsafe::Pointer as &[byte; VDSO_SYM_STRINGS_SIZE]
                 }
                 DT_SYMTAB => {
-                    info.symtab = p as unsafe::Pointer as &[ElfSym; 134217727]
+                    info.symtab = p as unsafe::Pointer as &[ElfSym; VDSO_SYM_TAB_SIZE]
                 }
                 DT_HASH => {
-                    hash = p as unsafe::Pointer as &[uint32; 536870911]
+                    hash = p as unsafe::Pointer as &[uint32; VDSO_HASH_SIZE]
                 }
                 DT_GNU_HASH => {
-                    gnuhash = p as unsafe::Pointer as &[uint32; 536870911]
+                    gnuhash = p as unsafe::Pointer as &[uint32; VDSO_HASH_SIZE]
                 }
                 DT_VERSYM => {
-                    info.versym = p as unsafe::Pointer as &[uint16; 1073741823]
+                    info.versym = p as unsafe::Pointer as &[uint16; VDSO_VER_SYM_SIZE]
                 }
                 DT_VERDEF => {
                     info.verdef = p as unsafe::Pointer as &ElfVerdef
@@ -184,6 +189,7 @@ function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
     info.valid = true
 }
 
+//go:linkname vdso_find_version runtime.vdsoFindVersion
 function vdso_find_version(mutable info: &VdsoInfo, ver: &VdsoVersionKey) -> int32 {
     if not info.valid {
         return 0
@@ -204,6 +210,7 @@ function vdso_find_version(mutable info: &VdsoInfo, ver: &VdsoVersionKey) -> int
     return -1
 }
 
+//go:linkname vdso_parse_symbols runtime.vdsoParseSymbols
 function vdso_parse_symbols(mutable info: &VdsoInfo, version: int32) {
     if not info.valid {
         return
@@ -274,6 +281,7 @@ function vdsoauxv(tag: uintptr, val: uintptr) {
     }
 }
 
+//go:linkname in_vdso_page runtime.inVDSOPage
 // in_vdso_page reports whether PC is on the VDSO page.
 //go:nosplit
 function in_vdso_page(pc: uintptr) -> boolean {

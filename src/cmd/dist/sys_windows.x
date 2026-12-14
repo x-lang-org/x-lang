@@ -10,6 +10,7 @@ import unsafe
 
 let mutable modkernel32 = syscall::new_lazy_dll("kernel32.dll")
 
+//go:linkname proc_get_system_info cmd/dist.procGetSystemInfo
 let mutable proc_get_system_info = modkernel32.new_proc("GetSystemInfo")
 
 // see https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-system_info
@@ -35,7 +36,7 @@ export const PROCESSOR_ARCHITECTURE_ARM64 = 12
 
 export const PROCESSOR_ARCHITECTURE_IA64 = 6
 
-let mutable sysinfo = Systeminfo {}
+let mutable sysinfo: Systeminfo
 
 function sysinit() {
     syscall::syscall(proc_get_system_info.addr(), 1, (&sysinfo) as unsafe::Pointer as uintptr, 0, 0)

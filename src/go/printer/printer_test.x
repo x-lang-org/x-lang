@@ -23,7 +23,7 @@ const DATA_DIR = "testdata"
 
 const TABWIDTH = 8
 
-let update = flag::bool("update", false, "update golden files")
+let update = flag::bool_val("update", false, "update golden files")
 
 let mutable fset = token::new_file_set()
 
@@ -95,20 +95,20 @@ function check_equal(aname: string, bname: string, a: [byte], b: [byte]) -> Erro
 function runcheck(mutable t: &testing::T, source: string, golden: string, mode: CheckMode) {
     let (src, mutable err) = os::read_file(source)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable res: [byte] = nil
     (res, err) = format(src, mode)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     if *update {
         {
             let err = os::write_file(golden, res, 0o644)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         return
@@ -116,26 +116,26 @@ function runcheck(mutable t: &testing::T, source: string, golden: string, mode: 
     let mutable gld: [byte] = nil
     (gld, err) = os::read_file(golden)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     {
         let err = check_equal(fmt::sprintf("format(%v)", source), golden, res, gld)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
     }
     if mode & IDEMPOTENT != 0 {
         (res, err) = format(gld, mode)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         {
             let err = check_equal(golden, fmt::sprintf("format(%s)", golden), gld, res)
             if err != nil {
-                t.common.errorf("golden is not idempotent: %s", err)
+                t.errorf("golden is not idempotent: %s", err)
             }
         }
     }
@@ -149,7 +149,7 @@ function check(mutable t: &testing::T, source: string, golden: string, mode: Che
     }() }
     wait race {
         time::after(10 * time::SECOND).receive() => {
-            t.common.errorf("%s: running too slowly", source)
+            t.errorf("%s: running too slowly", source)
         }
         cc.receive() => {
         }
@@ -222,8 +222,8 @@ export function test_line_comments(mutable t: &testing::T) {
     }
     const EXPECTED = 3
     if nlines < EXPECTED {
-        t.common.errorf("got %d, expected %d\n", nlines, EXPECTED)
-        t.common.errorf("result:\n%s", buf.bytes())
+        t.errorf("got %d, expected %d\n", nlines, EXPECTED)
+        t.errorf("result:\n%s", buf.bytes())
     }
 }
 
@@ -251,12 +251,12 @@ export function test_bad_nodes(mutable t: &testing::T) {
     const RES = "package p\nBadDecl\n"
     let (f, err) = parser::parse_file(fset, "", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err == nil {
-        t.common.error("expected illegal program")
+        t.error("expected illegal program")
     }
     let mutable buf = bytes::Buffer {}
     fprint(&buf, fset, f)
     if buf.string() != RES {
-        t.common.errorf("got %q, expected %q", buf.string(), RES)
+        t.errorf("got %q, expected %q", buf.string(), RES)
     }
 }
 
@@ -272,13 +272,13 @@ function test_comment(mutable t: &testing::T, mutable f: &ast::File, srclen: int
             {
                 let err = fprint(&buf, fset, f)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             {
                 let (_, err) = parser::parse_file(fset, "", buf.bytes(), parser::SKIP_OBJECT_RESOLUTION)
                 if err != nil {
-                    t.common.fatalf("incorrect program for pos = %d:\n%s", comment.slash, buf.string())
+                    t.fatalf("incorrect program for pos = %d:\n%s", comment.slash, buf.string())
                 }
             }
             comment.slash += 1
@@ -295,12 +295,12 @@ export function test_bad_comments(mutable t: &testing::T) {
     const SRC = "\n// first comment - text and position changed by test\npackage p\nimport \"fmt\"\nconst pi = 3.14 // rough circle\nvar (\n\tx, y, z int = 1, 2, 3\n\tu, v float64\n)\nfunc fibo(n int) {\n\tif n < 2 {\n\t\treturn n /* seed values */\n\t}\n\treturn fibo(n-1) + fibo(n-2)\n}\n"
     let (f, err) = parser::parse_file(fset, "", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     let mutable comment = f.comments[0].list[0]
     let pos = comment.pos()
     if fset.position_for(pos, false).offset != 1 {
-        t.common.error("expected offset 1")
+        t.error("expected offset 1")
     }
     test_comment(t, f, SRC.length(), &ast::Comment { slash: pos, text: "//-style comment" })
     test_comment(t, f, SRC.length(), &ast::Comment { slash: pos, text: "/*-style comment */" })
@@ -346,40 +346,40 @@ export function test_source_pos(mutable t: &testing::T) {
     const SRC = "\npackage p\nimport ( \"go/printer\"; \"math\" )\nconst pi = 3.14; var x = 0\ntype t struct{ x, y, z int; u, v, w float32 }\nfunc (t *t) foo(a, b, c int) int {\n\treturn a*t.x + b*t.y +\n\t\t// two extra lines here\n\t\t// ...\n\t\tc*t.z\n}\n"
     let (f1, mutable err) = parser::parse_file(fset, "src", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     err = (&Config { mode: USE_SPACES | SOURCE_POS, tabwidth: 8 }).fprint(&buf, fset, f1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable f2: &ast::File = nil
     (f2, err) = parser::parse_file(fset, "", buf.bytes(), parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatalf("%s\n%s", err, buf.bytes())
+        t.fatalf("%s\n%s", err, buf.bytes())
     }
     let n1 = ident_count(f1)
     let n2 = ident_count(f2)
     if n1 == 0 {
-        t.common.fatal("got no idents")
+        t.fatal("got no idents")
     }
     if n2 != n1 {
-        t.common.errorf("got %d idents; want %d", n2, n1)
+        t.errorf("got %d idents; want %d", n2, n1)
     }
     let i2range = idents(f2)
     for i1 in idents(f1) {
         let mutable i2 = i2range.receive()
         if i2.name != i1.name {
-            t.common.errorf("got ident %s; want %s", i2.name, i1.name)
+            t.errorf("got ident %s; want %s", i2.name, i1.name)
         }
         let l1 = fset.position(i1.pos()).line
         let l2 = fset.position(i2.pos()).line
         if l2 != l1 {
-            t.common.errorf("got line %d; want %d for %s", l2, l1, i1.name)
+            t.errorf("got line %d; want %d for %s", l2, l1, i1.name)
         }
     }
-    if t.common.failed() {
-        t.common.logf("\n%s", buf.bytes())
+    if t.failed() {
+        t.logf("\n%s", buf.bytes())
     }
 }
 
@@ -390,16 +390,16 @@ export function test_issue5945(mutable t: &testing::T) {
     const WANT = "//line src.go:2\npackage p\n\n//line src.go:3\nfunc f() {}\n\nvar x, y, z int\n\n//line src.go:8\nfunc g() {\n}\n"
     let (f1, mutable err) = parser::parse_file(fset, "src.go", ORIG, parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     err = (&Config { mode: USE_SPACES | SOURCE_POS, tabwidth: 8 }).fprint(&buf, fset, f1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let got = buf.string()
     if got != WANT {
-        t.common.errorf("got:\n%s\nwant:\n%s\n", got, WANT)
+        t.errorf("got:\n%s\nwant:\n%s\n", got, WANT)
     }
 }
 
@@ -408,16 +408,16 @@ export function test_issue52605(mutable t: &testing::T) {
     const WANT = "package p\n\n// Doc\ntype T struct {\n\t// This is not\n\t//\ta doc comment.\n\tX int\n}\n"
     let (f, mutable err) = parser::parse_file(fset, "src.go", ORIG, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     err = fprint(&buf, fset, f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let got = buf.string()
     if got != WANT {
-        t.common.errorf("got:\n%s\nwant:\n%s\n", got, WANT)
+        t.errorf("got:\n%s\nwant:\n%s\n", got, WANT)
     }
 }
 
@@ -436,7 +436,7 @@ export function test_decl_lists(mutable t: &testing::T) {
         }
         let out = buf.string()
         if out != src {
-            t.common.errorf("\ngot : %q\nwant: %q\n", out, src)
+            t.errorf("\ngot : %q\nwant: %q\n", out, src)
         }
     }
 }
@@ -456,7 +456,7 @@ export function test_stmt_lists(mutable t: &testing::T) {
         }
         let out = buf.string()
         if out != src {
-            t.common.errorf("\ngot : %q\nwant: %q\n", out, src)
+            t.errorf("\ngot : %q\nwant: %q\n", out, src)
         }
     }
 }
@@ -496,7 +496,7 @@ export function test_base_indent(mutable t: &testing::T) {
                         }
                     }
                     if n < indent {
-                        t.common.errorf("line %d: got only %d tabs; want at least %d: %q", i, n, indent, line)
+                        t.errorf("line %d: got only %d tabs; want at least %d: %q", i, n, indent, line)
                     }
                 }
             })
@@ -513,13 +513,13 @@ export function test_func_type(mutable t: &testing::T) {
     {
         let err = fprint(&buf, fset, src)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let got = buf.string()
     const WANT = "package p\n\nfunc f()\n"
     if got != WANT {
-        t.common.fatalf("got:\n%s\nwant:\n%s\n", got, WANT)
+        t.fatalf("got:\n%s\nwant:\n%s\n", got, WANT)
     }
 }
 
@@ -532,14 +532,14 @@ export function test_chan_type(mutable t: &testing::T) {
     {
         let err = fprint(&buf, fset, expr)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = buf.string()
         let want = "<-(<-chan int)(nil)"
         if got != want {
-            t.common.fatalf("got:\n%s\nwant:\n%s\n", got, want)
+            t.fatalf("got:\n%s\nwant:\n%s\n", got, want)
         }
     }
 }
@@ -581,10 +581,10 @@ export function test_write_errors(mutable t: &testing::T) {
             let lw = &LimitWriter { remaining: i }
             let err = (&Config { mode: RAW_FORMAT }).fprint(lw, fset, file)
             if lw.err_count > 1 {
-                t.common.fatal("Writes continued after first error returned")
+                t.fatal("Writes continued after first error returned")
             }
             if (lw.err_count != 0) != (err != nil) {
-                t.common.fatal("Expected err when errCount != 0")
+                t.fatal("Expected err when errCount != 0")
             }
             i += 1
         }
@@ -597,7 +597,7 @@ export function test_x(mutable t: &testing::T) {
     const SRC = "\npackage p\nfunc _() {}\n"
     let (_, err) = format(SRC as [byte], 0)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -608,23 +608,23 @@ export function test_commented_node(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, mutable err) = parser::parse_file(fset, "input.go", INPUT, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     err = fprint(&buf, fset, &CommentedNode { node: f.decls[0], comments: f.comments })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if buf.string() != FOO {
-        t.common.errorf("got %q, want %q", buf.string(), FOO)
+        t.errorf("got %q, want %q", buf.string(), FOO)
     }
     buf.reset()
     err = fprint(&buf, fset, &CommentedNode { node: f.decls[1], comments: f.comments })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if buf.string() != BAR {
-        t.common.errorf("got %q, want %q", buf.string(), BAR)
+        t.errorf("got %q, want %q", buf.string(), BAR)
     }
 }
 
@@ -633,18 +633,18 @@ export function test_issue11151(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, mutable err) = parser::parse_file(fset, "", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     fprint(&buf, fset, f)
     let got = buf.string()
     const WANT = "package p\t/*/1*\r/2*\r/3*+/4*/\n"
     if got != WANT {
-        t.common.errorf("\ngot : %q\nwant: %q", got, WANT)
+        t.errorf("\ngot : %q\nwant: %q", got, WANT)
     }
     (_, err) = parser::parse_file(fset, "", got, parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.errorf("%v\norig: %q\ngot : %q", err, SRC, got)
+        t.errorf("%v\norig: %q\ngot : %q", err, SRC, got)
     }
 }
 
@@ -656,12 +656,12 @@ export function test_parenthesized_decl(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, mutable err) = parser::parse_file(fset, "", SRC, parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     err = fprint(&buf, fset, f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let original = buf.string()
     {
@@ -674,11 +674,11 @@ export function test_parenthesized_decl(mutable t: &testing::T) {
     buf.reset()
     err = fprint(&buf, fset, f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let noparen = buf.string()
     if noparen != original {
-        t.common.errorf("got %q, want %q", noparen, original)
+        t.errorf("got %q, want %q", noparen, original)
     }
 }
 
@@ -698,14 +698,14 @@ export function test_issue32854(mutable t: &testing::T) {
     {
         let err = fprint(&buf, fset, ret)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let want = "return call()"
     {
         let got = buf.string()
         if got != want {
-            t.common.fatalf("got %q, want %q", got, want)
+            t.fatalf("got %q, want %q", got, want)
         }
     }
 }
@@ -716,18 +716,18 @@ export function test_source_pos_newline(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, err) = parser::parse_file(fset, fname, src, parser::PARSE_COMMENTS | parser::ALL_ERRORS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cfg = &Config { mode: SOURCE_POS, tabwidth: 8 }
     let mutable buf = bytes::Buffer {}
     {
         let err = cfg.fprint(&buf, fset, f)
         if err == nil {
-            t.common.errorf("Fprint did not error for source file path containing newline")
+            t.errorf("Fprint did not error for source file path containing newline")
         }
     }
     if buf.len() != 0 {
-        t.common.errorf("unexpected Fprint output:\n%s", buf.bytes())
+        t.errorf("unexpected Fprint output:\n%s", buf.bytes())
     }
 }
 
@@ -741,7 +741,7 @@ export function test_empty_decl(mutable t: &testing::T) {
         let got = buf.string()
         let want = tok.string() + " ()"
         if got != want {
-            t.common.errorf("got %q, want %q", got, want)
+            t.errorf("got %q, want %q", got, want)
         }
     }
 }
@@ -753,12 +753,12 @@ export function test_issue7195(mutable t: &testing::T) {
     const WANT = "package p\n\ntype T struct{ x int }\n\nfunc _() (T, *T) {\n\treturn T{\n\t\tx: 1,\n\t}, &T{\n\t\tx: 2,\n\t}\n}\n"
     let (got, err) = format(SRC as [byte], 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = got as string
         if got != WANT {
-            t.common.fatalf("got:\n%s\nwant:\n%s\n", got, WANT)
+            t.fatalf("got:\n%s\nwant:\n%s\n", got, WANT)
         }
     }
 }

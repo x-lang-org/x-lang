@@ -9,13 +9,16 @@ module sha3
 import crypto.internal.fips140.subtle
 import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
+import unsafe as _
 
+//go:linkname use_sha3 crypto/internal/fips140/sha3.useSHA3
 let mutable use_sha3 = cpu::s390_x_has_sha3
 
 function init() {
     impl::register("sha3", "CPACF", &use_sha3)
 }
 
+//go:linkname keccak_f1600 crypto/internal/fips140/sha3.keccakF1600
 function keccak_f1600(a: &[byte; 200]) {
     keccak_f1600_generic(a)
 }

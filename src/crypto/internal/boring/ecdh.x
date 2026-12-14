@@ -53,7 +53,7 @@ export function new_public_key_ecdh(curve: string, mutable bytes: [byte]) -> (&P
         return (nil, errors::new("point not on curve"))
     }
     let k = &PublicKeyECDH { curve: curve, key: key, bytes_field: (nil as [byte]).extend(bytes) }
-    runtime::set_finalizer(k, &PublicKeyECDH::finalize)
+    runtime::set_finalizer(k, (&PublicKeyECDH)::finalize)
     return (k, nil)
 }
 
@@ -83,7 +83,7 @@ export function new_private_key_ecdh(curve: string, bytes: [byte]) -> (&PrivateK
         return (nil, fail("EC_KEY_set_private_key"))
     }
     let k = &PrivateKeyECDH { curve: curve, key: key }
-    runtime::set_finalizer(k, &PrivateKeyECDH::finalize)
+    runtime::set_finalizer(k, (&PrivateKeyECDH)::finalize)
     return (k, nil)
 }
 
@@ -111,7 +111,7 @@ export function (k: &PrivateKeyECDH).public_key() -> (&PublicKeyECDH, Error) {
         return (nil, err)
     }
     let pub = &PublicKeyECDH { curve: k.curve, key: pt, bytes_field: bytes }
-    runtime::set_finalizer(pub, &PublicKeyECDH::finalize)
+    runtime::set_finalizer(pub, (&PublicKeyECDH)::finalize)
     return (pub, nil)
 }
 
@@ -214,6 +214,6 @@ export function generate_key_ecdh(curve: string) -> (&PrivateKeyECDH, [byte], Er
         return (nil, nil, err)
     }
     let k = &PrivateKeyECDH { curve: curve, key: key }
-    runtime::set_finalizer(k, &PrivateKeyECDH::finalize)
+    runtime::set_finalizer(k, (&PrivateKeyECDH)::finalize)
     return (k, bytes, nil)
 }

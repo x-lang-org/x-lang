@@ -516,7 +516,7 @@ function append_components_recursive(arch: &AsmArch, t: types::Type, mutable cc:
             }
             let offsets = arch.sizes.offsetsof(fields)
             for (i, f) in fields {
-                cc = append_components_recursive(arch, f.object.type(), cc, suffix + "_" + f.object.name(), off + (offsets[i] as integer))
+                cc = append_components_recursive(arch, f.type(), cc, suffix + "_" + f.name(), off + (offsets[i] as integer))
             }
         }
         ASM_ARRAY => {
@@ -539,7 +539,7 @@ function append_components_recursive(arch: &AsmArch, t: types::Type, mutable cc:
 
 // asm_parse_decl parses a function decl for expected assembly variables.
 function asm_parse_decl(pass: &analysis::Pass, decl: &ast::FuncDecl) -> {string: &AsmFunc} {
-    let arch: &AsmArch = nil
+    let mutable arch: &AsmArch = nil
     let mutable fn: &AsmFunc = nil
     let mutable offset: integer = 0
     let add_params = function(list: [&ast::Field], isret: boolean) {
@@ -595,7 +595,8 @@ function asm_parse_decl(pass: &analysis::Pass, decl: &ast::FuncDecl) -> {string:
         }
     }
     let mutable m = ({string: &AsmFunc})::new()
-    for arch in arches {
+    for _range_v in arches {
+        arch = _range_v
         fn = &AsmFunc { arch: arch, vars: ({string: &AsmVar})::new(), var_by_offset: ({integer: &AsmVar})::new() }
         offset = 0
         add_params(decl.type.params.list, false)

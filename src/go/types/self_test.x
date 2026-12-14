@@ -20,12 +20,12 @@ export function test_self(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (files, mutable err) = pkg_files(fset, ".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable conf = Config { importer: default_importer(fset) }
     (_, err) = conf.check("go/types", fset, files, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -56,7 +56,7 @@ function runbench(mutable b: &testing::B, path: string, ignore_func_bodies: bool
     let mutable fset = token::new_file_set()
     let (files, err) = pkg_files(fset, path)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable lines = 0
     fset.iterate(function(mutable f: &token::File) -> boolean {
@@ -83,7 +83,7 @@ function runbench(mutable b: &testing::B, path: string, ignore_func_bodies: bool
             {
                 let (_, err) = conf.check(path, fset, files, info)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1

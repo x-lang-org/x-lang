@@ -114,7 +114,7 @@ function (s: StreamState).want_queue() -> StreamQueue {
         s & (STREAM_IN_SEND_META | STREAM_OUT_SEND_META) != 0 => {
             return META_QUEUE
         }
-        s & (STREAM_IN_DONE | STREAM_OUT_DONE | STREAM_CONN_REMOVED) == STREAM_IN_DONE | STREAM_OUT_DONE => {
+        s & ((STREAM_IN_DONE | STREAM_OUT_DONE) | STREAM_CONN_REMOVED) == (STREAM_IN_DONE | STREAM_OUT_DONE) => {
             return META_QUEUE
         }
         s & STREAM_OUT_SEND_DATA != 0 => {
@@ -410,7 +410,7 @@ export function (mutable s: &Stream).write_byte(c: byte) -> Error {
     if fast_path {
         return nil
     }
-    let b: [byte; 1] = [c]
+    let b = ([byte; 1]) { c }
     let (_, err) = s.write(b[..])
     return err
 }

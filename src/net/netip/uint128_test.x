@@ -36,7 +36,7 @@ export function test_uint128_add_sub(mutable t: &testing::T) {
             }
         }
         if got != tt.want {
-            t.common.errorf("%v add %d = %v; want %v", tt.in, tt.op, got, tt.want)
+            t.errorf("%v add %d = %v; want %v", tt.in, tt.op, got, tt.want)
         }
     }
 }
@@ -55,7 +55,7 @@ export function test_bits_set_from(mutable t: &testing::T) {
         let zero = Uint128_inner {}
         let got = zero.bits_set_from(tt.bit)
         if got != tt.want {
-            t.common.errorf("0.bitsSetFrom(%d) = %064b want %064b", tt.bit, got, tt.want)
+            t.errorf("0.bitsSetFrom(%d) = %064b want %064b", tt.bit, got, tt.want)
         }
     }
 }
@@ -74,7 +74,7 @@ export function test_bits_cleared_from(mutable t: &testing::T) {
         let ones = Uint128_inner { hi: ~(0 as uint64), lo: ~(0 as uint64) }
         let got = ones.bits_cleared_from(tt.bit)
         if got != tt.want {
-            t.common.errorf("ones.bitsClearedFrom(%d) = %064b want %064b", tt.bit, got, tt.want)
+            t.errorf("ones.bitsClearedFrom(%d) = %064b want %064b", tt.bit, got, tt.want)
         }
     }
 }

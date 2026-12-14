@@ -93,11 +93,7 @@ const ADOBE_TRANSFORM_Y_CB_CR_K = 2
 // unzig maps from the zig-zag ordering to the natural ordering. For example,
 // unzig[3] is the column and row of the fourth element in zig-zag order. The
 // value is 16, which means first column (16%8 == 0) and third row (16/8 == 2).
-let unzig: [integer; 64] = [
-    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27,
-    20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
-    58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63
-]
+let unzig = ([integer; BLOCK_SIZE]) { 0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63 }
 
 // Deprecated: Reader is not used by the [image/jpeg] package and should
 // not be used by others. It is kept for compatibility.
@@ -133,11 +129,11 @@ struct Decoder {
     adobe_transform_valid: boolean,
     adobe_transform: uint8,
     eob_run: uint16,
-    comp: [Component; 4],
-    prog_coeffs: [[Block]; 4],
-    huff: [[Huffman; 4]; 2],
-    quant: [Block; 4],
-    tmp: [byte; 128],
+    comp: [Component; MAX_COMPONENTS],
+    prog_coeffs: [[Block]; MAX_COMPONENTS],
+    huff: [[Huffman; MAX_TH + 1]; MAX_TC + 1],
+    quant: [Block; MAX_TQ + 1],
+    tmp: [byte; 2 * BLOCK_SIZE],
 }
 
 // Decoder.fill fills up the d.bytes.buf buffer from the underlying io.Reader. It
@@ -675,7 +671,7 @@ function (mutable d: &Decoder).apply_black() -> (image::Image, Error) {
     }
     let bounds = d.img3.bounds()
     let mutable img = image::new_cmyk(bounds)
-    let translations: [struct { src: [byte], stride: integer }; 4] = [struct { src: [byte], stride: integer } { src: d.img3.y, stride: d.img3.y_stride }, struct { src: [byte], stride: integer } { src: d.img3.cb, stride: d.img3.c_stride }, struct { src: [byte], stride: integer } { src: d.img3.cr, stride: d.img3.c_stride }, struct { src: [byte], stride: integer } { src: d.black_pix, stride: d.black_stride }]
+    let translations = ([struct { src: [byte], stride: integer }; 4]) { struct { src: [byte], stride: integer } { src: d.img3.y, stride: d.img3.y_stride }, struct { src: [byte], stride: integer } { src: d.img3.cb, stride: d.img3.c_stride }, struct { src: [byte], stride: integer } { src: d.img3.cr, stride: d.img3.c_stride }, struct { src: [byte], stride: integer } { src: d.black_pix, stride: d.black_stride } }
     for (t, translation) in translations {
         let subsample = d.comp[t].h != d.comp[0].h or d.comp[t].v != d.comp[0].v
         {

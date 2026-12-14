@@ -5,9 +5,9 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/_gen/divisibleOps.go
 module main
 
-let divisible_ops = []
+let divisible_ops: [OpData] = []
 
-let divisible_blocks = []
+let divisible_blocks: [BlockData] = []
 
 function init() {
     archs = archs.appending(Arch { name_field: "divisible", ops: divisible_ops, blocks: divisible_blocks, generic: true })

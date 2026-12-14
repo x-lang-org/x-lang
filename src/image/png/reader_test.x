@@ -359,13 +359,13 @@ export function test_reader(mutable t: &testing::T) {
     for fn in names {
         let (img, mutable err) = read_png("testdata/pngsuite/" + fn + ".png")
         if err != nil {
-            t.common.error(fn, err)
+            t.error(fn, err)
             continue
         }
         if fn == "basn4a16" {
             let c = assert_as<color::NRGBA64>(img.at(2, 1))
             if c.r != 0x11a7 or c.g != 0x11a7 or c.b != 0x11a7 or c.a != 0x1085 {
-                t.common.error(fn, fmt::errorf("wrong pixel value at (2, 1): %x", c))
+                t.error(fn, fmt::errorf("wrong pixel value at (2, 1): %x", c))
             }
             continue
         }
@@ -376,7 +376,7 @@ export function test_reader(mutable t: &testing::T) {
         let mutable sf: &os::File = nil
         (sf, err) = os::open("testdata/pngsuite/" + fn + ".sng")
         if err != nil {
-            t.common.error(fn, err)
+            t.error(fn, err)
             continue
         }
         defer sf.close()
@@ -388,7 +388,7 @@ export function test_reader(mutable t: &testing::T) {
                 break
             }
             if pdone or sdone {
-                t.common.errorf("%s: Different sizes", fn)
+                t.errorf("%s: Different sizes", fn)
                 break
             }
             let ps = pb.text()
@@ -402,15 +402,15 @@ export function test_reader(mutable t: &testing::T) {
                 }
             }
             if ps != ss {
-                t.common.errorf("%s: Mismatch\n%s\nversus\n%s\n", fn, ps, ss)
+                t.errorf("%s: Mismatch\n%s\nversus\n%s\n", fn, ps, ss)
                 break
             }
         }
         if pb.err() != nil {
-            t.common.error(fn, pb.err())
+            t.error(fn, pb.err())
         }
         if sb.err() != nil {
-            t.common.error(fn, sb.err())
+            t.error(fn, sb.err())
         }
     }
 }
@@ -421,14 +421,14 @@ export function test_reader_error(mutable t: &testing::T) {
     for tt in reader_errors {
         let (img, err) = read_png("testdata/" + tt.file)
         if err == nil {
-            t.common.errorf("decoding %s: missing error", tt.file)
+            t.errorf("decoding %s: missing error", tt.file)
             continue
         }
         if not strings::contains(err.error(), tt.err) {
-            t.common.errorf("decoding %s: %s, want %s", tt.file, err, tt.err)
+            t.errorf("decoding %s: %s, want %s", tt.file, err, tt.err)
         }
         if img != nil {
-            t.common.errorf("decoding %s: have image + error", tt.file)
+            t.errorf("decoding %s: have image + error", tt.file)
         }
     }
 }
@@ -437,23 +437,23 @@ export function test_paletted_decode_config(mutable t: &testing::T) {
     for fn in filenames_paletted {
         let (mutable f, mutable err) = os::open("testdata/pngsuite/" + fn + ".png")
         if err != nil {
-            t.common.errorf("%s: open failed: %v", fn, err)
+            t.errorf("%s: open failed: %v", fn, err)
             continue
         }
         defer f.close()
         let mutable cfg = image::Config {}
         (cfg, err) = decode_config(f)
         if err != nil {
-            t.common.errorf("%s: %v", fn, err)
+            t.errorf("%s: %v", fn, err)
             continue
         }
         let (pal, ok) = try_as<color::Palette>(cfg.color_model)
         if not ok {
-            t.common.errorf("%s: expected paletted color model", fn)
+            t.errorf("%s: expected paletted color model", fn)
             continue
         }
         if pal == nil {
-            t.common.errorf("%s: palette not initialized", fn)
+            t.errorf("%s: palette not initialized", fn)
             continue
         }
     }
@@ -462,15 +462,15 @@ export function test_paletted_decode_config(mutable t: &testing::T) {
 export function test_interlaced(mutable t: &testing::T) {
     let (a, mutable err) = read_png("testdata/gray-gradient.png")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: image::Image = nil
     (b, err) = read_png("testdata/gray-gradient.interlaced.png")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not reflect::deep_equal(a, b) {
-        t.common.fatalf("decodings differ:\nnon-interlaced:\n%#v\ninterlaced:\n%#v", a, b)
+        t.fatalf("decodings differ:\nnon-interlaced:\n%#v\ninterlaced:\n%#v", a, b)
     }
 }
 
@@ -480,7 +480,7 @@ export function test_incomplete_idat_on_row_boundary(mutable t: &testing::T) {
     const IEND = "\x00\x00\x00\x00IEND\xae\x42\x60\x82"
     let (_, err) = decode(strings::new_reader(PNG_HEADER + IHDR + IDAT + IEND))
     if err == nil {
-        t.common.fatal("got nil error, want non-nil")
+        t.fatal("got nil error, want non-nil")
     }
 }
 
@@ -491,7 +491,7 @@ export function test_trailing_idat_chunks(mutable t: &testing::T) {
     const IEND = "\x00\x00\x00\x00IEND\xae\x42\x60\x82"
     let (_, mutable err) = decode(strings::new_reader(PNG_HEADER + IHDR + IDAT_WHITE + IDAT_ZERO + IEND))
     if err != nil {
-        t.common.fatalf("decoding valid image: %v", err)
+        t.fatalf("decoding valid image: %v", err)
     }
     // Non-zero-length trailing IDAT chunks should be ignored (recoverable error).
     // The following chunk contains a single pixel with color.Gray{0}.
@@ -499,10 +499,10 @@ export function test_trailing_idat_chunks(mutable t: &testing::T) {
     let mutable img: image::Image = nil
     (img, err) = decode(strings::new_reader(PNG_HEADER + IHDR + IDAT_WHITE + IDAT_BLACK + IEND))
     if err != nil {
-        t.common.fatalf("trailing IDAT not ignored: %v", err)
+        t.fatalf("trailing IDAT not ignored: %v", err)
     }
     if img.at(0, 0) == color::Gray { y: 0 } {
-        t.common.fatal("decoded image from trailing IDAT chunk")
+        t.fatal("decoded image from trailing IDAT chunk")
     }
 }
 
@@ -533,7 +533,7 @@ export function test_multiplet_rns_chunks(mutable t: &testing::T) {
             when i is {
                 0 => {
                     if err != nil {
-                        t.common.errorf("%d tRNS chunks: %v", i, err)
+                        t.errorf("%d tRNS chunks: %v", i, err)
                         i += 1
                         continue
                     }
@@ -541,7 +541,7 @@ export function test_multiplet_rns_chunks(mutable t: &testing::T) {
                 }
                 1 => {
                     if err != nil {
-                        t.common.errorf("%d tRNS chunks: %v", i, err)
+                        t.errorf("%d tRNS chunks: %v", i, err)
                         i += 1
                         continue
                     }
@@ -549,7 +549,7 @@ export function test_multiplet_rns_chunks(mutable t: &testing::T) {
                 }
                 _ => {
                     if err == nil {
-                        t.common.errorf("%d tRNS chunks: got nil error, want non-nil", i)
+                        t.errorf("%d tRNS chunks: got nil error, want non-nil", i)
                     }
                     i += 1
                     continue
@@ -558,7 +558,7 @@ export function test_multiplet_rns_chunks(mutable t: &testing::T) {
             {
                 let got = m.at(0, 0)
                 if got != want {
-                    t.common.errorf("%d tRNS chunks: got %T %v, want %T %v", i, got, got, want, want)
+                    t.errorf("%d tRNS chunks: got %T %v, want %T %v", i, got, got, want, want)
                 }
             }
             i += 1
@@ -575,21 +575,21 @@ export function test_unknown_chunk_length_underflow(mutable t: &testing::T) {
     ]
     let (_, err) = decode(bytes::new_reader(data))
     if err == nil {
-        t.common.errorf("Didn't fail reading an unknown chunk with length 0xffffffff")
+        t.errorf("Didn't fail reading an unknown chunk with length 0xffffffff")
     }
 }
 
 export function test_paletted8_out_of_range_pixel(mutable t: &testing::T) {
     let (img, err) = read_png("testdata/invalid-palette.png")
     if err != nil {
-        t.common.errorf("decoding invalid-palette.png: unexpected error %v", err)
+        t.errorf("decoding invalid-palette.png: unexpected error %v", err)
         return
     }
     let want = color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }
     {
         let got = img.at(15, 15)
         if got != want {
-            t.common.errorf("got %F %v, expected %T %v", got, got, want, want)
+            t.errorf("got %F %v, expected %T %v", got, got, want, want)
         }
     }
 }
@@ -612,7 +612,7 @@ export function test_gray8_transparent(mutable t: &testing::T) {
         0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
     ]))
     if err != nil {
-        t.common.fatalf("Decode: %v", err)
+        t.fatalf("Decode: %v", err)
     }
     const HEX = "0123456789abcdef"
     let mutable got: [byte] = nil
@@ -640,7 +640,7 @@ export function test_gray8_transparent(mutable t: &testing::T) {
     }
     const WANT = "" + ".. .. .. ce bd bd bd bd bd bd bd bd bd bd e6 \n" + ".. .. .. 7b 84 94 94 94 94 94 94 94 94 6b bd \n" + ".. .. .. 7b d6 .. .. .. .. .. .. .. .. 8c bd \n" + ".. .. .. 7b d6 .. .. .. .. .. .. .. .. 8c bd \n" + ".. .. .. 7b d6 .. .. .. .. .. .. .. .. 8c bd \n" + "e6 bd bd 7b a5 bd bd f7 .. .. .. .. .. 8c bd \n" + "bd 6b 94 94 94 94 5a ef .. .. .. .. .. 8c bd \n" + "bd 8c .. .. .. .. 63 ad ad ad ad ad ad 73 bd \n" + "bd 8c .. .. .. .. 63 9c 9c 9c 9c 9c 9c 9c de \n" + "bd 6b 94 94 94 94 5a ef .. .. .. .. .. .. .. \n" + "e6 b5 b5 b5 b5 b5 b5 f7 .. .. .. .. .. .. .. \n"
     if got as string != WANT {
-        t.common.errorf("got:\n%swant:\n%s", got, WANT)
+        t.errorf("got:\n%swant:\n%s", got, WANT)
     }
 }
 
@@ -699,24 +699,24 @@ export function test_dimension_overflow(mutable t: &testing::T) {
         let (cfg, err) = decode_config(bytes::new_reader(tc.src))
         if tc.unsupported_config {
             if err == nil {
-                t.common.errorf("i=%d: DecodeConfig: got nil error, want non-nil", i)
+                t.errorf("i=%d: DecodeConfig: got nil error, want non-nil", i)
             } else {
                 {
                     let (_, ok) = try_as<UnsupportedError>(err)
                     if not ok {
-                        t.common.fatalf("Decode: got %v (of type %T), want non-nil error (of type png.UnsupportedError)", err, err)
+                        t.fatalf("Decode: got %v (of type %T), want non-nil error (of type png.UnsupportedError)", err, err)
                     }
                 }
             }
             continue
         } else if err != nil {
-            t.common.errorf("i=%d: DecodeConfig: %v", i, err)
+            t.errorf("i=%d: DecodeConfig: %v", i, err)
             continue
         } else if cfg.width != tc.width {
-            t.common.errorf("i=%d: width: got %d, want %d", i, cfg.width, tc.width)
+            t.errorf("i=%d: width: got %d, want %d", i, cfg.width, tc.width)
             continue
         } else if cfg.height != tc.height {
-            t.common.errorf("i=%d: height: got %d, want %d", i, cfg.height, tc.height)
+            t.errorf("i=%d: height: got %d, want %d", i, cfg.height, tc.height)
             continue
         }
         {
@@ -730,12 +730,12 @@ export function test_dimension_overflow(mutable t: &testing::T) {
         {
             let (_, err) = decode(bytes::new_reader(tc.src))
             if err == nil {
-                t.common.errorf("i=%d: Decode: got nil error, want non-nil", i)
+                t.errorf("i=%d: Decode: got nil error, want non-nil", i)
             }
         }
     }
     if testing::short() {
-        t.common.skip("skipping tests which allocate large pixel buffers")
+        t.skip("skipping tests which allocate large pixel buffers")
     }
 }
 
@@ -770,24 +770,24 @@ export function test_decode_paletted_with_transparency(mutable t: &testing::T) {
     ]
     let (cfg, mutable err) = decode_config(bytes::new_reader(src))
     if err != nil {
-        t.common.fatalf("DecodeConfig: %v", err)
+        t.fatalf("DecodeConfig: %v", err)
     } else {
         {
             let (_, _, _, alpha) = assert_as<color::Palette>(cfg.color_model)[0].rgba()
             if alpha != 0 {
-                t.common.errorf("DecodeConfig: got %d, want 0", alpha)
+                t.errorf("DecodeConfig: got %d, want 0", alpha)
             }
         }
     }
     let mutable img: image::Image = nil
     (img, err) = decode(bytes::new_reader(src))
     if err != nil {
-        t.common.fatalf("Decode: %v", err)
+        t.fatalf("Decode: %v", err)
     } else {
         {
             let (_, _, _, alpha) = assert_as<color::Palette>(img.color_model())[0].rgba()
             if alpha != 0 {
-                t.common.errorf("Decode: got %d, want 0", alpha)
+                t.errorf("Decode: got %d, want 0", alpha)
             }
         }
     }
@@ -796,12 +796,12 @@ export function test_decode_paletted_with_transparency(mutable t: &testing::T) {
 function benchmark_decode(mutable b: &testing::B, filename: string, bytes_per_pixel: integer) {
     let (data, mutable err) = os::read_file(filename)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable cfg = image::Config {}
     (cfg, err) = decode_config(bytes::new_reader(data))
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     b.set_bytes((cfg.width * cfg.height * bytes_per_pixel) as int64)
     b.report_allocs()

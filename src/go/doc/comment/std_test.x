@@ -16,7 +16,7 @@ export function test_std(mutable t: &testing::T) {
     cmd.env = cmd.environ().appending("GOEXPERIMENT=none")
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%v\n%s", err, out)
+        t.fatalf("%v\n%s", err, out)
     }
     let mutable list: [string] = nil
     for pkg in strings::fields(out as string) {
@@ -28,6 +28,6 @@ export function test_std(mutable t: &testing::T) {
     let have = strings::join(std_pkgs, "\n") + "\n"
     let want = strings::join(list, "\n") + "\n"
     if have != want {
-        t.common.errorf("stdPkgs is out of date: regenerate with 'go generate'\n%s", diff::diff("stdPkgs", have as [byte], "want", want as [byte]))
+        t.errorf("stdPkgs is out of date: regenerate with 'go generate'\n%s", diff::diff("stdPkgs", have as [byte], "want", want as [byte]))
     }
 }

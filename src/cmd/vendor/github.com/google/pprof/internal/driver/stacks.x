@@ -35,7 +35,7 @@ function (mutable ui: &WebInterface).stack_view(w: http::ResponseWriter, req: &h
     let mutable stacks = rpt.stacks()
     let (b, err) = json::marshal(stacks)
     if err != nil {
-        http::error(w, "error serializing stacks for flame graph", http::STATUS_INTERNAL_SERVER_ERROR)
+        http::error_val(w, "error serializing stacks for flame graph", http::STATUS_INTERNAL_SERVER_ERROR)
         ui.options.ui.print_err(err)
         return
     }

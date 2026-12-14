@@ -14,7 +14,7 @@ import internal.types.errors as .
 import os
 
 // nopos, noposn indicate an unknown position
-let mutable nopos: token::Pos = 0
+let mutable nopos: token::Pos
 
 let noposn = nopos as AtPos
 
@@ -231,7 +231,7 @@ function (mutable check: &Checker).pop() {
 }
 
 interface Cleaner {
-    function cleanup()
+    private function cleanup()
 }
 
 // Checker.needs_cleanup records objects/types that implement the cleanup method
@@ -346,31 +346,34 @@ function (mutable check: &Checker).pop_pos() {
 struct Bailout {}
 
 function (mutable check: &Checker).handle_bailout(mutable err: &Error) {
-    when recover() is {
-        nil | Bailout => {
-            *err = check.first_err
-        }
-        _ => {
-            if check.pos_stack.length() > 0 {
-                let do_print = function(ps: [Positioner]) {
-                    {
-                        let mutable i = ps.length() - 1
-                        while i >= 0 {
-                            fmt::fprintf(os::stderr, "\t%v\n", check.fset.position(ps[i].pos()))
-                            i -= 1
+    {
+        let p = recover()
+        when p is {
+            nil | Bailout => {
+                *err = check.first_err
+            }
+            _ => {
+                if check.pos_stack.length() > 0 {
+                    let do_print = function(ps: [Positioner]) {
+                        {
+                            let mutable i = ps.length() - 1
+                            while i >= 0 {
+                                fmt::fprintf(os::stderr, "\t%v\n", check.fset.position(ps[i].pos()))
+                                i -= 1
+                            }
                         }
                     }
+                    fmt::fprintln(os::stderr, "The following panic happened checking types near:")
+                    if check.pos_stack.length() <= 10 {
+                        do_print(check.pos_stack)
+                    } else {
+                        do_print(check.pos_stack[check.pos_stack.length() - 5..])
+                        fmt::fprintln(os::stderr, "\t...")
+                        do_print(check.pos_stack[..<5])
+                    }
                 }
-                fmt::fprintln(os::stderr, "The following panic happened checking types near:")
-                if check.pos_stack.length() <= 10 {
-                    do_print(check.pos_stack)
-                } else {
-                    do_print(check.pos_stack[check.pos_stack.length() - 5..])
-                    fmt::fprintln(os::stderr, "\t...")
-                    do_print(check.pos_stack[..<5])
-                }
+                panic(p)
             }
-            panic(p)
         }
     }
 }

@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/retry.go
 module runtime
 
+import unsafe as _
+
+//go:linkname retry_on_eagain runtime.retryOnEAGAIN
 // retry_on_eagain retries a function until it does not return EAGAIN.
 // It will use an increasing delay between calls, and retry up to 20 times.
 // The function argument is expected to return an errno value,

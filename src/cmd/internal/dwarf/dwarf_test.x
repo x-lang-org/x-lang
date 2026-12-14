@@ -20,7 +20,7 @@ export function test_seven_bit_enc128(mutable t: &testing::T) {
                 }
                 let b = append_uleb128(nil, v as uint64)
                 if not reflect::deep_equal(b, s) {
-                    t.common.errorf("sevenBitU(%d) = %v but AppendUleb128(%d) = %v", v, s, v, b)
+                    t.errorf("sevenBitU(%d) = %v but AppendUleb128(%d) = %v", v, s, v, b)
                 }
                 v += 1
             }
@@ -37,7 +37,7 @@ export function test_seven_bit_enc128(mutable t: &testing::T) {
                 }
                 let b = append_sleb128(nil, v)
                 if not reflect::deep_equal(b, s) {
-                    t.common.errorf("sevenBitS(%d) = %v but AppendSleb128(%d) = %v", v, s, v, b)
+                    t.errorf("sevenBitS(%d) = %v but AppendSleb128(%d) = %v", v, s, v, b)
                 }
                 v += 1
             }

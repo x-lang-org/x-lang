@@ -11,7 +11,7 @@ import internal.testenv
 import runtime
 import testing
 
-let fix_readme = flag::bool("fixreadme", false, "if true, update README for script tests")
+let fix_readme = flag::bool_val("fixreadme", false, "if true, update README for script tests")
 
 export function test_script(mutable t: &testing::T) {
     testenv::must_have_go_build(t)

@@ -7,7 +7,8 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/zerrors_linux_arm64.go
 module unix
 
-import syscall
+import syscall as syscall_pkg
+import unsafe as _
 
 export const B1000000 = 0x1008
 
@@ -1135,416 +1136,254 @@ const HIDIOCGRAWPHYS = 0x80404805
 
 const HIDIOCGRAWUNIQ = 0x80404808
 
-export const EADDRINUSE = 0x62 as syscall::Errno
+export const EADDRINUSE = 0x62 as syscall_pkg::Errno
 
-export const EADDRNOTAVAIL = 0x63 as syscall::Errno
+export const EADDRNOTAVAIL = 0x63 as syscall_pkg::Errno
 
-export const EADV = 0x44 as syscall::Errno
+export const EADV = 0x44 as syscall_pkg::Errno
 
-export const EAFNOSUPPORT = 0x61 as syscall::Errno
+export const EAFNOSUPPORT = 0x61 as syscall_pkg::Errno
 
-export const EALREADY = 0x72 as syscall::Errno
+export const EALREADY = 0x72 as syscall_pkg::Errno
 
-export const EBADE = 0x34 as syscall::Errno
+export const EBADE = 0x34 as syscall_pkg::Errno
 
-export const EBADFD = 0x4d as syscall::Errno
+export const EBADFD = 0x4d as syscall_pkg::Errno
 
-export const EBADMSG = 0x4a as syscall::Errno
+export const EBADMSG = 0x4a as syscall_pkg::Errno
 
-export const EBADR = 0x35 as syscall::Errno
+export const EBADR = 0x35 as syscall_pkg::Errno
 
-export const EBADRQC = 0x38 as syscall::Errno
+export const EBADRQC = 0x38 as syscall_pkg::Errno
 
-export const EBADSLT = 0x39 as syscall::Errno
+export const EBADSLT = 0x39 as syscall_pkg::Errno
 
-export const EBFONT = 0x3b as syscall::Errno
+export const EBFONT = 0x3b as syscall_pkg::Errno
 
-export const ECANCELED = 0x7d as syscall::Errno
+export const ECANCELED = 0x7d as syscall_pkg::Errno
 
-export const ECHRNG = 0x2c as syscall::Errno
+export const ECHRNG = 0x2c as syscall_pkg::Errno
 
-export const ECOMM = 0x46 as syscall::Errno
+export const ECOMM = 0x46 as syscall_pkg::Errno
 
-export const ECONNABORTED = 0x67 as syscall::Errno
+export const ECONNABORTED = 0x67 as syscall_pkg::Errno
 
-export const ECONNREFUSED = 0x6f as syscall::Errno
+export const ECONNREFUSED = 0x6f as syscall_pkg::Errno
 
-export const ECONNRESET = 0x68 as syscall::Errno
+export const ECONNRESET = 0x68 as syscall_pkg::Errno
 
-export const EDEADLK = 0x23 as syscall::Errno
+export const EDEADLK = 0x23 as syscall_pkg::Errno
 
-export const EDEADLOCK = 0x23 as syscall::Errno
+export const EDEADLOCK = 0x23 as syscall_pkg::Errno
 
-export const EDESTADDRREQ = 0x59 as syscall::Errno
+export const EDESTADDRREQ = 0x59 as syscall_pkg::Errno
 
-export const EDOTDOT = 0x49 as syscall::Errno
+export const EDOTDOT = 0x49 as syscall_pkg::Errno
 
-export const EDQUOT = 0x7a as syscall::Errno
+export const EDQUOT = 0x7a as syscall_pkg::Errno
 
-export const EFSBADCRC = 0x4a as syscall::Errno
+export const EFSBADCRC = 0x4a as syscall_pkg::Errno
 
-export const EFSCORRUPTED = 0x75 as syscall::Errno
+export const EFSCORRUPTED = 0x75 as syscall_pkg::Errno
 
-export const EHOSTDOWN = 0x70 as syscall::Errno
+export const EHOSTDOWN = 0x70 as syscall_pkg::Errno
 
-export const EHOSTUNREACH = 0x71 as syscall::Errno
+export const EHOSTUNREACH = 0x71 as syscall_pkg::Errno
 
-export const EHWPOISON = 0x85 as syscall::Errno
+export const EHWPOISON = 0x85 as syscall_pkg::Errno
 
-export const EIDRM = 0x2b as syscall::Errno
+export const EIDRM = 0x2b as syscall_pkg::Errno
 
-export const EILSEQ = 0x54 as syscall::Errno
+export const EILSEQ = 0x54 as syscall_pkg::Errno
 
-export const EINPROGRESS = 0x73 as syscall::Errno
+export const EINPROGRESS = 0x73 as syscall_pkg::Errno
 
-export const EISCONN = 0x6a as syscall::Errno
+export const EISCONN = 0x6a as syscall_pkg::Errno
 
-export const EISNAM = 0x78 as syscall::Errno
+export const EISNAM = 0x78 as syscall_pkg::Errno
 
-export const EKEYEXPIRED = 0x7f as syscall::Errno
+export const EKEYEXPIRED = 0x7f as syscall_pkg::Errno
 
-export const EKEYREJECTED = 0x81 as syscall::Errno
+export const EKEYREJECTED = 0x81 as syscall_pkg::Errno
 
-export const EKEYREVOKED = 0x80 as syscall::Errno
+export const EKEYREVOKED = 0x80 as syscall_pkg::Errno
 
-export const EL2_HLT = 0x33 as syscall::Errno
+export const EL2_HLT = 0x33 as syscall_pkg::Errno
 
-export const EL2_NSYNC = 0x2d as syscall::Errno
+export const EL2_NSYNC = 0x2d as syscall_pkg::Errno
 
-export const EL3_HLT = 0x2e as syscall::Errno
+export const EL3_HLT = 0x2e as syscall_pkg::Errno
 
-export const EL3_RST = 0x2f as syscall::Errno
+export const EL3_RST = 0x2f as syscall_pkg::Errno
 
-export const ELIBACC = 0x4f as syscall::Errno
+export const ELIBACC = 0x4f as syscall_pkg::Errno
 
-export const ELIBBAD = 0x50 as syscall::Errno
+export const ELIBBAD = 0x50 as syscall_pkg::Errno
 
-export const ELIBEXEC = 0x53 as syscall::Errno
+export const ELIBEXEC = 0x53 as syscall_pkg::Errno
 
-export const ELIBMAX = 0x52 as syscall::Errno
+export const ELIBMAX = 0x52 as syscall_pkg::Errno
 
-export const ELIBSCN = 0x51 as syscall::Errno
+export const ELIBSCN = 0x51 as syscall_pkg::Errno
 
-export const ELNRNG = 0x30 as syscall::Errno
+export const ELNRNG = 0x30 as syscall_pkg::Errno
 
-export const ELOOP = 0x28 as syscall::Errno
+export const ELOOP = 0x28 as syscall_pkg::Errno
 
-export const EMEDIUMTYPE = 0x7c as syscall::Errno
+export const EMEDIUMTYPE = 0x7c as syscall_pkg::Errno
 
-export const EMSGSIZE = 0x5a as syscall::Errno
+export const EMSGSIZE = 0x5a as syscall_pkg::Errno
 
-export const EMULTIHOP = 0x48 as syscall::Errno
+export const EMULTIHOP = 0x48 as syscall_pkg::Errno
 
-export const ENAMETOOLONG = 0x24 as syscall::Errno
+export const ENAMETOOLONG = 0x24 as syscall_pkg::Errno
 
-export const ENAVAIL = 0x77 as syscall::Errno
+export const ENAVAIL = 0x77 as syscall_pkg::Errno
 
-export const ENETDOWN = 0x64 as syscall::Errno
+export const ENETDOWN = 0x64 as syscall_pkg::Errno
 
-export const ENETRESET = 0x66 as syscall::Errno
+export const ENETRESET = 0x66 as syscall_pkg::Errno
 
-export const ENETUNREACH = 0x65 as syscall::Errno
+export const ENETUNREACH = 0x65 as syscall_pkg::Errno
 
-export const ENOANO = 0x37 as syscall::Errno
+export const ENOANO = 0x37 as syscall_pkg::Errno
 
-export const ENOBUFS = 0x69 as syscall::Errno
+export const ENOBUFS = 0x69 as syscall_pkg::Errno
 
-export const ENOCSI = 0x32 as syscall::Errno
+export const ENOCSI = 0x32 as syscall_pkg::Errno
 
-export const ENODATA = 0x3d as syscall::Errno
+export const ENODATA = 0x3d as syscall_pkg::Errno
 
-export const ENOKEY = 0x7e as syscall::Errno
+export const ENOKEY = 0x7e as syscall_pkg::Errno
 
-export const ENOLCK = 0x25 as syscall::Errno
+export const ENOLCK = 0x25 as syscall_pkg::Errno
 
-export const ENOLINK = 0x43 as syscall::Errno
+export const ENOLINK = 0x43 as syscall_pkg::Errno
 
-export const ENOMEDIUM = 0x7b as syscall::Errno
+export const ENOMEDIUM = 0x7b as syscall_pkg::Errno
 
-export const ENOMSG = 0x2a as syscall::Errno
+export const ENOMSG = 0x2a as syscall_pkg::Errno
 
-export const ENONET = 0x40 as syscall::Errno
+export const ENONET = 0x40 as syscall_pkg::Errno
 
-export const ENOPKG = 0x41 as syscall::Errno
+export const ENOPKG = 0x41 as syscall_pkg::Errno
 
-export const ENOPROTOOPT = 0x5c as syscall::Errno
+export const ENOPROTOOPT = 0x5c as syscall_pkg::Errno
 
-export const ENOSR = 0x3f as syscall::Errno
+export const ENOSR = 0x3f as syscall_pkg::Errno
 
-export const ENOSTR = 0x3c as syscall::Errno
+export const ENOSTR = 0x3c as syscall_pkg::Errno
 
-export const ENOSYS = 0x26 as syscall::Errno
+export const ENOSYS = 0x26 as syscall_pkg::Errno
 
-export const ENOTCONN = 0x6b as syscall::Errno
+export const ENOTCONN = 0x6b as syscall_pkg::Errno
 
-export const ENOTEMPTY = 0x27 as syscall::Errno
+export const ENOTEMPTY = 0x27 as syscall_pkg::Errno
 
-export const ENOTNAM = 0x76 as syscall::Errno
+export const ENOTNAM = 0x76 as syscall_pkg::Errno
 
-export const ENOTRECOVERABLE = 0x83 as syscall::Errno
+export const ENOTRECOVERABLE = 0x83 as syscall_pkg::Errno
 
-export const ENOTSOCK = 0x58 as syscall::Errno
+export const ENOTSOCK = 0x58 as syscall_pkg::Errno
 
-export const ENOTSUP = 0x5f as syscall::Errno
+export const ENOTSUP = 0x5f as syscall_pkg::Errno
 
-export const ENOTUNIQ = 0x4c as syscall::Errno
+export const ENOTUNIQ = 0x4c as syscall_pkg::Errno
 
-export const EOPNOTSUPP = 0x5f as syscall::Errno
+export const EOPNOTSUPP = 0x5f as syscall_pkg::Errno
 
-export const EOVERFLOW = 0x4b as syscall::Errno
+export const EOVERFLOW = 0x4b as syscall_pkg::Errno
 
-export const EOWNERDEAD = 0x82 as syscall::Errno
+export const EOWNERDEAD = 0x82 as syscall_pkg::Errno
 
-export const EPFNOSUPPORT = 0x60 as syscall::Errno
+export const EPFNOSUPPORT = 0x60 as syscall_pkg::Errno
 
-export const EPROTO = 0x47 as syscall::Errno
+export const EPROTO = 0x47 as syscall_pkg::Errno
 
-export const EPROTONOSUPPORT = 0x5d as syscall::Errno
+export const EPROTONOSUPPORT = 0x5d as syscall_pkg::Errno
 
-export const EPROTOTYPE = 0x5b as syscall::Errno
+export const EPROTOTYPE = 0x5b as syscall_pkg::Errno
 
-export const EREMCHG = 0x4e as syscall::Errno
+export const EREMCHG = 0x4e as syscall_pkg::Errno
 
-export const EREMOTE = 0x42 as syscall::Errno
+export const EREMOTE = 0x42 as syscall_pkg::Errno
 
-export const EREMOTEIO = 0x79 as syscall::Errno
+export const EREMOTEIO = 0x79 as syscall_pkg::Errno
 
-export const ERESTART = 0x55 as syscall::Errno
+export const ERESTART = 0x55 as syscall_pkg::Errno
 
-export const ERFKILL = 0x84 as syscall::Errno
+export const ERFKILL = 0x84 as syscall_pkg::Errno
 
-export const ESHUTDOWN = 0x6c as syscall::Errno
+export const ESHUTDOWN = 0x6c as syscall_pkg::Errno
 
-export const ESOCKTNOSUPPORT = 0x5e as syscall::Errno
+export const ESOCKTNOSUPPORT = 0x5e as syscall_pkg::Errno
 
-export const ESRMNT = 0x45 as syscall::Errno
+export const ESRMNT = 0x45 as syscall_pkg::Errno
 
-export const ESTALE = 0x74 as syscall::Errno
+export const ESTALE = 0x74 as syscall_pkg::Errno
 
-export const ESTRPIPE = 0x56 as syscall::Errno
+export const ESTRPIPE = 0x56 as syscall_pkg::Errno
 
-export const ETIME = 0x3e as syscall::Errno
+export const ETIME = 0x3e as syscall_pkg::Errno
 
-export const ETIMEDOUT = 0x6e as syscall::Errno
+export const ETIMEDOUT = 0x6e as syscall_pkg::Errno
 
-export const ETOOMANYREFS = 0x6d as syscall::Errno
+export const ETOOMANYREFS = 0x6d as syscall_pkg::Errno
 
-export const EUCLEAN = 0x75 as syscall::Errno
+export const EUCLEAN = 0x75 as syscall_pkg::Errno
 
-export const EUNATCH = 0x31 as syscall::Errno
+export const EUNATCH = 0x31 as syscall_pkg::Errno
 
-export const EUSERS = 0x57 as syscall::Errno
+export const EUSERS = 0x57 as syscall_pkg::Errno
 
-export const EXFULL = 0x36 as syscall::Errno
+export const EXFULL = 0x36 as syscall_pkg::Errno
 
-export const SIGBUS = 0x7 as syscall::Signal
+export const SIGBUS = 0x7 as syscall_pkg::Signal
 
-export const SIGCHLD = 0x11 as syscall::Signal
+export const SIGCHLD = 0x11 as syscall_pkg::Signal
 
-export const SIGCLD = 0x11 as syscall::Signal
+export const SIGCLD = 0x11 as syscall_pkg::Signal
 
-export const SIGCONT = 0x12 as syscall::Signal
+export const SIGCONT = 0x12 as syscall_pkg::Signal
 
-export const SIGIO = 0x1d as syscall::Signal
+export const SIGIO = 0x1d as syscall_pkg::Signal
 
-export const SIGPOLL = 0x1d as syscall::Signal
+export const SIGPOLL = 0x1d as syscall_pkg::Signal
 
-export const SIGPROF = 0x1b as syscall::Signal
+export const SIGPROF = 0x1b as syscall_pkg::Signal
 
-export const SIGPWR = 0x1e as syscall::Signal
+export const SIGPWR = 0x1e as syscall_pkg::Signal
 
-export const SIGSTKFLT = 0x10 as syscall::Signal
+export const SIGSTKFLT = 0x10 as syscall_pkg::Signal
 
-export const SIGSTOP = 0x13 as syscall::Signal
+export const SIGSTOP = 0x13 as syscall_pkg::Signal
 
-export const SIGSYS = 0x1f as syscall::Signal
+export const SIGSYS = 0x1f as syscall_pkg::Signal
 
-export const SIGTSTP = 0x14 as syscall::Signal
+export const SIGTSTP = 0x14 as syscall_pkg::Signal
 
-export const SIGTTIN = 0x15 as syscall::Signal
+export const SIGTTIN = 0x15 as syscall_pkg::Signal
 
-export const SIGTTOU = 0x16 as syscall::Signal
+export const SIGTTOU = 0x16 as syscall_pkg::Signal
 
-export const SIGURG = 0x17 as syscall::Signal
+export const SIGURG = 0x17 as syscall_pkg::Signal
 
-export const SIGUSR1 = 0xa as syscall::Signal
+export const SIGUSR1 = 0xa as syscall_pkg::Signal
 
-export const SIGUSR2 = 0xc as syscall::Signal
+export const SIGUSR2 = 0xc as syscall_pkg::Signal
 
-export const SIGVTALRM = 0x1a as syscall::Signal
+export const SIGVTALRM = 0x1a as syscall_pkg::Signal
 
-export const SIGWINCH = 0x1c as syscall::Signal
+export const SIGWINCH = 0x1c as syscall_pkg::Signal
 
-export const SIGXCPU = 0x18 as syscall::Signal
+export const SIGXCPU = 0x18 as syscall_pkg::Signal
 
-export const SIGXFSZ = 0x19 as syscall::Signal
+export const SIGXFSZ = 0x19 as syscall_pkg::Signal
 
+//go:linkname error_list golang.org/x/sys/unix.errorList
 // Error table
-let error_list: [struct { num: syscall::Errno, name: string, desc: string }; 131] = [
-    struct { num: syscall::Errno, name: string, desc: string } { num: 1, name: "EPERM", desc: "operation not permitted" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 2, name: "ENOENT", desc: "no such file or directory" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 3, name: "ESRCH", desc: "no such process" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 4, name: "EINTR", desc: "interrupted system call" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 5, name: "EIO", desc: "input/output error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 6, name: "ENXIO", desc: "no such device or address" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 7, name: "E2BIG", desc: "argument list too long" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 8, name: "ENOEXEC", desc: "exec format error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 9, name: "EBADF", desc: "bad file descriptor" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 10, name: "ECHILD", desc: "no child processes" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 11, name: "EAGAIN", desc: "resource temporarily unavailable" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 12, name: "ENOMEM", desc: "cannot allocate memory" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 13, name: "EACCES", desc: "permission denied" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 14, name: "EFAULT", desc: "bad address" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 15, name: "ENOTBLK", desc: "block device required" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 16, name: "EBUSY", desc: "device or resource busy" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 17, name: "EEXIST", desc: "file exists" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 18, name: "EXDEV", desc: "invalid cross-device link" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 19, name: "ENODEV", desc: "no such device" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 20, name: "ENOTDIR", desc: "not a directory" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 21, name: "EISDIR", desc: "is a directory" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 22, name: "EINVAL", desc: "invalid argument" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 23, name: "ENFILE", desc: "too many open files in system" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 24, name: "EMFILE", desc: "too many open files" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 25, name: "ENOTTY", desc: "inappropriate ioctl for device" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 26, name: "ETXTBSY", desc: "text file busy" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 27, name: "EFBIG", desc: "file too large" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 28, name: "ENOSPC", desc: "no space left on device" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 29, name: "ESPIPE", desc: "illegal seek" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 30, name: "EROFS", desc: "read-only file system" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 31, name: "EMLINK", desc: "too many links" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 32, name: "EPIPE", desc: "broken pipe" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 33, name: "EDOM", desc: "numerical argument out of domain" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 34, name: "ERANGE", desc: "numerical result out of range" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 35, name: "EDEADLK", desc: "resource deadlock avoided" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 36, name: "ENAMETOOLONG", desc: "file name too long" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 37, name: "ENOLCK", desc: "no locks available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 38, name: "ENOSYS", desc: "function not implemented" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 39, name: "ENOTEMPTY", desc: "directory not empty" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 40, name: "ELOOP", desc: "too many levels of symbolic links" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 42, name: "ENOMSG", desc: "no message of desired type" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 43, name: "EIDRM", desc: "identifier removed" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 44, name: "ECHRNG", desc: "channel number out of range" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 45, name: "EL2NSYNC", desc: "level 2 not synchronized" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 46, name: "EL3HLT", desc: "level 3 halted" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 47, name: "EL3RST", desc: "level 3 reset" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 48, name: "ELNRNG", desc: "link number out of range" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 49, name: "EUNATCH", desc: "protocol driver not attached" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 50, name: "ENOCSI", desc: "no CSI structure available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 51, name: "EL2HLT", desc: "level 2 halted" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 52, name: "EBADE", desc: "invalid exchange" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 53, name: "EBADR", desc: "invalid request descriptor" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 54, name: "EXFULL", desc: "exchange full" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 55, name: "ENOANO", desc: "no anode" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 56, name: "EBADRQC", desc: "invalid request code" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 57, name: "EBADSLT", desc: "invalid slot" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 59, name: "EBFONT", desc: "bad font file format" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 60, name: "ENOSTR", desc: "device not a stream" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 61, name: "ENODATA", desc: "no data available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 62, name: "ETIME", desc: "timer expired" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 63, name: "ENOSR", desc: "out of streams resources" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 64, name: "ENONET", desc: "machine is not on the network" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 65, name: "ENOPKG", desc: "package not installed" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 66, name: "EREMOTE", desc: "object is remote" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 67, name: "ENOLINK", desc: "link has been severed" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 68, name: "EADV", desc: "advertise error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 69, name: "ESRMNT", desc: "srmount error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 70, name: "ECOMM", desc: "communication error on send" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 71, name: "EPROTO", desc: "protocol error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 72, name: "EMULTIHOP", desc: "multihop attempted" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 73, name: "EDOTDOT", desc: "RFS specific error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 74, name: "EBADMSG", desc: "bad message" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 75, name: "EOVERFLOW", desc: "value too large for defined data type" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 76, name: "ENOTUNIQ", desc: "name not unique on network" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 77, name: "EBADFD", desc: "file descriptor in bad state" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 78, name: "EREMCHG", desc: "remote address changed" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 79, name: "ELIBACC", desc: "can not access a needed shared library" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 80, name: "ELIBBAD", desc: "accessing a corrupted shared library" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 81, name: "ELIBSCN", desc: ".lib section in a.out corrupted" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 82, name: "ELIBMAX", desc: "attempting to link in too many shared libraries" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 83, name: "ELIBEXEC", desc: "cannot exec a shared library directly" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 84, name: "EILSEQ", desc: "invalid or incomplete multibyte or wide character" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 85, name: "ERESTART", desc: "interrupted system call should be restarted" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 86, name: "ESTRPIPE", desc: "streams pipe error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 87, name: "EUSERS", desc: "too many users" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 88, name: "ENOTSOCK", desc: "socket operation on non-socket" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 89, name: "EDESTADDRREQ", desc: "destination address required" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 90, name: "EMSGSIZE", desc: "message too long" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 91, name: "EPROTOTYPE", desc: "protocol wrong type for socket" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 92, name: "ENOPROTOOPT", desc: "protocol not available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 93, name: "EPROTONOSUPPORT", desc: "protocol not supported" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 94, name: "ESOCKTNOSUPPORT", desc: "socket type not supported" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 95, name: "ENOTSUP", desc: "operation not supported" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 96, name: "EPFNOSUPPORT", desc: "protocol family not supported" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 97, name: "EAFNOSUPPORT", desc: "address family not supported by protocol" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 98, name: "EADDRINUSE", desc: "address already in use" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 99, name: "EADDRNOTAVAIL", desc: "cannot assign requested address" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 100, name: "ENETDOWN", desc: "network is down" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 101, name: "ENETUNREACH", desc: "network is unreachable" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 102, name: "ENETRESET", desc: "network dropped connection on reset" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 103, name: "ECONNABORTED", desc: "software caused connection abort" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 104, name: "ECONNRESET", desc: "connection reset by peer" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 105, name: "ENOBUFS", desc: "no buffer space available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 106, name: "EISCONN", desc: "transport endpoint is already connected" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 107, name: "ENOTCONN", desc: "transport endpoint is not connected" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 108, name: "ESHUTDOWN", desc: "cannot send after transport endpoint shutdown" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 109, name: "ETOOMANYREFS", desc: "too many references: cannot splice" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 110, name: "ETIMEDOUT", desc: "connection timed out" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 111, name: "ECONNREFUSED", desc: "connection refused" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 112, name: "EHOSTDOWN", desc: "host is down" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 113, name: "EHOSTUNREACH", desc: "no route to host" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 114, name: "EALREADY", desc: "operation already in progress" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 115, name: "EINPROGRESS", desc: "operation now in progress" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 116, name: "ESTALE", desc: "stale file handle" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 117, name: "EFSCORRUPTED", desc: "structure needs cleaning" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 118, name: "ENOTNAM", desc: "not a XENIX named type file" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 119, name: "ENAVAIL", desc: "no XENIX semaphores available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 120, name: "EISNAM", desc: "is a named type file" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 121, name: "EREMOTEIO", desc: "remote I/O error" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 122, name: "EDQUOT", desc: "disk quota exceeded" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 123, name: "ENOMEDIUM", desc: "no medium found" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 124, name: "EMEDIUMTYPE", desc: "wrong medium type" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 125, name: "ECANCELED", desc: "operation canceled" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 126, name: "ENOKEY", desc: "required key not available" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 127, name: "EKEYEXPIRED", desc: "key has expired" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 128, name: "EKEYREVOKED", desc: "key has been revoked" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 129, name: "EKEYREJECTED", desc: "key was rejected by service" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 130, name: "EOWNERDEAD", desc: "owner died" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 131, name: "ENOTRECOVERABLE", desc: "state not recoverable" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 132, name: "ERFKILL", desc: "operation not possible due to RF-kill" },
-    struct { num: syscall::Errno, name: string, desc: string } { num: 133, name: "EHWPOISON", desc: "memory page has hardware error" }
-]
+let error_list = ([struct { num: syscall_pkg::Errno, name: string, desc: string }; 131]) { struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 1, name: "EPERM", desc: "operation not permitted" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 2, name: "ENOENT", desc: "no such file or directory" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 3, name: "ESRCH", desc: "no such process" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 4, name: "EINTR", desc: "interrupted system call" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 5, name: "EIO", desc: "input/output error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 6, name: "ENXIO", desc: "no such device or address" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 7, name: "E2BIG", desc: "argument list too long" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 8, name: "ENOEXEC", desc: "exec format error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 9, name: "EBADF", desc: "bad file descriptor" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 10, name: "ECHILD", desc: "no child processes" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 11, name: "EAGAIN", desc: "resource temporarily unavailable" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 12, name: "ENOMEM", desc: "cannot allocate memory" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 13, name: "EACCES", desc: "permission denied" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 14, name: "EFAULT", desc: "bad address" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 15, name: "ENOTBLK", desc: "block device required" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 16, name: "EBUSY", desc: "device or resource busy" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 17, name: "EEXIST", desc: "file exists" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 18, name: "EXDEV", desc: "invalid cross-device link" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 19, name: "ENODEV", desc: "no such device" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 20, name: "ENOTDIR", desc: "not a directory" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 21, name: "EISDIR", desc: "is a directory" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 22, name: "EINVAL", desc: "invalid argument" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 23, name: "ENFILE", desc: "too many open files in system" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 24, name: "EMFILE", desc: "too many open files" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 25, name: "ENOTTY", desc: "inappropriate ioctl for device" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 26, name: "ETXTBSY", desc: "text file busy" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 27, name: "EFBIG", desc: "file too large" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 28, name: "ENOSPC", desc: "no space left on device" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 29, name: "ESPIPE", desc: "illegal seek" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 30, name: "EROFS", desc: "read-only file system" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 31, name: "EMLINK", desc: "too many links" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 32, name: "EPIPE", desc: "broken pipe" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 33, name: "EDOM", desc: "numerical argument out of domain" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 34, name: "ERANGE", desc: "numerical result out of range" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 35, name: "EDEADLK", desc: "resource deadlock avoided" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 36, name: "ENAMETOOLONG", desc: "file name too long" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 37, name: "ENOLCK", desc: "no locks available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 38, name: "ENOSYS", desc: "function not implemented" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 39, name: "ENOTEMPTY", desc: "directory not empty" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 40, name: "ELOOP", desc: "too many levels of symbolic links" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 42, name: "ENOMSG", desc: "no message of desired type" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 43, name: "EIDRM", desc: "identifier removed" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 44, name: "ECHRNG", desc: "channel number out of range" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 45, name: "EL2NSYNC", desc: "level 2 not synchronized" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 46, name: "EL3HLT", desc: "level 3 halted" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 47, name: "EL3RST", desc: "level 3 reset" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 48, name: "ELNRNG", desc: "link number out of range" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 49, name: "EUNATCH", desc: "protocol driver not attached" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 50, name: "ENOCSI", desc: "no CSI structure available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 51, name: "EL2HLT", desc: "level 2 halted" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 52, name: "EBADE", desc: "invalid exchange" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 53, name: "EBADR", desc: "invalid request descriptor" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 54, name: "EXFULL", desc: "exchange full" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 55, name: "ENOANO", desc: "no anode" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 56, name: "EBADRQC", desc: "invalid request code" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 57, name: "EBADSLT", desc: "invalid slot" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 59, name: "EBFONT", desc: "bad font file format" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 60, name: "ENOSTR", desc: "device not a stream" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 61, name: "ENODATA", desc: "no data available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 62, name: "ETIME", desc: "timer expired" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 63, name: "ENOSR", desc: "out of streams resources" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 64, name: "ENONET", desc: "machine is not on the network" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 65, name: "ENOPKG", desc: "package not installed" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 66, name: "EREMOTE", desc: "object is remote" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 67, name: "ENOLINK", desc: "link has been severed" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 68, name: "EADV", desc: "advertise error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 69, name: "ESRMNT", desc: "srmount error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 70, name: "ECOMM", desc: "communication error on send" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 71, name: "EPROTO", desc: "protocol error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 72, name: "EMULTIHOP", desc: "multihop attempted" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 73, name: "EDOTDOT", desc: "RFS specific error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 74, name: "EBADMSG", desc: "bad message" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 75, name: "EOVERFLOW", desc: "value too large for defined data type" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 76, name: "ENOTUNIQ", desc: "name not unique on network" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 77, name: "EBADFD", desc: "file descriptor in bad state" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 78, name: "EREMCHG", desc: "remote address changed" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 79, name: "ELIBACC", desc: "can not access a needed shared library" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 80, name: "ELIBBAD", desc: "accessing a corrupted shared library" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 81, name: "ELIBSCN", desc: ".lib section in a.out corrupted" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 82, name: "ELIBMAX", desc: "attempting to link in too many shared libraries" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 83, name: "ELIBEXEC", desc: "cannot exec a shared library directly" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 84, name: "EILSEQ", desc: "invalid or incomplete multibyte or wide character" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 85, name: "ERESTART", desc: "interrupted system call should be restarted" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 86, name: "ESTRPIPE", desc: "streams pipe error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 87, name: "EUSERS", desc: "too many users" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 88, name: "ENOTSOCK", desc: "socket operation on non-socket" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 89, name: "EDESTADDRREQ", desc: "destination address required" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 90, name: "EMSGSIZE", desc: "message too long" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 91, name: "EPROTOTYPE", desc: "protocol wrong type for socket" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 92, name: "ENOPROTOOPT", desc: "protocol not available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 93, name: "EPROTONOSUPPORT", desc: "protocol not supported" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 94, name: "ESOCKTNOSUPPORT", desc: "socket type not supported" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 95, name: "ENOTSUP", desc: "operation not supported" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 96, name: "EPFNOSUPPORT", desc: "protocol family not supported" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 97, name: "EAFNOSUPPORT", desc: "address family not supported by protocol" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 98, name: "EADDRINUSE", desc: "address already in use" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 99, name: "EADDRNOTAVAIL", desc: "cannot assign requested address" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 100, name: "ENETDOWN", desc: "network is down" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 101, name: "ENETUNREACH", desc: "network is unreachable" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 102, name: "ENETRESET", desc: "network dropped connection on reset" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 103, name: "ECONNABORTED", desc: "software caused connection abort" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 104, name: "ECONNRESET", desc: "connection reset by peer" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 105, name: "ENOBUFS", desc: "no buffer space available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 106, name: "EISCONN", desc: "transport endpoint is already connected" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 107, name: "ENOTCONN", desc: "transport endpoint is not connected" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 108, name: "ESHUTDOWN", desc: "cannot send after transport endpoint shutdown" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 109, name: "ETOOMANYREFS", desc: "too many references: cannot splice" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 110, name: "ETIMEDOUT", desc: "connection timed out" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 111, name: "ECONNREFUSED", desc: "connection refused" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 112, name: "EHOSTDOWN", desc: "host is down" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 113, name: "EHOSTUNREACH", desc: "no route to host" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 114, name: "EALREADY", desc: "operation already in progress" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 115, name: "EINPROGRESS", desc: "operation now in progress" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 116, name: "ESTALE", desc: "stale file handle" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 117, name: "EFSCORRUPTED", desc: "structure needs cleaning" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 118, name: "ENOTNAM", desc: "not a XENIX named type file" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 119, name: "ENAVAIL", desc: "no XENIX semaphores available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 120, name: "EISNAM", desc: "is a named type file" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 121, name: "EREMOTEIO", desc: "remote I/O error" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 122, name: "EDQUOT", desc: "disk quota exceeded" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 123, name: "ENOMEDIUM", desc: "no medium found" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 124, name: "EMEDIUMTYPE", desc: "wrong medium type" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 125, name: "ECANCELED", desc: "operation canceled" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 126, name: "ENOKEY", desc: "required key not available" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 127, name: "EKEYEXPIRED", desc: "key has expired" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 128, name: "EKEYREVOKED", desc: "key has been revoked" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 129, name: "EKEYREJECTED", desc: "key was rejected by service" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 130, name: "EOWNERDEAD", desc: "owner died" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 131, name: "ENOTRECOVERABLE", desc: "state not recoverable" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 132, name: "ERFKILL", desc: "operation not possible due to RF-kill" }, struct { num: syscall_pkg::Errno, name: string, desc: string } { num: 133, name: "EHWPOISON", desc: "memory page has hardware error" } }
 
+//go:linkname signal_list golang.org/x/sys/unix.signalList
 // Signal table
-let signal_list: [struct { num: syscall::Signal, name: string, desc: string }; 31] = [
-    struct { num: syscall::Signal, name: string, desc: string } { num: 1, name: "SIGHUP", desc: "hangup" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 2, name: "SIGINT", desc: "interrupt" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 3, name: "SIGQUIT", desc: "quit" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 4, name: "SIGILL", desc: "illegal instruction" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 5, name: "SIGTRAP", desc: "trace/breakpoint trap" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 6, name: "SIGABRT", desc: "aborted" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 7, name: "SIGBUS", desc: "bus error" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 8, name: "SIGFPE", desc: "floating point exception" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 9, name: "SIGKILL", desc: "killed" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 10, name: "SIGUSR1", desc: "user defined signal 1" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 11, name: "SIGSEGV", desc: "segmentation fault" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 12, name: "SIGUSR2", desc: "user defined signal 2" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 13, name: "SIGPIPE", desc: "broken pipe" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 14, name: "SIGALRM", desc: "alarm clock" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 15, name: "SIGTERM", desc: "terminated" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 16, name: "SIGSTKFLT", desc: "stack fault" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 17, name: "SIGCHLD", desc: "child exited" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 18, name: "SIGCONT", desc: "continued" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 19, name: "SIGSTOP", desc: "stopped (signal)" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 20, name: "SIGTSTP", desc: "stopped" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 21, name: "SIGTTIN", desc: "stopped (tty input)" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 22, name: "SIGTTOU", desc: "stopped (tty output)" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 23, name: "SIGURG", desc: "urgent I/O condition" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 24, name: "SIGXCPU", desc: "CPU time limit exceeded" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 25, name: "SIGXFSZ", desc: "file size limit exceeded" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 26, name: "SIGVTALRM", desc: "virtual timer expired" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 27, name: "SIGPROF", desc: "profiling timer expired" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 28, name: "SIGWINCH", desc: "window changed" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 29, name: "SIGIO", desc: "I/O possible" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 30, name: "SIGPWR", desc: "power failure" },
-    struct { num: syscall::Signal, name: string, desc: string } { num: 31, name: "SIGSYS", desc: "bad system call" }
-]
+let signal_list = ([struct { num: syscall_pkg::Signal, name: string, desc: string }; 31]) { struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 1, name: "SIGHUP", desc: "hangup" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 2, name: "SIGINT", desc: "interrupt" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 3, name: "SIGQUIT", desc: "quit" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 4, name: "SIGILL", desc: "illegal instruction" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 5, name: "SIGTRAP", desc: "trace/breakpoint trap" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 6, name: "SIGABRT", desc: "aborted" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 7, name: "SIGBUS", desc: "bus error" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 8, name: "SIGFPE", desc: "floating point exception" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 9, name: "SIGKILL", desc: "killed" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 10, name: "SIGUSR1", desc: "user defined signal 1" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 11, name: "SIGSEGV", desc: "segmentation fault" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 12, name: "SIGUSR2", desc: "user defined signal 2" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 13, name: "SIGPIPE", desc: "broken pipe" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 14, name: "SIGALRM", desc: "alarm clock" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 15, name: "SIGTERM", desc: "terminated" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 16, name: "SIGSTKFLT", desc: "stack fault" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 17, name: "SIGCHLD", desc: "child exited" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 18, name: "SIGCONT", desc: "continued" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 19, name: "SIGSTOP", desc: "stopped (signal)" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 20, name: "SIGTSTP", desc: "stopped" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 21, name: "SIGTTIN", desc: "stopped (tty input)" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 22, name: "SIGTTOU", desc: "stopped (tty output)" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 23, name: "SIGURG", desc: "urgent I/O condition" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 24, name: "SIGXCPU", desc: "CPU time limit exceeded" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 25, name: "SIGXFSZ", desc: "file size limit exceeded" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 26, name: "SIGVTALRM", desc: "virtual timer expired" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 27, name: "SIGPROF", desc: "profiling timer expired" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 28, name: "SIGWINCH", desc: "window changed" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 29, name: "SIGIO", desc: "I/O possible" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 30, name: "SIGPWR", desc: "power failure" }, struct { num: syscall_pkg::Signal, name: string, desc: string } { num: 31, name: "SIGSYS", desc: "bad system call" } }

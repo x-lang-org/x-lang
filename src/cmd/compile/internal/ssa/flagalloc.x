@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/flagalloc.go
 module ssa
 
+import unsafe as _
+
 // flagalloc allocates the flag register among all the flag-generating
 // instructions. Flag values are recomputed if they need to be
 // spilled/restored.
@@ -223,6 +225,7 @@ function (mutable v: &Value).clobbers_flags() -> boolean {
     return false
 }
 
+//go:linkname copy_flags cmd/compile/internal/ssa.copyFlags
 // copy_flags copies v (flag generator) into b, returns the copy.
 // If v's arg is also flags, copy recursively.
 function copy_flags(mutable v: &Value, b: &Block) -> &Value {

@@ -7,10 +7,12 @@ module unix_test
 
 import internal.syscall.unix
 import testing
+import unsafe as _
 
+//go:linkname test_kernel_version_ge internal/syscall/unix.TestKernelVersionGE
 export function test_kernel_version_ge(mutable t: &testing::T) {
     let (major, minor) = unix::kernel_version()
-    t.common.logf("Running on kernel %d.%d", major, minor)
+    t.logf("Running on kernel %d.%d", major, minor)
     let tests: [struct { name: string, x: integer, y: integer, want: boolean }] = [struct { name: string, x: integer, y: integer, want: boolean } {
         name: "current version equals itself",
         x: major,
@@ -41,7 +43,7 @@ export function test_kernel_version_ge(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let got = unix::kernel_version_ge(tt.x, tt.y)
             if got != tt.want {
-                t.common.errorf("KernelVersionGE(%d, %d): got %v, want %v", tt.x, tt.y, got, tt.want)
+                t.errorf("KernelVersionGE(%d, %d): got %v, want %v", tt.x, tt.y, got, tt.want)
             }
         })
     }

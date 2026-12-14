@@ -14,22 +14,27 @@ module unix
 
 import unsafe
 
+//go:linkname access golang.org/x/sys/unix.Access
 export function access(path: string, mode: uint32) -> Error {
     return faccessat(AT_FDCWD, path, mode, 0)
 }
 
+//go:linkname chmod golang.org/x/sys/unix.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     return fchmodat(AT_FDCWD, path, mode, 0)
 }
 
+//go:linkname chown golang.org/x/sys/unix.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     return fchownat(AT_FDCWD, path, uid, gid, 0)
 }
 
+//go:linkname creat golang.org/x/sys/unix.Creat
 export function creat(path: string, mode: uint32) -> (integer, Error) {
     return open(path, O_CREAT | O_WRONLY | O_TRUNC, mode)
 }
 
+//go:linkname utimes golang.org/x/sys/unix.Utimes
 export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     if tv.length() != 2 {
         return EINVAL
@@ -37,6 +42,7 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     return utimes_inner(path, (&tv[0]) as unsafe::Pointer as &[Timeval; 2])
 }
 
+//go:linkname utimes_nano golang.org/x/sys/unix.UtimesNano
 export function utimes_nano(path: string, mutable ts: [Timespec]) -> Error {
     if ts.length() != 2 {
         return EINVAL
@@ -44,6 +50,7 @@ export function utimes_nano(path: string, mutable ts: [Timespec]) -> Error {
     return utimensat(AT_FDCWD, path, (&ts[0]) as unsafe::Pointer as &[Timespec; 2], 0)
 }
 
+//go:linkname utimes_nano_at golang.org/x/sys/unix.UtimesNanoAt
 export function utimes_nano_at(dirfd: integer, path: string, mutable ts: [Timespec], flags: integer) -> Error {
     if ts == nil {
         return utimensat(dirfd, path, nil, flags)
@@ -107,6 +114,7 @@ function (mutable sa: &SockaddrUnix).sockaddr() -> (unsafe::Pointer, Socklen, Er
     return ((&sa.raw) as unsafe::Pointer, sl, nil)
 }
 
+//go:linkname getsockname golang.org/x/sys/unix.Getsockname
 export function getsockname(fd: integer) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -123,6 +131,7 @@ export function getsockname(fd: integer) -> (Sockaddr, Error) {
 
 export const IMPLEMENTS_GETWD = true
 
+//go:linkname getwd golang.org/x/sys/unix.Getwd
 export function getwd() -> (string, Error) {
     {
         let mutable len = 4096 as uint64
@@ -144,6 +153,7 @@ export function getwd() -> (string, Error) {
     }
 }
 
+//go:linkname getcwd golang.org/x/sys/unix.Getcwd
 export function getcwd(buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -158,6 +168,7 @@ export function getcwd(buf: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname getgroups golang.org/x/sys/unix.Getgroups
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
@@ -184,6 +195,7 @@ export function getgroups() -> ([integer], Error) {
     return (gids, err)
 }
 
+//go:linkname setgroups golang.org/x/sys/unix.Setgroups
 export function setgroups(gids: [integer]) -> Error {
     if gids.length() == 0 {
         return setgroups_inner(0, nil)
@@ -195,6 +207,7 @@ export function setgroups(gids: [integer]) -> Error {
     return setgroups_inner(a.length(), &a[0])
 }
 
+//go:linkname accept golang.org/x/sys/unix.Accept
 export function accept(fd: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -213,6 +226,7 @@ export function accept(fd: integer) -> (integer, Sockaddr, Error) {
     return (nfd, sa, err)
 }
 
+//go:linkname recvmsg_raw golang.org/x/sys/unix.recvmsgRaw
 function recvmsg_raw(fd: integer, mutable iov: [Iovec], mutable oob: [byte], flags: integer, rsa: &RawSockaddrAny) -> (integer, integer, integer, Error) {
     let mutable n: integer = 0
     let mutable oobn: integer = 0
@@ -247,6 +261,7 @@ function recvmsg_raw(fd: integer, mutable iov: [Iovec], mutable oob: [byte], fla
     return (n, oobn, recvflags, err)
 }
 
+//go:linkname sendmsg_n_inner golang.org/x/sys/unix.sendmsgN
 function sendmsg_n_inner(fd: integer, mutable iov: [Iovec], mutable oob: [byte], ptr: unsafe::Pointer, salen: Socklen, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -282,6 +297,7 @@ function sendmsg_n_inner(fd: integer, mutable iov: [Iovec], mutable oob: [byte],
     return (n, nil)
 }
 
+//go:linkname any_to_sockaddr golang.org/x/sys/unix.anyToSockaddr
 function any_to_sockaddr(fd: integer, rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     when rsa.addr.family is {
         AF_UNIX => {
@@ -322,12 +338,14 @@ function any_to_sockaddr(fd: integer, rsa: &RawSockaddrAny) -> (Sockaddr, Error)
     return (nil, EAFNOSUPPORT)
 }
 
+//go:linkname gettimeofday golang.org/x/sys/unix.Gettimeofday
 export function gettimeofday(tv: &Timeval) -> Error {
     let mutable err: Error = nil
     err = gettimeofday_inner(tv, nil)
     return err
 }
 
+//go:linkname sendfile golang.org/x/sys/unix.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     if RACEENABLED {
         race_release_merge((&io_sync) as unsafe::Pointer)
@@ -335,19 +353,23 @@ export function sendfile(outfd: integer, infd: integer, offset: &int64, count: i
     return sendfile_inner(outfd, infd, offset, count)
 }
 
+//go:linkname sendfile_inner golang.org/x/sys/unix.sendfile
 // TODO
 function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     return (-1, ENOSYS)
 }
 
+//go:linkname dirent_ino golang.org/x/sys/unix.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.ino), unsafe::sizeof(Dirent {}.ino))
 }
 
+//go:linkname dirent_reclen golang.org/x/sys/unix.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
+//go:linkname dirent_namlen golang.org/x/sys/unix.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     let (reclen, ok) = dirent_reclen(buf)
     if not ok {
@@ -356,10 +378,12 @@ function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return (reclen - (unsafe::offsetof(Dirent {}.name) as uint64), true)
 }
 
+//go:linkname getdents golang.org/x/sys/unix.Getdents
 export function getdents(fd: integer, buf: [byte]) -> (integer, Error) {
     return getdirent(fd, buf)
 }
 
+//go:linkname wait4 golang.org/x/sys/unix.Wait4
 export function wait4(pid: integer, mutable wstatus: &WaitStatus, options: integer, rusage: &Rusage) -> (integer, Error) {
     let mutable wpid: integer = 0
     let mutable err: Error = nil
@@ -423,10 +447,12 @@ export function (w: WaitStatus).trap_cause() -> integer {
     return -1
 }
 
+//go:linkname fsync golang.org/x/sys/unix.Fsync
 export function fsync(fd: integer) -> Error {
     return fsync_range(fd, O_SYNC, 0, 0)
 }
 
+//go:linkname pipe golang.org/x/sys/unix.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -441,6 +467,7 @@ export function pipe(mutable p: [integer]) -> Error {
     return err
 }
 
+//go:linkname poll golang.org/x/sys/unix.Poll
 export function poll(mutable fds: [PollFd], timeout: integer) -> (integer, Error) {
     if fds.length() == 0 {
         return poll_inner(nil, 0, timeout)
@@ -448,6 +475,7 @@ export function poll(mutable fds: [PollFd], timeout: integer) -> (integer, Error
     return poll_inner(&fds[0], fds.length(), timeout)
 }
 
+//go:linkname unmount golang.org/x/sys/unix.Unmount
 export function unmount(target: string, flags: integer) -> Error {
     if flags != 0 {
         return ENOSYS

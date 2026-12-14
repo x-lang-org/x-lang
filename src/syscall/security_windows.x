@@ -37,6 +37,7 @@ export const NAME_SERVICE_PRINCIPAL = 10
 
 export const NAME_DNS_DOMAIN = 12
 
+//go:linkname translate_account_name syscall.TranslateAccountName
 // translate_account_name converts a directory service
 // object name from one format to another.
 export function translate_account_name(username: string, from: uint32, to: uint32, init_size: integer) -> (string, Error) {
@@ -101,6 +102,7 @@ export const SID_TYPE_LABEL = 10
 // structure used to uniquely identify users or groups.
 export struct SID {}
 
+//go:linkname string_to_sid syscall.StringToSid
 // string_to_sid converts a string-format security identifier
 // sid into a valid, functional sid.
 export function string_to_sid(s: string) -> (&SID, Error) {
@@ -117,6 +119,7 @@ export function string_to_sid(s: string) -> (&SID, Error) {
     return sid.copy()
 }
 
+//go:linkname lookup_sid syscall.LookupSID
 // lookup_sid retrieves a security identifier sid for the account
 // and the name of the domain on which the account was found.
 // System specify target computer to search.
@@ -323,6 +326,7 @@ export struct Tokenprimarygroup {
 // system-related operations on the local computer.
 export type Token = Handle
 
+//go:linkname open_current_process_token syscall.OpenCurrentProcessToken
 // open_current_process_token opens the access token
 // associated with current process.
 export function open_current_process_token() -> (Token, Error) {

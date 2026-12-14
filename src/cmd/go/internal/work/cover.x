@@ -21,7 +21,7 @@ import path.filepath
 // as part of the execution of action 'a'.
 export function (mutable b: &Builder).cov_data(a: &Action, cmdargs: [any]...) -> ([byte], Error) {
     let cmdline = str::string_list(cmdargs...)
-    let mutable args = ([string])::with_length(0).extend(cfg::build_toolexec)
+    let mutable args = (nil as [string]).extend(cfg::build_toolexec)
     args = args.appending_all([filepath::join(cfg::goroo_tbin, "go"), "tool", "covdata"])
     args = args.extend(cmdline)
     return b.shell(a).run_out(a.objdir, nil, args)

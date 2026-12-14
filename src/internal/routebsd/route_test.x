@@ -36,11 +36,7 @@ export function (m: &InterfaceMulticastAddrMessage).string() -> string {
 
 type AddrAttrs = uint
 
-let addr_attr_names: [string; 15] = [
-    "dst", "gateway", "netmask", "genmask", "ifp", "ifa", "author", "brd",
-    "df:mpls1-n:tag-o:src", "df:mpls2-o:srcmask", "df:mpls3-o:label", "o:bfd", "o:dns",
-    "o:static", "o:search"
-]
+let addr_attr_names = ([string; 15]) { "dst", "gateway", "netmask", "genmask", "ifp", "ifa", "author", "brd", "df:mpls1-n:tag-o:src", "df:mpls2-o:srcmask", "df:mpls3-o:label", "o:bfd", "o:dns", "o:static", "o:search" }
 
 export function (attrs: AddrAttrs).string() -> string {
     let mutable s: string = ""
@@ -63,48 +59,51 @@ type Msgs = [Message]
 function (ms: Msgs).validate() -> ([string], Error) {
     let mutable ss: [string] = nil
     for m in ms {
-        when m is {
-            &InterfaceMessage as m => {
-                let mutable attrs: AddrAttrs = 0
-                if runtime::GOOS == "openbsd" {
-                    attrs = native_endian.uint32(m.raw[12..<16]) as AddrAttrs
-                } else {
-                    attrs = native_endian.uint32(m.raw[4..<8]) as AddrAttrs
-                }
-                {
-                    let err = (m.addrs as Addrs).match(attrs)
-                    if err != nil {
-                        return (nil, err)
+        {
+            let m = m
+            when m is {
+                &InterfaceMessage as m => {
+                    let mutable attrs: AddrAttrs = 0
+                    if runtime::GOOS == "openbsd" {
+                        attrs = native_endian.uint32(m.raw[12..<16]) as AddrAttrs
+                    } else {
+                        attrs = native_endian.uint32(m.raw[4..<8]) as AddrAttrs
                     }
-                }
-                ss = ss.appending(m.string() + " " + (m.addrs as Addrs).string())
-            }
-            &InterfaceAddrMessage as m => {
-                let mutable attrs: AddrAttrs = 0
-                if runtime::GOOS == "openbsd" {
-                    attrs = native_endian.uint32(m.raw[12..<16]) as AddrAttrs
-                } else {
-                    attrs = native_endian.uint32(m.raw[4..<8]) as AddrAttrs
-                }
-                {
-                    let err = (m.addrs as Addrs).match(attrs)
-                    if err != nil {
-                        return (nil, err)
+                    {
+                        let err = (m.addrs as Addrs).match(attrs)
+                        if err != nil {
+                            return (nil, err)
+                        }
                     }
+                    ss = ss.appending(m.string() + " " + (m.addrs as Addrs).string())
                 }
-                ss = ss.appending(m.string() + " " + (m.addrs as Addrs).string())
-            }
-            &InterfaceMulticastAddrMessage as m => {
-                {
-                    let err = (m.addrs as Addrs).match(native_endian.uint32(m.raw[4..<8]) as AddrAttrs)
-                    if err != nil {
-                        return (nil, err)
+                &InterfaceAddrMessage as m => {
+                    let mutable attrs: AddrAttrs = 0
+                    if runtime::GOOS == "openbsd" {
+                        attrs = native_endian.uint32(m.raw[12..<16]) as AddrAttrs
+                    } else {
+                        attrs = native_endian.uint32(m.raw[4..<8]) as AddrAttrs
                     }
+                    {
+                        let err = (m.addrs as Addrs).match(attrs)
+                        if err != nil {
+                            return (nil, err)
+                        }
+                    }
+                    ss = ss.appending(m.string() + " " + (m.addrs as Addrs).string())
                 }
-                ss = ss.appending(m.string() + " " + (m.addrs as Addrs).string())
-            }
-            _ => {
-                ss = ss.appending(fmt::sprintf("%+v", m))
+                &InterfaceMulticastAddrMessage as m => {
+                    {
+                        let err = (m.addrs as Addrs).match(native_endian.uint32(m.raw[4..<8]) as AddrAttrs)
+                        if err != nil {
+                            return (nil, err)
+                        }
+                    }
+                    ss = ss.appending(m.string() + " " + (m.addrs as Addrs).string())
+                }
+                _ => {
+                    ss = ss.appending(fmt::sprintf("%+v", m))
+                }
             }
         }
     }

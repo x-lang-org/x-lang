@@ -13,17 +13,17 @@ export function test_look_path_not_found(mutable t: &testing::T) {
     for name in non_existent_paths {
         let (path, err) = look_path(name)
         if err == nil {
-            t.common.fatalf("LookPath found %q in $PATH", name)
+            t.fatalf("LookPath found %q in $PATH", name)
         }
         if path != "" {
-            t.common.fatalf("LookPath path == %q when err != nil", path)
+            t.fatalf("LookPath path == %q when err != nil", path)
         }
         let (perr, ok) = try_as<&ErrorValue>(err)
         if not ok {
-            t.common.fatal("LookPath error is not an exec.Error")
+            t.fatal("LookPath error is not an exec.Error")
         }
         if perr.name != name {
-            t.common.fatalf("want Error name %q, got %q", name, perr.name)
+            t.fatalf("want Error name %q, got %q", name, perr.name)
         }
     }
 }

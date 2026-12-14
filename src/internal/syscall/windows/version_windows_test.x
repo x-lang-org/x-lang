@@ -9,13 +9,15 @@ import errors
 import internal.syscall.windows
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_support_unix_socket internal/syscall/windows.TestSupportUnixSocket
 export function test_support_unix_socket(mutable t: &testing::T) {
     let mutable d = syscall::WSAData {}
     {
         let err = syscall::wsa_startup(0x202 as uint32, &d)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer syscall::wsa_cleanup()
@@ -26,6 +28,6 @@ export function test_support_unix_socket(mutable t: &testing::T) {
     }
     let want = not errors::is(err, windows::WSAEAFNOSUPPORT) and not errors::is(err, windows::WSAEINVAL)
     if want != got {
-        t.common.errorf("SupportUnixSocket = %v; want %v", got, want)
+        t.errorf("SupportUnixSocket = %v; want %v", got, want)
     }
 }

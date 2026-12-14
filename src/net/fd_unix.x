@@ -11,6 +11,7 @@ import internal.poll
 import os
 import runtime
 import syscall
+import unsafe as _
 
 const READ_SYSCALL_NAME = "read"
 
@@ -89,10 +90,10 @@ function (mutable fd: &NetFD).connect(ctx: context::Context, la: syscall::Sockad
                 defer fd.pfd.set_write_deadline(no_deadline)
             }
         }
-        let test_hook_canceled_dial = test_hook_canceled_dial
+        let test_hook_canceled_dial_1 = test_hook_canceled_dial
         let stop = context::after_func(ctx, function() {
             _ = fd.pfd.set_write_deadline(a_long_time_ago)
-            test_hook_canceled_dial()
+            test_hook_canceled_dial_1()
         })
         defer function() {
             if not stop() and ret == nil {
@@ -169,6 +170,7 @@ function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
     return (netfd, nil)
 }
 
+//go:linkname new_unix_file net.newUnixFile
 // Defined in os package.
 extern function new_unix_file(fd: integer, name: string) -> &os::File
 

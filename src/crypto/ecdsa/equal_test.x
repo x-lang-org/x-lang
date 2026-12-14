@@ -16,35 +16,35 @@ function test_equal_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let (mutable private, _) = ecdsa::generate_key(c, rand::reader)
     let mutable public = &private.public_key
     if not public.equal(public) {
-        t.common.errorf("public key is not equal to itself: %v", public)
+        t.errorf("public key is not equal to itself: %v", public)
     }
     if not public.equal(assert_as<&ecdsa::PublicKey>((private as crypto::Signer).public())) {
-        t.common.errorf("private.Public() is not Equal to public: %q", public)
+        t.errorf("private.Public() is not Equal to public: %q", public)
     }
     if not private.equal(private) {
-        t.common.errorf("private key is not equal to itself: %v", private)
+        t.errorf("private key is not equal to itself: %v", private)
     }
     let (enc, mutable err) = x509::marshal_pkcs8_private_key(private)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable decoded: any = nil
     (decoded, err) = x509::parse_pkcs8_private_key(enc)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not public.equal((assert_as<crypto::Signer>(decoded)).public()) {
-        t.common.errorf("public key is not equal to itself after decoding: %v", public)
+        t.errorf("public key is not equal to itself after decoding: %v", public)
     }
     if not private.equal(decoded) {
-        t.common.errorf("private key is not equal to itself after decoding: %v", private)
+        t.errorf("private key is not equal to itself after decoding: %v", private)
     }
     let (mutable other, _) = ecdsa::generate_key(c, rand::reader)
     if public.equal(other.public()) {
-        t.common.errorf("different public keys are Equal")
+        t.errorf("different public keys are Equal")
     }
     if private.equal(other) {
-        t.common.errorf("different private keys are Equal")
+        t.errorf("different private keys are Equal")
     }
     let mutable different_curve = &ecdsa::PublicKey {}
     *different_curve = *public
@@ -54,7 +54,7 @@ function test_equal_inner(mutable t: &testing::T, c: elliptic::Curve) {
         different_curve.curve = elliptic::p256()
     }
     if public.equal(different_curve) {
-        t.common.errorf("public keys with different curves are Equal")
+        t.errorf("public keys with different curves are Equal")
     }
 }
 

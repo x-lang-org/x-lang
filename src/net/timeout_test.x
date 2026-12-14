@@ -38,7 +38,7 @@ let dial_timeout_tests: [struct { initial_timeout: time::Duration, initial_delta
 export function test_dial_timeout(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     t.parallel()
@@ -47,7 +47,7 @@ export function test_dial_timeout(mutable t: &testing::T) {
         {
             let err = ln.close()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }()
@@ -69,36 +69,36 @@ export function test_dial_timeout(mutable t: &testing::T) {
                 if err != nil {
                     break
                 }
-                t.common.logf("closing spurious connection from Dial")
+                t.logf("closing spurious connection from Dial")
                 c.close()
                 if delta <= 1 and d.timeout <= 1 {
-                    t.common.fatalf("can't reduce Timeout or Deadline")
+                    t.fatalf("can't reduce Timeout or Deadline")
                 }
                 if delta > 1 {
                     delta /= 2
-                    t.common.logf("reducing Deadline delta to %v", delta)
+                    t.logf("reducing Deadline delta to %v", delta)
                 }
                 if d.timeout > 1 {
                     d.timeout /= 2
-                    t.common.logf("reducing Timeout to %v", d.timeout)
+                    t.logf("reducing Timeout to %v", d.timeout)
                 }
             }
             if d.deadline.is_zero() or after_dial.before(d.deadline) {
                 let delay = after_dial.sub(before_dial)
                 if delay < d.timeout {
-                    t.common.errorf("Dial returned after %v; want ≥%v", delay, d.timeout)
+                    t.errorf("Dial returned after %v; want ≥%v", delay, d.timeout)
                 }
             }
             {
                 let perr = parse_dial_error(err)
                 if perr != nil {
-                    t.common.errorf("unexpected error from Dial: %v", perr)
+                    t.errorf("unexpected error from Dial: %v", perr)
                 }
             }
             {
                 let (nerr, ok) = try_as<ErrorValue>(err)
                 if not ok or not nerr.timeout() {
-                    t.common.errorf("Dial: %v, want timeout", err)
+                    t.errorf("Dial: %v, want timeout", err)
                 }
             }
         })
@@ -111,7 +111,7 @@ export function test_dial_timeout_max_duration(mutable t: &testing::T) {
         {
             let err = ln.close()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }()
@@ -123,12 +123,12 @@ export function test_dial_timeout_max_duration(mutable t: &testing::T) {
             }
             let (c, err) = d.dial(ln.addr().network(), ln.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 let err = c.close()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         })
@@ -139,7 +139,7 @@ export function test_accept_timeout(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let timeouts: [time::Duration] = [-5 * time::SECOND, 10 * time::MILLISECOND]
@@ -161,10 +161,10 @@ export function test_accept_timeout(mutable t: &testing::T) {
                     let mutable d = Dialer {}
                     let (c, err) = d.dial_context(ctx, ln.addr().network(), ln.addr().string())
                     if err != nil {
-                        t.common.logf("DialContext: %v", err)
+                        t.logf("DialContext: %v", err)
                         return
                     }
-                    t.common.logf("Dialed %v -> %v", c.local_addr(), c.remote_addr())
+                    t.logf("Dialed %v -> %v", c.local_addr(), c.remote_addr())
                     c.close()
                 }() }
                 time::sleep(10 * time::MILLISECOND)
@@ -172,23 +172,23 @@ export function test_accept_timeout(mutable t: &testing::T) {
             {
                 let err = (assert_as<&TCPListener>(ln)).set_deadline(time::now().add(timeout))
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
-            t.common.logf("ln.SetDeadline(time.Now().Add(%v))", timeout)
+            t.logf("ln.SetDeadline(time.Now().Add(%v))", timeout)
             let (c, err) = ln.accept()
             if err == nil {
                 c.close()
             }
-            t.common.logf("ln.Accept: %v", err)
+            t.logf("ln.Accept: %v", err)
             {
                 let perr = parse_accept_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
             if not is_deadline_exceeded(err) {
-                t.common.error("wanted deadline exceeded")
+                t.error("wanted deadline exceeded")
             }
         })
     }
@@ -198,7 +198,7 @@ export function test_accept_timeout_must_return(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let ln = new_local_listener(t, "tcp")
@@ -206,13 +206,13 @@ export function test_accept_timeout_must_return(mutable t: &testing::T) {
     {
         let err = (assert_as<&TCPListener>(ln)).set_deadline(no_deadline)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = (assert_as<&TCPListener>(ln)).set_deadline(time::now().add(10 * time::MILLISECOND))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let (c, err) = ln.accept()
@@ -222,11 +222,11 @@ export function test_accept_timeout_must_return(mutable t: &testing::T) {
     {
         let perr = parse_accept_error(err)
         if perr != nil {
-            t.common.error(perr)
+            t.error(perr)
         }
     }
     if not is_deadline_exceeded(err) {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -234,7 +234,7 @@ export function test_accept_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let ln = new_local_listener(t, "tcp")
@@ -245,13 +245,13 @@ export function test_accept_timeout_must_not_return(mutable t: &testing::T) {
         {
             let err = (assert_as<&TCPListener>(ln)).set_deadline(time::now().add(-5 * time::SECOND))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         {
             let err = (assert_as<&TCPListener>(ln)).set_deadline(no_deadline)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         maxch.send(time::new_timer(100 * time::MILLISECOND))
@@ -265,10 +265,10 @@ export function test_accept_timeout_must_not_return(mutable t: &testing::T) {
             {
                 let perr = parse_accept_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
-            t.common.fatalf("expected Accept to not return, but it returned with %v", err)
+            t.fatalf("expected Accept to not return, but it returned with %v", err)
         }
         max.c.receive() => {
             ln.close()
@@ -277,14 +277,14 @@ export function test_accept_timeout_must_not_return(mutable t: &testing::T) {
     }
 }
 
-let read_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: [os::err_deadline_exceeded, os::err_deadline_exceeded] }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: [nil, os::err_deadline_exceeded] }]
+let read_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
 // There is a very similar copy of this in os/timeout_test.go.
 export function test_read_timeout(mutable t: &testing::T) {
     let handler = function(ls: &LocalServer, ln: Listener) {
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         c.write("READ TIMEOUT TEST" as [byte])
@@ -295,19 +295,19 @@ export function test_read_timeout(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (c, err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     for (i, tt) in read_timeout_tests {
         {
             let err = c.set_read_deadline(time::now().add(tt.timeout))
             if err != nil {
-                t.common.fatalf("#%d: %v", i, err)
+                t.fatalf("#%d: %v", i, err)
             }
         }
         let b: [byte; 1] = ([byte; 1])::zero()
@@ -318,11 +318,11 @@ export function test_read_timeout(mutable t: &testing::T) {
                     {
                         let perr = parse_read_error(err)
                         if perr != nil {
-                            t.common.errorf("#%d/%d: %v", i, j, perr)
+                            t.errorf("#%d/%d: %v", i, j, perr)
                         }
                     }
                     if not is_deadline_exceeded(err) {
-                        t.common.fatalf("#%d/%d: %v", i, j, err)
+                        t.fatalf("#%d/%d: %v", i, j, err)
                     }
                 }
                 if err == nil {
@@ -330,7 +330,7 @@ export function test_read_timeout(mutable t: &testing::T) {
                     continue
                 }
                 if n != 0 {
-                    t.common.fatalf("#%d/%d: read %d; want 0", i, j, n)
+                    t.fatalf("#%d/%d: read %d; want 0", i, j, n)
                 }
                 break
             }
@@ -343,14 +343,14 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let ln = new_local_listener(t, "tcp")
     defer ln.close()
     let (c, err) = dial(ln.addr().network(), ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let maxch = Channel<&time::Timer>::new()
@@ -359,19 +359,19 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
         {
             let err = c.set_deadline(time::now().add(-5 * time::SECOND))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         {
             let err = c.set_write_deadline(time::now().add(-5 * time::SECOND))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         {
             let err = c.set_read_deadline(no_deadline)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         maxch.send(time::new_timer(100 * time::MILLISECOND))
@@ -386,10 +386,10 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
             {
                 let perr = parse_read_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
-            t.common.fatalf("expected Read to not return, but it returned with %v", err)
+            t.fatalf("expected Read to not return, but it returned with %v", err)
         }
         max.c.receive() => {
             c.close()
@@ -397,20 +397,20 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
             {
                 let perr = parse_read_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
             {
                 let (nerr, ok) = try_as<ErrorValue>(err)
                 if not ok or nerr.timeout() or nerr.temporary() {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
     }
 }
 
-let read_from_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: [os::err_deadline_exceeded, os::err_deadline_exceeded] }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: [nil, os::err_deadline_exceeded] }]
+let read_from_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
 export function test_read_from_timeout(mutable t: &testing::T) {
     let ch = Channel<Addr>::new()
@@ -428,17 +428,17 @@ export function test_read_from_timeout(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (host, _, mutable err) = split_host_port(ls.packet_conn.local_addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c: PacketConn = nil
     (c, err) = listen_packet(ls.packet_conn.local_addr().network(), join_host_port(host, "0"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     ch.send(c.local_addr())
@@ -446,7 +446,7 @@ export function test_read_from_timeout(mutable t: &testing::T) {
         {
             let err = c.set_read_deadline(time::now().add(tt.timeout))
             if err != nil {
-                t.common.fatalf("#%d: %v", i, err)
+                t.fatalf("#%d: %v", i, err)
             }
         }
         let b: [byte; 1] = ([byte; 1])::zero()
@@ -457,11 +457,11 @@ export function test_read_from_timeout(mutable t: &testing::T) {
                     {
                         let perr = parse_read_error(err)
                         if perr != nil {
-                            t.common.errorf("#%d/%d: %v", i, j, perr)
+                            t.errorf("#%d/%d: %v", i, j, perr)
                         }
                     }
                     if not is_deadline_exceeded(err) {
-                        t.common.fatalf("#%d/%d: %v", i, j, err)
+                        t.fatalf("#%d/%d: %v", i, j, err)
                     }
                 }
                 if err == nil {
@@ -471,7 +471,7 @@ export function test_read_from_timeout(mutable t: &testing::T) {
                 {
                     let (nerr, ok) = try_as<ErrorValue>(err)
                     if ok and nerr.timeout() and n != 0 {
-                        t.common.fatalf("#%d/%d: read %d; want 0", i, j, n)
+                        t.fatalf("#%d/%d: read %d; want 0", i, j, n)
                     }
                 }
                 break
@@ -480,7 +480,7 @@ export function test_read_from_timeout(mutable t: &testing::T) {
     }
 }
 
-let write_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: [os::err_deadline_exceeded, os::err_deadline_exceeded] }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 10 * time::MILLISECOND, xerrs: [nil, os::err_deadline_exceeded] }]
+let write_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 10 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
 // There is a very similar copy of this in os/timeout_test.go.
 export function test_write_timeout(mutable t: &testing::T) {
@@ -490,13 +490,13 @@ export function test_write_timeout(mutable t: &testing::T) {
     for (i, tt) in write_timeout_tests {
         let (c, err) = dial(ln.addr().network(), ln.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         {
             let err = c.set_write_deadline(time::now().add(tt.timeout))
             if err != nil {
-                t.common.fatalf("#%d: %v", i, err)
+                t.fatalf("#%d: %v", i, err)
             }
         }
         for (j, xerr) in tt.xerrs {
@@ -506,11 +506,11 @@ export function test_write_timeout(mutable t: &testing::T) {
                     {
                         let perr = parse_write_error(err)
                         if perr != nil {
-                            t.common.errorf("#%d/%d: %v", i, j, perr)
+                            t.errorf("#%d/%d: %v", i, j, perr)
                         }
                     }
                     if not is_deadline_exceeded(err) {
-                        t.common.fatalf("#%d/%d: %v", i, j, err)
+                        t.fatalf("#%d/%d: %v", i, j, err)
                     }
                 }
                 if err == nil {
@@ -518,7 +518,7 @@ export function test_write_timeout(mutable t: &testing::T) {
                     continue
                 }
                 if n != 0 {
-                    t.common.fatalf("#%d/%d: wrote %d; want 0", i, j, n)
+                    t.fatalf("#%d/%d: wrote %d; want 0", i, j, n)
                 }
                 break
             }
@@ -531,14 +531,14 @@ export function test_write_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let ln = new_local_listener(t, "tcp")
     defer ln.close()
     let (c, err) = dial(ln.addr().network(), ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let maxch = Channel<&time::Timer>::new()
@@ -547,19 +547,19 @@ export function test_write_timeout_must_not_return(mutable t: &testing::T) {
         {
             let err = c.set_deadline(time::now().add(-5 * time::SECOND))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         {
             let err = c.set_read_deadline(time::now().add(-5 * time::SECOND))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         {
             let err = c.set_write_deadline(no_deadline)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         maxch.send(time::new_timer(100 * time::MILLISECOND))
@@ -581,10 +581,10 @@ export function test_write_timeout_must_not_return(mutable t: &testing::T) {
             {
                 let perr = parse_write_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
-            t.common.fatalf("expected Write to not return, but it returned with %v", err)
+            t.fatalf("expected Write to not return, but it returned with %v", err)
         }
         max.c.receive() => {
             c.close()
@@ -592,13 +592,13 @@ export function test_write_timeout_must_not_return(mutable t: &testing::T) {
             {
                 let perr = parse_write_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
             {
                 let (nerr, ok) = try_as<ErrorValue>(err)
                 if not ok or nerr.timeout() or nerr.temporary() {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -611,20 +611,20 @@ export function test_write_to_timeout(mutable t: &testing::T) {
     defer c1.close()
     let (host, _, err) = split_host_port(c1.local_addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let timeouts: [time::Duration] = [-5 * time::SECOND, 10 * time::MILLISECOND]
     for timeout in timeouts {
         t.run(fmt::sprint(timeout), function(mutable t: &testing::T) {
             let (c2, err) = listen_packet(c1.local_addr().network(), join_host_port(host, "0"))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer c2.close()
             {
                 let err = c2.set_write_deadline(time::now().add(timeout))
                 if err != nil {
-                    t.common.fatalf("SetWriteDeadline: %v", err)
+                    t.fatalf("SetWriteDeadline: %v", err)
                 }
             }
             let mutable backoff = 1 * time::MILLISECOND
@@ -633,15 +633,15 @@ export function test_write_to_timeout(mutable t: &testing::T) {
                 let mutable j = 0
                 while n_deadline_exceeded < 2 {
                     let (n, err) = c2.write_to("WRITETO TIMEOUT TEST" as [byte], c1.local_addr())
-                    t.common.logf("#%d: WriteTo: %d, %v", j, n, err)
+                    t.logf("#%d: WriteTo: %d, %v", j, n, err)
                     if err == nil and timeout >= 0 and n_deadline_exceeded == 0 {
-                        t.common.logf("WriteTo succeeded; sleeping %v", timeout / 3)
+                        t.logf("WriteTo succeeded; sleeping %v", timeout / 3)
                         time::sleep(timeout / 3)
                         j += 1
                         continue
                     }
                     if is_enobufs(err) {
-                        t.common.logf("WriteTo: %v", err)
+                        t.logf("WriteTo: %v", err)
                         time::sleep(backoff)
                         backoff *= 2
                         j += 1
@@ -650,17 +650,17 @@ export function test_write_to_timeout(mutable t: &testing::T) {
                     {
                         let perr = parse_write_error(err)
                         if perr != nil {
-                            t.common.errorf("failed to parse error: %v", perr)
+                            t.errorf("failed to parse error: %v", perr)
                         }
                     }
                     if not is_deadline_exceeded(err) {
-                        t.common.errorf("error is not 'deadline exceeded'")
+                        t.errorf("error is not 'deadline exceeded'")
                     }
                     if n != 0 {
-                        t.common.errorf("unexpectedly wrote %d bytes", n)
+                        t.errorf("unexpectedly wrote %d bytes", n)
                     }
-                    if not t.common.failed() {
-                        t.common.logf("WriteTo timed out as expected")
+                    if not t.failed() {
+                        t.logf("WriteTo timed out as expected")
                     }
                     n_deadline_exceeded += 1
                     j += 1
@@ -712,41 +712,41 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
     defer ln.close()
     let (c, mutable err) = dial(ln.addr().network(), ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let mutable d = MIN_DYNAMIC_TIMEOUT
     let b = ([byte])::with_length(256)
     loop {
-        t.common.logf("SetReadDeadline(+%v)", d)
+        t.logf("SetReadDeadline(+%v)", d)
         let t0 = time::now()
         let deadline = t0.add(d)
         {
             err = c.set_read_deadline(deadline)
             if err != nil {
-                t.common.fatalf("SetReadDeadline(%v): %v", deadline, err)
+                t.fatalf("SetReadDeadline(%v): %v", deadline, err)
             }
         }
         let mutable n: integer = 0
         (n, err) = c.read(b)
         let t1 = time::now()
         if n != 0 or err == nil or not (assert_as<ErrorValue>(err)).timeout() {
-            t.common.errorf("Read did not return (0, timeout): (%d, %v)", n, err)
+            t.errorf("Read did not return (0, timeout): (%d, %v)", n, err)
         }
         {
             let perr = parse_read_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("Read error is not DeadlineExceeded: %v", err)
+            t.errorf("Read error is not DeadlineExceeded: %v", err)
         }
         let actual = t1.sub(t0)
         if t1.before(deadline) {
-            t.common.errorf("Read took %s; expected at least %s", actual, d)
+            t.errorf("Read took %s; expected at least %s", actual, d)
         }
-        if t.common.failed() {
+        if t.failed() {
             return
         }
         {
@@ -754,9 +754,9 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
             if actual > want {
                 let (next, ok) = next_timeout(actual)
                 if not ok {
-                    t.common.fatalf("Read took %s; expected at most %v", actual, want)
+                    t.fatalf("Read took %s; expected at most %v", actual, want)
                 }
-                t.common.logf("Read took %s (expected %s); trying with longer timeout", actual, d)
+                t.logf("Read took %s (expected %s); trying with longer timeout", actual, d)
                 d = next
                 continue
             }
@@ -771,41 +771,41 @@ export function test_read_from_timeout_fluctuation(mutable t: &testing::T) {
     defer c1.close()
     let (c2, mutable err) = dial(c1.local_addr().network(), c1.local_addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c2.close()
     let mutable d = MIN_DYNAMIC_TIMEOUT
     let b = ([byte])::with_length(256)
     loop {
-        t.common.logf("SetReadDeadline(+%v)", d)
+        t.logf("SetReadDeadline(+%v)", d)
         let t0 = time::now()
         let deadline = t0.add(d)
         {
             err = c2.set_read_deadline(deadline)
             if err != nil {
-                t.common.fatalf("SetReadDeadline(%v): %v", deadline, err)
+                t.fatalf("SetReadDeadline(%v): %v", deadline, err)
             }
         }
         let mutable n: integer = 0
         (n, _, err) = (assert_as<PacketConn>(c2)).read_from(b)
         let t1 = time::now()
         if n != 0 or err == nil or not (assert_as<ErrorValue>(err)).timeout() {
-            t.common.errorf("ReadFrom did not return (0, timeout): (%d, %v)", n, err)
+            t.errorf("ReadFrom did not return (0, timeout): (%d, %v)", n, err)
         }
         {
             let perr = parse_read_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("ReadFrom error is not DeadlineExceeded: %v", err)
+            t.errorf("ReadFrom error is not DeadlineExceeded: %v", err)
         }
         let actual = t1.sub(t0)
         if t1.before(deadline) {
-            t.common.errorf("ReadFrom took %s; expected at least %s", actual, d)
+            t.errorf("ReadFrom took %s; expected at least %s", actual, d)
         }
-        if t.common.failed() {
+        if t.failed() {
             return
         }
         {
@@ -813,9 +813,9 @@ export function test_read_from_timeout_fluctuation(mutable t: &testing::T) {
             if actual > want {
                 let (next, ok) = next_timeout(actual)
                 if not ok {
-                    t.common.fatalf("ReadFrom took %s; expected at most %s", actual, want)
+                    t.fatalf("ReadFrom took %s; expected at most %s", actual, want)
                 }
-                t.common.logf("ReadFrom took %s (expected %s); trying with longer timeout", actual, d)
+                t.logf("ReadFrom took %s (expected %s); trying with longer timeout", actual, d)
                 d = next
                 continue
             }
@@ -827,25 +827,25 @@ export function test_read_from_timeout_fluctuation(mutable t: &testing::T) {
 export function test_write_timeout_fluctuation(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let ln = new_local_listener(t, "tcp")
     defer ln.close()
     let (c, err) = dial(ln.addr().network(), ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let mutable d = MIN_DYNAMIC_TIMEOUT
     loop {
-        t.common.logf("SetWriteDeadline(+%v)", d)
+        t.logf("SetWriteDeadline(+%v)", d)
         let t0 = time::now()
         let deadline = t0.add(d)
         {
             let err = c.set_write_deadline(deadline)
             if err != nil {
-                t.common.fatalf("SetWriteDeadline(%v): %v", deadline, err)
+                t.fatalf("SetWriteDeadline(%v): %v", deadline, err)
             }
         }
         let mutable n: int64 = 0
@@ -860,29 +860,29 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
         }
         let t1 = time::now()
         if not (assert_as<ErrorValue>(err)).timeout() {
-            t.common.fatalf("Write did not return (any, timeout): (%d, %v)", n, err)
+            t.fatalf("Write did not return (any, timeout): (%d, %v)", n, err)
         }
         {
             let perr = parse_write_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
         if not is_deadline_exceeded(err) {
-            t.common.errorf("Write error is not DeadlineExceeded: %v", err)
+            t.errorf("Write error is not DeadlineExceeded: %v", err)
         }
         let actual = t1.sub(t0)
         if t1.before(deadline) {
-            t.common.errorf("Write took %s; expected at least %s", actual, d)
+            t.errorf("Write took %s; expected at least %s", actual, d)
         }
-        if t.common.failed() {
+        if t.failed() {
             return
         }
         {
             let want = timeout_upper_bound(d)
             if actual > want {
                 if n > 0 {
-                    t.common.logf("Wrote %d bytes into send buffer; retrying until buffer is full", n)
+                    t.logf("Wrote %d bytes into send buffer; retrying until buffer is full", n)
                     if d <= MAX_DYNAMIC_TIMEOUT / 2 {
                         d *= 2
                     }
@@ -890,9 +890,9 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
                     {
                         let (next, ok) = next_timeout(actual)
                         if not ok {
-                            t.common.fatalf("Write took %s; expected at most %s", actual, want)
+                            t.fatalf("Write took %s; expected at most %s", actual, want)
                         } else {
-                            t.common.logf("Write took %s (expected %s); trying with longer timeout", actual, d)
+                            t.logf("Write took %s (expected %s); trying with longer timeout", actual, d)
                             d = next
                         }
                     }
@@ -913,7 +913,7 @@ export function test_various_deadlines(mutable t: &testing::T) {
 // There is a very similar copy of this in os/timeout_test.go.
 export function test_various_deadlines1_proc(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     test_various_deadlines_inner(t)
@@ -922,7 +922,7 @@ export function test_various_deadlines1_proc(mutable t: &testing::T) {
 // There is a very similar copy of this in os/timeout_test.go.
 export function test_various_deadlines4_proc(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     test_various_deadlines_inner(t)
@@ -944,7 +944,7 @@ function test_various_deadlines_inner(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for timeout in [
@@ -966,16 +966,16 @@ function test_various_deadlines_inner(mutable t: &testing::T) {
             let mutable run = 0
             while run < num_runs {
                 let name = fmt::sprintf("%v %d/%d", timeout, run, num_runs)
-                t.common.log(name)
+                t.log(name)
                 let (c, mutable err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let t0 = time::now()
                 {
                     let err = c.set_deadline(t0.add(timeout))
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 let mutable n: int64 = 0
@@ -985,9 +985,9 @@ function test_various_deadlines_inner(mutable t: &testing::T) {
                 {
                     let (nerr, ok) = try_as<ErrorValue>(err)
                     if ok and nerr.timeout() {
-                        t.common.logf("%v: good timeout after %v; %d bytes", name, dt, n)
+                        t.logf("%v: good timeout after %v; %d bytes", name, dt, n)
                     } else {
-                        t.common.fatalf("%v: Copy = %d, %v; want timeout", name, n, err)
+                        t.fatalf("%v: Copy = %d, %v; want timeout", name, n, err)
                     }
                 }
                 run += 1
@@ -1002,13 +1002,13 @@ export function test_read_write_prolonged_timeout(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let handler = function(ls: &LocalServer, ln: Listener) {
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer c.close()
@@ -1024,10 +1024,10 @@ export function test_read_write_prolonged_timeout(mutable t: &testing::T) {
                         {
                             let perr = parse_common_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
-                        t.common.error(err)
+                        t.error(err)
                         return
                     }
                 }
@@ -1037,7 +1037,7 @@ export function test_read_write_prolonged_timeout(mutable t: &testing::T) {
                         {
                             let perr = parse_read_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
                         return
@@ -1055,10 +1055,10 @@ export function test_read_write_prolonged_timeout(mutable t: &testing::T) {
                         {
                             let perr = parse_common_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
-                        t.common.error(err)
+                        t.error(err)
                         return
                     }
                 }
@@ -1068,7 +1068,7 @@ export function test_read_write_prolonged_timeout(mutable t: &testing::T) {
                         {
                             let perr = parse_write_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
                         return
@@ -1083,12 +1083,12 @@ export function test_read_write_prolonged_timeout(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (c, err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let b: [byte; 1] = ([byte; 1])::zero()
@@ -1113,7 +1113,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
     defer ln.close()
     let (c, err) = dial(ln.addr().network(), ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let mutable wg = sync::WaitGroup {}
@@ -1131,7 +1131,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
                         {
                             let perr = parse_common_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
                         break
@@ -1143,7 +1143,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
                         {
                             let perr = parse_common_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
                         break
@@ -1186,14 +1186,14 @@ export function test_concurrent_set_deadline(mutable t: &testing::T) {
     const GOROUTINES = 8
     const CONNS = 10
     const TRIES = 100
-    let mutable c: [Conn; 10] = ([Conn; 10])::zero()
+    let mutable c: [Conn; CONNS] = ([Conn; 10])::zero()
     {
         let mutable i = 0
         while i < CONNS {
             let mutable err: Error = nil
             (c[i], err) = dial(ln.addr().network(), ln.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer c[i].close()
             i += 1

@@ -13,7 +13,7 @@ import testing
 function packet_conn_test_data(mutable t: &testing::T, network: string) -> ([byte], () -> unit) {
     if not testable_network(network) {
         return (nil, function() {
-            t.common.logf("skipping %s test", network)
+            t.logf("skipping %s test", network)
         })
     }
     return ("PACKETCONN TEST" as [byte], nil)
@@ -38,14 +38,14 @@ export function test_packet_conn(mutable t: &testing::T) {
         }
         let (c1, mutable err) = listen_packet(tt.net, tt.addr1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer closer(c1, tt.net, tt.addr1, tt.addr2)
         c1.local_addr()
         let mutable c2: PacketConn = nil
         (c2, err) = listen_packet(tt.net, tt.addr2)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer closer(c2, tt.net, tt.addr1, tt.addr2)
         c2.local_addr()
@@ -53,26 +53,26 @@ export function test_packet_conn(mutable t: &testing::T) {
         {
             let (_, err) = c1.write_to(wb, c2.local_addr())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let (_, _, err) = c2.read_from(rb2)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let (_, err) = c2.write_to(wb, c1.local_addr())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let rb1 = ([byte])::with_length(128)
         {
             let (_, _, err) = c1.read_from(rb1)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -99,14 +99,14 @@ export function test_conn_and_packet_conn(mutable t: &testing::T) {
         }
         let (c1, mutable err) = listen_packet(tt.net, tt.addr1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer closer(c1, tt.net, tt.addr1, tt.addr2)
         c1.local_addr()
         let mutable c2: Conn = nil
         (c2, err) = dial(tt.net, c1.local_addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c2.close()
         c2.local_addr()
@@ -114,14 +114,14 @@ export function test_conn_and_packet_conn(mutable t: &testing::T) {
         {
             let (_, err) = c2.write(wb)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let rb1 = ([byte])::with_length(128)
         {
             let (_, _, err) = c1.read_from(rb1)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable dst: Addr = nil
@@ -136,14 +136,14 @@ export function test_conn_and_packet_conn(mutable t: &testing::T) {
         {
             let (_, err) = c1.write_to(wb, dst)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let rb2 = ([byte])::with_length(128)
         {
             let (_, err) = c2.read(rb2)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }

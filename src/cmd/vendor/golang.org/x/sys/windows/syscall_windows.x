@@ -267,10 +267,10 @@ export function open(path: string, mode: integer, perm: uint32) -> (Handle, Erro
     }
     let mutable createmode: uint32 = 0
     when {
-        mode & (O_CREAT | O_EXCL) == O_CREAT | O_EXCL => {
+        mode & (O_CREAT | O_EXCL) == (O_CREAT | O_EXCL) => {
             createmode = CREATE_NEW
         }
-        mode & (O_CREAT | O_TRUNC) == O_CREAT | O_TRUNC => {
+        mode & (O_CREAT | O_TRUNC) == (O_CREAT | O_TRUNC) => {
             createmode = CREATE_ALWAYS
         }
         mode & O_CREAT == O_CREAT => {
@@ -337,7 +337,7 @@ export function write_file(fd: Handle, mutable p: [byte], done: &uint32, overlap
     return err
 }
 
-let mutable io_sync: int64 = 0
+let mutable io_sync: int64
 
 export function seek(fd: Handle, offset: int64, whence: integer) -> (int64, Error) {
     let mutable w: uint32 = 0
@@ -461,10 +461,10 @@ export function duration_since_boot() -> time::Duration {
 }
 
 export function ftruncate(fd: Handle, length: int64) -> Error {
-    struct FILE_END_OF_FILE_INFO {
+    struct FILE_END_OF_FILE_INFO_1 {
         export end_of_file: int64,
     }
-    let mutable info = FILE_END_OF_FILE_INFO {}
+    let mutable info = FILE_END_OF_FILE_INFO_1 {}
     info.end_of_file = length
     return set_file_information_by_handle(fd, FILE_END_OF_FILE_INFO, (&info) as unsafe::Pointer as &byte, unsafe::sizeof(info) as uint32)
 }
@@ -575,7 +575,7 @@ const SOCKET_ERROR = (~(0 as uint32)) as uintptr
 
 // For testing: clients can set this flag to force
 // creation of IPv6 sockets to return EAFNOSUPPORT.
-export let mutable socket_disable_i_pv6: boolean = false
+export let mutable socket_disable_i_pv6: boolean
 
 export struct RawSockaddrInet4 {
     export family: uint16,
@@ -613,7 +613,7 @@ export struct RawSockaddrAny {
 }
 
 export interface Sockaddr {
-    function sockaddr() -> (unsafe::Pointer, int32, Error)
+    private function sockaddr() -> (unsafe::Pointer, int32, Error)
 }
 
 export struct SockaddrInet4 {
@@ -656,7 +656,7 @@ function (mutable sa: &SockaddrInet6).sockaddr() -> (unsafe::Pointer, int32, Err
 
 export struct RawSockaddrUnix {
     export family: uint16,
-    export path: [int8; 108],
+    export path: [int8; UNIX_PATH_MAX],
 }
 
 export struct SockaddrUnix {
@@ -850,7 +850,7 @@ export function load_get_addr_info() -> Error {
     return proc_get_addr_info_w.find()
 }
 
-let mutable connect_ex_func = struct { once: sync::Once, addr: uintptr, err: Error } {}
+let mutable connect_ex_func: struct { once: sync::Once, addr: uintptr, err: Error }
 
 export function load_connect_ex() -> Error {
     connect_ex_func.once.do(function() {
@@ -893,7 +893,7 @@ export function connect_ex(fd: Handle, sa: Sockaddr, send_buf: &byte, send_data_
     return connect_ex_inner(fd, ptr, n, send_buf, send_data_len, bytes_sent, overlapped)
 }
 
-let mutable send_recv_msg_func = struct { once: sync::Once, send_addr: uintptr, recv_addr: uintptr, err: Error } {}
+let mutable send_recv_msg_func: struct { once: sync::Once, send_addr: uintptr, recv_addr: uintptr, err: Error }
 
 function load_wsa_send_recv_msg() -> Error {
     send_recv_msg_func.once.do(function() {
@@ -1223,12 +1223,12 @@ export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     when rdb.reparse_tag is {
         IO_REPARSE_TAG_SYMLINK => {
             let mutable data = (&rdb.reparse_buffer) as unsafe::Pointer as &SymbolicLinkReparseBuffer
-            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 65535]
+            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 0xffff]
             s = utf16_to_string(p[data.print_name_offset / 2..<(data.print_name_length - data.print_name_offset) / 2])
         }
         IO_REPARSE_TAG_MOUNT_POINT => {
             let mutable data = (&rdb.reparse_buffer) as unsafe::Pointer as &MountPointReparseBuffer
-            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 65535]
+            let p = (&data.path_buffer[0]) as unsafe::Pointer as &[uint16; 0xffff]
             s = utf16_to_string(p[data.print_name_offset / 2..<(data.print_name_length - data.print_name_offset) / 2])
         }
         _ => {

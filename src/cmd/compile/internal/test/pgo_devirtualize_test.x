@@ -31,15 +31,15 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), go_mod as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("error writing go.mod: %v", err)
+            t.fatalf("error writing go.mod: %v", err)
         }
     }
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::go_tool_path(t), "test", "."))
     cmd.dir = dir
     let (mutable b, mutable err) = cmd.combined_output()
-    t.common.logf("Test without PGO:\n%s", b)
+    t.logf("Test without PGO:\n%s", b)
     if err != nil {
-        t.common.fatalf("Test failed without PGO: %v", err)
+        t.fatalf("Test failed without PGO: %v", err)
     }
     let pprof = filepath::join(dir, pgo_profile_name)
     let gcflag = fmt::sprintf("-gcflags=-m=2 -pgoprofile=%s -d=pgodebug=3", pprof)
@@ -50,7 +50,7 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
     let mutable pw: &os::File = nil
     (pr, pw, err) = os::pipe()
     if err != nil {
-        t.common.fatalf("error creating pipe: %v", err)
+        t.fatalf("error creating pipe: %v", err)
     }
     defer pr.close()
     cmd.stdout = pw
@@ -58,7 +58,7 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
     err = cmd.start()
     pw.close()
     if err != nil {
-        t.common.fatalf("error starting go test: %v", err)
+        t.fatalf("error starting go test: %v", err)
     }
     let mutable got = ({Devirtualization: struct {}})::new()
     let mutable got_no_hot = ({Devirtualization: struct {}})::new()
@@ -67,7 +67,7 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
     let mutable scanner = bufio::new_scanner(pr)
     while scanner.scan() {
         let line = scanner.text()
-        t.common.logf("child: %s", line)
+        t.logf("child: %s", line)
         let mutable m = devirtualized_line.find_string_submatch(line)
         if m != nil {
             let d = Devirtualization { pos: m[1], callee: m[2] }
@@ -83,17 +83,17 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
     {
         let err = cmd.wait()
         if err != nil {
-            t.common.fatalf("error running go test: %v", err)
+            t.fatalf("error running go test: %v", err)
         }
     }
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatalf("error reading go test output: %v", err)
+            t.fatalf("error reading go test output: %v", err)
         }
     }
     if got.length() != want.length() {
-        t.common.errorf("mismatched devirtualization count; got %v want %v", got, want)
+        t.errorf("mismatched devirtualization count; got %v want %v", got, want)
     }
     for w in want {
         {
@@ -102,22 +102,22 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
                 continue
             }
         }
-        t.common.errorf("devirtualization %v missing; got %v", w, got)
+        t.errorf("devirtualization %v missing; got %v", w, got)
     }
     for nw in nowant {
         {
             let (_, ok) = got_no_hot[nw]
             if not ok {
-                t.common.errorf("unwanted devirtualization %v; got %v", nw, got)
+                t.errorf("unwanted devirtualization %v; got %v", nw, got)
             }
         }
     }
     cmd = testenv::clean_cmd_env(testenv::command(t, out))
     cmd.dir = dir
     (b, err) = cmd.combined_output()
-    t.common.logf("Test with PGO:\n%s", b)
+    t.logf("Test with PGO:\n%s", b)
     if err != nil {
-        t.common.fatalf("Test failed without PGO: %v", err)
+        t.fatalf("Test failed without PGO: %v", err)
     }
 }
 
@@ -126,21 +126,21 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
 export function test_pgo_devirtualize(mutable t: &testing::T) {
     let (wd, err) = os::getwd()
     if err != nil {
-        t.common.fatalf("error getting wd: %v", err)
+        t.fatalf("error getting wd: %v", err)
     }
     let src_dir = filepath::join(wd, "testdata", "pgo", "devirtualize")
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::mkdir(filepath::join(dir, "mult.pkg"), 0o755)
         if err != nil {
-            t.common.fatalf("error creating dir: %v", err)
+            t.fatalf("error creating dir: %v", err)
         }
     }
     for file in ["devirt.go", "devirt_test.go", PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go")] {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
-                t.common.fatalf("error copying %s: %v", file, err)
+                t.fatalf("error copying %s: %v", file, err)
             }
         }
     }
@@ -161,21 +161,21 @@ export function test_pgo_devirtualize(mutable t: &testing::T) {
 export function test_pgo_preprocess_devirtualize(mutable t: &testing::T) {
     let (wd, err) = os::getwd()
     if err != nil {
-        t.common.fatalf("error getting wd: %v", err)
+        t.fatalf("error getting wd: %v", err)
     }
     let src_dir = filepath::join(wd, "testdata", "pgo", "devirtualize")
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::mkdir(filepath::join(dir, "mult.pkg"), 0o755)
         if err != nil {
-            t.common.fatalf("error creating dir: %v", err)
+            t.fatalf("error creating dir: %v", err)
         }
     }
     for file in ["devirt.go", "devirt_test.go", PRE_PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go")] {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
-                t.common.fatalf("error copying %s: %v", file, err)
+                t.fatalf("error copying %s: %v", file, err)
             }
         }
     }
@@ -197,28 +197,28 @@ export function test_pgo_preprocess_devirtualize(mutable t: &testing::T) {
 export function test_lookup_func_generic(mutable t: &testing::T) {
     let (wd, err) = os::getwd()
     if err != nil {
-        t.common.fatalf("error getting wd: %v", err)
+        t.fatalf("error getting wd: %v", err)
     }
     let src_dir = filepath::join(wd, "testdata", "pgo", "devirtualize")
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::mkdir(filepath::join(dir, "mult.pkg"), 0o755)
         if err != nil {
-            t.common.fatalf("error creating dir: %v", err)
+            t.fatalf("error creating dir: %v", err)
         }
     }
     for file in ["devirt.go", "devirt_test.go", PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go")] {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
-                t.common.fatalf("error copying %s: %v", file, err)
+                t.fatalf("error copying %s: %v", file, err)
             }
         }
     }
     {
         let err = convert_mult_to_generic(filepath::join(dir, "mult.pkg", "mult.go"))
         if err != nil {
-            t.common.fatalf("error editing mult.go: %v", err)
+            t.fatalf("error editing mult.go: %v", err)
         }
     }
     let want: [Devirtualization] = [Devirtualization { pos: "./devirt.go:101:20", callee: "mult.Mult.Multiply" }, Devirtualization { pos: "./devirt.go:101:39", callee: "Add.Add" }, Devirtualization { pos: "./devirt.go:173:36", callee: "AddFn" }, Devirtualization { pos: "./devirt.go:207:35", callee: "AddFn" }]

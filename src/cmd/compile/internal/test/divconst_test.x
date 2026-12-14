@@ -7,9 +7,9 @@ module test
 
 import testing
 
-let mutable boolres: boolean = false
+let mutable boolres: boolean
 
-let mutable i64res: int64 = 0
+let mutable i64res: int64
 
 export function benchmark_divconst_i64(b: &testing::B) {
     {
@@ -62,7 +62,7 @@ export function benchmark_divisible_w_divconst_i64(b: &testing::B) {
     }
 }
 
-let mutable u64res: uint64 = 0
+let mutable u64res: uint64
 
 export function test_divmod_const_u64(mutable t: &testing::T) {
     let testdiv = function(c: uint64, f: (uint64) -> (uint64, uint64)) -> (&testing::T) -> unit {
@@ -74,7 +74,7 @@ export function test_divmod_const_u64(mutable t: &testing::T) {
                     x += x << 2
                     let (q, r) = f(x)
                     if r < 0 or r >= c or q * c + r != x {
-                        t.common.errorf("divmod(%d, %d) returned incorrect (%d, %d)", x, c, q, r)
+                        t.errorf("divmod(%d, %d) returned incorrect (%d, %d)", x, c, q, r)
                     }
                     i += 1
                 }
@@ -87,7 +87,7 @@ export function test_divmod_const_u64(mutable t: &testing::T) {
             for x in xs {
                 let (q, r) = f(x)
                 if r < 0 or r >= c or q * c + r != x {
-                    t.common.errorf("divmod(%d, %d) returned incorrect (%d, %d)", x, c, q, r)
+                    t.errorf("divmod(%d, %d) returned incorrect (%d, %d)", x, c, q, r)
                 }
             }
         }
@@ -247,7 +247,7 @@ export function benchmark_divisible_w_divconst_u64(b: &testing::B) {
     }
 }
 
-let mutable i32res: int32 = 0
+let mutable i32res: int32
 
 export function benchmark_divconst_i32(b: &testing::B) {
     {
@@ -300,7 +300,7 @@ export function benchmark_divisible_w_divconst_i32(b: &testing::B) {
     }
 }
 
-let mutable u32res: uint32 = 0
+let mutable u32res: uint32
 
 export function benchmark_divconst_u32(b: &testing::B) {
     {
@@ -343,7 +343,7 @@ export function benchmark_divisible_w_divconst_u32(b: &testing::B) {
     }
 }
 
-let mutable i16res: int16 = 0
+let mutable i16res: int16
 
 export function benchmark_divconst_i16(b: &testing::B) {
     {
@@ -396,7 +396,7 @@ export function benchmark_divisible_w_divconst_i16(b: &testing::B) {
     }
 }
 
-let mutable u16res: uint16 = 0
+let mutable u16res: uint16
 
 export function benchmark_divconst_u16(b: &testing::B) {
     {
@@ -439,7 +439,7 @@ export function benchmark_divisible_w_divconst_u16(b: &testing::B) {
     }
 }
 
-let mutable i8res: int8 = 0
+let mutable i8res: int8
 
 export function benchmark_divconst_i8(b: &testing::B) {
     {
@@ -492,7 +492,7 @@ export function benchmark_divisible_w_divconst_i8(b: &testing::B) {
     }
 }
 
-let mutable u8res: uint8 = 0
+let mutable u8res: uint8
 
 export function benchmark_divconst_u8(b: &testing::B) {
     {

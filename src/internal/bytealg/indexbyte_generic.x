@@ -9,6 +9,9 @@
 // Translated from go1.27.5 src/internal/bytealg/indexbyte_generic.go
 module bytealg
 
+import unsafe as _
+
+//go:linkname index_byte internal/bytealg.IndexByte
 export function index_byte(b: [byte], c: byte) -> integer {
     for (i, x) in b {
         if x == c {
@@ -18,6 +21,7 @@ export function index_byte(b: [byte], c: byte) -> integer {
     return -1
 }
 
+//go:linkname index_byte_string internal/bytealg.IndexByteString
 export function index_byte_string(s: string, c: byte) -> integer {
     {
         let mutable i = 0

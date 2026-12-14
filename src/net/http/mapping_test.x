@@ -21,7 +21,7 @@ export function test_mapping(mutable t: &testing::T) {
         }
     }
     if m.m != nil {
-        t.common.fatal("m.m != nil")
+        t.fatal("m.m != nil")
     }
     {
         let mutable i = 0
@@ -29,23 +29,23 @@ export function test_mapping(mutable t: &testing::T) {
             let (g, _) = m.find(i)
             let w = strconv::itoa(i)
             if g != w {
-                t.common.fatalf("%d: got %s, want %s", i, g, w)
+                t.fatalf("%d: got %s, want %s", i, g, w)
             }
             i += 1
         }
     }
     m.add(4, "4")
     if m.s != nil {
-        t.common.fatal("m.s != nil")
+        t.fatal("m.s != nil")
     }
     if m.m == nil {
-        t.common.fatal("m.m == nil")
+        t.fatal("m.m == nil")
     }
     let (g, _) = m.find(4)
     {
         let w = "4"
         if g != w {
-            t.common.fatalf("got %s, want %s", g, w)
+            t.fatalf("got %s, want %s", g, w)
         }
     }
 }
@@ -71,7 +71,7 @@ export function test_mapping_each_pair(mutable t: &testing::T) {
         return cmp::compare(e1.key, e2.key)
     })
     if not slices::equal(got, want) {
-        t.common.errorf("got %v, want %v", got, want)
+        t.errorf("got %v, want %v", got, want)
     }
 }
 

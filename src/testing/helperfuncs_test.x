@@ -9,12 +9,12 @@ import sync
 import testing
 
 function not_helper(mutable t: &testing::T, msg: string) {
-    t.common.error(msg)
+    t.error(msg)
 }
 
 function helper(mutable t: &testing::T, msg: string) {
-    t.common.helper()
-    t.common.error(msg)
+    t.helper()
+    t.error(msg)
 }
 
 function not_helper_calling_helper(t: &testing::T, msg: string) {
@@ -22,13 +22,13 @@ function not_helper_calling_helper(t: &testing::T, msg: string) {
 }
 
 function helper_calling_helper(mutable t: &testing::T, msg: string) {
-    t.common.helper()
+    t.helper()
     helper(t, msg)
 }
 
 function generic_helper<G>(mutable t: &testing::T, msg: string) {
-    t.common.helper()
-    t.common.error(msg)
+    t.helper()
+    t.error(msg)
 }
 
 let generic_int_helper = generic_helper<integer>
@@ -43,23 +43,23 @@ function test_helper(mutable t: &testing::T) {
     not_helper_calling_helper(t, "2")
     helper_calling_helper(t, "3")
     let fn = function(msg: string) {
-        t.common.helper()
-        t.common.error(msg)
+        t.helper()
+        t.error(msg)
     }
     fn("4")
     t.run("sub", function(mutable t: &testing::T) {
         helper(t, "5")
         not_helper_calling_helper(t, "6")
-        t.common.helper()
-        t.common.error("7")
+        t.helper()
+        t.error("7")
     })
-    t.common.cleanup(function() {
-        t.common.helper()
-        t.common.error("10")
+    t.cleanup(function() {
+        t.helper()
+        t.error("10")
     })
-    t.common.cleanup(function() {
-        t.common.helper()
-        t.common.error("9")
+    t.cleanup(function() {
+        t.helper()
+        t.error("9")
     })
     helper_sub_calling_helper(t, "11")
     recover_helper(t, "12")
@@ -84,21 +84,21 @@ function parallel_test_helper(t: &testing::T) {
 }
 
 function helper_sub_calling_helper(mutable t: &testing::T, msg: string) {
-    t.common.helper()
+    t.helper()
     t.run("sub2", function(mutable t: &testing::T) {
-        t.common.helper()
-        t.common.fatal(msg)
+        t.helper()
+        t.fatal(msg)
     })
 }
 
 function recover_helper(mutable t: &testing::T, msg: string) {
-    t.common.helper()
+    t.helper()
     defer function() {
-        t.common.helper()
+        t.helper()
         {
             let err = recover()
             if err != nil {
-                t.common.errorf("recover %s", err)
+                t.errorf("recover %s", err)
             }
         }
     }()
@@ -106,19 +106,19 @@ function recover_helper(mutable t: &testing::T, msg: string) {
 }
 
 function do_panic(mutable t: &testing::T, msg: string) {
-    t.common.helper()
+    t.helper()
     panic(msg)
 }
 
 function range_helper(mutable t: &testing::T, msg: string) {
-    t.common.helper()
+    t.helper()
     let iter = function(yield: (integer) -> boolean) {
         if yield(0) {
             yield(1)
         }
     }
     for _ in iter {
-        t.common.error(msg)
+        t.error(msg)
     }
 }
 

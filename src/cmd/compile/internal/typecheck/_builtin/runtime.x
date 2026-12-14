@@ -34,40 +34,57 @@ extern function gorecover() -> any
 
 extern function goschedguarded()
 
+//go:linkname go_panic_index cmd/compile/internal/typecheck/_builtin.goPanicIndex
 // Note: these declarations are just for wasm port.
 // Other ports call assembly stubs instead.
 extern function go_panic_index(x: integer, y: integer)
 
+//go:linkname go_panic_index_u cmd/compile/internal/typecheck/_builtin.goPanicIndexU
 extern function go_panic_index_u(x: uint, y: integer)
 
+//go:linkname go_panic_slice_alen cmd/compile/internal/typecheck/_builtin.goPanicSliceAlen
 extern function go_panic_slice_alen(x: integer, y: integer)
 
+//go:linkname go_panic_slice_alen_u cmd/compile/internal/typecheck/_builtin.goPanicSliceAlenU
 extern function go_panic_slice_alen_u(x: uint, y: integer)
 
+//go:linkname go_panic_slice_acap cmd/compile/internal/typecheck/_builtin.goPanicSliceAcap
 extern function go_panic_slice_acap(x: integer, y: integer)
 
+//go:linkname go_panic_slice_acap_u cmd/compile/internal/typecheck/_builtin.goPanicSliceAcapU
 extern function go_panic_slice_acap_u(x: uint, y: integer)
 
+//go:linkname go_panic_slice_b cmd/compile/internal/typecheck/_builtin.goPanicSliceB
 extern function go_panic_slice_b(x: integer, y: integer)
 
+//go:linkname go_panic_slice_bu cmd/compile/internal/typecheck/_builtin.goPanicSliceBU
 extern function go_panic_slice_bu(x: uint, y: integer)
 
+//go:linkname go_panic_slice3_alen cmd/compile/internal/typecheck/_builtin.goPanicSlice3Alen
 extern function go_panic_slice3_alen(x: integer, y: integer)
 
+//go:linkname go_panic_slice3_alen_u cmd/compile/internal/typecheck/_builtin.goPanicSlice3AlenU
 extern function go_panic_slice3_alen_u(x: uint, y: integer)
 
+//go:linkname go_panic_slice3_acap cmd/compile/internal/typecheck/_builtin.goPanicSlice3Acap
 extern function go_panic_slice3_acap(x: integer, y: integer)
 
+//go:linkname go_panic_slice3_acap_u cmd/compile/internal/typecheck/_builtin.goPanicSlice3AcapU
 extern function go_panic_slice3_acap_u(x: uint, y: integer)
 
+//go:linkname go_panic_slice3_b cmd/compile/internal/typecheck/_builtin.goPanicSlice3B
 extern function go_panic_slice3_b(x: integer, y: integer)
 
+//go:linkname go_panic_slice3_bu cmd/compile/internal/typecheck/_builtin.goPanicSlice3BU
 extern function go_panic_slice3_bu(x: uint, y: integer)
 
+//go:linkname go_panic_slice3_c cmd/compile/internal/typecheck/_builtin.goPanicSlice3C
 extern function go_panic_slice3_c(x: integer, y: integer)
 
+//go:linkname go_panic_slice3_cu cmd/compile/internal/typecheck/_builtin.goPanicSlice3CU
 extern function go_panic_slice3_cu(x: uint, y: integer)
 
+//go:linkname go_panic_slice_convert cmd/compile/internal/typecheck/_builtin.goPanicSliceConvert
 extern function go_panic_slice_convert(x: integer, y: integer)
 
 extern function printbool(_: boolean)
@@ -148,12 +165,15 @@ extern function decoderune(_: string, _: integer) -> (character, integer)
 
 extern function countrunes(_: string) -> integer
 
+//go:linkname conv_t cmd/compile/internal/typecheck/_builtin.convT
 // Convert non-interface type to the data word of a (empty or nonempty) interface.
 extern function conv_t(typ: &byte, elem: &any) -> unsafe::Pointer
 
+//go:linkname conv_tnoptr cmd/compile/internal/typecheck/_builtin.convTnoptr
 // Same as convT, for types with no pointers in them.
 extern function conv_tnoptr(typ: &byte, elem: &any) -> unsafe::Pointer
 
+//go:linkname conv_t16 cmd/compile/internal/typecheck/_builtin.convT16
 // Specialized versions of convT for specific types.
 // These functions take concrete types in the runtime. But they may
 // be used for a wider range of types, which have the same memory
@@ -162,27 +182,37 @@ extern function conv_tnoptr(typ: &byte, elem: &any) -> unsafe::Pointer
 // runtime function. This way, the call is ABI-insensitive.
 extern function conv_t16(val: uint16) -> unsafe::Pointer
 
+//go:linkname conv_t32 cmd/compile/internal/typecheck/_builtin.convT32
 extern function conv_t32(val: uint32) -> unsafe::Pointer
 
+//go:linkname conv_t64 cmd/compile/internal/typecheck/_builtin.convT64
 extern function conv_t64(val: uint64) -> unsafe::Pointer
 
+//go:linkname conv_tstring cmd/compile/internal/typecheck/_builtin.convTstring
 extern function conv_tstring(val: string) -> unsafe::Pointer
 
+//go:linkname conv_tslice cmd/compile/internal/typecheck/_builtin.convTslice
 extern function conv_tslice(val: [uint8]) -> unsafe::Pointer
 
+//go:linkname assert_e2_i cmd/compile/internal/typecheck/_builtin.assertE2I
 // interface type assertions x.(T)
 extern function assert_e2_i(inter: &byte, typ: &byte) -> &byte
 
+//go:linkname assert_e2_i2 cmd/compile/internal/typecheck/_builtin.assertE2I2
 extern function assert_e2_i2(inter: &byte, typ: &byte) -> &byte
 
+//go:linkname panicdottype_e cmd/compile/internal/typecheck/_builtin.panicdottypeE
 extern function panicdottype_e(have: &byte, want: &byte, iface: &byte)
 
+//go:linkname panicdottype_i cmd/compile/internal/typecheck/_builtin.panicdottypeI
 extern function panicdottype_i(have: &byte, want: &byte, iface: &byte)
 
 extern function panicnildottype(want: &byte)
 
+//go:linkname type_assert cmd/compile/internal/typecheck/_builtin.typeAssert
 extern function type_assert(s: &byte, typ: &byte) -> &byte
 
+//go:linkname interface_switch cmd/compile/internal/typecheck/_builtin.interfaceSwitch
 // interface switches
 extern function interface_switch(s: &byte, t: &byte) -> (integer, &byte)
 
@@ -241,6 +271,7 @@ extern function mapassign_fast64ptr(map_type: &byte, hmap: {any: any}, key: unsa
 
 extern function mapassign_faststr(map_type: &byte, hmap: {any: any}, key: string) -> &any
 
+//go:linkname map_iter_start cmd/compile/internal/typecheck/_builtin.mapIterStart
 extern function map_iter_start(map_type: &byte, hmap: {any: any}, hiter: &any)
 
 extern function mapdelete(map_type: &byte, hmap: {any: any}, key: &any)
@@ -251,6 +282,7 @@ extern function mapdelete_fast64(map_type: &byte, hmap: {any: any}, key: uint64)
 
 extern function mapdelete_faststr(map_type: &byte, hmap: {any: any}, key: string)
 
+//go:linkname map_iter_next cmd/compile/internal/typecheck/_builtin.mapIterNext
 extern function map_iter_next(hiter: &any)
 
 extern function mapclear(map_type: &byte, hmap: {any: any})
@@ -272,7 +304,8 @@ extern function chanlen(hchan: any) -> integer
 
 extern function chancap(hchan: any) -> integer
 
-let mutable write_barrier = struct { enabled: boolean, pad: [byte; 3], cgo: boolean, alignme: uint64 } {}
+//go:linkname write_barrier cmd/compile/internal/typecheck/_builtin.writeBarrier
+let mutable write_barrier: struct { enabled: boolean, pad: [byte; 3], cgo: boolean, alignme: uint64 }
 
 // *byte is really *runtime.Type
 extern function typedmemmove(typ: &byte, dst: &any, src: &any)
@@ -299,10 +332,13 @@ extern function makeslicecopy(typ: &byte, tolen: integer, fromlen: integer, from
 
 extern function growslice(old_ptr: &any, new_len: integer, old_cap: integer, num: integer, et: &byte) -> [any]
 
+//go:linkname growslice_buf cmd/compile/internal/typecheck/_builtin.growsliceBuf
 extern function growslice_buf(old_ptr: &any, new_len: integer, old_cap: integer, num: integer, et: &byte, buf: &any, buf_len: integer) -> [any]
 
+//go:linkname growslice_buf_no_alias cmd/compile/internal/typecheck/_builtin.growsliceBufNoAlias
 extern function growslice_buf_no_alias(old_ptr: &any, new_len: integer, old_cap: integer, num: integer, et: &byte, buf: &any, buf_len: integer) -> [any]
 
+//go:linkname growslice_no_alias cmd/compile/internal/typecheck/_builtin.growsliceNoAlias
 extern function growslice_no_alias(old_ptr: &any, new_len: integer, old_cap: integer, num: integer, et: &byte) -> [any]
 
 extern function unsafeslicecheckptr(typ: &byte, ptr: unsafe::Pointer, len: int64)
@@ -317,18 +353,24 @@ extern function panicunsafestringlen()
 
 extern function panicunsafestringnilptr()
 
+//go:linkname move_slice cmd/compile/internal/typecheck/_builtin.moveSlice
 extern function move_slice(typ: &byte, old: &byte, len: integer, cap: integer) -> (&byte, integer, integer)
 
+//go:linkname move_slice_no_scan cmd/compile/internal/typecheck/_builtin.moveSliceNoScan
 extern function move_slice_no_scan(elem_size: uintptr, old: &byte, len: integer, cap: integer) -> (&byte, integer, integer)
 
+//go:linkname move_slice_no_cap cmd/compile/internal/typecheck/_builtin.moveSliceNoCap
 extern function move_slice_no_cap(typ: &byte, old: &byte, len: integer) -> (&byte, integer, integer)
 
+//go:linkname move_slice_no_cap_no_scan cmd/compile/internal/typecheck/_builtin.moveSliceNoCapNoScan
 extern function move_slice_no_cap_no_scan(elem_size: uintptr, old: &byte, len: integer) -> (&byte, integer, integer)
 
 extern function memmove(to: &any, frm: &any, length: uintptr)
 
+//go:linkname memclr_no_heap_pointers cmd/compile/internal/typecheck/_builtin.memclrNoHeapPointers
 extern function memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr)
 
+//go:linkname memclr_has_pointers cmd/compile/internal/typecheck/_builtin.memclrHasPointers
 extern function memclr_has_pointers(ptr: unsafe::Pointer, n: uintptr)
 
 extern function memequal(x: unsafe::Pointer, y: unsafe::Pointer, size: uintptr) -> boolean
@@ -439,56 +481,81 @@ extern function asanread(addr: uintptr, size: uintptr)
 
 extern function asanwrite(addr: uintptr, size: uintptr)
 
+//go:linkname checkptr_alignment cmd/compile/internal/typecheck/_builtin.checkptrAlignment
 extern function checkptr_alignment(_: unsafe::Pointer, _: &byte, _: uintptr)
 
+//go:linkname checkptr_arithmetic cmd/compile/internal/typecheck/_builtin.checkptrArithmetic
 extern function checkptr_arithmetic(_: unsafe::Pointer, _: [unsafe::Pointer])
 
+//go:linkname libfuzzer_trace_cmp1 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceCmp1
 extern function libfuzzer_trace_cmp1(_: uint8, _: uint8, _: uint)
 
+//go:linkname libfuzzer_trace_cmp2 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceCmp2
 extern function libfuzzer_trace_cmp2(_: uint16, _: uint16, _: uint)
 
+//go:linkname libfuzzer_trace_cmp4 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceCmp4
 extern function libfuzzer_trace_cmp4(_: uint32, _: uint32, _: uint)
 
+//go:linkname libfuzzer_trace_cmp8 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceCmp8
 extern function libfuzzer_trace_cmp8(_: uint64, _: uint64, _: uint)
 
+//go:linkname libfuzzer_trace_const_cmp1 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceConstCmp1
 extern function libfuzzer_trace_const_cmp1(_: uint8, _: uint8, _: uint)
 
+//go:linkname libfuzzer_trace_const_cmp2 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceConstCmp2
 extern function libfuzzer_trace_const_cmp2(_: uint16, _: uint16, _: uint)
 
+//go:linkname libfuzzer_trace_const_cmp4 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceConstCmp4
 extern function libfuzzer_trace_const_cmp4(_: uint32, _: uint32, _: uint)
 
+//go:linkname libfuzzer_trace_const_cmp8 cmd/compile/internal/typecheck/_builtin.libfuzzerTraceConstCmp8
 extern function libfuzzer_trace_const_cmp8(_: uint64, _: uint64, _: uint)
 
+//go:linkname libfuzzer_hook_str_cmp cmd/compile/internal/typecheck/_builtin.libfuzzerHookStrCmp
 extern function libfuzzer_hook_str_cmp(_: string, _: string, _: uint)
 
+//go:linkname libfuzzer_hook_equal_fold cmd/compile/internal/typecheck/_builtin.libfuzzerHookEqualFold
 extern function libfuzzer_hook_equal_fold(_: string, _: string, _: uint)
 
+//go:linkname add_cov_meta cmd/compile/internal/typecheck/_builtin.addCovMeta
 extern function add_cov_meta(p: unsafe::Pointer, len: uint32, hash: [byte; 16], pkpath: string, pkg_id: integer, cmode: uint8, cgran: uint8) -> uint32
 
+//go:linkname x86_has_avx cmd/compile/internal/typecheck/_builtin.x86HasAVX
 // architecture variants
-let mutable x86_has_avx: boolean = false
+let mutable x86_has_avx: boolean
 
-let mutable x86_has_fma: boolean = false
+//go:linkname x86_has_fma cmd/compile/internal/typecheck/_builtin.x86HasFMA
+let mutable x86_has_fma: boolean
 
-let mutable x86_has_popcnt: boolean = false
+//go:linkname x86_has_popcnt cmd/compile/internal/typecheck/_builtin.x86HasPOPCNT
+let mutable x86_has_popcnt: boolean
 
-let mutable x86_has_sse41: boolean = false
+//go:linkname x86_has_sse41 cmd/compile/internal/typecheck/_builtin.x86HasSSE41
+let mutable x86_has_sse41: boolean
 
-let mutable arm_has_vf_pv4: boolean = false
+//go:linkname arm_has_vf_pv4 cmd/compile/internal/typecheck/_builtin.armHasVFPv4
+let mutable arm_has_vf_pv4: boolean
 
-let mutable arm64_has_atomics: boolean = false
+//go:linkname arm64_has_atomics cmd/compile/internal/typecheck/_builtin.arm64HasATOMICS
+let mutable arm64_has_atomics: boolean
 
-let mutable loong64_has_lamcas: boolean = false
+//go:linkname loong64_has_lamcas cmd/compile/internal/typecheck/_builtin.loong64HasLAMCAS
+let mutable loong64_has_lamcas: boolean
 
-let mutable loong64_has_lam_bh: boolean = false
+//go:linkname loong64_has_lam_bh cmd/compile/internal/typecheck/_builtin.loong64HasLAM_BH
+let mutable loong64_has_lam_bh: boolean
 
-let mutable loong64_has_dbar_hints: boolean = false
+//go:linkname loong64_has_dbar_hints cmd/compile/internal/typecheck/_builtin.loong64HasDBAR_HINTS
+let mutable loong64_has_dbar_hints: boolean
 
-let mutable loong64_has_lsx: boolean = false
+//go:linkname loong64_has_lsx cmd/compile/internal/typecheck/_builtin.loong64HasLSX
+let mutable loong64_has_lsx: boolean
 
-let mutable riscv64_has_zbb: boolean = false
+//go:linkname riscv64_has_zbb cmd/compile/internal/typecheck/_builtin.riscv64HasZbb
+let mutable riscv64_has_zbb: boolean
 
 extern function asanregisterglobals(_: unsafe::Pointer, _: uintptr)
 
+//go:linkname keep_alive cmd/compile/internal/typecheck/_builtin.KeepAlive
 // used by testing.B.Loop
 export extern function keep_alive(_: any)

@@ -55,15 +55,15 @@ const MOD_PATH = "golang.org/toolchain"
 
 const MOD_VERSION_PREFIX = "v0.0.1"
 
-let mutable goroot: string = ""
+let mutable goroot: string
 
-let mutable gohostos: string = ""
+let mutable gohostos: string
 
-let mutable gohostarch: string = ""
+let mutable gohostarch: string
 
-let mutable goos: string = ""
+let mutable goos: string
 
-let mutable goarch: string = ""
+let mutable goarch: string
 
 function main() {
     log::set_prefix("distpack: ")
@@ -308,7 +308,8 @@ function write_tgz(name: string, a: &Archive) {
             }
         }
     }
-    for f in a.files {
+    for _range_v in a.files {
+        f = _range_v
         let mutable h = check(tar::file_info_header(f.info(), ""))
         mkdir_all(path::dir(f.name))
         h.name = f.name
@@ -352,7 +353,8 @@ function write_zip(name: string, a: &Archive) {
     zw.register_compressor(zip::DEFLATE, function(out: io::Writer) -> (io::WriteCloser, Error) {
         return flate::new_writer(out, flate::BEST_COMPRESSION)
     })
-    for f in a.files {
+    for _range_v in a.files {
+        f = _range_v
         let mutable h = check(zip::file_info_header(f.info()))
         h.name = f.name
         h.method = zip::DEFLATE

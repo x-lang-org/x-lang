@@ -19,6 +19,7 @@ struct Visit {
     typ: Type,
 }
 
+//go:linkname deep_value_equal reflect.deepValueEqual
 // Tests for deep equality using reflected types. The map argument tracks
 // comparisons that have already been seen, which allows short circuiting on
 // recursive types.
@@ -180,6 +181,7 @@ function deep_value_equal(v1: Value, v2: Value, mutable visited: {Visit: boolean
     }
 }
 
+//go:linkname deep_equal reflect.DeepEqual
 // deep_equal reports whether x and y are “deeply equal,” defined as follows.
 // Two values of identical type are deeply equal if one of the following cases applies.
 // Values of distinct types are never deeply equal.

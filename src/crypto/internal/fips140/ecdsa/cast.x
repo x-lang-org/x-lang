@@ -11,7 +11,9 @@ import crypto.internal.fips140.check as _
 import crypto.internal.fips140.sha512
 import errors
 import sync
+import unsafe as _
 
+//go:linkname test_private_key crypto/internal/fips140/ecdsa.testPrivateKey
 function test_private_key() -> &PrivateKey {
     return &PrivateKey { pub: PublicKey { curve: P256, q: [
         0x04, 0x42, 0x25, 0x48, 0xF8, 0x8F, 0xB7, 0x82, 0xFF, 0xB5, 0xEC, 0xA3, 0x74, 0x44, 0x52,
@@ -26,6 +28,7 @@ function test_private_key() -> &PrivateKey {
     ] }
 }
 
+//go:linkname test_hash crypto/internal/fips140/ecdsa.testHash
 function test_hash() -> [byte] {
     return [
         0x17, 0x1b, 0x1f, 0x5e, 0x9f, 0x8f, 0x8c, 0x5c, 0x42, 0xe8, 0x06, 0x59, 0x7b, 0x54, 0xc7,
@@ -48,6 +51,7 @@ function fips_pct<P: Point<P>>(c: &Curve<P>, mutable k: &PrivateKey) {
     })
 }
 
+//go:linkname fips_self_test crypto/internal/fips140/ecdsa.fipsSelfTest
 let fips_self_test = sync::once_func(function() {
     fips140::cast("ECDSA P-256 SHA2-512 sign and verify", function() -> Error {
         let mutable k = test_private_key()
@@ -81,6 +85,7 @@ let fips_self_test = sync::once_func(function() {
     })
 })
 
+//go:linkname fips_self_test_deterministic crypto/internal/fips140/ecdsa.fipsSelfTestDeterministic
 let fips_self_test_deterministic = sync::once_func(function() {
     fips140::cast("DetECDSA P-256 SHA2-512 sign", function() -> Error {
         let mutable k = test_private_key()

@@ -29,7 +29,7 @@ function _() {
 
 const ALG_KIND_NAME = "UNKNOEQNOALGMEMMEM0MEM8MEM16MEM32MEM64MEM128STRINGINTERNILINTERFLOAT32FLOAT64CPLX64CPLX128SPECIAL"
 
-let alg_kind_index: [byte; 19] = [0, 3, 7, 12, 15, 19, 23, 28, 33, 38, 44, 50, 55, 63, 70, 77, 83, 90, 97]
+let alg_kind_index = ([byte; 19]) { 0, 3, 7, 12, 15, 19, 23, 28, 33, 38, 44, 50, 55, 63, 70, 77, 83, 90, 97 }
 
 export function (i: AlgKind).string() -> string {
     let idx = (i as integer) - 0

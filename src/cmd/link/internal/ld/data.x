@@ -144,13 +144,13 @@ function trampoline(mutable ctxt: &Link, s: loader::Sym) {
 function is_plt_call(arch: &sys::Arch, rt: objabi::RelocType) -> boolean {
     const PCREL = 1
     when (arch.family as uint32) | ((rt as uint32) << 8) is {
-        (sys::ARM64 as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_AARCH64_CALL26 as objabi::RelocType)) as uint32) << 8) | (sys::ARM64 as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_AARCH64_JUMP26 as objabi::RelocType)) as uint32) << 8) | (sys::ARM64 as uint32) | (((objabi::MACHO_RELOC_OFFSET + MACHO_ARM64_RELOC_BRANCH26 * 2 + PCREL) as uint32) << 8) => {
+        ((sys::ARM64 as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_AARCH64_CALL26 as objabi::RelocType)) as uint32) << 8)) | ((sys::ARM64 as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_AARCH64_JUMP26 as objabi::RelocType)) as uint32) << 8)) | ((sys::ARM64 as uint32) | (((objabi::MACHO_RELOC_OFFSET + MACHO_ARM64_RELOC_BRANCH26 * 2 + PCREL) as uint32) << 8)) => {
             return true
         }
-        (sys::ARM as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_ARM_CALL as objabi::RelocType)) as uint32) << 8) | (sys::ARM as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_ARM_PC24 as objabi::RelocType)) as uint32) << 8) | (sys::ARM as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_ARM_JUMP24 as objabi::RelocType)) as uint32) << 8) => {
+        ((sys::ARM as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_ARM_CALL as objabi::RelocType)) as uint32) << 8)) | ((sys::ARM as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_ARM_PC24 as objabi::RelocType)) as uint32) << 8)) | ((sys::ARM as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_ARM_JUMP24 as objabi::RelocType)) as uint32) << 8)) => {
             return true
         }
-        (sys::LOONG64 as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_LARCH_B26 as objabi::RelocType)) as uint32) << 8) => {
+        ((sys::LOONG64 as uint32) | (((objabi::ELF_RELOC_OFFSET + (elf::R_LARCH_B26 as objabi::RelocType)) as uint32) << 8)) => {
             return true
         }
     }
@@ -265,7 +265,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
             let mutable o: int64 = 0
             when rt is {
                 objabi::R_TLS_LE => {
-                    if target.is_external() and target.is_elf() {
+                    if target.is_external() and target.is_elf_inner() {
                         n_ext_reloc += 1
                         o = 0
                         if not target.is_amd64() {
@@ -273,9 +273,9 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                         }
                         break
                     }
-                    if target.is_elf() and target.is_arm() {
+                    if target.is_elf_inner() and target.is_arm() {
                         o = 8 + ldr.sym_value(rs)
-                    } else if target.is_elf() or target.is_plan9() or target.is_darwin() {
+                    } else if target.is_elf_inner() or target.is_plan9() or target.is_darwin() {
                         o = (syms.tlsoffset as int64) + r.reloc.add()
                     } else if target.is_windows() {
                         o = r.reloc.add()
@@ -284,7 +284,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                     }
                 }
                 objabi::R_TLS_IE => {
-                    if target.is_external() and target.is_elf() {
+                    if target.is_external() and target.is_elf_inner() {
                         n_ext_reloc += 1
                         o = 0
                         if not target.is_amd64() {
@@ -295,7 +295,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                         }
                         break
                     }
-                    if target.is_pie() and target.is_elf() {
+                    if target.is_pie() and target.is_elf_inner() {
                         if thearch.tlsi_eto_le == nil {
                             log::fatalf("internal linking of TLS IE not supported on %v", target.arch.family)
                         }
@@ -320,7 +320,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                             st.err.error_reporter.errorf(s, "missing section for relocation target %s", ldr.sym_name(rs))
                         }
                         o = xadd
-                        if target.is_elf() {
+                        if target.is_elf_inner() {
                             if target.is_amd64() {
                                 o = 0
                             }
@@ -351,9 +351,9 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                     }
                 }
                 objabi::R_DWTXTADDR_U1 | objabi::R_DWTXTADDR_U2 | objabi::R_DWTXTADDR_U3 | objabi::R_DWTXTADDR_U4 => {
-                    let unit = ldr.sym_unit(rs)
+                    let unit_val = ldr.sym_unit(rs)
                     {
-                        let (idx, ok) = unit.addrs[rs]
+                        let (idx, ok) = unit_val.addrs[rs]
                         if ok {
                             o = idx as int64
                         } else {
@@ -380,7 +380,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                         }
                         let xadd = r.reloc.add() + ldr.sym_value(rs) - (ldr.sym_sect(rs).vaddr as int64)
                         o = xadd
-                        if target.is_elf() and target.is_amd64() {
+                        if target.is_elf_inner() and target.is_amd64() {
                             o = 0
                         }
                         break
@@ -480,7 +480,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                                 st.err.error_reporter.errorf(s, "missing section for relocation target %s", ldr.sym_name(rs))
                             }
                             o = xadd
-                            if target.is_elf() {
+                            if target.is_elf_inner() {
                                 if target.is_amd64() {
                                     o = 0
                                 }
@@ -530,7 +530,7 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                             st.err.error_reporter.errorf(s, "missing section for relocation target %s", ldr.sym_name(rs))
                         }
                         o = xadd
-                        if target.is_elf() {
+                        if target.is_elf_inner() {
                             if target.is_amd64() {
                                 o = 0
                             }
@@ -674,7 +674,7 @@ function extreloc(mutable ctxt: &Link, mutable ldr: &loader::Loader, s: loader::
     }
     when rt is {
         objabi::R_TLS_LE | objabi::R_TLS_IE => {
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 let rs = r.sym()
                 rr.xsym = rs
                 if rr.xsym == 0 {
@@ -713,7 +713,7 @@ function extreloc(mutable ctxt: &Link, mutable ldr: &loader::Loader, s: loader::
             }
             if rs != 0 and ldr.sym_type(rs) == sym::SUNDEFEXT {
                 rr.xadd = 0
-                if target.is_elf() {
+                if target.is_elf_inner() {
                     rr.xadd -= siz as int64
                 }
                 rr.xsym = rs
@@ -1163,15 +1163,15 @@ function xdatablk(ctxt: &Link, out: &OutBuf, addr: int64, size: int64) {
     write_blocks(ctxt, out, ctxt.out_sem, ctxt.loader, sehp.xdata, addr, size, zeros[..])
 }
 
-let mutable cov_counter_data_start_off: uint64 = 0
+let mutable cov_counter_data_start_off: uint64
 
-let mutable cov_counter_data_len: uint64 = 0
+let mutable cov_counter_data_len: uint64
 
-let mutable zeros: [byte; 512] = ([byte; 512])::zero()
+let mutable zeros: [byte; 512]
 
 let mutable strdata = ({string: string})::new()
 
-let mutable strnames: [string] = nil
+let mutable strnames: [string]
 
 function addstrdata1(ctxt: &Link, arg: string) {
     let eq = strings::index(arg, "=")
@@ -1469,7 +1469,7 @@ function (mutable state: &DodataState).make_relro_for_shared_lib(mutable target:
         return
     }
     let mutable ldr = target.loader
-    let mutable ro = []
+    let mutable ro: [loader::Sym] = []
     let mutable relro = state.data[sym::SRODATARELRO]
     for s in state.data[sym::SRODATA] {
         let mutable relocs = ldr.relocs(s)
@@ -1507,8 +1507,8 @@ function (mutable state: &DodataState).make_relro_for_shared_lib(mutable target:
 // past the end of dodata().
 struct DodataState {
     ctxt: &Link,
-    data: [[loader::Sym]; 51],
-    data_max_align: [int32; 51],
+    data: [[loader::Sym]; sym::S_FIRST_UNALLOCATED],
+    data_max_align: [int32; sym::S_FIRST_UNALLOCATED],
     sym_group_type: [sym::SymKind],
     datsize: int64,
 }
@@ -2322,7 +2322,7 @@ function (ctxt: &Link).buildinfo() {
 
 // append_string appends s to data, prefixed by its varint-encoded length.
 function append_string(mutable data: [byte], s: string) -> [byte] {
-    let v: [byte; 10] = ([byte; 10])::zero()
+    let v: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     let n = binary::put_uvarint(v[..], s.length() as uint64)
     data = data.extend(v[..<n])
     data = data.extend(s)
@@ -2845,7 +2845,7 @@ function (mutable ctxt: &Link).address() -> [&sym::Segment] {
         ldr.set_sym_sect(ldr.lookup("_edata", 0), ldr.sym_sect(edata))
         ldr.set_sym_sect(ldr.lookup("_end", 0), ldr.sym_sect(end))
     }
-    if ctxt.target.is_ppc64() and ctxt.target.is_elf() {
+    if ctxt.target.is_ppc64() and ctxt.target.is_elf_inner() {
         let mutable toc_addr = (segdata.vaddr as int64) + 0x8000
         {
             let got_addr = ldr.sym_value(ctxt.arch_syms.got)

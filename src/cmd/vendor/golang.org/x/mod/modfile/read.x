@@ -595,29 +595,32 @@ function (mutable in: &Input).order(x: Expr) {
     if x != nil {
         in.pre = in.pre.appending(x)
     }
-    when x is {
-        _ => {
-            panic(fmt::errorf("order: unexpected type %T", x))
-        }
-        nil => {
-        }
-        &LParen | &RParen => {
-        }
-        &CommentBlock => {
-        }
-        &Line => {
-        }
-        &FileSyntax as x => {
-            for stmt in x.stmt {
-                in.order(stmt)
+    {
+        let x = x
+        when x is {
+            _ => {
+                panic(fmt::errorf("order: unexpected type %T", x))
             }
-        }
-        &LineBlock as x => {
-            in.order(&x.l_paren)
-            for l in x.line {
-                in.order(l)
+            nil => {
             }
-            in.order(&x.r_paren)
+            &LParen | &RParen => {
+            }
+            &CommentBlock => {
+            }
+            &Line => {
+            }
+            &FileSyntax as x => {
+                for stmt in x.stmt {
+                    in.order(stmt)
+                }
+            }
+            &LineBlock as x => {
+                in.order(&x.l_paren)
+                for l in x.line {
+                    in.order(l)
+                }
+                in.order(&x.r_paren)
+            }
         }
     }
     if x != nil {

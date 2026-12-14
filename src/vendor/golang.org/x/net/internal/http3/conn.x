@@ -11,12 +11,12 @@ import sync
 import "golang.org/x/net/quic"
 
 interface StreamHandler {
-    function handle_control_stream(_: &Stream) -> Error
-    function handle_push_stream(_: &Stream) -> Error
-    function handle_encoder_stream(_: &Stream) -> Error
-    function handle_decoder_stream(_: &Stream) -> Error
-    function handle_request_stream(_: &Stream) -> Error
-    function abort(_: Error)
+    private function handle_control_stream(_: &Stream) -> Error
+    private function handle_push_stream(_: &Stream) -> Error
+    private function handle_encoder_stream(_: &Stream) -> Error
+    private function handle_decoder_stream(_: &Stream) -> Error
+    private function handle_request_stream(_: &Stream) -> Error
+    private function abort(_: Error)
 }
 
 struct GenericConn {

@@ -7,15 +7,18 @@ module time
 
 import unsafe
 
+//go:linkname sleep time.Sleep
 // sleep pauses the current task for at least the duration d.
 // A negative or zero duration causes Sleep to return immediately.
 export extern function sleep(d: Duration)
 
+//go:linkname sync_timer time.syncTimer
 // sync_timer returns c as an unsafe.Pointer, for passing to newTimer.
 function sync_timer(mutable c: Channel<Time>) -> unsafe::Pointer {
     return *((&c) as unsafe::Pointer as &unsafe::Pointer)
 }
 
+//go:linkname when_val time.when
 // when_val is a helper function for setting the 'when' field of a runtimeTimer.
 // It returns what the time will be, in nanoseconds, Duration d in the future.
 // If d is negative, it is ignored. If the returned value would be less than
@@ -34,13 +37,13 @@ function when_val(d: Duration) -> int64 {
 // The arg cp is a chan Time, but the declaration in runtime uses a pointer,
 // so we use a pointer here too. This keeps some tools that aggressively
 // compare linknamed symbol definitions happier.
-//go:linkname newTimer
+//go:linkname new_timer_inner time.newTimer
 extern function new_timer_inner(when_val: int64, period: int64, f: (any, uintptr, int64) -> unit, arg: any, cp: unsafe::Pointer) -> &Timer
 
-//go:linkname stopTimer
+//go:linkname stop_timer time.stopTimer
 extern function stop_timer(_: &Timer) -> boolean
 
-//go:linkname resetTimer
+//go:linkname reset_timer time.resetTimer
 extern function reset_timer(t: &Timer, when_val: int64, period: int64) -> boolean
 
 // The Timer type represents a single event.
@@ -76,6 +79,7 @@ export function (t: &Timer).stop() -> boolean {
     return stop_timer(t)
 }
 
+//go:linkname new_timer time.NewTimer
 // new_timer creates a new Timer that will send
 // the current time on its channel after at least duration d.
 // Before Go 1.23, the garbage collector did not recover
@@ -126,6 +130,7 @@ export function (t: &Timer).reset(d: Duration) -> boolean {
     return reset_timer(t, w, 0)
 }
 
+//go:linkname send_time time.sendTime
 // send_time does a non-blocking send of the current time on c.
 function send_time(c: any, seq: uintptr, delta: int64) {
     wait race {
@@ -136,6 +141,7 @@ function send_time(c: any, seq: uintptr, delta: int64) {
     }
 }
 
+//go:linkname after time.After
 // after waits for the duration to elapse and then sends the current time
 // on the returned channel.
 // It is equivalent to [NewTimer](d).C.
@@ -149,6 +155,7 @@ export function after(d: Duration) -> Channel<Time> {
     return new_timer(d).c
 }
 
+//go:linkname after_func time.AfterFunc
 // after_func waits for the duration to elapse and then calls f
 // in its own task. It returns a `Timer` that can
 // be used to cancel the call using its Stop method.
@@ -157,6 +164,7 @@ export function after_func(d: Duration, f: () -> unit) -> &Timer {
     return new_timer_inner(when_val(d), 0, go_func, f, nil)
 }
 
+//go:linkname go_func time.goFunc
 function go_func(arg: any, seq: uintptr, delta: int64) {
     concurrently { (assert_as<() -> unit>(arg))() }
 }

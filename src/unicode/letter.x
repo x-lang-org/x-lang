@@ -71,7 +71,7 @@ export const TITLE_CASE = 2
 
 export const MAX_CASE = 3
 
-type D = [character; 3]
+type D = [character; MAX_CASE]
 
 // If the Delta field of a `CaseRange` is UpperLower, it means
 // this CaseRange represents a sequence of the form (say)

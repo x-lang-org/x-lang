@@ -18,7 +18,7 @@ import testing
 // Test that racy access to the default functions behaves reasonably.
 export function test_default_race(mutable t: &testing::T) {
     if testing::short() and not race::ENABLED {
-        t.common.skip("skipping starting another executable in short mode")
+        t.skip("skipping starting another executable in short mode")
     }
     const ENV = "GO_RAND_TEST_HELPER_CODE"
     {
@@ -42,10 +42,10 @@ export function test_default_race(mutable t: &testing::T) {
                 }
                 let (out, err) = cmd.combined_output()
                 if out.length() > 0 {
-                    t.common.logf("%s", out)
+                    t.logf("%s", out)
                 }
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             })
             i += 1
@@ -60,7 +60,7 @@ export function test_default_race(mutable t: &testing::T) {
 function do_default_test(mutable t: &testing::T, v: string) {
     let (code, err) = strconv::atoi(v)
     if err != nil {
-        t.common.fatalf("internal error: unrecognized code %q", v)
+        t.fatalf("internal error: unrecognized code %q", v)
     }
     let mutable goroutines = runtime::gomaxprocs(0)
     if goroutines < 4 {
@@ -87,7 +87,7 @@ function do_default_test(mutable t: &testing::T, v: string) {
                 while i < goroutines {
                     concurrently { function() {
                         defer wg.done()
-                        ch.send(uint64())
+                        ch.send(uint64_val())
                     }() }
                     i += 1
                 }
@@ -100,14 +100,14 @@ function do_default_test(mutable t: &testing::T, v: string) {
                 while i < goroutines {
                     concurrently { function() {
                         defer wg.done()
-                        ch.send(uint64())
+                        ch.send(uint64_val())
                     }() }
                     i += 1
                 }
             }
         }
         2 => {
-            ch.send(uint64())
+            ch.send(uint64_val())
             wg.add(goroutines)
             {
                 let mutable i = 0
@@ -125,14 +125,14 @@ function do_default_test(mutable t: &testing::T, v: string) {
                 while i < goroutines {
                     concurrently { function() {
                         defer wg.done()
-                        ch.send(uint64())
+                        ch.send(uint64_val())
                     }() }
                     i += 1
                 }
             }
         }
         _ => {
-            t.common.fatalf("internal error: unrecognized code %d", code)
+            t.fatalf("internal error: unrecognized code %d", code)
         }
     }
     concurrently { function() {
@@ -142,7 +142,7 @@ function do_default_test(mutable t: &testing::T, v: string) {
     let mutable m = ({uint64: boolean})::new()
     for i in ch {
         if m[i] {
-            t.common.errorf("saw %d twice", i)
+            t.errorf("saw %d twice", i)
         }
         m[i] = true
     }

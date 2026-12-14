@@ -27,21 +27,21 @@ export function test_parsing(mutable t: &testing::T) {
     for (i, test) in parse_tests {
         let (msg, mutable err) = read_message(bytes::new_buffer(test.in as [byte]))
         if err != nil {
-            t.common.errorf("test #%d: Failed parsing message: %v", i, err)
+            t.errorf("test #%d: Failed parsing message: %v", i, err)
             continue
         }
         if not header_eq(msg.header, test.header) {
-            t.common.errorf("test #%d: Incorrectly parsed message header.\nGot:\n%+v\nWant:\n%+v", i, msg.header, test.header)
+            t.errorf("test #%d: Incorrectly parsed message header.\nGot:\n%+v\nWant:\n%+v", i, msg.header, test.header)
         }
         let mutable body: [byte] = nil
         (body, err) = io::read_all(msg.body)
         if err != nil {
-            t.common.errorf("test #%d: Failed reading body: %v", i, err)
+            t.errorf("test #%d: Failed reading body: %v", i, err)
             continue
         }
         let body_str = body as string
         if body_str != test.body {
-            t.common.errorf("test #%d: Incorrectly parsed message body.\nGot:\n%+v\nWant:\n%+v", i, body_str, test.body)
+            t.errorf("test #%d: Incorrectly parsed message body.\nGot:\n%+v\nWant:\n%+v", i, body_str, test.body)
         }
     }
 }
@@ -75,15 +75,15 @@ export function test_date_parsing(mutable t: &testing::T) {
         let hdr = { "Date": [test.date_str] }
         let (mutable date, mutable err) = hdr.date()
         if err != nil {
-            t.common.errorf("Header(Date: %s).Date(): %v", test.date_str, err)
+            t.errorf("Header(Date: %s).Date(): %v", test.date_str, err)
         } else if not date.equal(test.exp) {
-            t.common.errorf("Header(Date: %s).Date() = %+v, want %+v", test.date_str, date, test.exp)
+            t.errorf("Header(Date: %s).Date() = %+v, want %+v", test.date_str, date, test.exp)
         }
         (date, err) = parse_date(test.date_str)
         if err != nil {
-            t.common.errorf("ParseDate(%s): %v", test.date_str, err)
+            t.errorf("ParseDate(%s): %v", test.date_str, err)
         } else if not date.equal(test.exp) {
-            t.common.errorf("ParseDate(%s) = %+v, want %+v", test.date_str, date, test.exp)
+            t.errorf("ParseDate(%s) = %+v, want %+v", test.date_str, date, test.exp)
         }
     }
 }
@@ -121,58 +121,31 @@ export function test_date_parsing_cfws(mutable t: &testing::T) {
         let hdr = { "Date": [test.date_str] }
         let (mutable date, mutable err) = hdr.date()
         if err != nil and test.valid {
-            t.common.errorf("Header(Date: %s).Date(): %v", test.date_str, err)
+            t.errorf("Header(Date: %s).Date(): %v", test.date_str, err)
         } else if err == nil and test.exp.is_zero() {
         } else if err == nil and not date.equal(test.exp) and test.valid {
-            t.common.errorf("Header(Date: %s).Date() = %+v, want %+v", test.date_str, date, test.exp)
+            t.errorf("Header(Date: %s).Date() = %+v, want %+v", test.date_str, date, test.exp)
         } else if err == nil and not test.valid {
-            t.common.errorf("Header(Date: %s).Date() did not return an error but %v", test.date_str, date)
+            t.errorf("Header(Date: %s).Date() did not return an error but %v", test.date_str, date)
         }
         (date, err) = parse_date(test.date_str)
         if err != nil and test.valid {
-            t.common.errorf("ParseDate(%s): %v", test.date_str, err)
+            t.errorf("ParseDate(%s): %v", test.date_str, err)
         } else if err == nil and test.exp.is_zero() {
         } else if err == nil and not test.valid {
-            t.common.errorf("ParseDate(%s) did not return an error but %v", test.date_str, date)
+            t.errorf("ParseDate(%s) did not return an error but %v", test.date_str, date)
         } else if err == nil and test.valid and not date.equal(test.exp) {
-            t.common.errorf("ParseDate(%s) = %+v, want %+v", test.date_str, date, test.exp)
+            t.errorf("ParseDate(%s) = %+v, want %+v", test.date_str, date, test.exp)
         }
     }
 }
 
 export function test_address_parsing_error(mutable t: &testing::T) {
-    let must_err_test_cases: [struct { text: string, want_err_text: string }; 26] = [
-        struct { text: string, want_err_text: string } { text: "=?iso-8859-2?Q?Bogl=E1rka_Tak=E1cs?= <unknown@gmail.com>", want_err_text: "charset not supported" },
-        struct { text: string, want_err_text: string } { text: "a@gmail.com b@gmail.com", want_err_text: "expected single address" },
-        struct { text: string, want_err_text: string } { text: ([0xed, 0xa0, 0x80] as string) + " <micro@example.net>", want_err_text: "invalid utf-8 in address" },
-        struct { text: string, want_err_text: string } { text: "\"" + ([0xed, 0xa0, 0x80] as string) + "\" <half-surrogate@example.com>", want_err_text: "invalid utf-8 in quoted-string" },
-        struct { text: string, want_err_text: string } { text: "\"\\" + ([0x80] as string) + "\" <escaped-invalid-unicode@example.net>", want_err_text: "invalid utf-8 in quoted-string" },
-        struct { text: string, want_err_text: string } { text: "\"\x00\" <null@example.net>", want_err_text: "bad character in quoted-string" },
-        struct { text: string, want_err_text: string } { text: "\"\\\x00\" <escaped-null@example.net>", want_err_text: "bad character in quoted-string" },
-        struct { text: string, want_err_text: string } { text: "John Doe", want_err_text: "no angle-addr" },
-        struct { text: string, want_err_text: string } { text: "<jdoe#machine.example>", want_err_text: "missing @ in addr-spec" },
-        struct { text: string, want_err_text: string } { text: "John <middle> Doe <jdoe@machine.example>", want_err_text: "missing @ in addr-spec" },
-        struct { text: string, want_err_text: string } { text: "cfws@example.com (", want_err_text: "misformatted parenthetical comment" },
-        struct { text: string, want_err_text: string } { text: "empty group: ;", want_err_text: "empty group" },
-        struct { text: string, want_err_text: string } { text: "root group: embed group: null@example.com;", want_err_text: "no angle-addr" },
-        struct { text: string, want_err_text: string } { text: "group not closed: null@example.com", want_err_text: "expected comma" },
-        struct { text: string, want_err_text: string } { text: "group: first@example.com, second@example.com;", want_err_text: "group with multiple addresses" },
-        struct { text: string, want_err_text: string } { text: "john.doe", want_err_text: "missing '@' or angle-addr" },
-        struct { text: string, want_err_text: string } { text: "john.doe@", want_err_text: "missing '@' or angle-addr" },
-        struct { text: string, want_err_text: string } { text: "John Doe@foo.bar", want_err_text: "no angle-addr" },
-        struct { text: string, want_err_text: string } { text: " group: null@example.com; (asd", want_err_text: "misformatted parenthetical comment" },
-        struct { text: string, want_err_text: string } { text: " group: ; (asd", want_err_text: "misformatted parenthetical comment" },
-        struct { text: string, want_err_text: string } { text: "(John) Doe <jdoe@machine.example>", want_err_text: "missing word in phrase:" },
-        struct { text: string, want_err_text: string } { text: "<jdoe@[" + ([0xed, 0xa0, 0x80] as string) + "192.168.0.1]>", want_err_text: "invalid utf-8 in domain-literal" },
-        struct { text: string, want_err_text: string } { text: "<jdoe@[[192.168.0.1]>", want_err_text: "bad character in domain-literal" },
-        struct { text: string, want_err_text: string } { text: "<jdoe@[192.168.0.1>", want_err_text: "unclosed domain-literal" },
-        struct { text: string, want_err_text: string } { text: "<jdoe@[256.0.0.1]>", want_err_text: "invalid IP address in domain-literal" },
-        struct { text: string, want_err_text: string } { text: "<jdoe@[fd42::de:ad:be:ef]>", want_err_text: "invalid IP address in domain-literal" }
-    ]
+    let must_err_test_cases = ([struct { text: string, want_err_text: string }; 26]) { struct { text: string, want_err_text: string } { text: "=?iso-8859-2?Q?Bogl=E1rka_Tak=E1cs?= <unknown@gmail.com>", want_err_text: "charset not supported" }, struct { text: string, want_err_text: string } { text: "a@gmail.com b@gmail.com", want_err_text: "expected single address" }, struct { text: string, want_err_text: string } { text: ([0xed, 0xa0, 0x80] as string) + " <micro@example.net>", want_err_text: "invalid utf-8 in address" }, struct { text: string, want_err_text: string } { text: "\"" + ([0xed, 0xa0, 0x80] as string) + "\" <half-surrogate@example.com>", want_err_text: "invalid utf-8 in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\\" + ([0x80] as string) + "\" <escaped-invalid-unicode@example.net>", want_err_text: "invalid utf-8 in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\x00\" <null@example.net>", want_err_text: "bad character in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\\\x00\" <escaped-null@example.net>", want_err_text: "bad character in quoted-string" }, struct { text: string, want_err_text: string } { text: "John Doe", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: "<jdoe#machine.example>", want_err_text: "missing @ in addr-spec" }, struct { text: string, want_err_text: string } { text: "John <middle> Doe <jdoe@machine.example>", want_err_text: "missing @ in addr-spec" }, struct { text: string, want_err_text: string } { text: "cfws@example.com (", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: "empty group: ;", want_err_text: "empty group" }, struct { text: string, want_err_text: string } { text: "root group: embed group: null@example.com;", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: "group not closed: null@example.com", want_err_text: "expected comma" }, struct { text: string, want_err_text: string } { text: "group: first@example.com, second@example.com;", want_err_text: "group with multiple addresses" }, struct { text: string, want_err_text: string } { text: "john.doe", want_err_text: "missing '@' or angle-addr" }, struct { text: string, want_err_text: string } { text: "john.doe@", want_err_text: "missing '@' or angle-addr" }, struct { text: string, want_err_text: string } { text: "John Doe@foo.bar", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: " group: null@example.com; (asd", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: " group: ; (asd", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: "(John) Doe <jdoe@machine.example>", want_err_text: "missing word in phrase:" }, struct { text: string, want_err_text: string } { text: "<jdoe@[" + ([0xed, 0xa0, 0x80] as string) + "192.168.0.1]>", want_err_text: "invalid utf-8 in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[[192.168.0.1]>", want_err_text: "bad character in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[192.168.0.1>", want_err_text: "unclosed domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[256.0.0.1]>", want_err_text: "invalid IP address in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[fd42::de:ad:be:ef]>", want_err_text: "invalid IP address in domain-literal" } }
     for (i, tc) in must_err_test_cases {
         let (_, err) = parse_address(tc.text)
         if err == nil or not strings::contains(err.error(), tc.want_err_text) {
-            t.common.errorf("mail.ParseAddress(%q) #%d want %q, got %v", tc.text, i, tc.want_err_text, err)
+            t.errorf("mail.ParseAddress(%q) #%d want %q, got %v", tc.text, i, tc.want_err_text, err)
         }
     }
     t.run("CustomWordDecoder", function(mutable t: &testing::T) {
@@ -180,7 +153,7 @@ export function test_address_parsing_error(mutable t: &testing::T) {
         for (i, tc) in must_err_test_cases {
             let (_, err) = p.parse(tc.text)
             if err == nil or not strings::contains(err.error(), tc.want_err_text) {
-                t.common.errorf("p.Parse(%q) #%d want %q, got %v", tc.text, i, tc.want_err_text, err)
+                t.errorf("p.Parse(%q) #%d want %q, got %v", tc.text, i, tc.want_err_text, err)
             }
         }
     })
@@ -188,89 +161,89 @@ export function test_address_parsing_error(mutable t: &testing::T) {
 
 export function test_address_parsing(mutable t: &testing::T) {
     let tests: [struct { addrs_str: string, exp: [&Address] }] = [
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@machine.example", exp: [&Address { "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@machine.example>", exp: [&Address { "John Doe", "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"Joe Q. Public\" <john.q.public@example.com>", exp: [&Address { "Joe Q. Public", "john.q.public@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John (middle) Doe <jdoe@machine.example>", exp: [&Address { "John Doe", "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"John (middle) Doe\" <jdoe@machine.example>", exp: [&Address { "John (middle) Doe", "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"John <middle> Doe\" <jdoe@machine.example>", exp: [&Address { "John <middle> Doe", "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Mary Smith <mary@x.test>, jdoe@example.org, Who? <one@y.test>", exp: [&Address { "Mary Smith", "mary@x.test" }, &Address { "jdoe@example.org" }, &Address { "Who?", "one@y.test" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<boss@nil.test>, \"Giant; \\\"Big\\\" Box\" <sysservices@example.net>", exp: [&Address { "boss@nil.test" }, &Address { "Giant; \"Big\" Box", "sysservices@example.net" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Joe Q. Public <john.q.public@example.com>", exp: [&Address { "Joe Q. Public", "john.q.public@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "group1: groupaddr1@example.com;", exp: [&Address { "", "groupaddr1@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@machine.example", exp: [&Address { address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@machine.example>", exp: [&Address { name: "John Doe", address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"Joe Q. Public\" <john.q.public@example.com>", exp: [&Address { name: "Joe Q. Public", address: "john.q.public@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John (middle) Doe <jdoe@machine.example>", exp: [&Address { name: "John Doe", address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"John (middle) Doe\" <jdoe@machine.example>", exp: [&Address { name: "John (middle) Doe", address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"John <middle> Doe\" <jdoe@machine.example>", exp: [&Address { name: "John <middle> Doe", address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Mary Smith <mary@x.test>, jdoe@example.org, Who? <one@y.test>", exp: [&Address { name: "Mary Smith", address: "mary@x.test" }, &Address { address: "jdoe@example.org" }, &Address { name: "Who?", address: "one@y.test" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<boss@nil.test>, \"Giant; \\\"Big\\\" Box\" <sysservices@example.net>", exp: [&Address { address: "boss@nil.test" }, &Address { name: "Giant; \"Big\" Box", address: "sysservices@example.net" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Joe Q. Public <john.q.public@example.com>", exp: [&Address { name: "Joe Q. Public", address: "john.q.public@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "group1: groupaddr1@example.com;", exp: [&Address { name: "", address: "groupaddr1@example.com" }] },
         struct { addrs_str: string, exp: [&Address] } { addrs_str: "empty group: ;", exp: nil as [&Address] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "A Group:Ed Jones <c@a.test>,joe@where.test,John <jdoe@one.test>;", exp: [&Address { "Ed Jones", "c@a.test" }, &Address { "", "joe@where.test" }, &Address { "John", "jdoe@one.test" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: " , joe@where.test,,John <jdoe@one.test>,", exp: [&Address { "", "joe@where.test" }, &Address { "John", "jdoe@one.test" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: " , joe@where.test,,John <jdoe@one.test>,,", exp: [&Address { "", "joe@where.test" }, &Address { "John", "jdoe@one.test" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Group1: <addr1@example.com>;, Group 2: addr2@example.com;, John <addr3@example.com>", exp: [&Address { "", "addr1@example.com" }, &Address { "", "addr2@example.com" }, &Address { "John", "addr3@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?iso-8859-1?q?J=F6rg_Doe?= <joerg@example.com>", exp: [&Address { "Jörg Doe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?us-ascii?q?J=6Frg_Doe?= <joerg@example.com>", exp: [&Address { "Jorg Doe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?utf-8?q?J=C3=B6rg_Doe?= <joerg@example.com>", exp: [&Address { "Jörg Doe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?utf-8?q?J=C3=B6rg?=  =?utf-8?q?Doe?= <joerg@example.com>", exp: [&Address { "JörgDoe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-1?Q?Andr=E9?= Pirard <PIRARD@vm1.ulg.ac.be>", exp: [&Address { "André Pirard", "PIRARD@vm1.ulg.ac.be" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-1?B?SvZyZw==?= <joerg@example.com>", exp: [&Address { "Jörg", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?UTF-8?B?SsO2cmc=?= <joerg@example.com>", exp: [&Address { "Jörg", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Asem H. <noreply@example.com>", exp: [&Address { "Asem H.", "noreply@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"Gø Pher\" <gopher@example.com>", exp: [&Address { "Gø Pher", "gopher@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "µ <micro@example.com>", exp: [&Address { "µ", "micro@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Micro <µ@example.com>", exp: [&Address { "Micro", "µ@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Micro <micro@µ.example.com>", exp: [&Address { "Micro", "micro@µ.example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"\" <emptystring@example.com>", exp: [&Address { "", "emptystring@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<cfws@example.com> (CFWS (cfws))  (another comment)", exp: [&Address { "", "cfws@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<cfws@example.com> ()  (another comment), <cfws2@example.com> (another)", exp: [&Address { "", "cfws@example.com" }, &Address { "", "cfws2@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "john@example.com (John Doe)", exp: [&Address { "John Doe", "john@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <john@example.com> (Joey)", exp: [&Address { "John Doe", "john@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "john@example.com(John Doe)", exp: [&Address { "John Doe", "john@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "asjo@example.com (Adam =?utf-8?Q?Sj=C3=B8gren?=)", exp: [&Address { "Adam Sjøgren", "asjo@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "asjo@example.com (Adam\t=?utf-8?Q?Sj=C3=B8gren?=)", exp: [&Address { "Adam Sjøgren", "asjo@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "asjo@example.com (Adam =?utf-8?Q?Sj=C3=B8gren?= (Debian))", exp: [&Address { "Adam Sjøgren (Debian)", "asjo@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "group (comment:): a@example.com, b@example.com;", exp: [&Address { "a@example.com" }, &Address { "b@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "x(:\"):\"@a.example;(\"@b.example;", exp: [&Address { "@a.example;(@b.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[192.168.0.1]", exp: [&Address { "jdoe@[192.168.0.1]" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[192.168.0.1]>", exp: [&Address { "John Doe", "jdoe@[192.168.0.1]" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[IPv6:fd42::dead:beef:1234]", exp: [&Address { "jdoe@[IPv6:fd42::dead:beef:1234]" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[IPv6:fd42::dead:beef:1234]>", exp: [&Address { "John Doe", "jdoe@[IPv6:fd42::dead:beef:1234]" }] }
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "A Group:Ed Jones <c@a.test>,joe@where.test,John <jdoe@one.test>;", exp: [&Address { name: "Ed Jones", address: "c@a.test" }, &Address { name: "", address: "joe@where.test" }, &Address { name: "John", address: "jdoe@one.test" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: " , joe@where.test,,John <jdoe@one.test>,", exp: [&Address { name: "", address: "joe@where.test" }, &Address { name: "John", address: "jdoe@one.test" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: " , joe@where.test,,John <jdoe@one.test>,,", exp: [&Address { name: "", address: "joe@where.test" }, &Address { name: "John", address: "jdoe@one.test" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Group1: <addr1@example.com>;, Group 2: addr2@example.com;, John <addr3@example.com>", exp: [&Address { name: "", address: "addr1@example.com" }, &Address { name: "", address: "addr2@example.com" }, &Address { name: "John", address: "addr3@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?iso-8859-1?q?J=F6rg_Doe?= <joerg@example.com>", exp: [&Address { name: "Jörg Doe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?us-ascii?q?J=6Frg_Doe?= <joerg@example.com>", exp: [&Address { name: "Jorg Doe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?utf-8?q?J=C3=B6rg_Doe?= <joerg@example.com>", exp: [&Address { name: "Jörg Doe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?utf-8?q?J=C3=B6rg?=  =?utf-8?q?Doe?= <joerg@example.com>", exp: [&Address { name: "JörgDoe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-1?Q?Andr=E9?= Pirard <PIRARD@vm1.ulg.ac.be>", exp: [&Address { name: "André Pirard", address: "PIRARD@vm1.ulg.ac.be" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-1?B?SvZyZw==?= <joerg@example.com>", exp: [&Address { name: "Jörg", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?UTF-8?B?SsO2cmc=?= <joerg@example.com>", exp: [&Address { name: "Jörg", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Asem H. <noreply@example.com>", exp: [&Address { name: "Asem H.", address: "noreply@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"Gø Pher\" <gopher@example.com>", exp: [&Address { name: "Gø Pher", address: "gopher@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "µ <micro@example.com>", exp: [&Address { name: "µ", address: "micro@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Micro <µ@example.com>", exp: [&Address { name: "Micro", address: "µ@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Micro <micro@µ.example.com>", exp: [&Address { name: "Micro", address: "micro@µ.example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"\" <emptystring@example.com>", exp: [&Address { name: "", address: "emptystring@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<cfws@example.com> (CFWS (cfws))  (another comment)", exp: [&Address { name: "", address: "cfws@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<cfws@example.com> ()  (another comment), <cfws2@example.com> (another)", exp: [&Address { name: "", address: "cfws@example.com" }, &Address { name: "", address: "cfws2@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "john@example.com (John Doe)", exp: [&Address { name: "John Doe", address: "john@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <john@example.com> (Joey)", exp: [&Address { name: "John Doe", address: "john@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "john@example.com(John Doe)", exp: [&Address { name: "John Doe", address: "john@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "asjo@example.com (Adam =?utf-8?Q?Sj=C3=B8gren?=)", exp: [&Address { name: "Adam Sjøgren", address: "asjo@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "asjo@example.com (Adam\t=?utf-8?Q?Sj=C3=B8gren?=)", exp: [&Address { name: "Adam Sjøgren", address: "asjo@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "asjo@example.com (Adam =?utf-8?Q?Sj=C3=B8gren?= (Debian))", exp: [&Address { name: "Adam Sjøgren (Debian)", address: "asjo@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "group (comment:): a@example.com, b@example.com;", exp: [&Address { address: "a@example.com" }, &Address { address: "b@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "x(:\"):\"@a.example;(\"@b.example;", exp: [&Address { address: "@a.example;(@b.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[192.168.0.1]", exp: [&Address { address: "jdoe@[192.168.0.1]" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[192.168.0.1]>", exp: [&Address { name: "John Doe", address: "jdoe@[192.168.0.1]" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[IPv6:fd42::dead:beef:1234]", exp: [&Address { address: "jdoe@[IPv6:fd42::dead:beef:1234]" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[IPv6:fd42::dead:beef:1234]>", exp: [&Address { name: "John Doe", address: "jdoe@[IPv6:fd42::dead:beef:1234]" }] }
     ]
     for test in tests {
         if test.exp.length() == 1 {
             let (addr, err) = parse_address(test.addrs_str)
             if err != nil {
-                t.common.errorf("Failed parsing (single) %q: %v", test.addrs_str, err)
+                t.errorf("Failed parsing (single) %q: %v", test.addrs_str, err)
                 continue
             }
-            if not reflect::deep_equal([addr], test.exp) {
-                t.common.errorf("Parse (single) of %q: got %+v, want %+v", test.addrs_str, addr, test.exp)
+            if not reflect::deep_equal(([&Address]) { addr }, test.exp) {
+                t.errorf("Parse (single) of %q: got %+v, want %+v", test.addrs_str, addr, test.exp)
             }
         }
         let (addrs, err) = parse_address_list(test.addrs_str)
         if err != nil {
-            t.common.errorf("Failed parsing (list) %q: %v", test.addrs_str, err)
+            t.errorf("Failed parsing (list) %q: %v", test.addrs_str, err)
             continue
         }
         if not reflect::deep_equal(addrs, test.exp) {
-            t.common.errorf("Parse (list) of %q: got %+v, want %+v", test.addrs_str, addrs, test.exp)
+            t.errorf("Parse (list) of %q: got %+v, want %+v", test.addrs_str, addrs, test.exp)
         }
     }
 }
 
 export function test_address_parser(mutable t: &testing::T) {
     let tests: [struct { addrs_str: string, exp: [&Address] }] = [
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@machine.example", exp: [&Address { "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@machine.example>", exp: [&Address { "John Doe", "jdoe@machine.example" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"Joe Q. Public\" <john.q.public@example.com>", exp: [&Address { "Joe Q. Public", "john.q.public@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Mary Smith <mary@x.test>, jdoe@example.org, Who? <one@y.test>", exp: [&Address { "Mary Smith", "mary@x.test" }, &Address { "jdoe@example.org" }, &Address { "Who?", "one@y.test" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<boss@nil.test>, \"Giant; \\\"Big\\\" Box\" <sysservices@example.net>", exp: [&Address { "boss@nil.test" }, &Address { "Giant; \"Big\" Box", "sysservices@example.net" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?iso-8859-1?q?J=F6rg_Doe?= <joerg@example.com>", exp: [&Address { "Jörg Doe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?us-ascii?q?J=6Frg_Doe?= <joerg@example.com>", exp: [&Address { "Jorg Doe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-15?Q?J=F6rg_Doe?= <joerg@example.com>", exp: [&Address { "Jörg Doe", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?windows-1252?q?Andr=E9?= Pirard <PIRARD@vm1.ulg.ac.be>", exp: [&Address { "André Pirard", "PIRARD@vm1.ulg.ac.be" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-15?B?SvZyZw==?= <joerg@example.com>", exp: [&Address { "Jörg", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?UTF-8?B?SsO2cmc=?= <joerg@example.com>", exp: [&Address { "Jörg", "joerg@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Asem H. <noreply@example.com>", exp: [&Address { "Asem H.", "noreply@example.com" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[192.168.0.1]", exp: [&Address { "jdoe@[192.168.0.1]" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[192.168.0.1]>", exp: [&Address { "John Doe", "jdoe@[192.168.0.1]" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[IPv6:fd42::dead:beef:1234]", exp: [&Address { "jdoe@[IPv6:fd42::dead:beef:1234]" }] },
-        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[IPv6:fd42::dead:beef:1234]>", exp: [&Address { "John Doe", "jdoe@[IPv6:fd42::dead:beef:1234]" }] }
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@machine.example", exp: [&Address { address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@machine.example>", exp: [&Address { name: "John Doe", address: "jdoe@machine.example" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "\"Joe Q. Public\" <john.q.public@example.com>", exp: [&Address { name: "Joe Q. Public", address: "john.q.public@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Mary Smith <mary@x.test>, jdoe@example.org, Who? <one@y.test>", exp: [&Address { name: "Mary Smith", address: "mary@x.test" }, &Address { address: "jdoe@example.org" }, &Address { name: "Who?", address: "one@y.test" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "<boss@nil.test>, \"Giant; \\\"Big\\\" Box\" <sysservices@example.net>", exp: [&Address { address: "boss@nil.test" }, &Address { name: "Giant; \"Big\" Box", address: "sysservices@example.net" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?iso-8859-1?q?J=F6rg_Doe?= <joerg@example.com>", exp: [&Address { name: "Jörg Doe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?us-ascii?q?J=6Frg_Doe?= <joerg@example.com>", exp: [&Address { name: "Jorg Doe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-15?Q?J=F6rg_Doe?= <joerg@example.com>", exp: [&Address { name: "Jörg Doe", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?windows-1252?q?Andr=E9?= Pirard <PIRARD@vm1.ulg.ac.be>", exp: [&Address { name: "André Pirard", address: "PIRARD@vm1.ulg.ac.be" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?ISO-8859-15?B?SvZyZw==?= <joerg@example.com>", exp: [&Address { name: "Jörg", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "=?UTF-8?B?SsO2cmc=?= <joerg@example.com>", exp: [&Address { name: "Jörg", address: "joerg@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "Asem H. <noreply@example.com>", exp: [&Address { name: "Asem H.", address: "noreply@example.com" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[192.168.0.1]", exp: [&Address { address: "jdoe@[192.168.0.1]" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[192.168.0.1]>", exp: [&Address { name: "John Doe", address: "jdoe@[192.168.0.1]" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "jdoe@[IPv6:fd42::dead:beef:1234]", exp: [&Address { address: "jdoe@[IPv6:fd42::dead:beef:1234]" }] },
+        struct { addrs_str: string, exp: [&Address] } { addrs_str: "John Doe <jdoe@[IPv6:fd42::dead:beef:1234]>", exp: [&Address { name: "John Doe", address: "jdoe@[IPv6:fd42::dead:beef:1234]" }] }
     ]
     let mutable ap = AddressParser { word_decoder: &mime::WordDecoder { charset_reader: function(charset: string, input: io::Reader) -> (io::Reader, Error) {
         let (mutable in, err) = io::read_all(input)
@@ -291,20 +264,20 @@ export function test_address_parser(mutable t: &testing::T) {
         if test.exp.length() == 1 {
             let (addr, err) = ap.parse(test.addrs_str)
             if err != nil {
-                t.common.errorf("Failed parsing (single) %q: %v", test.addrs_str, err)
+                t.errorf("Failed parsing (single) %q: %v", test.addrs_str, err)
                 continue
             }
-            if not reflect::deep_equal([addr], test.exp) {
-                t.common.errorf("Parse (single) of %q: got %+v, want %+v", test.addrs_str, addr, test.exp)
+            if not reflect::deep_equal(([&Address]) { addr }, test.exp) {
+                t.errorf("Parse (single) of %q: got %+v, want %+v", test.addrs_str, addr, test.exp)
             }
         }
         let (addrs, err) = ap.parse_list(test.addrs_str)
         if err != nil {
-            t.common.errorf("Failed parsing (list) %q: %v", test.addrs_str, err)
+            t.errorf("Failed parsing (list) %q: %v", test.addrs_str, err)
             continue
         }
         if not reflect::deep_equal(addrs, test.exp) {
-            t.common.errorf("Parse (list) of %q: got %+v, want %+v", test.addrs_str, addrs, test.exp)
+            t.errorf("Parse (list) of %q: got %+v, want %+v", test.addrs_str, addrs, test.exp)
         }
     }
 }
@@ -333,17 +306,17 @@ export function test_address_string(mutable t: &testing::T) {
     for test in tests {
         let s = test.addr.string()
         if s != test.exp {
-            t.common.errorf("Address%+v.String() = %v, want %v", *test.addr, s, test.exp)
+            t.errorf("Address%+v.String() = %v, want %v", *test.addr, s, test.exp)
             continue
         }
         if test.addr.address != "" and test.addr.address != "@" {
             let (a, err) = parse_address(test.exp)
             if err != nil {
-                t.common.errorf("ParseAddress(%#q): %v", test.exp, err)
+                t.errorf("ParseAddress(%#q): %v", test.exp, err)
                 continue
             }
             if a.name != test.addr.name or a.address != test.addr.address {
-                t.common.errorf("ParseAddress(%#q) = %#v, want %#v", test.exp, a, test.addr)
+                t.errorf("ParseAddress(%#q) = %#v, want %#v", test.exp, a, test.addr)
             }
         }
     }
@@ -367,17 +340,17 @@ export function test_address_parsing_and_formatting(mutable t: &testing::T) {
     for test in tests {
         let (mutable addr, mutable err) = parse_address(test)
         if err != nil {
-            t.common.errorf("Couldn't parse address %s: %s", test, err.error())
+            t.errorf("Couldn't parse address %s: %s", test, err.error())
             continue
         }
         let str = addr.string()
         (addr, err) = parse_address(str)
         if err != nil {
-            t.common.errorf("ParseAddr(%q) error: %v", test, err)
+            t.errorf("ParseAddr(%q) error: %v", test, err)
             continue
         }
         if addr.string() != test {
-            t.common.errorf("String() round-trip = %q; want %q", addr, test)
+            t.errorf("String() round-trip = %q; want %q", addr, test)
             continue
         }
     }
@@ -392,7 +365,7 @@ export function test_address_parsing_and_formatting(mutable t: &testing::T) {
     for test in bad_tests {
         let (_, err) = parse_address(test)
         if err == nil {
-            t.common.errorf("Should have failed to parse address: %s", test)
+            t.errorf("Should have failed to parse address: %s", test)
             continue
         }
     }
@@ -400,24 +373,26 @@ export function test_address_parsing_and_formatting(mutable t: &testing::T) {
 
 export function test_address_formatting_and_parsing(mutable t: &testing::T) {
     let tests: [&Address] = [
-        &Address { "@lïce", "alice@example.com" },
-        &Address { "Böb O'Connor", "bob@example.com" }, &Address { "???", "bob@example.com" },
-        &Address { "Böb ???", "bob@example.com" },
-        &Address { "Böb (Jacöb)", "bob@example.com" },
-        &Address { "à#$%&'(),.:;<>@[]^`{|}~'", "bob@example.com" },
-        &Address { "\"\\\x1f,\"", "0@0" }, &Address { "naé, mée", "test.mail@gmail.com" }
+        &Address { name: "@lïce", address: "alice@example.com" },
+        &Address { name: "Böb O'Connor", address: "bob@example.com" },
+        &Address { name: "???", address: "bob@example.com" },
+        &Address { name: "Böb ???", address: "bob@example.com" },
+        &Address { name: "Böb (Jacöb)", address: "bob@example.com" },
+        &Address { name: "à#$%&'(),.:;<>@[]^`{|}~'", address: "bob@example.com" },
+        &Address { name: "\"\\\x1f,\"", address: "0@0" },
+        &Address { name: "naé, mée", address: "test.mail@gmail.com" }
     ]
     for (i, test) in tests {
         let (parsed, err) = parse_address(test.string())
         if err != nil {
-            t.common.errorf("test #%d: ParseAddr(%q) error: %v", i, test.string(), err)
+            t.errorf("test #%d: ParseAddr(%q) error: %v", i, test.string(), err)
             continue
         }
         if parsed.name != test.name {
-            t.common.errorf("test #%d: Parsed name = %q; want %q", i, parsed.name, test.name)
+            t.errorf("test #%d: Parsed name = %q; want %q", i, parsed.name, test.name)
         }
         if parsed.address != test.address {
-            t.common.errorf("test #%d: Parsed address = %q; want %q", i, parsed.address, test.address)
+            t.errorf("test #%d: Parsed address = %q; want %q", i, parsed.address, test.address)
         }
     }
 }
@@ -425,20 +400,20 @@ export function test_address_formatting_and_parsing(mutable t: &testing::T) {
 export function test_empty_address(mutable t: &testing::T) {
     let (parsed, mutable err) = parse_address("")
     if parsed != nil or err == nil {
-        t.common.errorf("ParseAddress(\"\") = %v, %v, want nil, error", parsed, err)
+        t.errorf("ParseAddress(\"\") = %v, %v, want nil, error", parsed, err)
     }
     let mutable list: [&Address] = nil
     (list, err) = parse_address_list("")
     if list.length() > 0 or err == nil {
-        t.common.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
+        t.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
     }
     (list, err) = parse_address_list(",")
     if list.length() > 0 or err == nil {
-        t.common.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
+        t.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
     }
     (list, err) = parse_address_list("a@b c@d")
     if list.length() > 0 or err == nil {
-        t.common.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
+        t.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
     }
 }
 

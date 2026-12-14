@@ -9,10 +9,13 @@ module syscall
 import runtime
 import unsafe
 
-let mutable freebsd_conf_arch: string = ""
+//go:linkname freebsd_conf_arch syscall.freebsdConfArch
+let mutable freebsd_conf_arch: string
 
+//go:linkname min_routing_sockaddr_len syscall.minRoutingSockaddrLen
 let min_routing_sockaddr_len = rsa_align_of(0)
 
+//go:linkname rsa_align_of syscall.rsaAlignOf
 // Round the length of a raw sockaddr up to align it properly.
 function rsa_align_of(salen: integer) -> integer {
     let mutable salign = SIZEOF_PTR
@@ -31,6 +34,7 @@ function rsa_align_of(salen: integer) -> integer {
     return (salen + salign - 1) & ~(salign - 1)
 }
 
+//go:linkname parse_sockaddr_link syscall.parseSockaddrLink
 // parse_sockaddr_link parses b as a datalink socket address.
 function parse_sockaddr_link(mutable b: [byte]) -> (&SockaddrDatalink, Error) {
     if b.length() < 8 {
@@ -47,6 +51,7 @@ function parse_sockaddr_link(mutable b: [byte]) -> (&SockaddrDatalink, Error) {
     return (sa, nil)
 }
 
+//go:linkname parse_link_layer_addr syscall.parseLinkLayerAddr
 // parse_link_layer_addr parses b as a datalink socket address in
 // conventional BSD kernel form.
 function parse_link_layer_addr(mutable b: [byte]) -> (&SockaddrDatalink, integer, Error) {
@@ -85,6 +90,7 @@ function parse_link_layer_addr(mutable b: [byte]) -> (&SockaddrDatalink, integer
     return (sa, rsa_align_of(l), nil)
 }
 
+//go:linkname parse_sockaddr_inet syscall.parseSockaddrInet
 // parse_sockaddr_inet parses b as an internet socket address.
 function parse_sockaddr_inet(mutable b: [byte], family: byte) -> (Sockaddr, Error) {
     when family is {
@@ -112,6 +118,7 @@ const OFFSETOF_INET4 = unsafe::offsetof(RawSockaddrInet4 {}.addr) as integer
 
 const OFFSETOF_INET6 = unsafe::offsetof(RawSockaddrInet6 {}.addr) as integer
 
+//go:linkname parse_network_layer_addr syscall.parseNetworkLayerAddr
 // parse_network_layer_addr parses b as an internet socket address in
 // conventional BSD kernel form.
 function parse_network_layer_addr(b: [byte], family: byte) -> (Sockaddr, Error) {
@@ -151,6 +158,7 @@ function parse_network_layer_addr(b: [byte], family: byte) -> (Sockaddr, Error) 
     }
 }
 
+//go:linkname route_rib syscall.RouteRIB
 // route_rib returns routing information base, as known as RIB,
 // which consists of network facility information, states and
 // parameters.
@@ -180,7 +188,7 @@ export function route_rib(facility: integer, param: integer) -> ([byte], Error) 
 // RoutingMessage represents a routing message.
 // Deprecated: Use golang.org/x/net/route instead.
 export interface RoutingMessage {
-    function sockaddr() -> ([Sockaddr], Error)
+    private function sockaddr() -> ([Sockaddr], Error)
 }
 
 const ANY_MESSAGE_LEN = unsafe::sizeof(AnyMessage {}) as integer
@@ -200,7 +208,7 @@ export struct RouteMessage {
 }
 
 function (m: &RouteMessage).sockaddr() -> ([Sockaddr], Error) {
-    let mutable sas: [Sockaddr; 8] = ([Sockaddr; 8])::zero()
+    let mutable sas: [Sockaddr; RTAX_MAX] = ([Sockaddr; 8])::zero()
     let mutable b = m.data[..]
     let mutable family = AF_UNSPEC as uint8
     {
@@ -253,7 +261,7 @@ export struct InterfaceMessage {
 }
 
 function (m: &InterfaceMessage).sockaddr() -> ([Sockaddr], Error) {
-    let mutable sas: [Sockaddr; 8] = ([Sockaddr; 8])::zero()
+    let mutable sas: [Sockaddr; RTAX_MAX] = ([Sockaddr; 8])::zero()
     if m.header.addrs & RTA_IFP == 0 {
         return (nil, nil)
     }
@@ -274,7 +282,7 @@ export struct InterfaceAddrMessage {
 }
 
 function (m: &InterfaceAddrMessage).sockaddr() -> ([Sockaddr], Error) {
-    let mutable sas: [Sockaddr; 8] = ([Sockaddr; 8])::zero()
+    let mutable sas: [Sockaddr; RTAX_MAX] = ([Sockaddr; 8])::zero()
     let mutable b = m.data[..]
     let mutable family = AF_UNSPEC as uint8
     {
@@ -318,6 +326,7 @@ function (m: &InterfaceAddrMessage).sockaddr() -> ([Sockaddr], Error) {
     return (sas[..], nil)
 }
 
+//go:linkname parse_routing_message syscall.ParseRoutingMessage
 // parse_routing_message parses b as routing messages and returns the
 // slice containing the `RoutingMessage` interfaces.
 // Deprecated: Use golang.org/x/net/route instead.
@@ -348,6 +357,7 @@ export function parse_routing_message(mutable b: [byte]) -> ([RoutingMessage], E
     return (msgs, nil)
 }
 
+//go:linkname parse_routing_sockaddr syscall.ParseRoutingSockaddr
 // parse_routing_sockaddr parses msg's payload as raw sockaddrs and
 // returns the slice containing the `Sockaddr` interfaces.
 // Deprecated: Use golang.org/x/net/route instead.

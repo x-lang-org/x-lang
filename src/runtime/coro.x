@@ -168,3 +168,6 @@ function coroswitch_m(mutable gp: &G) {
     }
     gogo(&gnext.sched)
 }
+
+//go:linknamestd newcoro runtime.newcoro
+//go:linknamestd coroswitch runtime.coroswitch

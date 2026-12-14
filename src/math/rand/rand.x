@@ -41,6 +41,7 @@ export interface Source64 extends Source {
     function uint64() -> uint64
 }
 
+//go:linkname new_source math/rand.NewSource
 // new_source returns a new pseudo-random `Source` seeded with the given value.
 // Unlike the default `Source` used by top-level functions, this source is not
 // safe for concurrent use by multiple tasks.
@@ -49,6 +50,7 @@ export function new_source(seed: int64) -> Source {
     return new_source_inner(seed)
 }
 
+//go:linkname new_source_inner math/rand.newSource
 function new_source_inner(seed: int64) -> &RngSource {
     let mutable rng = RngSource {}
     rng.seed(seed)
@@ -63,6 +65,7 @@ export struct Rand {
     read_pos: int8,
 }
 
+//go:linkname new math/rand.New
 // new returns a new `Rand` that uses random values from src
 // to generate other random values.
 export function new(src: Source) -> &Rand {
@@ -253,6 +256,7 @@ export function (mutable r: &Rand).read(p: [byte]) -> (integer, Error) {
     return read_inner(p, r.src, &r.read_val, &r.read_pos)
 }
 
+//go:linkname read_inner math/rand.read
 function read_inner(mutable p: [byte], src: Source, mutable read_val: &int64, mutable read_pos: &int8) -> (integer, Error) {
     let mutable n: integer = 0
     let err: Error = nil
@@ -281,17 +285,19 @@ function read_inner(mutable p: [byte], src: Source, mutable read_val: &int64, mu
     return (n, err)
 }
 
+//go:linkname global_rand_generator math/rand.globalRandGenerator
 // global_rand_generator is the source of random numbers for the top-level
 // convenience functions. When possible it uses the runtime fastrand64
 // function to avoid locking. This is not possible if the user called Seed,
 // either explicitly or implicitly via GODEBUG=randautoseed=0.
-let mutable global_rand_generator = atomic::Pointer<Rand> {}
+let mutable global_rand_generator: atomic::Pointer<Rand>
 
 let mutable randautoseed = godebug::new("randautoseed")
 
 // randseednop controls whether the global Seed is a no-op.
 let mutable randseednop = godebug::new("randseednop")
 
+//go:linkname global_rand math/rand.globalRand
 // global_rand returns the generator to use for the top-level convenience
 // functions.
 function global_rand() -> &Rand {
@@ -345,6 +351,7 @@ function (mutable fs: &RuntimeSource).read(p: [byte], read_val: &int64, read_pos
     return (n, err)
 }
 
+//go:linkname seed math/rand.Seed
 // seed uses the provided seed value to initialize the default Source to a
 // deterministic state. Seed values that have the same remainder when
 // divided by 2³¹-1 generate the same pseudo-random sequence.
@@ -360,7 +367,7 @@ function (mutable fs: &RuntimeSource).read(p: [byte], read_val: &int64, read_pos
 // obtain a local random generator.
 // As of Go 1.24 `seed` is a no-op. To restore the previous behavior set
 // GODEBUG=randseednop=0.
-export function seed(seed: int64) {
+export function seed(seed_1: int64) {
     if randseednop.value() != "0" {
         return
     }
@@ -370,47 +377,53 @@ export function seed(seed: int64) {
         {
             let (_, ok) = try_as<&LockedSource>(orig.src)
             if ok {
-                orig.seed(seed)
+                orig.seed(seed_1)
                 return
             }
         }
     }
     let mutable r = new(&LockedSource {})
-    r.seed(seed)
+    r.seed(seed_1)
     if not global_rand_generator.compare_and_swap(orig, r) {
-        seed(seed)
+        seed(seed_1)
     }
 }
 
+//go:linkname int63 math/rand.Int63
 // int63 returns a non-negative pseudo-random 63-bit integer as an int64
 // from the default `Source`.
 export function int63() -> int64 {
     return global_rand().int63()
 }
 
-// uint32 returns a pseudo-random 32-bit value as a uint32
+//go:linkname uint32_val math/rand.Uint32
+// uint32_val returns a pseudo-random 32-bit value as a uint32
 // from the default `Source`.
-export function uint32() -> uint32 {
+export function uint32_val() -> uint32 {
     return global_rand().uint32()
 }
 
-// uint64 returns a pseudo-random 64-bit value as a uint64
+//go:linkname uint64_val math/rand.Uint64
+// uint64_val returns a pseudo-random 64-bit value as a uint64
 // from the default `Source`.
-export function uint64() -> uint64 {
+export function uint64_val() -> uint64 {
     return global_rand().uint64()
 }
 
+//go:linkname int31 math/rand.Int31
 // int31 returns a non-negative pseudo-random 31-bit integer as an int32
 // from the default `Source`.
 export function int31() -> int32 {
     return global_rand().int31()
 }
 
-// int returns a non-negative pseudo-random int from the default `Source`.
-export function int() -> integer {
+//go:linkname int_val math/rand.Int
+// int_val returns a non-negative pseudo-random int from the default `Source`.
+export function int_val() -> integer {
     return global_rand().int()
 }
 
+//go:linkname int63n math/rand.Int63n
 // int63n returns, as an int64, a non-negative pseudo-random number in the half-open interval [0,n)
 // from the default `Source`.
 // It panics if n <= 0.
@@ -418,6 +431,7 @@ export function int63n(n: int64) -> int64 {
     return global_rand().int63n(n)
 }
 
+//go:linkname int31n math/rand.Int31n
 // int31n returns, as an int32, a non-negative pseudo-random number in the half-open interval [0,n)
 // from the default `Source`.
 // It panics if n <= 0.
@@ -425,6 +439,7 @@ export function int31n(n: int32) -> int32 {
     return global_rand().int31n(n)
 }
 
+//go:linkname intn math/rand.Intn
 // intn returns, as an int, a non-negative pseudo-random number in the half-open interval [0,n)
 // from the default `Source`.
 // It panics if n <= 0.
@@ -432,24 +447,28 @@ export function intn(n: integer) -> integer {
     return global_rand().intn(n)
 }
 
-// float64 returns, as a float64, a pseudo-random number in the half-open interval [0.0,1.0)
+//go:linkname float64_val math/rand.Float64
+// float64_val returns, as a float64, a pseudo-random number in the half-open interval [0.0,1.0)
 // from the default `Source`.
-export function float64() -> float {
+export function float64_val() -> float {
     return global_rand().float64()
 }
 
-// float32 returns, as a float32, a pseudo-random number in the half-open interval [0.0,1.0)
+//go:linkname float32_val math/rand.Float32
+// float32_val returns, as a float32, a pseudo-random number in the half-open interval [0.0,1.0)
 // from the default `Source`.
-export function float32() -> float32 {
+export function float32_val() -> float32 {
     return global_rand().float32()
 }
 
+//go:linkname perm math/rand.Perm
 // perm returns, as a slice of n ints, a pseudo-random permutation of the integers
 // in the half-open interval [0,n) from the default `Source`.
 export function perm(n: integer) -> [integer] {
     return global_rand().perm(n)
 }
 
+//go:linkname shuffle math/rand.Shuffle
 // shuffle pseudo-randomizes the order of elements using the default `Source`.
 // n is the number of elements. Shuffle panics if n < 0.
 // swap swaps the elements with indexes i and j.
@@ -457,6 +476,7 @@ export function shuffle(n: integer, swap: (integer, integer) -> unit) {
     global_rand().shuffle(n, swap)
 }
 
+//go:linkname read math/rand.Read
 // read generates p.length() random bytes from the default `Source` and
 // writes them into p. It always returns p.length() and a nil error.
 // Read, unlike the `Rand.read` method, is safe for concurrent use.
@@ -466,6 +486,7 @@ export function read(p: [byte]) -> (integer, Error) {
     return global_rand().read(p)
 }
 
+//go:linkname norm_float64 math/rand.NormFloat64
 // norm_float64 returns a normally distributed float64 in the range
 // [-`math::MAX_FLOAT64`, +`math::MAX_FLOAT64`] with
 // standard normal distribution (mean = 0, stddev = 1)
@@ -477,6 +498,7 @@ export function norm_float64() -> float {
     return global_rand().norm_float64()
 }
 
+//go:linkname exp_float64 math/rand.ExpFloat64
 // exp_float64 returns an exponentially distributed float64 in the range
 // (0, +`math::MAX_FLOAT64`] with an exponential distribution whose rate parameter
 // (lambda) is 1 and whose mean is 1/lambda (1) from the default `Source`.

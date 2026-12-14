@@ -9,7 +9,7 @@ import crypto.internal.cryptotest
 import crypto.internal.fips140.edwards25519 as .
 import testing
 
-let mutable test_allocations_sink: byte = 0
+let mutable test_allocations_sink: byte
 
 export function test_edwards25519_allocations(mutable t: &testing::T) {
     cryptotest::skip_test_allocations(t)
@@ -22,7 +22,7 @@ export function test_edwards25519_allocations(mutable t: &testing::T) {
             test_allocations_sink ^= p.bytes()[0]
         })
         if allocs > 0 {
-            t.common.errorf("expected zero allocations, got %0.1v", allocs)
+            t.errorf("expected zero allocations, got %0.1v", allocs)
         }
     }
 }

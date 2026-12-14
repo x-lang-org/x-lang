@@ -89,7 +89,7 @@ function test_canon_map_inner(mutable t: &testing::T, new_map: () -> &CanonMap<s
                                 let got = expect_present(t, key)(m.load_or_store(key))
                                 let want = refs[i]
                                 if got != want {
-                                    t.common.errorf("canonical entry %p did not match ref %p", got, want)
+                                    t.errorf("canonical entry %p did not match ref %p", got, want)
                                 }
                             }
                         }
@@ -113,24 +113,24 @@ function test_canon_map_inner(mutable t: &testing::T, new_map: () -> &CanonMap<s
 }
 
 function expect_missing<T: Comparable>(mutable t: &testing::T, key: T) -> (&T) -> unit {
-    t.common.helper()
+    t.helper()
     return function(got: &T) {
-        t.common.helper()
+        t.helper()
         if got != nil {
-            t.common.errorf("expected key %v to be missing from map, got %p", key, got)
+            t.errorf("expected key %v to be missing from map, got %p", key, got)
         }
     }
 }
 
 function expect_present<T: Comparable>(mutable t: &testing::T, key: T) -> (&T) -> &T {
-    t.common.helper()
+    t.helper()
     return function(got: &T) -> &T {
-        t.common.helper()
+        t.helper()
         if got == nil {
-            t.common.errorf("expected key %v to be present in map, got %p", key, got)
+            t.errorf("expected key %v to be present in map, got %p", key, got)
         }
         if got != nil and *got != key {
-            t.common.errorf("key %v is present in map, but canonical version has the wrong value: got %v, want %v", key, *got, key)
+            t.errorf("key %v is present in map, but canonical version has the wrong value: got %v, want %v", key, *got, key)
         }
         return got
     }

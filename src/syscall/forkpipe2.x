@@ -6,26 +6,31 @@
 // Translated from go1.27.5 src/syscall/forkpipe2.go
 module syscall
 
-import sync
+import sync as sync_pkg
+import unsafe as _
 
+//go:linkname fork_exec_pipe syscall.forkExecPipe
 // fork_exec_pipe atomically opens a pipe with O_CLOEXEC set on both file
 // descriptors.
 function fork_exec_pipe(p: [integer]) -> Error {
     return pipe2(p, O_CLOEXEC)
 }
 
+//go:linkname forking_lock syscall.forkingLock
 // Guard the forking variable.
-let mutable forking_lock = sync::Mutex {}
+let mutable forking_lock: sync_pkg::Mutex
 
 // Number of tasks currently forking, and thus the
 // number of tasks holding a conceptual write lock
 // on ForkLock.
-let mutable forking: integer = 0
+let mutable forking: integer
 
+//go:linkname has_waiting_readers syscall.hasWaitingReaders
 // has_waiting_readers reports whether any task is waiting
 // to acquire a read lock on rw. It is defined in the sync package.
-extern function has_waiting_readers(rw: &sync::RWMutex) -> boolean
+extern function has_waiting_readers(rw: &sync_pkg::RWMutex) -> boolean
 
+//go:linkname acquire_fork_lock syscall.acquireForkLock
 // acquire_fork_lock acquires a write lock on ForkLock.
 // ForkLock is exported and we've promised that during a fork
 // we will call ForkLock.Lock, so that no other threads create
@@ -55,6 +60,7 @@ function acquire_fork_lock() {
     forking += 1
 }
 
+//go:linkname release_fork_lock syscall.releaseForkLock
 // release_fork_lock releases the conceptual write lock on ForkLock
 // acquired by acquireForkLock.
 function release_fork_lock() {

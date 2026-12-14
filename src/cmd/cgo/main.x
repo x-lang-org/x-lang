@@ -247,58 +247,58 @@ let int_size_map = {
     "sparc64": 8,
 }
 
-let mutable c_prefix: string = ""
+let mutable c_prefix: string
 
 let mutable fset = token::new_file_set()
 
-let dynobj = flag::string("dynimport", "", "if non-empty, print dynamic import data for that file")
+let dynobj = flag::string_val("dynimport", "", "if non-empty, print dynamic import data for that file")
 
-let dynout = flag::string("dynout", "", "write -dynimport output to this file")
+let dynout = flag::string_val("dynout", "", "write -dynimport output to this file")
 
-let dynpackage = flag::string("dynpackage", "main", "set Go package for -dynimport output")
+let dynpackage = flag::string_val("dynpackage", "main", "set Go package for -dynimport output")
 
-let dynlinker = flag::bool("dynlinker", false, "record dynamic linker information in -dynimport mode")
+let dynlinker = flag::bool_val("dynlinker", false, "record dynamic linker information in -dynimport mode")
 
 // This flag is for bootstrapping a new Go implementation,
 // to generate Go types that match the data layout and
 // constant values used in the host's C libraries and system calls.
-let godefs = flag::bool("godefs", false, "for bootstrap: write Go definitions for C file to standard output")
+let godefs = flag::bool_val("godefs", false, "for bootstrap: write Go definitions for C file to standard output")
 
-let src_dir = flag::string("srcdir", "", "source directory")
+let src_dir = flag::string_val("srcdir", "", "source directory")
 
-let mutable obj_dir = flag::string("objdir", "", "object directory")
+let mutable obj_dir = flag::string_val("objdir", "", "object directory")
 
-let import_path = flag::string("importpath", "", "import path of package being built (for comments in generated files)")
+let import_path = flag::string_val("importpath", "", "import path of package being built (for comments in generated files)")
 
-let export_header = flag::string("exportheader", "", "where to write export header if any exported functions")
+let export_header = flag::string_val("exportheader", "", "where to write export header if any exported functions")
 
-let ldflags = flag::string("ldflags", "", "flags to pass to C linker")
+let ldflags = flag::string_val("ldflags", "", "flags to pass to C linker")
 
-let gccgo = flag::bool("gccgo", false, "generate files for use with gccgo")
+let gccgo = flag::bool_val("gccgo", false, "generate files for use with gccgo")
 
-let gccgoprefix = flag::string("gccgoprefix", "", "-fgo-prefix option used with gccgo")
+let gccgoprefix = flag::string_val("gccgoprefix", "", "-fgo-prefix option used with gccgo")
 
-let gccgopkgpath = flag::string("gccgopkgpath", "", "-fgo-pkgpath option used with gccgo")
+let gccgopkgpath = flag::string_val("gccgopkgpath", "", "-fgo-pkgpath option used with gccgo")
 
-let mutable gccgo_mangler: (string) -> string = nil
+let mutable gccgo_mangler: (string) -> string
 
-let gccgo_define_cgo_incomplete = flag::bool("gccgo_define_cgoincomplete", false, "define cgo.Incomplete for older gccgo/GoLLVM")
+let gccgo_define_cgo_incomplete = flag::bool_val("gccgo_define_cgoincomplete", false, "define cgo.Incomplete for older gccgo/GoLLVM")
 
-let import_runtime_cgo = flag::bool("import_runtime_cgo", true, "import runtime/cgo in generated code")
+let import_runtime_cgo = flag::bool_val("import_runtime_cgo", true, "import runtime/cgo in generated code")
 
-let import_syscall = flag::bool("import_syscall", true, "import syscall in generated code")
+let import_syscall = flag::bool_val("import_syscall", true, "import syscall in generated code")
 
-let trimpath = flag::string("trimpath", "", "applies supplied rewrites or trims prefixes to recorded source file paths")
+let trimpath = flag::string_val("trimpath", "", "applies supplied rewrites or trims prefixes to recorded source file paths")
 
-let mutable goarch: string = ""
+let mutable goarch: string
 
-let mutable goos: string = ""
+let mutable goos: string
 
-let mutable gomips: string = ""
+let mutable gomips: string
 
-let mutable gomips64: string = ""
+let mutable gomips64: string
 
-let mutable gcc_base_cmd: [string] = nil
+let mutable gcc_base_cmd: [string]
 
 function main() {
     counter::open()

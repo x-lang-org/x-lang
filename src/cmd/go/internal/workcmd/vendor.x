@@ -18,9 +18,9 @@ let mutable cmd_vendor = &base::Command {
     run: run_vendor,
 }
 
-let mutable vendor_e: boolean = false
+let mutable vendor_e: boolean
 
-let mutable vendor_o: string = ""
+let mutable vendor_o: string
 
 function init() {
     cmd_vendor.flag.bool_var(&cfg::build_v, "v", false, "")

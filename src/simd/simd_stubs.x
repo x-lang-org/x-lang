@@ -5,12 +5,17 @@
 // Translated from go1.27.5 src/simd/simd_stubs.go
 module simd
 
+import unsafe as _
+
+//go:linkname load_int8s simd.LoadInt8s
 // LoadInt8 loads a slice of int8 into an Int8s vector.
 export extern function load_int8s(_: [int8]) -> Int8s
 
+//go:linkname load_int8s_part simd.LoadInt8sPart
 // LoadInt8Part loads a partial slice of int8 into an Int8s vector, returning the vector and the number of elements loaded.
 export extern function load_int8s_part(_: [int8]) -> (Int8s, integer)
 
+//go:linkname broadcast_int8s simd.BroadcastInt8s
 // BroadcastInt8 fills the elements of a slice with its argument value.
 export extern function broadcast_int8s(_: int8) -> Int8s
 
@@ -101,12 +106,15 @@ export extern function (x: Int8s).to_mask() -> Mask8s
 // Int8s.xor returns the bitwise XOR of x and y.
 export extern function (x: Int8s).xor(y: Int8s) -> Int8s
 
+//go:linkname load_int16s simd.LoadInt16s
 // LoadInt16 loads a slice of int16 into an Int16s vector.
 export extern function load_int16s(_: [int16]) -> Int16s
 
+//go:linkname load_int16s_part simd.LoadInt16sPart
 // LoadInt16Part loads a partial slice of int16 into an Int16s vector, returning the vector and the number of elements loaded.
 export extern function load_int16s_part(_: [int16]) -> (Int16s, integer)
 
+//go:linkname broadcast_int16s simd.BroadcastInt16s
 // BroadcastInt16 fills the elements of a slice with its argument value.
 export extern function broadcast_int16s(_: int16) -> Int16s
 
@@ -209,12 +217,15 @@ export extern function (x: Int16s).to_mask() -> Mask16s
 // Int16s.xor returns the bitwise XOR of x and y.
 export extern function (x: Int16s).xor(y: Int16s) -> Int16s
 
+//go:linkname load_int32s simd.LoadInt32s
 // LoadInt32 loads a slice of int32 into an Int32s vector.
 export extern function load_int32s(_: [int32]) -> Int32s
 
+//go:linkname load_int32s_part simd.LoadInt32sPart
 // LoadInt32Part loads a partial slice of int32 into an Int32s vector, returning the vector and the number of elements loaded.
 export extern function load_int32s_part(_: [int32]) -> (Int32s, integer)
 
+//go:linkname broadcast_int32s simd.BroadcastInt32s
 // BroadcastInt32 fills the elements of a slice with its argument value.
 export extern function broadcast_int32s(_: int32) -> Int32s
 
@@ -314,12 +325,15 @@ export extern function (x: Int32s).to_mask() -> Mask32s
 // Int32s.xor returns the bitwise XOR of x and y.
 export extern function (x: Int32s).xor(y: Int32s) -> Int32s
 
+//go:linkname load_int64s simd.LoadInt64s
 // LoadInt64 loads a slice of int64 into an Int64s vector.
 export extern function load_int64s(_: [int64]) -> Int64s
 
+//go:linkname load_int64s_part simd.LoadInt64sPart
 // LoadInt64Part loads a partial slice of int64 into an Int64s vector, returning the vector and the number of elements loaded.
 export extern function load_int64s_part(_: [int64]) -> (Int64s, integer)
 
+//go:linkname broadcast_int64s simd.BroadcastInt64s
 // BroadcastInt64 fills the elements of a slice with its argument value.
 export extern function broadcast_int64s(_: int64) -> Int64s
 
@@ -401,12 +415,15 @@ export extern function (x: Int64s).to_mask() -> Mask64s
 // Int64s.xor returns the bitwise XOR of x and y.
 export extern function (x: Int64s).xor(y: Int64s) -> Int64s
 
+//go:linkname load_uint8s simd.LoadUint8s
 // LoadUint8 loads a slice of uint8 into an Uint8s vector.
 export extern function load_uint8s(_: [uint8]) -> Uint8s
 
+//go:linkname load_uint8s_part simd.LoadUint8sPart
 // LoadUint8Part loads a partial slice of uint8 into an Uint8s vector, returning the vector and the number of elements loaded.
 export extern function load_uint8s_part(_: [uint8]) -> (Uint8s, integer)
 
+//go:linkname broadcast_uint8s simd.BroadcastUint8s
 // BroadcastUint8 fills the elements of a slice with its argument value.
 export extern function broadcast_uint8s(_: uint8) -> Uint8s
 
@@ -488,12 +505,15 @@ export extern function (x: Uint8s).sub_saturated(y: Uint8s) -> Uint8s
 // Uint8s.xor returns the bitwise XOR of x and y.
 export extern function (x: Uint8s).xor(y: Uint8s) -> Uint8s
 
+//go:linkname load_uint16s simd.LoadUint16s
 // LoadUint16 loads a slice of uint16 into an Uint16s vector.
 export extern function load_uint16s(_: [uint16]) -> Uint16s
 
+//go:linkname load_uint16s_part simd.LoadUint16sPart
 // LoadUint16Part loads a partial slice of uint16 into an Uint16s vector, returning the vector and the number of elements loaded.
 export extern function load_uint16s_part(_: [uint16]) -> (Uint16s, integer)
 
+//go:linkname broadcast_uint16s simd.BroadcastUint16s
 // BroadcastUint16 fills the elements of a slice with its argument value.
 export extern function broadcast_uint16s(_: uint16) -> Uint16s
 
@@ -599,12 +619,15 @@ export extern function (x: Uint16s).sub_saturated(y: Uint16s) -> Uint16s
 // Uint16s.xor returns the bitwise XOR of x and y.
 export extern function (x: Uint16s).xor(y: Uint16s) -> Uint16s
 
+//go:linkname load_uint32s simd.LoadUint32s
 // LoadUint32 loads a slice of uint32 into an Uint32s vector.
 export extern function load_uint32s(_: [uint32]) -> Uint32s
 
+//go:linkname load_uint32s_part simd.LoadUint32sPart
 // LoadUint32Part loads a partial slice of uint32 into an Uint32s vector, returning the vector and the number of elements loaded.
 export extern function load_uint32s_part(_: [uint32]) -> (Uint32s, integer)
 
+//go:linkname broadcast_uint32s simd.BroadcastUint32s
 // BroadcastUint32 fills the elements of a slice with its argument value.
 export extern function broadcast_uint32s(_: uint32) -> Uint32s
 
@@ -704,12 +727,15 @@ export extern function (x: Uint32s).sub(y: Uint32s) -> Uint32s
 // Uint32s.xor returns the bitwise XOR of x and y.
 export extern function (x: Uint32s).xor(y: Uint32s) -> Uint32s
 
+//go:linkname load_uint64s simd.LoadUint64s
 // LoadUint64 loads a slice of uint64 into an Uint64s vector.
 export extern function load_uint64s(_: [uint64]) -> Uint64s
 
+//go:linkname load_uint64s_part simd.LoadUint64sPart
 // LoadUint64Part loads a partial slice of uint64 into an Uint64s vector, returning the vector and the number of elements loaded.
 export extern function load_uint64s_part(_: [uint64]) -> (Uint64s, integer)
 
+//go:linkname broadcast_uint64s simd.BroadcastUint64s
 // BroadcastUint64 fills the elements of a slice with its argument value.
 export extern function broadcast_uint64s(_: uint64) -> Uint64s
 
@@ -826,12 +852,15 @@ export extern function (x: Uint64s).sub(y: Uint64s) -> Uint64s
 // Uint64s.xor returns the bitwise XOR of x and y.
 export extern function (x: Uint64s).xor(y: Uint64s) -> Uint64s
 
+//go:linkname load_float32s simd.LoadFloat32s
 // LoadFloat32 loads a slice of float32 into an Float32s vector.
 export extern function load_float32s(_: [float32]) -> Float32s
 
+//go:linkname load_float32s_part simd.LoadFloat32sPart
 // LoadFloat32Part loads a partial slice of float32 into an Float32s vector, returning the vector and the number of elements loaded.
 export extern function load_float32s_part(_: [float32]) -> (Float32s, integer)
 
+//go:linkname broadcast_float32s simd.BroadcastFloat32s
 // BroadcastFloat32 fills the elements of a slice with its argument value.
 export extern function broadcast_float32s(_: float32) -> Float32s
 
@@ -907,12 +936,15 @@ export extern function (x: Float32s).sub(y: Float32s) -> Float32s
 // Float32s.to_bits reinterprets the vector bits as an unsigned integer vector.
 export extern function (x: Float32s).to_bits() -> Uint32s
 
+//go:linkname load_float64s simd.LoadFloat64s
 // LoadFloat64 loads a slice of float64 into an Float64s vector.
 export extern function load_float64s(_: [float]) -> Float64s
 
+//go:linkname load_float64s_part simd.LoadFloat64sPart
 // LoadFloat64Part loads a partial slice of float64 into an Float64s vector, returning the vector and the number of elements loaded.
 export extern function load_float64s_part(_: [float]) -> (Float64s, integer)
 
+//go:linkname broadcast_float64s simd.BroadcastFloat64s
 // BroadcastFloat64 fills the elements of a slice with its argument value.
 export extern function broadcast_float64s(_: float) -> Float64s
 

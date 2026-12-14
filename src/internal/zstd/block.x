@@ -70,25 +70,25 @@ struct SeqCodeInfoData {
 }
 
 // seq_code_info is the seqCodeInfoData for each kind of sequence code.
-let mutable seq_code_info: [SeqCodeInfoData; 3] = [SeqCodeInfoData {
+let mutable seq_code_info = ([SeqCodeInfoData; 3]) { SeqCodeInfoData {
     predef_table: predefined_literal_table[..],
     predef_table_bits: 6,
     max_sym: 35,
     max_bits: 9,
-    to_baseline: &Reader::make_literal_baseline_fse,
+    to_baseline: (&Reader)::make_literal_baseline_fse,
 }, SeqCodeInfoData {
     predef_table: predefined_offset_table[..],
     predef_table_bits: 5,
     max_sym: 31,
     max_bits: 8,
-    to_baseline: &Reader::make_offset_baseline_fse,
+    to_baseline: (&Reader)::make_offset_baseline_fse,
 }, SeqCodeInfoData {
     predef_table: predefined_match_table[..],
     predef_table_bits: 6,
     max_sym: 52,
     max_bits: 9,
-    to_baseline: &Reader::make_match_baseline_fse,
-}]
+    to_baseline: (&Reader)::make_match_baseline_fse,
+} }
 
 // Reader.init_seqs reads the Sequences_Section_Header and sets up the FSE
 // tables used to read the sequence codes. It returns the number of

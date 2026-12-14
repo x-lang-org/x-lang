@@ -33,7 +33,7 @@ function adb_run(mutable args: string) -> (integer, Error) {
     args += "; echo -n " + exit_str + "$?"
     let mutable cmd = adb_cmd("exec-out", args)
     cmd.stdout = filter
-    cmd.stderr = struct { export writer: io::Writer } { writer: os::stderr }
+    cmd.stderr = Anon_main_0 { writer: os::stderr }
     let err = cmd.run()
     let (exit_code, err2) = filter.finish()
     if err != nil {
@@ -263,12 +263,12 @@ function pkg_path() -> (string, boolean, string, string, Error) {
     let errorf = function(format: string, args: [any]...) -> (string, boolean, string, string, Error) {
         return ("", false, "", "", fmt::errorf(format, args...))
     }
-    let mutable go_tool: string = ""
+    let mutable go_tool_1: string = ""
     (go_tool, err) = go_tool()
     if err != nil {
         return errorf("%w", err)
     }
-    let mutable cmd = exec::command(go_tool, "list", "-e", "-f", "{{.ImportPath}}:{{.Standard}}{{with .Module}}:{{.Path}}:{{.Dir}}{{end}}", ".")
+    let mutable cmd = exec::command(go_tool_1, "list", "-e", "-f", "{{.ImportPath}}:{{.Standard}}{{with .Module}}:{{.Path}}:{{.Dir}}{{end}}", ".")
     let mutable out: [byte] = nil
     (out, err) = cmd.output()
     if err != nil {
@@ -344,11 +344,11 @@ function adb_copy_tree(device_cwd: string, mutable subdir: string) -> Error {
 // A lock file ensures this only happens once, even with concurrent exec
 // wrappers.
 function adb_copy_goroot() -> Error {
-    let (go_tool, mutable err) = go_tool()
+    let (go_tool_1, mutable err) = go_tool()
     if err != nil {
         return err
     }
-    let mutable cmd = exec::command(go_tool, "version")
+    let mutable cmd = exec::command(go_tool_1, "version")
     cmd.stderr = os::stderr
     let mutable out: [byte] = nil
     (out, err) = cmd.output()
@@ -388,7 +388,7 @@ function adb_copy_goroot() -> Error {
             return err
         }
     }
-    cmd = exec::command(go_tool, "install", "cmd")
+    cmd = exec::command(go_tool_1, "install", "cmd")
     (out, err) = cmd.combined_output()
     if err != nil {
         if bytes::trim_space(out).length() > 0 {
@@ -402,7 +402,7 @@ function adb_copy_goroot() -> Error {
             return err
         }
     }
-    cmd = exec::command(go_tool, "list", "-f", "{{.Target}}", "cmd/go")
+    cmd = exec::command(go_tool_1, "list", "-f", "{{.Target}}", "cmd/go")
     cmd.stderr = os::stderr
     (out, err) = cmd.output()
     if err != nil {
@@ -430,7 +430,7 @@ function adb_copy_goroot() -> Error {
             return err
         }
     }
-    cmd = exec::command(go_tool, "list", "-f", "{{.Target}}", "cmd/compile")
+    cmd = exec::command(go_tool_1, "list", "-f", "{{.Target}}", "cmd/compile")
     cmd.stderr = os::stderr
     (out, err) = cmd.output()
     if err != nil {
@@ -506,8 +506,16 @@ function go_tool() -> (string, Error) {
     return (filepath::join(goroot, "bin", "go"), nil)
 }
 
-let mutable goroot_once = sync::Once {}
+let mutable goroot_once: sync::Once
 
-let mutable goroot_path: string = ""
+let mutable goroot_path: string
 
-let mutable goroot_err: Error = nil
+let mutable goroot_err: Error
+
+struct Anon_main_0 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_main_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}

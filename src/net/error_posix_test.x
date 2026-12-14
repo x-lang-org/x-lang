@@ -24,7 +24,7 @@ export function test_spurious_enotavail(mutable t: &testing::T) {
         {
             let ok = spurious_enotavail(tt.error)
             if ok != tt.ok {
-                t.common.errorf("spuriousENOTAVAIL(%v) = %v; want %v", tt.error, ok, tt.ok)
+                t.errorf("spuriousENOTAVAIL(%v) = %v; want %v", tt.error, ok, tt.ok)
             }
         }
     }

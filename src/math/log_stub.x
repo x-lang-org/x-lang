@@ -6,8 +6,11 @@
 // Translated from go1.27.5 src/math/log_stub.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_LOG = false
 
+//go:linkname arch_log math.archLog
 function arch_log(x: float) -> float {
     panic("not implemented")
 }

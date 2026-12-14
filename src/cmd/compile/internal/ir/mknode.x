@@ -22,14 +22,14 @@ import strings
 
 let fset = token::new_file_set()
 
-let mutable buf = bytes::Buffer {}
+let mutable buf: bytes::Buffer
 
 // concrete_nodes contains all concrete types in the package that implement Node
 // (except for the mini* types).
-let mutable concrete_nodes: [&ast::TypeSpec] = nil
+let mutable concrete_nodes: [&ast::TypeSpec]
 
 // interface_nodes contains all interface types in the package that implement Node.
-let mutable interface_nodes: [&ast::TypeSpec] = nil
+let mutable interface_nodes: [&ast::TypeSpec]
 
 // mini contains the embeddable mini types (miniNode, miniExpr, and miniStmt).
 let mini = ({string: &ast::TypeSpec})::new()

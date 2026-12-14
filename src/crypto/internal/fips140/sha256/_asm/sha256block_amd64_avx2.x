@@ -15,20 +15,20 @@ function block_avx2() {
     load(param("dig"), ctx)
     load(param("p").base(), inp)
     load(param("p").len(), num_bytes)
-    leaq(Mem { inp, num_bytes, 1, -64 }, num_bytes)
-    movq(num_bytes, Mem { sp }.offset(inp_end))
+    leaq(Mem { base: inp, index: num_bytes, scale: 1, disp: -64 }, num_bytes)
+    movq(num_bytes, Mem { base: sp }.offset(inp_end))
     cmpq(num_bytes, inp)
     je(label_ref("avx2_only_one_block"))
     comment("Load initial digest")
-    let ctx = Mem { ctx }
-    movl(ctx.offset(0), a)
-    movl(ctx.offset(4), b)
-    movl(ctx.offset(8), c)
-    movl(ctx.offset(12), d)
-    movl(ctx.offset(16), e)
-    movl(ctx.offset(20), f)
-    movl(ctx.offset(24), g)
-    movl(ctx.offset(28), h)
+    let ctx_1 = Mem { base: ctx }
+    movl(ctx_1.offset(0), a)
+    movl(ctx_1.offset(4), b)
+    movl(ctx_1.offset(8), c)
+    movl(ctx_1.offset(12), d)
+    movl(ctx_1.offset(16), e)
+    movl(ctx_1.offset(20), f)
+    movl(ctx_1.offset(24), g)
+    movl(ctx_1.offset(28), h)
     avx2_loop0()
     avx2_last_block_enter()
     avx2_loop1()
@@ -42,10 +42,10 @@ function block_avx2() {
 function avx2_loop0() {
     label("avx2_loop0")
     comment("at each iteration works with one block (512 bit)")
-    vmovdqu(Mem { inp }.offset(0 * 32), xtmp0)
-    vmovdqu(Mem { inp }.offset(1 * 32), xtmp1)
-    vmovdqu(Mem { inp }.offset(2 * 32), xtmp2)
-    vmovdqu(Mem { inp }.offset(3 * 32), xtmp3)
+    vmovdqu(Mem { base: inp }.offset(0 * 32), xtmp0)
+    vmovdqu(Mem { base: inp }.offset(1 * 32), xtmp1)
+    vmovdqu(Mem { base: inp }.offset(2 * 32), xtmp2)
+    vmovdqu(Mem { base: inp }.offset(3 * 32), xtmp3)
     let flip_mask = flip_mask_data()
     vmovdqu(flip_mask, byte_flip_mask)
     comment("Apply Byte Flip Mask: LE -> BE")
@@ -65,7 +65,7 @@ function avx2_loop0() {
 function avx2_last_block_enter() {
     label("avx2_last_block_enter")
     addq(imm(64), inp)
-    movq(inp, Mem { sp }.offset(inp_inner))
+    movq(inp, Mem { base: sp }.offset(inp_inner))
     xorq(srnd, srnd)
 }
 
@@ -73,29 +73,29 @@ function avx2_last_block_enter() {
 function avx2_loop1() {
     label("avx2_loop1")
     comment("Do 4 rounds and scheduling")
-    vpaddd(Mem { tbl, 1, srnd }.offset(0 * 32), xdword0, xfer)
-    vmovdqu(xfer, Mem { sp, 1, srnd }.offset(xfer_inner + 0 * 32))
+    vpaddd(Mem { base: tbl, scale: 1, index: srnd }.offset(0 * 32), xdword0, xfer)
+    vmovdqu(xfer, Mem { base: sp, scale: 1, index: srnd }.offset(xfer_inner + 0 * 32))
     round_and_sched_n0(xfer_inner + 0 * 32, a, b, c, d, e, f, g, h, xdword0, xdword1, xdword2, xdword3)
     round_and_sched_n1(xfer_inner + 0 * 32, h, a, b, c, d, e, f, g, xdword0, xdword1, xdword2, xdword3)
     round_and_sched_n2(xfer_inner + 0 * 32, g, h, a, b, c, d, e, f, xdword0, xdword1, xdword2, xdword3)
     round_and_sched_n3(xfer_inner + 0 * 32, f, g, h, a, b, c, d, e, xdword0, xdword1, xdword2, xdword3)
     comment("Do 4 rounds and scheduling")
-    vpaddd(Mem { tbl, 1, srnd }.offset(1 * 32), xdword1, xfer)
-    vmovdqu(xfer, Mem { sp, 1, srnd }.offset(xfer_inner + 1 * 32))
+    vpaddd(Mem { base: tbl, scale: 1, index: srnd }.offset(1 * 32), xdword1, xfer)
+    vmovdqu(xfer, Mem { base: sp, scale: 1, index: srnd }.offset(xfer_inner + 1 * 32))
     round_and_sched_n0(xfer_inner + 1 * 32, e, f, g, h, a, b, c, d, xdword1, xdword2, xdword3, xdword0)
     round_and_sched_n1(xfer_inner + 1 * 32, d, e, f, g, h, a, b, c, xdword1, xdword2, xdword3, xdword0)
     round_and_sched_n2(xfer_inner + 1 * 32, c, d, e, f, g, h, a, b, xdword1, xdword2, xdword3, xdword0)
     round_and_sched_n3(xfer_inner + 1 * 32, b, c, d, e, f, g, h, a, xdword1, xdword2, xdword3, xdword0)
     comment("Do 4 rounds and scheduling")
-    vpaddd(Mem { tbl, 1, srnd }.offset(2 * 32), xdword2, xfer)
-    vmovdqu(xfer, Mem { sp, 1, srnd }.offset(xfer_inner + 2 * 32))
+    vpaddd(Mem { base: tbl, scale: 1, index: srnd }.offset(2 * 32), xdword2, xfer)
+    vmovdqu(xfer, Mem { base: sp, scale: 1, index: srnd }.offset(xfer_inner + 2 * 32))
     round_and_sched_n0(xfer_inner + 2 * 32, a, b, c, d, e, f, g, h, xdword2, xdword3, xdword0, xdword1)
     round_and_sched_n1(xfer_inner + 2 * 32, h, a, b, c, d, e, f, g, xdword2, xdword3, xdword0, xdword1)
     round_and_sched_n2(xfer_inner + 2 * 32, g, h, a, b, c, d, e, f, xdword2, xdword3, xdword0, xdword1)
     round_and_sched_n3(xfer_inner + 2 * 32, f, g, h, a, b, c, d, e, xdword2, xdword3, xdword0, xdword1)
     comment("Do 4 rounds and scheduling")
-    vpaddd(Mem { tbl, 1, srnd }.offset(3 * 32), xdword3, xfer)
-    vmovdqu(xfer, Mem { sp, 1, srnd }.offset(xfer_inner + 3 * 32))
+    vpaddd(Mem { base: tbl, scale: 1, index: srnd }.offset(3 * 32), xdword3, xfer)
+    vmovdqu(xfer, Mem { base: sp, scale: 1, index: srnd }.offset(xfer_inner + 3 * 32))
     round_and_sched_n0(xfer_inner + 3 * 32, e, f, g, h, a, b, c, d, xdword3, xdword0, xdword1, xdword2)
     round_and_sched_n1(xfer_inner + 3 * 32, d, e, f, g, h, a, b, c, xdword3, xdword0, xdword1, xdword2)
     round_and_sched_n2(xfer_inner + 3 * 32, c, d, e, f, g, h, a, b, xdword3, xdword0, xdword1, xdword2)
@@ -108,14 +108,14 @@ function avx2_loop1() {
 // w48 - w63 processed with no scheduling (last 16 rounds)
 function avx2_loop2() {
     label("avx2_loop2")
-    vpaddd(Mem { tbl, 1, srnd }.offset(0 * 32), xdword0, xfer)
-    vmovdqu(xfer, Mem { sp, 1, srnd }.offset(xfer_inner + 0 * 32))
+    vpaddd(Mem { base: tbl, scale: 1, index: srnd }.offset(0 * 32), xdword0, xfer)
+    vmovdqu(xfer, Mem { base: sp, scale: 1, index: srnd }.offset(xfer_inner + 0 * 32))
     do_round_n0(xfer_inner + 0 * 32, a, b, c, d, e, f, g, h, h)
     do_round_n1(xfer_inner + 0 * 32, h, a, b, c, d, e, f, g, h)
     do_round_n2(xfer_inner + 0 * 32, g, h, a, b, c, d, e, f, g)
     do_round_n3(xfer_inner + 0 * 32, f, g, h, a, b, c, d, e, f)
-    vpaddd(Mem { tbl, 1, srnd }.offset(1 * 32), xdword1, xfer)
-    vmovdqu(xfer, Mem { sp, 1, srnd }.offset(xfer_inner + 1 * 32))
+    vpaddd(Mem { base: tbl, scale: 1, index: srnd }.offset(1 * 32), xdword1, xfer)
+    vmovdqu(xfer, Mem { base: sp, scale: 1, index: srnd }.offset(xfer_inner + 1 * 32))
     do_round_n0(xfer_inner + 1 * 32, e, f, g, h, a, b, c, d, e)
     do_round_n1(xfer_inner + 1 * 32, d, e, f, g, h, a, b, c, d)
     do_round_n2(xfer_inner + 1 * 32, c, d, e, f, g, h, a, b, c)
@@ -126,12 +126,12 @@ function avx2_loop2() {
     cmpq(srnd, u32(4 * 4 * 32))
     jb(label_ref("avx2_loop2"))
     load(param("dig"), ctx)
-    movq(Mem { sp }.offset(inp_inner), inp)
+    movq(Mem { base: sp }.offset(inp_inner), inp)
     let registers: [GPPhysical] = [a, b, c, d, e, f, g, h]
     for (i, reg) in registers {
-        addm(Mem { ctx }.offset(i * 4), reg)
+        addm(Mem { base: ctx }.offset(i * 4), reg)
     }
-    cmpq(Mem { sp }.offset(inp_end), inp)
+    cmpq(Mem { base: sp }.offset(inp_end), inp)
     jb(label_ref("done_hash"))
     xorq(srnd, srnd)
 }
@@ -151,23 +151,23 @@ function avx2_loop3() {
     cmpq(srnd, u32(4 * 4 * 32))
     jb(label_ref("avx2_loop3"))
     load(param("dig"), ctx)
-    movq(Mem { sp }.offset(inp_inner), inp)
+    movq(Mem { base: sp }.offset(inp_inner), inp)
     addq(imm(64), inp)
     let registers: [GPPhysical] = [a, b, c, d, e, f, g, h]
     for (i, reg) in registers {
-        addm(Mem { ctx }.offset(i * 4), reg)
+        addm(Mem { base: ctx }.offset(i * 4), reg)
     }
-    cmpq(Mem { sp }.offset(inp_end), inp)
+    cmpq(Mem { base: sp }.offset(inp_end), inp)
     ja(label_ref("avx2_loop0"))
     jb(label_ref("done_hash"))
 }
 
 function avx2_do_last_block() {
     label("avx2_do_last_block")
-    vmovdqu(Mem { inp }.offset(0), xword0)
-    vmovdqu(Mem { inp }.offset(16), xword1)
-    vmovdqu(Mem { inp }.offset(32), xword2)
-    vmovdqu(Mem { inp }.offset(48), xword3)
+    vmovdqu(Mem { base: inp }.offset(0), xword0)
+    vmovdqu(Mem { base: inp }.offset(16), xword1)
+    vmovdqu(Mem { base: inp }.offset(32), xword2)
+    vmovdqu(Mem { base: inp }.offset(48), xword3)
     let flip_mask = flip_mask_data()
     vmovdqu(flip_mask, byte_flip_mask)
     vpshufb(x_byte_flip_mask, xword0, xword0)
@@ -184,7 +184,7 @@ function avx2_only_one_block() {
     label("avx2_only_one_block")
     let registers: [GPPhysical] = [a, b, c, d, e, f, g, h]
     for (i, reg) in registers {
-        movl(Mem { ctx }.offset(i * 4), reg)
+        movl(Mem { base: ctx }.offset(i * 4), reg)
     }
     jmp(label_ref("avx2_do_last_block"))
 }
@@ -293,7 +293,7 @@ function round_and_sched_n0(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPh
     movl(a, y3)
     rorxl(imm(25), e, y0)
     rorxl(imm(11), e, y1)
-    addl(Mem { sp, disp + 0 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 0 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     vpalignr(imm(4), xdword2, xdword3, xtmp0)
     movl(f, y2)
@@ -330,7 +330,7 @@ function round_and_sched_n1(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPh
     movl(a, y3)
     rorxl(imm(25), e, y0)
     rorxl(imm(11), e, y1)
-    addl(Mem { sp, disp + 1 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 1 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     vpsrld(imm(3), xtmp1, xtmp4)
     movl(f, y2)
@@ -368,7 +368,7 @@ function round_and_sched_n2(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPh
     let shuff_00_ba: Mem = shuff_00_ba_data()
     movl(a, y3)
     rorxl(imm(25), e, y0)
-    addl(Mem { sp, disp + 2 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 2 * 4, scale: 1, index: srnd }, h)
     vpsrlq(imm(19), xtmp2, xtmp3)
     rorxl(imm(11), e, y1)
     orl(c, y3)
@@ -407,7 +407,7 @@ function round_and_sched_n3(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPh
     movl(a, y3)
     rorxl(imm(25), e, y0)
     rorxl(imm(11), e, y1)
-    addl(Mem { sp, disp + 3 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 3 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     vpsrld(imm(10), xtmp2, xtmp5)
     movl(f, y2)
@@ -455,7 +455,7 @@ function do_round_n0(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPhysical,
     movl(a, y3)
     xorl(t1, y1)
     rorxl(imm(2), a, t1)
-    addl(Mem { sp, disp + 0 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 0 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     xorl(t1, y1)
     movl(a, t1)
@@ -485,7 +485,7 @@ function do_round_n1(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPhysical,
     movl(a, y3)
     xorl(t1, y1)
     rorxl(imm(2), a, t1)
-    addl(Mem { sp, disp + 1 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 1 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     xorl(t1, y1)
     movl(a, t1)
@@ -515,7 +515,7 @@ function do_round_n2(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPhysical,
     movl(a, y3)
     xorl(t1, y1)
     rorxl(imm(2), a, t1)
-    addl(Mem { sp, disp + 2 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 2 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     xorl(t1, y1)
     movl(a, t1)
@@ -545,7 +545,7 @@ function do_round_n3(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPhysical,
     movl(a, y3)
     xorl(t1, y1)
     rorxl(imm(2), a, t1)
-    addl(Mem { sp, disp + 3 * 4, 1, srnd }, h)
+    addl(Mem { base: sp, disp: disp + 3 * 4, scale: 1, index: srnd }, h)
     orl(c, y3)
     xorl(t1, y1)
     movl(a, t1)
@@ -561,13 +561,13 @@ function do_round_n3(disp: integer, a: GPPhysical, b: GPPhysical, c: GPPhysical,
 }
 
 // Pointers for memoizing Data section symbols
-let mutable flip_mask_ptr: &Mem = any::zero()
+let mutable flip_mask_ptr: &Mem
 
-let mutable shuff_00_ba_ptr: &Mem = any::zero()
+let mutable shuff_00_ba_ptr: &Mem
 
-let mutable shuff_dc00_ptr: &Mem = any::zero()
+let mutable shuff_dc00_ptr: &Mem
 
-export let mutable k256_ptr: &Mem = any::zero()
+export let mutable k256_ptr: &Mem
 
 // shuffle byte order from LE to BE
 function flip_mask_data() -> Mem {

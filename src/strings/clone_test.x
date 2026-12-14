@@ -9,20 +9,20 @@ import strings
 import testing
 import unsafe
 
-let mutable empty_string: string = ""
+let mutable empty_string: string
 
 export function test_clone(mutable t: &testing::T) {
     let clone_tests = ["", strings::clone(""), strings::repeat("a", 42)[..<0], "short", strings::repeat("a", 42)]
     for input in clone_tests {
         let clone = strings::clone(input)
         if clone != input {
-            t.common.errorf("Clone(%q) = %q; want %q", input, clone, input)
+            t.errorf("Clone(%q) = %q; want %q", input, clone, input)
         }
         if input.length() != 0 and unsafe::string_data(clone) == unsafe::string_data(input) {
-            t.common.errorf("Clone(%q) return value should not reference inputs backing memory.", input)
+            t.errorf("Clone(%q) return value should not reference inputs backing memory.", input)
         }
         if input.length() == 0 and unsafe::string_data(clone) != unsafe::string_data(empty_string) {
-            t.common.errorf("Clone(%#v) return value should be equal to empty string.", unsafe::string_data(input))
+            t.errorf("Clone(%#v) return value should be equal to empty string.", unsafe::string_data(input))
         }
     }
 }

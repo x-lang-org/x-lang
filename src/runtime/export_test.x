@@ -10,63 +10,90 @@ import internal.abi
 import internal.goarch
 import internal.goos
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.maps
 import internal.runtime.sys
 import unsafe
 
+//go:linkname fadd64 runtime.Fadd64
 export let fadd64 = fadd64_inner
 
+//go:linkname fsub64 runtime.Fsub64
 export let fsub64 = fsub64_inner
 
+//go:linkname fmul64 runtime.Fmul64
 export let fmul64 = fmul64_inner
 
+//go:linkname fdiv64 runtime.Fdiv64
 export let fdiv64 = fdiv64_inner
 
+//go:linkname f64to32 runtime.F64to32
 export let f64to32 = f64to32_inner
 
+//go:linkname f32to64 runtime.F32to64
 export let f32to64 = f32to64_inner
 
+//go:linkname fcmp64 runtime.Fcmp64
 export let fcmp64 = fcmp64_inner
 
+//go:linkname fintto64 runtime.Fintto64
 export let fintto64 = fintto64_inner
 
+//go:linkname f64toint runtime.F64toint
 export let f64toint = f64toint_inner
 
+//go:linkname entersyscall runtime.Entersyscall
 export let entersyscall = entersyscall_inner
 
+//go:linkname exitsyscall runtime.Exitsyscall
 export let exitsyscall = exitsyscall_inner
 
+//go:linkname locked_os_thread runtime.LockedOSThread
 export let locked_os_thread = locked_os_thread_inner
 
+//go:linkname xadduintptr runtime.Xadduintptr
 export let xadduintptr = atomic::xadduintptr
 
+//go:linkname read_random_failed runtime.ReadRandomFailed
 export let read_random_failed = &read_random_failed_inner
 
+//go:linkname fastlog2 runtime.Fastlog2
 export let fastlog2 = fastlog2_inner
 
+//go:linkname parse_byte_count runtime.ParseByteCount
 export let parse_byte_count = parse_byte_count_inner
 
+//go:linkname nanotime runtime.Nanotime
 export let nanotime = nanotime_inner
 
+//go:linkname cputicks runtime.Cputicks
 export let cputicks = cputicks_inner
 
+//go:linkname cycles_per_second runtime.CyclesPerSecond
 export let cycles_per_second = pprof_cycles_per_second
 
+//go:linkname netpoll_break runtime.NetpollBreak
 export let netpoll_break = netpoll_break_inner
 
+//go:linkname usleep runtime.Usleep
 export let usleep = usleep_inner
 
+//go:linkname phys_page_size runtime.PhysPageSize
 export let phys_page_size = phys_page_size_inner
 
+//go:linkname phys_huge_page_size runtime.PhysHugePageSize
 export let phys_huge_page_size = phys_huge_page_size_inner
 
+//go:linkname netpoll_generic_init runtime.NetpollGenericInit
 export let netpoll_generic_init = netpoll_generic_init_inner
 
+//go:linkname memmove runtime.Memmove
 export let memmove = memmove_inner
 
+//go:linkname memclr_no_heap_pointers runtime.MemclrNoHeapPointers
 export let memclr_no_heap_pointers = memclr_no_heap_pointers_inner
 
+//go:linkname cgo_check_pointer runtime.CgoCheckPointer
 export let cgo_check_pointer = cgo_check_pointer_inner
 
 export const CRASH_STACK_IMPLEMENTED = CRASH_STACK_IMPLEMENTED_inner
@@ -75,6 +102,7 @@ export const TRACEBACK_INNER_FRAMES = TRACEBACK_INNER_FRAMES_inner
 
 export const TRACEBACK_OUTER_FRAMES = TRACEBACK_OUTER_FRAMES_inner
 
+//go:linkname lock_partial_order runtime.LockPartialOrder
 export let lock_partial_order = lock_partial_order_inner
 
 export alias TimeTimer = TimeTimer_inner
@@ -92,24 +120,29 @@ export struct LFNode {
     export pushcnt: uintptr,
 }
 
+//go:linkname lf_stack_push runtime.LFStackPush
 export function lf_stack_push(head: &uint64, node: &LFNode) {
     (head as &Lfstack).push(node as unsafe::Pointer as &Lfnode)
 }
 
+//go:linkname lf_stack_pop runtime.LFStackPop
 export function lf_stack_pop(head: &uint64) -> &LFNode {
     return (head as &Lfstack).pop() as &LFNode
 }
 
+//go:linkname lf_node_validate runtime.LFNodeValidate
 export function lf_node_validate(node: &LFNode) {
     lfnode_validate(node as unsafe::Pointer as &Lfnode)
 }
 
+//go:linkname netpoll runtime.Netpoll
 export function netpoll(delta: int64) {
     systemstack(function() {
         netpoll_inner(delta)
     })
 }
 
+//go:linkname pointer_mask runtime.PointerMask
 export function pointer_mask(x: any) -> [byte] {
     let mutable ret: [byte] = nil
     systemstack(function() {
@@ -118,6 +151,7 @@ export function pointer_mask(x: any) -> [byte] {
     return ret
 }
 
+//go:linkname run_sched_local_queue_test runtime.RunSchedLocalQueueTest
 export function run_sched_local_queue_test() {
     let pp = &P {}
     let mutable gs = ([G_inner])::with_length(pp.runq.length())
@@ -162,6 +196,7 @@ export function run_sched_local_queue_test() {
     }
 }
 
+//go:linkname run_sched_local_queue_steal_test runtime.RunSchedLocalQueueStealTest
 export function run_sched_local_queue_steal_test() {
     let p1 = &P {}
     let p2 = &P {}
@@ -218,6 +253,7 @@ export function run_sched_local_queue_steal_test() {
     }
 }
 
+//go:linkname run_sched_local_queue_empty_test runtime.RunSchedLocalQueueEmptyTest
 export function run_sched_local_queue_empty_test(iters: integer) {
     let done = Channel<boolean>::new(1)
     let p = &P {}
@@ -257,26 +293,37 @@ export function run_sched_local_queue_empty_test(iters: integer) {
     }
 }
 
+//go:linkname string_hash runtime.StringHash
 export let string_hash = string_hash_inner
 
+//go:linkname bytes_hash runtime.BytesHash
 export let bytes_hash = bytes_hash_inner
 
+//go:linkname int32_hash runtime.Int32Hash
 export let int32_hash = int32_hash_inner
 
+//go:linkname int64_hash runtime.Int64Hash
 export let int64_hash = int64_hash_inner
 
+//go:linkname mem_hash runtime.MemHash
 export let mem_hash = memhash
 
+//go:linkname mem_hash32 runtime.MemHash32
 export let mem_hash32 = memhash32
 
+//go:linkname mem_hash64 runtime.MemHash64
 export let mem_hash64 = memhash64
 
+//go:linkname eface_hash runtime.EfaceHash
 export let eface_hash = eface_hash_inner
 
+//go:linkname iface_hash runtime.IfaceHash
 export let iface_hash = iface_hash_inner
 
+//go:linkname use_aeshash runtime.UseAeshash
 export let use_aeshash = &maps::use_aeshash
 
+//go:linkname memclr_bytes runtime.MemclrBytes
 export function memclr_bytes(mutable b: [byte]) {
     let s = (&b) as unsafe::Pointer as &Slice
     memclr_no_heap_pointers_inner(s.array, s.len as uintptr)
@@ -284,6 +331,7 @@ export function memclr_bytes(mutable b: [byte]) {
 
 export const HASH_LOAD = HASH_LOAD_inner
 
+//go:linkname gostring_w runtime.GostringW
 // entry point for testing
 export function gostring_w(mutable w: [uint16]) -> string {
     let mutable s: string = ""
@@ -293,18 +341,24 @@ export function gostring_w(mutable w: [uint16]) -> string {
     return s
 }
 
+//go:linkname open runtime.Open
 export let open = open_inner
 
+//go:linkname close runtime.Close
 export let close = closefd
 
+//go:linkname read runtime.Read
 export let read = read_inner
 
+//go:linkname write runtime.Write
 export let write = write_inner
 
+//go:linkname envs runtime.Envs
 export function envs() -> [string] {
     return envs_inner
 }
 
+//go:linkname set_envs runtime.SetEnvs
 export function set_envs(e: [string]) {
     envs_inner = e
 }
@@ -313,12 +367,15 @@ export const PTR_SIZE = goarch::PTR_SIZE
 
 export const CLOBBERDEAD_PTR = CLOBBERDEAD_PTR_inner
 
+//go:linkname clobberfree runtime.Clobberfree
 export function clobberfree() -> boolean {
     return debug.clobberfree != 0
 }
 
+//go:linkname force_gc_period runtime.ForceGCPeriod
 export let force_gc_period = &forcegcperiod
 
+//go:linkname set_traceback_env runtime.SetTracebackEnv
 // set_traceback_env is like runtime/debug.SetTraceback, but it raises
 // the "environment" traceback level, so later calls to
 // debug.SetTraceback (e.g., from testing timeouts) can't lower it.
@@ -327,8 +384,10 @@ export function set_traceback_env(level: string) {
     traceback_env = traceback_cache
 }
 
+//go:linkname read_unaligned64 runtime.ReadUnaligned64
 export let read_unaligned64 = read_unaligned64_inner
 
+//go:linkname count_pages_in_use runtime.CountPagesInUse
 export function count_pages_in_use() -> (uintptr, uintptr) {
     let mutable pages_in_use: uintptr = 0
     let mutable counted: uintptr = 0
@@ -343,32 +402,39 @@ export function count_pages_in_use() -> (uintptr, uintptr) {
     return (pages_in_use, counted)
 }
 
+//go:linkname blocksampled runtime.Blocksampled
 export function blocksampled(cycles: int64, rate: int64) -> boolean {
     return blocksampled_inner(cycles, rate)
 }
 
+//go:linkname cheaprand runtime.Cheaprand
 export function cheaprand() -> uint32 {
     return cheaprand_inner()
 }
 
+//go:linkname cheaprand64 runtime.Cheaprand64
 export function cheaprand64() -> int64 {
     return cheaprand64_inner()
 }
 
+//go:linkname fastrand runtime.Fastrand
 export function fastrand() -> uint32 {
     return rand() as uint32
 }
 
+//go:linkname fastrand64 runtime.Fastrand64
 export function fastrand64() -> uint64 {
     return rand()
 }
 
+//go:linkname fastrandn runtime.Fastrandn
 export function fastrandn(n: uint32) -> uint32 {
     return randn(n)
 }
 
 export type ProfBuf = ProfBuf_inner
 
+//go:linkname new_prof_buf runtime.NewProfBuf
 export function new_prof_buf(hdrsize: integer, bufwords: integer, tags: integer) -> &ProfBuf {
     return new_prof_buf_inner(hdrsize, bufwords, tags) as &ProfBuf
 }
@@ -391,10 +457,12 @@ export function (p: &ProfBuf).close() {
 
 export alias CPUStats = CpuStats
 
+//go:linkname read_cpu_stats runtime.ReadCPUStats
 export function read_cpu_stats() -> CPUStats {
     return work.cpu_stats
 }
 
+//go:linkname read_metrics_slow runtime.ReadMetricsSlow
 export function read_metrics_slow(mem_stats: &MemStats, samplesp: unsafe::Pointer, len: integer, cap: integer) {
     let stw = stop_the_world(STW_FOR_TEST_READ_METRICS_SLOW)
     metrics_lock()
@@ -410,8 +478,10 @@ export function read_metrics_slow(mem_stats: &MemStats, samplesp: unsafe::Pointe
     start_the_world(stw)
 }
 
+//go:linkname double_check_read_mem_stats runtime.DoubleCheckReadMemStats
 export let double_check_read_mem_stats = &double_check_read_mem_stats_inner
 
+//go:linkname read_mem_stats_slow runtime.ReadMemStatsSlow
 // read_mem_stats_slow returns both the runtime-computed MemStats and
 // MemStats accumulated by scanning the heap.
 export function read_mem_stats_slow() -> (MemStats, MemStats) {
@@ -427,7 +497,7 @@ export function read_mem_stats_slow() -> (MemStats, MemStats) {
         slow.mallocs = 0
         slow.frees = 0
         slow.heap_released = 0
-        let mutable by_size: [struct { export mallocs: uint64, export frees: uint64 }; 68] = ([struct { export mallocs: uint64, export frees: uint64 }; 68])::zero()
+        let mutable by_size: [struct { export mallocs: uint64, export frees: uint64 }; gc_pkg::NUM_SIZE_CLASSES] = ([struct { export mallocs: uint64, export frees: uint64 }; 68])::zero()
         for s in mheap_.allspans {
             if s.state.get() != M_SPAN_IN_USE {
                 continue
@@ -452,11 +522,11 @@ export function read_mem_stats_slow() -> (MemStats, MemStats) {
         let mutable small_free: uint64 = 0
         {
             let mutable i = 0
-            while i < gc::NUM_SIZE_CLASSES {
+            while i < gc_pkg::NUM_SIZE_CLASSES {
                 slow.frees += m.small_free_count[i]
                 by_size[i].frees += m.small_free_count[i]
                 by_size[i].mallocs += m.small_free_count[i]
-                small_free += m.small_free_count[i] * (gc::size_class_to_size[i] as uint64)
+                small_free += m.small_free_count[i] * (gc_pkg::size_class_to_size[i] as uint64)
                 i += 1
             }
         }
@@ -490,6 +560,7 @@ export function read_mem_stats_slow() -> (MemStats, MemStats) {
     return (base, slow)
 }
 
+//go:linkname shrink_stack_and_verify_frame_pointers runtime.ShrinkStackAndVerifyFramePointers
 // shrink_stack_and_verify_frame_pointers attempts to shrink the stack of the current task
 // and verifies that unwinding the new stack doesn't crash, even if the old
 // stack has been freed or reused (simulated via poisoning).
@@ -512,12 +583,14 @@ export function (s: StackPoisonCopyRestore).restore() {
     stack_poison_copy_inner = s as integer
 }
 
+//go:linkname stack_poison_copy runtime.StackPoisonCopy
 export function stack_poison_copy() -> StackPoisonCopyRestore {
     let before = stack_poison_copy_inner
     stack_poison_copy_inner = 1
     return before as StackPoisonCopyRestore
 }
 
+//go:linkname block_on_system_stack runtime.BlockOnSystemStack
 // block_on_system_stack switches to the system stack, prints "x\n" to
 // stderr, and blocks in a stack containing
 // "runtime.blockOnSystemStackInternal".
@@ -525,6 +598,7 @@ export function block_on_system_stack() {
     systemstack(block_on_system_stack_internal)
 }
 
+//go:linkname block_on_system_stack_internal runtime.blockOnSystemStackInternal
 function block_on_system_stack_internal() {
     print("x\n")
     lock_inner(&deadlock)
@@ -555,6 +629,7 @@ export function (mutable rw: &RWMutex).unlock() {
     rw.rw.unlock()
 }
 
+//go:linkname lock_os_counts runtime.LockOSCounts
 export function lock_os_counts() -> (uint32, uint32) {
     let gp = getg_inner()
     if gp.m.locked_ext + gp.m.locked_int == 0 {
@@ -569,6 +644,7 @@ export function lock_os_counts() -> (uint32, uint32) {
     return (gp.m.locked_ext, gp.m.locked_int)
 }
 
+//go:linkname traceback_systemstack runtime.TracebackSystemstack
 //go:noinline
 export function traceback_systemstack(stk: [uintptr], i: integer) -> integer {
     if i == 0 {
@@ -585,6 +661,7 @@ export function traceback_systemstack(stk: [uintptr], i: integer) -> integer {
     return n
 }
 
+//go:linkname keep_n_arena_hints runtime.KeepNArenaHints
 export function keep_n_arena_hints(n: integer) {
     let mutable hint = mheap_.arena_hints
     {
@@ -600,6 +677,7 @@ export function keep_n_arena_hints(n: integer) {
     hint.next = nil
 }
 
+//go:linkname map_next_arena_hint runtime.MapNextArenaHint
 // map_next_arena_hint reserves a page at the next arena growth hint,
 // preventing the arena from growing there, and returns the range of
 // addresses that are no longer viable.
@@ -625,6 +703,7 @@ export function map_next_arena_hint() -> (uintptr, uintptr, boolean) {
     return (start, end, ok)
 }
 
+//go:linkname next_arena_hint runtime.NextArenaHint
 export function next_arena_hint() -> (uintptr, boolean) {
     if mheap_.arena_hints == nil {
         return (0, false)
@@ -638,30 +717,37 @@ export alias Sudog = Sudog_inner
 
 export alias XRegPerG = XRegPerG_inner
 
+//go:linkname getg runtime.Getg
 export function getg() -> &G {
     return getg_inner()
 }
 
+//go:linkname goid runtime.Goid
 export function goid() -> uint64 {
     return getg_inner().goid
 }
 
+//go:linkname g_is_waiting_on_mutex runtime.GIsWaitingOnMutex
 export function g_is_waiting_on_mutex(gp: &G) -> boolean {
     return readgstatus(gp) == GWAITING and gp.waitreason.is_mutex_wait()
 }
 
+//go:linkname cas_g_status_always_track runtime.CasGStatusAlwaysTrack
 export let cas_g_status_always_track = &casgstatus_always_track
 
+//go:linkname panic_for_testing runtime.PanicForTesting
 //go:noinline
 export function panic_for_testing(b: [byte], i: integer) -> byte {
     return unexported_panic_for_testing(b, i)
 }
 
+//go:linkname unexported_panic_for_testing runtime.unexportedPanicForTesting
 //go:noinline
 function unexported_panic_for_testing(b: [byte], i: integer) -> byte {
     return b[i]
 }
 
+//go:linkname g0_stack_overflow runtime.G0StackOverflow
 export function g0_stack_overflow() {
     systemstack(function() {
         let mutable g0 = getg_inner()
@@ -673,11 +759,13 @@ export function g0_stack_overflow() {
     })
 }
 
+//go:linkname stack_overflow runtime.stackOverflow
 function stack_overflow(x: &byte) {
     let mutable buf: [byte; 256] = ([byte; 256])::zero()
     stack_overflow(&buf[0])
 }
 
+//go:linkname run_getg_thread_switch_test runtime.RunGetgThreadSwitchTest
 export function run_getg_thread_switch_test() {
     let ch = Channel<integer>::new()
     concurrently { function(ch: Channel<integer>) {
@@ -696,11 +784,13 @@ export function run_getg_thread_switch_test() {
     }
 }
 
+//go:linkname freegc runtime.Freegc
 // Expose freegc for testing.
 export function freegc(p: unsafe::Pointer, size: uintptr, noscan: boolean) {
     freegc_inner(p, size, noscan)
 }
 
+//go:linkname assist_credit runtime.AssistCredit
 // Expose gcAssistBytes for the current g for testing.
 export function assist_credit() -> int64 {
     let mutable assist_g = getg_inner()
@@ -710,6 +800,7 @@ export function assist_credit() -> int64 {
     return assist_g.gc_assist_bytes
 }
 
+//go:linkname gc_blacken_enable runtime.GcBlackenEnable
 // Expose gcBlackenEnabled for testing.
 export function gc_blacken_enable() -> boolean {
     return gc_blacken_enabled != 0
@@ -730,6 +821,7 @@ export const PALLOC_SUM_BYTES = PALLOC_SUM_BYTES_inner
 // Expose pallocSum for testing.
 export type PallocSum = PallocSum_inner
 
+//go:linkname pack_palloc_sum runtime.PackPallocSum
 export function pack_palloc_sum(start: uint, max: uint, end: uint) -> PallocSum {
     return pack_palloc_sum_inner(start, max, end) as PallocSum
 }
@@ -769,6 +861,7 @@ export function (b: &PallocBits).popcnt_range(i: uint, n: uint) -> uint {
     return (b as &PageBits).popcnt_range(i, n)
 }
 
+//go:linkname summarize_slow runtime.SummarizeSlow
 // summarize_slow is a slow but more obviously correct implementation
 // of (*pallocBits).summarize. Used for testing.
 export function summarize_slow(b: &PallocBits) -> PallocSum {
@@ -798,11 +891,13 @@ export function summarize_slow(b: &PallocBits) -> PallocSum {
     return pack_palloc_sum(start, most, end)
 }
 
+//go:linkname find_bit_range64 runtime.FindBitRange64
 // Expose non-trivial helpers for testing.
 export function find_bit_range64(c: uint64, n: uint) -> uint {
     return find_bit_range64_inner(c, n)
 }
 
+//go:linkname diff_palloc_bits runtime.DiffPallocBits
 // Given two PallocBits, returns a set of bit ranges where
 // they differ.
 export function diff_palloc_bits(a: &PallocBits, b: &PallocBits) -> [BitRange] {
@@ -834,6 +929,7 @@ export function diff_palloc_bits(a: &PallocBits, b: &PallocBits) -> [BitRange] {
     return d
 }
 
+//go:linkname stringify_palloc_bits runtime.StringifyPallocBits
 // stringify_palloc_bits gets the bits in the bit range r from b,
 // and returns a string containing the bits as ASCII 0 and 1
 // characters.
@@ -869,13 +965,14 @@ export function (d: &PallocData).scavenged_set_range(i: uint, n: uint) {
 }
 
 export function (d: &PallocData).palloc_bits() -> &PallocBits {
-    return (&(d as &PallocData_inner).palloc_bits) as &PallocBits
+    return (&(d as &PallocData_inner).palloc_bits_field) as &PallocBits
 }
 
 export function (d: &PallocData).scavenged() -> &PallocBits {
     return (&(d as &PallocData_inner).scavenged_field) as &PallocBits
 }
 
+//go:linkname fill_aligned runtime.FillAligned
 // Expose fillAligned for testing.
 export function fill_aligned(x: uint64, m: uint) -> uint64 {
     return fill_aligned_inner(x, m)
@@ -886,6 +983,7 @@ export type PageCache = PageCache_inner
 
 export const PAGE_CACHE_PAGES = PAGE_CACHE_PAGES_inner
 
+//go:linkname new_page_cache runtime.NewPageCache
 export function new_page_cache(base: uintptr, cache: uint64, scav: uint64) -> PageCache {
     return PageCache_inner { base_field: base, cache_field: cache, scav_field: scav } as PageCache
 }
@@ -1011,6 +1109,7 @@ function (self_recv: &AddrRange).take_from_front(len: uintptr, align: byte) -> (
     return self_recv.addr_range.take_from_front(len, align)
 }
 
+//go:linkname make_addr_range runtime.MakeAddrRange
 // make_addr_range creates a new address range.
 export function make_addr_range(base: uintptr, limit: uintptr) -> AddrRange {
     return AddrRange { addr_range: make_addr_range_inner(base, limit) }
@@ -1036,6 +1135,7 @@ export function (a: AddrRange).size() -> uintptr {
     return a.addr_range.size()
 }
 
+//go:linkname test_sys_stat runtime.testSysStat
 // test_sys_stat is the sysStat passed to test versions of various
 // runtime structures. We do actually have to keep track of this
 // because otherwise memstats.mappedReady won't actually line up
@@ -1072,6 +1172,7 @@ function (self_recv: &AddrRanges).remove_last(n_bytes: uintptr) -> AddrRange_inn
     return self_recv.addr_ranges.remove_last(n_bytes)
 }
 
+//go:linkname new_addr_ranges runtime.NewAddrRanges
 // new_addr_ranges creates a new empty addrRanges.
 // Note that this initializes addrRanges just like in the
 // runtime, so its memory is persistentalloc'd. Call this
@@ -1085,6 +1186,7 @@ export function new_addr_ranges() -> AddrRanges {
     return AddrRanges { addr_ranges: r, mutable: true }
 }
 
+//go:linkname make_addr_ranges runtime.MakeAddrRanges
 // make_addr_ranges creates a new addrRanges populated with
 // the ranges in a.
 // The returned AddrRanges is immutable, so methods like
@@ -1136,6 +1238,7 @@ export struct BitRange {
     export n: uint,
 }
 
+//go:linkname new_page_alloc runtime.NewPageAlloc
 // new_page_alloc creates a new page allocator for testing and
 // initializes it with the scav and chunks maps. Each key in these maps
 // represents a chunk index and each value is a series of bit ranges to
@@ -1191,6 +1294,7 @@ export function new_page_alloc(chunks: {ChunkIdx: [BitRange]}, scav: {ChunkIdx: 
     return p as &PageAlloc
 }
 
+//go:linkname free_page_alloc runtime.FreePageAlloc
 // free_page_alloc releases hard OS resources owned by the pageAlloc. Once this
 // is called the pageAlloc may no longer be used. The object itself will be
 // collected by the garbage collector once it is no longer live.
@@ -1225,6 +1329,7 @@ export function free_page_alloc(pp: &PageAlloc) {
     }
 }
 
+//go:linkname base_chunk_idx runtime.BaseChunkIdx
 // base_chunk_idx is a convenient chunkIdx value which works on both
 // 64 bit and 32 bit platforms, allowing the tests to share code
 // between the two.
@@ -1244,6 +1349,7 @@ export let base_chunk_idx = function() -> ChunkIdx {
     return chunk_index(base_addr) as ChunkIdx
 }()
 
+//go:linkname page_base runtime.PageBase
 // page_base returns an address given a chunk index and a page index
 // relative to that chunk.
 export function page_base(c: ChunkIdx, page_idx: uint) -> uintptr {
@@ -1256,6 +1362,7 @@ export struct BitsMismatch {
     export want: uint64,
 }
 
+//go:linkname check_scavenged_bits_cleared runtime.CheckScavengedBitsCleared
 export function check_scavenged_bits_cleared(mutable mismatches: [BitsMismatch]) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
@@ -1275,7 +1382,7 @@ export function check_scavenged_bits_cleared(mutable mismatches: [BitsMismatch])
             {
                 let mutable j = 0
                 while j < PALLOC_CHUNK_PAGES_inner / 64 {
-                    let want = chunk.scavenged_field[j] & ~chunk.palloc_bits[j]
+                    let want = chunk.scavenged_field[j] & ~chunk.palloc_bits_field[j]
                     let got = chunk.scavenged_field[j]
                     if want != got {
                         ok = false
@@ -1310,6 +1417,7 @@ export function check_scavenged_bits_cleared(mutable mismatches: [BitsMismatch])
     return (n, ok)
 }
 
+//go:linkname page_cache_pages_leaked runtime.PageCachePagesLeaked
 export function page_cache_pages_leaked() -> uintptr {
     let mutable leaked: uintptr = 0
     let stw = stop_the_world(STW_FOR_TEST_PAGE_CACHE_PAGES_LEAKED)
@@ -1323,27 +1431,36 @@ export function page_cache_pages_leaked() -> uintptr {
     return leaked
 }
 
+//go:linkname proc_yield runtime.ProcYield
 export let proc_yield = procyield
 
+//go:linkname os_yield runtime.OSYield
 export let os_yield = osyield
 
 export alias Mutex = Mutex_inner
 
+//go:linkname lock runtime.Lock
 export let lock = lock_inner
 
+//go:linkname unlock runtime.Unlock
 export let unlock = unlock_inner
 
+//go:linkname mutex_contended runtime.MutexContended
 export let mutex_contended = mutex_contended_inner
 
+//go:linkname sem_root_lock runtime.SemRootLock
 export function sem_root_lock(addr: &uint32) -> &Mutex_inner {
     let mutable root = semtable.root_for(addr)
     return &root.lock
 }
 
+//go:linkname semacquire runtime.Semacquire
 export let semacquire = semacquire_inner
 
+//go:linkname semrelease1 runtime.Semrelease1
 export let semrelease1 = semrelease1_inner
 
+//go:linkname sem_nwait runtime.SemNwait
 export function sem_nwait(addr: &uint32) -> uint32 {
     let mutable root = semtable.root_for(addr)
     return root.nwait.load()
@@ -1383,6 +1500,7 @@ export function (mutable t: &SemTable).dequeue(addr: &uint32) -> boolean {
 // mspan wrapper for testing.
 export type MSpan = Mspan
 
+//go:linkname alloc_m_span runtime.AllocMSpan
 // Allocate an mspan for testing.
 export function alloc_m_span() -> &MSpan {
     let mutable s: &Mspan = nil
@@ -1395,6 +1513,7 @@ export function alloc_m_span() -> &MSpan {
     return s as &MSpan
 }
 
+//go:linkname free_m_span runtime.FreeMSpan
 // Free an allocated mspan.
 export function free_m_span(s: &MSpan) {
     systemstack(function() {
@@ -1404,6 +1523,7 @@ export function free_m_span(s: &MSpan) {
     })
 }
 
+//go:linkname m_span_count_alloc runtime.MSpanCountAlloc
 export function m_span_count_alloc(ms: &MSpan, mutable bits: [byte]) -> integer {
     let mutable s = ms as &Mspan
     s.nelems = (bits.length() * 8) as uint16
@@ -1445,8 +1565,10 @@ export function (th: &TimeHistogram).record(duration: int64) {
     (th as &TimeHistogram_inner).record(duration)
 }
 
+//go:linkname time_histogram_metrics_buckets runtime.TimeHistogramMetricsBuckets
 export let time_histogram_metrics_buckets = time_histogram_metrics_buckets_inner
 
+//go:linkname set_int_arg_regs runtime.SetIntArgRegs
 export function set_int_arg_regs(a: integer) -> integer {
     lock_inner(&finlock)
     let old = int_arg_regs
@@ -1457,21 +1579,25 @@ export function set_int_arg_regs(a: integer) -> integer {
     return old
 }
 
+//go:linkname finalizer_g_asleep runtime.FinalizerGAsleep
 export function finalizer_g_asleep() -> boolean {
     return fing_status.load() & FING_WAIT != 0
 }
 
+//go:linkname gc_test_move_stack_on_next_call runtime.GCTestMoveStackOnNextCall
 // For GCTestMoveStackOnNextCall, it's important not to introduce an
 // extra layer of call, since then there's a return before the "real"
 // next call.
 export let gc_test_move_stack_on_next_call = gc_test_move_stack_on_next_call_inner
 
+//go:linkname gc_test_is_reachable runtime.GCTestIsReachable
 // For GCTestIsReachable, it's important that we do this as a call so
 // escape analysis can see through it.
 export function gc_test_is_reachable(ptrs: [unsafe::Pointer]...) -> uint64 {
     return gc_test_is_reachable_inner(ptrs...)
 }
 
+//go:linkname gc_test_pointer_class runtime.GCTestPointerClass
 // For GCTestPointerClass, it's important that we do this as a call so
 // escape analysis can see through it.
 // This is nosplit because gcTestPointerClass is.
@@ -1560,6 +1686,7 @@ function (self_recv: &GCController).update(d_heap_live: int64, d_heap_scan: int6
     self_recv.gc_controller_state.update(d_heap_live, d_heap_scan)
 }
 
+//go:linkname new_gc_controller runtime.NewGCController
 export function new_gc_controller(gc_percent: integer, memory_limit: int64) -> &GCController {
     let mutable g = escape(&GCController {})
     g.gc_controller_state.test = true
@@ -1639,9 +1766,11 @@ export function (mutable c: &GCController).set_max_idle_mark_workers(max: int32)
     c.gc_controller_state.set_max_idle_mark_workers(max)
 }
 
-let mutable always_false: boolean = false
+//go:linkname always_false runtime.alwaysFalse
+let mutable always_false: boolean
 
-let mutable escape_sink: any = nil
+//go:linkname escape_sink runtime.escapeSink
+let mutable escape_sink: any
 
 export function escape<T>(x: T) -> T {
     if always_false {
@@ -1650,15 +1779,18 @@ export function escape<T>(x: T) -> T {
     return x
 }
 
+//go:linkname acquirem runtime.Acquirem
 // acquirem blocks preemption.
 export function acquirem() {
     acquirem_inner()
 }
 
+//go:linkname releasem runtime.Releasem
 export function releasem() {
     releasem_inner(getg_inner().m)
 }
 
+//go:linkname gosched_if_busy runtime.GoschedIfBusy
 // gosched_if_busy is an explicit preemption check to call back
 // into the scheduler. This is useful for tests that run code
 // which spend most of their time as non-preemptible, as it
@@ -1676,6 +1808,7 @@ function (self_recv: &PIController).reset() {
     self_recv.pi_controller.reset()
 }
 
+//go:linkname new_pi_controller runtime.NewPIController
 export function new_pi_controller(kp: float, ti: float, tt: float, min: float, max: float) -> &PIController {
     return &PIController { pi_controller: PiController { kp: kp, ti: ti, tt: tt, min: min, max: max } }
 }
@@ -1692,6 +1825,7 @@ export struct GCCPULimiter {
     limiter: GcCPULimiterState,
 }
 
+//go:linkname new_gccpu_limiter runtime.NewGCCPULimiter
 export function new_gccpu_limiter(now: int64, gomaxprocs: int32) -> &GCCPULimiter {
     let mutable l = escape(&GCCPULimiter {})
     l.limiter.test = true
@@ -1837,6 +1971,7 @@ export struct ScavengeIndex {
     i: ScavengeIndex_inner,
 }
 
+//go:linkname new_scavenge_index runtime.NewScavengeIndex
 export function new_scavenge_index(min: ChunkIdx, max: ChunkIdx) -> &ScavengeIndex {
     let mutable s = &ScavengeIndex {}
     s.i.chunks = ([AtomicScavChunkData])::with_length(max)
@@ -1911,6 +2046,7 @@ export function (mutable s: &ScavengeIndex).set_empty(ci: ChunkIdx) {
     s.i.set_empty(ci as ChunkIdx_inner)
 }
 
+//go:linkname check_pack_scav_chunk_data runtime.CheckPackScavChunkData
 export function check_pack_scav_chunk_data(gen: uint32, in_use: uint16, last_in_use: uint16, flags: uint8) -> boolean {
     let sc0 = ScavChunkData { gen: gen, in_use: in_use, last_in_use: last_in_use, scav_chunk_flags: flags as ScavChunkFlags }
     let scp = sc0.pack()
@@ -1920,6 +2056,7 @@ export function check_pack_scav_chunk_data(gen: uint32, in_use: uint16, last_in_
 
 export const G_TRACKING_PERIOD = G_TRACKING_PERIOD_inner
 
+//go:linkname zero_base runtime.ZeroBase
 export let zero_base = (&zerobase) as unsafe::Pointer
 
 export const USER_ARENA_CHUNK_BYTES = USER_ARENA_CHUNK_BYTES_inner
@@ -1928,6 +2065,7 @@ export struct UserArena {
     arena: &UserArena_inner,
 }
 
+//go:linkname new_user_arena runtime.NewUserArena
 export function new_user_arena() -> &UserArena {
     return &UserArena { arena: new_user_arena_inner() }
 }
@@ -1950,6 +2088,7 @@ export function (mutable a: &UserArena).free() {
     a.arena.free()
 }
 
+//go:linkname global_waiting_arena_chunks runtime.GlobalWaitingArenaChunks
 export function global_waiting_arena_chunks() -> integer {
     let mutable n = 0
     systemstack(function() {
@@ -1970,20 +2109,25 @@ export function user_arena_clone<T>(s: T) -> T {
     return assert_as<T>(arena_heapify(s))
 }
 
+//go:linkname align_up runtime.AlignUp
 export let align_up = align_up_inner
 
+//go:linkname block_until_empty_finalizer_queue runtime.BlockUntilEmptyFinalizerQueue
 export function block_until_empty_finalizer_queue(timeout: int64) -> boolean {
     return block_until_empty_finalizer_queue_inner(timeout)
 }
 
+//go:linkname block_until_empty_cleanup_queue runtime.BlockUntilEmptyCleanupQueue
 export function block_until_empty_cleanup_queue(timeout: int64) -> boolean {
     return gc_cleanups.block_until_empty(timeout)
 }
 
+//go:linkname frame_start_line runtime.FrameStartLine
 export function frame_start_line(f: &Frame) -> integer {
     return f.start_line
 }
 
+//go:linkname persistent_alloc runtime.PersistentAlloc
 // persistent_alloc allocates some memory that lives outside the Go heap.
 // This memory will never be freed; use sparingly.
 export function persistent_alloc(n: uintptr, align: uintptr) -> unsafe::Pointer {
@@ -1992,6 +2136,7 @@ export function persistent_alloc(n: uintptr, align: uintptr) -> unsafe::Pointer 
 
 export const TAG_ALIGN = TAG_ALIGN_inner
 
+//go:linkname fp_callers runtime.FPCallers
 // fp_callers works like Callers and uses frame pointer unwinding to populate
 // pcBuf with the return addresses of the physical frames on the stack.
 export function fp_callers(pc_buf: [uintptr]) -> integer {
@@ -2000,19 +2145,24 @@ export function fp_callers(pc_buf: [uintptr]) -> integer {
 
 export const FRAME_POINTER_ENABLED = FRAMEPOINTER_ENABLED
 
+//go:linkname is_pinned runtime.IsPinned
 export let is_pinned = is_pinned_inner
 
+//go:linkname get_pin_counter runtime.GetPinCounter
 export let get_pin_counter = pinner_get_pin_counter
 
+//go:linkname set_pinner_leak_panic runtime.SetPinnerLeakPanic
 export function set_pinner_leak_panic(f: () -> unit) {
     pinner_leak_panic = f
 }
 
+//go:linkname get_pinner_leak_panic runtime.GetPinnerLeakPanic
 export function get_pinner_leak_panic() -> () -> unit {
     return pinner_leak_panic
 }
 
-let mutable test_uintptr: uintptr = 0
+//go:linkname test_uintptr runtime.testUintptr
+let mutable test_uintptr: uintptr
 
 export function my_generic_func<T>() {
     systemstack(function() {
@@ -2020,6 +2170,7 @@ export function my_generic_func<T>() {
     })
 }
 
+//go:linkname unsafe_point runtime.UnsafePoint
 export function unsafe_point(pc: uintptr) -> boolean {
     let fi = findfunc(pc)
     let v = pcdatavalue(fi, abi::PCDATA_UNSAFE_POINT, pc)
@@ -2064,10 +2215,12 @@ export function (mutable m: &TraceMap).reset() {
     m.trace_map.reset()
 }
 
+//go:linkname set_spin_in_gc_mark_done runtime.SetSpinInGCMarkDone
 export function set_spin_in_gc_mark_done(spin: boolean) {
     gc_debug_mark_done.spin_after_ragged_barrier.store(spin)
 }
 
+//go:linkname gc_mark_done_restarted runtime.GCMarkDoneRestarted
 export function gc_mark_done_restarted() -> boolean {
     let mp = acquirem_inner()
     if gcphase != G_COFF {
@@ -2079,6 +2232,7 @@ export function gc_mark_done_restarted() -> boolean {
     return restarted
 }
 
+//go:linkname gc_mark_done_reset_restart_flag runtime.GCMarkDoneResetRestartFlag
 export function gc_mark_done_reset_restart_flag() {
     let mutable mp = acquirem_inner()
     while gcphase != G_COFF {
@@ -2094,6 +2248,7 @@ export struct BitCursor {
     b: BitCursor_inner,
 }
 
+//go:linkname new_bit_cursor runtime.NewBitCursor
 export function new_bit_cursor(buf: &byte) -> BitCursor {
     return BitCursor { b: BitCursor_inner { ptr: buf, n: 0 } }
 }
@@ -2118,14 +2273,18 @@ export function (mutable t: &TraceStackTable).reset() {
     t.tab.reset()
 }
 
+//go:linkname trace_stack runtime.TraceStack
 export function trace_stack(gp: &G, tab: &TraceStackTable) {
     trace_stack_inner(0, gp, tab as &TraceStackTable_inner)
 }
 
+//go:linkname x86_has_avx runtime.X86HasAVX
 export let x86_has_avx = &x86_has_avx_inner
 
+//go:linkname debug_decorate_mappings runtime.DebugDecorateMappings
 export let debug_decorate_mappings = &debug.decoratemappings
 
+//go:linkname set_vma_name_supported runtime.SetVMANameSupported
 export function set_vma_name_supported() -> boolean {
     return set_vma_name_supported_inner()
 }
@@ -2178,6 +2337,7 @@ export function (mutable head: &ListHeadManual).remove(p: unsafe::Pointer) {
     head.l.remove(p)
 }
 
+//go:linkname hexdumper runtime.Hexdumper
 export function hexdumper(base: uintptr, word_bytes: integer, mark: (uintptr, () -> unit) -> unit, data: [[byte]]...) -> string {
     let buf = ([byte])::with_capacity(2048)
     getg_inner().writebuf = buf
@@ -2199,6 +2359,7 @@ export function hexdumper(base: uintptr, word_bytes: integer, mark: (uintptr, ()
     return buf[..<n] as string
 }
 
+//go:linkname hexdump_words runtime.HexdumpWords
 export function hexdump_words(p: uintptr, bytes: uintptr) -> string {
     let buf = ([byte])::with_capacity(2048)
     getg_inner().writebuf = buf
@@ -2211,6 +2372,7 @@ export function hexdump_words(p: uintptr, bytes: uintptr) -> string {
     return buf[..<n] as string
 }
 
+//go:linkname dump_print_quoted runtime.DumpPrintQuoted
 // dump_print_quoted provides access to print(quoted()) for the tests in
 // runtime/print_quoted_test.go, allowing us to test that implementation.
 export function dump_print_quoted(s: string) -> string {
@@ -2232,23 +2394,30 @@ export function dump_print<T>(v: T) -> string {
     return buf as string
 }
 
+//go:linkname float64_bytes runtime.Float64Bytes
 export let float64_bytes = FLOAT64_BYTES
 
+//go:linkname float32_bytes runtime.Float32Bytes
 export let float32_bytes = FLOAT32_BYTES
 
+//go:linkname complex128_bytes runtime.Complex128Bytes
 export let complex128_bytes = COMPLEX128_BYTES
 
+//go:linkname complex64_bytes runtime.Complex64Bytes
 export let complex64_bytes = COMPLEX64_BYTES
 
+//go:linkname get_scan_alloc runtime.GetScanAlloc
 export function get_scan_alloc() -> uintptr {
     let c = get_m_cache(getg_inner().m)
     return c.scan_alloc
 }
 
+//go:linkname malloc_gc runtime.MallocGC
 export function malloc_gc(size: uintptr, typ: &abi::Type, needzero: boolean) -> unsafe::Pointer {
     return mallocgc(size, typ, needzero)
 }
 
+//go:linkname func_name_pieces_for_print runtime.FuncNamePiecesForPrint
 export function func_name_pieces_for_print(name: string) -> (string, string, string, string, string) {
     return func_name_pieces_for_print_inner(name)
 }

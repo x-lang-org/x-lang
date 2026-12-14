@@ -12,7 +12,9 @@ import sync
 import sync.atomic
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_chan runtime.TestChan
 export function test_chan(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let mutable n = 200
@@ -36,18 +38,18 @@ export function test_chan(mutable t: &testing::T) {
                 }() }
                 time::sleep(time::MILLISECOND)
                 if recv1 or recv2 {
-                    t.common.fatalf("chan[%d]: receive from empty chan", chan_cap)
+                    t.fatalf("chan[%d]: receive from empty chan", chan_cap)
                 }
                 wait race {
                     _ = c.receive() => {
-                        t.common.fatalf("chan[%d]: receive from empty chan", chan_cap)
+                        t.fatalf("chan[%d]: receive from empty chan", chan_cap)
                     }
                     _ => {
                     }
                 }
                 wait race {
                     (_, _) = c.receive() => {
-                        t.common.fatalf("chan[%d]: receive from empty chan", chan_cap)
+                        t.fatalf("chan[%d]: receive from empty chan", chan_cap)
                     }
                     _ => {
                     }
@@ -71,11 +73,11 @@ export function test_chan(mutable t: &testing::T) {
                 }() }
                 time::sleep(time::MILLISECOND)
                 if atomic::load_uint32(&sent) != 0 {
-                    t.common.fatalf("chan[%d]: send to full chan", chan_cap)
+                    t.fatalf("chan[%d]: send to full chan", chan_cap)
                 }
                 wait race {
                     c.send(0) => {
-                        t.common.fatalf("chan[%d]: send to full chan", chan_cap)
+                        t.fatalf("chan[%d]: send to full chan", chan_cap)
                     }
                     _ => {
                     }
@@ -97,7 +99,7 @@ export function test_chan(mutable t: &testing::T) {
                     while i < chan_cap {
                         let v = c.receive()
                         if v != i {
-                            t.common.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, i)
+                            t.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, i)
                         }
                         i += 1
                     }
@@ -105,13 +107,13 @@ export function test_chan(mutable t: &testing::T) {
                 {
                     let v = c.receive()
                     if v != 0 {
-                        t.common.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, 0)
+                        t.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, 0)
                     }
                 }
                 {
                     let (v, ok) = c.receive()
                     if v != 0 or ok {
-                        t.common.fatalf("chan[%d]: received %v/%v, expected %v/%v", chan_cap, v, ok, 0, false)
+                        t.fatalf("chan[%d]: received %v/%v, expected %v/%v", chan_cap, v, ok, 0, false)
                     }
                 }
             }
@@ -125,7 +127,7 @@ export function test_chan(mutable t: &testing::T) {
                 time::sleep(time::MILLISECOND)
                 c.close()
                 if not (done.receive()) {
-                    t.common.fatalf("chan[%d]: received non zero from closed chan", chan_cap)
+                    t.fatalf("chan[%d]: received non zero from closed chan", chan_cap)
                 }
             }
             {
@@ -144,7 +146,7 @@ export function test_chan(mutable t: &testing::T) {
                     while i < 100 {
                         let v = c.receive()
                         if v != i {
-                            t.common.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, i)
+                            t.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, i)
                         }
                         i += 1
                     }
@@ -163,10 +165,10 @@ export function test_chan(mutable t: &testing::T) {
                     while i < 100 {
                         let (v, ok) = c.receive()
                         if not ok {
-                            t.common.fatalf("chan[%d]: receive failed, expected %v", chan_cap, i)
+                            t.fatalf("chan[%d]: receive failed, expected %v", chan_cap, i)
                         }
                         if v != i {
-                            t.common.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, i)
+                            t.fatalf("chan[%d]: received %v, expected %v", chan_cap, v, i)
                         }
                         i += 1
                     }
@@ -220,18 +222,18 @@ export function test_chan(mutable t: &testing::T) {
                     }
                 }
                 if recv.length() != L {
-                    t.common.fatalf("chan[%d]: received %v values, expected %v", chan_cap, recv.length(), L)
+                    t.fatalf("chan[%d]: received %v values, expected %v", chan_cap, recv.length(), L)
                 }
                 for v in recv.values() {
                     if v != P {
-                        t.common.fatalf("chan[%d]: received %v values, expected %v", chan_cap, v, P)
+                        t.fatalf("chan[%d]: received %v values, expected %v", chan_cap, v, P)
                     }
                 }
             }
             {
                 let c = Channel<integer>::new(chan_cap)
                 if c.length() != 0 or c.capacity() != chan_cap {
-                    t.common.fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chan_cap, 0, chan_cap, c.length(), c.capacity())
+                    t.fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chan_cap, 0, chan_cap, c.length(), c.capacity())
                 }
                 {
                     let mutable i = 0
@@ -241,7 +243,7 @@ export function test_chan(mutable t: &testing::T) {
                     }
                 }
                 if c.length() != chan_cap or c.capacity() != chan_cap {
-                    t.common.fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chan_cap, chan_cap, chan_cap, c.length(), c.capacity())
+                    t.fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chan_cap, chan_cap, chan_cap, c.length(), c.capacity())
                 }
             }
             chan_cap += 1
@@ -249,6 +251,7 @@ export function test_chan(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_nonblock_recv_race runtime.TestNonblockRecvRace
 export function test_nonblock_recv_race(mutable t: &testing::T) {
     let mutable n = 10000
     if testing::short() {
@@ -264,13 +267,13 @@ export function test_nonblock_recv_race(mutable t: &testing::T) {
                     c.receive() => {
                     }
                     _ => {
-                        t.common.error("chan is not ready")
+                        t.error("chan is not ready")
                     }
                 }
             }() }
             c.close()
             c.receive()
-            if t.common.failed() {
+            if t.failed() {
                 return
             }
             i += 1
@@ -278,6 +281,7 @@ export function test_nonblock_recv_race(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_nonblock_select_race runtime.TestNonblockSelectRace
 // This test checks that select acts on the state of the channels at one
 // moment in the execution, not over a smeared time window.
 // In the test, one task does:
@@ -323,13 +327,14 @@ export function test_nonblock_select_race(mutable t: &testing::T) {
                 }
             }
             if not (done.receive()) {
-                t.common.fatal("no chan is ready")
+                t.fatal("no chan is ready")
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_nonblock_select_race2 runtime.TestNonblockSelectRace2
 // Same as TestNonblockSelectRace, but close(c2) replaces c2 <- 1.
 export function test_nonblock_select_race2(mutable t: &testing::T) {
     let mutable n = 100000
@@ -364,13 +369,14 @@ export function test_nonblock_select_race2(mutable t: &testing::T) {
                 }
             }
             if not (done.receive()) {
-                t.common.fatal("no chan is ready")
+                t.fatal("no chan is ready")
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_self_select runtime.TestSelfSelect
 export function test_self_select(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(2))
     for chan_cap in [0, 10] {
@@ -391,7 +397,7 @@ export function test_self_select(mutable t: &testing::T) {
                                     }
                                     let v = c.receive() => {
                                         if chan_cap == 0 and v == p {
-                                            t.common.errorf("self receive")
+                                            t.errorf("self receive")
                                             return
                                         }
                                     }
@@ -400,7 +406,7 @@ export function test_self_select(mutable t: &testing::T) {
                                 wait race {
                                     let v = c.receive() => {
                                         if chan_cap == 0 and v == p {
-                                            t.common.errorf("self receive")
+                                            t.errorf("self receive")
                                             return
                                         }
                                     }
@@ -419,6 +425,7 @@ export function test_self_select(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_select_stress runtime.TestSelectStress
 export function test_select_stress(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(10))
     let mutable c: [Channel<integer>; 4] = ([Channel<integer>; 4])::zero()
@@ -535,6 +542,7 @@ export function test_select_stress(t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname test_select_fairness runtime.TestSelectFairness
 export function test_select_fairness(mutable t: &testing::T) {
     const TRIALS = 10000
     if runtime::GOOS == "linux" and runtime::GOARCH == "ppc64le" {
@@ -594,7 +602,7 @@ export function test_select_fairness(mutable t: &testing::T) {
                         cnt2 += 1
                     }
                     _ => {
-                        t.common.fatalf("unexpected value %d on channel", b)
+                        t.fatalf("unexpected value %d on channel", b)
                     }
                 }
             }
@@ -610,12 +618,13 @@ export function test_select_fairness(mutable t: &testing::T) {
     const VARIANCE = TRIALS * 0.5 * (1 - 0.5)
     let stddev = math::sqrt(VARIANCE)
     if math::abs((cnt1 - MEAN) as float) > 10 * stddev {
-        t.common.errorf("unfair select: in %d trials, results were %d, %d", TRIALS, cnt1, cnt2)
+        t.errorf("unfair select: in %d trials, results were %d, %d", TRIALS, cnt1, cnt2)
     }
     done.close()
     wg.wait()
 }
 
+//go:linkname test_chan_send_interface runtime.TestChanSendInterface
 export function test_chan_send_interface(t: &testing::T) {
     struct Mt {}
     let m = &Mt {}
@@ -637,6 +646,7 @@ export function test_chan_send_interface(t: &testing::T) {
     }
 }
 
+//go:linkname test_pseudo_random_send runtime.TestPseudoRandomSend
 export function test_pseudo_random_send(mutable t: &testing::T) {
     let n = 100
     for chan_cap in [0, n] {
@@ -675,11 +685,12 @@ export function test_pseudo_random_send(mutable t: &testing::T) {
             n1 += i
         }
         if n0 <= n / 10 or n1 <= n / 10 {
-            t.common.errorf("Want pseudorandom, got %d zeros and %d ones (chan cap %d)", n0, n1, chan_cap)
+            t.errorf("Want pseudorandom, got %d zeros and %d ones (chan cap %d)", n0, n1, chan_cap)
         }
     }
 }
 
+//go:linkname test_multi_consumer runtime.TestMultiConsumer
 export function test_multi_consumer(mutable t: &testing::T) {
     const NWORK = 23
     const NITER = 271828
@@ -725,10 +736,11 @@ export function test_multi_consumer(mutable t: &testing::T) {
         s += v
     }
     if n != NITER or s != expect {
-        t.common.errorf("Expected sum %d (got %d) from %d iter (saw %d)", expect, s, NITER, n)
+        t.errorf("Expected sum %d (got %d) from %d iter (saw %d)", expect, s, NITER, n)
     }
 }
 
+//go:linkname test_shrink_stack_during_blocked_send runtime.TestShrinkStackDuringBlockedSend
 export function test_shrink_stack_during_blocked_send(mutable t: &testing::T) {
     // make sure that channel operations still work when we are
     // blocked on a channel send and we shrink the stack.
@@ -753,7 +765,7 @@ export function test_shrink_stack_during_blocked_send(mutable t: &testing::T) {
         while i < N {
             let x = c.receive()
             if x != i {
-                t.common.errorf("bad channel read: want %d, got %d", i, x)
+                t.errorf("bad channel read: want %d, got %d", i, x)
             }
             time::sleep(1 * time::MILLISECOND)
             runtime::gc()
@@ -763,6 +775,7 @@ export function test_shrink_stack_during_blocked_send(mutable t: &testing::T) {
     done.receive()
 }
 
+//go:linkname test_no_shrink_stack_while_parking runtime.TestNoShrinkStackWhileParking
 export function test_no_shrink_stack_while_parking(t: &testing::T) {
     if runtime::GOOS == "netbsd" and runtime::GOARCH == "arm64" {
         testenv::skip_flaky(t, 49382)
@@ -824,6 +837,7 @@ export function test_no_shrink_stack_while_parking(t: &testing::T) {
     }
 }
 
+//go:linkname test_select_duplicate_channel runtime.TestSelectDuplicateChannel
 export function test_select_duplicate_channel(t: &testing::T) {
     let c = Channel<integer>::new()
     let d = Channel<integer>::new()
@@ -849,6 +863,7 @@ export function test_select_duplicate_channel(t: &testing::T) {
     c.send(8)
 }
 
+//go:linkname test_select_stack_adjust runtime.TestSelectStackAdjust
 export function test_select_stack_adjust(mutable t: &testing::T) {
     let c = Channel<&integer>::new()
     let d = Channel<&integer>::new()
@@ -877,13 +892,13 @@ export function test_select_stack_adjust(mutable t: &testing::T) {
             }
         }
         if cx != &val {
-            t.common.error("cx no longer points to val")
+            t.error("cx no longer points to val")
         } else if val != 42 {
-            t.common.error("val changed")
+            t.error("val changed")
         } else {
             *cx = 43
             if val != 43 {
-                t.common.error("changing *cx failed to change val")
+                t.error("changing *cx failed to change val")
             }
         }
         ready.send(true)
@@ -901,6 +916,7 @@ export function test_select_stack_adjust(mutable t: &testing::T) {
 
 struct Struct0 {}
 
+//go:linkname benchmark_make_chan runtime.BenchmarkMakeChan
 export function benchmark_make_chan(mutable b: &testing::B) {
     b.run("Byte", function(b: &testing::B) {
         let mutable x: Channel<byte> = nil
@@ -972,6 +988,7 @@ export function benchmark_make_chan(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_chan_nonblocking runtime.BenchmarkChanNonblocking
 export function benchmark_chan_nonblocking(mutable b: &testing::B) {
     let myc = Channel<integer>::new()
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -986,6 +1003,7 @@ export function benchmark_chan_nonblocking(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_select_uncontended runtime.BenchmarkSelectUncontended
 export function benchmark_select_uncontended(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let myc1 = Channel<integer>::new(1)
@@ -1004,6 +1022,7 @@ export function benchmark_select_uncontended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_select_sync_contended runtime.BenchmarkSelectSyncContended
 export function benchmark_select_sync_contended(mutable b: &testing::B) {
     let myc1 = Channel<integer>::new()
     let myc2 = Channel<integer>::new()
@@ -1039,6 +1058,7 @@ export function benchmark_select_sync_contended(mutable b: &testing::B) {
     done.close()
 }
 
+//go:linkname benchmark_select_async_contended runtime.BenchmarkSelectAsyncContended
 export function benchmark_select_async_contended(mutable b: &testing::B) {
     let procs = runtime::gomaxprocs(0)
     let myc1 = Channel<integer>::new(procs)
@@ -1058,6 +1078,7 @@ export function benchmark_select_async_contended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_select_nonblock runtime.BenchmarkSelectNonblock
 export function benchmark_select_nonblock(mutable b: &testing::B) {
     let myc1 = Channel<integer>::new()
     let myc2 = Channel<integer>::new()
@@ -1093,6 +1114,7 @@ export function benchmark_select_nonblock(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_chan_uncontended runtime.BenchmarkChanUncontended
 export function benchmark_chan_uncontended(mutable b: &testing::B) {
     const C = 100
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -1116,6 +1138,7 @@ export function benchmark_chan_uncontended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_chan_contended runtime.BenchmarkChanContended
 export function benchmark_chan_contended(mutable b: &testing::B) {
     const C = 100
     let myc = Channel<integer>::new(C * runtime::gomaxprocs(0))
@@ -1139,6 +1162,7 @@ export function benchmark_chan_contended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_chan_sync_inner runtime.benchmarkChanSync
 function benchmark_chan_sync_inner(b: &testing::B, work: integer) {
     const CALLS_PER_SCHED = 1000
     let procs = 2
@@ -1186,14 +1210,17 @@ function benchmark_chan_sync_inner(b: &testing::B, work: integer) {
     }
 }
 
+//go:linkname benchmark_chan_sync runtime.BenchmarkChanSync
 export function benchmark_chan_sync(b: &testing::B) {
     benchmark_chan_sync_inner(b, 0)
 }
 
+//go:linkname benchmark_chan_sync_work runtime.BenchmarkChanSyncWork
 export function benchmark_chan_sync_work(b: &testing::B) {
     benchmark_chan_sync_inner(b, 1000)
 }
 
+//go:linkname benchmark_chan_prod_cons runtime.benchmarkChanProdCons
 function benchmark_chan_prod_cons(b: &testing::B, chan_size: integer, local_work: integer) {
     const CALLS_PER_SCHED = 1000
     let procs = runtime::gomaxprocs(-1)
@@ -1256,30 +1283,37 @@ function benchmark_chan_prod_cons(b: &testing::B, chan_size: integer, local_work
     }
 }
 
+//go:linkname benchmark_chan_prod_cons0 runtime.BenchmarkChanProdCons0
 export function benchmark_chan_prod_cons0(b: &testing::B) {
     benchmark_chan_prod_cons(b, 0, 0)
 }
 
+//go:linkname benchmark_chan_prod_cons10 runtime.BenchmarkChanProdCons10
 export function benchmark_chan_prod_cons10(b: &testing::B) {
     benchmark_chan_prod_cons(b, 10, 0)
 }
 
+//go:linkname benchmark_chan_prod_cons100 runtime.BenchmarkChanProdCons100
 export function benchmark_chan_prod_cons100(b: &testing::B) {
     benchmark_chan_prod_cons(b, 100, 0)
 }
 
+//go:linkname benchmark_chan_prod_cons_work0 runtime.BenchmarkChanProdConsWork0
 export function benchmark_chan_prod_cons_work0(b: &testing::B) {
     benchmark_chan_prod_cons(b, 0, 100)
 }
 
+//go:linkname benchmark_chan_prod_cons_work10 runtime.BenchmarkChanProdConsWork10
 export function benchmark_chan_prod_cons_work10(b: &testing::B) {
     benchmark_chan_prod_cons(b, 10, 100)
 }
 
+//go:linkname benchmark_chan_prod_cons_work100 runtime.BenchmarkChanProdConsWork100
 export function benchmark_chan_prod_cons_work100(b: &testing::B) {
     benchmark_chan_prod_cons(b, 100, 100)
 }
 
+//go:linkname benchmark_select_prod_cons runtime.BenchmarkSelectProdCons
 export function benchmark_select_prod_cons(b: &testing::B) {
     const CALLS_PER_SCHED = 1000
     let procs = runtime::gomaxprocs(-1)
@@ -1360,6 +1394,7 @@ export function benchmark_select_prod_cons(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_receive_data_from_closed_chan runtime.BenchmarkReceiveDataFromClosedChan
 export function benchmark_receive_data_from_closed_chan(mutable b: &testing::B) {
     let count = b.n
     let ch = Channel<struct {}>::new(count)
@@ -1376,6 +1411,7 @@ export function benchmark_receive_data_from_closed_chan(mutable b: &testing::B) 
     }
 }
 
+//go:linkname benchmark_chan_creation runtime.BenchmarkChanCreation
 export function benchmark_chan_creation(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -1386,6 +1422,7 @@ export function benchmark_chan_creation(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_chan_sem runtime.BenchmarkChanSem
 export function benchmark_chan_sem(mutable b: &testing::B) {
     struct Empty {}
     let myc = Channel<Empty>::new(runtime::gomaxprocs(0))
@@ -1397,6 +1434,7 @@ export function benchmark_chan_sem(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_chan_popular runtime.BenchmarkChanPopular
 export function benchmark_chan_popular(b: &testing::B) {
     const N = 1000
     let c = Channel<boolean>::new()
@@ -1438,6 +1476,7 @@ export function benchmark_chan_popular(b: &testing::B) {
     wg.wait()
 }
 
+//go:linkname benchmark_chan_closed runtime.BenchmarkChanClosed
 export function benchmark_chan_closed(mutable b: &testing::B) {
     let c = Channel<struct {}>::new()
     c.close()
@@ -1447,17 +1486,20 @@ export function benchmark_chan_closed(mutable b: &testing::B) {
                 c.receive() => {
                 }
                 _ => {
-                    b.common.error("Unreachable")
+                    b.error("Unreachable")
                 }
             }
         }
     })
 }
 
+//go:linkname always_false runtime.alwaysFalse
 let always_false = false
 
+//go:linkname work_sink runtime.workSink
 let mutable work_sink = 0
 
+//go:linkname local_work runtime.localWork
 function local_work(w: integer) {
     let mutable foo = 0
     {

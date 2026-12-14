@@ -59,6 +59,7 @@ function futexwakeup(addr: &uint32, cnt: uint32) {
     *(0x1006 as uintptr as unsafe::Pointer as &int32) = 0x1006
 }
 
+//go:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     // This buffer is huge (8 kB) but we are on the system stack
     // and there should be plenty of space (64 kB).
@@ -68,7 +69,7 @@ function get_cpu_count() -> int32 {
     // buffers, but we don't have a dynamic memory allocator at the
     // moment, so that's a bit tricky and seems like overkill.
     const MAX_CP_US = 64 * 1024
-    let mutable buf: [byte; 8192] = ([byte; 8192])::zero()
+    let mutable buf: [byte; MAX_CP_US / 8] = ([byte; 8192])::zero()
     let r = sched_getaffinity(0, unsafe::sizeof(buf), &buf[0])
     if r < 0 {
         return 1
@@ -182,13 +183,14 @@ const AT_RANDOM = 25
 
 const AT_HWCAP2 = 26
 
+//go:linkname proc_auxv runtime.procAuxv
 let mutable proc_auxv = "/proc/self/auxv\x00" as [byte]
 
-let mutable addrspace_vec: [byte; 1] = ([byte; 1])::zero()
+let mutable addrspace_vec: [byte; 1]
 
 extern function mincore(addr: unsafe::Pointer, n: uintptr, dst: &byte) -> int32
 
-let mutable auxvreadbuf: [uintptr; 128] = ([uintptr; 128])::zero()
+let mutable auxvreadbuf: [uintptr; 128]
 
 function sysargs(argc: int32, argv: &&byte) {
     let mutable n = argc + 1
@@ -196,7 +198,7 @@ function sysargs(argc: int32, argv: &&byte) {
         n += 1
     }
     n += 1
-    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 268435456]
+    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 1 << 28]
     {
         let pairs = sysauxv(auxvp[..])
         if pairs != 0 {
@@ -242,8 +244,9 @@ function sysargs(argc: int32, argv: &&byte) {
     auxv = auxvreadbuf[..<pairs * 2].clip()
 }
 
+//go:linkname secure_mode runtime.secureMode
 // secure_mode holds the value of AT_SECURE passed in the auxiliary vector.
-let mutable secure_mode: boolean = false
+let mutable secure_mode: boolean
 
 function sysauxv(auxv: [uintptr]) -> integer {
     let mutable i: integer = 0
@@ -268,8 +271,10 @@ function sysauxv(auxv: [uintptr]) -> integer {
     return i / 2
 }
 
+//go:linkname sys_thp_size_path runtime.sysTHPSizePath
 let mutable sys_thp_size_path = "/sys/kernel/mm/transparent_hugepage/hpage_pmd_size\x00" as [byte]
 
+//go:linkname get_huge_page_size runtime.getHugePageSize
 function get_huge_page_size() -> uintptr {
     let mutable numbuf: [byte; 20] = ([byte; 20])::zero()
     let fd = open(&sys_thp_size_path[0], 0, 0)
@@ -302,6 +307,7 @@ function osinit() {
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
+//go:linkname read_random runtime.readRandom
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
     let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
@@ -352,10 +358,12 @@ function unminit() {
 function mdestroy(mp: &M) {
 }
 
+//go:linkname sigreturn_sigaction runtime.sigreturn__sigaction
 extern function sigreturn_sigaction()
 
 extern function sigtramp()
 
+//go:linkname cgo_sigtramp runtime.cgoSigtramp
 extern function cgo_sigtramp()
 
 //go:noescape
@@ -445,6 +453,7 @@ function getsig(i: uint32) -> uintptr {
     return sa.sa_handler
 }
 
+//go:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
 //go:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
@@ -455,6 +464,7 @@ function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
 function (c: &Sigctxt).fixsigcode(sig: uint32) {
 }
 
+//go:linkname sys_sigaction runtime.sysSigaction
 // sys_sigaction calls the rt_sigaction system call.
 //go:nosplit
 function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
@@ -471,6 +481,7 @@ function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
 //go:noescape
 extern function rt_sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont, size: uintptr) -> int32
 
+//go:linkname fix_sigaction_for_cgo runtime.fixSigactionForCgo
 // fix_sigaction_for_cgo is called when we are using cgo to call the
 // C sigaction function. On 386 the C function does not expect the
 // SA_RESTORER flag to be set, and in some cases will fail if it is set:
@@ -489,11 +500,13 @@ extern function getpid() -> integer
 
 extern function tgkill(tgid: integer, tid: integer, sig: integer)
 
+//go:linkname signal_m runtime.signalM
 // signal_m sends a signal to mp.
 function signal_m(mp: &M, sig: integer) {
     tgkill(getpid(), mp.procid as integer, sig)
 }
 
+//go:linkname valid_sigprof runtime.validSIGPROF
 // valid_sigprof compares this signal delivery's code against the signal sources
 // that the profiler uses, returning whether the delivery should be processed.
 // To be processed, a signal delivery from a known profiling mechanism should
@@ -516,10 +529,12 @@ function valid_sigprof(mutable mp: &M, mutable c: &Sigctxt) -> boolean {
     return setitimer
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     let mutable mp = getg().m
     mp.profilehz = hz
@@ -571,17 +586,18 @@ struct PerThreadSyscallArgs {
     r2: uintptr,
 }
 
+//go:linkname per_thread_syscall runtime.perThreadSyscall
 // per_thread_syscall is the system call to execute for the ongoing
 // doAllThreadsSyscall.
 // perThreadSyscall may only be written while mp.needPerThreadSyscall == 0 on
 // all Ms.
-let mutable per_thread_syscall = PerThreadSyscallArgs {}
+let mutable per_thread_syscall: PerThreadSyscallArgs
 
 // syscall_runtime_do_all_threads_syscall and executes a specified system call on
 // all Ms.
 // The system call is expected to succeed and return the same value on every
 // thread. If any threads do not match, the runtime throws.
-//go:linkname syscall_runtime_doAllThreadsSyscall syscall.runtime_doAllThreadsSyscall
+//go:linkname syscall_runtime_do_all_threads_syscall syscall.runtime_doAllThreadsSyscall
 //go:uintptrescapes
 function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable r1: uintptr = 0
@@ -647,6 +663,7 @@ function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: 
     return (r1, r2, errno)
 }
 
+//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
 // run_per_thread_syscall runs perThreadSyscall for this M if required.
 // This function throws if the system call returns with anything other than the
 // expected values.
@@ -701,6 +718,7 @@ struct KernelVersion {
     minor: integer,
 }
 
+//go:linkname get_kernel_version runtime.getKernelVersion
 // get_kernel_version returns major and minor kernel version numbers
 // parsed from the uname release field. ok reports whether parsing
 // succeeded; on failure callers must pick a default rather than
@@ -725,6 +743,7 @@ function get_kernel_version() -> (KernelVersion, boolean) {
     return (KernelVersion { major: major, minor: minor }, true)
 }
 
+//go:linkname parse_release runtime.parseRelease
 // parse_release parses a dot-separated version number from the prefix
 // of rel. It returns ok=true only if at least the major and minor
 // components were successfully parsed; the patch component is

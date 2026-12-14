@@ -34,13 +34,13 @@ export function test_acvp_vectors(mutable t: &testing::T) {
     {
         let got = es.client_early_traffic_secret(transcript)
         if not bytes::equal(got, client_early_traffic_secret) {
-            t.common.errorf("clientEarlyTrafficSecret = %x, want %x", got, client_early_traffic_secret)
+            t.errorf("clientEarlyTrafficSecret = %x, want %x", got, client_early_traffic_secret)
         }
     }
     {
         let got = tls13::testing_only_exporter_secret(es.early_exporter_master_secret(transcript))
         if not bytes::equal(got, early_exporter_master_secret) {
-            t.common.errorf("earlyExporterMasterSecret = %x, want %x", got, early_exporter_master_secret)
+            t.errorf("earlyExporterMasterSecret = %x, want %x", got, early_exporter_master_secret)
         }
     }
     let mutable hs = es.handshake_secret(dhe)
@@ -48,13 +48,13 @@ export function test_acvp_vectors(mutable t: &testing::T) {
     {
         let got = hs.client_handshake_traffic_secret(transcript)
         if not bytes::equal(got, client_handshake_traffic_secret) {
-            t.common.errorf("clientHandshakeTrafficSecret = %x, want %x", got, client_handshake_traffic_secret)
+            t.errorf("clientHandshakeTrafficSecret = %x, want %x", got, client_handshake_traffic_secret)
         }
     }
     {
         let got = hs.server_handshake_traffic_secret(transcript)
         if not bytes::equal(got, server_handshake_traffic_secret) {
-            t.common.errorf("serverHandshakeTrafficSecret = %x, want %x", got, server_handshake_traffic_secret)
+            t.errorf("serverHandshakeTrafficSecret = %x, want %x", got, server_handshake_traffic_secret)
         }
     }
     let mutable ms = hs.master_secret()
@@ -62,26 +62,26 @@ export function test_acvp_vectors(mutable t: &testing::T) {
     {
         let got = ms.client_application_traffic_secret(transcript)
         if not bytes::equal(got, client_application_traffic_secret) {
-            t.common.errorf("clientApplicationTrafficSecret = %x, want %x", got, client_application_traffic_secret)
+            t.errorf("clientApplicationTrafficSecret = %x, want %x", got, client_application_traffic_secret)
         }
     }
     {
         let got = ms.server_application_traffic_secret(transcript)
         if not bytes::equal(got, server_application_traffic_secret) {
-            t.common.errorf("serverApplicationTrafficSecret = %x, want %x", got, server_application_traffic_secret)
+            t.errorf("serverApplicationTrafficSecret = %x, want %x", got, server_application_traffic_secret)
         }
     }
     {
         let got = tls13::testing_only_exporter_secret(ms.exporter_master_secret(transcript))
         if not bytes::equal(got, exporter_master_secret) {
-            t.common.errorf("exporterMasterSecret = %x, want %x", got, exporter_master_secret)
+            t.errorf("exporterMasterSecret = %x, want %x", got, exporter_master_secret)
         }
     }
     transcript.write(finished_client_random)
     {
         let got = ms.resumption_master_secret(transcript)
         if not bytes::equal(got, resumption_master_secret) {
-            t.common.errorf("resumptionMasterSecret = %x, want %x", got, resumption_master_secret)
+            t.errorf("resumptionMasterSecret = %x, want %x", got, resumption_master_secret)
         }
     }
 }
@@ -109,9 +109,9 @@ export function test_traffic_key(mutable t: &testing::T) {
     let mutable c = cipher_suites_tls13[0]
     let (got_key, got_iv) = c.traffic_key(traffic_secret)
     if not bytes::equal(got_key, want_key) {
-        t.common.errorf("cipherSuiteTLS13.trafficKey() gotKey = % x, want % x", got_key, want_key)
+        t.errorf("cipherSuiteTLS13.trafficKey() gotKey = % x, want % x", got_key, want_key)
     }
     if not bytes::equal(got_iv, want_iv) {
-        t.common.errorf("cipherSuiteTLS13.trafficKey() gotIV = % x, want % x", got_iv, want_iv)
+        t.errorf("cipherSuiteTLS13.trafficKey() gotIV = % x, want % x", got_iv, want_iv)
     }
 }

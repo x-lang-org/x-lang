@@ -153,33 +153,33 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
 
 export function test_addr_list(mutable t: &testing::T) {
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     for (i, tt) in addr_list_tests {
         let (addrs, err) = filter_addr_list(tt.filter, tt.ips, tt.inetaddr, "ADDR")
         if not reflect::deep_equal(err, tt.err) {
-            t.common.errorf("#%v: got %v; want %v", i, err, tt.err)
+            t.errorf("#%v: got %v; want %v", i, err, tt.err)
         }
         if tt.err != nil {
             if addrs.length() != 0 {
-                t.common.errorf("#%v: got %v; want 0", i, addrs.length())
+                t.errorf("#%v: got %v; want 0", i, addrs.length())
             }
             continue
         }
         let first = addrs.first(is_i_pv4)
         if not reflect::deep_equal(first, tt.first) {
-            t.common.errorf("#%v: got %v; want %v", i, first, tt.first)
+            t.errorf("#%v: got %v; want %v", i, first, tt.first)
         }
         let (primaries, fallbacks) = addrs.partition(is_i_pv4)
         if not reflect::deep_equal(primaries, tt.primaries) {
-            t.common.errorf("#%v: got %v; want %v", i, primaries, tt.primaries)
+            t.errorf("#%v: got %v; want %v", i, primaries, tt.primaries)
         }
         if not reflect::deep_equal(fallbacks, tt.fallbacks) {
-            t.common.errorf("#%v: got %v; want %v", i, fallbacks, tt.fallbacks)
+            t.errorf("#%v: got %v; want %v", i, fallbacks, tt.fallbacks)
         }
         let expected_len = primaries.length() + fallbacks.length()
         if addrs.length() != expected_len {
-            t.common.errorf("#%v: got %v; want %v", i, addrs.length(), expected_len)
+            t.errorf("#%v: got %v; want %v", i, addrs.length(), expected_len)
         }
     }
 }
@@ -194,10 +194,10 @@ export function test_addr_list_partition(mutable t: &testing::T) {
                 return (ip[ip.length() - 1] == tt.last_byte) != invert
             })
             if not reflect::deep_equal(primaries, tt.primaries) {
-                t.common.errorf("#%v: got %v; want %v", i, primaries, tt.primaries)
+                t.errorf("#%v: got %v; want %v", i, primaries, tt.primaries)
             }
             if not reflect::deep_equal(fallbacks, tt.fallbacks) {
-                t.common.errorf("#%v: got %v; want %v", i, fallbacks, tt.fallbacks)
+                t.errorf("#%v: got %v; want %v", i, fallbacks, tt.fallbacks)
             }
         }
     }
@@ -205,21 +205,21 @@ export function test_addr_list_partition(mutable t: &testing::T) {
 
 export function test_listen_i_pv6_wildcard_addr(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
-        t.common.skip("fake networking does not implement [::] wildcard address assertions")
+        t.skip("fake networking does not implement [::] wildcard address assertions")
     }
     if not supports_i_pv6() {
-        t.common.skip("IPv6 not supported")
+        t.skip("IPv6 not supported")
     }
     if not supports_i_pv4map() {
-        t.common.skip("dual-stack IPv6 sockets not supported")
+        t.skip("dual-stack IPv6 sockets not supported")
     }
     let (ln, err) = listen("tcp", "[::]:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     let addr = assert_as<&TCPAddr>(ln.addr())
     if addr.ip.to4() != nil {
-        t.common.errorf("Listen(\"tcp\", \"[::]:0\") bound to %v, want IPv6 address", addr)
+        t.errorf("Listen(\"tcp\", \"[::]:0\") bound to %v, want IPv6 address", addr)
     }
 }

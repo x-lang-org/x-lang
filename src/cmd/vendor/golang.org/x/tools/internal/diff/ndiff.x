@@ -5,8 +5,8 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/diff/ndiff.go
 module diff
 
-import bytes
-import strings
+import bytes as bytes_pkg
+import strings as strings_pkg
 import unicode.utf8
 import "golang.org/x/tools/internal/diff/lcs"
 
@@ -17,7 +17,7 @@ export function lines(before: string, after: string) -> [Edit] {
     let diffs = lcs::diff_lines(before_lines, after_lines)
     let mutable res = ([Edit])::with_length(diffs.length())
     for (i, d) in diffs {
-        res[i] = Edit { start: b_offsets[d.start], end: b_offsets[d.end], new: strings::join(after_lines[d.repl_start..<d.repl_end], "") }
+        res[i] = Edit { start: b_offsets[d.start], end: b_offsets[d.end], new: strings_pkg::join(after_lines[d.repl_start..<d.repl_end], "") }
     }
     return res
 }
@@ -37,7 +37,7 @@ export function strings(before: string, after: string) -> [Edit] {
 // bytes computes the differences between two byte slices.
 // The resulting edits respect character boundaries.
 export function bytes(before: [byte], after: [byte]) -> [Edit] {
-    if bytes::equal(before, after) {
+    if bytes_pkg::equal(before, after) {
         return nil
     }
     if is_ascii(before) and is_ascii(after) {

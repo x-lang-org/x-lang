@@ -31,7 +31,7 @@ export function test_main(mutable m: &testing::M) {
 
 function maybe_skip(mutable t: &testing::T) {
     if runtime::GOOS == "ios" {
-        t.common.skip("iOS does not have a full file tree")
+        t.skip("iOS does not have a full file tree")
     }
 }
 
@@ -57,7 +57,7 @@ export function test_is_dot_slash_path(mutable t: &testing::T) {
         {
             let result = is_dot_slash(test.str)
             if result != test.result {
-                t.common.errorf("isDotSlash(%q) = %t; expected %t", test.str, result, test.result)
+                t.errorf("isDotSlash(%q) = %t; expected %t", test.str, result, test.result)
             }
         }
     }
@@ -494,40 +494,40 @@ export function test_doc(mutable t: &testing::T) {
         let mutable flag_set = flag::FlagSet {}
         let mutable logbuf = bytes::Buffer {}
         log::set_output(&logbuf)
-        let err = do(t.common.context(), &b, &flag_set, test.args)
+        let err = do(t.context(), &b, &flag_set, test.args)
         if err != nil {
-            t.common.fatalf("%s %v: %s\n", test.name, test.args, err)
+            t.fatalf("%s %v: %s\n", test.name, test.args, err)
         }
         if logbuf.len() > 0 {
-            t.common.errorf("%s %v: unexpected log messages:\n%s", test.name, test.args, logbuf.bytes())
+            t.errorf("%s %v: unexpected log messages:\n%s", test.name, test.args, logbuf.bytes())
         }
         let output = b.bytes()
         let mutable failed = false
         for (j, yes) in test.yes {
             let (mutable re, err) = regexp::compile(yes)
             if err != nil {
-                t.common.fatalf("%s.%d: compiling %#q: %s", test.name, j, yes, err)
+                t.fatalf("%s.%d: compiling %#q: %s", test.name, j, yes, err)
             }
             if not re.match(output) {
-                t.common.errorf("%s.%d: no match for %s %#q", test.name, j, test.args, yes)
+                t.errorf("%s.%d: no match for %s %#q", test.name, j, test.args, yes)
                 failed = true
             }
         }
         for (j, no) in test.no {
             let (mutable re, err) = regexp::compile(no)
             if err != nil {
-                t.common.fatalf("%s.%d: compiling %#q: %s", test.name, j, no, err)
+                t.fatalf("%s.%d: compiling %#q: %s", test.name, j, no, err)
             }
             if re.match(output) {
-                t.common.errorf("%s.%d: incorrect match for %s %#q", test.name, j, test.args, no)
+                t.errorf("%s.%d: incorrect match for %s %#q", test.name, j, test.args, no)
                 failed = true
             }
         }
         if bytes::count(output, "TYPES\n" as [byte]) > 1 {
-            t.common.fatalf("%s: repeating headers", test.name)
+            t.fatalf("%s: repeating headers", test.name)
         }
         if failed {
-            t.common.logf("\n%s", output)
+            t.logf("\n%s", output)
         }
     }
 }
@@ -538,48 +538,48 @@ export function test_doc(mutable t: &testing::T) {
 // have the symbol, usually appears first in the directory listing.
 export function test_multiple_packages(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("scanning file system takes too long")
+        t.skip("scanning file system takes too long")
     }
     maybe_skip(t)
     let mutable b = bytes::Buffer {}
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["crypto/rand.float64"])
+        let err = do(t.context(), &b, &flag_set, ["crypto/rand.float64"])
         if err == nil {
-            t.common.errorf("expected error from crypto/rand.float64")
+            t.errorf("expected error from crypto/rand.float64")
         } else if not strings::contains(err.error(), "no symbol float64") {
-            t.common.errorf("unexpected error %q from crypto/rand.float64", err)
+            t.errorf("unexpected error %q from crypto/rand.float64", err)
         }
     }
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["math/rand.float64"])
+        let err = do(t.context(), &b, &flag_set, ["math/rand.float64"])
         if err != nil {
-            t.common.errorf("unexpected error %q from math/rand.float64", err)
+            t.errorf("unexpected error %q from math/rand.float64", err)
         }
     }
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["rand.float64"])
+        let err = do(t.context(), &b, &flag_set, ["rand.float64"])
         if err != nil {
-            t.common.errorf("unexpected error %q from rand.float64", err)
+            t.errorf("unexpected error %q from rand.float64", err)
         }
     }
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["rand.doesnotexit"])
+        let err = do(t.context(), &b, &flag_set, ["rand.doesnotexit"])
         if err == nil {
-            t.common.errorf("expected error from rand.doesnotexit")
+            t.errorf("expected error from rand.doesnotexit")
         } else {
             let err_str = err.error()
             if not strings::contains(err_str, "no symbol") {
-                t.common.errorf("error %q should contain 'no symbol", err_str)
+                t.errorf("error %q should contain 'no symbol", err_str)
             }
             if not strings::contains(err_str, "crypto/rand") {
-                t.common.errorf("error %q should contain crypto/rand", err_str)
+                t.errorf("error %q should contain crypto/rand", err_str)
             }
             if not strings::contains(err_str, "math/rand") {
-                t.common.errorf("error %q should contain math/rand", err_str)
+                t.errorf("error %q should contain math/rand", err_str)
             }
         }
     }
@@ -587,34 +587,34 @@ export function test_multiple_packages(mutable t: &testing::T) {
 
 export function test_internal_packages_are_preferred_last(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("scanning file system takes too long")
+        t.skip("scanning file system takes too long")
     }
     maybe_skip(t)
     let mutable b = bytes::Buffer {}
     let mutable flag_set = flag::FlagSet {}
-    let mutable err = do(t.common.context(), &b, &flag_set, ["synctest.Wait"])
+    let mutable err = do(t.context(), &b, &flag_set, ["synctest.Wait"])
     if err != nil {
-        t.common.fatalf("unexpected error from synctest.Wait: %v", err)
+        t.fatalf("unexpected error from synctest.Wait: %v", err)
     }
     let out = b.string()
     if not strings::contains(out, "package synctest // import \"testing/synctest\"") {
-        t.common.fatalf("synctest.Wait resolved to wrong package:\n%s", out)
+        t.fatalf("synctest.Wait resolved to wrong package:\n%s", out)
     }
     if strings::contains(out, "internal/synctest") {
-        t.common.fatalf("synctest.Wait resolved to internal package:\n%s", out)
+        t.fatalf("synctest.Wait resolved to internal package:\n%s", out)
     }
     b.reset()
     flag_set = flag::FlagSet {}
-    err = do(t.common.context(), &b, &flag_set, ["synctest.DoesNotExist"])
+    err = do(t.context(), &b, &flag_set, ["synctest.DoesNotExist"])
     if err == nil {
-        t.common.fatal("expected error from synctest.DoesNotExist")
+        t.fatal("expected error from synctest.DoesNotExist")
     }
     let err_str = err.error()
     if not strings::contains(err_str, "testing/synctest") {
-        t.common.fatalf("error %q should contain testing/synctest", err_str)
+        t.fatalf("error %q should contain testing/synctest", err_str)
     }
     if strings::contains(err_str, "internal/synctest") {
-        t.common.fatalf("error %q should not contain internal/synctest", err_str)
+        t.fatalf("error %q should not contain internal/synctest", err_str)
     }
 }
 
@@ -628,39 +628,39 @@ export function test_internal_packages_are_preferred_last(mutable t: &testing::T
 // which has no such function.
 export function test_two_arg_lookup(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("scanning file system takes too long")
+        t.skip("scanning file system takes too long")
     }
     maybe_skip(t)
     let mutable b = bytes::Buffer {}
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["binary", "BigEndian"])
+        let err = do(t.context(), &b, &flag_set, ["binary", "BigEndian"])
         if err != nil {
-            t.common.errorf("unexpected error %q from binary BigEndian", err)
+            t.errorf("unexpected error %q from binary BigEndian", err)
         }
     }
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["rand", "Float64"])
+        let err = do(t.context(), &b, &flag_set, ["rand", "Float64"])
         if err != nil {
-            t.common.errorf("unexpected error %q from rand Float64", err)
+            t.errorf("unexpected error %q from rand Float64", err)
         }
     }
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["bytes", "Foo"])
+        let err = do(t.context(), &b, &flag_set, ["bytes", "Foo"])
         if err == nil {
-            t.common.errorf("expected error from bytes Foo")
+            t.errorf("expected error from bytes Foo")
         } else if not strings::contains(err.error(), "no symbol Foo") {
-            t.common.errorf("unexpected error %q from bytes Foo", err)
+            t.errorf("unexpected error %q from bytes Foo", err)
         }
     }
     {
         let mutable flag_set = flag::FlagSet {}
-        let err = do(t.common.context(), &b, &flag_set, ["nosuchpackage", "Foo"])
+        let err = do(t.context(), &b, &flag_set, ["nosuchpackage", "Foo"])
         if err == nil {
         } else if not strings::contains(err.error(), "no such package") {
-            t.common.errorf("unexpected error %q from nosuchpackage Foo", err)
+            t.errorf("unexpected error %q from nosuchpackage Foo", err)
         }
     }
 }
@@ -670,21 +670,21 @@ export function test_two_arg_lookup(mutable t: &testing::T) {
 // text/template but before Issue 23383 was fixed would give html/template.
 export function test_dot_slash_lookup(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("scanning file system takes too long")
+        t.skip("scanning file system takes too long")
     }
     maybe_skip(t)
     t.chdir(filepath::join(cfg::goroot, "src", "text"))
     let mutable b = strings::Builder {}
     let mutable flag_set = flag::FlagSet {}
-    let err = do(t.common.context(), &b, &flag_set, ["./template"])
+    let err = do(t.context(), &b, &flag_set, ["./template"])
     if err != nil {
-        t.common.errorf("unexpected error %q from ./template", err)
+        t.errorf("unexpected error %q from ./template", err)
     }
     // The output should contain information about the text/template package.
     const WANT = "package template // import \"text/template\""
     let output = b.string()
     if not strings::has_prefix(output, WANT) {
-        t.common.fatalf("wrong package: %.*q...", WANT.length(), output)
+        t.fatalf("wrong package: %.*q...", WANT.length(), output)
     }
 }
 
@@ -694,15 +694,15 @@ export function test_no_package_clause_when_no_match(mutable t: &testing::T) {
     maybe_skip(t)
     let mutable b = strings::Builder {}
     let mutable flag_set = flag::FlagSet {}
-    let err = do(t.common.context(), &b, &flag_set, ["template.ZZZ"])
+    let err = do(t.context(), &b, &flag_set, ["template.ZZZ"])
     if err == nil {
-        t.common.error("expect an error for template.zzz")
+        t.error("expect an error for template.zzz")
     }
     // And the output should not contain any package clauses.
     const DONT_WANT = "package template // import "
     let output = b.string()
     if strings::contains(output, DONT_WANT) {
-        t.common.fatalf("improper package clause printed:\n%s", output)
+        t.fatalf("improper package clause printed:\n%s", output)
     }
 }
 
@@ -725,11 +725,11 @@ export function test_trim(mutable t: &testing::T) {
     for test in trim_tests {
         let (result, ok) = trim(test.path, test.prefix)
         if ok != test.ok {
-            t.common.errorf("%s %s expected %t got %t", test.path, test.prefix, test.ok, ok)
+            t.errorf("%s %s expected %t got %t", test.path, test.prefix, test.ok, ok)
             continue
         }
         if result != test.result {
-            t.common.errorf("%s %s expected %q got %q", test.path, test.prefix, test.result, result)
+            t.errorf("%s %s expected %q got %q", test.path, test.prefix, test.result, result)
             continue
         }
     }

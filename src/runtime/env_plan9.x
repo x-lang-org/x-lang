@@ -75,7 +75,7 @@ function goenvs() {
 // to each filename in it.
 //go:nosplit
 function dofiles(dirfd: int32, f: ([byte]) -> unit) {
-    let mutable dirbuf = &([byte; 4096])::zero()
+    let mutable dirbuf = &([byte; DIR_BUF_SIZE])::zero()
     let mutable off: int64 = 0
     loop {
         let n = pread(dirfd, (&dirbuf[0]) as unsafe::Pointer, DIR_BUF_SIZE as int32, off)

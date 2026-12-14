@@ -163,22 +163,22 @@ export function test_replacer(mutable t: &testing::T) {
         {
             let s = tc.r.replace(tc.in)
             if s != tc.out {
-                t.common.errorf("%d. Replace(%q) = %q, want %q", i, tc.in, s, tc.out)
+                t.errorf("%d. Replace(%q) = %q, want %q", i, tc.in, s, tc.out)
             }
         }
         let mutable buf = bytes::Buffer {}
         let (n, err) = tc.r.write_string(&buf, tc.in)
         if err != nil {
-            t.common.errorf("%d. WriteString: %v", i, err)
+            t.errorf("%d. WriteString: %v", i, err)
             continue
         }
         let got = buf.string()
         if got != tc.out {
-            t.common.errorf("%d. WriteString(%q) wrote %q, want %q", i, tc.in, got, tc.out)
+            t.errorf("%d. WriteString(%q) wrote %q, want %q", i, tc.in, got, tc.out)
             continue
         }
         if n != tc.out.length() {
-            t.common.errorf("%d. WriteString(%q) wrote correct string but reported %d bytes; want %d (%q)", i, tc.in, n, tc.out.length(), tc.out)
+            t.errorf("%d. WriteString(%q) wrote correct string but reported %d bytes; want %d (%q)", i, tc.in, n, tc.out.length(), tc.out)
         }
     }
 }
@@ -197,7 +197,7 @@ export function test_pick_algorithm(mutable t: &testing::T) {
     for (i, tc) in algorithm_test_cases {
         let got = fmt::sprintf("%T", tc.r.replacer())
         if got != tc.want {
-            t.common.errorf("%d. algorithm = %s, want %s", i, got, tc.want)
+            t.errorf("%d. algorithm = %s, want %s", i, got, tc.want)
         }
     }
 }
@@ -214,7 +214,7 @@ export function test_write_string_error(mutable t: &testing::T) {
     for (i, tc) in algorithm_test_cases {
         let (n, err) = tc.r.write_string(ErrWriter {}, "abc")
         if n != 0 or err == nil or err.error() != "unwritable" {
-            t.common.errorf("%d. WriteStringError = %d, %v, want 0, unwritable", i, n, err)
+            t.errorf("%d. WriteStringError = %d, %v, want 0, unwritable", i, n, err)
         }
     }
 }
@@ -243,7 +243,7 @@ export function test_generic_trie_building(mutable t: &testing::T) {
         }
         let want = wantbuf as string
         if got != want {
-            t.common.errorf("PrintTrie(%q)\ngot\n%swant\n%s", tc.in, got, want)
+            t.errorf("PrintTrie(%q)\ngot\n%swant\n%s", tc.in, got, want)
         }
     }
 }

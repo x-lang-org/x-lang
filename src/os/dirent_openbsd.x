@@ -8,18 +8,22 @@ module os
 import syscall
 import unsafe
 
+//go:linkname dirent_ino os.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.fileno), unsafe::sizeof(syscall::Dirent {}.fileno))
 }
 
+//go:linkname dirent_reclen os.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.reclen), unsafe::sizeof(syscall::Dirent {}.reclen))
 }
 
+//go:linkname dirent_namlen os.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.namlen), unsafe::sizeof(syscall::Dirent {}.namlen))
 }
 
+//go:linkname dirent_type os.direntType
 function dirent_type(buf: [byte]) -> FileMode {
     let off = unsafe::offsetof(syscall::Dirent {}.type)
     if off >= buf.length() as uintptr {

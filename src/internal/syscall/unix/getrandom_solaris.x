@@ -9,9 +9,10 @@ import sync.atomic
 import syscall
 import unsafe
 
-let mutable proc_getrandom: uintptr = 0
+let mutable proc_getrandom: uintptr
 
-let mutable getrandom_unsupported = atomic::Bool {}
+//go:linkname getrandom_unsupported internal/syscall/unix.getrandomUnsupported
+let mutable getrandom_unsupported: atomic::Bool
 
 // GetRandomFlag is a flag supported by the getrandom system call.
 export type GetRandomFlag = uintptr
@@ -22,6 +23,7 @@ export const GRND_NONBLOCK: GetRandomFlag = 0x0001
 // GRND_RANDOM means use the /dev/random pool instead of /dev/urandom.
 export const GRND_RANDOM: GetRandomFlag = 0x0002
 
+//go:linkname get_random internal/syscall/unix.GetRandom
 // get_random calls the getrandom system call.
 export function get_random(mutable p: [byte], flags: GetRandomFlag) -> (integer, Error) {
     if p.length() == 0 {
@@ -39,3 +41,6 @@ export function get_random(mutable p: [byte], flags: GetRandomFlag) -> (integer,
     }
     return (r1 as integer, nil)
 }
+
+//go:cgo_import_dynamic libc_getrandom getrandom "libc.so"
+//go:linkname proc_getrandom libc_getrandom

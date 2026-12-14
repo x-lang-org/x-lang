@@ -14,11 +14,11 @@ function _() {
     _ = x[ACTUAL_EXPR_IS_INLINABLE_FUNC - 8]
 }
 
-let actual_expr_prop_bits_value: [uint64; 4] = [0x1, 0x2, 0x4, 0x8]
+let actual_expr_prop_bits_value = ([uint64; 4]) { 0x1, 0x2, 0x4, 0x8 }
 
 const ACTUAL_EXPR_PROP_BITS_NAME = "ActualExprConstantActualExprIsConcreteConvIfaceActualExprIsFuncActualExprIsInlinableFunc"
 
-let actual_expr_prop_bits_index: [byte; 5] = [0, 18, 47, 63, 88]
+let actual_expr_prop_bits_index = ([byte; 5]) { 0, 18, 47, 63, 88 }
 
 export function (i: ActualExprPropBits).string() -> string {
     let mutable b = bytes::Buffer {}

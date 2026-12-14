@@ -9,6 +9,7 @@ module unix
 import syscall
 import unsafe
 
+//go:linkname fadvise golang.org/x/sys/unix.Fadvise
 export function fadvise(fd: integer, offset: int64, length: int64, advice: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = syscall6(sys_fadvise64_64, fd as uintptr, advice as uintptr, (offset >> 32) as uintptr, offset as uintptr, (length >> 32) as uintptr, length as uintptr)
@@ -18,6 +19,7 @@ export function fadvise(fd: integer, offset: int64, length: int64, advice: integ
     return err
 }
 
+//go:linkname seek_inner golang.org/x/sys/unix.seek
 function seek_inner(fd: integer, offset: int64, whence: integer) -> (int64, syscall::Errno) {
     let mutable newoffset: int64 = 0
     let offset_low = (offset & 0xffffffff) as uint32
@@ -26,6 +28,7 @@ function seek_inner(fd: integer, offset: int64, whence: integer) -> (int64, sysc
     return (newoffset, err)
 }
 
+//go:linkname seek golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable errno: syscall::Errno = 0
@@ -36,6 +39,7 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (newoffset, nil)
 }
 
+//go:linkname fstatfs golang.org/x/sys/unix.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e) = syscall(sys_fstatfs64, fd as uintptr, unsafe::sizeof(*buf), buf as unsafe::Pointer as uintptr)
@@ -45,6 +49,7 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname statfs golang.org/x/sys/unix.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let mutable pathp: any = any::zero()
@@ -67,12 +72,14 @@ function mmap(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd:
     return mmap2(addr, length, prot, flags, fd, page)
 }
 
+//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
-    return Timespec { sec as int32, nsec as int32 }
+    return Timespec { sec: sec as int32, nsec: nsec as int32 }
 }
 
+//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
-    return Timeval { sec as int32, usec as int32 }
+    return Timeval { sec: sec as int32, usec: usec as int32 }
 }
 
 struct Rlimit32 {
@@ -84,6 +91,7 @@ const RLIM_INF32 = ~(0 as uint32)
 
 const RLIM_INF64 = ~(0 as uint64)
 
+//go:linkname getrlimit golang.org/x/sys/unix.Getrlimit
 export function getrlimit(resource: integer, mutable rlim: &Rlimit) -> Error {
     let mutable err: Error = nil
     err = prlimit(0, resource, nil, rlim)
@@ -136,10 +144,12 @@ export function (mutable rsa: &RawSockaddrNFCLLCP).set_service_name_len(length: 
     rsa.service_name_len = length as uint32
 }
 
+//go:linkname sync_file_range golang.org/x/sys/unix.SyncFileRange
 export function sync_file_range(fd: integer, off: int64, n: int64, flags: integer) -> Error {
     return sync_file_range2(fd, flags, off, n)
 }
 
+//go:linkname kexec_file_load golang.org/x/sys/unix.KexecFileLoad
 export function kexec_file_load(kernel_fd: integer, initrd_fd: integer, cmdline: string, flags: integer) -> Error {
     let mutable cmdline_len = cmdline.length()
     if cmdline_len > 0 {

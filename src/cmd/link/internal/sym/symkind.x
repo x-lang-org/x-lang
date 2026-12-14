@@ -31,8 +31,6 @@
 // Translated from go1.27.5 src/cmd/link/internal/sym/symkind.go
 module sym
 
-import cmd.internal.objabi
-
 // A SymKind describes the kind of memory represented by a symbol.
 export type SymKind = uint8
 
@@ -202,12 +200,7 @@ export const SSEHSECT: SymKind = 72
 
 // abi_sym_kind_to_sym_kind maps values read from object files (which are
 // of type cmd/internal/objabi.SymKind) to values of type SymKind.
-export let abi_sym_kind_to_sym_kind: [SymKind; 26] = [
-    SXXX, STEXT, STEXTFIPS, SRODATA, SRODATAFIPS, SNOPTRDATA, SNOPTRDATAFIPS, SDATA, SDATAFIPS,
-    SBSS, SNOPTRBSS, STLSBSS, SDWARFCUINFO, SDWARFCONST, SDWARFFCN, SDWARFABSFCN, SDWARFTYPE,
-    SDWARFVAR, SDWARFRANGE, SDWARFLOC, SDWARFLINES, SDWARFADDR, SLIBFUZZER_8_BIT_COUNTER,
-    SCOVERAGE_COUNTER, SCOVERAGE_AUXVAR, SSEHUNWINDINFO
-]
+export let abi_sym_kind_to_sym_kind = ([SymKind; 26]) { SXXX, STEXT, STEXTFIPS, SRODATA, SRODATAFIPS, SNOPTRDATA, SNOPTRDATAFIPS, SDATA, SDATAFIPS, SBSS, SNOPTRBSS, STLSBSS, SDWARFCUINFO, SDWARFCONST, SDWARFFCN, SDWARFABSFCN, SDWARFTYPE, SDWARFVAR, SDWARFRANGE, SDWARFLOC, SDWARFLINES, SDWARFADDR, SLIBFUZZER_8_BIT_COUNTER, SCOVERAGE_COUNTER, SCOVERAGE_AUXVAR, SSEHUNWINDINFO }
 
 // read_only are the symbol kinds that form read-only sections
 // that never require runtime relocations.

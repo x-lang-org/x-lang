@@ -27,9 +27,9 @@ function usage() {
     os::exit(2)
 }
 
-let output = flag::string("o", "", "output file path")
+let output = flag::string_val("o", "", "output file path")
 
-let input = flag::string("i", "", "input pprof file path")
+let input = flag::string_val("i", "", "input pprof file path")
 
 function preprocess(profile_file: string, output_file: string) -> Error {
     let (mutable f, mutable err) = os::open(profile_file)

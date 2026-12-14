@@ -6,6 +6,7 @@
 module runtime
 
 import internal.cpu
+import unsafe as _
 
 const HWCAP_VX = 1 << 11
 
@@ -17,6 +18,7 @@ function archauxv(tag: uintptr, val: uintptr) {
     }
 }
 
+//go:linkname check_s390x_cpu runtime.checkS390xCPU
 function check_s390x_cpu() {
     if cpu::hw_cap & HWCAP_VX == 0 {
         print("runtime: This CPU has no floating point hardware, so this program cannot be run. \n")

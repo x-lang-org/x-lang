@@ -8,7 +8,7 @@ module runtime
 
 import internal.goarch
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import unsafe
 
 const ACTIVE_SPIN = 4
@@ -25,7 +25,7 @@ const MUTEX_STACK_LOCKED = 0x200
 
 const MUTEX_M_MASK = 0x3FF
 
-const MUTEX_M_OFFSET = gc::MALLOC_HEADER_SIZE
+const MUTEX_M_OFFSET = gc_pkg::MALLOC_HEADER_SIZE
 
 const MUTEX_ACTIVE_SPIN_COUNT = 4
 
@@ -63,15 +63,17 @@ struct MWaitList {
     start_ticks: int64,
 }
 
+//go:linkname lock_verify_m_size runtime.lockVerifyMSize
 // lock_verify_m_size confirms that we can recreate the low bits of the M pointer.
 function lock_verify_m_size() {
-    let size = roundupsize(unsafe::sizeof(MPadded {}), false) + gc::MALLOC_HEADER_SIZE
+    let size = roundupsize(unsafe::sizeof(MPadded {}), false) + gc_pkg::MALLOC_HEADER_SIZE
     if size & MUTEX_M_MASK != 0 {
         print("M structure uses sizeclass ", size, "/", size as Hex, " bytes; ", "incompatible with mutex flag mask ", MUTEX_M_MASK as Hex, "\n")
         throw("runtime.m memory alignment too small for spinbit mutex")
     }
 }
 
+//go:linkname mutex_wait_list_head runtime.mutexWaitListHead
 // mutex_wait_list_head recovers a full muintptr that was missing its low bits.
 // With the exception of the static m0 value, it requires allocating runtime.m
 // values in a size class with a particular minimum alignment. The 2048-byte
@@ -97,6 +99,7 @@ function mutex_wait_list_head(v: uintptr) -> Muintptr {
     }
 }
 
+//go:linkname mutex_prefer_low_latency runtime.mutexPreferLowLatency
 // mutex_prefer_low_latency reports if this mutex prefers low latency at the risk
 // of performance collapse. If so, we can allow all waiting threads to spin on
 // the state word rather than go to sleep.
@@ -118,6 +121,7 @@ function mutex_prefer_low_latency(l: &Mutex) -> boolean {
     }
 }
 
+//go:linkname mutex_contended runtime.mutexContended
 function mutex_contended(mutable l: &Mutex) -> boolean {
     return atomic::loaduintptr(&l.key) & ~(MUTEX_M_MASK as uintptr) != 0
 }
@@ -171,6 +175,7 @@ function lock2(mutable l: &Mutex) {
                 }
             }
             v = atomic::loaduintptr(&l.key)
+            i += 1
             continue 'try_acquire
         }
         if not we_spin and v & MUTEX_SPINNING == 0 and atomic::casuintptr(&l.key, v, v | MUTEX_SPINNING) {
@@ -181,10 +186,12 @@ function lock2(mutable l: &Mutex) {
             if i < spin {
                 procyield(MUTEX_ACTIVE_SPIN_SIZE)
                 v = atomic::loaduintptr(&l.key)
+                i += 1
                 continue 'try_acquire
             } else if i < spin + MUTEX_PASSIVE_SPIN_COUNT {
                 osyield()
                 v = atomic::loaduintptr(&l.key)
+                i += 1
                 continue 'try_acquire
             }
         }
@@ -263,6 +270,7 @@ function unlock2(mutable l: &Mutex) {
     }
 }
 
+//go:linkname mutex_sample_contention runtime.mutexSampleContention
 // mutex_sample_contention returns whether the current mutex operation should
 // report any contention it discovers.
 function mutex_sample_contention() -> boolean {
@@ -270,6 +278,7 @@ function mutex_sample_contention() -> boolean {
     return rate > 0 and cheaprandu64() % rate == 0
 }
 
+//go:linkname unlock2_wake runtime.unlock2Wake
 // unlock2_wake updates the list of Ms waiting on l, waking an M if necessary.
 //go:nowritebarrier
 function unlock2_wake(mutable l: &Mutex, have_stack_lock: boolean, end_ticks: int64) {
@@ -314,7 +323,7 @@ function unlock2_wake(mutable l: &Mutex, have_stack_lock: boolean, end_ticks: in
     let mutable committed: &M = nil
     loop {
         let mutable head_m = v & ~(MUTEX_M_MASK as uintptr)
-        let flags = v & (MUTEX_M_MASK & ~(MUTEX_STACK_LOCKED as integer))
+        let flags = v & (MUTEX_M_MASK & ~MUTEX_STACK_LOCKED)
         let mp = mutex_wait_list_head(v).ptr()
         let mutable wakem = committed
         if committed == nil {

@@ -15,7 +15,7 @@ import internal.trace.version
 
 // TimedEventArgs is an array that is able to hold the arguments for any
 // timed event.
-type TimedEventArgs = [uint64; 4]
+type TimedEventArgs = [uint64; tracev2::MAX_TIMED_EVENT_ARGS - 1]
 
 // BaseEvent is the basic unprocessed event. This serves as a common
 // fundamental data structure across.
@@ -221,7 +221,7 @@ type StackID = uint64
 
 // CpuSample represents a CPU profiling sample captured by the trace.
 struct CpuSample {
-    sched_ctx: SchedCtx,
+    export sched_ctx: SchedCtx,
     time: Time,
     stack: StackID,
 }

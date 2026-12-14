@@ -22,12 +22,12 @@ export function test_shared(mutable t: &testing::T) {
     require_overcommit(t)
     let (goos, mutable err) = go_env("GOOS")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable goarch: string = ""
     (goarch, err) = go_env("GOARCH")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable lib_ext = "so"
     if goos == "darwin" {
@@ -37,11 +37,11 @@ export function test_shared(mutable t: &testing::T) {
     for tc in cases {
         let name = strings::trim_suffix(tc.src, ".go")
         if tc.sanitizer == "memory" and not platform::m_san_supported(goos, goarch) {
-            t.common.logf("skipping %s test on %s/%s; -msan option is not supported.", name, goos, goarch)
+            t.logf("skipping %s test on %s/%s; -msan option is not supported.", name, goos, goarch)
             continue
         }
         if tc.sanitizer == "thread" and not compiler_required_tsan_version(goos, goarch) {
-            t.common.logf("skipping %s test on %s/%s; compiler version too old for -tsan.", name, goos, goarch)
+            t.logf("skipping %s test on %s/%s; compiler version too old for -tsan.", name, goos, goarch)
             continue
         }
         t.run(name, function(mutable t: &testing::T) {
@@ -56,13 +56,13 @@ export function test_shared(mutable t: &testing::T) {
             {
                 let err = os::write_file(c_src, c_main, 0o600)
                 if err != nil {
-                    t.common.fatalf("failed to write C source file: %v", err)
+                    t.fatalf("failed to write C source file: %v", err)
                 }
             }
             let dst_bin = dir.join(name)
-            let (mutable cmd, err) = cc(t.common.context(), config.c_flags...)
+            let (mutable cmd, err) = cc(t.context(), config.c_flags...)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             cmd.args = cmd.args.extend(config.ld_flags)
             cmd.args = cmd.args.appending_all(["-o", dst_bin, c_src, lib])
@@ -71,13 +71,13 @@ export function test_shared(mutable t: &testing::T) {
             if tc.sanitizer == "thread" and goos == "linux" {
                 let (out, err) = exec::command("uname", "-m").output()
                 if err != nil {
-                    t.common.fatalf("failed to run `uname -m`: %v", err)
+                    t.fatalf("failed to run `uname -m`: %v", err)
                 }
                 let arch = strings::trim_space(out as string)
                 {
                     let (_, err) = exec::command("setarch", arch, "-R", "true").output()
                     if err != nil {
-                        t.common.logf("failed to run `setarch %s -R true`: %v", arch, err)
+                        t.logf("failed to run `setarch %s -R true`: %v", arch, err)
                     } else {
                         cmd_args = ["setarch", arch, "-R", dst_bin]
                     }

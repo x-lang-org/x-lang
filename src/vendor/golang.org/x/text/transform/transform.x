@@ -9,7 +9,7 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/text/transform/transform.go
 module transform
 
-import bytes
+import bytes as bytes_pkg
 import errors
 import io
 import unicode.utf8
@@ -306,7 +306,7 @@ export function chain(t: [Transformer]...) -> Transformer {
     for (i, tt) in t {
         c.link[i].t = tt
     }
-    let b = ([[byte; 4096]])::with_length(t.length() - 1)
+    let b = ([[byte; DEFAULT_BUF_SIZE]])::with_length(t.length() - 1)
     for i in 0..<b.length() {
         c.link[i + 1].b = b[i][..]
     }
@@ -477,9 +477,9 @@ function grow(b: [byte], n: integer) -> [byte] {
 
 const INITIAL_BUF_SIZE = 128
 
-// string returns a string with the result of converting s[:n] using t, where
+// string_val returns a string with the result of converting s[:n] using t, where
 // n <= s.length(). If err == nil, n will be s.length(). It calls Reset on t.
-export function string(t: Transformer, s: string) -> (string, integer, Error) {
+export function string_val(t: Transformer, s: string) -> (string, integer, Error) {
     let mutable err: Error = nil
     t.reset()
     if s == "" {
@@ -490,7 +490,7 @@ export function string(t: Transformer, s: string) -> (string, integer, Error) {
             }
         }
     }
-    let buf = ([byte; 256])::zero()
+    let buf = ([byte; 2 * INITIAL_BUF_SIZE])::zero()
     let mutable dst = buf[..<INITIAL_BUF_SIZE].clip()
     let mutable src = buf[INITIAL_BUF_SIZE..<2 * INITIAL_BUF_SIZE]
     let mutable n_dst = 0
@@ -503,7 +503,7 @@ export function string(t: Transformer, s: string) -> (string, integer, Error) {
         (n_dst, n_src, err) = t.transform(dst, src[..<n], p_src + n == s.length())
         p_dst += n_dst
         p_src += n_src
-        if not bytes::equal(dst[..<n_dst], src[..<n_src]) {
+        if not bytes_pkg::equal(dst[..<n_dst], src[..<n_src]) {
             break
         }
         p_prefix = p_src

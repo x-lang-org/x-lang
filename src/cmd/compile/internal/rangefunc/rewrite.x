@@ -538,7 +538,7 @@ import internal.abi
 import os
 
 // nopos is the zero syntax.Pos.
-let mutable nopos = syntax::Pos {}
+let mutable nopos: syntax::Pos
 
 // A rewriter implements rewriting the range-over-funcs in a given function.
 struct Rewriter {
@@ -601,7 +601,7 @@ export function rewrite(pkg: &types2::Package, info: &types2::Info, files: [&syn
                 &syntax::FuncLit as n => {
                     let (mutable sig, _) = try_as<&types2::Signature>(info.types[n].type)
                     if sig == nil {
-                        let tv = n.expr.type_and_value.get_type_info()
+                        let tv = n.get_type_info()
                         sig = assert_as<&types2::Signature>(tv.type)
                     }
                     rewrite_func(pkg, info, n.type, n.body, sig, ri)
@@ -637,54 +637,57 @@ function (r: &Rewriter).check_func_misuse() -> boolean {
 // Otherwise, it maintains a stack of range-over-func loops and
 // converts each in turn.
 function (mutable r: &Rewriter).inspect(n: syntax::Node) -> boolean {
-    when n is {
-        &syntax::FuncLit as n => {
-            let (mutable sig, _) = try_as<&types2::Signature>(r.info.types[n].type)
-            if sig == nil {
-                let tv = n.expr.type_and_value.get_type_info()
-                sig = assert_as<&types2::Signature>(tv.type)
-            }
-            rewrite_func(r.pkg, r.info, n.type, n.body, sig, r.rangefunc_body_closures)
-            return false
-        }
-        _ => {
-            r.stack = r.stack.appending(n)
-            {
-                let (nfor, ok) = for_range_func(n)
-                if ok {
-                    let loop_count = &ForLoop { nfor: nfor, depth: 1 + r.for_stack.length() }
-                    r.for_stack = r.for_stack.appending(loop_count)
-                    r.start_loop(loop_count)
+    {
+        let n = n
+        when n is {
+            &syntax::FuncLit as n => {
+                let (mutable sig, _) = try_as<&types2::Signature>(r.info.types[n].type)
+                if sig == nil {
+                    let tv = n.get_type_info()
+                    sig = assert_as<&types2::Signature>(tv.type)
                 }
+                rewrite_func(r.pkg, r.info, n.type, n.body, sig, r.rangefunc_body_closures)
+                return false
             }
-        }
-        nil as n => {
-            n = r.stack[r.stack.length() - 1]
-            when n is {
-                &syntax::BlockStmt as n => {
-                    for (i, s) in n.list {
-                        n.list[i] = r.edit_stmt(s)
+            _ => {
+                r.stack = r.stack.appending(n)
+                {
+                    let (nfor, ok) = for_range_func(n)
+                    if ok {
+                        let loop_count = &ForLoop { nfor: nfor, depth: 1 + r.for_stack.length() }
+                        r.for_stack = r.for_stack.appending(loop_count)
+                        r.start_loop(loop_count)
                     }
                 }
-                &syntax::CaseClause as n => {
-                    for (i, s) in n.body {
-                        n.body[i] = r.edit_stmt(s)
+            }
+            nil as n => {
+                n = r.stack[r.stack.length() - 1]
+                when n is {
+                    &syntax::BlockStmt as n => {
+                        for (i, s) in n.list {
+                            n.list[i] = r.edit_stmt(s)
+                        }
+                    }
+                    &syntax::CaseClause as n => {
+                        for (i, s) in n.body {
+                            n.body[i] = r.edit_stmt(s)
+                        }
+                    }
+                    &syntax::CommClause as n => {
+                        for (i, s) in n.body {
+                            n.body[i] = r.edit_stmt(s)
+                        }
+                    }
+                    &syntax::LabeledStmt as n => {
+                        n.stmt = r.edit_stmt(n.stmt)
                     }
                 }
-                &syntax::CommClause as n => {
-                    for (i, s) in n.body {
-                        n.body[i] = r.edit_stmt(s)
-                    }
+                if r.for_stack.length() > 0 and r.stack[r.stack.length() - 1] == r.for_stack[r.for_stack.length() - 1].nfor {
+                    r.end_loop(r.for_stack[r.for_stack.length() - 1])
+                    r.for_stack = r.for_stack[..<r.for_stack.length() - 1]
                 }
-                &syntax::LabeledStmt as n => {
-                    n.stmt = r.edit_stmt(n.stmt)
-                }
+                r.stack = r.stack[..<r.stack.length() - 1]
             }
-            if r.for_stack.length() > 0 and r.stack[r.stack.length() - 1] == r.for_stack[r.for_stack.length() - 1].nfor {
-                r.end_loop(r.for_stack[r.for_stack.length() - 1])
-                r.for_stack = r.for_stack[..<r.for_stack.length() - 1]
-            }
-            r.stack = r.stack[..<r.stack.length() - 1]
         }
     }
     return true
@@ -701,7 +704,7 @@ function (mutable r: &Rewriter).start_loop(mutable loop_count: &ForLoop) {
         r.rewritten = ({&syntax::ForStmt: syntax::Stmt})::new()
     }
     if r.check_func_misuse() {
-        (loop_count.state_var, loop_count.state_var_decl) = r.state_var(loop_count.nfor.stmt.node.pos())
+        (loop_count.state_var, loop_count.state_var_decl) = r.state_var(loop_count.nfor.pos())
     }
 }
 
@@ -745,12 +748,12 @@ function (mutable r: &Rewriter).edit_defer(mutable x: &syntax::CallStmt) -> synt
     if r.defers == nil {
         let mutable init = &syntax::CallExpr { fun: runtime_sym(r.info, "deferrangefunc") }
         let mutable tv = syntax::TypeAndValue { type: r.any.type() }
-        tv.expr_flags.set_is_value()
-        init.expr.type_and_value.set_type_info(tv)
+        tv.set_is_value()
+        init.set_type_info(tv)
         r.defers = r.decl_outer_var("#defers", r.any.type(), init)
     }
     x.defer_at = r.use_obj(r.defers)
-    set_pos(x.defer_at, x.stmt.node.pos())
+    set_pos(x.defer_at, x.pos())
     return x
 }
 
@@ -777,7 +780,7 @@ function (mutable r: &Rewriter).edit_return(mutable x: &syntax::ReturnStmt) -> s
                 }
             }
         }
-        let mutable results = []
+        let mutable results: [types2::Object] = []
         for a in r.outer.result_list {
             results = results.appending(r.info.defs[a.name])
         }
@@ -790,10 +793,10 @@ function (mutable r: &Rewriter).edit_return(mutable x: &syntax::ReturnStmt) -> s
     }
     bl.list = bl.list.appending(&syntax::AssignStmt { lhs: r.next(), rhs: r.int_const(next) })
     if r.check_func_misuse() {
-        bl.list = bl.list.appending(r.set_state(abi::RF_DONE, x.stmt.node.pos()))
+        bl.list = bl.list.appending(r.set_state(abi::RF_DONE, x.pos()))
     }
     bl.list = bl.list.appending(&syntax::ReturnStmt { results: r.use_obj(r.false_val) })
-    set_pos(bl, x.stmt.node.pos())
+    set_pos(bl, x.pos())
     return bl
 }
 
@@ -858,12 +861,12 @@ function (mutable r: &Rewriter).edit_branch(mutable x: &syntax::BranchStmt) -> s
             }
             let mutable stmts: [syntax::Stmt] = nil
             if r.check_func_misuse() {
-                stmts = [r.set_state(state, x.stmt.node.pos()), ret]
+                stmts = [r.set_state(state, x.pos()), ret]
             } else {
                 stmts = [ret]
             }
             let bl = &syntax::BlockStmt { list: stmts }
-            set_pos(bl, x.stmt.node.pos())
+            set_pos(bl, x.pos())
             return bl
         }
         ret = &syntax::ReturnStmt { results: r.use_obj(r.false_val) }
@@ -888,10 +891,10 @@ function (mutable r: &Rewriter).edit_branch(mutable x: &syntax::BranchStmt) -> s
     let as = &syntax::AssignStmt { lhs: r.next(), rhs: r.int_const(next) }
     let mutable bl = &syntax::BlockStmt { list: [as] }
     if r.check_func_misuse() {
-        bl.list = bl.list.appending(r.set_state(abi::RF_DONE, x.stmt.node.pos()))
+        bl.list = bl.list.appending(r.set_state(abi::RF_DONE, x.pos()))
     }
     bl.list = bl.list.appending(ret)
-    set_pos(bl, x.stmt.node.pos())
+    set_pos(bl, x.pos())
     return bl
 }
 
@@ -955,20 +958,20 @@ function (mutable r: &Rewriter).compute_branch_next() {
 // bracketed by any declarations and checks it requires.
 function (mutable r: &Rewriter).end_loop(loop_count: &ForLoop) {
     let mutable nfor = loop_count.nfor
-    let start = nfor.stmt.node.pos()
+    let start = nfor.pos()
     let end = nfor.body.rbrace
     let rclause = assert_as<&syntax::RangeClause>(nfor.init)
     let mutable rfunc = assert_as<&types2::Signature>(types2::core_type(rclause.x.get_type_info().type))
     if rfunc.params().len() != 1 {
         base::fatalf("invalid typecheck of range func")
     }
-    let mutable ftyp = assert_as<&types2::Signature>(types2::core_type(rfunc.params().at(0).object.type()))
+    let mutable ftyp = assert_as<&types2::Signature>(types2::core_type(rfunc.params().at(0).type()))
     if ftyp.results().len() != 1 {
         base::fatalf("invalid typecheck of range func")
     }
     r.body_closure_count += 1
     let mutable clo = r.body_func(nfor.body.list, syntax::unpack_list_expr(rclause.lhs), rclause.def, ftyp, start, end)
-    let (clo_decl, clo_var) = r.decl_single_var(fmt::sprintf("#yield%d", r.body_closure_count), clo.expr.type_and_value.get_type_info().type, clo)
+    let (clo_decl, clo_var) = r.decl_single_var(fmt::sprintf("#yield%d", r.body_closure_count), clo.get_type_info().type, clo)
     set_pos(clo_decl, start)
     let call = &syntax::ExprStmt { x: &syntax::CallExpr { fun: rclause.x, arg_list: [r.use_obj(clo_var)] } }
     set_pos(call, start)
@@ -1003,8 +1006,8 @@ function (mutable r: &Rewriter).end_loop(loop_count: &ForLoop) {
 function (r: &Rewriter).cond(op: syntax::Operator, x: syntax::Expr, y: syntax::Expr) -> &syntax::Operation {
     let mutable cond = &syntax::Operation { op: op, x: x, y: y }
     let mutable tv = syntax::TypeAndValue { type: r.bool.type() }
-    tv.expr_flags.set_is_value()
-    cond.expr.type_and_value.set_type_info(tv)
+    tv.set_is_value()
+    cond.set_type_info(tv)
     return cond
 }
 
@@ -1036,7 +1039,7 @@ function (mutable r: &Rewriter).body_func(body: [syntax::Stmt], lhs: [syntax::Ex
     {
         let mutable i = 0
         while i < ftyp.params().len() {
-            let typ = ftyp.params().at(i).object.type()
+            let typ = ftyp.params().at(i).type()
             let mutable param_var: &types2::Var = nil
             if i < lhs.length() and def {
                 let x = lhs[i]
@@ -1046,7 +1049,7 @@ function (mutable r: &Rewriter).body_func(body: [syntax::Stmt], lhs: [syntax::Ex
                 if i < lhs.length() {
                     let x = lhs[i]
                     let mutable as = &syntax::AssignStmt { lhs: x, rhs: r.use_obj(param_var) }
-                    as.simple_stmt.stmt.node.set_pos(x.pos())
+                    as.set_pos(x.pos())
                     set_pos(as.rhs, x.pos())
                     body_func.body.list = body_func.body.list.appending(as)
                 }
@@ -1056,8 +1059,8 @@ function (mutable r: &Rewriter).body_func(body: [syntax::Stmt], lhs: [syntax::Ex
         }
     }
     let mutable tv = syntax::TypeAndValue { type: types2::new_signature_type(nil, nil, nil, types2::new_tuple(params...), types2::new_tuple(results...), ftyp.variadic()) }
-    tv.expr_flags.set_is_value()
-    body_func.expr.type_and_value.set_type_info(tv)
+    tv.set_is_value()
+    body_func.set_type_info(tv)
     let loop_count = r.for_stack[r.for_stack.length() - 1]
     if r.check_func_misuse() {
         let (tmp_decl, tmp_state) = r.decl_single_var("#tmpState", r.int.type(), r.use_obj(loop_count.state_var))
@@ -1070,7 +1073,7 @@ function (mutable r: &Rewriter).body_func(body: [syntax::Stmt], lhs: [syntax::Ex
         body_func.body.list = body_func.body.list.appending(r.set_state(abi::RF_READY, end))
     }
     let mutable ret = &syntax::ReturnStmt { results: r.use_obj(r.true_val) }
-    ret.stmt.node.set_pos(end)
+    ret.set_pos(end)
     body_func.body.list = body_func.body.list.appending(ret)
     return body_func
 }
@@ -1160,7 +1163,7 @@ function (mutable r: &Rewriter).if_next(op: syntax::Operator, c: integer, zero_n
 // set_value_type marks x as a value with type typ.
 function set_value_type(x: syntax::Expr, typ: syntax::Type) {
     let mutable tv = syntax::TypeAndValue { type: typ }
-    tv.expr_flags.set_is_value()
+    tv.set_is_value()
     x.set_type_info(tv)
 }
 
@@ -1210,8 +1213,8 @@ function for_range_func(n: syntax::Node) -> (&syntax::ForStmt, boolean) {
 function (r: &Rewriter).int_const(c: integer) -> &syntax::BasicLit {
     let mutable lit = &syntax::BasicLit { value: fmt::sprint(c), kind: syntax::INT_LIT }
     let mutable tv = syntax::TypeAndValue { type: r.int.type(), value: constant::make_int64(c as int64) }
-    tv.expr_flags.set_is_value()
-    lit.expr.type_and_value.set_type_info(tv)
+    tv.set_is_value()
+    lit.set_type_info(tv)
     return lit
 }
 
@@ -1223,8 +1226,8 @@ function (mutable r: &Rewriter).state_const(s: abi::RF_State) -> &syntax::BasicL
 function (mutable r: &Rewriter).use_obj(obj: types2::Object) -> &syntax::Name {
     let mutable n = syntax::new_name(nopos, obj.name())
     let mutable tv = syntax::TypeAndValue { type: obj.type() }
-    tv.expr_flags.set_is_value()
-    n.expr.type_and_value.set_type_info(tv)
+    tv.set_is_value()
+    n.set_type_info(tv)
     r.info.uses[n] = obj
     return n
 }
@@ -1245,8 +1248,8 @@ function (mutable r: &Rewriter).make_var_name(pos: syntax::Pos, name: string, ty
     let obj = types2::new_var(pos, r.pkg, name, typ)
     let mutable n = syntax::new_name(pos, name)
     let mutable tv = syntax::TypeAndValue { type: typ }
-    tv.expr_flags.set_is_value()
-    n.expr.type_and_value.set_type_info(tv)
+    tv.set_is_value()
+    n.set_type_info(tv)
     r.info.defs[n] = obj
     return (obj, n)
 }
@@ -1263,7 +1266,7 @@ function (mutable r: &Rewriter).decl_outer_var(name: string, typ: types2::Type, 
         r.decl_stmt = &syntax::DeclStmt {}
     }
     let mutable stmt = r.decl_stmt
-    let (obj, n) = r.make_var_name(stmt.stmt.node.pos(), name, typ)
+    let (obj, n) = r.make_var_name(stmt.pos(), name, typ)
     stmt.decl_list = stmt.decl_list.appending(&syntax::VarDecl { name_list: [n], values: init })
     return obj
 }
@@ -1273,7 +1276,7 @@ function (mutable r: &Rewriter).decl_outer_var(name: string, typ: types2::Type, 
 // in a specific scope.
 function (mutable r: &Rewriter).decl_single_var(name: string, typ: types2::Type, init: syntax::Expr) -> (&syntax::DeclStmt, &types2::Var) {
     let mutable stmt = &syntax::DeclStmt {}
-    let (obj, n) = r.make_var_name(stmt.stmt.node.pos(), name, typ)
+    let (obj, n) = r.make_var_name(stmt.pos(), name, typ)
     stmt.decl_list = stmt.decl_list.appending(&syntax::VarDecl { name_list: [n], values: init })
     return (stmt, obj)
 }
@@ -1296,9 +1299,9 @@ function runtime_sym(mutable info: &types2::Info, name: string) -> &syntax::Name
     let obj = runtime_pkg.scope().lookup(name)
     let mutable n = syntax::new_name(nopos, "runtime." + name)
     let mutable tv = syntax::TypeAndValue { type: obj.type() }
-    tv.expr_flags.set_is_value()
-    tv.expr_flags.set_is_runtime_helper()
-    n.expr.type_and_value.set_type_info(tv)
+    tv.set_is_value()
+    tv.set_is_runtime_helper()
+    n.set_type_info(tv)
     info.uses[n] = obj
     return n
 }

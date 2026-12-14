@@ -202,7 +202,7 @@ export function object_kind(obj: types::Object) -> string {
                 return "type alias"
             } else {
                 {
-                    let (_, ok) = try_as<&types::TypeParam>(obj.object.type())
+                    let (_, ok) = try_as<&types::TypeParam>(obj.type())
                     if ok {
                         return "type parameter"
                     } else {

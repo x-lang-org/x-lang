@@ -9,6 +9,8 @@
 // Translated from go1.27.5 src/internal/runtime/pprof/label/labelset.go
 module label
 
+import unsafe as _
+
 // Label is a key/value pair of strings.
 export struct Label {
     export key: string,
@@ -20,6 +22,7 @@ export struct Set {
     export list: [Label],
 }
 
+//go:linkname new_set internal/runtime/pprof/label.NewSet
 // new_set constructs a LabelSet that wraps the provided labels.
 export function new_set(list: [Label]) -> Set {
     return Set { list: list }

@@ -8,6 +8,7 @@ module astutil
 
 import go.ast
 import reflect
+import unsafe as _
 
 // clone_node returns a deep copy of a Node.
 // It omits pointers to ast.{Scope,Object} variables.
@@ -15,6 +16,7 @@ export function clone_node<T: ast::Node>(n: T) -> T {
     return assert_as<T>(clone_node_inner(n))
 }
 
+//go:linkname clone_node_inner runtime/_mkmalloc/astutil.cloneNode
 function clone_node_inner(n: ast::Node) -> ast::Node {
     let mutable clone: (reflect::Value) -> reflect::Value = nil
     let set = function(dst: reflect::Value, mutable src: reflect::Value) {

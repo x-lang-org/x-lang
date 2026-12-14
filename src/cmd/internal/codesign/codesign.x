@@ -226,7 +226,7 @@ export function sign(out: [byte], data: io::Reader, id: string, code_size: int64
     outp = cdir.put(outp)
     outp = puts(outp, (id + "\000") as [byte])
     let (mutable datab, is_bytes) = try_as<&bytes::Buffer>(data)
-    let buf: [byte; 4096] = ([byte; 4096])::zero()
+    let buf: [byte; PAGE_SIZE] = ([byte; 4096])::zero()
     let mutable p = 0
     while p < code_size as integer {
         let mutable chunk: [byte] = nil

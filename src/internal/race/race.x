@@ -11,44 +11,44 @@ import unsafe
 
 export const ENABLED = true
 
-//go:linkname Acquire
+//go:linkname acquire internal/race.Acquire
 export extern function acquire(addr: unsafe::Pointer)
 
-//go:linkname Release
+//go:linkname release internal/race.Release
 export extern function release(addr: unsafe::Pointer)
 
-//go:linkname ReleaseMerge
+//go:linkname release_merge internal/race.ReleaseMerge
 export extern function release_merge(addr: unsafe::Pointer)
 
-//go:linkname Disable
+//go:linkname disable internal/race.Disable
 export extern function disable()
 
-//go:linkname Enable
+//go:linkname enable internal/race.Enable
 export extern function enable()
 
-//go:linkname Read
+//go:linkname read internal/race.Read
 export extern function read(addr: unsafe::Pointer)
 
-//go:linkname ReadPC
+//go:linkname read_pc internal/race.ReadPC
 export extern function read_pc(addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr)
 
-//go:linkname ReadObjectPC
+//go:linkname read_object_pc internal/race.ReadObjectPC
 export extern function read_object_pc(t: &abi::Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr)
 
-//go:linkname Write
+//go:linkname write internal/race.Write
 export extern function write(addr: unsafe::Pointer)
 
-//go:linkname WritePC
+//go:linkname write_pc internal/race.WritePC
 export extern function write_pc(addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr)
 
-//go:linkname WriteObjectPC
+//go:linkname write_object_pc internal/race.WriteObjectPC
 export extern function write_object_pc(t: &abi::Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr)
 
-//go:linkname ReadRange
+//go:linkname read_range internal/race.ReadRange
 export extern function read_range(addr: unsafe::Pointer, len: integer)
 
-//go:linkname WriteRange
+//go:linkname write_range internal/race.WriteRange
 export extern function write_range(addr: unsafe::Pointer, len: integer)
 
-//go:linkname Errors
+//go:linkname errors internal/race.Errors
 export extern function errors() -> integer

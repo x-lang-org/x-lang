@@ -69,7 +69,7 @@ export struct Handler {
     export path_location_handler: http::Handler,
 }
 
-function (h: &Handler).stderr() -> io::Writer {
+function (h: &Handler).stderr_inner() -> io::Writer {
     if h.stderr != nil {
         return h.stderr
     }
@@ -209,7 +209,7 @@ export function (mutable h: &Handler).serve_http(rw: http::ResponseWriter, mutab
         rw.write_header(http::STATUS_INTERNAL_SERVER_ERROR)
         h.printf("CGI error: %v", err)
     }
-    let mutable cmd = &exec::Cmd { path: path, args: [h.path].extend(h.args), dir: cwd, env: env, stderr: h.stderr() }
+    let mutable cmd = &exec::Cmd { path: path, args: [h.path].extend(h.args), dir: cwd, env: env, stderr: h.stderr_inner() }
     if req.content_length != 0 {
         cmd.stdin = req.body
     }
@@ -367,4 +367,4 @@ function upper_case_and_underscore(r: character) -> character {
     return r
 }
 
-let mutable test_hook_start_process: (&os::Process) -> unit = nil
+let mutable test_hook_start_process: (&os::Process) -> unit

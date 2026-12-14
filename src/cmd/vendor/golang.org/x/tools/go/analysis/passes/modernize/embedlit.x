@@ -335,7 +335,7 @@ function is_embedded_field_lit(info: &types::Info, top_level_type: types::Type, 
             return nil
         }
         let k = assert_as<&ast::Ident>(kv.key)
-        let (parent_obj, _, _) = types::lookup_field_or_method(top_level_type, true, obj.object.pkg(), k.name)
+        let (parent_obj, _, _) = types::lookup_field_or_method(top_level_type, true, obj.pkg(), k.name)
         if parent_obj != obj {
             return nil
         }

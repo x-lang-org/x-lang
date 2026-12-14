@@ -17,6 +17,7 @@ function chdir(mutable path: &byte) -> int32 {
 
 extern function chdir_trampoline()
 
+//go:linkname cf_bundle_get_main_bundle runtime.cfBundleGetMainBundle
 //go:nosplit
 function cf_bundle_get_main_bundle() -> uintptr {
     let mutable bundle: uintptr = 0
@@ -24,8 +25,10 @@ function cf_bundle_get_main_bundle() -> uintptr {
     return bundle
 }
 
+//go:linkname cf_bundle_get_main_bundle_trampoline runtime.cfBundleGetMainBundle_trampoline
 extern function cf_bundle_get_main_bundle_trampoline()
 
+//go:linkname cf_bundle_copy_bundle_url runtime.cfBundleCopyBundleURL
 //go:nosplit
 function cf_bundle_copy_bundle_url(bundle: uintptr) -> uintptr {
     let mutable args = struct { bundle: uintptr, ret: uintptr } { bundle: bundle }
@@ -33,8 +36,10 @@ function cf_bundle_copy_bundle_url(bundle: uintptr) -> uintptr {
     return args.ret
 }
 
+//go:linkname cf_bundle_copy_bundle_url_trampoline runtime.cfBundleCopyBundleURL_trampoline
 extern function cf_bundle_copy_bundle_url_trampoline()
 
+//go:linkname cf_bundle_copy_resource_url runtime.cfBundleCopyResourceURL
 //go:nosplit
 function cf_bundle_copy_resource_url(bundle: uintptr, resource_name: uintptr, resource_type: uintptr, sub_dir_name: uintptr) -> uintptr {
     let mutable args = struct { bundle: uintptr, resource_name: uintptr, resource_type: uintptr, sub_dir_name: uintptr, ret: uintptr } {
@@ -47,8 +52,10 @@ function cf_bundle_copy_resource_url(bundle: uintptr, resource_name: uintptr, re
     return args.ret
 }
 
+//go:linkname cf_bundle_copy_resource_url_trampoline runtime.cfBundleCopyResourceURL_trampoline
 extern function cf_bundle_copy_resource_url_trampoline()
 
+//go:linkname cf_url_get_file_system_representation runtime.cfURLGetFileSystemRepresentation
 //go:nosplit
 function cf_url_get_file_system_representation(url: uintptr, resolve_against_base: boolean, path: &byte, path_len: uintptr) -> boolean {
     let mutable args = struct { url: uintptr, resolve_against_base: uintptr, path: &byte, path_len: uintptr, ret: uintptr } { url: url, path: path, path_len: path_len }
@@ -60,8 +67,10 @@ function cf_url_get_file_system_representation(url: uintptr, resolve_against_bas
     return args.ret != 0
 }
 
+//go:linkname cf_url_get_file_system_representation_trampoline runtime.cfURLGetFileSystemRepresentation_trampoline
 extern function cf_url_get_file_system_representation_trampoline()
 
+//go:linkname cf_string_create_with_c_string runtime.cfStringCreateWithCString
 //go:nosplit
 function cf_string_create_with_c_string(alloc: uintptr, str: &byte, encoding: uintptr) -> uintptr {
     let mutable args = struct { alloc: uintptr, str: &byte, encoding: uintptr, ret: uintptr } { alloc: alloc, str: str, encoding: encoding }
@@ -70,8 +79,10 @@ function cf_string_create_with_c_string(alloc: uintptr, str: &byte, encoding: ui
     return args.ret
 }
 
+//go:linkname cf_string_create_with_c_string_trampoline runtime.cfStringCreateWithCString_trampoline
 extern function cf_string_create_with_c_string_trampoline()
 
+//go:linkname cf_bundle_get_value_for_info_dictionary_key runtime.cfBundleGetValueForInfoDictionaryKey
 //go:nosplit
 function cf_bundle_get_value_for_info_dictionary_key(bundle: uintptr, key: uintptr) -> uintptr {
     let mutable args = struct { bundle: uintptr, key: uintptr, ret: uintptr } { bundle: bundle, key: key }
@@ -79,8 +90,10 @@ function cf_bundle_get_value_for_info_dictionary_key(bundle: uintptr, key: uintp
     return args.ret
 }
 
+//go:linkname cf_bundle_get_value_for_info_dictionary_key_trampoline runtime.cfBundleGetValueForInfoDictionaryKey_trampoline
 extern function cf_bundle_get_value_for_info_dictionary_key_trampoline()
 
+//go:linkname cf_string_get_c_string runtime.cfStringGetCString
 //go:nosplit
 function cf_string_get_c_string(str: uintptr, buf: &byte, buf_len: uintptr, encoding: uintptr) -> boolean {
     let mutable args = struct { str: uintptr, buf: &byte, buf_len: uintptr, encoding: uintptr, ret: uintptr } {
@@ -94,11 +107,26 @@ function cf_string_get_c_string(str: uintptr, buf: &byte, buf_len: uintptr, enco
     return args.ret != 0
 }
 
+//go:linkname cf_string_get_c_string_trampoline runtime.cfStringGetCString_trampoline
 extern function cf_string_get_c_string_trampoline()
 
+//go:linkname cf_release runtime.cfRelease
 //go:nosplit
 function cf_release(mutable ref: uintptr) {
     libc_call(abi::func_pcabi0(cf_release_trampoline) as unsafe::Pointer, (&ref) as unsafe::Pointer)
 }
 
+//go:linkname cf_release_trampoline runtime.cfRelease_trampoline
 extern function cf_release_trampoline()
+
+//go:cgo_ldflag "-framework"
+//go:cgo_ldflag "CoreFoundation"
+//go:cgo_import_dynamic libc_chdir chdir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_CFBundleGetMainBundle CFBundleGetMainBundle "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFBundleCopyBundleURL CFBundleCopyBundleURL "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFBundleCopyResourceURL CFBundleCopyResourceURL "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFURLGetFileSystemRepresentation CFURLGetFileSystemRepresentation "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFStringCreateWithCString CFStringCreateWithCString "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFBundleGetValueForInfoDictionaryKey CFBundleGetValueForInfoDictionaryKey "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFStringGetCString CFStringGetCString "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+//go:cgo_import_dynamic libc_CFRelease CFRelease "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"

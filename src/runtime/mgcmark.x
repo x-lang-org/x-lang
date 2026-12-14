@@ -58,6 +58,7 @@ function (gp: &G).internal_blocked() -> boolean {
     return reason < WAIT_REASON_CHAN_RECEIVE_NIL_CHAN or WAIT_REASON_SYNC_WAIT_GROUP_WAIT < reason
 }
 
+//go:linkname all_gs_snapshot_sorted_for_gc runtime.allGsSnapshotSortedForGC
 // all_gs_snapshot_sorted_for_gc takes a snapshot of allgs and returns a sorted
 // array of Gs. The array is sorted by the G's status, with running Gs
 // first, followed by blocked Gs. The returned index indicates the cutoff
@@ -86,6 +87,7 @@ function all_gs_snapshot_sorted_for_gc() -> ([&G], integer) {
     return (allgs_sorted, blocked_index + 1)
 }
 
+//go:linkname gc_prepare_mark_roots runtime.gcPrepareMarkRoots
 // gc_prepare_mark_roots queues root scanning jobs (stacks, globals, and
 // some miscellany) and initializes scanning-related state.
 // The world must be stopped.
@@ -124,6 +126,7 @@ function gc_prepare_mark_roots() {
     work.base_end = work.base_stacks + (work.n_stack_roots as uint32)
 }
 
+//go:linkname gc_mark_root_check runtime.gcMarkRootCheck
 // gc_mark_root_check checks that all roots have been scanned. It is
 // purely for debugging.
 function gc_mark_root_check() {
@@ -149,7 +152,7 @@ function gc_mark_root_check() {
 }
 
 // oneptrmask for an allocation containing a single pointer.
-let mutable oneptrmask: [byte; 1] = [1]
+let mutable oneptrmask = ([byte; 1]) { 1 }
 
 // markroot scans the i'th root.
 // Preemption must be disabled (because this uses a gcWork).
@@ -244,6 +247,7 @@ function markroot(gcw: &GcWork, i: uint32, flush_bg_credit: boolean) -> int64 {
     return work_done
 }
 
+//go:linkname markroot_block runtime.markrootBlock
 // markroot_block scans the shard'th shard of the block of memory [b0,
 // b0+n0), with the given pointer mask.
 // Returns the amount of work done.
@@ -266,6 +270,7 @@ function markroot_block(b0: uintptr, n0: uintptr, ptrmask0: &uint8, gcw: &GcWork
     return n as int64
 }
 
+//go:linkname markroot_free_g_stacks runtime.markrootFreeGStacks
 // markroot_free_g_stacks frees stacks of dead Gs.
 // This does not free stacks of dead Gs cached on Ps, but having a few
 // cached stacks around isn't a problem.
@@ -298,6 +303,7 @@ function markroot_free_g_stacks() {
     unlock(&sched.g_free.lock)
 }
 
+//go:linkname markroot_spans runtime.markrootSpans
 // markroot_spans marks roots for one shard of markArenas.
 //go:nowritebarrier
 function markroot_spans(gcw: &GcWork, shard: integer) {
@@ -357,6 +363,7 @@ function markroot_spans(gcw: &GcWork, shard: integer) {
     }
 }
 
+//go:linkname gc_scan_finalizer runtime.gcScanFinalizer
 // gc_scan_finalizer scans the relevant parts of a finalizer special as a root.
 function gc_scan_finalizer(mutable spf: &Specialfinalizer, mutable s: &Mspan, gcw: &GcWork) {
     let p = s.base() + spf.special.offset / s.elemsize * s.elemsize
@@ -366,11 +373,13 @@ function gc_scan_finalizer(mutable spf: &Specialfinalizer, mutable s: &Mspan, gc
     scanblock((&spf.fn) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, nil)
 }
 
+//go:linkname gc_scan_cleanup runtime.gcScanCleanup
 // gc_scan_cleanup scans the relevant parts of a cleanup special as a root.
 function gc_scan_cleanup(mutable spc: &SpecialCleanup, gcw: &GcWork) {
     scanblock((&spc.cleanup) as unsafe::Pointer as uintptr, unsafe::sizeof(CleanupFn {}), &cleanup_fn_ptr_mask[0], gcw, nil)
 }
 
+//go:linkname gc_assist_alloc runtime.gcAssistAlloc
 // gc_assist_alloc performs GC work to make gp's assist debt positive.
 // gp must be the calling user task.
 // This must be called with preemption enabled.
@@ -483,6 +492,7 @@ function gc_assist_alloc(mutable gp: &G) {
     }
 }
 
+//go:linkname gc_assist_alloc1 runtime.gcAssistAlloc1
 // gc_assist_alloc1 is the part of gcAssistAlloc that runs on the system
 // stack. This is a separate function to make it easier to see that
 // we're not capturing anything from the user stack, since the user
@@ -523,6 +533,7 @@ function gc_assist_alloc1(mutable gp: &G, scan_work: int64) {
     }
 }
 
+//go:linkname gc_wake_all_assists runtime.gcWakeAllAssists
 // gc_wake_all_assists wakes all currently blocked assists. This is used
 // at the end of a GC cycle. gcBlackenEnabled must be false to prevent
 // new assists from going to sleep after this point.
@@ -533,6 +544,7 @@ function gc_wake_all_assists() {
     unlock(&work.assist_queue.lock)
 }
 
+//go:linkname gc_park_assist runtime.gcParkAssist
 // gc_park_assist puts the current task on the assist queue and parks.
 // gcParkAssist reports whether the assist is now satisfied. If it
 // returns false, the caller must retry the assist.
@@ -557,6 +569,7 @@ function gc_park_assist() -> boolean {
     return true
 }
 
+//go:linkname gc_flush_bg_credit runtime.gcFlushBgCredit
 // gc_flush_bg_credit flushes scanWork units of background scan work
 // credit. This first satisfies blocked assists on the
 // work.assistQueue and then flushes any remaining credit to
@@ -749,8 +762,8 @@ function scanframeworker(mutable frame: &Stkframe, mutable state: &StackScanStat
     if DEBUG_GC > 1 and frame.continpc != 0 {
         print("scanframe ", funcname(frame.fn), "\n")
     }
-    let is_async_preempt = frame.fn.valid() and frame.fn.func.func_id == abi::FUNC_ID_ASYNC_PREEMPT
-    let is_debug_call = frame.fn.valid() and frame.fn.func.func_id == abi::FUNC_ID_DEBUG_CALL_V2
+    let is_async_preempt = frame.fn.valid() and frame.fn.func_field.func_id == abi::FUNC_ID_ASYNC_PREEMPT
+    let is_debug_call = frame.fn.valid() and frame.fn.func_field.func_id == abi::FUNC_ID_DEBUG_CALL_V2
     if state.conservative or is_async_preempt or is_debug_call {
         if DEBUG_SCAN_CONSERVATIVE {
             println("conservatively scanning function", funcname(frame.fn), "at PC", frame.continpc as Hex)
@@ -758,7 +771,7 @@ function scanframeworker(mutable frame: &Stkframe, mutable state: &StackScanStat
         if frame.varp != 0 {
             let mutable size = frame.varp - frame.sp
             if size > 0 {
-                let is_sig_panic = frame.fn.valid() and frame.fn.func.func_id == abi::FUNC_ID_SIGPANIC
+                let is_sig_panic = frame.fn.valid() and frame.fn.func_field.func_id == abi::FUNC_ID_SIGPANIC
                 if USES_LR and (is_sig_panic or is_async_preempt or is_debug_call) {
                     size += align_up(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)
                 }
@@ -816,12 +829,14 @@ const GC_DRAIN_IDLE: GcDrainFlags = 4
 
 const GC_DRAIN_FRACTIONAL: GcDrainFlags = 8
 
+//go:linkname gc_drain_mark_worker_idle runtime.gcDrainMarkWorkerIdle
 // gc_drain_mark_worker_idle is a wrapper for gcDrain that exists to better account
 // mark time in profiles.
 function gc_drain_mark_worker_idle(gcw: &GcWork) {
     gc_drain(gcw, GC_DRAIN_IDLE | GC_DRAIN_UNTIL_PREEMPT | GC_DRAIN_FLUSH_BG_CREDIT)
 }
 
+//go:linkname gc_drain_mark_worker_dedicated runtime.gcDrainMarkWorkerDedicated
 // gc_drain_mark_worker_dedicated is a wrapper for gcDrain that exists to better account
 // mark time in profiles.
 function gc_drain_mark_worker_dedicated(gcw: &GcWork, until_preempt: boolean) {
@@ -832,12 +847,14 @@ function gc_drain_mark_worker_dedicated(gcw: &GcWork, until_preempt: boolean) {
     gc_drain(gcw, flags)
 }
 
+//go:linkname gc_drain_mark_worker_fractional runtime.gcDrainMarkWorkerFractional
 // gc_drain_mark_worker_fractional is a wrapper for gcDrain that exists to better account
 // mark time in profiles.
 function gc_drain_mark_worker_fractional(gcw: &GcWork) {
     gc_drain(gcw, GC_DRAIN_FRACTIONAL | GC_DRAIN_UNTIL_PREEMPT | GC_DRAIN_FLUSH_BG_CREDIT)
 }
 
+//go:linkname gc_next_mark_root runtime.gcNextMarkRoot
 // gc_next_mark_root safely increments work.markrootNext and returns the
 // index of the next root job. The returned boolean is true if the root job
 // is valid, and false if there are no more root jobs to be claimed,
@@ -860,6 +877,7 @@ function gc_next_mark_root() -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname gc_drain runtime.gcDrain
 // gc_drain scans roots and objects in work buffers, blackening grey
 // objects until it is unable to get more work. It may return before
 // GC is done; it's the caller's responsibility to balance work from
@@ -997,6 +1015,7 @@ function gc_drain(mutable gcw: &GcWork, flags: GcDrainFlags) {
     }
 }
 
+//go:linkname gc_drain_n runtime.gcDrainN
 // gc_drain_n blackens grey objects until it has performed roughly
 // scanWork units of scan work or the G is preempted. This is
 // best-effort, so it may perform less work if it fails to get a work
@@ -1127,6 +1146,7 @@ function scanblock(b0: uintptr, n0: uintptr, ptrmask: &uint8, gcw: &GcWork, muta
     }
 }
 
+//go:linkname scan_conservative runtime.scanConservative
 // scan_conservative scans block [b, b+n) conservatively, treating any
 // pointer-like value in the block as a pointer.
 // If ptrmask != nil, only words that are marked in ptrmask are
@@ -1268,6 +1288,7 @@ function greyobject(obj: uintptr, base: uintptr, off: uintptr, mutable span: &Ms
     }
 }
 
+//go:linkname gc_dump_object runtime.gcDumpObject
 // gc_dump_object dumps the contents of obj for debugging and marks the
 // field at byte offset off in obj.
 function gc_dump_object(label: string, obj: uintptr, off: uintptr) {
@@ -1341,6 +1362,7 @@ function gcmarknewobject(mutable span: &Mspan, obj: uintptr) {
     gcw.bytes_marked += span.elemsize as uint64
 }
 
+//go:linkname gc_mark_tiny_allocs runtime.gcMarkTinyAllocs
 // gc_mark_tiny_allocs greys all active tiny alloc blocks.
 // The world must be stopped.
 function gc_mark_tiny_allocs() {

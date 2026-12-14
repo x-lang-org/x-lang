@@ -12,13 +12,13 @@ import testing
 import time
 import unicode.utf8
 
-let mutable wrap_seed = flag::int64("wrapseed", 0, "use `seed` for wrap test (default auto-seeds)")
+let mutable wrap_seed = flag::int64_val("wrapseed", 0, "use `seed` for wrap test (default auto-seeds)")
 
 export function test_wrap(mutable t: &testing::T) {
     if *wrap_seed == 0 {
         *wrap_seed = time::now().unix_nano()
     }
-    t.common.logf("-wrapseed=%#x\n", *wrap_seed)
+    t.logf("-wrapseed=%#x\n", *wrap_seed)
     let mutable r = rand::new(rand::new_source(*wrap_seed))
     let s = "1234567890αβcdefghijklmnopqrstuvwxyz"
     let s_n = utf8::rune_count_in_string(s)
@@ -39,29 +39,29 @@ export function test_wrap(mutable t: &testing::T) {
     }
     {
         let mutable n = 1
-        while n <= words.length() and not t.common.failed() {
+        while n <= words.length() and not t.failed() {
             t.run(fmt::sprint("n=", n), function(mutable t: &testing::T) {
                 let words = words[..<n]
-                t.common.logf("words: %v", words)
+                t.logf("words: %v", words)
                 {
                     let mutable max = 1
-                    while max < 100 and not t.common.failed() {
+                    while max < 100 and not t.failed() {
                         t.run(fmt::sprint("max=", max), function(mutable t: &testing::T) {
                             let seq = wrap(words, max)
                             let mutable start = 0
                             let mutable score = 0 as int64
                             if seq.length() == 0 {
-                                t.common.fatalf("wrap seq is empty")
+                                t.fatalf("wrap seq is empty")
                             }
                             if seq[0] != 0 {
-                                t.common.fatalf("wrap seq does not start with 0")
+                                t.fatalf("wrap seq does not start with 0")
                             }
                             for n in seq[1..] {
                                 if n <= start {
-                                    t.common.fatalf("wrap seq is non-increasing: %v", seq)
+                                    t.fatalf("wrap seq is non-increasing: %v", seq)
                                 }
                                 if n > words.length() {
-                                    t.common.fatalf("wrap seq contains %d > %d: %v", n, words.length(), seq)
+                                    t.fatalf("wrap seq contains %d > %d: %v", n, words.length(), seq)
                                 }
                                 let mutable size = -1
                                 for s in words[start..<n] {
@@ -69,18 +69,18 @@ export function test_wrap(mutable t: &testing::T) {
                                 }
                                 if n - start == 1 and size >= max {
                                 } else if size > max {
-                                    t.common.fatalf("wrap used overlong line %d:%d: %v", start, n, words[start..<n])
+                                    t.fatalf("wrap used overlong line %d:%d: %v", start, n, words[start..<n])
                                 } else if n != words.length() {
                                     score += ((max - size) as int64) * ((max - size) as int64) + wrap_penalty(words[n - 1])
                                 }
                                 start = n
                             }
                             if start != words.length() {
-                                t.common.fatalf("wrap seq does not use all words (%d < %d): %v", start, words.length(), seq)
+                                t.fatalf("wrap seq does not use all words (%d < %d): %v", start, words.length(), seq)
                             }
                             let (slow_seq, slow_score) = wrap_slow(words, max)
                             if score != slow_score {
-                                t.common.fatalf("wrap score = %d != wrapSlow score %d\nwrap: %v\nslow: %v", score, slow_score, seq, slow_seq)
+                                t.fatalf("wrap score = %d != wrapSlow score %d\nwrap: %v\nslow: %v", score, slow_score, seq, slow_seq)
                             }
                         })
                         max += 1

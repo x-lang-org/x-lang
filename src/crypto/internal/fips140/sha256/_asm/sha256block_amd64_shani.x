@@ -19,8 +19,8 @@ function block_shani() {
     cmpq(num_bytes_inner, imm(0))
     jeq(label_ref("done"))
     addq(data_ptr, num_bytes_inner)
-    vmovdqu(Mem { digest_ptr }.offset(0 * 16), state0)
-    vmovdqu(Mem { digest_ptr }.offset(1 * 16), state1)
+    vmovdqu(Mem { base: digest_ptr }.offset(0 * 16), state0)
+    vmovdqu(Mem { base: digest_ptr }.offset(1 * 16), state1)
     pshufd(imm(0xb1), state0, state0)
     pshufd(imm(0x1b), state1, state1)
     vmovdqa(state0, m4)
@@ -42,7 +42,7 @@ function round_loop() {
     rounds0to11(m0, nil, 0, nop)
     rounds0to11(m1, m0, 1, sha256msg1)
     rounds0to11(m2, m1, 2, sha256msg1)
-    vmovdqu(Mem { data_ptr }.offset(3 * 16), msg)
+    vmovdqu(Mem { base: data_ptr }.offset(3 * 16), msg)
     pshufb(shuf_mask, msg)
     rounds12to59(m3, 3, m2, m0, sha256msg1, vmovrev)
     rounds12to59(m0, 4, m3, m1, sha256msg1, vmov)
@@ -58,7 +58,7 @@ function round_loop() {
     rounds12to59(m2, 14, m1, m3, nop, vmov)
     comment("do rounds 60-63")
     vmovdqa(m3, msg)
-    paddd(Mem { sha256_constants }.offset(15 * 32), msg)
+    paddd(Mem { base: sha256_constants }.offset(15 * 32), msg)
     sha256_rnds2(msg, state0, state1)
     pshufd(imm(0x0e), msg, msg)
     sha256_rnds2(msg, state1, state0)
@@ -75,8 +75,8 @@ function round_loop() {
     vmovdqa(state0, m4)
     pblendw(imm(0xf0), state1, state0)
     palignr(imm(8), m4, state1)
-    vmovdqu(state0, Mem { digest_ptr }.offset(0 * 16))
-    vmovdqu(state1, Mem { digest_ptr }.offset(1 * 16))
+    vmovdqu(state0, Mem { base: digest_ptr }.offset(0 * 16))
+    vmovdqu(state1, Mem { base: digest_ptr }.offset(1 * 16))
 }
 
 function done() {
@@ -140,10 +140,10 @@ export type VecFunc = (VecPhysical, VecPhysical) -> unit
 // which is replaced with a nop for rounds where it is not needed
 // refer to Gulley, et al for more information
 function rounds0to11(m: VecPhysical, a: VecPhysical, c: integer, sha256msg1: VecFunc) {
-    vmovdqu(Mem { data_ptr }.offset(c * 16), msg)
+    vmovdqu(Mem { base: data_ptr }.offset(c * 16), msg)
     pshufb(shuf_mask, msg)
     vmovdqa(msg, m)
-    paddd(Mem { sha256_constants }.offset(c * 32), msg)
+    paddd(Mem { base: sha256_constants }.offset(c * 32), msg)
     sha256_rnds2(msg, state0, state1)
     pshufd(u8(0x0e), msg, msg)
     sha256_rnds2(msg, state1, state0)
@@ -157,7 +157,7 @@ function rounds0to11(m: VecPhysical, a: VecPhysical, c: integer, sha256msg1: Vec
 // refer to Gulley, et al for more information
 function rounds12to59(m: VecPhysical, c: integer, a: VecPhysical, t: VecPhysical, sha256msg1: VecFunc, movop: VecFunc) {
     movop(m, msg)
-    paddd(Mem { sha256_constants }.offset(c * 32), msg)
+    paddd(Mem { base: sha256_constants }.offset(c * 32), msg)
     sha256_rnds2(msg, state0, state1)
     vmovdqa(m, m4)
     palignr(imm(4), a, m4)

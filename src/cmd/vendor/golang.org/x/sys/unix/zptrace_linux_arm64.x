@@ -5,12 +5,14 @@ module unix
 
 import unsafe
 
+//go:linkname ptrace_get_reg_set_arm64 golang.org/x/sys/unix.PtraceGetRegSetArm64
 // ptrace_get_reg_set_arm64 fetches the registers used by arm64 binaries.
 export function ptrace_get_reg_set_arm64(pid: integer, addr: integer, regsout: &PtraceRegsArm64) -> Error {
     let mutable iovec = Iovec { base: regsout as unsafe::Pointer as &byte, len: unsafe::sizeof(*regsout) as uint64 }
     return ptrace_ptr(PTRACE_GETREGSET, pid, addr as uintptr, (&iovec) as unsafe::Pointer)
 }
 
+//go:linkname ptrace_set_reg_set_arm64 golang.org/x/sys/unix.PtraceSetRegSetArm64
 // ptrace_set_reg_set_arm64 sets the registers used by arm64 binaries.
 export function ptrace_set_reg_set_arm64(pid: integer, addr: integer, regs: &PtraceRegsArm64) -> Error {
     let mutable iovec = Iovec { base: regs as unsafe::Pointer as &byte, len: unsafe::sizeof(*regs) as uint64 }

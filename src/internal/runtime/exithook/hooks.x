@@ -26,21 +26,26 @@ export struct Hook {
     export run_on_failure: boolean,
 }
 
-let mutable locked = atomic::Int32 {}
+let mutable locked: atomic::Int32
 
-let mutable run_goid = atomic::Uint64 {}
+//go:linkname run_goid internal/runtime/exithook.runGoid
+let mutable run_goid: atomic::Uint64
 
-let mutable hooks: [Hook] = nil
+let mutable hooks: [Hook]
 
-let mutable running: boolean = false
+let mutable running: boolean
 
+//go:linkname gosched internal/runtime/exithook.Gosched
 // runtime sets these for us
-export let mutable gosched: () -> unit = nil
+export let mutable gosched: () -> unit
 
-export let mutable goid: () -> uint64 = nil
+//go:linkname goid internal/runtime/exithook.Goid
+export let mutable goid: () -> uint64
 
-export let mutable throw: (string) -> unit = nil
+//go:linkname throw internal/runtime/exithook.Throw
+export let mutable throw: (string) -> unit
 
+//go:linkname add internal/runtime/exithook.Add
 // add adds a new exit hook.
 export function add(h: Hook) {
     while not locked.compare_and_swap(0, 1) {
@@ -50,6 +55,7 @@ export function add(h: Hook) {
     locked.store(0)
 }
 
+//go:linkname run internal/runtime/exithook.Run
 // run runs the exit hooks.
 // If an exit hook panics, Run will throw with the panic on the stack.
 // If an exit hook invokes exit in the same task, the task will throw.

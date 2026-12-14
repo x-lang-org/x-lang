@@ -13,7 +13,7 @@ import testing
 export function test_deadcode(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let tests: [struct { src: string, pos: [string], neg: [string] }] = [
         struct { src: string, pos: [string], neg: [string] } { src: "reflectcall", pos: nil, neg: ["main.T.M"] },
         struct { src: string, pos: [string], neg: [string] } { src: "typedesc", pos: nil, neg: ["type:main.T"] },
@@ -34,16 +34,16 @@ export function test_deadcode(mutable t: &testing::T) {
             let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-ldflags=-dumpdep", "-o", exe, src)
             let (out, err) = cmd.combined_output()
             if err != nil {
-                t.common.fatalf("%v: %v:\n%s", cmd.args, err, out)
+                t.fatalf("%v: %v:\n%s", cmd.args, err, out)
             }
             for pos in test.pos {
                 if not bytes::contains(out, (pos + "\n") as [byte]) {
-                    t.common.errorf("%s should be reachable. Output:\n%s", pos, out)
+                    t.errorf("%s should be reachable. Output:\n%s", pos, out)
                 }
             }
             for neg in test.neg {
                 if bytes::contains(out, (neg + "\n") as [byte]) {
-                    t.common.errorf("%s should not be reachable. Output:\n%s", neg, out)
+                    t.errorf("%s should not be reachable. Output:\n%s", neg, out)
                 }
             }
         })

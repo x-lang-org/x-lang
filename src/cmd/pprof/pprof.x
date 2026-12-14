@@ -265,10 +265,10 @@ function (mutable f: &File).dwarf_source_line(addr: uint64) -> [driver::Frame] {
     }
     if f.dwarf != nil {
         let mutable r = f.dwarf.reader()
-        let (unit, err) = r.seek_pc(addr)
+        let (unit_val, err) = r.seek_pc(addr)
         if err == nil {
             {
-                let frames = f.dwarf_source_line_entry(r, unit, addr)
+                let frames = f.dwarf_source_line_entry(r, unit_val, addr)
                 if frames != nil {
                     return frames
                 }

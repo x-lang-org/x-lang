@@ -19,7 +19,7 @@ const ERRORF_FORMAT_INDEX = 2
 export function test_error_calls(mutable t: &testing::T) {
     let (files, err) = pkg_files(".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
         syntax::inspect(file, function(n: syntax::Node) -> boolean {
@@ -37,7 +37,7 @@ export function test_error_calls(mutable t: &testing::T) {
             {
                 let n = call.arg_list.length()
                 if n < ERRORF_MIN_ARG_COUNT {
-                    t.common.errorf("%s: got %d arguments, want at least %d", call.expr.node.pos(), n, ERRORF_MIN_ARG_COUNT)
+                    t.errorf("%s: got %d arguments, want at least %d", call.pos(), n, ERRORF_MIN_ARG_COUNT)
                     return false
                 }
             }
@@ -50,7 +50,7 @@ export function test_error_calls(mutable t: &testing::T) {
                             let (s, err) = strconv::unquote(lit.value)
                             if err == nil {
                                 if not balanced_parentheses(s) {
-                                    t.common.errorf("%s: unbalanced parentheses/brackets", lit.expr.node.pos())
+                                    t.errorf("%s: unbalanced parentheses/brackets", lit.pos())
                                 }
                             }
                         }

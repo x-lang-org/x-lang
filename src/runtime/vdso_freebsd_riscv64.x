@@ -5,8 +5,11 @@
 // Translated from go1.27.5 src/runtime/vdso_freebsd_riscv64.go
 module runtime
 
+import unsafe as _
+
 const VDSO_TH_ALGO_RISCV_RDTIME = 1
 
+//go:linkname get_cntxct runtime.getCntxct
 extern function get_cntxct() -> uint32
 
 //go:nosplit

@@ -8,4 +8,7 @@ module cgo
 
 import unsafe as _
 
-let mutable guard_local: uintptr = 0
+let mutable guard_local: uintptr
+
+//go:linkname guard_local __guard_local
+//go:cgo_export_dynamic __guard_local __guard_local

@@ -44,7 +44,7 @@ export function test_names(mutable t: &testing::T) {
     for (i, tt) in name_tests {
         let s = fmt::sprint(tt.val)
         if s != tt.str {
-            t.common.errorf("#%d: Sprint(%d) = %q, want %q", i, tt.val, s, tt.str)
+            t.errorf("#%d: Sprint(%d) = %q, want %q", i, tt.val, s, tt.str)
         }
     }
 }

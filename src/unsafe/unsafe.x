@@ -205,7 +205,7 @@ export extern function slice(ptr: &ArbitraryType, len: IntegerType) -> [Arbitrar
 // unspecified memory address.
 export extern function slice_data(slice: [ArbitraryType]) -> &ArbitraryType
 
-// string returns a string value whose underlying bytes
+// string_val returns a string value whose underlying bytes
 // start at ptr and whose length is len.
 // The len argument must be of integer type or an untyped constant.
 // A constant len argument must be non-negative and representable by a value of type int;
@@ -214,7 +214,7 @@ export extern function slice_data(slice: [ArbitraryType]) -> &ArbitraryType
 // a run-time panic occurs.
 // Since Go strings are immutable, the bytes passed to String
 // must not be modified as long as the returned string value exists.
-export extern function string(ptr: &byte, len: IntegerType) -> string
+export extern function string_val(ptr: &byte, len: IntegerType) -> string
 
 // string_data returns a pointer to the underlying bytes of str.
 // For an empty string the return value is unspecified, and may be nil.

@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/hypot.go
 module math
 
+import unsafe as _
+
+//go:linkname hypot math.Hypot
 // hypot returns [Sqrt](p*p + q*q), taking care to avoid
 // unnecessary overflow and underflow.
 // Special cases are:
@@ -19,6 +22,7 @@ export function hypot(p: float, q: float) -> float {
     return hypot_inner(p, q)
 }
 
+//go:linkname hypot_inner math.hypot
 function hypot_inner(mutable p: float, mutable q: float) -> float {
     (p, q) = (abs(p), abs(q))
     when {

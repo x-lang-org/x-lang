@@ -116,17 +116,17 @@ let case_test: [CaseT] = [
 export function test_is_letter(mutable t: &testing::T) {
     for r in upper_test {
         if not is_letter(r) {
-            t.common.errorf("IsLetter(U+%04X) = false, want true", r)
+            t.errorf("IsLetter(U+%04X) = false, want true", r)
         }
     }
     for r in letter_test {
         if not is_letter(r) {
-            t.common.errorf("IsLetter(U+%04X) = false, want true", r)
+            t.errorf("IsLetter(U+%04X) = false, want true", r)
         }
     }
     for r in notletter_test {
         if is_letter(r) {
-            t.common.errorf("IsLetter(U+%04X) = true, want false", r)
+            t.errorf("IsLetter(U+%04X) = true, want false", r)
         }
     }
 }
@@ -134,17 +134,17 @@ export function test_is_letter(mutable t: &testing::T) {
 export function test_is_upper(mutable t: &testing::T) {
     for r in upper_test {
         if not is_upper(r) {
-            t.common.errorf("IsUpper(U+%04X) = false, want true", r)
+            t.errorf("IsUpper(U+%04X) = false, want true", r)
         }
     }
     for r in notupper_test {
         if is_upper(r) {
-            t.common.errorf("IsUpper(U+%04X) = true, want false", r)
+            t.errorf("IsUpper(U+%04X) = true, want false", r)
         }
     }
     for r in notletter_test {
         if is_upper(r) {
-            t.common.errorf("IsUpper(U+%04X) = true, want false", r)
+            t.errorf("IsUpper(U+%04X) = true, want false", r)
         }
     }
 }
@@ -168,7 +168,7 @@ export function test_to(mutable t: &testing::T) {
     for c in case_test {
         let r = to(c.cas, c.in)
         if c.out != r {
-            t.common.errorf("To(U+%04X, %s) = U+%04X want U+%04X", c.in, case_string(c.cas), r, c.out)
+            t.errorf("To(U+%04X, %s) = U+%04X want U+%04X", c.in, case_string(c.cas), r, c.out)
         }
     }
 }
@@ -180,7 +180,7 @@ export function test_to_upper_case(mutable t: &testing::T) {
         }
         let r = to_upper(c.in)
         if c.out != r {
-            t.common.errorf("ToUpper(U+%04X) = U+%04X want U+%04X", c.in, r, c.out)
+            t.errorf("ToUpper(U+%04X) = U+%04X want U+%04X", c.in, r, c.out)
         }
     }
 }
@@ -192,7 +192,7 @@ export function test_to_lower_case(mutable t: &testing::T) {
         }
         let r = to_lower(c.in)
         if c.out != r {
-            t.common.errorf("ToLower(U+%04X) = U+%04X want U+%04X", c.in, r, c.out)
+            t.errorf("ToLower(U+%04X) = U+%04X want U+%04X", c.in, r, c.out)
         }
     }
 }
@@ -204,7 +204,7 @@ export function test_to_title_case(mutable t: &testing::T) {
         }
         let r = to_title(c.in)
         if c.out != r {
-            t.common.errorf("ToTitle(U+%04X) = U+%04X want U+%04X", c.in, r, c.out)
+            t.errorf("ToTitle(U+%04X) = U+%04X want U+%04X", c.in, r, c.out)
         }
     }
 }
@@ -212,12 +212,12 @@ export function test_to_title_case(mutable t: &testing::T) {
 export function test_is_space(mutable t: &testing::T) {
     for c in space_test {
         if not is_space(c) {
-            t.common.errorf("IsSpace(U+%04X) = false; want true", c)
+            t.errorf("IsSpace(U+%04X) = false; want true", c)
         }
     }
     for c in letter_test {
         if is_space(c) {
-            t.common.errorf("IsSpace(U+%04X) = true; want false", c)
+            t.errorf("IsSpace(U+%04X) = true; want false", c)
         }
     }
 }
@@ -229,28 +229,28 @@ export function test_letter_optimizations(mutable t: &testing::T) {
         let mutable i = 0 as character
         while i <= MAX_LATIN1 {
             if is(letter, i) != is_letter(i) {
-                t.common.errorf("IsLetter(U+%04X) disagrees with Is(Letter)", i)
+                t.errorf("IsLetter(U+%04X) disagrees with Is(Letter)", i)
             }
             if is(upper, i) != is_upper(i) {
-                t.common.errorf("IsUpper(U+%04X) disagrees with Is(Upper)", i)
+                t.errorf("IsUpper(U+%04X) disagrees with Is(Upper)", i)
             }
             if is(lower, i) != is_lower(i) {
-                t.common.errorf("IsLower(U+%04X) disagrees with Is(Lower)", i)
+                t.errorf("IsLower(U+%04X) disagrees with Is(Lower)", i)
             }
             if is(title, i) != is_title(i) {
-                t.common.errorf("IsTitle(U+%04X) disagrees with Is(Title)", i)
+                t.errorf("IsTitle(U+%04X) disagrees with Is(Title)", i)
             }
             if is(white_space, i) != is_space(i) {
-                t.common.errorf("IsSpace(U+%04X) disagrees with Is(White_Space)", i)
+                t.errorf("IsSpace(U+%04X) disagrees with Is(White_Space)", i)
             }
             if to(UPPER_CASE, i) != to_upper(i) {
-                t.common.errorf("ToUpper(U+%04X) disagrees with To(Upper)", i)
+                t.errorf("ToUpper(U+%04X) disagrees with To(Upper)", i)
             }
             if to(LOWER_CASE, i) != to_lower(i) {
-                t.common.errorf("ToLower(U+%04X) disagrees with To(Lower)", i)
+                t.errorf("ToLower(U+%04X) disagrees with To(Lower)", i)
             }
             if to(TITLE_CASE, i) != to_title(i) {
-                t.common.errorf("ToTitle(U+%04X) disagrees with To(Title)", i)
+                t.errorf("ToTitle(U+%04X) disagrees with To(Title)", i)
             }
             i += 1
         }
@@ -263,22 +263,22 @@ export function test_turkish_case(mutable t: &testing::T) {
     for (i, l) in lower {
         let u = upper[i]
         if turkish_case.to_lower(l) != l {
-            t.common.errorf("lower(U+%04X) is U+%04X not U+%04X", l, turkish_case.to_lower(l), l)
+            t.errorf("lower(U+%04X) is U+%04X not U+%04X", l, turkish_case.to_lower(l), l)
         }
         if turkish_case.to_upper(u) != u {
-            t.common.errorf("upper(U+%04X) is U+%04X not U+%04X", u, turkish_case.to_upper(u), u)
+            t.errorf("upper(U+%04X) is U+%04X not U+%04X", u, turkish_case.to_upper(u), u)
         }
         if turkish_case.to_upper(l) != u {
-            t.common.errorf("upper(U+%04X) is U+%04X not U+%04X", l, turkish_case.to_upper(l), u)
+            t.errorf("upper(U+%04X) is U+%04X not U+%04X", l, turkish_case.to_upper(l), u)
         }
         if turkish_case.to_lower(u) != l {
-            t.common.errorf("lower(U+%04X) is U+%04X not U+%04X", u, turkish_case.to_lower(l), l)
+            t.errorf("lower(U+%04X) is U+%04X not U+%04X", u, turkish_case.to_lower(l), l)
         }
         if turkish_case.to_title(u) != u {
-            t.common.errorf("title(U+%04X) is U+%04X not U+%04X", u, turkish_case.to_title(u), u)
+            t.errorf("title(U+%04X) is U+%04X not U+%04X", u, turkish_case.to_title(u), u)
         }
         if turkish_case.to_title(l) != u {
-            t.common.errorf("title(U+%04X) is U+%04X not U+%04X", l, turkish_case.to_title(l), u)
+            t.errorf("title(U+%04X) is U+%04X not U+%04X", l, turkish_case.to_title(l), u)
         }
     }
 }
@@ -293,7 +293,7 @@ export function test_simple_fold(mutable t: &testing::T) {
             {
                 let r = simple_fold(r)
                 if r != out {
-                    t.common.errorf("SimpleFold(%#U) = %#U, want %#U", r, r, out)
+                    t.errorf("SimpleFold(%#U) = %#U, want %#U", r, r, out)
                 }
             }
             r = out
@@ -302,12 +302,12 @@ export function test_simple_fold(mutable t: &testing::T) {
     {
         let r = simple_fold(-42)
         if r != -42 {
-            t.common.errorf("SimpleFold(-42) = %v, want -42", r)
+            t.errorf("SimpleFold(-42) = %v, want -42", r)
         }
     }
 }
 
-let calibrate = flag::bool("calibrate", false, "compute crossover for linear vs. binary search")
+let calibrate = flag::bool_val("calibrate", false, "compute crossover for linear vs. binary search")
 
 export function test_calibrate(t: &testing::T) {
     if not (*calibrate) {
@@ -412,18 +412,18 @@ export function test_latin_offset(mutable t: &testing::T) {
                 i += 1
             }
             if tab.latin_offset != i {
-                t.common.errorf("%s: LatinOffset=%d, want %d", name, tab.latin_offset, i)
+                t.errorf("%s: LatinOffset=%d, want %d", name, tab.latin_offset, i)
             }
         }
     }
 }
 
 export function test_special_case_no_mapping(mutable t: &testing::T) {
-    let no_change_for_capital_a = CaseRange { lo: 'A', hi: 'A', delta: [0, 0, 0] }
+    let no_change_for_capital_a = CaseRange { lo: 'A', hi: 'A', delta: ([character; MAX_CASE]) { 0, 0, 0 } }
     let got = strings::to_lower_special([no_change_for_capital_a] as SpecialCase, "ABC")
     let want = "Abc"
     if got != want {
-        t.common.errorf("got %q; want %q", got, want)
+        t.errorf("got %q; want %q", got, want)
     }
 }
 
@@ -438,46 +438,46 @@ export function test_negative_rune(mutable t: &testing::T) {
             }
             let r = (base - (1 << 31)) as character
             if is(letter, r) {
-                t.common.errorf("Is(Letter, 0x%x - 1<<31) = true, want false", base)
+                t.errorf("Is(Letter, 0x%x - 1<<31) = true, want false", base)
             }
             if is_control(r) {
-                t.common.errorf("IsControl(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsControl(0x%x - 1<<31) = true, want false", base)
             }
             if is_digit(r) {
-                t.common.errorf("IsDigit(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsDigit(0x%x - 1<<31) = true, want false", base)
             }
             if is_graphic(r) {
-                t.common.errorf("IsGraphic(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsGraphic(0x%x - 1<<31) = true, want false", base)
             }
             if is_letter(r) {
-                t.common.errorf("IsLetter(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsLetter(0x%x - 1<<31) = true, want false", base)
             }
             if is_lower(r) {
-                t.common.errorf("IsLower(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsLower(0x%x - 1<<31) = true, want false", base)
             }
             if is_mark(r) {
-                t.common.errorf("IsMark(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsMark(0x%x - 1<<31) = true, want false", base)
             }
             if is_number(r) {
-                t.common.errorf("IsNumber(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsNumber(0x%x - 1<<31) = true, want false", base)
             }
             if is_print(r) {
-                t.common.errorf("IsPrint(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsPrint(0x%x - 1<<31) = true, want false", base)
             }
             if is_punct(r) {
-                t.common.errorf("IsPunct(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsPunct(0x%x - 1<<31) = true, want false", base)
             }
             if is_space(r) {
-                t.common.errorf("IsSpace(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsSpace(0x%x - 1<<31) = true, want false", base)
             }
             if is_symbol(r) {
-                t.common.errorf("IsSymbol(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsSymbol(0x%x - 1<<31) = true, want false", base)
             }
             if is_title(r) {
-                t.common.errorf("IsTitle(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsTitle(0x%x - 1<<31) = true, want false", base)
             }
             if is_upper(r) {
-                t.common.errorf("IsUpper(0x%x - 1<<31) = true, want false", base)
+                t.errorf("IsUpper(0x%x - 1<<31) = true, want false", base)
             }
             i += 1
         }

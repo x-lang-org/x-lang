@@ -50,23 +50,40 @@ function go_cmd() -> string {
 
 // contexts are the default contexts which are scanned.
 let contexts: [&build::Context] = [
-    &build::Context { "linux", "386", true }, &build::Context { "linux", "386" },
-    &build::Context { "linux", "amd64", true }, &build::Context { "linux", "amd64" },
-    &build::Context { "linux", "arm", true }, &build::Context { "linux", "arm" },
-    &build::Context { "darwin", "amd64", true }, &build::Context { "darwin", "amd64" },
-    &build::Context { "darwin", "arm64", true }, &build::Context { "darwin", "arm64" },
-    &build::Context { "windows", "amd64" }, &build::Context { "windows", "386" },
-    &build::Context { "freebsd", "386", true }, &build::Context { "freebsd", "386" },
-    &build::Context { "freebsd", "amd64", true }, &build::Context { "freebsd", "amd64" },
-    &build::Context { "freebsd", "arm", true }, &build::Context { "freebsd", "arm" },
-    &build::Context { "freebsd", "arm64", true }, &build::Context { "freebsd", "arm64" },
-    &build::Context { "freebsd", "riscv64", true }, &build::Context { "freebsd", "riscv64" },
-    &build::Context { "netbsd", "386", true }, &build::Context { "netbsd", "386" },
-    &build::Context { "netbsd", "amd64", true }, &build::Context { "netbsd", "amd64" },
-    &build::Context { "netbsd", "arm", true }, &build::Context { "netbsd", "arm" },
-    &build::Context { "netbsd", "arm64", true }, &build::Context { "netbsd", "arm64" },
-    &build::Context { "openbsd", "386", true }, &build::Context { "openbsd", "386" },
-    &build::Context { "openbsd", "amd64", true }, &build::Context { "openbsd", "amd64" }
+    &build::Context { goos: "linux", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "linux", goarch: "386" },
+    &build::Context { goos: "linux", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "linux", goarch: "amd64" },
+    &build::Context { goos: "linux", goarch: "arm", cgo_enabled: true },
+    &build::Context { goos: "linux", goarch: "arm" },
+    &build::Context { goos: "darwin", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "darwin", goarch: "amd64" },
+    &build::Context { goos: "darwin", goarch: "arm64", cgo_enabled: true },
+    &build::Context { goos: "darwin", goarch: "arm64" },
+    &build::Context { goos: "windows", goarch: "amd64" },
+    &build::Context { goos: "windows", goarch: "386" },
+    &build::Context { goos: "freebsd", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "386" },
+    &build::Context { goos: "freebsd", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "amd64" },
+    &build::Context { goos: "freebsd", goarch: "arm", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "arm" },
+    &build::Context { goos: "freebsd", goarch: "arm64", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "arm64" },
+    &build::Context { goos: "freebsd", goarch: "riscv64", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "riscv64" },
+    &build::Context { goos: "netbsd", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "386" },
+    &build::Context { goos: "netbsd", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "amd64" },
+    &build::Context { goos: "netbsd", goarch: "arm", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "arm" },
+    &build::Context { goos: "netbsd", goarch: "arm64", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "arm64" },
+    &build::Context { goos: "openbsd", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "openbsd", goarch: "386" },
+    &build::Context { goos: "openbsd", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "openbsd", goarch: "amd64" }
 ]
 
 function context_name(c: &build::Context) -> string {
@@ -87,7 +104,7 @@ let mutable exit_code = 0
 export function check(mutable t: &testing::T) {
     let (check_files, err) = filepath::glob(filepath::join(testenv::goroot(t), "api/go1*.txt"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable next_files: [string] = nil
     {
@@ -95,7 +112,7 @@ export function check(mutable t: &testing::T) {
         if strings::contains(v, "devel") or strings::contains(v, "beta") {
             let (next, err) = filepath::glob(filepath::join(testenv::goroot(t), "api/next/*.txt"))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             next_files = next
         }
@@ -104,7 +121,7 @@ export function check(mutable t: &testing::T) {
         c.compiler = build::default.compiler
         let (mutable baseline, err) = buildcfg::parse_goexperiment(c.goos, c.goarch, "")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         for exp in baseline.enabled() {
             c.tool_tags = c.tool_tags.appending("goexperiment." + exp)
@@ -166,10 +183,10 @@ export function check(mutable t: &testing::T) {
     }
     let exception = file_features(filepath::join(testenv::goroot(t), "api/except.txt"), false)
     if exit_code == 1 {
-        t.common.errorf("API database problems found")
+        t.errorf("API database problems found")
     }
     if not compare_api(bw, features, required, exception) {
-        t.common.errorf("API differences found")
+        t.errorf("API differences found")
     }
 }
 
@@ -405,7 +422,7 @@ struct ListImports {
     import_map: {string: {string: string}},
 }
 
-let mutable list_cache = sync::Map {}
+let mutable list_cache: sync::Map
 
 // list_sem is a semaphore restricting concurrent invocations of 'go list'. 'go
 // list' has its own internal concurrency, so we use a hard-coded constant (to
@@ -546,7 +563,7 @@ export function (self_recv: ApiPackage).string() -> string {
 
 // Importing is a sentinel taking the place in Walker.imported
 // for a package that is in the process of being imported.
-let mutable importing = ApiPackage {}
+let mutable importing: ApiPackage
 
 // Walker.import implements types.Importer.
 export function (mutable w: &Walker).import(name: string) -> (&types::Package, Error) {
@@ -631,7 +648,7 @@ function (mutable w: &Walker).import_from_inner(from_path: string, from_dir: str
             }
         }
     }
-    let filenames = ([string])::with_length(0).extend(info.go_files).extend(info.cgo_files)
+    let filenames = (nil as [string]).extend(info.go_files).extend(info.cgo_files)
     let mutable files: [&ast::File] = nil
     for file in filenames {
         let (f, err) = w.parse_file(dir, file)
@@ -682,7 +699,7 @@ function sorted_method_names(mutable typ: &types::Interface) -> [string] {
     let n = typ.num_methods()
     let mutable list = ([string])::with_length(n)
     for i in 0..<list.length() {
-        list[i] = typ.method(i).object.name()
+        list[i] = typ.method(i).name()
     }
     slices::sort(list)
     return list
@@ -729,144 +746,147 @@ function (mutable w: &Walker).sorted_embeddeds(mutable typ: &types::Interface) -
 }
 
 function (mutable w: &Walker).write_type(mutable buf: &bytes::Buffer, typ: types::Type) {
-    when typ is {
-        &types::Basic as typ => {
-            let mutable s = typ.name()
-            when typ.kind() is {
-                types::UNSAFE_POINTER => {
-                    s = "unsafe.Pointer"
-                }
-                types::UNTYPED_BOOL => {
-                    s = "ideal-bool"
-                }
-                types::UNTYPED_INT => {
-                    s = "ideal-int"
-                }
-                types::UNTYPED_RUNE => {
-                    s = "ideal-char"
-                }
-                types::UNTYPED_FLOAT => {
-                    s = "ideal-float"
-                }
-                types::UNTYPED_COMPLEX => {
-                    s = "ideal-complex"
-                }
-                types::UNTYPED_STRING => {
-                    s = "ideal-string"
-                }
-                types::UNTYPED_NIL => {
-                    panic("should never see untyped nil type")
-                }
-                _ => {
-                    when s is {
-                        "byte" => {
-                            s = "uint8"
-                        }
-                        "rune" => {
-                            s = "int32"
-                        }
+    {
+        let typ = typ
+        when typ is {
+            &types::Basic as typ => {
+                let mutable s = typ.name()
+                when typ.kind() is {
+                    types::UNSAFE_POINTER => {
+                        s = "unsafe.Pointer"
                     }
-                }
-            }
-            buf.write_string(s)
-        }
-        &types::Array as typ => {
-            fmt::fprintf(buf, "[%d]", typ.len())
-            w.write_type(buf, typ.elem())
-        }
-        &types::Slice as typ => {
-            buf.write_string("[]")
-            w.write_type(buf, typ.elem())
-        }
-        &types::Struct => {
-            buf.write_string("struct")
-        }
-        &types::Pointer as typ => {
-            buf.write_byte('*')
-            w.write_type(buf, typ.elem())
-        }
-        &types::Tuple => {
-            panic("should never see a tuple type")
-        }
-        &types::Signature as typ => {
-            buf.write_string("func")
-            w.write_signature(buf, typ)
-        }
-        &types::Interface as typ => {
-            buf.write_string("interface{")
-            if typ.num_methods() > 0 or typ.num_embeddeds() > 0 {
-                buf.write_byte(' ')
-            }
-            if typ.num_methods() > 0 {
-                buf.write_string(strings::join(sorted_method_names(typ), ", "))
-            }
-            if typ.num_embeddeds() > 0 {
-                buf.write_string(strings::join(w.sorted_embeddeds(typ), ", "))
-            }
-            if typ.num_methods() > 0 or typ.num_embeddeds() > 0 {
-                buf.write_byte(' ')
-            }
-            buf.write_string("}")
-        }
-        &types::Map as typ => {
-            buf.write_string("map[")
-            w.write_type(buf, typ.key())
-            buf.write_byte(']')
-            w.write_type(buf, typ.elem())
-        }
-        &types::Chan as typ => {
-            let mutable s: string = ""
-            when typ.dir() is {
-                types::SEND_ONLY => {
-                    s = "chan<- "
-                }
-                types::RECV_ONLY => {
-                    s = "<-chan "
-                }
-                types::SEND_RECV => {
-                    s = "chan "
-                }
-                _ => {
-                    panic("unreachable")
-                }
-            }
-            buf.write_string(s)
-            w.write_type(buf, typ.elem())
-        }
-        &types::Alias as typ => {
-            w.write_type(buf, types::unalias(typ))
-        }
-        &types::Named as typ => {
-            let mutable obj = typ.obj()
-            let mutable pkg = obj.object.pkg()
-            if pkg != nil and pkg != w.current.package {
-                buf.write_string(pkg.name())
-                buf.write_byte('.')
-            }
-            buf.write_string(typ.obj().object.name())
-            {
-                let mutable targs = typ.type_args()
-                if targs.len() > 0 {
-                    buf.write_byte('[')
-                    {
-                        let mutable i = 0
-                        while i < targs.len() {
-                            if i > 0 {
-                                buf.write_string(", ")
+                    types::UNTYPED_BOOL => {
+                        s = "ideal-bool"
+                    }
+                    types::UNTYPED_INT => {
+                        s = "ideal-int"
+                    }
+                    types::UNTYPED_RUNE => {
+                        s = "ideal-char"
+                    }
+                    types::UNTYPED_FLOAT => {
+                        s = "ideal-float"
+                    }
+                    types::UNTYPED_COMPLEX => {
+                        s = "ideal-complex"
+                    }
+                    types::UNTYPED_STRING => {
+                        s = "ideal-string"
+                    }
+                    types::UNTYPED_NIL => {
+                        panic("should never see untyped nil type")
+                    }
+                    _ => {
+                        when s is {
+                            "byte" => {
+                                s = "uint8"
                             }
-                            w.write_type(buf, targs.at(i))
-                            i += 1
+                            "rune" => {
+                                s = "int32"
+                            }
                         }
                     }
-                    buf.write_byte(']')
+                }
+                buf.write_string(s)
+            }
+            &types::Array as typ => {
+                fmt::fprintf(buf, "[%d]", typ.len())
+                w.write_type(buf, typ.elem())
+            }
+            &types::Slice as typ => {
+                buf.write_string("[]")
+                w.write_type(buf, typ.elem())
+            }
+            &types::Struct => {
+                buf.write_string("struct")
+            }
+            &types::Pointer as typ => {
+                buf.write_byte('*')
+                w.write_type(buf, typ.elem())
+            }
+            &types::Tuple => {
+                panic("should never see a tuple type")
+            }
+            &types::Signature as typ => {
+                buf.write_string("func")
+                w.write_signature(buf, typ)
+            }
+            &types::Interface as typ => {
+                buf.write_string("interface{")
+                if typ.num_methods() > 0 or typ.num_embeddeds() > 0 {
+                    buf.write_byte(' ')
+                }
+                if typ.num_methods() > 0 {
+                    buf.write_string(strings::join(sorted_method_names(typ), ", "))
+                }
+                if typ.num_embeddeds() > 0 {
+                    buf.write_string(strings::join(w.sorted_embeddeds(typ), ", "))
+                }
+                if typ.num_methods() > 0 or typ.num_embeddeds() > 0 {
+                    buf.write_byte(' ')
+                }
+                buf.write_string("}")
+            }
+            &types::Map as typ => {
+                buf.write_string("map[")
+                w.write_type(buf, typ.key())
+                buf.write_byte(']')
+                w.write_type(buf, typ.elem())
+            }
+            &types::Chan as typ => {
+                let mutable s: string = ""
+                when typ.dir() is {
+                    types::SEND_ONLY => {
+                        s = "chan<- "
+                    }
+                    types::RECV_ONLY => {
+                        s = "<-chan "
+                    }
+                    types::SEND_RECV => {
+                        s = "chan "
+                    }
+                    _ => {
+                        panic("unreachable")
+                    }
+                }
+                buf.write_string(s)
+                w.write_type(buf, typ.elem())
+            }
+            &types::Alias as typ => {
+                w.write_type(buf, types::unalias(typ))
+            }
+            &types::Named as typ => {
+                let mutable obj = typ.obj()
+                let mutable pkg = obj.pkg()
+                if pkg != nil and pkg != w.current.package {
+                    buf.write_string(pkg.name())
+                    buf.write_byte('.')
+                }
+                buf.write_string(typ.obj().name())
+                {
+                    let mutable targs = typ.type_args()
+                    if targs.len() > 0 {
+                        buf.write_byte('[')
+                        {
+                            let mutable i = 0
+                            while i < targs.len() {
+                                if i > 0 {
+                                    buf.write_string(", ")
+                                }
+                                w.write_type(buf, targs.at(i))
+                                i += 1
+                            }
+                        }
+                        buf.write_byte(']')
+                    }
                 }
             }
-        }
-        &types::TypeParam as typ => {
-            fmt::fprintf(buf, "$%d", typ.index())
-        }
-        _ => {
-            panic(fmt::sprintf("unknown type %T", typ))
+            &types::TypeParam as typ => {
+                fmt::fprintf(buf, "$%d", typ.index())
+            }
+            _ => {
+                panic(fmt::sprintf("unknown type %T", typ))
+            }
         }
     }
 }
@@ -886,7 +906,7 @@ function (mutable w: &Walker).write_signature(mutable buf: &bytes::Buffer, mutab
             }
             1 => {
                 buf.write_byte(' ')
-                w.write_type(buf, res.at(0).object.type())
+                w.write_type(buf, res.at(0).type())
             }
             _ => {
                 buf.write_byte(' ')
@@ -926,7 +946,7 @@ function (mutable w: &Walker).write_params(mutable buf: &bytes::Buffer, mutable 
             if i > 0 {
                 buf.write_string(", ")
             }
-            let mutable typ = t.at(i).object.type()
+            let mutable typ = t.at(i).type()
             if variadic and i + 1 == n {
                 buf.write_string("...")
                 typ = (assert_as<&types::Slice>(typ)).elem()
@@ -951,51 +971,54 @@ function (mutable w: &Walker).signature_string(sig: &types::Signature) -> string
 }
 
 function (mutable w: &Walker).emit_obj(obj: types::Object) {
-    when obj is {
-        &types::Const as obj => {
-            if w.is_deprecated(obj) {
-                w.emitf("const %s //deprecated", obj.object.name())
+    {
+        let obj = obj
+        when obj is {
+            &types::Const as obj => {
+                if w.is_deprecated(obj) {
+                    w.emitf("const %s //deprecated", obj.name())
+                }
+                w.emitf("const %s %s", obj.name(), w.type_string(obj.type()))
+                let x = obj.val()
+                let short = x.string()
+                let exact = x.exact_string()
+                if short == exact {
+                    w.emitf("const %s = %s", obj.name(), short)
+                } else {
+                    w.emitf("const %s = %s  // %s", obj.name(), short, exact)
+                }
             }
-            w.emitf("const %s %s", obj.object.name(), w.type_string(obj.object.type()))
-            let x = obj.val()
-            let short = x.string()
-            let exact = x.exact_string()
-            if short == exact {
-                w.emitf("const %s = %s", obj.object.name(), short)
-            } else {
-                w.emitf("const %s = %s  // %s", obj.object.name(), short, exact)
+            &types::Var as obj => {
+                if w.is_deprecated(obj) {
+                    w.emitf("var %s //deprecated", obj.name())
+                }
+                w.emitf("var %s %s", obj.name(), w.type_string(obj.type()))
             }
-        }
-        &types::Var as obj => {
-            if w.is_deprecated(obj) {
-                w.emitf("var %s //deprecated", obj.object.name())
+            &types::TypeName as obj => {
+                w.emit_type(obj)
             }
-            w.emitf("var %s %s", obj.object.name(), w.type_string(obj.object.type()))
-        }
-        &types::TypeName as obj => {
-            w.emit_type(obj)
-        }
-        &types::Func as obj => {
-            w.emit_func(obj)
-        }
-        _ => {
-            panic("unknown object: " + obj.string())
+            &types::Func as obj => {
+                w.emit_func(obj)
+            }
+            _ => {
+                panic("unknown object: " + obj.string())
+            }
         }
     }
 }
 
 function (mutable w: &Walker).emit_type(mutable obj: &types::TypeName) {
-    let mutable name = obj.object.name()
+    let mutable name = obj.name()
     if w.is_deprecated(obj) {
         w.emitf("type %s //deprecated", name)
     }
-    let typ = obj.object.type()
+    let typ = obj.type()
     if obj.is_alias() {
         w.emitf("type %s = %s", name, w.type_string(typ))
         return
     }
     {
-        let tparams = (assert_as<&types::Named>(obj.object.type())).type_params()
+        let tparams = (assert_as<&types::Named>(obj.type())).type_params()
         if tparams != nil {
             let mutable buf = bytes::Buffer {}
             buf.write_string(name)
@@ -1003,16 +1026,19 @@ function (mutable w: &Walker).emit_type(mutable obj: &types::TypeName) {
             name = buf.string()
         }
     }
-    when typ.underlying() is {
-        &types::Struct as typ => {
-            w.emit_struct_type(name, typ)
-        }
-        &types::Interface as typ => {
-            w.emit_iface_type(name, typ)
-            return
-        }
-        _ => {
-            w.emitf("type %s %s", name, w.type_string(typ.underlying()))
+    {
+        let typ = typ.underlying()
+        when typ is {
+            &types::Struct as typ => {
+                w.emit_struct_type(name, typ)
+            }
+            &types::Interface as typ => {
+                w.emit_iface_type(name, typ)
+                return
+            }
+            _ => {
+                w.emitf("type %s %s", name, w.type_string(typ.underlying()))
+            }
         }
     }
     let mutable method_names: {string: boolean} = nil
@@ -1054,11 +1080,11 @@ function (mutable w: &Walker).emit_struct_type(name: string, mutable typ: &types
         let mutable i = 0
         while i < typ.num_fields() {
             let mutable f = typ.field(i)
-            if not f.object.exported() {
+            if not f.exported() {
                 i += 1
                 continue
             }
-            let typ = f.object.type()
+            let typ = f.type()
             if f.anonymous() {
                 if w.is_deprecated(f) {
                     w.emitf("embedded %s //deprecated", w.type_string(typ))
@@ -1068,9 +1094,9 @@ function (mutable w: &Walker).emit_struct_type(name: string, mutable typ: &types
                 continue
             }
             if w.is_deprecated(f) {
-                w.emitf("%s //deprecated", f.object.name())
+                w.emitf("%s //deprecated", f.name())
             }
-            w.emitf("%s %s", f.object.name(), w.type_string(typ))
+            w.emitf("%s %s", f.name(), w.type_string(typ))
             i += 1
         }
     }
@@ -1086,16 +1112,16 @@ function (mutable w: &Walker).emit_iface_type(name: string, typ: &types::Interfa
         let n = mset.len()
         while i < n {
             let mutable m = assert_as<&types::Func>(mset.at(i).obj())
-            if not m.object.exported() {
+            if not m.exported() {
                 complete = false
                 i += 1
                 continue
             }
-            method_names = method_names.appending(m.object.name())
+            method_names = method_names.appending(m.name())
             if w.is_deprecated(m) {
-                w.emitf("%s //deprecated", m.object.name())
+                w.emitf("%s //deprecated", m.name())
             }
-            w.emitf("%s%s", m.object.name(), w.signature_string(m.signature()))
+            w.emitf("%s%s", m.name(), w.signature_string(m.signature()))
             i += 1
         }
     }
@@ -1120,14 +1146,14 @@ function (mutable w: &Walker).emit_func(mutable f: &types::Func) {
         panic("method considered a regular function: " + f.string())
     }
     if w.is_deprecated(f) {
-        w.emitf("func %s //deprecated", f.object.name())
+        w.emitf("func %s //deprecated", f.name())
     }
-    w.emitf("func %s%s", f.object.name(), w.signature_string(sig))
+    w.emitf("func %s%s", f.name(), w.signature_string(sig))
 }
 
 function (mutable w: &Walker).emit_method(mutable m: &types::Selection) {
     let mutable sig = assert_as<&types::Signature>(m.type())
-    let recv = sig.recv().object.type()
+    let recv = sig.recv().type()
     if true {
         let mutable base = recv
         {
@@ -1138,7 +1164,7 @@ function (mutable w: &Walker).emit_method(mutable m: &types::Selection) {
         }
         {
             let mutable obj = (assert_as<&types::Named>(base)).obj()
-            if not obj.object.exported() {
+            if not obj.exported() {
                 log::fatalf("exported method with unexported receiver base type: %s", m)
             }
         }

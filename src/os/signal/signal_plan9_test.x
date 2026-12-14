@@ -11,42 +11,46 @@ import runtime
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname wait_sig os/signal.waitSig
 function wait_sig(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal) {
     wait race {
         let s = c.receive() => {
             if s != sig {
-                t.common.fatalf("signal was %v, want %v", s, sig)
+                t.fatalf("signal was %v, want %v", s, sig)
             }
         }
         time::after(1 * time::SECOND).receive() => {
-            t.common.fatalf("timeout waiting for %v", sig)
+            t.fatalf("timeout waiting for %v", sig)
         }
     }
 }
 
+//go:linkname test_signal os/signal.TestSignal
 // Test that basic signal handling works.
 export function test_signal(mutable t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
     notify(c, "hangup" as syscall::Note)
     defer stop(c)
-    t.common.logf("hangup...")
+    t.logf("hangup...")
     post_note(syscall::getpid(), "hangup")
     wait_sig(t, c, "hangup" as syscall::Note)
     let c1 = Channel<os::Signal>::new(1)
     notify(c1)
-    t.common.logf("alarm...")
+    t.logf("alarm...")
     post_note(syscall::getpid(), "alarm")
     wait_sig(t, c1, "alarm" as syscall::Note)
-    t.common.logf("hangup...")
+    t.logf("hangup...")
     post_note(syscall::getpid(), "hangup")
     wait_sig(t, c1, "hangup" as syscall::Note)
-    t.common.logf("hangup...")
+    t.logf("hangup...")
     post_note(syscall::getpid(), "hangup")
     wait_sig(t, c1, "hangup" as syscall::Note)
     wait_sig(t, c, "hangup" as syscall::Note)
 }
 
+//go:linkname test_stress os/signal.TestStress
 export function test_stress(t: &testing::T) {
     let mutable dur = 3 * time::SECOND
     if testing::short() {
@@ -93,10 +97,11 @@ export function test_stress(t: &testing::T) {
     time::sleep(10 * time::MILLISECOND)
 }
 
+//go:linkname test_stop os/signal.TestStop
 // Test that Stop cancels the channel's registrations.
 export function test_stop(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let sigs = ["alarm", "hangup"]
     for sig in sigs {
@@ -112,7 +117,7 @@ export function test_stop(mutable t: &testing::T) {
         stop(c)
         wait race {
             let s = c.receive() => {
-                t.common.fatalf("unexpected signal %v", s)
+                t.fatalf("unexpected signal %v", s)
             }
             time::after(100 * time::MILLISECOND).receive() => {
             }
@@ -122,7 +127,7 @@ export function test_stop(mutable t: &testing::T) {
         }
         wait race {
             let s = c.receive() => {
-                t.common.fatalf("unexpected signal %v", s)
+                t.fatalf("unexpected signal %v", s)
             }
             time::after(100 * time::MILLISECOND).receive() => {
             }
@@ -130,6 +135,7 @@ export function test_stop(mutable t: &testing::T) {
     }
 }
 
+//go:linkname post_note os/signal.postNote
 function post_note(pid: integer, note: string) -> Error {
     let (mutable f, mutable err) = os::open_file("/proc/" + strconv::itoa(pid) + "/note", os::O_WRONLY, 0)
     if err != nil {

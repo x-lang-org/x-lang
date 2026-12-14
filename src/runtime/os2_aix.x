@@ -13,100 +13,100 @@ module runtime
 import internal.runtime.sys
 import unsafe
 
-let mutable libc_n_pthreads: LibFunc = 0
+let mutable libc_n_pthreads: LibFunc
 
-let mutable libc_mod_init: LibFunc = 0
+let mutable libc_mod_init: LibFunc
 
 // libc
-let mutable libc_errno: LibFunc = 0
+let mutable libc_errno: LibFunc
 
-let mutable libc_clock_gettime: LibFunc = 0
+let mutable libc_clock_gettime: LibFunc
 
-let mutable libc_close: LibFunc = 0
+let mutable libc_close: LibFunc
 
-let mutable libc_exit: LibFunc = 0
+let mutable libc_exit: LibFunc
 
-let mutable libc_getpid: LibFunc = 0
+let mutable libc_getpid: LibFunc
 
-let mutable libc_getsystemcfg: LibFunc = 0
+let mutable libc_getsystemcfg: LibFunc
 
-let mutable libc_kill: LibFunc = 0
+let mutable libc_kill: LibFunc
 
-let mutable libc_madvise: LibFunc = 0
+let mutable libc_madvise: LibFunc
 
-let mutable libc_malloc: LibFunc = 0
+let mutable libc_malloc: LibFunc
 
-let mutable libc_mmap: LibFunc = 0
+let mutable libc_mmap: LibFunc
 
-let mutable libc_mprotect: LibFunc = 0
+let mutable libc_mprotect: LibFunc
 
-let mutable libc_munmap: LibFunc = 0
+let mutable libc_munmap: LibFunc
 
-let mutable libc_open: LibFunc = 0
+let mutable libc_open: LibFunc
 
-let mutable libc_pipe: LibFunc = 0
+let mutable libc_pipe: LibFunc
 
-let mutable libc_raise: LibFunc = 0
+let mutable libc_raise: LibFunc
 
-let mutable libc_read: LibFunc = 0
+let mutable libc_read: LibFunc
 
-let mutable libc_sched_yield: LibFunc = 0
+let mutable libc_sched_yield: LibFunc
 
-let mutable libc_sem_init: LibFunc = 0
+let mutable libc_sem_init: LibFunc
 
-let mutable libc_sem_post: LibFunc = 0
+let mutable libc_sem_post: LibFunc
 
-let mutable libc_sem_timedwait: LibFunc = 0
+let mutable libc_sem_timedwait: LibFunc
 
-let mutable libc_sem_wait: LibFunc = 0
+let mutable libc_sem_wait: LibFunc
 
-let mutable libc_setitimer: LibFunc = 0
+let mutable libc_setitimer: LibFunc
 
-let mutable libc_sigaction: LibFunc = 0
+let mutable libc_sigaction: LibFunc
 
-let mutable libc_sigaltstack: LibFunc = 0
+let mutable libc_sigaltstack: LibFunc
 
-let mutable libc_sysconf: LibFunc = 0
+let mutable libc_sysconf: LibFunc
 
-let mutable libc_usleep: LibFunc = 0
+let mutable libc_usleep: LibFunc
 
-let mutable libc_write: LibFunc = 0
+let mutable libc_write: LibFunc
 
-let mutable libc_getuid: LibFunc = 0
+let mutable libc_getuid: LibFunc
 
-let mutable libc_geteuid: LibFunc = 0
+let mutable libc_geteuid: LibFunc
 
-let mutable libc_getgid: LibFunc = 0
+let mutable libc_getgid: LibFunc
 
-let mutable libc_getegid: LibFunc = 0
+let mutable libc_getegid: LibFunc
 
-let mutable libpthread_pth_init: LibFunc = 0
+let mutable libpthread_pth_init: LibFunc
 
-let mutable libpthread_attr_destroy: LibFunc = 0
+let mutable libpthread_attr_destroy: LibFunc
 
-let mutable libpthread_attr_init: LibFunc = 0
+let mutable libpthread_attr_init: LibFunc
 
-let mutable libpthread_attr_getstacksize: LibFunc = 0
+let mutable libpthread_attr_getstacksize: LibFunc
 
-let mutable libpthread_attr_setstacksize: LibFunc = 0
+let mutable libpthread_attr_setstacksize: LibFunc
 
-let mutable libpthread_attr_setdetachstate: LibFunc = 0
+let mutable libpthread_attr_setdetachstate: LibFunc
 
-let mutable libpthread_attr_setstackaddr: LibFunc = 0
+let mutable libpthread_attr_setstackaddr: LibFunc
 
-let mutable libpthread_create: LibFunc = 0
+let mutable libpthread_create: LibFunc
 
-let mutable libpthread_sigthreadmask: LibFunc = 0
+let mutable libpthread_sigthreadmask: LibFunc
 
-let mutable libpthread_self: LibFunc = 0
+let mutable libpthread_self: LibFunc
 
-let mutable libpthread_kill: LibFunc = 0
+let mutable libpthread_kill: LibFunc
 
 type LibFunc = uintptr
 
 // asmsyscall6 calls the libc symbol using a C convention.
 // It's defined in sys_aix_ppc64.go.
-let mutable asmsyscall6: LibFunc = 0
+let mutable asmsyscall6: LibFunc
 
 //go:nowritebarrier
 //go:nosplit
@@ -583,7 +583,97 @@ function pthread_self() -> Pthread {
     return r as Pthread
 }
 
+//go:linkname signal_m runtime.signalM
 //go:nosplit
 function signal_m(mp: &M, sig: integer) {
     syscall2(&libpthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
 }
+
+//go:cgo_import_dynamic libc___n_pthreads __n_pthreads "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libc___mod_init __mod_init "libc.a/shr_64.o"
+//go:linkname libc_n_pthreads libc___n_pthreads
+//go:linkname libc_mod_init libc___mod_init
+//go:cgo_import_dynamic libc__Errno _Errno "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_close close "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_exit _exit "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_getpid getpid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_kill kill "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_madvise madvise "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_malloc malloc "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_mmap mmap "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_mprotect mprotect "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_munmap munmap "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_open open "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_pipe pipe "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_raise raise "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_read read "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sched_yield sched_yield "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sem_init sem_init "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sem_post sem_post "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sem_timedwait sem_timedwait "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sem_wait sem_wait "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setitimer setitimer "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sigaction sigaction "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_sysconf sysconf "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_usleep usleep "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_write write "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_getuid getuid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_geteuid geteuid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_getgid getgid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_getegid getegid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libpthread___pth_init __pth_init "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_attr_destroy pthread_attr_destroy "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_attr_init pthread_attr_init "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_attr_getstacksize pthread_attr_getstacksize "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_attr_setstacksize pthread_attr_setstacksize "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_attr_setdetachstate pthread_attr_setdetachstate "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_attr_setstackaddr pthread_attr_setstackaddr "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_create pthread_create "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_sigthreadmask sigthreadmask "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_self pthread_self "libpthread.a/shr_xpg5_64.o"
+//go:cgo_import_dynamic libpthread_kill pthread_kill "libpthread.a/shr_xpg5_64.o"
+//go:linkname libc_errno libc__Errno
+//go:linkname libc_clock_gettime libc_clock_gettime
+//go:linkname libc_close libc_close
+//go:linkname libc_exit libc_exit
+//go:linkname libc_getpid libc_getpid
+//go:linkname libc_getsystemcfg libc_getsystemcfg
+//go:linkname libc_kill libc_kill
+//go:linkname libc_madvise libc_madvise
+//go:linkname libc_malloc libc_malloc
+//go:linkname libc_mmap libc_mmap
+//go:linkname libc_mprotect libc_mprotect
+//go:linkname libc_munmap libc_munmap
+//go:linkname libc_open libc_open
+//go:linkname libc_pipe libc_pipe
+//go:linkname libc_raise libc_raise
+//go:linkname libc_read libc_read
+//go:linkname libc_sched_yield libc_sched_yield
+//go:linkname libc_sem_init libc_sem_init
+//go:linkname libc_sem_post libc_sem_post
+//go:linkname libc_sem_timedwait libc_sem_timedwait
+//go:linkname libc_sem_wait libc_sem_wait
+//go:linkname libc_setitimer libc_setitimer
+//go:linkname libc_sigaction libc_sigaction
+//go:linkname libc_sigaltstack libc_sigaltstack
+//go:linkname libc_sysconf libc_sysconf
+//go:linkname libc_usleep libc_usleep
+//go:linkname libc_write libc_write
+//go:linkname libc_getuid libc_getuid
+//go:linkname libc_geteuid libc_geteuid
+//go:linkname libc_getgid libc_getgid
+//go:linkname libc_getegid libc_getegid
+//go:linkname libpthread_pth_init libpthread___pth_init
+//go:linkname libpthread_attr_destroy libpthread_attr_destroy
+//go:linkname libpthread_attr_init libpthread_attr_init
+//go:linkname libpthread_attr_getstacksize libpthread_attr_getstacksize
+//go:linkname libpthread_attr_setstacksize libpthread_attr_setstacksize
+//go:linkname libpthread_attr_setdetachstate libpthread_attr_setdetachstate
+//go:linkname libpthread_attr_setstackaddr libpthread_attr_setstackaddr
+//go:linkname libpthread_create libpthread_create
+//go:linkname libpthread_sigthreadmask libpthread_sigthreadmask
+//go:linkname libpthread_self libpthread_self
+//go:linkname libpthread_kill libpthread_kill

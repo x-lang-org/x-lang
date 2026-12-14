@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/syscall/export_wasip1_test.go
 module syscall
 
+import unsafe as _
+
+//go:linkname join_path syscall.JoinPath
 export function join_path(dir: string, file: string) -> string {
     return join_path_inner(dir, file)
 }

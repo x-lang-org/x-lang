@@ -95,7 +95,7 @@ function (p: &Package).godefs(f: &File, args: [string]) -> string {
     return buf.string()
 }
 
-let mutable gofmt_buf = strings::Builder {}
+let mutable gofmt_buf: strings::Builder
 
 // gofmt returns the gofmt-formatted string for an AST node.
 function gofmt(n: any) -> string {

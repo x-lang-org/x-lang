@@ -9,7 +9,9 @@ import reflect
 import runtime
 import runtime.metrics
 import testing
+import unsafe as _
 
+//go:linkname test_panic_nil runtime.TestPanicNil
 export function test_panic_nil(mutable t: &testing::T) {
     t.run("default", function(t: &testing::T) {
         check_panic_nil(t, &runtime::PanicNilError {})
@@ -24,6 +26,7 @@ export function test_panic_nil(mutable t: &testing::T) {
     })
 }
 
+//go:linkname check_panic_nil runtime.checkPanicNil
 function check_panic_nil(mutable t: &testing::T, want: any) {
     let name = "/godebug/non-default-behavior/panicnil:events"
     let s: [metrics::Sample] = [metrics::Sample { name: name }]
@@ -33,18 +36,18 @@ function check_panic_nil(mutable t: &testing::T, want: any) {
         let e = recover()
         if reflect::type_of(e) != reflect::type_of(want) {
             println(e, want)
-            t.common.errorf("recover() = %v, want %v", e, want)
+            t.errorf("recover() = %v, want %v", e, want)
             panic(e)
         }
         metrics::read(s)
         let v2 = s[0].value.uint64()
         if want == nil {
             if v2 != v1 + 1 {
-                t.common.errorf("recover() with panicnil=1 did not increment metric %s", name)
+                t.errorf("recover() with panicnil=1 did not increment metric %s", name)
             }
         } else {
             if v2 != v1 {
-                t.common.errorf("recover() with panicnil=0 incremented metric %s: %d -> %d", name, v1, v2)
+                t.errorf("recover() with panicnil=0 incremented metric %s: %d -> %d", name, v1, v2)
             }
         }
     }()

@@ -42,11 +42,11 @@ export function test_multi_parse(mutable t: &testing::T) {
         let (template, err) = new("root").parse(test.input)
         when {
             err == nil and not test.ok => {
-                t.common.errorf("%q: expected error; got none", test.name)
+                t.errorf("%q: expected error; got none", test.name)
                 continue
             }
             err != nil and test.ok => {
-                t.common.errorf("%q: unexpected error: %v", test.name, err)
+                t.errorf("%q: unexpected error: %v", test.name, err)
                 continue
             }
             err != nil and not test.ok => {
@@ -60,18 +60,18 @@ export function test_multi_parse(mutable t: &testing::T) {
             continue
         }
         if template.common.tmpl.length() != test.names.length() + 1 {
-            t.common.errorf("%s: wrong number of templates; wanted %d got %d", test.name, test.names.length(), template.common.tmpl.length())
+            t.errorf("%s: wrong number of templates; wanted %d got %d", test.name, test.names.length(), template.common.tmpl.length())
             continue
         }
         for (i, name) in test.names {
             let (mutable tmpl, ok) = template.common.tmpl[name]
             if not ok {
-                t.common.errorf("%s: can't find template %q", test.name, name)
+                t.errorf("%s: can't find template %q", test.name, name)
                 continue
             }
             let result = tmpl.tree.root.string()
             if result != test.results[i] {
-                t.common.errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.results[i])
+                t.errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.results[i])
             }
         }
     }
@@ -93,11 +93,11 @@ const MULTI_TEXT2 = "\n\t{{define \"dot\"}}{{.}}{{end}}\n\t{{define \"nested\"}}
 export function test_multi_execute(mutable t: &testing::T) {
     let (mutable template, mutable err) = new("root").parse(MULTI_TEXT1)
     if err != nil {
-        t.common.fatalf("parse error for 1: %s", err)
+        t.fatalf("parse error for 1: %s", err)
     }
     (_, err) = template.parse(MULTI_TEXT2)
     if err != nil {
-        t.common.fatalf("parse error for 2: %s", err)
+        t.fatalf("parse error for 2: %s", err)
     }
     test_execute_inner(multi_exec_tests, template, t)
 }
@@ -105,12 +105,12 @@ export function test_multi_execute(mutable t: &testing::T) {
 export function test_parse_files(mutable t: &testing::T) {
     let (_, mutable err) = parse_files("DOES NOT EXIST")
     if err == nil {
-        t.common.error("expected error for non-existent file; got none")
+        t.error("expected error for non-existent file; got none")
     }
     let mutable template = new("root")
     (_, err) = template.parse_files("testdata/file1.tmpl", "testdata/file2.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(multi_exec_tests, template, t)
 }
@@ -118,16 +118,16 @@ export function test_parse_files(mutable t: &testing::T) {
 export function test_parse_glob(mutable t: &testing::T) {
     let (_, mutable err) = parse_glob("DOES NOT EXIST")
     if err == nil {
-        t.common.error("expected error for non-existent file; got none")
+        t.error("expected error for non-existent file; got none")
     }
     (_, err) = new("error").parse_glob("[x")
     if err == nil {
-        t.common.error("expected error for bad pattern; got none")
+        t.error("expected error for bad pattern; got none")
     }
     let mutable template = new("root")
     (_, err) = template.parse_glob("testdata/file*.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(multi_exec_tests, template, t)
 }
@@ -137,14 +137,14 @@ export function test_parse_fs(mutable t: &testing::T) {
     {
         let (_, err) = parse_fs(fs, "DOES NOT EXIST")
         if err == nil {
-            t.common.error("expected error for non-existent file; got none")
+            t.error("expected error for non-existent file; got none")
         }
     }
     {
         let mutable template = new("root")
         let (_, err) = template.parse_fs(fs, "file1.tmpl", "file2.tmpl")
         if err != nil {
-            t.common.fatalf("error parsing files: %v", err)
+            t.fatalf("error parsing files: %v", err)
         }
         test_execute_inner(multi_exec_tests, template, t)
     }
@@ -152,7 +152,7 @@ export function test_parse_fs(mutable t: &testing::T) {
         let mutable template = new("root")
         let (_, err) = template.parse_fs(fs, "file*.tmpl")
         if err != nil {
-            t.common.fatalf("error parsing files: %v", err)
+            t.fatalf("error parsing files: %v", err)
         }
         test_execute_inner(multi_exec_tests, template, t)
     }
@@ -169,7 +169,7 @@ let template_file_exec_tests: [ExecTest] = [ExecTest {
 export function test_parse_files_with_data(mutable t: &testing::T) {
     let (template, err) = new("root").parse_files("testdata/tmpl1.tmpl", "testdata/tmpl2.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(template_file_exec_tests, template, t)
 }
@@ -177,7 +177,7 @@ export function test_parse_files_with_data(mutable t: &testing::T) {
 export function test_parse_glob_with_data(mutable t: &testing::T) {
     let (template, err) = new("root").parse_glob("testdata/tmpl*.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(template_file_exec_tests, template, t)
 }
@@ -195,58 +195,58 @@ const CLONE_TEXT5 = "{{define \"e\"}}{{.Foo}}{{end}}"
 export function test_clone(mutable t: &testing::T) {
     let (mutable root, mutable err) = new("root").parse(CLONE_TEXT1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = root.parse(CLONE_TEXT2)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     root.parse(CLONE_TEXT5)
     root.option("missingkey=error")
     let mutable clone = must(root.clone())
     (_, err) = root.parse(CLONE_TEXT3)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = clone.parse(CLONE_TEXT4)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for (k, v) in clone.common.tmpl {
         if k == clone.name_field and v.common.tmpl[k] != clone {
-            t.common.error("clone does not contain root")
+            t.error("clone does not contain root")
         }
         if v != v.common.tmpl[v.name_field] {
-            t.common.errorf("clone does not contain self for %q", k)
+            t.errorf("clone does not contain self for %q", k)
         }
     }
     let mutable b = strings::Builder {}
     err = root.execute_template(&b, "a", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if b.string() != "broot" {
-        t.common.errorf("expected %q got %q", "broot", b.string())
+        t.errorf("expected %q got %q", "broot", b.string())
     }
     b.reset()
     err = clone.execute_template(&b, "a", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if b.string() != "bclone" {
-        t.common.errorf("expected %q got %q", "bclone", b.string())
+        t.errorf("expected %q got %q", "bclone", b.string())
     }
     b.reset()
     let root_err = root.execute_template(&b, "e", ({string: any})::new())
     let clone_err = clone.execute_template(&b, "e", ({string: any})::new())
     if clone_err == nil {
-        t.common.errorf("expected error from missing key in cloned template")
+        t.errorf("expected error from missing key in cloned template")
     } else {
         {
             let got = clone_err.error()
             let want = root_err.error()
             if got != want {
-                t.common.errorf("got %q, wan t %q", got, want)
+                t.errorf("got %q, wan t %q", got, want)
             }
         }
     }
@@ -255,29 +255,29 @@ export function test_clone(mutable t: &testing::T) {
 export function test_add_parse_tree(mutable t: &testing::T) {
     let (mutable root, mutable err) = new("root").parse(CLONE_TEXT1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = root.parse(CLONE_TEXT2)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable tree: {string: &parse::Tree} = nil
     (tree, err) = parse::parse("cloneText3", CLONE_TEXT3, "", "", nil, builtins())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable added: &Template = nil
     (added, err) = root.add_parse_tree("c", tree["c"])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b = strings::Builder {}
     err = added.execute_template(&b, "a", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if b.string() != "broot" {
-        t.common.errorf("expected %q got %q", "broot", b.string())
+        t.errorf("expected %q got %q", "broot", b.string())
     }
 }
 
@@ -287,7 +287,7 @@ export function test_add_parse_tree_to_unparsed_template(mutable t: &testing::T)
     let mutable tmpl = new("master")
     let (tree, err) = parse::parse("master", master, "", "", nil)
     if err != nil {
-        t.common.fatalf("unexpected parse err: %v", err)
+        t.fatalf("unexpected parse err: %v", err)
     }
     let master_tree = tree["master"]
     tmpl.add_parse_tree("master", master_tree)
@@ -299,19 +299,19 @@ export function test_redefinition(mutable t: &testing::T) {
     {
         (tmpl, err) = new("tmpl1").parse("{{define \"test\"}}foo{{end}}")
         if err != nil {
-            t.common.fatalf("parse 1: %v", err)
+            t.fatalf("parse 1: %v", err)
         }
     }
     {
         (_, err) = tmpl.parse("{{define \"test\"}}bar{{end}}")
         if err != nil {
-            t.common.fatalf("got error %v, expected nil", err)
+            t.fatalf("got error %v, expected nil", err)
         }
     }
     {
         (_, err) = tmpl.new("tmpl2").parse("{{define \"test\"}}bar{{end}}")
         if err != nil {
-            t.common.fatalf("got error %v, expected nil", err)
+            t.fatalf("got error %v, expected nil", err)
         }
     }
 }
@@ -326,15 +326,15 @@ export function test_empty_template_clone_crash(t: &testing::T) {
 export function test_template_look_up(mutable t: &testing::T) {
     let mutable t1 = new("foo")
     if t1.lookup("foo") != nil {
-        t.common.error("Lookup returned non-nil value for undefined template foo")
+        t.error("Lookup returned non-nil value for undefined template foo")
     }
     t1.new("bar")
     if t1.lookup("bar") != nil {
-        t.common.error("Lookup returned non-nil value for undefined template bar")
+        t.error("Lookup returned non-nil value for undefined template bar")
     }
     t1.parse("{{define \"foo\"}}test{{end}}")
     if t1.lookup("foo") == nil {
-        t.common.error("Lookup returned nil value for defined template")
+        t.error("Lookup returned nil value for defined template")
     }
 }
 
@@ -342,25 +342,25 @@ export function test_new(mutable t: &testing::T) {
     let (mutable t1, _) = new("test").parse("{{define \"test\"}}foo{{end}}")
     let t2 = t1.new("test")
     if t1.common != t2.common {
-        t.common.errorf("t1 & t2 didn't share common struct; got %v != %v", t1.common, t2.common)
+        t.errorf("t1 & t2 didn't share common struct; got %v != %v", t1.common, t2.common)
     }
     if t1.tree == nil {
-        t.common.error("defined template got nil Tree")
+        t.error("defined template got nil Tree")
     }
     if t2.tree != nil {
-        t.common.error("undefined template got non-nil Tree")
+        t.error("undefined template got non-nil Tree")
     }
     let mutable contains_t1 = false
     for tmpl in t1.templates() {
         if tmpl == t2 {
-            t.common.error("Templates included undefined template")
+            t.error("Templates included undefined template")
         }
         if tmpl == t1 {
             contains_t1 = true
         }
     }
     if not contains_t1 {
-        t.common.error("Templates didn't include defined template")
+        t.error("Templates didn't include defined template")
     }
 }
 
@@ -369,19 +369,19 @@ export function test_parse(mutable t: &testing::T) {
     {
         let (_, err) = t1.parse("{{define \"test\"}}{{end}}")
         if err != nil {
-            t.common.fatalf("parsing test: %s", err)
+            t.fatalf("parsing test: %s", err)
         }
     }
     {
         let (_, err) = t1.parse("{{define \"test\"}}{{/* this is a comment */}}{{end}}")
         if err != nil {
-            t.common.fatalf("parsing test: %s", err)
+            t.fatalf("parsing test: %s", err)
         }
     }
     {
         let (_, err) = t1.parse("{{define \"test\"}}foo{{end}}")
         if err != nil {
-            t.common.fatalf("parsing test: %s", err)
+            t.fatalf("parsing test: %s", err)
         }
     }
 }
@@ -402,19 +402,19 @@ export function test_empty_template(mutable t: &testing::T) {
         for d in c.defn {
             (m, err) = root.new(c.in).parse(d)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable buf = &strings::Builder {}
         {
             let err = m.execute(buf, c.in)
             if err != nil {
-                t.common.error(i, err)
+                t.error(i, err)
                 continue
             }
         }
         if buf.string() != c.want {
-            t.common.errorf("expected string %q: got %q", c.want, buf.string())
+            t.errorf("expected string %q: got %q", c.want, buf.string())
         }
     }
 }
@@ -430,18 +430,18 @@ export function test_issue19294(mutable t: &testing::T) {
         while i < 100 {
             let (mutable res, err) = new("title.xhtml").parse("{{template \"xhtml\" .}}")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for name in all {
                 let (_, err) = res.new(name).parse(inlined[name])
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable buf = strings::Builder {}
             res.execute(&buf, 0)
             if buf.string() != "stylesheet" {
-                t.common.fatalf("iteration %d: got %q; expected %q", i, buf.string(), "stylesheet")
+                t.fatalf("iteration %d: got %q; expected %q", i, buf.string(), "stylesheet")
             }
             i += 1
         }
@@ -452,7 +452,7 @@ export function test_issue19294(mutable t: &testing::T) {
 export function test_add_to_zero_template(mutable t: &testing::T) {
     let (tree, err) = parse::parse("c", CLONE_TEXT3, "", "", nil, builtins())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable tmpl = Template {}
     tmpl.add_parse_tree("x", tree["c"])

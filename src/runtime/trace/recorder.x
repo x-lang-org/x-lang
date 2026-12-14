@@ -86,11 +86,12 @@ struct RawGeneration {
     batches: [[byte]],
 }
 
+//go:linkname trace_time_now runtime/trace.traceTimeNow
 function trace_time_now(freq: Frequency) -> EventTime {
     return freq.mul(runtime_trace_clock_now() as Timestamp)
 }
 
-//go:linkname runtime_traceClockNow runtime.traceClockNow
+//go:linkname runtime_trace_clock_now runtime.traceClockNow
 extern function runtime_trace_clock_now() -> uint64
 
 // Frequency is nanoseconds per timestamp unit.

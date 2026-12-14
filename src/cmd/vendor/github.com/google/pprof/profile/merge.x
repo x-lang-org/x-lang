@@ -178,7 +178,7 @@ function (mutable pm: &ProfileMerger).sample_key(sample: &Sample) -> SampleKey {
     let mutable buf = strings::Builder {}
     buf.grow(64)
     let put_number = function(v: uint64) {
-        let num: [byte; 10] = ([byte; 10])::zero()
+        let num: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
         let n = binary::put_uvarint(num[..], v)
         buf.write(num[..<n])
     }

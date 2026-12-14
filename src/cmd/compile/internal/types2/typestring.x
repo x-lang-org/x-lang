@@ -130,219 +130,222 @@ function (mutable w: &TypeWriter).typ(typ: Type) {
     }
     w.seen[typ] = true
     defer w.seen.remove(typ)
-    when typ is {
-        nil => {
-            w.error("nil")
-        }
-        &Basic as t => {
-            if is_exported(t.name_field) {
-                {
-                    let (obj, _) = try_as<&TypeName>(unsafe.scope_field.lookup(t.name_field))
-                    if obj != nil {
-                        w.type_name(obj)
+    {
+        let t = typ
+        when t is {
+            nil => {
+                w.error("nil")
+            }
+            &Basic as t => {
+                if is_exported(t.name_field) {
+                    {
+                        let (obj, _) = try_as<&TypeName>(unsafe.scope_field.lookup(t.name_field))
+                        if obj != nil {
+                            w.type_name(obj)
+                            break
+                        }
+                    }
+                }
+                w.string(t.name_field)
+            }
+            &Array as t => {
+                w.byte('[')
+                w.string(strconv::format_int(t.len_field, 10))
+                w.byte(']')
+                w.typ(t.elem_field)
+            }
+            &Slice as t => {
+                w.string("[]")
+                w.typ(t.elem_field)
+            }
+            &Struct as t => {
+                w.string("struct{")
+                for (i, f) in t.fields {
+                    if i > 0 {
+                        w.byte(';')
+                    }
+                    let mutable pkg_annotate = false
+                    if w.qf == nil and w.pkg_info and not f.object.exported() {
+                        pkg_annotate = true
+                        w.pkg_info = false
+                    }
+                    if not f.embedded_field {
+                        w.string(f.object.name_field)
+                        w.byte(' ')
+                    }
+                    w.typ(f.object.typ)
+                    if pkg_annotate {
+                        w.string(" /* package ")
+                        w.string(f.object.pkg_field.path())
+                        w.string(" */ ")
+                    }
+                    {
+                        let tag = t.tag(i)
+                        if tag != "" {
+                            w.byte(' ')
+                            w.string(strconv::quote(tag))
+                        }
+                    }
+                }
+                w.byte('}')
+            }
+            &Pointer as t => {
+                w.byte('*')
+                w.typ(t.base)
+            }
+            &Tuple as t => {
+                w.tuple(t, false)
+            }
+            &Signature as t => {
+                w.string("func")
+                w.signature(t)
+            }
+            &Union as t => {
+                if t.len() == 0 {
+                    w.error("empty union")
+                    break
+                }
+                for (i, t) in t.terms {
+                    if i > 0 {
+                        w.string(TERM_SEP)
+                    }
+                    if t.tilde_field {
+                        w.byte('~')
+                    }
+                    w.typ(t.typ)
+                }
+            }
+            &Interface as t => {
+                if w.ctxt == nil {
+                    if t == as_named(universe_comparable.type()).underlying_field {
+                        w.string("interface{comparable}")
                         break
                     }
                 }
-            }
-            w.string(t.name_field)
-        }
-        &Array as t => {
-            w.byte('[')
-            w.string(strconv::format_int(t.len_field, 10))
-            w.byte(']')
-            w.typ(t.elem_field)
-        }
-        &Slice as t => {
-            w.string("[]")
-            w.typ(t.elem_field)
-        }
-        &Struct as t => {
-            w.string("struct{")
-            for (i, f) in t.fields {
-                if i > 0 {
-                    w.byte(';')
-                }
-                let mutable pkg_annotate = false
-                if w.qf == nil and w.pkg_info and not f.object.exported() {
-                    pkg_annotate = true
-                    w.pkg_info = false
-                }
-                if not f.embedded_field {
-                    w.string(f.object.name_field)
-                    w.byte(' ')
-                }
-                w.typ(f.object.typ)
-                if pkg_annotate {
-                    w.string(" /* package ")
-                    w.string(f.object.pkg_field.path())
-                    w.string(" */ ")
-                }
-                {
-                    let tag = t.tag(i)
-                    if tag != "" {
-                        w.byte(' ')
-                        w.string(strconv::quote(tag))
+                if t.implicit {
+                    if t.methods.length() == 0 and t.embeddeds.length() == 1 {
+                        w.typ(t.embeddeds[0])
+                        break
                     }
+                    w.string("/* implicit */ ")
                 }
-            }
-            w.byte('}')
-        }
-        &Pointer as t => {
-            w.byte('*')
-            w.typ(t.base)
-        }
-        &Tuple as t => {
-            w.tuple(t, false)
-        }
-        &Signature as t => {
-            w.string("func")
-            w.signature(t)
-        }
-        &Union as t => {
-            if t.len() == 0 {
-                w.error("empty union")
-                break
-            }
-            for (i, t) in t.terms {
-                if i > 0 {
-                    w.string(TERM_SEP)
-                }
-                if t.tilde_field {
-                    w.byte('~')
-                }
-                w.typ(t.typ)
-            }
-        }
-        &Interface as t => {
-            if w.ctxt == nil {
-                if t == as_named(universe_comparable.type()).underlying_field {
-                    w.string("interface{comparable}")
-                    break
-                }
-            }
-            if t.implicit {
-                if t.methods.length() == 0 and t.embeddeds.length() == 1 {
-                    w.typ(t.embeddeds[0])
-                    break
-                }
-                w.string("/* implicit */ ")
-            }
-            w.string("interface{")
-            let mutable first = true
-            if w.ctxt != nil {
-                w.type_set(t.type_set())
-            } else {
-                for m in t.methods {
-                    if not first {
-                        w.byte(';')
-                    }
-                    first = false
-                    w.string(m.object.name_field)
-                    w.signature(assert_as<&Signature>(m.object.typ))
-                }
-                for typ in t.embeddeds {
-                    if not first {
-                        w.byte(';')
-                    }
-                    first = false
-                    w.typ(typ)
-                }
-            }
-            w.byte('}')
-        }
-        &Map as t => {
-            w.string("map[")
-            w.typ(t.key_field)
-            w.byte(']')
-            w.typ(t.elem_field)
-        }
-        &Chan as t => {
-            let mutable s: string = ""
-            let mutable parens: boolean = false
-            when t.dir_field is {
-                SEND_RECV => {
-                    s = "chan "
-                    {
-                        let (c, _) = try_as<&Chan>(t.elem_field)
-                        if c != nil and c.dir_field == RECV_ONLY {
-                            parens = true
-                        }
-                    }
-                }
-                SEND_ONLY => {
-                    s = "chan<- "
-                }
-                RECV_ONLY => {
-                    s = "<-chan "
-                }
-                _ => {
-                    w.error("unknown channel direction")
-                }
-            }
-            w.string(s)
-            if parens {
-                w.byte('(')
-            }
-            w.typ(t.elem_field)
-            if parens {
-                w.byte(')')
-            }
-        }
-        &Named as t => {
-            if w.ctxt != nil {
-                w.string(strconv::itoa(w.ctxt.get_id(t)))
-            }
-            w.type_name(t.obj_field)
-            if t.inst != nil {
-                w.type_list(t.inst.targs.list())
-            } else if w.ctxt == nil and t.type_params().len() != 0 {
-                w.t_param_list(t.type_params().list())
-            }
-        }
-        &TypeParam as t => {
-            if t.obj_field == nil {
-                w.error("unnamed type parameter")
-                break
-            }
-            {
-                let i = slices::index(w.tparams.list(), t)
-                if i >= 0 {
-                    w.string(fmt::sprintf("$%d", i))
+                w.string("interface{")
+                let mutable first = true
+                if w.ctxt != nil {
+                    w.type_set(t.type_set())
                 } else {
-                    w.string(t.obj_field.object.name_field)
-                    if w.tp_subscripts or w.ctxt != nil {
-                        w.string(subscript(t.id))
-                    }
-                    if w.ctxt == nil and universe.lookup(t.obj_field.object.name_field) != nil {
-                        if IS_TYPES2 {
-                            w.string(fmt::sprintf(" /* with %s declared at %v */", t.obj_field.object.name_field, t.obj_field.object.pos()))
-                        } else {
-                            w.string("/* type parameter */")
+                    for m in t.methods {
+                        if not first {
+                            w.byte(';')
                         }
+                        first = false
+                        w.string(m.object.name_field)
+                        w.signature(assert_as<&Signature>(m.object.typ))
+                    }
+                    for typ in t.embeddeds {
+                        if not first {
+                            w.byte(';')
+                        }
+                        first = false
+                        w.typ(typ)
                     }
                 }
+                w.byte('}')
             }
-        }
-        &Alias as t => {
-            w.type_name(t.obj_field)
-            {
-                let list = t.targs.list()
-                if list.length() != 0 {
-                    w.type_list(list)
+            &Map as t => {
+                w.string("map[")
+                w.typ(t.key_field)
+                w.byte(']')
+                w.typ(t.elem_field)
+            }
+            &Chan as t => {
+                let mutable s: string = ""
+                let mutable parens: boolean = false
+                when t.dir_field is {
+                    SEND_RECV => {
+                        s = "chan "
+                        {
+                            let (c, _) = try_as<&Chan>(t.elem_field)
+                            if c != nil and c.dir_field == RECV_ONLY {
+                                parens = true
+                            }
+                        }
+                    }
+                    SEND_ONLY => {
+                        s = "chan<- "
+                    }
+                    RECV_ONLY => {
+                        s = "<-chan "
+                    }
+                    _ => {
+                        w.error("unknown channel direction")
+                    }
+                }
+                w.string(s)
+                if parens {
+                    w.byte('(')
+                }
+                w.typ(t.elem_field)
+                if parens {
+                    w.byte(')')
+                }
+            }
+            &Named as t => {
+                if w.ctxt != nil {
+                    w.string(strconv::itoa(w.ctxt.get_id(t)))
+                }
+                w.type_name(t.obj_field)
+                if t.inst != nil {
+                    w.type_list(t.inst.targs.list())
                 } else if w.ctxt == nil and t.type_params().len() != 0 {
                     w.t_param_list(t.type_params().list())
                 }
             }
-            if w.ctxt != nil {
-                let typ = unalias(t.obj_field.object.typ)
-                if typ == nil {
-                    panic("known implementation limitation: encountered an incomplete alias (see go.dev/issue/78296)")
+            &TypeParam as t => {
+                if t.obj_field == nil {
+                    w.error("unnamed type parameter")
+                    break
                 }
-                w.typ(typ)
+                {
+                    let i = slices::index(w.tparams.list(), t)
+                    if i >= 0 {
+                        w.string(fmt::sprintf("$%d", i))
+                    } else {
+                        w.string(t.obj_field.object.name_field)
+                        if w.tp_subscripts or w.ctxt != nil {
+                            w.string(subscript(t.id))
+                        }
+                        if w.ctxt == nil and universe.lookup(t.obj_field.object.name_field) != nil {
+                            if IS_TYPES2 {
+                                w.string(fmt::sprintf(" /* with %s declared at %v */", t.obj_field.object.name_field, t.obj_field.object.pos()))
+                            } else {
+                                w.string("/* type parameter */")
+                            }
+                        }
+                    }
+                }
             }
-        }
-        _ => {
-            w.string(t.string())
+            &Alias as t => {
+                w.type_name(t.obj_field)
+                {
+                    let list = t.targs.list()
+                    if list.length() != 0 {
+                        w.type_list(list)
+                    } else if w.ctxt == nil and t.type_params().len() != 0 {
+                        w.t_param_list(t.type_params().list())
+                    }
+                }
+                if w.ctxt != nil {
+                    let typ = unalias(t.obj_field.object.typ)
+                    if typ == nil {
+                        panic("known implementation limitation: encountered an incomplete alias (see go.dev/issue/78296)")
+                    }
+                    w.typ(typ)
+                }
+            }
+            _ => {
+                w.string(t.string())
+            }
         }
     }
 }
@@ -483,7 +486,7 @@ function (mutable w: &TypeWriter).signature(mutable sig: &Signature) {
 // subscript returns the decimal (utf8) representation of x using subscript digits.
 function subscript(mutable x: uint64) -> string {
     const W = "₀".length()
-    let buf: [byte; 96] = ([byte; 96])::zero()
+    let buf: [byte; 32 * W] = ([byte; 96])::zero()
     let mutable i = buf.length()
     loop {
         i -= W

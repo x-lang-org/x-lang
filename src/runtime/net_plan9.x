@@ -7,16 +7,17 @@ module runtime
 
 import unsafe as _
 
-//go:linkname runtime_ignoreHangup internal/poll.runtime_ignoreHangup
+//go:linkname runtime_ignore_hangup internal/poll.runtime_ignoreHangup
 function runtime_ignore_hangup() {
     getg().m.m_os.ignore_hangup = true
 }
 
-//go:linkname runtime_unignoreHangup internal/poll.runtime_unignoreHangup
+//go:linkname runtime_unignore_hangup internal/poll.runtime_unignoreHangup
 function runtime_unignore_hangup(sig: string) {
     getg().m.m_os.ignore_hangup = false
 }
 
+//go:linkname ignored_note runtime.ignoredNote
 function ignored_note(note: &byte) -> boolean {
     if note == nil {
         return false

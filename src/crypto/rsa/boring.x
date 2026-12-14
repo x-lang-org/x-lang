@@ -16,9 +16,9 @@ struct BoringPub {
     orig: PublicKey,
 }
 
-let mutable pub_cache: bcache::Cache<PublicKey, BoringPub> = any::zero()
+let mutable pub_cache: bcache::Cache<PublicKey, BoringPub>
 
-let mutable priv_cache: bcache::Cache<PrivateKey, BoringPriv> = any::zero()
+let mutable priv_cache: bcache::Cache<PrivateKey, BoringPriv>
 
 function init() {
     pub_cache.register()
@@ -85,7 +85,7 @@ function public_key_equal(k1: &PublicKey, k2: &PublicKey) -> boolean {
 }
 
 function copy_public_key(k: &PublicKey) -> PublicKey {
-    return PublicKey { (&big::Int {}).set(k.n), k.e }
+    return PublicKey { n: (&big::Int {}).set(k.n), e: k.e }
 }
 
 function private_key_equal(mutable k1: &PrivateKey, mutable k2: &PrivateKey) -> boolean {
@@ -93,7 +93,7 @@ function private_key_equal(mutable k1: &PrivateKey, mutable k2: &PrivateKey) -> 
 }
 
 function copy_private_key(mutable k: &PrivateKey) -> PrivateKey {
-    let mutable dst = PrivateKey { copy_public_key(&k.public_key), (&big::Int {}).set(k.d) }
+    let mutable dst = PrivateKey { public_key: copy_public_key(&k.public_key), d: (&big::Int {}).set(k.d) }
     dst.primes = ([&big::Int])::with_length(k.primes.length())
     for (i, p) in k.primes {
         dst.primes[i] = (&big::Int {}).set(p)

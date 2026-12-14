@@ -6,6 +6,7 @@
 module gen
 
 import io
+import unsafe as _
 
 export struct Uint8x64 {
     val_any: ValAny,
@@ -31,8 +32,10 @@ function (self_recv: Uint8x64).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 
+//go:linkname kind_uint8x64 internal/runtime/gc/internal/gen.kindUint8x64
 let kind_uint8x64 = &Kind { typ: "Uint8x64", reg: REG_CLASS_Z }
 
+//go:linkname const_uint8x64 internal/runtime/gc/internal/gen.ConstUint8x64
 export function const_uint8x64(c: [uint8; 64], name: string) -> Uint8x64 {
     let mutable y = Uint8x64 {}
     y.val_any.init_op(&Op { op: "const", kind: y.kind(), c: c, name: name })
@@ -128,14 +131,17 @@ function (self_recv: Uint64x8).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 
+//go:linkname kind_uint64x8 internal/runtime/gc/internal/gen.kindUint64x8
 let kind_uint64x8 = &Kind { typ: "Uint64x8", reg: REG_CLASS_Z }
 
+//go:linkname const_uint64x8 internal/runtime/gc/internal/gen.ConstUint64x8
 export function const_uint64x8(c: [uint64; 8], name: string) -> Uint64x8 {
     let mutable y = Uint64x8 {}
     y.val_any.init_op(&Op { op: "const", kind: y.kind(), c: c, name: name })
     return y
 }
 
+//go:linkname broadcast_uint64x8_zeroed internal/runtime/gc/internal/gen.BroadcastUint64x8Zeroed
 export function broadcast_uint64x8_zeroed(src: Uint64, mask: Mask8) -> Uint64x8 {
     let mutable z = Uint64x8 {}
     z.val_any.init_op(&Op { op: "VPBROADCASTQ.Z", kind: z.kind(), args: [src.val_gp.val_any.op, mask.val_any.op] })
@@ -218,8 +224,10 @@ function (self_recv: Mask8).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 
+//go:linkname kind_mask8 internal/runtime/gc/internal/gen.kindMask8
 let kind_mask8 = &Kind { typ: "Mask8", reg: REG_CLASS_K }
 
+//go:linkname const_mask8 internal/runtime/gc/internal/gen.ConstMask8
 export function const_mask8(c: uint8) -> Mask8 {
     let mutable y = Mask8 {}
     let mutable tmp = Uint64 {}
@@ -284,8 +292,10 @@ function (self_recv: Mask64).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 
+//go:linkname kind_mask64 internal/runtime/gc/internal/gen.kindMask64
 let kind_mask64 = &Kind { typ: "Mask64", reg: REG_CLASS_K }
 
+//go:linkname const_mask64 internal/runtime/gc/internal/gen.ConstMask64
 export function const_mask64(c: uint64) -> Mask64 {
     let mutable y = Mask64 {}
     let mutable tmp = Uint64 {}

@@ -9,6 +9,7 @@ module secret
 import runtime
 import unsafe as _
 
+//go:linkname do runtime/secret.Do
 // do invokes f.
 // Do ensures that any temporary storage used by f is erased in a
 // timely manner. (In this context, "f" is shorthand for the
@@ -71,6 +72,7 @@ export function do(f: () -> unit) {
     }
 }
 
+//go:linkname do_helper runtime/secret.doHelper
 function do_helper(f: () -> unit) -> any {
     let mutable p: any = nil
     defer function() {
@@ -80,6 +82,7 @@ function do_helper(f: () -> unit) -> any {
     return p
 }
 
+//go:linkname enabled runtime/secret.Enabled
 // enabled reports whether the current task
 // is running in secret mode. This is usually through a call to
 // `do`, but can also occur when a task already running in
@@ -88,14 +91,14 @@ export function enabled() -> boolean {
     return count() > 0
 }
 
-//go:linkname count
+//go:linkname count runtime/secret.count
 extern function count() -> int32
 
-//go:linkname inc
+//go:linkname inc runtime/secret.inc
 extern function inc()
 
-//go:linkname dec
+//go:linkname dec runtime/secret.dec
 extern function dec()
 
-//go:linkname eraseSecrets
+//go:linkname erase_secrets runtime/secret.eraseSecrets
 extern function erase_secrets()

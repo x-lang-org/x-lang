@@ -167,12 +167,12 @@ function make_bool_arshaler(t: reflect::Type) -> &Arshaler {
         }
         if stringify {
             if va.value.bool() {
-                return enc.write_token(jsontext::string("true"))
+                return enc.write_token(jsontext::string_val("true"))
             } else {
-                return enc.write_token(jsontext::string("false"))
+                return enc.write_token(jsontext::string_val("false"))
             }
         }
-        return enc.write_token(jsontext::bool(va.value.bool()))
+        return enc.write_token(jsontext::bool_val(va.value.bool()))
     }
     fncs.unmarshal = function(mutable dec: &jsontext::Decoder, va: AddressableValue, uo: &jsonopts::Struct) -> Error {
         let mutable stringify: boolean = false
@@ -272,7 +272,7 @@ function make_string_arshaler(t: reflect::Type) -> &Arshaler {
             }
             return enc.write_value(q)
         }
-        return enc.write_token(jsontext::string(s))
+        return enc.write_token(jsontext::string_val(s))
     }
     fncs.unmarshal = function(dec: &jsontext::Decoder, va: AddressableValue, uo: &jsonopts::Struct) -> Error {
         let mutable xd = export_item.decoder(dec)
@@ -755,7 +755,7 @@ function make_float_arshaler(t: reflect::Type) -> &Arshaler {
                 }
                 return new_marshal_error_before(enc, t, err)
             }
-            return enc.write_token(jsontext::float(fv))
+            return enc.write_token(jsontext::float_val(fv))
         }
         if OPTIMIZE_COMMON and not mo.flags.get(jsonflags::ANY_WHITESPACE) and not stringify {
             xe.encode_buffer.buf = jsonwire::append_float(xe.state.tokens.may_append_delim(xe.encode_buffer.buf, '0'), fv, bits)
@@ -949,7 +949,7 @@ function make_map_arshaler(t: reflect::Type) -> &Arshaler {
                             let mutable err = marshal_key(enc, k, mo)
                             if err != nil {
                                 if mo.flags.get(jsonflags::CALL_METHODS_WITH_LEGACY_SEMANTICS) and errors::is(err, jsontext::err_non_string_name) and nillable_legacy_key and k.value.is_nil() {
-                                    err = enc.write_token(jsontext::string(""))
+                                    err = enc.write_token(jsontext::string_val(""))
                                 }
                                 if err != nil {
                                     {
@@ -985,7 +985,7 @@ function make_map_arshaler(t: reflect::Type) -> &Arshaler {
                     slices::sort(*names)
                     for name in *names {
                         {
-                            let err = enc.write_token(jsontext::string(name))
+                            let err = enc.write_token(jsontext::string_val(name))
                             if err != nil {
                                 return err
                             }
@@ -1021,7 +1021,7 @@ function make_map_arshaler(t: reflect::Type) -> &Arshaler {
                             let mutable err = marshal_key(enc, k, mo)
                             if err != nil {
                                 if mo.flags.get(jsonflags::CALL_METHODS_WITH_LEGACY_SEMANTICS) and errors::is(err, jsontext::err_non_string_name) and nillable_legacy_key and k.value.is_nil() {
-                                    err = enc.write_token(jsontext::string(""))
+                                    err = enc.write_token(jsontext::string_val(""))
                                 }
                                 if err != nil {
                                     {
@@ -1043,7 +1043,7 @@ function make_map_arshaler(t: reflect::Type) -> &Arshaler {
                     })
                     for member in members {
                         {
-                            let err = enc.write_token(jsontext::string(member.name))
+                            let err = enc.write_token(jsontext::string_val(member.name))
                             if err != nil {
                                 return err
                             }
@@ -1150,7 +1150,7 @@ function make_map_arshaler(t: reflect::Type) -> &Arshaler {
                         let v2 = va.value.map_index(k.value)
                         if v2.is_valid() {
                             if not uo.flags.get(jsonflags::ALLOW_DUPLICATE_NAMES) and (not seen.is_valid() or seen.map_index(k.value).is_valid()) {
-                                let name = xd.decode_buffer.previous_token_or_value()
+                                let name = xd.previous_token_or_value()
                                 return new_duplicate_name_error(dec.stack_pointer(), nil, dec.input_offset() - len64(name))
                             }
                             if not uo.flags.get(jsonflags::MERGE_WITH_LEGACY_SEMANTICS) {
@@ -1290,7 +1290,7 @@ function make_struct_arshaler(t: reflect::Type) -> &Arshaler {
                 xe.state.tokens.last.increment()
             } else {
                 {
-                    let err = enc.write_token(jsontext::string(f.field_options.name))
+                    let err = enc.write_token(jsontext::string_val(f.field_options.name))
                     if err != nil {
                         return err
                     }
@@ -1905,7 +1905,7 @@ function make_pointer_arshaler(t: reflect::Type) -> &Arshaler {
             }
         }
         if uo.flags.get(jsonflags::STRING_TAG) and uo.flags.get(jsonflags::STRINGIFY_WITH_LEGACY_SEMANTICS) {
-            if export_item.decoder(dec).decode_buffer.previous_token_or_value() as string == "\"null\"" {
+            if export_item.decoder(dec).previous_token_or_value() as string == "\"null\"" {
                 va.value.set_zero()
             }
         }
@@ -1944,16 +1944,16 @@ function make_interface_arshaler(t: reflect::Type) -> &Arshaler {
                 let v2 = new_addressable_value(which_marshaler)
                 when which_marshaler is {
                     json_marshaler_to_type => {
-                        v2.value.set(reflect::value_of(struct { export marshaler_to: MarshalerTo } { marshaler_to: assert_as<MarshalerTo>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_0 { marshaler_to: assert_as<MarshalerTo>(va.value.elem().interface()) }))
                     }
                     json_marshaler_type => {
-                        v2.value.set(reflect::value_of(struct { export marshaler: Marshaler } { marshaler: assert_as<Marshaler>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_1 { marshaler: assert_as<Marshaler>(va.value.elem().interface()) }))
                     }
                     text_appender_type => {
-                        v2.value.set(reflect::value_of(struct { export text_appender: encoding::TextAppender } { text_appender: assert_as<encoding::TextAppender>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_2 { text_appender: assert_as<encoding::TextAppender>(va.value.elem().interface()) }))
                     }
                     text_marshaler_type => {
-                        v2.value.set(reflect::value_of(struct { export text_marshaler: encoding::TextMarshaler } { text_marshaler: assert_as<encoding::TextMarshaler>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_3 { text_marshaler: assert_as<encoding::TextMarshaler>(va.value.elem().interface()) }))
                     }
                 }
                 va = v2
@@ -2151,4 +2151,36 @@ function (mutable s: &UintSet).insert(mutable i: uint) -> boolean {
         s.hi[i_hi].set(i_lo)
         return not has
     }
+}
+
+struct Anon_arshal_default_0 {
+    export marshaler_to: MarshalerTo,
+}
+
+export function (self_recv: Anon_arshal_default_0).marshal_json_to(p_0: &jsontext::Encoder) -> Error {
+    return self_recv.marshaler_to.marshal_json_to(p_0)
+}
+
+struct Anon_arshal_default_1 {
+    export marshaler: Marshaler,
+}
+
+export function (self_recv: Anon_arshal_default_1).marshal_json() -> ([byte], Error) {
+    return self_recv.marshaler.marshal_json()
+}
+
+struct Anon_arshal_default_2 {
+    export text_appender: encoding::TextAppender,
+}
+
+export function (self_recv: Anon_arshal_default_2).append_text(b: [byte]) -> ([byte], Error) {
+    return self_recv.text_appender.append_text(b)
+}
+
+struct Anon_arshal_default_3 {
+    export text_marshaler: encoding::TextMarshaler,
+}
+
+export function (self_recv: Anon_arshal_default_3).marshal_text() -> ([byte], Error) {
+    return self_recv.text_marshaler.marshal_text()
 }

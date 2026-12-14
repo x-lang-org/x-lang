@@ -14,11 +14,13 @@ import unsafe
 //go:noescape
 extern function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean)
 
-let mutable getrandom_unsupported = atomic::Bool {}
+//go:linkname getrandom_unsupported internal/syscall/unix.getrandomUnsupported
+let mutable getrandom_unsupported: atomic::Bool
 
 // GetRandomFlag is a flag supported by the getrandom system call.
 export type GetRandomFlag = uintptr
 
+//go:linkname get_random internal/syscall/unix.GetRandom
 // get_random calls the getrandom system call.
 export function get_random(p: [byte], flags: GetRandomFlag) -> (integer, Error) {
     let (ret, supported) = vgetrandom(p, flags as uint32)

@@ -260,11 +260,11 @@ function expect_hostname_error(msg: string) -> (&testing::T, Error) -> unit {
         {
             let (_, ok) = try_as<HostnameError>(err)
             if not ok {
-                t.common.fatalf("error was not a HostnameError: %v", err)
+                t.fatalf("error was not a HostnameError: %v", err)
             }
         }
         if not strings::contains(err.error(), msg) {
-            t.common.fatalf("HostnameError did not contain %q: %v", msg, err)
+            t.fatalf("HostnameError did not contain %q: %v", msg, err)
         }
     }
 }
@@ -273,7 +273,7 @@ function expect_expired(mutable t: &testing::T, err: Error) {
     {
         let (inval, ok) = try_as<CertificateInvalidError>(err)
         if not ok or inval.reason != EXPIRED {
-            t.common.fatalf("error was not Expired: %v", err)
+            t.fatalf("error was not Expired: %v", err)
         }
     }
 }
@@ -282,7 +282,7 @@ function expect_usage_error(mutable t: &testing::T, err: Error) {
     {
         let (inval, ok) = try_as<CertificateInvalidError>(err)
         if not ok or inval.reason != INCOMPATIBLE_USAGE {
-            t.common.fatalf("error was not IncompatibleUsage: %v", err)
+            t.fatalf("error was not IncompatibleUsage: %v", err)
         }
     }
 }
@@ -290,21 +290,21 @@ function expect_usage_error(mutable t: &testing::T, err: Error) {
 function expect_authority_unknown(mutable t: &testing::T, err: Error) {
     let (e, ok) = try_as<UnknownAuthorityError>(err)
     if not ok {
-        t.common.fatalf("error was not UnknownAuthorityError: %v", err)
+        t.fatalf("error was not UnknownAuthorityError: %v", err)
     }
     if e.cert == nil {
-        t.common.fatalf("error was UnknownAuthorityError, but missing Cert: %v", err)
+        t.fatalf("error was UnknownAuthorityError, but missing Cert: %v", err)
     }
 }
 
 function expect_hash_error(mutable t: &testing::T, err: Error) {
     if err == nil {
-        t.common.fatalf("no error resulted from invalid hash")
+        t.fatalf("no error resulted from invalid hash")
     }
     {
         let expected = "algorithm unimplemented"
         if not strings::contains(err.error(), expected) {
-            t.common.fatalf("error resulting from invalid hash didn't contain '%s', rather it was: %v", expected, err)
+            t.fatalf("error resulting from invalid hash didn't contain '%s', rather it was: %v", expected, err)
         }
     }
 }
@@ -313,7 +313,7 @@ function expect_name_constraints_error(mutable t: &testing::T, err: Error) {
     {
         let (inval, ok) = try_as<CertificateInvalidError>(err)
         if not ok or inval.reason != CA_NOT_AUTHORIZED_FOR_THIS_NAME {
-            t.common.fatalf("error was not a CANotAuthorizedForThisName: %v", err)
+            t.fatalf("error was not a CANotAuthorizedForThisName: %v", err)
         }
     }
 }
@@ -322,7 +322,7 @@ function expect_not_authorized_error(mutable t: &testing::T, err: Error) {
     {
         let (inval, ok) = try_as<CertificateInvalidError>(err)
         if not ok or inval.reason != NOT_AUTHORIZED_TO_SIGN {
-            t.common.fatalf("error was not a NotAuthorizedToSign: %v", err)
+            t.fatalf("error was not a NotAuthorizedToSign: %v", err)
         }
     }
 }
@@ -331,7 +331,7 @@ function expect_unhandled_critical_extension(mutable t: &testing::T, err: Error)
     {
         let (_, ok) = try_as<UnhandledCriticalExtension>(err)
         if not ok {
-            t.common.fatalf("error was not an UnhandledCriticalExtension: %v", err)
+            t.fatalf("error was not an UnhandledCriticalExtension: %v", err)
         }
     }
 }
@@ -356,19 +356,19 @@ function test_verify(mutable t: &testing::T, test: VerifyTest, use_system_roots:
         for (j, root) in test.roots {
             let ok = opts.roots.append_certs_from_pem(root as [byte])
             if not ok {
-                t.common.fatalf("failed to parse root #%d", j)
+                t.fatalf("failed to parse root #%d", j)
             }
         }
     }
     for (j, intermediate) in test.intermediates {
         let ok = opts.intermediates.append_certs_from_pem(intermediate as [byte])
         if not ok {
-            t.common.fatalf("failed to parse intermediate #%d", j)
+            t.fatalf("failed to parse intermediate #%d", j)
         }
     }
     let (mutable leaf, mutable err) = certificate_from_pem(test.leaf)
     if err != nil {
-        t.common.fatalf("failed to parse leaf: %v", err)
+        t.fatalf("failed to parse leaf: %v", err)
     }
     let mutable chains: [[&Certificate]] = nil
     (chains, err) = leaf.verify(opts)
@@ -376,12 +376,12 @@ function test_verify(mutable t: &testing::T, test: VerifyTest, use_system_roots:
         if runtime::GOOS == "windows" and strings::has_suffix(testenv::builder(), "-2008") and err.error() == "x509: certificate signed by unknown authority" {
             testenv::skip_flaky(t, 19564)
         }
-        t.common.fatalf("unexpected error: %v", err)
+        t.fatalf("unexpected error: %v", err)
     }
     if test.error_callback != nil {
         if use_system_roots and test.system_lax {
             if err == nil {
-                t.common.fatalf("expected error")
+                t.fatalf("expected error")
             }
         } else {
             test.error_callback(t, err)
@@ -407,7 +407,7 @@ function test_verify(mutable t: &testing::T, test: VerifyTest, use_system_roots:
             }
         }
         if not match {
-            t.common.errorf("No match found for %v", expected_chain)
+            t.errorf("No match found for %v", expected_chain)
         }
     }
     for chain in chains {
@@ -418,10 +418,10 @@ function test_verify(mutable t: &testing::T, test: VerifyTest, use_system_roots:
             }
         }
         if (n_matched == 0 and test.system_lax == false) or n_matched > 1 {
-            t.common.errorf("Got %v matches for chain %v", n_matched, chain_to_debug_string(chain))
+            t.errorf("Got %v matches for chain %v", n_matched, chain_to_debug_string(chain))
             for expected_chain in test.expected_chains {
                 if does_match(expected_chain, chain) {
-                    t.common.errorf("\t matched %v", expected_chain)
+                    t.errorf("\t matched %v", expected_chain)
                 }
             }
         }
@@ -438,12 +438,12 @@ export function test_go_verify(mutable t: &testing::T) {
 
 export function test_system_verify(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
-        t.common.skipf("skipping verify test using system APIs on %q", runtime::GOOS)
+        t.skipf("skipping verify test using system APIs on %q", runtime::GOOS)
     }
     for test in verify_tests {
         t.run(test.name, function(mutable t: &testing::T) {
             if test.system_skip {
-                t.common.skip_now()
+                t.skip_now()
             }
             test_verify(t, test, true)
         })
@@ -560,16 +560,16 @@ export function test_unknown_authority_error(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (der, _) = pem::decode(tt.cert as [byte])
             if der == nil {
-                t.common.fatalf("#%d: Unable to decode PEM block", i)
+                t.fatalf("#%d: Unable to decode PEM block", i)
             }
             let (c, err) = parse_certificate(der.bytes)
             if err != nil {
-                t.common.fatalf("#%d: Unable to parse certificate -> %v", i, err)
+                t.fatalf("#%d: Unable to parse certificate -> %v", i, err)
             }
             let uae = &UnknownAuthorityError { cert: c, hint_err: fmt::errorf("empty"), hint_cert: c }
             let actual = uae.error()
             if actual != tt.expected {
-                t.common.errorf("#%d: UnknownAuthorityError.Error() response invalid actual: %s expected: %s", i, actual, tt.expected)
+                t.errorf("#%d: UnknownAuthorityError.Error() response invalid actual: %s expected: %s", i, actual, tt.expected)
             }
         })
     }
@@ -613,13 +613,13 @@ export function test_valid_hostname(mutable t: &testing::T) {
         {
             let got = valid_hostname_pattern(tt.host)
             if got != tt.valid_pattern {
-                t.common.errorf("validHostnamePattern(%q) = %v, want %v", tt.host, got, tt.valid_pattern)
+                t.errorf("validHostnamePattern(%q) = %v, want %v", tt.host, got, tt.valid_pattern)
             }
         }
         {
             let got = valid_hostname_input(tt.host)
             if got != tt.valid_input {
-                t.common.errorf("validHostnameInput(%q) = %v, want %v", tt.host, got, tt.valid_input)
+                t.errorf("validHostnameInput(%q) = %v, want %v", tt.host, got, tt.valid_input)
             }
         }
     }
@@ -634,7 +634,7 @@ function generate_cert(cn: string, is_ca: boolean, mutable issuer: &Certificate,
         }
     }
     let serial_number_limit = (&big::Int {}).lsh(big::new_int(1), 128)
-    let (serial_number, _) = rand::int(rand::reader, serial_number_limit)
+    let (serial_number, _) = rand::int_val(rand::reader, serial_number_limit)
     let template = &Certificate {
         serial_number: serial_number,
         subject: pkix::Name { common_name: cn },
@@ -664,7 +664,7 @@ function generate_cert(cn: string, is_ca: boolean, mutable issuer: &Certificate,
 
 export function test_pathological_chains(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping generation of a long chains of certificates in short mode")
+        t.skip("skipping generation of a long chains of certificates in short mode")
     }
     for test in [struct { same_subject: boolean, same_key: boolean } { same_subject: false, same_key: false }, struct { same_subject: boolean, same_key: boolean } { same_subject: true, same_key: false }, struct { same_subject: boolean, same_key: boolean } { same_subject: false, same_key: true }, struct { same_subject: boolean, same_key: boolean } { same_subject: true, same_key: true }] {
         t.run(fmt::sprintf("sameSubject=%t,sameKey=%t", test.same_subject, test.same_key), function(mutable t: &testing::T) {
@@ -674,7 +674,7 @@ export function test_pathological_chains(mutable t: &testing::T) {
                 let mutable err: Error = nil
                 (intermediate_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable leaf_signer: crypto::PrivateKey = nil
@@ -687,24 +687,24 @@ export function test_pathological_chains(mutable t: &testing::T) {
                 let mutable err: Error = nil
                 (intermediate, leaf_signer, err) = generate_cert(cn, true, intermediate, leaf_signer, intermediate_key)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 intermediates.add_cert(intermediate)
             }
             let (mutable leaf, _, mutable err) = generate_cert("Leaf", false, intermediate, leaf_signer, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let start = time::now()
             (_, err) = leaf.verify(VerifyOptions { roots: new_cert_pool(), intermediates: intermediates })
-            t.common.logf("verification took %v", time::since(start))
+            t.logf("verification took %v", time::since(start))
         })
     }
 }
 
 export function test_system_roots_error(mutable t: &testing::T) {
     if runtime::GOOS == "windows" or runtime::GOOS == "darwin" or runtime::GOOS == "ios" {
-        t.common.skip("Windows and darwin do not use (or support) systemRoots")
+        t.skip("Windows and darwin do not use (or support) systemRoots")
     }
     defer function(old_system_roots: &CertPool) {
         system_roots = old_system_roots
@@ -713,19 +713,19 @@ export function test_system_roots_error(mutable t: &testing::T) {
     {
         let ok = opts.intermediates.append_certs_from_pem(GTS_INTERMEDIATE as [byte])
         if not ok {
-            t.common.fatalf("failed to parse intermediate")
+            t.fatalf("failed to parse intermediate")
         }
     }
     let (mutable leaf, mutable err) = certificate_from_pem(GOOGLE_LEAF)
     if err != nil {
-        t.common.fatalf("failed to parse leaf: %v", err)
+        t.fatalf("failed to parse leaf: %v", err)
     }
     system_roots = nil
     (_, err) = leaf.verify(opts)
     {
         let (_, ok) = try_as<SystemRootsError>(err)
         if not ok {
-            t.common.errorf("error was not SystemRootsError: %v", err)
+            t.errorf("error was not SystemRootsError: %v", err)
         }
     }
 }
@@ -734,7 +734,7 @@ export function test_system_roots_error_unwrap(mutable t: &testing::T) {
     let err1 = errors::new("err1")
     let err = SystemRootsError { err: err1 }
     if not errors::is(err, err1) {
-        t.common.error("errors.Is failed, wanted success")
+        t.error("errors.Is failed, wanted success")
     }
 }
 
@@ -761,7 +761,7 @@ function macos_major_version(t: &testing::T) -> (integer, Error) {
 
 export function test_issue51759(mutable t: &testing::T) {
     if runtime::GOOS != "darwin" {
-        t.common.skip("only affects darwin")
+        t.skip("only affects darwin")
     }
     testenv::must_have_exec_path(t, "sw_vers")
     {
@@ -770,13 +770,13 @@ export function test_issue51759(mutable t: &testing::T) {
             {
                 let builder = testenv::builder()
                 if builder != "" {
-                    t.common.fatalf("unable to determine macOS version: %s", err)
+                    t.fatalf("unable to determine macOS version: %s", err)
                 } else {
-                    t.common.skip("unable to determine macOS version")
+                    t.skip("unable to determine macOS version")
                 }
             }
         } else if vers < 11 {
-            t.common.skip("behavior only enforced in macOS 11 and after")
+            t.skip("behavior only enforced in macOS 11 and after")
         }
     }
     // BAD_CERT_DATA contains a cert that we parse as valid
@@ -784,20 +784,20 @@ export function test_issue51759(mutable t: &testing::T) {
     const BAD_CERT_DATA = "0\x82\x01U0\x82\x01\a\xa0\x03\x02\x01\x02\x02\x01\x020\x05\x06\x03+ep0R1P0N\x06\x03U\x04\x03\x13Gderpkey8dc58100b2493614ee1692831a461f3f4dd3f9b3b088e244f887f81b4906ac260\x1e\x17\r220112235755Z\x17\r220313235755Z0R1P0N\x06\x03U\x04\x03\x13Gderpkey8dc58100b2493614ee1692831a461f3f4dd3f9b3b088e244f887f81b4906ac260*0\x05\x06\x03+ep\x03!\x00bA\xd8e\xadW\xcb\xefZ\x89\xb5\"\x1eR\x9d\xba\x0e:\x1042Q@\u007f\xbd\xfb{ks\x04\xd1£\x020\x000\x05\x06\x03+ep\x03A\x00[\xa7\x06y\x86(\x94\x97\x9eLwA\x00\x01x\xaa\xbc\xbd Ê]\n(΅!ف0\xf5\x9a%I\x19<\xffo\xf1\xeaaf@\xb1\xa7\xaf\xfd\xe9R\xc7\x0f\x8d&\xd5\xfc\x0f;Ϙ\x82\x84a\xbc\r"
     let (mutable bad_cert, mutable err) = parse_certificate(BAD_CERT_DATA as [byte])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t.run("leaf", function(mutable t: &testing::T) {
         let opts = VerifyOptions {}
         let expected_err = "invalid leaf certificate"
         (_, err) = bad_cert.verify(opts)
         if err == nil or err.error() != expected_err {
-            t.common.fatalf("unexpected error: want %q, got %q", expected_err, err)
+            t.fatalf("unexpected error: want %q, got %q", expected_err, err)
         }
     })
     let mutable good_cert: &Certificate = nil
     (good_cert, err) = certificate_from_pem(GOOGLE_LEAF)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t.run("intermediate", function(mutable t: &testing::T) {
         let mutable opts = VerifyOptions { intermediates: new_cert_pool() }
@@ -805,7 +805,7 @@ export function test_issue51759(mutable t: &testing::T) {
         let expected_err = "SecCertificateCreateWithData: invalid certificate"
         (_, err) = good_cert.verify(opts)
         if err == nil or err.error() != expected_err {
-            t.common.fatalf("unexpected error: want %q, got %q", expected_err, err)
+            t.fatalf("unexpected error: want %q, got %q", expected_err, err)
         }
     })
 }
@@ -831,10 +831,10 @@ struct TrustGraphDescription {
 }
 
 function gen_cert_edge(mutable t: &testing::T, subject: string, key: crypto::Signer, mutate_tmpl: (&Certificate) -> unit, cert_type: integer, mutable issuer: &Certificate, mutable signer: crypto::Signer) -> &Certificate {
-    t.common.helper()
-    let (serial, mutable err) = rand::int(rand::reader, big::new_int(100))
+    t.helper()
+    let (serial, mutable err) = rand::int_val(rand::reader, big::new_int(100))
     if err != nil {
-        t.common.fatalf("failed to generate test serial: %s", err)
+        t.fatalf("failed to generate test serial: %s", err)
     }
     let mutable tmpl = &Certificate {
         serial_number: serial,
@@ -858,25 +858,25 @@ function gen_cert_edge(mutable t: &testing::T, subject: string, key: crypto::Sig
     let mutable d: [byte] = nil
     (d, err) = create_certificate(rand::reader, tmpl, issuer, key.public(), signer)
     if err != nil {
-        t.common.fatalf("failed to generate test cert: %s", err)
+        t.fatalf("failed to generate test cert: %s", err)
     }
     let mutable c: &Certificate = nil
     (c, err) = parse_certificate(d)
     if err != nil {
-        t.common.fatalf("failed to parse test cert: %s", err)
+        t.fatalf("failed to parse test cert: %s", err)
     }
     return c
 }
 
 function build_trust_graph(mutable t: &testing::T, d: TrustGraphDescription) -> (&CertPool, &CertPool, &Certificate) {
-    t.common.helper()
+    t.helper()
     let mutable certs = ({string: &Certificate})::new()
     let mutable keys = ({string: crypto::Signer})::new()
     let mutable root_pool = new_cert_pool()
     for r in d.roots {
         let (k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
         if err != nil {
-            t.common.fatalf("failed to generate test key: %s", err)
+            t.fatalf("failed to generate test key: %s", err)
         }
         let root = gen_cert_edge(t, r.subject, k, r.mutate_template, ROOT_CERTIFICATE, nil, nil)
         if r.constraint != nil {
@@ -892,12 +892,12 @@ function build_trust_graph(mutable t: &testing::T, d: TrustGraphDescription) -> 
     for e in d.graph {
         let (issuer_cert, mutable ok) = certs[e.issuer]
         if not ok {
-            t.common.fatalf("unknown issuer %s", e.issuer)
+            t.fatalf("unknown issuer %s", e.issuer)
         }
         let mutable issuer_key: crypto::Signer = nil
         (issuer_key, ok) = keys[e.issuer]
         if not ok {
-            t.common.fatalf("unknown issuer %s", e.issuer)
+            t.fatalf("unknown issuer %s", e.issuer)
         }
         let mutable k: crypto::Signer = nil
         (k, ok) = keys[e.subject]
@@ -905,7 +905,7 @@ function build_trust_graph(mutable t: &testing::T, d: TrustGraphDescription) -> 
             let mutable err: Error = nil
             (k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
             if err != nil {
-                t.common.fatalf("failed to generate test key: %s", err)
+                t.fatalf("failed to generate test key: %s", err)
             }
             keys[e.subject] = k
         }
@@ -925,9 +925,9 @@ function build_trust_graph(mutable t: &testing::T, d: TrustGraphDescription) -> 
 }
 
 function chains_to_strings(chains: [[&Certificate]]) -> [string] {
-    let mutable chain_strings = []
+    let mutable chain_strings: [string] = []
     for chain in chains {
-        let mutable names = []
+        let mutable names: [string] = []
         for c in chain {
             names = names.appending(c.subject.string())
         }
@@ -1052,14 +1052,14 @@ export function test_path_building(mutable t: &testing::T) {
             let (roots, intermediates, mutable leaf) = build_trust_graph(t, tc.graph)
             let (chains, err) = leaf.verify(VerifyOptions { roots: roots, intermediates: intermediates })
             if err != nil and err.error() != tc.expected_err {
-                t.common.fatalf("unexpected error: got %q, want %q", err, tc.expected_err)
+                t.fatalf("unexpected error: got %q, want %q", err, tc.expected_err)
             }
             if tc.expected_chains.length() == 0 {
                 return
             }
             let got_chains = chains_to_strings(chains)
             if not slices::equal(got_chains, tc.expected_chains) {
-                t.common.errorf("unexpected chains returned:\ngot:\n\t%s\nwant:\n\t%s", strings::join(got_chains, "\n\t"), strings::join(tc.expected_chains, "\n\t"))
+                t.errorf("unexpected chains returned:\ngot:\n\t%s\nwant:\n\t%s", strings::join(got_chains, "\n\t"), strings::join(tc.expected_chains, "\n\t"))
             }
         })
     }
@@ -1125,7 +1125,7 @@ export function test_eku_enforcement(mutable t: &testing::T) {
     }]
     let (k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("failed to generate test key: %s", err)
+        t.fatalf("failed to generate test key: %s", err)
     }
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
@@ -1151,9 +1151,9 @@ export function test_eku_enforcement(mutable t: &testing::T) {
             }, INTERMEDIATE_CERTIFICATE, parent, k)
             let (_, err) = leaf.verify(VerifyOptions { roots: root_pool, intermediates: inter_pool, key_usages: tc.verify_ek_us })
             if err == nil and tc.err != "" {
-                t.common.errorf("expected error")
+                t.errorf("expected error")
             } else if err != nil and err.error() != tc.err {
-                t.common.errorf("unexpected error: got %q, want %q", err.error(), tc.err)
+                t.errorf("unexpected error: got %q, want %q", err.error(), tc.err)
             }
         })
     }
@@ -1162,7 +1162,7 @@ export function test_eku_enforcement(mutable t: &testing::T) {
 export function test_verify_eku_root_as_leaf(mutable t: &testing::T) {
     let (mutable k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("failed to generate key: %s", err)
+        t.fatalf("failed to generate key: %s", err)
     }
     for tc in [
         struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true },
@@ -1183,20 +1183,20 @@ export function test_verify_eku_root_as_leaf(mutable t: &testing::T) {
             }
             let (root_der, mutable err) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
             if err != nil {
-                t.common.fatalf("failed to create certificate: %s", err)
+                t.fatalf("failed to create certificate: %s", err)
             }
             let mutable root: &Certificate = nil
             (root, err) = parse_certificate(root_der)
             if err != nil {
-                t.common.fatalf("failed to parse certificate: %s", err)
+                t.fatalf("failed to parse certificate: %s", err)
             }
             let mutable roots = new_cert_pool()
             roots.add_cert(root)
             (_, err) = root.verify(VerifyOptions { roots: roots, key_usages: tc.verify_ek_us })
             if err == nil and not tc.succeed {
-                t.common.error("verification succeed")
+                t.error("verification succeed")
             } else if err != nil and tc.succeed {
-                t.common.errorf("verification failed: %q", err)
+                t.errorf("verification failed: %q", err)
             }
         })
     }
@@ -1212,7 +1212,7 @@ export function test_verify_nil_pub_key(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<UnknownAuthorityError>(err)
         if not ok {
-            t.common.fatalf("buildChains returned unexpected error, got: %v, want %v", err, UnknownAuthorityError {})
+            t.fatalf("buildChains returned unexpected error, got: %v, want %v", err, UnknownAuthorityError {})
         }
     }
 }
@@ -1220,7 +1220,7 @@ export function test_verify_nil_pub_key(mutable t: &testing::T) {
 export function test_verify_bare_wildcard(mutable t: &testing::T) {
     let (mutable k, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("failed to generate key: %s", err)
+        t.fatalf("failed to generate key: %s", err)
     }
     let tmpl = &Certificate {
         serial_number: big::new_int(1),
@@ -1232,17 +1232,17 @@ export function test_verify_bare_wildcard(mutable t: &testing::T) {
     let mutable c_der: [byte] = nil
     (c_der, err) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
     if err != nil {
-        t.common.fatalf("failed to create certificate: %s", err)
+        t.fatalf("failed to create certificate: %s", err)
     }
     let mutable c: &Certificate = nil
     (c, err) = parse_certificate(c_der)
     if err != nil {
-        t.common.fatalf("failed to parse certificate: %s", err)
+        t.fatalf("failed to parse certificate: %s", err)
     }
     {
         let err = c.verify_hostname("label")
         if err == nil {
-            t.common.fatalf("VerifyHostname unexpected success with bare wildcard SAN")
+            t.fatalf("VerifyHostname unexpected success with bare wildcard SAN")
         }
     }
 }
@@ -1256,13 +1256,13 @@ export function test_policies_valid(mutable t: &testing::T) {
     let load_test_cert = function(mutable t: &testing::T, path: string) -> &Certificate {
         let (b, mutable err) = os::read_file(path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let (p, _) = pem::decode(b)
         let mutable c: &Certificate = nil
         (c, err) = parse_certificate(p.bytes)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return c
     }
@@ -1372,7 +1372,7 @@ export function test_policies_valid(mutable t: &testing::T) {
                 inhibit_any_policy: tc.inhibit_any_policy,
             })
             if valid != tc.valid {
-                t.common.errorf("policiesValid: got %t, want %t", valid, tc.valid)
+                t.errorf("policiesValid: got %t, want %t", valid, tc.valid)
             }
         })
     }
@@ -1382,13 +1382,13 @@ export function test_invalid_policy_with_any_key_usage(mutable t: &testing::T) {
     let load_test_cert = function(mutable t: &testing::T, path: string) -> &Certificate {
         let (b, mutable err) = os::read_file(path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let (p, _) = pem::decode(b)
         let mutable c: &Certificate = nil
         (c, err) = parse_certificate(p.bytes)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return c
     }
@@ -1408,16 +1408,16 @@ export function test_invalid_policy_with_any_key_usage(mutable t: &testing::T) {
         certificate_policies: [test_oid3],
     })
     if err == nil {
-        t.common.fatal("unexpected success, invalid policy shouldn't be bypassed by passing VerifyOptions.KeyUsages with ExtKeyUsageAny")
+        t.fatal("unexpected success, invalid policy shouldn't be bypassed by passing VerifyOptions.KeyUsages with ExtKeyUsageAny")
     } else if err.error() != expected_err {
-        t.common.fatalf("unexpected error, got %q, want %q", err, expected_err)
+        t.fatalf("unexpected error, got %q, want %q", err, expected_err)
     }
 }
 
 export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
     let (mutable ca_key, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable root = &Certificate {
         serial_number: big::new_int(1),
@@ -1431,11 +1431,11 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
     let mutable ca_der: [byte] = nil
     (ca_der, err) = create_certificate(rand::reader, root, root, &ca_key.public_key, ca_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (root, err) = parse_certificate(ca_der)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (mutable leaf_key, _) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     let mutable leaf = &Certificate {
@@ -1450,16 +1450,16 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
     let mutable leaf_der: [byte] = nil
     (leaf_der, err) = create_certificate(rand::reader, leaf, root, &leaf_key.public_key, ca_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (leaf, err) = parse_certificate(leaf_der)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable inter: &Certificate = nil
     (inter, err) = parse_certificate(dsa_self_signed_cnx(t))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable inters = new_cert_pool()
     inters.add_cert(root)
@@ -1467,7 +1467,7 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
     let want_err = "certificate signed by unknown authority"
     (_, err) = leaf.verify(VerifyOptions { intermediates: inters, roots: new_cert_pool() })
     if not strings::contains(err.error(), want_err) {
-        t.common.errorf("got %v, want %q", err, want_err)
+        t.errorf("got %v, want %q", err, want_err)
     }
 }
 
@@ -1478,12 +1478,12 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
 // Matching inner/outer signature OIDs
 // Dummy ECDSA signature
 function dsa_self_signed_cnx(mutable t: &testing::T) -> [byte] {
-    t.common.helper()
+    t.helper()
     let mutable params = dsa::Parameters {}
     {
         let err = dsa::generate_parameters(&params, rand::reader, dsa::L1024_N160)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable dsa_priv = dsa::PrivateKey {}
@@ -1491,7 +1491,7 @@ function dsa_self_signed_cnx(mutable t: &testing::T) -> [byte] {
     {
         let err = dsa::generate_key(&dsa_priv, rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let dsa_pub = &dsa_priv.public_key
@@ -1502,19 +1502,19 @@ function dsa_self_signed_cnx(mutable t: &testing::T) -> [byte] {
     }
     let (param_der, mutable err) = asn1::marshal(DsaParams { p: dsa_pub.parameters.p, q: dsa_pub.parameters.q, g: dsa_pub.parameters.g })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable y_der: [byte] = nil
     (y_der, err) = asn1::marshal(dsa_pub.y)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let spki = PublicKeyInfo { algorithm: pkix::AlgorithmIdentifier { algorithm: oid_public_key_dsa, parameters: asn1::RawValue { full_bytes: param_der } }, public_key: asn1::BitString { bytes: y_der, bit_length: 8 * y_der.length() } }
     let rdn = pkix::Name { common_name: "X" }.to_rdn_sequence()
     let mutable b: [byte] = nil
     (b, err) = asn1::marshal(rdn)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let raw_name = asn1::RawValue { full_bytes: b }
     let algo_ident = pkix::AlgorithmIdentifier { algorithm: oid_signature_dsa_with_sha256 }
@@ -1531,7 +1531,7 @@ function dsa_self_signed_cnx(mutable t: &testing::T) -> [byte] {
     let mutable dsa_der: [byte] = nil
     (dsa_der, err) = asn1::marshal(c)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return dsa_der
 }
@@ -1553,10 +1553,10 @@ export function test_verify_hostname_ip_addresses(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let err = cert.verify_hostname(tc.host)
             if tc.match and err != nil {
-                t.common.errorf("VerifyHostname(%q) = %v, want nil", tc.host, err)
+                t.errorf("VerifyHostname(%q) = %v, want nil", tc.host, err)
             }
             if not tc.match and err == nil {
-                t.common.errorf("VerifyHostname(%q) = nil, want error", tc.host)
+                t.errorf("VerifyHostname(%q) = nil, want error", tc.host)
             }
         })
     }

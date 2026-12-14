@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/runtime/maps/memhash_align_nocheck.go
 module maps
 
+import unsafe as _
+
+//go:linkname check_masks_and_shifts_alignment internal/runtime/maps.checkMasksAndShiftsAlignment
 function check_masks_and_shifts_alignment() -> boolean {
     return false
 }

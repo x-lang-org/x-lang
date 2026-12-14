@@ -23,7 +23,7 @@ export function no_write_barrier_rec_check() {
     nowritebarrierrec_check = nil
 }
 
-let mutable nowritebarrierrec_check: &NowritebarrierrecChecker = nil
+let mutable nowritebarrierrec_check: &NowritebarrierrecChecker
 
 struct NowritebarrierrecChecker {
     extra_calls: {&ir::Func: [NowritebarrierrecCall]},
@@ -80,7 +80,7 @@ function (mutable c: &NowritebarrierrecChecker).find_extra_calls(nn: ir::Node) {
             base::fatalf("expected ONAME or OCLOSURE node, got %+v", arg)
         }
     }
-    c.extra_calls[c.curfn] = c.extra_calls[c.curfn].appending(NowritebarrierrecCall { target: callee, lineno: n.mini_expr.mini_node.pos() })
+    c.extra_calls[c.curfn] = c.extra_calls[c.curfn].appending(NowritebarrierrecCall { target: callee, lineno: n.pos() })
 }
 
 // NowritebarrierrecChecker.record_call records a call from ODCLFUNC node "from", to function

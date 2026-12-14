@@ -52,27 +52,27 @@ function parse_fips140_minor_version(tb: testing::TB, version: string) -> intege
 }
 
 export function rerun_with_fips140_enabled(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     must_support_fips140(t)
-    let name_regex = "^" + regexp::quote_meta(t.common.name()) + "$"
+    let name_regex = "^" + regexp::quote_meta(t.name()) + "$"
     let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=" + name_regex, "-test.v")
     cmd.env = cmd.environ().appending("GODEBUG=fips140=on")
     let (out, err) = cmd.combined_output()
-    t.common.logf("running with GODEBUG=fips140=on:\n%s", out)
+    t.logf("running with GODEBUG=fips140=on:\n%s", out)
     if err != nil {
-        t.common.errorf("fips140=on subprocess failed: %v", err)
+        t.errorf("fips140=on subprocess failed: %v", err)
     }
 }
 
 export function rerun_with_fips140_enforced(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     must_support_fips140(t)
-    let name_regex = "^" + regexp::quote_meta(t.common.name()) + "$"
+    let name_regex = "^" + regexp::quote_meta(t.name()) + "$"
     let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=" + name_regex, "-test.v")
     cmd.env = cmd.environ().appending("GODEBUG=fips140=only")
     let (out, err) = cmd.combined_output()
-    t.common.logf("running with GODEBUG=fips140=only:\n%s", out)
+    t.logf("running with GODEBUG=fips140=only:\n%s", out)
     if err != nil {
-        t.common.errorf("fips140=only subprocess failed: %v", err)
+        t.errorf("fips140=only subprocess failed: %v", err)
     }
 }

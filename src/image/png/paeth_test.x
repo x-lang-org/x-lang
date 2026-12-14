@@ -62,7 +62,7 @@ export function test_paeth(mutable t: &testing::T) {
                             let got = paeth(a as uint8, b as uint8, c as uint8)
                             let want = slow_paeth(a as uint8, b as uint8, c as uint8)
                             if got != want {
-                                t.common.errorf("a, b, c = %d, %d, %d: got %d, want %d", a, b, c, got, want)
+                                t.errorf("a, b, c = %d, %d, %d: got %d, want %d", a, b, c, got, want)
                             }
                             c += 15
                         }
@@ -110,7 +110,7 @@ export function test_paeth_decode(mutable t: &testing::T) {
                     filter_paeth(cdat1, pdat1, bytes_per_pixel)
                     slow_filter_paeth(cdat2, pdat2, bytes_per_pixel)
                     if not bytes::equal(cdat1, cdat2) {
-                        t.common.errorf("bytesPerPixel: %d\npdat0: % x\ncdat0: % x\ngot:   % x\nwant:  % x", bytes_per_pixel, pdat0, cdat0, cdat1, cdat2)
+                        t.errorf("bytesPerPixel: %d\npdat0: % x\ncdat0: % x\ngot:   % x\nwant:  % x", bytes_per_pixel, pdat0, cdat0, cdat1, cdat2)
                         break
                     }
                     i += 1

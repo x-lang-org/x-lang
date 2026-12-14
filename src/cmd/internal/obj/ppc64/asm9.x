@@ -88,7 +88,7 @@ export struct Optab {
 // Likewise, each slice of optab is dynamically sorted using the ocmp Sort interface
 // to arrange entries to minimize text size of each opcode.
 // optab is the sorted result of combining optabBase, optabGen, and prefixableOptab.
-let mutable optab: [Optab] = nil
+let mutable optab: [Optab]
 
 let optab_base: [Optab] = [
     Optab { as: obj::ATEXT, a1: C_LOREG, a6: C_TEXTSIZE, type_: 0, size: 0 },
@@ -457,9 +457,9 @@ let prefixable_optab: [PrefixableOptab] = [
     PrefixableOptab { optab: Optab { as: AADD, a1: C_S34_CON, a6: C_REG, type_: 22, size: 20 }, min_goppc64: 10, pfxsize: 8 }
 ]
 
-let mutable oprange: [[Optab]; 882] = ([[Optab]; 882])::zero()
+let mutable oprange: [[Optab]; ALAST & obj::A_MASK]
 
-let mutable xcmp: [[boolean; 47]; 47] = ([[boolean; 47]; 47])::zero()
+let mutable xcmp: [[boolean; C_NCLASS]; C_NCLASS]
 
 let mutable pfx_enabled = false
 
@@ -901,7 +901,7 @@ function (mutable c: &Ctxt9).oplook(mutable p: &obj::Prog) -> &Optab {
         p.from.class = a1 as int8
     }
     a1 -= 1
-    let mutable argsv: [integer; 3] = [C_NONE + 1, C_NONE + 1, C_NONE + 1]
+    let mutable argsv = ([integer; 3]) { C_NONE + 1, C_NONE + 1, C_NONE + 1 }
     for (i, ap) in p.rest_args {
         argsv[i] = ap.addr.class as integer
         if argsv[i] == 0 {
@@ -2220,7 +2220,7 @@ export const DS_FORM = 1
 // only be called with the same opcodes as are handled by opstore and opload.
 function (mutable c: &Ctxt9).opform(insn: uint32) -> integer {
     when insn is {
-        opvcc(58, 0, 0, 0) | opvcc(58, 0, 0, 1) | opvcc(58, 0, 0, 0) | (1 << 1) | opvcc(62, 0, 0, 0) | opvcc(62, 0, 0, 1) => {
+        opvcc(58, 0, 0, 0) | opvcc(58, 0, 0, 1) | (opvcc(58, 0, 0, 0) | (1 << 1)) | opvcc(62, 0, 0, 0) | opvcc(62, 0, 0, 1) => {
             return DS_FORM
         }
         OP_ADDI | opvcc(32, 0, 0, 0) | opvcc(33, 0, 0, 0) | opvcc(34, 0, 0, 0) | opvcc(35, 0, 0, 0) | opvcc(40, 0, 0, 0) | opvcc(41, 0, 0, 0) | opvcc(42, 0, 0, 0) | opvcc(43, 0, 0, 0) | opvcc(46, 0, 0, 0) | opvcc(48, 0, 0, 0) | opvcc(49, 0, 0, 0) | opvcc(50, 0, 0, 0) | opvcc(51, 0, 0, 0) | opvcc(36, 0, 0, 0) | opvcc(37, 0, 0, 0) | opvcc(38, 0, 0, 0) | opvcc(39, 0, 0, 0) | opvcc(44, 0, 0, 0) | opvcc(45, 0, 0, 0) | opvcc(47, 0, 0, 0) | opvcc(52, 0, 0, 0) | opvcc(53, 0, 0, 0) | opvcc(54, 0, 0, 0) | opvcc(55, 0, 0, 0) => {

@@ -7,6 +7,7 @@
 module windows
 
 import internal.abi
+import unsafe as _
 
 // StdCallInfo is a structure used to pass parameters to the system call.
 export struct StdCallInfo {
@@ -17,6 +18,7 @@ export struct StdCallInfo {
     export r2: uintptr,
 }
 
+//go:linkname std_call internal/runtime/syscall/windows.StdCall
 // std_call calls a function using Windows' stdcall convention.
 // The calling thread's last-error code value is cleared before calling the function,
 // and stored in the return value.
@@ -30,6 +32,7 @@ export extern function std_call(fn: &StdCallInfo) -> uint32
 // `std_call` or called from C via `asm_std_call_addr`.
 extern function asmstdcall(fn: &StdCallInfo)
 
+//go:linkname asm_std_call_addr internal/runtime/syscall/windows.AsmStdCallAddr
 // asm_std_call_addr is the address of a function that accepts a pointer
 // to `StdCallInfo` stored on the stack following the C calling convention,
 // and calls the function using Windows' stdcall calling convention.

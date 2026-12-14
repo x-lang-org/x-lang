@@ -22,20 +22,20 @@ import time
 
 export function test_repeat_bootstrap(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test that rebuilds the entire toolchain")
+        t.skip("skipping test that rebuilds the entire toolchain")
     }
     when runtime::GOOS is {
         "android" | "ios" | "js" | "wasip1" => {
-            t.common.skipf("skipping because the toolchain does not have to bootstrap on GOOS=%s", runtime::GOOS)
+            t.skipf("skipping because the toolchain does not have to bootstrap on GOOS=%s", runtime::GOOS)
         }
     }
     let real_goroot = testenv::goroot(t)
-    let parent = t.common.temp_dir()
+    let parent = t.temp_dir()
     let dot_git = filepath::join(parent, ".git")
     {
         let err = os::mkdir(dot_git, 0o00)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let overlay_start = time::now()
@@ -44,21 +44,21 @@ export function test_repeat_bootstrap(mutable t: &testing::T) {
     {
         let err = overlay_dir(goroot_src, filepath::join(real_goroot, "src"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let goroot_lib = filepath::join(goroot, "lib")
     {
         let err = overlay_dir(goroot_lib, filepath::join(real_goroot, "lib"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("GOROOT overlay set up in %s", time::since(overlay_start))
+    t.logf("GOROOT overlay set up in %s", time::since(overlay_start))
     {
         let err = os::write_file(filepath::join(goroot, "VERSION"), runtime::version() as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable make_script: string = ""
@@ -82,15 +82,15 @@ export function test_repeat_bootstrap(mutable t: &testing::T) {
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     t.run("GOFIPS140=latest", function(mutable t: &testing::T) {
         if not platform::fips140_supported(runtime::GOOS, runtime::GOARCH) {
-            t.common.skipf("GOFIPS140 is not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
+            t.skipf("GOFIPS140 is not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
         }
         if goexperiment::BORING_CRYPTO {
-            t.common.skip("GOEXPERIMENT=boringcrypto is not compatible with GOFIPS140")
+            t.skip("GOEXPERIMENT=boringcrypto is not compatible with GOFIPS140")
         }
         let mutable cmd = exec::command(filepath::join(goroot, "src", make_script))
         cmd.dir = goroot_src
@@ -100,27 +100,27 @@ export function test_repeat_bootstrap(mutable t: &testing::T) {
         {
             let err = cmd.run()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cmd = exec::command(filepath::join(goroot, "bin", "go"), "env", "GOFIPS140")
         cmd.env = cmd.environ().appending_all(["GOROOT=", "GOFIPS140="])
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("%s failed: %v\n%s", cmd, err, out)
+            t.fatalf("%s failed: %v\n%s", cmd, err, out)
         }
         {
             let got = strings::trim_space(out as string)
             if got != "latest" {
-                t.common.errorf("default GOFIPS140 = %q, want latest", got)
+                t.errorf("default GOFIPS140 = %q, want latest", got)
             }
         }
-        let main_go = filepath::join(t.common.temp_dir(), "main.go")
+        let main_go = filepath::join(t.temp_dir(), "main.go")
         const PROGRAM = "package main\n\nimport \"crypto/fips140\"\n\nfunc main() {\n\tif !fips140.Enabled() {\n\t\tpanic(\"FIPS 140-3 mode is not enabled\")\n\t}\n}\n"
         {
             let err = os::write_file(main_go, PROGRAM as [byte], 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cmd = exec::command(filepath::join(goroot, "bin", "go"), "run", main_go)
@@ -128,7 +128,7 @@ export function test_repeat_bootstrap(mutable t: &testing::T) {
         {
             let (out, err) = cmd.combined_output()
             if err != nil {
-                t.common.fatalf("%s failed: %v\n%s", cmd, err, out)
+                t.fatalf("%s failed: %v\n%s", cmd, err, out)
             }
         }
     })
@@ -148,7 +148,7 @@ export function test_repeat_bootstrap(mutable t: &testing::T) {
         {
             let got = stdout.string()
             if not strings::contains(got, want) {
-                t.common.errorf("reminder %q is missing from %s stdout:\n%s", want, make_script, got)
+                t.errorf("reminder %q is missing from %s stdout:\n%s", want, make_script, got)
             }
         }
     })

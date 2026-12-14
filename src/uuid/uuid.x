@@ -72,7 +72,7 @@ export function nil_val() -> UUID {
 // The Max UUID is defined in [Section 5.10 of RFC 9562].
 // [Section 5.10 of RFC 9562]: https://www.rfc-editor.org/rfc/rfc9562#section-5.10
 export function max() -> UUID {
-    return [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]
+    return UUID { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff }
 }
 
 // UUID.string returns the string representation of u.
@@ -196,11 +196,11 @@ export function new_v4() -> UUID {
     return u
 }
 
-let mutable v7mu = sync::Mutex {}
+let mutable v7mu: sync::Mutex
 
-let mutable v7last_secs: uint64 = 0
+let mutable v7last_secs: uint64
 
-let mutable v7last_timestamp: uint64 = 0
+let mutable v7last_timestamp: uint64
 
 // new_v7 returns a new version 7 UUID.
 // Version 7 UUIDs contain a timestamp in the most significant 48 bits,

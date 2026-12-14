@@ -11,11 +11,13 @@ export struct PtraceRegsArm {
     export uregs: [uint32; 18],
 }
 
+//go:linkname ptrace_get_regs_arm golang.org/x/sys/unix.PtraceGetRegsArm
 // ptrace_get_regs_arm fetches the registers used by arm binaries.
 export function ptrace_get_regs_arm(pid: integer, regsout: &PtraceRegsArm) -> Error {
     return ptrace_ptr(PTRACE_GETREGS, pid, 0, regsout as unsafe::Pointer)
 }
 
+//go:linkname ptrace_set_regs_arm golang.org/x/sys/unix.PtraceSetRegsArm
 // ptrace_set_regs_arm sets the registers used by arm binaries.
 export function ptrace_set_regs_arm(pid: integer, regs: &PtraceRegsArm) -> Error {
     return ptrace_ptr(PTRACE_SETREGS, pid, 0, regs as unsafe::Pointer)
@@ -29,11 +31,13 @@ export struct PtraceRegsArm64 {
     export pstate: uint64,
 }
 
+//go:linkname ptrace_get_regs_arm64 golang.org/x/sys/unix.PtraceGetRegsArm64
 // ptrace_get_regs_arm64 fetches the registers used by arm64 binaries.
 export function ptrace_get_regs_arm64(pid: integer, regsout: &PtraceRegsArm64) -> Error {
     return ptrace_ptr(PTRACE_GETREGS, pid, 0, regsout as unsafe::Pointer)
 }
 
+//go:linkname ptrace_set_regs_arm64 golang.org/x/sys/unix.PtraceSetRegsArm64
 // ptrace_set_regs_arm64 sets the registers used by arm64 binaries.
 export function ptrace_set_regs_arm64(pid: integer, regs: &PtraceRegsArm64) -> Error {
     return ptrace_ptr(PTRACE_SETREGS, pid, 0, regs as unsafe::Pointer)

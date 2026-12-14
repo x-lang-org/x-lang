@@ -28,12 +28,12 @@ function check_distribution(mutable t: &testing::T, data: [&SRV], margin: float)
     let actual = results[data[0].target]
     let expected = (count as float) * (data[0].weight as float) / (sum as float)
     let mutable diff = (actual as float) - expected
-    t.common.logf("actual: %v diff: %v e: %v m: %v", actual, diff, expected, margin)
+    t.logf("actual: %v diff: %v e: %v m: %v", actual, diff, expected, margin)
     if diff < 0 {
         diff = -diff
     }
     if diff > expected * margin {
-        t.common.errorf("missed target weight: expected %v, %v", expected, actual)
+        t.errorf("missed target weight: expected %v, %v", expected, actual)
     }
 }
 
@@ -57,7 +57,7 @@ export function test_dnssrv_uniformity(t: &testing::T) {
 }
 
 function test_weighting_inner(t: &testing::T, margin: float) {
-    let data: [&SRV] = [&SRV { "a", 60 }, &SRV { "b", 30 }, &SRV { "c", 10 }]
+    let data: [&SRV] = [&SRV { target: "a", weight: 60 }, &SRV { target: "b", weight: 30 }, &SRV { target: "c", weight: 10 }]
     check_distribution(t, data, margin)
 }
 

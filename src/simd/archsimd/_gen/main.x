@@ -19,23 +19,23 @@ const DEFAULT_XED_PATH = "$XEDPATH" + (filepath::LIST_SEPARATOR as string) + "./
 
 const DEFAULT_ARM64_PATH = "$ARM64_ISA_PATH" + (filepath::LIST_SEPARATOR as string) + "./simdgen/armdata" + (filepath::LIST_SEPARATOR as string) + "$HOME/Downloads/" + DEFAULT_LOCAL_ISA
 
-let flag_tmplgen = flag::bool("tmplgen", true, "run tmplgen generator")
+let flag_tmplgen = flag::bool_val("tmplgen", true, "run tmplgen generator")
 
-let flag_simdgen = flag::bool("simdgen", true, "run simdgen generator")
+let flag_simdgen = flag::bool_val("simdgen", true, "run simdgen generator")
 
-let flag_wasmgen = flag::bool("wasmgen", true, "run wasmgen generator")
+let flag_wasmgen = flag::bool_val("wasmgen", true, "run wasmgen generator")
 
-let flag_midway = flag::bool("midway", true, "run midway generator")
+let flag_midway = flag::bool_val("midway", true, "run midway generator")
 
-let flag_n = flag::bool("n", false, "dry run")
+let flag_n = flag::bool_val("n", false, "dry run")
 
-let mutable flag_xed_path = flag::string("xedPath", DEFAULT_XED_PATH, "load XED datafile from `path`, which must be the XED obj/dgen directory")
+let mutable flag_xed_path = flag::string_val("xedPath", DEFAULT_XED_PATH, "load XED datafile from `path`, which must be the XED obj/dgen directory")
 
-let mutable flag_arm64_path = flag::string("arm64Path", DEFAULT_ARM64_PATH, "load ARM64 ISA XML definitions from `path`")
+let mutable flag_arm64_path = flag::string_val("arm64Path", DEFAULT_ARM64_PATH, "load ARM64 ISA XML definitions from `path`")
 
-let flag_go_root = flag::string("goroot", "", "destination go dev tree for generated files")
+let flag_go_root = flag::string_val("goroot", "", "destination go dev tree for generated files")
 
-let mutable go_root: string = ""
+let mutable go_root: string
 
 function main() {
     flag::parse()

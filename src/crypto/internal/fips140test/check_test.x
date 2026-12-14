@@ -22,11 +22,11 @@ import unsafe
 
 export function test_integrity_check(mutable t: &testing::T) {
     if verified {
-        t.common.logf("verified")
+        t.logf("verified")
         return
     }
     if godebug::new("fips140").value() == "on" {
-        t.common.fatalf("GODEBUG=fips140=on but verification did not run")
+        t.fatalf("GODEBUG=fips140=on but verification did not run")
     }
     cryptotest::rerun_with_fips140_enabled(t)
 }
@@ -36,70 +36,70 @@ export function test_integrity_check_failure(mutable t: &testing::T) {
     cryptotest::must_support_fips140(t)
     let (mutable bin, mutable err) = os::read_file(testenv::executable(t))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     bin = bytes::replace_all(bin, linkinfo.sum[..], bytes::repeat("X" as [byte], linkinfo.sum.length()))
-    let bin_path = filepath::join(t.common.temp_dir(), "fips140test.exe")
+    let bin_path = filepath::join(t.temp_dir(), "fips140test.exe")
     {
         let err = os::write_file(bin_path, bin, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if runtime::GOOS == "darwin" {
         let mutable cmd = testenv::command(t, "codesign", "-s", "-", "-f", bin_path)
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("codesign failed: %v\n%s", err, out)
+            t.fatalf("codesign failed: %v\n%s", err, out)
         }
     }
-    t.common.logf("running modified binary...")
+    t.logf("running modified binary...")
     let mutable cmd = testenv::command(t, bin_path, "-test.v", "-test.run=^TestIntegrityCheck$")
     cmd.env = cmd.environ().appending("GODEBUG=fips140=on")
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
-    t.common.logf("running with GODEBUG=fips140=on:\n%s", out)
+    t.logf("running with GODEBUG=fips140=on:\n%s", out)
     if err == nil {
-        t.common.errorf("modified binary did not fail as expected")
+        t.errorf("modified binary did not fail as expected")
     }
     if not bytes::contains(out, "fips140: verification mismatch" as [byte]) {
-        t.common.errorf("modified binary did not fail with expected message")
+        t.errorf("modified binary did not fail with expected message")
     }
     if bytes::contains(out, "verified" as [byte]) {
-        t.common.errorf("modified binary did not exit")
+        t.errorf("modified binary did not exit")
     }
 }
 
 export function test_integrity_check_info(mutable t: &testing::T) {
     cryptotest::must_support_fips140(t)
     if checktest::noptrdata != 1 {
-        t.common.errorf("checktest.NOPTRDATA = %d, want 1", checktest::noptrdata)
+        t.errorf("checktest.NOPTRDATA = %d, want 1", checktest::noptrdata)
     }
     if checktest::rodata != 2 {
-        t.common.errorf("checktest.RODATA = %d, want 2", checktest::rodata)
+        t.errorf("checktest.RODATA = %d, want 2", checktest::rodata)
     }
     if checktest::data.p != &checktest::noptrdata {
-        t.common.errorf("checktest.DATA.P = %p, want &checktest.NOPTRDATA (%p)", checktest::data.p, &checktest::noptrdata)
+        t.errorf("checktest.DATA.P = %p, want &checktest.NOPTRDATA (%p)", checktest::data.p, &checktest::noptrdata)
     }
     if checktest::data.x != 3 {
-        t.common.errorf("checktest.DATA.X = %d, want 3", checktest::data.x)
+        t.errorf("checktest.DATA.X = %d, want 3", checktest::data.x)
     }
     if checktest::noptrbss != 0 {
-        t.common.errorf("checktest.NOPTRBSS = %d, want 0", checktest::noptrbss)
+        t.errorf("checktest.NOPTRBSS = %d, want 0", checktest::noptrbss)
     }
     if checktest::bss != nil {
-        t.common.errorf("checktest.BSS = %p, want nil", checktest::bss)
+        t.errorf("checktest.BSS = %p, want nil", checktest::bss)
     }
     {
         let p = checktest::ptr_static_data()
         if p != nil and *p != 10 {
-            t.common.errorf("*checktest.PtrStaticData() = %d, want 10", *p)
+            t.errorf("*checktest.PtrStaticData() = %d, want 10", *p)
         }
     }
     let sect = function(i: integer, name: string, p: unsafe::Pointer) {
         let s = linkinfo.sects[i]
         if not (s.start as uintptr <= p as uintptr and p as uintptr < s.end as uintptr) {
-            t.common.errorf("checktest.%s (%#x) not in section #%d (%#x..%#x)", name, p, i, s.start, s.end)
+            t.errorf("checktest.%s (%#x) not in section #%d (%#x..%#x)", name, p, i, s.start, s.end)
         }
     }
     sect(0, "TEXT", abi::func_pcabi_internal(checktest::text) as unsafe::Pointer)
@@ -122,7 +122,7 @@ export function test_integrity_check_info(mutable t: &testing::T) {
         for i in ix {
             let s = linkinfo.sects[i]
             if s.start as uintptr <= p as uintptr and p as uintptr < s.end as uintptr {
-                t.common.errorf("%s (%#x) unexpectedly in section #%d (%#x..%#x)", name, p, i, s.start, s.end)
+                t.errorf("%s (%#x) unexpectedly in section #%d (%#x..%#x)", name, p, i, s.start, s.end)
             }
         }
     }
@@ -138,6 +138,6 @@ export function test_integrity_check_info(mutable t: &testing::T) {
         n += (s.end as uintptr) - (s.start as uintptr)
     }
     if n < 16 * 1024 {
-        t.common.fatalf("fips sections not big enough: %d, want at least 16 kB", n)
+        t.fatalf("fips sections not big enough: %d, want at least 16 kB", n)
     }
 }

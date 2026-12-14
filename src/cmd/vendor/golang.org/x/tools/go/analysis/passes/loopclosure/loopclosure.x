@@ -17,7 +17,7 @@ import "golang.org/x/tools/internal/typesinternal"
 import "golang.org/x/tools/internal/versions"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "loopclosure",
@@ -148,51 +148,54 @@ function for_each_last_stmt(stmts: [ast::Stmt], on_last: (ast::Stmt) -> unit) {
         return
     }
     let s = stmts[stmts.length() - 1]
-    when s is {
-        &ast::IfStmt as s => {
-            label 'loop:
-            loop {
-                for_each_last_stmt(s.body.list, on_last)
-                when s.else is {
-                    &ast::BlockStmt as e => {
-                        for_each_last_stmt(e.list, on_last)
-                        break 'loop
-                    }
-                    &ast::IfStmt as e => {
-                        s = e
-                    }
-                    nil => {
-                        break 'loop
+    {
+        let s = s
+        when s is {
+            &ast::IfStmt as s => {
+                label 'loop:
+                loop {
+                    for_each_last_stmt(s.body.list, on_last)
+                    when s.else is {
+                        &ast::BlockStmt as e => {
+                            for_each_last_stmt(e.list, on_last)
+                            break 'loop
+                        }
+                        &ast::IfStmt as e => {
+                            s = e
+                        }
+                        nil => {
+                            break 'loop
+                        }
                     }
                 }
             }
-        }
-        &ast::ForStmt as s => {
-            for_each_last_stmt(s.body.list, on_last)
-        }
-        &ast::RangeStmt as s => {
-            for_each_last_stmt(s.body.list, on_last)
-        }
-        &ast::SwitchStmt as s => {
-            for c in s.body.list {
-                let cc = assert_as<&ast::CaseClause>(c)
-                for_each_last_stmt(cc.body, on_last)
+            &ast::ForStmt as s => {
+                for_each_last_stmt(s.body.list, on_last)
             }
-        }
-        &ast::TypeSwitchStmt as s => {
-            for c in s.body.list {
-                let cc = assert_as<&ast::CaseClause>(c)
-                for_each_last_stmt(cc.body, on_last)
+            &ast::RangeStmt as s => {
+                for_each_last_stmt(s.body.list, on_last)
             }
-        }
-        &ast::SelectStmt as s => {
-            for c in s.body.list {
-                let cc = assert_as<&ast::CommClause>(c)
-                for_each_last_stmt(cc.body, on_last)
+            &ast::SwitchStmt as s => {
+                for c in s.body.list {
+                    let cc = assert_as<&ast::CaseClause>(c)
+                    for_each_last_stmt(cc.body, on_last)
+                }
             }
-        }
-        _ => {
-            on_last(s)
+            &ast::TypeSwitchStmt as s => {
+                for c in s.body.list {
+                    let cc = assert_as<&ast::CaseClause>(c)
+                    for_each_last_stmt(cc.body, on_last)
+                }
+            }
+            &ast::SelectStmt as s => {
+                for c in s.body.list {
+                    let cc = assert_as<&ast::CommClause>(c)
+                    for_each_last_stmt(cc.body, on_last)
+                }
+            }
+            _ => {
+                on_last(s)
+            }
         }
     }
 }

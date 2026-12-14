@@ -9,7 +9,7 @@ module fips140tls
 import crypto.fips140
 import sync.atomic
 
-let mutable required_inner = atomic::Bool {}
+let mutable required_inner: atomic::Bool
 
 function init() {
     if fips140::enabled() {

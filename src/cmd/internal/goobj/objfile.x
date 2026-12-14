@@ -91,7 +91,7 @@ export struct Header {
     export magic: string,
     export fingerprint: FingerprintType,
     export flags: uint32,
-    export offsets: [uint32; 19],
+    export offsets: [uint32; N_BLK],
 }
 
 export const MAGIC = "\x00go120ld"
@@ -151,7 +151,7 @@ export function (p: &ImportedPkg).write(mutable w: &Writer) {
 // Siz   uint32
 // Align uint32
 // }
-export type Sym = [byte; 21]
+export type Sym = [byte; SYM_SIZE]
 
 export const SYM_SIZE = STRING_REF_SIZE + 2 + 1 + 1 + 1 + 4 + 4
 
@@ -339,12 +339,12 @@ export function (s: SymRef).is_zero() -> boolean {
 }
 
 // Hash64
-export type Hash64Type = [byte; 8]
+export type Hash64Type = [byte; HASH64_SIZE]
 
 export const HASH64_SIZE = 8
 
 // Hash
-export type HashType = [byte; 16]
+export type HashType = [byte; HASH_SIZE]
 
 export const HASH_SIZE = 16
 
@@ -357,7 +357,7 @@ export const HASH_SIZE = 16
 // Add  int64
 // Sym  SymRef
 // }
-export type Reloc = [byte; 23]
+export type Reloc = [byte; RELOC_SIZE]
 
 export const RELOC_SIZE = 4 + 1 + 2 + 8 + 8
 
@@ -425,7 +425,7 @@ function (r: &Reloc).from_bytes(b: [byte]) {
 // Type uint8
 // Sym  SymRef
 // }
-export type Aux = [byte; 9]
+export type Aux = [byte; AUX_SIZE]
 
 export const AUX_SIZE = 1 + 8
 
@@ -492,7 +492,7 @@ function (a: &Aux).from_bytes(b: [byte]) {
 // Flag  uint8
 // Flag2 uint8
 // }
-export type RefFlags = [byte; 10]
+export type RefFlags = [byte; REF_FLAGS_SIZE]
 
 export const REF_FLAGS_SIZE = 8 + 1 + 1
 
@@ -536,7 +536,7 @@ const HUGE = ((1 << 31) - 1) / RELOC_SIZE
 // Sym  symRef
 // Name string
 // }
-export type RefName = [byte; 16]
+export type RefName = [byte; REF_NAME_SIZE]
 
 export const REF_NAME_SIZE = 8 + STRING_REF_SIZE
 
@@ -817,7 +817,7 @@ export function (mutable r: &Reader).reloc(i: uint32, j: integer) -> &Reloc {
 export function (mutable r: &Reader).relocs(i: uint32) -> [Reloc] {
     let off = r.reloc_off(i, 0)
     let n = r.n_reloc(i)
-    return ((&r.b[off]) as unsafe::Pointer as &[Reloc; 93368854])[..<n].clip()
+    return ((&r.b[off]) as unsafe::Pointer as &[Reloc; HUGE])[..<n].clip()
 }
 
 // Reader.n_aux returns the number of aux symbols of the i-th symbol.
@@ -843,7 +843,7 @@ export function (mutable r: &Reader).aux(i: uint32, j: integer) -> &Aux {
 export function (mutable r: &Reader).auxs(i: uint32) -> [Aux] {
     let off = r.aux_off(i, 0)
     let n = r.n_aux(i)
-    return ((&r.b[off]) as unsafe::Pointer as &[Aux; 93368854])[..<n].clip()
+    return ((&r.b[off]) as unsafe::Pointer as &[Aux; HUGE])[..<n].clip()
 }
 
 // Reader.data_off returns the offset of the i-th symbol's data.

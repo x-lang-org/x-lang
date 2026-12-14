@@ -40,24 +40,24 @@ export function test_is(mutable t: &testing::T) {
         struct { err: Error, target: Error, match: boolean } { err: &ErrorUncomparable {}, target: &ErrorUncomparable {}, match: false },
         struct { err: Error, target: Error, match: boolean } { err: ErrorUncomparable {}, target: err1, match: false },
         struct { err: Error, target: Error, match: boolean } { err: &ErrorUncomparable {}, target: err1, match: false },
-        struct { err: Error, target: Error, match: boolean } { err: [], target: err1, match: false },
-        struct { err: Error, target: Error, match: boolean } { err: [err1, err3], target: err1, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [err3, err1], target: err1, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [err1, err3], target: errors::new("x"), match: false },
-        struct { err: Error, target: Error, match: boolean } { err: [err3, errb], target: errb, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [err3, errb], target: erra, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [err3, errb], target: err1, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [errb, err3], target: err1, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [poser], target: err1, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [poser], target: err3, match: true },
-        struct { err: Error, target: Error, match: boolean } { err: [nil], target: nil, match: false }
+        struct { err: Error, target: Error, match: boolean } { err: nil as MultiErr, target: err1, match: false },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { err1, err3 }, target: err1, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { err3, err1 }, target: err1, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { err1, err3 }, target: errors::new("x"), match: false },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { err3, errb }, target: errb, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { err3, errb }, target: erra, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { err3, errb }, target: err1, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { errb, err3 }, target: err1, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { poser }, target: err1, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { poser }, target: err3, match: true },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr { nil }, target: nil, match: false }
     ]
     for tc in test_cases {
         t.run("", function(mutable t: &testing::T) {
             {
                 let got = errors::is(tc.err, tc.target)
                 if got != tc.match {
-                    t.common.errorf("Is(%v, %v) = %v, want %v", tc.err, tc.target, got, tc.match)
+                    t.errorf("Is(%v, %v) = %v, want %v", tc.err, tc.target, got, tc.match)
                 }
             }
         })
@@ -144,32 +144,42 @@ export function test_as(mutable t: &testing::T) {
         target: &timeout,
         match: true,
         want: err_f,
-    }, struct { err: Error, target: any, match: boolean, want: any } { err: [], target: &err_t, match: false, want: nil }, struct { err: Error, target: any, match: boolean, want: any } {
-        err: [errors::new("a"), ErrorT { s: "T" }],
+    }, struct { err: Error, target: any, match: boolean, want: any } {
+        err: nil as MultiErr,
+        target: &err_t,
+        match: false,
+        want: nil,
+    }, struct { err: Error, target: any, match: boolean, want: any } {
+        err: MultiErr { errors::new("a"), ErrorT { s: "T" } },
         target: &err_t,
         match: true,
         want: ErrorT { s: "T" },
     }, struct { err: Error, target: any, match: boolean, want: any } {
-        err: [ErrorT { s: "T" }, errors::new("a")],
+        err: MultiErr { ErrorT { s: "T" }, errors::new("a") },
         target: &err_t,
         match: true,
         want: ErrorT { s: "T" },
     }, struct { err: Error, target: any, match: boolean, want: any } {
-        err: [ErrorT { s: "a" }, ErrorT { s: "b" }],
+        err: MultiErr { ErrorT { s: "a" }, ErrorT { s: "b" } },
         target: &err_t,
         match: true,
         want: ErrorT { s: "a" },
     }, struct { err: Error, target: any, match: boolean, want: any } {
-        err: [[errors::new("a"), ErrorT { s: "a" }], ErrorT { s: "b" }],
+        err: MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } },
         target: &err_t,
         match: true,
         want: ErrorT { s: "a" },
     }, struct { err: Error, target: any, match: boolean, want: any } {
-        err: [Wrapped { msg: "path error", err: err_f }],
+        err: MultiErr { Wrapped { msg: "path error", err: err_f } },
         target: &timeout,
         match: true,
         want: err_f,
-    }, struct { err: Error, target: any, match: boolean, want: any } { err: [nil], target: &err_t, match: false, want: nil }]
+    }, struct { err: Error, target: any, match: boolean, want: any } {
+        err: MultiErr { nil },
+        target: &err_t,
+        match: false,
+        want: nil,
+    }]
     for (i, tc) in test_cases {
         let name = fmt::sprintf("%d:As(Errorf(..., %v), %v)", i, tc.err, tc.target)
         let rtarget = reflect::value_of(tc.target)
@@ -177,7 +187,7 @@ export function test_as(mutable t: &testing::T) {
         t.run(name, function(mutable t: &testing::T) {
             let match = errors::as(tc.err, tc.target)
             if match != tc.match {
-                t.common.fatalf("match: got %v; want %v", match, tc.match)
+                t.fatalf("match: got %v; want %v", match, tc.match)
             }
             if not match {
                 return
@@ -185,7 +195,7 @@ export function test_as(mutable t: &testing::T) {
             {
                 let got = rtarget.elem().interface()
                 if got != tc.want {
-                    t.common.fatalf("got %#v, want %#v", got, tc.want)
+                    t.fatalf("got %#v, want %#v", got, tc.want)
                 }
             }
         })
@@ -202,10 +212,10 @@ export function test_as_validation(mutable t: &testing::T) {
                 recover()
             }()
             if errors::as(err, tc) {
-                t.common.errorf("As(err, %T(%v)) = true, want false", tc, tc)
+                t.errorf("As(err, %T(%v)) = true, want false", tc, tc)
                 return
             }
-            t.common.errorf("As(err, %T(%v)) did not panic", tc, tc)
+            t.errorf("As(err, %T(%v)) did not panic", tc, tc)
         })
     }
 }
@@ -229,36 +239,36 @@ export function test_as_type(t: &testing::T) {
     test_as_type_inner(t, errors::new("err"), nil as Timeout, false)
     test_as_type_inner(t, err_f, assert_as<Timeout>(err_f), true)
     test_as_type_inner(t, Wrapped { msg: "path error", err: err_f }, assert_as<Timeout>(err_f), true)
-    test_as_type_inner(t, [], err_t, false)
-    test_as_type_inner(t, [errors::new("a"), ErrorT { s: "T" }], ErrorT { s: "T" }, true)
-    test_as_type_inner(t, [ErrorT { s: "T" }, errors::new("a")], ErrorT { s: "T" }, true)
-    test_as_type_inner(t, [ErrorT { s: "a" }, ErrorT { s: "b" }], ErrorT { s: "a" }, true)
-    test_as_type_inner(t, [[errors::new("a"), ErrorT { s: "a" }], ErrorT { s: "b" }], ErrorT { s: "a" }, true)
-    test_as_type_inner(t, [Wrapped { msg: "path error", err: err_f }], assert_as<Timeout>(err_f), true)
-    test_as_type_inner(t, [nil], err_t, false)
+    test_as_type_inner(t, nil as MultiErr, err_t, false)
+    test_as_type_inner(t, MultiErr { errors::new("a"), ErrorT { s: "T" } }, ErrorT { s: "T" }, true)
+    test_as_type_inner(t, MultiErr { ErrorT { s: "T" }, errors::new("a") }, ErrorT { s: "T" }, true)
+    test_as_type_inner(t, MultiErr { ErrorT { s: "a" }, ErrorT { s: "b" } }, ErrorT { s: "a" }, true)
+    test_as_type_inner(t, MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } }, ErrorT { s: "a" }, true)
+    test_as_type_inner(t, MultiErr { Wrapped { msg: "path error", err: err_f } }, assert_as<Timeout>(err_f), true)
+    test_as_type_inner(t, MultiErr { nil }, err_t, false)
 }
 
 interface CompError extends Comparable, Error {}
 
 function test_as_type_inner<E: CompError>(mutable t: &testing::T, err: Error, want: E, want_ok: boolean) {
-    t.common.helper()
+    t.helper()
     let name = fmt::sprintf("AsType[%T](Errorf(..., %v))", want, err)
     t.run(name, function(mutable t: &testing::T) {
         let (got, got_ok) = errors::as_type<E>(err)
         if got_ok != want_ok or got != want {
-            t.common.fatalf("got %v, %t; want %v, %t", got, got_ok, want, want_ok)
+            t.fatalf("got %v, %t; want %v, %t", got, got_ok, want, want_ok)
         }
     })
 }
 
 export function benchmark_is(mutable b: &testing::B) {
     let err1 = errors::new("1")
-    let err2: MultiErr = [[[err1, ErrorT { s: "a" }], ErrorT { s: "b" }]]
+    let err2: MultiErr = [MultiErr { MultiErr { err1, ErrorT { s: "a" } }, ErrorT { s: "b" } }]
     {
         let mutable i = 0
         while i < b.n {
             if not errors::is(err2, err1) {
-                b.common.fatal("Is failed")
+                b.fatal("Is failed")
             }
             i += 1
         }
@@ -266,13 +276,13 @@ export function benchmark_is(mutable b: &testing::B) {
 }
 
 export function benchmark_as(mutable b: &testing::B) {
-    let err: MultiErr = [[[errors::new("a"), ErrorT { s: "a" }], ErrorT { s: "b" }]]
+    let err: MultiErr = [MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } }]
     {
         let mutable i = 0
         while i < b.n {
             let mutable target = ErrorT {}
             if not errors::as(err, &target) {
-                b.common.fatal("As failed")
+                b.fatal("As failed")
             }
             i += 1
         }
@@ -280,12 +290,12 @@ export function benchmark_as(mutable b: &testing::B) {
 }
 
 export function benchmark_as_type(mutable b: &testing::B) {
-    let err: MultiErr = [[[errors::new("a"), ErrorT { s: "a" }], ErrorT { s: "b" }]]
+    let err: MultiErr = [MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } }]
     for _ in 0..<b.n {
         {
             let (_, ok) = errors::as_type<ErrorT>(err)
             if not ok {
-                b.common.fatal("AsType failed")
+                b.fatal("AsType failed")
             }
         }
     }
@@ -305,7 +315,7 @@ export function test_unwrap(mutable t: &testing::T) {
         {
             let got = errors::unwrap(tc.err)
             if got != tc.want {
-                t.common.errorf("Unwrap(%v) = %v, want %v", tc.err, got, tc.want)
+                t.errorf("Unwrap(%v) = %v, want %v", tc.err, got, tc.want)
             }
         }
     }

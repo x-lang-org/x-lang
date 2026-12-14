@@ -31,7 +31,7 @@ export function test_fits_in_base256(mutable t: &testing::T) {
     for v in vectors {
         let ok = fits_in_base256(v.width, v.in)
         if ok != v.ok {
-            t.common.errorf("fitsInBase256(%d, %d): got %v, want %v", v.in, v.width, ok, v.ok)
+            t.errorf("fitsInBase256(%d, %d): got %v, want %v", v.in, v.width, ok, v.ok)
         }
     }
 }
@@ -79,13 +79,13 @@ export function test_parse_numeric(mutable t: &testing::T) {
         let ok = p.err == nil
         if ok != v.ok {
             if v.ok {
-                t.common.errorf("parseNumeric(%q): got parsing failure, want success", v.in)
+                t.errorf("parseNumeric(%q): got parsing failure, want success", v.in)
             } else {
-                t.common.errorf("parseNumeric(%q): got parsing success, want failure", v.in)
+                t.errorf("parseNumeric(%q): got parsing success, want failure", v.in)
             }
         }
         if ok and got != v.want {
-            t.common.errorf("parseNumeric(%q): got %d, want %d", v.in, got, v.want)
+            t.errorf("parseNumeric(%q): got %d, want %d", v.in, got, v.want)
         }
     }
 }
@@ -141,13 +141,13 @@ export function test_format_numeric(mutable t: &testing::T) {
         let ok = f.err == nil
         if ok != v.ok {
             if v.ok {
-                t.common.errorf("formatNumeric(%d): got formatting failure, want success", v.in)
+                t.errorf("formatNumeric(%d): got formatting failure, want success", v.in)
             } else {
-                t.common.errorf("formatNumeric(%d): got formatting success, want failure", v.in)
+                t.errorf("formatNumeric(%d): got formatting success, want failure", v.in)
             }
         }
         if got as string != v.want {
-            t.common.errorf("formatNumeric(%d): got %q, want %q", v.in, got, v.want)
+            t.errorf("formatNumeric(%d): got %q, want %q", v.in, got, v.want)
         }
     }
 }
@@ -181,7 +181,7 @@ export function test_fits_in_octal(mutable t: &testing::T) {
     for v in vectors {
         let ok = fits_in_octal(v.width, v.input)
         if ok != v.ok {
-            t.common.errorf("checkOctal(%d, %d): got %v, want %v", v.input, v.width, ok, v.ok)
+            t.errorf("checkOctal(%d, %d): got %v, want %v", v.input, v.width, ok, v.ok)
         }
     }
 }
@@ -250,13 +250,13 @@ export function test_parse_pax_time(mutable t: &testing::T) {
         let ok = err == nil
         if v.ok != ok {
             if v.ok {
-                t.common.errorf("parsePAXTime(%q): got parsing failure, want success", v.in)
+                t.errorf("parsePAXTime(%q): got parsing failure, want success", v.in)
             } else {
-                t.common.errorf("parsePAXTime(%q): got parsing success, want failure", v.in)
+                t.errorf("parsePAXTime(%q): got parsing success, want failure", v.in)
             }
         }
         if ok and not ts.equal(v.want) {
-            t.common.errorf("parsePAXTime(%q): got (%ds %dns), want (%ds %dns)", v.in, ts.unix(), ts.nanosecond(), v.want.unix(), v.want.nanosecond())
+            t.errorf("parsePAXTime(%q): got (%ds %dns), want (%ds %dns)", v.in, ts.unix(), ts.nanosecond(), v.want.unix(), v.want.nanosecond())
         }
     }
 }
@@ -296,7 +296,7 @@ export function test_format_pax_time(mutable t: &testing::T) {
     for v in vectors {
         let got = format_pax_time(time::unix(v.sec, v.nsec))
         if got != v.want {
-            t.common.errorf("formatPAXTime(%ds, %dns): got %q, want %q", v.sec, v.nsec, got, v.want)
+            t.errorf("formatPAXTime(%ds, %dns): got %q, want %q", v.sec, v.nsec, got, v.want)
         }
     }
 }
@@ -460,16 +460,16 @@ export function test_parse_pax_record(mutable t: &testing::T) {
         let ok = err == nil
         if ok != v.ok {
             if v.ok {
-                t.common.errorf("parsePAXRecord(%q): got parsing failure, want success", v.in)
+                t.errorf("parsePAXRecord(%q): got parsing failure, want success", v.in)
             } else {
-                t.common.errorf("parsePAXRecord(%q): got parsing success, want failure", v.in)
+                t.errorf("parsePAXRecord(%q): got parsing success, want failure", v.in)
             }
         }
         if v.ok and (key != v.want_key or val != v.want_val) {
-            t.common.errorf("parsePAXRecord(%q): got (%q: %q), want (%q: %q)", v.in, key, val, v.want_key, v.want_val)
+            t.errorf("parsePAXRecord(%q): got (%q: %q), want (%q: %q)", v.in, key, val, v.want_key, v.want_val)
         }
         if res != v.want_res {
-            t.common.errorf("parsePAXRecord(%q): got residual %q, want residual %q", v.in, res, v.want_res)
+            t.errorf("parsePAXRecord(%q): got residual %q, want residual %q", v.in, res, v.want_res)
         }
     }
 }
@@ -548,13 +548,13 @@ export function test_format_pax_record(mutable t: &testing::T) {
         let ok = err == nil
         if ok != v.ok {
             if v.ok {
-                t.common.errorf("formatPAXRecord(%q, %q): got format failure, want success", v.in_key, v.in_val)
+                t.errorf("formatPAXRecord(%q, %q): got format failure, want success", v.in_key, v.in_val)
             } else {
-                t.common.errorf("formatPAXRecord(%q, %q): got format success, want failure", v.in_key, v.in_val)
+                t.errorf("formatPAXRecord(%q, %q): got format success, want failure", v.in_key, v.in_val)
             }
         }
         if got != v.want {
-            t.common.errorf("formatPAXRecord(%q, %q): got %q, want %q", v.in_key, v.in_val, got, v.want)
+            t.errorf("formatPAXRecord(%q, %q): got %q, want %q", v.in_key, v.in_val, got, v.want)
         }
     }
 }
@@ -598,12 +598,12 @@ export function benchmark_parse_pax_time(mutable b: &testing::B) {
                 let (ts, err) = parse_pax_time(tt.in)
                 if (err == nil) != tt.ok {
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
-                    b.common.fatal("expected error")
+                    b.fatal("expected error")
                 }
                 if not ts.equal(tt.want) {
-                    b.common.fatalf("time mismatch: got %v, want %v", ts, tt.want)
+                    b.fatalf("time mismatch: got %v, want %v", ts, tt.want)
                 }
             }
         })

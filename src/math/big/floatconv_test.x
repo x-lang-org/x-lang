@@ -11,9 +11,11 @@ import math
 import math.bits
 import strconv
 import testing
+import unsafe as _
 
-let mutable zero_: float = 0.0
+let mutable zero_: float
 
+//go:linkname test_float_set_float64_string math/big.TestFloatSetFloat64String
 export function test_float_set_float64_string(mutable t: &testing::T) {
     let inf = math::inf(0)
     let nan = math::nan()
@@ -141,18 +143,18 @@ export function test_float_set_float64_string(mutable t: &testing::T) {
         let (_, ok) = x.set_string(test.s)
         if math::is_nan(test.x) {
             if ok {
-                t.common.errorf("%s: want parse error", test.s)
+                t.errorf("%s: want parse error", test.s)
             }
             continue
         }
         if not ok {
-            t.common.errorf("%s: got parse error", test.s)
+            t.errorf("%s: got parse error", test.s)
             continue
         }
         let (f, _) = x.float64()
         let mutable want = (&FloatValue {}).set_float64(test.x)
         if x.cmp(want) != 0 or x.signbit() != want.signbit() {
-            t.common.errorf("%s: got %v (%v); want %v", test.s, &x, f, test.x)
+            t.errorf("%s: got %v (%v); want %v", test.s, &x, f, test.x)
         }
     }
 }
@@ -165,6 +167,7 @@ const BELOW1E23 = 99999999999999974834176
 
 const ABOVE1E23 = 100000000000000008388608
 
+//go:linkname test_float64_text math/big.TestFloat64Text
 export function test_float64_text(mutable t: &testing::T) {
     for test in [struct { x: float, format: byte, prec: integer, want: string } { x: 0, format: 'f', prec: 0, want: "0" }, struct { x: float, format: byte, prec: integer, want: string } {
         x: math::copysign(0, -1),
@@ -360,7 +363,7 @@ export function test_float64_text(mutable t: &testing::T) {
         let mutable f = (&FloatValue {}).set_prec(actual_prec(test.x)).set_float64(test.x)
         let got = f.text(test.format, test.prec)
         if got != test.want {
-            t.common.errorf("%v: got %s; want %s", test, got, test.want)
+            t.errorf("%v: got %s; want %s", test, got, test.want)
             continue
         }
         if test.format == 'b' and test.x == 0 {
@@ -371,11 +374,12 @@ export function test_float64_text(mutable t: &testing::T) {
         }
         let want = strconv::format_float(test.x, test.format, test.prec, 64)
         if got != want {
-            t.common.errorf("%v: got %s; want %s (strconv)", test, got, want)
+            t.errorf("%v: got %s; want %s (strconv)", test, got, want)
         }
     }
 }
 
+//go:linkname actual_prec math/big.actualPrec
 // actual_prec returns the number of actually used mantissa bits.
 function actual_prec(x: float) -> uint {
     {
@@ -387,6 +391,7 @@ function actual_prec(x: float) -> uint {
     return 53
 }
 
+//go:linkname test_round_shortest_normal math/big.TestRoundShortestNormal
 export function test_round_shortest_normal(mutable t: &testing::T) {
     let text = function(x: float) -> string {
         return (&FloatValue {}).set_prec(53).set_float64(x).text('g', -1)
@@ -399,12 +404,13 @@ export function test_round_shortest_normal(mutable t: &testing::T) {
             let got = text(x)
             let want = strconv::format_float(x, 'g', -1, 64)
             if got != want {
-                t.common.errorf("got %s, want %s", got, want)
+                t.errorf("got %s, want %s", got, want)
             }
         }
     }
 }
 
+//go:linkname test_float_text math/big.TestFloatText
 export function test_float_text(mutable t: &testing::T) {
     const DEFAULT_ROUND = ~(0 as RoundingMode)
     for test in [struct { x: string, round: RoundingMode, prec: uint, format: byte, digits: integer, want: string } {
@@ -1250,7 +1256,7 @@ export function test_float_text(mutable t: &testing::T) {
     }] {
         let (mutable f, _, err) = parse_float(test.x, 0, test.prec, TO_NEAREST_EVEN)
         if err != nil {
-            t.common.errorf("%v: %s", test, err)
+            t.errorf("%v: %s", test, err)
             continue
         }
         if test.round != DEFAULT_ROUND {
@@ -1258,22 +1264,23 @@ export function test_float_text(mutable t: &testing::T) {
         }
         let got = f.text(test.format, test.digits)
         if got != test.want {
-            t.common.errorf("%v: got %s; want %s", test, got, test.want)
+            t.errorf("%v: got %s; want %s", test, got, test.want)
         }
         if test.prec == 53 and test.format != 'p' and f.sign() != 0 and (test.round == TO_NEAREST_EVEN or test.round == DEFAULT_ROUND) {
             let (f64, acc) = f.float64()
             if acc != EXACT {
-                t.common.errorf("%v: expected exact conversion to float64", test)
+                t.errorf("%v: expected exact conversion to float64", test)
                 continue
             }
             let got = strconv::format_float(f64, test.format, test.digits, 64)
             if got != test.want {
-                t.common.errorf("%v: got %s; want %s", test, got, test.want)
+                t.errorf("%v: got %s; want %s", test, got, test.want)
             }
         }
     }
 }
 
+//go:linkname test_float_format math/big.TestFloatFormat
 export function test_float_format(mutable t: &testing::T) {
     for test in [
         struct { format: string, value: any, want: string } { format: "%+.3e", value: 0.0, want: "+0.000e+00" },
@@ -1375,29 +1382,33 @@ export function test_float_format(mutable t: &testing::T) {
         struct { format: string, value: any, want: string } { format: "%s", value: 1.0, want: "%!s(*big.Float=1)" }
     ] {
         let mutable value = &FloatValue {}
-        when test.value is {
-            float32 as v => {
-                value.set_prec(24).set_float64(v as float)
-            }
-            float as v => {
-                value.set_prec(53).set_float64(v)
-            }
-            string as v => {
-                value.set_prec(512).parse(v, 0)
-            }
-            _ => {
-                t.common.fatalf("unsupported test value: %v (%T)", v, v)
+        {
+            let v = test.value
+            when v is {
+                float32 as v => {
+                    value.set_prec(24).set_float64(v as float)
+                }
+                float as v => {
+                    value.set_prec(53).set_float64(v)
+                }
+                string as v => {
+                    value.set_prec(512).parse(v, 0)
+                }
+                _ => {
+                    t.fatalf("unsupported test value: %v (%T)", v, v)
+                }
             }
         }
         {
             let got = fmt::sprintf(test.format, value)
             if got != test.want {
-                t.common.errorf("%v: got %q; want %q", test, got, test.want)
+                t.errorf("%v: got %q; want %q", test, got, test.want)
             }
         }
     }
 }
 
+//go:linkname benchmark_parse_float_small_exp math/big.BenchmarkParseFloatSmallExp
 export function benchmark_parse_float_small_exp(mutable b: &testing::B) {
     while b.loop() {
         for s in [
@@ -1407,12 +1418,13 @@ export function benchmark_parse_float_small_exp(mutable b: &testing::B) {
             let mutable x = FloatValue {}
             let (_, _, err) = x.parse(s, 0)
             if err != nil {
-                b.common.fatalf("%s: %v", s, err)
+                b.fatalf("%s: %v", s, err)
             }
         }
     }
 }
 
+//go:linkname benchmark_parse_float_large_exp math/big.BenchmarkParseFloatLargeExp
 export function benchmark_parse_float_large_exp(mutable b: &testing::B) {
     while b.loop() {
         for s in [
@@ -1423,12 +1435,13 @@ export function benchmark_parse_float_large_exp(mutable b: &testing::B) {
             let mutable x = FloatValue {}
             let (_, _, err) = x.parse(s, 0)
             if err != nil {
-                b.common.fatalf("%s: %v", s, err)
+                b.fatalf("%s: %v", s, err)
             }
         }
     }
 }
 
+//go:linkname test_float_scan math/big.TestFloatScan
 export function test_float_scan(mutable t: &testing::T) {
     let float_scan_tests: [struct { input: string, format: string, output: string, remaining: integer, want_err: boolean }] = [struct { input: string, format: string, output: string, remaining: integer, want_err: boolean } {
         input: "10.0",
@@ -1517,18 +1530,18 @@ export function test_float_scan(mutable t: &testing::T) {
         let (_, err) = fmt::fscanf(&buf, test.format, x)
         if test.want_err {
             if err == nil {
-                t.common.errorf("#%d want non-nil err", i)
+                t.errorf("#%d want non-nil err", i)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("#%d error: %s", i, err)
+            t.errorf("#%d error: %s", i, err)
         }
         if x.string() != test.output {
-            t.common.errorf("#%d got %s; want %s", i, x.string(), test.output)
+            t.errorf("#%d got %s; want %s", i, x.string(), test.output)
         }
         if buf.len() != test.remaining {
-            t.common.errorf("#%d got %d bytes remaining; want %d", i, buf.len(), test.remaining)
+            t.errorf("#%d got %d bytes remaining; want %d", i, buf.len(), test.remaining)
         }
     }
 }

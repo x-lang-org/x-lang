@@ -138,7 +138,7 @@ export function test_part_int32(mutable t: &testing::T) {
             let mutable i = e.length()
             while i < f.length() {
                 if f[i] != 99 {
-                    t.common.errorf("StorePart altered f[%d], expected 99, saw %d", i, f[i])
+                    t.errorf("StorePart altered f[%d], expected 99, saw %d", i, f[i])
                 }
                 i += 1
             }
@@ -178,7 +178,7 @@ export function test_part_float64(mutable t: &testing::T) {
             let mutable i = e.length()
             while i < f.length() {
                 if f[i] != 99 {
-                    t.common.errorf("StorePart altered f[%d], expected 99, saw %v", i, f[i])
+                    t.errorf("StorePart altered f[%d], expected 99, saw %v", i, f[i])
                 }
                 i += 1
             }

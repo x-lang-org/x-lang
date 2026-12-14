@@ -133,7 +133,7 @@ function (mutable check: &Checker).func_type(mutable sig: &Signature, recv_par: 
     let mutable recv: &Var = nil
     let mutable rparams: &TypeParamList = nil
     if recv_par != nil {
-        let scope_pos = ftyp.expr.node.pos()
+        let scope_pos = ftyp.pos()
         (recv, rparams) = check.collect_recv(recv_par, scope_pos)
     }
     if tparams != nil {
@@ -239,9 +239,9 @@ function (mutable check: &Checker).collect_recv(mutable rparam: &syntax::Field, 
     {
         let mutable rname = rparam.name
         if rname != nil and rname.value != "" {
-            recv = new_var_inner(RECV_VAR, rname.expr.node.pos(), check.pkg, rname.value, recv_type)
+            recv = new_var_inner(RECV_VAR, rname.pos(), check.pkg, rname.value, recv_type)
         } else {
-            recv = new_var_inner(RECV_VAR, rparam.node.pos(), check.pkg, "", recv_type)
+            recv = new_var_inner(RECV_VAR, rparam.pos(), check.pkg, "", recv_type)
             check.record_implicit(rparam, recv)
         }
     }
@@ -333,12 +333,12 @@ function (mutable check: &Checker).collect_params(kind: VarKind, list: [&syntax:
             if name == "" {
                 check.error(field.name, INVALID_SYNTAX_TREE, "anonymous parameter")
             }
-            let par = new_var_inner(kind, field.name.expr.node.pos(), check.pkg, name, typ)
+            let par = new_var_inner(kind, field.name.pos(), check.pkg, name, typ)
             names = names.appending(field.name)
             params = params.appending(par)
             named = true
         } else {
-            let par = new_var_inner(kind, field.node.pos(), check.pkg, "", typ)
+            let par = new_var_inner(kind, field.pos(), check.pkg, "", typ)
             check.record_implicit(field, par)
             names = names.appending(nil)
             params = params.appending(par)

@@ -71,7 +71,7 @@ export function test_abs_file(mutable t: &testing::T) {
         let abs = filepath::from_slash(abs_file(filepath::from_slash(tt.dir), filepath::from_slash(tt.file), tt.rewrites))
         let want = filepath::from_slash(tt.abs)
         if abs != want {
-            t.common.errorf("AbsFile(%q, %q, %q) = %q, want %q", tt.dir, tt.file, tt.rewrites, abs, want)
+            t.errorf("AbsFile(%q, %q, %q) = %q, want %q", tt.dir, tt.file, tt.rewrites, abs, want)
         }
     }
 }

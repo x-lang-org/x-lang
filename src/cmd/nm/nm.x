@@ -21,11 +21,11 @@ function usage() {
     os::exit(2)
 }
 
-let mutable sort_order = flag::string("sort", "name", "")
+let mutable sort_order = flag::string_val("sort", "name", "")
 
-let print_size = flag::bool("size", false, "")
+let print_size = flag::bool_val("size", false, "")
 
-let print_type = flag::bool("type", false, "")
+let print_type = flag::bool_val("type", false, "")
 
 let mutable file_prefix = false
 

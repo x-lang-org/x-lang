@@ -16,33 +16,43 @@ import cmd.internal.obj.s390x
 import cmd.internal.obj.x86
 import cmd.internal.src
 import cmd.internal.sys
+import unsafe as _
 
+//go:linkname check_func cmd/compile/internal/ssa.CheckFunc
 export let check_func = check_func_inner
 
+//go:linkname opt cmd/compile/internal/ssa.Opt
 export let opt = opt_inner
 
+//go:linkname deadcode cmd/compile/internal/ssa.Deadcode
 export let deadcode = deadcode_inner
 
+//go:linkname copyelim cmd/compile/internal/ssa.Copyelim
 export let copyelim = copyelim_inner
 
+//go:linkname test_ctxts cmd/compile/internal/ssa.testCtxts
 let test_ctxts = {
     "amd64": obj::linknew(&x86::linkamd64),
     "s390x": obj::linknew(&s390x::links390x),
     "arm64": obj::linknew(&arm64::linkarm64),
 }
 
+//go:linkname test_config cmd/compile/internal/ssa.testConfig
 function test_config(tb: testing::TB) -> &Conf {
     return test_config_arch(tb, "amd64")
 }
 
+//go:linkname test_config_s390_x cmd/compile/internal/ssa.testConfigS390X
 function test_config_s390_x(tb: testing::TB) -> &Conf {
     return test_config_arch(tb, "s390x")
 }
 
+//go:linkname test_config_arm64 cmd/compile/internal/ssa.testConfigARM64
 function test_config_arm64(tb: testing::TB) -> &Conf {
     return test_config_arch(tb, "arm64")
 }
 
+//go:linkname test_config_arch cmd/compile/internal/ssa.testConfigArch
 function test_config_arch(tb: testing::TB, arch: string) -> &Conf {
     let (ctxt, ok) = test_ctxts[arch]
     if not ok {
@@ -126,7 +136,8 @@ export function (d: TestFrontend).func() -> &ir::Func {
     return d.f
 }
 
-let mutable test_types = Types {}
+//go:linkname test_types cmd/compile/internal/ssa.testTypes
+let mutable test_types: Types
 
 function init() {
     types::ptr_size = 8

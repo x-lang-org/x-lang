@@ -7,6 +7,7 @@ module runtime
 
 import unsafe
 
+//go:linkname checkptr_alignment runtime.checkptrAlignment
 function checkptr_alignment(p: unsafe::Pointer, mutable elem: &Type, n: uintptr) {
     if p == nil {
         return
@@ -19,6 +20,7 @@ function checkptr_alignment(p: unsafe::Pointer, mutable elem: &Type, n: uintptr)
     }
 }
 
+//go:linkname checkptr_straddles runtime.checkptrStraddles
 // checkptr_straddles reports whether the first size-bytes of memory
 // addressed by ptr is known to straddle more than one Go allocation.
 function checkptr_straddles(ptr: unsafe::Pointer, size: uintptr) -> boolean {
@@ -32,6 +34,7 @@ function checkptr_straddles(ptr: unsafe::Pointer, size: uintptr) -> boolean {
     return checkptr_base(ptr) != checkptr_base(end)
 }
 
+//go:linkname checkptr_arithmetic runtime.checkptrArithmetic
 function checkptr_arithmetic(p: unsafe::Pointer, originals: [unsafe::Pointer]) {
     if 0 < p as uintptr and p as uintptr < MIN_LEGAL_POINTER {
         throw("checkptr: pointer arithmetic computed bad pointer value")
@@ -60,7 +63,7 @@ function checkptr_arithmetic(p: unsafe::Pointer, originals: [unsafe::Pointer]) {
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname checkptrBase
+//go:linkname checkptr_base runtime.checkptrBase
 function checkptr_base(p: unsafe::Pointer) -> uintptr {
     {
         let gp = getg()

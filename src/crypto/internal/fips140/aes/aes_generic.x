@@ -37,7 +37,9 @@
 module aes
 
 import crypto.internal.fips140deps.byteorder
+import unsafe as _
 
+//go:linkname encrypt_block_generic crypto/internal/fips140/aes.encryptBlockGeneric
 // Encrypt one block from src into dst, using the expanded key xk.
 function encrypt_block_generic(c: &BlockExpanded, dst: [byte], src: [byte]) {
     check_generic_is_expected()
@@ -83,6 +85,7 @@ function encrypt_block_generic(c: &BlockExpanded, dst: [byte], src: [byte]) {
     byteorder::be_put_uint32(dst[12..<16], s3)
 }
 
+//go:linkname decrypt_block_generic crypto/internal/fips140/aes.decryptBlockGeneric
 // Decrypt one block from src into dst, using the expanded key xk.
 function decrypt_block_generic(c: &BlockExpanded, dst: [byte], src: [byte]) {
     check_generic_is_expected()
@@ -138,6 +141,7 @@ function rotw(w: uint32) -> uint32 {
     return (w << 8) | (w >> 24)
 }
 
+//go:linkname expand_key_generic crypto/internal/fips140/aes.expandKeyGeneric
 // Key expansion algorithm. See FIPS-197, Figure 11.
 // Their rcon[i] is our powx[i-1] << 24.
 function expand_key_generic(mutable c: &BlockExpanded, key: [byte]) {

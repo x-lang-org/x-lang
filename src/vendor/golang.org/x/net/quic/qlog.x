@@ -40,11 +40,11 @@ function log_enabled(mutable log: &slog::Logger, level: slog::Level) -> boolean 
 // slog_hexstring returns a slog.Attr for a value of the hexstring type.
 // https://www.ietf.org/archive/id/draft-ietf-quic-qlog-main-schema-04.html#section-1.1.1
 function slog_hexstring(key: string, value: [byte]) -> slog::Attr {
-    return slog::string(key, hex::encode_to_string(value))
+    return slog::string_val(key, hex::encode_to_string(value))
 }
 
 function slog_addr(key: string, value: netip::Addr) -> slog::Attr {
-    return slog::string(key, value.string())
+    return slog::string_val(key, value.string())
 }
 
 function (mutable c: &Conn).log_connection_started(mutable original_dst_conn_id: [byte], peer_addr: netip::AddrPort) {
@@ -58,9 +58,9 @@ function (mutable c: &Conn).log_connection_started(mutable original_dst_conn_id:
     } else {
         vantage = "server"
     }
-    c.log = c.config.q_log_logger.with(slog_hexstring("group_id", original_dst_conn_id), slog::group("vantage_point", slog::string("name", "go quic"), slog::string("type", vantage)))
+    c.log = c.config.q_log_logger.with(slog_hexstring("group_id", original_dst_conn_id), slog::group("vantage_point", slog::string_val("name", "go quic"), slog::string_val("type", vantage)))
     let local_addr = c.endpoint.local_addr()
-    c.log.log_attrs(context::background(), Q_LOG_LEVEL_ENDPOINT, "connectivity:connection_started", slog_addr("src_ip", local_addr.addr()), slog::int("src_port", local_addr.port() as integer), slog_hexstring("src_cid", c.conn_id_state.local[0].cid), slog_addr("dst_ip", peer_addr.addr()), slog::int("dst_port", peer_addr.port() as integer), slog_hexstring("dst_cid", c.conn_id_state.remote[0].conn_id.cid))
+    c.log.log_attrs(context::background(), Q_LOG_LEVEL_ENDPOINT, "connectivity:connection_started", slog_addr("src_ip", local_addr.addr()), slog::int_val("src_port", local_addr.port() as integer), slog_hexstring("src_cid", c.conn_id_state.local[0].cid), slog_addr("dst_ip", peer_addr.addr()), slog::int_val("dst_port", peer_addr.port() as integer), slog_hexstring("dst_cid", c.conn_id_state.remote[0].conn_id.cid))
 }
 
 function (mutable c: &Conn).log_connection_closed() {
@@ -101,7 +101,7 @@ function (mutable c: &Conn).log_connection_closed() {
             }
         }
     }
-    c.log.log_attrs(context::background(), Q_LOG_LEVEL_ENDPOINT, "connectivity:connection_closed", slog::string("trigger", trigger))
+    c.log.log_attrs(context::background(), Q_LOG_LEVEL_ENDPOINT, "connectivity:connection_closed", slog::string_val("trigger", trigger))
 }
 
 function (mutable c: &Conn).log_packet_dropped(dgram: &Datagram) {
@@ -113,7 +113,7 @@ function (mutable c: &Conn).log_long_packet_received(p: LongPacket, pkt: [byte])
     if c.log_enabled(Q_LOG_LEVEL_FRAME) {
         frames = c.packet_frames_attr(p.payload)
     }
-    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "transport:packet_received", slog::group("header", slog::string("packet_type", p.ptype.qlog_string()), slog::uint64("packet_number", p.num as uint64), slog::uint64("flags", pkt[0] as uint64), slog_hexstring("scid", p.src_conn_id), slog_hexstring("dcid", p.dst_conn_id)), slog::group("raw", slog::int("length", pkt.length())), frames)
+    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "transport:packet_received", slog::group("header", slog::string_val("packet_type", p.ptype.qlog_string()), slog::uint64_val("packet_number", p.num as uint64), slog::uint64_val("flags", pkt[0] as uint64), slog_hexstring("scid", p.src_conn_id), slog_hexstring("dcid", p.dst_conn_id)), slog::group("raw", slog::int_val("length", pkt.length())), frames)
 }
 
 function (mutable c: &Conn).log1_rtt_packet_received(p: ShortPacket, pkt: [byte]) {
@@ -122,7 +122,7 @@ function (mutable c: &Conn).log1_rtt_packet_received(p: ShortPacket, pkt: [byte]
         frames = c.packet_frames_attr(p.payload)
     }
     let (dst_conn_id, _) = dst_conn_id_for_datagram(pkt)
-    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "transport:packet_received", slog::group("header", slog::string("packet_type", PACKET_TYPE1_RTT.qlog_string()), slog::uint64("packet_number", p.num as uint64), slog::uint64("flags", pkt[0] as uint64), slog_hexstring("dcid", dst_conn_id)), slog::group("raw", slog::int("length", pkt.length())), frames)
+    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "transport:packet_received", slog::group("header", slog::string_val("packet_type", PACKET_TYPE1_RTT.qlog_string()), slog::uint64_val("packet_number", p.num as uint64), slog::uint64_val("flags", pkt[0] as uint64), slog_hexstring("dcid", dst_conn_id)), slog::group("raw", slog::int_val("length", pkt.length())), frames)
 }
 
 function (mutable c: &Conn).log_packet_sent(ptype: PacketType, pnum: PacketNumber, src: [byte], dst: [byte], pkt_len: integer, payload: [byte]) {
@@ -134,7 +134,7 @@ function (mutable c: &Conn).log_packet_sent(ptype: PacketType, pnum: PacketNumbe
     if src.length() > 0 {
         scid = slog_hexstring("scid", src)
     }
-    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "transport:packet_sent", slog::group("header", slog::string("packet_type", ptype.qlog_string()), slog::uint64("packet_number", pnum as uint64), scid, slog_hexstring("dcid", dst)), slog::group("raw", slog::int("length", pkt_len)), frames)
+    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "transport:packet_sent", slog::group("header", slog::string_val("packet_type", ptype.qlog_string()), slog::uint64_val("packet_number", pnum as uint64), scid, slog_hexstring("dcid", dst)), slog::group("raw", slog::int_val("length", pkt_len)), frames)
 }
 
 // Conn.packet_frames_attr returns the "frames" attribute containing the frames in a packet.
@@ -150,16 +150,19 @@ function (c: &Conn).packet_frames_attr(mutable payload: [byte]) -> slog::Attr {
             break
         }
         payload = payload[n..]
-        when f is {
-            DebugFrameAck as f => {
-                let mutable ack_delay = (-1) as time::Duration
-                if c.peer_ack_delay_exponent >= 0 {
-                    ack_delay = f.ack_delay.duration(c.peer_ack_delay_exponent as uint8)
+        {
+            let f = f
+            when f is {
+                DebugFrameAck as f => {
+                    let mutable ack_delay = (-1) as time::Duration
+                    if c.peer_ack_delay_exponent >= 0 {
+                        ack_delay = f.ack_delay.duration(c.peer_ack_delay_exponent as uint8)
+                    }
+                    frames = frames.appending(slog::any_value(DebugFrameScaledAck { ranges: f.ranges, ack_delay: ack_delay }))
                 }
-                frames = frames.appending(slog::any_value(DebugFrameScaledAck { ranges: f.ranges, ack_delay: ack_delay }))
-            }
-            _ => {
-                frames = frames.appending(slog::any_value(f))
+                _ => {
+                    frames = frames.appending(slog::any_value(f))
+                }
             }
         }
     }
@@ -167,5 +170,5 @@ function (c: &Conn).packet_frames_attr(mutable payload: [byte]) -> slog::Attr {
 }
 
 function (mutable c: &Conn).log_packet_lost(space: NumberSpace, sent: &SentPacket) {
-    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:packet_lost", slog::group("header", slog::string("packet_type", sent.ptype.qlog_string()), slog::uint64("packet_number", sent.num as uint64)))
+    c.log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:packet_lost", slog::group("header", slog::string_val("packet_type", sent.ptype.qlog_string()), slog::uint64_val("packet_number", sent.num as uint64)))
 }

@@ -23,13 +23,16 @@ import unsafe
 // domain (with R 2²⁵⁶) as four limbs in little-endian order value.
 type P256Element = [uint64; 4]
 
+//go:linkname p256_one crypto/internal/fips140/nistec.p256One
 // p256_one is one in the Montgomery domain.
-let p256_one: P256Element = [0x0000000000000001, 0xffffffff00000000, 0xffffffffffffffff, 0x00000000fffffffe]
+let p256_one = P256Element { 0x0000000000000001, 0xffffffff00000000, 0xffffffffffffffff, 0x00000000fffffffe }
 
+//go:linkname p256_zero crypto/internal/fips140/nistec.p256Zero
 let mutable p256_zero = P256Element::zero()
 
+//go:linkname p256_p crypto/internal/fips140/nistec.p256P
 // p256_p is 2²⁵⁶ - 2²²⁴ + 2¹⁹² + 2⁹⁶ - 1 in the Montgomery domain.
-let p256_p: P256Element = [0xffffffffffffffff, 0x00000000ffffffff, 0x0000000000000000, 0xffffffff00000001]
+let p256_p = P256Element { 0xffffffffffffffff, 0x00000000ffffffff, 0x0000000000000000, 0xffffffff00000001 }
 
 // P256Point is a P-256 point. The zero value should not be assumed to be valid
 // (although it is in this implementation).
@@ -39,6 +42,7 @@ export struct P256Point {
     z: P256Element,
 }
 
+//go:linkname new_p256_point crypto/internal/fips140/nistec.NewP256Point
 // new_p256_point returns a new P256Point representing the point at infinity.
 export function new_p256_point() -> &P256Point {
     return &P256Point { x: p256_one, y: p256_one, z: p256_zero }
@@ -46,8 +50,8 @@ export function new_p256_point() -> &P256Point {
 
 // P256Point.set_generator sets p to the canonical generator and returns p.
 export function (mutable p: &P256Point).set_generator() -> &P256Point {
-    p.x = [0x79e730d418a9143c, 0x75ba95fc5fedb601, 0x79fb732b77622510, 0x18905f76a53755c6]
-    p.y = [0xddf25357ce95560a, 0x8b4ab8e4ba19e45c, 0xd2e88688dd21f325, 0x8571ff1825885d85]
+    p.x = P256Element { 0x79e730d418a9143c, 0x75ba95fc5fedb601, 0x79fb732b77622510, 0x18905f76a53755c6 }
+    p.y = P256Element { 0xddf25357ce95560a, 0x8b4ab8e4ba19e45c, 0xd2e88688dd21f325, 0x8571ff1825885d85 }
     p.z = p256_one
     return p
 }
@@ -69,7 +73,7 @@ const P256_COMPRESSED_LENGTH = 1 + P256_ELEMENT_LENGTH
 // the curve, it returns nil and an error, and the receiver is unchanged.
 // Otherwise, it returns p.
 export function (mutable p: &P256Point).set_bytes(b: [byte]) -> (&P256Point, Error) {
-    let mutable rr: P256Element = [0x0000000000000003, 0xfffffffbffffffff, 0xfffffffffffffffe, 0x00000004fffffffd]
+    let mutable rr = P256Element { 0x0000000000000003, 0xfffffffbffffffff, 0xfffffffffffffffe, 0x00000004fffffffd }
     when {
         b.length() == 1 and b[0] == 0 => {
             return (p.set(new_p256_point()), nil)
@@ -116,6 +120,7 @@ export function (mutable p: &P256Point).set_bytes(b: [byte]) -> (&P256Point, Err
     }
 }
 
+//go:linkname p256_polynomial crypto/internal/fips140/nistec.p256Polynomial
 // p256_polynomial sets y2 to x³ - 3x + b, and returns y2.
 function p256_polynomial(mutable y2: &P256Element, x: &P256Element) -> &P256Element {
     let x3 = &P256Element::zero()
@@ -125,13 +130,14 @@ function p256_polynomial(mutable y2: &P256Element, x: &P256Element) -> &P256Elem
     p256_add(three_x, x, x)
     p256_add(three_x, three_x, x)
     p256_neg_cond(three_x, 1)
-    let p256_b = &[0xd89cdf6229c4bddf, 0xacf005cd78843090, 0xe5a220abf7212ed6, 0xdc30061d04874834]
+    let p256_b = &P256Element { 0xd89cdf6229c4bddf, 0xacf005cd78843090, 0xe5a220abf7212ed6, 0xdc30061d04874834 }
     p256_add(x3, x3, three_x)
     p256_add(x3, x3, p256_b)
     *y2 = *x3
     return y2
 }
 
+//go:linkname p256_check_on_curve crypto/internal/fips140/nistec.p256CheckOnCurve
 function p256_check_on_curve(x: &P256Element, y: &P256Element) -> Error {
     let rhs = p256_polynomial(&P256Element::zero(), x)
     let lhs = &P256Element::zero()
@@ -142,6 +148,7 @@ function p256_check_on_curve(x: &P256Element, y: &P256Element) -> Error {
     return nil
 }
 
+//go:linkname p256_less_than_p crypto/internal/fips140/nistec.p256LessThanP
 // p256_less_than_p returns 1 if x < p, and 0 otherwise. Note that a p256Element is
 // not allowed to be equal to or greater than p, so if this function returns 0
 // then x is invalid.
@@ -154,10 +161,12 @@ function p256_less_than_p(x: &P256Element) -> integer {
     return b as integer
 }
 
+//go:linkname p256_big_to_little crypto/internal/fips140/nistec.p256BigToLittle
 function p256_big_to_little(l: &P256Element, b: &[byte; 32]) {
     bytes_to_limbs(l as &[uint64; 4], b)
 }
 
+//go:linkname bytes_to_limbs crypto/internal/fips140/nistec.bytesToLimbs
 function bytes_to_limbs(mutable l: &[uint64; 4], b: &[byte; 32]) {
     l[0] = byteorder::be_uint64(b[24..])
     l[1] = byteorder::be_uint64(b[16..])
@@ -165,10 +174,12 @@ function bytes_to_limbs(mutable l: &[uint64; 4], b: &[byte; 32]) {
     l[3] = byteorder::be_uint64(b[..])
 }
 
+//go:linkname p256_little_to_big crypto/internal/fips140/nistec.p256LittleToBig
 function p256_little_to_big(b: &[byte; 32], l: &P256Element) {
     limbs_to_bytes(b, l as &[uint64; 4])
 }
 
+//go:linkname limbs_to_bytes crypto/internal/fips140/nistec.limbsToBytes
 function limbs_to_bytes(b: &[byte; 32], l: &[uint64; 4]) {
     byteorder::be_put_uint64(b[24..], l[0])
     byteorder::be_put_uint64(b[16..], l[1])
@@ -176,6 +187,7 @@ function limbs_to_bytes(b: &[byte; 32], l: &[uint64; 4]) {
     byteorder::be_put_uint64(b[..], l[3])
 }
 
+//go:linkname p256_add crypto/internal/fips140/nistec.p256Add
 // p256_add sets res = x + y.
 function p256_add(mutable res: &P256Element, x: &P256Element, y: &P256Element) {
     let mutable c: uint64 = 0
@@ -197,6 +209,7 @@ function p256_add(mutable res: &P256Element, x: &P256Element, y: &P256Element) {
     res[3] = (t1[3] & ~t2_mask) | (t2[3] & t2_mask)
 }
 
+//go:linkname p256_sqrt crypto/internal/fips140/nistec.p256Sqrt
 // p256_sqrt sets e to a square root of x. If x is not a square, p256Sqrt returns
 // false and e is unchanged. e and x can overlap.
 function p256_sqrt(mutable e: &P256Element, x: &P256Element) -> boolean {
@@ -225,23 +238,28 @@ function p256_sqrt(mutable e: &P256Element, x: &P256Element) -> boolean {
     return true
 }
 
+//go:linkname p256_mul crypto/internal/fips140/nistec.p256Mul
 // Montgomery multiplication. Sets res = in1 * in2 * R⁻¹ mod p.
 //go:noescape
 extern function p256_mul(res: &P256Element, in1: &P256Element, in2: &P256Element)
 
+//go:linkname p256_sqr crypto/internal/fips140/nistec.p256Sqr
 // Montgomery square, repeated n times (n >= 1).
 //go:noescape
 extern function p256_sqr(res: &P256Element, in: &P256Element, n: integer)
 
+//go:linkname p256_from_mont crypto/internal/fips140/nistec.p256FromMont
 // Montgomery multiplication by R⁻¹, or 1 outside the domain, as R⁻¹×R = 1.
 // Sets res = in * R⁻¹, bringing res out of the Montgomery domain.
 //go:noescape
 extern function p256_from_mont(res: &P256Element, in: &P256Element)
 
+//go:linkname p256_neg_cond crypto/internal/fips140/nistec.p256NegCond
 // If cond is not 0, sets val = -val mod p.
 //go:noescape
 extern function p256_neg_cond(val: &P256Element, cond: integer)
 
+//go:linkname p256_mov_cond crypto/internal/fips140/nistec.p256MovCond
 // If cond is 0, sets res = b, otherwise sets res = a.
 //go:noescape
 extern function p256_mov_cond(res: &P256Point, a: &P256Point, b: &P256Point, cond: integer)
@@ -251,6 +269,7 @@ extern function p256_mov_cond(res: &P256Point, a: &P256Point, b: &P256Point, con
 // [0]P is the point at infinity and it's not stored.
 type P256Table = [P256Point; 16]
 
+//go:linkname p256_select crypto/internal/fips140/nistec.p256Select
 // p256_select sets res to the point at index idx in the table.
 // idx must be in [0, 15]. It executes in constant time.
 //go:noescape
@@ -267,6 +286,7 @@ struct P256AffinePoint {
 // stored at an index offset of -1 like in p256Table, and [0]P is not stored.
 type P256AffineTable = [P256AffinePoint; 32]
 
+//go:linkname p256_precomputed crypto/internal/fips140/nistec.p256Precomputed
 // p256_precomputed is a series of precomputed multiples of G, the canonical
 // generator. The first p256AffineTable contains multiples of G. The second one
 // multiples of [2⁶]G, the third one of [2¹²]G, and so on, where each successive
@@ -274,13 +294,13 @@ type P256AffineTable = [P256AffinePoint; 32]
 // sliding window used in p256ScalarBaseMult, and having each table already
 // pre-doubled lets us avoid the doublings between windows entirely. This table
 // aliases into p256PrecomputedEmbed.
-let mutable p256_precomputed: &[P256AffineTable; 43] = nil
+let mutable p256_precomputed: &[P256AffineTable; 43]
 
 function init() {
     let mutable p256_precomputed_ptr = (&p256_precomputed_embed) as unsafe::Pointer
     if runtime::GOARCH == "s390x" {
-        let mutable new_table: [uint64; 11008] = ([uint64; 11008])::zero()
-        for (i, x) in p256_precomputed_ptr as &[[byte; 8]; 11008] {
+        let mutable new_table: [uint64; 43 * 32 * 2 * 4] = ([uint64; 11008])::zero()
+        for (i, x) in p256_precomputed_ptr as &[[byte; 8]; 43 * 32 * 2 * 4] {
             new_table[i] = byteorder::le_uint64(x[..])
         }
         p256_precomputed_ptr = (&new_table) as unsafe::Pointer
@@ -288,23 +308,27 @@ function init() {
     p256_precomputed = p256_precomputed_ptr as &[P256AffineTable; 43]
 }
 
+//go:linkname p256_select_affine crypto/internal/fips140/nistec.p256SelectAffine
 // p256_select_affine sets res to the point at index idx in the table.
 // idx must be in [0, 31]. It executes in constant time.
 //go:noescape
 extern function p256_select_affine(res: &P256AffinePoint, table: &P256AffineTable, idx: integer)
 
+//go:linkname p256_point_add_affine_asm crypto/internal/fips140/nistec.p256PointAddAffineAsm
 // Point addition with an affine point and constant time conditions.
 // If zero is 0, sets res = in2. If sel is 0, sets res = in1.
 // If sign is not 0, sets res = in1 + -in2. Otherwise, sets res = in1 + in2
 //go:noescape
 extern function p256_point_add_affine_asm(res: &P256Point, in1: &P256Point, in2: &P256AffinePoint, sign: integer, sel: integer, zero: integer)
 
+//go:linkname p256_point_add_asm crypto/internal/fips140/nistec.p256PointAddAsm
 // Point addition. Sets res = in1 + in2. Returns one if the two input points
 // were equal and zero otherwise. If in1 or in2 are the point at infinity, res
 // and the return value are undefined.
 //go:noescape
 extern function p256_point_add_asm(res: &P256Point, in1: &P256Point, in2: &P256Point) -> integer
 
+//go:linkname p256_point_double_asm crypto/internal/fips140/nistec.p256PointDoubleAsm
 // Point doubling. Sets res = in + in. in can be the point at infinity.
 //go:noescape
 extern function p256_point_double_asm(res: &P256Point, in: &P256Point)
@@ -313,6 +337,7 @@ extern function p256_point_double_asm(res: &P256Point, in: &P256Point)
 // as four uint64 limbs in little-endian order.
 type P256OrdElement = [uint64; 4]
 
+//go:linkname p256_ord_reduce crypto/internal/fips140/nistec.p256OrdReduce
 // p256_ord_reduce ensures s is in the range [0, ord(G)-1].
 function p256_ord_reduce(mutable s: &P256OrdElement) {
     let (t0, mutable b) = bits::sub64(s[0], 0xf3b9cac2fc632551, 0)
@@ -329,10 +354,12 @@ function p256_ord_reduce(mutable s: &P256OrdElement) {
     s[3] ^= (t3 ^ s[3]) & t_mask
 }
 
+//go:linkname p256_ord_little_to_big crypto/internal/fips140/nistec.p256OrdLittleToBig
 function p256_ord_little_to_big(b: &[byte; 32], l: &P256OrdElement) {
     limbs_to_bytes(b, l as &[uint64; 4])
 }
 
+//go:linkname p256_ord_big_to_little crypto/internal/fips140/nistec.p256OrdBigToLittle
 function p256_ord_big_to_little(l: &P256OrdElement, b: &[byte; 32]) {
     bytes_to_limbs(l as &[uint64; 4], b)
 }
@@ -386,6 +413,7 @@ export function (mutable r: &P256Point).scalar_mult(q: &P256Point, scalar: [byte
     return (r, nil)
 }
 
+//go:linkname uint64_is_zero crypto/internal/fips140/nistec.uint64IsZero
 // uint64_is_zero returns 1 if x is zero and zero otherwise.
 function uint64_is_zero(mutable x: uint64) -> integer {
     x = ~x
@@ -398,6 +426,7 @@ function uint64_is_zero(mutable x: uint64) -> integer {
     return (x & 1) as integer
 }
 
+//go:linkname p256_equal crypto/internal/fips140/nistec.p256Equal
 // p256_equal returns 1 if a and b are equal and 0 otherwise.
 function p256_equal(a: &P256Element, b: &P256Element) -> integer {
     let mutable acc: uint64 = 0
@@ -416,11 +445,11 @@ function (mutable p: &P256Point).is_infinity() -> integer {
 // SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the point at
 // infinity is shorter than all other encodings.
 export function (mutable p: &P256Point).bytes() -> [byte] {
-    let mutable out: [byte; 65] = ([byte; 65])::zero()
+    let mutable out: [byte; P256_UNCOMPRESSED_LENGTH] = ([byte; 65])::zero()
     return p.bytes_inner(&out)
 }
 
-function (mutable p: &P256Point).bytes_inner(mutable out: &[byte; 65]) -> [byte] {
+function (mutable p: &P256Point).bytes_inner(mutable out: &[byte; P256_UNCOMPRESSED_LENGTH]) -> [byte] {
     if p.is_infinity() == 1 {
         return out[..<0].appending(0)
     }
@@ -448,11 +477,11 @@ function (mutable p: &P256Point).affine_from_mont(x: &P256Element, y: &P256Eleme
 // P256Point.bytes_x returns the encoding of the x-coordinate of p, as specified in SEC 1,
 // Version 2.0, Section 2.3.5, or an error if p is the point at infinity.
 export function (mutable p: &P256Point).bytes_x() -> ([byte], Error) {
-    let mutable out: [byte; 32] = ([byte; 32])::zero()
+    let mutable out: [byte; P256_ELEMENT_LENGTH] = ([byte; 32])::zero()
     return p.bytes_x_inner(&out)
 }
 
-function (mutable p: &P256Point).bytes_x_inner(out: &[byte; 32]) -> ([byte], Error) {
+function (mutable p: &P256Point).bytes_x_inner(out: &[byte; P256_ELEMENT_LENGTH]) -> ([byte], Error) {
     if p.is_infinity() == 1 {
         return (nil, errors::new("P256 point is the point at infinity"))
     }
@@ -469,11 +498,11 @@ function (mutable p: &P256Point).bytes_x_inner(out: &[byte; 32]) -> ([byte], Err
 // specified in SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the
 // point at infinity is shorter than all other encodings.
 export function (mutable p: &P256Point).bytes_compressed() -> [byte] {
-    let mutable out: [byte; 33] = ([byte; 33])::zero()
+    let mutable out: [byte; P256_COMPRESSED_LENGTH] = ([byte; 33])::zero()
     return p.bytes_compressed_inner(&out)
 }
 
-function (mutable p: &P256Point).bytes_compressed_inner(mutable out: &[byte; 33]) -> [byte] {
+function (mutable p: &P256Point).bytes_compressed_inner(mutable out: &[byte; P256_COMPRESSED_LENGTH]) -> [byte] {
     if p.is_infinity() == 1 {
         return out[..<0].appending(0)
     }
@@ -491,6 +520,7 @@ export function (q: &P256Point).select(p1: &P256Point, p2: &P256Point, cond: int
     return q
 }
 
+//go:linkname p256_inverse crypto/internal/fips140/nistec.p256Inverse
 // p256_inverse sets out to in⁻¹ mod p. If in is zero, out will be zero.
 function p256_inverse(out: &P256Element, in: &P256Element) {
     let z = &P256Element::zero()
@@ -522,6 +552,7 @@ function p256_inverse(out: &P256Element, in: &P256Element) {
     p256_mul(out, in, z)
 }
 
+//go:linkname booth_w5 crypto/internal/fips140/nistec.boothW5
 function booth_w5(in: uint) -> (integer, integer) {
     let s: uint = ~((in >> 5) - 1)
     let mutable d: uint = (1 << 6) - in - 1
@@ -530,6 +561,7 @@ function booth_w5(in: uint) -> (integer, integer) {
     return (d as integer, (s & 1) as integer)
 }
 
+//go:linkname booth_w6 crypto/internal/fips140/nistec.boothW6
 function booth_w6(in: uint) -> (integer, integer) {
     let s: uint = ~((in >> 6) - 1)
     let mutable d: uint = (1 << 7) - in - 1

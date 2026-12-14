@@ -6,7 +6,9 @@
 module ssa
 
 import fmt
+import unsafe as _
 
+//go:linkname maybe_rewrite_loop_to_downward_counting_loop cmd/compile/internal/ssa.maybeRewriteLoopToDownwardCountingLoop
 // maybe_rewrite_loop_to_downward_counting_loop tries to rewrite the loop to a
 // downward counting loop checking against start if the loop body does
 // not depend on ind or nxt and end is known before the loop.

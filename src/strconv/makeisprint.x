@@ -20,15 +20,15 @@ import os
 import slices
 import unicode
 
-let filename = flag::string("output", "isprint.go", "output file name")
+let filename = flag::string_val("output", "isprint.go", "output file name")
 
-let mutable range16: [uint16] = nil
+let mutable range16: [uint16]
 
-let mutable except16: [uint16] = nil
+let mutable except16: [uint16]
 
-let mutable range32: [uint32] = nil
+let mutable range32: [uint32]
 
-let mutable except32: [uint32] = nil
+let mutable except32: [uint32]
 
 function is_print(r: character) -> boolean {
     if 0 <= r and r < 1 << 16 {

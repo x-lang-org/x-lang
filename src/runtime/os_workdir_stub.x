@@ -6,5 +6,8 @@
 // Translated from go1.27.5 src/runtime/os_workdir_stub.go
 module runtime
 
+import unsafe as _
+
+//go:linkname init_working_dir runtime.initWorkingDir
 function init_working_dir() {
 }

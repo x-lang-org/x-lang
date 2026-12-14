@@ -29,13 +29,13 @@ function bool_string(s: string) -> string {
 
 export function test_everything(mutable t: &testing::T) {
     reset_for_testing(nil)
-    bool("test_bool", false, "bool value")
-    int("test_int", 0, "int value")
-    int64("test_int64", 0, "int64 value")
-    uint("test_uint", 0, "uint value")
-    uint64("test_uint64", 0, "uint64 value")
-    string("test_string", "0", "string value")
-    float64("test_float64", 0, "float64 value")
+    bool_val("test_bool", false, "bool value")
+    int_val("test_int", 0, "int value")
+    int64_val("test_int64", 0, "int64 value")
+    uint_val("test_uint", 0, "uint value")
+    uint64_val("test_uint64", 0, "uint64 value")
+    string_val("test_string", "0", "string value")
+    float64_val("test_float64", 0, "float64 value")
     duration("test_duration", 0, "time.Duration value")
     func("test_func", "func value", function(_: string) -> Error {
         return nil
@@ -67,23 +67,23 @@ export function test_everything(mutable t: &testing::T) {
                 }
             }
             if not ok {
-                t.common.error("Visit: bad value", f.value.string(), "for", f.name)
+                t.error("Visit: bad value", f.value.string(), "for", f.name)
             }
         }
     }
     visit_all(visitor)
     if m.length() != 10 {
-        t.common.error("VisitAll misses some flags")
+        t.error("VisitAll misses some flags")
         for (k, v) in m {
-            t.common.log(k, *v)
+            t.log(k, *v)
         }
     }
     m = ({string: &Flag})::new()
     visit(visitor)
     if m.length() != 0 {
-        t.common.errorf("Visit sees unset flags")
+        t.errorf("Visit sees unset flags")
         for (k, v) in m {
-            t.common.log(k, *v)
+            t.log(k, *v)
         }
     }
     set("test_bool", "true")
@@ -99,9 +99,9 @@ export function test_everything(mutable t: &testing::T) {
     desired = "1"
     visit(visitor)
     if m.length() != 10 {
-        t.common.error("Visit fails after set")
+        t.error("Visit fails after set")
         for (k, v) in m {
-            t.common.log(k, *v)
+            t.log(k, *v)
         }
     }
     let mutable flag_names: [string] = nil
@@ -109,25 +109,25 @@ export function test_everything(mutable t: &testing::T) {
         flag_names = flag_names.appending(f.name)
     })
     if not slices::is_sorted(flag_names) {
-        t.common.errorf("flag names not sorted: %v", flag_names)
+        t.errorf("flag names not sorted: %v", flag_names)
     }
 }
 
 export function test_get(mutable t: &testing::T) {
     reset_for_testing(nil)
-    bool("test_bool", true, "bool value")
-    int("test_int", 1, "int value")
-    int64("test_int64", 2, "int64 value")
-    uint("test_uint", 3, "uint value")
-    uint64("test_uint64", 4, "uint64 value")
-    string("test_string", "5", "string value")
-    float64("test_float64", 6, "float64 value")
+    bool_val("test_bool", true, "bool value")
+    int_val("test_int", 1, "int value")
+    int64_val("test_int64", 2, "int64 value")
+    uint_val("test_uint", 3, "uint value")
+    uint64_val("test_uint64", 4, "uint64 value")
+    string_val("test_string", "5", "string value")
+    float64_val("test_float64", 6, "float64 value")
     duration("test_duration", 7, "time.Duration value")
     let visitor = function(f: &Flag) {
         if f.name.length() > 5 and f.name[0..<5] == "test_" {
             let (g, mutable ok) = try_as<Getter>(f.value)
             if not ok {
-                t.common.errorf("Visit: value does not satisfy Getter: %T", f.value)
+                t.errorf("Visit: value does not satisfy Getter: %T", f.value)
                 return
             }
             when f.name is {
@@ -157,7 +157,7 @@ export function test_get(mutable t: &testing::T) {
                 }
             }
             if not ok {
-                t.common.errorf("Visit: bad value %T(%v) for %s", g.get(), g.get(), f.name)
+                t.errorf("Visit: bad value %T(%v) for %s", g.get(), g.get(), f.name)
             }
         }
     }
@@ -170,16 +170,16 @@ export function test_usage(mutable t: &testing::T) {
         called = true
     })
     if command_line.parse(["-x"]) == nil {
-        t.common.error("parse did not fail for unknown flag")
+        t.error("parse did not fail for unknown flag")
     }
     if not called {
-        t.common.error("did not call Usage for unknown flag")
+        t.error("did not call Usage for unknown flag")
     }
 }
 
 function test_parse_inner(mutable f: &FlagSet, mutable t: &testing::T) {
     if f.parsed() {
-        t.common.error("f.Parse() = true before Parse")
+        t.error("f.Parse() = true before Parse")
     }
     let bool_flag = f.bool("bool", false, "bool value")
     let bool2_flag = f.bool("bool2", false, "bool2 value")
@@ -198,49 +198,49 @@ function test_parse_inner(mutable f: &FlagSet, mutable t: &testing::T) {
     {
         let err = f.parse(args)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not f.parsed() {
-        t.common.error("f.Parse() = false after Parse")
+        t.error("f.Parse() = false after Parse")
     }
     if *bool_flag != true {
-        t.common.error("bool flag should be true, is ", *bool_flag)
+        t.error("bool flag should be true, is ", *bool_flag)
     }
     if *bool2_flag != true {
-        t.common.error("bool2 flag should be true, is ", *bool2_flag)
+        t.error("bool2 flag should be true, is ", *bool2_flag)
     }
     if *int_flag != 22 {
-        t.common.error("int flag should be 22, is ", *int_flag)
+        t.error("int flag should be 22, is ", *int_flag)
     }
     if *int64_flag != 0x23 {
-        t.common.error("int64 flag should be 0x23, is ", *int64_flag)
+        t.error("int64 flag should be 0x23, is ", *int64_flag)
     }
     if *uint_flag != 24 {
-        t.common.error("uint flag should be 24, is ", *uint_flag)
+        t.error("uint flag should be 24, is ", *uint_flag)
     }
     if *uint64_flag != 25 {
-        t.common.error("uint64 flag should be 25, is ", *uint64_flag)
+        t.error("uint64 flag should be 25, is ", *uint64_flag)
     }
     if *string_flag != "hello" {
-        t.common.error("string flag should be `hello`, is ", *string_flag)
+        t.error("string flag should be `hello`, is ", *string_flag)
     }
     if *float64_flag != 2718e28 {
-        t.common.error("float64 flag should be 2718e28, is ", *float64_flag)
+        t.error("float64 flag should be 2718e28, is ", *float64_flag)
     }
     if *duration_flag != 2 * time::MINUTE {
-        t.common.error("duration flag should be 2m, is ", *duration_flag)
+        t.error("duration flag should be 2m, is ", *duration_flag)
     }
     if f.args().length() != 1 {
-        t.common.error("expected one argument, got", f.args().length())
+        t.error("expected one argument, got", f.args().length())
     } else if f.args()[0] != extra {
-        t.common.errorf("expected argument %q got %q", extra, f.args()[0])
+        t.errorf("expected argument %q got %q", extra, f.args()[0])
     }
 }
 
 export function test_parse(mutable t: &testing::T) {
     reset_for_testing(function() {
-        t.common.error("bad parse")
+        t.error("bad parse")
     })
     test_parse_inner(command_line, t)
 }
@@ -270,15 +270,15 @@ export function test_user_defined(mutable t: &testing::T) {
     {
         let err = flags.parse(["-v", "1", "-v", "2", "-v=3"])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     if v.length() != 3 {
-        t.common.fatal("expected 3 args; got ", v.length())
+        t.fatal("expected 3 args; got ", v.length())
     }
     let expect = "[1 2 3]"
     if v.string() != expect {
-        t.common.errorf("expected value %q got %q", expect, v.string())
+        t.errorf("expected value %q got %q", expect, v.string())
     }
 }
 
@@ -293,17 +293,17 @@ export function test_user_defined_func(mutable t: &testing::T) {
     {
         let err = flags.parse(["-v", "1", "-v", "2", "-v=3"])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     if ss.length() != 3 {
-        t.common.fatal("expected 3 args; got ", ss.length())
+        t.fatal("expected 3 args; got ", ss.length())
     }
     let expect = "[1 2 3]"
     {
         let got = fmt::sprint(ss)
         if got != expect {
-            t.common.errorf("expected value %q got %q", expect, got)
+            t.errorf("expected value %q got %q", expect, got)
         }
     }
     let mutable buf = strings::Builder {}
@@ -312,7 +312,7 @@ export function test_user_defined_func(mutable t: &testing::T) {
     {
         let usage = buf.string()
         if not strings::contains(usage, "usage") {
-            t.common.errorf("usage string not included: %q", usage)
+            t.errorf("usage string not included: %q", usage)
         }
     }
     flags = new_flag_set("test", CONTINUE_ON_ERROR)
@@ -323,18 +323,18 @@ export function test_user_defined_func(mutable t: &testing::T) {
     {
         let err = flags.parse(nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = flags.parse(["-v", "1"])
         if err == nil {
-            t.common.error("expected error; got none")
+            t.error("expected error; got none")
         } else {
             {
                 let err_msg = err.error()
                 if not strings::contains(err_msg, "test error") {
-                    t.common.errorf("error should contain \"test error\"; got %q", err_msg)
+                    t.errorf("error should contain \"test error\"; got %q", err_msg)
                 }
             }
         }
@@ -349,7 +349,7 @@ export function test_user_defined_for_command_line(mutable t: &testing::T) {
     })
     usage()
     if result != HELP {
-        t.common.fatalf("got %q; expected %q", result, HELP)
+        t.fatalf("got %q; expected %q", result, HELP)
     }
 }
 
@@ -384,15 +384,15 @@ export function test_user_defined_bool(mutable t: &testing::T) {
         err = flags.parse(["-b", "-b", "-b", "-b=true", "-b=false", "-b", "barg", "-b"])
         if err != nil {
             if b.count < 4 {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }
     if b.count != 4 {
-        t.common.errorf("want: %d; got: %d", 4, b.count)
+        t.errorf("want: %d; got: %d", 4, b.count)
     }
     if err == nil {
-        t.common.error("expected error; got none")
+        t.error("expected error; got none")
     }
 }
 
@@ -408,14 +408,14 @@ export function test_user_defined_bool_usage(mutable t: &testing::T) {
     let mutable got = buf.string()
     let mutable want = "  -b\tX\n"
     if got != want {
-        t.common.errorf("false: want %q; got %q", want, got)
+        t.errorf("false: want %q; got %q", want, got)
     }
     b.count = 4
     flags.print_defaults()
     got = buf.string()
     want = "  -b\tX\n  -b value\n    \tX\n"
     if got != want {
-        t.common.errorf("false: want %q; got %q", want, got)
+        t.errorf("false: want %q; got %q", want, got)
     }
 }
 
@@ -428,7 +428,7 @@ export function test_set_output(mutable t: &testing::T) {
     {
         let out = buf.string()
         if not strings::contains(out, "-unknown") {
-            t.common.logf("expected output mentioning unknown; got %q", out)
+            t.logf("expected output mentioning unknown; got %q", out)
         }
     }
 }
@@ -437,27 +437,27 @@ export function test_set_output(mutable t: &testing::T) {
 // superseded by FlagSet.
 export function test_changing_args(mutable t: &testing::T) {
     reset_for_testing(function() {
-        t.common.fatal("bad parse")
+        t.fatal("bad parse")
     })
     let old_args = os::args
     defer function() {
         os::args = old_args
     }()
     os::args = ["cmd", "-before", "subcmd", "-after", "args"]
-    let before = bool("before", false, "")
+    let before = bool_val("before", false, "")
     {
         let err = command_line.parse(os::args[1..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let cmd = arg(0)
     os::args = args()
-    let after = bool("after", false, "")
+    let after = bool_val("after", false, "")
     parse()
     let args = args()
     if not (*before) or cmd != "subcmd" or not (*after) or args.length() != 1 or args[0] != "args" {
-        t.common.fatalf("expected true subcmd true [args] got %v %v %v %v", *before, cmd, *after, args)
+        t.fatalf("expected true subcmd true [args] got %v %v %v %v", *before, cmd, *after, args)
     }
 }
 
@@ -472,34 +472,34 @@ export function test_help(mutable t: &testing::T) {
     fs.bool_var(&flag, "flag", false, "regular flag")
     let mutable err = fs.parse(["-flag=true"])
     if err != nil {
-        t.common.fatal("expected no error; got ", err)
+        t.fatal("expected no error; got ", err)
     }
     if not flag {
-        t.common.error("flag was not set by -flag")
+        t.error("flag was not set by -flag")
     }
     if help_called {
-        t.common.error("help called for regular flag")
+        t.error("help called for regular flag")
         help_called = false
     }
     err = fs.parse(["-help"])
     if err == nil {
-        t.common.fatal("error expected")
+        t.fatal("error expected")
     }
     if err != err_help {
-        t.common.fatal("expected ErrHelp; got ", err)
+        t.fatal("expected ErrHelp; got ", err)
     }
     if not help_called {
-        t.common.fatal("help was not called")
+        t.fatal("help was not called")
     }
     let mutable help: boolean = false
     fs.bool_var(&help, "help", false, "help flag")
     help_called = false
     err = fs.parse(["-help"])
     if err != nil {
-        t.common.fatal("expected no error for defined -help; got ", err)
+        t.fatal("expected no error for defined -help; got ", err)
     }
     if help_called {
-        t.common.fatal("help was called; should not have been for defined help flag")
+        t.fatal("help was called; should not have been for defined help flag")
     }
 }
 
@@ -538,7 +538,7 @@ export function test_print_defaults(mutable t: &testing::T) {
     fs.string("M", "", "a multiline\nhelp\nstring")
     fs.int("N", 27, "a non-zero int")
     fs.bool("O", true, "a flag\nmultiline help string")
-    fs.var(&["a", "b"], "V", "a `list` of strings")
+    fs.var(&FlagVar { "a", "b" }, "V", "a `list` of strings")
     fs.int("Z", 0, "an int that defaults to zero")
     fs.var(&ZeroPanicker { dont_panic: true, v: "" }, "ZP0", "a flag whose String method panics when it is zero")
     fs.var(&ZeroPanicker { dont_panic: true, v: "something" }, "ZP1", "a flag whose String method panics when it is zero")
@@ -546,7 +546,7 @@ export function test_print_defaults(mutable t: &testing::T) {
     fs.print_defaults()
     let got = buf.string()
     if got != DEFAULT_OUTPUT {
-        t.common.errorf("got:\n%q\nwant:\n%q", got, DEFAULT_OUTPUT)
+        t.errorf("got:\n%q\nwant:\n%q", got, DEFAULT_OUTPUT)
     }
 }
 
@@ -556,18 +556,18 @@ export function test_int_flag_overflow(mutable t: &testing::T) {
         return
     }
     reset_for_testing(nil)
-    int("i", 0, "")
-    uint("u", 0, "")
+    int_val("i", 0, "")
+    uint_val("u", 0, "")
     {
         let err = set("i", "2147483648")
         if err == nil {
-            t.common.error("unexpected success setting Int")
+            t.error("unexpected success setting Int")
         }
     }
     {
         let err = set("u", "4294967296")
         if err == nil {
-            t.common.error("unexpected success setting Uint")
+            t.error("unexpected success setting Uint")
         }
     }
 }
@@ -586,7 +586,7 @@ export function test_usage_output(mutable t: &testing::T) {
     {
         let got = buf.string()
         if got != WANT {
-            t.common.errorf("output = %q; want %q", got, WANT)
+            t.errorf("output = %q; want %q", got, WANT)
         }
     }
 }
@@ -597,13 +597,13 @@ export function test_getters(mutable t: &testing::T) {
     let mutable expected_output = os::stderr as io::Writer
     let mutable fs = new_flag_set(expected_name, expected_error_handling)
     if fs.name() != expected_name {
-        t.common.errorf("unexpected name: got %s, expected %s", fs.name(), expected_name)
+        t.errorf("unexpected name: got %s, expected %s", fs.name(), expected_name)
     }
     if fs.error_handling() != expected_error_handling {
-        t.common.errorf("unexpected ErrorHandling: got %d, expected %d", fs.error_handling(), expected_error_handling)
+        t.errorf("unexpected ErrorHandling: got %d, expected %d", fs.error_handling(), expected_error_handling)
     }
     if fs.output() != expected_output {
-        t.common.errorf("unexpected output: got %#v, expected %#v", fs.output(), expected_output)
+        t.errorf("unexpected output: got %#v, expected %#v", fs.output(), expected_output)
     }
     expected_name = "gopher"
     expected_error_handling = EXIT_ON_ERROR
@@ -611,13 +611,13 @@ export function test_getters(mutable t: &testing::T) {
     fs.init(expected_name, expected_error_handling)
     fs.set_output(expected_output)
     if fs.name() != expected_name {
-        t.common.errorf("unexpected name: got %s, expected %s", fs.name(), expected_name)
+        t.errorf("unexpected name: got %s, expected %s", fs.name(), expected_name)
     }
     if fs.error_handling() != expected_error_handling {
-        t.common.errorf("unexpected ErrorHandling: got %d, expected %d", fs.error_handling(), expected_error_handling)
+        t.errorf("unexpected ErrorHandling: got %d, expected %d", fs.error_handling(), expected_error_handling)
     }
     if fs.output() != expected_output {
-        t.common.errorf("unexpected output: got %v, expected %v", fs.output(), expected_output)
+        t.errorf("unexpected output: got %v, expected %v", fs.output(), expected_output)
     }
 }
 
@@ -635,11 +635,11 @@ export function test_parse_error(mutable t: &testing::T) {
         let args = ["-" + typ + "=x"]
         let err = fs.parse(args)
         if err == nil {
-            t.common.errorf("Parse(%q)=%v; expected parse error", args, err)
+            t.errorf("Parse(%q)=%v; expected parse error", args, err)
             continue
         }
         if not strings::contains(err.error(), "invalid") or not strings::contains(err.error(), "parse error") {
-            t.common.errorf("Parse(%q)=%v; expected parse error", args, err)
+            t.errorf("Parse(%q)=%v; expected parse error", args, err)
         }
     }
 }
@@ -659,11 +659,11 @@ export function test_range_error(mutable t: &testing::T) {
         _ = fs.float64("float64", 0, "")
         let err = fs.parse([arg])
         if err == nil {
-            t.common.errorf("Parse(%q)=%v; expected range error", arg, err)
+            t.errorf("Parse(%q)=%v; expected range error", arg, err)
             continue
         }
         if not strings::contains(err.error(), "invalid") or not strings::contains(err.error(), "value out of range") {
-            t.common.errorf("Parse(%q)=%v; expected range error", arg, err)
+            t.errorf("Parse(%q)=%v; expected range error", arg, err)
         }
     }
 }
@@ -696,28 +696,31 @@ export function test_exit_code(mutable t: &testing::T) {
             test.expect_exit = 1
         }
         if got != test.expect_exit {
-            t.common.errorf("unexpected exit code for test case %+v \n: got %d, expect %d", test, got, test.expect_exit)
+            t.errorf("unexpected exit code for test case %+v \n: got %d, expect %d", test, got, test.expect_exit)
         }
     }
 }
 
 function must_panic(mutable t: &testing::T, test_name: string, expected: string, f: () -> unit) {
-    t.common.helper()
+    t.helper()
     defer function() {
-        when recover() is {
-            nil => {
-                t.common.errorf("%s\n: expected panic(%q), but did not panic", test_name, expected)
-            }
-            string as msg => {
-                {
-                    let (ok, _) = regexp::match_string(expected, msg)
-                    if not ok {
-                        t.common.errorf("%s\n: expected panic(%q), but got panic(%q)", test_name, expected, msg)
+        {
+            let msg = recover()
+            when msg is {
+                nil => {
+                    t.errorf("%s\n: expected panic(%q), but did not panic", test_name, expected)
+                }
+                string as msg => {
+                    {
+                        let (ok, _) = regexp::match_string(expected, msg)
+                        if not ok {
+                            t.errorf("%s\n: expected panic(%q), but got panic(%q)", test_name, expected, msg)
+                        }
                     }
                 }
-            }
-            _ => {
-                t.common.errorf("%s\n: expected panic(%q), but got panic(%T%v)", test_name, expected, msg, msg)
+                _ => {
+                    t.errorf("%s\n: expected panic(%q), but got panic(%T%v)", test_name, expected, msg, msg)
+                }
             }
         }
     }()
@@ -738,7 +741,7 @@ export function test_invalid_flags(mutable t: &testing::T) {
         {
             let msg = test.error_msg + "\n"
             if msg != buf.string() {
-                t.common.errorf("%s\n: unexpected output: expected %q, bug got %q", test_name, msg, buf)
+                t.errorf("%s\n: unexpected output: expected %q, bug got %q", test_name, msg, buf)
             }
         }
     }
@@ -759,7 +762,7 @@ export function test_redefined_flags(mutable t: &testing::T) {
         {
             let msg = test.error_msg + "\n"
             if msg != buf.string() {
-                t.common.errorf("%s\n: unexpected output: expected %q, bug got %q", test_name, msg, buf)
+                t.errorf("%s\n: unexpected output: expected %q, bug got %q", test_name, msg, buf)
             }
         }
     }
@@ -776,17 +779,17 @@ export function test_user_defined_bool_func(mutable t: &testing::T) {
     {
         let err = flags.parse(["-v", "", "-v", "1", "-v=2"])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     if ss.length() != 1 {
-        t.common.fatalf("got %d args; want 1 arg", ss.length())
+        t.fatalf("got %d args; want 1 arg", ss.length())
     }
     let want = "[true]"
     {
         let got = fmt::sprint(ss)
         if got != want {
-            t.common.errorf("got %q; want %q", got, want)
+            t.errorf("got %q; want %q", got, want)
         }
     }
     let mutable buf = strings::Builder {}
@@ -795,7 +798,7 @@ export function test_user_defined_bool_func(mutable t: &testing::T) {
     {
         let usage = buf.string()
         if not strings::contains(usage, "usage") {
-            t.common.errorf("usage string not included: %q", usage)
+            t.errorf("usage string not included: %q", usage)
         }
     }
     flags = new_flag_set("test", CONTINUE_ON_ERROR)
@@ -806,18 +809,18 @@ export function test_user_defined_bool_func(mutable t: &testing::T) {
     {
         let err = flags.parse(nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = flags.parse(["-v", ""])
         if err == nil {
-            t.common.error("got err == nil; want err != nil")
+            t.error("got err == nil; want err != nil")
         } else {
             {
                 let err_msg = err.error()
                 if not strings::contains(err_msg, "test error") {
-                    t.common.errorf("got %q; error should contain \"test error\"", err_msg)
+                    t.errorf("got %q; error should contain \"test error\"", err_msg)
                 }
             }
         }

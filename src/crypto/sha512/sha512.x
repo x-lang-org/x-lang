@@ -78,43 +78,43 @@ export function new384() -> hash::Hash {
 }
 
 // sum512 returns the SHA512 checksum of the data.
-export function sum512(data: [byte]) -> [byte; 64] {
+export function sum512(data: [byte]) -> [byte; SIZE] {
     if boring::ENABLED {
         return boring::sha512(data)
     }
     let h = new()
     h.write(data)
-    let sum: [byte; 64] = ([byte; 64])::zero()
+    let sum: [byte; SIZE] = ([byte; 64])::zero()
     h.sum(sum[..<0])
     return sum
 }
 
 // sum384 returns the SHA384 checksum of the data.
-export function sum384(data: [byte]) -> [byte; 48] {
+export function sum384(data: [byte]) -> [byte; SIZE384] {
     if boring::ENABLED {
         return boring::sha384(data)
     }
     let h = new384()
     h.write(data)
-    let sum: [byte; 48] = ([byte; 48])::zero()
+    let sum: [byte; SIZE384] = ([byte; 48])::zero()
     h.sum(sum[..<0])
     return sum
 }
 
 // sum512_224 returns the Sum512/224 checksum of the data.
-export function sum512_224(data: [byte]) -> [byte; 28] {
+export function sum512_224(data: [byte]) -> [byte; SIZE224] {
     let h = new512_224()
     h.write(data)
-    let sum: [byte; 28] = ([byte; 28])::zero()
+    let sum: [byte; SIZE224] = ([byte; 28])::zero()
     h.sum(sum[..<0])
     return sum
 }
 
 // sum512_256 returns the Sum512/256 checksum of the data.
-export function sum512_256(data: [byte]) -> [byte; 32] {
+export function sum512_256(data: [byte]) -> [byte; SIZE256] {
     let h = new512_256()
     h.write(data)
-    let sum: [byte; 32] = ([byte; 32])::zero()
+    let sum: [byte; SIZE256] = ([byte; 32])::zero()
     h.sum(sum[..<0])
     return sum
 }

@@ -8,6 +8,7 @@ module big
 
 import fmt
 import math
+import unsafe as _
 
 // A Rat represents a quotient a/b of arbitrary precision.
 // The zero value for a Rat represents the value 0.
@@ -22,6 +23,7 @@ export struct Rat {
     b: Int,
 }
 
+//go:linkname new_rat math/big.NewRat
 // new_rat creates a new `Rat` with numerator a and denominator b.
 export function new_rat(a: int64, b: int64) -> &Rat {
     return (&Rat {}).set_frac64(a, b)
@@ -62,6 +64,7 @@ export function (mutable z: &Rat).set_float64(f: float) -> &Rat {
     return z.norm()
 }
 
+//go:linkname quot_to_float32 math/big.quotToFloat32
 // quot_to_float32 returns the non-negative float32 value
 // nearest to the quotient a/b, using round-to-even in
 // halfway cases. It does not mutate its arguments.
@@ -144,6 +147,7 @@ function quot_to_float32(stk: &Stack, a: Nat, b: Nat) -> (float32, boolean) {
     return (f, exact)
 }
 
+//go:linkname quot_to_float64 math/big.quotToFloat64
 // quot_to_float64 returns the non-negative float64 value
 // nearest to the quotient a/b, using round-to-even in
 // halfway cases. It does not mutate its arguments.
@@ -420,6 +424,7 @@ function (mutable z: &Rat).norm() -> &Rat {
     return z
 }
 
+//go:linkname mul_denom math/big.mulDenom
 // mul_denom sets z to the denominator product x*y (by taking into
 // account that 0 values for x or y must be interpreted as 1) and
 // returns z.

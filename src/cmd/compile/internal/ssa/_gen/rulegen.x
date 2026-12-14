@@ -29,9 +29,9 @@ import strconv
 import strings
 import "golang.org/x/tools/go/ast/astutil"
 
-let gen_log = flag::bool("log", false, "generate code that logs; for debugging only")
+let gen_log = flag::bool_val("log", false, "generate code that logs; for debugging only")
 
-let add_line = flag::bool("line", false, "add line number comment to generated rules; for debugging only")
+let add_line = flag::bool_val("line", false, "add line number comment to generated rules; for debugging only")
 
 export struct Rule {
     export rule: string,
@@ -366,179 +366,182 @@ function (mutable u: &UnusedInspector).exprs(list: [ast::Expr]) {
 }
 
 function (mutable u: &UnusedInspector).node(node: ast::Node) {
-    when node is {
-        &ast::File as node => {
-            defer u.scoped()()
-            for decl in node.decls {
-                u.node(decl)
+    {
+        let node = node
+        when node is {
+            &ast::File as node => {
+                defer u.scoped()()
+                for decl in node.decls {
+                    u.node(decl)
+                }
             }
-        }
-        &ast::GenDecl as node => {
-            for spec in node.specs {
-                u.node(spec)
+            &ast::GenDecl as node => {
+                for spec in node.specs {
+                    u.node(spec)
+                }
             }
-        }
-        &ast::ImportSpec as node => {
-            let (imp_path, _) = strconv::unquote(node.path.value)
-            let name = path::base(imp_path)
-            u.scope.objects[name] = &Object { name: name, pos: node.pos() }
-        }
-        &ast::FuncDecl as node => {
-            u.node(node.type)
-            if node.body != nil {
+            &ast::ImportSpec as node => {
+                let (imp_path, _) = strconv::unquote(node.path.value)
+                let name = path::base(imp_path)
+                u.scope.objects[name] = &Object { name: name, pos: node.pos() }
+            }
+            &ast::FuncDecl as node => {
+                u.node(node.type)
+                if node.body != nil {
+                    u.node(node.body)
+                }
+            }
+            &ast::FuncType as node => {
+                if node.params != nil {
+                    u.node(node.params)
+                }
+                if node.results != nil {
+                    u.node(node.results)
+                }
+            }
+            &ast::FieldList as node => {
+                for field in node.list {
+                    u.node(field)
+                }
+            }
+            &ast::Field as node => {
+                u.node(node.type)
+            }
+            &ast::BlockStmt as node => {
+                defer u.scoped()()
+                for stmt in node.list {
+                    u.node(stmt)
+                }
+            }
+            &ast::DeclStmt as node => {
+                u.node(node.decl)
+            }
+            &ast::IfStmt as node => {
+                if node.init != nil {
+                    u.node(node.init)
+                }
+                u.node(node.cond)
+                u.node(node.body)
+                if node.else != nil {
+                    u.node(node.else)
+                }
+            }
+            &ast::ForStmt as node => {
+                if node.init != nil {
+                    u.node(node.init)
+                }
+                if node.cond != nil {
+                    u.node(node.cond)
+                }
+                if node.post != nil {
+                    u.node(node.post)
+                }
                 u.node(node.body)
             }
-        }
-        &ast::FuncType as node => {
-            if node.params != nil {
-                u.node(node.params)
+            &ast::SwitchStmt as node => {
+                if node.init != nil {
+                    u.node(node.init)
+                }
+                if node.tag != nil {
+                    u.node(node.tag)
+                }
+                u.node(node.body)
             }
-            if node.results != nil {
-                u.node(node.results)
+            &ast::CaseClause as node => {
+                u.exprs(node.list)
+                defer u.scoped()()
+                for stmt in node.body {
+                    u.node(stmt)
+                }
             }
-        }
-        &ast::FieldList as node => {
-            for field in node.list {
-                u.node(field)
+            &ast::BranchStmt => {
             }
-        }
-        &ast::Field as node => {
-            u.node(node.type)
-        }
-        &ast::BlockStmt as node => {
-            defer u.scoped()()
-            for stmt in node.list {
-                u.node(stmt)
+            &ast::ExprStmt as node => {
+                u.node(node.x)
             }
-        }
-        &ast::DeclStmt as node => {
-            u.node(node.decl)
-        }
-        &ast::IfStmt as node => {
-            if node.init != nil {
-                u.node(node.init)
-            }
-            u.node(node.cond)
-            u.node(node.body)
-            if node.else != nil {
-                u.node(node.else)
-            }
-        }
-        &ast::ForStmt as node => {
-            if node.init != nil {
-                u.node(node.init)
-            }
-            if node.cond != nil {
-                u.node(node.cond)
-            }
-            if node.post != nil {
-                u.node(node.post)
-            }
-            u.node(node.body)
-        }
-        &ast::SwitchStmt as node => {
-            if node.init != nil {
-                u.node(node.init)
-            }
-            if node.tag != nil {
-                u.node(node.tag)
-            }
-            u.node(node.body)
-        }
-        &ast::CaseClause as node => {
-            u.exprs(node.list)
-            defer u.scoped()()
-            for stmt in node.body {
-                u.node(stmt)
-            }
-        }
-        &ast::BranchStmt => {
-        }
-        &ast::ExprStmt as node => {
-            u.node(node.x)
-        }
-        &ast::AssignStmt as node => {
-            if node.tok != token::DEFINE {
+            &ast::AssignStmt as node => {
+                if node.tok != token::DEFINE {
+                    u.exprs(node.rhs)
+                    u.exprs(node.lhs)
+                    break
+                }
+                let mutable lhs = node.lhs
+                if lhs.length() == 2 and (assert_as<&ast::Ident>(lhs[1])).name == "_" {
+                    lhs = lhs[..<1]
+                }
+                if lhs.length() != 1 {
+                    panic("no support for := with multiple names")
+                }
+                let name = assert_as<&ast::Ident>(lhs[0])
+                let obj = &Object { name: name.name, pos: name.name_pos }
+                let old = u.defining
+                u.defining = obj
                 u.exprs(node.rhs)
-                u.exprs(node.lhs)
-                break
+                u.defining = old
+                u.scope.objects[name.name] = obj
             }
-            let mutable lhs = node.lhs
-            if lhs.length() == 2 and (assert_as<&ast::Ident>(lhs[1])).name == "_" {
-                lhs = lhs[..<1]
+            &ast::ReturnStmt as node => {
+                u.exprs(node.results)
             }
-            if lhs.length() != 1 {
-                panic("no support for := with multiple names")
+            &ast::IncDecStmt as node => {
+                u.node(node.x)
             }
-            let name = assert_as<&ast::Ident>(lhs[0])
-            let obj = &Object { name: name.name, pos: name.name_pos }
-            let old = u.defining
-            u.defining = obj
-            u.exprs(node.rhs)
-            u.defining = old
-            u.scope.objects[name.name] = obj
-        }
-        &ast::ReturnStmt as node => {
-            u.exprs(node.results)
-        }
-        &ast::IncDecStmt as node => {
-            u.node(node.x)
-        }
-        &ast::CallExpr as node => {
-            u.node(node.fun)
-            u.exprs(node.args)
-        }
-        &ast::SelectorExpr as node => {
-            u.node(node.x)
-        }
-        &ast::UnaryExpr as node => {
-            u.node(node.x)
-        }
-        &ast::BinaryExpr as node => {
-            u.node(node.x)
-            u.node(node.y)
-        }
-        &ast::StarExpr as node => {
-            u.node(node.x)
-        }
-        &ast::ParenExpr as node => {
-            u.node(node.x)
-        }
-        &ast::IndexExpr as node => {
-            u.node(node.x)
-            u.node(node.index)
-        }
-        &ast::TypeAssertExpr as node => {
-            u.node(node.x)
-            u.node(node.type)
-        }
-        &ast::Ident as node => {
-            {
-                let mutable obj = u.scope.lookup(node.name)
-                if obj != nil {
-                    obj.num_uses += 1
-                    if u.defining != nil {
-                        u.defining.used = u.defining.used.appending(obj)
+            &ast::CallExpr as node => {
+                u.node(node.fun)
+                u.exprs(node.args)
+            }
+            &ast::SelectorExpr as node => {
+                u.node(node.x)
+            }
+            &ast::UnaryExpr as node => {
+                u.node(node.x)
+            }
+            &ast::BinaryExpr as node => {
+                u.node(node.x)
+                u.node(node.y)
+            }
+            &ast::StarExpr as node => {
+                u.node(node.x)
+            }
+            &ast::ParenExpr as node => {
+                u.node(node.x)
+            }
+            &ast::IndexExpr as node => {
+                u.node(node.x)
+                u.node(node.index)
+            }
+            &ast::TypeAssertExpr as node => {
+                u.node(node.x)
+                u.node(node.type)
+            }
+            &ast::Ident as node => {
+                {
+                    let mutable obj = u.scope.lookup(node.name)
+                    if obj != nil {
+                        obj.num_uses += 1
+                        if u.defining != nil {
+                            u.defining.used = u.defining.used.appending(obj)
+                        }
                     }
                 }
             }
-        }
-        &ast::BasicLit => {
-        }
-        &ast::CompositeLit as node => {
-            for e in node.elts {
-                u.node(e)
+            &ast::BasicLit => {
             }
-        }
-        &ast::KeyValueExpr as node => {
-            u.node(node.key)
-            u.node(node.value)
-        }
-        &ast::ValueSpec as node => {
-            u.exprs(node.values)
-        }
-        _ => {
-            panic(fmt::sprintf("unhandled node: %T", node))
+            &ast::CompositeLit as node => {
+                for e in node.elts {
+                    u.node(e)
+                }
+            }
+            &ast::KeyValueExpr as node => {
+                u.node(node.key)
+                u.node(node.value)
+            }
+            &ast::ValueSpec as node => {
+                u.exprs(node.values)
+            }
+            _ => {
+                panic(fmt::sprintf("unhandled node: %T", node))
+            }
         }
     }
 }
@@ -572,139 +575,142 @@ struct Object {
 }
 
 function fprint(w: io::Writer, n: Node) {
-    when n is {
-        &File as n => {
-            let file = n
-            let mutable seen_rewrite = ({[string; 3]: string})::new()
-            fmt::fprintf(w, "// Code generated from _gen/%s%s.rules using 'go generate'; DO NOT EDIT.\n", n.arch.name_field, n.suffix)
-            fmt::fprintf(w, "\npackage ssa\n")
-            for path in [
-                "fmt", "internal/buildcfg", "math", "math/bits", "cmd/internal/obj",
-                "cmd/compile/internal/base", "cmd/compile/internal/types", "cmd/compile/internal/ir"
-            ].extend(n.arch.imports) {
-                fmt::fprintf(w, "import %q\n", path)
-            }
-            for f in n.body_base.list {
-                let f = assert_as<&Func>(f)
-                fmt::fprintf(w, "func rewrite%s%s%s%s(", f.kind, n.arch.name_field, n.suffix, f.suffix)
-                fmt::fprintf(w, "%c *%s) bool {\n", strings::to_lower(f.kind)[0], f.kind)
-                if f.kind == "Value" and f.arg_len > 0 {
-                    {
-                        let mutable i = f.arg_len - 1
-                        while i >= 0 {
-                            fmt::fprintf(w, "v_%d := v.Args[%d]\n", i, i)
-                            i -= 1
-                        }
-                    }
+    {
+        let n = n
+        when n is {
+            &File as n => {
+                let file = n
+                let mutable seen_rewrite = ({[string; 3]: string})::new()
+                fmt::fprintf(w, "// Code generated from _gen/%s%s.rules using 'go generate'; DO NOT EDIT.\n", n.arch.name_field, n.suffix)
+                fmt::fprintf(w, "\npackage ssa\n")
+                for path in [
+                    "fmt", "internal/buildcfg", "math", "math/bits", "cmd/internal/obj",
+                    "cmd/compile/internal/base", "cmd/compile/internal/types", "cmd/compile/internal/ir"
+                ].extend(n.arch.imports) {
+                    fmt::fprintf(w, "import %q\n", path)
                 }
-                for n in f.body_base.list {
-                    fprint(w, n)
-                    {
-                        let (rr, ok) = try_as<&RuleRewrite>(n)
-                        if ok {
-                            let k: [string; 3] = [normalize_match(rr.match, file.arch), normalize_whitespace(rr.cond), normalize_whitespace(rr.result)]
-                            {
-                                let (prev, ok) = seen_rewrite[k]
-                                if ok {
-                                    log::fatalf("duplicate rule %s, previously seen at %s\n", rr.loc, prev)
-                                }
+                for f in n.body_base.list {
+                    let f = assert_as<&Func>(f)
+                    fmt::fprintf(w, "func rewrite%s%s%s%s(", f.kind, n.arch.name_field, n.suffix, f.suffix)
+                    fmt::fprintf(w, "%c *%s) bool {\n", strings::to_lower(f.kind)[0], f.kind)
+                    if f.kind == "Value" and f.arg_len > 0 {
+                        {
+                            let mutable i = f.arg_len - 1
+                            while i >= 0 {
+                                fmt::fprintf(w, "v_%d := v.Args[%d]\n", i, i)
+                                i -= 1
                             }
-                            seen_rewrite[k] = rr.loc
                         }
                     }
+                    for n in f.body_base.list {
+                        fprint(w, n)
+                        {
+                            let (rr, ok) = try_as<&RuleRewrite>(n)
+                            if ok {
+                                let k = ([string; 3]) { normalize_match(rr.match, file.arch), normalize_whitespace(rr.cond), normalize_whitespace(rr.result) }
+                                {
+                                    let (prev, ok) = seen_rewrite[k]
+                                    if ok {
+                                        log::fatalf("duplicate rule %s, previously seen at %s\n", rr.loc, prev)
+                                    }
+                                }
+                                seen_rewrite[k] = rr.loc
+                            }
+                        }
+                    }
+                    fmt::fprintf(w, "}\n")
+                }
+            }
+            &Switch as n => {
+                fmt::fprintf(w, "switch ")
+                fprint(w, n.expr)
+                fmt::fprintf(w, " {\n")
+                for n in n.body_base.list {
+                    fprint(w, n)
                 }
                 fmt::fprintf(w, "}\n")
             }
-        }
-        &Switch as n => {
-            fmt::fprintf(w, "switch ")
-            fprint(w, n.expr)
-            fmt::fprintf(w, " {\n")
-            for n in n.body_base.list {
-                fprint(w, n)
-            }
-            fmt::fprintf(w, "}\n")
-        }
-        &Case as n => {
-            fmt::fprintf(w, "case ")
-            fprint(w, n.expr)
-            fmt::fprintf(w, ":\n")
-            for n in n.body_base.list {
-                fprint(w, n)
-            }
-        }
-        &RuleRewrite as n => {
-            if *add_line {
-                fmt::fprintf(w, "// %s\n", n.loc)
-            }
-            fmt::fprintf(w, "// match: %s\n", n.match)
-            if n.cond != "" {
-                fmt::fprintf(w, "// cond: %s\n", n.cond)
-            }
-            fmt::fprintf(w, "// result: %s\n", n.result)
-            fmt::fprintf(w, "for %s {\n", n.check)
-            let mutable n_commutative = 0
-            for n in n.body_base.list {
-                {
-                    let (mutable b, ok) = try_as<&CondBreak>(n)
-                    if ok {
-                        b.inside_commute_loop = n_commutative > 0
-                    }
+            &Case as n => {
+                fmt::fprintf(w, "case ")
+                fprint(w, n.expr)
+                fmt::fprintf(w, ":\n")
+                for n in n.body_base.list {
+                    fprint(w, n)
                 }
-                fprint(w, n)
-                {
-                    let (loop_count, ok) = try_as<StartCommuteLoop>(n)
-                    if ok {
-                        if n_commutative != loop_count.depth {
-                            panic("mismatch commute loop depth")
+            }
+            &RuleRewrite as n => {
+                if *add_line {
+                    fmt::fprintf(w, "// %s\n", n.loc)
+                }
+                fmt::fprintf(w, "// match: %s\n", n.match)
+                if n.cond != "" {
+                    fmt::fprintf(w, "// cond: %s\n", n.cond)
+                }
+                fmt::fprintf(w, "// result: %s\n", n.result)
+                fmt::fprintf(w, "for %s {\n", n.check)
+                let mutable n_commutative = 0
+                for n in n.body_base.list {
+                    {
+                        let (mutable b, ok) = try_as<&CondBreak>(n)
+                        if ok {
+                            b.inside_commute_loop = n_commutative > 0
                         }
-                        n_commutative += 1
+                    }
+                    fprint(w, n)
+                    {
+                        let (loop_count, ok) = try_as<StartCommuteLoop>(n)
+                        if ok {
+                            if n_commutative != loop_count.depth {
+                                panic("mismatch commute loop depth")
+                            }
+                            n_commutative += 1
+                        }
+                    }
+                }
+                fmt::fprintf(w, "return true\n")
+                {
+                    let mutable i = 0
+                    while i < n_commutative {
+                        fmt::fprintln(w, "}")
+                        i += 1
+                    }
+                }
+                if n.commute_depth > 0 and n.body_base.can_fail {
+                    fmt::fprint(w, "break\n")
+                }
+                fmt::fprintf(w, "}\n")
+            }
+            &Declare as n => {
+                fmt::fprintf(w, "%s := ", n.name)
+                fprint(w, n.value)
+                fmt::fprintln(w)
+            }
+            &CondBreak as n => {
+                fmt::fprintf(w, "if ")
+                fprint(w, n.cond)
+                fmt::fprintf(w, " {\n")
+                if n.inside_commute_loop {
+                    fmt::fprintf(w, "continue")
+                } else {
+                    fmt::fprintf(w, "break")
+                }
+                fmt::fprintf(w, "\n}\n")
+            }
+            ast::Node as n => {
+                print_config.fprint(w, empty_fset, n)
+                {
+                    let (_, ok) = try_as<ast::Stmt>(n)
+                    if ok {
+                        fmt::fprintln(w)
                     }
                 }
             }
-            fmt::fprintf(w, "return true\n")
-            {
-                let mutable i = 0
-                while i < n_commutative {
-                    fmt::fprintln(w, "}")
-                    i += 1
-                }
+            StartCommuteLoop as n => {
+                fmt::fprintf(w, "for _i%[1]d := 0; _i%[1]d <= 1; _i%[1]d, %[2]s_0, %[2]s_1 = _i%[1]d + 1, %[2]s_1, %[2]s_0 {\n", n.depth, n.v)
             }
-            if n.commute_depth > 0 and n.body_base.can_fail {
-                fmt::fprint(w, "break\n")
+            _ => {
+                log::fatalf("cannot print %T", n)
             }
-            fmt::fprintf(w, "}\n")
-        }
-        &Declare as n => {
-            fmt::fprintf(w, "%s := ", n.name)
-            fprint(w, n.value)
-            fmt::fprintln(w)
-        }
-        &CondBreak as n => {
-            fmt::fprintf(w, "if ")
-            fprint(w, n.cond)
-            fmt::fprintf(w, " {\n")
-            if n.inside_commute_loop {
-                fmt::fprintf(w, "continue")
-            } else {
-                fmt::fprintf(w, "break")
-            }
-            fmt::fprintf(w, "\n}\n")
-        }
-        ast::Node as n => {
-            print_config.fprint(w, empty_fset, n)
-            {
-                let (_, ok) = try_as<ast::Stmt>(n)
-                if ok {
-                    fmt::fprintln(w)
-                }
-            }
-        }
-        StartCommuteLoop as n => {
-            fmt::fprintf(w, "for _i%[1]d := 0; _i%[1]d <= 1; _i%[1]d, %[2]s_0, %[2]s_1 = _i%[1]d + 1, %[2]s_1, %[2]s_0 {\n", n.depth, n.v)
-        }
-        _ => {
-            log::fatalf("cannot print %T", n)
         }
     }
 }

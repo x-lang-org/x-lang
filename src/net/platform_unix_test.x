@@ -10,7 +10,7 @@ import os.exec
 import runtime
 import strconv
 
-let mutable unix_enabled_on_aix: boolean = false
+let mutable unix_enabled_on_aix: boolean
 
 function init() {
     if runtime::GOOS == "aix" {

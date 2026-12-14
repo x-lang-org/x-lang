@@ -47,11 +47,11 @@ import runtime.pprof
 import strconv
 import strings
 
-let mutable pkglistfornote: [byte] = nil
+let mutable pkglistfornote: [byte]
 
-let mutable windowsgui: boolean = false
+let mutable windowsgui: boolean
 
-let mutable own_tmp_dir: boolean = false
+let mutable own_tmp_dir: boolean
 
 function init() {
     flag::var(&flag_extld, "extld", "use `linker` when linking in external mode")
@@ -62,101 +62,101 @@ function init() {
     flag::var(&flag_w_inner, "w", "disable DWARF generation")
 }
 
-let flag_buildid = flag::string("buildid", "", "record `id` as Go toolchain build id")
+let flag_buildid = flag::string_val("buildid", "", "record `id` as Go toolchain build id")
 
-let flag_bind_now = flag::bool("bindnow", false, "mark a dynamically linked ELF object for immediate function binding")
+let flag_bind_now = flag::bool_val("bindnow", false, "mark a dynamically linked ELF object for immediate function binding")
 
-let mutable flag_outfile = flag::string("o", "", "write output to `file`")
+let mutable flag_outfile = flag::string_val("o", "", "write output to `file`")
 
-let flag_plugin_path = flag::string("pluginpath", "", "full path name for plugin")
+let flag_plugin_path = flag::string_val("pluginpath", "", "full path name for plugin")
 
-let flag_fipso = flag::string("fipso", "", "write fips module to `file`")
+let flag_fipso = flag::string_val("fipso", "", "write fips module to `file`")
 
-let flag_install_suffix = flag::string("installsuffix", "", "set package directory `suffix`")
+let flag_install_suffix = flag::string_val("installsuffix", "", "set package directory `suffix`")
 
-let flag_dump_dep = flag::bool("dumpdep", false, "dump symbol dependency graph")
+let flag_dump_dep = flag::bool_val("dumpdep", false, "dump symbol dependency graph")
 
-let flag_race = flag::bool("race", false, "enable race detector")
+let flag_race = flag::bool_val("race", false, "enable race detector")
 
-let flag_msan = flag::bool("msan", false, "enable MSan interface")
+let flag_msan = flag::bool_val("msan", false, "enable MSan interface")
 
-let flag_asan = flag::bool("asan", false, "enable ASan interface")
+let flag_asan = flag::bool_val("asan", false, "enable ASan interface")
 
-let mutable flag_aslr = flag::bool("aslr", true, "enable ASLR for buildmode=c-shared on windows")
+let mutable flag_aslr = flag::bool_val("aslr", true, "enable ASLR for buildmode=c-shared on windows")
 
-let flag_field_track = flag::string("k", "", "set field tracking `symbol`")
+let flag_field_track = flag::string_val("k", "", "set field tracking `symbol`")
 
-let mutable flag_lib_gcc = flag::string("libgcc", "", "compiler support lib for internal linking; use \"none\" to disable")
+let mutable flag_lib_gcc = flag::string_val("libgcc", "", "compiler support lib for internal linking; use \"none\" to disable")
 
-let mutable flag_tmpdir = flag::string("tmpdir", "", "use `directory` for temporary files")
+let mutable flag_tmpdir = flag::string_val("tmpdir", "", "use `directory` for temporary files")
 
-let mutable flag_extld: quoted::Flag = nil
+let mutable flag_extld: quoted::Flag
 
-let mutable flag_extldflags: quoted::Flag = nil
+let mutable flag_extldflags: quoted::Flag
 
-let mutable flag_extar = flag::string("extar", "", "archive program for buildmode=c-archive")
+let mutable flag_extar = flag::string_val("extar", "", "archive program for buildmode=c-archive")
 
-let flag_capture_host_objs = flag::string("capturehostobjs", "", "capture host object files loaded during internal linking to specified dir")
+let flag_capture_host_objs = flag::string_val("capturehostobjs", "", "capture host object files loaded during internal linking to specified dir")
 
-let flag_a = flag::bool("a", false, "no-op (deprecated)")
+let flag_a = flag::bool_val("a", false, "no-op (deprecated)")
 
-export let flag_c = flag::bool("c", false, "dump call graph")
+export let flag_c = flag::bool_val("c", false, "dump call graph")
 
-export let mutable flag_d = flag::bool("d", false, "disable dynamic executable")
+export let mutable flag_d = flag::bool_val("d", false, "disable dynamic executable")
 
-let flag_f = flag::bool("f", false, "ignore version mismatch")
+let flag_f = flag::bool_val("f", false, "ignore version mismatch")
 
-let flag_g = flag::bool("g", false, "disable go package data checks")
+let flag_g = flag::bool_val("g", false, "disable go package data checks")
 
-let flag_h = flag::bool("h", false, "halt on error")
+let flag_h = flag::bool_val("h", false, "halt on error")
 
-let flag_n = flag::bool("n", false, "no-op (deprecated)")
+let flag_n = flag::bool_val("n", false, "no-op (deprecated)")
 
-export let mutable flag_s = flag::bool("s", false, "disable symbol table")
+export let mutable flag_s = flag::bool_val("s", false, "disable symbol table")
 
-let mutable flag8: boolean = false
+let mutable flag8: boolean
 
-let mutable flag_host_buildid = flag::string("B", "", "set ELF NT_GNU_BUILD_ID `note` or Mach-O UUID; use \"gobuildid\" to generate it from the Go build ID; \"none\" to disable")
+let mutable flag_host_buildid = flag::string_val("B", "", "set ELF NT_GNU_BUILD_ID `note` or Mach-O UUID; use \"gobuildid\" to generate it from the Go build ID; \"none\" to disable")
 
-let flag_interpreter = flag::string("I", "", "use `linker` as ELF dynamic linker")
+let flag_interpreter = flag::string_val("I", "", "use `linker` as ELF dynamic linker")
 
-let flag_check_linkname = flag::bool("checklinkname", true, "check linkname symbol references")
+let flag_check_linkname = flag::bool_val("checklinkname", true, "check linkname symbol references")
 
-export let flag_debug_tramp = flag::int("debugtramp", 0, "debug trampolines")
+export let flag_debug_tramp = flag::int_val("debugtramp", 0, "debug trampolines")
 
-export let flag_debug_text_size = flag::int("debugtextsize", 0, "debug text section max size")
+export let flag_debug_text_size = flag::int_val("debugtextsize", 0, "debug text section max size")
 
-let flag_debug_nosplit = flag::bool("debugnosplit", false, "dump nosplit call graph")
+let flag_debug_nosplit = flag::bool_val("debugnosplit", false, "dump nosplit call graph")
 
-export let flag_strict_dups = flag::int("strictdups", 0, "sanity check duplicate symbol contents during object file reading (1=warn 2=err).")
+export let flag_strict_dups = flag::int_val("strictdups", 0, "sanity check duplicate symbol contents during object file reading (1=warn 2=err).")
 
-export let mutable flag_round = flag::int64("R", -1, "set address rounding `quantum`")
+export let mutable flag_round = flag::int64_val("R", -1, "set address rounding `quantum`")
 
-export let mutable flag_text_addr = flag::int64("T", -1, "set the start address of text symbols")
+export let mutable flag_text_addr = flag::int64_val("T", -1, "set the start address of text symbols")
 
-export let flag_data_addr = flag::int64("D", -1, "set the start address of data symbols")
+export let flag_data_addr = flag::int64_val("D", -1, "set the start address of data symbols")
 
-export let flag_func_align = flag::int("funcalign", 0, "set function align to `N` bytes")
+export let flag_func_align = flag::int_val("funcalign", 0, "set function align to `N` bytes")
 
-let mutable flag_entry_symbol = flag::string("E", "", "set `entry` symbol name")
+let mutable flag_entry_symbol = flag::string_val("E", "", "set `entry` symbol name")
 
-let flag_prune_weak_map = flag::bool("pruneweakmap", true, "prune weak mapinit refs")
+let flag_prune_weak_map = flag::bool_val("pruneweakmap", true, "prune weak mapinit refs")
 
-let flag_rand_layout = flag::int64("randlayout", 0, "randomize function layout")
+let flag_rand_layout = flag::int64_val("randlayout", 0, "randomize function layout")
 
-let flag_all_errors = flag::bool("e", false, "no limit on number of errors reported")
+let flag_all_errors = flag::bool_val("e", false, "no limit on number of errors reported")
 
-let cpuprofile = flag::string("cpuprofile", "", "write cpu profile to `file`")
+let cpuprofile = flag::string_val("cpuprofile", "", "write cpu profile to `file`")
 
-let memprofile = flag::string("memprofile", "", "write memory profile to `file`")
+let memprofile = flag::string_val("memprofile", "", "write memory profile to `file`")
 
-let memprofilerate = flag::int64("memprofilerate", 0, "set runtime.MemProfileRate to `rate`")
+let memprofilerate = flag::int64_val("memprofilerate", 0, "set runtime.MemProfileRate to `rate`")
 
-let benchmark_flag = flag::string("benchmark", "", "set to 'mem' or 'cpu' to enable phase benchmarking")
+let benchmark_flag = flag::string_val("benchmark", "", "set to 'mem' or 'cpu' to enable phase benchmarking")
 
-let benchmark_file_flag = flag::string("benchmarkprofile", "", "emit phase profiles to `base`_phase.{cpu,mem}prof")
+let benchmark_file_flag = flag::string_val("benchmarkprofile", "", "emit phase profiles to `base`_phase.{cpu,mem}prof")
 
-let mutable flag_w_inner: TernaryFlag = 0
+let mutable flag_w_inner: TernaryFlag
 
 export let mutable flag_w = &boolean::zero()
 
@@ -234,7 +234,7 @@ export function main(arch: &sys::Arch, the_arch: Arch) {
     if ctxt.target.arch.family == sys::AMD64 and buildcfg::goos == "plan9" {
         flag::bool_var(&flag8, "8", false, "use 64-bit addresses in symbol table")
     }
-    let flag_head_type = flag::string("H", "", "set header `type`")
+    let flag_head_type = flag::string_val("H", "", "set header `type`")
     flag::bool_var(&ctxt.target.link_shared, "linkshared", false, "link against installed Go shared libraries")
     flag::var(&ctxt.target.link_mode, "linkmode", "set link `mode`")
     flag::var(&ctxt.target.build_mode, "buildmode", "set build `mode`")

@@ -14,11 +14,11 @@ import debug.dwarf
 
 export function fuzz_reader(mutable f: &testing::F) {
     if testing::short() {
-        f.common.skip("Skipping in short mode")
+        f.skip("Skipping in short mode")
     }
     let (testdata, err) = os::read_dir("testdata")
     if err != nil {
-        f.common.fatalf("failed to read testdata directory: %s", err)
+        f.fatalf("failed to read testdata directory: %s", err)
     }
     for de in testdata {
         if de.is_dir() or filepath::ext(de.name()) == ".c" {
@@ -26,7 +26,7 @@ export function fuzz_reader(mutable f: &testing::F) {
         }
         let (b, err) = os::read_file(filepath::join("testdata", de.name()))
         if err != nil {
-            f.common.fatalf("failed to read testdata: %s", err)
+            f.fatalf("failed to read testdata: %s", err)
         }
         f.add(b)
     }

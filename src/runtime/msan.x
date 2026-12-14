@@ -8,10 +8,12 @@ module runtime
 
 import unsafe
 
+//go:linkname m_san_read runtime.MSanRead
 export function m_san_read(addr: unsafe::Pointer, len: integer) {
     msanread(addr, len as uintptr)
 }
 
+//go:linkname m_san_write runtime.MSanWrite
 export function m_san_write(addr: unsafe::Pointer, len: integer) {
     msanwrite(addr, len as uintptr)
 }
@@ -24,7 +26,7 @@ const MSANENABLED = true
 // the runtime, but operations like a slice copy can call msanread
 // anyhow for values on the stack. Just ignore msanread when running
 // on the system stack. The other msan functions are fine.
-//go:linkname msanread
+//go:linkname msanread runtime.msanread
 //go:nosplit
 function msanread(addr: unsafe::Pointer, sz: uintptr) {
     let gp = getg()
@@ -37,18 +39,24 @@ function msanread(addr: unsafe::Pointer, sz: uintptr) {
 //go:noescape
 extern function domsanread(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname msanwrite
+//go:linkname msanwrite runtime.msanwrite
 //go:noescape
 extern function msanwrite(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname msanmalloc
+//go:linkname msanmalloc runtime.msanmalloc
 //go:noescape
 extern function msanmalloc(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname msanfree
+//go:linkname msanfree runtime.msanfree
 //go:noescape
 extern function msanfree(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname msanmove
+//go:linkname msanmove runtime.msanmove
 //go:noescape
 extern function msanmove(dst: unsafe::Pointer, src: unsafe::Pointer, sz: uintptr)
+
+//go:cgo_import_static __msan_read_go
+//go:cgo_import_static __msan_write_go
+//go:cgo_import_static __msan_malloc_go
+//go:cgo_import_static __msan_free_go
+//go:cgo_import_static __msan_memmove_go

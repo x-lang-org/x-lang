@@ -7,7 +7,9 @@ module field
 
 import testing
 import testing.quick
+import unsafe as _
 
+//go:linkname check_aliasing_one_arg crypto/internal/fips140/edwards25519/field.checkAliasingOneArg
 function check_aliasing_one_arg(f: (&Element, &Element) -> &Element) -> (Element, Element) -> boolean {
     return function(mutable v: Element, mutable x: Element) -> boolean {
         let x1 = x
@@ -28,6 +30,7 @@ function check_aliasing_one_arg(f: (&Element, &Element) -> &Element) -> (Element
     }
 }
 
+//go:linkname check_aliasing_two_args crypto/internal/fips140/edwards25519/field.checkAliasingTwoArgs
 function check_aliasing_two_args(f: (&Element, &Element, &Element) -> &Element) -> (Element, Element, Element) -> boolean {
     return function(mutable v: Element, mutable x: Element, mutable y: Element) -> boolean {
         let x1 = x
@@ -84,6 +87,7 @@ function check_aliasing_two_args(f: (&Element, &Element, &Element) -> &Element) 
     }
 }
 
+//go:linkname test_aliasing crypto/internal/fips140/edwards25519/field.TestAliasing
 // test_aliasing checks that receivers and arguments can alias each other without
 // leading to incorrect results. That is, it ensures that it's safe to write
 // v.Invert(v)
@@ -96,11 +100,11 @@ export function test_aliasing(mutable t: &testing::T) {
         one_arg_f: (&Element, &Element) -> &Element,
         two_args_f: (&Element, &Element, &Element) -> &Element,
     }
-    for tt in [Target { name: "Absolute", one_arg_f: &Element::absolute }, Target { name: "Invert", one_arg_f: &Element::invert }, Target { name: "Negate", one_arg_f: &Element::negate }, Target { name: "Set", one_arg_f: &Element::set }, Target { name: "Square", one_arg_f: &Element::square }, Target { name: "SquareN", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
+    for tt in [Target { name: "Absolute", one_arg_f: (&Element)::absolute }, Target { name: "Invert", one_arg_f: (&Element)::invert }, Target { name: "Negate", one_arg_f: (&Element)::negate }, Target { name: "Set", one_arg_f: (&Element)::set }, Target { name: "Square", one_arg_f: (&Element)::square }, Target { name: "SquareN", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
         return v.square_n(x, 10)
-    } }, Target { name: "Pow22523", one_arg_f: &Element::pow22523 }, Target { name: "Mult32", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
+    } }, Target { name: "Pow22523", one_arg_f: (&Element)::pow22523 }, Target { name: "Mult32", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
         return v.mult32(x, 0xffffffff)
-    } }, Target { name: "Multiply", two_args_f: &Element::multiply }, Target { name: "Add", two_args_f: &Element::add }, Target { name: "Subtract", two_args_f: &Element::subtract }, Target { name: "SqrtRatio", two_args_f: function(mutable v: &Element, x: &Element, y: &Element) -> &Element {
+    } }, Target { name: "Multiply", two_args_f: (&Element)::multiply }, Target { name: "Add", two_args_f: (&Element)::add }, Target { name: "Subtract", two_args_f: (&Element)::subtract }, Target { name: "SqrtRatio", two_args_f: function(mutable v: &Element, x: &Element, y: &Element) -> &Element {
         let (r, _) = v.sqrt_ratio(x, y)
         return r
     } }, Target { name: "Select0", two_args_f: function(mutable v: &Element, x: &Element, y: &Element) -> &Element {
@@ -118,7 +122,7 @@ export function test_aliasing(mutable t: &testing::T) {
             }
         }
         if err != nil {
-            t.common.errorf("%v: %v", tt.name, err)
+            t.errorf("%v: %v", tt.name, err)
         }
     }
 }

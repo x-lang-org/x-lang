@@ -11,15 +11,15 @@ import slices
 import strings
 import sync
 
-let mutable mime_types = sync::Map {}
+let mutable mime_types: sync::Map
 
-let mutable mime_types_lower = sync::Map {}
+let mutable mime_types_lower: sync::Map
 
 // extensions maps from MIME type to list of lowercase file
 // extensions: "image/jpeg" => [".jfif", ".jpg", ".jpeg", ".pjp", ".pjpeg"]
-let mutable extensions_mu = sync::Mutex {}
+let mutable extensions_mu: sync::Mutex
 
-let mutable extensions = sync::Map {}
+let mutable extensions: sync::Map
 
 // set_mime_types is used by initMime's non-test path, and by tests.
 function set_mime_types(lower_ext: {string: string}, mix_ext: {string: string}) {
@@ -127,11 +127,11 @@ let builtin_types_lower = {
     ".zip": "application/zip",
 }
 
-let mutable once = sync::Once {}
+let mutable once: sync::Once
 
-let mutable test_init_mime: () -> unit = nil
+let mutable test_init_mime: () -> unit
 
-let mutable os_init_mime: () -> unit = nil
+let mutable os_init_mime: () -> unit
 
 function init_mime() {
     {

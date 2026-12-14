@@ -30,7 +30,7 @@ export function test_parse_nss_conf(mutable t: &testing::T) {
         let mutable got_conf = nss_str(t, tt.in)
         got_conf.mtime = time::Time {}
         if not reflect::deep_equal(got_conf, tt.want) {
-            t.common.errorf("%s: mismatch\n got %#v\nwant %#v", tt.name, got_conf, tt.want)
+            t.errorf("%s: mismatch\n got %#v\nwant %#v", tt.name, got_conf, tt.want)
         }
     }
 }

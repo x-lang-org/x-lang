@@ -9,9 +9,9 @@ import crypto.internal.fips140deps.godebug
 import errors
 import runtime
 
-export let mutable enabled: boolean = false
+export let mutable enabled: boolean
 
-let mutable debug: boolean = false
+let mutable debug: boolean
 
 function init() {
     let v = godebug::value("#fips140")

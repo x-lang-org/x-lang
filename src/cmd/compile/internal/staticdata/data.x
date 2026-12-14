@@ -26,8 +26,8 @@ import cmd.internal.src
 // init_addr_offset writes the static name symbol lsym to n, it does not modify n.
 // It's the caller responsibility to make sure lsym is from ONAME/PEXTERN node.
 export function init_addr_offset(mutable n: &ir::Name, noff: int64, lsym: &obj::LSym, off: int64) {
-    if n.mini_expr.mini_node.op() != ir::ONAME {
-        base::fatalf("InitAddr n op %v", n.mini_expr.mini_node.op())
+    if n.op() != ir::ONAME {
+        base::fatalf("InitAddr n op %v", n.op())
     }
     if n.sym() == nil {
         base::fatalf("InitAddr nil n sym")
@@ -51,10 +51,10 @@ export function init_slice(mutable n: &ir::Name, noff: int64, lsym: &obj::LSym, 
 }
 
 export function init_slice_bytes(mutable nam: &ir::Name, off: int64, s: string) {
-    if nam.mini_expr.mini_node.op() != ir::ONAME {
+    if nam.op() != ir::ONAME {
         base::fatalf("InitSliceBytes %v", nam)
     }
-    init_slice(nam, off, slicedata(nam.mini_expr.mini_node.pos(), s), s.length() as int64)
+    init_slice(nam, off, slicedata(nam.pos(), s), s.length() as int64)
 }
 
 const STRING_SYM_PREFIX = "go:string."
@@ -182,7 +182,7 @@ function file_string_sym(pos: src::XPos, file: string, readonly: boolean, hash_b
     return (symdata, size, nil)
 }
 
-let mutable slicedata_gen: integer = 0
+let mutable slicedata_gen: integer
 
 function slicedata(pos: src::XPos, s: string) -> &obj::LSym {
     slicedata_gen += 1
@@ -203,13 +203,13 @@ function dstringdata(mutable s: &obj::LSym, off: integer, t: string, pos: src::X
     return off + t.length()
 }
 
-let mutable funcsymsmu = sync::Mutex {}
+let mutable funcsymsmu: sync::Mutex
 
-let mutable funcsyms: [&ir::Name] = nil
+let mutable funcsyms: [&ir::Name]
 
 // func_linksym returns n·f, the function value symbol for n.
 export function func_linksym(mutable n: &ir::Name) -> &obj::LSym {
-    if n.mini_expr.mini_node.op() != ir::ONAME or n.class != ir::PFUNC {
+    if n.op() != ir::ONAME or n.class != ir::PFUNC {
         base::fatalf("expected func name: %v", n)
     }
     let mutable s = n.sym()
@@ -223,7 +223,7 @@ export function func_linksym(mutable n: &ir::Name) -> &obj::LSym {
 }
 
 export function global_linksym(mutable n: &ir::Name) -> &obj::LSym {
-    if n.mini_expr.mini_node.op() != ir::ONAME or n.class != ir::PEXTERN {
+    if n.op() != ir::ONAME or n.class != ir::PEXTERN {
         base::fatalf("expected global variable: %v", n)
     }
     return n.linksym()
@@ -251,8 +251,8 @@ export function write_func_syms() {
 // init_const writes the static literal c to n.
 // Neither n nor c is modified.
 export function init_const(mutable n: &ir::Name, noff: int64, c: ir::Node, wid: integer) {
-    if n.mini_expr.mini_node.op() != ir::ONAME {
-        base::fatalf("InitConst n op %v", n.mini_expr.mini_node.op())
+    if n.op() != ir::ONAME {
+        base::fatalf("InitConst n op %v", n.op())
     }
     if n.sym() == nil {
         base::fatalf("InitConst nil n sym")
@@ -301,7 +301,7 @@ export function init_const(mutable n: &ir::Name, noff: int64, c: ir::Node, wid: 
             }
             constant::STRING => {
                 let i = constant::string_val(u)
-                let symdata = string_sym(n.mini_expr.mini_node.pos(), i)
+                let symdata = string_sym(n.pos(), i)
                 s.write_addr(base::ctxt, noff, types::ptr_size, symdata, 0)
                 s.write_int(base::ctxt, noff + (types::ptr_size as int64), types::ptr_size, i.length() as int64)
             }

@@ -145,15 +145,15 @@ function (a: Arch).reg_mask_comment(r: RegMask) -> string {
     return buf.string()
 }
 
-let mutable archs: [Arch] = nil
+let mutable archs: [Arch]
 
-let cpuprofile = flag::string("cpuprofile", "", "write cpu profile to `file`")
+let cpuprofile = flag::string_val("cpuprofile", "", "write cpu profile to `file`")
 
-let memprofile = flag::string("memprofile", "", "write memory profile to `file`")
+let memprofile = flag::string_val("memprofile", "", "write memory profile to `file`")
 
-let tracefile = flag::string("trace", "", "write trace to `file`")
+let tracefile = flag::string_val("trace", "", "write trace to `file`")
 
-let out_dir = flag::string("outdir", "..", "directory in which to write generated files")
+let out_dir = flag::string_val("outdir", "..", "directory in which to write generated files")
 
 function main() {
     flag::parse()

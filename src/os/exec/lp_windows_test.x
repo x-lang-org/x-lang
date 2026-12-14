@@ -58,7 +58,7 @@ function install_progs(mutable t: &testing::T, root: string, files: [string]) {
         {
             let err = os::mkdir_all(dir, 0o755)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         if os::is_path_separator(f[f.length() - 1]) {
@@ -79,25 +79,25 @@ function install_progs(mutable t: &testing::T, root: string, files: [string]) {
 function install_exe(mutable t: &testing::T, dst_path: string) {
     let (mutable src, mutable err) = os::open(testenv::executable(t))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer src.close()
     let mutable dst: &os::File = nil
     (dst, err) = os::open_file(dst_path, os::O_CREATE | os::O_EXCL | os::O_WRONLY, 0o777)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         {
             let err = dst.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }()
     (_, err) = io::copy(dst, src)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -106,20 +106,20 @@ function install_exe(mutable t: &testing::T, dst_path: string) {
 function install_bat(mutable t: &testing::T, dst_path: string) {
     let (mutable dst, err) = os::open_file(dst_path, os::O_CREATE | os::O_EXCL | os::O_WRONLY, 0o777)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         {
             let err = dst.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }()
     {
         let (_, err) = fmt::fprintf(dst, "@echo %s\r\n", dst_path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -220,18 +220,18 @@ export function test_look_path_windows(mutable t: &testing::T) {
     may_skip_helper_command("printpath")
     let (cmd_exe, err) = exec::look_path("cmd")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for tt in look_path_tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             if tt.want == "" and tt.want_err == nil {
-                t.common.fatalf("test must specify either want or wantErr")
+                t.fatalf("test must specify either want or wantErr")
             }
-            let root = t.common.temp_dir()
+            let root = t.temp_dir()
             install_progs(t, root, tt.files)
             if tt.pathext != "" {
                 t.setenv("PATHEXT", tt.pathext)
-                t.common.logf("set PATHEXT=%s", tt.pathext)
+                t.logf("set PATHEXT=%s", tt.pathext)
             }
             let mutable path_var: string = ""
             if tt.path == nil {
@@ -247,7 +247,7 @@ export function test_look_path_windows(mutable t: &testing::T) {
                 path_var = make_path(root, tt.path)
             }
             t.setenv("PATH", path_var)
-            t.common.logf("set PATH=%s", path_var)
+            t.logf("set PATH=%s", path_var)
             t.chdir(root)
             if not testing::short() and not (tt.skip_cmd_exe_check or errors::is(tt.want_err, exec::err_dot)) {
                 let mutable cmd = testenv::command(t, cmd_exe, "/c", tt.search_for, "printpath")
@@ -259,30 +259,30 @@ export function test_look_path_windows(mutable t: &testing::T) {
                         want_abs = filepath::join(root, tt.want)
                     }
                     if got_abs != want_abs {
-                        t.common.fatalf("%v\n\tresolved to %s\n\twant %s", cmd, got_abs, want_abs)
+                        t.fatalf("%v\n\tresolved to %s\n\twant %s", cmd, got_abs, want_abs)
                     }
                 } else if tt.want_err == nil {
                     {
                         let (ee, ok) = try_as<&exec::ExitError>(err)
                         if ok and ee.stderr.length() > 0 {
-                            t.common.fatalf("%v: %v\n%s", cmd, err, ee.stderr)
+                            t.fatalf("%v: %v\n%s", cmd, err, ee.stderr)
                         }
                     }
-                    t.common.fatalf("%v: %v", cmd, err)
+                    t.fatalf("%v: %v", cmd, err)
                 }
             }
             let (mutable got, mutable err) = exec::look_path(tt.search_for)
             if filepath::is_abs(got) {
                 (got, err) = filepath::rel(root, got)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if got != tt.want {
-                t.common.errorf("LookPath(%#q) = %#q; want %#q", tt.search_for, got, tt.want)
+                t.errorf("LookPath(%#q) = %#q; want %#q", tt.search_for, got, tt.want)
             }
             if not errors::is(err, tt.want_err) {
-                t.common.errorf("LookPath(%#q): %v; want %v", tt.search_for, err, tt.want_err)
+                t.errorf("LookPath(%#q): %v; want %v", tt.search_for, err, tt.want_err)
             }
         })
     }
@@ -416,13 +416,13 @@ export function test_command(mutable t: &testing::T) {
     for tt in command_tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             if tt.path == nil {
-                t.common.fatalf("test must specify PATH")
+                t.fatalf("test must specify PATH")
             }
-            let root = t.common.temp_dir()
+            let root = t.temp_dir()
             install_progs(t, root, tt.files)
             let path_var = make_path(root, tt.path)
             t.setenv("PATH", path_var)
-            t.common.logf("set PATH=%s", path_var)
+            t.logf("set PATH=%s", path_var)
             t.chdir(root)
             let mutable cmd = exec::command(tt.arg0, "printpath")
             cmd.dir = filepath::join(root, tt.dir)
@@ -430,7 +430,7 @@ export function test_command(mutable t: &testing::T) {
                 if errors::is(cmd.err, exec::err_dot) {
                     cmd.err = nil
                 } else {
-                    t.common.fatalf("cmd.Err = %v; want ErrDot", cmd.err)
+                    t.fatalf("cmd.Err = %v; want ErrDot", cmd.err)
                 }
             }
             let (out, mutable err) = cmd.output()
@@ -438,13 +438,13 @@ export function test_command(mutable t: &testing::T) {
                 {
                     let (ee, ok) = try_as<&exec::ExitError>(err)
                     if ok and ee.stderr.length() > 0 {
-                        t.common.logf("%v: %v\n%s", cmd, err, ee.stderr)
+                        t.logf("%v: %v\n%s", cmd, err, ee.stderr)
                     } else {
-                        t.common.logf("%v: %v", cmd, err)
+                        t.logf("%v: %v", cmd, err)
                     }
                 }
                 if not errors::is(err, tt.want_run_err) {
-                    t.common.errorf("want %v", tt.want_run_err)
+                    t.errorf("want %v", tt.want_run_err)
                 }
                 return
             }
@@ -452,11 +452,11 @@ export function test_command(mutable t: &testing::T) {
             if filepath::is_abs(got) {
                 (got, err) = filepath::rel(root, got)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if got != tt.want {
-                t.common.errorf("\nran  %#q\nwant %#q", got, tt.want)
+                t.errorf("\nran  %#q\nwant %#q", got, tt.want)
             }
             let got_path = cmd.path
             let mutable want_path = tt.want_path
@@ -470,7 +470,7 @@ export function test_command(mutable t: &testing::T) {
                 }
             }
             if got_path != want_path {
-                t.common.errorf("\ncmd.Path = %#q\nwant       %#q", got_path, want_path)
+                t.errorf("\ncmd.Path = %#q\nwant       %#q", got_path, want_path)
             }
         })
     }
@@ -478,18 +478,18 @@ export function test_command(mutable t: &testing::T) {
 
 export function test_abs_command_with_doubled_extension(mutable t: &testing::T) {
     t.parallel()
-    let com_path = filepath::join(t.common.temp_dir(), "example.com")
+    let com_path = filepath::join(t.temp_dir(), "example.com")
     let bat_path = com_path + ".bat"
     install_bat(t, bat_path)
     let mutable cmd = exec::command(com_path)
     let (out, mutable err) = cmd.combined_output()
-    t.common.logf("%v: %v\n%s", cmd, err, out)
+    t.logf("%v: %v\n%s", cmd, err, out)
     if not errors::is(err, fs::err_not_exist) {
-        t.common.errorf("Command(%#q).Run: %v\nwant fs.ErrNotExist", com_path, err)
+        t.errorf("Command(%#q).Run: %v\nwant fs.ErrNotExist", com_path, err)
     }
     let mutable resolved: string = ""
     (resolved, err) = exec::look_path(com_path)
     if err != nil or resolved != bat_path {
-        t.common.fatalf("LookPath(%#q) = %v, %v; want %#q, <nil>", com_path, resolved, err, bat_path)
+        t.fatalf("LookPath(%#q) = %v, %v; want %#q, <nil>", com_path, resolved, err, bat_path)
     }
 }

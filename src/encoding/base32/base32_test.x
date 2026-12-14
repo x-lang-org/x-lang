@@ -38,9 +38,9 @@ let pairs: [Testpair] = [
 let bigtest = Testpair { decoded: "Twas brillig, and the slithy toves", encoded: "KR3WC4ZAMJZGS3DMNFTSYIDBNZSCA5DIMUQHG3DJORUHSIDUN53GK4Y=" }
 
 function test_equal(mutable t: &testing::T, msg: string, args: [any]...) -> boolean {
-    t.common.helper()
+    t.helper()
     if args[args.length() - 2] != args[args.length() - 1] {
-        t.common.errorf(msg, args...)
+        t.errorf(msg, args...)
         return false
     }
     return true
@@ -104,7 +104,7 @@ export function test_decoder_buffering_with_padding(mutable t: &testing::T) {
                 let mutable err: Error = nil
                 (n, err) = decoder.read(buf)
                 if err != nil and err != io::eof {
-                    t.common.errorf("Read from %q at pos %d = %d, unexpected error %v", s.encoded, s.decoded.length(), n, err)
+                    t.errorf("Read from %q at pos %d = %d, unexpected error %v", s.encoded, s.decoded.length(), n, err)
                 }
                 test_equal(t, "Decoding/%d of %q = %q, want %q\n", bs, s.encoded, buf[..<n] as string, s.decoded)
             }
@@ -125,7 +125,7 @@ export function test_decoder_buffering_without_padding(mutable t: &testing::T) {
                 let mutable err: Error = nil
                 (n, err) = decoder.read(buf)
                 if err != nil and err != io::eof {
-                    t.common.errorf("Read from %q at pos %d = %d, unexpected error %v", encoded, s.decoded.length(), n, err)
+                    t.errorf("Read from %q at pos %d = %d, unexpected error %v", encoded, s.decoded.length(), n, err)
                 }
                 test_equal(t, "Decoding/%d of %q = %q, want %q\n", bs, encoded, buf[..<n] as string, s.decoded)
             }
@@ -156,7 +156,7 @@ export function test_decode(mutable t: &testing::T) {
         test_equal(t, "AppendDecode(%q) = error %v, want %v", p.encoded, err, nil as Error)
         test_equal(t, "AppendDecode(\"\", %q) = %q, want %q", p.encoded, dst2 as string, p.decoded)
         if dst.length() > 0 and dst2.length() > 0 and &dst[0] != &dst2[0] {
-            t.common.errorf("unexpected capacity growth: got %d, want %d", dst2.capacity(), dst.capacity())
+            t.errorf("unexpected capacity growth: got %d, want %d", dst2.capacity(), dst.capacity())
         }
     }
 }
@@ -167,7 +167,7 @@ export function test_decoder(mutable t: &testing::T) {
         let dbuf = ([byte])::with_length(std_encoding.decoded_len(p.encoded.length()))
         let (count, mutable err) = decoder.read(dbuf)
         if err != nil and err != io::eof {
-            t.common.fatal("Read failed", err)
+            t.fatal("Read failed", err)
         }
         test_equal(t, "Read from %q = length %v, want %v", p.encoded, count, p.decoded.length())
         test_equal(t, "Decoding of %q = %q, want %q", p.encoded, dbuf[0..<count] as string, p.decoded)
@@ -279,7 +279,7 @@ export function test_decoder_error(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<CorruptInputError>(err)
             if not ok {
-                t.common.errorf("Corrupt input error expected.  Found %T", err)
+                t.errorf("Corrupt input error expected.  Found %T", err)
             }
         }
     }
@@ -321,7 +321,7 @@ export function test_decoder_buffering(mutable t: &testing::T) {
                 }
             }
             if err != nil and err != io::eof {
-                t.common.errorf("Read from %q at pos %d = %d, unexpected error %v", bigtest.encoded, total, n, err)
+                t.errorf("Read from %q at pos %d = %d, unexpected error %v", bigtest.encoded, total, n, err)
             }
             test_equal(t, "Decoding/%d of %q = %q, want %q", bs, bigtest.encoded, buf[0..<total] as string, bigtest.decoded)
             bs += 1
@@ -360,7 +360,7 @@ export function test_decode_corrupt(mutable t: &testing::T) {
         let (_, err) = std_encoding.decode(dbuf, tc.input as [byte])
         if tc.offset == -1 {
             if err != nil {
-                t.common.error("Decoder wrongly detected corruption in", tc.input)
+                t.error("Decoder wrongly detected corruption in", tc.input)
             }
             continue
         }
@@ -369,7 +369,7 @@ export function test_decode_corrupt(mutable t: &testing::T) {
                 test_equal(t, "Corruption in %q at offset %v, want %v", tc.input, err as integer, tc.offset)
             }
             _ => {
-                t.common.error("Decoder failed to detect corruption in", tc)
+                t.error("Decoder failed to detect corruption in", tc)
             }
         }
     }
@@ -390,16 +390,16 @@ export function test_big(mutable t: &testing::T) {
     let w = new_encoder(std_encoding, encoded)
     let (nn, mutable err) = w.write(raw)
     if nn != n or err != nil {
-        t.common.fatalf("Encoder.Write(raw) = %d, %v want %d, nil", nn, err, n)
+        t.fatalf("Encoder.Write(raw) = %d, %v want %d, nil", nn, err, n)
     }
     err = w.close()
     if err != nil {
-        t.common.fatalf("Encoder.Close() = %v want nil", err)
+        t.fatalf("Encoder.Close() = %v want nil", err)
     }
     let mutable decoded: [byte] = nil
     (decoded, err) = io::read_all(new_decoder(std_encoding, encoded))
     if err != nil {
-        t.common.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
+        t.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
     }
     if not bytes::equal(raw, decoded) {
         let mutable i: integer = 0
@@ -412,7 +412,7 @@ export function test_big(mutable t: &testing::T) {
                 i += 1
             }
         }
-        t.common.errorf("Decode(Encode(%d-byte string)) failed at offset %d", n, i)
+        t.errorf("Decode(Encode(%d-byte string)) failed at offset %d", n, i)
     }
 }
 
@@ -420,13 +420,13 @@ function test_string_encoding(mutable t: &testing::T, expected: string, examples
     for e in examples {
         let (buf, err) = std_encoding.decode_string(e)
         if err != nil {
-            t.common.errorf("Decode(%q) failed: %v", e, err)
+            t.errorf("Decode(%q) failed: %v", e, err)
             continue
         }
         {
             let s = buf as string
             if s != expected {
-                t.common.errorf("Decode(%q) = %q, want %q", e, s, expected)
+                t.errorf("Decode(%q) = %q, want %q", e, s, expected)
             }
         }
     }
@@ -448,16 +448,16 @@ export function test_decoder_issue4779(mutable t: &testing::T) {
     let mutable dec = new_decoder(std_encoding, strings::new_reader(encoded))
     let (res1, mutable err) = io::read_all(dec)
     if err != nil {
-        t.common.errorf("ReadAll failed: %v", err)
+        t.errorf("ReadAll failed: %v", err)
     }
     dec = new_decoder(std_encoding, strings::new_reader(encoded_short))
     let mutable res2: [byte] = nil
     (res2, err) = io::read_all(dec)
     if err != nil {
-        t.common.errorf("ReadAll failed: %v", err)
+        t.errorf("ReadAll failed: %v", err)
     }
     if not bytes::equal(res1, res2) {
-        t.common.error("Decoded results not equal")
+        t.error("Decoded results not equal")
     }
 }
 
@@ -518,10 +518,10 @@ export function test_with_custom_padding(mutable t: &testing::T) {
         let custom_padding = std_encoding.with_padding('@').encode_to_string(testcase.decoded as [byte])
         let expected = strings::replace_all(default_padding, "=", "@")
         if expected != custom_padding {
-            t.common.errorf("Expected custom %s, got %s", expected, custom_padding)
+            t.errorf("Expected custom %s, got %s", expected, custom_padding)
         }
         if testcase.encoded != default_padding {
-            t.common.errorf("Expected %s, got %s", testcase.encoded, default_padding)
+            t.errorf("Expected %s, got %s", testcase.encoded, default_padding)
         }
     }
 }
@@ -532,10 +532,10 @@ export function test_without_padding(mutable t: &testing::T) {
         let custom_padding = std_encoding.with_padding(NO_PADDING).encode_to_string(testcase.decoded as [byte])
         let expected = strings::trim_right(default_padding, "=")
         if expected != custom_padding {
-            t.common.errorf("Expected custom %s, got %s", expected, custom_padding)
+            t.errorf("Expected custom %s, got %s", expected, custom_padding)
         }
         if testcase.encoded != default_padding {
-            t.common.errorf("Expected %s, got %s", testcase.encoded, default_padding)
+            t.errorf("Expected %s, got %s", testcase.encoded, default_padding)
         }
     }
 }
@@ -548,10 +548,10 @@ export function test_decode_with_padding(mutable t: &testing::T) {
             let encoded = enc.encode_to_string(input as [byte])
             let (decoded, err) = enc.decode_string(encoded)
             if err != nil {
-                t.common.errorf("DecodeString Error for encoding %d (%q): %v", i, input, err)
+                t.errorf("DecodeString Error for encoding %d (%q): %v", i, input, err)
             }
             if input != decoded as string {
-                t.common.errorf("Unexpected result for encoding %d: got %q; want %q", i, decoded, input)
+                t.errorf("Unexpected result for encoding %d: got %q; want %q", i, decoded, input)
             }
         }
     }
@@ -561,11 +561,11 @@ export function test_decode_with_wrong_padding(mutable t: &testing::T) {
     let encoded = std_encoding.encode_to_string("foobar" as [byte])
     let (_, mutable err) = std_encoding.with_padding('-').decode_string(encoded)
     if err == nil {
-        t.common.error("expected error")
+        t.error("expected error")
     }
     (_, err) = std_encoding.with_padding(NO_PADDING).decode_string(encoded)
     if err == nil {
-        t.common.error("expected error")
+        t.error("expected error")
     }
 }
 
@@ -597,7 +597,7 @@ export function test_buffered_decoding_same_error(mutable t: &testing::T) {
             let decoder = new_decoder(std_encoding, pr)
             let (_, err) = io::read_all(decoder)
             if err != testcase.expected {
-                t.common.errorf("Expected %v, got %v; case %s %+v", testcase.expected, err, testcase.prefix, chunks)
+                t.errorf("Expected %v, got %v; case %s %+v", testcase.expected, err, testcase.prefix, chunks)
             }
         }
     }
@@ -622,9 +622,9 @@ export function test_buffered_decoding_padding(mutable t: &testing::T) {
         let decoder = new_decoder(std_encoding, pr)
         let (_, err) = io::read_all(decoder)
         if err == nil and testcase.expected_error.length() != 0 {
-            t.common.errorf("case %q: got nil error, want %v", testcase.chunks, testcase.expected_error)
+            t.errorf("case %q: got nil error, want %v", testcase.chunks, testcase.expected_error)
         } else if err.error() != testcase.expected_error {
-            t.common.errorf("case %q: got %v, want %v", testcase.chunks, err, testcase.expected_error)
+            t.errorf("case %q: got %v, want %v", testcase.chunks, err, testcase.expected_error)
         }
     }
 }
@@ -666,7 +666,7 @@ export function test_encoded_len(mutable t: &testing::T) {
         {
             let got = tt.enc.encoded_len(tt.n)
             if got as int64 != tt.want {
-                t.common.errorf("EncodedLen(%d): got %d, want %d", tt.n, got, tt.want)
+                t.errorf("EncodedLen(%d): got %d, want %d", tt.n, got, tt.want)
             }
         }
     }
@@ -707,7 +707,7 @@ export function test_decoded_len(mutable t: &testing::T) {
         {
             let got = tt.enc.decoded_len(tt.n)
             if got as int64 != tt.want {
-                t.common.errorf("DecodedLen(%d): got %d, want %d", tt.n, got, tt.want)
+                t.errorf("DecodedLen(%d): got %d, want %d", tt.n, got, tt.want)
             }
         }
     }
@@ -727,7 +727,7 @@ export function test_without_padding_close(mutable t: &testing::T) {
             }
             let res = buf.string()
             if res != expected {
-                t.common.errorf("Expected %s got %s; padChar=%d", expected, res, encoding.pad_char)
+                t.errorf("Expected %s got %s; padChar=%d", expected, res, encoding.pad_char)
             }
         }
     }
@@ -743,10 +743,10 @@ export function test_decode_read_all(mutable t: &testing::T) {
             }
             let (dec_reader, err) = io::read_all(new_decoder(encoding, strings::new_reader(encoded)))
             if err != nil {
-                t.common.errorf("NewDecoder error: %v", err)
+                t.errorf("NewDecoder error: %v", err)
             }
             if pair.decoded != dec_reader as string {
-                t.common.errorf("Expected %s got %s; Encoding %d", pair.decoded, dec_reader, enc_index)
+                t.errorf("Expected %s got %s; Encoding %d", pair.decoded, dec_reader, enc_index)
             }
         }
     }
@@ -773,11 +773,11 @@ export function test_decode_small_buffer(mutable t: &testing::T) {
                             break
                         }
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                         }
                     }
                     if pair.decoded != all_read as string {
-                        t.common.errorf("Expected %s got %s; Encoding %d; bufferSize %d", pair.decoded, all_read, enc_index, buffer_size)
+                        t.errorf("Expected %s got %s; Encoding %d; bufferSize %d", pair.decoded, all_read, enc_index, buffer_size)
                     }
                 }
             }

@@ -464,7 +464,7 @@ let code_repo_tests: [CodeRepoTest] = [CodeRepoTest {
 
 export function test_code_repo(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let mutable fetcher = new_fetcher()
     for tt in code_repo_tests {
         let f = function(mutable tt: CodeRepoTest) -> (&testing::T) -> unit {
@@ -484,53 +484,53 @@ export function test_code_repo(mutable t: &testing::T) {
                 {
                     let mpath = repo.module_path()
                     if mpath != tt.mpath {
-                        t.common.errorf("repo.ModulePath() = %q, want %q", mpath, tt.mpath)
+                        t.errorf("repo.ModulePath() = %q, want %q", mpath, tt.mpath)
                     }
                 }
                 let (info, err) = repo.stat(ctx, tt.rev)
                 if err != nil {
                     if tt.err != "" {
                         if not strings::contains(err.error(), tt.err) {
-                            t.common.fatalf("repoStat(%q): %v, wanted %q", tt.rev, err, tt.err)
+                            t.fatalf("repoStat(%q): %v, wanted %q", tt.rev, err, tt.err)
                         }
                         return
                     }
-                    t.common.fatalf("repo.Stat(%q): %v", tt.rev, err)
+                    t.fatalf("repo.Stat(%q): %v", tt.rev, err)
                 }
                 if tt.err != "" {
-                    t.common.errorf("repo.Stat(%q): success, wanted error", tt.rev)
+                    t.errorf("repo.Stat(%q): success, wanted error", tt.rev)
                 }
                 if info.version != tt.version {
-                    t.common.errorf("info.Version = %q, want %q", info.version, tt.version)
+                    t.errorf("info.Version = %q, want %q", info.version, tt.version)
                 }
                 if info.name != tt.name {
-                    t.common.errorf("info.Name = %q, want %q", info.name, tt.name)
+                    t.errorf("info.Name = %q, want %q", info.name, tt.name)
                 }
                 if info.short != tt.short {
-                    t.common.errorf("info.Short = %q, want %q", info.short, tt.short)
+                    t.errorf("info.Short = %q, want %q", info.short, tt.short)
                 }
                 if not info.time.equal(tt.time) {
-                    t.common.errorf("info.Time = %v, want %v", info.time, tt.time)
+                    t.errorf("info.Time = %v, want %v", info.time, tt.time)
                 }
                 if tt.gomod != "" or tt.gomod_err != "" {
                     let (data, err) = repo.go_mod(ctx, tt.version)
                     if err != nil and tt.gomod_err == "" {
-                        t.common.errorf("repo.GoMod(%q): %v", tt.version, err)
+                        t.errorf("repo.GoMod(%q): %v", tt.version, err)
                     } else if err != nil and tt.gomod_err != "" {
                         if err.error() != tt.gomod_err {
-                            t.common.errorf("repo.GoMod(%q): %v, want %q", tt.version, err, tt.gomod_err)
+                            t.errorf("repo.GoMod(%q): %v, want %q", tt.version, err, tt.gomod_err)
                         }
                     } else if tt.gomod_err != "" {
-                        t.common.errorf("repo.GoMod(%q) = %q, want error %q", tt.version, data, tt.gomod_err)
+                        t.errorf("repo.GoMod(%q) = %q, want error %q", tt.version, data, tt.gomod_err)
                     } else if data as string != tt.gomod {
-                        t.common.errorf("repo.GoMod(%q) = %q, want %q", tt.version, data, tt.gomod)
+                        t.errorf("repo.GoMod(%q) = %q, want %q", tt.version, data, tt.gomod)
                     }
                 }
                 let need_hash = not testing::short() and (tt.zip_file_hash != "" or tt.zip_sum != "")
                 if tt.zip != nil or tt.zip_err != "" or need_hash {
                     let (mutable f, mutable err) = os::create_temp(tmpdir, tt.version + ".zip.")
                     if err != nil {
-                        t.common.fatalf("os.CreateTemp: %v", err)
+                        t.fatalf("os.CreateTemp: %v", err)
                     }
                     let zipfile = f.name()
                     defer function() {
@@ -552,43 +552,43 @@ export function test_code_repo(mutable t: &testing::T) {
                             if err.error() == tt.zip_err {
                                 return
                             }
-                            t.common.fatalf("repo.Zip(%q): %v, want error %q", tt.version, err, tt.zip_err)
+                            t.fatalf("repo.Zip(%q): %v, want error %q", tt.version, err, tt.zip_err)
                         }
-                        t.common.fatalf("repo.Zip(%q): %v", tt.version, err)
+                        t.fatalf("repo.Zip(%q): %v", tt.version, err)
                     }
                     if tt.zip_err != "" {
-                        t.common.errorf("repo.Zip(%q): success, want error %q", tt.version, tt.zip_err)
+                        t.errorf("repo.Zip(%q): success, want error %q", tt.version, tt.zip_err)
                     }
                     if tt.zip != nil {
                         let prefix = tt.path + "@" + tt.version + "/"
                         let (mutable z, err) = zip::open_reader(zipfile)
                         if err != nil {
-                            t.common.fatalf("open zip %s: %v", zipfile, err)
+                            t.fatalf("open zip %s: %v", zipfile, err)
                         }
                         let mutable names: [string] = nil
                         for file in z.reader.file {
                             if not strings::has_prefix(file.file_header.name, prefix) {
-                                t.common.errorf("zip entry %v does not start with prefix %v", file.file_header.name, prefix)
+                                t.errorf("zip entry %v does not start with prefix %v", file.file_header.name, prefix)
                                 continue
                             }
                             names = names.appending(file.file_header.name[prefix.length()..])
                         }
                         z.close()
                         if not reflect::deep_equal(names, tt.zip) {
-                            t.common.fatalf("zip = %v\nwant %v\n", names, tt.zip)
+                            t.fatalf("zip = %v\nwant %v\n", names, tt.zip)
                         }
                     }
                     if need_hash {
                         let (sum, err) = dirhash::hash_zip(zipfile, dirhash::hash1)
                         if err != nil {
-                            t.common.errorf("repo.Zip(%q): %v", tt.version, err)
+                            t.errorf("repo.Zip(%q): %v", tt.version, err)
                         } else if sum != tt.zip_sum {
-                            t.common.errorf("repo.Zip(%q): got file with sum %q, want %q", tt.version, sum, tt.zip_sum)
+                            t.errorf("repo.Zip(%q): got file with sum %q, want %q", tt.version, sum, tt.zip_sum)
                         } else {
                             {
                                 let zip_file_hash = hex::encode_to_string(h.sum(nil))
                                 if zip_file_hash != tt.zip_file_hash {
-                                    t.common.errorf("repo.Zip(%q): got file with hash %q, want %q (but content has correct sum)", tt.version, zip_file_hash, tt.zip_file_hash)
+                                    t.errorf("repo.Zip(%q): got file with hash %q, want %q (but content has correct sum)", tt.version, zip_file_hash, tt.zip_file_hash)
                                 }
                             }
                         }
@@ -679,10 +679,10 @@ export function test_code_repo_versions(mutable t: &testing::T) {
             let repo = fetcher.lookup(ctx, "direct", tt.path)
             let (list, err) = repo.versions(ctx, tt.prefix)
             if err != nil {
-                t.common.fatalf("Versions(%q): %v", tt.prefix, err)
+                t.fatalf("Versions(%q): %v", tt.prefix, err)
             }
             if not reflect::deep_equal(list.list, tt.versions) {
-                t.common.fatalf("Versions(%q):\nhave %v\nwant %v", tt.prefix, list, tt.versions)
+                t.fatalf("Versions(%q):\nhave %v\nwant %v", tt.prefix, list, tt.versions)
             }
         })
     }
@@ -719,15 +719,15 @@ export function test_latest(mutable t: &testing::T) {
                     if err.error() == tt.err {
                         return
                     }
-                    t.common.fatalf("Latest(): %v, want %q", err, tt.err)
+                    t.fatalf("Latest(): %v, want %q", err, tt.err)
                 }
-                t.common.fatalf("Latest(): %v", err)
+                t.fatalf("Latest(): %v", err)
             }
             if tt.err != "" {
-                t.common.fatalf("Latest() = %v, want error %q", info.version, tt.err)
+                t.fatalf("Latest() = %v, want error %q", info.version, tt.err)
             }
             if info.version != tt.version {
-                t.common.fatalf("Latest() = %v, want %v", info.version, tt.version)
+                t.fatalf("Latest() = %v, want %v", info.version, tt.version)
             }
         })
     }
@@ -782,14 +782,14 @@ export function test_non_canonical_semver(mutable t: &testing::T) {
     let ch = &FixedTagsRepo { tags_field: ["", "huh?", "1.0.1", "v1.🐕.🐄", "v1", "v0.1", "v1.0.1"] }
     let (cr, mutable err) = new_code_repo(ch, root, "", root)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable v: &Versions = nil
     (v, err) = cr.versions(ctx, "")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if v.list.length() != 1 or v.list[0] != "v1.0.1" {
-        t.common.fatal("unexpected versions returned:", v)
+        t.fatal("unexpected versions returned:", v)
     }
 }

@@ -13,7 +13,6 @@ import os
 import path.filepath
 import regexp
 import strings
-import "gopkg.in/yaml.v3"
 
 // ReadOpts provides options to `read` and related functions. The zero value is
 // the default options.

@@ -241,14 +241,14 @@ struct Indirect<T: Comparable> {
     dead: atomic::Bool,
     parent: &Indirect<T>,
     mu: sync::Mutex,
-    children: [atomic::Pointer<Node<T>>; 16],
+    children: [atomic::Pointer<Node<T>>; N_CHILDREN],
 }
 
-function (self_recv: &Indirect<T>).entry<T: Comparable>() -> &Entry<T> {
+function (self_recv: &Indirect<T>).entry() -> &Entry<T> {
     return self_recv.node.entry()
 }
 
-function (self_recv: &Indirect<T>).indirect<T: Comparable>() -> &Indirect<T> {
+function (self_recv: &Indirect<T>).indirect() -> &Indirect<T> {
     return self_recv.node.indirect()
 }
 
@@ -273,11 +273,11 @@ struct Entry<T: Comparable> {
     hash: uintptr,
 }
 
-function (self_recv: &Entry<T>).entry<T: Comparable>() -> &Entry<T> {
+function (self_recv: &Entry<T>).entry() -> &Entry<T> {
     return self_recv.node.entry()
 }
 
-function (self_recv: &Entry<T>).indirect<T: Comparable>() -> &Indirect<T> {
+function (self_recv: &Entry<T>).indirect() -> &Indirect<T> {
     return self_recv.node.indirect()
 }
 

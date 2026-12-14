@@ -19,7 +19,8 @@ const HPET_MAIN_COUNTER = 0xf0
 
 const HPET_DEV_PATH = "/dev/hpetX\x00"
 
-let mutable hpet_dev_map: [uintptr; 10] = ([uintptr; 10])::zero()
+//go:linkname hpet_dev_map runtime.hpetDevMap
+let mutable hpet_dev_map: [uintptr; HPET_DEV_MAP_MAX]
 
 //go:nosplit
 function (th: &VdsoTimehands).get_tsc_timecounter() -> uint32 {
@@ -49,10 +50,11 @@ function (th: &VdsoTimehands).get_hpet_timecounter() -> (uint32, boolean) {
     return (*((p + HPET_MAIN_COUNTER) as unsafe::Pointer as &uint32), true)
 }
 
+//go:linkname init_hpet_timecounter runtime.initHPETTimecounter
 //go:systemstack
 function init_hpet_timecounter(idx: integer) {
     const DIGITS = "0123456789"
-    let mutable dev_path: [byte; 11] = ([byte; 11])::zero()
+    let mutable dev_path: [byte; HPET_DEV_PATH.length()] = ([byte; 11])::zero()
     dev_path[..].copy_from(HPET_DEV_PATH)
     dev_path[9] = DIGITS[idx]
     let fd = open(&dev_path[0], 0 | O_CLOEXEC, 0)

@@ -9,6 +9,9 @@
 // Translated from go1.27.5 src/internal/syscall/windows/sysdll/sysdll.go
 module sysdll
 
+import unsafe as _
+
+//go:linkname is_system_dll internal/syscall/windows/sysdll.IsSystemDLL
 // is_system_dll reports whether the named dll key (a base name, like
 // "foo.dll") is a system DLL which should only be loaded from the
 // Windows SYSTEM32 directory.
@@ -19,6 +22,7 @@ module sysdll
 // (currently: during init), and not concurrent with DLL loading.
 export let mutable is_system_dll = ({string: boolean})::new()
 
+//go:linkname add internal/syscall/windows/sysdll.Add
 // add notes that dll is a system32 DLL which should only be loaded
 // from the Windows SYSTEM32 directory. It returns its argument back,
 // for ease of use in generated code.

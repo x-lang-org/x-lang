@@ -35,6 +35,7 @@ export struct Seed {
     s: uint64,
 }
 
+//go:linkname bytes hash/maphash.Bytes
 // bytes returns the hash of b with the given seed.
 // Bytes is equivalent to, but more convenient and efficient than:
 // var h Hash
@@ -56,13 +57,14 @@ export function bytes(seed: Seed, mutable b: [byte]) -> uint64 {
     return rthash(b, state)
 }
 
-// string returns the hash of s with the given seed.
+//go:linkname string_val hash/maphash.String
+// string_val returns the hash of s with the given seed.
 // String is equivalent to, but more convenient and efficient than:
 // var h Hash
 // h.SetSeed(seed)
 // h.WriteString(s)
 // return h.Sum64()
-export function string(seed: Seed, mutable s: string) -> uint64 {
+export function string_val(seed: Seed, mutable s: string) -> uint64 {
     let mutable state = seed.s
     if state == 0 {
         panic("maphash: use of uninitialized Seed")
@@ -95,7 +97,7 @@ export struct Hash {
     _pad0: [() -> unit; 0],
     seed_field: Seed,
     state: Seed,
-    buf: [byte; 128],
+    buf: [byte; BUF_SIZE],
     n: integer,
 }
 
@@ -228,6 +230,7 @@ export function (mutable h: &Hash).sum64() -> uint64 {
     return rthash(h.buf[..<h.n], h.state.s)
 }
 
+//go:linkname make_seed hash/maphash.MakeSeed
 // make_seed returns a new random seed.
 export function make_seed() -> Seed {
     let mutable s: uint64 = 0
@@ -268,10 +271,10 @@ export function (mutable h: &Hash).clone() -> (hash::Cloner, Error) {
     return (&r, nil)
 }
 
-// comparable returns the hash of comparable value v with the given seed
+// comparable_val returns the hash of comparable value v with the given seed
 // such that Comparable(s, v1) == Comparable(s, v2) if v1 == v2.
 // If v != v, then the resulting hash is randomly distributed.
-export function comparable<T: Comparable>(seed: Seed, v: T) -> uint64 {
+export function comparable_val<T: Comparable>(seed: Seed, v: T) -> uint64 {
     abi::escape_non_string(v)
     return comparable_hash(v, seed)
 }
@@ -305,11 +308,13 @@ function rthash(mutable buf: [byte], seed: uint64) -> uint64 {
     return ((hi as uint64) << 32) | (lo as uint64)
 }
 
+//go:linkname rthash_string hash/maphash.rthashString
 function rthash_string(s: string, state: uint64) -> uint64 {
     let buf = unsafe::slice(unsafe::string_data(s), s.length())
     return rthash(buf, state)
 }
 
+//go:linkname rand_uint64 hash/maphash.randUint64
 function rand_uint64() -> uint64 {
     return runtime_rand()
 }

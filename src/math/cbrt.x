@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/cbrt.go
 module math
 
+import unsafe as _
+
+//go:linkname cbrt math.Cbrt
 // cbrt returns the cube root of x.
 // Special cases are:
 // Cbrt(±0) = ±0
@@ -17,6 +20,7 @@ export function cbrt(x: float) -> float {
     return cbrt_inner(x)
 }
 
+//go:linkname cbrt_inner math.cbrt
 function cbrt_inner(mutable x: float) -> float {
     const B1 = 715094163
     const B2 = 696219795

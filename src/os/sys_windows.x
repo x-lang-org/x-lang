@@ -7,7 +7,9 @@ module os
 
 import internal.syscall.windows
 import syscall
+import unsafe as _
 
+//go:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     // Use PhysicalDnsHostname to uniquely identify host in a cluster
     const FORMAT = windows::COMPUTER_NAME_PHYSICAL_DNS_HOSTNAME

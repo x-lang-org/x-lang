@@ -14,16 +14,18 @@ import reflect
 import runtime
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_fake_time runtime.TestFakeTime
 export function test_fake_time(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("faketime not supported on windows")
+        t.skip("faketime not supported on windows")
     }
     testenv::must_internal_link(t, deadlock_build_types)
     t.parallel()
     let (exe, mutable err) = build_test_prog(t, "testfaketime", "-tags=faketime")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable stdout = bytes::Buffer {}
     let mutable stderr = bytes::Buffer {}
@@ -32,23 +34,23 @@ export function test_fake_time(mutable t: &testing::T) {
     cmd.stderr = &stderr
     err = testenv::clean_cmd_env(cmd).run()
     if err != nil {
-        t.common.fatalf("exit status: %v\n%s", err, stderr.string())
+        t.fatalf("exit status: %v\n%s", err, stderr.string())
     }
-    t.common.logf("raw stdout: %q", stdout.string())
-    t.common.logf("raw stderr: %q", stderr.string())
+    t.logf("raw stdout: %q", stdout.string())
+    t.logf("raw stderr: %q", stderr.string())
     let (f1, err1) = parse_fake_time(stdout.bytes())
     if err1 != nil {
-        t.common.fatal(err1)
+        t.fatal(err1)
     }
     let (f2, err2) = parse_fake_time(stderr.bytes())
     if err2 != nil {
-        t.common.fatal(err2)
+        t.fatal(err2)
     }
     const TIME0 = 1257894000000000000
     let got: [[FakeTimeFrame]] = [f1, f2]
     let want: [[FakeTimeFrame]] = [[FakeTimeFrame { time: TIME0 + 1, data: "line 2\n" }, FakeTimeFrame { time: TIME0 + 1, data: "line 3\n" }, FakeTimeFrame { time: TIME0 + 1e9, data: "line 5\n" }, FakeTimeFrame { time: TIME0 + 1e9, data: "2009-11-10T23:00:01Z" }], [FakeTimeFrame { time: TIME0, data: "line 1\n" }, FakeTimeFrame { time: TIME0 + 2, data: "line 4\n" }]]
     if not reflect::deep_equal(want, got) {
-        t.common.fatalf("want %v, got %v", want, got)
+        t.fatalf("want %v, got %v", want, got)
     }
 }
 
@@ -57,6 +59,7 @@ struct FakeTimeFrame {
     data: string,
 }
 
+//go:linkname parse_fake_time runtime.parseFakeTime
 function parse_fake_time(mutable x: [byte]) -> ([FakeTimeFrame], Error) {
     let mutable frames: [FakeTimeFrame] = nil
     while x.length() != 0 {
@@ -79,13 +82,14 @@ function parse_fake_time(mutable x: [byte]) -> ([FakeTimeFrame], Error) {
     return (frames, nil)
 }
 
+//go:linkname test_time_timer_type runtime.TestTimeTimerType
 export function test_time_timer_type(mutable t: &testing::T) {
     let runtime_time_timer = reflect::type_of(runtime::TimeTimer {})
     let check = function(name: string, typ: reflect::Type) {
         let n1 = runtime_time_timer.num_field()
         let n2 = typ.num_field()
         if n1 != n2 + 1 {
-            t.common.errorf("runtime.TimeTimer has %d fields, want %d (%s has %d fields)", n1, n2 + 1, name, n2)
+            t.errorf("runtime.TimeTimer has %d fields, want %d (%s has %d fields)", n1, n2 + 1, name, n2)
             return
         }
         {
@@ -96,10 +100,10 @@ export function test_time_timer_type(mutable t: &testing::T) {
                 let t1 = f1.type
                 let t2 = f2.type
                 if t1 != t2 and not (t1.kind() == reflect::UNSAFE_POINTER and t2.kind() == reflect::CHAN) {
-                    t.common.errorf("runtime.Timer field %s %v incompatible with %s field %s %v", f1.name, t1, name, f2.name, t2)
+                    t.errorf("runtime.Timer field %s %v incompatible with %s field %s %v", f1.name, t1, name, f2.name, t2)
                 }
                 if f1.offset != f2.offset {
-                    t.common.errorf("runtime.Timer field %s offset %d incompatible with %s field %s offset %d", f1.name, f1.offset, name, f2.name, f2.offset)
+                    t.errorf("runtime.Timer field %s offset %d incompatible with %s field %s offset %d", f1.name, f1.offset, name, f2.name, f2.offset)
                 }
                 i += 1
             }

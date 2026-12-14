@@ -35,7 +35,7 @@ const PROG_MAX_LITERAL = 127
 export struct Writer {
     write_byte: (byte) -> unit,
     index: int64,
-    b: [byte; 127],
+    b: [byte; PROG_MAX_LITERAL],
     nb: integer,
     debug_field: io::Writer,
     debug_buf: [byte],

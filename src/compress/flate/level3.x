@@ -14,7 +14,7 @@ const L3_TABLE_SIZE = 1 << L3_TABLE_BITS
 // entries added to the table.
 struct FastEncL3 {
     fast_gen: FastGen,
-    table: [TableEntryPrev; 65536],
+    table: [TableEntryPrev; L3_TABLE_SIZE],
 }
 
 function (self_recv: &FastEncL3).add_block(src: [byte]) -> int32 {

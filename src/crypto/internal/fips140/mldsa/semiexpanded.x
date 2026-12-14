@@ -58,7 +58,7 @@ export function testing_only_new_private_key_from_semi_expanded(sk: [byte]) -> (
         priv.t0[r] = ntt(t0[r])
     }
     drbg::read(priv.seed[..])
-    let mutable t1 = ([[uint16; 256]])::with_length_and_capacity(k, MAX_K)
+    let mutable t1 = ([[uint16; N]])::with_length_and_capacity(k, MAX_K)
     for i in 0..<k {
         let mutable t_hat = priv.s2[i]
         for j in 0..<l {

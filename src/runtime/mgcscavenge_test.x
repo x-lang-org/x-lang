@@ -13,7 +13,9 @@ import math.rand
 import runtime as .
 import testing
 import time
+import unsafe as _
 
+//go:linkname make_palloc_data runtime.makePallocData
 // make_palloc_data produces an initialized PallocData by setting
 // the ranges of described in alloc and scavenge.
 function make_palloc_data(alloc: [BitRange], scavenged: [BitRange]) -> &PallocData {
@@ -33,6 +35,7 @@ function make_palloc_data(alloc: [BitRange], scavenged: [BitRange]) -> &PallocDa
     return b
 }
 
+//go:linkname test_fill_aligned runtime.TestFillAligned
 export function test_fill_aligned(mutable t: &testing::T) {
     let fill_aligned_slow = function(x: uint64, m: uint) -> uint64 {
         if m == 1 {
@@ -62,9 +65,9 @@ export function test_fill_aligned(mutable t: &testing::T) {
         {
             let got = fill_aligned(x, m)
             if got != want {
-                t.common.logf("got:  %064b", got)
-                t.common.logf("want: %064b", want)
-                t.common.errorf("bad fillAligned(%016x, %d)", x, m)
+                t.logf("got:  %064b", got)
+                t.logf("want: %064b", want)
+                t.errorf("bad fillAligned(%016x, %d)", x, m)
             }
         }
     }
@@ -83,14 +86,14 @@ export function test_fill_aligned(mutable t: &testing::T) {
             {
                 let mutable i = 0
                 while i < 1000 {
-                    check(rand::uint64(), m)
+                    check(rand::uint64_val(), m)
                     if m > 1 {
                         let mutable val = 0 as uint64
                         {
                             let mutable n = 0 as uint
                             while n < 64 {
-                                if rand::uint64() % 2 == 0 {
-                                    val |= (rand::uint64() & ((1 << m) - 1)) << n
+                                if rand::uint64_val() % 2 == 0 {
+                                    val |= (rand::uint64_val() & ((1 << m) - 1)) << n
                                 }
                                 n += m
                             }
@@ -105,6 +108,7 @@ export function test_fill_aligned(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_palloc_data_find_scavenge_candidate runtime.TestPallocDataFindScavengeCandidate
 export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T) {
     struct Test {
         alloc: [BitRange],
@@ -262,16 +266,17 @@ export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T)
             let (start, size) = b.find_scavenge_candidate(palloc_chunk_pages - 1, v.min, v.max)
             let got = BitRange { start, size }
             if not (got.n == 0 and v.want.n == 0) and got != v.want {
-                t.common.fatalf("candidate mismatch: got %v, want %v", got, v.want)
+                t.fatalf("candidate mismatch: got %v, want %v", got, v.want)
             }
         })
     }
 }
 
+//go:linkname test_page_alloc_scavenge runtime.TestPageAllocScavenge
 // Tests end-to-end scavenging on a pageAlloc.
 export function test_page_alloc_scavenge(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     struct Test {
         request: uintptr,
@@ -310,25 +315,25 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
         },
         "ScavHighestPageFirst": Setup {
             before_alloc: { base_chunk_idx: [] },
-            before_scav: { base_chunk_idx: [any { uint(min_pages), palloc_chunk_pages - uint(2 * min_pages) }] },
+            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }] },
             expect: [Test { request: 1, expect: min_pages * page_size }],
-            after_scav: { base_chunk_idx: [any { uint(min_pages), palloc_chunk_pages - uint(min_pages) }] },
+            after_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(min_pages) }] },
         },
         "ScavMultiple": Setup {
             before_alloc: { base_chunk_idx: [] },
-            before_scav: { base_chunk_idx: [any { uint(min_pages), palloc_chunk_pages - uint(2 * min_pages) }] },
+            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }] },
             expect: [Test { request: min_pages * page_size, expect: min_pages * page_size }, Test { request: min_pages * page_size, expect: min_pages * page_size }],
             after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
         },
         "ScavMultiple2": Setup {
             before_alloc: { base_chunk_idx: [], base_chunk_idx + 1: [] },
-            before_scav: { base_chunk_idx: [any { uint(min_pages), palloc_chunk_pages - uint(2 * min_pages) }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages - uint(2 * min_pages) }] },
+            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages - uint_val(2 * min_pages) }] },
             expect: [Test { request: 2 * min_pages * page_size, expect: 2 * min_pages * page_size }, Test { request: min_pages * page_size, expect: min_pages * page_size }, Test { request: min_pages * page_size, expect: min_pages * page_size }],
             after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
         },
         "ScavDiscontiguous": Setup {
             before_alloc: { base_chunk_idx: [], base_chunk_idx + 0xe: [] },
-            before_scav: { base_chunk_idx: [any { uint(min_pages), palloc_chunk_pages - uint(2 * min_pages) }], base_chunk_idx + 0xe: [any { uint(2 * min_pages), palloc_chunk_pages - uint(2 * min_pages) }] },
+            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }], base_chunk_idx + 0xe: [any { uint_val(2 * min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }] },
             expect: [Test { request: 2 * min_pages * page_size, expect: 2 * min_pages * page_size }, Test { request: ~(0 as uintptr), expect: 2 * min_pages * page_size }, Test { request: ~(0 as uintptr), expect: 0 }],
             after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xe: [any { 0, palloc_chunk_pages }] },
         },
@@ -349,7 +354,7 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
                 {
                     let got = b.scavenge(h.request)
                     if got != h.expect {
-                        t.common.fatalf("bad scavenge #%d: want %d, got %d", iter + 1, h.expect, got)
+                        t.fatalf("bad scavenge #%d: want %d, got %d", iter + 1, h.expect, got)
                     }
                 }
             }
@@ -360,6 +365,7 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_scavenger runtime.TestScavenger
 export function test_scavenger(mutable t: &testing::T) {
     let worked_time = function(bytes: uintptr) -> int64 {
         return (((bytes + 4095) / 4096) as int64) * ((10 * time::MICROSECOND) as int64)
@@ -396,35 +402,35 @@ export function test_scavenger(mutable t: &testing::T) {
         return 1
     }
     let verify_scavenger_state = function(mutable t: &testing::T, exp_work: uint64) {
-        t.common.helper()
+        t.helper()
         {
             let work_done = s.released() as uint64
             if work_done != exp_work {
-                t.common.errorf("want %d bytes of work done, got %d", exp_work, work_done)
+                t.errorf("want %d bytes of work done, got %d", exp_work, work_done)
             }
         }
         let ideal_fraction = (scavenge_percent as float) / 100.0
         let cpu_fraction = (total_worked.load() as float) / ((total_worked.load() + total_slept.load()) as float)
         if cpu_fraction < ideal_fraction - 0.005 or cpu_fraction > ideal_fraction + 0.005 {
-            t.common.errorf("want %f CPU fraction, got %f", ideal_fraction, cpu_fraction)
+            t.errorf("want %f CPU fraction, got %f", ideal_fraction, cpu_fraction)
         }
     }
     s.start()
     available_work.store(total_work)
     s.wake()
     if not s.block_until_parked(2e9) {
-        t.common.fatal("timed out waiting for scavenger to run to completion")
+        t.fatal("timed out waiting for scavenger to run to completion")
     }
     verify_scavenger_state(t, total_work)
     s.wake()
     if not s.block_until_parked(2e9) {
-        t.common.fatal("timed out waiting for scavenger to run to completion")
+        t.fatal("timed out waiting for scavenger to run to completion")
     }
     verify_scavenger_state(t, total_work)
     available_work.store(total_work)
     s.wake()
     if not s.block_until_parked(2e9) {
-        t.common.fatal("timed out waiting for scavenger to run to completion")
+        t.fatal("timed out waiting for scavenger to run to completion")
     }
     verify_scavenger_state(t, 2 * total_work)
     available_work.store(total_work)
@@ -432,12 +438,13 @@ export function test_scavenger(mutable t: &testing::T) {
     stop_at.store(stopping_point)
     s.wake()
     if not s.block_until_parked(2e9) {
-        t.common.fatal("timed out waiting for scavenger to run to completion")
+        t.fatal("timed out waiting for scavenger to run to completion")
     }
     verify_scavenger_state(t, 2 * total_work + total_work - stopping_point)
     s.stop()
 }
 
+//go:linkname test_scavenge_index runtime.TestScavengeIndex
 export function test_scavenge_index(mutable t: &testing::T) {
     // MarkFunc is a function that makes the address range [base, limit)
     // available for scavenging in a test index.
@@ -450,7 +457,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         let mutable mark: MarkFunc = nil
         let mutable find: FindFunc = nil
         let mutable next_gen: () -> unit = nil
-        t.common.helper()
+        t.helper()
         let si = new_scavenge_index(base_chunk_idx, base_chunk_idx + 64)
         si.alloc_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 64, 0))
         si.next_gen()
@@ -464,26 +471,26 @@ export function test_scavenge_index(mutable t: &testing::T) {
         }
         si.reset_search_addrs()
         mark = function(base: uintptr, limit: uintptr) {
-            t.common.helper()
+            t.helper()
             si.alloc_range(base, limit)
             si.free_range(base, limit)
         }
         find = function(want: ChunkIdx, want_offset: uint) {
-            t.common.helper()
+            t.helper()
             let (got, got_offset) = si.find(force)
             if want != got {
-                t.common.errorf("find: wanted chunk index %d, got %d", want, got)
+                t.errorf("find: wanted chunk index %d, got %d", want, got)
             }
             if want_offset != got_offset {
-                t.common.errorf("find: wanted page offset %d, got %d", want_offset, got_offset)
+                t.errorf("find: wanted page offset %d, got %d", want_offset, got_offset)
             }
-            if t.common.failed() {
-                t.common.fail_now()
+            if t.failed() {
+                t.fail_now()
             }
             si.set_empty(got)
         }
         next_gen = function() {
-            t.common.helper()
+            t.helper()
             si.next_gen()
         }
         return (mark, find, next_gen)
@@ -647,17 +654,19 @@ export function test_scavenge_index(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_scav_chunk_data_pack runtime.TestScavChunkDataPack
 export function test_scav_chunk_data_pack(mutable t: &testing::T) {
     if palloc_chunk_pages >= 512 {
         if not check_pack_scav_chunk_data(1918237402, 512, 512, 0b11) {
-            t.common.error("failed pack/unpack check for scavChunkData 1")
+            t.error("failed pack/unpack check for scavChunkData 1")
         }
     }
     if not check_pack_scav_chunk_data(~(0 as uint32), 12, 0, 0b00) {
-        t.common.error("failed pack/unpack check for scavChunkData 2")
+        t.error("failed pack/unpack check for scavChunkData 2")
     }
 }
 
+//go:linkname fuzz_pi_controller runtime.FuzzPIController
 export function fuzz_pi_controller(mutable f: &testing::F) {
     let is_normal = function(x: float) -> boolean {
         return not math::is_inf(x, 0) and not math::is_nan(x)
@@ -687,7 +696,7 @@ export function fuzz_pi_controller(mutable f: &testing::F) {
                 let mutable ok: boolean = false
                 (state, ok) = p.next(input, set_point, 1.0)
                 if not is_normal(state) {
-                    t.common.fatalf("got NaN or Inf result from controller: %f %v", state, ok)
+                    t.fatalf("got NaN or Inf result from controller: %f %v", state, ok)
                 }
                 i += 1
             }

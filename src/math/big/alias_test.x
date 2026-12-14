@@ -12,6 +12,7 @@ import reflect
 import testing
 import testing.quick
 import fmt
+import unsafe as _
 
 function equal(mutable z: &big::Int, x: &big::Int) -> boolean {
     return z.cmp(x) == 0
@@ -265,6 +266,7 @@ export function (self_recv: BigInt).xor(x: &big::Int, y: &big::Int) -> &big::Int
     return self_recv.int.xor(x, y)
 }
 
+//go:linkname generate_positive_int math/big.generatePositiveInt
 function generate_positive_int(mutable rand: &rand::Rand, size: integer) -> &big::Int {
     let mutable n = big::new_int(1)
     n.lsh(n, rand.intn(size * 8) as uint)
@@ -1064,6 +1066,7 @@ export function (SmallUint).generate(mutable rand: &rand::Rand, size: integer) -
     return reflect::value_of(SmallUint { uint: rand.intn(1024) as uint })
 }
 
+//go:linkname check_aliasing_one_arg math/big.checkAliasingOneArg
 // check_aliasing_one_arg checks if f returns a correct result when v and x alias.
 // f is a function that takes x as an argument, doesn't modify it, sets v to the
 // result, and returns v. It is the function signature of unbound methods like
@@ -1082,13 +1085,14 @@ function check_aliasing_one_arg(mutable t: &testing::T, f: (&big::Int, &big::Int
     {
         let out = f(v1, v1)
         if out != v1 or not equal(v1, v) {
-            t.common.logf("f(v, x) != f(x, x)")
+            t.logf("f(v, x) != f(x, x)")
             return false
         }
     }
     return equal(x, x1)
 }
 
+//go:linkname check_aliasing_two_args math/big.checkAliasingTwoArgs
 // check_aliasing_two_args checks if f returns a correct result when any
 // combination of v, x and y alias.
 // f is a function that takes x and y as arguments, doesn't modify them, sets v
@@ -1113,7 +1117,7 @@ function check_aliasing_two_args(mutable t: &testing::T, f: (&big::Int, &big::In
     {
         let out = f(v1, v1, y)
         if out != v1 or not equal(v1, v) {
-            t.common.logf("f(v, x, y) != f(x, x, y)")
+            t.logf("f(v, x, y) != f(x, x, y)")
             return false
         }
     }
@@ -1121,7 +1125,7 @@ function check_aliasing_two_args(mutable t: &testing::T, f: (&big::Int, &big::In
     {
         let out = f(v1, x, v1)
         if out != v1 or not equal(v1, v) {
-            t.common.logf("f(v, x, y) != f(y, x, y)")
+            t.logf("f(v, x, y) != f(y, x, y)")
             return false
         }
     }
@@ -1138,7 +1142,7 @@ function check_aliasing_two_args(mutable t: &testing::T, f: (&big::Int, &big::In
     {
         let out = f(v1, y, y)
         if out != v1 or not equal(v1, v) {
-            t.common.logf("f(v, y1, y2) != f(v, y, y)")
+            t.logf("f(v, y1, y2) != f(v, y, y)")
             return false
         }
     }
@@ -1146,29 +1150,30 @@ function check_aliasing_two_args(mutable t: &testing::T, f: (&big::Int, &big::In
     {
         let out = f(v1, v1, v1)
         if out != v1 or not equal(v1, v) {
-            t.common.logf("f(v, y1, y2) != f(y, y, y)")
+            t.logf("f(v, y1, y2) != f(y, y, y)")
             return false
         }
     }
     return equal(x, x1) and equal(y, y1)
 }
 
+//go:linkname test_aliasing math/big.TestAliasing
 export function test_aliasing(mutable t: &testing::T) {
     for (name, f) in {
         "Abs": function(v: BigInt, x: BigInt) -> boolean {
-            return check_aliasing_one_arg(t, &big::Int::abs, v.int, x.int)
+            return check_aliasing_one_arg(t, (&big::Int)::abs, v.int, x.int)
         },
         "Add": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::add, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::add, v.int, x.int, y.int)
         },
         "And": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::and, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::and, v.int, x.int, y.int)
         },
         "AndNot": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::and_not, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::and_not, v.int, x.int, y.int)
         },
         "Div": function(v: BigInt, x: BigInt, y: NotZeroInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::div, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::div, v.int, x.int, y.int)
         },
         "Exp-XY": function(v: BigInt, x: BigInt, y: BigInt, z: NotZeroInt) -> boolean {
             return check_aliasing_two_args(t, function(mutable v: &big::Int, x: &big::Int, y: &big::Int) -> &big::Int {
@@ -1212,28 +1217,28 @@ export function test_aliasing(mutable t: &testing::T) {
             }, v.int, x.int)
         },
         "Mod": function(v: BigInt, x: BigInt, y: NotZeroInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::mod, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::mod, v.int, x.int, y.int)
         },
         "ModInverse": function(v: BigInt, x: BigInt, y: NotZeroInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::mod_inverse, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::mod_inverse, v.int, x.int, y.int)
         },
         "ModSqrt": function(v: BigInt, x: BigInt, p: Prime) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::mod_sqrt, v.int, x.int, p.int)
+            return check_aliasing_two_args(t, (&big::Int)::mod_sqrt, v.int, x.int, p.int)
         },
         "Mul": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::mul, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::mul, v.int, x.int, y.int)
         },
         "Neg": function(v: BigInt, x: BigInt) -> boolean {
-            return check_aliasing_one_arg(t, &big::Int::neg, v.int, x.int)
+            return check_aliasing_one_arg(t, (&big::Int)::neg, v.int, x.int)
         },
         "Not": function(v: BigInt, x: BigInt) -> boolean {
-            return check_aliasing_one_arg(t, &big::Int::not, v.int, x.int)
+            return check_aliasing_one_arg(t, (&big::Int)::not, v.int, x.int)
         },
         "Or": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::or, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::or, v.int, x.int, y.int)
         },
         "Quo": function(v: BigInt, x: BigInt, y: NotZeroInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::quo, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::quo, v.int, x.int, y.int)
         },
         "Rand": function(v: BigInt, x: BigInt, seed: int64) -> boolean {
             return check_aliasing_one_arg(t, function(mutable v: &big::Int, x: &big::Int) -> &big::Int {
@@ -1242,7 +1247,7 @@ export function test_aliasing(mutable t: &testing::T) {
             }, v.int, x.int)
         },
         "Rem": function(v: BigInt, x: BigInt, y: NotZeroInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::rem, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::rem, v.int, x.int, y.int)
         },
         "Rsh": function(v: BigInt, x: BigInt, n: SmallUint) -> boolean {
             return check_aliasing_one_arg(t, function(mutable v: &big::Int, x: &big::Int) -> &big::Int {
@@ -1250,7 +1255,7 @@ export function test_aliasing(mutable t: &testing::T) {
             }, v.int, x.int)
         },
         "Set": function(v: BigInt, x: BigInt) -> boolean {
-            return check_aliasing_one_arg(t, &big::Int::set, v.int, x.int)
+            return check_aliasing_one_arg(t, (&big::Int)::set, v.int, x.int)
         },
         "SetBit": function(v: BigInt, x: BigInt, i: SmallUint, b: ZeroOrOne) -> boolean {
             return check_aliasing_one_arg(t, function(mutable v: &big::Int, x: &big::Int) -> &big::Int {
@@ -1258,13 +1263,13 @@ export function test_aliasing(mutable t: &testing::T) {
             }, v.int, x.int)
         },
         "Sqrt": function(v: BigInt, x: PositiveInt) -> boolean {
-            return check_aliasing_one_arg(t, &big::Int::sqrt, v.int, x.int)
+            return check_aliasing_one_arg(t, (&big::Int)::sqrt, v.int, x.int)
         },
         "Sub": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::sub, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::sub, v.int, x.int, y.int)
         },
         "Xor": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
-            return check_aliasing_two_args(t, &big::Int::xor, v.int, x.int, y.int)
+            return check_aliasing_two_args(t, (&big::Int)::xor, v.int, x.int, y.int)
         },
     } {
         t.run(name, function(mutable t: &testing::T) {
@@ -1286,7 +1291,7 @@ export function test_aliasing(mutable t: &testing::T) {
             {
                 let err = quick::check(f, &quick::Config { max_count_scale: scale })
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         })

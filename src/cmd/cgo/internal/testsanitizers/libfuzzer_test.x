@@ -12,21 +12,21 @@ import testing
 
 export function test_lib_fuzzer(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("libfuzzer tests can take upwards of minutes to run; skipping in short mode")
+        t.skip("libfuzzer tests can take upwards of minutes to run; skipping in short mode")
     }
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     let (goos, mutable err) = go_env("GOOS")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable goarch: string = ""
     (goarch, err) = go_env("GOARCH")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not lib_fuzzer_supported(goos, goarch) {
-        t.common.skipf("skipping on %s/%s; libfuzzer option is not supported.", goos, goarch)
+        t.skipf("skipping on %s/%s; libfuzzer option is not supported.", goos, goarch)
     }
     let mutable config = configure("fuzzer")
     config.skip_if_c_sanitizer_broken(t)
@@ -40,9 +40,9 @@ export function test_lib_fuzzer(mutable t: &testing::T) {
             let out_path = dir.join(name)
             let archive_path = dir.join(name + ".a")
             must_run(t, config.go_cmd("build", "-buildmode=c-archive", "-o", archive_path, src_path(tc.go_src)))
-            let (mutable cmd, mutable err) = cc(t.common.context(), config.c_flags...)
+            let (mutable cmd, mutable err) = cc(t.context(), config.c_flags...)
             if err != nil {
-                t.common.fatalf("error running cc: %v", err)
+                t.fatalf("error running cc: %v", err)
             }
             cmd.args = cmd.args.extend(config.ld_flags)
             cmd.args = cmd.args.appending_all(["-o", out_path, "-I", dir.base()])
@@ -57,10 +57,10 @@ export function test_lib_fuzzer(mutable t: &testing::T) {
             (outb, err) = cmd.combined_output()
             let out = outb as string
             if err == nil {
-                t.common.fatalf("fuzzing succeeded unexpectedly; output:\n%s", out)
+                t.fatalf("fuzzing succeeded unexpectedly; output:\n%s", out)
             }
             if not strings::contains(out, tc.expected_error) {
-                t.common.errorf("exited without expected error %q; got\n%s", tc.expected_error, out)
+                t.errorf("exited without expected error %q; got\n%s", tc.expected_error, out)
             }
         })
     }

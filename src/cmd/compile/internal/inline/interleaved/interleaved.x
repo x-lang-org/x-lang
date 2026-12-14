@@ -255,8 +255,8 @@ function (mutable s: &InlClosureState).mark(mutable n: ir::Node) -> ir::Node {
     if ok {
         if p == nil {
             p = ir::new_paren_expr(n.pos(), n)
-            p.mini_expr.set_type(n.type())
-            p.mini_expr.mini_node.set_typecheck(n.typecheck())
+            p.set_type(n.type())
+            p.set_typecheck(n.typecheck())
             s.call_sites[p] = true
         }
         s.parens = s.parens.appending(p)

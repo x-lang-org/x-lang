@@ -9,7 +9,7 @@ import internal.goarch
 
 // ObjMask is a bitmap where each bit corresponds to an object in a span.
 // It is sized to accommodate all size classes.
-export type ObjMask = [uintptr; 16]
+export type ObjMask = [uintptr; MAX_OBJS_PER_SPAN / (goarch::PTR_SIZE * 8)]
 
 // PtrMask is a bitmap where each bit represents a pointer-word in a single runtime page.
-export type PtrMask = [uintptr; 16]
+export type PtrMask = [uintptr; PAGE_SIZE / goarch::PTR_SIZE / (goarch::PTR_SIZE * 8)]

@@ -40,7 +40,7 @@ export function test_valid(mutable t: &testing::T) {
             {
                 let ok = valid(tt.data as [byte])
                 if ok != tt.ok {
-                    t.common.errorf("%s: Valid(`%s`) = %v, want %v", tt.case_name.where, tt.data, ok, tt.ok)
+                    t.errorf("%s: Valid(`%s`) = %v, want %v", tt.case_name.where, tt.data, ok, tt.ok)
                 }
             }
         })
@@ -67,12 +67,12 @@ export function test_compact_and_indent(mutable t: &testing::T) {
             {
                 let err = compact(&buf, tt.compact as [byte])
                 if err != nil {
-                    t.common.errorf("%s: Compact error: %v", tt.case_name.where, err)
+                    t.errorf("%s: Compact error: %v", tt.case_name.where, err)
                 } else {
                     {
                         let got = buf.string()
                         if got != tt.compact {
-                            t.common.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.compact))
+                            t.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.compact))
                         }
                     }
                 }
@@ -81,12 +81,12 @@ export function test_compact_and_indent(mutable t: &testing::T) {
             {
                 let err = compact(&buf, tt.indent as [byte])
                 if err != nil {
-                    t.common.errorf("%s: Compact error: %v", tt.case_name.where, err)
+                    t.errorf("%s: Compact error: %v", tt.case_name.where, err)
                 } else {
                     {
                         let got = buf.string()
                         if got != tt.compact {
-                            t.common.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.compact))
+                            t.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.compact))
                         }
                     }
                 }
@@ -95,12 +95,12 @@ export function test_compact_and_indent(mutable t: &testing::T) {
             {
                 let err = indent(&buf, tt.indent as [byte], "", "\t")
                 if err != nil {
-                    t.common.errorf("%s: Indent error: %v", tt.case_name.where, err)
+                    t.errorf("%s: Indent error: %v", tt.case_name.where, err)
                 } else {
                     {
                         let got = buf.string()
                         if got != tt.indent {
-                            t.common.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.indent))
+                            t.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.indent))
                         }
                     }
                 }
@@ -109,12 +109,12 @@ export function test_compact_and_indent(mutable t: &testing::T) {
             {
                 let err = indent(&buf, tt.compact as [byte], "", "\t")
                 if err != nil {
-                    t.common.errorf("%s: Indent error: %v", tt.case_name.where, err)
+                    t.errorf("%s: Indent error: %v", tt.case_name.where, err)
                 } else {
                     {
                         let got = buf.string()
                         if got != strings::trim_right(tt.indent, " \n\r\t") {
-                            t.common.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.indent))
+                            t.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.indent))
                         }
                     }
                 }
@@ -149,12 +149,12 @@ export function test_indent_prefix(mutable t: &testing::T) {
             {
                 let err = indent(&buf, tt.src as [byte], tt.prefix, tt.indent)
                 if err != nil {
-                    t.common.errorf("%s: Indent error: %v", tt.case_name.where, err)
+                    t.errorf("%s: Indent error: %v", tt.case_name.where, err)
                 } else {
                     {
                         let got = buf.string()
                         if got != tt.want {
-                            t.common.errorf("%s: Indent:\n\tgot:  %q\n\twant: %q", tt.case_name.where, got, tt.want)
+                            t.errorf("%s: Indent:\n\tgot:  %q\n\twant: %q", tt.case_name.where, got, tt.want)
                         }
                     }
                 }
@@ -171,12 +171,12 @@ export function test_compact_separators(mutable t: &testing::T) {
             {
                 let err = compact(&buf, tt.in as [byte])
                 if err != nil {
-                    t.common.errorf("%s: Compact error: %v", tt.case_name.where, err)
+                    t.errorf("%s: Compact error: %v", tt.case_name.where, err)
                 } else {
                     {
                         let got = buf.string()
                         if got != tt.compact {
-                            t.common.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.compact))
+                            t.errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", tt.case_name.where, indent_newlines(got), indent_newlines(tt.compact))
                         }
                     }
                 }
@@ -191,12 +191,12 @@ export function test_compact_big(mutable t: &testing::T) {
     {
         let err = compact(&buf, json_big)
         if err != nil {
-            t.common.fatalf("Compact error: %v", err)
+            t.fatalf("Compact error: %v", err)
         }
     }
     let b = buf.bytes()
     if not bytes::equal(b, json_big) {
-        t.common.error("Compact:")
+        t.error("Compact:")
         diff(t, b, json_big)
         return
     }
@@ -209,23 +209,23 @@ export function test_indent_big(mutable t: &testing::T) {
     {
         let err = indent(&buf, json_big, "", "\t")
         if err != nil {
-            t.common.fatalf("Indent error: %v", err)
+            t.fatalf("Indent error: %v", err)
         }
     }
     let b = buf.bytes()
     if b.length() == json_big.length() {
-        t.common.fatalf("Indent did not expand the input")
+        t.fatalf("Indent did not expand the input")
     }
     let mutable buf1 = bytes::Buffer {}
     {
         let err = indent(&buf1, b, "", "\t")
         if err != nil {
-            t.common.fatalf("Indent error: %v", err)
+            t.fatalf("Indent error: %v", err)
         }
     }
     let mutable b1 = buf1.bytes()
     if not bytes::equal(b1, b) {
-        t.common.error("Indent(Indent(jsonBig)) != Indent(jsonBig):")
+        t.error("Indent(Indent(jsonBig)) != Indent(jsonBig):")
         diff(t, b1, b)
         return
     }
@@ -233,12 +233,12 @@ export function test_indent_big(mutable t: &testing::T) {
     {
         let err = compact(&buf1, b)
         if err != nil {
-            t.common.fatalf("Compact error: %v", err)
+            t.fatalf("Compact error: %v", err)
         }
     }
     b1 = buf1.bytes()
     if not bytes::equal(b1, json_big) {
-        t.common.error("Compact(Indent(jsonBig)) != jsonBig:")
+        t.error("Compact(Indent(jsonBig)) != jsonBig:")
         diff(t, b1, json_big)
         return
     }
@@ -254,7 +254,7 @@ export function test_indent_errors(mutable t: &testing::T) {
                 let err = indent(buf, tt.in as [uint8], "", "")
                 if err != nil {
                     if not reflect::deep_equal(err, tt.err) {
-                        t.common.fatalf("%s: Indent error:\n\tgot:  %#v\n\twant: %#v", tt.case_name.where, err, tt.err)
+                        t.fatalf("%s: Indent error:\n\tgot:  %#v\n\twant: %#v", tt.case_name.where, err, tt.err)
                     }
                 }
             }
@@ -263,7 +263,7 @@ export function test_indent_errors(mutable t: &testing::T) {
 }
 
 function diff(mutable t: &testing::T, a: [byte], b: [byte]) {
-    t.common.helper()
+    t.helper()
     {
         let mutable i = 0
         loop {
@@ -272,7 +272,7 @@ function diff(mutable t: &testing::T, a: [byte], b: [byte]) {
                 if j < 0 {
                     j = 0
                 }
-                t.common.errorf("diverge at %d: «%s» vs «%s»", i, trim(a[j..]), trim(b[j..]))
+                t.errorf("diverge at %d: «%s» vs «%s»", i, trim(a[j..]), trim(b[j..]))
                 return
             }
             i += 1
@@ -284,7 +284,7 @@ function trim(b: [byte]) -> [byte] {
     return b[..<min(b.length(), 20)]
 }
 
-let mutable json_big: [byte] = nil
+let mutable json_big: [byte]
 
 function init_big() {
     let mutable n = 10000

@@ -25,7 +25,7 @@ export function test_proj_lookup_table(mutable t: &testing::T) {
     acc_p1x_p1.add(acc_p3, &tmp3)
     acc_p3.from_p1x_p1(&acc_p1x_p1)
     if acc_p3.equal(i) != 1 {
-        t.common.errorf("Consistency check on ProjLookupTable.SelectInto failed!  %x %x %x", tmp1, tmp2, tmp3)
+        t.errorf("Consistency check on ProjLookupTable.SelectInto failed!  %x %x %x", tmp1, tmp2, tmp3)
     }
 }
 
@@ -47,7 +47,7 @@ export function test_affine_lookup_table(mutable t: &testing::T) {
     acc_p1x_p1.add_affine(acc_p3, &tmp3)
     acc_p3.from_p1x_p1(&acc_p1x_p1)
     if acc_p3.equal(i) != 1 {
-        t.common.errorf("Consistency check on ProjLookupTable.SelectInto failed!  %x %x %x", tmp1, tmp2, tmp3)
+        t.errorf("Consistency check on ProjLookupTable.SelectInto failed!  %x %x %x", tmp1, tmp2, tmp3)
     }
 }
 
@@ -74,7 +74,7 @@ export function test_naf_lookup_table5(mutable t: &testing::T) {
     acc_p1x_p1.add(rhs, &tmp4)
     rhs.from_p1x_p1(&acc_p1x_p1)
     if lhs.equal(rhs) != 1 {
-        t.common.errorf("Consistency check on nafLookupTable5 failed")
+        t.errorf("Consistency check on nafLookupTable5 failed")
     }
 }
 
@@ -101,6 +101,6 @@ export function test_naf_lookup_table8(mutable t: &testing::T) {
     acc_p1x_p1.add_affine(rhs, &tmp4)
     rhs.from_p1x_p1(&acc_p1x_p1)
     if lhs.equal(rhs) != 1 {
-        t.common.errorf("Consistency check on nafLookupTable8 failed")
+        t.errorf("Consistency check on nafLookupTable8 failed")
     }
 }

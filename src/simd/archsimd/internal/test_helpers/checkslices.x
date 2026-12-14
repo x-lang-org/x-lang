@@ -18,7 +18,7 @@ interface FloatValue = float32 | float
 interface Number = integer | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64 | uintptr | float32 | float
 
 export function check_slices<T: Number>(mutable t: &testing::T, got: [T], want: [T]) -> boolean {
-    t.common.helper()
+    t.helper()
     return check_slices_log_input<T>(t, got, want, 0.0, nil)
 }
 
@@ -27,7 +27,7 @@ export function check_slices<T: Number>(mutable t: &testing::T, got: [T], want: 
 // and also consumes the two slices so that a
 // test/benchmark won't be dead-code eliminated.
 export function check_slices_log_input<T: Number>(mutable t: &testing::T, got: [T], want: [T], flakiness: float, log_input: () -> unit) -> boolean {
-    t.common.helper()
+    t.helper()
     let z: T = T::zero()
     for i in 0..<want.length() {
         if got[i] != want[i] {
@@ -69,13 +69,13 @@ export function check_slices_log_input<T: Number>(mutable t: &testing::T, got: [
                 _ => {
                 }
             }
-            t.common.logf("For %T vector elements:", z)
-            t.common.logf("got =%v", got)
-            t.common.logf("want=%v", want)
+            t.logf("For %T vector elements:", z)
+            t.logf("got =%v", got)
+            t.logf("want=%v", want)
             if log_input != nil {
                 log_input()
             }
-            t.common.errorf("at index %d, got=%v, want=%v", i, got[i], want[i])
+            t.errorf("at index %d, got=%v, want=%v", i, got[i], want[i])
             return false
         } else if got[i] == 0 {
             let ia: any = got[i]
@@ -84,26 +84,26 @@ export function check_slices_log_input<T: Number>(mutable t: &testing::T, got: [
                 float32 as x => {
                     let y = assert_as<float32>(ib)
                     if math::float32bits(x) != math::float32bits(y) {
-                        t.common.logf("For %T vector elements:", z)
-                        t.common.logf("got =%v", got)
-                        t.common.logf("want=%v", want)
+                        t.logf("For %T vector elements:", z)
+                        t.logf("got =%v", got)
+                        t.logf("want=%v", want)
                         if log_input != nil {
                             log_input()
                         }
-                        t.common.errorf("at index %d, different signs of zero", i)
+                        t.errorf("at index %d, different signs of zero", i)
                         return false
                     }
                 }
                 float as x => {
                     let y = assert_as<float>(ib)
                     if math::float64bits(x) != math::float64bits(y) {
-                        t.common.logf("For %T vector elements:", z)
-                        t.common.logf("got =%v", got)
-                        t.common.logf("want=%v", want)
+                        t.logf("For %T vector elements:", z)
+                        t.logf("got =%v", got)
+                        t.logf("want=%v", want)
                         if log_input != nil {
                             log_input()
                         }
-                        t.common.errorf("at index %d, different signs of zero", i)
+                        t.errorf("at index %d, different signs of zero", i)
                         return false
                     }
                 }

@@ -6,7 +6,9 @@ module ssa
 import math
 import cmd.compile.internal.types
 import cmd.internal.obj.s390x
+import unsafe as _
 
+//go:linkname rewrite_value_s390_x cmd/compile/internal/ssa.rewriteValueS390X
 function rewrite_value_s390_x(mutable v: &Value) -> boolean {
     when v.op is {
         OP_ADD16 => {
@@ -1326,6 +1328,7 @@ function rewrite_value_s390_x(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_add32_f cmd/compile/internal/ssa.rewriteValueS390X_OpAdd32F
 function rewrite_value_s390_x_op_add32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1342,6 +1345,7 @@ function rewrite_value_s390_x_op_add32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_add64_f cmd/compile/internal/ssa.rewriteValueS390X_OpAdd64F
 function rewrite_value_s390_x_op_add64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1358,6 +1362,7 @@ function rewrite_value_s390_x_op_add64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_addr cmd/compile/internal/ssa.rewriteValueS390X_OpAddr
 function rewrite_value_s390_x_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1370,6 +1375,7 @@ function rewrite_value_s390_x_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_add32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicAdd32
 function rewrite_value_s390_x_op_atomic_add32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1388,6 +1394,7 @@ function rewrite_value_s390_x_op_atomic_add32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_add64 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicAdd64
 function rewrite_value_s390_x_op_atomic_add64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1406,6 +1413,7 @@ function rewrite_value_s390_x_op_atomic_add64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_and8 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicAnd8
 function rewrite_value_s390_x_op_atomic_and8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1432,6 +1440,7 @@ function rewrite_value_s390_x_op_atomic_and8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_compare_and_swap32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicCompareAndSwap32
 function rewrite_value_s390_x_op_atomic_compare_and_swap32(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1448,6 +1457,7 @@ function rewrite_value_s390_x_op_atomic_compare_and_swap32(mutable v: &Value) ->
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_compare_and_swap64 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicCompareAndSwap64
 function rewrite_value_s390_x_op_atomic_compare_and_swap64(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1464,6 +1474,7 @@ function rewrite_value_s390_x_op_atomic_compare_and_swap64(mutable v: &Value) ->
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_exchange32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicExchange32
 function rewrite_value_s390_x_op_atomic_exchange32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1478,6 +1489,7 @@ function rewrite_value_s390_x_op_atomic_exchange32(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_exchange64 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicExchange64
 function rewrite_value_s390_x_op_atomic_exchange64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1492,6 +1504,7 @@ function rewrite_value_s390_x_op_atomic_exchange64(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_load32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicLoad32
 function rewrite_value_s390_x_op_atomic_load32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1504,6 +1517,7 @@ function rewrite_value_s390_x_op_atomic_load32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_load64 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicLoad64
 function rewrite_value_s390_x_op_atomic_load64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1516,6 +1530,7 @@ function rewrite_value_s390_x_op_atomic_load64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_load8 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicLoad8
 function rewrite_value_s390_x_op_atomic_load8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1528,6 +1543,7 @@ function rewrite_value_s390_x_op_atomic_load8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_load_acq32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicLoadAcq32
 function rewrite_value_s390_x_op_atomic_load_acq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1540,6 +1556,7 @@ function rewrite_value_s390_x_op_atomic_load_acq32(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_load_ptr cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicLoadPtr
 function rewrite_value_s390_x_op_atomic_load_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1552,6 +1569,7 @@ function rewrite_value_s390_x_op_atomic_load_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_or8 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicOr8
 function rewrite_value_s390_x_op_atomic_or8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1577,6 +1595,7 @@ function rewrite_value_s390_x_op_atomic_or8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_store32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicStore32
 function rewrite_value_s390_x_op_atomic_store32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1594,6 +1613,7 @@ function rewrite_value_s390_x_op_atomic_store32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_store64 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicStore64
 function rewrite_value_s390_x_op_atomic_store64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1611,6 +1631,7 @@ function rewrite_value_s390_x_op_atomic_store64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_store8 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicStore8
 function rewrite_value_s390_x_op_atomic_store8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1628,6 +1649,7 @@ function rewrite_value_s390_x_op_atomic_store8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_store_ptr_no_wb cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicStorePtrNoWB
 function rewrite_value_s390_x_op_atomic_store_ptr_no_wb(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1645,6 +1667,7 @@ function rewrite_value_s390_x_op_atomic_store_ptr_no_wb(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_atomic_store_rel32 cmd/compile/internal/ssa.rewriteValueS390X_OpAtomicStoreRel32
 function rewrite_value_s390_x_op_atomic_store_rel32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1659,6 +1682,7 @@ function rewrite_value_s390_x_op_atomic_store_rel32(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_avg64u cmd/compile/internal/ssa.rewriteValueS390X_OpAvg64u
 function rewrite_value_s390_x_op_avg64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1678,6 +1702,7 @@ function rewrite_value_s390_x_op_avg64u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_bit_len16 cmd/compile/internal/ssa.rewriteValueS390X_OpBitLen16
 function rewrite_value_s390_x_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1692,6 +1717,7 @@ function rewrite_value_s390_x_op_bit_len16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_bit_len32 cmd/compile/internal/ssa.rewriteValueS390X_OpBitLen32
 function rewrite_value_s390_x_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1706,6 +1732,7 @@ function rewrite_value_s390_x_op_bit_len32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_bit_len64 cmd/compile/internal/ssa.rewriteValueS390X_OpBitLen64
 function rewrite_value_s390_x_op_bit_len64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1722,6 +1749,7 @@ function rewrite_value_s390_x_op_bit_len64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_bit_len8 cmd/compile/internal/ssa.rewriteValueS390X_OpBitLen8
 function rewrite_value_s390_x_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1736,6 +1764,7 @@ function rewrite_value_s390_x_op_bit_len8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_bswap16 cmd/compile/internal/ssa.rewriteValueS390X_OpBswap16
 function rewrite_value_s390_x_op_bswap16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1782,6 +1811,7 @@ function rewrite_value_s390_x_op_bswap16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_ceil cmd/compile/internal/ssa.rewriteValueS390X_OpCeil
 function rewrite_value_s390_x_op_ceil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1793,6 +1823,7 @@ function rewrite_value_s390_x_op_ceil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_const16 cmd/compile/internal/ssa.rewriteValueS390X_OpConst16
 function rewrite_value_s390_x_op_const16(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int16(v.aux_int)
@@ -1802,6 +1833,7 @@ function rewrite_value_s390_x_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_const32 cmd/compile/internal/ssa.rewriteValueS390X_OpConst32
 function rewrite_value_s390_x_op_const32(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int32(v.aux_int)
@@ -1811,6 +1843,7 @@ function rewrite_value_s390_x_op_const32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_const64 cmd/compile/internal/ssa.rewriteValueS390X_OpConst64
 function rewrite_value_s390_x_op_const64(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int64(v.aux_int)
@@ -1820,6 +1853,7 @@ function rewrite_value_s390_x_op_const64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_const8 cmd/compile/internal/ssa.rewriteValueS390X_OpConst8
 function rewrite_value_s390_x_op_const8(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int8(v.aux_int)
@@ -1829,6 +1863,7 @@ function rewrite_value_s390_x_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_const_bool cmd/compile/internal/ssa.rewriteValueS390X_OpConstBool
 function rewrite_value_s390_x_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let t = aux_int_to_bool(v.aux_int)
@@ -1838,6 +1873,7 @@ function rewrite_value_s390_x_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_const_nil cmd/compile/internal/ssa.rewriteValueS390X_OpConstNil
 function rewrite_value_s390_x_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_S390_XMOV_DCONST)
@@ -1846,6 +1882,7 @@ function rewrite_value_s390_x_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_ctz16 cmd/compile/internal/ssa.rewriteValueS390X_OpCtz16
 function rewrite_value_s390_x_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1862,6 +1899,7 @@ function rewrite_value_s390_x_op_ctz16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_ctz32 cmd/compile/internal/ssa.rewriteValueS390X_OpCtz32
 function rewrite_value_s390_x_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1888,6 +1926,7 @@ function rewrite_value_s390_x_op_ctz32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_ctz64 cmd/compile/internal/ssa.rewriteValueS390X_OpCtz64
 function rewrite_value_s390_x_op_ctz64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1912,6 +1951,7 @@ function rewrite_value_s390_x_op_ctz64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_ctz8 cmd/compile/internal/ssa.rewriteValueS390X_OpCtz8
 function rewrite_value_s390_x_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1928,6 +1968,7 @@ function rewrite_value_s390_x_op_ctz8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div16 cmd/compile/internal/ssa.rewriteValueS390X_OpDiv16
 function rewrite_value_s390_x_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1946,6 +1987,7 @@ function rewrite_value_s390_x_op_div16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div16u cmd/compile/internal/ssa.rewriteValueS390X_OpDiv16u
 function rewrite_value_s390_x_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1964,6 +2006,7 @@ function rewrite_value_s390_x_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div32 cmd/compile/internal/ssa.rewriteValueS390X_OpDiv32
 function rewrite_value_s390_x_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1980,6 +2023,7 @@ function rewrite_value_s390_x_op_div32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div32u cmd/compile/internal/ssa.rewriteValueS390X_OpDiv32u
 function rewrite_value_s390_x_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1996,6 +2040,7 @@ function rewrite_value_s390_x_op_div32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div64 cmd/compile/internal/ssa.rewriteValueS390X_OpDiv64
 function rewrite_value_s390_x_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2008,6 +2053,7 @@ function rewrite_value_s390_x_op_div64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div8 cmd/compile/internal/ssa.rewriteValueS390X_OpDiv8
 function rewrite_value_s390_x_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2026,6 +2072,7 @@ function rewrite_value_s390_x_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_div8u cmd/compile/internal/ssa.rewriteValueS390X_OpDiv8u
 function rewrite_value_s390_x_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2044,6 +2091,7 @@ function rewrite_value_s390_x_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq16 cmd/compile/internal/ssa.rewriteValueS390X_OpEq16
 function rewrite_value_s390_x_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2069,6 +2117,7 @@ function rewrite_value_s390_x_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq32 cmd/compile/internal/ssa.rewriteValueS390X_OpEq32
 function rewrite_value_s390_x_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2090,6 +2139,7 @@ function rewrite_value_s390_x_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq32_f cmd/compile/internal/ssa.rewriteValueS390X_OpEq32F
 function rewrite_value_s390_x_op_eq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2111,6 +2161,7 @@ function rewrite_value_s390_x_op_eq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq64 cmd/compile/internal/ssa.rewriteValueS390X_OpEq64
 function rewrite_value_s390_x_op_eq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2132,6 +2183,7 @@ function rewrite_value_s390_x_op_eq64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq64_f cmd/compile/internal/ssa.rewriteValueS390X_OpEq64F
 function rewrite_value_s390_x_op_eq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2153,6 +2205,7 @@ function rewrite_value_s390_x_op_eq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq8 cmd/compile/internal/ssa.rewriteValueS390X_OpEq8
 function rewrite_value_s390_x_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2178,6 +2231,7 @@ function rewrite_value_s390_x_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq_b cmd/compile/internal/ssa.rewriteValueS390X_OpEqB
 function rewrite_value_s390_x_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2203,6 +2257,7 @@ function rewrite_value_s390_x_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_eq_ptr cmd/compile/internal/ssa.rewriteValueS390X_OpEqPtr
 function rewrite_value_s390_x_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2224,6 +2279,7 @@ function rewrite_value_s390_x_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_fma cmd/compile/internal/ssa.rewriteValueS390X_OpFMA
 function rewrite_value_s390_x_op_fma(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2238,6 +2294,7 @@ function rewrite_value_s390_x_op_fma(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_floor cmd/compile/internal/ssa.rewriteValueS390X_OpFloor
 function rewrite_value_s390_x_op_floor(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -2249,6 +2306,7 @@ function rewrite_value_s390_x_op_floor(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_hmul32 cmd/compile/internal/ssa.rewriteValueS390X_OpHmul32
 function rewrite_value_s390_x_op_hmul32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2270,6 +2328,7 @@ function rewrite_value_s390_x_op_hmul32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_hmul32u cmd/compile/internal/ssa.rewriteValueS390X_OpHmul32u
 function rewrite_value_s390_x_op_hmul32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2291,6 +2350,7 @@ function rewrite_value_s390_x_op_hmul32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_i_tab cmd/compile/internal/ssa.rewriteValueS390X_OpITab
 function rewrite_value_s390_x_op_i_tab(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -2306,6 +2366,7 @@ function rewrite_value_s390_x_op_i_tab(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_is_in_bounds cmd/compile/internal/ssa.rewriteValueS390X_OpIsInBounds
 function rewrite_value_s390_x_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2327,6 +2388,7 @@ function rewrite_value_s390_x_op_is_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_is_non_nil cmd/compile/internal/ssa.rewriteValueS390X_OpIsNonNil
 function rewrite_value_s390_x_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2347,6 +2409,7 @@ function rewrite_value_s390_x_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValueS390X_OpIsSliceInBounds
 function rewrite_value_s390_x_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2368,6 +2431,7 @@ function rewrite_value_s390_x_op_is_slice_in_bounds(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq16 cmd/compile/internal/ssa.rewriteValueS390X_OpLeq16
 function rewrite_value_s390_x_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2393,6 +2457,7 @@ function rewrite_value_s390_x_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq16_u cmd/compile/internal/ssa.rewriteValueS390X_OpLeq16U
 function rewrite_value_s390_x_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2418,6 +2483,7 @@ function rewrite_value_s390_x_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq32 cmd/compile/internal/ssa.rewriteValueS390X_OpLeq32
 function rewrite_value_s390_x_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2439,6 +2505,7 @@ function rewrite_value_s390_x_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq32_f cmd/compile/internal/ssa.rewriteValueS390X_OpLeq32F
 function rewrite_value_s390_x_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2460,6 +2527,7 @@ function rewrite_value_s390_x_op_leq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq32_u cmd/compile/internal/ssa.rewriteValueS390X_OpLeq32U
 function rewrite_value_s390_x_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2481,6 +2549,7 @@ function rewrite_value_s390_x_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq64 cmd/compile/internal/ssa.rewriteValueS390X_OpLeq64
 function rewrite_value_s390_x_op_leq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2502,6 +2571,7 @@ function rewrite_value_s390_x_op_leq64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq64_f cmd/compile/internal/ssa.rewriteValueS390X_OpLeq64F
 function rewrite_value_s390_x_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2523,6 +2593,7 @@ function rewrite_value_s390_x_op_leq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq64_u cmd/compile/internal/ssa.rewriteValueS390X_OpLeq64U
 function rewrite_value_s390_x_op_leq64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2544,6 +2615,7 @@ function rewrite_value_s390_x_op_leq64_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq8 cmd/compile/internal/ssa.rewriteValueS390X_OpLeq8
 function rewrite_value_s390_x_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2569,6 +2641,7 @@ function rewrite_value_s390_x_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_leq8_u cmd/compile/internal/ssa.rewriteValueS390X_OpLeq8U
 function rewrite_value_s390_x_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2594,6 +2667,7 @@ function rewrite_value_s390_x_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less16 cmd/compile/internal/ssa.rewriteValueS390X_OpLess16
 function rewrite_value_s390_x_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2619,6 +2693,7 @@ function rewrite_value_s390_x_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less16_u cmd/compile/internal/ssa.rewriteValueS390X_OpLess16U
 function rewrite_value_s390_x_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2644,6 +2719,7 @@ function rewrite_value_s390_x_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less32 cmd/compile/internal/ssa.rewriteValueS390X_OpLess32
 function rewrite_value_s390_x_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2665,6 +2741,7 @@ function rewrite_value_s390_x_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less32_f cmd/compile/internal/ssa.rewriteValueS390X_OpLess32F
 function rewrite_value_s390_x_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2686,6 +2763,7 @@ function rewrite_value_s390_x_op_less32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less32_u cmd/compile/internal/ssa.rewriteValueS390X_OpLess32U
 function rewrite_value_s390_x_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2707,6 +2785,7 @@ function rewrite_value_s390_x_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less64 cmd/compile/internal/ssa.rewriteValueS390X_OpLess64
 function rewrite_value_s390_x_op_less64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2728,6 +2807,7 @@ function rewrite_value_s390_x_op_less64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less64_f cmd/compile/internal/ssa.rewriteValueS390X_OpLess64F
 function rewrite_value_s390_x_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2749,6 +2829,7 @@ function rewrite_value_s390_x_op_less64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less64_u cmd/compile/internal/ssa.rewriteValueS390X_OpLess64U
 function rewrite_value_s390_x_op_less64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2770,6 +2851,7 @@ function rewrite_value_s390_x_op_less64_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less8 cmd/compile/internal/ssa.rewriteValueS390X_OpLess8
 function rewrite_value_s390_x_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2795,6 +2877,7 @@ function rewrite_value_s390_x_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_less8_u cmd/compile/internal/ssa.rewriteValueS390X_OpLess8U
 function rewrite_value_s390_x_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2820,6 +2903,7 @@ function rewrite_value_s390_x_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_load cmd/compile/internal/ssa.rewriteValueS390X_OpLoad
 function rewrite_value_s390_x_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2925,6 +3009,7 @@ function rewrite_value_s390_x_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_local_addr cmd/compile/internal/ssa.rewriteValueS390X_OpLocalAddr
 function rewrite_value_s390_x_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2960,6 +3045,7 @@ function rewrite_value_s390_x_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh16x16
 function rewrite_value_s390_x_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2996,6 +3082,7 @@ function rewrite_value_s390_x_op_lsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh16x32
 function rewrite_value_s390_x_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3030,6 +3117,7 @@ function rewrite_value_s390_x_op_lsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh16x64 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh16x64
 function rewrite_value_s390_x_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3064,6 +3152,7 @@ function rewrite_value_s390_x_op_lsh16x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh16x8
 function rewrite_value_s390_x_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3100,6 +3189,7 @@ function rewrite_value_s390_x_op_lsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh32x16
 function rewrite_value_s390_x_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3136,6 +3226,7 @@ function rewrite_value_s390_x_op_lsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh32x32
 function rewrite_value_s390_x_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3170,6 +3261,7 @@ function rewrite_value_s390_x_op_lsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh32x64 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh32x64
 function rewrite_value_s390_x_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3204,6 +3296,7 @@ function rewrite_value_s390_x_op_lsh32x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh32x8
 function rewrite_value_s390_x_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3240,6 +3333,7 @@ function rewrite_value_s390_x_op_lsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh64x16 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh64x16
 function rewrite_value_s390_x_op_lsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3276,6 +3370,7 @@ function rewrite_value_s390_x_op_lsh64x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh64x32 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh64x32
 function rewrite_value_s390_x_op_lsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3310,6 +3405,7 @@ function rewrite_value_s390_x_op_lsh64x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh64x64 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh64x64
 function rewrite_value_s390_x_op_lsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3344,6 +3440,7 @@ function rewrite_value_s390_x_op_lsh64x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh64x8 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh64x8
 function rewrite_value_s390_x_op_lsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3380,6 +3477,7 @@ function rewrite_value_s390_x_op_lsh64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh8x16
 function rewrite_value_s390_x_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3416,6 +3514,7 @@ function rewrite_value_s390_x_op_lsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh8x32
 function rewrite_value_s390_x_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3450,6 +3549,7 @@ function rewrite_value_s390_x_op_lsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh8x64 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh8x64
 function rewrite_value_s390_x_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3484,6 +3584,7 @@ function rewrite_value_s390_x_op_lsh8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueS390X_OpLsh8x8
 function rewrite_value_s390_x_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3520,6 +3621,7 @@ function rewrite_value_s390_x_op_lsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod16 cmd/compile/internal/ssa.rewriteValueS390X_OpMod16
 function rewrite_value_s390_x_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3538,6 +3640,7 @@ function rewrite_value_s390_x_op_mod16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod16u cmd/compile/internal/ssa.rewriteValueS390X_OpMod16u
 function rewrite_value_s390_x_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3556,6 +3659,7 @@ function rewrite_value_s390_x_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod32 cmd/compile/internal/ssa.rewriteValueS390X_OpMod32
 function rewrite_value_s390_x_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3572,6 +3676,7 @@ function rewrite_value_s390_x_op_mod32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod32u cmd/compile/internal/ssa.rewriteValueS390X_OpMod32u
 function rewrite_value_s390_x_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3588,6 +3693,7 @@ function rewrite_value_s390_x_op_mod32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod64 cmd/compile/internal/ssa.rewriteValueS390X_OpMod64
 function rewrite_value_s390_x_op_mod64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3600,6 +3706,7 @@ function rewrite_value_s390_x_op_mod64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod8 cmd/compile/internal/ssa.rewriteValueS390X_OpMod8
 function rewrite_value_s390_x_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3618,6 +3725,7 @@ function rewrite_value_s390_x_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_mod8u cmd/compile/internal/ssa.rewriteValueS390X_OpMod8u
 function rewrite_value_s390_x_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3636,6 +3744,7 @@ function rewrite_value_s390_x_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_move cmd/compile/internal/ssa.rewriteValueS390X_OpMove
 function rewrite_value_s390_x_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3918,6 +4027,7 @@ function rewrite_value_s390_x_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_neq16 cmd/compile/internal/ssa.rewriteValueS390X_OpNeq16
 function rewrite_value_s390_x_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3943,6 +4053,7 @@ function rewrite_value_s390_x_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq32 cmd/compile/internal/ssa.rewriteValueS390X_OpNeq32
 function rewrite_value_s390_x_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3964,6 +4075,7 @@ function rewrite_value_s390_x_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq32_f cmd/compile/internal/ssa.rewriteValueS390X_OpNeq32F
 function rewrite_value_s390_x_op_neq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3985,6 +4097,7 @@ function rewrite_value_s390_x_op_neq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq64 cmd/compile/internal/ssa.rewriteValueS390X_OpNeq64
 function rewrite_value_s390_x_op_neq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4006,6 +4119,7 @@ function rewrite_value_s390_x_op_neq64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq64_f cmd/compile/internal/ssa.rewriteValueS390X_OpNeq64F
 function rewrite_value_s390_x_op_neq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4027,6 +4141,7 @@ function rewrite_value_s390_x_op_neq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq8 cmd/compile/internal/ssa.rewriteValueS390X_OpNeq8
 function rewrite_value_s390_x_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4052,6 +4167,7 @@ function rewrite_value_s390_x_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq_b cmd/compile/internal/ssa.rewriteValueS390X_OpNeqB
 function rewrite_value_s390_x_op_neq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4077,6 +4193,7 @@ function rewrite_value_s390_x_op_neq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_neq_ptr cmd/compile/internal/ssa.rewriteValueS390X_OpNeqPtr
 function rewrite_value_s390_x_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4098,6 +4215,7 @@ function rewrite_value_s390_x_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_not cmd/compile/internal/ssa.rewriteValueS390X_OpNot
 function rewrite_value_s390_x_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4109,6 +4227,7 @@ function rewrite_value_s390_x_op_not(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_off_ptr cmd/compile/internal/ssa.rewriteValueS390X_OpOffPtr
 function rewrite_value_s390_x_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4146,6 +4265,7 @@ function rewrite_value_s390_x_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_pop_count16 cmd/compile/internal/ssa.rewriteValueS390X_OpPopCount16
 function rewrite_value_s390_x_op_pop_count16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4162,6 +4282,7 @@ function rewrite_value_s390_x_op_pop_count16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_pop_count32 cmd/compile/internal/ssa.rewriteValueS390X_OpPopCount32
 function rewrite_value_s390_x_op_pop_count32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4178,6 +4299,7 @@ function rewrite_value_s390_x_op_pop_count32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_pop_count64 cmd/compile/internal/ssa.rewriteValueS390X_OpPopCount64
 function rewrite_value_s390_x_op_pop_count64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4194,6 +4316,7 @@ function rewrite_value_s390_x_op_pop_count64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_pop_count8 cmd/compile/internal/ssa.rewriteValueS390X_OpPopCount8
 function rewrite_value_s390_x_op_pop_count8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4208,6 +4331,7 @@ function rewrite_value_s390_x_op_pop_count8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rotate_left16 cmd/compile/internal/ssa.rewriteValueS390X_OpRotateLeft16
 function rewrite_value_s390_x_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4235,6 +4359,7 @@ function rewrite_value_s390_x_op_rotate_left16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_rotate_left8 cmd/compile/internal/ssa.rewriteValueS390X_OpRotateLeft8
 function rewrite_value_s390_x_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4262,6 +4387,7 @@ function rewrite_value_s390_x_op_rotate_left8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_round cmd/compile/internal/ssa.rewriteValueS390X_OpRound
 function rewrite_value_s390_x_op_round(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4273,6 +4399,7 @@ function rewrite_value_s390_x_op_round(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_round_to_even cmd/compile/internal/ssa.rewriteValueS390X_OpRoundToEven
 function rewrite_value_s390_x_op_round_to_even(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4284,6 +4411,7 @@ function rewrite_value_s390_x_op_round_to_even(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16Ux16
 function rewrite_value_s390_x_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4324,6 +4452,7 @@ function rewrite_value_s390_x_op_rsh16_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16Ux32
 function rewrite_value_s390_x_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4362,6 +4491,7 @@ function rewrite_value_s390_x_op_rsh16_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16Ux64
 function rewrite_value_s390_x_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4400,6 +4530,7 @@ function rewrite_value_s390_x_op_rsh16_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16Ux8
 function rewrite_value_s390_x_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4440,6 +4571,7 @@ function rewrite_value_s390_x_op_rsh16_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16x16
 function rewrite_value_s390_x_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4478,6 +4610,7 @@ function rewrite_value_s390_x_op_rsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16x32
 function rewrite_value_s390_x_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4514,6 +4647,7 @@ function rewrite_value_s390_x_op_rsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16x64
 function rewrite_value_s390_x_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4550,6 +4684,7 @@ function rewrite_value_s390_x_op_rsh16x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh16x8
 function rewrite_value_s390_x_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4588,6 +4723,7 @@ function rewrite_value_s390_x_op_rsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32Ux16
 function rewrite_value_s390_x_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4624,6 +4760,7 @@ function rewrite_value_s390_x_op_rsh32_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32Ux32
 function rewrite_value_s390_x_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4658,6 +4795,7 @@ function rewrite_value_s390_x_op_rsh32_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32Ux64
 function rewrite_value_s390_x_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4692,6 +4830,7 @@ function rewrite_value_s390_x_op_rsh32_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32Ux8
 function rewrite_value_s390_x_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4728,6 +4867,7 @@ function rewrite_value_s390_x_op_rsh32_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32x16
 function rewrite_value_s390_x_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4762,6 +4902,7 @@ function rewrite_value_s390_x_op_rsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32x32
 function rewrite_value_s390_x_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4793,6 +4934,7 @@ function rewrite_value_s390_x_op_rsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32x64
 function rewrite_value_s390_x_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4824,6 +4966,7 @@ function rewrite_value_s390_x_op_rsh32x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh32x8
 function rewrite_value_s390_x_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4858,6 +5001,7 @@ function rewrite_value_s390_x_op_rsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64Ux16
 function rewrite_value_s390_x_op_rsh64_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4894,6 +5038,7 @@ function rewrite_value_s390_x_op_rsh64_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64Ux32
 function rewrite_value_s390_x_op_rsh64_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4928,6 +5073,7 @@ function rewrite_value_s390_x_op_rsh64_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64Ux64
 function rewrite_value_s390_x_op_rsh64_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4962,6 +5108,7 @@ function rewrite_value_s390_x_op_rsh64_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64Ux8
 function rewrite_value_s390_x_op_rsh64_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4998,6 +5145,7 @@ function rewrite_value_s390_x_op_rsh64_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64x16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64x16
 function rewrite_value_s390_x_op_rsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5032,6 +5180,7 @@ function rewrite_value_s390_x_op_rsh64x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64x32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64x32
 function rewrite_value_s390_x_op_rsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5063,6 +5212,7 @@ function rewrite_value_s390_x_op_rsh64x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64x64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64x64
 function rewrite_value_s390_x_op_rsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5094,6 +5244,7 @@ function rewrite_value_s390_x_op_rsh64x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh64x8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh64x8
 function rewrite_value_s390_x_op_rsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5128,6 +5279,7 @@ function rewrite_value_s390_x_op_rsh64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8Ux16
 function rewrite_value_s390_x_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5168,6 +5320,7 @@ function rewrite_value_s390_x_op_rsh8_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8Ux32
 function rewrite_value_s390_x_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5206,6 +5359,7 @@ function rewrite_value_s390_x_op_rsh8_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8Ux64
 function rewrite_value_s390_x_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5244,6 +5398,7 @@ function rewrite_value_s390_x_op_rsh8_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8Ux8
 function rewrite_value_s390_x_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5284,6 +5439,7 @@ function rewrite_value_s390_x_op_rsh8_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8x16
 function rewrite_value_s390_x_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5322,6 +5478,7 @@ function rewrite_value_s390_x_op_rsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8x32
 function rewrite_value_s390_x_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5358,6 +5515,7 @@ function rewrite_value_s390_x_op_rsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8x64
 function rewrite_value_s390_x_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5394,6 +5552,7 @@ function rewrite_value_s390_x_op_rsh8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueS390X_OpRsh8x8
 function rewrite_value_s390_x_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5432,6 +5591,7 @@ function rewrite_value_s390_x_op_rsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xadd cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADD
 function rewrite_value_s390_x_op_s390_xadd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5536,6 +5696,7 @@ function rewrite_value_s390_x_op_s390_xadd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xaddc cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDC
 function rewrite_value_s390_x_op_s390_xaddc(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5565,6 +5726,7 @@ function rewrite_value_s390_x_op_s390_xaddc(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xadde cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDE
 function rewrite_value_s390_x_op_s390_xadde(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5623,6 +5785,7 @@ function rewrite_value_s390_x_op_s390_xadde(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xaddw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDW
 function rewrite_value_s390_x_op_s390_xaddw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5726,6 +5889,7 @@ function rewrite_value_s390_x_op_s390_xaddw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xadd_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDWconst
 function rewrite_value_s390_x_op_s390_xadd_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5762,6 +5926,7 @@ function rewrite_value_s390_x_op_s390_xadd_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xadd_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDWload
 function rewrite_value_s390_x_op_s390_xadd_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5808,6 +5973,7 @@ function rewrite_value_s390_x_op_s390_xadd_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xad_dconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDconst
 function rewrite_value_s390_x_op_s390_xad_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5898,6 +6064,7 @@ function rewrite_value_s390_x_op_s390_xad_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xad_dload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XADDload
 function rewrite_value_s390_x_op_s390_xad_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5965,6 +6132,7 @@ function rewrite_value_s390_x_op_s390_xad_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xand cmd/compile/internal/ssa.rewriteValueS390X_OpS390XAND
 function rewrite_value_s390_x_op_s390_xand(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -6104,6 +6272,7 @@ function rewrite_value_s390_x_op_s390_xand(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xandw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XANDW
 function rewrite_value_s390_x_op_s390_xandw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -6197,6 +6366,7 @@ function rewrite_value_s390_x_op_s390_xandw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xand_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XANDWconst
 function rewrite_value_s390_x_op_s390_xand_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6260,6 +6430,7 @@ function rewrite_value_s390_x_op_s390_xand_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xand_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XANDWload
 function rewrite_value_s390_x_op_s390_xand_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6306,6 +6477,7 @@ function rewrite_value_s390_x_op_s390_xand_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xan_dconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XANDconst
 function rewrite_value_s390_x_op_s390_xan_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6349,6 +6521,7 @@ function rewrite_value_s390_x_op_s390_xan_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xan_dload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XANDload
 function rewrite_value_s390_x_op_s390_xan_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6416,6 +6589,7 @@ function rewrite_value_s390_x_op_s390_xan_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmp cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMP
 function rewrite_value_s390_x_op_s390_xcmp(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6465,6 +6639,7 @@ function rewrite_value_s390_x_op_s390_xcmp(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmpu cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPU
 function rewrite_value_s390_x_op_s390_xcmpu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6514,6 +6689,7 @@ function rewrite_value_s390_x_op_s390_xcmpu(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmp_uconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPUconst
 function rewrite_value_s390_x_op_s390_xcmp_uconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6670,6 +6846,7 @@ function rewrite_value_s390_x_op_s390_xcmp_uconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmpw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPW
 function rewrite_value_s390_x_op_s390_xcmpw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6753,6 +6930,7 @@ function rewrite_value_s390_x_op_s390_xcmpw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmpwu cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPWU
 function rewrite_value_s390_x_op_s390_xcmpwu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6836,6 +7014,7 @@ function rewrite_value_s390_x_op_s390_xcmpwu(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmpw_uconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPWUconst
 function rewrite_value_s390_x_op_s390_xcmpw_uconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6939,6 +7118,7 @@ function rewrite_value_s390_x_op_s390_xcmpw_uconst(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcmp_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPWconst
 function rewrite_value_s390_x_op_s390_xcmp_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7057,6 +7237,7 @@ function rewrite_value_s390_x_op_s390_xcmp_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcm_pconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCMPconst
 function rewrite_value_s390_x_op_s390_xcm_pconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7228,6 +7409,7 @@ function rewrite_value_s390_x_op_s390_xcm_pconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xcpsdr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XCPSDR
 function rewrite_value_s390_x_op_s390_xcpsdr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7260,6 +7442,7 @@ function rewrite_value_s390_x_op_s390_xcpsdr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfcmp cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFCMP
 function rewrite_value_s390_x_op_s390_xfcmp(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7287,6 +7470,7 @@ function rewrite_value_s390_x_op_s390_xfcmp(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfcmps cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFCMPS
 function rewrite_value_s390_x_op_s390_xfcmps(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7314,6 +7498,7 @@ function rewrite_value_s390_x_op_s390_xfcmps(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfmov_dload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFMOVDload
 function rewrite_value_s390_x_op_s390_xfmov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7388,6 +7573,7 @@ function rewrite_value_s390_x_op_s390_xfmov_dload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfmov_dstore cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFMOVDstore
 function rewrite_value_s390_x_op_s390_xfmov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7434,6 +7620,7 @@ function rewrite_value_s390_x_op_s390_xfmov_dstore(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfmov_sload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFMOVSload
 function rewrite_value_s390_x_op_s390_xfmov_sload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7492,6 +7679,7 @@ function rewrite_value_s390_x_op_s390_xfmov_sload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfmov_sstore cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFMOVSstore
 function rewrite_value_s390_x_op_s390_xfmov_sstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7538,6 +7726,7 @@ function rewrite_value_s390_x_op_s390_xfmov_sstore(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfneg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFNEG
 function rewrite_value_s390_x_op_s390_xfneg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7561,6 +7750,7 @@ function rewrite_value_s390_x_op_s390_xfneg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xfnegs cmd/compile/internal/ssa.rewriteValueS390X_OpS390XFNEGS
 function rewrite_value_s390_x_op_s390_xfnegs(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7584,6 +7774,7 @@ function rewrite_value_s390_x_op_s390_xfnegs(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xldgr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLDGR
 function rewrite_value_s390_x_op_s390_xldgr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7670,6 +7861,7 @@ function rewrite_value_s390_x_op_s390_xldgr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xledbr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLEDBR
 function rewrite_value_s390_x_op_s390_xledbr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7701,6 +7893,7 @@ function rewrite_value_s390_x_op_s390_xledbr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xlgdr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLGDR
 function rewrite_value_s390_x_op_s390_xlgdr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7714,6 +7907,7 @@ function rewrite_value_s390_x_op_s390_xlgdr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xlocgr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLOCGR
 function rewrite_value_s390_x_op_s390_xlocgr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7806,6 +8000,7 @@ function rewrite_value_s390_x_op_s390_xlocgr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xltdbr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLTDBR
 function rewrite_value_s390_x_op_s390_xltdbr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -7836,6 +8031,7 @@ function rewrite_value_s390_x_op_s390_xltdbr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xltebr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLTEBR
 function rewrite_value_s390_x_op_s390_xltebr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -7866,6 +8062,7 @@ function rewrite_value_s390_x_op_s390_xltebr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_cr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLoweredPanicBoundsCR
 function rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_cr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7886,6 +8083,7 @@ function rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_cr(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLoweredPanicBoundsRC
 function rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7906,6 +8104,7 @@ function rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_rc(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLoweredPanicBoundsRR
 function rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7941,6 +8140,7 @@ function rewrite_value_s390_x_op_s390_x_lowered_panic_bounds_rr(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_lowered_round32_f cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLoweredRound32F
 function rewrite_value_s390_x_op_s390_x_lowered_round32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7954,6 +8154,7 @@ function rewrite_value_s390_x_op_s390_x_lowered_round32_f(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_lowered_round64_f cmd/compile/internal/ssa.rewriteValueS390X_OpS390XLoweredRound64F
 function rewrite_value_s390_x_op_s390_x_lowered_round64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7967,6 +8168,7 @@ function rewrite_value_s390_x_op_s390_x_lowered_round64_f(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovb_zload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVBZload
 function rewrite_value_s390_x_op_s390_xmovb_zload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8026,6 +8228,7 @@ function rewrite_value_s390_x_op_s390_xmovb_zload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovb_zreg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVBZreg
 function rewrite_value_s390_x_op_s390_xmovb_zreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8210,6 +8413,7 @@ function rewrite_value_s390_x_op_s390_xmovb_zreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_bload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVBload
 function rewrite_value_s390_x_op_s390_xmov_bload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8269,6 +8473,7 @@ function rewrite_value_s390_x_op_s390_xmov_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_breg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVBreg
 function rewrite_value_s390_x_op_s390_xmov_breg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8420,6 +8625,7 @@ function rewrite_value_s390_x_op_s390_xmov_breg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_bstore cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVBstore
 function rewrite_value_s390_x_op_s390_xmov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8514,6 +8720,7 @@ function rewrite_value_s390_x_op_s390_xmov_bstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_bstoreconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVBstoreconst
 function rewrite_value_s390_x_op_s390_xmov_bstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8557,6 +8764,7 @@ function rewrite_value_s390_x_op_s390_xmov_bstoreconst(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovdbr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVDBR
 function rewrite_value_s390_x_op_s390_xmovdbr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8605,6 +8813,7 @@ function rewrite_value_s390_x_op_s390_xmovdbr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_daddridx cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVDaddridx
 function rewrite_value_s390_x_op_s390_xmov_daddridx(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8685,6 +8894,7 @@ function rewrite_value_s390_x_op_s390_xmov_daddridx(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_dload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVDload
 function rewrite_value_s390_x_op_s390_xmov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8760,6 +8970,7 @@ function rewrite_value_s390_x_op_s390_xmov_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_dstore cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVDstore
 function rewrite_value_s390_x_op_s390_xmov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8916,6 +9127,7 @@ function rewrite_value_s390_x_op_s390_xmov_dstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_dstoreconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVDstoreconst
 function rewrite_value_s390_x_op_s390_xmov_dstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8959,6 +9171,7 @@ function rewrite_value_s390_x_op_s390_xmov_dstoreconst(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_dstoreidx cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVDstoreidx
 function rewrite_value_s390_x_op_s390_xmov_dstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -8987,6 +9200,7 @@ function rewrite_value_s390_x_op_s390_xmov_dstoreidx(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovh_zload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHZload
 function rewrite_value_s390_x_op_s390_xmovh_zload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9047,6 +9261,7 @@ function rewrite_value_s390_x_op_s390_xmovh_zload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovh_zreg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHZreg
 function rewrite_value_s390_x_op_s390_xmovh_zreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9204,6 +9419,7 @@ function rewrite_value_s390_x_op_s390_xmovh_zreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_hload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHload
 function rewrite_value_s390_x_op_s390_xmov_hload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9264,6 +9480,7 @@ function rewrite_value_s390_x_op_s390_xmov_hload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_hreg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHreg
 function rewrite_value_s390_x_op_s390_xmov_hreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9418,6 +9635,7 @@ function rewrite_value_s390_x_op_s390_xmov_hreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_hstore cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHstore
 function rewrite_value_s390_x_op_s390_xmov_hstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9528,6 +9746,7 @@ function rewrite_value_s390_x_op_s390_xmov_hstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_hstoreconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHstoreconst
 function rewrite_value_s390_x_op_s390_xmov_hstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9571,6 +9790,7 @@ function rewrite_value_s390_x_op_s390_xmov_hstoreconst(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_hstoreidx cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVHstoreidx
 function rewrite_value_s390_x_op_s390_xmov_hstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -9595,6 +9815,7 @@ function rewrite_value_s390_x_op_s390_xmov_hstoreidx(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovwbr cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWBR
 function rewrite_value_s390_x_op_s390_xmovwbr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9647,6 +9868,7 @@ function rewrite_value_s390_x_op_s390_xmovwbr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovw_zload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWZload
 function rewrite_value_s390_x_op_s390_xmovw_zload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9707,6 +9929,7 @@ function rewrite_value_s390_x_op_s390_xmovw_zload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmovw_zreg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWZreg
 function rewrite_value_s390_x_op_s390_xmovw_zreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9845,6 +10068,7 @@ function rewrite_value_s390_x_op_s390_xmovw_zreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWload
 function rewrite_value_s390_x_op_s390_xmov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9905,6 +10129,7 @@ function rewrite_value_s390_x_op_s390_xmov_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_wreg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWreg
 function rewrite_value_s390_x_op_s390_xmov_wreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10045,6 +10270,7 @@ function rewrite_value_s390_x_op_s390_xmov_wreg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_wstore cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWstore
 function rewrite_value_s390_x_op_s390_xmov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10231,6 +10457,7 @@ function rewrite_value_s390_x_op_s390_xmov_wstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_wstoreconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWstoreconst
 function rewrite_value_s390_x_op_s390_xmov_wstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10274,6 +10501,7 @@ function rewrite_value_s390_x_op_s390_xmov_wstoreconst(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmov_wstoreidx cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMOVWstoreidx
 function rewrite_value_s390_x_op_s390_xmov_wstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -10302,6 +10530,7 @@ function rewrite_value_s390_x_op_s390_xmov_wstoreidx(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmulld cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMULLD
 function rewrite_value_s390_x_op_s390_xmulld(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -10361,6 +10590,7 @@ function rewrite_value_s390_x_op_s390_xmulld(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmull_dconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMULLDconst
 function rewrite_value_s390_x_op_s390_xmull_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10428,6 +10658,7 @@ function rewrite_value_s390_x_op_s390_xmull_dconst(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmull_dload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMULLDload
 function rewrite_value_s390_x_op_s390_xmull_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10495,6 +10726,7 @@ function rewrite_value_s390_x_op_s390_xmull_dload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmullw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMULLW
 function rewrite_value_s390_x_op_s390_xmullw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -10580,6 +10812,7 @@ function rewrite_value_s390_x_op_s390_xmullw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmull_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMULLWconst
 function rewrite_value_s390_x_op_s390_xmull_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10647,6 +10880,7 @@ function rewrite_value_s390_x_op_s390_xmull_wconst(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xmull_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XMULLWload
 function rewrite_value_s390_x_op_s390_xmull_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10693,6 +10927,7 @@ function rewrite_value_s390_x_op_s390_xmull_wload(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xneg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XNEG
 function rewrite_value_s390_x_op_s390_xneg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -10733,6 +10968,7 @@ function rewrite_value_s390_x_op_s390_xneg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xnegw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XNEGW
 function rewrite_value_s390_x_op_s390_xnegw(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -10747,6 +10983,7 @@ function rewrite_value_s390_x_op_s390_xnegw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xnot cmd/compile/internal/ssa.rewriteValueS390X_OpS390XNOT
 function rewrite_value_s390_x_op_s390_xnot(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10761,6 +10998,7 @@ function rewrite_value_s390_x_op_s390_xnot(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xnotw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XNOTW
 function rewrite_value_s390_x_op_s390_xnotw(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -10772,6 +11010,7 @@ function rewrite_value_s390_x_op_s390_xnotw(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xor cmd/compile/internal/ssa.rewriteValueS390X_OpS390XOR
 function rewrite_value_s390_x_op_s390_xor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -10959,6 +11198,7 @@ function rewrite_value_s390_x_op_s390_xor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xorw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XORW
 function rewrite_value_s390_x_op_s390_xorw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11052,6 +11292,7 @@ function rewrite_value_s390_x_op_s390_xorw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xor_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XORWconst
 function rewrite_value_s390_x_op_s390_xor_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11085,6 +11326,7 @@ function rewrite_value_s390_x_op_s390_xor_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xor_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XORWload
 function rewrite_value_s390_x_op_s390_xor_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11131,6 +11373,7 @@ function rewrite_value_s390_x_op_s390_xor_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xo_rconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XORconst
 function rewrite_value_s390_x_op_s390_xo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11162,6 +11405,7 @@ function rewrite_value_s390_x_op_s390_xo_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xo_rload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XORload
 function rewrite_value_s390_x_op_s390_xo_rload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11229,6 +11473,7 @@ function rewrite_value_s390_x_op_s390_xo_rload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xrisbgz cmd/compile/internal/ssa.rewriteValueS390X_OpS390XRISBGZ
 function rewrite_value_s390_x_op_s390_xrisbgz(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -11406,6 +11651,7 @@ function rewrite_value_s390_x_op_s390_xrisbgz(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xrll cmd/compile/internal/ssa.rewriteValueS390X_OpS390XRLL
 function rewrite_value_s390_x_op_s390_xrll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11423,6 +11669,7 @@ function rewrite_value_s390_x_op_s390_xrll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xrllg cmd/compile/internal/ssa.rewriteValueS390X_OpS390XRLLG
 function rewrite_value_s390_x_op_s390_xrllg(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11440,6 +11687,7 @@ function rewrite_value_s390_x_op_s390_xrllg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsld cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSLD
 function rewrite_value_s390_x_op_s390_xsld(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11575,6 +11823,7 @@ function rewrite_value_s390_x_op_s390_xsld(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsl_dconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSLDconst
 function rewrite_value_s390_x_op_s390_xsl_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11615,6 +11864,7 @@ function rewrite_value_s390_x_op_s390_xsl_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xslw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSLW
 function rewrite_value_s390_x_op_s390_xslw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11765,6 +12015,7 @@ function rewrite_value_s390_x_op_s390_xslw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsl_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSLWconst
 function rewrite_value_s390_x_op_s390_xsl_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11778,6 +12029,7 @@ function rewrite_value_s390_x_op_s390_xsl_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsrad cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRAD
 function rewrite_value_s390_x_op_s390_xsrad(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11913,6 +12165,7 @@ function rewrite_value_s390_x_op_s390_xsrad(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsra_dconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRADconst
 function rewrite_value_s390_x_op_s390_xsra_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11936,6 +12189,7 @@ function rewrite_value_s390_x_op_s390_xsra_dconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsraw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRAW
 function rewrite_value_s390_x_op_s390_xsraw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12088,6 +12342,7 @@ function rewrite_value_s390_x_op_s390_xsraw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsra_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRAWconst
 function rewrite_value_s390_x_op_s390_xsra_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12111,6 +12366,7 @@ function rewrite_value_s390_x_op_s390_xsra_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsrd cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRD
 function rewrite_value_s390_x_op_s390_xsrd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12246,6 +12502,7 @@ function rewrite_value_s390_x_op_s390_xsrd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsr_dconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRDconst
 function rewrite_value_s390_x_op_s390_xsr_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12286,6 +12543,7 @@ function rewrite_value_s390_x_op_s390_xsr_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsrw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRW
 function rewrite_value_s390_x_op_s390_xsrw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12436,6 +12694,7 @@ function rewrite_value_s390_x_op_s390_xsrw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsr_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSRWconst
 function rewrite_value_s390_x_op_s390_xsr_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12449,6 +12708,7 @@ function rewrite_value_s390_x_op_s390_xsr_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xstm2 cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSTM2
 function rewrite_value_s390_x_op_s390_xstm2(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -12500,6 +12760,7 @@ function rewrite_value_s390_x_op_s390_xstm2(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xstmg2 cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSTMG2
 function rewrite_value_s390_x_op_s390_xstmg2(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -12533,6 +12794,7 @@ function rewrite_value_s390_x_op_s390_xstmg2(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsub cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUB
 function rewrite_value_s390_x_op_s390_xsub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12610,6 +12872,7 @@ function rewrite_value_s390_x_op_s390_xsub(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsube cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUBE
 function rewrite_value_s390_x_op_s390_xsube(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12677,6 +12940,7 @@ function rewrite_value_s390_x_op_s390_xsube(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsubw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUBW
 function rewrite_value_s390_x_op_s390_xsubw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12769,6 +13033,7 @@ function rewrite_value_s390_x_op_s390_xsubw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsub_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUBWconst
 function rewrite_value_s390_x_op_s390_xsub_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12790,6 +13055,7 @@ function rewrite_value_s390_x_op_s390_xsub_wconst(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsub_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUBWload
 function rewrite_value_s390_x_op_s390_xsub_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12836,6 +13102,7 @@ function rewrite_value_s390_x_op_s390_xsub_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsu_bconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUBconst
 function rewrite_value_s390_x_op_s390_xsu_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12885,6 +13152,7 @@ function rewrite_value_s390_x_op_s390_xsu_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xsu_bload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSUBload
 function rewrite_value_s390_x_op_s390_xsu_bload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12952,6 +13220,7 @@ function rewrite_value_s390_x_op_s390_xsu_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_sum_bytes2 cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSumBytes2
 function rewrite_value_s390_x_op_s390_x_sum_bytes2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12967,6 +13236,7 @@ function rewrite_value_s390_x_op_s390_x_sum_bytes2(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_sum_bytes4 cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSumBytes4
 function rewrite_value_s390_x_op_s390_x_sum_bytes4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12984,6 +13254,7 @@ function rewrite_value_s390_x_op_s390_x_sum_bytes4(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_x_sum_bytes8 cmd/compile/internal/ssa.rewriteValueS390X_OpS390XSumBytes8
 function rewrite_value_s390_x_op_s390_x_sum_bytes8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13001,6 +13272,7 @@ function rewrite_value_s390_x_op_s390_x_sum_bytes8(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xxor cmd/compile/internal/ssa.rewriteValueS390X_OpS390XXOR
 function rewrite_value_s390_x_op_s390_xxor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -13091,6 +13363,7 @@ function rewrite_value_s390_x_op_s390_xxor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xxorw cmd/compile/internal/ssa.rewriteValueS390X_OpS390XXORW
 function rewrite_value_s390_x_op_s390_xxorw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -13185,6 +13458,7 @@ function rewrite_value_s390_x_op_s390_xxorw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xxor_wconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XXORWconst
 function rewrite_value_s390_x_op_s390_xxor_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13209,6 +13483,7 @@ function rewrite_value_s390_x_op_s390_xxor_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xxor_wload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XXORWload
 function rewrite_value_s390_x_op_s390_xxor_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -13255,6 +13530,7 @@ function rewrite_value_s390_x_op_s390_xxor_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xxo_rconst cmd/compile/internal/ssa.rewriteValueS390X_OpS390XXORconst
 function rewrite_value_s390_x_op_s390_xxo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13278,6 +13554,7 @@ function rewrite_value_s390_x_op_s390_xxo_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_s390_xxo_rload cmd/compile/internal/ssa.rewriteValueS390X_OpS390XXORload
 function rewrite_value_s390_x_op_s390_xxo_rload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -13345,6 +13622,7 @@ function rewrite_value_s390_x_op_s390_xxo_rload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_select0 cmd/compile/internal/ssa.rewriteValueS390X_OpSelect0
 function rewrite_value_s390_x_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13544,6 +13822,7 @@ function rewrite_value_s390_x_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_select1 cmd/compile/internal/ssa.rewriteValueS390X_OpSelect1
 function rewrite_value_s390_x_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13693,6 +13972,7 @@ function rewrite_value_s390_x_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_slicemask cmd/compile/internal/ssa.rewriteValueS390X_OpSlicemask
 function rewrite_value_s390_x_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13708,6 +13988,7 @@ function rewrite_value_s390_x_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_store cmd/compile/internal/ssa.rewriteValueS390X_OpStore
 function rewrite_value_s390_x_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -13787,6 +14068,7 @@ function rewrite_value_s390_x_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_s390_x_op_sub32_f cmd/compile/internal/ssa.rewriteValueS390X_OpSub32F
 function rewrite_value_s390_x_op_sub32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13803,6 +14085,7 @@ function rewrite_value_s390_x_op_sub32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_sub64_f cmd/compile/internal/ssa.rewriteValueS390X_OpSub64F
 function rewrite_value_s390_x_op_sub64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13819,6 +14102,7 @@ function rewrite_value_s390_x_op_sub64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_trunc cmd/compile/internal/ssa.rewriteValueS390X_OpTrunc
 function rewrite_value_s390_x_op_trunc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13830,6 +14114,7 @@ function rewrite_value_s390_x_op_trunc(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_s390_x_op_zero cmd/compile/internal/ssa.rewriteValueS390X_OpZero
 function rewrite_value_s390_x_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13972,6 +14257,7 @@ function rewrite_value_s390_x_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_block_s390_x cmd/compile/internal/ssa.rewriteBlockS390X
 function rewrite_block_s390_x(mutable b: &Block) -> boolean {
     let typ = &b.func.config.types
     when b.kind is {

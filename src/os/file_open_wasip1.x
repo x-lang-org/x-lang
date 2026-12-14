@@ -8,7 +8,9 @@ module os
 
 import internal.poll
 import syscall
+import unsafe as _
 
+//go:linkname open_inner os.open
 function open_inner(file_path: string, flag: integer, perm: uint32) -> (integer, poll::SysFile, Error) {
     if file_path == "" {
         return (-1, poll::SysFile {}, syscall::EINVAL)

@@ -32,24 +32,24 @@ function test_header_matches_reflect(mutable t: &testing::T, header: any, reflec
             let f = h.field(i)
             let (rf, ok) = rh.field_by_name(f.name)
             if not ok {
-                t.common.errorf("Field %d of %v is named %s, but no such field exists in %v", i, h, f.name, rh)
+                t.errorf("Field %d of %v is named %s, but no such field exists in %v", i, h, f.name, rh)
                 i += 1
                 continue
             }
             if not type_compatible(f.type, rf.type) {
-                t.common.errorf("%v.%s has type %v, but %v.%s has type %v", h, f.name, f.type, rh, rf.name, rf.type)
+                t.errorf("%v.%s has type %v, but %v.%s has type %v", h, f.name, f.type, rh, rf.name, rf.type)
             }
             if f.offset != rf.offset {
-                t.common.errorf("%v.%s has offset %d, but %v.%s has offset %d", h, f.name, f.offset, rh, rf.name, rf.offset)
+                t.errorf("%v.%s has offset %d, but %v.%s has offset %d", h, f.name, f.offset, rh, rf.name, rf.offset)
             }
             i += 1
         }
     }
     if h.num_field() != rh.num_field() {
-        t.common.errorf("%v has %d fields, but %v has %d", h, h.num_field(), rh, rh.num_field())
+        t.errorf("%v has %d fields, but %v has %d", h, h.num_field(), rh, rh.num_field())
     }
     if h.align() != rh.align() {
-        t.common.errorf("%v has alignment %d, but %v has alignment %d", h, h.align(), rh, rh.align())
+        t.errorf("%v has alignment %d, but %v has alignment %d", h, h.align(), rh, rh.align())
     }
 }
 
@@ -75,10 +75,10 @@ export function test_write_through_header(mutable t: &testing::T) {
         hdr.cap = s.capacity()
         hdr.len = s.length()
         if not bytes::equal(alias, s) {
-            t.common.errorf("alias of %T(%q) constructed via Slice = %T(%q)", s, s, alias, alias)
+            t.errorf("alias of %T(%q) constructed via Slice = %T(%q)", s, s, alias, alias)
         }
         if alias.capacity() != s.capacity() {
-            t.common.errorf("alias of %T with cap %d has cap %d", s, s.capacity(), alias.capacity())
+            t.errorf("alias of %T with cap %d has cap %d", s, s.capacity(), alias.capacity())
         }
     })
     t.run("String", function(mutable t: &testing::T) {
@@ -88,7 +88,7 @@ export function test_write_through_header(mutable t: &testing::T) {
         hdr.data = ((&s) as unsafe::Pointer as &unsafeheader::StringValue).data
         hdr.len = s.length()
         if alias != s {
-            t.common.errorf("alias of %q constructed via String = %q", s, alias)
+            t.errorf("alias of %q constructed via String = %q", s, alias)
         }
     })
 }

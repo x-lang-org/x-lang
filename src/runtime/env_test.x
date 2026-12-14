@@ -8,7 +8,9 @@ module runtime_test
 import runtime
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_fixed_goroot runtime.TestFixedGOROOT
 export function test_fixed_goroot(mutable t: &testing::T) {
     {
         let (orig, ok) = syscall::getenv("GOROOT")
@@ -19,38 +21,38 @@ export function test_fixed_goroot(mutable t: &testing::T) {
         }
     }
     let envs = runtime::envs()
-    let oldenvs = ([string])::with_length(0).extend(envs)
+    let oldenvs = (nil as [string]).extend(envs)
     defer runtime::set_envs(oldenvs)
     let want = runtime::goroot()
     runtime::set_envs(envs[..<0].appending("GOROOT=" + want))
     {
         let got = runtime::goroot()
         if got != want {
-            t.common.errorf("initial runtime.GOROOT()=%q, want %q", got, want)
+            t.errorf("initial runtime.GOROOT()=%q, want %q", got, want)
         }
     }
     {
         let err = syscall::setenv("GOROOT", "/os")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = runtime::goroot()
         if got != want {
-            t.common.errorf("after setenv runtime.GOROOT()=%q, want %q", got, want)
+            t.errorf("after setenv runtime.GOROOT()=%q, want %q", got, want)
         }
     }
     {
         let err = syscall::unsetenv("GOROOT")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = runtime::goroot()
         if got != want {
-            t.common.errorf("after unsetenv runtime.GOROOT()=%q, want %q", got, want)
+            t.errorf("after unsetenv runtime.GOROOT()=%q, want %q", got, want)
         }
     }
 }

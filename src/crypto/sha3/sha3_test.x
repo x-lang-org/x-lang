@@ -71,7 +71,7 @@ function test_unaligned_write_inner(mutable t: &testing::T) {
         {
             let mutable i = 0
             while i < buf.length() {
-                let offsets: [integer; 17] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1]
+                let offsets = ([integer; 17]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1 }
                 for j in offsets {
                     {
                         let v = buf.length() - i
@@ -86,7 +86,7 @@ function test_unaligned_write_inner(mutable t: &testing::T) {
         }
         let got = d.sum(nil)
         if not bytes::equal(got, want) {
-            t.common.errorf("Unaligned writes, alg=%s\ngot %q, want %q", alg, got, want)
+            t.errorf("Unaligned writes, alg=%s\ngot %q, want %q", alg, got, want)
         }
     }
     for (alg, df) in test_shakes {
@@ -100,7 +100,7 @@ function test_unaligned_write_inner(mutable t: &testing::T) {
         {
             let mutable i = 0
             while i < buf.length() {
-                let offsets: [integer; 17] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1]
+                let offsets = ([integer; 17]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1 }
                 for j in offsets {
                     {
                         let v = buf.length() - i
@@ -115,7 +115,7 @@ function test_unaligned_write_inner(mutable t: &testing::T) {
         }
         d.read(got)
         if not bytes::equal(got, want) {
-            t.common.errorf("Unaligned writes, alg=%s\ngot %q, want %q", alg, got, want)
+            t.errorf("Unaligned writes, alg=%s\ngot %q, want %q", alg, got, want)
         }
     }
 }
@@ -138,7 +138,7 @@ function test_append_inner(mutable t: &testing::T) {
             {
                 let got = strings::to_upper(hex::encode_to_string(buf))
                 if got != expected {
-                    t.common.errorf("got %s, want %s", got, expected)
+                    t.errorf("got %s, want %s", got, expected)
                 }
             }
             capacity += 64
@@ -160,7 +160,7 @@ function test_append_no_realloc_inner(mutable t: &testing::T) {
     {
         let got = strings::to_upper(hex::encode_to_string(buf))
         if got != expected {
-            t.common.errorf("got %s, want %s", got, expected)
+            t.errorf("got %s, want %s", got, expected)
         }
     }
 }
@@ -187,7 +187,7 @@ function test_squeezing_inner(mutable t: &testing::T) {
             multiple = multiple.extend(one)
         }
         if not bytes::equal(ref, multiple) {
-            t.common.errorf("%s: squeezing %d bytes one at a time failed", algo, ref.length())
+            t.errorf("%s: squeezing %d bytes one at a time failed", algo, ref.length())
         }
     }
 }
@@ -221,12 +221,12 @@ function test_reset_inner(mutable t: &testing::T) {
         c.write(sequential_bytes(0x100))
         c.read(out2)
         if not bytes::equal(out1, out2) {
-            t.common.error("\nExpected:\n", out1, "\ngot:\n", out2)
+            t.error("\nExpected:\n", out1, "\ngot:\n", out2)
         }
     }
 }
 
-let mutable sink_sha3: byte = 0
+let mutable sink_sha3: byte
 
 export function test_allocations(mutable t: &testing::T) {
     cryptotest::skip_test_allocations(t)
@@ -241,7 +241,7 @@ export function test_allocations(mutable t: &testing::T) {
                 sink_sha3 ^= out[0]
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -256,7 +256,7 @@ export function test_allocations(mutable t: &testing::T) {
                 sink_sha3 ^= out[0]
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -268,7 +268,7 @@ export function test_allocations(mutable t: &testing::T) {
                 sink_sha3 ^= out[0]
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -280,7 +280,7 @@ export function test_allocations(mutable t: &testing::T) {
                 sink_sha3 ^= out[0]
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -330,7 +330,7 @@ function test_cshake_accumulated_inner(mutable t: &testing::T, new_cshake: ([byt
     {
         let got = hex::encode_to_string(out)
         if got != exp {
-            t.common.errorf("got %s, want %s", got, exp)
+            t.errorf("got %s, want %s", got, exp)
         }
     }
 }
@@ -341,7 +341,7 @@ export function test_cshake_large_s(t: &testing::T) {
 
 function test_cshake_large_s_inner(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode.")
+        t.skip("skipping test in short mode.")
     }
     // See https://go.dev/issue/66232.
     const S = (1 << 32) / 8 + 1000
@@ -356,7 +356,7 @@ function test_cshake_large_s_inner(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(out)
         if got != exp {
-            t.common.errorf("got %s, want %s", got, exp)
+            t.errorf("got %s, want %s", got, exp)
         }
     }
 }
@@ -401,19 +401,19 @@ function test_marshal_unmarshal_inner(mutable t: &testing::T, mutable h: &SHA3) 
     h.write(buf[..<n])
     let (b, err) = h.marshal_binary()
     if err != nil {
-        t.common.errorf("MarshalBinary: %v", err)
+        t.errorf("MarshalBinary: %v", err)
     }
     h.write(bytes::repeat([0], 200))
     {
         let err = h.unmarshal_binary(b)
         if err != nil {
-            t.common.errorf("UnmarshalBinary: %v", err)
+            t.errorf("UnmarshalBinary: %v", err)
         }
     }
     h.write(buf[n..])
     let got = h.sum(nil)
     if not bytes::equal(got, want) {
-        t.common.errorf("got %x, want %x", got, want)
+        t.errorf("got %x, want %x", got, want)
     }
 }
 
@@ -429,20 +429,20 @@ function test_marshal_unmarshal_shake(mutable t: &testing::T, mutable h: &SHAKE)
     h.write(buf[..<n])
     let (b, err) = h.marshal_binary()
     if err != nil {
-        t.common.errorf("MarshalBinary: %v", err)
+        t.errorf("MarshalBinary: %v", err)
     }
     h.write(bytes::repeat([0], 200))
     {
         let err = h.unmarshal_binary(b)
         if err != nil {
-            t.common.errorf("UnmarshalBinary: %v", err)
+            t.errorf("UnmarshalBinary: %v", err)
         }
     }
     h.write(buf[n..])
     let got = ([byte])::with_length(32)
     h.read(got)
     if not bytes::equal(got, want) {
-        t.common.errorf("got %x, want %x", got, want)
+        t.errorf("got %x, want %x", got, want)
     }
 }
 

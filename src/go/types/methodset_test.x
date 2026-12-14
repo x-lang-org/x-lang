@@ -60,7 +60,7 @@ export function test_new_method_set(mutable t: &testing::T) {
         }
         let obj = scope.lookup("a")
         if obj == nil {
-            t.common.errorf("%s: incorrect test case - no object a", src)
+            t.errorf("%s: incorrect test case - no object a", src)
             return
         }
         let mutable ms = new_method_set(obj.type())
@@ -68,7 +68,7 @@ export function test_new_method_set(mutable t: &testing::T) {
             let got = ms.len()
             let want = methods.length()
             if got != want {
-                t.common.errorf("%s: got %d methods, want %d", src, got, want)
+                t.errorf("%s: got %d methods, want %d", src, got, want)
                 return
             }
         }
@@ -78,21 +78,21 @@ export function test_new_method_set(mutable t: &testing::T) {
                 let got = sel.obj().name()
                 let want = m.name
                 if got != want {
-                    t.common.errorf("%s [method %d]: got name = %q at, want %q", src, i, got, want)
+                    t.errorf("%s [method %d]: got name = %q at, want %q", src, i, got, want)
                 }
             }
             {
                 let got = sel.index()
                 let want = m.index
                 if not slices::equal(got, want) {
-                    t.common.errorf("%s [method %d]: got index = %v, want %v", src, i, got, want)
+                    t.errorf("%s [method %d]: got index = %v, want %v", src, i, got, want)
                 }
             }
             {
                 let got = sel.indirect()
                 let want = m.indirect
                 if got != want {
-                    t.common.errorf("%s [method %d]: got indirect = %v, want %v", src, i, got, want)
+                    t.errorf("%s [method %d]: got indirect = %v, want %v", src, i, got, want)
                 }
             }
         }
@@ -128,7 +128,7 @@ export function test_issue60634(mutable t: &testing::T) {
     let mutable conf: Config = types::Config {}
     let (mutable pkg, err) = conf.check("p", fset, [f], nil)
     if err == nil or not strings::contains(err.error(), "invalid receiver type") {
-        t.common.fatalf("missing or unexpected error: %v", err)
+        t.fatalf("missing or unexpected error: %v", err)
     }
     let t_1 = pkg.scope().lookup("T").type()
     let name = "m"
@@ -136,12 +136,12 @@ export function test_issue60634(mutable t: &testing::T) {
         let (obj1, _, _) = lookup_field_or_method(recv, false, pkg, name)
         let mutable mset = new_method_set(recv)
         if (obj1 != nil) != (mset.len() == 1) {
-            t.common.fatalf("lookup(%v.%s): got obj = %v, mset = %v", recv, name, obj1, mset)
+            t.fatalf("lookup(%v.%s): got obj = %v, mset = %v", recv, name, obj1, mset)
         }
         if obj1 != nil {
             let obj2 = mset.at(0).obj()
             if obj1 != obj2 {
-                t.common.fatalf("%v != %v", obj1, obj2)
+                t.fatalf("%v != %v", obj1, obj2)
             }
         }
     }

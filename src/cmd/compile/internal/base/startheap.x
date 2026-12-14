@@ -8,7 +8,7 @@ module base
 import fmt
 import os
 import runtime
-import runtime.debug
+import runtime.debug as debug_pkg
 import runtime.metrics
 import sync
 
@@ -98,7 +98,7 @@ export function adjust_starting_heap(requested_heap_goal: uint64, mutable derate
             metrics::read(sample)
             let goal = sample[SH_GOAL].value.uint64()
             let count = sample[SH_COUNT].value.uint64()
-            let old_gogc = debug::set_gc_percent(100)
+            let old_gogc = debug_pkg::set_gc_percent(100)
             if old_gogc == 100 {
                 fmt::fprintf(os::stderr, "GCAdjust: AtExit goal %dMB gogc %d count %d maxprocs %d\n", goal / MB, old_gogc, count, mp)
             } else {
@@ -108,7 +108,7 @@ export function adjust_starting_heap(requested_heap_goal: uint64, mutable derate
             }
         })
     }
-    let original_gogc = debug::set_gc_percent(my_gogc as integer)
+    let original_gogc = debug_pkg::set_gc_percent(my_gogc as integer)
     let mutable for_each_gc_lock = sync::Mutex {}
     let adjust_func = function() -> boolean {
         for_each_gc_lock.lock()
@@ -127,7 +127,7 @@ export function adjust_starting_heap(requested_heap_goal: uint64, mutable derate
             my_gogc = 100 * requested_heap_goal / calc_live - 100
             my_gogc = gogc_derate(my_gogc)
             if my_gogc > 125 {
-                let old_gogc = debug::set_gc_percent(my_gogc as integer)
+                let old_gogc = debug_pkg::set_gc_percent(my_gogc as integer)
                 if log_heap_tweaks {
                     let in_use = sample[SH_ALLOCS].value.uint64() - sample[SH_FREES].value.uint64()
                     metrics::read(sample)
@@ -142,7 +142,7 @@ export function adjust_starting_heap(requested_heap_goal: uint64, mutable derate
                 return true
             }
         }
-        let old_gogc = debug::set_gc_percent(original_gogc)
+        let old_gogc = debug_pkg::set_gc_percent(original_gogc)
         if log_heap_tweaks {
             let in_use = sample[SH_ALLOCS].value.uint64() - sample[SH_FREES].value.uint64()
             let over_pct = 100 * ((in_use as integer) - (requested_heap_goal as integer)) / (requested_heap_goal as integer)

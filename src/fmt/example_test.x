@@ -179,7 +179,7 @@ export function example_formats() {
     fmt::printf("%v %+v %#v\n", person, person, person)
     let pointer = &person
     fmt::printf("%v %p\n", pointer, nil as &integer)
-    let greats: [string; 5] = ["Kitano", "Kobayashi", "Kurosawa", "Miyazaki", "Ozu"]
+    let greats = ([string; 5]) { "Kitano", "Kobayashi", "Kurosawa", "Miyazaki", "Ozu" }
     fmt::printf("%v %q\n", greats, greats)
     let k_greats = greats[..<3]
     fmt::printf("%v %q %#v\n", k_greats, k_greats, k_greats)

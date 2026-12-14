@@ -10,11 +10,15 @@ import internal.strconv
 import internal.syscall.execenv
 import runtime
 import syscall
+import unsafe as _
 
+//go:linkname interrupt os.Interrupt
 export let interrupt: Signal = syscall::SIGINT
 
+//go:linkname kill os.Kill
 export let kill: Signal = syscall::SIGKILL
 
+//go:linkname start_process_inner os.startProcess
 function start_process_inner(name: string, argv: [string], attr: &ProcAttr) -> (&Process, Error) {
     let mutable err: Error = nil
     if attr != nil and attr.sys == nil and attr.dir != "" {

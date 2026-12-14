@@ -17,16 +17,16 @@ import testing
 
 export function test_large_text(mutable t: &testing::T) {
     if testing::short() or (buildcfg::goarch != "ppc64le" and buildcfg::goarch != "ppc64" and buildcfg::goarch != "arm") {
-        t.common.skipf("Skipping large text section test in short mode or on %s", buildcfg::goarch)
+        t.skipf("Skipping large text section test in short mode or on %s", buildcfg::goarch)
     }
     testenv::must_have_go_build(t)
     let mutable w = bytes::Buffer {}
     const FN = 4
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     {
         let err = os::write_file(tmpdir + "/go.mod", "module big_test\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let inst_on_arch = { "ppc64": "\tMOVD\tR0,R3\n", "ppc64le": "\tMOVD\tR0,R3\n", "arm": "\tMOVW\tR0,R1\n" }
@@ -46,7 +46,7 @@ export function test_large_text(mutable t: &testing::T) {
             fmt::fprintf(&w, "\tRET\n")
             let err = os::write_file(tmpdir + "/" + testname + ".s", w.bytes(), 0o666)
             if err != nil {
-                t.common.fatalf("can't write output: %v\n", err)
+                t.fatalf("can't write output: %v\n", err)
             }
             w.reset()
             j += 1
@@ -78,31 +78,31 @@ export function test_large_text(mutable t: &testing::T) {
     fmt::fprintf(&w, "}")
     let mutable err = os::write_file(tmpdir + "/bigfn.go", w.bytes(), 0o666)
     if err != nil {
-        t.common.fatalf("can't write output: %v\n", err)
+        t.fatalf("can't write output: %v\n", err)
     }
     let mutable cmd = go_cmd(t, "build", "-o", "bigtext")
     cmd.dir = tmpdir
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("Build failed for big text program with internal linking: %v, output: %s", err, out)
+        t.fatalf("Build failed for big text program with internal linking: %v, output: %s", err, out)
     }
     cmd = testenv::command(t, "./bigtext")
     cmd.dir = tmpdir
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("Program built with internal linking failed to run with err %v, output: %s", err, out)
+        t.fatalf("Program built with internal linking failed to run with err %v, output: %s", err, out)
     }
     cmd = go_cmd(t, "build", "-o", "bigtext", "-ldflags", "-linkmode=external")
     cmd.dir = tmpdir
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("Build failed for big text program with external linking: %v, output: %s", err, out)
+        t.fatalf("Build failed for big text program with external linking: %v, output: %s", err, out)
     }
     cmd = testenv::command(t, "./bigtext")
     cmd.dir = tmpdir
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("Program built with external linking failed to run with err %v, output: %s", err, out)
+        t.fatalf("Program built with external linking failed to run with err %v, output: %s", err, out)
     }
 }

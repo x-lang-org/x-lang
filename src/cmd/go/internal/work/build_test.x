@@ -20,15 +20,15 @@ import cmd.go.internal.load
 export function test_remove_dev_null(mutable t: &testing::T) {
     let (fi, mutable err) = os::lstat(os::DEV_NULL)
     if err != nil {
-        t.common.skip(err)
+        t.skip(err)
     }
     if fi.mode().is_regular() {
-        t.common.errorf("Lstat(%s).Mode().IsRegular() = true; expected false", os::DEV_NULL)
+        t.errorf("Lstat(%s).Mode().IsRegular() = true; expected false", os::DEV_NULL)
     }
     mayberemovefile(os::DEV_NULL)
     (_, err) = os::lstat(os::DEV_NULL)
     if err != nil {
-        t.common.errorf("mayberemovefile(%s) did remove it; oops", os::DEV_NULL)
+        t.errorf("mayberemovefile(%s) did remove it; oops", os::DEV_NULL)
     }
 }
 
@@ -60,11 +60,11 @@ export function test_split_pkg_config_output(mutable t: &testing::T) {
     ] {
         let (got, err) = split_pkg_config_output(test.in)
         if err != nil {
-            t.common.errorf("splitPkgConfigOutput on %#q failed with error %v", test.in, err)
+            t.errorf("splitPkgConfigOutput on %#q failed with error %v", test.in, err)
             continue
         }
         if not reflect::deep_equal(got, test.want) {
-            t.common.errorf("splitPkgConfigOutput(%#q) = %#q; want %#q", test.in, got, test.want)
+            t.errorf("splitPkgConfigOutput(%#q) = %#q; want %#q", test.in, got, test.want)
         }
     }
     for test in [
@@ -78,10 +78,10 @@ export function test_split_pkg_config_output(mutable t: &testing::T) {
     ] {
         let (got, err) = split_pkg_config_output(test.in)
         if err == nil {
-            t.common.errorf("splitPkgConfigOutput(%v) = %v; haven't failed with error as expected.", test.in, got)
+            t.errorf("splitPkgConfigOutput(%v) = %v; haven't failed with error as expected.", test.in, got)
         }
         if not reflect::deep_equal(got, test.want) {
-            t.common.errorf("splitPkgConfigOutput(%v) = %v; want %v", test.in, got, test.want)
+            t.errorf("splitPkgConfigOutput(%v) = %v; want %v", test.in, got, test.want)
         }
     }
 }
@@ -105,7 +105,7 @@ export function test_shared_lib_name(mutable t: &testing::T) {
             if data.rooted_at != "" {
                 let (tmp_gopath, mutable err) = os::mkdir_temp("", "gopath")
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let cwd = base::cwd()
                 let old_gopath = cfg::build_context.gopath
@@ -114,13 +114,13 @@ export function test_shared_lib_name(mutable t: &testing::T) {
                     os::chdir(cwd)
                     let err = os::remove_all(tmp_gopath)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }()
                 let root = filepath::join(tmp_gopath, "src", data.rooted_at)
                 err = os::mkdir_all(root, 0o755)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 cfg::build_context.gopath = tmp_gopath
                 os::chdir(root)
@@ -128,14 +128,14 @@ export function test_shared_lib_name(mutable t: &testing::T) {
             let (computed, err) = libname(data.args, data.pkgs)
             if err != nil {
                 if not data.expect_err {
-                    t.common.errorf("libname returned an error %q, expected a name", err.error())
+                    t.errorf("libname returned an error %q, expected a name", err.error())
                 }
             } else if data.expect_err {
-                t.common.errorf("libname returned %q, expected an error", computed)
+                t.errorf("libname returned %q, expected an error", computed)
             } else {
                 let expected = prefix + data.expected + suffix
                 if expected != computed {
-                    t.common.errorf("libname returned %q, expected %q", computed, expected)
+                    t.errorf("libname returned %q, expected %q", computed, expected)
                 }
             }
         }()
@@ -154,35 +154,35 @@ export function test_respect_setgid_dir(mutable t: &testing::T) {
     cfg::build_x = true
     let mutable cmd_buf = strings::Builder {}
     let mutable sh = new_shell("", &load::TextPrinter { writer: &cmd_buf })
-    let setgiddir = t.common.temp_dir()
+    let setgiddir = t.temp_dir()
     let mutable err = os::chown(setgiddir, os::getuid(), os::getgid())
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skip("skipping: chown is not supported on " + runtime::GOOS)
+            t.skip("skipping: chown is not supported on " + runtime::GOOS)
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = os::chmod(setgiddir, 0o755 | fs::MODE_SETGID)
         if err != nil {
             if testenv::syscall_is_not_supported(err) {
-                t.common.skip("skipping: chmod is not supported on " + runtime::GOOS)
+                t.skip("skipping: chmod is not supported on " + runtime::GOOS)
             }
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (fi, err) = os::stat(setgiddir)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if fi.mode() & fs::MODE_SETGID == 0 {
-            t.common.skip("skipping: Chmod ignored ModeSetgid on " + runtime::GOOS)
+            t.skip("skipping: Chmod ignored ModeSetgid on " + runtime::GOOS)
         }
     }
     let mutable pkgfile: &os::File = nil
     (pkgfile, err) = os::create_temp("", "pkgfile")
     if err != nil {
-        t.common.fatalf("os.CreateTemp(\"\", \"pkgfile\"): %v", err)
+        t.fatalf("os.CreateTemp(\"\", \"pkgfile\"): %v", err)
     }
     defer os::remove(pkgfile.name())
     defer pkgfile.close()
@@ -190,12 +190,12 @@ export function test_respect_setgid_dir(mutable t: &testing::T) {
     {
         let err = sh.move_or_copy_file(dir_gid_file, pkgfile.name(), 0o666, true)
         if err != nil {
-            t.common.fatalf("moveOrCopyFile: %v", err)
+            t.fatalf("moveOrCopyFile: %v", err)
         }
     }
     let got = strings::trim_space(cmd_buf.string())
     let want = sh.fmt_cmd("", "cp %s %s", pkgfile.name(), dir_gid_file)
     if got != want {
-        t.common.fatalf("moveOrCopyFile(%q, %q): want %q, got %q", dir_gid_file, pkgfile.name(), want, got)
+        t.fatalf("moveOrCopyFile(%q, %q): want %q, got %q", dir_gid_file, pkgfile.name(), want, got)
     }
 }

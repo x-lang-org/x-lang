@@ -42,7 +42,7 @@ export function test_y_cb_cr_roundtrip(mutable t: &testing::T) {
                             let (y, cb, cr) = rgb_to_y_cb_cr(r0, g0, b0)
                             let (r1, g1, b1) = y_cb_cr_to_rgb(y, cb, cr)
                             if delta(r0, r1) > 2 or delta(g0, g1) > 2 or delta(b0, b1) > 2 {
-                                t.common.fatalf("\nr0, g0, b0 = %d, %d, %d\ny,  cb, cr = %d, %d, %d\nr1, g1, b1 = %d, %d, %d", r0, g0, b0, y, cb, cr, r1, g1, b1)
+                                t.fatalf("\nr0, g0, b0 = %d, %d, %d\ny,  cb, cr = %d, %d, %d\nr1, g1, b1 = %d, %d, %d", r0, g0, b0, y, cb, cr, r1, g1, b1)
                             }
                             b += 3
                         }
@@ -75,7 +75,7 @@ export function test_y_cb_cr_to_rgb_consistency(mutable t: &testing::T) {
                             let b1 = (b0 >> 8) as uint8
                             let (r2, g2, b2) = y_cb_cr_to_rgb(x.y, x.cb, x.cr)
                             if r1 != r2 or g1 != g2 or b1 != b2 {
-                                t.common.fatalf("y, cb, cr = %d, %d, %d\nr1, g1, b1 = %d, %d, %d\nr2, g2, b2 = %d, %d, %d", y, cb, cr, r1, g1, b1, r2, g2, b2)
+                                t.fatalf("y, cb, cr = %d, %d, %d\nr1, g1, b1 = %d, %d, %d\nr2, g2, b2 = %d, %d, %d", y, cb, cr, r1, g1, b1, r2, g2, b2)
                             }
                             cr += 3
                         }
@@ -98,7 +98,7 @@ export function test_y_cb_cr_gray(mutable t: &testing::T) {
             {
                 let err = eq(c0, c1)
                 if err != nil {
-                    t.common.errorf("i=0x%02x:\n%v", i, err)
+                    t.errorf("i=0x%02x:\n%v", i, err)
                 }
             }
             i += 1
@@ -116,7 +116,7 @@ export function test_ny_cb_cr_a_alpha(mutable t: &testing::T) {
             {
                 let err = eq(c0, c1)
                 if err != nil {
-                    t.common.errorf("i=0x%02x:\n%v", i, err)
+                    t.errorf("i=0x%02x:\n%v", i, err)
                 }
             }
             i += 1
@@ -134,7 +134,7 @@ export function test_ny_cb_cr_ay_cb_cr(mutable t: &testing::T) {
             {
                 let err = eq(c0, c1)
                 if err != nil {
-                    t.common.errorf("i=0x%02x:\n%v", i, err)
+                    t.errorf("i=0x%02x:\n%v", i, err)
                 }
             }
             i += 1
@@ -160,7 +160,7 @@ export function test_cmyk_roundtrip(mutable t: &testing::T) {
                             let (c, m, y, k) = rgb_to_cmyk(r0, g0, b0)
                             let (r1, g1, b1) = cmyk_to_rgb(c, m, y, k)
                             if delta(r0, r1) > 1 or delta(g0, g1) > 1 or delta(b0, b1) > 1 {
-                                t.common.fatalf("\nr0, g0, b0 = %d, %d, %d\nc, m, y, k = %d, %d, %d, %d\nr1, g1, b1 = %d, %d, %d", r0, g0, b0, c, m, y, k, r1, g1, b1)
+                                t.fatalf("\nr0, g0, b0 = %d, %d, %d\nc, m, y, k = %d, %d, %d, %d\nr1, g1, b1 = %d, %d, %d", r0, g0, b0, c, m, y, k, r1, g1, b1)
                             }
                             b += 3
                         }
@@ -196,7 +196,7 @@ export function test_cmyk_to_rgb_consistency(mutable t: &testing::T) {
                                     let b1 = (b0 >> 8) as uint8
                                     let (r2, g2, b2) = cmyk_to_rgb(x.c, x.m, x.y, x.k)
                                     if r1 != r2 or g1 != g2 or b1 != b2 {
-                                        t.common.fatalf("c, m, y, k = %d, %d, %d, %d\nr1, g1, b1 = %d, %d, %d\nr2, g2, b2 = %d, %d, %d", c, m, y, k, r1, g1, b1, r2, g2, b2)
+                                        t.fatalf("c, m, y, k = %d, %d, %d, %d\nr1, g1, b1 = %d, %d, %d\nr2, g2, b2 = %d, %d, %d", c, m, y, k, r1, g1, b1, r2, g2, b2)
                                     }
                                     k += 11
                                 }
@@ -220,7 +220,7 @@ export function test_cmyk_gray(mutable t: &testing::T) {
             {
                 let err = eq(CMYK { c: 0x00, m: 0x00, y: 0x00, k: (255 - i) as uint8 }, Gray { y: i as uint8 })
                 if err != nil {
-                    t.common.errorf("i=0x%02x:\n%v", i, err)
+                    t.errorf("i=0x%02x:\n%v", i, err)
                 }
             }
             i += 1
@@ -237,19 +237,19 @@ export function test_palette(mutable t: &testing::T) {
     for (i, c) in p {
         let j = p.index(c)
         if i != j {
-            t.common.errorf("Index(%v): got %d (color = %v), want %d", c, j, p[j], i)
+            t.errorf("Index(%v): got %d (color = %v), want %d", c, j, p[j], i)
         }
     }
     let got = p.convert(RGBA { r: 0x80, g: 0x00, b: 0x00, a: 0x80 })
     let want = RGBA { r: 0x7f, g: 0x00, b: 0x00, a: 0x7f }
     if got != want {
-        t.common.errorf("got %v, want %v", got, want)
+        t.errorf("got %v, want %v", got, want)
     }
 }
 
-let mutable sink8: uint8 = 0
+let mutable sink8: uint8
 
-let mutable sink32: uint32 = 0
+let mutable sink32: uint32
 
 export function benchmark_y_cb_cr_to_rgb(mutable b: &testing::B) {
     b.run("0", function(b: &testing::B) {

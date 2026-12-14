@@ -26,15 +26,15 @@ export function test_sym_compare(mutable t: &testing::T) {
         gr.lookup("φ")
     ]
     if data.length() != want.length() {
-        t.common.fatal("want and data must match")
+        t.fatal("want and data must match")
     }
     if reflect::deep_equal(data, want) {
-        t.common.fatal("data must be shuffled")
+        t.fatal("data must be shuffled")
     }
     slices::sort_func(data, types::compare_syms)
     if not reflect::deep_equal(data, want) {
-        t.common.logf("want: %#v", want)
-        t.common.logf("data: %#v", data)
-        t.common.errorf("sorting failed")
+        t.logf("want: %#v", want)
+        t.logf("data: %#v", data)
+        t.errorf("sorting failed")
     }
 }

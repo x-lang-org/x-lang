@@ -1042,7 +1042,7 @@ export function (fr: FinishAsyncByteRead).read(mutable p: [byte]) -> (integer, E
 
 let nop_closer_type = reflect::type_of(io::nop_closer(nil))
 
-let nop_closer_writer_to_type = reflect::type_of(io::nop_closer(struct { export reader: io::Reader, export writer_to: io::WriterTo } {}))
+let nop_closer_writer_to_type = reflect::type_of(io::nop_closer(Anon_transfer_0 {}))
 
 // unwrap_nop_closer return the underlying reader and true if r is a NopCloser
 // else it return false.
@@ -1101,4 +1101,17 @@ export function (fw: BufioFlushWriter).write(p: [byte]) -> (integer, Error) {
         }
     }
     return (n, err)
+}
+
+struct Anon_transfer_0 {
+    export reader: io::Reader,
+    export writer_to: io::WriterTo,
+}
+
+export function (self_recv: Anon_transfer_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+export function (self_recv: Anon_transfer_0).write_to(w: io::Writer) -> (int64, Error) {
+    return self_recv.writer_to.write_to(w)
 }

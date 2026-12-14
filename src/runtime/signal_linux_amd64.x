@@ -129,6 +129,7 @@ function (c: &Sigctxt).set_sigaddr(x: uint64) {
     *(add(c.info as unsafe::Pointer, 2 * goarch::PTR_SIZE) as &uintptr) = x as uintptr
 }
 
+//go:linkname dump_sig_stack runtime.dumpSigStack
 // dump_sig_stack prints a signal stack with the context, fpstate pointer field within that context and
 // the beginning of the fpstate annotated by C/F/S respectively
 function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) {

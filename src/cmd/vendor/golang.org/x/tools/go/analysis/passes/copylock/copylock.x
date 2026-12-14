@@ -180,7 +180,7 @@ function check_copy_locks_call_expr(mutable pass: &analysis::Pass, ce: &ast::Cal
     {
         let (mutable fun, ok) = try_as<&types::Builtin>(pass.types_info.uses[id])
         if ok {
-            when fun.object.name() is {
+            when fun.name() is {
                 "len" | "cap" | "Sizeof" | "Offsetof" | "Alignof" => {
                     return
                 }
@@ -353,7 +353,7 @@ function lock_path(tpkg: &types::Package, mutable typ: types::Type, mutable seen
     let (mutable ttyp, mutable ok) = try_as<&types::Tuple>(typ.underlying())
     if ok {
         for v in ttyp.variables() {
-            let subpath = lock_path(tpkg, v.object.type(), seen)
+            let subpath = lock_path(tpkg, v.type(), seen)
             if subpath != nil {
                 return subpath.appending(typ.string())
             }
@@ -373,7 +373,7 @@ function lock_path(tpkg: &types::Package, mutable typ: types::Type, mutable seen
     }
     let nfields = styp.num_fields()
     for i in 0..<nfields {
-        let ftyp = styp.field(i).object.type()
+        let ftyp = styp.field(i).type()
         let subpath = lock_path(tpkg, ftyp, seen)
         if subpath != nil {
             return subpath.appending(typ.string())
@@ -390,7 +390,7 @@ function parent(stack: [ast::Node]) -> ast::Node {
     return nil
 }
 
-let mutable locker_type: &types::Interface = nil
+let mutable locker_type: &types::Interface
 
 // Construct a sync.Locker interface type.
 function init() {

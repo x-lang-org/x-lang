@@ -30,7 +30,7 @@ function dump(mutable r: &Ring) {
 function verify(mutable t: &testing::T, mutable r: &Ring, n_1: integer, sum: integer) {
     let mutable n = r.len()
     if n != n_1 {
-        t.common.errorf("r.Len() == %d; expected %d", n, n_1)
+        t.errorf("r.Len() == %d; expected %d", n, n_1)
     }
     n = 0
     let mutable s = 0
@@ -41,10 +41,10 @@ function verify(mutable t: &testing::T, mutable r: &Ring, n_1: integer, sum: int
         }
     })
     if n != n_1 {
-        t.common.errorf("number of forward iterations == %d; expected %d", n, n_1)
+        t.errorf("number of forward iterations == %d; expected %d", n, n_1)
     }
     if sum >= 0 and s != sum {
-        t.common.errorf("forward ring sum = %d; expected %d", s, sum)
+        t.errorf("forward ring sum = %d; expected %d", s, sum)
     }
     if r == nil {
         return
@@ -55,30 +55,30 @@ function verify(mutable t: &testing::T, mutable r: &Ring, n_1: integer, sum: int
             let mutable q = r
             while p == nil or q != r {
                 if p != nil and p != q.prev_field {
-                    t.common.errorf("prev = %p, expected q.prev = %p\n", p, q.prev_field)
+                    t.errorf("prev = %p, expected q.prev = %p\n", p, q.prev_field)
                 }
                 p = q
                 q = q.next_field
             }
         }
         if p != r.prev_field {
-            t.common.errorf("prev = %p, expected r.prev = %p\n", p, r.prev_field)
+            t.errorf("prev = %p, expected r.prev = %p\n", p, r.prev_field)
         }
     }
     if r.next() != r.next_field {
-        t.common.errorf("r.Next() != r.next")
+        t.errorf("r.Next() != r.next")
     }
     if r.prev() != r.prev_field {
-        t.common.errorf("r.Prev() != r.prev")
+        t.errorf("r.Prev() != r.prev")
     }
     if r.move(0) != r {
-        t.common.errorf("r.Move(0) != r")
+        t.errorf("r.Move(0) != r")
     }
     if r.move(n_1) != r {
-        t.common.errorf("r.Move(%d) != r", n_1)
+        t.errorf("r.Move(%d) != r", n_1)
     }
     if r.move(-n_1) != r {
-        t.common.errorf("r.Move(%d) != r", -n_1)
+        t.errorf("r.Move(%d) != r", -n_1)
     }
     {
         let mutable i = 0
@@ -86,10 +86,10 @@ function verify(mutable t: &testing::T, mutable r: &Ring, n_1: integer, sum: int
             let ni = n_1 + i
             let mi = ni % n_1
             if r.move(ni) != r.move(mi) {
-                t.common.errorf("r.Move(%d) != r.Move(%d)", ni, mi)
+                t.errorf("r.Move(%d) != r.Move(%d)", ni, mi)
             }
             if r.move(-ni) != r.move(-mi) {
-                t.common.errorf("r.Move(%d) != r.Move(%d)", -ni, -mi)
+                t.errorf("r.Move(%d) != r.Move(%d)", -ni, -mi)
             }
             i += 1
         }
@@ -153,12 +153,12 @@ export function test_link1(mutable t: &testing::T) {
     let mutable r2a = r1a.link(&r1b)
     verify(t, r2a, 2, 1)
     if r2a != r1a {
-        t.common.errorf("a) 2-element link failed")
+        t.errorf("a) 2-element link failed")
     }
     let mutable r2b = r2a.link(r2a.next())
     verify(t, r2b, 2, 1)
     if r2b != r2a.next() {
-        t.common.errorf("b) 2-element link failed")
+        t.errorf("b) 2-element link failed")
     }
     let r1c = r2b.link(r2b)
     verify(t, r1c, 1, 1)

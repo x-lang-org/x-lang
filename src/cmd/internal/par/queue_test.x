@@ -14,7 +14,7 @@ export function test_queue_idle(mutable t: &testing::T) {
         q.idle().receive() => {
         }
         _ => {
-            t.common.errorf("NewQueue(1) is not initially idle.")
+            t.errorf("NewQueue(1) is not initially idle.")
         }
     }
     let started = Channel<struct {}>::new()
@@ -27,7 +27,7 @@ export function test_queue_idle(mutable t: &testing::T) {
     let idle = q.idle()
     wait race {
         idle.receive() => {
-            t.common.errorf("NewQueue(1) is marked idle while processing work.")
+            t.errorf("NewQueue(1) is marked idle while processing work.")
         }
         _ => {
         }
@@ -40,7 +40,7 @@ export function test_queue_backlog(mutable t: &testing::T) {
     const MAX_ACTIVE = 2
     const TOTAL_WORK = 3 * MAX_ACTIVE
     let mutable q = new_queue(MAX_ACTIVE)
-    t.common.logf("q = NewQueue(%d)", MAX_ACTIVE)
+    t.logf("q = NewQueue(%d)", MAX_ACTIVE)
     let mutable wg = sync::WaitGroup {}
     wg.add(TOTAL_WORK)
     let mutable started = ([Channel<struct {}>])::with_length(TOTAL_WORK)
@@ -60,7 +60,7 @@ export function test_queue_backlog(mutable t: &testing::T) {
         } else {
             wait race {
                 c.receive() => {
-                    t.common.errorf("Work item %d started before previous items finished.", i)
+                    t.errorf("Work item %d started before previous items finished.", i)
                 }
                 _ => {
                 }

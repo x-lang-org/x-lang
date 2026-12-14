@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_arm64_darwin.go
 module cpu
 
+import unsafe as _
+
+//go:linkname os_init internal/cpu.osInit
 function os_init() {
     arm64.has_atomics = sysctl_enabled("hw.optional.armv8_1_atomics\x00" as [byte])
     arm64.has_crc32 = sysctl_enabled("hw.optional.armv8_crc32\x00" as [byte])

@@ -399,9 +399,9 @@ function replacement_from(mutable ld: &Loader, mod: module_val::Version) -> (mod
 
 function replace_relative_to(mutable ld: &Loader) -> string {
     {
-        let work_file_path = work_file_path(ld)
-        if work_file_path != "" {
-            return filepath::dir(work_file_path)
+        let work_file_path_1 = work_file_path(ld)
+        if work_file_path_1 != "" {
+            return filepath::dir(work_file_path_1)
         }
     }
     return ld.main_modules.mod_root(ld.main_modules.must_get_single_main_module(ld))
@@ -414,13 +414,13 @@ function canonicalize_replace_path(ld: &Loader, r: module_val::Version, mod_root
     if filepath::is_abs(r.path) or r.version != "" or mod_root == "" {
         return r
     }
-    let work_file_path = work_file_path(ld)
-    if work_file_path == "" {
+    let work_file_path_1 = work_file_path(ld)
+    if work_file_path_1 == "" {
         return r
     }
     let abs = filepath::join(mod_root, r.path)
     {
-        let (rel, err) = filepath::rel(filepath::dir(work_file_path), abs)
+        let (rel, err) = filepath::rel(filepath::dir(work_file_path_1), abs)
         if err == nil {
             return module_val::Version { path: to_directory_path(rel), version: r.version }
         }
@@ -552,7 +552,7 @@ function (i: &ModFileIndex).mod_file_is_dirty(mod_file: &modfile::File) -> boole
 // raw_go_version records the Go version parsed from each module's go.mod file.
 // If a module is replaced, the version of the replacement is keyed by the
 // replacement module.Version, not the version being replaced.
-let mutable raw_go_version = sync::Map {}
+let mutable raw_go_version: sync::Map
 
 // A modFileSummary is a summary of a go.mod file for which we do not need to
 // retain complete information — for example, the go.mod file of a dependency
@@ -734,7 +734,7 @@ function summary_from_mod_file(m: module_val::Version, f: &modfile::File) -> (&M
     return (summary, nil)
 }
 
-let mutable raw_go_mod_summary_cache = par::ErrCache<module_val::Version, &ModFileSummary> {}
+let mutable raw_go_mod_summary_cache: par::ErrCache<module_val::Version, &ModFileSummary>
 
 // raw_go_mod_data returns the content of the go.mod file for module m, ignoring
 // all replacements that may apply to m.
@@ -810,7 +810,7 @@ function query_latest_version_ignoring_retractions(ld: &Loader, ctx: context::Co
     })
 }
 
-let mutable latest_version_ignoring_retractions_cache = par::ErrCache<string, module_val::Version> {}
+let mutable latest_version_ignoring_retractions_cache: par::ErrCache<string, module_val::Version>
 
 // to_directory_path adds a prefix if necessary so that path in unambiguously
 // an absolute path or a relative path starting with a '.' or '..'

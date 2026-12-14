@@ -11,8 +11,9 @@ import runtime
 import sync
 import unsafe
 
+//go:linkname fork_lock syscall.ForkLock
 // fork_lock is not used on plan9.
-export let mutable fork_lock = sync::RWMutex {}
+export let mutable fork_lock: sync::RWMutex
 
 // gstringb reads a non-empty string from b, prefixed with a 16-bit length in little-endian order.
 // It returns the string as a byte slice, or nil if b is too short to contain the length or
@@ -53,6 +54,7 @@ function gdirname(mutable buf: [byte]) -> ([byte], [byte]) {
     return (name, rest)
 }
 
+//go:linkname string_slice_ptr syscall.StringSlicePtr
 // string_slice_ptr converts a slice of strings to a slice of pointers
 // to NUL-terminated byte arrays. If any string contains a NUL byte
 // this function panics instead of returning an error.
@@ -70,6 +72,7 @@ export function string_slice_ptr(ss: [string]) -> [&byte] {
     return bb
 }
 
+//go:linkname slice_ptr_from_strings syscall.SlicePtrFromStrings
 // slice_ptr_from_strings converts a slice of strings to a slice of
 // pointers to NUL-terminated byte arrays. If any string contains
 // a NUL byte, it returns (nil, `einval`).
@@ -95,7 +98,7 @@ function readdirnames(dirfd: integer) -> ([string], Error) {
     let mutable names: [string] = nil
     let err: Error = nil
     names = ([string])::with_capacity(100)
-    let buf: [byte; 65535] = ([byte; 65535])::zero()
+    let buf: [byte; STATMAX] = ([byte; 65535])::zero()
     loop {
         let (n, e) = read(dirfd, buf[..])
         if e != nil {
@@ -122,6 +125,7 @@ function readdirnames(dirfd: integer) -> ([string], Error) {
 // name of the directory containing names and control files for all open file descriptors
 let mutable dupdev
 
+//go:linkname fork_and_exec_in_child syscall.forkAndExecInChild
 // fork_and_exec_in_child forks the process, calling dup onto 0..fd.length()
 // and finally invoking exec(argv0, argvv, envv) in the child.
 // If a dup or exec fails, it writes the error string to pipe.
@@ -138,8 +142,8 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], envv: [EnvI
     let mutable i: integer = 0
     let mutable clearenv: integer = 0
     let mutable envfd: integer = 0
-    let mutable errbuf: [byte; 128] = ([byte; 128])::zero()
-    let mutable statbuf: [byte; 65535] = ([byte; 65535])::zero()
+    let mutable errbuf: [byte; ERRMAX] = ([byte; 128])::zero()
+    let mutable statbuf: [byte; STATMAX] = ([byte; 65535])::zero()
     let mutable dupdevfd: integer = 0
     let mutable n: integer = 0
     let mutable b: [byte] = nil
@@ -291,6 +295,7 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], envv: [EnvI
     }
 }
 
+//go:linkname close_fd_except syscall.closeFdExcept
 // close the numbered file descriptor, unless it is fd1, fd2, or a member of fds.
 //go:nosplit
 function close_fd_except(n: integer, fd1: integer, fd2: integer, fds: [integer]) {
@@ -305,6 +310,7 @@ function close_fd_except(n: integer, fd1: integer, fd2: integer, fds: [integer])
     raw_syscall(SYS_CLOSE, n as uintptr, 0, 0)
 }
 
+//go:linkname cexec_pipe syscall.cexecPipe
 function cexec_pipe(mutable p: [integer]) -> Error {
     let mutable e = pipe(p)
     if e != nil {
@@ -339,16 +345,19 @@ export struct SysProcAttr {
     export rfork: integer,
 }
 
-let mutable zero_proc_attr = ProcAttr {}
+//go:linkname zero_proc_attr syscall.zeroProcAttr
+let mutable zero_proc_attr: ProcAttr
 
-let mutable zero_sys_proc_attr = SysProcAttr {}
+//go:linkname zero_sys_proc_attr syscall.zeroSysProcAttr
+let mutable zero_sys_proc_attr: SysProcAttr
 
+//go:linkname fork_exec_inner syscall.forkExec
 function fork_exec_inner(argv0: string, argv: [string], mutable attr: &ProcAttr) -> (integer, Error) {
     let mutable pid: integer = 0
     let mutable err: Error = nil
     let mutable p: [integer; 2] = ([integer; 2])::zero()
     let mutable n: integer = 0
-    let errbuf: [byte; 128] = ([byte; 128])::zero()
+    let errbuf: [byte; ERRMAX] = ([byte; 128])::zero()
     let mutable wmsg = Waitmsg {}
     if attr == nil {
         attr = &zero_proc_attr
@@ -445,8 +454,9 @@ export function (self_recv: WaitErr).signaled() -> boolean {
     return self_recv.waitmsg.signaled()
 }
 
-let mutable procs = struct { export mutex: sync::Mutex, waits: {integer: Channel<&WaitErr>} } {}
+let mutable procs: struct { export mutex: sync::Mutex, waits: {integer: Channel<&WaitErr>} }
 
+//go:linkname start_process_inner syscall.startProcess
 // start_process_inner starts a new task, tied to the OS
 // thread, which runs the process and subsequently waits
 // for it to finish, communicating the process stats back
@@ -489,11 +499,13 @@ function start_process_inner(argv0: string, argv: [string], attr: &ProcAttr) -> 
     return (ret.pid, ret.err)
 }
 
+//go:linkname fork_exec syscall.ForkExec
 // Combination of fork and exec, careful to be thread safe.
 export function fork_exec(argv0: string, argv: [string], attr: &ProcAttr) -> (integer, Error) {
     return start_process_inner(argv0, argv, attr)
 }
 
+//go:linkname start_process syscall.StartProcess
 // start_process wraps `fork_exec` for package os.
 export function start_process(argv0: string, argv: [string], attr: &ProcAttr) -> (integer, uintptr, Error) {
     let mutable pid: integer = 0
@@ -502,6 +514,7 @@ export function start_process(argv0: string, argv: [string], attr: &ProcAttr) ->
     return (pid, 0, err)
 }
 
+//go:linkname exec syscall.Exec
 // Ordinary exec.
 export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
     let mutable err: Error = nil
@@ -541,6 +554,7 @@ export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
     return e1
 }
 
+//go:linkname wait_process syscall.WaitProcess
 // wait_process waits until the pid of a
 // running process is found in the queue of
 // wait messages. It is used in conjunction

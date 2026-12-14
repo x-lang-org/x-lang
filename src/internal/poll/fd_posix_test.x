@@ -9,7 +9,9 @@ module poll_test
 import internal.poll as .
 import io
 import testing
+import unsafe as _
 
+//go:linkname eof_error_tests internal/poll.eofErrorTests
 let eof_error_tests: [struct { n: integer, err: Error, fd: &FD, expected: Error }] = [struct { n: integer, err: Error, fd: &poll::FD, expected: Error } {
     n: 100,
     err: nil,
@@ -72,11 +74,12 @@ let eof_error_tests: [struct { n: integer, err: Error, fd: &FD, expected: Error 
     expected: err_net_closing,
 }]
 
+//go:linkname test_eof_error internal/poll.TestEOFError
 export function test_eof_error(mutable t: &testing::T) {
     for tt in eof_error_tests {
         let actual = tt.fd.eof_error(tt.n, tt.err)
         if actual != tt.expected {
-            t.common.errorf("eofError(%v, %v, %v): expected %v, actual %v", tt.n, tt.err, tt.fd.zero_read_is_eof, tt.expected, actual)
+            t.errorf("eofError(%v, %v, %v): expected %v, actual %v", tt.n, tt.err, tt.fd.zero_read_is_eof, tt.expected, actual)
         }
     }
 }

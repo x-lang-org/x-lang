@@ -23,7 +23,7 @@ export function test_check_valid_http2_request(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = check_valid_http2_request_headers(tt.h)
         if not equal_error(got, tt.want) {
-            t.common.errorf("%d. checkValidHTTP2Request = %v; want %v", i, got, tt.want)
+            t.errorf("%d. checkValidHTTP2Request = %v; want %v", i, got, tt.want)
         }
     }
 }
@@ -40,7 +40,7 @@ export function test_canonical_header_cache_growth(mutable t: &testing::T) {
             let h = fmt::sprintf("%v-%v", base, count)
             let c = sc.canonical_header(h)
             if h.length() != c.length() {
-                t.common.errorf("sc.canonicalHeader(%q) = %q, want same length", h, c)
+                t.errorf("sc.canonicalHeader(%q) = %q, want same length", h, c)
             }
             count += 1
             added += h.length()
@@ -50,7 +50,7 @@ export function test_canonical_header_cache_growth(mutable t: &testing::T) {
             total += k.length() + v.length() + 100
         }
         if total > MAX_CACHED_CANONICAL_HEADERS_KEYS_SIZE {
-            t.common.errorf("after adding %v ~%v-byte headers, canonHeader cache is ~%v bytes, want <%v", count, size, total, MAX_CACHED_CANONICAL_HEADERS_KEYS_SIZE)
+            t.errorf("after adding %v ~%v-byte headers, canonHeader cache is ~%v bytes, want <%v", count, size, total, MAX_CACHED_CANONICAL_HEADERS_KEYS_SIZE)
         }
     }
 }

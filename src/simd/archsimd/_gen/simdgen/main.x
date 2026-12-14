@@ -97,38 +97,37 @@ import slices
 import strings
 import simd.archsimd._gen.simdgen.arm64
 import simd.archsimd._gen.unify
-import "gopkg.in/yaml.v3"
 
-let xed_path = flag::string("xedPath", "", "load XED datafiles from `path`")
+let xed_path = flag::string_val("xedPath", "", "load XED datafiles from `path`")
 
-let arm64_path = flag::string("arm64Path", "", "load ARM64 instruction xml definitions from `path`")
+let arm64_path = flag::string_val("arm64Path", "", "load ARM64 instruction xml definitions from `path`")
 
-let flag_q = flag::string("q", "", "query: read `def` as another input (skips final validation)")
+let flag_q = flag::string_val("q", "", "query: read `def` as another input (skips final validation)")
 
-let flag_o = flag::string("o", "yaml", "output type: yaml, godefs (generate definitions into a Go source tree")
+let flag_o = flag::string_val("o", "yaml", "output type: yaml, godefs (generate definitions into a Go source tree")
 
-let flag_go_def_root = flag::string("goroot", ".", "the path to the Go dev directory that will receive the generated files")
+let flag_go_def_root = flag::string_val("goroot", ".", "the path to the Go dev directory that will receive the generated files")
 
-export let flag_no_dedup = flag::bool("nodedup", false, "disable deduplicating godefs of 2 qualifying operations from different extensions")
+export let flag_no_dedup = flag::bool_val("nodedup", false, "disable deduplicating godefs of 2 qualifying operations from different extensions")
 
-export let flag_no_const_imm_porting = flag::bool("noconstimmporting", false, "disable const immediate porting from op to imm operand")
+export let flag_no_const_imm_porting = flag::bool_val("noconstimmporting", false, "disable const immediate porting from op to imm operand")
 
 // flag_arch must be pre-initialized to a bogus value because there have been initializations that depended on it
-export let flag_arch = flag::string("arch", "must be specified, amd64 or arm64", "the target architecture")
+export let flag_arch = flag::string_val("arch", "must be specified, amd64 or arm64", "the target architecture")
 
-export let verbose = flag::bool("v", false, "verbose")
+export let verbose = flag::bool_val("v", false, "verbose")
 
-let flag_debug_xed = flag::bool("debug-xed", false, "show XED instructions")
+let flag_debug_xed = flag::bool_val("debug-xed", false, "show XED instructions")
 
-let flag_debug_unify = flag::bool("debug-unify", false, "print unification trace")
+let flag_debug_unify = flag::bool_val("debug-unify", false, "print unification trace")
 
-let flag_debug_html = flag::string("debug-html", "", "write unification trace to `file.html`")
+let flag_debug_html = flag::string_val("debug-html", "", "write unification trace to `file.html`")
 
-export let flag_report_dup = flag::bool("reportdup", false, "report the duplicate godefs")
+export let flag_report_dup = flag::bool_val("reportdup", false, "report the duplicate godefs")
 
-let flag_cpu_profile = flag::string("cpuprofile", "", "write CPU profile to `file`")
+let flag_cpu_profile = flag::string_val("cpuprofile", "", "write CPU profile to `file`")
 
-let flag_mem_profile = flag::string("memprofile", "", "write memory profile to `file`")
+let flag_mem_profile = flag::string_val("memprofile", "", "write memory profile to `file`")
 
 const SIMD_PACKAGE = "simd/archsimd"
 

@@ -6,6 +6,7 @@
 // /usr/include/asm/unistd.h for the syscall number definitions.
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 

@@ -15,7 +15,7 @@ import cmd.cgo.internal.test.issue9510b
 
 function test9510(mutable t: &testing::T) {
     if runtime::GOARCH == "arm" {
-        t.common.skip("skipping because libgcc may be a Thumb library")
+        t.skip("skipping because libgcc may be a Thumb library")
     }
     issue9510a::f(1, 1)
     issue9510b::f(1, 1)

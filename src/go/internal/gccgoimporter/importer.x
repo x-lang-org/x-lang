@@ -35,10 +35,7 @@ function find_export_file(searchpaths: [string], pkgpath: string) -> (string, Er
     for spath in searchpaths {
         let pkgfullpath = filepath::join(spath, pkgpath)
         let (pkgdir, name) = filepath::split(pkgfullpath)
-        for filepath in [
-            pkgfullpath, pkgfullpath + ".gox", pkgdir + "lib" + name + ".so",
-            pkgdir + "lib" + name + ".a", pkgfullpath + ".o"
-        ] {
+        for filepath in ([string; 5]) { pkgfullpath, pkgfullpath + ".gox", pkgdir + "lib" + name + ".so", pkgdir + "lib" + name + ".a", pkgfullpath + ".o" } {
             let (fi, err) = os::stat(filepath)
             if err == nil and not fi.is_dir() {
                 return (filepath, nil)

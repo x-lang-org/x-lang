@@ -12,7 +12,7 @@ import strconv
 // test_version is initialized in the go command test binary
 // to be $TESTGO_VERSION, to allow tests to override the
 // go command's idea of its own version as returned by Local.
-export let mutable test_version: string = ""
+export let mutable test_version: string
 
 // local returns the local Go version, the one implemented by this go command.
 export function local() -> string {

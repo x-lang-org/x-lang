@@ -24,7 +24,7 @@ const PHASE_FLOW_END = "f"
 
 const BIND_ENCLOSING_SLICE = "e"
 
-let mutable trace_started = atomic::Bool {}
+let mutable trace_started: atomic::Bool
 
 function get_trace_context(ctx: context::Context) -> (TraceContext, boolean) {
     if not trace_started.load() {

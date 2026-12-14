@@ -72,11 +72,11 @@ function (mutable e: &Escape).expr_skip_init(mutable k: Hole, n: ir::Node) {
         }
         ir::ODOTTYPE | ir::ODOTTYPE2 => {
             let mutable n = assert_as<&ir::TypeAssertExpr>(n)
-            e.expr(k.dot_type(n.mini_expr.type(), n, "dot"), n.x)
+            e.expr(k.dot_type(n.type(), n, "dot"), n.x)
         }
         ir::ODYNAMICDOTTYPE | ir::ODYNAMICDOTTYPE2 => {
             let mutable n = assert_as<&ir::DynamicTypeAssertExpr>(n)
-            e.expr(k.dot_type(n.mini_expr.type(), n, "dot"), n.x)
+            e.expr(k.dot_type(n.type(), n, "dot"), n.x)
         }
         ir::OINDEX => {
             let n = assert_as<&ir::IndexExpr>(n)
@@ -101,9 +101,9 @@ function (mutable e: &Escape).expr_skip_init(mutable k: Hole, n: ir::Node) {
         }
         ir::OCONV | ir::OCONVNOP => {
             let mutable n = assert_as<&ir::ConvExpr>(n)
-            if (ir::should_check_ptr(e.curfn, 2) or ir::should_asan_check_ptr(e.curfn)) and n.mini_expr.type().is_unsafe_ptr() and n.x.type().is_ptr() {
+            if (ir::should_check_ptr(e.curfn, 2) or ir::should_asan_check_ptr(e.curfn)) and n.type().is_unsafe_ptr() and n.x.type().is_ptr() {
                 e.assign_heap(n.x, "conversion to unsafe.Pointer", n)
-            } else if n.mini_expr.type().is_unsafe_ptr() and n.x.type().is_uintptr() {
+            } else if n.type().is_unsafe_ptr() and n.x.type().is_uintptr() {
                 e.unsafe_value(k, n.x)
             } else {
                 e.expr(k, n.x)
@@ -231,7 +231,7 @@ function (mutable e: &Escape).expr_skip_init(mutable k: Hole, n: ir::Node) {
                         }
                     }
                     for n in fn.dcl {
-                        if n.mini_expr.mini_node.op() == ir::ONAME and n.opt == nil {
+                        if n.op() == ir::ONAME and n.opt == nil {
                             e.batch.with(fn).new_loc(n, true)
                         }
                     }

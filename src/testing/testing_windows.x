@@ -57,7 +57,7 @@ function (a: HighPrecisionTime).sub(b: HighPrecisionTime) -> time::Duration {
     return quo as time::Duration
 }
 
-let mutable query_performance_frequency: int64 = 0
+let mutable query_performance_frequency: int64
 
 // high_precision_time_since returns duration since a.
 function high_precision_time_since(a: HighPrecisionTime) -> time::Duration {

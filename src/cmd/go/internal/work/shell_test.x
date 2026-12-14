@@ -67,24 +67,24 @@ export function fuzz_split_pkg_config_output(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, b: [byte]) {
         t.parallel()
         if bytes::contains_any(b, "*?[#~%\x00{}!") {
-            t.common.skipf("skipping %#q: contains a sometimes-quoted character", b)
+            t.skipf("skipping %#q: contains a sometimes-quoted character", b)
         }
         for c in b {
             if c > unicode::MAX_ASCII {
-                t.common.skipf("skipping %#q: contains a non-ASCII character %q", b, c)
+                t.skipf("skipping %#q: contains a non-ASCII character %q", b, c)
             }
             if not unicode::is_graphic(c as character) and not unicode::is_space(c as character) {
-                t.common.skipf("skipping %#q: contains non-graphic character %q", b, c)
+                t.skipf("skipping %#q: contains non-graphic character %q", b, c)
             }
         }
         let (args, mutable err) = split_pkg_config_output(b)
         if err != nil {
-            t.common.logf("%#q: %v", b, err)
+            t.logf("%#q: %v", b, err)
             return
         }
-        t.common.logf("splitPkgConfigOutput(%#q) = %#q", b, args)
+        t.logf("splitPkgConfigOutput(%#q) = %#q", b, args)
         if args.length() == 0 {
-            t.common.skipf("skipping %#q: contains no arguments", b)
+            t.skipf("skipping %#q: contains no arguments", b)
         }
         let mutable buf = strings::Builder {}
         for arg in args {
@@ -93,7 +93,7 @@ export function fuzz_split_pkg_config_output(mutable f: &testing::F) {
         }
         let want_out = buf.string()
         if strings::count(want_out, "\n") != args.length() + bytes::count(b, "\n" as [byte]) {
-            t.common.skipf("skipping %#q: contains a bare newline", b)
+            t.skipf("skipping %#q: contains a bare newline", b)
         }
         let mutable cmd = testenv::command(t, "/bin/sh", "-c", "printf '%s\n' " + (b as string))
         cmd.env = cmd.environ().appending_all(["LC_ALL=POSIX", "POSIXLY_CORRECT=1"])
@@ -101,12 +101,12 @@ export function fuzz_split_pkg_config_output(mutable f: &testing::F) {
         let mutable out: [byte] = nil
         (out, err) = cmd.output()
         if err != nil {
-            t.common.fatalf("%#q: %v\n%s", cmd.args, err, cmd.stderr)
+            t.fatalf("%#q: %v\n%s", cmd.args, err, cmd.stderr)
         }
         if out as string != want_out {
-            t.common.logf("%#q:\n%#q", cmd.args, out)
-            t.common.logf("want:\n%#q", want_out)
-            t.common.errorf("parsed args do not match")
+            t.logf("%#q:\n%#q", cmd.args, out)
+            t.logf("want:\n%#q", want_out)
+            t.errorf("parsed args do not match")
         }
     })
 }

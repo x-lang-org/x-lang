@@ -15,7 +15,7 @@ import syscall
 // and calling the Fd method should return a blocking descriptor.
 export function test_file_fd_blocks(mutable t: &testing::T) {
     if not testable_network("unix") {
-        t.common.skipf("skipping: unix sockets not supported")
+        t.skipf("skipping: unix sockets not supported")
     }
     let mutable ls = new_local_server(t, "unix")
     defer ls.teardown()
@@ -33,66 +33,66 @@ export function test_file_fd_blocks(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer done.close()
     let (client, mutable err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer client.close()
     {
         let err = errc.receive()
         if err != nil {
-            t.common.fatalf("server error: %v", err)
+            t.fatalf("server error: %v", err)
         }
     }
     let mutable rawconn: syscall::RawConn = nil
     (rawconn, err) = (assert_as<&UnixConn>(client)).syscall_conn()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = rawconn.control(function(fd: uintptr) {
         let (nonblock, err) = unix::is_nonblock(fd as integer)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not nonblock {
-            t.common.fatal("unix socket is in blocking mode")
+            t.fatal("unix socket is in blocking mode")
         }
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable file: &os::File = nil
     (file, err) = (assert_as<&UnixConn>(client)).conn.file()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (rawconn, err) = file.syscall_conn()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = rawconn.control(function(fd: uintptr) {
         let (nonblock, err) = unix::is_nonblock(fd as integer)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not nonblock {
-            t.common.fatal("unix socket as os.File is in blocking mode")
+            t.fatal("unix socket as os.File is in blocking mode")
         }
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let fd = file.fd()
     let mutable nonblock: boolean = false
     (nonblock, err) = unix::is_nonblock(fd as integer)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if nonblock {
-        t.common.error("unix socket through os.File.Fd is non-blocking")
+        t.error("unix socket through os.File.Fd is non-blocking")
     }
 }

@@ -59,13 +59,13 @@ export function mutator_utilization_v2(mutable events: [Event], flags: UtilFlags
         time: int64,
         n: integer,
     }
-    let mutable out = []
+    let mutable out: [[MutatorUtil]] = []
     let mutable stw = 0
-    let mutable ps = []
+    let mutable ps: [PerP] = []
     let mutable in_gc = ({GoID: boolean})::new()
     let mutable states = ({GoID: GoState})::new()
     let mutable bg_mark = ({GoID: boolean})::new()
-    let mutable procs = []
+    let mutable procs: [ProcsCount] = []
     let mutable n_sync = 0
     let handle_stw = function(r: Range) -> boolean {
         return flags & UTIL_STW != 0 and is_gcstw(r)

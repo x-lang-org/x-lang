@@ -41,10 +41,11 @@ export function (self_recv: DLL).release() -> Error {
     return self_recv.dll.release()
 }
 
+//go:linkname get_dll runtime.GetDLL
 export function get_dll(mutable t: &testing::T, name: string) -> &DLL {
     let (d, e) = syscall::load_dll(name)
     if e != nil {
-        t.common.fatal(e)
+        t.fatal(e)
     }
     return &DLL { dll: d, t: t }
 }
@@ -52,11 +53,12 @@ export function get_dll(mutable t: &testing::T, name: string) -> &DLL {
 export function (mutable d: &DLL).proc(name: string) -> &syscall::Proc {
     let (p, e) = d.dll.find_proc(name)
     if e != nil {
-        d.t.common.fatal(e)
+        d.t.fatal(e)
     }
     return p
 }
 
+//go:linkname test_std_call runtime.TestStdCall
 export function test_std_call(mutable t: &testing::T) {
     struct Rect {
         left: int32,
@@ -68,10 +70,11 @@ export function test_std_call(mutable t: &testing::T) {
     let expected = Rect { left: 1, top: 1, right: 40, bottom: 60 }
     let (a, _, _) = get_dll(t, "user32.dll").proc("UnionRect").call((&res) as unsafe::Pointer as uintptr, (&Rect { left: 10, top: 1, right: 14, bottom: 60 }) as unsafe::Pointer as uintptr, (&Rect { left: 1, top: 2, right: 40, bottom: 50 }) as unsafe::Pointer as uintptr)
     if a != 1 or res.left != expected.left or res.top != expected.top or res.right != expected.right or res.bottom != expected.bottom {
-        t.common.error("stdcall USER32.UnionRect returns", a, "res=", res)
+        t.error("stdcall USER32.UnionRect returns", a, "res=", res)
     }
 }
 
+//go:linkname test64_bit_return_std_call runtime.Test64BitReturnStdCall
 export function test64_bit_return_std_call(mutable t: &testing::T) {
     const VER_BUILDNUMBER = 0x0000004
     const VER_MAJORVERSION = 0x0000002
@@ -112,40 +115,42 @@ export function test64_bit_return_std_call(mutable t: &testing::T) {
     vi.os_version_info_size = unsafe::sizeof(vi) as uint32
     let (r, _, e2) = d.proc("VerifyVersionInfoW").call((&vi) as unsafe::Pointer as uintptr, VER_MAJORVERSION | VER_MINORVERSION | VER_SERVICEPACKMAJOR | VER_SERVICEPACKMINOR, m1, m2)
     if r == 0 and e2 != ERROR_OLD_WIN_VERSION {
-        t.common.errorf("VerifyVersionInfo failed: %s", e2)
+        t.errorf("VerifyVersionInfo failed: %s", e2)
     }
 }
 
+//go:linkname test_c_decl runtime.TestCDecl
 export function test_c_decl(mutable t: &testing::T) {
     let mutable buf: [byte; 50] = ([byte; 50])::zero()
     let (fmtp, _) = syscall::byte_ptr_from_string("%d %d %d")
     let (a, _, _) = get_dll(t, "user32.dll").proc("wsprintfA").call((&buf[0]) as unsafe::Pointer as uintptr, fmtp as unsafe::Pointer as uintptr, 1000, 2000, 3000)
     if buf[..<a] as string != "1000 2000 3000" {
-        t.common.error("cdecl USER32.wsprintfA returns", a, "buf=", buf[..<a])
+        t.error("cdecl USER32.wsprintfA returns", a, "buf=", buf[..<a])
     }
 }
 
+//go:linkname test_enum_windows runtime.TestEnumWindows
 export function test_enum_windows(mutable t: &testing::T) {
     let mutable d = get_dll(t, "user32.dll")
     let mutable is_windows = d.proc("IsWindow")
     let mutable counter = 0
     let cb = syscall::new_callback(function(hwnd: syscall::Handle, lparam: uintptr) -> uintptr {
         if lparam != 888 {
-            t.common.error("lparam was not passed to callback")
+            t.error("lparam was not passed to callback")
         }
         let (b, _, _) = is_windows.call(hwnd as uintptr)
         if b == 0 {
-            t.common.error("USER32.IsWindow returns FALSE")
+            t.error("USER32.IsWindow returns FALSE")
         }
         counter += 1
         return 1
     })
     let (a, _, _) = d.proc("EnumWindows").call(cb, 888)
     if a == 0 {
-        t.common.error("USER32.EnumWindows returns FALSE")
+        t.error("USER32.EnumWindows returns FALSE")
     }
     if counter == 0 {
-        t.common.error("Callback has been never called or your have no windows")
+        t.error("Callback has been never called or your have no windows")
     }
 }
 
@@ -154,6 +159,7 @@ function callback(time_format_string: unsafe::Pointer, mutable lparam: uintptr) 
     return 0
 }
 
+//go:linkname nested_call runtime.nestedCall
 // nested_call calls into Windows, back into Go, and finally to f.
 function nested_call(t: &testing::T, mutable f: () -> unit) {
     let c = syscall::new_callback(callback)
@@ -163,36 +169,39 @@ function nested_call(t: &testing::T, mutable f: () -> unit) {
     d.proc("EnumTimeFormatsEx").call(c, LOCALE_NAME_USER_DEFAULT, 0, (*((&f) as unsafe::Pointer as &unsafe::Pointer)) as uintptr)
 }
 
+//go:linkname test_callback runtime.TestCallback
 export function test_callback(mutable t: &testing::T) {
     let mutable x = false
     nested_call(t, function() {
         x = true
     })
     if not x {
-        t.common.fatal("nestedCall did not call func")
+        t.fatal("nestedCall did not call func")
     }
 }
 
+//go:linkname test_callback_gc runtime.TestCallbackGC
 export function test_callback_gc(t: &testing::T) {
     nested_call(t, runtime::gc)
 }
 
+//go:linkname test_callback_panic_locked runtime.TestCallbackPanicLocked
 export function test_callback_panic_locked(mutable t: &testing::T) {
     runtime::lock_os_thread()
     defer runtime::unlock_os_thread()
     if not runtime::locked_os_thread() {
-        t.common.fatal("runtime.LockOSThread didn't")
+        t.fatal("runtime.LockOSThread didn't")
     }
     defer function() {
         let s = recover()
         if s == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         if assert_as<string>(s) != "callback panic" {
-            t.common.fatal("wrong panic:", s)
+            t.fatal("wrong panic:", s)
         }
         if not runtime::locked_os_thread() {
-            t.common.fatal("lost lock on OS thread after panic")
+            t.fatal("lost lock on OS thread after panic")
         }
     }()
     nested_call(t, function() {
@@ -201,20 +210,21 @@ export function test_callback_panic_locked(mutable t: &testing::T) {
     panic("nestedCall returned")
 }
 
+//go:linkname test_callback_panic runtime.TestCallbackPanic
 export function test_callback_panic(mutable t: &testing::T) {
     if runtime::locked_os_thread() {
-        t.common.fatal("locked OS thread on entry to TestCallbackPanic")
+        t.fatal("locked OS thread on entry to TestCallbackPanic")
     }
     defer function() {
         let s = recover()
         if s == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         if assert_as<string>(s) != "callback panic" {
-            t.common.fatal("wrong panic:", s)
+            t.fatal("wrong panic:", s)
         }
         if runtime::locked_os_thread() {
-            t.common.fatal("locked OS thread on exit from TestCallbackPanic")
+            t.fatal("locked OS thread on exit from TestCallbackPanic")
         }
     }()
     nested_call(t, function() {
@@ -223,6 +233,7 @@ export function test_callback_panic(mutable t: &testing::T) {
     panic("nestedCall returned")
 }
 
+//go:linkname test_callback_panic_loop runtime.TestCallbackPanicLoop
 export function test_callback_panic_loop(t: &testing::T) {
     {
         let mutable i = 0
@@ -233,6 +244,7 @@ export function test_callback_panic_loop(t: &testing::T) {
     }
 }
 
+//go:linkname test_blocking_callback runtime.TestBlockingCallback
 export function test_blocking_callback(mutable t: &testing::T) {
     let c = Channel<integer>::new()
     concurrently { function() {
@@ -252,7 +264,7 @@ export function test_blocking_callback(mutable t: &testing::T) {
                 {
                     let j = c.receive()
                     if j != i {
-                        t.common.errorf("out of sync %d != %d", j, i)
+                        t.errorf("out of sync %d != %d", j, i)
                     }
                 }
                 i += 1
@@ -261,6 +273,7 @@ export function test_blocking_callback(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_callback_in_another_thread runtime.TestCallbackInAnotherThread
 export function test_callback_in_another_thread(mutable t: &testing::T) {
     let mutable d = get_dll(t, "kernel32.dll")
     let f = function(p: uintptr) -> uintptr {
@@ -268,7 +281,7 @@ export function test_callback_in_another_thread(mutable t: &testing::T) {
     }
     let (mutable r, _, mutable err) = d.proc("CreateThread").call(0, 0, syscall::new_callback(f), 123, 0, 0)
     if r == 0 {
-        t.common.fatalf("CreateThread failed: %v", err)
+        t.fatalf("CreateThread failed: %v", err)
     }
     let h = r as syscall::Handle
     defer syscall::close_handle(h)
@@ -279,20 +292,20 @@ export function test_callback_in_another_thread(mutable t: &testing::T) {
                 break
             }
             syscall::WAIT_FAILED => {
-                t.common.fatalf("WaitForSingleObject failed: %v", err)
+                t.fatalf("WaitForSingleObject failed: %v", err)
             }
             _ => {
-                t.common.fatalf("WaitForSingleObject returns unexpected value %v", s)
+                t.fatalf("WaitForSingleObject returns unexpected value %v", s)
             }
         }
     }
     let mutable ec: uint32 = 0
     (r, _, err) = d.proc("GetExitCodeThread").call(h as uintptr, (&ec) as unsafe::Pointer as uintptr)
     if r == 0 {
-        t.common.fatalf("GetExitCodeThread failed: %v", err)
+        t.fatalf("GetExitCodeThread failed: %v", err)
     }
     if ec != 123 {
-        t.common.fatalf("expected 123, but got %d", ec)
+        t.fatalf("expected 123, but got %d", ec)
     }
 }
 
@@ -348,7 +361,7 @@ function (f: CbFunc).test_one(mutable t: &testing::T, mutable dll: &syscall::DLL
         }
     }
     if r1 as integer != want {
-        t.common.errorf("wanted result %d; got %d", want, r1)
+        t.errorf("wanted result %d; got %d", want, r1)
     }
 }
 
@@ -357,6 +370,7 @@ struct Uint8Pair {
     y: uint8,
 }
 
+//go:linkname cb_funcs runtime.cbFuncs
 let cb_funcs: [CbFunc] = [CbFunc { go_func: function(i1: uintptr, i2: uintptr) -> uintptr {
     return i1 + i2
 } }, CbFunc { go_func: function(i1: uintptr, i2: uintptr, i3: uintptr) -> uintptr {
@@ -453,11 +467,13 @@ function sum5mix(i1: int8, i2: int16, i3: int32, i4: uintptr, i5: uintptr) -> ui
     return (i1 as uintptr) + (i2 as uintptr) + (i3 as uintptr) + i4 + i5
 }
 
+//go:linkname sum5and_pair runtime.sum5andPair
 //go:registerparams
 function sum5and_pair(i1: Uint8Pair, i2: Uint8Pair, i3: Uint8Pair, i4: Uint8Pair, i5: Uint8Pair) -> uintptr {
     return (i1.x + i1.y + i2.x + i2.y + i3.x + i3.y + i4.x + i4.y + i5.x + i5.y) as uintptr
 }
 
+//go:linkname sum9and_gc runtime.sum9andGC
 // This test forces a GC. The idea is to have enough arguments
 // that insufficient spill slots allocated (according to the ABI)
 // may cause compiler-generated spills to clobber the return PC.
@@ -468,6 +484,7 @@ function sum9and_gc(i1: uint32, i2: uint32, i3: uint32, i4: uint32, i5: uint32, 
     return (i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9) as uintptr
 }
 
+//go:linkname cb_funcs_reg_abi runtime.cbFuncsRegABI
 // TODO(register args): Remove this once we switch to using the register
 // calling convention by default, since this is redundant with the existing
 // tests.
@@ -480,6 +497,7 @@ let cb_funcs_reg_abi: [CbFunc] = [
     CbFunc { go_func: sum5and_pair }, CbFunc { go_func: sum9and_gc }
 ]
 
+//go:linkname get_callback_test_funcs runtime.getCallbackTestFuncs
 function get_callback_test_funcs() -> [CbFunc] {
     {
         let regs = runtime::set_int_arg_regs(-1)
@@ -498,7 +516,7 @@ struct CbDLL {
 function (d: &CbDLL).make_src(mutable t: &testing::T, path: string) {
     let (mutable f, err) = os::create(path)
     if err != nil {
-        t.common.fatalf("failed to create source file: %v", err)
+        t.fatalf("failed to create source file: %v", err)
     }
     defer f.close()
     fmt::fprint(f, "\n#include <stdint.h>\ntypedef struct { uint8_t x, y; } uint8Pair_t;\n")
@@ -517,25 +535,27 @@ function (mutable d: &CbDLL).build(mutable t: &testing::T, dir: string) -> strin
     cmd.dir = dir
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build dll: %v - %v", err, out as string)
+        t.fatalf("failed to build dll: %v - %v", err, out as string)
     }
     return filepath::join(dir, outname)
 }
 
+//go:linkname cb_dl_ls runtime.cbDLLs
 let cb_dl_ls: [CbDLL] = [CbDLL { name: "test", build_args: function(out: string, src: string) -> [string] {
     return ["gcc", "-shared", "-s", "-Werror", "-o", out, src]
 } }, CbDLL { name: "testO2", build_args: function(out: string, src: string) -> [string] {
     return ["gcc", "-shared", "-s", "-Werror", "-o", out, "-O2", src]
 } }]
 
+//go:linkname test_stdcall_and_c_decl_callbacks runtime.TestStdcallAndCDeclCallbacks
 export function test_stdcall_and_c_decl_callbacks(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     let old_regs = runtime::set_int_arg_regs(abi::INT_ARG_REGS)
     defer runtime::set_int_arg_regs(old_regs)
     for dll in cb_dl_ls {
@@ -557,12 +577,13 @@ export function test_stdcall_and_c_decl_callbacks(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_register_class runtime.TestRegisterClass
 export function test_register_class(mutable t: &testing::T) {
     let mutable kernel32 = get_dll(t, "kernel32.dll")
     let mutable user32 = get_dll(t, "user32.dll")
     let (mh, _, _) = kernel32.proc("GetModuleHandleW").call(0)
     let cb = syscall::new_callback(function(hwnd: syscall::Handle, msg: uint32, wparam: uintptr, lparam: uintptr) -> uintptr {
-        t.common.fatal("callback should never get called")
+        t.fatal("callback should never get called")
         return 0
     })
     struct Wndclassex {
@@ -584,80 +605,85 @@ export function test_register_class(mutable t: &testing::T) {
     wc.size = unsafe::sizeof(wc) as uint32
     let (a, _, mutable err) = user32.proc("RegisterClassExW").call((&wc) as unsafe::Pointer as uintptr)
     if a == 0 {
-        t.common.fatalf("RegisterClassEx failed: %v", err)
+        t.fatalf("RegisterClassEx failed: %v", err)
     }
     let mutable r: uintptr = 0
     (r, _, err) = user32.proc("UnregisterClassW").call(name as unsafe::Pointer as uintptr, 0)
     if r == 0 {
-        t.common.fatalf("UnregisterClass failed: %v", err)
+        t.fatalf("UnregisterClass failed: %v", err)
     }
 }
 
+//go:linkname test_output_debug_string runtime.TestOutputDebugString
 export function test_output_debug_string(t: &testing::T) {
     let mutable d = get_dll(t, "kernel32.dll")
     let p = syscall::string_to_utf16_ptr("testing OutputDebugString")
     d.proc("OutputDebugStringW").call(p as unsafe::Pointer as uintptr)
 }
 
+//go:linkname test_raise_exception runtime.TestRaiseException
 export function test_raise_exception(mutable t: &testing::T) {
     if strings::has_prefix(testenv::builder(), "windows-amd64-2012") {
         testenv::skip_flaky(t, 49681)
     }
     let o = run_test_prog(t, "testprog", "RaiseException")
     if strings::contains(o, "RaiseException should not return") {
-        t.common.fatalf("RaiseException did not crash program: %v", o)
+        t.fatalf("RaiseException did not crash program: %v", o)
     }
     if not strings::contains(o, "Exception 0xbad") {
-        t.common.fatalf("No stack trace: %v", o)
+        t.fatalf("No stack trace: %v", o)
     }
 }
 
+//go:linkname test_zero_division_exception runtime.TestZeroDivisionException
 export function test_zero_division_exception(mutable t: &testing::T) {
     let o = run_test_prog(t, "testprog", "ZeroDivisionException")
     if not strings::contains(o, "panic: runtime error: integer divide by zero") {
-        t.common.fatalf("No stack trace: %v", o)
+        t.fatalf("No stack trace: %v", o)
     }
 }
 
+//go:linkname test_wer_dialogue runtime.TestWERDialogue
 export function test_wer_dialogue(mutable t: &testing::T) {
     if os::getenv("TEST_WER_DIALOGUE") == "1" {
         const EXCEPTION_NONCONTINUABLE = 1
         let mutable mod = syscall::must_load_dll("kernel32.dll")
         let mutable proc = mod.must_find_proc("RaiseException")
         proc.call(0xbad, EXCEPTION_NONCONTINUABLE, 0, 0)
-        t.common.fatal("RaiseException should not return")
+        t.fatal("RaiseException should not return")
     }
     let (exe, mutable err) = os::executable()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, exe, "-test.run=^TestWERDialogue$"))
     cmd.env = cmd.env.appending_all(["TEST_WER_DIALOGUE=1", "GOTRACEBACK=wer"])
     (_, err) = cmd.combined_output()
     if err == nil {
-        t.common.error("test program succeeded unexpectedly")
+        t.error("test program succeeded unexpectedly")
     }
 }
 
+//go:linkname test_windows_stack_memory runtime.TestWindowsStackMemory
 export function test_windows_stack_memory(mutable t: &testing::T) {
     if race::ENABLED {
-        t.common.skip("skipping test: race mode uses more stack memory")
+        t.skip("skipping test: race mode uses more stack memory")
     }
     let o = run_test_prog(t, "testprog", "StackMemory")
     let (stack_usage, err) = strconv::atoi(o)
     if err != nil {
-        t.common.fatalf("Failed to read stack usage: %v", err)
+        t.fatalf("Failed to read stack usage: %v", err)
     }
     {
         let expected = 128 << 10
         let got = stack_usage
         if got > expected {
-            t.common.fatalf("expected < %d bytes of memory per thread, got %d", expected, got)
+            t.fatalf("expected < %d bytes of memory per thread, got %d", expected, got)
         }
     }
 }
 
-let mutable used: byte = 0
+let mutable used: byte
 
 function use(buf: [byte]) {
     for c in buf {
@@ -665,6 +691,7 @@ function use(buf: [byte]) {
     }
 }
 
+//go:linkname force_stack_copy runtime.forceStackCopy
 function force_stack_copy() -> integer {
     let mutable r: integer = 0
     let mutable f: (integer) -> integer = nil
@@ -680,19 +707,20 @@ function force_stack_copy() -> integer {
     return r
 }
 
+//go:linkname test_return_after_stack_grow_in_callback runtime.TestReturnAfterStackGrowInCallback
 export function test_return_after_stack_grow_in_callback(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
     const SRC = "\n#include <stdint.h>\n#include <windows.h>\n\ntypedef uintptr_t __stdcall (*callback)(uintptr_t);\n\nuintptr_t cfunc(callback f, uintptr_t n) {\n   uintptr_t r;\n   r = f(n);\n   SetLastError(333);\n   return r;\n}\n"
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let srcname = "mydll.c"
     let mutable err = os::write_file(filepath::join(tmpdir, srcname), SRC as [byte], 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let outname = "mydll.dll"
     let mutable cmd = exec::command("gcc", "-shared", "-s", "-Werror", "-o", outname, srcname)
@@ -700,7 +728,7 @@ export function test_return_after_stack_grow_in_callback(mutable t: &testing::T)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build dll: %v - %v", err, out as string)
+        t.fatalf("failed to build dll: %v - %v", err, out as string)
     }
     let dllpath = filepath::join(tmpdir, outname)
     let mutable dll = syscall::must_load_dll(dllpath)
@@ -724,16 +752,17 @@ export function test_return_after_stack_grow_in_callback(mutable t: &testing::T)
     {
         let got = c.receive()
         if got != want {
-            t.common.errorf("got %d want %d", got, want)
+            t.errorf("got %d want %d", got, want)
         }
     }
 }
 
+//go:linkname test_syscall_n runtime.TestSyscallN
 export function test_syscall_n(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
     let mutable nargs = 64
@@ -753,11 +782,11 @@ export function test_syscall_n(mutable t: &testing::T) {
             }
             rets[arglen] = "1"
             let src = fmt::sprintf("\n\t\t#include <stdint.h>\n\t\t#include <windows.h>\n\t\tint cfunc(%s) { return %s; }", strings::join(args, ", "), strings::join(rets, " && "))
-            let tmpdir = t.common.temp_dir()
+            let tmpdir = t.temp_dir()
             let srcname = "mydll.c"
             let mutable err = os::write_file(filepath::join(tmpdir, srcname), src as [byte], 0)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let outname = "mydll.dll"
             let mutable cmd = exec::command("gcc", "-shared", "-s", "-Werror", "-o", outname, srcname)
@@ -765,7 +794,7 @@ export function test_syscall_n(mutable t: &testing::T) {
             let mutable out: [byte] = nil
             (out, err) = cmd.combined_output()
             if err != nil {
-                t.common.fatalf("failed to build dll: %v\n%s", err, out)
+                t.fatalf("failed to build dll: %v\n%s", err, out)
             }
             let dllpath = filepath::join(tmpdir, outname)
             let mutable dll = syscall::must_load_dll(dllpath)
@@ -774,28 +803,29 @@ export function test_syscall_n(mutable t: &testing::T) {
             let mutable r: uintptr = 0
             (r, _, err) = proc.call(params...)
             if r != 1 {
-                t.common.errorf("got %d want 1 (err=%v)", r, err)
+                t.errorf("got %d want 1 (err=%v)", r, err)
             }
         })
     }
 }
 
+//go:linkname test_float_args runtime.TestFloatArgs
 export function test_float_args(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
     if runtime::GOARCH != "amd64" {
-        t.common.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
+        t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
     }
     const SRC = "\n#include <stdint.h>\n#include <windows.h>\n\nuintptr_t cfunc(uintptr_t a, double b, float c, double d) {\n\tif (a == 1 && b == 2.2 && c == 3.3f && d == 4.4e44) {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n"
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let srcname = "mydll.c"
     let mutable err = os::write_file(filepath::join(tmpdir, srcname), SRC as [byte], 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let outname = "mydll.dll"
     let mutable cmd = exec::command("gcc", "-shared", "-s", "-Werror", "-o", outname, srcname)
@@ -803,7 +833,7 @@ export function test_float_args(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build dll: %v - %v", err, out as string)
+        t.fatalf("failed to build dll: %v - %v", err, out as string)
     }
     let dllpath = filepath::join(tmpdir, outname)
     let mutable dll = syscall::must_load_dll(dllpath)
@@ -812,26 +842,27 @@ export function test_float_args(mutable t: &testing::T) {
     let mutable r: uintptr = 0
     (r, _, err) = proc.call(1, math::float64bits(2.2) as uintptr, math::float32bits(3.3) as uintptr, math::float64bits(4.4e44) as uintptr)
     if r != 1 {
-        t.common.errorf("got %d want 1 (err=%v)", r, err)
+        t.errorf("got %d want 1 (err=%v)", r, err)
     }
 }
 
+//go:linkname test_float_return runtime.TestFloatReturn
 export function test_float_return(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
     if runtime::GOARCH != "amd64" {
-        t.common.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
+        t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
     }
     const SRC = "\n#include <stdint.h>\n#include <windows.h>\n\nfloat cfuncFloat(uintptr_t a, double b, float c, double d) {\n\tif (a == 1 && b == 2.2 && c == 3.3f && d == 4.4e44) {\n\t\treturn 1.5f;\n\t}\n\treturn 0;\n}\n\ndouble cfuncDouble(uintptr_t a, double b, float c, double d) {\n\tif (a == 1 && b == 2.2 && c == 3.3f && d == 4.4e44) {\n\t\treturn 2.5;\n\t}\n\treturn 0;\n}\n"
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let srcname = "mydll.c"
     let mutable err = os::write_file(filepath::join(tmpdir, srcname), SRC as [byte], 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let outname = "mydll.dll"
     let mutable cmd = exec::command("gcc", "-shared", "-s", "-Werror", "-o", outname, srcname)
@@ -839,7 +870,7 @@ export function test_float_return(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build dll: %v - %v", err, out as string)
+        t.fatalf("failed to build dll: %v - %v", err, out as string)
     }
     let dllpath = filepath::join(tmpdir, outname)
     let mutable dll = syscall::must_load_dll(dllpath)
@@ -849,23 +880,25 @@ export function test_float_return(mutable t: &testing::T) {
     (_, r, err) = proc.call(1, math::float64bits(2.2) as uintptr, math::float32bits(3.3) as uintptr, math::float64bits(4.4e44) as uintptr)
     let fr = math::float32frombits(r as uint32)
     if fr != 1.5 {
-        t.common.errorf("got %f want 1.5 (err=%v)", fr, err)
+        t.errorf("got %f want 1.5 (err=%v)", fr, err)
     }
     proc = dll.must_find_proc("cfuncDouble")
     (_, r, err) = proc.call(1, math::float64bits(2.2) as uintptr, math::float32bits(3.3) as uintptr, math::float64bits(4.4e44) as uintptr)
     let dr = math::float64frombits(r as uint64)
     if dr != 2.5 {
-        t.common.errorf("got %f want 2.5 (err=%v)", dr, err)
+        t.errorf("got %f want 2.5 (err=%v)", dr, err)
     }
 }
 
+//go:linkname test_time_begin_period runtime.TestTimeBeginPeriod
 export function test_time_begin_period(mutable t: &testing::T) {
     const TIMERR_NOERROR = 0
     if *runtime::time_begin_period_ret_value != TIMERR_NOERROR {
-        t.common.fatalf("timeBeginPeriod failed: it returned %d", *runtime::time_begin_period_ret_value)
+        t.fatalf("timeBeginPeriod failed: it returned %d", *runtime::time_begin_period_ret_value)
     }
 }
 
+//go:linkname remove_one_cpu runtime.removeOneCPU
 // remove_one_cpu removes one (any) cpu from affinity mask.
 // It returns new affinity mask.
 function remove_one_cpu(mask: uintptr) -> (uintptr, Error) {
@@ -886,6 +919,7 @@ function remove_one_cpu(mask: uintptr) -> (uintptr, Error) {
     panic("not reached")
 }
 
+//go:linkname resume_child_thread runtime.resumeChildThread
 function resume_child_thread(mutable kernel32: &syscall::DLL, childpid: integer) -> Error {
     let mutable open_thread = kernel32.must_find_proc("OpenThread")
     let mutable resume_thread = kernel32.must_find_proc("ResumeThread")
@@ -932,6 +966,7 @@ function resume_child_thread(mutable kernel32: &syscall::DLL, childpid: integer)
     return nil
 }
 
+//go:linkname test_num_cpu runtime.TestNumCPU
 export function test_num_cpu(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         fmt::fprintf(os::stderr, "%d", runtime::num_cpu())
@@ -941,11 +976,11 @@ export function test_num_cpu(mutable t: &testing::T) {
         let n = runtime::number_of_processors()
         when {
             n < 1 => {
-                t.common.fatalf("system cannot have %d cpu(s)", n)
+                t.fatalf("system cannot have %d cpu(s)", n)
             }
             n == 1 => {
                 if runtime::num_cpu() != 1 {
-                    t.common.fatalf("runtime.NumCPU() returns %d on single cpu system", runtime::num_cpu())
+                    t.fatalf("runtime.NumCPU() returns %d on single cpu system", runtime::num_cpu())
                 }
                 return
             }
@@ -964,29 +999,29 @@ export function test_num_cpu(mutable t: &testing::T) {
     cmd.sys_proc_attr = &syscall::SysProcAttr { creation_flags: CREATE_SUSPENDED }
     let mutable err = cmd.start()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         err = cmd.wait()
         let child_output = buf.string()
         if err != nil {
-            t.common.fatalf("child failed: %v: %v", err, child_output)
+            t.fatalf("child failed: %v: %v", err, child_output)
         }
         let want = fmt::sprintf("%d", runtime::num_cpu() - 1)
         if child_output != want {
-            t.common.fatalf("child output: want %q, got %q", want, child_output)
+            t.fatalf("child output: want %q, got %q", want, child_output)
         }
     }()
     defer function() {
         err = resume_child_thread(kernel32, cmd.process.pid)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }()
     let mutable ph: syscall::Handle = 0
     (ph, err) = syscall::open_process(PROCESS_ALL_ACCESS, false, cmd.process.pid as uint32)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer syscall::close_handle(ph)
     let mutable mask: uintptr = 0
@@ -994,40 +1029,41 @@ export function test_num_cpu(mutable t: &testing::T) {
     let mutable ret: uintptr = 0
     (ret, _, err) = get_process_affinity_mask.call(ph as uintptr, (&mask) as unsafe::Pointer as uintptr, (&sysmask) as unsafe::Pointer as uintptr)
     if ret == 0 {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable newmask: uintptr = 0
     (newmask, err) = remove_one_cpu(mask)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (ret, _, err) = set_process_affinity_mask.call(ph as uintptr, newmask)
     if ret == 0 {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (ret, _, err) = get_process_affinity_mask.call(ph as uintptr, (&mask) as unsafe::Pointer as uintptr, (&sysmask) as unsafe::Pointer as uintptr)
     if ret == 0 {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if newmask != mask {
-        t.common.fatalf("SetProcessAffinityMask didn't set newmask of 0x%x. Current mask is 0x%x.", newmask, mask)
+        t.fatalf("SetProcessAffinityMask didn't set newmask of 0x%x. Current mask is 0x%x.", newmask, mask)
     }
 }
 
+//go:linkname test_dll_preload_mitigation runtime.TestDLLPreloadMitigation
 // See Issue 14959
 export function test_dll_preload_mitigation(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     const SRC = "\n#include <stdint.h>\n#include <windows.h>\n\nuintptr_t cfunc(void) {\n   SetLastError(123);\n   return 0;\n}\n"
     let srcname = "nojack.c"
     let mutable err = os::write_file(filepath::join(tmpdir, srcname), SRC as [byte], 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let name = "nojack.dll"
     let mutable cmd = exec::command("gcc", "-shared", "-s", "-Werror", "-o", name, srcname)
@@ -1035,7 +1071,7 @@ export function test_dll_preload_mitigation(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build dll: %v - %v", err, out as string)
+        t.fatalf("failed to build dll: %v - %v", err, out as string)
     }
     let dllpath = filepath::join(tmpdir, name)
     let mutable dll = syscall::must_load_dll(dllpath)
@@ -1045,17 +1081,18 @@ export function test_dll_preload_mitigation(mutable t: &testing::T) {
     sysdll::is_system_dll.remove(name)
     (dll, err) = syscall::load_dll(name)
     if err != nil {
-        t.common.fatalf("failed to load %s by base name before sysdll registration: %v", name, err)
+        t.fatalf("failed to load %s by base name before sysdll registration: %v", name, err)
     }
     dll.release()
     sysdll::is_system_dll[name] = true
     (dll, err) = syscall::load_dll(name)
     if err == nil {
         dll.release()
-        t.common.fatalf("Bad: insecure load of DLL by base name %q before sysdll registration: %v", name, err)
+        t.fatalf("Bad: insecure load of DLL by base name %q before sysdll registration: %v", name, err)
     }
 }
 
+//go:linkname test_big_stack_callback_syscall runtime.TestBigStackCallbackSyscall
 // Test that C code called via a DLL can use large Windows thread
 // stacks and call back in to Go without crashing. See issue #20975.
 // See also TestBigStackCallbackCgo.
@@ -1063,21 +1100,21 @@ export function test_big_stack_callback_syscall(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
     let (srcname, mutable err) = filepath::abs("testdata/testprogcgo/bigstack_windows.c")
     if err != nil {
-        t.common.fatal("Abs failed: ", err)
+        t.fatal("Abs failed: ", err)
     }
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let outname = "mydll.dll"
     let mutable cmd = exec::command("gcc", "-shared", "-s", "-Werror", "-o", outname, srcname)
     cmd.dir = tmpdir
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to build dll: %v - %v", err, out as string)
+        t.fatalf("failed to build dll: %v - %v", err, out as string)
     }
     let dllpath = filepath::join(tmpdir, outname)
     let mutable dll = syscall::must_load_dll(dllpath)
@@ -1091,10 +1128,11 @@ export function test_big_stack_callback_syscall(mutable t: &testing::T) {
     })
     proc.call(cb)
     if not ok {
-        t.common.fatalf("callback not called")
+        t.fatalf("callback not called")
     }
 }
 
+//go:linkname test_syscall_stack_usage runtime.TestSyscallStackUsage
 export function test_syscall_stack_usage(t: &testing::T) {
     syscall::syscall15(proc_set_event.addr(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     syscall::syscall18(proc_set_event.addr(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
@@ -1104,24 +1142,28 @@ let modwinmm = syscall::new_lazy_dll("winmm.dll")
 
 let mutable modkernel32 = syscall::new_lazy_dll("kernel32.dll")
 
+//go:linkname proc_create_event runtime.procCreateEvent
 let mutable proc_create_event = modkernel32.new_proc("CreateEventW")
 
+//go:linkname proc_set_event runtime.procSetEvent
 let mutable proc_set_event = modkernel32.new_proc("SetEvent")
 
+//go:linkname test_true_version runtime.TestTrueVersion
 export function test_true_version(mutable t: &testing::T) {
     let (ver, err) = syscall::get_version()
     if err != nil {
-        t.common.fatalf("GetVersion failed: %v", err)
+        t.fatalf("GetVersion failed: %v", err)
     }
     let (want_major, want_minor, want_build) = windows::version()
     let major = ver as byte as uint32
     let minor = (ver >> 8) as uint8 as uint32
     let build = (ver >> 16) as uint16 as uint32
     if major != want_major or minor != want_minor or build != want_build {
-        t.common.errorf("GetVersion = %d.%d (Build %d), want %d.%d (Build %d)", major, minor, build, want_major, want_minor, want_build)
+        t.errorf("GetVersion = %d.%d (Build %d), want %d.%d (Build %d)", major, minor, build, want_major, want_minor, want_build)
     }
 }
 
+//go:linkname create_event runtime.createEvent
 function create_event() -> (syscall::Handle, Error) {
     let (r0, _, e0) = syscall::syscall6(proc_create_event.addr(), 4, 0, 0, 0, 0, 0, 0)
     if r0 == 0 {
@@ -1130,6 +1172,7 @@ function create_event() -> (syscall::Handle, Error) {
     return (r0 as syscall::Handle, nil)
 }
 
+//go:linkname set_event runtime.setEvent
 function set_event(h: syscall::Handle) -> Error {
     let (r0, _, e0) = syscall::syscall(proc_set_event.addr(), 1, h as uintptr, 0, 0)
     if r0 == 0 {
@@ -1138,12 +1181,13 @@ function set_event(h: syscall::Handle) -> Error {
     return nil
 }
 
+//go:linkname benchmark_chan_to_syscall_ping runtime.BenchmarkChanToSyscallPing
 export function benchmark_chan_to_syscall_ping(mutable b: &testing::B) {
     let n = b.n
     let ch = Channel<integer>::new()
     let (event, err) = create_event()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     concurrently { function() {
         {
@@ -1160,7 +1204,7 @@ export function benchmark_chan_to_syscall_ping(mutable b: &testing::B) {
         while i < n {
             let err = set_event(event)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             ch.receive()
             i += 1
@@ -1168,16 +1212,17 @@ export function benchmark_chan_to_syscall_ping(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_syscall_to_syscall_ping runtime.BenchmarkSyscallToSyscallPing
 export function benchmark_syscall_to_syscall_ping(mutable b: &testing::B) {
     let n = b.n
     let (event1, mutable err) = create_event()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable event2: syscall::Handle = 0
     (event2, err) = create_event()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     concurrently { function() {
         {
@@ -1187,7 +1232,7 @@ export function benchmark_syscall_to_syscall_ping(mutable b: &testing::B) {
                 {
                     let err = set_event(event2)
                     if err != nil {
-                        b.common.errorf("Set event failed: %v", err)
+                        b.errorf("Set event failed: %v", err)
                         return
                     }
                 }
@@ -1201,10 +1246,10 @@ export function benchmark_syscall_to_syscall_ping(mutable b: &testing::B) {
             {
                 let err = set_event(event1)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
-            if b.common.failed() {
+            if b.failed() {
                 break
             }
             syscall::wait_for_single_object(event2, syscall::INFINITE)
@@ -1213,6 +1258,7 @@ export function benchmark_syscall_to_syscall_ping(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_chan_to_chan_ping runtime.BenchmarkChanToChanPing
 export function benchmark_chan_to_chan_ping(b: &testing::B) {
     let n = b.n
     let ch1 = Channel<integer>::new()
@@ -1237,6 +1283,7 @@ export function benchmark_chan_to_chan_ping(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_os_yield_inner runtime.BenchmarkOsYield
 export function benchmark_os_yield_inner(b: &testing::B) {
     {
         let mutable i = 0
@@ -1247,12 +1294,13 @@ export function benchmark_os_yield_inner(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_running_go_program runtime.BenchmarkRunningGoProgram
 export function benchmark_running_go_program(mutable b: &testing::B) {
-    let tmpdir = b.common.temp_dir()
+    let tmpdir = b.temp_dir()
     let src = filepath::join(tmpdir, "main.go")
     let mutable err = os::write_file(src, BENCHMARK_RUNNING_GO_PROGRAM as [byte], 0o666)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let exe = filepath::join(tmpdir, "main.exe")
     let mutable cmd = exec::command(testenv::go_tool_path(b), "build", "-o", exe, src)
@@ -1260,7 +1308,7 @@ export function benchmark_running_go_program(mutable b: &testing::B) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        b.common.fatalf("building main.exe failed: %v\n%s", err, out)
+        b.fatalf("building main.exe failed: %v\n%s", err, out)
     }
     b.reset_timer()
     {
@@ -1269,7 +1317,7 @@ export function benchmark_running_go_program(mutable b: &testing::B) {
             let mutable cmd = exec::command(exe)
             let (out, err) = cmd.combined_output()
             if err != nil {
-                b.common.fatalf("running main.exe failed: %v\n%s", err, out)
+                b.fatalf("running main.exe failed: %v\n%s", err, out)
             }
             i += 1
         }

@@ -20,7 +20,7 @@ export function version() -> string {
 
 // ScratchBuffer is a large buffer that will be written to using atomics, to
 // generate noise from memory access timings. Its contents do not matter.
-export type ScratchBuffer = [byte; 33554432]
+export type ScratchBuffer = [byte; 1 << 25]
 
 // seed returns a 384-bit seed with full entropy.
 // memory is passed in to allow changing the allocation strategy without
@@ -28,14 +28,14 @@ export type ScratchBuffer = [byte; 33554432]
 // Seed returns an error if the entropy source startup health tests fail, which
 // has a non-negligible chance of happening.
 export function seed(memory: &ScratchBuffer) -> ([byte; 48], Error) {
-    let mutable samples: [byte; 1024] = ([byte; 1024])::zero()
+    let mutable samples_1: [byte; 1024] = ([byte; 1024])::zero()
     {
-        let err = samples(samples[..], memory)
+        let err = samples(samples_1[..], memory)
         if err != nil {
             return (([byte; 48])::zero(), err)
         }
     }
-    return (sha384(&samples), nil)
+    return (sha384(&samples_1), nil)
 }
 
 // samples starts a new entropy source, collects the requested number of

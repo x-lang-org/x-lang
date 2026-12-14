@@ -42,10 +42,10 @@ function test_bad_inst_parser(mutable t: &testing::T, goarch: string, tests: [Ba
         })
         when {
             err == nil => {
-                t.common.errorf("#%d: %q: want error %q; have none", i, test.input, test.error)
+                t.errorf("#%d: %q: want error %q; have none", i, test.input, test.error)
             }
             not strings::contains(err.error(), test.error) => {
-                t.common.errorf("#%d: %q: want error %q; have %q", i, test.input, test.error, err)
+                t.errorf("#%d: %q: want error %q; have %q", i, test.input, test.error, err)
             }
         }
     }

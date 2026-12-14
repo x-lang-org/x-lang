@@ -12,13 +12,13 @@ export function test_queue(mutable t: &testing::T) {
     {
         let n = q.len
         if n != 0 {
-            t.common.fatalf("empty queue has len %d; want 0", n)
+            t.fatalf("empty queue has len %d; want 0", n)
         }
     }
     {
         let n = q.cap()
         if n != 0 {
-            t.common.fatalf("empty queue has cap %d; want 0", n)
+            t.fatalf("empty queue has cap %d; want 0", n)
         }
     }
     let n_1 = 32
@@ -29,15 +29,15 @@ export function test_queue(mutable t: &testing::T) {
             {
                 let n = q.len
                 if n != i + 1 {
-                    t.common.fatalf("after adding %d elements, queue has len %d", i, n)
+                    t.fatalf("after adding %d elements, queue has len %d", i, n)
                 }
             }
             {
                 let (v, ok) = q.peek()
                 if not ok {
-                    t.common.fatalf("couldn't peek after adding %d elements", i)
+                    t.fatalf("couldn't peek after adding %d elements", i)
                 } else if assert_as<integer>(v) != 0 {
-                    t.common.fatalf("after adding %d elements, peek is %d; want 0", i, v)
+                    t.fatalf("after adding %d elements, peek is %d; want 0", i, v)
                 }
             }
             i += 1
@@ -52,9 +52,9 @@ export function test_queue(mutable t: &testing::T) {
                 {
                     let (got, ok) = q.dequeue()
                     if not ok {
-                        t.common.fatalf("after removing %d of %d elements, could not dequeue", i + 1, r)
+                        t.fatalf("after removing %d of %d elements, could not dequeue", i + 1, r)
                     } else if got != want {
-                        t.common.fatalf("after removing %d of %d elements, got %d; want %d", i + 1, r, got, want)
+                        t.fatalf("after removing %d of %d elements, got %d; want %d", i + 1, r, got, want)
                     } else {
                         s = s.appending(assert_as<integer>(got))
                     }
@@ -63,7 +63,7 @@ export function test_queue(mutable t: &testing::T) {
                 {
                     let n = q.len
                     if n != n_1 - i - 1 {
-                        t.common.fatalf("after removing %d of %d elements, len is %d; want %d", i + 1, r, n, n_1 - i - 1)
+                        t.fatalf("after removing %d of %d elements, len is %d; want %d", i + 1, r, n, n_1 - i - 1)
                     }
                 }
                 i += 1
@@ -74,7 +74,7 @@ export function test_queue(mutable t: &testing::T) {
             {
                 let n = q.len
                 if n != n_1 - r + i + 1 {
-                    t.common.fatalf("after adding back %d of %d elements, len is %d; want %d", i + 1, r, n, n - r + i + 1)
+                    t.fatalf("after adding back %d of %d elements, len is %d; want %d", i + 1, r, n, n - r + i + 1)
                 }
             }
         }

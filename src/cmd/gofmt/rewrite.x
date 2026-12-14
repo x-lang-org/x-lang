@@ -149,8 +149,8 @@ function apply(f: (reflect::Value) -> reflect::Value, val: reflect::Value) -> re
 }
 
 function is_wildcard(s: string) -> boolean {
-    let (rune, size) = utf8::decode_rune_in_string(s)
-    return size == s.length() and unicode::is_lower(rune)
+    let (rune_val, size) = utf8::decode_rune_in_string(s)
+    return size == s.length() and unicode::is_lower(rune_val)
 }
 
 // match reports whether pattern matches val,

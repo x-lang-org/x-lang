@@ -26,27 +26,27 @@ export function test_prohibitionary_dial_arg(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not supports_i_pv4map() {
-        t.common.skip("mapping ipv4 address inside ipv6 address not supported")
+        t.skip("mapping ipv4 address inside ipv6 address not supported")
     }
     let (ln, mutable err) = listen("tcp", "[::]:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     let mutable port: string = ""
     (_, port, err) = split_host_port(ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for (i, tt) in prohibitionary_dial_arg_tests {
         let (c, err) = dial(tt.network, join_host_port(tt.address, port))
         if err == nil {
             c.close()
-            t.common.errorf("#%d: %v", i, err)
+            t.errorf("#%d: %v", i, err)
         }
     }
 }
@@ -56,12 +56,12 @@ export function test_dial_local(mutable t: &testing::T) {
     defer ln.close()
     let (_, port, mutable err) = split_host_port(ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c: Conn = nil
     (c, err) = dial("tcp", join_host_port("", port))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     c.close()
 }
@@ -69,17 +69,17 @@ export function test_dial_local(mutable t: &testing::T) {
 export function test_dialer_dual_stack_fd_leak(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("%s does not have full support of socktest", runtime::GOOS)
+            t.skipf("%s does not have full support of socktest", runtime::GOOS)
         }
         "windows" => {
-            t.common.skipf("not implemented a way to cancel dial racers in TCP SYN-SENT state on %s", runtime::GOOS)
+            t.skipf("not implemented a way to cancel dial racers in TCP SYN-SENT state on %s", runtime::GOOS)
         }
         "openbsd" => {
             testenv::skip_flaky(t, 15157)
         }
     }
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     let before = sw.sockets()
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
@@ -98,13 +98,13 @@ export function test_dialer_dual_stack_fd_leak(mutable t: &testing::T) {
     }
     let (mutable dss, err) = new_dual_stack_server()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = dss.buildup(handler)
         if err != nil {
             dss.teardown()
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const N = 10
@@ -118,7 +118,7 @@ export function test_dialer_dual_stack_fd_leak(mutable t: &testing::T) {
                 defer wg.done()
                 let (c, err) = d.dial("tcp", join_host_port("localhost", dss.port))
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 c.close()
@@ -130,7 +130,7 @@ export function test_dialer_dual_stack_fd_leak(mutable t: &testing::T) {
     dss.teardown()
     let after = sw.sockets()
     if after.length() != before.length() {
-        t.common.errorf("got %d; want %d", after.length(), before.length())
+        t.errorf("got %d; want %d", after.length(), before.length())
     }
 }
 
@@ -153,7 +153,7 @@ function slow_dial_tcp(ctx: context::Context, network: string, laddr: &TCPAddr, 
 function dial_closed_port(mutable t: &testing::T) -> time::Duration {
     let (l, mutable err) = listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatalf("dialClosedPort: Listen failed: %v", err)
+        t.fatalf("dialClosedPort: Listen failed: %v", err)
     }
     let addr = l.addr().string()
     l.close()
@@ -164,7 +164,7 @@ function dial_closed_port(mutable t: &testing::T) -> time::Duration {
         c.close()
     }
     let elapsed = time::since(start_time)
-    t.common.logf("dialClosedPort: measured delay %v", elapsed)
+    t.logf("dialClosedPort: measured delay %v", elapsed)
     return elapsed
 }
 
@@ -266,7 +266,7 @@ export function test_dial_parallel(mutable t: &testing::T) {
         for ip in ips {
             let (addr, err) = resolve_tcp_addr("tcp", join_host_port(ip, port))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             out = out.appending(addr)
         }
@@ -306,12 +306,12 @@ export function test_dial_parallel(mutable t: &testing::T) {
                 c.close()
             }
             if tt.expect_ok and err != nil {
-                t.common.errorf("#%d: got %v; want nil", i, err)
+                t.errorf("#%d: got %v; want nil", i, err)
             } else if not tt.expect_ok and err == nil {
-                t.common.errorf("#%d: got nil; want non-nil", i)
+                t.errorf("#%d: got nil; want non-nil", i)
             }
             if elapsed < tt.expect_elapsed or elapsed >= FOREVER {
-                t.common.errorf("#%d: got %v; want >= %v, < forever", i, elapsed, tt.expect_elapsed)
+                t.errorf("#%d: got %v; want >= %v, < forever", i, elapsed, tt.expect_elapsed)
             }
             let (ctx, cancel) = context::with_cancel(context::background())
             let mutable wg = sync::WaitGroup {}
@@ -344,7 +344,7 @@ function lookup_slow_fast(ctx: context::Context, fn: (context::Context, string, 
 export function test_dialer_fallback_delay(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
     defer function() {
@@ -368,13 +368,13 @@ export function test_dialer_fallback_delay(mutable t: &testing::T) {
     }
     let (mutable dss, err) = new_dual_stack_server()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer dss.teardown()
     {
         let err = dss.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for (i, tt) in test_cases {
@@ -385,22 +385,22 @@ export function test_dialer_fallback_delay(mutable t: &testing::T) {
         if err == nil {
             c.close()
         } else if tt.dualstack {
-            t.common.error(err)
+            t.error(err)
         }
         let expect_min = tt.expect_elapsed - 1 * time::MILLISECOND
         let expect_max = tt.expect_elapsed + 95 * time::MILLISECOND
         if elapsed < expect_min {
-            t.common.errorf("#%d: got %v; want >= %v", i, elapsed, expect_min)
+            t.errorf("#%d: got %v; want >= %v", i, elapsed, expect_min)
         }
         if elapsed > expect_max {
-            t.common.errorf("#%d: got %v; want <= %v", i, elapsed, expect_max)
+            t.errorf("#%d: got %v; want <= %v", i, elapsed, expect_max)
         }
     }
 }
 
 export function test_dial_parallel_spurious_connection(mutable t: &testing::T) {
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     let mutable read_deadline = time::Time {}
     {
@@ -417,7 +417,7 @@ export function test_dial_parallel_spurious_connection(mutable t: &testing::T) {
     let handler = function(dss: &DualStackServer, ln: Listener) {
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if runtime::GOOS == "darwin" and runtime::GOARCH == "arm64" {
             time::sleep(10 * time::MILLISECOND)
@@ -427,7 +427,7 @@ export function test_dial_parallel_spurious_connection(mutable t: &testing::T) {
         {
             let (_, err) = c.read(b[..])
             if err != io::eof {
-                t.common.errorf("got %v; want %v", err, io::eof)
+                t.errorf("got %v; want %v", err, io::eof)
             }
         }
         c.close()
@@ -435,13 +435,13 @@ export function test_dial_parallel_spurious_connection(mutable t: &testing::T) {
     }
     let (mutable dss, mutable err) = new_dual_stack_server()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer dss.teardown()
     {
         let err = dss.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const FALLBACK_DELAY = 100 * time::MILLISECOND
@@ -462,14 +462,14 @@ export function test_dial_parallel_spurious_connection(mutable t: &testing::T) {
     let make_addr = function(ip: string) -> AddrList {
         let (addr, err) = resolve_tcp_addr("tcp", join_host_port(ip, dss.port))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return [addr]
     }
     let mutable c: Conn = nil
     (c, err) = sd.dial_parallel(context::background(), make_addr("127.0.0.1"), make_addr("::1"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     c.close()
     closed.wait()
@@ -535,10 +535,10 @@ export function test_dialer_partial_deadline(mutable t: &testing::T) {
     for (i, tt) in test_cases {
         let (deadline, err) = partial_deadline(tt.now, tt.deadline, tt.addrs)
         if err != tt.expect_err {
-            t.common.errorf("#%d: got %v; want %v", i, err, tt.expect_err)
+            t.errorf("#%d: got %v; want %v", i, err, tt.expect_err)
         }
         if not deadline.equal(tt.expect_deadline) {
-            t.common.errorf("#%d: got %v; want %v", i, deadline, tt.expect_deadline)
+            t.errorf("#%d: got %v; want %v", i, deadline, tt.expect_deadline)
         }
     }
 }
@@ -550,7 +550,7 @@ let mutable is_eaddrinuse = function(err: Error) -> boolean {
 
 export function test_dialer_local_addr(mutable t: &testing::T) {
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     struct Test {
         network: string,
@@ -617,7 +617,7 @@ export function test_dialer_local_addr(mutable t: &testing::T) {
         {
             let err = lss[i].buildup(handler)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -634,17 +634,17 @@ export function test_dialer_local_addr(mutable t: &testing::T) {
         let (c, err) = d.dial(tt.network, addr)
         if (err == nil and tt.error != nil) or (err != nil and tt.error == nil) {
             if i == issue34264_index and runtime::GOOS == "freebsd" and is_eaddrinuse(err) {
-                t.common.logf("%s %v->%s: got %v; want %v", tt.network, tt.laddr, tt.raddr, err, tt.error)
-                t.common.logf("(spurious EADDRINUSE ignored on freebsd: see https://golang.org/issue/34264)")
+                t.logf("%s %v->%s: got %v; want %v", tt.network, tt.laddr, tt.raddr, err, tt.error)
+                t.logf("(spurious EADDRINUSE ignored on freebsd: see https://golang.org/issue/34264)")
             } else {
-                t.common.errorf("%s %v->%s: got %v; want %v", tt.network, tt.laddr, tt.raddr, err, tt.error)
+                t.errorf("%s %v->%s: got %v; want %v", tt.network, tt.laddr, tt.raddr, err, tt.error)
             }
         }
         if err != nil {
             {
                 let perr = parse_dial_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
             continue
@@ -656,7 +656,7 @@ export function test_dialer_local_addr(mutable t: &testing::T) {
 export function test_dialer_dual_stack(mutable t: &testing::T) {
     testenv::skip_flaky(t, 13324)
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     let closed_port_delay = dial_closed_port(t)
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
@@ -677,20 +677,20 @@ export function test_dialer_dual_stack(mutable t: &testing::T) {
     for dualstack in [false, true] {
         let (mutable dss, err) = new_dual_stack_server()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer dss.teardown()
         {
             let err = dss.buildup(handler)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable d = &Dialer { dual_stack: dualstack, timeout: timeout }
         for _ in 0..<dss.lns.length() {
             let (c, err) = d.dial("tcp", join_host_port("localhost", dss.port))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
             {
@@ -710,7 +710,7 @@ export function test_dialer_dual_stack(mutable t: &testing::T) {
 }
 
 export function test_dialer_keep_alive(mutable t: &testing::T) {
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         test_hook_set_keep_alive = function(_: KeepAliveConfig) {
         }
     })
@@ -729,7 +729,7 @@ export function test_dialer_keep_alive(mutable t: &testing::T) {
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let tests: [struct { ka: time::Duration, expected: time::Duration }] = [struct { ka: time::Duration, expected: time::Duration } { ka: -1, expected: -1 }, struct { ka: time::Duration, expected: time::Duration } { ka: 0, expected: 0 }, struct { ka: time::Duration, expected: time::Duration } { ka: 5 * time::SECOND, expected: 5 * time::SECOND }, struct { ka: time::Duration, expected: time::Duration } { ka: 30 * time::SECOND, expected: 30 * time::SECOND }]
@@ -742,11 +742,11 @@ export function test_dialer_keep_alive(mutable t: &testing::T) {
         let mutable d = Dialer { keep_alive: test.ka }
         let (c, err) = d.dial("tcp", ls.listener.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         c.close()
         if got != test.expected {
-            t.common.errorf("Dialer.KeepAlive = %v: SetKeepAlive set to %v, want %v", d.keep_alive, got, test.expected)
+            t.errorf("Dialer.KeepAlive = %v: SetKeepAlive set to %v, want %v", d.keep_alive, got, test.expected)
         }
     }
 }
@@ -785,18 +785,18 @@ export function test_dial_cancel(mutable t: &testing::T) {
                     cancel.close()
                 }
                 if ticks == TIMEOUT_TICK {
-                    t.common.fatal("timeout waiting for dial to fail")
+                    t.fatal("timeout waiting for dial to fail")
                 }
             }
             let c = connc.receive() => {
                 c.close()
-                t.common.fatal("unexpected successful connection")
+                t.fatal("unexpected successful connection")
             }
             let err = errc.receive() => {
                 {
                     let perr = parse_dial_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
                 if ticks < CANCEL_TICK {
@@ -804,15 +804,15 @@ export function test_dial_cancel(mutable t: &testing::T) {
                     let e = err.error()
                     for ignore in ignorable {
                         if strings::contains(e, ignore) {
-                            t.common.skipf("connection to %v failed fast with %v", blackhole_ip_port, err)
+                            t.skipf("connection to %v failed fast with %v", blackhole_ip_port, err)
                         }
                     }
-                    t.common.fatalf("dial error after %d ticks (%d before cancel sent): %v", ticks, CANCEL_TICK - ticks, err)
+                    t.fatalf("dial error after %d ticks (%d before cancel sent): %v", ticks, CANCEL_TICK - ticks, err)
                 }
                 {
                     let (oe, ok) = try_as<&OpError>(err)
                     if not ok or oe.err != err_canceled {
-                        t.common.fatalf("dial error = %v (%T); want OpError with Err == errCanceled", err, err)
+                        t.fatalf("dial error = %v (%T); want OpError with Err == errCanceled", err, err)
                     }
                 }
                 return
@@ -823,7 +823,7 @@ export function test_dial_cancel(mutable t: &testing::T) {
 
 export function test_cancel_after_dial(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("avoiding time.Sleep")
+        t.skip("avoiding time.Sleep")
     }
     let ln = new_local_listener(t, "tcp")
     let mutable wg = sync::WaitGroup {}
@@ -842,14 +842,14 @@ export function test_cancel_after_dial(mutable t: &testing::T) {
             let mutable line: string = ""
             (line, err) = rb.read_string('\n')
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 c.close()
                 continue
             }
             {
                 let (_, err) = c.write(line as [byte])
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             c.close()
@@ -863,7 +863,7 @@ export function test_cancel_after_dial(mutable t: &testing::T) {
         cancel.close()
         time::sleep(10 * time::MILLISECOND)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         // Send some data to confirm that the connection is still alive.
@@ -871,22 +871,22 @@ export function test_cancel_after_dial(mutable t: &testing::T) {
         {
             let (_, err) = c.write(MESSAGE as [byte])
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable rb = bufio::new_reader(c)
         let mutable line: string = ""
         (line, err) = rb.read_string('\n')
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if line != MESSAGE {
-            t.common.errorf("got %q; want %q", line, MESSAGE)
+            t.errorf("got %q; want %q", line, MESSAGE)
         }
         {
             let (_, err) = rb.read_byte()
             if err != io::eof {
-                t.common.errorf("got %v; want %v", err, io::eof)
+                t.errorf("got %v; want %v", err, io::eof)
             }
         }
     }
@@ -901,19 +901,19 @@ export function test_cancel_after_dial(mutable t: &testing::T) {
 
 export function test_dial_closed_port_fail_fast(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping windows only test")
+        t.skip("skipping windows only test")
     }
     for network in ["tcp", "tcp4", "tcp6"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("skipping: can't listen on %s", network)
+                t.skipf("skipping: can't listen on %s", network)
             }
             let ln = new_local_listener(t, network)
             let addr = ln.addr().string()
             let (conn1, err) = dial(network, addr)
             if err != nil {
                 ln.close()
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer conn1.close()
             ln.close()
@@ -923,13 +923,13 @@ export function test_dial_closed_port_fail_fast(mutable t: &testing::T) {
                 let (conn2, err) = dial(network, addr)
                 if err == nil {
                     conn2.close()
-                    t.common.fatal("error expected")
+                    t.fatal("error expected")
                 }
                 let elapsed = time::since(start_time)
                 if elapsed < max_elapsed {
                     break
                 }
-                t.common.logf("got %v; want < %v", elapsed, max_elapsed)
+                t.logf("got %v; want < %v", elapsed, max_elapsed)
             }
         })
     }
@@ -941,36 +941,36 @@ export function test_dial_closed_port_fail_fast(mutable t: &testing::T) {
 // "::" not connect back to that same address.
 export function test_dial_listener_addr(mutable t: &testing::T) {
     if not testable_network("tcp4") {
-        t.common.skipf("skipping: can't listen on tcp4")
+        t.skipf("skipping: can't listen on tcp4")
     }
     let (ln, mutable err) = listen("tcp4", "localhost:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
-    t.common.logf("listening on %q", ln.addr())
+    t.logf("listening on %q", ln.addr())
     let mutable port: string = ""
     (_, port, err) = split_host_port(ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let dial_addr = "[::]:" + port
     let mutable c: Conn = nil
     (c, err) = dial("tcp4", dial_addr)
     if err != nil {
-        t.common.fatalf("Dial(\"tcp4\", %q): %v", dial_addr, err)
+        t.fatalf("Dial(\"tcp4\", %q): %v", dial_addr, err)
     }
     c.close()
-    t.common.logf("Dial(\"tcp4\", %q) succeeded", dial_addr)
+    t.logf("Dial(\"tcp4\", %q) succeeded", dial_addr)
 }
 
 export function test_dialer_control(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
         "js" | "wasip1" => {
-            t.common.skipf("skipping: fake net does not support Dialer.Control")
+            t.skipf("skipping: fake net does not support Dialer.Control")
         }
     }
     t.run("StreamDial", function(mutable t: &testing::T) {
@@ -983,7 +983,7 @@ export function test_dialer_control(mutable t: &testing::T) {
             let mutable d = Dialer { control: control_on_conn_setup }
             let (c, err) = d.dial(network, ln.addr().string())
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
             c.close()
@@ -1002,7 +1002,7 @@ export function test_dialer_control(mutable t: &testing::T) {
             let mutable d = Dialer { control: control_on_conn_setup }
             let (c2, err) = d.dial(network, c1.local_addr().string())
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
             c2.close()
@@ -1013,17 +1013,17 @@ export function test_dialer_control(mutable t: &testing::T) {
 export function test_dialer_control_context(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("%s does not have full support of socktest", runtime::GOOS)
+            t.skipf("%s does not have full support of socktest", runtime::GOOS)
         }
         "js" | "wasip1" => {
-            t.common.skipf("skipping: fake net does not support Dialer.ControlContext")
+            t.skipf("skipping: fake net does not support Dialer.ControlContext")
         }
     }
     t.run("StreamDial", function(mutable t: &testing::T) {
         for (i, network) in ["tcp", "tcp4", "tcp6", "unix", "unixpacket"] {
             t.run(network, function(mutable t: &testing::T) {
                 if not testable_network(network) {
-                    t.common.skipf("skipping: %s not available", network)
+                    t.skipf("skipping: %s not available", network)
                 }
                 let ln = new_local_listener(t, network)
                 defer ln.close()
@@ -1034,10 +1034,10 @@ export function test_dialer_control_context(mutable t: &testing::T) {
                 } }
                 let (c, err) = d.dial_context(context::with_value(context::background(), "id", i + 1), network, ln.addr().string())
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if id != i + 1 {
-                    t.common.errorf("got id %d, want %d", id, i + 1)
+                    t.errorf("got id %d, want %d", id, i + 1)
                 }
                 c.close()
             })
@@ -1048,10 +1048,10 @@ export function test_dialer_control_context(mutable t: &testing::T) {
 export function test_dial_context(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
         "js" | "wasip1" => {
-            t.common.skipf("skipping: fake net does not support Dialer.ControlContext")
+            t.skipf("skipping: fake net does not support Dialer.ControlContext")
         }
     }
     t.run("StreamDial", function(mutable t: &testing::T) {
@@ -1073,7 +1073,7 @@ export function test_dial_context(mutable t: &testing::T) {
                     let mutable raddr = netip::AddrPort {}
                     (raddr, err) = netip::parse_addr_port(ln.addr().string())
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                         continue
                     }
                     (c, err) = d.dial_tcp(context::with_value(context::background(), "id", i + 1), network, (nil as &TCPAddr).addr_port(), raddr)
@@ -1082,18 +1082,18 @@ export function test_dial_context(mutable t: &testing::T) {
                     let mutable raddr: &UnixAddr = nil
                     (raddr, err) = resolve_unix_addr(network, ln.addr().string())
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                         continue
                     }
                     (c, err) = d.dial_unix(context::with_value(context::background(), "id", i + 1), network, nil, raddr)
                 }
             }
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
             if id != i + 1 {
-                t.common.errorf("%s: got id %d, want %d", network, id, i + 1)
+                t.errorf("%s: got id %d, want %d", network, id, i + 1)
             }
             c.close()
         }
@@ -1120,7 +1120,7 @@ export function test_dial_context(mutable t: &testing::T) {
                     let mutable raddr = netip::AddrPort {}
                     (raddr, err) = netip::parse_addr_port(c1.local_addr().string())
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                         continue
                     }
                     (c2, err) = d.dial_udp(context::with_value(context::background(), "id", i + 1), network, (nil as &UDPAddr).addr_port(), raddr)
@@ -1129,18 +1129,18 @@ export function test_dial_context(mutable t: &testing::T) {
                     let mutable raddr: &UnixAddr = nil
                     (raddr, err) = resolve_unix_addr(network, c1.local_addr().string())
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                         continue
                     }
                     (c2, err) = d.dial_unix(context::with_value(context::background(), "id", i + 1), network, nil, raddr)
                 }
             }
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
             if id != i + 1 {
-                t.common.errorf("%s: got id %d, want %d", network, id, i + 1)
+                t.errorf("%s: got id %d, want %d", network, id, i + 1)
             }
             c2.close()
         }
@@ -1149,26 +1149,26 @@ export function test_dial_context(mutable t: &testing::T) {
 
 export function test_dial_netip_invalid_raddr(mutable t: &testing::T) {
     let assert_err_missing_address = function(mutable t: &testing::T, name: string, err: Error) {
-        t.common.helper()
+        t.helper()
         if err == nil {
-            t.common.errorf("%s err = nil", name)
+            t.errorf("%s err = nil", name)
             return
         }
         let (e, ok) = try_as<&OpError>(err)
         if not ok {
-            t.common.errorf("%s err = %#v, want *OpError", name, err)
+            t.errorf("%s err = %#v, want *OpError", name, err)
             return
         }
         if e.err != err_missing_address {
-            t.common.errorf("%s err = %#v, want *OpError errMissingAddress", name, err)
+            t.errorf("%s err = %#v, want *OpError errMissingAddress", name, err)
         }
     }
     let mutable d = Dialer {}
-    let (_, mutable err) = d.dial_tcp(t.common.context(), "tcp", netip::AddrPort {}, netip::AddrPort {})
+    let (_, mutable err) = d.dial_tcp(t.context(), "tcp", netip::AddrPort {}, netip::AddrPort {})
     assert_err_missing_address(t, "DialTCP()", err)
-    (_, err) = d.dial_udp(t.common.context(), "udp", netip::AddrPort {}, netip::AddrPort {})
+    (_, err) = d.dial_udp(t.context(), "udp", netip::AddrPort {}, netip::AddrPort {})
     assert_err_missing_address(t, "DialUDP()", err)
-    (_, err) = d.dial_ip(t.common.context(), "ip6:ipv6-icmp", netip::Addr {}, netip::Addr {})
+    (_, err) = d.dial_ip(t.context(), "ip6:ipv6-icmp", netip::Addr {}, netip::Addr {})
     assert_err_missing_address(t, "DialIP()", err)
 }
 
@@ -1176,7 +1176,7 @@ export function test_dial_netip_invalid_raddr(mutable t: &testing::T) {
 // except on non-Linux, non-mobile builders it permits the test to
 // run in -short mode.
 function must_have_external_network(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     let definitely_has_longtest_builder = runtime::GOOS == "linux"
     let mobile = runtime::GOOS == "android" or runtime::GOOS == "ios"
     let fake = runtime::GOOS == "js" or runtime::GOOS == "wasip1"
@@ -1211,14 +1211,14 @@ export function test_dial_with_non_zero_deadline(mutable t: &testing::T) {
     defer ln.close()
     let (_, port, mutable err) = split_host_port(ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let ctx = ContextWithNonZeroDeadline { context: context::background() }
     let mutable dialer = Dialer {}
     let mutable c: Conn = nil
     (c, err) = dialer.dial_context(ctx, "tcp", join_host_port("", port))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     c.close()
 }

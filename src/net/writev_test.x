@@ -22,13 +22,13 @@ export function test_buffers_read(mutable t: &testing::T) {
     ]
     let (got, err) = io::read_all(&buffers)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got as string != STORY {
-        t.common.errorf("read %q; want %q", got, STORY)
+        t.errorf("read %q; want %q", got, STORY)
     }
     if buffers.length() != 0 {
-        t.common.errorf("len(buffers) = %d; want 0", buffers.length())
+        t.errorf("len(buffers) = %d; want 0", buffers.length())
     }
 }
 
@@ -46,7 +46,7 @@ export function test_buffers_consume(mutable t: &testing::T) {
         let mutable in = tt.in
         in.consume(tt.consume)
         if not reflect::deep_equal(in, tt.want) {
-            t.common.errorf("%d. after consume(%d) = %+v, want %+v", i, tt.consume, in, tt.want)
+            t.errorf("%d. after consume(%d) = %+v, want %+v", i, tt.consume, in, tt.want)
         }
     }
 }
@@ -123,7 +123,7 @@ function test_buffer_write_to(mutable t: &testing::T, chunks: integer, use_copy:
                     v -= 1024
                 }
                 if write_log.log.length() < want_min_calls {
-                    t.common.errorf("write calls = %v < wanted min %v", write_log.log.length(), want_min_calls)
+                    t.errorf("write calls = %v < wanted min %v", write_log.log.length(), want_min_calls)
                 }
             }
             "windows" => {
@@ -133,12 +133,12 @@ function test_buffer_write_to(mutable t: &testing::T, chunks: integer, use_copy:
                     want_calls = 1
                 }
                 if write_log.log.length() != want_calls {
-                    t.common.errorf("write calls = %v; want %v", write_log.log.length(), want_calls)
+                    t.errorf("write calls = %v; want %v", write_log.log.length(), want_calls)
                 }
             }
         }
         if got_sum != want_sum {
-            t.common.errorf("writev call sum  = %v; want %v", got_sum, want_sum)
+            t.errorf("writev call sum  = %v; want %v", got_sum, want_sum)
         }
         return nil
     })
@@ -146,7 +146,7 @@ function test_buffer_write_to(mutable t: &testing::T, chunks: integer, use_copy:
 
 export function test_writev_error(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skipf("skipping the test: windows does not have problem sending large chunks of data")
+        t.skipf("skipping the test: windows does not have problem sending large chunks of data")
     }
     let ln = new_local_listener(t, "tcp")
     let ch = Channel<Conn>::new(1)
@@ -160,19 +160,19 @@ export function test_writev_error(mutable t: &testing::T) {
         defer ch.close()
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         ch.send(c)
     }() }
     let (c1, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c1.close()
     let c2 = ch.receive()
     if c2 == nil {
-        t.common.fatal("no server side connection")
+        t.fatal("no server side connection")
     }
     c2.close()
     let buf = ([byte])::with_length(1 << 20)
@@ -183,7 +183,7 @@ export function test_writev_error(mutable t: &testing::T) {
     {
         let (_, err) = buffers.write_to(c1)
         if err == nil {
-            t.common.fatal("Buffers.WriteTo(closed conn) succeeded, want error")
+            t.fatal("Buffers.WriteTo(closed conn) succeeded, want error")
         }
     }
 }

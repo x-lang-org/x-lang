@@ -45,7 +45,7 @@ function (b: &Batch).is_end_of_generation() -> boolean {
 }
 
 // read_batch reads the next full batch from r.
-function read_batch(r: any) -> (Batch, uint64, Error) {
+function read_batch(r: interface { io::Reader; io::ByteReader }) -> (Batch, uint64, Error) {
     let (b, mutable err) = r.read_byte()
     if err != nil {
         return (Batch {}, 0, err)

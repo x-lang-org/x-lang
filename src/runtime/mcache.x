@@ -6,7 +6,7 @@
 module runtime
 
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import unsafe
 
@@ -23,9 +23,9 @@ struct Mcache {
     tiny: uintptr,
     tinyoffset: uintptr,
     tiny_allocs: uintptr,
-    alloc: [&Mspan; 136],
-    reusable_noscan: [Gclinkptr; 136],
-    stackcache: [Stackfreelist; 4],
+    alloc: [&Mspan; NUM_SPAN_CLASSES],
+    reusable_noscan: [Gclinkptr; NUM_SPAN_CLASSES],
+    stackcache: [Stackfreelist; NUM_STACK_ORDERS],
     flush_gen: atomic::Uint32,
 }
 
@@ -56,7 +56,7 @@ struct Stackfreelist {
 }
 
 // dummy mspan that contains no free objects.
-let mutable emptymspan = Mspan {}
+let mutable emptymspan: Mspan
 
 function allocmcache() -> &Mcache {
     let mutable c: &Mcache = nil
@@ -88,6 +88,7 @@ function freemcache(mutable c: &Mcache) {
     })
 }
 
+//go:linkname get_m_cache runtime.getMCache
 // get_m_cache is a convenience function which tries to obtain an mcache.
 // Returns nil if we're not bootstrapping or we don't have a P. The caller's
 // P must not change, so we must be in a non-preemptible state.
@@ -154,7 +155,7 @@ function (c: &Mcache).alloc_large(size: uintptr, noscan: boolean) -> &Mspan {
     if size + PAGE_SIZE_inner < size {
         throw("out of memory")
     }
-    let mutable npages = size >> gc::PAGE_SHIFT
+    let mutable npages = size >> gc_pkg::PAGE_SHIFT
     if size & PAGE_MASK != 0 {
         npages += 1
     }

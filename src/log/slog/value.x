@@ -11,7 +11,7 @@ import runtime
 import slices
 import strconv
 import strings
-import time
+import time as time_pkg
 import unsafe
 
 // A Value can represent any Go value, but unlike type any,
@@ -126,27 +126,27 @@ export function bool_value(v: boolean) -> Value {
 
 // Unexported version of *time.Location, just so we can store *time.Locations in
 // Values. (No user-provided value has this type.)
-type TimeLocation = &time::Location
+type TimeLocation = &time_pkg::Location
 
 // TimeTime is for times where UnixNano is undefined.
-type TimeTime = time::Time
+type TimeTime = time_pkg::Time
 
-// time_value returns a `Value` for a `time::Time`.
+// time_value returns a `Value` for a `time_pkg::Time`.
 // It discards the monotonic portion.
-export function time_value(v: time::Time) -> Value {
+export function time_value(v: time_pkg::Time) -> Value {
     if v.is_zero() {
         return Value { any_field: nil as TimeLocation }
     }
     let nsec = v.unix_nano()
-    let t = time::unix(0, nsec)
+    let t = time_pkg::unix(0, nsec)
     if v.equal(t) {
         return Value { num: nsec as uint64, any_field: v.location() as TimeLocation }
     }
     return Value { any_field: v.round(0) as TimeTime }
 }
 
-// duration_value returns a `Value` for a `time::Duration`.
-export function duration_value(v: time::Duration) -> Value {
+// duration_value returns a `Value` for a `time_pkg::Duration`.
+export function duration_value(v: time_pkg::Duration) -> Value {
     return Value { num: v.nanoseconds() as uint64, any_field: KIND_DURATION }
 }
 
@@ -186,74 +186,77 @@ function count_empty_groups(as: [Attr]) -> integer {
 // (non-complex) numeric types, AnyValue returns a Value of kind
 // `KIND_STRING`, `KIND_BOOL`, `KIND_UINT64`, `KIND_INT64`, or `KIND_FLOAT64`.
 // The width of the original numeric type is not preserved.
-// Given a `time::Time` or `time::Duration` value, AnyValue returns a Value of kind
+// Given a `time_pkg::Time` or `time_pkg::Duration` value, AnyValue returns a Value of kind
 // `KIND_TIME` or `KIND_DURATION`. The monotonic time is not preserved.
 // For nil, or values of all other types, including named types whose
 // underlying type is numeric, AnyValue returns a value of kind `KIND_ANY`.
 export function any_value(v: any) -> Value {
-    when v is {
-        string as v => {
-            return string_value(v)
-        }
-        integer as v => {
-            return int64_value(v as int64)
-        }
-        uint as v => {
-            return uint64_value(v as uint64)
-        }
-        int64 as v => {
-            return int64_value(v)
-        }
-        uint64 as v => {
-            return uint64_value(v)
-        }
-        boolean as v => {
-            return bool_value(v)
-        }
-        time::Duration as v => {
-            return duration_value(v)
-        }
-        time::Time as v => {
-            return time_value(v)
-        }
-        uint8 as v => {
-            return uint64_value(v as uint64)
-        }
-        uint16 as v => {
-            return uint64_value(v as uint64)
-        }
-        uint32 as v => {
-            return uint64_value(v as uint64)
-        }
-        uintptr as v => {
-            return uint64_value(v as uint64)
-        }
-        int8 as v => {
-            return int64_value(v as int64)
-        }
-        int16 as v => {
-            return int64_value(v as int64)
-        }
-        int32 as v => {
-            return int64_value(v as int64)
-        }
-        float as v => {
-            return float64_value(v)
-        }
-        float32 as v => {
-            return float64_value(v as float)
-        }
-        [Attr] as v => {
-            return group_value(v...)
-        }
-        Kind as v => {
-            return Value { any_field: v as Kind_inner }
-        }
-        Value as v => {
-            return v
-        }
-        _ => {
-            return Value { any_field: v }
+    {
+        let v = v
+        when v is {
+            string as v => {
+                return string_value(v)
+            }
+            integer as v => {
+                return int64_value(v as int64)
+            }
+            uint as v => {
+                return uint64_value(v as uint64)
+            }
+            int64 as v => {
+                return int64_value(v)
+            }
+            uint64 as v => {
+                return uint64_value(v)
+            }
+            boolean as v => {
+                return bool_value(v)
+            }
+            time_pkg::Duration as v => {
+                return duration_value(v)
+            }
+            time_pkg::Time as v => {
+                return time_value(v)
+            }
+            uint8 as v => {
+                return uint64_value(v as uint64)
+            }
+            uint16 as v => {
+                return uint64_value(v as uint64)
+            }
+            uint32 as v => {
+                return uint64_value(v as uint64)
+            }
+            uintptr as v => {
+                return uint64_value(v as uint64)
+            }
+            int8 as v => {
+                return int64_value(v as int64)
+            }
+            int16 as v => {
+                return int64_value(v as int64)
+            }
+            int32 as v => {
+                return int64_value(v as int64)
+            }
+            float as v => {
+                return float64_value(v)
+            }
+            float32 as v => {
+                return float64_value(v as float)
+            }
+            [Attr] as v => {
+                return group_value(v...)
+            }
+            Kind as v => {
+                return Value { any_field: v as Kind_inner }
+            }
+            Value as v => {
+                return v
+            }
+            _ => {
+                return Value { any_field: v }
+            }
         }
     }
 }
@@ -364,9 +367,9 @@ function (v: Value).bool_inner() -> boolean {
     return v.num == 1
 }
 
-// Value.duration returns v's value as a `time::Duration`. It panics
+// Value.duration returns v's value as a `time_pkg::Duration`. It panics
 // if v is not a time.Duration.
-export function (v: Value).duration() -> time::Duration {
+export function (v: Value).duration() -> time_pkg::Duration {
     {
         let g = v.kind()
         let w = KIND_DURATION
@@ -377,8 +380,8 @@ export function (v: Value).duration() -> time::Duration {
     return v.duration_inner()
 }
 
-function (v: Value).duration_inner() -> time::Duration {
-    return v.num as int64 as time::Duration
+function (v: Value).duration_inner() -> time_pkg::Duration {
+    return v.num as int64 as time_pkg::Duration
 }
 
 // Value.float64 returns v's value as a float64. It panics
@@ -398,9 +401,9 @@ function (v: Value).float() -> float {
     return math::float64frombits(v.num)
 }
 
-// Value.time returns v's value as a `time::Time`. It panics
+// Value.time returns v's value as a `time_pkg::Time`. It panics
 // if v is not a time.Time.
-export function (v: Value).time() -> time::Time {
+export function (v: Value).time() -> time_pkg::Time {
     {
         let g = v.kind()
         let w = KIND_TIME
@@ -412,16 +415,16 @@ export function (v: Value).time() -> time::Time {
 }
 
 // See TimeValue to understand how times are represented.
-function (v: Value).time_inner() -> time::Time {
+function (v: Value).time_inner() -> time_pkg::Time {
     when v.any_field is {
         TimeLocation as a => {
             if a == nil {
-                return time::Time {}
+                return time_pkg::Time {}
             }
-            return time::unix(0, v.num as int64).in(a)
+            return time_pkg::unix(0, v.num as int64).in(a)
         }
         TimeTime as a => {
-            return a as time::Time
+            return a as time_pkg::Time
         }
         _ => {
             panic(fmt::sprintf("bad time type %T", v.any_field))
@@ -546,6 +549,7 @@ const MAX_LOG_VALUES = 100
 // Resolve's return value is guaranteed not to be of Kind `KIND_LOG_VALUER`.
 export function (mutable v: Value).resolve() -> Value {
     let mutable rv = Value {}
+    _ = rv
     let orig = v
     defer function() {
         {

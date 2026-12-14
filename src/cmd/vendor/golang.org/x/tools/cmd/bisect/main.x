@@ -250,7 +250,7 @@ export struct Result {
 // &searchFatal is a special panic value to signal that Search failed.
 // This lets us unwind the search recursion on a fatal error
 // but have Search return normally.
-let mutable search_fatal: integer = 0
+let mutable search_fatal: integer
 
 // Bisect.search runs a bisect search according to the configuration in b.
 // It reports whether any failing change sets were found.
@@ -467,7 +467,7 @@ export function (mutable b: &Bisect).run(suffix: string) -> &Result {
 
 // Bisect.run_inner runs a single trial for Run.
 function (mutable b: &Bisect).run_inner(mutable suffix: string) -> &Result {
-    let random = fmt::sprint(rand::uint64())
+    let random = fmt::sprint(rand::uint64_val())
     let mutable visible = ""
     if suffix == "v" {
         visible = "v"

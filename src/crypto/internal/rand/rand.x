@@ -17,7 +17,7 @@ import unsafe as _
 alias DefaultReader = drbg::DefaultReader
 
 struct Reader {
-    default_reader: DefaultReader,
+    default_reader_field: DefaultReader,
 }
 
 export function (r: Reader).read(b: [byte]) -> (integer, Error) {
@@ -34,6 +34,7 @@ export function (r: Reader).read(b: [byte]) -> (integer, Error) {
     return (b.length(), nil)
 }
 
+//go:linkname reader crypto/internal/rand.Reader
 // reader is an io.Reader that calls `drbg::read`.
 // It should be used internally instead of [crypto/rand.Reader], because the
 // latter can be set by applications outside of tests. These applications then
@@ -44,16 +45,18 @@ export let reader: io::Reader = Reader {}
 // r must never return an error or return short.
 // SetTestingReader panics when building against Go Cryptographic Module v1.0.0.
 // SetTestingReader is pulled by [testing/cryptotest.SetGlobalRandom] via go:linkname.
-//go:linkname SetTestingReader crypto/internal/rand.SetTestingReader
+//go:linkname set_testing_reader crypto/internal/rand.SetTestingReader
 export function set_testing_reader(r: io::Reader) {
     testing_reader = r
     fips140_set_testing_reader(r)
 }
 
-let mutable testing_reader: io::Reader = nil
+//go:linkname testing_reader crypto/internal/rand.testingReader
+let mutable testing_reader: io::Reader
 
 let mutable cryptocustomrand = godebug::new("cryptocustomrand")
 
+//go:linkname custom_reader crypto/internal/rand.CustomReader
 // custom_reader returns `reader` or, only if the GODEBUG setting
 // "cryptocustomrand=1" is set, the provided io.Reader.
 // If returning a non-default Reader, it calls `randutil::maybe_read_byte` on it,

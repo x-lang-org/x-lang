@@ -7,16 +7,18 @@ module runtime_test
 import internal.abi
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname benchmark_mallocgc_noscan8 runtime.benchmarkMallocgcNoscan8
 function benchmark_mallocgc_noscan8(mutable b: &testing::B) {
     const SIZE = 8
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 1] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 1] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -24,15 +26,16 @@ function benchmark_mallocgc_noscan8(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan8 runtime.benchmarkMallocgcScan8
 function benchmark_mallocgc_scan8(mutable b: &testing::B) {
     const SIZE = 8
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 1] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 1] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -40,6 +43,7 @@ function benchmark_mallocgc_scan8(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice8 runtime.benchmarkMallocgcScanSlice8
 function benchmark_mallocgc_scan_slice8(mutable b: &testing::B) {
     const SIZE = 8
     while b.loop() {
@@ -47,15 +51,16 @@ function benchmark_mallocgc_scan_slice8(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan16 runtime.benchmarkMallocgcNoscan16
 function benchmark_mallocgc_noscan16(mutable b: &testing::B) {
     const SIZE = 16
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 2] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 2] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -63,15 +68,16 @@ function benchmark_mallocgc_noscan16(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan16 runtime.benchmarkMallocgcScan16
 function benchmark_mallocgc_scan16(mutable b: &testing::B) {
     const SIZE = 16
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 2] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 2] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -79,6 +85,7 @@ function benchmark_mallocgc_scan16(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice16 runtime.benchmarkMallocgcScanSlice16
 function benchmark_mallocgc_scan_slice16(mutable b: &testing::B) {
     const SIZE = 16
     while b.loop() {
@@ -86,15 +93,16 @@ function benchmark_mallocgc_scan_slice16(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan24 runtime.benchmarkMallocgcNoscan24
 function benchmark_mallocgc_noscan24(mutable b: &testing::B) {
     const SIZE = 24
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 3] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 3] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -102,15 +110,16 @@ function benchmark_mallocgc_noscan24(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan24 runtime.benchmarkMallocgcScan24
 function benchmark_mallocgc_scan24(mutable b: &testing::B) {
     const SIZE = 24
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 3] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 3] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -118,6 +127,7 @@ function benchmark_mallocgc_scan24(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice24 runtime.benchmarkMallocgcScanSlice24
 function benchmark_mallocgc_scan_slice24(mutable b: &testing::B) {
     const SIZE = 24
     while b.loop() {
@@ -125,15 +135,16 @@ function benchmark_mallocgc_scan_slice24(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan32 runtime.benchmarkMallocgcNoscan32
 function benchmark_mallocgc_noscan32(mutable b: &testing::B) {
     const SIZE = 32
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 4] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 4] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -141,15 +152,16 @@ function benchmark_mallocgc_noscan32(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan32 runtime.benchmarkMallocgcScan32
 function benchmark_mallocgc_scan32(mutable b: &testing::B) {
     const SIZE = 32
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 4] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 4] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -157,6 +169,7 @@ function benchmark_mallocgc_scan32(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice32 runtime.benchmarkMallocgcScanSlice32
 function benchmark_mallocgc_scan_slice32(mutable b: &testing::B) {
     const SIZE = 32
     while b.loop() {
@@ -164,15 +177,16 @@ function benchmark_mallocgc_scan_slice32(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan48 runtime.benchmarkMallocgcNoscan48
 function benchmark_mallocgc_noscan48(mutable b: &testing::B) {
     const SIZE = 48
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 6] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 6] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -180,15 +194,16 @@ function benchmark_mallocgc_noscan48(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan48 runtime.benchmarkMallocgcScan48
 function benchmark_mallocgc_scan48(mutable b: &testing::B) {
     const SIZE = 48
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 6] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 6] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -196,6 +211,7 @@ function benchmark_mallocgc_scan48(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice48 runtime.benchmarkMallocgcScanSlice48
 function benchmark_mallocgc_scan_slice48(mutable b: &testing::B) {
     const SIZE = 48
     while b.loop() {
@@ -203,15 +219,16 @@ function benchmark_mallocgc_scan_slice48(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan64 runtime.benchmarkMallocgcNoscan64
 function benchmark_mallocgc_noscan64(mutable b: &testing::B) {
     const SIZE = 64
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 8] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 8] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -219,15 +236,16 @@ function benchmark_mallocgc_noscan64(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan64 runtime.benchmarkMallocgcScan64
 function benchmark_mallocgc_scan64(mutable b: &testing::B) {
     const SIZE = 64
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 8] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 8] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -235,6 +253,7 @@ function benchmark_mallocgc_scan64(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice64 runtime.benchmarkMallocgcScanSlice64
 function benchmark_mallocgc_scan_slice64(mutable b: &testing::B) {
     const SIZE = 64
     while b.loop() {
@@ -242,15 +261,16 @@ function benchmark_mallocgc_scan_slice64(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan80 runtime.benchmarkMallocgcNoscan80
 function benchmark_mallocgc_noscan80(mutable b: &testing::B) {
     const SIZE = 80
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 10] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 10] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -258,15 +278,16 @@ function benchmark_mallocgc_noscan80(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan80 runtime.benchmarkMallocgcScan80
 function benchmark_mallocgc_scan80(mutable b: &testing::B) {
     const SIZE = 80
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 10] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 10] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -274,6 +295,7 @@ function benchmark_mallocgc_scan80(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice80 runtime.benchmarkMallocgcScanSlice80
 function benchmark_mallocgc_scan_slice80(mutable b: &testing::B) {
     const SIZE = 80
     while b.loop() {
@@ -281,15 +303,16 @@ function benchmark_mallocgc_scan_slice80(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan96 runtime.benchmarkMallocgcNoscan96
 function benchmark_mallocgc_noscan96(mutable b: &testing::B) {
     const SIZE = 96
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 12] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 12] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -297,15 +320,16 @@ function benchmark_mallocgc_noscan96(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan96 runtime.benchmarkMallocgcScan96
 function benchmark_mallocgc_scan96(mutable b: &testing::B) {
     const SIZE = 96
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 12] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 12] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -313,6 +337,7 @@ function benchmark_mallocgc_scan96(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice96 runtime.benchmarkMallocgcScanSlice96
 function benchmark_mallocgc_scan_slice96(mutable b: &testing::B) {
     const SIZE = 96
     while b.loop() {
@@ -320,15 +345,16 @@ function benchmark_mallocgc_scan_slice96(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan112 runtime.benchmarkMallocgcNoscan112
 function benchmark_mallocgc_noscan112(mutable b: &testing::B) {
     const SIZE = 112
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 14] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 14] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -336,15 +362,16 @@ function benchmark_mallocgc_noscan112(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan112 runtime.benchmarkMallocgcScan112
 function benchmark_mallocgc_scan112(mutable b: &testing::B) {
     const SIZE = 112
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 14] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 14] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -352,6 +379,7 @@ function benchmark_mallocgc_scan112(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice112 runtime.benchmarkMallocgcScanSlice112
 function benchmark_mallocgc_scan_slice112(mutable b: &testing::B) {
     const SIZE = 112
     while b.loop() {
@@ -359,15 +387,16 @@ function benchmark_mallocgc_scan_slice112(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan128 runtime.benchmarkMallocgcNoscan128
 function benchmark_mallocgc_noscan128(mutable b: &testing::B) {
     const SIZE = 128
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 16] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 16] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -375,15 +404,16 @@ function benchmark_mallocgc_noscan128(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan128 runtime.benchmarkMallocgcScan128
 function benchmark_mallocgc_scan128(mutable b: &testing::B) {
     const SIZE = 128
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 16] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 16] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -391,6 +421,7 @@ function benchmark_mallocgc_scan128(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice128 runtime.benchmarkMallocgcScanSlice128
 function benchmark_mallocgc_scan_slice128(mutable b: &testing::B) {
     const SIZE = 128
     while b.loop() {
@@ -398,15 +429,16 @@ function benchmark_mallocgc_scan_slice128(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan144 runtime.benchmarkMallocgcNoscan144
 function benchmark_mallocgc_noscan144(mutable b: &testing::B) {
     const SIZE = 144
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 18] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 18] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -414,15 +446,16 @@ function benchmark_mallocgc_noscan144(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan144 runtime.benchmarkMallocgcScan144
 function benchmark_mallocgc_scan144(mutable b: &testing::B) {
     const SIZE = 144
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 18] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 18] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -430,6 +463,7 @@ function benchmark_mallocgc_scan144(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice144 runtime.benchmarkMallocgcScanSlice144
 function benchmark_mallocgc_scan_slice144(mutable b: &testing::B) {
     const SIZE = 144
     while b.loop() {
@@ -437,15 +471,16 @@ function benchmark_mallocgc_scan_slice144(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan160 runtime.benchmarkMallocgcNoscan160
 function benchmark_mallocgc_noscan160(mutable b: &testing::B) {
     const SIZE = 160
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 20] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 20] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -453,15 +488,16 @@ function benchmark_mallocgc_noscan160(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan160 runtime.benchmarkMallocgcScan160
 function benchmark_mallocgc_scan160(mutable b: &testing::B) {
     const SIZE = 160
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 20] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 20] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -469,6 +505,7 @@ function benchmark_mallocgc_scan160(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice160 runtime.benchmarkMallocgcScanSlice160
 function benchmark_mallocgc_scan_slice160(mutable b: &testing::B) {
     const SIZE = 160
     while b.loop() {
@@ -476,15 +513,16 @@ function benchmark_mallocgc_scan_slice160(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan176 runtime.benchmarkMallocgcNoscan176
 function benchmark_mallocgc_noscan176(mutable b: &testing::B) {
     const SIZE = 176
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 22] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 22] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -492,15 +530,16 @@ function benchmark_mallocgc_noscan176(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan176 runtime.benchmarkMallocgcScan176
 function benchmark_mallocgc_scan176(mutable b: &testing::B) {
     const SIZE = 176
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 22] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 22] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -508,6 +547,7 @@ function benchmark_mallocgc_scan176(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice176 runtime.benchmarkMallocgcScanSlice176
 function benchmark_mallocgc_scan_slice176(mutable b: &testing::B) {
     const SIZE = 176
     while b.loop() {
@@ -515,15 +555,16 @@ function benchmark_mallocgc_scan_slice176(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan192 runtime.benchmarkMallocgcNoscan192
 function benchmark_mallocgc_noscan192(mutable b: &testing::B) {
     const SIZE = 192
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 24] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 24] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -531,15 +572,16 @@ function benchmark_mallocgc_noscan192(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan192 runtime.benchmarkMallocgcScan192
 function benchmark_mallocgc_scan192(mutable b: &testing::B) {
     const SIZE = 192
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 24] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 24] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -547,6 +589,7 @@ function benchmark_mallocgc_scan192(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice192 runtime.benchmarkMallocgcScanSlice192
 function benchmark_mallocgc_scan_slice192(mutable b: &testing::B) {
     const SIZE = 192
     while b.loop() {
@@ -554,15 +597,16 @@ function benchmark_mallocgc_scan_slice192(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan208 runtime.benchmarkMallocgcNoscan208
 function benchmark_mallocgc_noscan208(mutable b: &testing::B) {
     const SIZE = 208
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 26] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 26] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -570,15 +614,16 @@ function benchmark_mallocgc_noscan208(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan208 runtime.benchmarkMallocgcScan208
 function benchmark_mallocgc_scan208(mutable b: &testing::B) {
     const SIZE = 208
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 26] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 26] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -586,6 +631,7 @@ function benchmark_mallocgc_scan208(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice208 runtime.benchmarkMallocgcScanSlice208
 function benchmark_mallocgc_scan_slice208(mutable b: &testing::B) {
     const SIZE = 208
     while b.loop() {
@@ -593,15 +639,16 @@ function benchmark_mallocgc_scan_slice208(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan224 runtime.benchmarkMallocgcNoscan224
 function benchmark_mallocgc_noscan224(mutable b: &testing::B) {
     const SIZE = 224
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 28] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 28] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -609,15 +656,16 @@ function benchmark_mallocgc_noscan224(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan224 runtime.benchmarkMallocgcScan224
 function benchmark_mallocgc_scan224(mutable b: &testing::B) {
     const SIZE = 224
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 28] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 28] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -625,6 +673,7 @@ function benchmark_mallocgc_scan224(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice224 runtime.benchmarkMallocgcScanSlice224
 function benchmark_mallocgc_scan_slice224(mutable b: &testing::B) {
     const SIZE = 224
     while b.loop() {
@@ -632,15 +681,16 @@ function benchmark_mallocgc_scan_slice224(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan240 runtime.benchmarkMallocgcNoscan240
 function benchmark_mallocgc_noscan240(mutable b: &testing::B) {
     const SIZE = 240
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 30] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 30] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -648,15 +698,16 @@ function benchmark_mallocgc_noscan240(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan240 runtime.benchmarkMallocgcScan240
 function benchmark_mallocgc_scan240(mutable b: &testing::B) {
     const SIZE = 240
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 30] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 30] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -664,6 +715,7 @@ function benchmark_mallocgc_scan240(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice240 runtime.benchmarkMallocgcScanSlice240
 function benchmark_mallocgc_scan_slice240(mutable b: &testing::B) {
     const SIZE = 240
     while b.loop() {
@@ -671,15 +723,16 @@ function benchmark_mallocgc_scan_slice240(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan256 runtime.benchmarkMallocgcNoscan256
 function benchmark_mallocgc_noscan256(mutable b: &testing::B) {
     const SIZE = 256
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 32] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 32] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -687,15 +740,16 @@ function benchmark_mallocgc_noscan256(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan256 runtime.benchmarkMallocgcScan256
 function benchmark_mallocgc_scan256(mutable b: &testing::B) {
     const SIZE = 256
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 32] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 32] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -703,6 +757,7 @@ function benchmark_mallocgc_scan256(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice256 runtime.benchmarkMallocgcScanSlice256
 function benchmark_mallocgc_scan_slice256(mutable b: &testing::B) {
     const SIZE = 256
     while b.loop() {
@@ -710,15 +765,16 @@ function benchmark_mallocgc_scan_slice256(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan288 runtime.benchmarkMallocgcNoscan288
 function benchmark_mallocgc_noscan288(mutable b: &testing::B) {
     const SIZE = 288
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 36] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 36] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -726,15 +782,16 @@ function benchmark_mallocgc_noscan288(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan288 runtime.benchmarkMallocgcScan288
 function benchmark_mallocgc_scan288(mutable b: &testing::B) {
     const SIZE = 288
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 36] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 36] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -742,6 +799,7 @@ function benchmark_mallocgc_scan288(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice288 runtime.benchmarkMallocgcScanSlice288
 function benchmark_mallocgc_scan_slice288(mutable b: &testing::B) {
     const SIZE = 288
     while b.loop() {
@@ -749,15 +807,16 @@ function benchmark_mallocgc_scan_slice288(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan320 runtime.benchmarkMallocgcNoscan320
 function benchmark_mallocgc_noscan320(mutable b: &testing::B) {
     const SIZE = 320
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 40] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 40] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -765,15 +824,16 @@ function benchmark_mallocgc_noscan320(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan320 runtime.benchmarkMallocgcScan320
 function benchmark_mallocgc_scan320(mutable b: &testing::B) {
     const SIZE = 320
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 40] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 40] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -781,6 +841,7 @@ function benchmark_mallocgc_scan320(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice320 runtime.benchmarkMallocgcScanSlice320
 function benchmark_mallocgc_scan_slice320(mutable b: &testing::B) {
     const SIZE = 320
     while b.loop() {
@@ -788,15 +849,16 @@ function benchmark_mallocgc_scan_slice320(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan352 runtime.benchmarkMallocgcNoscan352
 function benchmark_mallocgc_noscan352(mutable b: &testing::B) {
     const SIZE = 352
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 44] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 44] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -804,15 +866,16 @@ function benchmark_mallocgc_noscan352(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan352 runtime.benchmarkMallocgcScan352
 function benchmark_mallocgc_scan352(mutable b: &testing::B) {
     const SIZE = 352
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 44] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 44] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -820,6 +883,7 @@ function benchmark_mallocgc_scan352(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice352 runtime.benchmarkMallocgcScanSlice352
 function benchmark_mallocgc_scan_slice352(mutable b: &testing::B) {
     const SIZE = 352
     while b.loop() {
@@ -827,15 +891,16 @@ function benchmark_mallocgc_scan_slice352(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan384 runtime.benchmarkMallocgcNoscan384
 function benchmark_mallocgc_noscan384(mutable b: &testing::B) {
     const SIZE = 384
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 48] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 48] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -843,15 +908,16 @@ function benchmark_mallocgc_noscan384(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan384 runtime.benchmarkMallocgcScan384
 function benchmark_mallocgc_scan384(mutable b: &testing::B) {
     const SIZE = 384
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 48] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 48] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -859,6 +925,7 @@ function benchmark_mallocgc_scan384(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice384 runtime.benchmarkMallocgcScanSlice384
 function benchmark_mallocgc_scan_slice384(mutable b: &testing::B) {
     const SIZE = 384
     while b.loop() {
@@ -866,15 +933,16 @@ function benchmark_mallocgc_scan_slice384(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan416 runtime.benchmarkMallocgcNoscan416
 function benchmark_mallocgc_noscan416(mutable b: &testing::B) {
     const SIZE = 416
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 52] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 52] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -882,15 +950,16 @@ function benchmark_mallocgc_noscan416(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan416 runtime.benchmarkMallocgcScan416
 function benchmark_mallocgc_scan416(mutable b: &testing::B) {
     const SIZE = 416
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 52] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 52] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -898,6 +967,7 @@ function benchmark_mallocgc_scan416(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice416 runtime.benchmarkMallocgcScanSlice416
 function benchmark_mallocgc_scan_slice416(mutable b: &testing::B) {
     const SIZE = 416
     while b.loop() {
@@ -905,15 +975,16 @@ function benchmark_mallocgc_scan_slice416(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan448 runtime.benchmarkMallocgcNoscan448
 function benchmark_mallocgc_noscan448(mutable b: &testing::B) {
     const SIZE = 448
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 56] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 56] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -921,15 +992,16 @@ function benchmark_mallocgc_noscan448(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan448 runtime.benchmarkMallocgcScan448
 function benchmark_mallocgc_scan448(mutable b: &testing::B) {
     const SIZE = 448
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 56] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 56] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -937,6 +1009,7 @@ function benchmark_mallocgc_scan448(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice448 runtime.benchmarkMallocgcScanSlice448
 function benchmark_mallocgc_scan_slice448(mutable b: &testing::B) {
     const SIZE = 448
     while b.loop() {
@@ -944,15 +1017,16 @@ function benchmark_mallocgc_scan_slice448(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan480 runtime.benchmarkMallocgcNoscan480
 function benchmark_mallocgc_noscan480(mutable b: &testing::B) {
     const SIZE = 480
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 60] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 60] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -960,15 +1034,16 @@ function benchmark_mallocgc_noscan480(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan480 runtime.benchmarkMallocgcScan480
 function benchmark_mallocgc_scan480(mutable b: &testing::B) {
     const SIZE = 480
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 60] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 60] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -976,6 +1051,7 @@ function benchmark_mallocgc_scan480(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice480 runtime.benchmarkMallocgcScanSlice480
 function benchmark_mallocgc_scan_slice480(mutable b: &testing::B) {
     const SIZE = 480
     while b.loop() {
@@ -983,15 +1059,16 @@ function benchmark_mallocgc_scan_slice480(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_noscan512 runtime.benchmarkMallocgcNoscan512
 function benchmark_mallocgc_noscan512(mutable b: &testing::B) {
     const SIZE = 512
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [uint64; 64] } {})
+            runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [uint64; 64] } {})
+    typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -999,15 +1076,16 @@ function benchmark_mallocgc_noscan512(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan512 runtime.benchmarkMallocgcScan512
 function benchmark_mallocgc_scan512(mutable b: &testing::B) {
     const SIZE = 512
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
-            runtime::escape(&struct { v: [&uint64; 64] } {})
+            runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
         }
     })
     let mutable typ: &abi::Type = nil
-    typ = abi::type_of(struct { v: [&uint64; 64] } {})
+    typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
             runtime::escape(runtime::malloc_gc(SIZE, typ, true))
@@ -1015,6 +1093,7 @@ function benchmark_mallocgc_scan512(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_scan_slice512 runtime.benchmarkMallocgcScanSlice512
 function benchmark_mallocgc_scan_slice512(mutable b: &testing::B) {
     const SIZE = 512
     while b.loop() {
@@ -1022,10 +1101,11 @@ function benchmark_mallocgc_scan_slice512(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mallocgc_tiny1 runtime.benchmarkMallocgcTiny1
 function benchmark_mallocgc_tiny1(mutable b: &testing::B) {
     const SIZE = 1
     struct S {
-        v: [byte; 1],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1040,10 +1120,11 @@ function benchmark_mallocgc_tiny1(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny2 runtime.benchmarkMallocgcTiny2
 function benchmark_mallocgc_tiny2(mutable b: &testing::B) {
     const SIZE = 2
     struct S {
-        v: [byte; 2],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1058,10 +1139,11 @@ function benchmark_mallocgc_tiny2(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny3 runtime.benchmarkMallocgcTiny3
 function benchmark_mallocgc_tiny3(mutable b: &testing::B) {
     const SIZE = 3
     struct S {
-        v: [byte; 3],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1076,10 +1158,11 @@ function benchmark_mallocgc_tiny3(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny4 runtime.benchmarkMallocgcTiny4
 function benchmark_mallocgc_tiny4(mutable b: &testing::B) {
     const SIZE = 4
     struct S {
-        v: [byte; 4],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1094,10 +1177,11 @@ function benchmark_mallocgc_tiny4(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny5 runtime.benchmarkMallocgcTiny5
 function benchmark_mallocgc_tiny5(mutable b: &testing::B) {
     const SIZE = 5
     struct S {
-        v: [byte; 5],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1112,10 +1196,11 @@ function benchmark_mallocgc_tiny5(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny6 runtime.benchmarkMallocgcTiny6
 function benchmark_mallocgc_tiny6(mutable b: &testing::B) {
     const SIZE = 6
     struct S {
-        v: [byte; 6],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1130,10 +1215,11 @@ function benchmark_mallocgc_tiny6(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny7 runtime.benchmarkMallocgcTiny7
 function benchmark_mallocgc_tiny7(mutable b: &testing::B) {
     const SIZE = 7
     struct S {
-        v: [byte; 7],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1148,10 +1234,11 @@ function benchmark_mallocgc_tiny7(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny8 runtime.benchmarkMallocgcTiny8
 function benchmark_mallocgc_tiny8(mutable b: &testing::B) {
     const SIZE = 8
     struct S {
-        v: [byte; 8],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1166,10 +1253,11 @@ function benchmark_mallocgc_tiny8(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny9 runtime.benchmarkMallocgcTiny9
 function benchmark_mallocgc_tiny9(mutable b: &testing::B) {
     const SIZE = 9
     struct S {
-        v: [byte; 9],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1184,10 +1272,11 @@ function benchmark_mallocgc_tiny9(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny10 runtime.benchmarkMallocgcTiny10
 function benchmark_mallocgc_tiny10(mutable b: &testing::B) {
     const SIZE = 10
     struct S {
-        v: [byte; 10],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1202,10 +1291,11 @@ function benchmark_mallocgc_tiny10(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny11 runtime.benchmarkMallocgcTiny11
 function benchmark_mallocgc_tiny11(mutable b: &testing::B) {
     const SIZE = 11
     struct S {
-        v: [byte; 11],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1220,10 +1310,11 @@ function benchmark_mallocgc_tiny11(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny12 runtime.benchmarkMallocgcTiny12
 function benchmark_mallocgc_tiny12(mutable b: &testing::B) {
     const SIZE = 12
     struct S {
-        v: [byte; 12],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1238,10 +1329,11 @@ function benchmark_mallocgc_tiny12(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny13 runtime.benchmarkMallocgcTiny13
 function benchmark_mallocgc_tiny13(mutable b: &testing::B) {
     const SIZE = 13
     struct S {
-        v: [byte; 13],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1256,10 +1348,11 @@ function benchmark_mallocgc_tiny13(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny14 runtime.benchmarkMallocgcTiny14
 function benchmark_mallocgc_tiny14(mutable b: &testing::B) {
     const SIZE = 14
     struct S {
-        v: [byte; 14],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1274,10 +1367,11 @@ function benchmark_mallocgc_tiny14(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc_tiny15 runtime.benchmarkMallocgcTiny15
 function benchmark_mallocgc_tiny15(mutable b: &testing::B) {
     const SIZE = 15
     struct S {
-        v: [byte; 15],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -1292,6 +1386,7 @@ function benchmark_mallocgc_tiny15(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mallocgc runtime.BenchmarkMallocgc
 export function benchmark_mallocgc(mutable b: &testing::B) {
     b.run("scan=noscan", function(mutable b: &testing::B) {
         b.run("size=1", benchmark_mallocgc_tiny1)

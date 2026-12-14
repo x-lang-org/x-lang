@@ -19,6 +19,7 @@ import unsafe
 
 type ScanFunc = (unsafe::Pointer, &uintptr, &gc::ObjMask, uintptr, &gc::PtrMask) -> int32
 
+//go:linkname test_scan_span_packed internal/runtime/gc/scan.testScanSpanPacked
 function test_scan_span_packed(t: &testing::T, scan_f: ScanFunc) {
     let scan_r = scan::scan_span_packed_reference
     let (mutable mem, free) = make_mem(t, 1)
@@ -37,13 +38,14 @@ function test_scan_span_packed(t: &testing::T, scan_f: ScanFunc) {
         let n_f = scan_f((&mem[0]) as unsafe::Pointer, &buf_f[0], objs, size_class as uintptr, &ptrs)
         let n_r = scan_r((&mem[0]) as unsafe::Pointer, &buf_r[0], objs, size_class as uintptr, &ptrs)
         if n_r != n_f {
-            t.common.errorf("want %d count, got %d", n_r, n_f)
+            t.errorf("want %d count, got %d", n_r, n_f)
         } else if not slices::equal(buf_f[..<n_f], buf_r[..<n_r]) {
-            t.common.errorf("want scanned pointers %d, got %d", buf_r[..<n_r], buf_f[..<n_f])
+            t.errorf("want scanned pointers %d, got %d", buf_r[..<n_r], buf_f[..<n_f])
         }
     })
 }
 
+//go:linkname test_objs internal/runtime/gc/scan.testObjs
 function test_objs(mutable t: &testing::T, f: (&testing::T, integer, &gc::ObjMask) -> unit) {
     for size_class in 0..<gc::NUM_SIZE_CLASSES {
         if size_class == 0 {
@@ -72,6 +74,7 @@ function test_objs(mutable t: &testing::T, f: (&testing::T, integer, &gc::ObjMas
     }
 }
 
+//go:linkname data_cache_sizes internal/runtime/gc/scan.dataCacheSizes
 let data_cache_sizes = sync::once_value(function() -> [uintptr] {
     let cs = cpu::data_cache_sizes()
     for (i, c) in cs {
@@ -80,10 +83,12 @@ let data_cache_sizes = sync::once_value(function() -> [uintptr] {
     return cs
 })
 
+//go:linkname benchmark_scan_span_packed internal/runtime/gc/scan.BenchmarkScanSpanPacked
 export function benchmark_scan_span_packed(b: &testing::B) {
     benchmark_cache_sizes(b, benchmark_scan_span_packed_all_size_classes)
 }
 
+//go:linkname benchmark_cache_sizes internal/runtime/gc/scan.benchmarkCacheSizes
 function benchmark_cache_sizes(mutable b: &testing::B, fn: (&testing::B, integer) -> unit) {
     let cache_sizes = data_cache_sizes()
     b.run("cache=tiny/pages=1", function(b: &testing::B) {
@@ -104,6 +109,7 @@ function benchmark_cache_sizes(mutable b: &testing::B, fn: (&testing::B, integer
     })
 }
 
+//go:linkname benchmark_scan_span_packed_all_size_classes internal/runtime/gc/scan.benchmarkScanSpanPackedAllSizeClasses
 function benchmark_scan_span_packed_all_size_classes(mutable b: &testing::B, n_pages: integer) {
     for sc in 0..<gc::NUM_SIZE_CLASSES {
         if sc == 0 {
@@ -119,6 +125,7 @@ function benchmark_scan_span_packed_all_size_classes(mutable b: &testing::B, n_p
     }
 }
 
+//go:linkname benchmark_scan_span_packed_inner internal/runtime/gc/scan.benchmarkScanSpanPacked
 function benchmark_scan_span_packed_inner(mutable b: &testing::B, n_pages: integer, size_class: integer) {
     let mutable rnd = rand::new(rand::new_pcg(42, 42))
     let (mutable mem, free) = make_mem(b, n_pages)
@@ -182,6 +189,7 @@ function benchmark_scan_span_packed_inner(mutable b: &testing::B, n_pages: integ
     }
 }
 
+//go:linkname count_grey_clusters internal/runtime/gc/scan.countGreyClusters
 function count_grey_clusters(size_class: integer, obj_marks: &gc::ObjMask, ptr_mask: &gc::PtrMask) -> integer {
     let mutable clusters = 0
     let mutable last_cluster = -1
@@ -203,6 +211,7 @@ function count_grey_clusters(size_class: integer, obj_marks: &gc::ObjMask, ptr_m
     return clusters
 }
 
+//go:linkname benchmark_scan_max_bandwidth internal/runtime/gc/scan.BenchmarkScanMaxBandwidth
 export function benchmark_scan_max_bandwidth(b: &testing::B) {
     benchmark_cache_sizes(b, function(mutable b: &testing::B, heap_pages: integer) {
         let (mutable mem, free) = make_mem(b, heap_pages)

@@ -11,10 +11,10 @@ import simd.archsimd
 import testing
 
 export function transpose4(a0: archsimd::Int32x4, a1: archsimd::Int32x4, a2: archsimd::Int32x4, a3: archsimd::Int32x4) -> (archsimd::Int32x4, archsimd::Int32x4, archsimd::Int32x4, archsimd::Int32x4) {
-    let mutable b0: archsimd::Int32x4 = any::zero()
-    let mutable b1: archsimd::Int32x4 = any::zero()
-    let mutable b2: archsimd::Int32x4 = any::zero()
-    let mutable b3: archsimd::Int32x4 = any::zero()
+    let mutable b0 = archsimd::Int32x4 {}
+    let mutable b1 = archsimd::Int32x4 {}
+    let mutable b2 = archsimd::Int32x4 {}
+    let mutable b3 = archsimd::Int32x4 {}
     let t0 = a0.interleave_lo(a1)
     let t1 = a0.interleave_hi(a1)
     let t2 = a2.interleave_lo(a3)
@@ -27,14 +27,14 @@ export function transpose4(a0: archsimd::Int32x4, a1: archsimd::Int32x4, a2: arc
 }
 
 export function transpose8(mutable a0: archsimd::Int32x8, mutable a1: archsimd::Int32x8, mutable a2: archsimd::Int32x8, mutable a3: archsimd::Int32x8, mutable a4: archsimd::Int32x8, mutable a5: archsimd::Int32x8, mutable a6: archsimd::Int32x8, mutable a7: archsimd::Int32x8) -> (archsimd::Int32x8, archsimd::Int32x8, archsimd::Int32x8, archsimd::Int32x8, archsimd::Int32x8, archsimd::Int32x8, archsimd::Int32x8, archsimd::Int32x8) {
-    let mutable b0: archsimd::Int32x8 = any::zero()
-    let mutable b1: archsimd::Int32x8 = any::zero()
-    let mutable b2: archsimd::Int32x8 = any::zero()
-    let mutable b3: archsimd::Int32x8 = any::zero()
-    let mutable b4: archsimd::Int32x8 = any::zero()
-    let mutable b5: archsimd::Int32x8 = any::zero()
-    let mutable b6: archsimd::Int32x8 = any::zero()
-    let mutable b7: archsimd::Int32x8 = any::zero()
+    let mutable b0 = archsimd::Int32x8 {}
+    let mutable b1 = archsimd::Int32x8 {}
+    let mutable b2 = archsimd::Int32x8 {}
+    let mutable b3 = archsimd::Int32x8 {}
+    let mutable b4 = archsimd::Int32x8 {}
+    let mutable b5 = archsimd::Int32x8 {}
+    let mutable b6 = archsimd::Int32x8 {}
+    let mutable b7 = archsimd::Int32x8 {}
     let t0 = a0.interleave_lo_grouped(a1)
     let t1 = a0.interleave_hi_grouped(a1)
     let t2 = a2.interleave_lo_grouped(a3)
@@ -78,7 +78,7 @@ export function test_transpose4(t: &testing::T) {
 
 export function test_transpose8(t: &testing::T) {
     let m = ([int32])::with_length(8)
-    let mutable a = []
+    let mutable a: [int32] = []
     {
         let mutable i = 1 as int32
         while i <= 64 {
@@ -119,12 +119,12 @@ export function test_transpose8(t: &testing::T) {
 
 export const BIG = 20000
 
-let mutable big_matrix: [[int32]] = nil
+let mutable big_matrix: [[int32]]
 
 // 9x9 is smallest matrix with diagonal and off-diagonal tiles, plus a fringe.
-let mutable nine_matrix: [[int32]] = nil
+let mutable nine_matrix: [[int32]]
 
-let mutable thirty_matrix: [[int32]] = nil
+let mutable thirty_matrix: [[int32]]
 
 function fill(mutable m: [[int32]]) {
     for i in 0..<m.length() {
@@ -240,57 +240,57 @@ function transpose_plain(mutable m: [[int32]]) {
 
 export function test_transpose_plain(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
-    t.common.logf("Input matrix is %s", format_matrix(d))
+    t.logf("Input matrix is %s", format_matrix(d))
     transpose_plain(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %s", format_matrix(d))
+        t.errorf("d is not transposed, d = %s", format_matrix(d))
     } else {
-        t.common.logf("Transposed plain matrix = %s", format_matrix(d))
+        t.logf("Transposed plain matrix = %s", format_matrix(d))
     }
 }
 
 export function test_transpose2_blocked(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
-    t.common.logf("Input matrix is %s", format_matrix(d))
+    t.logf("Input matrix is %s", format_matrix(d))
     transpose2_blocked(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %s", format_matrix(d))
+        t.errorf("d is not transposed, d = %s", format_matrix(d))
     }
 }
 
 export function test_transpose3_blocked(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
-    t.common.logf("Input matrix is %s", format_matrix(d))
+    t.logf("Input matrix is %s", format_matrix(d))
     transpose3_blocked(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %s", format_matrix(d))
+        t.errorf("d is not transposed, d = %s", format_matrix(d))
     }
 }
 
 export function test_transpose4_blocked(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
-    t.common.logf("Input matrix is %s", format_matrix(d))
+    t.logf("Input matrix is %s", format_matrix(d))
     transpose4_blocked(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %s", format_matrix(d))
+        t.errorf("d is not transposed, d = %s", format_matrix(d))
     }
 }
 
 export function test_transpose5a_blocked(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
-    t.common.logf("Input matrix is %s", format_matrix(d))
+    t.logf("Input matrix is %s", format_matrix(d))
     transpose5a_blocked(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %s", format_matrix(d))
+        t.errorf("d is not transposed, d = %s", format_matrix(d))
     }
 }
 
 export function test_transpose5b_blocked(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
-    t.common.logf("Input matrix is %s", format_matrix(d))
+    t.logf("Input matrix is %s", format_matrix(d))
     transpose5b_blocked(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %s", format_matrix(d))
+        t.errorf("d is not transposed, d = %s", format_matrix(d))
     }
 }
 
@@ -298,7 +298,7 @@ export function test_transpose_tiled4(mutable t: &testing::T) {
     let d = dupe(nine_matrix)
     transpose_tiled4(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %v", d)
+        t.errorf("d is not transposed, d = %v", d)
     }
 }
 
@@ -306,7 +306,7 @@ export function test_transpose_tiled8(mutable t: &testing::T) {
     let d = dupe(thirty_matrix)
     transpose_tiled8(d)
     if not is_transposed(d) {
-        t.common.errorf("d is not transposed, d = %v", d)
+        t.errorf("d is not transposed, d = %v", d)
     }
 }
 

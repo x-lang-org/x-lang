@@ -124,9 +124,9 @@ function new_internal_node() -> &Node {
     return &Node { children: &([&Node; 256])::zero() }
 }
 
-let mutable build_root_once = sync::Once {}
+let mutable build_root_once: sync::Once
 
-let mutable lazy_root_huffman_node: &Node = nil
+let mutable lazy_root_huffman_node: &Node
 
 function get_root_huffman_node() -> &Node {
     build_root_once.do(build_root_huffman_node)

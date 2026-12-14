@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/phiopt.go
 module ssa
 
+import unsafe as _
+
 // phiopt eliminates boolean Phis based on the previous if.
 // Main use case is to transform:
 // x := false
@@ -62,7 +64,7 @@ function phiopt(mutable f: &Func) {
             }
             if v.args[0].op == OP_CONST_BOOL and v.args[1].op == OP_CONST_BOOL {
                 if v.args[reverse].aux_int != v.args[1 - reverse].aux_int {
-                    let ops: [Op; 2] = [OP_NOT, OP_COPY]
+                    let ops = ([Op; 2]) { OP_NOT, OP_COPY }
                     v.reset(ops[v.args[reverse].aux_int])
                     v.add_arg(b0.controls[0])
                     if f.pass.debug > 0 {
@@ -240,12 +242,13 @@ function phioptint(mutable v: &Value, b0: &Block, reverse: integer) {
     }
 }
 
+//go:linkname convert_phi cmd/compile/internal/ssa.convertPhi
 // b is the If block giving the boolean value.
 // v is the phi value v = (OpPhi (ConstBool [true]) (ConstBool [false])).
 // reverse is the predecessor from which the truth value comes.
 function convert_phi(b: &Block, mutable v: &Value, reverse: integer) {
     let mutable f = b.func
-    let ops: [Op; 2] = [OP_NOT, OP_COPY]
+    let ops = ([Op; 2]) { OP_NOT, OP_COPY }
     v.reset(ops[v.args[reverse].aux_int])
     v.add_arg(b.controls[0])
     if f.pass.debug > 0 {

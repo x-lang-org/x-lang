@@ -15,7 +15,7 @@ import unsafe
 // - fortio.org/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname add
+//go:linkname add runtime.add
 //go:nosplit
 function add(p: unsafe::Pointer, x: uintptr) -> unsafe::Pointer {
     return ((p as uintptr) + x) as unsafe::Pointer
@@ -87,11 +87,11 @@ function badsystemstack() {
 // - github.com/outcaste-io/ristretto
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname memclrNoHeapPointers
+//go:linkname memclr_no_heap_pointers runtime.memclrNoHeapPointers
 //go:noescape
 extern function memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr)
 
-//go:linkname reflect_memclrNoHeapPointers reflect.memclrNoHeapPointers
+//go:linkname reflect_memclr_no_heap_pointers reflect.memclrNoHeapPointers
 function reflect_memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr) {
     memclr_no_heap_pointers(ptr, n)
 }
@@ -118,7 +118,7 @@ function reflect_memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr) {
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname memmove
+//go:linkname memmove runtime.memmove
 //go:noescape
 extern function memmove(to: unsafe::Pointer, from: unsafe::Pointer, n: uintptr)
 
@@ -137,7 +137,7 @@ const HASH_LOAD = (LOAD_FACTOR_NUM as float32) / (LOAD_FACTOR_DEN as float32)
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname memequal
+//go:linkname memequal runtime.memequal
 //go:noescape
 extern function memequal(a: unsafe::Pointer, b: unsafe::Pointer, size: uintptr) -> boolean
 
@@ -156,7 +156,7 @@ extern function memequal(a: unsafe::Pointer, b: unsafe::Pointer, size: uintptr) 
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname noescape
+//go:linkname noescape runtime.noescape
 //go:nosplit
 function noescape(p: unsafe::Pointer) -> unsafe::Pointer {
     let x = p as uintptr
@@ -183,7 +183,7 @@ function no_escape_ptr<T>(p: &T) -> &T {
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
-//go:linkname cgocallback
+//go:linkname cgocallback runtime.cgocallback
 extern function cgocallback(fn: uintptr, frame: uintptr, ctxt: uintptr)
 
 extern function gogo(buf: &Gobuf)
@@ -192,6 +192,7 @@ extern function asminit()
 
 extern function setg(gg: &G)
 
+//go:linkname breakpoint_inner runtime.breakpoint
 extern function breakpoint_inner()
 
 // reflectcall calls fn with arguments described by stackArgs, stackArgsSize,
@@ -226,7 +227,7 @@ extern function breakpoint_inner()
 // Arguments passed through to reflectcall do not escape. The type is used
 // only in a very limited callee of reflectcall, the stackArgs are copied, and
 // regArgs is only used in the reflectcall frame.
-//go:linknamestd reflectcall
+//go:linknamestd reflectcall runtime.reflectcall
 //go:noescape
 extern function reflectcall(stack_args_type: &Type, fn: unsafe::Pointer, stack_args: unsafe::Pointer, stack_args_size: uint32, stack_ret_offset: uint32, frame_size: uint32, reg_args: &abi::RegArgs)
 
@@ -238,7 +239,7 @@ extern function reflectcall(stack_args_type: &Type, fn: unsafe::Pointer, stack_a
 // - golang.zx2c4.com/wireguard
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname procyield
+//go:linkname procyield runtime.procyield
 //go:nosplit
 function procyield(cycles: uint32) {
     if cycles == 0 {
@@ -247,11 +248,13 @@ function procyield(cycles: uint32) {
     procyield_asm(cycles)
 }
 
+//go:linkname procyield_asm runtime.procyieldAsm
 // procyield_asm is the assembly implementation of procyield.
 extern function procyield_asm(cycles: uint32)
 
 struct NeverCallThisFunction {}
 
+//go:linkname goexit_inner runtime.goexit
 // goexit_inner is the return stub at the top of every task call stack.
 // Each task stack is constructed as if goexit called the
 // task's entry point function, so that when the entry point
@@ -263,6 +266,7 @@ struct NeverCallThisFunction {}
 // prematurely and if there is leftover state it may panic.
 extern function goexit_inner(_: NeverCallThisFunction)
 
+//go:linkname publication_barrier runtime.publicationBarrier
 // publication_barrier performs a store/store barrier (a "publication"
 // or "export" barrier). Some form of synchronization is required
 // between initializing an object and making that object accessible to
@@ -291,7 +295,7 @@ extern function morestack()
 // Do not remove or change the type signature.
 // See go.dev/issues/67401.
 // See go.dev/issues/71672.
-//go:linkname morestack_noctxt
+//go:linkname morestack_noctxt runtime.morestack_noctxt
 extern function morestack_noctxt()
 
 extern function rt0_go()
@@ -357,18 +361,21 @@ extern function call1073741824(typ: unsafe::Pointer, fn: unsafe::Pointer, stack_
 
 extern function systemstack_switch()
 
+//go:linkname align_up runtime.alignUp
 // align_up rounds n up to a multiple of a. a must be a power of 2.
 //go:nosplit
 function align_up(n: uintptr, a: uintptr) -> uintptr {
     return (n + a - 1) & ~(a - 1)
 }
 
+//go:linkname align_down runtime.alignDown
 // align_down rounds n down to a multiple of a. a must be a power of 2.
 //go:nosplit
 function align_down(n: uintptr, a: uintptr) -> uintptr {
     return n & ~(a - 1)
 }
 
+//go:linkname div_round_up runtime.divRoundUp
 // div_round_up returns ceil(n / a).
 //go:nosplit
 function div_round_up(n: uintptr, a: uintptr) -> uintptr {
@@ -388,9 +395,10 @@ function bool2int(mutable x: boolean) -> integer {
 // signal handler, which will attempt to tear down the runtime
 // immediately.
 // Also called from runtime test.
-//go:linkname abort
+//go:linkname abort runtime.abort
 extern function abort()
 
+//go:linkname gc_write_barrier1 runtime.gcWriteBarrier1
 // Called from compiled code; declared for vet; do NOT call from Go.
 extern function gc_write_barrier1()
 
@@ -400,19 +408,25 @@ extern function gc_write_barrier1()
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname gcWriteBarrier2
+//go:linkname gc_write_barrier2 runtime.gcWriteBarrier2
 extern function gc_write_barrier2()
 
+//go:linkname gc_write_barrier3 runtime.gcWriteBarrier3
 extern function gc_write_barrier3()
 
+//go:linkname gc_write_barrier4 runtime.gcWriteBarrier4
 extern function gc_write_barrier4()
 
+//go:linkname gc_write_barrier5 runtime.gcWriteBarrier5
 extern function gc_write_barrier5()
 
+//go:linkname gc_write_barrier6 runtime.gcWriteBarrier6
 extern function gc_write_barrier6()
 
+//go:linkname gc_write_barrier7 runtime.gcWriteBarrier7
 extern function gc_write_barrier7()
 
+//go:linkname gc_write_barrier8 runtime.gcWriteBarrier8
 extern function gc_write_barrier8()
 
 extern function duffzero()
@@ -428,6 +442,7 @@ extern function addmoduledata()
 // On many platforms it just jumps to sigpanic.
 extern function sigpanic0()
 
+//go:linkname int_arg_regs runtime.intArgRegs
 // int_arg_regs is used by the various register assignment
 // algorithm implementations in the runtime. These include:.
 // - Finalizers (mfinal.go)

@@ -96,12 +96,12 @@ let mutable coverage_snapshot = ([byte])::with_length(coverage().length())
 // counters and _ecounters mark the start and end, respectively, of where
 // the 8-bit coverage counters reside in memory. They're known to cmd/link,
 // which specially assigns their addresses for this purpose.
-let mutable counters: [byte; 0] = ([byte; 0])::zero()
+let mutable counters: [byte; 0]
 
-let mutable ecounters: [byte; 0] = ([byte; 0])::zero()
+let mutable ecounters: [byte; 0]
 
 // lookup table for faster power of two rounding
-let mutable pow2_table: [byte; 256] = ([byte; 256])::zero()
+let mutable pow2_table: [byte; 256]
 
 function init() {
     for i in 0..<pow2_table.length() {

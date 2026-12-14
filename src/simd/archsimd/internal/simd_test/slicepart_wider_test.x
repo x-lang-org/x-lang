@@ -257,7 +257,7 @@ export function test_part_uint64(mutable t: &testing::T) {
             let mutable i = e.length()
             while i < f.length() {
                 if f[i] != 99 {
-                    t.common.errorf("StorePart altered f[%d], expected 99, saw %d", i, f[i])
+                    t.errorf("StorePart altered f[%d], expected 99, saw %d", i, f[i])
                 }
                 i += 1
             }
@@ -297,7 +297,7 @@ export function test_part_float32(mutable t: &testing::T) {
             let mutable i = e.length()
             while i < f.length() {
                 if f[i] != 99 {
-                    t.common.errorf("StorePart altered f[%d], expected 99, saw %v", i, f[i])
+                    t.errorf("StorePart altered f[%d], expected 99, saw %v", i, f[i])
                 }
                 i += 1
             }
@@ -307,7 +307,7 @@ export function test_part_float32(mutable t: &testing::T) {
 
 export function test_part_int64(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
-        t.common.skip("Test requires X86.AVX512, not available on this hardware")
+        t.skip("Test requires X86.AVX512, not available on this hardware")
         return
     }
     let l = 8
@@ -327,8 +327,8 @@ export function test_part_int64(mutable t: &testing::T) {
         let b = ([int64])::with_length(l)
         v.store(b)
         check_slices_log_input(t, b, d, 0.0, function() {
-            t.common.helper()
-            t.common.logf("Len(e)=%d", e.length())
+            t.helper()
+            t.logf("Len(e)=%d", e.length())
         })
         let mutable f = ([int64])::with_length(l + 1)
         for i in 0..<f.length() {
@@ -344,7 +344,7 @@ export function test_part_int64(mutable t: &testing::T) {
             let mutable i = e.length()
             while i < f.length() {
                 if f[i] != 99 {
-                    t.common.errorf("StorePart altered f[%d], expected 99, saw %v", i, f[i])
+                    t.errorf("StorePart altered f[%d], expected 99, saw %v", i, f[i])
                 }
                 i += 1
             }

@@ -174,39 +174,42 @@ export function (mutable enc: &Encoder).for(obj: types::Object) -> (Path, Error)
         }
         return (obj.name() as Path, nil)
     }
-    when obj is {
-        &types::TypeName as obj => {
-            {
-                let (_, ok) = try_as<&types::TypeParam>(types::unalias(obj.object.type()))
-                if not ok {
-                    return ("", fmt::errorf("no path for %v", obj))
+    {
+        let obj = obj
+        when obj is {
+            &types::TypeName as obj => {
+                {
+                    let (_, ok) = try_as<&types::TypeParam>(types::unalias(obj.type()))
+                    if not ok {
+                        return ("", fmt::errorf("no path for %v", obj))
+                    }
                 }
             }
-        }
-        &types::Const | &types::Label | &types::PkgName as obj => {
-            return ("", fmt::errorf("no path for %v", obj))
-        }
-        &types::Var as obj => {
-            if obj.kind() == types::LOCAL_VAR {
-                return ("", fmt::errorf("no path for local %v", obj))
+            &types::Const | &types::Label | &types::PkgName as obj => {
+                return ("", fmt::errorf("no path for %v", obj))
             }
-        }
-        &types::Func as obj => {
-            {
-                let recv = obj.signature().recv()
-                if recv == nil {
-                    return ("", fmt::errorf("func is not a method: %v", obj))
+            &types::Var as obj => {
+                if obj.kind() == types::LOCAL_VAR {
+                    return ("", fmt::errorf("no path for local %v", obj))
                 }
             }
-            {
-                let (path, ok) = enc.concrete_method(obj)
-                if ok {
-                    return (path, nil)
+            &types::Func as obj => {
+                {
+                    let recv = obj.signature().recv()
+                    if recv == nil {
+                        return ("", fmt::errorf("func is not a method: %v", obj))
+                    }
+                }
+                {
+                    let (path, ok) = enc.concrete_method(obj)
+                    if ok {
+                        return (path, nil)
+                    }
                 }
             }
-        }
-        _ => {
-            panic(obj)
+            _ => {
+                panic(obj)
+            }
         }
     }
     let (mutable ix, ok) = enc.pkg_index[pkg]
@@ -298,7 +301,7 @@ function (mutable tr: &Traversal).traverse() {
                 }
             } else {
                 {
-                    let (mutable t, ok) = try_as<&types::Named>(types::unalias(tname.object.type()))
+                    let (mutable t, ok) = try_as<&types::Named>(types::unalias(tname.type()))
                     if ok {
                         let mutable path: [byte] = nil
                         let mutable offset: uint32 = 0
@@ -387,7 +390,7 @@ function (mutable tr: &Traversal).visit_type(path: [byte], offset: uint32, t: ty
         }
         &types::TypeParam as t => {
             let mutable tname = t.obj()
-            if tname.object.pkg() != nil and tname.object.pkg() != tr.pkg {
+            if tname.pkg() != nil and tname.pkg() != tr.pkg {
                 return
             }
             if not tr.seen_t_param_names[tname] {
@@ -529,7 +532,7 @@ function (enc: &Encoder).concrete_method(mutable meth: &types::Func) -> (Path, b
     if types::is_interface(named) {
         return ("", false)
     }
-    let name = named.obj().object.name()
+    let name = named.obj().name()
     let mutable path = ([byte])::with_capacity(name.length() + 8)
     path = path.extend(name)
     path = path.appending(OP_TYPE)
@@ -725,21 +728,24 @@ export function object(mutable pkg: &types::Package, p: Path) -> (types::Object,
                 t = nil
             }
             OP_METHOD => {
-                when t is {
-                    &types::Interface as t => {
-                        if index >= t.num_methods() {
-                            return (nil, fmt::errorf("method index %d out of range [0-%d)", index, t.num_methods()))
+                {
+                    let t = t
+                    when t is {
+                        &types::Interface as t => {
+                            if index >= t.num_methods() {
+                                return (nil, fmt::errorf("method index %d out of range [0-%d)", index, t.num_methods()))
+                            }
+                            obj = t.method(index)
                         }
-                        obj = t.method(index)
-                    }
-                    &types::Named as t => {
-                        if index >= t.num_methods() {
-                            return (nil, fmt::errorf("method index %d out of range [0-%d)", index, t.num_methods()))
+                        &types::Named as t => {
+                            if index >= t.num_methods() {
+                                return (nil, fmt::errorf("method index %d out of range [0-%d)", index, t.num_methods()))
+                            }
+                            obj = t.method(index)
                         }
-                        obj = t.method(index)
-                    }
-                    _ => {
-                        return (nil, fmt::errorf("cannot apply %q to %s (got %T, want interface or named)", code, t, t))
+                        _ => {
+                            return (nil, fmt::errorf("cannot apply %q to %s (got %T, want interface or named)", code, t, t))
+                        }
                     }
                 }
                 t = nil

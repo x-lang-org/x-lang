@@ -9,6 +9,7 @@ module os
 import syscall
 import unsafe
 
+//go:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let mutable n = 0 as uintptr
     let (_, _, mutable err) = syscall::syscall6(syscall::SYS_SYSCTL, (&executable_mib[0]) as unsafe::Pointer as uintptr, 4, 0, (&n) as unsafe::Pointer as uintptr, 0, 0)

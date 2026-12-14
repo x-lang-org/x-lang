@@ -23,7 +23,7 @@ struct IdleState {
 
 // Conn.receive_peer_max_idle_timeout handles the peer's max_idle_timeout transport parameter.
 function (mutable c: &Conn).receive_peer_max_idle_timeout(peer_max_idle_timeout: time::Duration) {
-    let local_max_idle_timeout = c.config.max_idle_timeout()
+    let local_max_idle_timeout = c.config.max_idle_timeout_inner()
     when {
         local_max_idle_timeout == 0 => {
             c.idle.idle_duration = peer_max_idle_timeout
@@ -63,7 +63,7 @@ function (mutable c: &Conn).restart_idle_timer(now: time::Time) {
     if c.handshake_confirmed.is_set() {
         idle_duration = c.idle.idle_duration
     } else {
-        idle_duration = c.config.handshake_timeout()
+        idle_duration = c.config.handshake_timeout_inner()
     }
     if idle_duration == 0 {
         c.idle.idle_timeout = time::Time {}
@@ -72,7 +72,7 @@ function (mutable c: &Conn).restart_idle_timer(now: time::Time) {
         c.idle.idle_timeout = now.add(idle_duration)
     }
     c.idle.next_timeout = c.idle.idle_timeout
-    let keep_alive = c.config.keep_alive_period()
+    let keep_alive = c.config.keep_alive_period_inner()
     when {
         not c.handshake_confirmed.is_set() => {
         }

@@ -18,6 +18,7 @@ import math.bits
 import math.rand
 import slices
 import sync
+import unsafe as _
 
 // An unsigned integer x of the form
 // x = x[n-1]*_B^(n-1) + x[n-2]*_B^(n-2) + ... + x[1]*_B + x[0]
@@ -29,12 +30,16 @@ import sync
 // representation of 0 is the empty or nil slice (length = 0).
 type Nat = [Word]
 
+//go:linkname nat_one math/big.natOne
 let nat_one: Nat = [1]
 
+//go:linkname nat_two math/big.natTwo
 let nat_two: Nat = [2]
 
+//go:linkname nat_five math/big.natFive
 let nat_five: Nat = [5]
 
+//go:linkname nat_ten math/big.natTen
 let nat_ten: Nat = [10]
 
 export function (z: Nat).string() -> string {
@@ -219,6 +224,7 @@ function alias(mutable x: Nat, mutable y: Nat) -> boolean {
     return x.capacity() > 0 and y.capacity() > 0 and &x[0..<x.capacity()][x.capacity() - 1] == &y[0..<y.capacity()][y.capacity() - 1]
 }
 
+//go:linkname add_to math/big.addTo
 // add_to implements z += x; z must be long enough.
 // (we don't use nat.add because we need z to stay the same
 // slice, and we don't need to normalize z after each addition)
@@ -271,8 +277,10 @@ struct StackInner {
     w: [Word],
 }
 
-let mutable stack_pool = sync::Pool {}
+//go:linkname stack_pool math/big.stackPool
+let mutable stack_pool: sync::Pool
 
+//go:linkname get_stack_inner math/big.getStackInner
 // getStack returns a temporary stack.
 // The caller must call `Stack.free` to give up use of the stack when finished.
 function get_stack_inner() -> &StackInner {
@@ -329,6 +337,7 @@ struct Stack {
     si: &StackInner,
 }
 
+//go:linkname get_stack math/big.getStack
 function get_stack() -> &Stack {
     return &Stack {}
 }
@@ -800,7 +809,7 @@ function (mutable z: Nat).exp_nn_windowed(mutable stk: &Stack, x: Nat, y: Nat, l
     let w = ((log_m + W - 1) / W) as integer
     let mutable zz = stk.nat(w)
     const N = 4
-    let mutable powers: [Nat; 16] = ([Nat; 16])::zero()
+    let mutable powers: [Nat; 1 << N] = ([Nat; 16])::zero()
     for i in 0..<powers.length() {
         powers[i] = stk.nat(w)
     }
@@ -902,7 +911,7 @@ function (mutable z: Nat).exp_nn_montgomery(stk: &Stack, mutable x: Nat, y: Nat,
     let mutable one = Nat::with_length(num_words)
     one[0] = 1
     const N = 4
-    let mutable powers: [Nat; 16] = ([Nat; 16])::zero()
+    let mutable powers: [Nat; 1 << N] = ([Nat; 16])::zero()
     powers[0] = powers[0].montgomery(one, rr_1, m, k0, num_words)
     powers[1] = powers[1].montgomery(x, rr_1, m, k0, num_words)
     {
@@ -978,6 +987,7 @@ function (z: Nat).bytes(mutable buf: [byte]) -> integer {
     return i
 }
 
+//go:linkname big_endian_word math/big.bigEndianWord
 // big_endian_word returns the contents of buf interpreted as a big-endian encoded Word value.
 function big_endian_word(buf: [byte]) -> Word {
     if W == 64 {

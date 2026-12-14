@@ -10,14 +10,16 @@ import runtime
 import sync
 import sync.atomic
 import testing
+import unsafe as _
 
-let mutable registered_cache = Cache<integer, int32> {}
+//go:linkname registered_cache crypto/internal/boring/bcache.registeredCache
+let mutable registered_cache: Cache<integer, int32>
 
 function init() {
     registered_cache.register()
 }
 
-let mutable seq = atomic::Uint32 {}
+let mutable seq: atomic::Uint32
 
 function next<T: integer | int32>() -> &T {
     let mutable x = &T::zero()
@@ -32,6 +34,7 @@ function str<T: integer | int32>(x: &T) -> string {
     return fmt::sprint(*x)
 }
 
+//go:linkname test_cache crypto/internal/boring/bcache.TestCache
 export function test_cache(mutable t: &testing::T) {
     let mutable c = &Cache<integer, int32> {}
     let mutable m = ({&integer: &int32})::new()
@@ -61,7 +64,7 @@ export function test_cache(mutable t: &testing::T) {
         {
             let cv = c.get(k)
             if cv != v {
-                t.common.fatalf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v))
+                t.fatalf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v))
             }
         }
     }
@@ -70,7 +73,7 @@ export function test_cache(mutable t: &testing::T) {
         {
             let cv = c.get(k)
             if cv != nil {
-                t.common.fatalf("after GC, c.Get(%v) = %v, want nil", str(k), str(cv))
+                t.fatalf("after GC, c.Get(%v) = %v, want nil", str(k), str(cv))
             }
         }
     }
@@ -83,7 +86,7 @@ export function test_cache(mutable t: &testing::T) {
         {
             let cv = c.get(k)
             if cv != nil {
-                t.common.fatalf("after Clear, c.Get(%v) = %v, want nil", str(k), str(cv))
+                t.fatalf("after Clear, c.Get(%v) = %v, want nil", str(k), str(cv))
             }
         }
     }
@@ -116,7 +119,7 @@ export function test_cache(mutable t: &testing::T) {
                     {
                         let cv = c.get(k)
                         if cv != v {
-                            t.common.errorf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v))
+                            t.errorf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v))
                             atomic::add_int32(&lost, +1)
                         }
                     }
@@ -127,6 +130,6 @@ export function test_cache(mutable t: &testing::T) {
     }
     wg.wait()
     if lost != 0 {
-        t.common.errorf("lost %d entries", lost)
+        t.errorf("lost %d entries", lost)
     }
 }

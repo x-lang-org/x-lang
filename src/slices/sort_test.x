@@ -14,21 +14,18 @@ import strconv
 import strings
 import testing
 
-let ints: [integer; 13] = [74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586]
+let ints = ([integer; 13]) { 74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586 }
 
-let float64s: [float; 18] = [
-    74.3, 59.0, math::inf(1), 238.2, -784.0, 2.3, math::inf(-1), 9845.768, -959.7485, 905, 7.8,
-    7.8, 74.3, 59.0, math::inf(1), 238.2, -784.0, 2.3
-]
+let float64s = ([float; 18]) { 74.3, 59.0, math::inf(1), 238.2, -784.0, 2.3, math::inf(-1), 9845.768, -959.7485, 905, 7.8, 7.8, 74.3, 59.0, math::inf(1), 238.2, -784.0, 2.3 }
 
-let strs: [string; 8] = ["", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***"]
+let strs = ([string; 8]) { "", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***" }
 
 export function test_sort_int_slice(mutable t: &testing::T) {
     let data = clone(ints[..])
     sort(data)
     if not is_sorted(data) {
-        t.common.errorf("sorted %v", ints)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", ints)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -38,8 +35,8 @@ export function test_sort_func_int_slice(mutable t: &testing::T) {
         return a - b
     })
     if not is_sorted(data) {
-        t.common.errorf("sorted %v", ints)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", ints)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -47,8 +44,8 @@ export function test_sort_float64_slice(mutable t: &testing::T) {
     let data = clone(float64s[..])
     sort(data)
     if not is_sorted(data) {
-        t.common.errorf("sorted %v", float64s)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", float64s)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -56,8 +53,8 @@ export function test_sort_string_slice(mutable t: &testing::T) {
     let data = clone(strs[..])
     sort(data)
     if not is_sorted(data) {
-        t.common.errorf("sorted %v", strs)
-        t.common.errorf("   got %v", data)
+        t.errorf("sorted %v", strs)
+        t.errorf("   got %v", data)
     }
 }
 
@@ -75,11 +72,11 @@ export function test_sort_large_random(mutable t: &testing::T) {
         }
     }
     if is_sorted(data) {
-        t.common.fatalf("terrible rand.rand")
+        t.fatalf("terrible rand.rand")
     }
     sort(data)
     if not is_sorted(data) {
-        t.common.errorf("sort didn't sort - 1M ints")
+        t.errorf("sort didn't sort - 1M ints")
     }
 }
 
@@ -147,23 +144,23 @@ export function test_stability(mutable t: &testing::T) {
         }
     }
     if is_sorted_func(data, int_pair_cmp) {
-        t.common.fatalf("terrible rand.rand")
+        t.fatalf("terrible rand.rand")
     }
     data.init_b()
     sort_stable_func(data, int_pair_cmp)
     if not is_sorted_func(data, int_pair_cmp) {
-        t.common.errorf("Stable didn't sort %d ints", n)
+        t.errorf("Stable didn't sort %d ints", n)
     }
     if not data.in_order(false) {
-        t.common.errorf("Stable wasn't stable on %d ints", n)
+        t.errorf("Stable wasn't stable on %d ints", n)
     }
     data.init_b()
     sort_stable_func(data, int_pair_cmp)
     if not is_sorted_func(data, int_pair_cmp) {
-        t.common.errorf("Stable shuffled sorted %d ints (order)", n)
+        t.errorf("Stable shuffled sorted %d ints (order)", n)
     }
     if not data.in_order(false) {
-        t.common.errorf("Stable shuffled sorted %d ints (stability)", n)
+        t.errorf("Stable shuffled sorted %d ints (stability)", n)
     }
     {
         let mutable i = 0
@@ -175,10 +172,10 @@ export function test_stability(mutable t: &testing::T) {
     data.init_b()
     sort_stable_func(data, int_pair_cmp)
     if not is_sorted_func(data, int_pair_cmp) {
-        t.common.errorf("Stable didn't sort %d ints", n)
+        t.errorf("Stable didn't sort %d ints", n)
     }
     if not data.in_order(false) {
-        t.common.errorf("Stable wasn't stable on %d ints", n)
+        t.errorf("Stable wasn't stable on %d ints", n)
     }
 }
 
@@ -210,19 +207,19 @@ export function test_min_max(mutable t: &testing::T) {
         t.run(fmt::sprintf("%v", tt.data), function(mutable t: &testing::T) {
             let got_min = min(tt.data)
             if got_min != tt.want_min {
-                t.common.errorf("Min got %v, want %v", got_min, tt.want_min)
+                t.errorf("Min got %v, want %v", got_min, tt.want_min)
             }
             let got_min_func = min_func(tt.data, int_cmp)
             if got_min_func != tt.want_min {
-                t.common.errorf("MinFunc got %v, want %v", got_min_func, tt.want_min)
+                t.errorf("MinFunc got %v, want %v", got_min_func, tt.want_min)
             }
             let got_max = max(tt.data)
             if got_max != tt.want_max {
-                t.common.errorf("Max got %v, want %v", got_max, tt.want_max)
+                t.errorf("Max got %v, want %v", got_max, tt.want_max)
             }
             let got_max_func = max_func(tt.data, int_cmp)
             if got_max_func != tt.want_max {
-                t.common.errorf("MaxFunc got %v, want %v", got_max_func, tt.want_max)
+                t.errorf("MaxFunc got %v, want %v", got_max_func, tt.want_max)
             }
         })
     }
@@ -230,22 +227,22 @@ export function test_min_max(mutable t: &testing::T) {
     let got_min = min_func(svals, cmp_s)
     let want_min = S { a: 1, b: "a" }
     if got_min != want_min {
-        t.common.errorf("MinFunc(%v) = %v, want %v", svals, got_min, want_min)
+        t.errorf("MinFunc(%v) = %v, want %v", svals, got_min, want_min)
     }
     let got_max = max_func(svals, cmp_s)
     let want_max = S { a: 2, b: "a" }
     if got_max != want_max {
-        t.common.errorf("MaxFunc(%v) = %v, want %v", svals, got_max, want_max)
+        t.errorf("MaxFunc(%v) = %v, want %v", svals, got_max, want_max)
     }
 }
 
 export function test_min_max_na_ns(mutable t: &testing::T) {
     let fs = [1.0, 999.9, 3.14, -400.4, -5.14]
     if min(fs) != -400.4 {
-        t.common.errorf("got min %v, want -400.4", min(fs))
+        t.errorf("got min %v, want -400.4", min(fs))
     }
     if max(fs) != 999.9 {
-        t.common.errorf("got max %v, want 999.9", max(fs))
+        t.errorf("got max %v, want 999.9", max(fs))
     }
     {
         let mutable i = 0
@@ -254,11 +251,11 @@ export function test_min_max_na_ns(mutable t: &testing::T) {
             testfs[i] = math::nan()
             let fmin = min(testfs)
             if not math::is_nan(fmin) {
-                t.common.errorf("got min %v, want NaN", fmin)
+                t.errorf("got min %v, want NaN", fmin)
             }
             let fmax = max(testfs)
             if not math::is_nan(fmax) {
-                t.common.errorf("got max %v, want NaN", fmax)
+                t.errorf("got max %v, want NaN", fmax)
             }
             i += 1
         }
@@ -269,26 +266,26 @@ export function test_min_max_panics(mutable t: &testing::T) {
     let int_cmp = function(a: integer, b: integer) -> integer {
         return a - b
     }
-    let empty_slice = []
+    let empty_slice: [integer] = []
     if not panics(function() {
         _ = min(empty_slice)
     }) {
-        t.common.errorf("Min([]): got no panic, want panic")
+        t.errorf("Min([]): got no panic, want panic")
     }
     if not panics(function() {
         _ = max(empty_slice)
     }) {
-        t.common.errorf("Max([]): got no panic, want panic")
+        t.errorf("Max([]): got no panic, want panic")
     }
     if not panics(function() {
         _ = min_func(empty_slice, int_cmp)
     }) {
-        t.common.errorf("MinFunc([]): got no panic, want panic")
+        t.errorf("MinFunc([]): got no panic, want panic")
     }
     if not panics(function() {
         _ = max_func(empty_slice, int_cmp)
     }) {
-        t.common.errorf("MaxFunc([]): got no panic, want panic")
+        t.errorf("MaxFunc([]): got no panic, want panic")
     }
 }
 
@@ -475,13 +472,13 @@ export function test_binary_search(mutable t: &testing::T) {
             {
                 let (pos, found) = binary_search(tt.data, tt.target)
                 if pos != tt.want_pos or found != tt.want_found {
-                    t.common.errorf("BinarySearch got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
+                    t.errorf("BinarySearch got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
                 }
             }
             {
                 let (pos, found) = binary_search_func(tt.data, tt.target, strings::compare)
                 if pos != tt.want_pos or found != tt.want_found {
-                    t.common.errorf("BinarySearchFunc got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
+                    t.errorf("BinarySearchFunc got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
                 }
             }
         })
@@ -496,7 +493,7 @@ export function test_binary_search_ints(mutable t: &testing::T) {
             {
                 let (pos, found) = binary_search(data, tt.target)
                 if pos != tt.want_pos or found != tt.want_found {
-                    t.common.errorf("BinarySearch got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
+                    t.errorf("BinarySearch got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
                 }
             }
             {
@@ -505,7 +502,7 @@ export function test_binary_search_ints(mutable t: &testing::T) {
                 }
                 let (pos, found) = binary_search_func(data, tt.target, cmp)
                 if pos != tt.want_pos or found != tt.want_found {
-                    t.common.errorf("BinarySearchFunc got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
+                    t.errorf("BinarySearchFunc got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
                 }
             }
         })
@@ -527,7 +524,7 @@ export function test_binary_search_floats(mutable t: &testing::T) {
             {
                 let (pos, found) = binary_search(data, tt.target)
                 if pos != tt.want_pos or found != tt.want_found {
-                    t.common.errorf("BinarySearch got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
+                    t.errorf("BinarySearch got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
                 }
             }
         })
@@ -541,6 +538,6 @@ export function test_binary_search_func(mutable t: &testing::T) {
     }
     let (pos, found) = binary_search_func(data, "2", cmp)
     if pos != 3 or not found {
-        t.common.errorf("BinarySearchFunc(%v, %q, cmp) = %v, %v, want %v, %v", data, "2", pos, found, 3, true)
+        t.errorf("BinarySearchFunc(%v, %q, cmp) = %v, %v, want %v, %v", data, "2", pos, found, 3, true)
     }
 }

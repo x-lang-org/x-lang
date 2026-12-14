@@ -172,7 +172,7 @@ export function test_typed_content(mutable t: &testing::T) {
             {
                 let err = tmpl.execute(&b, x)
                 if err != nil {
-                    t.common.errorf("%q with %v: %s", test.input, x, err)
+                    t.errorf("%q with %v: %s", test.input, x, err)
                     continue
                 }
             }
@@ -180,7 +180,7 @@ export function test_typed_content(mutable t: &testing::T) {
                 let want = test.want[i]
                 let got = b.string()[pre..<b.len() - post]
                 if want != got {
-                    t.common.errorf("%q with %v:\nwant\n\t%q,\ngot\n\t%q\n", test.input, x, want, got)
+                    t.errorf("%q with %v:\nwant\n\t%q,\ngot\n\t%q\n", test.input, x, want, got)
                     continue
                 }
             }
@@ -212,24 +212,24 @@ export function test_stringer(mutable t: &testing::T) {
     {
         let err = tmpl.execute(b, s)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable expect = "string=3"
     if b.string() != expect {
-        t.common.errorf("expected %q got %q", expect, b.string())
+        t.errorf("expected %q got %q", expect, b.string())
     }
     let e = &Errorer { v: 7 }
     b.reset()
     {
         let err = tmpl.execute(b, e)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     expect = "error=7"
     if b.string() != expect {
-        t.common.errorf("expected %q got %q", expect, b.string())
+        t.errorf("expected %q got %q", expect, b.string())
     }
 }
 
@@ -243,6 +243,6 @@ export function test_escaping_nil_nonempty_interfaces(mutable t: &testing::T) {
     let data = struct { export e: any } {}
     tmpl.execute(want, data)
     if not bytes::equal(want.bytes(), got.bytes()) {
-        t.common.errorf("expected %q got %q", want.bytes() as string, got.bytes() as string)
+        t.errorf("expected %q got %q", want.bytes() as string, got.bytes() as string)
     }
 }

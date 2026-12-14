@@ -71,7 +71,7 @@ function predefine(defines: flags::MultiFlag) -> {string: &Macro} {
     return macros
 }
 
-let mutable panic_on_error: boolean = false
+let mutable panic_on_error: boolean
 
 export function (mutable in: &Input).error(args: [any]...) {
     if panic_on_error {

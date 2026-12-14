@@ -22,7 +22,7 @@ export function test_package_name(mutable t: &testing::T) {
         let td = TemplateData { files: [&tf] }
         let got = td.package_name()
         if got != test.pkg_name {
-            t.common.errorf("%s: got %s want %s", test.file_name, got, test.pkg_name)
+            t.errorf("%s: got %s want %s", test.file_name, got, test.pkg_name)
         }
     }
 }

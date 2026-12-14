@@ -21,7 +21,7 @@ export function test_cha_cha20_poly1305_wycheproof(mutable t: &testing::T) {
                     t.parallel()
                     let (aead, mutable err) = tc.new_cipher(wycheproof::must_decode_hex(tv.key))
                     if err != nil {
-                        t.common.fatalf("failed to construct cipher: %s", err)
+                        t.fatalf("failed to construct cipher: %s", err)
                     }
                     let iv = wycheproof::must_decode_hex(tv.iv)
                     let tag = wycheproof::must_decode_hex(tv.tag)
@@ -42,26 +42,26 @@ export function test_cha_cha20_poly1305_wycheproof(mutable t: &testing::T) {
                     let mutable gen_msg: [byte] = nil
                     (gen_msg, err) = aead.open(nil, iv, gen_ct, aad)
                     if err != nil {
-                        t.common.errorf("failed to decrypt generated ciphertext: %s", err)
+                        t.errorf("failed to decrypt generated ciphertext: %s", err)
                     }
                     if not bytes::equal(gen_msg, msg) {
-                        t.common.errorf("unexpected roundtripped plaintext: got %x, want %x", gen_msg, msg)
+                        t.errorf("unexpected roundtripped plaintext: got %x, want %x", gen_msg, msg)
                     }
                     let ct_with_tag = ct.extend(tag)
                     let mutable msg2: [byte] = nil
                     (msg2, err) = aead.open(nil, iv, ct_with_tag, aad)
                     let want_pass = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                     if not want_pass and err == nil {
-                        t.common.error("decryption succeeded when it should've failed")
+                        t.error("decryption succeeded when it should've failed")
                     } else if want_pass {
                         if err != nil {
-                            t.common.fatalf("decryption failed: %s", err)
+                            t.fatalf("decryption failed: %s", err)
                         }
                         if not bytes::equal(gen_ct, ct_with_tag) {
-                            t.common.errorf("generated ciphertext doesn't match expected: got %x, want %x", gen_ct, ct_with_tag)
+                            t.errorf("generated ciphertext doesn't match expected: got %x, want %x", gen_ct, ct_with_tag)
                         }
                         if not bytes::equal(msg, msg2) {
-                            t.common.errorf("decrypted ciphertext doesn't match expected: got %x, want %x", msg2, msg)
+                            t.errorf("decrypted ciphertext doesn't match expected: got %x, want %x", msg2, msg)
                         }
                     }
                 })

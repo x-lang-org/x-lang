@@ -47,11 +47,11 @@ export function (mutable e: &P256Element).set(t: &P256Element) -> &P256Element {
 
 // P256Element.bytes returns the 32-byte big-endian encoding of e.
 export function (mutable e: &P256Element).bytes() -> [byte] {
-    let mutable out: [byte; 32] = ([byte; 32])::zero()
+    let mutable out: [byte; P256_ELEMENT_LEN] = ([byte; 32])::zero()
     return e.bytes_inner(&out)
 }
 
-function (mutable e: &P256Element).bytes_inner(out: &[byte; 32]) -> [byte] {
+function (mutable e: &P256Element).bytes_inner(out: &[byte; P256_ELEMENT_LEN]) -> [byte] {
     let mutable tmp: P256NonMontgomeryDomainFieldElement = P256NonMontgomeryDomainFieldElement::zero()
     p256_from_montgomery(&tmp, &e.x)
     p256_to_bytes(out, (&tmp) as &P256UntypedFieldElement)
@@ -70,7 +70,7 @@ export function (mutable e: &P256Element).set_bytes(v: [byte]) -> (&P256Element,
     if subtle::constant_time_less_or_eq_bytes(v, minus_one_encoding) == 0 {
         return (nil, errors::new("invalid P256Element encoding"))
     }
-    let mutable in: [byte; 32] = ([byte; 32])::zero()
+    let mutable in: [byte; P256_ELEMENT_LEN] = ([byte; 32])::zero()
     in[..].copy_from(v)
     p256_invert_endianness(in[..])
     let mutable tmp: P256NonMontgomeryDomainFieldElement = P256NonMontgomeryDomainFieldElement::zero()

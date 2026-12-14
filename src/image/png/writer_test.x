@@ -70,24 +70,24 @@ export function test_writer(mutable t: &testing::T) {
         let qfn = "testdata/pngsuite/" + fn + ".png"
         let (m0, mutable err) = read_png(qfn)
         if err != nil {
-            t.common.error(fn, err)
+            t.error(fn, err)
             continue
         }
         let mutable m1: image::Image = nil
         (m1, err) = read_png(qfn)
         if err != nil {
-            t.common.error(fn, err)
+            t.error(fn, err)
             continue
         }
         let mutable m2: image::Image = nil
         (m2, err) = encode_decode(m1)
         if err != nil {
-            t.common.error(fn, err)
+            t.error(fn, err)
             continue
         }
         err = diff(m0, m2)
         if err != nil {
-            t.common.error(fn, err)
+            t.error(fn, err)
             continue
         }
     }
@@ -129,7 +129,7 @@ export function test_writer_paletted(mutable t: &testing::T) {
             {
                 let err = encode(&b, m0)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
             }
@@ -143,22 +143,22 @@ export function test_writer_paletted(mutable t: &testing::T) {
                     "IHDR" => {
                         let bitdepth = data[i + 8 + 8]
                         if bitdepth != tc.bitdepth {
-                            t.common.errorf("got bitdepth %d, want %d", bitdepth, tc.bitdepth)
+                            t.errorf("got bitdepth %d, want %d", bitdepth, tc.bitdepth)
                         }
                     }
                     "IDAT" => {
                         let (r, mutable err) = zlib::new_reader(bytes::new_reader(data[i + 8..<i + 8 + (length as integer)]))
                         if err != nil {
-                            t.common.error(err)
+                            t.error(err)
                             return
                         }
                         let mutable n: int64 = 0
                         (n, err) = io::copy(io::discard, r)
                         if err != nil {
-                            t.common.errorf("got error while reading image data: %v", err)
+                            t.errorf("got error while reading image data: %v", err)
                         }
                         if n != tc.datalen as int64 {
-                            t.common.errorf("got uncompressed data length %d, want %d", n, tc.datalen)
+                            t.errorf("got uncompressed data length %d, want %d", n, tc.datalen)
                         }
                     }
                 }
@@ -175,29 +175,29 @@ export function test_writer_levels(mutable t: &testing::T) {
     {
         let err = (&Encoder {}).encode(&b1, m)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable noenc = &Encoder { compression_level: NO_COMPRESSION }
     {
         let err = noenc.encode(&b2, m)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if b2.len() <= b1.len() {
-        t.common.error("DefaultCompression encoding was larger than NoCompression encoding")
+        t.error("DefaultCompression encoding was larger than NoCompression encoding")
     }
     {
         let (_, err) = decode(&b1)
         if err != nil {
-            t.common.error("cannot decode DefaultCompression")
+            t.error("cannot decode DefaultCompression")
         }
     }
     {
         let (_, err) = decode(&b2)
         if err != nil {
-            t.common.error("cannot decode NoCompression")
+            t.error("cannot decode NoCompression")
         }
     }
 }
@@ -220,12 +220,12 @@ export function test_sub_image(mutable t: &testing::T) {
     m0 = assert_as<&image::RGBA>(m0.sub_image(image::rect(50, 30, 250, 130)))
     let (m1, mutable err) = encode_decode(m0)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     err = diff(m0, m1)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
 }
@@ -262,11 +262,11 @@ export function test_write_rgba(mutable t: &testing::T) {
             let m0 = tc.img
             let (m1, mutable err) = encode_decode(m0)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             err = diff(convert_to_nrgba(m0), m1)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         })
     }
@@ -330,7 +330,7 @@ export function benchmark_encode_nrgb_opaque(mutable b: &testing::B) {
         }
     }
     if not img.opaque() {
-        b.common.fatal("expected image to be opaque")
+        b.fatal("expected image to be opaque")
     }
     b.set_bytes(640 * 480 * 4)
     b.report_allocs()
@@ -347,7 +347,7 @@ export function benchmark_encode_nrgb_opaque(mutable b: &testing::B) {
 export function benchmark_encode_nrgba(mutable b: &testing::B) {
     let mutable img = image::new_nrgba(image::rect(0, 0, 640, 480))
     if img.opaque() {
-        b.common.fatal("expected image not to be opaque")
+        b.fatal("expected image not to be opaque")
     }
     b.set_bytes(640 * 480 * 4)
     b.report_allocs()
@@ -392,7 +392,7 @@ export function benchmark_encode_rgb_opaque(mutable b: &testing::B) {
         }
     }
     if not img.opaque() {
-        b.common.fatal("expected image to be opaque")
+        b.fatal("expected image to be opaque")
     }
     b.set_bytes(640 * 480 * 4)
     b.report_allocs()
@@ -435,7 +435,7 @@ export function benchmark_encode_rgba(mutable b: &testing::B) {
         }
     }
     if img.opaque() {
-        b.common.fatal("expected image not to be opaque")
+        b.fatal("expected image not to be opaque")
     }
     b.set_bytes(WIDTH * HEIGHT * 4)
     b.report_allocs()

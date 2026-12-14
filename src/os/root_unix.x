@@ -11,12 +11,14 @@ import internal.syscall.unix
 import runtime
 import syscall
 import time
+import unsafe as _
 
 // SysfdType is the native type of a file handle
 // (int on Unix, syscall.Handle on Windows),
 // permitting helper functions to be written portably.
 alias SysfdType = integer
 
+//go:linkname open_root_nolog os.openRootNolog
 // open_root_nolog is OpenRoot.
 function open_root_nolog(name: string) -> (&Root, Error) {
     let mutable fd: integer = 0
@@ -31,6 +33,7 @@ function open_root_nolog(name: string) -> (&Root, Error) {
     return new_root(fd, name)
 }
 
+//go:linkname new_root os.newRoot
 // new_root returns a new Root.
 // If fd is not a directory, it closes it and returns an error.
 function new_root(fd: integer, name: string) -> (&Root, Error) {
@@ -47,10 +50,11 @@ function new_root(fd: integer, name: string) -> (&Root, Error) {
         syscall::close_on_exec(fd)
     }
     let r = &Root { root: &Root_inner { fd: fd, name_field: name } }
-    runtime::set_finalizer(r.root, &Root_inner::close)
+    runtime::set_finalizer(r.root, (&Root_inner)::close)
     return (r, nil)
 }
 
+//go:linkname open_root_in_root os.openRootInRoot
 // open_root_in_root is Root.OpenRoot.
 function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
     let (fd, err) = do_in_root(r, name, 0, nil, function(parent: integer, name: string, ends_in_slash: boolean) -> (integer, Error) {
@@ -71,6 +75,7 @@ function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
     return new_root(fd, join_path(r.name(), name))
 }
 
+//go:linkname root_open_file_nolog os.rootOpenFileNolog
 // root_open_file_nolog is Root.OpenFile.
 function root_open_file_nolog(mutable root: &Root, name: string, flag: integer, perm: FileMode) -> (&File, Error) {
     let (fd, err) = do_in_root(root, name, 0, nil, function(parent: integer, name: string, ends_in_slash: boolean) -> (integer, Error) {
@@ -100,6 +105,7 @@ function root_open_file_nolog(mutable root: &Root, name: string, flag: integer, 
     return (f, nil)
 }
 
+//go:linkname root_open_dir os.rootOpenDir
 function root_open_dir(parent: integer, name: string) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -115,6 +121,7 @@ function root_open_dir(parent: integer, name: string) -> (integer, Error) {
     return (fd, err)
 }
 
+//go:linkname root_stat os.rootStat
 function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) {
     let (fi, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, n: string, ends_in_slash: boolean) -> (FileInfo, Error) {
         let (fi, err) = lstatat_with_name(parent, name, n)
@@ -132,6 +139,7 @@ function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) 
     return (fi, nil)
 }
 
+//go:linkname root_symlink os.rootSymlink
 function root_symlink(r: &Root, oldname: string, newname: string) -> Error {
     let (_, err) = do_in_root(r, newname, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (struct {}, Error) {
         return (struct {}, symlinkat(oldname, parent, name))
@@ -142,6 +150,7 @@ function root_symlink(r: &Root, oldname: string, newname: string) -> Error {
     return nil
 }
 
+//go:linkname after_resolving_symlink os.afterResolvingSymlink
 // On systems which use fchmodat, fchownat, etc., we have a race condition:
 // When "name" is a symlink, Root.Chmod("name") should act on the target of that link.
 // However, fchmodat doesn't allow us to chmod a file only if it is not a symlink;
@@ -245,6 +254,7 @@ function lstatat(parent: integer, name: string) -> (FileInfo, Error) {
     return lstatat_with_name(parent, name, name)
 }
 
+//go:linkname lstatat_with_name os.lstatatWithName
 function lstatat_with_name(parent: integer, orig_name: string, name: string) -> (FileInfo, Error) {
     let mutable fs = FileStat {}
     {
@@ -257,6 +267,7 @@ function lstatat_with_name(parent: integer, orig_name: string, name: string) -> 
     return (&fs, nil)
 }
 
+//go:linkname check_symlink os.checkSymlink
 // check_symlink resolves the symlink name in parent,
 // and returns errSymlink with the link contents.
 // If name is not a symlink, return origError.
@@ -295,10 +306,12 @@ function readlinkat(fd: integer, name: string) -> (string, Error) {
     }
 }
 
+//go:linkname is_link os.isLink
 function is_link(fi: FileInfo) -> boolean {
     return fi.mode() & MODE_SYMLINK != 0
 }
 
+//go:linkname is_directory_link os.isDirectoryLink
 // is_directory_link always returns false, because Unix systems don't have separate
 // symlink types for files and directories.
 // (See the Windows version of this function for more details.)

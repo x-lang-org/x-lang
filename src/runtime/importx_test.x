@@ -7,6 +7,8 @@
 // Translated from go1.27.5 src/runtime/importx_test.go
 module runtime
 
+import unsafe as _
+
 export interface TestingT {
     function cleanup(_: () -> unit)
     function error(args: [any]...)
@@ -28,6 +30,8 @@ export interface TestingT {
     function temp_dir() -> string
 }
 
-export let mutable fmt_sprintf: (string, [any]) -> string = nil
+//go:linkname fmt_sprintf runtime.FmtSprintf
+export let mutable fmt_sprintf: (string, [any]) -> string
 
-export let mutable testenv_optimization_off: () -> boolean = nil
+//go:linkname testenv_optimization_off runtime.TestenvOptimizationOff
+export let mutable testenv_optimization_off: () -> boolean

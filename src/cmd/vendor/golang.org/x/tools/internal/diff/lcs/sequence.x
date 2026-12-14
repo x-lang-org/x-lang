@@ -7,9 +7,9 @@ module lcs
 
 // Sequences abstracts a pair of sequences, A and B.
 interface Sequences {
-    function lengths() -> (integer, integer)
-    function common_prefix_len(ai: integer, aj: integer, bi: integer, bj: integer) -> integer
-    function common_suffix_len(ai: integer, aj: integer, bi: integer, bj: integer) -> integer
+    private function lengths() -> (integer, integer)
+    private function common_prefix_len(ai: integer, aj: integer, bi: integer, bj: integer) -> integer
+    private function common_suffix_len(ai: integer, aj: integer, bi: integer, bj: integer) -> integer
 }
 
 struct BytesSeqs {

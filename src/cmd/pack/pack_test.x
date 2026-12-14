@@ -54,20 +54,20 @@ function test_create_inner(mutable t: &testing::T, dir: string) {
     let result = buf.string()
     let expect = fmt::sprintf("%s\n%s", hello_file.name_field, hello_file.contents)
     if result != expect {
-        t.common.fatalf("expected %q got %q", expect, result)
+        t.fatalf("expected %q got %q", expect, result)
     }
 }
 
 // Test that we can create an archive, write to it, and get the same contents back.
 // Tests the rv and then the pv command on a new archive.
 export function test_create(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     test_create_inner(t, dir)
 }
 
 // Test that we can create an archive twice with the same name (Issue 8369).
 export function test_create_twice(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     test_create_inner(t, dir)
     test_create_inner(t, dir)
 }
@@ -75,7 +75,7 @@ export function test_create_twice(mutable t: &testing::T) {
 // Test that we can create an archive, put some files in it, and get back a correct listing.
 // Tests the tv command.
 export function test_table_of_contents(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let name = filepath::join(dir, "pack.a")
     let mutable ar = open_archive(name, os::O_RDWR | os::O_CREATE, nil)
     ar.add_file(hello_file.reset())
@@ -94,7 +94,7 @@ export function test_table_of_contents(mutable t: &testing::T) {
     let mutable result = buf.string()
     let mutable expect = fmt::sprintf("%s\n%s\n", hello_file.entry(), goodbye_file.entry())
     if result != expect {
-        t.common.fatalf("expected %q got %q", expect, result)
+        t.fatalf("expected %q got %q", expect, result)
     }
     verbose = false
     buf.reset()
@@ -104,7 +104,7 @@ export function test_table_of_contents(mutable t: &testing::T) {
     result = buf.string()
     expect = fmt::sprintf("%s\n%s\n", hello_file.name_field, goodbye_file.name_field)
     if result != expect {
-        t.common.fatalf("expected %q got %q", expect, result)
+        t.fatalf("expected %q got %q", expect, result)
     }
     verbose = false
     buf.reset()
@@ -114,14 +114,14 @@ export function test_table_of_contents(mutable t: &testing::T) {
     result = buf.string()
     expect = fmt::sprintf("%s\n", hello_file.name_field)
     if result != expect {
-        t.common.fatalf("expected %q got %q", expect, result)
+        t.fatalf("expected %q got %q", expect, result)
     }
 }
 
 // Test that we can create an archive, put some files in it, and get back a file.
 // Tests the x command.
 export function test_extract(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let name = filepath::join(dir, "pack.a")
     let mutable ar = open_archive(name, os::O_RDWR | os::O_CREATE, nil)
     ar.add_file(hello_file.reset())
@@ -133,12 +133,12 @@ export function test_extract(mutable t: &testing::T) {
     ar.a.file().close()
     let (data, err) = os::read_file(goodbye_file.name_field)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let result = data as string
     let expect = goodbye_file.contents
     if result != expect {
-        t.common.fatalf("expected %q got %q", expect, result)
+        t.fatalf("expected %q got %q", expect, result)
     }
 }
 
@@ -146,12 +146,12 @@ export function test_extract(mutable t: &testing::T) {
 export function test_hello(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_internal_link(t, testenv::no_special_build_types)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let hello = filepath::join(dir, "hello.go")
     let prog = "\n\t\tpackage main\n\t\tfunc main() {\n\t\t\tprintln(\"hello world\")\n\t\t}\n\t"
     let err = os::write_file(hello, prog as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let run = function(args: [string]...) -> string {
         return do_run(t, dir, args...)
@@ -164,27 +164,27 @@ export function test_hello(mutable t: &testing::T) {
     run(go_bin, "tool", "link", "-importcfg=" + importcfgfile, "-o", "a.out", "hello.a")
     let out = run("./a.out")
     if out != "hello world\n" {
-        t.common.fatalf("incorrect output: %q, want %q", out, "hello world\n")
+        t.fatalf("incorrect output: %q, want %q", out, "hello world\n")
     }
 }
 
 // Test that pack works with very long lines in PKGDEF.
 export function test_large_defs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let large = filepath::join(dir, "large.go")
     let (mutable f, mutable err) = os::create(large)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b = bufio::new_writer(f)
     let printf = function(format: string, args: [any]...) {
         let (_, err) = fmt::fprintf(b, format, args...)
         if err != nil {
-            t.common.fatalf("Writing to %s: %v", large, err)
+            t.fatalf("Writing to %s: %v", large, err)
         }
     }
     printf("package large\n\ntype T struct {\n")
@@ -207,20 +207,20 @@ export function test_large_defs(mutable t: &testing::T) {
     {
         err = b.flush()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let main = filepath::join(dir, "main.go")
     let prog = "\n\t\tpackage main\n\t\timport \"large\"\n\t\tvar V large.T\n\t\tfunc main() {\n\t\t\tprintln(\"ok\")\n\t\t}\n\t"
     err = os::write_file(main, prog as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let run = function(args: [string]...) -> string {
         return do_run(t, dir, args...)
@@ -235,7 +235,7 @@ export function test_large_defs(mutable t: &testing::T) {
     run(go_bin, "tool", "link", "-importcfg=" + importcfgfile, "-L", ".", "-o", "a.out", "main.o")
     let out = run("./a.out")
     if out != "ok\n" {
-        t.common.fatalf("incorrect output: %q, want %q", out, "ok\n")
+        t.fatalf("incorrect output: %q, want %q", out, "ok\n")
     }
 }
 
@@ -243,16 +243,16 @@ export function test_large_defs(mutable t: &testing::T) {
 // package definition when creating a .a archive from a .o Go object.
 export function test_issue21703(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     const A_SRC = "package a; const X = \"\\n!\\n\""
     let mutable err = os::write_file(filepath::join(dir, "a.go"), A_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const B_SRC = "package b; import _ \"a\""
     err = os::write_file(filepath::join(dir, "b.go"), B_SRC as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let run = function(args: [string]...) -> string {
         return do_run(t, dir, args...)
@@ -267,12 +267,12 @@ export function test_issue21703(mutable t: &testing::T) {
 // This is peculiar. (See issue #43271)
 export function test_create_with_compiler_obj(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let src = filepath::join(dir, "p.go")
     let prog = "package p; var X = 42\n"
     let mutable err = os::write_file(src, prog as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let run = function(args: [string]...) -> string {
         return do_run(t, dir, args...)
@@ -283,51 +283,51 @@ export function test_create_with_compiler_obj(mutable t: &testing::T) {
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::stat(filepath::join(dir, "p.a"))
     if err != nil {
-        t.common.fatalf("stat p.a failed: %v", err)
+        t.fatalf("stat p.a failed: %v", err)
     }
     let mutable fi2: os::FileInfo = nil
     (fi2, err) = os::stat(filepath::join(dir, "packed.a"))
     if err != nil {
-        t.common.fatalf("stat packed.a failed: %v", err)
+        t.fatalf("stat packed.a failed: %v", err)
     }
     {
         let want = fi.size()
         let got = fi2.size()
         if want != got {
-            t.common.errorf("packed file with different size: want %d, got %d", want, got)
+            t.errorf("packed file with different size: want %d, got %d", want, got)
         }
     }
     run(go_bin, "tool", "compile", "-p=p", "-linkobj", "p2.a", "-o", "p.x", "p.go")
     run(pack_path(t), "c", "packed2.a", "p2.a")
     (fi, err) = os::stat(filepath::join(dir, "p2.a"))
     if err != nil {
-        t.common.fatalf("stat p2.a failed: %v", err)
+        t.fatalf("stat p2.a failed: %v", err)
     }
     (fi2, err) = os::stat(filepath::join(dir, "packed2.a"))
     if err != nil {
-        t.common.fatalf("stat packed2.a failed: %v", err)
+        t.fatalf("stat packed2.a failed: %v", err)
     }
     {
         let want = fi.size()
         let got = fi2.size()
         if want != got {
-            t.common.errorf("packed file with different size: want %d, got %d", want, got)
+            t.errorf("packed file with different size: want %d, got %d", want, got)
         }
     }
     run(pack_path(t), "c", "packed3.a", "p.x")
     (fi, err) = os::stat(filepath::join(dir, "p.x"))
     if err != nil {
-        t.common.fatalf("stat p.x failed: %v", err)
+        t.fatalf("stat p.x failed: %v", err)
     }
     (fi2, err) = os::stat(filepath::join(dir, "packed3.a"))
     if err != nil {
-        t.common.fatalf("stat packed3.a failed: %v", err)
+        t.fatalf("stat packed3.a failed: %v", err)
     }
     {
         let want = fi.size()
         let got = fi2.size()
         if want != got {
-            t.common.errorf("packed file with different size: want %d, got %d", want, got)
+            t.errorf("packed file with different size: want %d, got %d", want, got)
         }
     }
 }
@@ -335,12 +335,12 @@ export function test_create_with_compiler_obj(mutable t: &testing::T) {
 // Test the "r" command creates the output file if it does not exist.
 export function test_r_with_nonexistent_file(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let src = filepath::join(dir, "p.go")
     let prog = "package p; var X = 42\n"
     let err = os::write_file(src, prog as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let run = function(args: [string]...) -> string {
         return do_run(t, dir, args...)
@@ -351,24 +351,24 @@ export function test_r_with_nonexistent_file(mutable t: &testing::T) {
 }
 
 export function test_output_path_sanitization(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     // Create pack.a containing a file named "longpathname".
     // Note that "go tool pack" requires that all files be at least 8 bytes long.
     const VALID_PATH_NAME = "longpathname"
     {
         let err = os::write_file(dir + "/" + VALID_PATH_NAME, ([byte])::with_length(8), 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     do_run(t, dir, pack_path(t), "grc", "pack.a", VALID_PATH_NAME)
     let (b, mutable err) = os::read_file(dir + "/pack.a")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let idx = bytes::index(b, VALID_PATH_NAME as [byte])
     if idx < 0 {
-        t.common.fatalf("%v not found in pack.a", VALID_PATH_NAME)
+        t.fatalf("%v not found in pack.a", VALID_PATH_NAME)
     }
     b[idx..].copy_from("out/")
     os::write_file(dir + "/evil.a", b, 0o666)
@@ -377,15 +377,15 @@ export function test_output_path_sanitization(mutable t: &testing::T) {
     cmd.dir = dir
     (_, err) = cmd.combined_output()
     if err == nil {
-        t.common.errorf("pack x evil.a: unexpected success")
+        t.errorf("pack x evil.a: unexpected success")
     }
     let mutable ents: [os::DirEntry] = nil
     (ents, err) = os::read_dir(dir + "/out")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     for e in ents {
-        t.common.errorf("unexpected file in /out: %q", e.name())
+        t.errorf("unexpected file in /out: %q", e.name())
     }
 }
 
@@ -395,10 +395,10 @@ function do_run(mutable t: &testing::T, dir: string, args: [string]...) -> strin
     cmd.dir = dir
     let (out, err) = cmd.combined_output()
     if err != nil {
-        if t.common.name() == "TestHello" and runtime::GOOS == "android" and runtime::GOARCH == "arm64" {
+        if t.name() == "TestHello" and runtime::GOOS == "android" and runtime::GOARCH == "arm64" {
             testenv::skip_flaky(t, 58806)
         }
-        t.common.fatalf("%v: %v\n%s", args, err, out as string)
+        t.fatalf("%v: %v\n%s", args, err, out as string)
     }
     return out as string
 }

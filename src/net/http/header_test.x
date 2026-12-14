@@ -36,7 +36,7 @@ export function test_header_write(mutable t: &testing::T) {
     for (i, test) in header_write_tests {
         test.h.write_subset(&buf, test.exclude)
         if buf.string() != test.expected {
-            t.common.errorf("#%d:\n got: %q\nwant: %q", i, buf.string(), test.expected)
+            t.errorf("#%d:\n got: %q\nwant: %q", i, buf.string(), test.expected)
         }
         buf.reset()
     }
@@ -57,16 +57,16 @@ export function test_parse_time(mutable t: &testing::T) {
         let (d, err) = parse_time(test.h.get("Date"))
         if err != nil {
             if not test.err {
-                t.common.errorf("#%d:\n got err: %v", i, err)
+                t.errorf("#%d:\n got err: %v", i, err)
             }
             continue
         }
         if test.err {
-            t.common.errorf("#%d:\n  should err", i)
+            t.errorf("#%d:\n  should err", i)
             continue
         }
         if not expect.equal(d) {
-            t.common.errorf("#%d:\n got: %v\nwant: %v", i, d, expect)
+            t.errorf("#%d:\n got: %v\nwant: %v", i, d, expect)
         }
     }
 }
@@ -109,7 +109,7 @@ let has_token_tests: [HasTokenTest] = [
 export function test_has_token(mutable t: &testing::T) {
     for tt in has_token_tests {
         if has_token(tt.header, tt.token) != tt.want {
-            t.common.errorf("hasToken(%q, %q) = %v; want %v", tt.header, tt.token, not tt.want, tt.want)
+            t.errorf("hasToken(%q, %q) = %v; want %v", tt.header, tt.token, not tt.want, tt.want)
         }
     }
 }
@@ -118,7 +118,7 @@ export function test_nil_header_clone(mutable t: &testing::T) {
     let t1 = nil as Header
     let t2 = t1.clone()
     if t2 != nil {
-        t.common.errorf("cloned header does not match original: got: %+v; want: %+v", t2, nil)
+        t.errorf("cloned header does not match original: got: %+v; want: %+v", t2, nil)
     }
 }
 
@@ -129,7 +129,7 @@ let test_header = {
     "Server": [default_user_agent],
 }
 
-let mutable buf = bytes::Buffer {}
+let mutable buf: bytes::Buffer
 
 export function benchmark_header_write_subset(mutable b: &testing::B) {
     b.report_allocs()
@@ -145,20 +145,20 @@ export function benchmark_header_write_subset(mutable b: &testing::B) {
 
 export function test_header_write_subset_allocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping alloc test in short mode")
+        t.skip("skipping alloc test in short mode")
     }
     if race::ENABLED {
-        t.common.skip("skipping test under race detector")
+        t.skip("skipping test under race detector")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     let n = testing::allocs_per_run(100, function() {
         buf.reset()
         test_header.write_subset(&buf, nil)
     })
     if n > 0 {
-        t.common.errorf("allocs = %g; want 0", n)
+        t.errorf("allocs = %g; want 0", n)
     }
 }
 
@@ -170,10 +170,10 @@ export function test_clone_or_make_header(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let got = clone_or_make_header(tt.in)
             if got == nil {
-                t.common.fatal("unexpected nil Header")
+                t.fatal("unexpected nil Header")
             }
             if not reflect::deep_equal(got, tt.want) {
-                t.common.fatalf("Got:  %#v\nWant: %#v", got, tt.want)
+                t.fatalf("Got:  %#v\nWant: %#v", got, tt.want)
             }
             got.add("A", "B")
             got.get("A")

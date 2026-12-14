@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/math/erf.go
 module math
 
+import unsafe as _
+
 const ERX = 8.45062911510467529297e-01
 
 // Coefficients for approximation to  erf in [0, 0.84375]
@@ -121,6 +123,7 @@ const SB6 = 4.74528541206955367215e+02
 
 const SB7 = -2.24409524465858183362e+01
 
+//go:linkname erf math.Erf
 // erf returns the error function of x.
 // Special cases are:
 // Erf(+Inf) = 1
@@ -133,6 +136,7 @@ export function erf(x: float) -> float {
     return erf_inner(x)
 }
 
+//go:linkname erf_inner math.erf
 function erf_inner(mutable x: float) -> float {
     const VERY_TINY = 2.848094538889218e-306
     const SMALL = 1.0 / (1 << 28)
@@ -205,6 +209,7 @@ function erf_inner(mutable x: float) -> float {
     return 1 - r / x
 }
 
+//go:linkname erfc math.Erfc
 // erfc returns the complementary error function of x.
 // Special cases are:
 // Erfc(+Inf) = 0
@@ -217,6 +222,7 @@ export function erfc(x: float) -> float {
     return erfc_inner(x)
 }
 
+//go:linkname erfc_inner math.erfc
 function erfc_inner(mutable x: float) -> float {
     const TINY = 1.0 / (1 << 56)
     when {

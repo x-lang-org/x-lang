@@ -13,17 +13,17 @@ import testing
 // test_int8x32_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int8x32_shift_all(mutable t: &testing::T, f: (archsimd::Int8x32, uint64) -> archsimd::Int8x32, want: ([int8], uint64) -> [int8]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int8x32(x)
             let g = ([int8])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -35,17 +35,17 @@ function test_int8x32_shift_all(mutable t: &testing::T, f: (archsimd::Int8x32, u
 // test_int16x16_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int16x16_shift_all(mutable t: &testing::T, f: (archsimd::Int16x16, uint64) -> archsimd::Int16x16, want: ([int16], uint64) -> [int16]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int16x16(x)
             let g = ([int16])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -57,17 +57,17 @@ function test_int16x16_shift_all(mutable t: &testing::T, f: (archsimd::Int16x16,
 // test_int32x8_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int32x8_shift_all(mutable t: &testing::T, f: (archsimd::Int32x8, uint64) -> archsimd::Int32x8, want: ([int32], uint64) -> [int32]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int32x8(x)
             let g = ([int32])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -79,17 +79,17 @@ function test_int32x8_shift_all(mutable t: &testing::T, f: (archsimd::Int32x8, u
 // test_int64x4_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int64x4_shift_all(mutable t: &testing::T, f: (archsimd::Int64x4, uint64) -> archsimd::Int64x4, want: ([int64], uint64) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int64x4(x)
             let g = ([int64])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -101,17 +101,17 @@ function test_int64x4_shift_all(mutable t: &testing::T, f: (archsimd::Int64x4, u
 // test_uint8x32_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint8x32_shift_all(mutable t: &testing::T, f: (archsimd::Uint8x32, uint64) -> archsimd::Uint8x32, want: ([uint8], uint64) -> [uint8]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint8x32(x)
             let g = ([uint8])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -123,17 +123,17 @@ function test_uint8x32_shift_all(mutable t: &testing::T, f: (archsimd::Uint8x32,
 // test_uint16x16_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint16x16_shift_all(mutable t: &testing::T, f: (archsimd::Uint16x16, uint64) -> archsimd::Uint16x16, want: ([uint16], uint64) -> [uint16]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint16x16(x)
             let g = ([uint16])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -145,17 +145,17 @@ function test_uint16x16_shift_all(mutable t: &testing::T, f: (archsimd::Uint16x1
 // test_uint32x8_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint32x8_shift_all(mutable t: &testing::T, f: (archsimd::Uint32x8, uint64) -> archsimd::Uint32x8, want: ([uint32], uint64) -> [uint32]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint32x8(x)
             let g = ([uint32])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -167,17 +167,17 @@ function test_uint32x8_shift_all(mutable t: &testing::T, f: (archsimd::Uint32x8,
 // test_uint64x4_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint64x4_shift_all(mutable t: &testing::T, f: (archsimd::Uint64x4, uint64) -> archsimd::Uint64x4, want: ([uint64], uint64) -> [uint64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint64x4(x)
             let g = ([uint64])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -189,17 +189,17 @@ function test_uint64x4_shift_all(mutable t: &testing::T, f: (archsimd::Uint64x4,
 // test_int8x64_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int8x64_shift_all(mutable t: &testing::T, f: (archsimd::Int8x64, uint64) -> archsimd::Int8x64, want: ([int8], uint64) -> [int8]) {
     let n = 64
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int8x64(x)
             let g = ([int8])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -211,17 +211,17 @@ function test_int8x64_shift_all(mutable t: &testing::T, f: (archsimd::Int8x64, u
 // test_int16x32_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int16x32_shift_all(mutable t: &testing::T, f: (archsimd::Int16x32, uint64) -> archsimd::Int16x32, want: ([int16], uint64) -> [int16]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int16x32(x)
             let g = ([int16])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -233,17 +233,17 @@ function test_int16x32_shift_all(mutable t: &testing::T, f: (archsimd::Int16x32,
 // test_int32x16_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int32x16_shift_all(mutable t: &testing::T, f: (archsimd::Int32x16, uint64) -> archsimd::Int32x16, want: ([int32], uint64) -> [int32]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int32x16(x)
             let g = ([int32])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -255,17 +255,17 @@ function test_int32x16_shift_all(mutable t: &testing::T, f: (archsimd::Int32x16,
 // test_int64x8_shift_all tests a shift-all method (unary + scalar uint64).
 function test_int64x8_shift_all(mutable t: &testing::T, f: (archsimd::Int64x8, uint64) -> archsimd::Int64x8, want: ([int64], uint64) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_int64x8(x)
             let g = ([int64])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -277,17 +277,17 @@ function test_int64x8_shift_all(mutable t: &testing::T, f: (archsimd::Int64x8, u
 // test_uint8x64_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint8x64_shift_all(mutable t: &testing::T, f: (archsimd::Uint8x64, uint64) -> archsimd::Uint8x64, want: ([uint8], uint64) -> [uint8]) {
     let n = 64
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint8x64(x)
             let g = ([uint8])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -299,17 +299,17 @@ function test_uint8x64_shift_all(mutable t: &testing::T, f: (archsimd::Uint8x64,
 // test_uint16x32_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint16x32_shift_all(mutable t: &testing::T, f: (archsimd::Uint16x32, uint64) -> archsimd::Uint16x32, want: ([uint16], uint64) -> [uint16]) {
     let n = 32
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint16x32(x)
             let g = ([uint16])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -321,17 +321,17 @@ function test_uint16x32_shift_all(mutable t: &testing::T, f: (archsimd::Uint16x3
 // test_uint32x16_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint32x16_shift_all(mutable t: &testing::T, f: (archsimd::Uint32x16, uint64) -> archsimd::Uint32x16, want: ([uint32], uint64) -> [uint32]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint32x16(x)
             let g = ([uint32])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }
@@ -343,17 +343,17 @@ function test_uint32x16_shift_all(mutable t: &testing::T, f: (archsimd::Uint32x1
 // test_uint64x8_shift_all tests a shift-all method (unary + scalar uint64).
 function test_uint64x8_shift_all(mutable t: &testing::T, f: (archsimd::Uint64x8, uint64) -> archsimd::Uint64x8, want: ([uint64], uint64) -> [uint64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
-        for (_, amt) in test_shift_all_amts {
+        t.helper()
+        for amt in test_shift_all_amts {
             let a = archsimd::load_uint64x8(x)
             let g = ([uint64])::with_length(n)
             f(a, amt).store(g)
             let w = want(x, amt)
             if not check_slices_log_input(t, g, w, 0.0, function() {
-                t.common.helper()
-                t.common.logf("x=%v, amt=%d", x, amt)
+                t.helper()
+                t.logf("x=%v, amt=%d", x, amt)
             }) {
                 return false
             }

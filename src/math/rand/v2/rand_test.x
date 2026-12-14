@@ -81,16 +81,16 @@ function get_stats_results(samples: [float]) -> &StatsResults {
 }
 
 function check_sample_distribution(mutable t: &testing::T, samples: [float], expected: &StatsResults) {
-    t.common.helper()
+    t.helper()
     let mutable actual = get_stats_results(samples)
     let err = actual.check_similar_distribution(expected)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
 function check_sample_slice_distributions(mutable t: &testing::T, samples: [float], nslices: integer, expected: &StatsResults) {
-    t.common.helper()
+    t.helper()
     let chunk = samples.length() / nslices
     {
         let mutable i = 0
@@ -305,19 +305,19 @@ export function test_norm_tables(mutable t: &testing::T) {
     {
         let i = compare_uint32_slices(kn[0..], test_kn)
         if i >= 0 {
-            t.common.errorf("kn disagrees at index %v; %v != %v", i, kn[i], test_kn[i])
+            t.errorf("kn disagrees at index %v; %v != %v", i, kn[i], test_kn[i])
         }
     }
     {
         let i = compare_float32_slices(wn[0..], test_wn)
         if i >= 0 {
-            t.common.errorf("wn disagrees at index %v; %v != %v", i, wn[i], test_wn[i])
+            t.errorf("wn disagrees at index %v; %v != %v", i, wn[i], test_wn[i])
         }
     }
     {
         let i = compare_float32_slices(fn[0..], test_fn)
         if i >= 0 {
-            t.common.errorf("fn disagrees at index %v; %v != %v", i, fn[i], test_fn[i])
+            t.errorf("fn disagrees at index %v; %v != %v", i, fn[i], test_fn[i])
         }
     }
 }
@@ -327,19 +327,19 @@ export function test_exp_tables(mutable t: &testing::T) {
     {
         let i = compare_uint32_slices(ke[0..], test_ke)
         if i >= 0 {
-            t.common.errorf("ke disagrees at index %v; %v != %v", i, ke[i], test_ke[i])
+            t.errorf("ke disagrees at index %v; %v != %v", i, ke[i], test_ke[i])
         }
     }
     {
         let i = compare_float32_slices(we[0..], test_we)
         if i >= 0 {
-            t.common.errorf("we disagrees at index %v; %v != %v", i, we[i], test_we[i])
+            t.errorf("we disagrees at index %v; %v != %v", i, we[i], test_we[i])
         }
     }
     {
         let i = compare_float32_slices(fe[0..], test_fe)
         if i >= 0 {
-            t.common.errorf("fe disagrees at index %v; %v != %v", i, fe[i], test_fe[i])
+            t.errorf("fe disagrees at index %v; %v != %v", i, fe[i], test_fe[i])
         }
     }
 }
@@ -367,7 +367,7 @@ export function test_float32(mutable t: &testing::T) {
         while ct < num {
             let f = r.float32()
             if f >= 1 {
-                t.common.fatal("Float32() should be in range [0,1). ct:", ct, "f:", f)
+                t.fatal("Float32() should be in range [0,1). ct:", ct, "f:", f)
             }
             ct += 1
         }
@@ -380,7 +380,7 @@ export function test_shuffle_small(mutable t: &testing::T) {
         let mutable n = 0
         while n <= 1 {
             r.shuffle(n, function(i: integer, j: integer) {
-                t.common.fatalf("swap called, n=%d i=%d j=%d", n, i, j)
+                t.fatalf("swap called, n=%d i=%d j=%d", n, i, j)
             })
             n += 1
         }
@@ -432,7 +432,7 @@ export function test_uniform_factorial(mutable t: &testing::T) {
                     }
                 }
                 let mutable p = ([integer])::with_length(n)
-                let tests: [struct { name: string, fn: () -> integer }; 3] = [struct { name: string, fn: () -> integer } { name: "Int32N", fn: function() -> integer {
+                let tests = ([struct { name: string, fn: () -> integer }; 3]) { struct { name: string, fn: () -> integer } { name: "Int32N", fn: function() -> integer {
                     return r.int32_n(nfact as int32) as integer
                 } }, struct { name: string, fn: () -> integer } { name: "Perm", fn: function() -> integer {
                     return encode_perm(r.perm(n))
@@ -444,7 +444,7 @@ export function test_uniform_factorial(mutable t: &testing::T) {
                         (p[i], p[j]) = (p[j], p[i])
                     })
                     return encode_perm(p)
-                } }]
+                } } }
                 for test in tests {
                     t.run(test.name, function(t: &testing::T) {
                         let mutable nsamples = 10 * nfact
@@ -486,7 +486,7 @@ export function test_uniform_factorial(mutable t: &testing::T) {
     }
 }
 
-export let mutable sink: uint64 = 0
+export let mutable sink: uint64
 
 function test_rand() -> &Rand {
     return new(new_pcg(1, 2))
@@ -510,7 +510,7 @@ export function benchmark_global_int64(b: &testing::B) {
     {
         let mutable n = b.n
         while n > 0 {
-            t += int64()
+            t += int64_val()
             n -= 1
         }
     }
@@ -521,7 +521,7 @@ export function benchmark_global_int64_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let mutable t: int64 = 0
         while pb.next() {
-            t += int64()
+            t += int64_val()
         }
         atomic::add_uint64(&sink, t as uint64)
     })
@@ -532,7 +532,7 @@ export function benchmark_global_uint64(b: &testing::B) {
     {
         let mutable n = b.n
         while n > 0 {
-            t += uint64()
+            t += uint64_val()
             n -= 1
         }
     }
@@ -543,7 +543,7 @@ export function benchmark_global_uint64_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let mutable t: uint64 = 0
         while pb.next() {
-            t += uint64()
+            t += uint64_val()
         }
         atomic::add_uint64(&sink, t)
     })
@@ -872,7 +872,7 @@ export function benchmark_shuffle_overhead(mutable b: &testing::B) {
         while n > 0 {
             r.shuffle(30, function(i: integer, j: integer) {
                 if i < 0 or i >= 30 or j < 0 or j >= 30 {
-                    b.common.fatalf("bad swap(%d, %d)", i, j)
+                    b.fatalf("bad swap(%d, %d)", i, j)
                 }
             })
             n -= 1
@@ -892,7 +892,7 @@ export function benchmark_concurrent(b: &testing::B) {
                 {
                     let mutable n = b.n
                     while n > 0 {
-                        int64()
+                        int64_val()
                         n -= 1
                     }
                 }
@@ -909,7 +909,7 @@ export function test_n(mutable t: &testing::T) {
         while i < 1000 {
             let v = n(10)
             if v < 0 or v >= 10 {
-                t.common.fatalf("N(10) returned %d", v)
+                t.fatalf("N(10) returned %d", v)
             }
             i += 1
         }

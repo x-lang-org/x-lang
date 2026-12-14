@@ -9,12 +9,14 @@ module runtime_test
 import runtime
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_set_nonblock runtime.TestSetNonblock
 export function test_set_nonblock(mutable t: &testing::T) {
     t.parallel()
     let (r, w, errno) = runtime::pipe()
     if errno != 0 {
-        t.common.fatal(errno as syscall::Errno)
+        t.fatal(errno as syscall::Errno)
     }
     defer function() {
         runtime::close(r)

@@ -14,15 +14,18 @@ module secret
 
 import unsafe
 
+//go:linkname load_registers runtime/secret.loadRegisters
 // Load data from p into test registers.
 //go:noescape
 extern function load_registers(p: unsafe::Pointer)
 
+//go:linkname spill_registers runtime/secret.spillRegisters
 // Spill data from test registers into p.
 // Returns the amount of space filled in.
 //go:noescape
 extern function spill_registers(p: unsafe::Pointer) -> uintptr
 
+//go:linkname use_secret runtime/secret.useSecret
 // Load secret into all registers.
 //go:noescape
 extern function use_secret(secret: [byte])

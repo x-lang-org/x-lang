@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/x86/anames.go
 module x86
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "AAA", "AAD", "AAM", "AAS",
     "ADCB", "ADCL", "ADCQ", "ADCW", "ADCXL", "ADCXQ", "ADDB", "ADDL", "ADDPD", "ADDPS", "ADDQ",

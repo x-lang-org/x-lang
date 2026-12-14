@@ -8,18 +8,24 @@ module runtime
 import internal.byteorder
 import unsafe
 
+//go:linkname write_header runtime.writeHeader
 let write_header: [byte] = [6, 'G', 'o', 0]
 
+//go:linkname write_path runtime.writePath
 let mutable write_path = "/dev/log/main\x00" as [byte]
 
+//go:linkname write_logd runtime.writeLogd
 let mutable write_logd = "/dev/socket/logdw\x00" as [byte]
 
+//go:linkname write_fd runtime.writeFD
 // guarded by printlock/printunlock.
-let mutable write_fd: uintptr = 0
+let mutable write_fd: uintptr
 
-let mutable write_buf: [byte; 1024] = ([byte; 1024])::zero()
+//go:linkname write_buf runtime.writeBuf
+let mutable write_buf: [byte; 1024]
 
-let mutable write_pos: integer = 0
+//go:linkname write_pos runtime.writePos
+let mutable write_pos: integer
 
 // Prior to Android-L, logging was done through writes to /dev/log files implemented
 // in kernel ring buffers. In Android-L, those /dev/log files are no longer
@@ -33,8 +39,9 @@ const LEGACY: LoggerType = 1
 
 const LOGD: LoggerType = 2
 
-let mutable logger: LoggerType = 0
+let mutable logger: LoggerType
 
+//go:linkname write_err runtime.writeErr
 function write_err(mutable b: [byte]) {
     if b.length() == 0 {
         return
@@ -77,6 +84,7 @@ function write_err(mutable b: [byte]) {
     }
 }
 
+//go:linkname init_legacy runtime.initLegacy
 function init_legacy() {
     write_fd = open(&write_path[0], 0x1, 0) as uintptr
     if write_fd == 0 {
@@ -87,9 +95,11 @@ function init_legacy() {
     write_buf[..<write_header.length()].copy_from(write_header)
 }
 
+//go:linkname logd_addr runtime.logdAddr
 // used in initLogdWrite but defined here to avoid heap allocation.
-let mutable logd_addr = Sockaddr_un {}
+let mutable logd_addr: Sockaddr_un
 
+//go:linkname init_logd runtime.initLogd
 function init_logd() {
     logd_addr.family = AF_UNIX
     logd_addr.path[..].copy_from(write_logd)
@@ -109,6 +119,7 @@ function init_logd() {
     write_buf[11..<11 + write_header.length()].copy_from(write_header)
 }
 
+//go:linkname write_logd_header runtime.writeLogdHeader
 // write_logd_header populates the header and returns the length of the payload.
 function write_logd_header() -> integer {
     let mutable hdr = write_buf[..<11]

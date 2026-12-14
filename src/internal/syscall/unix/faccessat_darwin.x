@@ -22,3 +22,5 @@ function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -
     }
     return nil
 }
+
+//go:cgo_import_dynamic libc_faccessat faccessat "/usr/lib/libSystem.B.dylib"

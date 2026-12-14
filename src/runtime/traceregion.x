@@ -26,7 +26,7 @@ struct TraceRegionAlloc {
 struct TraceRegionAllocBlock {
     _not_in_heap: sys::NotInHeap,
     trace_region_alloc_block_header: TraceRegionAllocBlockHeader,
-    data: [byte; 65520],
+    data: [byte; TRACE_REGION_ALLOC_BLOCK_DATA],
 }
 
 struct TraceRegionAllocBlockHeader {

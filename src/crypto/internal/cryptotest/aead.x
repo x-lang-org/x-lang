@@ -22,7 +22,7 @@ export type MakeAEAD = () -> (cipher::AEAD, Error)
 export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
     let (aead, err) = m_aead()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t.run("Roundtrip", function(mutable t: &testing::T) {
         for pt_len in lengths {
@@ -38,7 +38,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                     let ciphertext = seal_msg(t, aead, nil, nonce, before, add_data)
                     let after = open_without_error(t, aead, nil, nonce, ciphertext, add_data)
                     if not bytes::equal(after, before) {
-                        t.common.errorf("plaintext is different after a seal/open cycle; got %s, want %s", truncate_hex(after), truncate_hex(before))
+                        t.errorf("plaintext is different after a seal/open cycle; got %s, want %s", truncate_hex(after), truncate_hex(before))
                     }
                 })
             }
@@ -76,7 +76,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                         let ciphertext = seal_msg(t, aead, dst[..<0], nonce, src, ad)
                         let after = open_without_error(t, aead, guarded(plaintext)[..<0], nonce, ciphertext, ad)
                         if not bytes::equal(after, plaintext) {
-                            t.common.errorf("plaintext is different after a seal/open cycle; got %s, want %s", truncate_hex(after), truncate_hex(plaintext))
+                            t.errorf("plaintext is different after a seal/open cycle; got %s, want %s", truncate_hex(after), truncate_hex(plaintext))
                         }
                     })
                 }
@@ -99,7 +99,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                         rng.read(add_data)
                         seal_msg(t, aead, nil, nonce, src, add_data)
                         if not bytes::equal(src, before) {
-                            t.common.errorf("Seal modified src; got %s, want %s", truncate_hex(src), truncate_hex(before))
+                            t.errorf("Seal modified src; got %s, want %s", truncate_hex(src), truncate_hex(before))
                         }
                     })
                     t.run("Open", function(mutable t: &testing::T) {
@@ -115,7 +115,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                         before.copy_from(ciphertext)
                         open_without_error(t, aead, nil, nonce, ciphertext, add_data)
                         if not bytes::equal(ciphertext, before) {
-                            t.common.errorf("Open modified src; got %s, want %s", truncate_hex(ciphertext), truncate_hex(before))
+                            t.errorf("Open modified src; got %s, want %s", truncate_hex(ciphertext), truncate_hex(before))
                         }
                     })
                 })
@@ -196,14 +196,14 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                             rng.read(add_data)
                             let out = seal_msg(t, aead, prefix, nonce, plaintext, add_data)
                             if not bytes::equal(out[..<prefix.length()], prefix) {
-                                t.common.errorf("Seal alters dst instead of appending; got %s, want %s", truncate_hex(out[..<prefix.length()]), truncate_hex(prefix))
+                                t.errorf("Seal alters dst instead of appending; got %s, want %s", truncate_hex(out[..<prefix.length()]), truncate_hex(prefix))
                             }
                             if is_deterministic(aead) {
                                 let ciphertext = out[prefix.length()..]
                                 {
                                     let expected_ct = seal_msg(t, aead, nil, nonce, plaintext, add_data)
                                     if not bytes::equal(ciphertext, expected_ct) {
-                                        t.common.errorf("Seal behavior affected by pre-existing data in dst; got %s, want %s", truncate_hex(ciphertext), truncate_hex(expected_ct))
+                                        t.errorf("Seal behavior affected by pre-existing data in dst; got %s, want %s", truncate_hex(ciphertext), truncate_hex(expected_ct))
                                     }
                                 }
                             }
@@ -225,11 +225,11 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                             let ciphertext = seal_msg(t, aead, nil, nonce, before, add_data)
                             let out = open_without_error(t, aead, prefix, nonce, ciphertext, add_data)
                             if not bytes::equal(out[..<prefix.length()], prefix) {
-                                t.common.errorf("Open alters dst instead of appending; got %s, want %s", truncate_hex(out[..<prefix.length()]), truncate_hex(prefix))
+                                t.errorf("Open alters dst instead of appending; got %s, want %s", truncate_hex(out[..<prefix.length()]), truncate_hex(prefix))
                             }
                             let after = out[prefix.length()..]
                             if not bytes::equal(after, before) {
-                                t.common.errorf("Open behavior affected by pre-existing data in dst; got %s, want %s", truncate_hex(after), truncate_hex(before))
+                                t.errorf("Open behavior affected by pre-existing data in dst; got %s, want %s", truncate_hex(after), truncate_hex(before))
                             }
                         }
                     })
@@ -239,7 +239,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
     })
     t.run("WrongNonce", function(mutable t: &testing::T) {
         if aead.nonce_size() == 0 {
-            t.common.skip("AEAD does not use a nonce")
+            t.skip("AEAD does not use a nonce")
         }
         for pt_len in lengths {
             for ad_len in lengths {
@@ -257,7 +257,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                     alter_nonce[alter_nonce.length() - 1] += 1
                     let (_, err) = aead.open(nil, alter_nonce, ciphertext, add_data)
                     if err == nil {
-                        t.common.errorf("Open did not error when given different nonce than Sealed with")
+                        t.errorf("Open did not error when given different nonce than Sealed with")
                     }
                 })
             }
@@ -283,7 +283,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                     alter_ad[alter_ad.length() - 1] += 1
                     let (_, err) = aead.open(nil, nonce, ciphertext, alter_ad)
                     if err == nil {
-                        t.common.errorf("Open did not error when given different Additional Data than Sealed with")
+                        t.errorf("Open did not error when given different Additional Data than Sealed with")
                     }
                 })
             }
@@ -306,7 +306,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                     alter_ct[alter_ct.length() - 1] += 1
                     let (_, err) = aead.open(nil, nonce, alter_ct, add_data)
                     if err == nil {
-                        t.common.errorf("Open did not error when given different ciphertext than was produced by Seal")
+                        t.errorf("Open did not error when given different ciphertext than was produced by Seal")
                     }
                 })
             }
@@ -317,12 +317,12 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
 // Helper function to Seal a plaintext with additional data. Checks that
 // ciphertext isn't bigger than the plaintext length plus Overhead()
 function seal_msg(mutable t: &testing::T, aead: cipher::AEAD, mutable ciphertext: [byte], nonce: [byte], plaintext: [byte], add_data: [byte]) -> [byte] {
-    t.common.helper()
+    t.helper()
     let initial_len = ciphertext.length()
     ciphertext = aead.seal(ciphertext, nonce, plaintext, add_data)
     let len_ct = ciphertext.length() - initial_len
     if len_ct > plaintext.length() + aead.overhead() {
-        t.common.errorf("length of ciphertext from Seal exceeds length of plaintext by more than Overhead(); got %d, want <=%d", len_ct, plaintext.length() + aead.overhead())
+        t.errorf("length of ciphertext from Seal exceeds length of plaintext by more than Overhead(); got %d, want <=%d", len_ct, plaintext.length() + aead.overhead())
     }
     return ciphertext
 }
@@ -340,11 +340,11 @@ function is_deterministic(aead: cipher::AEAD) -> boolean {
 // doesn't error (assuming ciphertext was well-formed with corresponding nonce
 // and additional data).
 function open_without_error(mutable t: &testing::T, aead: cipher::AEAD, mutable plaintext: [byte], nonce: [byte], ciphertext: [byte], add_data: [byte]) -> [byte] {
-    t.common.helper()
+    t.helper()
     let mutable err: Error = nil
     (plaintext, err) = aead.open(plaintext, nonce, ciphertext, add_data)
     if err != nil {
-        t.common.fatalf("Open returned error on properly formed ciphertext; got \"%s\", want \"nil\"", err)
+        t.fatalf("Open returned error on properly formed ciphertext; got \"%s\", want \"nil\"", err)
     }
     return plaintext
 }

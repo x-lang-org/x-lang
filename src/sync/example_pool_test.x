@@ -10,16 +10,20 @@ import io
 import os
 import sync
 import time
+import unsafe as _
 
+//go:linkname buf_pool sync.bufPool
 let mutable buf_pool = sync::Pool { new: function() -> any {
     return &bytes::Buffer {}
 } }
 
+//go:linkname time_now sync.timeNow
 // time_now is a fake version of time.Now for tests.
 function time_now() -> time::Time {
     return time::unix(1136214245, 0)
 }
 
+//go:linkname log sync.Log
 export function log(w: io::Writer, key: string, val: string) {
     let mutable b = assert_as<&bytes::Buffer>(buf_pool.get())
     b.reset()
@@ -32,6 +36,7 @@ export function log(w: io::Writer, key: string, val: string) {
     buf_pool.put(b)
 }
 
+//go:linkname example_pool sync.ExamplePool
 export function example_pool() {
     log(os::stdout, "path", "/search?q=flowers")
 }

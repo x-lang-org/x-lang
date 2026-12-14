@@ -55,9 +55,9 @@ function feistel(mutable l: uint32, mutable r: uint32, k0: uint64, k1: uint64) -
 
 // feistelBox[s][16*i+j] contains the output of permutationFunction
 // for sBoxes[s][i][j] << 4*(7-s)
-let mutable feistel_box: [[uint32; 64]; 8] = ([[uint32; 64]; 8])::zero()
+let mutable feistel_box: [[uint32; 64]; 8]
 
-let mutable feistel_box_once = sync::Once {}
+let mutable feistel_box_once: sync::Once
 
 // general purpose function to perform DES block permutations.
 function permute_block(src: uint64, permutation: [uint8]) -> uint64 {

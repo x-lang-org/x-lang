@@ -7,6 +7,7 @@ module math_test
 
 import internal.runtime.math as .
 import testing
+import unsafe as _
 
 export const UINTPTR_SIZE = 32 << (~(0 as uintptr) >> 63)
 
@@ -16,6 +17,7 @@ struct MulUintptrTest {
     overflow: boolean,
 }
 
+//go:linkname mul_uintptr_tests internal/runtime/math.mulUintptrTests
 let mul_uintptr_tests: [MulUintptrTest] = [
     MulUintptrTest { a: 0, b: 0, overflow: false },
     MulUintptrTest { a: 1000, b: 1000, overflow: false },
@@ -33,6 +35,7 @@ let mul_uintptr_tests: [MulUintptrTest] = [
     MulUintptrTest { a: MAX_UINTPTR, b: MAX_UINTPTR, overflow: true }
 ]
 
+//go:linkname test_mul_uintptr internal/runtime/math.TestMulUintptr
 export function test_mul_uintptr(mutable t: &testing::T) {
     for test in mul_uintptr_tests {
         let mutable a = test.a
@@ -42,7 +45,7 @@ export function test_mul_uintptr(mutable t: &testing::T) {
             while i < 2 {
                 let (mul, overflow) = mul_uintptr(a, b)
                 if mul != a * b or overflow != test.overflow {
-                    t.common.errorf("MulUintptr(%v, %v) = %v, %v want %v, %v", a, b, mul, overflow, a * b, test.overflow)
+                    t.errorf("MulUintptr(%v, %v) = %v, %v want %v, %v", a, b, mul, overflow, a * b, test.overflow)
                 }
                 (a, b) = (b, a)
                 i += 1
@@ -51,14 +54,17 @@ export function test_mul_uintptr(mutable t: &testing::T) {
     }
 }
 
-export let mutable sink_uintptr: uintptr = 0
+//go:linkname sink_uintptr internal/runtime/math.SinkUintptr
+export let mutable sink_uintptr: uintptr
 
-export let mutable sink_bool: boolean = false
+//go:linkname sink_bool internal/runtime/math.SinkBool
+export let mutable sink_bool: boolean
 
-let mutable x: uintptr = 0
+let mutable x: uintptr
 
-let mutable y: uintptr = 0
+let mutable y: uintptr
 
+//go:linkname benchmark_mul_uintptr internal/runtime/math.BenchmarkMulUintptr
 export function benchmark_mul_uintptr(mutable b: &testing::B) {
     (x, y) = (1, 2)
     b.run("small", function(b: &testing::B) {

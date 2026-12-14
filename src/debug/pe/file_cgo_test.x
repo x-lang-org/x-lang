@@ -14,7 +14,7 @@ function test_cgo_dwarf(mutable t: &testing::T, linktype: integer) {
     {
         let (_, err) = exec::look_path("gcc")
         if err != nil {
-            t.common.skip("skipping test: gcc is missing")
+            t.skip("skipping test: gcc is missing")
         }
     }
     test_dwarf(t, linktype)
@@ -26,7 +26,7 @@ export function test_default_linker_dwarf(t: &testing::T) {
 
 export function test_internal_linker_dwarf(mutable t: &testing::T) {
     if runtime::GOARCH == "arm64" {
-        t.common.skip("internal linker disabled on windows/arm64")
+        t.skip("internal linker disabled on windows/arm64")
     }
     test_cgo_dwarf(t, link_cgo_internal)
 }

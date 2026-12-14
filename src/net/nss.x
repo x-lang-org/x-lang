@@ -13,7 +13,7 @@ import time
 
 const NSS_CONFIG_PATH = "/etc/nsswitch.conf"
 
-let mutable nss_config = NsswitchConfig {}
+let mutable nss_config: NsswitchConfig
 
 struct NsswitchConfig {
     init_once: sync::Once,

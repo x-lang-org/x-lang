@@ -12,18 +12,18 @@ import testing
 
 export function test_is_err_read_only_fs(mutable t: &testing::T) {
     if is_err_read_only_fs(nil) {
-        t.common.error("isErrReadOnlyFS(nil) = true, want false")
+        t.error("isErrReadOnlyFS(nil) = true, want false")
     }
     if is_err_read_only_fs(fmt::errorf("some error")) {
-        t.common.error("isErrReadOnlyFS(non-EROFS) = true, want false")
+        t.error("isErrReadOnlyFS(non-EROFS) = true, want false")
     }
     if not is_err_read_only_fs(syscall::EROFS) {
-        t.common.error("isErrReadOnlyFS(syscall.EROFS) = false, want true")
+        t.error("isErrReadOnlyFS(syscall.EROFS) = false, want true")
     }
     if not is_err_read_only_fs(fmt::errorf("wrapped: %w", syscall::EROFS)) {
-        t.common.error("isErrReadOnlyFS(wrapped EROFS) = false, want true")
+        t.error("isErrReadOnlyFS(wrapped EROFS) = false, want true")
     }
     if is_err_read_only_fs(syscall::EACCES) {
-        t.common.error("isErrReadOnlyFS(syscall.EACCES) = true, want false")
+        t.error("isErrReadOnlyFS(syscall.EACCES) = true, want false")
     }
 }

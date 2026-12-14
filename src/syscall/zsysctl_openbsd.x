@@ -4,11 +4,14 @@
 // Translated from go1.27.5 src/syscall/zsysctl_openbsd.go
 module syscall
 
+import unsafe as _
+
 struct Mibentry {
     ctlname: string,
     ctloid: [C_int],
 }
 
+//go:linkname sysctl_mib syscall.sysctlMib
 let sysctl_mib: [Mibentry] = [
     Mibentry { ctlname: "ddb.console", ctloid: [9, 6] },
     Mibentry { ctlname: "ddb.log", ctloid: [9, 7] },

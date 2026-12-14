@@ -21,7 +21,7 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/astutil"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let mutable analyzer = &analysis::Analyzer {
     name: "unusedresult",
@@ -32,9 +32,9 @@ export let mutable analyzer = &analysis::Analyzer {
 }
 
 // flags
-let mutable funcs: StringSetFlag = nil
+let mutable funcs: StringSetFlag
 
-let mutable string_methods: StringSetFlag = nil
+let mutable string_methods: StringSetFlag
 
 function init() {
     funcs = {
@@ -107,7 +107,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         {
             let i = strings::last_index_byte(s, '.')
             if i > 0 {
-                pkg_funcs[[s[..<i], s[i + 1..]]] = true
+                pkg_funcs[([string; 2]) { s[..<i], s[i + 1..] }] = true
             }
         }
     }
@@ -126,13 +126,13 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
             let mutable sig = fn.signature()
             if sig.recv() != nil {
                 if types::identical(sig, sig_no_args_string_result) {
-                    if string_methods[fn.object.name()] {
-                        pass.report_rangef(astutil::range_of(call.pos(), call.lparen), "result of (%s).%s call not used", sig.recv().object.type(), fn.object.name())
+                    if string_methods[fn.name()] {
+                        pass.report_rangef(astutil::range_of(call.pos(), call.lparen), "result of (%s).%s call not used", sig.recv().type(), fn.name())
                     }
                 }
             } else {
-                if pkg_funcs[[fn.pkg().path(), fn.object.name()]] {
-                    pass.report_rangef(astutil::range_of(call.pos(), call.lparen), "result of %s.%s call not used", fn.pkg().path(), fn.object.name())
+                if pkg_funcs[([string; 2]) { fn.pkg().path(), fn.name() }] {
+                    pass.report_rangef(astutil::range_of(call.pos(), call.lparen), "result of %s.%s call not used", fn.pkg().path(), fn.name())
                 }
             }
         }

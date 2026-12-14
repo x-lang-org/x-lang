@@ -7,6 +7,8 @@
 // Translated from go1.27.5 src/simd/archsimd/export_test.go
 module archsimd
 
+import unsafe as _
+
 export function (x: Int64x2).export_test_concat_selected_constant(indices: uint8, y: Int64x2) -> Int64x2 {
     return x.concat_selected_constant(indices, y)
 }
@@ -39,38 +41,39 @@ export function (x: Int32x4).export_test_tern(table: uint8, y: Int32x4, z: Int32
     return x.tern(table, y, z)
 }
 
+//go:linkname export_test_csc_imm4 simd/archsimd.ExportTestCscImm4
 export function export_test_csc_imm4(a: uint8, b: uint8, c: uint8, d: uint8) -> uint8 {
     return cscimm4(a, b, c, d)
 }
 
-export const LLLL = llll
+export const LLLL = LLLL_inner
 
-export const HLLL = hlll
+export const HLLL = HLLL_inner
 
-export const LHLL = lhll
+export const LHLL = LHLL_inner
 
-export const HHLL = hhll
+export const HHLL = HHLL_inner
 
-export const LLHL = llhl
+export const LLHL = LLHL_inner
 
-export const HLHL = hlhl
+export const HLHL = HLHL_inner
 
-export const LHHL = lhhl
+export const LHHL = LHHL_inner
 
-export const HHHL = hhhl
+export const HHHL = HHHL_inner
 
-export const LLLH = lllh
+export const LLLH = LLLH_inner
 
-export const HLLH = hllh
+export const HLLH = HLLH_inner
 
-export const LHLH = lhlh
+export const LHLH = LHLH_inner
 
-export const HHLH = hhlh
+export const HHLH = HHLH_inner
 
-export const LLHH = llhh
+export const LLHH = LLHH_inner
 
-export const HLHH = hlhh
+export const HLHH = HLHH_inner
 
-export const LHHH = lhhh
+export const LHHH = LHHH_inner
 
-export const HHHH = hhhh
+export const HHHH = HHHH_inner

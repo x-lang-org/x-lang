@@ -8,7 +8,7 @@ module net
 
 import io
 
-let mutable test_hook_supports_sendfile: () -> boolean = nil
+let mutable test_hook_supports_sendfile: () -> boolean
 
 function supports_sendfile() -> boolean {
     return false

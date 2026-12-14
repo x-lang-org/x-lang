@@ -133,9 +133,9 @@ export function dump(data: [byte]) -> string {
     }
     let mutable buf = strings::Builder {}
     buf.grow((1 + (data.length() - 1) / 16) * 79)
-    let dumper = dumper(&buf)
-    dumper.write(data)
-    dumper.close()
+    let dumper_1 = dumper(&buf)
+    dumper_1.write(data)
+    dumper_1.close()
     return buf.string()
 }
 
@@ -145,7 +145,7 @@ const BUFFER_SIZE = 1024
 struct Encoder {
     w: io::Writer,
     err: Error,
-    out: [byte; 1024],
+    out: [byte; BUFFER_SIZE],
 }
 
 // new_encoder returns an `io::Writer` that writes lowercase hexadecimal characters to w.
@@ -173,7 +173,7 @@ struct Decoder {
     r: io::Reader,
     err: Error,
     in: [byte],
-    arr: [byte; 1024],
+    arr: [byte; BUFFER_SIZE],
 }
 
 // new_decoder returns an `io::Reader` that decodes hexadecimal characters from r.

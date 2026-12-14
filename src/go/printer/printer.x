@@ -1042,7 +1042,9 @@ export function (mutable p: &Trimmer).write(data: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable m = 0
     let mutable b: byte = 0
-    for (n, b) in data {
+    for (_range_k, _range_v) in data {
+        n = _range_k
+        b = _range_v
         if b == '\v' {
             b = '\t'
         }

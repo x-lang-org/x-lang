@@ -30,27 +30,27 @@ export function test_pcg_marshal(mutable t: &testing::T) {
     p.seed(SEED1, SEED2)
     let (data, mutable err) = p.marshal_binary()
     if data as string != WANT or err != nil {
-        t.common.errorf("MarshalBinary() = %q, %v, want %q, nil", data, err, WANT)
+        t.errorf("MarshalBinary() = %q, %v, want %q, nil", data, err, WANT)
     }
     let mutable data_append = ([byte])::with_length_and_capacity(4, 32)
     (data_append, err) = p.append_binary(data_append)
     if data_append as string != WANT_APPEND or err != nil {
-        t.common.errorf("AppendBinary() = %q, %v, want %q, nil", data_append, err, WANT_APPEND)
+        t.errorf("AppendBinary() = %q, %v, want %q, nil", data_append, err, WANT_APPEND)
     }
     let mutable q = PCG {}
     {
         let err = q.unmarshal_binary(WANT as [byte])
         if err != nil {
-            t.common.fatalf("UnmarshalBinary(): %v", err)
+            t.fatalf("UnmarshalBinary(): %v", err)
         }
     }
     if q != p {
-        t.common.fatalf("after round trip, q = %#x, but p = %#x", q, p)
+        t.fatalf("after round trip, q = %#x, but p = %#x", q, p)
     }
     let qu = q.uint64()
     let pu = p.uint64()
     if qu != pu {
-        t.common.errorf("after round trip, q.Uint64() = %#x, but p.Uint64() = %#x", qu, pu)
+        t.errorf("after round trip, q.Uint64() = %#x, but p.Uint64() = %#x", qu, pu)
     }
 }
 
@@ -67,7 +67,7 @@ export function test_pcg(mutable t: &testing::T) {
         {
             let u = p.uint64()
             if u != x {
-                t.common.errorf("PCG #%d = %#x, want %#x", i, u, x)
+                t.errorf("PCG #%d = %#x, want %#x", i, u, x)
             }
         }
     }

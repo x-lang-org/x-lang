@@ -14,7 +14,7 @@ export function test_in_cgroup_v2(mutable t: &testing::T) {
         {
             let err = c.set_cpu_max(500000, 100000)
             if err != nil {
-                t.common.errorf("Erroring setting cpu.max: %v", err)
+                t.errorf("Erroring setting cpu.max: %v", err)
             }
         }
     })

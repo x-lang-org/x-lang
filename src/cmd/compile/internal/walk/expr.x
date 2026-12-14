@@ -58,7 +58,7 @@ function walk_expr(mutable n: ir::Node, mutable init: &ir::Nodes) -> ir::Node {
     {
         let (mutable n, ok) = try_as<&ir::Name>(n)
         if ok and n.heapaddr != nil {
-            types::check_size(n.heapaddr.mini_expr.type())
+            types::check_size(n.heapaddr.type())
         }
     }
     if ir::is_const(n, constant::STRING) {
@@ -111,10 +111,10 @@ function walk_expr1(n: ir::Node, init: &ir::Nodes) -> ir::Node {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             n.x = walk_expr(n.x, init)
             n.y = walk_expr(n.y, init)
-            if n.mini_expr.mini_node.op() == ir::OUNSAFEADD and ir::should_check_ptr(ir::cur_func, 1) {
+            if n.op() == ir::OUNSAFEADD and ir::should_check_ptr(ir::cur_func, 1) {
                 let x = typecheck::conv_nop(n.x, types::types[types::TUINTPTR])
                 let y = typecheck::conv(n.y, types::types[types::TUINTPTR])
-                let conv = typecheck::conv_nop(ir::new_binary_expr(n.mini_expr.mini_node.pos(), ir::OADD, x, y), types::types[types::TUNSAFEPTR])
+                let conv = typecheck::conv_nop(ir::new_binary_expr(n.pos(), ir::OADD, x, y), types::types[types::TUNSAFEPTR])
                 walk_expr(conv, init)
             }
             return n
@@ -456,9 +456,9 @@ function walk_add_string(mutable x: &ir::AddStringExpr, init: &ir::Nodes, mutabl
     if c < 2 {
         base::fatalf("walkAddString count %d too small", c)
     }
-    let mutable typ = x.mini_expr.type()
+    let mutable typ = x.type()
     if conv != nil {
-        typ = conv.mini_expr.type()
+        typ = conv.type()
     }
     let mutable args: [ir::Node] = nil
     let mutable fn: string = ""
@@ -467,7 +467,7 @@ function walk_add_string(mutable x: &ir::AddStringExpr, init: &ir::Nodes, mutabl
     let mutable buf = typecheck::nod_nil()
     when {
         typ.is_string() => {
-            if x.mini_expr.mini_node.esc() == ir::ESC_NONE {
+            if x.esc() == ir::ESC_NONE {
                 let mutable sz = 0 as int64
                 for n1 in x.list {
                     if n1.op() == ir::OLITERAL {
@@ -482,14 +482,14 @@ function walk_add_string(mutable x: &ir::AddStringExpr, init: &ir::Nodes, mutabl
             (fnsmall, fnbig) = ("concatstring%d", "concatstrings")
         }
         typ.is_slice() and typ.elem().is_kind(types::TUINT8) => {
-            if conv != nil and conv.mini_expr.mini_node.esc() == ir::ESC_NONE {
+            if conv != nil and conv.esc() == ir::ESC_NONE {
                 buf = stack_buf_addr(TMPSTRINGBUFSIZE, types::types[types::TUINT8])
             }
             args = [buf]
             (fnsmall, fnbig) = ("concatbyte%d", "concatbytes")
         }
         _ => {
-            base::fatalf_at(x.mini_expr.mini_node.pos(), "unexpected type: %v", typ)
+            base::fatalf_at(x.pos(), "unexpected type: %v", typ)
         }
     }
     if c <= 5 {
@@ -507,7 +507,7 @@ function walk_add_string(mutable x: &ir::AddStringExpr, init: &ir::Nodes, mutabl
         let mutable slice = ir::new_comp_lit_expr(base::pos, ir::OCOMPLIT, t, slargs)
         slice.prealloc = x.prealloc
         args = args.appending(slice)
-        slice.mini_expr.mini_node.set_esc(ir::ESC_NONE)
+        slice.set_esc(ir::ESC_NONE)
     }
     let cat = typecheck::lookup_runtime(fn)
     let mutable r = ir::new_call_expr(base::pos, ir::OCALL, cat, nil)
@@ -528,16 +528,16 @@ let hooks = { "strings.EqualFold": HookInfo { param_type: types::TSTRING, args_n
 
 // walk_call walks an OCALLFUNC or OCALLINTER node.
 function walk_call(mutable n: &ir::CallExpr, init: &ir::Nodes) -> ir::Node {
-    if n.mini_expr.mini_node.op() == ir::OCALLMETH {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "OCALLMETH missed by typecheck")
+    if n.op() == ir::OCALLMETH {
+        base::fatalf_at(n.pos(), "OCALLMETH missed by typecheck")
     }
-    if n.mini_expr.mini_node.op() == ir::OCALLINTER or n.fun.op() == ir::OMETHEXPR {
+    if n.op() == ir::OCALLINTER or n.fun.op() == ir::OMETHEXPR {
         usemethod(n)
     }
-    if n.mini_expr.mini_node.op() == ir::OCALLINTER {
+    if n.op() == ir::OCALLINTER {
         reflectdata::mark_used_iface_method(n)
     }
-    if n.mini_expr.mini_node.op() == ir::OCALLFUNC and n.fun.op() == ir::OCLOSURE {
+    if n.op() == ir::OCALLFUNC and n.fun.op() == ir::OCLOSURE {
         direct_closure_call(n)
     }
     if ir::is_func_pc_intrinsic(n) {
@@ -545,23 +545,23 @@ function walk_call(mutable n: &ir::CallExpr, init: &ir::Nodes) -> ir::Node {
         let arg = n.args[0]
         let mutable want_abi: obj::ABI = 0
         when name is {
-            "FuncPCABI0" => {
+            "FuncPCABI0" | "func_pcabi0" => {
                 want_abi = obj::ABI0
             }
-            "FuncPCABIInternal" => {
+            "FuncPCABIInternal" | "func_pcabi_internal" => {
                 want_abi = obj::ABI_INTERNAL
             }
         }
-        if n.mini_expr.type() != types::types[types::TUINTPTR] {
-            base::fatalf_at(n.mini_expr.mini_node.pos(), "FuncPC intrinsic should return uintptr, got %v", n.mini_expr.type())
+        if n.type() != types::types[types::TUINTPTR] {
+            base::fatalf_at(n.pos(), "FuncPC intrinsic should return uintptr, got %v", n.type())
         }
-        let n = ir::func_pc(n.mini_expr.mini_node.pos(), arg, want_abi)
+        let n = ir::func_pc(n.pos(), arg, want_abi)
         return walk_expr(n, init)
     }
-    if n.mini_expr.mini_node.op() == ir::OCALLFUNC {
+    if n.op() == ir::OCALLFUNC {
         let mutable fn = ir::static_callee_name(n.fun)
-        if fn != nil and fn.sym().pkg.path == "internal/abi" and strings::has_prefix(fn.sym().name, "EscapeNonString[") {
-            let mutable ps = fn.mini_expr.type().params()
+        if fn != nil and fn.sym().pkg.path == "internal/abi" and (strings::has_prefix(fn.sym().name, "EscapeNonString[") or strings::has_prefix(fn.sym().name, "escape_non_string[")) {
+            let mutable ps = fn.type().params()
             if ps.length() == 2 and ps[1].type.is_shape() {
                 return walk_expr(n.args[1], init)
             }
@@ -582,12 +582,12 @@ function walk_call(mutable n: &ir::CallExpr, init: &ir::Nodes) -> ir::Node {
 }
 
 function walk_call1(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) {
-    if n.mini_expr.mini_node.walked() {
+    if n.walked() {
         return
     }
-    n.mini_expr.mini_node.set_walked(true)
-    if n.mini_expr.mini_node.op() == ir::OCALLMETH {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "OCALLMETH missed by typecheck")
+    n.set_walked(true)
+    if n.op() == ir::OCALLMETH {
+        base::fatalf_at(n.pos(), "OCALLMETH missed by typecheck")
     }
     let mutable args = n.args
     let params = n.fun.type().params()
@@ -596,7 +596,7 @@ function walk_call1(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) {
     for (i, arg) in args {
         let param = params[i]
         if not types::identical(arg.type(), param.type) {
-            base::fatalf_at(n.mini_expr.mini_node.pos(), "assigning %L to parameter %v (type %v)", arg, param.sym, param.type)
+            base::fatalf_at(n.pos(), "assigning %L to parameter %v (type %v)", arg, param.sym, param.type)
         }
         if may_call(arg) {
             let tmp = typecheck::temp_at(base::pos, ir::cur_func, param.type)
@@ -628,8 +628,8 @@ function walk_div_mod(mutable n: &ir::BinaryExpr, init: &ir::Nodes) -> ir::Node 
     n.x = walk_expr(n.x, init)
     n.y = walk_expr(n.y, init)
     let et = n.x.type().kind()
-    if types::is_complex[et] and n.mini_expr.mini_node.op() == ir::ODIV {
-        let t = n.mini_expr.type()
+    if types::is_complex[et] and n.op() == ir::ODIV {
+        let t = n.type()
         let call = mkcall("complex128div", types::types[types::TCOMPLEX128], init, typecheck::conv(n.x, types::types[types::TCOMPLEX128]), typecheck::conv(n.y, types::types[types::TCOMPLEX128]))
         return typecheck::conv(call, t)
     }
@@ -657,12 +657,12 @@ function walk_div_mod(mutable n: &ir::BinaryExpr, init: &ir::Nodes) -> ir::Node 
         } else {
             fn = "uint64"
         }
-        if n.mini_expr.mini_node.op() == ir::ODIV {
+        if n.op() == ir::ODIV {
             fn += "div"
         } else {
             fn += "mod"
         }
-        return mkcall(fn, n.mini_expr.type(), init, typecheck::conv(n.x, types::types[et]), typecheck::conv(n.y, types::types[et]))
+        return mkcall(fn, n.type(), init, typecheck::conv(n.x, types::types[et]), typecheck::conv(n.y, types::types[et]))
     }
     return n
 }
@@ -677,11 +677,11 @@ function walk_dot(mutable n: &ir::SelectorExpr, init: &ir::Nodes) -> ir::Node {
 // walk_dot_type walks an ODOTTYPE or ODOTTYPE2 node.
 function walk_dot_type(mutable n: &ir::TypeAssertExpr, init: &ir::Nodes) -> ir::Node {
     n.x = walk_expr(n.x, init)
-    if not n.mini_expr.type().is_interface() and not n.x.type().is_empty_interface() {
-        n.i_tab = reflectdata::i_tab_addr_at(base::pos, n.mini_expr.type(), n.x.type())
+    if not n.type().is_interface() and not n.x.type().is_empty_interface() {
+        n.i_tab = reflectdata::i_tab_addr_at(base::pos, n.type(), n.x.type())
     }
-    if n.x.type().is_interface() and n.mini_expr.type().is_interface() and not n.mini_expr.type().is_empty_interface() {
-        n.descriptor = make_type_assert_descriptor(n.mini_expr.type(), n.mini_expr.mini_node.op() == ir::ODOTTYPE2)
+    if n.x.type().is_interface() and n.type().is_interface() and not n.type().is_empty_interface() {
+        n.descriptor = make_type_assert_descriptor(n.type(), n.op() == ir::ODOTTYPE2)
     }
     return n
 }
@@ -710,11 +710,11 @@ function conv_iface_shape_type(mutable src: ir::Node) -> &types::Type {
                 continue
             }
             &ir::ConvExpr as s => {
-                if s.mini_expr.mini_node.op() == ir::OCONVNOP {
+                if s.op() == ir::OCONVNOP {
                     src = s.x
                     continue
                 }
-                if s.mini_expr.mini_node.op() == ir::OCONVIFACE {
+                if s.op() == ir::OCONVIFACE {
                     let mutable src_type = s.x.type()
                     if src_type != nil and not src_type.is_interface() and src_type.is_shape() {
                         return src_type
@@ -746,7 +746,7 @@ function make_type_assert_descriptor(target: &types::Type, can_fail: boolean) ->
     return lsym
 }
 
-let mutable type_assert_gen: integer = 0
+let mutable type_assert_gen: integer
 
 // walk_dynamic_dot_type walks an ODYNAMICDOTTYPE or ODYNAMICDOTTYPE2 node.
 function walk_dynamic_dot_type(mutable n: &ir::DynamicTypeAssertExpr, init: &ir::Nodes) -> ir::Node {
@@ -756,12 +756,12 @@ function walk_dynamic_dot_type(mutable n: &ir::DynamicTypeAssertExpr, init: &ir:
     if n.r_type != nil and n.r_type.op() == ir::OADDR {
         let addr = assert_as<&ir::AddrExpr>(n.r_type)
         if addr.x.op() == ir::OLINKSYMOFFSET {
-            let mutable r = ir::new_type_assert_expr(n.mini_expr.mini_node.pos(), n.x, n.mini_expr.type())
-            if n.mini_expr.mini_node.op() == ir::ODYNAMICDOTTYPE2 {
+            let mutable r = ir::new_type_assert_expr(n.pos(), n.x, n.type())
+            if n.op() == ir::ODYNAMICDOTTYPE2 {
                 r.set_op(ir::ODOTTYPE2)
             }
-            r.mini_expr.set_type(n.mini_expr.type())
-            r.mini_expr.mini_node.set_typecheck(1)
+            r.set_type(n.type())
+            r.set_typecheck(1)
             return walk_expr(r, init)
         }
     }
@@ -773,7 +773,7 @@ function walk_index(mutable n: &ir::IndexExpr, init: &ir::Nodes) -> ir::Node {
     n.x = walk_expr(n.x, init)
     let r = n.index
     n.index = walk_expr(n.index, init)
-    if n.mini_expr.bounded() {
+    if n.bounded() {
         return n
     }
     let mutable t = n.x.type()
@@ -781,13 +781,13 @@ function walk_index(mutable n: &ir::IndexExpr, init: &ir::Nodes) -> ir::Node {
         t = t.elem()
     }
     if t.is_array() {
-        n.mini_expr.set_bounded(bounded(r, t.num_elem()))
-        if base::flag.lower_m != 0 and n.mini_expr.bounded() and not ir::is_const(n.index, constant::INT) {
+        n.set_bounded(bounded(r, t.num_elem()))
+        if base::flag.lower_m != 0 and n.bounded() and not ir::is_const(n.index, constant::INT) {
             base::warn("index bounds check elided")
         }
     } else if ir::is_const(n.x, constant::STRING) {
-        n.mini_expr.set_bounded(bounded(r, ir::string_val(n.x).length() as int64))
-        if base::flag.lower_m != 0 and n.mini_expr.bounded() and not ir::is_const(n.index, constant::INT) {
+        n.set_bounded(bounded(r, ir::string_val(n.x).length() as int64))
+        if base::flag.lower_m != 0 and n.bounded() and not ir::is_const(n.index, constant::INT) {
             base::warn("index bounds check elided")
         }
     }
@@ -841,11 +841,11 @@ function walk_index_map(mutable n: &ir::IndexExpr, init: &ir::Nodes) -> ir::Node
         }
     }
     let mutable call = mkcall1(map_fn, nil, init, args...)
-    call.mini_expr.set_type(types::new_ptr(t.elem()))
-    call.mini_expr.mark_non_nil()
+    call.set_type(types::new_ptr(t.elem()))
+    call.mark_non_nil()
     let mutable star = ir::new_star_expr(base::pos, call)
-    star.mini_expr.set_type(t.elem())
-    star.mini_expr.mini_node.set_typecheck(1)
+    star.set_type(t.elem())
+    star.set_typecheck(1)
     return star
 }
 
@@ -876,7 +876,7 @@ function walk_slice(mutable n: &ir::SliceExpr, init: &ir::Nodes) -> ir::Node {
     }
     n.high = walk_expr(n.high, init)
     n.max = walk_expr(n.max, init)
-    if (n.mini_expr.mini_node.op() == ir::OSLICE or n.mini_expr.mini_node.op() == ir::OSLICESTR) and n.low == nil and n.high == nil {
+    if (n.op() == ir::OSLICE or n.op() == ir::OSLICESTR) and n.low == nil and n.high == nil {
         if base::debug.slice > 0 {
             base::warn("slice: omit slice operation")
         }
@@ -921,7 +921,7 @@ function bounded(n: ir::Node, max: int64) -> boolean {
                 }
                 ir::is_small_int_const(n.y) => {
                     v = ir::int64_val(n.y)
-                    if n.mini_expr.mini_node.op() == ir::OANDNOT {
+                    if n.op() == ir::OANDNOT {
                         v = ~v
                         if not sign {
                             v &= (1 << (bits as uint)) - 1
@@ -1018,7 +1018,7 @@ function usemethod(n: &ir::CallExpr) {
         }
     }
     let mutable target_name: ir::Node = nil
-    when dot.mini_expr.mini_node.op() is {
+    when dot.op() is {
         ir::ODOTINTER => {
             if method_name == "MethodByName" {
                 target_name = n.args[0]
@@ -1030,7 +1030,7 @@ function usemethod(n: &ir::CallExpr) {
             }
         }
         _ => {
-            base::fatalf_at(dot.mini_expr.mini_node.pos(), "usemethod: unexpected dot.Op() %s", dot.mini_expr.mini_node.op())
+            base::fatalf_at(dot.pos(), "usemethod: unexpected dot.Op() %s", dot.op())
         }
     }
     if ir::is_const(target_name, constant::STRING) {
@@ -1045,12 +1045,12 @@ function usefield(mutable n: &ir::SelectorExpr) {
     if not buildcfg::experiment.flags.field_track {
         return
     }
-    when n.mini_expr.mini_node.op() is {
+    when n.op() is {
         ir::ODOT | ir::ODOTPTR => {
             break
         }
         _ => {
-            base::fatalf("usefield %v", n.mini_expr.mini_node.op())
+            base::fatalf("usefield %v", n.op())
         }
     }
     let field = n.selection

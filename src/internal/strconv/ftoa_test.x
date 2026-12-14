@@ -39,11 +39,11 @@ export function test_ftoa(mutable t: &testing::T) {
             let test = &ftoatests[i]
             let s = format_float(test.f, test.fmt, test.prec, 64)
             if s != test.s {
-                t.common.error("testN=64", test.f, test.fmt as string, test.prec, "want", test.s, "got", s)
+                t.error("testN=64", test.f, test.fmt as string, test.prec, "want", test.s, "got", s)
             }
             let x = append_float("abc" as [byte], test.f, test.fmt, test.prec, 64)
             if x as string != "abc" + test.s {
-                t.common.error("AppendFloat testN=64", test.f, test.fmt as string, test.prec, "want", "abc" + test.s, "got", x as string)
+                t.error("AppendFloat testN=64", test.f, test.fmt as string, test.prec, "want", "abc" + test.s, "got", x as string)
             }
             if test.f as float32 as float == test.f and test.fmt != 'b' {
                 let mutable test_s = test.s
@@ -54,11 +54,11 @@ export function test_ftoa(mutable t: &testing::T) {
                 }
                 let s = format_float(test.f, test.fmt, test.prec, 32)
                 if s != test.s {
-                    t.common.error("testN=32", test.f, test.fmt as string, test.prec, "want", test_s, "got", s)
+                    t.error("testN=32", test.f, test.fmt as string, test.prec, "want", test_s, "got", s)
                 }
                 let x = append_float("abc" as [byte], test.f, test.fmt, test.prec, 32)
                 if x as string != "abc" + test_s {
-                    t.common.error("AppendFloat testN=32", test.f, test.fmt as string, test.prec, "want", "abc" + test_s, "got", x as string)
+                    t.error("AppendFloat testN=32", test.f, test.fmt as string, test.prec, "want", "abc" + test_s, "got", x as string)
                 }
             }
             i += 1
@@ -76,7 +76,7 @@ export function test_ftoa_powers_of_two(mutable t: &testing::T) {
                 {
                     let (x, _) = parse_float(s, 64)
                     if x != f {
-                        t.common.errorf("failed roundtrip %v => %s => %v", f, s, x)
+                        t.errorf("failed roundtrip %v => %s => %v", f, s, x)
                     }
                 }
             }
@@ -86,7 +86,7 @@ export function test_ftoa_powers_of_two(mutable t: &testing::T) {
                 {
                     let (x, _) = parse_float(s, 32)
                     if x as float32 != f32 {
-                        t.common.errorf("failed roundtrip %v => %s => %v", f32, s, x as float32)
+                        t.errorf("failed roundtrip %v => %s => %v", f32, s, x as float32)
                     }
                 }
             }
@@ -100,18 +100,18 @@ export function test_ftoa_random(mutable t: &testing::T) {
     if testing::short() {
         n = 100
     }
-    t.common.logf("testing %d random numbers with fast and slow FormatFloat", n)
+    t.logf("testing %d random numbers with fast and slow FormatFloat", n)
     {
         let mutable i = 0
         while i < n {
-            let bits = ((rand::uint32() as uint64) << 32) | (rand::uint32() as uint64)
+            let bits = ((rand::uint32_val() as uint64) << 32) | (rand::uint32_val() as uint64)
             let x = math::float64frombits(bits)
             let mutable short_fast = format_float(x, 'g', -1, 64)
             set_optimize(false)
             let mutable short_slow = format_float(x, 'g', -1, 64)
             set_optimize(true)
             if short_slow != short_fast {
-                t.common.errorf("%b printed as %s, want %s", x, short_fast, short_slow)
+                t.errorf("%b printed as %s, want %s", x, short_fast, short_slow)
             }
             let prec = rand::intn(12) + 5
             short_fast = format_float(x, 'e', prec, 64)
@@ -119,7 +119,7 @@ export function test_ftoa_random(mutable t: &testing::T) {
             short_slow = format_float(x, 'e', prec, 64)
             set_optimize(true)
             if short_slow != short_fast {
-                t.common.errorf("%b printed with %%.%de as %s, want %s", x, prec, short_fast, short_slow)
+                t.errorf("%b printed with %%.%de as %s, want %s", x, prec, short_fast, short_slow)
             }
             i += 1
         }
@@ -131,7 +131,7 @@ export function test_format_float_invalid_bit_size(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatalf("expected panic due to invalid bitSize")
+                t.fatalf("expected panic due to invalid bitSize")
             }
         }
     }()

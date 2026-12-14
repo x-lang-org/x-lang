@@ -9,6 +9,7 @@ import crypto.internal.fips140.check as _
 import crypto.internal.fips140deps.byteorder
 import errors
 import math.bits
+import unsafe as _
 
 // W is the size in bits of our limbs.
 const W = bits::UINT_SIZE
@@ -21,6 +22,7 @@ const S = W / 8
 // constant time by turning it into a mask.
 type Choice = uint
 
+//go:linkname negate crypto/internal/fips140/bigmod.not
 function negate(c: Choice) -> Choice {
     return 1 ^ c
 }
@@ -29,11 +31,13 @@ const YES = 1 as Choice
 
 const NO = 0 as Choice
 
+//go:linkname ct_mask crypto/internal/fips140/bigmod.ctMask
 // ct_mask is all 1s if on is yes, and all 0s otherwise.
 function ct_mask(on: Choice) -> uint {
     return -(on as uint)
 }
 
+//go:linkname ct_eq crypto/internal/fips140/bigmod.ctEq
 // ct_eq returns 1 if x == y, and 0 otherwise. The execution time of this
 // function does not depend on its inputs.
 function ct_eq(x: uint, y: uint) -> Choice {
@@ -57,6 +61,7 @@ const PREALLOC_TARGET = 2048
 
 const PREALLOC_LIMBS = (PREALLOC_TARGET + W - 1) / W
 
+//go:linkname new_nat crypto/internal/fips140/bigmod.NewNat
 // new_nat returns a new nat with a size of zero, just like new(Nat), but with
 // the preallocated capacity to hold a number of up to preallocTarget bits.
 // NewNat inlines, so the allocation can live on the stack.
@@ -208,6 +213,7 @@ export function (mutable x: &Nat).set_overflowing_bytes(b: [byte], m: &Modulus) 
     return (x, nil)
 }
 
+//go:linkname big_endian_uint crypto/internal/fips140/bigmod.bigEndianUint
 // big_endian_uint returns the contents of buf interpreted as a
 // big-endian encoded uint value.
 function big_endian_uint(buf: [byte]) -> uint {
@@ -448,6 +454,7 @@ export function (x: &Nat).bit_len_var_time() -> integer {
     return 0
 }
 
+//go:linkname bit_len crypto/internal/fips140/bigmod.bitLen
 // bit_len is a version of bits.Len that only leaks the bit length of n, but not
 // its value. bits.Len and bits.LeadingZeros use a lookup table for the
 // low-order bits on some architectures.
@@ -506,6 +513,7 @@ function rr(mutable m: &Modulus) -> &Nat {
     return rr
 }
 
+//go:linkname minus_inverse_mod_w crypto/internal/fips140/bigmod.minusInverseModW
 // minus_inverse_mod_w computes -x⁻¹ mod _W with x odd.
 // This operation is used to precompute a constant involved in Montgomery
 // multiplication.
@@ -521,6 +529,7 @@ function minus_inverse_mod_w(x: uint) -> uint {
     return -y
 }
 
+//go:linkname new_modulus crypto/internal/fips140/bigmod.NewModulus
 // new_modulus creates a new Modulus from a slice of big-endian bytes. The
 // modulus must be greater than one.
 // The number of significant bits and whether the modulus is even is leaked
@@ -530,6 +539,7 @@ export function new_modulus(b: [byte]) -> (&Modulus, Error) {
     return new_modulus_inner(n)
 }
 
+//go:linkname new_modulus_product crypto/internal/fips140/bigmod.NewModulusProduct
 // new_modulus_product creates a new Modulus from the product of two numbers
 // represented as big-endian byte slices. The result must be greater than one.
 //go:norace
@@ -543,6 +553,7 @@ export function new_modulus_product(a: [byte], b: [byte]) -> (&Modulus, Error) {
     return new_modulus_inner(n.trim())
 }
 
+//go:linkname new_modulus_inner crypto/internal/fips140/bigmod.newModulus
 function new_modulus_inner(n: &Nat) -> (&Modulus, Error) {
     let mutable m = &Modulus { nat_field: n }
     if m.nat_field.is_zero() == YES or m.nat_field.is_one() == YES {
@@ -796,6 +807,7 @@ function (mutable x: &Nat).montgomery_mul(a: &Nat, b: &Nat, m: &Modulus) -> &Nat
     return x
 }
 
+//go:linkname add_mul_vvw crypto/internal/fips140/bigmod.addMulVVW
 // add_mul_vvw multiplies the multi-word value x by the single-word value y,
 // adding the result to the multi-word value z and returning the final carry.
 // It can be thought of as one row of a pen-and-paper column multiplication.
@@ -892,10 +904,7 @@ export function (mutable out: &Nat).exp(x: &Nat, e: [byte], m: &Modulus) -> &Nat
     if not m.odd {
         panic("bigmod: modulus for Exp must be odd")
     }
-    let mutable table: [&Nat; 15] = [
-        new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(),
-        new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat()
-    ]
+    let mutable table = ([&Nat; (1 << 4) - 1]) { new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat(), new_nat() }
     table[0].set(x).montgomery_representation(m)
     {
         let mutable i = 1
@@ -979,6 +988,7 @@ export function (mutable x: &Nat).gcd_var_time(a: &Nat, b: &Nat) -> (&Nat, Error
     return (x.set(u), nil)
 }
 
+//go:linkname extended_gcd crypto/internal/fips140/bigmod.extendedGCD
 // extended_gcd computes u and A such that u = GCD(a, m) = A*a - B*m.
 // u will have the size of the larger of a and m, and A will have the size of m.
 // It is an error if either a or m is zero, or if they are both even.

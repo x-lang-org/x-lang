@@ -179,7 +179,7 @@ export function (mutable z: &Int).set_string(s: string, base: integer) -> Error 
     }
     let p = c::c_string(s)
     defer c::free(p as unsafe::Pointer)
-    if c::mpz_set_str(&z.i[0], p, c::int(base)) < 0 {
+    if c::mpz_set_str(&z.i[0], p, c::int_val(base)) < 0 {
         return os::err_invalid
     }
     return nil
@@ -352,5 +352,5 @@ export function gcd_int(mutable d: &Int, mutable x: &Int, mutable y: &Int, mutab
 // If it returns false, z is not prime.
 export function (mutable z: &Int).probably_prime(n: integer) -> boolean {
     z.doinit()
-    return c::mpz_probab_prime_p(&z.i[0], c::int(n)) as integer > 0
+    return c::mpz_probab_prime_p(&z.i[0], c::int_val(n)) as integer > 0
 }

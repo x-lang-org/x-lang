@@ -75,30 +75,30 @@ export function test_constant_multiplies(mutable t: &testing::T) {
     }
     fmt::fprintf(&code, "}\n")
     fmt::printf("CODE:\n%s\n", code.bytes() as string)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     let mutable err = os::write_file(src, code.bytes(), 0o644)
     if err != nil {
-        t.common.fatalf("write file failed: %v", err)
+        t.fatalf("write file failed: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "run", src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go run failed: %v\n%s", err, out)
+        t.fatalf("go run failed: %v\n%s", err, out)
     }
     if out.length() > 0 {
-        t.common.fatalf("got output when expecting none: %s\n", out as string)
+        t.fatalf("got output when expecting none: %s\n", out as string)
     }
 }
 
-let mutable mul_sink_i32: int32 = 0
+let mutable mul_sink_i32: int32
 
-let mutable mul_sink_i64: int64 = 0
+let mutable mul_sink_i64: int64
 
-let mutable mul_sink_u32: uint32 = 0
+let mutable mul_sink_u32: uint32
 
-let mutable mul_sink_u64: uint64 = 0
+let mutable mul_sink_u64: uint64
 
 export function benchmark_mulconst_i32(mutable b: &testing::B) {
     b.run("3", function(b: &testing::B) {

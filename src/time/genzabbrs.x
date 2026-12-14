@@ -23,9 +23,11 @@ import slices
 import strings
 import text.template
 import time
+import unsafe as _
 
-let filename = flag::string("output", "zoneinfo_abbrs_windows.go", "output file name")
+let filename = flag::string_val("output", "zoneinfo_abbrs_windows.go", "output file name")
 
+//go:linkname get_abbrs time.getAbbrs
 // get_abbrs finds timezone abbreviations (standard and daylight saving time)
 // for location l.
 function get_abbrs(l: &time::Location) -> (string, string) {
@@ -67,6 +69,7 @@ export struct SupplementalData {
     export zones: [MapZone],
 }
 
+//go:linkname read_windows_zones time.readWindowsZones
 function read_windows_zones() -> ([&Zone], Error) {
     let (r, mutable err) = http::get(WZ_URL)
     if err != nil {

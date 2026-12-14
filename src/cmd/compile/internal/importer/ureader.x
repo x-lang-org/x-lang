@@ -350,10 +350,10 @@ function (mutable r: &Reader).do_typ() -> types2::Type {
                 let (obj, targs) = r.obj()
                 let mutable name = assert_as<&types2::TypeName>(obj)
                 if targs.length() != 0 {
-                    let (t, _) = types2::instantiate(r.p.ctxt, name.object.type(), targs, false)
+                    let (t, _) = types2::instantiate(r.p.ctxt, name.type(), targs, false)
                     return t
                 }
-                return name.object.type()
+                return name.type()
             }
             pkgbits::TYPE_TYPE_PARAM => {
                 let n = r.decoder.len()
@@ -410,7 +410,7 @@ function (mutable r: &Reader).struct_type() -> &types2::Struct {
         let embedded = r.decoder.bool()
         let mutable fld = types2::new_field(pos, pkg, name, ftyp, embedded)
         if has_exp {
-            fld.object.set_exported(exp)
+            fld.set_exported(exp)
         }
         fields[i] = fld
         if tag != "" {
@@ -441,7 +441,7 @@ function (mutable r: &Reader).interface_type() -> &types2::Interface {
         let mtyp = r.signature(nil, nil, nil)
         let mutable fn = types2::new_func(pos, pkg, name, mtyp)
         if has_exp {
-            fn.object.set_exported(exp)
+            fn.set_exported(exp)
         }
         methods[i] = fn
     }
@@ -584,7 +584,7 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types2::Pack
                             pr.retire_reader(t)
                             let mutable mfn = types2::new_func(pos, pkg, name, sig)
                             if mhas_exp {
-                                mfn.object.set_exported(mexp)
+                                mfn.set_exported(mexp)
                             }
                             methods = methods.appending(IndexedMethod { index: method_idx, fn: mfn })
                         }
@@ -708,7 +708,7 @@ function (mutable r: &Reader).method(is_lazy: boolean) -> (integer, &types2::Fun
     _ = r.pos()
     let mutable fn = types2::new_func(pos, pkg, name, sig)
     if has_exp {
-        fn.object.set_exported(exp)
+        fn.set_exported(exp)
     }
     return (idx, fn)
 }

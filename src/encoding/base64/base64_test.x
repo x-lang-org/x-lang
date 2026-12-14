@@ -92,9 +92,9 @@ let encoding_tests: [EncodingTest] = [
 let bigtest = Testpair { decoded: "Twas brillig, and the slithy toves", encoded: "VHdhcyBicmlsbGlnLCBhbmQgdGhlIHNsaXRoeSB0b3Zlcw==" }
 
 function test_equal(mutable t: &testing::T, msg: string, args: [any]...) -> boolean {
-    t.common.helper()
+    t.helper()
     if args[args.length() - 2] != args[args.length() - 1] {
-        t.common.errorf(msg, args...)
+        t.errorf(msg, args...)
         return false
     }
     return true
@@ -170,7 +170,7 @@ export function test_decode(mutable t: &testing::T) {
             test_equal(t, "AppendDecode(%q) = error %v, want %v", p.encoded, err, nil as Error)
             test_equal(t, "AppendDecode(\"\", %q) = %q, want %q", p.encoded, dst2 as string, p.decoded)
             if dst.length() > 0 and dst2.length() > 0 and &dst[0] != &dst2[0] {
-                t.common.errorf("unexpected capacity growth: got %d, want %d", dst2.capacity(), dst.capacity())
+                t.errorf("unexpected capacity growth: got %d, want %d", dst2.capacity(), dst.capacity())
             }
         }
     }
@@ -182,7 +182,7 @@ export function test_decoder(mutable t: &testing::T) {
         let dbuf = ([byte])::with_length(std_encoding.decoded_len(p.encoded.length()))
         let (count, mutable err) = decoder.read(dbuf)
         if err != nil and err != io::eof {
-            t.common.fatal("Read failed", err)
+            t.fatal("Read failed", err)
         }
         test_equal(t, "Read from %q = length %v, want %v", p.encoded, count, p.decoded.length())
         test_equal(t, "Decoding of %q = %q, want %q", p.encoded, dbuf[0..<count] as string, p.decoded)
@@ -210,7 +210,7 @@ export function test_decoder_buffering(mutable t: &testing::T) {
                 }
             }
             if err != nil and err != io::eof {
-                t.common.errorf("Read from %q at pos %d = %d, unexpected error %v", bigtest.encoded, total, n, err)
+                t.errorf("Read from %q at pos %d = %d, unexpected error %v", bigtest.encoded, total, n, err)
             }
             test_equal(t, "Decoding/%d of %q = %q, want %q", bs, bigtest.encoded, buf[0..<total] as string, bigtest.decoded)
             bs += 1
@@ -250,7 +250,7 @@ export function test_decode_corrupt(mutable t: &testing::T) {
         let (_, err) = std_encoding.decode(dbuf, tc.input as [byte])
         if tc.offset == -1 {
             if err != nil {
-                t.common.error("Decoder wrongly detected corruption in", tc.input)
+                t.error("Decoder wrongly detected corruption in", tc.input)
             }
             continue
         }
@@ -259,7 +259,7 @@ export function test_decode_corrupt(mutable t: &testing::T) {
                 test_equal(t, "Corruption in %q at offset %v, want %v", tc.input, err as integer, tc.offset)
             }
             _ => {
-                t.common.error("Decoder failed to detect corruption in", tc)
+                t.error("Decoder failed to detect corruption in", tc)
             }
         }
     }
@@ -272,13 +272,13 @@ export function test_decode_bounds(mutable t: &testing::T) {
         {
             let err = recover()
             if err != nil {
-                t.common.fatalf("Decode panicked unexpectedly: %v\n%s", err, debug::stack())
+                t.fatalf("Decode panicked unexpectedly: %v\n%s", err, debug::stack())
             }
         }
     }()
     let (n, err) = std_encoding.decode(buf[..], s as [byte])
     if n != buf.length() or err != nil {
-        t.common.fatalf("StdEncoding.Decode = %d, %v, want %d, nil", n, err, buf.length())
+        t.fatalf("StdEncoding.Decode = %d, %v, want %d, nil", n, err, buf.length())
     }
 }
 
@@ -312,7 +312,7 @@ export function test_encoded_len(mutable t: &testing::T) {
         {
             let got = tt.enc.encoded_len(tt.n)
             if got as int64 != tt.want {
-                t.common.errorf("EncodedLen(%d): got %d, want %d", tt.n, got, tt.want)
+                t.errorf("EncodedLen(%d): got %d, want %d", tt.n, got, tt.want)
             }
         }
     }
@@ -346,7 +346,7 @@ export function test_decoded_len(mutable t: &testing::T) {
         {
             let got = tt.enc.decoded_len(tt.n)
             if got as int64 != tt.want {
-                t.common.errorf("DecodedLen(%d): got %d, want %d", tt.n, got, tt.want)
+                t.errorf("DecodedLen(%d): got %d, want %d", tt.n, got, tt.want)
             }
         }
     }
@@ -367,16 +367,16 @@ export function test_big(mutable t: &testing::T) {
     let w = new_encoder(std_encoding, encoded)
     let (nn, mutable err) = w.write(raw)
     if nn != n or err != nil {
-        t.common.fatalf("Encoder.Write(raw) = %d, %v want %d, nil", nn, err, n)
+        t.fatalf("Encoder.Write(raw) = %d, %v want %d, nil", nn, err, n)
     }
     err = w.close()
     if err != nil {
-        t.common.fatalf("Encoder.Close() = %v want nil", err)
+        t.fatalf("Encoder.Close() = %v want nil", err)
     }
     let mutable decoded: [byte] = nil
     (decoded, err) = io::read_all(new_decoder(std_encoding, encoded))
     if err != nil {
-        t.common.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
+        t.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
     }
     if not bytes::equal(raw, decoded) {
         let mutable i: integer = 0
@@ -389,7 +389,7 @@ export function test_big(mutable t: &testing::T) {
                 i += 1
             }
         }
-        t.common.errorf("Decode(Encode(%d-byte string)) failed at offset %d", n, i)
+        t.errorf("Decode(Encode(%d-byte string)) failed at offset %d", n, i)
     }
 }
 
@@ -403,13 +403,13 @@ export function test_new_line_characters(mutable t: &testing::T) {
     for e in examples {
         let (buf, err) = std_encoding.decode_string(e)
         if err != nil {
-            t.common.errorf("Decode(%q) failed: %v", e, err)
+            t.errorf("Decode(%q) failed: %v", e, err)
             continue
         }
         {
             let s = buf as string
             if s != EXPECTED {
-                t.common.errorf("Decode(%q) = %q, want %q", e, s, EXPECTED)
+                t.errorf("Decode(%q) = %q, want %q", e, s, EXPECTED)
             }
         }
     }
@@ -453,11 +453,11 @@ export function test_decoder_issue3577(mutable t: &testing::T) {
     wait race {
         let err = errc.receive() => {
             if err != want_err {
-                t.common.errorf("got error %v; want %v", err, want_err)
+                t.errorf("got error %v; want %v", err, want_err)
             }
         }
         time::after(5 * time::SECOND).receive() => {
-            t.common.errorf("timeout; Decoder blocked without returning an error")
+            t.errorf("timeout; Decoder blocked without returning an error")
         }
     }
 }
@@ -468,16 +468,16 @@ export function test_decoder_issue4779(mutable t: &testing::T) {
     let mutable dec = new_decoder(std_encoding, strings::new_reader(encoded))
     let (res1, mutable err) = io::read_all(dec)
     if err != nil {
-        t.common.errorf("ReadAll failed: %v", err)
+        t.errorf("ReadAll failed: %v", err)
     }
     dec = new_decoder(std_encoding, strings::new_reader(encoded_short))
     let mutable res2: [byte] = nil
     (res2, err) = io::read_all(dec)
     if err != nil {
-        t.common.errorf("ReadAll failed: %v", err)
+        t.errorf("ReadAll failed: %v", err)
     }
     if not bytes::equal(res1, res2) {
-        t.common.error("Decoded results not equal")
+        t.error("Decoded results not equal")
     }
 }
 
@@ -485,10 +485,10 @@ export function test_decoder_issue7733(mutable t: &testing::T) {
     let (s, err) = std_encoding.decode_string("YWJjZA=====")
     let want = 8 as CorruptInputError
     if not reflect::deep_equal(want, err) {
-        t.common.errorf("Error = %v; want CorruptInputError(8)", err)
+        t.errorf("Error = %v; want CorruptInputError(8)", err)
     }
     if s as string != "abcd" {
-        t.common.errorf("DecodeString = %q; want abcd", s)
+        t.errorf("DecodeString = %q; want abcd", s)
     }
 }
 
@@ -496,15 +496,15 @@ export function test_decoder_issue15656(mutable t: &testing::T) {
     let (_, mutable err) = std_encoding.strict().decode_string("WvLTlMrX9NpYDQlEIFlnDB==")
     let want = 22 as CorruptInputError
     if not reflect::deep_equal(want, err) {
-        t.common.errorf("Error = %v; want CorruptInputError(22)", err)
+        t.errorf("Error = %v; want CorruptInputError(22)", err)
     }
     (_, err) = std_encoding.strict().decode_string("WvLTlMrX9NpYDQlEIFlnDA==")
     if err != nil {
-        t.common.errorf("Error = %v; want nil", err)
+        t.errorf("Error = %v; want nil", err)
     }
     (_, err) = std_encoding.decode_string("WvLTlMrX9NpYDQlEIFlnDB==")
     if err != nil {
-        t.common.errorf("Error = %v; want nil", err)
+        t.errorf("Error = %v; want nil", err)
     }
 }
 
@@ -560,18 +560,18 @@ export function test_decoder_raw(mutable t: &testing::T) {
     let want: [byte] = [0, 0, 0, 0]
     let (dec1, mutable err) = raw_url_encoding.decode_string(source)
     if err != nil or not bytes::equal(dec1, want) {
-        t.common.errorf("RawURLEncoding.DecodeString(%q) = %x, %v, want %x, nil", source, dec1, err, want)
+        t.errorf("RawURLEncoding.DecodeString(%q) = %x, %v, want %x, nil", source, dec1, err, want)
     }
     let mutable r = new_decoder(raw_url_encoding, bytes::new_reader(source as [byte]))
     let mutable dec2: [byte] = nil
     (dec2, err) = io::read_all(io::limit_reader(r, 100))
     if err != nil or not bytes::equal(dec2, want) {
-        t.common.errorf("reading NewDecoder(RawURLEncoding, %q) = %x, %v, want %x, nil", source, dec2, err, want)
+        t.errorf("reading NewDecoder(RawURLEncoding, %q) = %x, %v, want %x, nil", source, dec2, err, want)
     }
     r = new_decoder(url_encoding, bytes::new_reader((source + "==") as [byte]))
     let mutable dec3: [byte] = nil
     (dec3, err) = io::read_all(r)
     if err != nil or not bytes::equal(dec3, want) {
-        t.common.errorf("reading NewDecoder(URLEncoding, %q) = %x, %v, want %x, nil", source + "==", dec3, err, want)
+        t.errorf("reading NewDecoder(URLEncoding, %q) = %x, %v, want %x, nil", source + "==", dec3, err, want)
     }
 }

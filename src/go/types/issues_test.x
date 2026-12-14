@@ -21,7 +21,7 @@ export function test_issue5770(mutable t: &testing::T) {
     let (_, err) = typecheck("package p; type S struct{T}", nil, nil)
     const WANT = "undefined: T"
     if err == nil or not strings::contains(err.error(), WANT) {
-        t.common.errorf("got: %v; want: %s", err, WANT)
+        t.errorf("got: %v; want: %s", err, WANT)
     }
 }
 
@@ -58,7 +58,7 @@ export function test_issue5849(mutable t: &testing::T) {
             }
         }
         if want != nil and not identical(tv.type, want) {
-            t.common.errorf("got %s; want %s", tv.type, want)
+            t.errorf("got %s; want %s", tv.type, want)
         }
     }
 }
@@ -74,14 +74,14 @@ export function test_issue6413(mutable t: &testing::T) {
             let (_, ok) = try_as<&ast::CallExpr>(x)
             if ok {
                 if tv.type != want {
-                    t.common.errorf("%s: got %s; want %s", fset.position(x.pos()), tv.type, want)
+                    t.errorf("%s: got %s; want %s", fset.position(x.pos()), tv.type, want)
                 }
                 n += 1
             }
         }
     }
     if n != 2 {
-        t.common.errorf("got %d CallExprs; want 2", n)
+        t.errorf("got %d CallExprs; want 2", n)
     }
 }
 
@@ -92,13 +92,13 @@ export function test_issue7245(mutable t: &testing::T) {
     let defs = ({&ast::Ident: Object})::new()
     let (_, err) = conf.check(f.name.name, fset, [f], &Info { defs: defs })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let m = assert_as<&ast::FuncDecl>(f.decls[0])
     let res1 = (assert_as<&Func>(defs[m.name])).signature().results().at(0)
     let res2 = assert_as<&Var>(defs[m.type.results.list[0].names[0]])
     if res1 != res2 {
-        t.common.errorf("got %s (%p) != %s (%p)", res1, res2, res1, res2)
+        t.errorf("got %s (%p) != %s (%p)", res1, res2, res1, res2)
     }
 }
 
@@ -111,7 +111,7 @@ export function test_issue7827(mutable t: &testing::T) {
     let f = must_parse(fset, SRC)
     const WANT = "L3 defs func p._()\nL4 defs const w untyped int\nL5 defs var x int\nL5 defs var y int\nL6 defs var z int\nL6 uses const w untyped int\nL6 uses var x int\nL7 uses var x int\nL7 uses var y int\nL7 uses var z int"
     let mutable conf = Config { error: function(err: Error) {
-        t.common.log(err)
+        t.log(err)
     } }
     let defs = ({&ast::Ident: Object})::new()
     let uses = ({&ast::Ident: Object})::new()
@@ -119,7 +119,7 @@ export function test_issue7827(mutable t: &testing::T) {
     {
         let s = err.error()
         if not strings::has_suffix(s, "cannot assign to w") {
-            t.common.errorf("Check: unexpected error: %s", s)
+            t.errorf("Check: unexpected error: %s", s)
         }
     }
     let mutable facts: [string] = nil
@@ -136,7 +136,7 @@ export function test_issue7827(mutable t: &testing::T) {
     slices::sort(facts)
     let got = strings::join(facts, "\n")
     if got != WANT {
-        t.common.errorf("Unexpected defs/uses\ngot:\n%s\nwant:\n%s", got, WANT)
+        t.errorf("Unexpected defs/uses\ngot:\n%s\nwant:\n%s", got, WANT)
     }
 }
 
@@ -166,10 +166,10 @@ export function test_issue13898(mutable t: &testing::T) {
             }
         }
         if count != 1 {
-            t.common.fatalf("%s: got %d entries named Pkg; want 1", test, count)
+            t.fatalf("%s: got %d entries named Pkg; want 1", test, count)
         }
         if pkg.name() != "types" {
-            t.common.fatalf("%s: got %v; want package types", test, pkg)
+            t.fatalf("%s: got %v; want package types", test, pkg)
         }
     }
     f("src0", SRC0)
@@ -186,7 +186,7 @@ export function test_issue22525(mutable t: &testing::T) {
     typecheck(SRC, &conf, nil)
     let want = "\n" + "p:1:27: declared and not used: a\n" + "p:1:30: declared and not used: b\n" + "p:1:33: declared and not used: c\n" + "p:1:36: declared and not used: d\n" + "p:1:39: declared and not used: e\n"
     if got != want {
-        t.common.errorf("got: %swant: %s", got, want)
+        t.errorf("got: %swant: %s", got, want)
     }
 }
 
@@ -206,7 +206,7 @@ export function test_issue25627(mutable t: &testing::T) {
             {
                 let (_, ok) = try_as<ErrorValue>(err)
                 if not ok {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -221,7 +221,7 @@ export function test_issue25627(mutable t: &testing::T) {
                             {
                                 let got = (assert_as<&Struct>(tv.type)).num_fields()
                                 if got != want {
-                                    t.common.errorf("%s: got %d fields; want %d", src, got, want)
+                                    t.errorf("%s: got %d fields; want %d", src, got, want)
                                 }
                             }
                         }
@@ -234,12 +234,15 @@ export function test_issue25627(mutable t: &testing::T) {
 }
 
 export function test_issue28005(mutable t: &testing::T) {
-    let sources: [string; 3] = ["package p; type A interface{ A() }", "package p; type B interface{ B() }", "package p; type X interface{ A; B }"]
-    let mutable orig: [&ast::File; 3] = ([&ast::File; 3])::zero()
+    let sources = ([string; 3]) { "package p; type A interface{ A() }", "package p; type B interface{ B() }", "package p; type X interface{ A; B }" }
+    let mutable orig: [&ast::File; sources.length()] = ([&ast::File; 3])::zero()
     for (i, src) in sources {
         orig[i] = must_parse(fset, src)
     }
-    for perm in [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
+    for perm in [
+        ([integer; 3]) { 0, 1, 2 }, ([integer; 3]) { 0, 2, 1 }, ([integer; 3]) { 1, 0, 2 },
+        ([integer; 3]) { 1, 2, 0 }, ([integer; 3]) { 2, 0, 1 }, ([integer; 3]) { 2, 1, 0 }
+    ] {
         let mutable files = ([&ast::File])::with_length(sources.length())
         for i in 0..<perm.length() {
             files[i] = orig[perm[i]]
@@ -248,7 +251,7 @@ export function test_issue28005(mutable t: &testing::T) {
         let info = &Info { defs: ({&ast::Ident: Object})::new() }
         let (_, err) = conf.check("", fset, files, info)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable obj: Object = nil
         for (name, def) in info.defs {
@@ -258,16 +261,16 @@ export function test_issue28005(mutable t: &testing::T) {
             }
         }
         if obj == nil {
-            t.common.fatal("object X not found")
+            t.fatal("object X not found")
         }
         let mutable iface = assert_as<&Interface>(obj.type().underlying())
         {
             let mutable i = 0
             while i < iface.num_methods() {
                 let mutable m = iface.method(i)
-                let recv_name = (assert_as<&Named>(m.signature().recv().object.type())).obj().object.name()
-                if recv_name != m.object.name() {
-                    t.common.errorf("perm %v: got recv %s; want %s", perm, recv_name, m.object.name())
+                let recv_name = (assert_as<&Named>(m.signature().recv().type())).obj().name()
+                if recv_name != m.name() {
+                    t.errorf("perm %v: got recv %s; want %s", perm, recv_name, m.name())
                 }
                 i += 1
             }
@@ -282,15 +285,15 @@ export function test_issue28282(mutable t: &testing::T) {
     let want = (assert_as<&Interface>(et.underlying())).method(0)
     let got = it.method(0)
     if got != want {
-        t.common.fatalf("%s.Method(0): got %q (%p); want %q (%p)", it, got, got, want, want)
+        t.fatalf("%s.Method(0): got %q (%p); want %q (%p)", it, got, got, want, want)
     }
     let (mutable obj, _, _) = lookup_field_or_method(et, false, nil, "Error")
     if obj != want {
-        t.common.fatalf("%s.Lookup: got %q (%p); want %q (%p)", et, obj, obj, want, want)
+        t.fatalf("%s.Lookup: got %q (%p); want %q (%p)", et, obj, obj, want, want)
     }
     (obj, _, _) = lookup_field_or_method(it, false, nil, "Error")
     if obj != want {
-        t.common.fatalf("%s.Lookup: got %q (%p); want %q (%p)", it, obj, obj, want, want)
+        t.fatalf("%s.Lookup: got %q (%p); want %q (%p)", it, obj, obj, want, want)
     }
 }
 
@@ -315,7 +318,7 @@ export function test_issue29029(mutable t: &testing::T) {
     {
         let err = check.files([f1, f2])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let want = print_info(info)
@@ -324,18 +327,18 @@ export function test_issue29029(mutable t: &testing::T) {
     {
         let err = check.files([f1])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check.files([f2])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let got = print_info(info)
     if got != want {
-        t.common.errorf("\ngot : %swant: %s", got, want)
+        t.errorf("\ngot : %swant: %s", got, want)
     }
 }
 
@@ -373,7 +376,7 @@ export function test_issue34921(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.error(r)
+                t.error(r)
             }
         }
     }()
@@ -395,8 +398,8 @@ export function test_issue43088(t: &testing::T) {
     let s2 = new_struct([new_field(nopos, nil, "_", t2, false)], nil)
     let s3 = new_struct([new_field(nopos, nil, "_", s2, false)], nil)
     t2.set_underlying(s3)
-    comparable(t1)
-    comparable(t2)
+    comparable_val(t1)
+    comparable_val(t2)
 }
 
 export function test_issue44515(mutable t: &testing::T) {
@@ -404,7 +407,7 @@ export function test_issue44515(mutable t: &testing::T) {
     let mutable got = type_string(typ, nil)
     let mutable want = "unsafe.Pointer"
     if got != want {
-        t.common.errorf("got %q; want %q", got, want)
+        t.errorf("got %q; want %q", got, want)
     }
     let qf = function(pkg: &Package) -> string {
         if pkg == unsafe {
@@ -415,7 +418,7 @@ export function test_issue44515(mutable t: &testing::T) {
     got = type_string(typ, qf)
     want = "foo.Pointer"
     if got != want {
-        t.common.errorf("got %q; want %q", got, want)
+        t.errorf("got %q; want %q", got, want)
     }
 }
 
@@ -438,23 +441,23 @@ export function test_issue43124(t: &testing::T) {
 export function test_issue50646(mutable t: &testing::T) {
     let any_type = universe.lookup("any").type().underlying()
     let comparable_type = universe.lookup("comparable").type()
-    if not comparable(any_type) {
-        t.common.error("any is not a comparable type")
+    if not comparable_val(any_type) {
+        t.error("any is not a comparable type")
     }
-    if not comparable(comparable_type) {
-        t.common.error("comparable is not a comparable type")
+    if not comparable_val(comparable_type) {
+        t.error("comparable is not a comparable type")
     }
     if implements(any_type, assert_as<&Interface>(comparable_type.underlying())) {
-        t.common.error("any implements comparable")
+        t.error("any implements comparable")
     }
     if not implements(comparable_type, assert_as<&Interface>(any_type)) {
-        t.common.error("comparable does not implement any")
+        t.error("comparable does not implement any")
     }
     if assignable_to(any_type, comparable_type) {
-        t.common.error("any assignable to comparable")
+        t.error("any assignable to comparable")
     }
     if not assignable_to(comparable_type, any_type) {
-        t.common.error("comparable not assignable to any")
+        t.error("comparable not assignable to any")
     }
 }
 
@@ -531,22 +534,22 @@ export function test_issue51093(mutable t: &testing::T) {
                     n += 1
                     let (mutable tpar, _) = try_as<&TypeParam>(tv.type)
                     if tpar == nil {
-                        t.common.fatalf("%s: got type %s, want type parameter", expr_string(x), tv.type)
+                        t.fatalf("%s: got type %s, want type parameter", expr_string(x), tv.type)
                     }
                     {
-                        let name = tpar.obj().object.name()
+                        let name = tpar.obj().name()
                         if name != "P" {
-                            t.common.fatalf("%s: got type parameter name %s, want P", expr_string(x), name)
+                            t.fatalf("%s: got type parameter name %s, want P", expr_string(x), name)
                         }
                     }
                     if tv.value != nil {
-                        t.common.errorf("%s: got constant value %s (%s), want no constant", expr_string(x), tv.value, tv.value.string())
+                        t.errorf("%s: got constant value %s (%s), want no constant", expr_string(x), tv.value, tv.value.string())
                     }
                 }
             }
         }
         if n != 1 {
-            t.common.fatalf("%s: got %d CallExpr nodes; want 1", src, 1)
+            t.fatalf("%s: got %d CallExpr nodes; want 1", src, 1)
         }
     }
 }
@@ -568,14 +571,14 @@ export function test_issue54258(mutable t: &testing::T) {
         let mutable conf = Config { importer: ImportHelper { pkg: bpkg } }
         let (_, err) = conf.check(mast.name.name, fset, [mast], nil)
         if err == nil {
-            t.common.error("Expected failure, but it did not")
+            t.error("Expected failure, but it did not")
         } else {
             {
                 let got = err.error()
                 if not re.match_string(got) {
-                    t.common.errorf("Wanted match for\n\t%s\n but got\n\t%s", want, got)
+                    t.errorf("Wanted match for\n\t%s\n but got\n\t%s", want, got)
                 } else if testing::verbose() {
-                    t.common.logf("Saw expected\n\t%s", err.error())
+                    t.logf("Saw expected\n\t%s", err.error())
                 }
             }
         }
@@ -601,7 +604,7 @@ export function test_issue61931(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, err) = parser::parse_file(fset, pkg_name(SRC), SRC, parser::SKIP_OBJECT_RESOLUTION)
     if err == nil {
-        t.common.fatal("expected syntax error")
+        t.fatal("expected syntax error")
     }
     let mutable conf: Config = types::Config {}
     conf.check(f.name.name, fset, [f], nil)
@@ -621,8 +624,8 @@ export function test_issue63260(mutable t: &testing::T) {
     let mutable info = Info { defs: ({&ast::Ident: Object})::new() }
     let mutable pkg = must_typecheck(SRC, nil, &info)
     let mutable t_1 = (assert_as<&Signature>(pkg.scope().lookup("f").type())).type_params().at(1)
-    if t_1.obj().object.name() != "T" {
-        t.common.fatalf("got type parameter %s, want T", t_1)
+    if t_1.obj().name() != "T" {
+        t.fatalf("got type parameter %s, want T", t_1)
     }
     let mutable v: Object = nil
     for (name, obj) in info.defs {
@@ -632,10 +635,10 @@ export function test_issue63260(mutable t: &testing::T) {
         }
     }
     if v == nil {
-        t.common.fatal("variable v not found")
+        t.fatal("variable v not found")
     }
     if v.type() != t_1 {
-        t.common.fatalf("types of v and T are not pointer-identical: %p != %p", assert_as<&TypeParam>(v.type()), t_1)
+        t.fatalf("types of v and T are not pointer-identical: %p != %p", assert_as<&TypeParam>(v.type()), t_1)
     }
 }
 
@@ -644,12 +647,12 @@ export function test_issue44410(mutable t: &testing::T) {
     let mutable pkg = must_typecheck(SRC, nil, nil)
     let s = pkg.scope().lookup("S")
     if s == nil {
-        t.common.fatal("object S not found")
+        t.fatal("object S not found")
     }
     let got = s.string()
     const WANT = "type p.S struct{p.A}"
     if got != WANT {
-        t.common.fatalf("got %q; want %q", got, WANT)
+        t.fatalf("got %q; want %q", got, WANT)
     }
 }
 
@@ -679,17 +682,17 @@ export function test_issue59831(mutable t: &testing::T) {
         let (mutable pkg, err) = typecheck(test.src, &conf, nil)
         if err == nil {
             if test.err != "" {
-                t.common.errorf("package %s: got no error, want %q", pkg.name(), test.err)
+                t.errorf("package %s: got no error, want %q", pkg.name(), test.err)
             }
             continue
         }
         if test.err == "" {
-            t.common.errorf("package %s: got %q, want not error", pkg.name(), err.error())
+            t.errorf("package %s: got %q, want not error", pkg.name(), err.error())
         }
         let mutable errmsg = strings::replace_all(err.error(), "\n", " ")
         errmsg = strings::replace_all(errmsg, "\t", "")
         if not strings::contains(errmsg, test.err) {
-            t.common.errorf("package %s: got %q, want %q", pkg.name(), errmsg, test.err)
+            t.errorf("package %s: got %q, want %q", pkg.name(), errmsg, test.err)
         }
     }
 }
@@ -709,7 +712,7 @@ export function test_issue68334(mutable t: &testing::T) {
     typecheck(SRC, &conf, nil)
     let want = "p:5:20: cannot range over x (variable of type int): requires go1.22 or later\n" + "p:9:19: cannot range over x (variable of type int): requires go1.22 or later\n"
     if got != want {
-        t.common.errorf("got: %s want: %s", got, want)
+        t.errorf("got: %s want: %s", got, want)
     }
 }
 
@@ -720,7 +723,7 @@ export function test_issue68877(mutable t: &testing::T) {
     let got = t_1.string()
     const WANT = "type p.T struct{}"
     if got != WANT {
-        t.common.errorf("got %s, want %s", got, WANT)
+        t.errorf("got %s, want %s", got, WANT)
     }
 }
 
@@ -736,10 +739,10 @@ export function test_issue69092(mutable t: &testing::T) {
     let inner = outer.elts[0]
     let (tv, ok) = info.types[inner]
     if not ok {
-        t.common.fatal("no type found for {x}")
+        t.fatal("no type found for {x}")
     }
     if tv.type != typ[INVALID] {
-        t.common.fatalf("unexpected type for {x}: %s", tv.type)
+        t.fatalf("unexpected type for {x}: %s", tv.type)
     }
 }
 
@@ -751,12 +754,12 @@ export function test_issue72978(mutable t: &testing::T) {
             let typ = pkg.scope().lookup(name).type()
             let (_, err) = instantiate(nil, typ, [typ[BOOL], typ[INT]], true)
             if err == nil {
-                t.common.errorf("%s[bool, int]: got no error", name)
+                t.errorf("%s[bool, int]: got no error", name)
                 return
             }
             let want = fmt::sprintf("cannot instantiate non-generic %s: has no type parameters", typ)
             if err.error() != want {
-                t.common.errorf("%s[bool, int]: got %q, want %q", name, err.error(), want)
+                t.errorf("%s[bool, int]: got %q, want %q", name, err.error(), want)
             }
         }()
     }

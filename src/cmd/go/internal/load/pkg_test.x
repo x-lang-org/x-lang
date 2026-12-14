@@ -87,7 +87,7 @@ export function test_pkg_default_exec_name(mutable t: &testing::T) {
             pkg.internal.cmdline_files = tt.files.length() > 0
             let got_mod = pkg.default_exec_name()
             if got_mod != tt.want_mod {
-                t.common.errorf("pkg.DefaultExecName with ImportPath = %q in module mode = %v; want %v", tt.in, got_mod, tt.want_mod)
+                t.errorf("pkg.DefaultExecName with ImportPath = %q in module mode = %v; want %v", tt.in, got_mod, tt.want_mod)
             }
         }
         {
@@ -98,7 +98,7 @@ export function test_pkg_default_exec_name(mutable t: &testing::T) {
             pkg.internal.cmdline_files = tt.files.length() > 0
             let got_gopath = pkg.default_exec_name()
             if got_gopath != tt.want_gopath {
-                t.common.errorf("pkg.DefaultExecName with ImportPath = %q in gopath mode = %v; want %v", tt.in, got_gopath, tt.want_gopath)
+                t.errorf("pkg.DefaultExecName with ImportPath = %q in gopath mode = %v; want %v", tt.in, got_gopath, tt.want_gopath)
             }
         }
     }
@@ -120,7 +120,7 @@ export function test_is_version_element(mutable t: &testing::T) {
     ] {
         let got = is_version_element(tt.in)
         if got != tt.want {
-            t.common.errorf("isVersionElement(%q) = %v; want %v", tt.in, got, tt.want)
+            t.errorf("isVersionElement(%q) = %v; want %v", tt.in, got, tt.want)
         }
     }
 }

@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/vdso_in_none.go
 module runtime
 
+import unsafe as _
+
+//go:linkname in_vdso_page runtime.inVDSOPage
 function in_vdso_page(pc: uintptr) -> boolean {
     return false
 }

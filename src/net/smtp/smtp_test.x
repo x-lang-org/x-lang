@@ -48,24 +48,24 @@ export function test_auth(mutable t: &testing::T) {
     for (i, test) in auth_tests {
         let (name, resp, err) = test.auth.start(&ServerInfo { name: "testserver", tls: true, auth: nil })
         if name != test.name {
-            t.common.errorf("#%d got name %s, expected %s", i, name, test.name)
+            t.errorf("#%d got name %s, expected %s", i, name, test.name)
         }
         if not bytes::equal(resp, test.responses[0] as [byte]) {
-            t.common.errorf("#%d got response %s, expected %s", i, resp, test.responses[0])
+            t.errorf("#%d got response %s, expected %s", i, resp, test.responses[0])
         }
         if err != nil {
-            t.common.errorf("#%d error: %s", i, err)
+            t.errorf("#%d error: %s", i, err)
         }
         for j in 0..<test.challenges.length() {
             let challenge = test.challenges[j] as [byte]
             let expected = test.responses[j + 1] as [byte]
             let (resp, err) = test.auth.next(challenge, true)
             if err != nil {
-                t.common.errorf("#%d error: %s", i, err)
+                t.errorf("#%d error: %s", i, err)
                 continue 'test_loop
             }
             if not bytes::equal(resp, expected) {
-                t.common.errorf("#%d got %s, expected %s", i, resp, expected)
+                t.errorf("#%d got %s, expected %s", i, resp, expected)
                 continue 'test_loop
             }
         }
@@ -88,7 +88,7 @@ export function test_auth_plain(mutable t: &testing::T) {
             got = err.error()
         }
         if got != tt.err {
-            t.common.errorf("%d. got error = %q; want %q", i, got, tt.err)
+            t.errorf("%d. got error = %q; want %q", i, got, tt.err)
         }
     }
 }
@@ -98,10 +98,10 @@ export function test_client_auth_trim_space(mutable t: &testing::T) {
     let server = "220 hello world\r\n" + "200 some more"
     let mutable wrote = strings::Builder {}
     let mutable fake = Faker {}
-    fake.read_writer = struct { export reader: io::Reader, export writer: io::Writer } { reader: strings::new_reader(server), writer: &wrote }
+    fake.read_writer = Anon_smtp_test_0 { reader: strings::new_reader(server), writer: &wrote }
     let (mutable c, err) = new_client(fake, "fake.host")
     if err != nil {
-        t.common.fatalf("NewClient: %v", err)
+        t.fatalf("NewClient: %v", err)
     }
     c.tls = true
     c.did_hello = true
@@ -111,7 +111,7 @@ export function test_client_auth_trim_space(mutable t: &testing::T) {
         let got = wrote.string()
         let want = "AUTH FOOAUTH\r\n*\r\nQUIT\r\n"
         if got != want {
-            t.common.errorf("wrote %q; want %q", got, want)
+            t.errorf("wrote %q; want %q", got, want)
         }
     }
 }
@@ -177,56 +177,56 @@ export function test_basic(mutable t: &testing::T) {
     {
         let err = c.helo()
         if err != nil {
-            t.common.fatalf("HELO failed: %s", err)
+            t.fatalf("HELO failed: %s", err)
         }
     }
     {
         let err = c.ehlo()
         if err == nil {
-            t.common.fatalf("Expected first EHLO to fail")
+            t.fatalf("Expected first EHLO to fail")
         }
     }
     {
         let err = c.ehlo()
         if err != nil {
-            t.common.fatalf("Second EHLO failed: %s", err)
+            t.fatalf("Second EHLO failed: %s", err)
         }
     }
     c.did_hello = true
     {
         let (ok, args) = c.extension("aUtH")
         if not ok or args != "LOGIN PLAIN" {
-            t.common.fatalf("Expected AUTH supported")
+            t.fatalf("Expected AUTH supported")
         }
     }
     {
         let (ok, _) = c.extension("DSN")
         if ok {
-            t.common.fatalf("Shouldn't support DSN")
+            t.fatalf("Shouldn't support DSN")
         }
     }
     {
         let err = c.mail("user@gmail.com")
         if err == nil {
-            t.common.fatalf("MAIL should require authentication")
+            t.fatalf("MAIL should require authentication")
         }
     }
     {
         let err = c.verify("user1@gmail.com")
         if err == nil {
-            t.common.fatalf("First VRFY: expected no verification")
+            t.fatalf("First VRFY: expected no verification")
         }
     }
     {
         let err = c.verify("user2@gmail.com>\r\nDATA\r\nAnother injected message body\r\n.\r\nQUIT\r\n")
         if err == nil {
-            t.common.fatalf("VRFY should have failed due to a message injection attempt")
+            t.fatalf("VRFY should have failed due to a message injection attempt")
         }
     }
     {
         let err = c.verify("user2@gmail.com")
         if err != nil {
-            t.common.fatalf("Second VRFY: expected verification, got %s", err)
+            t.fatalf("Second VRFY: expected verification, got %s", err)
         }
     }
     c.tls = true
@@ -234,60 +234,60 @@ export function test_basic(mutable t: &testing::T) {
     {
         let err = c.auth(plain_auth("", "user", "pass", "smtp.google.com"))
         if err != nil {
-            t.common.fatalf("AUTH failed: %s", err)
+            t.fatalf("AUTH failed: %s", err)
         }
     }
     {
         let err = c.rcpt("golang-nuts@googlegroups.com>\r\nDATA\r\nInjected message body\r\n.\r\nQUIT\r\n")
         if err == nil {
-            t.common.fatalf("RCPT should have failed due to a message injection attempt")
+            t.fatalf("RCPT should have failed due to a message injection attempt")
         }
     }
     {
         let err = c.mail("user@gmail.com>\r\nDATA\r\nAnother injected message body\r\n.\r\nQUIT\r\n")
         if err == nil {
-            t.common.fatalf("MAIL should have failed due to a message injection attempt")
+            t.fatalf("MAIL should have failed due to a message injection attempt")
         }
     }
     {
         let err = c.mail("user@gmail.com")
         if err != nil {
-            t.common.fatalf("MAIL failed: %s", err)
+            t.fatalf("MAIL failed: %s", err)
         }
     }
     {
         let err = c.rcpt("golang-nuts@googlegroups.com")
         if err != nil {
-            t.common.fatalf("RCPT failed: %s", err)
+            t.fatalf("RCPT failed: %s", err)
         }
     }
     let msg = "From: user@gmail.com\nTo: golang-nuts@googlegroups.com\nSubject: Hooray for Go\n\nLine 1\n.Leading dot line .\nGoodbye."
     let (w, err) = c.data()
     if err != nil {
-        t.common.fatalf("DATA failed: %s", err)
+        t.fatalf("DATA failed: %s", err)
     }
     {
         let (_, err) = w.write(msg as [byte])
         if err != nil {
-            t.common.fatalf("Data write failed: %s", err)
+            t.fatalf("Data write failed: %s", err)
         }
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatalf("Bad data response: %s", err)
+            t.fatalf("Bad data response: %s", err)
         }
     }
     {
         let err = c.quit()
         if err != nil {
-            t.common.fatalf("QUIT failed: %s", err)
+            t.fatalf("QUIT failed: %s", err)
         }
     }
     bcmdbuf.flush()
     let actualcmds = cmdbuf.string()
     if client != actualcmds {
-        t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+        t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
     }
 }
 
@@ -308,19 +308,19 @@ export function test_helo_failed(mutable t: &testing::T) {
     {
         let err = c.hello("localhost")
         if err == nil {
-            t.common.fatal("expected EHLO to fail")
+            t.fatal("expected EHLO to fail")
         }
     }
     {
         let err = c.quit()
         if err != nil {
-            t.common.errorf("QUIT failed: %s", err)
+            t.errorf("QUIT failed: %s", err)
         }
     }
     bcmdbuf.flush()
     let actual = cmdbuf.string()
     if client != actual {
-        t.common.errorf("Got:\n%s\nWant:\n%s", actual, client)
+        t.errorf("Got:\n%s\nWant:\n%s", actual, client)
     }
 }
 
@@ -344,27 +344,27 @@ export function test_extensions(mutable t: &testing::T) {
         {
             let err = c.helo()
             if err != nil {
-                t.common.fatalf("HELO failed: %s", err)
+                t.fatalf("HELO failed: %s", err)
             }
         }
         c.did_hello = true
         {
             let err = c.mail("user@gmail.com")
             if err != nil {
-                t.common.fatalf("MAIL FROM failed: %s", err)
+                t.fatalf("MAIL FROM failed: %s", err)
             }
         }
         {
             let err = c.quit()
             if err != nil {
-                t.common.fatalf("QUIT failed: %s", err)
+                t.fatalf("QUIT failed: %s", err)
             }
         }
         bcmdbuf.flush()
         let actualcmds = cmdbuf.string()
         let client = strings::join(strings::split(BASIC_CLIENT, "\n"), "\r\n")
         if client != actualcmds {
-            t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+            t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
         }
     })
     t.run("ehlo", function(mutable t: &testing::T) {
@@ -374,38 +374,38 @@ export function test_extensions(mutable t: &testing::T) {
         {
             let err = c.hello("localhost")
             if err != nil {
-                t.common.fatalf("EHLO failed: %s", err)
+                t.fatalf("EHLO failed: %s", err)
             }
         }
         {
             let (ok, _) = c.extension("8BITMIME")
             if ok {
-                t.common.fatalf("Shouldn't support 8BITMIME")
+                t.fatalf("Shouldn't support 8BITMIME")
             }
         }
         {
             let (ok, _) = c.extension("SMTPUTF8")
             if ok {
-                t.common.fatalf("Shouldn't support SMTPUTF8")
+                t.fatalf("Shouldn't support SMTPUTF8")
             }
         }
         {
             let err = c.mail("user@gmail.com")
             if err != nil {
-                t.common.fatalf("MAIL FROM failed: %s", err)
+                t.fatalf("MAIL FROM failed: %s", err)
             }
         }
         {
             let err = c.quit()
             if err != nil {
-                t.common.fatalf("QUIT failed: %s", err)
+                t.fatalf("QUIT failed: %s", err)
             }
         }
         bcmdbuf.flush()
         let actualcmds = cmdbuf.string()
         let client = strings::join(strings::split(BASIC_CLIENT, "\n"), "\r\n")
         if client != actualcmds {
-            t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+            t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
         }
     })
     t.run("ehlo 8bitmime", function(mutable t: &testing::T) {
@@ -415,38 +415,38 @@ export function test_extensions(mutable t: &testing::T) {
         {
             let err = c.hello("localhost")
             if err != nil {
-                t.common.fatalf("EHLO failed: %s", err)
+                t.fatalf("EHLO failed: %s", err)
             }
         }
         {
             let (ok, _) = c.extension("8BITMIME")
             if not ok {
-                t.common.fatalf("Should support 8BITMIME")
+                t.fatalf("Should support 8BITMIME")
             }
         }
         {
             let (ok, _) = c.extension("SMTPUTF8")
             if ok {
-                t.common.fatalf("Shouldn't support SMTPUTF8")
+                t.fatalf("Shouldn't support SMTPUTF8")
             }
         }
         {
             let err = c.mail("user@gmail.com")
             if err != nil {
-                t.common.fatalf("MAIL FROM failed: %s", err)
+                t.fatalf("MAIL FROM failed: %s", err)
             }
         }
         {
             let err = c.quit()
             if err != nil {
-                t.common.fatalf("QUIT failed: %s", err)
+                t.fatalf("QUIT failed: %s", err)
             }
         }
         bcmdbuf.flush()
         let actualcmds = cmdbuf.string()
         let client = strings::join(strings::split(BASIC_CLIENT, "\n"), "\r\n")
         if client != actualcmds {
-            t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+            t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
         }
     })
     t.run("ehlo smtputf8", function(mutable t: &testing::T) {
@@ -456,38 +456,38 @@ export function test_extensions(mutable t: &testing::T) {
         {
             let err = c.hello("localhost")
             if err != nil {
-                t.common.fatalf("EHLO failed: %s", err)
+                t.fatalf("EHLO failed: %s", err)
             }
         }
         {
             let (ok, _) = c.extension("8BITMIME")
             if ok {
-                t.common.fatalf("Shouldn't support 8BITMIME")
+                t.fatalf("Shouldn't support 8BITMIME")
             }
         }
         {
             let (ok, _) = c.extension("SMTPUTF8")
             if not ok {
-                t.common.fatalf("Should support SMTPUTF8")
+                t.fatalf("Should support SMTPUTF8")
             }
         }
         {
             let err = c.mail("user+📧@gmail.com")
             if err != nil {
-                t.common.fatalf("MAIL FROM failed: %s", err)
+                t.fatalf("MAIL FROM failed: %s", err)
             }
         }
         {
             let err = c.quit()
             if err != nil {
-                t.common.fatalf("QUIT failed: %s", err)
+                t.fatalf("QUIT failed: %s", err)
             }
         }
         bcmdbuf.flush()
         let actualcmds = cmdbuf.string()
         let client = strings::join(strings::split(BASIC_CLIENT, "\n"), "\r\n")
         if client != actualcmds {
-            t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+            t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
         }
     })
     t.run("ehlo 8bitmime smtputf8", function(mutable t: &testing::T) {
@@ -497,39 +497,39 @@ export function test_extensions(mutable t: &testing::T) {
         {
             let err = c.hello("localhost")
             if err != nil {
-                t.common.fatalf("EHLO failed: %s", err)
+                t.fatalf("EHLO failed: %s", err)
             }
         }
         c.did_hello = true
         {
             let (ok, _) = c.extension("8BITMIME")
             if not ok {
-                t.common.fatalf("Should support 8BITMIME")
+                t.fatalf("Should support 8BITMIME")
             }
         }
         {
             let (ok, _) = c.extension("SMTPUTF8")
             if not ok {
-                t.common.fatalf("Should support SMTPUTF8")
+                t.fatalf("Should support SMTPUTF8")
             }
         }
         {
             let err = c.mail("user+📧@gmail.com")
             if err != nil {
-                t.common.fatalf("MAIL FROM failed: %s", err)
+                t.fatalf("MAIL FROM failed: %s", err)
             }
         }
         {
             let err = c.quit()
             if err != nil {
-                t.common.fatalf("QUIT failed: %s", err)
+                t.fatalf("QUIT failed: %s", err)
             }
         }
         bcmdbuf.flush()
         let actualcmds = cmdbuf.string()
         let client = strings::join(strings::split(BASIC_CLIENT, "\n"), "\r\n")
         if client != actualcmds {
-            t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+            t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
         }
     })
 }
@@ -547,30 +547,30 @@ export function test_new_client(mutable t: &testing::T) {
     fake.read_writer = bufio::new_read_writer(bufio::new_reader(strings::new_reader(server)), bcmdbuf)
     let (mutable c, err) = new_client(fake, "fake.host")
     if err != nil {
-        t.common.fatalf("NewClient: %v\n(after %v)", err, out())
+        t.fatalf("NewClient: %v\n(after %v)", err, out())
     }
     defer c.close()
     {
         let (ok, args) = c.extension("aUtH")
         if not ok or args != "LOGIN PLAIN" {
-            t.common.fatalf("Expected AUTH supported")
+            t.fatalf("Expected AUTH supported")
         }
     }
     {
         let (ok, _) = c.extension("DSN")
         if ok {
-            t.common.fatalf("Shouldn't support DSN")
+            t.fatalf("Shouldn't support DSN")
         }
     }
     {
         let err = c.quit()
         if err != nil {
-            t.common.fatalf("QUIT failed: %s", err)
+            t.fatalf("QUIT failed: %s", err)
         }
     }
     let actualcmds = out()
     if client != actualcmds {
-        t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+        t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
     }
 }
 
@@ -587,25 +587,25 @@ export function test_new_client2(mutable t: &testing::T) {
     fake.read_writer = bufio::new_read_writer(bufio::new_reader(strings::new_reader(server)), bcmdbuf)
     let (mutable c, err) = new_client(fake, "fake.host")
     if err != nil {
-        t.common.fatalf("NewClient: %v", err)
+        t.fatalf("NewClient: %v", err)
     }
     defer c.close()
     {
         let (ok, _) = c.extension("DSN")
         if ok {
-            t.common.fatalf("Shouldn't support DSN")
+            t.fatalf("Shouldn't support DSN")
         }
     }
     {
         let err = c.quit()
         if err != nil {
-            t.common.fatalf("QUIT failed: %s", err)
+            t.fatalf("QUIT failed: %s", err)
         }
     }
     bcmdbuf.flush()
     let actualcmds = cmdbuf.string()
     if client != actualcmds {
-        t.common.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+        t.fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client)
     }
 }
 
@@ -616,7 +616,7 @@ let new_client2_client = "EHLO localhost\nHELO localhost\nQUIT\n"
 export function test_new_client_with_tls(mutable t: &testing::T) {
     let (cert, mutable err) = tls::x509_key_pair(localhost_cert, localhost_key)
     if err != nil {
-        t.common.fatalf("loadcert: %v", err)
+        t.fatalf("loadcert: %v", err)
     }
     let mutable config = tls::Config { certificates: [cert] }
     let mutable ln: net::Listener = nil
@@ -624,19 +624,19 @@ export function test_new_client_with_tls(mutable t: &testing::T) {
     if err != nil {
         (ln, err) = tls::listen("tcp", "[::1]:0", &config)
         if err != nil {
-            t.common.fatalf("server: listen: %v", err)
+            t.fatalf("server: listen: %v", err)
         }
     }
     concurrently { function() {
         let (conn, mutable err) = ln.accept()
         if err != nil {
-            t.common.errorf("server: accept: %v", err)
+            t.errorf("server: accept: %v", err)
             return
         }
         defer conn.close()
         (_, err) = conn.write("220 SIGNS\r\n" as [byte])
         if err != nil {
-            t.common.errorf("server: write: %v", err)
+            t.errorf("server: write: %v", err)
             return
         }
     }() }
@@ -644,22 +644,22 @@ export function test_new_client_with_tls(mutable t: &testing::T) {
     let mutable conn: &tls::Conn = nil
     (conn, err) = tls::dial("tcp", ln.addr().string(), &config)
     if err != nil {
-        t.common.fatalf("client: dial: %v", err)
+        t.fatalf("client: dial: %v", err)
     }
     defer conn.close()
     let mutable client: &Client = nil
     (client, err) = new_client(conn, ln.addr().string())
     if err != nil {
-        t.common.fatalf("smtp: newclient: %v", err)
+        t.fatalf("smtp: newclient: %v", err)
     }
     if not client.tls {
-        t.common.errorf("client.tls Got: %t Expected: %t", client.tls, true)
+        t.errorf("client.tls Got: %t Expected: %t", client.tls, true)
     }
 }
 
 export function test_hello(mutable t: &testing::T) {
     if hello_server.length() != hello_client.length() {
-        t.common.fatalf("Hello server and client size mismatch")
+        t.fatalf("Hello server and client size mismatch")
     }
     {
         let mutable i = 0
@@ -672,7 +672,7 @@ export function test_hello(mutable t: &testing::T) {
             fake.read_writer = bufio::new_read_writer(bufio::new_reader(strings::new_reader(server)), bcmdbuf)
             let (mutable c, mutable err) = new_client(fake, "fake.host")
             if err != nil {
-                t.common.fatalf("NewClient: %v", err)
+                t.fatalf("NewClient: %v", err)
             }
             defer c.close()
             c.local_name = "customhost"
@@ -681,7 +681,7 @@ export function test_hello(mutable t: &testing::T) {
                 0 => {
                     err = c.hello("hostinjection>\n\rDATA\r\nInjected message body\r\n.\r\nQUIT\r\n")
                     if err == nil {
-                        t.common.errorf("Expected Hello to be rejected due to a message injection attempt")
+                        t.errorf("Expected Hello to be rejected due to a message injection attempt")
                     }
                     err = c.hello("customhost")
                 }
@@ -705,7 +705,7 @@ export function test_hello(mutable t: &testing::T) {
                 5 => {
                     let (ok, _) = c.extension("feature")
                     if ok {
-                        t.common.errorf("Expected FEATURE not to be supported")
+                        t.errorf("Expected FEATURE not to be supported")
                     }
                 }
                 6 => {
@@ -719,7 +719,7 @@ export function test_hello(mutable t: &testing::T) {
                     if err != nil {
                         err = c.hello("customhost")
                         if err != nil {
-                            t.common.errorf("Want error, got none")
+                            t.errorf("Want error, got none")
                         }
                     }
                 }
@@ -727,16 +727,16 @@ export function test_hello(mutable t: &testing::T) {
                     err = c.noop()
                 }
                 _ => {
-                    t.common.fatalf("Unhandled command")
+                    t.fatalf("Unhandled command")
                 }
             }
             if err != nil {
-                t.common.errorf("Command %d failed: %v", i, err)
+                t.errorf("Command %d failed: %v", i, err)
             }
             bcmdbuf.flush()
             let actualcmds = cmdbuf.string()
             if client != actualcmds {
-                t.common.errorf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+                t.errorf("Got:\n%s\nExpected:\n%s", actualcmds, client)
             }
             i += 1
         }
@@ -765,7 +765,7 @@ export function test_send_mail(mutable t: &testing::T) {
     let mutable bcmdbuf = bufio::new_writer(&cmdbuf)
     let (l, mutable err) = net::listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatalf("Unable to create listener: %v", err)
+        t.fatalf("Unable to create listener: %v", err)
     }
     defer l.close()
     let done = Channel<struct {}>::new()
@@ -773,7 +773,7 @@ export function test_send_mail(mutable t: &testing::T) {
         defer done.close()
         let (conn, err) = l.accept()
         if err != nil {
-            t.common.errorf("Accept error: %v", err)
+            t.errorf("Accept error: %v", err)
             return
         }
         defer conn.close()
@@ -795,7 +795,7 @@ export function test_send_mail(mutable t: &testing::T) {
                     bcmdbuf.write((msg + "\r\n") as [byte])
                     read = true
                     if err != nil {
-                        t.common.errorf("Read error: %v", err)
+                        t.errorf("Read error: %v", err)
                         return
                     }
                     if data[i] == "354 Go ahead" and msg == "." {
@@ -808,17 +808,17 @@ export function test_send_mail(mutable t: &testing::T) {
     }(strings::split(server, "\r\n")) }
     err = send_mail(l.addr().string(), nil, "test@example.com", ["other@example.com>\n\rDATA\r\nInjected message body\r\n.\r\nQUIT\r\n"], strings::replace("From: test@example.com\nTo: other@example.com\nSubject: SendMail test\n\nSendMail is working for me.\n", "\n", "\r\n", -1) as [byte])
     if err == nil {
-        t.common.errorf("Expected SendMail to be rejected due to a message injection attempt")
+        t.errorf("Expected SendMail to be rejected due to a message injection attempt")
     }
     err = send_mail(l.addr().string(), nil, "test@example.com", ["other@example.com"], strings::replace("From: test@example.com\nTo: other@example.com\nSubject: SendMail test\n\nSendMail is working for me.\n", "\n", "\r\n", -1) as [byte])
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
     }
     done.receive()
     bcmdbuf.flush()
     let actualcmds = cmdbuf.string()
     if client != actualcmds {
-        t.common.errorf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+        t.errorf("Got:\n%s\nExpected:\n%s", actualcmds, client)
     }
 }
 
@@ -829,7 +829,7 @@ let send_mail_client = "EHLO localhost\nHELO localhost\nMAIL FROM:<test@example.
 export function test_send_mail_with_auth(mutable t: &testing::T) {
     let (l, mutable err) = net::listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatalf("Unable to create listener: %v", err)
+        t.fatalf("Unable to create listener: %v", err)
     }
     defer l.close()
     let err_ch = Channel<Error>::new()
@@ -862,14 +862,14 @@ export function test_send_mail_with_auth(mutable t: &testing::T) {
     }() }
     err = send_mail(l.addr().string(), plain_auth("", "user", "pass", "smtp.google.com"), "test@example.com", ["other@example.com"], strings::replace("From: test@example.com\nTo: other@example.com\nSubject: SendMail test\n\nSendMail is working for me.\n", "\n", "\r\n", -1) as [byte])
     if err == nil {
-        t.common.error("SendMail: Server doesn't support AUTH, expected to get an error, but got none ")
+        t.error("SendMail: Server doesn't support AUTH, expected to get an error, but got none ")
     }
     if err.error() != "smtp: server doesn't support AUTH" {
-        t.common.errorf("Expected: smtp: server doesn't support AUTH, got: %s", err)
+        t.errorf("Expected: smtp: server doesn't support AUTH, got: %s", err)
     }
     err = err_ch.receive()
     if err != nil {
-        t.common.fatalf("server error: %v", err)
+        t.fatalf("server error: %v", err)
     }
 }
 
@@ -882,21 +882,21 @@ export function test_auth_failed(mutable t: &testing::T) {
     fake.read_writer = bufio::new_read_writer(bufio::new_reader(strings::new_reader(server)), bcmdbuf)
     let (mutable c, mutable err) = new_client(fake, "fake.host")
     if err != nil {
-        t.common.fatalf("NewClient: %v", err)
+        t.fatalf("NewClient: %v", err)
     }
     defer c.close()
     c.tls = true
     c.server_name = "smtp.google.com"
     err = c.auth(plain_auth("", "user", "pass", "smtp.google.com"))
     if err == nil {
-        t.common.error("Auth: expected error; got none")
+        t.error("Auth: expected error; got none")
     } else if err.error() != "535 \"Invalid credentials\\nplease see www.example.com\"" {
-        t.common.errorf("Auth: got error: %v, want: %s", err, "535 \"Invalid credentials\\nplease see www.example.com\"")
+        t.errorf("Auth: got error: %v, want: %s", err, "535 \"Invalid credentials\\nplease see www.example.com\"")
     }
     bcmdbuf.flush()
     let actualcmds = cmdbuf.string()
     if client != actualcmds {
-        t.common.errorf("Got:\n%s\nExpected:\n%s", actualcmds, client)
+        t.errorf("Got:\n%s\nExpected:\n%s", actualcmds, client)
     }
 }
 
@@ -916,19 +916,19 @@ export function test_tls_client(mutable t: &testing::T) {
     }() }
     let (conn, err) = ln.accept()
     if err != nil {
-        t.common.fatalf("failed to accept connection: %v", err)
+        t.fatalf("failed to accept connection: %v", err)
     }
     defer conn.close()
     {
         let err = server_handle(conn, t)
         if err != nil {
-            t.common.fatalf("failed to handle connection: %v", err)
+            t.fatalf("failed to handle connection: %v", err)
         }
     }
     {
         let err = errc.receive()
         if err != nil {
-            t.common.fatalf("client error: %v", err)
+            t.fatalf("client error: %v", err)
         }
     }
 }
@@ -942,14 +942,14 @@ export function test_tls_conn_state(mutable t: &testing::T) {
         defer server_done.close()
         let (c, err) = ln.accept()
         if err != nil {
-            t.common.errorf("Server accept: %v", err)
+            t.errorf("Server accept: %v", err)
             return
         }
         defer c.close()
         {
             let err = server_handle(c, t)
             if err != nil {
-                t.common.errorf("server error: %v", err)
+                t.errorf("server error: %v", err)
             }
         }
     }() }
@@ -957,7 +957,7 @@ export function test_tls_conn_state(mutable t: &testing::T) {
         defer client_done.close()
         let (mutable c, err) = dial(ln.addr().string())
         if err != nil {
-            t.common.errorf("Client dial: %v", err)
+            t.errorf("Client dial: %v", err)
             return
         }
         defer c.quit()
@@ -966,17 +966,17 @@ export function test_tls_conn_state(mutable t: &testing::T) {
         {
             let err = c.start_tls(cfg)
             if err != nil {
-                t.common.errorf("StartTLS: %v", err)
+                t.errorf("StartTLS: %v", err)
                 return
             }
         }
         let (cs, ok) = c.tls_connection_state()
         if not ok {
-            t.common.errorf("TLSConnectionState returned ok == false; want true")
+            t.errorf("TLSConnectionState returned ok == false; want true")
             return
         }
         if cs.version == 0 or not cs.handshake_complete {
-            t.common.errorf("ConnectionState = %#v; expect non-zero Version and HandshakeComplete", cs)
+            t.errorf("ConnectionState = %#v; expect non-zero Version and HandshakeComplete", cs)
         }
     }() }
     client_done.receive()
@@ -989,7 +989,7 @@ function new_local_listener(mutable t: &testing::T) -> net::Listener {
         (ln, err) = net::listen("tcp6", "[::1]:0")
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return ln
 }
@@ -1026,7 +1026,7 @@ function server_handle(mutable c: net::Conn, mutable t: &testing::T) -> Error {
                 return server_handle_tls(c, t)
             }
             _ => {
-                t.common.fatalf("unrecognized command: %q", s.text())
+                t.fatalf("unrecognized command: %q", s.text())
             }
         }
     }
@@ -1064,7 +1064,7 @@ function server_handle_tls(c: net::Conn, mutable t: &testing::T) -> Error {
                 return nil
             }
             _ => {
-                t.common.fatalf("unrecognized command during TLS: %q", s.text())
+                t.fatalf("unrecognized command during TLS: %q", s.text())
             }
         }
     }
@@ -1100,4 +1100,17 @@ let localhost_key = testing_key("\n-----BEGIN RSA TESTING KEY-----\nMIIEvgIBADAN
 
 function testing_key(s: string) -> string {
     return strings::replace_all(s, "TESTING KEY", "PRIVATE KEY")
+}
+
+struct Anon_smtp_test_0 {
+    export reader: io::Reader,
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_smtp_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+export function (self_recv: Anon_smtp_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

@@ -69,6 +69,7 @@ function (mutable ll: &Link).fetch(s: uintptr) {
     }
 }
 
+//go:linkname links golang.org/x/net/lif.Links
 // links returns a list of logical data links.
 // The provided af must be an address family and name must be a data
 // link name. The zero value of af or name means a wildcard.
@@ -85,6 +86,7 @@ export function links(af: integer, name: string) -> ([Link], Error) {
     return links_inner(eps, name)
 }
 
+//go:linkname links_inner golang.org/x/net/lif.links
 function links_inner(eps: [Endpoint], name: string) -> ([Link], Error) {
     let mutable lls: [Link] = nil
     let mutable lifn = Lifnum { flags: SYS_LIFC_NOXMIT | SYS_LIFC_TEMPORARY | SYS_LIFC_ALLZONES | SYS_LIFC_UNDER_IPMP }
@@ -148,6 +150,7 @@ function links_inner(eps: [Endpoint], name: string) -> ([Link], Error) {
     return (lls, nil)
 }
 
+//go:linkname is_dup_link golang.org/x/net/lif.isDupLink
 function is_dup_link(lls: [Link], name: string) -> boolean {
     for ll in lls {
         if ll.name == name {

@@ -55,10 +55,10 @@ export function test_all_cas_ts(mutable t: &testing::T) {
     let cmd = testenv::command(t, testenv::go_tool_path(t), "list", "-f", "{{.Dir}}", "crypto/internal/fips140")
     let (out, err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
-        t.common.fatalf("go list: %v\n%s", err, out)
+        t.fatalf("go list: %v\n%s", err, out)
     }
     let fips_dir = strings::trim_space(out as string)
-    t.common.logf("FIPS module directory: %s", fips_dir)
+    t.logf("FIPS module directory: %s", fips_dir)
     let mutable found_cas_ts: [string] = nil
     let mutable cast_re = regexp::must_compile("fips140\\.(CAST|PCT)\\(\"([^\"]+)\"")
     {
@@ -80,12 +80,12 @@ export function test_all_cas_ts(mutable t: &testing::T) {
             return nil
         })
         if err != nil {
-            t.common.fatalf("WalkDir: %v", err)
+            t.fatalf("WalkDir: %v", err)
         }
     }
     slices::sort(found_cas_ts)
     if not slices::equal(found_cas_ts, all_cas_ts) {
-        t.common.errorf("AllCASTs is out of date. Found CASTs: %#v", found_cas_ts)
+        t.errorf("AllCASTs is out of date. Found CASTs: %#v", found_cas_ts)
     }
 }
 
@@ -94,39 +94,39 @@ export function test_conditionals(mutable t: &testing::T) {
     fips140v126_conditionals()
     let (mutable k_mlkem, mutable err) = mlkem::generate_key768()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else {
         k_mlkem.encapsulation_key().encapsulate()
     }
     let mutable k_dh: &ecdh::PrivateKey = nil
     (k_dh, err) = ecdh::generate_key(ecdh::p256(), rand::reader)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else {
         ecdh::ecdh(ecdh::p256(), k_dh, k_dh.public_key())
     }
     let mutable k_dsa: &ecdsa::PrivateKey = nil
     (k_dsa, err) = ecdsa::generate_key(ecdsa::p256(), rand::reader)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else {
         ecdsa::sign_deterministic(ecdsa::p256(), sha256::new, k_dsa, ([byte])::with_length(32))
     }
     let mutable k25519: &ed25519::PrivateKey = nil
     (k25519, err) = ed25519::generate_key()
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else {
         ed25519::sign(k25519, ([byte])::with_length(32))
     }
     let mutable k_rsa: &rsa::PrivateKey = nil
     (k_rsa, err) = rsa::generate_key(rand::reader, 2048)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else {
         rsa::sign_pkcs1v15(k_rsa, crypto::SHA256.string(), ([byte])::with_length(32))
     }
-    t.common.log("completed successfully")
+    t.log("completed successfully")
 }
 
 export function test_cast_passes(mutable t: &testing::T) {
@@ -135,16 +135,16 @@ export function test_cast_passes(mutable t: &testing::T) {
     let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestConditionals$", "-test.v")
     cmd.env = cmd.environ().appending("GODEBUG=fips140=debug")
     let (out, err) = cmd.combined_output()
-    t.common.logf("running with GODEBUG=fips140=debug:\n%s", out)
+    t.logf("running with GODEBUG=fips140=debug:\n%s", out)
     if err != nil or not strings::contains(out as string, "completed successfully") {
-        t.common.errorf("TestConditionals did not complete successfully")
+        t.errorf("TestConditionals did not complete successfully")
     }
     for name in all_cas_ts {
         t.run(name, function(mutable t: &testing::T) {
             if not strings::contains(out as string, fmt::sprintf("passed: %s\n", name)) {
-                t.common.errorf("CAST/PCT %s success was not logged", name)
+                t.errorf("CAST/PCT %s success was not logged", name)
             } else {
-                t.common.logf("CAST/PCT succeeded: %s", name)
+                t.logf("CAST/PCT succeeded: %s", name)
             }
         })
     }
@@ -158,21 +158,21 @@ export function test_cast_failures(mutable t: &testing::T) {
             if not testing::verbose() {
                 t.parallel()
             }
-            t.common.logf("Testing CAST/PCT failure...")
+            t.logf("Testing CAST/PCT failure...")
             let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestConditionals$", "-test.v")
             let godebug = fmt::sprintf("GODEBUG=failfipscast=%s,fips140=on", name)
             cmd.env = cmd.environ().appending(godebug)
             let (out, err) = cmd.combined_output()
-            t.common.logf("running with %s:\n%s", godebug, out)
+            t.logf("running with %s:\n%s", godebug, out)
             if err == nil {
-                t.common.fatal("test did not fail as expected")
+                t.fatal("test did not fail as expected")
             }
             if strings::contains(out as string, "completed successfully") {
-                t.common.errorf("CAST/PCT %s failure did not stop the program", name)
+                t.errorf("CAST/PCT %s failure did not stop the program", name)
             } else if not strings::contains(out as string, "self-test failed: " + name) {
-                t.common.errorf("CAST/PCT %s failure did not log the expected message", name)
+                t.errorf("CAST/PCT %s failure did not log the expected message", name)
             } else {
-                t.common.logf("CAST/PCT %s failed as expected and caused the program to exit", name)
+                t.logf("CAST/PCT %s failed as expected and caused the program to exit", name)
             }
         })
     }

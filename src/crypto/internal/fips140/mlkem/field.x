@@ -91,10 +91,10 @@ function decompress(y: uint16, d: uint8) -> FieldElement {
 
 // RingElement is a polynomial, an element of R_q, represented as an array
 // according to FIPS 203, Section 2.4.4.
-type RingElement = [FieldElement; 256]
+type RingElement = [FieldElement; N]
 
 // poly_add adds two ringElements or nttElements.
-function poly_add<T: [FieldElement; 256]>(a: T, b: T) -> T {
+function poly_add<T: [FieldElement; N]>(a: T, b: T) -> T {
     let mutable s: T = T::zero()
     for i in 0..<s.length() {
         s[i] = field_add(a[i], b[i])
@@ -103,7 +103,7 @@ function poly_add<T: [FieldElement; 256]>(a: T, b: T) -> T {
 }
 
 // poly_sub subtracts two ringElements or nttElements.
-function poly_sub<T: [FieldElement; 256]>(a: T, b: T) -> T {
+function poly_sub<T: [FieldElement; N]>(a: T, b: T) -> T {
     let mutable s: T = T::zero()
     for i in 0..<s.length() {
         s[i] = field_sub(a[i], b[i])
@@ -113,7 +113,7 @@ function poly_sub<T: [FieldElement; 256]>(a: T, b: T) -> T {
 
 // poly_byte_encode appends the 384-byte encoding of f to b.
 // It implements ByteEncode₁₂, according to FIPS 203, Algorithm 5.
-function poly_byte_encode<T: [FieldElement; 256]>(b: [byte], f: T) -> [byte] {
+function poly_byte_encode<T: [FieldElement; N]>(b: [byte], f: T) -> [byte] {
     let (out, mutable b_1) = slice_for_append(b, ENCODING_SIZE12)
     {
         let mutable i = 0
@@ -133,7 +133,7 @@ function poly_byte_encode<T: [FieldElement; 256]>(b: [byte], f: T) -> [byte] {
 // all the coefficients are properly reduced. This fulfills the "Modulus check"
 // step of ML-KEM Encapsulation.
 // It implements ByteDecode₁₂, according to FIPS 203, Algorithm 6.
-function poly_byte_decode<T: [FieldElement; 256]>(mutable b: [byte]) -> (T, Error) {
+function poly_byte_decode<T: [FieldElement; N]>(mutable b: [byte]) -> (T, Error) {
     if b.length() != ENCODING_SIZE12 {
         return (T {}, errors::new("mlkem: invalid encoding length"))
     }
@@ -201,7 +201,7 @@ function ring_compress_and_encode1(mutable s: [byte], f: RingElement) -> [byte] 
 // bit is mapped to 0 or ⌈q/2⌋.
 // It implements ByteDecode₁, according to FIPS 203, Algorithm 6,
 // followed by Decompress₁, according to FIPS 203, Definition 4.8.
-function ring_decode_and_decompress1(b: &[byte; 32]) -> RingElement {
+function ring_decode_and_decompress1(b: &[byte; ENCODING_SIZE1]) -> RingElement {
     let mutable f: RingElement = RingElement::zero()
     for i in 0..<f.length() {
         let b_i = (b[i / 8] >> (i % 8)) & 1
@@ -232,7 +232,7 @@ function ring_compress_and_encode4(mutable s: [byte], f: RingElement) -> [byte] 
 // each four bits are mapped to an equidistant distribution.
 // It implements ByteDecode₄, according to FIPS 203, Algorithm 6,
 // followed by Decompress₄, according to FIPS 203, Definition 4.8.
-function ring_decode_and_decompress4(b: &[byte; 128]) -> RingElement {
+function ring_decode_and_decompress4(b: &[byte; ENCODING_SIZE4]) -> RingElement {
     let mutable f: RingElement = RingElement::zero()
     {
         let mutable i = 0
@@ -276,7 +276,7 @@ function ring_compress_and_encode10(mutable s: [byte], f: RingElement) -> [byte]
 // each ten bits are mapped to an equidistant distribution.
 // It implements ByteDecode₁₀, according to FIPS 203, Algorithm 6,
 // followed by Decompress₁₀, according to FIPS 203, Definition 4.8.
-function ring_decode_and_decompress10(bb: &[byte; 320]) -> RingElement {
+function ring_decode_and_decompress10(bb: &[byte; ENCODING_SIZE10]) -> RingElement {
     let mutable b = bb[..]
     let mutable f: RingElement = RingElement::zero()
     {
@@ -371,7 +371,7 @@ function ring_compress_and_encode5(s: [byte], f: RingElement) -> [byte] {
 // each five bits are mapped to an equidistant distribution.
 // It implements ByteDecode₅, according to FIPS 203, Algorithm 6,
 // followed by Decompress₅, according to FIPS 203, Definition 4.8.
-function ring_decode_and_decompress5(bb: &[byte; 160]) -> RingElement {
+function ring_decode_and_decompress5(bb: &[byte; ENCODING_SIZE5]) -> RingElement {
     return ring_decode_and_decompress(bb[..], 5)
 }
 
@@ -387,7 +387,7 @@ function ring_compress_and_encode11(s: [byte], f: RingElement) -> [byte] {
 // each eleven bits are mapped to an equidistant distribution.
 // It implements ByteDecode₁₁, according to FIPS 203, Algorithm 6,
 // followed by Decompress₁₁, according to FIPS 203, Definition 4.8.
-function ring_decode_and_decompress11(bb: &[byte; 352]) -> RingElement {
+function ring_decode_and_decompress11(bb: &[byte; ENCODING_SIZE11]) -> RingElement {
     return ring_decode_and_decompress(bb[..], 11)
 }
 
@@ -423,21 +423,11 @@ function sample_poly_cbd(s: [byte], b: byte) -> RingElement {
 
 // NttElement is an NTT representation, an element of T_q, represented as an
 // array according to FIPS 203, Section 2.4.4.
-type NttElement = [FieldElement; 256]
+type NttElement = [FieldElement; N]
 
 // gammas are the values ζ^2BitRev7(i)+1 mod q for each index i, according to
 // FIPS 203, Appendix A (with negative values reduced to positive).
-let gammas: [FieldElement; 128] = [
-    17, 3312, 2761, 568, 583, 2746, 2649, 680, 1637, 1692, 723, 2606, 2288, 1041, 1100, 2229,
-    1409, 1920, 2662, 667, 3281, 48, 233, 3096, 756, 2573, 2156, 1173, 3015, 314, 3050, 279,
-    1703, 1626, 1651, 1678, 2789, 540, 1789, 1540, 1847, 1482, 952, 2377, 1461, 1868, 2687,
-    642, 939, 2390, 2308, 1021, 2437, 892, 2388, 941, 733, 2596, 2337, 992, 268, 3061, 641,
-    2688, 1584, 1745, 2298, 1031, 2037, 1292, 3220, 109, 375, 2954, 2549, 780, 2090, 1239,
-    1645, 1684, 1063, 2266, 319, 3010, 2773, 556, 757, 2572, 2099, 1230, 561, 2768, 2466, 863,
-    2594, 735, 2804, 525, 1092, 2237, 403, 2926, 1026, 2303, 1143, 2186, 2150, 1179, 2775, 554,
-    886, 2443, 1722, 1607, 1212, 2117, 1874, 1455, 1029, 2300, 2110, 1219, 2935, 394, 885,
-    2444, 2154, 1175
-]
+let gammas = ([FieldElement; 128]) { 17, 3312, 2761, 568, 583, 2746, 2649, 680, 1637, 1692, 723, 2606, 2288, 1041, 1100, 2229, 1409, 1920, 2662, 667, 3281, 48, 233, 3096, 756, 2573, 2156, 1173, 3015, 314, 3050, 279, 1703, 1626, 1651, 1678, 2789, 540, 1789, 1540, 1847, 1482, 952, 2377, 1461, 1868, 2687, 642, 939, 2390, 2308, 1021, 2437, 892, 2388, 941, 733, 2596, 2337, 992, 268, 3061, 641, 2688, 1584, 1745, 2298, 1031, 2037, 1292, 3220, 109, 375, 2954, 2549, 780, 2090, 1239, 1645, 1684, 1063, 2266, 319, 3010, 2773, 556, 757, 2572, 2099, 1230, 561, 2768, 2466, 863, 2594, 735, 2804, 525, 1092, 2237, 403, 2926, 1026, 2303, 1143, 2186, 2150, 1179, 2775, 554, 886, 2443, 1722, 1607, 1212, 2117, 1874, 1455, 1029, 2300, 2110, 1219, 2935, 394, 885, 2444, 2154, 1175 }
 
 // ntt_mul multiplies two nttElements.
 // It implements MultiplyNTTs, according to FIPS 203, Algorithm 11.
@@ -460,16 +450,7 @@ function ntt_mul(f: NttElement, g: NttElement) -> NttElement {
 
 // zetas are the values ζ^BitRev7(k) mod q for each index k, according to FIPS
 // 203, Appendix A.
-let zetas: [FieldElement; 128] = [
-    1, 1729, 2580, 3289, 2642, 630, 1897, 848, 1062, 1919, 193, 797, 2786, 3260, 569, 1746,
-    296, 2447, 1339, 1476, 3046, 56, 2240, 1333, 1426, 2094, 535, 2882, 2393, 2879, 1974, 821,
-    289, 331, 3253, 1756, 1197, 2304, 2277, 2055, 650, 1977, 2513, 632, 2865, 33, 1320, 1915,
-    2319, 1435, 807, 452, 1438, 2868, 1534, 2402, 2647, 2617, 1481, 648, 2474, 3110, 1227, 910,
-    17, 2761, 583, 2649, 1637, 723, 2288, 1100, 1409, 2662, 3281, 233, 756, 2156, 3015, 3050,
-    1703, 1651, 2789, 1789, 1847, 952, 1461, 2687, 939, 2308, 2437, 2388, 733, 2337, 268, 641,
-    1584, 2298, 2037, 3220, 375, 2549, 2090, 1645, 1063, 319, 2773, 757, 2099, 561, 2466, 2594,
-    2804, 1092, 403, 1026, 1143, 2150, 2775, 886, 1722, 1212, 1874, 1029, 2110, 2935, 885, 2154
-]
+let zetas = ([FieldElement; 128]) { 1, 1729, 2580, 3289, 2642, 630, 1897, 848, 1062, 1919, 193, 797, 2786, 3260, 569, 1746, 296, 2447, 1339, 1476, 3046, 56, 2240, 1333, 1426, 2094, 535, 2882, 2393, 2879, 1974, 821, 289, 331, 3253, 1756, 1197, 2304, 2277, 2055, 650, 1977, 2513, 632, 2865, 33, 1320, 1915, 2319, 1435, 807, 452, 1438, 2868, 1534, 2402, 2647, 2617, 1481, 648, 2474, 3110, 1227, 910, 17, 2761, 583, 2649, 1637, 723, 2288, 1100, 1409, 2662, 3281, 233, 756, 2156, 3015, 3050, 1703, 1651, 2789, 1789, 1847, 952, 1461, 2687, 939, 2308, 2437, 2388, 733, 2337, 268, 641, 1584, 2298, 2037, 3220, 375, 2549, 2090, 1645, 1063, 319, 2773, 757, 2099, 561, 2466, 2594, 2804, 1092, 403, 1026, 1143, 2150, 2775, 886, 1722, 1212, 1874, 1029, 2110, 2935, 885, 2154 }
 
 // ntt maps a ringElement to its nttElement representation.
 // It implements NTT, according to FIPS 203, Algorithm 9.

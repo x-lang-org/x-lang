@@ -22,6 +22,7 @@ import slices
 import strconv
 import strings
 import time
+import unsafe as _
 
 function cmdtest() {
     gogcflags = os::getenv("GO_GCFLAGS")
@@ -269,9 +270,10 @@ function (mutable t: &Tester).maybe_log_metadata() -> Error {
         return nil
     }
     t.out("Test execution environment.")
-    return t.dir_cmd(filepath::join(goroot, "src/cmd/internal/metadata"), goroot_bin_go, ["run", "main.go"]).run()
+    return t.dir_cmd(filepath::join(goroot, "src/cmd/internal/metadata"), goroot_bin_go, ([string]) { "run", "main.go" }).run()
 }
 
+//go:linkname test_name cmd/dist.testName
 // test_name returns the dist test name for a given package and variant.
 function test_name(pkg: string, variant: string) -> string {
     let mutable name = pkg
@@ -477,13 +479,17 @@ function (mutable opts: &GoTest).print_skip(t: &Tester, msg: string) {
     fmt::println(msg)
 }
 
-let mutable ran_go_test: boolean = false
+//go:linkname ran_go_test cmd/dist.ranGoTest
+let mutable ran_go_test: boolean
 
-let mutable std_matches: [string] = nil
+//go:linkname std_matches cmd/dist.stdMatches
+let mutable std_matches: [string]
 
-let mutable ran_go_bench: boolean = false
+//go:linkname ran_go_bench cmd/dist.ranGoBench
+let mutable ran_go_bench: boolean
 
-let mutable bench_matches: [string] = nil
+//go:linkname bench_matches cmd/dist.benchMatches
+let mutable bench_matches: [string]
 
 function (mutable t: &Tester).register_std_test(pkg: string) {
     const STD_TEST_HEADING = "Testing packages."
@@ -663,7 +669,7 @@ function (mutable t: &Tester).register_tests() {
         let hook_pkgs = ["runtime/...", "reflect", "sync"]
         let unhook_pkgs = ["runtime/testdata/..."]
         for hook in hooks {
-            let mutable go_flags_list = []
+            let mutable go_flags_list: [string] = []
             for flag in ["-gcflags", "-asmflags"] {
                 for hook_pkg in hook_pkgs {
                     go_flags_list = go_flags_list.appending(flag + "=" + hook_pkg + "=-d=maymorestack=runtime." + hook)
@@ -834,7 +840,7 @@ function (mutable t: &Tester).add_test(name: string, heading: string, fn: (&Dist
 }
 
 interface RegisterTestOpt {
-    function is_register_test_opt()
+    private function is_register_test_opt()
 }
 
 // RtSkipFunc is a registerTest option that runs a skip check function before
@@ -908,21 +914,25 @@ function (t: &Tester).dir_cmd(dir: string, cmdline: [any]...) -> &exec::Cmd {
     return cmd
 }
 
+//go:linkname flatten_cmdline cmd/dist.flattenCmdline
 // flatten_cmdline flattens a mixture of string and []string as single list
 // and then interprets it as a command line: first element is binary, then args.
 function flatten_cmdline(cmdline: [any]) -> (string, [string]) {
     let mutable bin: string = ""
     let mutable list: [string] = nil
     for x in cmdline {
-        when x is {
-            string as x => {
-                list = list.appending(x)
-            }
-            [string] as x => {
-                list = list.extend(x)
-            }
-            _ => {
-                panic("invalid dirCmd argument type: " + reflect::type_of(x).string())
+        {
+            let x = x
+            when x is {
+                string as x => {
+                    list = list.appending(x)
+                }
+                [string] as x => {
+                    list = list.extend(x)
+                }
+                _ => {
+                    panic("invalid dirCmd argument type: " + reflect::type_of(x).string())
+                }
             }
         }
     }
@@ -1162,11 +1172,11 @@ function (mutable t: &Tester).run_pending(next_test: &DistTest) {
             w.end.send(struct {})
         }(w) }
     }
-    let mutable maxbg = maxbg
+    let mutable maxbg_1 = maxbg
     if runtime::num_cpu() > 4 and runtime::gomaxprocs(0) != 1 {
         for w in worklist {
             if strings::contains(w.dt.heading, "GOMAXPROCS=2 runtime") {
-                maxbg = runtime::num_cpu()
+                maxbg_1 = runtime::num_cpu()
                 break
             }
         }
@@ -1175,7 +1185,7 @@ function (mutable t: &Tester).run_pending(next_test: &DistTest) {
     let mutable ended = 0
     let mutable last: &DistTest = nil
     while ended < worklist.length() {
-        while started < worklist.length() and started - ended < maxbg {
+        while started < worklist.length() and started - ended < maxbg_1 {
             let w = worklist[started]
             started += 1
             w.start.send(not t.failed or t.keep_going)
@@ -1252,6 +1262,7 @@ function (t: &Tester).race_detector_supported() -> boolean {
     return true
 }
 
+//go:linkname is_alpine_linux cmd/dist.isAlpineLinux
 function is_alpine_linux() -> boolean {
     if runtime::GOOS != "linux" {
         return false
@@ -1282,9 +1293,11 @@ function (mutable t: &Tester).register_race_tests() {
     }
 }
 
+//go:linkname cgo_packages cmd/dist.cgoPackages
 // cgo_packages is the standard packages that use cgo.
 let cgo_packages = ["net", "os/user"]
 
+//go:linkname func_benchmark cmd/dist.funcBenchmark
 let func_benchmark = "\nfunc Benchmark" as [byte]
 
 // Tester.package_has_benchmarks reports whether pkg has benchmarks.
@@ -1376,6 +1389,7 @@ function (t: &Tester).make_goroot_unwritable() -> () -> unit {
     return undo
 }
 
+//go:linkname race_detector_supported cmd/dist.raceDetectorSupported
 // race_detector_supported is a copy of the function
 // internal/platform.RaceDetectorSupported, which can't be used here
 // because cmd/dist can not import internal packages during bootstrap.
@@ -1401,6 +1415,7 @@ function race_detector_supported(goos: string, goarch: string) -> boolean {
     }
 }
 
+//go:linkname fips140_supported cmd/dist.fips140Supported
 // fips140_supported is a copy of the function
 // internal/platform.FIPS140Supported, which can't be used here
 // because cmd/dist can not import internal packages during bootstrap.
@@ -1413,6 +1428,7 @@ function fips140_supported(goos: string, goarch: string) -> boolean {
     return true
 }
 
+//go:linkname build_mode_supported cmd/dist.buildModeSupported
 // build_mode_supported is a copy of the function
 // internal/platform.BuildModeSupported, which can't be used here
 // because cmd/dist can not import internal packages during bootstrap.
@@ -1490,6 +1506,7 @@ function build_mode_supported(compiler: string, buildmode: string, goos: string,
     }
 }
 
+//go:linkname is_unsupported_vma_size cmd/dist.isUnsupportedVMASize
 // is_unsupported_vma_size reports whether the failure is caused by an unsupported
 // VMA for the race detector (for example, running the race detector on an
 // arm64 machine configured with 39-bit VMA).
@@ -1498,6 +1515,7 @@ function is_unsupported_vma_size(mutable w: &Work) -> boolean {
     return strings::contains(w.dt.name, ":race") and bytes::contains(w.out.bytes(), unsupported_vma)
 }
 
+//go:linkname is_env_set cmd/dist.isEnvSet
 // is_env_set reports whether the environment variable evar is
 // set in the environment.
 function is_env_set(evar: string) -> boolean {
@@ -1523,6 +1541,7 @@ function (t: &Tester).fips140_supported() -> boolean {
     return true
 }
 
+//go:linkname fips140_versions cmd/dist.fips140Versions
 // fips140_versions returns the list of versions available in lib/fips140.
 function fips140_versions() -> [string] {
     let mutable versions: [string] = nil

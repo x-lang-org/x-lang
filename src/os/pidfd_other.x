@@ -7,15 +7,19 @@
 module os
 
 import syscall
+import unsafe as _
 
+//go:linkname ensure_pidfd os.ensurePidfd
 function ensure_pidfd(sys_attr: &syscall::SysProcAttr) -> (&syscall::SysProcAttr, boolean) {
     return (sys_attr, false)
 }
 
+//go:linkname get_pidfd os.getPidfd
 function get_pidfd(_: &syscall::SysProcAttr, _: boolean) -> (uintptr, boolean) {
     return (0, false)
 }
 
+//go:linkname pidfd_find os.pidfdFind
 function pidfd_find(_: integer) -> (uintptr, Error) {
     return (0, syscall::ENOSYS)
 }

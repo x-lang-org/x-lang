@@ -177,7 +177,7 @@ export function select(cur_file: inspector::Cursor, start: token::Pos, end: toke
     return (cur_enclosing, cur_start, cur_end, nil)
 }
 
-let mutable no_cursor = inspector::Cursor {}
+let mutable no_cursor: inspector::Cursor
 
 // maybe_parenthesize returns new, possibly wrapped in parens if needed
 // to preserve operator precedence when it replaces old, whose parent

@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/write_err.go
 module runtime
 
+import unsafe as _
+
+//go:linkname write_err runtime.writeErr
 //go:nosplit
 function write_err(mutable b: [byte]) {
     if b.length() > 0 {

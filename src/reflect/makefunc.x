@@ -21,6 +21,7 @@ struct MakeFuncImpl {
     fn: ([Value]) -> [Value],
 }
 
+//go:linkname make_func reflect.MakeFunc
 // make_func returns a new function of the given `Type`
 // that wraps the function fn. When called, that new function
 // does the following:
@@ -51,6 +52,7 @@ export function make_func(mutable typ: Type, fn: ([Value]) -> [Value]) -> Value 
     return Value { typ_: t, ptr: impl as unsafe::Pointer, flag: FUNC as Flag }
 }
 
+//go:linkname make_func_stub reflect.makeFuncStub
 // make_func_stub is an assembly function that is the code half of
 // the function returned from MakeFunc. It expects a *callReflectFunc
 // as its context register, and its job is to invoke callReflect(ctxt, frame)
@@ -67,6 +69,7 @@ struct MethodValue {
     rcvr: Value,
 }
 
+//go:linkname make_method_value reflect.makeMethodValue
 // make_method_value converts v from the rcvr+method index representation
 // of a method value to an actual method func value, which is
 // basically the receiver value with a special bit set, into a true
@@ -89,10 +92,12 @@ function make_method_value(op: string, v: Value) -> Value {
     return Value { typ_: ftyp.type.common(), ptr: fv as unsafe::Pointer, flag: (v.flag & FLAG_RO) | (FUNC as Flag) }
 }
 
+//go:linkname method_value_call_code_ptr reflect.methodValueCallCodePtr
 function method_value_call_code_ptr() -> uintptr {
     return abi::func_pcabi0(method_value_call)
 }
 
+//go:linkname method_value_call reflect.methodValueCall
 // method_value_call is an assembly function that is the code half of
 // the function returned from makeMethodValue. It expects a *methodValue
 // as its context register, and its job is to invoke callMethod(ctxt, frame)
@@ -109,6 +114,7 @@ struct MakeFuncCtxt {
     reg_ptrs: abi::IntArgRegBitmap,
 }
 
+//go:linkname move_make_func_arg_ptrs reflect.moveMakeFuncArgPtrs
 // move_make_func_arg_ptrs uses ctxt.regPtrs to copy integer pointer arguments
 // in args.Ints to args.Ptrs where the GC can see them.
 // This is similar to what reflectcallmove does in the runtime, except

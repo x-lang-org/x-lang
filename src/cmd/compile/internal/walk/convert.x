@@ -18,27 +18,27 @@ import cmd.internal.sys
 // walk_conv walks an OCONV or OCONVNOP (but not OCONVIFACE) node.
 function walk_conv(mutable n: &ir::ConvExpr, init: &ir::Nodes) -> ir::Node {
     n.x = walk_expr(n.x, init)
-    if n.mini_expr.mini_node.op() == ir::OCONVNOP and n.mini_expr.type() == n.x.type() {
+    if n.op() == ir::OCONVNOP and n.type() == n.x.type() {
         return n.x
     }
-    if n.mini_expr.mini_node.op() == ir::OCONVNOP and ir::should_check_ptr(ir::cur_func, 1) {
-        if n.mini_expr.type().is_unsafe_ptr() and n.x.type().is_uintptr() {
+    if n.op() == ir::OCONVNOP and ir::should_check_ptr(ir::cur_func, 1) {
+        if n.type().is_unsafe_ptr() and n.x.type().is_uintptr() {
             return walk_check_ptr_arithmetic(n, init)
         }
     }
-    let (param, result) = rtconvfn(n.x.type(), n.mini_expr.type())
+    let (param, result) = rtconvfn(n.x.type(), n.type())
     if param == types::TXXX {
         return n
     }
     let fn = types::basic_type_names[param] + "to" + types::basic_type_names[result]
-    return typecheck::conv(mkcall(fn, types::types[result], init, typecheck::conv(n.x, types::types[param])), n.mini_expr.type())
+    return typecheck::conv(mkcall(fn, types::types[result], init, typecheck::conv(n.x, types::types[param])), n.type())
 }
 
 // walk_conv_interface walks an OCONVIFACE node.
 function walk_conv_interface(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes) -> ir::Node {
     n.x = walk_expr(n.x, init)
     let mutable from_type = n.x.type()
-    let mutable to_type = n.mini_expr.type()
+    let mutable to_type = n.type()
     if not from_type.is_interface() and not ir::is_blank(ir::cur_func.nname) {
         if from_type.has_shape() {
         } else {
@@ -48,8 +48,8 @@ function walk_conv_interface(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes)
     if not from_type.is_interface() {
         let type_word = reflectdata::conv_iface_type_word(base::pos, n)
         let mutable l = ir::new_binary_expr(base::pos, ir::OMAKEFACE, type_word, data_word(n, init))
-        l.mini_expr.set_type(to_type)
-        l.mini_expr.mini_node.set_typecheck(n.mini_expr.mini_node.typecheck())
+        l.set_type(to_type)
+        l.set_typecheck(n.typecheck())
         return l
     }
     if from_type.is_empty_interface() {
@@ -59,19 +59,19 @@ function walk_conv_interface(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes)
     init.append(ir::new_assign_stmt(base::pos, c, n.x))
     if to_type.is_empty_interface() {
         let mutable itab = ir::new_unary_expr(base::pos, ir::OITAB, c)
-        itab.mini_expr.set_type(types::types[types::TUINTPTR].ptr_to())
-        itab.mini_expr.mini_node.set_typecheck(1)
-        let mutable data = ir::new_unary_expr(n.mini_expr.mini_node.pos(), ir::OIDATA, c)
-        data.mini_expr.set_type(types::types[types::TUINT8].ptr_to())
-        data.mini_expr.mini_node.set_typecheck(1)
+        itab.set_type(types::types[types::TUINTPTR].ptr_to())
+        itab.set_typecheck(1)
+        let mutable data = ir::new_unary_expr(n.pos(), ir::OIDATA, c)
+        data.set_type(types::types[types::TUINT8].ptr_to())
+        data.set_typecheck(1)
         let mutable type_word = typecheck::temp_at(base::pos, ir::cur_func, types::new_ptr(types::types[types::TUINT8]))
-        init.append(ir::new_assign_stmt(base::pos, type_word, typecheck::conv(typecheck::conv(itab, types::types[types::TUNSAFEPTR]), type_word.mini_expr.type())))
+        init.append(ir::new_assign_stmt(base::pos, type_word, typecheck::conv(typecheck::conv(itab, types::types[types::TUNSAFEPTR]), type_word.type())))
         let mutable nif = ir::new_if_stmt(base::pos, typecheck::expr(ir::new_binary_expr(base::pos, ir::ONE, type_word, typecheck::nod_nil())), nil, nil)
         nif.body = [ir::new_assign_stmt(base::pos, type_word, itab_type(type_word))]
         init.append(nif)
         let mutable e = ir::new_binary_expr(base::pos, ir::OMAKEFACE, type_word, data)
-        e.mini_expr.set_type(to_type)
-        e.mini_expr.mini_node.set_typecheck(1)
+        e.set_type(to_type)
+        e.set_typecheck(1)
         return e
     }
     let mutable rhs: ir::Node = nil
@@ -95,7 +95,7 @@ function walk_conv_interface(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes)
 // Returns the data word (the second word) used to represent conv.X in
 // an interface.
 function data_word(mutable conv: &ir::ConvExpr, mutable init: &ir::Nodes) -> ir::Node {
-    let pos = conv.mini_expr.mini_node.pos()
+    let pos = conv.pos()
     let mutable n = conv.x
     let mutable from_type = n.type()
     if types::is_direct_iface(from_type) {
@@ -132,7 +132,7 @@ function data_word(mutable conv: &ir::ConvExpr, mutable init: &ir::Nodes) -> ir:
             }
             let staticuint64s = ir::new_linksym_expr(base::pos, ir::syms.staticuint64s, types::new_array(types::types[types::TUINT8], 256 * 8))
             let mutable xe = ir::new_index_expr(base::pos, staticuint64s, index)
-            xe.mini_expr.set_bounded(true)
+            xe.set_bounded(true)
             value = xe
         }
         n.op() == ir::OLINKSYMOFFSET and (assert_as<&ir::LinksymOffsetExpr>(n)).linksym == ir::syms.zero_val and (assert_as<&ir::LinksymOffsetExpr>(n)).offset_ == 0 => {
@@ -143,7 +143,7 @@ function data_word(mutable conv: &ir::ConvExpr, mutable init: &ir::Nodes) -> ir:
             diagnose("using global for interface value", n)
             value = n
         }
-        conv.mini_expr.mini_node.esc() == ir::ESC_NONE and from_type.size() <= 1024 => {
+        conv.esc() == ir::ESC_NONE and from_type.size() <= 1024 => {
             diagnose("using stack temporary for interface value", n)
             value = typecheck::temp_at(base::pos, ir::cur_func, from_type)
             init.append(typecheck::stmt(ir::new_assign_stmt(base::pos, value, n)))
@@ -192,15 +192,15 @@ function data_word(mutable conv: &ir::ConvExpr, mutable init: &ir::Nodes) -> ir:
 // walk_bytes_runes_to_string walks an OBYTES2STR or ORUNES2STR node.
 function walk_bytes_runes_to_string(mutable n: &ir::ConvExpr, init: &ir::Nodes) -> ir::Node {
     let mutable a = typecheck::nod_nil()
-    if n.mini_expr.mini_node.esc() == ir::ESC_NONE {
+    if n.esc() == ir::ESC_NONE {
         a = stack_buf_addr(TMPSTRINGBUFSIZE, types::types[types::TUINT8])
     }
-    if n.mini_expr.mini_node.op() == ir::ORUNES2_STR {
-        return mkcall("slicerunetostring", n.mini_expr.type(), init, a, n.x)
+    if n.op() == ir::ORUNES2_STR {
+        return mkcall("slicerunetostring", n.type(), init, a, n.x)
     }
     n.x = cheap_expr(n.x, init)
     let (ptr, len) = backing_array_ptr_len(n.x)
-    return mkcall("slicebytetostring", n.mini_expr.type(), init, a, ptr, len)
+    return mkcall("slicebytetostring", n.type(), init, a, ptr, len)
 }
 
 // walk_bytes_to_string_temp walks an OBYTES2STRTMP node.
@@ -211,16 +211,16 @@ function walk_bytes_to_string_temp(mutable n: &ir::ConvExpr, init: &ir::Nodes) -
     }
     n.x = cheap_expr(n.x, init)
     let (ptr, len) = backing_array_ptr_len(n.x)
-    return mkcall("slicebytetostringtmp", n.mini_expr.type(), init, ptr, len)
+    return mkcall("slicebytetostringtmp", n.type(), init, ptr, len)
 }
 
 // walk_rune_to_string walks an ORUNESTR node.
 function walk_rune_to_string(mutable n: &ir::ConvExpr, init: &ir::Nodes) -> ir::Node {
     let mutable a = typecheck::nod_nil()
-    if n.mini_expr.mini_node.esc() == ir::ESC_NONE {
+    if n.esc() == ir::ESC_NONE {
         a = stack_buf_addr(4, types::types[types::TUINT8])
     }
-    return mkcall("intstring", n.mini_expr.type(), init, a, typecheck::conv(n.x, types::types[types::TINT64]))
+    return mkcall("intstring", n.type(), init, a, typecheck::conv(n.x, types::types[types::TINT64]))
 }
 
 // walk_string_to_bytes walks an OSTR2BYTES node.
@@ -236,7 +236,7 @@ function walk_string_to_bytes(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes
         let sc = ir::string_val(s)
         let mutable t = types::new_array(types::types[types::TUINT8], sc.length() as int64)
         let mutable a: ir::Node = nil
-        if n.mini_expr.mini_node.esc() == ir::ESC_NONE and sc.length() <= ir::max_implicit_stack_var_size as integer {
+        if n.esc() == ir::ESC_NONE and sc.length() <= ir::max_implicit_stack_var_size as integer {
             a = stack_buf_addr(t.num_elem(), t.elem())
         } else {
             types::calc_size(t)
@@ -249,20 +249,20 @@ function walk_string_to_bytes(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes
         init.append(typecheck::stmt(ir::new_assign_stmt(base::pos, p, a)))
         if sc.length() > 0 {
             let mutable sptr = ir::new_unary_expr(base::pos, ir::OSPTR, s)
-            sptr.mini_expr.set_bounded(true)
+            sptr.set_bounded(true)
             let as = ir::new_assign_stmt(base::pos, ir::new_star_expr(base::pos, p), ir::new_star_expr(base::pos, typecheck::conv_nop(sptr, t.ptr_to())))
             append_walk_stmt(init, as)
         }
-        let mutable slice = ir::new_slice_expr(n.mini_expr.mini_node.pos(), ir::OSLICEARR, p, nil, nil, nil)
-        slice.mini_expr.set_type(n.mini_expr.type())
-        slice.mini_expr.mini_node.set_typecheck(1)
+        let mutable slice = ir::new_slice_expr(n.pos(), ir::OSLICEARR, p, nil, nil, nil)
+        slice.set_type(n.type())
+        slice.set_typecheck(1)
         return walk_expr(slice, init)
     }
     let mutable a = typecheck::nod_nil()
-    if n.mini_expr.mini_node.esc() == ir::ESC_NONE {
+    if n.esc() == ir::ESC_NONE {
         a = stack_buf_addr(TMPSTRINGBUFSIZE, types::types[types::TUINT8])
     }
-    return mkcall("stringtoslicebyte", n.mini_expr.type(), init, a, typecheck::conv(s, types::types[types::TSTRING]))
+    return mkcall("stringtoslicebyte", n.type(), init, a, typecheck::conv(s, types::types[types::TSTRING]))
 }
 
 // walk_string_to_bytes_temp walks an OSTR2BYTESTMP node.
@@ -274,10 +274,10 @@ function walk_string_to_bytes_temp(mutable n: &ir::ConvExpr, init: &ir::Nodes) -
 // walk_string_to_runes walks an OSTR2RUNES node.
 function walk_string_to_runes(mutable n: &ir::ConvExpr, init: &ir::Nodes) -> ir::Node {
     let mutable a = typecheck::nod_nil()
-    if n.mini_expr.mini_node.esc() == ir::ESC_NONE {
+    if n.esc() == ir::ESC_NONE {
         a = stack_buf_addr(TMPSTRINGBUFSIZE, types::types[types::TINT32])
     }
-    return mkcall("stringtoslicerune", n.mini_expr.type(), init, a, typecheck::conv(n.x, types::types[types::TSTRING]))
+    return mkcall("stringtoslicerune", n.type(), init, a, typecheck::conv(n.x, types::types[types::TSTRING]))
 }
 
 // data_word_func_name returns the name of the function used to convert a value of type "from"
@@ -457,8 +457,8 @@ function walk_check_ptr_arithmetic(mutable n: &ir::ConvExpr, mutable init: &ir::
 
 // walk_slice_to_array walks an OSLICE2ARR expression.
 function walk_slice_to_array(mutable n: &ir::ConvExpr, init: &ir::Nodes) -> ir::Node {
-    let conv = assert_as<&ir::ConvExpr>(typecheck::expr(ir::new_conv_expr(base::pos, ir::OCONV, types::new_ptr(n.mini_expr.type()), n.x)))
+    let conv = assert_as<&ir::ConvExpr>(typecheck::expr(ir::new_conv_expr(base::pos, ir::OCONV, types::new_ptr(n.type()), n.x)))
     let mutable deref = assert_as<&ir::StarExpr>(typecheck::expr(ir::new_star_expr(base::pos, conv)))
-    deref.mini_expr.set_bounded(true)
+    deref.set_bounded(true)
     return walk_expr(deref, init)
 }

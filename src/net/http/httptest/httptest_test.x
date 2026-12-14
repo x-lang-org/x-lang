@@ -30,12 +30,12 @@ export function test_new_request(mutable t: &testing::T) {
     got.body = nil
     want = want.with_context(context::background())
     if not reflect::deep_equal(got, want) {
-        t.common.errorf("Request mismatch:\n got: %#v\nwant: %#v", got, want)
+        t.errorf("Request mismatch:\n got: %#v\nwant: %#v", got, want)
     }
 }
 
 export function test_new_request_with_context(mutable t: &testing::T) {
-    for tt in [struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string } {
+    for tt in ([struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string }; 7]) { struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string } {
         name: "Empty method means GET",
         method: "",
         uri: "/",
@@ -109,7 +109,7 @@ export function test_new_request_with_context(mutable t: &testing::T) {
         name: "Post with unknown length",
         method: "POST",
         uri: "/",
-        body: struct { export reader: io::Reader } { reader: strings::new_reader("foo") },
+        body: Anon_httptest_test_0 { reader: strings::new_reader("foo") },
         want: &http::Request {
             method: "POST",
             host: "example.com",
@@ -154,30 +154,38 @@ export function test_new_request_with_context(mutable t: &testing::T) {
             remote_addr: "192.0.2.1:1234",
             request_uri: "*",
         },
-    }] {
+    } } {
         t.run(tt.name, function(mutable t: &testing::T) {
             let mutable got = new_request_with_context(context::background(), tt.method, tt.uri, tt.body)
             let (slurp, err) = io::read_all(got.body)
             if err != nil {
-                t.common.errorf("ReadAll: %v", err)
+                t.errorf("ReadAll: %v", err)
             }
             if slurp as string != tt.want_body {
-                t.common.errorf("Body = %q; want %q", slurp, tt.want_body)
+                t.errorf("Body = %q; want %q", slurp, tt.want_body)
             }
             tt.want = tt.want.with_context(context::background())
             got.body = nil
             if not reflect::deep_equal(got.url, tt.want.url) {
-                t.common.errorf("Request.URL mismatch:\n got: %#v\nwant: %#v", got.url, tt.want.url)
+                t.errorf("Request.URL mismatch:\n got: %#v\nwant: %#v", got.url, tt.want.url)
             }
             if not reflect::deep_equal(got.header, tt.want.header) {
-                t.common.errorf("Request.Header mismatch:\n got: %#v\nwant: %#v", got.header, tt.want.header)
+                t.errorf("Request.Header mismatch:\n got: %#v\nwant: %#v", got.header, tt.want.header)
             }
             if not reflect::deep_equal(got.tls, tt.want.tls) {
-                t.common.errorf("Request.TLS mismatch:\n got: %#v\nwant: %#v", got.tls, tt.want.tls)
+                t.errorf("Request.TLS mismatch:\n got: %#v\nwant: %#v", got.tls, tt.want.tls)
             }
             if not reflect::deep_equal(got, tt.want) {
-                t.common.errorf("Request mismatch:\n got: %#v\nwant: %#v", got, tt.want)
+                t.errorf("Request mismatch:\n got: %#v\nwant: %#v", got, tt.want)
             }
         })
     }
+}
+
+struct Anon_httptest_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_httptest_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

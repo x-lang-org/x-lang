@@ -9,6 +9,7 @@ import fmt
 import log
 import math.bits
 import strings
+import unsafe as _
 
 const TRACE_REG_ALLOC = true
 
@@ -93,18 +94,21 @@ interface Loc {
     function reg() -> (LocReg, boolean)
 }
 
+//go:linkname op_rmw internal/runtime/gc/internal/gen.opRMW
 let op_rmw = { "VPERMI2B": 2, "VPERMI2B.Z": 3, "VPERMI2B.mask": 3, "VPERMT2B": 1, "VPBROADCASTQ.mask": 2 }
 
 const REG_SB = 0
 
 const REG_FP = 1
 
+//go:linkname fixed_regs internal/runtime/gc/internal/gen.fixedRegs
 let fixed_regs = ["SB", "FP"]
 
+//go:linkname gp_regs internal/runtime/gc/internal/gen.gpRegs
 let gp_regs = ["AX", "BX", "CX", "DI", "SI", "R8", "R9", "R10", "R11"]
 
 struct RegSet {
-    in_use: [uint32; 4],
+    in_use: [uint32; NUM_REG_CLASSES],
 }
 
 function (mutable s: &RegSet).used(o: &Op, l: Loc) {

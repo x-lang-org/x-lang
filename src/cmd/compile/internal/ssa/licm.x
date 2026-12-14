@@ -10,8 +10,8 @@ function licm(mutable f: &Func) {
     if nest.loops.length() == 0 or nest.has_irreducible {
         return
     }
-    let uses = uses(f)
-    defer uses.free(f)
+    let uses_1 = uses(f)
+    defer uses_1.free(f)
     let mutable loop_dependent = f.cache.alloc_bool_slice(f.num_values())
     defer f.cache.free_bool_slice(loop_dependent)
     let mutable queue = f.cache.alloc_value_slice(f.num_values())
@@ -43,7 +43,7 @@ function licm(mutable f: &Func) {
     while queue.length() > 0 {
         let v = queue[queue.length() - 1]
         queue = queue[..<queue.length() - 1]
-        for u in uses.get(v) {
+        for u in uses_1.get(v) {
             {
                 let loop_count = nest.b2l[u.block.id]
                 if loop_count == nil or not loop_count.is_inner {

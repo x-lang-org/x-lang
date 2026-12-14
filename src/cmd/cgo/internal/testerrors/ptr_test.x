@@ -19,7 +19,7 @@ import strings
 import sync.atomic
 import testing
 
-let tmp = flag::string("tmp", "", "use `dir` for temporary files and do not clean up")
+let tmp = flag::string_val("tmp", "", "use `dir` for temporary files and do not clean up")
 
 // PtrTest is the tests without the boilerplate.
 struct PtrTest {
@@ -349,9 +349,9 @@ export function test_pointer_checks(mutable t: &testing::T) {
         gopath = *tmp
         dir = ""
     } else {
-        let (d, err) = os::mkdir_temp("", filepath::base(t.common.name()))
+        let (d, err) = os::mkdir_temp("", filepath::base(t.name()))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         dir = d
         gopath = d
@@ -377,13 +377,13 @@ function build_ptr_tests(mutable t: &testing::T, gopath: string, cgocheck2: bool
     {
         let err = os::mkdir_all(src, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(src, "go.mod"), "module ptrtest\ngo 1.20" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cgo1 = bytes::Buffer {}
@@ -434,13 +434,13 @@ function build_ptr_tests(mutable t: &testing::T, gopath: string, cgocheck2: bool
     {
         let err = os::write_file(filepath::join(src, "cgo1.go"), cgo1.bytes(), 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(src, "cgo2.go"), cgo2.bytes(), 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable exe_name = "ptrtest.exe"
@@ -468,7 +468,7 @@ function build_ptr_tests(mutable t: &testing::T, gopath: string, cgocheck2: bool
     }
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go build: %v\n%s", err, out)
+        t.fatalf("go build: %v\n%s", err, out)
     }
     return filepath::join(src, exe_name)
 }
@@ -496,11 +496,11 @@ function test_one(mutable t: &testing::T, pt: PtrTest, exe: string, exe2: string
     if pt.expensive {
         let (buf, err) = runcmd("1")
         if err != nil {
-            t.common.logf("%s", buf)
+            t.logf("%s", buf)
             if pt.fail {
-                t.common.fatalf("test marked expensive, but failed when not expensive: %v", err)
+                t.fatalf("test marked expensive, but failed when not expensive: %v", err)
             } else {
-                t.common.errorf("failed unexpectedly with GODEBUG=cgocheck=1: %v", err)
+                t.errorf("failed unexpectedly with GODEBUG=cgocheck=1: %v", err)
             }
         }
     }
@@ -515,35 +515,35 @@ function test_one(mutable t: &testing::T, pt: PtrTest, exe: string, exe2: string
     }
     if pt.fail {
         if err == nil {
-            t.common.logf("%s", buf)
-            t.common.fatalf("did not fail as expected")
+            t.logf("%s", buf)
+            t.fatalf("did not fail as expected")
         } else {
             {
                 let (ok, _) = regexp::match(pattern, buf)
                 if not ok {
-                    t.common.logf("%s", buf)
-                    t.common.fatalf("did not print expected error (failed with %v)", err)
+                    t.logf("%s", buf)
+                    t.fatalf("did not print expected error (failed with %v)", err)
                 }
             }
         }
     } else {
         if err != nil {
-            t.common.logf("%s", buf)
-            t.common.fatalf("failed unexpectedly: %v", err)
+            t.logf("%s", buf)
+            t.fatalf("failed unexpectedly: %v", err)
         }
         if not pt.expensive {
             let (buf, err) = runcmd("2")
             if err != nil {
-                t.common.logf("%s", buf)
-                t.common.fatalf("failed unexpectedly with expensive checks: %v", err)
+                t.logf("%s", buf)
+                t.fatalf("failed unexpectedly with expensive checks: %v", err)
             }
         }
     }
     if pt.fail {
         let (buf, err) = runcmd("0")
         if err != nil {
-            t.common.logf("%s", buf)
-            t.common.fatalf("failed unexpectedly with GODEBUG=cgocheck=0: %v", err)
+            t.logf("%s", buf)
+            t.fatalf("failed unexpectedly with GODEBUG=cgocheck=0: %v", err)
         }
     }
 }

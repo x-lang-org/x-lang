@@ -4,6 +4,8 @@
 // Translated from go1.27.5 src/cmd/internal/obj/arm64/inst_gen.go
 module arm64
 
+import unsafe as _
+
 // insts are grouped by [goOp].
 let insts: [[InstEncoder]] = [[InstEncoder { go_op: AADDPL, fixed_bits: 0x4605000, args: cimm_xn_sp_xd_sp }], [InstEncoder { go_op: AADDVL, fixed_bits: 0x4205000, args: cimm_xn_sp_xd_sp }], [InstEncoder { go_op: ACTERMEQ, fixed_bits: 0x25e02000, args: rm_rn }], [InstEncoder { go_op: ACTERMEQW, fixed_bits: 0x25a02000, args: rm_rn }], [InstEncoder { go_op: ACTERMNE, fixed_bits: 0x25e02010, args: rm_rn }], [InstEncoder { go_op: ACTERMNEW, fixed_bits: 0x25a02010, args: rm_rn }], [InstEncoder { go_op: APAND, fixed_bits: 0x25004000, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APANDS, fixed_bits: 0x25404000, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBIC, fixed_bits: 0x25004010, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBICS, fixed_bits: 0x25404010, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBRKA, fixed_bits: 0x25104000, args: pn_b_pg_zm_pd_b }], [InstEncoder { go_op: APBRKAS, fixed_bits: 0x25504000, args: pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBRKB, fixed_bits: 0x25904000, args: pn_b_pg_zm_pd_b }], [InstEncoder { go_op: APBRKBS, fixed_bits: 0x25d04000, args: pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBRKN, fixed_bits: 0x25184000, args: pdm_b_pn_b_pg_z_pdm_b }], [InstEncoder { go_op: APBRKNS, fixed_bits: 0x25584000, args: pdm_b_pn_b_pg_z_pdm_b }], [InstEncoder { go_op: APBRKPA, fixed_bits: 0x2500c000, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBRKPAS, fixed_bits: 0x2540c000, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBRKPB, fixed_bits: 0x2500c010, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APBRKPBS, fixed_bits: 0x2540c010, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APCNTP, fixed_bits: 0x25208000, args: pn_t_pg_xd }, InstEncoder { go_op: APCNTP, fixed_bits: 0x25208200, args: vl_p_nn_t_xd }], [InstEncoder { go_op: APDECP, fixed_bits: 0x252d8800, args: pm_t_xdn }], [InstEncoder { go_op: APEOR, fixed_bits: 0x25004200, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APEORS, fixed_bits: 0x25404200, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APFIRSTP, fixed_bits: 0x25218000, args: pn_t_pg_xd }], [InstEncoder { go_op: APINCP, fixed_bits: 0x252c8800, args: pm_t_xdn }], [InstEncoder { go_op: APLASTP, fixed_bits: 0x25228000, args: pn_t_pg_xd }], [InstEncoder { go_op: APLDR, fixed_bits: 0x85800000, args: xn_sp_cimm_mul_vl_pt }], [InstEncoder { go_op: APNAND, fixed_bits: 0x25804210, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APNANDS, fixed_bits: 0x25c04210, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APNOR, fixed_bits: 0x25804200, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APNORS, fixed_bits: 0x25c04200, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APORN, fixed_bits: 0x25804010, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APORNS, fixed_bits: 0x25c04010, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APORR, fixed_bits: 0x25804000, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APORRS, fixed_bits: 0x25c04000, args: pm_b_pn_b_pg_z_pd_b }], [InstEncoder { go_op: APPEXT, fixed_bits: 0x25207010, args: p_nn_imm_pd_t }, InstEncoder { go_op: APPEXT, fixed_bits: 0x25207410, args: p_nn_imm_pd1_t_pd2_t_ }], [InstEncoder { go_op: APPFALSE, fixed_bits: 0x2518e400, args: pd_b }], [InstEncoder { go_op: APPFIRST, fixed_bits: 0x2558c000, args: pdn_b_pg_pdn_b }], [InstEncoder { go_op: APPNEXT, fixed_bits: 0x2519c400, args: pdn_t_pv_pdn_t }], [InstEncoder { go_op: APPRFB, fixed_bits: 0x8400c000, args: xn_sp_xm_pg_prfop }, InstEncoder { go_op: APPRFB, fixed_bits: 0x85c00000, args: xn_sp_cimm_mul_vl_pg_prfop }], [InstEncoder { go_op: APPRFD, fixed_bits: 0x8580c000, args: xn_sp_xm_lsl_c3_pg_prfop }, InstEncoder { go_op: APPRFD, fixed_bits: 0x85c06000, args: xn_sp_cimm_mul_vl_pg_prfop }], [InstEncoder { go_op: APPRFH, fixed_bits: 0x8480c000, args: xn_sp_xm_lsl_c1_pg_prfop }, InstEncoder { go_op: APPRFH, fixed_bits: 0x85c02000, args: xn_sp_cimm_mul_vl_pg_prfop }], [InstEncoder { go_op: APPRFW, fixed_bits: 0x8500c000, args: xn_sp_xm_lsl_c2_pg_prfop }, InstEncoder { go_op: APPRFW, fixed_bits: 0x85c04000, args: xn_sp_cimm_mul_vl_pg_prfop }], [InstEncoder { go_op: APPTEST, fixed_bits: 0x2550c000, args: pn_b_pg }], [InstEncoder { go_op: APPTRUE, fixed_bits: 0x25207810, args: p_nd_t }], [InstEncoder { go_op: APPUNPKHI, fixed_bits: 0x5314000, args: pn_b_pd_h }], [InstEncoder { go_op: APPUNPKLO, fixed_bits: 0x5304000, args: pn_b_pd_h }], [InstEncoder { go_op: APRDFFR, fixed_bits: 0x2519f000, args: pd_b }, InstEncoder { go_op: APRDFFR, fixed_bits: 0x2518f000, args: pg_z_pd_b }], [InstEncoder { go_op: APRDFFRS, fixed_bits: 0x2558f000, args: pg_z_pd_b }], [InstEncoder { go_op: APREV, fixed_bits: 0x5344000, args: pn_t_pd_t }], [InstEncoder { go_op: APSEL, fixed_bits: 0x25004210, args: pm_b_pn_b_pg_pd_b }], [InstEncoder { go_op: APSQDECP, fixed_bits: 0x252a8c00, args: pm_t_xdn }], [InstEncoder { go_op: APSQDECPW, fixed_bits: 0x252a8800, args: wdn_pm_t_xdn }], [InstEncoder { go_op: APSQINCP, fixed_bits: 0x25288c00, args: pm_t_xdn }], [InstEncoder { go_op: APSQINCPW, fixed_bits: 0x25288800, args: wdn_pm_t_xdn }], [InstEncoder { go_op: APSTR, fixed_bits: 0xe5800000, args: pt_xn_sp_cimm_mul_vl_ }], [InstEncoder { go_op: APTRN1, fixed_bits: 0x5205000, args: pm_t_pn_t_pd_t }], [InstEncoder { go_op: APTRN2, fixed_bits: 0x5205400, args: pm_t_pn_t_pd_t }], [InstEncoder { go_op: APUQDECP, fixed_bits: 0x252b8c00, args: pm_t_xdn }], [InstEncoder { go_op: APUQDECPW, fixed_bits: 0x252b8800, args: pm_t_wdn }], [InstEncoder { go_op: APUQINCP, fixed_bits: 0x25298c00, args: pm_t_xdn }], [InstEncoder { go_op: APUQINCPW, fixed_bits: 0x25298800, args: pm_t_wdn }], [InstEncoder { go_op: APUZP1, fixed_bits: 0x5204800, args: pm_t_pn_t_pd_t }], [InstEncoder { go_op: APUZP2, fixed_bits: 0x5204c00, args: pm_t_pn_t_pd_t }], [InstEncoder { go_op: APWHILEGE, fixed_bits: 0x25201000, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILEGE, fixed_bits: 0x25205010, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILEGE, fixed_bits: 0x25204010, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILEGEW, fixed_bits: 0x25200000, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILEGT, fixed_bits: 0x25201010, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILEGT, fixed_bits: 0x25205011, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILEGT, fixed_bits: 0x25204018, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILEGTW, fixed_bits: 0x25200010, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILEHI, fixed_bits: 0x25201810, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILEHI, fixed_bits: 0x25205811, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILEHI, fixed_bits: 0x25204818, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILEHIW, fixed_bits: 0x25200810, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILEHS, fixed_bits: 0x25201800, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILEHS, fixed_bits: 0x25205810, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILEHS, fixed_bits: 0x25204810, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILEHSW, fixed_bits: 0x25200800, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILELE, fixed_bits: 0x25201410, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILELE, fixed_bits: 0x25205411, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILELE, fixed_bits: 0x25204418, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILELEW, fixed_bits: 0x25200410, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILELO, fixed_bits: 0x25201c00, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILELO, fixed_bits: 0x25205c10, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILELO, fixed_bits: 0x25204c10, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILELOW, fixed_bits: 0x25200c00, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILELS, fixed_bits: 0x25201c10, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILELS, fixed_bits: 0x25205c11, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILELS, fixed_bits: 0x25204c18, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILELSW, fixed_bits: 0x25200c10, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILELT, fixed_bits: 0x25201400, args: rm_rn_pd_t }, InstEncoder { go_op: APWHILELT, fixed_bits: 0x25205410, args: xm_xn_pd1_t_pd2_t_ }, InstEncoder { go_op: APWHILELT, fixed_bits: 0x25204410, args: vl_xm_xn_p_nd_t }], [InstEncoder { go_op: APWHILELTW, fixed_bits: 0x25200400, args: rm_rn_pd_t }], [InstEncoder { go_op: APWHILERW, fixed_bits: 0x25203010, args: xm_xn_pd_t }], [InstEncoder { go_op: APWHILEWR, fixed_bits: 0x25203000, args: xm_xn_pd_t }], [InstEncoder { go_op: APWRFFR, fixed_bits: 0x25289000, args: pn_b }], [InstEncoder { go_op: APZIP1, fixed_bits: 0x5204000, args: pm_t_pn_t_pd_t }], [InstEncoder { go_op: APZIP2, fixed_bits: 0x5204400, args: pm_t_pn_t_pd_t }], [InstEncoder { go_op: ARDVL, fixed_bits: 0x4bf5000, args: cimm_xd }], [InstEncoder { go_op: ASETFFR, fixed_bits: 0x252c9000, args: oc }], [InstEncoder { go_op: AZABS, fixed_bits: 0x416a000, args: zn_t_pg_m_zd_t_2 }, InstEncoder { go_op: AZABS, fixed_bits: 0x406a000, args: zn_t_pg_z_zd_t_2 }], [InstEncoder { go_op: AZADCLB, fixed_bits: 0x4500d000, args: zm_t_zn_t_zda_t_1 }], [InstEncoder { go_op: AZADCLT, fixed_bits: 0x4500d400, args: zm_t_zn_t_zda_t_1 }], [InstEncoder { go_op: AZADD, fixed_bits: 0x4000000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZADD, fixed_bits: 0x4200000, args: zm_t_zn_t_zd_t_1 }, InstEncoder { go_op: AZADD, fixed_bits: 0x2520c000, args: cimm_shift_zdn_t_zdn_t }], [InstEncoder { go_op: AZADDHNB, fixed_bits: 0x45206000, args: zm_tb_zn_tb_zd_t_2 }], [InstEncoder { go_op: AZADDHNT, fixed_bits: 0x45206400, args: zm_tb_zn_tb_zd_t_2 }], [InstEncoder { go_op: AZADDP, fixed_bits: 0x4411a000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZADDPT, fixed_bits: 0x4c40000, args: zm_d_zdn_d_pg_m_zdn_d }, InstEncoder { go_op: AZADDPT, fixed_bits: 0x4e00800, args: zm_d_zn_d_zd_d }], [InstEncoder { go_op: AZADDQP, fixed_bits: 0x4207800, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZADDQV, fixed_bits: 0x4052000, args: zn_tb_pg_vd_t_1 }], [InstEncoder { go_op: AZADDSUBP, fixed_bits: 0x4207c00, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZADR, fixed_bits: 0x420a000, args: zn_d_zm_d_sxt_wamount_zd_d }, InstEncoder { go_op: AZADR, fixed_bits: 0x460a000, args: zn_d_zm_d_uxt_wamount_zd_d }, InstEncoder { go_op: AZADR, fixed_bits: 0x4a0a000, args: zn_t_zm_t_mod_amount_zd_t }], [InstEncoder { go_op: AZAESD, fixed_bits: 0x4522e400, args: zm_b_zdn_b_zdn_b }, InstEncoder { go_op: AZAESD, fixed_bits: 0x4522ec00, args: zm_q_index_zdn1_b_zdn2_b_zdn1_b_zdn2_b_ }, InstEncoder { go_op: AZAESD, fixed_bits: 0x4526ec00, args: zm_q_index_zdn1_b_zdn4_b_zdn1_b_zdn4_b_ }], [InstEncoder { go_op: AZAESDIMC, fixed_bits: 0x4523ec00, args: zm_q_index_zdn1_b_zdn2_b_zdn1_b_zdn2_b_ }, InstEncoder { go_op: AZAESDIMC, fixed_bits: 0x4527ec00, args: zm_q_index_zdn1_b_zdn4_b_zdn1_b_zdn4_b_ }], [InstEncoder { go_op: AZAESE, fixed_bits: 0x4522e000, args: zm_b_zdn_b_zdn_b }, InstEncoder { go_op: AZAESE, fixed_bits: 0x4522e800, args: zm_q_index_zdn1_b_zdn2_b_zdn1_b_zdn2_b_ }, InstEncoder { go_op: AZAESE, fixed_bits: 0x4526e800, args: zm_q_index_zdn1_b_zdn4_b_zdn1_b_zdn4_b_ }], [InstEncoder { go_op: AZAESEMC, fixed_bits: 0x4523e800, args: zm_q_index_zdn1_b_zdn2_b_zdn1_b_zdn2_b_ }, InstEncoder { go_op: AZAESEMC, fixed_bits: 0x4527e800, args: zm_q_index_zdn1_b_zdn4_b_zdn1_b_zdn4_b_ }], [InstEncoder { go_op: AZAESIMC, fixed_bits: 0x4520e400, args: zdn_b_zdn_b }], [InstEncoder { go_op: AZAESMC, fixed_bits: 0x4520e000, args: zdn_b_zdn_b }], [InstEncoder { go_op: AZAND, fixed_bits: 0x4203000, args: zm_d_zn_d_zd_d }, InstEncoder { go_op: AZAND, fixed_bits: 0x41a0000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZAND, fixed_bits: 0x5800000, args: cconst_zdn_t_zdn_t }], [InstEncoder { go_op: AZANDQV, fixed_bits: 0x41e2000, args: zn_tb_pg_vd_t_1 }], [InstEncoder { go_op: AZANDVB, fixed_bits: 0x41a2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZANDVD, fixed_bits: 0x4da2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZANDVH, fixed_bits: 0x45a2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZANDVS, fixed_bits: 0x49a2000, args: zn_t_pg_vd_1 }], [
     InstEncoder { go_op: AZASR, fixed_bits: 0x4188000, args: zm_d_zdn_t_pg_m_zdn_t },
@@ -481,422 +483,631 @@ let insts: [[InstEncoder]] = [[InstEncoder { go_op: AADDPL, fixed_bits: 0x460500
     InstEncoder { go_op: AZUDOT, fixed_bits: 0x4480cc00, args: zm_h_imm_zn_h_zda_s_4 }
 ], [InstEncoder { go_op: AZUHADD, fixed_bits: 0x44118000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUHSUB, fixed_bits: 0x44138000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUHSUBR, fixed_bits: 0x44178000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUMAX, fixed_bits: 0x4090000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZUMAX, fixed_bits: 0x2529c000, args: cimm_zdn_t_zdn_t_2 }], [InstEncoder { go_op: AZUMAXP, fixed_bits: 0x4415a000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUMAXQV, fixed_bits: 0x40d2000, args: zn_tb_pg_vd_t_1 }], [InstEncoder { go_op: AZUMAXVB, fixed_bits: 0x4092000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMAXVD, fixed_bits: 0x4c92000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMAXVH, fixed_bits: 0x4492000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMAXVS, fixed_bits: 0x4892000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMIN, fixed_bits: 0x40b0000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZUMIN, fixed_bits: 0x252bc000, args: cimm_zdn_t_zdn_t_2 }], [InstEncoder { go_op: AZUMINP, fixed_bits: 0x4417a000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUMINQV, fixed_bits: 0x40f2000, args: zn_tb_pg_vd_t_1 }], [InstEncoder { go_op: AZUMINVB, fixed_bits: 0x40b2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMINVD, fixed_bits: 0x4cb2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMINVH, fixed_bits: 0x44b2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMINVS, fixed_bits: 0x48b2000, args: zn_t_pg_vd_1 }], [InstEncoder { go_op: AZUMLALB, fixed_bits: 0x44004800, args: zm_tb_zn_tb_zda_t_1 }, InstEncoder { go_op: AZUMLALB, fixed_bits: 0x44a09000, args: zm_h_imm_zn_h_zda_s_1 }, InstEncoder { go_op: AZUMLALB, fixed_bits: 0x44e09000, args: zm_s_imm_zn_s_zda_d }], [InstEncoder { go_op: AZUMLALT, fixed_bits: 0x44004c00, args: zm_tb_zn_tb_zda_t_1 }, InstEncoder { go_op: AZUMLALT, fixed_bits: 0x44a09400, args: zm_h_imm_zn_h_zda_s_1 }, InstEncoder { go_op: AZUMLALT, fixed_bits: 0x44e09400, args: zm_s_imm_zn_s_zda_d }], [InstEncoder { go_op: AZUMLSLB, fixed_bits: 0x44005800, args: zm_tb_zn_tb_zda_t_1 }, InstEncoder { go_op: AZUMLSLB, fixed_bits: 0x44a0b000, args: zm_h_imm_zn_h_zda_s_1 }, InstEncoder { go_op: AZUMLSLB, fixed_bits: 0x44e0b000, args: zm_s_imm_zn_s_zda_d }], [InstEncoder { go_op: AZUMLSLT, fixed_bits: 0x44005c00, args: zm_tb_zn_tb_zda_t_1 }, InstEncoder { go_op: AZUMLSLT, fixed_bits: 0x44a0b400, args: zm_h_imm_zn_h_zda_s_1 }, InstEncoder { go_op: AZUMLSLT, fixed_bits: 0x44e0b400, args: zm_s_imm_zn_s_zda_d }], [InstEncoder { go_op: AZUMMLA, fixed_bits: 0x45c09800, args: zm_b_zn_b_zda_s }], [InstEncoder { go_op: AZUMULH, fixed_bits: 0x4130000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZUMULH, fixed_bits: 0x4206c00, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZUMULLB, fixed_bits: 0x45007800, args: zm_tb_zn_tb_zd_t_1 }, InstEncoder { go_op: AZUMULLB, fixed_bits: 0x44a0d000, args: zm_h_imm_zn_h_zd_s }, InstEncoder { go_op: AZUMULLB, fixed_bits: 0x44e0d000, args: zm_s_imm_zn_s_zd_d }], [InstEncoder { go_op: AZUMULLT, fixed_bits: 0x45007c00, args: zm_tb_zn_tb_zd_t_1 }, InstEncoder { go_op: AZUMULLT, fixed_bits: 0x44a0d400, args: zm_h_imm_zn_h_zd_s }, InstEncoder { go_op: AZUMULLT, fixed_bits: 0x44e0d400, args: zm_s_imm_zn_s_zd_d }], [InstEncoder { go_op: AZUQADD, fixed_bits: 0x44198000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZUQADD, fixed_bits: 0x4201400, args: zm_t_zn_t_zd_t_1 }, InstEncoder { go_op: AZUQADD, fixed_bits: 0x2525c000, args: cimm_shift_zdn_t_zdn_t }], [InstEncoder { go_op: AZUQCVTN, fixed_bits: 0x45314800, args: zn1_s_zn2_s_zd_h }], [InstEncoder { go_op: AZUQDECP, fixed_bits: 0x252b8000, args: pm_t_zdn_t }], [InstEncoder { go_op: AZUQINCP, fixed_bits: 0x25298000, args: pm_t_zdn_t }], [InstEncoder { go_op: AZUQRSHL, fixed_bits: 0x440b8000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUQRSHLR, fixed_bits: 0x440f8000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUQRSHRN, fixed_bits: 0x45a83800, args: cconst_zn1_h_zn2_h_zd_b }, InstEncoder { go_op: AZUQRSHRN, fixed_bits: 0x45b03800, args: cconst_zn1_s_zn2_s_zd_h }], [InstEncoder { go_op: AZUQRSHRNB, fixed_bits: 0x45203800, args: cconst_zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUQRSHRNT, fixed_bits: 0x45203c00, args: cconst_zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUQSHL, fixed_bits: 0x44098000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZUQSHL, fixed_bits: 0x4078000, args: cconst_zdn_t_pg_m_zdn_t_2 }], [InstEncoder { go_op: AZUQSHLR, fixed_bits: 0x440d8000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUQSHRN, fixed_bits: 0x45a01000, args: cconst_zn1_tb_zn2_tb_zd_t }], [InstEncoder { go_op: AZUQSHRNB, fixed_bits: 0x45203000, args: cconst_zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUQSHRNT, fixed_bits: 0x45203400, args: cconst_zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUQSUB, fixed_bits: 0x441b8000, args: zm_t_zdn_t_pg_m_zdn_t_1 }, InstEncoder { go_op: AZUQSUB, fixed_bits: 0x4201c00, args: zm_t_zn_t_zd_t_1 }, InstEncoder { go_op: AZUQSUB, fixed_bits: 0x2527c000, args: cimm_shift_zdn_t_zdn_t }], [InstEncoder { go_op: AZUQSUBR, fixed_bits: 0x441f8000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUQXTNB, fixed_bits: 0x45204800, args: zn_tb_zd_t_2 }], [InstEncoder { go_op: AZUQXTNT, fixed_bits: 0x45204c00, args: zn_tb_zd_t_2 }], [InstEncoder { go_op: AZURECPE, fixed_bits: 0x4480a000, args: zn_s_pg_m_zd_s }, InstEncoder { go_op: AZURECPE, fixed_bits: 0x4482a000, args: zn_s_pg_z_zd_s }], [InstEncoder { go_op: AZURHADD, fixed_bits: 0x44158000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZURSHL, fixed_bits: 0x44038000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZURSHLR, fixed_bits: 0x44078000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZURSHR, fixed_bits: 0x40d8000, args: cconst_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZURSQRTE, fixed_bits: 0x4481a000, args: zn_s_pg_m_zd_s }, InstEncoder { go_op: AZURSQRTE, fixed_bits: 0x4483a000, args: zn_s_pg_z_zd_s }], [InstEncoder { go_op: AZURSRA, fixed_bits: 0x4500ec00, args: cconst_zn_t_zda_t }], [InstEncoder { go_op: AZUSDOT, fixed_bits: 0x44807800, args: zm_b_zn_b_zda_s }, InstEncoder { go_op: AZUSDOT, fixed_bits: 0x44a01800, args: zm_b_imm_zn_b_zda_s_2 }], [InstEncoder { go_op: AZUSHLLB, fixed_bits: 0x4500a800, args: cconst_zn_tb_zd_t_2 }], [InstEncoder { go_op: AZUSHLLT, fixed_bits: 0x4500ac00, args: cconst_zn_tb_zd_t_2 }], [InstEncoder { go_op: AZUSMMLA, fixed_bits: 0x45809800, args: zm_b_zn_b_zda_s }], [InstEncoder { go_op: AZUSQADD, fixed_bits: 0x441d8000, args: zm_t_zdn_t_pg_m_zdn_t_1 }], [InstEncoder { go_op: AZUSRA, fixed_bits: 0x4500e400, args: cconst_zn_t_zda_t }], [InstEncoder { go_op: AZUSUBLB, fixed_bits: 0x45001800, args: zm_tb_zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUSUBLT, fixed_bits: 0x45001c00, args: zm_tb_zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUSUBWB, fixed_bits: 0x45005800, args: zm_tb_zn_t_zd_t }], [InstEncoder { go_op: AZUSUBWT, fixed_bits: 0x45005c00, args: zm_tb_zn_t_zd_t }], [InstEncoder { go_op: AZUUNPKHI, fixed_bits: 0x5333800, args: zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUUNPKLO, fixed_bits: 0x5323800, args: zn_tb_zd_t_1 }], [InstEncoder { go_op: AZUXTB, fixed_bits: 0x411a000, args: zn_t_pg_m_zd_t_4 }, InstEncoder { go_op: AZUXTB, fixed_bits: 0x401a000, args: zn_t_pg_z_zd_t_4 }], [InstEncoder { go_op: AZUXTH, fixed_bits: 0x493a000, args: zn_t_pg_m_zd_t_5 }, InstEncoder { go_op: AZUXTH, fixed_bits: 0x483a000, args: zn_t_pg_z_zd_t_5 }], [InstEncoder { go_op: AZUXTW, fixed_bits: 0x4d5a000, args: zn_d_pg_m_zd_d }, InstEncoder { go_op: AZUXTW, fixed_bits: 0x4c5a000, args: zn_d_pg_z_zd_d }], [InstEncoder { go_op: AZUZP1, fixed_bits: 0x5a00800, args: zm_q_zn_q_zd_q }, InstEncoder { go_op: AZUZP1, fixed_bits: 0x5206800, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZUZP2, fixed_bits: 0x5a00c00, args: zm_q_zn_q_zd_q }, InstEncoder { go_op: AZUZP2, fixed_bits: 0x5206c00, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZUZPQ1, fixed_bits: 0x4400e800, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZUZPQ2, fixed_bits: 0x4400ec00, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZXAR, fixed_bits: 0x4203400, args: cconst_zm_t_zdn_t_zdn_t }], [InstEncoder { go_op: AZZIP1, fixed_bits: 0x5a00000, args: zm_q_zn_q_zd_q }, InstEncoder { go_op: AZZIP1, fixed_bits: 0x5206000, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZZIP2, fixed_bits: 0x5a00400, args: zm_q_zn_q_zd_q }, InstEncoder { go_op: AZZIP2, fixed_bits: 0x5206400, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZZIPQ1, fixed_bits: 0x4400e000, args: zm_t_zn_t_zd_t_1 }], [InstEncoder { go_op: AZZIPQ2, fixed_bits: 0x4400e400, args: zm_t_zn_t_zd_t_1 }]]
 
+//go:linkname a_arngidx_zm1619_16_bit32_bit_arng_h_check_i3h_i3l_1923_16_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1619_16Bit32Bit_ArngHCheck_I3hI3l_1923_16Bit
 let a_arngidx_zm1619_16_bit32_bit_arng_h_check_i3h_i3l_1923_16_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1619_16_bit32_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1923_16_bit, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm1619_16_bit32_bit_arng_s_check_i2_1921_32_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1619_16Bit32Bit_ArngSCheck_I2_1921_32Bit
 let a_arngidx_zm1619_16_bit32_bit_arng_s_check_i2_1921_32_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1619_16_bit32_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_32_bit, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm1619_32_bit_arng_h_check_i3h_i3l_1119_32_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1619_32Bit_ArngHCheck_I3hI3l_1119_32Bit
 let a_arngidx_zm1619_32_bit_arng_h_check_i3h_i3l_1119_32_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1619_32_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1119_32_bit, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm1619_8_to32_bit_arng_b_check_i2_1921_8_to32_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1619_8To32Bit_ArngBCheck_I2_1921_8To32Bit
 let a_arngidx_zm1619_8_to32_bit_arng_b_check_i2_1921_8_to32_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1619_8_to32_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_8_to32_bit, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm1619_half_single_precision_arng_h_check_i3h_i3l_1923_half_precision cmd/internal/obj/arm64.a_ARNGIDX_Zm1619_HalfSinglePrecision_ArngHCheck_I3hI3l_1923_HalfPrecision
 let a_arngidx_zm1619_half_single_precision_arng_h_check_i3h_i3l_1923_half_precision = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1619_half_single_precision, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1923_half_precision, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm1619_half_single_precision_arng_s_check_i2_1921_single_precision cmd/internal/obj/arm64.a_ARNGIDX_Zm1619_HalfSinglePrecision_ArngSCheck_I2_1921_SinglePrecision
 let a_arngidx_zm1619_half_single_precision_arng_s_check_i2_1921_single_precision = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1619_half_single_precision, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_single_precision, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm1620_16_to64_bit_arng_h_check_i1_2021_16_to64_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1620_16To64Bit_ArngHCheck_I1_2021_16To64Bit
 let a_arngidx_zm1620_16_to64_bit_arng_h_check_i1_2021_16_to64_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1620_16_to64_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_2021_16_to64_bit, comp: ENC_I1 }] }
 
+//go:linkname a_arngidx_zm1620_64_bit_arng_d_check_i1_2021_64_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1620_64Bit_ArngDCheck_I1_2021_64Bit
 let a_arngidx_zm1620_64_bit_arng_d_check_i1_2021_64_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1620_64_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_2021_64_bit, comp: ENC_I1 }] }
 
+//go:linkname a_arngidx_zm1620_64_bit_arng_s_check_i2h_i2l_1120_64_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm1620_64Bit_ArngSCheck_I2hI2l_1120_64Bit
 let a_arngidx_zm1620_64_bit_arng_s_check_i2h_i2l_1120_64_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1620_64_bit, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2h_i2l_1120_64_bit, comp: ENC_I2H_I2L }] }
 
+//go:linkname a_arngidx_zm1620_double_precision_arng_d_check_i1_2021_double_precision cmd/internal/obj/arm64.a_ARNGIDX_Zm1620_DoublePrecision_ArngDCheck_I1_2021_DoublePrecision
 let a_arngidx_zm1620_double_precision_arng_d_check_i1_2021_double_precision = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1620_double_precision, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_2021_double_precision, comp: ENC_I1 }] }
 
+//go:linkname a_arngidx_zm510_v1_arng_q_check_i21921 cmd/internal/obj/arm64.a_ARNGIDX_Zm510V1_ArngQCheck_I21921
 let a_arngidx_zm510_v1_arng_q_check_i21921 = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i21921, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm_1619_half_arng_h_check_i2_1921_half cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Half_ArngHCheck_I2_1921_Half
 let a_arngidx_zm_1619_half_arng_h_check_i2_1921_half = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_half, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_half, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v1_arng_h_check_i2_1921_16bit cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V1_ArngHCheck_I2_1921_16bit
 let a_arngidx_zm_1619_range0_7_v1_arng_h_check_i2_1921_16bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_16bit, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_b_check_i2_1921_8_bit_group cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngBCheck_I2_1921_8BitGroup
 let a_arngidx_zm_1619_range0_7_v2_arng_b_check_i2_1921_8_bit_group = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_8_bit_group, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_b_check_i3h_i3l_1119_pair8_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngBCheck_I3hI3l_1119_Pair8Bit
 let a_arngidx_zm_1619_range0_7_v2_arng_b_check_i3h_i3l_1119_pair8_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1119_pair8_bit, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_b_check_i3h_i3l_1923_8_to16_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngBCheck_I3hI3l_1923_8To16Bit
 let a_arngidx_zm_1619_range0_7_v2_arng_b_check_i3h_i3l_1923_8_to16_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1923_8_to16_bit, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_b_check_i4h_i4l_1019 cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngBCheck_I4hI4l_1019
 let a_arngidx_zm_1619_range0_7_v2_arng_b_check_i4h_i4l_1019 = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i4h_i4l_1019, comp: ENC_I4H_I4L }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_h_check_i2_1921_16_to32_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngHCheck_I2_1921_16To32Bit
 let a_arngidx_zm_1619_range0_7_v2_arng_h_check_i2_1921_16_to32_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_16_to32_bit, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_h_check_i2_1921_pair16_bit cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngHCheck_I2_1921_Pair16Bit
 let a_arngidx_zm_1619_range0_7_v2_arng_h_check_i2_1921_pair16_bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1921_pair16_bit, comp: ENC_I2 }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1119 cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngHCheck_I3hI3l_1119
 let a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1119 = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1119, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1922 cmd/internal/obj/arm64.a_ARNGIDX_Zm_1619_Range0_7V2_ArngHCheck_I3hI3l_1922
 let a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1922 = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1619_range0_7_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1922, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_arngidx_zm_1620_range0_15_arng_s_check_i1_2021_32bit cmd/internal/obj/arm64.a_ARNGIDX_Zm_1620_Range0_15_ArngSCheck_I1_2021_32bit
 let a_arngidx_zm_1620_range0_15_arng_s_check_i1_2021_32bit = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1620_range0_15, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_2021_32bit, comp: ENC_I1 }] }
 
+//go:linkname a_arngidx_zm_1620_single_arng_s_check_i1_2021_single cmd/internal/obj/arm64.a_ARNGIDX_Zm_1620_Single_ArngSCheck_I1_2021_Single
 let a_arngidx_zm_1620_single_arng_s_check_i1_2021_single = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zm_1620_single, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_2021_single, comp: ENC_I1 }] }
 
+//go:linkname a_arngidx_zn510_src_tsz_1620_size_specifier4_i1_tsz_delegate cmd/internal/obj/arm64.a_ARNGIDX_Zn510Src_Tsz_1620_SizeSpecifier4_I1Tsz_Delegate
 let a_arngidx_zn510_src_tsz_1620_size_specifier4_i1_tsz_delegate = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_tsz_1620_size_specifier4, comp: ENC_TSZ }, ElemEncoder { fn: encode_i1_tsz_delegate, comp: ENC_I1_TSZ }] }
 
+//go:linkname a_arngidx_zn510_src_tsz_1621_size_specifier5_imm2_tsz_delegate cmd/internal/obj/arm64.a_ARNGIDX_Zn510Src_Tsz_1621_SizeSpecifier5_Imm2Tsz_Delegate
 let a_arngidx_zn510_src_tsz_1621_size_specifier5_imm2_tsz_delegate = Operand { class: AC_ARNGIDX, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_tsz_1621_size_specifier5, comp: ENC_TSZ }, ElemEncoder { fn: encode_imm2_tsz_delegate, comp: ENC_IMM2_TSZ }] }
 
+//go:linkname a_arng_p_nd_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_PNd_SizeBHSD2224
 let a_arng_p_nd_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_p_nd, comp: ENC_P_ND }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_p_nn59_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_PNn59_SizeBHSD2224
 let a_arng_p_nn59_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_p_nn59, comp: ENC_P_NN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pd_arng_b_check cmd/internal/obj/arm64.a_ARNG_Pd_ArngBCheck
 let a_arng_pd_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pd_arng_d_check cmd/internal/obj/arm64.a_ARNG_Pd_ArngDCheck
 let a_arng_pd_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pd_arng_h_check cmd/internal/obj/arm64.a_ARNG_Pd_ArngHCheck
 let a_arng_pd_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pd_arng_s_check cmd/internal/obj/arm64.a_ARNG_Pd_ArngSCheck
 let a_arng_pd_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pd_size0_bh2223 cmd/internal/obj/arm64.a_ARNG_Pd_Size0BH2223
 let a_arng_pd_size0_bh2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_size0_bh2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_pd_size_bhs2224 cmd/internal/obj/arm64.a_ARNG_Pd_SizeBHS2224
 let a_arng_pd_size_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_size_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pd_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Pd_SizeBHSD2224
 let a_arng_pd_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pd_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Pd_SizeHSD2224
 let a_arng_pd_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pd, comp: ENC_PD }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pdm_dest_arng_b_check cmd/internal/obj/arm64.a_ARNG_PdmDest_ArngBCheck
 let a_arng_pdm_dest_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pdm_dest, comp: ENC_PDM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pdn_dest_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_PdnDest_SizeBHSD2224
 let a_arng_pdn_dest_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pdn_dest, comp: ENC_PDN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pdn_src_dst_arng_b_check cmd/internal/obj/arm64.a_ARNG_PdnSrcDst_ArngBCheck
 let a_arng_pdn_src_dst_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pdn_src_dst, comp: ENC_PDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pm1620_arng_b_check cmd/internal/obj/arm64.a_ARNG_Pm1620_ArngBCheck
 let a_arng_pm1620_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pm1620, comp: ENC_PM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pm1620_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Pm1620_SizeBHSD2224
 let a_arng_pm1620_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pm1620, comp: ENC_PM }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pm59_v1_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Pm59V1_SizeBHSD2224
 let a_arng_pm59_v1_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pm59_v1, comp: ENC_PM }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pm59_v1_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Pm59V1_SizeHSD2224
 let a_arng_pm59_v1_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pm59_v1, comp: ENC_PM }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pn59_v2_arng_b_check cmd/internal/obj/arm64.a_ARNG_Pn59V2_ArngBCheck
 let a_arng_pn59_v2_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59_v2, comp: ENC_PN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pn59_v2_arng_d_check cmd/internal/obj/arm64.a_ARNG_Pn59V2_ArngDCheck
 let a_arng_pn59_v2_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59_v2, comp: ENC_PN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pn59_v2_arng_h_check cmd/internal/obj/arm64.a_ARNG_Pn59V2_ArngHCheck
 let a_arng_pn59_v2_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59_v2, comp: ENC_PN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pn59_v2_arng_s_check cmd/internal/obj/arm64.a_ARNG_Pn59V2_ArngSCheck
 let a_arng_pn59_v2_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59_v2, comp: ENC_PN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pn59_v2_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Pn59V2_SizeBHSD2224
 let a_arng_pn59_v2_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59_v2, comp: ENC_PN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_pn59_arng_b_check cmd/internal/obj/arm64.a_ARNG_Pn59_ArngBCheck
 let a_arng_pn59_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59, comp: ENC_PN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_pn59_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Pn59_SizeBHSD2224
 let a_arng_pn59_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_pn59, comp: ENC_PN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_vd_size16_b8_h4_s2_d cmd/internal/obj/arm64.a_ARNG_Vd_Size16B8H4S2D
 let a_arng_vd_size16_b8_h4_s2_d = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_vd, comp: ENC_VD }, ElemEncoder { fn: encode_size16_b8_h4_s2_d, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_vd_size8_h4_s2_d cmd/internal/obj/arm64.a_ARNG_Vd_Size8H4S2D
 let a_arng_vd_size8_h4_s2_d = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_vd, comp: ENC_VD }, ElemEncoder { fn: encode_size8_h4_s2_d, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_za16213_rd_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Za16213Rd_SizeHSD2224
 let a_arng_za16213_rd_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_za16213_rd, comp: ENC_ZA }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_za5103_rd_arng_d_check cmd/internal/obj/arm64.a_ARNG_Za5103Rd_ArngDCheck
 let a_arng_za5103_rd_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_za5103_rd, comp: ENC_ZA }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_za5103_rd_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Za5103Rd_SizeBHSD2224
 let a_arng_za5103_rd_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_za5103_rd, comp: ENC_ZA }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_arng_b_check cmd/internal/obj/arm64.a_ARNG_Zd_ArngBCheck
 let a_arng_zd_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zd_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zd_ArngDCheck
 let a_arng_zd_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zd_arng_h_check cmd/internal/obj/arm64.a_ARNG_Zd_ArngHCheck
 let a_arng_zd_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zd_arng_q_check cmd/internal/obj/arm64.a_ARNG_Zd_ArngQCheck
 let a_arng_zd_arng_q_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zd_arng_s_check cmd/internal/obj/arm64.a_ARNG_Zd_ArngSCheck
 let a_arng_zd_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zd_size0_halfword_merge_zero cmd/internal/obj/arm64.a_ARNG_Zd_Size0HalfwordMergeZero
 let a_arng_zd_size0_halfword_merge_zero = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size0_halfword_merge_zero, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zd_size0_sd2223 cmd/internal/obj/arm64.a_ARNG_Zd_Size0SD2223
 let a_arng_zd_size0_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size0_sd2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zd_size_bhs2224 cmd/internal/obj/arm64.a_ARNG_Zd_SizeBHS2224
 let a_arng_zd_size_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_bhs2224_offset1 cmd/internal/obj/arm64.a_ARNG_Zd_SizeBHS2224Offset1
 let a_arng_zd_size_bhs2224_offset1 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_bhs2224_offset1, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zd_SizeBHSD2224
 let a_arng_zd_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_bhs_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zd_SizeBhsTsz1921
 let a_arng_zd_size_bhs_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_bhs_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zd_size_bhsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zd_SizeBhsdTsz1921
 let a_arng_zd_size_bhsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_bhsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zd_size_byte_merge_zero cmd/internal/obj/arm64.a_ARNG_Zd_SizeByteMergeZero
 let a_arng_zd_size_byte_merge_zero = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_byte_merge_zero, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_hd2224 cmd/internal/obj/arm64.a_ARNG_Zd_SizeHD2224
 let a_arng_zd_size_hd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_hd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_hsd1315 cmd/internal/obj/arm64.a_ARNG_Zd_SizeHSD1315
 let a_arng_zd_size_hsd1315 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_hsd1315, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_hsd1719 cmd/internal/obj/arm64.a_ARNG_Zd_SizeHSD1719
 let a_arng_zd_size_hsd1719 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_hsd1719, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zd_SizeHSD2224
 let a_arng_zd_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_hsd2224_no00 cmd/internal/obj/arm64.a_ARNG_Zd_SizeHSD2224No00
 let a_arng_zd_size_hsd2224_no00 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_hsd2224_no00, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zd_size_hsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zd_SizeHsdTsz1921
 let a_arng_zd_size_hsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_hsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zd_size_imm13_no_op cmd/internal/obj/arm64.a_ARNG_Zd_SizeImm13NoOp
 let a_arng_zd_size_imm13_no_op = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_size_imm13_no_op, comp: ENC_IMM13 }] }
 
+//go:linkname a_arng_zd_sz_byte_halfword cmd/internal/obj/arm64.a_ARNG_Zd_SzByteHalfword
 let a_arng_zd_sz_byte_halfword = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_sz_byte_halfword, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zd_sz_sd1415 cmd/internal/obj/arm64.a_ARNG_Zd_SzSD1415
 let a_arng_zd_sz_sd1415 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_sz_sd1415, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zd_sz_sd1718 cmd/internal/obj/arm64.a_ARNG_Zd_SzSD1718
 let a_arng_zd_sz_sd1718 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_sz_sd1718, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zd_sz_sd2223 cmd/internal/obj/arm64.a_ARNG_Zd_SzSD2223
 let a_arng_zd_sz_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_sz_sd2223, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zd_sz_word_doubleword cmd/internal/obj/arm64.a_ARNG_Zd_SzWordDoubleword
 let a_arng_zd_sz_word_doubleword = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_sz_word_doubleword, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zd_tsize1921_v1 cmd/internal/obj/arm64.a_ARNG_Zd_Tsize1921V1
 let a_arng_zd_tsize1921_v1 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_tsize1921_v1, comp: ENC_TSIZE }] }
 
+//go:linkname a_arng_zd_tsz_1620_size_specifier4 cmd/internal/obj/arm64.a_ARNG_Zd_Tsz_1620_SizeSpecifier4
 let a_arng_zd_tsz_1620_size_specifier4 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_tsz_1620_size_specifier4, comp: ENC_TSZ }] }
 
+//go:linkname a_arng_zd_tsz_1621_size_specifier5 cmd/internal/obj/arm64.a_ARNG_Zd_Tsz_1621_SizeSpecifier5
 let a_arng_zd_tsz_1621_size_specifier5 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_tsz_1621_size_specifier5, comp: ENC_TSZ }] }
 
+//go:linkname a_arng_zd_tszh_tszl_bhs cmd/internal/obj/arm64.a_ARNG_Zd_TszhTszlBHS
 let a_arng_zd_tszh_tszl_bhs = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_tszh_tszl_bhs, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_ArngDCheck
 let a_arng_zda3_rd_src_dst_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_arng_h_check cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_ArngHCheck
 let a_arng_zda3_rd_src_dst_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_arng_s_check cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_ArngSCheck
 let a_arng_zda3_rd_src_dst_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_size0_sd2223 cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_Size0SD2223
 let a_arng_zda3_rd_src_dst_size0_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_size0_sd2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_SizeBHSD2224
 let a_arng_zda3_rd_src_dst_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_size_bhsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_SizeBhsdTsz1921
 let a_arng_zda3_rd_src_dst_size_bhsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_size_bhsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_SizeHSD2224
 let a_arng_zda3_rd_src_dst_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_size_hsd2224_no00 cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_SizeHSD2224No00
 let a_arng_zda3_rd_src_dst_size_hsd2224_no00 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_size_hsd2224_no00, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zda3_rd_src_dst_sz_sd2223 cmd/internal/obj/arm64.a_ARNG_Zda3RdSrcDst_SzSD2223
 let a_arng_zda3_rd_src_dst_sz_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda3_rd_src_dst, comp: ENC_ZDA }, ElemEncoder { fn: encode_sz_sd2223, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zda_dest_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_ZdaDest_SizeHSD2224
 let a_arng_zda_dest_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zda_dest, comp: ENC_ZDA }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_dest_arng_b_check cmd/internal/obj/arm64.a_ARNG_ZdnDest_ArngBCheck
 let a_arng_zdn_dest_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zdn_dest_arng_d_check cmd/internal/obj/arm64.a_ARNG_ZdnDest_ArngDCheck
 let a_arng_zdn_dest_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zdn_dest_arng_h_check cmd/internal/obj/arm64.a_ARNG_ZdnDest_ArngHCheck
 let a_arng_zdn_dest_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zdn_dest_arng_s_check cmd/internal/obj/arm64.a_ARNG_ZdnDest_ArngSCheck
 let a_arng_zdn_dest_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zdn_dest_size0_sd2223 cmd/internal/obj/arm64.a_ARNG_ZdnDest_Size0SD2223
 let a_arng_zdn_dest_size0_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_size0_sd2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zdn_dest_size_bhs2224 cmd/internal/obj/arm64.a_ARNG_ZdnDest_SizeBHS2224
 let a_arng_zdn_dest_size_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_dest_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_ZdnDest_SizeBHSD2224
 let a_arng_zdn_dest_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_dest_size_bhsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_ZdnDest_SizeBhsdTsz1921
 let a_arng_zdn_dest_size_bhsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_bhsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zdn_dest_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_ZdnDest_SizeHSD2224
 let a_arng_zdn_dest_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_dest_size_hsd2224_no00 cmd/internal/obj/arm64.a_ARNG_ZdnDest_SizeHSD2224No00
 let a_arng_zdn_dest_size_hsd2224_no00 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_dest, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_hsd2224_no00, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_src_dst_arng_b_check cmd/internal/obj/arm64.a_ARNG_ZdnSrcDst_ArngBCheck
 let a_arng_zdn_src_dst_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_src_dst, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zdn_src_dst_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_ZdnSrcDst_SizeBHSD2224
 let a_arng_zdn_src_dst_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_src_dst, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_src_dst_size_bhsd_tsz810 cmd/internal/obj/arm64.a_ARNG_ZdnSrcDst_SizeBhsdTsz810
 let a_arng_zdn_src_dst_size_bhsd_tsz810 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_src_dst, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_bhsd_tsz810, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zdn_src_dst_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_ZdnSrcDst_SizeHSD2224
 let a_arng_zdn_src_dst_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_src_dst, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zdn_src_dst_size_imm13_no_op cmd/internal/obj/arm64.a_ARNG_ZdnSrcDst_SizeImm13NoOp
 let a_arng_zdn_src_dst_size_imm13_no_op = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zdn_src_dst, comp: ENC_ZDN }, ElemEncoder { fn: encode_size_imm13_no_op, comp: ENC_IMM13 }] }
 
+//go:linkname a_arng_zk5103_rd_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zk5103Rd_ArngDCheck
 let a_arng_zk5103_rd_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zk5103_rd, comp: ENC_ZK }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm1621_v2_arng_b_check cmd/internal/obj/arm64.a_ARNG_Zm1621V2_ArngBCheck
 let a_arng_zm1621_v2_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm1621_v2_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zm1621V2_ArngDCheck
 let a_arng_zm1621_v2_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm1621_v2_arng_h_check cmd/internal/obj/arm64.a_ARNG_Zm1621V2_ArngHCheck
 let a_arng_zm1621_v2_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm1621_v2_arng_q_check cmd/internal/obj/arm64.a_ARNG_Zm1621V2_ArngQCheck
 let a_arng_zm1621_v2_arng_q_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm1621_v2_arng_s_check cmd/internal/obj/arm64.a_ARNG_Zm1621V2_ArngSCheck
 let a_arng_zm1621_v2_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm1621_v2_size0_bh2223 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_Size0BH2223
 let a_arng_zm1621_v2_size0_bh2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size0_bh2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zm1621_v2_size0_sd2223 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_Size0SD2223
 let a_arng_zm1621_v2_size0_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size0_sd2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zm1621_v2_size0_tb_bh2223 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_Size0TbBH2223
 let a_arng_zm1621_v2_size0_tb_bh2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size0_tb_bh2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zm1621_v2_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SizeBHSD2224
 let a_arng_zm1621_v2_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm1621_v2_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SizeHSD2224
 let a_arng_zm1621_v2_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm1621_v2_size_hsd2224_no00 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SizeHSD2224No00
 let a_arng_zm1621_v2_size_hsd2224_no00 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_hsd2224_no00, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm1621_v2_size_tb_bhs2224 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SizeTbBHS2224
 let a_arng_zm1621_v2_size_tb_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_tb_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm1621_v2_size_tb_bs2224 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SizeTbBS2224
 let a_arng_zm1621_v2_size_tb_bs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_tb_bs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm1621_v2_size_tb_hsd2224_offset1 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SizeTbHSD2224Offset1
 let a_arng_zm1621_v2_size_tb_hsd2224_offset1 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_tb_hsd2224_offset1, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm1621_v2_sz_sd2223 cmd/internal/obj/arm64.a_ARNG_Zm1621V2_SzSD2223
 let a_arng_zm1621_v2_sz_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_sz_sd2223, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zm510_v1_arng_b_check cmd/internal/obj/arm64.a_ARNG_Zm510V1_ArngBCheck
 let a_arng_zm510_v1_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm510_v1_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zm510V1_ArngDCheck
 let a_arng_zm510_v1_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm510_v1_arng_h_check cmd/internal/obj/arm64.a_ARNG_Zm510V1_ArngHCheck
 let a_arng_zm510_v1_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm510_v1_arng_s_check cmd/internal/obj/arm64.a_ARNG_Zm510V1_ArngSCheck
 let a_arng_zm510_v1_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zm510_v1_size0_sd2223 cmd/internal/obj/arm64.a_ARNG_Zm510V1_Size0SD2223
 let a_arng_zm510_v1_size0_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_size0_sd2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zm510_v1_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zm510V1_SizeBHSD2224
 let a_arng_zm510_v1_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm510_v1_size_bhsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zm510V1_SizeBhsdTsz1921
 let a_arng_zm510_v1_size_bhsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_size_bhsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zm510_v1_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zm510V1_SizeHSD2224
 let a_arng_zm510_v1_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm510_v1_size_hsd2224_no00 cmd/internal/obj/arm64.a_ARNG_Zm510V1_SizeHSD2224No00
 let a_arng_zm510_v1_size_hsd2224_no00 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_size_hsd2224_no00, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm510_v2_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zm510V2_SizeBHSD2224
 let a_arng_zm510_v2_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zm510_v2_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zm510V2_SizeHSD2224
 let a_arng_zm510_v2_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zm510_v2, comp: ENC_ZM }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_arng_b_check cmd/internal/obj/arm64.a_ARNG_Zn510Src_ArngBCheck
 let a_arng_zn510_src_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_src_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zn510Src_ArngDCheck
 let a_arng_zn510_src_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_src_arng_h_check cmd/internal/obj/arm64.a_ARNG_Zn510Src_ArngHCheck
 let a_arng_zn510_src_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_src_arng_q_check cmd/internal/obj/arm64.a_ARNG_Zn510Src_ArngQCheck
 let a_arng_zn510_src_arng_q_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_src_arng_s_check cmd/internal/obj/arm64.a_ARNG_Zn510Src_ArngSCheck
 let a_arng_zn510_src_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_src_size0_halfword_merge_zero cmd/internal/obj/arm64.a_ARNG_Zn510Src_Size0HalfwordMergeZero
 let a_arng_zn510_src_size0_halfword_merge_zero = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size0_halfword_merge_zero, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zn510_src_size_bhs2224 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeBHS2224
 let a_arng_zn510_src_size_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeBHSD2224
 let a_arng_zn510_src_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_bhs_tsz1921_unique cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeBhsTsz1921Unique
 let a_arng_zn510_src_size_bhs_tsz1921_unique = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhs_tsz1921_unique, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zn510_src_size_bhsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeBhsdTsz1921
 let a_arng_zn510_src_size_bhsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zn510_src_size_byte_merge_zero cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeByteMergeZero
 let a_arng_zn510_src_size_byte_merge_zero = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_byte_merge_zero, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_hsd1315 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeHSD1315
 let a_arng_zn510_src_size_hsd1315 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_hsd1315, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_hsd1719 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeHSD1719
 let a_arng_zn510_src_size_hsd1719 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_hsd1719, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeHSD2224
 let a_arng_zn510_src_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_hsd_tsz1921_unique cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeHsdTsz1921Unique
 let a_arng_zn510_src_size_hsd_tsz1921_unique = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_hsd_tsz1921_unique, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zn510_src_size_tb_bhs2224 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeTbBHS2224
 let a_arng_zn510_src_size_tb_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_tb_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeTbBHSD2224
 let a_arng_zn510_src_size_tb_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_size_tb_hsd2224_offset1 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SizeTbHSD2224Offset1
 let a_arng_zn510_src_size_tb_hsd2224_offset1 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_hsd2224_offset1, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_src_sz_byte_halfword cmd/internal/obj/arm64.a_ARNG_Zn510Src_SzByteHalfword
 let a_arng_zn510_src_sz_byte_halfword = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_sz_byte_halfword, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zn510_src_sz_sd1415 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SzSD1415
 let a_arng_zn510_src_sz_sd1415 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_sz_sd1415, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zn510_src_sz_sd1718 cmd/internal/obj/arm64.a_ARNG_Zn510Src_SzSD1718
 let a_arng_zn510_src_sz_sd1718 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_sz_sd1718, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zn510_src_sz_word_doubleword cmd/internal/obj/arm64.a_ARNG_Zn510Src_SzWordDoubleword
 let a_arng_zn510_src_sz_word_doubleword = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_sz_word_doubleword, comp: ENC_SZ }] }
 
+//go:linkname a_arng_zn510_src_tszh_tszl_tb_hsd cmd/internal/obj/arm64.a_ARNG_Zn510Src_TszhTszlTbHSD
 let a_arng_zn510_src_tszh_tszl_tb_hsd = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_tszh_tszl_tb_hsd, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zn510_v1_arng_b_check cmd/internal/obj/arm64.a_ARNG_Zn510V1_ArngBCheck
 let a_arng_zn510_v1_arng_b_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_v1_arng_d_check cmd/internal/obj/arm64.a_ARNG_Zn510V1_ArngDCheck
 let a_arng_zn510_v1_arng_d_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_v1_arng_h_check cmd/internal/obj/arm64.a_ARNG_Zn510V1_ArngHCheck
 let a_arng_zn510_v1_arng_h_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_v1_arng_q_check cmd/internal/obj/arm64.a_ARNG_Zn510V1_ArngQCheck
 let a_arng_zn510_v1_arng_q_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_v1_arng_s_check cmd/internal/obj/arm64.a_ARNG_Zn510V1_ArngSCheck
 let a_arng_zn510_v1_arng_s_check = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_arng_zn510_v1_size0_bh2223 cmd/internal/obj/arm64.a_ARNG_Zn510V1_Size0BH2223
 let a_arng_zn510_v1_size0_bh2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size0_bh2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zn510_v1_size0_sd2223 cmd/internal/obj/arm64.a_ARNG_Zn510V1_Size0SD2223
 let a_arng_zn510_v1_size0_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size0_sd2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zn510_v1_size0_tb_bh2223 cmd/internal/obj/arm64.a_ARNG_Zn510V1_Size0TbBH2223
 let a_arng_zn510_v1_size0_tb_bh2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size0_tb_bh2223, comp: ENC_SIZE0 }] }
 
+//go:linkname a_arng_zn510_v1_size_bhs2224 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeBHS2224
 let a_arng_zn510_v1_size_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_size_bhsd2224 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeBHSD2224
 let a_arng_zn510_v1_size_bhsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_size_bhsd_tsz1921 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeBhsdTsz1921
 let a_arng_zn510_v1_size_bhsd_tsz1921 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd_tsz1921, comp: ENC_TSZH_TSZL }] }
 
+//go:linkname a_arng_zn510_v1_size_hsd2224 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeHSD2224
 let a_arng_zn510_v1_size_hsd2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_hsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_size_hsd2224_no00 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeHSD2224No00
 let a_arng_zn510_v1_size_hsd2224_no00 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_hsd2224_no00, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_size_tb_bhs2224 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeTbBHS2224
 let a_arng_zn510_v1_size_tb_bhs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_bhs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_size_tb_bs2224 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeTbBS2224
 let a_arng_zn510_v1_size_tb_bs2224 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_bs2224, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_size_tb_hsd2224_offset1 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SizeTbHSD2224Offset1
 let a_arng_zn510_v1_size_tb_hsd2224_offset1 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_hsd2224_offset1, comp: ENC_SIZE }] }
 
+//go:linkname a_arng_zn510_v1_sz_sd2223 cmd/internal/obj/arm64.a_ARNG_Zn510V1_SzSD2223
 let a_arng_zn510_v1_sz_sd2223 = Operand { class: AC_ARNG, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_sz_sd2223, comp: ENC_SZ }] }
 
+//go:linkname a_imm_fimm0_0_1_0_56 cmd/internal/obj/arm64.a_IMM_Fimm0_0_1_0_56
 let a_imm_fimm0_0_1_0_56 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_fimm0_0_1_0_56, comp: ENC_I1 }] }
 
+//go:linkname a_imm_fimm0_0_56 cmd/internal/obj/arm64.a_IMM_Fimm0_0_56
 let a_imm_fimm0_0_56 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_fimm0_0_56, comp: ENC_NIL }] }
 
+//go:linkname a_imm_fimm0_5_1_0_56 cmd/internal/obj/arm64.a_IMM_Fimm0_5_1_0_56
 let a_imm_fimm0_5_1_0_56 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_fimm0_5_1_0_56, comp: ENC_I1 }] }
 
+//go:linkname a_imm_fimm0_5_2_0_56 cmd/internal/obj/arm64.a_IMM_Fimm0_5_2_0_56
 let a_imm_fimm0_5_2_0_56 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_fimm0_5_2_0_56, comp: ENC_I1 }] }
 
+//go:linkname a_imm_imm13_518 cmd/internal/obj/arm64.a_IMM_Imm13_518
 let a_imm_imm13_518 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm13_518, comp: ENC_IMM13 }] }
 
+//go:linkname a_imm_imm31619 cmd/internal/obj/arm64.a_IMM_Imm31619
 let a_imm_imm31619 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm31619, comp: ENC_IMM3 }] }
 
+//go:linkname a_imm_imm3_tsize1621_stub cmd/internal/obj/arm64.a_IMM_Imm3Tsize1621Stub
 let a_imm_imm3_tsize1621_stub = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm3_tsize1621_stub, comp: ENC_TSIZE_IMM3 }] }
 
+//go:linkname a_imm_imm3_unsigned_1619 cmd/internal/obj/arm64.a_IMM_Imm3Unsigned_1619
 let a_imm_imm3_unsigned_1619 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm3_unsigned_1619, comp: ENC_IMM3 }] }
 
+//go:linkname a_imm_imm41620_v7 cmd/internal/obj/arm64.a_IMM_Imm41620V7
 let a_imm_imm41620_v7 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm41620_v7, comp: ENC_IMM4 }] }
 
+//go:linkname a_imm_imm4_unsigned_1620 cmd/internal/obj/arm64.a_IMM_Imm4Unsigned_1620
 let a_imm_imm4_unsigned_1620 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm4_unsigned_1620, comp: ENC_IMM4 }] }
 
+//go:linkname a_imm_imm5_signed510_unique cmd/internal/obj/arm64.a_IMM_Imm5Signed510Unique
 let a_imm_imm5_signed510_unique = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm5_signed510_unique, comp: ENC_IMM5 }] }
 
+//go:linkname a_imm_imm5_signed_1621_v1 cmd/internal/obj/arm64.a_IMM_Imm5Signed_1621V1
 let a_imm_imm5_signed_1621_v1 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm5_signed_1621_v1, comp: ENC_IMM5 }] }
 
+//go:linkname a_imm_imm5_signed_1621_v2 cmd/internal/obj/arm64.a_IMM_Imm5Signed_1621V2
 let a_imm_imm5_signed_1621_v2 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm5_signed_1621_v2, comp: ENC_IMM5 }] }
 
+//go:linkname a_imm_imm5_signed_510 cmd/internal/obj/arm64.a_IMM_Imm5Signed_510
 let a_imm_imm5_signed_510 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm5_signed_510, comp: ENC_IMM5 }] }
 
+//go:linkname a_imm_imm5b_signed_1621 cmd/internal/obj/arm64.a_IMM_Imm5bSigned_1621
 let a_imm_imm5b_signed_1621 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm5b_signed_1621, comp: ENC_IMM5B }] }
 
+//go:linkname a_imm_imm6_signed_511 cmd/internal/obj/arm64.a_IMM_Imm6Signed_511
 let a_imm_imm6_signed_511 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm6_signed_511, comp: ENC_IMM6 }] }
 
+//go:linkname a_imm_imm7_unsigned_1421 cmd/internal/obj/arm64.a_IMM_Imm7Unsigned_1421
 let a_imm_imm7_unsigned_1421 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm7_unsigned_1421, comp: ENC_IMM7 }] }
 
+//go:linkname a_imm_imm8_signed_lsl8 cmd/internal/obj/arm64.a_IMM_Imm8SignedLsl8
 let a_imm_imm8_signed_lsl8 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm8_signed_lsl8, comp: ENC_IMM8 }] }
 
+//go:linkname a_imm_imm8_signed_513 cmd/internal/obj/arm64.a_IMM_Imm8Signed_513
 let a_imm_imm8_signed_513 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm8_signed_513, comp: ENC_IMM8 }] }
 
+//go:linkname a_imm_imm8_unsigned_lsl8 cmd/internal/obj/arm64.a_IMM_Imm8UnsignedLsl8
 let a_imm_imm8_unsigned_lsl8 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm8_unsigned_lsl8, comp: ENC_IMM8 }] }
 
+//go:linkname a_imm_imm8_unsigned_513 cmd/internal/obj/arm64.a_IMM_Imm8Unsigned_513
 let a_imm_imm8_unsigned_513 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm8_unsigned_513, comp: ENC_IMM8 }] }
 
+//go:linkname a_imm_imm8_513_fimm cmd/internal/obj/arm64.a_IMM_Imm8_513_Fimm
 let a_imm_imm8_513_fimm = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm8_513_fimm, comp: ENC_IMM8 }] }
 
+//go:linkname a_imm_imm8h_imm8l_unsigned cmd/internal/obj/arm64.a_IMM_Imm8hImm8l_Unsigned
 let a_imm_imm8h_imm8l_unsigned = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_imm8h_imm8l_unsigned, comp: ENC_IMM8H_IMM8L }] }
 
+//go:linkname a_imm_rot0_90_180_270_1012 cmd/internal/obj/arm64.a_IMM_Rot0_90_180_270_1012
 let a_imm_rot0_90_180_270_1012 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_rot0_90_180_270_1012, comp: ENC_ROT }] }
 
+//go:linkname a_imm_rot0_90_180_270_1315 cmd/internal/obj/arm64.a_IMM_Rot0_90_180_270_1315
 let a_imm_rot0_90_180_270_1315 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_rot0_90_180_270_1315, comp: ENC_ROT }] }
 
+//go:linkname a_imm_rot90_270_1011 cmd/internal/obj/arm64.a_IMM_Rot90_270_1011
 let a_imm_rot90_270_1011 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_rot90_270_1011, comp: ENC_ROT }] }
 
+//go:linkname a_imm_rot90_270_1617 cmd/internal/obj/arm64.a_IMM_Rot90_270_1617
 let a_imm_rot90_270_1617 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_rot90_270_1617, comp: ENC_ROT }] }
 
+//go:linkname a_imm_shift_tsz1619_range0_v1 cmd/internal/obj/arm64.a_IMM_ShiftTsz1619Range0V1
 let a_imm_shift_tsz1619_range0_v1 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_shift_tsz1619_range0_v1, comp: ENC_TSZH_TSZL_IMM3 }] }
 
+//go:linkname a_imm_shift_tsz1619_range0_v2 cmd/internal/obj/arm64.a_IMM_ShiftTsz1619Range0V2
 let a_imm_shift_tsz1619_range0_v2 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_shift_tsz1619_range0_v2, comp: ENC_TSZH_TSZL_IMM3 }] }
 
+//go:linkname a_imm_shift_tsz1619_range1_v1 cmd/internal/obj/arm64.a_IMM_ShiftTsz1619Range1V1
 let a_imm_shift_tsz1619_range1_v1 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_shift_tsz1619_range1_v1, comp: ENC_TSZH_TSZL_IMM3 }] }
 
+//go:linkname a_imm_shift_tsz1619_range1_v2 cmd/internal/obj/arm64.a_IMM_ShiftTsz1619Range1V2
 let a_imm_shift_tsz1619_range1_v2 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_shift_tsz1619_range1_v2, comp: ENC_TSZH_TSZL_IMM3 }] }
 
+//go:linkname a_imm_shift_tsz58_range0 cmd/internal/obj/arm64.a_IMM_ShiftTsz58Range0
 let a_imm_shift_tsz58_range0 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_shift_tsz58_range0, comp: ENC_TSZH_TSZL_IMM3 }] }
 
+//go:linkname a_imm_shift_tsz58_range1 cmd/internal/obj/arm64.a_IMM_ShiftTsz58Range1
 let a_imm_shift_tsz58_range1 = Operand { class: AC_IMM, elem_encoders: [ElemEncoder { fn: encode_shift_tsz58_range1, comp: ENC_TSZH_TSZL_IMM3 }] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621V2_Noop_ModLSLCheck_ModAmt1Check
 let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -906,6 +1117,7 @@ let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check = Opera
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621V2_Noop_ModLSLCheck_ModAmt2Check
 let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -915,6 +1127,7 @@ let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check = Opera
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621V2_Noop_ModLSLCheck_ModAmt3Check
 let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -924,6 +1137,7 @@ let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check = Opera
     ElemEncoder { fn: encode_mod_amt3_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621V2_Noop_ModLSLCheck_ModAmt4Check
 let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -933,6 +1147,7 @@ let a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check = Opera
     ElemEncoder { fn: encode_mod_amt4_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621V2_Noop_NoModCheck_NoAmtCheck
 let a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -942,6 +1157,7 @@ let a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check = Operand 
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621XZR_Noop_ModLSLCheck_ModAmt1Check
 let a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -951,6 +1167,7 @@ let a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt1_check = Oper
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621XZR_Noop_ModLSLCheck_ModAmt2Check
 let a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -960,6 +1177,7 @@ let a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt2_check = Oper
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt3_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621XZR_Noop_ModLSLCheck_ModAmt3Check
 let a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt3_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -969,6 +1187,7 @@ let a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt3_check = Oper
     ElemEncoder { fn: encode_mod_amt3_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Rm1621XZR_Noop_NoModCheck_NoAmtCheck
 let a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -978,6 +1197,7 @@ let a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check = Operand
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_ModLSLCheck_ModAmt1Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -987,6 +1207,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt1_check
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_ModLSLCheck_ModAmt2Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -996,6 +1217,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt2_check
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt3_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_ModLSLCheck_ModAmt3Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt3_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1005,6 +1227,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt3_check
     ElemEncoder { fn: encode_mod_amt3_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_no_mod_check_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_NoModCheck_NoAmtCheck
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_no_mod_check_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1014,6 +1237,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_no_mod_check_no_amt_check = 
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs1415_ModAmt1Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1023,6 +1247,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt1_check = Oper
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs1415_ModAmt2Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1032,6 +1257,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt2_check = Oper
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt3_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs1415_ModAmt3Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt3_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1041,6 +1267,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt3_check = Oper
     ElemEncoder { fn: encode_mod_amt3_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs1415_NoAmtCheck
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1050,6 +1277,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_no_amt_check = Operan
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs2223_ModAmt1Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1059,6 +1287,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt1_check = Oper
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs2223_ModAmt2Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1068,6 +1297,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt2_check = Oper
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt3_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs2223_ModAmt3Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt3_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1077,6 +1307,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt3_check = Oper
     ElemEncoder { fn: encode_mod_amt3_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngDCheck_Xs2223_NoAmtCheck
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1086,6 +1317,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_no_amt_check = Operan
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs1415_ModAmt1Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1095,6 +1327,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt1_check = Oper
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs1415_ModAmt2Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1104,6 +1337,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt2_check = Oper
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs1415_NoAmtCheck
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1113,6 +1347,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_no_amt_check = Operan
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt1_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs2223_ModAmt1Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt1_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1122,6 +1357,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt1_check = Oper
     ElemEncoder { fn: encode_mod_amt1_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt2_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs2223_ModAmt2Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt2_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1131,6 +1367,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt2_check = Oper
     ElemEncoder { fn: encode_mod_amt2_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt3_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs2223_ModAmt3Check
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt3_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1140,6 +1377,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt3_check = Oper
     ElemEncoder { fn: encode_mod_amt3_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Rn510SPV2_Noop_Zm1621V3_ArngSCheck_Xs2223_NoAmtCheck
 let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN },
     ElemEncoder { fn: encode_noop, comp: ENC_NIL },
@@ -1149,6 +1387,7 @@ let a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_no_amt_check = Operan
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Zn510V2_ArngDCheck_Rm1621XZR_Noop_NoModCheck_NoAmtCheck
 let a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN },
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL },
@@ -1158,6 +1397,7 @@ let a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check = O
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_sxtw_check_msz1012_amount cmd/internal/obj/arm64.a_MEMEXT_Zn510V2_ArngDCheck_Zm1621V3_ArngDCheck_ModSXTWCheck_Msz1012Amount
 let a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_sxtw_check_msz1012_amount = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN },
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL },
@@ -1167,6 +1407,7 @@ let a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_sxtw_check_msz1012
     ElemEncoder { fn: encode_msz1012_amount, comp: ENC_MSZ }
 ] }
 
+//go:linkname a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_uxtw_check_msz1012_amount cmd/internal/obj/arm64.a_MEMEXT_Zn510V2_ArngDCheck_Zm1621V3_ArngDCheck_ModUXTWCheck_Msz1012Amount
 let a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_uxtw_check_msz1012_amount = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN },
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL },
@@ -1176,6 +1417,7 @@ let a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_uxtw_check_msz1012
     ElemEncoder { fn: encode_msz1012_amount, comp: ENC_MSZ }
 ] }
 
+//go:linkname a_memext_zn510_v2_arng_s_check_rm1621_xzr_noop_no_mod_check_no_amt_check cmd/internal/obj/arm64.a_MEMEXT_Zn510V2_ArngSCheck_Rm1621XZR_Noop_NoModCheck_NoAmtCheck
 let a_memext_zn510_v2_arng_s_check_rm1621_xzr_noop_no_mod_check_no_amt_check = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN },
     ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL },
@@ -1185,6 +1427,7 @@ let a_memext_zn510_v2_arng_s_check_rm1621_xzr_noop_no_mod_check_no_amt_check = O
     ElemEncoder { fn: encode_no_amt_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_memext_zn510_v2_sz_sd2223_zm1621_v3_sz_sd2223_msz1012_msz1012_amount cmd/internal/obj/arm64.a_MEMEXT_Zn510V2_SzSD2223_Zm1621V3_SzSD2223_Msz1012_Msz1012Amount
 let a_memext_zn510_v2_sz_sd2223_zm1621_v3_sz_sd2223_msz1012_msz1012_amount = Operand { class: AC_MEMEXT, elem_encoders: [
     ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN },
     ElemEncoder { fn: encode_sz_sd2223, comp: ENC_SZ },
@@ -1194,136 +1437,202 @@ let a_memext_zn510_v2_sz_sd2223_zm1621_v3_sz_sd2223_msz1012_msz1012_amount = Ope
     ElemEncoder { fn: encode_msz1012_amount, comp: ENC_MSZ }
 ] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm41620_v3 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm41620V3
 let a_memoffmulvl_rn510_spv2_noop_imm41620_v3 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v3, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm41620_v4 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm41620V4
 let a_memoffmulvl_rn510_spv2_noop_imm41620_v4 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v4, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm41620_v5 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm41620V5
 let a_memoffmulvl_rn510_spv2_noop_imm41620_v5 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v5, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm41620_v6 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm41620V6
 let a_memoffmulvl_rn510_spv2_noop_imm41620_v6 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v6, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm41620_v8 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm41620V8
 let a_memoffmulvl_rn510_spv2_noop_imm41620_v8 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v8, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm41620_v9 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm41620V9
 let a_memoffmulvl_rn510_spv2_noop_imm41620_v9 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v9, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm61622_v5 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm61622V5
 let a_memoffmulvl_rn510_spv2_noop_imm61622_v5 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm61622_v5, comp: ENC_IMM6 }] }
 
+//go:linkname a_memoffmulvl_rn510_spv2_noop_imm9h1622_l1013 cmd/internal/obj/arm64.a_MEMOFFMULVL_Rn510SPV2_Noop_Imm9h1622L1013
 let a_memoffmulvl_rn510_spv2_noop_imm9h1622_l1013 = Operand { class: AC_MEMOFFMULVL, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm9h1622_l1013, comp: ENC_IMM9H_IMM9L }] }
 
+//go:linkname a_memoff_rn510_spv2_noop_imm41620_v1 cmd/internal/obj/arm64.a_MEMOFF_Rn510SPV2_Noop_Imm41620V1
 let a_memoff_rn510_spv2_noop_imm41620_v1 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v1, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoff_rn510_spv2_noop_imm41620_v2 cmd/internal/obj/arm64.a_MEMOFF_Rn510SPV2_Noop_Imm41620V2
 let a_memoff_rn510_spv2_noop_imm41620_v2 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm41620_v2, comp: ENC_IMM4 }] }
 
+//go:linkname a_memoff_rn510_spv2_noop_imm61622_v1 cmd/internal/obj/arm64.a_MEMOFF_Rn510SPV2_Noop_Imm61622V1
 let a_memoff_rn510_spv2_noop_imm61622_v1 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm61622_v1, comp: ENC_IMM6 }] }
 
+//go:linkname a_memoff_rn510_spv2_noop_imm61622_v2 cmd/internal/obj/arm64.a_MEMOFF_Rn510SPV2_Noop_Imm61622V2
 let a_memoff_rn510_spv2_noop_imm61622_v2 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm61622_v2, comp: ENC_IMM6 }] }
 
+//go:linkname a_memoff_rn510_spv2_noop_imm61622_v3 cmd/internal/obj/arm64.a_MEMOFF_Rn510SPV2_Noop_Imm61622V3
 let a_memoff_rn510_spv2_noop_imm61622_v3 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm61622_v3, comp: ENC_IMM6 }] }
 
+//go:linkname a_memoff_rn510_spv2_noop_imm61622_v4 cmd/internal/obj/arm64.a_MEMOFF_Rn510SPV2_Noop_Imm61622V4
 let a_memoff_rn510_spv2_noop_imm61622_v4 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_rn510_spv2, comp: ENC_RN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm61622_v4, comp: ENC_IMM6 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_d_check_imm51621_v1 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngDCheck_Imm51621V1
 let a_memoff_zn510_v2_arng_d_check_imm51621_v1 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v1, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_d_check_imm51621_v2 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngDCheck_Imm51621V2
 let a_memoff_zn510_v2_arng_d_check_imm51621_v2 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v2, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_d_check_imm51621_v3 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngDCheck_Imm51621V3
 let a_memoff_zn510_v2_arng_d_check_imm51621_v3 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v3, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_d_check_imm51621_v4 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngDCheck_Imm51621V4
 let a_memoff_zn510_v2_arng_d_check_imm51621_v4 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v4, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_s_check_imm51621_v1 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngSCheck_Imm51621V1
 let a_memoff_zn510_v2_arng_s_check_imm51621_v1 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v1, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_s_check_imm51621_v2 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngSCheck_Imm51621V2
 let a_memoff_zn510_v2_arng_s_check_imm51621_v2 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v2, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_s_check_imm51621_v3 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngSCheck_Imm51621V3
 let a_memoff_zn510_v2_arng_s_check_imm51621_v3 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v3, comp: ENC_IMM5 }] }
 
+//go:linkname a_memoff_zn510_v2_arng_s_check_imm51621_v4 cmd/internal/obj/arm64.a_MEMOFF_Zn510V2_ArngSCheck_Imm51621V4
 let a_memoff_zn510_v2_arng_s_check_imm51621_v4 = Operand { class: AC_MEMOFF, elem_encoders: [ElemEncoder { fn: encode_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_imm51621_v4, comp: ENC_IMM5 }] }
 
+//go:linkname a_pregidx_pn_n_58_noop_i189 cmd/internal/obj/arm64.a_PREGIDX_PnN_58_Noop_I189
 let a_pregidx_pn_n_58_noop_i189 = Operand { class: AC_PREGIDX, elem_encoders: [ElemEncoder { fn: encode_pn_n_58, comp: ENC_P_NN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i189, comp: ENC_I1 }] }
 
+//go:linkname a_pregidx_pn_n_58_noop_imm2_810 cmd/internal/obj/arm64.a_PREGIDX_PnN_58_Noop_Imm2_810
 let a_pregidx_pn_n_58_noop_imm2_810 = Operand { class: AC_PREGIDX, elem_encoders: [ElemEncoder { fn: encode_pn_n_58, comp: ENC_P_NN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_imm2_810, comp: ENC_IMM2 }] }
 
+//go:linkname a_pregzm_p_ng1013_zero_pred_check cmd/internal/obj/arm64.a_PREGZM_PNg1013_ZeroPredCheck
 let a_pregzm_p_ng1013_zero_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_p_ng1013, comp: ENC_P_NG }, ElemEncoder { fn: encode_zero_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_pregzm_pg1013_merge_pred_check cmd/internal/obj/arm64.a_PREGZM_Pg1013_MergePredCheck
 let a_pregzm_pg1013_merge_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1013, comp: ENC_PG }, ElemEncoder { fn: encode_merge_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_pregzm_pg1013_pred_qual_m1617 cmd/internal/obj/arm64.a_PREGZM_Pg1013_PredQualM1617
 let a_pregzm_pg1013_pred_qual_m1617 = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1013, comp: ENC_PG }, ElemEncoder { fn: encode_pred_qual_m1617, comp: ENC_M }] }
 
+//go:linkname a_pregzm_pg1013_zero_pred_check cmd/internal/obj/arm64.a_PREGZM_Pg1013_ZeroPredCheck
 let a_pregzm_pg1013_zero_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1013, comp: ENC_PG }, ElemEncoder { fn: encode_zero_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_pregzm_pg1014_pred_qual_m45 cmd/internal/obj/arm64.a_PREGZM_Pg1014_PredQualM45
 let a_pregzm_pg1014_pred_qual_m45 = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1014, comp: ENC_PG }, ElemEncoder { fn: encode_pred_qual_m45, comp: ENC_M }] }
 
+//go:linkname a_pregzm_pg1014_zero_pred_check cmd/internal/obj/arm64.a_PREGZM_Pg1014_ZeroPredCheck
 let a_pregzm_pg1014_zero_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1014, comp: ENC_PG }, ElemEncoder { fn: encode_zero_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_pregzm_pg1620_merge_pred_check cmd/internal/obj/arm64.a_PREGZM_Pg1620_MergePredCheck
 let a_pregzm_pg1620_merge_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1620, comp: ENC_PG }, ElemEncoder { fn: encode_merge_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_pregzm_pg1620_zero_pred_check cmd/internal/obj/arm64.a_PREGZM_Pg1620_ZeroPredCheck
 let a_pregzm_pg1620_zero_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg1620, comp: ENC_PG }, ElemEncoder { fn: encode_zero_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_pregzm_pg59_zero_pred_check cmd/internal/obj/arm64.a_PREGZM_Pg59_ZeroPredCheck
 let a_pregzm_pg59_zero_pred_check = Operand { class: AC_PREGZM, elem_encoders: [ElemEncoder { fn: encode_pg59, comp: ENC_PG }, ElemEncoder { fn: encode_zero_pred_check, comp: ENC_NIL }] }
 
+//go:linkname a_preg_p_ng1013_noop cmd/internal/obj/arm64.a_PREG_PNg1013_Noop
 let a_preg_p_ng1013_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_p_ng1013, comp: ENC_P_NG }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pg1013_noop cmd/internal/obj/arm64.a_PREG_Pg1013_Noop
 let a_preg_pg1013_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pg1013, comp: ENC_PG }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pg1014_noop cmd/internal/obj/arm64.a_PREG_Pg1014_Noop
 let a_preg_pg1014_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pg1014, comp: ENC_PG }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pg59_noop cmd/internal/obj/arm64.a_PREG_Pg59_Noop
 let a_preg_pg59_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pg59, comp: ENC_PG }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pt04_v1_noop cmd/internal/obj/arm64.a_PREG_Pt04V1_Noop
 let a_preg_pt04_v1_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pt04_v1, comp: ENC_PT }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pt04_v2_noop cmd/internal/obj/arm64.a_PREG_Pt04V2_Noop
 let a_preg_pt04_v2_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pt04_v2, comp: ENC_PT }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pv1013_noop cmd/internal/obj/arm64.a_PREG_Pv1013_Noop
 let a_preg_pv1013_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pv1013, comp: ENC_PV }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pv1014_noop cmd/internal/obj/arm64.a_PREG_Pv1014_Noop
 let a_preg_pv1014_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pv1014, comp: ENC_PV }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_preg_pv59_noop cmd/internal/obj/arm64.a_PREG_Pv59_Noop
 let a_preg_pv59_noop = Operand { class: AC_PREG, elem_encoders: [ElemEncoder { fn: encode_pv59, comp: ENC_PV }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zn510_table3_arng_b_check cmd/internal/obj/arm64.a_REGLIST1_Zn510Table3_ArngBCheck
 let a_reglist1_zn510_table3_arng_b_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zn510_table3, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zn510_table3_arng_h_check cmd/internal/obj/arm64.a_REGLIST1_Zn510Table3_ArngHCheck
 let a_reglist1_zn510_table3_arng_h_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zn510_table3, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zn510_v1_size_bhsd2224 cmd/internal/obj/arm64.a_REGLIST1_Zn510V1_SizeBHSD2224
 let a_reglist1_zn510_v1_size_bhsd2224 = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist1_zt05_arng_b_check cmd/internal/obj/arm64.a_REGLIST1_Zt05_ArngBCheck
 let a_reglist1_zt05_arng_b_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zt05_arng_d_check cmd/internal/obj/arm64.a_REGLIST1_Zt05_ArngDCheck
 let a_reglist1_zt05_arng_d_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zt05_arng_h_check cmd/internal/obj/arm64.a_REGLIST1_Zt05_ArngHCheck
 let a_reglist1_zt05_arng_h_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zt05_arng_q_check cmd/internal/obj/arm64.a_REGLIST1_Zt05_ArngQCheck
 let a_reglist1_zt05_arng_q_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zt05_arng_s_check cmd/internal/obj/arm64.a_REGLIST1_Zt05_ArngSCheck
 let a_reglist1_zt05_arng_s_check = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist1_zt05_size2123_v1 cmd/internal/obj/arm64.a_REGLIST1_Zt05_Size2123V1
 let a_reglist1_zt05_size2123_v1 = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_size2123_v1, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist1_zt05_size2123_v2 cmd/internal/obj/arm64.a_REGLIST1_Zt05_Size2123V2
 let a_reglist1_zt05_size2123_v2 = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_size2123_v2, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist1_zt05_sz2122 cmd/internal/obj/arm64.a_REGLIST1_Zt05_Sz2122
 let a_reglist1_zt05_sz2122 = Operand { class: AC_REGLIST1, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_sz2122, comp: ENC_SZ }] }
 
+//go:linkname a_reglist2_gen_zn510_v1_size_bhsd2224_gen_zn510_v2_size_bhsd2224 cmd/internal/obj/arm64.a_REGLIST2_GenZn510V1_SizeBHSD2224_GenZn510V2_SizeBHSD2224
 let a_reglist2_gen_zn510_v1_size_bhsd2224_gen_zn510_v2_size_bhsd2224 = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_gen_zn510_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }, ElemEncoder { fn: encode_gen_zn510_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist2_pd04_size_bhsd2224_pd04_plus1_size_bhsd2224 cmd/internal/obj/arm64.a_REGLIST2_Pd04_SizeBHSD2224_Pd04Plus1_SizeBHSD2224
 let a_reglist2_pd04_size_bhsd2224_pd04_plus1_size_bhsd2224 = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_pd04, comp: ENC_PD }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }, ElemEncoder { fn: encode_pd04_plus1, comp: ENC_PD }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist2_pd14_size_bhsd2224_pd14_plus1_size_bhsd2224 cmd/internal/obj/arm64.a_REGLIST2_Pd14_SizeBHSD2224_Pd14Plus1_SizeBHSD2224
 let a_reglist2_pd14_size_bhsd2224_pd14_plus1_size_bhsd2224 = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_pd14, comp: ENC_PD }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }, ElemEncoder { fn: encode_pd14_plus1, comp: ENC_PD }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist2_zn510_multi_src1_arng_b_check_zn510_multi_src2_arng_b_check cmd/internal/obj/arm64.a_REGLIST2_Zn510MultiSrc1_ArngBCheck_Zn510MultiSrc2_ArngBCheck
 let a_reglist2_zn510_multi_src1_arng_b_check_zn510_multi_src2_arng_b_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zn510_multi_src1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zn510_multi_src2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zn510_multi_src1_size_bhsd2224_zn510_multi_src2_size_bhsd2224 cmd/internal/obj/arm64.a_REGLIST2_Zn510MultiSrc1_SizeBHSD2224_Zn510MultiSrc2_SizeBHSD2224
 let a_reglist2_zn510_multi_src1_size_bhsd2224_zn510_multi_src2_size_bhsd2224 = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zn510_multi_src1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }, ElemEncoder { fn: encode_zn510_multi_src2, comp: ENC_ZN }, ElemEncoder { fn: encode_size_bhsd2224, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist2_zn510_table1_arng_b_check_zn510_table2_arng_b_check cmd/internal/obj/arm64.a_REGLIST2_Zn510Table1_ArngBCheck_Zn510Table2_ArngBCheck
 let a_reglist2_zn510_table1_arng_b_check_zn510_table2_arng_b_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zn510_table1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zn510_table2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zn510_table1_arng_h_check_zn510_table2_arng_h_check cmd/internal/obj/arm64.a_REGLIST2_Zn510Table1_ArngHCheck_Zn510Table2_ArngHCheck
 let a_reglist2_zn510_table1_arng_h_check_zn510_table2_arng_h_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zn510_table1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zn510_table2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zt051_arng_b_check_zt052_arng_b_check cmd/internal/obj/arm64.a_REGLIST2_Zt051_ArngBCheck_Zt052_ArngBCheck
 let a_reglist2_zt051_arng_b_check_zt052_arng_b_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zt051, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt052, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zt051_arng_d_check_zt052_arng_d_check cmd/internal/obj/arm64.a_REGLIST2_Zt051_ArngDCheck_Zt052_ArngDCheck
 let a_reglist2_zt051_arng_d_check_zt052_arng_d_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zt051, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt052, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zt051_arng_h_check_zt052_arng_h_check cmd/internal/obj/arm64.a_REGLIST2_Zt051_ArngHCheck_Zt052_ArngHCheck
 let a_reglist2_zt051_arng_h_check_zt052_arng_h_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zt051, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt052, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zt051_arng_q_check_zt052_arng_q_check cmd/internal/obj/arm64.a_REGLIST2_Zt051_ArngQCheck_Zt052_ArngQCheck
 let a_reglist2_zt051_arng_q_check_zt052_arng_q_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zt051, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt052, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist2_zt051_arng_s_check_zt052_arng_s_check cmd/internal/obj/arm64.a_REGLIST2_Zt051_ArngSCheck_Zt052_ArngSCheck
 let a_reglist2_zt051_arng_s_check_zt052_arng_s_check = Operand { class: AC_REGLIST2, elem_encoders: [ElemEncoder { fn: encode_zt051, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt052, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check cmd/internal/obj/arm64.a_REGLIST3_Zt051_ArngBCheck_Zt052_ArngBCheck_Zt053_ArngBCheck
 let a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check = Operand { class: AC_REGLIST3, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL },
@@ -1333,6 +1642,7 @@ let a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check = Operan
     ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check cmd/internal/obj/arm64.a_REGLIST3_Zt051_ArngDCheck_Zt052_ArngDCheck_Zt053_ArngDCheck
 let a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check = Operand { class: AC_REGLIST3, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL },
@@ -1342,6 +1652,7 @@ let a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check = Operan
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check cmd/internal/obj/arm64.a_REGLIST3_Zt051_ArngHCheck_Zt052_ArngHCheck_Zt053_ArngHCheck
 let a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check = Operand { class: AC_REGLIST3, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL },
@@ -1351,6 +1662,7 @@ let a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check = Operan
     ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check cmd/internal/obj/arm64.a_REGLIST3_Zt051_ArngQCheck_Zt052_ArngQCheck_Zt053_ArngQCheck
 let a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check = Operand { class: AC_REGLIST3, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL },
@@ -1360,6 +1672,7 @@ let a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check = Operan
     ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check cmd/internal/obj/arm64.a_REGLIST3_Zt051_ArngSCheck_Zt052_ArngSCheck_Zt053_ArngSCheck
 let a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check = Operand { class: AC_REGLIST3, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL },
@@ -1369,6 +1682,7 @@ let a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check = Operan
     ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_arng_b_check cmd/internal/obj/arm64.a_REGLIST4_Zt051_ArngBCheck_Zt052_ArngBCheck_Zt053_ArngBCheck_Zt054_ArngBCheck
 let a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_arng_b_check = Operand { class: AC_REGLIST4, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL },
@@ -1380,6 +1694,7 @@ let a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_ar
     ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_arng_d_check cmd/internal/obj/arm64.a_REGLIST4_Zt051_ArngDCheck_Zt052_ArngDCheck_Zt053_ArngDCheck_Zt054_ArngDCheck
 let a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_arng_d_check = Operand { class: AC_REGLIST4, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL },
@@ -1391,6 +1706,7 @@ let a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_ar
     ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_arng_h_check cmd/internal/obj/arm64.a_REGLIST4_Zt051_ArngHCheck_Zt052_ArngHCheck_Zt053_ArngHCheck_Zt054_ArngHCheck
 let a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_arng_h_check = Operand { class: AC_REGLIST4, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL },
@@ -1402,6 +1718,7 @@ let a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_ar
     ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_arng_q_check cmd/internal/obj/arm64.a_REGLIST4_Zt051_ArngQCheck_Zt052_ArngQCheck_Zt053_ArngQCheck_Zt054_ArngQCheck
 let a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_arng_q_check = Operand { class: AC_REGLIST4, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL },
@@ -1413,6 +1730,7 @@ let a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_ar
     ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_arng_s_check cmd/internal/obj/arm64.a_REGLIST4_Zt051_ArngSCheck_Zt052_ArngSCheck_Zt053_ArngSCheck_Zt054_ArngSCheck
 let a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_arng_s_check = Operand { class: AC_REGLIST4, elem_encoders: [
     ElemEncoder { fn: encode_zt051, comp: ENC_ZT },
     ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL },
@@ -1424,1048 +1742,1567 @@ let a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_ar
     ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }
 ] }
 
+//go:linkname a_reglist_range_zd15_v1_arng_q_check_zd15_v2_arng_q_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zd15V1_ArngQCheck_Zd15V2_ArngQCheck
 let a_reglist_range_zd15_v1_arng_q_check_zd15_v2_arng_q_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zd15_v1, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zd15_v2, comp: ENC_ZD }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zda15_v1_arng_q_check_zda15_v2_arng_q_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zda15V1_ArngQCheck_Zda15V2_ArngQCheck
 let a_reglist_range_zda15_v1_arng_q_check_zda15_v2_arng_q_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zda15_v1, comp: ENC_ZDA }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zda15_v2, comp: ENC_ZDA }, ElemEncoder { fn: encode_arng_q_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zdn15_v1_arng_b_check_zdn15_v2_arng_b_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zdn15V1_ArngBCheck_Zdn15V2_ArngBCheck
 let a_reglist_range_zdn15_v1_arng_b_check_zdn15_v2_arng_b_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zdn15_v1, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zdn15_v2, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zdn25_v1_arng_b_check_zdn25_v2_arng_b_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zdn25V1_ArngBCheck_Zdn25V2_ArngBCheck
 let a_reglist_range_zdn25_v1_arng_b_check_zdn25_v2_arng_b_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zdn25_v1, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zdn25_v2, comp: ENC_ZDN }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zn610_v1_arng_h_check_zn610_v2_arng_h_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zn610V1_ArngHCheck_Zn610V2_ArngHCheck
 let a_reglist_range_zn610_v1_arng_h_check_zn610_v2_arng_h_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zn610_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zn610_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zn610_v1_arng_s_check_zn610_v2_arng_s_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zn610V1_ArngSCheck_Zn610V2_ArngSCheck
 let a_reglist_range_zn610_v1_arng_s_check_zn610_v2_arng_s_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zn610_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zn610_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zn610_v1_size_tb_hsd2224_offset1_zn610_v2_size_tb_hsd2224_offset1 cmd/internal/obj/arm64.a_REGLIST_RANGE_Zn610V1_SizeTbHSD2224Offset1_Zn610V2_SizeTbHSD2224Offset1
 let a_reglist_range_zn610_v1_size_tb_hsd2224_offset1_zn610_v2_size_tb_hsd2224_offset1 = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zn610_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_hsd2224_offset1, comp: ENC_SIZE }, ElemEncoder { fn: encode_zn610_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_size_tb_hsd2224_offset1, comp: ENC_SIZE }] }
 
+//go:linkname a_reglist_range_zn610_v1_tsize1921_v2_zn610_v2_tsize1921_v2 cmd/internal/obj/arm64.a_REGLIST_RANGE_Zn610V1_Tsize1921V2_Zn610V2_Tsize1921V2
 let a_reglist_range_zn610_v1_tsize1921_v2_zn610_v2_tsize1921_v2 = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zn610_v1, comp: ENC_ZN }, ElemEncoder { fn: encode_tsize1921_v2, comp: ENC_TSIZE }, ElemEncoder { fn: encode_zn610_v2, comp: ENC_ZN }, ElemEncoder { fn: encode_tsize1921_v2, comp: ENC_TSIZE }] }
 
+//go:linkname a_reglist_range_zt15_v1_arng_b_check_zt15_v2_arng_b_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt15V1_ArngBCheck_Zt15V2_ArngBCheck
 let a_reglist_range_zt15_v1_arng_b_check_zt15_v2_arng_b_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt15_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt15_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt15_v1_arng_d_check_zt15_v2_arng_d_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt15V1_ArngDCheck_Zt15V2_ArngDCheck
 let a_reglist_range_zt15_v1_arng_d_check_zt15_v2_arng_d_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt15_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt15_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt15_v1_arng_h_check_zt15_v2_arng_h_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt15V1_ArngHCheck_Zt15V2_ArngHCheck
 let a_reglist_range_zt15_v1_arng_h_check_zt15_v2_arng_h_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt15_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt15_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt15_v1_arng_s_check_zt15_v2_arng_s_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt15V1_ArngSCheck_Zt15V2_ArngSCheck
 let a_reglist_range_zt15_v1_arng_s_check_zt15_v2_arng_s_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt15_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt15_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt25_v1_arng_b_check_zt25_v2_arng_b_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt25V1_ArngBCheck_Zt25V2_ArngBCheck
 let a_reglist_range_zt25_v1_arng_b_check_zt25_v2_arng_b_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt25_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt25_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_b_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt25_v1_arng_d_check_zt25_v2_arng_d_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt25V1_ArngDCheck_Zt25V2_ArngDCheck
 let a_reglist_range_zt25_v1_arng_d_check_zt25_v2_arng_d_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt25_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt25_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_d_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt25_v1_arng_h_check_zt25_v2_arng_h_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt25V1_ArngHCheck_Zt25V2_ArngHCheck
 let a_reglist_range_zt25_v1_arng_h_check_zt25_v2_arng_h_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt25_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt25_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_h_check, comp: ENC_NIL }] }
 
+//go:linkname a_reglist_range_zt25_v1_arng_s_check_zt25_v2_arng_s_check cmd/internal/obj/arm64.a_REGLIST_RANGE_Zt25V1_ArngSCheck_Zt25V2_ArngSCheck
 let a_reglist_range_zt25_v1_arng_s_check_zt25_v2_arng_s_check = Operand { class: AC_REGLIST_RANGE, elem_encoders: [ElemEncoder { fn: encode_zt25_v1, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }, ElemEncoder { fn: encode_zt25_v2, comp: ENC_ZT }, ElemEncoder { fn: encode_arng_s_check, comp: ENC_NIL }] }
 
+//go:linkname a_special_prfop04 cmd/internal/obj/arm64.a_SPECIAL_Prfop04
 let a_special_prfop04 = Operand { class: AC_SPECIAL, elem_encoders: [ElemEncoder { fn: encode_prfop04, comp: ENC_PRFOP }] }
 
+//go:linkname a_special_vl1011 cmd/internal/obj/arm64.a_SPECIAL_Vl1011
 let a_special_vl1011 = Operand { class: AC_SPECIAL, elem_encoders: [ElemEncoder { fn: encode_vl1011, comp: ENC_VL }] }
 
+//go:linkname a_special_vl1314 cmd/internal/obj/arm64.a_SPECIAL_Vl1314
 let a_special_vl1314 = Operand { class: AC_SPECIAL, elem_encoders: [ElemEncoder { fn: encode_vl1314, comp: ENC_VL }] }
 
+//go:linkname a_spzgreg_noop_rd05 cmd/internal/obj/arm64.a_SPZGREG_Noop_Rd05
 let a_spzgreg_noop_rd05 = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rd05, comp: ENC_RD }] }
 
+//go:linkname a_spzgreg_noop_rd05_zr cmd/internal/obj/arm64.a_SPZGREG_Noop_Rd05ZR
 let a_spzgreg_noop_rd05_zr = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rd05_zr, comp: ENC_RD }] }
 
+//go:linkname a_spzgreg_noop_rdn05_zr cmd/internal/obj/arm64.a_SPZGREG_Noop_Rdn05ZR
 let a_spzgreg_noop_rdn05_zr = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rdn05_zr, comp: ENC_RDN }] }
 
+//go:linkname a_spzgreg_noop_rm1621_v1 cmd/internal/obj/arm64.a_SPZGREG_Noop_Rm1621V1
 let a_spzgreg_noop_rm1621_v1 = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rm1621_v1, comp: ENC_RM }] }
 
+//go:linkname a_spzgreg_noop_rm1621_zr cmd/internal/obj/arm64.a_SPZGREG_Noop_Rm1621ZR
 let a_spzgreg_noop_rm1621_zr = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rm1621_zr, comp: ENC_RM }] }
 
+//go:linkname a_spzgreg_noop_rm510_zr cmd/internal/obj/arm64.a_SPZGREG_Noop_Rm510ZR
 let a_spzgreg_noop_rm510_zr = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rm510_zr, comp: ENC_RM }] }
 
+//go:linkname a_spzgreg_noop_rn510 cmd/internal/obj/arm64.a_SPZGREG_Noop_Rn510
 let a_spzgreg_noop_rn510 = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rn510, comp: ENC_RN }] }
 
+//go:linkname a_spzgreg_noop_rn510_spv1 cmd/internal/obj/arm64.a_SPZGREG_Noop_Rn510SPV1
 let a_spzgreg_noop_rn510_spv1 = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rn510_spv1, comp: ENC_RN }] }
 
+//go:linkname a_spzgreg_noop_rn510_zr cmd/internal/obj/arm64.a_SPZGREG_Noop_Rn510ZR
 let a_spzgreg_noop_rn510_zr = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_rn510_zr, comp: ENC_RN }] }
 
+//go:linkname a_spzgreg_noop_wdn05 cmd/internal/obj/arm64.a_SPZGREG_Noop_Wdn05
 let a_spzgreg_noop_wdn05 = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_wdn05, comp: ENC_RDN }] }
 
+//go:linkname a_spzgreg_noop_xdn05 cmd/internal/obj/arm64.a_SPZGREG_Noop_Xdn05
 let a_spzgreg_noop_xdn05 = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_xdn05, comp: ENC_RDN }] }
 
+//go:linkname a_spzgreg_x_check_rd05_sp_allowed cmd/internal/obj/arm64.a_SPZGREG_XCheck_Rd05_SPAllowed
 let a_spzgreg_x_check_rd05_sp_allowed = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_x_check, comp: ENC_NIL }, ElemEncoder { fn: encode_rd05_sp_allowed, comp: ENC_RD }] }
 
+//go:linkname a_spzgreg_x_check_rn1621_sp_allowed cmd/internal/obj/arm64.a_SPZGREG_XCheck_Rn1621_SPAllowed
 let a_spzgreg_x_check_rn1621_sp_allowed = Operand { class: AC_SPZGREG, elem_encoders: [ElemEncoder { fn: encode_x_check, comp: ENC_NIL }, ElemEncoder { fn: encode_rn1621_sp_allowed, comp: ENC_RN }] }
 
+//go:linkname a_vreg_noop_vd05 cmd/internal/obj/arm64.a_VREG_Noop_Vd05
 let a_vreg_noop_vd05 = Operand { class: AC_VREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_vd05, comp: ENC_VD }] }
 
+//go:linkname a_vreg_noop_vd0564 cmd/internal/obj/arm64.a_VREG_Noop_Vd0564
 let a_vreg_noop_vd0564 = Operand { class: AC_VREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_vd0564, comp: ENC_VD }] }
 
+//go:linkname a_vreg_noop_vdn05 cmd/internal/obj/arm64.a_VREG_Noop_Vdn05
 let a_vreg_noop_vdn05 = Operand { class: AC_VREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_vdn05, comp: ENC_VDN }] }
 
+//go:linkname a_vreg_noop_vm510 cmd/internal/obj/arm64.a_VREG_Noop_Vm510
 let a_vreg_noop_vm510 = Operand { class: AC_VREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_vm510, comp: ENC_VM }] }
 
+//go:linkname a_vreg_noop_vn510 cmd/internal/obj/arm64.a_VREG_Noop_Vn510
 let a_vreg_noop_vn510 = Operand { class: AC_VREG, elem_encoders: [ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_vn510, comp: ENC_VN }] }
 
+//go:linkname a_zregidx_zd_noop_i1_1718_halfword cmd/internal/obj/arm64.a_ZREGIDX_Zd_Noop_I1_1718_Halfword
 let a_zregidx_zd_noop_i1_1718_halfword = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_1718_halfword, comp: ENC_I1 }] }
 
+//go:linkname a_zregidx_zd_noop_i2_1719_word cmd/internal/obj/arm64.a_ZREGIDX_Zd_Noop_I2_1719_Word
 let a_zregidx_zd_noop_i2_1719_word = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1719_word, comp: ENC_I2 }] }
 
+//go:linkname a_zregidx_zd_noop_i3h_i3l_1722_doubleword cmd/internal/obj/arm64.a_ZREGIDX_Zd_Noop_I3hI3l_1722_Doubleword
 let a_zregidx_zd_noop_i3h_i3l_1722_doubleword = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1722_doubleword, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_zregidx_zm1621_v1_noop_i12324 cmd/internal/obj/arm64.a_ZREGIDX_Zm1621V1_Noop_I12324
 let a_zregidx_zm1621_v1_noop_i12324 = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1621_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i12324, comp: ENC_I1 }] }
 
+//go:linkname a_zregidx_zm1621_v1_noop_i12324_b cmd/internal/obj/arm64.a_ZREGIDX_Zm1621V1_Noop_I12324B
 let a_zregidx_zm1621_v1_noop_i12324_b = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1621_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i12324_b, comp: ENC_I1 }] }
 
+//go:linkname a_zregidx_zm1621_v1_noop_i22224 cmd/internal/obj/arm64.a_ZREGIDX_Zm1621V1_Noop_I22224
 let a_zregidx_zm1621_v1_noop_i22224 = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1621_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i22224, comp: ENC_I2 }] }
 
+//go:linkname a_zregidx_zm1621_v1_noop_i22224_hw cmd/internal/obj/arm64.a_ZREGIDX_Zm1621V1_Noop_I22224HW
 let a_zregidx_zm1621_v1_noop_i22224_hw = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1621_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i22224_hw, comp: ENC_I2 }] }
 
+//go:linkname a_zregidx_zm1621_v1_noop_i3224_i31213 cmd/internal/obj/arm64.a_ZREGIDX_Zm1621V1_Noop_I3224I31213
 let a_zregidx_zm1621_v1_noop_i3224_i31213 = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zm1621_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i3224_i31213, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_zregidx_zn510_src_noop_i1_1718_halfword cmd/internal/obj/arm64.a_ZREGIDX_Zn510Src_Noop_I1_1718_Halfword
 let a_zregidx_zn510_src_noop_i1_1718_halfword = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i1_1718_halfword, comp: ENC_I1 }] }
 
+//go:linkname a_zregidx_zn510_src_noop_i2_1719_word cmd/internal/obj/arm64.a_ZREGIDX_Zn510Src_Noop_I2_1719_Word
 let a_zregidx_zn510_src_noop_i2_1719_word = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i2_1719_word, comp: ENC_I2 }] }
 
+//go:linkname a_zregidx_zn510_src_noop_i3h_i3l_1722_doubleword cmd/internal/obj/arm64.a_ZREGIDX_Zn510Src_Noop_I3hI3l_1722_Doubleword
 let a_zregidx_zn510_src_noop_i3h_i3l_1722_doubleword = Operand { class: AC_ZREGIDX, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }, ElemEncoder { fn: encode_i3h_i3l_1722_doubleword, comp: ENC_I3H_I3L }] }
 
+//go:linkname a_zreg_zd_noop cmd/internal/obj/arm64.a_ZREG_Zd_Noop
 let a_zreg_zd_noop = Operand { class: AC_ZREG, elem_encoders: [ElemEncoder { fn: encode_zd, comp: ENC_ZD }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_zreg_zm1621_v1_noop cmd/internal/obj/arm64.a_ZREG_Zm1621V1_Noop
 let a_zreg_zm1621_v1_noop = Operand { class: AC_ZREG, elem_encoders: [ElemEncoder { fn: encode_zm1621_v1, comp: ENC_ZM }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_zreg_zn510_src_noop cmd/internal/obj/arm64.a_ZREG_Zn510Src_Noop
 let a_zreg_zn510_src_noop = Operand { class: AC_ZREG, elem_encoders: [ElemEncoder { fn: encode_zn510_src, comp: ENC_ZN }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname a_zreg_zt05_noop cmd/internal/obj/arm64.a_ZREG_Zt05_Noop
 let a_zreg_zt05_noop = Operand { class: AC_ZREG, elem_encoders: [ElemEncoder { fn: encode_zt05, comp: ENC_ZT }, ElemEncoder { fn: encode_noop, comp: ENC_NIL }] }
 
+//go:linkname p_nd_t cmd/internal/obj/arm64.PNd_T
 export let p_nd_t: [Operand] = [a_arng_p_nd_size_bhsd2224]
 
+//go:linkname p_nn_imm_pd_t cmd/internal/obj/arm64.PNn_imm___Pd_T
 export let p_nn_imm_pd_t: [Operand] = [a_pregidx_pn_n_58_noop_imm2_810, a_arng_pd_size_bhsd2224]
 
+//go:linkname p_nn_imm_pd1_t_pd2_t_ cmd/internal/obj/arm64.PNn_imm____Pd1_T__Pd2_T_
 export let p_nn_imm_pd1_t_pd2_t_: [Operand] = [a_pregidx_pn_n_58_noop_i189, a_reglist2_pd04_size_bhsd2224_pd04_plus1_size_bhsd2224]
 
+//go:linkname pd_b cmd/internal/obj/arm64.Pd_B
 export let pd_b: [Operand] = [a_arng_pd_arng_b_check]
 
+//go:linkname pdm_b_pn_b_pg_z_pdm_b cmd/internal/obj/arm64.Pdm_B__Pn_B__PgZ__Pdm_B
 export let pdm_b_pn_b_pg_z_pdm_b: [Operand] = [a_arng_pdm_dest_arng_b_check, a_arng_pn59_arng_b_check, a_pregzm_pg1014_zero_pred_check, a_arng_pdm_dest_arng_b_check]
 
+//go:linkname pdn_b_pg_pdn_b cmd/internal/obj/arm64.Pdn_B__Pg__Pdn_B
 export let pdn_b_pg_pdn_b: [Operand] = [a_arng_pdn_src_dst_arng_b_check, a_preg_pg59_noop, a_arng_pdn_src_dst_arng_b_check]
 
+//go:linkname pdn_t_pv_pdn_t cmd/internal/obj/arm64.Pdn_T__Pv__Pdn_T
 export let pdn_t_pv_pdn_t: [Operand] = [a_arng_pdn_dest_size_bhsd2224, a_preg_pv59_noop, a_arng_pdn_dest_size_bhsd2224]
 
+//go:linkname pg_z_pd_b cmd/internal/obj/arm64.PgZ__Pd_B
 export let pg_z_pd_b: [Operand] = [a_pregzm_pg59_zero_pred_check, a_arng_pd_arng_b_check]
 
+//go:linkname pm_b_pn_b_pg_z_pd_b cmd/internal/obj/arm64.Pm_B__Pn_B__PgZ__Pd_B
 export let pm_b_pn_b_pg_z_pd_b: [Operand] = [a_arng_pm1620_arng_b_check, a_arng_pn59_arng_b_check, a_pregzm_pg1014_zero_pred_check, a_arng_pd_arng_b_check]
 
+//go:linkname pm_b_pn_b_pg_pd_b cmd/internal/obj/arm64.Pm_B__Pn_B__Pg__Pd_B
 export let pm_b_pn_b_pg_pd_b: [Operand] = [a_arng_pm1620_arng_b_check, a_arng_pn59_arng_b_check, a_preg_pg1014_noop, a_arng_pd_arng_b_check]
 
+//go:linkname pm_t_pn_t_pd_t cmd/internal/obj/arm64.Pm_T__Pn_T__Pd_T
 export let pm_t_pn_t_pd_t: [Operand] = [a_arng_pm1620_size_bhsd2224, a_arng_pn59_size_bhsd2224, a_arng_pd_size_bhsd2224]
 
+//go:linkname pm_t_wdn cmd/internal/obj/arm64.Pm_T__Wdn
 export let pm_t_wdn: [Operand] = [a_arng_pm59_v1_size_bhsd2224, a_spzgreg_noop_wdn05]
 
+//go:linkname pm_t_xdn cmd/internal/obj/arm64.Pm_T__Xdn
 export let pm_t_xdn: [Operand] = [a_arng_pm59_v1_size_bhsd2224, a_spzgreg_noop_xdn05]
 
+//go:linkname pm_t_zdn_t cmd/internal/obj/arm64.Pm_T__Zdn_T
 export let pm_t_zdn_t: [Operand] = [a_arng_pm59_v1_size_hsd2224, a_arng_zdn_src_dst_size_hsd2224]
 
+//go:linkname pn_b cmd/internal/obj/arm64.Pn_B
 export let pn_b: [Operand] = [a_arng_pn59_v2_arng_b_check]
 
+//go:linkname pn_b_pd_h cmd/internal/obj/arm64.Pn_B__Pd_H
 export let pn_b_pd_h: [Operand] = [a_arng_pn59_v2_arng_b_check, a_arng_pd_arng_h_check]
 
+//go:linkname pn_b_pg cmd/internal/obj/arm64.Pn_B__Pg
 export let pn_b_pg: [Operand] = [a_arng_pn59_v2_arng_b_check, a_preg_pg1014_noop]
 
+//go:linkname pn_b_pg_zm_pd_b cmd/internal/obj/arm64.Pn_B__PgZM__Pd_B
 export let pn_b_pg_zm_pd_b: [Operand] = [a_arng_pn59_v2_arng_b_check, a_pregzm_pg1014_pred_qual_m45, a_arng_pd_arng_b_check]
 
+//go:linkname pn_b_pg_z_pd_b cmd/internal/obj/arm64.Pn_B__PgZ__Pd_B
 export let pn_b_pg_z_pd_b: [Operand] = [a_arng_pn59_v2_arng_b_check, a_pregzm_pg1014_zero_pred_check, a_arng_pd_arng_b_check]
 
+//go:linkname pn_b_zd cmd/internal/obj/arm64.Pn_B__Zd
 export let pn_b_zd: [Operand] = [a_arng_pn59_v2_arng_b_check, a_zreg_zd_noop]
 
+//go:linkname pn_d_zd_imm_ cmd/internal/obj/arm64.Pn_D__Zd_imm_
 export let pn_d_zd_imm_: [Operand] = [a_arng_pn59_v2_arng_d_check, a_zregidx_zd_noop_i3h_i3l_1722_doubleword]
 
+//go:linkname pn_h_zd_imm_ cmd/internal/obj/arm64.Pn_H__Zd_imm_
 export let pn_h_zd_imm_: [Operand] = [a_arng_pn59_v2_arng_h_check, a_zregidx_zd_noop_i1_1718_halfword]
 
+//go:linkname pn_s_zd_imm_ cmd/internal/obj/arm64.Pn_S__Zd_imm_
 export let pn_s_zd_imm_: [Operand] = [a_arng_pn59_v2_arng_s_check, a_zregidx_zd_noop_i2_1719_word]
 
+//go:linkname pn_t_pd_t cmd/internal/obj/arm64.Pn_T__Pd_T
 export let pn_t_pd_t: [Operand] = [a_arng_pn59_v2_size_bhsd2224, a_arng_pd_size_bhsd2224]
 
+//go:linkname pn_t_pg_xd cmd/internal/obj/arm64.Pn_T__Pg__Xd
 export let pn_t_pg_xd: [Operand] = [a_arng_pn59_v2_size_bhsd2224, a_preg_pg1014_noop, a_spzgreg_noop_rd05]
 
+//go:linkname pt_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Pt___XnSP__cimm__MUL_VL_
 export let pt_xn_sp_cimm_mul_vl_: [Operand] = [a_preg_pt04_v2_noop, a_memoffmulvl_rn510_spv2_noop_imm9h1622_l1013]
 
+//go:linkname rm_rn cmd/internal/obj/arm64.Rm__Rn
 export let rm_rn: [Operand] = [a_spzgreg_noop_rm1621_zr, a_spzgreg_noop_rn510_zr]
 
+//go:linkname rm_rn_pd_t cmd/internal/obj/arm64.Rm__Rn__Pd_T
 export let rm_rn_pd_t: [Operand] = [a_spzgreg_noop_rm1621_zr, a_spzgreg_noop_rn510_zr, a_arng_pd_size_bhsd2224]
 
+//go:linkname rm_rn_zd_t cmd/internal/obj/arm64.Rm__Rn__Zd_T
 export let rm_rn_zd_t: [Operand] = [a_spzgreg_noop_rm1621_zr, a_spzgreg_noop_rn510_zr, a_arng_zd_size_bhsd2224]
 
+//go:linkname rm_zdn_t cmd/internal/obj/arm64.Rm__Zdn_T
 export let rm_zdn_t: [Operand] = [a_spzgreg_noop_rm510_zr, a_arng_zdn_src_dst_size_bhsd2224]
 
+//go:linkname rm_cimm_zd_t cmd/internal/obj/arm64.Rm__cimm__Zd_T
 export let rm_cimm_zd_t: [Operand] = [a_spzgreg_noop_rm1621_zr, a_imm_imm5_signed510_unique, a_arng_zd_size_bhsd2224]
 
+//go:linkname rn_sp_pg_m_zd_t cmd/internal/obj/arm64.RnSP__PgM__Zd_T
 export let rn_sp_pg_m_zd_t: [Operand] = [a_spzgreg_noop_rn510_spv1, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size_bhsd2224]
 
+//go:linkname rn_sp_zd_t cmd/internal/obj/arm64.RnSP__Zd_T
 export let rn_sp_zd_t: [Operand] = [a_spzgreg_noop_rn510_spv1, a_arng_zd_size_bhsd2224]
 
+//go:linkname vm_zdn_t cmd/internal/obj/arm64.Vm__Zdn_T
 export let vm_zdn_t: [Operand] = [a_vreg_noop_vm510, a_arng_zdn_src_dst_size_bhsd2224]
 
+//go:linkname vn_pg_m_zd_t cmd/internal/obj/arm64.Vn__PgM__Zd_T
 export let vn_pg_m_zd_t: [Operand] = [a_vreg_noop_vn510, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size_bhsd2224]
 
+//go:linkname wdn_pm_t_xdn cmd/internal/obj/arm64.Wdn__Pm_T__Xdn
 export let wdn_pm_t_xdn: [Operand] = [a_spzgreg_noop_wdn05, a_arng_pm59_v1_size_bhsd2224, a_spzgreg_noop_xdn05]
 
+//go:linkname xm_xn_pd_t cmd/internal/obj/arm64.Xm__Xn__Pd_T
 export let xm_xn_pd_t: [Operand] = [a_spzgreg_noop_rm1621_v1, a_spzgreg_noop_rn510, a_arng_pd_size_bhsd2224]
 
+//go:linkname xm_xn_pd1_t_pd2_t_ cmd/internal/obj/arm64.Xm__Xn___Pd1_T__Pd2_T_
 export let xm_xn_pd1_t_pd2_t_: [Operand] = [a_spzgreg_noop_rm1621_v1, a_spzgreg_noop_rn510, a_reglist2_pd14_size_bhsd2224_pd14_plus1_size_bhsd2224]
 
+//go:linkname xn_sp_xm_lsl_c1_p_ng_z_zt1_h_zt2_h_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PNgZ___Zt1_H_Zt2_H_
 export let xn_sp_xm_lsl_c1_p_ng_z_zt1_h_zt2_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_h_check_zt15_v2_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_p_ng_z_zt1_h_zt4_h_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PNgZ___Zt1_H_Zt4_H_
 export let xn_sp_xm_lsl_c1_p_ng_z_zt1_h_zt4_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_h_check_zt25_v2_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt1_h_zt2_h_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt1_H__Zt2_H_
 export let xn_sp_xm_lsl_c1_pg_z_zt1_h_zt2_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_h_check_zt052_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt1_h_zt2_h_zt3_h_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt1_H__Zt2_H__Zt3_H_
 export let xn_sp_xm_lsl_c1_pg_z_zt1_h_zt2_h_zt3_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt1_h_zt2_h_zt3_h_zt4_h_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt1_H__Zt2_H__Zt3_H__Zt4_H_
 export let xn_sp_xm_lsl_c1_pg_z_zt1_h_zt2_h_zt3_h_zt4_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt_D_
 export let xn_sp_xm_lsl_c1_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt_d_v2 cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt_D__V2
 export let xn_sp_xm_lsl_c1_pg_z_zt_d_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt_h_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt_H_
 export let xn_sp_xm_lsl_c1_pg_z_zt_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt_h_v2 cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt_H__V2
 export let xn_sp_xm_lsl_c1_pg_z_zt_h_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt_S_
 export let xn_sp_xm_lsl_c1_pg_z_zt_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_z_zt_s_v2 cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___PgZ___Zt_S__V2
 export let xn_sp_xm_lsl_c1_pg_z_zt_s_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c1_pg_prfop cmd/internal/obj/arm64.XnSP__Xm__LSL_c1___Pg__prfop
 export let xn_sp_xm_lsl_c1_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_xm_lsl_c2_p_ng_z_zt1_s_zt2_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PNgZ___Zt1_S_Zt2_S_
 export let xn_sp_xm_lsl_c2_p_ng_z_zt1_s_zt2_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_s_check_zt15_v2_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_p_ng_z_zt1_s_zt4_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PNgZ___Zt1_S_Zt4_S_
 export let xn_sp_xm_lsl_c2_p_ng_z_zt1_s_zt4_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_s_check_zt25_v2_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt1_s_zt2_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt1_S__Zt2_S_
 export let xn_sp_xm_lsl_c2_pg_z_zt1_s_zt2_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_s_check_zt052_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt1_s_zt2_s_zt3_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt1_S__Zt2_S__Zt3_S_
 export let xn_sp_xm_lsl_c2_pg_z_zt1_s_zt2_s_zt3_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt1_s_zt2_s_zt3_s_zt4_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt1_S__Zt2_S__Zt3_S__Zt4_S_
 export let xn_sp_xm_lsl_c2_pg_z_zt1_s_zt2_s_zt3_s_zt4_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt_D_
 export let xn_sp_xm_lsl_c2_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt_d_v2 cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt_D__V2
 export let xn_sp_xm_lsl_c2_pg_z_zt_d_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt_q_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt_Q_
 export let xn_sp_xm_lsl_c2_pg_z_zt_q_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_q_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt_S_
 export let xn_sp_xm_lsl_c2_pg_z_zt_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_z_zt_s_v2 cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___PgZ___Zt_S__V2
 export let xn_sp_xm_lsl_c2_pg_z_zt_s_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_xm_lsl_c2_pg_prfop cmd/internal/obj/arm64.XnSP__Xm__LSL_c2___Pg__prfop
 export let xn_sp_xm_lsl_c2_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_xm_lsl_c3_p_ng_z_zt1_d_zt2_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PNgZ___Zt1_D_Zt2_D_
 export let xn_sp_xm_lsl_c3_p_ng_z_zt1_d_zt2_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_d_check_zt15_v2_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_p_ng_z_zt1_d_zt4_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PNgZ___Zt1_D_Zt4_D_
 export let xn_sp_xm_lsl_c3_p_ng_z_zt1_d_zt4_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_d_check_zt25_v2_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_z_zt1_d_zt2_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PgZ___Zt1_D__Zt2_D_
 export let xn_sp_xm_lsl_c3_pg_z_zt1_d_zt2_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_d_check_zt052_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_z_zt1_d_zt2_d_zt3_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PgZ___Zt1_D__Zt2_D__Zt3_D_
 export let xn_sp_xm_lsl_c3_pg_z_zt1_d_zt2_d_zt3_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_z_zt1_d_zt2_d_zt3_d_zt4_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PgZ___Zt1_D__Zt2_D__Zt3_D__Zt4_D_
 export let xn_sp_xm_lsl_c3_pg_z_zt1_d_zt2_d_zt3_d_zt4_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PgZ___Zt_D_
 export let xn_sp_xm_lsl_c3_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_z_zt_d_v2 cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PgZ___Zt_D__V2
 export let xn_sp_xm_lsl_c3_pg_z_zt_d_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_z_zt_q_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___PgZ___Zt_Q_
 export let xn_sp_xm_lsl_c3_pg_z_zt_q_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_q_check]
 
+//go:linkname xn_sp_xm_lsl_c3_pg_prfop cmd/internal/obj/arm64.XnSP__Xm__LSL_c3___Pg__prfop
 export let xn_sp_xm_lsl_c3_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_xm_lsl_c4_pg_z_zt1_q_zt2_q_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c4___PgZ___Zt1_Q__Zt2_Q_
 export let xn_sp_xm_lsl_c4_pg_z_zt1_q_zt2_q_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_q_check_zt052_arng_q_check]
 
+//go:linkname xn_sp_xm_lsl_c4_pg_z_zt1_q_zt2_q_zt3_q_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c4___PgZ___Zt1_Q__Zt2_Q__Zt3_Q_
 export let xn_sp_xm_lsl_c4_pg_z_zt1_q_zt2_q_zt3_q_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check]
 
+//go:linkname xn_sp_xm_lsl_c4_pg_z_zt1_q_zt2_q_zt3_q_zt4_q_ cmd/internal/obj/arm64.XnSP__Xm__LSL_c4___PgZ___Zt1_Q__Zt2_Q__Zt3_Q__Zt4_Q_
 export let xn_sp_xm_lsl_c4_pg_z_zt1_q_zt2_q_zt3_q_zt4_q_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_arng_q_check]
 
+//go:linkname xn_sp_xm_p_ng_z_zt1_b_zt2_b_ cmd/internal/obj/arm64.XnSP__Xm___PNgZ___Zt1_B_Zt2_B_
 export let xn_sp_xm_p_ng_z_zt1_b_zt2_b_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_b_check_zt15_v2_arng_b_check]
 
+//go:linkname xn_sp_xm_p_ng_z_zt1_b_zt4_b_ cmd/internal/obj/arm64.XnSP__Xm___PNgZ___Zt1_B_Zt4_B_
 export let xn_sp_xm_p_ng_z_zt1_b_zt4_b_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_b_check_zt25_v2_arng_b_check]
 
+//go:linkname xn_sp_xm_pg_z_zt1_b_zt2_b_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt1_B__Zt2_B_
 export let xn_sp_xm_pg_z_zt1_b_zt2_b_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_b_check_zt052_arng_b_check]
 
+//go:linkname xn_sp_xm_pg_z_zt1_b_zt2_b_zt3_b_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt1_B__Zt2_B__Zt3_B_
 export let xn_sp_xm_pg_z_zt1_b_zt2_b_zt3_b_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check]
 
+//go:linkname xn_sp_xm_pg_z_zt1_b_zt2_b_zt3_b_zt4_b_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt1_B__Zt2_B__Zt3_B__Zt4_B_
 export let xn_sp_xm_pg_z_zt1_b_zt2_b_zt3_b_zt4_b_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_arng_b_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_b_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_B_
 export let xn_sp_xm_pg_z_zt_b_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_b_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_b_v2 cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_B__V2
 export let xn_sp_xm_pg_z_zt_b_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_b_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_D_
 export let xn_sp_xm_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_d_v2 cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_D__V2
 export let xn_sp_xm_pg_z_zt_d_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_h_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_H_
 export let xn_sp_xm_pg_z_zt_h_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_h_v2 cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_H__V2
 export let xn_sp_xm_pg_z_zt_h_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_S_
 export let xn_sp_xm_pg_z_zt_s_: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_xm_pg_z_zt_s_v2 cmd/internal/obj/arm64.XnSP__Xm___PgZ___Zt_S__V2
 export let xn_sp_xm_pg_z_zt_s_v2: [Operand] = [a_memext_rn510_spv2_noop_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_xm_pg_prfop cmd/internal/obj/arm64.XnSP__Xm___Pg__prfop
 export let xn_sp_xm_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_lsl_c1_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__LSL_c1___PgZ___Zt_D_
 export let xn_sp_zm_d_lsl_c1_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_lsl_c1_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__LSL_c1___Pg__prfop
 export let xn_sp_zm_d_lsl_c1_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt1_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_lsl_c2_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__LSL_c2___PgZ___Zt_D_
 export let xn_sp_zm_d_lsl_c2_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_lsl_c2_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__LSL_c2___Pg__prfop
 export let xn_sp_zm_d_lsl_c2_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt2_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_lsl_c3_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__LSL_c3___PgZ___Zt_D_
 export let xn_sp_zm_d_lsl_c3_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_lsl_c3_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__LSL_c3___Pg__prfop
 export let xn_sp_zm_d_lsl_c3_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt3_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D___PgZ___Zt_D_
 export let xn_sp_zm_d_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D___Pg__prfop
 export let xn_sp_zm_d_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_no_mod_check_no_amt_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_mod_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__mod___PgZ___Zt_D_
 export let xn_sp_zm_d_mod_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_mod_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__mod___Pg__prfop
 export let xn_sp_zm_d_mod_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_no_amt_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_mod_c1_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__mod_c1___PgZ___Zt_D_
 export let xn_sp_zm_d_mod_c1_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_mod_c1_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__mod_c1___Pg__prfop
 export let xn_sp_zm_d_mod_c1_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt1_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_mod_c2_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__mod_c2___PgZ___Zt_D_
 export let xn_sp_zm_d_mod_c2_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_mod_c2_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__mod_c2___Pg__prfop
 export let xn_sp_zm_d_mod_c2_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt2_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_d_mod_c3_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__Zm_D__mod_c3___PgZ___Zt_D_
 export let xn_sp_zm_d_mod_c3_pg_z_zt_d_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt3_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_zm_d_mod_c3_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_D__mod_c3___Pg__prfop
 export let xn_sp_zm_d_mod_c3_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs2223_mod_amt3_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_s_mod_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__Zm_S__mod___PgZ___Zt_S_
 export let xn_sp_zm_s_mod_pg_z_zt_s_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_zm_s_mod_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_S__mod___Pg__prfop
 export let xn_sp_zm_s_mod_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_no_amt_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_s_mod_c1_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__Zm_S__mod_c1___PgZ___Zt_S_
 export let xn_sp_zm_s_mod_c1_pg_z_zt_s_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt1_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_zm_s_mod_c1_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_S__mod_c1___Pg__prfop
 export let xn_sp_zm_s_mod_c1_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt1_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_s_mod_c2_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__Zm_S__mod_c2___PgZ___Zt_S_
 export let xn_sp_zm_s_mod_c2_pg_z_zt_s_: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt2_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_zm_s_mod_c2_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_S__mod_c2___Pg__prfop
 export let xn_sp_zm_s_mod_c2_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt2_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_zm_s_mod_c3_pg_prfop cmd/internal/obj/arm64.XnSP__Zm_S__mod_c3___Pg__prfop
 export let xn_sp_zm_s_mod_c3_pg_prfop: [Operand] = [a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs2223_mod_amt3_check, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_b_zt2_b_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_B_Zt2_B_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_b_zt2_b_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v9, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_b_check_zt15_v2_arng_b_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_b_zt4_b_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_B_Zt4_B_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_b_zt4_b_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v8, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_b_check_zt25_v2_arng_b_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_d_zt2_d_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_D_Zt2_D_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_d_zt2_d_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v9, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_d_check_zt15_v2_arng_d_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_d_zt4_d_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_D_Zt4_D_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_d_zt4_d_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v8, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_d_check_zt25_v2_arng_d_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_h_zt2_h_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_H_Zt2_H_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_h_zt2_h_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v9, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_h_check_zt15_v2_arng_h_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_h_zt4_h_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_H_Zt4_H_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_h_zt4_h_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v8, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_h_check_zt25_v2_arng_h_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_s_zt2_s_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_S_Zt2_S_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_s_zt2_s_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v9, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt15_v1_arng_s_check_zt15_v2_arng_s_check]
 
+//go:linkname xn_sp_cimm_mul_vl_p_ng_z_zt1_s_zt4_s_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PNgZ___Zt1_S_Zt4_S_
 export let xn_sp_cimm_mul_vl_p_ng_z_zt1_s_zt4_s_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v8, a_pregzm_p_ng1013_zero_pred_check, a_reglist_range_zt25_v1_arng_s_check_zt25_v2_arng_s_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_b_zt2_b_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_B__Zt2_B_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_b_zt2_b_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v6, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_b_check_zt052_arng_b_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_b_zt2_b_zt3_b_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_B__Zt2_B__Zt3_B_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_b_zt2_b_zt3_b_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v3, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_b_zt2_b_zt3_b_zt4_b_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_B__Zt2_B__Zt3_B__Zt4_B_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_b_zt2_b_zt3_b_zt4_b_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v4, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_arng_b_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_d_zt2_d_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_D__Zt2_D_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_d_zt2_d_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v6, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_d_check_zt052_arng_d_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_d_zt2_d_zt3_d_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_D__Zt2_D__Zt3_D_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_d_zt2_d_zt3_d_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v3, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_d_zt2_d_zt3_d_zt4_d_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_D__Zt2_D__Zt3_D__Zt4_D_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_d_zt2_d_zt3_d_zt4_d_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v4, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_arng_d_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_h_zt2_h_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_H__Zt2_H_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_h_zt2_h_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v6, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_h_check_zt052_arng_h_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_h_zt2_h_zt3_h_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_H__Zt2_H__Zt3_H_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_h_zt2_h_zt3_h_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v3, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_h_zt2_h_zt3_h_zt4_h_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_H__Zt2_H__Zt3_H__Zt4_H_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_h_zt2_h_zt3_h_zt4_h_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v4, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_arng_h_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_q_zt2_q_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_Q__Zt2_Q_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_q_zt2_q_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v6, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_q_check_zt052_arng_q_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_q_zt2_q_zt3_q_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_Q__Zt2_Q__Zt3_Q_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_q_zt2_q_zt3_q_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v3, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_q_zt2_q_zt3_q_zt4_q_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_Q__Zt2_Q__Zt3_Q__Zt4_Q_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_q_zt2_q_zt3_q_zt4_q_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v4, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_arng_q_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_s_zt2_s_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_S__Zt2_S_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_s_zt2_s_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v6, a_pregzm_pg1013_zero_pred_check, a_reglist2_zt051_arng_s_check_zt052_arng_s_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_s_zt2_s_zt3_s_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_S__Zt2_S__Zt3_S_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_s_zt2_s_zt3_s_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v3, a_pregzm_pg1013_zero_pred_check, a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt1_s_zt2_s_zt3_s_zt4_s_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt1_S__Zt2_S__Zt3_S__Zt4_S_
 export let xn_sp_cimm_mul_vl_pg_z_zt1_s_zt2_s_zt3_s_zt4_s_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v4, a_pregzm_pg1013_zero_pred_check, a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_arng_s_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt_b_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt_B_
 export let xn_sp_cimm_mul_vl_pg_z_zt_b_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v5, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_b_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt_d_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt_D_
 export let xn_sp_cimm_mul_vl_pg_z_zt_d_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v5, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt_h_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt_H_
 export let xn_sp_cimm_mul_vl_pg_z_zt_h_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v5, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt_q_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt_Q_
 export let xn_sp_cimm_mul_vl_pg_z_zt_q_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v5, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_q_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_z_zt_s_ cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___PgZ___Zt_S_
 export let xn_sp_cimm_mul_vl_pg_z_zt_s_: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm41620_v5, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_cimm_mul_vl_pg_prfop cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___Pg__prfop
 export let xn_sp_cimm_mul_vl_pg_prfop: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm61622_v5, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname xn_sp_cimm_mul_vl_pt cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___Pt
 export let xn_sp_cimm_mul_vl_pt: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm9h1622_l1013, a_preg_pt04_v1_noop]
 
+//go:linkname xn_sp_cimm_mul_vl_zt cmd/internal/obj/arm64.XnSP__cimm__MUL_VL___Zt
 export let xn_sp_cimm_mul_vl_zt: [Operand] = [a_memoffmulvl_rn510_spv2_noop_imm9h1622_l1013, a_zreg_zt05_noop]
 
+//go:linkname xn_sp_cimm_pg_z_zt_b_1 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_B___1
 export let xn_sp_cimm_pg_z_zt_b_1: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v4, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_b_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_b_2 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_B___2
 export let xn_sp_cimm_pg_z_zt_b_2: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_b_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_b_3 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_B___3
 export let xn_sp_cimm_pg_z_zt_b_3: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_b_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_d_1 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_D___1
 export let xn_sp_cimm_pg_z_zt_d_1: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v4, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_d_2 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_D___2
 export let xn_sp_cimm_pg_z_zt_d_2: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_d_3 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_D___3
 export let xn_sp_cimm_pg_z_zt_d_3: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_d_4 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_D___4
 export let xn_sp_cimm_pg_z_zt_d_4: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v3, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_d_5 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_D___5
 export let xn_sp_cimm_pg_z_zt_d_5: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_d_6 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_D___6
 export let xn_sp_cimm_pg_z_zt_d_6: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_h_1 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_H___1
 export let xn_sp_cimm_pg_z_zt_h_1: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v4, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_h_2 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_H___2
 export let xn_sp_cimm_pg_z_zt_h_2: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_h_3 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_H___3
 export let xn_sp_cimm_pg_z_zt_h_3: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_h_4 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_H___4
 export let xn_sp_cimm_pg_z_zt_h_4: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_h_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_s_1 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_S___1
 export let xn_sp_cimm_pg_z_zt_s_1: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v4, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_s_2 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_S___2
 export let xn_sp_cimm_pg_z_zt_s_2: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_s_3 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_S___3
 export let xn_sp_cimm_pg_z_zt_s_3: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_s_4 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_S___4
 export let xn_sp_cimm_pg_z_zt_s_4: [Operand] = [a_memoff_rn510_spv2_noop_imm41620_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname xn_sp_cimm_pg_z_zt_s_5 cmd/internal/obj/arm64.XnSP__cimm___PgZ___Zt_S___5
 export let xn_sp_cimm_pg_z_zt_s_5: [Operand] = [a_memoff_rn510_spv2_noop_imm61622_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname za_d_zm_d_zdn_d cmd/internal/obj/arm64.Za_D__Zm_D__Zdn_D
 export let za_d_zm_d_zdn_d: [Operand] = [a_arng_za5103_rd_arng_d_check, a_arng_zm1621_v2_arng_d_check, a_arng_zdn_dest_arng_d_check]
 
+//go:linkname za_t_zm_t_pg_m_zdn_t_1 cmd/internal/obj/arm64.Za_T__Zm_T__PgM__Zdn_T__1
 export let za_t_zm_t_pg_m_zdn_t_1: [Operand] = [a_arng_za16213_rd_size_hsd2224, a_arng_zm510_v1_size_hsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_hsd2224]
 
+//go:linkname za_t_zm_t_pg_m_zdn_t_2 cmd/internal/obj/arm64.Za_T__Zm_T__PgM__Zdn_T__2
 export let za_t_zm_t_pg_m_zdn_t_2: [Operand] = [a_arng_za5103_rd_size_bhsd2224, a_arng_zm1621_v2_size_bhsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_bhsd2224]
 
+//go:linkname zdn_b_zdn_b cmd/internal/obj/arm64.Zdn_B__Zdn_B
 export let zdn_b_zdn_b: [Operand] = [a_arng_zdn_src_dst_arng_b_check, a_arng_zdn_src_dst_arng_b_check]
 
+//go:linkname zk_d_zm_d_zdn_d_zdn_d cmd/internal/obj/arm64.Zk_D__Zm_D__Zdn_D__Zdn_D
 export let zk_d_zm_d_zdn_d_zdn_d: [Operand] = [a_arng_zk5103_rd_arng_d_check, a_arng_zm1621_v2_arng_d_check, a_arng_zdn_dest_arng_d_check, a_arng_zdn_dest_arng_d_check]
 
+//go:linkname zm_b_zdn_b_zdn_b cmd/internal/obj/arm64.Zm_B__Zdn_B__Zdn_B
 export let zm_b_zdn_b_zdn_b: [Operand] = [a_arng_zm510_v1_arng_b_check, a_arng_zdn_dest_arng_b_check, a_arng_zdn_dest_arng_b_check]
 
+//go:linkname zm_b_zn_b_zd_b cmd/internal/obj/arm64.Zm_B__Zn_B__Zd_B
 export let zm_b_zn_b_zd_b: [Operand] = [a_arng_zm1621_v2_arng_b_check, a_arng_zn510_v1_arng_b_check, a_arng_zd_arng_b_check]
 
+//go:linkname zm_b_zn_b_zda_h cmd/internal/obj/arm64.Zm_B__Zn_B__Zda_H
 export let zm_b_zn_b_zda_h: [Operand] = [a_arng_zm1621_v2_arng_b_check, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_b_zn_b_zda_s cmd/internal/obj/arm64.Zm_B__Zn_B__Zda_S
 export let zm_b_zn_b_zda_s: [Operand] = [a_arng_zm1621_v2_arng_b_check, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_b_imm_zn_b_zda_h_1 cmd/internal/obj/arm64.Zm_B_imm___Zn_B__Zda_H__1
 export let zm_b_imm_zn_b_zda_h_1: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_b_check_i4h_i4l_1019, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_b_imm_zn_b_zda_h_2 cmd/internal/obj/arm64.Zm_B_imm___Zn_B__Zda_H__2
 export let zm_b_imm_zn_b_zda_h_2: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_b_check_i3h_i3l_1923_8_to16_bit, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_b_imm_zn_b_zda_h_3 cmd/internal/obj/arm64.Zm_B_imm___Zn_B__Zda_H__3
 export let zm_b_imm_zn_b_zda_h_3: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_b_check_i3h_i3l_1119_pair8_bit, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_b_imm_zn_b_zda_s_1 cmd/internal/obj/arm64.Zm_B_imm___Zn_B__Zda_S__1
 export let zm_b_imm_zn_b_zda_s_1: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_b_check_i4h_i4l_1019, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_b_imm_zn_b_zda_s_2 cmd/internal/obj/arm64.Zm_B_imm___Zn_B__Zda_S__2
 export let zm_b_imm_zn_b_zda_s_2: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_b_check_i2_1921_8_bit_group, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_b_imm_zn_b_zda_s_3 cmd/internal/obj/arm64.Zm_B_imm___Zn_B__Zda_S__3
 export let zm_b_imm_zn_b_zda_s_3: [Operand] = [a_arngidx_zm1619_8_to32_bit_arng_b_check_i2_1921_8_to32_bit, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_d_zdn_d_pg_m_zdn_d cmd/internal/obj/arm64.Zm_D__Zdn_D__PgM__Zdn_D
 export let zm_d_zdn_d_pg_m_zdn_d: [Operand] = [a_arng_zm510_v1_arng_d_check, a_arng_zdn_dest_arng_d_check, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_arng_d_check]
 
+//go:linkname zm_d_zdn_t_pg_m_zdn_t cmd/internal/obj/arm64.Zm_D__Zdn_T__PgM__Zdn_T
 export let zm_d_zdn_t_pg_m_zdn_t: [Operand] = [a_arng_zm510_v1_arng_d_check, a_arng_zdn_dest_size_bhs2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_bhs2224]
 
+//go:linkname zm_d_zn_d_zd_d cmd/internal/obj/arm64.Zm_D__Zn_D__Zd_D
 export let zm_d_zn_d_zd_d: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_arng_d_check, a_arng_zd_arng_d_check]
 
+//go:linkname zm_d_zn_d_zd_q cmd/internal/obj/arm64.Zm_D__Zn_D__Zd_Q
 export let zm_d_zn_d_zd_q: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_arng_d_check, a_arng_zd_arng_q_check]
 
+//go:linkname zm_d_zn_d_zda_d cmd/internal/obj/arm64.Zm_D__Zn_D__Zda_D
 export let zm_d_zn_d_zda_d: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_arng_d_check, a_arng_zda3_rd_src_dst_arng_d_check]
 
+//go:linkname zm_d_zn_d_zd1_q_zd2_q_ cmd/internal/obj/arm64.Zm_D__Zn_D___Zd1_Q_Zd2_Q_
 export let zm_d_zn_d_zd1_q_zd2_q_: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_arng_d_check, a_reglist_range_zd15_v1_arng_q_check_zd15_v2_arng_q_check]
 
+//go:linkname zm_d_zn_d_zda1_q_zda2_q_ cmd/internal/obj/arm64.Zm_D__Zn_D___Zda1_Q_Zda2_Q_
 export let zm_d_zn_d_zda1_q_zda2_q_: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_arng_d_check, a_reglist_range_zda15_v1_arng_q_check_zda15_v2_arng_q_check]
 
+//go:linkname zm_d_zn_t_pg_z_pd_t cmd/internal/obj/arm64.Zm_D__Zn_T__PgZ__Pd_T
 export let zm_d_zn_t_pg_z_pd_t: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_size_bhs2224, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size_bhs2224]
 
+//go:linkname zm_d_zn_t_zd_t cmd/internal/obj/arm64.Zm_D__Zn_T__Zd_T
 export let zm_d_zn_t_zd_t: [Operand] = [a_arng_zm1621_v2_arng_d_check, a_arng_zn510_v1_size_bhs2224, a_arng_zd_size_bhs2224]
 
+//go:linkname zm_d_imm_zn_d_zd_d_1 cmd/internal/obj/arm64.Zm_D_imm___Zn_D__Zd_D__1
 export let zm_d_imm_zn_d_zd_d_1: [Operand] = [a_arngidx_zm1620_64_bit_arng_d_check_i1_2021_64_bit, a_arng_zn510_v1_arng_d_check, a_arng_zd_arng_d_check]
 
+//go:linkname zm_d_imm_zn_d_zd_d_2 cmd/internal/obj/arm64.Zm_D_imm___Zn_D__Zd_D__2
 export let zm_d_imm_zn_d_zd_d_2: [Operand] = [a_arngidx_zm1620_double_precision_arng_d_check_i1_2021_double_precision, a_arng_zn510_v1_arng_d_check, a_arng_zd_arng_d_check]
 
+//go:linkname zm_d_imm_zn_d_zda_d_1 cmd/internal/obj/arm64.Zm_D_imm___Zn_D__Zda_D__1
 export let zm_d_imm_zn_d_zda_d_1: [Operand] = [a_arngidx_zm1620_64_bit_arng_d_check_i1_2021_64_bit, a_arng_zn510_v1_arng_d_check, a_arng_zda3_rd_src_dst_arng_d_check]
 
+//go:linkname zm_d_imm_zn_d_zda_d_2 cmd/internal/obj/arm64.Zm_D_imm___Zn_D__Zda_D__2
 export let zm_d_imm_zn_d_zda_d_2: [Operand] = [a_arngidx_zm1620_double_precision_arng_d_check_i1_2021_double_precision, a_arng_zn510_v1_arng_d_check, a_arng_zda3_rd_src_dst_arng_d_check]
 
+//go:linkname zm_h_zdn_h_pg_m_zdn_h cmd/internal/obj/arm64.Zm_H__Zdn_H__PgM__Zdn_H
 export let zm_h_zdn_h_pg_m_zdn_h: [Operand] = [a_arng_zm510_v1_arng_h_check, a_arng_zdn_dest_arng_h_check, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_arng_h_check]
 
+//go:linkname zm_h_zn_h_pg_m_zda_h cmd/internal/obj/arm64.Zm_H__Zn_H__PgM__Zda_H
 export let zm_h_zn_h_pg_m_zda_h: [Operand] = [a_arng_zm1621_v2_arng_h_check, a_arng_zn510_v1_arng_h_check, a_pregzm_pg1013_merge_pred_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_h_zn_h_zd_h cmd/internal/obj/arm64.Zm_H__Zn_H__Zd_H
 export let zm_h_zn_h_zd_h: [Operand] = [a_arng_zm1621_v2_arng_h_check, a_arng_zn510_v1_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_h_zn_h_zda_h cmd/internal/obj/arm64.Zm_H__Zn_H__Zda_H
 export let zm_h_zn_h_zda_h: [Operand] = [a_arng_zm1621_v2_arng_h_check, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_h_zn_h_zda_s cmd/internal/obj/arm64.Zm_H__Zn_H__Zda_S
 export let zm_h_zn_h_zda_s: [Operand] = [a_arng_zm1621_v2_arng_h_check, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_h_imm_zn_h_zd_h_1 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zd_H__1
 export let zm_h_imm_zn_h_zd_h_1: [Operand] = [a_arngidx_zm1619_16_bit32_bit_arng_h_check_i3h_i3l_1923_16_bit, a_arng_zn510_v1_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_h_imm_zn_h_zd_h_2 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zd_H__2
 export let zm_h_imm_zn_h_zd_h_2: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1922, a_arng_zn510_v1_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_h_imm_zn_h_zd_h_3 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zd_H__3
 export let zm_h_imm_zn_h_zd_h_3: [Operand] = [a_arngidx_zm1619_half_single_precision_arng_h_check_i3h_i3l_1923_half_precision, a_arng_zn510_v1_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_h_imm_zn_h_zd_s cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zd_S
 export let zm_h_imm_zn_h_zd_s: [Operand] = [a_arngidx_zm1619_32_bit_arng_h_check_i3h_i3l_1119_32_bit, a_arng_zn510_v1_arng_h_check, a_arng_zd_arng_s_check]
 
+//go:linkname zm_h_imm_zn_h_zda_d cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_D
 export let zm_h_imm_zn_h_zda_d: [Operand] = [a_arngidx_zm1620_16_to64_bit_arng_h_check_i1_2021_16_to64_bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_d_check]
 
+//go:linkname zm_h_imm_zn_h_zda_h_1 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_H__1
 export let zm_h_imm_zn_h_zda_h_1: [Operand] = [a_arngidx_zm1619_16_bit32_bit_arng_h_check_i3h_i3l_1923_16_bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_h_imm_zn_h_zda_h_2 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_H__2
 export let zm_h_imm_zn_h_zda_h_2: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1922, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_h_imm_zn_h_zda_h_3 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_H__3
 export let zm_h_imm_zn_h_zda_h_3: [Operand] = [a_arngidx_zm1619_half_single_precision_arng_h_check_i3h_i3l_1923_half_precision, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname zm_h_imm_zn_h_zda_s_1 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_S__1
 export let zm_h_imm_zn_h_zda_s_1: [Operand] = [a_arngidx_zm1619_32_bit_arng_h_check_i3h_i3l_1119_32_bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_h_imm_zn_h_zda_s_2 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_S__2
 export let zm_h_imm_zn_h_zda_s_2: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_h_check_i3h_i3l_1119, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_h_imm_zn_h_zda_s_3 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_S__3
 export let zm_h_imm_zn_h_zda_s_3: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_h_check_i2_1921_pair16_bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_h_imm_zn_h_zda_s_4 cmd/internal/obj/arm64.Zm_H_imm___Zn_H__Zda_S__4
 export let zm_h_imm_zn_h_zda_s_4: [Operand] = [a_arngidx_zm_1619_range0_7_v2_arng_h_check_i2_1921_16_to32_bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_q_zn_q_zd_q cmd/internal/obj/arm64.Zm_Q__Zn_Q__Zd_Q
 export let zm_q_zn_q_zd_q: [Operand] = [a_arng_zm1621_v2_arng_q_check, a_arng_zn510_v1_arng_q_check, a_arng_zd_arng_q_check]
 
+//go:linkname zm_q_index_zdn1_b_zdn2_b_zdn1_b_zdn2_b_ cmd/internal/obj/arm64.Zm_Q_index____Zdn1_B_Zdn2_B____Zdn1_B_Zdn2_B_
 export let zm_q_index_zdn1_b_zdn2_b_zdn1_b_zdn2_b_: [Operand] = [a_arngidx_zm510_v1_arng_q_check_i21921, a_reglist_range_zdn15_v1_arng_b_check_zdn15_v2_arng_b_check, a_reglist_range_zdn15_v1_arng_b_check_zdn15_v2_arng_b_check]
 
+//go:linkname zm_q_index_zdn1_b_zdn4_b_zdn1_b_zdn4_b_ cmd/internal/obj/arm64.Zm_Q_index____Zdn1_B_Zdn4_B____Zdn1_B_Zdn4_B_
 export let zm_q_index_zdn1_b_zdn4_b_zdn1_b_zdn4_b_: [Operand] = [a_arngidx_zm510_v1_arng_q_check_i21921, a_reglist_range_zdn25_v1_arng_b_check_zdn25_v2_arng_b_check, a_reglist_range_zdn25_v1_arng_b_check_zdn25_v2_arng_b_check]
 
+//go:linkname zm_s_zdn_s_zdn_s cmd/internal/obj/arm64.Zm_S__Zdn_S__Zdn_S
 export let zm_s_zdn_s_zdn_s: [Operand] = [a_arng_zm510_v1_arng_s_check, a_arng_zdn_dest_arng_s_check, a_arng_zdn_dest_arng_s_check]
 
+//go:linkname zm_s_zn_s_zd_s cmd/internal/obj/arm64.Zm_S__Zn_S__Zd_S
 export let zm_s_zn_s_zd_s: [Operand] = [a_arng_zm1621_v2_arng_s_check, a_arng_zn510_v1_arng_s_check, a_arng_zd_arng_s_check]
 
+//go:linkname zm_s_zn_s_zda_s cmd/internal/obj/arm64.Zm_S__Zn_S__Zda_S
 export let zm_s_zn_s_zda_s: [Operand] = [a_arng_zm1621_v2_arng_s_check, a_arng_zn510_v1_arng_s_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_s_imm_zn_s_zd_d cmd/internal/obj/arm64.Zm_S_imm___Zn_S__Zd_D
 export let zm_s_imm_zn_s_zd_d: [Operand] = [a_arngidx_zm1620_64_bit_arng_s_check_i2h_i2l_1120_64_bit, a_arng_zn510_v1_arng_s_check, a_arng_zd_arng_d_check]
 
+//go:linkname zm_s_imm_zn_s_zd_s_1 cmd/internal/obj/arm64.Zm_S_imm___Zn_S__Zd_S__1
 export let zm_s_imm_zn_s_zd_s_1: [Operand] = [a_arngidx_zm1619_16_bit32_bit_arng_s_check_i2_1921_32_bit, a_arng_zn510_v1_arng_s_check, a_arng_zd_arng_s_check]
 
+//go:linkname zm_s_imm_zn_s_zd_s_2 cmd/internal/obj/arm64.Zm_S_imm___Zn_S__Zd_S__2
 export let zm_s_imm_zn_s_zd_s_2: [Operand] = [a_arngidx_zm1619_half_single_precision_arng_s_check_i2_1921_single_precision, a_arng_zn510_v1_arng_s_check, a_arng_zd_arng_s_check]
 
+//go:linkname zm_s_imm_zn_s_zda_d cmd/internal/obj/arm64.Zm_S_imm___Zn_S__Zda_D
 export let zm_s_imm_zn_s_zda_d: [Operand] = [a_arngidx_zm1620_64_bit_arng_s_check_i2h_i2l_1120_64_bit, a_arng_zn510_v1_arng_s_check, a_arng_zda3_rd_src_dst_arng_d_check]
 
+//go:linkname zm_s_imm_zn_s_zda_s_1 cmd/internal/obj/arm64.Zm_S_imm___Zn_S__Zda_S__1
 export let zm_s_imm_zn_s_zda_s_1: [Operand] = [a_arngidx_zm1619_16_bit32_bit_arng_s_check_i2_1921_32_bit, a_arng_zn510_v1_arng_s_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_s_imm_zn_s_zda_s_2 cmd/internal/obj/arm64.Zm_S_imm___Zn_S__Zda_S__2
 export let zm_s_imm_zn_s_zda_s_2: [Operand] = [a_arngidx_zm1619_half_single_precision_arng_s_check_i2_1921_single_precision, a_arng_zn510_v1_arng_s_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname zm_t_rdn_pg_rdn cmd/internal/obj/arm64.Zm_T__Rdn__Pg__Rdn
 export let zm_t_rdn_pg_rdn: [Operand] = [a_arng_zm510_v2_size_bhsd2224, a_spzgreg_noop_rdn05_zr, a_preg_pg1013_noop, a_spzgreg_noop_rdn05_zr]
 
+//go:linkname zm_t_vdn_pg_vdn_1 cmd/internal/obj/arm64.Zm_T__Vdn__Pg__Vdn__1
 export let zm_t_vdn_pg_vdn_1: [Operand] = [a_arng_zm510_v2_size_bhsd2224, a_vreg_noop_vdn05, a_preg_pg1013_noop, a_vreg_noop_vdn05]
 
+//go:linkname zm_t_vdn_pg_vdn_2 cmd/internal/obj/arm64.Zm_T__Vdn__Pg__Vdn__2
 export let zm_t_vdn_pg_vdn_2: [Operand] = [a_arng_zm510_v2_size_hsd2224, a_vreg_noop_vdn05, a_preg_pg1013_noop, a_vreg_noop_vdn05]
 
+//go:linkname zm_t_zdn_t_pg_m_zdn_t_1 cmd/internal/obj/arm64.Zm_T__Zdn_T__PgM__Zdn_T__1
 export let zm_t_zdn_t_pg_m_zdn_t_1: [Operand] = [a_arng_zm510_v1_size_bhsd2224, a_arng_zdn_dest_size_bhsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_bhsd2224]
 
+//go:linkname zm_t_zdn_t_pg_m_zdn_t_2 cmd/internal/obj/arm64.Zm_T__Zdn_T__PgM__Zdn_T__2
 export let zm_t_zdn_t_pg_m_zdn_t_2: [Operand] = [a_arng_zm510_v1_size_hsd2224, a_arng_zdn_dest_size_hsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_hsd2224]
 
+//go:linkname zm_t_zdn_t_pg_m_zdn_t_3 cmd/internal/obj/arm64.Zm_T__Zdn_T__PgM__Zdn_T__3
 export let zm_t_zdn_t_pg_m_zdn_t_3: [Operand] = [a_arng_zm510_v1_size_hsd2224_no00, a_arng_zdn_dest_size_hsd2224_no00, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_hsd2224_no00]
 
+//go:linkname zm_t_zdn_t_pg_m_zdn_t_4 cmd/internal/obj/arm64.Zm_T__Zdn_T__PgM__Zdn_T__4
 export let zm_t_zdn_t_pg_m_zdn_t_4: [Operand] = [a_arng_zm510_v1_size0_sd2223, a_arng_zdn_dest_size0_sd2223, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size0_sd2223]
 
+//go:linkname zm_t_zdn_t_pg_zdn_t cmd/internal/obj/arm64.Zm_T__Zdn_T__Pg__Zdn_T
 export let zm_t_zdn_t_pg_zdn_t: [Operand] = [a_arng_zm510_v1_size_bhsd2224, a_arng_zdn_dest_size_bhsd2224, a_preg_pg1013_noop, a_arng_zdn_dest_size_bhsd2224]
 
+//go:linkname zm_t_zdn_t_pv_zdn_t cmd/internal/obj/arm64.Zm_T__Zdn_T__Pv__Zdn_T
 export let zm_t_zdn_t_pv_zdn_t: [Operand] = [a_arng_zm510_v1_size_bhsd2224, a_arng_zdn_dest_size_bhsd2224, a_preg_pv1013_noop, a_arng_zdn_dest_size_bhsd2224]
 
+//go:linkname zm_t_zn_t_pg_m_zda_t_1 cmd/internal/obj/arm64.Zm_T__Zn_T__PgM__Zda_T__1
 export let zm_t_zn_t_pg_m_zda_t_1: [Operand] = [a_arng_zm1621_v2_size_hsd2224_no00, a_arng_zn510_v1_size_hsd2224_no00, a_pregzm_pg1013_merge_pred_check, a_arng_zda3_rd_src_dst_size_hsd2224_no00]
 
+//go:linkname zm_t_zn_t_pg_m_zda_t_2 cmd/internal/obj/arm64.Zm_T__Zn_T__PgM__Zda_T__2
 export let zm_t_zn_t_pg_m_zda_t_2: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_arng_zn510_v1_size_bhsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zda3_rd_src_dst_size_bhsd2224]
 
+//go:linkname zm_t_zn_t_pg_z_pd_t_1 cmd/internal/obj/arm64.Zm_T__Zn_T__PgZ__Pd_T__1
 export let zm_t_zn_t_pg_z_pd_t_1: [Operand] = [a_arng_zm1621_v2_size_hsd2224, a_arng_zn510_v1_size_hsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size_hsd2224]
 
+//go:linkname zm_t_zn_t_pg_z_pd_t_2 cmd/internal/obj/arm64.Zm_T__Zn_T__PgZ__Pd_T__2
 export let zm_t_zn_t_pg_z_pd_t_2: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_arng_zn510_v1_size_bhsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size_bhsd2224]
 
+//go:linkname zm_t_zn_t_pg_z_pd_t_3 cmd/internal/obj/arm64.Zm_T__Zn_T__PgZ__Pd_T__3
 export let zm_t_zn_t_pg_z_pd_t_3: [Operand] = [a_arng_zm1621_v2_size0_bh2223, a_arng_zn510_v1_size0_bh2223, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size0_bh2223]
 
+//go:linkname zm_t_zn_t_pg_z_zd_t cmd/internal/obj/arm64.Zm_T__Zn_T__PgZ__Zd_T
 export let zm_t_zn_t_pg_z_zd_t: [Operand] = [a_arng_zm1621_v2_size0_sd2223, a_arng_zn510_v1_size0_sd2223, a_pregzm_pg1013_zero_pred_check, a_arng_zd_size0_sd2223]
 
+//go:linkname zm_t_zn_t_pv_zd_t cmd/internal/obj/arm64.Zm_T__Zn_T__Pv__Zd_T
 export let zm_t_zn_t_pv_zd_t: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_arng_zn510_v1_size_bhsd2224, a_preg_pv1014_noop, a_arng_zd_size_bhsd2224]
 
+//go:linkname zm_t_zn_t_zd_t_1 cmd/internal/obj/arm64.Zm_T__Zn_T__Zd_T__1
 export let zm_t_zn_t_zd_t_1: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_arng_zn510_v1_size_bhsd2224, a_arng_zd_size_bhsd2224]
 
+//go:linkname zm_t_zn_t_zd_t_2 cmd/internal/obj/arm64.Zm_T__Zn_T__Zd_T__2
 export let zm_t_zn_t_zd_t_2: [Operand] = [a_arng_zm1621_v2_size_hsd2224_no00, a_arng_zn510_v1_size_hsd2224_no00, a_arng_zd_size_hsd2224_no00]
 
+//go:linkname zm_t_zn_t_zd_t_3 cmd/internal/obj/arm64.Zm_T__Zn_T__Zd_T__3
 export let zm_t_zn_t_zd_t_3: [Operand] = [a_arng_zm1621_v2_size_hsd2224, a_arng_zn510_v1_size_hsd2224, a_arng_zd_size_hsd2224]
 
+//go:linkname zm_t_zn_t_zda_t_1 cmd/internal/obj/arm64.Zm_T__Zn_T__Zda_T__1
 export let zm_t_zn_t_zda_t_1: [Operand] = [a_arng_zm1621_v2_sz_sd2223, a_arng_zn510_v1_sz_sd2223, a_arng_zda3_rd_src_dst_sz_sd2223]
 
+//go:linkname zm_t_zn_t_zda_t_2 cmd/internal/obj/arm64.Zm_T__Zn_T__Zda_T__2
 export let zm_t_zn_t_zda_t_2: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_arng_zn510_v1_size_bhsd2224, a_arng_zda3_rd_src_dst_size_bhsd2224]
 
+//go:linkname zm_t_zn1_t_zn2_t_zd_t cmd/internal/obj/arm64.Zm_T___Zn1_T__Zn2_T___Zd_T
 export let zm_t_zn1_t_zn2_t_zd_t: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_reglist2_gen_zn510_v1_size_bhsd2224_gen_zn510_v2_size_bhsd2224, a_arng_zd_size_bhsd2224]
 
+//go:linkname zm_t_zn_t_zd_t cmd/internal/obj/arm64.Zm_T___Zn_T___Zd_T
 export let zm_t_zn_t_zd_t: [Operand] = [a_arng_zm1621_v2_size_bhsd2224, a_reglist1_zn510_v1_size_bhsd2224, a_arng_zd_size_bhsd2224]
 
+//go:linkname zm_tb_zn_t_zd_t cmd/internal/obj/arm64.Zm_Tb__Zn_T__Zd_T
 export let zm_tb_zn_t_zd_t: [Operand] = [a_arng_zm1621_v2_size_tb_bhs2224, a_arng_zn510_v1_size_hsd2224, a_arng_zd_size_hsd2224]
 
+//go:linkname zm_tb_zn_tb_zd_t_1 cmd/internal/obj/arm64.Zm_Tb__Zn_Tb__Zd_T__1
 export let zm_tb_zn_tb_zd_t_1: [Operand] = [a_arng_zm1621_v2_size_tb_bhs2224, a_arng_zn510_v1_size_tb_bhs2224, a_arng_zd_size_hsd2224]
 
+//go:linkname zm_tb_zn_tb_zd_t_2 cmd/internal/obj/arm64.Zm_Tb__Zn_Tb__Zd_T__2
 export let zm_tb_zn_tb_zd_t_2: [Operand] = [a_arng_zm1621_v2_size_tb_hsd2224_offset1, a_arng_zn510_v1_size_tb_hsd2224_offset1, a_arng_zd_size_bhs2224_offset1]
 
+//go:linkname zm_tb_zn_tb_zd_t_3 cmd/internal/obj/arm64.Zm_Tb__Zn_Tb__Zd_T__3
 export let zm_tb_zn_tb_zd_t_3: [Operand] = [a_arng_zm1621_v2_size_tb_bs2224, a_arng_zn510_v1_size_tb_bs2224, a_arng_zd_size_hd2224]
 
+//go:linkname zm_tb_zn_tb_zda_t_1 cmd/internal/obj/arm64.Zm_Tb__Zn_Tb__Zda_T__1
 export let zm_tb_zn_tb_zda_t_1: [Operand] = [a_arng_zm1621_v2_size_tb_bhs2224, a_arng_zn510_v1_size_tb_bhs2224, a_arng_zda3_rd_src_dst_size_hsd2224]
 
+//go:linkname zm_tb_zn_tb_zda_t_2 cmd/internal/obj/arm64.Zm_Tb__Zn_Tb__Zda_T__2
 export let zm_tb_zn_tb_zda_t_2: [Operand] = [a_arng_zm1621_v2_size0_tb_bh2223, a_arng_zn510_v1_size0_tb_bh2223, a_arng_zda3_rd_src_dst_size0_sd2223]
 
+//go:linkname zm_zn1_b_zn2_b_zd_b cmd/internal/obj/arm64.Zm___Zn1_B__Zn2_B___Zd_B
 export let zm_zn1_b_zn2_b_zd_b: [Operand] = [a_zreg_zm1621_v1_noop, a_reglist2_zn510_table1_arng_b_check_zn510_table2_arng_b_check, a_arng_zd_arng_b_check]
 
+//go:linkname zm_index_zn1_h_zn2_h_zd_h_1 cmd/internal/obj/arm64.Zm_index____Zn1_H__Zn2_H___Zd_H__1
 export let zm_index_zn1_h_zn2_h_zd_h_1: [Operand] = [a_zregidx_zm1621_v1_noop_i22224_hw, a_reglist2_zn510_table1_arng_h_check_zn510_table2_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_index_zn1_h_zn2_h_zd_h_2 cmd/internal/obj/arm64.Zm_index____Zn1_H__Zn2_H___Zd_H__2
 export let zm_index_zn1_h_zn2_h_zd_h_2: [Operand] = [a_zregidx_zm1621_v1_noop_i12324, a_reglist2_zn510_table1_arng_h_check_zn510_table2_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_index_zn_b_zd_b_1 cmd/internal/obj/arm64.Zm_index____Zn_B___Zd_B__1
 export let zm_index_zn_b_zd_b_1: [Operand] = [a_zregidx_zm1621_v1_noop_i22224, a_reglist1_zn510_table3_arng_b_check, a_arng_zd_arng_b_check]
 
+//go:linkname zm_index_zn_b_zd_b_2 cmd/internal/obj/arm64.Zm_index____Zn_B___Zd_B__2
 export let zm_index_zn_b_zd_b_2: [Operand] = [a_zregidx_zm1621_v1_noop_i12324_b, a_reglist1_zn510_table3_arng_b_check, a_arng_zd_arng_b_check]
 
+//go:linkname zm_index_zn_h_zd_h_1 cmd/internal/obj/arm64.Zm_index____Zn_H___Zd_H__1
 export let zm_index_zn_h_zd_h_1: [Operand] = [a_zregidx_zm1621_v1_noop_i3224_i31213, a_reglist1_zn510_table3_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zm_index_zn_h_zd_h_2 cmd/internal/obj/arm64.Zm_index____Zn_H___Zd_H__2
 export let zm_index_zn_h_zd_h_2: [Operand] = [a_zregidx_zm1621_v1_noop_i22224_hw, a_reglist1_zn510_table3_arng_h_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn1_h_zn2_h_zd_b cmd/internal/obj/arm64.Zn1_H_Zn2_H___Zd_B
 export let zn1_h_zn2_h_zd_b: [Operand] = [a_reglist_range_zn610_v1_arng_h_check_zn610_v2_arng_h_check, a_arng_zd_arng_b_check]
 
+//go:linkname zn1_s_zn2_s_zd_b cmd/internal/obj/arm64.Zn1_S_Zn2_S___Zd_B
 export let zn1_s_zn2_s_zd_b: [Operand] = [a_reglist_range_zn610_v1_arng_s_check_zn610_v2_arng_s_check, a_arng_zd_arng_b_check]
 
+//go:linkname zn1_s_zn2_s_zd_h cmd/internal/obj/arm64.Zn1_S_Zn2_S___Zd_H
 export let zn1_s_zn2_s_zd_h: [Operand] = [a_reglist_range_zn610_v1_arng_s_check_zn610_v2_arng_s_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn1_t_zn2_t_pv_zd_t cmd/internal/obj/arm64.Zn1_T__Zn2_T___Pv__Zd_T
 export let zn1_t_zn2_t_pv_zd_t: [Operand] = [a_reglist2_zn510_multi_src1_size_bhsd2224_zn510_multi_src2_size_bhsd2224, a_preg_pv1013_noop, a_arng_zd_size_bhsd2224]
 
+//go:linkname zn1_tb_zn2_tb_zd_t cmd/internal/obj/arm64.Zn1_Tb_Zn2_Tb___Zd_T
 export let zn1_tb_zn2_tb_zd_t: [Operand] = [a_reglist_range_zn610_v1_size_tb_hsd2224_offset1_zn610_v2_size_tb_hsd2224_offset1, a_arng_zd_size_bhs2224_offset1]
 
+//go:linkname zn_b_zd_h cmd/internal/obj/arm64.Zn_B__Zd_H
 export let zn_b_zd_h: [Operand] = [a_arng_zn510_src_arng_b_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_d_pg_m_zd_d cmd/internal/obj/arm64.Zn_D__PgM__Zd_D
 export let zn_d_pg_m_zd_d: [Operand] = [a_arng_zn510_src_arng_d_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_d_check]
 
+//go:linkname zn_d_pg_m_zd_h cmd/internal/obj/arm64.Zn_D__PgM__Zd_H
 export let zn_d_pg_m_zd_h: [Operand] = [a_arng_zn510_src_arng_d_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_d_pg_m_zd_s cmd/internal/obj/arm64.Zn_D__PgM__Zd_S
 export let zn_d_pg_m_zd_s: [Operand] = [a_arng_zn510_src_arng_d_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_s_check]
 
+//go:linkname zn_d_pg_z_zd_d cmd/internal/obj/arm64.Zn_D__PgZ__Zd_D
 export let zn_d_pg_z_zd_d: [Operand] = [a_arng_zn510_src_arng_d_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_d_check]
 
+//go:linkname zn_d_pg_z_zd_h cmd/internal/obj/arm64.Zn_D__PgZ__Zd_H
 export let zn_d_pg_z_zd_h: [Operand] = [a_arng_zn510_src_arng_d_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_d_pg_z_zd_s cmd/internal/obj/arm64.Zn_D__PgZ__Zd_S
 export let zn_d_pg_z_zd_s: [Operand] = [a_arng_zn510_src_arng_d_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_s_check]
 
+//go:linkname zn_d_xm_pg_z_zt_d_ cmd/internal/obj/arm64.Zn_D__Xm___PgZ___Zt_D_
 export let zn_d_xm_pg_z_zt_d_: [Operand] = [a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname zn_d_xm_pg_z_zt_q_ cmd/internal/obj/arm64.Zn_D__Xm___PgZ___Zt_Q_
 export let zn_d_xm_pg_z_zt_q_: [Operand] = [a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_q_check]
 
+//go:linkname zn_d_zm_d_sxt_wamount_zd_d cmd/internal/obj/arm64.Zn_D__Zm_D__SXTWamount___Zd_D
 export let zn_d_zm_d_sxt_wamount_zd_d: [Operand] = [a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_sxtw_check_msz1012_amount, a_arng_zd_arng_d_check]
 
+//go:linkname zn_d_zm_d_uxt_wamount_zd_d cmd/internal/obj/arm64.Zn_D__Zm_D__UXTWamount___Zd_D
 export let zn_d_zm_d_uxt_wamount_zd_d: [Operand] = [a_memext_zn510_v2_arng_d_check_zm1621_v3_arng_d_check_mod_uxtw_check_msz1012_amount, a_arng_zd_arng_d_check]
 
+//go:linkname zn_d_cimm_pg_z_zt_d_1 cmd/internal/obj/arm64.Zn_D__cimm___PgZ___Zt_D___1
 export let zn_d_cimm_pg_z_zt_d_1: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v4, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname zn_d_cimm_pg_z_zt_d_2 cmd/internal/obj/arm64.Zn_D__cimm___PgZ___Zt_D___2
 export let zn_d_cimm_pg_z_zt_d_2: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname zn_d_cimm_pg_z_zt_d_3 cmd/internal/obj/arm64.Zn_D__cimm___PgZ___Zt_D___3
 export let zn_d_cimm_pg_z_zt_d_3: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname zn_d_cimm_pg_z_zt_d_4 cmd/internal/obj/arm64.Zn_D__cimm___PgZ___Zt_D___4
 export let zn_d_cimm_pg_z_zt_d_4: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v3, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_d_check]
 
+//go:linkname zn_d_cimm_pg_prfop_1 cmd/internal/obj/arm64.Zn_D__cimm___Pg__prfop__1
 export let zn_d_cimm_pg_prfop_1: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v4, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_d_cimm_pg_prfop_2 cmd/internal/obj/arm64.Zn_D__cimm___Pg__prfop__2
 export let zn_d_cimm_pg_prfop_2: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v3, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_d_cimm_pg_prfop_3 cmd/internal/obj/arm64.Zn_D__cimm___Pg__prfop__3
 export let zn_d_cimm_pg_prfop_3: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v1, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_d_cimm_pg_prfop_4 cmd/internal/obj/arm64.Zn_D__cimm___Pg__prfop__4
 export let zn_d_cimm_pg_prfop_4: [Operand] = [a_memoff_zn510_v2_arng_d_check_imm51621_v2, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_h_pg_m_zd_d cmd/internal/obj/arm64.Zn_H__PgM__Zd_D
 export let zn_h_pg_m_zd_d: [Operand] = [a_arng_zn510_src_arng_h_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_d_check]
 
+//go:linkname zn_h_pg_m_zd_h cmd/internal/obj/arm64.Zn_H__PgM__Zd_H
 export let zn_h_pg_m_zd_h: [Operand] = [a_arng_zn510_src_arng_h_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_h_pg_m_zd_s cmd/internal/obj/arm64.Zn_H__PgM__Zd_S
 export let zn_h_pg_m_zd_s: [Operand] = [a_arng_zn510_src_arng_h_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_s_check]
 
+//go:linkname zn_h_pg_z_zd_d cmd/internal/obj/arm64.Zn_H__PgZ__Zd_D
 export let zn_h_pg_z_zd_d: [Operand] = [a_arng_zn510_src_arng_h_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_d_check]
 
+//go:linkname zn_h_pg_z_zd_h cmd/internal/obj/arm64.Zn_H__PgZ__Zd_H
 export let zn_h_pg_z_zd_h: [Operand] = [a_arng_zn510_src_arng_h_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_h_pg_z_zd_s cmd/internal/obj/arm64.Zn_H__PgZ__Zd_S
 export let zn_h_pg_z_zd_s: [Operand] = [a_arng_zn510_src_arng_h_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_s_check]
 
+//go:linkname zn_q_pg_m_zd_q cmd/internal/obj/arm64.Zn_Q__PgM__Zd_Q
 export let zn_q_pg_m_zd_q: [Operand] = [a_arng_zn510_src_arng_q_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_q_check]
 
+//go:linkname zn_q_pg_z_zd_q cmd/internal/obj/arm64.Zn_Q__PgZ__Zd_Q
 export let zn_q_pg_z_zd_q: [Operand] = [a_arng_zn510_src_arng_q_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_q_check]
 
+//go:linkname zn_s_pg_m_zd_d cmd/internal/obj/arm64.Zn_S__PgM__Zd_D
 export let zn_s_pg_m_zd_d: [Operand] = [a_arng_zn510_src_arng_s_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_d_check]
 
+//go:linkname zn_s_pg_m_zd_h cmd/internal/obj/arm64.Zn_S__PgM__Zd_H
 export let zn_s_pg_m_zd_h: [Operand] = [a_arng_zn510_src_arng_s_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_s_pg_m_zd_s cmd/internal/obj/arm64.Zn_S__PgM__Zd_S
 export let zn_s_pg_m_zd_s: [Operand] = [a_arng_zn510_src_arng_s_check, a_pregzm_pg1013_merge_pred_check, a_arng_zd_arng_s_check]
 
+//go:linkname zn_s_pg_z_zd_d cmd/internal/obj/arm64.Zn_S__PgZ__Zd_D
 export let zn_s_pg_z_zd_d: [Operand] = [a_arng_zn510_src_arng_s_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_d_check]
 
+//go:linkname zn_s_pg_z_zd_h cmd/internal/obj/arm64.Zn_S__PgZ__Zd_H
 export let zn_s_pg_z_zd_h: [Operand] = [a_arng_zn510_src_arng_s_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_h_check]
 
+//go:linkname zn_s_pg_z_zd_s cmd/internal/obj/arm64.Zn_S__PgZ__Zd_S
 export let zn_s_pg_z_zd_s: [Operand] = [a_arng_zn510_src_arng_s_check, a_pregzm_pg1013_zero_pred_check, a_arng_zd_arng_s_check]
 
+//go:linkname zn_s_xm_pg_z_zt_s_ cmd/internal/obj/arm64.Zn_S__Xm___PgZ___Zt_S_
 export let zn_s_xm_pg_z_zt_s_: [Operand] = [a_memext_zn510_v2_arng_s_check_rm1621_xzr_noop_no_mod_check_no_amt_check, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname zn_s_cimm_pg_z_zt_s_1 cmd/internal/obj/arm64.Zn_S__cimm___PgZ___Zt_S___1
 export let zn_s_cimm_pg_z_zt_s_1: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v4, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname zn_s_cimm_pg_z_zt_s_2 cmd/internal/obj/arm64.Zn_S__cimm___PgZ___Zt_S___2
 export let zn_s_cimm_pg_z_zt_s_2: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v1, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname zn_s_cimm_pg_z_zt_s_3 cmd/internal/obj/arm64.Zn_S__cimm___PgZ___Zt_S___3
 export let zn_s_cimm_pg_z_zt_s_3: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v2, a_pregzm_pg1013_zero_pred_check, a_reglist1_zt05_arng_s_check]
 
+//go:linkname zn_s_cimm_pg_prfop_1 cmd/internal/obj/arm64.Zn_S__cimm___Pg__prfop__1
 export let zn_s_cimm_pg_prfop_1: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v4, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_s_cimm_pg_prfop_2 cmd/internal/obj/arm64.Zn_S__cimm___Pg__prfop__2
 export let zn_s_cimm_pg_prfop_2: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v3, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_s_cimm_pg_prfop_3 cmd/internal/obj/arm64.Zn_S__cimm___Pg__prfop__3
 export let zn_s_cimm_pg_prfop_3: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v1, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_s_cimm_pg_prfop_4 cmd/internal/obj/arm64.Zn_S__cimm___Pg__prfop__4
 export let zn_s_cimm_pg_prfop_4: [Operand] = [a_memoff_zn510_v2_arng_s_check_imm51621_v2, a_preg_pg1013_noop, a_special_prfop04]
 
+//go:linkname zn_t_pg_m_zd_t_1 cmd/internal/obj/arm64.Zn_T__PgM__Zd_T__1
 export let zn_t_pg_m_zd_t_1: [Operand] = [a_arng_zn510_src_size_hsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size_hsd2224]
 
+//go:linkname zn_t_pg_m_zd_t_2 cmd/internal/obj/arm64.Zn_T__PgM__Zd_T__2
 export let zn_t_pg_m_zd_t_2: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size_bhsd2224]
 
+//go:linkname zn_t_pg_m_zd_t_3 cmd/internal/obj/arm64.Zn_T__PgM__Zd_T__3
 export let zn_t_pg_m_zd_t_3: [Operand] = [a_arng_zn510_src_sz_sd1718, a_pregzm_pg1013_merge_pred_check, a_arng_zd_sz_sd1718]
 
+//go:linkname zn_t_pg_m_zd_t_4 cmd/internal/obj/arm64.Zn_T__PgM__Zd_T__4
 export let zn_t_pg_m_zd_t_4: [Operand] = [a_arng_zn510_src_size_byte_merge_zero, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size_byte_merge_zero]
 
+//go:linkname zn_t_pg_m_zd_t_5 cmd/internal/obj/arm64.Zn_T__PgM__Zd_T__5
 export let zn_t_pg_m_zd_t_5: [Operand] = [a_arng_zn510_src_size0_halfword_merge_zero, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size0_halfword_merge_zero]
 
+//go:linkname zn_t_pg_m_zd_t_6 cmd/internal/obj/arm64.Zn_T__PgM__Zd_T__6
 export let zn_t_pg_m_zd_t_6: [Operand] = [a_arng_zn510_src_size_hsd1719, a_pregzm_pg1013_merge_pred_check, a_arng_zd_size_hsd1719]
 
+//go:linkname zn_t_pg_zm_zd_t cmd/internal/obj/arm64.Zn_T__PgZM__Zd_T
 export let zn_t_pg_zm_zd_t: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_pregzm_pg1013_pred_qual_m1617, a_arng_zd_size_bhsd2224]
 
+//go:linkname zn_t_pg_z_zd_t_1 cmd/internal/obj/arm64.Zn_T__PgZ__Zd_T__1
 export let zn_t_pg_z_zd_t_1: [Operand] = [a_arng_zn510_src_size_hsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_zd_size_hsd2224]
 
+//go:linkname zn_t_pg_z_zd_t_2 cmd/internal/obj/arm64.Zn_T__PgZ__Zd_T__2
 export let zn_t_pg_z_zd_t_2: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_zd_size_bhsd2224]
 
+//go:linkname zn_t_pg_z_zd_t_3 cmd/internal/obj/arm64.Zn_T__PgZ__Zd_T__3
 export let zn_t_pg_z_zd_t_3: [Operand] = [a_arng_zn510_src_sz_sd1415, a_pregzm_pg1013_zero_pred_check, a_arng_zd_sz_sd1415]
 
+//go:linkname zn_t_pg_z_zd_t_4 cmd/internal/obj/arm64.Zn_T__PgZ__Zd_T__4
 export let zn_t_pg_z_zd_t_4: [Operand] = [a_arng_zn510_src_size_byte_merge_zero, a_pregzm_pg1013_zero_pred_check, a_arng_zd_size_byte_merge_zero]
 
+//go:linkname zn_t_pg_z_zd_t_5 cmd/internal/obj/arm64.Zn_T__PgZ__Zd_T__5
 export let zn_t_pg_z_zd_t_5: [Operand] = [a_arng_zn510_src_size0_halfword_merge_zero, a_pregzm_pg1013_zero_pred_check, a_arng_zd_size0_halfword_merge_zero]
 
+//go:linkname zn_t_pg_z_zd_t_6 cmd/internal/obj/arm64.Zn_T__PgZ__Zd_T__6
 export let zn_t_pg_z_zd_t_6: [Operand] = [a_arng_zn510_src_size_hsd1315, a_pregzm_pg1013_zero_pred_check, a_arng_zd_size_hsd1315]
 
+//go:linkname zn_t_pg_dd_1 cmd/internal/obj/arm64.Zn_T__Pg__Dd__1
 export let zn_t_pg_dd_1: [Operand] = [a_arng_zn510_src_size_bhs2224, a_preg_pg1013_noop, a_vreg_noop_vd0564]
 
+//go:linkname zn_t_pg_dd_2 cmd/internal/obj/arm64.Zn_T__Pg__Dd__2
 export let zn_t_pg_dd_2: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_preg_pg1013_noop, a_vreg_noop_vd0564]
 
+//go:linkname zn_t_pg_rd cmd/internal/obj/arm64.Zn_T__Pg__Rd
 export let zn_t_pg_rd: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_preg_pg1013_noop, a_spzgreg_noop_rd05_zr]
 
+//go:linkname zn_t_pg_vd_1 cmd/internal/obj/arm64.Zn_T__Pg__Vd__1
 export let zn_t_pg_vd_1: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_preg_pg1013_noop, a_vreg_noop_vd05]
 
+//go:linkname zn_t_pg_vd_2 cmd/internal/obj/arm64.Zn_T__Pg__Vd__2
 export let zn_t_pg_vd_2: [Operand] = [a_arng_zn510_src_size_hsd2224, a_preg_pg1013_noop, a_vreg_noop_vd05]
 
+//go:linkname zn_t_pg_zd_t_1 cmd/internal/obj/arm64.Zn_T__Pg__Zd_T__1
 export let zn_t_pg_zd_t_1: [Operand] = [a_arng_zn510_src_sz_byte_halfword, a_preg_pg1013_noop, a_arng_zd_sz_byte_halfword]
 
+//go:linkname zn_t_pg_zd_t_2 cmd/internal/obj/arm64.Zn_T__Pg__Zd_T__2
 export let zn_t_pg_zd_t_2: [Operand] = [a_arng_zn510_src_sz_word_doubleword, a_preg_pg1013_noop, a_arng_zd_sz_word_doubleword]
 
+//go:linkname zn_t_pg_zd_t_3 cmd/internal/obj/arm64.Zn_T__Pg__Zd_T__3
 export let zn_t_pg_zd_t_3: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_preg_pg1013_noop, a_arng_zd_size_bhsd2224]
 
+//go:linkname zn_t_zd_t_1 cmd/internal/obj/arm64.Zn_T__Zd_T__1
 export let zn_t_zd_t_1: [Operand] = [a_arng_zn510_src_size_hsd2224, a_arng_zd_size_hsd2224]
 
+//go:linkname zn_t_zd_t_2 cmd/internal/obj/arm64.Zn_T__Zd_T__2
 export let zn_t_zd_t_2: [Operand] = [a_arng_zn510_src_size_bhsd2224, a_arng_zd_size_bhsd2224]
 
+//go:linkname zn_t_zm_t_mod_amount_zd_t cmd/internal/obj/arm64.Zn_T__Zm_T__mod_amount___Zd_T
 export let zn_t_zm_t_mod_amount_zd_t: [Operand] = [a_memext_zn510_v2_sz_sd2223_zm1621_v3_sz_sd2223_msz1012_msz1012_amount, a_arng_zd_sz_sd2223]
 
+//go:linkname zn_t_imm_zd_t_1 cmd/internal/obj/arm64.Zn_T_imm___Zd_T__1
 export let zn_t_imm_zd_t_1: [Operand] = [a_arngidx_zn510_src_tsz_1621_size_specifier5_imm2_tsz_delegate, a_arng_zd_tsz_1621_size_specifier5]
 
+//go:linkname zn_t_imm_zd_t_2 cmd/internal/obj/arm64.Zn_T_imm___Zd_T__2
 export let zn_t_imm_zd_t_2: [Operand] = [a_arngidx_zn510_src_tsz_1620_size_specifier4_i1_tsz_delegate, a_arng_zd_tsz_1620_size_specifier4]
 
+//go:linkname zn_tb_pg_m_zda_t cmd/internal/obj/arm64.Zn_Tb__PgM__Zda_T
 export let zn_tb_pg_m_zda_t: [Operand] = [a_arng_zn510_v1_size_tb_bhs2224, a_pregzm_pg1013_merge_pred_check, a_arng_zda_dest_size_hsd2224]
 
+//go:linkname zn_tb_pg_vd_t_1 cmd/internal/obj/arm64.Zn_Tb__Pg__Vd_T__1
 export let zn_tb_pg_vd_t_1: [Operand] = [a_arng_zn510_src_size_tb_bhsd2224, a_preg_pg1013_noop, a_arng_vd_size16_b8_h4_s2_d]
 
+//go:linkname zn_tb_pg_vd_t_2 cmd/internal/obj/arm64.Zn_Tb__Pg__Vd_T__2
 export let zn_tb_pg_vd_t_2: [Operand] = [a_arng_zn510_src_size_tb_hsd2224_offset1, a_preg_pg1013_noop, a_arng_vd_size8_h4_s2_d]
 
+//go:linkname zn_tb_zd_t_1 cmd/internal/obj/arm64.Zn_Tb__Zd_T__1
 export let zn_tb_zd_t_1: [Operand] = [a_arng_zn510_src_size_tb_bhs2224, a_arng_zd_size_hsd2224]
 
+//go:linkname zn_tb_zd_t_2 cmd/internal/obj/arm64.Zn_Tb__Zd_T__2
 export let zn_tb_zd_t_2: [Operand] = [a_arng_zn510_src_tszh_tszl_tb_hsd, a_arng_zd_tszh_tszl_bhs]
 
+//go:linkname zn_pd_b cmd/internal/obj/arm64.Zn__Pd_B
 export let zn_pd_b: [Operand] = [a_zreg_zn510_src_noop, a_arng_pd_arng_b_check]
 
+//go:linkname zn_zd cmd/internal/obj/arm64.Zn__Zd
 export let zn_zd: [Operand] = [a_zreg_zn510_src_noop, a_zreg_zd_noop]
 
+//go:linkname zn_imm_pd_d cmd/internal/obj/arm64.Zn_imm___Pd_D
 export let zn_imm_pd_d: [Operand] = [a_zregidx_zn510_src_noop_i3h_i3l_1722_doubleword, a_arng_pd_arng_d_check]
 
+//go:linkname zn_imm_pd_h cmd/internal/obj/arm64.Zn_imm___Pd_H
 export let zn_imm_pd_h: [Operand] = [a_zregidx_zn510_src_noop_i1_1718_halfword, a_arng_pd_arng_h_check]
 
+//go:linkname zn_imm_pd_s cmd/internal/obj/arm64.Zn_imm___Pd_S
 export let zn_imm_pd_s: [Operand] = [a_zregidx_zn510_src_noop_i2_1719_word, a_arng_pd_arng_s_check]
 
+//go:linkname zt1_b_zt2_b_p_ng_xn_sp_xm_ cmd/internal/obj/arm64.Zt1_B_Zt2_B___PNg___XnSP__Xm_
 export let zt1_b_zt2_b_p_ng_xn_sp_xm_: [Operand] = [a_reglist_range_zt15_v1_arng_b_check_zt15_v2_arng_b_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt1_b_zt2_b_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_B_Zt2_B___PNg___XnSP__cimm__MUL_VL_
 export let zt1_b_zt2_b_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt15_v1_arng_b_check_zt15_v2_arng_b_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v9]
 
+//go:linkname zt1_b_zt4_b_p_ng_xn_sp_xm_ cmd/internal/obj/arm64.Zt1_B_Zt4_B___PNg___XnSP__Xm_
 export let zt1_b_zt4_b_p_ng_xn_sp_xm_: [Operand] = [a_reglist_range_zt25_v1_arng_b_check_zt25_v2_arng_b_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt1_b_zt4_b_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_B_Zt4_B___PNg___XnSP__cimm__MUL_VL_
 export let zt1_b_zt4_b_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt25_v1_arng_b_check_zt25_v2_arng_b_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v8]
 
+//go:linkname zt1_b_zt2_b_zt3_b_zt4_b_pg_xn_sp_xm_ cmd/internal/obj/arm64.Zt1_B__Zt2_B__Zt3_B__Zt4_B___Pg___XnSP__Xm_
 export let zt1_b_zt2_b_zt3_b_zt4_b_pg_xn_sp_xm_: [Operand] = [a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_arng_b_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt1_b_zt2_b_zt3_b_zt4_b_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_B__Zt2_B__Zt3_B__Zt4_B___Pg___XnSP__cimm__MUL_VL_
 export let zt1_b_zt2_b_zt3_b_zt4_b_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist4_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check_zt054_arng_b_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v4]
 
+//go:linkname zt1_b_zt2_b_zt3_b_pg_xn_sp_xm_ cmd/internal/obj/arm64.Zt1_B__Zt2_B__Zt3_B___Pg___XnSP__Xm_
 export let zt1_b_zt2_b_zt3_b_pg_xn_sp_xm_: [Operand] = [a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt1_b_zt2_b_zt3_b_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_B__Zt2_B__Zt3_B___Pg___XnSP__cimm__MUL_VL_
 export let zt1_b_zt2_b_zt3_b_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist3_zt051_arng_b_check_zt052_arng_b_check_zt053_arng_b_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v3]
 
+//go:linkname zt1_b_zt2_b_pg_xn_sp_xm_ cmd/internal/obj/arm64.Zt1_B__Zt2_B___Pg___XnSP__Xm_
 export let zt1_b_zt2_b_pg_xn_sp_xm_: [Operand] = [a_reglist2_zt051_arng_b_check_zt052_arng_b_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt1_b_zt2_b_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_B__Zt2_B___Pg___XnSP__cimm__MUL_VL_
 export let zt1_b_zt2_b_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist2_zt051_arng_b_check_zt052_arng_b_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v6]
 
+//go:linkname zt1_d_zt2_d_p_ng_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt1_D_Zt2_D___PNg___XnSP__Xm__LSL_c3_
 export let zt1_d_zt2_d_p_ng_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist_range_zt15_v1_arng_d_check_zt15_v2_arng_d_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt1_d_zt2_d_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_D_Zt2_D___PNg___XnSP__cimm__MUL_VL_
 export let zt1_d_zt2_d_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt15_v1_arng_d_check_zt15_v2_arng_d_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v9]
 
+//go:linkname zt1_d_zt4_d_p_ng_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt1_D_Zt4_D___PNg___XnSP__Xm__LSL_c3_
 export let zt1_d_zt4_d_p_ng_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist_range_zt25_v1_arng_d_check_zt25_v2_arng_d_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt1_d_zt4_d_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_D_Zt4_D___PNg___XnSP__cimm__MUL_VL_
 export let zt1_d_zt4_d_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt25_v1_arng_d_check_zt25_v2_arng_d_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v8]
 
+//go:linkname zt1_d_zt2_d_zt3_d_zt4_d_pg_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt1_D__Zt2_D__Zt3_D__Zt4_D___Pg___XnSP__Xm__LSL_c3_
 export let zt1_d_zt2_d_zt3_d_zt4_d_pg_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt1_d_zt2_d_zt3_d_zt4_d_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_D__Zt2_D__Zt3_D__Zt4_D___Pg___XnSP__cimm__MUL_VL_
 export let zt1_d_zt2_d_zt3_d_zt4_d_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist4_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check_zt054_arng_d_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v4]
 
+//go:linkname zt1_d_zt2_d_zt3_d_pg_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt1_D__Zt2_D__Zt3_D___Pg___XnSP__Xm__LSL_c3_
 export let zt1_d_zt2_d_zt3_d_pg_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt1_d_zt2_d_zt3_d_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_D__Zt2_D__Zt3_D___Pg___XnSP__cimm__MUL_VL_
 export let zt1_d_zt2_d_zt3_d_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist3_zt051_arng_d_check_zt052_arng_d_check_zt053_arng_d_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v3]
 
+//go:linkname zt1_d_zt2_d_pg_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt1_D__Zt2_D___Pg___XnSP__Xm__LSL_c3_
 export let zt1_d_zt2_d_pg_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist2_zt051_arng_d_check_zt052_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt1_d_zt2_d_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_D__Zt2_D___Pg___XnSP__cimm__MUL_VL_
 export let zt1_d_zt2_d_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist2_zt051_arng_d_check_zt052_arng_d_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v6]
 
+//go:linkname zt1_h_zt2_h_p_ng_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt1_H_Zt2_H___PNg___XnSP__Xm__LSL_c1_
 export let zt1_h_zt2_h_p_ng_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist_range_zt15_v1_arng_h_check_zt15_v2_arng_h_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt1_h_zt2_h_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_H_Zt2_H___PNg___XnSP__cimm__MUL_VL_
 export let zt1_h_zt2_h_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt15_v1_arng_h_check_zt15_v2_arng_h_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v9]
 
+//go:linkname zt1_h_zt4_h_p_ng_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt1_H_Zt4_H___PNg___XnSP__Xm__LSL_c1_
 export let zt1_h_zt4_h_p_ng_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist_range_zt25_v1_arng_h_check_zt25_v2_arng_h_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt1_h_zt4_h_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_H_Zt4_H___PNg___XnSP__cimm__MUL_VL_
 export let zt1_h_zt4_h_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt25_v1_arng_h_check_zt25_v2_arng_h_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v8]
 
+//go:linkname zt1_h_zt2_h_zt3_h_zt4_h_pg_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt1_H__Zt2_H__Zt3_H__Zt4_H___Pg___XnSP__Xm__LSL_c1_
 export let zt1_h_zt2_h_zt3_h_zt4_h_pg_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_arng_h_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt1_h_zt2_h_zt3_h_zt4_h_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_H__Zt2_H__Zt3_H__Zt4_H___Pg___XnSP__cimm__MUL_VL_
 export let zt1_h_zt2_h_zt3_h_zt4_h_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist4_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check_zt054_arng_h_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v4]
 
+//go:linkname zt1_h_zt2_h_zt3_h_pg_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt1_H__Zt2_H__Zt3_H___Pg___XnSP__Xm__LSL_c1_
 export let zt1_h_zt2_h_zt3_h_pg_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt1_h_zt2_h_zt3_h_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_H__Zt2_H__Zt3_H___Pg___XnSP__cimm__MUL_VL_
 export let zt1_h_zt2_h_zt3_h_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist3_zt051_arng_h_check_zt052_arng_h_check_zt053_arng_h_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v3]
 
+//go:linkname zt1_h_zt2_h_pg_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt1_H__Zt2_H___Pg___XnSP__Xm__LSL_c1_
 export let zt1_h_zt2_h_pg_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist2_zt051_arng_h_check_zt052_arng_h_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt1_h_zt2_h_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_H__Zt2_H___Pg___XnSP__cimm__MUL_VL_
 export let zt1_h_zt2_h_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist2_zt051_arng_h_check_zt052_arng_h_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v6]
 
+//go:linkname zt1_q_zt2_q_zt3_q_zt4_q_pg_xn_sp_xm_lsl_c4_ cmd/internal/obj/arm64.Zt1_Q__Zt2_Q__Zt3_Q__Zt4_Q___Pg___XnSP__Xm__LSL_c4_
 export let zt1_q_zt2_q_zt3_q_zt4_q_pg_xn_sp_xm_lsl_c4_: [Operand] = [a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_arng_q_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check]
 
+//go:linkname zt1_q_zt2_q_zt3_q_zt4_q_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_Q__Zt2_Q__Zt3_Q__Zt4_Q___Pg___XnSP__cimm__MUL_VL_
 export let zt1_q_zt2_q_zt3_q_zt4_q_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist4_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check_zt054_arng_q_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v4]
 
+//go:linkname zt1_q_zt2_q_zt3_q_pg_xn_sp_xm_lsl_c4_ cmd/internal/obj/arm64.Zt1_Q__Zt2_Q__Zt3_Q___Pg___XnSP__Xm__LSL_c4_
 export let zt1_q_zt2_q_zt3_q_pg_xn_sp_xm_lsl_c4_: [Operand] = [a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check]
 
+//go:linkname zt1_q_zt2_q_zt3_q_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_Q__Zt2_Q__Zt3_Q___Pg___XnSP__cimm__MUL_VL_
 export let zt1_q_zt2_q_zt3_q_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist3_zt051_arng_q_check_zt052_arng_q_check_zt053_arng_q_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v3]
 
+//go:linkname zt1_q_zt2_q_pg_xn_sp_xm_lsl_c4_ cmd/internal/obj/arm64.Zt1_Q__Zt2_Q___Pg___XnSP__Xm__LSL_c4_
 export let zt1_q_zt2_q_pg_xn_sp_xm_lsl_c4_: [Operand] = [a_reglist2_zt051_arng_q_check_zt052_arng_q_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt4_check]
 
+//go:linkname zt1_q_zt2_q_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_Q__Zt2_Q___Pg___XnSP__cimm__MUL_VL_
 export let zt1_q_zt2_q_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist2_zt051_arng_q_check_zt052_arng_q_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v6]
 
+//go:linkname zt1_s_zt2_s_p_ng_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt1_S_Zt2_S___PNg___XnSP__Xm__LSL_c2_
 export let zt1_s_zt2_s_p_ng_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist_range_zt15_v1_arng_s_check_zt15_v2_arng_s_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt1_s_zt2_s_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_S_Zt2_S___PNg___XnSP__cimm__MUL_VL_
 export let zt1_s_zt2_s_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt15_v1_arng_s_check_zt15_v2_arng_s_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v9]
 
+//go:linkname zt1_s_zt4_s_p_ng_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt1_S_Zt4_S___PNg___XnSP__Xm__LSL_c2_
 export let zt1_s_zt4_s_p_ng_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist_range_zt25_v1_arng_s_check_zt25_v2_arng_s_check, a_preg_p_ng1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt1_s_zt4_s_p_ng_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_S_Zt4_S___PNg___XnSP__cimm__MUL_VL_
 export let zt1_s_zt4_s_p_ng_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist_range_zt25_v1_arng_s_check_zt25_v2_arng_s_check, a_preg_p_ng1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v8]
 
+//go:linkname zt1_s_zt2_s_zt3_s_zt4_s_pg_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt1_S__Zt2_S__Zt3_S__Zt4_S___Pg___XnSP__Xm__LSL_c2_
 export let zt1_s_zt2_s_zt3_s_zt4_s_pg_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt1_s_zt2_s_zt3_s_zt4_s_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_S__Zt2_S__Zt3_S__Zt4_S___Pg___XnSP__cimm__MUL_VL_
 export let zt1_s_zt2_s_zt3_s_zt4_s_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist4_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check_zt054_arng_s_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v4]
 
+//go:linkname zt1_s_zt2_s_zt3_s_pg_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt1_S__Zt2_S__Zt3_S___Pg___XnSP__Xm__LSL_c2_
 export let zt1_s_zt2_s_zt3_s_pg_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt1_s_zt2_s_zt3_s_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_S__Zt2_S__Zt3_S___Pg___XnSP__cimm__MUL_VL_
 export let zt1_s_zt2_s_zt3_s_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist3_zt051_arng_s_check_zt052_arng_s_check_zt053_arng_s_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v3]
 
+//go:linkname zt1_s_zt2_s_pg_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt1_S__Zt2_S___Pg___XnSP__Xm__LSL_c2_
 export let zt1_s_zt2_s_pg_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist2_zt051_arng_s_check_zt052_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt1_s_zt2_s_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt1_S__Zt2_S___Pg___XnSP__cimm__MUL_VL_
 export let zt1_s_zt2_s_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist2_zt051_arng_s_check_zt052_arng_s_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v6]
 
+//go:linkname zt_b_pg_xn_sp_xm_ cmd/internal/obj/arm64.Zt_B___Pg___XnSP__Xm_
 export let zt_b_pg_xn_sp_xm_: [Operand] = [a_reglist1_zt05_arng_b_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt_b_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt_B___Pg___XnSP__cimm__MUL_VL_
 export let zt_b_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist1_zt05_arng_b_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_d_pg_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Xm__LSL_c3_
 export let zt_d_pg_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D_
 export let zt_d_pg_xn_sp_zm_d_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_no_mod_check_no_amt_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_lsl_c1_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__LSL_c1_
 export let zt_d_pg_xn_sp_zm_d_lsl_c1_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_lsl_c2_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__LSL_c2_
 export let zt_d_pg_xn_sp_zm_d_lsl_c2_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_lsl_c3_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__LSL_c3_
 export let zt_d_pg_xn_sp_zm_d_lsl_c3_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_mod_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__mod_
 export let zt_d_pg_xn_sp_zm_d_mod_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_no_amt_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_mod_c1_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__mod_c1_
 export let zt_d_pg_xn_sp_zm_d_mod_c1_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt1_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_mod_c2_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__mod_c2_
 export let zt_d_pg_xn_sp_zm_d_mod_c2_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt2_check]
 
+//go:linkname zt_d_pg_xn_sp_zm_d_mod_c3_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__Zm_D__mod_c3_
 export let zt_d_pg_xn_sp_zm_d_mod_c3_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_d_check_xs1415_mod_amt3_check]
 
+//go:linkname zt_d_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt_D___Pg___XnSP__cimm__MUL_VL_
 export let zt_d_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_d_pg_zn_d_xm_ cmd/internal/obj/arm64.Zt_D___Pg___Zn_D__Xm_
 export let zt_d_pg_zn_d_xm_: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt_d_pg_zn_d_cimm_1 cmd/internal/obj/arm64.Zt_D___Pg___Zn_D__cimm___1
 export let zt_d_pg_zn_d_cimm_1: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_d_check_imm51621_v4]
 
+//go:linkname zt_d_pg_zn_d_cimm_2 cmd/internal/obj/arm64.Zt_D___Pg___Zn_D__cimm___2
 export let zt_d_pg_zn_d_cimm_2: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_d_check_imm51621_v3]
 
+//go:linkname zt_d_pg_zn_d_cimm_3 cmd/internal/obj/arm64.Zt_D___Pg___Zn_D__cimm___3
 export let zt_d_pg_zn_d_cimm_3: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_d_check_imm51621_v1]
 
+//go:linkname zt_d_pg_zn_d_cimm_4 cmd/internal/obj/arm64.Zt_D___Pg___Zn_D__cimm___4
 export let zt_d_pg_zn_d_cimm_4: [Operand] = [a_reglist1_zt05_arng_d_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_d_check_imm51621_v2]
 
+//go:linkname zt_h_pg_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt_H___Pg___XnSP__Xm__LSL_c1_
 export let zt_h_pg_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist1_zt05_arng_h_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt_h_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt_H___Pg___XnSP__cimm__MUL_VL_
 export let zt_h_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist1_zt05_arng_h_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_q_pg_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt_Q___Pg___XnSP__Xm__LSL_c2_
 export let zt_q_pg_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist1_zt05_arng_q_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt_q_pg_xn_sp_xm_lsl_c3_ cmd/internal/obj/arm64.Zt_Q___Pg___XnSP__Xm__LSL_c3_
 export let zt_q_pg_xn_sp_xm_lsl_c3_: [Operand] = [a_reglist1_zt05_arng_q_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt3_check]
 
+//go:linkname zt_q_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt_Q___Pg___XnSP__cimm__MUL_VL_
 export let zt_q_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist1_zt05_arng_q_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_q_pg_zn_d_xm_ cmd/internal/obj/arm64.Zt_Q___Pg___Zn_D__Xm_
 export let zt_q_pg_zn_d_xm_: [Operand] = [a_reglist1_zt05_arng_q_check, a_preg_pg1013_noop, a_memext_zn510_v2_arng_d_check_rm1621_xzr_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt_s_pg_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt_S___Pg___XnSP__Xm__LSL_c2_
 export let zt_s_pg_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt_s_pg_xn_sp_zm_s_mod_ cmd/internal/obj/arm64.Zt_S___Pg___XnSP__Zm_S__mod_
 export let zt_s_pg_xn_sp_zm_s_mod_: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_no_amt_check]
 
+//go:linkname zt_s_pg_xn_sp_zm_s_mod_c1_ cmd/internal/obj/arm64.Zt_S___Pg___XnSP__Zm_S__mod_c1_
 export let zt_s_pg_xn_sp_zm_s_mod_c1_: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt1_check]
 
+//go:linkname zt_s_pg_xn_sp_zm_s_mod_c2_ cmd/internal/obj/arm64.Zt_S___Pg___XnSP__Zm_S__mod_c2_
 export let zt_s_pg_xn_sp_zm_s_mod_c2_: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_zm1621_v3_arng_s_check_xs1415_mod_amt2_check]
 
+//go:linkname zt_s_pg_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt_S___Pg___XnSP__cimm__MUL_VL_
 export let zt_s_pg_xn_sp_cimm_mul_vl_: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_s_pg_zn_s_xm_ cmd/internal/obj/arm64.Zt_S___Pg___Zn_S__Xm_
 export let zt_s_pg_zn_s_xm_: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memext_zn510_v2_arng_s_check_rm1621_xzr_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt_s_pg_zn_s_cimm_1 cmd/internal/obj/arm64.Zt_S___Pg___Zn_S__cimm___1
 export let zt_s_pg_zn_s_cimm_1: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_s_check_imm51621_v4]
 
+//go:linkname zt_s_pg_zn_s_cimm_2 cmd/internal/obj/arm64.Zt_S___Pg___Zn_S__cimm___2
 export let zt_s_pg_zn_s_cimm_2: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_s_check_imm51621_v1]
 
+//go:linkname zt_s_pg_zn_s_cimm_3 cmd/internal/obj/arm64.Zt_S___Pg___Zn_S__cimm___3
 export let zt_s_pg_zn_s_cimm_3: [Operand] = [a_reglist1_zt05_arng_s_check, a_preg_pg1013_noop, a_memoff_zn510_v2_arng_s_check_imm51621_v2]
 
+//go:linkname zt_t_pg_xn_sp_xm_ cmd/internal/obj/arm64.Zt_T___Pg___XnSP__Xm_
 export let zt_t_pg_xn_sp_xm_: [Operand] = [a_reglist1_zt05_size2123_v1, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_no_mod_check_no_amt_check]
 
+//go:linkname zt_t_pg_xn_sp_xm_lsl_c1_ cmd/internal/obj/arm64.Zt_T___Pg___XnSP__Xm__LSL_c1_
 export let zt_t_pg_xn_sp_xm_lsl_c1_: [Operand] = [a_reglist1_zt05_size2123_v2, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt1_check]
 
+//go:linkname zt_t_pg_xn_sp_xm_lsl_c2_ cmd/internal/obj/arm64.Zt_T___Pg___XnSP__Xm__LSL_c2_
 export let zt_t_pg_xn_sp_xm_lsl_c2_: [Operand] = [a_reglist1_zt05_sz2122, a_preg_pg1013_noop, a_memext_rn510_spv2_noop_rm1621_v2_noop_mod_lsl_check_mod_amt2_check]
 
+//go:linkname zt_t_pg_xn_sp_cimm_mul_vl_1 cmd/internal/obj/arm64.Zt_T___Pg___XnSP__cimm__MUL_VL___1
 export let zt_t_pg_xn_sp_cimm_mul_vl_1: [Operand] = [a_reglist1_zt05_size2123_v1, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_t_pg_xn_sp_cimm_mul_vl_2 cmd/internal/obj/arm64.Zt_T___Pg___XnSP__cimm__MUL_VL___2
 export let zt_t_pg_xn_sp_cimm_mul_vl_2: [Operand] = [a_reglist1_zt05_size2123_v2, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_t_pg_xn_sp_cimm_mul_vl_3 cmd/internal/obj/arm64.Zt_T___Pg___XnSP__cimm__MUL_VL___3
 export let zt_t_pg_xn_sp_cimm_mul_vl_3: [Operand] = [a_reglist1_zt05_sz2122, a_preg_pg1013_noop, a_memoffmulvl_rn510_spv2_noop_imm41620_v5]
 
+//go:linkname zt_xn_sp_cimm_mul_vl_ cmd/internal/obj/arm64.Zt___XnSP__cimm__MUL_VL_
 export let zt_xn_sp_cimm_mul_vl_: [Operand] = [a_zreg_zt05_noop, a_memoffmulvl_rn510_spv2_noop_imm9h1622_l1013]
 
+//go:linkname c0_0_zn_t_pg_z_pd_t cmd/internal/obj/arm64.c0_0__Zn_T__PgZ__Pd_T
 let c0_0_zn_t_pg_z_pd_t: [Operand] = [a_imm_fimm0_0_56, a_arng_zn510_src_size_hsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size_hsd2224]
 
+//go:linkname cconst_pg_m_zd_t cmd/internal/obj/arm64.cconst__PgM__Zd_T
 let cconst_pg_m_zd_t: [Operand] = [a_imm_imm8_513_fimm, a_pregzm_pg1620_merge_pred_check, a_arng_zd_size_hsd2224]
 
+//go:linkname cconst_zd_t_1 cmd/internal/obj/arm64.cconst__Zd_T__1
 let cconst_zd_t_1: [Operand] = [a_imm_imm13_518, a_arng_zd_size_imm13_no_op]
 
+//go:linkname cconst_zd_t_2 cmd/internal/obj/arm64.cconst__Zd_T__2
 let cconst_zd_t_2: [Operand] = [a_imm_imm8_513_fimm, a_arng_zd_size_hsd2224]
 
+//go:linkname cconst_zdn_t_pg_m_zdn_t_1 cmd/internal/obj/arm64.cconst__Zdn_T__PgM__Zdn_T__1
 let cconst_zdn_t_pg_m_zdn_t_1: [Operand] = [a_imm_shift_tsz58_range1, a_arng_zdn_src_dst_size_bhsd_tsz810, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_src_dst_size_bhsd_tsz810]
 
+//go:linkname cconst_zdn_t_pg_m_zdn_t_2 cmd/internal/obj/arm64.cconst__Zdn_T__PgM__Zdn_T__2
 let cconst_zdn_t_pg_m_zdn_t_2: [Operand] = [a_imm_shift_tsz58_range0, a_arng_zdn_src_dst_size_bhsd_tsz810, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_src_dst_size_bhsd_tsz810]
 
+//go:linkname cconst_zdn_t_zdn_t cmd/internal/obj/arm64.cconst__Zdn_T__Zdn_T
 let cconst_zdn_t_zdn_t: [Operand] = [a_imm_imm13_518, a_arng_zdn_src_dst_size_imm13_no_op, a_arng_zdn_src_dst_size_imm13_no_op]
 
+//go:linkname cconst_zm_t_zdn_t_zdn_t cmd/internal/obj/arm64.cconst__Zm_T__Zdn_T__Zdn_T
 let cconst_zm_t_zdn_t_zdn_t: [Operand] = [a_imm_shift_tsz1619_range1_v2, a_arng_zm510_v1_size_bhsd_tsz1921, a_arng_zdn_dest_size_bhsd_tsz1921, a_arng_zdn_dest_size_bhsd_tsz1921]
 
+//go:linkname cconst_zn_t_zd_t_1 cmd/internal/obj/arm64.cconst__Zn_T__Zd_T__1
 let cconst_zn_t_zd_t_1: [Operand] = [a_imm_shift_tsz1619_range1_v2, a_arng_zn510_src_size_bhsd_tsz1921, a_arng_zd_size_bhsd_tsz1921]
 
+//go:linkname cconst_zn_t_zd_t_2 cmd/internal/obj/arm64.cconst__Zn_T__Zd_T__2
 let cconst_zn_t_zd_t_2: [Operand] = [a_imm_shift_tsz1619_range0_v2, a_arng_zn510_src_size_bhsd_tsz1921, a_arng_zd_size_bhsd_tsz1921]
 
+//go:linkname cconst_zn_t_zda_t cmd/internal/obj/arm64.cconst__Zn_T__Zda_T
 let cconst_zn_t_zda_t: [Operand] = [a_imm_shift_tsz1619_range1_v2, a_arng_zn510_v1_size_bhsd_tsz1921, a_arng_zda3_rd_src_dst_size_bhsd_tsz1921]
 
+//go:linkname cconst_zn_tb_zd_t_1 cmd/internal/obj/arm64.cconst__Zn_Tb__Zd_T__1
 let cconst_zn_tb_zd_t_1: [Operand] = [a_imm_shift_tsz1619_range1_v1, a_arng_zn510_src_size_hsd_tsz1921_unique, a_arng_zd_size_bhs_tsz1921]
 
+//go:linkname cconst_zn_tb_zd_t_2 cmd/internal/obj/arm64.cconst__Zn_Tb__Zd_T__2
 let cconst_zn_tb_zd_t_2: [Operand] = [a_imm_shift_tsz1619_range0_v1, a_arng_zn510_src_size_bhs_tsz1921_unique, a_arng_zd_size_hsd_tsz1921]
 
+//go:linkname cconst_zn1_h_zn2_h_zd_b cmd/internal/obj/arm64.cconst___Zn1_H_Zn2_H___Zd_B
 let cconst_zn1_h_zn2_h_zd_b: [Operand] = [a_imm_imm31619, a_reglist_range_zn610_v1_arng_h_check_zn610_v2_arng_h_check, a_arng_zd_arng_b_check]
 
+//go:linkname cconst_zn1_s_zn2_s_zd_h cmd/internal/obj/arm64.cconst___Zn1_S_Zn2_S___Zd_H
 let cconst_zn1_s_zn2_s_zd_h: [Operand] = [a_imm_imm41620_v7, a_reglist_range_zn610_v1_arng_s_check_zn610_v2_arng_s_check, a_arng_zd_arng_h_check]
 
+//go:linkname cconst_zn1_tb_zn2_tb_zd_t cmd/internal/obj/arm64.cconst___Zn1_Tb_Zn2_Tb___Zd_T
 let cconst_zn1_tb_zn2_tb_zd_t: [Operand] = [a_imm_imm3_tsize1621_stub, a_reglist_range_zn610_v1_tsize1921_v2_zn610_v2_tsize1921_v2, a_arng_zd_tsize1921_v1]
 
+//go:linkname cimm2_cimm1_zd_t cmd/internal/obj/arm64.cimm2__cimm1__Zd_T
 let cimm2_cimm1_zd_t: [Operand] = [a_imm_imm5b_signed_1621, a_imm_imm5_signed_510, a_arng_zd_size_bhsd2224]
 
+//go:linkname cimm_rn_zd_t cmd/internal/obj/arm64.cimm__Rn__Zd_T
 let cimm_rn_zd_t: [Operand] = [a_imm_imm5_signed_1621_v1, a_spzgreg_noop_rn510_zr, a_arng_zd_size_bhsd2224]
 
+//go:linkname cimm_xd cmd/internal/obj/arm64.cimm__Xd
 let cimm_xd: [Operand] = [a_imm_imm6_signed_511, a_spzgreg_noop_rd05]
 
+//go:linkname cimm_xn_sp_xd_sp cmd/internal/obj/arm64.cimm__XnSP__XdSP
 let cimm_xn_sp_xd_sp: [Operand] = [a_imm_imm6_signed_511, a_spzgreg_x_check_rn1621_sp_allowed, a_spzgreg_x_check_rd05_sp_allowed]
 
+//go:linkname cimm_zdn_t_zdn_t_1 cmd/internal/obj/arm64.cimm__Zdn_T__Zdn_T__1
 let cimm_zdn_t_zdn_t_1: [Operand] = [a_imm_imm8_signed_513, a_arng_zdn_src_dst_size_bhsd2224, a_arng_zdn_src_dst_size_bhsd2224]
 
+//go:linkname cimm_zdn_t_zdn_t_2 cmd/internal/obj/arm64.cimm__Zdn_T__Zdn_T__2
 let cimm_zdn_t_zdn_t_2: [Operand] = [a_imm_imm8_unsigned_513, a_arng_zdn_src_dst_size_bhsd2224, a_arng_zdn_src_dst_size_bhsd2224]
 
+//go:linkname cimm_zm_b_zdn_b_zdn_b_1 cmd/internal/obj/arm64.cimm__Zm_B__Zdn_B__Zdn_B__1
 let cimm_zm_b_zdn_b_zdn_b_1: [Operand] = [a_imm_imm8h_imm8l_unsigned, a_arng_zm510_v1_arng_b_check, a_arng_zdn_dest_arng_b_check, a_arng_zdn_dest_arng_b_check]
 
+//go:linkname cimm_zm_b_zdn_b_zdn_b_2 cmd/internal/obj/arm64.cimm__Zm_B__Zdn_B__Zdn_B__2
 let cimm_zm_b_zdn_b_zdn_b_2: [Operand] = [a_imm_imm4_unsigned_1620, a_arng_zm510_v1_arng_b_check, a_arng_zdn_dest_arng_b_check, a_arng_zdn_dest_arng_b_check]
 
+//go:linkname cimm_zm_t_zdn_t_zdn_t cmd/internal/obj/arm64.cimm__Zm_T__Zdn_T__Zdn_T
 let cimm_zm_t_zdn_t_zdn_t: [Operand] = [a_imm_imm3_unsigned_1619, a_arng_zm510_v1_size_hsd2224, a_arng_zdn_dest_size_hsd2224, a_arng_zdn_dest_size_hsd2224]
 
+//go:linkname cimm_zn_t_pg_z_pd_t_1 cmd/internal/obj/arm64.cimm__Zn_T__PgZ__Pd_T__1
 let cimm_zn_t_pg_z_pd_t_1: [Operand] = [a_imm_imm5_signed_1621_v2, a_arng_zn510_src_size_bhsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size_bhsd2224]
 
+//go:linkname cimm_zn_t_pg_z_pd_t_2 cmd/internal/obj/arm64.cimm__Zn_T__PgZ__Pd_T__2
 let cimm_zn_t_pg_z_pd_t_2: [Operand] = [a_imm_imm7_unsigned_1421, a_arng_zn510_src_size_bhsd2224, a_pregzm_pg1013_zero_pred_check, a_arng_pd_size_bhsd2224]
 
+//go:linkname cimm_zn1_b_zn2_b_zd_b cmd/internal/obj/arm64.cimm___Zn1_B__Zn2_B___Zd_B
 let cimm_zn1_b_zn2_b_zd_b: [Operand] = [a_imm_imm8h_imm8l_unsigned, a_reglist2_zn510_multi_src1_arng_b_check_zn510_multi_src2_arng_b_check, a_arng_zd_arng_b_check]
 
+//go:linkname cimm_shift_pg_m_zd_t cmd/internal/obj/arm64.cimm__shift__PgM__Zd_T
 let cimm_shift_pg_m_zd_t: [Operand] = [a_imm_imm8_signed_lsl8, a_pregzm_pg1620_merge_pred_check, a_arng_zd_size_bhsd2224]
 
+//go:linkname cimm_shift_pg_z_zd_t cmd/internal/obj/arm64.cimm__shift__PgZ__Zd_T
 let cimm_shift_pg_z_zd_t: [Operand] = [a_imm_imm8_signed_lsl8, a_pregzm_pg1620_zero_pred_check, a_arng_zd_size_bhsd2224]
 
+//go:linkname cimm_shift_zd_t cmd/internal/obj/arm64.cimm__shift__Zd_T
 let cimm_shift_zd_t: [Operand] = [a_imm_imm8_signed_lsl8, a_arng_zd_size_bhsd2224]
 
+//go:linkname cimm_shift_zdn_t_zdn_t cmd/internal/obj/arm64.cimm__shift__Zdn_T__Zdn_T
 let cimm_shift_zdn_t_zdn_t: [Operand] = [a_imm_imm8_unsigned_lsl8, a_arng_zdn_src_dst_size_bhsd2224, a_arng_zdn_src_dst_size_bhsd2224]
 
+//go:linkname const_zdn_t_pg_m_zdn_t_1 cmd/internal/obj/arm64.const__Zdn_T__PgM__Zdn_T__1
 let const_zdn_t_pg_m_zdn_t_1: [Operand] = [a_imm_fimm0_0_1_0_56, a_arng_zdn_src_dst_size_hsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_src_dst_size_hsd2224]
 
+//go:linkname const_zdn_t_pg_m_zdn_t_2 cmd/internal/obj/arm64.const__Zdn_T__PgM__Zdn_T__2
 let const_zdn_t_pg_m_zdn_t_2: [Operand] = [a_imm_fimm0_5_1_0_56, a_arng_zdn_src_dst_size_hsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_src_dst_size_hsd2224]
 
+//go:linkname const_zdn_t_pg_m_zdn_t_3 cmd/internal/obj/arm64.const__Zdn_T__PgM__Zdn_T__3
 let const_zdn_t_pg_m_zdn_t_3: [Operand] = [a_imm_fimm0_5_2_0_56, a_arng_zdn_src_dst_size_hsd2224, a_pregzm_pg1013_merge_pred_check, a_arng_zdn_src_dst_size_hsd2224]
 
+//go:linkname const_zm_b_imm_zn_b_zda_s cmd/internal/obj/arm64.const__Zm_B_imm___Zn_B__Zda_S
 let const_zm_b_imm_zn_b_zda_s: [Operand] = [a_imm_rot0_90_180_270_1012, a_arngidx_zm1619_8_to32_bit_arng_b_check_i2_1921_8_to32_bit, a_arng_zn510_v1_arng_b_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname const_zm_h_imm_zn_h_zda_d cmd/internal/obj/arm64.const__Zm_H_imm___Zn_H__Zda_D
 let const_zm_h_imm_zn_h_zda_d: [Operand] = [a_imm_rot0_90_180_270_1012, a_arngidx_zm1620_16_to64_bit_arng_h_check_i1_2021_16_to64_bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_d_check]
 
+//go:linkname const_zm_h_imm_zn_h_zda_h_1 cmd/internal/obj/arm64.const__Zm_H_imm___Zn_H__Zda_H__1
 let const_zm_h_imm_zn_h_zda_h_1: [Operand] = [a_imm_rot0_90_180_270_1012, a_arngidx_zm_1619_range0_7_v1_arng_h_check_i2_1921_16bit, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname const_zm_h_imm_zn_h_zda_h_2 cmd/internal/obj/arm64.const__Zm_H_imm___Zn_H__Zda_H__2
 let const_zm_h_imm_zn_h_zda_h_2: [Operand] = [a_imm_rot0_90_180_270_1012, a_arngidx_zm_1619_half_arng_h_check_i2_1921_half, a_arng_zn510_v1_arng_h_check, a_arng_zda3_rd_src_dst_arng_h_check]
 
+//go:linkname const_zm_s_imm_zn_s_zda_s_1 cmd/internal/obj/arm64.const__Zm_S_imm___Zn_S__Zda_S__1
 let const_zm_s_imm_zn_s_zda_s_1: [Operand] = [a_imm_rot0_90_180_270_1012, a_arngidx_zm_1620_range0_15_arng_s_check_i1_2021_32bit, a_arng_zn510_v1_arng_s_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname const_zm_s_imm_zn_s_zda_s_2 cmd/internal/obj/arm64.const__Zm_S_imm___Zn_S__Zda_S__2
 let const_zm_s_imm_zn_s_zda_s_2: [Operand] = [a_imm_rot0_90_180_270_1012, a_arngidx_zm_1620_single_arng_s_check_i1_2021_single, a_arng_zn510_v1_arng_s_check, a_arng_zda3_rd_src_dst_arng_s_check]
 
+//go:linkname const_zm_t_zdn_t_pg_m_zdn_t cmd/internal/obj/arm64.const__Zm_T__Zdn_T__PgM__Zdn_T
 let const_zm_t_zdn_t_pg_m_zdn_t: [Operand] = [
     a_imm_rot90_270_1617, a_arng_zm510_v1_size_hsd2224, a_arng_zdn_dest_size_hsd2224,
     a_pregzm_pg1013_merge_pred_check, a_arng_zdn_dest_size_hsd2224
 ]
 
+//go:linkname const_zm_t_zdn_t_zdn_t cmd/internal/obj/arm64.const__Zm_T__Zdn_T__Zdn_T
 let const_zm_t_zdn_t_zdn_t: [Operand] = [a_imm_rot90_270_1011, a_arng_zm510_v1_size_bhsd2224, a_arng_zdn_dest_size_bhsd2224, a_arng_zdn_dest_size_bhsd2224]
 
+//go:linkname const_zm_t_zn_t_pg_m_zda_t cmd/internal/obj/arm64.const__Zm_T__Zn_T__PgM__Zda_T
 let const_zm_t_zn_t_pg_m_zda_t: [Operand] = [
     a_imm_rot0_90_180_270_1315, a_arng_zm1621_v2_size_hsd2224, a_arng_zn510_v1_size_hsd2224,
     a_pregzm_pg1013_merge_pred_check, a_arng_zda3_rd_src_dst_size_hsd2224
 ]
 
+//go:linkname const_zm_t_zn_t_zda_t cmd/internal/obj/arm64.const__Zm_T__Zn_T__Zda_T
 let const_zm_t_zn_t_zda_t: [Operand] = [a_imm_rot0_90_180_270_1012, a_arng_zm1621_v2_size_bhsd2224, a_arng_zn510_v1_size_bhsd2224, a_arng_zda3_rd_src_dst_size_bhsd2224]
 
+//go:linkname const_zm_tb_zn_tb_zda_t cmd/internal/obj/arm64.const__Zm_Tb__Zn_Tb__Zda_T
 let const_zm_tb_zn_tb_zda_t: [Operand] = [a_imm_rot0_90_180_270_1012, a_arng_zm1621_v2_size0_tb_bh2223, a_arng_zn510_v1_size0_tb_bh2223, a_arng_zda3_rd_src_dst_size0_sd2223]
 
-let oc = []
+let oc: [Operand] = []
 
+//go:linkname vl_p_nn_t_xd cmd/internal/obj/arm64.vl__PNn_T__Xd
 let vl_p_nn_t_xd: [Operand] = [a_special_vl1011, a_arng_p_nn59_size_bhsd2224, a_spzgreg_noop_rd05]
 
+//go:linkname vl_xm_xn_p_nd_t cmd/internal/obj/arm64.vl__Xm__Xn__PNd_T
 let vl_xm_xn_p_nd_t: [Operand] = [a_special_vl1314, a_spzgreg_noop_rm1621_v1, a_spzgreg_noop_rn510, a_arng_p_nd_size_bhsd2224]

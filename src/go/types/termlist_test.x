@@ -23,7 +23,7 @@ function maketl(mutable s: string) -> Termlist {
 
 export function test_termlist_all(mutable t: &testing::T) {
     if not all_termlist.is_all() {
-        t.common.errorf("allTermlist is not the set of all types")
+        t.errorf("allTermlist is not the set of all types")
     }
 }
 
@@ -35,7 +35,7 @@ export function test_termlist_string(mutable t: &testing::T) {
         {
             let got = maketl(want).string()
             if got != want {
-                t.common.errorf("(%v).String() == %v", want, got)
+                t.errorf("(%v).String() == %v", want, got)
             }
         }
     }
@@ -54,7 +54,7 @@ export function test_termlist_is_empty(mutable t: &testing::T) {
         let xl = maketl(test)
         let got = xl.is_empty()
         if got != want {
-            t.common.errorf("(%v).isEmpty() == %v; want %v", test, got, want)
+            t.errorf("(%v).isEmpty() == %v; want %v", test, got, want)
         }
     }
 }
@@ -73,7 +73,7 @@ export function test_termlist_is_all(mutable t: &testing::T) {
         let xl = maketl(test)
         let got = xl.is_all()
         if got != want {
-            t.common.errorf("(%v).isAll() == %v; want %v", test, got, want)
+            t.errorf("(%v).isAll() == %v; want %v", test, got, want)
         }
     }
 }
@@ -96,7 +96,7 @@ export function test_termlist_norm(mutable t: &testing::T) {
         let xl = maketl(test.xl)
         let got = maketl(test.xl).norm()
         if got.string() != test.want {
-            t.common.errorf("(%v).norm() = %v; want %v", xl, got, test.want)
+            t.errorf("(%v).norm() = %v; want %v", xl, got, test.want)
         }
     }
 }
@@ -122,7 +122,7 @@ export function test_termlist_union(mutable t: &testing::T) {
         let yl = maketl(test.yl)
         let got = xl.union(yl).string()
         if got != test.want {
-            t.common.errorf("(%v).union(%v) = %v; want %v", test.xl, test.yl, got, test.want)
+            t.errorf("(%v).union(%v) = %v; want %v", test.xl, test.yl, got, test.want)
         }
     }
 }
@@ -150,7 +150,7 @@ export function test_termlist_intersect(mutable t: &testing::T) {
         let yl = maketl(test.yl)
         let got = xl.intersect(yl).string()
         if got != test.want {
-            t.common.errorf("(%v).intersect(%v) = %v; want %v", test.xl, test.yl, got, test.want)
+            t.errorf("(%v).intersect(%v) = %v; want %v", test.xl, test.yl, got, test.want)
         }
     }
 }
@@ -171,7 +171,7 @@ export function test_termlist_equal(mutable t: &testing::T) {
         let yl = maketl(test.yl)
         let got = xl.equal(yl)
         if got != test.want {
-            t.common.errorf("(%v).equal(%v) = %v; want %v", test.xl, test.yl, got, test.want)
+            t.errorf("(%v).equal(%v) = %v; want %v", test.xl, test.yl, got, test.want)
         }
     }
 }
@@ -194,7 +194,7 @@ export function test_termlist_includes(mutable t: &testing::T) {
         let yl = test_term(test.typ).typ
         let got = xl.includes(yl)
         if got != test.want {
-            t.common.errorf("(%v).includes(%v) = %v; want %v", test.xl, yl, got, test.want)
+            t.errorf("(%v).includes(%v) = %v; want %v", test.xl, yl, got, test.want)
         }
     }
 }
@@ -227,7 +227,7 @@ export function test_termlist_superset_of(mutable t: &testing::T) {
         let y = test_term(test.typ)
         let got = xl.superset_of(y)
         if got != test.want {
-            t.common.errorf("(%v).supersetOf(%v) = %v; want %v", test.xl, y, got, test.want)
+            t.errorf("(%v).supersetOf(%v) = %v; want %v", test.xl, y, got, test.want)
         }
     }
 }
@@ -255,7 +255,7 @@ export function test_termlist_subset_of(mutable t: &testing::T) {
         let yl = maketl(test.yl)
         let got = xl.subset_of(yl)
         if got != test.want {
-            t.common.errorf("(%v).subsetOf(%v) = %v; want %v", test.xl, test.yl, got, test.want)
+            t.errorf("(%v).subsetOf(%v) = %v; want %v", test.xl, test.yl, got, test.want)
         }
     }
 }

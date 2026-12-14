@@ -24,8 +24,8 @@ function diff(mutable t: &testing::T, dst: [byte], src: [byte]) {
             let d = dst[i]
             let s = src[i]
             if d != s {
-                t.common.errorf("dst:%d: %s\n", line, dst[offs..<i + 1])
-                t.common.errorf("src:%d: %s\n", line, src[offs..<i + 1])
+                t.errorf("dst:%d: %s\n", line, dst[offs..<i + 1])
+                t.errorf("src:%d: %s\n", line, src[offs..<i + 1])
                 return
             }
             if s == '\n' {
@@ -36,26 +36,26 @@ function diff(mutable t: &testing::T, dst: [byte], src: [byte]) {
         }
     }
     if dst.length() != src.length() {
-        t.common.errorf("len(dst) = %d, len(src) = %d\nsrc = %q", dst.length(), src.length(), src)
+        t.errorf("len(dst) = %d, len(src) = %d\nsrc = %q", dst.length(), src.length(), src)
     }
 }
 
 export function test_node(mutable t: &testing::T) {
     let (src, mutable err) = os::read_file(TESTFILE)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let fset = token::new_file_set()
     let mutable file: &ast::File = nil
     (file, err) = parser::parse_file(fset, TESTFILE, src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     {
         err = node(&buf, fset, file)
         if err != nil {
-            t.common.fatal("Node failed:", err)
+            t.fatal("Node failed:", err)
         }
     }
     diff(t, buf.bytes(), src)
@@ -69,7 +69,7 @@ export function test_node_no_modify(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (file, mutable err) = parser::parse_file(fset, "", SRC, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want_lit = assert_as<&ast::BasicLit>((assert_as<&ast::ValueSpec>((assert_as<&ast::GenDecl>(file.decls[0])).specs[0])).values[0])
     let want_val = want_lit.value
@@ -77,29 +77,29 @@ export function test_node_no_modify(mutable t: &testing::T) {
     {
         err = node(&buf, fset, file)
         if err != nil {
-            t.common.fatal("Node failed:", err)
+            t.fatal("Node failed:", err)
         }
     }
     diff(t, buf.bytes(), GOLDEN as [byte])
     let got_lit = assert_as<&ast::BasicLit>((assert_as<&ast::ValueSpec>((assert_as<&ast::GenDecl>(file.decls[0])).specs[0])).values[0])
     let got_val = got_lit.value
     if got_lit != want_lit {
-        t.common.errorf("got *ast.BasicLit address %p, want %p", got_lit, want_lit)
+        t.errorf("got *ast.BasicLit address %p, want %p", got_lit, want_lit)
     }
     if got_val != want_val {
-        t.common.errorf("got *ast.BasicLit value %q, want %q", got_val, want_val)
+        t.errorf("got *ast.BasicLit value %q, want %q", got_val, want_val)
     }
 }
 
 export function test_source(mutable t: &testing::T) {
     let (src, mutable err) = os::read_file(TESTFILE)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: [byte] = nil
     (res, err) = source(src)
     if err != nil {
-        t.common.fatal("Source failed:", err)
+        t.fatal("Source failed:", err)
     }
     diff(t, res, src)
 }
@@ -119,7 +119,7 @@ let tests = [
     "// copyright\n\n//go:build x\n// +build x\n\npackage p\n"
 ]
 
-export function string(s: string) -> (string, Error) {
+export function string_val(s: string) -> (string, Error) {
     let (res, err) = source(s as [byte])
     if err != nil {
         return ("", err)
@@ -131,16 +131,16 @@ export function test_partial(mutable t: &testing::T) {
     for src in tests {
         if strings::has_prefix(src, "ERROR") {
             src = src[5..]
-            let (res, err) = string(src)
+            let (res, err) = string_val(src)
             if err == nil and res == src {
-                t.common.errorf("formatting succeeded but was expected to fail:\n%q", src)
+                t.errorf("formatting succeeded but was expected to fail:\n%q", src)
             }
         } else {
-            let (res, err) = string(src)
+            let (res, err) = string_val(src)
             if err != nil {
-                t.common.errorf("formatting failed (%s):\n%q", err, src)
+                t.errorf("formatting failed (%s):\n%q", err, src)
             } else if res != src {
-                t.common.errorf("formatting incorrect:\nsource: %q\nresult: %q", src, res)
+                t.errorf("formatting incorrect:\nsource: %q\nresult: %q", src, res)
             }
         }
     }

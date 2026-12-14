@@ -65,7 +65,7 @@ export function (in: &Inspector).preorder_seq(types: [ast::Node]...) -> iter::Se
 // call := curCall.Node().(*ast.CallExpr)
 // ...
 // }
-export function all<N, S>(in: &Inspector) -> iter::Seq<N> {
+export function all<N: interface { ast::Node }, S>(in: &Inspector) -> iter::Seq<N> {
     let mask = type_of(nil as N)
     return function(yield: (N) -> boolean) {
         {

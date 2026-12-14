@@ -97,7 +97,7 @@ function origin(obj: types::Object) -> types::Object {
         }
         &types::TypeName as obj => {
             {
-                let (mutable named, ok) = try_as<&types::Named>(obj.object.type())
+                let (mutable named, ok) = try_as<&types::Named>(obj.type())
                 if ok {
                     return named.origin().obj()
                 }

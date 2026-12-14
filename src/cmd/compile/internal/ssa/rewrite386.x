@@ -5,7 +5,9 @@ module ssa
 
 import math
 import cmd.compile.internal.types
+import unsafe as _
 
+//go:linkname rewrite_value386 cmd/compile/internal/ssa.rewriteValue386
 function rewrite_value386(mutable v: &Value) -> boolean {
     when v.op is {
         OP386_ADCL => {
@@ -1046,6 +1048,7 @@ function rewrite_value386(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_adcl cmd/compile/internal/ssa.rewriteValue386_Op386ADCL
 function rewrite_value386_op386_adcl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -1073,6 +1076,7 @@ function rewrite_value386_op386_adcl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_addl cmd/compile/internal/ssa.rewriteValue386_Op386ADDL
 function rewrite_value386_op386_addl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1302,6 +1306,7 @@ function rewrite_value386_op386_addl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_add_lcarry cmd/compile/internal/ssa.rewriteValue386_Op386ADDLcarry
 function rewrite_value386_op386_add_lcarry(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1327,6 +1332,7 @@ function rewrite_value386_op386_add_lcarry(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_add_lconst cmd/compile/internal/ssa.rewriteValue386_Op386ADDLconst
 function rewrite_value386_op386_add_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1475,6 +1481,7 @@ function rewrite_value386_op386_add_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_add_lconstmodify cmd/compile/internal/ssa.rewriteValue386_Op386ADDLconstmodify
 function rewrite_value386_op386_add_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1520,6 +1527,7 @@ function rewrite_value386_op386_add_lconstmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_add_lload cmd/compile/internal/ssa.rewriteValue386_Op386ADDLload
 function rewrite_value386_op386_add_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1568,6 +1576,7 @@ function rewrite_value386_op386_add_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_add_lmodify cmd/compile/internal/ssa.rewriteValue386_Op386ADDLmodify
 function rewrite_value386_op386_add_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1616,6 +1625,7 @@ function rewrite_value386_op386_add_lmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_addsd cmd/compile/internal/ssa.rewriteValue386_Op386ADDSD
 function rewrite_value386_op386_addsd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1650,6 +1660,7 @@ function rewrite_value386_op386_addsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_adds_dload cmd/compile/internal/ssa.rewriteValue386_Op386ADDSDload
 function rewrite_value386_op386_adds_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1698,6 +1709,7 @@ function rewrite_value386_op386_adds_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_addss cmd/compile/internal/ssa.rewriteValue386_Op386ADDSS
 function rewrite_value386_op386_addss(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1732,6 +1744,7 @@ function rewrite_value386_op386_addss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_adds_sload cmd/compile/internal/ssa.rewriteValue386_Op386ADDSSload
 function rewrite_value386_op386_adds_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1780,6 +1793,7 @@ function rewrite_value386_op386_adds_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_andl cmd/compile/internal/ssa.rewriteValue386_Op386ANDL
 function rewrite_value386_op386_andl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1841,6 +1855,7 @@ function rewrite_value386_op386_andl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_and_lconst cmd/compile/internal/ssa.rewriteValue386_Op386ANDLconst
 function rewrite_value386_op386_and_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1886,6 +1901,7 @@ function rewrite_value386_op386_and_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_and_lconstmodify cmd/compile/internal/ssa.rewriteValue386_Op386ANDLconstmodify
 function rewrite_value386_op386_and_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1931,6 +1947,7 @@ function rewrite_value386_op386_and_lconstmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_and_lload cmd/compile/internal/ssa.rewriteValue386_Op386ANDLload
 function rewrite_value386_op386_and_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1979,6 +1996,7 @@ function rewrite_value386_op386_and_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_and_lmodify cmd/compile/internal/ssa.rewriteValue386_Op386ANDLmodify
 function rewrite_value386_op386_and_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2027,6 +2045,7 @@ function rewrite_value386_op386_and_lmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmpb cmd/compile/internal/ssa.rewriteValue386_Op386CMPB
 function rewrite_value386_op386_cmpb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2110,6 +2129,7 @@ function rewrite_value386_op386_cmpb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmp_bconst cmd/compile/internal/ssa.rewriteValue386_Op386CMPBconst
 function rewrite_value386_op386_cmp_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2253,6 +2273,7 @@ function rewrite_value386_op386_cmp_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmp_bload cmd/compile/internal/ssa.rewriteValue386_Op386CMPBload
 function rewrite_value386_op386_cmp_bload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2275,6 +2296,7 @@ function rewrite_value386_op386_cmp_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmpl cmd/compile/internal/ssa.rewriteValue386_Op386CMPL
 function rewrite_value386_op386_cmpl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2358,6 +2380,7 @@ function rewrite_value386_op386_cmpl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmp_lconst cmd/compile/internal/ssa.rewriteValue386_Op386CMPLconst
 function rewrite_value386_op386_cmp_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2513,6 +2536,7 @@ function rewrite_value386_op386_cmp_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmp_lload cmd/compile/internal/ssa.rewriteValue386_Op386CMPLload
 function rewrite_value386_op386_cmp_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2535,6 +2559,7 @@ function rewrite_value386_op386_cmp_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmpw cmd/compile/internal/ssa.rewriteValue386_Op386CMPW
 function rewrite_value386_op386_cmpw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2618,6 +2643,7 @@ function rewrite_value386_op386_cmpw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmp_wconst cmd/compile/internal/ssa.rewriteValue386_Op386CMPWconst
 function rewrite_value386_op386_cmp_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2761,6 +2787,7 @@ function rewrite_value386_op386_cmp_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_cmp_wload cmd/compile/internal/ssa.rewriteValue386_Op386CMPWload
 function rewrite_value386_op386_cmp_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2783,6 +2810,7 @@ function rewrite_value386_op386_cmp_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_divsd cmd/compile/internal/ssa.rewriteValue386_Op386DIVSD
 function rewrite_value386_op386_divsd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2808,6 +2836,7 @@ function rewrite_value386_op386_divsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_divs_dload cmd/compile/internal/ssa.rewriteValue386_Op386DIVSDload
 function rewrite_value386_op386_divs_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2856,6 +2885,7 @@ function rewrite_value386_op386_divs_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_divss cmd/compile/internal/ssa.rewriteValue386_Op386DIVSS
 function rewrite_value386_op386_divss(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2881,6 +2911,7 @@ function rewrite_value386_op386_divss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_divs_sload cmd/compile/internal/ssa.rewriteValue386_Op386DIVSSload
 function rewrite_value386_op386_divs_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -2929,6 +2960,7 @@ function rewrite_value386_op386_divs_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_leal cmd/compile/internal/ssa.rewriteValue386_Op386LEAL
 function rewrite_value386_op386_leal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3073,6 +3105,7 @@ function rewrite_value386_op386_leal(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_leal1 cmd/compile/internal/ssa.rewriteValue386_Op386LEAL1
 function rewrite_value386_op386_leal1(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3279,6 +3312,7 @@ function rewrite_value386_op386_leal1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_leal2 cmd/compile/internal/ssa.rewriteValue386_Op386LEAL2
 function rewrite_value386_op386_leal2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3389,6 +3423,7 @@ function rewrite_value386_op386_leal2(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_leal4 cmd/compile/internal/ssa.rewriteValue386_Op386LEAL4
 function rewrite_value386_op386_leal4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3485,6 +3520,7 @@ function rewrite_value386_op386_leal4(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_leal8 cmd/compile/internal/ssa.rewriteValue386_Op386LEAL8
 function rewrite_value386_op386_leal8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3546,6 +3582,7 @@ function rewrite_value386_op386_leal8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValue386_Op386LoweredPanicBoundsRC
 function rewrite_value386_op386_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3566,6 +3603,7 @@ function rewrite_value386_op386_lowered_panic_bounds_rc(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value386_op386_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValue386_Op386LoweredPanicBoundsRR
 function rewrite_value386_op386_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3601,6 +3639,7 @@ function rewrite_value386_op386_lowered_panic_bounds_rr(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value386_op386_lowered_panic_extend_rc cmd/compile/internal/ssa.rewriteValue386_Op386LoweredPanicExtendRC
 function rewrite_value386_op386_lowered_panic_extend_rc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3626,6 +3665,7 @@ function rewrite_value386_op386_lowered_panic_extend_rc(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value386_op386_lowered_panic_extend_rr cmd/compile/internal/ssa.rewriteValue386_Op386LoweredPanicExtendRR
 function rewrite_value386_op386_lowered_panic_extend_rr(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -3667,6 +3707,7 @@ function rewrite_value386_op386_lowered_panic_extend_rr(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value386_op386_movblsx cmd/compile/internal/ssa.rewriteValue386_Op386MOVBLSX
 function rewrite_value386_op386_movblsx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3707,6 +3748,7 @@ function rewrite_value386_op386_movblsx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movbls_xload cmd/compile/internal/ssa.rewriteValue386_Op386MOVBLSXload
 function rewrite_value386_op386_movbls_xload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3762,6 +3804,7 @@ function rewrite_value386_op386_movbls_xload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movblzx cmd/compile/internal/ssa.rewriteValue386_Op386MOVBLZX
 function rewrite_value386_op386_movblzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3799,6 +3842,7 @@ function rewrite_value386_op386_movblzx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_bload cmd/compile/internal/ssa.rewriteValue386_Op386MOVBload
 function rewrite_value386_op386_mov_bload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3872,6 +3916,7 @@ function rewrite_value386_op386_mov_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_bstore cmd/compile/internal/ssa.rewriteValue386_Op386MOVBstore
 function rewrite_value386_op386_mov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3965,6 +4010,7 @@ function rewrite_value386_op386_mov_bstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_bstoreconst cmd/compile/internal/ssa.rewriteValue386_Op386MOVBstoreconst
 function rewrite_value386_op386_mov_bstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4010,6 +4056,7 @@ function rewrite_value386_op386_mov_bstoreconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_lload cmd/compile/internal/ssa.rewriteValue386_Op386MOVLload
 function rewrite_value386_op386_mov_lload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4082,6 +4129,7 @@ function rewrite_value386_op386_mov_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_lstore cmd/compile/internal/ssa.rewriteValue386_Op386MOVLstore
 function rewrite_value386_op386_mov_lstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4492,6 +4540,7 @@ function rewrite_value386_op386_mov_lstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_lstoreconst cmd/compile/internal/ssa.rewriteValue386_Op386MOVLstoreconst
 function rewrite_value386_op386_mov_lstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4537,6 +4586,7 @@ function rewrite_value386_op386_mov_lstoreconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movs_dconst cmd/compile/internal/ssa.rewriteValue386_Op386MOVSDconst
 function rewrite_value386_op386_movs_dconst(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let config = b.func.config
@@ -4555,6 +4605,7 @@ function rewrite_value386_op386_movs_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movs_dload cmd/compile/internal/ssa.rewriteValue386_Op386MOVSDload
 function rewrite_value386_op386_movs_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4600,6 +4651,7 @@ function rewrite_value386_op386_movs_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movs_dstore cmd/compile/internal/ssa.rewriteValue386_Op386MOVSDstore
 function rewrite_value386_op386_movs_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4648,6 +4700,7 @@ function rewrite_value386_op386_movs_dstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movs_sconst cmd/compile/internal/ssa.rewriteValue386_Op386MOVSSconst
 function rewrite_value386_op386_movs_sconst(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let config = b.func.config
@@ -4666,6 +4719,7 @@ function rewrite_value386_op386_movs_sconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movs_sload cmd/compile/internal/ssa.rewriteValue386_Op386MOVSSload
 function rewrite_value386_op386_movs_sload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4711,6 +4765,7 @@ function rewrite_value386_op386_movs_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movs_sstore cmd/compile/internal/ssa.rewriteValue386_Op386MOVSSstore
 function rewrite_value386_op386_movs_sstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4759,6 +4814,7 @@ function rewrite_value386_op386_movs_sstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movwlsx cmd/compile/internal/ssa.rewriteValue386_Op386MOVWLSX
 function rewrite_value386_op386_movwlsx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4799,6 +4855,7 @@ function rewrite_value386_op386_movwlsx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movwls_xload cmd/compile/internal/ssa.rewriteValue386_Op386MOVWLSXload
 function rewrite_value386_op386_movwls_xload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4854,6 +4911,7 @@ function rewrite_value386_op386_movwls_xload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_movwlzx cmd/compile/internal/ssa.rewriteValue386_Op386MOVWLZX
 function rewrite_value386_op386_movwlzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4891,6 +4949,7 @@ function rewrite_value386_op386_movwlzx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_wload cmd/compile/internal/ssa.rewriteValue386_Op386MOVWload
 function rewrite_value386_op386_mov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4964,6 +5023,7 @@ function rewrite_value386_op386_mov_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_wstore cmd/compile/internal/ssa.rewriteValue386_Op386MOVWstore
 function rewrite_value386_op386_mov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5057,6 +5117,7 @@ function rewrite_value386_op386_mov_wstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mov_wstoreconst cmd/compile/internal/ssa.rewriteValue386_Op386MOVWstoreconst
 function rewrite_value386_op386_mov_wstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5102,6 +5163,7 @@ function rewrite_value386_op386_mov_wstoreconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mull cmd/compile/internal/ssa.rewriteValue386_Op386MULL
 function rewrite_value386_op386_mull(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5155,6 +5217,7 @@ function rewrite_value386_op386_mull(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mul_lconst cmd/compile/internal/ssa.rewriteValue386_Op386MULLconst
 function rewrite_value386_op386_mul_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5504,6 +5567,7 @@ function rewrite_value386_op386_mul_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mul_lload cmd/compile/internal/ssa.rewriteValue386_Op386MULLload
 function rewrite_value386_op386_mul_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5552,6 +5616,7 @@ function rewrite_value386_op386_mul_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mulsd cmd/compile/internal/ssa.rewriteValue386_Op386MULSD
 function rewrite_value386_op386_mulsd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5586,6 +5651,7 @@ function rewrite_value386_op386_mulsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_muls_dload cmd/compile/internal/ssa.rewriteValue386_Op386MULSDload
 function rewrite_value386_op386_muls_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5634,6 +5700,7 @@ function rewrite_value386_op386_muls_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_mulss cmd/compile/internal/ssa.rewriteValue386_Op386MULSS
 function rewrite_value386_op386_mulss(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5668,6 +5735,7 @@ function rewrite_value386_op386_mulss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_muls_sload cmd/compile/internal/ssa.rewriteValue386_Op386MULSSload
 function rewrite_value386_op386_muls_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5716,6 +5784,7 @@ function rewrite_value386_op386_muls_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_negl cmd/compile/internal/ssa.rewriteValue386_Op386NEGL
 function rewrite_value386_op386_negl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5730,6 +5799,7 @@ function rewrite_value386_op386_negl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_notl cmd/compile/internal/ssa.rewriteValue386_Op386NOTL
 function rewrite_value386_op386_notl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5744,6 +5814,7 @@ function rewrite_value386_op386_notl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_orl cmd/compile/internal/ssa.rewriteValue386_Op386ORL
 function rewrite_value386_op386_orl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5805,6 +5876,7 @@ function rewrite_value386_op386_orl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_or_lconst cmd/compile/internal/ssa.rewriteValue386_Op386ORLconst
 function rewrite_value386_op386_or_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5838,6 +5910,7 @@ function rewrite_value386_op386_or_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_or_lconstmodify cmd/compile/internal/ssa.rewriteValue386_Op386ORLconstmodify
 function rewrite_value386_op386_or_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5883,6 +5956,7 @@ function rewrite_value386_op386_or_lconstmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_or_lload cmd/compile/internal/ssa.rewriteValue386_Op386ORLload
 function rewrite_value386_op386_or_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5931,6 +6005,7 @@ function rewrite_value386_op386_or_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_or_lmodify cmd/compile/internal/ssa.rewriteValue386_Op386ORLmodify
 function rewrite_value386_op386_or_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5979,6 +6054,7 @@ function rewrite_value386_op386_or_lmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_rolb cmd/compile/internal/ssa.rewriteValue386_Op386ROLB
 function rewrite_value386_op386_rolb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5996,6 +6072,7 @@ function rewrite_value386_op386_rolb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_rol_bconst cmd/compile/internal/ssa.rewriteValue386_Op386ROLBconst
 function rewrite_value386_op386_rol_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6009,6 +6086,7 @@ function rewrite_value386_op386_rol_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_roll cmd/compile/internal/ssa.rewriteValue386_Op386ROLL
 function rewrite_value386_op386_roll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6026,6 +6104,7 @@ function rewrite_value386_op386_roll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_rol_lconst cmd/compile/internal/ssa.rewriteValue386_Op386ROLLconst
 function rewrite_value386_op386_rol_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6039,6 +6118,7 @@ function rewrite_value386_op386_rol_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_rolw cmd/compile/internal/ssa.rewriteValue386_Op386ROLW
 function rewrite_value386_op386_rolw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6056,6 +6136,7 @@ function rewrite_value386_op386_rolw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_rol_wconst cmd/compile/internal/ssa.rewriteValue386_Op386ROLWconst
 function rewrite_value386_op386_rol_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6069,6 +6150,7 @@ function rewrite_value386_op386_rol_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sarb cmd/compile/internal/ssa.rewriteValue386_Op386SARB
 function rewrite_value386_op386_sarb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6086,6 +6168,7 @@ function rewrite_value386_op386_sarb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sar_bconst cmd/compile/internal/ssa.rewriteValue386_Op386SARBconst
 function rewrite_value386_op386_sar_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6109,6 +6192,7 @@ function rewrite_value386_op386_sar_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sarl cmd/compile/internal/ssa.rewriteValue386_Op386SARL
 function rewrite_value386_op386_sarl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6136,6 +6220,7 @@ function rewrite_value386_op386_sarl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sar_lconst cmd/compile/internal/ssa.rewriteValue386_Op386SARLconst
 function rewrite_value386_op386_sar_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6159,6 +6244,7 @@ function rewrite_value386_op386_sar_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sarw cmd/compile/internal/ssa.rewriteValue386_Op386SARW
 function rewrite_value386_op386_sarw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6176,6 +6262,7 @@ function rewrite_value386_op386_sarw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sar_wconst cmd/compile/internal/ssa.rewriteValue386_Op386SARWconst
 function rewrite_value386_op386_sar_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6199,6 +6286,7 @@ function rewrite_value386_op386_sar_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sbbl cmd/compile/internal/ssa.rewriteValue386_Op386SBBL
 function rewrite_value386_op386_sbbl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6218,6 +6306,7 @@ function rewrite_value386_op386_sbbl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sbb_lcarrymask cmd/compile/internal/ssa.rewriteValue386_Op386SBBLcarrymask
 function rewrite_value386_op386_sbb_lcarrymask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6263,6 +6352,7 @@ function rewrite_value386_op386_sbb_lcarrymask(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_seta cmd/compile/internal/ssa.rewriteValue386_Op386SETA
 function rewrite_value386_op386_seta(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6317,6 +6407,7 @@ function rewrite_value386_op386_seta(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setae cmd/compile/internal/ssa.rewriteValue386_Op386SETAE
 function rewrite_value386_op386_setae(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6371,6 +6462,7 @@ function rewrite_value386_op386_setae(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setb cmd/compile/internal/ssa.rewriteValue386_Op386SETB
 function rewrite_value386_op386_setb(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6425,6 +6517,7 @@ function rewrite_value386_op386_setb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setbe cmd/compile/internal/ssa.rewriteValue386_Op386SETBE
 function rewrite_value386_op386_setbe(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6479,6 +6572,7 @@ function rewrite_value386_op386_setbe(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_seteq cmd/compile/internal/ssa.rewriteValue386_Op386SETEQ
 function rewrite_value386_op386_seteq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6533,6 +6627,7 @@ function rewrite_value386_op386_seteq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setg cmd/compile/internal/ssa.rewriteValue386_Op386SETG
 function rewrite_value386_op386_setg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6587,6 +6682,7 @@ function rewrite_value386_op386_setg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setge cmd/compile/internal/ssa.rewriteValue386_Op386SETGE
 function rewrite_value386_op386_setge(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6641,6 +6737,7 @@ function rewrite_value386_op386_setge(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setl cmd/compile/internal/ssa.rewriteValue386_Op386SETL
 function rewrite_value386_op386_setl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6695,6 +6792,7 @@ function rewrite_value386_op386_setl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setle cmd/compile/internal/ssa.rewriteValue386_Op386SETLE
 function rewrite_value386_op386_setle(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6749,6 +6847,7 @@ function rewrite_value386_op386_setle(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_setne cmd/compile/internal/ssa.rewriteValue386_Op386SETNE
 function rewrite_value386_op386_setne(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6803,6 +6902,7 @@ function rewrite_value386_op386_setne(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shll cmd/compile/internal/ssa.rewriteValue386_Op386SHLL
 function rewrite_value386_op386_shll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6830,6 +6930,7 @@ function rewrite_value386_op386_shll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shl_lconst cmd/compile/internal/ssa.rewriteValue386_Op386SHLLconst
 function rewrite_value386_op386_shl_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6843,6 +6944,7 @@ function rewrite_value386_op386_shl_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shrb cmd/compile/internal/ssa.rewriteValue386_Op386SHRB
 function rewrite_value386_op386_shrb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6875,6 +6977,7 @@ function rewrite_value386_op386_shrb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shr_bconst cmd/compile/internal/ssa.rewriteValue386_Op386SHRBconst
 function rewrite_value386_op386_shr_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6888,6 +6991,7 @@ function rewrite_value386_op386_shr_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shrl cmd/compile/internal/ssa.rewriteValue386_Op386SHRL
 function rewrite_value386_op386_shrl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6915,6 +7019,7 @@ function rewrite_value386_op386_shrl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shr_lconst cmd/compile/internal/ssa.rewriteValue386_Op386SHRLconst
 function rewrite_value386_op386_shr_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6928,6 +7033,7 @@ function rewrite_value386_op386_shr_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shrw cmd/compile/internal/ssa.rewriteValue386_Op386SHRW
 function rewrite_value386_op386_shrw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6960,6 +7066,7 @@ function rewrite_value386_op386_shrw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_shr_wconst cmd/compile/internal/ssa.rewriteValue386_Op386SHRWconst
 function rewrite_value386_op386_shr_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6973,6 +7080,7 @@ function rewrite_value386_op386_shr_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_subl cmd/compile/internal/ssa.rewriteValue386_Op386SUBL
 function rewrite_value386_op386_subl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7032,6 +7140,7 @@ function rewrite_value386_op386_subl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sub_lcarry cmd/compile/internal/ssa.rewriteValue386_Op386SUBLcarry
 function rewrite_value386_op386_sub_lcarry(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7049,6 +7158,7 @@ function rewrite_value386_op386_sub_lcarry(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sub_lconst cmd/compile/internal/ssa.rewriteValue386_Op386SUBLconst
 function rewrite_value386_op386_sub_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7070,6 +7180,7 @@ function rewrite_value386_op386_sub_lconst(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op386_sub_lload cmd/compile/internal/ssa.rewriteValue386_Op386SUBLload
 function rewrite_value386_op386_sub_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7118,6 +7229,7 @@ function rewrite_value386_op386_sub_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_sub_lmodify cmd/compile/internal/ssa.rewriteValue386_Op386SUBLmodify
 function rewrite_value386_op386_sub_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7166,6 +7278,7 @@ function rewrite_value386_op386_sub_lmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_subsd cmd/compile/internal/ssa.rewriteValue386_Op386SUBSD
 function rewrite_value386_op386_subsd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7191,6 +7304,7 @@ function rewrite_value386_op386_subsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_subs_dload cmd/compile/internal/ssa.rewriteValue386_Op386SUBSDload
 function rewrite_value386_op386_subs_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7239,6 +7353,7 @@ function rewrite_value386_op386_subs_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_subss cmd/compile/internal/ssa.rewriteValue386_Op386SUBSS
 function rewrite_value386_op386_subss(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7264,6 +7379,7 @@ function rewrite_value386_op386_subss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_subs_sload cmd/compile/internal/ssa.rewriteValue386_Op386SUBSSload
 function rewrite_value386_op386_subs_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7312,6 +7428,7 @@ function rewrite_value386_op386_subs_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_xorl cmd/compile/internal/ssa.rewriteValue386_Op386XORL
 function rewrite_value386_op386_xorl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -7374,6 +7491,7 @@ function rewrite_value386_op386_xorl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_xor_lconst cmd/compile/internal/ssa.rewriteValue386_Op386XORLconst
 function rewrite_value386_op386_xor_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7410,6 +7528,7 @@ function rewrite_value386_op386_xor_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_xor_lconstmodify cmd/compile/internal/ssa.rewriteValue386_Op386XORLconstmodify
 function rewrite_value386_op386_xor_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7455,6 +7574,7 @@ function rewrite_value386_op386_xor_lconstmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_xor_lload cmd/compile/internal/ssa.rewriteValue386_Op386XORLload
 function rewrite_value386_op386_xor_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7503,6 +7623,7 @@ function rewrite_value386_op386_xor_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op386_xor_lmodify cmd/compile/internal/ssa.rewriteValue386_Op386XORLmodify
 function rewrite_value386_op386_xor_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7551,6 +7672,7 @@ function rewrite_value386_op386_xor_lmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_addr cmd/compile/internal/ssa.rewriteValue386_OpAddr
 function rewrite_value386_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7563,6 +7685,7 @@ function rewrite_value386_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_bswap16 cmd/compile/internal/ssa.rewriteValue386_OpBswap16
 function rewrite_value386_op_bswap16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7574,6 +7697,7 @@ function rewrite_value386_op_bswap16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_const16 cmd/compile/internal/ssa.rewriteValue386_OpConst16
 function rewrite_value386_op_const16(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int16(v.aux_int)
@@ -7583,6 +7707,7 @@ function rewrite_value386_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_const8 cmd/compile/internal/ssa.rewriteValue386_OpConst8
 function rewrite_value386_op_const8(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int8(v.aux_int)
@@ -7592,6 +7717,7 @@ function rewrite_value386_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_const_bool cmd/compile/internal/ssa.rewriteValue386_OpConstBool
 function rewrite_value386_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_bool(v.aux_int)
@@ -7601,6 +7727,7 @@ function rewrite_value386_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_const_nil cmd/compile/internal/ssa.rewriteValue386_OpConstNil
 function rewrite_value386_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP386_MOV_LCONST)
@@ -7609,6 +7736,7 @@ function rewrite_value386_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_ctz16 cmd/compile/internal/ssa.rewriteValue386_OpCtz16
 function rewrite_value386_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7624,6 +7752,7 @@ function rewrite_value386_op_ctz16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_ctz8 cmd/compile/internal/ssa.rewriteValue386_OpCtz8
 function rewrite_value386_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7639,6 +7768,7 @@ function rewrite_value386_op_ctz8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_div8 cmd/compile/internal/ssa.rewriteValue386_OpDiv8
 function rewrite_value386_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7657,6 +7787,7 @@ function rewrite_value386_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_div8u cmd/compile/internal/ssa.rewriteValue386_OpDiv8u
 function rewrite_value386_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7675,6 +7806,7 @@ function rewrite_value386_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq16 cmd/compile/internal/ssa.rewriteValue386_OpEq16
 function rewrite_value386_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7690,6 +7822,7 @@ function rewrite_value386_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq32 cmd/compile/internal/ssa.rewriteValue386_OpEq32
 function rewrite_value386_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7705,6 +7838,7 @@ function rewrite_value386_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq32_f cmd/compile/internal/ssa.rewriteValue386_OpEq32F
 function rewrite_value386_op_eq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7720,6 +7854,7 @@ function rewrite_value386_op_eq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq64_f cmd/compile/internal/ssa.rewriteValue386_OpEq64F
 function rewrite_value386_op_eq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7735,6 +7870,7 @@ function rewrite_value386_op_eq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq8 cmd/compile/internal/ssa.rewriteValue386_OpEq8
 function rewrite_value386_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7750,6 +7886,7 @@ function rewrite_value386_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq_b cmd/compile/internal/ssa.rewriteValue386_OpEqB
 function rewrite_value386_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7765,6 +7902,7 @@ function rewrite_value386_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_eq_ptr cmd/compile/internal/ssa.rewriteValue386_OpEqPtr
 function rewrite_value386_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7780,6 +7918,7 @@ function rewrite_value386_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_is_in_bounds cmd/compile/internal/ssa.rewriteValue386_OpIsInBounds
 function rewrite_value386_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7795,6 +7934,7 @@ function rewrite_value386_op_is_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_is_non_nil cmd/compile/internal/ssa.rewriteValue386_OpIsNonNil
 function rewrite_value386_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7808,6 +7948,7 @@ function rewrite_value386_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValue386_OpIsSliceInBounds
 function rewrite_value386_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7823,6 +7964,7 @@ function rewrite_value386_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq16 cmd/compile/internal/ssa.rewriteValue386_OpLeq16
 function rewrite_value386_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7838,6 +7980,7 @@ function rewrite_value386_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq16_u cmd/compile/internal/ssa.rewriteValue386_OpLeq16U
 function rewrite_value386_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7853,6 +7996,7 @@ function rewrite_value386_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq32 cmd/compile/internal/ssa.rewriteValue386_OpLeq32
 function rewrite_value386_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7868,6 +8012,7 @@ function rewrite_value386_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq32_f cmd/compile/internal/ssa.rewriteValue386_OpLeq32F
 function rewrite_value386_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7883,6 +8028,7 @@ function rewrite_value386_op_leq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq32_u cmd/compile/internal/ssa.rewriteValue386_OpLeq32U
 function rewrite_value386_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7898,6 +8044,7 @@ function rewrite_value386_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq64_f cmd/compile/internal/ssa.rewriteValue386_OpLeq64F
 function rewrite_value386_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7913,6 +8060,7 @@ function rewrite_value386_op_leq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq8 cmd/compile/internal/ssa.rewriteValue386_OpLeq8
 function rewrite_value386_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7928,6 +8076,7 @@ function rewrite_value386_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_leq8_u cmd/compile/internal/ssa.rewriteValue386_OpLeq8U
 function rewrite_value386_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7943,6 +8092,7 @@ function rewrite_value386_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less16 cmd/compile/internal/ssa.rewriteValue386_OpLess16
 function rewrite_value386_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7958,6 +8108,7 @@ function rewrite_value386_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less16_u cmd/compile/internal/ssa.rewriteValue386_OpLess16U
 function rewrite_value386_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7973,6 +8124,7 @@ function rewrite_value386_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less32 cmd/compile/internal/ssa.rewriteValue386_OpLess32
 function rewrite_value386_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7988,6 +8140,7 @@ function rewrite_value386_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less32_f cmd/compile/internal/ssa.rewriteValue386_OpLess32F
 function rewrite_value386_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8003,6 +8156,7 @@ function rewrite_value386_op_less32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less32_u cmd/compile/internal/ssa.rewriteValue386_OpLess32U
 function rewrite_value386_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8018,6 +8172,7 @@ function rewrite_value386_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less64_f cmd/compile/internal/ssa.rewriteValue386_OpLess64F
 function rewrite_value386_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8033,6 +8188,7 @@ function rewrite_value386_op_less64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less8 cmd/compile/internal/ssa.rewriteValue386_OpLess8
 function rewrite_value386_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8048,6 +8204,7 @@ function rewrite_value386_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_less8_u cmd/compile/internal/ssa.rewriteValue386_OpLess8U
 function rewrite_value386_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8063,6 +8220,7 @@ function rewrite_value386_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_load cmd/compile/internal/ssa.rewriteValue386_OpLoad
 function rewrite_value386_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8124,6 +8282,7 @@ function rewrite_value386_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_local_addr cmd/compile/internal/ssa.rewriteValue386_OpLocalAddr
 function rewrite_value386_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8159,6 +8318,7 @@ function rewrite_value386_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh16x16 cmd/compile/internal/ssa.rewriteValue386_OpLsh16x16
 function rewrite_value386_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8196,6 +8356,7 @@ function rewrite_value386_op_lsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh16x32 cmd/compile/internal/ssa.rewriteValue386_OpLsh16x32
 function rewrite_value386_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8233,6 +8394,7 @@ function rewrite_value386_op_lsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh16x64 cmd/compile/internal/ssa.rewriteValue386_OpLsh16x64
 function rewrite_value386_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8265,6 +8427,7 @@ function rewrite_value386_op_lsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh16x8 cmd/compile/internal/ssa.rewriteValue386_OpLsh16x8
 function rewrite_value386_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8302,6 +8465,7 @@ function rewrite_value386_op_lsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh32x16 cmd/compile/internal/ssa.rewriteValue386_OpLsh32x16
 function rewrite_value386_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8339,6 +8503,7 @@ function rewrite_value386_op_lsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh32x32 cmd/compile/internal/ssa.rewriteValue386_OpLsh32x32
 function rewrite_value386_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8376,6 +8541,7 @@ function rewrite_value386_op_lsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh32x64 cmd/compile/internal/ssa.rewriteValue386_OpLsh32x64
 function rewrite_value386_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8408,6 +8574,7 @@ function rewrite_value386_op_lsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh32x8 cmd/compile/internal/ssa.rewriteValue386_OpLsh32x8
 function rewrite_value386_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8445,6 +8612,7 @@ function rewrite_value386_op_lsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh8x16 cmd/compile/internal/ssa.rewriteValue386_OpLsh8x16
 function rewrite_value386_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8482,6 +8650,7 @@ function rewrite_value386_op_lsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh8x32 cmd/compile/internal/ssa.rewriteValue386_OpLsh8x32
 function rewrite_value386_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8519,6 +8688,7 @@ function rewrite_value386_op_lsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh8x64 cmd/compile/internal/ssa.rewriteValue386_OpLsh8x64
 function rewrite_value386_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8551,6 +8721,7 @@ function rewrite_value386_op_lsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_lsh8x8 cmd/compile/internal/ssa.rewriteValue386_OpLsh8x8
 function rewrite_value386_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8588,6 +8759,7 @@ function rewrite_value386_op_lsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_mod8 cmd/compile/internal/ssa.rewriteValue386_OpMod8
 function rewrite_value386_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8606,6 +8778,7 @@ function rewrite_value386_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_mod8u cmd/compile/internal/ssa.rewriteValue386_OpMod8u
 function rewrite_value386_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8624,6 +8797,7 @@ function rewrite_value386_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_move cmd/compile/internal/ssa.rewriteValue386_OpMove
 function rewrite_value386_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8825,6 +8999,7 @@ function rewrite_value386_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_neg32_f cmd/compile/internal/ssa.rewriteValue386_OpNeg32F
 function rewrite_value386_op_neg32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8839,6 +9014,7 @@ function rewrite_value386_op_neg32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neg64_f cmd/compile/internal/ssa.rewriteValue386_OpNeg64F
 function rewrite_value386_op_neg64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8853,6 +9029,7 @@ function rewrite_value386_op_neg64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq16 cmd/compile/internal/ssa.rewriteValue386_OpNeq16
 function rewrite_value386_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8868,6 +9045,7 @@ function rewrite_value386_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq32 cmd/compile/internal/ssa.rewriteValue386_OpNeq32
 function rewrite_value386_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8883,6 +9061,7 @@ function rewrite_value386_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq32_f cmd/compile/internal/ssa.rewriteValue386_OpNeq32F
 function rewrite_value386_op_neq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8898,6 +9077,7 @@ function rewrite_value386_op_neq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq64_f cmd/compile/internal/ssa.rewriteValue386_OpNeq64F
 function rewrite_value386_op_neq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8913,6 +9093,7 @@ function rewrite_value386_op_neq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq8 cmd/compile/internal/ssa.rewriteValue386_OpNeq8
 function rewrite_value386_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8928,6 +9109,7 @@ function rewrite_value386_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq_b cmd/compile/internal/ssa.rewriteValue386_OpNeqB
 function rewrite_value386_op_neq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8943,6 +9125,7 @@ function rewrite_value386_op_neq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_neq_ptr cmd/compile/internal/ssa.rewriteValue386_OpNeqPtr
 function rewrite_value386_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8958,6 +9141,7 @@ function rewrite_value386_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_not cmd/compile/internal/ssa.rewriteValue386_OpNot
 function rewrite_value386_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8969,6 +9153,7 @@ function rewrite_value386_op_not(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_off_ptr cmd/compile/internal/ssa.rewriteValue386_OpOffPtr
 function rewrite_value386_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8981,6 +9166,7 @@ function rewrite_value386_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValue386_OpRsh16Ux16
 function rewrite_value386_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9018,6 +9204,7 @@ function rewrite_value386_op_rsh16_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValue386_OpRsh16Ux32
 function rewrite_value386_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9055,6 +9242,7 @@ function rewrite_value386_op_rsh16_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValue386_OpRsh16Ux64
 function rewrite_value386_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9087,6 +9275,7 @@ function rewrite_value386_op_rsh16_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValue386_OpRsh16Ux8
 function rewrite_value386_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9124,6 +9313,7 @@ function rewrite_value386_op_rsh16_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16x16 cmd/compile/internal/ssa.rewriteValue386_OpRsh16x16
 function rewrite_value386_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9162,6 +9352,7 @@ function rewrite_value386_op_rsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16x32 cmd/compile/internal/ssa.rewriteValue386_OpRsh16x32
 function rewrite_value386_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9200,6 +9391,7 @@ function rewrite_value386_op_rsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16x64 cmd/compile/internal/ssa.rewriteValue386_OpRsh16x64
 function rewrite_value386_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9234,6 +9426,7 @@ function rewrite_value386_op_rsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh16x8 cmd/compile/internal/ssa.rewriteValue386_OpRsh16x8
 function rewrite_value386_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9272,6 +9465,7 @@ function rewrite_value386_op_rsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValue386_OpRsh32Ux16
 function rewrite_value386_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9309,6 +9503,7 @@ function rewrite_value386_op_rsh32_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValue386_OpRsh32Ux32
 function rewrite_value386_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9346,6 +9541,7 @@ function rewrite_value386_op_rsh32_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValue386_OpRsh32Ux64
 function rewrite_value386_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9378,6 +9574,7 @@ function rewrite_value386_op_rsh32_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValue386_OpRsh32Ux8
 function rewrite_value386_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9415,6 +9612,7 @@ function rewrite_value386_op_rsh32_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32x16 cmd/compile/internal/ssa.rewriteValue386_OpRsh32x16
 function rewrite_value386_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9453,6 +9651,7 @@ function rewrite_value386_op_rsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32x32 cmd/compile/internal/ssa.rewriteValue386_OpRsh32x32
 function rewrite_value386_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9491,6 +9690,7 @@ function rewrite_value386_op_rsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32x64 cmd/compile/internal/ssa.rewriteValue386_OpRsh32x64
 function rewrite_value386_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9525,6 +9725,7 @@ function rewrite_value386_op_rsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh32x8 cmd/compile/internal/ssa.rewriteValue386_OpRsh32x8
 function rewrite_value386_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9563,6 +9764,7 @@ function rewrite_value386_op_rsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValue386_OpRsh8Ux16
 function rewrite_value386_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9600,6 +9802,7 @@ function rewrite_value386_op_rsh8_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValue386_OpRsh8Ux32
 function rewrite_value386_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9637,6 +9840,7 @@ function rewrite_value386_op_rsh8_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValue386_OpRsh8Ux64
 function rewrite_value386_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9669,6 +9873,7 @@ function rewrite_value386_op_rsh8_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValue386_OpRsh8Ux8
 function rewrite_value386_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9706,6 +9911,7 @@ function rewrite_value386_op_rsh8_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8x16 cmd/compile/internal/ssa.rewriteValue386_OpRsh8x16
 function rewrite_value386_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9744,6 +9950,7 @@ function rewrite_value386_op_rsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8x32 cmd/compile/internal/ssa.rewriteValue386_OpRsh8x32
 function rewrite_value386_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9782,6 +9989,7 @@ function rewrite_value386_op_rsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8x64 cmd/compile/internal/ssa.rewriteValue386_OpRsh8x64
 function rewrite_value386_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9816,6 +10024,7 @@ function rewrite_value386_op_rsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_rsh8x8 cmd/compile/internal/ssa.rewriteValue386_OpRsh8x8
 function rewrite_value386_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9854,6 +10063,7 @@ function rewrite_value386_op_rsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_select0 cmd/compile/internal/ssa.rewriteValue386_OpSelect0
 function rewrite_value386_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9874,6 +10084,7 @@ function rewrite_value386_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_select1 cmd/compile/internal/ssa.rewriteValue386_OpSelect1
 function rewrite_value386_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9895,6 +10106,7 @@ function rewrite_value386_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_signmask cmd/compile/internal/ssa.rewriteValue386_OpSignmask
 function rewrite_value386_op_signmask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9906,6 +10118,7 @@ function rewrite_value386_op_signmask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_slicemask cmd/compile/internal/ssa.rewriteValue386_OpSlicemask
 function rewrite_value386_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9921,6 +10134,7 @@ function rewrite_value386_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value386_op_store cmd/compile/internal/ssa.rewriteValue386_OpStore
 function rewrite_value386_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9988,6 +10202,7 @@ function rewrite_value386_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_zero cmd/compile/internal/ssa.rewriteValue386_OpZero
 function rewrite_value386_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10191,6 +10406,7 @@ function rewrite_value386_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value386_op_zeromask cmd/compile/internal/ssa.rewriteValue386_OpZeromask
 function rewrite_value386_op_zeromask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10209,6 +10425,7 @@ function rewrite_value386_op_zeromask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_block386 cmd/compile/internal/ssa.rewriteBlock386
 function rewrite_block386(mutable b: &Block) -> boolean {
     when b.kind is {
         BLOCK386_EQ => {

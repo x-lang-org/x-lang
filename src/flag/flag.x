@@ -403,7 +403,7 @@ export function (f: BoolFuncValue).is_bool_flag() -> boolean {
 // the command-line parser makes -name equivalent to -name=true
 // rather than using the next command-line argument.
 // Set is called once, in command line order, for each flag present.
-// The flag package may call the `string` method with a zero-valued receiver,
+// The flag package may call the `string_val` method with a zero-valued receiver,
 // such as a nil pointer.
 export interface Value {
     function string() -> string
@@ -568,6 +568,7 @@ export function set(name: string, value: string) -> Error {
 // value for a flag.
 function is_zero_value(flag: &Flag, value: string) -> (boolean, Error) {
     let mutable err: Error = nil
+    _ = err
     let mutable typ = reflect::type_of(flag.value)
     let mutable z = reflect::Value {}
     if typ.kind() == reflect::POINTER {
@@ -806,9 +807,9 @@ export function (mutable f: &FlagSet).bool(name: string, value: boolean, usage: 
     return p
 }
 
-// bool defines a bool flag with specified name, default value, and usage string.
+// bool_val defines a bool flag with specified name, default value, and usage string.
 // The return value is the address of a bool variable that stores the value of the flag.
-export function bool(name: string, value: boolean, usage: string) -> &boolean {
+export function bool_val(name: string, value: boolean, usage: string) -> &boolean {
     return command_line.bool(name, value, usage)
 }
 
@@ -832,9 +833,9 @@ export function (mutable f: &FlagSet).int(name: string, value: integer, usage: s
     return p
 }
 
-// int defines an int flag with specified name, default value, and usage string.
+// int_val defines an int flag with specified name, default value, and usage string.
 // The return value is the address of an int variable that stores the value of the flag.
-export function int(name: string, value: integer, usage: string) -> &integer {
+export function int_val(name: string, value: integer, usage: string) -> &integer {
     return command_line.int(name, value, usage)
 }
 
@@ -858,9 +859,9 @@ export function (mutable f: &FlagSet).int64(name: string, value: int64, usage: s
     return p
 }
 
-// int64 defines an int64 flag with specified name, default value, and usage string.
+// int64_val defines an int64 flag with specified name, default value, and usage string.
 // The return value is the address of an int64 variable that stores the value of the flag.
-export function int64(name: string, value: int64, usage: string) -> &int64 {
+export function int64_val(name: string, value: int64, usage: string) -> &int64 {
     return command_line.int64(name, value, usage)
 }
 
@@ -884,9 +885,9 @@ export function (mutable f: &FlagSet).uint(name: string, value: uint, usage: str
     return p
 }
 
-// uint defines a uint flag with specified name, default value, and usage string.
+// uint_val defines a uint flag with specified name, default value, and usage string.
 // The return value is the address of a uint variable that stores the value of the flag.
-export function uint(name: string, value: uint, usage: string) -> &uint {
+export function uint_val(name: string, value: uint, usage: string) -> &uint {
     return command_line.uint(name, value, usage)
 }
 
@@ -910,9 +911,9 @@ export function (mutable f: &FlagSet).uint64(name: string, value: uint64, usage:
     return p
 }
 
-// uint64 defines a uint64 flag with specified name, default value, and usage string.
+// uint64_val defines a uint64 flag with specified name, default value, and usage string.
 // The return value is the address of a uint64 variable that stores the value of the flag.
-export function uint64(name: string, value: uint64, usage: string) -> &uint64 {
+export function uint64_val(name: string, value: uint64, usage: string) -> &uint64 {
     return command_line.uint64(name, value, usage)
 }
 
@@ -936,9 +937,9 @@ export function (mutable f: &FlagSet).string(name: string, value: string, usage:
     return p
 }
 
-// string defines a string flag with specified name, default value, and usage string.
+// string_val defines a string flag with specified name, default value, and usage string.
 // The return value is the address of a string variable that stores the value of the flag.
-export function string(name: string, value: string, usage: string) -> &string {
+export function string_val(name: string, value: string, usage: string) -> &string {
     return command_line.string(name, value, usage)
 }
 
@@ -962,9 +963,9 @@ export function (mutable f: &FlagSet).float64(name: string, value: float, usage:
     return p
 }
 
-// float64 defines a float64 flag with specified name, default value, and usage string.
+// float64_val defines a float64 flag with specified name, default value, and usage string.
 // The return value is the address of a float64 variable that stores the value of the flag.
-export function float64(name: string, value: float, usage: string) -> &float {
+export function float64_val(name: string, value: float, usage: string) -> &float {
     return command_line.float64(name, value, usage)
 }
 
@@ -1100,13 +1101,13 @@ function (mutable f: &FlagSet).sprintf(format: string, a: [any]...) -> string {
 // returns the error.
 function (mutable f: &FlagSet).failf(format: string, a: [any]...) -> Error {
     let msg = f.sprintf(format, a...)
-    f.usage()
+    f.usage_inner()
     return errors::new(msg)
 }
 
-// FlagSet.usage calls the Usage method for the flag set if one is specified,
+// FlagSet.usage_inner calls the Usage method for the flag set if one is specified,
 // or the appropriate default usage function otherwise.
-function (mutable f: &FlagSet).usage() {
+function (mutable f: &FlagSet).usage_inner() {
     if f.usage == nil {
         f.default_usage()
     } else {
@@ -1153,7 +1154,7 @@ function (mutable f: &FlagSet).parse_one() -> (boolean, Error) {
     let (flag, ok) = f.formal[name]
     if not ok {
         if name == "help" or name == "h" {
-            f.usage()
+            f.usage_inner()
             return (false, err_help)
         }
         return (false, f.failf("flag provided but not defined: -%s", name))
@@ -1251,7 +1252,7 @@ export function parsed() -> boolean {
 // command_line is the default set of command-line flags, parsed from `os::args`.
 // The top-level functions such as `bool_var`, `arg`, and so on are wrappers for the
 // methods of CommandLine.
-export let mutable command_line: &FlagSet = nil
+export let mutable command_line: &FlagSet
 
 function init() {
     if os::args.length() == 0 {

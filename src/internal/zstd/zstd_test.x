@@ -34,11 +34,11 @@ export function test_samples(mutable t: &testing::T) {
             let r = new_reader(strings::new_reader(test.compressed))
             let (got, err) = io::read_all(r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let gotstr = got as string
             if gotstr != test.uncompressed {
-                t.common.errorf("got %q want %q", gotstr, test.uncompressed)
+                t.errorf("got %q want %q", gotstr, test.uncompressed)
             }
         })
     }
@@ -53,21 +53,21 @@ export function test_reset(mutable t: &testing::T) {
             r.reset(input)
             let (got, err) = io::read_all(r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let gotstr = got as string
             if gotstr != test.uncompressed {
-                t.common.errorf("got %q want %q", gotstr, test.uncompressed)
+                t.errorf("got %q want %q", gotstr, test.uncompressed)
             }
         })
     }
 }
 
-let mutable big_data_once = sync::Once {}
+let mutable big_data_once: sync::Once
 
-let mutable big_data_bytes: [byte] = nil
+let mutable big_data_bytes: [byte]
 
-let mutable big_data_err: Error = nil
+let mutable big_data_err: Error
 
 // big_data returns the contents of our large test file repeated multiple times.
 function big_data(t: testing::TB) -> [byte] {
@@ -91,11 +91,11 @@ function find_zstd(t: testing::TB) -> string {
     return zstd
 }
 
-let mutable zstd_big_once = sync::Once {}
+let mutable zstd_big_once: sync::Once
 
-let mutable zstd_big_bytes: [byte] = nil
+let mutable zstd_big_bytes: [byte]
 
-let mutable zstd_big_err: Error = nil
+let mutable zstd_big_err: Error
 
 // zstd_big_data returns the compressed contents of our large test file.
 // This will only run on Unix systems with zstd installed.
@@ -128,15 +128,15 @@ function zstd_big_data(t: testing::TB) -> [byte] {
 // so this test only runs on systems with zstd installed.
 export function test_large(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping expensive test in short mode")
+        t.skip("skipping expensive test in short mode")
     }
     let data = big_data(t)
     let compressed = zstd_big_data(t)
-    t.common.logf("zstd compressed %d bytes to %d", data.length(), compressed.length())
+    t.logf("zstd compressed %d bytes to %d", data.length(), compressed.length())
     let r = new_reader(bytes::new_reader(compressed))
     let (got, err) = io::read_all(r)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(got, data) {
         show_diffs(t, got, data)
@@ -145,9 +145,9 @@ export function test_large(mutable t: &testing::T) {
 
 // show_diffs reports the first few differences in two [byte].
 function show_diffs(mutable t: &testing::T, got: [byte], want: [byte]) {
-    t.common.error("data mismatch")
+    t.error("data mismatch")
     if got.length() != want.length() {
-        t.common.errorf("got data length %d, want %d", got.length(), want.length())
+        t.errorf("got data length %d, want %d", got.length(), want.length())
     }
     let mutable diffs = 0
     for (i, b) in got {
@@ -159,7 +159,7 @@ function show_diffs(mutable t: &testing::T, got: [byte], want: [byte]) {
             if diffs > 20 {
                 break
             }
-            t.common.logf("%d: %#x != %#x", i, b, want[i])
+            t.logf("%d: %#x != %#x", i, b, want[i])
         }
     }
 }
@@ -167,7 +167,7 @@ function show_diffs(mutable t: &testing::T, got: [byte], want: [byte]) {
 export function test_alloc(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if race::ENABLED {
-        t.common.skip("skipping allocation test under race detector")
+        t.skip("skipping allocation test under race detector")
     }
     let compressed = zstd_big_data(t)
     let mutable input = bytes::new_reader(compressed)
@@ -178,14 +178,14 @@ export function test_alloc(mutable t: &testing::T) {
         io::copy(io::discard, r)
     })
     if c != 0 {
-        t.common.errorf("got %v allocs, want 0", c)
+        t.errorf("got %v allocs, want 0", c)
     }
 }
 
 export function test_file_samples(mutable t: &testing::T) {
     let (samples, err) = os::read_dir("testdata")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for sample in samples {
         let name = sample.name()
@@ -195,20 +195,20 @@ export function test_file_samples(mutable t: &testing::T) {
         t.run(name, function(mutable t: &testing::T) {
             let (f, err) = os::open(filepath::join("testdata", name))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let r = new_reader(f)
             let h = sha256::new()
             {
                 let (_, err) = io::copy(h, r)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let got = fmt::sprintf("%x", h.sum(nil))[..<8]
             let (want, _, _) = strings::cut(name, ".")
             if got != want {
-                t.common.errorf("Wrong uncompressed content hash: got %s, want %s", got, want)
+                t.errorf("Wrong uncompressed content hash: got %s, want %s", got, want)
             }
         })
     }
@@ -219,7 +219,7 @@ export function test_reader_bad(mutable t: &testing::T) {
         t.run(fmt::sprintf("badStrings#%d", i), function(mutable t: &testing::T) {
             let (_, err) = io::copy(io::discard, new_reader(strings::new_reader(s)))
             if err == nil {
-                t.common.error("expected error")
+                t.error("expected error")
             }
         })
     }

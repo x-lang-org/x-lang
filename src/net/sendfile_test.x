@@ -33,7 +33,7 @@ function hook_supports_sendfile(mutable t: &testing::T) {
         test_hook_supports_sendfile = function() -> boolean {
             return true
         }
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             test_hook_supports_sendfile = orig_hook
         })
     }
@@ -44,7 +44,7 @@ function hook_supports_sendfile(mutable t: &testing::T) {
 // On platforms where supportsSendfile() is false, expectSendfile runs f but does not
 // expect a call to SendFile.
 function expect_sendfile(mutable t: &testing::T, want_conn: Conn, f: () -> unit) {
-    t.common.helper()
+    t.helper()
     hook_supports_sendfile(t)
     if not supports_sendfile() {
         f()
@@ -60,7 +60,7 @@ function expect_sendfile(mutable t: &testing::T, want_conn: Conn, f: () -> unit)
     let mutable got_err: Error = nil
     poll::test_hook_did_send_file = function(dst_fd: &poll::FD, src: uintptr, written: int64, err: Error, handled: boolean) {
         if called {
-            t.common.error("internal/poll.SendFile called multiple times, want one call")
+            t.error("internal/poll.SendFile called multiple times, want one call")
         }
         called = true
         got_handled = handled
@@ -69,15 +69,15 @@ function expect_sendfile(mutable t: &testing::T, want_conn: Conn, f: () -> unit)
     }
     f()
     if not called {
-        t.common.error("internal/poll.SendFile was not called, want it to be")
+        t.error("internal/poll.SendFile was not called, want it to be")
         return
     }
     if not got_handled {
-        t.common.error("internal/poll.SendFile did not handle the write, want it to, error:", got_err)
+        t.error("internal/poll.SendFile did not handle the write, want it to, error:", got_err)
         return
     }
     if &(assert_as<&TCPConn>(want_conn)).conn.fd.pfd != got_fd {
-        t.common.error("internal.poll.SendFile called with unexpected FD")
+        t.error("internal.poll.SendFile called with unexpected FD")
     }
 }
 
@@ -95,10 +95,10 @@ export function test_sendfile_with_limit_larger_than_file(t: &testing::T) {
 
 export function test_sendfile_with_large_file(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" and runtime::GOARCH != "arm64" {
-        t.common.skip("skipping on non-amd64 and non-arm64 platforms")
+        t.skip("skipping on non-amd64 and non-arm64 platforms")
     }
     if testing::short() {
-        t.common.skip("Skip it during short testing")
+        t.skip("Skip it during short testing")
     }
     let mutable f = create_temp_file(t, 1 << 31)
     test_sendfile_inner(t, f.name(), "", 1 << 31, 0)
@@ -147,23 +147,23 @@ function test_sendfile_inner(mutable t: &testing::T, file_path: string, file_has
     }(ln) }
     let (c, mutable err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let h = sha256::new()
     let mutable rbytes: int64 = 0
     (rbytes, err) = io::copy(h, c)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if rbytes != size {
-        t.common.errorf("received %d bytes; expected %d", rbytes, size)
+        t.errorf("received %d bytes; expected %d", rbytes, size)
     }
     if file_hash.length() > 0 and hex::encode_to_string(h.sum(nil)) != NEWTON_SHA256 {
-        t.common.error("retrieved data hash did not match")
+        t.error("retrieved data hash did not match")
     }
     for err in errc {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -204,7 +204,7 @@ export function test_sendfile_parts(mutable t: &testing::T) {
     }(ln) }
     let (c, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let mutable buf = &bytes::Buffer {}
@@ -213,11 +213,11 @@ export function test_sendfile_parts(mutable t: &testing::T) {
         let want = "Produced "
         let have = buf.string()
         if have != want {
-            t.common.errorf("unexpected server reply %q, want %q", have, want)
+            t.errorf("unexpected server reply %q, want %q", have, want)
         }
     }
     for err in errc {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -261,16 +261,16 @@ export function test_sendfile_seeked(mutable t: &testing::T) {
     }(ln) }
     let (c, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer c.close()
     let mutable buf = &bytes::Buffer {}
     buf.read_from(c)
     if buf.len() != SEND_SIZE {
-        t.common.errorf("Got %d bytes; want %d", buf.len(), SEND_SIZE)
+        t.errorf("Got %d bytes; want %d", buf.len(), SEND_SIZE)
     }
     for err in errc {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -278,7 +278,7 @@ export function test_sendfile_seeked(mutable t: &testing::T) {
 export function test_sendfile_pipe(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "windows" | "js" | "wasip1" => {
-            t.common.skipf("skipping on %s", runtime::GOOS)
+            t.skipf("skipping on %s", runtime::GOOS)
         }
     }
     t.parallel()
@@ -286,7 +286,7 @@ export function test_sendfile_pipe(mutable t: &testing::T) {
     defer ln.close()
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer w.close()
     defer r.close()
@@ -297,13 +297,13 @@ export function test_sendfile_pipe(mutable t: &testing::T) {
         defer wg.done()
         let (conn, mutable err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer conn.close()
         (_, err) = io::copy_n(conn, r, 1)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         copied.close()
@@ -313,7 +313,7 @@ export function test_sendfile_pipe(mutable t: &testing::T) {
         defer wg.done()
         let (_, err) = w.write(['a'])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }() }
     wg.add(1)
@@ -321,7 +321,7 @@ export function test_sendfile_pipe(mutable t: &testing::T) {
         defer wg.done()
         let (conn, err) = dial("tcp", ln.addr().string())
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer conn.close()
@@ -331,7 +331,7 @@ export function test_sendfile_pipe(mutable t: &testing::T) {
     {
         let err = r.set_deadline(time::now().add(time::MICROSECOND))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     wg.add(1)
@@ -342,9 +342,9 @@ export function test_sendfile_pipe(mutable t: &testing::T) {
     }() }
     (_, err) = r.read(([byte])::with_length(1))
     if err == nil {
-        t.common.error("Read did not time out")
+        t.error("Read did not time out")
     } else if not os::is_timeout(err) {
-        t.common.errorf("got error %v, expected a time out", err)
+        t.errorf("got error %v, expected a time out", err)
     }
     wg.wait()
 }
@@ -388,21 +388,21 @@ export function test_sendfile_on_write_timeout_exceeded(mutable t: &testing::T) 
     }(ln) }
     let (conn, mutable err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conn.close()
     let mutable n: int64 = 0
     (n, err) = io::copy(io::discard, conn)
     if err != nil {
-        t.common.fatalf("expected nil error, but got %v", err)
+        t.fatalf("expected nil error, but got %v", err)
     }
     if n != 0 {
-        t.common.fatalf("expected receive zero, but got %d byte(s)", n)
+        t.fatalf("expected receive zero, but got %d byte(s)", n)
     }
     {
         let err = errc.receive()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -413,9 +413,9 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
     defer wg.wait()
     let ln = new_local_listener(b, "tcp")
     defer ln.close()
-    let (mutable temp_file, mutable err) = os::create_temp(b.common.temp_dir(), "test.txt")
+    let (mutable temp_file, mutable err) = os::create_temp(b.temp_dir(), "test.txt")
     if err != nil {
-        b.common.fatalf("failed to create temp file: %v", err)
+        b.fatalf("failed to create temp file: %v", err)
     }
     defer temp_file.close()
     let file_name = temp_file.name()
@@ -429,7 +429,7 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
                 {
                     let (_, err) = f.write([1])
                     if err != nil {
-                        b.common.errorf("failed to write: %v", err)
+                        b.errorf("failed to write: %v", err)
                         return
                     }
                 }
@@ -447,14 +447,14 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
         defer wg.done()
         let (conn, mutable err) = ln.accept()
         if err != nil {
-            b.common.errorf("failed to accept: %v", err)
+            b.errorf("failed to accept: %v", err)
             return
         }
         defer conn.close()
         let mutable f: &os::File = nil
         (f, err) = os::open_file(file_name, os::O_RDONLY, 0o660)
         if err != nil {
-            b.common.errorf("failed to open file: %v", err)
+            b.errorf("failed to open file: %v", err)
             return
         }
         defer f.close()
@@ -465,7 +465,7 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
             {
                 let (_, err) = io::copy(conn, f)
                 if err != nil {
-                    b.common.errorf("failed to copy: %v", err)
+                    b.errorf("failed to copy: %v", err)
                     return
                 }
             }
@@ -474,23 +474,23 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
     let mutable conn: Conn = nil
     (conn, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        b.common.fatalf("failed to dial: %v", err)
+        b.fatalf("failed to dial: %v", err)
     }
     defer conn.close()
     let mutable n: int64 = 0
     (n, err) = io::copy_n(io::discard, conn, data_size as int64)
     if err != nil {
-        b.common.fatalf("failed to copy: %v", err)
+        b.fatalf("failed to copy: %v", err)
     }
     if n != data_size as int64 {
-        b.common.fatalf("expected %d copied bytes, but got %d", data_size, n)
+        b.fatalf("expected %d copied bytes, but got %d", data_size, n)
     }
     cancel()
 }
 
 export function benchmark_send_file(mutable b: &testing::B) {
     if runtime::GOOS == "windows" {
-        b.common.skipf("skipping on %s", runtime::GOOS)
+        b.skipf("skipping on %s", runtime::GOOS)
     }
     b.run("file-to-tcp", function(b: &testing::B) {
         benchmark_send_file_inner(b, "tcp")
@@ -525,7 +525,7 @@ function (bench: SendFileBench).bench_send_file(mutable b: &testing::B) {
     let (clean_up, mutable err) = start_test_socket_peer(b, client, "r", bench.chunk_size, file_size)
     if err != nil {
         client.close()
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer clean_up(b)
     b.report_allocs()
@@ -534,10 +534,10 @@ function (bench: SendFileBench).bench_send_file(mutable b: &testing::B) {
     let mutable sent: int64 = 0
     (sent, err) = io::copy(server, f)
     if err != nil {
-        b.common.fatalf("failed to copy data with sendfile, error: %v", err)
+        b.fatalf("failed to copy data with sendfile, error: %v", err)
     }
     if sent != file_size as int64 {
-        b.common.fatalf("bytes sent mismatch, got: %d, want: %d", sent, file_size)
+        b.fatalf("bytes sent mismatch, got: %d, want: %d", sent, file_size)
     }
 }
 

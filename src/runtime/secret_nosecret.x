@@ -21,17 +21,19 @@ function secret_inc() {
 function secret_dec() {
 }
 
-//go:linkname secret_eraseSecrets runtime/secret.eraseSecrets
+//go:linkname secret_erase_secrets runtime/secret.eraseSecrets
 function secret_erase_secrets() {
 }
 
+//go:linkname add_secret runtime.addSecret
 function add_secret(p: unsafe::Pointer, size: uintptr) {
 }
 
-//go:linkname secret_getStack runtime/secret.getStack
+//go:linkname secret_get_stack runtime/secret.getStack
 function secret_get_stack() -> (uintptr, uintptr) {
     return (0, 0)
 }
 
+//go:linkname erase_secrets_signal_stk runtime.eraseSecretsSignalStk
 function erase_secrets_signal_stk() {
 }

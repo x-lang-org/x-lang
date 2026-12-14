@@ -45,7 +45,7 @@ export function test_parse_ip(mutable t: &testing::T) {
         {
             let out = parse_ip(tt.in)
             if not reflect::deep_equal(out, tt.out) {
-                t.common.errorf("ParseIP(%q) = %v, want %v", tt.in, out, tt.out)
+                t.errorf("ParseIP(%q) = %v, want %v", tt.in, out, tt.out)
             }
         }
         if tt.in == "" {
@@ -55,7 +55,7 @@ export function test_parse_ip(mutable t: &testing::T) {
         {
             let err = out.unmarshal_text(tt.in as [byte])
             if not reflect::deep_equal(out, tt.out) or (tt.out == nil) != (err != nil) {
-                t.common.errorf("IP.UnmarshalText(%q) = %v, %v, want %v", tt.in, out, err, tt.out)
+                t.errorf("IP.UnmarshalText(%q) = %v, %v, want %v", tt.in, out, err, tt.out)
             }
         }
     }
@@ -64,33 +64,33 @@ export function test_parse_ip(mutable t: &testing::T) {
 export function test_lookup_with_ip(mutable t: &testing::T) {
     let (_, mutable err) = lookup_ip("")
     if err == nil {
-        t.common.errorf("LookupIP(\"\") succeeded, should fail")
+        t.errorf("LookupIP(\"\") succeeded, should fail")
     }
     (_, err) = lookup_host("")
     if err == nil {
-        t.common.errorf("LookupIP(\"\") succeeded, should fail")
+        t.errorf("LookupIP(\"\") succeeded, should fail")
     }
     for tt in parse_ip_tests {
         if tt.out != nil {
             let (addrs, err) = lookup_host(tt.in)
             if addrs.length() != 1 or addrs[0] != tt.in or err != nil {
-                t.common.errorf("LookupHost(%q) = %v, %v, want %v, nil", tt.in, addrs, err, [tt.in])
+                t.errorf("LookupHost(%q) = %v, %v, want %v, nil", tt.in, addrs, err, ([string]) { tt.in })
             }
         } else if not testing::short() {
             let (addrs, err) = lookup_host(tt.in)
             if err == nil {
-                t.common.logf("warning: LookupHost(%q) = %v, want error", tt.in, addrs)
+                t.logf("warning: LookupHost(%q) = %v, want error", tt.in, addrs)
             }
         }
         if tt.out != nil {
             let (ips, err) = lookup_ip(tt.in)
             if ips.length() != 1 or not reflect::deep_equal(ips[0], tt.out) or err != nil {
-                t.common.errorf("LookupIP(%q) = %v, %v, want %v, nil", tt.in, ips, err, [tt.out])
+                t.errorf("LookupIP(%q) = %v, %v, want %v, nil", tt.in, ips, err, ([IP]) { tt.out })
             }
         } else if not testing::short() {
             let (ips, err) = lookup_ip(tt.in)
             if err == nil {
-                t.common.logf("warning: LookupIP(%q) = %v, want error", tt.in, ips)
+                t.logf("warning: LookupIP(%q) = %v, want error", tt.in, ips)
             }
         }
     }
@@ -138,65 +138,119 @@ export function test_marshal_empty_ip(mutable t: &testing::T) {
         {
             let err = out.unmarshal_text(in)
             if err != nil or out != nil {
-                t.common.errorf("UnmarshalText(%v) = %v, %v; want nil, nil", in, out, err)
+                t.errorf("UnmarshalText(%v) = %v, %v; want nil, nil", in, out, err)
             }
         }
     }
     let ip: IP = nil
     let (mutable got, mutable err) = ip.marshal_text()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not reflect::deep_equal(got, "" as [byte]) {
-        t.common.errorf("got %#v, want []byte(\"\")", got)
+        t.errorf("got %#v, want []byte(\"\")", got)
     }
     let buf = ([byte])::with_length(4)
     (got, err) = ip.append_text(buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not reflect::deep_equal(got, "\x00\x00\x00\x00" as [byte]) {
-        t.common.errorf("got %#v, want []byte(\"\\x00\\x00\\x00\\x00\")", got)
+        t.errorf("got %#v, want []byte(\"\\x00\\x00\\x00\\x00\")", got)
     }
 }
 
-let ip_string_tests: [&struct { in: IP, str: string, byt: [byte], error: Error }] = [
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [192, 0, 2, 1], "192.0.2.1", "192.0.2.1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0, 0, 0, 0], "0.0.0.0", "0.0.0.0" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1], "192.0.2.1", "192.0.2.1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0], "0.0.0.0", "0.0.0.0" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1], "2001:db8::123:12:1", "2001:db8::123:12:1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1], "2001:db8::1", "2001:db8::1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1], "2001:db8:0:1:0:1:0:1", "2001:db8:0:1:0:1:0:1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0], "2001:db8:1:0:1:0:1:0", "2001:db8:1:0:1:0:1:0" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0, 0, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1], "2001::1:0:0:1", "2001::1:0:0:1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0], "2001:db8:0:0:1::", "2001:db8:0:0:1::" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1], "2001:db8::1:0:0:1", "2001:db8::1:0:0:1" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd], "2001:db8::a:b:c:d", "2001:db8::a:b:c:d" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { i_pv6unspecified, "::", "::" as [byte], nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { nil, "<nil>", nil, nil },
-    &struct { in: IP, str: string, byt: [byte], error: Error } { [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef], "?0123456789abcdef", nil, &AddrError { err: "invalid IP address", addr: "0123456789abcdef" } }
-]
+let ip_string_tests: [&struct { in: IP, str: string, byt: [byte], error: Error }] = [&struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [192, 0, 2, 1],
+    str: "192.0.2.1",
+    byt: "192.0.2.1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0, 0, 0, 0],
+    str: "0.0.0.0",
+    byt: "0.0.0.0" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1],
+    str: "192.0.2.1",
+    byt: "192.0.2.1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0],
+    str: "0.0.0.0",
+    byt: "0.0.0.0" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1],
+    str: "2001:db8::123:12:1",
+    byt: "2001:db8::123:12:1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1],
+    str: "2001:db8::1",
+    byt: "2001:db8::1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1],
+    str: "2001:db8:0:1:0:1:0:1",
+    byt: "2001:db8:0:1:0:1:0:1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0],
+    str: "2001:db8:1:0:1:0:1:0",
+    byt: "2001:db8:1:0:1:0:1:0" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0, 0, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1],
+    str: "2001::1:0:0:1",
+    byt: "2001::1:0:0:1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0],
+    str: "2001:db8:0:0:1::",
+    byt: "2001:db8:0:0:1::" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1],
+    str: "2001:db8::1:0:0:1",
+    byt: "2001:db8::1:0:0:1" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd],
+    str: "2001:db8::a:b:c:d",
+    byt: "2001:db8::a:b:c:d" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: i_pv6unspecified,
+    str: "::",
+    byt: "::" as [byte],
+    error: nil,
+}, &struct { in: IP, str: string, byt: [byte], error: Error } { in: nil, str: "<nil>", byt: nil, error: nil }, &struct { in: IP, str: string, byt: [byte], error: Error } {
+    in: [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef],
+    str: "?0123456789abcdef",
+    byt: nil,
+    error: &AddrError { err: "invalid IP address", addr: "0123456789abcdef" },
+}]
 
 export function test_ip_string(mutable t: &testing::T) {
     for tt in ip_string_tests {
         {
             let out = tt.in.string()
             if out != tt.str {
-                t.common.errorf("IP.String(%v) = %q, want %q", tt.in, out, tt.str)
+                t.errorf("IP.String(%v) = %q, want %q", tt.in, out, tt.str)
             }
         }
         {
             let (out, err) = tt.in.marshal_text()
             if not bytes::equal(out, tt.byt) or not reflect::deep_equal(err, tt.error) {
-                t.common.errorf("IP.MarshalText(%v) = %v, %v, want %v, %v", tt.in, out, err, tt.byt, tt.error)
+                t.errorf("IP.MarshalText(%v) = %v, %v, want %v, %v", tt.in, out, err, tt.byt, tt.error)
             }
         }
         let buf = ([byte])::with_length_and_capacity(4, 32)
         {
             let (out, err) = tt.in.append_text(buf)
             if not bytes::equal(out[4..], tt.byt) or not reflect::deep_equal(err, tt.error) {
-                t.common.errorf("IP.AppendText(%v) = %v, %v, want %v, %v", tt.in, out[4..], err, tt.byt, tt.error)
+                t.errorf("IP.AppendText(%v) = %v, %v, want %v, %v", tt.in, out[4..], err, tt.byt, tt.error)
             }
         }
     }
@@ -209,7 +263,7 @@ export function test_ip_append_text_no_allocs(mutable t: &testing::T) {
             (_, _) = tt.in.append_text(buf)
         }) as integer
         if allocs != 0 {
-            t.common.errorf("IP(%q) AppendText allocs: %d times, want 0", tt.in, allocs)
+            t.errorf("IP(%q) AppendText allocs: %d times, want 0", tt.in, allocs)
         }
     }
 }
@@ -241,7 +295,7 @@ export function benchmark_ip_marshal_text(mutable b: &testing::B) {
     })
 }
 
-let mutable sink: string = ""
+let mutable sink: string
 
 export function benchmark_ip_string(mutable b: &testing::B) {
     test_hook_uninstaller.do(uninstall_test_hooks)
@@ -283,7 +337,7 @@ export function test_ip_mask(mutable t: &testing::T) {
         {
             let out = tt.in.mask(tt.mask)
             if out == nil or not tt.out.equal(out) {
-                t.common.errorf("IP(%v).Mask(%v) = %v, want %v", tt.in, tt.mask, out, tt.out)
+                t.errorf("IP(%v).Mask(%v) = %v, want %v", tt.in, tt.mask, out, tt.out)
             }
         }
     }
@@ -302,7 +356,7 @@ export function test_ip_mask_string(mutable t: &testing::T) {
         {
             let out = tt.in.string()
             if out != tt.out {
-                t.common.errorf("IPMask.String(%v) = %q, want %q", tt.in, out, tt.out)
+                t.errorf("IPMask.String(%v) = %q, want %q", tt.in, out, tt.out)
             }
         }
     }
@@ -467,10 +521,10 @@ export function test_parse_cidr(mutable t: &testing::T) {
     for tt in parse_cidr_tests {
         let (ip, net, err) = parse_cidr(tt.in)
         if not reflect::deep_equal(err, tt.err) {
-            t.common.errorf("ParseCIDR(%q) = %v, %v; want %v, %v", tt.in, ip, net, tt.ip, tt.net)
+            t.errorf("ParseCIDR(%q) = %v, %v; want %v, %v", tt.in, ip, net, tt.ip, tt.net)
         }
         if err == nil and (not tt.ip.equal(ip) or not tt.net.ip.equal(net.ip) or not reflect::deep_equal(net.mask, tt.net.mask)) {
-            t.common.errorf("ParseCIDR(%q) = %v, {%v, %v}; want %v, {%v, %v}", tt.in, ip, net.ip, net.mask, tt.ip, tt.net.ip, tt.net.mask)
+            t.errorf("ParseCIDR(%q) = %v, {%v, %v}; want %v, {%v, %v}", tt.in, ip, net.ip, net.mask, tt.ip, tt.net.ip, tt.net.mask)
         }
     }
 }
@@ -491,7 +545,7 @@ export function test_ip_net_contains(mutable t: &testing::T) {
         {
             let ok = tt.net.contains(tt.ip)
             if ok != tt.ok {
-                t.common.errorf("IPNet(%v).Contains(%v) = %v, want %v", tt.net, tt.ip, ok, tt.ok)
+                t.errorf("IPNet(%v).Contains(%v) = %v, want %v", tt.net, tt.ip, ok, tt.ok)
             }
         }
     }
@@ -510,7 +564,7 @@ export function test_ip_net_string(mutable t: &testing::T) {
         {
             let out = tt.in.string()
             if out != tt.out {
-                t.common.errorf("IPNet.String(%v) = %q, want %q", tt.in, out, tt.out)
+                t.errorf("IPNet.String(%v) = %q, want %q", tt.in, out, tt.out)
             }
         }
     }
@@ -536,7 +590,7 @@ export function test_cidr_mask(mutable t: &testing::T) {
         {
             let out = cidr_mask(tt.ones, tt.bits)
             if not reflect::deep_equal(out, tt.out) {
-                t.common.errorf("CIDRMask(%v, %v) = %v, want %v", tt.ones, tt.bits, out, tt.out)
+                t.errorf("CIDRMask(%v, %v) = %v, want %v", tt.ones, tt.bits, out, tt.out)
             }
         }
     }
@@ -583,7 +637,7 @@ export function test_network_number_and_mask(mutable t: &testing::T) {
         let (ip, m) = network_number_and_mask(&tt.in)
         let out = &IPNet { ip: ip, mask: m }
         if not reflect::deep_equal(&tt.out, out) {
-            t.common.errorf("networkNumberAndMask(%v) = %v, want %v", tt.in, out, &tt.out)
+            t.errorf("networkNumberAndMask(%v) = %v, want %v", tt.in, out, &tt.out)
         }
     }
 }
@@ -612,7 +666,7 @@ export function test_split_host_port(mutable t: &testing::T) {
         {
             let (host, port, err) = split_host_port(tt.host_port)
             if host != tt.host or port != tt.port or err != nil {
-                t.common.errorf("SplitHostPort(%q) = %q, %q, %v; want %q, %q, nil", tt.host_port, host, port, err, tt.host, tt.port)
+                t.errorf("SplitHostPort(%q) = %q, %q, %v; want %q, %q, nil", tt.host_port, host, port, err, tt.host, tt.port)
             }
         }
     }
@@ -637,14 +691,14 @@ export function test_split_host_port(mutable t: &testing::T) {
         {
             let (host, port, err) = split_host_port(tt.host_port)
             if err == nil {
-                t.common.errorf("SplitHostPort(%q) should have failed", tt.host_port)
+                t.errorf("SplitHostPort(%q) should have failed", tt.host_port)
             } else {
                 let e = assert_as<&AddrError>(err)
                 if e.err != tt.err {
-                    t.common.errorf("SplitHostPort(%q) = _, _, %q; want %q", tt.host_port, e.err, tt.err)
+                    t.errorf("SplitHostPort(%q) = _, _, %q; want %q", tt.host_port, e.err, tt.err)
                 }
                 if host != "" or port != "" {
-                    t.common.errorf("SplitHostPort(%q) = %q, %q, err; want %q, %q, err on failure", tt.host_port, host, port, "", "")
+                    t.errorf("SplitHostPort(%q) = %q, %q, err; want %q, %q, err on failure", tt.host_port, host, port, "", "")
                 }
             }
         }
@@ -673,7 +727,7 @@ export function test_join_host_port(mutable t: &testing::T) {
         {
             let host_port = join_host_port(tt.host, tt.port)
             if host_port != tt.host_port {
-                t.common.errorf("JoinHostPort(%q, %q) = %q; want %q", tt.host, tt.port, host_port, tt.host_port)
+                t.errorf("JoinHostPort(%q, %q) = %q; want %q", tt.host, tt.port, host_port, tt.host_port)
             }
         }
     }
@@ -702,13 +756,13 @@ export function test_ip_addr_family(mutable t: &testing::T) {
         {
             let af = tt.in.to4() != nil
             if af != tt.af4 {
-                t.common.errorf("verifying IPv4 address family for %q = %v, want %v", tt.in, af, tt.af4)
+                t.errorf("verifying IPv4 address family for %q = %v, want %v", tt.in, af, tt.af4)
             }
         }
         {
             let af = tt.in.length() == I_PV6LEN and tt.in.to4() == nil
             if af != tt.af6 {
-                t.common.errorf("verifying IPv6 address family for %q = %v, want %v", tt.in, af, tt.af6)
+                t.errorf("verifying IPv6 address family for %q = %v, want %v", tt.in, af, tt.af6)
             }
         }
     }
@@ -790,7 +844,7 @@ export function test_ip_addr_scope(mutable t: &testing::T) {
         {
             let ok = tt.scope(tt.in)
             if ok != tt.ok {
-                t.common.errorf("%s(%q) = %v, want %v", name(tt.scope), tt.in, ok, tt.ok)
+                t.errorf("%s(%q) = %v, want %v", name(tt.scope), tt.in, ok, tt.ok)
             }
         }
         let ip = tt.in.to4()
@@ -800,7 +854,7 @@ export function test_ip_addr_scope(mutable t: &testing::T) {
         {
             let ok = tt.scope(ip)
             if ok != tt.ok {
-                t.common.errorf("%s(%q) = %v, want %v", name(tt.scope), ip, ok, tt.ok)
+                t.errorf("%s(%q) = %v, want %v", name(tt.scope), ip, ok, tt.ok)
             }
         }
     }

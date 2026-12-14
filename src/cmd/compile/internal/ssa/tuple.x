@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/tuple.go
 module ssa
 
+import unsafe as _
+
+//go:linkname tighten_tuple_selectors cmd/compile/internal/ssa.tightenTupleSelectors
 // tighten_tuple_selectors ensures that tuple selectors (Select0, Select1,
 // and SelectN ops) are in the same block as their tuple generator. The
 // function also ensures that there are no duplicate tuple selectors.

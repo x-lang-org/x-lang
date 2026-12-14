@@ -5,7 +5,7 @@
 // Translated from go1.27.5 src/hash/maphash/maphash_test.go
 module maphash
 
-import bytes
+import bytes as bytes_pkg
 import fmt
 import hash
 import internal.asan
@@ -27,7 +27,7 @@ export function test_unseeded_hash(mutable t: &testing::T) {
         }
     }
     if m.length() < 900 {
-        t.common.errorf("empty hash not sufficiently random: got %d, want 1000", m.length())
+        t.errorf("empty hash not sufficiently random: got %d, want 1000", m.length())
     }
 }
 
@@ -44,12 +44,12 @@ export function test_seeded_hash(mutable t: &testing::T) {
         }
     }
     if m.length() != 1 {
-        t.common.errorf("seeded hash is random: got %d, want 1", m.length())
+        t.errorf("seeded hash is random: got %d, want 1", m.length())
     }
 }
 
 export function test_hash_grouping(mutable t: &testing::T) {
-    let b = bytes::repeat("foo" as [byte], 100)
+    let b = bytes_pkg::repeat("foo" as [byte], 100)
     let mutable hh = ([&Hash])::with_length(7)
     for i in 0..<hh.length() {
         hh[i] = &Hash {}
@@ -62,19 +62,19 @@ export function test_hash_grouping(mutable t: &testing::T) {
     let write_byte = function(mutable h: &Hash, b: byte) {
         let err = h.write_byte(b)
         if err != nil {
-            t.common.fatalf("WriteByte: %v", err)
+            t.fatalf("WriteByte: %v", err)
         }
     }
     let write_single_byte = function(mutable h: &Hash, b: byte) {
         let (_, err) = h.write([b])
         if err != nil {
-            t.common.fatalf("Write single byte: %v", err)
+            t.fatalf("Write single byte: %v", err)
         }
     }
     let write_string_single_byte = function(mutable h: &Hash, b: byte) {
         let (_, err) = h.write_string([b] as string)
         if err != nil {
-            t.common.fatalf("WriteString single byte: %v", err)
+            t.fatalf("WriteString single byte: %v", err)
         }
     }
     for (i, x) in b {
@@ -95,19 +95,19 @@ export function test_hash_grouping(mutable t: &testing::T) {
     let sum = hh[0].sum64()
     for (i, h) in hh {
         if sum != h.sum64() {
-            t.common.errorf("hash %d not identical to a single Write", i)
+            t.errorf("hash %d not identical to a single Write", i)
         }
     }
     {
         let sum1 = bytes(hh[0].seed(), b)
         if sum1 != hh[0].sum64() {
-            t.common.errorf("hash using Bytes not identical to a single Write")
+            t.errorf("hash using Bytes not identical to a single Write")
         }
     }
     {
-        let sum1 = string(hh[0].seed(), b as string)
+        let sum1 = string_val(hh[0].seed(), b as string)
         if sum1 != hh[0].sum64() {
-            t.common.errorf("hash using String not identical to a single Write")
+            t.errorf("hash using String not identical to a single Write")
         }
     }
 }
@@ -120,14 +120,14 @@ export function test_hash_bytes_vs_string(mutable t: &testing::T) {
     h2.set_seed(h1.seed())
     let (n1, err1) = h1.write_string(s)
     if n1 != s.length() or err1 != nil {
-        t.common.fatalf("WriteString(s) = %d, %v, want %d, nil", n1, err1, s.length())
+        t.fatalf("WriteString(s) = %d, %v, want %d, nil", n1, err1, s.length())
     }
     let (n2, err2) = h2.write(b)
     if n2 != b.length() or err2 != nil {
-        t.common.fatalf("Write(b) = %d, %v, want %d, nil", n2, err2, b.length())
+        t.fatalf("Write(b) = %d, %v, want %d, nil", n2, err2, b.length())
     }
     if h1.sum64() != h2.sum64() {
-        t.common.errorf("hash of string and bytes not identical")
+        t.errorf("hash of string and bytes not identical")
     }
 }
 
@@ -145,7 +145,7 @@ export function test_hash_high_bytes(mutable t: &testing::T) {
         }
     }
     if m.length() < N / 2 {
-        t.common.errorf("from %d seeds, wanted at least %d different hashes; got %d", N, N / 2, m.length())
+        t.errorf("from %d seeds, wanted at least %d different hashes; got %d", N, N / 2, m.length())
     }
 }
 
@@ -157,14 +157,14 @@ export function test_repeat(mutable t: &testing::T) {
     h1.write_string("testing")
     let sum2 = h1.sum64()
     if sum1 != sum2 {
-        t.common.errorf("different sum after resetting: %#x != %#x", sum1, sum2)
+        t.errorf("different sum after resetting: %#x != %#x", sum1, sum2)
     }
     let mutable h2 = &Hash {}
     h2.set_seed(h1.seed())
     h2.write_string("testing")
     let sum3 = h2.sum64()
     if sum1 != sum3 {
-        t.common.errorf("different sum on the same seed: %#x != %#x", sum1, sum3)
+        t.errorf("different sum on the same seed: %#x != %#x", sum1, sum3)
     }
 }
 
@@ -177,7 +177,7 @@ export function test_seed_from_sum64(mutable t: &testing::T) {
     h2.write_string("foo")
     let y = h2.sum64()
     if x != y {
-        t.common.errorf("hashes don't match: want %x, got %x", x, y)
+        t.errorf("hashes don't match: want %x, got %x", x, y)
     }
 }
 
@@ -191,7 +191,7 @@ export function test_seed_from_seed(mutable t: &testing::T) {
     h2.write_string("foo")
     let y = h2.sum64()
     if x != y {
-        t.common.errorf("hashes don't match: want %x, got %x", x, y)
+        t.errorf("hashes don't match: want %x, got %x", x, y)
     }
 }
 
@@ -205,7 +205,7 @@ export function test_seed_from_flush(mutable t: &testing::T) {
     h2.write(b)
     let y = h2.sum64()
     if x != y {
-        t.common.errorf("hashes don't match: want %x, got %x", x, y)
+        t.errorf("hashes don't match: want %x, got %x", x, y)
     }
 }
 
@@ -220,7 +220,7 @@ export function test_seed_from_reset(mutable t: &testing::T) {
     h2.write_string("foo")
     let y = h2.sum64()
     if x != y {
-        t.common.errorf("hashes don't match: want %x, got %x", x, y)
+        t.errorf("hashes don't match: want %x, got %x", x, y)
     }
 }
 
@@ -255,10 +255,10 @@ export function test_comparable(mutable t: &testing::T) {
     let s1 = S { s: heap_str(t) }
     let s2 = S { s: heap_str(t) }
     if unsafe::string_data(s1.s) == unsafe::string_data(s2.s) {
-        t.common.fatalf("unexpected two heapStr ptr equal")
+        t.fatalf("unexpected two heapStr ptr equal")
     }
     if s1.s != s2.s {
-        t.common.fatalf("unexpected two heapStr value not equal")
+        t.fatalf("unexpected two heapStr value not equal")
     }
     test_comparable_inner(t, s1, s2)
     test_comparable_inner(t, s1.s, s2.s)
@@ -269,7 +269,7 @@ export function test_comparable(mutable t: &testing::T) {
     test_comparable_inner(t, 0 as float32, negative_zero<float32>())
     test_comparable_inner(t, 0 as float, negative_zero<float>())
     test_comparable_no_equal(t, math::nan(), math::nan())
-    test_comparable_no_equal(t, ["a", ""], ["", "a"])
+    test_comparable_no_equal(t, ([string; 2]) { "a", "" }, ([string; 2]) { "", "a" })
     test_comparable_no_equal(t, struct { a: string, b: string } { a: "foo", b: "" }, struct { a: string, b: string } { a: "", b: "foo" })
     test_comparable_no_equal(t, struct { a: any, b: any } { a: 0 as integer, b: struct {} }, struct { a: any, b: any } { a: struct {}, b: 0 as integer })
     test_comparable_no_equal(t, c1, c2)
@@ -277,8 +277,8 @@ export function test_comparable(mutable t: &testing::T) {
 
 function test_comparable_no_equal<T: Comparable>(mutable t: &testing::T, v1: T, v2: T) {
     let seed = make_seed()
-    if comparable(seed, v1) == comparable(seed, v2) {
-        t.common.fatalf("Comparable(seed, %v) == Comparable(seed, %v)", v1, v2)
+    if comparable_val(seed, v1) == comparable_val(seed, v2) {
+        t.fatalf("Comparable(seed, %v) == Comparable(seed, %v)", v1, v2)
     }
 }
 
@@ -297,19 +297,19 @@ function test_comparable_inner<T: Comparable>(mutable t: &testing::T, v: T, v2: 
         }
         let pa: &T = &a
         let seed = make_seed()
-        if comparable(seed, a) != comparable(seed, b) {
-            t.common.fatalf("Comparable(seed, %v) != Comparable(seed, %v)", a, b)
+        if comparable_val(seed, a) != comparable_val(seed, b) {
+            t.fatalf("Comparable(seed, %v) != Comparable(seed, %v)", a, b)
         }
-        let old = comparable(seed, pa)
+        let old = comparable_val(seed, pa)
         stack_grow(8192)
-        let new = comparable(seed, pa)
+        let new = comparable_val(seed, pa)
         if old != new {
-            t.common.fatal("Comparable(seed, ptr) != Comparable(seed, ptr)")
+            t.fatal("Comparable(seed, ptr) != Comparable(seed, ptr)")
         }
     })
 }
 
-let mutable use: byte = 0
+let mutable use: byte
 
 //go:noinline
 function stack_grow(dep: integer) {
@@ -347,17 +347,17 @@ export function test_write_comparable(mutable t: &testing::T) {
     let s1 = S { s: heap_str(t) }
     let s2 = S { s: heap_str(t) }
     if unsafe::string_data(s1.s) == unsafe::string_data(s2.s) {
-        t.common.fatalf("unexpected two heapStr ptr equal")
+        t.fatalf("unexpected two heapStr ptr equal")
     }
     if s1.s != s2.s {
-        t.common.fatalf("unexpected two heapStr value not equal")
+        t.fatalf("unexpected two heapStr value not equal")
     }
     test_write_comparable_inner(t, s1, s2)
     test_write_comparable_inner(t, s1.s, s2.s)
     test_write_comparable_inner(t, 0 as float32, negative_zero<float32>())
     test_write_comparable_inner(t, 0 as float, negative_zero<float>())
     test_write_comparable_no_equal(t, math::nan(), math::nan())
-    test_write_comparable_no_equal(t, ["a", ""], ["", "a"])
+    test_write_comparable_no_equal(t, ([string; 2]) { "a", "" }, ([string; 2]) { "", "a" })
     test_write_comparable_no_equal(t, struct { a: string, b: string } { a: "foo", b: "" }, struct { a: string, b: string } { a: "", b: "foo" })
     test_write_comparable_no_equal(t, struct { a: any, b: any } { a: 0 as integer, b: struct {} }, struct { a: any, b: any } { a: struct {}, b: 0 as integer })
 }
@@ -370,7 +370,7 @@ function test_write_comparable_no_equal<T: Comparable>(mutable t: &testing::T, v
     write_comparable(&h1, v1)
     write_comparable(&h2, v2)
     if h1.sum64() == h2.sum64() {
-        t.common.fatalf("WriteComparable(seed, %v) == WriteComparable(seed, %v)", v1, v2)
+        t.fatalf("WriteComparable(seed, %v) == WriteComparable(seed, %v)", v1, v2)
     }
 }
 
@@ -389,7 +389,7 @@ function test_write_comparable_inner<T: Comparable>(mutable t: &testing::T, v: T
         write_comparable(&h1, a)
         write_comparable(&h2, b)
         if h1.sum64() != h2.sum64() {
-            t.common.fatalf("WriteComparable(h, %v) != WriteComparable(h, %v)", a, b)
+            t.fatalf("WriteComparable(h, %v) != WriteComparable(h, %v)", a, b)
         }
         write_comparable(&h1, pa)
         let old = h1.sum64()
@@ -397,7 +397,7 @@ function test_write_comparable_inner<T: Comparable>(mutable t: &testing::T, v: T
         write_comparable(&h2, pa)
         let new = h2.sum64()
         if old != new {
-            t.common.fatal("WriteComparable(seed, ptr) != WriteComparable(seed, ptr)")
+            t.fatal("WriteComparable(seed, ptr) != WriteComparable(seed, ptr)")
         }
     })
 }
@@ -409,17 +409,17 @@ export function test_comparable_should_panic(mutable t: &testing::T) {
         let e = recover()
         let (err, ok) = try_as<Error>(e)
         if not ok {
-            t.common.fatalf("Comaparable(any([]byte)) should panic")
+            t.fatalf("Comaparable(any([]byte)) should panic")
         }
         let want = "hash of unhashable type []uint8"
         {
             let s = err.error()
             if not strings::contains(s, want) {
-                t.common.fatalf("want %s, got %s", want, s)
+                t.fatalf("want %s, got %s", want, s)
             }
         }
     }()
-    comparable(make_seed(), a)
+    comparable_val(make_seed(), a)
 }
 
 export function test_write_comparable_noncommute(mutable t: &testing::T) {
@@ -433,22 +433,22 @@ export function test_write_comparable_noncommute(mutable t: &testing::T) {
     write_comparable(&h2, 123)
     h2.write_string("abc")
     if h1.sum64() == h2.sum64() {
-        t.common.errorf("WriteComparable and WriteString unexpectedly commute")
+        t.errorf("WriteComparable and WriteString unexpectedly commute")
     }
 }
 
 export function test_comparable_allocations(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("skip allocation test under -asan")
+        t.skip("skip allocation test under -asan")
     }
     let seed = make_seed()
     let x = heap_str(t)
     let mutable allocs = testing::allocs_per_run(10, function() {
         let s = "s" + x
-        comparable(seed, s)
+        comparable_val(seed, s)
     })
     if allocs > 0 {
-        t.common.errorf("got %v allocs, want 0", allocs)
+        t.errorf("got %v allocs, want 0", allocs)
     }
     struct S {
         a: integer,
@@ -456,10 +456,10 @@ export function test_comparable_allocations(mutable t: &testing::T) {
     }
     allocs = testing::allocs_per_run(10, function() {
         let s = S { a: 123, b: "s" + x }
-        comparable(seed, s)
+        comparable_val(seed, s)
     })
     if allocs > 0 {
-        t.common.errorf("got %v allocs, want 0", allocs)
+        t.errorf("got %v allocs, want 0", allocs)
     }
 }
 
@@ -502,7 +502,7 @@ function benchmark_size(mutable b: &testing::B, size: integer) {
         {
             let mutable i = 0
             while i < b.n {
-                string(seed, s)
+                string_val(seed, s)
                 i += 1
             }
         }
@@ -524,7 +524,7 @@ function benchmark_comparable_inner<T: Comparable>(mutable b: &testing::B, v: T)
         {
             let mutable i = 0
             while i < b.n {
-                comparable(seed, v)
+                comparable_val(seed, v)
                 i += 1
             }
         }

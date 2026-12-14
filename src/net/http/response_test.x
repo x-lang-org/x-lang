@@ -403,7 +403,7 @@ export function test_read_response(mutable t: &testing::T) {
     for (i, tt) in resp_tests {
         let (mutable resp, mutable err) = read_response(bufio::new_reader(strings::new_reader(tt.raw)), tt.resp.request)
         if err != nil {
-            t.common.errorf("#%d: %v", i, err)
+            t.errorf("#%d: %v", i, err)
             continue
         }
         let rbody = resp.body
@@ -413,14 +413,14 @@ export function test_read_response(mutable t: &testing::T) {
         if rbody != nil {
             (_, err) = io::copy(&bout, rbody)
             if err != nil {
-                t.common.errorf("#%d: %v", i, err)
+                t.errorf("#%d: %v", i, err)
                 continue
             }
             rbody.close()
         }
         let body = bout.string()
         if body != tt.body {
-            t.common.errorf("#%d: Body = %q want %q", i, body, tt.body)
+            t.errorf("#%d: Body = %q want %q", i, body, tt.body)
         }
     }
 }
@@ -429,20 +429,20 @@ export function test_write_response(mutable t: &testing::T) {
     for (i, tt) in resp_tests {
         let (mutable resp, mutable err) = read_response(bufio::new_reader(strings::new_reader(tt.raw)), tt.resp.request)
         if err != nil {
-            t.common.errorf("#%d: %v", i, err)
+            t.errorf("#%d: %v", i, err)
             continue
         }
         let mutable buf = bytes::Buffer {}
         err = resp.write(&buf)
         if err != nil {
-            t.common.errorf("#%d: %v", i, err)
+            t.errorf("#%d: %v", i, err)
             continue
         }
         {
             let got = buf.string()
             let want = tt.raw_out
             if got != want {
-                t.common.errorf("#%d: response differs; got:\n----\n%v\n----\nwant:\n----\n%v\n----\n", i, strings::replace_all(got, "\r", "\\r"), strings::replace_all(want, "\r", "\\r"))
+                t.errorf("#%d: response differs; got:\n----\n%v\n----\nwant:\n----\n%v\n----\n", i, strings::replace_all(got, "\r", "\\r"), strings::replace_all(want, "\r", "\\r"))
             }
         }
     }
@@ -471,7 +471,7 @@ export function test_read_response_close_in_middle(mutable t: &testing::T) {
     for test in read_response_close_in_middle_tests {
         let fatalf = function(format: string, mutable args: [any]...) {
             args = [test.chunked, test.compressed].extend(args)
-            t.common.fatalf("on test chunked=%v, compressed=%v: " + format, args...)
+            t.fatalf("on test chunked=%v, compressed=%v: " + format, args...)
         }
         let check_err = function(err: Error, msg: string) {
             if err == nil {
@@ -561,11 +561,11 @@ export function test_read_response_close_in_middle(mutable t: &testing::T) {
 }
 
 function diff(mutable t: &testing::T, prefix: string, have: any, want: any) {
-    t.common.helper()
+    t.helper()
     let hv = reflect::value_of(have).elem()
     let wv = reflect::value_of(want).elem()
     if hv.type() != wv.type() {
-        t.common.errorf("%s: type mismatch %v want %v", prefix, hv.type(), wv.type())
+        t.errorf("%s: type mismatch %v want %v", prefix, hv.type(), wv.type())
     }
     {
         let mutable i = 0
@@ -578,7 +578,7 @@ function diff(mutable t: &testing::T, prefix: string, have: any, want: any) {
             let hf = hv.field(i).interface()
             let wf = wv.field(i).interface()
             if not reflect::deep_equal(hf, wf) {
-                t.common.errorf("%s: %s = %v want %v", prefix, name, hf, wf)
+                t.errorf("%s: %s = %v want %v", prefix, name, hf, wf)
             }
             i += 1
         }
@@ -609,34 +609,34 @@ export function test_location_response(mutable t: &testing::T) {
             let mutable err: Error = nil
             (res.request.url, err) = url::parse(tt.requrl)
             if err != nil {
-                t.common.fatalf("bad test URL %q: %v", tt.requrl, err)
+                t.fatalf("bad test URL %q: %v", tt.requrl, err)
             }
         }
         let (mutable got, err) = res.location()
         if tt.want_err != nil {
             if err == nil {
-                t.common.errorf("%d. err=nil; want %q", i, tt.want_err)
+                t.errorf("%d. err=nil; want %q", i, tt.want_err)
                 continue
             }
             {
                 let g = err.error()
                 let e = tt.want_err.error()
                 if g != e {
-                    t.common.errorf("%d. err=%q; want %q", i, g, e)
+                    t.errorf("%d. err=%q; want %q", i, g, e)
                     continue
                 }
             }
             continue
         }
         if err != nil {
-            t.common.errorf("%d. err=%q", i, err)
+            t.errorf("%d. err=%q", i, err)
             continue
         }
         {
             let g = got.string()
             let e = tt.want
             if g != e {
-                t.common.errorf("%d. Location=%q; want %q", i, g, e)
+                t.errorf("%d. Location=%q; want %q", i, g, e)
             }
         }
     }
@@ -647,7 +647,7 @@ export function test_response_status_stutter(mutable t: &testing::T) {
     let mutable buf = strings::Builder {}
     r.write(&buf)
     if strings::contains(buf.string(), "123 123") {
-        t.common.errorf("stutter in status: %s", buf.string())
+        t.errorf("stutter in status: %s", buf.string())
     }
 }
 
@@ -656,23 +656,23 @@ export function test_response_content_length_short_body(mutable t: &testing::T) 
     let br = bufio::new_reader(strings::new_reader("HTTP/1.1 200 OK\r\n" + "Content-Length: 123\r\n" + "\r\n" + SHORT_BODY))
     let (res, mutable err) = read_response(br, &Request { method: "GET" })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.content_length != 123 {
-        t.common.fatalf("Content-Length = %d; want 123", res.content_length)
+        t.fatalf("Content-Length = %d; want 123", res.content_length)
     }
     let mutable buf = strings::Builder {}
     let mutable n: int64 = 0
     (n, err) = io::copy(&buf, res.body)
     if n != SHORT_BODY.length() as int64 {
-        t.common.errorf("Copied %d bytes; want %d, len(%q)", n, SHORT_BODY.length(), SHORT_BODY)
+        t.errorf("Copied %d bytes; want %d, len(%q)", n, SHORT_BODY.length(), SHORT_BODY)
     }
     if buf.string() != SHORT_BODY {
-        t.common.errorf("Read body %q; want %q", buf.string(), SHORT_BODY)
+        t.errorf("Read body %q; want %q", buf.string(), SHORT_BODY)
     }
     if err != io::err_unexpected_eof {
-        t.common.errorf("io.Copy error = %#v; want io.ErrUnexpectedEOF", err)
+        t.errorf("io.Copy error = %#v; want io.ErrUnexpectedEOF", err)
     }
 }
 
@@ -739,7 +739,7 @@ export function test_read_response_errors(mutable t: &testing::T) {
                 if name == "" {
                     name = fmt::sprintf("%d. input %q", i, tt.in)
                 }
-                t.common.errorf("%s: %v", name, err)
+                t.errorf("%s: %v", name, err)
             }
         }
     }
@@ -783,32 +783,32 @@ export function test_response_writes_only_single_connection_close(mutable t: &te
     const CONNECTION_CLOSE_HEADER = "Connection: close"
     let (mutable res, mutable err) = read_response(bufio::new_reader(strings::new_reader("HTTP/1.0 200 OK\r\n\r\nAAAA")), nil)
     if err != nil {
-        t.common.fatalf("ReadResponse failed %v", err)
+        t.fatalf("ReadResponse failed %v", err)
     }
     let mutable buf1 = bytes::Buffer {}
     {
         err = res.write(&buf1)
         if err != nil {
-            t.common.fatalf("Write failed %v", err)
+            t.fatalf("Write failed %v", err)
         }
     }
     {
         (res, err) = read_response(bufio::new_reader(&buf1), nil)
         if err != nil {
-            t.common.fatalf("ReadResponse failed %v", err)
+            t.fatalf("ReadResponse failed %v", err)
         }
     }
     let mutable buf2 = strings::Builder {}
     {
         err = res.write(&buf2)
         if err != nil {
-            t.common.fatalf("Write failed %v", err)
+            t.fatalf("Write failed %v", err)
         }
     }
     {
         let count = strings::count(buf2.string(), CONNECTION_CLOSE_HEADER)
         if count != 1 {
-            t.common.errorf("Found %d %q header", count, CONNECTION_CLOSE_HEADER)
+            t.errorf("Found %d %q header", count, CONNECTION_CLOSE_HEADER)
         }
     }
 }

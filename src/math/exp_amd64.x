@@ -7,5 +7,7 @@
 module math
 
 import internal.cpu
+import unsafe as _
 
+//go:linkname use_fma math.useFMA
 let use_fma = cpu::x86.has_avx and cpu::x86.has_fma

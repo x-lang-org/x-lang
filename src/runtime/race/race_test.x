@@ -26,17 +26,24 @@ import strings
 import sync
 import sync.atomic
 import testing
+import unsafe as _
 
+//go:linkname passed_tests runtime/race.passedTests
 let passed_tests = 0
 
+//go:linkname total_tests runtime/race.totalTests
 let total_tests = 0
 
+//go:linkname false_pos runtime/race.falsePos
 let false_pos = 0
 
+//go:linkname false_neg runtime/race.falseNeg
 let false_neg = 0
 
+//go:linkname failing_pos runtime/race.failingPos
 let failing_pos = 0
 
+//go:linkname failing_neg runtime/race.failingNeg
 let failing_neg = 0
 
 let failed = false
@@ -45,10 +52,11 @@ const VISIBLE_LEN = 40
 
 const TEST_PREFIX = "=== RUN   Test"
 
+//go:linkname test_race runtime/race.TestRace
 export function test_race(mutable t: &testing::T) {
     let (test_output, err) = run_tests(t)
     if err != nil {
-        t.common.fatalf("Failed to run tests: %v\n%v", err, test_output as string)
+        t.fatalf("Failed to run tests: %v\n%v", err, test_output as string)
     }
     let reader = bufio::new_reader(bytes::new_reader(test_output))
     let mutable func_name = ""
@@ -68,15 +76,16 @@ export function test_race(mutable t: &testing::T) {
         }
     }
     if total_tests == 0 {
-        t.common.fatalf("failed to parse test output:\n%s", test_output)
+        t.fatalf("failed to parse test output:\n%s", test_output)
     }
     fmt::printf("\nPassed %d of %d tests (%.02f%%, %d+, %d-)\n", passed_tests, total_tests, 100 * (passed_tests as float) / (total_tests as float), false_pos, false_neg)
     fmt::printf("%d expected failures (%d has not fail)\n", failing_pos + failing_neg, failing_neg)
     if failed {
-        t.common.fail()
+        t.fail()
     }
 }
 
+//go:linkname next_line runtime/race.nextLine
 // next_line is a wrapper around bufio.Reader.ReadString.
 // It reads a line up to the next '\n' character. Error
 // is non-nil if there are no lines left, and nil
@@ -92,6 +101,7 @@ function next_line(mutable r: &bufio::Reader) -> (string, Error) {
     return (s[..<s.length() - 1], nil)
 }
 
+//go:linkname process_log runtime/race.processLog
 // process_log verifies whether the given ThreadSanitizer's log
 // contains a race report, checks this information against
 // the name of the testcase and returns the result of this
@@ -141,6 +151,7 @@ function process_log(test_name: string, tsan_log: [string]) -> string {
     return fmt::sprintf("%-*s %s%s", VISIBLE_LEN, test_name, "FAILED", pos)
 }
 
+//go:linkname run_tests runtime/race.runTests
 // run_tests assures that the package and its dependencies is
 // built with instrumentation enabled and returns the output of 'go test'
 // which includes possible data race reports from ThreadSanitizer.
@@ -174,6 +185,7 @@ function run_tests(t: &testing::T) -> ([byte], Error) {
     return (out, nil)
 }
 
+//go:linkname test_issue8102 runtime/race.TestIssue8102
 export function test_issue8102(t: &testing::T) {
     // If this compiles with -race, the test passes.
     struct S {
@@ -190,15 +202,17 @@ export function test_issue8102(t: &testing::T) {
     }
 }
 
+//go:linkname test_issue9137 runtime/race.TestIssue9137
 export function test_issue9137(mutable t: &testing::T) {
     let mutable a = ["a"]
     let i = 0
     (a[i], a[a.length() - 1], a) = (a[a.length() - 1], "", a[..<a.length() - 1])
     if a.length() != 0 or a[..<1][0] != "" {
-        t.common.errorf("mangled a: %q %q", a, a[..<1])
+        t.errorf("mangled a: %q %q", a, a[..<1])
     }
 }
 
+//go:linkname benchmark_sync_leak runtime/race.BenchmarkSyncLeak
 export function benchmark_sync_leak(b: &testing::B) {
     const G = 1000
     const S = 1000
@@ -228,6 +242,7 @@ export function benchmark_sync_leak(b: &testing::B) {
     wg.wait()
 }
 
+//go:linkname benchmark_stack_leak runtime/race.BenchmarkStackLeak
 export function benchmark_stack_leak(b: &testing::B) {
     let done = Channel<boolean>::new(1)
     {
@@ -243,6 +258,7 @@ export function benchmark_stack_leak(b: &testing::B) {
     }
 }
 
+//go:linkname grow_stack runtime/race.growStack
 function grow_stack(i: integer) {
     if i == 0 {
         return

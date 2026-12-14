@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_ppc64x.go
 module cpu
 
+import unsafe as _
+
 export const CACHE_LINE_PAD_SIZE = 128
 
 function doinit() {
@@ -13,10 +15,12 @@ function doinit() {
     osinit()
 }
 
+//go:linkname is_set internal/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }
 
+//go:linkname name internal/cpu.Name
 export function name() -> string {
     when {
         ppc64.is_power10 => {

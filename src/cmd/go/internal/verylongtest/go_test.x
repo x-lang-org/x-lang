@@ -35,16 +35,16 @@ export function test_main(mutable m: &testing::M) {
 export function test_exec_in_deleted_dir(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" | "aix" | "solaris" | "illumos" => {
-            t.common.skipf("%v does not support removing the current working directory", runtime::GOOS)
+            t.skipf("%v does not support removing the current working directory", runtime::GOOS)
         }
     }
     let gotool = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     t.chdir(tmpdir)
     {
         let err = os::remove(tmpdir)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable stdout = bytes::Buffer {}
@@ -56,7 +56,7 @@ export function test_exec_in_deleted_dir(mutable t: &testing::T) {
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatalf("running go version: %v\n[stdout]: %s\n[stderr]: %s", err, stdout.bytes(), stderr.bytes())
+            t.fatalf("running go version: %v\n[stdout]: %s\n[stderr]: %s", err, stdout.bytes(), stderr.bytes())
         }
     }
 }

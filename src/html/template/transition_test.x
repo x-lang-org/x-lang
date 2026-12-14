@@ -32,7 +32,7 @@ export function test_find_end_tag(mutable t: &testing::T) {
         {
             let got = index_tag_end(test.s as [byte], test.tag as [byte])
             if test.want != got {
-                t.common.errorf("%q/%q: want\n\t%d\nbut got\n\t%d", test.s, test.tag, test.want, got)
+                t.errorf("%q/%q: want\n\t%d\nbut got\n\t%d", test.s, test.tag, test.want, got)
             }
         }
     }
@@ -51,7 +51,7 @@ export function benchmark_template_special_tags(mutable b: &testing::B) {
             {
                 let err = tmpl.execute(&buf, r)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             buf.reset()

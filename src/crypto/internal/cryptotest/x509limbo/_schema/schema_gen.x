@@ -38,9 +38,14 @@ function main() {
     }
     let output_name = "schema.go"
     let mutable gen: any = any::zero()
-    (gen, err) = generator::new(generator::Config { "x509limbo", output_name, ["json"], function(message: string) {
-        log::printf("go-jsonschema: %s", message)
-    } })
+    (gen, err) = generator::new(generator::Config {
+        default_package_name: "x509limbo",
+        default_output_name: output_name,
+        tags: ["json"],
+        warner: function(message: string) {
+            log::printf("go-jsonschema: %s", message)
+        },
+    })
     if err != nil {
         log::fatal(err)
     }

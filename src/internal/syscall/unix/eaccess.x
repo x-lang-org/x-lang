@@ -8,7 +8,9 @@ module unix
 
 import runtime
 import syscall
+import unsafe as _
 
+//go:linkname eaccess internal/syscall/unix.Eaccess
 export function eaccess(path: string, mode: uint32) -> Error {
     if runtime::GOOS == "android" {
         return syscall::ENOSYS

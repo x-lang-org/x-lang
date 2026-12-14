@@ -15,7 +15,9 @@ import strconv
 import strings
 import testing
 import testing.quick
+import unsafe as _
 
+//go:linkname is_normalized math/big.isNormalized
 function is_normalized(x: &Int) -> boolean {
     if x.abs_field.length() == 0 {
         return not x.neg_field
@@ -31,6 +33,7 @@ struct ArgZZ {
     y: &Int,
 }
 
+//go:linkname sum_zz math/big.sumZZ
 let sum_zz: [ArgZZ] = [
     ArgZZ { z: new_int(0), x: new_int(0), y: new_int(0) },
     ArgZZ { z: new_int(1), x: new_int(1), y: new_int(0) },
@@ -40,32 +43,36 @@ let sum_zz: [ArgZZ] = [
     ArgZZ { z: new_int(-1111111110), x: new_int(-123456789), y: new_int(-987654321) }
 ]
 
+//go:linkname prod_zz math/big.prodZZ
 let prod_zz: [ArgZZ] = [ArgZZ { z: new_int(0), x: new_int(0), y: new_int(0) }, ArgZZ { z: new_int(0), x: new_int(1), y: new_int(0) }, ArgZZ { z: new_int(1), x: new_int(1), y: new_int(1) }, ArgZZ { z: new_int(-991 * 991), x: new_int(991), y: new_int(-991) }]
 
+//go:linkname test_sign_z math/big.TestSignZ
 export function test_sign_z(mutable t: &testing::T) {
     let mutable zero = Int {}
     for a in sum_zz {
         let s = a.z.sign()
         let e = a.z.cmp(&zero)
         if s != e {
-            t.common.errorf("got %d; want %d for z = %v", s, e, a.z)
+            t.errorf("got %d; want %d for z = %v", s, e, a.z)
         }
     }
 }
 
+//go:linkname test_set_z math/big.TestSetZ
 export function test_set_z(mutable t: &testing::T) {
     for a in sum_zz {
         let mutable z = Int {}
         z.set(a.z)
         if not is_normalized(&z) {
-            t.common.errorf("%v is not normalized", z)
+            t.errorf("%v is not normalized", z)
         }
         if (&z).cmp(a.z) != 0 {
-            t.common.errorf("got z = %v; want %v", z, a.z)
+            t.errorf("got z = %v; want %v", z, a.z)
         }
     }
 }
 
+//go:linkname test_abs_z math/big.TestAbsZ
 export function test_abs_z(mutable t: &testing::T) {
     let mutable zero = Int {}
     for a in sum_zz {
@@ -77,22 +84,24 @@ export function test_abs_z(mutable t: &testing::T) {
             e.sub(&zero, &e)
         }
         if z.cmp(&e) != 0 {
-            t.common.errorf("got z = %v; want %v", z, e)
+            t.errorf("got z = %v; want %v", z, e)
         }
     }
 }
 
+//go:linkname test_fun_zz math/big.testFunZZ
 function test_fun_zz(mutable t: &testing::T, msg: string, f: FunZZ, a: ArgZZ) {
     let mutable z = Int {}
     f(&z, a.x, a.y)
     if not is_normalized(&z) {
-        t.common.errorf("%s%v is not normalized", msg, z)
+        t.errorf("%s%v is not normalized", msg, z)
     }
     if (&z).cmp(a.z) != 0 {
-        t.common.errorf("%v %s %v\n\tgot z = %v; want %v", a.x, msg, a.y, &z, a.z)
+        t.errorf("%v %s %v\n\tgot z = %v; want %v", a.x, msg, a.y, &z, a.z)
     }
 }
 
+//go:linkname test_sum_zz math/big.TestSumZZ
 export function test_sum_zz(t: &testing::T) {
     let add_zz = function(mutable z: &Int, x: &Int, y: &Int) -> &Int {
         return z.add(x, y)
@@ -112,6 +121,7 @@ export function test_sum_zz(t: &testing::T) {
     }
 }
 
+//go:linkname test_prod_zz math/big.TestProdZZ
 export function test_prod_zz(t: &testing::T) {
     let mul_zz = function(mutable z: &Int, x: &Int, y: &Int) -> &Int {
         return z.mul(x, y)
@@ -124,6 +134,7 @@ export function test_prod_zz(t: &testing::T) {
     }
 }
 
+//go:linkname mul_bytes math/big.mulBytes
 // mul_bytes returns x*y via grade school multiplication. Both inputs
 // and the result are assumed to be in big-endian representation (to
 // match the semantics of Int.Bytes and Int.SetBytes).
@@ -159,6 +170,7 @@ function mul_bytes(x: [byte], y: [byte]) -> [byte] {
     return z[i..]
 }
 
+//go:linkname check_mul math/big.checkMul
 function check_mul(a: [byte], b: [byte]) -> boolean {
     let mutable x = Int {}
     let mutable y = Int {}
@@ -171,15 +183,17 @@ function check_mul(a: [byte], b: [byte]) -> boolean {
     return z1.cmp(&z2) == 0
 }
 
+//go:linkname test_mul math/big.TestMul
 export function test_mul(mutable t: &testing::T) {
     {
         let err = quick::check(check_mul, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname mul_ranges_z math/big.mulRangesZ
 let mul_ranges_z: [struct { a: int64, b: int64, prod: string }] = [
     struct { a: int64, b: int64, prod: string } { a: -1, b: 1, prod: "0" },
     struct { a: int64, b: int64, prod: string } { a: -2, b: -1, prod: "2" },
@@ -201,6 +215,7 @@ let mul_ranges_z: [struct { a: int64, b: int64, prod: string }] = [
     struct { a: int64, b: int64, prod: string } { a: math::MAX_INT64 - 3, b: math::MAX_INT64, prod: "7237005577332262206126809393809643289012107973151163787181513908099760521240" }
 ]
 
+//go:linkname test_mul_range_z math/big.TestMulRangeZ
 export function test_mul_range_z(mutable t: &testing::T) {
     let mutable tmp = Int {}
     for (i, r) in mul_ranges_n {
@@ -209,17 +224,18 @@ export function test_mul_range_z(mutable t: &testing::T) {
         }
         let prod = tmp.mul_range(r.a as int64, r.b as int64).string()
         if prod != r.prod {
-            t.common.errorf("#%da: got %s; want %s", i, prod, r.prod)
+            t.errorf("#%da: got %s; want %s", i, prod, r.prod)
         }
     }
     for (i, r) in mul_ranges_z {
         let prod = tmp.mul_range(r.a, r.b).string()
         if prod != r.prod {
-            t.common.errorf("#%db: got %s; want %s", i, prod, r.prod)
+            t.errorf("#%db: got %s; want %s", i, prod, r.prod)
         }
     }
 }
 
+//go:linkname test_binomial math/big.TestBinomial
 export function test_binomial(mutable t: &testing::T) {
     let mutable z = Int {}
     for test in [
@@ -247,12 +263,13 @@ export function test_binomial(mutable t: &testing::T) {
         {
             let got = z.binomial(test.n, test.k).string()
             if got != test.want {
-                t.common.errorf("Binomial(%d, %d) = %s; want %s", test.n, test.k, got, test.want)
+                t.errorf("Binomial(%d, %d) = %s; want %s", test.n, test.k, got, test.want)
             }
         }
     }
 }
 
+//go:linkname benchmark_binomial math/big.BenchmarkBinomial
 export function benchmark_binomial(b: &testing::B) {
     let mutable z = Int {}
     {
@@ -264,6 +281,7 @@ export function benchmark_binomial(b: &testing::B) {
     }
 }
 
+//go:linkname division_signs_tests math/big.divisionSignsTests
 // Examples from the Go Language Spec, section "Arithmetic operators"
 let division_signs_tests: [struct { x: int64, y: int64, q: int64, r: int64, d: int64, m: int64 }] = [
     struct { x: int64, y: int64, q: int64, r: int64, d: int64, m: int64 } { x: 5, y: 3, q: 1, r: 2, d: 1, m: 2 },
@@ -274,6 +292,7 @@ let division_signs_tests: [struct { x: int64, y: int64, q: int64, r: int64, d: i
     struct { x: int64, y: int64, q: int64, r: int64, d: int64, m: int64 } { x: 8, y: 4, q: 2, r: 0, d: 2, m: 0 }
 ]
 
+//go:linkname test_division_signs math/big.TestDivisionSigns
 export function test_division_signs(mutable t: &testing::T) {
     for (i, test) in division_signs_tests {
         let x = new_int(test.x)
@@ -285,44 +304,44 @@ export function test_division_signs(mutable t: &testing::T) {
         let mutable q1 = (&Int {}).quo(x, y)
         let mutable r1 = (&Int {}).rem(x, y)
         if not is_normalized(q1) {
-            t.common.errorf("#%d Quo: %v is not normalized", i, *q1)
+            t.errorf("#%d Quo: %v is not normalized", i, *q1)
         }
         if not is_normalized(r1) {
-            t.common.errorf("#%d Rem: %v is not normalized", i, *r1)
+            t.errorf("#%d Rem: %v is not normalized", i, *r1)
         }
         if q1.cmp(q) != 0 or r1.cmp(r) != 0 {
-            t.common.errorf("#%d QuoRem: got (%s, %s), want (%s, %s)", i, q1, r1, q, r)
+            t.errorf("#%d QuoRem: got (%s, %s), want (%s, %s)", i, q1, r1, q, r)
         }
         let (mutable q2, mutable r2) = (&Int {}).quo_rem(x, y, &Int {})
         if not is_normalized(q2) {
-            t.common.errorf("#%d Quo: %v is not normalized", i, *q2)
+            t.errorf("#%d Quo: %v is not normalized", i, *q2)
         }
         if not is_normalized(r2) {
-            t.common.errorf("#%d Rem: %v is not normalized", i, *r2)
+            t.errorf("#%d Rem: %v is not normalized", i, *r2)
         }
         if q2.cmp(q) != 0 or r2.cmp(r) != 0 {
-            t.common.errorf("#%d QuoRem: got (%s, %s), want (%s, %s)", i, q2, r2, q, r)
+            t.errorf("#%d QuoRem: got (%s, %s), want (%s, %s)", i, q2, r2, q, r)
         }
         let mutable d1 = (&Int {}).div(x, y)
         let mutable m1 = (&Int {}).mod(x, y)
         if not is_normalized(d1) {
-            t.common.errorf("#%d Div: %v is not normalized", i, *d1)
+            t.errorf("#%d Div: %v is not normalized", i, *d1)
         }
         if not is_normalized(m1) {
-            t.common.errorf("#%d Mod: %v is not normalized", i, *m1)
+            t.errorf("#%d Mod: %v is not normalized", i, *m1)
         }
         if d1.cmp(d) != 0 or m1.cmp(m) != 0 {
-            t.common.errorf("#%d DivMod: got (%s, %s), want (%s, %s)", i, d1, m1, d, m)
+            t.errorf("#%d DivMod: got (%s, %s), want (%s, %s)", i, d1, m1, d, m)
         }
         let (mutable d2, mutable m2) = (&Int {}).div_mod(x, y, &Int {})
         if not is_normalized(d2) {
-            t.common.errorf("#%d Div: %v is not normalized", i, *d2)
+            t.errorf("#%d Div: %v is not normalized", i, *d2)
         }
         if not is_normalized(m2) {
-            t.common.errorf("#%d Mod: %v is not normalized", i, *m2)
+            t.errorf("#%d Mod: %v is not normalized", i, *m2)
         }
         if d2.cmp(d) != 0 or m2.cmp(m) != 0 {
-            t.common.errorf("#%d DivMod: got (%s, %s), want (%s, %s)", i, d2, m2, d, m)
+            t.errorf("#%d DivMod: got (%s, %s), want (%s, %s)", i, d2, m2, d, m)
         }
     }
 }
@@ -335,6 +354,7 @@ function norm(x: Nat) -> Nat {
     return x[..<i]
 }
 
+//go:linkname test_bits math/big.TestBits
 export function test_bits(mutable t: &testing::T) {
     for test in [nil, [0], [1], [0, 1, 2, 3, 4], [4, 3, 2, 1, 0], [4, 3, 2, 1, 0, 0, 0, 0]] {
         let mutable z = Int {}
@@ -342,18 +362,19 @@ export function test_bits(mutable t: &testing::T) {
         let got = z.set_bits(test)
         let want = norm(test)
         if got.abs_field.cmp(want) != 0 {
-            t.common.errorf("SetBits(%v) = %v; want %v", test, got.abs_field, want)
+            t.errorf("SetBits(%v) = %v; want %v", test, got.abs_field, want)
         }
         if got.neg_field {
-            t.common.errorf("SetBits(%v): got negative result", test)
+            t.errorf("SetBits(%v): got negative result", test)
         }
         let bits = z.bits() as Nat
         if bits.cmp(want) != 0 {
-            t.common.errorf("%v.Bits() = %v; want %v", z.abs_field, bits, want)
+            t.errorf("%v.Bits() = %v; want %v", z.abs_field, bits, want)
         }
     }
 }
 
+//go:linkname check_set_bytes math/big.checkSetBytes
 function check_set_bytes(b: [byte]) -> boolean {
     let mutable hex1 = hex::encode_to_string((&Int {}).set_bytes(b).bytes())
     let mutable hex2 = hex::encode_to_string(b)
@@ -366,15 +387,17 @@ function check_set_bytes(b: [byte]) -> boolean {
     return hex1 == hex2
 }
 
+//go:linkname test_set_bytes math/big.TestSetBytes
 export function test_set_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(check_set_bytes, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname check_bytes math/big.checkBytes
 function check_bytes(mutable b: [byte]) -> boolean {
     while b.length() > 0 and b[0] == 0 {
         b = b[1..]
@@ -383,15 +406,17 @@ function check_bytes(mutable b: [byte]) -> boolean {
     return bytes::equal(b, b2)
 }
 
+//go:linkname test_bytes math/big.TestBytes
 export function test_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(check_bytes, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname check_quo math/big.checkQuo
 function check_quo(x: [byte], y: [byte]) -> boolean {
     let u = (&Int {}).set_bytes(x)
     let v = (&Int {}).set_bytes(y)
@@ -410,6 +435,7 @@ function check_quo(x: [byte], y: [byte]) -> boolean {
     return uprime.cmp(u) == 0
 }
 
+//go:linkname quo_tests math/big.quoTests
 let quo_tests: [struct { x: string, y: string, q: string, r: string }] = [struct { x: string, y: string, q: string, r: string } {
     x: "476217953993950760840509444250624797097991362735329973741718102894495832294430498335824897858659711275234906400899559094370964723884706254265559534144986498357",
     y: "9353930466774385905609975137998169297361893554149986716853295022578535724979483772383667534691121982974895531435241089241440253066816724367338287092081996",
@@ -422,11 +448,12 @@ let quo_tests: [struct { x: string, y: string, q: string, r: string }] = [struct
     r: "885443715537658812968",
 }]
 
+//go:linkname test_quo math/big.TestQuo
 export function test_quo(mutable t: &testing::T) {
     {
         let err = quick::check(check_quo, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     for (i, test) in quo_tests {
@@ -438,11 +465,12 @@ export function test_quo(mutable t: &testing::T) {
         let mutable q: &Int = nil
         (q, r) = (&Int {}).quo_rem(x, y, r)
         if q.cmp(expected_q) != 0 or r.cmp(expected_r) != 0 {
-            t.common.errorf("#%d got (%s, %s) want (%s, %s)", i, q, r, expected_q, expected_r)
+            t.errorf("#%d got (%s, %s) want (%s, %s)", i, q, r, expected_q, expected_r)
         }
     }
 }
 
+//go:linkname test_quo_step_d6 math/big.TestQuoStepD6
 export function test_quo_step_d6(mutable t: &testing::T) {
     let u = &Int { neg_field: false, abs_field: [0, 0, 1 + (1 << (W - 1)), M ^ (1 << (W - 1))] }
     let v = &Int { neg_field: false, abs_field: [5, 2 + (1 << (W - 1)), 1 << (W - 1)] }
@@ -454,10 +482,11 @@ export function test_quo_step_d6(mutable t: &testing::T) {
     const EXPECTED_Q32 = "4294967293"
     const EXPECTED_R32 = "39614081266355540837921718287"
     if (q.string() != EXPECTED_Q64 and q.string() != EXPECTED_Q32) or (r.string() != EXPECTED_R64 and r.string() != EXPECTED_R32) {
-        t.common.errorf("got (%s, %s) want (%s, %s) or (%s, %s)", q, r, EXPECTED_Q64, EXPECTED_R64, EXPECTED_Q32, EXPECTED_R32)
+        t.errorf("got (%s, %s) want (%s, %s) or (%s, %s)", q, r, EXPECTED_Q64, EXPECTED_R64, EXPECTED_Q32, EXPECTED_R32)
     }
 }
 
+//go:linkname benchmark_quo_rem math/big.BenchmarkQuoRem
 export function benchmark_quo_rem(mutable b: &testing::B) {
     let (x, _) = (&Int {}).set_string("153980389784927331788354528594524332344709972855165340650588877572729725338415474372475094155672066328274535240275856844648695200875763869073572078279316458648124537905600131008790701752441155668003033945258023841165089852359980273279085783159654751552359397986180318708491098942831252291841441726305535546071", 0)
     let (y, _) = (&Int {}).set_string("7746362281539803897849273317883545285945243323447099728551653406505888775727297253384154743724750941556720663282745352402758568446486952008757638690735720782793164586481245379056001310087907017524411556680030339452580238411650898523599802732790857831596547515523593979861803187084910989428312522918414417263055355460715745539358014631136245887418412633787074173796862711588221766398229333338511838891484974940633857861775630560092874987828057333663969469797013996401149696897591265769095952887917296740109742927689053276850469671231961384715398038978492733178835452859452433234470997285516534065058887757272972533841547437247509415567206632827453524027585684464869520087576386907357207827931645864812453790560013100879070175244115566800303394525802384116508985235998027327908578315965475155235939798618031870849109894283125229184144172630553554607112725169432413343763989564437170644270643461665184965150423819594083121075825", 0)
@@ -473,6 +502,7 @@ export function benchmark_quo_rem(mutable b: &testing::B) {
     }
 }
 
+//go:linkname test_int_divide math/big.TestIntDivide
 export function test_int_divide(mutable t: &testing::T) {
     let mutable x = &Int {}
     let mutable y = &Int {}
@@ -491,15 +521,15 @@ export function test_int_divide(mutable t: &testing::T) {
         r.mul(r, f)
         (q_got, r_got) = q_got.divide(x, y, r_got, mode)
         if q_got.cmp(q) != 0 or r_got.cmp(r) != 0 {
-            t.common.errorf("%v(%v/%v): got q = %v, r = %v; want q = %v, r = %v", mode_name, x, y, q_got, r_got, q, r)
+            t.errorf("%v(%v/%v): got q = %v, r = %v; want q = %v, r = %v", mode_name, x, y, q_got, r_got, q, r)
         }
         (q_got, _) = q_got.divide(x, y, nil, mode)
         if q_got.cmp(q) != 0 {
-            t.common.errorf("%v(%v/%v): got q = %v; want q = %v", mode_name, x, y, q_got, q)
+            t.errorf("%v(%v/%v): got q = %v; want q = %v", mode_name, x, y, q_got, q)
         }
         (_, r_got) = (nil as &Int).divide(x, y, r_got, mode)
         if r_got.cmp(r) != 0 {
-            t.common.errorf("%v(%v/%v): got r = %v; want r = %v", mode_name, x, y, r_got, r)
+            t.errorf("%v(%v/%v): got r = %v; want r = %v", mode_name, x, y, r_got, r)
         }
         (nil as &Int).divide(x, y, nil, mode)
     }
@@ -531,6 +561,7 @@ export function test_int_divide(mutable t: &testing::T) {
     }
 }
 
+//go:linkname bit_len_tests math/big.bitLenTests
 let bit_len_tests: [struct { in: string, out: integer }] = [
     struct { in: string, out: integer } { in: "-1", out: 1 },
     struct { in: string, out: integer } { in: "0", out: 0 },
@@ -546,22 +577,24 @@ let bit_len_tests: [struct { in: string, out: integer }] = [
     struct { in: string, out: integer } { in: "-0x4000000000000000000000", out: 87 }
 ]
 
+//go:linkname test_bit_len math/big.TestBitLen
 export function test_bit_len(mutable t: &testing::T) {
     for (i, test) in bit_len_tests {
         let (mutable x, ok) = (&Int {}).set_string(test.in, 0)
         if not ok {
-            t.common.errorf("#%d test input invalid: %s", i, test.in)
+            t.errorf("#%d test input invalid: %s", i, test.in)
             continue
         }
         {
             let n = x.bit_len()
             if n != test.out {
-                t.common.errorf("#%d got %d want %d", i, n, test.out)
+                t.errorf("#%d got %d want %d", i, n, test.out)
             }
         }
     }
 }
 
+//go:linkname exp_tests math/big.expTests
 let exp_tests: [struct { x: string, y: string, m: string, out: string }] = [struct { x: string, y: string, m: string, out: string } { x: "0", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "-10", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "1234", y: "-1", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "1234", y: "-1", m: "0", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "17", y: "-100", m: "1234", out: "865" }, struct { x: string, y: string, m: string, out: string } { x: "2", y: "-100", m: "1234", out: "" }, struct { x: string, y: string, m: string, out: string } { x: "0", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "-10", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "1234", y: "-1", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "1", m: "3", out: "2" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "-7", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "-7", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "1", m: "", out: "5" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "1", m: "", out: "-5" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "1", m: "7", out: "2" }, struct { x: string, y: string, m: string, out: string } { x: "-2", y: "3", m: "2", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "2", m: "", out: "25" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "65537", m: "2", out: "1" }, struct { x: string, y: string, m: string, out: string } {
     x: "0x8000000000000000",
     y: "2",
@@ -629,6 +662,7 @@ let exp_tests: [struct { x: string, y: string, m: string, out: string }] = [stru
     out: "0x7858794B5897C29F4ED0B40913416AB6C48588484E6A45F2ED3E26C941D878E923575AAC434EE2750E6439A6976F9BB4D64CEDB2A53CE8D04DD48CADCDF8E46F22747C6B81C6CEA86C0D873FBF7CEF262BAAC43A522BD7F32F3CDAC52B9337C77B3DCFB3DB3EDD80476331E82F4B1DF8EFDC1220C92656DFC9197BDC1877804E28D928A2A284B8DED506CBA304435C9D0133C246C98A7D890D1DE60CBC53A024361DA83A9B8775019083D22AC6820ED7C3C68F8E801DD4EC779EE0A05C6EB682EF9840D285B838369BA7E148FA27691D524FAEAF7C6ECE2A4B99A294B9F2C241857B5B90CC8BFFCFCF18DFA7D676131D5CD3855A5A3E8EBFA0CDFADB4D198B4A",
 }]
 
+//go:linkname test_exp math/big.TestExp
 export function test_exp(mutable t: &testing::T) {
     for (i, test) in exp_tests {
         let (x, ok1) = (&Int {}).set_string(test.x, 0)
@@ -648,26 +682,27 @@ export function test_exp(mutable t: &testing::T) {
             (m, ok4) = (&Int {}).set_string(test.m, 0)
         }
         if not ok1 or not ok2 or not ok3 or not ok4 {
-            t.common.errorf("#%d: error in input", i)
+            t.errorf("#%d: error in input", i)
             continue
         }
         let mutable z1 = (&Int {}).exp(x, y, m)
         if z1 != nil and not is_normalized(z1) {
-            t.common.errorf("#%d: %v is not normalized", i, *z1)
+            t.errorf("#%d: %v is not normalized", i, *z1)
         }
         if not ((z1 == nil and out == nil) or z1.cmp(out) == 0) {
-            t.common.errorf("#%d: got %x want %x", i, z1, out)
+            t.errorf("#%d: got %x want %x", i, z1, out)
         }
         if m == nil {
             m = &Int { abs_field: [] }
             let mutable z2 = (&Int {}).exp(x, y, m)
             if z2.cmp(z1) != 0 {
-                t.common.errorf("#%d: got %x want %x", i, z2, z1)
+                t.errorf("#%d: got %x want %x", i, z2, z1)
             }
         }
     }
 }
 
+//go:linkname benchmark_exp math/big.BenchmarkExp
 export function benchmark_exp(b: &testing::B) {
     let (x, _) = (&Int {}).set_string("11001289118363089646017359372117963499250546375269047542777928006103246876688756735760905680604646624353196869572752623285140408755420374049317646428185270079555372763503115646054602867593662923894140940837479507194934267532831694565516466765025434902348314525627418515646588160955862839022051353653052947073136084780742729727874803457643848197499548297570026926927502505634297079527299004267769780768565695459945235586892627059178884998772989397505061206395455591503771677500931269477503508150175717121828518985901959919560700853226255420793148986854391552859459511723547532575574664944815966793196961286234040892865", 0)
     let (y, _) = (&Int {}).set_string("0xAC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050A37329CBB4A099ED8193E0757767A13DD52312AB4B03310DCD7F48A9DA04FD50E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B855F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773BCA97B43A23FB801676BD207A436C6481F1D2B9078717461A5B9D32E688F87748544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB694B5C803D89F7AE435DE236D525F54759B65E372FCD68EF20FA7111F9E4AFF72", 0)
@@ -682,6 +717,7 @@ export function benchmark_exp(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_exp_mont math/big.BenchmarkExpMont
 export function benchmark_exp_mont(mutable b: &testing::B) {
     let (x, _) = (&Int {}).set_string("297778224889315382157302278696111964193", 0)
     let (y, _) = (&Int {}).set_string("2548977943381019743024248146923164919440527843026415174732254534318292492375775985739511369575861449426580651447974311336267954477239437734832604782764979371984246675241012538135715981292390886872929238062252506842498360562303324154310849745753254532852868768268023732398278338025070694508489163836616810661033068070127919590264734220833816416141878688318329193389865030063416339367925710474801991305827284114894677717927892032165200876093838921477120036402410731159852999623461591709308405270748511350289172153076023215", 0)
@@ -718,6 +754,7 @@ export function benchmark_exp_mont(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_exp2 math/big.BenchmarkExp2
 export function benchmark_exp2(b: &testing::B) {
     let (x, _) = (&Int {}).set_string("2", 0)
     let (y, _) = (&Int {}).set_string("0xAC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050A37329CBB4A099ED8193E0757767A13DD52312AB4B03310DCD7F48A9DA04FD50E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B855F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773BCA97B43A23FB801676BD207A436C6481F1D2B9078717461A5B9D32E688F87748544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB694B5C803D89F7AE435DE236D525F54759B65E372FCD68EF20FA7111F9E4AFF72", 0)
@@ -732,6 +769,7 @@ export function benchmark_exp2(b: &testing::B) {
     }
 }
 
+//go:linkname check_gcd math/big.checkGcd
 function check_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     let mutable x = &Int {}
     let mutable y = &Int {}
@@ -744,6 +782,7 @@ function check_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     return x.cmp(d) == 0
 }
 
+//go:linkname euclid_ext_gcd math/big.euclidExtGCD
 // euclid_ext_gcd is a reference implementation of Euclid's
 // extended GCD algorithm for testing against optimized algorithms.
 // Requirements: a, b > 0
@@ -772,6 +811,7 @@ function euclid_ext_gcd(a: &Int, b: &Int) -> (&Int, &Int, &Int) {
     return (a_1, ua, va)
 }
 
+//go:linkname check_lehmer_gcd math/big.checkLehmerGcd
 function check_lehmer_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     let mutable a = (&Int {}).set_bytes(a_bytes)
     let mutable b = (&Int {}).set_bytes(b_bytes)
@@ -783,6 +823,7 @@ function check_lehmer_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     return d.cmp(d0) == 0
 }
 
+//go:linkname check_lehmer_ext_gcd math/big.checkLehmerExtGcd
 function check_lehmer_ext_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     let mutable a = (&Int {}).set_bytes(a_bytes)
     let mutable b = (&Int {}).set_bytes(b_bytes)
@@ -796,6 +837,7 @@ function check_lehmer_ext_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     return d.cmp(d0) == 0 and x.cmp(x0) == 0 and y.cmp(y0) == 0
 }
 
+//go:linkname gcd_tests math/big.gcdTests
 let gcd_tests: [struct { d: string, x: string, y: string, a: string, b: string }] = [struct { d: string, x: string, y: string, a: string, b: string } { d: "0", x: "0", y: "0", a: "0", b: "0" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "0", y: "1", a: "0", b: "7" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "0", y: "-1", a: "0", b: "-7" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "11", x: "1", y: "0", a: "11", b: "0" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "-1", y: "-2", a: "-77", b: "35" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "-3", y: "8", a: "64515", b: "24310" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "-3", y: "-8", a: "64515", b: "-24310" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "3", y: "-8", a: "-64515", b: "-24310" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "1", x: "-9", y: "47", a: "120", b: "23" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "1", y: "-2", a: "77", b: "35" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "-3", y: "8", a: "64515", b: "24310" }, struct { d: string, x: string, y: string, a: string, b: string } {
     d: "935000000000000000",
     x: "-3",
@@ -810,6 +852,7 @@ let gcd_tests: [struct { d: string, x: string, y: string, a: string, b: string }
     b: "991",
 }]
 
+//go:linkname test_gcd_inner math/big.testGcd
 function test_gcd_inner(mutable t: &testing::T, d: &Int, x: &Int, y: &Int, a: &Int, b: &Int) {
     let mutable x_1: &Int = nil
     if x != nil {
@@ -821,64 +864,65 @@ function test_gcd_inner(mutable t: &testing::T, d: &Int, x: &Int, y: &Int, a: &I
     }
     let mutable d_1 = (&Int {}).gcd(x_1, y_1, a, b)
     if d_1.cmp(d) != 0 {
-        t.common.errorf("GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, d_1, d)
+        t.errorf("GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, d_1, d)
     }
     if x != nil and x_1.cmp(x) != 0 {
-        t.common.errorf("GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, x_1, x)
+        t.errorf("GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, x_1, x)
     }
     if y != nil and y_1.cmp(y) != 0 {
-        t.common.errorf("GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, y_1, y)
+        t.errorf("GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, y_1, y)
     }
     let mutable a2 = (&Int {}).set(a)
     let mutable b2 = (&Int {}).set(b)
     a2.gcd(x_1, y_1, a2, b2)
     if a2.cmp(d) != 0 {
-        t.common.errorf("aliased z = a GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, a2, d)
+        t.errorf("aliased z = a GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, a2, d)
     }
     if x != nil and x_1.cmp(x) != 0 {
-        t.common.errorf("aliased z = a GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, x_1, x)
+        t.errorf("aliased z = a GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, x_1, x)
     }
     if y != nil and y_1.cmp(y) != 0 {
-        t.common.errorf("aliased z = a GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, y_1, y)
+        t.errorf("aliased z = a GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, y_1, y)
     }
     a2 = (&Int {}).set(a)
     b2 = (&Int {}).set(b)
     b2.gcd(x_1, y_1, a2, b2)
     if b2.cmp(d) != 0 {
-        t.common.errorf("aliased z = b GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, b2, d)
+        t.errorf("aliased z = b GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, b2, d)
     }
     if x != nil and x_1.cmp(x) != 0 {
-        t.common.errorf("aliased z = b GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, x_1, x)
+        t.errorf("aliased z = b GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, x_1, x)
     }
     if y != nil and y_1.cmp(y) != 0 {
-        t.common.errorf("aliased z = b GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, y_1, y)
+        t.errorf("aliased z = b GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, y_1, y)
     }
     a2 = (&Int {}).set(a)
     b2 = (&Int {}).set(b)
     d_1 = (&Int {}).gcd(a2, b2, a2, b2)
     if d_1.cmp(d) != 0 {
-        t.common.errorf("aliased x = a, y = b GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, d_1, d)
+        t.errorf("aliased x = a, y = b GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, d_1, d)
     }
     if x != nil and a2.cmp(x) != 0 {
-        t.common.errorf("aliased x = a, y = b GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, a2, x)
+        t.errorf("aliased x = a, y = b GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, a2, x)
     }
     if y != nil and b2.cmp(y) != 0 {
-        t.common.errorf("aliased x = a, y = b GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, b2, y)
+        t.errorf("aliased x = a, y = b GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, b2, y)
     }
     a2 = (&Int {}).set(a)
     b2 = (&Int {}).set(b)
     d_1 = (&Int {}).gcd(b2, a2, a2, b2)
     if d_1.cmp(d) != 0 {
-        t.common.errorf("aliased x = b, y = a GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, d_1, d)
+        t.errorf("aliased x = b, y = a GCD(%s, %s, %s, %s): got d = %s, want %s", x, y, a, b, d_1, d)
     }
     if x != nil and b2.cmp(x) != 0 {
-        t.common.errorf("aliased x = b, y = a GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, b2, x)
+        t.errorf("aliased x = b, y = a GCD(%s, %s, %s, %s): got x = %s, want %s", x, y, a, b, b2, x)
     }
     if y != nil and a2.cmp(y) != 0 {
-        t.common.errorf("aliased x = b, y = a GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, a2, y)
+        t.errorf("aliased x = b, y = a GCD(%s, %s, %s, %s): got y = %s, want %s", x, y, a, b, a2, y)
     }
 }
 
+//go:linkname test_gcd math/big.TestGcd
 export function test_gcd(mutable t: &testing::T) {
     for test in gcd_tests {
         let (d, _) = (&Int {}).set_string(test.d, 0)
@@ -894,19 +938,19 @@ export function test_gcd(mutable t: &testing::T) {
     {
         let err = quick::check(check_gcd, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = quick::check(check_lehmer_gcd, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = quick::check(check_lehmer_ext_gcd, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -917,6 +961,7 @@ struct IntShiftTest {
     out: string,
 }
 
+//go:linkname rsh_tests math/big.rshTests
 let rsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "0", shift: 0, out: "0" },
     IntShiftTest { in: "-0", shift: 0, out: "0" },
@@ -941,34 +986,37 @@ let rsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "340282366920938463463374607431768211456", shift: 128, out: "1" }
 ]
 
+//go:linkname test_rsh math/big.TestRsh
 export function test_rsh(mutable t: &testing::T) {
     for (i, test) in rsh_tests {
         let (in, _) = (&Int {}).set_string(test.in, 10)
         let (expected, _) = (&Int {}).set_string(test.out, 10)
         let mutable out = (&Int {}).rsh(in, test.shift)
         if not is_normalized(out) {
-            t.common.errorf("#%d: %v is not normalized", i, *out)
+            t.errorf("#%d: %v is not normalized", i, *out)
         }
         if out.cmp(expected) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, out, expected)
+            t.errorf("#%d: got %s want %s", i, out, expected)
         }
     }
 }
 
+//go:linkname test_rsh_self math/big.TestRshSelf
 export function test_rsh_self(mutable t: &testing::T) {
     for (i, test) in rsh_tests {
         let (mutable z, _) = (&Int {}).set_string(test.in, 10)
         let (expected, _) = (&Int {}).set_string(test.out, 10)
         z.rsh(z, test.shift)
         if not is_normalized(z) {
-            t.common.errorf("#%d: %v is not normalized", i, *z)
+            t.errorf("#%d: %v is not normalized", i, *z)
         }
         if z.cmp(expected) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, z, expected)
+            t.errorf("#%d: got %s want %s", i, z, expected)
         }
     }
 }
 
+//go:linkname lsh_tests math/big.lshTests
 let lsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "0", shift: 0, out: "0" }, IntShiftTest { in: "0", shift: 1, out: "0" },
     IntShiftTest { in: "0", shift: 2, out: "0" }, IntShiftTest { in: "1", shift: 0, out: "1" },
@@ -987,44 +1035,47 @@ let lsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "1", shift: 128, out: "340282366920938463463374607431768211456" }
 ]
 
+//go:linkname test_lsh math/big.TestLsh
 export function test_lsh(mutable t: &testing::T) {
     for (i, test) in lsh_tests {
         let (in, _) = (&Int {}).set_string(test.in, 10)
         let (expected, _) = (&Int {}).set_string(test.out, 10)
         let mutable out = (&Int {}).lsh(in, test.shift)
         if not is_normalized(out) {
-            t.common.errorf("#%d: %v is not normalized", i, *out)
+            t.errorf("#%d: %v is not normalized", i, *out)
         }
         if out.cmp(expected) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, out, expected)
+            t.errorf("#%d: got %s want %s", i, out, expected)
         }
     }
 }
 
+//go:linkname test_lsh_self math/big.TestLshSelf
 export function test_lsh_self(mutable t: &testing::T) {
     for (i, test) in lsh_tests {
         let (mutable z, _) = (&Int {}).set_string(test.in, 10)
         let (expected, _) = (&Int {}).set_string(test.out, 10)
         z.lsh(z, test.shift)
         if not is_normalized(z) {
-            t.common.errorf("#%d: %v is not normalized", i, *z)
+            t.errorf("#%d: %v is not normalized", i, *z)
         }
         if z.cmp(expected) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, z, expected)
+            t.errorf("#%d: got %s want %s", i, z, expected)
         }
     }
 }
 
+//go:linkname test_lsh_rsh math/big.TestLshRsh
 export function test_lsh_rsh(mutable t: &testing::T) {
     for (i, test) in rsh_tests {
         let (mutable in, _) = (&Int {}).set_string(test.in, 10)
         let mutable out = (&Int {}).lsh(in, test.shift)
         out = out.rsh(out, test.shift)
         if not is_normalized(out) {
-            t.common.errorf("#%d: %v is not normalized", i, *out)
+            t.errorf("#%d: %v is not normalized", i, *out)
         }
         if in.cmp(out) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, out, in)
+            t.errorf("#%d: got %s want %s", i, out, in)
         }
     }
     for (i, test) in lsh_tests {
@@ -1032,14 +1083,15 @@ export function test_lsh_rsh(mutable t: &testing::T) {
         let mutable out = (&Int {}).lsh(in, test.shift)
         out.rsh(out, test.shift)
         if not is_normalized(out) {
-            t.common.errorf("#%d: %v is not normalized", i, *out)
+            t.errorf("#%d: %v is not normalized", i, *out)
         }
         if in.cmp(out) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, out, in)
+            t.errorf("#%d: got %s want %s", i, out, in)
         }
     }
 }
 
+//go:linkname cmp_abs_tests math/big.cmpAbsTests
 // Entries must be sorted by value in ascending order.
 let cmp_abs_tests = [
     "0", "1", "2", "10", "10000000", "2783678367462374683678456387645876387564783686583485",
@@ -1047,16 +1099,17 @@ let cmp_abs_tests = [
     "32957394867987420967976567076075976570670947609750670956097509670576075067076027578341538"
 ]
 
+//go:linkname test_cmp_abs math/big.TestCmpAbs
 export function test_cmp_abs(mutable t: &testing::T) {
     let mutable values = ([&Int])::with_length(cmp_abs_tests.length())
     let mutable prev: &Int = nil
     for (i, s) in cmp_abs_tests {
         let (x, ok) = (&Int {}).set_string(s, 0)
         if not ok {
-            t.common.fatalf("SetString(%s, 0) failed", s)
+            t.fatalf("SetString(%s, 0) failed", s)
         }
         if prev != nil and prev.cmp(x) >= 0 {
-            t.common.fatal("cmpAbsTests entries not sorted in ascending order")
+            t.fatal("cmpAbsTests entries not sorted in ascending order")
         }
         values[i] = x
         prev = x
@@ -1087,7 +1140,7 @@ export function test_cmp_abs(mutable t: &testing::T) {
                         }
                     }
                     if got != want {
-                        t.common.errorf("absCmp |%s|, |%s|: got %d; want %d", &a, &b, got, want)
+                        t.errorf("absCmp |%s|, |%s|: got %d; want %d", &a, &b, got, want)
                     }
                     k += 1
                 }
@@ -1096,20 +1149,22 @@ export function test_cmp_abs(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_int_cmp_self math/big.TestIntCmpSelf
 export function test_int_cmp_self(mutable t: &testing::T) {
     for s in cmp_abs_tests {
         let (mutable x, ok) = (&Int {}).set_string(s, 0)
         if not ok {
-            t.common.fatalf("SetString(%s, 0) failed", s)
+            t.fatalf("SetString(%s, 0) failed", s)
         }
         let got = x.cmp(x)
         let want = 0
         if got != want {
-            t.common.errorf("x = %s: x.Cmp(x): got %d; want %d", x, got, want)
+            t.errorf("x = %s: x.Cmp(x): got %d; want %d", x, got, want)
         }
     }
 }
 
+//go:linkname int64_tests math/big.int64Tests
 let int64_tests = [
     "0", "1", "-1", "4294967295", "-4294967295", "4294967296", "-4294967296",
     "9223372036854775807", "-9223372036854775807", "-9223372036854775808",
@@ -1117,70 +1172,74 @@ let int64_tests = [
     "-38579843757496759476987459679745"
 ]
 
+//go:linkname test_int64 math/big.TestInt64
 export function test_int64(mutable t: &testing::T) {
     for s in int64_tests {
         let mutable x = Int {}
         let (_, ok) = x.set_string(s, 0)
         if not ok {
-            t.common.errorf("SetString(%s, 0) failed", s)
+            t.errorf("SetString(%s, 0) failed", s)
             continue
         }
         let (want, err) = strconv::parse_int(s, 0, 64)
         if err != nil {
             if (assert_as<&strconv::NumError>(err)).err == strconv::err_range {
                 if x.is_int64() {
-                    t.common.errorf("IsInt64(%s) succeeded unexpectedly", s)
+                    t.errorf("IsInt64(%s) succeeded unexpectedly", s)
                 }
             } else {
-                t.common.errorf("ParseInt(%s) failed", s)
+                t.errorf("ParseInt(%s) failed", s)
             }
             continue
         }
         if not x.is_int64() {
-            t.common.errorf("IsInt64(%s) failed unexpectedly", s)
+            t.errorf("IsInt64(%s) failed unexpectedly", s)
         }
         let got = x.int64()
         if got != want {
-            t.common.errorf("Int64(%s) = %d; want %d", s, got, want)
+            t.errorf("Int64(%s) = %d; want %d", s, got, want)
         }
     }
 }
 
+//go:linkname uint64_tests math/big.uint64Tests
 let uint64_tests = [
     "0", "1", "4294967295", "4294967296", "8589934591", "8589934592", "9223372036854775807",
     "9223372036854775808", "0x08000000000000000", "0x10000000000000000",
     "-0x08000000000000000", "-1"
 ]
 
+//go:linkname test_uint64 math/big.TestUint64
 export function test_uint64(mutable t: &testing::T) {
     for s in uint64_tests {
         let mutable x = Int {}
         let (_, ok) = x.set_string(s, 0)
         if not ok {
-            t.common.errorf("SetString(%s, 0) failed", s)
+            t.errorf("SetString(%s, 0) failed", s)
             continue
         }
         let (want, err) = strconv::parse_uint(s, 0, 64)
         if err != nil {
             if s[0] == '-' or (assert_as<&strconv::NumError>(err)).err == strconv::err_range {
                 if x.is_uint64() {
-                    t.common.errorf("IsUint64(%s) succeeded unexpectedly", s)
+                    t.errorf("IsUint64(%s) succeeded unexpectedly", s)
                 }
             } else {
-                t.common.errorf("ParseUint(%s) failed", s)
+                t.errorf("ParseUint(%s) failed", s)
             }
             continue
         }
         if not x.is_uint64() {
-            t.common.errorf("IsUint64(%s) failed unexpectedly", s)
+            t.errorf("IsUint64(%s) failed unexpectedly", s)
         }
         let got = x.uint64()
         if got != want {
-            t.common.errorf("Uint64(%s) = %d; want %d", s, got, want)
+            t.errorf("Uint64(%s) = %d; want %d", s, got, want)
         }
     }
 }
 
+//go:linkname bitwise_tests math/big.bitwiseTests
 let bitwise_tests: [struct { x: string, y: string, and: string, or: string, xor: string, and_not: string }] = [struct { x: string, y: string, and: string, or: string, xor: string, and_not: string } {
     x: "0x00",
     y: "0x00",
@@ -1304,15 +1363,17 @@ let bitwise_tests: [struct { x: string, y: string, and: string, or: string, xor:
 
 type BitFun = (&Int, &Int, &Int) -> &Int
 
+//go:linkname test_bit_fun math/big.testBitFun
 function test_bit_fun(mutable t: &testing::T, msg: string, f: BitFun, x: &Int, y: &Int, exp: string) {
     let mutable expected = &Int {}
     expected.set_string(exp, 0)
     let mutable out = f(&Int {}, x, y)
     if out.cmp(expected) != 0 {
-        t.common.errorf("%s: got %s want %s", msg, out, expected)
+        t.errorf("%s: got %s want %s", msg, out, expected)
     }
 }
 
+//go:linkname test_bit_fun_self math/big.testBitFunSelf
 function test_bit_fun_self(mutable t: &testing::T, msg: string, f: BitFun, x: &Int, y: &Int, exp: string) {
     let mutable self = &Int {}
     self.set(x)
@@ -1320,10 +1381,11 @@ function test_bit_fun_self(mutable t: &testing::T, msg: string, f: BitFun, x: &I
     expected.set_string(exp, 0)
     self = f(self, self, y)
     if self.cmp(expected) != 0 {
-        t.common.errorf("%s: got %s want %s", msg, self, expected)
+        t.errorf("%s: got %s want %s", msg, self, expected)
     }
 }
 
+//go:linkname alt_bit math/big.altBit
 function alt_bit(x: &Int, i: integer) -> uint {
     let mutable z = (&Int {}).rsh(x, i as uint)
     z = z.and(z, new_int(1))
@@ -1333,6 +1395,7 @@ function alt_bit(x: &Int, i: integer) -> uint {
     return 0
 }
 
+//go:linkname alt_set_bit math/big.altSetBit
 function alt_set_bit(mutable z: &Int, x: &Int, i: integer, b: uint) -> &Int {
     let mutable one = new_int(1)
     let m = one.lsh(one, i as uint)
@@ -1347,6 +1410,7 @@ function alt_set_bit(mutable z: &Int, x: &Int, i: integer, b: uint) -> &Int {
     panic("set bit is not 0 or 1")
 }
 
+//go:linkname test_bitset math/big.testBitset
 function test_bitset(mutable t: &testing::T, mutable x: &Int) {
     let n = x.bit_len()
     let mutable z = (&Int {}).set(x)
@@ -1357,37 +1421,38 @@ function test_bitset(mutable t: &testing::T, mutable x: &Int) {
             let old = z.bit(i)
             let old1 = alt_bit(z1, i)
             if old != old1 {
-                t.common.errorf("bitset: inconsistent value for Bit(%s, %d), got %v want %v", z1, i, old, old1)
+                t.errorf("bitset: inconsistent value for Bit(%s, %d), got %v want %v", z1, i, old, old1)
             }
             let mutable z = (&Int {}).set_bit(z, i, 1)
             let z1 = alt_set_bit(&Int {}, z1, i, 1)
             if z.bit(i) == 0 {
-                t.common.errorf("bitset: bit %d of %s got 0 want 1", i, x)
+                t.errorf("bitset: bit %d of %s got 0 want 1", i, x)
             }
             if z.cmp(z1) != 0 {
-                t.common.errorf("bitset: inconsistent value after SetBit 1, got %s want %s", z, z1)
+                t.errorf("bitset: inconsistent value after SetBit 1, got %s want %s", z, z1)
             }
             z.set_bit(z, i, 0)
             alt_set_bit(z1, z1, i, 0)
             if z.bit(i) != 0 {
-                t.common.errorf("bitset: bit %d of %s got 1 want 0", i, x)
+                t.errorf("bitset: bit %d of %s got 1 want 0", i, x)
             }
             if z.cmp(z1) != 0 {
-                t.common.errorf("bitset: inconsistent value after SetBit 0, got %s want %s", z, z1)
+                t.errorf("bitset: inconsistent value after SetBit 0, got %s want %s", z, z1)
             }
             alt_set_bit(z1, z1, i, old)
             z.set_bit(z, i, old)
             if z.cmp(z1) != 0 {
-                t.common.errorf("bitset: inconsistent value after SetBit old, got %s want %s", z, z1)
+                t.errorf("bitset: inconsistent value after SetBit old, got %s want %s", z, z1)
             }
             i += 1
         }
     }
     if z.cmp(x) != 0 {
-        t.common.errorf("bitset: got %s want %s", z, x)
+        t.errorf("bitset: got %s want %s", z, x)
     }
 }
 
+//go:linkname bitset_tests math/big.bitsetTests
 let bitset_tests: [struct { x: string, i: integer, b: uint }] = [
     struct { x: string, i: integer, b: uint } { x: "0", i: 0, b: 0 },
     struct { x: string, i: integer, b: uint } { x: "0", i: 200, b: 0 },
@@ -1403,6 +1468,7 @@ let bitset_tests: [struct { x: string, i: integer, b: uint }] = [
     struct { x: string, i: integer, b: uint } { x: "-0x2000000000000000000000000001", i: 110, b: 1 }
 ]
 
+//go:linkname test_bit_set math/big.TestBitSet
 export function test_bit_set(mutable t: &testing::T) {
     for test in bitwise_tests {
         let mutable x = &Int {}
@@ -1417,16 +1483,17 @@ export function test_bit_set(mutable t: &testing::T) {
         x.set_string(test.x, 0)
         let b = x.bit(test.i)
         if b != test.b {
-            t.common.errorf("#%d got %v want %v", i, b, test.b)
+            t.errorf("#%d got %v want %v", i, b, test.b)
         }
     }
     let mutable z = new_int(1)
     z.set_bit(new_int(0), 2, 1)
     if z.cmp(new_int(4)) != 0 {
-        t.common.errorf("destination leaked into result; got %s want 4", z)
+        t.errorf("destination leaked into result; got %s want 4", z)
     }
 }
 
+//go:linkname tzb_tests math/big.tzbTests
 let tzb_tests: [struct { in: string, out: uint }] = [
     struct { in: string, out: uint } { in: "0", out: 0 },
     struct { in: string, out: uint } { in: "1", out: 0 },
@@ -1437,17 +1504,19 @@ let tzb_tests: [struct { in: string, out: uint }] = [
     struct { in: string, out: uint } { in: "-0x8000000000000000000", out: 75 }
 ]
 
+//go:linkname test_trailing_zero_bits math/big.TestTrailingZeroBits
 export function test_trailing_zero_bits(mutable t: &testing::T) {
     for (i, test) in tzb_tests {
         let (mutable in, _) = (&Int {}).set_string(test.in, 0)
         let want = test.out
         let got = in.trailing_zero_bits()
         if got != want {
-            t.common.errorf("#%d: got %v want %v", i, got, want)
+            t.errorf("#%d: got %v want %v", i, got, want)
         }
     }
 }
 
+//go:linkname benchmark_bitset math/big.BenchmarkBitset
 export function benchmark_bitset(mutable b: &testing::B) {
     let mutable z = &Int {}
     z.set_bit(z, 512, 1)
@@ -1461,6 +1530,7 @@ export function benchmark_bitset(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_bitset_neg math/big.BenchmarkBitsetNeg
 export function benchmark_bitset_neg(mutable b: &testing::B) {
     let mutable z = new_int(-1)
     z.set_bit(z, 512, 0)
@@ -1474,6 +1544,7 @@ export function benchmark_bitset_neg(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_bitset_orig math/big.BenchmarkBitsetOrig
 export function benchmark_bitset_orig(mutable b: &testing::B) {
     let z = &Int {}
     alt_set_bit(z, z, 512, 1)
@@ -1487,6 +1558,7 @@ export function benchmark_bitset_orig(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_bitset_neg_orig math/big.BenchmarkBitsetNegOrig
 export function benchmark_bitset_neg_orig(mutable b: &testing::B) {
     let z = new_int(-1)
     alt_set_bit(z, z, 512, 0)
@@ -1511,6 +1583,7 @@ function tri(n: uint) -> &Int {
     return x2
 }
 
+//go:linkname benchmark_mod_sqrt225_tonelli math/big.BenchmarkModSqrt225_Tonelli
 export function benchmark_mod_sqrt225_tonelli(b: &testing::B) {
     let p = tri(225)
     let mutable x = new_int(2)
@@ -1524,6 +1597,7 @@ export function benchmark_mod_sqrt225_tonelli(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mod_sqrt225_3_mod4 math/big.BenchmarkModSqrt225_3Mod4
 export function benchmark_mod_sqrt225_3_mod4(b: &testing::B) {
     let p = tri(225)
     let mutable x = (&Int {}).set_uint64(2)
@@ -1537,6 +1611,7 @@ export function benchmark_mod_sqrt225_3_mod4(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mod_sqrt231_tonelli math/big.BenchmarkModSqrt231_Tonelli
 export function benchmark_mod_sqrt231_tonelli(b: &testing::B) {
     let mutable p = tri(231)
     p.sub(p, int_one)
@@ -1552,6 +1627,7 @@ export function benchmark_mod_sqrt231_tonelli(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_mod_sqrt231_5_mod8 math/big.BenchmarkModSqrt231_5Mod8
 export function benchmark_mod_sqrt231_5_mod8(b: &testing::B) {
     let mutable p = tri(231)
     p.sub(p, int_one)
@@ -1567,23 +1643,25 @@ export function benchmark_mod_sqrt231_5_mod8(b: &testing::B) {
     }
 }
 
+//go:linkname test_bitwise math/big.TestBitwise
 export function test_bitwise(t: &testing::T) {
     let mutable x = &Int {}
     let mutable y = &Int {}
     for test in bitwise_tests {
         x.set_string(test.x, 0)
         y.set_string(test.y, 0)
-        test_bit_fun(t, "and", &Int::and, x, y, test.and)
-        test_bit_fun_self(t, "and", &Int::and, x, y, test.and)
-        test_bit_fun(t, "andNot", &Int::and_not, x, y, test.and_not)
-        test_bit_fun_self(t, "andNot", &Int::and_not, x, y, test.and_not)
-        test_bit_fun(t, "or", &Int::or, x, y, test.or)
-        test_bit_fun_self(t, "or", &Int::or, x, y, test.or)
-        test_bit_fun(t, "xor", &Int::xor, x, y, test.xor)
-        test_bit_fun_self(t, "xor", &Int::xor, x, y, test.xor)
+        test_bit_fun(t, "and", (&Int)::and, x, y, test.and)
+        test_bit_fun_self(t, "and", (&Int)::and, x, y, test.and)
+        test_bit_fun(t, "andNot", (&Int)::and_not, x, y, test.and_not)
+        test_bit_fun_self(t, "andNot", (&Int)::and_not, x, y, test.and_not)
+        test_bit_fun(t, "or", (&Int)::or, x, y, test.or)
+        test_bit_fun_self(t, "or", (&Int)::or, x, y, test.or)
+        test_bit_fun(t, "xor", (&Int)::xor, x, y, test.xor)
+        test_bit_fun_self(t, "xor", (&Int)::xor, x, y, test.xor)
     }
 }
 
+//go:linkname not_tests math/big.notTests
 let not_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "0", out: "-1" },
     struct { in: string, out: string } { in: "1", out: "-2" },
@@ -1593,6 +1671,7 @@ let not_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "298472983472983471903246121093472394872319615612417471234712061", out: "-298472983472983471903246121093472394872319615612417471234712062" }
 ]
 
+//go:linkname test_not math/big.TestNot
 export function test_not(mutable t: &testing::T) {
     let mutable in = &Int {}
     let mutable out = &Int {}
@@ -1602,15 +1681,16 @@ export function test_not(mutable t: &testing::T) {
         expected.set_string(test.out, 10)
         out = out.not(in)
         if out.cmp(expected) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, out, expected)
+            t.errorf("#%d: got %s want %s", i, out, expected)
         }
         out = out.not(out)
         if out.cmp(in) != 0 {
-            t.common.errorf("#%d: got %s want %s", i, out, in)
+            t.errorf("#%d: got %s want %s", i, out, in)
         }
     }
 }
 
+//go:linkname mod_inverse_tests math/big.modInverseTests
 let mod_inverse_tests: [struct { element: string, modulus: string }] = [
     struct { element: string, modulus: string } { element: "1234567", modulus: "458948883992" },
     struct { element: string, modulus: string } { element: "239487239847", modulus: "2410312426921032588552076022197566074856950548502459942654116941958108831682612228890093858261341614673227141477904012196503648957050582631942730706805009223062734745341073406696246014589361659774041027169249453200378729434170325843778659198143763193776859869524088940195577346119843545301547043747207749969763750084308926339295559968882457872412993810129130294592999947926365264059284647209730384947211681434464714438488520940127459844288859336526896320919633919" },
@@ -1619,6 +1699,7 @@ let mod_inverse_tests: [struct { element: string, modulus: string }] = [
     struct { element: string, modulus: string } { element: "-17", modulus: "-13" }
 ]
 
+//go:linkname test_mod_inverse math/big.TestModInverse
 export function test_mod_inverse(mutable t: &testing::T) {
     let mutable element = Int {}
     let mutable modulus = Int {}
@@ -1632,7 +1713,7 @@ export function test_mod_inverse(mutable t: &testing::T) {
         (&inverse).mul(&inverse, &element)
         (&inverse).mod(&inverse, &modulus)
         if (&inverse).cmp(one) != 0 {
-            t.common.errorf("ModInverse(%d,%d)*%d%%%d=%d, not 1", &element, &modulus, &element, &modulus, &inverse)
+            t.errorf("ModInverse(%d,%d)*%d%%%d=%d, not 1", &element, &modulus, &element, &modulus, &inverse)
         }
     }
     {
@@ -1652,7 +1733,7 @@ export function test_mod_inverse(mutable t: &testing::T) {
                     (&inverse).mul(&inverse, &element)
                     (&inverse).mod(&inverse, &modulus)
                     if (&inverse).cmp(one) != 0 {
-                        t.common.errorf("ModInverse(%d,%d)*%d%%%d=%d, not 1", &element, &modulus, &element, &modulus, &inverse)
+                        t.errorf("ModInverse(%d,%d)*%d%%%d=%d, not 1", &element, &modulus, &element, &modulus, &inverse)
                     }
                     x += 1
                 }
@@ -1662,6 +1743,7 @@ export function test_mod_inverse(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_mod_inverse math/big.BenchmarkModInverse
 export function benchmark_mod_inverse(b: &testing::B) {
     let mutable p = (&Int {}).set_int64(1)
     p.abs_field = p.abs_field.lsh(p.abs_field, 1279)
@@ -1677,6 +1759,7 @@ export function benchmark_mod_inverse(b: &testing::B) {
     }
 }
 
+//go:linkname test_mod_sqrt_inner math/big.testModSqrt
 // test_mod_sqrt_inner is a helper for TestModSqrt,
 // which checks that ModSqrt can compute a square-root of elt^2.
 function test_mod_sqrt_inner(mutable t: &testing::T, elt: &Int, mod: &Int, mutable sq: &Int, mutable sqrt: &Int) -> boolean {
@@ -1687,21 +1770,21 @@ function test_mod_sqrt_inner(mutable t: &testing::T, elt: &Int, mod: &Int, mutab
     sq.mod(sq, mod)
     let mutable z = sqrt.mod_sqrt(sq, mod)
     if z != sqrt {
-        t.common.errorf("ModSqrt returned wrong value %s", z)
+        t.errorf("ModSqrt returned wrong value %s", z)
     }
     sq_chk.add(sq, mod)
     z = sqrt_chk.mod_sqrt(&sq_chk, mod)
     if z != &sqrt_chk or z.cmp(sqrt) != 0 {
-        t.common.errorf("ModSqrt returned inconsistent value %s", z)
+        t.errorf("ModSqrt returned inconsistent value %s", z)
     }
     sq_chk.sub(sq, mod)
     z = sqrt_chk.mod_sqrt(&sq_chk, mod)
     if z != &sqrt_chk or z.cmp(sqrt) != 0 {
-        t.common.errorf("ModSqrt returned inconsistent value %s", z)
+        t.errorf("ModSqrt returned inconsistent value %s", z)
     }
     z = sqrt_chk.mod_sqrt(sqrt_chk.set(sq), mod)
     if z != &sqrt_chk or z.cmp(sqrt) != 0 {
-        t.common.errorf("ModSqrt returned inconsistent value %s", z)
+        t.errorf("ModSqrt returned inconsistent value %s", z)
     }
     if sqrt.cmp(elt) == 0 {
         return true
@@ -1711,6 +1794,7 @@ function test_mod_sqrt_inner(mutable t: &testing::T, elt: &Int, mod: &Int, mutab
     return sq.cmp(&sqrtsq) == 0
 }
 
+//go:linkname test_mod_sqrt math/big.TestModSqrt
 export function test_mod_sqrt(mutable t: &testing::T) {
     let mutable elt = Int {}
     let mutable mod = Int {}
@@ -1727,7 +1811,7 @@ export function test_mod_sqrt(mutable t: &testing::T) {
                 elt.rand(r, &modx4)
                 elt.sub(&elt, &mod)
                 if not test_mod_sqrt_inner(t, &elt, &mod, &sq, &sqrt) {
-                    t.common.errorf("#%d: failed (sqrt(e) = %s)", i, &sqrt)
+                    t.errorf("#%d: failed (sqrt(e) = %s)", i, &sqrt)
                 }
                 x += 1
             }
@@ -1753,7 +1837,7 @@ export function test_mod_sqrt(mutable t: &testing::T) {
                 while x < n {
                     elt.set_int64(x as int64)
                     if not test_mod_sqrt_inner(t, &elt, &mod, &sq, &sqrt) {
-                        t.common.errorf("#%d: failed (sqrt(%d,%d) = %s)", x, &elt, &mod, &sqrt)
+                        t.errorf("#%d: failed (sqrt(%d,%d) = %s)", x, &elt, &mod, &sqrt)
                     }
                     is_square[sq.uint64()] = true
                     x += 1
@@ -1765,7 +1849,7 @@ export function test_mod_sqrt(mutable t: &testing::T) {
                     sq.set_int64(x as int64)
                     let z = sqrt.mod_sqrt(&sq, &mod)
                     if not is_square[x] and z != nil {
-                        t.common.errorf("#%d: failed (sqrt(%d,%d) = nil)", x, &sqrt, &mod)
+                        t.errorf("#%d: failed (sqrt(%d,%d) = nil)", x, &sqrt, &mod)
                     }
                     x += 1
                 }
@@ -1775,6 +1859,7 @@ export function test_mod_sqrt(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_jacobi math/big.TestJacobi
 export function test_jacobi(mutable t: &testing::T) {
     let test_cases: [struct { x: int64, y: int64, result: integer }] = [
         struct { x: int64, y: int64, result: integer } { x: 0, y: 1, result: 1 },
@@ -1803,11 +1888,12 @@ export function test_jacobi(mutable t: &testing::T) {
         let expected = test.result
         let actual = jacobi(&x, &y)
         if actual != expected {
-            t.common.errorf("#%d: Jacobi(%d, %d) = %d, but expected %d", i, test.x, test.y, actual, expected)
+            t.errorf("#%d: Jacobi(%d, %d) = %d, but expected %d", i, test.x, test.y, actual, expected)
         }
     }
 }
 
+//go:linkname test_jacobi_panic math/big.TestJacobiPanic
 export function test_jacobi_panic(mutable t: &testing::T) {
     const FAILURE_MSG = "test failure"
     defer function() {
@@ -1815,7 +1901,7 @@ export function test_jacobi_panic(mutable t: &testing::T) {
         if msg == nil or msg == FAILURE_MSG {
             panic(msg)
         }
-        t.common.log(msg)
+        t.log(msg)
     }()
     let x = new_int(1)
     let y = new_int(2)
@@ -1823,11 +1909,13 @@ export function test_jacobi_panic(mutable t: &testing::T) {
     panic(FAILURE_MSG)
 }
 
+//go:linkname test_issue2607 math/big.TestIssue2607
 export function test_issue2607(t: &testing::T) {
     let mutable n = new_int(10)
     n.rand(rand::new(rand::new_source(9)), n)
 }
 
+//go:linkname test_sqrt math/big.TestSqrt
 export function test_sqrt(mutable t: &testing::T) {
     let mutable root = 0
     let mutable r = &Int {}
@@ -1841,7 +1929,7 @@ export function test_sqrt(mutable t: &testing::T) {
             r.set_int64(-2)
             r.sqrt(n)
             if r.cmp(new_int(root as int64)) != 0 {
-                t.common.errorf("Sqrt(%v) = %v, want %v", n, r, root)
+                t.errorf("Sqrt(%v) = %v, want %v", n, r, root)
             }
             i += 1
         }
@@ -1853,7 +1941,7 @@ export function test_sqrt(mutable t: &testing::T) {
             let mutable r = (&Int {}).sqrt(n)
             let (root, _) = (&Int {}).set_string("1" + strings::repeat("0", i / 2), 10)
             if r.cmp(root) != 0 {
-                t.common.errorf("Sqrt(1e%d) = %v, want 1e%d", i, r, i / 2)
+                t.errorf("Sqrt(1e%d) = %v, want 1e%d", i, r, i / 2)
             }
             i += 10
         }
@@ -1861,10 +1949,11 @@ export function test_sqrt(mutable t: &testing::T) {
     r.set_int64(100)
     r.sqrt(r)
     if r.int64() != 10 {
-        t.common.errorf("Sqrt(100) = %v, want 10 (aliased output)", r.int64())
+        t.errorf("Sqrt(100) = %v, want 10 (aliased output)", r.int64())
     }
 }
 
+//go:linkname test_issue22830 math/big.TestIssue22830
 // We can't test this together with the other Exp tests above because
 // it requires a different receiver setup.
 export function test_issue22830(mutable t: &testing::T) {
@@ -1878,12 +1967,13 @@ export function test_issue22830(mutable t: &testing::T) {
         {
             let mutable got = m.exp(base, one, mod)
             if got.cmp(want) != 0 {
-                t.common.errorf("(%v).Exp(%s, 1, %s) = %s, want %s", n, base, mod, got, want)
+                t.errorf("(%v).Exp(%s, 1, %s) = %s, want %s", n, base, mod, got, want)
             }
         }
     }
 }
 
+//go:linkname benchmark_sqrt math/big.BenchmarkSqrt
 export function benchmark_sqrt(mutable b: &testing::B) {
     let (n, _) = (&Int {}).set_string("1" + strings::repeat("0", 1001), 10)
     b.reset_timer()
@@ -1897,6 +1987,7 @@ export function benchmark_sqrt(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_int_sqr_inner math/big.benchmarkIntSqr
 function benchmark_int_sqr_inner(mutable b: &testing::B, nwords: integer) {
     let mutable x = &Int {}
     x.abs_field = rnd_nat(nwords)
@@ -1911,6 +2002,7 @@ function benchmark_int_sqr_inner(mutable b: &testing::B, nwords: integer) {
     }
 }
 
+//go:linkname benchmark_int_sqr math/big.BenchmarkIntSqr
 export function benchmark_int_sqr(mutable b: &testing::B) {
     for n in sqr_bench_sizes {
         if is_race_builder and n > 1e3 {
@@ -1922,6 +2014,7 @@ export function benchmark_int_sqr(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_div_inner math/big.benchmarkDiv
 function benchmark_div_inner(mutable b: &testing::B, a_size: integer, b_size: integer) {
     let r = rand::new(rand::new_source(1234))
     let mutable aa = rand_int(r, a_size as uint)
@@ -1941,6 +2034,7 @@ function benchmark_div_inner(mutable b: &testing::B, a_size: integer, b_size: in
     }
 }
 
+//go:linkname benchmark_div math/big.BenchmarkDiv
 export function benchmark_div(mutable b: &testing::B) {
     let sizes = [10, 20, 50, 100, 200, 500, 1000, 1e4, 1e5, 1e6, 1e7]
     for i in sizes {
@@ -1951,12 +2045,13 @@ export function benchmark_div(mutable b: &testing::B) {
     }
 }
 
+//go:linkname test_fill_bytes math/big.TestFillBytes
 export function test_fill_bytes(mutable t: &testing::T) {
     let check_result = function(mutable t: &testing::T, buf: [byte], want: &Int) {
-        t.common.helper()
+        t.helper()
         let mutable got = (&Int {}).set_bytes(buf)
         if got.cmp_abs(want) != 0 {
-            t.common.errorf("got 0x%x, want 0x%x: %x", got, want, buf)
+            t.errorf("got 0x%x, want 0x%x: %x", got, want, buf)
         }
     }
     let panics = function(f: () -> unit) -> boolean {
@@ -1973,7 +2068,7 @@ export function test_fill_bytes(mutable t: &testing::T) {
         "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
     ] {
         t.run(n, function(mutable t: &testing::T) {
-            t.common.log(n)
+            t.log(n)
             let (mutable x, ok) = (&Int {}).set_string(n, 0)
             if not ok {
                 panic("invalid test entry")
@@ -1991,23 +2086,25 @@ export function test_fill_bytes(mutable t: &testing::T) {
                 if not panics(function() {
                     x.fill_bytes(buf)
                 }) {
-                    t.common.errorf("expected panic for small buffer and value %x", x)
+                    t.errorf("expected panic for small buffer and value %x", x)
                 }
             }
         })
     }
 }
 
+//go:linkname test_new_int_min_int64 math/big.TestNewIntMinInt64
 export function test_new_int_min_int64(mutable t: &testing::T) {
     let want = math::MIN_INT64 as int64
     {
         let got = new_int(want).int64()
         if got != want {
-            t.common.fatalf("wanted %d, got %d", want, got)
+            t.fatalf("wanted %d, got %d", want, got)
         }
     }
 }
 
+//go:linkname test_new_int_allocs math/big.TestNewIntAllocs
 export function test_new_int_allocs(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     for n in [0, 7, -7, 1 << 30, -1 << 30, 1 << 50, -1 << 50] {
@@ -2016,11 +2113,12 @@ export function test_new_int_allocs(mutable t: &testing::T) {
             x.add(x, new_int(n))
         })
         if got != 0 {
-            t.common.errorf("x.Add(x, NewInt(%d)), wanted 0 allocations, got %f", n, got)
+            t.errorf("x.Add(x, NewInt(%d)), wanted 0 allocations, got %f", n, got)
         }
     }
 }
 
+//go:linkname test_float64 math/big.TestFloat64
 export function test_float64(mutable t: &testing::T) {
     for test in [
         struct { istr: string, f: float, acc: Accuracy } { istr: "-1000000000000000000000000000000000000000000000000000000", f: -1000000000000000078291540404596243842305360299886116864.000000, acc: BELOW },
@@ -2048,16 +2146,16 @@ export function test_float64(mutable t: &testing::T) {
     ] {
         let (mutable i, ok) = (&Int {}).set_string(test.istr, 0)
         if not ok {
-            t.common.errorf("SetString(%s) failed", test.istr)
+            t.errorf("SetString(%s) failed", test.istr)
             continue
         }
         let (f, acc) = i.float64()
         if f != test.f or acc != test.acc {
-            t.common.errorf("%s: got %f (%s); want %f (%s)", test.istr, f, acc, test.f, test.acc)
+            t.errorf("%s: got %f (%s); want %f (%s)", test.istr, f, acc, test.f, test.acc)
         }
         let (f2, acc2) = (&FloatValue {}).set_int(i).float64()
         if f != f2 or acc != acc2 {
-            t.common.errorf("%s: got %f (%s); Float.Float64 gives %f (%s)", test.istr, f, acc, f2, acc2)
+            t.errorf("%s: got %f (%s); Float.Float64 gives %f (%s)", test.istr, f, acc, f2, acc2)
         }
     }
 }

@@ -83,16 +83,16 @@ export function (s: &Switcher).need_switch() -> boolean {
 export function (mutable s: &Switcher).switch(ctx: context::Context) {
     if not s.need_switch() {
         for err in s.errors {
-            base::error(err)
+            base::error_val(err)
         }
         return
     }
     let (tv, err) = newer_toolchain(ctx, s.ld.fetcher(), s.too_new.go_version)
     if err != nil {
         for err in s.errors {
-            base::error(err)
+            base::error_val(err)
         }
-        base::error(fmt::errorf("switching to go >= %v: %w", s.too_new.go_version, err))
+        base::error_val(fmt::errorf("switching to go >= %v: %w", s.too_new.go_version, err))
         return
     }
     fmt::fprintf(os::stderr, "go: %v requires go >= %v; switching to %v\n", s.too_new.what, s.too_new.go_version, tv)

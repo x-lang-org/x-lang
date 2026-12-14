@@ -27,7 +27,7 @@ function check(mutable t: &testing::T, file: string) {
         t.parallel()
         let (contents, err) = os::read_file(path(file))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable errors: [&regexp::Regexp] = nil
         for (i, line) in bytes::split(contents, "\n" as [byte]) {
@@ -41,7 +41,7 @@ function check(mutable t: &testing::T, file: string) {
                 if ok {
                     let (re, err) = regexp::compile(fmt::sprintf(":%d:.*%s", i + 1, frag))
                     if err != nil {
-                        t.common.errorf("Invalid regexp after `ERROR HERE: `: %#q", frag)
+                        t.errorf("Invalid regexp after `ERROR HERE: `: %#q", frag)
                         continue
                     }
                     errors = errors.appending(re)
@@ -52,7 +52,7 @@ function check(mutable t: &testing::T, file: string) {
                 if ok {
                     let (re, err) = regexp::compile(frag as string)
                     if err != nil {
-                        t.common.errorf("Invalid regexp after `ERROR MESSAGE: `: %#q", frag)
+                        t.errorf("Invalid regexp after `ERROR MESSAGE: `: %#q", frag)
                         continue
                     }
                     errors = errors.appending(re)
@@ -60,16 +60,16 @@ function check(mutable t: &testing::T, file: string) {
             }
         }
         if errors.length() == 0 {
-            t.common.fatalf("cannot find ERROR HERE")
+            t.fatalf("cannot find ERROR HERE")
         }
         expect(t, errors, file)
     })
 }
 
 function expect(mutable t: &testing::T, errors: [&regexp::Regexp], files: [string]...) {
-    let (dir, mutable err) = os::mkdir_temp("", filepath::base(t.common.name()))
+    let (dir, mutable err) = os::mkdir_temp("", filepath::base(t.name()))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove_all(dir)
     let dst = filepath::join(dir, strings::trim_suffix(files[0], ".go"))
@@ -81,24 +81,24 @@ function expect(mutable t: &testing::T, errors: [&regexp::Regexp], files: [strin
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.errorf("expected cgo to fail but it succeeded")
+        t.errorf("expected cgo to fail but it succeeded")
     }
     let lines = bytes::split(out, "\n" as [byte])
     for re in errors {
         let mutable found = false
         for line in lines {
             if re.match(line) {
-                t.common.logf("found match for %#q: %q", re, line)
+                t.logf("found match for %#q: %q", re, line)
                 found = true
                 break
             }
         }
         if not found {
-            t.common.errorf("expected error output to contain %#q", re)
+            t.errorf("expected error output to contain %#q", re)
         }
     }
-    if t.common.failed() {
-        t.common.logf("actual output:\n%s", out)
+    if t.failed() {
+        t.logf("actual output:\n%s", out)
     }
 }
 
@@ -108,12 +108,12 @@ function sizeof_long_double(mutable t: &testing::T) -> integer {
     let mutable cmd = exec::command(testenv::go_tool_path(t), "run", path("long_double_size.go"))
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%#q: %v:\n%s", cmd, err, out)
+        t.fatalf("%#q: %v:\n%s", cmd, err, out)
     }
     let mutable i: integer = 0
     (i, err) = strconv::atoi(strings::trim_space(out as string))
     if err != nil {
-        t.common.fatalf("long_double_size.go printed invalid size: %s", out)
+        t.fatalf("long_double_size.go printed invalid size: %s", out)
     }
     return i
 }
@@ -143,7 +143,7 @@ export function test_tolerates_optimization_flag(mutable t: &testing::T) {
             cmd.env = os::environ().appending("CGO_CFLAGS=" + cflags)
             let (out, err) = cmd.combined_output()
             if err != nil {
-                t.common.errorf("%#q: %v:\n%s", cmd, err, out)
+                t.errorf("%#q: %v:\n%s", cmd, err, out)
             }
         })
     }
@@ -156,8 +156,8 @@ export function test_malloc_crashes_on_nil(mutable t: &testing::T) {
     let mutable cmd = exec::command(testenv::go_tool_path(t), "run", path("malloc.go"))
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.logf("%#q:\n%s", cmd, out)
-        t.common.fatalf("succeeded unexpectedly")
+        t.logf("%#q:\n%s", cmd, out)
+        t.fatalf("succeeded unexpectedly")
     }
 }
 

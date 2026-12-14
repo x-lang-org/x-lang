@@ -69,6 +69,7 @@ const MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM = 1 << 20
 // to maintain the memory limit.
 const MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT = 3
 
+//go:linkname gc_controller runtime.gcController
 // gc_controller implements the GC pacing controller that determines
 // when to trigger concurrent garbage collection and how much marking
 // work to do in mutator assists and background marking.
@@ -80,7 +81,7 @@ const MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT = 3
 // GOMAXPROCS. The high-level design of this algorithm is documented
 // at https://github.com/golang/proposal/blob/master/design/44167-gc-pacer-redesign.md.
 // See https://golang.org/s/go15gcpacing for additional historical context.
-let mutable gc_controller = GcControllerState {}
+let mutable gc_controller: GcControllerState
 
 struct GcControllerState {
     gc_percent: atomic::Int32,
@@ -700,7 +701,7 @@ function (mutable c: &GcControllerState).set_gc_percent(mutable in: int32) -> in
     return out
 }
 
-//go:linkname setGCPercent runtime/debug.setGCPercent
+//go:linkname set_gc_percent runtime/debug.setGCPercent
 function set_gc_percent(in: int32) -> int32 {
     let mutable out: int32 = 0
     systemstack(function() {
@@ -715,6 +716,7 @@ function set_gc_percent(in: int32) -> int32 {
     return out
 }
 
+//go:linkname read_gogc runtime.readGOGC
 function read_gogc() -> int32 {
     let p = gogetenv("GOGC")
     if p == "off" {
@@ -743,7 +745,7 @@ function (mutable c: &GcControllerState).set_memory_limit(in: int64) -> int64 {
     return out
 }
 
-//go:linkname setMemoryLimit runtime/debug.setMemoryLimit
+//go:linkname set_memory_limit runtime/debug.setMemoryLimit
 function set_memory_limit(in: int64) -> int64 {
     let mutable out: int64 = 0
     systemstack(function() {
@@ -759,6 +761,7 @@ function set_memory_limit(in: int64) -> int64 {
     return out
 }
 
+//go:linkname read_gomemlimit runtime.readGOMEMLIMIT
 function read_gomemlimit() -> int64 {
     let p = gogetenv("GOMEMLIMIT")
     if p == "" or p == "off" {
@@ -846,6 +849,7 @@ function (mutable c: &GcControllerState).set_max_idle_mark_workers(max: int32) {
     }
 }
 
+//go:linkname gc_controller_commit runtime.gcControllerCommit
 // gc_controller_commit is gcController.commit, but passes arguments from live
 // (non-test) data. It also updates any consumers of the GC pacing, such as
 // sweep pacing and the background scavenger.

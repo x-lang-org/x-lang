@@ -50,34 +50,34 @@ function config_default<T: int64>(v: T, def: T, limit: T) -> T {
     }
 }
 
-function (c: &Config).max_bidi_remote_streams() -> int64 {
+function (c: &Config).max_bidi_remote_streams_inner() -> int64 {
     return config_default(c.max_bidi_remote_streams, 100, MAX_STREAMS_LIMIT)
 }
 
-function (c: &Config).max_uni_remote_streams() -> int64 {
+function (c: &Config).max_uni_remote_streams_inner() -> int64 {
     return config_default(c.max_uni_remote_streams, 100, MAX_STREAMS_LIMIT)
 }
 
-function (c: &Config).max_stream_read_buffer_size() -> int64 {
+function (c: &Config).max_stream_read_buffer_size_inner() -> int64 {
     return config_default(c.max_stream_read_buffer_size, 1 << 20, quicwire::MAX_VARINT)
 }
 
-function (c: &Config).max_stream_write_buffer_size() -> int64 {
+function (c: &Config).max_stream_write_buffer_size_inner() -> int64 {
     return config_default(c.max_stream_write_buffer_size, 1 << 20, quicwire::MAX_VARINT)
 }
 
-function (c: &Config).max_conn_read_buffer_size() -> int64 {
+function (c: &Config).max_conn_read_buffer_size_inner() -> int64 {
     return config_default(c.max_conn_read_buffer_size, 1 << 20, quicwire::MAX_VARINT)
 }
 
-function (c: &Config).handshake_timeout() -> time::Duration {
+function (c: &Config).handshake_timeout_inner() -> time::Duration {
     return config_default(c.handshake_timeout, DEFAULT_HANDSHAKE_TIMEOUT, math::MAX_INT64)
 }
 
-function (c: &Config).max_idle_timeout() -> time::Duration {
+function (c: &Config).max_idle_timeout_inner() -> time::Duration {
     return config_default(c.max_idle_timeout, DEFAULT_MAX_IDLE_TIMEOUT, math::MAX_INT64)
 }
 
-function (c: &Config).keep_alive_period() -> time::Duration {
+function (c: &Config).keep_alive_period_inner() -> time::Duration {
     return config_default(c.keep_alive_period, DEFAULT_KEEP_ALIVE_PERIOD, math::MAX_INT64)
 }

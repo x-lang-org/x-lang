@@ -37,7 +37,7 @@ struct AddrDetail {
     zone_v6: string,
 }
 
-let mutable z0 = unique::Handle<AddrDetail> {}
+let mutable z0: unique::Handle<AddrDetail>
 
 let z4 = unique::make(AddrDetail {})
 
@@ -46,18 +46,18 @@ let z6noz = unique::make(AddrDetail { is_v6: true })
 // i_pv6_link_local_all_nodes returns the IPv6 link-local all nodes multicast
 // address ff02::1.
 export function i_pv6_link_local_all_nodes() -> Addr {
-    return addr_from16([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01])
+    return addr_from16(([byte; 16]) { 0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 })
 }
 
 // i_pv6_link_local_all_routers returns the IPv6 link-local all routers multicast
 // address ff02::2.
 export function i_pv6_link_local_all_routers() -> Addr {
-    return addr_from16([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02])
+    return addr_from16(([byte; 16]) { 0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02 })
 }
 
 // i_pv6_loopback returns the IPv6 loopback address ::1.
 export function i_pv6_loopback() -> Addr {
-    return addr_from16([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01])
+    return addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 })
 }
 
 // i_pv6_unspecified returns the IPv6 unspecified address "::".
@@ -550,7 +550,7 @@ export function (mutable ip: Addr).is_global_unicast() -> boolean {
     if ip.is4_in6() {
         ip = ip.unmap()
     }
-    if ip.is4() and (ip == i_pv4_unspecified() or ip == addr_from4([255, 255, 255, 255])) {
+    if ip.is4() and (ip == i_pv4_unspecified() or ip == addr_from4(([byte; 4]) { 255, 255, 255, 255 })) {
         return false
     }
     return ip != i_pv6_unspecified() and not ip.is_loopback() and not ip.is_multicast() and not ip.is_link_local_unicast()
@@ -890,7 +890,7 @@ export function (ip: Addr).append_text(b: [byte]) -> ([byte], Error) {
 // The encoding is the same as returned by `Addr.string`, with one exception:
 // If ip is the zero `Addr`, the encoding is the empty string.
 export function (ip: Addr).marshal_text() -> ([byte], Error) {
-    let mutable buf = []
+    let mutable buf: [byte] = []
     when ip.z is {
         z0 => {
         }
@@ -1164,7 +1164,7 @@ export function (p: AddrPort).append_text(b: [byte]) -> ([byte], Error) {
 // The encoding is the same as returned by `AddrPort.string`, with one exception:
 // If p.Addr() is the zero `Addr`, the encoding is the empty string.
 export function (p: AddrPort).marshal_text() -> ([byte], Error) {
-    let mutable buf = []
+    let mutable buf: [byte] = []
     when p.ip.z is {
         z0 => {
         }
@@ -1463,7 +1463,7 @@ export function (p: Prefix).append_text(b: [byte]) -> ([byte], Error) {
 // The encoding is the same as returned by `Prefix.string`, with one exception:
 // If p is the zero `Prefix`, the encoding is the empty string.
 export function (p: Prefix).marshal_text() -> ([byte], Error) {
-    let mutable buf = []
+    let mutable buf: [byte] = []
     when p.ip.z is {
         z0 => {
         }

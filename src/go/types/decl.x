@@ -253,7 +253,7 @@ function first_in_src(path: [Object]) -> integer {
 }
 
 interface Decl {
-    function node() -> ast::Node
+    private function node() -> ast::Node
 }
 
 struct ImportDecl {
@@ -307,74 +307,80 @@ function (mutable check: &Checker).walk_decls(decls: [ast::Decl], f: (Decl) -> u
 }
 
 function (mutable check: &Checker).walk_decl(d: ast::Decl, f: (Decl) -> unit) {
-    when d is {
-        &ast::BadDecl => {
-        }
-        &ast::GenDecl as d => {
-            let mutable last: &ast::ValueSpec = nil
-            for (iota, s) in d.specs {
-                when s is {
-                    &ast::ImportSpec as s => {
-                        f(ImportDecl { spec: s })
-                    }
-                    &ast::ValueSpec as s => {
-                        when d.tok is {
-                            token::CONST => {
-                                let mutable inherited = true
-                                when {
-                                    s.type != nil or s.values.length() > 0 => {
-                                        last = s
-                                        inherited = false
+    {
+        let d = d
+        when d is {
+            &ast::BadDecl => {
+            }
+            &ast::GenDecl as d => {
+                let mutable last: &ast::ValueSpec = nil
+                for (iota, s) in d.specs {
+                    {
+                        let s = s
+                        when s is {
+                            &ast::ImportSpec as s => {
+                                f(ImportDecl { spec: s })
+                            }
+                            &ast::ValueSpec as s => {
+                                when d.tok is {
+                                    token::CONST => {
+                                        let mutable inherited = true
+                                        when {
+                                            s.type != nil or s.values.length() > 0 => {
+                                                last = s
+                                                inherited = false
+                                            }
+                                            last == nil => {
+                                                last = &ast::ValueSpec {}
+                                                inherited = false
+                                            }
+                                        }
+                                        check.arity_match(s, last)
+                                        f(ConstDecl { spec: s, iota: iota, typ: last.type, init: last.values, inherited: inherited })
                                     }
-                                    last == nil => {
-                                        last = &ast::ValueSpec {}
-                                        inherited = false
+                                    token::VAR => {
+                                        check.arity_match(s, nil)
+                                        f(VarDecl { spec: s })
+                                    }
+                                    _ => {
+                                        check.errorf(s, INVALID_SYNTAX_TREE, "invalid token %s", d.tok)
                                     }
                                 }
-                                check.arity_match(s, last)
-                                f(ConstDecl { spec: s, iota: 0, typ: last.type, init: last.values, inherited: inherited })
                             }
-                            token::VAR => {
-                                check.arity_match(s, nil)
-                                f(VarDecl { spec: s })
+                            &ast::TypeSpec as s => {
+                                f(TypeDecl { spec: s })
                             }
                             _ => {
-                                check.errorf(s, INVALID_SYNTAX_TREE, "invalid token %s", d.tok)
+                                check.errorf(s, INVALID_SYNTAX_TREE, "unknown ast.Spec node %T", s)
                             }
                         }
                     }
-                    &ast::TypeSpec as s => {
-                        f(TypeDecl { spec: s })
-                    }
-                    _ => {
-                        check.errorf(s, INVALID_SYNTAX_TREE, "unknown ast.Spec node %T", s)
-                    }
                 }
             }
-        }
-        &ast::FuncDecl as d => {
-            f(FuncDecl { decl: d })
-        }
-        _ => {
-            check.errorf(d, INVALID_SYNTAX_TREE, "unknown ast.Decl node %T", d)
+            &ast::FuncDecl as d => {
+                f(FuncDecl { decl: d })
+            }
+            _ => {
+                check.errorf(d, INVALID_SYNTAX_TREE, "unknown ast.Decl node %T", d)
+            }
         }
     }
 }
 
-function (mutable check: &Checker).const_decl(mutable obj: &Const, typ: ast::Expr, init: ast::Expr, inherited: boolean) {
+function (mutable check: &Checker).const_decl(mutable obj: &Const, typ_1: ast::Expr, init: ast::Expr, inherited: boolean) {
     assert(obj.object.typ == nil)
     defer function(iota: constant::Value, errpos: Positioner) {
-        check.environment.iota = 0
+        check.environment.iota = iota
         check.environment.errpos = errpos
     }(check.environment.iota, check.environment.errpos)
     check.environment.iota = obj.val_field
     check.environment.errpos = nil
     obj.val_field = constant::make_unknown()
-    if typ != nil {
-        let t = check.typ(typ)
+    if typ_1 != nil {
+        let t = check.typ(typ_1)
         if not is_const_type(t) {
             if is_valid(t.underlying()) {
-                check.errorf(typ, INVALID_CONST_TYPE, "invalid constant type %s", t)
+                check.errorf(typ_1, INVALID_CONST_TYPE, "invalid constant type %s", t)
             }
             obj.object.typ = typ[INVALID]
             return
@@ -391,13 +397,13 @@ function (mutable check: &Checker).const_decl(mutable obj: &Const, typ: ast::Exp
     check.init_const(obj, &x)
 }
 
-function (mutable check: &Checker).var_decl(mutable obj: &Var, lhs: [&Var], typ: ast::Expr, init: ast::Expr) {
+function (mutable check: &Checker).var_decl(mutable obj: &Var, lhs: [&Var], typ_1: ast::Expr, init: ast::Expr) {
     assert(obj.object.typ == nil)
-    if typ != nil {
-        obj.object.typ = check.var_type(typ)
+    if typ_1 != nil {
+        obj.object.typ = check.var_type(typ_1)
     }
     if init == nil {
-        if typ == nil {
+        if typ_1 == nil {
             obj.object.typ = typ[INVALID]
         }
         return
@@ -414,7 +420,7 @@ function (mutable check: &Checker).var_decl(mutable obj: &Var, lhs: [&Var], typ:
             panic("inconsistent lhs")
         }
     }
-    if typ != nil {
+    if typ_1 != nil {
         for lhs in lhs {
             lhs.object.typ = obj.object.typ
         }
@@ -542,7 +548,7 @@ function (mutable check: &Checker).bound(mutable x: ast::Expr) -> Type {
         }
     }
     if wrap {
-        x = &ast::InterfaceType { methods: &ast::FieldList { list: [&ast::Field { x }] } }
+        x = &ast::InterfaceType { methods: &ast::FieldList { list: [&ast::Field { type: x }] } }
         let t = check.typ(x)
         {
             let (mutable t, _) = try_as<&Interface>(t)
@@ -659,74 +665,77 @@ function (mutable check: &Checker).func_decl(mutable obj: &Func, decl: &DeclInfo
 function (mutable check: &Checker).decl_stmt(d: ast::Decl) {
     let pkg = check.pkg
     check.walk_decl(d, function(d: Decl) {
-        when d is {
-            ConstDecl as d => {
-                let top = check.delayed.length()
-                let mutable lhs = ([&Const])::with_length(d.spec.names.length())
-                for (i, name) in d.spec.names {
-                    let obj = new_const(name.pos(), pkg, name.name, nil, constant::make_int64(d.iota as int64))
-                    lhs[i] = obj
-                    let mutable init: ast::Expr = nil
-                    if i < d.init.length() {
-                        init = d.init[i]
+        {
+            let d = d
+            when d is {
+                ConstDecl as d => {
+                    let top = check.delayed.length()
+                    let mutable lhs = ([&Const])::with_length(d.spec.names.length())
+                    for (i, name) in d.spec.names {
+                        let obj = new_const(name.pos(), pkg, name.name, nil, constant::make_int64(d.iota as int64))
+                        lhs[i] = obj
+                        let mutable init: ast::Expr = nil
+                        if i < d.init.length() {
+                            init = d.init[i]
+                        }
+                        check.const_decl(obj, d.typ, init, d.inherited)
                     }
-                    check.const_decl(obj, d.typ, init, d.inherited)
+                    check.process_delayed(top)
+                    let scope_pos = d.spec.end()
+                    for (i, name) in d.spec.names {
+                        check.declare(check.environment.scope, name, lhs[i], scope_pos)
+                    }
                 }
-                check.process_delayed(top)
-                let scope_pos = d.spec.end()
-                for (i, name) in d.spec.names {
-                    check.declare(check.environment.scope, name, lhs[i], scope_pos)
-                }
-            }
-            VarDecl as d => {
-                let top = check.delayed.length()
-                let mutable lhs0 = ([&Var])::with_length(d.spec.names.length())
-                for (i, name) in d.spec.names {
-                    lhs0[i] = new_var_inner(LOCAL_VAR, name.pos(), pkg, name.name, nil)
-                }
-                for (i, obj) in lhs0 {
-                    let mutable lhs: [&Var] = nil
-                    let mutable init: ast::Expr = nil
-                    when d.spec.values.length() is {
-                        d.spec.names.length() => {
-                            init = d.spec.values[i]
-                        }
-                        1 => {
-                            lhs = lhs0
-                            init = d.spec.values[0]
-                        }
-                        _ => {
-                            if i < d.spec.values.length() {
+                VarDecl as d => {
+                    let top = check.delayed.length()
+                    let mutable lhs0 = ([&Var])::with_length(d.spec.names.length())
+                    for (i, name) in d.spec.names {
+                        lhs0[i] = new_var_inner(LOCAL_VAR, name.pos(), pkg, name.name, nil)
+                    }
+                    for (i, obj) in lhs0 {
+                        let mutable lhs: [&Var] = nil
+                        let mutable init: ast::Expr = nil
+                        when d.spec.values.length() is {
+                            d.spec.names.length() => {
                                 init = d.spec.values[i]
                             }
-                        }
-                    }
-                    check.var_decl(obj, lhs, d.spec.type, init)
-                    if d.spec.values.length() == 1 {
-                        if DEBUG {
-                            for obj in lhs0 {
-                                assert(obj.object.typ != nil)
+                            1 => {
+                                lhs = lhs0
+                                init = d.spec.values[0]
+                            }
+                            _ => {
+                                if i < d.spec.values.length() {
+                                    init = d.spec.values[i]
+                                }
                             }
                         }
-                        break
+                        check.var_decl(obj, lhs, d.spec.type, init)
+                        if d.spec.values.length() == 1 {
+                            if DEBUG {
+                                for obj in lhs0 {
+                                    assert(obj.object.typ != nil)
+                                }
+                            }
+                            break
+                        }
+                    }
+                    check.process_delayed(top)
+                    let scope_pos = d.spec.end()
+                    for (i, name) in d.spec.names {
+                        check.declare(check.environment.scope, name, lhs0[i], scope_pos)
                     }
                 }
-                check.process_delayed(top)
-                let scope_pos = d.spec.end()
-                for (i, name) in d.spec.names {
-                    check.declare(check.environment.scope, name, lhs0[i], scope_pos)
+                TypeDecl as d => {
+                    let obj = new_type_name(d.spec.name.pos(), pkg, d.spec.name.name, nil)
+                    let scope_pos = d.spec.name.pos()
+                    check.declare(check.environment.scope, d.spec.name, obj, scope_pos)
+                    check.push(obj)
+                    check.type_decl(obj, d.spec)
+                    check.pop()
                 }
-            }
-            TypeDecl as d => {
-                let obj = new_type_name(d.spec.name.pos(), pkg, d.spec.name.name, nil)
-                let scope_pos = d.spec.name.pos()
-                check.declare(check.environment.scope, d.spec.name, obj, scope_pos)
-                check.push(obj)
-                check.type_decl(obj, d.spec)
-                check.pop()
-            }
-            _ => {
-                check.errorf(d.node(), INVALID_SYNTAX_TREE, "unknown ast.Decl node %T", d.node())
+                _ => {
+                    check.errorf(d.node(), INVALID_SYNTAX_TREE, "unknown ast.Decl node %T", d.node())
+                }
             }
         }
     })

@@ -33,12 +33,16 @@ export struct CipherSuite {
     export insecure: boolean,
 }
 
+//go:linkname supported_up_to_tls12 crypto/tls.supportedUpToTLS12
 let supported_up_to_tls12: [uint16] = [VERSION_TLS10, VERSION_TLS11, VERSION_TLS12]
 
+//go:linkname supported_only_tls12 crypto/tls.supportedOnlyTLS12
 let supported_only_tls12: [uint16] = [VERSION_TLS12]
 
+//go:linkname supported_only_tls13 crypto/tls.supportedOnlyTLS13
 let supported_only_tls13: [uint16] = [VERSION_TLS13]
 
+//go:linkname cipher_suites crypto/tls.CipherSuites
 // cipher_suites returns a list of cipher suites currently implemented by this
 // package, excluding those with security issues, which are returned by
 // `insecure_cipher_suites`.
@@ -46,44 +50,144 @@ let supported_only_tls13: [uint16] = [VERSION_TLS13]
 // this package might depend on logic that can't be captured by a static list,
 // and might not match those returned by this function.
 export function cipher_suites() -> [&CipherSuite] {
-    return [
-        &CipherSuite { TLS_AES_128_GCM_SHA256, "TLS_AES_128_GCM_SHA256", supported_only_tls13, false },
-        &CipherSuite { TLS_AES_256_GCM_SHA384, "TLS_AES_256_GCM_SHA384", supported_only_tls13, false },
-        &CipherSuite { TLS_CHACHA20_POLY1305_SHA256, "TLS_CHACHA20_POLY1305_SHA256", supported_only_tls13, false },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA", supported_up_to_tls12, false },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA", supported_up_to_tls12, false },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", supported_up_to_tls12, false },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA", supported_up_to_tls12, false },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", supported_only_tls12, false },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", supported_only_tls12, false },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", supported_only_tls12, false },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", supported_only_tls12, false },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256", supported_only_tls12, false },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256", supported_only_tls12, false }
-    ]
+    return [&CipherSuite {
+        id: TLS_AES_128_GCM_SHA256,
+        name: "TLS_AES_128_GCM_SHA256",
+        supported_versions: supported_only_tls13,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_AES_256_GCM_SHA384,
+        name: "TLS_AES_256_GCM_SHA384",
+        supported_versions: supported_only_tls13,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_CHACHA20_POLY1305_SHA256,
+        name: "TLS_CHACHA20_POLY1305_SHA256",
+        supported_versions: supported_only_tls13,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
+        name: "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
+        name: "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+        name: "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+        name: "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+        name: "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+        name: "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+        supported_versions: supported_only_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+        name: "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+        name: "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+        supported_versions: supported_only_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+        name: "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: false,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+        name: "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: false,
+    }]
 }
 
+//go:linkname insecure_cipher_suites crypto/tls.InsecureCipherSuites
 // insecure_cipher_suites returns a list of cipher suites currently implemented by
 // this package and which have security issues.
 // Most applications should not use the cipher suites in this list, and should
 // only use those returned by `cipher_suites`.
 export function insecure_cipher_suites() -> [&CipherSuite] {
-    return [
-        &CipherSuite { TLS_RSA_WITH_RC4_128_SHA, "TLS_RSA_WITH_RC4_128_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_RSA_WITH_3_DES_EDE_CBC_SHA, "TLS_RSA_WITH_3DES_EDE_CBC_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_RSA_WITH_AES_128_CBC_SHA, "TLS_RSA_WITH_AES_128_CBC_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_RSA_WITH_AES_256_CBC_SHA, "TLS_RSA_WITH_AES_256_CBC_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_RSA_WITH_AES_128_CBC_SHA256, "TLS_RSA_WITH_AES_128_CBC_SHA256", supported_only_tls12, true },
-        &CipherSuite { TLS_RSA_WITH_AES_128_GCM_SHA256, "TLS_RSA_WITH_AES_128_GCM_SHA256", supported_only_tls12, true },
-        &CipherSuite { TLS_RSA_WITH_AES_256_GCM_SHA384, "TLS_RSA_WITH_AES_256_GCM_SHA384", supported_only_tls12, true },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_RC4_128_SHA, "TLS_ECDHE_ECDSA_WITH_RC4_128_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_RC4_128_SHA, "TLS_ECDHE_RSA_WITH_RC4_128_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_3_DES_EDE_CBC_SHA, "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA", supported_up_to_tls12, true },
-        &CipherSuite { TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256", supported_only_tls12, true },
-        &CipherSuite { TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256", supported_only_tls12, true }
-    ]
+    return [&CipherSuite {
+        id: TLS_RSA_WITH_RC4_128_SHA,
+        name: "TLS_RSA_WITH_RC4_128_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_RSA_WITH_3_DES_EDE_CBC_SHA,
+        name: "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_RSA_WITH_AES_128_CBC_SHA,
+        name: "TLS_RSA_WITH_AES_128_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_RSA_WITH_AES_256_CBC_SHA,
+        name: "TLS_RSA_WITH_AES_256_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_RSA_WITH_AES_128_CBC_SHA256,
+        name: "TLS_RSA_WITH_AES_128_CBC_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_RSA_WITH_AES_128_GCM_SHA256,
+        name: "TLS_RSA_WITH_AES_128_GCM_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_RSA_WITH_AES_256_GCM_SHA384,
+        name: "TLS_RSA_WITH_AES_256_GCM_SHA384",
+        supported_versions: supported_only_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_RC4_128_SHA,
+        name: "TLS_ECDHE_ECDSA_WITH_RC4_128_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_RC4_128_SHA,
+        name: "TLS_ECDHE_RSA_WITH_RC4_128_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_3_DES_EDE_CBC_SHA,
+        name: "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA",
+        supported_versions: supported_up_to_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256,
+        name: "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: true,
+    }, &CipherSuite {
+        id: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,
+        name: "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+        supported_versions: supported_only_tls12,
+        insecure: true,
+    }]
 }
 
+//go:linkname cipher_suite_name crypto/tls.CipherSuiteName
 // cipher_suite_name returns the standard name for the passed cipher suite ID
 // (e.g. "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"), or a fallback representation
 // of the ID value if the cipher suite is not implemented by this package.
@@ -135,31 +239,230 @@ struct CipherSuite_inner {
     aead: ([byte], [byte]) -> Aead,
 }
 
-let cipher_suites_inner: [&CipherSuite_inner] = [
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, 32, 0, 12, ecdhe_rsaka, SUITE_ECDHE | SUITE_TLS12, nil, nil, aead_cha_cha20_poly1305 },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, 32, 0, 12, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12, nil, nil, aead_cha_cha20_poly1305 },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 16, 0, 4, ecdhe_rsaka, SUITE_ECDHE | SUITE_TLS12, nil, nil, aead_aesgcm },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, 16, 0, 4, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12, nil, nil, aead_aesgcm },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, 32, 0, 4, ecdhe_rsaka, SUITE_ECDHE | SUITE_TLS12 | SUITE_SHA384, nil, nil, aead_aesgcm },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, 32, 0, 4, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12 | SUITE_SHA384, nil, nil, aead_aesgcm },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, 16, 32, 16, ecdhe_rsaka, SUITE_ECDHE | SUITE_TLS12, cipher_aes, mac_sha256, nil },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, 16, 20, 16, ecdhe_rsaka, SUITE_ECDHE, cipher_aes, mac_sha1, nil },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, 16, 32, 16, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12, cipher_aes, mac_sha256, nil },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, 16, 20, 16, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN, cipher_aes, mac_sha1, nil },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, 32, 20, 16, ecdhe_rsaka, SUITE_ECDHE, cipher_aes, mac_sha1, nil },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, 32, 20, 16, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN, cipher_aes, mac_sha1, nil },
-    &CipherSuite_inner { TLS_RSA_WITH_AES_128_GCM_SHA256, 16, 0, 4, rsa_ka, SUITE_TLS12, nil, nil, aead_aesgcm },
-    &CipherSuite_inner { TLS_RSA_WITH_AES_256_GCM_SHA384, 32, 0, 4, rsa_ka, SUITE_TLS12 | SUITE_SHA384, nil, nil, aead_aesgcm },
-    &CipherSuite_inner { TLS_RSA_WITH_AES_128_CBC_SHA256, 16, 32, 16, rsa_ka, SUITE_TLS12, cipher_aes, mac_sha256, nil },
-    &CipherSuite_inner { TLS_RSA_WITH_AES_128_CBC_SHA, 16, 20, 16, rsa_ka, 0, cipher_aes, mac_sha1, nil },
-    &CipherSuite_inner { TLS_RSA_WITH_AES_256_CBC_SHA, 32, 20, 16, rsa_ka, 0, cipher_aes, mac_sha1, nil },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_3_DES_EDE_CBC_SHA, 24, 20, 8, ecdhe_rsaka, SUITE_ECDHE, cipher3_des, mac_sha1, nil },
-    &CipherSuite_inner { TLS_RSA_WITH_3_DES_EDE_CBC_SHA, 24, 20, 8, rsa_ka, 0, cipher3_des, mac_sha1, nil },
-    &CipherSuite_inner { TLS_RSA_WITH_RC4_128_SHA, 16, 20, 0, rsa_ka, 0, cipher_rc4, mac_sha1, nil },
-    &CipherSuite_inner { TLS_ECDHE_RSA_WITH_RC4_128_SHA, 16, 20, 0, ecdhe_rsaka, SUITE_ECDHE, cipher_rc4, mac_sha1, nil },
-    &CipherSuite_inner { TLS_ECDHE_ECDSA_WITH_RC4_128_SHA, 16, 20, 0, ecdhe_ecdsaka, SUITE_ECDHE | SUITE_EC_SIGN, cipher_rc4, mac_sha1, nil }
-]
+//go:linkname cipher_suites_inner crypto/tls.cipherSuites
+let cipher_suites_inner: [&CipherSuite_inner] = [&CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+    key_len: 32,
+    mac_len: 0,
+    iv_len: 12,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE | SUITE_TLS12,
+    cipher: nil,
+    mac: nil,
+    aead: aead_cha_cha20_poly1305,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+    key_len: 32,
+    mac_len: 0,
+    iv_len: 12,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12,
+    cipher: nil,
+    mac: nil,
+    aead: aead_cha_cha20_poly1305,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+    key_len: 16,
+    mac_len: 0,
+    iv_len: 4,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE | SUITE_TLS12,
+    cipher: nil,
+    mac: nil,
+    aead: aead_aesgcm,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+    key_len: 16,
+    mac_len: 0,
+    iv_len: 4,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12,
+    cipher: nil,
+    mac: nil,
+    aead: aead_aesgcm,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+    key_len: 32,
+    mac_len: 0,
+    iv_len: 4,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE | SUITE_TLS12 | SUITE_SHA384,
+    cipher: nil,
+    mac: nil,
+    aead: aead_aesgcm,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+    key_len: 32,
+    mac_len: 0,
+    iv_len: 4,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12 | SUITE_SHA384,
+    cipher: nil,
+    mac: nil,
+    aead: aead_aesgcm,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,
+    key_len: 16,
+    mac_len: 32,
+    iv_len: 16,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE | SUITE_TLS12,
+    cipher: cipher_aes,
+    mac: mac_sha256,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+    key_len: 16,
+    mac_len: 20,
+    iv_len: 16,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE,
+    cipher: cipher_aes,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256,
+    key_len: 16,
+    mac_len: 32,
+    iv_len: 16,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN | SUITE_TLS12,
+    cipher: cipher_aes,
+    mac: mac_sha256,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
+    key_len: 16,
+    mac_len: 20,
+    iv_len: 16,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN,
+    cipher: cipher_aes,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+    key_len: 32,
+    mac_len: 20,
+    iv_len: 16,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE,
+    cipher: cipher_aes,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
+    key_len: 32,
+    mac_len: 20,
+    iv_len: 16,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN,
+    cipher: cipher_aes,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_AES_128_GCM_SHA256,
+    key_len: 16,
+    mac_len: 0,
+    iv_len: 4,
+    ka: rsa_ka,
+    flags: SUITE_TLS12,
+    cipher: nil,
+    mac: nil,
+    aead: aead_aesgcm,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_AES_256_GCM_SHA384,
+    key_len: 32,
+    mac_len: 0,
+    iv_len: 4,
+    ka: rsa_ka,
+    flags: SUITE_TLS12 | SUITE_SHA384,
+    cipher: nil,
+    mac: nil,
+    aead: aead_aesgcm,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_AES_128_CBC_SHA256,
+    key_len: 16,
+    mac_len: 32,
+    iv_len: 16,
+    ka: rsa_ka,
+    flags: SUITE_TLS12,
+    cipher: cipher_aes,
+    mac: mac_sha256,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_AES_128_CBC_SHA,
+    key_len: 16,
+    mac_len: 20,
+    iv_len: 16,
+    ka: rsa_ka,
+    flags: 0,
+    cipher: cipher_aes,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_AES_256_CBC_SHA,
+    key_len: 32,
+    mac_len: 20,
+    iv_len: 16,
+    ka: rsa_ka,
+    flags: 0,
+    cipher: cipher_aes,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_3_DES_EDE_CBC_SHA,
+    key_len: 24,
+    mac_len: 20,
+    iv_len: 8,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE,
+    cipher: cipher3_des,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_3_DES_EDE_CBC_SHA,
+    key_len: 24,
+    mac_len: 20,
+    iv_len: 8,
+    ka: rsa_ka,
+    flags: 0,
+    cipher: cipher3_des,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_RSA_WITH_RC4_128_SHA,
+    key_len: 16,
+    mac_len: 20,
+    iv_len: 0,
+    ka: rsa_ka,
+    flags: 0,
+    cipher: cipher_rc4,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_RSA_WITH_RC4_128_SHA,
+    key_len: 16,
+    mac_len: 20,
+    iv_len: 0,
+    ka: ecdhe_rsaka,
+    flags: SUITE_ECDHE,
+    cipher: cipher_rc4,
+    mac: mac_sha1,
+    aead: nil,
+}, &CipherSuite_inner {
+    id: TLS_ECDHE_ECDSA_WITH_RC4_128_SHA,
+    key_len: 16,
+    mac_len: 20,
+    iv_len: 0,
+    ka: ecdhe_ecdsaka,
+    flags: SUITE_ECDHE | SUITE_EC_SIGN,
+    cipher: cipher_rc4,
+    mac: mac_sha1,
+    aead: nil,
+}]
 
+//go:linkname select_cipher_suite crypto/tls.selectCipherSuite
 // select_cipher_suite returns the first TLS 1.0–1.2 cipher suite from ids which
 // is also in supportedIDs and passes the ok filter.
 function select_cipher_suite(ids: [uint16], supported_i_ds: [uint16], ok: (&CipherSuite_inner) -> boolean) -> &CipherSuite_inner {
@@ -193,9 +496,10 @@ struct CipherSuiteTLS13 {
 // - github.com/sagernet/quic-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cipherSuitesTLS13
-let cipher_suites_tls13: [&CipherSuiteTLS13] = [&CipherSuiteTLS13 { TLS_AES_128_GCM_SHA256, 16, aead_aesgcmtls13, crypto::SHA256 }, &CipherSuiteTLS13 { TLS_CHACHA20_POLY1305_SHA256, 32, aead_cha_cha20_poly1305, crypto::SHA256 }, &CipherSuiteTLS13 { TLS_AES_256_GCM_SHA384, 32, aead_aesgcmtls13, crypto::SHA384 }]
+//go:linkname cipher_suites_tls13 crypto/tls.cipherSuitesTLS13
+let cipher_suites_tls13: [&CipherSuiteTLS13] = [&CipherSuiteTLS13 { id: TLS_AES_128_GCM_SHA256, key_len: 16, aead: aead_aesgcmtls13, hash: crypto::SHA256 }, &CipherSuiteTLS13 { id: TLS_CHACHA20_POLY1305_SHA256, key_len: 32, aead: aead_cha_cha20_poly1305, hash: crypto::SHA256 }, &CipherSuiteTLS13 { id: TLS_AES_256_GCM_SHA384, key_len: 32, aead: aead_aesgcmtls13, hash: crypto::SHA384 }]
 
+//go:linkname cipher_suites_preference_order crypto/tls.cipherSuitesPreferenceOrder
 // cipher_suites_preference_order is the order in which we'll select (on the
 // server) or advertise (on the client) TLS 1.0–1.2 cipher suites.
 // Cipher suites are filtered but not reordered based on the application and
@@ -254,6 +558,7 @@ let cipher_suites_preference_order: [uint16] = [
     TLS_ECDHE_RSA_WITH_RC4_128_SHA, TLS_RSA_WITH_RC4_128_SHA
 ]
 
+//go:linkname cipher_suites_preference_order_no_aes crypto/tls.cipherSuitesPreferenceOrderNoAES
 let cipher_suites_preference_order_no_aes: [uint16] = [
     TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
     TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
@@ -268,6 +573,7 @@ let cipher_suites_preference_order_no_aes: [uint16] = [
     TLS_ECDHE_RSA_WITH_RC4_128_SHA, TLS_RSA_WITH_RC4_128_SHA
 ]
 
+//go:linkname disabled_cipher_suites crypto/tls.disabledCipherSuites
 // disabled_cipher_suites are not used unless explicitly listed in Config.CipherSuites.
 let disabled_cipher_suites = {
     TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256: true,
@@ -284,17 +590,23 @@ let disabled_cipher_suites = {
     TLS_ECDHE_RSA_WITH_3_DES_EDE_CBC_SHA: true,
 }
 
+//go:linkname has_gcm_asm_amd64 crypto/tls.hasGCMAsmAMD64
 // Keep in sync with crypto/internal/fips140/aes/gcm.supportsAESGCM.
 let has_gcm_asm_amd64 = cpu::x86.has_aes and cpu::x86.has_pclmulqdq and cpu::x86.has_sse41 and cpu::x86.has_ssse3
 
+//go:linkname has_gcm_asm_arm64 crypto/tls.hasGCMAsmARM64
 let has_gcm_asm_arm64 = cpu::arm64.has_aes and cpu::arm64.has_pmull
 
+//go:linkname has_gcm_asm_s390_x crypto/tls.hasGCMAsmS390X
 let has_gcm_asm_s390_x = cpu::s390_x.has_aes and cpu::s390_x.has_aesctr and cpu::s390_x.has_ghash
 
+//go:linkname has_gcm_asm_ppc64 crypto/tls.hasGCMAsmPPC64
 let has_gcm_asm_ppc64 = runtime::GOARCH == "ppc64" or runtime::GOARCH == "ppc64le"
 
+//go:linkname has_aesgcm_hardware_support crypto/tls.hasAESGCMHardwareSupport
 let has_aesgcm_hardware_support = has_gcm_asm_amd64 or has_gcm_asm_arm64 or has_gcm_asm_s390_x or has_gcm_asm_ppc64
 
+//go:linkname aesgcm_ciphers crypto/tls.aesgcmCiphers
 let aesgcm_ciphers = {
     TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256: true,
     TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384: true,
@@ -304,6 +616,7 @@ let aesgcm_ciphers = {
     TLS_AES_256_GCM_SHA384: true,
 }
 
+//go:linkname is_aesgcm_preferred crypto/tls.isAESGCMPreferred
 // is_aesgcm_preferred returns whether we have hardware support for AES-GCM, and the
 // first known cipher in the peer's preference list is an AES-GCM cipher,
 // implying the peer also has hardware support for it.
@@ -328,11 +641,13 @@ function is_aesgcm_preferred(ciphers: [uint16]) -> boolean {
     return false
 }
 
+//go:linkname cipher_rc4 crypto/tls.cipherRC4
 function cipher_rc4(key: [byte], iv: [byte], is_read: boolean) -> any {
     let (cipher, _) = rc4::new_cipher(key)
     return cipher
 }
 
+//go:linkname cipher3_des crypto/tls.cipher3DES
 function cipher3_des(key: [byte], iv: [byte], is_read: boolean) -> any {
     let (block, _) = des::new_triple_des_cipher(key)
     if is_read {
@@ -341,6 +656,7 @@ function cipher3_des(key: [byte], iv: [byte], is_read: boolean) -> any {
     return cipher::new_cbc_encrypter(block, iv)
 }
 
+//go:linkname cipher_aes crypto/tls.cipherAES
 function cipher_aes(key: [byte], iv: [byte], is_read: boolean) -> any {
     let (block, _) = aes::new_cipher(key)
     if is_read {
@@ -349,6 +665,7 @@ function cipher_aes(key: [byte], iv: [byte], is_read: boolean) -> any {
     return cipher::new_cbc_encrypter(block, iv)
 }
 
+//go:linkname mac_sha1 crypto/tls.macSHA1
 // mac_sha1 returns a SHA-1 based constant time MAC.
 function mac_sha1(key: [byte]) -> hash::Hash {
     let mutable h = sha1::new
@@ -358,6 +675,7 @@ function mac_sha1(key: [byte]) -> hash::Hash {
     return hmac::new(h, key)
 }
 
+//go:linkname mac_sha256 crypto/tls.macSHA256
 // mac_sha256 returns a SHA-256 based MAC. This is only supported in TLS 1.2 and
 // is currently only used in disabled-by-default cipher suites.
 function mac_sha256(key: [byte]) -> hash::Hash {
@@ -365,7 +683,7 @@ function mac_sha256(key: [byte]) -> hash::Hash {
 }
 
 interface Aead extends cipher::AEAD {
-    function explicit_nonce_len() -> integer
+    private function explicit_nonce_len() -> integer
 }
 
 const AEAD_NONCE_LENGTH = 12
@@ -375,7 +693,7 @@ const NONCE_PREFIX_LENGTH = 4
 // PrefixNonceAEAD wraps an AEAD and prefixes a fixed portion of the nonce to
 // each call.
 struct PrefixNonceAEAD {
-    nonce: [byte; 12],
+    nonce: [byte; AEAD_NONCE_LENGTH],
     aead: cipher::AEAD,
 }
 
@@ -404,7 +722,7 @@ export function (f: &PrefixNonceAEAD).open(out: [byte], nonce: [byte], ciphertex
 // XorNonceAEAD wraps an AEAD by XORing in a fixed pattern to the nonce
 // before each call.
 struct XorNonceAEAD {
-    nonce_mask: [byte; 12],
+    nonce_mask: [byte; AEAD_NONCE_LENGTH],
     aead: cipher::AEAD,
 }
 
@@ -442,6 +760,7 @@ export function (mutable f: &XorNonceAEAD).open(out: [byte], nonce: [byte], ciph
     return (result, err)
 }
 
+//go:linkname aead_aesgcm crypto/tls.aeadAESGCM
 function aead_aesgcm(key: [byte], nonce_prefix: [byte]) -> Aead {
     if nonce_prefix.length() != NONCE_PREFIX_LENGTH {
         panic("tls: internal error: wrong nonce length")
@@ -472,7 +791,7 @@ function aead_aesgcm(key: [byte], nonce_prefix: [byte]) -> Aead {
 // - github.com/v2fly/v2ray-core
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname aeadAESGCMTLS13
+//go:linkname aead_aesgcmtls13 crypto/tls.aeadAESGCMTLS13
 function aead_aesgcmtls13(key: [byte], nonce_mask: [byte]) -> Aead {
     if nonce_mask.length() != AEAD_NONCE_LENGTH {
         panic("tls: internal error: wrong nonce length")
@@ -496,6 +815,7 @@ function aead_aesgcmtls13(key: [byte], nonce_mask: [byte]) -> Aead {
     return ret
 }
 
+//go:linkname aead_cha_cha20_poly1305 crypto/tls.aeadChaCha20Poly1305
 function aead_cha_cha20_poly1305(key: [byte], nonce_mask: [byte]) -> Aead {
     if nonce_mask.length() != AEAD_NONCE_LENGTH {
         panic("tls: internal error: wrong nonce length")
@@ -539,6 +859,7 @@ export function (c: &CthWrapper).sum(b: [byte]) -> [byte] {
     return c.h.constant_time_sum(b)
 }
 
+//go:linkname new_constant_time_hash crypto/tls.newConstantTimeHash
 function new_constant_time_hash(h: () -> hash::Hash) -> () -> hash::Hash {
     boring::unreachable()
     return function() -> hash::Hash {
@@ -546,6 +867,7 @@ function new_constant_time_hash(h: () -> hash::Hash) -> () -> hash::Hash {
     }
 }
 
+//go:linkname tls10_mac crypto/tls.tls10MAC
 // tls10_mac implements the TLS 1.0 MAC function. RFC 2246, Section 6.2.3.
 function tls10_mac(h: hash::Hash, out: [byte], seq: [byte], header: [byte], data: [byte], extra: [byte]) -> [byte] {
     h.reset()
@@ -559,18 +881,22 @@ function tls10_mac(h: hash::Hash, out: [byte], seq: [byte], header: [byte], data
     return res
 }
 
+//go:linkname rsa_ka crypto/tls.rsaKA
 function rsa_ka(version: uint16) -> KeyAgreement {
     return RsaKeyAgreement {}
 }
 
+//go:linkname ecdhe_ecdsaka crypto/tls.ecdheECDSAKA
 function ecdhe_ecdsaka(version: uint16) -> KeyAgreement {
     return &EcdheKeyAgreement { is_rsa: false, version: version }
 }
 
+//go:linkname ecdhe_rsaka crypto/tls.ecdheRSAKA
 function ecdhe_rsaka(version: uint16) -> KeyAgreement {
     return &EcdheKeyAgreement { is_rsa: true, version: version }
 }
 
+//go:linkname mutual_cipher_suite crypto/tls.mutualCipherSuite
 // mutual_cipher_suite returns a cipherSuite given a list of supported
 // ciphersuites and the id requested by the peer.
 function mutual_cipher_suite(have: [uint16], want: uint16) -> &CipherSuite_inner {
@@ -582,6 +908,7 @@ function mutual_cipher_suite(have: [uint16], want: uint16) -> &CipherSuite_inner
     return nil
 }
 
+//go:linkname cipher_suite_by_id crypto/tls.cipherSuiteByID
 function cipher_suite_by_id(id: uint16) -> &CipherSuite_inner {
     for cipher_suite in cipher_suites_inner {
         if cipher_suite.id == id {
@@ -591,6 +918,7 @@ function cipher_suite_by_id(id: uint16) -> &CipherSuite_inner {
     return nil
 }
 
+//go:linkname mutual_cipher_suite_tls13 crypto/tls.mutualCipherSuiteTLS13
 function mutual_cipher_suite_tls13(have: [uint16], want: uint16) -> &CipherSuiteTLS13 {
     for id in have {
         if id == want {
@@ -600,6 +928,7 @@ function mutual_cipher_suite_tls13(have: [uint16], want: uint16) -> &CipherSuite
     return nil
 }
 
+//go:linkname cipher_suite_tls13_by_id crypto/tls.cipherSuiteTLS13ByID
 function cipher_suite_tls13_by_id(id: uint16) -> &CipherSuiteTLS13 {
     for cipher_suite in cipher_suites_tls13 {
         if cipher_suite.id == id {

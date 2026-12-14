@@ -96,7 +96,7 @@ function keep_alive_at(ns: ir::Nodes, cur_node: ir::Node) -> ir::Node {
             base::fatalf_at(n.pos(), "keepAliveAt: node %v is not addressable", n)
         }
         let arg = ir::new_conv_expr(pos, ir::OCONV, types::types[types::TUNSAFEPTR], typecheck::nod_addr(n))
-        let mutable call_expr = assert_as<&ir::CallExpr>(typecheck::call(pos, typecheck::lookup_runtime("KeepAlive"), [arg], false))
+        let mutable call_expr = assert_as<&ir::CallExpr>(typecheck::call(pos, typecheck::lookup_runtime("KeepAlive"), ir::Nodes { arg }, false))
         call_expr.is_compiler_var_live = true
         call_expr.no_inline = true
         calls = calls.appending(call_expr)
@@ -119,7 +119,7 @@ function preserve_call_results(cur_fn: &ir::Func, mutable call: &ir::CallExpr) -
     let mutable ns: ir::Nodes = nil
     let mutable lhs = ir::Nodes::with_length(call.fun.type().num_results())
     for (i, res) in call.fun.type().results() {
-        let tmp = typecheck::temp_at(call.mini_expr.mini_node.pos(), cur_fn, res.type)
+        let tmp = typecheck::temp_at(call.pos(), cur_fn, res.type)
         lhs[i] = tmp
         ns = ns.appending(tmp)
     }
@@ -128,12 +128,12 @@ function preserve_call_results(cur_fn: &ir::Func, mutable call: &ir::CallExpr) -
         if call.fun.type().num_results() > 1 {
             plural = "s"
         }
-        base::warnf_at(call.mini_expr.mini_node.pos(), "function result%s will be kept alive", plural)
+        base::warnf_at(call.pos(), "function result%s will be kept alive", plural)
     }
-    let mutable assign = assert_as<&ir::AssignListStmt>(typecheck::assign_expr(ir::new_assign_list_stmt(call.mini_expr.mini_node.pos(), ir::OAS2, lhs, [call])))
+    let mutable assign = assert_as<&ir::AssignListStmt>(typecheck::assign_expr(ir::new_assign_list_stmt(call.pos(), ir::OAS2, lhs, ir::Nodes { call })))
     assign.def = true
     for tmp in lhs {
-        assign.mini_stmt.ptr_init().append(typecheck::stmt(ir::new_decl(assign.mini_stmt.mini_node.pos(), ir::ODCL, assert_as<&ir::Name>(tmp))))
+        assign.ptr_init().append(typecheck::stmt(ir::new_decl(assign.pos(), ir::ODCL, assert_as<&ir::Name>(tmp))))
     }
     return keep_alive_at(ns, assign)
 }
@@ -146,11 +146,11 @@ function preserve_call_args(cur_fn: &ir::Func, mutable call: &ir::CallExpr) -> i
         let tmp = typecheck::temp_at(pos, cur_fn, n.type())
         let mutable assign = ir::new_assign_stmt(pos, tmp, n)
         assign.def = true
-        assign.mini_stmt.ptr_init().append(typecheck::stmt(ir::new_decl(assign.mini_stmt.mini_node.pos(), ir::ODCL, tmp)))
+        assign.ptr_init().append(typecheck::stmt(ir::new_decl(assign.pos(), ir::ODCL, tmp)))
         arg_tmps = arg_tmps.appending(typecheck::assign_expr(assign))
         names = names.appending(tmp)
         if base::flag.lower_m > 1 {
-            base::warnf_at(call.mini_expr.mini_node.pos(), "function arg will be kept alive")
+            base::warnf_at(call.pos(), "function arg will be kept alive")
         }
         return tmp
     }
@@ -158,7 +158,7 @@ function preserve_call_args(cur_fn: &ir::Func, mutable call: &ir::CallExpr) -> i
         {
             let name = get_addressable_name_from_node(a)
             if name != nil {
-                debug_name(name, call.mini_expr.mini_node.pos())
+                debug_name(name, call.pos())
                 names = names.appending(name)
             } else if a.op() == ir::OSLICELIT {
                 let mutable s = assert_as<&ir::CompLitExpr>(a)
@@ -167,7 +167,7 @@ function preserve_call_args(cur_fn: &ir::Func, mutable call: &ir::CallExpr) -> i
                     {
                         let name = get_addressable_name_from_node(elem)
                         if name != nil {
-                            debug_name(name, call.mini_expr.mini_node.pos())
+                            debug_name(name, call.pos())
                             ns = ns.appending(name)
                         } else {
                             s.list[i] = preserve_tmp(elem.pos(), elem)
@@ -176,13 +176,13 @@ function preserve_call_args(cur_fn: &ir::Func, mutable call: &ir::CallExpr) -> i
                 }
                 names = names.extend(ns)
             } else {
-                call.args[i] = preserve_tmp(call.mini_expr.mini_node.pos(), a)
+                call.args[i] = preserve_tmp(call.pos(), a)
             }
         }
     }
     if arg_tmps.length() > 0 {
         arg_tmps = arg_tmps.appending(call)
-        return keep_alive_at(names, ir::new_block_stmt(call.mini_expr.mini_node.pos(), arg_tmps))
+        return keep_alive_at(names, ir::new_block_stmt(call.pos(), arg_tmps))
     }
     return keep_alive_at(names, call)
 }
@@ -194,14 +194,14 @@ function preserve_stmt(cur_fn: &ir::Func, mutable stmt: ir::Node) -> ir::Node {
     when stmt is {
         &ir::AssignStmt as n => {
             if ir::is_blank(n.x) {
-                let tmp = typecheck::temp_at(n.mini_stmt.mini_node.pos(), cur_fn, n.y.type())
+                let tmp = typecheck::temp_at(n.pos(), cur_fn, n.y.type())
                 n.x = tmp
                 n.def = true
-                n.mini_stmt.ptr_init().append(typecheck::stmt(ir::new_decl(n.mini_stmt.mini_node.pos(), ir::ODCL, tmp)))
+                n.ptr_init().append(typecheck::stmt(ir::new_decl(n.pos(), ir::ODCL, tmp)))
                 stmt = typecheck::assign_expr(n)
                 n = assert_as<&ir::AssignStmt>(stmt)
             }
-            return keep_alive_at(get_keep_alive_nodes(n.mini_stmt.mini_node.pos(), n.x), n)
+            return keep_alive_at(get_keep_alive_nodes(n.pos(), n.x), n)
         }
         &ir::AssignListStmt as n => {
             let mutable ns: ir::Nodes = nil
@@ -214,15 +214,15 @@ function preserve_stmt(cur_fn: &ir::Func, mutable stmt: ir::Node) -> ir::Node {
                     } else if n.rhs.length() == n.lhs.length() {
                         typ = n.rhs[i].type()
                     } else {
-                        base::warnf_at(n.mini_stmt.mini_node.pos(), "unrecognized shape for assign list stmt for blank assignment")
+                        base::warnf_at(n.pos(), "unrecognized shape for assign list stmt for blank assignment")
                         continue
                     }
-                    let tmp = typecheck::temp_at(n.mini_stmt.mini_node.pos(), cur_fn, typ)
+                    let tmp = typecheck::temp_at(n.pos(), cur_fn, typ)
                     n.lhs[i] = tmp
-                    n.mini_stmt.ptr_init().append(typecheck::stmt(ir::new_decl(n.mini_stmt.mini_node.pos(), ir::ODCL, tmp)))
+                    n.ptr_init().append(typecheck::stmt(ir::new_decl(n.pos(), ir::ODCL, tmp)))
                     has_blank = true
                 }
-                ns = ns.extend(get_keep_alive_nodes(n.mini_stmt.mini_node.pos(), n.lhs[i]))
+                ns = ns.extend(get_keep_alive_nodes(n.pos(), n.lhs[i]))
             }
             if has_blank {
                 n.def = true
@@ -232,7 +232,7 @@ function preserve_stmt(cur_fn: &ir::Func, mutable stmt: ir::Node) -> ir::Node {
             return keep_alive_at(ns, n)
         }
         &ir::AssignOpStmt as n => {
-            return keep_alive_at(get_keep_alive_nodes(n.mini_stmt.mini_node.pos(), n.x), n)
+            return keep_alive_at(get_keep_alive_nodes(n.pos(), n.x), n)
         }
         &ir::CallExpr as n => {
             if n.fun != nil and n.fun.type() != nil and n.fun.type().num_results() != 0 {

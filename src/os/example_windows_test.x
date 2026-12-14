@@ -7,7 +7,9 @@ module os_test
 
 import errors
 import syscall
+import unsafe as _
 
+//go:linkname is_os_symlink_unsupported_error os.isOSSymlinkUnsupportedError
 // is_os_symlink_unsupported_error returns true when err is an error
 // returned by os.Symlink when symlinks are unsupported by OS.
 function is_os_symlink_unsupported_error(err: Error) -> boolean {

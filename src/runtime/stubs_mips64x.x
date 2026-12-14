@@ -14,7 +14,7 @@ import unsafe
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
-//go:linkname load_g
+//go:linkname load_g runtime.load_g
 extern function load_g()
 
 extern function save_g()

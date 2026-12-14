@@ -47,11 +47,11 @@ export function (mutable e: &P224Element).set(t: &P224Element) -> &P224Element {
 
 // P224Element.bytes returns the 28-byte big-endian encoding of e.
 export function (mutable e: &P224Element).bytes() -> [byte] {
-    let mutable out: [byte; 28] = ([byte; 28])::zero()
+    let mutable out: [byte; P224_ELEMENT_LEN] = ([byte; 28])::zero()
     return e.bytes_inner(&out)
 }
 
-function (mutable e: &P224Element).bytes_inner(out: &[byte; 28]) -> [byte] {
+function (mutable e: &P224Element).bytes_inner(out: &[byte; P224_ELEMENT_LEN]) -> [byte] {
     let mutable tmp: P224NonMontgomeryDomainFieldElement = P224NonMontgomeryDomainFieldElement::zero()
     p224_from_montgomery(&tmp, &e.x)
     p224_to_bytes(out, (&tmp) as &P224UntypedFieldElement)
@@ -70,7 +70,7 @@ export function (mutable e: &P224Element).set_bytes(v: [byte]) -> (&P224Element,
     if subtle::constant_time_less_or_eq_bytes(v, minus_one_encoding) == 0 {
         return (nil, errors::new("invalid P224Element encoding"))
     }
-    let mutable in: [byte; 28] = ([byte; 28])::zero()
+    let mutable in: [byte; P224_ELEMENT_LEN] = ([byte; 28])::zero()
     in[..].copy_from(v)
     p224_invert_endianness(in[..])
     let mutable tmp: P224NonMontgomeryDomainFieldElement = P224NonMontgomeryDomainFieldElement::zero()

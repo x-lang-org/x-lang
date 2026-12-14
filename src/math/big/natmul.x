@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/math/big/natmul.go
 module big
 
+import unsafe as _
+
+//go:linkname karatsuba_threshold math/big.karatsubaThreshold
 // Operands that are shorter than karatsubaThreshold are multiplied using
 // "grade school" multiplication; for longer operands the Karatsuba algorithm
 // is used.
@@ -56,11 +59,13 @@ function (mutable z: Nat).mul(mutable stk: &Stack, x: Nat, y: Nat) -> Nat {
     return z.norm()
 }
 
+//go:linkname basic_sqr_threshold math/big.basicSqrThreshold
 // Operands that are shorter than basicSqrThreshold are squared using
 // "grade school" multiplication; for operands longer than karatsubaSqrThreshold
 // we use the Karatsuba algorithm optimized for x == y.
 let basic_sqr_threshold = 12
 
+//go:linkname karatsuba_sqr_threshold math/big.karatsubaSqrThreshold
 let karatsuba_sqr_threshold = 80
 
 // Nat.sqr sets z = x*x, using stk for temporary storage.
@@ -98,6 +103,7 @@ function (mutable z: Nat).sqr(mutable stk: &Stack, x: Nat) -> Nat {
     return z.norm()
 }
 
+//go:linkname basic_sqr math/big.basicSqr
 // basic_sqr sets z = x*x and is asymptotically faster than basicMul
 // by about a factor of 2, but slower for small arguments due to overhead.
 // Requirements: x.length() > 0, z.length() == 2*x.length()
@@ -136,6 +142,7 @@ function (mutable z: Nat).mul_add_ww(x: Nat, y: Word, r: Word) -> Nat {
     return z.norm()
 }
 
+//go:linkname basic_mul math/big.basicMul
 // basic_mul multiplies x and y and leaves the result in z.
 // The (non-normalized) result is placed in z[0 : x.length() + y.length()].
 function basic_mul(mutable z: Nat, x: Nat, y: Nat) {
@@ -211,6 +218,7 @@ function karatsuba(mutable stk: &Stack, z: Nat, x: Nat, y: Nat) {
     }
 }
 
+//go:linkname karatsuba_sqr math/big.karatsubaSqr
 // karatsuba_sqr squares x,
 // writing the (non-normalized) result to z.
 // z must have length 2*x.length().

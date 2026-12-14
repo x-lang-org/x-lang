@@ -58,13 +58,13 @@ function init_default_cache() -> Cache {
     return disk_cache
 }
 
-let mutable default_dir_once = sync::Once {}
+let mutable default_dir_once: sync::Once
 
-let mutable default_dir_inner: string = ""
+let mutable default_dir_inner: string
 
-let mutable default_dir_changed: boolean = false
+let mutable default_dir_changed: boolean
 
-let mutable default_dir_err: Error = nil
+let mutable default_dir_err: Error
 
 // default_dir returns the effective GOCACHE setting.
 // It returns "off" if the cache is disabled,

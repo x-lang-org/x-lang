@@ -5,6 +5,7 @@
 //go:build ppc64le || ppc64
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Count<ABIInternal>(SB),NOSPLIT|NOFRAME,$0-40

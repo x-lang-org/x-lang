@@ -8,13 +8,16 @@ module sha256
 
 import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
+import unsafe as _
 
+//go:linkname use_sha2 crypto/internal/fips140/sha256.useSHA2
 let mutable use_sha2 = cpu::arm64_has_sha2
 
 function init() {
     impl::register("sha256", "Armv8.0", &use_sha2)
 }
 
+//go:linkname block_sha2 crypto/internal/fips140/sha256.blockSHA2
 //go:noescape
 extern function block_sha2(dig: &Digest, p: [byte])
 

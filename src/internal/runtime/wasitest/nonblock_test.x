@@ -17,19 +17,21 @@ import os.exec
 import path.filepath
 import syscall
 import testing
+import unsafe as _
 
 struct Fifo {
     file: &os::File,
     path: string,
 }
 
+//go:linkname test_nonblock internal/runtime/wasitest.TestNonblock
 export function test_nonblock(mutable t: &testing::T) {
     if target != "wasip1/wasm" {
-        t.common.skip()
+        t.skip()
     }
     when os::getenv("GOWASIRUNTIME") is {
         "wasmer" => {
-            t.common.skip("wasmer does not support non-blocking I/O")
+            t.skip("wasmer does not support non-blocking I/O")
         }
     }
     testenv::must_have_go_run(t)
@@ -38,16 +40,16 @@ export function test_nonblock(mutable t: &testing::T) {
             let mutable args = ["run", "./testdata/nonblock.go", mode]
             let mutable fifos = ([&Fifo])::with_length(8)
             for i in 0..<fifos.length() {
-                let path = filepath::join(t.common.temp_dir(), fmt::sprintf("wasip1-nonblock-fifo-%d-%d", rand::uint32(), i))
+                let path = filepath::join(t.temp_dir(), fmt::sprintf("wasip1-nonblock-fifo-%d-%d", rand::uint32_val(), i))
                 {
                     let err = syscall::mkfifo(path, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 let (mutable file, err) = os::open_file(path, os::O_RDWR, 0)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 defer file.close()
                 args = args.appending(path)
@@ -61,32 +63,32 @@ export function test_nonblock(mutable t: &testing::T) {
             {
                 let err = sub_process.start()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable scanner = bufio::new_scanner(pr)
             if not scanner.scan() {
-                t.common.fatal("expected line:", scanner.err())
+                t.fatal("expected line:", scanner.err())
             } else if scanner.text() != "waiting" {
-                t.common.fatal("unexpected output:", scanner.text())
+                t.fatal("unexpected output:", scanner.text())
             }
             for fifo in fifos {
                 {
                     let (_, err) = fifo.file.write_string(fifo.path + "\n")
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 if not scanner.scan() {
-                    t.common.fatal("expected line:", scanner.err())
+                    t.fatal("expected line:", scanner.err())
                 } else if scanner.text() != fifo.path {
-                    t.common.fatal("unexpected line:", scanner.text())
+                    t.fatal("unexpected line:", scanner.text())
                 }
             }
             {
                 let err = sub_process.wait()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         })

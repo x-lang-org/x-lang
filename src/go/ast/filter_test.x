@@ -26,24 +26,24 @@ export function test_filter_duplicates(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (file, mutable err) = parser::parse_file(fset, "", INPUT, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let files = { "": file }
     let mutable pkg: &ast::Package = nil
     (pkg, err) = ast::new_package(fset, files, nil, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let merged = ast::merge_package_files(pkg, ast::FILTER_FUNC_DUPLICATES)
     let mutable buf = strings::Builder {}
     {
         let err = format::node(&buf, fset, merged)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let output = buf.string()
     if output != GOLDEN {
-        t.common.errorf("incorrect output:\n%s", output)
+        t.errorf("incorrect output:\n%s", output)
     }
 }

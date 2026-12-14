@@ -6,7 +6,9 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname pid_fd_send_signal internal/syscall/unix.PidFDSendSignal
 export function pid_fd_send_signal(pidfd: uintptr, s: syscall::Signal) -> Error {
     let (_, _, errno) = syscall::syscall(PIDFD_SEND_SIGNAL_TRAP, pidfd, s as uintptr, 0)
     if errno != 0 {
@@ -15,6 +17,7 @@ export function pid_fd_send_signal(pidfd: uintptr, s: syscall::Signal) -> Error 
     return nil
 }
 
+//go:linkname pid_fd_open internal/syscall/unix.PidFDOpen
 export function pid_fd_open(pid: integer, flags: integer) -> (uintptr, Error) {
     let (pidfd, _, errno) = syscall::syscall(PIDFD_OPEN_TRAP, pid as uintptr, flags as uintptr, 0)
     if errno != 0 {

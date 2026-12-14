@@ -23,7 +23,7 @@ export function test_fold_dup(mutable t: &testing::T) {
     for tt in fold_dup_tests {
         let (f1, f2) = fold_dup(tt.list)
         if f1 != tt.f1 or f2 != tt.f2 {
-            t.common.errorf("foldDup(%q) = %q, %q, want %q, %q", tt.list, f1, f2, tt.f1, tt.f2)
+            t.errorf("foldDup(%q) = %q, %q, want %q, %q", tt.list, f1, f2, tt.f1, tt.f2)
         }
     }
 }
@@ -51,14 +51,14 @@ export function test_has_path_prefix(mutable t: &testing::T) {
     ] {
         let got = has_path_prefix(tt.s, tt.prefix)
         if got != tt.want {
-            t.common.errorf("HasPathPrefix(%q, %q) = %v; want %v", tt.s, tt.prefix, got, tt.want)
+            t.errorf("HasPathPrefix(%q, %q) = %v; want %v", tt.s, tt.prefix, got, tt.want)
         }
     }
 }
 
 export function test_trim_file_path_prefix_slash(mutable t: &testing::T) {
     if os::PATH_SEPARATOR != '/' {
-        t.common.skipf("test requires slash-separated file paths")
+        t.skipf("test requires slash-separated file paths")
     }
     struct TestCase {
         s: string,
@@ -84,16 +84,16 @@ export function test_trim_file_path_prefix_slash(mutable t: &testing::T) {
     ] {
         let got = trim_file_path_prefix(tt.s, tt.prefix)
         if got == tt.want {
-            t.common.logf("TrimFilePathPrefix(%q, %q) = %q", tt.s, tt.prefix, got)
+            t.logf("TrimFilePathPrefix(%q, %q) = %q", tt.s, tt.prefix, got)
         } else {
-            t.common.errorf("TrimFilePathPrefix(%q, %q) = %q, want %q", tt.s, tt.prefix, got, tt.want)
+            t.errorf("TrimFilePathPrefix(%q, %q) = %q, want %q", tt.s, tt.prefix, got, tt.want)
         }
         if has_file_path_prefix(tt.s, tt.prefix) {
             let joined = filepath::join(tt.prefix, got)
             {
                 let clean = filepath::clean(tt.s)
                 if joined != clean {
-                    t.common.errorf("filepath.Join(%q, %q) = %q, want %q", tt.prefix, got, joined, clean)
+                    t.errorf("filepath.Join(%q, %q) = %q, want %q", tt.prefix, got, joined, clean)
                 }
             }
         }
@@ -102,7 +102,7 @@ export function test_trim_file_path_prefix_slash(mutable t: &testing::T) {
 
 export function test_trim_file_path_prefix_windows(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
-        t.common.skipf("test requires Windows file paths")
+        t.skipf("test requires Windows file paths")
     }
     struct TestCase {
         s: string,
@@ -155,16 +155,16 @@ export function test_trim_file_path_prefix_windows(mutable t: &testing::T) {
     ] {
         let got = trim_file_path_prefix(tt.s, tt.prefix)
         if got == tt.want {
-            t.common.logf("TrimFilePathPrefix(%#q, %#q) = %#q", tt.s, tt.prefix, got)
+            t.logf("TrimFilePathPrefix(%#q, %#q) = %#q", tt.s, tt.prefix, got)
         } else {
-            t.common.errorf("TrimFilePathPrefix(%#q, %#q) = %#q, want %#q", tt.s, tt.prefix, got, tt.want)
+            t.errorf("TrimFilePathPrefix(%#q, %#q) = %#q, want %#q", tt.s, tt.prefix, got, tt.want)
         }
         if has_file_path_prefix(tt.s, tt.prefix) {
             let joined = filepath::join(tt.prefix, got)
             {
                 let clean = filepath::clean(tt.s)
                 if not strings::equal_fold(joined, clean) {
-                    t.common.errorf("filepath.Join(%#q, %#q) = %#q, want %#q", tt.prefix, got, joined, clean)
+                    t.errorf("filepath.Join(%#q, %#q) = %#q, want %#q", tt.prefix, got, joined, clean)
                 }
             }
         }

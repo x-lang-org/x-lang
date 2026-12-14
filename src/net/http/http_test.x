@@ -8,7 +8,7 @@ module http
 
 import bytes
 import internal.testenv
-import io.fs
+import io.fs as fs_pkg
 import net.url
 import os
 import regexp
@@ -34,7 +34,7 @@ export function test_foreach_header_element(mutable t: &testing::T) {
             got = got.appending(v)
         })
         if not slices::equal(got, tt.want) {
-            t.common.errorf("foreachHeaderElement(%q) = %q; want %q", tt.in, got, tt.want)
+            t.errorf("foreachHeaderElement(%q) = %q; want %q", tt.in, got, tt.want)
         }
     }
 }
@@ -47,7 +47,7 @@ export function test_cmd_go_no_http_server(mutable t: &testing::T) {
     let go_bin = testenv::go_tool_path(t)
     let (out, err) = testenv::command(t, go_bin, "tool", "nm", go_bin).combined_output()
     if err != nil {
-        t.common.fatalf("go tool nm: %v: %s", err, out)
+        t.fatalf("go tool nm: %v: %s", err, out)
     }
     let want_sym = {
         "net/http.(*Client).do": true,
@@ -60,15 +60,15 @@ export function test_cmd_go_no_http_server(mutable t: &testing::T) {
     for (sym, want) in want_sym {
         let got = bytes::contains(out, sym as [byte])
         if not want and got {
-            t.common.errorf("cmd/go unexpectedly links in HTTP server code; found symbol %q in cmd/go", sym)
+            t.errorf("cmd/go unexpectedly links in HTTP server code; found symbol %q in cmd/go", sym)
         }
         if want and not got {
-            t.common.errorf("expected to find symbol %q in cmd/go; not found", sym)
+            t.errorf("expected to find symbol %q in cmd/go; not found", sym)
         }
     }
 }
 
-let mutable values_count: integer = 0
+let mutable values_count: integer
 
 export function benchmark_copy_values(mutable b: &testing::B) {
     b.report_allocs()
@@ -89,14 +89,14 @@ export function benchmark_copy_values(mutable b: &testing::B) {
             {
                 values_count = dst["a"].length()
                 if values_count != 6 {
-                    b.common.fatalf("%d items in dst[\"a\"] but expected 6", values_count)
+                    b.fatalf("%d items in dst[\"a\"] but expected 6", values_count)
                 }
             }
             i += 1
         }
     }
     if values_count == 0 {
-        b.common.fatal("Benchmark wasn't run")
+        b.fatal("Benchmark wasn't run")
     }
 }
 
@@ -120,12 +120,12 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
     testenv::must_have_source(t)
     let mutable re = regexp::must_compile("(strings|bytes).([A-Za-z]+)")
     {
-        let err = fs::walk_dir(os::dir_fs("."), ".", function(path: string, d: fs::DirEntry, mutable err: Error) -> Error {
+        let err = fs_pkg::walk_dir(os::dir_fs("."), ".", function(path: string, d: fs_pkg::DirEntry, mutable err: Error) -> Error {
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if path == "internal/ascii" {
-                return fs::skip_dir
+                return fs_pkg::skip_dir
             }
             if not strings::has_suffix(path, ".go") or strings::has_suffix(path, "_test.go") or path == "internal/http2/ascii.go" or path == "internal/httpcommon/httpcommon.go" or d.is_dir() {
                 return nil
@@ -133,20 +133,20 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
             let mutable contents: [byte] = nil
             (contents, err) = os::read_file(path)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for (line_num, line) in strings::split(contents as string, "\n") {
                 for match in re.find_all_string_submatch(line, -1) {
                     if not forbidden_strings_functions[match[2]] {
                         continue
                     }
-                    t.common.errorf("disallowed call to %s at %s:%d", match[0], path, line_num + 1)
+                    t.errorf("disallowed call to %s at %s:%d", match[0], path, line_num + 1)
                 }
             }
             return nil
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -154,22 +154,22 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
 export function test_protocols(mutable t: &testing::T) {
     let mutable p = Protocols {}
     if p.http1() {
-        t.common.errorf("zero-value protocols: p.HTTP1() = true, want false")
+        t.errorf("zero-value protocols: p.HTTP1() = true, want false")
     }
     p.set_http1(true)
     p.set_http2(true)
     if not p.http1() {
-        t.common.errorf("initialized protocols: p.HTTP1() = false, want true")
+        t.errorf("initialized protocols: p.HTTP1() = false, want true")
     }
     if not p.http2() {
-        t.common.errorf("initialized protocols: p.HTTP2() = false, want true")
+        t.errorf("initialized protocols: p.HTTP2() = false, want true")
     }
     p.set_http1(false)
     if p.http1() {
-        t.common.errorf("after unsetting HTTP1: p.HTTP1() = true, want false")
+        t.errorf("after unsetting HTTP1: p.HTTP1() = true, want false")
     }
     if not p.http2() {
-        t.common.errorf("after unsetting HTTP1: p.HTTP2() = false, want true")
+        t.errorf("after unsetting HTTP1: p.HTTP2() = false, want true")
     }
 }
 
@@ -198,7 +198,7 @@ export function test_remove_port(mutable t: &testing::T) {
     for tc in tests {
         let got = remove_port(tc.in)
         if got != tc.want {
-            t.common.errorf("removePort(%q) = %q; want %q", tc.in, got, tc.want)
+            t.errorf("removePort(%q) = %q; want %q", tc.in, got, tc.want)
         }
     }
 }

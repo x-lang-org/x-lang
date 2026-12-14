@@ -86,28 +86,28 @@ export function test_writer(mutable t: &testing::T) {
     for tc in test_case {
         let (m0, mutable err) = read_img(tc.filename)
         if err != nil {
-            t.common.error(tc.filename, err)
+            t.error(tc.filename, err)
             continue
         }
         let mutable buf = bytes::Buffer {}
         err = encode(&buf, m0, nil)
         if err != nil {
-            t.common.error(tc.filename, err)
+            t.error(tc.filename, err)
             continue
         }
         let mutable m1: image::Image = nil
         (m1, err) = decode(&buf)
         if err != nil {
-            t.common.error(tc.filename, err)
+            t.error(tc.filename, err)
             continue
         }
         if m0.bounds() != m1.bounds() {
-            t.common.errorf("%s, bounds differ: %v and %v", tc.filename, m0.bounds(), m1.bounds())
+            t.errorf("%s, bounds differ: %v and %v", tc.filename, m0.bounds(), m1.bounds())
             continue
         }
         let avg_delta = average_delta(m0, m1)
         if avg_delta > tc.tolerance {
-            t.common.errorf("%s: average delta is too high. expected: %d, got %d", tc.filename, tc.tolerance, avg_delta)
+            t.errorf("%s: average delta is too high. expected: %d, got %d", tc.filename, tc.tolerance, avg_delta)
             continue
         }
     }
@@ -116,24 +116,24 @@ export function test_writer(mutable t: &testing::T) {
 export function test_sub_image(mutable t: &testing::T) {
     let (mutable m0, mutable err) = read_img("../testdata/video-001.gif")
     if err != nil {
-        t.common.fatalf("readImg: %v", err)
+        t.fatalf("readImg: %v", err)
     }
     m0 = (assert_as<&image::Paletted>(m0)).sub_image(image::rect(0, 0, 50, 30))
     let mutable buf = bytes::Buffer {}
     err = encode(&buf, m0, nil)
     if err != nil {
-        t.common.fatalf("Encode: %v", err)
+        t.fatalf("Encode: %v", err)
     }
     let mutable m1: image::Image = nil
     (m1, err) = decode(&buf)
     if err != nil {
-        t.common.fatalf("Decode: %v", err)
+        t.fatalf("Decode: %v", err)
     }
     if m0.bounds() != m1.bounds() {
-        t.common.fatalf("bounds differ: %v and %v", m0.bounds(), m1.bounds())
+        t.fatalf("bounds differ: %v and %v", m0.bounds(), m1.bounds())
     }
     if average_delta(m0, m1) != 0 {
-        t.common.fatalf("images differ")
+        t.fatalf("images differ")
     }
 }
 
@@ -185,11 +185,11 @@ function test_encode_all(mutable t: &testing::T, go1_dot5_fields: boolean, use_g
     for (i, f) in frames {
         let (g, err) = read_gif(f)
         if err != nil {
-            t.common.fatal(f, err)
+            t.fatal(f, err)
         }
         let mutable m = g.image[0]
         if m.bounds().dx() != WIDTH or m.bounds().dy() != HEIGHT {
-            t.common.fatalf("frame %d had unexpected bounds: got %v, want width/height = %d/%d", i, m.bounds(), WIDTH, HEIGHT)
+            t.fatalf("frame %d had unexpected bounds: got %v, want width/height = %d/%d", i, m.bounds(), WIDTH, HEIGHT)
         }
         g0.image[i] = m
     }
@@ -210,57 +210,57 @@ function test_encode_all(mutable t: &testing::T, go1_dot5_fields: boolean, use_g
     {
         let err = encode_all(&buf, g0)
         if err != nil {
-            t.common.fatal("EncodeAll:", err)
+            t.fatal("EncodeAll:", err)
         }
     }
     let encoded = buf.bytes()
     let (config, mutable err) = decode_config(bytes::new_reader(encoded))
     if err != nil {
-        t.common.fatal("DecodeConfig:", err)
+        t.fatal("DecodeConfig:", err)
     }
     let mutable g1: &GIF = nil
     (g1, err) = decode_all(bytes::new_reader(encoded))
     if err != nil {
-        t.common.fatal("DecodeAll:", err)
+        t.fatal("DecodeAll:", err)
     }
     if not reflect::deep_equal(config, g1.config) {
-        t.common.errorf("DecodeConfig inconsistent with DecodeAll")
+        t.errorf("DecodeConfig inconsistent with DecodeAll")
     }
     if not palettes_equal(assert_as<color::Palette>(g1.config.color_model), assert_as<color::Palette>(global_color_model)) {
-        t.common.errorf("unexpected global color model")
+        t.errorf("unexpected global color model")
     }
     {
         let w = g1.config.width
         let h = g1.config.height
         if w != WIDTH or h != HEIGHT {
-            t.common.errorf("got config width * height = %d * %d, want %d * %d", w, h, WIDTH, HEIGHT)
+            t.errorf("got config width * height = %d * %d, want %d * %d", w, h, WIDTH, HEIGHT)
         }
     }
     if g0.loop_count != g1.loop_count {
-        t.common.errorf("loop counts differ: %d and %d", g0.loop_count, g1.loop_count)
+        t.errorf("loop counts differ: %d and %d", g0.loop_count, g1.loop_count)
     }
     if background_index != g1.background_index {
-        t.common.errorf("background indexes differ: %d and %d", background_index, g1.background_index)
+        t.errorf("background indexes differ: %d and %d", background_index, g1.background_index)
     }
     if g0.image.length() != g1.image.length() {
-        t.common.fatalf("image lengths differ: %d and %d", g0.image.length(), g1.image.length())
+        t.fatalf("image lengths differ: %d and %d", g0.image.length(), g1.image.length())
     }
     if g1.image.length() != g1.delay.length() {
-        t.common.fatalf("image and delay lengths differ: %d and %d", g1.image.length(), g1.delay.length())
+        t.fatalf("image and delay lengths differ: %d and %d", g1.image.length(), g1.delay.length())
     }
     if g1.image.length() != g1.disposal.length() {
-        t.common.fatalf("image and disposal lengths differ: %d and %d", g1.image.length(), g1.disposal.length())
+        t.fatalf("image and disposal lengths differ: %d and %d", g1.image.length(), g1.disposal.length())
     }
     for i in 0..<g0.image.length() {
         let mutable m0 = g0.image[i]
         let mutable m1 = g1.image[i]
         if m0.bounds() != m1.bounds() {
-            t.common.errorf("frame %d: bounds differ: %v and %v", i, m0.bounds(), m1.bounds())
+            t.errorf("frame %d: bounds differ: %v and %v", i, m0.bounds(), m1.bounds())
         }
         let d0 = g0.delay[i]
         let d1 = g1.delay[i]
         if d0 != d1 {
-            t.common.errorf("frame %d: delay values differ: %d and %d", i, d0, d1)
+            t.errorf("frame %d: delay values differ: %d and %d", i, d0, d1)
         }
         let mutable p0 = 0 as uint8
         let p1 = g1.disposal[i]
@@ -268,7 +268,7 @@ function test_encode_all(mutable t: &testing::T, go1_dot5_fields: boolean, use_g
             p0 = DISPOSAL_NONE
         }
         if p0 != p1 {
-            t.common.errorf("frame %d: disposal values differ: %d and %d", i, p0, p1)
+            t.errorf("frame %d: disposal values differ: %d and %d", i, p0, p1)
         }
     }
 }
@@ -294,7 +294,7 @@ export function test_encode_mismatch_delay(mutable t: &testing::T) {
     {
         let err = encode_all(io::discard, g0)
         if err == nil {
-            t.common.error("expected error from mismatched delay and image slice lengths")
+            t.error("expected error from mismatched delay and image slice lengths")
         }
     }
     let mutable g1 = &GIF { image: images, delay: ([integer])::with_length(images.length()), disposal: ([byte])::with_length(1) }
@@ -304,7 +304,7 @@ export function test_encode_mismatch_delay(mutable t: &testing::T) {
     {
         let err = encode_all(io::discard, g1)
         if err == nil {
-            t.common.error("expected error from mismatched disposal and image slice lengths")
+            t.error("expected error from mismatched disposal and image slice lengths")
         }
     }
 }
@@ -313,7 +313,7 @@ export function test_encode_zero_gif(mutable t: &testing::T) {
     {
         let err = encode_all(io::discard, &GIF {})
         if err == nil {
-            t.common.error("expected error from providing empty gif")
+            t.error("expected error from providing empty gif")
         }
     }
 }
@@ -330,11 +330,11 @@ export function test_encode_all_frames_out_of_bounds(mutable t: &testing::T) {
         let err = encode_all(io::discard, g)
         if upper_bound >= 8 {
             if err != nil {
-                t.common.errorf("upperBound=%d: %v", upper_bound, err)
+                t.errorf("upperBound=%d: %v", upper_bound, err)
             }
         } else {
             if err == nil {
-                t.common.errorf("upperBound=%d: got nil error, want non-nil", upper_bound)
+                t.errorf("upperBound=%d: got nil error, want non-nil", upper_bound)
             }
         }
     }
@@ -351,20 +351,20 @@ export function test_encode_non_zero_min_point(mutable t: &testing::T) {
         {
             let err = encode(&buf, src, nil)
             if err != nil {
-                t.common.errorf("p=%v: Encode: %v", p, err)
+                t.errorf("p=%v: Encode: %v", p, err)
                 continue
             }
         }
         let (m, err) = decode(&buf)
         if err != nil {
-            t.common.errorf("p=%v: Decode: %v", p, err)
+            t.errorf("p=%v: Decode: %v", p, err)
             continue
         }
         {
             let got = m.bounds()
             let want = image::rect(0, 0, 6, 6)
             if got != want {
-                t.common.errorf("p=%v: got %v, want %v", p, got, want)
+                t.errorf("p=%v: got %v, want %v", p, got, want)
             }
         }
     }
@@ -381,20 +381,20 @@ export function test_encode_non_zero_min_point(mutable t: &testing::T) {
         {
             let err = encode(&buf, src, nil)
             if err != nil {
-                t.common.errorf("gray-diagonal: Encode: %v", err)
+                t.errorf("gray-diagonal: Encode: %v", err)
                 return
             }
         }
         let (m, err) = decode(&buf)
         if err != nil {
-            t.common.errorf("gray-diagonal: Decode: %v", err)
+            t.errorf("gray-diagonal: Decode: %v", err)
             return
         }
         {
             let got = m.bounds()
             let want = image::rect(0, 0, 6, 6)
             if got != want {
-                t.common.errorf("gray-diagonal: got %v, want %v", got, want)
+                t.errorf("gray-diagonal: got %v, want %v", got, want)
                 return
             }
         }
@@ -406,14 +406,14 @@ export function test_encode_non_zero_min_point(mutable t: &testing::T) {
             let got = redness_at(0, 0)
             let want = 0x22 as uint32
             if got != want {
-                t.common.errorf("gray-diagonal: rednessAt(0, 0): got 0x%02x, want 0x%02x", got, want)
+                t.errorf("gray-diagonal: rednessAt(0, 0): got 0x%02x, want 0x%02x", got, want)
             }
         }
         {
             let got = redness_at(5, 5)
             let want = 0x77 as uint32
             if got != want {
-                t.common.errorf("gray-diagonal: rednessAt(5, 5): got 0x%02x, want 0x%02x", got, want)
+                t.errorf("gray-diagonal: rednessAt(5, 5): got 0x%02x, want 0x%02x", got, want)
             }
         }
     }
@@ -426,11 +426,11 @@ export function test_encode_implicit_config_size(mutable t: &testing::T) {
         let err = encode_all(io::discard, g)
         if lower_bound >= 0 {
             if err != nil {
-                t.common.errorf("lowerBound=%d: %v", lower_bound, err)
+                t.errorf("lowerBound=%d: %v", lower_bound, err)
             }
         } else {
             if err == nil {
-                t.common.errorf("lowerBound=%d: got nil error, want non-nil", lower_bound)
+                t.errorf("lowerBound=%d: got nil error, want non-nil", lower_bound)
             }
         }
     }
@@ -456,22 +456,22 @@ export function test_encode_palettes(mutable t: &testing::T) {
     {
         let err = encode_all(&buf, g0)
         if err != nil {
-            t.common.fatalf("EncodeAll: %v", err)
+            t.fatalf("EncodeAll: %v", err)
         }
     }
     let (g1, err) = decode_all(&buf)
     if err != nil {
-        t.common.fatalf("DecodeAll: %v", err)
+        t.fatalf("DecodeAll: %v", err)
     }
     if g0.image.length() != g1.image.length() {
-        t.common.fatalf("image lengths differ: %d and %d", g0.image.length(), g1.image.length())
+        t.fatalf("image lengths differ: %d and %d", g0.image.length(), g1.image.length())
     }
     for (i, m) in g1.image {
         {
             let got = m.palette
             let want = pals[i]
             if not palettes_equal(got, want) {
-                t.common.errorf("frame %d:\ngot  %v\nwant %v", i, got, want)
+                t.errorf("frame %d:\ngot  %v\nwant %v", i, got, want)
             }
         }
     }
@@ -497,7 +497,7 @@ export function test_encode_bad_palettes(mutable t: &testing::T) {
             let got = err != nil
             let want = n > 256 or nil_colors
             if got != want {
-                t.common.errorf("n=%d, nilColors=%t: err != nil: got %t, want %t", n, nil_colors, got, want)
+                t.errorf("n=%d, nilColors=%t: err != nil: got %t, want %t", n, nil_colors, got, want)
             }
         }
     }
@@ -509,7 +509,7 @@ export function test_color_tables_match(mutable t: &testing::T) {
     {
         let rgb = assert_as<color::RGBA>(global[TR_IDX])
         if rgb.r == 0 and rgb.g == 0 and rgb.b == 0 {
-            t.common.fatalf("trIdx (%d) is already black", TR_IDX)
+            t.fatalf("trIdx (%d) is already black", TR_IDX)
         }
     }
     let mutable local = (nil as color::Palette).extend(global)
@@ -520,20 +520,20 @@ export function test_color_tables_match(mutable t: &testing::T) {
     {
         let (l, err) = encode_color_table(e.global_color_table[..], global, PADDED)
         if err != nil or l != TEST_LEN {
-            t.common.fatalf("Failed to encode global color table: got %d, %v; want nil, %d", l, err, TEST_LEN)
+            t.fatalf("Failed to encode global color table: got %d, %v; want nil, %d", l, err, TEST_LEN)
         }
     }
     {
         let (l, err) = encode_color_table(e.local_color_table[..], local, PADDED)
         if err != nil or l != TEST_LEN {
-            t.common.fatalf("Failed to encode local color table: got %d, %v; want nil, %d", l, err, TEST_LEN)
+            t.fatalf("Failed to encode local color table: got %d, %v; want nil, %d", l, err, TEST_LEN)
         }
     }
     if bytes::equal(e.global_color_table[..<TEST_LEN], e.local_color_table[..<TEST_LEN]) {
-        t.common.fatal("Encoded color tables are equal, expected mismatch")
+        t.fatal("Encoded color tables are equal, expected mismatch")
     }
     if not e.color_tables_match(local.length(), TR_IDX) {
-        t.common.fatal("colorTablesMatch() == false, expected true")
+        t.fatal("colorTablesMatch() == false, expected true")
     }
 }
 
@@ -550,14 +550,14 @@ export function test_encode_cropped_sub_images(mutable t: &testing::T) {
         {
             let err = encode(buf, si, nil)
             if err != nil {
-                t.common.errorf("Encode: sr=%v: %v", sr, err)
+                t.errorf("Encode: sr=%v: %v", sr, err)
                 continue
             }
         }
         {
             let (_, err) = decode(buf)
             if err != nil {
-                t.common.errorf("Decode: sr=%v: %v", sr, err)
+                t.errorf("Decode: sr=%v: %v", sr, err)
             }
         }
     }
@@ -583,38 +583,38 @@ export function (i: OffsetImage).bounds() -> image::Rectangle {
 export function test_encode_wrapped_image(mutable t: &testing::T) {
     let (m0, mutable err) = read_img("../testdata/video-001.gif")
     if err != nil {
-        t.common.fatalf("readImg: %v", err)
+        t.fatalf("readImg: %v", err)
     }
     let mutable buf = &bytes::Buffer {}
     let mutable w0 = OffsetImage { image: m0, rect: m0.bounds() }
     err = encode(buf, w0, nil)
     if err != nil {
-        t.common.fatalf("Encode: %v", err)
+        t.fatalf("Encode: %v", err)
     }
     let mutable w1: image::Image = nil
     (w1, err) = decode(buf)
     if err != nil {
-        t.common.fatalf("Dencode: %v", err)
+        t.fatalf("Dencode: %v", err)
     }
     let mutable avg_delta = average_delta(m0, w1)
     if avg_delta > 0 {
-        t.common.fatalf("Wrapped: average delta is too high. expected: 0, got %d", avg_delta)
+        t.fatalf("Wrapped: average delta is too high. expected: 0, got %d", avg_delta)
     }
     let b0 = image::Rectangle { min: image::Point { x: 128, y: 64 }, max: image::Point { x: 256, y: 128 } }
     w0 = OffsetImage { image: m0, rect: b0 }
     buf = &bytes::Buffer {}
     err = encode(buf, w0, nil)
     if err != nil {
-        t.common.fatalf("Encode: %v", err)
+        t.fatalf("Encode: %v", err)
     }
     (w1, err) = decode(buf)
     if err != nil {
-        t.common.fatalf("Dencode: %v", err)
+        t.fatalf("Dencode: %v", err)
     }
     let b1 = image::Rectangle { min: image::Point { x: 0, y: 0 }, max: image::Point { x: 128, y: 64 } }
     avg_delta = average_delta_bound(m0, w1, b0, b1)
     if avg_delta > 0 {
-        t.common.fatalf("Wrapped and offset: average delta is too high. expected: 0, got %d", avg_delta)
+        t.fatalf("Wrapped and offset: average delta is too high. expected: 0, got %d", avg_delta)
     }
 }
 
@@ -668,7 +668,7 @@ export function benchmark_encode_random_rgba(mutable b: &testing::B) {
 export function benchmark_encode_realistic_paletted(mutable b: &testing::B) {
     let (img, err) = read_img("../testdata/video-001.png")
     if err != nil {
-        b.common.fatalf("readImg: %v", err)
+        b.fatalf("readImg: %v", err)
     }
     let bo = img.bounds()
     let paletted = image::new_paletted(bo, palette::plan9)
@@ -688,7 +688,7 @@ export function benchmark_encode_realistic_paletted(mutable b: &testing::B) {
 export function benchmark_encode_realistic_rgba(mutable b: &testing::B) {
     let (img, err) = read_img("../testdata/video-001.png")
     if err != nil {
-        b.common.fatalf("readImg: %v", err)
+        b.fatalf("readImg: %v", err)
     }
     let bo = img.bounds()
     let rgba = image::new_rgba(bo)

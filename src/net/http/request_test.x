@@ -33,7 +33,7 @@ export function test_query(mutable t: &testing::T) {
     {
         let q = req.form_value("q")
         if q != "foo" {
-            t.common.errorf("req.FormValue(\"q\") = %q, want \"foo\"", q)
+            t.errorf("req.FormValue(\"q\") = %q, want \"foo\"", q)
         }
     }
 }
@@ -45,11 +45,11 @@ export function test_parse_form_semicolon_separator(mutable t: &testing::T) {
         let (mutable req, _) = new_request(method, "http://www.google.com/search?q=foo;q=bar&a=1", strings::new_reader("q"))
         let err = req.parse_form()
         if err == nil {
-            t.common.fatalf("for method %s, ParseForm expected an error, got success", method)
+            t.fatalf("for method %s, ParseForm expected an error, got success", method)
         }
         let want_form = { "a": ["1"] }
         if not reflect::deep_equal(req.form, want_form) {
-            t.common.fatalf("for method %s, ParseForm expected req.Form = %v, want %v", method, req.form, want_form)
+            t.fatalf("for method %s, ParseForm expected req.Form = %v, want %v", method, req.form, want_form)
         }
     }
 }
@@ -60,61 +60,61 @@ export function test_parse_form_query(mutable t: &testing::T) {
     {
         let q = req.form_value("q")
         if q != "foo" {
-            t.common.errorf("req.FormValue(\"q\") = %q, want \"foo\"", q)
+            t.errorf("req.FormValue(\"q\") = %q, want \"foo\"", q)
         }
     }
     {
         let z = req.form_value("z")
         if z != "post" {
-            t.common.errorf("req.FormValue(\"z\") = %q, want \"post\"", z)
+            t.errorf("req.FormValue(\"z\") = %q, want \"post\"", z)
         }
     }
     {
         let (bq, found) = req.post_form["q"]
         if found {
-            t.common.errorf("req.PostForm[\"q\"] = %q, want no entry in map", bq)
+            t.errorf("req.PostForm[\"q\"] = %q, want no entry in map", bq)
         }
     }
     {
         let bz = req.post_form_value("z")
         if bz != "post" {
-            t.common.errorf("req.PostFormValue(\"z\") = %q, want \"post\"", bz)
+            t.errorf("req.PostFormValue(\"z\") = %q, want \"post\"", bz)
         }
     }
     {
         let qs = req.form["q"]
         if not slices::equal(qs, ["foo", "bar"]) {
-            t.common.errorf("req.Form[\"q\"] = %q, want [\"foo\", \"bar\"]", qs)
+            t.errorf("req.Form[\"q\"] = %q, want [\"foo\", \"bar\"]", qs)
         }
     }
     {
         let both = req.form["both"]
         if not slices::equal(both, ["y", "x"]) {
-            t.common.errorf("req.Form[\"both\"] = %q, want [\"y\", \"x\"]", both)
+            t.errorf("req.Form[\"both\"] = %q, want [\"y\", \"x\"]", both)
         }
     }
     {
         let prio = req.form_value("prio")
         if prio != "2" {
-            t.common.errorf("req.FormValue(\"prio\") = %q, want \"2\" (from body)", prio)
+            t.errorf("req.FormValue(\"prio\") = %q, want \"2\" (from body)", prio)
         }
     }
     {
         let orphan = req.form["orphan"]
         if not slices::equal(orphan, ["", "nope"]) {
-            t.common.errorf("req.FormValue(\"orphan\") = %q, want \"\" (from body)", orphan)
+            t.errorf("req.FormValue(\"orphan\") = %q, want \"\" (from body)", orphan)
         }
     }
     {
         let empty = req.form["empty"]
         if not slices::equal(empty, ["", "not"]) {
-            t.common.errorf("req.FormValue(\"empty\") = %q, want \"\" (from body)", empty)
+            t.errorf("req.FormValue(\"empty\") = %q, want \"\" (from body)", empty)
         }
     }
     {
         let nokey = req.form[""]
         if not slices::equal(nokey, ["nokey"]) {
-            t.common.errorf("req.FormValue(\"nokey\") = %q, want \"nokey\" (from body)", nokey)
+            t.errorf("req.FormValue(\"nokey\") = %q, want \"nokey\" (from body)", nokey)
         }
     }
 }
@@ -131,7 +131,7 @@ export function test_parse_form_query_methods(mutable t: &testing::T) {
         {
             let got = req.form_value("foo")
             if got != want {
-                t.common.errorf("for method %s, FormValue(\"foo\") = %q; want %q", method, got, want)
+                t.errorf("for method %s, FormValue(\"foo\") = %q; want %q", method, got, want)
             }
         }
     }
@@ -144,13 +144,13 @@ export function test_parse_form_unknown_content_type(mutable t: &testing::T) {
             let err = req.parse_form()
             when {
                 err == nil and test.want_err != "" => {
-                    t.common.errorf("unexpected success; want error %q", test.want_err)
+                    t.errorf("unexpected success; want error %q", test.want_err)
                 }
                 err != nil and test.want_err == "" => {
-                    t.common.errorf("want success, got error: %v", err)
+                    t.errorf("want success, got error: %v", err)
                 }
                 test.want_err != "" and test.want_err != fmt::sprint(err) => {
-                    t.common.errorf("got error %q; want %q", err, test.want_err)
+                    t.errorf("got error %q; want %q", err, test.want_err)
                 }
             }
         })
@@ -159,14 +159,14 @@ export function test_parse_form_unknown_content_type(mutable t: &testing::T) {
 
 export function test_parse_form_initialize_on_error(mutable t: &testing::T) {
     let (nil_body, _) = new_request("POST", "http://www.google.com/search?q=foo", nil)
-    let tests: [&Request] = [nil_body, &http::Request { "GET", nil }]
+    let tests: [&Request] = [nil_body, &http::Request { method: "GET", url: nil }]
     for (i, req) in tests {
         let err = req.parse_form()
         if req.form == nil {
-            t.common.errorf("%d. Form not initialized, error %v", i, err)
+            t.errorf("%d. Form not initialized, error %v", i, err)
         }
         if req.post_form == nil {
-            t.common.errorf("%d. PostForm not initialized, error %v", i, err)
+            t.errorf("%d. PostForm not initialized, error %v", i, err)
         }
     }
 }
@@ -178,12 +178,12 @@ export function test_multipart_reader(mutable t: &testing::T) {
         let (multipart, err) = req.multipart_reader()
         if test.should_error {
             if err == nil or multipart != nil {
-                t.common.errorf("test %d: unexpectedly got nil-error (%v) or non-nil-multipart (%v)", i, err, multipart)
+                t.errorf("test %d: unexpectedly got nil-error (%v) or non-nil-multipart (%v)", i, err, multipart)
             }
             continue
         }
         if err != nil or multipart == nil {
-            t.common.errorf("test %d: unexpectedly got error (%v) or nil-multipart (%v)", i, err, multipart)
+            t.errorf("test %d: unexpectedly got error (%v) or nil-multipart (%v)", i, err, multipart)
         }
     }
 }
@@ -199,7 +199,7 @@ export function test_parse_multipart_form_populates_post_form(mutable t: &testin
     }
     let err = req.parse_multipart_form(10000)
     if err != nil {
-        t.common.fatalf("unexpected multipart error %v", err)
+        t.fatalf("unexpected multipart error %v", err)
     }
     let want_form = {
         "language": ["Go"],
@@ -209,11 +209,11 @@ export function test_parse_multipart_form_populates_post_form(mutable t: &testin
         "field2": ["initial-value2", "value2"],
     }
     if not reflect::deep_equal(req.form, want_form) {
-        t.common.fatalf("req.Form = %v, want %v", req.form, want_form)
+        t.fatalf("req.Form = %v, want %v", req.form, want_form)
     }
     let want_post_form = { "field1": ["value1"], "field2": ["value2"] }
     if not reflect::deep_equal(req.post_form, want_post_form) {
-        t.common.fatalf("req.PostForm = %v, want %v", req.post_form, want_post_form)
+        t.fatalf("req.PostForm = %v, want %v", req.post_form, want_post_form)
     }
 }
 
@@ -221,12 +221,12 @@ export function test_parse_multipart_form(mutable t: &testing::T) {
     let mutable req = &Request { method: "POST", header: { "Content-Type": ["multipart/form-data; boundary=\"foo123\""] }, body: io::nop_closer(&bytes::Buffer {}) }
     let mutable err = req.parse_multipart_form(25)
     if err == nil {
-        t.common.error("expected multipart EOF, got nil")
+        t.error("expected multipart EOF, got nil")
     }
     req.header = { "Content-Type": ["text/plain"] }
     err = req.parse_multipart_form(25)
     if err != err_not_multipart {
-        t.common.error("expected ErrNotMultipart for text/plain")
+        t.error("expected ErrNotMultipart for text/plain")
     }
 }
 
@@ -236,10 +236,10 @@ export function test_parse_multipart_form_filename(mutable t: &testing::T) {
     let mutable req = &Request { method: "POST", header: { "Content-Type": ["multipart/form-data; boundary=xxx"] }, body: io::nop_closer(strings::new_reader(post_data)) }
     let (_, hdr, err) = req.form_file("file")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if hdr.filename != "foobar.txt" {
-        t.common.errorf("expected only the last element of the path, got %q", hdr.filename)
+        t.errorf("expected only the last element of the path, got %q", hdr.filename)
     }
 }
 
@@ -256,7 +256,7 @@ function test_max_int64_for_multipart_form_max_memory_overflow_inner(mutable t: 
         {
             let err = req.parse_multipart_form(math::MAX_INT64)
             if err != nil {
-                error(rw, err.error(), STATUS_BAD_REQUEST)
+                error_val(rw, err.error(), STATUS_BAD_REQUEST)
                 return
             }
         }
@@ -265,37 +265,37 @@ function test_max_int64_for_multipart_form_max_memory_overflow_inner(mutable t: 
     let mutable mw = multipart::new_writer(f_buf)
     let (mf, mutable err) = mw.create_form_file("file", "myfile.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = mf.write(bytes::repeat("abc" as [byte], payload_size))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = mw.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable req: &http::Request = nil
     (req, err) = new_request("POST", cst.url, f_buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.header.set("Content-Type", mw.form_data_content_type())
     let mutable res: &http::Response = nil
     (res, err) = cst.client().do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     {
         let g = res.status_code
         let w = STATUS_OK
         if g != w {
-            t.common.fatalf("Status code mismatch: got %d, want %d", g, w)
+            t.fatalf("Status code mismatch: got %d, want %d", g, w)
         }
     }
 }
@@ -322,12 +322,12 @@ function test_request_redirect_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable end = regexp::must_compile("/foo/$")
     let (mutable r, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     r.body.close()
     let url = r.request.url.string()
     if r.status_code != 200 or not end.match_string(url) {
-        t.common.fatalf("Get got status %d at %q, want 200 matching /foo/$", r.status_code, url)
+        t.fatalf("Get got status %d at %q, want 200 matching /foo/$", r.status_code, url)
     }
 }
 
@@ -338,7 +338,7 @@ export function test_set_basic_auth(mutable t: &testing::T) {
         let g = r.header.get("Authorization")
         let e = "Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
         if g != e {
-            t.common.errorf("got header %q, want %q", g, e)
+            t.errorf("got header %q, want %q", g, e)
         }
     }
 }
@@ -348,7 +348,7 @@ export function test_multipart_request(mutable t: &testing::T) {
     {
         let err = req.parse_multipart_form(25)
         if err != nil {
-            t.common.fatal("ParseMultipartForm first call:", err)
+            t.fatal("ParseMultipartForm first call:", err)
         }
     }
     defer req.multipart_form.remove_all()
@@ -356,7 +356,7 @@ export function test_multipart_request(mutable t: &testing::T) {
     {
         let err = req.parse_multipart_form(25)
         if err != nil {
-            t.common.fatal("ParseMultipartForm second call:", err)
+            t.fatal("ParseMultipartForm second call:", err)
         }
     }
     validate_test_multipart_contents(t, req, false)
@@ -370,7 +370,7 @@ export function test_parse_multipart_form_semicolon_separator(mutable t: &testin
     {
         let err = req.parse_multipart_form(25)
         if err == nil {
-            t.common.fatal("ParseMultipartForm expected error due to invalid semicolon, got nil")
+            t.fatal("ParseMultipartForm expected error due to invalid semicolon, got nil")
         }
     }
     defer req.multipart_form.remove_all()
@@ -397,11 +397,11 @@ export function test_form_value_calls_parse_multipart_form(mutable t: &testing::
     let (mutable req, _) = new_request("POST", "http://www.google.com/", strings::new_reader("z=post"))
     req.header.set("Content-Type", "application/x-www-form-urlencoded; param=value")
     if req.form != nil {
-        t.common.fatal("Unexpected request Form, want nil")
+        t.fatal("Unexpected request Form, want nil")
     }
     req.form_value("z")
     if req.form == nil {
-        t.common.fatal("ParseMultipartForm not called by FormValue")
+        t.fatal("ParseMultipartForm not called by FormValue")
     }
 }
 
@@ -409,11 +409,11 @@ export function test_form_value_calls_parse_multipart_form(mutable t: &testing::
 export function test_form_file_calls_parse_multipart_form(mutable t: &testing::T) {
     let mutable req = new_test_multipart_request(t)
     if req.form != nil {
-        t.common.fatal("Unexpected request Form, want nil")
+        t.fatal("Unexpected request Form, want nil")
     }
     req.form_file("")
     if req.form == nil {
-        t.common.fatal("ParseMultipartForm not called by FormFile")
+        t.fatal("ParseMultipartForm not called by FormFile")
     }
 }
 
@@ -424,13 +424,13 @@ export function test_parse_multipart_form_order(mutable t: &testing::T) {
     {
         let (_, err) = req.multipart_reader()
         if err != nil {
-            t.common.fatalf("MultipartReader: %v", err)
+            t.fatalf("MultipartReader: %v", err)
         }
     }
     {
         let err = req.parse_multipart_form(1024)
         if err == nil {
-            t.common.fatal("expected an error from ParseMultipartForm after call to MultipartReader")
+            t.fatal("expected an error from ParseMultipartForm after call to MultipartReader")
         }
     }
 }
@@ -442,14 +442,14 @@ export function test_multipart_reader_order(mutable t: &testing::T) {
     {
         let err = req.parse_multipart_form(25)
         if err != nil {
-            t.common.fatalf("ParseMultipartForm: %v", err)
+            t.fatalf("ParseMultipartForm: %v", err)
         }
     }
     defer req.multipart_form.remove_all()
     {
         let (_, err) = req.multipart_reader()
         if err == nil {
-            t.common.fatal("expected an error from MultipartReader after call to ParseMultipartForm")
+            t.fatal("expected an error from MultipartReader after call to ParseMultipartForm")
         }
     }
 }
@@ -461,13 +461,13 @@ export function test_form_file_order(mutable t: &testing::T) {
     {
         let (_, err) = req.multipart_reader()
         if err != nil {
-            t.common.fatalf("MultipartReader: %v", err)
+            t.fatalf("MultipartReader: %v", err)
         }
     }
     {
         let (_, _, err) = req.form_file("")
         if err == nil {
-            t.common.fatal("expected an error from FormFile after call to MultipartReader")
+            t.fatal("expected an error from FormFile after call to MultipartReader")
         }
     }
 }
@@ -491,15 +491,15 @@ export function test_read_request_errors(mutable t: &testing::T) {
         let (req, err) = read_request(bufio::new_reader(strings::new_reader(tt.in)))
         if err == nil {
             if tt.err != "" {
-                t.common.errorf("#%d: got nil err; want %q", i, tt.err)
+                t.errorf("#%d: got nil err; want %q", i, tt.err)
             }
             if not reflect::deep_equal(tt.header, req.header) {
-                t.common.errorf("#%d: gotHeader: %q wantHeader: %q", i, req.header, tt.header)
+                t.errorf("#%d: gotHeader: %q wantHeader: %q", i, req.header, tt.header)
             }
             continue
         }
         if tt.err == "" or not strings::contains(err.error(), tt.err) {
-            t.common.errorf("%d: got error = %v; want %v", i, err, tt.err)
+            t.errorf("%d: got error = %v; want %v", i, err, tt.err)
         }
     }
 }
@@ -521,11 +521,11 @@ export function test_new_request_host(mutable t: &testing::T) {
     for (i, tt) in new_request_host_tests {
         let (req, err) = new_request("GET", tt.in, nil)
         if err != nil {
-            t.common.errorf("#%v: %v", i, err)
+            t.errorf("#%v: %v", i, err)
             continue
         }
         if req.host != tt.out {
-            t.common.errorf("got %q; want %q", req.host, tt.out)
+            t.errorf("got %q; want %q", req.host, tt.out)
         }
     }
 }
@@ -533,23 +533,23 @@ export function test_new_request_host(mutable t: &testing::T) {
 export function test_request_invalid_method(mutable t: &testing::T) {
     let (_, mutable err) = new_request("bad method", "http://foo.com/", nil)
     if err == nil {
-        t.common.error("expected error from NewRequest with invalid method")
+        t.error("expected error from NewRequest with invalid method")
     }
     let mutable req: &http::Request = nil
     (req, err) = new_request("GET", "http://foo.example/", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.method = "bad method"
     (_, err) = default_client.do(req)
     if err == nil or not strings::contains(err.error(), "invalid method") {
-        t.common.errorf("Transport error = %v; want invalid method", err)
+        t.errorf("Transport error = %v; want invalid method", err)
     }
     (req, err) = new_request("", "http://foo.com/", nil)
     if err != nil {
-        t.common.errorf("NewRequest(empty method) = %v; want nil", err)
+        t.errorf("NewRequest(empty method) = %v; want nil", err)
     } else if req.method != "GET" {
-        t.common.errorf("NewRequest(empty method) has method %q; want GET", req.method)
+        t.errorf("NewRequest(empty method) has method %q; want GET", req.method)
     }
 }
 
@@ -565,17 +565,17 @@ export function test_new_request_content_length(mutable t: &testing::T) {
         struct { r: io::Reader, want: int64 } { r: strings::new_reader("12345"), want: 5 },
         struct { r: io::Reader, want: int64 } { r: strings::new_reader(""), want: 0 },
         struct { r: io::Reader, want: int64 } { r: no_body, want: 0 },
-        struct { r: io::Reader, want: int64 } { r: struct { export reader: io::Reader } { reader: strings::new_reader("xyz") }, want: 0 },
+        struct { r: io::Reader, want: int64 } { r: Anon_request_test_0 { reader: strings::new_reader("xyz") }, want: 0 },
         struct { r: io::Reader, want: int64 } { r: io::new_section_reader(strings::new_reader("x"), 0, 6), want: 0 },
         struct { r: io::Reader, want: int64 } { r: read_byte(io::new_section_reader(strings::new_reader("xy"), 0, 6)), want: 0 }
     ]
     for (i, tt) in tests {
         let (req, err) = new_request("POST", "http://localhost/", tt.r)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if req.content_length != tt.want {
-            t.common.errorf("test[%d]: ContentLength(%T) = %d; want %d", i, tt.r, req.content_length, tt.want)
+            t.errorf("test[%d]: ContentLength(%T) = %d; want %d", i, tt.r, req.content_length, tt.want)
         }
     }
 }
@@ -641,7 +641,7 @@ export function test_parse_http_version(mutable t: &testing::T) {
                 minor: integer,
                 ok: boolean,
             }
-            t.common.errorf("failed to parse %q, expected: %#v, got %#v", tt.vers, Version { major: tt.major, minor: tt.minor, ok: tt.ok }, Version { major: major, minor: minor, ok: ok })
+            t.errorf("failed to parse %q, expected: %#v, got %#v", tt.vers, Version { major: tt.major, minor: tt.minor, ok: tt.ok }, Version { major: major, minor: minor, ok: ok })
         }
     }
 }
@@ -665,17 +665,17 @@ export function test_get_basic_auth(mutable t: &testing::T) {
         r.set_basic_auth(tt.username, tt.password)
         let (username, password, ok) = r.basic_auth()
         if ok != tt.ok or username != tt.username or password != tt.password {
-            t.common.errorf("BasicAuth() = %#v, want %#v", GetBasicAuthTest { username: username, password: password, ok: ok }, GetBasicAuthTest { username: tt.username, password: tt.password, ok: tt.ok })
+            t.errorf("BasicAuth() = %#v, want %#v", GetBasicAuthTest { username: username, password: password, ok: ok }, GetBasicAuthTest { username: tt.username, password: tt.password, ok: tt.ok })
         }
     }
     let (mutable r, _) = new_request("GET", "http://example.com/", nil)
     let (username, password, ok) = r.basic_auth()
     if ok {
-        t.common.errorf("expected false from BasicAuth when the request is unauthenticated")
+        t.errorf("expected false from BasicAuth when the request is unauthenticated")
     }
     let want = BasicAuthCredentialsTest { username: "", password: "" }
     if username != want.username or password != want.password {
-        t.common.errorf("expected credentials: %#v when the request is unauthenticated, got %#v", want, BasicAuthCredentialsTest { username: username, password: password })
+        t.errorf("expected credentials: %#v when the request is unauthenticated, got %#v", want, BasicAuthCredentialsTest { username: username, password: password })
     }
 }
 
@@ -737,7 +737,7 @@ export function test_parse_basic_auth(mutable t: &testing::T) {
         r.header.set("Authorization", tt.header)
         let (username, password, ok) = r.basic_auth()
         if ok != tt.ok or username != tt.username or password != tt.password {
-            t.common.errorf("BasicAuth() = %#v, want %#v", GetBasicAuthTest { username: username, password: password, ok: ok }, GetBasicAuthTest { username: tt.username, password: tt.password, ok: tt.ok })
+            t.errorf("BasicAuth() = %#v, want %#v", GetBasicAuthTest { username: username, password: password, ok: ok }, GetBasicAuthTest { username: tt.username, password: tt.password, ok: tt.ok })
         }
     }
 }
@@ -748,7 +748,7 @@ struct LogWrites {
 }
 
 export function (mutable l: LogWrites).write_byte(c: byte) -> Error {
-    l.t.common.fatalf("unexpected WriteByte call")
+    l.t.fatalf("unexpected WriteByte call")
     return nil
 }
 
@@ -758,41 +758,41 @@ export function (mutable l: LogWrites).write(p: [byte]) -> (integer, Error) {
 }
 
 export function test_request_write_buffered_writer(mutable t: &testing::T) {
-    let mutable got = []
+    let mutable got: [string] = []
     let (mutable req, _) = new_request("GET", "http://foo.com/", nil)
     req.write(LogWrites { t: t, dst: &got })
     let want = ["GET / HTTP/1.1\r\n", "Host: foo.com\r\n", "User-Agent: " + default_user_agent + "\r\n", "\r\n"]
     if not slices::equal(got, want) {
-        t.common.errorf("Writes = %q\n  Want = %q", got, want)
+        t.errorf("Writes = %q\n  Want = %q", got, want)
     }
 }
 
 export function test_request_bad_host_header(mutable t: &testing::T) {
-    let mutable got = []
+    let mutable got: [string] = []
     let (mutable req, err) = new_request("GET", "http://foo/after", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.host = "foo.com\nnewline"
     req.url.host = "foo.com\nnewline"
     req.write(LogWrites { t: t, dst: &got })
     let want = ["GET /after HTTP/1.1\r\n", "Host: \r\n", "User-Agent: " + default_user_agent + "\r\n", "\r\n"]
     if not slices::equal(got, want) {
-        t.common.errorf("Writes = %q\n  Want = %q", got, want)
+        t.errorf("Writes = %q\n  Want = %q", got, want)
     }
 }
 
 export function test_request_bad_user_agent(mutable t: &testing::T) {
-    let mutable got = []
+    let mutable got: [string] = []
     let (mutable req, err) = new_request("GET", "http://foo/after", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.header.set("User-Agent", "evil\r\nX-Evil: evil")
     req.write(LogWrites { t: t, dst: &got })
     let want = ["GET /after HTTP/1.1\r\n", "Host: foo\r\n", "User-Agent: evil  X-Evil: evil\r\n", "\r\n"]
     if not slices::equal(got, want) {
-        t.common.errorf("Writes = %q\n  Want = %q", got, want)
+        t.errorf("Writes = %q\n  Want = %q", got, want)
     }
 }
 
@@ -802,10 +802,10 @@ export function test_star_request(mutable t: &testing::T) {
         return
     }
     if req.content_length != 0 {
-        t.common.errorf("ContentLength = %d; want 0", req.content_length)
+        t.errorf("ContentLength = %d; want 0", req.content_length)
     }
     if req.body == nil {
-        t.common.errorf("Body = nil; want non-nil")
+        t.errorf("Body = nil; want non-nil")
     }
     let mutable client_req = *req
     client_req.body = nil
@@ -813,25 +813,25 @@ export function test_star_request(mutable t: &testing::T) {
     {
         let err = client_req.write(&out)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if strings::contains(out.string(), "chunked") {
-        t.common.error("wrote chunked request; want no body")
+        t.error("wrote chunked request; want no body")
     }
     let mutable back: &http::Request = nil
     (back, err) = read_request(bufio::new_reader(strings::new_reader(out.string())))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.header = nil
     back.header = nil
     if not reflect::deep_equal(req, back) {
-        t.common.errorf("Original request doesn't match Request read back.")
-        t.common.logf("Original: %#v", req)
-        t.common.logf("Original.URL: %#v", req.url)
-        t.common.logf("Wrote: %s", out.string())
-        t.common.logf("Read back (doesn't match Original): %#v", back)
+        t.errorf("Original request doesn't match Request read back.")
+        t.logf("Original: %#v", req)
+        t.logf("Original.URL: %#v", req.url)
+        t.logf("Wrote: %s", out.string())
+        t.logf("Read back (doesn't match Original): %#v", back)
     }
 }
 
@@ -871,7 +871,7 @@ export function test_issue10884_max_bytes_eof(mutable t: &testing::T) {
     let dst = io::discard
     let (_, err) = io::copy(dst, max_bytes_reader(ResponseWriterJustWriter { writer: dst }, io::nop_closer(DelayedEOFReader { r: strings::new_reader("12345") }), 5))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -895,17 +895,17 @@ export function test_max_bytes_reader_sticky_error(mutable t: &testing::T) {
             if not reflect::deep_equal(err, first_err) {
                 return fmt::errorf("non-sticky error. got log:\n%s", log.bytes())
             }
-            t.common.logf("Got log: %s", log.bytes())
+            t.logf("Got log: %s", log.bytes())
             return nil
         }
     }
-    let tests: [struct { readable: integer, limit: int64 }; 3] = [struct { readable: integer, limit: int64 } { readable: 99, limit: 100 }, struct { readable: integer, limit: int64 } { readable: 100, limit: 100 }, struct { readable: integer, limit: int64 } { readable: 101, limit: 100 }]
+    let tests = ([struct { readable: integer, limit: int64 }; 3]) { struct { readable: integer, limit: int64 } { readable: 99, limit: 100 }, struct { readable: integer, limit: int64 } { readable: 100, limit: 100 }, struct { readable: integer, limit: int64 } { readable: 101, limit: 100 } }
     for (i, tt) in tests {
         let rc = max_bytes_reader(nil, io::nop_closer(bytes::new_reader(([byte])::with_length(tt.readable))), tt.limit)
         {
             let err = is_sticky(rc)
             if err != nil {
-                t.common.errorf("%d. error: %v", i, err)
+                t.errorf("%d. error: %v", i, err)
             }
         }
     }
@@ -915,7 +915,7 @@ export function test_max_bytes_reader_sticky_error(mutable t: &testing::T) {
 // also ensures that Read treats negative limits as equivalent to 0.
 export function test_max_bytes_reader_different_limits(mutable t: &testing::T) {
     const TEST_STR = "1234"
-    let tests: [struct { limit: int64, len_p: integer, want_n: integer, want_err: boolean }; 11] = [struct { limit: int64, len_p: integer, want_n: integer, want_err: boolean } {
+    let tests = ([struct { limit: int64, len_p: integer, want_n: integer, want_err: boolean }; 11]) { struct { limit: int64, len_p: integer, want_n: integer, want_err: boolean } {
         limit: -123,
         len_p: 0,
         want_n: 0,
@@ -970,15 +970,15 @@ export function test_max_bytes_reader_different_limits(mutable t: &testing::T) {
         len_p: TEST_STR.length(),
         want_n: TEST_STR.length(),
         want_err: false,
-    }]
+    } }
     for (i, tt) in tests {
         let rc = max_bytes_reader(nil, io::nop_closer(strings::new_reader(TEST_STR)), tt.limit)
         let (n, err) = rc.read(([byte])::with_length(tt.len_p))
         if n != tt.want_n {
-            t.common.errorf("%d. n: %d, want n: %d", i, n, tt.want_n)
+            t.errorf("%d. n: %d, want n: %d", i, n, tt.want_n)
         }
         if (err != nil) != tt.want_err {
-            t.common.errorf("%d. error: %v", i, err)
+            t.errorf("%d. error: %v", i, err)
         }
     }
 }
@@ -986,12 +986,12 @@ export function test_max_bytes_reader_different_limits(mutable t: &testing::T) {
 export function test_with_context_nil_url(mutable t: &testing::T) {
     let (mutable req, err) = new_request("POST", "https://golang.org/", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.url = nil
     let req_copy = req.with_context(context::background())
     if req_copy.url != nil {
-        t.common.error("expected nil URL in cloned request")
+        t.error("expected nil URL in cloned request")
     }
 }
 
@@ -1004,10 +1004,10 @@ export function test_request_clone_transfer_encoding(mutable t: &testing::T) {
     let cloned_req = req.clone(context::background())
     req.transfer_encoding[0] = "encoding2"
     if req.transfer_encoding[0] != "encoding2" {
-        t.common.error("expected req.TransferEncoding to be changed")
+        t.error("expected req.TransferEncoding to be changed")
     }
     if cloned_req.transfer_encoding[0] != "encoding1" {
-        t.common.error("expected clonedReq.TransferEncoding to be unchanged")
+        t.error("expected clonedReq.TransferEncoding to be unchanged")
     }
 }
 
@@ -1022,28 +1022,28 @@ export function test_request_clone_path_value(mutable t: &testing::T) {
         let g = req.path_value("p2")
         let w = ""
         if g != w {
-            t.common.fatalf("p2 mismatch got %q, want %q", g, w)
+            t.fatalf("p2 mismatch got %q, want %q", g, w)
         }
     }
     {
         let g = req.path_value("p1")
         let w = "orig"
         if g != w {
-            t.common.fatalf("p1 mismatch got %q, want %q", g, w)
+            t.fatalf("p1 mismatch got %q, want %q", g, w)
         }
     }
     {
         let g = cloned_req.path_value("p1")
         let w = "orig"
         if g != w {
-            t.common.fatalf("p1 mismatch got %q, want %q", g, w)
+            t.fatalf("p1 mismatch got %q, want %q", g, w)
         }
     }
     {
         let g = cloned_req.path_value("p2")
         let w = "copy"
         if g != w {
-            t.common.fatalf("p2 mismatch got %q, want %q", g, w)
+            t.fatalf("p2 mismatch got %q, want %q", g, w)
         }
     }
 }
@@ -1058,14 +1058,14 @@ function test_no_panic_with_basic_auth(mutable t: &testing::T, mode: TestMode) {
     } as HandlerFunc)
     let (mutable u, err) = url::parse(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     u.user = url::user_password("foo", "bar")
     let req = &Request { url: u, method: "GET" }
     {
         let (_, err) = cst.c.do(req)
         if err != nil {
-            t.common.fatalf("Unexpected error: %v", err)
+            t.fatalf("Unexpected error: %v", err)
         }
     }
 }
@@ -1076,34 +1076,34 @@ export function test_new_request_get_body(mutable t: &testing::T) {
     for (i, tt) in tests {
         let (req, mutable err) = new_request("POST", "http://foo.tld/", tt.r)
         if err != nil {
-            t.common.errorf("test[%d]: %v", i, err)
+            t.errorf("test[%d]: %v", i, err)
             continue
         }
         if req.body == nil {
-            t.common.errorf("test[%d]: Body = nil", i)
+            t.errorf("test[%d]: Body = nil", i)
             continue
         }
         if req.get_body == nil {
-            t.common.errorf("test[%d]: GetBody = nil", i)
+            t.errorf("test[%d]: GetBody = nil", i)
             continue
         }
         let mutable slurp1: [byte] = nil
         (slurp1, err) = io::read_all(req.body)
         if err != nil {
-            t.common.errorf("test[%d]: ReadAll(Body) = %v", i, err)
+            t.errorf("test[%d]: ReadAll(Body) = %v", i, err)
         }
         let mutable new_body: io::ReadCloser = nil
         (new_body, err) = req.get_body()
         if err != nil {
-            t.common.errorf("test[%d]: GetBody = %v", i, err)
+            t.errorf("test[%d]: GetBody = %v", i, err)
         }
         let mutable slurp2: [byte] = nil
         (slurp2, err) = io::read_all(new_body)
         if err != nil {
-            t.common.errorf("test[%d]: ReadAll(GetBody()) = %v", i, err)
+            t.errorf("test[%d]: ReadAll(GetBody()) = %v", i, err)
         }
         if slurp1 as string != slurp2 as string {
-            t.common.errorf("test[%d]: Body %q != GetBody %q", i, slurp1, slurp2)
+            t.errorf("test[%d]: Body %q != GetBody %q", i, slurp1, slurp2)
         }
     }
 }
@@ -1111,13 +1111,13 @@ export function test_new_request_get_body(mutable t: &testing::T) {
 function test_missing_file(mutable t: &testing::T, mutable req: &Request) {
     let (f, fh, err) = req.form_file("missing")
     if f != nil {
-        t.common.errorf("FormFile file = %v, want nil", f)
+        t.errorf("FormFile file = %v, want nil", f)
     }
     if fh != nil {
-        t.common.errorf("FormFile file header = %v, want nil", fh)
+        t.errorf("FormFile file header = %v, want nil", fh)
     }
     if err != err_missing_file {
-        t.common.errorf("FormFile err = %q, want ErrMissingFile", err)
+        t.errorf("FormFile err = %q, want ErrMissingFile", err)
     }
 }
 
@@ -1125,7 +1125,7 @@ function new_test_multipart_request(mutable t: &testing::T) -> &Request {
     let b = strings::new_reader(strings::replace_all(MESSAGE, "\n", "\r\n"))
     let (req, err) = new_request("POST", "/", b)
     if err != nil {
-        t.common.fatal("NewRequest:", err)
+        t.fatal("NewRequest:", err)
     }
     let ctype = fmt::sprintf("multipart/form-data; boundary=\"%s\"", BOUNDARY)
     req.header.set("Content-type", ctype)
@@ -1137,27 +1137,27 @@ function validate_test_multipart_contents(mutable t: &testing::T, mutable req: &
         let g = req.form_value("texta")
         let e = TEXTA_VALUE
         if g != e {
-            t.common.errorf("texta value = %q, want %q", g, e)
+            t.errorf("texta value = %q, want %q", g, e)
         }
     }
     {
         let g = req.form_value("textb")
         let e = TEXTB_VALUE
         if g != e {
-            t.common.errorf("textb value = %q, want %q", g, e)
+            t.errorf("textb value = %q, want %q", g, e)
         }
     }
     {
         let g = req.form_value("missing")
         if g != "" {
-            t.common.errorf("missing value = %q, want empty string", g)
+            t.errorf("missing value = %q, want empty string", g)
         }
     }
     let assert_mem = function(n: string, fd: multipart::File) {
         {
             let (_, ok) = try_as<&os::File>(fd)
             if ok {
-                t.common.error(n, " is *os.File, should not be")
+                t.error(n, " is *os.File, should not be")
             }
         }
     }
@@ -1172,7 +1172,7 @@ function validate_test_multipart_contents(mutable t: &testing::T, mutable req: &
         {
             let (_, ok) = try_as<&os::File>(fdb)
             if not ok {
-                t.common.errorf("fileb has unexpected underlying type %T", fdb)
+                t.errorf("fileb has unexpected underlying type %T", fdb)
             }
         }
     }
@@ -1182,20 +1182,20 @@ function validate_test_multipart_contents(mutable t: &testing::T, mutable req: &
 function test_multipart_file(mutable t: &testing::T, mutable req: &Request, key: string, expect_filename: string, expect_content: string) -> multipart::File {
     let (f, fh, mutable err) = req.form_file(key)
     if err != nil {
-        t.common.fatalf("FormFile(%q): %q", key, err)
+        t.fatalf("FormFile(%q): %q", key, err)
     }
     if fh.filename != expect_filename {
-        t.common.errorf("filename = %q, want %q", fh.filename, expect_filename)
+        t.errorf("filename = %q, want %q", fh.filename, expect_filename)
     }
     let mutable b = strings::Builder {}
     (_, err) = io::copy(&b, f)
     if err != nil {
-        t.common.fatal("copying contents:", err)
+        t.fatal("copying contents:", err)
     }
     {
         let g = b.string()
         if g != expect_content {
-            t.common.errorf("contents = %q, want %q", g, expect_content)
+            t.errorf("contents = %q, want %q", g, expect_content)
         }
     }
     return f
@@ -1207,39 +1207,39 @@ export function test_request_cookie(mutable t: &testing::T) {
     for tt in [struct { name: string, value: string, expected_err: Error } { name: "foo", value: "bar", expected_err: nil }, struct { name: string, value: string, expected_err: Error } { name: "", expected_err: err_no_cookie }] {
         let (mutable req, mutable err) = new_request("GET", "http://example.com/", nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         req.add_cookie(&Cookie { name: tt.name, value: tt.value })
         let mutable c: &http::Cookie = nil
         (c, err) = req.cookie(tt.name)
         if err != tt.expected_err {
-            t.common.errorf("got %v, want %v", err, tt.expected_err)
+            t.errorf("got %v, want %v", err, tt.expected_err)
         }
         if err != nil {
             continue
         }
         if c.value != tt.value {
-            t.common.errorf("got %v, want %v", c.value, tt.value)
+            t.errorf("got %v, want %v", c.value, tt.value)
         }
         if c.name != tt.name {
-            t.common.errorf("got %s, want %v", tt.name, c.name)
+            t.errorf("got %s, want %v", tt.name, c.name)
         }
     }
 }
 
 export function test_request_cookies_by_name(mutable t: &testing::T) {
     let tests: [struct { in: [&Cookie], filter: string, want: [&Cookie] }] = [
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { "foo", "foo-1" }, &http::Cookie { "bar", "bar" }], filter: "foo", want: [&http::Cookie { "foo", "foo-1" }] },
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { "foo", "foo-1" }, &http::Cookie { "foo", "foo-2" }, &http::Cookie { "bar", "bar" }], filter: "foo", want: [&http::Cookie { "foo", "foo-1" }, &http::Cookie { "foo", "foo-2" }] },
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { "bar", "bar" }], filter: "foo", want: [] },
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { "bar", "bar" }], filter: "", want: [] },
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "foo", value: "foo-1" }, &http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: [&http::Cookie { name: "foo", value: "foo-1" }] },
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "foo", value: "foo-1" }, &http::Cookie { name: "foo", value: "foo-2" }, &http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: [&http::Cookie { name: "foo", value: "foo-1" }, &http::Cookie { name: "foo", value: "foo-2" }] },
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: [] },
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "bar", value: "bar" }], filter: "", want: [] },
         struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [], filter: "foo", want: [] }
     ]
     for tt in tests {
         t.run(tt.filter, function(mutable t: &testing::T) {
             let (mutable req, err) = new_request("GET", "http://example.com/", nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for c in tt.in {
                 req.add_cookie(c)
@@ -1250,7 +1250,7 @@ export function test_request_cookies_by_name(mutable t: &testing::T) {
                     let (blob, _) = json::marshal_indent(v, "", "  ")
                     return blob as string
                 }
-                t.common.fatalf("Result mismatch\n\tGot: %s\n\tWant: %s", as_str(got), as_str(tt.want))
+                t.fatalf("Result mismatch\n\tGot: %s\n\tWant: %s", as_str(got), as_str(tt.want))
             }
         })
     }
@@ -1280,7 +1280,7 @@ function benchmark_read_request(mutable b: &testing::B, mutable request: string)
         while i < b.n {
             let (_, err) = read_request(r)
             if err != nil {
-                b.common.fatalf("failed to read request: %v", err)
+                b.fatalf("failed to read request: %v", err)
             }
             i += 1
         }
@@ -1335,7 +1335,7 @@ export function benchmark_file_and_server_64_mb(b: &testing::B) {
 function benchmark_file_and_server(mutable b: &testing::B, n: int64) {
     let (mutable f, err) = os::create_temp(os::temp_dir(), "go-bench-http-file-and-server")
     if err != nil {
-        b.common.fatalf("Failed to create temp file: %v", err)
+        b.fatalf("Failed to create temp file: %v", err)
     }
     defer function() {
         f.close()
@@ -1344,12 +1344,12 @@ function benchmark_file_and_server(mutable b: &testing::B, n: int64) {
     {
         let (_, err) = io::copy_n(f, rand::reader, n)
         if err != nil {
-            b.common.fatalf("Failed to copy %d bytes: %v", n, err)
+            b.fatalf("Failed to copy %d bytes: %v", n, err)
         }
     }
     run(b, function(b: &testing::B, mode: TestMode) {
         run_file_and_server_benchmarks(b, mode, f, n)
-    }, [HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE])
+    }, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE })
 }
 
 function run_file_and_server_benchmarks(mutable b: &testing::B, mode: TestMode, mutable f: &os::File, n: int64) {
@@ -1372,20 +1372,20 @@ function run_file_and_server_benchmarks(mutable b: &testing::B, mode: TestMode, 
             {
                 let (_, err) = f.seek(0, 0)
                 if err != nil {
-                    b.common.fatalf("Failed to seek back to file: %v", err)
+                    b.fatalf("Failed to seek back to file: %v", err)
                 }
             }
             b.start_timer()
             let (mutable req, mutable err) = new_request("PUT", cst.url, io::nop_closer(f))
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             req.content_length = n
             req.header.set("Content-Type", "application/octet-stream")
             let mutable res: &http::Response = nil
             (res, err) = cst.client().do(req)
             if err != nil {
-                b.common.fatalf("Failed to make request to backend: %v", err)
+                b.fatalf("Failed to make request to backend: %v", err)
             }
             res.body.close()
             b.set_bytes(n)
@@ -1396,7 +1396,7 @@ function run_file_and_server_benchmarks(mutable b: &testing::B, mode: TestMode, 
 
 export function test_err_not_supported(mutable t: &testing::T) {
     if not errors::is(err_not_supported, errors::err_unsupported) {
-        t.common.error("errors.Is(ErrNotSupported, errors.ErrUnsupported) failed")
+        t.error("errors.Is(ErrNotSupported, errors.ErrUnsupported) failed")
     }
 }
 
@@ -1406,7 +1406,7 @@ export function test_path_value_no_match(mutable t: &testing::T) {
         let g = r.path_value("x")
         let w = ""
         if g != w {
-            t.common.errorf("got %q, want %q", g, w)
+            t.errorf("got %q, want %q", g, w)
         }
     }
     r.set_path_value("x", "a")
@@ -1414,7 +1414,7 @@ export function test_path_value_no_match(mutable t: &testing::T) {
         let g = r.path_value("x")
         let w = "a"
         if g != w {
-            t.common.errorf("got %q, want %q", g, w)
+            t.errorf("got %q, want %q", g, w)
         }
     }
 }
@@ -1426,18 +1426,18 @@ export function test_path_value_and_pattern(mutable t: &testing::T) {
             for (name, want) in test.want {
                 let got = r.path_value(name)
                 if got != want {
-                    t.common.errorf("%q, %q: got %q, want %q", test.pattern, name, got, want)
+                    t.errorf("%q, %q: got %q, want %q", test.pattern, name, got, want)
                 }
             }
             if r.pattern != test.pattern {
-                t.common.errorf("pattern: got %s, want %s", r.pattern, test.pattern)
+                t.errorf("pattern: got %s, want %s", r.pattern, test.pattern)
             }
         })
         let mutable server = httptest::new_server(mux)
         defer server.close()
         let (res, err) = get(server.url + test.url)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
     }
@@ -1454,7 +1454,7 @@ export function test_set_path_value(mutable t: &testing::T) {
             {
                 let g = r.path_value(k)
                 if g != w {
-                    t.common.errorf("got %q, want %q", g, w)
+                    t.errorf("got %q, want %q", g, w)
                 }
             }
         }
@@ -1463,7 +1463,7 @@ export function test_set_path_value(mutable t: &testing::T) {
     defer server.close()
     let (res, err) = get(server.url + "/a/b/c/d/e")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }
@@ -1542,27 +1542,35 @@ export function test_status(mutable t: &testing::T) {
     }] {
         let (req, mutable err) = http::new_request(test.method, server.url + test.path, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable res: &http::Response = nil
         (res, err) = http::default_client.do(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
         {
             let g = res.status_code
             let w = test.want_status
             if g != w {
-                t.common.errorf("%s %s: got %d, want %d", test.method, test.path, g, w)
+                t.errorf("%s %s: got %d, want %d", test.method, test.path, g, w)
             }
         }
         {
             let g = res.header.get("Allow")
             let w = test.want_allow
             if g != w {
-                t.common.errorf("%s %s, Allow: got %q, want %q", test.method, test.path, g, w)
+                t.errorf("%s %s, Allow: got %q, want %q", test.method, test.path, g, w)
             }
         }
     }
+}
+
+struct Anon_request_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_request_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

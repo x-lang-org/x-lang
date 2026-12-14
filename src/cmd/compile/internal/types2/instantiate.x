@@ -114,41 +114,44 @@ function (mutable check: &Checker).instance(pos: syntax::Pos, orig: GenericType,
             }
         }
     }
-    when orig is {
-        &Named as orig => {
-            res = check.new_named_instance(pos, orig, targs, expanding)
-        }
-        &Alias as orig => {
-            let mutable tparams = orig.type_params()
-            if not check.validate_t_arg_len(pos, orig.obj_field.object.name(), tparams.len(), targs.length()) {
-                return typ[INVALID]
+    {
+        let orig = orig
+        when orig is {
+            &Named as orig => {
+                res = check.new_named_instance(pos, orig, targs, expanding)
             }
-            if tparams.len() == 0 {
-                return orig
+            &Alias as orig => {
+                let mutable tparams = orig.type_params()
+                if not check.validate_t_arg_len(pos, orig.obj_field.object.name(), tparams.len(), targs.length()) {
+                    return typ[INVALID]
+                }
+                if tparams.len() == 0 {
+                    return orig
+                }
+                res = check.new_alias_instance(pos, orig, targs, expanding, ctxt)
             }
-            res = check.new_alias_instance(pos, orig, targs, expanding, ctxt)
-        }
-        &Signature as orig => {
-            assert(expanding == nil)
-            assert(orig.recv_type_params() == nil)
-            assert(orig.type_params() != nil)
-            let mutable tparams = orig.type_params()
-            if not check.validate_t_arg_len(pos, orig.string(), tparams.len(), targs.length()) {
-                return typ[INVALID]
+            &Signature as orig => {
+                assert(expanding == nil)
+                assert(orig.recv_type_params() == nil)
+                assert(orig.type_params() != nil)
+                let mutable tparams = orig.type_params()
+                if not check.validate_t_arg_len(pos, orig.string(), tparams.len(), targs.length()) {
+                    return typ[INVALID]
+                }
+                if tparams.len() == 0 {
+                    return orig
+                }
+                let mutable sig = assert_as<&Signature>(check.subst(pos, orig, make_subst_map(tparams.list(), targs), nil, ctxt))
+                if sig == orig {
+                    let mutable copy = *sig
+                    sig = &copy
+                }
+                sig.tparams = nil
+                res = sig
             }
-            if tparams.len() == 0 {
-                return orig
+            _ => {
+                panic(fmt::sprintf("%v: cannot instantiate %v", pos, orig))
             }
-            let mutable sig = assert_as<&Signature>(check.subst(pos, orig, make_subst_map(tparams.list(), targs), nil, ctxt))
-            if sig == orig {
-                let mutable copy = *sig
-                sig = &copy
-            }
-            sig.tparams = nil
-            res = sig
-        }
-        _ => {
-            panic(fmt::sprintf("%v: cannot instantiate %v", pos, orig))
         }
     }
     return update_contexts(res)
@@ -315,24 +318,27 @@ function (mutable check: &Checker).implements(v: Type, t: Type, constraint: bool
 // mentions reports whether type T "mentions" typ in an (embedded) element or term
 // of T (whether typ is in the type set of T or not). For better error messages.
 function mentions(t_1: Type, typ: Type) -> boolean {
-    when t_1 is {
-        &Interface as t => {
-            for e in t.embeddeds {
-                if mentions(e, typ) {
-                    return true
+    {
+        let t = t_1
+        when t is {
+            &Interface as t => {
+                for e in t.embeddeds {
+                    if mentions(e, typ) {
+                        return true
+                    }
                 }
             }
-        }
-        &Union as t => {
-            for t in t.terms {
-                if mentions(t.typ, typ) {
-                    return true
+            &Union as t => {
+                for t in t.terms {
+                    if mentions(t.typ, typ) {
+                        return true
+                    }
                 }
             }
-        }
-        _ => {
-            if identical(t, typ) {
-                return true
+            _ => {
+                if identical(t, typ) {
+                    return true
+                }
             }
         }
     }

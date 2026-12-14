@@ -7,7 +7,9 @@ module os
 
 import internal.filepathlite
 import syscall
+import unsafe as _
 
+//go:linkname mkdir_all os.MkdirAll
 // mkdir_all creates a directory named path,
 // along with any necessary parents, and returns nil,
 // or else returns an error.
@@ -53,6 +55,7 @@ export function mkdir_all(path: string, perm: FileMode) -> Error {
     return nil
 }
 
+//go:linkname remove_all os.RemoveAll
 // remove_all removes path and any children it contains.
 // It removes everything it can but returns the first error
 // it encounters. If the path does not exist, RemoveAll
@@ -62,6 +65,7 @@ export function remove_all(path: string) -> Error {
     return remove_all_inner(path)
 }
 
+//go:linkname ends_with_dot os.endsWithDot
 // ends_with_dot reports whether the final component of path is ".".
 function ends_with_dot(path: string) -> boolean {
     if path == "." {

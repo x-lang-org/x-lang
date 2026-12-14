@@ -23,7 +23,7 @@ export function test_read_coff_symbol_aux_info(mutable t: &testing::T) {
     }
     let (mutable f, err) = open("testdata/llvm-mingw-20211002-msvcrt-x86_64-crt2")
     if err != nil {
-        t.common.errorf("open failed with %v", err)
+        t.errorf("open failed with %v", err)
     }
     defer f.close()
     for k in 0..<f.coff_symbols.length() {
@@ -33,37 +33,37 @@ export function test_read_coff_symbol_aux_info(mutable t: &testing::T) {
         }
         let mutable sym = &f.coff_symbols[k]
         if sym.number_of_aux_symbols == 0 {
-            t.common.errorf("expected aux symbols for sym %d", k)
+            t.errorf("expected aux symbols for sym %d", k)
             continue
         }
         let (name, nerr) = sym.full_name(f.string_table)
         if nerr != nil {
-            t.common.errorf("FullName(%d) failed with %v", k, nerr)
+            t.errorf("FullName(%d) failed with %v", k, nerr)
             continue
         }
         if name != tp.name {
-            t.common.errorf("name check for %d, got %s want %s", k, name, tp.name)
+            t.errorf("name check for %d, got %s want %s", k, name, tp.name)
             continue
         }
         let (ap, err) = f.coff_symbol_read_section_def_aux(k)
         if tp.ok {
             if err != nil {
-                t.common.errorf("unexpected failure on %d, got error %v", k, err)
+                t.errorf("unexpected failure on %d, got error %v", k, err)
                 continue
             }
             let got = fmt::sprintf("%+v", *ap)
             if got != tp.auxstr {
-                t.common.errorf("COFFSymbolReadSectionDefAux on %d bad return, got:\n%s\nwant:\n%s\n", k, got, tp.auxstr)
+                t.errorf("COFFSymbolReadSectionDefAux on %d bad return, got:\n%s\nwant:\n%s\n", k, got, tp.auxstr)
                 continue
             }
         } else {
             if err == nil {
-                t.common.errorf("unexpected non-failure on %d", k)
+                t.errorf("unexpected non-failure on %d", k)
                 continue
             }
             let got = fmt::sprintf("%v", err)
             if got != tp.err {
-                t.common.errorf("COFFSymbolReadSectionDefAux %d wrong error, got %q want %q", k, got, tp.err)
+                t.errorf("COFFSymbolReadSectionDefAux %d wrong error, got %q want %q", k, got, tp.err)
                 continue
             }
         }

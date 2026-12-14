@@ -8,7 +8,9 @@ import math
 import cmd.internal.obj
 import cmd.compile.internal.base
 import cmd.compile.internal.types
+import unsafe as _
 
+//go:linkname rewrite_value_amd64 cmd/compile/internal/ssa.rewriteValueAMD64
 function rewrite_value_amd64(mutable v: &Value) -> boolean {
     when v.op is {
         OP_AES_DECRYPT_LAST_ROUND_UINT8X16 => {
@@ -10665,6 +10667,7 @@ function rewrite_value_amd64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_adcq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADCQ
 function rewrite_value_amd64_op_amd64_adcq(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -10727,6 +10730,7 @@ function rewrite_value_amd64_op_amd64_adcq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_adc_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADCQconst
 function rewrite_value_amd64_op_amd64_adc_qconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10766,6 +10770,7 @@ function rewrite_value_amd64_op_amd64_adc_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_addl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDL
 function rewrite_value_amd64_op_amd64_addl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -10985,6 +10990,7 @@ function rewrite_value_amd64_op_amd64_addl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDLconst
 function rewrite_value_amd64_op_amd64_add_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11146,6 +11152,7 @@ function rewrite_value_amd64_op_amd64_add_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_lconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDLconstmodify
 function rewrite_value_amd64_op_amd64_add_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11189,6 +11196,7 @@ function rewrite_value_amd64_op_amd64_add_lconstmodify(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDLload
 function rewrite_value_amd64_op_amd64_add_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11255,6 +11263,7 @@ function rewrite_value_amd64_op_amd64_add_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_lmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDLmodify
 function rewrite_value_amd64_op_amd64_add_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11301,6 +11310,7 @@ function rewrite_value_amd64_op_amd64_add_lmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_addq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDQ
 function rewrite_value_amd64_op_amd64_addq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11544,6 +11554,7 @@ function rewrite_value_amd64_op_amd64_addq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_qcarry cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDQcarry
 function rewrite_value_amd64_op_amd64_add_qcarry(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11573,6 +11584,7 @@ function rewrite_value_amd64_op_amd64_add_qcarry(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDQconst
 function rewrite_value_amd64_op_amd64_add_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11737,6 +11749,7 @@ function rewrite_value_amd64_op_amd64_add_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_qconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDQconstmodify
 function rewrite_value_amd64_op_amd64_add_qconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11780,6 +11793,7 @@ function rewrite_value_amd64_op_amd64_add_qconstmodify(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDQload
 function rewrite_value_amd64_op_amd64_add_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11846,6 +11860,7 @@ function rewrite_value_amd64_op_amd64_add_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_add_qmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDQmodify
 function rewrite_value_amd64_op_amd64_add_qmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11892,6 +11907,7 @@ function rewrite_value_amd64_op_amd64_add_qmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_addsd cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDSD
 function rewrite_value_amd64_op_amd64_addsd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11949,6 +11965,7 @@ function rewrite_value_amd64_op_amd64_addsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_adds_dload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDSDload
 function rewrite_value_amd64_op_amd64_adds_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12015,6 +12032,7 @@ function rewrite_value_amd64_op_amd64_adds_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_addss cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDSS
 function rewrite_value_amd64_op_amd64_addss(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12072,6 +12090,7 @@ function rewrite_value_amd64_op_amd64_addss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_adds_sload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ADDSSload
 function rewrite_value_amd64_op_amd64_adds_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12138,6 +12157,7 @@ function rewrite_value_amd64_op_amd64_adds_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_andl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDL
 function rewrite_value_amd64_op_amd64_andl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12289,6 +12309,7 @@ function rewrite_value_amd64_op_amd64_andl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDLconst
 function rewrite_value_amd64_op_amd64_and_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12350,6 +12371,7 @@ function rewrite_value_amd64_op_amd64_and_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_lconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDLconstmodify
 function rewrite_value_amd64_op_amd64_and_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12393,6 +12415,7 @@ function rewrite_value_amd64_op_amd64_and_lconstmodify(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDLload
 function rewrite_value_amd64_op_amd64_and_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12459,6 +12482,7 @@ function rewrite_value_amd64_op_amd64_and_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_lmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDLmodify
 function rewrite_value_amd64_op_amd64_and_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12505,6 +12529,7 @@ function rewrite_value_amd64_op_amd64_and_lmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_andnl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDNL
 function rewrite_value_amd64_op_amd64_andnl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12525,6 +12550,7 @@ function rewrite_value_amd64_op_amd64_andnl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_andnq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDNQ
 function rewrite_value_amd64_op_amd64_andnq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12545,6 +12571,7 @@ function rewrite_value_amd64_op_amd64_andnq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_andq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDQ
 function rewrite_value_amd64_op_amd64_andq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12723,6 +12750,7 @@ function rewrite_value_amd64_op_amd64_andq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDQconst
 function rewrite_value_amd64_op_amd64_and_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12784,6 +12812,7 @@ function rewrite_value_amd64_op_amd64_and_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_qconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDQconstmodify
 function rewrite_value_amd64_op_amd64_and_qconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12827,6 +12856,7 @@ function rewrite_value_amd64_op_amd64_and_qconstmodify(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDQload
 function rewrite_value_amd64_op_amd64_and_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12893,6 +12923,7 @@ function rewrite_value_amd64_op_amd64_and_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_and_qmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ANDQmodify
 function rewrite_value_amd64_op_amd64_and_qmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12939,6 +12970,7 @@ function rewrite_value_amd64_op_amd64_and_qmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_bsfq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BSFQ
 function rewrite_value_amd64_op_amd64_bsfq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12985,6 +13017,7 @@ function rewrite_value_amd64_op_amd64_bsfq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_bswapl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BSWAPL
 function rewrite_value_amd64_op_amd64_bswapl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13040,6 +13073,7 @@ function rewrite_value_amd64_op_amd64_bswapl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_bswapq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BSWAPQ
 function rewrite_value_amd64_op_amd64_bswapq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -13095,6 +13129,7 @@ function rewrite_value_amd64_op_amd64_bswapq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_btc_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BTCQconst
 function rewrite_value_amd64_op_amd64_btc_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13110,6 +13145,7 @@ function rewrite_value_amd64_op_amd64_btc_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_bt_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BTLconst
 function rewrite_value_amd64_op_amd64_bt_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13245,6 +13281,7 @@ function rewrite_value_amd64_op_amd64_bt_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_bt_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BTQconst
 function rewrite_value_amd64_op_amd64_bt_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13308,6 +13345,7 @@ function rewrite_value_amd64_op_amd64_bt_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_btr_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BTRQconst
 function rewrite_value_amd64_op_amd64_btr_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13345,6 +13383,7 @@ function rewrite_value_amd64_op_amd64_btr_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_bts_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64BTSQconst
 function rewrite_value_amd64_op_amd64_bts_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13382,6 +13421,7 @@ function rewrite_value_amd64_op_amd64_bts_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlcc cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLCC
 function rewrite_value_amd64_op_amd64_cmovlcc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -13440,6 +13480,7 @@ function rewrite_value_amd64_op_amd64_cmovlcc(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlcs cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLCS
 function rewrite_value_amd64_op_amd64_cmovlcs(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -13498,6 +13539,7 @@ function rewrite_value_amd64_op_amd64_cmovlcs(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovleq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLEQ
 function rewrite_value_amd64_op_amd64_cmovleq(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15011,6 +15053,7 @@ function rewrite_value_amd64_op_amd64_cmovleq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlge cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLGE
 function rewrite_value_amd64_op_amd64_cmovlge(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15106,6 +15149,7 @@ function rewrite_value_amd64_op_amd64_cmovlge(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlgt cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLGT
 function rewrite_value_amd64_op_amd64_cmovlgt(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15164,6 +15208,7 @@ function rewrite_value_amd64_op_amd64_cmovlgt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlhi cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLHI
 function rewrite_value_amd64_op_amd64_cmovlhi(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15222,6 +15267,7 @@ function rewrite_value_amd64_op_amd64_cmovlhi(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlle cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLLE
 function rewrite_value_amd64_op_amd64_cmovlle(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15280,6 +15326,7 @@ function rewrite_value_amd64_op_amd64_cmovlle(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlls cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLLS
 function rewrite_value_amd64_op_amd64_cmovlls(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15338,6 +15385,7 @@ function rewrite_value_amd64_op_amd64_cmovlls(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovllt cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLLT
 function rewrite_value_amd64_op_amd64_cmovllt(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -15433,6 +15481,7 @@ function rewrite_value_amd64_op_amd64_cmovllt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovlne cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVLNE
 function rewrite_value_amd64_op_amd64_cmovlne(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -17502,6 +17551,7 @@ function rewrite_value_amd64_op_amd64_cmovlne(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqcc cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQCC
 function rewrite_value_amd64_op_amd64_cmovqcc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -17560,6 +17610,7 @@ function rewrite_value_amd64_op_amd64_cmovqcc(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqcs cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQCS
 function rewrite_value_amd64_op_amd64_cmovqcs(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -17618,6 +17669,7 @@ function rewrite_value_amd64_op_amd64_cmovqcs(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqeq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQEQ
 function rewrite_value_amd64_op_amd64_cmovqeq(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19171,6 +19223,7 @@ function rewrite_value_amd64_op_amd64_cmovqeq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqge cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQGE
 function rewrite_value_amd64_op_amd64_cmovqge(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19266,6 +19319,7 @@ function rewrite_value_amd64_op_amd64_cmovqge(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqgt cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQGT
 function rewrite_value_amd64_op_amd64_cmovqgt(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19324,6 +19378,7 @@ function rewrite_value_amd64_op_amd64_cmovqgt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqhi cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQHI
 function rewrite_value_amd64_op_amd64_cmovqhi(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19382,6 +19437,7 @@ function rewrite_value_amd64_op_amd64_cmovqhi(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqle cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQLE
 function rewrite_value_amd64_op_amd64_cmovqle(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19440,6 +19496,7 @@ function rewrite_value_amd64_op_amd64_cmovqle(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqls cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQLS
 function rewrite_value_amd64_op_amd64_cmovqls(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19498,6 +19555,7 @@ function rewrite_value_amd64_op_amd64_cmovqls(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqlt cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQLT
 function rewrite_value_amd64_op_amd64_cmovqlt(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -19593,6 +19651,7 @@ function rewrite_value_amd64_op_amd64_cmovqlt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovqne cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVQNE
 function rewrite_value_amd64_op_amd64_cmovqne(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -21662,6 +21721,7 @@ function rewrite_value_amd64_op_amd64_cmovqne(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwcc cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWCC
 function rewrite_value_amd64_op_amd64_cmovwcc(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -21720,6 +21780,7 @@ function rewrite_value_amd64_op_amd64_cmovwcc(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwcs cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWCS
 function rewrite_value_amd64_op_amd64_cmovwcs(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -21778,6 +21839,7 @@ function rewrite_value_amd64_op_amd64_cmovwcs(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovweq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWEQ
 function rewrite_value_amd64_op_amd64_cmovweq(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23226,6 +23288,7 @@ function rewrite_value_amd64_op_amd64_cmovweq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwge cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWGE
 function rewrite_value_amd64_op_amd64_cmovwge(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23284,6 +23347,7 @@ function rewrite_value_amd64_op_amd64_cmovwge(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwgt cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWGT
 function rewrite_value_amd64_op_amd64_cmovwgt(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23342,6 +23406,7 @@ function rewrite_value_amd64_op_amd64_cmovwgt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwhi cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWHI
 function rewrite_value_amd64_op_amd64_cmovwhi(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23400,6 +23465,7 @@ function rewrite_value_amd64_op_amd64_cmovwhi(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwle cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWLE
 function rewrite_value_amd64_op_amd64_cmovwle(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23458,6 +23524,7 @@ function rewrite_value_amd64_op_amd64_cmovwle(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwls cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWLS
 function rewrite_value_amd64_op_amd64_cmovwls(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23516,6 +23583,7 @@ function rewrite_value_amd64_op_amd64_cmovwls(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwlt cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWLT
 function rewrite_value_amd64_op_amd64_cmovwlt(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -23574,6 +23642,7 @@ function rewrite_value_amd64_op_amd64_cmovwlt(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmovwne cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMOVWNE
 function rewrite_value_amd64_op_amd64_cmovwne(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -25578,6 +25647,7 @@ function rewrite_value_amd64_op_amd64_cmovwne(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmpb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPB
 function rewrite_value_amd64_op_amd64_cmpb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -25661,6 +25731,7 @@ function rewrite_value_amd64_op_amd64_cmpb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_bconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPBconst
 function rewrite_value_amd64_op_amd64_cmp_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -25804,6 +25875,7 @@ function rewrite_value_amd64_op_amd64_cmp_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_bconstload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPBconstload
 function rewrite_value_amd64_op_amd64_cmp_bconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -25847,6 +25919,7 @@ function rewrite_value_amd64_op_amd64_cmp_bconstload(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_bload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPBload
 function rewrite_value_amd64_op_amd64_cmp_bload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -25908,6 +25981,7 @@ function rewrite_value_amd64_op_amd64_cmp_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmpl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPL
 function rewrite_value_amd64_op_amd64_cmpl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -25991,6 +26065,7 @@ function rewrite_value_amd64_op_amd64_cmpl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPLconst
 function rewrite_value_amd64_op_amd64_cmp_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -26146,6 +26221,7 @@ function rewrite_value_amd64_op_amd64_cmp_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_lconstload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPLconstload
 function rewrite_value_amd64_op_amd64_cmp_lconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -26189,6 +26265,7 @@ function rewrite_value_amd64_op_amd64_cmp_lconstload(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPLload
 function rewrite_value_amd64_op_amd64_cmp_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -26250,6 +26327,7 @@ function rewrite_value_amd64_op_amd64_cmp_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmpq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPQ
 function rewrite_value_amd64_op_amd64_cmpq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -26414,6 +26492,7 @@ function rewrite_value_amd64_op_amd64_cmpq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPQconst
 function rewrite_value_amd64_op_amd64_cmp_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -26597,6 +26676,7 @@ function rewrite_value_amd64_op_amd64_cmp_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_qconstload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPQconstload
 function rewrite_value_amd64_op_amd64_cmp_qconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -26640,6 +26720,7 @@ function rewrite_value_amd64_op_amd64_cmp_qconstload(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPQload
 function rewrite_value_amd64_op_amd64_cmp_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -26704,6 +26785,7 @@ function rewrite_value_amd64_op_amd64_cmp_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmpw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPW
 function rewrite_value_amd64_op_amd64_cmpw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -26787,6 +26869,7 @@ function rewrite_value_amd64_op_amd64_cmpw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_wconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPWconst
 function rewrite_value_amd64_op_amd64_cmp_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -26930,6 +27013,7 @@ function rewrite_value_amd64_op_amd64_cmp_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_wconstload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPWconstload
 function rewrite_value_amd64_op_amd64_cmp_wconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -26973,6 +27057,7 @@ function rewrite_value_amd64_op_amd64_cmp_wconstload(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmp_wload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPWload
 function rewrite_value_amd64_op_amd64_cmp_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -27034,6 +27119,7 @@ function rewrite_value_amd64_op_amd64_cmp_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmpxchg_llock cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPXCHGLlock
 function rewrite_value_amd64_op_amd64_cmpxchg_llock(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -27062,6 +27148,7 @@ function rewrite_value_amd64_op_amd64_cmpxchg_llock(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cmpxchg_qlock cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CMPXCHGQlock
 function rewrite_value_amd64_op_amd64_cmpxchg_qlock(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -27090,6 +27177,7 @@ function rewrite_value_amd64_op_amd64_cmpxchg_qlock(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_cvtsd2_ss cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64CVTSD2SS
 function rewrite_value_amd64_op_amd64_cvtsd2_ss(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27110,6 +27198,7 @@ function rewrite_value_amd64_op_amd64_cvtsd2_ss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_divsd cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64DIVSD
 function rewrite_value_amd64_op_amd64_divsd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27135,6 +27224,7 @@ function rewrite_value_amd64_op_amd64_divsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_divs_dload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64DIVSDload
 function rewrite_value_amd64_op_amd64_divs_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -27181,6 +27271,7 @@ function rewrite_value_amd64_op_amd64_divs_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_divss cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64DIVSS
 function rewrite_value_amd64_op_amd64_divss(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27206,6 +27297,7 @@ function rewrite_value_amd64_op_amd64_divss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_divs_sload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64DIVSSload
 function rewrite_value_amd64_op_amd64_divs_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -27252,6 +27344,7 @@ function rewrite_value_amd64_op_amd64_divs_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_hmull cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64HMULL
 function rewrite_value_amd64_op_amd64_hmull(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27268,6 +27361,7 @@ function rewrite_value_amd64_op_amd64_hmull(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_hmullu cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64HMULLU
 function rewrite_value_amd64_op_amd64_hmullu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27284,6 +27378,7 @@ function rewrite_value_amd64_op_amd64_hmullu(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_hmulq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64HMULQ
 function rewrite_value_amd64_op_amd64_hmulq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27300,6 +27395,7 @@ function rewrite_value_amd64_op_amd64_hmulq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_hmulqu cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64HMULQU
 function rewrite_value_amd64_op_amd64_hmulqu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27316,6 +27412,7 @@ function rewrite_value_amd64_op_amd64_hmulqu(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_kandb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64KANDB
 function rewrite_value_amd64_op_amd64_kandb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27339,6 +27436,7 @@ function rewrite_value_amd64_op_amd64_kandb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_kandw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64KANDW
 function rewrite_value_amd64_op_amd64_kandw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27362,6 +27460,7 @@ function rewrite_value_amd64_op_amd64_kandw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_kmov_bk cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64KMOVBk
 function rewrite_value_amd64_op_amd64_kmov_bk(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27385,6 +27484,7 @@ function rewrite_value_amd64_op_amd64_kmov_bk(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_kmov_dk cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64KMOVDk
 function rewrite_value_amd64_op_amd64_kmov_dk(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27408,6 +27508,7 @@ function rewrite_value_amd64_op_amd64_kmov_dk(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_kmov_qk cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64KMOVQk
 function rewrite_value_amd64_op_amd64_kmov_qk(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27431,6 +27532,7 @@ function rewrite_value_amd64_op_amd64_kmov_qk(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_kmov_wk cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64KMOVWk
 function rewrite_value_amd64_op_amd64_kmov_wk(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27454,6 +27556,7 @@ function rewrite_value_amd64_op_amd64_kmov_wk(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leal cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAL
 function rewrite_value_amd64_op_amd64_leal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27504,6 +27607,7 @@ function rewrite_value_amd64_op_amd64_leal(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leal1 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAL1
 function rewrite_value_amd64_op_amd64_leal1(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -27608,6 +27712,7 @@ function rewrite_value_amd64_op_amd64_leal1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leal2 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAL2
 function rewrite_value_amd64_op_amd64_leal2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27699,6 +27804,7 @@ function rewrite_value_amd64_op_amd64_leal2(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leal4 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAL4
 function rewrite_value_amd64_op_amd64_leal4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27759,6 +27865,7 @@ function rewrite_value_amd64_op_amd64_leal4(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leal8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAL8
 function rewrite_value_amd64_op_amd64_leal8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -27801,6 +27908,7 @@ function rewrite_value_amd64_op_amd64_leal8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leaq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAQ
 function rewrite_value_amd64_op_amd64_leaq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -27945,6 +28053,7 @@ function rewrite_value_amd64_op_amd64_leaq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leaq1 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAQ1
 function rewrite_value_amd64_op_amd64_leaq1(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -28159,6 +28268,7 @@ function rewrite_value_amd64_op_amd64_leaq1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leaq2 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAQ2
 function rewrite_value_amd64_op_amd64_leaq2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -28322,6 +28432,7 @@ function rewrite_value_amd64_op_amd64_leaq2(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leaq4 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAQ4
 function rewrite_value_amd64_op_amd64_leaq4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -28454,6 +28565,7 @@ function rewrite_value_amd64_op_amd64_leaq4(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_leaq8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LEAQ8
 function rewrite_value_amd64_op_amd64_leaq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -28549,6 +28661,7 @@ function rewrite_value_amd64_op_amd64_leaq8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_lowered_panic_bounds_cr cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LoweredPanicBoundsCR
 function rewrite_value_amd64_op_amd64_lowered_panic_bounds_cr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -28569,6 +28682,7 @@ function rewrite_value_amd64_op_amd64_lowered_panic_bounds_cr(mutable v: &Value)
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LoweredPanicBoundsRC
 function rewrite_value_amd64_op_amd64_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -28589,6 +28703,7 @@ function rewrite_value_amd64_op_amd64_lowered_panic_bounds_rc(mutable v: &Value)
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64LoweredPanicBoundsRR
 function rewrite_value_amd64_op_amd64_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -28624,6 +28739,7 @@ function rewrite_value_amd64_op_amd64_lowered_panic_bounds_rr(mutable v: &Value)
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movbe_lstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBELstore
 function rewrite_value_amd64_op_amd64_movbe_lstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -28650,6 +28766,7 @@ function rewrite_value_amd64_op_amd64_movbe_lstore(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movbe_qstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBEQstore
 function rewrite_value_amd64_op_amd64_movbe_qstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -28676,6 +28793,7 @@ function rewrite_value_amd64_op_amd64_movbe_qstore(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movbe_wstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBEWstore
 function rewrite_value_amd64_op_amd64_movbe_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -28702,6 +28820,7 @@ function rewrite_value_amd64_op_amd64_movbe_wstore(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movbqsx cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBQSX
 function rewrite_value_amd64_op_amd64_movbqsx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -28811,6 +28930,7 @@ function rewrite_value_amd64_op_amd64_movbqsx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movbqs_xload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBQSXload
 function rewrite_value_amd64_op_amd64_movbqs_xload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -28864,6 +28984,7 @@ function rewrite_value_amd64_op_amd64_movbqs_xload(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movbqzx cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBQZX
 function rewrite_value_amd64_op_amd64_movbqzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -28970,6 +29091,7 @@ function rewrite_value_amd64_op_amd64_movbqzx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_batomicload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBatomicload
 function rewrite_value_amd64_op_amd64_mov_batomicload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -29013,6 +29135,7 @@ function rewrite_value_amd64_op_amd64_mov_batomicload(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_bload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBload
 function rewrite_value_amd64_op_amd64_mov_bload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -29084,6 +29207,7 @@ function rewrite_value_amd64_op_amd64_mov_bload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_bstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBstore
 function rewrite_value_amd64_op_amd64_mov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -29395,6 +29519,7 @@ function rewrite_value_amd64_op_amd64_mov_bstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_bstoreconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVBstoreconst
 function rewrite_value_amd64_op_amd64_mov_bstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -29438,6 +29563,7 @@ function rewrite_value_amd64_op_amd64_mov_bstoreconst(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movlqsx cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLQSX
 function rewrite_value_amd64_op_amd64_movlqsx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -29525,6 +29651,7 @@ function rewrite_value_amd64_op_amd64_movlqsx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movlqs_xload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLQSXload
 function rewrite_value_amd64_op_amd64_movlqs_xload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -29580,6 +29707,7 @@ function rewrite_value_amd64_op_amd64_movlqs_xload(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movlqzx cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLQZX
 function rewrite_value_amd64_op_amd64_movlqzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -29664,6 +29792,7 @@ function rewrite_value_amd64_op_amd64_movlqzx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_latomicload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLatomicload
 function rewrite_value_amd64_op_amd64_mov_latomicload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -29707,6 +29836,7 @@ function rewrite_value_amd64_op_amd64_mov_latomicload(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_lf2i cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLf2i
 function rewrite_value_amd64_op_amd64_mov_lf2i(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -29731,6 +29861,7 @@ function rewrite_value_amd64_op_amd64_mov_lf2i(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_li2f cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLi2f
 function rewrite_value_amd64_op_amd64_mov_li2f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -29755,6 +29886,7 @@ function rewrite_value_amd64_op_amd64_mov_li2f(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLload
 function rewrite_value_amd64_op_amd64_mov_lload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -29855,6 +29987,7 @@ function rewrite_value_amd64_op_amd64_mov_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_lstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLstore
 function rewrite_value_amd64_op_amd64_mov_lstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -30361,6 +30494,7 @@ function rewrite_value_amd64_op_amd64_mov_lstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_lstoreconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVLstoreconst
 function rewrite_value_amd64_op_amd64_mov_lstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -30404,6 +30538,7 @@ function rewrite_value_amd64_op_amd64_mov_lstoreconst(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_oload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVOload
 function rewrite_value_amd64_op_amd64_mov_oload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -30447,6 +30582,7 @@ function rewrite_value_amd64_op_amd64_mov_oload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_ostore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVOstore
 function rewrite_value_amd64_op_amd64_mov_ostore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -30527,6 +30663,7 @@ function rewrite_value_amd64_op_amd64_mov_ostore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_ostoreconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVOstoreconst
 function rewrite_value_amd64_op_amd64_mov_ostoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -30570,6 +30707,7 @@ function rewrite_value_amd64_op_amd64_mov_ostoreconst(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_qatomicload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVQatomicload
 function rewrite_value_amd64_op_amd64_mov_qatomicload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -30613,6 +30751,7 @@ function rewrite_value_amd64_op_amd64_mov_qatomicload(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_qf2i cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVQf2i
 function rewrite_value_amd64_op_amd64_mov_qf2i(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -30637,6 +30776,7 @@ function rewrite_value_amd64_op_amd64_mov_qf2i(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_qi2f cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVQi2f
 function rewrite_value_amd64_op_amd64_mov_qi2f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -30661,6 +30801,7 @@ function rewrite_value_amd64_op_amd64_mov_qi2f(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVQload
 function rewrite_value_amd64_op_amd64_mov_qload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -30748,6 +30889,7 @@ function rewrite_value_amd64_op_amd64_mov_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_qstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVQstore
 function rewrite_value_amd64_op_amd64_mov_qstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -31281,6 +31423,7 @@ function rewrite_value_amd64_op_amd64_mov_qstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_qstoreconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVQstoreconst
 function rewrite_value_amd64_op_amd64_mov_qstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31370,6 +31513,7 @@ function rewrite_value_amd64_op_amd64_mov_qstoreconst(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movs_dload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVSDload
 function rewrite_value_amd64_op_amd64_movs_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31428,6 +31572,7 @@ function rewrite_value_amd64_op_amd64_movs_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movs_dstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVSDstore
 function rewrite_value_amd64_op_amd64_movs_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -31511,6 +31656,7 @@ function rewrite_value_amd64_op_amd64_movs_dstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movs_sload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVSSload
 function rewrite_value_amd64_op_amd64_movs_sload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31569,6 +31715,7 @@ function rewrite_value_amd64_op_amd64_movs_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movs_sstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVSSstore
 function rewrite_value_amd64_op_amd64_movs_sstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -31652,6 +31799,7 @@ function rewrite_value_amd64_op_amd64_movs_sstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movwqsx cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVWQSX
 function rewrite_value_amd64_op_amd64_movwqsx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -31750,6 +31898,7 @@ function rewrite_value_amd64_op_amd64_movwqsx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movwqs_xload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVWQSXload
 function rewrite_value_amd64_op_amd64_movwqs_xload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31805,6 +31954,7 @@ function rewrite_value_amd64_op_amd64_movwqs_xload(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_movwqzx cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVWQZX
 function rewrite_value_amd64_op_amd64_movwqzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -31900,6 +32050,7 @@ function rewrite_value_amd64_op_amd64_movwqzx(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_wload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVWload
 function rewrite_value_amd64_op_amd64_mov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31973,6 +32124,7 @@ function rewrite_value_amd64_op_amd64_mov_wload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_wstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVWstore
 function rewrite_value_amd64_op_amd64_mov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -32113,6 +32265,7 @@ function rewrite_value_amd64_op_amd64_mov_wstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mov_wstoreconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MOVWstoreconst
 function rewrite_value_amd64_op_amd64_mov_wstoreconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -32156,6 +32309,7 @@ function rewrite_value_amd64_op_amd64_mov_wstoreconst(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mull cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULL
 function rewrite_value_amd64_op_amd64_mull(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -32181,6 +32335,7 @@ function rewrite_value_amd64_op_amd64_mull(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mul_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULLconst
 function rewrite_value_amd64_op_amd64_mul_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -32235,6 +32390,7 @@ function rewrite_value_amd64_op_amd64_mul_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mulq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULQ
 function rewrite_value_amd64_op_amd64_mulq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -32264,6 +32420,7 @@ function rewrite_value_amd64_op_amd64_mulq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mul_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULQconst
 function rewrite_value_amd64_op_amd64_mul_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -32335,6 +32492,7 @@ function rewrite_value_amd64_op_amd64_mul_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mulsd cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULSD
 function rewrite_value_amd64_op_amd64_mulsd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -32369,6 +32527,7 @@ function rewrite_value_amd64_op_amd64_mulsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_muls_dload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULSDload
 function rewrite_value_amd64_op_amd64_muls_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -32435,6 +32594,7 @@ function rewrite_value_amd64_op_amd64_muls_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_mulss cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULSS
 function rewrite_value_amd64_op_amd64_mulss(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -32469,6 +32629,7 @@ function rewrite_value_amd64_op_amd64_mulss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_muls_sload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64MULSSload
 function rewrite_value_amd64_op_amd64_muls_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -32535,6 +32696,7 @@ function rewrite_value_amd64_op_amd64_muls_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_negl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64NEGL
 function rewrite_value_amd64_op_amd64_negl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32571,6 +32733,7 @@ function rewrite_value_amd64_op_amd64_negl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_negq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64NEGQ
 function rewrite_value_amd64_op_amd64_negq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32625,6 +32788,7 @@ function rewrite_value_amd64_op_amd64_negq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_notl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64NOTL
 function rewrite_value_amd64_op_amd64_notl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32639,6 +32803,7 @@ function rewrite_value_amd64_op_amd64_notl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_notq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64NOTQ
 function rewrite_value_amd64_op_amd64_notq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32653,6 +32818,7 @@ function rewrite_value_amd64_op_amd64_notq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_orl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORL
 function rewrite_value_amd64_op_amd64_orl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -32737,6 +32903,7 @@ function rewrite_value_amd64_op_amd64_orl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORLconst
 function rewrite_value_amd64_op_amd64_or_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32780,6 +32947,7 @@ function rewrite_value_amd64_op_amd64_or_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_lconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORLconstmodify
 function rewrite_value_amd64_op_amd64_or_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -32823,6 +32991,7 @@ function rewrite_value_amd64_op_amd64_or_lconstmodify(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORLload
 function rewrite_value_amd64_op_amd64_or_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -32889,6 +33058,7 @@ function rewrite_value_amd64_op_amd64_or_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_lmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORLmodify
 function rewrite_value_amd64_op_amd64_or_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -32935,6 +33105,7 @@ function rewrite_value_amd64_op_amd64_or_lmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_orq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORQ
 function rewrite_value_amd64_op_amd64_orq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -33087,6 +33258,7 @@ function rewrite_value_amd64_op_amd64_orq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORQconst
 function rewrite_value_amd64_op_amd64_or_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33130,6 +33302,7 @@ function rewrite_value_amd64_op_amd64_or_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_qconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORQconstmodify
 function rewrite_value_amd64_op_amd64_or_qconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33173,6 +33346,7 @@ function rewrite_value_amd64_op_amd64_or_qconstmodify(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORQload
 function rewrite_value_amd64_op_amd64_or_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -33239,6 +33413,7 @@ function rewrite_value_amd64_op_amd64_or_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_or_qmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ORQmodify
 function rewrite_value_amd64_op_amd64_or_qmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -33285,6 +33460,7 @@ function rewrite_value_amd64_op_amd64_or_qmodify(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rolb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLB
 function rewrite_value_amd64_op_amd64_rolb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33333,6 +33509,7 @@ function rewrite_value_amd64_op_amd64_rolb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rol_bconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLBconst
 function rewrite_value_amd64_op_amd64_rol_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33346,6 +33523,7 @@ function rewrite_value_amd64_op_amd64_rol_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_roll cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLL
 function rewrite_value_amd64_op_amd64_roll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33394,6 +33572,7 @@ function rewrite_value_amd64_op_amd64_roll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rol_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLLconst
 function rewrite_value_amd64_op_amd64_rol_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33407,6 +33586,7 @@ function rewrite_value_amd64_op_amd64_rol_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rolq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLQ
 function rewrite_value_amd64_op_amd64_rolq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33455,6 +33635,7 @@ function rewrite_value_amd64_op_amd64_rolq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rol_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLQconst
 function rewrite_value_amd64_op_amd64_rol_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33468,6 +33649,7 @@ function rewrite_value_amd64_op_amd64_rol_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rolw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLW
 function rewrite_value_amd64_op_amd64_rolw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33516,6 +33698,7 @@ function rewrite_value_amd64_op_amd64_rolw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rol_wconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64ROLWconst
 function rewrite_value_amd64_op_amd64_rol_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33529,6 +33712,7 @@ function rewrite_value_amd64_op_amd64_rol_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rorb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64RORB
 function rewrite_value_amd64_op_amd64_rorb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33577,6 +33761,7 @@ function rewrite_value_amd64_op_amd64_rorb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rorl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64RORL
 function rewrite_value_amd64_op_amd64_rorl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33625,6 +33810,7 @@ function rewrite_value_amd64_op_amd64_rorl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rorq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64RORQ
 function rewrite_value_amd64_op_amd64_rorq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33673,6 +33859,7 @@ function rewrite_value_amd64_op_amd64_rorq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_rorw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64RORW
 function rewrite_value_amd64_op_amd64_rorw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33721,6 +33908,7 @@ function rewrite_value_amd64_op_amd64_rorw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sarb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARB
 function rewrite_value_amd64_op_amd64_sarb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33749,6 +33937,7 @@ function rewrite_value_amd64_op_amd64_sarb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sar_bconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARBconst
 function rewrite_value_amd64_op_amd64_sar_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33772,6 +33961,7 @@ function rewrite_value_amd64_op_amd64_sar_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sarl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARL
 function rewrite_value_amd64_op_amd64_sarl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33960,6 +34150,7 @@ function rewrite_value_amd64_op_amd64_sarl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sar_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARLconst
 function rewrite_value_amd64_op_amd64_sar_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -33983,6 +34174,7 @@ function rewrite_value_amd64_op_amd64_sar_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sarq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARQ
 function rewrite_value_amd64_op_amd64_sarq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34171,6 +34363,7 @@ function rewrite_value_amd64_op_amd64_sarq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sar_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARQconst
 function rewrite_value_amd64_op_amd64_sar_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -34194,6 +34387,7 @@ function rewrite_value_amd64_op_amd64_sar_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sarw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARW
 function rewrite_value_amd64_op_amd64_sarw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34222,6 +34416,7 @@ function rewrite_value_amd64_op_amd64_sarw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sar_wconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARWconst
 function rewrite_value_amd64_op_amd64_sar_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -34245,6 +34440,7 @@ function rewrite_value_amd64_op_amd64_sar_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sarx_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARXLload
 function rewrite_value_amd64_op_amd64_sarx_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -34272,6 +34468,7 @@ function rewrite_value_amd64_op_amd64_sarx_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sarx_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SARXQload
 function rewrite_value_amd64_op_amd64_sarx_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -34317,6 +34514,7 @@ function rewrite_value_amd64_op_amd64_sarx_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sbb_lcarrymask cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SBBLcarrymask
 function rewrite_value_amd64_op_amd64_sbb_lcarrymask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -34362,6 +34560,7 @@ function rewrite_value_amd64_op_amd64_sbb_lcarrymask(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sbbq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SBBQ
 function rewrite_value_amd64_op_amd64_sbbq(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -34415,6 +34614,7 @@ function rewrite_value_amd64_op_amd64_sbbq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sbb_qcarrymask cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SBBQcarrymask
 function rewrite_value_amd64_op_amd64_sbb_qcarrymask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -34460,6 +34660,7 @@ function rewrite_value_amd64_op_amd64_sbb_qcarrymask(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sbb_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SBBQconst
 function rewrite_value_amd64_op_amd64_sbb_qconst(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34499,6 +34700,7 @@ function rewrite_value_amd64_op_amd64_sbb_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_seta cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETA
 function rewrite_value_amd64_op_amd64_seta(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -34553,6 +34755,7 @@ function rewrite_value_amd64_op_amd64_seta(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setae cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETAE
 function rewrite_value_amd64_op_amd64_setae(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -34715,6 +34918,7 @@ function rewrite_value_amd64_op_amd64_setae(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_seta_estore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETAEstore
 function rewrite_value_amd64_op_amd64_seta_estore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -34858,6 +35062,7 @@ function rewrite_value_amd64_op_amd64_seta_estore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_set_astore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETAstore
 function rewrite_value_amd64_op_amd64_set_astore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -35001,6 +35206,7 @@ function rewrite_value_amd64_op_amd64_set_astore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETB
 function rewrite_value_amd64_op_amd64_setb(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -35156,6 +35362,7 @@ function rewrite_value_amd64_op_amd64_setb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setbe cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETBE
 function rewrite_value_amd64_op_amd64_setbe(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35210,6 +35417,7 @@ function rewrite_value_amd64_op_amd64_setbe(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setb_estore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETBEstore
 function rewrite_value_amd64_op_amd64_setb_estore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -35353,6 +35561,7 @@ function rewrite_value_amd64_op_amd64_setb_estore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_set_bstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETBstore
 function rewrite_value_amd64_op_amd64_set_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -35496,6 +35705,7 @@ function rewrite_value_amd64_op_amd64_set_bstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_seteq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETEQ
 function rewrite_value_amd64_op_amd64_seteq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -37448,6 +37658,7 @@ function rewrite_value_amd64_op_amd64_seteq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sete_qstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETEQstore
 function rewrite_value_amd64_op_amd64_sete_qstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -38036,6 +38247,7 @@ function rewrite_value_amd64_op_amd64_sete_qstore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setg cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETG
 function rewrite_value_amd64_op_amd64_setg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -38090,6 +38302,7 @@ function rewrite_value_amd64_op_amd64_setg(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setge cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETGE
 function rewrite_value_amd64_op_amd64_setge(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -38177,6 +38390,7 @@ function rewrite_value_amd64_op_amd64_setge(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setg_estore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETGEstore
 function rewrite_value_amd64_op_amd64_setg_estore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -38320,6 +38534,7 @@ function rewrite_value_amd64_op_amd64_setg_estore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_set_gstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETGstore
 function rewrite_value_amd64_op_amd64_set_gstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -38463,6 +38678,7 @@ function rewrite_value_amd64_op_amd64_set_gstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETL
 function rewrite_value_amd64_op_amd64_setl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -38550,6 +38766,7 @@ function rewrite_value_amd64_op_amd64_setl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setle cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETLE
 function rewrite_value_amd64_op_amd64_setle(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -38604,6 +38821,7 @@ function rewrite_value_amd64_op_amd64_setle(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setl_estore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETLEstore
 function rewrite_value_amd64_op_amd64_setl_estore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -38747,6 +38965,7 @@ function rewrite_value_amd64_op_amd64_setl_estore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_set_lstore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETLstore
 function rewrite_value_amd64_op_amd64_set_lstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -38890,6 +39109,7 @@ function rewrite_value_amd64_op_amd64_set_lstore(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setne cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETNE
 function rewrite_value_amd64_op_amd64_setne(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -41114,6 +41334,7 @@ function rewrite_value_amd64_op_amd64_setne(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_setn_estore cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SETNEstore
 function rewrite_value_amd64_op_amd64_setn_estore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -41702,6 +41923,7 @@ function rewrite_value_amd64_op_amd64_setn_estore(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shll cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHLL
 function rewrite_value_amd64_op_amd64_shll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -41890,6 +42112,7 @@ function rewrite_value_amd64_op_amd64_shll(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shl_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHLLconst
 function rewrite_value_amd64_op_amd64_shl_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -41936,6 +42159,7 @@ function rewrite_value_amd64_op_amd64_shl_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shlq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHLQ
 function rewrite_value_amd64_op_amd64_shlq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42124,6 +42348,7 @@ function rewrite_value_amd64_op_amd64_shlq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shl_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHLQconst
 function rewrite_value_amd64_op_amd64_shl_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42180,6 +42405,7 @@ function rewrite_value_amd64_op_amd64_shl_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shlx_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHLXLload
 function rewrite_value_amd64_op_amd64_shlx_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -42207,6 +42433,7 @@ function rewrite_value_amd64_op_amd64_shlx_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shlx_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHLXQload
 function rewrite_value_amd64_op_amd64_shlx_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -42252,6 +42479,7 @@ function rewrite_value_amd64_op_amd64_shlx_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shrb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRB
 function rewrite_value_amd64_op_amd64_shrb(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42310,6 +42538,7 @@ function rewrite_value_amd64_op_amd64_shrb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shr_bconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRBconst
 function rewrite_value_amd64_op_amd64_shr_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42323,6 +42552,7 @@ function rewrite_value_amd64_op_amd64_shr_bconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shrl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRL
 function rewrite_value_amd64_op_amd64_shrl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42511,6 +42741,7 @@ function rewrite_value_amd64_op_amd64_shrl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shr_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRLconst
 function rewrite_value_amd64_op_amd64_shr_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42537,6 +42768,7 @@ function rewrite_value_amd64_op_amd64_shr_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shrq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRQ
 function rewrite_value_amd64_op_amd64_shrq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42725,6 +42957,7 @@ function rewrite_value_amd64_op_amd64_shrq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shr_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRQconst
 function rewrite_value_amd64_op_amd64_shr_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42751,6 +42984,7 @@ function rewrite_value_amd64_op_amd64_shr_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shrw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRW
 function rewrite_value_amd64_op_amd64_shrw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42809,6 +43043,7 @@ function rewrite_value_amd64_op_amd64_shrw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shr_wconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRWconst
 function rewrite_value_amd64_op_amd64_shr_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42822,6 +43057,7 @@ function rewrite_value_amd64_op_amd64_shr_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shrx_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRXLload
 function rewrite_value_amd64_op_amd64_shrx_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -42849,6 +43085,7 @@ function rewrite_value_amd64_op_amd64_shrx_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_shrx_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SHRXQload
 function rewrite_value_amd64_op_amd64_shrx_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -42894,6 +43131,7 @@ function rewrite_value_amd64_op_amd64_shrx_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_subl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBL
 function rewrite_value_amd64_op_amd64_subl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42953,6 +43191,7 @@ function rewrite_value_amd64_op_amd64_subl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBLconst
 function rewrite_value_amd64_op_amd64_sub_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42973,6 +43212,7 @@ function rewrite_value_amd64_op_amd64_sub_lconst(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBLload
 function rewrite_value_amd64_op_amd64_sub_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -43039,6 +43279,7 @@ function rewrite_value_amd64_op_amd64_sub_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_lmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBLmodify
 function rewrite_value_amd64_op_amd64_sub_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -43085,6 +43326,7 @@ function rewrite_value_amd64_op_amd64_sub_lmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_subq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBQ
 function rewrite_value_amd64_op_amd64_subq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -43150,6 +43392,7 @@ function rewrite_value_amd64_op_amd64_subq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_qborrow cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBQborrow
 function rewrite_value_amd64_op_amd64_sub_qborrow(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -43170,6 +43413,7 @@ function rewrite_value_amd64_op_amd64_sub_qborrow(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBQconst
 function rewrite_value_amd64_op_amd64_sub_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -43219,6 +43463,7 @@ function rewrite_value_amd64_op_amd64_sub_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBQload
 function rewrite_value_amd64_op_amd64_sub_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -43285,6 +43530,7 @@ function rewrite_value_amd64_op_amd64_sub_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_sub_qmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBQmodify
 function rewrite_value_amd64_op_amd64_sub_qmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -43331,6 +43577,7 @@ function rewrite_value_amd64_op_amd64_sub_qmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_subsd cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBSD
 function rewrite_value_amd64_op_amd64_subsd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -43356,6 +43603,7 @@ function rewrite_value_amd64_op_amd64_subsd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_subs_dload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBSDload
 function rewrite_value_amd64_op_amd64_subs_dload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -43422,6 +43670,7 @@ function rewrite_value_amd64_op_amd64_subs_dload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_subss cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBSS
 function rewrite_value_amd64_op_amd64_subss(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -43447,6 +43696,7 @@ function rewrite_value_amd64_op_amd64_subss(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_subs_sload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64SUBSSload
 function rewrite_value_amd64_op_amd64_subs_sload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -43513,6 +43763,7 @@ function rewrite_value_amd64_op_amd64_subs_sload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_testb cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTB
 function rewrite_value_amd64_op_amd64_testb(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -43569,6 +43820,7 @@ function rewrite_value_amd64_op_amd64_testb(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_test_bconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTBconst
 function rewrite_value_amd64_op_amd64_test_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -43586,6 +43838,7 @@ function rewrite_value_amd64_op_amd64_test_bconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_testl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTL
 function rewrite_value_amd64_op_amd64_testl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -43672,6 +43925,7 @@ function rewrite_value_amd64_op_amd64_testl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_test_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTLconst
 function rewrite_value_amd64_op_amd64_test_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -43713,6 +43967,7 @@ function rewrite_value_amd64_op_amd64_test_lconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_testq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTQ
 function rewrite_value_amd64_op_amd64_testq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -43803,6 +44058,7 @@ function rewrite_value_amd64_op_amd64_testq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_test_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTQconst
 function rewrite_value_amd64_op_amd64_test_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -43856,6 +44112,7 @@ function rewrite_value_amd64_op_amd64_test_qconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_testw cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTW
 function rewrite_value_amd64_op_amd64_testw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -43912,6 +44169,7 @@ function rewrite_value_amd64_op_amd64_testw(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_test_wconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64TESTWconst
 function rewrite_value_amd64_op_amd64_test_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -43929,6 +44187,7 @@ function rewrite_value_amd64_op_amd64_test_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPD128
 function rewrite_value_amd64_op_amd64_vaddpd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -43963,6 +44222,7 @@ function rewrite_value_amd64_op_amd64_vaddpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPD256
 function rewrite_value_amd64_op_amd64_vaddpd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -43997,6 +44257,7 @@ function rewrite_value_amd64_op_amd64_vaddpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPD512
 function rewrite_value_amd64_op_amd64_vaddpd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -44031,6 +44292,7 @@ function rewrite_value_amd64_op_amd64_vaddpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPDMasked128
 function rewrite_value_amd64_op_amd64_vaddpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -44067,6 +44329,7 @@ function rewrite_value_amd64_op_amd64_vaddpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPDMasked256
 function rewrite_value_amd64_op_amd64_vaddpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -44103,6 +44366,7 @@ function rewrite_value_amd64_op_amd64_vaddpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPDMasked512
 function rewrite_value_amd64_op_amd64_vaddpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -44139,6 +44403,7 @@ function rewrite_value_amd64_op_amd64_vaddpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPS128
 function rewrite_value_amd64_op_amd64_vaddps128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -44173,6 +44438,7 @@ function rewrite_value_amd64_op_amd64_vaddps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPS256
 function rewrite_value_amd64_op_amd64_vaddps256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -44207,6 +44473,7 @@ function rewrite_value_amd64_op_amd64_vaddps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPS512
 function rewrite_value_amd64_op_amd64_vaddps512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -44241,6 +44508,7 @@ function rewrite_value_amd64_op_amd64_vaddps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPSMasked128
 function rewrite_value_amd64_op_amd64_vaddps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -44277,6 +44545,7 @@ function rewrite_value_amd64_op_amd64_vaddps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPSMasked256
 function rewrite_value_amd64_op_amd64_vaddps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -44313,6 +44582,7 @@ function rewrite_value_amd64_op_amd64_vaddps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDPSMasked512
 function rewrite_value_amd64_op_amd64_vaddps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -44349,6 +44619,7 @@ function rewrite_value_amd64_op_amd64_vaddps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddsubpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDSUBPD128
 function rewrite_value_amd64_op_amd64_vaddsubpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44374,6 +44645,7 @@ function rewrite_value_amd64_op_amd64_vaddsubpd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddsubpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDSUBPD256
 function rewrite_value_amd64_op_amd64_vaddsubpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44399,6 +44671,7 @@ function rewrite_value_amd64_op_amd64_vaddsubpd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddsubps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDSUBPS128
 function rewrite_value_amd64_op_amd64_vaddsubps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44424,6 +44697,7 @@ function rewrite_value_amd64_op_amd64_vaddsubps128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaddsubps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VADDSUBPS256
 function rewrite_value_amd64_op_amd64_vaddsubps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44449,6 +44723,7 @@ function rewrite_value_amd64_op_amd64_vaddsubps256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesdec128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESDEC128
 function rewrite_value_amd64_op_amd64_vaesdec128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44474,6 +44749,7 @@ function rewrite_value_amd64_op_amd64_vaesdec128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesdec256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESDEC256
 function rewrite_value_amd64_op_amd64_vaesdec256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44499,6 +44775,7 @@ function rewrite_value_amd64_op_amd64_vaesdec256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesdeclast128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESDECLAST128
 function rewrite_value_amd64_op_amd64_vaesdeclast128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44524,6 +44801,7 @@ function rewrite_value_amd64_op_amd64_vaesdeclast128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesdeclast256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESDECLAST256
 function rewrite_value_amd64_op_amd64_vaesdeclast256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44549,6 +44827,7 @@ function rewrite_value_amd64_op_amd64_vaesdeclast256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesenc128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESENC128
 function rewrite_value_amd64_op_amd64_vaesenc128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44574,6 +44853,7 @@ function rewrite_value_amd64_op_amd64_vaesenc128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesenc256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESENC256
 function rewrite_value_amd64_op_amd64_vaesenc256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44599,6 +44879,7 @@ function rewrite_value_amd64_op_amd64_vaesenc256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesenclast128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESENCLAST128
 function rewrite_value_amd64_op_amd64_vaesenclast128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44624,6 +44905,7 @@ function rewrite_value_amd64_op_amd64_vaesenclast128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesenclast256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESENCLAST256
 function rewrite_value_amd64_op_amd64_vaesenclast256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44649,6 +44931,7 @@ function rewrite_value_amd64_op_amd64_vaesenclast256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaesimc128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESIMC128
 function rewrite_value_amd64_op_amd64_vaesimc128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44672,6 +44955,7 @@ function rewrite_value_amd64_op_amd64_vaesimc128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vaeskeygenassist128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VAESKEYGENASSIST128
 function rewrite_value_amd64_op_amd64_vaeskeygenassist128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44696,6 +44980,7 @@ function rewrite_value_amd64_op_amd64_vaeskeygenassist128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastsd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSD256
 function rewrite_value_amd64_op_amd64_vbroadcastsd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44719,6 +45004,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastsd256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastsd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSD512
 function rewrite_value_amd64_op_amd64_vbroadcastsd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44742,6 +45028,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastsd512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastsd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSDMasked256
 function rewrite_value_amd64_op_amd64_vbroadcastsd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44767,6 +45054,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastsd_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastsd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSDMasked512
 function rewrite_value_amd64_op_amd64_vbroadcastsd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44792,6 +45080,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastsd_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastss128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSS128
 function rewrite_value_amd64_op_amd64_vbroadcastss128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44815,6 +45104,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastss128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastss256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSS256
 function rewrite_value_amd64_op_amd64_vbroadcastss256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44838,6 +45128,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastss256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastss512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSS512
 function rewrite_value_amd64_op_amd64_vbroadcastss512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -44861,6 +45152,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastss512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastss_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSSMasked128
 function rewrite_value_amd64_op_amd64_vbroadcastss_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44886,6 +45178,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastss_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastss_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSSMasked256
 function rewrite_value_amd64_op_amd64_vbroadcastss_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44911,6 +45204,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastss_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vbroadcastss_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VBROADCASTSSMasked512
 function rewrite_value_amd64_op_amd64_vbroadcastss_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44936,6 +45230,7 @@ function rewrite_value_amd64_op_amd64_vbroadcastss_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmppd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPD128
 function rewrite_value_amd64_op_amd64_vcmppd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44962,6 +45257,7 @@ function rewrite_value_amd64_op_amd64_vcmppd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmppd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPD256
 function rewrite_value_amd64_op_amd64_vcmppd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -44988,6 +45284,7 @@ function rewrite_value_amd64_op_amd64_vcmppd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmppd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPD512
 function rewrite_value_amd64_op_amd64_vcmppd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45014,6 +45311,7 @@ function rewrite_value_amd64_op_amd64_vcmppd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmppd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPDMasked128
 function rewrite_value_amd64_op_amd64_vcmppd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -45042,6 +45340,7 @@ function rewrite_value_amd64_op_amd64_vcmppd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmppd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPDMasked256
 function rewrite_value_amd64_op_amd64_vcmppd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -45070,6 +45369,7 @@ function rewrite_value_amd64_op_amd64_vcmppd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmppd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPDMasked512
 function rewrite_value_amd64_op_amd64_vcmppd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -45098,6 +45398,7 @@ function rewrite_value_amd64_op_amd64_vcmppd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmpps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPS128
 function rewrite_value_amd64_op_amd64_vcmpps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45124,6 +45425,7 @@ function rewrite_value_amd64_op_amd64_vcmpps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmpps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPS256
 function rewrite_value_amd64_op_amd64_vcmpps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45150,6 +45452,7 @@ function rewrite_value_amd64_op_amd64_vcmpps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmpps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPS512
 function rewrite_value_amd64_op_amd64_vcmpps512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45176,6 +45479,7 @@ function rewrite_value_amd64_op_amd64_vcmpps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmpps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPSMasked128
 function rewrite_value_amd64_op_amd64_vcmpps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -45204,6 +45508,7 @@ function rewrite_value_amd64_op_amd64_vcmpps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmpps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPSMasked256
 function rewrite_value_amd64_op_amd64_vcmpps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -45232,6 +45537,7 @@ function rewrite_value_amd64_op_amd64_vcmpps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcmpps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCMPPSMasked512
 function rewrite_value_amd64_op_amd64_vcmpps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -45260,6 +45566,7 @@ function rewrite_value_amd64_op_amd64_vcmpps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PD256
 function rewrite_value_amd64_op_amd64_vcvtdq2_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45283,6 +45590,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_pd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PD512
 function rewrite_value_amd64_op_amd64_vcvtdq2_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45306,6 +45614,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_pd512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PDMasked256
 function rewrite_value_amd64_op_amd64_vcvtdq2_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45331,6 +45640,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_pd_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PDMasked512
 function rewrite_value_amd64_op_amd64_vcvtdq2_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45356,6 +45666,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_pd_masked512(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_ps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PS128
 function rewrite_value_amd64_op_amd64_vcvtdq2_ps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45379,6 +45690,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_ps128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PS256
 function rewrite_value_amd64_op_amd64_vcvtdq2_ps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45402,6 +45714,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_ps256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PS512
 function rewrite_value_amd64_op_amd64_vcvtdq2_ps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45425,6 +45738,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_ps512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PSMasked128
 function rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45450,6 +45764,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked128(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PSMasked256
 function rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45475,6 +45790,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTDQ2PSMasked512
 function rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45500,6 +45816,7 @@ function rewrite_value_amd64_op_amd64_vcvtdq2_ps_masked512(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtpd2_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPD2PS256
 function rewrite_value_amd64_op_amd64_vcvtpd2_ps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45523,6 +45840,7 @@ function rewrite_value_amd64_op_amd64_vcvtpd2_ps256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtpd2_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPD2PSMasked256
 function rewrite_value_amd64_op_amd64_vcvtpd2_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45548,6 +45866,7 @@ function rewrite_value_amd64_op_amd64_vcvtpd2_ps_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtpd2_psx128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPD2PSX128
 function rewrite_value_amd64_op_amd64_vcvtpd2_psx128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45571,6 +45890,7 @@ function rewrite_value_amd64_op_amd64_vcvtpd2_psx128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtpd2_psx_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPD2PSXMasked128
 function rewrite_value_amd64_op_amd64_vcvtpd2_psx_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45596,6 +45916,7 @@ function rewrite_value_amd64_op_amd64_vcvtpd2_psx_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtpd2_psy128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPD2PSY128
 function rewrite_value_amd64_op_amd64_vcvtpd2_psy128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45619,6 +45940,7 @@ function rewrite_value_amd64_op_amd64_vcvtpd2_psy128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtpd2_psy_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPD2PSYMasked128
 function rewrite_value_amd64_op_amd64_vcvtpd2_psy_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45644,6 +45966,7 @@ function rewrite_value_amd64_op_amd64_vcvtpd2_psy_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtps2_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPS2PD256
 function rewrite_value_amd64_op_amd64_vcvtps2_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45667,6 +45990,7 @@ function rewrite_value_amd64_op_amd64_vcvtps2_pd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtps2_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPS2PD512
 function rewrite_value_amd64_op_amd64_vcvtps2_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45690,6 +46014,7 @@ function rewrite_value_amd64_op_amd64_vcvtps2_pd512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtps2_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPS2PDMasked256
 function rewrite_value_amd64_op_amd64_vcvtps2_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45715,6 +46040,7 @@ function rewrite_value_amd64_op_amd64_vcvtps2_pd_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtps2_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTPS2PDMasked512
 function rewrite_value_amd64_op_amd64_vcvtps2_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45740,6 +46066,7 @@ function rewrite_value_amd64_op_amd64_vcvtps2_pd_masked512(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PD128
 function rewrite_value_amd64_op_amd64_vcvtqq2_pd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45763,6 +46090,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_pd128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PD256
 function rewrite_value_amd64_op_amd64_vcvtqq2_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45786,6 +46114,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_pd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PD512
 function rewrite_value_amd64_op_amd64_vcvtqq2_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45809,6 +46138,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_pd512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PDMasked128
 function rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45834,6 +46164,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked128(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PDMasked256
 function rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45859,6 +46190,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PDMasked512
 function rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45884,6 +46216,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_pd_masked512(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PS256
 function rewrite_value_amd64_op_amd64_vcvtqq2_ps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45907,6 +46240,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_ps256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PSMasked256
 function rewrite_value_amd64_op_amd64_vcvtqq2_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45932,6 +46266,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_ps_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_psx128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PSX128
 function rewrite_value_amd64_op_amd64_vcvtqq2_psx128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45955,6 +46290,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_psx128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_psx_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PSXMasked128
 function rewrite_value_amd64_op_amd64_vcvtqq2_psx_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -45980,6 +46316,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_psx_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_psy128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PSY128
 function rewrite_value_amd64_op_amd64_vcvtqq2_psy128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46003,6 +46340,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_psy128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtqq2_psy_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTQQ2PSYMasked128
 function rewrite_value_amd64_op_amd64_vcvtqq2_psy_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46028,6 +46366,7 @@ function rewrite_value_amd64_op_amd64_vcvtqq2_psy_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_dq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2DQ256
 function rewrite_value_amd64_op_amd64_vcvttpd2_dq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46051,6 +46390,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_dq256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_dq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2DQMasked256
 function rewrite_value_amd64_op_amd64_vcvttpd2_dq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46076,6 +46416,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_dq_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_dqx128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2DQX128
 function rewrite_value_amd64_op_amd64_vcvttpd2_dqx128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46099,6 +46440,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_dqx128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_dqx_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2DQXMasked128
 function rewrite_value_amd64_op_amd64_vcvttpd2_dqx_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46124,6 +46466,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_dqx_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_dqy128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2DQY128
 function rewrite_value_amd64_op_amd64_vcvttpd2_dqy128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46147,6 +46490,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_dqy128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_dqy_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2DQYMasked128
 function rewrite_value_amd64_op_amd64_vcvttpd2_dqy_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46172,6 +46516,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_dqy_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_qq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2QQ128
 function rewrite_value_amd64_op_amd64_vcvttpd2_qq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46195,6 +46540,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_qq128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_qq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2QQ256
 function rewrite_value_amd64_op_amd64_vcvttpd2_qq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46218,6 +46564,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_qq256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_qq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2QQ512
 function rewrite_value_amd64_op_amd64_vcvttpd2_qq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46241,6 +46588,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_qq512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2QQMasked128
 function rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46266,6 +46614,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2QQMasked256
 function rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46291,6 +46640,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2QQMasked512
 function rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46316,6 +46666,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_qq_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_udq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UDQ256
 function rewrite_value_amd64_op_amd64_vcvttpd2_udq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46339,6 +46690,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_udq256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_udq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UDQMasked256
 function rewrite_value_amd64_op_amd64_vcvttpd2_udq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46364,6 +46716,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_udq_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_udqx128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UDQX128
 function rewrite_value_amd64_op_amd64_vcvttpd2_udqx128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46387,6 +46740,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_udqx128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_udqx_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UDQXMasked128
 function rewrite_value_amd64_op_amd64_vcvttpd2_udqx_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46412,6 +46766,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_udqx_masked128(mutable v: &Value)
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_udqy128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UDQY128
 function rewrite_value_amd64_op_amd64_vcvttpd2_udqy128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46435,6 +46790,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_udqy128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_udqy_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UDQYMasked128
 function rewrite_value_amd64_op_amd64_vcvttpd2_udqy_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46460,6 +46816,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_udqy_masked128(mutable v: &Value)
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_uqq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UQQ128
 function rewrite_value_amd64_op_amd64_vcvttpd2_uqq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46483,6 +46840,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_uqq128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_uqq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UQQ256
 function rewrite_value_amd64_op_amd64_vcvttpd2_uqq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46506,6 +46864,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_uqq256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_uqq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UQQ512
 function rewrite_value_amd64_op_amd64_vcvttpd2_uqq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46529,6 +46888,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_uqq512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UQQMasked128
 function rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46554,6 +46914,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UQQMasked256
 function rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46579,6 +46940,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPD2UQQMasked512
 function rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46604,6 +46966,7 @@ function rewrite_value_amd64_op_amd64_vcvttpd2_uqq_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_dq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2DQ128
 function rewrite_value_amd64_op_amd64_vcvttps2_dq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46627,6 +46990,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_dq128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_dq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2DQ256
 function rewrite_value_amd64_op_amd64_vcvttps2_dq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46650,6 +47014,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_dq256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_dq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2DQ512
 function rewrite_value_amd64_op_amd64_vcvttps2_dq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46673,6 +47038,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_dq512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_dq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2DQMasked128
 function rewrite_value_amd64_op_amd64_vcvttps2_dq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46698,6 +47064,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_dq_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_dq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2DQMasked256
 function rewrite_value_amd64_op_amd64_vcvttps2_dq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46723,6 +47090,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_dq_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_dq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2DQMasked512
 function rewrite_value_amd64_op_amd64_vcvttps2_dq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46748,6 +47116,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_dq_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_qq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2QQ256
 function rewrite_value_amd64_op_amd64_vcvttps2_qq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46771,6 +47140,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_qq256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_qq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2QQ512
 function rewrite_value_amd64_op_amd64_vcvttps2_qq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46794,6 +47164,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_qq512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_qq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2QQMasked256
 function rewrite_value_amd64_op_amd64_vcvttps2_qq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46819,6 +47190,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_qq_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_qq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2QQMasked512
 function rewrite_value_amd64_op_amd64_vcvttps2_qq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46844,6 +47216,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_qq_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_udq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UDQ128
 function rewrite_value_amd64_op_amd64_vcvttps2_udq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46867,6 +47240,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_udq128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_udq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UDQ256
 function rewrite_value_amd64_op_amd64_vcvttps2_udq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46890,6 +47264,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_udq256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_udq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UDQ512
 function rewrite_value_amd64_op_amd64_vcvttps2_udq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -46913,6 +47288,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_udq512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_udq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UDQMasked128
 function rewrite_value_amd64_op_amd64_vcvttps2_udq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46938,6 +47314,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_udq_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_udq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UDQMasked256
 function rewrite_value_amd64_op_amd64_vcvttps2_udq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46963,6 +47340,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_udq_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_udq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UDQMasked512
 function rewrite_value_amd64_op_amd64_vcvttps2_udq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -46988,6 +47366,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_udq_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_uqq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UQQ256
 function rewrite_value_amd64_op_amd64_vcvttps2_uqq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47011,6 +47390,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_uqq256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_uqq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UQQ512
 function rewrite_value_amd64_op_amd64_vcvttps2_uqq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47034,6 +47414,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_uqq512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_uqq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UQQMasked256
 function rewrite_value_amd64_op_amd64_vcvttps2_uqq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47059,6 +47440,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_uqq_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvttps2_uqq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTTPS2UQQMasked512
 function rewrite_value_amd64_op_amd64_vcvttps2_uqq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47084,6 +47466,7 @@ function rewrite_value_amd64_op_amd64_vcvttps2_uqq_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PD256
 function rewrite_value_amd64_op_amd64_vcvtudq2_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47107,6 +47490,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_pd256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PD512
 function rewrite_value_amd64_op_amd64_vcvtudq2_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47130,6 +47514,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_pd512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PDMasked256
 function rewrite_value_amd64_op_amd64_vcvtudq2_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47155,6 +47540,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_pd_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PDMasked512
 function rewrite_value_amd64_op_amd64_vcvtudq2_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47180,6 +47566,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_pd_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_ps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PS128
 function rewrite_value_amd64_op_amd64_vcvtudq2_ps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47203,6 +47590,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_ps128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PS256
 function rewrite_value_amd64_op_amd64_vcvtudq2_ps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47226,6 +47614,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_ps256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PS512
 function rewrite_value_amd64_op_amd64_vcvtudq2_ps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47249,6 +47638,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_ps512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PSMasked128
 function rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47274,6 +47664,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PSMasked256
 function rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47299,6 +47690,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUDQ2PSMasked512
 function rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47324,6 +47716,7 @@ function rewrite_value_amd64_op_amd64_vcvtudq2_ps_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PD128
 function rewrite_value_amd64_op_amd64_vcvtuqq2_pd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47347,6 +47740,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_pd128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PD256
 function rewrite_value_amd64_op_amd64_vcvtuqq2_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47370,6 +47764,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_pd256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PD512
 function rewrite_value_amd64_op_amd64_vcvtuqq2_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47393,6 +47788,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_pd512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PDMasked128
 function rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47418,6 +47814,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PDMasked256
 function rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47443,6 +47840,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PDMasked512
 function rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47468,6 +47866,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_pd_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PS256
 function rewrite_value_amd64_op_amd64_vcvtuqq2_ps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47491,6 +47890,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_ps256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PSMasked256
 function rewrite_value_amd64_op_amd64_vcvtuqq2_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47516,6 +47916,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_ps_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_psx128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PSX128
 function rewrite_value_amd64_op_amd64_vcvtuqq2_psx128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47539,6 +47940,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_psx128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_psx_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PSXMasked128
 function rewrite_value_amd64_op_amd64_vcvtuqq2_psx_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47564,6 +47966,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_psx_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_psy128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PSY128
 function rewrite_value_amd64_op_amd64_vcvtuqq2_psy128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -47587,6 +47990,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_psy128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vcvtuqq2_psy_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VCVTUQQ2PSYMasked128
 function rewrite_value_amd64_op_amd64_vcvtuqq2_psy_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47612,6 +48016,7 @@ function rewrite_value_amd64_op_amd64_vcvtuqq2_psy_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPD128
 function rewrite_value_amd64_op_amd64_vdivpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47637,6 +48042,7 @@ function rewrite_value_amd64_op_amd64_vdivpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPD256
 function rewrite_value_amd64_op_amd64_vdivpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47662,6 +48068,7 @@ function rewrite_value_amd64_op_amd64_vdivpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPD512
 function rewrite_value_amd64_op_amd64_vdivpd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47687,6 +48094,7 @@ function rewrite_value_amd64_op_amd64_vdivpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPDMasked128
 function rewrite_value_amd64_op_amd64_vdivpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -47714,6 +48122,7 @@ function rewrite_value_amd64_op_amd64_vdivpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPDMasked256
 function rewrite_value_amd64_op_amd64_vdivpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -47741,6 +48150,7 @@ function rewrite_value_amd64_op_amd64_vdivpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPDMasked512
 function rewrite_value_amd64_op_amd64_vdivpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -47768,6 +48178,7 @@ function rewrite_value_amd64_op_amd64_vdivpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPS128
 function rewrite_value_amd64_op_amd64_vdivps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47793,6 +48204,7 @@ function rewrite_value_amd64_op_amd64_vdivps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPS256
 function rewrite_value_amd64_op_amd64_vdivps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47818,6 +48230,7 @@ function rewrite_value_amd64_op_amd64_vdivps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPS512
 function rewrite_value_amd64_op_amd64_vdivps512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47843,6 +48256,7 @@ function rewrite_value_amd64_op_amd64_vdivps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPSMasked128
 function rewrite_value_amd64_op_amd64_vdivps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -47870,6 +48284,7 @@ function rewrite_value_amd64_op_amd64_vdivps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPSMasked256
 function rewrite_value_amd64_op_amd64_vdivps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -47897,6 +48312,7 @@ function rewrite_value_amd64_op_amd64_vdivps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vdivps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VDIVPSMasked512
 function rewrite_value_amd64_op_amd64_vdivps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -47924,6 +48340,7 @@ function rewrite_value_amd64_op_amd64_vdivps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vexpandpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VEXPANDPDMasked128
 function rewrite_value_amd64_op_amd64_vexpandpd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47949,6 +48366,7 @@ function rewrite_value_amd64_op_amd64_vexpandpd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vexpandpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VEXPANDPDMasked256
 function rewrite_value_amd64_op_amd64_vexpandpd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47974,6 +48392,7 @@ function rewrite_value_amd64_op_amd64_vexpandpd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vexpandps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VEXPANDPSMasked128
 function rewrite_value_amd64_op_amd64_vexpandps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -47999,6 +48418,7 @@ function rewrite_value_amd64_op_amd64_vexpandps_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vexpandps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VEXPANDPSMasked256
 function rewrite_value_amd64_op_amd64_vexpandps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -48024,6 +48444,7 @@ function rewrite_value_amd64_op_amd64_vexpandps_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PD128
 function rewrite_value_amd64_op_amd64_vfmadd213_pd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48051,6 +48472,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_pd128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PD256
 function rewrite_value_amd64_op_amd64_vfmadd213_pd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48078,6 +48500,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_pd256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PD512
 function rewrite_value_amd64_op_amd64_vfmadd213_pd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48105,6 +48528,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_pd512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PDMasked128
 function rewrite_value_amd64_op_amd64_vfmadd213_pd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48134,6 +48558,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_pd_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PDMasked256
 function rewrite_value_amd64_op_amd64_vfmadd213_pd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48163,6 +48588,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_pd_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PDMasked512
 function rewrite_value_amd64_op_amd64_vfmadd213_pd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48192,6 +48618,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_pd_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_ps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PS128
 function rewrite_value_amd64_op_amd64_vfmadd213_ps128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48219,6 +48646,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_ps128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PS256
 function rewrite_value_amd64_op_amd64_vfmadd213_ps256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48246,6 +48674,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_ps256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PS512
 function rewrite_value_amd64_op_amd64_vfmadd213_ps512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48273,6 +48702,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_ps512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PSMasked128
 function rewrite_value_amd64_op_amd64_vfmadd213_ps_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48302,6 +48732,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_ps_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PSMasked256
 function rewrite_value_amd64_op_amd64_vfmadd213_ps_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48331,6 +48762,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_ps_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmadd213_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADD213PSMasked512
 function rewrite_value_amd64_op_amd64_vfmadd213_ps_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48360,6 +48792,7 @@ function rewrite_value_amd64_op_amd64_vfmadd213_ps_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PD128
 function rewrite_value_amd64_op_amd64_vfmaddsub213_pd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48387,6 +48820,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_pd128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PD256
 function rewrite_value_amd64_op_amd64_vfmaddsub213_pd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48414,6 +48848,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_pd256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PD512
 function rewrite_value_amd64_op_amd64_vfmaddsub213_pd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48441,6 +48876,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_pd512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PDMasked128
 function rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48470,6 +48906,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked128(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PDMasked256
 function rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48499,6 +48936,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked256(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PDMasked512
 function rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48528,6 +48966,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_pd_masked512(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_ps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PS128
 function rewrite_value_amd64_op_amd64_vfmaddsub213_ps128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48555,6 +48994,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_ps128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PS256
 function rewrite_value_amd64_op_amd64_vfmaddsub213_ps256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48582,6 +49022,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_ps256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PS512
 function rewrite_value_amd64_op_amd64_vfmaddsub213_ps512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48609,6 +49050,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_ps512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PSMasked128
 function rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48638,6 +49080,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked128(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PSMasked256
 function rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48667,6 +49110,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked256(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMADDSUB213PSMasked512
 function rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48696,6 +49140,7 @@ function rewrite_value_amd64_op_amd64_vfmaddsub213_ps_masked512(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PD128
 function rewrite_value_amd64_op_amd64_vfmsubadd213_pd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48723,6 +49168,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_pd128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PD256
 function rewrite_value_amd64_op_amd64_vfmsubadd213_pd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48750,6 +49196,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_pd256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PD512
 function rewrite_value_amd64_op_amd64_vfmsubadd213_pd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48777,6 +49224,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_pd512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PDMasked128
 function rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48806,6 +49254,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked128(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PDMasked256
 function rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48835,6 +49284,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked256(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PDMasked512
 function rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48864,6 +49314,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_pd_masked512(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_ps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PS128
 function rewrite_value_amd64_op_amd64_vfmsubadd213_ps128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48891,6 +49342,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_ps128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PS256
 function rewrite_value_amd64_op_amd64_vfmsubadd213_ps256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48918,6 +49370,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_ps256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PS512
 function rewrite_value_amd64_op_amd64_vfmsubadd213_ps512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -48945,6 +49398,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_ps512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PSMasked128
 function rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -48974,6 +49428,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked128(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PSMasked256
 function rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -49003,6 +49458,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked256(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VFMSUBADD213PSMasked512
 function rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -49032,6 +49488,7 @@ function rewrite_value_amd64_op_amd64_vfmsubadd213_ps_masked512(mutable v: &Valu
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEINVQB128
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49058,6 +49515,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEINVQB256
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49084,6 +49542,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEINVQB512
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49110,6 +49569,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEINVQBMasked128
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49138,6 +49598,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked128(mutable v: &
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEINVQBMasked256
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49166,6 +49627,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked256(mutable v: &
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEINVQBMasked512
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49194,6 +49656,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineinvqb_masked512(mutable v: &
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineqb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEQB128
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49220,6 +49683,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineqb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEQB256
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49246,6 +49710,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineqb512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEQB512
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49272,6 +49737,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEQBMasked128
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49300,6 +49766,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked128(mutable v: &Val
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEQBMasked256
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49328,6 +49795,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked256(mutable v: &Val
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8AFFINEQBMasked512
 function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49356,6 +49824,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_affineqb_masked512(mutable v: &Val
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_mulb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8MULB128
 function rewrite_value_amd64_op_amd64_vgf2_p8_mulb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49381,6 +49850,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_mulb128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_mulb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8MULB256
 function rewrite_value_amd64_op_amd64_vgf2_p8_mulb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49406,6 +49876,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_mulb256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_mulb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8MULBMasked128
 function rewrite_value_amd64_op_amd64_vgf2_p8_mulb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49433,6 +49904,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_mulb_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vgf2_p8_mulb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VGF2P8MULBMasked256
 function rewrite_value_amd64_op_amd64_vgf2_p8_mulb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -49460,6 +49932,7 @@ function rewrite_value_amd64_op_amd64_vgf2_p8_mulb_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhaddpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHADDPD128
 function rewrite_value_amd64_op_amd64_vhaddpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49485,6 +49958,7 @@ function rewrite_value_amd64_op_amd64_vhaddpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhaddpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHADDPD256
 function rewrite_value_amd64_op_amd64_vhaddpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49510,6 +49984,7 @@ function rewrite_value_amd64_op_amd64_vhaddpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhaddps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHADDPS128
 function rewrite_value_amd64_op_amd64_vhaddps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49535,6 +50010,7 @@ function rewrite_value_amd64_op_amd64_vhaddps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhaddps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHADDPS256
 function rewrite_value_amd64_op_amd64_vhaddps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49560,6 +50036,7 @@ function rewrite_value_amd64_op_amd64_vhaddps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhsubpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHSUBPD128
 function rewrite_value_amd64_op_amd64_vhsubpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49585,6 +50062,7 @@ function rewrite_value_amd64_op_amd64_vhsubpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhsubpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHSUBPD256
 function rewrite_value_amd64_op_amd64_vhsubpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49610,6 +50088,7 @@ function rewrite_value_amd64_op_amd64_vhsubpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhsubps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHSUBPS128
 function rewrite_value_amd64_op_amd64_vhsubps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49635,6 +50114,7 @@ function rewrite_value_amd64_op_amd64_vhsubps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vhsubps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VHSUBPS256
 function rewrite_value_amd64_op_amd64_vhsubps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49660,6 +50140,7 @@ function rewrite_value_amd64_op_amd64_vhsubps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vinsertf128256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VINSERTF128256
 function rewrite_value_amd64_op_amd64_vinsertf128256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49686,6 +50167,7 @@ function rewrite_value_amd64_op_amd64_vinsertf128256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vinsertf64_x4512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VINSERTF64X4512
 function rewrite_value_amd64_op_amd64_vinsertf64_x4512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49712,6 +50194,7 @@ function rewrite_value_amd64_op_amd64_vinsertf64_x4512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vinserti128256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VINSERTI128256
 function rewrite_value_amd64_op_amd64_vinserti128256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49738,6 +50221,7 @@ function rewrite_value_amd64_op_amd64_vinserti128256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vinserti64_x4512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VINSERTI64X4512
 function rewrite_value_amd64_op_amd64_vinserti64_x4512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -49764,6 +50248,7 @@ function rewrite_value_amd64_op_amd64_vinserti64_x4512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPD128
 function rewrite_value_amd64_op_amd64_vmaxpd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -49798,6 +50283,7 @@ function rewrite_value_amd64_op_amd64_vmaxpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPD256
 function rewrite_value_amd64_op_amd64_vmaxpd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -49832,6 +50318,7 @@ function rewrite_value_amd64_op_amd64_vmaxpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPD512
 function rewrite_value_amd64_op_amd64_vmaxpd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -49866,6 +50353,7 @@ function rewrite_value_amd64_op_amd64_vmaxpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPDMasked128
 function rewrite_value_amd64_op_amd64_vmaxpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -49902,6 +50390,7 @@ function rewrite_value_amd64_op_amd64_vmaxpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPDMasked256
 function rewrite_value_amd64_op_amd64_vmaxpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -49938,6 +50427,7 @@ function rewrite_value_amd64_op_amd64_vmaxpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPDMasked512
 function rewrite_value_amd64_op_amd64_vmaxpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -49974,6 +50464,7 @@ function rewrite_value_amd64_op_amd64_vmaxpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPS128
 function rewrite_value_amd64_op_amd64_vmaxps128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50008,6 +50499,7 @@ function rewrite_value_amd64_op_amd64_vmaxps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPS256
 function rewrite_value_amd64_op_amd64_vmaxps256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50042,6 +50534,7 @@ function rewrite_value_amd64_op_amd64_vmaxps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPS512
 function rewrite_value_amd64_op_amd64_vmaxps512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50076,6 +50569,7 @@ function rewrite_value_amd64_op_amd64_vmaxps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPSMasked128
 function rewrite_value_amd64_op_amd64_vmaxps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50112,6 +50606,7 @@ function rewrite_value_amd64_op_amd64_vmaxps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPSMasked256
 function rewrite_value_amd64_op_amd64_vmaxps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50148,6 +50643,7 @@ function rewrite_value_amd64_op_amd64_vmaxps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmaxps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMAXPSMasked512
 function rewrite_value_amd64_op_amd64_vmaxps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50184,6 +50680,7 @@ function rewrite_value_amd64_op_amd64_vmaxps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPD128
 function rewrite_value_amd64_op_amd64_vminpd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50218,6 +50715,7 @@ function rewrite_value_amd64_op_amd64_vminpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPD256
 function rewrite_value_amd64_op_amd64_vminpd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50252,6 +50750,7 @@ function rewrite_value_amd64_op_amd64_vminpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPD512
 function rewrite_value_amd64_op_amd64_vminpd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50286,6 +50785,7 @@ function rewrite_value_amd64_op_amd64_vminpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPDMasked128
 function rewrite_value_amd64_op_amd64_vminpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50322,6 +50822,7 @@ function rewrite_value_amd64_op_amd64_vminpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPDMasked256
 function rewrite_value_amd64_op_amd64_vminpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50358,6 +50859,7 @@ function rewrite_value_amd64_op_amd64_vminpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPDMasked512
 function rewrite_value_amd64_op_amd64_vminpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50394,6 +50896,7 @@ function rewrite_value_amd64_op_amd64_vminpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPS128
 function rewrite_value_amd64_op_amd64_vminps128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50428,6 +50931,7 @@ function rewrite_value_amd64_op_amd64_vminps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPS256
 function rewrite_value_amd64_op_amd64_vminps256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50462,6 +50966,7 @@ function rewrite_value_amd64_op_amd64_vminps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPS512
 function rewrite_value_amd64_op_amd64_vminps512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -50496,6 +51001,7 @@ function rewrite_value_amd64_op_amd64_vminps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPSMasked128
 function rewrite_value_amd64_op_amd64_vminps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50532,6 +51038,7 @@ function rewrite_value_amd64_op_amd64_vminps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPSMasked256
 function rewrite_value_amd64_op_amd64_vminps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50568,6 +51075,7 @@ function rewrite_value_amd64_op_amd64_vminps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vminps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMINPSMasked512
 function rewrite_value_amd64_op_amd64_vminps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -50604,6 +51112,7 @@ function rewrite_value_amd64_op_amd64_vminps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovd cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVD
 function rewrite_value_amd64_op_amd64_vmovd(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -50630,6 +51139,7 @@ function rewrite_value_amd64_op_amd64_vmovd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu16_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU16Masked128
 function rewrite_value_amd64_op_amd64_vmovdqu16_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -51101,6 +51611,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu16_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu16_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU16Masked256
 function rewrite_value_amd64_op_amd64_vmovdqu16_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -51602,6 +52113,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu16_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu16_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU16Masked512
 function rewrite_value_amd64_op_amd64_vmovdqu16_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -52043,6 +52555,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu16_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu32_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU32Masked128
 function rewrite_value_amd64_op_amd64_vmovdqu32_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -52655,6 +53168,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu32_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu32_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU32Masked256
 function rewrite_value_amd64_op_amd64_vmovdqu32_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -53369,6 +53883,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu32_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu32_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU32Masked512
 function rewrite_value_amd64_op_amd64_vmovdqu32_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -54087,6 +54602,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu32_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu64_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU64Masked128
 function rewrite_value_amd64_op_amd64_vmovdqu64_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -54795,6 +55311,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu64_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu64_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU64Masked256
 function rewrite_value_amd64_op_amd64_vmovdqu64_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -55505,6 +56022,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu64_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu64_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU64Masked512
 function rewrite_value_amd64_op_amd64_vmovdqu64_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -56149,6 +56667,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu64_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu8_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU8Masked128
 function rewrite_value_amd64_op_amd64_vmovdqu8_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -56440,6 +56959,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu8_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu8_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU8Masked256
 function rewrite_value_amd64_op_amd64_vmovdqu8_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -56731,6 +57251,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu8_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdqu8_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQU8Masked512
 function rewrite_value_amd64_op_amd64_vmovdqu8_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -57022,6 +57543,7 @@ function rewrite_value_amd64_op_amd64_vmovdqu8_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdq_uload128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQUload128
 function rewrite_value_amd64_op_amd64_vmovdq_uload128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -57067,6 +57589,7 @@ function rewrite_value_amd64_op_amd64_vmovdq_uload128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdq_uload256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQUload256
 function rewrite_value_amd64_op_amd64_vmovdq_uload256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -57112,6 +57635,7 @@ function rewrite_value_amd64_op_amd64_vmovdq_uload256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdq_uload512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQUload512
 function rewrite_value_amd64_op_amd64_vmovdq_uload512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -57157,6 +57681,7 @@ function rewrite_value_amd64_op_amd64_vmovdq_uload512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdq_ustore128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQUstore128
 function rewrite_value_amd64_op_amd64_vmovdq_ustore128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -57205,6 +57730,7 @@ function rewrite_value_amd64_op_amd64_vmovdq_ustore128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdq_ustore256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQUstore256
 function rewrite_value_amd64_op_amd64_vmovdq_ustore256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -57253,6 +57779,7 @@ function rewrite_value_amd64_op_amd64_vmovdq_ustore256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovdq_ustore512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVDQUstore512
 function rewrite_value_amd64_op_amd64_vmovdq_ustore512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -57301,6 +57828,7 @@ function rewrite_value_amd64_op_amd64_vmovdq_ustore512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVQ
 function rewrite_value_amd64_op_amd64_vmovq(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -57327,6 +57855,7 @@ function rewrite_value_amd64_op_amd64_vmovq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovs_df2v cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVSDf2v
 function rewrite_value_amd64_op_amd64_vmovs_df2v(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -57363,6 +57892,7 @@ function rewrite_value_amd64_op_amd64_vmovs_df2v(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmovs_sf2v cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMOVSSf2v
 function rewrite_value_amd64_op_amd64_vmovs_sf2v(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -57399,6 +57929,7 @@ function rewrite_value_amd64_op_amd64_vmovs_sf2v(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPD128
 function rewrite_value_amd64_op_amd64_vmulpd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -57433,6 +57964,7 @@ function rewrite_value_amd64_op_amd64_vmulpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPD256
 function rewrite_value_amd64_op_amd64_vmulpd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -57467,6 +57999,7 @@ function rewrite_value_amd64_op_amd64_vmulpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPD512
 function rewrite_value_amd64_op_amd64_vmulpd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -57501,6 +58034,7 @@ function rewrite_value_amd64_op_amd64_vmulpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPDMasked128
 function rewrite_value_amd64_op_amd64_vmulpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -57537,6 +58071,7 @@ function rewrite_value_amd64_op_amd64_vmulpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPDMasked256
 function rewrite_value_amd64_op_amd64_vmulpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -57573,6 +58108,7 @@ function rewrite_value_amd64_op_amd64_vmulpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPDMasked512
 function rewrite_value_amd64_op_amd64_vmulpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -57609,6 +58145,7 @@ function rewrite_value_amd64_op_amd64_vmulpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPS128
 function rewrite_value_amd64_op_amd64_vmulps128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -57643,6 +58180,7 @@ function rewrite_value_amd64_op_amd64_vmulps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPS256
 function rewrite_value_amd64_op_amd64_vmulps256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -57677,6 +58215,7 @@ function rewrite_value_amd64_op_amd64_vmulps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPS512
 function rewrite_value_amd64_op_amd64_vmulps512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -57711,6 +58250,7 @@ function rewrite_value_amd64_op_amd64_vmulps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPSMasked128
 function rewrite_value_amd64_op_amd64_vmulps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -57747,6 +58287,7 @@ function rewrite_value_amd64_op_amd64_vmulps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPSMasked256
 function rewrite_value_amd64_op_amd64_vmulps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -57783,6 +58324,7 @@ function rewrite_value_amd64_op_amd64_vmulps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vmulps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VMULPSMasked512
 function rewrite_value_amd64_op_amd64_vmulps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -57819,6 +58361,7 @@ function rewrite_value_amd64_op_amd64_vmulps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSB128
 function rewrite_value_amd64_op_amd64_vpabsb128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -57842,6 +58385,7 @@ function rewrite_value_amd64_op_amd64_vpabsb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSB256
 function rewrite_value_amd64_op_amd64_vpabsb256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -57865,6 +58409,7 @@ function rewrite_value_amd64_op_amd64_vpabsb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSBMasked128
 function rewrite_value_amd64_op_amd64_vpabsb_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -57890,6 +58435,7 @@ function rewrite_value_amd64_op_amd64_vpabsb_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSBMasked256
 function rewrite_value_amd64_op_amd64_vpabsb_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -57915,6 +58461,7 @@ function rewrite_value_amd64_op_amd64_vpabsb_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSD128
 function rewrite_value_amd64_op_amd64_vpabsd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -57938,6 +58485,7 @@ function rewrite_value_amd64_op_amd64_vpabsd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSD256
 function rewrite_value_amd64_op_amd64_vpabsd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -57961,6 +58509,7 @@ function rewrite_value_amd64_op_amd64_vpabsd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSD512
 function rewrite_value_amd64_op_amd64_vpabsd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -57984,6 +58533,7 @@ function rewrite_value_amd64_op_amd64_vpabsd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSDMasked128
 function rewrite_value_amd64_op_amd64_vpabsd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58009,6 +58559,7 @@ function rewrite_value_amd64_op_amd64_vpabsd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSDMasked256
 function rewrite_value_amd64_op_amd64_vpabsd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58034,6 +58585,7 @@ function rewrite_value_amd64_op_amd64_vpabsd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSDMasked512
 function rewrite_value_amd64_op_amd64_vpabsd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58059,6 +58611,7 @@ function rewrite_value_amd64_op_amd64_vpabsd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSQ128
 function rewrite_value_amd64_op_amd64_vpabsq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -58082,6 +58635,7 @@ function rewrite_value_amd64_op_amd64_vpabsq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSQ256
 function rewrite_value_amd64_op_amd64_vpabsq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -58105,6 +58659,7 @@ function rewrite_value_amd64_op_amd64_vpabsq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSQ512
 function rewrite_value_amd64_op_amd64_vpabsq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -58128,6 +58683,7 @@ function rewrite_value_amd64_op_amd64_vpabsq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSQMasked128
 function rewrite_value_amd64_op_amd64_vpabsq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58153,6 +58709,7 @@ function rewrite_value_amd64_op_amd64_vpabsq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSQMasked256
 function rewrite_value_amd64_op_amd64_vpabsq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58178,6 +58735,7 @@ function rewrite_value_amd64_op_amd64_vpabsq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSQMasked512
 function rewrite_value_amd64_op_amd64_vpabsq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58203,6 +58761,7 @@ function rewrite_value_amd64_op_amd64_vpabsq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSW128
 function rewrite_value_amd64_op_amd64_vpabsw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -58226,6 +58785,7 @@ function rewrite_value_amd64_op_amd64_vpabsw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSW256
 function rewrite_value_amd64_op_amd64_vpabsw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -58249,6 +58809,7 @@ function rewrite_value_amd64_op_amd64_vpabsw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSWMasked128
 function rewrite_value_amd64_op_amd64_vpabsw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58274,6 +58835,7 @@ function rewrite_value_amd64_op_amd64_vpabsw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpabsw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPABSWMasked256
 function rewrite_value_amd64_op_amd64_vpabsw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58299,6 +58861,7 @@ function rewrite_value_amd64_op_amd64_vpabsw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackssdw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKSSDW128
 function rewrite_value_amd64_op_amd64_vpackssdw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58324,6 +58887,7 @@ function rewrite_value_amd64_op_amd64_vpackssdw128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackssdw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKSSDW256
 function rewrite_value_amd64_op_amd64_vpackssdw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58349,6 +58913,7 @@ function rewrite_value_amd64_op_amd64_vpackssdw256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackssdw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKSSDW512
 function rewrite_value_amd64_op_amd64_vpackssdw512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58374,6 +58939,7 @@ function rewrite_value_amd64_op_amd64_vpackssdw512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackssdw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKSSDWMasked128
 function rewrite_value_amd64_op_amd64_vpackssdw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -58401,6 +58967,7 @@ function rewrite_value_amd64_op_amd64_vpackssdw_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackssdw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKSSDWMasked256
 function rewrite_value_amd64_op_amd64_vpackssdw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -58428,6 +58995,7 @@ function rewrite_value_amd64_op_amd64_vpackssdw_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackssdw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKSSDWMasked512
 function rewrite_value_amd64_op_amd64_vpackssdw_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -58455,6 +59023,7 @@ function rewrite_value_amd64_op_amd64_vpackssdw_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackusdw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKUSDW128
 function rewrite_value_amd64_op_amd64_vpackusdw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58480,6 +59049,7 @@ function rewrite_value_amd64_op_amd64_vpackusdw128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackusdw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKUSDW256
 function rewrite_value_amd64_op_amd64_vpackusdw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58505,6 +59075,7 @@ function rewrite_value_amd64_op_amd64_vpackusdw256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackusdw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKUSDW512
 function rewrite_value_amd64_op_amd64_vpackusdw512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -58530,6 +59101,7 @@ function rewrite_value_amd64_op_amd64_vpackusdw512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackusdw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKUSDWMasked128
 function rewrite_value_amd64_op_amd64_vpackusdw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -58557,6 +59129,7 @@ function rewrite_value_amd64_op_amd64_vpackusdw_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackusdw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKUSDWMasked256
 function rewrite_value_amd64_op_amd64_vpackusdw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -58584,6 +59157,7 @@ function rewrite_value_amd64_op_amd64_vpackusdw_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpackusdw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPACKUSDWMasked512
 function rewrite_value_amd64_op_amd64_vpackusdw_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -58611,6 +59185,7 @@ function rewrite_value_amd64_op_amd64_vpackusdw_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDB128
 function rewrite_value_amd64_op_amd64_vpaddb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58645,6 +59220,7 @@ function rewrite_value_amd64_op_amd64_vpaddb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDB256
 function rewrite_value_amd64_op_amd64_vpaddb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58679,6 +59255,7 @@ function rewrite_value_amd64_op_amd64_vpaddb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDBMasked128
 function rewrite_value_amd64_op_amd64_vpaddb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -58715,6 +59292,7 @@ function rewrite_value_amd64_op_amd64_vpaddb_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDBMasked256
 function rewrite_value_amd64_op_amd64_vpaddb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -58751,6 +59329,7 @@ function rewrite_value_amd64_op_amd64_vpaddb_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDD128
 function rewrite_value_amd64_op_amd64_vpaddd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58785,6 +59364,7 @@ function rewrite_value_amd64_op_amd64_vpaddd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDD256
 function rewrite_value_amd64_op_amd64_vpaddd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58819,6 +59399,7 @@ function rewrite_value_amd64_op_amd64_vpaddd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDD512
 function rewrite_value_amd64_op_amd64_vpaddd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58853,6 +59434,7 @@ function rewrite_value_amd64_op_amd64_vpaddd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDDMasked128
 function rewrite_value_amd64_op_amd64_vpaddd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -58889,6 +59471,7 @@ function rewrite_value_amd64_op_amd64_vpaddd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDDMasked256
 function rewrite_value_amd64_op_amd64_vpaddd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -58925,6 +59508,7 @@ function rewrite_value_amd64_op_amd64_vpaddd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDDMasked512
 function rewrite_value_amd64_op_amd64_vpaddd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -58961,6 +59545,7 @@ function rewrite_value_amd64_op_amd64_vpaddd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDQ128
 function rewrite_value_amd64_op_amd64_vpaddq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58995,6 +59580,7 @@ function rewrite_value_amd64_op_amd64_vpaddq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDQ256
 function rewrite_value_amd64_op_amd64_vpaddq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59029,6 +59615,7 @@ function rewrite_value_amd64_op_amd64_vpaddq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDQ512
 function rewrite_value_amd64_op_amd64_vpaddq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59063,6 +59650,7 @@ function rewrite_value_amd64_op_amd64_vpaddq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDQMasked128
 function rewrite_value_amd64_op_amd64_vpaddq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59099,6 +59687,7 @@ function rewrite_value_amd64_op_amd64_vpaddq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDQMasked256
 function rewrite_value_amd64_op_amd64_vpaddq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59135,6 +59724,7 @@ function rewrite_value_amd64_op_amd64_vpaddq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDQMasked512
 function rewrite_value_amd64_op_amd64_vpaddq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59171,6 +59761,7 @@ function rewrite_value_amd64_op_amd64_vpaddq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSB128
 function rewrite_value_amd64_op_amd64_vpaddsb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59205,6 +59796,7 @@ function rewrite_value_amd64_op_amd64_vpaddsb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSB256
 function rewrite_value_amd64_op_amd64_vpaddsb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59239,6 +59831,7 @@ function rewrite_value_amd64_op_amd64_vpaddsb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSBMasked128
 function rewrite_value_amd64_op_amd64_vpaddsb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59275,6 +59868,7 @@ function rewrite_value_amd64_op_amd64_vpaddsb_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSBMasked256
 function rewrite_value_amd64_op_amd64_vpaddsb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59311,6 +59905,7 @@ function rewrite_value_amd64_op_amd64_vpaddsb_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSW128
 function rewrite_value_amd64_op_amd64_vpaddsw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59345,6 +59940,7 @@ function rewrite_value_amd64_op_amd64_vpaddsw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSW256
 function rewrite_value_amd64_op_amd64_vpaddsw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59379,6 +59975,7 @@ function rewrite_value_amd64_op_amd64_vpaddsw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSWMasked128
 function rewrite_value_amd64_op_amd64_vpaddsw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59415,6 +60012,7 @@ function rewrite_value_amd64_op_amd64_vpaddsw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddsw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDSWMasked256
 function rewrite_value_amd64_op_amd64_vpaddsw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59451,6 +60049,7 @@ function rewrite_value_amd64_op_amd64_vpaddsw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSB128
 function rewrite_value_amd64_op_amd64_vpaddusb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59485,6 +60084,7 @@ function rewrite_value_amd64_op_amd64_vpaddusb128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSB256
 function rewrite_value_amd64_op_amd64_vpaddusb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59519,6 +60119,7 @@ function rewrite_value_amd64_op_amd64_vpaddusb256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSBMasked128
 function rewrite_value_amd64_op_amd64_vpaddusb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59555,6 +60156,7 @@ function rewrite_value_amd64_op_amd64_vpaddusb_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSBMasked256
 function rewrite_value_amd64_op_amd64_vpaddusb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59591,6 +60193,7 @@ function rewrite_value_amd64_op_amd64_vpaddusb_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSW128
 function rewrite_value_amd64_op_amd64_vpaddusw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59625,6 +60228,7 @@ function rewrite_value_amd64_op_amd64_vpaddusw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSW256
 function rewrite_value_amd64_op_amd64_vpaddusw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59659,6 +60263,7 @@ function rewrite_value_amd64_op_amd64_vpaddusw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSWMasked128
 function rewrite_value_amd64_op_amd64_vpaddusw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59695,6 +60300,7 @@ function rewrite_value_amd64_op_amd64_vpaddusw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddusw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDUSWMasked256
 function rewrite_value_amd64_op_amd64_vpaddusw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59731,6 +60337,7 @@ function rewrite_value_amd64_op_amd64_vpaddusw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDW128
 function rewrite_value_amd64_op_amd64_vpaddw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59765,6 +60372,7 @@ function rewrite_value_amd64_op_amd64_vpaddw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDW256
 function rewrite_value_amd64_op_amd64_vpaddw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -59799,6 +60407,7 @@ function rewrite_value_amd64_op_amd64_vpaddw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDWMasked128
 function rewrite_value_amd64_op_amd64_vpaddw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59835,6 +60444,7 @@ function rewrite_value_amd64_op_amd64_vpaddw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpaddw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPADDWMasked256
 function rewrite_value_amd64_op_amd64_vpaddw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -59871,6 +60481,7 @@ function rewrite_value_amd64_op_amd64_vpaddw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpalignr128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPALIGNR128
 function rewrite_value_amd64_op_amd64_vpalignr128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -59897,6 +60508,7 @@ function rewrite_value_amd64_op_amd64_vpalignr128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpalignr256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPALIGNR256
 function rewrite_value_amd64_op_amd64_vpalignr256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -59923,6 +60535,7 @@ function rewrite_value_amd64_op_amd64_vpalignr256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpalignr_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPALIGNRMasked128
 function rewrite_value_amd64_op_amd64_vpalignr_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -59951,6 +60564,7 @@ function rewrite_value_amd64_op_amd64_vpalignr_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpalignr_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPALIGNRMasked256
 function rewrite_value_amd64_op_amd64_vpalignr_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -59979,6 +60593,7 @@ function rewrite_value_amd64_op_amd64_vpalignr_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpand128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAND128
 function rewrite_value_amd64_op_amd64_vpand128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -60215,6 +60830,7 @@ function rewrite_value_amd64_op_amd64_vpand128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpand256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAND256
 function rewrite_value_amd64_op_amd64_vpand256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -60451,6 +61067,7 @@ function rewrite_value_amd64_op_amd64_vpand256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDD512
 function rewrite_value_amd64_op_amd64_vpandd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -60671,6 +61288,7 @@ function rewrite_value_amd64_op_amd64_vpandd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDDMasked128
 function rewrite_value_amd64_op_amd64_vpandd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -60707,6 +61325,7 @@ function rewrite_value_amd64_op_amd64_vpandd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDDMasked256
 function rewrite_value_amd64_op_amd64_vpandd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -60743,6 +61362,7 @@ function rewrite_value_amd64_op_amd64_vpandd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDDMasked512
 function rewrite_value_amd64_op_amd64_vpandd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -60779,6 +61399,7 @@ function rewrite_value_amd64_op_amd64_vpandd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandn128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDN128
 function rewrite_value_amd64_op_amd64_vpandn128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -60804,6 +61425,7 @@ function rewrite_value_amd64_op_amd64_vpandn128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandn256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDN256
 function rewrite_value_amd64_op_amd64_vpandn256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -60829,6 +61451,7 @@ function rewrite_value_amd64_op_amd64_vpandn256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDND512
 function rewrite_value_amd64_op_amd64_vpandnd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -60854,6 +61477,7 @@ function rewrite_value_amd64_op_amd64_vpandnd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNDMasked128
 function rewrite_value_amd64_op_amd64_vpandnd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -60881,6 +61505,7 @@ function rewrite_value_amd64_op_amd64_vpandnd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNDMasked256
 function rewrite_value_amd64_op_amd64_vpandnd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -60908,6 +61533,7 @@ function rewrite_value_amd64_op_amd64_vpandnd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNDMasked512
 function rewrite_value_amd64_op_amd64_vpandnd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -60935,6 +61561,7 @@ function rewrite_value_amd64_op_amd64_vpandnd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNQ512
 function rewrite_value_amd64_op_amd64_vpandnq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -60960,6 +61587,7 @@ function rewrite_value_amd64_op_amd64_vpandnq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNQMasked128
 function rewrite_value_amd64_op_amd64_vpandnq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -60987,6 +61615,7 @@ function rewrite_value_amd64_op_amd64_vpandnq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNQMasked256
 function rewrite_value_amd64_op_amd64_vpandnq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -61014,6 +61643,7 @@ function rewrite_value_amd64_op_amd64_vpandnq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandnq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDNQMasked512
 function rewrite_value_amd64_op_amd64_vpandnq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -61041,6 +61671,7 @@ function rewrite_value_amd64_op_amd64_vpandnq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDQ512
 function rewrite_value_amd64_op_amd64_vpandq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -61147,6 +61778,7 @@ function rewrite_value_amd64_op_amd64_vpandq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDQMasked128
 function rewrite_value_amd64_op_amd64_vpandq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61183,6 +61815,7 @@ function rewrite_value_amd64_op_amd64_vpandq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDQMasked256
 function rewrite_value_amd64_op_amd64_vpandq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61219,6 +61852,7 @@ function rewrite_value_amd64_op_amd64_vpandq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpandq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPANDQMasked512
 function rewrite_value_amd64_op_amd64_vpandq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61255,6 +61889,7 @@ function rewrite_value_amd64_op_amd64_vpandq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGB128
 function rewrite_value_amd64_op_amd64_vpavgb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -61289,6 +61924,7 @@ function rewrite_value_amd64_op_amd64_vpavgb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGB256
 function rewrite_value_amd64_op_amd64_vpavgb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -61323,6 +61959,7 @@ function rewrite_value_amd64_op_amd64_vpavgb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGBMasked128
 function rewrite_value_amd64_op_amd64_vpavgb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61359,6 +61996,7 @@ function rewrite_value_amd64_op_amd64_vpavgb_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGBMasked256
 function rewrite_value_amd64_op_amd64_vpavgb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61395,6 +62033,7 @@ function rewrite_value_amd64_op_amd64_vpavgb_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGW128
 function rewrite_value_amd64_op_amd64_vpavgw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -61429,6 +62068,7 @@ function rewrite_value_amd64_op_amd64_vpavgw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGW256
 function rewrite_value_amd64_op_amd64_vpavgw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -61463,6 +62103,7 @@ function rewrite_value_amd64_op_amd64_vpavgw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGWMasked128
 function rewrite_value_amd64_op_amd64_vpavgw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61499,6 +62140,7 @@ function rewrite_value_amd64_op_amd64_vpavgw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpavgw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPAVGWMasked256
 function rewrite_value_amd64_op_amd64_vpavgw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -61535,6 +62177,7 @@ function rewrite_value_amd64_op_amd64_vpavgw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpblendmb_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBLENDMBMasked512
 function rewrite_value_amd64_op_amd64_vpblendmb_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -61720,6 +62363,7 @@ function rewrite_value_amd64_op_amd64_vpblendmb_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpblendmd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBLENDMDMasked512
 function rewrite_value_amd64_op_amd64_vpblendmd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -62289,6 +62933,7 @@ function rewrite_value_amd64_op_amd64_vpblendmd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpblendmq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBLENDMQMasked512
 function rewrite_value_amd64_op_amd64_vpblendmq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -62909,6 +63554,7 @@ function rewrite_value_amd64_op_amd64_vpblendmq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpblendmw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBLENDMWMasked512
 function rewrite_value_amd64_op_amd64_vpblendmw_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -63264,6 +63910,7 @@ function rewrite_value_amd64_op_amd64_vpblendmw_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpblendvb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBLENDVB128
 function rewrite_value_amd64_op_amd64_vpblendvb128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -66336,6 +66983,7 @@ function rewrite_value_amd64_op_amd64_vpblendvb128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpblendvb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBLENDVB256
 function rewrite_value_amd64_op_amd64_vpblendvb256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -68752,6 +69400,7 @@ function rewrite_value_amd64_op_amd64_vpblendvb256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTB128
 function rewrite_value_amd64_op_amd64_vpbroadcastb128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -68795,6 +69444,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastb128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTB256
 function rewrite_value_amd64_op_amd64_vpbroadcastb256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -68838,6 +69488,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastb256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastb512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTB512
 function rewrite_value_amd64_op_amd64_vpbroadcastb512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -68881,6 +69532,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastb512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTBMasked128
 function rewrite_value_amd64_op_amd64_vpbroadcastb_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -68906,6 +69558,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastb_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTBMasked256
 function rewrite_value_amd64_op_amd64_vpbroadcastb_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -68931,6 +69584,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastb_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastb_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTBMasked512
 function rewrite_value_amd64_op_amd64_vpbroadcastb_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -68956,6 +69610,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastb_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTD128
 function rewrite_value_amd64_op_amd64_vpbroadcastd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -68979,6 +69634,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastd128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTD256
 function rewrite_value_amd64_op_amd64_vpbroadcastd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -69002,6 +69658,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastd256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTD512
 function rewrite_value_amd64_op_amd64_vpbroadcastd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -69025,6 +69682,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastd512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTDMasked128
 function rewrite_value_amd64_op_amd64_vpbroadcastd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69050,6 +69708,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastd_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTDMasked256
 function rewrite_value_amd64_op_amd64_vpbroadcastd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69075,6 +69734,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastd_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTDMasked512
 function rewrite_value_amd64_op_amd64_vpbroadcastd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69100,6 +69760,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastd_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTQ128
 function rewrite_value_amd64_op_amd64_vpbroadcastq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -69123,6 +69784,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastq128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTQ256
 function rewrite_value_amd64_op_amd64_vpbroadcastq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -69146,6 +69808,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastq256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTQ512
 function rewrite_value_amd64_op_amd64_vpbroadcastq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -69169,6 +69832,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastq512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTQMasked128
 function rewrite_value_amd64_op_amd64_vpbroadcastq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69194,6 +69858,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastq_masked128(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTQMasked256
 function rewrite_value_amd64_op_amd64_vpbroadcastq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69219,6 +69884,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastq_masked256(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTQMasked512
 function rewrite_value_amd64_op_amd64_vpbroadcastq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69244,6 +69910,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastq_masked512(mutable v: &Value) 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTW128
 function rewrite_value_amd64_op_amd64_vpbroadcastw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -69287,6 +69954,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastw128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTW256
 function rewrite_value_amd64_op_amd64_vpbroadcastw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -69330,6 +69998,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastw256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpbroadcastw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPBROADCASTW512
 function rewrite_value_amd64_op_amd64_vpbroadcastw512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -69355,6 +70024,7 @@ function rewrite_value_amd64_op_amd64_vpbroadcastw512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpclmulqdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCLMULQDQ128
 function rewrite_value_amd64_op_amd64_vpclmulqdq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69381,6 +70051,7 @@ function rewrite_value_amd64_op_amd64_vpclmulqdq128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpclmulqdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCLMULQDQ256
 function rewrite_value_amd64_op_amd64_vpclmulqdq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69407,6 +70078,7 @@ function rewrite_value_amd64_op_amd64_vpclmulqdq256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPBMasked128
 function rewrite_value_amd64_op_amd64_vpcmpb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -69435,6 +70107,7 @@ function rewrite_value_amd64_op_amd64_vpcmpb_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPBMasked256
 function rewrite_value_amd64_op_amd64_vpcmpb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -69463,6 +70136,7 @@ function rewrite_value_amd64_op_amd64_vpcmpb_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPD512
 function rewrite_value_amd64_op_amd64_vpcmpd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69489,6 +70163,7 @@ function rewrite_value_amd64_op_amd64_vpcmpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPDMasked128
 function rewrite_value_amd64_op_amd64_vpcmpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -69517,6 +70192,7 @@ function rewrite_value_amd64_op_amd64_vpcmpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPDMasked256
 function rewrite_value_amd64_op_amd64_vpcmpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -69545,6 +70221,7 @@ function rewrite_value_amd64_op_amd64_vpcmpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPDMasked512
 function rewrite_value_amd64_op_amd64_vpcmpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -69573,6 +70250,7 @@ function rewrite_value_amd64_op_amd64_vpcmpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQB128
 function rewrite_value_amd64_op_amd64_vpcmpeqb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69607,6 +70285,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqb128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQB256
 function rewrite_value_amd64_op_amd64_vpcmpeqb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69641,6 +70320,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqb256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQD128
 function rewrite_value_amd64_op_amd64_vpcmpeqd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69675,6 +70355,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQD256
 function rewrite_value_amd64_op_amd64_vpcmpeqd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69709,6 +70390,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQD512
 function rewrite_value_amd64_op_amd64_vpcmpeqd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69743,6 +70425,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQQ128
 function rewrite_value_amd64_op_amd64_vpcmpeqq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69777,6 +70460,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQQ256
 function rewrite_value_amd64_op_amd64_vpcmpeqq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69811,6 +70495,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQQ512
 function rewrite_value_amd64_op_amd64_vpcmpeqq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69845,6 +70530,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqq512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQW128
 function rewrite_value_amd64_op_amd64_vpcmpeqw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69879,6 +70565,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpeqw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPEQW256
 function rewrite_value_amd64_op_amd64_vpcmpeqw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -69913,6 +70600,7 @@ function rewrite_value_amd64_op_amd64_vpcmpeqw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTB128
 function rewrite_value_amd64_op_amd64_vpcmpgtb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69938,6 +70626,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtb128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTB256
 function rewrite_value_amd64_op_amd64_vpcmpgtb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69963,6 +70652,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtb256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTD128
 function rewrite_value_amd64_op_amd64_vpcmpgtd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -69988,6 +70678,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTD256
 function rewrite_value_amd64_op_amd64_vpcmpgtd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70013,6 +70704,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTD512
 function rewrite_value_amd64_op_amd64_vpcmpgtd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70038,6 +70730,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTQ128
 function rewrite_value_amd64_op_amd64_vpcmpgtq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70063,6 +70756,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTQ256
 function rewrite_value_amd64_op_amd64_vpcmpgtq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70088,6 +70782,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTQ512
 function rewrite_value_amd64_op_amd64_vpcmpgtq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70113,6 +70808,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtq512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTW128
 function rewrite_value_amd64_op_amd64_vpcmpgtw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70138,6 +70834,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpgtw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPGTW256
 function rewrite_value_amd64_op_amd64_vpcmpgtw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70163,6 +70860,7 @@ function rewrite_value_amd64_op_amd64_vpcmpgtw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPQ512
 function rewrite_value_amd64_op_amd64_vpcmpq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70189,6 +70887,7 @@ function rewrite_value_amd64_op_amd64_vpcmpq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPQMasked128
 function rewrite_value_amd64_op_amd64_vpcmpq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70217,6 +70916,7 @@ function rewrite_value_amd64_op_amd64_vpcmpq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPQMasked256
 function rewrite_value_amd64_op_amd64_vpcmpq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70245,6 +70945,7 @@ function rewrite_value_amd64_op_amd64_vpcmpq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPQMasked512
 function rewrite_value_amd64_op_amd64_vpcmpq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70273,6 +70974,7 @@ function rewrite_value_amd64_op_amd64_vpcmpq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpub_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUBMasked128
 function rewrite_value_amd64_op_amd64_vpcmpub_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70301,6 +71003,7 @@ function rewrite_value_amd64_op_amd64_vpcmpub_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpub_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUBMasked256
 function rewrite_value_amd64_op_amd64_vpcmpub_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70329,6 +71032,7 @@ function rewrite_value_amd64_op_amd64_vpcmpub_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpud512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUD512
 function rewrite_value_amd64_op_amd64_vpcmpud512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70355,6 +71059,7 @@ function rewrite_value_amd64_op_amd64_vpcmpud512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpud_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUDMasked128
 function rewrite_value_amd64_op_amd64_vpcmpud_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70383,6 +71088,7 @@ function rewrite_value_amd64_op_amd64_vpcmpud_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpud_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUDMasked256
 function rewrite_value_amd64_op_amd64_vpcmpud_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70411,6 +71117,7 @@ function rewrite_value_amd64_op_amd64_vpcmpud_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpud_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUDMasked512
 function rewrite_value_amd64_op_amd64_vpcmpud_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70439,6 +71146,7 @@ function rewrite_value_amd64_op_amd64_vpcmpud_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpuq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUQ512
 function rewrite_value_amd64_op_amd64_vpcmpuq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70465,6 +71173,7 @@ function rewrite_value_amd64_op_amd64_vpcmpuq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpuq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUQMasked128
 function rewrite_value_amd64_op_amd64_vpcmpuq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70493,6 +71202,7 @@ function rewrite_value_amd64_op_amd64_vpcmpuq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpuq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUQMasked256
 function rewrite_value_amd64_op_amd64_vpcmpuq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70521,6 +71231,7 @@ function rewrite_value_amd64_op_amd64_vpcmpuq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpuq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUQMasked512
 function rewrite_value_amd64_op_amd64_vpcmpuq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70549,6 +71260,7 @@ function rewrite_value_amd64_op_amd64_vpcmpuq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpuw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUWMasked128
 function rewrite_value_amd64_op_amd64_vpcmpuw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70577,6 +71289,7 @@ function rewrite_value_amd64_op_amd64_vpcmpuw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpuw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPUWMasked256
 function rewrite_value_amd64_op_amd64_vpcmpuw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70605,6 +71318,7 @@ function rewrite_value_amd64_op_amd64_vpcmpuw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPWMasked128
 function rewrite_value_amd64_op_amd64_vpcmpw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70633,6 +71347,7 @@ function rewrite_value_amd64_op_amd64_vpcmpw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpcmpw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPCMPWMasked256
 function rewrite_value_amd64_op_amd64_vpcmpw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70661,6 +71376,7 @@ function rewrite_value_amd64_op_amd64_vpcmpw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpdpwssd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPDPWSSD128
 function rewrite_value_amd64_op_amd64_vpdpwssd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70688,6 +71404,7 @@ function rewrite_value_amd64_op_amd64_vpdpwssd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpdpwssd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPDPWSSD256
 function rewrite_value_amd64_op_amd64_vpdpwssd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70715,6 +71432,7 @@ function rewrite_value_amd64_op_amd64_vpdpwssd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpdpwssd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPDPWSSD512
 function rewrite_value_amd64_op_amd64_vpdpwssd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70742,6 +71460,7 @@ function rewrite_value_amd64_op_amd64_vpdpwssd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpdpwssd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPDPWSSDMasked128
 function rewrite_value_amd64_op_amd64_vpdpwssd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -70771,6 +71490,7 @@ function rewrite_value_amd64_op_amd64_vpdpwssd_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpdpwssd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPDPWSSDMasked256
 function rewrite_value_amd64_op_amd64_vpdpwssd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -70800,6 +71520,7 @@ function rewrite_value_amd64_op_amd64_vpdpwssd_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpdpwssd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPDPWSSDMasked512
 function rewrite_value_amd64_op_amd64_vpdpwssd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -70829,6 +71550,7 @@ function rewrite_value_amd64_op_amd64_vpdpwssd_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vperm2_f128256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERM2F128256
 function rewrite_value_amd64_op_amd64_vperm2_f128256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70855,6 +71577,7 @@ function rewrite_value_amd64_op_amd64_vperm2_f128256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vperm2_i128256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERM2I128256
 function rewrite_value_amd64_op_amd64_vperm2_i128256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70881,6 +71604,7 @@ function rewrite_value_amd64_op_amd64_vperm2_i128256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMB128
 function rewrite_value_amd64_op_amd64_vpermb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70906,6 +71630,7 @@ function rewrite_value_amd64_op_amd64_vpermb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMB256
 function rewrite_value_amd64_op_amd64_vpermb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -70931,6 +71656,7 @@ function rewrite_value_amd64_op_amd64_vpermb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMBMasked128
 function rewrite_value_amd64_op_amd64_vpermb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70958,6 +71684,7 @@ function rewrite_value_amd64_op_amd64_vpermb_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMBMasked256
 function rewrite_value_amd64_op_amd64_vpermb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -70985,6 +71712,7 @@ function rewrite_value_amd64_op_amd64_vpermb_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMD256
 function rewrite_value_amd64_op_amd64_vpermd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -71010,6 +71738,7 @@ function rewrite_value_amd64_op_amd64_vpermd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMD512
 function rewrite_value_amd64_op_amd64_vpermd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -71035,6 +71764,7 @@ function rewrite_value_amd64_op_amd64_vpermd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMDMasked256
 function rewrite_value_amd64_op_amd64_vpermd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71062,6 +71792,7 @@ function rewrite_value_amd64_op_amd64_vpermd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMDMasked512
 function rewrite_value_amd64_op_amd64_vpermd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71089,6 +71820,7 @@ function rewrite_value_amd64_op_amd64_vpermd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_b128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2B128
 function rewrite_value_amd64_op_amd64_vpermi2_b128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71116,6 +71848,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_b128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_b256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2B256
 function rewrite_value_amd64_op_amd64_vpermi2_b256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71143,6 +71876,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_b256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_b_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2BMasked128
 function rewrite_value_amd64_op_amd64_vpermi2_b_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71172,6 +71906,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_b_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_b_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2BMasked256
 function rewrite_value_amd64_op_amd64_vpermi2_b_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71201,6 +71936,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_b_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_d128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2D128
 function rewrite_value_amd64_op_amd64_vpermi2_d128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71228,6 +71964,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_d128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_d256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2D256
 function rewrite_value_amd64_op_amd64_vpermi2_d256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71255,6 +71992,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_d256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_d512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2D512
 function rewrite_value_amd64_op_amd64_vpermi2_d512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71282,6 +72020,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_d512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_d_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2DMasked128
 function rewrite_value_amd64_op_amd64_vpermi2_d_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71311,6 +72050,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_d_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_d_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2DMasked256
 function rewrite_value_amd64_op_amd64_vpermi2_d_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71340,6 +72080,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_d_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_d_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2DMasked512
 function rewrite_value_amd64_op_amd64_vpermi2_d_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71369,6 +72110,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_d_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PD128
 function rewrite_value_amd64_op_amd64_vpermi2_pd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71396,6 +72138,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_pd128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PD256
 function rewrite_value_amd64_op_amd64_vpermi2_pd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71423,6 +72166,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_pd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PD512
 function rewrite_value_amd64_op_amd64_vpermi2_pd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71450,6 +72194,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_pd512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PDMasked128
 function rewrite_value_amd64_op_amd64_vpermi2_pd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71479,6 +72224,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_pd_masked128(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PDMasked256
 function rewrite_value_amd64_op_amd64_vpermi2_pd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71508,6 +72254,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_pd_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PDMasked512
 function rewrite_value_amd64_op_amd64_vpermi2_pd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71537,6 +72284,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_pd_masked512(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_ps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PS128
 function rewrite_value_amd64_op_amd64_vpermi2_ps128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71564,6 +72312,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_ps128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_ps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PS256
 function rewrite_value_amd64_op_amd64_vpermi2_ps256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71591,6 +72340,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_ps256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PS512
 function rewrite_value_amd64_op_amd64_vpermi2_ps512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71618,6 +72368,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_ps512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PSMasked128
 function rewrite_value_amd64_op_amd64_vpermi2_ps_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71647,6 +72398,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_ps_masked128(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PSMasked256
 function rewrite_value_amd64_op_amd64_vpermi2_ps_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71676,6 +72428,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_ps_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2PSMasked512
 function rewrite_value_amd64_op_amd64_vpermi2_ps_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71705,6 +72458,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_ps_masked512(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_q128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2Q128
 function rewrite_value_amd64_op_amd64_vpermi2_q128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71732,6 +72486,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_q128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_q256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2Q256
 function rewrite_value_amd64_op_amd64_vpermi2_q256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71759,6 +72514,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_q256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_q512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2Q512
 function rewrite_value_amd64_op_amd64_vpermi2_q512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71786,6 +72542,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_q512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_q_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2QMasked128
 function rewrite_value_amd64_op_amd64_vpermi2_q_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71815,6 +72572,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_q_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_q_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2QMasked256
 function rewrite_value_amd64_op_amd64_vpermi2_q_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71844,6 +72602,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_q_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_q_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2QMasked512
 function rewrite_value_amd64_op_amd64_vpermi2_q_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71873,6 +72632,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_q_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_w128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2W128
 function rewrite_value_amd64_op_amd64_vpermi2_w128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71900,6 +72660,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_w128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_w256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2W256
 function rewrite_value_amd64_op_amd64_vpermi2_w256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -71927,6 +72688,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_w256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_w_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2WMasked128
 function rewrite_value_amd64_op_amd64_vpermi2_w_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71956,6 +72718,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_w_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermi2_w_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMI2WMasked256
 function rewrite_value_amd64_op_amd64_vpermi2_w_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -71985,6 +72748,7 @@ function rewrite_value_amd64_op_amd64_vpermi2_w_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPD256
 function rewrite_value_amd64_op_amd64_vpermpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72010,6 +72774,7 @@ function rewrite_value_amd64_op_amd64_vpermpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPD512
 function rewrite_value_amd64_op_amd64_vpermpd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72035,6 +72800,7 @@ function rewrite_value_amd64_op_amd64_vpermpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPDMasked256
 function rewrite_value_amd64_op_amd64_vpermpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72062,6 +72828,7 @@ function rewrite_value_amd64_op_amd64_vpermpd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPDMasked512
 function rewrite_value_amd64_op_amd64_vpermpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72089,6 +72856,7 @@ function rewrite_value_amd64_op_amd64_vpermpd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPS256
 function rewrite_value_amd64_op_amd64_vpermps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72114,6 +72882,7 @@ function rewrite_value_amd64_op_amd64_vpermps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPS512
 function rewrite_value_amd64_op_amd64_vpermps512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72139,6 +72908,7 @@ function rewrite_value_amd64_op_amd64_vpermps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPSMasked256
 function rewrite_value_amd64_op_amd64_vpermps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72166,6 +72936,7 @@ function rewrite_value_amd64_op_amd64_vpermps_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMPSMasked512
 function rewrite_value_amd64_op_amd64_vpermps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72193,6 +72964,7 @@ function rewrite_value_amd64_op_amd64_vpermps_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMQ256
 function rewrite_value_amd64_op_amd64_vpermq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72218,6 +72990,7 @@ function rewrite_value_amd64_op_amd64_vpermq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMQ512
 function rewrite_value_amd64_op_amd64_vpermq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72243,6 +73016,7 @@ function rewrite_value_amd64_op_amd64_vpermq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMQMasked256
 function rewrite_value_amd64_op_amd64_vpermq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72270,6 +73044,7 @@ function rewrite_value_amd64_op_amd64_vpermq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMQMasked512
 function rewrite_value_amd64_op_amd64_vpermq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72297,6 +73072,7 @@ function rewrite_value_amd64_op_amd64_vpermq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMW128
 function rewrite_value_amd64_op_amd64_vpermw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72322,6 +73098,7 @@ function rewrite_value_amd64_op_amd64_vpermw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMW256
 function rewrite_value_amd64_op_amd64_vpermw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72347,6 +73124,7 @@ function rewrite_value_amd64_op_amd64_vpermw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMWMasked128
 function rewrite_value_amd64_op_amd64_vpermw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72374,6 +73152,7 @@ function rewrite_value_amd64_op_amd64_vpermw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpermw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPERMWMasked256
 function rewrite_value_amd64_op_amd64_vpermw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -72401,6 +73180,7 @@ function rewrite_value_amd64_op_amd64_vpermw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDBMasked128
 function rewrite_value_amd64_op_amd64_vpexpandb_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72426,6 +73206,7 @@ function rewrite_value_amd64_op_amd64_vpexpandb_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDBMasked256
 function rewrite_value_amd64_op_amd64_vpexpandb_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72451,6 +73232,7 @@ function rewrite_value_amd64_op_amd64_vpexpandb_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDDMasked128
 function rewrite_value_amd64_op_amd64_vpexpandd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72476,6 +73258,7 @@ function rewrite_value_amd64_op_amd64_vpexpandd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDDMasked256
 function rewrite_value_amd64_op_amd64_vpexpandd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72501,6 +73284,7 @@ function rewrite_value_amd64_op_amd64_vpexpandd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDQMasked128
 function rewrite_value_amd64_op_amd64_vpexpandq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72526,6 +73310,7 @@ function rewrite_value_amd64_op_amd64_vpexpandq_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDQMasked256
 function rewrite_value_amd64_op_amd64_vpexpandq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72551,6 +73336,7 @@ function rewrite_value_amd64_op_amd64_vpexpandq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDWMasked128
 function rewrite_value_amd64_op_amd64_vpexpandw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72576,6 +73362,7 @@ function rewrite_value_amd64_op_amd64_vpexpandw_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpexpandw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPEXPANDWMasked256
 function rewrite_value_amd64_op_amd64_vpexpandw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72601,6 +73388,7 @@ function rewrite_value_amd64_op_amd64_vpexpandw_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphaddd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHADDD128
 function rewrite_value_amd64_op_amd64_vphaddd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72626,6 +73414,7 @@ function rewrite_value_amd64_op_amd64_vphaddd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphaddd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHADDD256
 function rewrite_value_amd64_op_amd64_vphaddd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72651,6 +73440,7 @@ function rewrite_value_amd64_op_amd64_vphaddd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphaddsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHADDSW128
 function rewrite_value_amd64_op_amd64_vphaddsw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72676,6 +73466,7 @@ function rewrite_value_amd64_op_amd64_vphaddsw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphaddsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHADDSW256
 function rewrite_value_amd64_op_amd64_vphaddsw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72701,6 +73492,7 @@ function rewrite_value_amd64_op_amd64_vphaddsw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphaddw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHADDW128
 function rewrite_value_amd64_op_amd64_vphaddw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72726,6 +73518,7 @@ function rewrite_value_amd64_op_amd64_vphaddw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphaddw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHADDW256
 function rewrite_value_amd64_op_amd64_vphaddw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72751,6 +73544,7 @@ function rewrite_value_amd64_op_amd64_vphaddw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphsubd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHSUBD128
 function rewrite_value_amd64_op_amd64_vphsubd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72776,6 +73570,7 @@ function rewrite_value_amd64_op_amd64_vphsubd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphsubd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHSUBD256
 function rewrite_value_amd64_op_amd64_vphsubd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72801,6 +73596,7 @@ function rewrite_value_amd64_op_amd64_vphsubd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphsubsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHSUBSW128
 function rewrite_value_amd64_op_amd64_vphsubsw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72826,6 +73622,7 @@ function rewrite_value_amd64_op_amd64_vphsubsw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphsubsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHSUBSW256
 function rewrite_value_amd64_op_amd64_vphsubsw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72851,6 +73648,7 @@ function rewrite_value_amd64_op_amd64_vphsubsw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphsubw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHSUBW128
 function rewrite_value_amd64_op_amd64_vphsubw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72876,6 +73674,7 @@ function rewrite_value_amd64_op_amd64_vphsubw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vphsubw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPHSUBW256
 function rewrite_value_amd64_op_amd64_vphsubw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72901,6 +73700,7 @@ function rewrite_value_amd64_op_amd64_vphsubw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpinsrd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPINSRD128
 function rewrite_value_amd64_op_amd64_vpinsrd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72933,6 +73733,7 @@ function rewrite_value_amd64_op_amd64_vpinsrd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpinsrq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPINSRQ128
 function rewrite_value_amd64_op_amd64_vpinsrq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -72965,6 +73766,7 @@ function rewrite_value_amd64_op_amd64_vpinsrq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTD128
 function rewrite_value_amd64_op_amd64_vplzcntd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -72988,6 +73790,7 @@ function rewrite_value_amd64_op_amd64_vplzcntd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTD256
 function rewrite_value_amd64_op_amd64_vplzcntd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -73011,6 +73814,7 @@ function rewrite_value_amd64_op_amd64_vplzcntd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTD512
 function rewrite_value_amd64_op_amd64_vplzcntd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -73034,6 +73838,7 @@ function rewrite_value_amd64_op_amd64_vplzcntd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTDMasked128
 function rewrite_value_amd64_op_amd64_vplzcntd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73059,6 +73864,7 @@ function rewrite_value_amd64_op_amd64_vplzcntd_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTDMasked256
 function rewrite_value_amd64_op_amd64_vplzcntd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73084,6 +73890,7 @@ function rewrite_value_amd64_op_amd64_vplzcntd_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTDMasked512
 function rewrite_value_amd64_op_amd64_vplzcntd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73109,6 +73916,7 @@ function rewrite_value_amd64_op_amd64_vplzcntd_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTQ128
 function rewrite_value_amd64_op_amd64_vplzcntq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -73132,6 +73940,7 @@ function rewrite_value_amd64_op_amd64_vplzcntq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTQ256
 function rewrite_value_amd64_op_amd64_vplzcntq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -73155,6 +73964,7 @@ function rewrite_value_amd64_op_amd64_vplzcntq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTQ512
 function rewrite_value_amd64_op_amd64_vplzcntq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -73178,6 +73988,7 @@ function rewrite_value_amd64_op_amd64_vplzcntq512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTQMasked128
 function rewrite_value_amd64_op_amd64_vplzcntq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73203,6 +74014,7 @@ function rewrite_value_amd64_op_amd64_vplzcntq_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTQMasked256
 function rewrite_value_amd64_op_amd64_vplzcntq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73228,6 +74040,7 @@ function rewrite_value_amd64_op_amd64_vplzcntq_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vplzcntq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPLZCNTQMasked512
 function rewrite_value_amd64_op_amd64_vplzcntq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73253,6 +74066,7 @@ function rewrite_value_amd64_op_amd64_vplzcntq_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddubsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDUBSW128
 function rewrite_value_amd64_op_amd64_vpmaddubsw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73278,6 +74092,7 @@ function rewrite_value_amd64_op_amd64_vpmaddubsw128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddubsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDUBSW256
 function rewrite_value_amd64_op_amd64_vpmaddubsw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73303,6 +74118,7 @@ function rewrite_value_amd64_op_amd64_vpmaddubsw256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddubsw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDUBSWMasked128
 function rewrite_value_amd64_op_amd64_vpmaddubsw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -73330,6 +74146,7 @@ function rewrite_value_amd64_op_amd64_vpmaddubsw_masked128(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddubsw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDUBSWMasked256
 function rewrite_value_amd64_op_amd64_vpmaddubsw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -73357,6 +74174,7 @@ function rewrite_value_amd64_op_amd64_vpmaddubsw_masked256(mutable v: &Value) ->
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddwd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDWD128
 function rewrite_value_amd64_op_amd64_vpmaddwd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73382,6 +74200,7 @@ function rewrite_value_amd64_op_amd64_vpmaddwd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddwd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDWD256
 function rewrite_value_amd64_op_amd64_vpmaddwd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -73407,6 +74226,7 @@ function rewrite_value_amd64_op_amd64_vpmaddwd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddwd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDWDMasked128
 function rewrite_value_amd64_op_amd64_vpmaddwd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -73434,6 +74254,7 @@ function rewrite_value_amd64_op_amd64_vpmaddwd_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaddwd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMADDWDMasked256
 function rewrite_value_amd64_op_amd64_vpmaddwd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -73461,6 +74282,7 @@ function rewrite_value_amd64_op_amd64_vpmaddwd_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSB128
 function rewrite_value_amd64_op_amd64_vpmaxsb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73495,6 +74317,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSB256
 function rewrite_value_amd64_op_amd64_vpmaxsb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73529,6 +74352,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSBMasked128
 function rewrite_value_amd64_op_amd64_vpmaxsb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73565,6 +74389,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsb_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSBMasked256
 function rewrite_value_amd64_op_amd64_vpmaxsb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73601,6 +74426,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsb_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSD128
 function rewrite_value_amd64_op_amd64_vpmaxsd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73635,6 +74461,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSD256
 function rewrite_value_amd64_op_amd64_vpmaxsd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73669,6 +74496,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSD512
 function rewrite_value_amd64_op_amd64_vpmaxsd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73703,6 +74531,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSDMasked128
 function rewrite_value_amd64_op_amd64_vpmaxsd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73739,6 +74568,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSDMasked256
 function rewrite_value_amd64_op_amd64_vpmaxsd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73775,6 +74605,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSDMasked512
 function rewrite_value_amd64_op_amd64_vpmaxsd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73811,6 +74642,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSQ128
 function rewrite_value_amd64_op_amd64_vpmaxsq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73845,6 +74677,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSQ256
 function rewrite_value_amd64_op_amd64_vpmaxsq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73879,6 +74712,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSQ512
 function rewrite_value_amd64_op_amd64_vpmaxsq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -73913,6 +74747,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSQMasked128
 function rewrite_value_amd64_op_amd64_vpmaxsq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73949,6 +74784,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSQMasked256
 function rewrite_value_amd64_op_amd64_vpmaxsq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -73985,6 +74821,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSQMasked512
 function rewrite_value_amd64_op_amd64_vpmaxsq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74021,6 +74858,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSW128
 function rewrite_value_amd64_op_amd64_vpmaxsw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74055,6 +74893,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSW256
 function rewrite_value_amd64_op_amd64_vpmaxsw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74089,6 +74928,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSWMasked128
 function rewrite_value_amd64_op_amd64_vpmaxsw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74125,6 +74965,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxsw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXSWMasked256
 function rewrite_value_amd64_op_amd64_vpmaxsw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74161,6 +75002,7 @@ function rewrite_value_amd64_op_amd64_vpmaxsw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxub128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUB128
 function rewrite_value_amd64_op_amd64_vpmaxub128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74195,6 +75037,7 @@ function rewrite_value_amd64_op_amd64_vpmaxub128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxub256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUB256
 function rewrite_value_amd64_op_amd64_vpmaxub256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74229,6 +75072,7 @@ function rewrite_value_amd64_op_amd64_vpmaxub256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxub_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUBMasked128
 function rewrite_value_amd64_op_amd64_vpmaxub_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74265,6 +75109,7 @@ function rewrite_value_amd64_op_amd64_vpmaxub_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxub_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUBMasked256
 function rewrite_value_amd64_op_amd64_vpmaxub_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74301,6 +75146,7 @@ function rewrite_value_amd64_op_amd64_vpmaxub_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxud128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUD128
 function rewrite_value_amd64_op_amd64_vpmaxud128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74335,6 +75181,7 @@ function rewrite_value_amd64_op_amd64_vpmaxud128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxud256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUD256
 function rewrite_value_amd64_op_amd64_vpmaxud256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74369,6 +75216,7 @@ function rewrite_value_amd64_op_amd64_vpmaxud256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxud512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUD512
 function rewrite_value_amd64_op_amd64_vpmaxud512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74403,6 +75251,7 @@ function rewrite_value_amd64_op_amd64_vpmaxud512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxud_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUDMasked128
 function rewrite_value_amd64_op_amd64_vpmaxud_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74439,6 +75288,7 @@ function rewrite_value_amd64_op_amd64_vpmaxud_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxud_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUDMasked256
 function rewrite_value_amd64_op_amd64_vpmaxud_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74475,6 +75325,7 @@ function rewrite_value_amd64_op_amd64_vpmaxud_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxud_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUDMasked512
 function rewrite_value_amd64_op_amd64_vpmaxud_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74511,6 +75362,7 @@ function rewrite_value_amd64_op_amd64_vpmaxud_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUQ128
 function rewrite_value_amd64_op_amd64_vpmaxuq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74545,6 +75397,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUQ256
 function rewrite_value_amd64_op_amd64_vpmaxuq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74579,6 +75432,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUQ512
 function rewrite_value_amd64_op_amd64_vpmaxuq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74613,6 +75467,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUQMasked128
 function rewrite_value_amd64_op_amd64_vpmaxuq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74649,6 +75504,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUQMasked256
 function rewrite_value_amd64_op_amd64_vpmaxuq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74685,6 +75541,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUQMasked512
 function rewrite_value_amd64_op_amd64_vpmaxuq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74721,6 +75578,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUW128
 function rewrite_value_amd64_op_amd64_vpmaxuw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74755,6 +75613,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUW256
 function rewrite_value_amd64_op_amd64_vpmaxuw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74789,6 +75648,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUWMasked128
 function rewrite_value_amd64_op_amd64_vpmaxuw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74825,6 +75685,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmaxuw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMAXUWMasked256
 function rewrite_value_amd64_op_amd64_vpmaxuw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74861,6 +75722,7 @@ function rewrite_value_amd64_op_amd64_vpmaxuw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSB128
 function rewrite_value_amd64_op_amd64_vpminsb128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74895,6 +75757,7 @@ function rewrite_value_amd64_op_amd64_vpminsb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSB256
 function rewrite_value_amd64_op_amd64_vpminsb256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -74929,6 +75792,7 @@ function rewrite_value_amd64_op_amd64_vpminsb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSBMasked128
 function rewrite_value_amd64_op_amd64_vpminsb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -74965,6 +75829,7 @@ function rewrite_value_amd64_op_amd64_vpminsb_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSBMasked256
 function rewrite_value_amd64_op_amd64_vpminsb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75001,6 +75866,7 @@ function rewrite_value_amd64_op_amd64_vpminsb_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSD128
 function rewrite_value_amd64_op_amd64_vpminsd128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75035,6 +75901,7 @@ function rewrite_value_amd64_op_amd64_vpminsd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSD256
 function rewrite_value_amd64_op_amd64_vpminsd256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75069,6 +75936,7 @@ function rewrite_value_amd64_op_amd64_vpminsd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSD512
 function rewrite_value_amd64_op_amd64_vpminsd512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75103,6 +75971,7 @@ function rewrite_value_amd64_op_amd64_vpminsd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSDMasked128
 function rewrite_value_amd64_op_amd64_vpminsd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75139,6 +76008,7 @@ function rewrite_value_amd64_op_amd64_vpminsd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSDMasked256
 function rewrite_value_amd64_op_amd64_vpminsd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75175,6 +76045,7 @@ function rewrite_value_amd64_op_amd64_vpminsd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSDMasked512
 function rewrite_value_amd64_op_amd64_vpminsd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75211,6 +76082,7 @@ function rewrite_value_amd64_op_amd64_vpminsd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSQ128
 function rewrite_value_amd64_op_amd64_vpminsq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75245,6 +76117,7 @@ function rewrite_value_amd64_op_amd64_vpminsq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSQ256
 function rewrite_value_amd64_op_amd64_vpminsq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75279,6 +76152,7 @@ function rewrite_value_amd64_op_amd64_vpminsq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSQ512
 function rewrite_value_amd64_op_amd64_vpminsq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75313,6 +76187,7 @@ function rewrite_value_amd64_op_amd64_vpminsq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSQMasked128
 function rewrite_value_amd64_op_amd64_vpminsq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75349,6 +76224,7 @@ function rewrite_value_amd64_op_amd64_vpminsq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSQMasked256
 function rewrite_value_amd64_op_amd64_vpminsq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75385,6 +76261,7 @@ function rewrite_value_amd64_op_amd64_vpminsq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSQMasked512
 function rewrite_value_amd64_op_amd64_vpminsq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75421,6 +76298,7 @@ function rewrite_value_amd64_op_amd64_vpminsq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSW128
 function rewrite_value_amd64_op_amd64_vpminsw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75455,6 +76333,7 @@ function rewrite_value_amd64_op_amd64_vpminsw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSW256
 function rewrite_value_amd64_op_amd64_vpminsw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75489,6 +76368,7 @@ function rewrite_value_amd64_op_amd64_vpminsw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSWMasked128
 function rewrite_value_amd64_op_amd64_vpminsw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75525,6 +76405,7 @@ function rewrite_value_amd64_op_amd64_vpminsw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminsw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINSWMasked256
 function rewrite_value_amd64_op_amd64_vpminsw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75561,6 +76442,7 @@ function rewrite_value_amd64_op_amd64_vpminsw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminub128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUB128
 function rewrite_value_amd64_op_amd64_vpminub128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75595,6 +76477,7 @@ function rewrite_value_amd64_op_amd64_vpminub128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminub256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUB256
 function rewrite_value_amd64_op_amd64_vpminub256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75629,6 +76512,7 @@ function rewrite_value_amd64_op_amd64_vpminub256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminub_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUBMasked128
 function rewrite_value_amd64_op_amd64_vpminub_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75665,6 +76549,7 @@ function rewrite_value_amd64_op_amd64_vpminub_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminub_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUBMasked256
 function rewrite_value_amd64_op_amd64_vpminub_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75701,6 +76586,7 @@ function rewrite_value_amd64_op_amd64_vpminub_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminud128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUD128
 function rewrite_value_amd64_op_amd64_vpminud128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75735,6 +76621,7 @@ function rewrite_value_amd64_op_amd64_vpminud128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminud256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUD256
 function rewrite_value_amd64_op_amd64_vpminud256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75769,6 +76656,7 @@ function rewrite_value_amd64_op_amd64_vpminud256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminud512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUD512
 function rewrite_value_amd64_op_amd64_vpminud512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75803,6 +76691,7 @@ function rewrite_value_amd64_op_amd64_vpminud512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminud_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUDMasked128
 function rewrite_value_amd64_op_amd64_vpminud_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75839,6 +76728,7 @@ function rewrite_value_amd64_op_amd64_vpminud_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminud_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUDMasked256
 function rewrite_value_amd64_op_amd64_vpminud_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75875,6 +76765,7 @@ function rewrite_value_amd64_op_amd64_vpminud_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminud_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUDMasked512
 function rewrite_value_amd64_op_amd64_vpminud_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -75911,6 +76802,7 @@ function rewrite_value_amd64_op_amd64_vpminud_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUQ128
 function rewrite_value_amd64_op_amd64_vpminuq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75945,6 +76837,7 @@ function rewrite_value_amd64_op_amd64_vpminuq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUQ256
 function rewrite_value_amd64_op_amd64_vpminuq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -75979,6 +76872,7 @@ function rewrite_value_amd64_op_amd64_vpminuq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUQ512
 function rewrite_value_amd64_op_amd64_vpminuq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -76013,6 +76907,7 @@ function rewrite_value_amd64_op_amd64_vpminuq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUQMasked128
 function rewrite_value_amd64_op_amd64_vpminuq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -76049,6 +76944,7 @@ function rewrite_value_amd64_op_amd64_vpminuq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUQMasked256
 function rewrite_value_amd64_op_amd64_vpminuq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -76085,6 +76981,7 @@ function rewrite_value_amd64_op_amd64_vpminuq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUQMasked512
 function rewrite_value_amd64_op_amd64_vpminuq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -76121,6 +77018,7 @@ function rewrite_value_amd64_op_amd64_vpminuq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUW128
 function rewrite_value_amd64_op_amd64_vpminuw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -76155,6 +77053,7 @@ function rewrite_value_amd64_op_amd64_vpminuw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUW256
 function rewrite_value_amd64_op_amd64_vpminuw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -76189,6 +77088,7 @@ function rewrite_value_amd64_op_amd64_vpminuw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUWMasked128
 function rewrite_value_amd64_op_amd64_vpminuw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -76225,6 +77125,7 @@ function rewrite_value_amd64_op_amd64_vpminuw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpminuw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMINUWMasked256
 function rewrite_value_amd64_op_amd64_vpminuw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -76261,6 +77162,7 @@ function rewrite_value_amd64_op_amd64_vpminuw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBD128
 function rewrite_value_amd64_op_amd64_vpmovsxbd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76284,6 +77186,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBD256
 function rewrite_value_amd64_op_amd64_vpmovsxbd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76307,6 +77210,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBD512
 function rewrite_value_amd64_op_amd64_vpmovsxbd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76330,6 +77234,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBDMasked128
 function rewrite_value_amd64_op_amd64_vpmovsxbd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76355,6 +77260,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBDMasked256
 function rewrite_value_amd64_op_amd64_vpmovsxbd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76380,6 +77286,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBDMasked512
 function rewrite_value_amd64_op_amd64_vpmovsxbd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76405,6 +77312,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBQ128
 function rewrite_value_amd64_op_amd64_vpmovsxbq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76428,6 +77336,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbq128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBQ256
 function rewrite_value_amd64_op_amd64_vpmovsxbq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76451,6 +77360,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbq256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBQ512
 function rewrite_value_amd64_op_amd64_vpmovsxbq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76474,6 +77384,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbq512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBQMasked256
 function rewrite_value_amd64_op_amd64_vpmovsxbq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76499,6 +77410,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBQMasked512
 function rewrite_value_amd64_op_amd64_vpmovsxbq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76524,6 +77436,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBW128
 function rewrite_value_amd64_op_amd64_vpmovsxbw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76547,6 +77460,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbw128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBW256
 function rewrite_value_amd64_op_amd64_vpmovsxbw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76570,6 +77484,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbw256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBW512
 function rewrite_value_amd64_op_amd64_vpmovsxbw512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76593,6 +77508,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbw512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBWMasked128
 function rewrite_value_amd64_op_amd64_vpmovsxbw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76618,6 +77534,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbw_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBWMasked256
 function rewrite_value_amd64_op_amd64_vpmovsxbw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76643,6 +77560,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbw_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxbw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXBWMasked512
 function rewrite_value_amd64_op_amd64_vpmovsxbw_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76668,6 +77586,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxbw_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXDQ128
 function rewrite_value_amd64_op_amd64_vpmovsxdq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76691,6 +77610,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxdq128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXDQ256
 function rewrite_value_amd64_op_amd64_vpmovsxdq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76714,6 +77634,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxdq256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxdq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXDQ512
 function rewrite_value_amd64_op_amd64_vpmovsxdq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76737,6 +77658,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxdq512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxdq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXDQMasked128
 function rewrite_value_amd64_op_amd64_vpmovsxdq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76762,6 +77684,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxdq_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxdq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXDQMasked256
 function rewrite_value_amd64_op_amd64_vpmovsxdq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76787,6 +77710,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxdq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxdq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXDQMasked512
 function rewrite_value_amd64_op_amd64_vpmovsxdq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76812,6 +77736,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxdq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWD128
 function rewrite_value_amd64_op_amd64_vpmovsxwd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76835,6 +77760,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWD256
 function rewrite_value_amd64_op_amd64_vpmovsxwd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76858,6 +77784,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWD512
 function rewrite_value_amd64_op_amd64_vpmovsxwd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76881,6 +77808,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWDMasked128
 function rewrite_value_amd64_op_amd64_vpmovsxwd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76906,6 +77834,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWDMasked256
 function rewrite_value_amd64_op_amd64_vpmovsxwd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76931,6 +77860,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWDMasked512
 function rewrite_value_amd64_op_amd64_vpmovsxwd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -76956,6 +77886,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWQ128
 function rewrite_value_amd64_op_amd64_vpmovsxwq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -76979,6 +77910,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwq128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWQ256
 function rewrite_value_amd64_op_amd64_vpmovsxwq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77002,6 +77934,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwq256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWQ512
 function rewrite_value_amd64_op_amd64_vpmovsxwq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77025,6 +77958,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwq512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWQMasked128
 function rewrite_value_amd64_op_amd64_vpmovsxwq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77050,6 +77984,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwq_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWQMasked256
 function rewrite_value_amd64_op_amd64_vpmovsxwq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77075,6 +78010,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovsxwq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVSXWQMasked512
 function rewrite_value_amd64_op_amd64_vpmovsxwq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77100,6 +78036,7 @@ function rewrite_value_amd64_op_amd64_vpmovsxwq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec16x16_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec16x16ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec16x16_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77113,6 +78050,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec16x16_to_m(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec16x32_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec16x32ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec16x32_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77126,6 +78064,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec16x32_to_m(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec16x8_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec16x8ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec16x8_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77139,6 +78078,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec16x8_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec32x16_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec32x16ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec32x16_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77152,6 +78092,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec32x16_to_m(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec32x4_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec32x4ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec32x4_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77165,6 +78106,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec32x4_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec32x8_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec32x8ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec32x8_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77178,6 +78120,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec32x8_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec64x2_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec64x2ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec64x2_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77191,6 +78134,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec64x2_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec64x4_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec64x4ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec64x4_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77204,6 +78148,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec64x4_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec64x8_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec64x8ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec64x8_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77217,6 +78162,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec64x8_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec8x16_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec8x16ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec8x16_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77230,6 +78176,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec8x16_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec8x32_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec8x32ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec8x32_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77243,6 +78190,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec8x32_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmov_vec8x64_to_m cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVVec8x64ToM
 function rewrite_value_amd64_op_amd64_vpmov_vec8x64_to_m(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77256,6 +78204,7 @@ function rewrite_value_amd64_op_amd64_vpmov_vec8x64_to_m(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBD128
 function rewrite_value_amd64_op_amd64_vpmovzxbd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77279,6 +78228,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBD256
 function rewrite_value_amd64_op_amd64_vpmovzxbd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77302,6 +78252,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBD512
 function rewrite_value_amd64_op_amd64_vpmovzxbd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77325,6 +78276,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBDMasked128
 function rewrite_value_amd64_op_amd64_vpmovzxbd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77350,6 +78302,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBDMasked256
 function rewrite_value_amd64_op_amd64_vpmovzxbd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77375,6 +78328,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBDMasked512
 function rewrite_value_amd64_op_amd64_vpmovzxbd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77400,6 +78354,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBQ128
 function rewrite_value_amd64_op_amd64_vpmovzxbq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77423,6 +78378,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbq128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBQ256
 function rewrite_value_amd64_op_amd64_vpmovzxbq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77446,6 +78402,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbq256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBQ512
 function rewrite_value_amd64_op_amd64_vpmovzxbq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77469,6 +78426,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbq512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBQMasked256
 function rewrite_value_amd64_op_amd64_vpmovzxbq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77494,6 +78452,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBQMasked512
 function rewrite_value_amd64_op_amd64_vpmovzxbq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77519,6 +78478,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBW128
 function rewrite_value_amd64_op_amd64_vpmovzxbw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77542,6 +78502,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbw128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBW256
 function rewrite_value_amd64_op_amd64_vpmovzxbw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77565,6 +78526,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbw256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBW512
 function rewrite_value_amd64_op_amd64_vpmovzxbw512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77588,6 +78550,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbw512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBWMasked128
 function rewrite_value_amd64_op_amd64_vpmovzxbw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77613,6 +78576,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbw_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBWMasked256
 function rewrite_value_amd64_op_amd64_vpmovzxbw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77638,6 +78602,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbw_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxbw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXBWMasked512
 function rewrite_value_amd64_op_amd64_vpmovzxbw_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77663,6 +78628,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxbw_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXDQ128
 function rewrite_value_amd64_op_amd64_vpmovzxdq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77686,6 +78652,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxdq128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXDQ256
 function rewrite_value_amd64_op_amd64_vpmovzxdq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77709,6 +78676,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxdq256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxdq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXDQ512
 function rewrite_value_amd64_op_amd64_vpmovzxdq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77732,6 +78700,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxdq512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxdq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXDQMasked128
 function rewrite_value_amd64_op_amd64_vpmovzxdq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77757,6 +78726,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxdq_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxdq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXDQMasked256
 function rewrite_value_amd64_op_amd64_vpmovzxdq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77782,6 +78752,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxdq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxdq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXDQMasked512
 function rewrite_value_amd64_op_amd64_vpmovzxdq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77807,6 +78778,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxdq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWD128
 function rewrite_value_amd64_op_amd64_vpmovzxwd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77830,6 +78802,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWD256
 function rewrite_value_amd64_op_amd64_vpmovzxwd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77853,6 +78826,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWD512
 function rewrite_value_amd64_op_amd64_vpmovzxwd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77876,6 +78850,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWDMasked128
 function rewrite_value_amd64_op_amd64_vpmovzxwd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77901,6 +78876,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWDMasked256
 function rewrite_value_amd64_op_amd64_vpmovzxwd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77926,6 +78902,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWDMasked512
 function rewrite_value_amd64_op_amd64_vpmovzxwd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -77951,6 +78928,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWQ128
 function rewrite_value_amd64_op_amd64_vpmovzxwq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77974,6 +78952,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwq128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWQ256
 function rewrite_value_amd64_op_amd64_vpmovzxwq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -77997,6 +78976,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwq256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWQ512
 function rewrite_value_amd64_op_amd64_vpmovzxwq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -78020,6 +79000,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwq512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWQMasked128
 function rewrite_value_amd64_op_amd64_vpmovzxwq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -78045,6 +79026,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwq_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWQMasked256
 function rewrite_value_amd64_op_amd64_vpmovzxwq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -78070,6 +79052,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwq_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmovzxwq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMOVZXWQMasked512
 function rewrite_value_amd64_op_amd64_vpmovzxwq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -78095,6 +79078,7 @@ function rewrite_value_amd64_op_amd64_vpmovzxwq_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmuldq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULDQ128
 function rewrite_value_amd64_op_amd64_vpmuldq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78129,6 +79113,7 @@ function rewrite_value_amd64_op_amd64_vpmuldq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmuldq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULDQ256
 function rewrite_value_amd64_op_amd64_vpmuldq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78163,6 +79148,7 @@ function rewrite_value_amd64_op_amd64_vpmuldq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhuw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHUW128
 function rewrite_value_amd64_op_amd64_vpmulhuw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78197,6 +79183,7 @@ function rewrite_value_amd64_op_amd64_vpmulhuw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhuw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHUW256
 function rewrite_value_amd64_op_amd64_vpmulhuw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78231,6 +79218,7 @@ function rewrite_value_amd64_op_amd64_vpmulhuw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhuw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHUWMasked128
 function rewrite_value_amd64_op_amd64_vpmulhuw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78267,6 +79255,7 @@ function rewrite_value_amd64_op_amd64_vpmulhuw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhuw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHUWMasked256
 function rewrite_value_amd64_op_amd64_vpmulhuw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78303,6 +79292,7 @@ function rewrite_value_amd64_op_amd64_vpmulhuw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHW128
 function rewrite_value_amd64_op_amd64_vpmulhw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78337,6 +79327,7 @@ function rewrite_value_amd64_op_amd64_vpmulhw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHW256
 function rewrite_value_amd64_op_amd64_vpmulhw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78371,6 +79362,7 @@ function rewrite_value_amd64_op_amd64_vpmulhw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHWMasked128
 function rewrite_value_amd64_op_amd64_vpmulhw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78407,6 +79399,7 @@ function rewrite_value_amd64_op_amd64_vpmulhw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulhw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULHWMasked256
 function rewrite_value_amd64_op_amd64_vpmulhw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78443,6 +79436,7 @@ function rewrite_value_amd64_op_amd64_vpmulhw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulld128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLD128
 function rewrite_value_amd64_op_amd64_vpmulld128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78477,6 +79471,7 @@ function rewrite_value_amd64_op_amd64_vpmulld128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulld256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLD256
 function rewrite_value_amd64_op_amd64_vpmulld256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78511,6 +79506,7 @@ function rewrite_value_amd64_op_amd64_vpmulld256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulld512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLD512
 function rewrite_value_amd64_op_amd64_vpmulld512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78545,6 +79541,7 @@ function rewrite_value_amd64_op_amd64_vpmulld512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulld_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLDMasked128
 function rewrite_value_amd64_op_amd64_vpmulld_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78581,6 +79578,7 @@ function rewrite_value_amd64_op_amd64_vpmulld_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulld_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLDMasked256
 function rewrite_value_amd64_op_amd64_vpmulld_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78617,6 +79615,7 @@ function rewrite_value_amd64_op_amd64_vpmulld_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmulld_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLDMasked512
 function rewrite_value_amd64_op_amd64_vpmulld_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78653,6 +79652,7 @@ function rewrite_value_amd64_op_amd64_vpmulld_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLQ128
 function rewrite_value_amd64_op_amd64_vpmullq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78687,6 +79687,7 @@ function rewrite_value_amd64_op_amd64_vpmullq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLQ256
 function rewrite_value_amd64_op_amd64_vpmullq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78721,6 +79722,7 @@ function rewrite_value_amd64_op_amd64_vpmullq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLQ512
 function rewrite_value_amd64_op_amd64_vpmullq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78755,6 +79757,7 @@ function rewrite_value_amd64_op_amd64_vpmullq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLQMasked128
 function rewrite_value_amd64_op_amd64_vpmullq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78791,6 +79794,7 @@ function rewrite_value_amd64_op_amd64_vpmullq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLQMasked256
 function rewrite_value_amd64_op_amd64_vpmullq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78827,6 +79831,7 @@ function rewrite_value_amd64_op_amd64_vpmullq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLQMasked512
 function rewrite_value_amd64_op_amd64_vpmullq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78863,6 +79868,7 @@ function rewrite_value_amd64_op_amd64_vpmullq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLW128
 function rewrite_value_amd64_op_amd64_vpmullw128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78897,6 +79903,7 @@ function rewrite_value_amd64_op_amd64_vpmullw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLW256
 function rewrite_value_amd64_op_amd64_vpmullw256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -78931,6 +79938,7 @@ function rewrite_value_amd64_op_amd64_vpmullw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLWMasked128
 function rewrite_value_amd64_op_amd64_vpmullw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -78967,6 +79975,7 @@ function rewrite_value_amd64_op_amd64_vpmullw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmullw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULLWMasked256
 function rewrite_value_amd64_op_amd64_vpmullw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -79003,6 +80012,7 @@ function rewrite_value_amd64_op_amd64_vpmullw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmuludq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULUDQ128
 function rewrite_value_amd64_op_amd64_vpmuludq128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -79037,6 +80047,7 @@ function rewrite_value_amd64_op_amd64_vpmuludq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpmuludq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPMULUDQ256
 function rewrite_value_amd64_op_amd64_vpmuludq256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -79071,6 +80082,7 @@ function rewrite_value_amd64_op_amd64_vpmuludq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTB128
 function rewrite_value_amd64_op_amd64_vpopcntb128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79094,6 +80106,7 @@ function rewrite_value_amd64_op_amd64_vpopcntb128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTB256
 function rewrite_value_amd64_op_amd64_vpopcntb256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79117,6 +80130,7 @@ function rewrite_value_amd64_op_amd64_vpopcntb256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTBMasked128
 function rewrite_value_amd64_op_amd64_vpopcntb_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79142,6 +80156,7 @@ function rewrite_value_amd64_op_amd64_vpopcntb_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTBMasked256
 function rewrite_value_amd64_op_amd64_vpopcntb_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79167,6 +80182,7 @@ function rewrite_value_amd64_op_amd64_vpopcntb_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTD128
 function rewrite_value_amd64_op_amd64_vpopcntd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79190,6 +80206,7 @@ function rewrite_value_amd64_op_amd64_vpopcntd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTD256
 function rewrite_value_amd64_op_amd64_vpopcntd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79213,6 +80230,7 @@ function rewrite_value_amd64_op_amd64_vpopcntd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTD512
 function rewrite_value_amd64_op_amd64_vpopcntd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79236,6 +80254,7 @@ function rewrite_value_amd64_op_amd64_vpopcntd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTDMasked128
 function rewrite_value_amd64_op_amd64_vpopcntd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79261,6 +80280,7 @@ function rewrite_value_amd64_op_amd64_vpopcntd_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTDMasked256
 function rewrite_value_amd64_op_amd64_vpopcntd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79286,6 +80306,7 @@ function rewrite_value_amd64_op_amd64_vpopcntd_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTDMasked512
 function rewrite_value_amd64_op_amd64_vpopcntd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79311,6 +80332,7 @@ function rewrite_value_amd64_op_amd64_vpopcntd_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTQ128
 function rewrite_value_amd64_op_amd64_vpopcntq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79334,6 +80356,7 @@ function rewrite_value_amd64_op_amd64_vpopcntq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTQ256
 function rewrite_value_amd64_op_amd64_vpopcntq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79357,6 +80380,7 @@ function rewrite_value_amd64_op_amd64_vpopcntq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTQ512
 function rewrite_value_amd64_op_amd64_vpopcntq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79380,6 +80404,7 @@ function rewrite_value_amd64_op_amd64_vpopcntq512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTQMasked128
 function rewrite_value_amd64_op_amd64_vpopcntq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79405,6 +80430,7 @@ function rewrite_value_amd64_op_amd64_vpopcntq_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTQMasked256
 function rewrite_value_amd64_op_amd64_vpopcntq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79430,6 +80456,7 @@ function rewrite_value_amd64_op_amd64_vpopcntq_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTQMasked512
 function rewrite_value_amd64_op_amd64_vpopcntq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79455,6 +80482,7 @@ function rewrite_value_amd64_op_amd64_vpopcntq_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTW128
 function rewrite_value_amd64_op_amd64_vpopcntw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79478,6 +80506,7 @@ function rewrite_value_amd64_op_amd64_vpopcntw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTW256
 function rewrite_value_amd64_op_amd64_vpopcntw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -79501,6 +80530,7 @@ function rewrite_value_amd64_op_amd64_vpopcntw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTWMasked128
 function rewrite_value_amd64_op_amd64_vpopcntw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79526,6 +80556,7 @@ function rewrite_value_amd64_op_amd64_vpopcntw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpopcntw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOPCNTWMasked256
 function rewrite_value_amd64_op_amd64_vpopcntw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -79551,6 +80582,7 @@ function rewrite_value_amd64_op_amd64_vpopcntw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpor128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOR128
 function rewrite_value_amd64_op_amd64_vpor128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -79753,6 +80785,7 @@ function rewrite_value_amd64_op_amd64_vpor128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpor256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPOR256
 function rewrite_value_amd64_op_amd64_vpor256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -79955,6 +80988,7 @@ function rewrite_value_amd64_op_amd64_vpor256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpord512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORD512
 function rewrite_value_amd64_op_amd64_vpord512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -80181,6 +81215,7 @@ function rewrite_value_amd64_op_amd64_vpord512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpord_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORDMasked128
 function rewrite_value_amd64_op_amd64_vpord_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -80217,6 +81252,7 @@ function rewrite_value_amd64_op_amd64_vpord_masked128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpord_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORDMasked256
 function rewrite_value_amd64_op_amd64_vpord_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -80253,6 +81289,7 @@ function rewrite_value_amd64_op_amd64_vpord_masked256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpord_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORDMasked512
 function rewrite_value_amd64_op_amd64_vpord_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -80289,6 +81326,7 @@ function rewrite_value_amd64_op_amd64_vpord_masked512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vporq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORQ512
 function rewrite_value_amd64_op_amd64_vporq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -80323,6 +81361,7 @@ function rewrite_value_amd64_op_amd64_vporq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vporq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORQMasked128
 function rewrite_value_amd64_op_amd64_vporq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -80359,6 +81398,7 @@ function rewrite_value_amd64_op_amd64_vporq_masked128(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vporq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORQMasked256
 function rewrite_value_amd64_op_amd64_vporq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -80395,6 +81435,7 @@ function rewrite_value_amd64_op_amd64_vporq_masked256(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vporq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPORQMasked512
 function rewrite_value_amd64_op_amd64_vporq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -80431,6 +81472,7 @@ function rewrite_value_amd64_op_amd64_vporq_masked512(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprold128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLD128
 function rewrite_value_amd64_op_amd64_vprold128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -80455,6 +81497,7 @@ function rewrite_value_amd64_op_amd64_vprold128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprold256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLD256
 function rewrite_value_amd64_op_amd64_vprold256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -80479,6 +81522,7 @@ function rewrite_value_amd64_op_amd64_vprold256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprold512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLD512
 function rewrite_value_amd64_op_amd64_vprold512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -80503,6 +81547,7 @@ function rewrite_value_amd64_op_amd64_vprold512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprold_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLDMasked128
 function rewrite_value_amd64_op_amd64_vprold_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80529,6 +81574,7 @@ function rewrite_value_amd64_op_amd64_vprold_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprold_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLDMasked256
 function rewrite_value_amd64_op_amd64_vprold_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80555,6 +81601,7 @@ function rewrite_value_amd64_op_amd64_vprold_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprold_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLDMasked512
 function rewrite_value_amd64_op_amd64_vprold_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80581,6 +81628,7 @@ function rewrite_value_amd64_op_amd64_vprold_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLQ128
 function rewrite_value_amd64_op_amd64_vprolq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -80605,6 +81653,7 @@ function rewrite_value_amd64_op_amd64_vprolq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLQ256
 function rewrite_value_amd64_op_amd64_vprolq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -80629,6 +81678,7 @@ function rewrite_value_amd64_op_amd64_vprolq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLQ512
 function rewrite_value_amd64_op_amd64_vprolq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -80653,6 +81703,7 @@ function rewrite_value_amd64_op_amd64_vprolq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLQMasked128
 function rewrite_value_amd64_op_amd64_vprolq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80679,6 +81730,7 @@ function rewrite_value_amd64_op_amd64_vprolq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLQMasked256
 function rewrite_value_amd64_op_amd64_vprolq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80705,6 +81757,7 @@ function rewrite_value_amd64_op_amd64_vprolq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLQMasked512
 function rewrite_value_amd64_op_amd64_vprolq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80731,6 +81784,7 @@ function rewrite_value_amd64_op_amd64_vprolq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVD128
 function rewrite_value_amd64_op_amd64_vprolvd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80756,6 +81810,7 @@ function rewrite_value_amd64_op_amd64_vprolvd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVD256
 function rewrite_value_amd64_op_amd64_vprolvd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80781,6 +81836,7 @@ function rewrite_value_amd64_op_amd64_vprolvd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVD512
 function rewrite_value_amd64_op_amd64_vprolvd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80806,6 +81862,7 @@ function rewrite_value_amd64_op_amd64_vprolvd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVDMasked128
 function rewrite_value_amd64_op_amd64_vprolvd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -80833,6 +81890,7 @@ function rewrite_value_amd64_op_amd64_vprolvd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVDMasked256
 function rewrite_value_amd64_op_amd64_vprolvd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -80860,6 +81918,7 @@ function rewrite_value_amd64_op_amd64_vprolvd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVDMasked512
 function rewrite_value_amd64_op_amd64_vprolvd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -80887,6 +81946,7 @@ function rewrite_value_amd64_op_amd64_vprolvd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVQ128
 function rewrite_value_amd64_op_amd64_vprolvq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80912,6 +81972,7 @@ function rewrite_value_amd64_op_amd64_vprolvq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVQ256
 function rewrite_value_amd64_op_amd64_vprolvq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80937,6 +81998,7 @@ function rewrite_value_amd64_op_amd64_vprolvq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVQ512
 function rewrite_value_amd64_op_amd64_vprolvq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -80962,6 +82024,7 @@ function rewrite_value_amd64_op_amd64_vprolvq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVQMasked128
 function rewrite_value_amd64_op_amd64_vprolvq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -80989,6 +82052,7 @@ function rewrite_value_amd64_op_amd64_vprolvq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVQMasked256
 function rewrite_value_amd64_op_amd64_vprolvq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81016,6 +82080,7 @@ function rewrite_value_amd64_op_amd64_vprolvq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprolvq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPROLVQMasked512
 function rewrite_value_amd64_op_amd64_vprolvq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81043,6 +82108,7 @@ function rewrite_value_amd64_op_amd64_vprolvq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprord128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORD128
 function rewrite_value_amd64_op_amd64_vprord128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -81067,6 +82133,7 @@ function rewrite_value_amd64_op_amd64_vprord128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprord256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORD256
 function rewrite_value_amd64_op_amd64_vprord256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -81091,6 +82158,7 @@ function rewrite_value_amd64_op_amd64_vprord256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprord512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORD512
 function rewrite_value_amd64_op_amd64_vprord512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -81115,6 +82183,7 @@ function rewrite_value_amd64_op_amd64_vprord512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprord_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORDMasked128
 function rewrite_value_amd64_op_amd64_vprord_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81141,6 +82210,7 @@ function rewrite_value_amd64_op_amd64_vprord_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprord_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORDMasked256
 function rewrite_value_amd64_op_amd64_vprord_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81167,6 +82237,7 @@ function rewrite_value_amd64_op_amd64_vprord_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprord_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORDMasked512
 function rewrite_value_amd64_op_amd64_vprord_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81193,6 +82264,7 @@ function rewrite_value_amd64_op_amd64_vprord_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORQ128
 function rewrite_value_amd64_op_amd64_vprorq128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -81217,6 +82289,7 @@ function rewrite_value_amd64_op_amd64_vprorq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORQ256
 function rewrite_value_amd64_op_amd64_vprorq256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -81241,6 +82314,7 @@ function rewrite_value_amd64_op_amd64_vprorq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORQ512
 function rewrite_value_amd64_op_amd64_vprorq512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -81265,6 +82339,7 @@ function rewrite_value_amd64_op_amd64_vprorq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORQMasked128
 function rewrite_value_amd64_op_amd64_vprorq_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81291,6 +82366,7 @@ function rewrite_value_amd64_op_amd64_vprorq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORQMasked256
 function rewrite_value_amd64_op_amd64_vprorq_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81317,6 +82393,7 @@ function rewrite_value_amd64_op_amd64_vprorq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORQMasked512
 function rewrite_value_amd64_op_amd64_vprorq_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81343,6 +82420,7 @@ function rewrite_value_amd64_op_amd64_vprorq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVD128
 function rewrite_value_amd64_op_amd64_vprorvd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81368,6 +82446,7 @@ function rewrite_value_amd64_op_amd64_vprorvd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVD256
 function rewrite_value_amd64_op_amd64_vprorvd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81393,6 +82472,7 @@ function rewrite_value_amd64_op_amd64_vprorvd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVD512
 function rewrite_value_amd64_op_amd64_vprorvd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81418,6 +82498,7 @@ function rewrite_value_amd64_op_amd64_vprorvd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVDMasked128
 function rewrite_value_amd64_op_amd64_vprorvd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81445,6 +82526,7 @@ function rewrite_value_amd64_op_amd64_vprorvd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVDMasked256
 function rewrite_value_amd64_op_amd64_vprorvd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81472,6 +82554,7 @@ function rewrite_value_amd64_op_amd64_vprorvd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVDMasked512
 function rewrite_value_amd64_op_amd64_vprorvd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81499,6 +82582,7 @@ function rewrite_value_amd64_op_amd64_vprorvd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVQ128
 function rewrite_value_amd64_op_amd64_vprorvq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81524,6 +82608,7 @@ function rewrite_value_amd64_op_amd64_vprorvq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVQ256
 function rewrite_value_amd64_op_amd64_vprorvq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81549,6 +82634,7 @@ function rewrite_value_amd64_op_amd64_vprorvq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVQ512
 function rewrite_value_amd64_op_amd64_vprorvq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81574,6 +82660,7 @@ function rewrite_value_amd64_op_amd64_vprorvq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVQMasked128
 function rewrite_value_amd64_op_amd64_vprorvq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81601,6 +82688,7 @@ function rewrite_value_amd64_op_amd64_vprorvq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVQMasked256
 function rewrite_value_amd64_op_amd64_vprorvq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81628,6 +82716,7 @@ function rewrite_value_amd64_op_amd64_vprorvq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vprorvq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPRORVQMasked512
 function rewrite_value_amd64_op_amd64_vprorvq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81655,6 +82744,7 @@ function rewrite_value_amd64_op_amd64_vprorvq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsadbw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSADBW128
 function rewrite_value_amd64_op_amd64_vpsadbw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81680,6 +82770,7 @@ function rewrite_value_amd64_op_amd64_vpsadbw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsadbw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSADBW256
 function rewrite_value_amd64_op_amd64_vpsadbw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81705,6 +82796,7 @@ function rewrite_value_amd64_op_amd64_vpsadbw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDD128
 function rewrite_value_amd64_op_amd64_vpshldd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81731,6 +82823,7 @@ function rewrite_value_amd64_op_amd64_vpshldd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDD256
 function rewrite_value_amd64_op_amd64_vpshldd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81757,6 +82850,7 @@ function rewrite_value_amd64_op_amd64_vpshldd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDD512
 function rewrite_value_amd64_op_amd64_vpshldd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81783,6 +82877,7 @@ function rewrite_value_amd64_op_amd64_vpshldd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDDMasked128
 function rewrite_value_amd64_op_amd64_vpshldd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81811,6 +82906,7 @@ function rewrite_value_amd64_op_amd64_vpshldd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDDMasked256
 function rewrite_value_amd64_op_amd64_vpshldd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81839,6 +82935,7 @@ function rewrite_value_amd64_op_amd64_vpshldd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDDMasked512
 function rewrite_value_amd64_op_amd64_vpshldd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81867,6 +82964,7 @@ function rewrite_value_amd64_op_amd64_vpshldd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDQ128
 function rewrite_value_amd64_op_amd64_vpshldq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81893,6 +82991,7 @@ function rewrite_value_amd64_op_amd64_vpshldq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDQ256
 function rewrite_value_amd64_op_amd64_vpshldq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81919,6 +83018,7 @@ function rewrite_value_amd64_op_amd64_vpshldq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDQ512
 function rewrite_value_amd64_op_amd64_vpshldq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -81945,6 +83045,7 @@ function rewrite_value_amd64_op_amd64_vpshldq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDQMasked128
 function rewrite_value_amd64_op_amd64_vpshldq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -81973,6 +83074,7 @@ function rewrite_value_amd64_op_amd64_vpshldq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDQMasked256
 function rewrite_value_amd64_op_amd64_vpshldq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82001,6 +83103,7 @@ function rewrite_value_amd64_op_amd64_vpshldq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDQMasked512
 function rewrite_value_amd64_op_amd64_vpshldq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82029,6 +83132,7 @@ function rewrite_value_amd64_op_amd64_vpshldq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVD128
 function rewrite_value_amd64_op_amd64_vpshldvd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82056,6 +83160,7 @@ function rewrite_value_amd64_op_amd64_vpshldvd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVD256
 function rewrite_value_amd64_op_amd64_vpshldvd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82083,6 +83188,7 @@ function rewrite_value_amd64_op_amd64_vpshldvd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVD512
 function rewrite_value_amd64_op_amd64_vpshldvd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82110,6 +83216,7 @@ function rewrite_value_amd64_op_amd64_vpshldvd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVDMasked128
 function rewrite_value_amd64_op_amd64_vpshldvd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82139,6 +83246,7 @@ function rewrite_value_amd64_op_amd64_vpshldvd_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVDMasked256
 function rewrite_value_amd64_op_amd64_vpshldvd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82168,6 +83276,7 @@ function rewrite_value_amd64_op_amd64_vpshldvd_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVDMasked512
 function rewrite_value_amd64_op_amd64_vpshldvd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82197,6 +83306,7 @@ function rewrite_value_amd64_op_amd64_vpshldvd_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVQ128
 function rewrite_value_amd64_op_amd64_vpshldvq128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82224,6 +83334,7 @@ function rewrite_value_amd64_op_amd64_vpshldvq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVQ256
 function rewrite_value_amd64_op_amd64_vpshldvq256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82251,6 +83362,7 @@ function rewrite_value_amd64_op_amd64_vpshldvq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVQ512
 function rewrite_value_amd64_op_amd64_vpshldvq512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82278,6 +83390,7 @@ function rewrite_value_amd64_op_amd64_vpshldvq512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVQMasked128
 function rewrite_value_amd64_op_amd64_vpshldvq_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82307,6 +83420,7 @@ function rewrite_value_amd64_op_amd64_vpshldvq_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVQMasked256
 function rewrite_value_amd64_op_amd64_vpshldvq_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82336,6 +83450,7 @@ function rewrite_value_amd64_op_amd64_vpshldvq_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVQMasked512
 function rewrite_value_amd64_op_amd64_vpshldvq_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82365,6 +83480,7 @@ function rewrite_value_amd64_op_amd64_vpshldvq_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVW128
 function rewrite_value_amd64_op_amd64_vpshldvw128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82392,6 +83508,7 @@ function rewrite_value_amd64_op_amd64_vpshldvw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVW256
 function rewrite_value_amd64_op_amd64_vpshldvw256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82419,6 +83536,7 @@ function rewrite_value_amd64_op_amd64_vpshldvw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVWMasked128
 function rewrite_value_amd64_op_amd64_vpshldvw_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82448,6 +83566,7 @@ function rewrite_value_amd64_op_amd64_vpshldvw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldvw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDVWMasked256
 function rewrite_value_amd64_op_amd64_vpshldvw_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -82477,6 +83596,7 @@ function rewrite_value_amd64_op_amd64_vpshldvw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDW128
 function rewrite_value_amd64_op_amd64_vpshldw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82503,6 +83623,7 @@ function rewrite_value_amd64_op_amd64_vpshldw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDW256
 function rewrite_value_amd64_op_amd64_vpshldw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82529,6 +83650,7 @@ function rewrite_value_amd64_op_amd64_vpshldw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDWMasked128
 function rewrite_value_amd64_op_amd64_vpshldw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82557,6 +83679,7 @@ function rewrite_value_amd64_op_amd64_vpshldw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshldw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHLDWMasked256
 function rewrite_value_amd64_op_amd64_vpshldw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82585,6 +83708,7 @@ function rewrite_value_amd64_op_amd64_vpshldw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDD128
 function rewrite_value_amd64_op_amd64_vpshrdd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82611,6 +83735,7 @@ function rewrite_value_amd64_op_amd64_vpshrdd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDD256
 function rewrite_value_amd64_op_amd64_vpshrdd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82637,6 +83762,7 @@ function rewrite_value_amd64_op_amd64_vpshrdd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDD512
 function rewrite_value_amd64_op_amd64_vpshrdd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82663,6 +83789,7 @@ function rewrite_value_amd64_op_amd64_vpshrdd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDDMasked128
 function rewrite_value_amd64_op_amd64_vpshrdd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82691,6 +83818,7 @@ function rewrite_value_amd64_op_amd64_vpshrdd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDDMasked256
 function rewrite_value_amd64_op_amd64_vpshrdd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82719,6 +83847,7 @@ function rewrite_value_amd64_op_amd64_vpshrdd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDDMasked512
 function rewrite_value_amd64_op_amd64_vpshrdd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82747,6 +83876,7 @@ function rewrite_value_amd64_op_amd64_vpshrdd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDQ128
 function rewrite_value_amd64_op_amd64_vpshrdq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82773,6 +83903,7 @@ function rewrite_value_amd64_op_amd64_vpshrdq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDQ256
 function rewrite_value_amd64_op_amd64_vpshrdq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82799,6 +83930,7 @@ function rewrite_value_amd64_op_amd64_vpshrdq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDQ512
 function rewrite_value_amd64_op_amd64_vpshrdq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -82825,6 +83957,7 @@ function rewrite_value_amd64_op_amd64_vpshrdq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDQMasked128
 function rewrite_value_amd64_op_amd64_vpshrdq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82853,6 +83986,7 @@ function rewrite_value_amd64_op_amd64_vpshrdq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDQMasked256
 function rewrite_value_amd64_op_amd64_vpshrdq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82881,6 +84015,7 @@ function rewrite_value_amd64_op_amd64_vpshrdq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDQMasked512
 function rewrite_value_amd64_op_amd64_vpshrdq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82909,6 +84044,7 @@ function rewrite_value_amd64_op_amd64_vpshrdq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVD128
 function rewrite_value_amd64_op_amd64_vpshrdvd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82936,6 +84072,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVD256
 function rewrite_value_amd64_op_amd64_vpshrdvd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82963,6 +84100,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVD512
 function rewrite_value_amd64_op_amd64_vpshrdvd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -82990,6 +84128,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvd512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVDMasked128
 function rewrite_value_amd64_op_amd64_vpshrdvd_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83019,6 +84158,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvd_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVDMasked256
 function rewrite_value_amd64_op_amd64_vpshrdvd_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83048,6 +84188,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvd_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVDMasked512
 function rewrite_value_amd64_op_amd64_vpshrdvd_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83077,6 +84218,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvd_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVQ128
 function rewrite_value_amd64_op_amd64_vpshrdvq128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83104,6 +84246,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvq128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVQ256
 function rewrite_value_amd64_op_amd64_vpshrdvq256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83131,6 +84274,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvq256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVQ512
 function rewrite_value_amd64_op_amd64_vpshrdvq512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83158,6 +84302,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvq512(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVQMasked128
 function rewrite_value_amd64_op_amd64_vpshrdvq_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83187,6 +84332,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvq_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVQMasked256
 function rewrite_value_amd64_op_amd64_vpshrdvq_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83216,6 +84362,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvq_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVQMasked512
 function rewrite_value_amd64_op_amd64_vpshrdvq_masked512(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83245,6 +84392,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvq_masked512(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVW128
 function rewrite_value_amd64_op_amd64_vpshrdvw128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83272,6 +84420,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVW256
 function rewrite_value_amd64_op_amd64_vpshrdvw256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83299,6 +84448,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVWMasked128
 function rewrite_value_amd64_op_amd64_vpshrdvw_masked128(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83328,6 +84478,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdvw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDVWMasked256
 function rewrite_value_amd64_op_amd64_vpshrdvw_masked256(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -83357,6 +84508,7 @@ function rewrite_value_amd64_op_amd64_vpshrdvw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDW128
 function rewrite_value_amd64_op_amd64_vpshrdw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83383,6 +84535,7 @@ function rewrite_value_amd64_op_amd64_vpshrdw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDW256
 function rewrite_value_amd64_op_amd64_vpshrdw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83409,6 +84562,7 @@ function rewrite_value_amd64_op_amd64_vpshrdw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDWMasked128
 function rewrite_value_amd64_op_amd64_vpshrdw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83437,6 +84591,7 @@ function rewrite_value_amd64_op_amd64_vpshrdw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshrdw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHRDWMasked256
 function rewrite_value_amd64_op_amd64_vpshrdw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83465,6 +84620,7 @@ function rewrite_value_amd64_op_amd64_vpshrdw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFB128
 function rewrite_value_amd64_op_amd64_vpshufb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83490,6 +84646,7 @@ function rewrite_value_amd64_op_amd64_vpshufb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFB256
 function rewrite_value_amd64_op_amd64_vpshufb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83515,6 +84672,7 @@ function rewrite_value_amd64_op_amd64_vpshufb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFBMasked128
 function rewrite_value_amd64_op_amd64_vpshufb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83542,6 +84700,7 @@ function rewrite_value_amd64_op_amd64_vpshufb_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFBMasked256
 function rewrite_value_amd64_op_amd64_vpshufb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -83569,6 +84728,7 @@ function rewrite_value_amd64_op_amd64_vpshufb_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFD128
 function rewrite_value_amd64_op_amd64_vpshufd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83593,6 +84753,7 @@ function rewrite_value_amd64_op_amd64_vpshufd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFD256
 function rewrite_value_amd64_op_amd64_vpshufd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83617,6 +84778,7 @@ function rewrite_value_amd64_op_amd64_vpshufd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFD512
 function rewrite_value_amd64_op_amd64_vpshufd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83641,6 +84803,7 @@ function rewrite_value_amd64_op_amd64_vpshufd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFDMasked128
 function rewrite_value_amd64_op_amd64_vpshufd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83667,6 +84830,7 @@ function rewrite_value_amd64_op_amd64_vpshufd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFDMasked256
 function rewrite_value_amd64_op_amd64_vpshufd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83693,6 +84857,7 @@ function rewrite_value_amd64_op_amd64_vpshufd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFDMasked512
 function rewrite_value_amd64_op_amd64_vpshufd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83719,6 +84884,7 @@ function rewrite_value_amd64_op_amd64_vpshufd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufhw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFHW128
 function rewrite_value_amd64_op_amd64_vpshufhw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83743,6 +84909,7 @@ function rewrite_value_amd64_op_amd64_vpshufhw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufhw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFHW256
 function rewrite_value_amd64_op_amd64_vpshufhw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83767,6 +84934,7 @@ function rewrite_value_amd64_op_amd64_vpshufhw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufhw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFHWMasked128
 function rewrite_value_amd64_op_amd64_vpshufhw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83793,6 +84961,7 @@ function rewrite_value_amd64_op_amd64_vpshufhw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshufhw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFHWMasked256
 function rewrite_value_amd64_op_amd64_vpshufhw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83819,6 +84988,7 @@ function rewrite_value_amd64_op_amd64_vpshufhw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshuflw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFLW128
 function rewrite_value_amd64_op_amd64_vpshuflw128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83843,6 +85013,7 @@ function rewrite_value_amd64_op_amd64_vpshuflw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshuflw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFLW256
 function rewrite_value_amd64_op_amd64_vpshuflw256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -83867,6 +85038,7 @@ function rewrite_value_amd64_op_amd64_vpshuflw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshuflw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFLWMasked128
 function rewrite_value_amd64_op_amd64_vpshuflw_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83893,6 +85065,7 @@ function rewrite_value_amd64_op_amd64_vpshuflw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpshuflw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSHUFLWMasked256
 function rewrite_value_amd64_op_amd64_vpshuflw_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83919,6 +85092,7 @@ function rewrite_value_amd64_op_amd64_vpshuflw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsignb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSIGNB128
 function rewrite_value_amd64_op_amd64_vpsignb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83944,6 +85118,7 @@ function rewrite_value_amd64_op_amd64_vpsignb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsignb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSIGNB256
 function rewrite_value_amd64_op_amd64_vpsignb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83969,6 +85144,7 @@ function rewrite_value_amd64_op_amd64_vpsignb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsignd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSIGND128
 function rewrite_value_amd64_op_amd64_vpsignd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -83994,6 +85170,7 @@ function rewrite_value_amd64_op_amd64_vpsignd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsignd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSIGND256
 function rewrite_value_amd64_op_amd64_vpsignd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84019,6 +85196,7 @@ function rewrite_value_amd64_op_amd64_vpsignd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsignw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSIGNW128
 function rewrite_value_amd64_op_amd64_vpsignw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84044,6 +85222,7 @@ function rewrite_value_amd64_op_amd64_vpsignw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsignw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSIGNW256
 function rewrite_value_amd64_op_amd64_vpsignw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84069,6 +85248,7 @@ function rewrite_value_amd64_op_amd64_vpsignw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLD128
 function rewrite_value_amd64_op_amd64_vpslld128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84086,6 +85266,7 @@ function rewrite_value_amd64_op_amd64_vpslld128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLD128const
 function rewrite_value_amd64_op_amd64_vpslld128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -84100,6 +85281,7 @@ function rewrite_value_amd64_op_amd64_vpslld128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLD256
 function rewrite_value_amd64_op_amd64_vpslld256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84117,6 +85299,7 @@ function rewrite_value_amd64_op_amd64_vpslld256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLD256const
 function rewrite_value_amd64_op_amd64_vpslld256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -84131,6 +85314,7 @@ function rewrite_value_amd64_op_amd64_vpslld256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLD512
 function rewrite_value_amd64_op_amd64_vpslld512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84148,6 +85332,7 @@ function rewrite_value_amd64_op_amd64_vpslld512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLD512const
 function rewrite_value_amd64_op_amd64_vpslld512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -84181,6 +85366,7 @@ function rewrite_value_amd64_op_amd64_vpslld512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLDMasked128
 function rewrite_value_amd64_op_amd64_vpslld_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84200,6 +85386,7 @@ function rewrite_value_amd64_op_amd64_vpslld_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLDMasked128const
 function rewrite_value_amd64_op_amd64_vpslld_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84235,6 +85422,7 @@ function rewrite_value_amd64_op_amd64_vpslld_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLDMasked256
 function rewrite_value_amd64_op_amd64_vpslld_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84254,6 +85442,7 @@ function rewrite_value_amd64_op_amd64_vpslld_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLDMasked256const
 function rewrite_value_amd64_op_amd64_vpslld_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84289,6 +85478,7 @@ function rewrite_value_amd64_op_amd64_vpslld_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLDMasked512
 function rewrite_value_amd64_op_amd64_vpslld_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84308,6 +85498,7 @@ function rewrite_value_amd64_op_amd64_vpslld_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpslld_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLDMasked512const
 function rewrite_value_amd64_op_amd64_vpslld_masked512const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84343,6 +85534,7 @@ function rewrite_value_amd64_op_amd64_vpslld_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQ128
 function rewrite_value_amd64_op_amd64_vpsllq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84360,6 +85552,7 @@ function rewrite_value_amd64_op_amd64_vpsllq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQ128const
 function rewrite_value_amd64_op_amd64_vpsllq128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -84374,6 +85567,7 @@ function rewrite_value_amd64_op_amd64_vpsllq128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQ256
 function rewrite_value_amd64_op_amd64_vpsllq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84391,6 +85585,7 @@ function rewrite_value_amd64_op_amd64_vpsllq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQ256const
 function rewrite_value_amd64_op_amd64_vpsllq256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -84405,6 +85600,7 @@ function rewrite_value_amd64_op_amd64_vpsllq256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQ512
 function rewrite_value_amd64_op_amd64_vpsllq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84422,6 +85618,7 @@ function rewrite_value_amd64_op_amd64_vpsllq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQ512const
 function rewrite_value_amd64_op_amd64_vpsllq512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -84455,6 +85652,7 @@ function rewrite_value_amd64_op_amd64_vpsllq512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQMasked128
 function rewrite_value_amd64_op_amd64_vpsllq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84474,6 +85672,7 @@ function rewrite_value_amd64_op_amd64_vpsllq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQMasked128const
 function rewrite_value_amd64_op_amd64_vpsllq_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84509,6 +85708,7 @@ function rewrite_value_amd64_op_amd64_vpsllq_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQMasked256
 function rewrite_value_amd64_op_amd64_vpsllq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84528,6 +85728,7 @@ function rewrite_value_amd64_op_amd64_vpsllq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQMasked256const
 function rewrite_value_amd64_op_amd64_vpsllq_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84563,6 +85764,7 @@ function rewrite_value_amd64_op_amd64_vpsllq_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQMasked512
 function rewrite_value_amd64_op_amd64_vpsllq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84582,6 +85784,7 @@ function rewrite_value_amd64_op_amd64_vpsllq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllq_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLQMasked512const
 function rewrite_value_amd64_op_amd64_vpsllq_masked512const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84617,6 +85820,7 @@ function rewrite_value_amd64_op_amd64_vpsllq_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVD128
 function rewrite_value_amd64_op_amd64_vpsllvd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84642,6 +85846,7 @@ function rewrite_value_amd64_op_amd64_vpsllvd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVD256
 function rewrite_value_amd64_op_amd64_vpsllvd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84667,6 +85872,7 @@ function rewrite_value_amd64_op_amd64_vpsllvd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVD512
 function rewrite_value_amd64_op_amd64_vpsllvd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84692,6 +85898,7 @@ function rewrite_value_amd64_op_amd64_vpsllvd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVDMasked128
 function rewrite_value_amd64_op_amd64_vpsllvd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84719,6 +85926,7 @@ function rewrite_value_amd64_op_amd64_vpsllvd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVDMasked256
 function rewrite_value_amd64_op_amd64_vpsllvd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84746,6 +85954,7 @@ function rewrite_value_amd64_op_amd64_vpsllvd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVDMasked512
 function rewrite_value_amd64_op_amd64_vpsllvd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84773,6 +85982,7 @@ function rewrite_value_amd64_op_amd64_vpsllvd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVQ128
 function rewrite_value_amd64_op_amd64_vpsllvq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84798,6 +86008,7 @@ function rewrite_value_amd64_op_amd64_vpsllvq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVQ256
 function rewrite_value_amd64_op_amd64_vpsllvq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84823,6 +86034,7 @@ function rewrite_value_amd64_op_amd64_vpsllvq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVQ512
 function rewrite_value_amd64_op_amd64_vpsllvq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84848,6 +86060,7 @@ function rewrite_value_amd64_op_amd64_vpsllvq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVQMasked128
 function rewrite_value_amd64_op_amd64_vpsllvq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84875,6 +86088,7 @@ function rewrite_value_amd64_op_amd64_vpsllvq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVQMasked256
 function rewrite_value_amd64_op_amd64_vpsllvq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84902,6 +86116,7 @@ function rewrite_value_amd64_op_amd64_vpsllvq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVQMasked512
 function rewrite_value_amd64_op_amd64_vpsllvq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -84929,6 +86144,7 @@ function rewrite_value_amd64_op_amd64_vpsllvq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVW128
 function rewrite_value_amd64_op_amd64_vpsllvw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84954,6 +86170,7 @@ function rewrite_value_amd64_op_amd64_vpsllvw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVW256
 function rewrite_value_amd64_op_amd64_vpsllvw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -84979,6 +86196,7 @@ function rewrite_value_amd64_op_amd64_vpsllvw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVWMasked128
 function rewrite_value_amd64_op_amd64_vpsllvw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85006,6 +86224,7 @@ function rewrite_value_amd64_op_amd64_vpsllvw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllvw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLVWMasked256
 function rewrite_value_amd64_op_amd64_vpsllvw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85033,6 +86252,7 @@ function rewrite_value_amd64_op_amd64_vpsllvw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLW128
 function rewrite_value_amd64_op_amd64_vpsllw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85050,6 +86270,7 @@ function rewrite_value_amd64_op_amd64_vpsllw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLW128const
 function rewrite_value_amd64_op_amd64_vpsllw128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85064,6 +86285,7 @@ function rewrite_value_amd64_op_amd64_vpsllw128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLW256
 function rewrite_value_amd64_op_amd64_vpsllw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85081,6 +86303,7 @@ function rewrite_value_amd64_op_amd64_vpsllw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLW256const
 function rewrite_value_amd64_op_amd64_vpsllw256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85095,6 +86318,7 @@ function rewrite_value_amd64_op_amd64_vpsllw256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLW512
 function rewrite_value_amd64_op_amd64_vpsllw512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85112,6 +86336,7 @@ function rewrite_value_amd64_op_amd64_vpsllw512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLW512const
 function rewrite_value_amd64_op_amd64_vpsllw512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85126,6 +86351,7 @@ function rewrite_value_amd64_op_amd64_vpsllw512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLWMasked128
 function rewrite_value_amd64_op_amd64_vpsllw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85145,6 +86371,7 @@ function rewrite_value_amd64_op_amd64_vpsllw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLWMasked128const
 function rewrite_value_amd64_op_amd64_vpsllw_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85180,6 +86407,7 @@ function rewrite_value_amd64_op_amd64_vpsllw_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLWMasked256
 function rewrite_value_amd64_op_amd64_vpsllw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85199,6 +86427,7 @@ function rewrite_value_amd64_op_amd64_vpsllw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLWMasked256const
 function rewrite_value_amd64_op_amd64_vpsllw_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85234,6 +86463,7 @@ function rewrite_value_amd64_op_amd64_vpsllw_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLWMasked512
 function rewrite_value_amd64_op_amd64_vpsllw_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85253,6 +86483,7 @@ function rewrite_value_amd64_op_amd64_vpsllw_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsllw_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSLLWMasked512const
 function rewrite_value_amd64_op_amd64_vpsllw_masked512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85267,6 +86498,7 @@ function rewrite_value_amd64_op_amd64_vpsllw_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAD128
 function rewrite_value_amd64_op_amd64_vpsrad128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85284,6 +86516,7 @@ function rewrite_value_amd64_op_amd64_vpsrad128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAD128const
 function rewrite_value_amd64_op_amd64_vpsrad128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85298,6 +86531,7 @@ function rewrite_value_amd64_op_amd64_vpsrad128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAD256
 function rewrite_value_amd64_op_amd64_vpsrad256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85315,6 +86549,7 @@ function rewrite_value_amd64_op_amd64_vpsrad256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAD256const
 function rewrite_value_amd64_op_amd64_vpsrad256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85329,6 +86564,7 @@ function rewrite_value_amd64_op_amd64_vpsrad256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAD512
 function rewrite_value_amd64_op_amd64_vpsrad512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85346,6 +86582,7 @@ function rewrite_value_amd64_op_amd64_vpsrad512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAD512const
 function rewrite_value_amd64_op_amd64_vpsrad512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85379,6 +86616,7 @@ function rewrite_value_amd64_op_amd64_vpsrad512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRADMasked128
 function rewrite_value_amd64_op_amd64_vpsrad_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85398,6 +86636,7 @@ function rewrite_value_amd64_op_amd64_vpsrad_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRADMasked128const
 function rewrite_value_amd64_op_amd64_vpsrad_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85433,6 +86672,7 @@ function rewrite_value_amd64_op_amd64_vpsrad_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRADMasked256
 function rewrite_value_amd64_op_amd64_vpsrad_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85452,6 +86692,7 @@ function rewrite_value_amd64_op_amd64_vpsrad_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRADMasked256const
 function rewrite_value_amd64_op_amd64_vpsrad_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85487,6 +86728,7 @@ function rewrite_value_amd64_op_amd64_vpsrad_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRADMasked512
 function rewrite_value_amd64_op_amd64_vpsrad_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85506,6 +86748,7 @@ function rewrite_value_amd64_op_amd64_vpsrad_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrad_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRADMasked512const
 function rewrite_value_amd64_op_amd64_vpsrad_masked512const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85541,6 +86784,7 @@ function rewrite_value_amd64_op_amd64_vpsrad_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQ128
 function rewrite_value_amd64_op_amd64_vpsraq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85558,6 +86802,7 @@ function rewrite_value_amd64_op_amd64_vpsraq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQ128const
 function rewrite_value_amd64_op_amd64_vpsraq128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85591,6 +86836,7 @@ function rewrite_value_amd64_op_amd64_vpsraq128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQ256
 function rewrite_value_amd64_op_amd64_vpsraq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85608,6 +86854,7 @@ function rewrite_value_amd64_op_amd64_vpsraq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQ256const
 function rewrite_value_amd64_op_amd64_vpsraq256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85641,6 +86888,7 @@ function rewrite_value_amd64_op_amd64_vpsraq256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQ512
 function rewrite_value_amd64_op_amd64_vpsraq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85658,6 +86906,7 @@ function rewrite_value_amd64_op_amd64_vpsraq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQ512const
 function rewrite_value_amd64_op_amd64_vpsraq512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -85691,6 +86940,7 @@ function rewrite_value_amd64_op_amd64_vpsraq512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQMasked128
 function rewrite_value_amd64_op_amd64_vpsraq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85710,6 +86960,7 @@ function rewrite_value_amd64_op_amd64_vpsraq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQMasked128const
 function rewrite_value_amd64_op_amd64_vpsraq_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85745,6 +86996,7 @@ function rewrite_value_amd64_op_amd64_vpsraq_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQMasked256
 function rewrite_value_amd64_op_amd64_vpsraq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85764,6 +87016,7 @@ function rewrite_value_amd64_op_amd64_vpsraq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQMasked256const
 function rewrite_value_amd64_op_amd64_vpsraq_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85799,6 +87052,7 @@ function rewrite_value_amd64_op_amd64_vpsraq_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQMasked512
 function rewrite_value_amd64_op_amd64_vpsraq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85818,6 +87072,7 @@ function rewrite_value_amd64_op_amd64_vpsraq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraq_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAQMasked512const
 function rewrite_value_amd64_op_amd64_vpsraq_masked512const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85853,6 +87108,7 @@ function rewrite_value_amd64_op_amd64_vpsraq_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVD128
 function rewrite_value_amd64_op_amd64_vpsravd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85878,6 +87134,7 @@ function rewrite_value_amd64_op_amd64_vpsravd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVD256
 function rewrite_value_amd64_op_amd64_vpsravd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85903,6 +87160,7 @@ function rewrite_value_amd64_op_amd64_vpsravd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVD512
 function rewrite_value_amd64_op_amd64_vpsravd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -85928,6 +87186,7 @@ function rewrite_value_amd64_op_amd64_vpsravd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVDMasked128
 function rewrite_value_amd64_op_amd64_vpsravd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85955,6 +87214,7 @@ function rewrite_value_amd64_op_amd64_vpsravd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVDMasked256
 function rewrite_value_amd64_op_amd64_vpsravd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -85982,6 +87242,7 @@ function rewrite_value_amd64_op_amd64_vpsravd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVDMasked512
 function rewrite_value_amd64_op_amd64_vpsravd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86009,6 +87270,7 @@ function rewrite_value_amd64_op_amd64_vpsravd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVQ128
 function rewrite_value_amd64_op_amd64_vpsravq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86034,6 +87296,7 @@ function rewrite_value_amd64_op_amd64_vpsravq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVQ256
 function rewrite_value_amd64_op_amd64_vpsravq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86059,6 +87322,7 @@ function rewrite_value_amd64_op_amd64_vpsravq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVQ512
 function rewrite_value_amd64_op_amd64_vpsravq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86084,6 +87348,7 @@ function rewrite_value_amd64_op_amd64_vpsravq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVQMasked128
 function rewrite_value_amd64_op_amd64_vpsravq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86111,6 +87376,7 @@ function rewrite_value_amd64_op_amd64_vpsravq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVQMasked256
 function rewrite_value_amd64_op_amd64_vpsravq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86138,6 +87404,7 @@ function rewrite_value_amd64_op_amd64_vpsravq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVQMasked512
 function rewrite_value_amd64_op_amd64_vpsravq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86165,6 +87432,7 @@ function rewrite_value_amd64_op_amd64_vpsravq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVW128
 function rewrite_value_amd64_op_amd64_vpsravw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86190,6 +87458,7 @@ function rewrite_value_amd64_op_amd64_vpsravw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVW256
 function rewrite_value_amd64_op_amd64_vpsravw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86215,6 +87484,7 @@ function rewrite_value_amd64_op_amd64_vpsravw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVWMasked128
 function rewrite_value_amd64_op_amd64_vpsravw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86242,6 +87512,7 @@ function rewrite_value_amd64_op_amd64_vpsravw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsravw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAVWMasked256
 function rewrite_value_amd64_op_amd64_vpsravw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86269,6 +87540,7 @@ function rewrite_value_amd64_op_amd64_vpsravw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAW128
 function rewrite_value_amd64_op_amd64_vpsraw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86286,6 +87558,7 @@ function rewrite_value_amd64_op_amd64_vpsraw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAW128const
 function rewrite_value_amd64_op_amd64_vpsraw128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86300,6 +87573,7 @@ function rewrite_value_amd64_op_amd64_vpsraw128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAW256
 function rewrite_value_amd64_op_amd64_vpsraw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86317,6 +87591,7 @@ function rewrite_value_amd64_op_amd64_vpsraw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAW256const
 function rewrite_value_amd64_op_amd64_vpsraw256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86331,6 +87606,7 @@ function rewrite_value_amd64_op_amd64_vpsraw256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAW512
 function rewrite_value_amd64_op_amd64_vpsraw512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86348,6 +87624,7 @@ function rewrite_value_amd64_op_amd64_vpsraw512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAW512const
 function rewrite_value_amd64_op_amd64_vpsraw512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86362,6 +87639,7 @@ function rewrite_value_amd64_op_amd64_vpsraw512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAWMasked128
 function rewrite_value_amd64_op_amd64_vpsraw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86381,6 +87659,7 @@ function rewrite_value_amd64_op_amd64_vpsraw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAWMasked128const
 function rewrite_value_amd64_op_amd64_vpsraw_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86416,6 +87695,7 @@ function rewrite_value_amd64_op_amd64_vpsraw_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAWMasked256
 function rewrite_value_amd64_op_amd64_vpsraw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86435,6 +87715,7 @@ function rewrite_value_amd64_op_amd64_vpsraw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAWMasked256const
 function rewrite_value_amd64_op_amd64_vpsraw_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86470,6 +87751,7 @@ function rewrite_value_amd64_op_amd64_vpsraw_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAWMasked512
 function rewrite_value_amd64_op_amd64_vpsraw_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86489,6 +87771,7 @@ function rewrite_value_amd64_op_amd64_vpsraw_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsraw_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRAWMasked512const
 function rewrite_value_amd64_op_amd64_vpsraw_masked512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86503,6 +87786,7 @@ function rewrite_value_amd64_op_amd64_vpsraw_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLD128
 function rewrite_value_amd64_op_amd64_vpsrld128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86520,6 +87804,7 @@ function rewrite_value_amd64_op_amd64_vpsrld128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLD128const
 function rewrite_value_amd64_op_amd64_vpsrld128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86534,6 +87819,7 @@ function rewrite_value_amd64_op_amd64_vpsrld128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLD256
 function rewrite_value_amd64_op_amd64_vpsrld256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86551,6 +87837,7 @@ function rewrite_value_amd64_op_amd64_vpsrld256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLD256const
 function rewrite_value_amd64_op_amd64_vpsrld256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86565,6 +87852,7 @@ function rewrite_value_amd64_op_amd64_vpsrld256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLD512
 function rewrite_value_amd64_op_amd64_vpsrld512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86582,6 +87870,7 @@ function rewrite_value_amd64_op_amd64_vpsrld512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLD512const
 function rewrite_value_amd64_op_amd64_vpsrld512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86615,6 +87904,7 @@ function rewrite_value_amd64_op_amd64_vpsrld512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLDMasked128
 function rewrite_value_amd64_op_amd64_vpsrld_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86634,6 +87924,7 @@ function rewrite_value_amd64_op_amd64_vpsrld_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLDMasked128const
 function rewrite_value_amd64_op_amd64_vpsrld_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86669,6 +87960,7 @@ function rewrite_value_amd64_op_amd64_vpsrld_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLDMasked256
 function rewrite_value_amd64_op_amd64_vpsrld_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86688,6 +87980,7 @@ function rewrite_value_amd64_op_amd64_vpsrld_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLDMasked256const
 function rewrite_value_amd64_op_amd64_vpsrld_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86723,6 +88016,7 @@ function rewrite_value_amd64_op_amd64_vpsrld_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLDMasked512
 function rewrite_value_amd64_op_amd64_vpsrld_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86742,6 +88036,7 @@ function rewrite_value_amd64_op_amd64_vpsrld_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrld_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLDMasked512const
 function rewrite_value_amd64_op_amd64_vpsrld_masked512const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86777,6 +88072,7 @@ function rewrite_value_amd64_op_amd64_vpsrld_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQ128
 function rewrite_value_amd64_op_amd64_vpsrlq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86794,6 +88090,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQ128const
 function rewrite_value_amd64_op_amd64_vpsrlq128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86808,6 +88105,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQ256
 function rewrite_value_amd64_op_amd64_vpsrlq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86825,6 +88123,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQ256const
 function rewrite_value_amd64_op_amd64_vpsrlq256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86839,6 +88138,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQ512
 function rewrite_value_amd64_op_amd64_vpsrlq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86856,6 +88156,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQ512const
 function rewrite_value_amd64_op_amd64_vpsrlq512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -86889,6 +88190,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQMasked128
 function rewrite_value_amd64_op_amd64_vpsrlq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86908,6 +88210,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQMasked128const
 function rewrite_value_amd64_op_amd64_vpsrlq_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86943,6 +88246,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQMasked256
 function rewrite_value_amd64_op_amd64_vpsrlq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -86962,6 +88266,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQMasked256const
 function rewrite_value_amd64_op_amd64_vpsrlq_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -86997,6 +88302,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQMasked512
 function rewrite_value_amd64_op_amd64_vpsrlq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87016,6 +88322,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlq_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLQMasked512const
 function rewrite_value_amd64_op_amd64_vpsrlq_masked512const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87051,6 +88358,7 @@ function rewrite_value_amd64_op_amd64_vpsrlq_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVD128
 function rewrite_value_amd64_op_amd64_vpsrlvd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87076,6 +88384,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVD256
 function rewrite_value_amd64_op_amd64_vpsrlvd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87101,6 +88410,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVD512
 function rewrite_value_amd64_op_amd64_vpsrlvd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87126,6 +88436,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVDMasked128
 function rewrite_value_amd64_op_amd64_vpsrlvd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87153,6 +88464,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVDMasked256
 function rewrite_value_amd64_op_amd64_vpsrlvd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87180,6 +88492,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVDMasked512
 function rewrite_value_amd64_op_amd64_vpsrlvd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87207,6 +88520,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVQ128
 function rewrite_value_amd64_op_amd64_vpsrlvq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87232,6 +88546,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVQ256
 function rewrite_value_amd64_op_amd64_vpsrlvq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87257,6 +88572,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVQ512
 function rewrite_value_amd64_op_amd64_vpsrlvq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87282,6 +88598,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVQMasked128
 function rewrite_value_amd64_op_amd64_vpsrlvq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87309,6 +88626,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvq_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVQMasked256
 function rewrite_value_amd64_op_amd64_vpsrlvq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87336,6 +88654,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvq_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVQMasked512
 function rewrite_value_amd64_op_amd64_vpsrlvq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87363,6 +88682,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvq_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVW128
 function rewrite_value_amd64_op_amd64_vpsrlvw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87388,6 +88708,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVW256
 function rewrite_value_amd64_op_amd64_vpsrlvw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87413,6 +88734,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVWMasked128
 function rewrite_value_amd64_op_amd64_vpsrlvw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87440,6 +88762,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlvw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLVWMasked256
 function rewrite_value_amd64_op_amd64_vpsrlvw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87467,6 +88790,7 @@ function rewrite_value_amd64_op_amd64_vpsrlvw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLW128
 function rewrite_value_amd64_op_amd64_vpsrlw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87484,6 +88808,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLW128const
 function rewrite_value_amd64_op_amd64_vpsrlw128const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -87498,6 +88823,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw128const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLW256
 function rewrite_value_amd64_op_amd64_vpsrlw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87515,6 +88841,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLW256const
 function rewrite_value_amd64_op_amd64_vpsrlw256const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -87529,6 +88856,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw256const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLW512
 function rewrite_value_amd64_op_amd64_vpsrlw512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87546,6 +88874,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLW512const
 function rewrite_value_amd64_op_amd64_vpsrlw512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -87560,6 +88889,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw512const(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLWMasked128
 function rewrite_value_amd64_op_amd64_vpsrlw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87579,6 +88909,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw_masked128const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLWMasked128const
 function rewrite_value_amd64_op_amd64_vpsrlw_masked128const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87614,6 +88945,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw_masked128const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLWMasked256
 function rewrite_value_amd64_op_amd64_vpsrlw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87633,6 +88965,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw_masked256const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLWMasked256const
 function rewrite_value_amd64_op_amd64_vpsrlw_masked256const(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87668,6 +89001,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw_masked256const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLWMasked512
 function rewrite_value_amd64_op_amd64_vpsrlw_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87687,6 +89021,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsrlw_masked512const cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSRLWMasked512const
 function rewrite_value_amd64_op_amd64_vpsrlw_masked512const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -87701,6 +89036,7 @@ function rewrite_value_amd64_op_amd64_vpsrlw_masked512const(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBB128
 function rewrite_value_amd64_op_amd64_vpsubb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87726,6 +89062,7 @@ function rewrite_value_amd64_op_amd64_vpsubb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBB256
 function rewrite_value_amd64_op_amd64_vpsubb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87751,6 +89088,7 @@ function rewrite_value_amd64_op_amd64_vpsubb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBBMasked128
 function rewrite_value_amd64_op_amd64_vpsubb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87778,6 +89116,7 @@ function rewrite_value_amd64_op_amd64_vpsubb_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBBMasked256
 function rewrite_value_amd64_op_amd64_vpsubb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87805,6 +89144,7 @@ function rewrite_value_amd64_op_amd64_vpsubb_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBD128
 function rewrite_value_amd64_op_amd64_vpsubd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87830,6 +89170,7 @@ function rewrite_value_amd64_op_amd64_vpsubd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBD256
 function rewrite_value_amd64_op_amd64_vpsubd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87855,6 +89196,7 @@ function rewrite_value_amd64_op_amd64_vpsubd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBD512
 function rewrite_value_amd64_op_amd64_vpsubd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87880,6 +89222,7 @@ function rewrite_value_amd64_op_amd64_vpsubd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBDMasked128
 function rewrite_value_amd64_op_amd64_vpsubd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87907,6 +89250,7 @@ function rewrite_value_amd64_op_amd64_vpsubd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBDMasked256
 function rewrite_value_amd64_op_amd64_vpsubd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87934,6 +89278,7 @@ function rewrite_value_amd64_op_amd64_vpsubd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBDMasked512
 function rewrite_value_amd64_op_amd64_vpsubd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -87961,6 +89306,7 @@ function rewrite_value_amd64_op_amd64_vpsubd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBQ128
 function rewrite_value_amd64_op_amd64_vpsubq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -87986,6 +89332,7 @@ function rewrite_value_amd64_op_amd64_vpsubq128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBQ256
 function rewrite_value_amd64_op_amd64_vpsubq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88011,6 +89358,7 @@ function rewrite_value_amd64_op_amd64_vpsubq256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBQ512
 function rewrite_value_amd64_op_amd64_vpsubq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88036,6 +89384,7 @@ function rewrite_value_amd64_op_amd64_vpsubq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBQMasked128
 function rewrite_value_amd64_op_amd64_vpsubq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88063,6 +89412,7 @@ function rewrite_value_amd64_op_amd64_vpsubq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBQMasked256
 function rewrite_value_amd64_op_amd64_vpsubq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88090,6 +89440,7 @@ function rewrite_value_amd64_op_amd64_vpsubq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBQMasked512
 function rewrite_value_amd64_op_amd64_vpsubq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88117,6 +89468,7 @@ function rewrite_value_amd64_op_amd64_vpsubq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSB128
 function rewrite_value_amd64_op_amd64_vpsubsb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88142,6 +89494,7 @@ function rewrite_value_amd64_op_amd64_vpsubsb128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSB256
 function rewrite_value_amd64_op_amd64_vpsubsb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88167,6 +89520,7 @@ function rewrite_value_amd64_op_amd64_vpsubsb256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSBMasked128
 function rewrite_value_amd64_op_amd64_vpsubsb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88194,6 +89548,7 @@ function rewrite_value_amd64_op_amd64_vpsubsb_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSBMasked256
 function rewrite_value_amd64_op_amd64_vpsubsb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88221,6 +89576,7 @@ function rewrite_value_amd64_op_amd64_vpsubsb_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSW128
 function rewrite_value_amd64_op_amd64_vpsubsw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88246,6 +89602,7 @@ function rewrite_value_amd64_op_amd64_vpsubsw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSW256
 function rewrite_value_amd64_op_amd64_vpsubsw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88271,6 +89628,7 @@ function rewrite_value_amd64_op_amd64_vpsubsw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSWMasked128
 function rewrite_value_amd64_op_amd64_vpsubsw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88298,6 +89656,7 @@ function rewrite_value_amd64_op_amd64_vpsubsw_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubsw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBSWMasked256
 function rewrite_value_amd64_op_amd64_vpsubsw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88325,6 +89684,7 @@ function rewrite_value_amd64_op_amd64_vpsubsw_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusb128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSB128
 function rewrite_value_amd64_op_amd64_vpsubusb128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88350,6 +89710,7 @@ function rewrite_value_amd64_op_amd64_vpsubusb128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusb256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSB256
 function rewrite_value_amd64_op_amd64_vpsubusb256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88375,6 +89736,7 @@ function rewrite_value_amd64_op_amd64_vpsubusb256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusb_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSBMasked128
 function rewrite_value_amd64_op_amd64_vpsubusb_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88402,6 +89764,7 @@ function rewrite_value_amd64_op_amd64_vpsubusb_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusb_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSBMasked256
 function rewrite_value_amd64_op_amd64_vpsubusb_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88429,6 +89792,7 @@ function rewrite_value_amd64_op_amd64_vpsubusb_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSW128
 function rewrite_value_amd64_op_amd64_vpsubusw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88454,6 +89818,7 @@ function rewrite_value_amd64_op_amd64_vpsubusw128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSW256
 function rewrite_value_amd64_op_amd64_vpsubusw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88479,6 +89844,7 @@ function rewrite_value_amd64_op_amd64_vpsubusw256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSWMasked128
 function rewrite_value_amd64_op_amd64_vpsubusw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88506,6 +89872,7 @@ function rewrite_value_amd64_op_amd64_vpsubusw_masked128(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubusw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBUSWMasked256
 function rewrite_value_amd64_op_amd64_vpsubusw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88533,6 +89900,7 @@ function rewrite_value_amd64_op_amd64_vpsubusw_masked256(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubw128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBW128
 function rewrite_value_amd64_op_amd64_vpsubw128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88558,6 +89926,7 @@ function rewrite_value_amd64_op_amd64_vpsubw128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubw256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBW256
 function rewrite_value_amd64_op_amd64_vpsubw256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88583,6 +89952,7 @@ function rewrite_value_amd64_op_amd64_vpsubw256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubw_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBWMasked128
 function rewrite_value_amd64_op_amd64_vpsubw_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88610,6 +89980,7 @@ function rewrite_value_amd64_op_amd64_vpsubw_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpsubw_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPSUBWMasked256
 function rewrite_value_amd64_op_amd64_vpsubw_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88637,6 +90008,7 @@ function rewrite_value_amd64_op_amd64_vpsubw_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpternlogd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPTERNLOGD128
 function rewrite_value_amd64_op_amd64_vpternlogd128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88665,6 +90037,7 @@ function rewrite_value_amd64_op_amd64_vpternlogd128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpternlogd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPTERNLOGD256
 function rewrite_value_amd64_op_amd64_vpternlogd256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88693,6 +90066,7 @@ function rewrite_value_amd64_op_amd64_vpternlogd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpternlogd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPTERNLOGD512
 function rewrite_value_amd64_op_amd64_vpternlogd512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88721,6 +90095,7 @@ function rewrite_value_amd64_op_amd64_vpternlogd512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpternlogq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPTERNLOGQ128
 function rewrite_value_amd64_op_amd64_vpternlogq128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88749,6 +90124,7 @@ function rewrite_value_amd64_op_amd64_vpternlogq128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpternlogq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPTERNLOGQ256
 function rewrite_value_amd64_op_amd64_vpternlogq256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88777,6 +90153,7 @@ function rewrite_value_amd64_op_amd64_vpternlogq256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpternlogq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPTERNLOGQ512
 function rewrite_value_amd64_op_amd64_vpternlogq512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -88805,6 +90182,7 @@ function rewrite_value_amd64_op_amd64_vpternlogq512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHDQ128
 function rewrite_value_amd64_op_amd64_vpunpckhdq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88830,6 +90208,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhdq128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHDQ256
 function rewrite_value_amd64_op_amd64_vpunpckhdq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88855,6 +90234,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhdq256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhdq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHDQ512
 function rewrite_value_amd64_op_amd64_vpunpckhdq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88880,6 +90260,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhdq512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhqdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHQDQ128
 function rewrite_value_amd64_op_amd64_vpunpckhqdq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88905,6 +90286,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhqdq128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhqdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHQDQ256
 function rewrite_value_amd64_op_amd64_vpunpckhqdq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88930,6 +90312,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhqdq256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhqdq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHQDQ512
 function rewrite_value_amd64_op_amd64_vpunpckhqdq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88955,6 +90338,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhqdq512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhwd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHWD128
 function rewrite_value_amd64_op_amd64_vpunpckhwd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -88980,6 +90364,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhwd128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckhwd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKHWD256
 function rewrite_value_amd64_op_amd64_vpunpckhwd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89005,6 +90390,7 @@ function rewrite_value_amd64_op_amd64_vpunpckhwd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckldq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLDQ128
 function rewrite_value_amd64_op_amd64_vpunpckldq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89030,6 +90416,7 @@ function rewrite_value_amd64_op_amd64_vpunpckldq128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckldq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLDQ256
 function rewrite_value_amd64_op_amd64_vpunpckldq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89055,6 +90442,7 @@ function rewrite_value_amd64_op_amd64_vpunpckldq256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpckldq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLDQ512
 function rewrite_value_amd64_op_amd64_vpunpckldq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89080,6 +90468,7 @@ function rewrite_value_amd64_op_amd64_vpunpckldq512(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpcklqdq128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLQDQ128
 function rewrite_value_amd64_op_amd64_vpunpcklqdq128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89105,6 +90494,7 @@ function rewrite_value_amd64_op_amd64_vpunpcklqdq128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpcklqdq256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLQDQ256
 function rewrite_value_amd64_op_amd64_vpunpcklqdq256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89130,6 +90520,7 @@ function rewrite_value_amd64_op_amd64_vpunpcklqdq256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpcklqdq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLQDQ512
 function rewrite_value_amd64_op_amd64_vpunpcklqdq512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89155,6 +90546,7 @@ function rewrite_value_amd64_op_amd64_vpunpcklqdq512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpcklwd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLWD128
 function rewrite_value_amd64_op_amd64_vpunpcklwd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89180,6 +90572,7 @@ function rewrite_value_amd64_op_amd64_vpunpcklwd128(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpunpcklwd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPUNPCKLWD256
 function rewrite_value_amd64_op_amd64_vpunpcklwd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89205,6 +90598,7 @@ function rewrite_value_amd64_op_amd64_vpunpcklwd256(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxor128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXOR128
 function rewrite_value_amd64_op_amd64_vpxor128(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -89353,6 +90747,7 @@ function rewrite_value_amd64_op_amd64_vpxor128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxor256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXOR256
 function rewrite_value_amd64_op_amd64_vpxor256(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -89501,6 +90896,7 @@ function rewrite_value_amd64_op_amd64_vpxor256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxord512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORD512
 function rewrite_value_amd64_op_amd64_vpxord512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -89649,6 +91045,7 @@ function rewrite_value_amd64_op_amd64_vpxord512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxord_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORDMasked128
 function rewrite_value_amd64_op_amd64_vpxord_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -89685,6 +91082,7 @@ function rewrite_value_amd64_op_amd64_vpxord_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxord_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORDMasked256
 function rewrite_value_amd64_op_amd64_vpxord_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -89721,6 +91119,7 @@ function rewrite_value_amd64_op_amd64_vpxord_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxord_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORDMasked512
 function rewrite_value_amd64_op_amd64_vpxord_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -89757,6 +91156,7 @@ function rewrite_value_amd64_op_amd64_vpxord_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxorq512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORQ512
 function rewrite_value_amd64_op_amd64_vpxorq512(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -89791,6 +91191,7 @@ function rewrite_value_amd64_op_amd64_vpxorq512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxorq_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORQMasked128
 function rewrite_value_amd64_op_amd64_vpxorq_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -89827,6 +91228,7 @@ function rewrite_value_amd64_op_amd64_vpxorq_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxorq_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORQMasked256
 function rewrite_value_amd64_op_amd64_vpxorq_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -89863,6 +91265,7 @@ function rewrite_value_amd64_op_amd64_vpxorq_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vpxorq_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VPXORQMasked512
 function rewrite_value_amd64_op_amd64_vpxorq_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -89899,6 +91302,7 @@ function rewrite_value_amd64_op_amd64_vpxorq_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PD128
 function rewrite_value_amd64_op_amd64_vrcp14_pd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -89922,6 +91326,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_pd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PD256
 function rewrite_value_amd64_op_amd64_vrcp14_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -89945,6 +91350,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_pd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PD512
 function rewrite_value_amd64_op_amd64_vrcp14_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -89968,6 +91374,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_pd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PDMasked128
 function rewrite_value_amd64_op_amd64_vrcp14_pd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -89993,6 +91400,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_pd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PDMasked256
 function rewrite_value_amd64_op_amd64_vrcp14_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90018,6 +91426,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_pd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PDMasked512
 function rewrite_value_amd64_op_amd64_vrcp14_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90043,6 +91452,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_pd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PS512
 function rewrite_value_amd64_op_amd64_vrcp14_ps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90066,6 +91476,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_ps512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PSMasked128
 function rewrite_value_amd64_op_amd64_vrcp14_ps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90091,6 +91502,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_ps_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PSMasked256
 function rewrite_value_amd64_op_amd64_vrcp14_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90116,6 +91528,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_ps_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcp14_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCP14PSMasked512
 function rewrite_value_amd64_op_amd64_vrcp14_ps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90141,6 +91554,7 @@ function rewrite_value_amd64_op_amd64_vrcp14_ps_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcpps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCPPS128
 function rewrite_value_amd64_op_amd64_vrcpps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90164,6 +91578,7 @@ function rewrite_value_amd64_op_amd64_vrcpps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrcpps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRCPPS256
 function rewrite_value_amd64_op_amd64_vrcpps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90187,6 +91602,7 @@ function rewrite_value_amd64_op_amd64_vrcpps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreducepd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPD128
 function rewrite_value_amd64_op_amd64_vreducepd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90211,6 +91627,7 @@ function rewrite_value_amd64_op_amd64_vreducepd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreducepd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPD256
 function rewrite_value_amd64_op_amd64_vreducepd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90235,6 +91652,7 @@ function rewrite_value_amd64_op_amd64_vreducepd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreducepd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPD512
 function rewrite_value_amd64_op_amd64_vreducepd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90259,6 +91677,7 @@ function rewrite_value_amd64_op_amd64_vreducepd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreducepd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPDMasked128
 function rewrite_value_amd64_op_amd64_vreducepd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90285,6 +91704,7 @@ function rewrite_value_amd64_op_amd64_vreducepd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreducepd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPDMasked256
 function rewrite_value_amd64_op_amd64_vreducepd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90311,6 +91731,7 @@ function rewrite_value_amd64_op_amd64_vreducepd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreducepd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPDMasked512
 function rewrite_value_amd64_op_amd64_vreducepd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90337,6 +91758,7 @@ function rewrite_value_amd64_op_amd64_vreducepd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreduceps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPS128
 function rewrite_value_amd64_op_amd64_vreduceps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90361,6 +91783,7 @@ function rewrite_value_amd64_op_amd64_vreduceps128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreduceps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPS256
 function rewrite_value_amd64_op_amd64_vreduceps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90385,6 +91808,7 @@ function rewrite_value_amd64_op_amd64_vreduceps256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreduceps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPS512
 function rewrite_value_amd64_op_amd64_vreduceps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90409,6 +91833,7 @@ function rewrite_value_amd64_op_amd64_vreduceps512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreduceps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPSMasked128
 function rewrite_value_amd64_op_amd64_vreduceps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90435,6 +91860,7 @@ function rewrite_value_amd64_op_amd64_vreduceps_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreduceps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPSMasked256
 function rewrite_value_amd64_op_amd64_vreduceps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90461,6 +91887,7 @@ function rewrite_value_amd64_op_amd64_vreduceps_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vreduceps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VREDUCEPSMasked512
 function rewrite_value_amd64_op_amd64_vreduceps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90487,6 +91914,7 @@ function rewrite_value_amd64_op_amd64_vreduceps_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscalepd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPD128
 function rewrite_value_amd64_op_amd64_vrndscalepd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90511,6 +91939,7 @@ function rewrite_value_amd64_op_amd64_vrndscalepd128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscalepd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPD256
 function rewrite_value_amd64_op_amd64_vrndscalepd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90535,6 +91964,7 @@ function rewrite_value_amd64_op_amd64_vrndscalepd256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscalepd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPD512
 function rewrite_value_amd64_op_amd64_vrndscalepd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90559,6 +91989,7 @@ function rewrite_value_amd64_op_amd64_vrndscalepd512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscalepd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPDMasked128
 function rewrite_value_amd64_op_amd64_vrndscalepd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90585,6 +92016,7 @@ function rewrite_value_amd64_op_amd64_vrndscalepd_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscalepd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPDMasked256
 function rewrite_value_amd64_op_amd64_vrndscalepd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90611,6 +92043,7 @@ function rewrite_value_amd64_op_amd64_vrndscalepd_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscalepd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPDMasked512
 function rewrite_value_amd64_op_amd64_vrndscalepd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90637,6 +92070,7 @@ function rewrite_value_amd64_op_amd64_vrndscalepd_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscaleps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPS128
 function rewrite_value_amd64_op_amd64_vrndscaleps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90661,6 +92095,7 @@ function rewrite_value_amd64_op_amd64_vrndscaleps128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscaleps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPS256
 function rewrite_value_amd64_op_amd64_vrndscaleps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90685,6 +92120,7 @@ function rewrite_value_amd64_op_amd64_vrndscaleps256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscaleps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPS512
 function rewrite_value_amd64_op_amd64_vrndscaleps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90709,6 +92145,7 @@ function rewrite_value_amd64_op_amd64_vrndscaleps512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscaleps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPSMasked128
 function rewrite_value_amd64_op_amd64_vrndscaleps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90735,6 +92172,7 @@ function rewrite_value_amd64_op_amd64_vrndscaleps_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscaleps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPSMasked256
 function rewrite_value_amd64_op_amd64_vrndscaleps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90761,6 +92199,7 @@ function rewrite_value_amd64_op_amd64_vrndscaleps_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrndscaleps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRNDSCALEPSMasked512
 function rewrite_value_amd64_op_amd64_vrndscaleps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90787,6 +92226,7 @@ function rewrite_value_amd64_op_amd64_vrndscaleps_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vroundpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VROUNDPD128
 function rewrite_value_amd64_op_amd64_vroundpd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90811,6 +92251,7 @@ function rewrite_value_amd64_op_amd64_vroundpd128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vroundpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VROUNDPD256
 function rewrite_value_amd64_op_amd64_vroundpd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90835,6 +92276,7 @@ function rewrite_value_amd64_op_amd64_vroundpd256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vroundps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VROUNDPS128
 function rewrite_value_amd64_op_amd64_vroundps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90859,6 +92301,7 @@ function rewrite_value_amd64_op_amd64_vroundps128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vroundps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VROUNDPS256
 function rewrite_value_amd64_op_amd64_vroundps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90883,6 +92326,7 @@ function rewrite_value_amd64_op_amd64_vroundps256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_pd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PD128
 function rewrite_value_amd64_op_amd64_vrsqrt14_pd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90906,6 +92350,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_pd128(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_pd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PD256
 function rewrite_value_amd64_op_amd64_vrsqrt14_pd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90929,6 +92374,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_pd256(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_pd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PD512
 function rewrite_value_amd64_op_amd64_vrsqrt14_pd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -90952,6 +92398,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_pd512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PDMasked128
 function rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -90977,6 +92424,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PDMasked256
 function rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91002,6 +92450,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PDMasked512
 function rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91027,6 +92476,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_pd_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_ps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PS512
 function rewrite_value_amd64_op_amd64_vrsqrt14_ps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91050,6 +92500,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_ps512(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PSMasked128
 function rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91075,6 +92526,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked128(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PSMasked256
 function rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91100,6 +92552,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked256(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRT14PSMasked512
 function rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91125,6 +92578,7 @@ function rewrite_value_amd64_op_amd64_vrsqrt14_ps_masked512(mutable v: &Value) -
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrtps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRTPS128
 function rewrite_value_amd64_op_amd64_vrsqrtps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91148,6 +92602,7 @@ function rewrite_value_amd64_op_amd64_vrsqrtps128(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vrsqrtps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VRSQRTPS256
 function rewrite_value_amd64_op_amd64_vrsqrtps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91171,6 +92626,7 @@ function rewrite_value_amd64_op_amd64_vrsqrtps256(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPD128
 function rewrite_value_amd64_op_amd64_vscalefpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91196,6 +92652,7 @@ function rewrite_value_amd64_op_amd64_vscalefpd128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPD256
 function rewrite_value_amd64_op_amd64_vscalefpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91221,6 +92678,7 @@ function rewrite_value_amd64_op_amd64_vscalefpd256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPD512
 function rewrite_value_amd64_op_amd64_vscalefpd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91246,6 +92704,7 @@ function rewrite_value_amd64_op_amd64_vscalefpd512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPDMasked128
 function rewrite_value_amd64_op_amd64_vscalefpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -91273,6 +92732,7 @@ function rewrite_value_amd64_op_amd64_vscalefpd_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPDMasked256
 function rewrite_value_amd64_op_amd64_vscalefpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -91300,6 +92760,7 @@ function rewrite_value_amd64_op_amd64_vscalefpd_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPDMasked512
 function rewrite_value_amd64_op_amd64_vscalefpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -91327,6 +92788,7 @@ function rewrite_value_amd64_op_amd64_vscalefpd_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPS128
 function rewrite_value_amd64_op_amd64_vscalefps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91352,6 +92814,7 @@ function rewrite_value_amd64_op_amd64_vscalefps128(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPS256
 function rewrite_value_amd64_op_amd64_vscalefps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91377,6 +92840,7 @@ function rewrite_value_amd64_op_amd64_vscalefps256(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPS512
 function rewrite_value_amd64_op_amd64_vscalefps512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91402,6 +92866,7 @@ function rewrite_value_amd64_op_amd64_vscalefps512(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPSMasked128
 function rewrite_value_amd64_op_amd64_vscalefps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -91429,6 +92894,7 @@ function rewrite_value_amd64_op_amd64_vscalefps_masked128(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPSMasked256
 function rewrite_value_amd64_op_amd64_vscalefps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -91456,6 +92922,7 @@ function rewrite_value_amd64_op_amd64_vscalefps_masked256(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vscalefps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSCALEFPSMasked512
 function rewrite_value_amd64_op_amd64_vscalefps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -91483,6 +92950,7 @@ function rewrite_value_amd64_op_amd64_vscalefps_masked512(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vshufpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSHUFPD128
 function rewrite_value_amd64_op_amd64_vshufpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91509,6 +92977,7 @@ function rewrite_value_amd64_op_amd64_vshufpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vshufpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSHUFPD256
 function rewrite_value_amd64_op_amd64_vshufpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91535,6 +93004,7 @@ function rewrite_value_amd64_op_amd64_vshufpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vshufpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSHUFPD512
 function rewrite_value_amd64_op_amd64_vshufpd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91561,6 +93031,7 @@ function rewrite_value_amd64_op_amd64_vshufpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vshufps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSHUFPS128
 function rewrite_value_amd64_op_amd64_vshufps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91587,6 +93058,7 @@ function rewrite_value_amd64_op_amd64_vshufps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vshufps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSHUFPS256
 function rewrite_value_amd64_op_amd64_vshufps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91613,6 +93085,7 @@ function rewrite_value_amd64_op_amd64_vshufps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vshufps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSHUFPS512
 function rewrite_value_amd64_op_amd64_vshufps512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91639,6 +93112,7 @@ function rewrite_value_amd64_op_amd64_vshufps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPD128
 function rewrite_value_amd64_op_amd64_vsqrtpd128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91662,6 +93136,7 @@ function rewrite_value_amd64_op_amd64_vsqrtpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPD256
 function rewrite_value_amd64_op_amd64_vsqrtpd256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91685,6 +93160,7 @@ function rewrite_value_amd64_op_amd64_vsqrtpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPD512
 function rewrite_value_amd64_op_amd64_vsqrtpd512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91708,6 +93184,7 @@ function rewrite_value_amd64_op_amd64_vsqrtpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPDMasked128
 function rewrite_value_amd64_op_amd64_vsqrtpd_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91733,6 +93210,7 @@ function rewrite_value_amd64_op_amd64_vsqrtpd_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPDMasked256
 function rewrite_value_amd64_op_amd64_vsqrtpd_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91758,6 +93236,7 @@ function rewrite_value_amd64_op_amd64_vsqrtpd_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPDMasked512
 function rewrite_value_amd64_op_amd64_vsqrtpd_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91783,6 +93262,7 @@ function rewrite_value_amd64_op_amd64_vsqrtpd_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPS128
 function rewrite_value_amd64_op_amd64_vsqrtps128(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91806,6 +93286,7 @@ function rewrite_value_amd64_op_amd64_vsqrtps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPS256
 function rewrite_value_amd64_op_amd64_vsqrtps256(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91829,6 +93310,7 @@ function rewrite_value_amd64_op_amd64_vsqrtps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPS512
 function rewrite_value_amd64_op_amd64_vsqrtps512(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -91852,6 +93334,7 @@ function rewrite_value_amd64_op_amd64_vsqrtps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPSMasked128
 function rewrite_value_amd64_op_amd64_vsqrtps_masked128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91877,6 +93360,7 @@ function rewrite_value_amd64_op_amd64_vsqrtps_masked128(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPSMasked256
 function rewrite_value_amd64_op_amd64_vsqrtps_masked256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91902,6 +93386,7 @@ function rewrite_value_amd64_op_amd64_vsqrtps_masked256(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsqrtps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSQRTPSMasked512
 function rewrite_value_amd64_op_amd64_vsqrtps_masked512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91927,6 +93412,7 @@ function rewrite_value_amd64_op_amd64_vsqrtps_masked512(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubpd128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPD128
 function rewrite_value_amd64_op_amd64_vsubpd128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91952,6 +93438,7 @@ function rewrite_value_amd64_op_amd64_vsubpd128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubpd256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPD256
 function rewrite_value_amd64_op_amd64_vsubpd256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -91977,6 +93464,7 @@ function rewrite_value_amd64_op_amd64_vsubpd256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubpd512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPD512
 function rewrite_value_amd64_op_amd64_vsubpd512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -92002,6 +93490,7 @@ function rewrite_value_amd64_op_amd64_vsubpd512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubpd_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPDMasked128
 function rewrite_value_amd64_op_amd64_vsubpd_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92029,6 +93518,7 @@ function rewrite_value_amd64_op_amd64_vsubpd_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubpd_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPDMasked256
 function rewrite_value_amd64_op_amd64_vsubpd_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92056,6 +93546,7 @@ function rewrite_value_amd64_op_amd64_vsubpd_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubpd_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPDMasked512
 function rewrite_value_amd64_op_amd64_vsubpd_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92083,6 +93574,7 @@ function rewrite_value_amd64_op_amd64_vsubpd_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubps128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPS128
 function rewrite_value_amd64_op_amd64_vsubps128(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -92108,6 +93600,7 @@ function rewrite_value_amd64_op_amd64_vsubps128(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubps256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPS256
 function rewrite_value_amd64_op_amd64_vsubps256(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -92133,6 +93626,7 @@ function rewrite_value_amd64_op_amd64_vsubps256(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubps512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPS512
 function rewrite_value_amd64_op_amd64_vsubps512(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -92158,6 +93652,7 @@ function rewrite_value_amd64_op_amd64_vsubps512(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubps_masked128 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPSMasked128
 function rewrite_value_amd64_op_amd64_vsubps_masked128(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92185,6 +93680,7 @@ function rewrite_value_amd64_op_amd64_vsubps_masked128(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubps_masked256 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPSMasked256
 function rewrite_value_amd64_op_amd64_vsubps_masked256(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92212,6 +93708,7 @@ function rewrite_value_amd64_op_amd64_vsubps_masked256(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_vsubps_masked512 cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64VSUBPSMasked512
 function rewrite_value_amd64_op_amd64_vsubps_masked512(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92239,6 +93736,7 @@ function rewrite_value_amd64_op_amd64_vsubps_masked512(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xadd_llock cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XADDLlock
 function rewrite_value_amd64_op_amd64_xadd_llock(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92265,6 +93763,7 @@ function rewrite_value_amd64_op_amd64_xadd_llock(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xadd_qlock cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XADDQlock
 function rewrite_value_amd64_op_amd64_xadd_qlock(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92291,6 +93790,7 @@ function rewrite_value_amd64_op_amd64_xadd_qlock(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xchgl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XCHGL
 function rewrite_value_amd64_op_amd64_xchgl(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92337,6 +93837,7 @@ function rewrite_value_amd64_op_amd64_xchgl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xchgq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XCHGQ
 function rewrite_value_amd64_op_amd64_xchgq(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92383,6 +93884,7 @@ function rewrite_value_amd64_op_amd64_xchgq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xorl cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORL
 function rewrite_value_amd64_op_amd64_xorl(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -92485,6 +93987,7 @@ function rewrite_value_amd64_op_amd64_xorl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_lconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORLconst
 function rewrite_value_amd64_op_amd64_xor_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -92610,6 +94113,7 @@ function rewrite_value_amd64_op_amd64_xor_lconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_lconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORLconstmodify
 function rewrite_value_amd64_op_amd64_xor_lconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -92653,6 +94157,7 @@ function rewrite_value_amd64_op_amd64_xor_lconstmodify(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_lload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORLload
 function rewrite_value_amd64_op_amd64_xor_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92719,6 +94224,7 @@ function rewrite_value_amd64_op_amd64_xor_lload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_lmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORLmodify
 function rewrite_value_amd64_op_amd64_xor_lmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -92765,6 +94271,7 @@ function rewrite_value_amd64_op_amd64_xor_lmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xorq cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORQ
 function rewrite_value_amd64_op_amd64_xorq(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -92894,6 +94401,7 @@ function rewrite_value_amd64_op_amd64_xorq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_qconst cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORQconst
 function rewrite_value_amd64_op_amd64_xor_qconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -92929,6 +94437,7 @@ function rewrite_value_amd64_op_amd64_xor_qconst(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_qconstmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORQconstmodify
 function rewrite_value_amd64_op_amd64_xor_qconstmodify(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -92972,6 +94481,7 @@ function rewrite_value_amd64_op_amd64_xor_qconstmodify(mutable v: &Value) -> boo
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_qload cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORQload
 function rewrite_value_amd64_op_amd64_xor_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93038,6 +94548,7 @@ function rewrite_value_amd64_op_amd64_xor_qload(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_amd64_xor_qmodify cmd/compile/internal/ssa.rewriteValueAMD64_OpAMD64XORQmodify
 function rewrite_value_amd64_op_amd64_xor_qmodify(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93084,6 +94595,7 @@ function rewrite_value_amd64_op_amd64_xor_qmodify(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_addr cmd/compile/internal/ssa.rewriteValueAMD64_OpAddr
 function rewrite_value_amd64_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93096,6 +94608,7 @@ function rewrite_value_amd64_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_add32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicAdd32
 function rewrite_value_amd64_op_atomic_add32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93114,6 +94627,7 @@ function rewrite_value_amd64_op_atomic_add32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_add64 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicAdd64
 function rewrite_value_amd64_op_atomic_add64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93132,6 +94646,7 @@ function rewrite_value_amd64_op_atomic_add64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_and32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicAnd32
 function rewrite_value_amd64_op_atomic_and32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93146,6 +94661,7 @@ function rewrite_value_amd64_op_atomic_and32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_and32value cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicAnd32value
 function rewrite_value_amd64_op_atomic_and32value(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93160,6 +94676,7 @@ function rewrite_value_amd64_op_atomic_and32value(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_and64value cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicAnd64value
 function rewrite_value_amd64_op_atomic_and64value(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93174,6 +94691,7 @@ function rewrite_value_amd64_op_atomic_and64value(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_and8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicAnd8
 function rewrite_value_amd64_op_atomic_and8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93188,6 +94706,7 @@ function rewrite_value_amd64_op_atomic_and8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_compare_and_swap32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicCompareAndSwap32
 function rewrite_value_amd64_op_atomic_compare_and_swap32(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -93204,6 +94723,7 @@ function rewrite_value_amd64_op_atomic_compare_and_swap32(mutable v: &Value) -> 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_compare_and_swap64 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicCompareAndSwap64
 function rewrite_value_amd64_op_atomic_compare_and_swap64(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -93220,6 +94740,7 @@ function rewrite_value_amd64_op_atomic_compare_and_swap64(mutable v: &Value) -> 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_exchange32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicExchange32
 function rewrite_value_amd64_op_atomic_exchange32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93234,6 +94755,7 @@ function rewrite_value_amd64_op_atomic_exchange32(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_exchange64 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicExchange64
 function rewrite_value_amd64_op_atomic_exchange64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93248,6 +94770,7 @@ function rewrite_value_amd64_op_atomic_exchange64(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_exchange8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicExchange8
 function rewrite_value_amd64_op_atomic_exchange8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93262,6 +94785,7 @@ function rewrite_value_amd64_op_atomic_exchange8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_load32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicLoad32
 function rewrite_value_amd64_op_atomic_load32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93274,6 +94798,7 @@ function rewrite_value_amd64_op_atomic_load32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_load64 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicLoad64
 function rewrite_value_amd64_op_atomic_load64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93286,6 +94811,7 @@ function rewrite_value_amd64_op_atomic_load64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_load8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicLoad8
 function rewrite_value_amd64_op_atomic_load8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93298,6 +94824,7 @@ function rewrite_value_amd64_op_atomic_load8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_load_ptr cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicLoadPtr
 function rewrite_value_amd64_op_atomic_load_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93310,6 +94837,7 @@ function rewrite_value_amd64_op_atomic_load_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_or32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicOr32
 function rewrite_value_amd64_op_atomic_or32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93324,6 +94852,7 @@ function rewrite_value_amd64_op_atomic_or32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_or32value cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicOr32value
 function rewrite_value_amd64_op_atomic_or32value(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93338,6 +94867,7 @@ function rewrite_value_amd64_op_atomic_or32value(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_or64value cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicOr64value
 function rewrite_value_amd64_op_atomic_or64value(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93352,6 +94882,7 @@ function rewrite_value_amd64_op_atomic_or64value(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_or8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicOr8
 function rewrite_value_amd64_op_atomic_or8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93366,6 +94897,7 @@ function rewrite_value_amd64_op_atomic_or8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_store32 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicStore32
 function rewrite_value_amd64_op_atomic_store32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93384,6 +94916,7 @@ function rewrite_value_amd64_op_atomic_store32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_store64 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicStore64
 function rewrite_value_amd64_op_atomic_store64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93402,6 +94935,7 @@ function rewrite_value_amd64_op_atomic_store64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_store8 cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicStore8
 function rewrite_value_amd64_op_atomic_store8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93420,6 +94954,7 @@ function rewrite_value_amd64_op_atomic_store8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_atomic_store_ptr_no_wb cmd/compile/internal/ssa.rewriteValueAMD64_OpAtomicStorePtrNoWB
 function rewrite_value_amd64_op_atomic_store_ptr_no_wb(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -93438,6 +94973,7 @@ function rewrite_value_amd64_op_atomic_store_ptr_no_wb(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_bit_len16 cmd/compile/internal/ssa.rewriteValueAMD64_OpBitLen16
 function rewrite_value_amd64_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -93476,6 +95012,7 @@ function rewrite_value_amd64_op_bit_len16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_bit_len32 cmd/compile/internal/ssa.rewriteValueAMD64_OpBitLen32
 function rewrite_value_amd64_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -93514,6 +95051,7 @@ function rewrite_value_amd64_op_bit_len32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_bit_len64 cmd/compile/internal/ssa.rewriteValueAMD64_OpBitLen64
 function rewrite_value_amd64_op_bit_len64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -93557,6 +95095,7 @@ function rewrite_value_amd64_op_bit_len64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_bit_len8 cmd/compile/internal/ssa.rewriteValueAMD64_OpBitLen8
 function rewrite_value_amd64_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -93595,6 +95134,7 @@ function rewrite_value_amd64_op_bit_len8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_bswap16 cmd/compile/internal/ssa.rewriteValueAMD64_OpBswap16
 function rewrite_value_amd64_op_bswap16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93606,6 +95146,7 @@ function rewrite_value_amd64_op_bswap16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil cmd/compile/internal/ssa.rewriteValueAMD64_OpCeil
 function rewrite_value_amd64_op_ceil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93617,6 +95158,7 @@ function rewrite_value_amd64_op_ceil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilFloat32x4
 function rewrite_value_amd64_op_ceil_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93628,6 +95170,7 @@ function rewrite_value_amd64_op_ceil_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilFloat32x8
 function rewrite_value_amd64_op_ceil_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93639,6 +95182,7 @@ function rewrite_value_amd64_op_ceil_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilFloat64x2
 function rewrite_value_amd64_op_ceil_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93650,6 +95194,7 @@ function rewrite_value_amd64_op_ceil_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilFloat64x4
 function rewrite_value_amd64_op_ceil_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93661,6 +95206,7 @@ function rewrite_value_amd64_op_ceil_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledFloat32x16
 function rewrite_value_amd64_op_ceil_scaled_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93673,6 +95219,7 @@ function rewrite_value_amd64_op_ceil_scaled_float32x16(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledFloat32x4
 function rewrite_value_amd64_op_ceil_scaled_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93685,6 +95232,7 @@ function rewrite_value_amd64_op_ceil_scaled_float32x4(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledFloat32x8
 function rewrite_value_amd64_op_ceil_scaled_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93697,6 +95245,7 @@ function rewrite_value_amd64_op_ceil_scaled_float32x8(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledFloat64x2
 function rewrite_value_amd64_op_ceil_scaled_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93709,6 +95258,7 @@ function rewrite_value_amd64_op_ceil_scaled_float64x2(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledFloat64x4
 function rewrite_value_amd64_op_ceil_scaled_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93721,6 +95271,7 @@ function rewrite_value_amd64_op_ceil_scaled_float64x4(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledFloat64x8
 function rewrite_value_amd64_op_ceil_scaled_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93733,6 +95284,7 @@ function rewrite_value_amd64_op_ceil_scaled_float64x8(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_residue_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledResidueFloat32x16
 function rewrite_value_amd64_op_ceil_scaled_residue_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93745,6 +95297,7 @@ function rewrite_value_amd64_op_ceil_scaled_residue_float32x16(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_residue_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledResidueFloat32x4
 function rewrite_value_amd64_op_ceil_scaled_residue_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93757,6 +95310,7 @@ function rewrite_value_amd64_op_ceil_scaled_residue_float32x4(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_residue_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledResidueFloat32x8
 function rewrite_value_amd64_op_ceil_scaled_residue_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93769,6 +95323,7 @@ function rewrite_value_amd64_op_ceil_scaled_residue_float32x8(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_residue_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledResidueFloat64x2
 function rewrite_value_amd64_op_ceil_scaled_residue_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93781,6 +95336,7 @@ function rewrite_value_amd64_op_ceil_scaled_residue_float64x2(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_residue_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledResidueFloat64x4
 function rewrite_value_amd64_op_ceil_scaled_residue_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93793,6 +95349,7 @@ function rewrite_value_amd64_op_ceil_scaled_residue_float64x4(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ceil_scaled_residue_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCeilScaledResidueFloat64x8
 function rewrite_value_amd64_op_ceil_scaled_residue_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -93805,6 +95362,7 @@ function rewrite_value_amd64_op_ceil_scaled_residue_float64x8(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressFloat32x16
 function rewrite_value_amd64_op_compress_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93820,6 +95378,7 @@ function rewrite_value_amd64_op_compress_float32x16(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressFloat32x4
 function rewrite_value_amd64_op_compress_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93835,6 +95394,7 @@ function rewrite_value_amd64_op_compress_float32x4(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressFloat32x8
 function rewrite_value_amd64_op_compress_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93850,6 +95410,7 @@ function rewrite_value_amd64_op_compress_float32x8(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressFloat64x2
 function rewrite_value_amd64_op_compress_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93865,6 +95426,7 @@ function rewrite_value_amd64_op_compress_float64x2(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressFloat64x4
 function rewrite_value_amd64_op_compress_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93880,6 +95442,7 @@ function rewrite_value_amd64_op_compress_float64x4(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressFloat64x8
 function rewrite_value_amd64_op_compress_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93895,6 +95458,7 @@ function rewrite_value_amd64_op_compress_float64x8(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt16x16
 function rewrite_value_amd64_op_compress_int16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93910,6 +95474,7 @@ function rewrite_value_amd64_op_compress_int16x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt16x32
 function rewrite_value_amd64_op_compress_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93925,6 +95490,7 @@ function rewrite_value_amd64_op_compress_int16x32(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt16x8
 function rewrite_value_amd64_op_compress_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93940,6 +95506,7 @@ function rewrite_value_amd64_op_compress_int16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt32x16
 function rewrite_value_amd64_op_compress_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93955,6 +95522,7 @@ function rewrite_value_amd64_op_compress_int32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt32x4
 function rewrite_value_amd64_op_compress_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93970,6 +95538,7 @@ function rewrite_value_amd64_op_compress_int32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt32x8
 function rewrite_value_amd64_op_compress_int32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -93985,6 +95554,7 @@ function rewrite_value_amd64_op_compress_int32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt64x2
 function rewrite_value_amd64_op_compress_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94000,6 +95570,7 @@ function rewrite_value_amd64_op_compress_int64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt64x4
 function rewrite_value_amd64_op_compress_int64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94015,6 +95586,7 @@ function rewrite_value_amd64_op_compress_int64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt64x8
 function rewrite_value_amd64_op_compress_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94030,6 +95602,7 @@ function rewrite_value_amd64_op_compress_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt8x16
 function rewrite_value_amd64_op_compress_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94045,6 +95618,7 @@ function rewrite_value_amd64_op_compress_int8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt8x32
 function rewrite_value_amd64_op_compress_int8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94060,6 +95634,7 @@ function rewrite_value_amd64_op_compress_int8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressInt8x64
 function rewrite_value_amd64_op_compress_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94075,6 +95650,7 @@ function rewrite_value_amd64_op_compress_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint16x16
 function rewrite_value_amd64_op_compress_uint16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94090,6 +95666,7 @@ function rewrite_value_amd64_op_compress_uint16x16(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint16x32
 function rewrite_value_amd64_op_compress_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94105,6 +95682,7 @@ function rewrite_value_amd64_op_compress_uint16x32(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint16x8
 function rewrite_value_amd64_op_compress_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94120,6 +95698,7 @@ function rewrite_value_amd64_op_compress_uint16x8(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint32x16
 function rewrite_value_amd64_op_compress_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94135,6 +95714,7 @@ function rewrite_value_amd64_op_compress_uint32x16(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint32x4
 function rewrite_value_amd64_op_compress_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94150,6 +95730,7 @@ function rewrite_value_amd64_op_compress_uint32x4(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint32x8
 function rewrite_value_amd64_op_compress_uint32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94165,6 +95746,7 @@ function rewrite_value_amd64_op_compress_uint32x8(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint64x2
 function rewrite_value_amd64_op_compress_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94180,6 +95762,7 @@ function rewrite_value_amd64_op_compress_uint64x2(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint64x4
 function rewrite_value_amd64_op_compress_uint64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94195,6 +95778,7 @@ function rewrite_value_amd64_op_compress_uint64x4(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint64x8
 function rewrite_value_amd64_op_compress_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94210,6 +95794,7 @@ function rewrite_value_amd64_op_compress_uint64x8(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint8x16
 function rewrite_value_amd64_op_compress_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94225,6 +95810,7 @@ function rewrite_value_amd64_op_compress_uint8x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint8x32
 function rewrite_value_amd64_op_compress_uint8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94240,6 +95826,7 @@ function rewrite_value_amd64_op_compress_uint8x32(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_compress_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCompressUint8x64
 function rewrite_value_amd64_op_compress_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -94255,6 +95842,7 @@ function rewrite_value_amd64_op_compress_uint8x64(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cond_select cmd/compile/internal/ssa.rewriteValueAMD64_OpCondSelect
 function rewrite_value_amd64_op_cond_select(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -95073,6 +96661,7 @@ function rewrite_value_amd64_op_cond_select(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_const16 cmd/compile/internal/ssa.rewriteValueAMD64_OpConst16
 function rewrite_value_amd64_op_const16(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int16(v.aux_int)
@@ -95082,6 +96671,7 @@ function rewrite_value_amd64_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_const8 cmd/compile/internal/ssa.rewriteValueAMD64_OpConst8
 function rewrite_value_amd64_op_const8(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int8(v.aux_int)
@@ -95091,6 +96681,7 @@ function rewrite_value_amd64_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_const_bool cmd/compile/internal/ssa.rewriteValueAMD64_OpConstBool
 function rewrite_value_amd64_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_bool(v.aux_int)
@@ -95100,6 +96691,7 @@ function rewrite_value_amd64_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_const_nil cmd/compile/internal/ssa.rewriteValueAMD64_OpConstNil
 function rewrite_value_amd64_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_AMD64_MOV_QCONST)
@@ -95108,6 +96700,7 @@ function rewrite_value_amd64_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ctz16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz16
 function rewrite_value_amd64_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95123,6 +96716,7 @@ function rewrite_value_amd64_op_ctz16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ctz16_non_zero cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz16NonZero
 function rewrite_value_amd64_op_ctz16_non_zero(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -95146,6 +96740,7 @@ function rewrite_value_amd64_op_ctz16_non_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_ctz32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz32
 function rewrite_value_amd64_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95176,6 +96771,7 @@ function rewrite_value_amd64_op_ctz32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_ctz32_non_zero cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz32NonZero
 function rewrite_value_amd64_op_ctz32_non_zero(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -95199,6 +96795,7 @@ function rewrite_value_amd64_op_ctz32_non_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_ctz64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz64
 function rewrite_value_amd64_op_ctz64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95233,6 +96830,7 @@ function rewrite_value_amd64_op_ctz64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_ctz64_non_zero cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz64NonZero
 function rewrite_value_amd64_op_ctz64_non_zero(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95260,6 +96858,7 @@ function rewrite_value_amd64_op_ctz64_non_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_ctz8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz8
 function rewrite_value_amd64_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95275,6 +96874,7 @@ function rewrite_value_amd64_op_ctz8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_ctz8_non_zero cmd/compile/internal/ssa.rewriteValueAMD64_OpCtz8NonZero
 function rewrite_value_amd64_op_ctz8_non_zero(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -95298,6 +96898,7 @@ function rewrite_value_amd64_op_ctz8_non_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_cvt16to_mask16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt16toMask16x16
 function rewrite_value_amd64_op_cvt16to_mask16x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95313,6 +96914,7 @@ function rewrite_value_amd64_op_cvt16to_mask16x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt16to_mask32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt16toMask32x16
 function rewrite_value_amd64_op_cvt16to_mask32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95328,6 +96930,7 @@ function rewrite_value_amd64_op_cvt16to_mask32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt16to_mask8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt16toMask8x16
 function rewrite_value_amd64_op_cvt16to_mask8x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95343,6 +96946,7 @@ function rewrite_value_amd64_op_cvt16to_mask8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt32_fto32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt32Fto32
 function rewrite_value_amd64_op_cvt32_fto32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95383,6 +96987,7 @@ function rewrite_value_amd64_op_cvt32_fto32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_cvt32_fto64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt32Fto64
 function rewrite_value_amd64_op_cvt32_fto64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95425,6 +97030,7 @@ function rewrite_value_amd64_op_cvt32_fto64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_cvt32to_mask16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt32toMask16x32
 function rewrite_value_amd64_op_cvt32to_mask16x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95440,6 +97046,7 @@ function rewrite_value_amd64_op_cvt32to_mask16x32(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt32to_mask8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt32toMask8x32
 function rewrite_value_amd64_op_cvt32to_mask8x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95455,6 +97062,7 @@ function rewrite_value_amd64_op_cvt32to_mask8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt64_fto32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt64Fto32
 function rewrite_value_amd64_op_cvt64_fto32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95497,6 +97105,7 @@ function rewrite_value_amd64_op_cvt64_fto32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_cvt64_fto64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt64Fto64
 function rewrite_value_amd64_op_cvt64_fto64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95537,6 +97146,7 @@ function rewrite_value_amd64_op_cvt64_fto64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_cvt64to_mask8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt64toMask8x64
 function rewrite_value_amd64_op_cvt64to_mask8x64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95552,6 +97162,7 @@ function rewrite_value_amd64_op_cvt64to_mask8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt8to_mask16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt8toMask16x8
 function rewrite_value_amd64_op_cvt8to_mask16x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95567,6 +97178,7 @@ function rewrite_value_amd64_op_cvt8to_mask16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt8to_mask32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt8toMask32x4
 function rewrite_value_amd64_op_cvt8to_mask32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95582,6 +97194,7 @@ function rewrite_value_amd64_op_cvt8to_mask32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt8to_mask32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt8toMask32x8
 function rewrite_value_amd64_op_cvt8to_mask32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95597,6 +97210,7 @@ function rewrite_value_amd64_op_cvt8to_mask32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt8to_mask64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt8toMask64x2
 function rewrite_value_amd64_op_cvt8to_mask64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95612,6 +97226,7 @@ function rewrite_value_amd64_op_cvt8to_mask64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt8to_mask64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt8toMask64x4
 function rewrite_value_amd64_op_cvt8to_mask64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95627,6 +97242,7 @@ function rewrite_value_amd64_op_cvt8to_mask64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt8to_mask64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvt8toMask64x8
 function rewrite_value_amd64_op_cvt8to_mask64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95642,6 +97258,7 @@ function rewrite_value_amd64_op_cvt8to_mask64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt_mask16x16to16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvtMask16x16to16
 function rewrite_value_amd64_op_cvt_mask16x16to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95655,6 +97272,7 @@ function rewrite_value_amd64_op_cvt_mask16x16to16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt_mask16x32to32 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvtMask16x32to32
 function rewrite_value_amd64_op_cvt_mask16x32to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95668,6 +97286,7 @@ function rewrite_value_amd64_op_cvt_mask16x32to32(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt_mask16x8to8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvtMask16x8to8
 function rewrite_value_amd64_op_cvt_mask16x8to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95681,6 +97300,7 @@ function rewrite_value_amd64_op_cvt_mask16x8to8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt_mask32x16to16 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvtMask32x16to16
 function rewrite_value_amd64_op_cvt_mask32x16to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95694,6 +97314,7 @@ function rewrite_value_amd64_op_cvt_mask32x16to16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt_mask64x8to8 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvtMask64x8to8
 function rewrite_value_amd64_op_cvt_mask64x8to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95707,6 +97328,7 @@ function rewrite_value_amd64_op_cvt_mask64x8to8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_cvt_mask8x64to64 cmd/compile/internal/ssa.rewriteValueAMD64_OpCvtMask8x64to64
 function rewrite_value_amd64_op_cvt_mask8x64to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -95720,6 +97342,7 @@ function rewrite_value_amd64_op_cvt_mask8x64to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div16 cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv16
 function rewrite_value_amd64_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95738,6 +97361,7 @@ function rewrite_value_amd64_op_div16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div16u cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv16u
 function rewrite_value_amd64_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95754,6 +97378,7 @@ function rewrite_value_amd64_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div32 cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv32
 function rewrite_value_amd64_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95772,6 +97397,7 @@ function rewrite_value_amd64_op_div32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div32u cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv32u
 function rewrite_value_amd64_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95788,6 +97414,7 @@ function rewrite_value_amd64_op_div32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div64 cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv64
 function rewrite_value_amd64_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95806,6 +97433,7 @@ function rewrite_value_amd64_op_div64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div64u cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv64u
 function rewrite_value_amd64_op_div64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95822,6 +97450,7 @@ function rewrite_value_amd64_op_div64u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div8 cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv8
 function rewrite_value_amd64_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95842,6 +97471,7 @@ function rewrite_value_amd64_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_div8u cmd/compile/internal/ssa.rewriteValueAMD64_OpDiv8u
 function rewrite_value_amd64_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95862,6 +97492,7 @@ function rewrite_value_amd64_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq16 cmd/compile/internal/ssa.rewriteValueAMD64_OpEq16
 function rewrite_value_amd64_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95877,6 +97508,7 @@ function rewrite_value_amd64_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq32 cmd/compile/internal/ssa.rewriteValueAMD64_OpEq32
 function rewrite_value_amd64_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95892,6 +97524,7 @@ function rewrite_value_amd64_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpEq32F
 function rewrite_value_amd64_op_eq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95907,6 +97540,7 @@ function rewrite_value_amd64_op_eq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq64 cmd/compile/internal/ssa.rewriteValueAMD64_OpEq64
 function rewrite_value_amd64_op_eq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95922,6 +97556,7 @@ function rewrite_value_amd64_op_eq64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpEq64F
 function rewrite_value_amd64_op_eq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95937,6 +97572,7 @@ function rewrite_value_amd64_op_eq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq8 cmd/compile/internal/ssa.rewriteValueAMD64_OpEq8
 function rewrite_value_amd64_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95952,6 +97588,7 @@ function rewrite_value_amd64_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq_b cmd/compile/internal/ssa.rewriteValueAMD64_OpEqB
 function rewrite_value_amd64_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95967,6 +97604,7 @@ function rewrite_value_amd64_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_eq_ptr cmd/compile/internal/ssa.rewriteValueAMD64_OpEqPtr
 function rewrite_value_amd64_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95982,6 +97620,7 @@ function rewrite_value_amd64_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualFloat32x16
 function rewrite_value_amd64_op_equal_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -95999,6 +97638,7 @@ function rewrite_value_amd64_op_equal_float32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualFloat32x4
 function rewrite_value_amd64_op_equal_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96012,6 +97652,7 @@ function rewrite_value_amd64_op_equal_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualFloat32x8
 function rewrite_value_amd64_op_equal_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96025,6 +97666,7 @@ function rewrite_value_amd64_op_equal_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualFloat64x2
 function rewrite_value_amd64_op_equal_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96038,6 +97680,7 @@ function rewrite_value_amd64_op_equal_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualFloat64x4
 function rewrite_value_amd64_op_equal_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96051,6 +97694,7 @@ function rewrite_value_amd64_op_equal_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualFloat64x8
 function rewrite_value_amd64_op_equal_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96068,6 +97712,7 @@ function rewrite_value_amd64_op_equal_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualInt16x32
 function rewrite_value_amd64_op_equal_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96084,6 +97729,7 @@ function rewrite_value_amd64_op_equal_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualInt32x16
 function rewrite_value_amd64_op_equal_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96100,6 +97746,7 @@ function rewrite_value_amd64_op_equal_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualInt64x8
 function rewrite_value_amd64_op_equal_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96116,6 +97763,7 @@ function rewrite_value_amd64_op_equal_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualInt8x64
 function rewrite_value_amd64_op_equal_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96132,6 +97780,7 @@ function rewrite_value_amd64_op_equal_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualUint16x32
 function rewrite_value_amd64_op_equal_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96148,6 +97797,7 @@ function rewrite_value_amd64_op_equal_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualUint32x16
 function rewrite_value_amd64_op_equal_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96164,6 +97814,7 @@ function rewrite_value_amd64_op_equal_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualUint64x8
 function rewrite_value_amd64_op_equal_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96180,6 +97831,7 @@ function rewrite_value_amd64_op_equal_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_equal_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpEqualUint8x64
 function rewrite_value_amd64_op_equal_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96196,6 +97848,7 @@ function rewrite_value_amd64_op_equal_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandFloat32x16
 function rewrite_value_amd64_op_expand_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96211,6 +97864,7 @@ function rewrite_value_amd64_op_expand_float32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandFloat32x4
 function rewrite_value_amd64_op_expand_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96226,6 +97880,7 @@ function rewrite_value_amd64_op_expand_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandFloat32x8
 function rewrite_value_amd64_op_expand_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96241,6 +97896,7 @@ function rewrite_value_amd64_op_expand_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandFloat64x2
 function rewrite_value_amd64_op_expand_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96256,6 +97912,7 @@ function rewrite_value_amd64_op_expand_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandFloat64x4
 function rewrite_value_amd64_op_expand_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96271,6 +97928,7 @@ function rewrite_value_amd64_op_expand_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandFloat64x8
 function rewrite_value_amd64_op_expand_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96286,6 +97944,7 @@ function rewrite_value_amd64_op_expand_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt16x16
 function rewrite_value_amd64_op_expand_int16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96301,6 +97960,7 @@ function rewrite_value_amd64_op_expand_int16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt16x32
 function rewrite_value_amd64_op_expand_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96316,6 +97976,7 @@ function rewrite_value_amd64_op_expand_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt16x8
 function rewrite_value_amd64_op_expand_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96331,6 +97992,7 @@ function rewrite_value_amd64_op_expand_int16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt32x16
 function rewrite_value_amd64_op_expand_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96346,6 +98008,7 @@ function rewrite_value_amd64_op_expand_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt32x4
 function rewrite_value_amd64_op_expand_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96361,6 +98024,7 @@ function rewrite_value_amd64_op_expand_int32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt32x8
 function rewrite_value_amd64_op_expand_int32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96376,6 +98040,7 @@ function rewrite_value_amd64_op_expand_int32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt64x2
 function rewrite_value_amd64_op_expand_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96391,6 +98056,7 @@ function rewrite_value_amd64_op_expand_int64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt64x4
 function rewrite_value_amd64_op_expand_int64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96406,6 +98072,7 @@ function rewrite_value_amd64_op_expand_int64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt64x8
 function rewrite_value_amd64_op_expand_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96421,6 +98088,7 @@ function rewrite_value_amd64_op_expand_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt8x16
 function rewrite_value_amd64_op_expand_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96436,6 +98104,7 @@ function rewrite_value_amd64_op_expand_int8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt8x32
 function rewrite_value_amd64_op_expand_int8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96451,6 +98120,7 @@ function rewrite_value_amd64_op_expand_int8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandInt8x64
 function rewrite_value_amd64_op_expand_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96466,6 +98136,7 @@ function rewrite_value_amd64_op_expand_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint16x16
 function rewrite_value_amd64_op_expand_uint16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96481,6 +98152,7 @@ function rewrite_value_amd64_op_expand_uint16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint16x32
 function rewrite_value_amd64_op_expand_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96496,6 +98168,7 @@ function rewrite_value_amd64_op_expand_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint16x8
 function rewrite_value_amd64_op_expand_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96511,6 +98184,7 @@ function rewrite_value_amd64_op_expand_uint16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint32x16
 function rewrite_value_amd64_op_expand_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96526,6 +98200,7 @@ function rewrite_value_amd64_op_expand_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint32x4
 function rewrite_value_amd64_op_expand_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96541,6 +98216,7 @@ function rewrite_value_amd64_op_expand_uint32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint32x8
 function rewrite_value_amd64_op_expand_uint32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96556,6 +98232,7 @@ function rewrite_value_amd64_op_expand_uint32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint64x2
 function rewrite_value_amd64_op_expand_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96571,6 +98248,7 @@ function rewrite_value_amd64_op_expand_uint64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint64x4
 function rewrite_value_amd64_op_expand_uint64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96586,6 +98264,7 @@ function rewrite_value_amd64_op_expand_uint64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint64x8
 function rewrite_value_amd64_op_expand_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96601,6 +98280,7 @@ function rewrite_value_amd64_op_expand_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint8x16
 function rewrite_value_amd64_op_expand_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96616,6 +98296,7 @@ function rewrite_value_amd64_op_expand_uint8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint8x32
 function rewrite_value_amd64_op_expand_uint8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96631,6 +98312,7 @@ function rewrite_value_amd64_op_expand_uint8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_expand_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpExpandUint8x64
 function rewrite_value_amd64_op_expand_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96646,6 +98328,7 @@ function rewrite_value_amd64_op_expand_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_fma cmd/compile/internal/ssa.rewriteValueAMD64_OpFMA
 function rewrite_value_amd64_op_fma(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -96660,6 +98343,7 @@ function rewrite_value_amd64_op_fma(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor cmd/compile/internal/ssa.rewriteValueAMD64_OpFloor
 function rewrite_value_amd64_op_floor(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96671,6 +98355,7 @@ function rewrite_value_amd64_op_floor(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorFloat32x4
 function rewrite_value_amd64_op_floor_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96682,6 +98367,7 @@ function rewrite_value_amd64_op_floor_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorFloat32x8
 function rewrite_value_amd64_op_floor_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96693,6 +98379,7 @@ function rewrite_value_amd64_op_floor_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorFloat64x2
 function rewrite_value_amd64_op_floor_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96704,6 +98391,7 @@ function rewrite_value_amd64_op_floor_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorFloat64x4
 function rewrite_value_amd64_op_floor_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96715,6 +98403,7 @@ function rewrite_value_amd64_op_floor_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledFloat32x16
 function rewrite_value_amd64_op_floor_scaled_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96727,6 +98416,7 @@ function rewrite_value_amd64_op_floor_scaled_float32x16(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledFloat32x4
 function rewrite_value_amd64_op_floor_scaled_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96739,6 +98429,7 @@ function rewrite_value_amd64_op_floor_scaled_float32x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledFloat32x8
 function rewrite_value_amd64_op_floor_scaled_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96751,6 +98442,7 @@ function rewrite_value_amd64_op_floor_scaled_float32x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledFloat64x2
 function rewrite_value_amd64_op_floor_scaled_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96763,6 +98455,7 @@ function rewrite_value_amd64_op_floor_scaled_float64x2(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledFloat64x4
 function rewrite_value_amd64_op_floor_scaled_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96775,6 +98468,7 @@ function rewrite_value_amd64_op_floor_scaled_float64x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledFloat64x8
 function rewrite_value_amd64_op_floor_scaled_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96787,6 +98481,7 @@ function rewrite_value_amd64_op_floor_scaled_float64x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_residue_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledResidueFloat32x16
 function rewrite_value_amd64_op_floor_scaled_residue_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96799,6 +98494,7 @@ function rewrite_value_amd64_op_floor_scaled_residue_float32x16(mutable v: &Valu
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_residue_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledResidueFloat32x4
 function rewrite_value_amd64_op_floor_scaled_residue_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96811,6 +98507,7 @@ function rewrite_value_amd64_op_floor_scaled_residue_float32x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_residue_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledResidueFloat32x8
 function rewrite_value_amd64_op_floor_scaled_residue_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96823,6 +98520,7 @@ function rewrite_value_amd64_op_floor_scaled_residue_float32x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_residue_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledResidueFloat64x2
 function rewrite_value_amd64_op_floor_scaled_residue_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96835,6 +98533,7 @@ function rewrite_value_amd64_op_floor_scaled_residue_float64x2(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_residue_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledResidueFloat64x4
 function rewrite_value_amd64_op_floor_scaled_residue_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96847,6 +98546,7 @@ function rewrite_value_amd64_op_floor_scaled_residue_float64x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_floor_scaled_residue_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpFloorScaledResidueFloat64x8
 function rewrite_value_amd64_op_floor_scaled_residue_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96859,6 +98559,7 @@ function rewrite_value_amd64_op_floor_scaled_residue_float64x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_g cmd/compile/internal/ssa.rewriteValueAMD64_OpGetG
 function rewrite_value_amd64_op_get_g(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96873,6 +98574,7 @@ function rewrite_value_amd64_op_get_g(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiFloat32x16
 function rewrite_value_amd64_op_get_hi_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96884,6 +98586,7 @@ function rewrite_value_amd64_op_get_hi_float32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiFloat32x8
 function rewrite_value_amd64_op_get_hi_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96895,6 +98598,7 @@ function rewrite_value_amd64_op_get_hi_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiFloat64x4
 function rewrite_value_amd64_op_get_hi_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96906,6 +98610,7 @@ function rewrite_value_amd64_op_get_hi_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiFloat64x8
 function rewrite_value_amd64_op_get_hi_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96917,6 +98622,7 @@ function rewrite_value_amd64_op_get_hi_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt16x16
 function rewrite_value_amd64_op_get_hi_int16x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96928,6 +98634,7 @@ function rewrite_value_amd64_op_get_hi_int16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt16x32
 function rewrite_value_amd64_op_get_hi_int16x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96939,6 +98646,7 @@ function rewrite_value_amd64_op_get_hi_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt32x16
 function rewrite_value_amd64_op_get_hi_int32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96950,6 +98658,7 @@ function rewrite_value_amd64_op_get_hi_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt32x8
 function rewrite_value_amd64_op_get_hi_int32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96961,6 +98670,7 @@ function rewrite_value_amd64_op_get_hi_int32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt64x4
 function rewrite_value_amd64_op_get_hi_int64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96972,6 +98682,7 @@ function rewrite_value_amd64_op_get_hi_int64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt64x8
 function rewrite_value_amd64_op_get_hi_int64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96983,6 +98694,7 @@ function rewrite_value_amd64_op_get_hi_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt8x32
 function rewrite_value_amd64_op_get_hi_int8x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -96994,6 +98706,7 @@ function rewrite_value_amd64_op_get_hi_int8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiInt8x64
 function rewrite_value_amd64_op_get_hi_int8x64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97005,6 +98718,7 @@ function rewrite_value_amd64_op_get_hi_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint16x16
 function rewrite_value_amd64_op_get_hi_uint16x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97016,6 +98730,7 @@ function rewrite_value_amd64_op_get_hi_uint16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint16x32
 function rewrite_value_amd64_op_get_hi_uint16x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97027,6 +98742,7 @@ function rewrite_value_amd64_op_get_hi_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint32x16
 function rewrite_value_amd64_op_get_hi_uint32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97038,6 +98754,7 @@ function rewrite_value_amd64_op_get_hi_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint32x8
 function rewrite_value_amd64_op_get_hi_uint32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97049,6 +98766,7 @@ function rewrite_value_amd64_op_get_hi_uint32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint64x4
 function rewrite_value_amd64_op_get_hi_uint64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97060,6 +98778,7 @@ function rewrite_value_amd64_op_get_hi_uint64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint64x8
 function rewrite_value_amd64_op_get_hi_uint64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97071,6 +98790,7 @@ function rewrite_value_amd64_op_get_hi_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint8x32
 function rewrite_value_amd64_op_get_hi_uint8x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97082,6 +98802,7 @@ function rewrite_value_amd64_op_get_hi_uint8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_hi_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetHiUint8x64
 function rewrite_value_amd64_op_get_hi_uint8x64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97093,6 +98814,7 @@ function rewrite_value_amd64_op_get_hi_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoFloat32x16
 function rewrite_value_amd64_op_get_lo_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97104,6 +98826,7 @@ function rewrite_value_amd64_op_get_lo_float32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoFloat32x8
 function rewrite_value_amd64_op_get_lo_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97115,6 +98838,7 @@ function rewrite_value_amd64_op_get_lo_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoFloat64x4
 function rewrite_value_amd64_op_get_lo_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97126,6 +98850,7 @@ function rewrite_value_amd64_op_get_lo_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoFloat64x8
 function rewrite_value_amd64_op_get_lo_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97137,6 +98862,7 @@ function rewrite_value_amd64_op_get_lo_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt16x16
 function rewrite_value_amd64_op_get_lo_int16x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97148,6 +98874,7 @@ function rewrite_value_amd64_op_get_lo_int16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt16x32
 function rewrite_value_amd64_op_get_lo_int16x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97159,6 +98886,7 @@ function rewrite_value_amd64_op_get_lo_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt32x16
 function rewrite_value_amd64_op_get_lo_int32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97170,6 +98898,7 @@ function rewrite_value_amd64_op_get_lo_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt32x8
 function rewrite_value_amd64_op_get_lo_int32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97181,6 +98910,7 @@ function rewrite_value_amd64_op_get_lo_int32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt64x4
 function rewrite_value_amd64_op_get_lo_int64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97192,6 +98922,7 @@ function rewrite_value_amd64_op_get_lo_int64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt64x8
 function rewrite_value_amd64_op_get_lo_int64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97203,6 +98934,7 @@ function rewrite_value_amd64_op_get_lo_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt8x32
 function rewrite_value_amd64_op_get_lo_int8x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97214,6 +98946,7 @@ function rewrite_value_amd64_op_get_lo_int8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoInt8x64
 function rewrite_value_amd64_op_get_lo_int8x64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97225,6 +98958,7 @@ function rewrite_value_amd64_op_get_lo_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint16x16
 function rewrite_value_amd64_op_get_lo_uint16x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97236,6 +98970,7 @@ function rewrite_value_amd64_op_get_lo_uint16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint16x32
 function rewrite_value_amd64_op_get_lo_uint16x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97247,6 +98982,7 @@ function rewrite_value_amd64_op_get_lo_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint32x16
 function rewrite_value_amd64_op_get_lo_uint32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97258,6 +98994,7 @@ function rewrite_value_amd64_op_get_lo_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint32x8
 function rewrite_value_amd64_op_get_lo_uint32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97269,6 +99006,7 @@ function rewrite_value_amd64_op_get_lo_uint32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint64x4
 function rewrite_value_amd64_op_get_lo_uint64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97280,6 +99018,7 @@ function rewrite_value_amd64_op_get_lo_uint64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint64x8
 function rewrite_value_amd64_op_get_lo_uint64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97291,6 +99030,7 @@ function rewrite_value_amd64_op_get_lo_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint8x32
 function rewrite_value_amd64_op_get_lo_uint8x32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97302,6 +99042,7 @@ function rewrite_value_amd64_op_get_lo_uint8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_get_lo_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGetLoUint8x64
 function rewrite_value_amd64_op_get_lo_uint8x64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97313,6 +99054,7 @@ function rewrite_value_amd64_op_get_lo_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualFloat32x16
 function rewrite_value_amd64_op_greater_equal_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97330,6 +99072,7 @@ function rewrite_value_amd64_op_greater_equal_float32x16(mutable v: &Value) -> b
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualFloat32x4
 function rewrite_value_amd64_op_greater_equal_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97343,6 +99086,7 @@ function rewrite_value_amd64_op_greater_equal_float32x4(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualFloat32x8
 function rewrite_value_amd64_op_greater_equal_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97356,6 +99100,7 @@ function rewrite_value_amd64_op_greater_equal_float32x8(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualFloat64x2
 function rewrite_value_amd64_op_greater_equal_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97369,6 +99114,7 @@ function rewrite_value_amd64_op_greater_equal_float64x2(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualFloat64x4
 function rewrite_value_amd64_op_greater_equal_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97382,6 +99128,7 @@ function rewrite_value_amd64_op_greater_equal_float64x4(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualFloat64x8
 function rewrite_value_amd64_op_greater_equal_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97399,6 +99146,7 @@ function rewrite_value_amd64_op_greater_equal_float64x8(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualInt16x32
 function rewrite_value_amd64_op_greater_equal_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97416,6 +99164,7 @@ function rewrite_value_amd64_op_greater_equal_int16x32(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualInt32x16
 function rewrite_value_amd64_op_greater_equal_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97433,6 +99182,7 @@ function rewrite_value_amd64_op_greater_equal_int32x16(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualInt64x8
 function rewrite_value_amd64_op_greater_equal_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97450,6 +99200,7 @@ function rewrite_value_amd64_op_greater_equal_int64x8(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualInt8x64
 function rewrite_value_amd64_op_greater_equal_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97467,6 +99218,7 @@ function rewrite_value_amd64_op_greater_equal_int8x64(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualUint16x32
 function rewrite_value_amd64_op_greater_equal_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97484,6 +99236,7 @@ function rewrite_value_amd64_op_greater_equal_uint16x32(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualUint32x16
 function rewrite_value_amd64_op_greater_equal_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97501,6 +99254,7 @@ function rewrite_value_amd64_op_greater_equal_uint32x16(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualUint64x8
 function rewrite_value_amd64_op_greater_equal_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97518,6 +99272,7 @@ function rewrite_value_amd64_op_greater_equal_uint64x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_equal_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterEqualUint8x64
 function rewrite_value_amd64_op_greater_equal_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97535,6 +99290,7 @@ function rewrite_value_amd64_op_greater_equal_uint8x64(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterFloat32x16
 function rewrite_value_amd64_op_greater_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97552,6 +99308,7 @@ function rewrite_value_amd64_op_greater_float32x16(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterFloat32x4
 function rewrite_value_amd64_op_greater_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97565,6 +99322,7 @@ function rewrite_value_amd64_op_greater_float32x4(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterFloat32x8
 function rewrite_value_amd64_op_greater_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97578,6 +99336,7 @@ function rewrite_value_amd64_op_greater_float32x8(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterFloat64x2
 function rewrite_value_amd64_op_greater_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97591,6 +99350,7 @@ function rewrite_value_amd64_op_greater_float64x2(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterFloat64x4
 function rewrite_value_amd64_op_greater_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97604,6 +99364,7 @@ function rewrite_value_amd64_op_greater_float64x4(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterFloat64x8
 function rewrite_value_amd64_op_greater_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97621,6 +99382,7 @@ function rewrite_value_amd64_op_greater_float64x8(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterInt16x32
 function rewrite_value_amd64_op_greater_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97637,6 +99399,7 @@ function rewrite_value_amd64_op_greater_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterInt32x16
 function rewrite_value_amd64_op_greater_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97653,6 +99416,7 @@ function rewrite_value_amd64_op_greater_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterInt64x8
 function rewrite_value_amd64_op_greater_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97669,6 +99433,7 @@ function rewrite_value_amd64_op_greater_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterInt8x64
 function rewrite_value_amd64_op_greater_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97685,6 +99450,7 @@ function rewrite_value_amd64_op_greater_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterUint16x32
 function rewrite_value_amd64_op_greater_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97702,6 +99468,7 @@ function rewrite_value_amd64_op_greater_uint16x32(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterUint32x16
 function rewrite_value_amd64_op_greater_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97719,6 +99486,7 @@ function rewrite_value_amd64_op_greater_uint32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterUint64x8
 function rewrite_value_amd64_op_greater_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97736,6 +99504,7 @@ function rewrite_value_amd64_op_greater_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_greater_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpGreaterUint8x64
 function rewrite_value_amd64_op_greater_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97753,6 +99522,7 @@ function rewrite_value_amd64_op_greater_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_has_cpu_feature cmd/compile/internal/ssa.rewriteValueAMD64_OpHasCPUFeature
 function rewrite_value_amd64_op_has_cpu_feature(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let typ = &b.func.config.types
@@ -97769,6 +99539,7 @@ function rewrite_value_amd64_op_has_cpu_feature(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_in_bounds cmd/compile/internal/ssa.rewriteValueAMD64_OpIsInBounds
 function rewrite_value_amd64_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97784,6 +99555,7 @@ function rewrite_value_amd64_op_is_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_nan_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNaNFloat32x16
 function rewrite_value_amd64_op_is_nan_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -97799,6 +99571,7 @@ function rewrite_value_amd64_op_is_nan_float32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_nan_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNaNFloat32x4
 function rewrite_value_amd64_op_is_nan_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97810,6 +99583,7 @@ function rewrite_value_amd64_op_is_nan_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_nan_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNaNFloat32x8
 function rewrite_value_amd64_op_is_nan_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97821,6 +99595,7 @@ function rewrite_value_amd64_op_is_nan_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_nan_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNaNFloat64x2
 function rewrite_value_amd64_op_is_nan_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97832,6 +99607,7 @@ function rewrite_value_amd64_op_is_nan_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_nan_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNaNFloat64x4
 function rewrite_value_amd64_op_is_nan_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -97843,6 +99619,7 @@ function rewrite_value_amd64_op_is_nan_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_nan_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNaNFloat64x8
 function rewrite_value_amd64_op_is_nan_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -97858,6 +99635,7 @@ function rewrite_value_amd64_op_is_nan_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_non_nil cmd/compile/internal/ssa.rewriteValueAMD64_OpIsNonNil
 function rewrite_value_amd64_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -97871,6 +99649,7 @@ function rewrite_value_amd64_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValueAMD64_OpIsSliceInBounds
 function rewrite_value_amd64_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97886,6 +99665,7 @@ function rewrite_value_amd64_op_is_slice_in_bounds(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_is_zero_vec cmd/compile/internal/ssa.rewriteValueAMD64_OpIsZeroVec
 function rewrite_value_amd64_op_is_zero_vec(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -97899,6 +99679,7 @@ function rewrite_value_amd64_op_is_zero_vec(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq16
 function rewrite_value_amd64_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97914,6 +99695,7 @@ function rewrite_value_amd64_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq16_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq16U
 function rewrite_value_amd64_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97929,6 +99711,7 @@ function rewrite_value_amd64_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq32
 function rewrite_value_amd64_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97944,6 +99727,7 @@ function rewrite_value_amd64_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq32F
 function rewrite_value_amd64_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97959,6 +99743,7 @@ function rewrite_value_amd64_op_leq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq32_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq32U
 function rewrite_value_amd64_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97974,6 +99759,7 @@ function rewrite_value_amd64_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq64
 function rewrite_value_amd64_op_leq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -97989,6 +99775,7 @@ function rewrite_value_amd64_op_leq64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq64F
 function rewrite_value_amd64_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98004,6 +99791,7 @@ function rewrite_value_amd64_op_leq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq64_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq64U
 function rewrite_value_amd64_op_leq64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98019,6 +99807,7 @@ function rewrite_value_amd64_op_leq64_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq8
 function rewrite_value_amd64_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98034,6 +99823,7 @@ function rewrite_value_amd64_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_leq8_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLeq8U
 function rewrite_value_amd64_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98049,6 +99839,7 @@ function rewrite_value_amd64_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLess16
 function rewrite_value_amd64_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98064,6 +99855,7 @@ function rewrite_value_amd64_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less16_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLess16U
 function rewrite_value_amd64_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98079,6 +99871,7 @@ function rewrite_value_amd64_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLess32
 function rewrite_value_amd64_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98094,6 +99887,7 @@ function rewrite_value_amd64_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpLess32F
 function rewrite_value_amd64_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98109,6 +99903,7 @@ function rewrite_value_amd64_op_less32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less32_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLess32U
 function rewrite_value_amd64_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98124,6 +99919,7 @@ function rewrite_value_amd64_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLess64
 function rewrite_value_amd64_op_less64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98139,6 +99935,7 @@ function rewrite_value_amd64_op_less64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpLess64F
 function rewrite_value_amd64_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98154,6 +99951,7 @@ function rewrite_value_amd64_op_less64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less64_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLess64U
 function rewrite_value_amd64_op_less64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98169,6 +99967,7 @@ function rewrite_value_amd64_op_less64_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLess8
 function rewrite_value_amd64_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98184,6 +99983,7 @@ function rewrite_value_amd64_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less8_u cmd/compile/internal/ssa.rewriteValueAMD64_OpLess8U
 function rewrite_value_amd64_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98199,6 +99999,7 @@ function rewrite_value_amd64_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualFloat32x16
 function rewrite_value_amd64_op_less_equal_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98216,6 +100017,7 @@ function rewrite_value_amd64_op_less_equal_float32x16(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualFloat32x4
 function rewrite_value_amd64_op_less_equal_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98229,6 +100031,7 @@ function rewrite_value_amd64_op_less_equal_float32x4(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualFloat32x8
 function rewrite_value_amd64_op_less_equal_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98242,6 +100045,7 @@ function rewrite_value_amd64_op_less_equal_float32x8(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualFloat64x2
 function rewrite_value_amd64_op_less_equal_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98255,6 +100059,7 @@ function rewrite_value_amd64_op_less_equal_float64x2(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualFloat64x4
 function rewrite_value_amd64_op_less_equal_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98268,6 +100073,7 @@ function rewrite_value_amd64_op_less_equal_float64x4(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualFloat64x8
 function rewrite_value_amd64_op_less_equal_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98285,6 +100091,7 @@ function rewrite_value_amd64_op_less_equal_float64x8(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualInt16x32
 function rewrite_value_amd64_op_less_equal_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98302,6 +100109,7 @@ function rewrite_value_amd64_op_less_equal_int16x32(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualInt32x16
 function rewrite_value_amd64_op_less_equal_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98319,6 +100127,7 @@ function rewrite_value_amd64_op_less_equal_int32x16(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualInt64x8
 function rewrite_value_amd64_op_less_equal_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98336,6 +100145,7 @@ function rewrite_value_amd64_op_less_equal_int64x8(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualInt8x64
 function rewrite_value_amd64_op_less_equal_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98353,6 +100163,7 @@ function rewrite_value_amd64_op_less_equal_int8x64(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualUint16x32
 function rewrite_value_amd64_op_less_equal_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98370,6 +100181,7 @@ function rewrite_value_amd64_op_less_equal_uint16x32(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualUint32x16
 function rewrite_value_amd64_op_less_equal_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98387,6 +100199,7 @@ function rewrite_value_amd64_op_less_equal_uint32x16(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualUint64x8
 function rewrite_value_amd64_op_less_equal_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98404,6 +100217,7 @@ function rewrite_value_amd64_op_less_equal_uint64x8(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_equal_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessEqualUint8x64
 function rewrite_value_amd64_op_less_equal_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98421,6 +100235,7 @@ function rewrite_value_amd64_op_less_equal_uint8x64(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessFloat32x16
 function rewrite_value_amd64_op_less_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98438,6 +100253,7 @@ function rewrite_value_amd64_op_less_float32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessFloat32x4
 function rewrite_value_amd64_op_less_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98451,6 +100267,7 @@ function rewrite_value_amd64_op_less_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessFloat32x8
 function rewrite_value_amd64_op_less_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98464,6 +100281,7 @@ function rewrite_value_amd64_op_less_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessFloat64x2
 function rewrite_value_amd64_op_less_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98477,6 +100295,7 @@ function rewrite_value_amd64_op_less_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessFloat64x4
 function rewrite_value_amd64_op_less_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98490,6 +100309,7 @@ function rewrite_value_amd64_op_less_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessFloat64x8
 function rewrite_value_amd64_op_less_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98507,6 +100327,7 @@ function rewrite_value_amd64_op_less_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessInt16x32
 function rewrite_value_amd64_op_less_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98524,6 +100345,7 @@ function rewrite_value_amd64_op_less_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessInt32x16
 function rewrite_value_amd64_op_less_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98541,6 +100363,7 @@ function rewrite_value_amd64_op_less_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessInt64x8
 function rewrite_value_amd64_op_less_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98558,6 +100381,7 @@ function rewrite_value_amd64_op_less_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessInt8x64
 function rewrite_value_amd64_op_less_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98575,6 +100399,7 @@ function rewrite_value_amd64_op_less_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessUint16x32
 function rewrite_value_amd64_op_less_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98592,6 +100417,7 @@ function rewrite_value_amd64_op_less_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessUint32x16
 function rewrite_value_amd64_op_less_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98609,6 +100435,7 @@ function rewrite_value_amd64_op_less_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessUint64x8
 function rewrite_value_amd64_op_less_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98626,6 +100453,7 @@ function rewrite_value_amd64_op_less_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_less_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLessUint8x64
 function rewrite_value_amd64_op_less_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98643,6 +100471,7 @@ function rewrite_value_amd64_op_less_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_load cmd/compile/internal/ssa.rewriteValueAMD64_OpLoad
 function rewrite_value_amd64_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98748,6 +100577,7 @@ function rewrite_value_amd64_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_load_masked16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLoadMasked16
 function rewrite_value_amd64_op_load_masked16(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -98770,6 +100600,7 @@ function rewrite_value_amd64_op_load_masked16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_load_masked32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLoadMasked32
 function rewrite_value_amd64_op_load_masked32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -98816,6 +100647,7 @@ function rewrite_value_amd64_op_load_masked32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_load_masked64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLoadMasked64
 function rewrite_value_amd64_op_load_masked64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -98862,6 +100694,7 @@ function rewrite_value_amd64_op_load_masked64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_load_masked8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLoadMasked8
 function rewrite_value_amd64_op_load_masked8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -98884,6 +100717,7 @@ function rewrite_value_amd64_op_load_masked8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_local_addr cmd/compile/internal/ssa.rewriteValueAMD64_OpLocalAddr
 function rewrite_value_amd64_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98919,6 +100753,7 @@ function rewrite_value_amd64_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh16x16
 function rewrite_value_amd64_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98954,6 +100789,7 @@ function rewrite_value_amd64_op_lsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh16x32
 function rewrite_value_amd64_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -98989,6 +100825,7 @@ function rewrite_value_amd64_op_lsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh16x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh16x64
 function rewrite_value_amd64_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99024,6 +100861,7 @@ function rewrite_value_amd64_op_lsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh16x8
 function rewrite_value_amd64_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99059,6 +100897,7 @@ function rewrite_value_amd64_op_lsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh32x16
 function rewrite_value_amd64_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99094,6 +100933,7 @@ function rewrite_value_amd64_op_lsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh32x32
 function rewrite_value_amd64_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99129,6 +100969,7 @@ function rewrite_value_amd64_op_lsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh32x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh32x64
 function rewrite_value_amd64_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99164,6 +101005,7 @@ function rewrite_value_amd64_op_lsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh32x8
 function rewrite_value_amd64_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99199,6 +101041,7 @@ function rewrite_value_amd64_op_lsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh64x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh64x16
 function rewrite_value_amd64_op_lsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99234,6 +101077,7 @@ function rewrite_value_amd64_op_lsh64x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh64x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh64x32
 function rewrite_value_amd64_op_lsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99269,6 +101113,7 @@ function rewrite_value_amd64_op_lsh64x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh64x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh64x64
 function rewrite_value_amd64_op_lsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99304,6 +101149,7 @@ function rewrite_value_amd64_op_lsh64x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh64x8
 function rewrite_value_amd64_op_lsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99339,6 +101185,7 @@ function rewrite_value_amd64_op_lsh64x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh8x16
 function rewrite_value_amd64_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99374,6 +101221,7 @@ function rewrite_value_amd64_op_lsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh8x32
 function rewrite_value_amd64_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99409,6 +101257,7 @@ function rewrite_value_amd64_op_lsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh8x64
 function rewrite_value_amd64_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99444,6 +101293,7 @@ function rewrite_value_amd64_op_lsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpLsh8x8
 function rewrite_value_amd64_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99479,6 +101329,7 @@ function rewrite_value_amd64_op_lsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_max32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpMax32F
 function rewrite_value_amd64_op_max32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99500,6 +101351,7 @@ function rewrite_value_amd64_op_max32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_max64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpMax64F
 function rewrite_value_amd64_op_max64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99521,6 +101373,7 @@ function rewrite_value_amd64_op_max64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_min32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpMin32F
 function rewrite_value_amd64_op_min32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99539,6 +101392,7 @@ function rewrite_value_amd64_op_min32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_min64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpMin64F
 function rewrite_value_amd64_op_min64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99557,6 +101411,7 @@ function rewrite_value_amd64_op_min64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod16 cmd/compile/internal/ssa.rewriteValueAMD64_OpMod16
 function rewrite_value_amd64_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99575,6 +101430,7 @@ function rewrite_value_amd64_op_mod16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod16u cmd/compile/internal/ssa.rewriteValueAMD64_OpMod16u
 function rewrite_value_amd64_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99591,6 +101447,7 @@ function rewrite_value_amd64_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod32 cmd/compile/internal/ssa.rewriteValueAMD64_OpMod32
 function rewrite_value_amd64_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99609,6 +101466,7 @@ function rewrite_value_amd64_op_mod32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod32u cmd/compile/internal/ssa.rewriteValueAMD64_OpMod32u
 function rewrite_value_amd64_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99625,6 +101483,7 @@ function rewrite_value_amd64_op_mod32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod64 cmd/compile/internal/ssa.rewriteValueAMD64_OpMod64
 function rewrite_value_amd64_op_mod64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99643,6 +101502,7 @@ function rewrite_value_amd64_op_mod64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod64u cmd/compile/internal/ssa.rewriteValueAMD64_OpMod64u
 function rewrite_value_amd64_op_mod64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99659,6 +101519,7 @@ function rewrite_value_amd64_op_mod64u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod8 cmd/compile/internal/ssa.rewriteValueAMD64_OpMod8
 function rewrite_value_amd64_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99679,6 +101540,7 @@ function rewrite_value_amd64_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_mod8u cmd/compile/internal/ssa.rewriteValueAMD64_OpMod8u
 function rewrite_value_amd64_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99699,6 +101561,7 @@ function rewrite_value_amd64_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_move cmd/compile/internal/ssa.rewriteValueAMD64_OpMove
 function rewrite_value_amd64_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -100016,6 +101879,7 @@ function rewrite_value_amd64_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_neg32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpNeg32F
 function rewrite_value_amd64_op_neg32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -100030,6 +101894,7 @@ function rewrite_value_amd64_op_neg32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neg64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpNeg64F
 function rewrite_value_amd64_op_neg64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -100044,6 +101909,7 @@ function rewrite_value_amd64_op_neg64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq16 cmd/compile/internal/ssa.rewriteValueAMD64_OpNeq16
 function rewrite_value_amd64_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100059,6 +101925,7 @@ function rewrite_value_amd64_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq32 cmd/compile/internal/ssa.rewriteValueAMD64_OpNeq32
 function rewrite_value_amd64_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100074,6 +101941,7 @@ function rewrite_value_amd64_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq32_f cmd/compile/internal/ssa.rewriteValueAMD64_OpNeq32F
 function rewrite_value_amd64_op_neq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100089,6 +101957,7 @@ function rewrite_value_amd64_op_neq32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq64 cmd/compile/internal/ssa.rewriteValueAMD64_OpNeq64
 function rewrite_value_amd64_op_neq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100104,6 +101973,7 @@ function rewrite_value_amd64_op_neq64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq64_f cmd/compile/internal/ssa.rewriteValueAMD64_OpNeq64F
 function rewrite_value_amd64_op_neq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100119,6 +101989,7 @@ function rewrite_value_amd64_op_neq64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq8 cmd/compile/internal/ssa.rewriteValueAMD64_OpNeq8
 function rewrite_value_amd64_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100134,6 +102005,7 @@ function rewrite_value_amd64_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq_b cmd/compile/internal/ssa.rewriteValueAMD64_OpNeqB
 function rewrite_value_amd64_op_neq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100149,6 +102021,7 @@ function rewrite_value_amd64_op_neq_b(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_neq_ptr cmd/compile/internal/ssa.rewriteValueAMD64_OpNeqPtr
 function rewrite_value_amd64_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100164,6 +102037,7 @@ function rewrite_value_amd64_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not cmd/compile/internal/ssa.rewriteValueAMD64_OpNot
 function rewrite_value_amd64_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100175,6 +102049,7 @@ function rewrite_value_amd64_op_not(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualFloat32x16
 function rewrite_value_amd64_op_not_equal_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100192,6 +102067,7 @@ function rewrite_value_amd64_op_not_equal_float32x16(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualFloat32x4
 function rewrite_value_amd64_op_not_equal_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100205,6 +102081,7 @@ function rewrite_value_amd64_op_not_equal_float32x4(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualFloat32x8
 function rewrite_value_amd64_op_not_equal_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100218,6 +102095,7 @@ function rewrite_value_amd64_op_not_equal_float32x8(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualFloat64x2
 function rewrite_value_amd64_op_not_equal_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100231,6 +102109,7 @@ function rewrite_value_amd64_op_not_equal_float64x2(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualFloat64x4
 function rewrite_value_amd64_op_not_equal_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100244,6 +102123,7 @@ function rewrite_value_amd64_op_not_equal_float64x4(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualFloat64x8
 function rewrite_value_amd64_op_not_equal_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100261,6 +102141,7 @@ function rewrite_value_amd64_op_not_equal_float64x8(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualInt16x32
 function rewrite_value_amd64_op_not_equal_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100278,6 +102159,7 @@ function rewrite_value_amd64_op_not_equal_int16x32(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualInt32x16
 function rewrite_value_amd64_op_not_equal_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100295,6 +102177,7 @@ function rewrite_value_amd64_op_not_equal_int32x16(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualInt64x8
 function rewrite_value_amd64_op_not_equal_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100312,6 +102195,7 @@ function rewrite_value_amd64_op_not_equal_int64x8(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualInt8x64
 function rewrite_value_amd64_op_not_equal_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100329,6 +102213,7 @@ function rewrite_value_amd64_op_not_equal_int8x64(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualUint16x32
 function rewrite_value_amd64_op_not_equal_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100346,6 +102231,7 @@ function rewrite_value_amd64_op_not_equal_uint16x32(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualUint32x16
 function rewrite_value_amd64_op_not_equal_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100363,6 +102249,7 @@ function rewrite_value_amd64_op_not_equal_uint32x16(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualUint64x8
 function rewrite_value_amd64_op_not_equal_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100380,6 +102267,7 @@ function rewrite_value_amd64_op_not_equal_uint64x8(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_not_equal_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpNotEqualUint8x64
 function rewrite_value_amd64_op_not_equal_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100397,6 +102285,7 @@ function rewrite_value_amd64_op_not_equal_uint8x64(mutable v: &Value) -> boolean
     }
 }
 
+//go:linkname rewrite_value_amd64_op_off_ptr cmd/compile/internal/ssa.rewriteValueAMD64_OpOffPtr
 function rewrite_value_amd64_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -100423,6 +102312,7 @@ function rewrite_value_amd64_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_pop_count16 cmd/compile/internal/ssa.rewriteValueAMD64_OpPopCount16
 function rewrite_value_amd64_op_pop_count16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -100437,6 +102327,7 @@ function rewrite_value_amd64_op_pop_count16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_pop_count8 cmd/compile/internal/ssa.rewriteValueAMD64_OpPopCount8
 function rewrite_value_amd64_op_pop_count8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -100451,6 +102342,7 @@ function rewrite_value_amd64_op_pop_count8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundFloat32x4
 function rewrite_value_amd64_op_round_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100462,6 +102354,7 @@ function rewrite_value_amd64_op_round_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundFloat32x8
 function rewrite_value_amd64_op_round_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100473,6 +102366,7 @@ function rewrite_value_amd64_op_round_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundFloat64x2
 function rewrite_value_amd64_op_round_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100484,6 +102378,7 @@ function rewrite_value_amd64_op_round_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundFloat64x4
 function rewrite_value_amd64_op_round_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100495,6 +102390,7 @@ function rewrite_value_amd64_op_round_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledFloat32x16
 function rewrite_value_amd64_op_round_scaled_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100507,6 +102403,7 @@ function rewrite_value_amd64_op_round_scaled_float32x16(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledFloat32x4
 function rewrite_value_amd64_op_round_scaled_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100519,6 +102416,7 @@ function rewrite_value_amd64_op_round_scaled_float32x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledFloat32x8
 function rewrite_value_amd64_op_round_scaled_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100531,6 +102429,7 @@ function rewrite_value_amd64_op_round_scaled_float32x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledFloat64x2
 function rewrite_value_amd64_op_round_scaled_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100543,6 +102442,7 @@ function rewrite_value_amd64_op_round_scaled_float64x2(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledFloat64x4
 function rewrite_value_amd64_op_round_scaled_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100555,6 +102455,7 @@ function rewrite_value_amd64_op_round_scaled_float64x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledFloat64x8
 function rewrite_value_amd64_op_round_scaled_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100567,6 +102468,7 @@ function rewrite_value_amd64_op_round_scaled_float64x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_residue_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledResidueFloat32x16
 function rewrite_value_amd64_op_round_scaled_residue_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100579,6 +102481,7 @@ function rewrite_value_amd64_op_round_scaled_residue_float32x16(mutable v: &Valu
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_residue_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledResidueFloat32x4
 function rewrite_value_amd64_op_round_scaled_residue_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100591,6 +102494,7 @@ function rewrite_value_amd64_op_round_scaled_residue_float32x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_residue_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledResidueFloat32x8
 function rewrite_value_amd64_op_round_scaled_residue_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100603,6 +102507,7 @@ function rewrite_value_amd64_op_round_scaled_residue_float32x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_residue_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledResidueFloat64x2
 function rewrite_value_amd64_op_round_scaled_residue_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100615,6 +102520,7 @@ function rewrite_value_amd64_op_round_scaled_residue_float64x2(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_residue_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledResidueFloat64x4
 function rewrite_value_amd64_op_round_scaled_residue_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100627,6 +102533,7 @@ function rewrite_value_amd64_op_round_scaled_residue_float64x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_scaled_residue_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundScaledResidueFloat64x8
 function rewrite_value_amd64_op_round_scaled_residue_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100639,6 +102546,7 @@ function rewrite_value_amd64_op_round_scaled_residue_float64x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_round_to_even cmd/compile/internal/ssa.rewriteValueAMD64_OpRoundToEven
 function rewrite_value_amd64_op_round_to_even(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -100650,6 +102558,7 @@ function rewrite_value_amd64_op_round_to_even(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16Ux16
 function rewrite_value_amd64_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100685,6 +102594,7 @@ function rewrite_value_amd64_op_rsh16_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16Ux32
 function rewrite_value_amd64_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100720,6 +102630,7 @@ function rewrite_value_amd64_op_rsh16_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16Ux64
 function rewrite_value_amd64_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100755,6 +102666,7 @@ function rewrite_value_amd64_op_rsh16_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16Ux8
 function rewrite_value_amd64_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100790,6 +102702,7 @@ function rewrite_value_amd64_op_rsh16_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16x16
 function rewrite_value_amd64_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100828,6 +102741,7 @@ function rewrite_value_amd64_op_rsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16x32
 function rewrite_value_amd64_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100866,6 +102780,7 @@ function rewrite_value_amd64_op_rsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16x64
 function rewrite_value_amd64_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100904,6 +102819,7 @@ function rewrite_value_amd64_op_rsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh16x8
 function rewrite_value_amd64_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100942,6 +102858,7 @@ function rewrite_value_amd64_op_rsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32Ux16
 function rewrite_value_amd64_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100977,6 +102894,7 @@ function rewrite_value_amd64_op_rsh32_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32Ux32
 function rewrite_value_amd64_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101012,6 +102930,7 @@ function rewrite_value_amd64_op_rsh32_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32Ux64
 function rewrite_value_amd64_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101047,6 +102966,7 @@ function rewrite_value_amd64_op_rsh32_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32Ux8
 function rewrite_value_amd64_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101082,6 +103002,7 @@ function rewrite_value_amd64_op_rsh32_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32x16
 function rewrite_value_amd64_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101120,6 +103041,7 @@ function rewrite_value_amd64_op_rsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32x32
 function rewrite_value_amd64_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101158,6 +103080,7 @@ function rewrite_value_amd64_op_rsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32x64
 function rewrite_value_amd64_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101196,6 +103119,7 @@ function rewrite_value_amd64_op_rsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh32x8
 function rewrite_value_amd64_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101234,6 +103158,7 @@ function rewrite_value_amd64_op_rsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64Ux16
 function rewrite_value_amd64_op_rsh64_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101269,6 +103194,7 @@ function rewrite_value_amd64_op_rsh64_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64Ux32
 function rewrite_value_amd64_op_rsh64_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101304,6 +103230,7 @@ function rewrite_value_amd64_op_rsh64_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64Ux64
 function rewrite_value_amd64_op_rsh64_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101339,6 +103266,7 @@ function rewrite_value_amd64_op_rsh64_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64Ux8
 function rewrite_value_amd64_op_rsh64_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101374,6 +103302,7 @@ function rewrite_value_amd64_op_rsh64_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64x16
 function rewrite_value_amd64_op_rsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101412,6 +103341,7 @@ function rewrite_value_amd64_op_rsh64x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64x32
 function rewrite_value_amd64_op_rsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101450,6 +103380,7 @@ function rewrite_value_amd64_op_rsh64x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64x64
 function rewrite_value_amd64_op_rsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101488,6 +103419,7 @@ function rewrite_value_amd64_op_rsh64x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh64x8
 function rewrite_value_amd64_op_rsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101526,6 +103458,7 @@ function rewrite_value_amd64_op_rsh64x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8Ux16
 function rewrite_value_amd64_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101561,6 +103494,7 @@ function rewrite_value_amd64_op_rsh8_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8Ux32
 function rewrite_value_amd64_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101596,6 +103530,7 @@ function rewrite_value_amd64_op_rsh8_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8Ux64
 function rewrite_value_amd64_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101631,6 +103566,7 @@ function rewrite_value_amd64_op_rsh8_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8Ux8
 function rewrite_value_amd64_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101666,6 +103602,7 @@ function rewrite_value_amd64_op_rsh8_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8x16
 function rewrite_value_amd64_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101704,6 +103641,7 @@ function rewrite_value_amd64_op_rsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8x32
 function rewrite_value_amd64_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101742,6 +103680,7 @@ function rewrite_value_amd64_op_rsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8x64
 function rewrite_value_amd64_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101780,6 +103719,7 @@ function rewrite_value_amd64_op_rsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpRsh8x8
 function rewrite_value_amd64_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -101818,6 +103758,7 @@ function rewrite_value_amd64_op_rsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_select0 cmd/compile/internal/ssa.rewriteValueAMD64_OpSelect0
 function rewrite_value_amd64_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -101941,6 +103882,7 @@ function rewrite_value_amd64_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_select1 cmd/compile/internal/ssa.rewriteValueAMD64_OpSelect1
 function rewrite_value_amd64_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -102123,6 +104065,7 @@ function rewrite_value_amd64_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_select_n cmd/compile/internal/ssa.rewriteValueAMD64_OpSelectN
 function rewrite_value_amd64_op_select_n(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -102190,6 +104133,7 @@ function rewrite_value_amd64_op_select_n(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiFloat32x16
 function rewrite_value_amd64_op_set_hi_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102203,6 +104147,7 @@ function rewrite_value_amd64_op_set_hi_float32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiFloat32x8
 function rewrite_value_amd64_op_set_hi_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102216,6 +104161,7 @@ function rewrite_value_amd64_op_set_hi_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiFloat64x4
 function rewrite_value_amd64_op_set_hi_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102229,6 +104175,7 @@ function rewrite_value_amd64_op_set_hi_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiFloat64x8
 function rewrite_value_amd64_op_set_hi_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102242,6 +104189,7 @@ function rewrite_value_amd64_op_set_hi_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt16x16
 function rewrite_value_amd64_op_set_hi_int16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102255,6 +104203,7 @@ function rewrite_value_amd64_op_set_hi_int16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt16x32
 function rewrite_value_amd64_op_set_hi_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102268,6 +104217,7 @@ function rewrite_value_amd64_op_set_hi_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt32x16
 function rewrite_value_amd64_op_set_hi_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102281,6 +104231,7 @@ function rewrite_value_amd64_op_set_hi_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt32x8
 function rewrite_value_amd64_op_set_hi_int32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102294,6 +104245,7 @@ function rewrite_value_amd64_op_set_hi_int32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt64x4
 function rewrite_value_amd64_op_set_hi_int64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102307,6 +104259,7 @@ function rewrite_value_amd64_op_set_hi_int64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt64x8
 function rewrite_value_amd64_op_set_hi_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102320,6 +104273,7 @@ function rewrite_value_amd64_op_set_hi_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt8x32
 function rewrite_value_amd64_op_set_hi_int8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102333,6 +104287,7 @@ function rewrite_value_amd64_op_set_hi_int8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiInt8x64
 function rewrite_value_amd64_op_set_hi_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102346,6 +104301,7 @@ function rewrite_value_amd64_op_set_hi_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint16x16
 function rewrite_value_amd64_op_set_hi_uint16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102359,6 +104315,7 @@ function rewrite_value_amd64_op_set_hi_uint16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint16x32
 function rewrite_value_amd64_op_set_hi_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102372,6 +104329,7 @@ function rewrite_value_amd64_op_set_hi_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint32x16
 function rewrite_value_amd64_op_set_hi_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102385,6 +104343,7 @@ function rewrite_value_amd64_op_set_hi_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint32x8
 function rewrite_value_amd64_op_set_hi_uint32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102398,6 +104357,7 @@ function rewrite_value_amd64_op_set_hi_uint32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint64x4
 function rewrite_value_amd64_op_set_hi_uint64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102411,6 +104371,7 @@ function rewrite_value_amd64_op_set_hi_uint64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint64x8
 function rewrite_value_amd64_op_set_hi_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102424,6 +104385,7 @@ function rewrite_value_amd64_op_set_hi_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint8x32
 function rewrite_value_amd64_op_set_hi_uint8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102437,6 +104399,7 @@ function rewrite_value_amd64_op_set_hi_uint8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_hi_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetHiUint8x64
 function rewrite_value_amd64_op_set_hi_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102450,6 +104413,7 @@ function rewrite_value_amd64_op_set_hi_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoFloat32x16
 function rewrite_value_amd64_op_set_lo_float32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102463,6 +104427,7 @@ function rewrite_value_amd64_op_set_lo_float32x16(mutable v: &Value) -> boolean 
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoFloat32x8
 function rewrite_value_amd64_op_set_lo_float32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102476,6 +104441,7 @@ function rewrite_value_amd64_op_set_lo_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoFloat64x4
 function rewrite_value_amd64_op_set_lo_float64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102489,6 +104455,7 @@ function rewrite_value_amd64_op_set_lo_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoFloat64x8
 function rewrite_value_amd64_op_set_lo_float64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102502,6 +104469,7 @@ function rewrite_value_amd64_op_set_lo_float64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt16x16
 function rewrite_value_amd64_op_set_lo_int16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102515,6 +104483,7 @@ function rewrite_value_amd64_op_set_lo_int16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt16x32
 function rewrite_value_amd64_op_set_lo_int16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102528,6 +104497,7 @@ function rewrite_value_amd64_op_set_lo_int16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt32x16
 function rewrite_value_amd64_op_set_lo_int32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102541,6 +104511,7 @@ function rewrite_value_amd64_op_set_lo_int32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt32x8
 function rewrite_value_amd64_op_set_lo_int32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102554,6 +104525,7 @@ function rewrite_value_amd64_op_set_lo_int32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt64x4
 function rewrite_value_amd64_op_set_lo_int64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102567,6 +104539,7 @@ function rewrite_value_amd64_op_set_lo_int64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt64x8
 function rewrite_value_amd64_op_set_lo_int64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102580,6 +104553,7 @@ function rewrite_value_amd64_op_set_lo_int64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt8x32
 function rewrite_value_amd64_op_set_lo_int8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102593,6 +104567,7 @@ function rewrite_value_amd64_op_set_lo_int8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoInt8x64
 function rewrite_value_amd64_op_set_lo_int8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102606,6 +104581,7 @@ function rewrite_value_amd64_op_set_lo_int8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint16x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint16x16
 function rewrite_value_amd64_op_set_lo_uint16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102619,6 +104595,7 @@ function rewrite_value_amd64_op_set_lo_uint16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint16x32
 function rewrite_value_amd64_op_set_lo_uint16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102632,6 +104609,7 @@ function rewrite_value_amd64_op_set_lo_uint16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint32x16
 function rewrite_value_amd64_op_set_lo_uint32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102645,6 +104623,7 @@ function rewrite_value_amd64_op_set_lo_uint32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint32x8
 function rewrite_value_amd64_op_set_lo_uint32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102658,6 +104637,7 @@ function rewrite_value_amd64_op_set_lo_uint32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint64x4
 function rewrite_value_amd64_op_set_lo_uint64x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102671,6 +104651,7 @@ function rewrite_value_amd64_op_set_lo_uint64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint64x8
 function rewrite_value_amd64_op_set_lo_uint64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102684,6 +104665,7 @@ function rewrite_value_amd64_op_set_lo_uint64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint8x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint8x32
 function rewrite_value_amd64_op_set_lo_uint8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102697,6 +104679,7 @@ function rewrite_value_amd64_op_set_lo_uint8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_set_lo_uint8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpSetLoUint8x64
 function rewrite_value_amd64_op_set_lo_uint8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102710,6 +104693,7 @@ function rewrite_value_amd64_op_set_lo_uint8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_slicemask cmd/compile/internal/ssa.rewriteValueAMD64_OpSlicemask
 function rewrite_value_amd64_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -102725,6 +104709,7 @@ function rewrite_value_amd64_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_spectre_index cmd/compile/internal/ssa.rewriteValueAMD64_OpSpectreIndex
 function rewrite_value_amd64_op_spectre_index(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102743,6 +104728,7 @@ function rewrite_value_amd64_op_spectre_index(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_spectre_slice_index cmd/compile/internal/ssa.rewriteValueAMD64_OpSpectreSliceIndex
 function rewrite_value_amd64_op_spectre_slice_index(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -102761,6 +104747,7 @@ function rewrite_value_amd64_op_spectre_slice_index(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_op_store cmd/compile/internal/ssa.rewriteValueAMD64_OpStore
 function rewrite_value_amd64_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -102876,6 +104863,7 @@ function rewrite_value_amd64_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_store_masked16 cmd/compile/internal/ssa.rewriteValueAMD64_OpStoreMasked16
 function rewrite_value_amd64_op_store_masked16(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -102900,6 +104888,7 @@ function rewrite_value_amd64_op_store_masked16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_store_masked32 cmd/compile/internal/ssa.rewriteValueAMD64_OpStoreMasked32
 function rewrite_value_amd64_op_store_masked32(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -102950,6 +104939,7 @@ function rewrite_value_amd64_op_store_masked32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_store_masked64 cmd/compile/internal/ssa.rewriteValueAMD64_OpStoreMasked64
 function rewrite_value_amd64_op_store_masked64(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -103000,6 +104990,7 @@ function rewrite_value_amd64_op_store_masked64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_store_masked8 cmd/compile/internal/ssa.rewriteValueAMD64_OpStoreMasked8
 function rewrite_value_amd64_op_store_masked8(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -103024,6 +105015,7 @@ function rewrite_value_amd64_op_store_masked8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_trunc cmd/compile/internal/ssa.rewriteValueAMD64_OpTrunc
 function rewrite_value_amd64_op_trunc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103035,6 +105027,7 @@ function rewrite_value_amd64_op_trunc(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncFloat32x4
 function rewrite_value_amd64_op_trunc_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103046,6 +105039,7 @@ function rewrite_value_amd64_op_trunc_float32x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncFloat32x8
 function rewrite_value_amd64_op_trunc_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103057,6 +105051,7 @@ function rewrite_value_amd64_op_trunc_float32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncFloat64x2
 function rewrite_value_amd64_op_trunc_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103068,6 +105063,7 @@ function rewrite_value_amd64_op_trunc_float64x2(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncFloat64x4
 function rewrite_value_amd64_op_trunc_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103079,6 +105075,7 @@ function rewrite_value_amd64_op_trunc_float64x4(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledFloat32x16
 function rewrite_value_amd64_op_trunc_scaled_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103091,6 +105088,7 @@ function rewrite_value_amd64_op_trunc_scaled_float32x16(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledFloat32x4
 function rewrite_value_amd64_op_trunc_scaled_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103103,6 +105101,7 @@ function rewrite_value_amd64_op_trunc_scaled_float32x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledFloat32x8
 function rewrite_value_amd64_op_trunc_scaled_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103115,6 +105114,7 @@ function rewrite_value_amd64_op_trunc_scaled_float32x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledFloat64x2
 function rewrite_value_amd64_op_trunc_scaled_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103127,6 +105127,7 @@ function rewrite_value_amd64_op_trunc_scaled_float64x2(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledFloat64x4
 function rewrite_value_amd64_op_trunc_scaled_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103139,6 +105140,7 @@ function rewrite_value_amd64_op_trunc_scaled_float64x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledFloat64x8
 function rewrite_value_amd64_op_trunc_scaled_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103151,6 +105153,7 @@ function rewrite_value_amd64_op_trunc_scaled_float64x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_residue_float32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledResidueFloat32x16
 function rewrite_value_amd64_op_trunc_scaled_residue_float32x16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103163,6 +105166,7 @@ function rewrite_value_amd64_op_trunc_scaled_residue_float32x16(mutable v: &Valu
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_residue_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledResidueFloat32x4
 function rewrite_value_amd64_op_trunc_scaled_residue_float32x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103175,6 +105179,7 @@ function rewrite_value_amd64_op_trunc_scaled_residue_float32x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_residue_float32x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledResidueFloat32x8
 function rewrite_value_amd64_op_trunc_scaled_residue_float32x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103187,6 +105192,7 @@ function rewrite_value_amd64_op_trunc_scaled_residue_float32x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_residue_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledResidueFloat64x2
 function rewrite_value_amd64_op_trunc_scaled_residue_float64x2(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103199,6 +105205,7 @@ function rewrite_value_amd64_op_trunc_scaled_residue_float64x2(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_residue_float64x4 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledResidueFloat64x4
 function rewrite_value_amd64_op_trunc_scaled_residue_float64x4(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103211,6 +105218,7 @@ function rewrite_value_amd64_op_trunc_scaled_residue_float64x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_trunc_scaled_residue_float64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpTruncScaledResidueFloat64x8
 function rewrite_value_amd64_op_trunc_scaled_residue_float64x8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -103223,6 +105231,7 @@ function rewrite_value_amd64_op_trunc_scaled_residue_float64x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_op_zero cmd/compile/internal/ssa.rewriteValueAMD64_OpZero
 function rewrite_value_amd64_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103467,6 +105476,7 @@ function rewrite_value_amd64_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_op_zero_simd cmd/compile/internal/ssa.rewriteValueAMD64_OpZeroSIMD
 function rewrite_value_amd64_op_zero_simd(mutable v: &Value) -> boolean {
     loop {
         let mutable t = v.type
@@ -103498,6 +105508,7 @@ function rewrite_value_amd64_op_zero_simd(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_amd64_opblend_masked_int16x32 cmd/compile/internal/ssa.rewriteValueAMD64_OpblendMaskedInt16x32
 function rewrite_value_amd64_opblend_masked_int16x32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -103515,6 +105526,7 @@ function rewrite_value_amd64_opblend_masked_int16x32(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_opblend_masked_int32x16 cmd/compile/internal/ssa.rewriteValueAMD64_OpblendMaskedInt32x16
 function rewrite_value_amd64_opblend_masked_int32x16(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -103532,6 +105544,7 @@ function rewrite_value_amd64_opblend_masked_int32x16(mutable v: &Value) -> boole
     }
 }
 
+//go:linkname rewrite_value_amd64_opblend_masked_int64x8 cmd/compile/internal/ssa.rewriteValueAMD64_OpblendMaskedInt64x8
 function rewrite_value_amd64_opblend_masked_int64x8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -103549,6 +105562,7 @@ function rewrite_value_amd64_opblend_masked_int64x8(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_opblend_masked_int8x64 cmd/compile/internal/ssa.rewriteValueAMD64_OpblendMaskedInt8x64
 function rewrite_value_amd64_opblend_masked_int8x64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -103566,6 +105580,7 @@ function rewrite_value_amd64_opblend_masked_int8x64(mutable v: &Value) -> boolea
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedFloat32x4
 function rewrite_value_amd64_opbroadcast1_to16_masked_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103581,6 +105596,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_float32x4(mutable v: &Valu
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_int16x8 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedInt16x8
 function rewrite_value_amd64_opbroadcast1_to16_masked_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103596,6 +105612,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_int16x8(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_int32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedInt32x4
 function rewrite_value_amd64_opbroadcast1_to16_masked_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103611,6 +105628,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_int32x4(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_int8x16 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedInt8x16
 function rewrite_value_amd64_opbroadcast1_to16_masked_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103626,6 +105644,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_int8x16(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_uint16x8 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedUint16x8
 function rewrite_value_amd64_opbroadcast1_to16_masked_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103641,6 +105660,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_uint16x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_uint32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedUint32x4
 function rewrite_value_amd64_opbroadcast1_to16_masked_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103656,6 +105676,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_uint32x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to16_masked_uint8x16 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To16MaskedUint8x16
 function rewrite_value_amd64_opbroadcast1_to16_masked_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103671,6 +105692,7 @@ function rewrite_value_amd64_opbroadcast1_to16_masked_uint8x16(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to2_masked_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To2MaskedFloat64x2
 function rewrite_value_amd64_opbroadcast1_to2_masked_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103686,6 +105708,7 @@ function rewrite_value_amd64_opbroadcast1_to2_masked_float64x2(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to2_masked_int64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To2MaskedInt64x2
 function rewrite_value_amd64_opbroadcast1_to2_masked_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103701,6 +105724,7 @@ function rewrite_value_amd64_opbroadcast1_to2_masked_int64x2(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to2_masked_uint64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To2MaskedUint64x2
 function rewrite_value_amd64_opbroadcast1_to2_masked_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103716,6 +105740,7 @@ function rewrite_value_amd64_opbroadcast1_to2_masked_uint64x2(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to32_masked_int16x8 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To32MaskedInt16x8
 function rewrite_value_amd64_opbroadcast1_to32_masked_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103731,6 +105756,7 @@ function rewrite_value_amd64_opbroadcast1_to32_masked_int16x8(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to32_masked_int8x16 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To32MaskedInt8x16
 function rewrite_value_amd64_opbroadcast1_to32_masked_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103746,6 +105772,7 @@ function rewrite_value_amd64_opbroadcast1_to32_masked_int8x16(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to32_masked_uint16x8 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To32MaskedUint16x8
 function rewrite_value_amd64_opbroadcast1_to32_masked_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103761,6 +105788,7 @@ function rewrite_value_amd64_opbroadcast1_to32_masked_uint16x8(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to32_masked_uint8x16 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To32MaskedUint8x16
 function rewrite_value_amd64_opbroadcast1_to32_masked_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103776,6 +105804,7 @@ function rewrite_value_amd64_opbroadcast1_to32_masked_uint8x16(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to4_masked_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To4MaskedFloat32x4
 function rewrite_value_amd64_opbroadcast1_to4_masked_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103791,6 +105820,7 @@ function rewrite_value_amd64_opbroadcast1_to4_masked_float32x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to4_masked_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To4MaskedFloat64x2
 function rewrite_value_amd64_opbroadcast1_to4_masked_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103806,6 +105836,7 @@ function rewrite_value_amd64_opbroadcast1_to4_masked_float64x2(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to4_masked_int32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To4MaskedInt32x4
 function rewrite_value_amd64_opbroadcast1_to4_masked_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103821,6 +105852,7 @@ function rewrite_value_amd64_opbroadcast1_to4_masked_int32x4(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to4_masked_int64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To4MaskedInt64x2
 function rewrite_value_amd64_opbroadcast1_to4_masked_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103836,6 +105868,7 @@ function rewrite_value_amd64_opbroadcast1_to4_masked_int64x2(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to4_masked_uint32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To4MaskedUint32x4
 function rewrite_value_amd64_opbroadcast1_to4_masked_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103851,6 +105884,7 @@ function rewrite_value_amd64_opbroadcast1_to4_masked_uint32x4(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to4_masked_uint64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To4MaskedUint64x2
 function rewrite_value_amd64_opbroadcast1_to4_masked_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103866,6 +105900,7 @@ function rewrite_value_amd64_opbroadcast1_to4_masked_uint64x2(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to64_masked_int8x16 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To64MaskedInt8x16
 function rewrite_value_amd64_opbroadcast1_to64_masked_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103881,6 +105916,7 @@ function rewrite_value_amd64_opbroadcast1_to64_masked_int8x16(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to64_masked_uint8x16 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To64MaskedUint8x16
 function rewrite_value_amd64_opbroadcast1_to64_masked_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103896,6 +105932,7 @@ function rewrite_value_amd64_opbroadcast1_to64_masked_uint8x16(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_float32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedFloat32x4
 function rewrite_value_amd64_opbroadcast1_to8_masked_float32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103911,6 +105948,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_float32x4(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_float64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedFloat64x2
 function rewrite_value_amd64_opbroadcast1_to8_masked_float64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103926,6 +105964,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_float64x2(mutable v: &Value
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_int16x8 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedInt16x8
 function rewrite_value_amd64_opbroadcast1_to8_masked_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103941,6 +105980,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_int16x8(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_int32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedInt32x4
 function rewrite_value_amd64_opbroadcast1_to8_masked_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103956,6 +105996,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_int32x4(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_int64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedInt64x2
 function rewrite_value_amd64_opbroadcast1_to8_masked_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103971,6 +106012,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_int64x2(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_uint16x8 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedUint16x8
 function rewrite_value_amd64_opbroadcast1_to8_masked_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -103986,6 +106028,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_uint16x8(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_uint32x4 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedUint32x4
 function rewrite_value_amd64_opbroadcast1_to8_masked_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -104001,6 +106044,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_uint32x4(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_value_amd64_opbroadcast1_to8_masked_uint64x2 cmd/compile/internal/ssa.rewriteValueAMD64_Opbroadcast1To8MaskedUint64x2
 function rewrite_value_amd64_opbroadcast1_to8_masked_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -104016,6 +106060,7 @@ function rewrite_value_amd64_opbroadcast1_to8_masked_uint64x2(mutable v: &Value)
     }
 }
 
+//go:linkname rewrite_block_amd64 cmd/compile/internal/ssa.rewriteBlockAMD64
 function rewrite_block_amd64(mutable b: &Block) -> boolean {
     let typ = &b.func.config.types
     when b.kind is {

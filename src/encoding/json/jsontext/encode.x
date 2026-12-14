@@ -12,7 +12,7 @@ import math.bits
 import encoding.json.internal.jsonflags
 import encoding.json.internal.jsonopts
 import encoding.json.internal.jsonwire
-import encoding.json.internal
+import encoding.json.internal as internal_pkg
 
 // Encoder is a streaming encoder to raw JSON tokens and values.
 // It is used to write a stream of top-level JSON values,
@@ -45,8 +45,8 @@ export struct Encoder {
 // EncoderState is the low-level state of Encoder.
 // It has exported fields and methods for use by the "json" package.
 struct EncoderState {
-    state: State,
-    encode_buffer: EncodeBuffer,
+    export state: State,
+    export encode_buffer: EncodeBuffer,
     export struct: jsonopts::Struct,
     export seen_pointers: {any: struct {}},
 }
@@ -55,7 +55,7 @@ export function (self_recv: &EncoderState).initialize_multiline() {
     self_recv.struct.initialize_multiline()
 }
 
-export function (self_recv: &EncoderState).json_options(p_0: internal::NotForPublicUse) {
+export function (self_recv: &EncoderState).json_options(p_0: internal_pkg::NotForPublicUse) {
     self_recv.struct.json_options(p_0)
 }
 
@@ -942,7 +942,7 @@ export function (mutable e: &Encoder).output_offset() -> int64 {
 // ... := e.WriteValue(b)
 // Note that WriteValue expects a valid JSON value. Constructing a value in a
 // raw [byte] requires more care than using constructor functions like
-// `string`, which always return valid `Token`s or `Value`s.
+// `string_val`, which always return valid `Token`s or `Value`s.
 export function (mutable e: &Encoder).available_buffer() -> [byte] {
     let n = 1 << bits::len((e.s.encode_buffer.max_value | 63) as uint)
     if e.s.encode_buffer.avail_buffer.capacity() < n {

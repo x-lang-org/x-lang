@@ -9,6 +9,7 @@ import internal.strconv
 import runtime
 import sync
 import syscall
+import unsafe as _
 
 // AsyncIO implements asynchronous cancelable I/O.
 // An asyncIO represents a single asynchronous Read or Write
@@ -27,6 +28,7 @@ struct Result {
     err: Error,
 }
 
+//go:linkname new_async_io internal/poll.newAsyncIO
 // new_async_io returns a new asyncIO that performs an I/O
 // operation by calling fn, which must do one and only one
 // interruptible system call.
@@ -70,8 +72,10 @@ export function (aio: &AsyncIO).wait() -> (integer, Error) {
     return (res.n, res.err)
 }
 
+//go:linkname runtime_ignore_hangup internal/poll.runtime_ignoreHangup
 // The following functions, provided by the runtime, are used to
 // ignore and unignore the "hangup" signal received by the process.
 extern function runtime_ignore_hangup()
 
+//go:linkname runtime_unignore_hangup internal/poll.runtime_unignoreHangup
 extern function runtime_unignore_hangup()

@@ -8,6 +8,7 @@ module runtime
 import internal.goarch
 import unsafe
 
+//go:linkname hexdump_words runtime.hexdumpWords
 // hexdump_words prints a word-oriented hex dump of [p, p+len).
 // If mark != nil, it will be passed to hexdumper.mark.
 function hexdump_words(p: uintptr, len: uintptr, mark: (uintptr, HexdumpMarker) -> unit) {
@@ -117,7 +118,7 @@ function (mutable h: &Hexdumper).flush_line(data: [byte]) {
     let ascii_start = data_start + DATA_CHARS + ASCII_SEP.length()
     const ASCII_CHARS = BYTES_PER_LINE
     let nl_pos = ascii_start + ASCII_CHARS
-    let mutable line_buf: [byte; 73] = ([byte; 73])::zero()
+    let mutable line_buf: [byte; MAX_ADDR_CHARS + ADDR_SEP.length() + DATA_CHARS + ASCII_SEP.length() + ASCII_CHARS + 1] = ([byte; 73])::zero()
     let clear = function() {
         for i in 0..<line_buf.length() {
             line_buf[i] = ' '

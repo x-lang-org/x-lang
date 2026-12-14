@@ -6,10 +6,14 @@
 // Translated from go1.27.5 src/math/dim_asm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_MAX = true
 
+//go:linkname arch_max math.archMax
 extern function arch_max(x: float, y: float) -> float
 
 const HAVE_ARCH_MIN = true
 
+//go:linkname arch_min math.archMin
 extern function arch_min(x: float, y: float) -> float

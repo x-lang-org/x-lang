@@ -35,7 +35,7 @@ export function test_rsaoaep_decrypt_wycheproof(mutable t: &testing::T) {
         for tg in testdata.test_groups {
             let (raw_priv, err) = x509::parse_pkcs8_private_key(wycheproof::must_decode_hex(tg.private_key_pkcs8))
             if err != nil {
-                t.common.fatalf("%s failed to parse PKCS #8 private key: %s", file, err)
+                t.fatalf("%s failed to parse PKCS #8 private key: %s", file, err)
             }
             let mutable priv = assert_as<&rsa::PrivateKey>(raw_priv)
             let hash = wycheproof::parse_hash(tg.sha)
@@ -50,13 +50,13 @@ export function test_rsaoaep_decrypt_wycheproof(mutable t: &testing::T) {
                     let (plaintext, err) = priv.decrypt(nil, ct, opts)
                     if want_pass {
                         if err != nil {
-                            t.common.fatalf("expected success: %s", err)
+                            t.fatalf("expected success: %s", err)
                         }
                         if not bytes::equal(plaintext, wycheproof::must_decode_hex(tv.msg)) {
-                            t.common.errorf("unexpected plaintext: got %x, want %s", plaintext, tv.msg)
+                            t.errorf("unexpected plaintext: got %x, want %s", plaintext, tv.msg)
                         }
                     } else if err == nil {
-                        t.common.errorf("expected failure")
+                        t.errorf("expected failure")
                     }
                 })
             }
@@ -71,7 +71,7 @@ export function test_rsapkcs1_decrypt_wycheproof(mutable t: &testing::T) {
         for tg in testdata.test_groups {
             let (raw_priv, err) = x509::parse_pkcs8_private_key(wycheproof::must_decode_hex(tg.private_key_pkcs8))
             if err != nil {
-                t.common.fatalf("%s: failed to parse PKCS #8 private key: %v", file, err)
+                t.fatalf("%s: failed to parse PKCS #8 private key: %v", file, err)
             }
             let priv = assert_as<&rsa::PrivateKey>(raw_priv)
             for tv in tg.tests {
@@ -83,16 +83,16 @@ export function test_rsapkcs1_decrypt_wycheproof(mutable t: &testing::T) {
                     let (plaintext, err) = rsa::decrypt_pkcs1v15(nil, priv, ct)
                     if err != nil {
                         if want_pass {
-                            t.common.fatalf("DecryptPKCS1v15: %v", err)
+                            t.fatalf("DecryptPKCS1v15: %v", err)
                         }
                         return
                     }
                     if not want_pass {
-                        t.common.errorf("DecryptPKCS1v15 unexpectedly succeeded")
+                        t.errorf("DecryptPKCS1v15 unexpectedly succeeded")
                         return
                     }
                     if not bytes::equal(plaintext, expected_msg) {
-                        t.common.errorf("plaintext mismatch: got %x, want %x", plaintext, expected_msg)
+                        t.errorf("plaintext mismatch: got %x, want %x", plaintext, expected_msg)
                     }
                 })
             }
@@ -124,7 +124,7 @@ export function test_rsapkcs1_signatures_wycheproof(mutable t: &testing::T) {
             let hash = wycheproof::parse_hash(tg.sha)
             let (pub, err) = x509::parse_pkcs1_public_key(wycheproof::must_decode_hex(tg.public_key_asn))
             if err != nil {
-                t.common.fatalf("failed to decode pubkey: %v", err)
+                t.fatalf("failed to decode pubkey: %v", err)
             }
             for tv in tg.tests {
                 t.run(wycheproof::test_name(file, tv), function(mutable t: &testing::T) {
@@ -135,7 +135,7 @@ export function test_rsapkcs1_signatures_wycheproof(mutable t: &testing::T) {
                     let err = rsa::verify_pkcs1v15(pub, hash, h.sum(nil), sig)
                     let want = wycheproof::should_pass(t, tv.result, tv.flags, flags_should_pass)
                     if (err == nil) != want {
-                        t.common.errorf("wanted success: %t err: %v", want, err)
+                        t.errorf("wanted success: %t err: %v", want, err)
                     }
                 })
             }
@@ -163,7 +163,7 @@ export function test_rsapss_signatures_wycheproof(mutable t: &testing::T) {
             let hash = wycheproof::parse_hash(tg.sha)
             let (pub, mutable err) = x509::parse_pkcs1_public_key(wycheproof::must_decode_hex(tg.public_key_asn))
             if err != nil {
-                t.common.fatalf("failed to decode pubkey: %v", err)
+                t.fatalf("failed to decode pubkey: %v", err)
             }
             {
                 let mutable i = 0
@@ -184,7 +184,7 @@ export function test_rsapss_signatures_wycheproof(mutable t: &testing::T) {
                                 want = true
                             }
                             if (err == nil) != want {
-                                t.common.errorf("wanted success: %t err: %v", want, err)
+                                t.errorf("wanted success: %t err: %v", want, err)
                             }
                         })
                     }

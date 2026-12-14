@@ -53,19 +53,19 @@ function force_cgo_dns() -> () -> unit {
 
 export function test_force_cgo_dns(mutable t: &testing::T) {
     if not CGO_AVAILABLE {
-        t.common.skip("cgo resolver not available")
+        t.skip("cgo resolver not available")
     }
     defer force_cgo_dns()()
     let (mutable order, _) = system_conf().host_lookup_order(nil, "go.dev")
     if order != HOST_LOOKUP_CGO {
-        t.common.fatalf("hostLookupOrder returned: %v, want cgo", order)
+        t.fatalf("hostLookupOrder returned: %v, want cgo", order)
     }
     (order, _) = system_conf().addr_lookup_order(nil, "192.0.2.1")
     if order != HOST_LOOKUP_CGO {
-        t.common.fatalf("addrLookupOrder returned: %v, want cgo", order)
+        t.fatalf("addrLookupOrder returned: %v, want cgo", order)
     }
     if system_conf().must_use_go_resolver(nil) {
-        t.common.fatal("mustUseGoResolver = true, want false")
+        t.fatal("mustUseGoResolver = true, want false")
     }
 }
 
@@ -79,13 +79,13 @@ export function test_force_go_dns(mutable t: &testing::T) {
     defer force_go_dns()()
     let (mutable order, _) = system_conf().host_lookup_order(resolver, "go.dev")
     if order == HOST_LOOKUP_CGO {
-        t.common.fatalf("hostLookupOrder returned: %v, want go resolver order", order)
+        t.fatalf("hostLookupOrder returned: %v, want go resolver order", order)
     }
     (order, _) = system_conf().addr_lookup_order(resolver, "192.0.2.1")
     if order == HOST_LOOKUP_CGO {
-        t.common.fatalf("addrLookupOrder returned: %v, want go resolver order", order)
+        t.fatalf("addrLookupOrder returned: %v, want go resolver order", order)
     }
     if not system_conf().must_use_go_resolver(resolver) {
-        t.common.fatal("mustUseGoResolver = false, want true")
+        t.fatal("mustUseGoResolver = false, want true")
     }
 }

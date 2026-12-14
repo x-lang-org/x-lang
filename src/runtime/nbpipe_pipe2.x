@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/nbpipe_pipe2.go
 module runtime
 
+import unsafe as _
+
+//go:linkname nonblocking_pipe runtime.nonblockingPipe
 function nonblocking_pipe() -> (int32, int32, int32) {
     return pipe2(O_NONBLOCK | O_CLOEXEC)
 }

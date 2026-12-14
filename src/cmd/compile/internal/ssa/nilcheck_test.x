@@ -8,27 +8,34 @@ module ssa
 import cmd.compile.internal.types
 import strconv
 import testing
+import unsafe as _
 
+//go:linkname benchmark_nil_check_deep1 cmd/compile/internal/ssa.BenchmarkNilCheckDeep1
 export function benchmark_nil_check_deep1(b: &testing::B) {
     benchmark_nil_check_deep(b, 1)
 }
 
+//go:linkname benchmark_nil_check_deep10 cmd/compile/internal/ssa.BenchmarkNilCheckDeep10
 export function benchmark_nil_check_deep10(b: &testing::B) {
     benchmark_nil_check_deep(b, 10)
 }
 
+//go:linkname benchmark_nil_check_deep100 cmd/compile/internal/ssa.BenchmarkNilCheckDeep100
 export function benchmark_nil_check_deep100(b: &testing::B) {
     benchmark_nil_check_deep(b, 100)
 }
 
+//go:linkname benchmark_nil_check_deep1000 cmd/compile/internal/ssa.BenchmarkNilCheckDeep1000
 export function benchmark_nil_check_deep1000(b: &testing::B) {
     benchmark_nil_check_deep(b, 1000)
 }
 
+//go:linkname benchmark_nil_check_deep10000 cmd/compile/internal/ssa.BenchmarkNilCheckDeep10000
 export function benchmark_nil_check_deep10000(b: &testing::B) {
     benchmark_nil_check_deep(b, 10000)
 }
 
+//go:linkname benchmark_nil_check_deep cmd/compile/internal/ssa.benchmarkNilCheckDeep
 // benchmark_nil_check_deep is a stress test of nilcheckelim.
 // It uses the worst possible input: A linear string of
 // nil checks, none of which can be eliminated.
@@ -72,10 +79,12 @@ function booln(n: integer) -> string {
     return "c" + strconv::itoa(n)
 }
 
+//go:linkname is_nil_check cmd/compile/internal/ssa.isNilCheck
 function is_nil_check(b: &Block) -> boolean {
     return b.kind == BLOCK_IF and b.controls[0].op == OP_IS_NON_NIL
 }
 
+//go:linkname test_nilcheck_simple cmd/compile/internal/ssa.TestNilcheckSimple
 // test_nilcheck_simple verifies that a second repeated nilcheck is removed.
 export function test_nilcheck_simple(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -88,11 +97,12 @@ export function test_nilcheck_simple(mutable t: &testing::T) {
     check_func(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["secondCheck"] and is_nil_check(b) {
-            t.common.errorf("secondCheck was not eliminated")
+            t.errorf("secondCheck was not eliminated")
         }
     }
 }
 
+//go:linkname test_nilcheck_dom_order cmd/compile/internal/ssa.TestNilcheckDomOrder
 // test_nilcheck_dom_order ensures that the nil check elimination isn't dependent
 // on the order of the dominees.
 export function test_nilcheck_dom_order(mutable t: &testing::T) {
@@ -106,11 +116,12 @@ export function test_nilcheck_dom_order(mutable t: &testing::T) {
     check_func(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["secondCheck"] and is_nil_check(b) {
-            t.common.errorf("secondCheck was not eliminated")
+            t.errorf("secondCheck was not eliminated")
         }
     }
 }
 
+//go:linkname test_nilcheck_addr cmd/compile/internal/ssa.TestNilcheckAddr
 // test_nilcheck_addr verifies that nilchecks of OpAddr constructed values are removed.
 export function test_nilcheck_addr(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -123,11 +134,12 @@ export function test_nilcheck_addr(mutable t: &testing::T) {
     check_func(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["checkPtr"] and is_nil_check(b) {
-            t.common.errorf("checkPtr was not eliminated")
+            t.errorf("checkPtr was not eliminated")
         }
     }
 }
 
+//go:linkname test_nilcheck_add_ptr cmd/compile/internal/ssa.TestNilcheckAddPtr
 // test_nilcheck_add_ptr verifies that nilchecks of OpAddPtr constructed values are removed.
 export function test_nilcheck_add_ptr(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -140,11 +152,12 @@ export function test_nilcheck_add_ptr(mutable t: &testing::T) {
     check_func(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["checkPtr"] and is_nil_check(b) {
-            t.common.errorf("checkPtr was not eliminated")
+            t.errorf("checkPtr was not eliminated")
         }
     }
 }
 
+//go:linkname test_nilcheck_phi cmd/compile/internal/ssa.TestNilcheckPhi
 // test_nilcheck_phi tests that nil checks of phis, for which all values are known to be
 // non-nil are removed.
 export function test_nilcheck_phi(mutable t: &testing::T) {
@@ -158,11 +171,12 @@ export function test_nilcheck_phi(mutable t: &testing::T) {
     check_func(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["checkPtr"] and is_nil_check(b) {
-            t.common.errorf("checkPtr was not eliminated")
+            t.errorf("checkPtr was not eliminated")
         }
     }
 }
 
+//go:linkname test_nilcheck_keep_remove cmd/compile/internal/ssa.TestNilcheckKeepRemove
 // test_nilcheck_keep_remove verifies that duplicate checks of the same pointer
 // are removed, but checks of different pointers are not.
 export function test_nilcheck_keep_remove(mutable t: &testing::T) {
@@ -177,17 +191,18 @@ export function test_nilcheck_keep_remove(mutable t: &testing::T) {
     let mutable found_different_check = false
     for b in fun.f.blocks {
         if b == fun.blocks["secondCheck"] and is_nil_check(b) {
-            t.common.errorf("secondCheck was not eliminated")
+            t.errorf("secondCheck was not eliminated")
         }
         if b == fun.blocks["differentCheck"] and is_nil_check(b) {
             found_different_check = true
         }
     }
     if not found_different_check {
-        t.common.errorf("removed differentCheck, but shouldn't have")
+        t.errorf("removed differentCheck, but shouldn't have")
     }
 }
 
+//go:linkname test_nilcheck_in_false_branch cmd/compile/internal/ssa.TestNilcheckInFalseBranch
 // test_nilcheck_in_false_branch tests that nil checks in the false branch of a nilcheck
 // block are *not* removed.
 export function test_nilcheck_in_false_branch(mutable t: &testing::T) {
@@ -210,13 +225,14 @@ export function test_nilcheck_in_false_branch(mutable t: &testing::T) {
         }
     }
     if not found_second_check {
-        t.common.errorf("removed secondCheck, but shouldn't have [false branch]")
+        t.errorf("removed secondCheck, but shouldn't have [false branch]")
     }
     if not found_third_check {
-        t.common.errorf("removed thirdCheck, but shouldn't have [false branch]")
+        t.errorf("removed thirdCheck, but shouldn't have [false branch]")
     }
 }
 
+//go:linkname test_nilcheck_user cmd/compile/internal/ssa.TestNilcheckUser
 // test_nilcheck_user verifies that a user nil check that dominates a generated nil check
 // wil remove the generated nil check.
 export function test_nilcheck_user(mutable t: &testing::T) {
@@ -231,11 +247,12 @@ export function test_nilcheck_user(mutable t: &testing::T) {
     check_func(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["secondCheck"] and is_nil_check(b) {
-            t.common.errorf("secondCheck was not eliminated")
+            t.errorf("secondCheck was not eliminated")
         }
     }
 }
 
+//go:linkname test_nilcheck_bug cmd/compile/internal/ssa.TestNilcheckBug
 // test_nilcheck_bug reproduces a bug in nilcheckelim found by compiling math/big
 export function test_nilcheck_bug(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -254,6 +271,6 @@ export function test_nilcheck_bug(mutable t: &testing::T) {
         }
     }
     if not found_second_check {
-        t.common.errorf("secondCheck was eliminated, but shouldn't have")
+        t.errorf("secondCheck was eliminated, but shouldn't have")
     }
 }

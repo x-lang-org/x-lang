@@ -22,6 +22,7 @@ export struct P256Point {
     z: fiat::P256Element,
 }
 
+//go:linkname new_p256_point crypto/internal/fips140/nistec.NewP256Point
 // new_p256_point returns a new P256Point representing the point at infinity point.
 export function new_p256_point() -> &P256Point {
     let mutable p = &P256Point {}
@@ -113,10 +114,13 @@ export function (mutable p: &P256Point).set_bytes(b: [byte]) -> (&P256Point, Err
     }
 }
 
-let mutable p256_b: &fiat::P256Element = nil
+//go:linkname p256_b crypto/internal/fips140/nistec._p256B
+let mutable p256_b: &fiat::P256Element
 
-let mutable p256_b_once = sync::Once {}
+//go:linkname p256_b_once crypto/internal/fips140/nistec._p256BOnce
+let mutable p256_b_once: sync::Once
 
+//go:linkname p256_b_inner crypto/internal/fips140/nistec.p256B
 function p256_b_inner() -> &fiat::P256Element {
     p256_b_once.do(function() {
         (p256_b, _) = (&fiat::P256Element {}).set_bytes([
@@ -128,6 +132,7 @@ function p256_b_inner() -> &fiat::P256Element {
     return p256_b
 }
 
+//go:linkname p256_polynomial crypto/internal/fips140/nistec.p256Polynomial
 // p256_polynomial sets y2 to x³ - 3x + b, and returns y2.
 function p256_polynomial(mutable y2: &fiat::P256Element, x: &fiat::P256Element) -> &fiat::P256Element {
     y2.square(x)
@@ -138,6 +143,7 @@ function p256_polynomial(mutable y2: &fiat::P256Element, x: &fiat::P256Element) 
     return y2.add(y2, p256_b_inner())
 }
 
+//go:linkname p256_check_on_curve crypto/internal/fips140/nistec.p256CheckOnCurve
 function p256_check_on_curve(x: &fiat::P256Element, y: &fiat::P256Element) -> Error {
     let mutable rhs = p256_polynomial(&fiat::P256Element {}, x)
     let lhs = (&fiat::P256Element {}).square(y)
@@ -151,11 +157,11 @@ function p256_check_on_curve(x: &fiat::P256Element, y: &fiat::P256Element) -> Er
 // SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the point at
 // infinity is shorter than all other encodings.
 export function (mutable p: &P256Point).bytes() -> [byte] {
-    let mutable out: [byte; 65] = ([byte; 65])::zero()
+    let mutable out: [byte; P256_UNCOMPRESSED_LENGTH] = ([byte; 65])::zero()
     return p.bytes_inner(&out)
 }
 
-function (mutable p: &P256Point).bytes_inner(out: &[byte; 65]) -> [byte] {
+function (mutable p: &P256Point).bytes_inner(out: &[byte; P256_UNCOMPRESSED_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -171,11 +177,11 @@ function (mutable p: &P256Point).bytes_inner(out: &[byte; 65]) -> [byte] {
 // P256Point.bytes_x returns the encoding of the x-coordinate of p, as specified in SEC 1,
 // Version 2.0, Section 2.3.5, or an error if p is the point at infinity.
 export function (mutable p: &P256Point).bytes_x() -> ([byte], Error) {
-    let mutable out: [byte; 32] = ([byte; 32])::zero()
+    let mutable out: [byte; P256_ELEMENT_LENGTH] = ([byte; 32])::zero()
     return p.bytes_x_inner(&out)
 }
 
-function (mutable p: &P256Point).bytes_x_inner(out: &[byte; 32]) -> ([byte], Error) {
+function (mutable p: &P256Point).bytes_x_inner(out: &[byte; P256_ELEMENT_LENGTH]) -> ([byte], Error) {
     if p.z.is_zero() == 1 {
         return (nil, errors::new("P256 point is the point at infinity"))
     }
@@ -188,11 +194,11 @@ function (mutable p: &P256Point).bytes_x_inner(out: &[byte; 32]) -> ([byte], Err
 // specified in SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the
 // point at infinity is shorter than all other encodings.
 export function (mutable p: &P256Point).bytes_compressed() -> [byte] {
-    let mutable out: [byte; 33] = ([byte; 33])::zero()
+    let mutable out: [byte; P256_COMPRESSED_LENGTH] = ([byte; 33])::zero()
     return p.bytes_compressed_inner(&out)
 }
 
-function (mutable p: &P256Point).bytes_compressed_inner(out: &[byte; 33]) -> [byte] {
+function (mutable p: &P256Point).bytes_compressed_inner(out: &[byte; P256_COMPRESSED_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -456,6 +462,7 @@ export function (mutable table: &P256Table).compute(q: &P256Point) -> &P256Table
     return table
 }
 
+//go:linkname booth_w5 crypto/internal/fips140/nistec.boothW5
 function booth_w5(in: uint64) -> (uint8, integer) {
     let s = ~((in >> 5) - 1)
     let mutable d = (1 << 6) - in - 1
@@ -528,6 +535,7 @@ export function (mutable table: &P256AffineTable).select(mutable p: &P256AffineP
     }
 }
 
+//go:linkname p256_generator_tables crypto/internal/fips140/nistec.p256GeneratorTables
 // p256_generator_tables is a series of precomputed multiples of G, the canonical
 // generator. The first p256AffineTable contains multiples of G. The second one
 // multiples of [2⁶]G, the third one of [2¹²]G, and so on, where each successive
@@ -535,13 +543,13 @@ export function (mutable table: &P256AffineTable).select(mutable p: &P256AffineP
 // sliding window used in ScalarBaseMult, and having each table already
 // pre-doubled lets us avoid the doublings between windows entirely. This table
 // aliases into p256PrecomputedEmbed.
-let mutable p256_generator_tables: &[P256AffineTable; 43] = nil
+let mutable p256_generator_tables: &[P256AffineTable; 43]
 
 function init() {
     let mutable p256_generator_tables_ptr = (&p256_precomputed_embed) as unsafe::Pointer
     if cpu::BIG_ENDIAN {
-        let mutable new_table: [uint64; 11008] = ([uint64; 11008])::zero()
-        for (i, x) in p256_generator_tables_ptr as &[[byte; 8]; 11008] {
+        let mutable new_table: [uint64; 43 * 32 * 2 * 4] = ([uint64; 11008])::zero()
+        for (i, x) in p256_generator_tables_ptr as &[[byte; 8]; 43 * 32 * 2 * 4] {
             new_table[i] = byteorder::le_uint64(x[..])
         }
         p256_generator_tables_ptr = (&new_table) as unsafe::Pointer
@@ -549,6 +557,7 @@ function init() {
     p256_generator_tables = p256_generator_tables_ptr as &[P256AffineTable; 43]
 }
 
+//go:linkname booth_w6 crypto/internal/fips140/nistec.boothW6
 function booth_w6(in: uint64) -> (uint8, integer) {
     let s = ~((in >> 6) - 1)
     let mutable d = (1 << 7) - in - 1
@@ -598,6 +607,7 @@ export function (mutable p: &P256AffinePoint).negate(cond: integer) -> &P256Affi
     return p
 }
 
+//go:linkname p256_sqrt crypto/internal/fips140/nistec.p256Sqrt
 // p256_sqrt sets e to a square root of x. If x is not a square, p256Sqrt returns
 // false and e is unchanged. e and x can overlap.
 function p256_sqrt(mutable e: &fiat::P256Element, x: &fiat::P256Element) -> boolean {
@@ -626,6 +636,7 @@ function p256_sqrt(mutable e: &fiat::P256Element, x: &fiat::P256Element) -> bool
     return true
 }
 
+//go:linkname p256_square crypto/internal/fips140/nistec.p256Square
 // p256_square sets e to the square of x, repeated n times > 1.
 function p256_square(mutable e: &fiat::P256Element, x: &fiat::P256Element, n: integer) {
     e.square(x)

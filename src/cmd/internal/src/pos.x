@@ -71,7 +71,7 @@ function (self_recv: Pos).with_xlogue(xlogue: PosXlogue) -> Lico {
 }
 
 // no_pos is a valid unknown position.
-export let mutable no_pos = Pos {}
+export let mutable no_pos: Pos
 
 // make_pos creates a new Pos value with the given base, and (file-absolute)
 //line and column.
@@ -281,7 +281,7 @@ export function new_inlining_base(orig: &PosBase, inl_tree_index: integer) -> &P
     return &base
 }
 
-let mutable no_pos_inner = Pos {}
+let mutable no_pos_inner: Pos
 
 // PosBase.pos returns the position at which base is located.
 // If b == nil, the result is the zero position.

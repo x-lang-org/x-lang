@@ -18,7 +18,7 @@ function _() {
 
 const PSTATE_NAME = "psNoInfopsCallsPanicpsMayReturnpsTop"
 
-let pstate_index: [byte; 5] = [0, 8, 20, 31, 36]
+let pstate_index = ([byte; 5]) { 0, 8, 20, 31, 36 }
 
 export function (i: Pstate).string() -> string {
     if i < 0 or i >= (pstate_index.length() - 1) as Pstate {

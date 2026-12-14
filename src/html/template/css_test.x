@@ -24,7 +24,7 @@ export function test_ends_with_css_keyword(mutable t: &testing::T) {
     for test in tests {
         let got = ends_with_css_keyword(test.css as [byte], test.kw)
         if got != test.want {
-            t.common.errorf("want %t but got %t for css=%v, kw=%v", test.want, got, test.css, test.kw)
+            t.errorf("want %t but got %t for css=%v, kw=%v", test.want, got, test.css, test.kw)
         }
     }
 }
@@ -55,7 +55,7 @@ export function test_is_css_nmchar(mutable t: &testing::T) {
     for test in tests {
         let got = is_css_nmchar(test.rune)
         if got != test.want {
-            t.common.errorf("%q: want %t but got %t", test.rune as string, test.want, got)
+            t.errorf("%q: want %t but got %t", test.rune as string, test.want, got)
         }
     }
 }
@@ -90,13 +90,13 @@ export function test_decode_css(mutable t: &testing::T) {
     for test in tests {
         let got1 = decode_css(test.css as [byte]) as string
         if got1 != test.want {
-            t.common.errorf("%q: want\n\t%q\nbut got\n\t%q", test.css, test.want, got1)
+            t.errorf("%q: want\n\t%q\nbut got\n\t%q", test.css, test.want, got1)
         }
         let recoded = css_escaper(got1)
         {
             let got2 = decode_css(recoded as [byte]) as string
             if got2 != test.want {
-                t.common.errorf("%q: escape & decode not dual for %q", test.css, recoded)
+                t.errorf("%q: escape & decode not dual for %q", test.css, recoded)
             }
         }
     }
@@ -110,14 +110,14 @@ export function test_hex_decode(mutable t: &testing::T) {
             {
                 let got = hex_decode(s as [byte]) as integer
                 if got != i {
-                    t.common.errorf("%s: want %d but got %d", s, i, got)
+                    t.errorf("%s: want %d but got %d", s, i, got)
                 }
             }
             s = strings::to_upper(s)
             {
                 let got = hex_decode(s as [byte]) as integer
                 if got != i {
-                    t.common.errorf("%s: want %d but got %d", s, i, got)
+                    t.errorf("%s: want %d but got %d", s, i, got)
                 }
             }
             i += 101
@@ -142,7 +142,7 @@ export function test_skip_css_space(mutable t: &testing::T) {
     for test in tests {
         let got = skip_css_space(test.css as [byte]) as string
         if got != test.want {
-            t.common.errorf("%q: want %q but got %q", test.css, test.want, got)
+            t.errorf("%q: want %q but got %q", test.css, test.want, got)
         }
     }
 }
@@ -152,11 +152,11 @@ export function test_css_escaper(mutable t: &testing::T) {
     let want = "\\0\x01\x02\x03\x04\x05\x06\x07" + "\x08\\9 \\a\x0b\\c \\d\x0E\x0F" + "\x10\x11\x12\x13\x14\x15\x16\x17" + "\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f" + " !\\22#$%\\26\\27\\28\\29*\\2b,-.\\2f " + "0123456789\\3a\\3b\\3c=\\3e?" + "@ABCDEFGHIJKLMNO" + "PQRSTUVWXYZ[\\\\]^_" + "`abcdefghijklmno" + "pqrstuvwxyz\\7b|\\7d~" + "\u007f" + "\u00A0\u0100\u2028\u2029\ufeff\U0001D11E"
     let mutable got = css_escaper(input)
     if got != want {
-        t.common.errorf("encode: want\n\t%q\nbut got\n\t%q", want, got)
+        t.errorf("encode: want\n\t%q\nbut got\n\t%q", want, got)
     }
     got = decode_css(got as [byte]) as string
     if input != got {
-        t.common.errorf("decode: want\n\t%q\nbut got\n\t%q", input, got)
+        t.errorf("decode: want\n\t%q\nbut got\n\t%q", input, got)
     }
 }
 
@@ -213,7 +213,7 @@ export function test_css_value_filter(mutable t: &testing::T) {
     for test in tests {
         let got = css_value_filter(test.css)
         if got != test.want {
-            t.common.errorf("%q: want %q but got %q", test.css, test.want, got)
+            t.errorf("%q: want %q but got %q", test.css, test.want, got)
         }
     }
 }

@@ -289,7 +289,7 @@ function unzip(mutable ctx: context::Context, mod: module_val::Version, zipfile:
     return (dir, nil)
 }
 
-let mutable download_zip_cache = par::ErrCache<module_val::Version, string> {}
+let mutable download_zip_cache: par::ErrCache<module_val::Version, string>
 
 // Fetcher.download_zip downloads the specific module version to the
 // local zip cache and returns the name of the zip file.
@@ -497,13 +497,13 @@ function hash_zip(f: &Fetcher, mod: module_val::Version, zipfile: string, ziphas
         }
     }()
     {
-        let err = hf.os_file.file.truncate(hash.length() as int64)
+        let err = hf.truncate(hash.length() as int64)
         if err != nil {
             return err
         }
     }
     {
-        let (_, err) = hf.os_file.file.write_at(hash as [byte], 0)
+        let (_, err) = hf.write_at(hash as [byte], 0)
         if err != nil {
             return err
         }
@@ -1026,8 +1026,8 @@ export function (mutable f: &Fetcher).write_go_sum(ctx: context::Context, keep: 
         }
     }
     let err = lockedfile::transform(f.go_sum_file_field, function(data: [byte]) -> ([byte], Error) {
-        let tidy_go_sum = tidy_go_sum(f, data, keep)
-        return (tidy_go_sum, nil)
+        let tidy_go_sum_1 = tidy_go_sum(f, data, keep)
+        return (tidy_go_sum_1, nil)
     })
     if err != nil {
         return fmt::errorf("updating go.sum: %w", err)

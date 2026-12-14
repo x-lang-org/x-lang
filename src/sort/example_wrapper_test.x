@@ -67,8 +67,9 @@ export function (s: ByWeight).less(i: integer, j: integer) -> boolean {
 
 export function example_sort_wrapper() {
     let s: [&Organ] = [
-        &Organ { "brain", 1340 }, &Organ { "heart", 290 }, &Organ { "liver", 1494 },
-        &Organ { "pancreas", 131 }, &Organ { "prostate", 62 }, &Organ { "spleen", 162 }
+        &Organ { name: "brain", weight: 1340 }, &Organ { name: "heart", weight: 290 },
+        &Organ { name: "liver", weight: 1494 }, &Organ { name: "pancreas", weight: 131 },
+        &Organ { name: "prostate", weight: 62 }, &Organ { name: "spleen", weight: 162 }
     ]
     sort::sort(ByWeight { organs: s })
     fmt::println("Organs by weight:")

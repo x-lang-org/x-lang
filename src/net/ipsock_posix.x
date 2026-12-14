@@ -113,7 +113,7 @@ function (mutable p: &IpStackCapabilities).probe() {
 // - github.com/sagernet/tfo-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname favoriteAddrFamily
+//go:linkname favorite_addr_family net.favoriteAddrFamily
 function favorite_addr_family(network: string, laddr: Sockaddr, raddr: Sockaddr, mode: string) -> (integer, boolean) {
     when network[network.length() - 1] is {
         '4' => {
@@ -138,6 +138,7 @@ function favorite_addr_family(network: string, laddr: Sockaddr, raddr: Sockaddr,
     return (syscall::AF_INET6, false)
 }
 
+//go:linkname internet_socket net.internetSocket
 function internet_socket(ctx: context::Context, net: string, laddr: Sockaddr, mutable raddr: Sockaddr, sotype: integer, proto: integer, mode: string, ctrl_ctx_fn: (context::Context, string, string, syscall::RawConn) -> Error) -> (&NetFD, Error) {
     when runtime::GOOS is {
         "aix" | "freebsd" | "windows" | "openbsd" | "js" | "wasip1" => {
@@ -150,6 +151,7 @@ function internet_socket(ctx: context::Context, net: string, laddr: Sockaddr, mu
     return socket(ctx, net, family, sotype, proto, ipv6only, laddr, raddr, ctrl_ctx_fn)
 }
 
+//go:linkname ip_to_sockaddr_inet4 net.ipToSockaddrInet4
 function ip_to_sockaddr_inet4(mutable ip: IP, port: integer) -> (syscall::SockaddrInet4, Error) {
     if ip.length() == 0 {
         ip = i_pv4zero
@@ -163,6 +165,7 @@ function ip_to_sockaddr_inet4(mutable ip: IP, port: integer) -> (syscall::Sockad
     return (sa, nil)
 }
 
+//go:linkname ip_to_sockaddr_inet6 net.ipToSockaddrInet6
 function ip_to_sockaddr_inet6(mutable ip: IP, port: integer, zone: string) -> (syscall::SockaddrInet6, Error) {
     if ip.length() == 0 or ip.equal(i_pv4zero) {
         ip = i_pv6zero
@@ -184,7 +187,7 @@ function ip_to_sockaddr_inet6(mutable ip: IP, port: integer, zone: string) -> (s
 // - github.com/sagernet/tfo-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname ipToSockaddr
+//go:linkname ip_to_sockaddr net.ipToSockaddr
 function ip_to_sockaddr(family: integer, ip: IP, port: integer, zone: string) -> (syscall::Sockaddr, Error) {
     when family is {
         syscall::AF_INET => {
@@ -205,6 +208,7 @@ function ip_to_sockaddr(family: integer, ip: IP, port: integer, zone: string) ->
     return (nil, &AddrError { err: "invalid address family", addr: ip.string() })
 }
 
+//go:linkname addr_port_to_sockaddr_inet4 net.addrPortToSockaddrInet4
 function addr_port_to_sockaddr_inet4(ap: netip::AddrPort) -> (syscall::SockaddrInet4, Error) {
     let addr = ap.addr()
     if not addr.is4() and not addr.is4_in6() {
@@ -214,6 +218,7 @@ function addr_port_to_sockaddr_inet4(ap: netip::AddrPort) -> (syscall::SockaddrI
     return (sa, nil)
 }
 
+//go:linkname addr_port_to_sockaddr_inet6 net.addrPortToSockaddrInet6
 function addr_port_to_sockaddr_inet6(ap: netip::AddrPort) -> (syscall::SockaddrInet6, Error) {
     let addr = ap.addr()
     let sa = syscall::SockaddrInet6 { addr: addr.as16(), port: ap.port() as integer, zone_id: zone_cache.index(addr.zone()) as uint32 }

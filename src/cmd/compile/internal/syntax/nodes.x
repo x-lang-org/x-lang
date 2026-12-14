@@ -10,7 +10,7 @@ import fmt
 export interface Node {
     function pos() -> Pos
     function set_pos(_: Pos)
-    function a_node()
+    private function a_node()
 }
 
 struct Node_inner {
@@ -57,7 +57,7 @@ export function (f: &File).string() -> string {
 }
 
 export interface Decl extends Node {
-    function a_decl()
+    private function a_decl()
 }
 
 // Path
@@ -249,7 +249,7 @@ export const EXPORT_PUBLIC: uint8 = 1
 export const EXPORT_PRIVATE: uint8 = 2
 
 export interface Expr extends Node, TypeInfo {
-    function a_expr()
+    private function a_expr()
 }
 
 // Placeholder for an expression that failed to parse
@@ -1023,11 +1023,11 @@ export const SEND_ONLY: ChanDir = 1
 export const RECV_ONLY: ChanDir = 2
 
 export interface Stmt extends Node {
-    function a_stmt()
+    private function a_stmt()
 }
 
 export interface SimpleStmt extends Stmt {
-    function a_simple_stmt()
+    private function a_simple_stmt()
 }
 
 export struct EmptyStmt {

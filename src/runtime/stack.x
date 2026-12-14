@@ -11,7 +11,7 @@ import internal.goarch
 import internal.goexperiment
 import internal.goos
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import math.bits
 import unsafe
@@ -71,6 +71,7 @@ const STACK_NO_CACHE = 0
 // check the BP links during traceback.
 const DEBUG_CHECK_BP = false
 
+//go:linkname stack_poison_copy runtime.stackPoisonCopy
 let stack_poison_copy = 0
 
 const UINTPTR_MASK = (1 << (8 * goarch::PTR_SIZE)) - 1
@@ -94,7 +95,7 @@ const STACK_POISON_MIN = UINTPTR_MASK & -4096
 // Stacks are assigned an order according to size.
 // order = log_2(size/FixedStack)
 // There is a free list for each order.
-let mutable stackpool: [struct { item: StackpoolItem, _pad0: [byte; 40] }; 4] = ([struct { item: StackpoolItem, _pad0: [byte; 40] }; 4])::zero()
+let mutable stackpool: [struct { item: StackpoolItem, _pad0: [byte; (cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(StackpoolItem {}) % cpu::CACHE_LINE_PAD_SIZE) % cpu::CACHE_LINE_PAD_SIZE] }; NUM_STACK_ORDERS]
 
 struct StackpoolItem {
     _not_in_heap: sys::NotInHeap,
@@ -102,8 +103,9 @@ struct StackpoolItem {
     span: MSpanList,
 }
 
+//go:linkname stack_large runtime.stackLarge
 // Global pool of large stack spans.
-let mutable stack_large = struct { lock: Mutex, free: [MSpanList; 35] } {}
+let mutable stack_large: struct { lock: Mutex, free: [MSpanList; HEAP_ADDR_BITS - gc_pkg::PAGE_SHIFT] }
 
 function stackinit() {
     if STACK_CACHE_SIZE & PAGE_MASK != 0 {
@@ -134,7 +136,7 @@ function stackpoolalloc(order: uint8) -> Gclinkptr {
     let mutable s = list.first
     lock_with_rank_may_acquire(&mheap_.lock, LOCK_RANK_MHEAP)
     if s == nil {
-        s = mheap_.alloc_manual(STACK_CACHE_SIZE >> gc::PAGE_SHIFT, SPAN_ALLOC_STACK)
+        s = mheap_.alloc_manual(STACK_CACHE_SIZE >> gc_pkg::PAGE_SHIFT, SPAN_ALLOC_STACK)
         if s == nil {
             throw("out of memory")
         }
@@ -307,7 +309,7 @@ function stackalloc(mutable n: uint32) -> Stack {
         v = x as unsafe::Pointer
     } else {
         let mutable s: &Mspan = nil
-        let npage = (n as uintptr) >> gc::PAGE_SHIFT
+        let npage = (n as uintptr) >> gc_pkg::PAGE_SHIFT
         let log2npage = stacklog2(npage)
         lock(&stack_large.lock)
         if not stack_large.free[log2npage].is_empty() {
@@ -552,7 +554,7 @@ function adjustframe(mutable frame: &Stkframe, adjinfo: &Adjustinfo) {
         }
         adjustpointer(adjinfo, frame.varp as unsafe::Pointer)
     }
-    if goarch::ARCH_FAMILY == goarch::ARM64 and is_injected_call(frame.fn.func.func_id) {
+    if goarch::ARCH_FAMILY == goarch::ARM64 and is_injected_call(frame.fn.func_field.func_id) {
         adjustpointer(adjinfo, (frame.fp + goarch::PTR_SIZE) as unsafe::Pointer)
     }
     if frame.continpc == 0 {
@@ -928,6 +930,7 @@ function gostartcallfn(gobuf: &Gobuf, fv: &Funcval) {
     gostartcall(gobuf, fn, fv as unsafe::Pointer)
 }
 
+//go:linkname is_shrink_stack_safe runtime.isShrinkStackSafe
 // is_shrink_stack_safe returns whether it's safe to attempt to shrink
 // gp's stack. Shrinking the stack is only safe when we have precise
 // pointer maps for all frames on the stack. The caller must hold the
@@ -990,6 +993,7 @@ function shrinkstack(gp: &G) {
     copystack(gp, newsize)
 }
 
+//go:linkname free_stack_spans runtime.freeStackSpans
 // free_stack_spans frees unused stack spans at the end of GC.
 function free_stack_spans() {
     for order in 0..<stackpool.length() {
@@ -1061,17 +1065,19 @@ function (r: &StackObjectRecord).gcdata() -> (uintptr, &byte) {
 
 // This is exported as ABI0 via linkname so obj can call it.
 //go:nosplit
-//go:linkname morestackc
+//go:linkname morestackc runtime.morestackc
 function morestackc() {
     throw("attempt to execute system stack code on user stack")
 }
 
+//go:linkname starting_stack_size runtime.startingStackSize
 // starting_stack_size is the amount of stack that new tasks start with.
 // It is a power of 2, and between fixedStack and maxstacksize, inclusive.
 // startingStackSize is updated every GC by tracking the average size of
 // stacks scanned during the GC.
 let mutable starting_stack_size: uint32 = FIXED_STACK
 
+//go:linkname gc_compute_starting_stack_size runtime.gcComputeStartingStackSize
 function gc_compute_starting_stack_size() {
     if debug.adaptivestackstart == 0 {
         return

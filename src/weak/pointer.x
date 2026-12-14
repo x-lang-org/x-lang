@@ -78,8 +78,8 @@ export function (p: Pointer<T>).value() -> &T {
     return runtime_make_strong_from_weak(p.u) as &T
 }
 
-//go:linkname runtime_registerWeakPointer
+//go:linkname runtime_register_weak_pointer weak.runtime_registerWeakPointer
 extern function runtime_register_weak_pointer(_: unsafe::Pointer) -> unsafe::Pointer
 
-//go:linkname runtime_makeStrongFromWeak
+//go:linkname runtime_make_strong_from_weak weak.runtime_makeStrongFromWeak
 extern function runtime_make_strong_from_weak(_: unsafe::Pointer) -> unsafe::Pointer

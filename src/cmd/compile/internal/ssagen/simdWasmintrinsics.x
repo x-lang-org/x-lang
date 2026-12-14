@@ -31,12 +31,12 @@ function init_wasm_simd() {
     }
     let make_to_mask = function(op: ssa::Op, xor: ssa::Op) -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::Value {
         return function(mutable s: &State_inner, mutable n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
-            return s.new_value2(op, types::type_vec128, args[0], s.new_value2(xor, n.mini_expr.type(), args[0], args[0]))
+            return s.new_value2(op, types::type_vec128, args[0], s.new_value2(xor, n.type(), args[0], args[0]))
         }
     }
     let make_simd_op1_imm8 = function(op: ssa::Op, imm_limit: uint64) -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::Value {
         return function(mutable s: &State_inner, mutable n: &ir::CallExpr, args: [&ssa::Value]) -> &ssa::Value {
-            let t = n.mini_expr.type()
+            let t = n.type()
             if args[1].op == ssa::OP_CONST8 and args[1].aux_int as uint64 < imm_limit {
                 return s.new_value1_i(op, t, args[1].aux_int, args[0])
             }

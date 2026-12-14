@@ -52,14 +52,14 @@ export struct Status {
 // vcs-test.golang.org.
 // In tests, this is set to the URL of an httptest.Server hosting a
 // cmd/go/internal/vcweb.Server.
-export let mutable vcs_test_repo_url: string = ""
+export let mutable vcs_test_repo_url: string
 
 // vcs_test_hosts is the set of hosts supported by the vcs-test server.
-export let mutable vcs_test_hosts: [string] = nil
+export let mutable vcs_test_hosts: [string]
 
 // vcs_test_is_local_host reports whether the given URL refers to a local
 // (loopback) host, such as "localhost" or "127.0.0.1:8080".
-export let mutable vcs_test_is_local_host: (&urlpkg::URL) -> boolean = nil
+export let mutable vcs_test_is_local_host: (&urlpkg::URL) -> boolean
 
 let default_secure_scheme = { "https": true, "git+ssh": true, "svn+ssh": true, "ssh": true }
 
@@ -450,7 +450,7 @@ function is_vcs_root_dir(dir: string, roots: [IsVCSRoot]) -> boolean {
 }
 
 interface IsVCSRoot {
-    function is_root(dir: string) -> boolean
+    private function is_root(dir: string) -> boolean
 }
 
 // VcsFileRoot identifies a VCS root by the presence of a regular file.
@@ -599,11 +599,11 @@ function (c: &GovcsConfig).allow(path: string, private: boolean, vcs: string) ->
     return false
 }
 
-let mutable govcs: GovcsConfig = nil
+let mutable govcs: GovcsConfig
 
-let mutable govcs_err: Error = nil
+let mutable govcs_err: Error
 
-let mutable govcs_once = sync::Once {}
+let mutable govcs_once: sync::Once
 
 // default_govcs is the default setting for GOVCS.
 // Setting GOVCS adds entries ahead of these but does not remove them.
@@ -653,7 +653,7 @@ export struct RepoRoot {
 }
 
 function http_prefix(s: string) -> string {
-    for prefix in ["http:", "https:"] {
+    for prefix in ([string; 2]) { "http:", "https:" } {
         if strings::has_prefix(s, prefix) {
             return prefix
         }
@@ -975,9 +975,9 @@ function validate_repo_root(repo_root: string) -> Error {
     return nil
 }
 
-let mutable fetch_group = singleflight::Group {}
+let mutable fetch_group: singleflight::Group
 
-let mutable fetch_cache_mu = sync::Mutex {}
+let mutable fetch_cache_mu: sync::Mutex
 
 let mutable fetch_cache = ({string: FetchResult})::new()
 
@@ -1108,15 +1108,40 @@ function expand(match: {string: string}, s: string) -> string {
 // commonly-used VCS hosting sites (github.com/user/dir)
 // and import paths referring to a fully-qualified importPath
 // containing a VCS type (foo.com/repo.git/dir)
-let vcs_paths: [&VcsPath] = [
-    &VcsPath { "github.com", lazyregexp::new("^(?P<root>github\\.com/[\\w.\\-]+/[\\w.\\-]+)(/[\\w.\\-]+)*$"), "git", "https://{root}", no_vcs_suffix },
-    &VcsPath { "bitbucket.org", lazyregexp::new("^(?P<root>bitbucket\\.org/(?P<bitname>[\\w.\\-]+/[\\w.\\-]+))(/[\\w.\\-]+)*$"), "git", "https://{root}", no_vcs_suffix },
-    &VcsPath { "hub.jazz.net/git", lazyregexp::new("^(?P<root>hub\\.jazz\\.net/git/[a-z0-9]+/[\\w.\\-]+)(/[\\w.\\-]+)*$"), "git", "https://{root}", no_vcs_suffix },
-    &VcsPath { "git.apache.org", lazyregexp::new("^(?P<root>git\\.apache\\.org/[a-z0-9_.\\-]+\\.git)(/[\\w.\\-]+)*$"), "git", "https://{root}" },
-    &VcsPath { "git.openstack.org", lazyregexp::new("^(?P<root>git\\.openstack\\.org/[\\w.\\-]+/[\\w.\\-]+)(\\.git)?(/[\\w.\\-]+)*$"), "git", "https://{root}" },
-    &VcsPath { "chiselapp.com", lazyregexp::new("^(?P<root>chiselapp\\.com/user/[A-Za-z0-9]+/repository/[\\w.\\-]+)$"), "fossil", "https://{root}" },
-    &VcsPath { lazyregexp::new("(?P<root>(?P<repo>([a-z0-9.\\-]+\\.)+[a-z0-9.\\-]+(:[0-9]+)?(/~?[\\w.\\-]+)+?)\\.(?P<vcs>fossil|git|hg|svn))(/~?[\\w.\\-]+)*$"), true }
-]
+let vcs_paths: [&VcsPath] = [&VcsPath {
+    path_prefix: "github.com",
+    regexp: lazyregexp::new("^(?P<root>github\\.com/[\\w.\\-]+/[\\w.\\-]+)(/[\\w.\\-]+)*$"),
+    vcs: "git",
+    repo: "https://{root}",
+    check: no_vcs_suffix,
+}, &VcsPath {
+    path_prefix: "bitbucket.org",
+    regexp: lazyregexp::new("^(?P<root>bitbucket\\.org/(?P<bitname>[\\w.\\-]+/[\\w.\\-]+))(/[\\w.\\-]+)*$"),
+    vcs: "git",
+    repo: "https://{root}",
+    check: no_vcs_suffix,
+}, &VcsPath {
+    path_prefix: "hub.jazz.net/git",
+    regexp: lazyregexp::new("^(?P<root>hub\\.jazz\\.net/git/[a-z0-9]+/[\\w.\\-]+)(/[\\w.\\-]+)*$"),
+    vcs: "git",
+    repo: "https://{root}",
+    check: no_vcs_suffix,
+}, &VcsPath {
+    path_prefix: "git.apache.org",
+    regexp: lazyregexp::new("^(?P<root>git\\.apache\\.org/[a-z0-9_.\\-]+\\.git)(/[\\w.\\-]+)*$"),
+    vcs: "git",
+    repo: "https://{root}",
+}, &VcsPath {
+    path_prefix: "git.openstack.org",
+    regexp: lazyregexp::new("^(?P<root>git\\.openstack\\.org/[\\w.\\-]+/[\\w.\\-]+)(\\.git)?(/[\\w.\\-]+)*$"),
+    vcs: "git",
+    repo: "https://{root}",
+}, &VcsPath {
+    path_prefix: "chiselapp.com",
+    regexp: lazyregexp::new("^(?P<root>chiselapp\\.com/user/[A-Za-z0-9]+/repository/[\\w.\\-]+)$"),
+    vcs: "fossil",
+    repo: "https://{root}",
+}, &VcsPath { regexp: lazyregexp::new("(?P<root>(?P<repo>([a-z0-9.\\-]+\\.)+[a-z0-9.\\-]+(:[0-9]+)?(/~?[\\w.\\-]+)+?)\\.(?P<vcs>fossil|git|hg|svn))(/~?[\\w.\\-]+)*$"), schemeless_repo: true }]
 
 // no_vcs_suffix checks that the repository name does not
 // end in .foo for any version control system foo.

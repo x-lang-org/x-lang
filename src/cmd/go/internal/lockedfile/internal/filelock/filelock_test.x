@@ -16,42 +16,42 @@ import time
 import cmd.go.internal.lockedfile.internal.filelock
 
 function lock(mutable t: &testing::T, mutable f: &os::File) {
-    t.common.helper()
+    t.helper()
     let err = filelock::lock(f)
-    t.common.logf("Lock(fd %d) = %v", f.fd(), err)
+    t.logf("Lock(fd %d) = %v", f.fd(), err)
     if err != nil {
-        t.common.fail()
+        t.fail()
     }
 }
 
 function r_lock(mutable t: &testing::T, mutable f: &os::File) {
-    t.common.helper()
+    t.helper()
     let err = filelock::r_lock(f)
-    t.common.logf("RLock(fd %d) = %v", f.fd(), err)
+    t.logf("RLock(fd %d) = %v", f.fd(), err)
     if err != nil {
-        t.common.fail()
+        t.fail()
     }
 }
 
 function unlock(mutable t: &testing::T, mutable f: &os::File) {
-    t.common.helper()
+    t.helper()
     let err = filelock::unlock(f)
-    t.common.logf("Unlock(fd %d) = %v", f.fd(), err)
+    t.logf("Unlock(fd %d) = %v", f.fd(), err)
     if err != nil {
-        t.common.fail()
+        t.fail()
     }
 }
 
 function must_temp_file(mutable t: &testing::T) -> (&os::File, () -> unit) {
     let mutable f: &os::File = nil
-    t.common.helper()
-    let base = filepath::base(t.common.name())
+    t.helper()
+    let base = filepath::base(t.name())
     let mutable err: Error = nil
     (f, err) = os::create_temp("", base)
     if err != nil {
-        t.common.fatalf("os.CreateTemp(\"\", %q) = %v", base, err)
+        t.fatalf("os.CreateTemp(\"\", %q) = %v", base, err)
     }
-    t.common.logf("fd %d = %s", f.fd(), f.name())
+    t.logf("fd %d = %s", f.fd(), f.name())
     return (f, function() {
         f.close()
         os::remove(f.name())
@@ -59,12 +59,12 @@ function must_temp_file(mutable t: &testing::T) -> (&os::File, () -> unit) {
 }
 
 function must_open(mutable t: &testing::T, name: string) -> &os::File {
-    t.common.helper()
+    t.helper()
     let (mutable f, err) = os::open_file(name, os::O_RDWR, 0)
     if err != nil {
-        t.common.fatalf("os.OpenFile(%q) = %v", name, err)
+        t.fatalf("os.OpenFile(%q) = %v", name, err)
     }
-    t.common.logf("fd %d = os.OpenFile(%q)", f.fd(), name)
+    t.logf("fd %d = os.OpenFile(%q)", f.fd(), name)
     return f
 }
 
@@ -73,11 +73,11 @@ const QUIESCENT = 10 * time::MILLISECOND
 const PROBABLY_STILL_BLOCKED = 10 * time::SECOND
 
 function must_block(mutable t: &testing::T, op: string, mutable f: &os::File) -> (&testing::T) -> unit {
-    t.common.helper()
+    t.helper()
     let desc = fmt::sprintf("%s(fd %d)", op, f.fd())
     let done = Channel<struct {}>::new()
     concurrently { function() {
-        t.common.helper()
+        t.helper()
         when op is {
             "Lock" => {
                 lock(t, f)
@@ -93,16 +93,16 @@ function must_block(mutable t: &testing::T, op: string, mutable f: &os::File) ->
     }() }
     wait race {
         done.receive() => {
-            t.common.fatalf("%s unexpectedly did not block", desc)
+            t.fatalf("%s unexpectedly did not block", desc)
             return nil
         }
         time::after(QUIESCENT).receive() => {
-            t.common.logf("%s is blocked (as expected)", desc)
+            t.logf("%s is blocked (as expected)", desc)
             return function(mutable t: &testing::T) {
-                t.common.helper()
+                t.helper()
                 wait race {
                     time::after(PROBABLY_STILL_BLOCKED).receive() => {
-                        t.common.fatalf("%s is unexpectedly still blocked", desc)
+                        t.fatalf("%s is unexpectedly still blocked", desc)
                     }
                     done.receive() => {
                     }
@@ -179,7 +179,7 @@ export function test_lock_not_dropped_by_exec_command(mutable t: &testing::T) {
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatalf("exec failed: %v", err)
+            t.fatalf("exec failed: %v", err)
         }
     }
     let lock_other = must_block(t, "Lock", other)

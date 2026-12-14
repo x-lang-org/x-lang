@@ -128,7 +128,7 @@ struct Decoder {
     cb: integer,
     stage: integer,
     idat_length: uint32,
-    tmp: [byte; 768],
+    tmp: [byte; 3 * 256],
     interlace: integer,
     use_transparent: boolean,
     transparent: [byte; 6],

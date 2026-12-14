@@ -34,9 +34,9 @@ let mutable cmd_vendor = &base::Command {
     run: run_vendor_inner,
 }
 
-let mutable vendor_e: boolean = false
+let mutable vendor_e: boolean
 
-let mutable vendor_o: string = ""
+let mutable vendor_o: string
 
 function init() {
     cmd_vendor.flag.bool_var(&cfg::build_v, "v", false, "")
@@ -329,7 +329,7 @@ function vendor_pkg(mutable s: &modload::Loader, vdir: string, pkg: string) {
             if vendor_e {
                 fmt::fprintf(os::stderr, "go: %v\n", err)
             } else {
-                base::error(err)
+                base::error_val(err)
             }
         }
     }

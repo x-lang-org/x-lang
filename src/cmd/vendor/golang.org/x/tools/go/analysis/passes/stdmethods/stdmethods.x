@@ -15,7 +15,7 @@ import "golang.org/x/tools/go/ast/inspector"
 import "golang.org/x/tools/internal/analysis/analyzerutil"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "stdmethods",
@@ -98,14 +98,14 @@ function canonical_method(mutable pass: &analysis::Pass, id: &ast::Ident) {
     if id.name == "Is" or id.name == "As" or id.name == "Unwrap" {
         {
             let mutable recv = sign.recv()
-            if recv == nil or not implements_error(recv.object.type()) {
+            if recv == nil or not implements_error(recv.type()) {
                 return
             }
         }
     }
     if id.name == "Unwrap" {
         if args.len() == 0 and results.len() == 1 {
-            let t = type_string(results.at(0).object.type())
+            let t = type_string(results.at(0).type())
             if t == "error" or t == "[]error" {
                 return
             }
@@ -131,7 +131,7 @@ function canonical_method(mutable pass: &analysis::Pass, id: &ast::Ident) {
 }
 
 function type_string(typ: types::Type) -> string {
-    return types::type_string(typ, &types::Package::name)
+    return types::type_string(typ, (&types::Package)::name)
 }
 
 function argjoin(x: [string]) -> string {
@@ -154,7 +154,7 @@ function match_params(expect: [string], mutable actual: &types::Tuple, prefix: s
         if i >= actual.len() {
             return false
         }
-        if not match_param_type(x, actual.at(i).object.type()) {
+        if not match_param_type(x, actual.at(i).type()) {
             return false
         }
     }

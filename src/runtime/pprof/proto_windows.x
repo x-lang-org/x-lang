@@ -9,6 +9,7 @@ import errors
 import internal.syscall.windows
 import os
 import syscall
+import unsafe as _
 
 // ProfileBuilder.read_mapping adds memory mapping information to the profile.
 function (mutable b: &ProfileBuilder).read_mapping() {
@@ -34,6 +35,7 @@ function (mutable b: &ProfileBuilder).read_mapping() {
     }
 }
 
+//go:linkname read_main_module_mapping runtime/pprof.readMainModuleMapping
 function read_main_module_mapping() -> (uint64, uint64, string, string, Error) {
     let mutable exe: string = ""
     let mutable err: Error = nil
@@ -58,6 +60,7 @@ function read_main_module_mapping() -> (uint64, uint64, string, string, Error) {
     return (module_val.mod_base_addr as uint64, (module_val.mod_base_addr as uint64) + (module_val.mod_base_size as uint64), exe, pe_build_id(exe), nil)
 }
 
+//go:linkname create_module_snapshot runtime/pprof.createModuleSnapshot
 function create_module_snapshot() -> (syscall::Handle, Error) {
     loop {
         let (snap, err) = syscall::create_toolhelp32_snapshot(windows::TH32_CS_SNAPMODULE | windows::TH32_CS_SNAPMODULE32, syscall::getpid() as uint32)

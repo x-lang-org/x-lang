@@ -14,10 +14,10 @@ import testing
 export function test_free_append_allocations(mutable t: &testing::T) {
     t.run("slice-no-alias", function(mutable t: &testing::T) {
         if not goexperiment::RUNTIME_FREEGC {
-            t.common.skip("skipping allocation test when runtime.freegc is disabled")
+            t.skip("skipping allocation test when runtime.freegc is disabled")
         }
         if race::ENABLED or msan::ENABLED or asan::ENABLED {
-            t.common.skip("skipping allocation test under race detector and other sanitizers")
+            t.skip("skipping allocation test under race detector and other sanitizers")
         }
         let allocs = testing::allocs_per_run(100, function() {
             let mutable s: [int64] = nil
@@ -26,9 +26,9 @@ export function test_free_append_allocations(mutable t: &testing::T) {
             }
             _ = s
         })
-        t.common.logf("allocs: %v", allocs)
+        t.logf("allocs: %v", allocs)
         if allocs != 1 {
-            t.common.errorf("allocs: %v, want 1", allocs)
+            t.errorf("allocs: %v, want 1", allocs)
         }
     })
     t.run("slice-aliased", function(mutable t: &testing::T) {
@@ -41,9 +41,9 @@ export function test_free_append_allocations(mutable t: &testing::T) {
             }
             _ = alias
         })
-        t.common.logf("allocs: %v", allocs)
+        t.logf("allocs: %v", allocs)
         if allocs < 2 {
-            t.common.errorf("allocs: %v, want >= 2", allocs)
+            t.errorf("allocs: %v, want >= 2", allocs)
         }
     })
 }

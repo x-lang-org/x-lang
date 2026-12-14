@@ -10,7 +10,9 @@ import internal.runtime.cgroup
 import io
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_parse_v1_number internal/runtime/cgroup.TestParseV1Number
 export function test_parse_v1_number(mutable t: &testing::T) {
     let tests: [struct { name: string, contents: string, want: int64, want_err: boolean }] = [
         struct { name: string, contents: string, want: int64, want_err: boolean } { name: "disabled", contents: "-1\n", want: -1 },
@@ -25,20 +27,21 @@ export function test_parse_v1_number(mutable t: &testing::T) {
             let (got, err) = cgroup::parse_v1_number(tc.contents as [byte])
             if tc.want_err {
                 if err == nil {
-                    t.common.fatalf("parseV1Number got err nil want non-nil")
+                    t.fatalf("parseV1Number got err nil want non-nil")
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("parseV1Number got err %v want nil", err)
+                t.fatalf("parseV1Number got err %v want nil", err)
             }
             if got != tc.want {
-                t.common.errorf("parseV1Number got %d want %d", got, tc.want)
+                t.errorf("parseV1Number got %d want %d", got, tc.want)
             }
         })
     }
 }
 
+//go:linkname test_parse_v2_limit internal/runtime/cgroup.TestParseV2Limit
 export function test_parse_v2_limit(mutable t: &testing::T) {
     let tests: [struct { name: string, contents: string, want: float, want_ok: boolean, want_err: boolean }] = [struct { name: string, contents: string, want: float, want_ok: boolean, want_err: boolean } { name: "disabled", contents: "max 100000\n", want_ok: false }, struct { name: string, contents: string, want: float, want_ok: boolean, want_err: boolean } {
         name: "5",
@@ -66,23 +69,24 @@ export function test_parse_v2_limit(mutable t: &testing::T) {
             let (got, got_ok, err) = cgroup::parse_v2_limit(tc.contents as [byte])
             if tc.want_err {
                 if err == nil {
-                    t.common.fatalf("parseV1Limit got err nil want non-nil")
+                    t.fatalf("parseV1Limit got err nil want non-nil")
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("parseV2Limit got err %v want nil", err)
+                t.fatalf("parseV2Limit got err %v want nil", err)
             }
             if got_ok != tc.want_ok {
-                t.common.errorf("parseV2Limit got ok %v want %v", got_ok, tc.want_ok)
+                t.errorf("parseV2Limit got ok %v want %v", got_ok, tc.want_ok)
             }
             if tc.want_ok and got != tc.want {
-                t.common.errorf("parseV2Limit got %f want %f", got, tc.want)
+                t.errorf("parseV2Limit got %f want %f", got, tc.want)
             }
         })
     }
 }
 
+//go:linkname read_string internal/runtime/cgroup.readString
 function read_string(contents: string) -> (integer, [byte]) -> (integer, uintptr) {
     let mutable r = strings::new_reader(contents)
     return function(fd: integer, b: [byte]) -> (integer, uintptr) {
@@ -95,6 +99,7 @@ function read_string(contents: string) -> (integer, [byte]) -> (integer, uintptr
     }
 }
 
+//go:linkname test_parse_cpu_cgroup internal/runtime/cgroup.TestParseCPUCgroup
 export function test_parse_cpu_cgroup(mutable t: &testing::T) {
     let very_long_path_name = strings::repeat("a", cgroup::PATH_SIZE + 10)
     let even_longer_path_name = strings::repeat("a", cgroup::PARSE_SIZE + 10)
@@ -116,35 +121,37 @@ export function test_parse_cpu_cgroup(mutable t: &testing::T) {
     }]
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
-            let got: [byte; 4096] = ([byte; 4096])::zero()
-            let scratch: [byte; 65536] = ([byte; 65536])::zero()
+            let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
+            let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
             let (n, got_ver, err) = cgroup::parse_cpu_cgroup(0, read_string(tc.contents), got[..], scratch[..])
             if (err != nil) != tc.want_err {
-                t.common.fatalf("parseCPURelativePath got err %v want %v", err, tc.want_err)
+                t.fatalf("parseCPURelativePath got err %v want %v", err, tc.want_err)
             }
             if got_ver != tc.want_ver {
-                t.common.errorf("parseCPURelativePath got cgroup version %d want %d", got_ver, tc.want_ver)
+                t.errorf("parseCPURelativePath got cgroup version %d want %d", got_ver, tc.want_ver)
             }
             if got[..<n] as string != tc.want {
-                t.common.errorf("parseCPURelativePath got %q want %q", got[..<n] as string, tc.want)
+                t.errorf("parseCPURelativePath got %q want %q", got[..<n] as string, tc.want)
             }
         })
     }
 }
 
+//go:linkname test_parse_cpu_cgroup_malformed internal/runtime/cgroup.TestParseCPUCgroupMalformed
 export function test_parse_cpu_cgroup_malformed(mutable t: &testing::T) {
     for contents in ["\n", "0\n", "0:\n", "0::\n", "0::a\n"] {
         t.run("", function(mutable t: &testing::T) {
-            let got: [byte; 4096] = ([byte; 4096])::zero()
-            let scratch: [byte; 65536] = ([byte; 65536])::zero()
+            let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
+            let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
             let (n, v, err) = cgroup::parse_cpu_cgroup(0, read_string(contents), got[..], scratch[..])
             if err != cgroup::err_malformed_file {
-                t.common.errorf("ParseCPUCgroup got %q (v%d), %v, want ErrMalformedFile", got[..<n] as string, v, err)
+                t.errorf("ParseCPUCgroup got %q (v%d), %v, want ErrMalformedFile", got[..<n] as string, v, err)
             }
         })
     }
 }
 
+//go:linkname test_contains_cpu internal/runtime/cgroup.TestContainsCPU
 export function test_contains_cpu(mutable t: &testing::T) {
     let tests: [struct { in: string, want: boolean }] = [
         struct { in: string, want: boolean } { in: "", want: false },
@@ -159,12 +166,13 @@ export function test_contains_cpu(mutable t: &testing::T) {
         t.run(tc.in, function(mutable t: &testing::T) {
             let got = cgroup::contains_cpu(tc.in as [byte])
             if got != tc.want {
-                t.common.errorf("containsCPU(%q) got %v want %v", tc.in, got, tc.want)
+                t.errorf("containsCPU(%q) got %v want %v", tc.in, got, tc.want)
             }
         })
     }
 }
 
+//go:linkname test_parse_cpu_mount internal/runtime/cgroup.TestParseCPUMount
 export function test_parse_cpu_mount(mutable t: &testing::T) {
     // Used for v2-longline. We want an overlayfs mount to have an option
     // so long that the entire line can't possibly fit in the scratch
@@ -184,7 +192,7 @@ export function test_parse_cpu_mount(mutable t: &testing::T) {
     }
     let escaped_long_path = escape_path(long_path[..] as string)
     if escaped_long_path.length() <= cgroup::PATH_SIZE {
-        t.common.fatalf("escapedLongPath is too short to test")
+        t.fatalf("escapedLongPath is too short to test")
     }
     let tests: [struct { name: string, contents: string, cgroup: string, version: cgroup::Version, want: string, want_err: boolean }] = [struct { name: string, contents: string, cgroup: string, version: cgroup::Version, want: string, want_err: boolean } { name: "empty", contents: "", want_err: true }, struct { name: string, contents: string, cgroup: string, version: cgroup::Version, want: string, want_err: boolean } {
         name: "invalid-root",
@@ -285,21 +293,22 @@ export function test_parse_cpu_mount(mutable t: &testing::T) {
     }]
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
-            let got: [byte; 4096] = ([byte; 4096])::zero()
-            let scratch: [byte; 65536] = ([byte; 65536])::zero()
+            let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
+            let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
             let mutable n = got[..].copy_from(tc.cgroup)
             let mutable err: any = any::zero()
             (n, err) = cgroup::parse_cpu_mount(0, read_string(tc.contents), got[..], got[..<n], tc.version, scratch[..])
             if (err != nil) != tc.want_err {
-                t.common.fatalf("parseCPUMount got err %v want %v", err, tc.want_err)
+                t.fatalf("parseCPUMount got err %v want %v", err, tc.want_err)
             }
             if got[..<n] as string != tc.want {
-                t.common.errorf("parseCPUMount got %q want %q", got[..<n] as string, tc.want)
+                t.errorf("parseCPUMount got %q want %q", got[..<n] as string, tc.want)
             }
         })
     }
 }
 
+//go:linkname test_parse_cpu_mount_malformed internal/runtime/cgroup.TestParseCPUMountMalformed
 export function test_parse_cpu_mount_malformed(mutable t: &testing::T) {
     for contents in [
         "\n", "22\n", "22 1 8:1\n", "22 1 8:1 /\n", "22 1 8:1 / /cgroup\n",
@@ -308,16 +317,17 @@ export function test_parse_cpu_mount_malformed(mutable t: &testing::T) {
         "22 1 8:1 a /cgroup rw - cgroup cgroup cpu\n"
     ] {
         t.run("", function(mutable t: &testing::T) {
-            let got: [byte; 4096] = ([byte; 4096])::zero()
-            let scratch: [byte; 65536] = ([byte; 65536])::zero()
+            let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
+            let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
             let (n, err) = cgroup::parse_cpu_mount(0, read_string(contents), got[..], "/" as [byte], cgroup::V1, scratch[..])
             if err != cgroup::err_malformed_file {
-                t.common.errorf("parseCPUMount got %q, %v, want ErrMalformedFile", got[..<n] as string, err)
+                t.errorf("parseCPUMount got %q, %v, want ErrMalformedFile", got[..<n] as string, err)
             }
         })
     }
 }
 
+//go:linkname escape_path internal/runtime/cgroup.escapePath
 // escape_path performs escaping equivalent to Linux's show_path.
 // That is, '\', ' ', '\t', and '\n' are converted to octal escape sequences,
 // like '\040' for space.
@@ -336,6 +346,7 @@ function escape_path(s: string) -> string {
     return out as string
 }
 
+//go:linkname test_escape_path internal/runtime/cgroup.TestEscapePath
 export function test_escape_path(mutable t: &testing::T) {
     let tests: [struct { name: string, unescaped: string, escaped: string }] = [
         struct { name: string, unescaped: string, escaped: string } { name: "boring", unescaped: "/a/b/c", escaped: "/a/b/c" },
@@ -352,7 +363,7 @@ export function test_escape_path(mutable t: &testing::T) {
             t.run(tc.name, function(mutable t: &testing::T) {
                 let got = escape_path(tc.unescaped)
                 if got != tc.escaped {
-                    t.common.errorf("escapePath got %q want %q", got, tc.escaped)
+                    t.errorf("escapePath got %q want %q", got, tc.escaped)
                 }
             })
         }
@@ -362,11 +373,11 @@ export function test_escape_path(mutable t: &testing::T) {
             let run_test = function(in: [byte], out: [byte]) {
                 let (n, err) = cgroup::unescape_path(out, in)
                 if err != nil {
-                    t.common.errorf("unescapePath got err %v want nil", err)
+                    t.errorf("unescapePath got err %v want nil", err)
                 }
                 let got = out[..<n] as string
                 if got != tc.unescaped {
-                    t.common.errorf("unescapePath got %q want %q", got, tc.escaped)
+                    t.errorf("unescapePath got %q want %q", got, tc.escaped)
                 }
             }
             t.run(tc.name, function(t: &testing::T) {
@@ -382,6 +393,7 @@ export function test_escape_path(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_unescape_invalid_path internal/runtime/cgroup.TestUnescapeInvalidPath
 export function test_unescape_invalid_path(mutable t: &testing::T) {
     for in in [
         "/a/b\\c", "/a/b\\01", "/a/b\\018", "/a/b\\01c", "/a/b\\777", "01234567890123456789",
@@ -391,7 +403,7 @@ export function test_unescape_invalid_path(mutable t: &testing::T) {
         t.run(in, function(mutable t: &testing::T) {
             let (_, err) = cgroup::unescape_path(out, in as [byte])
             if err == nil {
-                t.common.errorf("unescapePath got nil err, want non-nil")
+                t.errorf("unescapePath got nil err, want non-nil")
             }
         })
     }

@@ -29,7 +29,7 @@ export function test_equal_fold(mutable t: &testing::T) {
             {
                 let got = equal_fold(tt.a, tt.b)
                 if got != tt.want {
-                    t.common.errorf("AsciiEqualFold(%q,%q): got %v want %v", tt.a, tt.b, got, tt.want)
+                    t.errorf("AsciiEqualFold(%q,%q): got %v want %v", tt.a, tt.b, got, tt.want)
                 }
             }
         })
@@ -51,7 +51,7 @@ export function test_is_print(mutable t: &testing::T) {
             {
                 let got = is_print(tt.in)
                 if got != tt.want {
-                    t.common.errorf("IsASCIIPrint(%q): got %v want %v", tt.in, got, tt.want)
+                    t.errorf("IsASCIIPrint(%q): got %v want %v", tt.in, got, tt.want)
                 }
             }
         })

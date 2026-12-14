@@ -192,7 +192,7 @@ export function example_stream_reader() {
     if err != nil {
         panic(err)
     }
-    let iv: [byte; 16] = ([byte; 16])::zero()
+    let iv: [byte; aes::BLOCK_SIZE] = ([byte; 16])::zero()
     let stream = cipher::new_ofb(block, iv[..])
     let reader = &cipher::StreamReader { s: stream, r: b_reader }
     {
@@ -210,7 +210,7 @@ export function example_stream_writer() {
     if err != nil {
         panic(err)
     }
-    let iv: [byte; 16] = ([byte; 16])::zero()
+    let iv: [byte; aes::BLOCK_SIZE] = ([byte; 16])::zero()
     let stream = cipher::new_ofb(block, iv[..])
     let mutable out = bytes::Buffer {}
     let writer = &cipher::StreamWriter { s: stream, w: &out }

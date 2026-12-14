@@ -3,6 +3,8 @@
 // Translated from go1.27.5 src/cmd/internal/obj/arm64/sysRegEnc.go
 module arm64
 
+import unsafe as _
+
 export const SYSREG_BEGIN = 16384
 
 export const REG_ACTLR_EL1 = 16385
@@ -873,6 +875,7 @@ export const SR_READ = 1
 
 export const SR_WRITE = 2
 
+//go:linkname system_reg cmd/internal/obj/arm64.SystemReg
 export let system_reg: [struct { export name: string, export reg: int16, export enc: uint32, export access_flags: uint8 }] = [struct { export name: string, export reg: int16, export enc: uint32, export access_flags: byte } {
     name: "ACTLR_EL1",
     reg: REG_ACTLR_EL1,
@@ -3030,6 +3033,7 @@ export let system_reg: [struct { export name: string, export reg: int16, export 
     access_flags: SR_READ | SR_WRITE,
 }]
 
+//go:linkname sys_reg_enc cmd/internal/obj/arm64.SysRegEnc
 export function sys_reg_enc(r: int16) -> (string, uint32, uint8) {
     if r <= SYSREG_BEGIN or r >= SYSREG_END {
         return ("", 0, 0)

@@ -177,12 +177,12 @@ function (mutable u: &Unwinder).resolve_internal(innermost: boolean, is_syscall:
     let mutable frame = &u.frame
     let mutable gp = u.g.ptr()
     let mutable f = frame.fn
-    if f.func.pcsp == 0 {
+    if f.func_field.pcsp == 0 {
         u.finish_internal()
         return
     }
-    let mutable flag = f.func.flag
-    if f.func.func_id == abi::FUNC_ID_CGOCALLBACK {
+    let mutable flag = f.func_field.flag
+    if f.func_field.func_id == abi::FUNC_ID_CGOCALLBACK {
         flag &= ~(abi::FUNC_FLAG_SP_WRITE as abi::FuncFlag)
     }
     if is_syscall {
@@ -190,14 +190,14 @@ function (mutable u: &Unwinder).resolve_internal(innermost: boolean, is_syscall:
     }
     if frame.fp == 0 {
         if u.flags & UNWIND_JUMP_STACK != 0 and gp == gp.m.g0 and gp.m.curg != nil and gp.m.curg.m == gp.m {
-            when f.func.func_id is {
+            when f.func_field.func_id is {
                 abi::FUNC_ID_MORESTACK => {
                     gp = gp.m.curg
                     u.g.set(gp)
                     frame.pc = gp.sched.pc
                     frame.fn = findfunc(frame.pc)
                     f = frame.fn
-                    flag = f.func.flag
+                    flag = f.func_field.flag
                     frame.lr = gp.sched.lr
                     frame.sp = gp.sched.sp
                     u.cgo_ctxt = gp.cgo_ctxt.length() - 1
@@ -252,14 +252,15 @@ function (mutable u: &Unwinder).resolve_internal(innermost: boolean, is_syscall:
     frame.argp = frame.fp + sys::MIN_FRAME_SIZE
     frame.continpc = frame.pc
     if u.callee_func_id == abi::FUNC_ID_SIGPANIC {
-        if frame.fn.func.deferreturn != 0 {
-            frame.continpc = frame.fn.entry() + (frame.fn.func.deferreturn as uintptr) + 1
+        if frame.fn.func_field.deferreturn != 0 {
+            frame.continpc = frame.fn.entry() + (frame.fn.func_field.deferreturn as uintptr) + 1
         } else {
             frame.continpc = 0
         }
     }
 }
 
+//go:linkname is_injected_call runtime.isInjectedCall
 function is_injected_call(id: abi::FuncID) -> boolean {
     return id == abi::FUNC_ID_SIGPANIC or id == abi::FUNC_ID_ASYNC_PREEMPT or id == abi::FUNC_ID_DEBUG_CALL_V2
 }
@@ -276,7 +277,7 @@ function (mutable u: &Unwinder).next() {
     if not flr.valid() {
         let fail = u.flags & (UNWIND_PRINT_ERRORS | UNWIND_SILENT_ERRORS) == 0
         let mutable do_print = u.flags & UNWIND_SILENT_ERRORS == 0
-        if do_print and gp.m != nil and gp.m.incgo and f.func.func_id == abi::FUNC_ID_SIGPANIC {
+        if do_print and gp.m != nil and gp.m.incgo and f.func_field.func_id == abi::FUNC_ID_SIGPANIC {
             do_print = false
         }
         if fail or do_print {
@@ -295,13 +296,13 @@ function (mutable u: &Unwinder).next() {
         traceback_hexdump(gp.stack, frame, frame.sp)
         throw("traceback stuck")
     }
-    let injected_call = is_injected_call(f.func.func_id)
+    let injected_call = is_injected_call(f.func_field.func_id)
     if injected_call {
         u.flags |= UNWIND_TRAP
     } else {
         u.flags &= ~(UNWIND_TRAP as UnwindFlags)
     }
-    u.callee_func_id = f.func.func_id
+    u.callee_func_id = f.func_field.func_id
     frame.fn = flr
     frame.pc = frame.lr
     frame.lr = 0
@@ -355,7 +356,7 @@ function (u: &Unwinder).sym_pc() -> uintptr {
 // If the current frame is not a cgo frame or if there's no registered cgo
 // unwinder, it returns 0.
 function (mutable u: &Unwinder).cgo_callers(pc_buf: [uintptr]) -> integer {
-    if not cgo_traceback_available() or u.frame.fn.func.func_id != abi::FUNC_ID_CGOCALLBACK or u.cgo_ctxt < 0 {
+    if not cgo_traceback_available() or u.frame.fn.func_field.func_id != abi::FUNC_ID_CGOCALLBACK or u.cgo_ctxt < 0 {
         return 0
     }
     let ctxt = u.g.ptr().cgo_ctxt[u.cgo_ctxt]
@@ -369,6 +370,7 @@ function (mutable u: &Unwinder).cgo_callers(pc_buf: [uintptr]) -> integer {
     return pc_buf.length()
 }
 
+//go:linkname traceback_p_cs runtime.tracebackPCs
 // traceback_p_cs populates pcBuf with the return addresses for each frame from u
 // and returns the number of PCs written to pcBuf. The returned PCs correspond
 // to "logical frames" rather than "physical frames"; that is if A is inlined
@@ -405,9 +407,10 @@ function traceback_p_cs(mutable u: &Unwinder, mutable skip: integer, mutable pc_
     return n
 }
 
+//go:linkname print_args runtime.printArgs
 // print_args prints function arguments in traceback.
 function print_args(f: FuncInfo, argp: unsafe::Pointer, pc: uintptr) {
-    let p = funcdata(f, abi::FUNCDATA_ARG_INFO) as &[uint8; 171]
+    let p = funcdata(f, abi::FUNCDATA_ARG_INFO) as &[uint8; abi::TRACE_ARGS_MAX_LEN]
     if p == nil {
         return
     }
@@ -489,6 +492,7 @@ function print_args(f: FuncInfo, argp: unsafe::Pointer, pc: uintptr) {
     }
 }
 
+//go:linkname func_name_pieces_for_print runtime.funcNamePiecesForPrint
 // func_name_pieces_for_print returns the function name for printing to the user.
 // It returns five pieces so it doesn't need an allocation for string
 // concatenation.
@@ -542,12 +546,14 @@ function func_name_pieces_for_print(name: string) -> (string, string, string, st
     return (name, "", "", "", "")
 }
 
+//go:linkname func_name_for_print runtime.funcNameForPrint
 // func_name_for_print returns the function name for printing to the user.
 function func_name_for_print(name: string) -> string {
     let (a, b, c, d, e) = func_name_pieces_for_print(name)
     return a + b + c + d + e
 }
 
+//go:linkname print_func_name runtime.printFuncName
 // print_func_name prints a function name. name is the function name in
 // the binary's func data table.
 function print_func_name(name: string) {
@@ -764,6 +770,7 @@ function traceback2(mutable u: &Unwinder, show_runtime: boolean, mutable skip: i
     return (n, 0)
 }
 
+//go:linkname print_ancestor_traceback runtime.printAncestorTraceback
 // print_ancestor_traceback prints the traceback of the given ancestor.
 // TODO: Unify this with gentraceback and CallersFrames.
 function print_ancestor_traceback(ancestor: AncestorInfo) {
@@ -783,6 +790,7 @@ function print_ancestor_traceback(ancestor: AncestorInfo) {
     }
 }
 
+//go:linkname print_ancestor_traceback_func_info runtime.printAncestorTracebackFuncInfo
 // print_ancestor_traceback_func_info prints the given function info at a given pc
 // within an ancestor traceback. The precision of this info is reduced
 // due to only have access to the pcs at the time of the caller
@@ -806,7 +814,7 @@ function print_ancestor_traceback_func_info(f: FuncInfo, pc: uintptr) {
 // - github.com/phuslu/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname callers
+//go:linkname callers_inner runtime.callers
 function callers_inner(skip: integer, pcbuf: [uintptr]) -> integer {
     let sp = sys::get_caller_sp()
     let pc = sys::get_caller_pc()
@@ -856,6 +864,7 @@ function showfuncinfo(sf: SrcFunc, first_frame: boolean, callee_id: abi::FuncID)
     return bytealg::index_byte_string(name, '.') >= 0 and (not stringslite::has_prefix(name, "runtime.") or is_exported_runtime(name))
 }
 
+//go:linkname is_exported_runtime runtime.isExportedRuntime
 // is_exported_runtime reports whether name is an exported runtime function.
 // It is only for runtime functions, so ASCII A-Z is fine.
 function is_exported_runtime(mutable name: string) -> boolean {
@@ -879,16 +888,15 @@ function is_exported_runtime(mutable name: string) -> boolean {
     return name.length() > 0 and 'A' <= name[0] and name[0] <= 'Z' and (rcvr.length() == 0 or ('A' <= rcvr[0] and rcvr[0] <= 'Z'))
 }
 
+//go:linkname elide_wrapper_calling runtime.elideWrapperCalling
 // elide_wrapper_calling reports whether a wrapper function that called
 // function id should be elided from stack traces.
 function elide_wrapper_calling(id: abi::FuncID) -> boolean {
     return not (id == abi::FUNC_ID_GOPANIC or id == abi::FUNC_ID_SIGPANIC or id == abi::FUNC_ID_PANICWRAP)
 }
 
-let g_status_strings: [string; 12] = [
-    "idle", "runnable", "running", "syscall", "waiting", "", "dead", "", "copystack",
-    "preempted", "leaked", "waiting for cgo callback"
-]
+//go:linkname g_status_strings runtime.gStatusStrings
+let g_status_strings = ([string; 12]) { "idle", "runnable", "running", "syscall", "waiting", "", "dead", "", "copystack", "preempted", "leaked", "waiting for cgo callback" }
 
 function goroutineheader(gp: &G) {
     let (level, _, _) = gotraceback()
@@ -968,6 +976,7 @@ function goroutineheader(gp: &G) {
     print(":\n")
 }
 
+//go:linkname traceback_string_needs_quoting runtime.tracebackStringNeedsQuoting
 function traceback_string_needs_quoting(s: string) -> boolean {
     for r in s {
         if not (('a' <= r and r <= 'z') or ('A' <= r and r <= 'Z') or ('0' <= r and r <= '9') or r == '.' or r == '/' or r == '_') {
@@ -1018,6 +1027,7 @@ function tracebacksomeothers(me: &G, showf: (&G) -> boolean) {
     })
 }
 
+//go:linkname traceback_hexdump runtime.tracebackHexdump
 // traceback_hexdump hexdumps part of stk around frame.sp and frame.fp
 // for debugging purposes. If the address bad is included in the
 // hexdumped range, it will mark it as well.
@@ -1062,6 +1072,7 @@ function traceback_hexdump(stk: Stack, frame: &Stkframe, bad: uintptr) {
     })
 }
 
+//go:linkname is_system_goroutine runtime.isSystemGoroutine
 // is_system_goroutine reports whether the task g must be omitted
 // in stack dumps and deadlock detector. This is any task that
 // starts at a runtime.* entry point, except for runtime.main,
@@ -1075,16 +1086,16 @@ function is_system_goroutine(mutable gp: &G, fixed: boolean) -> boolean {
     if not f.valid() {
         return false
     }
-    if f.func.func_id == abi::FUNC_ID_RUNTIME_MAIN or f.func.func_id == abi::FUNC_ID_COROSTART or f.func.func_id == abi::FUNC_ID_HANDLE_ASYNC_EVENT {
+    if f.func_field.func_id == abi::FUNC_ID_RUNTIME_MAIN or f.func_field.func_id == abi::FUNC_ID_COROSTART or f.func_field.func_id == abi::FUNC_ID_HANDLE_ASYNC_EVENT {
         return false
     }
-    if f.func.func_id == abi::FUNC_ID_RUN_FINALIZERS {
+    if f.func_field.func_id == abi::FUNC_ID_RUN_FINALIZERS {
         if fixed {
             return false
         }
         return fing_status.load() & FING_RUNNING_FINALIZER == 0
     }
-    if f.func.func_id == abi::FUNC_ID_RUN_CLEANUPS {
+    if f.func_field.func_id == abi::FUNC_ID_RUN_CLEANUPS {
         if fixed {
             return false
         }
@@ -1093,6 +1104,7 @@ function is_system_goroutine(mutable gp: &G, fixed: boolean) -> boolean {
     return stringslite::has_prefix(funcname(f), "runtime.")
 }
 
+//go:linkname set_cgo_traceback runtime.SetCgoTraceback
 // set_cgo_traceback records three C functions to use to gather
 // traceback information from C code and to convert that traceback
 // information into symbolic information. These are used when printing
@@ -1248,16 +1260,21 @@ export function set_cgo_traceback(version: integer, traceback: unsafe::Pointer, 
     }
 }
 
-let mutable cgo_traceback: unsafe::Pointer = nil
+//go:linkname cgo_traceback runtime.cgoTraceback
+let mutable cgo_traceback: unsafe::Pointer
 
-let mutable cgo_context: unsafe::Pointer = nil
+//go:linkname cgo_context runtime.cgoContext
+let mutable cgo_context: unsafe::Pointer
 
-let mutable cgo_symbolizer: unsafe::Pointer = nil
+//go:linkname cgo_symbolizer runtime.cgoSymbolizer
+let mutable cgo_symbolizer: unsafe::Pointer
 
+//go:linkname cgo_traceback_available runtime.cgoTracebackAvailable
 function cgo_traceback_available() -> boolean {
     return cgo_traceback != nil and cgo_call_traceback_function != nil
 }
 
+//go:linkname cgo_symbolizer_available runtime.cgoSymbolizerAvailable
 function cgo_symbolizer_available() -> boolean {
     return cgo_symbolizer != nil and cgo_call_symbolizer_function != nil
 }
@@ -1286,6 +1303,7 @@ struct CgoSymbolizerArg {
     data: uintptr,
 }
 
+//go:linkname print_cgo_traceback runtime.printCgoTraceback
 // print_cgo_traceback prints a traceback of callers.
 function print_cgo_traceback(callers: &CgoCallers) {
     if not cgo_symbolizer_available() {
@@ -1311,6 +1329,7 @@ function print_cgo_traceback(callers: &CgoCallers) {
     call_cgo_symbolizer(&arg)
 }
 
+//go:linkname print_one_cgo_traceback runtime.printOneCgoTraceback
 // print_one_cgo_traceback prints the traceback of a single cgo caller.
 // This can print more than one line because of inlining.
 // It returns the "stop" result of commitFrame.
@@ -1343,6 +1362,7 @@ function print_one_cgo_traceback(pc: uintptr, commit_frame: () -> (boolean, bool
     }
 }
 
+//go:linkname call_cgo_symbolizer runtime.callCgoSymbolizer
 // call_cgo_symbolizer calls the cgoSymbolizer function.
 // Preconditions: cgoSymbolizerAvailable returns true.
 function call_cgo_symbolizer(arg: &CgoSymbolizerArg) {
@@ -1359,6 +1379,7 @@ function call_cgo_symbolizer(arg: &CgoSymbolizerArg) {
     call(cgo_call_symbolizer_function, noescape(arg as unsafe::Pointer))
 }
 
+//go:linkname cgo_context_p_cs runtime.cgoContextPCs
 // cgo_context_p_cs gets the PC values from a cgo traceback.
 // Preconditions: cgoTracebackAvailable returns true.
 function cgo_context_p_cs(ctxt: uintptr, mutable buf: [uintptr]) {

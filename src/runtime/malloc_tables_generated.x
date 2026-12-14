@@ -6,73 +6,8 @@ module runtime
 
 import unsafe
 
-let malloc_scan_table: [(uintptr, &Type, boolean) -> unsafe::Pointer; 81] = [
-    malloc_panic, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1,
-    mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1,
-    mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1,
-    mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1,
-    mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2,
-    mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2,
-    mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2,
-    mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2,
-    mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3,
-    mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3,
-    mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3,
-    mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3,
-    mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4,
-    mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4,
-    mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4,
-    mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7,
-    mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7
-]
+//go:linkname malloc_scan_table runtime.mallocScanTable
+let malloc_scan_table = ([(uintptr, &Type, boolean) -> unsafe::Pointer; 81]) { malloc_panic, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc1, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc2, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc3, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc4, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc5, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc6, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7, mallocgc_small_scan_no_header_sc7 }
 
-let malloc_no_scan_table: [(uintptr, &Type, boolean) -> unsafe::Pointer; 81] = [
-    malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic,
-    malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic,
-    malloc_panic, malloc_panic, malloc_panic, malloc_panic, mallocgc_small_no_scan_sc2,
-    mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3,
-    mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3,
-    mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc4,
-    mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4,
-    mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4,
-    mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5,
-    mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5,
-    mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5,
-    mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5,
-    mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5,
-    mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc6,
-    mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6,
-    mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6,
-    mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6,
-    mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6,
-    mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6,
-    mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7,
-    mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7,
-    mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7,
-    mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7,
-    mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7,
-    mallocgc_small_no_scan_sc7
-]
+//go:linkname malloc_no_scan_table runtime.mallocNoScanTable
+let malloc_no_scan_table = ([(uintptr, &Type, boolean) -> unsafe::Pointer; 81]) { malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, malloc_panic, mallocgc_small_no_scan_sc2, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc3, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc4, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc5, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc6, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7, mallocgc_small_no_scan_sc7 }

@@ -178,7 +178,7 @@ function panic_if_not_on_curve(curve: Curve, mutable x: &big::Int, mutable y: &b
     }
 }
 
-let mutable initonce = sync::Once {}
+let mutable initonce: sync::Once
 
 function init_all() {
     init_p224()

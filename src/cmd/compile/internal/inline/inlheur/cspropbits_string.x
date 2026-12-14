@@ -13,11 +13,11 @@ function _() {
     _ = x[CALL_SITE_IN_INIT_FUNC - 4]
 }
 
-let cs_prop_bits_value: [uint64; 3] = [0x1, 0x2, 0x4]
+let cs_prop_bits_value = ([uint64; 3]) { 0x1, 0x2, 0x4 }
 
 const CS_PROP_BITS_NAME = "CallSiteInLoopCallSiteOnPanicPathCallSiteInInitFunc"
 
-let cs_prop_bits_index: [byte; 4] = [0, 14, 33, 51]
+let cs_prop_bits_index = ([byte; 4]) { 0, 14, 33, 51 }
 
 export function (i: CSPropBits).string() -> string {
     let mutable b = bytes::Buffer {}

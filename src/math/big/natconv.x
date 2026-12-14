@@ -13,6 +13,7 @@ import math
 import math.bits
 import slices
 import sync
+import unsafe as _
 
 const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -21,6 +22,7 @@ export const MAX_BASE = 10 + 'z' - 'a' + 1 + 'Z' - 'A' + 1
 
 const MAX_BASE_SMALL = 10 + 'z' - 'a' + 1
 
+//go:linkname max_pow math/big.maxPow
 // max_pow returns (b**n, n) such that b**n is the largest power b**n <= _M.
 // For instance maxPow(10) == (1e19, 19) for 19 decimal digits in a 64bit Word.
 // In other words, at most n digits in base b fit into a Word.
@@ -53,8 +55,10 @@ function pow(mutable x: Word, mutable n: integer) -> Word {
     return p
 }
 
+//go:linkname err_no_digits math/big.errNoDigits
 let err_no_digits = errors::new("number has no digits")
 
+//go:linkname err_inval_sep math/big.errInvalSep
 let err_inval_sep = errors::new("'_' must separate successive digits")
 
 // Nat.scan scans the number corresponding to the longest possible prefix
@@ -393,6 +397,7 @@ function (mutable q: Nat).convert_words(stk: &Stack, mutable s: [byte], b: Word,
     }
 }
 
+//go:linkname leaf_size math/big.leafSize
 // Split blocks greater than leafSize Words (or set to 0 to disable recursive conversion)
 // Benchmark and configure leafSize using: go test -bench="Leaf"
 // 8 and 16 effective on 3.0 GHz Xeon "Clovertown" CPU (128 byte cache lines)
@@ -405,7 +410,8 @@ struct Divisor {
     ndigits: integer,
 }
 
-let mutable cache_base10 = struct { export mutex: sync::Mutex, table: [Divisor; 64] } {}
+//go:linkname cache_base10 math/big.cacheBase10
+let mutable cache_base10: struct { export mutex: sync::Mutex, table: [Divisor; 64] }
 
 // Nat.exp_ww computes x**y
 function (z: Nat).exp_ww(stk: &Stack, x: Word, y: Word) -> Nat {

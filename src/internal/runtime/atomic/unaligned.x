@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/internal/runtime/atomic/unaligned.go
 module atomic
 
+import unsafe as _
+
+//go:linkname panic_unaligned internal/runtime/atomic.panicUnaligned
 function panic_unaligned() {
     panic("unaligned 64-bit atomic operation")
 }

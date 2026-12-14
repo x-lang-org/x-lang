@@ -8,13 +8,16 @@ module sha1
 
 import crypto.internal.impl
 import internal.cpu
+import unsafe as _
 
+//go:linkname use_sha1 crypto/sha1.useSHA1
 let mutable use_sha1 = cpu::s390_x.has_sha1
 
 function init() {
     impl::register("sha1", "CPACF", &use_sha1)
 }
 
+//go:linkname block_s390_x crypto/sha1.blockS390X
 //go:noescape
 extern function block_s390_x(dig: &Digest, p: [byte])
 

@@ -26,17 +26,17 @@ export function test_gcm_nonces_fipsv126(mutable t: &testing::T) {
         return fips140::service_indicator()
     }
     let expect_ok = function(mutable t: &testing::T, aead: cipher::AEAD, nonce: [byte]) {
-        t.common.helper()
+        t.helper()
         if not try_nonce(aead, nonce) {
-            t.common.errorf("expected service indicator true for %x", nonce)
+            t.errorf("expected service indicator true for %x", nonce)
         }
     }
     let expect_panic = function(mutable t: &testing::T, aead: cipher::AEAD, nonce: [byte]) {
-        t.common.helper()
+        t.helper()
         defer function() {
-            t.common.helper()
+            t.helper()
             if recover() == nil {
-                t.common.errorf("expected panic for %x", nonce)
+                t.errorf("expected panic for %x", nonce)
             }
         }()
         try_nonce(aead, nonce)

@@ -35,7 +35,7 @@ struct InodeLock {
     queue: [Channel<File>],
 }
 
-let mutable mu = sync::Mutex {}
+let mutable mu: sync::Mutex
 
 let mutable inodes = ({File: Inode})::new()
 
@@ -84,7 +84,7 @@ function lock_inner(f: File, lt: LockType) -> Error {
         if next_sleep > MAX_SLEEP {
             next_sleep = MAX_SLEEP
         }
-        next_sleep += ((0.1 * rand::float64() - 0.05) * (next_sleep as float)) as time::Duration
+        next_sleep += ((0.1 * rand::float64_val() - 0.05) * (next_sleep as float)) as time::Duration
     }
     if err != nil {
         unlock_inner(f)

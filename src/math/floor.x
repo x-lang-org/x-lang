@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/floor.go
 module math
 
+import unsafe as _
+
+//go:linkname floor math.Floor
 // floor returns the greatest integer value less than or equal to x.
 // Special cases are:
 // Floor(±0) = ±0
@@ -17,6 +20,7 @@ export function floor(x: float) -> float {
     return floor_inner(x)
 }
 
+//go:linkname floor_inner math.floor
 function floor_inner(x: float) -> float {
     if x == 0 or is_nan(x) or is_inf(x, 0) {
         return x
@@ -32,6 +36,7 @@ function floor_inner(x: float) -> float {
     return d
 }
 
+//go:linkname ceil math.Ceil
 // ceil returns the least integer value greater than or equal to x.
 // Special cases are:
 // Ceil(±0) = ±0
@@ -44,10 +49,12 @@ export function ceil(x: float) -> float {
     return ceil_inner(x)
 }
 
+//go:linkname ceil_inner math.ceil
 function ceil_inner(x: float) -> float {
     return -floor(-x)
 }
 
+//go:linkname trunc math.Trunc
 // trunc returns the integer value of x.
 // Special cases are:
 // Trunc(±0) = ±0
@@ -60,6 +67,7 @@ export function trunc(x: float) -> float {
     return trunc_inner(x)
 }
 
+//go:linkname trunc_inner math.trunc
 function trunc_inner(x: float) -> float {
     if abs(x) < 1 {
         return copysign(0, x)
@@ -72,6 +80,7 @@ function trunc_inner(x: float) -> float {
     return float64frombits(b)
 }
 
+//go:linkname round math.Round
 // round returns the nearest integer, rounding half away from zero.
 // Special cases are:
 // Round(±0) = ±0
@@ -97,6 +106,7 @@ export function round(x: float) -> float {
     return float64frombits(bits)
 }
 
+//go:linkname round_to_even math.RoundToEven
 // round_to_even returns the nearest integer, rounding ties to even.
 // Special cases are:
 // RoundToEven(±0) = ±0

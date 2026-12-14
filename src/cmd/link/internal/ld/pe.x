@@ -48,7 +48,7 @@ export struct IMAGE_EXPORT_DIRECTORY {
 
 // pebase is the base address for the executable.
 // It is small for 32-bit and large for 64-bit.
-export let mutable pebase: int64 = 0
+export let mutable pebase: int64
 
 // SectionAlignment must be greater than or equal to FileAlignment.
 // The default is the page size for the architecture.
@@ -382,17 +382,17 @@ export struct Dll {
     next: &Dll,
 }
 
-let mutable rsrcsyms: [loader::Sym] = nil
+let mutable rsrcsyms: [loader::Sym]
 
-export let mutable pesectheadr: int32 = 0
+export let mutable pesectheadr: int32
 
-export let mutable pefileheadr: int32 = 0
+export let mutable pefileheadr: int32
 
-let mutable pe64: boolean = false
+let mutable pe64: boolean
 
-let mutable dr: &Dll = nil
+let mutable dr: &Dll
 
-let mutable dexport: [loader::Sym] = nil
+let mutable dexport: [loader::Sym]
 
 // PeStringTable is a COFF string table.
 struct PeStringTable {
@@ -713,6 +713,7 @@ function (mutable f: &PeFile).emit_relocations(mutable ctxt: &Link) {
                 pesect.emit_relocations(ctxt.out, function() -> integer {
                     return relocsect(sect, si.syms, sect.vaddr)
                 })
+                i += 1
                 continue 'dwarf_loop
             }
         }
@@ -1054,7 +1055,7 @@ function (f: &PeFile).write_optional_header(ctxt: &Link) {
     }
 }
 
-let mutable pefile = PeFile {}
+let mutable pefile: PeFile
 
 export function peinit(mutable ctxt: &Link) {
     let mutable l: integer = 0
@@ -1088,7 +1089,7 @@ export function peinit(mutable ctxt: &Link) {
     pefile.next_sect_offset = pesectheadr as uint32
     pefile.next_file_offset = pefileheadr as uint32
     if ctxt.target.link_mode == LINK_INTERNAL {
-        for name in ["__image_base__", "_image_base__"] {
+        for name in ([string; 2]) { "__image_base__", "_image_base__" } {
             let mutable sb = ctxt.loader.create_sym_for_update(name, 0)
             sb.set_type(sym::SDATA)
             sb.set_value(pebase)
@@ -1199,7 +1200,7 @@ function initdynimport(mutable ctxt: &Link) -> &Dll {
                     while m != nil {
                         let mutable sb = ldr.make_symbol_updater(m.s)
                         sb.set_type(sym::SDATA)
-                        sb.ext_sym_payload.grow(ctxt.target.arch.ptr_size as int64)
+                        sb.grow(ctxt.target.arch.ptr_size as int64)
                         let mutable dyn_name = sb.extname()
                         if ctxt.target.is386() and m.argsize >= 0 {
                             dyn_name += fmt::sprintf("@%d", m.argsize)

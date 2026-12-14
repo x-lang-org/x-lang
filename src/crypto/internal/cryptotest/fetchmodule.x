@@ -19,14 +19,14 @@ export function fetch_module(mutable t: &testing::T, module_val: string, version
     testenv::must_have_external_network(t)
     let (out, mutable err) = testenv::clean_cmd_env(testenv::command(t, testenv::go_tool_path(t), "env", "GOMODCACHE")).output()
     if err != nil {
-        t.common.errorf("%s env GOMODCACHE: %v\n%s", testenv::go_tool_path(t), err, out)
+        t.errorf("%s env GOMODCACHE: %v\n%s", testenv::go_tool_path(t), err, out)
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
             if ok {
-                t.common.logf("%s", ee.stderr)
+                t.logf("%s", ee.stderr)
             }
         }
-        t.common.fail_now()
+        t.fail_now()
     }
     let mutable modcache_ok = false
     {
@@ -41,26 +41,26 @@ export function fetch_module(mutable t: &testing::T, module_val: string, version
         }
     }
     if not modcache_ok {
-        t.setenv("GOMODCACHE", t.common.temp_dir())
+        t.setenv("GOMODCACHE", t.temp_dir())
         t.setenv("GOFLAGS", os::getenv("GOFLAGS") + " -modcacherw")
     }
-    t.common.logf("fetching %s@%s\n", module_val, version)
+    t.logf("fetching %s@%s\n", module_val, version)
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "mod", "download", "-json", module_val + "@" + version)
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr
     let mutable output: [byte] = nil
     (output, err) = cmd.output()
     if err != nil {
-        t.common.fatalf("failed to download %s@%s: %s\nstdout:\n%s\nstderr:\n%s\n", module_val, version, err, output, stderr.bytes())
+        t.fatalf("failed to download %s@%s: %s\nstdout:\n%s\nstderr:\n%s\n", module_val, version, err, output, stderr.bytes())
     }
     if stderr.len() > 0 {
-        t.common.logf("go mod download stderr:\n%s", stderr.bytes())
+        t.logf("go mod download stderr:\n%s", stderr.bytes())
     }
     let mutable j = struct { export dir: string } {}
     {
         let err = json::unmarshal(output, &j)
         if err != nil {
-            t.common.fatalf("failed to parse 'go mod download': %s\nstdout:\n%s\nstderr:\n%s\n", err, output, stderr.bytes())
+            t.fatalf("failed to parse 'go mod download': %s\nstdout:\n%s\nstderr:\n%s\n", err, output, stderr.bytes())
         }
     }
     return j.dir

@@ -8,10 +8,12 @@ module scan_test
 
 import internal.runtime.gc.scan
 import testing
+import unsafe as _
 
+//go:linkname test_scan_span_packed_avx512 internal/runtime/gc/scan.TestScanSpanPackedAVX512
 export function test_scan_span_packed_avx512(mutable t: &testing::T) {
     if not scan::can_avx512() {
-        t.common.skip("no AVX512")
+        t.skip("no AVX512")
     }
     test_scan_span_packed(t, scan::scan_span_packed_avx512)
 }

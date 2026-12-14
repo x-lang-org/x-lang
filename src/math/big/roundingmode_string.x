@@ -4,6 +4,7 @@
 module big
 
 import strconv
+import unsafe as _
 
 function _() {
     let x: [struct {}; 1] = ([struct {}; 1])::zero()
@@ -17,7 +18,8 @@ function _() {
 
 const ROUNDING_MODE_NAME = "ToNearestEvenToNearestAwayToZeroAwayFromZeroToNegativeInfToPositiveInf"
 
-let rounding_mode_index: [byte; 7] = [0, 13, 26, 32, 44, 57, 70]
+//go:linkname rounding_mode_index math/big._RoundingMode_index
+let rounding_mode_index = ([byte; 7]) { 0, 13, 26, 32, 44, 57, 70 }
 
 export function (i: RoundingMode).string() -> string {
     let idx = (i as integer) - 0

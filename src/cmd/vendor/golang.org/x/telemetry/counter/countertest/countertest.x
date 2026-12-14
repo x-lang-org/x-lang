@@ -13,9 +13,9 @@ import "golang.org/x/telemetry/counter"
 import "golang.org/x/telemetry/internal/counter" as ic
 import "golang.org/x/telemetry/internal/telemetry"
 
-let mutable opened_mu = sync::Mutex {}
+let mutable opened_mu: sync::Mutex
 
-let mutable opened: boolean = false
+let mutable opened: boolean
 
 // SUPPORTED_PLATFORM reports if this platform supports Open()
 export const SUPPORTED_PLATFORM = not telemetry::DISABLED_ON_PLATFORM

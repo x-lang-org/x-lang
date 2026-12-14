@@ -18,7 +18,7 @@ import unsafe
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname atomicwb
+//go:linkname atomicwb runtime.atomicwb
 //go:nosplit
 function atomicwb(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     let slot = ptr as unsafe::Pointer as &uintptr
@@ -42,7 +42,7 @@ function atomicstorep(ptr: unsafe::Pointer, new: unsafe::Pointer) {
 // atomic_store_pointer is the implementation of internal/runtime/atomic.UnsafePointer.Store
 // (like StoreNoWB but with the write barrier).
 //go:nosplit
-//go:linkname atomic_storePointer internal/runtime/atomic.storePointer
+//go:linkname atomic_store_pointer internal/runtime/atomic.storePointer
 function atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     atomicstorep(ptr as unsafe::Pointer, new)
 }
@@ -50,7 +50,7 @@ function atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
 // atomic_cas_pointer is the implementation of internal/runtime/atomic.UnsafePointer.CompareAndSwap
 // (like CompareAndSwapNoWB but with the write barrier).
 //go:nosplit
-//go:linkname atomic_casPointer internal/runtime/atomic.casPointer
+//go:linkname atomic_cas_pointer internal/runtime/atomic.casPointer
 function atomic_cas_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: unsafe::Pointer) -> boolean {
     if write_barrier.enabled {
         atomicwb(ptr, new)
@@ -61,10 +61,10 @@ function atomic_cas_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: un
     return atomic::casp1(ptr, old, new)
 }
 
-//go:linkname sync_atomic_StoreUintptr sync/atomic.StoreUintptr
+//go:linkname sync_atomic_store_uintptr sync/atomic.StoreUintptr
 extern function sync_atomic_store_uintptr(ptr: &uintptr, new: uintptr)
 
-//go:linkname sync_atomic_StorePointer sync/atomic.StorePointer
+//go:linkname sync_atomic_store_pointer sync/atomic.StorePointer
 //go:nosplit
 function sync_atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     if write_barrier.enabled {
@@ -76,10 +76,10 @@ function sync_atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) 
     sync_atomic_store_uintptr(ptr as unsafe::Pointer as &uintptr, new as uintptr)
 }
 
-//go:linkname sync_atomic_SwapUintptr sync/atomic.SwapUintptr
+//go:linkname sync_atomic_swap_uintptr sync/atomic.SwapUintptr
 extern function sync_atomic_swap_uintptr(ptr: &uintptr, new: uintptr) -> uintptr
 
-//go:linkname sync_atomic_SwapPointer sync/atomic.SwapPointer
+//go:linkname sync_atomic_swap_pointer sync/atomic.SwapPointer
 //go:nosplit
 function sync_atomic_swap_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) -> unsafe::Pointer {
     if write_barrier.enabled {
@@ -92,10 +92,10 @@ function sync_atomic_swap_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) -
     return old
 }
 
-//go:linkname sync_atomic_CompareAndSwapUintptr sync/atomic.CompareAndSwapUintptr
+//go:linkname sync_atomic_compare_and_swap_uintptr sync/atomic.CompareAndSwapUintptr
 extern function sync_atomic_compare_and_swap_uintptr(ptr: &uintptr, old: uintptr, new: uintptr) -> boolean
 
-//go:linkname sync_atomic_CompareAndSwapPointer sync/atomic.CompareAndSwapPointer
+//go:linkname sync_atomic_compare_and_swap_pointer sync/atomic.CompareAndSwapPointer
 //go:nosplit
 function sync_atomic_compare_and_swap_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: unsafe::Pointer) -> boolean {
     if write_barrier.enabled {

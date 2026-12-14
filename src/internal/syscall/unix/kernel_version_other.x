@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/syscall/unix/kernel_version_other.go
 module unix
 
+import unsafe as _
+
+//go:linkname kernel_version internal/syscall/unix.KernelVersion
 export function kernel_version() -> (integer, integer) {
     return (0, 0)
 }

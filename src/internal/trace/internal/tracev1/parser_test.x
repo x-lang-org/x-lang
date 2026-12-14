@@ -21,7 +21,7 @@ export function test_corrupted_inputs(mutable t: &testing::T) {
     for data in tests {
         let (mutable res, err) = parse(strings::new_reader(data), 5)
         if err == nil or res.events.len() != 0 or res.stacks != nil {
-            t.common.fatalf("no error on input: %q", data)
+            t.fatalf("no error on input: %q", data)
         }
     }
 }
@@ -29,12 +29,12 @@ export function test_corrupted_inputs(mutable t: &testing::T) {
 export function test_parse_canned(mutable t: &testing::T) {
     let (files, err) = os::read_dir("./testdata")
     if err != nil {
-        t.common.fatalf("failed to read ./testdata: %v", err)
+        t.fatalf("failed to read ./testdata: %v", err)
     }
     for f in files {
         let (info, mutable err) = f.info()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if testing::short() and info.size() > 10000 {
             continue
@@ -43,30 +43,30 @@ export function test_parse_canned(mutable t: &testing::T) {
         let mutable data: [byte] = nil
         (data, err) = os::read_file(name)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let r = bytes::new_reader(data)
         let mutable v: version::Version = 0
         (v, err) = version::read_header(r)
         if err != nil {
-            t.common.errorf("failed to parse good trace %s: %s", f.name(), err)
+            t.errorf("failed to parse good trace %s: %s", f.name(), err)
         }
         let mutable trace = Trace {}
         (trace, err) = parse(r, v)
         when {
             strings::has_suffix(f.name(), "_good") => {
                 if err != nil {
-                    t.common.errorf("failed to parse good trace %v: %v", f.name(), err)
+                    t.errorf("failed to parse good trace %v: %v", f.name(), err)
                 }
                 check_trace(t, v as integer, trace)
             }
             strings::has_suffix(f.name(), "_unordered") => {
                 if err != err_time_order {
-                    t.common.errorf("unordered trace is not detected %v: %v", f.name(), err)
+                    t.errorf("unordered trace is not detected %v: %v", f.name(), err)
                 }
             }
             _ => {
-                t.common.errorf("unknown input file suffix: %v", f.name())
+                t.errorf("unknown input file suffix: %v", f.name())
             }
         }
     }
@@ -81,7 +81,7 @@ function check_trace(mutable t: &testing::T, ver: integer, mutable res: Trace) {
             let ev = res.events.ptr(i)
             if ver >= 21 {
                 if ev.type == EV_STW_START and res.strings[ev.args[0]] == "unknown" {
-                    t.common.errorf("found unknown STW event; update stwReasonStrings?")
+                    t.errorf("found unknown STW event; update stwReasonStrings?")
                 }
             }
             i += 1
@@ -102,13 +102,13 @@ export function test_buckets(mutable t: &testing::T) {
     {
         let n = evs.buckets.length()
         if n != 4 {
-            t.common.fatalf("got %d buckets, want %d", n, 4)
+            t.fatalf("got %d buckets, want %d", n, 4)
         }
     }
     {
         let n = evs.len()
         if n != N {
-            t.common.fatalf("got %d events, want %d", n, N)
+            t.fatalf("got %d events, want %d", n, N)
         }
     }
     let mutable n: integer = 0
@@ -117,7 +117,7 @@ export function test_buckets(mutable t: &testing::T) {
         return true
     })
     if n != N {
-        t.common.fatalf("iterated over %d events, expected %d", n, N)
+        t.fatalf("iterated over %d events, expected %d", n, N)
     }
     const CONSUME = EVENTS_BUCKET_SIZE + 50
     {
@@ -126,29 +126,29 @@ export function test_buckets(mutable t: &testing::T) {
             {
                 let (_, ok) = evs.pop()
                 if not ok {
-                    t.common.fatalf("iteration failed after %d events", i)
+                    t.fatalf("iteration failed after %d events", i)
                 }
             }
             i += 1
         }
     }
     if evs.buckets[0] != nil {
-        t.common.fatalf("expected first bucket to have been dropped")
+        t.fatalf("expected first bucket to have been dropped")
     }
     for (i, b) in evs.buckets[1..] {
         if b == nil {
-            t.common.fatalf("expected bucket %d to be non-nil", i + 1)
+            t.fatalf("expected bucket %d to be non-nil", i + 1)
         }
     }
     {
         let n = evs.len()
         if n != N - CONSUME {
-            t.common.fatalf("got %d remaining elements, expected %d", n, N - CONSUME)
+            t.fatalf("got %d remaining elements, expected %d", n, N - CONSUME)
         }
     }
     let ev = evs.ptr(0)
     if ev.ts != CONSUME {
-        t.common.fatalf("got event %d, expected %d", ev.ts as integer, CONSUME)
+        t.fatalf("got event %d, expected %d", ev.ts as integer, CONSUME)
     }
     loop {
         let (_, ok) = evs.pop()
@@ -158,7 +158,7 @@ export function test_buckets(mutable t: &testing::T) {
     }
     for (i, b) in evs.buckets {
         if b != nil {
-            t.common.fatalf("expected bucket %d to be nil", i)
+            t.fatalf("expected bucket %d to be nil", i)
         }
     }
 }

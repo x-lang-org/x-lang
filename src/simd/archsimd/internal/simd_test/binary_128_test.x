@@ -11,113 +11,113 @@ import simd.archsimd
 import testing
 
 export function test_add(t: &testing::T) {
-    test_float32x4_binary(t, archsimd::float32x4.add, add_slice<float32>)
-    test_float64x2_binary(t, archsimd::float64x2.add, add_slice<float>)
-    test_int16x8_binary(t, archsimd::int16x8.add, add_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.add, add_slice<int32>)
-    test_int64x2_binary(t, archsimd::int64x2.add, add_slice<int64>)
-    test_int8x16_binary(t, archsimd::int8x16.add, add_slice<int8>)
-    test_uint32x4_binary(t, archsimd::uint32x4.add, add_slice<uint32>)
-    test_uint64x2_binary(t, archsimd::uint64x2.add, add_slice<uint64>)
-    test_uint16x8_binary(t, archsimd::uint16x8.add, add_slice<uint16>)
-    test_uint8x16_binary(t, archsimd::uint8x16.add, add_slice<uint8>)
+    test_float32x4_binary(t, archsimd::Float32x4::add, add_slice<float32>)
+    test_float64x2_binary(t, archsimd::Float64x2::add, add_slice<float>)
+    test_int16x8_binary(t, archsimd::Int16x8::add, add_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::add, add_slice<int32>)
+    test_int64x2_binary(t, archsimd::Int64x2::add, add_slice<int64>)
+    test_int8x16_binary(t, archsimd::Int8x16::add, add_slice<int8>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::add, add_slice<uint32>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::add, add_slice<uint64>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::add, add_slice<uint16>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::add, add_slice<uint8>)
 }
 
 export function test_sub(t: &testing::T) {
-    test_float32x4_binary(t, archsimd::float32x4.sub, sub_slice<float32>)
-    test_float64x2_binary(t, archsimd::float64x2.sub, sub_slice<float>)
-    test_int32x4_binary(t, archsimd::int32x4.sub, sub_slice<int32>)
-    test_int16x8_binary(t, archsimd::int16x8.sub, sub_slice<int16>)
-    test_int64x2_binary(t, archsimd::int64x2.sub, sub_slice<int64>)
-    test_int8x16_binary(t, archsimd::int8x16.sub, sub_slice<int8>)
-    test_uint32x4_binary(t, archsimd::uint32x4.sub, sub_slice<uint32>)
-    test_uint16x8_binary(t, archsimd::uint16x8.sub, sub_slice<uint16>)
-    test_uint64x2_binary(t, archsimd::uint64x2.sub, sub_slice<uint64>)
-    test_uint8x16_binary(t, archsimd::uint8x16.sub, sub_slice<uint8>)
+    test_float32x4_binary(t, archsimd::Float32x4::sub, sub_slice<float32>)
+    test_float64x2_binary(t, archsimd::Float64x2::sub, sub_slice<float>)
+    test_int32x4_binary(t, archsimd::Int32x4::sub, sub_slice<int32>)
+    test_int16x8_binary(t, archsimd::Int16x8::sub, sub_slice<int16>)
+    test_int64x2_binary(t, archsimd::Int64x2::sub, sub_slice<int64>)
+    test_int8x16_binary(t, archsimd::Int8x16::sub, sub_slice<int8>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::sub, sub_slice<uint32>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::sub, sub_slice<uint16>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::sub, sub_slice<uint64>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::sub, sub_slice<uint8>)
 }
 
 export function test_max(t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        test_float32x4_binary(t, archsimd::float32x4.max, max_slice<float32>)
-        test_float64x2_binary(t, archsimd::float64x2.max, max_slice<float>)
+        test_float32x4_binary(t, archsimd::Float32x4::max, max_slice<float32>)
+        test_float64x2_binary(t, archsimd::Float64x2::max, max_slice<float>)
     }
-    test_int8x16_binary(t, archsimd::int8x16.max, max_slice<int8>)
-    test_int16x8_binary(t, archsimd::int16x8.max, max_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.max, max_slice<int32>)
-    test_uint8x16_binary(t, archsimd::uint8x16.max, max_slice<uint8>)
-    test_uint16x8_binary(t, archsimd::uint16x8.max, max_slice<uint16>)
-    test_uint32x4_binary(t, archsimd::uint32x4.max, max_slice<uint32>)
+    test_int8x16_binary(t, archsimd::Int8x16::max, max_slice<int8>)
+    test_int16x8_binary(t, archsimd::Int16x8::max, max_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::max, max_slice<int32>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::max, max_slice<uint8>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::max, max_slice<uint16>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::max, max_slice<uint32>)
 }
 
 export function test_min(t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        test_float32x4_binary(t, archsimd::float32x4.min, min_slice<float32>)
-        test_float64x2_binary(t, archsimd::float64x2.min, min_slice<float>)
+        test_float32x4_binary(t, archsimd::Float32x4::min, min_slice<float32>)
+        test_float64x2_binary(t, archsimd::Float64x2::min, min_slice<float>)
     }
-    test_int8x16_binary(t, archsimd::int8x16.min, min_slice<int8>)
-    test_int16x8_binary(t, archsimd::int16x8.min, min_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.min, min_slice<int32>)
-    test_uint8x16_binary(t, archsimd::uint8x16.min, min_slice<uint8>)
-    test_uint16x8_binary(t, archsimd::uint16x8.min, min_slice<uint16>)
-    test_uint32x4_binary(t, archsimd::uint32x4.min, min_slice<uint32>)
+    test_int8x16_binary(t, archsimd::Int8x16::min, min_slice<int8>)
+    test_int16x8_binary(t, archsimd::Int16x8::min, min_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::min, min_slice<int32>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::min, min_slice<uint8>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::min, min_slice<uint16>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::min, min_slice<uint32>)
 }
 
 export function test_and(t: &testing::T) {
-    test_int16x8_binary(t, archsimd::int16x8.and, and_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.and, and_slice<int32>)
-    test_int64x2_binary(t, archsimd::int64x2.and, and_slice<int64>)
-    test_int8x16_binary(t, archsimd::int8x16.and, and_slice<int8>)
-    test_uint16x8_binary(t, archsimd::uint16x8.and, and_slice<uint16>)
-    test_uint32x4_binary(t, archsimd::uint32x4.and, and_slice<uint32>)
-    test_uint64x2_binary(t, archsimd::uint64x2.and, and_slice<uint64>)
-    test_uint8x16_binary(t, archsimd::uint8x16.and, and_slice<uint8>)
+    test_int16x8_binary(t, archsimd::Int16x8::and, and_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::and, and_slice<int32>)
+    test_int64x2_binary(t, archsimd::Int64x2::and, and_slice<int64>)
+    test_int8x16_binary(t, archsimd::Int8x16::and, and_slice<int8>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::and, and_slice<uint16>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::and, and_slice<uint32>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::and, and_slice<uint64>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::and, and_slice<uint8>)
 }
 
 export function test_and_not(t: &testing::T) {
-    test_int16x8_binary(t, archsimd::int16x8.and_not, and_not_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.and_not, and_not_slice<int32>)
-    test_int64x2_binary(t, archsimd::int64x2.and_not, and_not_slice<int64>)
-    test_int8x16_binary(t, archsimd::int8x16.and_not, and_not_slice<int8>)
-    test_uint8x16_binary(t, archsimd::uint8x16.and_not, and_not_slice<uint8>)
-    test_uint16x8_binary(t, archsimd::uint16x8.and_not, and_not_slice<uint16>)
-    test_uint32x4_binary(t, archsimd::uint32x4.and_not, and_not_slice<uint32>)
-    test_uint64x2_binary(t, archsimd::uint64x2.and_not, and_not_slice<uint64>)
+    test_int16x8_binary(t, archsimd::Int16x8::and_not, and_not_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::and_not, and_not_slice<int32>)
+    test_int64x2_binary(t, archsimd::Int64x2::and_not, and_not_slice<int64>)
+    test_int8x16_binary(t, archsimd::Int8x16::and_not, and_not_slice<int8>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::and_not, and_not_slice<uint8>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::and_not, and_not_slice<uint16>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::and_not, and_not_slice<uint32>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::and_not, and_not_slice<uint64>)
 }
 
 export function test_xor(t: &testing::T) {
-    test_int16x8_binary(t, archsimd::int16x8.xor, xor_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.xor, xor_slice<int32>)
-    test_int64x2_binary(t, archsimd::int64x2.xor, xor_slice<int64>)
-    test_int8x16_binary(t, archsimd::int8x16.xor, xor_slice<int8>)
-    test_uint16x8_binary(t, archsimd::uint16x8.xor, xor_slice<uint16>)
-    test_uint32x4_binary(t, archsimd::uint32x4.xor, xor_slice<uint32>)
-    test_uint64x2_binary(t, archsimd::uint64x2.xor, xor_slice<uint64>)
-    test_uint8x16_binary(t, archsimd::uint8x16.xor, xor_slice<uint8>)
+    test_int16x8_binary(t, archsimd::Int16x8::xor, xor_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::xor, xor_slice<int32>)
+    test_int64x2_binary(t, archsimd::Int64x2::xor, xor_slice<int64>)
+    test_int8x16_binary(t, archsimd::Int8x16::xor, xor_slice<int8>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::xor, xor_slice<uint16>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::xor, xor_slice<uint32>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::xor, xor_slice<uint64>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::xor, xor_slice<uint8>)
 }
 
 export function test_or(t: &testing::T) {
-    test_int16x8_binary(t, archsimd::int16x8.or, or_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.or, or_slice<int32>)
-    test_int64x2_binary(t, archsimd::int64x2.or, or_slice<int64>)
-    test_int8x16_binary(t, archsimd::int8x16.or, or_slice<int8>)
-    test_uint16x8_binary(t, archsimd::uint16x8.or, or_slice<uint16>)
-    test_uint32x4_binary(t, archsimd::uint32x4.or, or_slice<uint32>)
-    test_uint64x2_binary(t, archsimd::uint64x2.or, or_slice<uint64>)
-    test_uint8x16_binary(t, archsimd::uint8x16.or, or_slice<uint8>)
+    test_int16x8_binary(t, archsimd::Int16x8::or, or_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::or, or_slice<int32>)
+    test_int64x2_binary(t, archsimd::Int64x2::or, or_slice<int64>)
+    test_int8x16_binary(t, archsimd::Int8x16::or, or_slice<int8>)
+    test_uint16x8_binary(t, archsimd::Uint16x8::or, or_slice<uint16>)
+    test_uint32x4_binary(t, archsimd::Uint32x4::or, or_slice<uint32>)
+    test_uint64x2_binary(t, archsimd::Uint64x2::or, or_slice<uint64>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::or, or_slice<uint8>)
 }
 
 export function test_mul(t: &testing::T) {
-    test_float32x4_binary(t, archsimd::float32x4.mul, mul_slice<float32>)
-    test_float64x2_binary(t, archsimd::float64x2.mul, mul_slice<float>)
-    test_int8x16_binary(t, archsimd::int8x16.mul, mul_slice<int8>)
-    test_uint8x16_binary(t, archsimd::uint8x16.mul, mul_slice<uint8>)
-    test_int16x8_binary(t, archsimd::int16x8.mul, mul_slice<int16>)
-    test_int32x4_binary(t, archsimd::int32x4.mul, mul_slice<int32>)
+    test_float32x4_binary(t, archsimd::Float32x4::mul, mul_slice<float32>)
+    test_float64x2_binary(t, archsimd::Float64x2::mul, mul_slice<float>)
+    test_int8x16_binary(t, archsimd::Int8x16::mul, mul_slice<int8>)
+    test_uint8x16_binary(t, archsimd::Uint8x16::mul, mul_slice<uint8>)
+    test_int16x8_binary(t, archsimd::Int16x8::mul, mul_slice<int16>)
+    test_int32x4_binary(t, archsimd::Int32x4::mul, mul_slice<int32>)
 }
 
 export function test_div(t: &testing::T) {
-    test_float32x4_binary(t, archsimd::float32x4.div, div_slice<float32>)
-    test_float64x2_binary(t, archsimd::float64x2.div, div_slice<float>)
+    test_float32x4_binary(t, archsimd::Float32x4::div, div_slice<float32>)
+    test_float64x2_binary(t, archsimd::Float64x2::div, div_slice<float>)
 }
 
 export function test_get_elem(mutable t: &testing::T) {
@@ -127,7 +127,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(2)
             if e != a[2] {
-                t.common.errorf("Int8x16.GetElem(2) = %d, want %d", e, a[2])
+                t.errorf("Int8x16.GetElem(2) = %d, want %d", e, a[2])
             }
         }
     }
@@ -137,7 +137,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(3)
             if e != a[3] {
-                t.common.errorf("Int16x8.GetElem(3) = %d, want %d", e, a[3])
+                t.errorf("Int16x8.GetElem(3) = %d, want %d", e, a[3])
             }
         }
     }
@@ -147,7 +147,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(1)
             if e != a[1] {
-                t.common.errorf("Int32x4.GetElem(1) = %d, want %d", e, a[1])
+                t.errorf("Int32x4.GetElem(1) = %d, want %d", e, a[1])
             }
         }
     }
@@ -157,7 +157,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(0)
             if e != a[0] {
-                t.common.errorf("Int64x2.GetElem(0) = %d, want %d", e, a[0])
+                t.errorf("Int64x2.GetElem(0) = %d, want %d", e, a[0])
             }
         }
     }
@@ -167,7 +167,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(5)
             if e != a[5] {
-                t.common.errorf("Uint8x16.GetElem(5) = %d, want %d", e, a[5])
+                t.errorf("Uint8x16.GetElem(5) = %d, want %d", e, a[5])
             }
         }
     }
@@ -177,7 +177,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(7)
             if e != a[7] {
-                t.common.errorf("Uint16x8.GetElem(7) = %d, want %d", e, a[7])
+                t.errorf("Uint16x8.GetElem(7) = %d, want %d", e, a[7])
             }
         }
     }
@@ -187,7 +187,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(2)
             if e != a[2] {
-                t.common.errorf("Uint32x4.GetElem(2) = %d, want %d", e, a[2])
+                t.errorf("Uint32x4.GetElem(2) = %d, want %d", e, a[2])
             }
         }
     }
@@ -197,7 +197,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(1)
             if e != a[1] {
-                t.common.errorf("Uint64x2.GetElem(1) = %d, want %d", e, a[1])
+                t.errorf("Uint64x2.GetElem(1) = %d, want %d", e, a[1])
             }
         }
     }
@@ -207,7 +207,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(3)
             if e != a[3] {
-                t.common.errorf("Float32x4.GetElem(3) = %f, want %f", e, a[3])
+                t.errorf("Float32x4.GetElem(3) = %f, want %f", e, a[3])
             }
         }
     }
@@ -217,7 +217,7 @@ export function test_get_elem(mutable t: &testing::T) {
         {
             let e = v.get_elem(0)
             if e != a[0] {
-                t.common.errorf("Float64x2.GetElem(0) = %f, want %f", e, a[0])
+                t.errorf("Float64x2.GetElem(0) = %f, want %f", e, a[0])
             }
         }
     }

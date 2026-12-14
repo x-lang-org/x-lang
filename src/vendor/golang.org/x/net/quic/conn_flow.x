@@ -29,7 +29,7 @@ struct ConnInflow {
 }
 
 function (mutable c: &Conn).inflow_init() {
-    c.streams.inflow.sent_limit = c.config.max_conn_read_buffer_size()
+    c.streams.inflow.sent_limit = c.config.max_conn_read_buffer_size_inner()
     c.streams.inflow.new_limit = c.streams.inflow.sent_limit
 }
 
@@ -64,7 +64,7 @@ function (mutable c: &Conn).send_max_data_update() {
 }
 
 function (mutable c: &Conn).should_update_flow_control(credit: int64) -> boolean {
-    return should_update_flow_control(c.config.max_conn_read_buffer_size(), credit)
+    return should_update_flow_control(c.config.max_conn_read_buffer_size_inner(), credit)
 }
 
 // Conn.handle_stream_bytes_received records that the peer has sent us stream data.

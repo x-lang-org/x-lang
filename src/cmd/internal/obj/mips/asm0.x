@@ -370,9 +370,9 @@ let mutable optab: [Optab] = [Optab {
     flag: 0,
 }, Optab { as: ABREAK, a1: C_NONE, a2: C_NONE, a3: C_NONE, type_: 5, size: 4, param: 0, family: 0, flag: 0 }, Optab { as: obj::AUNDEF, a1: C_NONE, a2: C_NONE, a3: C_NONE, type_: 49, size: 4, param: 0, family: 0, flag: 0 }, Optab { as: obj::APCDATA, a1: C_LCON, a2: C_NONE, a3: C_LCON, type_: 0, size: 0, param: 0, family: 0, flag: 0 }, Optab { as: obj::AFUNCDATA, a1: C_SCON, a2: C_NONE, a3: C_ADDR, type_: 0, size: 0, param: 0, family: 0, flag: 0 }, Optab { as: obj::ANOP, a1: C_NONE, a2: C_NONE, a3: C_NONE, type_: 0, size: 0, param: 0, family: 0, flag: 0 }, Optab { as: obj::ANOP, a1: C_LCON, a2: C_NONE, a3: C_NONE, type_: 0, size: 0, param: 0, family: 0, flag: 0 }, Optab { as: obj::ANOP, a1: C_REG, a2: C_NONE, a3: C_NONE, type_: 0, size: 0, param: 0, family: 0, flag: 0 }, Optab { as: obj::ANOP, a1: C_FREG, a2: C_NONE, a3: C_NONE, type_: 0, size: 0, param: 0, family: 0, flag: 0 }, Optab { as: obj::ADUFFZERO, a1: C_NONE, a2: C_NONE, a3: C_LBRA, type_: 11, size: 4, param: 0, family: 0, flag: 0 }, Optab { as: obj::ADUFFCOPY, a1: C_NONE, a2: C_NONE, a3: C_LBRA, type_: 11, size: 4, param: 0, family: 0, flag: 0 }, Optab { as: obj::AXXX, a1: C_NONE, a2: C_NONE, a3: C_NONE, type_: 0, size: 4, param: 0, family: 0, flag: 0 }]
 
-let mutable oprange: [[Optab]; 148] = ([[Optab]; 148])::zero()
+let mutable oprange: [[Optab]; ALAST & obj::A_MASK]
 
-let mutable xcmp: [[boolean; 36]; 36] = ([[boolean; 36]; 36])::zero()
+let mutable xcmp: [[boolean; C_NCLASS]; C_NCLASS]
 
 function span0(mutable ctxt: &obj::Link, mutable cursym: &obj::LSym, newprog: obj::ProgAlloc) {
     if ctxt.retpoline {

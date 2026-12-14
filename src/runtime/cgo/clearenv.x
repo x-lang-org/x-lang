@@ -10,7 +10,7 @@ import unsafe as _
 
 //go:cgo_import_static x_cgo_clearenv
 //go:linkname x_cgo_clearenv x_cgo_clearenv
-//go:linkname _cgo_clearenv runtime._cgo_clearenv
-let mutable x_cgo_clearenv: byte = 0
+//go:linkname cgo_clearenv runtime._cgo_clearenv
+let mutable x_cgo_clearenv: byte
 
 let cgo_clearenv = &x_cgo_clearenv

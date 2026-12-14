@@ -77,11 +77,11 @@ let mutable response_writer_state_pool = sync::Pool { new: function() -> any {
     return rws
 } }
 
-let mutable test_hook_on_conn: () -> unit = nil
+let mutable test_hook_on_conn: () -> unit
 
-let mutable test_hook_on_panic_mu: &sync::Mutex = nil
+let mutable test_hook_on_panic_mu: &sync::Mutex
 
-let mutable test_hook_on_panic: (&ServerConn, any) -> boolean = nil
+let mutable test_hook_on_panic: (&ServerConn, any) -> boolean
 
 // Server is an HTTP/2 server.
 export struct Server {
@@ -175,7 +175,7 @@ export struct ServeConnOpts {
     export saw_client_preface: boolean,
 }
 
-function (o: &ServeConnOpts).context() -> context::Context {
+function (o: &ServeConnOpts).context_inner() -> context::Context {
     if o != nil and o.context != nil {
         return o.context
     }
@@ -307,7 +307,7 @@ function (mutable s: &Server).serve_conn_inner(c: net::Conn, mutable opts: &Serv
 }
 
 function server_conn_base_context(c: net::Conn, mutable opts: &ServeConnOpts) -> (context::Context, () -> unit) {
-    return context::with_cancel(opts.context())
+    return context::with_cancel(opts.context_inner())
 }
 
 function (mutable sc: &ServerConn).reject_conn(err: ErrCode, debug: string) {
@@ -775,46 +775,49 @@ function (mutable sc: &ServerConn).serve(conf: Config) {
                 sc.note_body_read(m.st, m.n)
             }
             let msg = sc.serve_msg_ch.receive() => {
-                when msg is {
-                    (integer) -> unit as v => {
-                        v(loop_num)
-                    }
-                    &ServerMessage as v => {
-                        when v is {
-                            settings_timer_msg => {
-                                sc.logf("timeout waiting for SETTINGS frames from %v", sc.conn.remote_addr())
-                                return
-                            }
-                            idle_timer_msg => {
-                                sc.vlogf("connection is idle")
-                                sc.go_away(ERR_CODE_NO)
-                            }
-                            read_idle_timer_msg => {
-                                sc.handle_ping_timer(last_frame_time)
-                            }
-                            shutdown_timer_msg => {
-                                sc.vlogf("GOAWAY close timer fired; closing conn from %v", sc.conn.remote_addr())
-                                return
-                            }
-                            graceful_shutdown_msg => {
-                                sc.start_graceful_shutdown_internal()
-                            }
-                            handler_done_msg => {
-                                sc.handler_done()
-                            }
-                            _ => {
-                                panic("unknown timer")
+                {
+                    let v = msg
+                    when v is {
+                        (integer) -> unit as v => {
+                            v(loop_num)
+                        }
+                        &ServerMessage as v => {
+                            when v is {
+                                settings_timer_msg => {
+                                    sc.logf("timeout waiting for SETTINGS frames from %v", sc.conn.remote_addr())
+                                    return
+                                }
+                                idle_timer_msg => {
+                                    sc.vlogf("connection is idle")
+                                    sc.go_away(ERR_CODE_NO)
+                                }
+                                read_idle_timer_msg => {
+                                    sc.handle_ping_timer(last_frame_time)
+                                }
+                                shutdown_timer_msg => {
+                                    sc.vlogf("GOAWAY close timer fired; closing conn from %v", sc.conn.remote_addr())
+                                    return
+                                }
+                                graceful_shutdown_msg => {
+                                    sc.start_graceful_shutdown_internal()
+                                }
+                                handler_done_msg => {
+                                    sc.handler_done()
+                                }
+                                _ => {
+                                    panic("unknown timer")
+                                }
                             }
                         }
-                    }
-                    &StartPushRequest as v => {
-                        sc.start_push(v)
-                    }
-                    (&ServerConn) -> unit as v => {
-                        v(sc)
-                    }
-                    _ => {
-                        panic(fmt::sprintf("unexpected type %T", v))
+                        &StartPushRequest as v => {
+                            sc.start_push(v)
+                        }
+                        (&ServerConn) -> unit as v => {
+                            v(sc)
+                        }
+                        _ => {
+                            panic(fmt::sprintf("unexpected type %T", v))
+                        }
                     }
                 }
             }
@@ -1346,40 +1349,43 @@ function (mutable sc: &ServerConn).process_frame(f: Frame) -> Error {
         }
         return nil
     }
-    when f is {
-        &SettingsFrame as f => {
-            return sc.process_settings(f)
-        }
-        &MetaHeadersFrame as f => {
-            return sc.process_headers(f)
-        }
-        &WindowUpdateFrame as f => {
-            return sc.process_window_update(f)
-        }
-        &PingFrame as f => {
-            return sc.process_ping(f)
-        }
-        &DataFrame as f => {
-            return sc.process_data(f)
-        }
-        &RSTStreamFrame as f => {
-            return sc.process_reset_stream(f)
-        }
-        &PriorityFrame as f => {
-            return sc.process_priority(f)
-        }
-        &GoAwayFrame as f => {
-            return sc.process_go_away(f)
-        }
-        &PushPromiseFrame => {
-            return sc.count_error("push_promise", ERR_CODE_PROTOCOL as ConnectionError)
-        }
-        &PriorityUpdateFrame as f => {
-            return sc.process_priority_update(f)
-        }
-        _ => {
-            sc.vlogf("http2: server ignoring frame: %v", f.header())
-            return nil
+    {
+        let f = f
+        when f is {
+            &SettingsFrame as f => {
+                return sc.process_settings(f)
+            }
+            &MetaHeadersFrame as f => {
+                return sc.process_headers(f)
+            }
+            &WindowUpdateFrame as f => {
+                return sc.process_window_update(f)
+            }
+            &PingFrame as f => {
+                return sc.process_ping(f)
+            }
+            &DataFrame as f => {
+                return sc.process_data(f)
+            }
+            &RSTStreamFrame as f => {
+                return sc.process_reset_stream(f)
+            }
+            &PriorityFrame as f => {
+                return sc.process_priority(f)
+            }
+            &GoAwayFrame as f => {
+                return sc.process_go_away(f)
+            }
+            &PushPromiseFrame => {
+                return sc.count_error("push_promise", ERR_CODE_PROTOCOL as ConnectionError)
+            }
+            &PriorityUpdateFrame as f => {
+                return sc.process_priority_update(f)
+            }
+            _ => {
+                sc.vlogf("http2: server ignoring frame: %v", f.header())
+                return nil
+            }
         }
     }
 }

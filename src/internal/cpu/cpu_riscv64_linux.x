@@ -49,9 +49,10 @@ struct RiscvHWProbePairs {
     value: uint64,
 }
 
-//go:linkname riscvHWProbe
+//go:linkname riscv_hw_probe internal/cpu.riscvHWProbe
 extern function riscv_hw_probe(pairs: [RiscvHWProbePairs], flags: uint) -> boolean
 
+//go:linkname os_init internal/cpu.osInit
 function os_init() {
     let pairs: [RiscvHWProbePairs] = [RiscvHWProbePairs { key: RISCV_HWPROBE_KEY_IMA_EXT_0, value: 0 }, RiscvHWProbePairs { key: RISCV_HWPROBE_KEY_CPUPERF_0, value: 0 }]
     if not riscv_hw_probe(pairs, 0) {

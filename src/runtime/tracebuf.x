@@ -266,6 +266,7 @@ function (mutable tl: TraceLocker).writer() -> TraceWriter {
     return TraceWriter { trace_locker: tl, trace_buf: tl.mp.trace.buf[tl.gen % 2][tracev2::NO_EXPERIMENT] }
 }
 
+//go:linkname unsafe_trace_writer runtime.unsafeTraceWriter
 // unsafe_trace_writer produces a traceWriter that doesn't lock the trace.
 // It should only be used in contexts where either:
 // - Another traceLocker is held.
@@ -391,6 +392,7 @@ function (tl: TraceLocker).exp_writer(exp: tracev2::Experiment) -> TraceWriter {
     return TraceWriter { trace_locker: tl, trace_buf: tl.mp.trace.buf[tl.gen % 2][exp], exp: exp }
 }
 
+//go:linkname unsafe_trace_exp_writer runtime.unsafeTraceExpWriter
 // unsafe_trace_exp_writer produces a traceWriter for experimental trace batches
 // that doesn't lock the trace. Data written to experimental batches need not
 // conform to the standard trace format.
@@ -451,7 +453,7 @@ struct TraceBufHeader {
 struct TraceBuf {
     _not_in_heap: sys::NotInHeap,
     trace_buf_header: TraceBufHeader,
-    arr: [byte; 65504],
+    arr: [byte; tracev2::MAX_BATCH_SIZE - unsafe::sizeof(TraceBufHeader {})],
 }
 
 // TraceBuf.byte appends v to buf.
@@ -534,6 +536,7 @@ function (mutable buf: &TraceBuf).varint_at(mutable pos: integer, mutable v: uin
     }
 }
 
+//go:linkname trace_buf_flush runtime.traceBufFlush
 // trace_buf_flush flushes a trace buffer.
 // Must run on the system stack because trace.lock must be held.
 //go:systemstack

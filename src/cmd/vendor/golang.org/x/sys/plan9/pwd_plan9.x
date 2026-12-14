@@ -5,16 +5,19 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/plan9/pwd_plan9.go
 module plan9
 
-import syscall
+import syscall as syscall_pkg
+import unsafe as _
 
 function fixwd() {
-    syscall::fixwd()
+    syscall_pkg::fixwd()
 }
 
+//go:linkname getwd golang.org/x/sys/plan9.Getwd
 export function getwd() -> (string, Error) {
-    return syscall::getwd()
+    return syscall_pkg::getwd()
 }
 
+//go:linkname chdir golang.org/x/sys/plan9.Chdir
 export function chdir(path: string) -> Error {
-    return syscall::chdir(path)
+    return syscall_pkg::chdir(path)
 }

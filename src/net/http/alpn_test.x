@@ -25,10 +25,10 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
             w.write(r.tls.negotiated_protocol as [byte])
         }
         if r.remote_addr == "" {
-            t.common.error("request with no RemoteAddr")
+            t.error("request with no RemoteAddr")
         }
         if r.body == nil {
-            t.common.errorf("request with nil Body")
+            t.errorf("request with nil Body")
         }
     } as HandlerFunc)
     ts.tls = &tls::Config { next_protos: ["unhandled-proto", "tls-0.9"] }
@@ -39,17 +39,17 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
         let mutable c = ts.client()
         let (res, mutable err) = c.get(ts.url)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable body: [byte] = nil
         (body, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let want = "path=/,proto="
             if body as string != want {
-                t.common.errorf("plain request = %q; want %q", body, want)
+                t.errorf("plain request = %q; want %q", body, want)
             }
         }
     }
@@ -64,7 +64,7 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
             defer res.body.close()
             let mutable buf = bytes::Buffer {}
             res.write(&buf)
-            t.common.errorf("expected error on unhandled-proto request; got: %s", buf.bytes())
+            t.errorf("expected error on unhandled-proto request; got: %s", buf.bytes())
         }
     }
     {
@@ -73,18 +73,18 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
         tls_config.next_protos = ["tls-0.9"]
         let (mutable conn, mutable err) = tls::dial("tcp", ts.listener.addr().string(), tls_config)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         conn.write("GET /foo\n" as [byte])
         let mutable body: [byte] = nil
         (body, err) = io::read_all(conn)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let want = "path=/foo,proto=tls-0.9"
             if body as string != want {
-                t.common.errorf("plain request = %q; want %q", body, want)
+                t.errorf("plain request = %q; want %q", body, want)
             }
         }
     }

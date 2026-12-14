@@ -214,56 +214,59 @@ function (mutable h: &HTMLWriter).dump_node_html(n: syntax::Node, depth: integer
     if prefix != "" {
         h.html_writer_base.printf("%s", html::escape_string(prefix))
     }
-    when n is {
-        &syntax::BasicLit as n => {
-            h.html_writer_base.printf("%s-%v", op_name, html::escape_string(n.value))
-            h.dump_node_header_html(n)
-            return
-        }
-        &syntax::Name as n => {
-            let name = n.value
-            let hash = sha256::sum256(name as [byte])
-            let sym_id = "sym-" + hex::encode_to_string(hash[..<6])
-            h.html_writer_base.printf("%s-<span class=\"%s variable-name\">%s</span>", op_name, sym_id, html::escape_string(name))
-            h.dump_node_header_html(n)
-            if has_children {
-                h.html_writer_base.print("<span class=\"node-body\">")
-                defer h.html_writer_base.print("</span>")
-                {
-                    let obj = h.info.object_of(n)
-                    if obj != nil {
-                        h.dump_outline_node_html(depth + 1, "objectOf=", obj)
+    {
+        let n = n
+        when n is {
+            &syntax::BasicLit as n => {
+                h.html_writer_base.printf("%s-%v", op_name, html::escape_string(n.value))
+                h.dump_node_header_html(n)
+                return
+            }
+            &syntax::Name as n => {
+                let name = n.value
+                let hash = sha256::sum256(name as [byte])
+                let sym_id = "sym-" + hex::encode_to_string(hash[..<6])
+                h.html_writer_base.printf("%s-<span class=\"%s variable-name\">%s</span>", op_name, sym_id, html::escape_string(name))
+                h.dump_node_header_html(n)
+                if has_children {
+                    h.html_writer_base.print("<span class=\"node-body\">")
+                    defer h.html_writer_base.print("</span>")
+                    {
+                        let obj = h.info.object_of(n)
+                        if obj != nil {
+                            h.dump_outline_node_html(depth + 1, "objectOf=", obj)
+                        }
+                    }
+                    {
+                        let typ = h.info.type_of(n)
+                        if is_valid(typ) {
+                            h.dump_outline_node_html(depth + 1, "typeOf=", typ)
+                        }
                     }
                 }
-                {
-                    let typ = h.info.type_of(n)
-                    if is_valid(typ) {
-                        h.dump_outline_node_html(depth + 1, "typeOf=", typ)
+                return
+            }
+            syntax::Expr as n => {
+                h.html_writer_base.printf("%s", op_name)
+                h.dump_node_header_html(n)
+                if has_children {
+                    h.html_writer_base.print("<span class=\"node-body\">")
+                    defer h.html_writer_base.print("</span>")
+                    {
+                        let typ = h.info.type_of(n)
+                        if is_valid(typ) {
+                            h.dump_outline_node_html(depth + 1, "typeOf=", typ)
+                        }
                     }
                 }
             }
-            return
-        }
-        syntax::Expr as n => {
-            h.html_writer_base.printf("%s", op_name)
-            h.dump_node_header_html(n)
-            if has_children {
-                h.html_writer_base.print("<span class=\"node-body\">")
-                defer h.html_writer_base.print("</span>")
-                {
-                    let typ = h.info.type_of(n)
-                    if is_valid(typ) {
-                        h.dump_outline_node_html(depth + 1, "typeOf=", typ)
-                    }
+            _ => {
+                h.html_writer_base.printf("%s", op_name)
+                h.dump_node_header_html(n)
+                if has_children {
+                    h.html_writer_base.print("<span class=\"node-body\">")
+                    defer h.html_writer_base.print("</span>")
                 }
-            }
-        }
-        _ => {
-            h.html_writer_base.printf("%s", op_name)
-            h.dump_node_header_html(n)
-            if has_children {
-                h.html_writer_base.print("<span class=\"node-body\">")
-                defer h.html_writer_base.print("</span>")
             }
         }
     }

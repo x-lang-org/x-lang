@@ -35,19 +35,19 @@ export function test_predefined_tables(mutable t: &testing::T) {
         name: "literal",
         distribution: literal_predefined_distribution,
         table_bits: 6,
-        to_baseline: &Reader::make_literal_baseline_fse,
+        to_baseline: (&Reader)::make_literal_baseline_fse,
         predef: predefined_literal_table[..],
     }, struct { name: string, distribution: [int16], table_bits: integer, to_baseline: (&Reader, integer, [FseEntry], [FseBaselineEntry]) -> Error, predef: [FseBaselineEntry] } {
         name: "offset",
         distribution: offset_predefined_distribution,
         table_bits: 5,
-        to_baseline: &Reader::make_offset_baseline_fse,
+        to_baseline: (&Reader)::make_offset_baseline_fse,
         predef: predefined_offset_table[..],
     }, struct { name: string, distribution: [int16], table_bits: integer, to_baseline: (&Reader, integer, [FseEntry], [FseBaselineEntry]) -> Error, predef: [FseBaselineEntry] } {
         name: "match",
         distribution: match_predefined_distribution,
         table_bits: 6,
-        to_baseline: &Reader::make_match_baseline_fse,
+        to_baseline: (&Reader)::make_match_baseline_fse,
         predef: predefined_match_table[..],
     }]
     for test in tests {
@@ -57,18 +57,18 @@ export function test_predefined_tables(mutable t: &testing::T) {
             {
                 let err = r.build_fse(0, test.distribution, table, test.table_bits)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let baseline_table = ([FseBaselineEntry])::with_length(table.length())
             {
                 let err = test.to_baseline(&r, 0, table, baseline_table)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if not slices::equal(baseline_table, test.predef) {
-                t.common.errorf("got %v, want %v", baseline_table, test.predef)
+                t.errorf("got %v, want %v", baseline_table, test.predef)
             }
         })
     }

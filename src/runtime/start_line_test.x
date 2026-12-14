@@ -9,34 +9,43 @@ import fmt
 import internal.testenv
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname normal_func runtime.normalFunc
 function normal_func() -> integer {
     return caller_start_line(false)
 }
 
+//go:linkname multiline_declaration_func runtime.multilineDeclarationFunc
 function multiline_declaration_func() -> integer {
     return multiline_declaration_func1(0, 0, 0)
 }
 
+//go:linkname multiline_declaration_func1 runtime.multilineDeclarationFunc1
 //go:noinline
 function multiline_declaration_func1(a: integer, b: integer, c: integer) -> integer {
     return caller_start_line(false)
 }
 
+//go:linkname blank_lines_func runtime.blankLinesFunc
 function blank_lines_func() -> integer {
     return caller_start_line(false)
 }
 
+//go:linkname inline_func runtime.inlineFunc
 function inline_func() -> integer {
     return inline_func1()
 }
 
+//go:linkname inline_func1 runtime.inlineFunc1
 function inline_func1() -> integer {
     return caller_start_line(true)
 }
 
-let mutable closure_fn: () -> integer = nil
+//go:linkname closure_fn runtime.closureFn
+let mutable closure_fn: () -> integer
 
+//go:linkname normal_closure runtime.normalClosure
 function normal_closure() -> integer {
     closure_fn = function() -> integer {
         return caller_start_line(false)
@@ -44,12 +53,14 @@ function normal_closure() -> integer {
     return closure_fn()
 }
 
+//go:linkname inline_closure runtime.inlineClosure
 function inline_closure() -> integer {
     return function() -> integer {
         return caller_start_line(true)
     }()
 }
 
+//go:linkname test_start_line runtime.TestStartLine
 export function test_start_line(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let test_cases: [struct { name: string, fn: () -> integer, want: integer }] = [
@@ -64,12 +75,13 @@ export function test_start_line(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let got = tc.fn()
             if got != tc.want {
-                t.common.errorf("start line got %d want %d", got, tc.want)
+                t.errorf("start line got %d want %d", got, tc.want)
             }
         })
     }
 }
 
+//go:linkname caller_start_line runtime.callerStartLine
 //go:noinline
 function caller_start_line(want_inlined: boolean) -> integer {
     let pcs: [uintptr; 1] = ([uintptr; 1])::zero()

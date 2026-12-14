@@ -17,7 +17,7 @@ export function test_index(mutable t: &testing::T) {
         let got = index_conflicts(pat, &idx)
         let want = true_conflicts(pat, patterns[..<i])
         if not slices::equal(got, want) {
-            t.common.fatalf("%q:\ngot  %q\nwant %q", pat, got, want)
+            t.fatalf("%q:\ngot  %q\nwant %q", pat, got, want)
         }
         idx.add_pattern(pat)
     }
@@ -160,7 +160,7 @@ export function benchmark_multi_conflicts(mutable b: &testing::B) {
             for p in pats {
                 let got = index_conflicts(p, &idx)
                 if got.length() != 0 {
-                    b.common.fatalf("got %d conflicts, want 0", got.length())
+                    b.fatalf("got %d conflicts, want 0", got.length())
                 }
                 idx.add_pattern(p)
             }
@@ -169,7 +169,7 @@ export function benchmark_multi_conflicts(mutable b: &testing::B) {
                     let g = idx.multis.length()
                     let w = N_MULTIS
                     if g != w {
-                        b.common.fatalf("got %d multis, want %d", g, w)
+                        b.fatalf("got %d multis, want %d", g, w)
                     }
                 }
             }

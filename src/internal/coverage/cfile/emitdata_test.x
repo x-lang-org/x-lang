@@ -21,10 +21,10 @@ const FIXED_TEST_DIR = false
 
 export function test_coverage_apis(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test: too long for short mode")
+        t.skipf("skipping test: too long for short mode")
     }
     testenv::must_have_go_build(t)
-    let mutable dir = t.common.temp_dir()
+    let mutable dir = t.temp_dir()
     if FIXED_TEST_DIR {
         dir = "/tmp/qqqzzz"
         os::remove_all(dir)
@@ -40,8 +40,8 @@ export function test_coverage_apis(mutable t: &testing::T) {
     let bdir2 = mkdir(t, filepath::join(dir, "build2"))
     let hargs2 = ["-coverpkg=all", "-covermode=" + non_atomic_mode]
     let non_atomic_harness_path = build_harness(t, bdir2, hargs2)
-    t.common.logf("atomic harness path is %s", atomic_harness_path)
-    t.common.logf("non-atomic harness path is %s", non_atomic_harness_path)
+    t.logf("atomic harness path is %s", atomic_harness_path)
+    t.logf("non-atomic harness path is %s", non_atomic_harness_path)
     t.run("emitToDir", function(mutable t: &testing::T) {
         t.parallel()
         test_emit_to_dir(t, atomic_harness_path, dir)
@@ -96,13 +96,13 @@ function upmerge_cover_data(mutable t: &testing::T, gocoverdir: string, mode: st
         return
     }
     let args = ["tool", "covdata", "merge", "-pkg=runtime/coverage", "-o", test_go_cover_dir, "-i", gocoverdir]
-    t.common.logf("up-merge of covdata from %s to %s", gocoverdir, test_go_cover_dir)
-    t.common.logf("executing: go %+v", args)
+    t.logf("up-merge of covdata from %s to %s", gocoverdir, test_go_cover_dir)
+    t.logf("executing: go %+v", args)
     let mutable cmd = exec::command(testenv::go_tool_path(t), args...)
     {
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("covdata merge failed (%v): %s", err, b)
+            t.fatalf("covdata merge failed (%v): %s", err, b)
         }
     }
 }
@@ -118,18 +118,18 @@ function build_harness(mutable t: &testing::T, dir: string, opts: [string]) -> s
     {
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed (%v): %s", err, b)
+            t.fatalf("build failed (%v): %s", err, b)
         }
     }
     return harness_path
 }
 
 function mkdir(mutable t: &testing::T, d: string) -> string {
-    t.common.helper()
+    t.helper()
     {
         let err = os::mkdir(d, 0o777)
         if err != nil {
-            t.common.fatalf("mkdir failed: %v", err)
+            t.fatalf("mkdir failed: %v", err)
         }
     }
     return d
@@ -139,7 +139,7 @@ function mkdir(mutable t: &testing::T, d: string) -> string {
 // GOCOVERDIR to 'gcd' (if setGoCoverDir is TRUE) or removes
 // GOCOVERDIR from the environment (if setGoCoverDir is false).
 function update_go_cover_dir(env: [string], gcd: string, set_go_cover_dir: boolean) -> [string] {
-    let mutable rv = []
+    let mutable rv: [string] = []
     let mutable found = false
     for v in env {
         if strings::has_prefix(v, "GOCOVERDIR=") {
@@ -158,7 +158,7 @@ function update_go_cover_dir(env: [string], gcd: string, set_go_cover_dir: boole
 }
 
 function run_harness(mutable t: &testing::T, harness_path: string, tp: string, set_go_cover_dir: boolean, rdir: string, edir: string) -> (string, Error) {
-    t.common.logf("running: %s -tp %s -o %s with rdir=%s and GOCOVERDIR=%v", harness_path, tp, edir, rdir, set_go_cover_dir)
+    t.logf("running: %s -tp %s -o %s with rdir=%s and GOCOVERDIR=%v", harness_path, tp, edir, rdir, set_go_cover_dir)
     let mutable cmd = exec::command(harness_path, "-tp", tp, "-o", edir)
     cmd.dir = rdir
     cmd.env = update_go_cover_dir(os::environ(), rdir, set_go_cover_dir)
@@ -168,11 +168,11 @@ function run_harness(mutable t: &testing::T, harness_path: string, tp: string, s
 
 function test_for_specific_functions(mutable t: &testing::T, dir: string, want: [string], avoid: [string]) -> string {
     let args = ["tool", "covdata", "debugdump", "-live", "-pkg=command-line-arguments", "-i=" + dir]
-    t.common.logf("running: go %v\n", args)
+    t.logf("running: go %v\n", args)
     let mutable cmd = exec::command(testenv::go_tool_path(t), args...)
     let (b, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("'go tool covdata failed (%v): %s", err, b)
+        t.fatalf("'go tool covdata failed (%v): %s", err, b)
     }
     let output = b as string
     let mutable rval = ""
@@ -190,7 +190,7 @@ function test_for_specific_functions(mutable t: &testing::T, dir: string, want: 
         }
     }
     if rval != "" {
-        t.common.logf("=-= begin output:\n%s\n=-= end output\n", output)
+        t.logf("=-= begin output:\n%s\n=-= end output\n", output)
     }
     return rval
 }
@@ -212,7 +212,7 @@ function with_and_without_runner(f: (boolean, string) -> unit) {
 }
 
 function mktestdirs(mutable t: &testing::T, tag: string, tp: string, dir: string) -> (string, string) {
-    t.common.helper()
+    t.helper()
     let rdir = mkdir(t, filepath::join(dir, tp + "-rdir-" + tag))
     let edir = mkdir(t, filepath::join(dir, tp + "-edir-" + tag))
     return (rdir, edir)
@@ -224,13 +224,13 @@ function test_emit_to_dir(mutable t: &testing::T, harness_path: string, dir: str
         let (rdir, edir) = mktestdirs(t, tag, tp, dir)
         let (output, mutable err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp emitDir': %v", err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp emitDir': %v", err)
         }
         let mutable dents: [os::DirEntry] = nil
         (dents, err) = os::read_dir(edir)
         if err != nil {
-            t.common.fatalf("os.ReadDir(%s) failed: %v", edir, err)
+            t.fatalf("os.ReadDir(%s) failed: %v", edir, err)
         }
         let mutable mfc = 0
         let mutable cdc = 0
@@ -247,10 +247,10 @@ function test_emit_to_dir(mutable t: &testing::T, harness_path: string, dir: str
         let wantmf = 1
         let wantcf = 1
         if mfc != wantmf {
-            t.common.errorf("EmitToDir: want %d meta-data files, got %d\n", wantmf, mfc)
+            t.errorf("EmitToDir: want %d meta-data files, got %d\n", wantmf, mfc)
         }
         if cdc != wantcf {
-            t.common.errorf("EmitToDir: want %d counter-data files, got %d\n", wantcf, cdc)
+            t.errorf("EmitToDir: want %d counter-data files, got %d\n", wantcf, cdc)
         }
         upmerge_cover_data(t, edir, "atomic")
         upmerge_cover_data(t, rdir, "atomic")
@@ -263,15 +263,15 @@ function test_emit_to_writer(mutable t: &testing::T, harness_path: string, dir: 
         let (rdir, edir) = mktestdirs(t, tag, tp, dir)
         let (output, err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp %s': %v", tp, err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp %s': %v", tp, err)
         }
         let want = ["main", tp]
         let avoid = ["final"]
         {
             let msg = test_for_specific_functions(t, edir, want, avoid)
             if msg != "" {
-                t.common.errorf("coverage data from %q output match failed: %s", tp, msg)
+                t.errorf("coverage data from %q output match failed: %s", tp, msg)
             }
         }
         upmerge_cover_data(t, edir, "atomic")
@@ -285,8 +285,8 @@ function test_emit_to_nonexistent_dir(mutable t: &testing::T, harness_path: stri
         let (rdir, edir) = mktestdirs(t, tag, tp, dir)
         let (output, err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp %s': %v", tp, err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp %s': %v", tp, err)
         }
         upmerge_cover_data(t, edir, "atomic")
         upmerge_cover_data(t, rdir, "atomic")
@@ -300,14 +300,14 @@ function test_emit_to_unwritable_dir(mutable t: &testing::T, harness_path: strin
         {
             let err = os::chmod(edir, 0o555)
             if err != nil {
-                t.common.fatalf("chmod failed: %v", err)
+                t.fatalf("chmod failed: %v", err)
             }
         }
         defer os::chmod(edir, 0o777)
         let (output, err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp %s': %v", tp, err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp %s': %v", tp, err)
         }
         upmerge_cover_data(t, edir, "atomic")
         upmerge_cover_data(t, rdir, "atomic")
@@ -320,8 +320,8 @@ function test_emit_to_nil_writer(mutable t: &testing::T, harness_path: string, d
         let (rdir, edir) = mktestdirs(t, tag, tp, dir)
         let (output, err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp %s': %v", tp, err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp %s': %v", tp, err)
         }
         upmerge_cover_data(t, edir, "atomic")
         upmerge_cover_data(t, rdir, "atomic")
@@ -334,8 +334,8 @@ function test_emit_to_failing_writer(mutable t: &testing::T, harness_path: strin
         let (rdir, edir) = mktestdirs(t, tag, tp, dir)
         let (output, err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp %s': %v", tp, err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp %s': %v", tp, err)
         }
         upmerge_cover_data(t, edir, "atomic")
         upmerge_cover_data(t, rdir, "atomic")
@@ -348,16 +348,16 @@ function test_emit_with_counter_clear(mutable t: &testing::T, harness_path: stri
         let (rdir, edir) = mktestdirs(t, tag, tp, dir)
         let (output, err) = run_harness(t, harness_path, tp, set_go_cover_dir, rdir, edir)
         if err != nil {
-            t.common.logf("%s", output)
-            t.common.fatalf("running 'harness -tp %s': %v", tp, err)
+            t.logf("%s", output)
+            t.fatalf("running 'harness -tp %s': %v", tp, err)
         }
         let want = [tp, "postClear"]
         let avoid = ["preClear", "main", "final"]
         {
             let msg = test_for_specific_functions(t, edir, want, avoid)
             if msg != "" {
-                t.common.logf("%s", output)
-                t.common.errorf("coverage data from %q output match failed: %s", tp, msg)
+                t.logf("%s", output)
+                t.errorf("coverage data from %q output match failed: %s", tp, msg)
             }
         }
         upmerge_cover_data(t, edir, "atomic")
@@ -371,13 +371,13 @@ function test_emit_to_dir_non_atomic(mutable t: &testing::T, harness_path: strin
     let (rdir, edir) = mktestdirs(t, tag, tp, dir)
     let (output, err) = run_harness(t, harness_path, tp, true, rdir, edir)
     if err == nil {
-        t.common.logf("%s", output)
-        t.common.fatalf("running 'harness -tp %s': did not get expected error", tp)
+        t.logf("%s", output)
+        t.fatalf("running 'harness -tp %s': did not get expected error", tp)
     }
     let got = strings::trim_space(output as string)
     let want = "WriteCountersDir invoked for program built"
     if not strings::contains(got, want) {
-        t.common.errorf("running 'harness -tp %s': got:\n%s\nwant: %s", tp, got, want)
+        t.errorf("running 'harness -tp %s': got:\n%s\nwant: %s", tp, got, want)
     }
     upmerge_cover_data(t, edir, na_mode)
     upmerge_cover_data(t, rdir, na_mode)
@@ -389,13 +389,13 @@ function test_emit_to_writer_non_atomic(mutable t: &testing::T, harness_path: st
     let (rdir, edir) = mktestdirs(t, tag, tp, dir)
     let (output, err) = run_harness(t, harness_path, tp, true, rdir, edir)
     if err == nil {
-        t.common.logf("%s", output)
-        t.common.fatalf("running 'harness -tp %s': did not get expected error", tp)
+        t.logf("%s", output)
+        t.fatalf("running 'harness -tp %s': did not get expected error", tp)
     }
     let got = strings::trim_space(output as string)
     let want = "WriteCounters invoked for program built"
     if not strings::contains(got, want) {
-        t.common.errorf("running 'harness -tp %s': got:\n%s\nwant: %s", tp, got, want)
+        t.errorf("running 'harness -tp %s': got:\n%s\nwant: %s", tp, got, want)
     }
     upmerge_cover_data(t, edir, na_mode)
     upmerge_cover_data(t, rdir, na_mode)
@@ -407,13 +407,13 @@ function test_emit_with_counter_clear_non_atomic(mutable t: &testing::T, harness
     let (rdir, edir) = mktestdirs(t, tag, tp, dir)
     let (output, err) = run_harness(t, harness_path, tp, true, rdir, edir)
     if err == nil {
-        t.common.logf("%s", output)
-        t.common.fatalf("running 'harness -tp %s' nonatomic: did not get expected error", tp)
+        t.logf("%s", output)
+        t.fatalf("running 'harness -tp %s' nonatomic: did not get expected error", tp)
     }
     let got = strings::trim_space(output as string)
     let want = "ClearCounters invoked for program built"
     if not strings::contains(got, want) {
-        t.common.errorf("running 'harness -tp %s': got:\n%s\nwant: %s", tp, got, want)
+        t.errorf("running 'harness -tp %s': got:\n%s\nwant: %s", tp, got, want)
     }
     upmerge_cover_data(t, edir, na_mode)
     upmerge_cover_data(t, rdir, na_mode)
@@ -421,63 +421,63 @@ function test_emit_with_counter_clear_non_atomic(mutable t: &testing::T, harness
 
 export function test_apis_on_nocover_binary(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test: too long for short mode")
+        t.skipf("skipping test: too long for short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let bdir = mkdir(t, filepath::join(dir, "nocover"))
     let edir = mkdir(t, filepath::join(dir, "emitDirNo"))
     let harness_path = build_harness(t, bdir, nil)
     let (output, err) = run_harness(t, harness_path, "emitToDir", false, edir, edir)
     if err == nil {
-        t.common.fatalf("expected error on TestApisOnNocoverBinary harness run")
+        t.fatalf("expected error on TestApisOnNocoverBinary harness run")
     }
     const WANT = "not built with -cover"
     if not strings::contains(output, WANT) {
-        t.common.errorf("error output does not contain %q: %s", WANT, output)
+        t.errorf("error output does not contain %q: %s", WANT, output)
     }
 }
 
 export function test_issue56006_emit_data_race_cover_running_goroutine(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test: too long for short mode")
+        t.skipf("skipping test: too long for short mode")
     }
     testenv::must_have_go_run(t)
     if not platform::race_detector_supported(runtime::GOOS, runtime::GOARCH) or not testenv::has_cgo() {
-        t.common.skip("skipped due to lack of race detector support / CGO")
+        t.skip("skipped due to lack of race detector support / CGO")
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "test", "-cover", "-race")
     cmd.dir = filepath::join("testdata", "issue56006")
     let (b, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go test -cover -race failed: %v\n%s", err, b)
+        t.fatalf("go test -cover -race failed: %v\n%s", err, b)
     }
     let avoid = ["DATA RACE"]
     for no in avoid {
         if strings::contains(b as string, no) {
-            t.common.logf("%s\n", b as string)
-            t.common.fatalf("found %s in test output, not permitted", no)
+            t.logf("%s\n", b as string)
+            t.fatalf("found %s in test output, not permitted", no)
         }
     }
 }
 
 export function test_issue59563_truncated_cover_pkg_all(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test: too long for short mode")
+        t.skipf("skipping test: too long for short mode")
     }
     testenv::must_have_go_run(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let ppath = filepath::join(tmpdir, "foo.cov")
     let mutable cmd = exec::command(testenv::go_tool_path(t), "test", "-coverpkg=all", "-coverprofile=" + ppath)
     cmd.dir = filepath::join("testdata", "issue59563")
     let (mutable b, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go test -cover failed: %v\n%s", err, b)
+        t.fatalf("go test -cover failed: %v\n%s", err, b)
     }
     cmd = exec::command(testenv::go_tool_path(t), "tool", "cover", "-func=" + ppath)
     (b, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go tool cover -func failed: %v", err)
+        t.fatalf("go tool cover -func failed: %v", err)
     }
     let lines = strings::split(b as string, "\n")
     let mutable nfound = 0
@@ -493,15 +493,15 @@ export function test_issue59563_truncated_cover_pkg_all(mutable t: &testing::T) 
         nfound += 1
         let want = "100.0%"
         if f[f.length() - 1] != want {
-            t.common.errorf("wanted %s got: %q\n", want, line)
+            t.errorf("wanted %s got: %q\n", want, line)
             bad = true
         }
     }
     if nfound != 1 {
-        t.common.errorf("wanted 1 found, got %d\n", nfound)
+        t.errorf("wanted 1 found, got %d\n", nfound)
         bad = true
     }
     if bad {
-        t.common.logf("func output:\n%s\n", b as string)
+        t.logf("func output:\n%s\n", b as string)
     }
 }

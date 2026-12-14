@@ -111,7 +111,7 @@ export function test_cross_origin_protection_sec_fetch_site(mutable t: &testing:
             let w = httptest::new_recorder()
             handler.serve_http(w, req)
             if w.code != tc.expected_status {
-                t.common.errorf("got status %d, want %d", w.code, tc.expected_status)
+                t.errorf("got status %d, want %d", w.code, tc.expected_status)
             }
         })
     }
@@ -121,7 +121,7 @@ export function test_cross_origin_protection_trusted_origin_bypass(mutable t: &t
     let mutable protection = http::new_cross_origin_protection()
     let err = protection.add_trusted_origin("https://trusted.example")
     if err != nil {
-        t.common.fatalf("AddTrustedOrigin: %v", err)
+        t.fatalf("AddTrustedOrigin: %v", err)
     }
     let handler = protection.handler(ok_handler)
     let tests: [struct { name: string, origin: string, sec_fetch_site: string, expected_status: integer }] = [struct { name: string, origin: string, sec_fetch_site: string, expected_status: integer } {
@@ -155,7 +155,7 @@ export function test_cross_origin_protection_trusted_origin_bypass(mutable t: &t
             let w = httptest::new_recorder()
             handler.serve_http(w, req)
             if w.code != tc.expected_status {
-                t.common.errorf("got status %d, want %d", w.code, tc.expected_status)
+                t.errorf("got status %d, want %d", w.code, tc.expected_status)
             }
         })
     }
@@ -267,7 +267,7 @@ export function test_cross_origin_protection_pattern_bypass(mutable t: &testing:
             let w = httptest::new_recorder()
             handler.serve_http(w, req)
             if w.code != tc.expected_status {
-                t.common.errorf("got status %d, want %d", w.code, tc.expected_status)
+                t.errorf("got status %d, want %d", w.code, tc.expected_status)
             }
         })
     }
@@ -281,7 +281,7 @@ export function test_cross_origin_protection_set_deny_handler(mutable t: &testin
     let mutable w = httptest::new_recorder()
     handler.serve_http(w, req)
     if w.code != http::STATUS_FORBIDDEN {
-        t.common.errorf("got status %d, want %d", w.code, http::STATUS_FORBIDDEN)
+        t.errorf("got status %d, want %d", w.code, http::STATUS_FORBIDDEN)
     }
     let custom_err_handler = function(w: http::ResponseWriter, r: &http::Request) {
         w.write_header(http::STATUS_TEAPOT)
@@ -291,16 +291,16 @@ export function test_cross_origin_protection_set_deny_handler(mutable t: &testin
     w = httptest::new_recorder()
     handler.serve_http(w, req)
     if w.code != http::STATUS_TEAPOT {
-        t.common.errorf("got status %d, want %d", w.code, http::STATUS_TEAPOT)
+        t.errorf("got status %d, want %d", w.code, http::STATUS_TEAPOT)
     }
     if not strings::contains(w.body.string(), "custom error") {
-        t.common.errorf("expected custom error message, got: %q", w.body.string())
+        t.errorf("expected custom error message, got: %q", w.body.string())
     }
     req = httptest_new_request("GET", "https://example.com/")
     w = httptest::new_recorder()
     handler.serve_http(w, req)
     if w.code != http::STATUS_OK {
-        t.common.errorf("got status %d, want %d", w.code, http::STATUS_OK)
+        t.errorf("got status %d, want %d", w.code, http::STATUS_OK)
     }
     protection.set_deny_handler(nil)
     req = httptest_new_request("POST", "https://example.com/")
@@ -308,7 +308,7 @@ export function test_cross_origin_protection_set_deny_handler(mutable t: &testin
     w = httptest::new_recorder()
     handler.serve_http(w, req)
     if w.code != http::STATUS_FORBIDDEN {
-        t.common.errorf("got status %d, want %d", w.code, http::STATUS_FORBIDDEN)
+        t.errorf("got status %d, want %d", w.code, http::STATUS_FORBIDDEN)
     }
 }
 
@@ -332,7 +332,7 @@ export function test_cross_origin_protection_add_trusted_origin_errors(mutable t
         t.run(tc.name, function(mutable t: &testing::T) {
             let err = protection.add_trusted_origin(tc.origin)
             if (err != nil) != tc.want_err {
-                t.common.errorf("AddTrustedOrigin(%q) error = %v, wantErr %v", tc.origin, err, tc.want_err)
+                t.errorf("AddTrustedOrigin(%q) error = %v, wantErr %v", tc.origin, err, tc.want_err)
             }
         })
     }
@@ -347,7 +347,7 @@ export function test_cross_origin_protection_adding_bypasses_concurrently(mutabl
     let mutable w = httptest::new_recorder()
     handler.serve_http(w, req)
     if w.code != http::STATUS_FORBIDDEN {
-        t.common.errorf("got status %d, want %d", w.code, http::STATUS_FORBIDDEN)
+        t.errorf("got status %d, want %d", w.code, http::STATUS_FORBIDDEN)
     }
     let start = Channel<struct {}>::new()
     let done = Channel<struct {}>::new()
@@ -366,7 +366,7 @@ export function test_cross_origin_protection_adding_bypasses_concurrently(mutabl
     w = httptest::new_recorder()
     handler.serve_http(w, req)
     if w.code != http::STATUS_OK {
-        t.common.errorf("After concurrent bypass addition, got status %d, want %d", w.code, http::STATUS_OK)
+        t.errorf("After concurrent bypass addition, got status %d, want %d", w.code, http::STATUS_OK)
     }
 }
 
@@ -424,7 +424,7 @@ export function test_cross_origin_protection_server(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (req, mutable err) = http::new_request(tc.method, tc.url, nil)
             if err != nil {
-                t.common.fatalf("NewRequest: %v", err)
+                t.fatalf("NewRequest: %v", err)
             }
             if tc.origin != "" {
                 req.header.set("Origin", tc.origin)
@@ -436,11 +436,11 @@ export function test_cross_origin_protection_server(mutable t: &testing::T) {
             let mutable resp: &http::Response = nil
             (resp, err) = client.do(req)
             if err != nil {
-                t.common.fatalf("Do: %v", err)
+                t.fatalf("Do: %v", err)
             }
             defer resp.body.close()
             if resp.status_code != tc.expected_status {
-                t.common.errorf("got status %d, want %d", resp.status_code, tc.expected_status)
+                t.errorf("got status %d, want %d", resp.status_code, tc.expected_status)
             }
         })
     }

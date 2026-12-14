@@ -57,7 +57,7 @@ export function (c: &X25519Curve).new_private_key(key: [byte]) -> (&PrivateKey, 
         return (nil, errors::new("crypto/ecdh: invalid private key size"))
     }
     let public_key = ([byte])::with_length(x25519_public_key_size)
-    let x25519_basepoint: [byte; 32] = [9]
+    let x25519_basepoint = ([byte; 32]) { 9 }
     x25519_scalar_mult(public_key, key, x25519_basepoint[..])
     return (&PrivateKey { curve_field: c, private_key: bytes::clone(key), public_key_field: &PublicKey { curve_field: c, public_key: public_key } }, nil)
 }

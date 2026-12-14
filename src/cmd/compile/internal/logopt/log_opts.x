@@ -103,7 +103,7 @@ export const JSON0: LogFormat = 1
 
 export let mutable format = NONE
 
-let mutable dest: string = ""
+let mutable dest: string
 
 // log_json_option parses and validates the version,directory value attached to the -json compiler flag.
 export function log_json_option(flag_value: string) {
@@ -181,7 +181,7 @@ function check_log_path(destination: string) -> string {
     return path
 }
 
-let mutable logged_opts: [&LoggedOpt] = nil
+let mutable logged_opts: [&LoggedOpt]
 
 let mutable mu = sync::Mutex {}
 
@@ -372,7 +372,7 @@ export function flush_logged_opts(ctxt: &obj::Link, mutable slash_pkg_path: stri
 
 // new_range returns a single-position Range for the compiler source location p.
 function new_range(p: src::Pos, last: src::Pos) -> Range {
-    return Range { start: Position { line: p.lico.line(), character_val: p.lico.col() }, end: Position { line: last.lico.line(), character_val: last.lico.col() } }
+    return Range { start: Position { line: p.line(), character_val: p.col() }, end: Position { line: last.line(), character_val: last.col() } }
 }
 
 // new_location returns the Location for the compiler source location p.

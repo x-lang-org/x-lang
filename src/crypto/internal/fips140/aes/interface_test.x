@@ -4,6 +4,3 @@
 
 // Translated from go1.27.5 src/crypto/internal/fips140/aes/interface_test.go
 module aes_test
-
-import crypto.cipher
-import crypto.internal.fips140.aes

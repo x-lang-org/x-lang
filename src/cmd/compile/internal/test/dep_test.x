@@ -12,7 +12,7 @@ import testing
 export function test_deps(mutable t: &testing::T) {
     let (out, err) = testenv::command(t, testenv::go_tool_path(t), "list", "-f", "{{.Deps}}", "cmd/compile/internal/gc").output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for dep in strings::fields(strings::trim(out as string, "[]")) {
         when dep is {

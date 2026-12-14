@@ -6,8 +6,10 @@
 module runtime
 
 import internal.cpu
+import unsafe as _
 
-let mutable arm64_use_aligned_loads: boolean = false
+//go:linkname arm64_use_aligned_loads runtime.arm64UseAlignedLoads
+let mutable arm64_use_aligned_loads: boolean
 
 function init() {
     if cpu::arm64.is_neoverse {

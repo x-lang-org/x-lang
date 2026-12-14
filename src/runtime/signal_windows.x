@@ -10,6 +10,7 @@ import internal.runtime.sys
 import internal.runtime.syscall.windows
 import unsafe
 
+//go:linkname prevent_error_dialogs runtime.preventErrorDialogs
 function prevent_error_dialogs() {
     let errormode = stdcall(get_error_mode)
     stdcall(set_error_mode, errormode | windows::SEM_FAILCRITICALERRORS | windows::SEM_NOGPFAULTERRORBOX | windows::SEM_NOOPENFILEERRORBOX)
@@ -18,6 +19,7 @@ function prevent_error_dialogs() {
     stdcall(wer_set_flags, werflags | windows::WER_FAULT_REPORTING_NO_UI)
 }
 
+//go:linkname enable_wer runtime.enableWER
 // enable_wer re-enables Windows error reporting without fault reporting UI.
 function enable_wer() {
     let errormode = stdcall(get_error_mode)
@@ -37,6 +39,7 @@ extern function sehtramp()
 
 extern function sigresume()
 
+//go:linkname init_exception_handler runtime.initExceptionHandler
 function init_exception_handler() {
     stdcall(add_vectored_exception_handler, 1, abi::func_pcabi0(exceptiontramp))
     if GOARCH == "386" {
@@ -47,6 +50,7 @@ function init_exception_handler() {
     }
 }
 
+//go:linkname is_abort runtime.isAbort
 // is_abort returns true, if context r describes exception raised
 // by calling runtime.abort function.
 //go:nosplit
@@ -103,6 +107,7 @@ const CALLBACK_FIRST_VCH = 1
 
 const CALLBACK_LAST_VCH = 2
 
+//go:linkname sig_fetch_g_safe runtime.sigFetchGSafe
 // sig_fetch_g_safe is like getg() but without panicking
 // when TLS is not set.
 // Only implemented on windows/386, which is the only
@@ -110,6 +115,7 @@ const CALLBACK_LAST_VCH = 2
 // use a dedicated register.
 extern function sig_fetch_g_safe() -> &G
 
+//go:linkname sig_fetch_g runtime.sigFetchG
 function sig_fetch_g() -> &G {
     if GOARCH == "386" {
         return sig_fetch_g_safe()
@@ -332,6 +338,7 @@ function crash() {
     die_from_exception(nil, nil)
 }
 
+//go:linkname die_from_exception runtime.dieFromException
 // die_from_exception raises an exception that bypasses all exception handlers.
 // This provides the expected exit status for the shell.
 //go:nosplit

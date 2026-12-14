@@ -16,15 +16,15 @@ export function test_msan(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     let (goos, mutable err) = go_env("GOOS")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable goarch: string = ""
     (goarch, err) = go_env("GOARCH")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not platform::m_san_supported(goos, goarch) {
-        t.common.skipf("skipping on %s/%s; -msan option is not supported.", goos, goarch)
+        t.skipf("skipping on %s/%s; -msan option is not supported.", goos, goarch)
     }
     t.parallel()
     if goos == "linux" {
@@ -60,7 +60,7 @@ export function test_msan(mutable t: &testing::T) {
                 if err != nil {
                     return
                 }
-                t.common.fatalf("%#q exited without error; want MSAN failure\n%s", cmd, out)
+                t.fatalf("%#q exited without error; want MSAN failure\n%s", cmd, out)
             }
             must_run(t, cmd)
         })

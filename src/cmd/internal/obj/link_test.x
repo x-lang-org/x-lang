@@ -25,7 +25,7 @@ export function test_is_go_type(mutable t: &testing::T) {
         {
             let got = s.is_go_type()
             if got != tc.want {
-                t.common.errorf("(&LSym{Name: %q}).IsGoType() = %v, want %v", tc.name, got, tc.want)
+                t.errorf("(&LSym{Name: %q}).IsGoType() = %v, want %v", tc.name, got, tc.want)
             }
         }
     }

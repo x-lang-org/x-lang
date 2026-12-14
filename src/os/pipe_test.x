@@ -24,16 +24,18 @@ import sync
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_epipe os.TestEPIPE
 export function test_epipe(mutable t: &testing::T) {
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = r.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable expect = syscall::EPIPE
@@ -45,7 +47,7 @@ export function test_epipe(mutable t: &testing::T) {
         while i < 20 {
             (_, err) = w.write("hi" as [byte])
             if err == nil {
-                t.common.fatal("unexpected success of Write to broken pipe")
+                t.fatal("unexpected success of Write to broken pipe")
             }
             {
                 let (pe, ok) = try_as<&fs::PathError>(err)
@@ -60,17 +62,18 @@ export function test_epipe(mutable t: &testing::T) {
                 }
             }
             if err != expect {
-                t.common.errorf("iteration %d: got %v, expected %v", i, err, expect)
+                t.errorf("iteration %d: got %v, expected %v", i, err, expect)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_std_pipe os.TestStdPipe
 export function test_std_pipe(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" => {
-            t.common.skip("Windows doesn't support SIGPIPE")
+            t.skip("Windows doesn't support SIGPIPE")
         }
     }
     if os::getenv("GO_TEST_STD_PIPE_HELPER") != "" {
@@ -101,12 +104,12 @@ export function test_std_pipe(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let (mutable r, w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = r.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for sig in [false, true] {
@@ -125,24 +128,24 @@ export function test_std_pipe(mutable t: &testing::T) {
                     let err = cmd.run()
                     if err == nil {
                         if not sig and dest < 3 {
-                            t.common.errorf("unexpected success of write to closed pipe %d sig %t in child", dest, sig)
+                            t.errorf("unexpected success of write to closed pipe %d sig %t in child", dest, sig)
                         }
                     } else {
                         {
                             let (mutable ee, ok) = try_as<&exec::ExitError>(err)
                             if not ok {
-                                t.common.errorf("unexpected exec error type %T: %v", err, err)
+                                t.errorf("unexpected exec error type %T: %v", err, err)
                             } else {
                                 {
                                     let (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
                                     if not ok {
-                                        t.common.errorf("unexpected wait status type %T: %v", ee.process_state.sys(), ee.process_state.sys())
+                                        t.errorf("unexpected wait status type %T: %v", ee.process_state.sys(), ee.process_state.sys())
                                     } else if ws.signaled() and ws.signal() == syscall::SIGPIPE {
                                         if sig or dest > 2 {
-                                            t.common.errorf("unexpected SIGPIPE signal for descriptor %d sig %t", dest, sig)
+                                            t.errorf("unexpected SIGPIPE signal for descriptor %d sig %t", dest, sig)
                                         }
                                     } else {
-                                        t.common.errorf("unexpected exit status %v for descriptor %d sig %t", err, dest, sig)
+                                        t.errorf("unexpected exit status %v for descriptor %d sig %t", err, dest, sig)
                                     }
                                 }
                             }
@@ -161,19 +164,19 @@ export function test_std_pipe(mutable t: &testing::T) {
     {
         let err = cmd.run()
         if err == nil {
-            t.common.errorf("unexpected success of write to closed stdout")
+            t.errorf("unexpected success of write to closed stdout")
         } else {
             {
                 let (mutable ee, ok) = try_as<&exec::ExitError>(err)
                 if not ok {
-                    t.common.errorf("unexpected exec error type %T: %v", err, err)
+                    t.errorf("unexpected exec error type %T: %v", err, err)
                 } else {
                     {
                         let (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
                         if not ok {
-                            t.common.errorf("unexpected wait status type %T: %v", ee.process_state.sys(), ee.process_state.sys())
+                            t.errorf("unexpected wait status type %T: %v", ee.process_state.sys(), ee.process_state.sys())
                         } else if not ws.signaled() or ws.signal() != syscall::SIGPIPE {
-                            t.common.errorf("unexpected exit status %v for write to closed stdout", err)
+                            t.errorf("unexpected exit status %v for write to closed stdout", err)
                         }
                     }
                 }
@@ -183,11 +186,12 @@ export function test_std_pipe(mutable t: &testing::T) {
     {
         let output = stderr.bytes()
         if output.length() > 0 {
-            t.common.errorf("unexpected output on stderr: %s", output)
+            t.errorf("unexpected output on stderr: %s", output)
         }
     }
 }
 
+//go:linkname test_closed_pipe_race os.testClosedPipeRace
 function test_closed_pipe_race(mutable t: &testing::T, read: boolean) {
     let mutable limit = 1
     if not read {
@@ -203,11 +207,11 @@ function test_closed_pipe_race(mutable t: &testing::T, read: boolean) {
                 }
             }
         }
-        t.common.logf("using pipe write limit of %d", limit)
+        t.logf("using pipe write limit of %d", limit)
     }
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     defer w.close()
@@ -220,7 +224,7 @@ function test_closed_pipe_race(mutable t: &testing::T, read: boolean) {
             err = w.close()
         }
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }() }
     let b = ([byte])::with_length(limit)
@@ -230,36 +234,39 @@ function test_closed_pipe_race(mutable t: &testing::T, read: boolean) {
         (_, err) = w.write(b[..])
     }
     if err == nil {
-        t.common.error("I/O on closed pipe unexpectedly succeeded")
+        t.error("I/O on closed pipe unexpectedly succeeded")
     } else {
         {
             let (pe, ok) = try_as<&fs::PathError>(err)
             if not ok {
-                t.common.errorf("I/O on closed pipe returned unexpected error type %T; expected fs.PathError", pe)
+                t.errorf("I/O on closed pipe returned unexpected error type %T; expected fs.PathError", pe)
             } else if pe.err != fs::err_closed {
-                t.common.errorf("got error %q but expected %q", pe.err, fs::err_closed)
+                t.errorf("got error %q but expected %q", pe.err, fs::err_closed)
             } else {
-                t.common.logf("I/O returned expected error %q", err)
+                t.logf("I/O returned expected error %q", err)
             }
         }
     }
 }
 
+//go:linkname test_closed_pipe_race_read os.TestClosedPipeRaceRead
 export function test_closed_pipe_race_read(t: &testing::T) {
     test_closed_pipe_race(t, true)
 }
 
+//go:linkname test_closed_pipe_race_write os.TestClosedPipeRaceWrite
 export function test_closed_pipe_race_write(t: &testing::T) {
     test_closed_pipe_race(t, false)
 }
 
+//go:linkname test_read_nonblocking_fd os.TestReadNonblockingFd
 // Issue 20915: Reading on nonblocking fd should not return "waiting
 // for unsupported file type." Currently it returns EAGAIN; it is
 // possible that in the future it will simply wait for data.
 export function test_read_nonblocking_fd(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" => {
-            t.common.skip("Windows doesn't support SetNonblock")
+            t.skip("Windows doesn't support SetNonblock")
         }
     }
     if os::getenv("GO_WANT_READ_NONBLOCKING_FD") == "1" {
@@ -271,7 +278,7 @@ export function test_read_nonblocking_fd(mutable t: &testing::T) {
             {
                 let (perr, ok) = try_as<&fs::PathError>(err)
                 if not ok or perr.err != syscall::EAGAIN {
-                    t.common.fatalf("read on nonblocking stdin got %q, should have gotten EAGAIN", err)
+                    t.fatalf("read on nonblocking stdin got %q, should have gotten EAGAIN", err)
                 }
             }
         }
@@ -281,41 +288,44 @@ export function test_read_nonblocking_fd(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     defer w.close()
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.common.name() + "$")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.name() + "$")
     cmd.env = cmd.environ().appending("GO_WANT_READ_NONBLOCKING_FD=1")
     cmd.stdin = r
     let mutable output: [byte] = nil
     (output, err) = cmd.combined_output()
-    t.common.logf("%s", output)
+    t.logf("%s", output)
     if err != nil {
-        t.common.errorf("child process failed: %v", err)
+        t.errorf("child process failed: %v", err)
     }
 }
 
+//go:linkname test_close_with_blocking_read_by_new_file os.TestCloseWithBlockingReadByNewFile
 export function test_close_with_blocking_read_by_new_file(mutable t: &testing::T) {
     t.parallel()
     let p: [SyscallDescriptor; 2] = ([SyscallDescriptor; 2])::zero()
     let err = syscall::pipe(p[..])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     test_close_with_blocking_read(t, os::new_file(p[0] as uintptr, "reader"), os::new_file(p[1] as uintptr, "writer"))
 }
 
+//go:linkname test_close_with_blocking_read_by_fd os.TestCloseWithBlockingReadByFd
 export function test_close_with_blocking_read_by_fd(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     _ = r.fd()
     test_close_with_blocking_read(t, r, w)
 }
 
+//go:linkname test_close_with_blocking_read os.testCloseWithBlockingRead
 // Test that we don't let a blocking read prevent a close.
 function test_close_with_blocking_read(mutable t: &testing::T, mutable r: &os::File, mutable w: &os::File) {
     let entering_read = Channel<struct {}>::new()
@@ -325,7 +335,7 @@ function test_close_with_blocking_read(mutable t: &testing::T, mutable r: &os::F
         entering_read.close()
         let (_, mutable err) = r.read(b[..])
         if err == nil {
-            t.common.error("I/O on closed pipe unexpectedly succeeded")
+            t.error("I/O on closed pipe unexpectedly succeeded")
         }
         {
             let (pe, ok) = try_as<&fs::PathError>(err)
@@ -334,7 +344,7 @@ function test_close_with_blocking_read(mutable t: &testing::T, mutable r: &os::F
             }
         }
         if err != io::eof and err != fs::err_closed {
-            t.common.errorf("got %v, expected EOF or closed", err)
+            t.errorf("got %v, expected EOF or closed", err)
         }
         done.close()
     }() }
@@ -343,22 +353,24 @@ function test_close_with_blocking_read(mutable t: &testing::T, mutable r: &os::F
     {
         let err = r.close()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     w.close()
     done.receive()
 }
 
+//go:linkname test_pipe_eof os.TestPipeEOF
 export function test_pipe_eof(mutable t: &testing::T) {
     t.parallel()
     let (r, w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     test_pipe_eof_inner(t, r, w)
 }
 
+//go:linkname test_pipe_eof_inner os.testPipeEOF
 // test_pipe_eof_inner tests that when the write side of a pipe or FIFO is closed,
 // a blocked Read call on the reader side returns io.EOF.
 // This scenario previously failed to unblock the Read call on darwin.
@@ -373,7 +385,7 @@ function test_pipe_eof_inner(mutable t: &testing::T, r: io::ReadCloser, w: io::W
         {
             let err = r.close()
             if err != nil {
-                t.common.errorf("error closing reader: %v", err)
+                t.errorf("error closing reader: %v", err)
             }
         }
         writer_done.receive()
@@ -385,7 +397,7 @@ function test_pipe_eof_inner(mutable t: &testing::T, r: io::ReadCloser, w: io::W
             time::sleep(park_delay)
             let (_, err) = fmt::fprintf(w, "line %d\n", i)
             if err != nil {
-                t.common.errorf("error writing to fifo: %v", err)
+                t.errorf("error writing to fifo: %v", err)
                 return
             }
         }
@@ -393,7 +405,7 @@ function test_pipe_eof_inner(mutable t: &testing::T, r: io::ReadCloser, w: io::W
         {
             let err = w.close()
             if err != nil {
-                t.common.errorf("error closing writer: %v", err)
+                t.errorf("error closing writer: %v", err)
             }
         }
     }() }
@@ -404,24 +416,25 @@ function test_pipe_eof_inner(mutable t: &testing::T, r: io::ReadCloser, w: io::W
             write.send(i)
             let (b, err) = rbuf.read_bytes('\n')
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
-            t.common.logf("%s\n", bytes::trim_space(b))
+            t.logf("%s\n", bytes::trim_space(b))
             i += 1
         }
     }
     write.close()
     let (b, err) = rbuf.read_bytes('\n')
     if err != io::eof or b.length() != 0 {
-        t.common.errorf("ReadBytes: %q, %v; want \"\", io.EOF", b, err)
+        t.errorf("ReadBytes: %q, %v; want \"\", io.EOF", b, err)
     }
 }
 
+//go:linkname test_fd_race os.TestFdRace
 // Issue 24481.
 export function test_fd_race(mutable t: &testing::T) {
     let (mutable r, mutable w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     defer w.close()
@@ -442,11 +455,12 @@ export function test_fd_race(mutable t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname test_fd_read_race os.TestFdReadRace
 export function test_fd_read_race(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     defer w.close()
@@ -456,13 +470,13 @@ export function test_fd_read_race(mutable t: &testing::T) {
     wg.add(1)
     concurrently { function() {
         defer wg.done()
-        let buf: [byte; 10] = ([byte; 10])::zero()
+        let buf: [byte; COUNT] = ([byte; 10])::zero()
         r.set_read_deadline(time::now().add(time::MINUTE))
         c.send(true)
         {
             let (_, err) = r.read(buf[..])
             if os::is_timeout(err) {
-                t.common.error("read timed out")
+                t.error("read timed out")
             }
         }
     }() }

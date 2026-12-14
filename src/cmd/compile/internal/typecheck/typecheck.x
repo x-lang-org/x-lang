@@ -43,7 +43,7 @@ export function callee(n: ir::Node) -> ir::Node {
     return typecheck(n, CTX_EXPR | CTX_CALLEE)
 }
 
-let mutable trace_indent: [byte] = nil
+let mutable trace_indent: [byte]
 
 function trace_print(title: string, mutable n: ir::Node) -> (&ir::Node) -> unit {
     let indent = trace_indent
@@ -190,7 +190,7 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
             if n.builtin_op != 0 {
                 if top & CTX_CALLEE == 0 {
                     base::errorf("use of builtin %v not in function call", n.sym())
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
                 return n
@@ -198,7 +198,7 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
             if top & CTX_ASSIGN == 0 {
                 if ir::is_blank(n) {
                     base::errorf("cannot use _ as value")
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
                 n.set_used(true)
@@ -234,22 +234,22 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
             let mutable n = assert_as<&ir::LogicalExpr>(n)
             (n.x, n.y) = (expr(n.x), expr(n.y))
             if n.x.type() == nil or n.y.type() == nil {
-                n.mini_expr.set_type(nil)
+                n.set_type(nil)
                 return n
             }
             if not n.x.type().is_boolean() {
-                base::errorf("invalid operation: %v (operator %v not defined on %s)", n, n.mini_expr.mini_node.op(), typekind_inner(n.x.type()))
-                n.mini_expr.set_type(nil)
+                base::errorf("invalid operation: %v (operator %v not defined on %s)", n, n.op(), typekind_inner(n.x.type()))
+                n.set_type(nil)
                 return n
             }
             if not n.y.type().is_boolean() {
-                base::errorf("invalid operation: %v (operator %v not defined on %s)", n, n.mini_expr.mini_node.op(), typekind_inner(n.y.type()))
-                n.mini_expr.set_type(nil)
+                base::errorf("invalid operation: %v (operator %v not defined on %s)", n, n.op(), typekind_inner(n.y.type()))
+                n.set_type(nil)
                 return n
             }
-            let (l, r, t) = tc_arith(n, n.mini_expr.mini_node.op(), n.x, n.y)
+            let (l, r, t) = tc_arith(n, n.op(), n.x, n.y)
             (n.x, n.y) = (l, r)
-            n.mini_expr.set_type(t)
+            n.set_type(t)
             return n
         }
         ir::OLSH | ir::ORSH => {
@@ -257,16 +257,16 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
             (n.x, n.y) = (expr(n.x), expr(n.y))
             let (l, r, t) = tc_shift(n, n.x, n.y)
             (n.x, n.y) = (l, r)
-            n.mini_expr.set_type(t)
+            n.set_type(t)
             return n
         }
         ir::OEQ | ir::OGE | ir::OGT | ir::OLE | ir::OLT | ir::ONE => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             (n.x, n.y) = (expr(n.x), expr(n.y))
-            let (l, r, t) = tc_arith(n, n.mini_expr.mini_node.op(), n.x, n.y)
+            let (l, r, t) = tc_arith(n, n.op(), n.x, n.y)
             if t != nil {
                 (n.x, n.y) = (l, r)
-                n.mini_expr.set_type(types::untyped_bool)
+                n.set_type(types::untyped_bool)
                 (n.x, n.y) = defaultlit2(l, r, true)
             }
             return n
@@ -274,14 +274,14 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
         ir::OADD | ir::OAND | ir::OANDNOT | ir::ODIV | ir::OMOD | ir::OMUL | ir::OOR | ir::OSUB | ir::OXOR => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             (n.x, n.y) = (expr(n.x), expr(n.y))
-            let (l, r, mutable t) = tc_arith(n, n.mini_expr.mini_node.op(), n.x, n.y)
-            if t != nil and t.kind() == types::TSTRING and n.mini_expr.mini_node.op() == ir::OADD {
+            let (l, r, mutable t) = tc_arith(n, n.op(), n.x, n.y)
+            if t != nil and t.kind() == types::TSTRING and n.op() == ir::OADD {
                 let mutable add: &ir::AddStringExpr = nil
                 if l.op() == ir::OADDSTR {
                     add = assert_as<&ir::AddStringExpr>(l)
-                    add.mini_expr.mini_node.set_pos(n.mini_expr.mini_node.pos())
+                    add.set_pos(n.pos())
                 } else {
-                    add = ir::new_add_string_expr(n.mini_expr.mini_node.pos(), [l])
+                    add = ir::new_add_string_expr(n.pos(), [l])
                 }
                 if r.op() == ir::OADDSTR {
                     let mutable r = assert_as<&ir::AddStringExpr>(r)
@@ -289,11 +289,11 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
                 } else {
                     add.list.append(r)
                 }
-                add.mini_expr.set_type(t)
+                add.set_type(t)
                 return add
             }
             (n.x, n.y) = (l, r)
-            n.mini_expr.set_type(t)
+            n.set_type(t)
             return n
         }
         ir::OBITNOT | ir::ONEG | ir::ONOT | ir::OPLUS => {
@@ -439,15 +439,15 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
         ir::OCFUNC => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             n.x = expr(n.x)
-            n.mini_expr.set_type(types::types[types::TUINTPTR])
+            n.set_type(types::types[types::TUINTPTR])
             return n
         }
         ir::OGETCALLERSP => {
             let mutable n = assert_as<&ir::CallExpr>(n)
             if n.args.length() != 0 {
-                base::fatalf_at(n.mini_expr.mini_node.pos(), "unexpected arguments: %v", n)
+                base::fatalf_at(n.pos(), "unexpected arguments: %v", n)
             }
-            n.mini_expr.set_type(types::types[types::TUINTPTR])
+            n.set_type(types::types[types::TUINTPTR])
             return n
         }
         ir::OCONVNOP => {
@@ -539,19 +539,22 @@ function typecheck1(mutable n: ir::Node, top: integer) -> ir::Node {
 
 function typecheckargs(n: ir::InitNode) {
     let mutable list: [ir::Node] = nil
-    when n is {
-        _ => {
-            base::fatalf("typecheckargs %+v", n.op())
-        }
-        &ir::CallExpr as n => {
-            list = n.args
-            if n.is_ddd {
-                exprs(list)
-                return
+    {
+        let n = n
+        when n is {
+            _ => {
+                base::fatalf("typecheckargs %+v", n.op())
             }
-        }
-        &ir::ReturnStmt as n => {
-            list = n.results
+            &ir::CallExpr as n => {
+                list = n.args
+                if n.is_ddd {
+                    exprs(list)
+                    return
+                }
+            }
+            &ir::ReturnStmt as n => {
+                list = n.results
+            }
         }
     }
     if list.length() != 1 {
@@ -572,7 +575,7 @@ export function rewrite_non_name_call(mutable n: &ir::CallExpr) {
     let mutable np = &n.fun
     {
         let (mutable dot, ok) = try_as<&ir::SelectorExpr>(*np)
-        if ok and (dot.mini_expr.mini_node.op() == ir::ODOTMETH or dot.mini_expr.mini_node.op() == ir::ODOTINTER or dot.mini_expr.mini_node.op() == ir::OMETHVALUE) {
+        if ok and (dot.op() == ir::ODOTMETH or dot.op() == ir::ODOTINTER or dot.op() == ir::OMETHVALUE) {
             np = &dot.x
         }
     }
@@ -583,9 +586,9 @@ export function rewrite_non_name_call(mutable n: &ir::CallExpr) {
     }
     let tmp = temp_at(base::pos, ir::cur_func, (*np).type())
     let mutable as = ir::new_assign_stmt(base::pos, tmp, *np)
-    as.mini_stmt.ptr_init().append(stmt(ir::new_decl(n.mini_expr.mini_node.pos(), ir::ODCL, tmp)))
+    as.ptr_init().append(stmt(ir::new_decl(n.pos(), ir::ODCL, tmp)))
     *np = tmp
-    n.mini_expr.ptr_init().append(stmt(as))
+    n.ptr_init().append(stmt(as))
 }
 
 // rewrite_multi_value_call rewrites multi-valued f() to use temporaries,
@@ -596,30 +599,33 @@ export function rewrite_multi_value_call(n: ir::InitNode, call: ir::Node) {
     let mutable list = ([ir::Node])::with_length(results.length())
     for (i, result) in results {
         let tmp = temp_at(base::pos, ir::cur_func, result.type)
-        as.mini_stmt.ptr_init().append(ir::new_decl(base::pos, ir::ODCL, tmp))
+        as.ptr_init().append(ir::new_decl(base::pos, ir::ODCL, tmp))
         as.lhs.append(tmp)
         list[i] = tmp
     }
     n.ptr_init().append(stmt(as))
-    when n is {
-        _ => {
-            base::fatalf("RewriteMultiValueCall %+v", n.op())
-        }
-        &ir::CallExpr as n => {
-            n.args = list
-        }
-        &ir::ReturnStmt as n => {
-            n.results = list
-        }
-        &ir::AssignListStmt as n => {
-            if n.mini_stmt.mini_node.op() != ir::OAS2_FUNC {
-                base::fatalf("RewriteMultiValueCall: invalid op %v", n.mini_stmt.mini_node.op())
+    {
+        let n = n
+        when n is {
+            _ => {
+                base::fatalf("RewriteMultiValueCall %+v", n.op())
             }
-            as.set_op(ir::OAS2_FUNC)
-            n.set_op(ir::OAS2)
-            n.rhs = ([ir::Node])::with_length(list.length())
-            for (i, tmp) in list {
-                n.rhs[i] = assign_conv(tmp, n.lhs[i].type(), "assignment")
+            &ir::CallExpr as n => {
+                n.args = list
+            }
+            &ir::ReturnStmt as n => {
+                n.results = list
+            }
+            &ir::AssignListStmt as n => {
+                if n.op() != ir::OAS2_FUNC {
+                    base::fatalf("RewriteMultiValueCall: invalid op %v", n.op())
+                }
+                as.set_op(ir::OAS2_FUNC)
+                n.set_op(ir::OAS2)
+                n.rhs = ([ir::Node])::with_length(list.length())
+                for (i, tmp) in list {
+                    n.rhs[i] = assign_conv(tmp, n.lhs[i].type(), "assignment")
+                }
             }
         }
     }
@@ -736,8 +742,8 @@ export function new_method_expr(pos: src::XPos, mutable recv: &types::Type, sym:
     }
     let mutable n = ir::new_selector_expr(pos, ir::OMETHEXPR, ir::type_node(recv), sym)
     n.selection = m
-    n.mini_expr.set_type(new_method_type(m.type, recv))
-    n.mini_expr.mini_node.set_typecheck(1)
+    n.set_type(new_method_type(m.type, recv))
+    n.set_typecheck(1)
     return n
 }
 
@@ -781,7 +787,7 @@ export function lookdot(mutable n: &ir::SelectorExpr, mutable t: &types::Type, d
             base::fatalf("Lookdot badwidth t=%v, f1=%v@%p", t, f1, f1)
         }
         n.selection = f1
-        n.mini_expr.set_type(f1.type)
+        n.set_type(f1.type)
         if t.is_interface() {
             if n.x.type().is_ptr() {
                 let mutable star = ir::new_star_expr(base::pos, n.x)
@@ -852,7 +858,7 @@ export function lookdot(mutable n: &ir::SelectorExpr, mutable t: &types::Type, d
             }
         }
         n.selection = f2
-        n.mini_expr.set_type(f2.type)
+        n.set_type(f2.type)
         n.set_op(ir::ODOTMETH)
         return f2
     }
@@ -1106,7 +1112,7 @@ function stringtoruneslit(mutable n: &ir::ConvExpr) -> ir::Node {
         l = l.appending(ir::new_key_expr(base::pos, ir::new_int(base::pos, i as int64), ir::new_int(base::pos, r as int64)))
         i += 1
     }
-    return expr(ir::new_comp_lit_expr(base::pos, ir::OCOMPLIT, n.mini_expr.type(), l))
+    return expr(ir::new_comp_lit_expr(base::pos, ir::OCOMPLIT, n.type(), l))
 }
 
 function checkmake(t: &types::Type, arg: string, mutable np: &ir::Node) -> boolean {

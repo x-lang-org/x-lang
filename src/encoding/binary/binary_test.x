@@ -54,9 +54,9 @@ let mutable s = Struct {
     float64: math::float64frombits(0x232425262728292a),
     complex64: complex(math::float32frombits(0x2b2c2d2e), math::float32frombits(0x2f303132)),
     complex128: complex(math::float64frombits(0x333435363738393a), math::float64frombits(0x3b3c3d3e3f404142)),
-    array: [0x43, 0x44, 0x45, 0x46],
+    array: ([uint8; 4]) { 0x43, 0x44, 0x45, 0x46 },
     bool: true,
-    bool_array: [true, false, true, false],
+    bool_array: ([boolean; 4]) { true, false, true, false },
 }
 
 let big: [byte] = [
@@ -80,13 +80,13 @@ let res: [int32] = [0x01020304, 0x05060708]
 let mutable putbuf: [byte] = [0, 0, 0, 0, 0, 0, 0, 0]
 
 function check_result(mutable t: &testing::T, dir: string, order: ByteOrder, err: Error, have: any, want: any) {
-    t.common.helper()
+    t.helper()
     if err != nil {
-        t.common.errorf("%v %v: %v", dir, order, err)
+        t.errorf("%v %v: %v", dir, order, err)
         return
     }
     if not reflect::deep_equal(have, want) {
-        t.common.errorf("%v %v:\n\thave %+v\n\twant %+v", dir, order, have, want)
+        t.errorf("%v %v:\n\thave %+v\n\twant %+v", dir, order, have, want)
     }
 }
 
@@ -120,7 +120,7 @@ let decoders: [struct { name: string, fn: (ByteOrder, any, [byte]) -> Error }] =
 } }]
 
 function test_read(mutable t: &testing::T, order: ByteOrder, b: [byte], s1: any) {
-    t.common.helper()
+    t.helper()
     for dec in decoders {
         t.run(dec.name, function(t: &testing::T) {
             let mutable s2 = Struct {}
@@ -131,7 +131,7 @@ function test_read(mutable t: &testing::T, order: ByteOrder, b: [byte], s1: any)
 }
 
 function test_write(mutable t: &testing::T, order: ByteOrder, b: [byte], s1: any) {
-    t.common.helper()
+    t.helper()
     for enc in encoders {
         t.run(enc.name, function(t: &testing::T) {
             let (buf, err) = enc.fn(order, s1)
@@ -203,7 +203,7 @@ export function test_read_bool_slice(mutable t: &testing::T) {
         t.run(dec.name, function(t: &testing::T) {
             let slice = ([boolean])::with_length(4)
             let err = dec.fn(big_endian, slice, [0, 1, 2, 255])
-            check_result(t, dec.name, big_endian, err, slice, [false, true, true, true])
+            check_result(t, dec.name, big_endian, err, slice, ([boolean]) { false, true, true, true })
         })
     }
 }
@@ -242,17 +242,17 @@ export function test_slice_round_trip(mutable t: &testing::T) {
                         let src_slice = src.slice(0, src.len())
                         let (buf, mutable err) = enc.fn(big_endian, src_slice.interface())
                         if err != nil {
-                            t.common.fatal(err)
+                            t.fatal(err)
                         }
                         let dst = reflect::new(src.type()).elem()
                         let dst_slice = dst.slice(0, dst.len())
                         err = dec.fn(big_endian, dst_slice.interface(), buf)
                         if err != nil {
-                            t.common.fatal(err)
+                            t.fatal(err)
                         }
                         if not reflect::deep_equal(src.interface(), dst.interface()) {
-                            t.common.log(dst)
-                            t.common.fatal(src)
+                            t.log(dst)
+                            t.fatal(src)
                         }
                     })
                 }
@@ -268,7 +268,7 @@ export function test_write_t(mutable t: &testing::T) {
             {
                 let (_, err) = enc.fn(big_endian, ts)
                 if err == nil {
-                    t.common.errorf("WriteT: have err == nil, want non-nil")
+                    t.errorf("WriteT: have err == nil, want non-nil")
                 }
             }
             let tv = reflect::indirect(reflect::value_of(ts))
@@ -283,9 +283,9 @@ export function test_write_t(mutable t: &testing::T) {
                     {
                         let (_, err) = enc.fn(big_endian, tv.field(i).interface())
                         if err == nil {
-                            t.common.errorf("WriteT.%v: have err == nil, want non-nil", tv.field(i).type())
+                            t.errorf("WriteT.%v: have err == nil, want non-nil", tv.field(i).type())
                         } else if not strings::contains(err.error(), typ) {
-                            t.common.errorf("WriteT: have err == %q, want it to mention %s", err, typ)
+                            t.errorf("WriteT: have err == %q, want it to mention %s", err, typ)
                         }
                     }
                     i += 1
@@ -321,31 +321,31 @@ export function test_blank_fields(mutable t: &testing::T) {
             let mutable b1 = BlankFields { a: 1234567890, b: 2.718281828, c: 42 }
             let (mutable buf, mutable err) = enc.fn(little_endian, &b1)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
             let mutable p = BlankFieldsProbe {}
             {
                 let err = read(bytes::new_reader(buf), little_endian, &p)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if p.p0 != 0 or p.p1[0] != 0 or p.p2[0] != 0 or p.p3.f[0] != 0 {
-                t.common.errorf("non-zero values for originally blank fields: %#v", p)
+                t.errorf("non-zero values for originally blank fields: %#v", p)
             }
             (buf, err) = enc.fn(little_endian, &p)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
             let mutable b2 = BlankFields {}
             {
                 let err = read(bytes::new_reader(buf), little_endian, &b2)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             if b1.a != b2.a or b1.b != b2.b or b1.c != b2.c {
-                t.common.errorf("%#v != %#v", b1, b2)
+                t.errorf("%#v != %#v", b1, b2)
             }
         })
     }
@@ -388,12 +388,12 @@ export function test_size_struct_cache(mutable t: &testing::T) {
     ]
     for tc in testcases {
         if size(tc.val) == -1 {
-            t.common.fatalf("Can't get the size of %T", tc.val)
+            t.fatalf("Can't get the size of %T", tc.val)
         }
         {
             let n = added()
             if n != tc.want {
-                t.common.errorf("Sizing %T added %d entries to the cache, want %d", tc.val, n, tc.want)
+                t.errorf("Sizing %T added %d entries to the cache, want %d", tc.val, n, tc.want)
             }
         }
     }
@@ -402,16 +402,16 @@ export function test_size_struct_cache(mutable t: &testing::T) {
 export function test_size_invalid(mutable t: &testing::T) {
     let testcases: [any] = [
         0 as integer, &integer::zero(), nil as &integer, ([uint; 1])::zero(), &([uint; 1])::zero(),
-        nil as &[uint; 1], [], nil as [integer], &([integer])::zero(), nil as &[integer],
-        nil as &int8, nil as &uint8, nil as &int16, nil as &uint16, nil as &int32, nil as &uint32,
-        nil as &int64, nil as &uint64, nil as &float32, nil as &float, nil as &complex32,
-        nil as &complex64
+        nil as &[uint; 1], nil as [integer], nil as [integer], &([integer])::zero(),
+        nil as &[integer], nil as &int8, nil as &uint8, nil as &int16, nil as &uint16,
+        nil as &int32, nil as &uint32, nil as &int64, nil as &uint64, nil as &float32,
+        nil as &float, nil as &complex32, nil as &complex64
     ]
     for tc in testcases {
         {
             let got = size(tc)
             if got != -1 {
-                t.common.errorf("Size(%T) = %d, want -1", tc, got)
+                t.errorf("Size(%T) = %d, want -1", tc, got)
             }
         }
     }
@@ -427,14 +427,14 @@ export function test_unexported_read(mutable t: &testing::T) {
     {
         let err = write(&buf, little_endian, &u1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for dec in decoders {
         t.run(dec.name, function(mutable t: &testing::T) {
             defer function() {
                 if recover() == nil {
-                    t.common.fatal("did not panic")
+                    t.fatal("did not panic")
                 }
             }()
             let mutable u2 = Unexported {}
@@ -450,13 +450,13 @@ export function test_read_error_msg(mutable t: &testing::T) {
                 let err = dec.fn(little_endian, data, nil)
                 let want = fmt::sprintf("binary.%s: invalid type %s", dec.name, reflect::type_of(data).string())
                 if err == nil {
-                    t.common.errorf("%T: got no error; want %q", data, want)
+                    t.errorf("%T: got no error; want %q", data, want)
                     return
                 }
                 {
                     let got = err.error()
                     if got != want {
-                        t.common.errorf("%T: got %q; want %q", data, got, want)
+                        t.errorf("%T: got %q; want %q", data, got, want)
                     }
                 }
             }
@@ -491,13 +491,13 @@ export function test_read_truncated(mutable t: &testing::T) {
             {
                 let err = read(strings::new_reader(DATA[..<i]), little_endian, &b1)
                 if err != err_want {
-                    t.common.errorf("Read(%d) with slice: got %v, want %v", i, err, err_want)
+                    t.errorf("Read(%d) with slice: got %v, want %v", i, err, err_want)
                 }
             }
             {
                 let err = read(strings::new_reader(DATA[..<i]), little_endian, &b2)
                 if err != err_want {
-                    t.common.errorf("Read(%d) with struct: got %v, want %v", i, err, err_want)
+                    t.errorf("Read(%d) with struct: got %v, want %v", i, err, err_want)
                 }
             }
             i += 1
@@ -507,16 +507,18 @@ export function test_read_truncated(mutable t: &testing::T) {
 
 function test_uint64_small_slice_length_panics() -> boolean {
     let mutable panicked: boolean = false
+    _ = panicked
     defer function() {
         panicked = recover() != nil
     }()
-    let b: [byte; 8] = [1, 2, 3, 4, 5, 6, 7, 8]
+    let b = ([byte; 8]) { 1, 2, 3, 4, 5, 6, 7, 8 }
     little_endian.uint64(b[..<4])
     return false
 }
 
 function test_put_uint64_small_slice_length_panics() -> boolean {
     let mutable panicked: boolean = false
+    _ = panicked
     defer function() {
         panicked = recover() != nil
     }()
@@ -539,54 +541,54 @@ export function test_byte_order(mutable t: &testing::T) {
             {
                 let got = order.uint16(buf[..<2])
                 if got != want16 {
-                    t.common.errorf("PutUint16: Uint16 = %v, want %v", got, want16)
+                    t.errorf("PutUint16: Uint16 = %v, want %v", got, want16)
                 }
             }
             buf = order.append_uint16(buf[..<OFFSET], want16)
             {
                 let got = order.uint16(buf[OFFSET..])
                 if got != want16 {
-                    t.common.errorf("AppendUint16: Uint16 = %v, want %v", got, want16)
+                    t.errorf("AppendUint16: Uint16 = %v, want %v", got, want16)
                 }
             }
             if buf.length() != OFFSET + 2 {
-                t.common.errorf("AppendUint16: len(buf) = %d, want %d", buf.length(), OFFSET + 2)
+                t.errorf("AppendUint16: len(buf) = %d, want %d", buf.length(), OFFSET + 2)
             }
             let want32 = value as uint32
             order.put_uint32(buf[..<4], want32)
             {
                 let got = order.uint32(buf[..<4])
                 if got != want32 {
-                    t.common.errorf("PutUint32: Uint32 = %v, want %v", got, want32)
+                    t.errorf("PutUint32: Uint32 = %v, want %v", got, want32)
                 }
             }
             buf = order.append_uint32(buf[..<OFFSET], want32)
             {
                 let got = order.uint32(buf[OFFSET..])
                 if got != want32 {
-                    t.common.errorf("AppendUint32: Uint32 = %v, want %v", got, want32)
+                    t.errorf("AppendUint32: Uint32 = %v, want %v", got, want32)
                 }
             }
             if buf.length() != OFFSET + 4 {
-                t.common.errorf("AppendUint32: len(buf) = %d, want %d", buf.length(), OFFSET + 4)
+                t.errorf("AppendUint32: len(buf) = %d, want %d", buf.length(), OFFSET + 4)
             }
             let want64 = value as uint64
             order.put_uint64(buf[..<8], want64)
             {
                 let got = order.uint64(buf[..<8])
                 if got != want64 {
-                    t.common.errorf("PutUint64: Uint64 = %v, want %v", got, want64)
+                    t.errorf("PutUint64: Uint64 = %v, want %v", got, want64)
                 }
             }
             buf = order.append_uint64(buf[..<OFFSET], want64)
             {
                 let got = order.uint64(buf[OFFSET..])
                 if got != want64 {
-                    t.common.errorf("AppendUint64: Uint64 = %v, want %v", got, want64)
+                    t.errorf("AppendUint64: Uint64 = %v, want %v", got, want64)
                 }
             }
             if buf.length() != OFFSET + 8 {
-                t.common.errorf("AppendUint64: len(buf) = %d, want %d", buf.length(), OFFSET + 8)
+                t.errorf("AppendUint64: len(buf) = %d, want %d", buf.length(), OFFSET + 8)
             }
         }
     }
@@ -594,10 +596,10 @@ export function test_byte_order(mutable t: &testing::T) {
 
 export function test_early_bounds_checks(mutable t: &testing::T) {
     if test_uint64_small_slice_length_panics() != true {
-        t.common.errorf("binary.LittleEndian.Uint64 expected to panic for small slices, but didn't")
+        t.errorf("binary.LittleEndian.Uint64 expected to panic for small slices, but didn't")
     }
     if test_put_uint64_small_slice_length_panics() != true {
-        t.common.errorf("binary.LittleEndian.PutUint64 expected to panic for small slices, but didn't")
+        t.errorf("binary.LittleEndian.PutUint64 expected to panic for small slices, but didn't")
     }
 }
 
@@ -615,7 +617,7 @@ function test_read_invalid_destination_inner(mutable t: &testing::T, order: Byte
         let err = read(bytes::new_reader([1, 2, 3, 4, 5, 6, 7, 8]), order, dst)
         let want = fmt::sprintf("binary.Read: invalid type %T", dst)
         if err == nil or err.error() != want {
-            t.common.fatalf("for type %T: got %q; want %q", dst, err, want)
+            t.fatalf("for type %T: got %q; want %q", dst, err, want)
         }
     }
 }
@@ -631,11 +633,11 @@ export function test_no_fixed_size(mutable t: &testing::T) {
         t.run(enc.name, function(mutable t: &testing::T) {
             let (_, err) = enc.fn(little_endian, &person)
             if err == nil {
-                t.common.fatalf("binary.%s: unexpected success as size of type *binary.Person is not fixed", enc.name)
+                t.fatalf("binary.%s: unexpected success as size of type *binary.Person is not fixed", enc.name)
             }
             let errs = fmt::sprintf("binary.%s: some values are not fixed-sized in type *binary.Person", enc.name)
             if err.error() != errs {
-                t.common.fatalf("got %q, want %q", err, errs)
+                t.fatalf("got %q, want %q", err, errs)
             }
         })
     }
@@ -643,7 +645,7 @@ export function test_no_fixed_size(mutable t: &testing::T) {
 
 export function test_append_allocs(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan; see #70079")
+        t.skip("test allocates more with -asan; see #70079")
     }
     let buf = ([byte])::with_capacity(size(&s))
     let mutable err: Error = nil
@@ -651,22 +653,22 @@ export function test_append_allocs(mutable t: &testing::T) {
         (_, err) = append(buf, little_endian, &s)
     })
     if err != nil {
-        t.common.fatal("Append failed:", err)
+        t.fatal("Append failed:", err)
     }
     if allocs != 0 {
-        t.common.fatalf("Append allocated %v times instead of not allocating at all", allocs)
+        t.fatalf("Append allocated %v times instead of not allocating at all", allocs)
     }
 }
 
 let sizable_types: [any] = [
     false as boolean, 0 as int8, 0 as int16, 0 as int32, 0 as int64, 0 as uint8, 0 as uint16,
     0 as uint32, 0 as uint64, 0 as float32, 0 as float, 0 as complex32, 0 as complex64,
-    Struct {}, &Struct {}, [], nil as [Struct], ([Struct; 1])::zero()
+    Struct {}, &Struct {}, nil as [Struct], nil as [Struct], ([Struct; 1])::zero()
 ]
 
 export function test_size_allocs(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan; see #70079")
+        t.skip("test allocates more with -asan; see #70079")
     }
     for data in sizable_types {
         t.run(fmt::sprintf("%T", data), function(mutable t: &testing::T) {
@@ -674,7 +676,7 @@ export function test_size_allocs(mutable t: &testing::T) {
                 _ = size(data)
             })
             if allocs != 0 {
-                t.common.fatalf("Expected no allocations, got %v", allocs)
+                t.fatalf("Expected no allocations, got %v", allocs)
             }
         })
     }
@@ -723,7 +725,7 @@ export function benchmark_read_struct(mutable b: &testing::B) {
     }
     b.stop_timer()
     if b.n > 0 and not reflect::deep_equal(s, t) {
-        b.common.fatalf("struct doesn't match:\ngot  %v;\nwant %v", t, s)
+        b.fatalf("struct doesn't match:\ngot  %v;\nwant %v", t, s)
     }
 }
 
@@ -827,11 +829,11 @@ export function benchmark_read_ints(mutable b: &testing::B) {
     want.float64 = 0
     want.complex64 = 0
     want.complex128 = 0
-    want.array = [0, 0, 0, 0]
+    want.array = ([uint8; 4]) { 0, 0, 0, 0 }
     want.bool = false
-    want.bool_array = [false, false, false, false]
+    want.bool_array = ([boolean; 4]) { false, false, false, false }
     if b.n > 0 and not reflect::deep_equal(ls, want) {
-        b.common.fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls, want)
+        b.fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls, want)
     }
 }
 
@@ -857,7 +859,7 @@ export function benchmark_write_ints(mutable b: &testing::B) {
     }
     b.stop_timer()
     if b.n > 0 and not bytes::equal(buf.bytes(), big[..<30]) {
-        b.common.fatalf("first half doesn't match: %x %x", buf.bytes(), big[..<30])
+        b.fatalf("first half doesn't match: %x %x", buf.bytes(), big[..<30])
     }
 }
 
@@ -882,7 +884,7 @@ export function benchmark_append_ints(mutable b: &testing::B) {
     }
     b.stop_timer()
     if b.n > 0 and not bytes::equal(buf, big[..<30]) {
-        b.common.fatalf("first half doesn't match: %x %x", buf, big[..<30])
+        b.fatalf("first half doesn't match: %x %x", buf, big[..<30])
     }
 }
 
@@ -1077,11 +1079,11 @@ export function benchmark_read_floats(mutable b: &testing::B) {
     want.uint64 = 0
     want.complex64 = 0
     want.complex128 = 0
-    want.array = [0, 0, 0, 0]
+    want.array = ([uint8; 4]) { 0, 0, 0, 0 }
     want.bool = false
-    want.bool_array = [false, false, false, false]
+    want.bool_array = ([boolean; 4]) { false, false, false, false }
     if b.n > 0 and not reflect::deep_equal(ls, want) {
-        b.common.fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls, want)
+        b.fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls, want)
     }
 }
 
@@ -1101,7 +1103,7 @@ export function benchmark_write_floats(mutable b: &testing::B) {
     }
     b.stop_timer()
     if b.n > 0 and not bytes::equal(buf.bytes(), big[30..<30 + 4 + 8]) {
-        b.common.fatalf("first half doesn't match: %x %x", buf.bytes(), big[30..<30 + 4 + 8])
+        b.fatalf("first half doesn't match: %x %x", buf.bytes(), big[30..<30 + 4 + 8])
     }
 }
 
@@ -1187,7 +1189,7 @@ export function test_native_endian(mutable t: &testing::T) {
     {
         let v = native_endian.little_endian.uint32(s)
         if v != VAL {
-            t.common.errorf("NativeEndian.Uint32 returned %#x, expected %#x", v, VAL)
+            t.errorf("NativeEndian.Uint32 returned %#x, expected %#x", v, VAL)
         }
     }
 }

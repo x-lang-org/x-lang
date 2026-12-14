@@ -20,10 +20,10 @@ function compare2(a: float32, b: float32) -> boolean {
 
 export function test_float_compare(mutable t: &testing::T) {
     if not compare1(3, 5) {
-        t.common.errorf("compare1 returned false")
+        t.errorf("compare1 returned false")
     }
     if not compare2(3, 5) {
-        t.common.errorf("compare2 returned false")
+        t.errorf("compare2 returned false")
     }
 }
 
@@ -33,103 +33,103 @@ export function test_float_compare_folded(mutable t: &testing::T) {
     let d5 = 5 as float
     let d9 = 9 as float
     if d3 == d5 {
-        t.common.errorf("d3 == d5 returned true")
+        t.errorf("d3 == d5 returned true")
     }
     if d3 != d3 {
-        t.common.errorf("d3 != d3 returned true")
+        t.errorf("d3 != d3 returned true")
     }
     if d3 > d5 {
-        t.common.errorf("d3 > d5 returned true")
+        t.errorf("d3 > d5 returned true")
     }
     if d3 >= d9 {
-        t.common.errorf("d3 >= d9 returned true")
+        t.errorf("d3 >= d9 returned true")
     }
     if d5 < d1 {
-        t.common.errorf("d5 < d1 returned true")
+        t.errorf("d5 < d1 returned true")
     }
     if d9 <= d1 {
-        t.common.errorf("d9 <= d1 returned true")
+        t.errorf("d9 <= d1 returned true")
     }
     if math::nan() == math::nan() {
-        t.common.errorf("math.NaN() == math.NaN() returned true")
+        t.errorf("math.NaN() == math.NaN() returned true")
     }
     if math::nan() >= math::nan() {
-        t.common.errorf("math.NaN() >= math.NaN() returned true")
+        t.errorf("math.NaN() >= math.NaN() returned true")
     }
     if math::nan() <= math::nan() {
-        t.common.errorf("math.NaN() <= math.NaN() returned true")
+        t.errorf("math.NaN() <= math.NaN() returned true")
     }
     if math::copysign(math::nan(), -1) < math::nan() {
-        t.common.errorf("math.Copysign(math.NaN(), -1) < math.NaN() returned true")
+        t.errorf("math.Copysign(math.NaN(), -1) < math.NaN() returned true")
     }
     if math::inf(1) != math::inf(1) {
-        t.common.errorf("math.Inf(1) != math.Inf(1) returned true")
+        t.errorf("math.Inf(1) != math.Inf(1) returned true")
     }
     if math::inf(-1) != math::inf(-1) {
-        t.common.errorf("math.Inf(-1) != math.Inf(-1) returned true")
+        t.errorf("math.Inf(-1) != math.Inf(-1) returned true")
     }
     if math::copysign(0, -1) != 0 {
-        t.common.errorf("math.Copysign(0, -1) != 0 returned true")
+        t.errorf("math.Copysign(0, -1) != 0 returned true")
     }
     if math::copysign(0, -1) < 0 {
-        t.common.errorf("math.Copysign(0, -1) < 0 returned true")
+        t.errorf("math.Copysign(0, -1) < 0 returned true")
     }
     if 0 > math::copysign(0, -1) {
-        t.common.errorf("0 > math.Copysign(0, -1) returned true")
+        t.errorf("0 > math.Copysign(0, -1) returned true")
     }
     let s1 = 1 as float32
     let s3 = 3 as float32
     let s5 = 5 as float32
     let s9 = 9 as float32
     if s3 == s5 {
-        t.common.errorf("s3 == s5 returned true")
+        t.errorf("s3 == s5 returned true")
     }
     if s3 != s3 {
-        t.common.errorf("s3 != s3 returned true")
+        t.errorf("s3 != s3 returned true")
     }
     if s3 > s5 {
-        t.common.errorf("s3 > s5 returned true")
+        t.errorf("s3 > s5 returned true")
     }
     if s3 >= s9 {
-        t.common.errorf("s3 >= s9 returned true")
+        t.errorf("s3 >= s9 returned true")
     }
     if s5 < s1 {
-        t.common.errorf("s5 < s1 returned true")
+        t.errorf("s5 < s1 returned true")
     }
     if s9 <= s1 {
-        t.common.errorf("s9 <= s1 returned true")
+        t.errorf("s9 <= s1 returned true")
     }
     let s_pos_nan = math::nan() as float32
     let s_neg_nan = math::copysign(math::nan(), -1) as float32
     if s_pos_nan == s_pos_nan {
-        t.common.errorf("sPosNaN == sPosNaN returned true")
+        t.errorf("sPosNaN == sPosNaN returned true")
     }
     if s_pos_nan >= s_pos_nan {
-        t.common.errorf("sPosNaN >= sPosNaN returned true")
+        t.errorf("sPosNaN >= sPosNaN returned true")
     }
     if s_pos_nan <= s_pos_nan {
-        t.common.errorf("sPosNaN <= sPosNaN returned true")
+        t.errorf("sPosNaN <= sPosNaN returned true")
     }
     if s_neg_nan < s_pos_nan {
-        t.common.errorf("sNegNaN < sPosNaN returned true")
+        t.errorf("sNegNaN < sPosNaN returned true")
     }
     let s_pos_inf = math::inf(1) as float32
     let s_neg_inf = math::inf(-1) as float32
     if s_pos_inf != s_pos_inf {
-        t.common.errorf("sPosInf != sPosInf returned true")
+        t.errorf("sPosInf != sPosInf returned true")
     }
     if s_neg_inf != s_neg_inf {
-        t.common.errorf("sNegInf != sNegInf returned true")
+        t.errorf("sNegInf != sNegInf returned true")
     }
     let s_neg_zero = math::copysign(0, -1) as float32
     if s_neg_zero != 0 {
-        t.common.errorf("sNegZero != 0 returned true")
+        t.errorf("sNegZero != 0 returned true")
     }
     if s_neg_zero < 0 {
-        t.common.errorf("sNegZero < 0 returned true")
+        t.errorf("sNegZero < 0 returned true")
     }
     if 0 > s_neg_zero {
-        t.common.errorf("0 > sNegZero returned true")
+        t.errorf("0 > sNegZero returned true")
     }
 }
 
@@ -208,79 +208,79 @@ export function test_float_convert(mutable t: &testing::T) {
     {
         let got = cvt1(3.5)
         if got != 3 {
-            t.common.errorf("cvt1 got %d, wanted 3", got)
+            t.errorf("cvt1 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt2(3.5)
         if got != 3 {
-            t.common.errorf("cvt2 got %d, wanted 3", got)
+            t.errorf("cvt2 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt3(3.5)
         if got != 3 {
-            t.common.errorf("cvt3 got %d, wanted 3", got)
+            t.errorf("cvt3 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt4(3.5)
         if got != 3 {
-            t.common.errorf("cvt4 got %d, wanted 3", got)
+            t.errorf("cvt4 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt5(3.5)
         if got != 3 {
-            t.common.errorf("cvt5 got %d, wanted 3", got)
+            t.errorf("cvt5 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt6(3.5)
         if got != 3 {
-            t.common.errorf("cvt6 got %d, wanted 3", got)
+            t.errorf("cvt6 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt7(3.5)
         if got != 3 {
-            t.common.errorf("cvt7 got %d, wanted 3", got)
+            t.errorf("cvt7 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt8(3.5)
         if got != 3 {
-            t.common.errorf("cvt8 got %d, wanted 3", got)
+            t.errorf("cvt8 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt9(3.5)
         if got != 3 {
-            t.common.errorf("cvt9 got %d, wanted 3", got)
+            t.errorf("cvt9 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt10(3.5)
         if got != 3 {
-            t.common.errorf("cvt10 got %d, wanted 3", got)
+            t.errorf("cvt10 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt11(3.5)
         if got != 3 {
-            t.common.errorf("cvt11 got %d, wanted 3", got)
+            t.errorf("cvt11 got %d, wanted 3", got)
         }
     }
     {
         let got = cvt12(3.5)
         if got != 3 {
-            t.common.errorf("cvt12 got %d, wanted 3", got)
+            t.errorf("cvt12 got %d, wanted 3", got)
         }
     }
     {
         let got = *f2i64p(10)
         if got != 100 {
-            t.common.errorf("f2i64p got %d, wanted 100", got)
+            t.errorf("f2i64p got %d, wanted 100", got)
         }
     }
 }
@@ -311,100 +311,100 @@ export function test_float_convert_folded(mutable t: &testing::T) {
     let si16 = (-1 << 15) as float32
     let si8 = (-1 << 7) as float32
     if u64 as float != du64 {
-        t.common.errorf("float64(u64) != du64")
+        t.errorf("float64(u64) != du64")
     }
     if u32 as float != du32 {
-        t.common.errorf("float64(u32) != du32")
+        t.errorf("float64(u32) != du32")
     }
     if u16 as float != du16 {
-        t.common.errorf("float64(u16) != du16")
+        t.errorf("float64(u16) != du16")
     }
     if u8 as float != du8 {
-        t.common.errorf("float64(u8) != du8")
+        t.errorf("float64(u8) != du8")
     }
     if i64 as float != di64 {
-        t.common.errorf("float64(i64) != di64")
+        t.errorf("float64(i64) != di64")
     }
     if i32 as float != di32 {
-        t.common.errorf("float64(i32) != di32")
+        t.errorf("float64(i32) != di32")
     }
     if i16 as float != di16 {
-        t.common.errorf("float64(i16) != di16")
+        t.errorf("float64(i16) != di16")
     }
     if i8 as float != di8 {
-        t.common.errorf("float64(i8) != di8")
+        t.errorf("float64(i8) != di8")
     }
     if u64 as float32 != su64 {
-        t.common.errorf("float32(u64) != su64")
+        t.errorf("float32(u64) != su64")
     }
     if u32 as float32 != su32 {
-        t.common.errorf("float32(u32) != su32")
+        t.errorf("float32(u32) != su32")
     }
     if u16 as float32 != su16 {
-        t.common.errorf("float32(u16) != su16")
+        t.errorf("float32(u16) != su16")
     }
     if u8 as float32 != su8 {
-        t.common.errorf("float32(u8) != su8")
+        t.errorf("float32(u8) != su8")
     }
     if i64 as float32 != si64 {
-        t.common.errorf("float32(i64) != si64")
+        t.errorf("float32(i64) != si64")
     }
     if i32 as float32 != si32 {
-        t.common.errorf("float32(i32) != si32")
+        t.errorf("float32(i32) != si32")
     }
     if i16 as float32 != si16 {
-        t.common.errorf("float32(i16) != si16")
+        t.errorf("float32(i16) != si16")
     }
     if i8 as float32 != si8 {
-        t.common.errorf("float32(i8) != si8")
+        t.errorf("float32(i8) != si8")
     }
     if du64 as uint64 != u64 {
-        t.common.errorf("uint64(du64) != u64")
+        t.errorf("uint64(du64) != u64")
     }
     if du32 as uint32 != u32 {
-        t.common.errorf("uint32(du32) != u32")
+        t.errorf("uint32(du32) != u32")
     }
     if du16 as uint16 != u16 {
-        t.common.errorf("uint16(du16) != u16")
+        t.errorf("uint16(du16) != u16")
     }
     if du8 as uint8 != u8 {
-        t.common.errorf("uint8(du8) != u8")
+        t.errorf("uint8(du8) != u8")
     }
     if di64 as int64 != i64 {
-        t.common.errorf("int64(di64) != i64")
+        t.errorf("int64(di64) != i64")
     }
     if di32 as int32 != i32 {
-        t.common.errorf("int32(di32) != i32")
+        t.errorf("int32(di32) != i32")
     }
     if di16 as int16 != i16 {
-        t.common.errorf("int16(di16) != i16")
+        t.errorf("int16(di16) != i16")
     }
     if di8 as int8 != i8 {
-        t.common.errorf("int8(di8) != i8")
+        t.errorf("int8(di8) != i8")
     }
     if su64 as uint64 != u64 {
-        t.common.errorf("uint64(su64) != u64")
+        t.errorf("uint64(su64) != u64")
     }
     if su32 as uint32 != u32 {
-        t.common.errorf("uint32(su32) != u32")
+        t.errorf("uint32(su32) != u32")
     }
     if su16 as uint16 != u16 {
-        t.common.errorf("uint16(su16) != u16")
+        t.errorf("uint16(su16) != u16")
     }
     if su8 as uint8 != u8 {
-        t.common.errorf("uint8(su8) != u8")
+        t.errorf("uint8(su8) != u8")
     }
     if si64 as int64 != i64 {
-        t.common.errorf("int64(si64) != i64")
+        t.errorf("int64(si64) != i64")
     }
     if si32 as int32 != i32 {
-        t.common.errorf("int32(si32) != i32")
+        t.errorf("int32(si32) != i32")
     }
     if si16 as int16 != i16 {
-        t.common.errorf("int16(si16) != i16")
+        t.errorf("int16(si16) != i16")
     }
     if si8 as int8 != i8 {
-        t.common.errorf("int8(si8) != i8")
+        t.errorf("int8(si8) != i8")
     }
 }
 
@@ -414,7 +414,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -423,7 +423,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -432,7 +432,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -441,7 +441,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -450,7 +450,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -459,7 +459,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -468,7 +468,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -477,7 +477,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NAN))
             if x != NAN {
-                t.common.errorf("got %#x, want %#x", x, NAN)
+                t.errorf("got %#x, want %#x", x, NAN)
             }
         }
     }
@@ -486,7 +486,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(INF))
             if x != INF {
-                t.common.errorf("got %#x, want %#x", x, INF)
+                t.errorf("got %#x, want %#x", x, INF)
             }
         }
     }
@@ -495,7 +495,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NEG_INF))
             if x != NEG_INF {
-                t.common.errorf("got %#x, want %#x", x, NEG_INF)
+                t.errorf("got %#x, want %#x", x, NEG_INF)
             }
         }
     }
@@ -504,7 +504,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(ZERO))
             if x != ZERO {
-                t.common.errorf("got %#x, want %#x", x, ZERO)
+                t.errorf("got %#x, want %#x", x, ZERO)
             }
         }
     }
@@ -513,7 +513,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NEG_ZERO))
             if x != NEG_ZERO {
-                t.common.errorf("got %#x, want %#x", x, NEG_ZERO)
+                t.errorf("got %#x, want %#x", x, NEG_ZERO)
             }
         }
     }
@@ -522,7 +522,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(ONE))
             if x != ONE {
-                t.common.errorf("got %#x, want %#x", x, ONE)
+                t.errorf("got %#x, want %#x", x, ONE)
             }
         }
     }
@@ -531,7 +531,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NEG_ONE))
             if x != NEG_ONE {
-                t.common.errorf("got %#x, want %#x", x, NEG_ONE)
+                t.errorf("got %#x, want %#x", x, NEG_ONE)
             }
         }
     }
@@ -540,7 +540,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(FRAC))
             if x != FRAC {
-                t.common.errorf("got %#x, want %#x", x, FRAC)
+                t.errorf("got %#x, want %#x", x, FRAC)
             }
         }
     }
@@ -549,7 +549,7 @@ export function test_float32_store_to_load_constant_fold(mutable t: &testing::T)
         {
             let x = math::float32bits(math::float32frombits(NEG_FRAC))
             if x != NEG_FRAC {
-                t.common.errorf("got %#x, want %#x", x, NEG_FRAC)
+                t.errorf("got %#x, want %#x", x, NEG_FRAC)
             }
         }
     }
@@ -570,36 +570,36 @@ export function test_float_signaling_nan(mutable t: &testing::T) {
     let x32 = math::float32bits(f32)
     let y32 = math::float32bits(g32)
     if x32 != y32 {
-        t.common.errorf("got %x, want %x (diff=%x)", x32, y32, x32 ^ y32)
+        t.errorf("got %x, want %x (diff=%x)", x32, y32, x32 ^ y32)
     }
     let f64 = math::float64frombits(SNAN64BITS)
     let g64 = math::float64frombits(snan64bits_var)
     let x64 = math::float64bits(f64)
     let y64 = math::float64bits(g64)
     if x64 != y64 {
-        t.common.errorf("got %x, want %x (diff=%x)", x64, y64, x64 ^ y64)
+        t.errorf("got %x, want %x (diff=%x)", x64, y64, x64 ^ y64)
     }
 }
 
 export function test_float_signaling_nan_conversion(mutable t: &testing::T) {
     let s32 = math::float32frombits(snan32bits_var)
     if s32 == s32 {
-        t.common.errorf("converting a NaN did not result in a NaN")
+        t.errorf("converting a NaN did not result in a NaN")
     }
     let s64 = math::float64frombits(snan64bits_var)
     if s64 == s64 {
-        t.common.errorf("converting a NaN did not result in a NaN")
+        t.errorf("converting a NaN did not result in a NaN")
     }
 }
 
 export function test_float_signaling_nan_conversion_const(mutable t: &testing::T) {
     let s32 = math::float32frombits(SNAN32BITS)
     if s32 == s32 {
-        t.common.errorf("converting a NaN did not result in a NaN")
+        t.errorf("converting a NaN did not result in a NaN")
     }
     let s64 = math::float64frombits(SNAN64BITS)
     if s64 == s64 {
-        t.common.errorf("converting a NaN did not result in a NaN")
+        t.errorf("converting a NaN did not result in a NaN")
     }
 }
 
@@ -674,7 +674,7 @@ export function test_inf(mutable t: &testing::T) {
     let check = function(name: string, f: (float) -> boolean, value: float, want: boolean) {
         let got = f(value)
         if got != want {
-            t.common.errorf("%v(%g): want %v, got %v", name, value, want, got)
+            t.errorf("%v(%g): want %v, got %v", name, value, want, got)
         }
     }
     for test in tests {
@@ -726,7 +726,7 @@ export function test_fused_nan_checks64(mutable t: &testing::T) {
     let check = function(name: string, f: (float) -> boolean, value: float, want: boolean) {
         let got = f(value)
         if got != want {
-            t.common.errorf("%v(%g): want %v, got %v", name, value, want, got)
+            t.errorf("%v(%g): want %v, got %v", name, value, want, got)
         }
     }
     for test in tests {
@@ -770,7 +770,7 @@ export function test_fused_nan_checks32(mutable t: &testing::T) {
     let check = function(name: string, f: (float32) -> boolean, value: float32, want: boolean) {
         let got = f(value)
         if got != want {
-            t.common.errorf("%v(%g): want %v, got %v", name, value, want, got)
+            t.errorf("%v(%g): want %v, got %v", name, value, want, got)
         }
     }
     for test in tests {
@@ -821,7 +821,7 @@ export function test_subnormal_comparisons(mutable t: &testing::T) {
     let check = function(name: string, f: (float) -> boolean, value: float, want: boolean) {
         let got = f(value)
         if got != want {
-            t.common.errorf("%v(%g): want %v, got %v", name, value, want, got)
+            t.errorf("%v(%g): want %v, got %v", name, value, want, got)
         }
     }
     for test in tests {
@@ -832,7 +832,7 @@ export function test_subnormal_comparisons(mutable t: &testing::T) {
     }
 }
 
-let mutable sink_float: float = 0.0
+let mutable sink_float: float
 
 export function benchmark_mul2(b: &testing::B) {
     {

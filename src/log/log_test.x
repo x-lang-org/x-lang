@@ -71,10 +71,10 @@ function test_print(mutable t: &testing::T, flag: integer, prefix: string, mutab
     pattern = "^" + pattern + "hello 23 world$"
     let (matched, err) = regexp::match_string(pattern, line)
     if err != nil {
-        t.common.fatal("pattern did not compile:", err)
+        t.fatal("pattern did not compile:", err)
     }
     if not matched {
-        t.common.errorf("log output should match %q is %q", pattern, line)
+        t.errorf("log output should match %q is %q", pattern, line)
     }
     set_output(os::stderr)
 }
@@ -83,7 +83,7 @@ export function test_default(mutable t: &testing::T) {
     {
         let got = default()
         if got != std {
-            t.common.errorf("Default [%p] should be std [%p]", got, std)
+            t.errorf("Default [%p] should be std [%p]", got, std)
         }
     }
 }
@@ -103,7 +103,7 @@ export function test_output(mutable t: &testing::T) {
     {
         let expect = TEST_STRING + "\n"
         if b.string() != expect {
-            t.common.errorf("log output should match %q is %q", expect, b.string())
+            t.errorf("log output should match %q is %q", expect, b.string())
         }
     }
 }
@@ -138,30 +138,30 @@ export function test_flag_and_prefix_setting(mutable t: &testing::T) {
     let mutable l = new(&b, "Test:", LSTD_FLAGS)
     let mutable f = l.flags()
     if f != LSTD_FLAGS {
-        t.common.errorf("Flags 1: expected %x got %x", LSTD_FLAGS, f)
+        t.errorf("Flags 1: expected %x got %x", LSTD_FLAGS, f)
     }
     l.set_flags(f | LMICROSECONDS)
     f = l.flags()
     if f != LSTD_FLAGS | LMICROSECONDS {
-        t.common.errorf("Flags 2: expected %x got %x", LSTD_FLAGS | LMICROSECONDS, f)
+        t.errorf("Flags 2: expected %x got %x", LSTD_FLAGS | LMICROSECONDS, f)
     }
     let mutable p = l.prefix()
     if p != "Test:" {
-        t.common.errorf("Prefix: expected \"Test:\" got %q", p)
+        t.errorf("Prefix: expected \"Test:\" got %q", p)
     }
     l.set_prefix("Reality:")
     p = l.prefix()
     if p != "Reality:" {
-        t.common.errorf("Prefix: expected \"Reality:\" got %q", p)
+        t.errorf("Prefix: expected \"Reality:\" got %q", p)
     }
     l.print("hello")
     let pattern = "^Reality:" + RDATE + " " + RTIME + RMICROSECONDS + " hello\n"
     let (matched, err) = regexp::match(pattern, b.bytes())
     if err != nil {
-        t.common.fatalf("pattern %q did not compile: %s", pattern, err)
+        t.fatalf("pattern %q did not compile: %s", pattern, err)
     }
     if not matched {
-        t.common.error("message did not match pattern")
+        t.error("message did not match pattern")
     }
     b.reset()
     l.set_flags(0)
@@ -170,7 +170,7 @@ export function test_flag_and_prefix_setting(mutable t: &testing::T) {
     {
         let got = b.string()
         if got != "\n" {
-            t.common.errorf("message mismatch:\ngot  %q\nwant %q", got, "\n")
+            t.errorf("message mismatch:\ngot  %q\nwant %q", got, "\n")
         }
     }
 }
@@ -191,7 +191,7 @@ export function test_utc_flag(mutable t: &testing::T) {
     if got == want {
         return
     }
-    t.common.errorf("got %q; want %q", got, want)
+    t.errorf("got %q; want %q", got, want)
 }
 
 export function test_empty_print_creates_line(mutable t: &testing::T) {
@@ -203,13 +203,13 @@ export function test_empty_print_creates_line(mutable t: &testing::T) {
     {
         let n = strings::count(output, "Header")
         if n != 2 {
-            t.common.errorf("expected 2 headers, got %d", n)
+            t.errorf("expected 2 headers, got %d", n)
         }
     }
     {
         let n = strings::count(output, "\n")
         if n != 2 {
-            t.common.errorf("expected 2 lines, got %d", n)
+            t.errorf("expected 2 lines, got %d", n)
         }
     }
 }
@@ -221,18 +221,18 @@ export function test_discard(mutable t: &testing::T) {
         l.printf("%s", s)
     })
     if c > 1 {
-        t.common.errorf("got %v allocs, want at most 1", c)
+        t.errorf("got %v allocs, want at most 1", c)
     }
 }
 
 export function test_call_depth(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     testenv::must_have_exec(t)
     let (ep, err) = os::executable()
     if err != nil {
-        t.common.fatalf("Executable failed: %v", err)
+        t.fatalf("Executable failed: %v", err)
     }
     let tests: [struct { name: string, log: () -> unit }] = [struct { name: string, log: () -> unit } { name: "Fatal", log: function() {
         fatal("Fatal")
@@ -265,7 +265,7 @@ export function test_call_depth(mutable t: &testing::T) {
     } }]
     let (_, _, mutable line, ok) = runtime::caller(0)
     if not ok {
-        t.common.fatalf("runtime.Caller failed")
+        t.fatalf("runtime.Caller failed")
     }
     line -= tests.length() + 3
     for (i, tt) in tests {
@@ -277,24 +277,24 @@ export function test_call_depth(mutable t: &testing::T) {
                 tt.log()
                 os::exit(1)
             }
-            let mutable cmd = testenv::command(t, ep, "-test.run=^" + regexp::quote_meta(t.common.name()) + "$", "-test.count=1")
+            let mutable cmd = testenv::command(t, ep, "-test.run=^" + regexp::quote_meta(t.name()) + "$", "-test.count=1")
             cmd.env = cmd.environ().appending(ENV_VAR + "=1")
             let (out, mutable err) = cmd.combined_output()
             {
                 let (_, ok) = errors::as_type<&exec::ExitError>(err)
                 if not ok {
-                    t.common.fatalf("expected exec.ExitError: %v", err)
+                    t.fatalf("expected exec.ExitError: %v", err)
                 }
             }
             let mutable first_line: [byte] = nil
             (_, first_line, err) = bufio::scan_lines(out, true)
             if err != nil {
-                t.common.fatalf("failed to split line: %v", err)
+                t.fatalf("failed to split line: %v", err)
             }
             let got = first_line as string
             let want = fmt::sprintf("log_test.go:%d: %s", line + i, tt.name)
             if got != want {
-                t.common.errorf("output from %s() mismatch:\n\t got: %s\n\twant: %s", tt.name, got, want)
+                t.errorf("output from %s() mismatch:\n\t got: %s\n\twant: %s", tt.name, got, want)
             }
         })
     }

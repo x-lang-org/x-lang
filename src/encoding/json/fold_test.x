@@ -11,16 +11,23 @@ import testing
 
 export function fuzz_equal_fold(mutable f: &testing::F) {
     for ss in [
-        ["", ""], ["123abc", "123ABC"], ["αβδ", "ΑΒΔ"], ["abc", "xyz"], ["abc", "XYZ"],
-        ["1", "2"], ["hello, world!", "hello, world!"], ["hello, world!", "Hello, World!"],
-        ["hello, world!", "HELLO, WORLD!"], ["hello, world!", "jello, world!"],
-        ["γειά, κόσμε!", "γειά, κόσμε!"],
-        ["γειά, κόσμε!", "Γειά, Κόσμε!"],
-        ["γειά, κόσμε!", "ΓΕΙΆ, ΚΌΣΜΕ!"],
-        ["γειά, κόσμε!", "ΛΕΙΆ, ΚΌΣΜΕ!"], ["AESKey", "aesKey"],
-        ["AESKEY", "aes_key"], ["aes_key", "AES_KEY"], ["AES_KEY", "aes-key"],
-        ["aes-key", "AES-KEY"], ["AES-KEY", "aesKey"], ["aesKey", "AesKey"], ["AesKey", "AESKey"],
-        ["AESKey", "aeskey"], ["DESKey", "aeskey"], ["AES Key", "aeskey"]
+        ([string; 2]) { "", "" }, ([string; 2]) { "123abc", "123ABC" },
+        ([string; 2]) { "αβδ", "ΑΒΔ" }, ([string; 2]) { "abc", "xyz" },
+        ([string; 2]) { "abc", "XYZ" }, ([string; 2]) { "1", "2" },
+        ([string; 2]) { "hello, world!", "hello, world!" },
+        ([string; 2]) { "hello, world!", "Hello, World!" },
+        ([string; 2]) { "hello, world!", "HELLO, WORLD!" },
+        ([string; 2]) { "hello, world!", "jello, world!" },
+        ([string; 2]) { "γειά, κόσμε!", "γειά, κόσμε!" },
+        ([string; 2]) { "γειά, κόσμε!", "Γειά, Κόσμε!" },
+        ([string; 2]) { "γειά, κόσμε!", "ΓΕΙΆ, ΚΌΣΜΕ!" },
+        ([string; 2]) { "γειά, κόσμε!", "ΛΕΙΆ, ΚΌΣΜΕ!" },
+        ([string; 2]) { "AESKey", "aesKey" }, ([string; 2]) { "AESKEY", "aes_key" },
+        ([string; 2]) { "aes_key", "AES_KEY" }, ([string; 2]) { "AES_KEY", "aes-key" },
+        ([string; 2]) { "aes-key", "AES-KEY" }, ([string; 2]) { "AES-KEY", "aesKey" },
+        ([string; 2]) { "aesKey", "AesKey" }, ([string; 2]) { "AesKey", "AESKey" },
+        ([string; 2]) { "AESKey", "aeskey" }, ([string; 2]) { "DESKey", "aeskey" },
+        ([string; 2]) { "AES Key", "aeskey" }
     ] {
         f.add(ss[0] as [byte], ss[1] as [byte])
     }
@@ -31,7 +38,7 @@ export function fuzz_equal_fold(mutable f: &testing::F) {
         let got = equal_fold(x, y)
         let want = bytes::equal_fold(x, y)
         if got != want {
-            t.common.errorf("equalFold(%q, %q) = %v, want %v", x, y, got, want)
+            t.errorf("equalFold(%q, %q) = %v, want %v", x, y, got, want)
         }
     })
 }

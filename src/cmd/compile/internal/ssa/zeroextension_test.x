@@ -6,6 +6,7 @@
 module ssa
 
 import testing
+import unsafe as _
 
 struct ExtTest {
     f: (uint64, uint64) -> uint64,
@@ -15,7 +16,8 @@ struct ExtTest {
     name: string,
 }
 
-let ext_tests: [ExtTest; 7] = [ExtTest {
+//go:linkname ext_tests cmd/compile/internal/ssa.extTests
+let ext_tests = ([ExtTest; 7]) { ExtTest {
     f: function(a: uint64, b: uint64) -> uint64 {
         let op1 = a as int32
         let op2 = b as int32
@@ -85,13 +87,14 @@ let ext_tests: [ExtTest; 7] = [ExtTest {
     arg2: 0x100000000000001,
     res: 0x1,
     name: "and",
-}]
+} }
 
+//go:linkname test_zero_extension cmd/compile/internal/ssa.TestZeroExtension
 export function test_zero_extension(mutable t: &testing::T) {
     for x in ext_tests {
         let r = x.f(x.arg1, x.arg2)
         if x.res != r {
-            t.common.errorf("%s: got %d want %d", x.name, r, x.res)
+            t.errorf("%s: got %d want %d", x.name, r, x.res)
         }
     }
 }

@@ -7,7 +7,7 @@ module test
 
 import testing
 
-export let mutable output: integer = 0
+export let mutable output: integer
 
 export function benchmark_div64_unsigned_small(b: &testing::B) {
     let mutable q = 1 as uint64

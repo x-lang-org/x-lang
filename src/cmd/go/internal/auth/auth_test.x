@@ -24,7 +24,7 @@ export function test_credential_cache(mutable t: &testing::T) {
         let got = &http::Request { header: http::Header::new() }
         let ok = load_credential(got, tc.machine)
         if not ok or not reflect::deep_equal(got.header, want.header) {
-            t.common.errorf("loadCredential(%q):\nhave %q\nwant %q", tc.machine, got.header, want.header)
+            t.errorf("loadCredential(%q):\nhave %q\nwant %q", tc.machine, got.header, want.header)
         }
     }
     let extra_cases: [NetrcLine] = [
@@ -44,7 +44,7 @@ export function test_credential_cache(mutable t: &testing::T) {
         let got = &http::Request { header: http::Header::new() }
         load_credential(got, tc.machine)
         if not reflect::deep_equal(got.header, want.header) {
-            t.common.errorf("loadCredential(%q):\nhave %q\nwant %q", tc.machine, got.header, want.header)
+            t.errorf("loadCredential(%q):\nhave %q\nwant %q", tc.machine, got.header, want.header)
         }
     }
 }
@@ -56,14 +56,14 @@ export function test_credential_cache_delete(mutable t: &testing::T) {
     let mutable got = &http::Request { header: http::Header::new() }
     let mutable ok = load_credential(got, "api.github.com")
     if not ok or not reflect::deep_equal(got.header, want.header) {
-        t.common.errorf("parseNetrc:\nhave %q\nwant %q", got.header, want.header)
+        t.errorf("parseNetrc:\nhave %q\nwant %q", got.header, want.header)
     }
     want = http::Request { header: http::Header::new() }
     store_credential("api.github.com", want.header)
     got = &http::Request { header: http::Header::new() }
     ok = load_credential(got, "api.github.com")
     if ok {
-        t.common.errorf("loadCredential:\nhave %q\nwant %q", got.header, want.header)
+        t.errorf("loadCredential:\nhave %q\nwant %q", got.header, want.header)
     }
 }
 
@@ -74,11 +74,11 @@ export function test_credential_cache_trailing_slash(mutable t: &testing::T) {
     let got = &http::Request { header: http::Header::new() }
     let mutable ok = load_credential(got, "api.github.com/foo/bar")
     if not ok or not reflect::deep_equal(got.header, want.header) {
-        t.common.errorf("parseNetrc:\nhave %q\nwant %q", got.header, want.header)
+        t.errorf("parseNetrc:\nhave %q\nwant %q", got.header, want.header)
     }
     let got2 = &http::Request { header: http::Header::new() }
     ok = load_credential(got2, "https://api.github.com/foo/bar/")
     if not ok or not reflect::deep_equal(got2.header, want.header) {
-        t.common.errorf("parseNetrc:\nhave %q\nwant %q", got2.header, want.header)
+        t.errorf("parseNetrc:\nhave %q\nwant %q", got2.header, want.header)
     }
 }

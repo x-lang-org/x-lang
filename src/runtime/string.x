@@ -18,7 +18,7 @@ import unsafe
 // There is no fundamental theory behind this number.
 const TMP_STRING_BUF_SIZE = 32
 
-type TmpBuf = [byte; 32]
+type TmpBuf = [byte; TMP_STRING_BUF_SIZE]
 
 // concatstrings implements a Go string concatenation x+y+z+...
 // The operands are passed in the slice a.
@@ -159,6 +159,7 @@ function slicebytetostring(buf: &TmpBuf, ptr: &byte, n: integer) -> string {
     return unsafe::string(p as &byte, n)
 }
 
+//go:linkname string_data_on_stack runtime.stringDataOnStack
 // string_data_on_stack reports whether the string's data is
 // stored on the current task's stack.
 function string_data_on_stack(s: string) -> boolean {
@@ -215,14 +216,14 @@ function stringtoslicebyte(mutable buf: &TmpBuf, s: string) -> [byte] {
     return b
 }
 
-function stringtoslicerune(mutable buf: &[character; 32], s: string) -> [character] {
+function stringtoslicerune(mutable buf: &[character; TMP_STRING_BUF_SIZE], s: string) -> [character] {
     let mutable n = 0
     for _ in s {
         n += 1
     }
     let mutable a: [character] = nil
     if buf != nil and n <= buf.length() {
-        *buf = ([character; 32])::zero()
+        *buf = ([character; TMP_STRING_BUF_SIZE])::zero()
         a = buf[..<n]
     } else {
         a = rawruneslice(n)
@@ -272,6 +273,7 @@ struct StringStructDWARF {
     len: integer,
 }
 
+//go:linkname string_struct_of runtime.stringStructOf
 function string_struct_of(sp: &string) -> &StringStruct {
     return sp as unsafe::Pointer as &StringStruct
 }
@@ -344,7 +346,7 @@ function gobytes(p: &byte, n: integer) -> [byte] {
 }
 
 // This is exported via linkname to assembly in syscall (for Plan9) and cgo.
-//go:linkname gostring
+//go:linkname gostring runtime.gostring
 function gostring(p: &byte) -> string {
     let l = findnull(p)
     if l == 0 {
@@ -370,6 +372,7 @@ function gostringn(p: &byte, l: integer) -> string {
     return s
 }
 
+//go:linkname parse_byte_count runtime.parseByteCount
 // parse_byte_count parses a string that represents a count of bytes.
 // s must match the following regular expression:
 // ^[0-9]+(([KMGT]i)?B)?$
@@ -456,7 +459,7 @@ function findnull(s: &byte) -> integer {
         return 0
     }
     if GOOS == "plan9" {
-        let p = s as unsafe::Pointer as &[byte; 140737488355327]
+        let p = s as unsafe::Pointer as &[byte; MAX_ALLOC / 2 - 1]
         let mutable l = 0
         while p[l] != 0 {
             l += 1
@@ -491,7 +494,7 @@ function findnullw(s: &uint16) -> integer {
     if s == nil {
         return 0
     }
-    let p = s as unsafe::Pointer as &[uint16; 70368744177663]
+    let p = s as unsafe::Pointer as &[uint16; MAX_ALLOC / 2 / 2 - 1]
     let mutable l = 0
     while p[l] != 0 {
         l += 1
@@ -508,7 +511,7 @@ function gostringnocopy(str: &byte) -> string {
 
 function gostringw(strw: &uint16) -> string {
     let buf: [byte; 8] = ([byte; 8])::zero()
-    let str = strw as unsafe::Pointer as &[uint16; 70368744177663]
+    let str = strw as unsafe::Pointer as &[uint16; MAX_ALLOC / 2 / 2 - 1]
     let mutable n1 = 0
     {
         let mutable i = 0

@@ -44,7 +44,7 @@ import unsafe as _
 // which may be running in a different thread. That race is unavoidable,
 // as there is no connection between handling a signal and receiving one,
 // but atomic instructions should minimize it.
-let mutable sig = struct { note: Note, mask: [uint32; 3], wanted: [uint32; 3], ignored: [uint32; 3], recv: [uint32; 3], state: atomic::Uint32, delivering: atomic::Uint32, inuse: boolean } {}
+let mutable sig: struct { note: Note, mask: [uint32; (NSIG + 31) / 32], wanted: [uint32; (NSIG + 31) / 32], ignored: [uint32; (NSIG + 31) / 32], recv: [uint32; (NSIG + 31) / 32], state: atomic::Uint32, delivering: atomic::Uint32, inuse: boolean }
 
 const SIG_IDLE = 0
 
@@ -160,7 +160,7 @@ function signal_recv() -> uint32 {
 // the signal(s) in question, and here we are just waiting to make sure
 // that all the signals have been delivered to the user channels
 // by the os/signal package.
-//go:linkname signalWaitUntilIdle os/signal.signalWaitUntilIdle
+//go:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
 function signal_wait_until_idle() {
     while sig.delivering.load() != 0 {
         gosched()
@@ -220,6 +220,7 @@ function signal_ignore(s: uint32) {
     atomic::store(&sig.ignored[s / 32], i)
 }
 
+//go:linkname sig_init_ignored runtime.sigInitIgnored
 // sig_init_ignored marks the signal as already ignored. This is called at
 // program start by initsig. In a shared library initsig is called by
 // libpreinit, so the runtime may not be initialized yet.

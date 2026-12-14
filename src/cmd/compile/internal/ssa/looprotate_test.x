@@ -7,7 +7,9 @@ module ssa
 
 import cmd.compile.internal.types
 import testing
+import unsafe as _
 
+//go:linkname test_loop_rotate_nested cmd/compile/internal/ssa.TestLoopRotateNested
 export function test_loop_rotate_nested(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("constTrue", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("outerHeader")), bloc("outerHeader", if_cond("constTrue", "outerBody", "outerExit")), bloc("outerBody", goto("innerHeader")), bloc("innerHeader", if_cond("constTrue", "innerBody", "innerExit")), bloc("innerBody", goto("innerTop")), bloc("innerTop", goto("innerHeader")), bloc("innerExit", goto("outerTop")), bloc("outerTop", goto("outerHeader")), bloc("outerExit", exit("mem")))
@@ -23,11 +25,11 @@ export function test_loop_rotate_nested(mutable t: &testing::T) {
         "innerExit", "outerExit"
     ]
     if expected.length() != fun.f.blocks.length() {
-        t.common.fatalf("expected %d blocks, found %d", expected.length(), fun.f.blocks.length())
+        t.fatalf("expected %d blocks, found %d", expected.length(), fun.f.blocks.length())
     }
     for (i, b) in fun.f.blocks {
         if expected[i] != block_name[b.id] {
-            t.common.errorf("position %d: expected %s, found %s", i, expected[i], block_name[b.id])
+            t.errorf("position %d: expected %s, found %s", i, expected[i], block_name[b.id])
         }
     }
 }

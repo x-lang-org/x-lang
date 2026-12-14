@@ -85,19 +85,19 @@ export function test_decode(mutable t: &testing::T) {
             let mutable err: Error = nil
             (g, _, err) = decode(it.golden_filename)
             if err != nil {
-                t.common.errorf("%s: %v", it.golden_filename, err)
+                t.errorf("%s: %v", it.golden_filename, err)
                 continue 'loop
             }
             golden[it.golden_filename] = g
         }
         let (m, image_format, mutable err) = decode(it.filename)
         if err != nil {
-            t.common.errorf("%s: %v", it.filename, err)
+            t.errorf("%s: %v", it.filename, err)
             continue 'loop
         }
         let b = g.bounds()
         if not b.eq(m.bounds()) {
-            t.common.errorf("%s: got bounds %v want %v", it.filename, m.bounds(), b)
+            t.errorf("%s: got bounds %v want %v", it.filename, m.bounds(), b)
             continue 'loop
         }
         {
@@ -107,7 +107,7 @@ export function test_decode(mutable t: &testing::T) {
                     let mutable x = b.min.x
                     while x < b.max.x {
                         if not within_tolerance(g.at(x, y), m.at(x, y), it.tolerance) {
-                            t.common.errorf("%s: at (%d, %d):\ngot  %v\nwant %v", it.filename, x, y, rgba(m.at(x, y)), rgba(g.at(x, y)))
+                            t.errorf("%s: at (%d, %d):\ngot  %v\nwant %v", it.filename, x, y, rgba(m.at(x, y)), rgba(g.at(x, y)))
                             continue 'loop
                         }
                         x += 1
@@ -122,11 +122,11 @@ export function test_decode(mutable t: &testing::T) {
         let mutable c = image::Config {}
         (c, _, err) = decode_config(it.filename)
         if err != nil {
-            t.common.errorf("%s: %v", it.filename, err)
+            t.errorf("%s: %v", it.filename, err)
             continue 'loop
         }
         if m.color_model() != c.color_model {
-            t.common.errorf("%s: color models differ", it.filename)
+            t.errorf("%s: color models differ", it.filename)
             continue 'loop
         }
     }

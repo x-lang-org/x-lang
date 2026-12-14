@@ -96,7 +96,7 @@ export function test_format_string(mutable t: &testing::T) {
     for test in tests {
         let got = fmt::format_string(mk_state(test.width, test.prec, test.flags), 'x')
         if got != test.result {
-            t.common.errorf("%v: got %s", test, got)
+            t.errorf("%v: got %s", test, got)
         }
     }
 }

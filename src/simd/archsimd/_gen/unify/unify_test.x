@@ -13,15 +13,14 @@ import path.filepath
 import slices
 import strings
 import testing
-import "gopkg.in/yaml.v3"
 
 export function test_unify(mutable t: &testing::T) {
     let (paths, err) = filepath::glob("testdata/*")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if paths.length() == 0 {
-        t.common.fatal("no testdata found")
+        t.fatal("no testdata found")
     }
     for path in paths {
         let mutable base = filepath::base(path)
@@ -29,7 +28,7 @@ export function test_unify(mutable t: &testing::T) {
             continue
         }
         if not strings::has_suffix(base, ".yaml") {
-            t.common.errorf("non-.yaml file in testdata: %s", base)
+            t.errorf("non-.yaml file in testdata: %s", base)
             continue
         }
         base = strings::trim_suffix(base, ".yaml")
@@ -42,7 +41,7 @@ export function test_unify(mutable t: &testing::T) {
 function test_unify_inner(mutable t: &testing::T, path: string) {
     let (mutable f, err) = os::open(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     struct TestCase {
@@ -62,7 +61,7 @@ function test_unify_inner(mutable t: &testing::T, path: string) {
                 break
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable name = tc.name
             if name == "" {
@@ -70,11 +69,11 @@ function test_unify_inner(mutable t: &testing::T, path: string) {
             }
             t.run(name, function(mutable t: &testing::T) {
                 if tc.skip {
-                    t.common.skip("skip: true set in test case")
+                    t.skip("skip: true set in test case")
                 }
                 defer function() {
                     let p = recover()
-                    if p != nil or t.common.failed() {
+                    if p != nil or t.failed() {
                         let mutable buf = bytes::Buffer {}
                         debug.unify_log = &buf
                         function() {
@@ -84,7 +83,7 @@ function test_unify_inner(mutable t: &testing::T, path: string) {
                             unify(tc.unify...)
                         }()
                         debug.unify_log = nil
-                        t.common.logf("Trace:\n%s", buf.string())
+                        t.logf("Trace:\n%s", buf.string())
                     }
                     if p != nil {
                         panic(p)
@@ -92,7 +91,7 @@ function test_unify_inner(mutable t: &testing::T, path: string) {
                 }()
                 let (c, err) = unify(tc.unify...)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let clean = function(val: any) -> &Node {
                     let mutable node: Node = any::zero()
@@ -108,15 +107,15 @@ function test_unify_inner(mutable t: &testing::T, path: string) {
                 let check = function(got_val: any, want_node: &Node) {
                     let (got, mutable err) = yaml.marshal(clean(got_val))
                     if err != nil {
-                        t.common.fatalf("Encoding Value back to yaml failed: %s", err)
+                        t.fatalf("Encoding Value back to yaml failed: %s", err)
                     }
                     let mutable want: any = any::zero()
                     (want, err) = yaml.marshal(clean(want_node))
                     if err != nil {
-                        t.common.fatalf("Encoding Want back to yaml failed: %s", err)
+                        t.fatalf("Encoding Want back to yaml failed: %s", err)
                     }
                     if not bytes::equal(got, want) {
-                        t.common.errorf("%s:%d:\nwant:\n%sgot\n%s", f.name(), want_node.line, want, got)
+                        t.errorf("%s:%d:\nwant:\n%sgot\n%s", f.name(), want_node.line, want, got)
                     }
                 }
                 if tc.want.kind != 0 {

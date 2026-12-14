@@ -7,7 +7,7 @@ module escape
 
 import cmd.compile.internal.base
 import cmd.compile.internal.ir
-import fmt
+import fmt as fmt_pkg
 
 // Escape.stmt evaluates a single Go statement.
 function (mutable e: &Escape).stmt(n: ir::Node) {
@@ -19,7 +19,7 @@ function (mutable e: &Escape).stmt(n: ir::Node) {
         base::pos = lno
     }()
     if base::flag.lower_m > 2 {
-        fmt::printf("%v:[%d] %v stmt: %v\n", base::fmt_pos(base::pos), e.loop_depth, e.curfn, n)
+        fmt_pkg::printf("%v:[%d] %v stmt: %v\n", base::fmt_pos(base::pos), e.loop_depth, e.curfn, n)
     }
     e.stmts(n.init())
     when n.op() is {
@@ -45,12 +45,12 @@ function (mutable e: &Escape).stmt(n: ir::Node) {
             when e.labels[n.label] is {
                 NONLOOPING => {
                     if base::flag.lower_m > 2 {
-                        fmt::printf("%v:%v non-looping label\n", base::fmt_pos(base::pos), n)
+                        fmt_pkg::printf("%v:%v non-looping label\n", base::fmt_pos(base::pos), n)
                     }
                 }
                 LOOPING => {
                     if base::flag.lower_m > 2 {
-                        fmt::printf("%v: %v looping label\n", base::fmt_pos(base::pos), n)
+                        fmt_pkg::printf("%v: %v looping label\n", base::fmt_pos(base::pos), n)
                     }
                     e.loop_depth += 1
                 }
@@ -105,8 +105,8 @@ function (mutable e: &Escape).stmt(n: ir::Node) {
                         for cas in n.cases {
                             let mutable cv = cas.var
                             let k = e.dcl(cv)
-                            if cv.mini_expr.type().has_pointers() {
-                                ks = ks.appending(k.dot_type(cv.mini_expr.type(), cas, "switch case"))
+                            if cv.type().has_pointers() {
+                                ks = ks.appending(k.dot_type(cv.type(), cas, "switch case"))
                             }
                         }
                     }

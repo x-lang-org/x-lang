@@ -16,11 +16,11 @@ import debug.dwarf
 
 export function fuzz_reader(mutable f: &testing::F) {
     if testing::short() {
-        f.common.skip("Skipping in short mode")
+        f.skip("Skipping in short mode")
     }
     let (testdata, err) = os::read_dir("testdata")
     if err != nil {
-        f.common.fatalf("failed to read testdata directory: %s", err)
+        f.fatalf("failed to read testdata directory: %s", err)
     }
     for de in testdata {
         if de.is_dir() or filepath::ext(de.name()) == ".c" {
@@ -28,16 +28,16 @@ export function fuzz_reader(mutable f: &testing::F) {
         }
         let (mutable b, err) = os::read_file(filepath::join("testdata", de.name()))
         if err != nil {
-            f.common.fatalf("failed to read testdata: %s", err)
+            f.fatalf("failed to read testdata: %s", err)
         }
         if filepath::ext(de.name()) == ".gz" {
             let (gz, mutable err) = gzip::new_reader(bytes::new_buffer(b))
             if err != nil {
-                f.common.fatalf("failed to read gzip testdata: %s", err)
+                f.fatalf("failed to read gzip testdata: %s", err)
             }
             (b, err) = io::read_all(gz)
             if err != nil {
-                f.common.fatalf("failed to read gzip testdata: %s", err)
+                f.fatalf("failed to read gzip testdata: %s", err)
             }
         }
         f.add(b)

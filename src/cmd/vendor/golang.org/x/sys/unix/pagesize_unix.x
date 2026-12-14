@@ -8,7 +8,9 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname getpagesize golang.org/x/sys/unix.Getpagesize
 export function getpagesize() -> integer {
     return syscall::getpagesize()
 }

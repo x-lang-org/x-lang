@@ -148,7 +148,7 @@ export function test_search(mutable t: &testing::T) {
     for e in tests {
         let i = search(e.n, e.f)
         if i != e.i {
-            t.common.errorf("%s: expected index %d; got %d", e.name, e.i, i)
+            t.errorf("%s: expected index %d; got %d", e.name, e.i, i)
         }
     }
 }
@@ -338,7 +338,7 @@ export function test_find(mutable t: &testing::T) {
             }
             let (pos, found) = find(tt.data.length(), cmp)
             if pos != tt.want_pos or found != tt.want_found {
-                t.common.errorf("Find got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
+                t.errorf("Find got (%v, %v), want (%v, %v)", pos, found, tt.want_pos, tt.want_found)
             }
         })
     }
@@ -369,10 +369,10 @@ export function test_search_efficiency(mutable t: &testing::T) {
                         return i >= x
                     })
                     if i != x {
-                        t.common.errorf("n = %d: expected index %d; got %d", n, x, i)
+                        t.errorf("n = %d: expected index %d; got %d", n, x, i)
                     }
                     if count > max {
-                        t.common.errorf("n = %d, x = %d: expected <= %d calls; got %d", n, x, max, count)
+                        t.errorf("n = %d, x = %d: expected <= %d calls; got %d", n, x, max, count)
                     }
                     x += step
                 }
@@ -400,7 +400,7 @@ let wrappertests: [struct { name: string, result: integer, i: integer }] = [
 export function test_search_wrappers(mutable t: &testing::T) {
     for e in wrappertests {
         if e.result != e.i {
-            t.common.errorf("%s: expected index %d; got %d", e.name, e.i, e.result)
+            t.errorf("%s: expected index %d; got %d", e.name, e.i, e.result)
         }
     }
 }
@@ -416,14 +416,14 @@ function run_search_wrappers() {
 
 export function test_search_wrappers_dont_alloc(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     let allocs = testing::allocs_per_run(100, run_search_wrappers)
     if allocs != 0 {
-        t.common.errorf("expected no allocs for runSearchWrappers, got %v", allocs)
+        t.errorf("expected no allocs for runSearchWrappers, got %v", allocs)
     }
 }
 
@@ -451,7 +451,7 @@ export function test_search_exhaustive(mutable t: &testing::T) {
                         return i >= targ
                     })
                     if i != targ {
-                        t.common.errorf("Search(%d, %d) = %d", size, targ, i)
+                        t.errorf("Search(%d, %d) = %d", size, targ, i)
                     }
                     targ += 1
                 }
@@ -483,7 +483,7 @@ export function test_find_exhaustive(mutable t: &testing::T) {
                         want_found = false
                     }
                     if found != want_found or pos != want_pos {
-                        t.common.errorf("Find(%d, %d): got (%v, %v), want (%v, %v)", size, x, pos, found, want_pos, want_found)
+                        t.errorf("Find(%d, %d): got (%v, %v), want (%v, %v)", size, x, pos, found, want_pos, want_found)
                     }
                     x += 1
                 }

@@ -22,13 +22,16 @@ import sync
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname settle_time os/signal.settleTime
 // settle_time is an upper bound on how long we expect signals to take to be
 // delivered. Lower values make the test faster, but also flakier — especially
 // on heavily loaded systems.
 // The current value is set based on flakes observed in the Go builders.
 let mutable settle_time = 100 * time::MILLISECOND
 
+//go:linkname fatal_waiting_time os/signal.fatalWaitingTime
 // fatal_waiting_time is an absurdly long time to wait for signals to be
 // delivered but, using it, we (hopefully) eliminate test flakes on the
 // build servers. See #46736 for discussion.
@@ -54,18 +57,21 @@ function init() {
     }
 }
 
+//go:linkname wait_sig os/signal.waitSig
 function wait_sig(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal) {
-    t.common.helper()
+    t.helper()
     wait_sig1(t, c, sig, false)
 }
 
+//go:linkname wait_sig_all os/signal.waitSigAll
 function wait_sig_all(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal) {
-    t.common.helper()
+    t.helper()
     wait_sig1(t, c, sig, true)
 }
 
+//go:linkname wait_sig1 os/signal.waitSig1
 function wait_sig1(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal, all: boolean) {
-    t.common.helper()
+    t.helper()
     let start = time::now()
     let mutable timer = time::new_timer(settle_time / 10)
     defer timer.stop()
@@ -76,7 +82,7 @@ function wait_sig1(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Sign
                     return
                 }
                 if not all or s != syscall::SIGURG {
-                    t.common.fatalf("signal was %v, want %v", s, sig)
+                    t.fatalf("signal was %v, want %v", s, sig)
                 }
             }
             timer.c.receive() => {
@@ -84,7 +90,7 @@ function wait_sig1(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Sign
             }
         }
     }
-    t.common.fatalf("timeout after %v waiting for %v", fatal_waiting_time, sig)
+    t.fatalf("timeout after %v waiting for %v", fatal_waiting_time, sig)
 }
 
 // quiesce waits until we can be reasonably confident that all pending signals
@@ -96,30 +102,32 @@ function quiesce() {
     }
 }
 
+//go:linkname test_signal os/signal.TestSignal
 // Test that basic signal handling works.
 export function test_signal(mutable t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
     notify(c, syscall::SIGHUP)
     defer stop(c)
-    t.common.logf("sighup...")
+    t.logf("sighup...")
     syscall::kill(syscall::getpid(), syscall::SIGHUP)
     wait_sig(t, c, syscall::SIGHUP)
     let c1 = Channel<os::Signal>::new(10)
     notify(c1)
     reset(syscall::SIGURG)
     defer stop(c1)
-    t.common.logf("sigwinch...")
+    t.logf("sigwinch...")
     syscall::kill(syscall::getpid(), syscall::SIGWINCH)
     wait_sig_all(t, c1, syscall::SIGWINCH)
-    t.common.logf("sighup...")
+    t.logf("sighup...")
     syscall::kill(syscall::getpid(), syscall::SIGHUP)
     wait_sig_all(t, c1, syscall::SIGHUP)
-    t.common.logf("sighup...")
+    t.logf("sighup...")
     syscall::kill(syscall::getpid(), syscall::SIGHUP)
     wait_sig_all(t, c1, syscall::SIGHUP)
     wait_sig(t, c, syscall::SIGHUP)
 }
 
+//go:linkname test_stress os/signal.TestStress
 export function test_stress(t: &testing::T) {
     let mutable dur = 3 * time::SECOND
     if testing::short() {
@@ -129,10 +137,10 @@ export function test_stress(t: &testing::T) {
     let sig = Channel<os::Signal>::new(1)
     notify(sig, syscall::SIGUSR1)
     concurrently { function() {
-        let stop = time::after(dur)
+        let stop_1 = time::after(dur)
         loop {
             wait race {
-                stop.receive() => {
+                stop_1.receive() => {
                     quiesce()
                     stop(sig)
                     sig.close()
@@ -149,7 +157,8 @@ export function test_stress(t: &testing::T) {
     }
 }
 
-function test_cancel(mutable t: &testing::T, ignore: boolean) {
+//go:linkname test_cancel os/signal.testCancel
+function test_cancel(mutable t: &testing::T, ignore_1: boolean) {
     let c1 = Channel<os::Signal>::new(1)
     notify(c1, syscall::SIGWINCH)
     defer stop(c1)
@@ -160,26 +169,26 @@ function test_cancel(mutable t: &testing::T, ignore: boolean) {
     wait_sig(t, c1, syscall::SIGWINCH)
     syscall::kill(syscall::getpid(), syscall::SIGHUP)
     wait_sig(t, c2, syscall::SIGHUP)
-    if ignore {
+    if ignore_1 {
         ignore(syscall::SIGWINCH, syscall::SIGHUP)
     } else {
         reset(syscall::SIGWINCH, syscall::SIGHUP)
     }
     syscall::kill(syscall::getpid(), syscall::SIGWINCH)
-    if ignore {
+    if ignore_1 {
         syscall::kill(syscall::getpid(), syscall::SIGHUP)
     }
     quiesce()
     wait race {
         let s = c1.receive() => {
-            t.common.errorf("unexpected signal %v", s)
+            t.errorf("unexpected signal %v", s)
         }
         _ => {
         }
     }
     wait race {
         let s = c2.receive() => {
-            t.common.errorf("unexpected signal %v", s)
+            t.errorf("unexpected signal %v", s)
         }
         _ => {
         }
@@ -189,40 +198,45 @@ function test_cancel(mutable t: &testing::T, ignore: boolean) {
     quiesce()
 }
 
+//go:linkname test_reset os/signal.TestReset
 // Test that Reset cancels registration for listed signals on all channels.
 export function test_reset(t: &testing::T) {
     test_cancel(t, false)
 }
 
+//go:linkname test_ignore os/signal.TestIgnore
 // Test that Ignore cancels registration for listed signals on all channels.
 export function test_ignore(t: &testing::T) {
     test_cancel(t, true)
 }
 
+//go:linkname test_ignored os/signal.TestIgnored
 // Test that Ignored correctly detects changes to the ignored status of a signal.
 export function test_ignored(mutable t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
     notify(c, syscall::SIGWINCH)
     if ignored(syscall::SIGWINCH) {
-        t.common.errorf("expected SIGWINCH to not be ignored.")
+        t.errorf("expected SIGWINCH to not be ignored.")
     }
     stop(c)
     ignore(syscall::SIGWINCH)
     if not ignored(syscall::SIGWINCH) {
-        t.common.errorf("expected SIGWINCH to be ignored when explicitly ignoring it.")
+        t.errorf("expected SIGWINCH to be ignored when explicitly ignoring it.")
     }
     reset()
 }
 
-let check_sighup_ignored = flag::bool("check_sighup_ignored", false, "if true, TestDetectNohup will fail if SIGHUP is not ignored.")
+//go:linkname check_sighup_ignored os/signal.checkSighupIgnored
+let check_sighup_ignored = flag::bool_val("check_sighup_ignored", false, "if true, TestDetectNohup will fail if SIGHUP is not ignored.")
 
+//go:linkname test_detect_nohup os/signal.TestDetectNohup
 // Test that Ignored(SIGHUP) correctly detects whether it is being run under nohup.
 export function test_detect_nohup(mutable t: &testing::T) {
     if *check_sighup_ignored {
         if not ignored(syscall::SIGHUP) {
-            t.common.fatal("SIGHUP is not ignored.")
+            t.fatal("SIGHUP is not ignored.")
         } else {
-            t.common.log("SIGHUP is ignored.")
+            t.log("SIGHUP is ignored.")
         }
     } else {
         defer reset()
@@ -231,13 +245,13 @@ export function test_detect_nohup(mutable t: &testing::T) {
         {
             let (out, err) = testenv::command(t, testenv::executable(t), "-test.run=^TestDetectNohup$", "-check_sighup_ignored").combined_output()
             if err == nil {
-                t.common.errorf("ran test with -check_sighup_ignored and it succeeded: expected failure.\nOutput:\n%s", out)
+                t.errorf("ran test with -check_sighup_ignored and it succeeded: expected failure.\nOutput:\n%s", out)
             }
         }
         stop(c)
         let (_, mutable err) = os::stat("/usr/bin/nohup")
         if err != nil {
-            t.common.skip("cannot find nohup; skipping second half of test")
+            t.skip("cannot find nohup; skipping second half of test")
         }
         ignore(syscall::SIGHUP)
         os::remove("nohup.out")
@@ -247,17 +261,20 @@ export function test_detect_nohup(mutable t: &testing::T) {
         os::remove("nohup.out")
         if err != nil {
             if runtime::GOOS == "darwin" and strings::contains(out as string, "nohup: can't detach from console: Inappropriate ioctl for device") {
-                t.common.skip("Skipping nohup test due to darwin builder limitation. See https://go.dev/issue/63875.")
+                t.skip("Skipping nohup test due to darwin builder limitation. See https://go.dev/issue/63875.")
             }
-            t.common.errorf("ran test with -check_sighup_ignored under nohup and it failed: expected success.\nError: %v\nOutput:\n%s%s", err, out, data)
+            t.errorf("ran test with -check_sighup_ignored under nohup and it failed: expected success.\nError: %v\nOutput:\n%s%s", err, out, data)
         }
     }
 }
 
-let send_uncaught_sighup = flag::int("send_uncaught_sighup", 0, "send uncaught SIGHUP during TestStop")
+//go:linkname send_uncaught_sighup os/signal.sendUncaughtSighup
+let send_uncaught_sighup = flag::int_val("send_uncaught_sighup", 0, "send uncaught SIGHUP during TestStop")
 
-let die_from_sighup = flag::bool("die_from_sighup", false, "wait to die from uncaught SIGHUP")
+//go:linkname die_from_sighup os/signal.dieFromSighup
+let die_from_sighup = flag::bool_val("die_from_sighup", false, "wait to die from uncaught SIGHUP")
 
+//go:linkname test_stop os/signal.TestStop
 // Test that Stop cancels the channel's registrations.
 export function test_stop(mutable t: &testing::T) {
     let sigs: [syscall::Signal] = [syscall::SIGWINCH, syscall::SIGHUP, syscall::SIGUSR1]
@@ -289,7 +306,7 @@ export function test_stop(mutable t: &testing::T) {
                 quiesce()
                 wait race {
                     let s = c.receive() => {
-                        t.common.errorf("unexpected signal %v", s)
+                        t.errorf("unexpected signal %v", s)
                     }
                     _ => {
                     }
@@ -302,12 +319,13 @@ export function test_stop(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_nohup os/signal.TestNohup
 // Test that when run under nohup, an uncaught SIGHUP does not kill the program.
 export function test_nohup(mutable t: &testing::T) {
     t.run("uncaught", function(mutable t: &testing::T) {
         let c = Channel<os::Signal>::new(1)
         notify(c, syscall::SIGHUP)
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             stop(c)
         })
         let mutable sub_timeout: time::Duration = 0
@@ -329,9 +347,9 @@ export function test_nohup(mutable t: &testing::T) {
                     }
                     let (out, err) = testenv::command(t, testenv::executable(t), args...).combined_output()
                     if err == nil {
-                        t.common.errorf("ran test with -send_uncaught_sighup=%d and it succeeded: expected failure.\nOutput:\n%s", i, out)
+                        t.errorf("ran test with -send_uncaught_sighup=%d and it succeeded: expected failure.\nOutput:\n%s", i, out)
                     } else {
-                        t.common.logf("test with -send_uncaught_sighup=%d failed as expected.\nError: %v\nOutput:\n%s", i, err, out)
+                        t.logf("test with -send_uncaught_sighup=%d failed as expected.\nError: %v\nOutput:\n%s", i, err, out)
                     }
                 })
                 i += 1
@@ -340,11 +358,11 @@ export function test_nohup(mutable t: &testing::T) {
     })
     t.run("nohup", function(mutable t: &testing::T) {
         if runtime::GOOS == "darwin" and os::getenv("TMUX") != "" {
-            t.common.skip("Skipping nohup test due to running in tmux on darwin")
+            t.skip("Skipping nohup test due to running in tmux on darwin")
         }
         let (_, err) = exec::look_path("nohup")
         if err != nil {
-            t.common.skip("cannot find nohup; skipping second half of test")
+            t.skip("cannot find nohup; skipping second half of test")
         }
         let mutable sub_timeout: time::Duration = 0
         {
@@ -366,12 +384,12 @@ export function test_nohup(mutable t: &testing::T) {
                     let (out, err) = testenv::command(t, "nohup", args...).combined_output()
                     if err != nil {
                         if runtime::GOOS == "darwin" and strings::contains(out as string, "nohup: can't detach from console: Inappropriate ioctl for device") {
-                            t.common.logf("Skipping nohup test due to darwin builder limitation. See https://go.dev/issue/63875.")
+                            t.logf("Skipping nohup test due to darwin builder limitation. See https://go.dev/issue/63875.")
                             return
                         }
-                        t.common.errorf("ran test with -send_uncaught_sighup=%d under nohup and it failed: expected success.\nError: %v\nOutput:\n%s", i, err, out)
+                        t.errorf("ran test with -send_uncaught_sighup=%d under nohup and it failed: expected success.\nError: %v\nOutput:\n%s", i, err, out)
                     } else {
-                        t.common.logf("ran test with -send_uncaught_sighup=%d under nohup.\nOutput:\n%s", i, out)
+                        t.logf("ran test with -send_uncaught_sighup=%d under nohup.\nOutput:\n%s", i, out)
                     }
                 })
                 i += 1
@@ -380,6 +398,7 @@ export function test_nohup(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_sigcont os/signal.TestSIGCONT
 // Test that SIGCONT works (issue 8953).
 export function test_sigcont(t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
@@ -389,11 +408,12 @@ export function test_sigcont(t: &testing::T) {
     wait_sig(t, c, syscall::SIGCONT)
 }
 
+//go:linkname test_atomic_stop os/signal.TestAtomicStop
 // Test race between stopping and receiving a signal (issue 14571).
 export function test_atomic_stop(mutable t: &testing::T) {
     if os::getenv("GO_TEST_ATOMIC_STOP") != "" {
         atomic_stop_test_program(t)
-        t.common.fatal("atomicStopTestProgram returned")
+        t.fatal("atomicStopTestProgram returned")
     }
     testenv::must_have_exec(t)
     let cs = Channel<os::Signal>::new(1)
@@ -415,31 +435,31 @@ export function test_atomic_stop(mutable t: &testing::T) {
             let (out, err) = cmd.combined_output()
             if err == nil {
                 if out.length() > 0 {
-                    t.common.logf("iteration %d: output %s", i, out)
+                    t.logf("iteration %d: output %s", i, out)
                 }
             } else {
-                t.common.logf("iteration %d: exit status %q: output: %s", i, err, out)
+                t.logf("iteration %d: exit status %q: output: %s", i, err, out)
             }
             let lost = bytes::contains(out, "lost signal" as [byte])
             if lost {
-                t.common.errorf("iteration %d: lost signal", i)
+                t.errorf("iteration %d: lost signal", i)
             }
             if err == nil {
                 if out.length() > 0 and not lost {
-                    t.common.errorf("iteration %d: unexpected output", i)
+                    t.errorf("iteration %d: unexpected output", i)
                 }
             } else {
                 {
                     let (mutable ee, ok) = try_as<&exec::ExitError>(err)
                     if not ok {
-                        t.common.errorf("iteration %d: error (%v) has type %T; expected exec.ExitError", i, err, err)
+                        t.errorf("iteration %d: error (%v) has type %T; expected exec.ExitError", i, err, err)
                     } else {
                         {
                             let (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
                             if not ok {
-                                t.common.errorf("iteration %d: error.Sys (%v) has type %T; expected syscall.WaitStatus", i, ee.process_state.sys(), ee.process_state.sys())
+                                t.errorf("iteration %d: error.Sys (%v) has type %T; expected syscall.WaitStatus", i, ee.process_state.sys(), ee.process_state.sys())
                             } else if not ws.signaled() or ws.signal() != syscall::SIGINT {
-                                t.common.errorf("iteration %d: got exit status %v; expected SIGINT", i, ee)
+                                t.errorf("iteration %d: got exit status %v; expected SIGINT", i, ee)
                             }
                         }
                     }
@@ -450,6 +470,7 @@ export function test_atomic_stop(mutable t: &testing::T) {
     }
 }
 
+//go:linkname atomic_stop_test_program os/signal.atomicStopTestProgram
 // atomic_stop_test_program is run in a subprocess by TestAtomicStop.
 // It tries to trigger a signal delivery race. This function should
 // either catch a signal or die from it.
@@ -501,6 +522,7 @@ function atomic_stop_test_program(mutable t: &testing::T) {
     os::exit(0)
 }
 
+//go:linkname test_time os/signal.TestTime
 export function test_time(t: &testing::T) {
     let mutable dur = 3 * time::SECOND
     if testing::short() {
@@ -509,11 +531,11 @@ export function test_time(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let sig = Channel<os::Signal>::new(1)
     notify(sig, syscall::SIGUSR1)
-    let stop = Channel<struct {}>::new()
+    let stop_1 = Channel<struct {}>::new()
     concurrently { function() {
         loop {
             wait race {
-                stop.receive() => {
+                stop_1.receive() => {
                     quiesce()
                     stop(sig)
                     sig.close()
@@ -539,14 +561,17 @@ export function test_time(t: &testing::T) {
             t1 = time::now()
         }
     }
-    stop.close()
+    stop_1.close()
     done.receive()
 }
 
-let check_notify_context = flag::bool("check_notify_ctx", false, "if true, TestNotifyContext will fail if SIGINT is not received.")
+//go:linkname check_notify_context os/signal.checkNotifyContext
+let check_notify_context = flag::bool_val("check_notify_ctx", false, "if true, TestNotifyContext will fail if SIGINT is not received.")
 
-let ctx_notify_times = flag::int("ctx_notify_times", 1, "number of times a SIGINT signal should be received")
+//go:linkname ctx_notify_times os/signal.ctxNotifyTimes
+let ctx_notify_times = flag::int_val("ctx_notify_times", 1, "number of times a SIGINT signal should be received")
 
+//go:linkname test_notify_context_notifications os/signal.TestNotifyContextNotifications
 export function test_notify_context_notifications(mutable t: &testing::T) {
     if *check_notify_context {
         let (ctx, _) = notify_context(context::background(), syscall::SIGINT)
@@ -569,7 +594,7 @@ export function test_notify_context_notifications(mutable t: &testing::T) {
             let got = context::cause(ctx).error()
             let want = "interrupt signal received"
             if got != want {
-                t.common.errorf("context.Cause(ctx) = %q, want %q", got, want)
+                t.errorf("context.Cause(ctx) = %q, want %q", got, want)
             }
         }
         fmt::println("received SIGINT")
@@ -587,7 +612,7 @@ export function test_notify_context_notifications(mutable t: &testing::T) {
                 if ok {
                     let timeout = time::until(deadline)
                     if timeout < 2 * settle_time {
-                        t.common.fatalf("starting test with less than %v remaining", 2 * settle_time)
+                        t.fatalf("starting test with less than %v remaining", 2 * settle_time)
                     }
                     sub_timeout = timeout - timeout / 10
                 }
@@ -598,35 +623,36 @@ export function test_notify_context_notifications(mutable t: &testing::T) {
             }
             let (out, err) = testenv::command(t, testenv::executable(t), args...).combined_output()
             if err != nil {
-                t.common.errorf("ran test with -check_notify_ctx_notification and it failed with %v.\nOutput:\n%s", err, out)
+                t.errorf("ran test with -check_notify_ctx_notification and it failed with %v.\nOutput:\n%s", err, out)
             }
             {
                 let want = "received SIGINT\n" as [byte]
                 if not bytes::contains(out, want) {
-                    t.common.errorf("got %q, wanted %q", out, want)
+                    t.errorf("got %q, wanted %q", out, want)
                 }
             }
         })
     }
 }
 
+//go:linkname test_notify_context_stop os/signal.TestNotifyContextStop
 export function test_notify_context_stop(mutable t: &testing::T) {
     ignore(syscall::SIGHUP)
     if not ignored(syscall::SIGHUP) {
-        t.common.errorf("expected SIGHUP to be ignored when explicitly ignoring it.")
+        t.errorf("expected SIGHUP to be ignored when explicitly ignoring it.")
     }
     let (parent, cancel_parent) = context::with_cancel(context::background())
     defer cancel_parent()
     let (c, stop) = notify_context(parent, syscall::SIGHUP)
     defer stop()
     if ignored(syscall::SIGHUP) {
-        t.common.errorf("expected SIGHUP to not be ignored.")
+        t.errorf("expected SIGHUP to not be ignored.")
     }
     {
         let want = "signal.NotifyContext(context.Background.WithCancel, [hangup])"
         let got = fmt::sprint(c)
         if want != got {
-            t.common.errorf("c.String() = %q, wanted %q", got, want)
+            t.errorf("c.String() = %q, wanted %q", got, want)
         }
     }
     stop()
@@ -634,17 +660,18 @@ export function test_notify_context_stop(mutable t: &testing::T) {
     {
         let got = c.err()
         if got != context::canceled {
-            t.common.errorf("c.Err() = %q, want %q", got, context::canceled)
+            t.errorf("c.Err() = %q, want %q", got, context::canceled)
         }
     }
     {
         let got = context::cause(c)
         if got != context::canceled {
-            t.common.errorf("context.Cause(c.Err()) = %q, want %q", got, context::canceled)
+            t.errorf("context.Cause(c.Err()) = %q, want %q", got, context::canceled)
         }
     }
 }
 
+//go:linkname test_notify_context_cancel_parent os/signal.TestNotifyContextCancelParent
 export function test_notify_context_cancel_parent(mutable t: &testing::T) {
     let (parent, cancel_parent) = context::with_cancel_cause(context::background())
     let parent_cause = errors::new("parent canceled")
@@ -655,7 +682,7 @@ export function test_notify_context_cancel_parent(mutable t: &testing::T) {
         let want = "signal.NotifyContext(context.Background.WithCancel, [interrupt])"
         let got = fmt::sprint(c)
         if want != got {
-            t.common.errorf("c.String() = %q, want %q", got, want)
+            t.errorf("c.String() = %q, want %q", got, want)
         }
     }
     cancel_parent(parent_cause)
@@ -663,17 +690,18 @@ export function test_notify_context_cancel_parent(mutable t: &testing::T) {
     {
         let got = c.err()
         if got != context::canceled {
-            t.common.errorf("c.Err() = %q, want %q", got, context::canceled)
+            t.errorf("c.Err() = %q, want %q", got, context::canceled)
         }
     }
     {
         let got = context::cause(c)
         if got != parent_cause {
-            t.common.errorf("context.Cause(c) = %q, want %q", got, parent_cause)
+            t.errorf("context.Cause(c) = %q, want %q", got, parent_cause)
         }
     }
 }
 
+//go:linkname test_notify_context_premature_cancel_parent os/signal.TestNotifyContextPrematureCancelParent
 export function test_notify_context_premature_cancel_parent(mutable t: &testing::T) {
     let (parent, cancel_parent) = context::with_cancel_cause(context::background())
     let parent_cause = errors::new("parent canceled")
@@ -685,24 +713,25 @@ export function test_notify_context_premature_cancel_parent(mutable t: &testing:
         let want = "signal.NotifyContext(context.Background.WithCancel, [interrupt])"
         let got = fmt::sprint(c)
         if want != got {
-            t.common.errorf("c.String() = %q, want %q", got, want)
+            t.errorf("c.String() = %q, want %q", got, want)
         }
     }
     c.done().receive()
     {
         let got = c.err()
         if got != context::canceled {
-            t.common.errorf("c.Err() = %q, want %q", got, context::canceled)
+            t.errorf("c.Err() = %q, want %q", got, context::canceled)
         }
     }
     {
         let got = context::cause(c)
         if got != parent_cause {
-            t.common.errorf("context.Cause(c) = %q, want %q", got, parent_cause)
+            t.errorf("context.Cause(c) = %q, want %q", got, parent_cause)
         }
     }
 }
 
+//go:linkname test_notify_context_simultaneous_stop os/signal.TestNotifyContextSimultaneousStop
 export function test_notify_context_simultaneous_stop(mutable t: &testing::T) {
     let (c, stop) = notify_context(context::background(), syscall::SIGINT)
     defer stop()
@@ -710,7 +739,7 @@ export function test_notify_context_simultaneous_stop(mutable t: &testing::T) {
         let want = "signal.NotifyContext(context.Background, [interrupt])"
         let got = fmt::sprint(c)
         if want != got {
-            t.common.errorf("c.String() = %q, want %q", got, want)
+            t.errorf("c.String() = %q, want %q", got, want)
         }
     }
     let mutable wg = sync::WaitGroup {}
@@ -731,11 +760,12 @@ export function test_notify_context_simultaneous_stop(mutable t: &testing::T) {
     {
         let got = c.err()
         if got != context::canceled {
-            t.common.errorf("c.Err() = %q, want %q", got, context::canceled)
+            t.errorf("c.Err() = %q, want %q", got, context::canceled)
         }
     }
 }
 
+//go:linkname test_notify_context_stringer os/signal.TestNotifyContextStringer
 export function test_notify_context_stringer(mutable t: &testing::T) {
     let (parent, cancel_parent) = context::with_cancel(context::background())
     defer cancel_parent()
@@ -745,11 +775,12 @@ export function test_notify_context_stringer(mutable t: &testing::T) {
     {
         let got = fmt::sprint(c)
         if got != want {
-            t.common.errorf("c.String() = %q, want %q", got, want)
+            t.errorf("c.String() = %q, want %q", got, want)
         }
     }
 }
 
+//go:linkname test_signal_trace os/signal.TestSignalTrace
 // #44193 test signal handling while stopping and starting the world.
 export function test_signal_trace(mutable t: &testing::T) {
     let done = Channel<struct {}>::new()
@@ -779,13 +810,13 @@ export function test_signal_trace(mutable t: &testing::T) {
             {
                 let err = trace::start(buf)
                 if err != nil {
-                    t.common.fatalf("[%d] failed to start tracing: %v", i, err)
+                    t.fatalf("[%d] failed to start tracing: %v", i, err)
                 }
             }
             trace::stop()
             let size = buf.len()
             if size == 0 {
-                t.common.fatalf("[%d] trace is empty", i)
+                t.fatalf("[%d] trace is empty", i)
             }
             i += 1
         }
@@ -794,22 +825,23 @@ export function test_signal_trace(mutable t: &testing::T) {
     done.receive()
 }
 
+//go:linkname test_notify_context_cause os/signal.TestNotifyContextCause
 // #77639.
 export function test_notify_context_cause(mutable t: &testing::T) {
-    let (ctx, stop) = notify_context(t.common.context(), syscall::SIGINT)
+    let (ctx, stop) = notify_context(t.context(), syscall::SIGINT)
     defer stop()
     syscall::kill(syscall::getpid(), syscall::SIGINT)
     ctx.done().receive()
     let mutable err = ctx.err()
     if err == nil {
-        t.common.error("ctx.Err returned nil")
+        t.error("ctx.Err returned nil")
     } else if not errors::is(err, context::canceled) {
-        t.common.errorf("error %v is not context.Canceled", err)
+        t.errorf("error %v is not context.Canceled", err)
     }
     err = context::cause(ctx)
     if err == nil {
-        t.common.error("context.Cause returned nil")
+        t.error("context.Cause returned nil")
     } else if not errors::is(err, context::canceled) {
-        t.common.errorf("cause %v is not context.Canceled", err)
+        t.errorf("cause %v is not context.Canceled", err)
     }
 }

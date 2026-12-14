@@ -16,10 +16,10 @@ export type MakeBlock = ([byte]) -> (cipher::Block, Error)
 export function test_block(mutable t: &testing::T, key_size: integer, mb: MakeBlock) {
     let key = ([byte])::with_length(key_size)
     new_rand_reader(t).read(key)
-    t.common.logf("Cipher key: 0x%x", key)
+    t.logf("Cipher key: 0x%x", key)
     let (block, err) = mb(key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let block_size = block.block_size()
     t.run("Encryption", function(t: &testing::T) {
@@ -37,7 +37,7 @@ export function test_block(mutable t: &testing::T, key_size: integer, mb: MakeBl
         block.encrypt(ciphertext, before)
         block.decrypt(after, ciphertext)
         if not bytes::equal(after, before) {
-            t.common.errorf("plaintext is different after an encrypt/decrypt cycle; got %x, want %x", after, before)
+            t.errorf("plaintext is different after an encrypt/decrypt cycle; got %x, want %x", after, before)
         }
         let mutable plaintext: [byte] = nil
         (before, plaintext, after) = (([byte])::with_length(block_size), ([byte])::with_length(block_size), ([byte])::with_length(block_size))
@@ -45,7 +45,7 @@ export function test_block(mutable t: &testing::T, key_size: integer, mb: MakeBl
         block.decrypt(plaintext, before)
         block.encrypt(after, plaintext)
         if not bytes::equal(after, before) {
-            t.common.errorf("ciphertext is different after a decrypt/encrypt cycle; got %x, want %x", after, before)
+            t.errorf("ciphertext is different after a decrypt/encrypt cycle; got %x, want %x", after, before)
         }
     })
 }
@@ -60,7 +60,7 @@ function test_cipher(mutable t: &testing::T, cipher: ([byte], [byte]) -> unit, b
         let dst = ([byte])::with_length(block_size)
         cipher(dst, src)
         if not bytes::equal(src, before) {
-            t.common.errorf("block cipher modified src; got %x, want %x", src, before)
+            t.errorf("block cipher modified src; got %x, want %x", src, before)
         }
     })
     t.run("Aliasing", function(mutable t: &testing::T) {
@@ -71,7 +71,7 @@ function test_cipher(mutable t: &testing::T, cipher: ([byte], [byte]) -> unit, b
         cipher(expected_output, buff)
         cipher(buff, buff)
         if not bytes::equal(buff, expected_output) {
-            t.common.errorf("block cipher produced different output when dst = src; got %x, want %x", buff, expected_output)
+            t.errorf("block cipher produced different output when dst = src; got %x, want %x", buff, expected_output)
         }
     })
     t.run("OutOfBoundsWrite", function(mutable t: &testing::T) {
@@ -90,15 +90,15 @@ function test_cipher(mutable t: &testing::T, cipher: ([byte], [byte]) -> unit, b
         init_suffix.copy_from(buff[start_of_suffix..])
         cipher(dst, src)
         if not bytes::equal(buff[start_of_suffix..], init_suffix) {
-            t.common.errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff[start_of_suffix..], init_suffix)
+            t.errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff[start_of_suffix..], init_suffix)
         }
         if not bytes::equal(buff[..<end_of_prefix], init_prefix) {
-            t.common.errorf("block cipher did out of bounds write before beginning of dst slice; got %x, want %x", buff[..<end_of_prefix], init_prefix)
+            t.errorf("block cipher did out of bounds write before beginning of dst slice; got %x, want %x", buff[..<end_of_prefix], init_prefix)
         }
         dst = buff[end_of_prefix..]
         cipher(dst, src)
         if not bytes::equal(buff[start_of_suffix..], init_suffix) {
-            t.common.errorf("block cipher modified dst past BlockSize bytes; got %x, want %x", buff[start_of_suffix..], init_suffix)
+            t.errorf("block cipher modified dst past BlockSize bytes; got %x, want %x", buff[start_of_suffix..], init_suffix)
         }
     })
     t.run("OutOfBoundsRead", function(mutable t: &testing::T) {
@@ -116,11 +116,11 @@ function test_cipher(mutable t: &testing::T, cipher: ([byte], [byte]) -> unit, b
         let test_dst = ([byte])::with_length(block_size)
         cipher(test_dst, buff[end_of_prefix..<start_of_suffix])
         if not bytes::equal(test_dst, expected_dst) {
-            t.common.errorf("block cipher affected by data outside of src slice bounds; got %x, want %x", test_dst, expected_dst)
+            t.errorf("block cipher affected by data outside of src slice bounds; got %x, want %x", test_dst, expected_dst)
         }
         cipher(test_dst, buff[end_of_prefix..])
         if not bytes::equal(test_dst, expected_dst) {
-            t.common.errorf("block cipher affected by src data beyond BlockSize bytes; got %x, want %x", buff[start_of_suffix..], expected_dst)
+            t.errorf("block cipher affected by src data beyond BlockSize bytes; got %x, want %x", buff[start_of_suffix..], expected_dst)
         }
     })
     t.run("NonZeroDst", function(mutable t: &testing::T) {
@@ -134,7 +134,7 @@ function test_cipher(mutable t: &testing::T, cipher: ([byte], [byte]) -> unit, b
         expected_dst = expected_dst.extend(dst[block_size..])
         cipher(dst, src)
         if not bytes::equal(dst, expected_dst) {
-            t.common.errorf("block cipher behavior differs when given non-zero dst; got %x, want %x", dst, expected_dst)
+            t.errorf("block cipher behavior differs when given non-zero dst; got %x, want %x", dst, expected_dst)
         }
     })
     t.run("BufferOverlap", function(t: &testing::T) {
@@ -180,12 +180,12 @@ function test_cipher(mutable t: &testing::T, cipher: ([byte], [byte]) -> unit, b
 }
 
 function must_panic(mutable t: &testing::T, msg: string, f: () -> unit) {
-    t.common.helper()
+    t.helper()
     defer function() {
-        t.common.helper()
+        t.helper()
         let err = recover()
         if err == nil {
-            t.common.errorf("function did not panic for %q", msg)
+            t.errorf("function did not panic for %q", msg)
         }
     }()
     f()

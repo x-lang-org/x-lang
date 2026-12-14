@@ -17,7 +17,7 @@ struct Utsname {
     export machine: [byte; 257],
 }
 
-let mutable proc_uname: uintptr = 0
+let mutable proc_uname: uintptr
 
 //go:linkname rawsysvicall6 runtime.syscall_rawsysvicall6
 extern function rawsysvicall6(fn: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (syscall::Errno, syscall::Errno, syscall::Errno)
@@ -29,3 +29,6 @@ function uname(buf: &Utsname) -> Error {
     }
     return nil
 }
+
+//go:cgo_import_dynamic libc_uname uname "libc.so"
+//go:linkname proc_uname libc_uname

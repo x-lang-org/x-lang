@@ -15,38 +15,38 @@ import io.fs
 
 //go:embed testdata/h*.txt
 //go:embed c*.txt testdata/g*.txt
-let mutable global = embed::FS {}
+let mutable global: embed::FS
 
 //go:embed c*txt
-let mutable concurrency: string = ""
+let mutable concurrency: string
 
 //go:embed testdata/g*.txt
-let mutable glass: [byte] = nil
+let mutable glass: [byte]
 
 function test_files(mutable t: &testing::T, f: embed::FS, name: string, data: string) {
-    t.common.helper()
+    t.helper()
     let (d, err) = f.read_file(name)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     if d as string != data {
-        t.common.errorf("read %v = %q, want %q", name, d, data)
+        t.errorf("read %v = %q, want %q", name, d, data)
     }
 }
 
 function test_string(mutable t: &testing::T, s: string, name: string, data: string) {
-    t.common.helper()
+    t.helper()
     if s != data {
-        t.common.errorf("%v = %q, want %q", name, s, data)
+        t.errorf("%v = %q, want %q", name, s, data)
     }
 }
 
 function test_dir_inner(mutable t: &testing::T, f: embed::FS, name: string, expect: [string]...) {
-    t.common.helper()
+    t.helper()
     let (dirs, err) = f.read_dir(name)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable names: [string] = nil
@@ -58,7 +58,7 @@ function test_dir_inner(mutable t: &testing::T, f: embed::FS, name: string, expe
         names = names.appending(name)
     }
     if not slices::equal(names, expect) {
-        t.common.errorf("readdir %v = %v, want %v", name, names, expect)
+        t.errorf("readdir %v = %v, want %v", name, names, expect)
     }
 }
 
@@ -69,7 +69,7 @@ export function test_global(mutable t: &testing::T) {
     {
         let err = fstest::test_fs(global, "concurrency.txt", "testdata/hello.txt")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     test_string(t, concurrency, "concurrency", "Concurrency is not parallelism.\n")
@@ -77,7 +77,7 @@ export function test_global(mutable t: &testing::T) {
 }
 
 //go:embed testdata
-let mutable test_dir_all = embed::FS {}
+let mutable test_dir_all: embed::FS
 
 export function test_dir(t: &testing::T) {
     let all = test_dir_all
@@ -92,17 +92,17 @@ export function test_dir(t: &testing::T) {
 }
 
 //go:embed testdata
-let mutable test_hidden_dir = embed::FS {}
+let mutable test_hidden_dir: embed::FS
 
 //go:embed testdata/*
-let mutable test_hidden_star = embed::FS {}
+let mutable test_hidden_star: embed::FS
 
 export function test_hidden(mutable t: &testing::T) {
     let dir = test_hidden_dir
     let star = test_hidden_star
-    t.common.logf("//go:embed testdata")
+    t.logf("//go:embed testdata")
     test_dir_inner(t, dir, "testdata", "-not-hidden/", "ascii.txt", "glass.txt", "hello.txt", "i/", "ken.txt")
-    t.common.logf("//go:embed testdata/*")
+    t.logf("//go:embed testdata/*")
     test_dir_inner(t, star, "testdata", "-not-hidden/", ".hidden/", "_hidden/", "ascii.txt", "glass.txt", "hello.txt", "i/", "ken.txt")
     test_dir_inner(t, star, "testdata/.hidden", "fortune.txt", "more/")
 }
@@ -112,33 +112,33 @@ export function test_uninitialized(mutable t: &testing::T) {
     test_dir_inner(t, uninitialized, ".")
     let (f, mutable err) = uninitialized.open(".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable fi: fs::FileInfo = nil
     (fi, err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not fi.is_dir() {
-        t.common.errorf("in uninitialized embed.FS, . is not a directory")
+        t.errorf("in uninitialized embed.FS, . is not a directory")
     }
 }
 
 //go:embed "testdata/hello.txt"
-let mutable hello_t: [T] = nil
+let mutable hello_t: [T]
 
 //go:embed "testdata/hello.txt"
-let mutable hello_uint8: [uint8] = nil
+let mutable hello_uint8: [uint8]
 
 //go:embed "testdata/hello.txt"
-let mutable hello_e_uint8: [EmbedUint8] = nil
+let mutable hello_e_uint8: [EmbedUint8]
 
 //go:embed "testdata/hello.txt"
-let mutable hello_bytes: EmbedBytes = nil
+let mutable hello_bytes: EmbedBytes
 
 //go:embed "testdata/hello.txt"
-let mutable hello_string: EmbedString = ""
+let mutable hello_string: EmbedString
 
 export type T = byte
 
@@ -153,7 +153,7 @@ export function test_aliases(mutable t: &testing::T) {
     let all = test_dir_all
     let (want, e) = all.read_file("testdata/hello.txt")
     if e != nil {
-        t.common.fatal("ReadFile:", e)
+        t.fatal("ReadFile:", e)
     }
     let check = function(g: any) {
         let got = reflect::value_of(g)
@@ -161,7 +161,7 @@ export function test_aliases(mutable t: &testing::T) {
             let mutable i = 0
             while i < got.len() {
                 if got.index(i).uint() as byte != want[i] {
-                    t.common.fatalf("got %v want %v", got.bytes(), want)
+                    t.fatalf("got %v want %v", got.bytes(), want)
                 }
                 i += 1
             }
@@ -177,61 +177,61 @@ export function test_aliases(mutable t: &testing::T) {
 export function test_offset(mutable t: &testing::T) {
     let (file, mutable err) = test_dir_all.open("testdata/hello.txt")
     if err != nil {
-        t.common.fatal("Open:", err)
+        t.fatal("Open:", err)
     }
     let mutable want = "hello, world\n"
     let mutable got = ([byte])::with_length(want.length())
     let mutable n: integer = 0
     (n, err) = file.read(got)
     if err != nil {
-        t.common.fatal("Read:", err)
+        t.fatal("Read:", err)
     }
     if n != want.length() {
-        t.common.fatal("Read:", n)
+        t.fatal("Read:", n)
     }
     if got as string != want {
-        t.common.fatalf("Read: %q", got)
+        t.fatalf("Read: %q", got)
     }
     let buf: [byte; 1] = ([byte; 1])::zero()
     (n, err) = file.read(buf[..])
     if err != io::eof {
-        t.common.fatal("Read:", err)
+        t.fatal("Read:", err)
     }
     if n != 0 {
-        t.common.fatal("Read:", n)
+        t.fatal("Read:", n)
     }
     let seeker = assert_as<io::Seeker>(file)
     let mutable off: int64 = 0
     (off, err) = seeker.seek(0, io::SEEK_CURRENT)
     if err != nil {
-        t.common.fatal("Seek:", err)
+        t.fatal("Seek:", err)
     }
     if off != want.length() as int64 {
-        t.common.fatal("Seek:", off)
+        t.fatal("Seek:", off)
     }
     let at = assert_as<io::ReaderAt>(file)
     got = ([byte])::with_length(want.length())
     (n, err) = at.read_at(got, 0)
     if err != nil {
-        t.common.fatal("ReadAt:", err)
+        t.fatal("ReadAt:", err)
     }
     if n != want.length() {
-        t.common.fatalf("ReadAt: got %d bytes, want %d bytes", n, want.length())
+        t.fatalf("ReadAt: got %d bytes, want %d bytes", n, want.length())
     }
     if got as string != want {
-        t.common.fatalf("ReadAt: got %q, want %q", got, want)
+        t.fatalf("ReadAt: got %q, want %q", got, want)
     }
     off = 7 as int64
     want = want[off..]
     got = ([byte])::with_length(want.length())
     (n, err) = at.read_at(got, off)
     if err != nil {
-        t.common.fatal("ReadAt:", err)
+        t.fatal("ReadAt:", err)
     }
     if n != want.length() {
-        t.common.fatalf("ReadAt: got %d bytes, want %d bytes", n, want.length())
+        t.fatalf("ReadAt: got %d bytes, want %d bytes", n, want.length())
     }
     if got as string != want {
-        t.common.fatalf("ReadAt: got %q, want %q", got, want)
+        t.fatalf("ReadAt: got %q, want %q", got, want)
     }
 }

@@ -9,15 +9,20 @@ module chacha20poly1305
 import encoding.binary
 import "golang.org/x/crypto/internal/alias"
 import "golang.org/x/sys/cpu"
+import unsafe as _
 
+//go:linkname chacha20_poly1305_open golang.org/x/crypto/chacha20poly1305.chacha20Poly1305Open
 //go:noescape
 extern function chacha20_poly1305_open(dst: [byte], key: [uint32], src: [byte], ad: [byte]) -> boolean
 
+//go:linkname chacha20_poly1305_seal golang.org/x/crypto/chacha20poly1305.chacha20Poly1305Seal
 //go:noescape
 extern function chacha20_poly1305_seal(dst: [byte], key: [uint32], src: [byte], ad: [byte])
 
+//go:linkname use_avx2 golang.org/x/crypto/chacha20poly1305.useAVX2
 let use_avx2 = cpu::x86.has_ssse3 and cpu::x86.has_avx2 and cpu::x86.has_bmi2
 
+//go:linkname setup_state golang.org/x/crypto/chacha20poly1305.setupState
 // setup_state writes a ChaCha20 input matrix to state. See
 // https://tools.ietf.org/html/rfc7539#section-2.3.
 function setup_state(mutable state: &[uint32; 16], key: &[byte; 32], nonce: [byte]) {

@@ -46,55 +46,55 @@ export function fuzz_parse(mutable f: &testing::F) {
         if not strings::contains(s, "%") {
             let stdip = net::parse_ip(s)
             if not ip.is_valid() != (stdip == nil) {
-                t.common.errorf("ParseAddr zero != net.ParseIP nil: ip=%q stdip=%q", ip, stdip)
+                t.errorf("ParseAddr zero != net.ParseIP nil: ip=%q stdip=%q", ip, stdip)
             }
             if ip.is_valid() and not ip.is4_in6() {
                 let (buf, mutable err) = ip.marshal_text()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let mutable buf2: [byte] = nil
                 (buf2, err) = stdip.marshal_text()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if not bytes::equal(buf, buf2) {
-                    t.common.errorf("Addr.MarshalText() != net.IP.MarshalText(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.MarshalText() != net.IP.MarshalText(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.string() != stdip.string() {
-                    t.common.errorf("Addr.String() != net.IP.String(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.String() != net.IP.String(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_global_unicast() != stdip.is_global_unicast() {
-                    t.common.errorf("Addr.IsGlobalUnicast() != net.IP.IsGlobalUnicast(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsGlobalUnicast() != net.IP.IsGlobalUnicast(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_interface_local_multicast() != stdip.is_interface_local_multicast() {
-                    t.common.errorf("Addr.IsInterfaceLocalMulticast() != net.IP.IsInterfaceLocalMulticast(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsInterfaceLocalMulticast() != net.IP.IsInterfaceLocalMulticast(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_link_local_multicast() != stdip.is_link_local_multicast() {
-                    t.common.errorf("Addr.IsLinkLocalMulticast() != net.IP.IsLinkLocalMulticast(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsLinkLocalMulticast() != net.IP.IsLinkLocalMulticast(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_link_local_unicast() != stdip.is_link_local_unicast() {
-                    t.common.errorf("Addr.IsLinkLocalUnicast() != net.IP.IsLinkLocalUnicast(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsLinkLocalUnicast() != net.IP.IsLinkLocalUnicast(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_loopback() != stdip.is_loopback() {
-                    t.common.errorf("Addr.IsLoopback() != net.IP.IsLoopback(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsLoopback() != net.IP.IsLoopback(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_multicast() != stdip.is_multicast() {
-                    t.common.errorf("Addr.IsMulticast() != net.IP.IsMulticast(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsMulticast() != net.IP.IsMulticast(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_private() != stdip.is_private() {
-                    t.common.errorf("Addr.IsPrivate() != net.IP.IsPrivate(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsPrivate() != net.IP.IsPrivate(): ip=%q stdip=%q", ip, stdip)
                 }
                 if ip.is_unspecified() != stdip.is_unspecified() {
-                    t.common.errorf("Addr.IsUnspecified() != net.IP.IsUnspecified(): ip=%q stdip=%q", ip, stdip)
+                    t.errorf("Addr.IsUnspecified() != net.IP.IsUnspecified(): ip=%q stdip=%q", ip, stdip)
                 }
             }
         }
         if ip.is_valid() and ip.next().is_valid() and ip.next().prev() != ip {
-            t.common.errorf(".Next.Prev did not round trip: ip=%q .next=%q .next.prev=%q", ip, ip.next(), ip.next().prev())
+            t.errorf(".Next.Prev did not round trip: ip=%q .next=%q .next.prev=%q", ip, ip.next(), ip.next().prev())
         }
         if ip.is_valid() and ip.prev().is_valid() and ip.prev().next() != ip {
-            t.common.errorf(".Prev.Next did not round trip: ip=%q .prev=%q .prev.next=%q", ip, ip.prev(), ip.prev().next())
+            t.errorf(".Prev.Next did not round trip: ip=%q .prev=%q .prev.next=%q", ip, ip.prev(), ip.prev().next())
         }
         let (mutable port, mutable err) = parse_addr_port(s)
         if err == nil {
@@ -120,32 +120,32 @@ export function fuzz_parse(mutable f: &testing::F) {
 function check_text_marshaler(mutable t: &testing::T, x: encoding::TextMarshaler) {
     let (buf, mutable err) = x.marshal_text()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let y = assert_as<encoding::TextUnmarshaler>(reflect::new(reflect::type_of(x)).interface())
     err = y.unmarshal_text(buf)
     if err != nil {
-        t.common.logf("(%v).MarshalText() = %q", x, buf)
-        t.common.fatalf("(%T).UnmarshalText(%q) = %v", y, buf, err)
+        t.logf("(%v).MarshalText() = %q", x, buf)
+        t.fatalf("(%T).UnmarshalText(%q) = %v", y, buf, err)
     }
     let e = reflect::value_of(y).elem().interface()
     if not reflect::deep_equal(x, e) {
-        t.common.logf("(%v).MarshalText() = %q", x, buf)
-        t.common.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
-        t.common.fatalf("MarshalText/UnmarshalText failed to round trip: %#v != %#v", x, e)
+        t.logf("(%v).MarshalText() = %q", x, buf)
+        t.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
+        t.fatalf("MarshalText/UnmarshalText failed to round trip: %#v != %#v", x, e)
     }
     let mutable buf2: [byte] = nil
     (buf2, err) = (assert_as<encoding::TextMarshaler>(y)).marshal_text()
     if err != nil {
-        t.common.logf("(%v).MarshalText() = %q", x, buf)
-        t.common.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
-        t.common.fatalf("failed to MarshalText a second time: %v", err)
+        t.logf("(%v).MarshalText() = %q", x, buf)
+        t.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
+        t.fatalf("failed to MarshalText a second time: %v", err)
     }
     if not bytes::equal(buf, buf2) {
-        t.common.logf("(%v).MarshalText() = %q", x, buf)
-        t.common.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
-        t.common.logf("(%v).MarshalText() = %q", y, buf2)
-        t.common.fatalf("second MarshalText differs from first: %q != %q", buf, buf2)
+        t.logf("(%v).MarshalText() = %q", x, buf)
+        t.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
+        t.logf("(%v).MarshalText() = %q", y, buf2)
+        t.fatalf("second MarshalText differs from first: %q != %q", buf, buf2)
     }
 }
 
@@ -153,43 +153,43 @@ function check_text_marshaler(mutable t: &testing::T, x: encoding::TextMarshaler
 function check_binary_marshaler(mutable t: &testing::T, x: encoding::BinaryMarshaler) {
     let (buf, mutable err) = x.marshal_binary()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let y = assert_as<encoding::BinaryUnmarshaler>(reflect::new(reflect::type_of(x)).interface())
     err = y.unmarshal_binary(buf)
     if err != nil {
-        t.common.logf("(%v).MarshalBinary() = %q", x, buf)
-        t.common.fatalf("(%T).UnmarshalBinary(%q) = %v", y, buf, err)
+        t.logf("(%v).MarshalBinary() = %q", x, buf)
+        t.fatalf("(%T).UnmarshalBinary(%q) = %v", y, buf, err)
     }
     let e = reflect::value_of(y).elem().interface()
     if not reflect::deep_equal(x, e) {
-        t.common.logf("(%v).MarshalBinary() = %q", x, buf)
-        t.common.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
-        t.common.fatalf("MarshalBinary/UnmarshalBinary failed to round trip: %#v != %#v", x, e)
+        t.logf("(%v).MarshalBinary() = %q", x, buf)
+        t.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
+        t.fatalf("MarshalBinary/UnmarshalBinary failed to round trip: %#v != %#v", x, e)
     }
     let mutable buf2: [byte] = nil
     (buf2, err) = (assert_as<encoding::BinaryMarshaler>(y)).marshal_binary()
     if err != nil {
-        t.common.logf("(%v).MarshalBinary() = %q", x, buf)
-        t.common.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
-        t.common.fatalf("failed to MarshalBinary a second time: %v", err)
+        t.logf("(%v).MarshalBinary() = %q", x, buf)
+        t.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
+        t.fatalf("failed to MarshalBinary a second time: %v", err)
     }
     if not bytes::equal(buf, buf2) {
-        t.common.logf("(%v).MarshalBinary() = %q", x, buf)
-        t.common.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
-        t.common.logf("(%v).MarshalBinary() = %q", y, buf2)
-        t.common.fatalf("second MarshalBinary differs from first: %q != %q", buf, buf2)
+        t.logf("(%v).MarshalBinary() = %q", x, buf)
+        t.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
+        t.logf("(%v).MarshalBinary() = %q", y, buf2)
+        t.fatalf("second MarshalBinary differs from first: %q != %q", buf, buf2)
     }
 }
 
 function check_text_marshal_matches_string(mutable t: &testing::T, x: NetipType) {
     let (buf, err) = x.marshal_text()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let str = x.string()
     if buf as string != str {
-        t.common.fatalf("%v: MarshalText = %q, String = %q", x, buf, str)
+        t.fatalf("%v: MarshalText = %q, String = %q", x, buf, str)
     }
 }
 
@@ -201,12 +201,12 @@ interface AppendMarshaler extends encoding::TextMarshaler {
 function check_text_marshal_matches_append_to(mutable t: &testing::T, x: AppendMarshaler) {
     let (buf, err) = x.marshal_text()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf2 = ([byte])::with_capacity(buf.length())
     buf2 = x.append_to(buf2)
     if not bytes::equal(buf, buf2) {
-        t.common.fatalf("%v: MarshalText = %q, AppendTo = %q", x, buf, buf2)
+        t.fatalf("%v: MarshalText = %q, AppendTo = %q", x, buf, buf2)
     }
 }
 
@@ -224,14 +224,14 @@ function check_string_parse_round_trip<P: NetipTypeCmp>(mutable t: &testing::T, 
     let s = x.string()
     let (y, err) = parse(s)
     if err != nil {
-        t.common.fatalf("s=%q err=%v", s, err)
+        t.fatalf("s=%q err=%v", s, err)
     }
     if x != y {
-        t.common.fatalf("%T round trip identity failure: s=%q x=%#v y=%#v", x, s, x, y)
+        t.fatalf("%T round trip identity failure: s=%q x=%#v y=%#v", x, s, x, y)
     }
     let s2 = y.string()
     if s != s2 {
-        t.common.fatalf("%T String round trip identity failure: s=%#v s2=%#v", x, s, s2)
+        t.fatalf("%T String round trip identity failure: s=%#v s2=%#v", x, s, s2)
     }
 }
 

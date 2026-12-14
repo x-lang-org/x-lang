@@ -26,46 +26,49 @@ function (e: &OpError).is_valid() -> Error {
         return fmt::errorf("OpError.Net is empty: %v", e)
     }
     for addr in [e.source, e.addr] {
-        when addr is {
-            nil => {
-            }
-            &TCPAddr as addr => {
-                if addr == nil {
-                    return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+        {
+            let addr = addr
+            when addr is {
+                nil => {
                 }
-            }
-            &UDPAddr as addr => {
-                if addr == nil {
-                    return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                &TCPAddr as addr => {
+                    if addr == nil {
+                        return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                    }
                 }
-            }
-            &IPAddr as addr => {
-                if addr == nil {
-                    return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                &UDPAddr as addr => {
+                    if addr == nil {
+                        return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                    }
                 }
-            }
-            &IPNet as addr => {
-                if addr == nil {
-                    return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                &IPAddr as addr => {
+                    if addr == nil {
+                        return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                    }
                 }
-            }
-            &UnixAddr as addr => {
-                if addr == nil {
-                    return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                &IPNet as addr => {
+                    if addr == nil {
+                        return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                    }
                 }
-            }
-            &PipeAddr as addr => {
-                if addr == nil {
-                    return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                &UnixAddr as addr => {
+                    if addr == nil {
+                        return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                    }
                 }
-            }
-            FileAddr as addr => {
-                if addr == "" {
-                    return fmt::errorf("OpError.Source or Addr is empty: %#v, %v", addr, e)
+                &PipeAddr as addr => {
+                    if addr == nil {
+                        return fmt::errorf("OpError.Source or Addr is non-nil interface: %#v, %v", addr, e)
+                    }
                 }
-            }
-            _ => {
-                return fmt::errorf("OpError.Source or Addr is unknown type: %T, %v", addr, e)
+                FileAddr as addr => {
+                    if addr == "" {
+                        return fmt::errorf("OpError.Source or Addr is empty: %#v, %v", addr, e)
+                    }
+                }
+                _ => {
+                    return fmt::errorf("OpError.Source or Addr is unknown type: %T, %v", addr, e)
+                }
             }
         }
     }
@@ -103,7 +106,7 @@ function parse_dial_error(mutable nested_err: Error) -> Error {
         &AddrError | &TimeoutError | &DNSError | InvalidAddrError | &ParseError | &poll::DeadlineExceededError | UnknownNetworkError => {
             return nil
         }
-        interface { function is_addrinfo_errno() } => {
+        interface { private function is_addrinfo_errno() } => {
             return nil
         }
         &os::SyscallError as err => {
@@ -149,7 +152,7 @@ let dial_error_tests: [struct { network: string, address: string }] = [
 export function test_dial_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("%s does not have full support of socktest", runtime::GOOS)
+            t.skipf("%s does not have full support of socktest", runtime::GOOS)
         }
     }
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
@@ -168,7 +171,7 @@ export function test_dial_error(mutable t: &testing::T) {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             let (c, mutable err) = d.dial(tt.network, tt.address)
             if err == nil {
-                t.common.errorf("should fail; %s:%s->%s", c.local_addr().network(), c.local_addr(), c.remote_addr())
+                t.errorf("should fail; %s:%s->%s", c.local_addr().network(), c.local_addr(), c.remote_addr())
                 c.close()
                 return
             }
@@ -187,16 +190,16 @@ export function test_dial_error(mutable t: &testing::T) {
                     }
                 }
                 if nerr == err_op_not_supported {
-                    t.common.fatalf("should fail without %v; %s:%s->", nerr, tt.network, tt.address)
+                    t.fatalf("should fail without %v; %s:%s->", nerr, tt.network, tt.address)
                 }
             }
             if c != nil {
-                t.common.errorf("Dial returned non-nil interface %T(%v) with err != nil", c, c)
+                t.errorf("Dial returned non-nil interface %T(%v) with err != nil", c, c)
             }
             {
                 err = parse_dial_error(err)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         })
@@ -206,7 +209,7 @@ export function test_dial_error(mutable t: &testing::T) {
 export function test_protocol_dial_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "solaris" | "illumos" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for network in ["tcp", "udp", "ip:4294967296", "unix", "unixpacket", "unixgram"] {
@@ -226,28 +229,28 @@ export function test_protocol_dial_error(mutable t: &testing::T) {
             }
         }
         if err == nil {
-            t.common.errorf("%s: should fail", network)
+            t.errorf("%s: should fail", network)
             continue
         }
         {
             let err = parse_dial_error(err)
             if err != nil {
-                t.common.errorf("%s: %v", network, err)
+                t.errorf("%s: %v", network, err)
                 continue
             }
         }
-        t.common.logf("%s: error as expected: %v", network, err)
+        t.logf("%s: error as expected: %v", network, err)
     }
 }
 
 export function test_dial_addr_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     if not supports_i_pv4() or not supports_i_pv6() {
-        t.common.skip("both IPv4 and IPv6 are required")
+        t.skip("both IPv4 and IPv6 are required")
     }
     for tt in [struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp4", lit: "::1", addr: nil }, struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp4", lit: "", addr: &TCPAddr { ip: i_pv6loopback } }, struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp6", lit: "", addr: &TCPAddr { ip: [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef] } }] {
         let mutable desc = tt.lit
@@ -265,28 +268,28 @@ export function test_dial_addr_error(mutable t: &testing::T) {
                 (c, err) = dial_tcp(tt.network, nil, tt.addr)
                 op = fmt::sprintf("DialTCP(%q, %q)", tt.network, tt.addr)
             }
-            t.common.logf("%s: %v", op, err)
+            t.logf("%s: %v", op, err)
             if err == nil {
                 c.close()
-                t.common.fatalf("%s succeeded, want error", op)
+                t.fatalf("%s succeeded, want error", op)
             }
             {
                 let perr = parse_dial_error(err)
                 if perr != nil {
-                    t.common.fatal(perr)
+                    t.fatal(perr)
                 }
             }
             let operr = (assert_as<&OpError>(err)).err
             let (aerr, ok) = try_as<&AddrError>(operr)
             if not ok {
-                t.common.fatalf("OpError.Err is %T, want *AddrError", operr)
+                t.fatalf("OpError.Err is %T, want *AddrError", operr)
             }
             let mutable want = tt.lit
             if tt.lit == "" {
                 want = tt.addr.ip.string()
             }
             if aerr.addr != want {
-                t.common.errorf("error Addr=%q, want %q", aerr.addr, want)
+                t.errorf("error Addr=%q, want %q", aerr.addr, want)
             }
         })
     }
@@ -308,7 +311,7 @@ let listen_error_tests: [struct { network: string, address: string }] = [
 export function test_listen_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("%s does not have full support of socktest", runtime::GOOS)
+            t.skipf("%s does not have full support of socktest", runtime::GOOS)
         }
     }
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
@@ -326,7 +329,7 @@ export function test_listen_error(mutable t: &testing::T) {
         t.run(fmt::sprintf("%s_%s", tt.network, tt.address), function(mutable t: &testing::T) {
             let (ln, mutable err) = listen(tt.network, tt.address)
             if err == nil {
-                t.common.errorf("#%d: should fail; %s:%s->", i, ln.addr().network(), ln.addr())
+                t.errorf("#%d: should fail; %s:%s->", i, ln.addr().network(), ln.addr())
                 ln.close()
                 return
             }
@@ -345,16 +348,16 @@ export function test_listen_error(mutable t: &testing::T) {
                     }
                 }
                 if nerr == err_op_not_supported {
-                    t.common.fatalf("#%d: should fail without %v; %s:%s->", i, nerr, tt.network, tt.address)
+                    t.fatalf("#%d: should fail without %v; %s:%s->", i, nerr, tt.network, tt.address)
                 }
             }
             if ln != nil {
-                t.common.errorf("Listen returned non-nil interface %T(%v) with err != nil", ln, ln)
+                t.errorf("Listen returned non-nil interface %T(%v) with err != nil", ln, ln)
             }
             {
                 err = parse_dial_error(err)
                 if err != nil {
-                    t.common.errorf("#%d: %v", i, err)
+                    t.errorf("#%d: %v", i, err)
                 }
             }
         })
@@ -375,7 +378,7 @@ let listen_packet_error_tests: [struct { network: string, address: string }] = [
 export function test_listen_packet_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("%s does not have full support of socktest", runtime::GOOS)
+            t.skipf("%s does not have full support of socktest", runtime::GOOS)
         }
     }
     let orig_test_hook_lookup_ip = test_hook_lookup_ip
@@ -389,17 +392,17 @@ export function test_listen_packet_error(mutable t: &testing::T) {
         t.run(fmt::sprintf("%s_%s", tt.network, tt.address), function(mutable t: &testing::T) {
             let (c, mutable err) = listen_packet(tt.network, tt.address)
             if err == nil {
-                t.common.errorf("#%d: should fail; %s:%s->", i, c.local_addr().network(), c.local_addr())
+                t.errorf("#%d: should fail; %s:%s->", i, c.local_addr().network(), c.local_addr())
                 c.close()
                 return
             }
             if c != nil {
-                t.common.errorf("ListenPacket returned non-nil interface %T(%v) with err != nil", c, c)
+                t.errorf("ListenPacket returned non-nil interface %T(%v) with err != nil", c, c)
             }
             {
                 err = parse_dial_error(err)
                 if err != nil {
-                    t.common.errorf("#%d: %v", i, err)
+                    t.errorf("#%d: %v", i, err)
                 }
             }
         })
@@ -409,7 +412,7 @@ export function test_listen_packet_error(mutable t: &testing::T) {
 export function test_protocol_listen_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     for network in ["tcp", "udp", "ip:4294967296", "unix", "unixpacket", "unixgram"] {
@@ -432,13 +435,13 @@ export function test_protocol_listen_error(mutable t: &testing::T) {
             }
         }
         if err == nil {
-            t.common.errorf("%s: should fail", network)
+            t.errorf("%s: should fail", network)
             continue
         }
         {
             err = parse_dial_error(err)
             if err != nil {
-                t.common.errorf("%s: %v", network, err)
+                t.errorf("%s: %v", network, err)
                 continue
             }
         }
@@ -519,7 +522,7 @@ function parse_write_error(mutable nested_err: Error) -> Error {
         &AddrError | &TimeoutError | &DNSError | InvalidAddrError | &ParseError | &poll::DeadlineExceededError | UnknownNetworkError => {
             return nil
         }
-        interface { function is_addrinfo_errno() } => {
+        interface { private function is_addrinfo_errno() } => {
             return nil
         }
         &os::SyscallError as err => {
@@ -605,7 +608,7 @@ export function test_close_error(mutable t: &testing::T) {
         defer ln.close()
         let (c, mutable err) = dial(ln.addr().network(), ln.addr().string())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer c.close()
         {
@@ -615,7 +618,7 @@ export function test_close_error(mutable t: &testing::T) {
                 {
                     let perr = parse_close_error(err, true)
                     if perr != nil {
-                        t.common.errorf("#%d: %v", i, perr)
+                        t.errorf("#%d: %v", i, perr)
                     }
                 }
                 i += 1
@@ -628,7 +631,7 @@ export function test_close_error(mutable t: &testing::T) {
                 {
                     let perr = parse_close_error(err, true)
                     if perr != nil {
-                        t.common.errorf("#%d: %v", i, perr)
+                        t.errorf("#%d: %v", i, perr)
                     }
                 }
                 i += 1
@@ -641,14 +644,14 @@ export function test_close_error(mutable t: &testing::T) {
                 {
                     let perr = parse_close_error(err, false)
                     if perr != nil {
-                        t.common.errorf("#%d: %v", i, perr)
+                        t.errorf("#%d: %v", i, perr)
                     }
                 }
                 err = ln.close()
                 {
                     let perr = parse_close_error(err, false)
                     if perr != nil {
-                        t.common.errorf("#%d: %v", i, perr)
+                        t.errorf("#%d: %v", i, perr)
                     }
                 }
                 i += 1
@@ -657,11 +660,11 @@ export function test_close_error(mutable t: &testing::T) {
     })
     t.run("udp", function(mutable t: &testing::T) {
         if not testable_network("udp") {
-            t.common.skipf("skipping: udp not available")
+            t.skipf("skipping: udp not available")
         }
         let (pc, mutable err) = listen_packet("udp", "127.0.0.1:0")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer pc.close()
         {
@@ -671,7 +674,7 @@ export function test_close_error(mutable t: &testing::T) {
                 {
                     let perr = parse_close_error(err, false)
                     if perr != nil {
-                        t.common.errorf("#%d: %v", i, perr)
+                        t.errorf("#%d: %v", i, perr)
                     }
                 }
                 i += 1
@@ -735,12 +738,12 @@ export function test_accept_error(mutable t: &testing::T) {
             {
                 let perr = parse_accept_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
             if err != nil {
                 if c != nil {
-                    t.common.errorf("Accept returned non-nil interface %T(%v) with err != nil", c, c)
+                    t.errorf("Accept returned non-nil interface %T(%v) with err != nil", c, c)
                 }
                 {
                     let (nerr, ok) = try_as<ErrorValue>(err)
@@ -758,7 +761,7 @@ export function test_accept_error(mutable t: &testing::T) {
         let err = ls.buildup(handler)
         if err != nil {
             ls.teardown()
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     time::sleep(100 * time::MILLISECOND)
@@ -819,7 +822,7 @@ function parse_common_error(mutable nested_err: Error) -> Error {
 export function test_file_error(mutable t: &testing::T) {
     let (mutable f, mutable err) = os::create_temp("", "go-nettest")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove(f.name())
     defer f.close()
@@ -827,49 +830,49 @@ export function test_file_error(mutable t: &testing::T) {
     (c, err) = file_conn(f)
     if err != nil {
         if c != nil {
-            t.common.errorf("FileConn returned non-nil interface %T(%v) with err != nil", c, c)
+            t.errorf("FileConn returned non-nil interface %T(%v) with err != nil", c, c)
         }
         {
             let perr = parse_common_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
     } else {
         c.close()
-        t.common.error("should fail")
+        t.error("should fail")
     }
     let mutable ln: Listener = nil
     (ln, err) = file_listener(f)
     if err != nil {
         if ln != nil {
-            t.common.errorf("FileListener returned non-nil interface %T(%v) with err != nil", ln, ln)
+            t.errorf("FileListener returned non-nil interface %T(%v) with err != nil", ln, ln)
         }
         {
             let perr = parse_common_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
     } else {
         ln.close()
-        t.common.error("should fail")
+        t.error("should fail")
     }
     let mutable pc: PacketConn = nil
     (pc, err) = file_packet_conn(f)
     if err != nil {
         if pc != nil {
-            t.common.errorf("FilePacketConn returned non-nil interface %T(%v) with err != nil", pc, pc)
+            t.errorf("FilePacketConn returned non-nil interface %T(%v) with err != nil", pc, pc)
         }
         {
             let perr = parse_common_error(err)
             if perr != nil {
-                t.common.error(perr)
+                t.error(perr)
             }
         }
     } else {
         pc.close()
-        t.common.error("should fail")
+        t.error("should fail")
     }
     ln = new_local_listener(t, "tcp")
     {
@@ -880,7 +883,7 @@ export function test_file_error(mutable t: &testing::T) {
                 {
                     let perr = parse_common_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
             } else {
@@ -909,9 +912,9 @@ function parse_lookup_port_error(nested_err: Error) -> Error {
 
 export function test_context_error(mutable t: &testing::T) {
     if not errors::is(err_canceled, context::canceled) {
-        t.common.error("errCanceled is not context.Canceled")
+        t.error("errCanceled is not context.Canceled")
     }
     if not errors::is(err_timeout, context::deadline_exceeded) {
-        t.common.error("errTimeout is not context.DeadlineExceeded")
+        t.error("errTimeout is not context.DeadlineExceeded")
     }
 }

@@ -21,7 +21,7 @@ function utimes(path: string, times: &[Timeval; 2]) -> Error {
 function utimensat(dirfd: integer, path: string, times: &[Timespec; 2], flag: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::utimensat(c::int(dirfd), c::uintptr_t(p0), c::uintptr_t(times as unsafe::Pointer as uintptr), c::int(flag))
+    let (r0, er) = c::utimensat(c::int_val(dirfd), c::uintptr_t(p0), c::uintptr_t(times as unsafe::Pointer as uintptr), c::int_val(flag))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -46,7 +46,7 @@ function getcwd(mutable buf: [byte]) -> Error {
 function accept(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::accept(c::int(s), c::uintptr_t(rsa as unsafe::Pointer as uintptr), c::uintptr_t(addrlen as unsafe::Pointer as uintptr))
+    let (r0, er) = c::accept(c::int_val(s), c::uintptr_t(rsa as unsafe::Pointer as uintptr), c::uintptr_t(addrlen as unsafe::Pointer as uintptr))
     fd = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -63,7 +63,7 @@ function getdirent(fd: integer, mutable buf: [byte]) -> (integer, Error) {
     }
     let mutable p1: integer = 0
     p1 = buf.length()
-    let (r0, er) = c::getdirent(c::int(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
+    let (r0, er) = c::getdirent(c::int_val(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -74,7 +74,7 @@ function getdirent(fd: integer, mutable buf: [byte]) -> (integer, Error) {
 function wait4(pid: Pid_t, status: &C_int, options: integer, rusage: &Rusage) -> (Pid_t, Error) {
     let mutable wpid: Pid_t = any::zero()
     let mutable err: Error = nil
-    let (r0, er) = c::wait4(c::int(pid), c::uintptr_t(status as unsafe::Pointer as uintptr), c::int(options), c::uintptr_t(rusage as unsafe::Pointer as uintptr))
+    let (r0, er) = c::wait4(c::int_val(pid), c::uintptr_t(status as unsafe::Pointer as uintptr), c::int_val(options), c::uintptr_t(rusage as unsafe::Pointer as uintptr))
     wpid = pid_t(r0)
     if r0 == -1 and er != nil {
         err = er
@@ -84,26 +84,28 @@ function wait4(pid: Pid_t, status: &C_int, options: integer, rusage: &Rusage) ->
 
 function ioctl(fd: integer, req: integer, arg: uintptr) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::ioctl(c::int(fd), c::int(req), c::uintptr_t(arg))
+    let (r0, er) = c::ioctl(c::int_val(fd), c::int_val(req), c::uintptr_t(arg))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname ioctl_ptr golang.org/x/sys/unix.ioctlPtr
 function ioctl_ptr(fd: integer, req: integer, arg: unsafe::Pointer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::ioctl(c::int(fd), c::int(req), c::uintptr_t(arg as uintptr))
+    let (r0, er) = c::ioctl(c::int_val(fd), c::int_val(req), c::uintptr_t(arg as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fcntl_int golang.org/x/sys/unix.FcntlInt
 export function fcntl_int(fd: uintptr, cmd: integer, arg: integer) -> (integer, Error) {
     let mutable r: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::fcntl(c::uintptr_t(fd), c::int(cmd), c::uintptr_t(arg))
+    let (r0, er) = c::fcntl(c::uintptr_t(fd), c::int_val(cmd), c::uintptr_t(arg))
     r = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -111,9 +113,10 @@ export function fcntl_int(fd: uintptr, cmd: integer, arg: integer) -> (integer, 
     return (r, err)
 }
 
+//go:linkname fcntl_flock golang.org/x/sys/unix.FcntlFlock
 export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fcntl(c::uintptr_t(fd), c::int(cmd), c::uintptr_t(lk as unsafe::Pointer as uintptr))
+    let (r0, er) = c::fcntl(c::uintptr_t(fd), c::int_val(cmd), c::uintptr_t(lk as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -123,7 +126,7 @@ export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
 function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::fcntl(c::uintptr_t(fd), c::int(cmd), c::uintptr_t(arg))
+    let (r0, er) = c::fcntl(c::uintptr_t(fd), c::int_val(cmd), c::uintptr_t(arg))
     val = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -131,15 +134,17 @@ function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname fsync_range golang.org/x/sys/unix.fsyncRange
 function fsync_range(fd: integer, how: integer, start: int64, length: int64) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fsync_range(c::int(fd), c::int(how), c::longlong(start), c::longlong(length))
+    let (r0, er) = c::fsync_range(c::int_val(fd), c::int_val(how), c::longlong(start), c::longlong(length))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname acct golang.org/x/sys/unix.Acct
 export function acct(path: string) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -150,6 +155,7 @@ export function acct(path: string) -> Error {
     return err
 }
 
+//go:linkname chdir golang.org/x/sys/unix.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -160,6 +166,7 @@ export function chdir(path: string) -> Error {
     return err
 }
 
+//go:linkname chroot golang.org/x/sys/unix.Chroot
 export function chroot(path: string) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -170,19 +177,21 @@ export function chroot(path: string) -> Error {
     return err
 }
 
+//go:linkname close golang.org/x/sys/unix.Close
 export function close(fd: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::close(c::int(fd))
+    let (r0, er) = c::close(c::int_val(fd))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname dup golang.org/x/sys/unix.Dup
 export function dup(oldfd: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::dup(c::int(oldfd))
+    let (r0, er) = c::dup(c::int_val(oldfd))
     fd = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -190,72 +199,80 @@ export function dup(oldfd: integer) -> (integer, Error) {
     return (fd, err)
 }
 
+//go:linkname exit golang.org/x/sys/unix.Exit
 export function exit(code: integer) {
-    c::exit(c::int(code))
+    c::exit(c::int_val(code))
     return
 }
 
+//go:linkname faccessat golang.org/x/sys/unix.Faccessat
 export function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::faccessat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode), c::int(flags))
+    let (r0, er) = c::faccessat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode), c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fchdir golang.org/x/sys/unix.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fchdir(c::int(fd))
+    let (r0, er) = c::fchdir(c::int_val(fd))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fchmod golang.org/x/sys/unix.Fchmod
 export function fchmod(fd: integer, mode: uint32) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fchmod(c::int(fd), c::uint(mode))
+    let (r0, er) = c::fchmod(c::int_val(fd), c::uint_val(mode))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fchmodat golang.org/x/sys/unix.Fchmodat
 export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::fchmodat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode), c::int(flags))
+    let (r0, er) = c::fchmodat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode), c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fchownat golang.org/x/sys/unix.Fchownat
 export function fchownat(dirfd: integer, path: string, uid: integer, gid: integer, flags: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::fchownat(c::int(dirfd), c::uintptr_t(p0), c::int(uid), c::int(gid), c::int(flags))
+    let (r0, er) = c::fchownat(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(uid), c::int_val(gid), c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fdatasync golang.org/x/sys/unix.Fdatasync
 export function fdatasync(fd: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fdatasync(c::int(fd))
+    let (r0, er) = c::fdatasync(c::int_val(fd))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname getpgid golang.org/x/sys/unix.Getpgid
 export function getpgid(pid: integer) -> (integer, Error) {
     let mutable pgid: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::getpgid(c::int(pid))
+    let (r0, er) = c::getpgid(c::int_val(pid))
     pgid = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -263,6 +280,7 @@ export function getpgid(pid: integer) -> (integer, Error) {
     return (pgid, err)
 }
 
+//go:linkname getpgrp golang.org/x/sys/unix.Getpgrp
 export function getpgrp() -> integer {
     let mutable pid: integer = 0
     let (r0, _) = c::getpgrp()
@@ -270,6 +288,7 @@ export function getpgrp() -> integer {
     return pid
 }
 
+//go:linkname getpid golang.org/x/sys/unix.Getpid
 export function getpid() -> integer {
     let mutable pid: integer = 0
     let (r0, _) = c::getpid()
@@ -277,6 +296,7 @@ export function getpid() -> integer {
     return pid
 }
 
+//go:linkname getppid golang.org/x/sys/unix.Getppid
 export function getppid() -> integer {
     let mutable ppid: integer = 0
     let (r0, _) = c::getppid()
@@ -284,10 +304,11 @@ export function getppid() -> integer {
     return ppid
 }
 
+//go:linkname getpriority golang.org/x/sys/unix.Getpriority
 export function getpriority(which: integer, who: integer) -> (integer, Error) {
     let mutable prio: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::getpriority(c::int(which), c::int(who))
+    let (r0, er) = c::getpriority(c::int_val(which), c::int_val(who))
     prio = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -295,19 +316,21 @@ export function getpriority(which: integer, who: integer) -> (integer, Error) {
     return (prio, err)
 }
 
+//go:linkname getrusage golang.org/x/sys/unix.Getrusage
 export function getrusage(who: integer, rusage: &Rusage) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::getrusage(c::int(who), c::uintptr_t(rusage as unsafe::Pointer as uintptr))
+    let (r0, er) = c::getrusage(c::int_val(who), c::uintptr_t(rusage as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname getsid golang.org/x/sys/unix.Getsid
 export function getsid(pid: integer) -> (integer, Error) {
     let mutable sid: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::getsid(c::int(pid))
+    let (r0, er) = c::getsid(c::int_val(pid))
     sid = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -315,15 +338,17 @@ export function getsid(pid: integer) -> (integer, Error) {
     return (sid, err)
 }
 
+//go:linkname kill golang.org/x/sys/unix.Kill
 export function kill(pid: integer, sig: Signal) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::kill(c::int(pid), c::int(sig))
+    let (r0, er) = c::kill(c::int_val(pid), c::int_val(sig))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname klogctl golang.org/x/sys/unix.Klogctl
 export function klogctl(typ: integer, mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -333,7 +358,7 @@ export function klogctl(typ: integer, mutable buf: [byte]) -> (integer, Error) {
     }
     let mutable p1: integer = 0
     p1 = buf.length()
-    let (r0, er) = c::syslog(c::int(typ), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
+    let (r0, er) = c::syslog(c::int_val(typ), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -341,56 +366,62 @@ export function klogctl(typ: integer, mutable buf: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname mkdir golang.org/x/sys/unix.Mkdir
 export function mkdir(dirfd: integer, path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::mkdir(c::int(dirfd), c::uintptr_t(p0), c::uint(mode))
+    let (r0, er) = c::mkdir(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname mkdirat golang.org/x/sys/unix.Mkdirat
 export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::mkdirat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode))
+    let (r0, er) = c::mkdirat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname mkfifo golang.org/x/sys/unix.Mkfifo
 export function mkfifo(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::mkfifo(c::uintptr_t(p0), c::uint(mode))
+    let (r0, er) = c::mkfifo(c::uintptr_t(p0), c::uint_val(mode))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname mknod golang.org/x/sys/unix.Mknod
 export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::mknod(c::uintptr_t(p0), c::uint(mode), c::int(dev))
+    let (r0, er) = c::mknod(c::uintptr_t(p0), c::uint_val(mode), c::int_val(dev))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname mknodat golang.org/x/sys/unix.Mknodat
 export function mknodat(dirfd: integer, path: string, mode: uint32, dev: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::mknodat(c::int(dirfd), c::uintptr_t(p0), c::uint(mode), c::int(dev))
+    let (r0, er) = c::mknodat(c::int_val(dirfd), c::uintptr_t(p0), c::uint_val(mode), c::int_val(dev))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname nanosleep golang.org/x/sys/unix.Nanosleep
 export function nanosleep(time: &Timespec, leftover: &Timespec) -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::nanosleep(c::uintptr_t(time as unsafe::Pointer as uintptr), c::uintptr_t(leftover as unsafe::Pointer as uintptr))
@@ -400,11 +431,12 @@ export function nanosleep(time: &Timespec, leftover: &Timespec) -> Error {
     return err
 }
 
+//go:linkname open golang.org/x/sys/unix.Open
 export function open(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::open64(c::uintptr_t(p0), c::int(mode), c::uint(perm))
+    let (r0, er) = c::open64(c::uintptr_t(p0), c::int_val(mode), c::uint_val(perm))
     fd = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -412,11 +444,12 @@ export function open(path: string, mode: integer, perm: uint32) -> (integer, Err
     return (fd, err)
 }
 
+//go:linkname openat golang.org/x/sys/unix.Openat
 export function openat(dirfd: integer, path: string, flags: integer, mode: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::openat(c::int(dirfd), c::uintptr_t(p0), c::int(flags), c::uint(mode))
+    let (r0, er) = c::openat(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(flags), c::uint_val(mode))
     fd = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -433,7 +466,7 @@ function read(fd: integer, mutable p: [byte]) -> (integer, Error) {
     }
     let mutable p1: integer = 0
     p1 = p.length()
-    let (r0, er) = c::read(c::int(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
+    let (r0, er) = c::read(c::int_val(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -441,6 +474,7 @@ function read(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname readlink golang.org/x/sys/unix.Readlink
 export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -459,17 +493,19 @@ export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) 
     return (n, err)
 }
 
+//go:linkname renameat golang.org/x/sys/unix.Renameat
 export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(oldpath) as unsafe::Pointer as uintptr
     let p1 = c::c_string(newpath) as unsafe::Pointer as uintptr
-    let (r0, er) = c::renameat(c::int(olddirfd), c::uintptr_t(p0), c::int(newdirfd), c::uintptr_t(p1))
+    let (r0, er) = c::renameat(c::int_val(olddirfd), c::uintptr_t(p0), c::int_val(newdirfd), c::uintptr_t(p1))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname setdomainname golang.org/x/sys/unix.Setdomainname
 export function setdomainname(mutable p: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -485,6 +521,7 @@ export function setdomainname(mutable p: [byte]) -> Error {
     return err
 }
 
+//go:linkname sethostname golang.org/x/sys/unix.Sethostname
 export function sethostname(mutable p: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -500,15 +537,17 @@ export function sethostname(mutable p: [byte]) -> Error {
     return err
 }
 
+//go:linkname setpgid golang.org/x/sys/unix.Setpgid
 export function setpgid(pid: integer, pgid: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setpgid(c::int(pid), c::int(pgid))
+    let (r0, er) = c::setpgid(c::int_val(pid), c::int_val(pgid))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname setsid golang.org/x/sys/unix.Setsid
 export function setsid() -> (integer, Error) {
     let mutable pid: integer = 0
     let mutable err: Error = nil
@@ -520,6 +559,7 @@ export function setsid() -> (integer, Error) {
     return (pid, err)
 }
 
+//go:linkname settimeofday golang.org/x/sys/unix.Settimeofday
 export function settimeofday(tv: &Timeval) -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::settimeofday(c::uintptr_t(tv as unsafe::Pointer as uintptr))
@@ -529,48 +569,54 @@ export function settimeofday(tv: &Timeval) -> Error {
     return err
 }
 
+//go:linkname setuid golang.org/x/sys/unix.Setuid
 export function setuid(uid: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setuid(c::int(uid))
+    let (r0, er) = c::setuid(c::int_val(uid))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname setgid golang.org/x/sys/unix.Setgid
 export function setgid(uid: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setgid(c::int(uid))
+    let (r0, er) = c::setgid(c::int_val(uid))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname setpriority golang.org/x/sys/unix.Setpriority
 export function setpriority(which: integer, who: integer, prio: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setpriority(c::int(which), c::int(who), c::int(prio))
+    let (r0, er) = c::setpriority(c::int_val(which), c::int_val(who), c::int_val(prio))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname statx golang.org/x/sys/unix.Statx
 export function statx(dirfd: integer, path: string, flags: integer, mask: integer, stat: &Statx_t) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::statx(c::int(dirfd), c::uintptr_t(p0), c::int(flags), c::int(mask), c::uintptr_t(stat as unsafe::Pointer as uintptr))
+    let (r0, er) = c::statx(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(flags), c::int_val(mask), c::uintptr_t(stat as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname sync golang.org/x/sys/unix.Sync
 export function sync() {
     c::sync()
     return
 }
 
+//go:linkname times golang.org/x/sys/unix.Times
 export function times(tms: &Tms) -> (uintptr, Error) {
     let mutable ticks: uintptr = 0
     let mutable err: Error = nil
@@ -582,13 +628,15 @@ export function times(tms: &Tms) -> (uintptr, Error) {
     return (ticks, err)
 }
 
+//go:linkname umask golang.org/x/sys/unix.Umask
 export function umask(mask: integer) -> integer {
     let mutable oldmask: integer = 0
-    let (r0, _) = c::umask(c::int(mask))
+    let (r0, _) = c::umask(c::int_val(mask))
     oldmask = r0 as integer
     return oldmask
 }
 
+//go:linkname uname golang.org/x/sys/unix.Uname
 export function uname(buf: &Utsname) -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::uname(c::uintptr_t(buf as unsafe::Pointer as uintptr))
@@ -598,6 +646,7 @@ export function uname(buf: &Utsname) -> Error {
     return err
 }
 
+//go:linkname unlink golang.org/x/sys/unix.Unlink
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -608,19 +657,21 @@ export function unlink(path: string) -> Error {
     return err
 }
 
+//go:linkname unlinkat golang.org/x/sys/unix.Unlinkat
 export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::unlinkat(c::int(dirfd), c::uintptr_t(p0), c::int(flags))
+    let (r0, er) = c::unlinkat(c::int_val(dirfd), c::uintptr_t(p0), c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname ustat golang.org/x/sys/unix.Ustat
 export function ustat(dev: integer, ubuf: &Ustat_t) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::ustat(c::int(dev), c::uintptr_t(ubuf as unsafe::Pointer as uintptr))
+    let (r0, er) = c::ustat(c::int_val(dev), c::uintptr_t(ubuf as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -636,7 +687,7 @@ function write(fd: integer, mutable p: [byte]) -> (integer, Error) {
     }
     let mutable p1: integer = 0
     p1 = p.length()
-    let (r0, er) = c::write(c::int(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
+    let (r0, er) = c::write(c::int_val(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -644,27 +695,30 @@ function write(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname dup2 golang.org/x/sys/unix.Dup2
 export function dup2(oldfd: integer, newfd: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::dup2(c::int(oldfd), c::int(newfd))
+    let (r0, er) = c::dup2(c::int_val(oldfd), c::int_val(newfd))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fadvise golang.org/x/sys/unix.Fadvise
 export function fadvise(fd: integer, offset: int64, length: int64, advice: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::posix_fadvise64(c::int(fd), c::longlong(offset), c::longlong(length), c::int(advice))
+    let (r0, er) = c::posix_fadvise64(c::int_val(fd), c::longlong(offset), c::longlong(length), c::int_val(advice))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fchown golang.org/x/sys/unix.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fchown(c::int(fd), c::int(uid), c::int(gid))
+    let (r0, er) = c::fchown(c::int_val(fd), c::int_val(uid), c::int_val(gid))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -673,7 +727,7 @@ export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
 
 function fstat(fd: integer, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fstat(c::int(fd), c::uintptr_t(stat as unsafe::Pointer as uintptr))
+    let (r0, er) = c::fstat(c::int_val(fd), c::uintptr_t(stat as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -683,31 +737,34 @@ function fstat(fd: integer, stat: &Stat_t) -> Error {
 function fstatat(dirfd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::fstatat(c::int(dirfd), c::uintptr_t(p0), c::uintptr_t(stat as unsafe::Pointer as uintptr), c::int(flags))
+    let (r0, er) = c::fstatat(c::int_val(dirfd), c::uintptr_t(p0), c::uintptr_t(stat as unsafe::Pointer as uintptr), c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname fstatfs golang.org/x/sys/unix.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::fstatfs(c::int(fd), c::uintptr_t(buf as unsafe::Pointer as uintptr))
+    let (r0, er) = c::fstatfs(c::int_val(fd), c::uintptr_t(buf as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname ftruncate golang.org/x/sys/unix.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::ftruncate(c::int(fd), c::longlong(length))
+    let (r0, er) = c::ftruncate(c::int_val(fd), c::longlong(length))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname getegid golang.org/x/sys/unix.Getegid
 export function getegid() -> integer {
     let mutable egid: integer = 0
     let (r0, _) = c::getegid()
@@ -715,6 +772,7 @@ export function getegid() -> integer {
     return egid
 }
 
+//go:linkname geteuid golang.org/x/sys/unix.Geteuid
 export function geteuid() -> integer {
     let mutable euid: integer = 0
     let (r0, _) = c::geteuid()
@@ -722,6 +780,7 @@ export function geteuid() -> integer {
     return euid
 }
 
+//go:linkname getgid golang.org/x/sys/unix.Getgid
 export function getgid() -> integer {
     let mutable gid: integer = 0
     let (r0, _) = c::getgid()
@@ -729,6 +788,7 @@ export function getgid() -> integer {
     return gid
 }
 
+//go:linkname getuid golang.org/x/sys/unix.Getuid
 export function getuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _) = c::getuid()
@@ -736,19 +796,21 @@ export function getuid() -> integer {
     return uid
 }
 
+//go:linkname lchown golang.org/x/sys/unix.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
-    let (r0, er) = c::lchown(c::uintptr_t(p0), c::int(uid), c::int(gid))
+    let (r0, er) = c::lchown(c::uintptr_t(p0), c::int_val(uid), c::int_val(gid))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname listen golang.org/x/sys/unix.Listen
 export function listen(s: integer, n: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::listen(c::int(s), c::int(n))
+    let (r0, er) = c::listen(c::int_val(s), c::int_val(n))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -765,6 +827,7 @@ function lstat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname pause golang.org/x/sys/unix.Pause
 export function pause() -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::pause()
@@ -783,7 +846,7 @@ function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error
     }
     let mutable p1: integer = 0
     p1 = p.length()
-    let (r0, er) = c::pread64(c::int(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::longlong(offset))
+    let (r0, er) = c::pread64(c::int_val(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::longlong(offset))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -800,7 +863,7 @@ function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Erro
     }
     let mutable p1: integer = 0
     p1 = p.length()
-    let (r0, er) = c::pwrite64(c::int(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::longlong(offset))
+    let (r0, er) = c::pwrite64(c::int_val(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::longlong(offset))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -808,10 +871,11 @@ function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Erro
     return (n, err)
 }
 
+//go:linkname select golang.org/x/sys/unix.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::c_select(c::int(nfd), c::uintptr_t(r as unsafe::Pointer as uintptr), c::uintptr_t(w as unsafe::Pointer as uintptr), c::uintptr_t(e as unsafe::Pointer as uintptr), c::uintptr_t(timeout as unsafe::Pointer as uintptr))
+    let (r0, er) = c::c_select(c::int_val(nfd), c::uintptr_t(r as unsafe::Pointer as uintptr), c::uintptr_t(w as unsafe::Pointer as uintptr), c::uintptr_t(e as unsafe::Pointer as uintptr), c::uintptr_t(timeout as unsafe::Pointer as uintptr))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -819,10 +883,11 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return (n, err)
 }
 
+//go:linkname pselect golang.org/x/sys/unix.Pselect
 export function pselect(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timespec, sigmask: &Sigset_t) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::pselect(c::int(nfd), c::uintptr_t(r as unsafe::Pointer as uintptr), c::uintptr_t(w as unsafe::Pointer as uintptr), c::uintptr_t(e as unsafe::Pointer as uintptr), c::uintptr_t(timeout as unsafe::Pointer as uintptr), c::uintptr_t(sigmask as unsafe::Pointer as uintptr))
+    let (r0, er) = c::pselect(c::int_val(nfd), c::uintptr_t(r as unsafe::Pointer as uintptr), c::uintptr_t(w as unsafe::Pointer as uintptr), c::uintptr_t(e as unsafe::Pointer as uintptr), c::uintptr_t(timeout as unsafe::Pointer as uintptr), c::uintptr_t(sigmask as unsafe::Pointer as uintptr))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -830,37 +895,41 @@ export function pselect(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: 
     return (n, err)
 }
 
+//go:linkname setregid golang.org/x/sys/unix.Setregid
 export function setregid(rgid: integer, egid: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setregid(c::int(rgid), c::int(egid))
+    let (r0, er) = c::setregid(c::int_val(rgid), c::int_val(egid))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname setreuid golang.org/x/sys/unix.Setreuid
 export function setreuid(ruid: integer, euid: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setreuid(c::int(ruid), c::int(euid))
+    let (r0, er) = c::setreuid(c::int_val(ruid), c::int_val(euid))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname shutdown golang.org/x/sys/unix.Shutdown
 export function shutdown(fd: integer, how: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::shutdown(c::int(fd), c::int(how))
+    let (r0, er) = c::shutdown(c::int_val(fd), c::int_val(how))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname splice golang.org/x/sys/unix.Splice
 export function splice(rfd: integer, roff: &int64, wfd: integer, woff: &int64, len: integer, flags: integer) -> (int64, Error) {
     let mutable n: int64 = 0
     let mutable err: Error = nil
-    let (r0, er) = c::splice(c::int(rfd), c::uintptr_t(roff as unsafe::Pointer as uintptr), c::int(wfd), c::uintptr_t(woff as unsafe::Pointer as uintptr), c::int(len), c::int(flags))
+    let (r0, er) = c::splice(c::int_val(rfd), c::uintptr_t(roff as unsafe::Pointer as uintptr), c::int_val(wfd), c::uintptr_t(woff as unsafe::Pointer as uintptr), c::int_val(len), c::int_val(flags))
     n = r0 as int64
     if r0 == -1 and er != nil {
         err = er
@@ -878,6 +947,7 @@ function stat(path: string, statptr: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname statfs golang.org/x/sys/unix.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -888,6 +958,7 @@ export function statfs(path: string, buf: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname truncate golang.org/x/sys/unix.Truncate
 export function truncate(path: string, length: int64) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -900,7 +971,7 @@ export function truncate(path: string, length: int64) -> Error {
 
 function bind(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::bind(c::int(s), c::uintptr_t(addr as uintptr), c::uintptr_t(addrlen as uintptr))
+    let (r0, er) = c::bind(c::int_val(s), c::uintptr_t(addr as uintptr), c::uintptr_t(addrlen as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -909,7 +980,7 @@ function bind(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
 
 function connect(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::connect(c::int(s), c::uintptr_t(addr as uintptr), c::uintptr_t(addrlen as uintptr))
+    let (r0, er) = c::connect(c::int_val(s), c::uintptr_t(addr as uintptr), c::uintptr_t(addrlen as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -919,7 +990,7 @@ function connect(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
 function getgroups(n: integer, list: &Gid_t) -> (integer, Error) {
     let mutable nn: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::getgroups(c::int(n), c::uintptr_t(list as unsafe::Pointer as uintptr))
+    let (r0, er) = c::getgroups(c::int_val(n), c::uintptr_t(list as unsafe::Pointer as uintptr))
     nn = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -929,7 +1000,7 @@ function getgroups(n: integer, list: &Gid_t) -> (integer, Error) {
 
 function setgroups(n: integer, list: &Gid_t) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setgroups(c::int(n), c::uintptr_t(list as unsafe::Pointer as uintptr))
+    let (r0, er) = c::setgroups(c::int_val(n), c::uintptr_t(list as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -938,7 +1009,7 @@ function setgroups(n: integer, list: &Gid_t) -> Error {
 
 function getsockopt(s: integer, level: integer, name: integer, val: unsafe::Pointer, vallen: &Socklen) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::getsockopt(c::int(s), c::int(level), c::int(name), c::uintptr_t(val as uintptr), c::uintptr_t(vallen as unsafe::Pointer as uintptr))
+    let (r0, er) = c::getsockopt(c::int_val(s), c::int_val(level), c::int_val(name), c::uintptr_t(val as uintptr), c::uintptr_t(vallen as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -947,7 +1018,7 @@ function getsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
 
 function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Pointer, vallen: uintptr) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::setsockopt(c::int(s), c::int(level), c::int(name), c::uintptr_t(val as uintptr), c::uintptr_t(vallen))
+    let (r0, er) = c::setsockopt(c::int_val(s), c::int_val(level), c::int_val(name), c::uintptr_t(val as uintptr), c::uintptr_t(vallen))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -957,7 +1028,7 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
 function socket(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::socket(c::int(domain), c::int(typ), c::int(proto))
+    let (r0, er) = c::socket(c::int_val(domain), c::int_val(typ), c::int_val(proto))
     fd = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -967,7 +1038,7 @@ function socket(domain: integer, typ: integer, proto: integer) -> (integer, Erro
 
 function socketpair(domain: integer, typ: integer, proto: integer, fd: &[int32; 2]) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::socketpair(c::int(domain), c::int(typ), c::int(proto), c::uintptr_t(fd as unsafe::Pointer as uintptr))
+    let (r0, er) = c::socketpair(c::int_val(domain), c::int_val(typ), c::int_val(proto), c::uintptr_t(fd as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -976,7 +1047,7 @@ function socketpair(domain: integer, typ: integer, proto: integer, fd: &[int32; 
 
 function getpeername(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::getpeername(c::int(fd), c::uintptr_t(rsa as unsafe::Pointer as uintptr), c::uintptr_t(addrlen as unsafe::Pointer as uintptr))
+    let (r0, er) = c::getpeername(c::int_val(fd), c::uintptr_t(rsa as unsafe::Pointer as uintptr), c::uintptr_t(addrlen as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -985,7 +1056,7 @@ function getpeername(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Er
 
 function getsockname(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::getsockname(c::int(fd), c::uintptr_t(rsa as unsafe::Pointer as uintptr), c::uintptr_t(addrlen as unsafe::Pointer as uintptr))
+    let (r0, er) = c::getsockname(c::int_val(fd), c::uintptr_t(rsa as unsafe::Pointer as uintptr), c::uintptr_t(addrlen as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -1001,7 +1072,7 @@ function recvfrom(fd: integer, mutable p: [byte], flags: integer, from: &RawSock
     }
     let mutable p1: integer = 0
     p1 = p.length()
-    let (r0, er) = c::recvfrom(c::int(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int(flags), c::uintptr_t(from as unsafe::Pointer as uintptr), c::uintptr_t(fromlen as unsafe::Pointer as uintptr))
+    let (r0, er) = c::recvfrom(c::int_val(fd), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int_val(flags), c::uintptr_t(from as unsafe::Pointer as uintptr), c::uintptr_t(fromlen as unsafe::Pointer as uintptr))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -1017,7 +1088,7 @@ function sendto(s: integer, mutable buf: [byte], flags: integer, to: unsafe::Poi
     }
     let mutable p1: integer = 0
     p1 = buf.length()
-    let (r0, er) = c::sendto(c::int(s), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int(flags), c::uintptr_t(to as uintptr), c::uintptr_t(addrlen as uintptr))
+    let (r0, er) = c::sendto(c::int_val(s), c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int_val(flags), c::uintptr_t(to as uintptr), c::uintptr_t(addrlen as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
@@ -1027,7 +1098,7 @@ function sendto(s: integer, mutable buf: [byte], flags: integer, to: unsafe::Poi
 function recvmsg(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::nrecvmsg(c::int(s), c::uintptr_t(msg as unsafe::Pointer as uintptr), c::int(flags))
+    let (r0, er) = c::nrecvmsg(c::int_val(s), c::uintptr_t(msg as unsafe::Pointer as uintptr), c::int_val(flags))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -1038,7 +1109,7 @@ function recvmsg(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
 function sendmsg(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::nsendmsg(c::int(s), c::uintptr_t(msg as unsafe::Pointer as uintptr), c::int(flags))
+    let (r0, er) = c::nsendmsg(c::int_val(s), c::uintptr_t(msg as unsafe::Pointer as uintptr), c::int_val(flags))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -1055,6 +1126,7 @@ function munmap(addr: uintptr, length: uintptr) -> Error {
     return err
 }
 
+//go:linkname madvise golang.org/x/sys/unix.Madvise
 export function madvise(mutable b: [byte], advice: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1063,13 +1135,14 @@ export function madvise(mutable b: [byte], advice: integer) -> Error {
     }
     let mutable p1: integer = 0
     p1 = b.length()
-    let (r0, er) = c::madvise(c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int(advice))
+    let (r0, er) = c::madvise(c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int_val(advice))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname mprotect golang.org/x/sys/unix.Mprotect
 export function mprotect(mutable b: [byte], prot: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1078,13 +1151,14 @@ export function mprotect(mutable b: [byte], prot: integer) -> Error {
     }
     let mutable p1: integer = 0
     p1 = b.length()
-    let (r0, er) = c::mprotect(c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int(prot))
+    let (r0, er) = c::mprotect(c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int_val(prot))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname mlock golang.org/x/sys/unix.Mlock
 export function mlock(mutable b: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1100,15 +1174,17 @@ export function mlock(mutable b: [byte]) -> Error {
     return err
 }
 
+//go:linkname mlockall golang.org/x/sys/unix.Mlockall
 export function mlockall(flags: integer) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::mlockall(c::int(flags))
+    let (r0, er) = c::mlockall(c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname msync golang.org/x/sys/unix.Msync
 export function msync(mutable b: [byte], flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1117,13 +1193,14 @@ export function msync(mutable b: [byte], flags: integer) -> Error {
     }
     let mutable p1: integer = 0
     p1 = b.length()
-    let (r0, er) = c::msync(c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int(flags))
+    let (r0, er) = c::msync(c::uintptr_t(p0 as unsafe::Pointer as uintptr), c::size_t(p1), c::int_val(flags))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname munlock golang.org/x/sys/unix.Munlock
 export function munlock(mutable b: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1139,6 +1216,7 @@ export function munlock(mutable b: [byte]) -> Error {
     return err
 }
 
+//go:linkname munlockall golang.org/x/sys/unix.Munlockall
 export function munlockall() -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::munlockall()
@@ -1160,7 +1238,7 @@ function pipe(p: &[C_int; 2]) -> Error {
 function poll(fds: &PollFd, nfds: integer, timeout: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let (r0, er) = c::poll(c::uintptr_t(fds as unsafe::Pointer as uintptr), c::int(nfds), c::int(timeout))
+    let (r0, er) = c::poll(c::uintptr_t(fds as unsafe::Pointer as uintptr), c::int_val(nfds), c::int_val(timeout))
     n = r0 as integer
     if r0 == -1 and er != nil {
         err = er
@@ -1177,6 +1255,7 @@ function gettimeofday(tv: &Timeval, tzp: &Timezone) -> Error {
     return err
 }
 
+//go:linkname time golang.org/x/sys/unix.Time
 export function time(t: &Time_t) -> (Time_t, Error) {
     let mutable tt: Time_t = any::zero()
     let mutable err: Error = nil
@@ -1188,6 +1267,7 @@ export function time(t: &Time_t) -> (Time_t, Error) {
     return (tt, err)
 }
 
+//go:linkname utime golang.org/x/sys/unix.Utime
 export function utime(path: string, buf: &Utimbuf) -> Error {
     let mutable err: Error = nil
     let p0 = c::c_string(path) as unsafe::Pointer as uintptr
@@ -1198,9 +1278,10 @@ export function utime(path: string, buf: &Utimbuf) -> Error {
     return err
 }
 
+//go:linkname getsystemcfg golang.org/x/sys/unix.Getsystemcfg
 export function getsystemcfg(label: integer) -> uint64 {
     let mutable n: uint64 = 0
-    let (r0, _) = c::getsystemcfg(c::int(label))
+    let (r0, _) = c::getsystemcfg(c::int_val(label))
     n = r0 as uint64
     return n
 }
@@ -1215,19 +1296,21 @@ function umount(target: string) -> Error {
     return err
 }
 
+//go:linkname getrlimit golang.org/x/sys/unix.Getrlimit
 export function getrlimit(resource: integer, rlim: &Rlimit) -> Error {
     let mutable err: Error = nil
-    let (r0, er) = c::getrlimit64(c::int(resource), c::uintptr_t(rlim as unsafe::Pointer as uintptr))
+    let (r0, er) = c::getrlimit64(c::int_val(resource), c::uintptr_t(rlim as unsafe::Pointer as uintptr))
     if r0 == -1 and er != nil {
         err = er
     }
     return err
 }
 
+//go:linkname seek golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable off: int64 = 0
     let mutable err: Error = nil
-    let (r0, er) = c::lseek64(c::int(fd), c::longlong(offset), c::int(whence))
+    let (r0, er) = c::lseek64(c::int_val(fd), c::longlong(offset), c::int_val(whence))
     off = r0 as int64
     if r0 == -1 and er != nil {
         err = er
@@ -1238,7 +1321,7 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
 function mmap(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Error) {
     let mutable xaddr: uintptr = 0
     let mutable err: Error = nil
-    let (r0, er) = c::mmap(c::uintptr_t(addr), c::uintptr_t(length), c::int(prot), c::int(flags), c::int(fd), c::longlong(offset))
+    let (r0, er) = c::mmap(c::uintptr_t(addr), c::uintptr_t(length), c::int_val(prot), c::int_val(flags), c::int_val(fd), c::longlong(offset))
     xaddr = r0 as uintptr
     if r0 as uintptr == ~(0 as uintptr) and er != nil {
         err = er

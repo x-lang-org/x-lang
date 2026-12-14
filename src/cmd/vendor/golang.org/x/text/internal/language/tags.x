@@ -46,4 +46,4 @@ export function must_parse_region(s: string) -> Region {
 }
 
 // und is the root language.
-export let mutable und = Tag {}
+export let mutable und: Tag

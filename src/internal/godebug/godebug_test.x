@@ -36,7 +36,7 @@ export function test_get(mutable t: &testing::T) {
         t.setenv("GODEBUG", tt.godebug)
         let got = tt.setting.value()
         if got != tt.want {
-            t.common.errorf("get(%q, %q) = %q; want %q", tt.godebug, tt.setting.name(), got, tt.want)
+            t.errorf("get(%q, %q) = %q; want %q", tt.godebug, tt.setting.name(), got, tt.want)
         }
     }
 }
@@ -49,7 +49,7 @@ export function test_metrics(mutable t: &testing::T) {
     {
         let kind = m[0].value.kind()
         if kind != metrics::KIND_UINT64 {
-            t.common.fatalf("NonDefault kind = %v, want uint64", kind)
+            t.fatalf("NonDefault kind = %v, want uint64", kind)
         }
     }
     let mutable s = new(NAME)
@@ -61,13 +61,13 @@ export function test_metrics(mutable t: &testing::T) {
     {
         let kind = m[0].value.kind()
         if kind != metrics::KIND_UINT64 {
-            t.common.fatalf("NonDefault kind = %v, want uint64", kind)
+            t.fatalf("NonDefault kind = %v, want uint64", kind)
         }
     }
     {
         let count = m[0].value.uint64()
         if count != 3 {
-            t.common.fatalf("NonDefault value = %d, want 3", count)
+            t.fatalf("NonDefault value = %d, want 3", count)
         }
     }
 }
@@ -77,15 +77,15 @@ export function test_metrics(mutable t: &testing::T) {
 // non-default panic(nil) semantics.  For #64649.
 export function test_panic_nil_race(mutable t: &testing::T) {
     if not race::ENABLED {
-        t.common.skip("Skipping test intended for use with -race.")
+        t.skip("Skipping test intended for use with -race.")
     }
     if os::getenv("GODEBUG") != "panicnil=1" {
         let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestPanicNilRace$", "-test.v", "-test.parallel=2", "-test.count=1"))
         cmd.env = cmd.env.appending("GODEBUG=panicnil=1")
         let (out, err) = cmd.combined_output()
-        t.common.logf("output:\n%s", out)
+        t.logf("output:\n%s", out)
         if err != nil {
-            t.common.errorf("Was not expecting a crash")
+            t.errorf("Was not expecting a crash")
         }
         return
     }
@@ -104,13 +104,13 @@ export function test_cmd_bisect(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     let (out, mutable err) = exec::command(testenv::go_tool_path(t), "run", "cmd/vendor/golang.org/x/tools/cmd/bisect", "GODEBUG=buggy=1#PATTERN", os::args[0], "-test.run=^TestBisectTestCase$").combined_output()
     if err != nil {
-        t.common.fatalf("exec bisect: %v\n%s", err, out)
+        t.fatalf("exec bisect: %v\n%s", err, out)
     }
     let mutable want: [string] = nil
     let mutable src: [byte] = nil
     (src, err) = os::read_file("godebug_test.go")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for (i, line) in strings::split(src as string, "\n") {
         if strings::contains(line, "BISECT" + " " + "BUG") {
@@ -126,7 +126,7 @@ export function test_cmd_bisect(mutable t: &testing::T) {
     }
     slices::sort(have)
     if not slices::equal(have, want) {
-        t.common.errorf("bad bisect output:\nhave %v\nwant %v\ncomplete output:\n%s", have, want, out as string)
+        t.errorf("bad bisect output:\nhave %v\nwant %v\ncomplete output:\n%s", have, want, out as string)
     }
 }
 
@@ -145,16 +145,16 @@ export function test_bisect_test_case(mutable t: &testing::T) {
             let d = s.value() == "1"
             let e = s.value() == "1"
             if a {
-                t.common.log("ok")
+                t.log("ok")
             }
             if b {
-                t.common.log("ok")
+                t.log("ok")
             }
             if c {
-                t.common.error("bug")
+                t.error("bug")
             }
             if d and e {
-                t.common.error("bug")
+                t.error("bug")
             }
             i += 1
         }
@@ -169,18 +169,18 @@ export function test_immutable(mutable t: &testing::T) {
     let value = setting.value()
     os::setenv("GODEBUG", "fips140=off")
     if setting.value() != value {
-        t.common.errorf("Value() changed after setting GODEBUG=fips140=off")
+        t.errorf("Value() changed after setting GODEBUG=fips140=off")
     }
     os::setenv("GODEBUG", "fips140=on")
     if setting.value() != value {
-        t.common.errorf("Value() changed after setting GODEBUG=fips140=on")
+        t.errorf("Value() changed after setting GODEBUG=fips140=on")
     }
     os::setenv("GODEBUG", "fips140=")
     if setting.value() != value {
-        t.common.errorf("Value() changed after setting GODEBUG=fips140=")
+        t.errorf("Value() changed after setting GODEBUG=fips140=")
     }
     os::setenv("GODEBUG", "")
     if setting.value() != value {
-        t.common.errorf("Value() changed after setting GODEBUG=")
+        t.errorf("Value() changed after setting GODEBUG=")
     }
 }

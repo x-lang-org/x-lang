@@ -39,7 +39,7 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mib: [C_int] = nil
     let mutable err: Error = nil
     const SIZ = unsafe::sizeof(mib[0])
-    let mutable buf: [C_int; 26] = ([C_int; 26])::zero()
+    let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 26])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
     let mutable bytes: [byte] = nil
@@ -56,22 +56,27 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (buf[0..<n / SIZ], nil)
 }
 
+//go:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
+//go:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
+//go:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
+//go:linkname pipe syscall.Pipe
 export function pipe(p: [integer]) -> Error {
     return pipe2(p, 0)
 }
 
+//go:linkname pipe2 syscall.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -85,6 +90,7 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
+//go:linkname getsockopt_ip_mreqn syscall.GetsockoptIPMreqn
 export function getsockopt_ip_mreqn(fd: integer, level: integer, opt: integer) -> (&IPMreqn, Error) {
     let mutable value = IPMreqn {}
     let mutable vallen = SIZEOF_IP_MREQN as Socklen
@@ -92,10 +98,12 @@ export function getsockopt_ip_mreqn(fd: integer, level: integer, opt: integer) -
     return (&value, errno)
 }
 
+//go:linkname setsockopt_ip_mreqn syscall.SetsockoptIPMreqn
 export function setsockopt_ip_mreqn(fd: integer, level: integer, opt: integer, mreq: &IPMreqn) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, unsafe::sizeof(*mreq))
 }
 
+//go:linkname accept4 syscall.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -117,6 +125,7 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     return (nfd, sa, err)
 }
 
+//go:linkname getfsstat syscall.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -134,14 +143,17 @@ export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, 
     return (n, err)
 }
 
+//go:linkname stat syscall.Stat
 export function stat(path: string, st: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, st, 0)
 }
 
+//go:linkname lstat syscall.Lstat
 export function lstat(path: string, st: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, st, AT_SYMLINK_NOFOLLOW)
 }
 
+//go:linkname getdirentries syscall.Getdirentries
 export function getdirentries(fd: integer, buf: [byte], mutable basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -157,6 +169,7 @@ export function getdirentries(fd: integer, buf: [byte], mutable basep: &uintptr)
     return (n, err)
 }
 
+//go:linkname mknod syscall.Mknod
 export function mknod(path: string, mode: uint32, dev: uint64) -> Error {
     return mknodat(AT_FDCWD, path, mode, dev)
 }

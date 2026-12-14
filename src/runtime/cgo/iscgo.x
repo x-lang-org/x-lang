@@ -13,5 +13,5 @@ module cgo
 
 import unsafe as _
 
-//go:linkname _iscgo runtime.iscgo
+//go:linkname iscgo runtime.iscgo
 let iscgo: boolean = true

@@ -27,6 +27,7 @@ const SECRET_VALUE = 0x53c237_53c237
 // S is a type that might have some secrets in it.
 export type S = [SecretType; 100]
 
+//go:linkname make_s runtime/secret.makeS
 // make_s makes an S with secrets in it.
 //go:noinline
 function make_s() -> S {
@@ -37,6 +38,7 @@ function make_s() -> S {
     return s
 }
 
+//go:linkname heap_s runtime/secret.heapS
 // heap_s allocates an S on the heap with secrets in it.
 //go:noinline
 function heap_s() -> &S {
@@ -44,6 +46,7 @@ function heap_s() -> &S {
     return &s
 }
 
+//go:linkname heap_s_tiny runtime/secret.heapSTiny
 // for the tiny allocator
 //go:noinline
 function heap_s_tiny() -> &SecretType {
@@ -51,6 +54,7 @@ function heap_s_tiny() -> &SecretType {
     return s
 }
 
+//go:linkname test_heap runtime/secret.TestHeap
 // Test that when we allocate inside secret.Do, the resulting
 // allocations are zeroed by the garbage collector when they
 // are freed.
@@ -68,6 +72,7 @@ export function test_heap(t: &testing::T) {
     check_stack_for_secret(t)
 }
 
+//go:linkname test_heap_tiny runtime/secret.TestHeapTiny
 export function test_heap_tiny(t: &testing::T) {
     let mutable addr: uintptr = 0
     let mutable p = weak::Pointer<SecretType> {}
@@ -81,6 +86,7 @@ export function test_heap_tiny(t: &testing::T) {
     check_stack_for_secret(t)
 }
 
+//go:linkname test_stack runtime/secret.TestStack
 // Test that when we return from secret.Do, we zero the stack used
 // by the argument to secret.Do.
 // See runtime/secret.go:secret_dec.
@@ -97,6 +103,7 @@ export function test_stack(t: &testing::T) {
 function use(s: &S) {
 }
 
+//go:linkname test_stack_copy runtime/secret.TestStackCopy
 // Test that when we copy a stack, we zero the old one.
 // See runtime/stack.go:copystack.
 export function test_stack_copy(t: &testing::T) {
@@ -113,10 +120,12 @@ export function test_stack_copy(t: &testing::T) {
     check_stack_for_secret(t)
 }
 
+//go:linkname grow_stack runtime/secret.growStack
 function grow_stack() {
     grow_stack1(1000)
 }
 
+//go:linkname grow_stack1 runtime/secret.growStack1
 function grow_stack1(n: integer) {
     if n == 0 {
         return
@@ -124,13 +133,14 @@ function grow_stack1(n: integer) {
     grow_stack1(n - 1)
 }
 
+//go:linkname test_panic runtime/secret.TestPanic
 export function test_panic(mutable t: &testing::T) {
     check_stack_for_secret(t)
     defer function() {
         check_stack_for_secret(t)
         let p = recover()
         if p == nil {
-            t.common.errorf("panic squashed")
+            t.errorf("panic squashed")
             return
         }
         let mutable e: Error = nil
@@ -138,11 +148,11 @@ export function test_panic(mutable t: &testing::T) {
         {
             (e, ok) = try_as<Error>(p)
             if not ok {
-                t.common.errorf("panic not an error")
+                t.errorf("panic not an error")
             }
         }
         if not strings::contains(e.error(), "divide by zero") {
-            t.common.errorf("panic not a divide by zero error: %s", e.error())
+            t.errorf("panic not a divide by zero error: %s", e.error())
         }
         let pcs: [uintptr; 10] = ([uintptr; 10])::zero()
         let n = runtime::callers(0, pcs[..])
@@ -150,7 +160,7 @@ export function test_panic(mutable t: &testing::T) {
         loop {
             let (frame, more) = frames.next()
             if strings::contains(frame.function, "dividePanic") {
-                t.common.errorf("secret function in traceback")
+                t.errorf("secret function in traceback")
             }
             if not more {
                 break
@@ -160,14 +170,16 @@ export function test_panic(mutable t: &testing::T) {
     do(divide_panic)
 }
 
+//go:linkname divide_panic runtime/secret.dividePanic
 function divide_panic() {
     let mutable s = make_s()
     use(&s)
     _ = 8 / zero
 }
 
-let mutable zero: integer = 0
+let mutable zero: integer
 
+//go:linkname test_go_exit runtime/secret.TestGoExit
 export function test_go_exit(mutable t: &testing::T) {
     check_stack_for_secret(t)
     let c = Channel<uintptr>::new(2)
@@ -183,7 +195,7 @@ export function test_go_exit(mutable t: &testing::T) {
             load_registers((&s) as unsafe::Pointer)
             runtime::goexit()
         })
-        t.common.errorf("goexit didn't happen")
+        t.errorf("goexit didn't happen")
     }() }
     let lo = c.receive()
     let hi = c.receive()
@@ -192,23 +204,25 @@ export function test_go_exit(mutable t: &testing::T) {
     let mutable spill_area: [SecretType; 64] = ([SecretType; 64])::zero()
     let n = spill_registers((&spill_area) as unsafe::Pointer)
     if n > unsafe::sizeof(spill_area) {
-        t.common.fatalf("spill area overrun %d\n", n)
+        t.fatalf("spill area overrun %d\n", n)
     }
     for (i, v) in spill_area {
         if v == SECRET_VALUE {
-            t.common.errorf("secret found in spill slot %d", i)
+            t.errorf("secret found in spill slot %d", i)
         }
     }
 }
 
+//go:linkname check_stack_for_secret runtime/secret.checkStackForSecret
 function check_stack_for_secret(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     let (lo, hi) = get_stack()
     check_range_for_secret(t, lo, hi)
 }
 
+//go:linkname check_range_for_secret runtime/secret.checkRangeForSecret
 function check_range_for_secret(mutable t: &testing::T, lo: uintptr, hi: uintptr) {
-    t.common.helper()
+    t.helper()
     let mutable found = false
     {
         let mutable p = lo
@@ -216,30 +230,31 @@ function check_range_for_secret(mutable t: &testing::T, lo: uintptr, hi: uintptr
             let v = *(p as unsafe::Pointer as &SecretType)
             if v == SECRET_VALUE {
                 found = true
-                t.common.errorf("secret found in [%x,%x] at %x", lo, hi, p)
+                t.errorf("secret found in [%x,%x] at %x", lo, hi, p)
             }
             p += unsafe::sizeof(0 as SecretType)
         }
     }
     if found {
         let s = unsafe::slice(lo as unsafe::Pointer as &byte, hi - lo)
-        t.common.logf("%s", hex::dump(s))
+        t.logf("%s", hex::dump(s))
     }
 }
 
 function wait_collected<P>(mutable t: &testing::T, ptr: weak::Pointer<P>) {
-    t.common.helper()
+    t.helper()
     let mutable i = 0
     while ptr.value() != nil {
         runtime::gc()
         i += 1
         if i > 20 {
-            t.common.errorf("value was never collected")
+            t.errorf("value was never collected")
         }
     }
-    t.common.logf("number of cycles until collection: %d", i)
+    t.logf("number of cycles until collection: %d", i)
 }
 
+//go:linkname test_registers runtime/secret.TestRegisters
 export function test_registers(mutable t: &testing::T) {
     do(function() {
         let mutable s = make_s()
@@ -248,15 +263,16 @@ export function test_registers(mutable t: &testing::T) {
     let mutable spill_area: [SecretType; 64] = ([SecretType; 64])::zero()
     let n = spill_registers((&spill_area) as unsafe::Pointer)
     if n > unsafe::sizeof(spill_area) {
-        t.common.fatalf("spill area overrun %d\n", n)
+        t.fatalf("spill area overrun %d\n", n)
     }
     for (i, v) in spill_area {
         if v == SECRET_VALUE {
-            t.common.errorf("secret found in spill slot %d", i)
+            t.errorf("secret found in spill slot %d", i)
         }
     }
 }
 
+//go:linkname test_secret_inheritance runtime/secret.TestSecretInheritance
 export function test_secret_inheritance(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(2)
     do(function() {
@@ -266,13 +282,14 @@ export function test_secret_inheritance(mutable t: &testing::T) {
             ch.close()
         }() }
     })
-    for enabled in ch {
-        if not enabled {
-            t.common.error("secret mode not enabled for child goroutine")
+    for enabled_1 in ch {
+        if not enabled_1 {
+            t.error("secret mode not enabled for child goroutine")
         }
     }
 }
 
+//go:linkname test_signal_stacks runtime/secret.TestSignalStacks
 export function test_signal_stacks(t: &testing::T) {
     do(function() {
         let mutable s = make_s()
@@ -296,6 +313,7 @@ export function test_signal_stacks(t: &testing::T) {
     }
 }
 
+//go:linkname get_stack runtime/secret.getStack
 // hooks into the runtime
 extern function get_stack() -> (uintptr, uintptr)
 
@@ -306,4 +324,5 @@ struct Stack {
     hi: uintptr,
 }
 
+//go:linkname append_signal_stacks runtime/secret.appendSignalStacks
 extern function append_signal_stacks(_: [Stack]) -> [Stack]

@@ -78,16 +78,16 @@ export function test_categories(mutable t: &testing::T) {
         {
             let (_, ok) = categories[test.script]
             if not ok {
-                t.common.fatal(test.script, "not a known category")
+                t.fatal(test.script, "not a known category")
             }
         }
         if not is(categories[test.script], test.rune) {
-            t.common.errorf("IsCategory(%U, %s) = false, want true", test.rune, test.script)
+            t.errorf("IsCategory(%U, %s) = false, want true", test.rune, test.script)
         }
         not_tested.remove(test.script)
     }
     for k in not_tested.keys() {
-        t.common.error("category not tested:", k)
+        t.error("category not tested:", k)
     }
 }
 
@@ -100,15 +100,15 @@ export function test_properties(mutable t: &testing::T) {
         {
             let (_, ok) = properties[test.script]
             if not ok {
-                t.common.fatal(test.script, "not a known prop")
+                t.fatal(test.script, "not a known prop")
             }
         }
         if not is(properties[test.script], test.rune) {
-            t.common.errorf("IsCategory(%U, %s) = false, want true", test.rune, test.script)
+            t.errorf("IsCategory(%U, %s) = false, want true", test.rune, test.script)
         }
         not_tested.remove(test.script)
     }
     for k in not_tested.keys() {
-        t.common.error("property not tested:", k)
+        t.error("property not tested:", k)
     }
 }

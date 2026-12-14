@@ -54,12 +54,12 @@ let s390x_gnu_need = ["brasl", "j", "clije"]
 function must_have_disasm(mutable t: &testing::T) {
     when runtime::GOARCH is {
         "mips" | "mipsle" | "mips64" | "mips64le" => {
-            t.common.skipf("skipping on %s, issue 12559", runtime::GOARCH)
+            t.skipf("skipping on %s, issue 12559", runtime::GOARCH)
         }
     }
 }
 
-let target = flag::string("target", "", "test disassembly of `goos/goarch` binary")
+let target = flag::string_val("target", "", "test disassembly of `goos/goarch` binary")
 
 function test_disasm_inner(mutable t: &testing::T, srcfname: string, print_code: boolean, print_gnu_asm: boolean, flags: [string]...) {
     must_have_disasm(t)
@@ -67,7 +67,7 @@ function test_disasm_inner(mutable t: &testing::T, srcfname: string, print_code:
     if *target != "" {
         let f = strings::split(*target, "/")
         if f.length() != 2 {
-            t.common.fatalf("-target argument must be goos/goarch")
+            t.fatalf("-target argument must be goos/goarch")
         }
         defer os::setenv("GOOS", os::getenv("GOOS"))
         defer os::setenv("GOARCH", os::getenv("GOARCH"))
@@ -76,17 +76,17 @@ function test_disasm_inner(mutable t: &testing::T, srcfname: string, print_code:
         goarch = f[1]
     }
     let hash = hash::sum32(fmt::sprintf("%v-%v-%v-%v", srcfname, flags, print_code, print_gnu_asm) as [byte])
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     let hello = filepath::join(tmp, fmt::sprintf("hello-%x.exe", hash[..<16]))
     let mutable args = ["build", "-o", hello]
     args = args.extend(flags)
     args = args.appending(srcfname)
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), args...)
     cmd.dir = "testdata"
-    t.common.logf("Running %v", cmd.args)
+    t.logf("Running %v", cmd.args)
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go build %s: %v\n%s", srcfname, err, out)
+        t.fatalf("go build %s: %v\n%s", srcfname, err, out)
     }
     let mutable need = ["TEXT main.main(SB)"]
     if print_code {
@@ -154,27 +154,27 @@ function test_disasm_inner(mutable t: &testing::T, srcfname: string, print_code:
     cmd = testenv::command(t, testenv::executable(t), args...)
     cmd.dir = "testdata"
     (out, err) = cmd.combined_output()
-    t.common.logf("Running %v", cmd.args)
+    t.logf("Running %v", cmd.args)
     if err != nil {
         let exename = srcfname[..<srcfname.length() - filepath::ext(srcfname).length()] + ".exe"
-        t.common.fatalf("objdump %q: %v\n%s", exename, err, out)
+        t.fatalf("objdump %q: %v\n%s", exename, err, out)
     }
     let text = out as string
     let mutable ok = true
     for s in need {
         if not strings::contains(text, s) {
-            t.common.errorf("disassembly missing '%s'", s)
+            t.errorf("disassembly missing '%s'", s)
             ok = false
         }
     }
     if goarch == "386" {
         if strings::contains(text, "(IP)") {
-            t.common.errorf("disassembly contains PC-Relative addressing on 386")
+            t.errorf("disassembly contains PC-Relative addressing on 386")
             ok = false
         }
     }
     if not ok or testing::verbose() {
-        t.common.logf("full disassembly:\n%s", text)
+        t.logf("full disassembly:\n%s", text)
     }
 }
 
@@ -202,7 +202,7 @@ export function test_disasm_extld(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("skipping on %s", runtime::GOOS)
+            t.skipf("skipping on %s", runtime::GOOS)
         }
     }
     t.parallel()
@@ -211,7 +211,7 @@ export function test_disasm_extld(mutable t: &testing::T) {
 
 export function test_disasm_pie(mutable t: &testing::T) {
     if not platform::build_mode_supported("gc", "pie", runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s, PIE buildmode not supported", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s, PIE buildmode not supported", runtime::GOOS, runtime::GOARCH)
     }
     if not platform::internal_link_pie_supported(runtime::GOOS, runtime::GOARCH) {
         testenv::must_have_cgo(t)
@@ -223,7 +223,7 @@ export function test_disasm_pie(mutable t: &testing::T) {
 export function test_disasm_goobj(mutable t: &testing::T) {
     must_have_disasm(t)
     testenv::must_have_go_build(t)
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     let importcfgfile = filepath::join(tmp, "hello.importcfg")
     testenv::write_importcfg(t, importcfgfile, nil, "testdata/fmthello.go")
     let hello = filepath::join(tmp, "hello.o")
@@ -231,30 +231,30 @@ export function test_disasm_goobj(mutable t: &testing::T) {
     args = args.appending("testdata/fmthello.go")
     let (mutable out, mutable err) = testenv::command(t, testenv::go_tool_path(t), args...).combined_output()
     if err != nil {
-        t.common.fatalf("go tool compile fmthello.go: %v\n%s", err, out)
+        t.fatalf("go tool compile fmthello.go: %v\n%s", err, out)
     }
     let need = ["main(SB)", "fmthello.go:6"]
     args = ["-s", "main", hello]
     (out, err) = testenv::command(t, testenv::executable(t), args...).combined_output()
     if err != nil {
-        t.common.fatalf("objdump fmthello.o: %v\n%s", err, out)
+        t.fatalf("objdump fmthello.o: %v\n%s", err, out)
     }
     let text = out as string
     let mutable ok = true
     for s in need {
         if not strings::contains(text, s) {
-            t.common.errorf("disassembly missing '%s'", s)
+            t.errorf("disassembly missing '%s'", s)
             ok = false
         }
     }
     if runtime::GOARCH == "386" {
         if strings::contains(text, "(IP)") {
-            t.common.errorf("disassembly contains PC-Relative addressing on 386")
+            t.errorf("disassembly contains PC-Relative addressing on 386")
             ok = false
         }
     }
     if not ok {
-        t.common.logf("full disassembly:\n%s", text)
+        t.logf("full disassembly:\n%s", text)
     }
 }
 
@@ -262,27 +262,27 @@ export function test_goobj_file_number(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     must_have_disasm(t)
     t.parallel()
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     let obj = filepath::join(tmp, "p.a")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", obj)
     cmd.dir = filepath::join("testdata/testfilenum")
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("build failed: %v\n%s", err, out)
+        t.fatalf("build failed: %v\n%s", err, out)
     }
     cmd = testenv::command(t, testenv::executable(t), obj)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("objdump failed: %v\n%s", err, out)
+        t.fatalf("objdump failed: %v\n%s", err, out)
     }
     let text = out as string
     for s in ["a.go", "b.go", "c.go"] {
         if not strings::contains(text, s) {
-            t.common.errorf("output missing '%s'", s)
+            t.errorf("output missing '%s'", s)
         }
     }
-    if t.common.failed() {
-        t.common.logf("output:\n%s", text)
+    if t.failed() {
+        t.logf("output:\n%s", text)
     }
 }
 
@@ -292,9 +292,9 @@ export function test_go_obj_other_version(mutable t: &testing::T) {
     let mutable cmd = testenv::command(t, testenv::executable(t), obj)
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("objdump go116.o succeeded unexpectedly")
+        t.fatalf("objdump go116.o succeeded unexpectedly")
     }
     if not strings::contains(out as string, "go object of a different version") {
-        t.common.errorf("unexpected error message:\n%s", out)
+        t.errorf("unexpected error message:\n%s", out)
     }
 }

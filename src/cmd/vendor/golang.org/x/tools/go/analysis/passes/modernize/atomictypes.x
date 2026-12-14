@@ -75,7 +75,7 @@ function run_atomic(pass: &analysis::Pass) -> (any, Error) {
                             }
                         }
                     }
-                    if v != nil and not v.object.exported() {
+                    if v != nil and not v.exported() {
                         when v.kind() is {
                             types::RECV_VAR | types::PARAM_VAR | types::RESULT_VAR => {
                                 continue
@@ -155,7 +155,7 @@ function run_atomic(pass: &analysis::Pass) -> (any, Error) {
             if call.args.length() > 1 {
                 after = call.args[1].pos()
             }
-            let verb = strings::trim_suffix(fn.object.name(), new_type)
+            let verb = strings::trim_suffix(fn.name(), new_type)
             edits = edits.extend([analysis::TextEdit { pos: call.pos(), end: vexpr.pos() }, analysis::TextEdit { pos: vexpr.end(), end: after, new_text: fmt::appendf(nil, ".%s(", verb) }])
             fix_files[astutil::enclosing_file(cur)] = true
         }
@@ -168,7 +168,7 @@ function run_atomic(pass: &analysis::Pass) -> (any, Error) {
         pass.report(analysis::Diagnostic {
             pos: names[0].pos(),
             end: typ.end(),
-            message: fmt::sprintf("var %s %s may be simplified using atomic.%s", v.object.name(), old_type, new_type),
+            message: fmt::sprintf("var %s %s may be simplified using atomic.%s", v.name(), old_type, new_type),
             suggested_fixes: [analysis::SuggestedFix { message: fmt::sprintf("Replace %s by atomic.%s", old_type, new_type), text_edits: edits }],
         })
     }

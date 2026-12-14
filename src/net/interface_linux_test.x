@@ -71,7 +71,7 @@ export function test_parse_proc_net(mutable t: &testing::T) {
         {
             let p = recover()
             if p != nil {
-                t.common.fatalf("panicked: %v", p)
+                t.fatalf("panicked: %v", p)
             }
         }
     }()
@@ -81,7 +81,7 @@ export function test_parse_proc_net(mutable t: &testing::T) {
         ifmat4 = ifmat4.extend(ifmat)
     }
     if ifmat4.length() != NUM_OF_TEST_I_PV4_MC_ADDRS {
-        t.common.fatalf("got %d; want %d", ifmat4.length(), NUM_OF_TEST_I_PV4_MC_ADDRS)
+        t.fatalf("got %d; want %d", ifmat4.length(), NUM_OF_TEST_I_PV4_MC_ADDRS)
     }
     let mutable ifmat6: [Addr] = nil
     for ifi in igmp6_interface_table {
@@ -89,6 +89,6 @@ export function test_parse_proc_net(mutable t: &testing::T) {
         ifmat6 = ifmat6.extend(ifmat)
     }
     if ifmat6.length() != NUM_OF_TEST_I_PV6_MC_ADDRS {
-        t.common.fatalf("got %d; want %d", ifmat6.length(), NUM_OF_TEST_I_PV6_MC_ADDRS)
+        t.fatalf("got %d; want %d", ifmat6.length(), NUM_OF_TEST_I_PV6_MC_ADDRS)
     }
 }

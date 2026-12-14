@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_arm64_windows.go
 module cpu
 
+import unsafe as _
+
+//go:linkname os_init internal/cpu.osInit
 function os_init() {
     arm64.has_cpuid = false
     arm64.has_dit = false

@@ -25,7 +25,7 @@ export function add_tool_chain_script_conditions(mutable t: &testing::T, mutable
         {
             let (_, ok) = conds[name]
             if ok {
-                t.common.fatalf("condition %q is already registered", name)
+                t.fatalf("condition %q is already registered", name)
             }
         }
         conds[name] = cond

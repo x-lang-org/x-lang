@@ -15,16 +15,16 @@ import testing
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int16x8_convert_to_int8(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Int8x16, want: ([int16]) -> [int8]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -34,16 +34,16 @@ function test_int16x8_convert_to_int8(mutable t: &testing::T, f: (archsimd::Int1
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int32x4_convert_to_int8(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Int8x16, want: ([int32]) -> [int8]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -53,16 +53,16 @@ function test_int32x4_convert_to_int8(mutable t: &testing::T, f: (archsimd::Int3
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_int8(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Int8x16, want: ([int64]) -> [int8]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -72,16 +72,16 @@ function test_int64x2_convert_to_int8(mutable t: &testing::T, f: (archsimd::Int6
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint8x16_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Int8x16, want: ([uint8]) -> [int8]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -91,16 +91,16 @@ function test_uint8x16_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uin
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint16x8_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Int8x16, want: ([uint16]) -> [int8]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -110,16 +110,16 @@ function test_uint16x8_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uin
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint32x4_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Int8x16, want: ([uint32]) -> [int8]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -129,16 +129,16 @@ function test_uint32x4_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uin
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int8x16, want: ([uint64]) -> [int8]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -148,16 +148,16 @@ function test_uint64x2_convert_to_int8(mutable t: &testing::T, f: (archsimd::Uin
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float32x4_convert_to_int8(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Int8x16, want: ([float32]) -> [int8]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -167,16 +167,16 @@ function test_float32x4_convert_to_int8(mutable t: &testing::T, f: (archsimd::Fl
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_int8(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int8x16, want: ([float]) -> [int8]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -186,16 +186,16 @@ function test_float64x2_convert_to_int8(mutable t: &testing::T, f: (archsimd::Fl
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int8x16_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Uint8x16, want: ([int8]) -> [uint8]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -205,16 +205,16 @@ function test_int8x16_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int16x8_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Uint8x16, want: ([int16]) -> [uint8]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -224,16 +224,16 @@ function test_int16x8_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int32x4_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Uint8x16, want: ([int32]) -> [uint8]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -243,16 +243,16 @@ function test_int32x4_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint8x16, want: ([int64]) -> [uint8]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -262,16 +262,16 @@ function test_int64x2_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint16x8_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Uint8x16, want: ([uint16]) -> [uint8]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -281,16 +281,16 @@ function test_uint16x8_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint32x4_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Uint8x16, want: ([uint32]) -> [uint8]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -300,16 +300,16 @@ function test_uint32x4_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Uint8x16, want: ([uint64]) -> [uint8]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -319,16 +319,16 @@ function test_uint64x2_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float32x4_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Uint8x16, want: ([float32]) -> [uint8]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -338,16 +338,16 @@ function test_float32x4_convert_to_uint8(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_uint8(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint8x16, want: ([float]) -> [uint8]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint8])::with_length(16)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -357,16 +357,16 @@ function test_float64x2_convert_to_uint8(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int32x4_convert_to_int16(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Int16x8, want: ([int32]) -> [int16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -376,16 +376,16 @@ function test_int32x4_convert_to_int16(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_int16(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Int16x8, want: ([int64]) -> [int16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -395,16 +395,16 @@ function test_int64x2_convert_to_int16(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint16x8_convert_to_int16(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Int16x8, want: ([uint16]) -> [int16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -414,16 +414,16 @@ function test_uint16x8_convert_to_int16(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint32x4_convert_to_int16(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Int16x8, want: ([uint32]) -> [int16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -433,16 +433,16 @@ function test_uint32x4_convert_to_int16(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_int16(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int16x8, want: ([uint64]) -> [int16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -452,16 +452,16 @@ function test_uint64x2_convert_to_int16(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float32x4_convert_to_int16(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Int16x8, want: ([float32]) -> [int16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -471,16 +471,16 @@ function test_float32x4_convert_to_int16(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_int16(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int16x8, want: ([float]) -> [int16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -490,16 +490,16 @@ function test_float64x2_convert_to_int16(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int16x8_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Uint16x8, want: ([int16]) -> [uint16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -509,16 +509,16 @@ function test_int16x8_convert_to_uint16(mutable t: &testing::T, f: (archsimd::In
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int32x4_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Uint16x8, want: ([int32]) -> [uint16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -528,16 +528,16 @@ function test_int32x4_convert_to_uint16(mutable t: &testing::T, f: (archsimd::In
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint16x8, want: ([int64]) -> [uint16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -547,16 +547,16 @@ function test_int64x2_convert_to_uint16(mutable t: &testing::T, f: (archsimd::In
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint32x4_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Uint16x8, want: ([uint32]) -> [uint16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -566,16 +566,16 @@ function test_uint32x4_convert_to_uint16(mutable t: &testing::T, f: (archsimd::U
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Uint16x8, want: ([uint64]) -> [uint16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -585,16 +585,16 @@ function test_uint64x2_convert_to_uint16(mutable t: &testing::T, f: (archsimd::U
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float32x4_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Uint16x8, want: ([float32]) -> [uint16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -604,16 +604,16 @@ function test_float32x4_convert_to_uint16(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_uint16(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint16x8, want: ([float]) -> [uint16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -623,16 +623,16 @@ function test_float64x2_convert_to_uint16(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_int32(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Int32x4, want: ([int64]) -> [int32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -642,16 +642,16 @@ function test_int64x2_convert_to_int32(mutable t: &testing::T, f: (archsimd::Int
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint32x4_convert_to_int32(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Int32x4, want: ([uint32]) -> [int32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -661,16 +661,16 @@ function test_uint32x4_convert_to_int32(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_int32(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int32x4, want: ([uint64]) -> [int32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -680,16 +680,16 @@ function test_uint64x2_convert_to_int32(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float32x4_convert_to_int32(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Int32x4, want: ([float32]) -> [int32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -699,16 +699,16 @@ function test_float32x4_convert_to_int32(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_int32(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int32x4, want: ([float]) -> [int32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -718,16 +718,16 @@ function test_float64x2_convert_to_int32(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int32x4_convert_to_uint32(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Uint32x4, want: ([int32]) -> [uint32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -737,16 +737,16 @@ function test_int32x4_convert_to_uint32(mutable t: &testing::T, f: (archsimd::In
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_uint32(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint32x4, want: ([int64]) -> [uint32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -756,16 +756,16 @@ function test_int64x2_convert_to_uint32(mutable t: &testing::T, f: (archsimd::In
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_uint32(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Uint32x4, want: ([uint64]) -> [uint32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -775,16 +775,16 @@ function test_uint64x2_convert_to_uint32(mutable t: &testing::T, f: (archsimd::U
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float32x4_convert_to_uint32(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Uint32x4, want: ([float32]) -> [uint32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -794,16 +794,16 @@ function test_float32x4_convert_to_uint32(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_uint32(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint32x4, want: ([float]) -> [uint32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -813,16 +813,16 @@ function test_float64x2_convert_to_uint32(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_int64(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int64x2, want: ([uint64]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -832,16 +832,16 @@ function test_uint64x2_convert_to_int64(mutable t: &testing::T, f: (archsimd::Ui
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_int64(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int64x2, want: ([float]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -851,16 +851,16 @@ function test_float64x2_convert_to_int64(mutable t: &testing::T, f: (archsimd::F
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_uint64(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint64x2, want: ([int64]) -> [uint64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -870,16 +870,16 @@ function test_int64x2_convert_to_uint64(mutable t: &testing::T, f: (archsimd::In
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_uint64(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint64x2, want: ([float]) -> [uint64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -889,16 +889,16 @@ function test_float64x2_convert_to_uint64(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int32x4_convert_to_float32(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Float32x4, want: ([int32]) -> [float32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([float32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -908,16 +908,16 @@ function test_int32x4_convert_to_float32(mutable t: &testing::T, f: (archsimd::I
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_float32(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Float32x4, want: ([int64]) -> [float32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([float32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -927,16 +927,16 @@ function test_int64x2_convert_to_float32(mutable t: &testing::T, f: (archsimd::I
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint32x4_convert_to_float32(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Float32x4, want: ([uint32]) -> [float32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([float32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -946,16 +946,16 @@ function test_uint32x4_convert_to_float32(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_float32(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Float32x4, want: ([uint64]) -> [float32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([float32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -965,16 +965,16 @@ function test_uint64x2_convert_to_float32(mutable t: &testing::T, f: (archsimd::
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_float64x2_convert_to_float32(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Float32x4, want: ([float]) -> [float32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([float32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -984,16 +984,16 @@ function test_float64x2_convert_to_float32(mutable t: &testing::T, f: (archsimd:
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_int64x2_convert_to_float64(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Float64x2, want: ([int64]) -> [float]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1003,16 +1003,16 @@ function test_int64x2_convert_to_float64(mutable t: &testing::T, f: (archsimd::I
 // (extended to at least 128 bits, or truncated to at most 512 bits).
 function test_uint64x2_convert_to_float64(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Float64x2, want: ([uint64]) -> [float]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1021,16 +1021,16 @@ function test_uint64x2_convert_to_float64(mutable t: &testing::T, f: (archsimd::
 // This converts only the low 2 elements.
 function test_int8x16_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Int64x2, want: ([int8]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1039,16 +1039,16 @@ function test_int8x16_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd
 // This converts only the low 2 elements.
 function test_int16x8_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Int64x2, want: ([int16]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1057,16 +1057,16 @@ function test_int16x8_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd
 // This converts only the low 2 elements.
 function test_int32x4_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Int64x2, want: ([int32]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1075,16 +1075,16 @@ function test_int32x4_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd
 // This converts only the low 2 elements.
 function test_int64x2_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Int64x2, want: ([int64]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1093,16 +1093,16 @@ function test_int64x2_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd
 // This converts only the low 2 elements.
 function test_uint8x16_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Int64x2, want: ([uint8]) -> [int64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1111,16 +1111,16 @@ function test_uint8x16_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_uint16x8_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Int64x2, want: ([uint16]) -> [int64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1129,16 +1129,16 @@ function test_uint16x8_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_uint32x4_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Int64x2, want: ([uint32]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1147,16 +1147,16 @@ function test_uint32x4_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_uint64x2_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int64x2, want: ([uint64]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1165,16 +1165,16 @@ function test_uint64x2_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_float32x4_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Int64x2, want: ([float32]) -> [int64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1183,16 +1183,16 @@ function test_float32x4_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_float64x2_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int64x2, want: ([float]) -> [int64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1201,16 +1201,16 @@ function test_float64x2_convert_lo_to_int64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_int8x16_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Uint64x2, want: ([int8]) -> [uint64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1219,16 +1219,16 @@ function test_int8x16_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_int16x8_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Uint64x2, want: ([int16]) -> [uint64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1237,16 +1237,16 @@ function test_int16x8_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_int32x4_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Uint64x2, want: ([int32]) -> [uint64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1255,16 +1255,16 @@ function test_int32x4_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_int64x2_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint64x2, want: ([int64]) -> [uint64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1273,16 +1273,16 @@ function test_int64x2_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsim
 // This converts only the low 2 elements.
 function test_uint8x16_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Uint64x2, want: ([uint8]) -> [uint64]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1291,16 +1291,16 @@ function test_uint8x16_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_uint16x8_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Uint64x2, want: ([uint16]) -> [uint64]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1309,16 +1309,16 @@ function test_uint16x8_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_uint32x4_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Uint64x2, want: ([uint32]) -> [uint64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1327,16 +1327,16 @@ function test_uint32x4_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_uint64x2_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Uint64x2, want: ([uint64]) -> [uint64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1345,16 +1345,16 @@ function test_uint64x2_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_float32x4_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Uint64x2, want: ([float32]) -> [uint64]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1363,16 +1363,16 @@ function test_float32x4_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archs
 // This converts only the low 2 elements.
 function test_float64x2_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint64x2, want: ([float]) -> [uint64]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint64])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1381,16 +1381,16 @@ function test_float64x2_convert_lo_to_uint64x2(mutable t: &testing::T, f: (archs
 // This converts only the low 4 elements.
 function test_int8x16_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Int32x4, want: ([int8]) -> [int32]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1399,16 +1399,16 @@ function test_int8x16_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd
 // This converts only the low 4 elements.
 function test_int16x8_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Int32x4, want: ([int16]) -> [int32]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1417,16 +1417,16 @@ function test_int16x8_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd
 // This converts only the low 4 elements.
 function test_int32x4_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Int32x4, want: ([int32]) -> [int32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1435,16 +1435,16 @@ function test_int32x4_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd
 // This converts only the low 4 elements.
 function test_int64x2_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Int32x4, want: ([int64]) -> [int32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1453,16 +1453,16 @@ function test_int64x2_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd
 // This converts only the low 4 elements.
 function test_uint8x16_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Int32x4, want: ([uint8]) -> [int32]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1471,16 +1471,16 @@ function test_uint8x16_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_uint16x8_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Int32x4, want: ([uint16]) -> [int32]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1489,16 +1489,16 @@ function test_uint16x8_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_uint32x4_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Int32x4, want: ([uint32]) -> [int32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1507,16 +1507,16 @@ function test_uint32x4_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_uint64x2_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int32x4, want: ([uint64]) -> [int32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1525,16 +1525,16 @@ function test_uint64x2_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_float32x4_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Int32x4, want: ([float32]) -> [int32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1543,16 +1543,16 @@ function test_float32x4_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsi
 // This converts only the low 4 elements.
 function test_float64x2_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int32x4, want: ([float]) -> [int32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1561,16 +1561,16 @@ function test_float64x2_convert_lo_to_int32x4(mutable t: &testing::T, f: (archsi
 // This converts only the low 4 elements.
 function test_int8x16_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Uint32x4, want: ([int8]) -> [uint32]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1579,16 +1579,16 @@ function test_int8x16_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_int16x8_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Uint32x4, want: ([int16]) -> [uint32]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1597,16 +1597,16 @@ function test_int16x8_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_int32x4_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Uint32x4, want: ([int32]) -> [uint32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1615,16 +1615,16 @@ function test_int32x4_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_int64x2_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint32x4, want: ([int64]) -> [uint32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1633,16 +1633,16 @@ function test_int64x2_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsim
 // This converts only the low 4 elements.
 function test_uint8x16_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Uint32x4, want: ([uint8]) -> [uint32]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1651,16 +1651,16 @@ function test_uint8x16_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsi
 // This converts only the low 4 elements.
 function test_uint16x8_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Uint32x4, want: ([uint16]) -> [uint32]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1669,16 +1669,16 @@ function test_uint16x8_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsi
 // This converts only the low 4 elements.
 function test_uint32x4_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Uint32x4, want: ([uint32]) -> [uint32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1687,16 +1687,16 @@ function test_uint32x4_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsi
 // This converts only the low 4 elements.
 function test_uint64x2_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Uint32x4, want: ([uint64]) -> [uint32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1705,16 +1705,16 @@ function test_uint64x2_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsi
 // This converts only the low 4 elements.
 function test_float32x4_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Uint32x4, want: ([float32]) -> [uint32]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1723,16 +1723,16 @@ function test_float32x4_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archs
 // This converts only the low 4 elements.
 function test_float64x2_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint32x4, want: ([float]) -> [uint32]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint32])::with_length(4)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1741,16 +1741,16 @@ function test_float64x2_convert_lo_to_uint32x4(mutable t: &testing::T, f: (archs
 // This converts only the low 8 elements.
 function test_int8x16_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Int16x8, want: ([int8]) -> [int16]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1759,16 +1759,16 @@ function test_int8x16_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd
 // This converts only the low 8 elements.
 function test_int16x8_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Int16x8, want: ([int16]) -> [int16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1777,16 +1777,16 @@ function test_int16x8_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd
 // This converts only the low 8 elements.
 function test_int32x4_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Int16x8, want: ([int32]) -> [int16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1795,16 +1795,16 @@ function test_int32x4_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd
 // This converts only the low 8 elements.
 function test_int64x2_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Int16x8, want: ([int64]) -> [int16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1813,16 +1813,16 @@ function test_int64x2_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd
 // This converts only the low 8 elements.
 function test_uint8x16_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Int16x8, want: ([uint8]) -> [int16]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1831,16 +1831,16 @@ function test_uint8x16_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_uint16x8_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Int16x8, want: ([uint16]) -> [int16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1849,16 +1849,16 @@ function test_uint16x8_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_uint32x4_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Int16x8, want: ([uint32]) -> [int16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1867,16 +1867,16 @@ function test_uint32x4_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_uint64x2_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Int16x8, want: ([uint64]) -> [int16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1885,16 +1885,16 @@ function test_uint64x2_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_float32x4_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Int16x8, want: ([float32]) -> [int16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1903,16 +1903,16 @@ function test_float32x4_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsi
 // This converts only the low 8 elements.
 function test_float64x2_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Int16x8, want: ([float]) -> [int16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([int16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1921,16 +1921,16 @@ function test_float64x2_convert_lo_to_int16x8(mutable t: &testing::T, f: (archsi
 // This converts only the low 8 elements.
 function test_int8x16_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Uint16x8, want: ([int8]) -> [uint16]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1939,16 +1939,16 @@ function test_int8x16_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_int16x8_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Uint16x8, want: ([int16]) -> [uint16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1957,16 +1957,16 @@ function test_int16x8_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_int32x4_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Uint16x8, want: ([int32]) -> [uint16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1975,16 +1975,16 @@ function test_int32x4_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_int64x2_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Uint16x8, want: ([int64]) -> [uint16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -1993,16 +1993,16 @@ function test_int64x2_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsim
 // This converts only the low 8 elements.
 function test_uint8x16_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Uint16x8, want: ([uint8]) -> [uint16]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2011,16 +2011,16 @@ function test_uint8x16_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsi
 // This converts only the low 8 elements.
 function test_uint16x8_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Uint16x8, want: ([uint16]) -> [uint16]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2029,16 +2029,16 @@ function test_uint16x8_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsi
 // This converts only the low 8 elements.
 function test_uint32x4_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Uint16x8, want: ([uint32]) -> [uint16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2047,16 +2047,16 @@ function test_uint32x4_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsi
 // This converts only the low 8 elements.
 function test_uint64x2_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Uint16x8, want: ([uint64]) -> [uint16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2065,16 +2065,16 @@ function test_uint64x2_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsi
 // This converts only the low 8 elements.
 function test_float32x4_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Uint16x8, want: ([float32]) -> [uint16]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2083,16 +2083,16 @@ function test_float32x4_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archs
 // This converts only the low 8 elements.
 function test_float64x2_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Uint16x8, want: ([float]) -> [uint16]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([uint16])::with_length(8)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2101,16 +2101,16 @@ function test_float64x2_convert_lo_to_uint16x8(mutable t: &testing::T, f: (archs
 // This converts only the low 2 elements.
 function test_int8x16_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Int8x16) -> archsimd::Float64x2, want: ([int8]) -> [float]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2119,16 +2119,16 @@ function test_int8x16_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_int16x8_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Int16x8) -> archsimd::Float64x2, want: ([int16]) -> [float]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2137,16 +2137,16 @@ function test_int16x8_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_int32x4_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Int32x4) -> archsimd::Float64x2, want: ([int32]) -> [float]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2155,16 +2155,16 @@ function test_int32x4_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_int64x2_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Int64x2) -> archsimd::Float64x2, want: ([int64]) -> [float]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, int64s, n, function(x: [int64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int64x2(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2173,16 +2173,16 @@ function test_int64x2_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsi
 // This converts only the low 2 elements.
 function test_uint8x16_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Uint8x16) -> archsimd::Float64x2, want: ([uint8]) -> [float]) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2191,16 +2191,16 @@ function test_uint8x16_convert_lo_to_float64x2(mutable t: &testing::T, f: (archs
 // This converts only the low 2 elements.
 function test_uint16x8_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Uint16x8) -> archsimd::Float64x2, want: ([uint16]) -> [float]) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2209,16 +2209,16 @@ function test_uint16x8_convert_lo_to_float64x2(mutable t: &testing::T, f: (archs
 // This converts only the low 2 elements.
 function test_uint32x4_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Uint32x4) -> archsimd::Float64x2, want: ([uint32]) -> [float]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2227,16 +2227,16 @@ function test_uint32x4_convert_lo_to_float64x2(mutable t: &testing::T, f: (archs
 // This converts only the low 2 elements.
 function test_uint64x2_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Uint64x2) -> archsimd::Float64x2, want: ([uint64]) -> [float]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, uint64s, n, function(x: [uint64]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint64x2(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2245,16 +2245,16 @@ function test_uint64x2_convert_lo_to_float64x2(mutable t: &testing::T, f: (archs
 // This converts only the low 2 elements.
 function test_float32x4_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Float64x2, want: ([float32]) -> [float]) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2263,16 +2263,16 @@ function test_float32x4_convert_lo_to_float64x2(mutable t: &testing::T, f: (arch
 // This converts only the low 2 elements.
 function test_float64x2_convert_lo_to_float64x2(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Float64x2, want: ([float]) -> [float]) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([float])::with_length(2)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, 0.0, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2281,16 +2281,16 @@ function test_float64x2_convert_lo_to_float64x2(mutable t: &testing::T, f: (arch
 // but using a flakiness parameter because we haven't exactly figured out how simd floating point works
 function test_float32x4_unary_flaky(mutable t: &testing::T, f: (archsimd::Float32x4) -> archsimd::Float32x4, want: ([float32]) -> [float32], flakiness: float) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = ([float32])::with_length(n)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, flakiness, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }
@@ -2299,16 +2299,16 @@ function test_float32x4_unary_flaky(mutable t: &testing::T, f: (archsimd::Float3
 // but using a flakiness parameter because we haven't exactly figured out how simd floating point works
 function test_float64x2_unary_flaky(mutable t: &testing::T, f: (archsimd::Float64x2) -> archsimd::Float64x2, want: ([float]) -> [float], flakiness: float) {
     let n = 2
-    t.common.helper()
+    t.helper()
     for_slice(t, float64s, n, function(x: [float]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float64x2(x)
         let g = ([float])::with_length(n)
         f(a).store(g)
         let w = want(x)
         return check_slices_log_input(t, g, w, flakiness, function() {
-            t.common.helper()
-            t.common.logf("x=%v", x)
+            t.helper()
+            t.logf("x=%v", x)
         })
     })
 }

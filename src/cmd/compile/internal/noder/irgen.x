@@ -32,7 +32,7 @@ function check_files(mutable m: PosMap, noders: [&Noder]) -> (&types2::Package, 
     let mutable file_base_map = ({&syntax::PosBase: &syntax::File})::new()
     for (i, p) in noders {
         files[i] = p.file
-        file_base_map[p.file.node.pos().file_base()] = p.file
+        file_base_map[p.file.pos().file_base()] = p.file
     }
     let mutable did_midway = false
     label 'recheck:
@@ -85,8 +85,8 @@ function check_files(mutable m: PosMap, noders: [&Noder]) -> (&types2::Package, 
             {
                 let (mutable n, ok) = try_as<&syntax::InterfaceType>(n)
                 if ok {
-                    if f.has_cycle(assert_as<&types2::Interface>(types2::unalias(n.expr.type_and_value.get_type_info().type))) {
-                        base::errorf_at(m.make_x_pos(n.expr.node.pos()), errors::INVALID_TYPE_CYCLE, "invalid recursive type: anonymous interface refers to itself (see https://go.dev/issue/56103)")
+                    if f.has_cycle(assert_as<&types2::Interface>(types2::unalias(n.get_type_info().type))) {
+                        base::errorf_at(m.make_x_pos(n.pos()), errors::INVALID_TYPE_CYCLE, "invalid recursive type: anonymous interface refers to itself (see https://go.dev/issue/56103)")
                         for typ in f.cyclic.keys() {
                             f.cyclic[typ] = false
                         }
@@ -111,7 +111,7 @@ function check_files(mutable m: PosMap, noders: [&Noder]) -> (&types2::Package, 
                     {
                         let targ = inst.type_args.at(i)
                         if is_not_in_heap(targ) {
-                            nih_targs = nih_targs.appending(NihTarg { pos: m.make_x_pos(name.expr.node.pos()), typ: targ })
+                            nih_targs = nih_targs.appending(NihTarg { pos: m.make_x_pos(name.pos()), typ: targ })
                         }
                     }
                     i += 1
@@ -136,18 +136,18 @@ function check_files(mutable m: PosMap, noders: [&Noder]) -> (&types2::Package, 
                     if ok {
                         when n.type is {
                             &syntax::MapType as n => {
-                                let mutable typ = assert_as<&types2::Map>(n.expr.type_and_value.get_type_info().type.underlying())
+                                let mutable typ = assert_as<&types2::Map>(n.get_type_info().type.underlying())
                                 if is_not_in_heap(typ.key()) {
-                                    base::errorf_at(m.make_x_pos(n.expr.node.pos()), 0, "incomplete (or unallocatable) map key not allowed")
+                                    base::errorf_at(m.make_x_pos(n.pos()), 0, "incomplete (or unallocatable) map key not allowed")
                                 }
                                 if is_not_in_heap(typ.elem()) {
-                                    base::errorf_at(m.make_x_pos(n.expr.node.pos()), 0, "incomplete (or unallocatable) map value not allowed")
+                                    base::errorf_at(m.make_x_pos(n.pos()), 0, "incomplete (or unallocatable) map value not allowed")
                                 }
                             }
                             &syntax::ChanType as n => {
-                                let mutable typ = assert_as<&types2::Chan>(n.expr.type_and_value.get_type_info().type.underlying())
+                                let mutable typ = assert_as<&types2::Chan>(n.get_type_info().type.underlying())
                                 if is_not_in_heap(typ.elem()) {
-                                    base::errorf_at(m.make_x_pos(n.expr.node.pos()), 0, "chan of incomplete (or unallocatable) type not allowed")
+                                    base::errorf_at(m.make_x_pos(n.pos()), 0, "chan of incomplete (or unallocatable) type not allowed")
                                 }
                             }
                         }
@@ -209,7 +209,7 @@ function (mutable f: &CycleFinder).has_cycle(mutable typ: &types2::Interface) ->
     {
         let mutable i = 0
         while i < typ.num_methods() {
-            if f.visit(typ.method(i).object.type()) {
+            if f.visit(typ.method(i).type()) {
                 return true
             }
             i += 1
@@ -221,77 +221,80 @@ function (mutable f: &CycleFinder).has_cycle(mutable typ: &types2::Interface) ->
 // CycleFinder.visit recursively walks typ0 to check any referenced interface types.
 function (mutable f: &CycleFinder).visit(mutable typ0: types2::Type) -> boolean {
     loop {
-        when types2::unalias(typ0) is {
-            _ => {
-                base::fatalf("unexpected type: %T", typ)
-            }
-            &types2::Basic | &types2::Named | &types2::TypeParam => {
-                return false
-            }
-            &types2::Pointer as typ => {
-                typ0 = typ.elem()
-            }
-            &types2::Array as typ => {
-                typ0 = typ.elem()
-            }
-            &types2::Chan as typ => {
-                typ0 = typ.elem()
-            }
-            &types2::Map as typ => {
-                if f.visit(typ.key()) {
-                    return true
+        {
+            let typ = types2::unalias(typ0)
+            when typ is {
+                _ => {
+                    base::fatalf("unexpected type: %T", typ)
                 }
-                typ0 = typ.elem()
-            }
-            &types2::Slice as typ => {
-                typ0 = typ.elem()
-            }
-            &types2::Struct as typ => {
-                {
-                    let mutable i = 0
-                    while i < typ.num_fields() {
-                        if f.visit(typ.field(i).object.type()) {
-                            return true
-                        }
-                        i += 1
-                    }
-                }
-                return false
-            }
-            &types2::Interface as typ => {
-                if typ.num_explicit_methods() == 0 and typ.num_embeddeds() == 0 {
+                &types2::Basic | &types2::Named | &types2::TypeParam => {
                     return false
                 }
-                {
-                    let (x, ok) = f.cyclic[typ]
-                    if ok {
-                        return x
+                &types2::Pointer as typ => {
+                    typ0 = typ.elem()
+                }
+                &types2::Array as typ => {
+                    typ0 = typ.elem()
+                }
+                &types2::Chan as typ => {
+                    typ0 = typ.elem()
+                }
+                &types2::Map as typ => {
+                    if f.visit(typ.key()) {
+                        return true
                     }
+                    typ0 = typ.elem()
                 }
-                if f.cyclic == nil {
-                    f.cyclic = ({&types2::Interface: boolean})::new()
+                &types2::Slice as typ => {
+                    typ0 = typ.elem()
                 }
-                f.cyclic[typ] = true
-                if f.has_cycle(typ) {
-                    return true
-                }
-                f.cyclic[typ] = false
-                return false
-            }
-            &types2::Signature as typ => {
-                return f.visit(typ.params()) or f.visit(typ.results())
-            }
-            &types2::Tuple as typ => {
-                {
-                    let mutable i = 0
-                    while i < typ.len() {
-                        if f.visit(typ.at(i).object.type()) {
-                            return true
+                &types2::Struct as typ => {
+                    {
+                        let mutable i = 0
+                        while i < typ.num_fields() {
+                            if f.visit(typ.field(i).type()) {
+                                return true
+                            }
+                            i += 1
                         }
-                        i += 1
                     }
+                    return false
                 }
-                return false
+                &types2::Interface as typ => {
+                    if typ.num_explicit_methods() == 0 and typ.num_embeddeds() == 0 {
+                        return false
+                    }
+                    {
+                        let (x, ok) = f.cyclic[typ]
+                        if ok {
+                            return x
+                        }
+                    }
+                    if f.cyclic == nil {
+                        f.cyclic = ({&types2::Interface: boolean})::new()
+                    }
+                    f.cyclic[typ] = true
+                    if f.has_cycle(typ) {
+                        return true
+                    }
+                    f.cyclic[typ] = false
+                    return false
+                }
+                &types2::Signature as typ => {
+                    return f.visit(typ.params()) or f.visit(typ.results())
+                }
+                &types2::Tuple as typ => {
+                    {
+                        let mutable i = 0
+                        while i < typ.len() {
+                            if f.visit(typ.at(i).type()) {
+                                return true
+                            }
+                            i += 1
+                        }
+                    }
+                    return false
+                }
             }
         }
     }

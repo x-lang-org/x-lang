@@ -26,41 +26,41 @@ export function test_symbols(mutable t: &testing::T) {
             (f, err) = open(file)
         }
         if err != nil {
-            t.common.errorf("TestSymbols: cannot open file %s: %v", file, err)
+            t.errorf("TestSymbols: cannot open file %s: %v", file, err)
             return
         }
         defer f.close()
         let mutable fs: [Symbol] = nil
         (fs, err) = getfunc(f)
         if err != nil and err != err_no_symbols {
-            t.common.error(err)
+            t.error(err)
             return
         } else if err == err_no_symbols {
             fs = []
         }
         if not reflect::deep_equal(ts, fs) {
-            t.common.errorf("%s: Symbols = %v, want %v", file, fs, ts)
+            t.errorf("%s: Symbols = %v, want %v", file, fs, ts)
         }
         for (i, s) in fs {
             if s.has_version {
                 if s.version_index.is_hidden() {
-                    t.common.errorf("%s: symbol %d: unexpected hidden version", file, i)
+                    t.errorf("%s: symbol %d: unexpected hidden version", file, i)
                 }
                 {
                     let got = s.version_index.index()
                     let want = s.version_index as uint16
                     if got != want {
-                        t.common.errorf("%s: symbol %d: VersionIndex.Index() == %d, want %d", file, i, got, want)
+                        t.errorf("%s: symbol %d: VersionIndex.Index() == %d, want %d", file, i, got, want)
                     }
                 }
             }
         }
     }
     for (file, ts) in symbols_golden {
-        do(file, ts, &File::symbols)
+        do(file, ts, (&File)::symbols)
     }
     for (file, ts) in dynamic_symbols_golden {
-        do(file, ts, &File::dynamic_symbols)
+        do(file, ts, (&File)::dynamic_symbols)
     }
 }
 

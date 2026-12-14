@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/runtime/export_vdso_linux_test.go
 module runtime
 
+import unsafe as _
+
 export type VDSOSymbolKey = VdsoSymbolKey
 
 export function (v: VDSOSymbolKey).name() -> string {
@@ -20,6 +22,7 @@ export function (v: VDSOSymbolKey).gnu_hash() -> uint32 {
     return v.gnu_hash_field
 }
 
+//go:linkname vdso_symbol_keys runtime.VDSOSymbolKeys
 export function vdso_symbol_keys() -> [VDSOSymbolKey] {
     let mutable keys = ([VDSOSymbolKey])::with_capacity(vdso_symbol_keys_inner.length())
     for k in vdso_symbol_keys_inner {

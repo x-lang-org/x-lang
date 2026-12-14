@@ -70,7 +70,7 @@ export function test_ctr(mutable t: &testing::T) {
             let dst = ([byte])::with_length(1024)
             ctr.xor_key_stream(dst, src)
             if not bytes::equal(dst, want) {
-                t.common.errorf("for size %d\nhave %x\nwant %x", size, dst, want)
+                t.errorf("for size %d\nhave %x\nwant %x", size, dst, want)
             }
             size *= 2
         }

@@ -96,21 +96,21 @@ function check_canonical_field_tag(mutable pass: &analysis::Pass, mutable field:
     {
         let err = validate_struct_tag(tag)
         if err != nil {
-            pass.report(analysis::Diagnostic { pos: field.object.pos(), end: field.object.pos() + (field.object.name().length() as token::Pos), message: fmt::sprintf("struct field tag %#q not compatible with reflect.StructTag.Get: %s", tag, err) })
+            pass.report(analysis::Diagnostic { pos: field.pos(), end: field.pos() + (field.name().length() as token::Pos), message: fmt::sprintf("struct field tag %#q not compatible with reflect.StructTag.Get: %s", tag, err) })
         }
     }
     if field.anonymous() {
         return
     }
-    if field.object.exported() {
+    if field.exported() {
         return
     }
-    for enc in ["json", "xml"] {
+    for enc in ([string; 2]) { "json", "xml" } {
         when (tag as reflect::StructTag).get(enc) is {
             "" | "-" => {
             }
             _ => {
-                pass.report(analysis::Diagnostic { pos: field.object.pos(), end: field.object.pos() + (field.object.name().length() as token::Pos), message: fmt::sprintf("struct field %s has %s tag but is not exported", field.object.name(), enc) })
+                pass.report(analysis::Diagnostic { pos: field.pos(), end: field.pos() + (field.name().length() as token::Pos), message: fmt::sprintf("struct field %s has %s tag but is not exported", field.name(), enc) })
                 return
             }
         }
@@ -129,7 +129,7 @@ function check_tag_duplicates(mutable pass: &analysis::Pass, tag: string, mutabl
         if not field.anonymous() {
             return
         }
-        let (mutable typ, ok) = try_as<&types::Struct>(field.object.type().underlying())
+        let (mutable typ, ok) = try_as<&types::Struct>(field.type().underlying())
         if not ok {
             return
         }
@@ -137,7 +137,7 @@ function check_tag_duplicates(mutable pass: &analysis::Pass, tag: string, mutabl
             let mutable i = 0
             while i < typ.num_fields() {
                 let mutable field = typ.field(i)
-                if not field.object.exported() {
+                if not field.exported() {
                     i += 1
                     continue
                 }
@@ -148,7 +148,7 @@ function check_tag_duplicates(mutable pass: &analysis::Pass, tag: string, mutabl
         }
         return
     }
-    if key == "xml" and field.object.name() == "XMLName" {
+    if key == "xml" and field.name() == "XMLName" {
         return
     }
     {
@@ -167,15 +167,15 @@ function check_tag_duplicates(mutable pass: &analysis::Pass, tag: string, mutabl
         if ok {
             let mutable also_pos = pass.fset.position(pos)
             also_pos.column = 0
-            let this_pos = pass.fset.position(field.object.pos())
+            let this_pos = pass.fset.position(field.pos())
             let (rel, err) = filepath::rel(filepath::dir(this_pos.filename), also_pos.filename)
             if err != nil {
             } else {
                 also_pos.filename = rel
             }
-            pass.report(analysis::Diagnostic { pos: nearest.object.pos(), end: nearest.object.pos() + (nearest.object.name().length() as token::Pos), message: fmt::sprintf("struct field %s repeats %s tag %q also at %s", field.object.name(), key, val, also_pos) })
+            pass.report(analysis::Diagnostic { pos: nearest.pos(), end: nearest.pos() + (nearest.name().length() as token::Pos), message: fmt::sprintf("struct field %s repeats %s tag %q also at %s", field.name(), key, val, also_pos) })
         } else {
-            seen.set(key, val, level, field.object.pos())
+            seen.set(key, val, level, field.pos())
         }
     }
 }

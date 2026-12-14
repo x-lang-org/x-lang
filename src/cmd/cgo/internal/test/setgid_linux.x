@@ -32,10 +32,10 @@ function run_test_setgid() -> boolean {
 
 function test_setgid(mutable t: &testing::T) {
     if not run_test_setgid() {
-        t.common.error("setgid hung")
+        t.error("setgid hung")
     }
     signal::notify(Channel<os::Signal>::new(1), syscall::SIGINT)
     if not run_test_setgid() {
-        t.common.error("setgid hung after signal.Notify")
+        t.error("setgid hung after signal.Notify")
     }
 }

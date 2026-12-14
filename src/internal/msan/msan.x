@@ -10,17 +10,17 @@ import unsafe
 
 export const ENABLED = true
 
-//go:linkname Read runtime.msanread
+//go:linkname read runtime.msanread
 export extern function read(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname Write runtime.msanwrite
+//go:linkname write runtime.msanwrite
 export extern function write(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname Malloc runtime.msanmalloc
+//go:linkname malloc runtime.msanmalloc
 export extern function malloc(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname Free runtime.msanfree
+//go:linkname free runtime.msanfree
 export extern function free(addr: unsafe::Pointer, sz: uintptr)
 
-//go:linkname Move runtime.msanmove
+//go:linkname move runtime.msanmove
 export extern function move(dst: unsafe::Pointer, src: unsafe::Pointer, sz: uintptr)

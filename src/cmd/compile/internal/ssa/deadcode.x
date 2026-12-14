@@ -6,6 +6,7 @@
 module ssa
 
 import cmd.internal.src
+import unsafe as _
 
 // findlive returns the reachable blocks and live values in f.
 // The caller should call f.Cache.freeBoolSlice(live) when it is done with it.
@@ -19,6 +20,7 @@ function findlive(mutable f: &Func) -> ([boolean], [boolean]) {
     return (reachable, live)
 }
 
+//go:linkname reachable_blocks cmd/compile/internal/ssa.ReachableBlocks
 // reachable_blocks returns the reachable blocks in f.
 export function reachable_blocks(mutable f: &Func) -> [boolean] {
     let mutable reachable = ([boolean])::with_length(f.num_blocks())
@@ -46,6 +48,7 @@ export function reachable_blocks(mutable f: &Func) -> [boolean] {
     return reachable
 }
 
+//go:linkname live_values cmd/compile/internal/ssa.liveValues
 // live_values returns the live values in f and a list of values that are eligible
 // to be statements in reversed data flow order.
 // The second result is used to help conserve statement boundaries for debugging.
@@ -95,7 +98,7 @@ function live_values(mutable f: &Func, reachable: [boolean]) -> ([boolean], [&Va
             if not live[v.id] {
                 live[v.id] = true
                 q = q.appending(v)
-                if v.pos.lico.is_stmt() != src::POS_NOT_STMT {
+                if v.pos.is_stmt() != src::POS_NOT_STMT {
                     live_order_stmts = live_order_stmts.appending(v)
                 }
             }
@@ -104,7 +107,7 @@ function live_values(mutable f: &Func, reachable: [boolean]) -> ([boolean], [&Va
             if (opcode_table[v.op].call or opcode_table[v.op].has_side_effects or opcode_table[v.op].nil_check) and not live[v.id] {
                 live[v.id] = true
                 q = q.appending(v)
-                if v.pos.lico.is_stmt() != src::POS_NOT_STMT {
+                if v.pos.is_stmt() != src::POS_NOT_STMT {
                     live_order_stmts = live_order_stmts.appending(v)
                 }
             }
@@ -114,7 +117,7 @@ function live_values(mutable f: &Func, reachable: [boolean]) -> ([boolean], [&Va
                 }
                 live[v.id] = true
                 q = q.appending(v)
-                if v.pos.lico.is_stmt() != src::POS_NOT_STMT {
+                if v.pos.is_stmt() != src::POS_NOT_STMT {
                     live_order_stmts = live_order_stmts.appending(v)
                 }
             }
@@ -131,7 +134,7 @@ function live_values(mutable f: &Func, reachable: [boolean]) -> ([boolean], [&Va
             if not live[x.id] {
                 live[x.id] = true
                 q = q.appending(x)
-                if x.pos.lico.is_stmt() != src::POS_NOT_STMT {
+                if x.pos.is_stmt() != src::POS_NOT_STMT {
                     live_order_stmts = live_order_stmts.appending(x)
                 }
             }
@@ -221,7 +224,7 @@ function deadcode(mutable f: &Func) {
         for v in b.values {
             if not live[v.id] {
                 v.reset_args()
-                if v.pos.lico.is_stmt() == src::POS_IS_STMT and reachable[b.id] {
+                if v.pos.is_stmt() == src::POS_IS_STMT and reachable[b.id] {
                     pending_lines.set(v.pos, i as int32)
                 }
             }
@@ -243,7 +246,7 @@ function deadcode(mutable f: &Func) {
     }
     pending_lines.foreach_entry(function(j: int32, l: uint, bi: int32) {
         let mutable b = f.blocks[bi]
-        if b.pos.lico.line() == l and b.pos.file_index() == j {
+        if b.pos.line() == l and b.pos.file_index() == j {
             b.pos = b.pos.with_is_stmt()
         }
     })

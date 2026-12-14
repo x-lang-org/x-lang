@@ -499,6 +499,7 @@
 module big
 
 import math.bits
+import unsafe as _
 
 // Nat.rem returns r such that r = u%v.
 // It uses z as the storage for r.
@@ -574,6 +575,7 @@ function (x: Nat).mod_w(d: Word) -> Word {
     return div_wvw(q, 0, x, d)
 }
 
+//go:linkname div_wvw math/big.divWVW
 // div_wvw overwrites z with ⌊x/y⌋, returning the remainder r.
 // The caller must ensure that z.length() = x.length().
 function div_wvw(mutable z: [Word], xn: Word, x: [Word], y: Word) -> Word {
@@ -690,6 +692,7 @@ function (mutable q: Nat).div_basic(mutable stk: &Stack, mutable u: Nat, v: Nat)
     }
 }
 
+//go:linkname greater_than math/big.greaterThan
 // greater_than reports whether the two digit numbers x1 x2 > y1 y2.
 // TODO(rsc): In contradiction to most of this file, x1 is the high
 // digit and x2 is the low digit. This should be fixed.
@@ -697,6 +700,7 @@ function greater_than(x1: Word, x2: Word, y1: Word, y2: Word) -> boolean {
     return x1 > y1 or (x1 == y1 and x2 > y2)
 }
 
+//go:linkname div_recursive_threshold math/big.divRecursiveThreshold
 // div_recursive_threshold is the number of divisor digits
 // at which point divRecursive is faster than divBasic.
 let div_recursive_threshold = 40

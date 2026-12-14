@@ -8,11 +8,11 @@ module slog
 import internal.asan
 import internal.testenv
 import testing
-import time
+import time as time_pkg
 
 export function test_attr_no_alloc(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates with -asan")
+        t.skip("test allocates with -asan")
     }
     testenv::skip_if_optimization_off(t)
     let mutable i: int64 = 0
@@ -22,18 +22,18 @@ export function test_attr_no_alloc(mutable t: &testing::T) {
     let mutable s: string = ""
     let mutable x: any = nil
     let p = &i
-    let mutable d: time::Duration = 0
+    let mutable d: time_pkg::Duration = 0
     let a = testing::allocs_per_run(5, function() {
-        i = int64("key", 1).value.int64()
-        u = uint64("key", 1).value.uint64()
-        f = float64("key", 1).value.float64()
-        b = bool("key", true).value.bool()
-        s = string("key", "foo").value.string()
+        i = int64_val("key", 1).value.int64()
+        u = uint64_val("key", 1).value.uint64()
+        f = float64_val("key", 1).value.float64()
+        b = bool_val("key", true).value.bool()
+        s = string_val("key", "foo").value.string()
         d = duration("key", d).value.duration()
         x = any_val("key", p).value.any()
     }) as integer
     if a != 0 {
-        t.common.errorf("got %d allocs, want zero", a)
+        t.errorf("got %d allocs, want zero", a)
     }
     _ = u
     _ = f
@@ -51,16 +51,16 @@ export function benchmark_attr_string(mutable b: &testing::B) {
     let mutable x: string = ""
     let mutable ds: string = ""
     let p = &is
-    let d: time::Duration = 0
+    let d: time_pkg::Duration = 0
     b.report_allocs()
     {
         let mutable i = 0
         while i < b.n {
-            is = int64("key", 1).string()
-            u = uint64("key", 1).string()
-            f = float64("key", 1).string()
-            bn = bool("key", true).string()
-            s = string("key", "foo").string()
+            is = int64_val("key", 1).string()
+            u = uint64_val("key", 1).string()
+            f = float64_val("key", 1).string()
+            bn = bool_val("key", true).string()
+            s = string_val("key", "foo").string()
             ds = duration("key", d).string()
             x = any_val("key", p).string()
             i += 1

@@ -36,7 +36,7 @@ function test9400(mutable t: &testing::T) {
     issue9400::rewind_and_setgid()
     for i in 0..<big.length() {
         if big[i] != PATTERN {
-            t.common.fatalf("entry %d of test pattern is wrong; %#x != %#x", i, big[i], PATTERN as uint64)
+            t.fatalf("entry %d of test pattern is wrong; %#x != %#x", i, big[i], PATTERN as uint64)
         }
     }
 }

@@ -8,9 +8,12 @@
 // Translated from go1.27.5 src/runtime/netpoll_fake.go
 module runtime
 
+import unsafe as _
+
 function netpollinit() {
 }
 
+//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return false
 }
@@ -26,6 +29,7 @@ function netpollclose(fd: uintptr) -> int32 {
 function netpollarm(pd: &PollDesc, mode: integer) {
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 function netpoll_break() {
 }
 

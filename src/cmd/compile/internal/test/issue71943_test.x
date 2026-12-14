@@ -21,7 +21,7 @@ export function test_issue71943(mutable t: &testing::T) {
             runtime::keep_alive(verify("teststring", "test"))
         })
         if n > 0 {
-            t.common.fatalf("unexpected allocation: %f", n)
+            t.fatalf("unexpected allocation: %f", n)
         }
     }
 }

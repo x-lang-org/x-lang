@@ -23,6 +23,7 @@ struct FuzzCommand {
     export elem: uint32,
 }
 
+//go:linkname fuzz_command_size internal/runtime/maps.fuzzCommandSize
 // Encoded size of fuzzCommand.
 let fuzz_command_size = binary::size(FuzzCommand {})
 
@@ -60,20 +61,22 @@ function decode(mutable b: [byte]) -> [FuzzCommand] {
     return fc
 }
 
+//go:linkname test_encode_decode internal/runtime/maps.TestEncodeDecode
 export function test_encode_decode(mutable t: &testing::T) {
     let fc: [FuzzCommand] = [FuzzCommand { op: FUZZ_OP_PUT, key: 123, elem: 456 }, FuzzCommand { op: FUZZ_OP_GET, key: 123 }]
     let mutable b = encode(fc)
     let mutable got = decode(b)
     if not reflect::deep_equal(fc, got) {
-        t.common.errorf("encode-decode roundtrip got %+v want %+v", got, fc)
+        t.errorf("encode-decode roundtrip got %+v want %+v", got, fc)
     }
     b = b.appending(42)
     got = decode(b)
     if not reflect::deep_equal(fc, got) {
-        t.common.errorf("encode-decode (extra byte) roundtrip got %+v want %+v", got, fc)
+        t.errorf("encode-decode (extra byte) roundtrip got %+v want %+v", got, fc)
     }
 }
 
+//go:linkname fuzz_table internal/runtime/maps.FuzzTable
 export function fuzz_table(mutable f: &testing::F) {
     f.add(encode([FuzzCommand { op: FUZZ_OP_PUT, key: 123, elem: 456 }, FuzzCommand { op: FUZZ_OP_DELETE, key: 123 }, FuzzCommand { op: FUZZ_OP_GET, key: 123 }]))
     f.add(encode([
@@ -101,14 +104,14 @@ export function fuzz_table(mutable f: &testing::F) {
                     let (elem_ptr, ok) = m.get(typ, (&c.key) as unsafe::Pointer)
                     let (ref_elem, ref_ok) = ref[c.key]
                     if ok != ref_ok {
-                        t.common.errorf("Get(%d) got ok %v want ok %v", c.key, ok, ref_ok)
+                        t.errorf("Get(%d) got ok %v want ok %v", c.key, ok, ref_ok)
                     }
                     if not ok {
                         continue
                     }
                     let got_elem = *(elem_ptr as &uint32)
                     if got_elem != ref_elem {
-                        t.common.errorf("Get(%d) got %d want %d", c.key, got_elem, ref_elem)
+                        t.errorf("Get(%d) got %d want %d", c.key, got_elem, ref_elem)
                     }
                 }
                 FUZZ_OP_PUT => {

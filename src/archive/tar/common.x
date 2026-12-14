@@ -285,8 +285,8 @@ function invert_sparse_entries(src: [SparseEntry], size: int64) -> [SparseEntry]
 // (actual in tar archive) bytes remaining for the current file.
 // Invariant: logicalRemaining >= physicalRemaining
 interface FileState {
-    function logical_remaining() -> int64
-    function physical_remaining() -> int64
+    private function logical_remaining() -> int64
+    private function physical_remaining() -> int64
 }
 
 // Header.allowed_formats determines which formats can be used.
@@ -411,23 +411,23 @@ function (h: Header).allowed_formats() -> (Format, {string: string}, Error) {
     when h.typeflag is {
         TYPE_REG | TYPE_CHAR | TYPE_BLOCK | TYPE_FIFO | TYPE_GNU_SPARSE => {
             if strings::has_suffix(h.name, "/") {
-                return (FORMAT_UNKNOWN, nil, ["filename may not have trailing slash"])
+                return (FORMAT_UNKNOWN, nil, HeaderError { "filename may not have trailing slash" })
             }
         }
         TYPE_X_HEADER | TYPE_GNU_LONG_NAME | TYPE_GNU_LONG_LINK => {
-            return (FORMAT_UNKNOWN, nil, ["cannot manually encode TypeXHeader, TypeGNULongName, or TypeGNULongLink headers"])
+            return (FORMAT_UNKNOWN, nil, HeaderError { "cannot manually encode TypeXHeader, TypeGNULongName, or TypeGNULongLink headers" })
         }
         TYPE_X_GLOBAL_HEADER => {
             let h2 = Header { name: h.name, typeflag: h.typeflag, xattrs: h.xattrs, pax_records: h.pax_records, format: h.format }
             if not reflect::deep_equal(h, h2) {
-                return (FORMAT_UNKNOWN, nil, ["only PAXRecords should be set for TypeXGlobalHeader"])
+                return (FORMAT_UNKNOWN, nil, HeaderError { "only PAXRecords should be set for TypeXGlobalHeader" })
             }
             why_only_pax = "only PAX supports TypeXGlobalHeader"
             format.may_only_be(FORMAT_PAX)
         }
     }
     if not is_header_only_type(h.typeflag) and h.size < 0 {
-        return (FORMAT_UNKNOWN, nil, ["negative size on header-only type"])
+        return (FORMAT_UNKNOWN, nil, HeaderError { "negative size on header-only type" })
     }
     if h.xattrs.length() > 0 {
         for (k, v) in h.xattrs {
@@ -458,7 +458,7 @@ function (h: Header).allowed_formats() -> (Format, {string: string}, Error) {
     }
     for (k, v) in pax_hdrs {
         if not valid_pax_record(k, v) {
-            return (FORMAT_UNKNOWN, nil, [fmt::sprintf("invalid PAX record: %q", k + " = " + v)])
+            return (FORMAT_UNKNOWN, nil, HeaderError { fmt::sprintf("invalid PAX record: %q", k + " = " + v) })
         }
     }
     {
@@ -473,16 +473,16 @@ function (h: Header).allowed_formats() -> (Format, {string: string}, Error) {
     if format == FORMAT_UNKNOWN {
         when h.format is {
             FORMAT_USTAR => {
-                err = ["Format specifies USTAR", why_no_ustar, why_only_pax, why_only_gnu]
+                err = HeaderError { "Format specifies USTAR", why_no_ustar, why_only_pax, why_only_gnu }
             }
             FORMAT_PAX => {
-                err = ["Format specifies PAX", why_no_pax, why_only_gnu]
+                err = HeaderError { "Format specifies PAX", why_no_pax, why_only_gnu }
             }
             FORMAT_GNU => {
-                err = ["Format specifies GNU", why_no_gnu, why_only_pax]
+                err = HeaderError { "Format specifies GNU", why_no_gnu, why_only_pax }
             }
             _ => {
-                err = [why_no_ustar, why_no_pax, why_no_gnu, why_only_pax, why_only_gnu]
+                err = HeaderError { why_no_ustar, why_no_pax, why_no_gnu, why_only_pax, why_only_gnu }
             }
         }
     }
@@ -586,7 +586,7 @@ export function (fi: HeaderFileInfo).string() -> string {
 }
 
 // sysStat, if non-nil, populates h from system-dependent fields of fi.
-let mutable sys_stat: (fs::FileInfo, &Header, boolean) -> Error = nil
+let mutable sys_stat: (fs::FileInfo, &Header, boolean) -> Error
 
 // Mode constants from the USTAR spec:
 // See http://pubs.opengroup.org/onlinepubs/9699919799/utilities/pax.html#tag_20_92_13_06

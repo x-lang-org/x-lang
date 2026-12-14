@@ -21,7 +21,7 @@ const QUIESCENT = 10 * time::MILLISECOND
 const PROBABLY_STILL_BLOCKED = 10 * time::SECOND
 
 function must_block(mutable t: &testing::T, desc: string, f: () -> unit) -> (&testing::T) -> unit {
-    t.common.helper()
+    t.helper()
     let done = Channel<struct {}>::new()
     concurrently { function() {
         f()
@@ -31,7 +31,7 @@ function must_block(mutable t: &testing::T, desc: string, f: () -> unit) -> (&te
     defer timer.stop()
     wait race {
         done.receive() => {
-            t.common.fatalf("%s unexpectedly did not block", desc)
+            t.fatalf("%s unexpectedly did not block", desc)
         }
         timer.c.receive() => {
         }
@@ -41,8 +41,8 @@ function must_block(mutable t: &testing::T, desc: string, f: () -> unit) -> (&te
         defer log_timer.stop()
         wait race {
             log_timer.c.receive() => {
-                t.common.helper()
-                t.common.logf("%s is unexpectedly still blocked after %v", desc, QUIESCENT)
+                t.helper()
+                t.logf("%s is unexpectedly still blocked after %v", desc, QUIESCENT)
                 done.receive()
             }
             done.receive() => {
@@ -53,65 +53,65 @@ function must_block(mutable t: &testing::T, desc: string, f: () -> unit) -> (&te
 
 export function test_mutex_excludes(mutable t: &testing::T) {
     t.parallel()
-    let path = filepath::join(t.common.temp_dir(), "lock")
+    let path = filepath::join(t.temp_dir(), "lock")
     let mutable mu = lockedfile::mutex_at(path)
-    t.common.logf("mu := MutexAt(_)")
+    t.logf("mu := MutexAt(_)")
     let (unlock, err) = mu.lock()
     if err != nil {
-        t.common.fatalf("mu.Lock: %v", err)
+        t.fatalf("mu.Lock: %v", err)
     }
-    t.common.logf("unlock, _  := mu.Lock()")
+    t.logf("unlock, _  := mu.Lock()")
     let mutable mu2 = lockedfile::mutex_at(mu.path)
-    t.common.logf("mu2 := MutexAt(mu.Path)")
+    t.logf("mu2 := MutexAt(mu.Path)")
     let wait = must_block(t, "mu2.Lock()", function() {
         let (unlock2, err) = mu2.lock()
         if err != nil {
-            t.common.errorf("mu2.Lock: %v", err)
+            t.errorf("mu2.Lock: %v", err)
             return
         }
-        t.common.logf("unlock2, _ := mu2.Lock()")
-        t.common.logf("unlock2()")
+        t.logf("unlock2, _ := mu2.Lock()")
+        t.logf("unlock2()")
         unlock2()
     })
-    t.common.logf("unlock()")
+    t.logf("unlock()")
     unlock()
     wait(t)
 }
 
 export function test_read_waits_for_lock(mutable t: &testing::T) {
     t.parallel()
-    let path = filepath::join(t.common.temp_dir(), "timestamp.txt")
+    let path = filepath::join(t.temp_dir(), "timestamp.txt")
     let (mutable f, mutable err) = lockedfile::create(path)
     if err != nil {
-        t.common.fatalf("Create: %v", err)
+        t.fatalf("Create: %v", err)
     }
     defer f.close()
     const PART1 = "part 1\n"
     const PART2 = "part 2\n"
-    (_, err) = f.os_file.file.write_string(PART1)
+    (_, err) = f.write_string(PART1)
     if err != nil {
-        t.common.fatalf("WriteString: %v", err)
+        t.fatalf("WriteString: %v", err)
     }
-    t.common.logf("WriteString(%q) = <nil>", PART1)
+    t.logf("WriteString(%q) = <nil>", PART1)
     let wait = must_block(t, "Read", function() {
         let (b, err) = lockedfile::read(path)
         if err != nil {
-            t.common.errorf("Read: %v", err)
+            t.errorf("Read: %v", err)
             return
         }
         const WANT = PART1 + PART2
         let got = b as string
         if got == WANT {
-            t.common.logf("Read(_) = %q", got)
+            t.logf("Read(_) = %q", got)
         } else {
-            t.common.errorf("Read(_) = %q, _; want %q", got, WANT)
+            t.errorf("Read(_) = %q, _; want %q", got, WANT)
         }
     })
-    (_, err) = f.os_file.file.write_string(PART2)
+    (_, err) = f.write_string(PART2)
     if err != nil {
-        t.common.errorf("WriteString: %v", err)
+        t.errorf("WriteString: %v", err)
     } else {
-        t.common.logf("WriteString(%q) = <nil>", PART2)
+        t.logf("WriteString(%q) = <nil>", PART2)
     }
     f.close()
     wait(t)
@@ -119,21 +119,21 @@ export function test_read_waits_for_lock(mutable t: &testing::T) {
 
 export function test_can_lock_existing_file(mutable t: &testing::T) {
     t.parallel()
-    let path = filepath::join(t.common.temp_dir(), "existing.txt")
+    let path = filepath::join(t.temp_dir(), "existing.txt")
     {
         let err = os::write_file(path, "ok" as [byte], 0o777)
         if err != nil {
-            t.common.fatalf("os.WriteFile: %v", err)
+            t.fatalf("os.WriteFile: %v", err)
         }
     }
     let (mutable f, err) = lockedfile::edit(path)
     if err != nil {
-        t.common.fatalf("first Edit: %v", err)
+        t.fatalf("first Edit: %v", err)
     }
     let wait = must_block(t, "Edit", function() {
         let (mutable other, err) = lockedfile::edit(path)
         if err != nil {
-            t.common.errorf("second Edit: %v", err)
+            t.errorf("second Edit: %v", err)
         }
         other.close()
     })
@@ -144,42 +144,42 @@ export function test_can_lock_existing_file(mutable t: &testing::T) {
 // test_spurious_edeadlk verifies that the spurious EDEADLK reported in
 // https://golang.org/issue/32817 no longer occurs.
 export function test_spurious_edeadlk(mutable t: &testing::T) {
-    let dir_var = t.common.name() + "DIR"
+    let dir_var = t.name() + "DIR"
     {
         let dir = os::getenv(dir_var)
         if dir != "" {
             let (mutable b, mutable err) = lockedfile::edit(filepath::join(dir, "B"))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer b.close()
             {
                 let err = os::write_file(filepath::join(dir, "locked"), "ok" as [byte], 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable a: &lockedfile::File = nil
             (a, err) = lockedfile::edit(filepath::join(dir, "A"))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer a.close()
             return
         }
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let (mutable a, err) = lockedfile::edit(filepath::join(dir, "A"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.common.name() + "$")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^" + t.name() + "$")
     cmd.env = os::environ().appending(fmt::sprintf("%s=%s", dir_var, dir))
     let q_done = Channel<struct {}>::new()
     let wait_q = must_block(t, "Edit A and B in subprocess", function() {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("%v:\n%s", err, out)
+            t.errorf("%v:\n%s", err, out)
         }
         q_done.close()
     })
@@ -204,7 +204,7 @@ export function test_spurious_edeadlk(mutable t: &testing::T) {
     let wait_p2 = must_block(t, "Edit B", function() {
         let (mutable b, err) = lockedfile::edit(filepath::join(dir, "B"))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         b.close()

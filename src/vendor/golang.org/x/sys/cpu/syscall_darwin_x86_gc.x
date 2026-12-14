@@ -13,6 +13,7 @@ import unsafe
 
 type C_int = int32
 
+//go:linkname darwin_os_release golang.org/x/sys/cpu.darwinOSRelease
 // adapted from unix.Uname() at x/sys/unix/syscall_darwin.go L419
 function darwin_os_release(mutable release: &[byte; 256]) -> Error {
     const CTL_KERN = 0x1
@@ -24,7 +25,8 @@ function darwin_os_release(mutable release: &[byte; 256]) -> Error {
 
 export alias Errno = syscall::Errno
 
-let mutable zero: uintptr = 0
+//go:linkname zero golang.org/x/sys/cpu._zero
+let mutable zero: uintptr
 
 // from x/sys/unix/zsyscall_darwin_amd64.go L791-807
 function sysctl(mutable mib: [C_int], old: &byte, oldlen: &uintptr, new: &byte, newlen: uintptr) -> Error {
@@ -43,8 +45,9 @@ function sysctl(mutable mib: [C_int], old: &byte, oldlen: &uintptr, new: &byte, 
     return nil
 }
 
-let mutable libc_sysctl_trampoline_addr: uintptr = 0
+let mutable libc_sysctl_trampoline_addr: uintptr
 
+//go:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
 // adapted from internal/cpu/cpu_arm64_darwin.go
 function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     let mutable out = 0 as int32
@@ -58,7 +61,7 @@ function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     return out > 0
 }
 
-let mutable libc_sysctlbyname_trampoline_addr: uintptr = 0
+let mutable libc_sysctlbyname_trampoline_addr: uintptr
 
 // adapted from runtime/sys_darwin.go in the pattern of sysctl() above, as defined in x/sys/unix
 function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, newlen: uintptr) -> Error {
@@ -73,3 +76,7 @@ function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, new
 
 // Implemented in the runtime package (runtime/sys_darwin.go)
 extern function syscall_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
+
+//go:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
+//go:linkname syscall_syscall6 syscall.syscall6

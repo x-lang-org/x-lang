@@ -46,42 +46,42 @@ export function test_xor_bytes(mutable t: &testing::T) {
                                     {
                                         let nn = xor_bytes(d[align_d..], p, q)
                                         if not bytes::equal(d, want) {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d:\n\tp = %x\n\tq = %x\n\td = %x\n\twant %x\n", n, align_p, align_q, align_d, p, q, d, want)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d:\n\tp = %x\n\tq = %x\n\td = %x\n\twant %x\n", n, align_p, align_q, align_d, p, q, d, want)
                                         } else if nn != n {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
                                         }
                                     }
                                     let p1 = bytes::clone(p)
                                     {
                                         let nn = xor_bytes(p, p, q)
                                         if not bytes::equal(p, want[align_d..<align_d + n]) {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d:\n\tp = %x\n\tq = %x\n\td = %x\n\twant %x\n", n, align_p, align_q, align_d, p, q, d, want)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d:\n\tp = %x\n\tq = %x\n\td = %x\n\twant %x\n", n, align_p, align_q, align_d, p, q, d, want)
                                         } else if nn != n {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
                                         }
                                     }
                                     {
                                         let nn = xor_bytes(q, p1, q)
                                         if not bytes::equal(q, want[align_d..<align_d + n]) {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d:\n\tp = %x\n\tq = %x\n\td = %x\n\twant %x\n", n, align_p, align_q, align_d, p, q, d, want)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d:\n\tp = %x\n\tq = %x\n\td = %x\n\twant %x\n", n, align_p, align_q, align_d, p, q, d, want)
                                         } else if nn != n {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
                                         }
                                     }
                                     {
                                         let nn = xor_bytes(p, p, p)
                                         if not bytes::equal(p, ([byte])::with_length(n)) {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %x, want %x", n, align_p, align_q, align_d, p, ([byte])::with_length(n))
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %x, want %x", n, align_p, align_q, align_d, p, ([byte])::with_length(n))
                                         } else if nn != n {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
                                         }
                                     }
                                     {
                                         let nn = xor_bytes(p1, q, q)
                                         if not bytes::equal(p1, ([byte])::with_length(n)) {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %x, want %x", n, align_p, align_q, align_d, p1, ([byte])::with_length(n))
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %x, want %x", n, align_p, align_q, align_d, p1, ([byte])::with_length(n))
                                         } else if nn != n {
-                                            t.common.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
+                                            t.errorf("n=%d alignP=%d alignQ=%d alignD=%d: got %d, want %d", n, align_p, align_q, align_d, nn, n)
                                         }
                                     }
                                     align_d += 1
@@ -184,20 +184,23 @@ export function benchmark_xor_bytes_alignment(mutable b: &testing::B) {
 }
 
 function must_panic(mutable t: &testing::T, expected: string, f: () -> unit) {
-    t.common.helper()
+    t.helper()
     defer function() {
-        t.common.helper()
-        when recover() is {
-            nil => {
-                t.common.errorf("expected panic(%q), but did not panic", expected)
-            }
-            string as msg => {
-                if msg != expected {
-                    t.common.errorf("expected panic(%q), but got panic(%q)", expected, msg)
+        t.helper()
+        {
+            let msg = recover()
+            when msg is {
+                nil => {
+                    t.errorf("expected panic(%q), but did not panic", expected)
                 }
-            }
-            _ => {
-                t.common.errorf("expected panic(%q), but got panic(%T%v)", expected, msg, msg)
+                string as msg => {
+                    if msg != expected {
+                        t.errorf("expected panic(%q), but got panic(%q)", expected, msg)
+                    }
+                }
+                _ => {
+                    t.errorf("expected panic(%q), but got panic(%T%v)", expected, msg, msg)
+                }
             }
         }
     }()

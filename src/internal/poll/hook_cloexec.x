@@ -7,6 +7,8 @@
 module poll
 
 import syscall
+import unsafe as _
 
+//go:linkname accept4_func internal/poll.Accept4Func
 // accept4_func is used to hook the accept4 call.
 export let accept4_func: (integer, integer) -> (integer, syscall::Sockaddr, Error) = syscall::accept4

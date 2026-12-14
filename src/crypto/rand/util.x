@@ -54,9 +54,9 @@ export function prime(mutable r: io::Reader, bits: integer) -> (&big::Int, Error
     }
 }
 
-// int returns a uniform random value in [0, max). It panics if max <= 0, and
+// int_val returns a uniform random value in [0, max). It panics if max <= 0, and
 // returns an error if rand.Read returns one.
-export function int(rand: io::Reader, mutable max: &big::Int) -> (&big::Int, Error) {
+export function int_val(rand: io::Reader, mutable max: &big::Int) -> (&big::Int, Error) {
     let mutable n: &big::Int = nil
     let mutable err: Error = nil
     if max.sign() <= 0 {

@@ -15,9 +15,9 @@ import unsafe
 function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G) -> integer {
     let gsignal = getg()
     let mutable mp = gsignal.m
-    let t = SigTabT {}
+    let mutable t = SigTabT {}
     let mutable docrash: boolean = false
-    let sig: integer = 0
+    let mutable sig: integer = 0
     let mutable flags: integer = 0
     let mutable level: int32 = 0
     let mutable c = &Sigctxt { u: ureg }
@@ -34,7 +34,9 @@ function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G) -> integer {
         jump 'throw
     }
     flags = SIG_NOTIFY
-    for (sig, t) in sigtable {
+    for (_range_k, _range_v) in sigtable {
+        sig = _range_k
+        t = _range_v
         if stringslite::has_prefix(notestr, t.name) {
             flags = t.flags
             break
@@ -121,9 +123,11 @@ function sigdisable(sig: uint32) {
 function sigignore(sig: uint32) {
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     getg().m.profilehz = hz
 }

@@ -17,7 +17,7 @@ export function test_is_print(mutable t: &testing::T) {
         let mutable r = 0 as character
         while r <= unicode::MAX_RUNE {
             if is_print(r) != unicode::is_print(r) {
-                t.common.errorf("IsPrint(%U)=%t incorrect", r, is_print(r))
+                t.errorf("IsPrint(%U)=%t incorrect", r, is_print(r))
                 n += 1
                 if n > 10 {
                     return
@@ -35,7 +35,7 @@ export function test_is_graphic(mutable t: &testing::T) {
         let mutable r = 0 as character
         while r <= unicode::MAX_RUNE {
             if is_graphic(r) != unicode::is_graphic(r) {
-                t.common.errorf("IsGraphic(%U)=%t incorrect", r, is_graphic(r))
+                t.errorf("IsGraphic(%U)=%t incorrect", r, is_graphic(r))
                 n += 1
                 if n > 10 {
                     return
@@ -70,13 +70,13 @@ export function test_quote(mutable t: &testing::T) {
         {
             let out = quote(tt.in)
             if out != tt.out {
-                t.common.errorf("Quote(%s) = %s, want %s", tt.in, out, tt.out)
+                t.errorf("Quote(%s) = %s, want %s", tt.in, out, tt.out)
             }
         }
         {
             let out = append_quote("abc" as [byte], tt.in)
             if out as string != "abc" + tt.out {
-                t.common.errorf("AppendQuote(%q, %s) = %s, want %s", "abc", tt.in, out, "abc" + tt.out)
+                t.errorf("AppendQuote(%q, %s) = %s, want %s", "abc", tt.in, out, "abc" + tt.out)
             }
         }
     }
@@ -87,13 +87,13 @@ export function test_quote_to_ascii(mutable t: &testing::T) {
         {
             let out = quote_to_ascii(tt.in)
             if out != tt.ascii {
-                t.common.errorf("QuoteToASCII(%s) = %s, want %s", tt.in, out, tt.ascii)
+                t.errorf("QuoteToASCII(%s) = %s, want %s", tt.in, out, tt.ascii)
             }
         }
         {
             let out = append_quote_to_ascii("abc" as [byte], tt.in)
             if out as string != "abc" + tt.ascii {
-                t.common.errorf("AppendQuoteToASCII(%q, %s) = %s, want %s", "abc", tt.in, out, "abc" + tt.ascii)
+                t.errorf("AppendQuoteToASCII(%q, %s) = %s, want %s", "abc", tt.in, out, "abc" + tt.ascii)
             }
         }
     }
@@ -104,13 +104,13 @@ export function test_quote_to_graphic(mutable t: &testing::T) {
         {
             let out = quote_to_graphic(tt.in)
             if out != tt.graphic {
-                t.common.errorf("QuoteToGraphic(%s) = %s, want %s", tt.in, out, tt.graphic)
+                t.errorf("QuoteToGraphic(%s) = %s, want %s", tt.in, out, tt.graphic)
             }
         }
         {
             let out = append_quote_to_graphic("abc" as [byte], tt.in)
             if out as string != "abc" + tt.graphic {
-                t.common.errorf("AppendQuoteToGraphic(%q, %s) = %s, want %s", "abc", tt.in, out, "abc" + tt.graphic)
+                t.errorf("AppendQuoteToGraphic(%q, %s) = %s, want %s", "abc", tt.in, out, "abc" + tt.graphic)
             }
         }
     }
@@ -136,7 +136,7 @@ export function benchmark_quote_rune(b: &testing::B) {
     }
 }
 
-let mutable bench_quote_buf: [byte] = nil
+let mutable bench_quote_buf: [byte]
 
 export function benchmark_append_quote(b: &testing::B) {
     {
@@ -148,7 +148,7 @@ export function benchmark_append_quote(b: &testing::B) {
     }
 }
 
-let mutable bench_quote_rune_buf: [byte] = nil
+let mutable bench_quote_rune_buf: [byte]
 
 export function benchmark_append_quote_rune(b: &testing::B) {
     {
@@ -188,13 +188,13 @@ export function test_quote_rune(mutable t: &testing::T) {
         {
             let out = quote_rune(tt.in)
             if out != tt.out {
-                t.common.errorf("QuoteRune(%U) = %s, want %s", tt.in, out, tt.out)
+                t.errorf("QuoteRune(%U) = %s, want %s", tt.in, out, tt.out)
             }
         }
         {
             let out = append_quote_rune("abc" as [byte], tt.in)
             if out as string != "abc" + tt.out {
-                t.common.errorf("AppendQuoteRune(%q, %U) = %s, want %s", "abc", tt.in, out, "abc" + tt.out)
+                t.errorf("AppendQuoteRune(%q, %U) = %s, want %s", "abc", tt.in, out, "abc" + tt.out)
             }
         }
     }
@@ -205,13 +205,13 @@ export function test_quote_rune_to_ascii(mutable t: &testing::T) {
         {
             let out = quote_rune_to_ascii(tt.in)
             if out != tt.ascii {
-                t.common.errorf("QuoteRuneToASCII(%U) = %s, want %s", tt.in, out, tt.ascii)
+                t.errorf("QuoteRuneToASCII(%U) = %s, want %s", tt.in, out, tt.ascii)
             }
         }
         {
             let out = append_quote_rune_to_ascii("abc" as [byte], tt.in)
             if out as string != "abc" + tt.ascii {
-                t.common.errorf("AppendQuoteRuneToASCII(%q, %U) = %s, want %s", "abc", tt.in, out, "abc" + tt.ascii)
+                t.errorf("AppendQuoteRuneToASCII(%q, %U) = %s, want %s", "abc", tt.in, out, "abc" + tt.ascii)
             }
         }
     }
@@ -222,13 +222,13 @@ export function test_quote_rune_to_graphic(mutable t: &testing::T) {
         {
             let out = quote_rune_to_graphic(tt.in)
             if out != tt.graphic {
-                t.common.errorf("QuoteRuneToGraphic(%U) = %s, want %s", tt.in, out, tt.graphic)
+                t.errorf("QuoteRuneToGraphic(%U) = %s, want %s", tt.in, out, tt.graphic)
             }
         }
         {
             let out = append_quote_rune_to_graphic("abc" as [byte], tt.in)
             if out as string != "abc" + tt.graphic {
-                t.common.errorf("AppendQuoteRuneToGraphic(%q, %U) = %s, want %s", "abc", tt.in, out, "abc" + tt.graphic)
+                t.errorf("AppendQuoteRuneToGraphic(%q, %U) = %s, want %s", "abc", tt.in, out, "abc" + tt.graphic)
             }
         }
     }
@@ -289,7 +289,7 @@ export function test_can_backquote(mutable t: &testing::T) {
         {
             let out = can_backquote(tt.in)
             if out != tt.out {
-                t.common.errorf("CanBackquote(%q) = %v, want %v", tt.in, out, tt.out)
+                t.errorf("CanBackquote(%q) = %v, want %v", tt.in, out, tt.out)
             }
         }
     }
@@ -361,7 +361,7 @@ export function test_unquote_invalid_utf8(t: &testing::T) {
 function test_unquote_inner(mutable t: &testing::T, mutable in: string, mutable want: string, mutable want_err: Error) {
     let (mutable got, mutable got_err) = unquote(in)
     if got != want or got_err != want_err {
-        t.common.errorf("Unquote(%q) = (%q, %v), want (%q, %v)", in, got, got_err, want, want_err)
+        t.errorf("Unquote(%q) = (%q, %v), want (%q, %v)", in, got, got_err, want, want_err)
     }
     if got_err == nil {
         want = in
@@ -377,7 +377,7 @@ function test_unquote_inner(mutable t: &testing::T, mutable in: string, mutable 
         want = got
     }
     if got != want or got_err != want_err {
-        t.common.errorf("QuotedPrefix(%q) = (%q, %v), want (%q, %v)", in, got, got_err, want, want_err)
+        t.errorf("QuotedPrefix(%q) = (%q, %v), want (%q, %v)", in, got, got_err, want, want_err)
     }
 }
 

@@ -87,12 +87,12 @@ export const EXPLICIT_EXPORT: Field = 8
 const NUM_FIELDS = 9
 
 // introduced is the version a field was added.
-let introduced: [Version; 9] = [V1, 0, 0, V2, 0, V3, V4, V5, V6]
+let introduced = ([Version; NUM_FIELDS]) { V1, 0, 0, V2, 0, V3, V4, V5, V6 }
 
 // removed is the version a field was removed in or 0 for fields
 // that have not yet been deprecated.
 // (So removed[f]-1 is the last version it is included in.)
-let removed: [Version; 9] = [0, V2, V2, 0, V2, 0, 0, 0, 0]
+let removed = ([Version; NUM_FIELDS]) { 0, V2, V2, 0, V2, 0, 0, 0, 0 }
 
 // Version.has reports whether field f is present in a bitstream at version v.
 export function (v: Version).has(f: Field) -> boolean {

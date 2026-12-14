@@ -520,7 +520,7 @@ export function (self_recv: &XcoffFile).unlock() {
 }
 
 // Var used by XCOFF Generation algorithms
-let mutable xfile = XcoffFile {}
+let mutable xfile: XcoffFile
 
 // XcoffStringTable is a XCOFF string table.
 struct XcoffStringTable {
@@ -662,7 +662,7 @@ struct XcoffSymSrcFile {
 
 let mutable curr_dwscnoff = ({string: uint64})::new()
 
-let mutable curr_sym_src_file = XcoffSymSrcFile {}
+let mutable curr_sym_src_file: XcoffSymSrcFile
 
 let mutable outer_sym_size = ({string: int64})::new()
 
@@ -812,7 +812,7 @@ function (f: &XcoffFile).update_previous_file(ctxt: &Link, last: boolean) {
 // The symbol table is split with C_FILE corresponding to each package
 // and not to each source file as it should be.
 function (mutable f: &XcoffFile).write_symbol_func(ctxt: &Link, x: loader::Sym) -> [XcoffSym] {
-    let mutable syms = []
+    let mutable syms: [XcoffSym] = []
     let mutable ldr = ctxt.loader
     let mutable name = ldr.sym_name(x)
     if strings::contains(name, "-tramp") or strings::has_prefix(name, "runtime.text.") {
@@ -869,7 +869,7 @@ function (mutable f: &XcoffFile).write_symbol_func(ctxt: &Link, x: loader::Sym) 
 
 // put function used by genasmsym to write symbol table.
 function putaixsym(mutable ctxt: &Link, x: loader::Sym, t: SymbolType) {
-    let mutable syms = []
+    let mutable syms: [XcoffSym] = []
     let mutable ldr = ctxt.loader
     let mutable name = ldr.sym_name(x)
     if t == UNDEFINED_SYM {
@@ -1285,7 +1285,7 @@ function (mutable f: &XcoffFile).write_ldr_scn(mutable ctxt: &Link, global_off: 
         let mutable lds = &XcoffLdSym64 { loffset: stlen + 2, lsmtype: s.smtype, lsmclas: s.smclas }
         let sym = s.sym
         when s.smtype is {
-            XTY_ENT | XTY_SD => {
+            (XTY_ENT | XTY_SD) => {
                 lds.lvalue = ldr.sym_value(sym) as uint64
                 lds.lscnum = f.get_xcof_fscnum(ldr.sym_sect(sym))
             }
@@ -1584,6 +1584,7 @@ function (f: &XcoffFile).emit_relocations(mutable ctxt: &Link, fileoff: int64) {
             if xcoff_sect.sflags & 0xF0000 == subtyp {
                 xcoff_sect.srelptr = ctxt.out.offset() as uint64
                 xcoff_sect.snreloc = relocsect(sect, si.syms, sect.vaddr)
+                i += 1
                 continue 'dwarf_loop
             }
         }

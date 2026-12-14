@@ -594,7 +594,7 @@ export function lookup(mutable ld: &Loader, parent_path: string, parent_is_std: 
 // checking that the packages are available in the module set,
 // and updating the module set if needed.
 struct PackageLoader {
-    loader_params: LoaderParams,
+    export loader_params: LoaderParams,
     all_closes_over_tests: boolean,
     skip_import_mod_files: boolean,
     work: &par::Queue,
@@ -633,7 +633,7 @@ function (pld: &PackageLoader).error(err: Error) {
     } else if pld.loader_params.package_opts.switcher != nil {
         pld.loader_params.package_opts.switcher.error(err)
     } else {
-        base::error(err)
+        base::error_val(err)
     }
 }
 

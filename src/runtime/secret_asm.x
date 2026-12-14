@@ -6,4 +6,7 @@
 // Translated from go1.27.5 src/runtime/secret_asm.go
 module runtime
 
+import unsafe as _
+
+//go:linkname secret_erase_registers runtime.secretEraseRegisters
 extern function secret_erase_registers()

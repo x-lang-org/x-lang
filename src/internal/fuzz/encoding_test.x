@@ -29,16 +29,16 @@ export function test_unmarshal_marshal(mutable t: &testing::T) {
             let (vals, err) = unmarshal_corpus_file(test.in as [byte])
             if test.reject {
                 if err == nil {
-                    t.common.fatalf("unmarshal unexpected success")
+                    t.fatalf("unmarshal unexpected success")
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("unmarshal unexpected error: %v", err)
+                t.fatalf("unmarshal unexpected error: %v", err)
             }
             let new_b = marshal_corpus_file(vals...)
             if new_b[new_b.length() - 1] != '\n' {
-                t.common.error("didn't write final newline to corpus file")
+                t.error("didn't write final newline to corpus file")
             }
             let mutable want = test.want
             if want == "" {
@@ -47,7 +47,7 @@ export function test_unmarshal_marshal(mutable t: &testing::T) {
             want += "\n"
             let got = new_b as string
             if got != want {
-                t.common.errorf("unexpected marshaled value\ngot:\n%s\nwant:\n%s", got, want)
+                t.errorf("unexpected marshaled value\ngot:\n%s\nwant:\n%s", got, want)
             }
         })
     }
@@ -122,11 +122,11 @@ export function test_byte_round_trip(mutable t: &testing::T) {
             let buf = marshal_corpus_file(b1)
             let (vs, err) = unmarshal_corpus_file(buf)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let b2 = assert_as<byte>(vs[0])
             if b2 != b1 {
-                t.common.fatalf("unmarshaled %v, want %v:\n%s", b2, b1, buf)
+                t.fatalf("unmarshaled %v, want %v:\n%s", b2, b1, buf)
             }
             x += 1
         }
@@ -141,11 +141,11 @@ export function test_int8_round_trip(mutable t: &testing::T) {
             let buf = marshal_corpus_file(i1)
             let (vs, err) = unmarshal_corpus_file(buf)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let i2 = assert_as<int8>(vs[0])
             if i2 != i1 {
-                t.common.fatalf("unmarshaled %v, want %v:\n%s", i2, i1, buf)
+                t.fatalf("unmarshaled %v, want %v:\n%s", i2, i1, buf)
             }
             x += 1
         }
@@ -164,18 +164,18 @@ export function fuzz_float64_round_trip(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, u1: uint64) {
         let x1 = math::float64frombits(u1)
         let b = marshal_corpus_file(x1)
-        t.common.logf("marshaled math.Float64frombits(0x%x):\n%s", u1, b)
+        t.logf("marshaled math.Float64frombits(0x%x):\n%s", u1, b)
         let (xs, err) = unmarshal_corpus_file(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if xs.length() != 1 {
-            t.common.fatalf("unmarshaled %d values", xs.length())
+            t.fatalf("unmarshaled %d values", xs.length())
         }
         let x2 = assert_as<float>(xs[0])
         let u2 = math::float64bits(x2)
         if u2 != u1 {
-            t.common.errorf("unmarshaled %v (bits 0x%x)", x2, u2)
+            t.errorf("unmarshaled %v (bits 0x%x)", x2, u2)
         }
     })
 }
@@ -193,17 +193,17 @@ export function fuzz_rune_round_trip(mutable f: &testing::F) {
     f.add(0x7fffffff as character)
     f.fuzz(function(mutable t: &testing::T, r1: character) {
         let b = marshal_corpus_file(r1)
-        t.common.logf("marshaled rune(0x%x):\n%s", r1, b)
+        t.logf("marshaled rune(0x%x):\n%s", r1, b)
         let (rs, err) = unmarshal_corpus_file(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if rs.length() != 1 {
-            t.common.fatalf("unmarshaled %d values", rs.length())
+            t.fatalf("unmarshaled %d values", rs.length())
         }
         let r2 = assert_as<character>(rs[0])
         if r2 != r1 {
-            t.common.errorf("unmarshaled rune(0x%x)", r2)
+            t.errorf("unmarshaled rune(0x%x)", r2)
         }
     })
 }
@@ -214,17 +214,17 @@ export function fuzz_string_round_trip(mutable f: &testing::F) {
     f.add([unicode::REPLACEMENT_CHAR] as string)
     f.fuzz(function(mutable t: &testing::T, s1: string) {
         let b = marshal_corpus_file(s1)
-        t.common.logf("marshaled %q:\n%s", s1, b)
+        t.logf("marshaled %q:\n%s", s1, b)
         let (rs, err) = unmarshal_corpus_file(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if rs.length() != 1 {
-            t.common.fatalf("unmarshaled %d values", rs.length())
+            t.fatalf("unmarshaled %d values", rs.length())
         }
         let s2 = assert_as<string>(rs[0])
         if s2 != s1 {
-            t.common.errorf("unmarshaled %q", s2)
+            t.errorf("unmarshaled %q", s2)
         }
     })
 }

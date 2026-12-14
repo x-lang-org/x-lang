@@ -26,7 +26,7 @@ function test_response_controller_flush_inner(mutable t: &testing::T, mode: Test
         {
             let err = ctl.flush()
             if err != nil {
-                t.common.errorf("ctl.Flush() = %v, want nil", err)
+                t.errorf("ctl.Flush() = %v, want nil", err)
                 return
             }
         }
@@ -35,7 +35,7 @@ function test_response_controller_flush_inner(mutable t: &testing::T, mode: Test
     } as HandlerFunc)
     let (res, mutable err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatalf("unexpected connection error: %v", err)
+        t.fatalf("unexpected connection error: %v", err)
     }
     defer res.body.close()
     let buf = ([byte])::with_length(16)
@@ -43,12 +43,12 @@ function test_response_controller_flush_inner(mutable t: &testing::T, mode: Test
     (n, err) = res.body.read(buf)
     continuec.close()
     if err != nil or buf[..<n] as string != "one" {
-        t.common.fatalf("Body.Read = %q, %v, want %q, nil", buf[..<n] as string, err, "one")
+        t.fatalf("Body.Read = %q, %v, want %q, nil", buf[..<n] as string, err, "one")
     }
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     if err != nil or got as string != "two" {
-        t.common.fatalf("Body.Read = %q, %v, want %q, nil", got as string, err, "two")
+        t.fatalf("Body.Read = %q, %v, want %q, nil", got as string, err, "two")
     }
 }
 
@@ -64,26 +64,26 @@ function test_response_controller_hijack_inner(mutable t: &testing::T, mode: Tes
         let (c, _, err) = ctl.hijack()
         if mode == HTTP2_MODE {
             if err == nil {
-                t.common.errorf("ctl.Hijack = nil, want error")
+                t.errorf("ctl.Hijack = nil, want error")
             }
             w.header().set(HEADER, VALUE)
             return
         }
         if err != nil {
-            t.common.errorf("ctl.Hijack = _, _, %v, want _, _, nil", err)
+            t.errorf("ctl.Hijack = _, _, %v, want _, _, nil", err)
             return
         }
         fmt::fprintf(c, "HTTP/1.0 200 OK\r\n%v: %v\r\nContent-Length: 0\r\n\r\n", HEADER, VALUE)
     } as HandlerFunc)
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = res.header.get(HEADER)
         let want = VALUE
         if got != want {
-            t.common.errorf("response header %q = %q, want %q", HEADER, got, want)
+            t.errorf("response header %q = %q, want %q", HEADER, got, want)
         }
     }
 }
@@ -99,44 +99,44 @@ function test_response_controller_set_past_write_deadline_inner(mutable t: &test
         {
             let err = ctl.flush()
             if err != nil {
-                t.common.errorf("before setting deadline: ctl.Flush() = %v, want nil", err)
+                t.errorf("before setting deadline: ctl.Flush() = %v, want nil", err)
             }
         }
         {
             let err = ctl.set_write_deadline(time::now().add(-10 * time::SECOND))
             if err != nil {
-                t.common.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
             }
         }
         w.write("two" as [byte])
         {
             let err = ctl.flush()
             if err == nil {
-                t.common.errorf("after setting deadline: ctl.Flush() = nil, want non-nil")
+                t.errorf("after setting deadline: ctl.Flush() = nil, want non-nil")
             }
         }
         {
             let err = ctl.set_write_deadline(time::now().add(1 * time::HOUR))
             if err != nil {
-                t.common.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
             }
         }
         w.write("three" as [byte])
         {
             let err = ctl.flush()
             if err == nil {
-                t.common.errorf("after resetting deadline: ctl.Flush() = nil, want non-nil")
+                t.errorf("after resetting deadline: ctl.Flush() = nil, want non-nil")
             }
         }
     } as HandlerFunc)
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatalf("unexpected connection error: %v", err)
+        t.fatalf("unexpected connection error: %v", err)
     }
     defer res.body.close()
     let (b, _) = io::read_all(res.body)
     if b as string != "one" {
-        t.common.errorf("unexpected body: %q", b as string)
+        t.errorf("unexpected body: %q", b as string)
     }
 }
 
@@ -153,14 +153,14 @@ function test_response_controller_set_future_write_deadline_inner(mutable t: &te
         {
             let err = ctl.flush()
             if err != nil {
-                t.common.errorf("ctl.Flush() = %v, want nil", err)
+                t.errorf("ctl.Flush() = %v, want nil", err)
             }
         }
         startwritec.receive()
         {
             let err = ctl.set_write_deadline(time::now().add(1 * time::MILLISECOND))
             if err != nil {
-                t.common.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
             }
         }
         let (_, err) = io::copy(w, 'a' as NeverEnding)
@@ -169,16 +169,16 @@ function test_response_controller_set_future_write_deadline_inner(mutable t: &te
     let (res, mutable err) = cst.c.get(cst.ts.url)
     startwritec.close()
     if err != nil {
-        t.common.fatalf("unexpected connection error: %v", err)
+        t.fatalf("unexpected connection error: %v", err)
     }
     defer res.body.close()
     (_, err) = io::copy(io::discard, res.body)
     if err == nil {
-        t.common.errorf("client reading from truncated request body: got nil error, want non-nil")
+        t.errorf("client reading from truncated request body: got nil error, want non-nil")
     }
     err = errc.receive()
     if not errors::is(err, os::err_deadline_exceeded) {
-        t.common.errorf("server timed out writing request body: got err %v; want os.ErrDeadlineExceeded", err)
+        t.errorf("server timed out writing request body: got err %v; want os.ErrDeadlineExceeded", err)
     }
 }
 
@@ -196,31 +196,31 @@ function test_response_controller_set_past_read_deadline_inner(mutable t: &testi
         let (n, mutable err) = io::read_full(r.body, b)
         b = b[..<n]
         if err != nil or b as string != "one" {
-            t.common.errorf("before setting read deadline: Read = %v, %q, want nil, %q", err, b as string, "one")
+            t.errorf("before setting read deadline: Read = %v, %q, want nil, %q", err, b as string, "one")
             return
         }
         {
             let err = ctl.set_read_deadline(time::now())
             if err != nil {
-                t.common.errorf("ctl.SetReadDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetReadDeadline() = %v, want nil", err)
                 return
             }
         }
         (b, err) = io::read_all(r.body)
         if err == nil or b as string != "" {
-            t.common.errorf("after setting read deadline: Read = %q, nil, want error", b as string)
+            t.errorf("after setting read deadline: Read = %q, nil, want error", b as string)
         }
         readc.close()
         {
             let err = ctl.set_read_deadline(time::Time {})
             if err != nil {
-                t.common.errorf("ctl.SetReadDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetReadDeadline() = %v, want nil", err)
                 return
             }
         }
         (b, err) = io::read_all(r.body)
         if err == nil {
-            t.common.errorf("after resetting read deadline: Read = %q, nil, want error", b as string)
+            t.errorf("after resetting read deadline: Read = %q, nil, want error", b as string)
         }
     } as HandlerFunc)
     let (pr, mutable pw) = io::pipe()
@@ -238,7 +238,7 @@ function test_response_controller_set_past_read_deadline_inner(mutable t: &testi
                     readc.receive() => {
                     }
                     _ => {
-                        t.common.errorf("server handler unexpectedly exited without closing readc")
+                        t.errorf("server handler unexpectedly exited without closing readc")
                         return
                     }
                 }
@@ -264,25 +264,25 @@ function test_response_controller_set_future_read_deadline_inner(mutable t: &tes
         {
             let err = ctl.set_read_deadline(time::now().add(1 * time::MILLISECOND))
             if err != nil {
-                t.common.errorf("ctl.SetReadDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetReadDeadline() = %v, want nil", err)
             }
         }
         let (_, err) = io::copy(io::discard, req.body)
         if not errors::is(err, os::err_deadline_exceeded) {
-            t.common.errorf("server timed out reading request body: got err %v; want os.ErrDeadlineExceeded", err)
+            t.errorf("server timed out reading request body: got err %v; want os.ErrDeadlineExceeded", err)
         }
         w.write(resp_body as [byte])
     } as HandlerFunc)
     let (pr, mutable pw) = io::pipe()
     let (res, mutable err) = cst.c.post(cst.ts.url, "text/apocryphal", pr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     if got as string != resp_body or err != nil {
-        t.common.errorf("client read response body: %q, %v; want %q, nil", got as string, err, resp_body)
+        t.errorf("client read response body: %q, %v; want %q, nil", got as string, err, resp_body)
     }
     pw.close()
 }
@@ -318,25 +318,25 @@ function test_wrapped_response_controller_inner(mutable t: &testing::T, mode: Te
         {
             let err = ctl.flush()
             if err != nil {
-                t.common.errorf("ctl.Flush() = %v, want nil", err)
+                t.errorf("ctl.Flush() = %v, want nil", err)
             }
         }
         {
             let err = ctl.set_read_deadline(time::Time {})
             if err != nil {
-                t.common.errorf("ctl.SetReadDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetReadDeadline() = %v, want nil", err)
             }
         }
         {
             let err = ctl.set_write_deadline(time::Time {})
             if err != nil {
-                t.common.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetWriteDeadline() = %v, want nil", err)
             }
         }
     } as HandlerFunc)
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatalf("unexpected connection error: %v", err)
+        t.fatalf("unexpected connection error: %v", err)
     }
     io::copy(io::discard, res.body)
     defer res.body.close()
@@ -353,7 +353,7 @@ function test_response_controller_enable_full_duplex_inner(mutable t: &testing::
             let err = ctl.enable_full_duplex()
             if err != nil {
                 if mode != HTTP2_MODE {
-                    t.common.errorf("ctl.EnableFullDuplex() = %v, want nil", err)
+                    t.errorf("ctl.EnableFullDuplex() = %v, want nil", err)
                 }
             }
         }
@@ -372,7 +372,7 @@ function test_response_controller_enable_full_duplex_inner(mutable t: &testing::
     let (pr, mutable pw) = io::pipe()
     let (res, err) = cst.c.post(cst.ts.url, "text/apocryphal", pr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     {
@@ -381,18 +381,18 @@ function test_response_controller_enable_full_duplex_inner(mutable t: &testing::
             {
                 let (_, err) = pw.write([i])
                 if err != nil {
-                    t.common.fatalf("Write: %v", err)
+                    t.fatalf("Write: %v", err)
                 }
             }
             let buf: [byte; 1] = ([byte; 1])::zero()
             {
                 let (n, err) = res.body.read(buf[..])
                 if n != 1 or err != nil {
-                    t.common.fatalf("Read: %v, %v", n, err)
+                    t.fatalf("Read: %v, %v", n, err)
                 }
             }
             if buf[0] != i {
-                t.common.fatalf("read byte %v, want %v", buf[0], i)
+                t.fatalf("read byte %v, want %v", buf[0], i)
             }
             i += 1
         }
@@ -406,14 +406,14 @@ export function test_issue58237(mutable t: &testing::T) {
         {
             let err = ctl.set_read_deadline(time::now().add(1 * time::MILLISECOND))
             if err != nil {
-                t.common.errorf("ctl.SetReadDeadline() = %v, want nil", err)
+                t.errorf("ctl.SetReadDeadline() = %v, want nil", err)
             }
         }
         time::sleep(10 * time::MILLISECOND)
     } as HandlerFunc)
     let (res, err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }

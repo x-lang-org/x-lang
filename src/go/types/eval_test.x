@@ -19,22 +19,22 @@ import go.types as .
 function test_eval(mutable t: &testing::T, fset: &token::FileSet, pkg: &Package, pos: token::Pos, expr: string, typ: Type, typ_str: string, val_str: string) {
     let (got_tv, err) = eval(fset, pkg, pos, expr)
     if err != nil {
-        t.common.errorf("Eval(%q) failed: %s", expr, err)
+        t.errorf("Eval(%q) failed: %s", expr, err)
         return
     }
     if got_tv.type == nil {
-        t.common.errorf("Eval(%q) got nil type but no error", expr)
+        t.errorf("Eval(%q) got nil type but no error", expr)
         return
     }
     if typ != nil {
         if not identical(got_tv.type, typ) {
-            t.common.errorf("Eval(%q) got type %s, want %s", expr, got_tv.type, typ)
+            t.errorf("Eval(%q) got type %s, want %s", expr, got_tv.type, typ)
             return
         }
     } else {
         let got_str = got_tv.type.string()
         if got_str != typ_str {
-            t.common.errorf("Eval(%q) got type %s, want %s", expr, got_str, typ_str)
+            t.errorf("Eval(%q) got type %s, want %s", expr, got_str, typ_str)
             return
         }
     }
@@ -43,7 +43,7 @@ function test_eval(mutable t: &testing::T, fset: &token::FileSet, pkg: &Package,
         got_str = got_tv.value.exact_string()
     }
     if got_str != val_str {
-        t.common.errorf("Eval(%q) got value %s, want %s", expr, got_str, val_str)
+        t.errorf("Eval(%q) got value %s, want %s", expr, got_str, val_str)
     }
 }
 
@@ -81,7 +81,7 @@ export function test_eval_pos(mutable t: &testing::T) {
     for (i, src) in sources {
         let (file, err) = parser::parse_file(fset, "p", src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
         if err != nil {
-            t.common.fatalf("could not parse file %d: %s", i, err)
+            t.fatalf("could not parse file %d: %s", i, err)
         }
         if strings::contains(src, "interface{R}.Read") {
             continue
@@ -91,7 +91,7 @@ export function test_eval_pos(mutable t: &testing::T) {
     let mutable conf = Config { importer: default_importer(fset) }
     let (pkg, err) = conf.check("p", fset, files, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
         for group in file.comments {
@@ -126,7 +126,7 @@ export function test_check_expr(mutable t: &testing::T) {
     let mutable conf = Config { importer: default_importer(fset) }
     let (pkg, err) = conf.check("p", fset, [f], nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let check_expr = function(pos: token::Pos, str: string) -> (Object, Error) {
         let (expr, err) = parser::parse_expr_from(fset, "eval", str, 0)
@@ -174,11 +174,11 @@ export function test_check_expr(mutable t: &testing::T) {
                 let (expr, want_obj) = split(s[2..<s.length() - 2], "=>")
                 let (obj, err) = check_expr(pos, expr)
                 if err != nil {
-                    t.common.errorf("%s: %s", fset.position(pos), err)
+                    t.errorf("%s: %s", fset.position(pos), err)
                     continue
                 }
                 if obj.string() != want_obj {
-                    t.common.errorf("%s: checkExpr(%s) = %s, want %v", fset.position(pos), expr, obj, want_obj)
+                    t.errorf("%s: checkExpr(%s) = %s, want %v", fset.position(pos), expr, obj, want_obj)
                 }
             }
         }
@@ -192,7 +192,7 @@ export function test_issue65898(mutable t: &testing::T) {
     let mutable conf = types::Config {}
     let (pkg, err) = conf.check(pkg_name(SRC), fset, [f], nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for d in f.decls {
         {
@@ -201,13 +201,13 @@ export function test_issue65898(mutable t: &testing::T) {
                 {
                     let err = types::check_expr(fset, pkg, fun.type.pos(), fun.type, nil)
                     if err == nil or not strings::contains(err.error(), "undefined") {
-                        t.common.fatalf("got %s, want undefined error", err)
+                        t.fatalf("got %s, want undefined error", err)
                     }
                 }
                 {
                     let err = types::check_expr(fset, pkg, fun.type.end(), fun.type, nil)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }

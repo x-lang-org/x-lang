@@ -9,9 +9,10 @@ module unix
 import syscall
 import unsafe
 
-//go:linkname ioctlPtr syscall.ioctlPtr
+//go:linkname ioctl_ptr syscall.ioctlPtr
 extern function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error
 
+//go:linkname tcsetpgrp internal/syscall/unix.Tcsetpgrp
 export function tcsetpgrp(fd: integer, mutable pgid: int32) -> Error {
     return ioctl_ptr(fd, syscall::TIOCSPGRP, (&pgid) as unsafe::Pointer)
 }

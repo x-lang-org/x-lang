@@ -36,11 +36,11 @@ function block_shani() {
         notq(tmp)
         andq(tmp, stack_ptr)
     }
-    let e0_save = Mem { stack_ptr }
-    let abcd_save = Mem { stack_ptr }.offset(16)
+    let e0_save = Mem { base: stack_ptr }
+    let abcd_save = Mem { base: stack_ptr }.offset(16)
     comment("Load initial hash state")
-    pinsrd(imm(3), Mem { digest }.offset(16), e0)
-    vmovdqu(Mem { digest }, abcd)
+    pinsrd(imm(3), Mem { base: digest }.offset(16), e0)
+    vmovdqu(Mem { base: digest }, abcd)
     pand(upper_mask(), e0)
     pshufd(imm(0x1b), abcd, abcd)
     vmovdqa(flip_mask(), shuf_mask)
@@ -49,20 +49,20 @@ function block_shani() {
     vmovdqa(e0, e0_save)
     vmovdqa(abcd, abcd_save)
     comment("Rounds 0-3")
-    vmovdqu(Mem { data }, msg0)
+    vmovdqu(Mem { base: data }, msg0)
     pshufb(shuf_mask, msg0)
     paddd(msg0, e0)
     vmovdqa(abcd, e1)
     sha1_rnds4(imm(0), e0, abcd)
     comment("Rounds 4-7")
-    vmovdqu(Mem { data }.offset(16), msg1)
+    vmovdqu(Mem { base: data }.offset(16), msg1)
     pshufb(shuf_mask, msg1)
     sha1_nexte(msg1, e1)
     vmovdqa(abcd, e0)
     sha1_rnds4(imm(0), e1, abcd)
     sha1_msg1(msg1, msg0)
     comment("Rounds 8-11")
-    vmovdqu(Mem { data }.offset(16 * 2), msg2)
+    vmovdqu(Mem { base: data }.offset(16 * 2), msg2)
     pshufb(shuf_mask, msg2)
     sha1_nexte(msg2, e0)
     vmovdqa(abcd, e1)
@@ -75,7 +75,7 @@ function block_shani() {
         let mutable a = e1
         let mutable b = e0
         if i == 0 {
-            vmovdqu(Mem { data }.offset(16 * 3), msg3)
+            vmovdqu(Mem { base: data }.offset(16 * 3), msg3)
             pshufb(shuf_mask, msg3)
         }
         if i % 2 == 1 {
@@ -113,8 +113,8 @@ function block_shani() {
     jne(label_ref("loop"))
     comment("Write the hash state back to digest")
     pshufd(imm(0x1b), abcd, abcd)
-    vmovdqu(abcd, Mem { digest })
-    pextrd(imm(3), e0, Mem { digest }.offset(16))
+    vmovdqu(abcd, Mem { base: digest })
+    pextrd(imm(3), e0, Mem { base: digest }.offset(16))
     label("done")
     ret()
 }

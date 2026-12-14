@@ -82,7 +82,7 @@ export function arg_liveness(mutable fn: &ir::Func, mutable f: &ssa::Func, mutab
         lv.args = lv.args[..<10]
     }
     let always_live = function(mutable n: &ir::Name) -> boolean {
-        return n.addrtaken() or not ssa::can_ssa(n.mini_expr.type())
+        return n.addrtaken() or not ssa::can_ssa(n.type())
     }
     while lv.args.length() > 0 and always_live(lv.args[0].n) {
         lv.args = lv.args[1..]
@@ -252,7 +252,7 @@ function (mutable lv: &ArgLiveness).emit() -> &obj::LSym {
     let mutable lsym = base::ctxt.lookup(lv.fn.l_sym.name + ".argliveinfo")
     lsym.attribute.set(obj::ATTR_CONTENT_ADDRESSABLE, true)
     lsym.align = 1
-    let mutable off = objw::uint8(lsym, 0, arg_offsets[0])
+    let mutable off = objw::uint8_val(lsym, 0, arg_offsets[0])
     for (idx, live) in liveness_maps {
         idx2off[idx] = off
         off = objw::bit_vec(lsym, off, live)

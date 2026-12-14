@@ -40,29 +40,32 @@ let wtf8tests: [struct { str: string, wstr: [uint16] }] = [
     struct { str: string, wstr: [uint16] } { str: "\xF4\x8F\xBF\xBF", wstr: [0xDBFF, 0xDFFF] }
 ]
 
+//go:linkname test_wtf16_rountrip syscall.TestWTF16Rountrip
 export function test_wtf16_rountrip(mutable t: &testing::T) {
     for tt in wtf8tests {
         t.run(fmt::sprintf("%X", tt.str), function(mutable t: &testing::T) {
             let got = syscall::encode_wtf16(tt.str, nil)
             let got2 = syscall::decode_wtf16(got, nil) as string
             if got2 != tt.str {
-                t.common.errorf("got:\n%s\nwant:\n%s", got2, tt.str)
+                t.errorf("got:\n%s\nwant:\n%s", got2, tt.str)
             }
         })
     }
 }
 
+//go:linkname test_wtf16_golden syscall.TestWTF16Golden
 export function test_wtf16_golden(mutable t: &testing::T) {
     for tt in wtf8tests {
         t.run(fmt::sprintf("%X", tt.str), function(mutable t: &testing::T) {
             let got = syscall::encode_wtf16(tt.str, nil)
             if not slices::equal(got, tt.wstr) {
-                t.common.errorf("got:\n%v\nwant:\n%v", got, tt.wstr)
+                t.errorf("got:\n%v\nwant:\n%v", got, tt.wstr)
             }
         })
     }
 }
 
+//go:linkname fuzz_encode_wtf16 syscall.FuzzEncodeWTF16
 export function fuzz_encode_wtf16(mutable f: &testing::F) {
     for tt in wtf8tests {
         f.add(tt.str)
@@ -73,12 +76,13 @@ export function fuzz_encode_wtf16(mutable f: &testing::F) {
         if utf8::valid_string(b) {
             let want = utf16::encode(b as [character])
             if not slices::equal(got, want) {
-                t.common.errorf("got:\n%v\nwant:\n%v", got, want)
+                t.errorf("got:\n%v\nwant:\n%v", got, want)
             }
         }
     })
 }
 
+//go:linkname fuzz_decode_wtf16 syscall.FuzzDecodeWTF16
 export function fuzz_decode_wtf16(mutable f: &testing::F) {
     for tt in wtf8tests {
         let b = unsafe::slice(unsafe::slice_data(tt.wstr) as unsafe::Pointer as &uint8, tt.wstr.length() * 2)
@@ -90,12 +94,12 @@ export function fuzz_decode_wtf16(mutable f: &testing::F) {
         if utf8::valid(got) {
             let want = utf16::decode(u16)
             if got as string != want as string {
-                t.common.errorf("got:\n%s\nwant:\n%s", got as string, want as string)
+                t.errorf("got:\n%s\nwant:\n%s", got as string, want as string)
             }
         }
         let got2 = syscall::encode_wtf16(got as string, nil)
         if not slices::equal(got2, u16) {
-            t.common.errorf("got:\n%v\nwant:\n%v", got2, u16)
+            t.errorf("got:\n%v\nwant:\n%v", got2, u16)
         }
     })
 }

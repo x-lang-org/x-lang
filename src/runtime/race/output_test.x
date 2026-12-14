@@ -15,19 +15,21 @@ import regexp
 import runtime
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_output runtime/race.TestOutput
 export function test_output(mutable t: &testing::T) {
-    let pkgdir = t.common.temp_dir()
+    let pkgdir = t.temp_dir()
     let (out, err) = exec::command(testenv::go_tool_path(t), "install", "-race", "-pkgdir=" + pkgdir, "testing").combined_output()
     if err != nil {
-        t.common.fatalf("go install -race: %v\n%s", err, out)
+        t.fatalf("go install -race: %v\n%s", err, out)
     }
     for test in tests {
         t.run(test.name, function(mutable t: &testing::T) {
             if test.goos != "" and test.goos != runtime::GOOS {
-                t.common.skipf("runs only on %v", test.goos)
+                t.skipf("runs only on %v", test.goos)
             }
-            let dir = t.common.temp_dir()
+            let dir = t.temp_dir()
             let mutable source = "main.go"
             if test.run == "test" {
                 source = "main_test.go"
@@ -35,17 +37,17 @@ export function test_output(mutable t: &testing::T) {
             let src = filepath::join(dir, source)
             let (mutable f, mutable err) = os::create(src)
             if err != nil {
-                t.common.fatalf("failed to create file: %v", err)
+                t.fatalf("failed to create file: %v", err)
             }
             (_, err) = f.write_string(test.source)
             if err != nil {
                 f.close()
-                t.common.fatalf("failed to write: %v", err)
+                t.fatalf("failed to write: %v", err)
             }
             {
                 let err = f.close()
                 if err != nil {
-                    t.common.fatalf("failed to close file: %v", err)
+                    t.fatalf("failed to close file: %v", err)
                 }
             }
             let mutable cmd = exec::command(testenv::go_tool_path(t), test.run, "-race", "-pkgdir=" + pkgdir, src)
@@ -72,7 +74,7 @@ export function test_output(mutable t: &testing::T) {
                         exp += fmt::sprintf("pattern %d:\n%v\n", k, re)
                     }
                 }
-                t.common.fatalf("failed test case: %sgot:\n%s", exp, got)
+                t.fatalf("failed test case: %sgot:\n%s", exp, got)
             }
         })
     }

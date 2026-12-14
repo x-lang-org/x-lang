@@ -117,7 +117,7 @@ export function test_abi_utils_empty_field_at_end_of_struct(mutable t: &testing:
     let typ = mkstruct(i64, i64, mkstruct())
     let have = config_amd64.num_param_regs(typ)
     if have != 2 {
-        t.common.errorf("NumParams(%v): have %v, want %v", typ, have, 2)
+        t.errorf("NumParams(%v): have %v, want %v", typ, have, 2)
     }
 }
 
@@ -199,6 +199,6 @@ export function test_abi_utils_compute_padding(mutable t: &testing::T) {
     let want = "[1 0 0 0]"
     let got = fmt::sprintf("%+v", padding)
     if got != want {
-        t.common.errorf("padding mismatch: wanted %q got %q\n", want, got)
+        t.errorf("padding mismatch: wanted %q got %q\n", want, got)
     }
 }

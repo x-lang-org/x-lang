@@ -8,9 +8,9 @@ module testing_test
 import testing
 import time
 
-let mutable sink = time::Time {}
+let mutable sink: time::Time
 
-let mutable sink_hpt: testing::HighPrecisionTime = any::zero()
+let mutable sink_hpt: testing::HighPrecisionTime
 
 export function benchmark_time_now(b: &testing::B) {
     {

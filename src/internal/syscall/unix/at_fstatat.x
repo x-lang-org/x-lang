@@ -9,6 +9,7 @@ module unix
 import syscall
 import unsafe
 
+//go:linkname fstatat internal/syscall/unix.Fstatat
 export function fstatat(dirfd: integer, path: string, stat: &syscall::Stat_t, flags: integer) -> Error {
     let mutable p: &byte = nil
     let mutable err: Error = nil

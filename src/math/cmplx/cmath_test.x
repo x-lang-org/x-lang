@@ -507,7 +507,7 @@ let vc_polar_sc: [complex64] = [nan()]
 
 let polar_sc: [Ff] = [Ff { r: math::nan(), theta: math::nan() }]
 
-let vc_pow_sc: [[complex64; 2]] = [[nan(), nan()], [0, nan()]]
+let vc_pow_sc: [[complex64; 2]] = [([complex64; 2]) { nan(), nan() }, ([complex64; 2]) { 0, nan() }]
 
 let pow_sc: [complex64] = [nan(), nan()]
 
@@ -589,10 +589,14 @@ let zero = 0.0
 let eps = 1.0 / (1 << 53)
 
 let branch_points: [[complex64; 2]] = [
-    [complex(2.0, zero), complex(2.0, eps)], [complex(2.0, -zero), complex(2.0, -eps)],
-    [complex(-2.0, zero), complex(-2.0, eps)], [complex(-2.0, -zero), complex(-2.0, -eps)],
-    [complex(zero, 2.0), complex(eps, 2.0)], [complex(-zero, 2.0), complex(-eps, 2.0)],
-    [complex(zero, -2.0), complex(eps, -2.0)], [complex(-zero, -2.0), complex(-eps, -2.0)]
+    ([complex64; 2]) { complex(2.0, zero), complex(2.0, eps) },
+    ([complex64; 2]) { complex(2.0, -zero), complex(2.0, -eps) },
+    ([complex64; 2]) { complex(-2.0, zero), complex(-2.0, eps) },
+    ([complex64; 2]) { complex(-2.0, -zero), complex(-2.0, -eps) },
+    ([complex64; 2]) { complex(zero, 2.0), complex(eps, 2.0) },
+    ([complex64; 2]) { complex(-zero, 2.0), complex(-eps, 2.0) },
+    ([complex64; 2]) { complex(zero, -2.0), complex(eps, -2.0) },
+    ([complex64; 2]) { complex(-zero, -2.0), complex(-eps, -2.0) }
 ]
 
 // functions borrowed from pkg/math/all_test.go
@@ -672,7 +676,7 @@ export function test_abs(mutable t: &testing::T) {
             {
                 let f = abs(vc[i])
                 if not veryclose(abs_inner[i], f) {
-                    t.common.errorf("Abs(%g) = %g, want %g", vc[i], f, abs_inner[i])
+                    t.errorf("Abs(%g) = %g, want %g", vc[i], f, abs_inner[i])
                 }
             }
             i += 1
@@ -684,7 +688,7 @@ export function test_abs(mutable t: &testing::T) {
             {
                 let f = abs(vc_abs_sc[i])
                 if not alike(abs_sc[i], f) {
-                    t.common.errorf("Abs(%g) = %g, want %g", vc_abs_sc[i], f, abs_sc[i])
+                    t.errorf("Abs(%g) = %g, want %g", vc_abs_sc[i], f, abs_sc[i])
                 }
             }
             i += 1
@@ -699,7 +703,7 @@ export function test_acos(mutable t: &testing::T) {
             {
                 let f = acos(vc[i])
                 if not c_soclose(acos_inner[i], f, 1e-14) {
-                    t.common.errorf("Acos(%g) = %g, want %g", vc[i], f, acos_inner[i])
+                    t.errorf("Acos(%g) = %g, want %g", vc[i], f, acos_inner[i])
                 }
             }
             i += 1
@@ -709,7 +713,7 @@ export function test_acos(mutable t: &testing::T) {
         {
             let f = acos(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Acos(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Acos(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -718,7 +722,7 @@ export function test_acos(mutable t: &testing::T) {
         {
             let f = acos(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Acos(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Acos(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
     }
@@ -727,7 +731,7 @@ export function test_acos(mutable t: &testing::T) {
             let f0 = acos(pt[0])
             let f1 = acos(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Acos(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Acos(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -740,7 +744,7 @@ export function test_acosh(mutable t: &testing::T) {
             {
                 let f = acosh(vc[i])
                 if not c_soclose(acosh_inner[i], f, 1e-14) {
-                    t.common.errorf("Acosh(%g) = %g, want %g", vc[i], f, acosh_inner[i])
+                    t.errorf("Acosh(%g) = %g, want %g", vc[i], f, acosh_inner[i])
                 }
             }
             i += 1
@@ -750,7 +754,7 @@ export function test_acosh(mutable t: &testing::T) {
         {
             let f = acosh(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Acosh(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Acosh(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -759,7 +763,7 @@ export function test_acosh(mutable t: &testing::T) {
         {
             let f = acosh(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Acosh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Acosh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
     }
@@ -768,7 +772,7 @@ export function test_acosh(mutable t: &testing::T) {
             let f0 = acosh(pt[0])
             let f1 = acosh(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Acosh(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Acosh(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -781,7 +785,7 @@ export function test_asin(mutable t: &testing::T) {
             {
                 let f = asin(vc[i])
                 if not c_soclose(asin_inner[i], f, 1e-14) {
-                    t.common.errorf("Asin(%g) = %g, want %g", vc[i], f, asin_inner[i])
+                    t.errorf("Asin(%g) = %g, want %g", vc[i], f, asin_inner[i])
                 }
             }
             i += 1
@@ -791,7 +795,7 @@ export function test_asin(mutable t: &testing::T) {
         {
             let f = asin(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Asin(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Asin(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -800,7 +804,7 @@ export function test_asin(mutable t: &testing::T) {
         {
             let f = asin(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Asin(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Asin(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -809,7 +813,7 @@ export function test_asin(mutable t: &testing::T) {
         {
             let f = asin(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Asin(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Asin(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -818,7 +822,7 @@ export function test_asin(mutable t: &testing::T) {
             let f0 = asin(pt[0])
             let f1 = asin(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Asin(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Asin(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -831,7 +835,7 @@ export function test_asinh(mutable t: &testing::T) {
             {
                 let f = asinh(vc[i])
                 if not c_soclose(asinh_inner[i], f, 4e-15) {
-                    t.common.errorf("Asinh(%g) = %g, want %g", vc[i], f, asinh_inner[i])
+                    t.errorf("Asinh(%g) = %g, want %g", vc[i], f, asinh_inner[i])
                 }
             }
             i += 1
@@ -841,7 +845,7 @@ export function test_asinh(mutable t: &testing::T) {
         {
             let f = asinh(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Asinh(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Asinh(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -850,7 +854,7 @@ export function test_asinh(mutable t: &testing::T) {
         {
             let f = asinh(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Asinh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Asinh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -859,7 +863,7 @@ export function test_asinh(mutable t: &testing::T) {
         {
             let f = asinh(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Asinh(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Asinh(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -868,7 +872,7 @@ export function test_asinh(mutable t: &testing::T) {
             let f0 = asinh(pt[0])
             let f1 = asinh(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Asinh(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Asinh(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -881,7 +885,7 @@ export function test_atan(mutable t: &testing::T) {
             {
                 let f = atan(vc[i])
                 if not c_veryclose(atan_inner[i], f) {
-                    t.common.errorf("Atan(%g) = %g, want %g", vc[i], f, atan_inner[i])
+                    t.errorf("Atan(%g) = %g, want %g", vc[i], f, atan_inner[i])
                 }
             }
             i += 1
@@ -891,7 +895,7 @@ export function test_atan(mutable t: &testing::T) {
         {
             let f = atan(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Atan(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Atan(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -900,7 +904,7 @@ export function test_atan(mutable t: &testing::T) {
         {
             let f = atan(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Atan(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Atan(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -909,7 +913,7 @@ export function test_atan(mutable t: &testing::T) {
         {
             let f = atan(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Atan(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Atan(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -918,7 +922,7 @@ export function test_atan(mutable t: &testing::T) {
             let f0 = atan(pt[0])
             let f1 = atan(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Atan(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Atan(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -931,7 +935,7 @@ export function test_atanh(mutable t: &testing::T) {
             {
                 let f = atanh(vc[i])
                 if not c_veryclose(atanh_inner[i], f) {
-                    t.common.errorf("Atanh(%g) = %g, want %g", vc[i], f, atanh_inner[i])
+                    t.errorf("Atanh(%g) = %g, want %g", vc[i], f, atanh_inner[i])
                 }
             }
             i += 1
@@ -941,7 +945,7 @@ export function test_atanh(mutable t: &testing::T) {
         {
             let f = atanh(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Atanh(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Atanh(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -950,7 +954,7 @@ export function test_atanh(mutable t: &testing::T) {
         {
             let f = atanh(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Atanh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Atanh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -959,7 +963,7 @@ export function test_atanh(mutable t: &testing::T) {
         {
             let f = atanh(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Atanh(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Atanh(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -968,7 +972,7 @@ export function test_atanh(mutable t: &testing::T) {
             let f0 = atanh(pt[0])
             let f1 = atanh(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Atanh(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Atanh(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -981,7 +985,7 @@ export function test_conj(mutable t: &testing::T) {
             {
                 let f = conj(vc[i])
                 if not c_veryclose(conj_inner[i], f) {
-                    t.common.errorf("Conj(%g) = %g, want %g", vc[i], f, conj_inner[i])
+                    t.errorf("Conj(%g) = %g, want %g", vc[i], f, conj_inner[i])
                 }
             }
             i += 1
@@ -993,7 +997,7 @@ export function test_conj(mutable t: &testing::T) {
             {
                 let f = conj(vc_conj_sc[i])
                 if not c_alike(conj_sc[i], f) {
-                    t.common.errorf("Conj(%g) = %g, want %g", vc_conj_sc[i], f, conj_sc[i])
+                    t.errorf("Conj(%g) = %g, want %g", vc_conj_sc[i], f, conj_sc[i])
                 }
             }
             i += 1
@@ -1008,7 +1012,7 @@ export function test_cos(mutable t: &testing::T) {
             {
                 let f = cos(vc[i])
                 if not c_soclose(cos_inner[i], f, 3e-15) {
-                    t.common.errorf("Cos(%g) = %g, want %g", vc[i], f, cos_inner[i])
+                    t.errorf("Cos(%g) = %g, want %g", vc[i], f, cos_inner[i])
                 }
             }
             i += 1
@@ -1018,7 +1022,7 @@ export function test_cos(mutable t: &testing::T) {
         {
             let f = cos(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Cos(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Cos(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1027,7 +1031,7 @@ export function test_cos(mutable t: &testing::T) {
         {
             let f = cos(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Cos(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Cos(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -1036,7 +1040,7 @@ export function test_cos(mutable t: &testing::T) {
         {
             let f = cos(-v.in)
             if not c_alike(v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Cos(%g) = %g, want %g", -v.in, f, v.want)
+                t.errorf("Cos(%g) = %g, want %g", -v.in, f, v.want)
             }
         }
     }
@@ -1049,7 +1053,7 @@ export function test_cosh(mutable t: &testing::T) {
             {
                 let f = cosh(vc[i])
                 if not c_soclose(cosh_inner[i], f, 2e-15) {
-                    t.common.errorf("Cosh(%g) = %g, want %g", vc[i], f, cosh_inner[i])
+                    t.errorf("Cosh(%g) = %g, want %g", vc[i], f, cosh_inner[i])
                 }
             }
             i += 1
@@ -1059,7 +1063,7 @@ export function test_cosh(mutable t: &testing::T) {
         {
             let f = cosh(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Cosh(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Cosh(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1068,7 +1072,7 @@ export function test_cosh(mutable t: &testing::T) {
         {
             let f = cosh(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Cosh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Cosh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -1077,7 +1081,7 @@ export function test_cosh(mutable t: &testing::T) {
         {
             let f = cosh(-v.in)
             if not c_alike(v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Cosh(%g) = %g, want %g", -v.in, f, v.want)
+                t.errorf("Cosh(%g) = %g, want %g", -v.in, f, v.want)
             }
         }
     }
@@ -1090,7 +1094,7 @@ export function test_exp(mutable t: &testing::T) {
             {
                 let f = exp(vc[i])
                 if not c_soclose(exp_inner[i], f, 1e-15) {
-                    t.common.errorf("Exp(%g) = %g, want %g", vc[i], f, exp_inner[i])
+                    t.errorf("Exp(%g) = %g, want %g", vc[i], f, exp_inner[i])
                 }
             }
             i += 1
@@ -1100,7 +1104,7 @@ export function test_exp(mutable t: &testing::T) {
         {
             let f = exp(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Exp(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Exp(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1109,7 +1113,7 @@ export function test_exp(mutable t: &testing::T) {
         {
             let f = exp(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Exp(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Exp(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
     }
@@ -1122,7 +1126,7 @@ export function test_is_nan(mutable t: &testing::T) {
             {
                 let f = is_nan(vc_is_na_nsc[i])
                 if is_na_nsc[i] != f {
-                    t.common.errorf("IsNaN(%v) = %v, want %v", vc_is_na_nsc[i], f, is_na_nsc[i])
+                    t.errorf("IsNaN(%v) = %v, want %v", vc_is_na_nsc[i], f, is_na_nsc[i])
                 }
             }
             i += 1
@@ -1137,7 +1141,7 @@ export function test_log(mutable t: &testing::T) {
             {
                 let f = log(vc[i])
                 if not c_veryclose(log_inner[i], f) {
-                    t.common.errorf("Log(%g) = %g, want %g", vc[i], f, log_inner[i])
+                    t.errorf("Log(%g) = %g, want %g", vc[i], f, log_inner[i])
                 }
             }
             i += 1
@@ -1147,7 +1151,7 @@ export function test_log(mutable t: &testing::T) {
         {
             let f = log(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Log(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Log(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1156,7 +1160,7 @@ export function test_log(mutable t: &testing::T) {
         {
             let f = log(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Log(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Log(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
     }
@@ -1165,7 +1169,7 @@ export function test_log(mutable t: &testing::T) {
             let f0 = log(pt[0])
             let f1 = log(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Log(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Log(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -1178,7 +1182,7 @@ export function test_log10(mutable t: &testing::T) {
             {
                 let f = log10(vc[i])
                 if not c_veryclose(log10_inner[i], f) {
-                    t.common.errorf("Log10(%g) = %g, want %g", vc[i], f, log10_inner[i])
+                    t.errorf("Log10(%g) = %g, want %g", vc[i], f, log10_inner[i])
                 }
             }
             i += 1
@@ -1188,7 +1192,7 @@ export function test_log10(mutable t: &testing::T) {
         {
             let f = log10(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Log10(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Log10(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1197,7 +1201,7 @@ export function test_log10(mutable t: &testing::T) {
         {
             let f = log10(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Log10(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Log10(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
     }
@@ -1210,7 +1214,7 @@ export function test_polar(mutable t: &testing::T) {
             {
                 let (r, theta) = polar(vc[i])
                 if not veryclose(polar_inner[i].r, r) and not veryclose(polar_inner[i].theta, theta) {
-                    t.common.errorf("Polar(%g) = %g, %g want %g, %g", vc[i], r, theta, polar_inner[i].r, polar_inner[i].theta)
+                    t.errorf("Polar(%g) = %g, %g want %g, %g", vc[i], r, theta, polar_inner[i].r, polar_inner[i].theta)
                 }
             }
             i += 1
@@ -1222,7 +1226,7 @@ export function test_polar(mutable t: &testing::T) {
             {
                 let (r, theta) = polar(vc_polar_sc[i])
                 if not alike(polar_sc[i].r, r) and not alike(polar_sc[i].theta, theta) {
-                    t.common.errorf("Polar(%g) = %g, %g, want %g, %g", vc_polar_sc[i], r, theta, polar_sc[i].r, polar_sc[i].theta)
+                    t.errorf("Polar(%g) = %g, %g, want %g, %g", vc_polar_sc[i], r, theta, polar_sc[i].r, polar_sc[i].theta)
                 }
             }
             i += 1
@@ -1232,12 +1236,12 @@ export function test_polar(mutable t: &testing::T) {
 
 export function test_pow(mutable t: &testing::T) {
     let zero = complex(0, 0)
-    let zero_powers: [[complex64; 2]] = [[0, 1 + 0i], [1.5, 0 + 0i], [-1.5, complex(math::inf(0), 0)], [-1.5 + 1.5i, inf()]]
+    let zero_powers: [[complex64; 2]] = [([complex64; 2]) { 0, 1 + 0i }, ([complex64; 2]) { 1.5, 0 + 0i }, ([complex64; 2]) { -1.5, complex(math::inf(0), 0) }, ([complex64; 2]) { -1.5 + 1.5i, inf() }]
     for zp in zero_powers {
         {
             let f = pow(zero, zp[0])
             if f != zp[1] {
-                t.common.errorf("Pow(%g, %g) = %g, want %g", zero, zp[0], f, zp[1])
+                t.errorf("Pow(%g, %g) = %g, want %g", zero, zp[0], f, zp[1])
             }
         }
     }
@@ -1248,7 +1252,7 @@ export function test_pow(mutable t: &testing::T) {
             {
                 let f = pow(a, vc[i])
                 if not c_soclose(pow_inner[i], f, 4e-15) {
-                    t.common.errorf("Pow(%g, %g) = %g, want %g", a, vc[i], f, pow_inner[i])
+                    t.errorf("Pow(%g, %g) = %g, want %g", a, vc[i], f, pow_inner[i])
                 }
             }
             i += 1
@@ -1260,7 +1264,7 @@ export function test_pow(mutable t: &testing::T) {
             {
                 let f = pow(vc_pow_sc[i][0], vc_pow_sc[i][1])
                 if not c_alike(pow_sc[i], f) {
-                    t.common.errorf("Pow(%g, %g) = %g, want %g", vc_pow_sc[i][0], vc_pow_sc[i][1], f, pow_sc[i])
+                    t.errorf("Pow(%g, %g) = %g, want %g", vc_pow_sc[i][0], vc_pow_sc[i][1], f, pow_sc[i])
                 }
             }
             i += 1
@@ -1271,7 +1275,7 @@ export function test_pow(mutable t: &testing::T) {
             let f0 = pow(pt[0], 0.1)
             let f1 = pow(pt[1], 0.1)
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Pow(%g, 0.1) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Pow(%g, 0.1) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -1284,7 +1288,7 @@ export function test_rect(mutable t: &testing::T) {
             {
                 let f = rect(polar_inner[i].r, polar_inner[i].theta)
                 if not c_veryclose(vc[i], f) {
-                    t.common.errorf("Rect(%g, %g) = %g want %g", polar_inner[i].r, polar_inner[i].theta, f, vc[i])
+                    t.errorf("Rect(%g, %g) = %g want %g", polar_inner[i].r, polar_inner[i].theta, f, vc[i])
                 }
             }
             i += 1
@@ -1296,7 +1300,7 @@ export function test_rect(mutable t: &testing::T) {
             {
                 let f = rect(polar_sc[i].r, polar_sc[i].theta)
                 if not c_alike(vc_polar_sc[i], f) {
-                    t.common.errorf("Rect(%g, %g) = %g, want %g", polar_sc[i].r, polar_sc[i].theta, f, vc_polar_sc[i])
+                    t.errorf("Rect(%g, %g) = %g, want %g", polar_sc[i].r, polar_sc[i].theta, f, vc_polar_sc[i])
                 }
             }
             i += 1
@@ -1311,7 +1315,7 @@ export function test_sin(mutable t: &testing::T) {
             {
                 let f = sin(vc[i])
                 if not c_soclose(sin_inner[i], f, 2e-15) {
-                    t.common.errorf("Sin(%g) = %g, want %g", vc[i], f, sin_inner[i])
+                    t.errorf("Sin(%g) = %g, want %g", vc[i], f, sin_inner[i])
                 }
             }
             i += 1
@@ -1321,7 +1325,7 @@ export function test_sin(mutable t: &testing::T) {
         {
             let f = sin(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Sin(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Sin(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1330,7 +1334,7 @@ export function test_sin(mutable t: &testing::T) {
         {
             let f = sin(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Sinh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Sinh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -1339,7 +1343,7 @@ export function test_sin(mutable t: &testing::T) {
         {
             let f = sin(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Sinh(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Sinh(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -1352,7 +1356,7 @@ export function test_sinh(mutable t: &testing::T) {
             {
                 let f = sinh(vc[i])
                 if not c_soclose(sinh_inner[i], f, 2e-15) {
-                    t.common.errorf("Sinh(%g) = %g, want %g", vc[i], f, sinh_inner[i])
+                    t.errorf("Sinh(%g) = %g, want %g", vc[i], f, sinh_inner[i])
                 }
             }
             i += 1
@@ -1362,7 +1366,7 @@ export function test_sinh(mutable t: &testing::T) {
         {
             let f = sinh(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Sinh(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Sinh(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1371,7 +1375,7 @@ export function test_sinh(mutable t: &testing::T) {
         {
             let f = sinh(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Sinh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Sinh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -1380,7 +1384,7 @@ export function test_sinh(mutable t: &testing::T) {
         {
             let f = sinh(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Sinh(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Sinh(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -1393,7 +1397,7 @@ export function test_sqrt(mutable t: &testing::T) {
             {
                 let f = sqrt(vc[i])
                 if not c_veryclose(sqrt_inner[i], f) {
-                    t.common.errorf("Sqrt(%g) = %g, want %g", vc[i], f, sqrt_inner[i])
+                    t.errorf("Sqrt(%g) = %g, want %g", vc[i], f, sqrt_inner[i])
                 }
             }
             i += 1
@@ -1403,7 +1407,7 @@ export function test_sqrt(mutable t: &testing::T) {
         {
             let f = sqrt(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Sqrt(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Sqrt(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1412,7 +1416,7 @@ export function test_sqrt(mutable t: &testing::T) {
         {
             let f = sqrt(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Sqrt(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Sqrt(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
     }
@@ -1421,7 +1425,7 @@ export function test_sqrt(mutable t: &testing::T) {
             let f0 = sqrt(pt[0])
             let f1 = sqrt(pt[1])
             if not c_veryclose(f0, f1) {
-                t.common.errorf("Sqrt(%g) not continuous, got %g want %g", pt[0], f0, f1)
+                t.errorf("Sqrt(%g) not continuous, got %g want %g", pt[0], f0, f1)
             }
         }
     }
@@ -1434,7 +1438,7 @@ export function test_tan(mutable t: &testing::T) {
             {
                 let f = tan(vc[i])
                 if not c_soclose(tan_inner[i], f, 3e-15) {
-                    t.common.errorf("Tan(%g) = %g, want %g", vc[i], f, tan_inner[i])
+                    t.errorf("Tan(%g) = %g, want %g", vc[i], f, tan_inner[i])
                 }
             }
             i += 1
@@ -1444,7 +1448,7 @@ export function test_tan(mutable t: &testing::T) {
         {
             let f = tan(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Tan(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Tan(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1453,7 +1457,7 @@ export function test_tan(mutable t: &testing::T) {
         {
             let f = tan(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Tan(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Tan(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -1462,7 +1466,7 @@ export function test_tan(mutable t: &testing::T) {
         {
             let f = tan(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Tan(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Tan(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -1475,7 +1479,7 @@ export function test_tanh(mutable t: &testing::T) {
             {
                 let f = tanh(vc[i])
                 if not c_soclose(tanh_inner[i], f, 2e-15) {
-                    t.common.errorf("Tanh(%g) = %g, want %g", vc[i], f, tanh_inner[i])
+                    t.errorf("Tanh(%g) = %g, want %g", vc[i], f, tanh_inner[i])
                 }
             }
             i += 1
@@ -1485,7 +1489,7 @@ export function test_tanh(mutable t: &testing::T) {
         {
             let f = tanh(v.in)
             if not c_alike(v.want, f) {
-                t.common.errorf("Tanh(%g) = %g, want %g", v.in, f, v.want)
+                t.errorf("Tanh(%g) = %g, want %g", v.in, f, v.want)
             }
         }
         if math::is_nan(v.in.imag()) or math::is_nan(v.want.imag()) {
@@ -1494,7 +1498,7 @@ export function test_tanh(mutable t: &testing::T) {
         {
             let f = tanh(conj(v.in))
             if not c_alike(conj(v.want), f) and not c_alike(v.in, conj(v.in)) {
-                t.common.errorf("Tanh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
+                t.errorf("Tanh(%g) = %g, want %g", conj(v.in), f, conj(v.want))
             }
         }
         if math::is_nan(v.in.real()) or math::is_nan(v.want.real()) {
@@ -1503,7 +1507,7 @@ export function test_tanh(mutable t: &testing::T) {
         {
             let f = tanh(-v.in)
             if not c_alike(-v.want, f) and not c_alike(v.in, -v.in) {
-                t.common.errorf("Tanh(%g) = %g, want %g", -v.in, f, -v.want)
+                t.errorf("Tanh(%g) = %g, want %g", -v.in, f, -v.want)
             }
         }
     }
@@ -1515,7 +1519,7 @@ export function test_infinite_loop_intan_series(mutable t: &testing::T) {
     {
         let got = cot(0)
         if got != want {
-            t.common.errorf("Cot(0): got %g, want %g", got, want)
+            t.errorf("Cot(0): got %g, want %g", got, want)
         }
     }
 }

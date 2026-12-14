@@ -91,7 +91,7 @@ export let register = {
     "PC_B": REG_PC_B,
 }
 
-let mutable register_names: [string] = nil
+let mutable register_names: [string]
 
 function init() {
     obj::register_register(MINREG, MAXREG, rconv)
@@ -128,15 +128,15 @@ let unary_dst = {
 
 export let linkwasm = obj::LinkArch { arch: sys::arch_wasm, init: instinit, preprocess: preprocess, assemble: assemble, unary_dst: unary_dst }
 
-let mutable morestack: &obj::LSym = nil
+let mutable morestack: &obj::LSym
 
-let mutable morestack_no_ctxt: &obj::LSym = nil
+let mutable morestack_no_ctxt: &obj::LSym
 
-let mutable sigpanic: &obj::LSym = nil
+let mutable sigpanic: &obj::LSym
 
-let mutable wasm_pc_f_loop_export: &obj::LSym = nil
+let mutable wasm_pc_f_loop_export: &obj::LSym
 
-let mutable runtime_not_initialized: &obj::LSym = nil
+let mutable runtime_not_initialized: &obj::LSym
 
 // mark flags
 export const WASM_IMPORT = 1 << 0
@@ -929,14 +929,7 @@ function assemble(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: obj:
         typ: ValueType,
     }
     let mutable has_local_sp = false
-    let mutable reg_vars: [&RegVar; 73] = [
-        &RegVar { true, 0 }, &RegVar { true, 1 }, &RegVar { true, 2 }, &RegVar { true, 3 },
-        &RegVar { true, 4 }, &RegVar { true, 5 }, &RegVar { true, 6 }, &RegVar { true, 7 }, nil,
-        nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-        nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-        nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-        nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-    ]
+    let mutable reg_vars = ([&RegVar; MAXREG - MINREG]) { &RegVar { global: true, index: 0 }, &RegVar { global: true, index: 1 }, &RegVar { global: true, index: 2 }, &RegVar { global: true, index: 3 }, &RegVar { global: true, index: 4 }, &RegVar { global: true, index: 5 }, &RegVar { global: true, index: 6 }, &RegVar { global: true, index: 7 }, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil }
     let mutable var_decls: [&VarDecl] = nil
     let use_assembly_reg_map = function() {
         {
@@ -953,19 +946,19 @@ function assemble(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: obj:
             use_assembly_reg_map()
         }
         "wasm_pc_f_loop_export" => {
-            var_decls = [&VarDecl { 2, I32 }]
+            var_decls = [&VarDecl { count: 2, typ: I32 }]
             use_assembly_reg_map()
         }
         "memchr" | "memcmp" => {
-            var_decls = [&VarDecl { 2, I32 }]
+            var_decls = [&VarDecl { count: 2, typ: I32 }]
             use_assembly_reg_map()
         }
         "cmpbody" => {
-            var_decls = [&VarDecl { 2, I64 }]
+            var_decls = [&VarDecl { count: 2, typ: I64 }]
             use_assembly_reg_map()
         }
         "gcWriteBarrier" => {
-            var_decls = [&VarDecl { 5, I64 }]
+            var_decls = [&VarDecl { count: 5, typ: I64 }]
             use_assembly_reg_map()
         }
         "runtime.gcWriteBarrier1" | "runtime.gcWriteBarrier2" | "runtime.gcWriteBarrier3" | "runtime.gcWriteBarrier4" | "runtime.gcWriteBarrier5" | "runtime.gcWriteBarrier6" | "runtime.gcWriteBarrier7" | "runtime.gcWriteBarrier8" | "runtime.notInitialized" => {
@@ -978,7 +971,7 @@ function assemble(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: obj:
             }
             reg_vars[REG_PC_B - MINREG] = &RegVar { global: false, index: 0 }
             has_local_sp = true
-            let mutable reg_used: [boolean; 73] = ([boolean; 73])::zero()
+            let mutable reg_used: [boolean; MAXREG - MINREG] = ([boolean; 73])::zero()
             {
                 let mutable p = s.func().text
                 while p != nil {

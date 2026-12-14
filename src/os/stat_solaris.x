@@ -8,6 +8,7 @@ module os
 import internal.filepathlite
 import syscall
 import time
+import unsafe as _
 
 const S_IFNAM = 0x5000
 
@@ -15,6 +16,7 @@ const S_IFDOOR = 0xd000
 
 const S_IFPORT = 0xe000
 
+//go:linkname fill_file_stat_from_sys os.fillFileStatFromSys
 function fill_file_stat_from_sys(mutable fs: &FileStat, name: string) {
     fs.name_field = filepathlite::base(name)
     fs.size_field = fs.sys_field.size

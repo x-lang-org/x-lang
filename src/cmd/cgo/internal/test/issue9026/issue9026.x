@@ -16,6 +16,6 @@ export function test(mutable t: &testing::T) {
     let got = fmt::sprintf("%T %T", in, opts)
     let want = "issue9026._Ctype_struct___0 *issue9026._Ctype_struct___1"
     if got != want {
-        t.common.errorf("Non-deterministic type names: got %s, want %s", got, want)
+        t.errorf("Non-deterministic type names: got %s, want %s", got, want)
     }
 }

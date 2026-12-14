@@ -27,11 +27,11 @@ import sync
 import time
 import "golang.org/x/net/http/httpguts"
 
-export let mutable verbose_logs: boolean = false
+export let mutable verbose_logs: boolean
 
-let mutable log_frame_writes: boolean = false
+let mutable log_frame_writes: boolean
 
-let mutable log_frame_reads: boolean = false
+let mutable log_frame_reads: boolean
 
 // Enabling extended CONNECT by causes browsers to attempt to use
 // WebSockets-over-HTTP/2. This results in problems when the server's websocket
@@ -90,7 +90,7 @@ const STATE_HALF_CLOSED_REMOTE: StreamState = 3
 
 const STATE_CLOSED: StreamState = 4
 
-let state_name: [string; 5] = ["Idle", "Open", "HalfClosedLocal", "HalfClosedRemote", "Closed"]
+let state_name = ([string; 5]) { "Idle", "Open", "HalfClosedLocal", "HalfClosedRemote", "Closed" }
 
 export function (st: StreamState).string() -> string {
     return state_name[st]

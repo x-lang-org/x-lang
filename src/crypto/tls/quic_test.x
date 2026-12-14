@@ -30,7 +30,7 @@ struct TestQUICConn {
 
 function new_test_quic_client(mutable t: &testing::T, config: &QUICConfig) -> &TestQUICConn {
     let mutable q = &TestQUICConn { t: t, conn: quic_client(config) }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         q.conn.close()
     })
     return q
@@ -38,7 +38,7 @@ function new_test_quic_client(mutable t: &testing::T, config: &QUICConfig) -> &T
 
 function new_test_quic_server(mutable t: &testing::T, config: &QUICConfig) -> &TestQUICConn {
     let mutable q = &TestQUICConn { t: t, conn: quic_server(config) }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         q.conn.close()
     })
     return q
@@ -53,16 +53,16 @@ function (mutable q: &TestQUICConn).set_read_secret(level: QUICEncryptionLevel, 
     {
         let (_, ok) = q.write_secret[level]
         if not ok and level != QUIC_ENCRYPTION_LEVEL_EARLY {
-            q.t.common.errorf("SetReadSecret for level %v called before SetWriteSecret", level)
+            q.t.errorf("SetReadSecret for level %v called before SetWriteSecret", level)
         }
     }
     if level == QUIC_ENCRYPTION_LEVEL_APPLICATION and not q.complete {
-        q.t.common.errorf("SetReadSecret for level %v called before HandshakeComplete", level)
+        q.t.errorf("SetReadSecret for level %v called before HandshakeComplete", level)
     }
     {
         let (_, ok) = q.read_secret[level]
         if ok {
-            q.t.common.errorf("SetReadSecret for level %v called twice", level)
+            q.t.errorf("SetReadSecret for level %v called twice", level)
         }
     }
     if q.read_secret == nil {
@@ -73,7 +73,7 @@ function (mutable q: &TestQUICConn).set_read_secret(level: QUICEncryptionLevel, 
             q.read_secret[level] = SuiteSecret { suite: suite, secret: secret }
         }
         _ => {
-            q.t.common.errorf("SetReadSecret for unexpected level %v", level)
+            q.t.errorf("SetReadSecret for unexpected level %v", level)
         }
     }
 }
@@ -82,7 +82,7 @@ function (mutable q: &TestQUICConn).set_write_secret(level: QUICEncryptionLevel,
     {
         let (_, ok) = q.write_secret[level]
         if ok {
-            q.t.common.errorf("SetWriteSecret for level %v called twice", level)
+            q.t.errorf("SetWriteSecret for level %v called twice", level)
         }
     }
     if q.write_secret == nil {
@@ -93,7 +93,7 @@ function (mutable q: &TestQUICConn).set_write_secret(level: QUICEncryptionLevel,
             q.write_secret[level] = SuiteSecret { suite: suite, secret: secret }
         }
         _ => {
-            q.t.common.errorf("SetWriteSecret for unexpected level %v", level)
+            q.t.errorf("SetWriteSecret for unexpected level %v", level)
         }
     }
 }
@@ -206,51 +206,51 @@ export function test_quic_connection(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     {
         let (_, ok) = cli.read_secret[QUIC_ENCRYPTION_LEVEL_HANDSHAKE]
         if not ok {
-            t.common.errorf("client has no Handshake secret")
+            t.errorf("client has no Handshake secret")
         }
     }
     {
         let (_, ok) = cli.read_secret[QUIC_ENCRYPTION_LEVEL_APPLICATION]
         if not ok {
-            t.common.errorf("client has no Application secret")
+            t.errorf("client has no Application secret")
         }
     }
     {
         let (_, ok) = srv.read_secret[QUIC_ENCRYPTION_LEVEL_HANDSHAKE]
         if not ok {
-            t.common.errorf("server has no Handshake secret")
+            t.errorf("server has no Handshake secret")
         }
     }
     {
         let (_, ok) = srv.read_secret[QUIC_ENCRYPTION_LEVEL_APPLICATION]
         if not ok {
-            t.common.errorf("server has no Application secret")
+            t.errorf("server has no Application secret")
         }
     }
     for level in [QUIC_ENCRYPTION_LEVEL_HANDSHAKE, QUIC_ENCRYPTION_LEVEL_APPLICATION] {
         {
             let (_, ok) = cli.read_secret[level]
             if not ok {
-                t.common.errorf("client has no %v read secret", level)
+                t.errorf("client has no %v read secret", level)
             }
         }
         {
             let (_, ok) = srv.read_secret[level]
             if not ok {
-                t.common.errorf("server has no %v read secret", level)
+                t.errorf("server has no %v read secret", level)
             }
         }
         if not reflect::deep_equal(cli.read_secret[level], srv.write_secret[level]) {
-            t.common.errorf("client read secret does not match server write secret for level %v", level)
+            t.errorf("client read secret does not match server write secret for level %v", level)
         }
         if not reflect::deep_equal(cli.write_secret[level], srv.read_secret[level]) {
-            t.common.errorf("client write secret does not match server read secret for level %v", level)
+            t.errorf("client write secret does not match server read secret for level %v", level)
         }
     }
 }
@@ -276,7 +276,7 @@ export function test_quic_versions(mutable t: &testing::T) {
             srv.conn.set_transport_parameters(nil)
             let err = run_test_quic_connection(context::background(), cli, srv, nil)
             if tc.want_err == (err == nil) {
-                t.common.errorf("got err=%v, wantErr=%v", err, tc.want_err)
+                t.errorf("got err=%v, wantErr=%v", err, tc.want_err)
             }
         })
     }
@@ -295,11 +295,11 @@ export function test_quic_session_resumption(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during first connection handshake: %v", err)
+            t.fatalf("error during first connection handshake: %v", err)
         }
     }
     if cli.conn.connection_state().did_resume {
-        t.common.errorf("first connection unexpectedly used session resumption")
+        t.errorf("first connection unexpectedly used session resumption")
     }
     let mutable cli2 = new_test_quic_client(t, client_config)
     cli2.conn.set_transport_parameters(nil)
@@ -308,11 +308,11 @@ export function test_quic_session_resumption(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli2, srv2, nil)
         if err != nil {
-            t.common.fatalf("error during second connection handshake: %v", err)
+            t.fatalf("error during second connection handshake: %v", err)
         }
     }
     if not cli2.conn.connection_state().did_resume {
-        t.common.errorf("second connection did not use session resumption")
+        t.errorf("second connection did not use session resumption")
     }
     client_config.tls_config.session_tickets_disabled = true
     let mutable cli3 = new_test_quic_client(t, client_config)
@@ -322,11 +322,11 @@ export function test_quic_session_resumption(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli3, srv3, nil)
         if err != nil {
-            t.common.fatalf("error during third connection handshake: %v", err)
+            t.fatalf("error during third connection handshake: %v", err)
         }
     }
     if cli3.conn.connection_state().did_resume {
-        t.common.errorf("third connection unexpectedly used session resumption")
+        t.errorf("third connection unexpectedly used session resumption")
     }
 }
 
@@ -346,7 +346,7 @@ export function test_quic_fragmentary_data(mutable t: &testing::T) {
                 {
                     let err = dst.conn.handle_data(e.level, e.data[i..<i + 1])
                     if err != nil {
-                        t.common.errorf("HandleData: %v", err)
+                        t.errorf("HandleData: %v", err)
                         break
                     }
                 }
@@ -358,7 +358,7 @@ export function test_quic_fragmentary_data(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, on_event)
         if err != nil {
-            t.common.fatalf("error during first connection handshake: %v", err)
+            t.fatalf("error during first connection handshake: %v", err)
         }
     }
 }
@@ -375,7 +375,7 @@ export function test_quic_post_handshake_client_authentication(mutable t: &testi
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     let mutable cert_req = &CertificateRequestMsgTLS13 {}
@@ -384,12 +384,12 @@ export function test_quic_post_handshake_client_authentication(mutable t: &testi
     cert_req.supported_signature_algorithms = supported_signature_algorithms(VERSION_TLS13, VERSION_TLS13)
     let (cert_req_bytes, err) = cert_req.marshal()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = cli.conn.handle_data(QUIC_ENCRYPTION_LEVEL_APPLICATION, [TYPE_CERTIFICATE_REQUEST as byte, 0 as byte, 0 as byte, cert_req_bytes.length() as byte].extend(cert_req_bytes))
         if err == nil {
-            t.common.fatalf("post-handshake authentication request: got no error, want one")
+            t.fatalf("post-handshake authentication request: got no error, want one")
         }
     }
 }
@@ -406,21 +406,21 @@ export function test_quic_post_handshake_key_update(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     let mutable key_update = &KeyUpdateMsg {}
     let (key_update_bytes, mutable err) = key_update.marshal()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let expected_err = "unexpected key update message"
     {
         err = cli.conn.handle_data(QUIC_ENCRYPTION_LEVEL_APPLICATION, key_update_bytes)
         if err == nil {
-            t.common.fatalf("key update request: expected error from post-handshake key update, got nil")
+            t.fatalf("key update request: expected error from post-handshake key update, got nil")
         } else if not strings::contains(err.error(), expected_err) {
-            t.common.fatalf("key update request: got error %v, expected substring %q", err, expected_err)
+            t.fatalf("key update request: got error %v, expected substring %q", err, expected_err)
         }
     }
 }
@@ -437,14 +437,14 @@ export function test_quic_post_handshake_message_too_large(mutable t: &testing::
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     let size = MAX_HANDSHAKE + 1
     {
         let err = cli.conn.handle_data(QUIC_ENCRYPTION_LEVEL_APPLICATION, [TYPE_NEW_SESSION_TICKET as byte, (size >> 16) as byte, (size >> 8) as byte, size as byte])
         if err == nil {
-            t.common.fatalf("%v-byte post-handshake message: got no error, want one", size)
+            t.fatalf("%v-byte post-handshake message: got no error, want one", size)
         }
     }
 }
@@ -462,20 +462,20 @@ export function test_quic_handshake_error(mutable t: &testing::T) {
     srv.conn.set_transport_parameters(nil)
     let err = run_test_quic_connection(context::background(), cli, srv, nil)
     if not errors::is(err, ALERT_BAD_CERTIFICATE as AlertError) {
-        t.common.errorf("connection handshake terminated with error %q, want alertBadCertificate", err)
+        t.errorf("connection handshake terminated with error %q, want alertBadCertificate", err)
     }
     {
         let (_, ok) = errors::as_type<&CertificateVerificationError>(err)
         if not ok {
-            t.common.errorf("connection handshake terminated with error %q, want CertificateVerificationError", err)
+            t.errorf("connection handshake terminated with error %q, want CertificateVerificationError", err)
         }
     }
     let ev = cli.conn.next_event()
     if ev.kind != QUIC_ERROR_EVENT {
-        t.common.errorf("client.NextEvent: no QUICErrorEvent, want one")
+        t.errorf("client.NextEvent: no QUICErrorEvent, want one")
     }
     if ev.err != err {
-        t.common.errorf("client.NextEvent: want same error returned by Start, got %v", ev.err)
+        t.errorf("client.NextEvent: want same error returned by Start, got %v", ev.err)
     }
 }
 
@@ -497,27 +497,27 @@ export function test_quicech_key_error(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != err_transport_parameters_required {
-            t.common.fatalf("handshake with no client parameters: %v; want errTransportParametersRequired", err)
+            t.fatalf("handshake with no client parameters: %v; want errTransportParametersRequired", err)
         }
     }
     srv.conn.set_transport_parameters(nil)
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err == nil {
-            t.common.fatalf("handshake with GetEncryptedClientHelloKeys errors: nil, want error")
+            t.fatalf("handshake with GetEncryptedClientHelloKeys errors: nil, want error")
         }
     }
     if srv.got_error == nil {
-        t.common.fatalf("after GetEncryptedClientHelloKeys error, server did not see QUICErrorEvent")
+        t.fatalf("after GetEncryptedClientHelloKeys error, server did not see QUICErrorEvent")
     }
     {
         let (_, ok) = errors::as_type<AlertError>(srv.got_error)
         if not ok {
-            t.common.errorf("connection handshake terminated with error %T, want AlertError", srv.got_error)
+            t.errorf("connection handshake terminated with error %T, want AlertError", srv.got_error)
         }
     }
     if not errors::is(srv.got_error, get_ech_keys_error) {
-        t.common.errorf("connection handshake terminated with error %v, want error returned by GetEncryptedClientHelloKeys", srv.got_error)
+        t.errorf("connection handshake terminated with error %v, want error returned by GetEncryptedClientHelloKeys", srv.got_error)
     }
 }
 
@@ -544,7 +544,7 @@ export function test_quic_connection_state(mutable t: &testing::T) {
                     let want = cli_cs.negotiated_protocol
                     let got = "h3"
                     if want != got {
-                        t.common.errorf("cli.ConnectionState().NegotiatedProtocol = %q, want %q", want, got)
+                        t.errorf("cli.ConnectionState().NegotiatedProtocol = %q, want %q", want, got)
                     }
                 }
             }
@@ -557,7 +557,7 @@ export function test_quic_connection_state(mutable t: &testing::T) {
                     let want = srv_cs.negotiated_protocol
                     let got = "h3"
                     if want != got {
-                        t.common.errorf("srv.ConnectionState().NegotiatedProtocol = %q, want %q", want, got)
+                        t.errorf("srv.ConnectionState().NegotiatedProtocol = %q, want %q", want, got)
                     }
                 }
             }
@@ -567,7 +567,7 @@ export function test_quic_connection_state(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, on_event)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
 }
@@ -585,7 +585,7 @@ export function test_quic_start_context_propagation(mutable t: &testing::T) {
         calls += 1
         let (got, _) = try_as<string>(info.context().value(KEY))
         if got != VALUE {
-            t.common.errorf("GetConfigForClient context key %q has value %q, want %q", KEY, got, VALUE)
+            t.errorf("GetConfigForClient context key %q has value %q, want %q", KEY, got, VALUE)
         }
         return (nil, nil)
     }
@@ -596,17 +596,17 @@ export function test_quic_start_context_propagation(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(ctx, cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     if calls != 1 {
-        t.common.errorf("GetConfigForClient called %v times, want 1", calls)
+        t.errorf("GetConfigForClient called %v times, want 1", calls)
     }
 }
 
 export function test_quic_client_hello_info_conn(mutable t: &testing::T) {
     let (client_hello_info_conn, peer_conn) = net::pipe()
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         client_hello_info_conn.close()
         peer_conn.close()
     })
@@ -618,7 +618,7 @@ export function test_quic_client_hello_info_conn(mutable t: &testing::T) {
     server_config.tls_config.get_config_for_client = function(info: &ClientHelloInfo) -> (&Config, Error) {
         called = true
         if info.conn != client_hello_info_conn {
-            t.common.errorf("ClientHelloInfo.Conn = %v, want %v", info.conn, client_hello_info_conn)
+            t.errorf("ClientHelloInfo.Conn = %v, want %v", info.conn, client_hello_info_conn)
         }
         return (nil, nil)
     }
@@ -629,11 +629,11 @@ export function test_quic_client_hello_info_conn(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     if not called {
-        t.common.fatal("GetConfigForClient was not called")
+        t.fatal("GetConfigForClient was not called")
     }
 }
 
@@ -668,35 +668,35 @@ export function test_quic_delayed_transport_parameters(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != err_transport_parameters_required {
-            t.common.fatalf("handshake with no client parameters: %v; want errTransportParametersRequired", err)
+            t.fatalf("handshake with no client parameters: %v; want errTransportParametersRequired", err)
         }
     }
     cli.conn.set_transport_parameters(cli_params as [byte])
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != err_transport_parameters_required {
-            t.common.fatalf("handshake with no server parameters: %v; want errTransportParametersRequired", err)
+            t.fatalf("handshake with no server parameters: %v; want errTransportParametersRequired", err)
         }
     }
     srv.conn.set_transport_parameters(srv_params as [byte])
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     {
         let got = cli.got_params as string
         let want = srv_params
         if got != want {
-            t.common.errorf("client got transport params: %q, want %q", got, want)
+            t.errorf("client got transport params: %q, want %q", got, want)
         }
     }
     {
         let got = srv.got_params as string
         let want = cli_params
         if got != want {
-            t.common.errorf("server got transport params: %q, want %q", got, want)
+            t.errorf("server got transport params: %q, want %q", got, want)
         }
     }
 }
@@ -713,20 +713,20 @@ export function test_quic_empty_transport_parameters(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during connection handshake: %v", err)
+            t.fatalf("error during connection handshake: %v", err)
         }
     }
     if cli.got_params == nil {
-        t.common.errorf("client did not get transport params")
+        t.errorf("client did not get transport params")
     }
     if srv.got_params == nil {
-        t.common.errorf("server did not get transport params")
+        t.errorf("server did not get transport params")
     }
     if cli.got_params.length() != 0 {
-        t.common.errorf("client got transport params: %v, want empty", cli.got_params)
+        t.errorf("client got transport params: %v, want empty", cli.got_params)
     }
     if srv.got_params.length() != 0 {
-        t.common.errorf("server got transport params: %v, want empty", srv.got_params)
+        t.errorf("server got transport params: %v, want empty", srv.got_params)
     }
 }
 
@@ -740,7 +740,7 @@ export function test_quic_canceled_waiting_for_data(mutable t: &testing::T) {
     }
     let err = cli.conn.close()
     if not errors::is(err, ALERT_CLOSE_NOTIFY) {
-        t.common.errorf("conn.Close() = %v, want alertCloseNotify", err)
+        t.errorf("conn.Close() = %v, want alertCloseNotify", err)
     }
 }
 
@@ -753,7 +753,7 @@ export function test_quic_canceled_waiting_for_transport_params(mutable t: &test
     }
     let err = cli.conn.close()
     if not errors::is(err, ALERT_CLOSE_NOTIFY) {
-        t.common.errorf("conn.Close() = %v, want alertCloseNotify", err)
+        t.errorf("conn.Close() = %v, want alertCloseNotify", err)
     }
 }
 
@@ -773,11 +773,11 @@ export function test_quic_early_data(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during first connection handshake: %v", err)
+            t.fatalf("error during first connection handshake: %v", err)
         }
     }
     if cli.conn.connection_state().did_resume {
-        t.common.errorf("first connection unexpectedly used session resumption")
+        t.errorf("first connection unexpectedly used session resumption")
     }
     let mutable cli2 = new_test_quic_client(t, client_config)
     cli2.conn.set_transport_parameters(nil)
@@ -786,7 +786,7 @@ export function test_quic_early_data(mutable t: &testing::T) {
     let on_event = function(e: QUICEvent, src: &TestQUICConn, dst: &TestQUICConn) -> boolean {
         when e.kind is {
             QUIC_STORE_SESSION | QUIC_RESUME_SESSION => {
-                t.common.errorf("with EnableSessionEvents=false, got unexpected event %v", e.kind)
+                t.errorf("with EnableSessionEvents=false, got unexpected event %v", e.kind)
             }
         }
         return false
@@ -794,22 +794,22 @@ export function test_quic_early_data(mutable t: &testing::T) {
     {
         let err = run_test_quic_connection(context::background(), cli2, srv2, on_event)
         if err != nil {
-            t.common.fatalf("error during second connection handshake: %v", err)
+            t.fatalf("error during second connection handshake: %v", err)
         }
     }
     if not cli2.conn.connection_state().did_resume {
-        t.common.errorf("second connection did not use session resumption")
+        t.errorf("second connection did not use session resumption")
     }
     let cli_secret = cli2.write_secret[QUIC_ENCRYPTION_LEVEL_EARLY]
     if cli_secret.secret == nil {
-        t.common.errorf("client did not receive early data write secret")
+        t.errorf("client did not receive early data write secret")
     }
     let srv_secret = srv2.read_secret[QUIC_ENCRYPTION_LEVEL_EARLY]
     if srv_secret.secret == nil {
-        t.common.errorf("server did not receive early data read secret")
+        t.errorf("server did not receive early data read secret")
     }
     if cli_secret.suite != srv_secret.suite or not bytes::equal(cli_secret.secret, srv_secret.secret) {
-        t.common.errorf("client early data secret does not match server")
+        t.errorf("client early data secret does not match server")
     }
 }
 
@@ -840,11 +840,11 @@ function test_quic_early_data_declined_inner(mutable t: &testing::T, server: boo
     {
         let err = run_test_quic_connection(context::background(), cli, srv, nil)
         if err != nil {
-            t.common.fatalf("error during first connection handshake: %v", err)
+            t.fatalf("error during first connection handshake: %v", err)
         }
     }
     if cli.conn.connection_state().did_resume {
-        t.common.errorf("first connection unexpectedly used session resumption")
+        t.errorf("first connection unexpectedly used session resumption")
     }
     let mutable cli2 = new_test_quic_client(t, client_config)
     cli2.conn.set_transport_parameters(nil)
@@ -861,25 +861,25 @@ function test_quic_early_data_declined_inner(mutable t: &testing::T, server: boo
     {
         let err = run_test_quic_connection(context::background(), cli2, srv2, nil)
         if err != nil {
-            t.common.fatalf("error during second connection handshake: %v", err)
+            t.fatalf("error during second connection handshake: %v", err)
         }
     }
     if not cli2.conn.connection_state().did_resume {
-        t.common.errorf("second connection did not use session resumption")
+        t.errorf("second connection did not use session resumption")
     }
     let (_, cli_early_data) = cli2.write_secret[QUIC_ENCRYPTION_LEVEL_EARLY]
     if server {
         if not cli_early_data {
-            t.common.errorf("client did not receive early data write secret")
+            t.errorf("client did not receive early data write secret")
         }
         if not cli2.early_data_rejected {
-            t.common.errorf("client did not receive QUICEarlyDataRejected")
+            t.errorf("client did not receive QUICEarlyDataRejected")
         }
     }
     {
         let (_, srv_early_data) = srv2.read_secret[QUIC_ENCRYPTION_LEVEL_EARLY]
         if srv_early_data {
-            t.common.errorf("server received early data read secret")
+            t.errorf("server received early data read secret")
         }
     }
 }

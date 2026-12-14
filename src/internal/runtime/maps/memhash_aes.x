@@ -10,6 +10,7 @@ import unsafe
 
 const MEM_HASH_AES_IMPLEMENTED = true
 
+//go:linkname mem_hash internal/runtime/maps.MemHash
 export function mem_hash(p: unsafe::Pointer, h: uintptr, s: uintptr) -> uintptr {
     if use_aeshash {
         return mem_hash_aes(p, h, s)
@@ -17,6 +18,7 @@ export function mem_hash(p: unsafe::Pointer, h: uintptr, s: uintptr) -> uintptr 
     return mem_hash_fallback(p, h, s)
 }
 
+//go:linkname mem_hash32 internal/runtime/maps.MemHash32
 export function mem_hash32(k: uint32, h: uintptr) -> uintptr {
     if use_aeshash {
         return mem_hash32_aes(k, h)
@@ -24,6 +26,7 @@ export function mem_hash32(k: uint32, h: uintptr) -> uintptr {
     return mem_hash32_fallback(k, h)
 }
 
+//go:linkname mem_hash64 internal/runtime/maps.MemHash64
 export function mem_hash64(k: uint64, h: uintptr) -> uintptr {
     if use_aeshash {
         return mem_hash64_aes(k, h)
@@ -31,6 +34,7 @@ export function mem_hash64(k: uint64, h: uintptr) -> uintptr {
     return mem_hash64_fallback(k, h)
 }
 
+//go:linkname str_hash internal/runtime/maps.StrHash
 export function str_hash(s: string, h: uintptr) -> uintptr {
     return mem_hash(unsafe::string_data(s) as unsafe::Pointer, h, s.length() as uintptr)
 }

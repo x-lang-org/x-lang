@@ -14,7 +14,7 @@ import testing
 export function ex_benchmark(mutable b: &testing::B) {
     let mutable input = ([integer])::with_length(128 << 10)
     for i in 0..<input.length() {
-        input[i] = rand::int()
+        input[i] = rand::int_val()
     }
     while b.loop() {
         sum(input)

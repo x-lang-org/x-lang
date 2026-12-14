@@ -137,7 +137,7 @@ function indirect_selection(mutable seln: &types::Selection) -> boolean {
         if indirect {
             return true
         }
-        let t_param = (assert_as<&types::Signature>(seln.obj().type().underlying())).recv().object.type()
+        let t_param = (assert_as<&types::Signature>(seln.obj().type().underlying())).recv().type()
         return is_pointer(t_arg) and not is_pointer(t_param)
     }
     return seln.indirect()
@@ -157,7 +157,7 @@ function effective_receiver(mutable seln: &types::Selection) -> (types::Type, bo
             indirect = true
             t = typeparams::must_deref(t)
         }
-        t = (assert_as<&types::Struct>(typeparams::core_type(t))).field(index).object.type()
+        t = (assert_as<&types::Struct>(typeparams::core_type(t))).field(index).type()
     }
     return (t, indirect)
 }

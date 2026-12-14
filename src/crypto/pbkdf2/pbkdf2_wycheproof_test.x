@@ -36,16 +36,16 @@ export function test_wycheproof(mutable t: &testing::T) {
                     let (dk, err) = pbkdf2::key(h, password as string, salt, tv.iteration_count, tv.dk_len)
                     if err != nil {
                         if want_pass {
-                            t.common.fatalf("Key: %v", err)
+                            t.fatalf("Key: %v", err)
                         }
                         return
                     }
                     if not want_pass {
-                        t.common.fatalf("Key unexpectedly succeeded")
+                        t.fatalf("Key unexpectedly succeeded")
                         return
                     }
                     if not bytes::equal(dk, expected_dk) {
-                        t.common.errorf("derived key mismatch: got %x, want %x", dk, expected_dk)
+                        t.errorf("derived key mismatch: got %x, want %x", dk, expected_dk)
                     }
                 })
             }

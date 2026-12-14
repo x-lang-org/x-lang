@@ -9,6 +9,7 @@ import cmd.compile.internal.types
 import cmd.internal.obj
 import fmt
 import internal.goarch
+import unsafe as _
 
 struct LocalEffect {
     start: CPUfeatures,
@@ -21,6 +22,7 @@ export function (e: LocalEffect).string() -> string {
     return fmt::sprintf("visited=%v, start=%v, internal=%v, end[0]=%v, end[1]=%v", e.visited, e.start, e.internal, e.end[0], e.end[1])
 }
 
+//go:linkname if_effect cmd/compile/internal/ssa.ifEffect
 // if_effect pattern matches for a BlockIf conditional on a load
 // of a field from internal/cpu.X86 and returns the corresponding
 // effect.
@@ -176,7 +178,7 @@ function cpufeatures(mutable f: &Func) {
             e.internal = internal
             feat |= internal
             let (branch_effect, taken) = if_effect(b)
-            e.end = [feat, feat]
+            e.end = ([CPUfeatures; 2]) { feat, feat }
             e.end[taken] |= branch_effect
             effects[b.id] = e
             if f.pass.debug > 1 and feat != CPU_NONE {
@@ -223,7 +225,7 @@ function cpufeatures(mutable f: &Func) {
                     continue
                 }
                 let (branch_effect, taken) = if_effect(b)
-                e.end = [feat, feat]
+                e.end = ([CPUfeatures; 2]) { feat, feat }
                 e.end[taken] |= branch_effect
                 effects[b.id] = e
                 b.cp_ufeatures = feat

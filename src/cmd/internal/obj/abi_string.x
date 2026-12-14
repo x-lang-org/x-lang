@@ -14,7 +14,7 @@ function _() {
 
 const ABI_NAME = "ABI0ABIInternalABICount"
 
-let abi_index: [byte; 4] = [0, 4, 15, 23]
+let abi_index = ([byte; 4]) { 0, 4, 15, 23 }
 
 export function (i: ABI).string() -> string {
     let idx = (i as integer) - 0

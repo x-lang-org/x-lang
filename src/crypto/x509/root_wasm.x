@@ -7,7 +7,7 @@
 module x509
 
 // Possible certificate files; stop after finding one.
-let cert_files = []
+let cert_files: [string] = []
 
 // Possible directories with certificate files; all will be read.
-let cert_directories = []
+let cert_directories: [string] = []

@@ -13,6 +13,7 @@ import cmd.internal.obj
 import fmt
 import internal.abi as rtabi
 import strings
+import unsafe as _
 
 // An Op encodes the specific operation that a Value performs.
 // Opcodes' semantics can be modified by the type and aux fields of the Value.
@@ -180,6 +181,7 @@ export function (mutable a: &AuxCall).result_reg(c: &Config) -> &RegInfo {
     return a.reg_field
 }
 
+//go:linkname arch_reg_for_abi_reg cmd/compile/internal/ssa.archRegForAbiReg
 // For ABI register index r, returns the (dense) register number used in
 // SSA backend.
 function arch_reg_for_abi_reg(r: abi::RegIndex, c: &Config) -> uint8 {
@@ -192,6 +194,7 @@ function arch_reg_for_abi_reg(r: abi::RegIndex, c: &Config) -> uint8 {
     return m as uint8
 }
 
+//go:linkname obj_reg_for_abi_reg cmd/compile/internal/ssa.ObjRegForAbiReg
 // For ABI register index r, returns the register number used in the obj
 // package (assembler).
 export function obj_reg_for_abi_reg(r: abi::RegIndex, c: &Config) -> int16 {
@@ -300,6 +303,7 @@ export function (a: &AuxCall).string() -> string {
     return fn + "}"
 }
 
+//go:linkname static_aux_call cmd/compile/internal/ssa.StaticAuxCall
 // static_aux_call returns an AuxCall for a static call.
 export function static_aux_call(sym: &obj::LSym, mutable param_result_info: &abi::ABIParamResultInfo) -> &AuxCall {
     if param_result_info == nil {
@@ -312,6 +316,7 @@ export function static_aux_call(sym: &obj::LSym, mutable param_result_info: &abi
     return &AuxCall { fn: sym, abi_info_field: param_result_info, reg_field: reg }
 }
 
+//go:linkname interface_aux_call cmd/compile/internal/ssa.InterfaceAuxCall
 // interface_aux_call returns an AuxCall for an interface call.
 export function interface_aux_call(mutable param_result_info: &abi::ABIParamResultInfo) -> &AuxCall {
     let mutable reg: &RegInfo = nil
@@ -321,6 +326,7 @@ export function interface_aux_call(mutable param_result_info: &abi::ABIParamResu
     return &AuxCall { fn: nil, abi_info_field: param_result_info, reg_field: reg }
 }
 
+//go:linkname closure_aux_call cmd/compile/internal/ssa.ClosureAuxCall
 // closure_aux_call returns an AuxCall for a closure call.
 export function closure_aux_call(mutable param_result_info: &abi::ABIParamResultInfo) -> &AuxCall {
     let mutable reg: &RegInfo = nil
@@ -333,6 +339,7 @@ export function closure_aux_call(mutable param_result_info: &abi::ABIParamResult
 export function (&AuxCall).can_be_an_ssa_aux() {
 }
 
+//go:linkname own_aux_call cmd/compile/internal/ssa.OwnAuxCall
 // own_aux_call returns a function's own AuxCall.
 export function own_aux_call(fn: &obj::LSym, mutable param_result_info: &abi::ABIParamResultInfo) -> &AuxCall {
     let mutable reg: &RegInfo = nil
@@ -462,12 +469,14 @@ export function (x: ValAndOff).string() -> string {
     return fmt::sprintf("val=%d,off=%d", x.val(), x.off())
 }
 
+//go:linkname valid_val cmd/compile/internal/ssa.validVal
 // valid_val reports whether the value can be used
 // as an argument to makeValAndOff.
 function valid_val(val: int64) -> boolean {
     return val == val as int32 as int64
 }
 
+//go:linkname make_val_and_off cmd/compile/internal/ssa.makeValAndOff
 function make_val_and_off(val: int32, off: int32) -> ValAndOff {
     return (((val as int64) << 32) + (off as uint32 as int64)) as ValAndOff
 }

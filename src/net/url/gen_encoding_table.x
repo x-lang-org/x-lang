@@ -22,7 +22,7 @@ import strings
 // to extract the definitions of the encoding type and constants from it and
 // include them in the generated file.
 //go:embed gen_encoding_table.go
-let mutable gen_source: string = ""
+let mutable gen_source: string
 
 const FILENAME = "encoding_table.go"
 

@@ -11,17 +11,17 @@ import testing.fstest
 
 export function test_read_link(mutable t: &testing::T) {
     let test_fs = {
-        "foo": &fstest::MapFile { "bar" as [byte], MODE_SYMLINK | 0o777 },
-        "bar": &fstest::MapFile { "Hello, World!\n" as [byte], 0o644 },
-        "dir/parentlink": &fstest::MapFile { "../bar" as [byte], MODE_SYMLINK | 0o777 },
-        "dir/link": &fstest::MapFile { "file" as [byte], MODE_SYMLINK | 0o777 },
-        "dir/file": &fstest::MapFile { "Hello, World!\n" as [byte], 0o644 },
+        "foo": &fstest::MapFile { data: "bar" as [byte], mode: MODE_SYMLINK | 0o777 },
+        "bar": &fstest::MapFile { data: "Hello, World!\n" as [byte], mode: 0o644 },
+        "dir/parentlink": &fstest::MapFile { data: "../bar" as [byte], mode: MODE_SYMLINK | 0o777 },
+        "dir/link": &fstest::MapFile { data: "file" as [byte], mode: MODE_SYMLINK | 0o777 },
+        "dir/file": &fstest::MapFile { data: "Hello, World!\n" as [byte], mode: 0o644 },
     }
     let check = function(fsys: FS, name: string, want: string) {
-        t.common.helper()
+        t.helper()
         let (got, err) = read_link(fsys, name)
         if got != want or err != nil {
-            t.common.errorf("ReadLink(%q) = %q, %v; want %q, <nil>", name, got, err, want)
+            t.errorf("ReadLink(%q) = %q, %v; want %q, <nil>", name, got, err, want)
         }
     }
     check(test_fs, "foo", "bar")
@@ -29,7 +29,7 @@ export function test_read_link(mutable t: &testing::T) {
     check(test_fs, "dir/link", "file")
     let (sub, err) = sub(test_fs, "dir")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check(sub, "link", "file")
     check(sub, "parentlink", "../bar")
@@ -37,28 +37,28 @@ export function test_read_link(mutable t: &testing::T) {
 
 export function test_lstat(mutable t: &testing::T) {
     let test_fs = {
-        "foo": &fstest::MapFile { "bar" as [byte], MODE_SYMLINK | 0o777 },
-        "bar": &fstest::MapFile { "Hello, World!\n" as [byte], 0o644 },
-        "dir/parentlink": &fstest::MapFile { "../bar" as [byte], MODE_SYMLINK | 0o777 },
-        "dir/link": &fstest::MapFile { "file" as [byte], MODE_SYMLINK | 0o777 },
-        "dir/file": &fstest::MapFile { "Hello, World!\n" as [byte], 0o644 },
+        "foo": &fstest::MapFile { data: "bar" as [byte], mode: MODE_SYMLINK | 0o777 },
+        "bar": &fstest::MapFile { data: "Hello, World!\n" as [byte], mode: 0o644 },
+        "dir/parentlink": &fstest::MapFile { data: "../bar" as [byte], mode: MODE_SYMLINK | 0o777 },
+        "dir/link": &fstest::MapFile { data: "file" as [byte], mode: MODE_SYMLINK | 0o777 },
+        "dir/file": &fstest::MapFile { data: "Hello, World!\n" as [byte], mode: 0o644 },
     }
     let check = function(fsys: FS, name: string, want: FileMode) {
-        t.common.helper()
+        t.helper()
         let (info, err) = lstat(fsys, name)
         let mutable got: FileMode = 0
         if err == nil {
             got = info.mode()
         }
         if got != want or err != nil {
-            t.common.errorf("Lstat(%q) = %v, %v; want %v, <nil>", name, got, err, want)
+            t.errorf("Lstat(%q) = %v, %v; want %v, <nil>", name, got, err, want)
         }
     }
     check(test_fs, "foo", MODE_SYMLINK | 0o777)
     check(test_fs, "bar", 0o644)
     let (sub, err) = sub(test_fs, "dir")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check(sub, "link", MODE_SYMLINK | 0o777)
 }

@@ -29,7 +29,7 @@ export function new_decoder(mutable r: io::Reader) -> &Decoder {
     {
         let (_, ok) = try_as<&bytes::Buffer>(r)
         if ok {
-            r = struct { export reader: io::Reader } { reader: r }
+            r = Anon_v2_stream_0 { reader: r }
         }
     }
     let mutable dec = &Decoder {}
@@ -297,4 +297,12 @@ export function (mutable dec: &Decoder).input_offset() -> int64 {
         }
     }
     return offset
+}
+
+struct Anon_v2_stream_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_v2_stream_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

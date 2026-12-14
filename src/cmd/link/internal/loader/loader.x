@@ -23,6 +23,7 @@ import math.bits
 import os
 import sort
 import strings
+import unsafe as _
 
 // Sym encapsulates a global symbol index, used to identify a specific
 // Go symbol. The 0-valued Sym is corresponds to an invalid symbol.
@@ -513,7 +514,7 @@ export function new_loader(flags: uint32, mutable reporter: &ErrorReporter) -> &
         objs: [nil, ext_reader],
         obj_syms: ([ObjSym])::with_length_and_capacity(1, 1),
         ext_reader: ext_reader,
-        syms_by_name: [({string: Sym})::with_capacity(80000), ({string: Sym})::with_capacity(50000)],
+        syms_by_name: ([{string: Sym}; 2]) { ({string: Sym})::with_capacity(80000), ({string: Sym})::with_capacity(50000) },
         obj_by_pkg: ({string: uint32})::new(),
         sub: ({Sym: Sym})::new(),
         dynimplib: ({Sym: string})::new(),
@@ -653,8 +654,8 @@ function (mutable st: &LoadState).add_sym(name: string, ver: integer, mutable r:
     let new_is_text = newtyp.is_text()
     let old_has_content = oldr.reader.data_size(oldli) != 0
     let new_has_content = r.reader.data_size(li) != 0
-    let old_is_bss = oldtyp.is_data() and not old_has_content
-    let new_is_bss = newtyp.is_data() and not new_has_content
+    let old_is_bss = oldtyp.is_data_inner() and not old_has_content
+    let new_is_bss = newtyp.is_data_inner() and not new_has_content
     when {
         new_is_text and old_is_bss | new_has_content and old_is_bss | new_is_bss and old_is_bss and sz > oldsz => {
             l.obj_syms[oldi] = ObjSym { objidx: r.objidx, s: li }
@@ -2008,7 +2009,7 @@ export function (mutable l: &Loader).sort_sub(s: Sym) -> Sym {
     if s == 0 or l.sub[s] == 0 {
         return s
     }
-    let mutable sl = []
+    let mutable sl: [SymWithVal] = []
     {
         let mutable ss = l.sub[s]
         while ss != 0 {
@@ -2299,7 +2300,7 @@ export function (mutable l: &Loader).func_info(i: Sym) -> FuncInfo {
 // These are done in LoadSyms.
 // Does not read symbol data.
 // Returns the fingerprint of the object.
-export function (mutable l: &Loader).preload(local_sym_version: integer, mutable f: &bio::Reader, mutable lib: &sym::Library, mutable unit: &sym::CompilationUnit, length: int64) -> goobj::FingerprintType {
+export function (mutable l: &Loader).preload(local_sym_version: integer, mutable f: &bio::Reader, mutable lib: &sym::Library, mutable unit_val: &sym::CompilationUnit, length: int64) -> goobj::FingerprintType {
     let (ro_object, readonly, err) = f.slice(length as uint64)
     if err != nil {
         log::fatal("cannot read object file:", err)
@@ -2317,7 +2318,7 @@ export function (mutable l: &Loader).preload(local_sym_version: integer, mutable
     let nhasheddef = r.n_hasheddef()
     let or_else = &OReader {
         reader: r,
-        unit: unit,
+        unit: unit_val,
         version: local_sym_version,
         pkgprefix: pkgprefix,
         syms: ([Sym])::with_length(ndef + nhashed64def + nhasheddef + r.n_nonpkgdef() + r.n_nonpkgref()),
@@ -2331,9 +2332,9 @@ export function (mutable l: &Loader).preload(local_sym_version: integer, mutable
     }
     lib.autolib = lib.autolib.extend(r.autolib())
     let nfile = r.n_file()
-    unit.file_table = ([string])::with_length(nfile)
-    for i in 0..<unit.file_table.length() {
-        unit.file_table[i] = r.file(i)
+    unit_val.file_table = ([string])::with_length(nfile)
+    for i in 0..<unit_val.file_table.length() {
+        unit_val.file_table[i] = r.file(i)
     }
     l.add_obj(lib.pkg, or_else)
     f.must_seek(length, io::SEEK_CURRENT)
@@ -2617,7 +2618,7 @@ function (mutable l: &Loader).check_linkname(mutable refpkg: &OReader, name: str
         return
     }
     let pkg = refpkg.unit.lib.pkg
-    let error = function() {
+    let error_val = function() {
         log::fatalf("%s: invalid reference to %s", pkg, name)
     }
     let (pkgs, ok) = blocked_linknames[name]
@@ -2635,7 +2636,7 @@ function (mutable l: &Loader).check_linkname(mutable refpkg: &OReader, name: str
                 }
             }
         }
-        error()
+        error_val()
     }
     let (mutable r, mutable li) = l.to_local(s)
     if r == l.ext_reader {
@@ -2673,7 +2674,7 @@ function (mutable l: &Loader).check_linkname(mutable refpkg: &OReader, name: str
     if osym.is_linkname() {
         return
     }
-    error()
+    error_val()
 }
 
 // Loader.top_level_sym tests a symbol (by name and kind) to determine whether
@@ -2825,8 +2826,8 @@ export function (l: &Loader).reloc_variant(s: Sym, ri: integer) -> sym::RelocVar
 // param controls the maximum number of results returned; if "limit"
 // is -1, then all undefs are returned.
 export function (mutable l: &Loader).undefined_reloc_targets(limit: integer) -> ([Sym], [Sym]) {
-    let mutable result = []
-    let mutable fromr = []
+    let mutable result: [Sym] = []
+    let mutable fromr: [Sym] = []
     label 'outerloop:
     let mutable si = 1 as Sym
     while si < l.obj_syms.length() as Sym {
@@ -2865,7 +2866,7 @@ export function (mutable l: &Loader).assign_text_symbol_order(libs: [&sym::Libra
         }
     }
     let assigned_to_unit = make_bitmap(l.n_sym() + 1)
-    let mutable textp = []
+    let mutable textp: [Sym] = []
     for sym in extsyms {
         if not l.attr_reachable_field.has(sym) {
             continue
@@ -2908,20 +2909,20 @@ export function (mutable l: &Loader).assign_text_symbol_order(libs: [&sym::Libra
             }
         }
     }
-    for do_internal in [true, false] {
+    for do_internal in ([boolean; 2]) { true, false } {
         for (idx, lib) in libs {
             if intlibs[idx] != do_internal {
                 continue
             }
-            let lists: [[sym::LoaderSym]; 2] = [lib.textp, lib.dup_text_syms]
+            let lists = ([[sym::LoaderSym]; 2]) { lib.textp, lib.dup_text_syms }
             for (i, list) in lists {
                 for s in list {
                     let sym = s
                     if not assigned_to_unit.has(sym) {
                         textp = textp.appending(sym)
-                        let mutable unit = l.sym_unit(sym)
-                        if unit != nil {
-                            unit.textp = unit.textp.appending(s)
+                        let mutable unit_val = l.sym_unit(sym)
+                        if unit_val != nil {
+                            unit_val.textp = unit_val.textp.appending(s)
                             assigned_to_unit.set(sym)
                         }
                         if i == 1 and l.sym_pkg(sym) != lib.pkg {

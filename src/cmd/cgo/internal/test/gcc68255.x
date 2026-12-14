@@ -11,6 +11,6 @@ import cmd.cgo.internal.test.gcc68255
 
 function test_gcc68255(mutable t: &testing::T) {
     if not gcc68255::f() {
-        t.common.error("C global variable was not initialized")
+        t.error("C global variable was not initialized")
     }
 }

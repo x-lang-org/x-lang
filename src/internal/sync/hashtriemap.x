@@ -458,14 +458,14 @@ struct Indirect<K: Comparable, V> {
     dead: atomic::Bool,
     mu: Mutex,
     parent: &Indirect<K, V>,
-    children: [atomic::Pointer<Node<K, V>>; 16],
+    children: [atomic::Pointer<Node<K, V>>; N_CHILDREN],
 }
 
-function (self_recv: &Indirect<K, V>).entry<K: Comparable, V>() -> &Entry<K, V> {
+function (self_recv: &Indirect<K, V>).entry() -> &Entry<K, V> {
     return self_recv.node.entry()
 }
 
-function (self_recv: &Indirect<K, V>).indirect<K: Comparable, V>() -> &Indirect<K, V> {
+function (self_recv: &Indirect<K, V>).indirect() -> &Indirect<K, V> {
     return self_recv.node.indirect()
 }
 
@@ -491,11 +491,11 @@ struct Entry<K: Comparable, V> {
     value: V,
 }
 
-function (self_recv: &Entry<K, V>).entry<K: Comparable, V>() -> &Entry<K, V> {
+function (self_recv: &Entry<K, V>).entry() -> &Entry<K, V> {
     return self_recv.node.entry()
 }
 
-function (self_recv: &Entry<K, V>).indirect<K: Comparable, V>() -> &Indirect<K, V> {
+function (self_recv: &Entry<K, V>).indirect() -> &Indirect<K, V> {
     return self_recv.node.indirect()
 }
 

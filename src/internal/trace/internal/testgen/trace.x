@@ -138,7 +138,7 @@ struct Stack {
 
 export let no_string = ""
 
-export let no_stack = []
+export let no_stack: [trace::StackFrame] = []
 
 // Generation represents a single generation in the trace.
 export struct Generation {
@@ -370,7 +370,7 @@ function (mutable b: &Batch).uint_arg_for(arg: any, arg_spec: string) -> uint64 
 export function (mutable b: &Batch).raw_event(typ: tracev2::EventType, data: [byte], args: [uint64]...) {
     let ev = b.gen.trace.create_event(typ, data, args...)
     b.size += 1
-    let buf: [byte; 10] = ([byte; 10])::zero()
+    let buf: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     for arg in args {
         b.size += binary::put_uvarint(buf[..], arg) as uint64
     }

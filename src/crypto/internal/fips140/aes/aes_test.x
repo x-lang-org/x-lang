@@ -6,7 +6,9 @@
 module aes
 
 import testing
+import unsafe as _
 
+//go:linkname test_powx crypto/internal/fips140/aes.TestPowx
 // Test that powx is initialized correctly.
 // (Can adapt this code to generate it too.)
 export function test_powx(mutable t: &testing::T) {
@@ -15,7 +17,7 @@ export function test_powx(mutable t: &testing::T) {
         let mutable i = 0
         while i < powx.length() {
             if powx[i] != p as byte {
-                t.common.errorf("powx[%d] = %#x, want %#x", i, powx[i], p)
+                t.errorf("powx[%d] = %#x, want %#x", i, powx[i], p)
             }
             p <<= 1
             if p & 0x100 != 0 {
@@ -48,6 +50,7 @@ function mul(b: uint32, c: uint32) -> uint32 {
     return s
 }
 
+//go:linkname test_mul crypto/internal/fips140/aes.TestMul
 // Test all mul inputs against bit-by-bit n² algorithm.
 export function test_mul(mutable t: &testing::T) {
     {
@@ -75,7 +78,7 @@ export function test_mul(mutable t: &testing::T) {
                     {
                         let x = mul(i, j)
                         if x != s as uint32 {
-                            t.common.fatalf("mul(%#x, %#x) = %#x, want %#x", i, j, x, s)
+                            t.fatalf("mul(%#x, %#x) = %#x, want %#x", i, j, x, s)
                         }
                     }
                     j += 1
@@ -86,6 +89,7 @@ export function test_mul(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_sboxes crypto/internal/fips140/aes.TestSboxes
 // Check that S-boxes are inverses of each other.
 // They have more structure that we could test,
 // but if this sanity check passes, we'll assume
@@ -97,13 +101,13 @@ export function test_sboxes(mutable t: &testing::T) {
             {
                 let j = sbox0[sbox1[i]]
                 if j != i as byte {
-                    t.common.errorf("sbox0[sbox1[%#x]] = %#x", i, j)
+                    t.errorf("sbox0[sbox1[%#x]] = %#x", i, j)
                 }
             }
             {
                 let j = sbox1[sbox0[i]]
                 if j != i as byte {
-                    t.common.errorf("sbox1[sbox0[%#x]] = %#x", i, j)
+                    t.errorf("sbox1[sbox0[%#x]] = %#x", i, j)
                 }
             }
             i += 1
@@ -111,6 +115,7 @@ export function test_sboxes(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_te crypto/internal/fips140/aes.TestTe
 // Test that encryption tables are correct.
 // (Can adapt this code to generate them too.)
 export function test_te(mutable t: &testing::T) {
@@ -128,7 +133,7 @@ export function test_te(mutable t: &testing::T) {
                     {
                         let x = te[j][i]
                         if x != w {
-                            t.common.fatalf("te[%d][%d] = %#x, want %#x", j, i, x, w)
+                            t.fatalf("te[%d][%d] = %#x, want %#x", j, i, x, w)
                         }
                     }
                     w = (w << 24) | (w >> 8)
@@ -140,6 +145,7 @@ export function test_te(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_td crypto/internal/fips140/aes.TestTd
 // Test that decryption tables are correct.
 // (Can adapt this code to generate them too.)
 export function test_td(mutable t: &testing::T) {
@@ -159,7 +165,7 @@ export function test_td(mutable t: &testing::T) {
                     {
                         let x = td[j][i]
                         if x != w {
-                            t.common.fatalf("td[%d][%d] = %#x, want %#x", j, i, x, w)
+                            t.fatalf("td[%d][%d] = %#x, want %#x", j, i, x, w)
                         }
                     }
                     w = (w << 24) | (w >> 8)

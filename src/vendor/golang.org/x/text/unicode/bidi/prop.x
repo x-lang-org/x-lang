@@ -40,7 +40,7 @@ function (p: Properties).reverse_bracket(r: character) -> character {
     return xor_masks[p.entry >> XOR_MASK_SHIFT] ^ r
 }
 
-let control_byte_to_class: [Class; 16] = [0, 0, 0, 0, 0, 0, LRI, RLI, FSI, PDI, LRE, RLE, PDF, LRO, RLO, 0]
+let control_byte_to_class = ([Class; 16]) { 0, 0, 0, 0, 0, 0, LRI, RLI, FSI, PDI, LRE, RLE, PDF, LRO, RLO, 0 }
 
 // lookup_rune returns properties for r.
 export function lookup_rune(r: character) -> (Properties, integer) {

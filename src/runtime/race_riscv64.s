@@ -5,6 +5,7 @@
 //go:build race
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "funcdata.h"
 #include "textflag.h"
 #include "cgo/abi_riscv64.h"

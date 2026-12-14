@@ -9,6 +9,7 @@ import internal.goexperiment
 import internal.runtime.sys
 import unsafe
 
+//go:linkname mallocgc_small_scan_no_header_sc1 runtime.mallocgcSmallScanNoHeaderSC1
 function mallocgc_small_scan_no_header_sc1(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -136,6 +137,7 @@ function mallocgc_small_scan_no_header_sc1(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header_sc2 runtime.mallocgcSmallScanNoHeaderSC2
 function mallocgc_small_scan_no_header_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -263,6 +265,7 @@ function mallocgc_small_scan_no_header_sc2(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header_sc3 runtime.mallocgcSmallScanNoHeaderSC3
 function mallocgc_small_scan_no_header_sc3(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -390,6 +393,7 @@ function mallocgc_small_scan_no_header_sc3(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header_sc4 runtime.mallocgcSmallScanNoHeaderSC4
 function mallocgc_small_scan_no_header_sc4(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -517,6 +521,7 @@ function mallocgc_small_scan_no_header_sc4(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header_sc5 runtime.mallocgcSmallScanNoHeaderSC5
 function mallocgc_small_scan_no_header_sc5(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -644,6 +649,7 @@ function mallocgc_small_scan_no_header_sc5(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header_sc6 runtime.mallocgcSmallScanNoHeaderSC6
 function mallocgc_small_scan_no_header_sc6(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -771,6 +777,7 @@ function mallocgc_small_scan_no_header_sc6(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header_sc7 runtime.mallocgcSmallScanNoHeaderSC7
 function mallocgc_small_scan_no_header_sc7(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -898,6 +905,7 @@ function mallocgc_small_scan_no_header_sc7(size: uintptr, typ: &Type, needzero: 
     return x
 }
 
+//go:linkname mallocgc_tiny_sc2 runtime.mallocgcTinySC2
 function mallocgc_tiny_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -985,6 +993,7 @@ function mallocgc_tiny_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsa
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_sc2 runtime.mallocgcSmallNoScanSC2
 function mallocgc_small_no_scan_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1062,6 +1071,7 @@ function mallocgc_small_no_scan_sc2(size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_sc3 runtime.mallocgcSmallNoScanSC3
 function mallocgc_small_no_scan_sc3(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1139,6 +1149,7 @@ function mallocgc_small_no_scan_sc3(size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_sc4 runtime.mallocgcSmallNoScanSC4
 function mallocgc_small_no_scan_sc4(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1216,6 +1227,7 @@ function mallocgc_small_no_scan_sc4(size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_sc5 runtime.mallocgcSmallNoScanSC5
 function mallocgc_small_no_scan_sc5(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1293,6 +1305,7 @@ function mallocgc_small_no_scan_sc5(size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_sc6 runtime.mallocgcSmallNoScanSC6
 function mallocgc_small_no_scan_sc6(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1370,6 +1383,7 @@ function mallocgc_small_no_scan_sc6(size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_sc7 runtime.mallocgcSmallNoScanSC7
 function mallocgc_small_no_scan_sc7(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1447,6 +1461,7 @@ function mallocgc_small_no_scan_sc7(size: uintptr, typ: &Type, needzero: boolean
     return x
 }
 
+//go:linkname mallocgc_tiny_slow_path runtime.mallocgcTinySlowPath
 function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1577,6 +1592,7 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
     return x
 }
 
+//go:linkname mallocgc_small_scan_slow_path runtime.mallocgcSmallScanSlowPath
 function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: boolean, spc: SpanClass, elemsize: uintptr) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -1730,6 +1746,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
     return x
 }
 
+//go:linkname mallocgc_small_no_scan_slow_path runtime.mallocgcSmallNoScanSlowPath
 function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: boolean, spc: SpanClass, elemsize: uintptr) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {

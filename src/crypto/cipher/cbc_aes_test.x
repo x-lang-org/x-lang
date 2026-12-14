@@ -61,7 +61,7 @@ function test_cbc_encrypter_aes_inner(mutable t: &testing::T) {
     for test in cbc_aes_tests {
         let (c, err) = aes::new_cipher(test.key)
         if err != nil {
-            t.common.errorf("%s: NewCipher(%d bytes) = %s", test.name, test.key.length(), err)
+            t.errorf("%s: NewCipher(%d bytes) = %s", test.name, test.key.length(), err)
             continue
         }
         let encrypter = cipher::new_cbc_encrypter(c, test.iv)
@@ -69,7 +69,7 @@ function test_cbc_encrypter_aes_inner(mutable t: &testing::T) {
         data.copy_from(test.in)
         encrypter.crypt_blocks(data, data)
         if not bytes::equal(test.out, data) {
-            t.common.errorf("%s: CBCEncrypter\nhave %x\nwant %x", test.name, data, test.out)
+            t.errorf("%s: CBCEncrypter\nhave %x\nwant %x", test.name, data, test.out)
         }
     }
 }
@@ -82,7 +82,7 @@ function test_cbc_decrypter_aes_inner(mutable t: &testing::T) {
     for test in cbc_aes_tests {
         let (c, err) = aes::new_cipher(test.key)
         if err != nil {
-            t.common.errorf("%s: NewCipher(%d bytes) = %s", test.name, test.key.length(), err)
+            t.errorf("%s: NewCipher(%d bytes) = %s", test.name, test.key.length(), err)
             continue
         }
         let decrypter = cipher::new_cbc_decrypter(c, test.iv)
@@ -90,7 +90,7 @@ function test_cbc_decrypter_aes_inner(mutable t: &testing::T) {
         data.copy_from(test.out)
         decrypter.crypt_blocks(data, data)
         if not bytes::equal(test.in, data) {
-            t.common.errorf("%s: CBCDecrypter\nhave %x\nwant %x", test.name, data, test.in)
+            t.errorf("%s: CBCDecrypter\nhave %x\nwant %x", test.name, data, test.in)
         }
     }
 }

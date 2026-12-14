@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/math/bits.go
 module math
 
+import unsafe as _
+
 const UVNAN = 0x7FF8000000000001
 
 const UVINF = 0x7FF0000000000000
@@ -23,6 +25,7 @@ const SIGN_MASK = 1 << 63
 
 const FRAC_MASK = (1 << SHIFT) - 1
 
+//go:linkname inf math.Inf
 // inf returns positive infinity if sign >= 0, negative infinity if sign < 0.
 export function inf(sign: integer) -> float {
     let mutable v: uint64 = 0
@@ -34,16 +37,19 @@ export function inf(sign: integer) -> float {
     return float64frombits(v)
 }
 
+//go:linkname nan math.NaN
 // nan returns an IEEE 754 “not-a-number” value.
 export function nan() -> float {
     return float64frombits(UVNAN)
 }
 
+//go:linkname is_nan math.IsNaN
 // is_nan reports whether f is an IEEE 754 “not-a-number” value.
 export function is_nan(f: float) -> boolean {
     return f != f
 }
 
+//go:linkname is_inf math.IsInf
 // is_inf reports whether f is an infinity, according to sign.
 // If sign > 0, IsInf reports whether f is positive infinity.
 // If sign < 0, IsInf reports whether f is negative infinity.

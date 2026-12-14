@@ -22,7 +22,7 @@ import reflect
 import strings
 import testing
 
-let update = flag::bool("update", false, "update golden results for regression test")
+let update = flag::bool_val("update", false, "update golden results for regression test")
 
 export function test_regress(mutable t: &testing::T) {
     let int32s: [int32] = [1, 10, 32, 1 << 20, (1 << 20) + 1, 1000000000, 1 << 30, (1 << 31) - 2, (1 << 31) - 1]
@@ -77,7 +77,7 @@ export function test_regress(mutable t: &testing::T) {
                                 if big as integer as int64 != big {
                                     r.int64_n(big)
                                     if *update {
-                                        t.common.fatalf("must run -update on 64-bit machine")
+                                        t.fatalf("must run -update on 64-bit machine")
                                     }
                                     p += 1
                                     repeat += 1
@@ -94,7 +94,7 @@ export function test_regress(mutable t: &testing::T) {
                                 if big as uint as uint64 != big {
                                     r.uint64_n(big)
                                     if *update {
-                                        t.common.fatalf("must run -update on 64-bit machine")
+                                        t.fatalf("must run -update on 64-bit machine")
                                     }
                                     p += 1
                                     repeat += 1
@@ -115,7 +115,7 @@ export function test_regress(mutable t: &testing::T) {
                                 x = uint64s[repeat % uint64s.length()]
                             }
                             _ => {
-                                t.common.fatalf("unexpected argument type for r.%s", m.name)
+                                t.fatalf("unexpected argument type for r.%s", m.name)
                             }
                         }
                         argstr = fmt::sprint(x)
@@ -141,7 +141,7 @@ export function test_regress(mutable t: &testing::T) {
                         }
                         fmt::fprintf(&buf, "\t%s, // %s(%s)\n", val, m.name, argstr)
                     } else if p >= regress_golden.length() {
-                        t.common.errorf("r.%s(%s) = %v, missing golden value", m.name, argstr, out)
+                        t.errorf("r.%s(%s) = %v, missing golden value", m.name, argstr, out)
                     } else {
                         let mutable want = regress_golden[p]
                         if m.name == "Int" {
@@ -151,7 +151,7 @@ export function test_regress(mutable t: &testing::T) {
                             want = assert_as<uint64>(want) as uint as uint64
                         }
                         if not reflect::deep_equal(out, want) {
-                            t.common.errorf("r.%s(%s) = %v, want %v", m.name, argstr, out, want)
+                            t.errorf("r.%s(%s) = %v, want %v", m.name, argstr, out, want)
                         }
                     }
                     p += 1
@@ -168,7 +168,7 @@ export function test_regress(mutable t: &testing::T) {
 
 export function test_update_example(mutable t: &testing::T) {
     if not (*update) {
-        t.common.skip("-update not given")
+        t.skip("-update not given")
     }
     let old_stdout = os::stdout
     defer function() {
@@ -176,7 +176,7 @@ export function test_update_example(mutable t: &testing::T) {
     }()
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     defer w.close()
@@ -189,7 +189,7 @@ export function test_update_example(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = io::read_all(r)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bytes::Buffer {}
     fmt::fprintf(&buf, "\t// Output:\n")
@@ -216,25 +216,25 @@ function replace(mutable t: &testing::T, file: string, new: [byte]) {
     first = ("\n" as [byte]).extend(first).appending('\n')
     let (mutable data, mutable err) = os::read_file(file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let i = bytes::index(data, first)
     if i < 0 {
-        t.common.fatalf("cannot find %q in %s", first, file)
+        t.fatalf("cannot find %q in %s", first, file)
     }
     let j = bytes::index(data[i + 1..], "\n}\n" as [byte])
     if j < 0 {
-        t.common.fatalf("cannot find end in %s", file)
+        t.fatalf("cannot find end in %s", file)
     }
     data = data[..<i + 1].clip().extend(new).extend(data[i + 1 + j + 1..])
     (data, err) = format::source(data)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = os::write_file(file, data, 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -297,12 +297,15 @@ let regress_golden: [any] = [
     0.22248301107582735 as float, (-1.83630520614272) as float, 0.7259521217919809 as float,
     0.8806882871913041 as float, (-1.5022903484270484) as float, 0.5972577266810571 as float,
     1.5631937339973658 as float, (-0.3841235370075905) as float,
-    (-0.2967295854430667) as float, [], [0], [1, 4, 2, 0, 3], [4, 3, 6, 1, 5, 2, 7, 0],
-    [6, 5, 1, 8, 7, 2, 0, 3, 4], [9, 4, 2, 5, 6, 8, 1, 7, 0, 3],
-    [5, 9, 3, 1, 4, 2, 10, 7, 15, 11, 0, 14, 13, 8, 6, 12], [], [0], [4, 2, 1, 3, 0],
-    [0, 2, 3, 1, 5, 4, 6, 7], [2, 0, 8, 3, 4, 7, 6, 5, 1], [0, 6, 5, 3, 8, 4, 1, 2, 9, 7],
-    [9, 14, 4, 11, 13, 8, 0, 6, 2, 12, 3, 7, 1, 10, 5, 15], [], [0], [2, 4, 0, 3, 1],
-    [3, 2, 1, 0, 7, 5, 4, 6], [1, 3, 4, 5, 0, 2, 7, 8, 6], [1, 8, 4, 7, 2, 6, 5, 9, 0, 3],
+    (-0.2967295854430667) as float, nil as [integer], ([integer]) { 0 },
+    ([integer]) { 1, 4, 2, 0, 3 }, ([integer]) { 4, 3, 6, 1, 5, 2, 7, 0 },
+    ([integer]) { 6, 5, 1, 8, 7, 2, 0, 3, 4 }, ([integer]) { 9, 4, 2, 5, 6, 8, 1, 7, 0, 3 },
+    ([integer]) { 5, 9, 3, 1, 4, 2, 10, 7, 15, 11, 0, 14, 13, 8, 6, 12 }, nil as [integer],
+    ([integer]) { 0 }, ([integer]) { 4, 2, 1, 3, 0 }, ([integer]) { 0, 2, 3, 1, 5, 4, 6, 7 },
+    ([integer]) { 2, 0, 8, 3, 4, 7, 6, 5, 1 }, ([integer]) { 0, 6, 5, 3, 8, 4, 1, 2, 9, 7 },
+    ([integer]) { 9, 14, 4, 11, 13, 8, 0, 6, 2, 12, 3, 7, 1, 10, 5, 15 }, nil as [integer],
+    ([integer]) { 0 }, ([integer]) { 2, 4, 0, 3, 1 }, ([integer]) { 3, 2, 1, 0, 7, 5, 4, 6 },
+    ([integer]) { 1, 3, 4, 5, 0, 2, 7, 8, 6 }, ([integer]) { 1, 8, 4, 7, 2, 6, 5, 9, 0, 3 },
     14192431797130687760 as uint64, 11371241257079532652 as uint64,
     14470142590855381128 as uint64, 14694613213362438554 as uint64,
     4321634407747778896 as uint64, 760102831717374652 as uint64, 9221744211007427193 as uint64,

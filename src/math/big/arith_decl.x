@@ -15,7 +15,7 @@ import unsafe as _
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname addVV
+//go:linkname add_vv math/big.addVV
 //go:noescape
 extern function add_vv(z: [Word], x: [Word], y: [Word]) -> Word
 
@@ -25,7 +25,7 @@ extern function add_vv(z: [Word], x: [Word], y: [Word]) -> Word
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname subVV
+//go:linkname sub_vv math/big.subVV
 //go:noescape
 extern function sub_vv(z: [Word], x: [Word], y: [Word]) -> Word
 
@@ -35,7 +35,7 @@ extern function sub_vv(z: [Word], x: [Word], y: [Word]) -> Word
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname shlVU
+//go:linkname shl_vu math/big.shlVU
 function shl_vu(z: [Word], x: [Word], s: uint) -> Word {
     if s == 0 {
         z.copy_from(x)
@@ -44,10 +44,12 @@ function shl_vu(z: [Word], x: [Word], s: uint) -> Word {
     return lsh_vu(z, x, s)
 }
 
+//go:linkname lsh_vu math/big.lshVU
 // lsh_vu sets z = x<<s, returning the high bits c. 1 ≤ s ≤ _B-1.
 //go:noescape
 extern function lsh_vu(z: [Word], x: [Word], s: uint) -> Word
 
+//go:linkname rsh_vu math/big.rshVU
 // rsh_vu sets z = x>>s, returning the low bits c. 1 ≤ s ≤ _B-1.
 //go:noescape
 extern function rsh_vu(z: [Word], x: [Word], s: uint) -> Word
@@ -58,7 +60,7 @@ extern function rsh_vu(z: [Word], x: [Word], s: uint) -> Word
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mulAddVWW
+//go:linkname mul_add_vww math/big.mulAddVWW
 //go:noescape
 extern function mul_add_vww(z: [Word], x: [Word], m: Word, a: Word) -> Word
 
@@ -68,11 +70,12 @@ extern function mul_add_vww(z: [Word], x: [Word], m: Word, a: Word) -> Word
 // - github.com/remyoudompheng/bigfft
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname addMulVVW
+//go:linkname add_mul_vvw math/big.addMulVVW
 function add_mul_vvw(z: [Word], x: [Word], y: Word) -> Word {
     return add_mul_vvww(z, z, x, y, 0)
 }
 
+//go:linkname add_mul_vvww math/big.addMulVVWW
 // add_mul_vvww sets z = x+y*m+a.
 //go:noescape
 extern function add_mul_vvww(z: [Word], x: [Word], y: [Word], m: Word, a: Word) -> Word

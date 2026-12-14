@@ -299,15 +299,15 @@ function import_from_modules(mutable ld: &Loader, ctx: context::Context, path: s
             }
         }
         if ld.has_mod_root() {
-            let vendor_dir = vendor_dir(ld)
-            let (dir, in_vendor_dir, _) = dir_in_module(path, "", vendor_dir, false)
+            let vendor_dir_1 = vendor_dir(ld)
+            let (dir, in_vendor_dir, _) = dir_in_module(path, "", vendor_dir_1, false)
             if in_vendor_dir {
-                read_vendor_list(vendor_dir)
+                read_vendor_list(vendor_dir_1)
                 let (_, ok) = vendor_pkg_module[path]
                 if ok or gover::compare(ld.main_modules.go_version(ld), gover::EXPLICIT_MODULES_TXT_IMPORT_VERSION) < 0 {
                     mods = mods.appending(vendor_pkg_module[path])
                     dirs = dirs.appending(dir)
-                    roots = roots.appending(vendor_dir)
+                    roots = roots.appending(vendor_dir_1)
                 } else {
                     let mutable sub_command = "mod"
                     if ld.in_workspace_mode() {
@@ -495,8 +495,8 @@ function query_import(mutable ld: &Loader, ctx: context::Context, path: string, 
         }
     }
     if mods.length() > 0 and module_val::check_path(path) != nil {
-        let replacement = replacement(ld, mods[0])
-        return (module_val::Version {}, &PackageNotInModuleError { mod: mods[0], query: "latest", pattern: path, replacement: replacement })
+        let replacement_1 = replacement(ld, mods[0])
+        return (module_val::Version {}, &PackageNotInModuleError { mod: mods[0], query: "latest", pattern: path, replacement: replacement_1 })
     }
     if search::is_standard_import_path(path) {
         return (module_val::Version {}, &ImportMissingError {
@@ -568,9 +568,9 @@ function maybe_in_module(path: string, mpath: string) -> boolean {
     return mpath == path or (path.length() > mpath.length() and path[mpath.length()] == '/' and path[..<mpath.length()] == mpath)
 }
 
-let mutable have_go_mod_cache = par::Cache<string, boolean> {}
+let mutable have_go_mod_cache: par::Cache<string, boolean>
 
-let mutable have_go_files_cache = par::ErrCache<string, boolean> {}
+let mutable have_go_files_cache: par::ErrCache<string, boolean>
 
 // pkg_is_in_local_module reports whether the directory of the package with
 // the given pkgpath, exists in the module with the given modpath

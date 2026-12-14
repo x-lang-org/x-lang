@@ -240,12 +240,12 @@ function check_user_defined_min_max(mutable pass: &analysis::Pass) {
 // can_use_builtin_min_max reports whether it is safe to replace a call
 // to this min or max function by its built-in namesake.
 function can_use_builtin_min_max(mutable fn: &types::Func, body: &ast::BlockStmt) -> boolean {
-    let mutable sig = assert_as<&types::Signature>(fn.object.type())
+    let mutable sig = assert_as<&types::Signature>(fn.type())
     if sig.params().len() != 2 {
         return false
     }
     for param in sig.params().variables() {
-        if maybe_nan(param.object.type()) {
+        if maybe_nan(param.type()) {
             return false
         }
     }
@@ -255,7 +255,7 @@ function can_use_builtin_min_max(mutable fn: &types::Func, body: &ast::BlockStmt
     if body == nil {
         return false
     }
-    return has_min_max_logic(body, fn.object.name(), sig.params().at(0).object.name(), sig.params().at(1).object.name())
+    return has_min_max_logic(body, fn.name(), sig.params().at(0).name(), sig.params().at(1).name())
 }
 
 // has_min_max_logic checks if the function body implements simple min/max logic.

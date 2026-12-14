@@ -34,7 +34,7 @@ function _() {
 
 const OPERATOR_NAME = ":!<-~||&&==!=<<=>>=+-|^*/%&&^<<>>"
 
-let operator_index: [byte; 24] = [0, 1, 2, 4, 5, 7, 9, 11, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 31, 33]
+let operator_index = ([byte; 24]) { 0, 1, 2, 4, 5, 7, 9, 11, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 31, 33 }
 
 export function (i: Operator).string() -> string {
     let idx = (i as integer) - 1

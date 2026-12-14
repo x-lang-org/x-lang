@@ -17,18 +17,18 @@ export function test_cert_pool_equal(mutable t: &testing::T) {
     non_system_populated_alt.add_cert(other_tc)
     let (empty_system, mutable err) = system_cert_pool()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable populated_system: &CertPool = nil
     (populated_system, err) = system_cert_pool()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     populated_system.add_cert(tc)
     let mutable populated_system_alt: &CertPool = nil
     (populated_system_alt, err) = system_cert_pool()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     populated_system_alt.add_cert(other_tc)
     let tests: [struct { name: string, a: &CertPool, b: &CertPool, equal: boolean }] = [struct { name: string, a: &CertPool, b: &CertPool, equal: boolean } {
@@ -86,7 +86,7 @@ export function test_cert_pool_equal(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let equal = tc.a.equal(tc.b)
             if equal != tc.equal {
-                t.common.errorf("Unexpected Equal result: got %t, want %t", equal, tc.equal)
+                t.errorf("Unexpected Equal result: got %t, want %t", equal, tc.equal)
             }
         })
     }

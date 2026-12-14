@@ -74,11 +74,11 @@ function quiescent(mutable t: &testing::T) -> time::Duration {
 export function test_background(mutable t: &testing::T) {
     let c = background()
     if c == nil {
-        t.common.fatalf("Background returned nil")
+        t.fatalf("Background returned nil")
     }
     wait race {
         let x = c.done().receive() => {
-            t.common.errorf("<-c.Done() == %v want nothing (it should block)", x)
+            t.errorf("<-c.Done() == %v want nothing (it should block)", x)
         }
         _ => {
         }
@@ -87,7 +87,7 @@ export function test_background(mutable t: &testing::T) {
         let got = fmt::sprint(c)
         let want = "context.Background"
         if got != want {
-            t.common.errorf("Background().String() = %q want %q", got, want)
+            t.errorf("Background().String() = %q want %q", got, want)
         }
     }
 }
@@ -95,11 +95,11 @@ export function test_background(mutable t: &testing::T) {
 export function test_todo(mutable t: &testing::T) {
     let c = todo()
     if c == nil {
-        t.common.fatalf("TODO returned nil")
+        t.fatalf("TODO returned nil")
     }
     wait race {
         let x = c.done().receive() => {
-            t.common.errorf("<-c.Done() == %v want nothing (it should block)", x)
+            t.errorf("<-c.Done() == %v want nothing (it should block)", x)
         }
         _ => {
         }
@@ -108,7 +108,7 @@ export function test_todo(mutable t: &testing::T) {
         let got = fmt::sprint(c)
         let want = "context.TODO"
         if got != want {
-            t.common.errorf("TODO().String() = %q want %q", got, want)
+            t.errorf("TODO().String() = %q want %q", got, want)
         }
     }
 }
@@ -119,7 +119,7 @@ export function test_with_cancel(mutable t: &testing::T) {
         let got = fmt::sprint(c1)
         let want = "context.Background.WithCancel"
         if got != want {
-            t.common.errorf("c1.String() = %q want %q", got, want)
+            t.errorf("c1.String() = %q want %q", got, want)
         }
     }
     let o = OtherContext { context: c1 }
@@ -129,18 +129,18 @@ export function test_with_cancel(mutable t: &testing::T) {
         {
             let d = c.done()
             if d == nil {
-                t.common.errorf("c[%d].Done() == %v want non-nil", i, d)
+                t.errorf("c[%d].Done() == %v want non-nil", i, d)
             }
         }
         {
             let e = c.err()
             if e != nil {
-                t.common.errorf("c[%d].Err() == %v want nil", i, e)
+                t.errorf("c[%d].Err() == %v want nil", i, e)
             }
         }
         wait race {
             let x = c.done().receive() => {
-                t.common.errorf("<-c.Done() == %v want nothing (it should block)", x)
+                t.errorf("<-c.Done() == %v want nothing (it should block)", x)
             }
             _ => {
             }
@@ -152,26 +152,26 @@ export function test_with_cancel(mutable t: &testing::T) {
             c.done().receive() => {
             }
             _ => {
-                t.common.errorf("<-c[%d].Done() blocked, but shouldn't have", i)
+                t.errorf("<-c[%d].Done() blocked, but shouldn't have", i)
             }
         }
         {
             let e = c.err()
             if e != canceled {
-                t.common.errorf("c[%d].Err() == %v want %v", i, e, canceled)
+                t.errorf("c[%d].Err() == %v want %v", i, e, canceled)
             }
         }
     }
 }
 
 function test_deadline_inner(c: Context, name: string, mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     let d = quiescent(t)
     let mutable timer = time::new_timer(d)
     defer timer.stop()
     wait race {
         timer.c.receive() => {
-            t.common.fatalf("%s: context not timed out after %v", name, d)
+            t.fatalf("%s: context not timed out after %v", name, d)
         }
         c.done().receive() => {
         }
@@ -179,7 +179,7 @@ function test_deadline_inner(c: Context, name: string, mutable t: &testing::T) {
     {
         let e = c.err()
         if e != deadline_exceeded {
-            t.common.errorf("%s: c.Err() == %v; want %v", name, e, deadline_exceeded)
+            t.errorf("%s: c.Err() == %v; want %v", name, e, deadline_exceeded)
         }
     }
 }
@@ -191,7 +191,7 @@ export function test_deadline(mutable t: &testing::T) {
         let got = fmt::sprint(c)
         let prefix = "context.Background.WithDeadline("
         if not strings::has_prefix(got, prefix) {
-            t.common.errorf("c.String() = %q want prefix %q", got, prefix)
+            t.errorf("c.String() = %q want prefix %q", got, prefix)
         }
     }
     test_deadline_inner(c, "WithDeadline", t)
@@ -215,7 +215,7 @@ export function test_timeout(mutable t: &testing::T) {
         let got = fmt::sprint(c)
         let prefix = "context.Background.WithDeadline("
         if not strings::has_prefix(got, prefix) {
-            t.common.errorf("c.String() = %q want prefix %q", got, prefix)
+            t.errorf("c.String() = %q want prefix %q", got, prefix)
         }
     }
     test_deadline_inner(c, "WithTimeout", t)
@@ -238,13 +238,13 @@ export function test_canceled_timeout(mutable t: &testing::T) {
         c.done().receive() => {
         }
         _ => {
-            t.common.errorf("<-c.Done() blocked, but shouldn't have")
+            t.errorf("<-c.Done() blocked, but shouldn't have")
         }
     }
     {
         let e = c.err()
         if e != canceled {
-            t.common.errorf("c.Err() == %v want %v", e, canceled)
+            t.errorf("c.Err() == %v want %v", e, canceled)
         }
     }
 }
@@ -268,19 +268,19 @@ export function test_values(mutable t: &testing::T) {
         {
             let (v, ok) = try_as<string>(c.value(k1))
             if ok == (v1.length() == 0) or v != v1 {
-                t.common.errorf("%s.Value(k1).(string) = %q, %t want %q, %t", nm, v, ok, v1, v1.length() != 0)
+                t.errorf("%s.Value(k1).(string) = %q, %t want %q, %t", nm, v, ok, v1, v1.length() != 0)
             }
         }
         {
             let (v, ok) = try_as<string>(c.value(k2))
             if ok == (v2.length() == 0) or v != v2 {
-                t.common.errorf("%s.Value(k2).(string) = %q, %t want %q, %t", nm, v, ok, v2, v2.length() != 0)
+                t.errorf("%s.Value(k2).(string) = %q, %t want %q, %t", nm, v, ok, v2, v2.length() != 0)
             }
         }
         {
             let (v, ok) = try_as<string>(c.value(k3))
             if ok == (v3.length() == 0) or v != v3 {
-                t.common.errorf("%s.Value(k3).(string) = %q, %t want %q, %t", nm, v, ok, v3, v3.length() != 0)
+                t.errorf("%s.Value(k3).(string) = %q, %t want %q, %t", nm, v, ok, v3, v3.length() != 0)
             }
         }
     }
@@ -292,7 +292,7 @@ export function test_values(mutable t: &testing::T) {
         let got = fmt::sprint(c1)
         let want = "context.Background.WithValue(context_test.key1, c1k1)"
         if got != want {
-            t.common.errorf("c.String() = %q want %q", got, want)
+            t.errorf("c.String() = %q want %q", got, want)
         }
     }
     let c2 = with_value(c1, k2, "c2k2")
@@ -301,7 +301,7 @@ export function test_values(mutable t: &testing::T) {
         let got = fmt::sprint(c2)
         let want = "context.Background.WithValue(context_test.key1, c1k1).WithValue(context_test.key2(1), c2k2)"
         if got != want {
-            t.common.errorf("c.String() = %q want %q", got, want)
+            t.errorf("c.String() = %q want %q", got, want)
         }
     }
     let c3 = with_value(c2, k3, "c3k3")
@@ -312,7 +312,7 @@ export function test_values(mutable t: &testing::T) {
         let got = fmt::sprint(c4)
         let want = "context.Background.WithValue(context_test.key1, c1k1).WithValue(context_test.key2(1), c2k2).WithValue(context_test.key2(3), c3k3).WithValue(context_test.key1, <nil>)"
         if got != want {
-            t.common.errorf("c.String() = %q want %q", got, want)
+            t.errorf("c.String() = %q want %q", got, want)
         }
     }
     let o0 = OtherContext { context: background() }
@@ -329,7 +329,7 @@ export function test_values(mutable t: &testing::T) {
 
 export function test_allocs(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan")
+        t.skip("test allocates more with -asan")
     }
     let bg = background()
     for test in [struct { desc: string, f: () -> unit, limit: float, gccgo_limit: float } {
@@ -385,7 +385,7 @@ export function test_allocs(mutable t: &testing::T) {
         {
             let n = testing::allocs_per_run(num_runs, test.f)
             if n > limit {
-                t.common.errorf("%s allocs = %f want %d", test.desc, n, limit as integer)
+                t.errorf("%s allocs = %f want %d", test.desc, n, limit as integer)
             }
         }
     }
@@ -429,7 +429,7 @@ export function test_simultaneous_cancels(mutable t: &testing::T) {
             stuck.receive() => {
                 let buf = ([byte])::with_length(10 << 10)
                 let n = runtime::stack(buf, true)
-                t.common.fatalf("timed out after %v waiting for <-ctx.Done(); stacks:\n%s", d, buf[..<n])
+                t.fatalf("timed out after %v waiting for <-ctx.Done(); stacks:\n%s", d, buf[..<n])
             }
         }
     }
@@ -444,7 +444,7 @@ export function test_simultaneous_cancels(mutable t: &testing::T) {
         stuck.receive() => {
             let buf = ([byte])::with_length(10 << 10)
             let n = runtime::stack(buf, true)
-            t.common.fatalf("timed out after %v waiting for cancel functions; stacks:\n%s", d, buf[..<n])
+            t.fatalf("timed out after %v waiting for cancel functions; stacks:\n%s", d, buf[..<n])
         }
     }
 }
@@ -466,7 +466,7 @@ export function test_interlocked_cancels(mutable t: &testing::T) {
         timer.c.receive() => {
             let buf = ([byte])::with_length(10 << 10)
             let n = runtime::stack(buf, true)
-            t.common.fatalf("timed out after %v waiting for child.Done(); stacks:\n%s", d, buf[..<n])
+            t.fatalf("timed out after %v waiting for child.Done(); stacks:\n%s", d, buf[..<n])
         }
     }
 }
@@ -484,7 +484,7 @@ function test_layers(mutable t: &testing::T, seed: int64, test_timeout: boolean)
     let mutable r = rand::new(rand::new_source(seed))
     let prefix = fmt::sprintf("seed=%d", seed)
     let errorf = function(format: string, a: [any]...) {
-        t.common.errorf(prefix + format, a...)
+        t.errorf(prefix + format, a...)
     }
     const MIN_LAYERS = 30
     type Value = integer
@@ -543,10 +543,10 @@ function test_layers(mutable t: &testing::T, seed: int64, test_timeout: boolean)
         let s = fmt::sprint(ctx)
         let prefix = "context.Background."
         if not strings::has_prefix(s, prefix) {
-            t.common.errorf("ctx.String() = %q want prefix %q", s, prefix)
+            t.errorf("ctx.String() = %q want prefix %q", s, prefix)
         }
     }
-    t.common.log(ctx)
+    t.log(ctx)
     check_values("before cancel")
     if test_timeout {
         let d = quiescent(t)
@@ -583,21 +583,21 @@ export function test_with_cancel_canceled_parent(mutable t: &testing::T) {
         c.done().receive() => {
         }
         _ => {
-            t.common.errorf("child not done immediately upon construction")
+            t.errorf("child not done immediately upon construction")
         }
     }
     {
         let got = c.err()
         let want = canceled
         if got != want {
-            t.common.errorf("child not canceled; got = %v, want = %v", got, want)
+            t.errorf("child not canceled; got = %v, want = %v", got, want)
         }
     }
     {
         let got = cause(c)
         let want = cause
         if got != want {
-            t.common.errorf("child has wrong cause; got = %v, want = %v", got, want)
+            t.errorf("child has wrong cause; got = %v, want = %v", got, want)
         }
     }
 }
@@ -615,14 +615,14 @@ export function test_with_cancel_simultaneously_canceled_parent(mutable t: &test
                 let got = c.err()
                 let want = canceled
                 if got != want {
-                    t.common.errorf("child not canceled; got = %v, want = %v", got, want)
+                    t.errorf("child not canceled; got = %v, want = %v", got, want)
                 }
             }
             {
                 let got = cause(c)
                 let want = cause
                 if got != want {
-                    t.common.errorf("child has wrong cause; got = %v, want = %v", got, want)
+                    t.errorf("child has wrong cause; got = %v, want = %v", got, want)
                 }
             }
             i += 1
@@ -635,7 +635,7 @@ export function test_with_value_checks_key(mutable t: &testing::T) {
         _ = with_value(background(), "foo" as [byte], "bar")
     })
     if panic_val == nil {
-        t.common.error("expected panic")
+        t.error("expected panic")
     }
     panic_val = recovered_value(function() {
         _ = with_value(background(), nil, "bar")
@@ -644,7 +644,7 @@ export function test_with_value_checks_key(mutable t: &testing::T) {
         let got = fmt::sprint(panic_val)
         let want = "nil key"
         if got != want {
-            t.common.errorf("panic = %q; want %q", got, want)
+            t.errorf("panic = %q; want %q", got, want)
         }
     }
 }
@@ -654,19 +654,19 @@ export function test_invalid_derived_fail(mutable t: &testing::T) {
         (_, _) = with_cancel(nil)
     })
     if panic_val == nil {
-        t.common.error("expected panic")
+        t.error("expected panic")
     }
     panic_val = recovered_value(function() {
         (_, _) = with_deadline(nil, time::now().add(SHORT_DURATION))
     })
     if panic_val == nil {
-        t.common.error("expected panic")
+        t.error("expected panic")
     }
     panic_val = recovered_value(function() {
         _ = with_value(nil, "foo", "bar")
     })
     if panic_val == nil {
-        t.common.error("expected panic")
+        t.error("expected panic")
     }
 }
 
@@ -682,10 +682,10 @@ function recovered_value(fn: () -> unit) -> any {
 export function test_deadline_exceeded_supports_timeout(mutable t: &testing::T) {
     let (i, ok) = try_as<interface { function timeout() -> boolean }>(deadline_exceeded)
     if not ok {
-        t.common.fatal("DeadlineExceeded does not support Timeout interface")
+        t.fatal("DeadlineExceeded does not support Timeout interface")
     }
     if not i.timeout() {
-        t.common.fatal("wrong value for timeout")
+        t.fatal("wrong value for timeout")
     }
 }
 
@@ -930,14 +930,14 @@ export function test_cause(mutable t: &testing::T) {
                 let got = ctx.err()
                 let want = test.err
                 if want != got {
-                    t.common.errorf("ctx.Err() = %v want %v", got, want)
+                    t.errorf("ctx.Err() = %v want %v", got, want)
                 }
             }
             {
                 let got = cause(ctx)
                 let want = test.cause
                 if want != got {
-                    t.common.errorf("Cause(ctx) = %v want %v", got, want)
+                    t.errorf("Cause(ctx) = %v want %v", got, want)
                 }
             }
         })
@@ -955,7 +955,7 @@ export function test_cause_race(mutable t: &testing::T) {
             let err = cause(ctx)
             if err != nil {
                 if err != cause {
-                    t.common.errorf("Cause returned %v, want %v", err, cause)
+                    t.errorf("Cause returned %v, want %v", err, cause)
                 }
                 break
             }
@@ -972,25 +972,25 @@ export function test_without_cancel(mutable t: &testing::T) {
     {
         let (d, ok) = ctx.deadline()
         if not d.is_zero() or ok != false {
-            t.common.errorf("ctx.Deadline() = %v, %v want zero, false", d, ok)
+            t.errorf("ctx.Deadline() = %v, %v want zero, false", d, ok)
         }
     }
     {
         let done = ctx.done()
         if done != nil {
-            t.common.errorf("ctx.Deadline() = %v want nil", done)
+            t.errorf("ctx.Deadline() = %v want nil", done)
         }
     }
     {
         let err = ctx.err()
         if err != nil {
-            t.common.errorf("ctx.Err() = %v want nil", err)
+            t.errorf("ctx.Err() = %v want nil", err)
         }
     }
     {
         let v = ctx.value(key)
         if v != value {
-            t.common.errorf("ctx.Value(%q) = %q want %q", key, v, value)
+            t.errorf("ctx.Value(%q) = %q want %q", key, v, value)
         }
     }
 }
@@ -1030,14 +1030,14 @@ export function test_custom_context_propagation(mutable t: &testing::T) {
         let got = ctx3.err()
         let want = canceled
         if got != want {
-            t.common.errorf("child not canceled; got = %v, want = %v", got, want)
+            t.errorf("child not canceled; got = %v, want = %v", got, want)
         }
     }
     {
         let got = cause(ctx3)
         let want = cause
         if got != want {
-            t.common.errorf("child has wrong cause; got = %v, want = %v", got, want)
+            t.errorf("child has wrong cause; got = %v, want = %v", got, want)
         }
     }
 }
@@ -1093,13 +1093,13 @@ export function test_custom_context_cause(mutable t: &testing::T) {
     {
         let got = ccc.err()
         if got != canceled {
-            t.common.errorf("ccc.Err() = %v, want %v", got, canceled)
+            t.errorf("ccc.Err() = %v, want %v", got, canceled)
         }
     }
     {
         let got = cause(ccc)
         if got != canceled {
-            t.common.errorf("Cause(ccc) = %v, want %v", got, canceled)
+            t.errorf("Cause(ccc) = %v, want %v", got, canceled)
         }
     }
     ccc = &CustomCauseContext { done_field: Channel<struct {}>::new() }
@@ -1109,50 +1109,50 @@ export function test_custom_context_cause(mutable t: &testing::T) {
     {
         let got = ctx.err()
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc ctx.Err() = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc ctx.Err() = %v, want %v", got, canceled)
         }
     }
     {
         let got = cause(ctx)
         if got != cause {
-            t.common.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause)
+            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause)
         }
     }
     {
         let got = ccc.err()
         if got != nil {
-            t.common.errorf("after CancelCauseFunc ccc.Err() = %v, want %v", got, nil)
+            t.errorf("after CancelCauseFunc ccc.Err() = %v, want %v", got, nil)
         }
     }
     {
         let got = cause(ccc)
         if got != nil {
-            t.common.errorf("after CancelCauseFunc Cause(ccc) = %v, want %v", got, nil)
+            t.errorf("after CancelCauseFunc Cause(ccc) = %v, want %v", got, nil)
         }
     }
     ccc.cancel()
     {
         let got = ctx.err()
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc ctx.Err() = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc ctx.Err() = %v, want %v", got, canceled)
         }
     }
     {
         let got = cause(ctx)
         if got != cause {
-            t.common.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause)
+            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause)
         }
     }
     {
         let got = ccc.err()
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc ccc.Err() = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc ccc.Err() = %v, want %v", got, canceled)
         }
     }
     {
         let got = cause(ccc)
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc Cause(ccc) = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc Cause(ccc) = %v, want %v", got, canceled)
         }
     }
     ccc = &CustomCauseContext { done_field: Channel<struct {}>::new() }
@@ -1163,25 +1163,25 @@ export function test_custom_context_cause(mutable t: &testing::T) {
     {
         let got = ctx.err()
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc ctx.Err() = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc ctx.Err() = %v, want %v", got, canceled)
         }
     }
     {
         let got = cause(ctx)
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, canceled)
         }
     }
     {
         let got = ccc.err()
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc ccc.Err() = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc ccc.Err() = %v, want %v", got, canceled)
         }
     }
     {
         let got = cause(ccc)
         if got != canceled {
-            t.common.errorf("after CancelCauseFunc Cause(ccc) = %v, want %v", got, canceled)
+            t.errorf("after CancelCauseFunc Cause(ccc) = %v, want %v", got, canceled)
         }
     }
 }
@@ -1194,7 +1194,7 @@ export function test_after_func_called_after_cancel(mutable t: &testing::T) {
     })
     wait race {
         donec.receive() => {
-            t.common.fatalf("AfterFunc called before context is done")
+            t.fatalf("AfterFunc called before context is done")
         }
         time::after(SHORT_DURATION).receive() => {
         }
@@ -1204,11 +1204,11 @@ export function test_after_func_called_after_cancel(mutable t: &testing::T) {
         donec.receive() => {
         }
         time::after(VERY_LONG_DURATION).receive() => {
-            t.common.fatalf("AfterFunc not called after context is canceled")
+            t.fatalf("AfterFunc not called after context is canceled")
         }
     }
     if stop() {
-        t.common.fatalf("stop() = true, want false")
+        t.fatalf("stop() = true, want false")
     }
 }
 
@@ -1223,7 +1223,7 @@ export function test_after_func_called_after_timeout(mutable t: &testing::T) {
         donec.receive() => {
         }
         time::after(VERY_LONG_DURATION).receive() => {
-            t.common.fatalf("AfterFunc not called after context is canceled")
+            t.fatalf("AfterFunc not called after context is canceled")
         }
     }
 }
@@ -1239,7 +1239,7 @@ export function test_after_func_called_immediately(mutable t: &testing::T) {
         donec.receive() => {
         }
         time::after(VERY_LONG_DURATION).receive() => {
-            t.common.fatalf("AfterFunc not called for already-canceled context")
+            t.fatalf("AfterFunc not called for already-canceled context")
         }
     }
 }
@@ -1251,18 +1251,18 @@ export function test_after_func_not_called_after_stop(mutable t: &testing::T) {
         donec.close()
     })
     if not stop() {
-        t.common.fatalf("stop() = false, want true")
+        t.fatalf("stop() = false, want true")
     }
     cancel()
     wait race {
         donec.receive() => {
-            t.common.fatalf("AfterFunc called for already-canceled context")
+            t.fatalf("AfterFunc called for already-canceled context")
         }
         time::after(SHORT_DURATION).receive() => {
         }
     }
     if stop() {
-        t.common.fatalf("stop() = true, want false")
+        t.fatalf("stop() = true, want false")
     }
 }
 
@@ -1279,7 +1279,7 @@ export function test_after_func_called_asynchronously(mutable t: &testing::T) {
         donec.receive() => {
         }
         time::after(VERY_LONG_DURATION).receive() => {
-            t.common.fatalf("AfterFunc not called after context is canceled")
+            t.fatalf("AfterFunc not called after context is canceled")
         }
     }
 }
@@ -1346,7 +1346,7 @@ export function test_context_err_done_race(mutable t: &testing::T) {
             donec.receive() => {
             }
             _ => {
-                t.common.fatalf("ctx.Err is non-nil, but ctx.Done is not closed")
+                t.fatalf("ctx.Err is non-nil, but ctx.Done is not closed")
             }
         }
     }

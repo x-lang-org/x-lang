@@ -58,7 +58,7 @@ export function (mutable dec: &Decoder).decode(v: any) -> Error {
         }
     }
     if not dec.token_value_allowed() {
-        return &SyntaxError { "not at beginning of value", dec.input_offset() }
+        return &SyntaxError { msg: "not at beginning of value", offset: dec.input_offset() }
     }
     let (n, mutable err) = dec.read_value()
     if err != nil {
@@ -189,7 +189,7 @@ export function (mutable enc: &Encoder).encode(v: any) -> Error {
     }
     let e = new_encode_state()
     defer encode_state_pool.put(e)
-    let mutable err = e.marshal(v, EncOpts { enc.escape_html })
+    let mutable err = e.marshal(v, EncOpts { escape_html: enc.escape_html })
     if err != nil {
         return err
     }

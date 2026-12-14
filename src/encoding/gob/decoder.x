@@ -209,4 +209,4 @@ export function (mutable dec: &Decoder).decode_value(v: reflect::Value) -> Error
 // If debug.go is compiled into the program, debugFunc prints a human-readable
 // representation of the gob data read from r by calling that file's Debug function.
 // Otherwise it is nil.
-let mutable debug_func: (io::Reader) -> unit = nil
+let mutable debug_func: (io::Reader) -> unit

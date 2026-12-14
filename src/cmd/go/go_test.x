@@ -53,17 +53,17 @@ let mutable can_m_san = false
 
 let mutable can_a_san = false
 
-let mutable go_host_os: string = ""
+let mutable go_host_os: string
 
-let mutable go_host_arch: string = ""
+let mutable go_host_arch: string
 
-let mutable cgo_enabled: string = ""
+let mutable cgo_enabled: string
 
 // net_test_sem is a semaphore limiting the number of tests that may use the
 // external network in parallel. If non-nil, it contains one buffer slot per
 // test (send to acquire), with a low enough limit that the overall number of
 // connections (summed across subprocesses) stays at or below base.NetLimit.
-let mutable net_test_sem: Channel<struct {}> = nil
+let mutable net_test_sem: Channel<struct {}>
 
 let exe_suffix: string = function() -> string {
     if runtime::GOOS == "windows" {
@@ -74,23 +74,23 @@ let exe_suffix: string = function() -> string {
 
 function too_slow(mutable t: &testing::T, reason: string) {
     if testing::short() {
-        t.common.helper()
-        t.common.skipf("skipping test in -short mode: %s", reason)
+        t.helper()
+        t.skipf("skipping test in -short mode: %s", reason)
     }
 }
 
 // test_goroot is the GOROOT to use when running testgo, a cmd/go binary
 // build from this process's current GOROOT, but run from a different
 // (temp) directory.
-let mutable test_goroot: string = ""
+let mutable test_goroot: string
 
-let mutable test_gocache: string = ""
+let mutable test_gocache: string
 
-let mutable test_go: string = ""
+let mutable test_go: string
 
-let mutable test_tmp_dir: string = ""
+let mutable test_tmp_dir: string
 
-let mutable test_bin: string = ""
+let mutable test_bin: string
 
 // The TestMain function creates a go command for testing purposes and
 // deletes it after the tests have been run.
@@ -106,13 +106,13 @@ export function test_main(mutable m: &testing::M) {
             }
         }
         {
-            let test_goroot = os::getenv("TESTGO_GOROOT")
-            if test_goroot != "" {
+            let test_goroot_1 = os::getenv("TESTGO_GOROOT")
+            if test_goroot_1 != "" {
                 work::allow_install = function(a: &work::Action) -> Error {
                     if cfg::build_n {
                         return nil
                     }
-                    let rel = search::in_dir(a.target, test_goroot)
+                    let rel = search::in_dir(a.target, test_goroot_1)
                     if rel == "" {
                         return nil
                     }
@@ -121,7 +121,7 @@ export function test_main(mutable m: &testing::M) {
                         let (_, mutable file, line, ok) = runtime::caller(1)
                         if ok {
                             {
-                                let short_file = search::in_dir(file, filepath::join(test_goroot, "src"))
+                                let short_file = search::in_dir(file, filepath::join(test_goroot_1, "src"))
                                 if short_file != "" {
                                     file = short_file
                                 }
@@ -355,13 +355,13 @@ struct TestgoData {
 // skip_if_gccgo skips the test if using gccgo.
 function skip_if_gccgo(mutable t: &testing::T, msg: string) {
     if runtime::COMPILER == "gccgo" {
-        t.common.skipf("skipping test not supported on gccgo: %s", msg)
+        t.skipf("skipping test not supported on gccgo: %s", msg)
     }
 }
 
 // testgo sets up for a test that runs testgo.
 function testgo(mutable t: &testing::T) -> &TestgoData {
-    t.common.helper()
+    t.helper()
     testenv::must_have_go_build(t)
     testenv::skip_if_short_and_slow(t)
     return &TestgoData { t: t }
@@ -369,31 +369,31 @@ function testgo(mutable t: &testing::T) -> &TestgoData {
 
 // TestgoData.must gives a fatal error if err is not nil.
 function (mutable tg: &TestgoData).must(err: Error) {
-    tg.t.common.helper()
+    tg.t.helper()
     if err != nil {
-        tg.t.common.fatal(err)
+        tg.t.fatal(err)
     }
 }
 
 // TestgoData.check gives a test non-fatal error if err is not nil.
 function (mutable tg: &TestgoData).check(err: Error) {
-    tg.t.common.helper()
+    tg.t.helper()
     if err != nil {
-        tg.t.common.error(err)
+        tg.t.error(err)
     }
 }
 
 // TestgoData.parallel runs the test in parallel by calling t.Parallel.
 function (mutable tg: &TestgoData).parallel() {
-    tg.t.common.helper()
+    tg.t.helper()
     if tg.ran {
-        tg.t.common.fatal("internal testsuite error: call to parallel after run")
+        tg.t.fatal("internal testsuite error: call to parallel after run")
     }
     for e in tg.env {
         if strings::has_prefix(e, "GOROOT=") or strings::has_prefix(e, "GOPATH=") or strings::has_prefix(e, "GOBIN=") {
             let val = e[strings::index(e, "=") + 1..]
             if strings::has_prefix(val, "testdata") or strings::has_prefix(val, "./testdata") {
-                tg.t.common.fatalf("internal testsuite error: call to parallel with testdata in environment (%s)", e)
+                tg.t.fatalf("internal testsuite error: call to parallel with testdata in environment (%s)", e)
             }
         }
     }
@@ -403,10 +403,10 @@ function (mutable tg: &TestgoData).parallel() {
 
 // TestgoData.pwd returns the current directory.
 function (mutable tg: &TestgoData).pwd() -> string {
-    tg.t.common.helper()
+    tg.t.helper()
     let (wd, err) = os::getwd()
     if err != nil {
-        tg.t.common.fatalf("could not get working directory: %v", err)
+        tg.t.fatalf("could not get working directory: %v", err)
     }
     return wd
 }
@@ -421,7 +421,7 @@ function (tg: &TestgoData).sleep() {
 // TestgoData.setenv sets an environment variable to use when running the test go
 // command.
 function (mutable tg: &TestgoData).setenv(name: string, val: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.unsetenv(name)
     tg.env = tg.env.appending(name + "=" + val)
 }
@@ -450,13 +450,13 @@ function (tg: &TestgoData).go_tool() -> string {
 // TestgoData.do_run runs the test go command, recording stdout and stderr and
 // returning exit status.
 function (mutable tg: &TestgoData).do_run(args: [string]) -> Error {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.in_parallel {
-        tg.t.common.fatal("all tests using testgoData must run in parallel")
+        tg.t.fatal("all tests using testgoData must run in parallel")
     }
     for arg in args {
         if strings::has_prefix(arg, "testdata") or strings::has_prefix(arg, "./testdata") {
-            tg.t.common.fatal("internal testsuite error: parallel run using testdata")
+            tg.t.fatal("internal testsuite error: parallel run using testdata")
         }
     }
     let mutable has_goroot = false
@@ -470,7 +470,7 @@ function (mutable tg: &TestgoData).do_run(args: [string]) -> Error {
     if not has_goroot {
         tg.setenv("GOROOT", test_goroot)
     }
-    tg.t.common.logf("running testgo %v", args)
+    tg.t.logf("running testgo %v", args)
     let mutable cmd = testenv::command(tg.t, prog, args...)
     tg.stdout.reset()
     tg.stderr.reset()
@@ -480,12 +480,12 @@ function (mutable tg: &TestgoData).do_run(args: [string]) -> Error {
     cmd.env = tg.env
     let status = cmd.run()
     if tg.stdout.len() > 0 {
-        tg.t.common.log("standard output:")
-        tg.t.common.log(tg.stdout.string())
+        tg.t.log("standard output:")
+        tg.t.log(tg.stdout.string())
     }
     if tg.stderr.len() > 0 {
-        tg.t.common.log("standard error:")
-        tg.t.common.log(tg.stderr.string())
+        tg.t.log("standard error:")
+        tg.t.log(tg.stderr.string())
     }
     tg.ran = true
     return status
@@ -493,44 +493,44 @@ function (mutable tg: &TestgoData).do_run(args: [string]) -> Error {
 
 // TestgoData.run runs the test go command, and expects it to succeed.
 function (mutable tg: &TestgoData).run(args: [string]...) {
-    tg.t.common.helper()
+    tg.t.helper()
     {
         let status = tg.do_run(args)
         if status != nil {
             let (wd, _) = os::getwd()
-            tg.t.common.logf("go %v failed unexpectedly in %s: %v", args, wd, status)
-            tg.t.common.fail_now()
+            tg.t.logf("go %v failed unexpectedly in %s: %v", args, wd, status)
+            tg.t.fail_now()
         }
     }
 }
 
 // TestgoData.run_fail runs the test go command, and expects it to fail.
 function (mutable tg: &TestgoData).run_fail(args: [string]...) {
-    tg.t.common.helper()
+    tg.t.helper()
     {
         let status = tg.do_run(args)
         if status == nil {
-            tg.t.common.fatal("testgo succeeded unexpectedly")
+            tg.t.fatal("testgo succeeded unexpectedly")
         } else {
-            tg.t.common.log("testgo failed as expected:", status)
+            tg.t.log("testgo failed as expected:", status)
         }
     }
 }
 
 // TestgoData.get_stdout returns standard output of the testgo run as a string.
 function (mutable tg: &TestgoData).get_stdout() -> string {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.ran {
-        tg.t.common.fatal("internal testsuite error: stdout called before run")
+        tg.t.fatal("internal testsuite error: stdout called before run")
     }
     return tg.stdout.string()
 }
 
 // TestgoData.get_stderr returns standard error of the testgo run as a string.
 function (mutable tg: &TestgoData).get_stderr() -> string {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.ran {
-        tg.t.common.fatal("internal testsuite error: stdout called before run")
+        tg.t.fatal("internal testsuite error: stdout called before run")
     }
     return tg.stderr.string()
 }
@@ -539,9 +539,9 @@ function (mutable tg: &TestgoData).get_stderr() -> string {
 // whether it is found. The regular expression is matched against
 // each line separately, as with the grep command.
 function (mutable tg: &TestgoData).do_grep_match(match: string, mutable b: &bytes::Buffer) -> boolean {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.ran {
-        tg.t.common.fatal("internal testsuite error: grep called before run")
+        tg.t.fatal("internal testsuite error: grep called before run")
     }
     let mutable re = regexp::must_compile(match)
     for ln in bytes::split(b.bytes(), ['\n']) {
@@ -557,61 +557,61 @@ function (mutable tg: &TestgoData).do_grep_match(match: string, mutable b: &byte
 // searching, "output" or "error". The msg argument is logged on
 // failure.
 function (mutable tg: &TestgoData).do_grep(match: string, b: &bytes::Buffer, name: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.do_grep_match(match, b) {
-        tg.t.common.log(msg)
-        tg.t.common.logf("pattern %v not found in standard %s", match, name)
-        tg.t.common.fail_now()
+        tg.t.log(msg)
+        tg.t.logf("pattern %v not found in standard %s", match, name)
+        tg.t.fail_now()
     }
 }
 
 // TestgoData.grep_stdout looks for a regular expression in the test run's
 // standard output and fails, logging msg, if it is not found.
 function (mutable tg: &TestgoData).grep_stdout(match: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.do_grep(match, &tg.stdout, "output", msg)
 }
 
 // TestgoData.grep_stderr looks for a regular expression in the test run's
 // standard error and fails, logging msg, if it is not found.
 function (mutable tg: &TestgoData).grep_stderr(match: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.do_grep(match, &tg.stderr, "error", msg)
 }
 
 // TestgoData.grep_both looks for a regular expression in the test run's standard
 // output or stand error and fails, logging msg, if it is not found.
 function (mutable tg: &TestgoData).grep_both(match: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.do_grep_match(match, &tg.stdout) and not tg.do_grep_match(match, &tg.stderr) {
-        tg.t.common.log(msg)
-        tg.t.common.logf("pattern %v not found in standard output or standard error", match)
-        tg.t.common.fail_now()
+        tg.t.log(msg)
+        tg.t.logf("pattern %v not found in standard output or standard error", match)
+        tg.t.fail_now()
     }
 }
 
 // TestgoData.do_grep_not looks for a regular expression in a buffer and fails if
 // it is found. The name and msg arguments are as for doGrep.
 function (mutable tg: &TestgoData).do_grep_not(match: string, b: &bytes::Buffer, name: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     if tg.do_grep_match(match, b) {
-        tg.t.common.log(msg)
-        tg.t.common.logf("pattern %v found unexpectedly in standard %s", match, name)
-        tg.t.common.fail_now()
+        tg.t.log(msg)
+        tg.t.logf("pattern %v found unexpectedly in standard %s", match, name)
+        tg.t.fail_now()
     }
 }
 
 // TestgoData.grep_stdout_not looks for a regular expression in the test run's
 // standard output and fails, logging msg, if it is found.
 function (mutable tg: &TestgoData).grep_stdout_not(match: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.do_grep_not(match, &tg.stdout, "output", msg)
 }
 
 // TestgoData.grep_stderr_not looks for a regular expression in the test run's
 // standard error and fails, logging msg, if it is found.
 function (mutable tg: &TestgoData).grep_stderr_not(match: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.do_grep_not(match, &tg.stderr, "error", msg)
 }
 
@@ -619,18 +619,18 @@ function (mutable tg: &TestgoData).grep_stderr_not(match: string, msg: string) {
 // standard output or standard error and fails, logging msg, if it is
 // found.
 function (mutable tg: &TestgoData).grep_both_not(match: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     if tg.do_grep_match(match, &tg.stdout) or tg.do_grep_match(match, &tg.stderr) {
-        tg.t.common.log(msg)
-        tg.t.common.fatalf("pattern %v found unexpectedly in standard output or standard error", match)
+        tg.t.log(msg)
+        tg.t.fatalf("pattern %v found unexpectedly in standard output or standard error", match)
     }
 }
 
 // TestgoData.do_grep_count counts the number of times a regexp is seen in a buffer.
 function (mutable tg: &TestgoData).do_grep_count(match: string, mutable b: &bytes::Buffer) -> integer {
-    tg.t.common.helper()
+    tg.t.helper()
     if not tg.ran {
-        tg.t.common.fatal("internal testsuite error: doGrepCount called before run")
+        tg.t.fatal("internal testsuite error: doGrepCount called before run")
     }
     let mutable re = regexp::must_compile(match)
     let mutable c = 0
@@ -645,7 +645,7 @@ function (mutable tg: &TestgoData).do_grep_count(match: string, mutable b: &byte
 // TestgoData.grep_count_both returns the number of times a regexp is seen in both
 // standard output and standard error.
 function (mutable tg: &TestgoData).grep_count_both(match: string) -> integer {
-    tg.t.common.helper()
+    tg.t.helper()
     return tg.do_grep_count(match, &tg.stdout) + tg.do_grep_count(match, &tg.stderr)
 }
 
@@ -654,9 +654,9 @@ function (mutable tg: &TestgoData).grep_count_both(match: string) -> integer {
 // removed. When the test completes, the file or directory will be
 // removed if it exists.
 function (mutable tg: &TestgoData).creating_temp(path: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     if filepath::is_abs(path) and not strings::has_prefix(path, tg.tempdir) {
-        tg.t.common.fatalf("internal testsuite error: creatingTemp(%q) with absolute path not in temporary directory", path)
+        tg.t.fatalf("internal testsuite error: creatingTemp(%q) with absolute path not in temporary directory", path)
     }
     tg.must(robustio::remove_all(path))
     tg.temps = tg.temps.appending(path)
@@ -665,7 +665,7 @@ function (mutable tg: &TestgoData).creating_temp(path: string) {
 // TestgoData.make_tempdir makes a temporary directory for a run of testgo. If
 // the temporary directory was already created, this does nothing.
 function (mutable tg: &TestgoData).make_tempdir() {
-    tg.t.common.helper()
+    tg.t.helper()
     if tg.tempdir == "" {
         let mutable err: Error = nil
         (tg.tempdir, err) = os::mkdir_temp("", "gotest")
@@ -675,7 +675,7 @@ function (mutable tg: &TestgoData).make_tempdir() {
 
 // TestgoData.temp_file adds a temporary file for a run of testgo.
 function (mutable tg: &TestgoData).temp_file(path: string, contents: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.make_tempdir()
     tg.must(os::mkdir_all(filepath::join(tg.tempdir, filepath::dir(path)), 0o755))
     let mutable bytes = contents as [byte]
@@ -690,12 +690,12 @@ function (mutable tg: &TestgoData).temp_file(path: string, contents: string) {
 
 // TestgoData.temp_dir adds a temporary directory for a run of testgo.
 function (mutable tg: &TestgoData).temp_dir(path: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.make_tempdir()
     {
         let err = os::mkdir_all(filepath::join(tg.tempdir, path), 0o755)
         if err != nil and not os::is_exist(err) {
-            tg.t.common.fatal(err)
+            tg.t.fatal(err)
         }
     }
 }
@@ -703,9 +703,9 @@ function (mutable tg: &TestgoData).temp_dir(path: string) {
 // TestgoData.path returns the absolute pathname to file with the temporary
 // directory.
 function (mutable tg: &TestgoData).path(name: string) -> string {
-    tg.t.common.helper()
+    tg.t.helper()
     if tg.tempdir == "" {
-        tg.t.common.fatalf("internal testsuite error: path(%q) with no tempdir", name)
+        tg.t.fatalf("internal testsuite error: path(%q) with no tempdir", name)
     }
     if name == "." {
         return tg.tempdir
@@ -715,42 +715,42 @@ function (mutable tg: &TestgoData).path(name: string) -> string {
 
 // TestgoData.must_exist fails if path does not exist.
 function (mutable tg: &TestgoData).must_exist(path: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     {
         let (_, err) = os::stat(path)
         if err != nil {
             if os::is_not_exist(err) {
-                tg.t.common.fatalf("%s does not exist but should", path)
+                tg.t.fatalf("%s does not exist but should", path)
             }
-            tg.t.common.fatalf("%s stat failed: %v", path, err)
+            tg.t.fatalf("%s stat failed: %v", path, err)
         }
     }
 }
 
 // TestgoData.must_not_exist fails if path exists.
 function (mutable tg: &TestgoData).must_not_exist(path: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     {
         let (_, err) = os::stat(path)
         if err == nil or not os::is_not_exist(err) {
-            tg.t.common.fatalf("%s exists but should not (%v)", path, err)
+            tg.t.fatalf("%s exists but should not (%v)", path, err)
         }
     }
 }
 
 // TestgoData.want_executable fails with msg if path is not executable.
 function (mutable tg: &TestgoData).want_executable(path: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     {
         let (st, err) = os::stat(path)
         if err != nil {
             if not os::is_not_exist(err) {
-                tg.t.common.log(err)
+                tg.t.log(err)
             }
-            tg.t.common.fatal(msg)
+            tg.t.fatal(msg)
         } else {
             if runtime::GOOS != "windows" and st.mode() & 0o111 == 0 {
-                tg.t.common.fatalf("binary %s exists but is not executable", path)
+                tg.t.fatalf("binary %s exists but is not executable", path)
             }
         }
     }
@@ -758,7 +758,7 @@ function (mutable tg: &TestgoData).want_executable(path: string, msg: string) {
 
 // TestgoData.is_stale reports whether pkg is stale, and why
 function (mutable tg: &TestgoData).is_stale(pkg: string) -> (boolean, string) {
-    tg.t.common.helper()
+    tg.t.helper()
     tg.run("list", "-f", "{{.Stale}}:{{.StaleReason}}", pkg)
     let v = strings::trim_space(tg.get_stdout())
     let f = strings::split_n(v, ":", 2)
@@ -772,45 +772,45 @@ function (mutable tg: &TestgoData).is_stale(pkg: string) -> (boolean, string) {
             }
         }
     }
-    tg.t.common.fatalf("unexpected output checking staleness of package %v: %v", pkg, v)
+    tg.t.fatalf("unexpected output checking staleness of package %v: %v", pkg, v)
     panic("unreachable")
 }
 
 // TestgoData.want_stale fails with msg if pkg is not stale.
 function (mutable tg: &TestgoData).want_stale(pkg: string, reason: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     let (stale, why) = tg.is_stale(pkg)
     if not stale {
-        tg.t.common.fatal(msg)
+        tg.t.fatal(msg)
     }
     if (reason == "" and why != "") or (not strings::contains(why, reason) and not strings::contains(why, "not installed but available in build cache")) {
-        tg.t.common.errorf("wrong reason for Stale=true: %q, want %q", why, reason)
+        tg.t.errorf("wrong reason for Stale=true: %q, want %q", why, reason)
     }
 }
 
 // TestgoData.want_not_stale fails with msg if pkg is stale.
 function (mutable tg: &TestgoData).want_not_stale(pkg: string, reason: string, msg: string) {
-    tg.t.common.helper()
+    tg.t.helper()
     let (stale, why) = tg.is_stale(pkg)
     if stale {
-        tg.t.common.fatal(msg)
+        tg.t.fatal(msg)
     }
     if (reason == "" and why != "") or not strings::contains(why, reason) {
-        tg.t.common.errorf("wrong reason for Stale=false: %q, want %q", why, reason)
+        tg.t.errorf("wrong reason for Stale=false: %q, want %q", why, reason)
     }
 }
 
 // If -testwork is specified, the test prints the name of the temp directory
 // and does not remove it when done, so that a programmer can
 // poke at the test file tree afterward.
-let test_work = flag::bool("testwork", false, "")
+let test_work = flag::bool_val("testwork", false, "")
 
 // TestgoData.cleanup cleans up a test that runs testgo.
 function (mutable tg: &TestgoData).cleanup() {
-    tg.t.common.helper()
+    tg.t.helper()
     if *test_work {
         if tg.tempdir != "" {
-            tg.t.common.logf("TESTWORK=%s\n", tg.path("."))
+            tg.t.logf("TESTWORK=%s\n", tg.path("."))
         }
         return
     }
@@ -834,7 +834,7 @@ function remove_all(dir: string) -> Error {
 
 export function test_new_release_rebuilds_stale_packages_in_gopath(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping lengthy test in short mode")
+        t.skip("skipping lengthy test in short mode")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -882,21 +882,21 @@ export function test_new_release_rebuilds_stale_packages_in_gopath(mutable t: &t
             return nil
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     tg.setenv("GOROOT", tg.path("goroot"))
     let add_var = function(name: string, idx: integer) -> () -> unit {
         let (mutable data, err) = os::read_file(name)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let old = data
         data = data.extend(fmt::sprintf("var DummyUnusedVar%d bool\n", idx))
         {
             let err = os::write_file(name, data.appending('\n'), 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         tg.sleep()
@@ -904,7 +904,7 @@ export function test_new_release_rebuilds_stale_packages_in_gopath(mutable t: &t
             {
                 let err = os::write_file(name, old, 0o666)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -941,7 +941,7 @@ export function test_go_test_with_package_listed_multiple_times(mutable t: &test
     tg.parallel()
     tg.run("test", "errors", "errors", "errors", "errors", "errors")
     if strings::contains(strings::trim_space(tg.get_stdout()), "\n") {
-        t.common.error("go test errors errors errors errors errors tested the same package multiple times")
+        t.error("go test errors errors errors errors errors tested the same package multiple times")
     }
 }
 
@@ -954,7 +954,7 @@ export function test_go_list_has_a_consistent_order(mutable t: &testing::T) {
     let first = tg.get_stdout()
     tg.run("list", "std")
     if first != tg.get_stdout() {
-        t.common.error("go list std ordering is inconsistent")
+        t.error("go list std ordering is inconsistent")
     }
 }
 
@@ -977,7 +977,7 @@ export function test_go_list_cmd_only_shows_commands(mutable t: &testing::T) {
     let out = strings::trim_space(tg.get_stdout())
     for line in strings::split(out, "\n") {
         if not strings::contains(line, "cmd/") {
-            t.common.error("go list cmd shows non-commands")
+            t.error("go list cmd shows non-commands")
             break
         }
     }
@@ -1005,7 +1005,7 @@ export function test_go_list_deps(mutable t: &testing::T) {
             want = "unsafe\nmath/bits\nmath\n"
         }
         if tg.stdout.string() != want {
-            t.common.fatalf("list -deps math: wrong order\nhave %q\nwant %q", tg.stdout.string(), want)
+            t.fatalf("list -deps math: wrong order\nhave %q\nwant %q", tg.stdout.string(), want)
         }
     }
 }
@@ -1019,14 +1019,14 @@ export function test_go_list_compiled_cgo(mutable t: &testing::T) {
     tg.setenv("GOCACHE", tg.tempdir)
     tg.run("list", "-f", "{{join .CgoFiles \"\\n\"}}", "net")
     if tg.stdout.string() == "" {
-        t.common.skip("net does not use cgo")
+        t.skip("net does not use cgo")
     }
     if strings::contains(tg.stdout.string(), tg.tempdir) {
-        t.common.fatalf(".CgoFiles unexpectedly mentioned cache %s", tg.tempdir)
+        t.fatalf(".CgoFiles unexpectedly mentioned cache %s", tg.tempdir)
     }
     tg.run("list", "-compiled", "-f", "{{.Dir}}{{\"\\n\"}}{{join .CompiledGoFiles \"\\n\"}}", "net")
     if not strings::contains(tg.stdout.string(), tg.tempdir) {
-        t.common.fatalf(".CompiledGoFiles with -compiled did not mention cache %s", tg.tempdir)
+        t.fatalf(".CompiledGoFiles with -compiled did not mention cache %s", tg.tempdir)
     }
     let mutable dir = ""
     for file in strings::split(tg.stdout.string(), "\n") {
@@ -1043,7 +1043,7 @@ export function test_go_list_compiled_cgo(mutable t: &testing::T) {
         {
             let (_, err) = os::stat(file)
             if err != nil {
-                t.common.fatalf("cannot find .CompiledGoFiles result %s: %v", file, err)
+                t.fatalf("cannot find .CompiledGoFiles result %s: %v", file, err)
             }
         }
     }
@@ -1059,28 +1059,28 @@ export function test_go_list_export(mutable t: &testing::T) {
     tg.setenv("GOCACHE", tg.tempdir)
     tg.run("list", "-f", "{{.Export}}", "strings")
     if tg.stdout.string() != "" {
-        t.common.fatalf(".Export without -export unexpectedly set")
+        t.fatalf(".Export without -export unexpectedly set")
     }
     tg.run("list", "-export", "-f", "{{.Export}}", "strings")
     let file = strings::trim_space(tg.stdout.string())
     if file == "" {
-        t.common.fatalf(".Export with -export was empty")
+        t.fatalf(".Export with -export was empty")
     }
     {
         let (_, err) = os::stat(file)
         if err != nil {
-            t.common.fatalf("cannot find .Export result %s: %v", file, err)
+            t.fatalf("cannot find .Export result %s: %v", file, err)
         }
     }
     tg.run("list", "-export", "-f", "{{.BuildID}}", "strings")
     let build_id = strings::trim_space(tg.stdout.string())
     if build_id == "" {
-        t.common.fatalf(".BuildID with -export was empty")
+        t.fatalf(".BuildID with -export was empty")
     }
     tg.run("tool", "buildid", file)
     let tool_build_id = strings::trim_space(tg.stdout.string())
     if build_id != tool_build_id {
-        t.common.fatalf(".BuildID with -export %q disagrees with 'go tool buildid' %q", build_id, tool_build_id)
+        t.fatalf(".BuildID with -export %q disagrees with 'go tool buildid' %q", build_id, tool_build_id)
     }
 }
 
@@ -1091,7 +1091,7 @@ export function test_unsuccessful_go_install_should_mention_missing_package(muta
     tg.parallel()
     tg.run_fail("install", "foo/quxx")
     if tg.grep_count_both("cannot find package \"foo/quxx\" in any of") != 1 {
-        t.common.error("go install foo/quxx expected error: .*cannot find package \"foo/quxx\" in any of")
+        t.error("go install foo/quxx expected error: .*cannot find package \"foo/quxx\" in any of")
     }
 }
 
@@ -1101,7 +1101,7 @@ export function test_goroot_search_failure_reporting(mutable t: &testing::T) {
     tg.parallel()
     tg.run_fail("install", "foo/quxx")
     if tg.grep_count_both(regexp::quote_meta(filepath::join("foo", "quxx")) + " \\(from \\$GOROOT\\)$") != 1 {
-        t.common.error("go install foo/quxx expected error: .*foo/quxx (from $GOROOT)")
+        t.error("go install foo/quxx expected error: .*foo/quxx (from $GOROOT)")
     }
 }
 
@@ -1113,7 +1113,7 @@ export function test_multiple_gopath_entries_reported_separately(mutable t: &tes
     tg.setenv("GOPATH", filepath::join(tg.pwd(), "testdata", "a") + sep + filepath::join(tg.pwd(), "testdata", "b"))
     tg.run_fail("install", "foo/quxx")
     if tg.grep_count_both("testdata[/\\\\].[/\\\\]src[/\\\\]foo[/\\\\]quxx") != 2 {
-        t.common.error("go install foo/quxx expected error: .*testdata/a/src/foo/quxx (from $GOPATH)\\n.*testdata/b/src/foo/quxx")
+        t.error("go install foo/quxx expected error: .*testdata/a/src/foo/quxx (from $GOPATH)\\n.*testdata/b/src/foo/quxx")
     }
 }
 
@@ -1126,7 +1126,7 @@ export function test_mention_gopath_in_first_gopath_entry(mutable t: &testing::T
     tg.setenv("GOPATH", filepath::join(tg.pwd(), "testdata", "a") + sep + filepath::join(tg.pwd(), "testdata", "b"))
     tg.run_fail("install", "foo/quxx")
     if tg.grep_count_both(regexp::quote_meta(filepath::join("testdata", "a", "src", "foo", "quxx")) + " \\(from \\$GOPATH\\)$") != 1 {
-        t.common.error("go install foo/quxx expected error: .*testdata/a/src/foo/quxx (from $GOPATH)")
+        t.error("go install foo/quxx expected error: .*testdata/a/src/foo/quxx (from $GOPATH)")
     }
 }
 
@@ -1139,7 +1139,7 @@ export function test_mention_gopath_not_on_second_entry(mutable t: &testing::T) 
     tg.setenv("GOPATH", filepath::join(tg.pwd(), "testdata", "a") + sep + filepath::join(tg.pwd(), "testdata", "b"))
     tg.run_fail("install", "foo/quxx")
     if tg.grep_count_both(regexp::quote_meta(filepath::join("testdata", "b", "src", "foo", "quxx")) + "$") != 1 {
-        t.common.error("go install foo/quxx expected error: .*testdata/b/src/foo/quxx")
+        t.error("go install foo/quxx expected error: .*testdata/b/src/foo/quxx")
     }
 }
 
@@ -1236,7 +1236,7 @@ export function test_ld_flags_long_arguments_issue42295(mutable t: &testing::T) 
     }
     tg.run("run", "-ldflags", fmt::sprintf("-X \"main.extern=%s\"", buf.string()), tg.path("main.go"))
     if tg.stderr.string() != buf.string() {
-        t.common.errorf("strings differ")
+        t.errorf("strings differ")
     }
 }
 
@@ -1282,7 +1282,7 @@ export function test_install_with_tags(mutable t: &testing::T) {
     tg.want_executable(tg.path("bin/b" + exe_suffix), "go install example/... did not install binaries")
     tg.run("list", "-tags", "mytag", "example/b...")
     if strings::trim_space(tg.get_stdout()) != "example/b" {
-        t.common.error("go list example/b did not find example/b")
+        t.error("go list example/b did not find example/b")
     }
 }
 
@@ -1299,7 +1299,7 @@ export function test_symlink_warning(mutable t: &testing::T) {
     {
         let err = os::symlink(tg.path("yy"), tg.path("src/example/xx/yy"))
         if err != nil {
-            t.common.skipf("symlink failed: %v", err)
+            t.skipf("symlink failed: %v", err)
         }
     }
     tg.run("list", "example/xx/z...")
@@ -1346,7 +1346,7 @@ export function test_cgo_pkg_config(mutable t: &testing::T) {
     {
         let (out, err) = testenv::command(t, pkg_config, "--atleast-pkgconfig-version", "0.24").combined_output()
         if err != nil {
-            t.common.skipf("%s --atleast-pkgconfig-version 0.24: %v\n%s", pkg_config, err, out)
+            t.skipf("%s --atleast-pkgconfig-version 0.24: %v\n%s", pkg_config, err, out)
         }
     }
     tg.temp_file("foo.pc", "\nName: foo\nDescription: The foo library\nVersion: 1.0.0\nCflags: -Dhello=10 -Dworld=+32 -DDEFINED_FROM_PKG_CONFIG=hello\\ world\n")
@@ -1487,7 +1487,7 @@ export function test_binary_only_packages(t: &testing::T) {
 // Issue 16050 and 21884.
 export function test_link_syso_files(mutable t: &testing::T) {
     if runtime::GOOS != "linux" or runtime::GOARCH != "amd64" {
-        t.common.skip("not linux/amd64")
+        t.skip("not linux/amd64")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1510,7 +1510,7 @@ export function test_link_syso_files(mutable t: &testing::T) {
 // Issue 16120.
 export function test_generate_uses_build_context(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("this test won't run under Windows")
+        t.skip("this test won't run under Windows")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1553,7 +1553,7 @@ export function test_go_env(mutable t: &testing::T) {
     tg.run("version")
     let cmd_version = strings::trim_space(tg.stdout.string())
     if cmd_version == env_version or not strings::contains(cmd_version, env_version) {
-        t.common.fatalf("'go env GOVERSION' %q should be a shorter substring of 'go version' %q", env_version, cmd_version)
+        t.fatalf("'go env GOVERSION' %q should be a shorter substring of 'go version' %q", env_version, cmd_version)
     }
 }
 
@@ -1604,7 +1604,7 @@ export function test_duplicate_global_asm_symbols(mutable t: &testing::T) {
     skip_if_gccgo(t, "gccgo does not use cmd/asm")
     too_slow(t, "links a binary with cgo dependencies")
     if runtime::GOARCH != "386" and runtime::GOARCH != "amd64" {
-        t.common.skipf("skipping test on %s", runtime::GOARCH)
+        t.skipf("skipping test on %s", runtime::GOARCH)
     }
     testenv::must_have_cgo(t)
     let mutable tg = testgo(t)
@@ -1657,10 +1657,10 @@ export function test_buildmode_pie(mutable t: &testing::T) {
     too_slow(t, "links binaries")
     t.parallel()
     if not platform::build_mode_supported(runtime::COMPILER, "pie", runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping test because buildmode=pie is not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping test because buildmode=pie is not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     if strings::has_suffix(testenv::builder(), "-alpine") {
-        t.common.skip("skipping PIE tests on alpine; see https://go.dev/issues/54354")
+        t.skip("skipping PIE tests on alpine; see https://go.dev/issues/54354")
     }
     t.run("non-cgo", function(t: &testing::T) {
         test_buildmode_pie_inner(t, false, true)
@@ -1673,7 +1673,7 @@ export function test_buildmode_pie(mutable t: &testing::T) {
 
 export function test_windows_default_buildmod_is_pie(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
-        t.common.skip("skipping windows only test")
+        t.skip("skipping windows only test")
     }
     too_slow(t, "links binaries")
     t.parallel()
@@ -1707,37 +1707,37 @@ function test_buildmode_pie_inner(mutable t: &testing::T, use_cgo: boolean, set_
         "linux" | "android" | "freebsd" => {
             let (mutable f, err) = elf::open(obj)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             if f.file_header.type != elf::ET_DYN {
-                t.common.errorf("PIE type must be ET_DYN, but %s", f.file_header.type)
+                t.errorf("PIE type must be ET_DYN, but %s", f.file_header.type)
             }
         }
         "darwin" | "ios" => {
             let (mutable f, err) = macho::open(obj)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             if f.file_header.flags & macho::FLAG_DYLD_LINK == 0 {
-                t.common.error("PIE must have DyldLink flag, but not")
+                t.error("PIE must have DyldLink flag, but not")
             }
             if f.file_header.flags & macho::FLAG_PIE == 0 {
-                t.common.error("PIE must have PIE flag, but not")
+                t.error("PIE must have PIE flag, but not")
             }
         }
         "windows" => {
             let (mutable f, err) = pe::open(obj)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer f.close()
             if f.section(".reloc") == nil {
-                t.common.error(".reloc section is not present")
+                t.error(".reloc section is not present")
             }
             if f.file_header.characteristics & pe::IMAGE_FILE_RELOCS_STRIPPED != 0 {
-                t.common.error("IMAGE_FILE_RELOCS_STRIPPED flag is set")
+                t.error("IMAGE_FILE_RELOCS_STRIPPED flag is set")
             }
             let mutable dc: uint16 = 0
             when f.optional_header is {
@@ -1747,51 +1747,51 @@ function test_buildmode_pie_inner(mutable t: &testing::T, use_cgo: boolean, set_
                 &pe::OptionalHeader64 as oh => {
                     dc = oh.dll_characteristics
                     if dc & pe::IMAGE_DLLCHARACTERISTICS_HIGH_ENTROPY_VA == 0 {
-                        t.common.error("IMAGE_DLLCHARACTERISTICS_HIGH_ENTROPY_VA flag is not set")
+                        t.error("IMAGE_DLLCHARACTERISTICS_HIGH_ENTROPY_VA flag is not set")
                     }
                 }
                 _ => {
-                    t.common.fatalf("unexpected optional header type of %T", f.optional_header)
+                    t.fatalf("unexpected optional header type of %T", f.optional_header)
                 }
             }
             if dc & pe::IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE == 0 {
-                t.common.error("IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE flag is not set")
+                t.error("IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE flag is not set")
             }
         }
         _ => {
-            t.common.skipf("skipping test: test helper does not support %s", runtime::GOOS)
+            t.skipf("skipping test: test helper does not support %s", runtime::GOOS)
         }
     }
     let (out, err) = testenv::command(t, obj).combined_output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if out as string != "hello" {
-        t.common.errorf("got %q; want %q", out, "hello")
+        t.errorf("got %q; want %q", out, "hello")
     }
 }
 
 export function test_upx_compression(mutable t: &testing::T) {
     if runtime::GOOS != "linux" or (runtime::GOARCH != "amd64" and runtime::GOARCH != "386") {
-        t.common.skipf("skipping upx test on %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping upx test on %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     testenv::must_have_exec_path(t, "upx")
     let (mutable out, mutable err) = testenv::command(t, "upx", "--version").combined_output()
     if err != nil {
-        t.common.fatalf("upx --version failed: %v", err)
+        t.fatalf("upx --version failed: %v", err)
     }
     let mutable re = regexp::must_compile("([[:digit:]]+)\\.([[:digit:]]+)")
     let upx_version = re.find_string_submatch(out as string)
     if upx_version.length() != 3 {
-        t.common.fatalf("bad upx version string: %s", upx_version)
+        t.fatalf("bad upx version string: %s", upx_version)
     }
     let (major, err1) = strconv::atoi(upx_version[1])
     let (minor, err2) = strconv::atoi(upx_version[2])
     if err1 != nil or err2 != nil {
-        t.common.fatalf("bad upx version string: %s", upx_version[0])
+        t.fatalf("bad upx version string: %s", upx_version[0])
     }
     if major < 3 or (major == 3 and minor < 94) {
-        t.common.skipf("skipping because upx version %v.%v is too old", major, minor)
+        t.skipf("skipping because upx version %v.%v is too old", major, minor)
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1802,16 +1802,16 @@ export function test_upx_compression(mutable t: &testing::T) {
     tg.run("build", "-o", obj, src)
     (out, err) = testenv::command(t, "upx", obj).combined_output()
     if err != nil {
-        t.common.logf("executing upx\n%s\n", out)
-        t.common.fatalf("upx failed with %v", err)
+        t.logf("executing upx\n%s\n", out)
+        t.fatalf("upx failed with %v", err)
     }
     (out, err) = testenv::command(t, obj).combined_output()
     if err != nil {
-        t.common.logf("%s", out)
-        t.common.fatalf("running compressed go binary failed with error %s", err)
+        t.logf("%s", out)
+        t.fatalf("running compressed go binary failed with error %s", err)
     }
     if out as string != "hello upx" {
-        t.common.fatalf("bad output from compressed go binary:\ngot %q; want %q", out, "hello upx")
+        t.fatalf("bad output from compressed go binary:\ngot %q; want %q", out, "hello upx")
     }
 }
 
@@ -1820,7 +1820,7 @@ let mutable gocacheverify = godebug::new("#gocacheverify")
 export function test_cache_list_stale(mutable t: &testing::T) {
     too_slow(t, "links a binary")
     if gocacheverify.value() == "1" {
-        t.common.skip("GODEBUG gocacheverify")
+        t.skip("GODEBUG gocacheverify")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1841,7 +1841,7 @@ export function test_cache_list_stale(mutable t: &testing::T) {
 export function test_cache_coverage(mutable t: &testing::T) {
     too_slow(t, "links and runs a test binary with coverage enabled")
     if gocacheverify.value() == "1" {
-        t.common.skip("GODEBUG gocacheverify")
+        t.skip("GODEBUG gocacheverify")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1856,7 +1856,7 @@ export function test_cache_coverage(mutable t: &testing::T) {
 export function test_issue22531(mutable t: &testing::T) {
     too_slow(t, "links binaries")
     if gocacheverify.value() == "1" {
-        t.common.skip("GODEBUG gocacheverify")
+        t.skip("GODEBUG gocacheverify")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1879,7 +1879,7 @@ export function test_issue22531(mutable t: &testing::T) {
 export function test_issue22596(mutable t: &testing::T) {
     too_slow(t, "links binaries")
     if gocacheverify.value() == "1" {
-        t.common.skip("GODEBUG gocacheverify")
+        t.skip("GODEBUG gocacheverify")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1906,7 +1906,7 @@ export function test_issue22596(mutable t: &testing::T) {
 export function test_test_cache(mutable t: &testing::T) {
     too_slow(t, "links and runs test binaries")
     if gocacheverify.value() == "1" {
-        t.common.skip("GODEBUG gocacheverify")
+        t.skip("GODEBUG gocacheverify")
     }
     let mutable tg = testgo(t)
     defer tg.cleanup()
@@ -1914,7 +1914,7 @@ export function test_test_cache(mutable t: &testing::T) {
     tg.make_tempdir()
     tg.setenv("GOPATH", tg.tempdir)
     tg.setenv("GOCACHE", tg.path("cache"))
-    t.common.log("\n\nINITIAL\n\n")
+    t.log("\n\nINITIAL\n\n")
     tg.temp_file("src/p1/p1.go", "package p1\nvar X =  1\n")
     tg.temp_file("src/p2/p2.go", "package p2\nimport _ \"p1\"\nvar X = 1\n")
     tg.temp_file("src/t/t1/t1_test.go", "package t\nimport \"testing\"\nfunc Test1(*testing.T) {}\n")
@@ -1922,7 +1922,7 @@ export function test_test_cache(mutable t: &testing::T) {
     tg.temp_file("src/t/t3/t3_test.go", "package t\nimport \"p1\"\nimport \"testing\"\nfunc Test3(t *testing.T) {t.Log(p1.X)}\n")
     tg.temp_file("src/t/t4/t4_test.go", "package t\nimport \"p2\"\nimport \"testing\"\nfunc Test4(t *testing.T) {t.Log(p2.X)}")
     tg.run("test", "-x", "-v", "-short", "t/...")
-    t.common.log("\n\nREPEAT\n\n")
+    t.log("\n\nREPEAT\n\n")
     tg.run("test", "-x", "-v", "-short", "t/...")
     tg.grep_stdout("ok  \\tt/t1\\t\\(cached\\)", "did not cache t1")
     tg.grep_stdout("ok  \\tt/t2\\t\\(cached\\)", "did not cache t2")
@@ -1931,7 +1931,7 @@ export function test_test_cache(mutable t: &testing::T) {
     tg.grep_stderr_not("[\\\\/](compile|gccgo) ", "incorrectly ran compiler")
     tg.grep_stderr_not("[\\\\/](link|gccgo) ", "incorrectly ran linker")
     tg.grep_stderr_not("p[0-9]\\.test", "incorrectly ran test")
-    t.common.log("\n\nCOMMENT\n\n")
+    t.log("\n\nCOMMENT\n\n")
     tg.temp_file("src/p1/p1.go", "package p1\nvar X = 01\n")
     tg.run("test", "-p=1", "-x", "-v", "-short", "t/...")
     tg.grep_stdout("ok  \\tt/t1\\t\\(cached\\)", "did not cache t1")
@@ -1941,7 +1941,7 @@ export function test_test_cache(mutable t: &testing::T) {
     tg.grep_stderr_not("([\\\\/](compile|gccgo) ).*t[0-9]_test\\.go", "incorrectly ran compiler")
     tg.grep_stderr_not("[\\\\/](link|gccgo) ", "incorrectly ran linker")
     tg.grep_stderr_not("t[0-9]\\.test.*test\\.short", "incorrectly ran test")
-    t.common.log("\n\nCHANGE\n\n")
+    t.log("\n\nCHANGE\n\n")
     tg.temp_file("src/p1/p1.go", "package p1\nvar X = 02\n")
     tg.run("test", "-p=1", "-x", "-v", "-short", "t/...")
     tg.grep_stderr("([\\\\/]compile|gccgo).*p2.go", "did not recompile p2")
@@ -2068,7 +2068,7 @@ export function test_bad_command_lines(t: &testing::T) {
 export function test_two_pkg_configs(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     if runtime::GOOS == "windows" or runtime::GOOS == "plan9" {
-        t.common.skipf("no shell scripts on %s", runtime::GOOS)
+        t.skipf("no shell scripts on %s", runtime::GOOS)
     }
     too_slow(t, "builds a package with cgo dependencies")
     let mutable tg = testgo(t)
@@ -2086,7 +2086,7 @@ export function test_two_pkg_configs(mutable t: &testing::T) {
     out = bytes::trim_space(out)
     let want = "--cflags --static --static -- a a\n--libs --static --static -- a a"
     if not bytes::equal(out, want as [byte]) {
-        t.common.errorf("got %q want %q", out, want)
+        t.errorf("got %q want %q", out, want)
     }
 }
 
@@ -2124,7 +2124,7 @@ export function test_dont_report_remove_of_empty_dir(mutable t: &testing::T) {
     tg.run("install", "-x", "a")
     tg.run("install", "-x", "a")
     if bytes::count(tg.stdout.bytes(), ['\n']) + bytes::count(tg.stderr.bytes(), ['\n']) > 1 {
-        t.common.error("unnecessary output when installing installed package")
+        t.error("unnecessary output when installing installed package")
     }
 }
 
@@ -2148,25 +2148,25 @@ export function test_linker_tmp_dir_is_deleted(mutable t: &testing::T) {
         break
     }
     if host_link_line == "" {
-        t.common.fatal("fail to find with \"host link:\" string in linker output")
+        t.fatal("fail to find with \"host link:\" string in linker output")
     }
     let mutable tmpdir = host_link_line
     let mutable i = strings::index(tmpdir, "go.o\"")
     if i == -1 {
-        t.common.fatalf("fail to find \"go.o\" in \"host link:\" line %q", host_link_line)
+        t.fatalf("fail to find \"go.o\" in \"host link:\" line %q", host_link_line)
     }
     tmpdir = tmpdir[..<i - 1]
     i = strings::last_index(tmpdir, "\"")
     if i == -1 {
-        t.common.fatalf("fail to find \" in \"host link:\" line %q", host_link_line)
+        t.fatalf("fail to find \" in \"host link:\" line %q", host_link_line)
     }
     tmpdir = tmpdir[i + 1..]
     let (_, err) = os::stat(tmpdir)
     if err == nil {
-        t.common.fatalf("temp directory %q has not been removed", tmpdir)
+        t.fatalf("temp directory %q has not been removed", tmpdir)
     }
     if not os::is_not_exist(err) {
-        t.common.fatalf("Stat(%q) returns unexpected error: %v", tmpdir, err)
+        t.fatalf("Stat(%q) returns unexpected error: %v", tmpdir, err)
     }
 }
 

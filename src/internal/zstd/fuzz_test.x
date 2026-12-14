@@ -68,13 +68,13 @@ export function fuzz_decompressor(mutable f: &testing::F) {
         {
             let err = cmd.run()
             if err != nil {
-                t.common.errorf("running zstd failed: %v", err)
+                t.errorf("running zstd failed: %v", err)
             }
         }
         let r = new_reader(bytes::new_reader(compressed.bytes()))
         let (got, err) = io::read_all(r)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not bytes::equal(got, b) {
             show_diffs(t, got, b)
@@ -115,9 +115,9 @@ export function fuzz_reverse(mutable f: &testing::F) {
             go_exp = go_exp[..<c]
             zstd_exp = zstd_exp[..<c]
             if not bytes::equal(go_exp, zstd_exp) {
-                t.common.error("byte mismatch after error")
-                t.common.logf("Go error: %v\n", go_err)
-                t.common.logf("zstd error: %v\n", zstd_err)
+                t.error("byte mismatch after error")
+                t.logf("Go error: %v\n", go_err)
+                t.logf("zstd error: %v\n", zstd_err)
                 show_diffs(t, zstd_exp, go_exp)
             }
         }

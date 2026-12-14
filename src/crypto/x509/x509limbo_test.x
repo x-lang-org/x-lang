@@ -19,7 +19,7 @@ import strings
 import testing
 import time
 
-let limbo_cases = flag::string("limbo_cases", "", "comma-separated limbo case ids to run; if empty, all cases run")
+let limbo_cases = flag::string_val("limbo_cases", "", "comma-separated limbo case ids to run; if empty, all cases run")
 
 // Instances where we do **not** produce an error, but the test corpus says
 // we should have. The map value justifies each allow.
@@ -99,35 +99,35 @@ export function test_x509_limbo(mutable t: &testing::T) {
     let limbo_dir = cryptotest::fetch_module(t, x509limbo::X509_LIMBO_MODULE, x509limbo::X509_LIMBO_VERSION)
     let (limbo_json, err) = os::read_file(filepath::join(limbo_dir, "limbo.json"))
     if err != nil {
-        t.common.fatalf("error reading limbo.json: %v", err)
+        t.fatalf("error reading limbo.json: %v", err)
     }
     let mutable limbo = x509limbo::Limbo {}
     {
         let err = json::unmarshal(limbo_json, &limbo)
         if err != nil {
-            t.common.fatalf("failed to unmarshal limbo.json: %v", err)
+            t.fatalf("failed to unmarshal limbo.json: %v", err)
         }
     }
     for tc in limbo.testcases {
         t.run(tc.id, function(mutable t: &testing::T) {
             t.parallel()
             if *limbo_cases != "" and not slices::contains(strings::split(*limbo_cases, ","), tc.id) {
-                t.common.skip("filtered out by -limbo_cases")
+                t.skip("filtered out by -limbo_cases")
             }
             if slices::contains(tc.features, x509limbo::FEATURE_HAS_CRL) {
-                t.common.skipf("CRL revocation checking not supported")
+                t.skipf("CRL revocation checking not supported")
             }
             if slices::contains(tc.features, x509limbo::FEATURE_MAX_CHAIN_DEPTH) {
-                t.common.skipf("customizable max chain depth not supported")
+                t.skipf("customizable max chain depth not supported")
             }
             if slices::contains(tc.features, x509limbo::FEATURE_NAME_CONSTRAINT_DN) {
-                t.common.skipf("name constraints for DirectoryNames are not supported")
+                t.skipf("name constraints for DirectoryNames are not supported")
             }
             if tc.signature_algorithms.length() != 0 {
-                t.common.skipf("signature algorithms are not customizable through the x509 interface")
+                t.skipf("signature algorithms are not customizable through the x509 interface")
             }
             if tc.key_usage.length() != 0 and not slices::contains(tc.key_usage, x509limbo::KEY_USAGE_DIGITAL_SIGNATURE) {
-                t.common.skipf("key usage checks other than Digital Signature are not supported")
+                t.skipf("key usage checks other than Digital Signature are not supported")
             }
             let mutable verify_dns_name: string = ""
             if tc.expected_peer_name != nil and tc.validation_kind == x509limbo::VALIDATION_KIND_SERVER {
@@ -139,7 +139,7 @@ export function test_x509_limbo(mutable t: &testing::T) {
                         verify_dns_name = fmt::sprintf("[%s]", tc.expected_peer_name.value)
                     }
                     _ => {
-                        t.common.skipf("unsupported peer name kind: %v", tc.expected_peer_name.kind)
+                        t.skipf("unsupported peer name kind: %v", tc.expected_peer_name.kind)
                     }
                 }
             }
@@ -153,11 +153,11 @@ export function test_x509_limbo(mutable t: &testing::T) {
             }
             let (block, rest) = pem::decode(tc.peer_certificate as [byte])
             if block == nil {
-                t.common.fatalf("unable to PEM decode peer certificate")
+                t.fatalf("unable to PEM decode peer certificate")
             } else if block.type != "CERTIFICATE" {
-                t.common.fatalf("unexpected data, expected cert: %+#v", *block)
+                t.fatalf("unexpected data, expected cert: %+#v", *block)
             } else if rest.length() > 0 {
-                t.common.fatalf("peer certificate has %d trailing bytes", rest.length())
+                t.fatalf("peer certificate has %d trailing bytes", rest.length())
             }
             let (mutable peer, parse_err) = parse_certificate(block.bytes)
             if parse_err != nil {
@@ -165,18 +165,18 @@ export function test_x509_limbo(mutable t: &testing::T) {
                     return
                 }
                 print_chain_details(t, tc, parse_err)
-                t.common.errorf("expected success, parsing peer certificate failed: %v", parse_err)
+                t.errorf("expected success, parsing peer certificate failed: %v", parse_err)
                 return
             }
             let mutable validation_time = time::now()
             if tc.validation_time != nil {
                 let (vt_str, ok) = try_as<string>(tc.validation_time)
                 if not ok {
-                    t.common.fatalf("validation time is not a string: %T %v", tc.validation_time, tc.validation_time)
+                    t.fatalf("validation time is not a string: %T %v", tc.validation_time, tc.validation_time)
                 }
                 let (parsed, err) = time::parse(time::RFC3339, vt_str)
                 if err != nil {
-                    t.common.fatalf("invalid validation time %q: %v", vt_str, err)
+                    t.fatalf("invalid validation time %q: %v", vt_str, err)
                 }
                 validation_time = parsed
             }
@@ -184,7 +184,7 @@ export function test_x509_limbo(mutable t: &testing::T) {
             for elem in tc.extended_key_usage {
                 let (eku, ok) = ext_key_usages_map[elem]
                 if not ok {
-                    t.common.skipf("unsupported extended key usage: %v", elem)
+                    t.skipf("unsupported extended key usage: %v", elem)
                 }
                 ekus = ekus.appending(eku)
             }
@@ -200,7 +200,7 @@ export function test_x509_limbo(mutable t: &testing::T) {
                     let (_, allowed) = allowed_unexpected_verifications[tc.id]
                     if not allowed {
                         print_chain_details(t, tc, nil)
-                        t.common.errorf("expected failure, built chain without error")
+                        t.errorf("expected failure, built chain without error")
                     }
                 }
             } else if err != nil and tc.expected_result == x509limbo::EXPECTED_RESULT_SUCCESS {
@@ -208,22 +208,22 @@ export function test_x509_limbo(mutable t: &testing::T) {
                     let (_, allowed) = allowed_unexpected_failures[tc.id]
                     if not allowed {
                         print_chain_details(t, tc, err)
-                        t.common.errorf("expected success, built chain with error: %v", err)
+                        t.errorf("expected success, built chain with error: %v", err)
                     }
                 }
             }
             if tc.validation_kind == x509limbo::VALIDATION_KIND_CLIENT {
                 for name in tc.expected_peer_names {
                     if name.kind != x509limbo::PEER_KIND_IP and name.kind != x509limbo::PEER_KIND_DNS {
-                        t.common.skipf("unsupported peer name kind: %v", name.kind)
+                        t.skipf("unsupported peer name kind: %v", name.kind)
                     }
                     err = peer.verify_hostname(name.value)
                     if err == nil and tc.expected_result == x509limbo::EXPECTED_RESULT_FAILURE {
                         print_chain_details(t, tc, nil)
-                        t.common.errorf("expected failure, built chain without error")
+                        t.errorf("expected failure, built chain without error")
                     } else if err != nil and tc.expected_result == x509limbo::EXPECTED_RESULT_SUCCESS {
                         print_chain_details(t, tc, err)
-                        t.common.errorf("expected success, built chain with error: %v", err)
+                        t.errorf("expected success, built chain with error: %v", err)
                     }
                 }
             }
@@ -232,17 +232,17 @@ export function test_x509_limbo(mutable t: &testing::T) {
 }
 
 function print_chain_details(mutable t: &testing::T, tc: x509limbo::Testcase, actual_result: Error) {
-    t.common.log("----")
-    t.common.logf("testcase: %q expected result: %v actual result: %v", tc.id, tc.expected_result, actual_result)
-    t.common.log("trust anchor PEM:")
+    t.log("----")
+    t.logf("testcase: %q expected result: %v actual result: %v", tc.id, tc.expected_result, actual_result)
+    t.log("trust anchor PEM:")
     for root in tc.trusted_certs {
-        t.common.log(root)
+        t.log(root)
     }
-    t.common.log("intermediates PEM:")
+    t.log("intermediates PEM:")
     for intermediate in tc.untrusted_intermediates {
-        t.common.log(intermediate)
+        t.log(intermediate)
     }
-    t.common.log("end entity PEM:")
-    t.common.log(tc.peer_certificate)
-    t.common.log("----")
+    t.log("end entity PEM:")
+    t.log(tc.peer_certificate)
+    t.log("----")
 }

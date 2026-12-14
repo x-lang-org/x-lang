@@ -7,15 +7,15 @@ module runtime
 
 import unsafe
 
-let mutable libc_getrctl: LibcFunc = 0
+let mutable libc_getrctl: LibcFunc
 
-let mutable libc_rctlblk_get_local_action: LibcFunc = 0
+let mutable libc_rctlblk_get_local_action: LibcFunc
 
-let mutable libc_rctlblk_get_local_flags: LibcFunc = 0
+let mutable libc_rctlblk_get_local_flags: LibcFunc
 
-let mutable libc_rctlblk_get_value: LibcFunc = 0
+let mutable libc_rctlblk_get_value: LibcFunc
 
-let mutable libc_rctlblk_size: LibcFunc = 0
+let mutable libc_rctlblk_size: LibcFunc
 
 // Return the minimum value seen for the zone CPU cap, or 0 if no cap is
 // detected.
@@ -28,8 +28,8 @@ function getcpucap() -> uint64 {
         return 0
     }
     let mutable name = "zone.cpu-cap\x00" as [byte]
-    let mutable rblk0: [byte; 8192] = ([byte; 8192])::zero()
-    let mutable rblk1: [byte; 8192] = ([byte; 8192])::zero()
+    let mutable rblk0: [byte; RBLKMAXSIZE] = ([byte; 8192])::zero()
+    let mutable rblk1: [byte; RBLKMAXSIZE] = ([byte; 8192])::zero()
     let mutable rblk = &rblk0[0]
     let mutable rblkprev = &rblk1[0]
     let mutable flag: uint32 = RCTL_FIRST
@@ -54,6 +54,7 @@ function getcpucap() -> uint64 {
     return capval
 }
 
+//go:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let n = sysconf(SC_NPROCESSORS_ONLN) as int32
     if n < 1 {
@@ -95,3 +96,14 @@ function rctlblk_get_value(buf: unsafe::Pointer) -> uint64 {
 function rctlblk_size() -> uintptr {
     return sysvicall0(&libc_rctlblk_size)
 }
+
+//go:cgo_import_dynamic libc_getrctl getrctl "libc.so"
+//go:cgo_import_dynamic libc_rctlblk_get_local_action rctlblk_get_local_action "libc.so"
+//go:cgo_import_dynamic libc_rctlblk_get_local_flags rctlblk_get_local_flags "libc.so"
+//go:cgo_import_dynamic libc_rctlblk_get_value rctlblk_get_value "libc.so"
+//go:cgo_import_dynamic libc_rctlblk_size rctlblk_size "libc.so"
+//go:linkname libc_getrctl libc_getrctl
+//go:linkname libc_rctlblk_get_local_action libc_rctlblk_get_local_action
+//go:linkname libc_rctlblk_get_local_flags libc_rctlblk_get_local_flags
+//go:linkname libc_rctlblk_get_value libc_rctlblk_get_value
+//go:linkname libc_rctlblk_size libc_rctlblk_size

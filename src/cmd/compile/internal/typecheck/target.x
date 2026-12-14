@@ -9,4 +9,4 @@ module typecheck
 import cmd.compile.internal.ir
 
 // target is the package being compiled.
-export let mutable target: &ir::Package = nil
+export let mutable target: &ir::Package

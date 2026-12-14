@@ -16,15 +16,18 @@ import unicode.utf8
 export function string_list(args: [any]...) -> [string] {
     let mutable x: [string] = nil
     for arg in args {
-        when arg is {
-            [string] as arg => {
-                x = x.extend(arg)
-            }
-            string as arg => {
-                x = x.appending(arg)
-            }
-            _ => {
-                panic("stringList: invalid argument of type " + fmt::sprintf("%T", arg))
+        {
+            let arg = arg
+            when arg is {
+                [string] as arg => {
+                    x = x.extend(arg)
+                }
+                string as arg => {
+                    x = x.appending(arg)
+                }
+                _ => {
+                    panic("stringList: invalid argument of type " + fmt::sprintf("%T", arg))
+                }
             }
         }
     }

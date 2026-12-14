@@ -47,7 +47,7 @@ function test_all_implementations(mutable t: &testing::T, f: (&testing::T, ([byt
         f(t, function(b: [byte]) -> cipher::Block {
             let (c, err) = aes::new_cipher(b)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             return c
         })
@@ -56,7 +56,7 @@ function test_all_implementations(mutable t: &testing::T, f: (&testing::T, ([byt
         f(t, function(b: [byte]) -> cipher::Block {
             let (c, err) = aes::new_cipher(b)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             return wrap(c)
         })
@@ -377,26 +377,26 @@ function test_aesgcm_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciphe
             tag_size != 16 => {
                 (aesgcm, err) = cipher::new_gcm_with_tag_size(aes, tag_size)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             nonce.length() == 0 => {
                 (aesgcm, err) = cipher::new_gcm_with_nonce_size(aes, 0)
                 if err == nil {
-                    t.common.fatal("expected error for zero nonce size")
+                    t.fatal("expected error for zero nonce size")
                 }
                 continue
             }
             nonce.length() != 12 => {
                 (aesgcm, err) = cipher::new_gcm_with_nonce_size(aes, nonce.length())
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             _ => {
                 (aesgcm, err) = cipher::new_gcm(aes)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -404,18 +404,18 @@ function test_aesgcm_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciphe
         {
             let ct_hex = hex::encode_to_string(ct)
             if ct_hex != test.result {
-                t.common.errorf("#%d: got %s, want %s", i, ct_hex, test.result)
+                t.errorf("#%d: got %s, want %s", i, ct_hex, test.result)
                 continue
             }
         }
         let mutable plaintext2: [byte] = nil
         (plaintext2, err) = aesgcm.open(nil, nonce, ct, ad)
         if err != nil {
-            t.common.errorf("#%d: Open failed", i)
+            t.errorf("#%d: Open failed", i)
             continue
         }
         if not bytes::equal(plaintext, plaintext2) {
-            t.common.errorf("#%d: plaintext's don't match: got %x vs %x", i, plaintext2, plaintext)
+            t.errorf("#%d: plaintext's don't match: got %x vs %x", i, plaintext2, plaintext)
             continue
         }
         if ad.length() > 0 {
@@ -423,7 +423,7 @@ function test_aesgcm_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciphe
             {
                 let (_, err) = aesgcm.open(nil, nonce, ct, ad)
                 if err == nil {
-                    t.common.errorf("#%d: Open was successful after altering additional data", i)
+                    t.errorf("#%d: Open was successful after altering additional data", i)
                 }
             }
             ad[0] ^= 0x80
@@ -432,7 +432,7 @@ function test_aesgcm_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciphe
         {
             let (_, err) = aesgcm.open(nil, nonce, ct, ad)
             if err == nil {
-                t.common.errorf("#%d: Open was successful after altering nonce", i)
+                t.errorf("#%d: Open was successful after altering nonce", i)
             }
         }
         nonce[0] ^= 0x80
@@ -440,7 +440,7 @@ function test_aesgcm_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciphe
         {
             let (_, err) = aesgcm.open(nil, nonce, ct, ad)
             if err == nil {
-                t.common.errorf("#%d: Open was successful after altering ciphertext", i)
+                t.errorf("#%d: Open was successful after altering ciphertext", i)
             }
         }
         ct[0] ^= 0x80
@@ -457,7 +457,7 @@ function test_gcm_invalid_tag_size_inner(mutable t: &testing::T, new_cipher: ([b
     for tag_size in [0, 1, aes.block_size() + 1] {
         let (aesgcm, err) = cipher::new_gcm_with_tag_size(aes, tag_size)
         if aesgcm != nil or err == nil {
-            t.common.fatalf("NewGCMWithTagSize was successful with an invalid %d-byte tag size", tag_size)
+            t.fatalf("NewGCMWithTagSize was successful with an invalid %d-byte tag size", tag_size)
         }
     }
 }
@@ -478,14 +478,14 @@ function test_tag_failure_overwrite_inner(mutable t: &testing::T, new_cipher: ([
     }
     let (result, err) = aesgcm.open(dst[..<0], nonce, ciphertext, nil)
     if err == nil {
-        t.common.fatal("Bad Open still resulted in nil error.")
+        t.fatal("Bad Open still resulted in nil error.")
     }
     if result != nil {
-        t.common.fatal("Failed Open returned non-nil result.")
+        t.fatal("Failed Open returned non-nil result.")
     }
     for i in 0..<dst.length() {
         if dst[i] != 0 {
-            t.common.fatal("Failed Open didn't zero dst buffer")
+            t.fatal("Failed Open didn't zero dst buffer")
         }
     }
 }
@@ -511,15 +511,15 @@ function test_gcm_counter_wrap_inner(mutable t: &testing::T, new_cipher: ([byte]
         let (want, _) = hex::decode_string(test.tag)
         let (aead, mutable err) = cipher::new_gcm_with_nonce_size(key, nonce.length())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let got = aead.seal(nil, nonce, plaintext, nil)
         if not bytes::equal(got[plaintext.length()..], want) {
-            t.common.errorf("test[%v]: got: %x, want: %x", i, got[plaintext.length()..], want)
+            t.errorf("test[%v]: got: %x, want: %x", i, got[plaintext.length()..], want)
         }
         (_, err) = aead.open(nil, nonce, got, nil)
         if err != nil {
-            t.common.errorf("test[%v]: authentication failed", i)
+            t.errorf("test[%v]: authentication failed", i)
         }
     }
 }
@@ -547,10 +547,10 @@ export function test_gcm_asm(mutable t: &testing::T) {
     let key: [byte; 16] = ([byte; 16])::zero()
     let (asm, generic, err) = new_aesgcm(key[..])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if reflect::type_of(asm) == reflect::type_of(generic) {
-        t.common.skipf("no assembly implementation of GCM")
+        t.skipf("no assembly implementation of GCM")
     }
     // generate permutations
     struct Pair {
@@ -628,12 +628,12 @@ export function test_gcm_asm(mutable t: &testing::T) {
                 {
                     let err = test(ks, pt, ad)
                     if err != nil {
-                        t.common.error(err)
-                        t.common.errorf("	key size: %v", ks)
-                        t.common.errorf("	plaintext alignment: %v", p.align)
-                        t.common.errorf("	plaintext length: %v", p.length)
-                        t.common.errorf("	additionalData alignment: %v", a.align)
-                        t.common.fatalf("	additionalData length: %v", a.length)
+                        t.error(err)
+                        t.errorf("	key size: %v", ks)
+                        t.errorf("	plaintext alignment: %v", p.align)
+                        t.errorf("	plaintext length: %v", p.length)
+                        t.errorf("	additionalData alignment: %v", a.align)
+                        t.fatalf("	additionalData length: %v", a.length)
                     }
                 }
             }
@@ -673,7 +673,7 @@ function test_gcmaead_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciph
                 {
                     let (_, ok) = try_as<&Wrapper>(block)
                     if ok or boring::ENABLED {
-                        t.common.skip("NewGCMWithRandomNonce requires an AES block cipher")
+                        t.skip("NewGCMWithRandomNonce requires an AES block cipher")
                     }
                 }
                 cryptotest::test_aead(t, function() -> (cipher::AEAD, Error) {
@@ -703,7 +703,7 @@ export function test_gcm_extra_methods(t: &testing::T) {
             {
                 let (_, ok) = try_as<&Wrapper>(block)
                 if ok or boring::ENABLED {
-                    t.common.skip("NewGCMWithRandomNonce requires an AES block cipher")
+                    t.skip("NewGCMWithRandomNonce requires an AES block cipher")
                 }
             }
             let (mutable a, _) = cipher::new_gcm_with_random_nonce(block)
@@ -723,17 +723,17 @@ export function test_gcm_nonces_fipsv1(mutable t: &testing::T) {
         return fips140::service_indicator()
     }
     let expect_ok = function(mutable t: &testing::T, aead: cipher::AEAD, nonce: [byte]) {
-        t.common.helper()
+        t.helper()
         if not try_nonce(aead, nonce) {
-            t.common.errorf("expected service indicator true for %x", nonce)
+            t.errorf("expected service indicator true for %x", nonce)
         }
     }
     let expect_panic = function(mutable t: &testing::T, aead: cipher::AEAD, nonce: [byte]) {
-        t.common.helper()
+        t.helper()
         defer function() {
-            t.common.helper()
+            t.helper()
             if recover() == nil {
-                t.common.errorf("expected panic for %x", nonce)
+                t.errorf("expected panic for %x", nonce)
             }
         }()
         try_nonce(aead, nonce)
@@ -828,10 +828,10 @@ export function test_gcm_nonces_fipsv1(mutable t: &testing::T) {
 }
 
 function decode_hex(mutable t: &testing::T, s: string) -> [byte] {
-    t.common.helper()
+    t.helper()
     let (b, err) = hex::decode_string(s)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return b
 }

@@ -33,11 +33,11 @@ let compare_tests: [[reflect::Value]] = [
     ct(reflect::type_of((&ints[0]) as unsafe::Pointer), (&ints[0]) as unsafe::Pointer, (&ints[1]) as unsafe::Pointer, (&ints[2]) as unsafe::Pointer),
     ct(reflect::type_of(chans[0]), chans[0], chans[1], chans[2]),
     ct(reflect::type_of(Toy {}), Toy { a: 0, b: 1 }, Toy { a: 0, b: 2 }, Toy { a: 1, b: -1 }, Toy { a: 1, b: 1 }),
-    ct(reflect::type_of(([integer; 2])::zero()), [1, 1], [1, 2], [2, 0]),
+    ct(reflect::type_of(([integer; 2])::zero()), ([integer; 2]) { 1, 1 }, ([integer; 2]) { 1, 2 }, ([integer; 2]) { 2, 0 }),
     ct(reflect::type_of(0 as any), i_face, 1, 2, 3)
 ]
 
-let mutable i_face: any = nil
+let mutable i_face: any
 
 function ct(typ: reflect::Type, args: [any]...) -> [reflect::Value] {
     let mutable value = ([reflect::Value])::with_length(args.length())
@@ -71,7 +71,7 @@ export function test_compare(mutable t: &testing::T) {
                     }
                 }
                 if c != expect {
-                    t.common.errorf("%s: compare(%v,%v)=%d; expect %d", v0.type(), v0, v1, c, expect)
+                    t.errorf("%s: compare(%v,%v)=%d; expect %d", v0.type(), v0, v1, c, expect)
                 }
             }
         }
@@ -89,7 +89,7 @@ let sort_tests: [SortTest] = [SortTest { data: { 7: "bar", -3: "foo" }, print: "
     -3: "foo",
     complex(math::nan(), 0i): "nan",
     complex(math::inf(0), 0i): "inf",
-}, print: "(NaN+0i):nan (-3+0i):foo (7+1i):bar (7+2i):bar2 (+Inf+0i):inf" }, SortTest { data: { true: "true", false: "false" }, print: "false:false true:true" }, SortTest { data: chan_map(), print: "CHAN0:0 CHAN1:1 CHAN2:2" }, SortTest { data: pointer_map(), print: "PTR0:0 PTR1:1 PTR2:2" }, SortTest { data: unsafe_pointer_map(), print: "UNSAFEPTR0:0 UNSAFEPTR1:1 UNSAFEPTR2:2" }, SortTest { data: { Toy { a: 7, b: 2 }: "72", Toy { a: 7, b: 1 }: "71", Toy { a: 3, b: 4 }: "34" }, print: "{3 4}:34 {7 1}:71 {7 2}:72" }, SortTest { data: { [7, 2]: "72", [7, 1]: "71", [3, 4]: "34" }, print: "[3 4]:34 [7 1]:71 [7 2]:72" }]
+}, print: "(NaN+0i):nan (-3+0i):foo (7+1i):bar (7+2i):bar2 (+Inf+0i):inf" }, SortTest { data: { true: "true", false: "false" }, print: "false:false true:true" }, SortTest { data: chan_map(), print: "CHAN0:0 CHAN1:1 CHAN2:2" }, SortTest { data: pointer_map(), print: "PTR0:0 PTR1:1 PTR2:2" }, SortTest { data: unsafe_pointer_map(), print: "UNSAFEPTR0:0 UNSAFEPTR1:1 UNSAFEPTR2:2" }, SortTest { data: { Toy { a: 7, b: 2 }: "72", Toy { a: 7, b: 1 }: "71", Toy { a: 3, b: 4 }: "34" }, print: "{3 4}:34 {7 1}:71 {7 2}:72" }, SortTest { data: { ([integer; 2]) { 7, 2 }: "72", ([integer; 2]) { 7, 1 }: "71", ([integer; 2]) { 3, 4 }: "34" }, print: "[3 4]:34 [7 1]:71 [7 2]:72" }]
 
 function sprint(data: any) -> string {
     let om = fmtsort::sort(reflect::value_of(data))
@@ -150,11 +150,11 @@ function sprint_key(key: reflect::Value) -> string {
     }
 }
 
-let mutable ints: [integer; 3] = ([integer; 3])::zero()
+let mutable ints: [integer; 3]
 
 let chans = make_chans()
 
-let mutable pin = runtime::Pinner {}
+let mutable pin: runtime::Pinner
 
 function make_chans() -> [Channel<integer>] {
     let cs: [Channel<integer>] = [Channel<integer>::new(), Channel<integer>::new(), Channel<integer>::new()]
@@ -212,15 +212,15 @@ export function test_order(mutable t: &testing::T) {
     for test in sort_tests {
         let got = sprint(test.data)
         if got != test.print {
-            t.common.errorf("%s: got %q, want %q", reflect::type_of(test.data), got, test.print)
+            t.errorf("%s: got %q, want %q", reflect::type_of(test.data), got, test.print)
         }
     }
 }
 
 export function test_interface(mutable t: &testing::T) {
     let m = {
-        [1, 0]: "",
-        [0, 1]: "",
+        ([integer; 2]) { 1, 0 }: "",
+        ([integer; 2]) { 0, 1 }: "",
         true: "",
         false: "",
         3.1: "",
@@ -240,7 +240,7 @@ export function test_interface(mutable t: &testing::T) {
     let type_groups = ["NaN: 1.1: 2.1: 3.1:", "false: true:", "1: 2: 3:", "a: b: c:", "[0 1]: [1 0]:", "{0 1}: {1 0}:"]
     for g in type_groups {
         if not strings::contains(got, g) {
-            t.common.errorf("sorted map should contain %q", g)
+            t.errorf("sorted map should contain %q", g)
         }
     }
 }

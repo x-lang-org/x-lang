@@ -12,7 +12,7 @@ import unsafe as _
 
 // cover variable stores the current coverage mode and a
 // tear-down function to be called at the end of the testing run.
-let mutable cover = struct { mode: string, tear_down: (string, string) -> (string, Error), snapshotcov: () -> float } {}
+let mutable cover: struct { mode: string, tear_down: (string, string) -> (string, Error), snapshotcov: () -> float }
 
 // register_cover_inner is invoked during "go test -cover" runs.
 // It is used to record a 'tear down' function

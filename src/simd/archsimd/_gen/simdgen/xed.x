@@ -15,7 +15,6 @@ import strconv
 import strings
 import simd.archsimd._gen.unify
 import "golang.org/x/arch/x86/xeddata"
-import "gopkg.in/yaml.v3"
 
 export const NOT_REG_CLASS = 0
 
@@ -33,7 +32,7 @@ const INST_VARIANT_NONE: InstVariant = 0
 // optionally-masked instruction.
 const INST_VARIANT_MASKED: InstVariant = 2
 
-let mutable operand_remarks: integer = 0
+let mutable operand_remarks: integer
 
 let skip_mem_ops_instrs = {
     "SHA1MSG1": true,
@@ -321,8 +320,8 @@ function (self_recv: OperandImm).common() -> OperandCommon {
 }
 
 interface Operand_inner {
-    function common() -> OperandCommon
-    function add_to_def(b: &unify::DefBuilder)
+    private function common() -> OperandCommon
+    private function add_to_def(b: &unify::DefBuilder)
 }
 
 function str_val(s: any) -> &unify::Value {

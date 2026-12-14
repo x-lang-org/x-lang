@@ -7,6 +7,7 @@
 module os
 
 import runtime
+import unsafe as _
 
 // RawConn implements syscall.RawConn.
 struct RawConn {
@@ -49,6 +50,7 @@ export function (mutable c: &RawConn).write(f: (uintptr) -> boolean) -> Error {
     return err
 }
 
+//go:linkname new_raw_conn os.newRawConn
 function new_raw_conn(file: &File) -> (&RawConn, Error) {
     return (&RawConn { file: file }, nil)
 }

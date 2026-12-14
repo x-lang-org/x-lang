@@ -39,7 +39,7 @@ export function (mutable h: &IntHeap).pop() -> any {
 // This example inserts several ints into an IntHeap, checks the minimum,
 // and removes them in order of priority.
 export function example_int_heap() {
-    let h = &[2, 1, 5]
+    let h = &IntHeap { 2, 1, 5 }
     heap::init(h)
     heap::push(h, 3)
     fmt::printf("minimum: %d\n", (*h)[0])

@@ -10,7 +10,7 @@ module analysisflags
 
 import crypto.sha256
 import encoding.gob
-import encoding.json
+import encoding.json as json_pkg
 import flag
 import fmt
 import io
@@ -23,9 +23,9 @@ export let mutable json = false
 
 export let mutable context = -1
 
-export let mutable fix: boolean = false
+export let mutable fix: boolean
 
-export let mutable diff: boolean = false
+export let mutable diff: boolean
 
 // parse creates a flag for each of the analyzer's flags,
 // including (in multi mode) a flag named after the analyzer,
@@ -58,16 +58,16 @@ export function parse(mutable analyzers: [&analysis::Analyzer], multi: boolean) 
             flag::var(f.value, name, f.usage)
         })
     }
-    let printflags = flag::bool("flags", false, "print analyzer flags in JSON")
+    let printflags = flag::bool_val("flags", false, "print analyzer flags in JSON")
     add_version_flag()
     flag::bool_var(&json, "json", json, "emit JSON output")
     flag::int_var(&context, "c", context, "display offending line with this many lines of context")
     flag::bool_var(&fix, "fix", false, "apply all suggested fixes")
     flag::bool_var(&diff, "diff", false, "with -fix, don't update the files, but print a unified diff")
-    _ = flag::bool("source", false, "no effect (deprecated)")
-    _ = flag::bool("v", false, "no effect (deprecated)")
-    _ = flag::bool("all", false, "no effect (deprecated)")
-    _ = flag::string("tags", "", "no effect (deprecated)")
+    _ = flag::bool_val("source", false, "no effect (deprecated)")
+    _ = flag::bool_val("v", false, "no effect (deprecated)")
+    _ = flag::bool_val("all", false, "no effect (deprecated)")
+    _ = flag::string_val("tags", "", "no effect (deprecated)")
     for (old, new) in vet_legacy_flags {
         let new_flag = flag::lookup(new)
         if new_flag != nil and flag::lookup(old) == nil {
@@ -153,7 +153,7 @@ function print_flags() {
         let is_bool = ok and b.is_bool_flag()
         flags = flags.appending(JsonFlag { name: f.name, bool: is_bool, usage: f.usage })
     })
-    let (data, err) = json::marshal_indent(flags, "", "\t")
+    let (data, err) = json_pkg::marshal_indent(flags, "", "\t")
     if err != nil {
         log::fatal(err)
     }

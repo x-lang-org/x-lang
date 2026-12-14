@@ -18,10 +18,10 @@ export function test_immutable_godebug(mutable t: &testing::T) {
         t.run(godebug_value, function(mutable t: &testing::T) {
             testenv::set_godebug(t, godebug_value)
             if enabled() != fips140_enabled {
-                t.common.errorf("Enabled() changed after setting GODEBUG=%s", godebug_value)
+                t.errorf("Enabled() changed after setting GODEBUG=%s", godebug_value)
             }
             if fips140_setting.value() != fips140_setting_value {
-                t.common.errorf("fips140Setting.Value() changed after setting GODEBUG=%s", godebug_value)
+                t.errorf("fips140Setting.Value() changed after setting GODEBUG=%s", godebug_value)
             }
         })
     }

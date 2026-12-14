@@ -18,10 +18,13 @@ const DEBUG_CALL_RUNTIME = "call from within the Go runtime"
 
 const DEBUG_CALL_UNSAFE_POINT = "call not at safe point"
 
+//go:linkname debug_call_v2 runtime.debugCallV2
 extern function debug_call_v2()
 
+//go:linkname debug_call_panicked runtime.debugCallPanicked
 extern function debug_call_panicked(val: any)
 
+//go:linkname debug_call_check runtime.debugCallCheck
 // debug_call_check checks whether it is safe to inject a debugger
 // function call with return PC pc. If not, it returns a string
 // explaining why.
@@ -67,6 +70,7 @@ function debug_call_check(mutable pc: uintptr) -> string {
     return ret
 }
 
+//go:linkname debug_call_wrap runtime.debugCallWrap
 // debug_call_wrap starts a new task to run a debug call and blocks
 // the calling task. On the task, it prepares to recover
 // panics from the debug call, and then calls the call dispatching
@@ -123,6 +127,7 @@ struct DebugCallWrapArgs {
     calling_g: &G,
 }
 
+//go:linkname debug_call_wrap1 runtime.debugCallWrap1
 // debug_call_wrap1 is the continuation of debugCallWrap on the callee
 // task.
 function debug_call_wrap1() {
@@ -162,6 +167,7 @@ function debug_call_wrap1() {
     })
 }
 
+//go:linkname debug_call_wrap2 runtime.debugCallWrap2
 function debug_call_wrap2(dispatch: uintptr) {
     let mutable dispatch_f: () -> unit = nil
     let mutable dispatch_fv = Funcval { fn: dispatch }

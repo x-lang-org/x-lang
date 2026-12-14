@@ -33,7 +33,7 @@ export function test_decimal_shift(mutable t: &testing::T) {
             d.shift(test.shift)
             let s = d.string()
             if s != test.out {
-                t.common.errorf("Decimal %v << %v = %v, want %v", test.i, test.shift, s, test.out)
+                t.errorf("Decimal %v << %v = %v, want %v", test.i, test.shift, s, test.out)
             }
             i += 1
         }
@@ -74,19 +74,19 @@ export function test_decimal_round(mutable t: &testing::T) {
             d.round_down(test.nd)
             let mutable s = d.string()
             if s != test.down {
-                t.common.errorf("Decimal %v RoundDown %d = %v, want %v", test.i, test.nd, s, test.down)
+                t.errorf("Decimal %v RoundDown %d = %v, want %v", test.i, test.nd, s, test.down)
             }
             d = new_decimal(test.i)
             d.round(test.nd)
             s = d.string()
             if s != test.round {
-                t.common.errorf("Decimal %v Round %d = %v, want %v", test.i, test.nd, s, test.down)
+                t.errorf("Decimal %v Round %d = %v, want %v", test.i, test.nd, s, test.down)
             }
             d = new_decimal(test.i)
             d.round_up(test.nd)
             s = d.string()
             if s != test.up {
-                t.common.errorf("Decimal %v RoundUp %d = %v, want %v", test.i, test.nd, s, test.up)
+                t.errorf("Decimal %v RoundUp %d = %v, want %v", test.i, test.nd, s, test.up)
             }
             i += 1
         }
@@ -115,9 +115,9 @@ export function test_decimal_rounded_integer(mutable t: &testing::T) {
             let test = roundinttests[i]
             let d = new_decimal(test.i)
             d.shift(test.shift)
-            let int = d.rounded_integer()
-            if int != test.int {
-                t.common.errorf("Decimal %v >> %v RoundedInteger = %v, want %v", test.i, test.shift, int, test.int)
+            let int_val = d.rounded_integer()
+            if int_val != test.int {
+                t.errorf("Decimal %v >> %v RoundedInteger = %v, want %v", test.i, test.shift, int_val, test.int)
             }
             i += 1
         }

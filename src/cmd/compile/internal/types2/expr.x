@@ -14,7 +14,7 @@ import internal.types.errors as .
 
 type OpPredicates = {syntax::Operator: (Type) -> boolean}
 
-let mutable unary_op_predicates: OpPredicates = nil
+let mutable unary_op_predicates: OpPredicates
 
 function init() {
     unary_op_predicates = {
@@ -49,7 +49,7 @@ function op_pos(x: syntax::Expr) -> syntax::Pos {
             return nopos
         }
         &syntax::Operation as op => {
-            return op.expr.node.pos()
+            return op.pos()
         }
         _ => {
             return syntax::start_pos(x)
@@ -78,13 +78,10 @@ function op_name(x: syntax::Expr) -> string {
     return ""
 }
 
-let op2str1: [string; 17] = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "bitwise complement"]
+let op2str1 = ([string; 17]) { "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "bitwise complement" }
 
 // This is only used for operations that may cause overflow.
-let op2str2: [string; 23] = [
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "addition", "subtraction", "",
-    "bitwise XOR", "multiplication", "", "", "", "", "shift"
-]
+let op2str2 = ([string; 23]) { "", "", "", "", "", "", "", "", "", "", "", "", "", "addition", "subtraction", "", "bitwise XOR", "multiplication", "", "", "", "", "shift" }
 
 function (mutable check: &Checker).unary(mutable x: &Operand, e: &syntax::Operation) {
     check.expr(nil, x, e.x)
@@ -399,21 +396,21 @@ function (mutable check: &Checker).comparison(mutable x: &Operand, mutable y: &O
         syntax::EQL | syntax::NEQ => {
             when {
                 x.is_nil() or y.is_nil() => {
-                    let mutable typ = x.typ()
+                    let mutable typ_1 = x.typ()
                     if x.is_nil() {
-                        typ = y.typ()
+                        typ_1 = y.typ()
                     }
-                    if not has_nil(typ) {
+                    if not has_nil(typ_1) {
                         err_op = y
                         jump 'error
                     }
                 }
-                not comparable(x.typ()) => {
+                not comparable_val(x.typ()) => {
                     err_op = x
                     cause = check.incomparable_cause(x.typ())
                     jump 'error
                 }
-                not comparable(y.typ()) => {
+                not comparable_val(y.typ()) => {
                     err_op = y
                     cause = check.incomparable_cause(y.typ())
                     jump 'error
@@ -573,7 +570,7 @@ function (mutable check: &Checker).shift(mutable x: &Operand, mutable y: &Operan
     x.mode_ = VALUE
 }
 
-let mutable binary_op_predicates: OpPredicates = nil
+let mutable binary_op_predicates: OpPredicates
 
 function init() {
     binary_op_predicates = {
@@ -821,176 +818,179 @@ function (mutable check: &Checker).non_generic(t: &Target, mutable x: &Operand) 
 function (mutable check: &Checker).expr_internal(mutable t: &Target, mutable x: &Operand, e: syntax::Expr, hint: Type) -> ExprKind {
     x.invalidate()
     x.typ_ = typ[INVALID]
-    when e is {
-        nil => {
-            panic("unreachable")
-        }
-        &syntax::BadExpr => {
-            jump 'error
-        }
-        &syntax::Name as e => {
-            check.ident(x, e, false)
-        }
-        &syntax::DotsType as e => {
-            check.error(e, INVALID_SYNTAX_TREE, "invalid use of ...")
-            jump 'error
-        }
-        &syntax::BasicLit as e => {
-            if e.bad {
+    {
+        let e = e
+        when e is {
+            nil => {
+                panic("unreachable")
+            }
+            &syntax::BadExpr => {
                 jump 'error
             }
-            check.basic_lit(x, e)
-            if not x.is_valid() {
+            &syntax::Name as e => {
+                check.ident(x, e, false)
+            }
+            &syntax::DotsType as e => {
+                check.error(e, INVALID_SYNTAX_TREE, "invalid use of ...")
                 jump 'error
             }
-        }
-        &syntax::FuncLit as e => {
-            check.func_lit(x, e)
-            if not x.is_valid() {
-                jump 'error
-            }
-        }
-        &syntax::CompositeLit as e => {
-            let mutable h = hint
-            if h == nil and check.is_x_file() and t != nil {
-                h = t.typ
-            }
-            check.composite_lit(x, e, h)
-            if not x.is_valid() {
-                jump 'error
-            }
-        }
-        &syntax::ParenExpr as e => {
-            let kind = check.raw_expr(nil, x, e.x, nil, false)
-            x.expr = e
-            return kind
-        }
-        &syntax::SelectorExpr as e => {
-            check.selector(x, e, false)
-        }
-        &syntax::IndexExpr as e => {
-            if check.index_expr(x, e) {
-                if not ENABLE_REVERSE_TYPE_INFERENCE {
-                    t = nil
-                }
-                check.func_inst(t, e.expr.node.pos(), x, e, true)
-            }
-            if not x.is_valid() {
-                jump 'error
-            }
-        }
-        &syntax::SliceExpr as e => {
-            check.slice_expr(x, e)
-            if not x.is_valid() {
-                jump 'error
-            }
-        }
-        &syntax::AssertExpr as e => {
-            check.expr(nil, x, e.x)
-            if not x.is_valid() {
-                jump 'error
-            }
-            if e.type == nil {
-                check.error(e, INVALID_SYNTAX_TREE, "invalid use of AssertExpr")
-                jump 'error
-            }
-            if is_type_param(x.typ()) {
-                check.errorf(x, INVALID_ASSERT, INVALID_OP + "cannot use type assertion on type parameter value %s", x)
-                jump 'error
-            }
-            {
-                let (_, ok) = try_as<&Interface>(x.typ().underlying())
-                if not ok {
-                    check.errorf(x, INVALID_ASSERT, INVALID_OP + "%s is not an interface", x)
+            &syntax::BasicLit as e => {
+                if e.bad {
                     jump 'error
                 }
-            }
-            let t = check.var_type(e.type)
-            if not is_valid(t) {
-                jump 'error
-            }
-            if not check.is_complete(t) {
-                jump 'error
-            }
-            check.type_assertion(e, x, t, false)
-            x.mode_ = COMMAOK
-            x.typ_ = t
-        }
-        &syntax::TypeSwitchGuard as e => {
-            check.error(e, INVALID_SYNTAX_TREE, "use of .(type) outside type switch")
-            check.use(e.x)
-            jump 'error
-        }
-        &syntax::CallExpr as e => {
-            return check.call_expr(x, e)
-        }
-        &syntax::ListExpr as e => {
-            check.error(e, INVALID_SYNTAX_TREE, "unexpected list of expressions")
-            jump 'error
-        }
-        &syntax::Operation as e => {
-            if e.y == nil {
-                if e.op == syntax::MUL {
-                    check.expr_or_type(x, e.x, false)
-                    when x.mode() is {
-                        INVALID_inner => {
-                            jump 'error
-                        }
-                        TYPEXPR => {
-                            check.valid_var_type(e.x, x.typ())
-                            x.typ_ = &Pointer { base: x.typ() }
-                        }
-                        _ => {
-                            let mutable base: Type = nil
-                            if not under_is(x.typ(), function(u: Type) -> boolean {
-                                let (p, _) = try_as<&Pointer>(u)
-                                if p == nil {
-                                    check.errorf(x, INVALID_INDIRECTION, INVALID_OP + "cannot indirect %s", x)
-                                    return false
-                                }
-                                if base != nil and not identical(p.base, base) {
-                                    check.errorf(x, INVALID_INDIRECTION, INVALID_OP + "pointers of %s must have identical base types", x)
-                                    return false
-                                }
-                                base = p.base
-                                return true
-                            }) {
-                                jump 'error
-                            }
-                            if not check.is_complete(base) {
-                                jump 'error
-                            }
-                            x.mode_ = VARIABLE
-                            x.typ_ = base
-                        }
-                    }
-                    break
-                }
-                check.unary(x, e)
+                check.basic_lit(x, e)
                 if not x.is_valid() {
                     jump 'error
                 }
-                if e.op == syntax::RECV {
-                    x.expr = e
-                    return STATEMENT
-                }
-                break
             }
-            check.binary(x, e, e.x, e.y, e.op)
-            if not x.is_valid() {
+            &syntax::FuncLit as e => {
+                check.func_lit(x, e)
+                if not x.is_valid() {
+                    jump 'error
+                }
+            }
+            &syntax::CompositeLit as e => {
+                let mutable h = hint
+                if h == nil and check.is_x_file() and t != nil {
+                    h = t.typ
+                }
+                check.composite_lit(x, e, h)
+                if not x.is_valid() {
+                    jump 'error
+                }
+            }
+            &syntax::ParenExpr as e => {
+                let kind = check.raw_expr(nil, x, e.x, nil, false)
+                x.expr = e
+                return kind
+            }
+            &syntax::SelectorExpr as e => {
+                check.selector(x, e, false)
+            }
+            &syntax::IndexExpr as e => {
+                if check.index_expr(x, e) {
+                    if not ENABLE_REVERSE_TYPE_INFERENCE {
+                        t = nil
+                    }
+                    check.func_inst(t, e.pos(), x, e, true)
+                }
+                if not x.is_valid() {
+                    jump 'error
+                }
+            }
+            &syntax::SliceExpr as e => {
+                check.slice_expr(x, e)
+                if not x.is_valid() {
+                    jump 'error
+                }
+            }
+            &syntax::AssertExpr as e => {
+                check.expr(nil, x, e.x)
+                if not x.is_valid() {
+                    jump 'error
+                }
+                if e.type == nil {
+                    check.error(e, INVALID_SYNTAX_TREE, "invalid use of AssertExpr")
+                    jump 'error
+                }
+                if is_type_param(x.typ()) {
+                    check.errorf(x, INVALID_ASSERT, INVALID_OP + "cannot use type assertion on type parameter value %s", x)
+                    jump 'error
+                }
+                {
+                    let (_, ok) = try_as<&Interface>(x.typ().underlying())
+                    if not ok {
+                        check.errorf(x, INVALID_ASSERT, INVALID_OP + "%s is not an interface", x)
+                        jump 'error
+                    }
+                }
+                let t = check.var_type(e.type)
+                if not is_valid(t) {
+                    jump 'error
+                }
+                if not check.is_complete(t) {
+                    jump 'error
+                }
+                check.type_assertion(e, x, t, false)
+                x.mode_ = COMMAOK
+                x.typ_ = t
+            }
+            &syntax::TypeSwitchGuard as e => {
+                check.error(e, INVALID_SYNTAX_TREE, "use of .(type) outside type switch")
+                check.use(e.x)
                 jump 'error
             }
-        }
-        &syntax::KeyValueExpr as e => {
-            check.error(e, INVALID_SYNTAX_TREE, "no key:value expected")
-            jump 'error
-        }
-        &syntax::ArrayType | &syntax::SliceType | &syntax::StructType | &syntax::FuncType | &syntax::InterfaceType | &syntax::MapType | &syntax::ChanType as e => {
-            x.mode_ = TYPEXPR
-            x.typ_ = check.typ(e)
-        }
-        _ => {
-            panic(fmt::sprintf("%s: unknown expression type %T", at_pos(e), e))
+            &syntax::CallExpr as e => {
+                return check.call_expr(x, e)
+            }
+            &syntax::ListExpr as e => {
+                check.error(e, INVALID_SYNTAX_TREE, "unexpected list of expressions")
+                jump 'error
+            }
+            &syntax::Operation as e => {
+                if e.y == nil {
+                    if e.op == syntax::MUL {
+                        check.expr_or_type(x, e.x, false)
+                        when x.mode() is {
+                            INVALID_inner => {
+                                jump 'error
+                            }
+                            TYPEXPR => {
+                                check.valid_var_type(e.x, x.typ())
+                                x.typ_ = &Pointer { base: x.typ() }
+                            }
+                            _ => {
+                                let mutable base: Type = nil
+                                if not under_is(x.typ(), function(u: Type) -> boolean {
+                                    let (p, _) = try_as<&Pointer>(u)
+                                    if p == nil {
+                                        check.errorf(x, INVALID_INDIRECTION, INVALID_OP + "cannot indirect %s", x)
+                                        return false
+                                    }
+                                    if base != nil and not identical(p.base, base) {
+                                        check.errorf(x, INVALID_INDIRECTION, INVALID_OP + "pointers of %s must have identical base types", x)
+                                        return false
+                                    }
+                                    base = p.base
+                                    return true
+                                }) {
+                                    jump 'error
+                                }
+                                if not check.is_complete(base) {
+                                    jump 'error
+                                }
+                                x.mode_ = VARIABLE
+                                x.typ_ = base
+                            }
+                        }
+                        break
+                    }
+                    check.unary(x, e)
+                    if not x.is_valid() {
+                        jump 'error
+                    }
+                    if e.op == syntax::RECV {
+                        x.expr = e
+                        return STATEMENT
+                    }
+                    break
+                }
+                check.binary(x, e, e.x, e.y, e.op)
+                if not x.is_valid() {
+                    jump 'error
+                }
+            }
+            &syntax::KeyValueExpr as e => {
+                check.error(e, INVALID_SYNTAX_TREE, "no key:value expected")
+                jump 'error
+            }
+            &syntax::ArrayType | &syntax::SliceType | &syntax::StructType | &syntax::FuncType | &syntax::InterfaceType | &syntax::MapType | &syntax::ChanType as e => {
+                x.mode_ = TYPEXPR
+                x.typ_ = check.typ(e)
+            }
+            _ => {
+                panic(fmt::sprintf("%s: unknown expression type %T", at_pos(e), e))
+            }
         }
     }
     x.expr = e
@@ -1144,13 +1144,13 @@ function (mutable check: &Checker).multi_expr(e: syntax::Expr, allow_comma_ok: b
     list = [&x]
     if allow_comma_ok and (x.mode() == MAPINDEX or x.mode() == COMMAOK or x.mode() == COMMAERR) {
         let mutable what: string = "ok value of (comma, ok) expression"
-        let mutable typ: Type = typ[UNTYPED_BOOL]
+        let mutable typ_1: Type = typ[UNTYPED_BOOL]
         if x.mode() == COMMAERR {
             what = "err value of (comma, err) expression"
-            typ = universe_error
+            typ_1 = universe_error
         }
         let dummy = syntax::new_name(syntax::start_pos(e), what)
-        let x2 = &Operand { mode_: VALUE, expr: dummy, typ_: typ }
+        let x2 = &Operand { mode_: VALUE, expr: dummy, typ_: typ_1 }
         list = list.appending(x2)
         comma_ok = true
     }
@@ -1235,9 +1235,4 @@ function (mutable check: &Checker).single_value(mutable x: &Operand) {
 }
 
 // op2tok translates syntax.Operators into token.Tokens.
-let op2tok: [token::Token; 24] = [
-    0, token::ILLEGAL, token::NOT, token::ILLEGAL, 0, token::LOR, token::LAND, token::EQL,
-    token::NEQ, token::LSS, token::LEQ, token::GTR, token::GEQ, token::ADD, token::SUB,
-    token::OR, token::XOR, token::MUL, token::QUO, token::REM, token::AND, token::AND_NOT,
-    token::SHL, token::SHR
-]
+let op2tok = ([token::Token; 24]) { 0, token::ILLEGAL, token::NOT, token::ILLEGAL, 0, token::LOR, token::LAND, token::EQL, token::NEQ, token::LSS, token::LEQ, token::GTR, token::GEQ, token::ADD, token::SUB, token::OR, token::XOR, token::MUL, token::QUO, token::REM, token::AND, token::AND_NOT, token::SHL, token::SHR }

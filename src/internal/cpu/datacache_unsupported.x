@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/cpu/datacache_unsupported.go
 module cpu
 
+import unsafe as _
+
+//go:linkname data_cache_sizes internal/cpu.DataCacheSizes
 export function data_cache_sizes() -> [uintptr] {
     return nil
 }

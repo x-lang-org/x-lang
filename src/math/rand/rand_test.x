@@ -84,16 +84,16 @@ function get_stats_results(samples: [float]) -> &StatsResults {
 }
 
 function check_sample_distribution(mutable t: &testing::T, samples: [float], expected: &StatsResults) {
-    t.common.helper()
+    t.helper()
     let mutable actual = get_stats_results(samples)
     let err = actual.check_similar_distribution(expected)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
 function check_sample_slice_distributions(mutable t: &testing::T, samples: [float], nslices: integer, expected: &StatsResults) {
-    t.common.helper()
+    t.helper()
     let chunk = samples.length() / nslices
     {
         let mutable i = 0
@@ -308,19 +308,19 @@ export function test_norm_tables(mutable t: &testing::T) {
     {
         let i = compare_uint32_slices(kn[0..], test_kn)
         if i >= 0 {
-            t.common.errorf("kn disagrees at index %v; %v != %v", i, kn[i], test_kn[i])
+            t.errorf("kn disagrees at index %v; %v != %v", i, kn[i], test_kn[i])
         }
     }
     {
         let i = compare_float32_slices(wn[0..], test_wn)
         if i >= 0 {
-            t.common.errorf("wn disagrees at index %v; %v != %v", i, wn[i], test_wn[i])
+            t.errorf("wn disagrees at index %v; %v != %v", i, wn[i], test_wn[i])
         }
     }
     {
         let i = compare_float32_slices(fn[0..], test_fn)
         if i >= 0 {
-            t.common.errorf("fn disagrees at index %v; %v != %v", i, fn[i], test_fn[i])
+            t.errorf("fn disagrees at index %v; %v != %v", i, fn[i], test_fn[i])
         }
     }
 }
@@ -330,19 +330,19 @@ export function test_exp_tables(mutable t: &testing::T) {
     {
         let i = compare_uint32_slices(ke[0..], test_ke)
         if i >= 0 {
-            t.common.errorf("ke disagrees at index %v; %v != %v", i, ke[i], test_ke[i])
+            t.errorf("ke disagrees at index %v; %v != %v", i, ke[i], test_ke[i])
         }
     }
     {
         let i = compare_float32_slices(we[0..], test_we)
         if i >= 0 {
-            t.common.errorf("we disagrees at index %v; %v != %v", i, we[i], test_we[i])
+            t.errorf("we disagrees at index %v; %v != %v", i, we[i], test_we[i])
         }
     }
     {
         let i = compare_float32_slices(fe[0..], test_fe)
         if i >= 0 {
-            t.common.errorf("fe disagrees at index %v; %v != %v", i, fe[i], test_fe[i])
+            t.errorf("fe disagrees at index %v; %v != %v", i, fe[i], test_fe[i])
         }
     }
 }
@@ -370,7 +370,7 @@ export function test_float32(mutable t: &testing::T) {
         while ct < num {
             let f = r.float32()
             if f >= 1 {
-                t.common.fatal("Float32() should be in range [0,1). ct:", ct, "f:", f)
+                t.fatal("Float32() should be in range [0,1). ct:", ct, "f:", f)
             }
             ct += 1
         }
@@ -382,10 +382,10 @@ function test_read_uniformity_inner(mutable t: &testing::T, n: integer, seed: in
     let buf = ([byte])::with_length(n)
     let (n_read, err) = r.read(buf)
     if err != nil {
-        t.common.errorf("Read err %v", err)
+        t.errorf("Read err %v", err)
     }
     if n_read != n {
-        t.common.errorf("Read returned unexpected n; %d != %d", n_read, n)
+        t.errorf("Read returned unexpected n; %d != %d", n_read, n)
     }
     let mean = 255.0 / 2
     let stddev = 256.0 / math::sqrt(12.0)
@@ -412,10 +412,10 @@ export function test_read_empty(mutable t: &testing::T) {
     let buf = ([byte])::with_length(0)
     let (n, err) = r.read(buf)
     if err != nil {
-        t.common.errorf("Read err into empty buffer; %v", err)
+        t.errorf("Read err into empty buffer; %v", err)
     }
     if n != 0 {
-        t.common.errorf("Read into empty buffer returned unexpected n of %d", n)
+        t.errorf("Read into empty buffer returned unexpected n of %d", n)
     }
 }
 
@@ -424,16 +424,16 @@ export function test_read_by_one_byte(mutable t: &testing::T) {
     let b1 = ([byte])::with_length(100)
     let (_, mutable err) = io::read_full(iotest::one_byte_reader(r), b1)
     if err != nil {
-        t.common.errorf("read by one byte: %v", err)
+        t.errorf("read by one byte: %v", err)
     }
     r = new(new_source(1))
     let b2 = ([byte])::with_length(100)
     (_, err) = r.read(b2)
     if err != nil {
-        t.common.errorf("read: %v", err)
+        t.errorf("read: %v", err)
     }
     if not bytes::equal(b1, b2) {
-        t.common.errorf("read by one byte vs single read:\n%x\n%x", b1, b2)
+        t.errorf("read by one byte vs single read:\n%x\n%x", b1, b2)
     }
 }
 
@@ -442,16 +442,16 @@ export function test_read_seed_reset(mutable t: &testing::T) {
     let b1 = ([byte])::with_length(128)
     let (_, mutable err) = r.read(b1)
     if err != nil {
-        t.common.errorf("read: %v", err)
+        t.errorf("read: %v", err)
     }
     r.seed(42)
     let b2 = ([byte])::with_length(128)
     (_, err) = r.read(b2)
     if err != nil {
-        t.common.errorf("read: %v", err)
+        t.errorf("read: %v", err)
     }
     if not bytes::equal(b1, b2) {
-        t.common.errorf("mismatch after re-seed:\n%x\n%x", b1, b2)
+        t.errorf("mismatch after re-seed:\n%x\n%x", b1, b2)
     }
 }
 
@@ -461,7 +461,7 @@ export function test_shuffle_small(mutable t: &testing::T) {
         let mutable n = 0
         while n <= 1 {
             r.shuffle(n, function(i: integer, j: integer) {
-                t.common.fatalf("swap called, n=%d i=%d j=%d", n, i, j)
+                t.fatalf("swap called, n=%d i=%d j=%d", n, i, j)
             })
             n += 1
         }
@@ -513,7 +513,7 @@ export function test_uniform_factorial(mutable t: &testing::T) {
                     }
                 }
                 let mutable p = ([integer])::with_length(n)
-                let tests: [struct { name: string, fn: () -> integer }; 4] = [struct { name: string, fn: () -> integer } { name: "Int31n", fn: function() -> integer {
+                let tests = ([struct { name: string, fn: () -> integer }; 4]) { struct { name: string, fn: () -> integer } { name: "Int31n", fn: function() -> integer {
                     return r.int31n(nfact as int32) as integer
                 } }, struct { name: string, fn: () -> integer } { name: "int31n", fn: function() -> integer {
                     return int31n_for_test(r, nfact as int32) as integer
@@ -527,7 +527,7 @@ export function test_uniform_factorial(mutable t: &testing::T) {
                         (p[i], p[j]) = (p[j], p[i])
                     })
                     return encode_perm(p)
-                } }]
+                } } }
                 for test in tests {
                     t.run(test.name, function(t: &testing::T) {
                         let mutable nsamples = 10 * nfact
@@ -577,7 +577,7 @@ export function test_seed_nop(mutable t: &testing::T) {
         seed(1)
         let after = int63()
         if before != after {
-            t.common.fatal("global Seed should take effect")
+            t.fatal("global Seed should take effect")
         }
     })
     t.run("randseednop=1", function(mutable t: &testing::T) {
@@ -587,7 +587,7 @@ export function test_seed_nop(mutable t: &testing::T) {
         seed(1)
         let after = int63()
         if before == after {
-            t.common.fatal("global Seed should be a no-op")
+            t.fatal("global Seed should be a no-op")
         }
     })
     t.run("GODEBUG unset", function(mutable t: &testing::T) {
@@ -596,7 +596,7 @@ export function test_seed_nop(mutable t: &testing::T) {
         seed(1)
         let after = int63()
         if before == after {
-            t.common.fatal("global Seed should default to being a no-op")
+            t.fatal("global Seed should default to being a no-op")
         }
     })
 }
@@ -733,7 +733,7 @@ export function benchmark_shuffle_overhead(mutable b: &testing::B) {
         while n > 0 {
             r.shuffle(52, function(i: integer, j: integer) {
                 if i < 0 or i >= 52 or j < 0 or j >= 52 {
-                    b.common.fatalf("bad swap(%d, %d)", i, j)
+                    b.fatalf("bad swap(%d, %d)", i, j)
                 }
             })
             n -= 1

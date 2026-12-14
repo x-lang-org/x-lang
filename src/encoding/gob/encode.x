@@ -26,7 +26,7 @@ struct EncoderState {
     b: &EncBuffer,
     send_zero: boolean,
     fieldnum: integer,
-    buf: [byte; 9],
+    buf: [byte; 1 + UINT64_SIZE],
     next: &EncoderState,
 }
 
@@ -439,11 +439,7 @@ function (mutable enc: &Encoder).encode_gob_encoder(b: &EncBuffer, ut: &UserType
     enc.free_encoder_state(state)
 }
 
-let enc_op_table: [EncOp; 25] = [
-    nil, enc_bool, enc_int, enc_int, enc_int, enc_int, enc_int, enc_uint, enc_uint, enc_uint,
-    enc_uint, enc_uint, enc_uint, enc_float, enc_float, enc_complex, enc_complex, nil, nil,
-    nil, nil, nil, nil, nil, enc_string
-]
+let enc_op_table = ([EncOp; 25]) { nil, enc_bool, enc_int, enc_int, enc_int, enc_int, enc_int, enc_uint, enc_uint, enc_uint, enc_uint, enc_uint, enc_uint, enc_float, enc_float, enc_complex, enc_complex, nil, nil, nil, nil, nil, nil, nil, enc_string }
 
 // enc_op_for returns (a pointer to) the encoding op for the base type under rt and
 // the indirection count to reach it.

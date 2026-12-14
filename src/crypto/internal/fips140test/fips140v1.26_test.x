@@ -20,7 +20,7 @@ function test_fips140v126(mutable t: &testing::T, plaintext: [byte]) {
         let mutable k = mldsa::generate_key44()
         let (sig, mutable err) = mldsa::sign_deterministic(k, plaintext, "")
         fatal_if_err(t, err)
-        t.common.logf("ML-DSA signature: %x", sig)
+        t.logf("ML-DSA signature: %x", sig)
         err = mldsa::verify(k.public_key(), plaintext, sig, "")
         fatal_if_err(t, err)
     })

@@ -39,7 +39,7 @@ function test_encrypt(mutable t: &testing::T, desc: string, mutable c: &Cipher, 
     c.xor_key_stream(dst, src)
     for (i, v) in dst {
         if v != expect[i] {
-            t.common.fatalf("%s: mismatch at byte %d:\nhave %x\nwant %x", desc, i, dst, expect)
+            t.fatalf("%s: mismatch at byte %d:\nhave %x\nwant %x", desc, i, dst, expect)
         }
     }
 }
@@ -59,7 +59,7 @@ export function test_golden(mutable t: &testing::T) {
             while size <= g.keystream.length() {
                 let (c, err) = new_cipher(g.key)
                 if err != nil {
-                    t.common.fatalf("#%d: NewCipher: %v", gi, err)
+                    t.fatalf("#%d: NewCipher: %v", gi, err)
                 }
                 let mutable off = 0
                 while off < g.keystream.length() {
@@ -91,7 +91,7 @@ export function test_block(mutable t: &testing::T) {
     c2a.xor_key_stream(data2, data2)
     c2b.xor_key_stream(data2, data2)
     if not bytes::equal(data1, data2) {
-        t.common.fatalf("bad block")
+        t.fatalf("bad block")
     }
 }
 

@@ -48,8 +48,8 @@ let replacements = {
 }
 
 function main() {
-    let input_file = flag::string("input", "", "")
-    let output_file = flag::string("output", "", "")
+    let input_file = flag::string_val("input", "", "")
+    let output_file = flag::string_val("output", "", "")
     flag::parse()
     let fset = token::new_file_set()
     let (mutable f, mutable err) = parser::parse_file(fset, *input_file, nil, parser::SKIP_OBJECT_RESOLUTION | parser::PARSE_COMMENTS)

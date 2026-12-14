@@ -9,7 +9,7 @@ import fmt
 import log
 import regexp
 import strconv
-import strings
+import strings as strings_pkg
 
 // DEFAULT_CONTEXT_LINES is the number of unchanged lines of surrounding
 // context displayed by Unified. Use ToUnified to specify a different value.
@@ -110,8 +110,8 @@ function to_unified_inner(from_name: string, to_name: string, content: string, m
     let mutable last = 0
     let mutable to_line = 0
     for edit in edits {
-        let start = strings::count(content[..<edit.start], "\n")
-        let mutable end = strings::count(content[..<edit.end], "\n")
+        let start = strings_pkg::count(content[..<edit.start], "\n")
+        let mutable end = strings_pkg::count(content[..<edit.end], "\n")
         if edit.end == content.length() and content.length() > 0 and content[content.length() - 1] != '\n' {
             end += 1
         }
@@ -203,7 +203,7 @@ export function (u: Unified).string() -> string {
     if u.hunks.length() == 0 {
         return ""
     }
-    let mutable b = &strings::Builder {}
+    let mutable b = &strings_pkg::Builder {}
     fmt::fprintf(b, "--- %s\n", u.from)
     fmt::fprintf(b, "+++ %s\n", u.to)
     for hunk in u.hunks {
@@ -251,7 +251,7 @@ export function (u: Unified).string() -> string {
                     fmt::fprintf(b, " %s", l.content)
                 }
             }
-            if not strings::has_suffix(l.content, "\n") {
+            if not strings_pkg::has_suffix(l.content, "\n") {
                 fmt::fprintf(b, "\n\\ No newline at end of file\n")
             }
         }
@@ -261,8 +261,8 @@ export function (u: Unified).string() -> string {
 
 // apply_unified applies the unified diffs.
 export function apply_unified(udiffs: string, bef: string) -> (string, Error) {
-    let before = strings::split(bef, "\n")
-    let unif = strings::split(udiffs, "\n")
+    let before = strings_pkg::split(bef, "\n")
+    let unif = strings_pkg::split(udiffs, "\n")
     let mutable got: [string] = nil
     let mutable left = 0
     for l in unif {
@@ -282,13 +282,13 @@ export function apply_unified(udiffs: string, bef: string) -> (string, Error) {
                 }
             }
             '+' => {
-                if strings::has_prefix(l, "+++ ") {
+                if strings_pkg::has_prefix(l, "+++ ") {
                     continue
                 }
                 got = got.appending(l[1..])
             }
             '-' => {
-                if strings::has_prefix(l, "--- ") {
+                if strings_pkg::has_prefix(l, "--- ") {
                     continue
                 }
                 left += 1
@@ -305,7 +305,7 @@ export function apply_unified(udiffs: string, bef: string) -> (string, Error) {
         got = got.appending(before[left])
         left += 1
     }
-    return (strings::join(got, "\n"), nil)
+    return (strings_pkg::join(got, "\n"), nil)
 }
 
 // The first number in the @@ lines is the line number in the 'before' data

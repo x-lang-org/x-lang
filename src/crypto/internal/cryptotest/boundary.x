@@ -17,21 +17,21 @@ export function boundary_slices(mutable t: &testing::T, size: integer) -> ([byte
     let need_pages = 2 + (2 * size + page_size - 1) / page_size
     let (b, err) = syscall::mmap(0, 0, need_pages * page_size, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_ANON | syscall::MAP_PRIVATE)
     if err != nil {
-        t.common.fatalf("mmap failed: %v", err)
+        t.fatalf("mmap failed: %v", err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         syscall::munmap(b)
     })
     {
         let err = syscall::mprotect(b[..<page_size], syscall::PROT_NONE)
         if err != nil {
-            t.common.fatalf("mprotect low failed: %v", err)
+            t.fatalf("mprotect low failed: %v", err)
         }
     }
     {
         let err = syscall::mprotect(b[b.length() - page_size..], syscall::PROT_NONE)
         if err != nil {
-            t.common.fatalf("mprotect high failed: %v", err)
+            t.fatalf("mprotect high failed: %v", err)
         }
     }
     return (b[page_size..<page_size + size].clip(), b[b.length() - page_size - size..<b.length() - page_size].clip())

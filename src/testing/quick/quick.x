@@ -16,7 +16,7 @@ import reflect
 import strings
 import time
 
-let default_max_count: &integer = flag::int("quickchecks", 100, "The default number of iterations for each check")
+let default_max_count: &integer = flag::int_val("quickchecks", 100, "The default number of iterations for each check")
 
 // A Generator can generate random values of its own type.
 export interface Generator {
@@ -224,7 +224,7 @@ export struct Config {
     export values: ([reflect::Value], &rand::Rand) -> unit,
 }
 
-let mutable default_config = Config {}
+let mutable default_config: Config
 
 // Config.get_rand returns the *rand.Rand to use for a given Config.
 function (c: &Config).get_rand() -> &rand::Rand {

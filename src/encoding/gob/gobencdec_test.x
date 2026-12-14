@@ -233,16 +233,16 @@ export function test_gob_encoder_field(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(GobTest0 { x: 17, g: &ByteStruct { a: 'A' } })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTest0 {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.g.a != 'A' {
-        t.common.errorf("expected 'A' got %c", x.g.a)
+        t.errorf("expected 'A' got %c", x.g.a)
     }
     b.reset()
     let mutable gobber = 23 as Gobber
@@ -250,15 +250,15 @@ export function test_gob_encoder_field(mutable t: &testing::T) {
     let mutable tgobber = 25 as TextGobber
     err = enc.encode(GobTest3 { x: 17, g: &gobber, b: &bgobber, t: &tgobber })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let y = &GobTest3 {}
     err = dec.decode(y)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if *y.g != 23 or *y.b != 24 or *y.t != 25 {
-        t.common.errorf("expected '23 got %d", *y.g)
+        t.errorf("expected '23 got %d", *y.g)
     }
 }
 
@@ -269,16 +269,16 @@ export function test_gob_encoder_value_field(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(&GobTestValueEncDec { x: 17, g: StringStruct { s: "HIJKL" } })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTestValueEncDec {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.g.s != "HIJKL" {
-        t.common.errorf("expected `HIJKL` got %s", x.g.s)
+        t.errorf("expected `HIJKL` got %s", x.g.s)
     }
 }
 
@@ -291,16 +291,16 @@ export function test_gob_encoder_indirect_field(mutable t: &testing::T) {
     let mutable sp = &s
     let mutable err = enc.encode(GobTestIndirectEncDec { x: 17, g: &sp })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTestIndirectEncDec {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if (***x.g).s != "HIJKL" {
-        t.common.errorf("expected `HIJKL` got %s", (***x.g).s)
+        t.errorf("expected `HIJKL` got %s", (***x.g).s)
     }
 }
 
@@ -315,17 +315,17 @@ export function test_gob_encoder_array_field(mutable t: &testing::T) {
     }
     let mutable err = enc.encode(&a)
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTestArrayEncDec {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     for (i, v) in x.a.a {
         if v != i as byte {
-            t.common.errorf("expected %x got %x", i as byte, v)
+            t.errorf("expected %x got %x", i as byte, v)
             break
         }
     }
@@ -346,17 +346,17 @@ export function test_gob_encoder_indirect_array_field(mutable t: &testing::T) {
     }
     let mutable err = enc.encode(a)
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTestIndirectArrayEncDec {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     for (i, v) in (***x.a).a {
         if v != i as byte {
-            t.common.errorf("expected %x got %x", i as byte, v)
+            t.errorf("expected %x got %x", i as byte, v)
             break
         }
     }
@@ -372,29 +372,29 @@ export function test_gob_encoder_fields_of_different_type(mutable t: &testing::T
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(GobTest1 { x: 17, g: &StringStruct { s: "ABC" } })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTest0 {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.g.a != 'A' {
-        t.common.errorf("expected 'A' got %c", x.g.a)
+        t.errorf("expected 'A' got %c", x.g.a)
     }
     b.reset()
     err = enc.encode(GobTest0 { x: 17, g: &ByteStruct { a: 'X' } })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let y = &GobTest1 {}
     err = dec.decode(y)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if y.g.s != "XYZ" {
-        t.common.fatalf("expected `XYZ` got %q", y.g.s)
+        t.fatalf("expected `XYZ` got %q", y.g.s)
     }
 }
 
@@ -409,16 +409,16 @@ export function test_gob_encoder_value_encoder(mutable t: &testing::T) {
         tv: "こんにちは" as TextValueGobber,
     })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTest5 {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if *x.v != "hello" or *x.bv != "Καλημέρα" or *x.tv != "こんにちは" {
-        t.common.errorf("expected `hello` got %s", *x.v)
+        t.errorf("expected `hello` got %s", *x.v)
     }
 }
 
@@ -436,7 +436,7 @@ export function test_gob_encoder_value_then_pointer(mutable t: &testing::T) {
     {
         let err = enc.encode(GobTest6 { x: 42, v: v, w: &w, bv: bv, bw: &bw, tv: tv, tw: &tw })
         if err != nil {
-            t.common.fatal("encode error:", err)
+            t.fatal("encode error:", err)
         }
     }
     let mutable dec = new_decoder(b)
@@ -444,55 +444,55 @@ export function test_gob_encoder_value_then_pointer(mutable t: &testing::T) {
     {
         let err = dec.decode(x)
         if err != nil {
-            t.common.fatal("decode error:", err)
+            t.fatal("decode error:", err)
         }
     }
     {
         let got = x.v
         let want = v
         if got != want {
-            t.common.errorf("v = %q, want %q", got, want)
+            t.errorf("v = %q, want %q", got, want)
         }
     }
     {
         let got = x.w
         let want = w
         if got == nil {
-            t.common.errorf("w = nil, want %q", want)
+            t.errorf("w = nil, want %q", want)
         } else if *got != want {
-            t.common.errorf("w = %q, want %q", *got, want)
+            t.errorf("w = %q, want %q", *got, want)
         }
     }
     {
         let got = x.bv
         let want = bv
         if got != want {
-            t.common.errorf("bv = %q, want %q", got, want)
+            t.errorf("bv = %q, want %q", got, want)
         }
     }
     {
         let got = x.bw
         let want = bw
         if got == nil {
-            t.common.errorf("bw = nil, want %q", want)
+            t.errorf("bw = nil, want %q", want)
         } else if *got != want {
-            t.common.errorf("bw = %q, want %q", *got, want)
+            t.errorf("bw = %q, want %q", *got, want)
         }
     }
     {
         let got = x.tv
         let want = tv
         if got != want {
-            t.common.errorf("tv = %q, want %q", got, want)
+            t.errorf("tv = %q, want %q", got, want)
         }
     }
     {
         let got = x.tw
         let want = tw
         if got == nil {
-            t.common.errorf("tw = nil, want %q", want)
+            t.errorf("tw = nil, want %q", want)
         } else if *got != want {
-            t.common.errorf("tw = %q, want %q", *got, want)
+            t.errorf("tw = %q, want %q", *got, want)
         }
     }
 }
@@ -511,7 +511,7 @@ export function test_gob_encoder_pointer_then_value(mutable t: &testing::T) {
     {
         let err = enc.encode(GobTest7 { x: 42, v: &v, w: w, bv: &bv, bw: bw, tv: &tv, tw: tw })
         if err != nil {
-            t.common.fatal("encode error:", err)
+            t.fatal("encode error:", err)
         }
     }
     let mutable dec = new_decoder(b)
@@ -519,55 +519,55 @@ export function test_gob_encoder_pointer_then_value(mutable t: &testing::T) {
     {
         let err = dec.decode(x)
         if err != nil {
-            t.common.fatal("decode error:", err)
+            t.fatal("decode error:", err)
         }
     }
     {
         let got = x.v
         let want = v
         if got == nil {
-            t.common.errorf("v = nil, want %q", want)
+            t.errorf("v = nil, want %q", want)
         } else if *got != want {
-            t.common.errorf("v = %q, want %q", *got, want)
+            t.errorf("v = %q, want %q", *got, want)
         }
     }
     {
         let got = x.w
         let want = w
         if got != want {
-            t.common.errorf("w = %q, want %q", got, want)
+            t.errorf("w = %q, want %q", got, want)
         }
     }
     {
         let got = x.bv
         let want = bv
         if got == nil {
-            t.common.errorf("bv = nil, want %q", want)
+            t.errorf("bv = nil, want %q", want)
         } else if *got != want {
-            t.common.errorf("bv = %q, want %q", *got, want)
+            t.errorf("bv = %q, want %q", *got, want)
         }
     }
     {
         let got = x.bw
         let want = bw
         if got != want {
-            t.common.errorf("bw = %q, want %q", got, want)
+            t.errorf("bw = %q, want %q", got, want)
         }
     }
     {
         let got = x.tv
         let want = tv
         if got == nil {
-            t.common.errorf("tv = nil, want %q", want)
+            t.errorf("tv = nil, want %q", want)
         } else if *got != want {
-            t.common.errorf("tv = %q, want %q", *got, want)
+            t.errorf("tv = %q, want %q", *got, want)
         }
     }
     {
         let got = x.tw
         let want = tw
         if got != want {
-            t.common.errorf("tw = %q, want %q", got, want)
+            t.errorf("tw = %q, want %q", got, want)
         }
     }
 }
@@ -577,29 +577,29 @@ export function test_gob_encoder_field_type_error(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(GobTest1 { x: 17, g: &StringStruct { s: "ABC" } })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTest2 {}
     err = dec.decode(x)
     if err == nil {
-        t.common.fatal("expected decode error for mismatched fields (encoder to non-decoder)")
+        t.fatal("expected decode error for mismatched fields (encoder to non-decoder)")
     }
     if not strings::contains(err.error(), "type") {
-        t.common.fatal("expected type error; got", err)
+        t.fatal("expected type error; got", err)
     }
     b.reset()
     err = enc.encode(GobTest2 { x: 17, g: "ABC" })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let y = &GobTest1 {}
     err = dec.decode(y)
     if err == nil {
-        t.common.fatal("expected decode error for mismatched fields (non-encoder to decoder)")
+        t.fatal("expected decode error for mismatched fields (non-encoder to decoder)")
     }
     if not strings::contains(err.error(), "type") {
-        t.common.fatal("expected type error; got", err)
+        t.fatal("expected type error; got", err)
     }
 }
 
@@ -609,16 +609,16 @@ export function test_gob_encoder_struct_singleton(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(&ByteStruct { a: 'A' })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &ByteStruct {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.a != 'A' {
-        t.common.errorf("expected 'A' got %c", x.a)
+        t.errorf("expected 'A' got %c", x.a)
     }
 }
 
@@ -628,16 +628,16 @@ export function test_gob_encoder_non_struct_singleton(mutable t: &testing::T) {
     let mutable g: Gobber = 1234
     let mutable err = enc.encode(&g)
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let mutable x: Gobber = 0
     err = dec.decode(&x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x != 1234 {
-        t.common.errorf("expected 1234 got %d", x)
+        t.errorf("expected 1234 got %d", x)
     }
 }
 
@@ -646,16 +646,16 @@ export function test_gob_encoder_ignore_struct_field(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(GobTest0 { x: 17, g: &ByteStruct { a: 'A' } })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTestIgnoreEncoder {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.x != 17 {
-        t.common.errorf("expected 17 got %c", x.x)
+        t.errorf("expected 17 got %c", x.x)
     }
 }
 
@@ -667,16 +667,16 @@ export function test_gob_encoder_ignore_non_struct_field(mutable t: &testing::T)
     let mutable tgobber = 25 as TextGobber
     let mutable err = enc.encode(GobTest3 { x: 17, g: &gobber, b: &bgobber, t: &tgobber })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTestIgnoreEncoder {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.x != 17 {
-        t.common.errorf("expected 17 got %c", x.x)
+        t.errorf("expected 17 got %c", x.x)
     }
 }
 
@@ -685,19 +685,19 @@ export function test_gob_encoder_ignore_nil_encoder(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(GobTest0 { x: 18 })
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable dec = new_decoder(b)
     let x = &GobTest0 {}
     err = dec.decode(x)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
     if x.x != 18 {
-        t.common.errorf("expected x.X = 18, got %v", x.x)
+        t.errorf("expected x.X = 18, got %v", x.x)
     }
     if x.g != nil {
-        t.common.errorf("expected x.G = nil, got %v", x.g)
+        t.errorf("expected x.G = nil, got %v", x.g)
     }
 }
 
@@ -729,7 +729,7 @@ export function test_gob_encoder_extra_indirect(mutable t: &testing::T) {
     {
         let err = e.encode(gdb)
         if err != nil {
-            t.common.fatalf("encode: %v", err)
+            t.fatalf("encode: %v", err)
         }
     }
     let mutable d = new_decoder(buf)
@@ -737,11 +737,11 @@ export function test_gob_encoder_extra_indirect(mutable t: &testing::T) {
     {
         let err = d.decode(&got)
         if err != nil {
-            t.common.fatalf("decode: %v", err)
+            t.fatalf("decode: %v", err)
         }
     }
     if got.foo != gdb.foo or got.bar != gdb.bar {
-        t.common.errorf("got = %q, want %q", got, gdb)
+        t.errorf("got = %q, want %q", got, gdb)
     }
 }
 
@@ -787,21 +787,21 @@ export function (i: &IsZeroBugInterface).gob_decode(data: [byte]) -> Error {
 }
 
 export function test_gob_encode_is_zero(mutable t: &testing::T) {
-    let x = IsZeroBug { t: time::unix(1e9, 0), s: "hello", i: -55, a: [1, 2], f: IsZeroBugInterface {} }
+    let x = IsZeroBug { t: time::unix(1e9, 0), s: "hello", i: -55, a: IsZeroBugArray { 1, 2 }, f: IsZeroBugInterface {} }
     let b = &bytes::Buffer {}
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(x)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     let mutable y = IsZeroBug {}
     let mutable dec = new_decoder(b)
     err = dec.decode(&y)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if x != y {
-        t.common.fatalf("%v != %v", x, y)
+        t.fatalf("%v != %v", x, y)
     }
 }
 
@@ -811,16 +811,16 @@ export function test_gob_encode_ptr_error(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     err = enc.encode(&err)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     let mutable dec = new_decoder(b)
     let mutable err2 = fmt::errorf("foo")
     err = dec.decode(&err2)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if err2 != nil {
-        t.common.fatalf("expected nil, got %v", err2)
+        t.fatalf("expected nil, got %v", err2)
     }
 }
 
@@ -829,10 +829,10 @@ export function test_net_ip(mutable t: &testing::T) {
     let mutable ip: net::IP = nil
     let err = new_decoder(bytes::new_reader(enc)).decode(&ip)
     if err != nil {
-        t.common.fatalf("decode: %v", err)
+        t.fatalf("decode: %v", err)
     }
     if ip.string() != "1.2.3.4" {
-        t.common.errorf("decoded to %v, want 1.2.3.4", ip.string())
+        t.errorf("decoded to %v, want 1.2.3.4", ip.string())
     }
 }
 
@@ -861,7 +861,7 @@ export function test_ignore_depth_limit(mutable t: &testing::T) {
     {
         let err = dec.decode(&output)
         if err == nil or err.error() != expected_err {
-            t.common.errorf("Decode didn't fail with depth limit of 100: want %q, got %q", expected_err, err)
+            t.errorf("Decode didn't fail with depth limit of 100: want %q, got %q", expected_err, err)
         }
     }
     nested = reflect::struct_of([reflect::StructField { name: "F", type: typ }])
@@ -878,7 +878,7 @@ export function test_ignore_depth_limit(mutable t: &testing::T) {
     {
         let err = dec.decode(&output)
         if err == nil or err.error() != expected_err {
-            t.common.errorf("Decode didn't fail with depth limit of 100: want %q, got %q", expected_err, err)
+            t.errorf("Decode didn't fail with depth limit of 100: want %q, got %q", expected_err, err)
         }
     }
 }

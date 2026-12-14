@@ -31,7 +31,7 @@ export function test_lsan(mutable t: &testing::T) {
                 let (outb, err) = cmd.combined_output()
                 let out = outb as string
                 if err != nil or out.length() > 0 {
-                    t.common.logf("%s\n%v\n%s", cmd, err, out)
+                    t.logf("%s\n%v\n%s", cmd, err, out)
                 }
                 if err != nil and strings::contains(out, tc.leak_error) {
                     // This string is output if the
@@ -39,10 +39,10 @@ export function test_lsan(mutable t: &testing::T) {
                     // symbolizer program and can't find it.
                     const NO_SYMBOLIZER = "external symbolizer"
                     if tc.error_location != "" and not strings::contains(out, tc.error_location) and not strings::contains(out, NO_SYMBOLIZER) and compiler_supports_location() {
-                        t.common.errorf("output does not contain expected location of the error %q", tc.error_location)
+                        t.errorf("output does not contain expected location of the error %q", tc.error_location)
                     }
                 } else {
-                    t.common.errorf("output does not contain expected leak error %q", tc.leak_error)
+                    t.errorf("output does not contain expected leak error %q", tc.leak_error)
                 }
                 cmd = hang_prone_cmd(out_path)
                 replace_env(cmd, "ASAN_OPTIONS", "detect_leaks=0")
@@ -57,18 +57,18 @@ function must_have_lsan(mutable t: &testing::T) -> &Config {
     testenv::must_have_cgo(t)
     let (goos, mutable err) = go_env("GOOS")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable goarch: string = ""
     (goarch, err) = go_env("GOARCH")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not platform::a_san_supported(goos, goarch) {
-        t.common.skipf("skipping on %s/%s; -asan option is not supported.", goos, goarch)
+        t.skipf("skipping on %s/%s; -asan option is not supported.", goos, goarch)
     }
     if not compiler_required_lsan_version(goos, goarch) {
-        t.common.skipf("skipping on %s/%s: too old version of compiler", goos, goarch)
+        t.skipf("skipping on %s/%s: too old version of compiler", goos, goarch)
     }
     require_overcommit(t)
     let mutable config = configure("leak")

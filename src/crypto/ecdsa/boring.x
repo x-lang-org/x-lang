@@ -11,9 +11,9 @@ import crypto.internal.boring.bbig
 import crypto.internal.boring.bcache
 import math.big
 
-let mutable pub_cache: bcache::Cache<PublicKey, BoringPub> = any::zero()
+let mutable pub_cache: bcache::Cache<PublicKey, BoringPub>
 
-let mutable priv_cache: bcache::Cache<PrivateKey, BoringPriv> = any::zero()
+let mutable priv_cache: bcache::Cache<PrivateKey, BoringPriv>
 
 function init() {
     pub_cache.register()
@@ -71,9 +71,9 @@ function private_key_equal(mutable k1: &PrivateKey, mutable k2: &PrivateKey) -> 
 }
 
 function copy_public_key(k: &PublicKey) -> PublicKey {
-    return PublicKey { k.curve, (&big::Int {}).set(k.x), (&big::Int {}).set(k.y) }
+    return PublicKey { curve: k.curve, x: (&big::Int {}).set(k.x), y: (&big::Int {}).set(k.y) }
 }
 
 function copy_private_key(mutable k: &PrivateKey) -> PrivateKey {
-    return PrivateKey { copy_public_key(&k.public_key), (&big::Int {}).set(k.d) }
+    return PrivateKey { public_key: copy_public_key(&k.public_key), d: (&big::Int {}).set(k.d) }
 }

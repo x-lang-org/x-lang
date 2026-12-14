@@ -13,14 +13,14 @@ import testing
 
 function test_int8x16_reduce(mutable t: &testing::T, f: (archsimd::Int8x16) -> int8, want: ([int8]) -> int8) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, int8s, n, function(x: [int8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int8x16(x)
         let g = f(a)
         let w = want(x)
         if g != w {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true
@@ -29,14 +29,14 @@ function test_int8x16_reduce(mutable t: &testing::T, f: (archsimd::Int8x16) -> i
 
 function test_int16x8_reduce(mutable t: &testing::T, f: (archsimd::Int16x8) -> int16, want: ([int16]) -> int16) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, int16s, n, function(x: [int16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int16x8(x)
         let g = f(a)
         let w = want(x)
         if g != w {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true
@@ -45,14 +45,14 @@ function test_int16x8_reduce(mutable t: &testing::T, f: (archsimd::Int16x8) -> i
 
 function test_int32x4_reduce(mutable t: &testing::T, f: (archsimd::Int32x4) -> int32, want: ([int32]) -> int32) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, int32s, n, function(x: [int32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_int32x4(x)
         let g = f(a)
         let w = want(x)
         if g != w {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true
@@ -61,14 +61,14 @@ function test_int32x4_reduce(mutable t: &testing::T, f: (archsimd::Int32x4) -> i
 
 function test_uint8x16_reduce(mutable t: &testing::T, f: (archsimd::Uint8x16) -> uint8, want: ([uint8]) -> uint8) {
     let n = 16
-    t.common.helper()
+    t.helper()
     for_slice(t, uint8s, n, function(x: [uint8]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint8x16(x)
         let g = f(a)
         let w = want(x)
         if g != w {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true
@@ -77,14 +77,14 @@ function test_uint8x16_reduce(mutable t: &testing::T, f: (archsimd::Uint8x16) ->
 
 function test_uint16x8_reduce(mutable t: &testing::T, f: (archsimd::Uint16x8) -> uint16, want: ([uint16]) -> uint16) {
     let n = 8
-    t.common.helper()
+    t.helper()
     for_slice(t, uint16s, n, function(x: [uint16]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint16x8(x)
         let g = f(a)
         let w = want(x)
         if g != w {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true
@@ -93,14 +93,14 @@ function test_uint16x8_reduce(mutable t: &testing::T, f: (archsimd::Uint16x8) ->
 
 function test_uint32x4_reduce(mutable t: &testing::T, f: (archsimd::Uint32x4) -> uint32, want: ([uint32]) -> uint32) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, uint32s, n, function(x: [uint32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_uint32x4(x)
         let g = f(a)
         let w = want(x)
         if g != w {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true
@@ -109,14 +109,14 @@ function test_uint32x4_reduce(mutable t: &testing::T, f: (archsimd::Uint32x4) ->
 
 function test_float32x4_reduce(mutable t: &testing::T, f: (archsimd::Float32x4) -> float32, want: ([float32]) -> float32) {
     let n = 4
-    t.common.helper()
+    t.helper()
     for_slice(t, float32s, n, function(x: [float32]) -> boolean {
-        t.common.helper()
+        t.helper()
         let a = archsimd::load_float32x4(x)
         let g = f(a)
         let w = want(x)
         if g != w and not (math::is_nan(g as float) and math::is_nan(w as float)) {
-            t.common.errorf("got %v, want %v, input %v", g, w, x)
+            t.errorf("got %v, want %v, input %v", g, w, x)
             return false
         }
         return true

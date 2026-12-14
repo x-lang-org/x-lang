@@ -17,7 +17,7 @@ function _() {
 
 const KIND_NAME = "UnknownBoolStringIntFloatComplex"
 
-let kind_index: [byte; 7] = [0, 7, 11, 17, 20, 25, 32]
+let kind_index = ([byte; 7]) { 0, 7, 11, 17, 20, 25, 32 }
 
 export function (i: Kind).string() -> string {
     let idx = (i as integer) - 0

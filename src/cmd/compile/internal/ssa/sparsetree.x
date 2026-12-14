@@ -7,6 +7,7 @@ module ssa
 
 import fmt
 import strings
+import unsafe as _
 
 export struct SparseTreeNode {
     child: &Block,
@@ -46,6 +47,7 @@ export const ADJUST_AFTER = 1
 // such as whether one block dominates another.
 export type SparseTree = [SparseTreeNode]
 
+//go:linkname new_sparse_tree cmd/compile/internal/ssa.newSparseTree
 // new_sparse_tree creates a SparseTree from a block-to-parent map (array indexed by Block.ID).
 // The children of a given node are in reverse postorder.
 // This has the nice property that for a given tree walk, the source block of all

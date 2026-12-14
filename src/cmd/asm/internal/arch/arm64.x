@@ -49,7 +49,7 @@ function jump_arm64(word: string) -> boolean {
     return arm64_jump[word]
 }
 
-let mutable arm64_special_operand_inner: {string: arm64::SpecialOperand} = nil
+let mutable arm64_special_operand_inner: {string: arm64::SpecialOperand}
 
 // arm64_special_operand returns the internal representation of a special operand.
 export function arm64_special_operand(name: string) -> arm64::SpecialOperand {

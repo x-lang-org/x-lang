@@ -34,7 +34,7 @@ let ppf_tests: [PpfTest] = [PpfTest { args: ["-S"], pkgs: [PpfTestPackage { cmdl
 function ppf_dir_test(pattern: string, nmatch: integer, dirs: [string]...) -> PpfTest {
     let mutable pkgs: [PpfTestPackage] = nil
     for (i, d) in dirs {
-        let mutable flags = []
+        let mutable flags: [string] = []
         if i < nmatch {
             flags = ["-S"]
         }
@@ -54,11 +54,11 @@ export function test_per_package_flag(mutable t: &testing::T) {
         t.run(fmt::sprintf("#%d", i), function(mutable t: &testing::T) {
             let mutable pp_flags = &PerPackageFlag {}
             for arg in tt.args {
-                t.common.logf("set(%s)", arg)
+                t.logf("set(%s)", arg)
                 {
                     let err = pp_flags.set_inner(arg, native_dir("/my/test/dir"))
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -66,7 +66,7 @@ export function test_per_package_flag(mutable t: &testing::T) {
                 let dir = native_dir(p.dir)
                 let flags = pp_flags.for(modload::new_loader(), &Package { package_public: PackagePublic { import_path: p.path, dir: dir }, internal: PackageInternal { cmdline_pkg: p.cmdline } })
                 if not reflect::deep_equal(flags, p.flags) {
-                    t.common.errorf("For(%v, %v, %v) = %v, want %v", p.path, dir, p.cmdline, flags, p.flags)
+                    t.errorf("For(%v, %v, %v) = %v, want %v", p.path, dir, p.cmdline, flags, p.flags)
                 }
             }
         })

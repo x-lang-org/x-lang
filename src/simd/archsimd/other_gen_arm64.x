@@ -4,73 +4,85 @@
 // Translated from go1.27.5 src/simd/archsimd/other_gen_arm64.go
 module archsimd
 
+import unsafe as _
+
+//go:linkname broadcast_int8x16 simd/archsimd.BroadcastInt8x16
 // broadcast_int8x16 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_int8x16(x: int8) -> Int8x16 {
-    let z: Int8x16 = any::zero()
+    let z = Int8x16 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_int16x8 simd/archsimd.BroadcastInt16x8
 // broadcast_int16x8 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_int16x8(x: int16) -> Int16x8 {
-    let z: Int16x8 = any::zero()
+    let z = Int16x8 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_int32x4 simd/archsimd.BroadcastInt32x4
 // broadcast_int32x4 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_int32x4(x: int32) -> Int32x4 {
-    let z: Int32x4 = any::zero()
+    let z = Int32x4 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_int64x2 simd/archsimd.BroadcastInt64x2
 // broadcast_int64x2 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_int64x2(x: int64) -> Int64x2 {
-    let z: Int64x2 = any::zero()
+    let z = Int64x2 {}
     return z.set_elem(0, x).broadcast1_to2()
 }
 
+//go:linkname broadcast_uint8x16 simd/archsimd.BroadcastUint8x16
 // broadcast_uint8x16 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_uint8x16(x: uint8) -> Uint8x16 {
-    let z: Uint8x16 = any::zero()
+    let z = Uint8x16 {}
     return z.set_elem(0, x).broadcast1_to16()
 }
 
+//go:linkname broadcast_uint16x8 simd/archsimd.BroadcastUint16x8
 // broadcast_uint16x8 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_uint16x8(x: uint16) -> Uint16x8 {
-    let z: Uint16x8 = any::zero()
+    let z = Uint16x8 {}
     return z.set_elem(0, x).broadcast1_to8()
 }
 
+//go:linkname broadcast_uint32x4 simd/archsimd.BroadcastUint32x4
 // broadcast_uint32x4 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_uint32x4(x: uint32) -> Uint32x4 {
-    let z: Uint32x4 = any::zero()
+    let z = Uint32x4 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_uint64x2 simd/archsimd.BroadcastUint64x2
 // broadcast_uint64x2 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_uint64x2(x: uint64) -> Uint64x2 {
-    let z: Uint64x2 = any::zero()
+    let z = Uint64x2 {}
     return z.set_elem(0, x).broadcast1_to2()
 }
 
+//go:linkname broadcast_float32x4 simd/archsimd.BroadcastFloat32x4
 // broadcast_float32x4 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_float32x4(x: float32) -> Float32x4 {
-    let z: Float32x4 = any::zero()
+    let z = Float32x4 {}
     return z.set_elem(0, x).broadcast1_to4()
 }
 
+//go:linkname broadcast_float64x2 simd/archsimd.BroadcastFloat64x2
 // broadcast_float64x2 returns a vector with the input
 // x assigned to all elements of the output.
 export function broadcast_float64x2(x: float) -> Float64x2 {
-    let z: Float64x2 = any::zero()
+    let z = Float64x2 {}
     return z.set_elem(0, x).broadcast1_to2()
 }
 
@@ -147,70 +159,70 @@ export function (x: Float64x2).string() -> string {
 // Int8x16.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Int8x16).hi_to_lo() -> Int8x16 {
-    let z: Int8x16 = any::zero()
+    let z = Int8x16 {}
     return z.to_bits().reshape_to_uint64s().bits_to_float64().set_elem(0, x.to_bits().reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint8s().bits_to_int8()
 }
 
 // Int16x8.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Int16x8).hi_to_lo() -> Int16x8 {
-    let z: Int16x8 = any::zero()
+    let z = Int16x8 {}
     return z.to_bits().reshape_to_uint64s().bits_to_float64().set_elem(0, x.to_bits().reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint16s().bits_to_int16()
 }
 
 // Int32x4.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Int32x4).hi_to_lo() -> Int32x4 {
-    let z: Int32x4 = any::zero()
+    let z = Int32x4 {}
     return z.to_bits().reshape_to_uint64s().bits_to_float64().set_elem(0, x.to_bits().reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint32s().bits_to_int32()
 }
 
 // Int64x2.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Int64x2).hi_to_lo() -> Int64x2 {
-    let z: Int64x2 = any::zero()
+    let z = Int64x2 {}
     return z.to_bits().bits_to_float64().set_elem(0, x.to_bits().bits_to_float64().get_elem(1)).to_bits().bits_to_int64()
 }
 
 // Uint8x16.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Uint8x16).hi_to_lo() -> Uint8x16 {
-    let z: Uint8x16 = any::zero()
+    let z = Uint8x16 {}
     return z.reshape_to_uint64s().bits_to_float64().set_elem(0, x.reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint8s()
 }
 
 // Uint16x8.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Uint16x8).hi_to_lo() -> Uint16x8 {
-    let z: Uint16x8 = any::zero()
+    let z = Uint16x8 {}
     return z.reshape_to_uint64s().bits_to_float64().set_elem(0, x.reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint16s()
 }
 
 // Uint32x4.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Uint32x4).hi_to_lo() -> Uint32x4 {
-    let z: Uint32x4 = any::zero()
+    let z = Uint32x4 {}
     return z.reshape_to_uint64s().bits_to_float64().set_elem(0, x.reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint32s()
 }
 
 // Uint64x2.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Uint64x2).hi_to_lo() -> Uint64x2 {
-    let z: Uint64x2 = any::zero()
+    let z = Uint64x2 {}
     return z.bits_to_float64().set_elem(0, x.bits_to_float64().get_elem(1)).to_bits()
 }
 
 // Float32x4.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Float32x4).hi_to_lo() -> Float32x4 {
-    let z: Float32x4 = any::zero()
+    let z = Float32x4 {}
     return z.to_bits().reshape_to_uint64s().bits_to_float64().set_elem(0, x.to_bits().reshape_to_uint64s().bits_to_float64().get_elem(1)).to_bits().reshape_to_uint32s().bits_to_float32()
 }
 
 // Float64x2.hi_to_lo returns a vector with the upper 64 bits zeroed and the lower
 // 64 bits replaced with the upper 64 bits of x.
 export function (x: Float64x2).hi_to_lo() -> Float64x2 {
-    let z: Float64x2 = any::zero()
+    let z = Float64x2 {}
     return z.set_elem(0, x.get_elem(1))
 }
 
@@ -365,119 +377,119 @@ export function (x: Uint64x2).rotate_all_right(mutable dist: uint64) -> Uint64x2
 // Int8x16.reduce_sum reduces x by summing all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int8x16).reduce_sum() -> int8 {
-    return x.reduce_sum().get_elem(0)
+    return x.reduce_sum_inner().get_elem(0)
 }
 
 // Int16x8.reduce_sum reduces x by summing all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int16x8).reduce_sum() -> int16 {
-    return x.reduce_sum().get_elem(0)
+    return x.reduce_sum_inner().get_elem(0)
 }
 
 // Int32x4.reduce_sum reduces x by summing all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int32x4).reduce_sum() -> int32 {
-    return x.reduce_sum().get_elem(0)
+    return x.reduce_sum_inner().get_elem(0)
 }
 
 // Uint8x16.reduce_sum reduces x by summing all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint8x16).reduce_sum() -> uint8 {
-    return x.reduce_sum().get_elem(0)
+    return x.reduce_sum_inner().get_elem(0)
 }
 
 // Uint16x8.reduce_sum reduces x by summing all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint16x8).reduce_sum() -> uint16 {
-    return x.reduce_sum().get_elem(0)
+    return x.reduce_sum_inner().get_elem(0)
 }
 
 // Uint32x4.reduce_sum reduces x by summing all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint32x4).reduce_sum() -> uint32 {
-    return x.reduce_sum().get_elem(0)
+    return x.reduce_sum_inner().get_elem(0)
 }
 
 // Int8x16.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int8x16).reduce_max() -> int8 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Int8x16.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int8x16).reduce_min() -> int8 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }
 
 // Int16x8.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int16x8).reduce_max() -> int16 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Int16x8.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int16x8).reduce_min() -> int16 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }
 
 // Int32x4.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int32x4).reduce_max() -> int32 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Int32x4.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Int32x4).reduce_min() -> int32 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }
 
 // Uint8x16.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint8x16).reduce_max() -> uint8 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Uint8x16.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint8x16).reduce_min() -> uint8 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }
 
 // Uint16x8.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint16x8).reduce_max() -> uint16 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Uint16x8.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint16x8).reduce_min() -> uint16 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }
 
 // Uint32x4.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint32x4).reduce_max() -> uint32 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Uint32x4.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Uint32x4).reduce_min() -> uint32 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }
 
 // Float32x4.reduce_max reduces x by taking the maximum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Float32x4).reduce_max() -> float32 {
-    return x.reduce_max().get_elem(0)
+    return x.reduce_max_inner().get_elem(0)
 }
 
 // Float32x4.reduce_min reduces x by taking the minimum of all elements.
 // Emulated, CPU Feature: NEON
 export function (x: Float32x4).reduce_min() -> float32 {
-    return x.reduce_min().get_elem(0)
+    return x.reduce_min_inner().get_elem(0)
 }

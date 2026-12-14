@@ -10,6 +10,7 @@ import internal.syscall.windows
 import syscall
 import unsafe
 
+//go:linkname default internal/syscall/execenv.Default
 // default will return the default environment
 // variables based on the process attributes
 // provided.

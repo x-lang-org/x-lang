@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/reflect/visiblefields.go
 module reflect
 
+import unsafe as _
+
+//go:linkname visible_fields reflect.VisibleFields
 // visible_fields returns all the visible fields in t, which must be a
 // struct type. A field is defined as visible if it's accessible
 // directly with a FieldByName call. The returned fields include fields

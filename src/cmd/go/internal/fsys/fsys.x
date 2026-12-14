@@ -55,11 +55,11 @@ export function trace(op: string, path: string) {
     }
 }
 
-let mutable do_trace: boolean = false
+let mutable do_trace: boolean
 
-let mutable trace_file: &os::File = nil
+let mutable trace_file: &os::File
 
-let mutable trace_mu = sync::Mutex {}
+let mutable trace_mu: sync::Mutex
 
 let mutable gofsystrace = godebug::new("#gofsystrace")
 
@@ -88,7 +88,7 @@ function init() {
 
 // overlay_file is the -overlay flag value.
 // It names a file containing the JSON for an overlayJSON struct.
-export let mutable overlay_file: string = ""
+export let mutable overlay_file: string
 
 // OverlayJSON is the format for the -overlay file.
 struct OverlayJSON {
@@ -101,7 +101,7 @@ struct OverlayJSON {
 // be the case with byte-wise sorting, which would produce x, x.go, x/a.)
 // The sorting lets us find the relevant overlay entry quickly even if it is for a
 // parent of the path being searched.
-let mutable overlay: [Replace] = nil
+let mutable overlay: [Replace]
 
 // A replace represents a single replaced path.
 struct Replace {
@@ -109,7 +109,7 @@ struct Replace {
     to: string,
 }
 
-let mutable binds: [Replace] = nil
+let mutable binds: [Replace]
 
 // bind makes the virtual file system use dir as if it were mounted at mtpt,
 // like Plan 9's “bind” or Linux's “mount --bind”, or like os.Symlink
@@ -545,9 +545,9 @@ export function is_go_dir(name: string) -> (boolean, Error) {
             return (true, nil)
         }
         {
-            let actual = actual(filepath::join(name, d.name()))
-            if actual != "" {
-                let (fi, err) = os::stat(actual)
+            let actual_1 = actual(filepath::join(name, d.name()))
+            if actual_1 != "" {
+                let (fi, err) = os::stat(actual_1)
                 if err == nil and fi.mode().is_regular() {
                     return (true, nil)
                 }

@@ -13,18 +13,21 @@ import math.bits
 import unsafe
 import unsafe as _
 
+//go:linkname startup_rand runtime.startupRand
 // OS-specific startup can set startupRand if the OS passes
 // random data to the process at startup time.
 // For example Linux passes 16 bytes in the auxv vector.
-let mutable startup_rand: [byte] = nil
+let mutable startup_rand: [byte]
 
+//go:linkname global_rand runtime.globalRand
 // global_rand holds the global random state.
 // It is only used at startup and for creating new m's.
 // Otherwise the per-m random state should be used
 // by calling goodrand.
-let mutable global_rand = struct { lock: Mutex, seed: [byte; 32], state: chacha8rand::State, init: boolean } {}
+let mutable global_rand: struct { lock: Mutex, seed: [byte; 32], state: chacha8rand::State, init: boolean }
 
-let mutable read_random_failed: boolean = false
+//go:linkname read_random_failed runtime.readRandomFailed
+let mutable read_random_failed: boolean
 
 // randinit initializes the global random state.
 // It must be called before any use of grand.
@@ -68,6 +71,7 @@ function randinit() {
     unlock(&global_rand.lock)
 }
 
+//go:linkname read_time_random runtime.readTimeRandom
 // read_time_random stretches any entropy in the current time
 // into entropy the length of r and XORs it into r.
 // This is a fallback for when readRandom does not read
@@ -94,6 +98,7 @@ function read_time_random(mutable r: [byte]) {
     }
 }
 
+//go:linkname all_zero runtime.allZero
 function all_zero(b: [byte]) -> boolean {
     let mutable acc: byte = 0
     for x in b {
@@ -104,7 +109,7 @@ function all_zero(b: [byte]) -> boolean {
 
 // Used in internal/runtime/maps
 // bootstrapRand returns a random uint64 from the global random generator.
-//go:linknamestd bootstrapRand
+//go:linknamestd bootstrap_rand runtime.bootstrapRand
 function bootstrap_rand() -> uint64 {
     lock(&global_rand.lock)
     if not global_rand.init {
@@ -122,6 +127,7 @@ function bootstrap_rand() -> uint64 {
     }
 }
 
+//go:linkname bootstrap_rand_reseed runtime.bootstrapRandReseed
 // bootstrap_rand_reseed reseeds the bootstrap random number generator,
 // clearing from memory any trace of previously returned random numbers.
 function bootstrap_rand_reseed() {
@@ -143,7 +149,7 @@ function rand32() -> uint32 {
 // This is called from compiler-generated code.
 // Do not change signature: used via linkname from other packages.
 //go:nosplit
-//go:linkname rand
+//go:linkname rand runtime.rand
 function rand() -> uint64 {
     let mutable mp = getg().m
     let mutable c = &mp.chacha8
@@ -178,7 +184,7 @@ function mrandinit(mutable mp: &M) {
 // randn is like rand() % n but faster.
 // Do not change signature: used via linkname from other packages.
 //go:nosplit
-//go:linkname randn
+//go:linkname randn runtime.randn
 function randn(n: uint32) -> uint32 {
     return (((rand() as uint32 as uint64) * (n as uint64)) >> 32) as uint32
 }
@@ -196,7 +202,7 @@ function randn(n: uint32) -> uint32 {
 // - github.com/bytedance/gopkg
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cheaprand
+//go:linkname cheaprand runtime.cheaprand
 //go:nosplit
 function cheaprand() -> uint32 {
     let mutable mp = getg().m
@@ -226,7 +232,7 @@ function cheaprand() -> uint32 {
 // - github.com/zhangyunhao116/fastrand
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cheaprand64
+//go:linkname cheaprand64 runtime.cheaprand64
 //go:nosplit
 function cheaprand64() -> int64 {
     return (cheaprandu64() & ~((1 as uint64) << 63)) as int64
@@ -259,7 +265,7 @@ function cheaprandu64() -> uint64 {
 // - github.com/phuslu/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cheaprandn
+//go:linkname cheaprandn runtime.cheaprandn
 //go:nosplit
 function cheaprandn(n: uint32) -> uint32 {
     return (((cheaprand() as uint64) * (n as uint64)) >> 32) as uint32

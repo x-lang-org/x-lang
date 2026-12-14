@@ -45,11 +45,11 @@ function open(mutable name: string) -> (&Plugin, Error) {
     }
     let (pluginpath, syms, init_tasks, errstr) = lastmoduleinit()
     if errstr != "" {
-        plugins[filepath] = &Plugin { pluginpath, errstr }
+        plugins[filepath] = &Plugin { pluginpath: pluginpath, err: errstr }
         plugins_mu.unlock()
         return (nil, errors::new("plugin.Open(\"" + name + "\"): " + errstr))
     }
-    let mutable p = &Plugin { pluginpath, Channel<struct {}>::new() }
+    let mutable p = &Plugin { pluginpath: pluginpath, loaded: Channel<struct {}>::new() }
     plugins[filepath] = p
     plugins_mu.unlock()
     do_init(init_tasks)
@@ -90,15 +90,16 @@ function lookup(p: &Plugin, sym_name: string) -> (Symbol, Error) {
     return (nil, errors::new("plugin: symbol " + sym_name + " not found in plugin " + p.pluginpath))
 }
 
-let mutable plugins_mu = sync::Mutex {}
+//go:linkname plugins_mu plugin.pluginsMu
+let mutable plugins_mu: sync::Mutex
 
-let mutable plugins: {string: &Plugin} = nil
+let mutable plugins: {string: &Plugin}
 
 // lastmoduleinit is defined in package runtime.
 extern function lastmoduleinit() -> (string, {string: any}, [&InitTask], string)
 
 // do_init is defined in package runtime.
-//go:linkname doInit runtime.doInit
+//go:linkname do_init runtime.doInit
 extern function do_init(t: [&InitTask])
 
 struct InitTask {}

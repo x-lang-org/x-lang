@@ -12,10 +12,13 @@ import unsafe
 
 let mutable epfd: int32 = -1
 
-let mutable netpoll_event_fd: uintptr = 0
+//go:linkname netpoll_event_fd runtime.netpollEventFd
+let mutable netpoll_event_fd: uintptr
 
-let mutable netpoll_wake_sig = atomic::Uint32 {}
+//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+let mutable netpoll_wake_sig: atomic::Uint32
 
+//go:linkname netpoll_pack_data runtime.netpollPackData
 // netpoll_pack_data stores pd and its fdseq in the epoll data field of ev as
 // a taggedPointer. A nil pd marks the netpollBreak eventfd: netpollopen always
 // registers a non-nil *pollDesc, so netpollUnpackData can tell the two apart
@@ -24,6 +27,7 @@ function netpoll_pack_data(mutable ev: &linux::EpollEvent, pd: &PollDesc, fdseq:
     *((&ev.data) as unsafe::Pointer as &TaggedPointer) = tagged_pointer_pack(pd as unsafe::Pointer, fdseq)
 }
 
+//go:linkname netpoll_unpack_data runtime.netpollUnpackData
 // netpoll_unpack_data returns the pollDesc and fdseq stored by netpollPackData.
 // pd is nil for the netpollBreak eventfd.
 function netpoll_unpack_data(mutable ev: &linux::EpollEvent) -> (&PollDesc, uintptr) {
@@ -54,6 +58,7 @@ function netpollinit() {
     netpoll_event_fd = efd as uintptr
 }
 
+//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == epfd as uintptr or fd == netpoll_event_fd
 }
@@ -74,6 +79,7 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts an epollwait.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {

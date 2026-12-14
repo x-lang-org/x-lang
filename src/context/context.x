@@ -296,7 +296,7 @@ interface AfterFuncer {
 }
 
 struct AfterFuncCtx {
-    cancel_ctx: CancelCtx,
+    export cancel_ctx: CancelCtx,
     once: sync::Once,
     f: () -> unit,
 }
@@ -360,10 +360,10 @@ export function (self_recv: StopCtx).value(key: any) -> any {
 }
 
 // tasks counts the number of tasks ever created; for testing.
-let mutable goroutines = atomic::Int32 {}
+let mutable goroutines: atomic::Int32
 
 // &cancelCtxKey is the key that a cancelCtx returns itself for.
-let mutable cancel_ctx_key: integer = 0
+let mutable cancel_ctx_key: integer
 
 // parent_cancel_ctx returns the underlying *cancelCtx for parent.
 // It does this by looking up parent.Value(&cancelCtxKey) to find
@@ -410,7 +410,7 @@ function remove_child(parent: Context, child: Canceler) {
 // A canceler is a context type that can be canceled directly. The
 // implementations are *cancelCtx and *timerCtx.
 interface Canceler {
-    function cancel(remove_from_parent: boolean, err: Error, cause: Error)
+    private function cancel(remove_from_parent: boolean, err: Error, cause: Error)
     function done() -> Channel<struct {}>
 }
 
@@ -666,7 +666,7 @@ export function with_deadline_cause(parent: Context, d: time::Time, cause: Error
 // implement Done and Err. It implements cancel by stopping its timer then
 // delegating to cancelCtx.cancel.
 struct TimerCtx {
-    cancel_ctx: CancelCtx,
+    export cancel_ctx: CancelCtx,
     timer: &time::Timer,
     deadline_field: time::Time,
 }

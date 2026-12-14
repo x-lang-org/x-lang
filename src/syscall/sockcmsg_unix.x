@@ -9,12 +9,14 @@ module syscall
 
 import unsafe
 
+//go:linkname cmsg_len syscall.CmsgLen
 // cmsg_len returns the value to store in the Len field of the `Cmsghdr`
 // structure, taking into account any necessary alignment.
 export function cmsg_len(datalen: integer) -> integer {
     return cmsg_align_of(SIZEOF_CMSGHDR) + datalen
 }
 
+//go:linkname cmsg_space syscall.CmsgSpace
 // cmsg_space returns the number of bytes an ancillary element with
 // payload of the passed data length occupies.
 export function cmsg_space(datalen: integer) -> integer {
@@ -31,6 +33,7 @@ export struct SocketControlMessage {
     export data: [byte],
 }
 
+//go:linkname parse_socket_control_message syscall.ParseSocketControlMessage
 // parse_socket_control_message parses b as an array of socket control
 // messages.
 export function parse_socket_control_message(b: [byte]) -> ([SocketControlMessage], Error) {
@@ -48,6 +51,7 @@ export function parse_socket_control_message(b: [byte]) -> ([SocketControlMessag
     return (msgs, nil)
 }
 
+//go:linkname socket_control_message_header_and_data syscall.socketControlMessageHeaderAndData
 function socket_control_message_header_and_data(mutable b: [byte]) -> (&Cmsghdr, [byte], Error) {
     let h = (&b[0]) as unsafe::Pointer as &Cmsghdr
     if h.len < SIZEOF_CMSGHDR or h.len as uint64 > b.length() as uint64 {
@@ -56,6 +60,7 @@ function socket_control_message_header_and_data(mutable b: [byte]) -> (&Cmsghdr,
     return (h, b[cmsg_align_of(SIZEOF_CMSGHDR)..<h.len], nil)
 }
 
+//go:linkname unix_rights syscall.UnixRights
 // unix_rights encodes a set of open file descriptors into a socket
 // control message for sending to another process.
 export function unix_rights(fds: [integer]...) -> [byte] {
@@ -71,6 +76,7 @@ export function unix_rights(fds: [integer]...) -> [byte] {
     return b
 }
 
+//go:linkname parse_unix_rights syscall.ParseUnixRights
 // parse_unix_rights decodes a socket control message that contains an
 // integer array of open file descriptors from another process.
 export function parse_unix_rights(mutable m: &SocketControlMessage) -> ([integer], Error) {

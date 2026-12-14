@@ -92,10 +92,12 @@ function doinit() {
     }
 }
 
+//go:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }
 
+//go:linkname riscv_hw_probe golang.org/x/sys/cpu.riscvHWProbe
 // riscv_hw_probe is a simplified version of the generated wrapper function found in
 // golang.org/x/sys/unix/zsyscall_linux_riscv64.go. We simplify it by removing the
 // cpuCount and cpus parameters which we do not need. We always want to pass 0 for

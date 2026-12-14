@@ -53,58 +53,58 @@ function ipv6_link_local_unicast_addr(mutable ifi: &Interface) -> string {
 export function test_interfaces(mutable t: &testing::T) {
     let (ift, err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for ifi in ift {
         let (ifxi, err) = interface_by_index(ifi.index)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         when runtime::GOOS is {
             "solaris" | "illumos" => {
                 if ifxi.index != ifi.index {
-                    t.common.errorf("got %v; want %v", ifxi, ifi)
+                    t.errorf("got %v; want %v", ifxi, ifi)
                 }
             }
             _ => {
                 if not reflect::deep_equal(ifxi, &ifi) {
-                    t.common.errorf("got %v; want %v", ifxi, ifi)
+                    t.errorf("got %v; want %v", ifxi, ifi)
                 }
             }
         }
         if ifi.name != "" {
             let (ifxn, err) = interface_by_name(ifi.name)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not reflect::deep_equal(ifxn, &ifi) {
-                t.common.errorf("got %v; want %v", ifxn, ifi)
+                t.errorf("got %v; want %v", ifxn, ifi)
             }
         }
-        t.common.logf("%s: flags=%v index=%d mtu=%d hwaddr=%v", ifi.name, ifi.flags, ifi.index, ifi.mtu, ifi.hardware_addr)
+        t.logf("%s: flags=%v index=%d mtu=%d hwaddr=%v", ifi.name, ifi.flags, ifi.index, ifi.mtu, ifi.hardware_addr)
     }
 }
 
 export function test_interface_addrs(mutable t: &testing::T) {
     let (ift, mutable err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let if_stats = interface_stats(ift)
     let mutable ifat: [Addr] = nil
     (ifat, err) = interface_addrs()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable uni_stats: &RouteStats = nil
     (uni_stats, err) = validate_interface_unicast_addrs(ifat)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = check_unicast_stats(if_stats, uni_stats)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -112,22 +112,22 @@ export function test_interface_addrs(mutable t: &testing::T) {
 export function test_interface_unicast_addrs(mutable t: &testing::T) {
     let (ift, err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let if_stats = interface_stats(ift)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable uni_stats = RouteStats {}
     for ifi in ift {
         let (ifat, mutable err) = ifi.addrs()
         if err != nil {
-            t.common.fatal(ifi, err)
+            t.fatal(ifi, err)
         }
         let mutable stats: &RouteStats = nil
         (stats, err) = validate_interface_unicast_addrs(ifat)
         if err != nil {
-            t.common.fatal(ifi, err)
+            t.fatal(ifi, err)
         }
         uni_stats.ipv4 += stats.ipv4
         uni_stats.ipv6 += stats.ipv6
@@ -135,7 +135,7 @@ export function test_interface_unicast_addrs(mutable t: &testing::T) {
     {
         let err = check_unicast_stats(if_stats, &uni_stats)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -143,29 +143,29 @@ export function test_interface_unicast_addrs(mutable t: &testing::T) {
 export function test_interface_multicast_addrs(mutable t: &testing::T) {
     let (ift, mutable err) = interfaces()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let if_stats = interface_stats(ift)
     let mutable ifat: [Addr] = nil
     (ifat, err) = interface_addrs()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable uni_stats: &RouteStats = nil
     (uni_stats, err) = validate_interface_unicast_addrs(ifat)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable multi_stats = RouteStats {}
     for ifi in ift {
         let (ifmat, mutable err) = ifi.multicast_addrs()
         if err != nil {
-            t.common.fatal(ifi, err)
+            t.fatal(ifi, err)
         }
         let mutable stats: &RouteStats = nil
         (stats, err) = validate_interface_multicast_addrs(ifmat)
         if err != nil {
-            t.common.fatal(ifi, err)
+            t.fatal(ifi, err)
         }
         multi_stats.ipv4 += stats.ipv4
         multi_stats.ipv6 += stats.ipv6
@@ -173,7 +173,7 @@ export function test_interface_multicast_addrs(mutable t: &testing::T) {
     {
         let err = check_multicast_stats(if_stats, uni_stats, &multi_stats)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -205,50 +205,53 @@ struct RouteStats {
 function validate_interface_unicast_addrs(ifat: [Addr]) -> (&RouteStats, Error) {
     let mutable stats = &RouteStats {}
     for ifa in ifat {
-        when ifa is {
-            &IPNet as ifa => {
-                if ifa == nil or ifa.ip == nil or ifa.ip.is_multicast() or ifa.mask == nil {
-                    return (nil, fmt::errorf("unexpected value: %#v", ifa))
-                }
-                if ifa.ip.length() != I_PV6LEN {
-                    return (nil, fmt::errorf("should be internal representation either IPv6 or IPv4-mapped IPv6 address: %#v", ifa))
-                }
-                let (prefix_len, max_prefix_len) = ifa.mask.size()
-                if ifa.ip.to4() != nil {
-                    if 0 >= prefix_len or prefix_len > 8 * I_PV4LEN or max_prefix_len != 8 * I_PV4LEN {
-                        return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+        {
+            let ifa = ifa
+            when ifa is {
+                &IPNet as ifa => {
+                    if ifa == nil or ifa.ip == nil or ifa.ip.is_multicast() or ifa.mask == nil {
+                        return (nil, fmt::errorf("unexpected value: %#v", ifa))
                     }
-                    if ifa.ip.is_loopback() and prefix_len < 8 {
-                        return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                    if ifa.ip.length() != I_PV6LEN {
+                        return (nil, fmt::errorf("should be internal representation either IPv6 or IPv4-mapped IPv6 address: %#v", ifa))
                     }
-                    stats.ipv4 += 1
-                }
-                if ifa.ip.to16() != nil and ifa.ip.to4() == nil {
-                    if 0 >= prefix_len or prefix_len > 8 * I_PV6LEN or max_prefix_len != 8 * I_PV6LEN {
-                        return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                    let (prefix_len, max_prefix_len) = ifa.mask.size()
+                    if ifa.ip.to4() != nil {
+                        if 0 >= prefix_len or prefix_len > 8 * I_PV4LEN or max_prefix_len != 8 * I_PV4LEN {
+                            return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                        }
+                        if ifa.ip.is_loopback() and prefix_len < 8 {
+                            return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                        }
+                        stats.ipv4 += 1
                     }
-                    if ifa.ip.is_loopback() and prefix_len != 8 * I_PV6LEN {
-                        return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                    if ifa.ip.to16() != nil and ifa.ip.to4() == nil {
+                        if 0 >= prefix_len or prefix_len > 8 * I_PV6LEN or max_prefix_len != 8 * I_PV6LEN {
+                            return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                        }
+                        if ifa.ip.is_loopback() and prefix_len != 8 * I_PV6LEN {
+                            return (nil, fmt::errorf("unexpected prefix length: %d/%d for %#v", prefix_len, max_prefix_len, ifa))
+                        }
+                        stats.ipv6 += 1
                     }
-                    stats.ipv6 += 1
                 }
-            }
-            &IPAddr as ifa => {
-                if ifa == nil or ifa.ip == nil or ifa.ip.is_multicast() {
-                    return (nil, fmt::errorf("unexpected value: %#v", ifa))
+                &IPAddr as ifa => {
+                    if ifa == nil or ifa.ip == nil or ifa.ip.is_multicast() {
+                        return (nil, fmt::errorf("unexpected value: %#v", ifa))
+                    }
+                    if ifa.ip.length() != I_PV6LEN {
+                        return (nil, fmt::errorf("should be internal representation either IPv6 or IPv4-mapped IPv6 address: %#v", ifa))
+                    }
+                    if ifa.ip.to4() != nil {
+                        stats.ipv4 += 1
+                    }
+                    if ifa.ip.to16() != nil and ifa.ip.to4() == nil {
+                        stats.ipv6 += 1
+                    }
                 }
-                if ifa.ip.length() != I_PV6LEN {
-                    return (nil, fmt::errorf("should be internal representation either IPv6 or IPv4-mapped IPv6 address: %#v", ifa))
+                _ => {
+                    return (nil, fmt::errorf("unexpected type: %T", ifa))
                 }
-                if ifa.ip.to4() != nil {
-                    stats.ipv4 += 1
-                }
-                if ifa.ip.to16() != nil and ifa.ip.to4() == nil {
-                    stats.ipv6 += 1
-                }
-            }
-            _ => {
-                return (nil, fmt::errorf("unexpected type: %T", ifa))
             }
         }
     }
@@ -258,23 +261,26 @@ function validate_interface_unicast_addrs(ifat: [Addr]) -> (&RouteStats, Error) 
 function validate_interface_multicast_addrs(ifat: [Addr]) -> (&RouteStats, Error) {
     let mutable stats = &RouteStats {}
     for ifa in ifat {
-        when ifa is {
-            &IPAddr as ifa => {
-                if ifa == nil or ifa.ip == nil or ifa.ip.is_unspecified() or not ifa.ip.is_multicast() {
-                    return (nil, fmt::errorf("unexpected value: %#v", ifa))
+        {
+            let ifa = ifa
+            when ifa is {
+                &IPAddr as ifa => {
+                    if ifa == nil or ifa.ip == nil or ifa.ip.is_unspecified() or not ifa.ip.is_multicast() {
+                        return (nil, fmt::errorf("unexpected value: %#v", ifa))
+                    }
+                    if ifa.ip.length() != I_PV6LEN {
+                        return (nil, fmt::errorf("should be internal representation either IPv6 or IPv4-mapped IPv6 address: %#v", ifa))
+                    }
+                    if ifa.ip.to4() != nil {
+                        stats.ipv4 += 1
+                    }
+                    if ifa.ip.to16() != nil and ifa.ip.to4() == nil {
+                        stats.ipv6 += 1
+                    }
                 }
-                if ifa.ip.length() != I_PV6LEN {
-                    return (nil, fmt::errorf("should be internal representation either IPv6 or IPv4-mapped IPv6 address: %#v", ifa))
+                _ => {
+                    return (nil, fmt::errorf("unexpected type: %T", ifa))
                 }
-                if ifa.ip.to4() != nil {
-                    stats.ipv4 += 1
-                }
-                if ifa.ip.to16() != nil and ifa.ip.to4() == nil {
-                    stats.ipv6 += 1
-                }
-            }
-            _ => {
-                return (nil, fmt::errorf("unexpected type: %T", ifa))
             }
         }
     }
@@ -313,7 +319,7 @@ export function benchmark_interfaces(mutable b: &testing::B) {
             {
                 let (_, err) = interfaces()
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -326,7 +332,7 @@ export function benchmark_interface_by_index(mutable b: &testing::B) {
     test_hook_uninstaller.do(uninstall_test_hooks)
     let ifi = loopback_interface()
     if ifi == nil {
-        b.common.skip("loopback interface not found")
+        b.skip("loopback interface not found")
     }
     {
         let mutable i = 0
@@ -334,7 +340,7 @@ export function benchmark_interface_by_index(mutable b: &testing::B) {
             {
                 let (_, err) = interface_by_index(ifi.index)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -347,7 +353,7 @@ export function benchmark_interface_by_name(mutable b: &testing::B) {
     test_hook_uninstaller.do(uninstall_test_hooks)
     let ifi = loopback_interface()
     if ifi == nil {
-        b.common.skip("loopback interface not found")
+        b.skip("loopback interface not found")
     }
     {
         let mutable i = 0
@@ -355,7 +361,7 @@ export function benchmark_interface_by_name(mutable b: &testing::B) {
             {
                 let (_, err) = interface_by_name(ifi.name)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -372,7 +378,7 @@ export function benchmark_interface_addrs(mutable b: &testing::B) {
             {
                 let (_, err) = interface_addrs()
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -385,7 +391,7 @@ export function benchmark_interfaces_and_addrs(mutable b: &testing::B) {
     test_hook_uninstaller.do(uninstall_test_hooks)
     let mutable ifi = loopback_interface()
     if ifi == nil {
-        b.common.skip("loopback interface not found")
+        b.skip("loopback interface not found")
     }
     {
         let mutable i = 0
@@ -393,7 +399,7 @@ export function benchmark_interfaces_and_addrs(mutable b: &testing::B) {
             {
                 let (_, err) = ifi.addrs()
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -406,7 +412,7 @@ export function benchmark_interfaces_and_multicast_addrs(mutable b: &testing::B)
     test_hook_uninstaller.do(uninstall_test_hooks)
     let mutable ifi = loopback_interface()
     if ifi == nil {
-        b.common.skip("loopback interface not found")
+        b.skip("loopback interface not found")
     }
     {
         let mutable i = 0
@@ -414,7 +420,7 @@ export function benchmark_interfaces_and_multicast_addrs(mutable b: &testing::B)
             {
                 let (_, err) = ifi.multicast_addrs()
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1

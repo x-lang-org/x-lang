@@ -21,12 +21,12 @@ import testing
 // See https://golang.org/issue/14937.
 export function test_gzip_files_have_zero_m_times(mutable t: &testing::T) {
     if testenv::builder() == "" {
-        t.common.skip("skipping test on non-builder")
+        t.skip("skipping test on non-builder")
     }
     testenv::must_have_source(t)
     let (goroot, mutable err) = filepath::eval_symlinks(runtime::goroot())
     if err != nil {
-        t.common.fatal("error evaluating GOROOT: ", err)
+        t.fatal("error evaluating GOROOT: ", err)
     }
     let mutable files: [string] = nil
     err = filepath::walk_dir(goroot, function(path: string, info: fs::DirEntry, err: Error) -> Error {
@@ -40,12 +40,12 @@ export function test_gzip_files_have_zero_m_times(mutable t: &testing::T) {
     })
     if err != nil {
         if os::is_not_exist(err) {
-            t.common.skipf("skipping: GOROOT directory not found: %s", runtime::goroot())
+            t.skipf("skipping: GOROOT directory not found: %s", runtime::goroot())
         }
-        t.common.fatal("error collecting list of .gz files in GOROOT: ", err)
+        t.fatal("error collecting list of .gz files in GOROOT: ", err)
     }
     if files.length() == 0 {
-        t.common.fatal("expected to find some .gz files under GOROOT")
+        t.fatal("expected to find some .gz files under GOROOT")
     }
     for path in files {
         check_zero_m_time(t, path)
@@ -55,18 +55,18 @@ export function test_gzip_files_have_zero_m_times(mutable t: &testing::T) {
 function check_zero_m_time(mutable t: &testing::T, path: string) {
     let (mutable f, mutable err) = os::open(path)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     defer f.close()
     let mutable gz: &Reader = nil
     (gz, err) = new_reader(f)
     if err != nil {
-        t.common.errorf("cannot read gzip file %s: %s", path, err)
+        t.errorf("cannot read gzip file %s: %s", path, err)
         return
     }
     defer gz.close()
     if not gz.header.mod_time.is_zero() {
-        t.common.errorf("gzip file %s has non-zero mtime (%s)", path, gz.header.mod_time)
+        t.errorf("gzip file %s has non-zero mtime (%s)", path, gz.header.mod_time)
     }
 }

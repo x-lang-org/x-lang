@@ -19,28 +19,28 @@ export function test_read_form(mutable t: &testing::T) {
     let mutable r = new_reader(b, BOUNDARY)
     let (mutable f, err) = r.read_form(25)
     if err != nil {
-        t.common.fatal("ReadForm:", err)
+        t.fatal("ReadForm:", err)
     }
     defer f.remove_all()
     {
         let g = f.value["texta"][0]
         let e = TEXTA_VALUE
         if g != e {
-            t.common.errorf("texta value = %q, want %q", g, e)
+            t.errorf("texta value = %q, want %q", g, e)
         }
     }
     {
         let g = f.value["textb"][0]
         let e = TEXTB_VALUE
         if g != e {
-            t.common.errorf("texta value = %q, want %q", g, e)
+            t.errorf("texta value = %q, want %q", g, e)
         }
     }
     let mutable fd = test_file(t, f.file["filea"][0], "filea.txt", FILEA_CONTENTS)
     {
         let (_, ok) = try_as<&os::File>(fd)
         if ok {
-            t.common.error("file is *os.File, should not be")
+            t.error("file is *os.File, should not be")
         }
     }
     fd.close()
@@ -48,7 +48,7 @@ export function test_read_form(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<&os::File>(fd)
         if not ok {
-            t.common.errorf("file has unexpected underlying type %T", fd)
+            t.errorf("file has unexpected underlying type %T", fd)
         }
     }
     fd.close()
@@ -59,14 +59,14 @@ export function test_read_form_with_nameless_file(mutable t: &testing::T) {
     let mutable r = new_reader(b, BOUNDARY)
     let (mutable f, err) = r.read_form(25)
     if err != nil {
-        t.common.fatal("ReadForm:", err)
+        t.fatal("ReadForm:", err)
     }
     defer f.remove_all()
     {
         let g = f.value["hiddenfile"][0]
         let e = FILEB_CONTENTS
         if g != e {
-            t.common.errorf("hiddenfile value = %q, want %q", g, e)
+            t.errorf("hiddenfile value = %q, want %q", g, e)
         }
     }
 }
@@ -77,14 +77,14 @@ export function test_read_form_wit_file_name_max_memory_overflow(mutable t: &tes
     let mutable r = new_reader(b, BOUNDARY)
     let (mutable f, err) = r.read_form(math::MAX_INT64)
     if err != nil {
-        t.common.fatalf("ReadForm(MaxInt64): %v", err)
+        t.fatalf("ReadForm(MaxInt64): %v", err)
     }
     defer f.remove_all()
     let fd = test_file(t, f.file["filea"][0], "filea.txt", FILEA_CONTENTS)
     {
         let (_, ok) = try_as<&os::File>(fd)
         if ok {
-            t.common.error("file is *os.File, should not be")
+            t.error("file is *os.File, should not be")
         }
     }
     fd.close()
@@ -96,17 +96,17 @@ export function test_read_form_max_memory_overflow(mutable t: &testing::T) {
     let mutable r = new_reader(b, BOUNDARY)
     let (mutable f, err) = r.read_form(math::MAX_INT64)
     if err != nil {
-        t.common.fatalf("ReadForm(MaxInt64): %v", err)
+        t.fatalf("ReadForm(MaxInt64): %v", err)
     }
     if f == nil {
-        t.common.fatal("ReadForm(MaxInt64): missing form")
+        t.fatal("ReadForm(MaxInt64): missing form")
     }
     defer f.remove_all()
     {
         let g = f.value["texta"][0]
         let e = TEXTA_VALUE
         if g != e {
-            t.common.errorf("texta value = %q, want %q", g, e)
+            t.errorf("texta value = %q, want %q", g, e)
         }
     }
 }
@@ -116,38 +116,38 @@ export function test_read_form_with_text_content_type(mutable t: &testing::T) {
     let mutable r = new_reader(b, BOUNDARY)
     let (mutable f, err) = r.read_form(25)
     if err != nil {
-        t.common.fatal("ReadForm:", err)
+        t.fatal("ReadForm:", err)
     }
     defer f.remove_all()
     {
         let g = f.value["texta"][0]
         let e = TEXTA_VALUE
         if g != e {
-            t.common.errorf("texta value = %q, want %q", g, e)
+            t.errorf("texta value = %q, want %q", g, e)
         }
     }
 }
 
 function test_file(mutable t: &testing::T, mutable fh: &FileHeader, efn: string, econtent: string) -> File {
     if fh.filename != efn {
-        t.common.errorf("filename = %q, want %q", fh.filename, efn)
+        t.errorf("filename = %q, want %q", fh.filename, efn)
     }
     if fh.size != econtent.length() as int64 {
-        t.common.errorf("size = %d, want %d", fh.size, econtent.length())
+        t.errorf("size = %d, want %d", fh.size, econtent.length())
     }
     let (f, mutable err) = fh.open()
     if err != nil {
-        t.common.fatal("opening file:", err)
+        t.fatal("opening file:", err)
     }
     let mutable b = &strings::Builder {}
     (_, err) = io::copy(b, f)
     if err != nil {
-        t.common.fatal("copying contents:", err)
+        t.fatal("copying contents:", err)
     }
     {
         let g = b.string()
         if g != econtent {
-            t.common.errorf("contents = %q, want %q", g, econtent)
+            t.errorf("contents = %q, want %q", g, econtent)
         }
     }
     return f
@@ -178,9 +178,9 @@ export function test_read_form_no_read_after_eof(mutable t: &testing::T) {
     let mutable mr = new_reader(&FailOnReadAfterErrorReader { t: t, r: strings::new_reader(body) }, boundary)
     let (f, err) = mr.read_form(max_memory)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("Got: %#v", f)
+    t.logf("Got: %#v", f)
 }
 
 // FailOnReadAfterErrorReader is an io.Reader wrapping r.
@@ -195,7 +195,7 @@ export function (mutable r: &FailOnReadAfterErrorReader).read(p: [byte]) -> (int
     let mutable n: integer = 0
     let mutable err: Error = nil
     if r.saw_err != nil {
-        r.t.common.fatalf("unexpected Read on Reader after previous read saw error %v", r.saw_err)
+        r.t.fatalf("unexpected Read on Reader after previous read saw error %v", r.saw_err)
     }
     (n, err) = r.r.read(p)
     r.saw_err = err
@@ -206,7 +206,7 @@ export function (mutable r: &FailOnReadAfterErrorReader).read(p: [byte]) -> (int
 // while processing non-file form data as well as file form data.
 export function test_read_form_non_file_max_memory(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     let n = 10 << 20
     let large_text_value = strings::repeat("1", n)
@@ -230,18 +230,18 @@ export function test_read_form_non_file_max_memory(mutable t: &testing::T) {
             {
                 let g = f.value["largetext"][0]
                 if g != large_text_value {
-                    t.common.errorf("largetext mismatch: got size: %v, expected size: %v", g.length(), large_text_value.length())
+                    t.errorf("largetext mismatch: got size: %v, expected size: %v", g.length(), large_text_value.length())
                 }
             }
             f.remove_all()
             if max_memory < FAIL_WHEN_MAX_MEMORY_LESS_THAN {
-                t.common.errorf("ReadForm(%v): no error, expect to hit memory limit when maxMemory < %v", max_memory, FAIL_WHEN_MAX_MEMORY_LESS_THAN)
+                t.errorf("ReadForm(%v): no error, expect to hit memory limit when maxMemory < %v", max_memory, FAIL_WHEN_MAX_MEMORY_LESS_THAN)
             }
             return
             max_memory += 16
         }
     }
-    t.common.errorf("ReadForm(x) failed for x < 1024, expect success")
+    t.errorf("ReadForm(x) failed for x < 1024, expect success")
 }
 
 // test_read_form_metadata_too_large verifies that we account for the size of field names,
@@ -274,13 +274,13 @@ export function test_read_form_metadata_too_large(mutable t: &testing::T) {
             {
                 let err = fw.close()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable fr = new_reader(&buf, fw.boundary())
             let (_, err) = fr.read_form(0)
             if err != err_message_too_large {
-                t.common.errorf("fr.ReadForm() = %v, want ErrMessageTooLarge", err)
+                t.errorf("fr.ReadForm() = %v, want ErrMessageTooLarge", err)
             }
         })
     }
@@ -311,7 +311,7 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
             let name = fmt::sprint(i)
             let (w, err) = fw.create_form_file(name, name)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             w.write(name as [byte])
             i += 1
@@ -320,14 +320,14 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
     {
         let err = fw.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable fr = new_reader(&buf, fw.boundary())
-    fr.temp_dir = t.common.temp_dir()
+    fr.temp_dir = t.temp_dir()
     let (mutable form, mutable err) = fr.read_form(0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let mutable i = 0
@@ -336,19 +336,19 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
             {
                 let got = form.file[name].length()
                 if got != 1 {
-                    t.common.fatalf("form.File[%q] has %v entries, want 1", name, got)
+                    t.fatalf("form.File[%q] has %v entries, want 1", name, got)
                 }
             }
             let mutable fh = form.file[name][0]
             let (file, mutable err) = fh.open()
             if err != nil {
-                t.common.fatalf("form.File[%q].Open() = %v", name, err)
+                t.fatalf("form.File[%q].Open() = %v", name, err)
             }
             if distinct {
                 {
                     let (_, ok) = try_as<&os::File>(file)
                     if not ok {
-                        t.common.fatalf("form.File[%q].Open: %T, want *os.File", name, file)
+                        t.fatalf("form.File[%q].Open: %T, want *os.File", name, file)
                     }
                 }
             }
@@ -356,7 +356,7 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
             (got, err) = io::read_all(file)
             file.close()
             if got as string != name or err != nil {
-                t.common.fatalf("read form.File[%q]: %q, %v; want %q, nil", name, got as string, err, name)
+                t.fatalf("read form.File[%q]: %q, %v; want %q, nil", name, got as string, err, name)
             }
             i += 1
         }
@@ -364,33 +364,33 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
     let mutable dir: &os::File = nil
     (dir, err) = os::open(fr.temp_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer dir.close()
     let mutable names: [string] = nil
     (names, err) = dir.readdirnames(0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable want_names = 1
     if distinct {
         want_names = NUM_FILES
     }
     if names.length() != want_names {
-        t.common.fatalf("temp dir contains %v files; want 1", names.length())
+        t.fatalf("temp dir contains %v files; want 1", names.length())
     }
     {
         let err = form.remove_all()
         if err != nil {
-            t.common.fatalf("form.RemoveAll() = %v", err)
+            t.fatalf("form.RemoveAll() = %v", err)
         }
     }
     (names, err) = dir.readdirnames(0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if names.length() != 0 {
-        t.common.fatalf("temp dir contains %v files; want 0", names.length())
+        t.fatalf("temp dir contains %v files; want 0", names.length())
     }
 }
 
@@ -440,7 +440,7 @@ export function test_read_form_limits(mutable t: &testing::T) {
             {
                 let err = fw.close()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable fr = new_reader(bytes::new_reader(buf.bytes()), fw.boundary())
@@ -449,7 +449,7 @@ export function test_read_form_limits(mutable t: &testing::T) {
                 defer form.remove_all()
             }
             if err != test.want_err {
-                t.common.errorf("ReadForm = %v, want %v", err, test.want_err)
+                t.errorf("ReadForm = %v, want %v", err, test.want_err)
             }
         })
     }
@@ -467,7 +467,7 @@ export function test_read_form_endless_header_line(mutable t: &testing::T) {
             let mutable r = new_reader(fr, "boundary")
             let (_, err) = r.read_form(1 << 20)
             if err != err_message_too_large {
-                t.common.fatalf("ReadForm(1 << 20): %v, want ErrMessageTooLarge", err)
+                t.fatalf("ReadForm(1 << 20): %v, want ErrMessageTooLarge", err)
             }
         })
     }
@@ -510,7 +510,7 @@ export function benchmark_read_form(mutable b: &testing::B) {
                 {
                     let err = fw.close()
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
                 }
                 b.run(fmt::sprintf("maxMemory=%v", max_memory), function(mutable b: &testing::B) {
@@ -521,7 +521,7 @@ export function benchmark_read_form(mutable b: &testing::B) {
                             let mutable fr = new_reader(bytes::new_reader(buf.bytes()), fw.boundary())
                             let (mutable form, err) = fr.read_form(max_memory)
                             if err != nil {
-                                b.common.fatal(err)
+                                b.fatal(err)
                             }
                             form.remove_all()
                             i += 1

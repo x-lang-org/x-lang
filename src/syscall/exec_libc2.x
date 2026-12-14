@@ -23,13 +23,17 @@ export struct SysProcAttr {
     export pgid: integer,
 }
 
+//go:linkname runtime_before_fork syscall.runtime_BeforeFork
 // Implemented in runtime package.
 extern function runtime_before_fork()
 
+//go:linkname runtime_after_fork syscall.runtime_AfterFork
 extern function runtime_after_fork()
 
+//go:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
 extern function runtime_after_fork_in_child()
 
+//go:linkname fork_and_exec_in_child syscall.forkAndExecInChild
 // Fork, dup fd onto 0..fd.length(), and exec(argv0, argvv, envv) in child.
 // If a dup or exec fails, write the errno error to pipe.
 // (Pipe is close-on-exec so if exec succeeds, it will be closed.)
@@ -237,6 +241,7 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable env
     }
 }
 
+//go:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
 // fork_and_exec_failure_cleanup cleans up after an exec failure.
 function fork_and_exec_failure_cleanup(attr: &ProcAttr, sys: &SysProcAttr) {
 }

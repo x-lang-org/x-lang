@@ -289,15 +289,18 @@ function (mutable v: &FreeVisitor).walk_recv_field_type(list: &ast::FieldList) {
         }
         let mutable base: ast::Expr = nil
         let mutable indices: [ast::Expr] = nil
-        when typ is {
-            &ast::IndexExpr as typ => {
-                (base, indices) = (typ.x, [typ.index])
-            }
-            &ast::IndexListExpr as typ => {
-                (base, indices) = (typ.x, typ.indices)
-            }
-            _ => {
-                base = typ
+        {
+            let typ = typ
+            when typ is {
+                &ast::IndexExpr as typ => {
+                    (base, indices) = (typ.x, [typ.index])
+                }
+                &ast::IndexListExpr as typ => {
+                    (base, indices) = (typ.x, typ.indices)
+                }
+                _ => {
+                    base = typ
+                }
             }
         }
         for expr in indices {

@@ -104,7 +104,7 @@ export function test_decompressor(mutable t: &testing::T) {
         let (zr, mutable err) = new_reader_dict(in, tt.dict)
         if err != nil {
             if err != tt.err {
-                t.common.errorf("%s: NewReader: %s", tt.desc, err)
+                t.errorf("%s: NewReader: %s", tt.desc, err)
             }
             continue
         }
@@ -114,24 +114,24 @@ export function test_decompressor(mutable t: &testing::T) {
         (n, err) = io::copy(b, zr)
         if err != nil {
             if err != tt.err {
-                t.common.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
+                t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
             }
             continue
         }
         let s = b.string()
         if s != tt.raw {
-            t.common.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
+            t.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
         }
         {
             let (n, err) = zr.read([0])
             if n != 0 or err != io::eof {
-                t.common.errorf("%s: Read() = (%d, %v), want (0, io.EOF)", tt.desc, n, err)
+                t.errorf("%s: Read() = (%d, %v), want (0, io.EOF)", tt.desc, n, err)
             }
         }
         {
             let err = zr.close()
             if err != nil {
-                t.common.errorf("%s: Close() = %v, want nil", tt.desc, err)
+                t.errorf("%s: Close() = %v, want nil", tt.desc, err)
             }
         }
     }

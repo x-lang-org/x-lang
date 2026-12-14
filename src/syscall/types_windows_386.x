@@ -8,8 +8,8 @@ module syscall
 export struct WSAData {
     export version: uint16,
     export high_version: uint16,
-    export description: [byte; 257],
-    export system_status: [byte; 129],
+    export description: [byte; WSADESCRIPTION_LEN + 1],
+    export system_status: [byte; WSASYS_STATUS_LEN + 1],
     export max_sockets: uint16,
     export max_udp_dg: uint16,
     export vendor_info: &byte,

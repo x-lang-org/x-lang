@@ -12,7 +12,7 @@ export function fuzz_escape_unescape(mutable f: &testing::F) {
         let e = escape_string(v)
         let u = unescape_string(e)
         if u != v {
-            t.common.errorf("EscapeString(%q) = %q, UnescapeString(%q) = %q, want %q", v, e, e, u, v)
+            t.errorf("EscapeString(%q) = %q, UnescapeString(%q) = %q, want %q", v, e, e, u, v)
         }
         escape_string(unescape_string(v))
     })

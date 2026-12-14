@@ -23,13 +23,13 @@ let mutable cmd_tidy = &base::Command {
     run: run_tidy,
 }
 
-let mutable tidy_e: boolean = false
+let mutable tidy_e: boolean
 
-let mutable tidy_diff: boolean = false
+let mutable tidy_diff: boolean
 
-let mutable tidy_go = GoVersionFlag {}
+let mutable tidy_go: GoVersionFlag
 
-let mutable tidy_compat = GoVersionFlag {}
+let mutable tidy_compat: GoVersionFlag
 
 function init() {
     cmd_tidy.flag.bool_var(&cfg::build_v, "v", false, "")

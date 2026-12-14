@@ -20,6 +20,7 @@ export function (mutable t: &Rtype).key() -> Type {
     return to_type(tt.key)
 }
 
+//go:linkname map_of reflect.MapOf
 // map_of returns the map type with the given key and element types.
 // For example, if k represents int and e represents string,
 // MapOf(k, e) represents map[int]string.
@@ -94,6 +95,7 @@ export function map_of(mutable key: Type, mutable elem: Type) -> Type {
     return assert_as<Type>(ti)
 }
 
+//go:linkname group_of reflect.groupOf
 function group_of(mutable ktyp: Type, mutable etyp: Type) -> Type {
     if ktyp.size() > abi::MAP_MAX_KEY_BYTES {
         ktyp = pointer_to(ktyp)
@@ -111,6 +113,7 @@ function group_of(mutable ktyp: Type, mutable etyp: Type) -> Type {
     return struct_of(fields)
 }
 
+//go:linkname string_type reflect.stringType
 let string_type = rtype_of("")
 
 // Value.map_index returns the value associated with key in the map v.
@@ -143,6 +146,7 @@ export function (v: Value).map_index(mutable key: Value) -> Value {
     return copy_val(typ, fl, e)
 }
 
+//go:linkname map_iter_start reflect.mapIterStart
 // Equivalent to runtime.mapIterStart.
 //go:noinline
 function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter) {
@@ -154,6 +158,7 @@ function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter
     it.next()
 }
 
+//go:linkname map_iter_next reflect.mapIterNext
 // Equivalent to runtime.mapIterNext.
 //go:noinline
 function map_iter_next(mutable it: &maps::Iter) {

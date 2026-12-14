@@ -90,7 +90,7 @@ function pluginftabverify(mutable md: &Moduledata) {
                 i += 1
                 continue
             }
-            let f = FuncInfo { func: (&md.pclntable[md.ftab[i].funcoff]) as unsafe::Pointer as &Func_inner, datap: md }
+            let f = FuncInfo { func_field: (&md.pclntable[md.ftab[i].funcoff]) as unsafe::Pointer as &Func_inner, datap: md }
             let name = funcname(f)
             let mutable name2 = "none"
             let mutable entry2 = 0 as uintptr
@@ -109,6 +109,7 @@ function pluginftabverify(mutable md: &Moduledata) {
     }
 }
 
+//go:linkname in_range runtime.inRange
 // in_range reports whether v0 or v1 are in the range [r0, r1].
 function in_range(r0: uintptr, r1: uintptr, v0: uintptr, v1: uintptr) -> boolean {
     return (v0 >= r0 and v0 <= r1) or (v1 >= r0 and v1 <= r1)

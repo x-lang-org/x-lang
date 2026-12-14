@@ -41,8 +41,8 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
     if is_map_clear(nrange) {
         return map_range_clear(nrange)
     }
-    let mutable nfor = ir::new_for_stmt(nrange.mini_stmt.mini_node.pos(), nil, nil, nil, nil, nrange.distinct_vars)
-    nfor.mini_stmt.set_init(nrange.mini_stmt.init())
+    let mutable nfor = ir::new_for_stmt(nrange.pos(), nil, nil, nil, nil, nrange.distinct_vars)
+    nfor.set_init(nrange.init())
     nfor.label = nrange.label
     let a = nrange.x
     let mutable t = a.type()
@@ -114,7 +114,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
                 }
                 if cheap_computable_index(elem.size()) {
                     let mutable tmp = ir::new_index_expr(base::pos, ha, hv1)
-                    tmp.mini_expr.set_bounded(true)
+                    tmp.set_bounded(true)
                     body = [range_assign2(nrange, hv1, tmp)]
                     break
                 }
@@ -135,7 +135,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
                     hs.set_typecheck(1)
                 }
                 let mutable ptr = ir::new_unary_expr(base::pos, ir::OSPTR, hs)
-                ptr.mini_expr.set_bounded(true)
+                ptr.set_bounded(true)
                 let mutable hu_val = ir::new_conv_expr(base::pos, ir::OCONVNOP, types::types[types::TUNSAFEPTR], ptr)
                 hu_val = ir::new_conv_expr(base::pos, ir::OCONVNOP, types::types[types::TUINTPTR], hu_val)
                 let hu = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TUINTPTR])
@@ -146,7 +146,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
                 let hp = typecheck::temp_at(base::pos, ir::cur_func, elem.ptr_to())
                 body = body.appending(ir::new_assign_stmt(base::pos, hp, hp_val))
                 let mutable e = ir::new_star_expr(base::pos, hp)
-                e.mini_expr.set_bounded(true)
+                e.set_bounded(true)
                 let a = range_assign2(nrange, hv1, e)
                 body = body.appending(a)
                 hu_val = ir::new_conv_expr(base::pos, ir::OCONVNOP, types::types[types::TUNSAFEPTR], hp)
@@ -157,7 +157,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
             k == types::TMAP => {
                 let ha = a
                 let mutable hit = nrange.prealloc
-                let mutable th = hit.mini_expr.type()
+                let mutable th = hit.type()
                 let keysym = th.field(0).sym
                 let elemsym = th.field(1).sym
                 let iter_init = "mapIterStart"
@@ -180,7 +180,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
             k == types::TCHAN => {
                 let ha = a
                 let mutable hv1 = typecheck::temp_at(base::pos, ir::cur_func, t.elem())
-                hv1.mini_expr.mini_node.set_typecheck(1)
+                hv1.set_typecheck(1)
                 if t.elem().has_pointers() {
                     init = init.appending(ir::new_assign_stmt(base::pos, hv1, nil))
                 }
@@ -189,7 +189,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
                 let lhs: [ir::Node] = [hv1, hb]
                 let rhs: [ir::Node] = [ir::new_unary_expr(base::pos, ir::ORECV, ha)]
                 let mutable a = ir::new_assign_list_stmt(base::pos, ir::OAS2_RECV, lhs, rhs)
-                a.mini_stmt.mini_node.set_typecheck(1)
+                a.set_typecheck(1)
                 nfor.cond = ir::init_expr([a], nfor.cond)
                 if v1 == nil {
                     body = nil
@@ -209,13 +209,13 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
                     body = body.appending(ir::new_assign_stmt(base::pos, hv1t, hv1))
                 }
                 let mutable nind = ir::new_index_expr(base::pos, ha, hv1)
-                nind.mini_expr.set_bounded(true)
+                nind.set_bounded(true)
                 body = body.appending(ir::new_assign_stmt(base::pos, hv2, typecheck::conv(nind, types::rune_type)))
                 let mutable nif = ir::new_if_stmt(base::pos, nil, nil, nil)
                 nif.cond = ir::new_binary_expr(base::pos, ir::OLE, hv2, ir::new_int(base::pos, utf8::RUNE_SELF - 1))
                 nif.body = [ir::new_assign_stmt(base::pos, hv1, ir::new_binary_expr(base::pos, ir::OADD, hv1, ir::new_int(base::pos, 1)))]
                 let mutable fn = typecheck::lookup_runtime("decoderune")
-                let call = mkcall1(fn, fn.mini_expr.type().results_tuple(), &nif.else, ha, hv1)
+                let call = mkcall1(fn, fn.type().results_tuple(), &nif.else, ha, hv1)
                 let a = ir::new_assign_list_stmt(base::pos, ir::OAS2, [hv2, hv1], [call])
                 nif.else.append(a)
                 body = body.appending(nif)
@@ -233,7 +233,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
         }
     }
     typecheck::stmts(init)
-    nfor.mini_stmt.ptr_init().append(init...)
+    nfor.ptr_init().append(init...)
     typecheck::stmts(nfor.cond.init())
     nfor.cond = typecheck::expr(nfor.cond)
     nfor.cond = typecheck::default_lit(nfor.cond, nil)
@@ -250,14 +250,14 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
 // range_assign returns "n.Key = key".
 function range_assign(mutable n: &ir::RangeStmt, mutable key: ir::Node) -> ir::Node {
     key = range_convert(n, n.key.type(), key, n.key_type_word, n.key_src_r_type)
-    return ir::new_assign_stmt(n.mini_stmt.mini_node.pos(), n.key, key)
+    return ir::new_assign_stmt(n.pos(), n.key, key)
 }
 
 // range_assign2 returns "n.Key, n.Value = key, value".
 function range_assign2(mutable n: &ir::RangeStmt, mutable key: ir::Node, mutable value: ir::Node) -> ir::Node {
     key = range_convert(n, n.key.type(), key, n.key_type_word, n.key_src_r_type)
     value = range_convert(n, n.value.type(), value, n.value_type_word, n.value_src_r_type)
-    return ir::new_assign_list_stmt(n.mini_stmt.mini_node.pos(), ir::OAS2, [n.key, n.value], [key, value])
+    return ir::new_assign_list_stmt(n.pos(), ir::OAS2, [n.key, n.value], [key, value])
 }
 
 // range_convert returns src, converted to dst if necessary. If a
@@ -268,7 +268,7 @@ function range_convert(mutable nrange: &ir::RangeStmt, mutable dst: &types::Type
     if dst.kind() == types::TBLANK or types::identical(dst, src.type()) {
         return src
     }
-    let mutable n = ir::new_conv_expr(nrange.mini_stmt.mini_node.pos(), ir::OCONV, dst, src)
+    let mutable n = ir::new_conv_expr(nrange.pos(), ir::OCONV, dst, src)
     n.type_word = type_word
     n.src_r_type = src_r_type
     return typecheck::expr(n)
@@ -284,7 +284,7 @@ function is_map_clear(mutable n: &ir::RangeStmt) -> boolean {
         return false
     }
     let mutable t = n.x.type()
-    if n.mini_stmt.mini_node.op() != ir::ORANGE or t.kind() != types::TMAP or n.key == nil or n.value != nil {
+    if n.op() != ir::ORANGE or t.kind() != types::TMAP or n.key == nil or n.value != nil {
         return false
     }
     let k = n.key
@@ -383,7 +383,7 @@ function array_range_clear(loop_count: &ir::RangeStmt, v1: ir::Node, v2: ir::Nod
     if not ir::is_zero(stmt.y) {
         return nil
     }
-    return array_clear(stmt.mini_stmt.mini_node.pos(), x, loop_count)
+    return array_clear(stmt.pos(), x, loop_count)
 }
 
 // array_clear constructs a call to runtime.memclr for fast zeroing of slices and arrays.
@@ -395,11 +395,11 @@ function array_clear(wb_pos: src::XPos, a: ir::Node, nrange: &ir::RangeStmt) -> 
     let mutable n = ir::new_if_stmt(base::pos, nil, nil, nil)
     let ln = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TINT])
     let as = ir::new_assign_stmt(base::pos, ln, ir::new_unary_expr(base::pos, ir::OLEN, a))
-    n.mini_stmt.ptr_init().append(typecheck::stmt(as))
+    n.ptr_init().append(typecheck::stmt(as))
     n.cond = ir::new_binary_expr(base::pos, ir::ONE, ln, ir::new_int(base::pos, 0))
     let hp = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TUNSAFEPTR])
     let mutable ix = ir::new_index_expr(base::pos, a, ir::new_int(base::pos, 0))
-    ix.mini_expr.set_bounded(true)
+    ix.set_bounded(true)
     let addr = typecheck::conv_nop(typecheck::nod_addr(ix), types::types[types::TUNSAFEPTR])
     n.body.append(ir::new_assign_stmt(base::pos, hp, addr))
     let hn = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TUINTPTR])

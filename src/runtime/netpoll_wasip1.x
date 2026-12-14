@@ -10,13 +10,13 @@ import unsafe
 
 const EINTR = 27
 
-let mutable evts: [Event] = nil
+let mutable evts: [Event]
 
-let mutable subs: [Subscription] = nil
+let mutable subs: [Subscription]
 
-let mutable pds: [&PollDesc] = nil
+let mutable pds: [&PollDesc]
 
-let mutable mtx = Mutex {}
+let mutable mtx: Mutex
 
 function netpollinit() {
     subs = ([Subscription])::with_length_and_capacity(1, 128)
@@ -30,6 +30,7 @@ function netpollinit() {
     clock.precision = 1e3
 }
 
+//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return false
 }
@@ -138,6 +139,7 @@ function netpollclose(fd: uintptr) -> int32 {
     return 0
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 function netpoll_break() {
 }
 

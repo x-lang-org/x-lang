@@ -18,9 +18,9 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
-let mutable report_subtest: boolean = false
+let mutable report_subtest: boolean
 
 function init() {
     analyzer.flags.bool_var(&report_subtest, "subtest", false, "whether to check if t.Run subtest is terminated correctly; experimental")
@@ -108,7 +108,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
                         if ok {
                             pass.report_rangef(where, "call to %s from a non-test goroutine%s", forbidden, context)
                         } else if report_subtest {
-                            pass.report_rangef(where, "call to %s on %s defined outside of the subtest%s", forbidden, x.object.name(), context)
+                            pass.report_rangef(where, "call to %s on %s defined outside of the subtest%s", forbidden, x.name(), context)
                         }
                     }
                 }
@@ -164,7 +164,7 @@ struct AsyncCall {
 // within_scope returns true if x.Pos() is in [scope.Pos(), scope.End()].
 function within_scope(scope: ast::Node, mutable x: &types::Var) -> boolean {
     if scope != nil {
-        return x.object.pos() != token::NO_POS and scope.pos() <= x.object.pos() and x.object.pos() <= scope.end()
+        return x.pos() != token::NO_POS and scope.pos() <= x.pos() and x.pos() <= scope.end()
     }
     return false
 }
@@ -273,5 +273,5 @@ function format_method(mutable sel: &types::Selection, mutable fn: &types::Func)
             rtype = p.elem()
         }
     }
-    return fmt::sprintf("(%s%s).%s", ptr, rtype.string(), fn.object.name())
+    return fmt::sprintf("(%s%s).%s", ptr, rtype.string(), fn.name())
 }

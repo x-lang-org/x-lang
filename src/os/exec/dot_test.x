@@ -23,11 +23,11 @@ let path_var: string = function() -> string {
 
 export function test_look_path(mutable t: &testing::T) {
     testenv::must_have_exec(t)
-    let tmp_dir = filepath::join(t.common.temp_dir(), "testdir")
+    let tmp_dir = filepath::join(t.temp_dir(), "testdir")
     {
         let err = os::mkdir(tmp_dir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable executable = "execabs-test"
@@ -37,11 +37,11 @@ export function test_look_path(mutable t: &testing::T) {
     {
         let err = os::write_file(filepath::join(tmp_dir, executable), [1, 2, 3], 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     t.chdir(tmp_dir)
-    t.common.logf(". is %#q", tmp_dir)
+    t.logf(". is %#q", tmp_dir)
     let orig_path = os::getenv(path_var)
     for errdot in ["1", "0"] {
         t.run("GODEBUG=execerrdot=" + errdot, function(mutable t: &testing::T) {
@@ -53,7 +53,7 @@ export function test_look_path(mutable t: &testing::T) {
                     {
                         let (found, err) = look_path(good)
                         if err != nil or not strings::has_prefix(found, good) {
-                            t.common.fatalf("LookPath(%#q) = %#q, %v, want \"%s...\", nil", good, found, err, good)
+                            t.fatalf("LookPath(%#q) = %#q, %v, want \"%s...\", nil", good, found, err, good)
                         }
                     }
                     if runtime::GOOS == "windows" {
@@ -61,41 +61,41 @@ export function test_look_path(mutable t: &testing::T) {
                         {
                             let (found, err) = look_path(good)
                             if err != nil or not strings::has_prefix(found, good) {
-                                t.common.fatalf("LookPath(%#q) = %#q, %v, want \"%s...\", nil", good, found, err, good)
+                                t.fatalf("LookPath(%#q) = %#q, %v, want \"%s...\", nil", good, found, err, good)
                             }
                         }
                     }
                     let (_, err) = look_path("execabs-test")
                     if errdot == "1" {
                         if err == nil {
-                            t.common.fatalf("LookPath didn't fail when finding a non-relative path")
+                            t.fatalf("LookPath didn't fail when finding a non-relative path")
                         } else if not errors::is(err, err_dot) {
-                            t.common.fatalf("LookPath returned unexpected error: want Is ErrDot, got %q", err)
+                            t.fatalf("LookPath returned unexpected error: want Is ErrDot, got %q", err)
                         }
                     } else {
                         if err != nil {
-                            t.common.fatalf("LookPath failed unexpectedly: %v", err)
+                            t.fatalf("LookPath failed unexpectedly: %v", err)
                         }
                     }
                     let mutable cmd = command("execabs-test")
                     if errdot == "1" {
                         if cmd.err == nil {
-                            t.common.fatalf("Command didn't fail when finding a non-relative path")
+                            t.fatalf("Command didn't fail when finding a non-relative path")
                         } else if not errors::is(cmd.err, err_dot) {
-                            t.common.fatalf("Command returned unexpected error: want Is ErrDot, got %q", cmd.err)
+                            t.fatalf("Command returned unexpected error: want Is ErrDot, got %q", cmd.err)
                         }
                         cmd.err = nil
                     } else {
                         if cmd.err != nil {
-                            t.common.fatalf("Command failed unexpectedly: %v", err)
+                            t.fatalf("Command failed unexpectedly: %v", err)
                         }
                     }
                     {
                         let err = cmd.run()
                         if err == nil {
-                            t.common.fatalf("Run did not fail: expected exec error")
+                            t.fatalf("Run did not fail: expected exec error")
                         } else if errors::is(err, err_dot) {
-                            t.common.fatalf("Run returned unexpected error ErrDot: want error like ENOEXEC: %q", err)
+                            t.fatalf("Run returned unexpected error ErrDot: want error like ENOEXEC: %q", err)
                         }
                     }
                 })
@@ -108,18 +108,18 @@ export function test_look_path(mutable t: &testing::T) {
         {
             let (found, err) = look_path(good)
             if err != nil or not strings::has_prefix(found, good) {
-                t.common.fatalf("LookPath(%#q) = %#q, %v, want \\\"%s...\\\", nil", good, found, err, good)
+                t.fatalf("LookPath(%#q) = %#q, %v, want \\\"%s...\\\", nil", good, found, err, good)
             }
         }
         {
             let (found, err) = look_path("execabs-test")
             if err != nil or not strings::has_prefix(found, good) {
-                t.common.fatalf("LookPath(%#q) = %#q, %v, want \\\"%s...\\\", nil", "execabs-test", found, err, good)
+                t.fatalf("LookPath(%#q) = %#q, %v, want \\\"%s...\\\", nil", "execabs-test", found, err, good)
             }
         }
         let cmd = command("execabs-test")
         if cmd.err != nil {
-            t.common.fatalf("Command(%#q).Err = %v; want nil", "execabs-test", cmd.err)
+            t.fatalf("Command(%#q).Err = %v; want nil", "execabs-test", cmd.err)
         }
     })
     t.run(path_var + "=$OTHER", function(mutable t: &testing::T) {
@@ -130,10 +130,10 @@ export function test_look_path(mutable t: &testing::T) {
             if errors::is(err, err_dot) {
                 want_err_dot = true
             } else if err == nil {
-                t.common.fatalf("with PATH='', LookPath(%#q) = %#q; want non-nil error", "execabs-test", found)
+                t.fatalf("with PATH='', LookPath(%#q) = %#q; want non-nil error", "execabs-test", found)
             }
         }
-        let dir = t.common.temp_dir()
+        let dir = t.temp_dir()
         let mutable executable = "execabs-test"
         if runtime::GOOS == "windows" {
             executable += ".exe"
@@ -141,7 +141,7 @@ export function test_look_path(mutable t: &testing::T) {
         {
             let err = os::write_file(filepath::join(dir, executable), [1, 2, 3], 0o777)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         t.setenv(path_var, dir + (filepath::LIST_SEPARATOR as string) + orig_path)
@@ -149,25 +149,25 @@ export function test_look_path(mutable t: &testing::T) {
         if want_err_dot {
             let want_found = filepath::join(".", executable)
             if found != want_found or not errors::is(err, err_dot) {
-                t.common.fatalf("LookPath(%#q) = %#q, %v, want %#q, Is ErrDot", "execabs-test", found, err, want_found)
+                t.fatalf("LookPath(%#q) = %#q, %v, want %#q, Is ErrDot", "execabs-test", found, err, want_found)
             }
         } else {
             let want_found = filepath::join(dir, executable)
             if found != want_found or err != nil {
-                t.common.fatalf("LookPath(%#q) = %#q, %v, want %#q, nil", "execabs-test", found, err, want_found)
+                t.fatalf("LookPath(%#q) = %#q, %v, want %#q, nil", "execabs-test", found, err, want_found)
             }
         }
     })
     let checker = function(test: string) -> (&testing::T) -> unit {
         return function(mutable t: &testing::T) {
-            t.common.helper()
-            t.common.logf("PATH=%s", os::getenv("PATH"))
+            t.helper()
+            t.logf("PATH=%s", os::getenv("PATH"))
             let (p, err) = look_path(test)
             if err == nil {
-                t.common.errorf("%q: error expected, got nil", test)
+                t.errorf("%q: error expected, got nil", test)
             }
             if p != "" {
-                t.common.errorf("%q: path returned should be \"\". Got %q", test, p)
+                t.errorf("%q: path returned should be \"\". Got %q", test, p)
             }
         }
     }

@@ -11,15 +11,15 @@ import testing
 
 export function test_orders(mutable t: &testing::T) {
     if not bytes::equal(elliptic::p224().params().n.bytes(), p224().n) {
-        t.common.errorf("P-224 order mismatch")
+        t.errorf("P-224 order mismatch")
     }
     if not bytes::equal(elliptic::p256().params().n.bytes(), p256().n) {
-        t.common.errorf("P-256 order mismatch")
+        t.errorf("P-256 order mismatch")
     }
     if not bytes::equal(elliptic::p384().params().n.bytes(), p384().n) {
-        t.common.errorf("P-384 order mismatch")
+        t.errorf("P-384 order mismatch")
     }
     if not bytes::equal(elliptic::p521().params().n.bytes(), p521().n) {
-        t.common.errorf("P-521 order mismatch")
+        t.errorf("P-521 order mismatch")
     }
 }

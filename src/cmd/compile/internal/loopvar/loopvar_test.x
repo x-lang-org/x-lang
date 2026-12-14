@@ -46,19 +46,19 @@ export function test_loop_var_go1_21(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     let gocmd = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let output = filepath::join(tmpdir, "foo.exe")
     for (i, tc) in cases {
         for f in tc.files {
@@ -66,32 +66,32 @@ export function test_loop_var_go1_21(mutable t: &testing::T) {
             let mutable cmd = testenv::command(t, gocmd, "build", "-o", output, "-gcflags=-lang=go1.21 -d=loopvar=" + tc.lv_flag, source)
             cmd.env = cmd.env.appending_all(["GOEXPERIMENT=loopvar", "HOME=" + tmpdir])
             cmd.dir = "testdata"
-            t.common.logf("File %s loopvar=%s expect '%s' exit code %d", f, tc.lv_flag, tc.build_expect, tc.expect_rc)
+            t.logf("File %s loopvar=%s expect '%s' exit code %d", f, tc.lv_flag, tc.build_expect, tc.expect_rc)
             let (mutable b, mutable e) = cmd.combined_output()
             if e != nil {
-                t.common.error(e)
+                t.error(e)
             }
             if tc.build_expect != "" {
                 let s = b as string
                 if not strings::contains(s, tc.build_expect) {
-                    t.common.errorf("File %s test %d expected to match '%s' with \n-----\n%s\n-----", f, i, tc.build_expect, s)
+                    t.errorf("File %s test %d expected to match '%s' with \n-----\n%s\n-----", f, i, tc.build_expect, s)
                 }
             }
             cmd = testenv::command(t, output)
             (b, e) = cmd.combined_output()
             if tc.expect_rc != 0 {
                 if e == nil {
-                    t.common.errorf("Missing expected error, file %s, case %d", f, i)
+                    t.errorf("Missing expected error, file %s, case %d", f, i)
                 } else {
                     {
                         let (mutable ee, ok) = try_as<&exec::ExitError>(e)
                         if not ok or ee.process_state.exit_code() != tc.expect_rc {
-                            t.common.error(e)
+                            t.error(e)
                         }
                     }
                 }
             } else if e != nil {
-                t.common.error(e)
+                t.error(e)
             }
         }
     }
@@ -102,19 +102,19 @@ export function test_loop_var_inlines_go1_21(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     let gocmd = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let root = "cmd/compile/internal/loopvar/testdata/inlines"
     let f = function(pkg: string) -> string {
         let mutable cmd = testenv::command(t, gocmd, "run", "-gcflags=" + root + "/...=-lang=go1.21", "-gcflags=" + pkg + "=-d=loopvar=1", root)
@@ -122,7 +122,7 @@ export function test_loop_var_inlines_go1_21(mutable t: &testing::T) {
         cmd.dir = filepath::join("testdata", "inlines")
         let (b, e) = cmd.combined_output()
         if e != nil {
-            t.common.error(e)
+            t.error(e)
         }
         return b as string
     }
@@ -130,21 +130,21 @@ export function test_loop_var_inlines_go1_21(mutable t: &testing::T) {
     let b = f(root + "/b")
     let c = f(root + "/c")
     let m = f(root)
-    t.common.log(a)
-    t.common.log(b)
-    t.common.log(c)
-    t.common.log(m)
+    t.log(a)
+    t.log(b)
+    t.log(c)
+    t.log(m)
     if not strings::contains(a, "f, af, bf, abf, cf sums = 100, 45, 100, 100, 100") {
-        t.common.errorf("Did not see expected value of a")
+        t.errorf("Did not see expected value of a")
     }
     if not strings::contains(b, "f, af, bf, abf, cf sums = 100, 100, 45, 45, 100") {
-        t.common.errorf("Did not see expected value of b")
+        t.errorf("Did not see expected value of b")
     }
     if not strings::contains(c, "f, af, bf, abf, cf sums = 100, 100, 100, 100, 45") {
-        t.common.errorf("Did not see expected value of c")
+        t.errorf("Did not see expected value of c")
     }
     if not strings::contains(m, "f, af, bf, abf, cf sums = 45, 100, 100, 100, 100") {
-        t.common.errorf("Did not see expected value of m")
+        t.errorf("Did not see expected value of m")
     }
 }
 
@@ -158,19 +158,19 @@ export function test_loop_var_hashes(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     let gocmd = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let root = "cmd/compile/internal/loopvar/testdata/inlines"
     let f = function(hash: string) -> string {
         let mutable cmd = testenv::command(t, gocmd, "run", "-trimpath", root)
@@ -181,25 +181,25 @@ export function test_loop_var_hashes(mutable t: &testing::T) {
     }
     for arg in ["v001100110110110010100100", "vx336ca4"] {
         let m = f(arg)
-        t.common.log(m)
+        t.log(m)
         let mutable m_count = count_matches(m, "loopvarhash triggered cmd/compile/internal/loopvar/testdata/inlines/main.go:27:6: .* 001100110110110010100100")
         let mutable other_count = strings::count(m, "loopvarhash")
         if m_count < 1 {
-            t.common.errorf("%s: did not see triggered main.go:27:6", arg)
+            t.errorf("%s: did not see triggered main.go:27:6", arg)
         }
         if m_count != other_count {
-            t.common.errorf("%s: too many matches", arg)
+            t.errorf("%s: too many matches", arg)
         }
         m_count = count_matches(m, "cmd/compile/internal/loopvar/testdata/inlines/main.go:27:6: .* \\[bisect-match 0x7802e115b9336ca4\\]")
         other_count = strings::count(m, "[bisect-match ")
         if m_count < 1 {
-            t.common.errorf("%s: did not see bisect-match for main.go:27:6", arg)
+            t.errorf("%s: did not see bisect-match for main.go:27:6", arg)
         }
         if m_count != other_count {
-            t.common.errorf("%s: too many matches", arg)
+            t.errorf("%s: too many matches", arg)
         }
         if not strings::contains(m, ", 100, 100, 100, 100") {
-            t.common.errorf("%s: did not see expected value of m run", arg)
+            t.errorf("%s: did not see expected value of m run", arg)
         }
     }
 }
@@ -210,14 +210,14 @@ export function test_loop_var_version_enable_flag(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
@@ -226,17 +226,17 @@ export function test_loop_var_version_enable_flag(mutable t: &testing::T) {
     cmd.dir = filepath::join("testdata")
     let (b, err) = cmd.combined_output()
     let m = b as string
-    t.common.log(m)
+    t.log(m)
     let y_count = strings::count(m, "opt.go:16:6: loop variable private now per-iteration, heap-allocated (loop inlined into ./opt.go:29)")
     let n_count = strings::count(m, "shared")
     if y_count != 1 {
-        t.common.errorf("yCount=%d != 1", y_count)
+        t.errorf("yCount=%d != 1", y_count)
     }
     if n_count > 0 {
-        t.common.errorf("nCount=%d > 0", n_count)
+        t.errorf("nCount=%d > 0", n_count)
     }
     if err != nil {
-        t.common.errorf("err=%v != nil", err)
+        t.errorf("err=%v != nil", err)
     }
 }
 
@@ -246,14 +246,14 @@ export function test_loop_var_version_enable_go_build(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
@@ -262,17 +262,17 @@ export function test_loop_var_version_enable_go_build(mutable t: &testing::T) {
     cmd.dir = filepath::join("testdata")
     let (b, err) = cmd.combined_output()
     let m = b as string
-    t.common.log(m)
+    t.log(m)
     let y_count = strings::count(m, "opt-122.go:18:6: loop variable private now per-iteration, heap-allocated (loop inlined into ./opt-122.go:31)")
     let n_count = strings::count(m, "shared")
     if y_count != 1 {
-        t.common.errorf("yCount=%d != 1", y_count)
+        t.errorf("yCount=%d != 1", y_count)
     }
     if n_count > 0 {
-        t.common.errorf("nCount=%d > 0", n_count)
+        t.errorf("nCount=%d > 0", n_count)
     }
     if err != nil {
-        t.common.errorf("err=%v != nil", err)
+        t.errorf("err=%v != nil", err)
     }
 }
 
@@ -282,14 +282,14 @@ export function test_loop_var_version_disable_flag(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
@@ -298,17 +298,17 @@ export function test_loop_var_version_disable_flag(mutable t: &testing::T) {
     cmd.dir = filepath::join("testdata")
     let (b, err) = cmd.combined_output()
     let m = b as string
-    t.common.log(m)
+    t.log(m)
     let y_count = strings::count(m, "opt.go:16:6: loop variable private now per-iteration, heap-allocated (loop inlined into ./opt.go:29)")
     let n_count = strings::count(m, "shared")
     if y_count != 0 {
-        t.common.errorf("yCount=%d != 0", y_count)
+        t.errorf("yCount=%d != 0", y_count)
     }
     if n_count > 0 {
-        t.common.errorf("nCount=%d > 0", n_count)
+        t.errorf("nCount=%d > 0", n_count)
     }
     if err == nil {
-        t.common.errorf("err=%v == nil", err)
+        t.errorf("err=%v == nil", err)
     }
 }
 
@@ -318,14 +318,14 @@ export function test_loop_var_version_disable_go_build(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
@@ -334,17 +334,17 @@ export function test_loop_var_version_disable_go_build(mutable t: &testing::T) {
     cmd.dir = filepath::join("testdata")
     let (b, err) = cmd.combined_output()
     let m = b as string
-    t.common.log(m)
+    t.log(m)
     let y_count = strings::count(m, "opt-121.go:18:6: loop variable private now per-iteration, heap-allocated (loop inlined into ./opt-121.go:31)")
     let n_count = strings::count(m, "shared")
     if y_count != 0 {
-        t.common.errorf("yCount=%d != 0", y_count)
+        t.errorf("yCount=%d != 0", y_count)
     }
     if n_count > 0 {
-        t.common.errorf("nCount=%d > 0", n_count)
+        t.errorf("nCount=%d > 0", n_count)
     }
     if err == nil {
-        t.common.errorf("err=%v == nil", err)
+        t.errorf("err=%v == nil", err)
     }
 }
 
@@ -357,25 +357,25 @@ export function test_loop_var_line_directive(mutable t: &testing::T) {
         "linux" | "darwin" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
+            t.skipf("Slow test, usually avoid it, os=%s not linux or darwin", runtime::GOOS)
         }
     }
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
+            t.skipf("Slow test, usually avoid it, arch=%s not amd64 or arm64", runtime::GOARCH)
         }
     }
     testenv::must_have_go_build(t)
     let gocmd = testenv::go_tool_path(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let output = filepath::join(tmpdir, "foo.exe")
     let gomod_path = filepath::join(tmpdir, "go.mod")
     {
         let err = os::write_file(gomod_path, "module test\n\ngo 1.21\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let test_file = "range_esc_closure_linedir.go"
@@ -383,12 +383,12 @@ export function test_loop_var_line_directive(mutable t: &testing::T) {
     let dst_path = filepath::join(tmpdir, test_file)
     let (src, mutable err) = os::read_file(src_path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = os::write_file(dst_path, src, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, gocmd, "build", "-o", output, ".")
@@ -396,14 +396,14 @@ export function test_loop_var_line_directive(mutable t: &testing::T) {
     let mutable b: [byte] = nil
     (b, err) = cmd.combined_output()
     if err != nil {
-        t.common.logf("build output: %s", b)
-        t.common.fatal(err)
+        t.logf("build output: %s", b)
+        t.fatal(err)
     }
-    t.common.logf("build output: %s", b)
+    t.logf("build output: %s", b)
     cmd = testenv::command(t, output)
     (b, err) = cmd.combined_output()
-    t.common.logf("run output: %s", b)
+    t.logf("run output: %s", b)
     if err != nil {
-        t.common.errorf("expected success (exit code 0), got: %v", err)
+        t.errorf("expected success (exit code 0), got: %v", err)
     }
 }

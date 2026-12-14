@@ -8,6 +8,8 @@
 // Translated from go1.27.5 src/runtime/preempt_noxreg.go
 module runtime
 
+import unsafe as _
+
 struct XRegPerG {}
 
 struct XRegPerP {}
@@ -16,12 +18,15 @@ struct XRegPerP {}
 // xRegState on a noxreg architecture.
 struct XRegState {}
 
+//go:linkname x_reg_init_alloc runtime.xRegInitAlloc
 function x_reg_init_alloc() {
 }
 
+//go:linkname x_reg_save runtime.xRegSave
 function x_reg_save(gp: &G) {
 }
 
+//go:linkname x_reg_restore runtime.xRegRestore
 //go:nosplit
 function x_reg_restore(gp: &G) {
 }
@@ -29,5 +34,6 @@ function x_reg_restore(gp: &G) {
 function (&XRegPerP).free() {
 }
 
+//go:linkname x_reg_scan runtime.xRegScan
 function x_reg_scan(gp: &G, gcw: &GcWork, state: &StackScanState) {
 }

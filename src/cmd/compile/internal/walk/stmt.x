@@ -64,7 +64,7 @@ function walk_stmt(mutable n: ir::Node) -> ir::Node {
             if ir::cur_func.num_defers > MAX_OPEN_DEFERS or n.defer_at != nil {
                 ir::cur_func.set_open_coded_defer_disallowed(true)
             }
-            if n.mini_stmt.mini_node.esc() != ir::ESC_NEVER {
+            if n.esc() != ir::ESC_NEVER {
                 ir::cur_func.set_open_coded_defer_disallowed(true)
             }
             {
@@ -90,7 +90,7 @@ function walk_stmt(mutable n: ir::Node) -> ir::Node {
         }
         ir::OTAILCALL => {
             let mutable n = assert_as<&ir::TailCallStmt>(n)
-            if n.call.mini_expr.mini_node.op() == ir::OCALLINTER {
+            if n.call.op() == ir::OCALLINTER {
                 usemethod(n.call)
                 reflectdata::mark_used_iface_method(n.call)
             }
@@ -98,7 +98,7 @@ function walk_stmt(mutable n: ir::Node) -> ir::Node {
             n.call.fun = walk_expr(n.call.fun, &init)
             if init.length() > 0 {
                 init.append(n)
-                return ir::new_block_stmt(n.mini_stmt.mini_node.pos(), init)
+                return ir::new_block_stmt(n.pos(), init)
             }
             return n
         }
@@ -158,7 +158,7 @@ function walk_for(mutable n: &ir::ForStmt) -> ir::Node {
 function valid_go_defer_call(call: ir::Node) -> boolean {
     {
         let (mutable call, ok) = try_as<&ir::CallExpr>(call)
-        if ok and call.mini_expr.mini_node.op() == ir::OCALLFUNC and call.keep_alive.length() == 0 {
+        if ok and call.op() == ir::OCALLFUNC and call.keep_alive.length() == 0 {
             let mutable sig = call.fun.type()
             return sig.num_params() + sig.num_results() == 0
         }
@@ -169,21 +169,21 @@ function valid_go_defer_call(call: ir::Node) -> boolean {
 // walk_go_defer walks an OGO or ODEFER node.
 function walk_go_defer(mutable n: &ir::GoDeferStmt) -> ir::Node {
     if not valid_go_defer_call(n.call) {
-        base::fatalf_at(n.mini_stmt.mini_node.pos(), "invalid %v call: %v", n.mini_stmt.mini_node.op(), n.call)
+        base::fatalf_at(n.pos(), "invalid %v call: %v", n.op(), n.call)
     }
     let mutable init: ir::Nodes = nil
     let mutable call = assert_as<&ir::CallExpr>(n.call)
     call.fun = walk_expr(call.fun, &init)
     if init.length() > 0 {
         init.append(n)
-        return ir::new_block_stmt(n.mini_stmt.mini_node.pos(), init)
+        return ir::new_block_stmt(n.pos(), init)
     }
     return n
 }
 
 // walk_if walks an OIF node.
 function walk_if(mutable n: &ir::IfStmt) -> ir::Node {
-    n.cond = walk_expr(n.cond, n.mini_stmt.ptr_init())
+    n.cond = walk_expr(n.cond, n.ptr_init())
     walk_stmt_list(n.body)
     walk_stmt_list(n.else)
     return n

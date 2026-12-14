@@ -194,8 +194,8 @@ function is_generic(t: Type) -> boolean {
     return named != nil and named.obj_field != nil and named.inst == nil and named.type_params().len() > 0
 }
 
-// comparable reports whether values of type T are comparable.
-export function comparable(t: Type) -> boolean {
+// comparable_val reports whether values of type T are comparable.
+export function comparable_val(t: Type) -> boolean {
     return comparable_type(t, true, nil) == nil
 }
 

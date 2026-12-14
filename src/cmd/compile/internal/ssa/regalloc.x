@@ -149,14 +149,9 @@ type Register_inner = uint8
 
 const NO_REGISTER: Register_inner = 255
 
+//go:linkname no_registers cmd/compile/internal/ssa.noRegisters
 // For bulk initializing
-let no_registers: [Register_inner; 32] = [
-    NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER,
-    NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER,
-    NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER,
-    NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER,
-    NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER
-]
+let no_registers: [Register_inner; 32] = ([Register_inner; 32]) { NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER }
 
 // A regMask encodes a set of machine registers.
 struct RegMask {
@@ -190,6 +185,7 @@ function (r: RegMask).pick_reg() -> Register_inner {
     return (bits::trailing_zeros64(r.v2) + 64) as Register_inner
 }
 
+//go:linkname reg_mask_at cmd/compile/internal/ssa.regMaskAt
 function reg_mask_at(i: Register_inner) -> RegMask {
     if i < 64 {
         return RegMask { v1: 1 << i }
@@ -258,6 +254,7 @@ export function (mutable s: &RegAllocState).reg_mask_string(mutable m: RegMask) 
     return str
 }
 
+//go:linkname count_regs cmd/compile/internal/ssa.countRegs
 // count_regs returns the number of set bits in the register mask.
 function count_regs(r: RegMask) -> integer {
     return bits::ones_count64(r.v1) + bits::ones_count64(r.v2)
@@ -594,6 +591,7 @@ function (mutable s: &RegAllocState).alloc_val_to_reg(mutable v: &Value, mutable
     return c
 }
 
+//go:linkname is_leaf cmd/compile/internal/ssa.isLeaf
 // is_leaf reports whether f performs any calls.
 function is_leaf(f: &Func) -> boolean {
     for b in f.blocks {
@@ -911,8 +909,9 @@ function (s: &RegAllocState).is_g_reg(r: Register_inner) -> boolean {
     return s.f.config.has_g_reg and s.g_reg == r
 }
 
+//go:linkname tmp_val cmd/compile/internal/ssa.tmpVal
 // Dummy value used to represent the value being held in a temporary register.
-let mutable tmp_val = Value {}
+let mutable tmp_val: Value
 
 function (mutable s: &RegAllocState).regalloc(mutable f: &Func) {
     let mutable reg_val_live_set = f.new_sparse_set(f.num_values())
@@ -2790,6 +2789,7 @@ function (mutable s: &RegAllocState).compute_desired() {
     }
 }
 
+//go:linkname update_live cmd/compile/internal/ssa.updateLive
 // update_live updates a given liveInfo slice with the contents of t
 function update_live(mutable t: &SparseMapPos, mutable live: [LiveInfo]) -> [LiveInfo] {
     live = live[..<0]
@@ -2802,6 +2802,7 @@ function update_live(mutable t: &SparseMapPos, mutable live: [LiveInfo]) -> [Liv
     return live
 }
 
+//go:linkname branch_distance cmd/compile/internal/ssa.branchDistance
 // branch_distance calculates the distance between a block and a
 // successor in pseudo-instructions. This is used to indicate
 // likeliness
@@ -2877,7 +2878,7 @@ function (d: &DesiredState).get(vid: ID) -> [Register_inner; 4] {
             return e.regs
         }
     }
-    return [NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER]
+    return ([Register_inner; 4]) { NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER }
 }
 
 // DesiredState.add records that we'd like value vid to be in register r.
@@ -2906,7 +2907,7 @@ function (mutable d: &DesiredState).add(vid: ID, r: Register_inner) {
         e.regs[0] = r
         return
     }
-    d.entries = d.entries.appending(DesiredStateEntry { id: vid, regs: [r, NO_REGISTER, NO_REGISTER, NO_REGISTER] })
+    d.entries = d.entries.appending(DesiredStateEntry { id: vid, regs: ([Register_inner; 4]) { r, NO_REGISTER, NO_REGISTER, NO_REGISTER } })
 }
 
 function (mutable d: &DesiredState).add_list(vid: ID, regs: [Register_inner; 4]) {
@@ -2972,7 +2973,7 @@ function (mutable d: &DesiredState).remove(vid: ID) -> [Register_inner; 4] {
             return regs
         }
     }
-    return [NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER]
+    return ([Register_inner; 4]) { NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER }
 }
 
 // DesiredState.merge merges another desired state x into d. Returns whether the set has

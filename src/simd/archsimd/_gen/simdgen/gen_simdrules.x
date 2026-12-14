@@ -531,7 +531,7 @@ function write_simd_rules(ops: [Operation]) -> &bytes::Buffer {
             buffer.write_string(rule)
         }
     }
-    let mutable masked_merge_opts_rules = []
+    let mutable masked_merge_opts_rules: [string] = []
     for (asm, rule) in masked_merge_opts {
         if not asm_check[asm] {
             continue

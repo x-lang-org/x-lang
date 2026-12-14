@@ -28,7 +28,7 @@ struct MOS {
 type LibcFunc = uintptr
 
 //go:linkname asmsysvicall6x runtime.asmsysvicall6
-let mutable asmsysvicall6x: LibcFunc = 0
+let mutable asmsysvicall6x: LibcFunc
 
 extern function asmsysvicall6()
 
@@ -63,6 +63,7 @@ function sysvicall1(fn: &LibcFunc, a1: uintptr) -> uintptr {
     return r1
 }
 
+//go:linkname sysvicall1_err runtime.sysvicall1Err
 // sysvicall1_err returns both the system call result and the errno value.
 // This is used by sysvicall1 and pipe.
 //go:nosplit
@@ -96,6 +97,7 @@ function sysvicall2(fn: &LibcFunc, a1: uintptr, a2: uintptr) -> uintptr {
     return r1
 }
 
+//go:linkname sysvicall2_err runtime.sysvicall2Err
 // sysvicall2_err returns both the system call result and the errno value.
 // This is used by sysvicall2 and pipe2.
 function sysvicall2_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr) -> (uintptr, uintptr) {
@@ -128,6 +130,7 @@ function sysvicall3(fn: &LibcFunc, a1: uintptr, a2: uintptr, a3: uintptr) -> uin
     return r1
 }
 
+//go:linkname sysvicall3_err runtime.sysvicall3Err
 // sysvicall3_err returns both the system call result and the errno value.
 // This is used by sysvicall3 and write1.
 function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr) {
@@ -235,3 +238,6 @@ function sysvicall6(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
 function issetugid() -> int32 {
     return sysvicall0(&libc_issetugid) as int32
 }
+
+//go:cgo_unsafe_args
+//go:cgo_unsafe_args

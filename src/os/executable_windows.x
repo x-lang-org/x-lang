@@ -7,7 +7,9 @@ module os
 
 import internal.syscall.windows
 import syscall
+import unsafe as _
 
+//go:linkname get_module_file_name os.getModuleFileName
 function get_module_file_name(handle: syscall::Handle) -> (string, Error) {
     let mutable n = 1024 as uint32
     let mutable buf: [uint16] = nil
@@ -25,6 +27,7 @@ function get_module_file_name(handle: syscall::Handle) -> (string, Error) {
     return (syscall::utf16_to_string(buf), nil)
 }
 
+//go:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     return get_module_file_name(0)
 }

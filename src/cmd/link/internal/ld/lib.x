@@ -125,7 +125,7 @@ function (mutable ctxt: &Link).set_arch_syms() {
             }
         }
     }
-    if ctxt.target.is_elf() {
+    if ctxt.target.is_elf_inner() {
         ctxt.mk_arch_sym(".rel", 0, &ctxt.arch_syms.rel)
         ctxt.mk_arch_sym(".rela", 0, &ctxt.arch_syms.rela)
         ctxt.mk_arch_sym(".rel.plt", 0, &ctxt.arch_syms.rel_plt)
@@ -166,15 +166,15 @@ export struct Arch {
     export elf: ELFArch,
 }
 
-let mutable thearch = Arch {}
+let mutable thearch: Arch
 
-let mutable lc_size: int32 = 0
+let mutable lc_size: int32
 
-let mutable rpath = Rpath {}
+let mutable rpath: Rpath
 
-let mutable sp_size: int32 = 0
+let mutable sp_size: int32
 
-let mutable sym_size: int32 = 0
+let mutable sym_size: int32
 
 // Symbol version of ABIInternal symbols. It is sym.SymVerABIInternal if ABI wrappers
 // are used, 0 otherwise.
@@ -202,46 +202,46 @@ export function (mutable ctxt: &Link).need_code_sign() -> boolean {
     return ctxt.target.is_darwin() and ctxt.target.is_arm64()
 }
 
-let mutable dynlib: [string] = nil
+let mutable dynlib: [string]
 
-let mutable ldflag: [string] = nil
+let mutable ldflag: [string]
 
-let mutable havedynamic: integer = 0
+let mutable havedynamic: integer
 
-export let mutable funcalign: integer = 0
+export let mutable funcalign: integer
 
-let mutable iscgo: boolean = false
+let mutable iscgo: boolean
 
-let mutable elfglobalsymndx: integer = 0
+let mutable elfglobalsymndx: integer
 
-let mutable interpreter: string = ""
+let mutable interpreter: string
 
-let mutable debug_s: boolean = false
+let mutable debug_s: boolean
 
-export let mutable headr: int32 = 0
+export let mutable headr: int32
 
-let mutable nerrors: integer = 0
+let mutable nerrors: integer
 
-let mutable liveness: int64 = 0
+let mutable liveness: int64
 
 // See -strictdups command line flag.
-let mutable check_strict_dups: integer = 0
+let mutable check_strict_dups: integer
 
-let mutable strict_dup_msg_count: integer = 0
+let mutable strict_dup_msg_count: integer
 
-export let mutable segtext = sym::Segment {}
+export let mutable segtext: sym::Segment
 
-export let mutable segrodata = sym::Segment {}
+export let mutable segrodata: sym::Segment
 
-export let mutable segrelrodata = sym::Segment {}
+export let mutable segrelrodata: sym::Segment
 
-export let mutable segdata = sym::Segment {}
+export let mutable segdata: sym::Segment
 
-export let mutable segdwarf = sym::Segment {}
+export let mutable segdwarf: sym::Segment
 
-export let mutable segpdata = sym::Segment {}
+export let mutable segpdata: sym::Segment
 
-export let mutable segxdata = sym::Segment {}
+export let mutable segxdata: sym::Segment
 
 export let segments: [&sym::Segment] = [&segtext, &segrodata, &segrelrodata, &segdata, &segdwarf, &segpdata, &segxdata]
 
@@ -255,19 +255,19 @@ let mutable externalobj = false
 // dynimportfail is a list of packages for which generating
 // the dynimport file, _cgo_import.go, failed. If there are
 // any of these objects, we must link externally. Issue 52863.
-let mutable dynimportfail: [string] = nil
+let mutable dynimportfail: [string]
 
 // preferlinkext is a list of packages for which the Go command
 // noticed use of peculiar C flags. If we see any of these,
 // default to linking externally unless overridden by the
 // user. See issues #58619, #58620, and #58848.
-let mutable preferlinkext: [string] = nil
+let mutable preferlinkext: [string]
 
 // unknown_obj_format is set to true if we see an object whose
 // format we don't recognize.
 let mutable unknown_obj_format = false
 
-let mutable theline: string = ""
+let mutable theline: string
 
 export function lflag(mutable ctxt: &Link, arg: string) {
     ctxt.libdir = ctxt.libdir.appending(arg)
@@ -764,7 +764,7 @@ function (mutable ctxt: &Link).linksetup() {
         }
     }
     ctxt.library = postorder(ctxt.library)
-    let mutable intlibs = []
+    let mutable intlibs: [boolean] = []
     for lib in ctxt.library {
         intlibs = intlibs.appending(is_runtime_dep_pkg(lib.pkg))
     }
@@ -855,7 +855,7 @@ function nextar(mutable bp: &bio::Reader, mutable off: int64, mutable a: &ArHdr)
         off += 1
     }
     bp.must_seek(off, 0)
-    let buf: [byte; 60] = ([byte; 60])::zero()
+    let buf: [byte; SAR_HDR] = ([byte; 60])::zero()
     {
         let (n, err) = io::read_full(bp, buf[..])
         if err != nil {
@@ -956,7 +956,7 @@ export struct Hostobj {
     length: int64,
 }
 
-let mutable hostobj: [Hostobj] = nil
+let mutable hostobj: [Hostobj]
 
 // These packages can use internal linking mode.
 // Others trigger external mode.
@@ -1286,7 +1286,7 @@ function (mutable ctxt: &Link).hostlink() {
             argv = argv.appending("-Wl,-bbigtoc")
         }
     }
-    if ctxt.target.is_ppc64() and ctxt.target.is_elf() and buildcfg::goppc64 >= 10 {
+    if ctxt.target.is_ppc64() and ctxt.target.is_elf_inner() and buildcfg::goppc64 >= 10 {
         if not linker_flag_supported(ctxt.target.arch, argv[0], "", "-mcpu=power10") {
             exitf("The external toolchain does not support -mcpu=power10. " + " This is required to externally link GOPPC64 >= power10")
         }
@@ -1814,7 +1814,7 @@ function (mutable ctxt: &Link).pass_long_args_in_response_file(argv: [string], a
     return [argv[0], "@" + response]
 }
 
-let mutable create_trivial_c_once = sync::Once {}
+let mutable create_trivial_c_once: sync::Once
 
 function linker_flag_supported(arch: &sys::Arch, linker: string, alt_linker: string, flag: string) -> boolean {
     create_trivial_c_once.do(function() {
@@ -1984,8 +1984,8 @@ function ldobj(mutable ctxt: &Link, mutable f: &bio::Reader, mutable lib: &sym::
     let mutable c3 = bgetc(f)
     let c4 = bgetc(f)
     f.must_seek(start, 0)
-    let unit = &sym::CompilationUnit { lib: lib }
-    lib.units = lib.units.appending(unit)
+    let unit_val = &sym::CompilationUnit { lib: lib }
+    lib.units = lib.units.appending(unit_val)
     let magic = ((c1 as uint32) << 24) | ((c2 as uint32) << 16) | ((c3 as uint32) << 8) | (c4 as uint32)
     if magic == 0x7f454c46 {
         let ldelf = function(mutable ctxt: &Link, f: &bio::Reader, pkg: string, length: int64, pn: string) {
@@ -2095,7 +2095,7 @@ function ldobj(mutable ctxt: &Link, mutable f: &bio::Reader, mutable lib: &sym::
     f.must_seek(import0, 0)
     ldpkg(ctxt, f, lib, import1 - import0 - 2, pn)
     f.must_seek(import1, 0)
-    let fingerprint = ctxt.loader.preload(ctxt.inc_version(), f, lib, unit, eof - f.offset())
+    let fingerprint = ctxt.loader.preload(ctxt.inc_version(), f, lib, unit_val, eof - f.offset())
     if not fingerprint.is_zero() {
         if lib.fingerprint.is_zero() {
             lib.fingerprint = fingerprint
@@ -2614,7 +2614,7 @@ export function add_got_sym(mutable target: &Target, mutable ldr: &loader::Loade
     let mutable got = ldr.make_symbol_updater(syms.got)
     ldr.set_got(s, got.size() as int32)
     got.add_uint(target.arch, 0)
-    if target.is_elf() {
+    if target.is_elf_inner() {
         if target.arch.ptr_size == 8 {
             let mutable rela = ldr.make_symbol_updater(syms.rela)
             rela.add_addr_plus(target.arch, got.sym(), ldr.sym_got(s) as int64)
@@ -2636,7 +2636,7 @@ export function add_got_sym(mutable target: &Target, mutable ldr: &loader::Loade
     }
 }
 
-let mutable hostobjcounter: integer = 0
+let mutable hostobjcounter: integer
 
 // capture_host_obj writes out the content of a host object (pulled from
 // an archive or loaded from a *.o file directly) to a directory

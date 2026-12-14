@@ -82,7 +82,7 @@ function (mutable c: &Conn).make_client_hello() -> (&ClientHelloMsg, {CurveID: &
         ocsp_stapling: true,
         scts: true,
         server_name: hostname_in_sni(config.server_name),
-        supported_curves: config.curve_preferences(max_version),
+        supported_curves: config.curve_preferences_inner(max_version),
         supported_points: [POINT_FORMAT_UNCOMPRESSED],
         secure_renegotiation_supported: true,
         alpn_protocols: config.next_protos,
@@ -94,20 +94,20 @@ function (mutable c: &Conn).make_client_hello() -> (&ClientHelloMsg, {CurveID: &
     if c.handshakes > 0 {
         hello.secure_renegotiation = c.client_finished[..]
     }
-    hello.cipher_suites = config.cipher_suites(has_aesgcm_hardware_support)
+    hello.cipher_suites = config.cipher_suites_inner(has_aesgcm_hardware_support)
     if max_version < VERSION_TLS12 {
         hello.cipher_suites = slices::delete_func(hello.cipher_suites, function(id: uint16) -> boolean {
             return cipher_suite_by_id(id).flags & SUITE_TLS12 != 0
         })
     }
-    let (_, mutable err) = io::read_full(config.rand(), hello.random)
+    let (_, mutable err) = io::read_full(config.rand_inner(), hello.random)
     if err != nil {
         return (nil, nil, nil, errors::new("tls: short read from Rand: " + err.error()))
     }
     if c.quic == nil {
         hello.session_id = ([byte])::with_length(32)
         {
-            let (_, err) = io::read_full(config.rand(), hello.session_id)
+            let (_, err) = io::read_full(config.rand_inner(), hello.session_id)
             if err != nil {
                 return (nil, nil, nil, errors::new("tls: short read from Rand: " + err.error()))
             }
@@ -193,7 +193,7 @@ function (mutable c: &Config).client_key_shares(curves: [CurveID]) -> ({CurveID:
         }
         let mutable priv: &KeySharePrivateKeys = nil
         let mutable group_shares: [KeyShare] = nil
-        (priv, group_shares, err) = ke.key_shares(c.rand())
+        (priv, group_shares, err) = ke.key_shares(c.rand_inner())
         if err != nil {
             return (nil, nil, err)
         }
@@ -257,7 +257,7 @@ function (mutable c: &Conn).client_handshake(ctx: context::Context) -> Error {
         ech.inner_hello = hello.clone()
         hello.server_name = ech.config.public_name as string
         hello.random = ([byte])::with_length(32)
-        (_, err) = io::read_full(c.config.rand(), hello.random)
+        (_, err) = io::read_full(c.config.rand_inner(), hello.random)
         if err != nil {
             return errors::new("tls: short read from Rand: " + err.error())
         }
@@ -374,7 +374,7 @@ function (mutable c: &Conn).load_session(mutable hello: &ClientHelloMsg) -> (&Se
     if not vers_ok {
         return (nil, nil, nil, nil)
     }
-    if c.config.time().after(session.peer_certificates[0].not_after) {
+    if c.config.time_inner().after(session.peer_certificates[0].not_after) {
         c.config.client_session_cache.put(cache_key, nil)
         return (nil, nil, nil, nil)
     }
@@ -388,7 +388,7 @@ function (mutable c: &Conn).load_session(mutable hello: &ClientHelloMsg) -> (&Se
                 return (nil, nil, nil, nil)
             }
         }
-        let opts = x509::VerifyOptions { current_time: c.config.time(), roots: c.config.root_c_as, key_usages: [x509::EXT_KEY_USAGE_SERVER_AUTH] }
+        let opts = x509::VerifyOptions { current_time: c.config.time_inner(), roots: c.config.root_c_as, key_usages: [x509::EXT_KEY_USAGE_SERVER_AUTH] }
         if not any_valid_verified_chain(session.verified_chains, opts) {
             c.config.client_session_cache.put(cache_key, nil)
             return (nil, nil, nil, nil)
@@ -410,7 +410,7 @@ function (mutable c: &Conn).load_session(mutable hello: &ClientHelloMsg) -> (&Se
         hello.session_ticket = session.ticket
         return (session, early_secret, binder_key, err)
     }
-    if c.config.time().after(time::unix(session.use_by as int64, 0)) {
+    if c.config.time_inner().after(time::unix(session.use_by as int64, 0)) {
         c.config.client_session_cache.put(cache_key, nil)
         return (nil, nil, nil, nil)
     }
@@ -442,7 +442,7 @@ function (mutable c: &Conn).load_session(mutable hello: &ClientHelloMsg) -> (&Se
             }
         }
     }
-    let ticket_age = c.config.time().sub(time::unix(session.created_at as int64, 0))
+    let ticket_age = c.config.time_inner().sub(time::unix(session.created_at as int64, 0))
     let identity = PskIdentity { label: session.ticket, obfuscated_ticket_age: ((ticket_age / time::MILLISECOND) as uint32) + session.age_add }
     hello.psk_identities = [identity]
     hello.psk_binders = [([byte])::with_length(cipher_suite.hash.size())]
@@ -776,7 +776,7 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
             if sig_type == SIGNATURE_RSAPSS {
                 sign_opts = &rsa::PSSOptions { salt_length: rsa::PSS_SALT_LENGTH_EQUALS_HASH, hash: sig_hash }
             }
-            (cert_verify.signature, err) = crypto::sign_message(key, c.config.rand(), hs.finished_hash.buffer, sign_opts)
+            (cert_verify.signature, err) = crypto::sign_message(key, c.config.rand_inner(), hs.finished_hash.buffer, sign_opts)
             if err != nil {
                 c.send_alert(ALERT_INTERNAL_ERROR)
                 return err
@@ -792,7 +792,7 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
                 return err
             }
             let signed = hs.finished_hash.hash_for_client_certificate(sig_type)
-            (cert_verify.signature, err) = key.sign(c.config.rand(), signed, sig_hash)
+            (cert_verify.signature, err) = key.sign(c.config.rand_inner(), signed, sig_hash)
             if err != nil {
                 c.send_alert(ALERT_INTERNAL_ERROR)
                 return err
@@ -1080,7 +1080,7 @@ function (mutable c: &Conn).verify_server_certificate(certificates: [[byte]]) ->
         } else {
             let mutable opts = x509::VerifyOptions {
                 roots: c.config.root_c_as,
-                current_time: c.config.time(),
+                current_time: c.config.time_inner(),
                 dns_name: c.server_name,
                 intermediates: x509::new_cert_pool(),
             }
@@ -1101,7 +1101,7 @@ function (mutable c: &Conn).verify_server_certificate(certificates: [[byte]]) ->
     } else if not c.config.insecure_skip_verify {
         let mutable opts = x509::VerifyOptions {
             roots: c.config.root_c_as,
-            current_time: c.config.time(),
+            current_time: c.config.time_inner(),
             dns_name: c.config.server_name,
             intermediates: x509::new_cert_pool(),
         }

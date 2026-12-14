@@ -11,7 +11,9 @@ import fmt
 import internal.chacha8rand as .
 import slices
 import testing
+import unsafe as _
 
+//go:linkname test_output internal/chacha8rand.TestOutput
 export function test_output(mutable t: &testing::T) {
     let mutable s: State = chacha8rand::State {}
     s.init(seed)
@@ -20,7 +22,7 @@ export function test_output(mutable t: &testing::T) {
             let (x, ok) = s.next()
             if ok {
                 if x != output[i] {
-                    t.common.errorf("#%d: have %#x want %#x", i, x, output[i])
+                    t.errorf("#%d: have %#x want %#x", i, x, output[i])
                 }
                 break
             }
@@ -29,6 +31,7 @@ export function test_output(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_marshal internal/chacha8rand.TestMarshal
 export function test_marshal(mutable t: &testing::T) {
     let mutable s: State = chacha8rand::State {}
     s.init(seed)
@@ -38,12 +41,12 @@ export function test_marshal(mutable t: &testing::T) {
             s = State {}
             let err = unmarshal(&s, b)
             if err != nil {
-                t.common.fatalf("#%d: Unmarshal: %v", i, err)
+                t.fatalf("#%d: Unmarshal: %v", i, err)
             }
             let (x, ok) = s.next()
             if ok {
                 if x != output[i] {
-                    t.common.fatalf("#%d: have %#x want %#x", i, x, output[i])
+                    t.fatalf("#%d: have %#x want %#x", i, x, output[i])
                 }
                 break
             }
@@ -52,16 +55,18 @@ export function test_marshal(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_reseed internal/chacha8rand.TestReseed
 export function test_reseed(mutable t: &testing::T) {
     let mutable s: State = chacha8rand::State {}
     s.init(seed)
     let old = seed(&s)
     s.reseed()
     if seed(&s) == old {
-        t.common.errorf("Reseed did not change seed")
+        t.errorf("Reseed did not change seed")
     }
 }
 
+//go:linkname benchmark_block internal/chacha8rand.BenchmarkBlock
 export function benchmark_block(mutable b: &testing::B) {
     let mutable seed: [uint64; 4] = ([uint64; 4])::zero()
     let mutable blocks: [uint64; 32] = ([uint64; 32])::zero()
@@ -75,13 +80,14 @@ export function benchmark_block(mutable b: &testing::B) {
     b.set_bytes(32 * 8)
 }
 
+//go:linkname test_block_generic internal/chacha8rand.TestBlockGeneric
 export function test_block_generic(mutable t: &testing::T) {
     let mutable b1: [uint64; 32] = ([uint64; 32])::zero()
     let mutable b2: [uint64; 32] = ([uint64; 32])::zero()
     let s = seed
-    let mutable seed: [uint64; 4] = [binary::little_endian.uint64(s[0 * 8..]), binary::little_endian.uint64(s[1 * 8..]), binary::little_endian.uint64(s[2 * 8..]), binary::little_endian.uint64(s[3 * 8..])]
-    block(&seed, &b1, 4)
-    block_generic(&seed, &b2, 4)
+    let mutable seed_1 = ([uint64; 4]) { binary::little_endian.uint64(s[0 * 8..]), binary::little_endian.uint64(s[1 * 8..]), binary::little_endian.uint64(s[2 * 8..]), binary::little_endian.uint64(s[3 * 8..]) }
+    block(&seed_1, &b1, 4)
+    block_generic(&seed_1, &b2, 4)
     if not slices::equal(b1[..], b2[..]) {
         let mutable out = bytes::Buffer {}
         fmt::fprintf(&out, "%-18s %-18s\n", "block", "block_generic")
@@ -92,7 +98,7 @@ export function test_block_generic(mutable t: &testing::T) {
             }
             fmt::fprintf(&out, "%#016x %#016x%s\n", b1[i], b2[i], suffix)
         }
-        t.common.errorf("block and block_generic disagree:\n%s", out.string())
+        t.errorf("block and block_generic disagree:\n%s", out.string())
     }
 }
 

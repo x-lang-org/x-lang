@@ -304,7 +304,7 @@ function type_ok_for_cgo_call(t: types::Type, mutable m: {types::Type: boolean})
         }
         &types::Struct as t => {
             for field in t.fields() {
-                if not type_ok_for_cgo_call(field.object.type(), m) {
+                if not type_ok_for_cgo_call(field.type(), m) {
                     return false
                 }
             }

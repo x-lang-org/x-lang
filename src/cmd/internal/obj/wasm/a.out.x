@@ -5,8 +5,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/wasm/a.out.go
 module wasm
 
-import cmd.internal.obj
-
 // mark flags
 export const DONE = 1
 

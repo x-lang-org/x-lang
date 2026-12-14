@@ -13,9 +13,9 @@ import time
 struct StreamsState {
     queue: Queue<&Stream>,
     streams: {StreamID: MaybeStream},
-    local_limit: [LocalStreamLimits; 2],
-    remote_limit: [RemoteStreamLimits; 2],
-    peer_initial_max_stream_data_remote: [int64; 2],
+    local_limit: [LocalStreamLimits; STREAM_TYPE_COUNT],
+    remote_limit: [RemoteStreamLimits; STREAM_TYPE_COUNT],
+    peer_initial_max_stream_data_remote: [int64; STREAM_TYPE_COUNT],
     peer_initial_max_stream_data_bidi_local: int64,
     inflow: ConnInflow,
     outflow: ConnOutflow,
@@ -35,8 +35,8 @@ function (mutable c: &Conn).streams_init() {
     c.streams.queue = new_queue<&Stream>()
     c.streams.local_limit[BIDI_STREAM].init()
     c.streams.local_limit[UNI_STREAM].init()
-    c.streams.remote_limit[BIDI_STREAM].init(c.config.max_bidi_remote_streams())
-    c.streams.remote_limit[UNI_STREAM].init(c.config.max_uni_remote_streams())
+    c.streams.remote_limit[BIDI_STREAM].init(c.config.max_bidi_remote_streams_inner())
+    c.streams.remote_limit[UNI_STREAM].init(c.config.max_uni_remote_streams_inner())
     c.inflow_init()
 }
 
@@ -76,11 +76,11 @@ function (mutable c: &Conn).new_local_stream(ctx: context::Context, styp: Stream
         return (nil, err)
     }
     let mutable s = new_stream(c, new_stream_id(c.side, styp, num))
-    s.outmaxbuf = c.config.max_stream_write_buffer_size()
+    s.outmaxbuf = c.config.max_stream_write_buffer_size_inner()
     s.outwin = c.streams.peer_initial_max_stream_data_remote[styp]
     if styp == BIDI_STREAM {
-        s.inmaxbuf = c.config.max_stream_read_buffer_size()
-        s.inwin = c.config.max_stream_read_buffer_size()
+        s.inmaxbuf = c.config.max_stream_read_buffer_size_inner()
+        s.inwin = c.config.max_stream_read_buffer_size_inner()
     }
     s.in_unlock()
     s.out_unlock()
@@ -158,10 +158,10 @@ function (mutable c: &Conn).stream_for_frame(now: time::Time, id: StreamID, ftyp
         }
     }
     let mutable s = new_stream(c, id)
-    s.inmaxbuf = c.config.max_stream_read_buffer_size()
-    s.inwin = c.config.max_stream_read_buffer_size()
+    s.inmaxbuf = c.config.max_stream_read_buffer_size_inner()
+    s.inwin = c.config.max_stream_read_buffer_size_inner()
     if id.stream_type() == BIDI_STREAM {
-        s.outmaxbuf = c.config.max_stream_write_buffer_size()
+        s.outmaxbuf = c.config.max_stream_write_buffer_size_inner()
         s.outwin = c.streams.peer_initial_max_stream_data_bidi_local
     }
     s.in_unlock()

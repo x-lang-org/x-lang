@@ -18,10 +18,10 @@ import unsafe
 function test_callback_callers_seh(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if runtime::COMPILER != "gc" {
-        t.common.skip("skipping for non-gc toolchain")
+        t.skip("skipping for non-gc toolchain")
     }
     if runtime::GOARCH != "amd64" {
-        t.common.skip("skipping on non-amd64")
+        t.skip("skipping on non-amd64")
     }
     let want = [
         "test._Cfunc_backtrace", "test.testCallbackCallersSEH.func1.1", "test.goCallback",
@@ -59,6 +59,6 @@ function test_callback_callers_seh(mutable t: &testing::T) {
         }
     }
     if not reflect::deep_equal(want, got) {
-        t.common.errorf("incorrect backtrace:\nwant:\t%v\ngot:\t%v", want, got)
+        t.errorf("incorrect backtrace:\nwant:\t%v\ngot:\t%v", want, got)
     }
 }

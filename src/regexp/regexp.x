@@ -202,9 +202,9 @@ function compile_inner(expr: string, mode: syntax::Flags, longest: boolean) -> (
     return (regexp, nil)
 }
 
-let match_size: [integer; 5] = [128, 512, 2048, 16384, 0]
+let match_size = ([integer; 5]) { 128, 512, 2048, 16384, 0 }
 
-let mutable match_pool: [sync::Pool; 5] = ([sync::Pool; 5])::zero()
+let mutable match_pool: [sync::Pool; match_size.length()]
 
 // Regexp.get returns a machine to use for matching re.
 // It uses the re's machine cache if possible, to avoid
@@ -353,11 +353,11 @@ const END_OF_TEXT: character = -1
 // Input abstracts different representations of the input text. It provides
 // one-character lookahead.
 interface Input {
-    function step(pos: integer) -> (character, integer)
-    function can_check_prefix() -> boolean
-    function has_prefix(re: &Regexp) -> boolean
-    function index(re: &Regexp, pos: integer) -> integer
-    function context(pos: integer) -> LazyFlag
+    private function step(pos: integer) -> (character, integer)
+    private function can_check_prefix() -> boolean
+    private function has_prefix(re: &Regexp) -> boolean
+    private function index(re: &Regexp, pos: integer) -> integer
+    private function context(pos: integer) -> LazyFlag
 }
 
 // InputString scans a string.
@@ -654,7 +654,7 @@ export function (mutable re: &Regexp).replace_all_func(src: [byte], repl: ([byte
 }
 
 // Bitmap used by func special to check whether a character needs to be escaped.
-let mutable special_bytes: [byte; 16] = ([byte; 16])::zero()
+let mutable special_bytes: [byte; 16]
 
 // special reports whether byte b needs to be escaped by QuoteMeta.
 function special(b: byte) -> boolean {
@@ -1212,8 +1212,8 @@ function extract(mutable str: string) -> (string, integer, string, boolean) {
     }
     let mutable i = 0
     while i < str.length() {
-        let (rune, size) = utf8::decode_rune_in_string(str[i..])
-        if not unicode::is_letter(rune) and not unicode::is_digit(rune) and rune != '_' {
+        let (rune_val, size) = utf8::decode_rune_in_string(str[i..])
+        if not unicode::is_letter(rune_val) and not unicode::is_digit(rune_val) and rune_val != '_' {
             break
         }
         i += size

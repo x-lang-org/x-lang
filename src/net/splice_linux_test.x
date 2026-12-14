@@ -19,7 +19,7 @@ export function test_splice(mutable t: &testing::T) {
         test_splice_inner(t, "tcp", "tcp")
     })
     if not testable_network("unixgram") {
-        t.common.skip("skipping unix-to-tcp tests")
+        t.skip("skipping unix-to-tcp tests")
     }
     t.run("unix-to-tcp", function(t: &testing::T) {
         test_splice_inner(t, "unix", "tcp")
@@ -81,14 +81,14 @@ function (tc: SpliceTestCase).test(mutable t: &testing::T) {
     defer server_up.close()
     let (mutable cleanup, mutable err) = start_test_socket_peer(t, client_up, "w", tc.chunk_size, size)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer cleanup(t)
     let (client_down, server_down) = spawn_test_socket_pair(t, tc.down_net)
     defer server_down.close()
     (cleanup, err) = start_test_socket_peer(t, client_down, "r", tc.chunk_size, size)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer cleanup(t)
     let mutable r: io::Reader = server_up
@@ -99,12 +99,12 @@ function (tc: SpliceTestCase).test(mutable t: &testing::T) {
     let mutable n: int64 = 0
     (n, err) = io::copy(server_down, r)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let want = size as int64
         if want != n {
-            t.common.errorf("want %d bytes spliced, got %d", want, n)
+            t.errorf("want %d bytes spliced, got %d", want, n)
         }
     }
     if tc.limit_read_size > 0 {
@@ -115,33 +115,33 @@ function (tc: SpliceTestCase).test(mutable t: &testing::T) {
         {
             let n = (assert_as<&io::LimitedReader>(r)).n
             if n != want_n as int64 {
-                t.common.errorf("r.N = %d, want %d", n, want_n)
+                t.errorf("r.N = %d, want %d", n, want_n)
             }
         }
     }
     if tc.limit_read_size == 0 or tc.down_net == "tcp" {
         if n > 0 and not hook.called {
-            t.common.fatal("expected poll.Splice to be called")
+            t.fatal("expected poll.Splice to be called")
         }
         verify_splice_fds(t, server_down, hook, "dst")
         verify_splice_fds(t, server_up, hook, "src")
         if not hook.handled or hook.written != size as int64 or hook.err != nil {
-            t.common.errorf("expected handled = true, written = %d, err = nil, but got handled = %t, written = %d, err = %v", size, hook.handled, hook.written, hook.err)
+            t.errorf("expected handled = true, written = %d, err = nil, but got handled = %t, written = %d, err = %v", size, hook.handled, hook.written, hook.err)
         }
     } else if hook.called {
-        t.common.errorf("expected poll.Splice not be called")
+        t.errorf("expected poll.Splice not be called")
     }
 }
 
 function verify_splice_fds(mutable t: &testing::T, c: Conn, hook: &SpliceHook, fd_type: string) {
-    t.common.helper()
+    t.helper()
     let (sc, ok) = try_as<syscall::Conn>(c)
     if not ok {
-        t.common.fatalf("expected syscall.Conn")
+        t.fatalf("expected syscall.Conn")
     }
     let (rc, err) = sc.syscall_conn()
     if err != nil {
-        t.common.fatalf("syscall.Conn.SyscallConn error: %v", err)
+        t.fatalf("syscall.Conn.SyscallConn error: %v", err)
     }
     let mutable hook_fd: integer = 0
     when fd_type is {
@@ -152,17 +152,17 @@ function verify_splice_fds(mutable t: &testing::T, c: Conn, hook: &SpliceHook, f
             hook_fd = hook.dstfd
         }
         _ => {
-            t.common.fatalf("unknown fdType %q", fd_type)
+            t.fatalf("unknown fdType %q", fd_type)
         }
     }
     {
         let err = rc.control(function(fd: uintptr) {
             if hook.called and hook_fd != fd as integer {
-                t.common.fatalf("wrong %s file descriptor: got %d, want %d", fd_type, hook.dstfd, fd as integer)
+                t.fatalf("wrong %s file descriptor: got %d, want %d", fd_type, hook.dstfd, fd as integer)
             }
         })
         if err != nil {
-            t.common.fatalf("syscall.RawConn.Control error: %v", err)
+            t.fatalf("syscall.RawConn.Control error: %v", err)
         }
     }
 }
@@ -177,7 +177,7 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
     }
     let (mutable f, mutable err) = os::open_file(os::DEV_NULL, os::O_WRONLY, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let (client, server) = spawn_test_socket_pair(t, tc.up_net)
@@ -186,7 +186,7 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
     (cleanup, err) = start_test_socket_peer(t, client, "w", tc.chunk_size, actual_size)
     if err != nil {
         client.close()
-        t.common.fatal("failed to start splice client:", err)
+        t.fatal("failed to start splice client:", err)
     }
     defer cleanup(t)
     let mutable r: io::Reader = server
@@ -196,15 +196,15 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
     let mutable got: int64 = 0
     (got, err) = io::copy(f, r)
     if err != nil {
-        t.common.fatalf("failed to ReadFrom with error: %v", err)
+        t.fatalf("failed to ReadFrom with error: %v", err)
     }
     if got > 0 and hook.called {
-        t.common.error("expected not poll.Splice to be called")
+        t.error("expected not poll.Splice to be called")
     }
     {
         let want = actual_size as int64
         if got != want {
-            t.common.errorf("got %d bytes, want %d", got, want)
+            t.errorf("got %d bytes, want %d", got, want)
         }
     }
     if tc.limit_read_size > 0 {
@@ -215,7 +215,7 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
         {
             let got_n = (assert_as<&io::LimitedReader>(r)).n
             if got_n != want_n as int64 {
-                t.common.errorf("r.N = %d, want %d", got_n, want_n)
+                t.errorf("r.N = %d, want %d", got_n, want_n)
             }
         }
     }
@@ -223,7 +223,7 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
 
 function test_splice_reader_at_eof(mutable t: &testing::T, up_net: string, down_net: string) {
     if down_net == "unix" {
-        t.common.skip("skipping test on unix socket")
+        t.skip("skipping test on unix socket")
     }
     let hook = hook_splice(t)
     let (client_up, server_up) = spawn_test_socket_pair(t, up_net)
@@ -240,17 +240,17 @@ function test_splice_reader_at_eof(mutable t: &testing::T, up_net: string, down_
     let buf = ([byte])::with_length(3)
     let (n, err) = io::read_full(client_down, buf)
     if err != nil {
-        t.common.errorf("clientDown: %v", err)
+        t.errorf("clientDown: %v", err)
     }
     if buf as string != msg {
-        t.common.errorf("clientDown got %q, want %q", buf, msg)
+        t.errorf("clientDown got %q, want %q", buf, msg)
     }
     if n > 0 and not hook.called {
-        t.common.fatal("expected poll.Splice to be called")
+        t.fatal("expected poll.Splice to be called")
     }
     verify_splice_fds(t, server_down, hook, "dst")
     if not hook.handled or hook.written > 0 or hook.err == nil {
-        t.common.errorf("expected handled = true, written = 0, err != nil, but got handled = %t, written = %d, err = %v", hook.handled, hook.written, hook.err)
+        t.errorf("expected handled = true, written = 0, err != nil, but got handled = %t, written = %d, err = %v", hook.handled, hook.written, hook.err)
     }
 }
 
@@ -285,19 +285,19 @@ function test_splice_issue25985(mutable t: &testing::T, up_net: string, down_net
     concurrently { proxy() }
     let (to_front, mutable err) = dial(up_net, front.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     io::write_string(to_front, "foo")
     to_front.close()
     let mutable from_proxy: Conn = nil
     (from_proxy, err) = back.accept()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer from_proxy.close()
     (_, err) = io::read_all(from_proxy)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     wg.wait()
 }
@@ -311,20 +311,20 @@ function test_splice_no_unixpacket(mutable t: &testing::T) {
     defer server_down.close()
     let (_, err, handled) = splice_from((assert_as<&TCPConn>(server_down)).conn.fd, server_up)
     if err != nil or handled != false {
-        t.common.fatalf("got err = %v, handled = %t, want nil error, handled == false", err, handled)
+        t.fatalf("got err = %v, handled = %t, want nil error, handled == false", err, handled)
     }
 }
 
 function test_splice_no_unixgram(mutable t: &testing::T) {
     let (addr, mutable err) = resolve_unix_addr("unixgram", test_unix_addr(t))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer os::remove(addr.name)
     let mutable up: &UnixConn = nil
     (up, err) = listen_unixgram("unixgram", addr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer up.conn.close()
     let (client_down, server_down) = spawn_test_socket_pair(t, "tcp")
@@ -333,7 +333,7 @@ function test_splice_no_unixgram(mutable t: &testing::T) {
     let mutable handled: boolean = false
     (_, err, handled) = splice_from((assert_as<&TCPConn>(server_down)).conn.fd, up)
     if err != nil or handled != false {
-        t.common.fatalf("got err = %v, handled = %t, want nil error, handled == false", err, handled)
+        t.fatalf("got err = %v, handled = %t, want nil error, handled == false", err, handled)
     }
 }
 
@@ -368,14 +368,14 @@ function (tc: SpliceTestCase).bench(mutable b: &testing::B) {
     defer server_up.close()
     let (mutable cleanup, mutable err) = start_test_socket_peer(b, client_up, "w", tc.chunk_size, tc.chunk_size * b.n)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer cleanup(b)
     let (client_down, server_down) = spawn_test_socket_pair(b, tc.down_net)
     defer server_down.close()
     (cleanup, err) = start_test_socket_peer(b, client_down, "r", tc.chunk_size, tc.chunk_size * b.n)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer cleanup(b)
     b.set_bytes(tc.chunk_size as int64)
@@ -383,7 +383,7 @@ function (tc: SpliceTestCase).bench(mutable b: &testing::B) {
     if use_splice {
         let (_, err) = io::copy(server_down, server_up)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     } else {
         struct OnlyReader {
@@ -391,7 +391,7 @@ function (tc: SpliceTestCase).bench(mutable b: &testing::B) {
         }
         let (_, err) = io::copy(server_down, OnlyReader { reader: server_up })
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
 }
@@ -425,7 +425,7 @@ struct SpliceFileBench {
 function (bench: SpliceFileBench).bench_splice_file(mutable b: &testing::B) {
     let (mutable f, mutable err) = os::open_file(os::DEV_NULL, os::O_WRONLY, 0)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer f.close()
     let total_size = b.n * bench.chunk_size
@@ -435,7 +435,7 @@ function (bench: SpliceFileBench).bench_splice_file(mutable b: &testing::B) {
     (cleanup, err) = start_test_socket_peer(b, client, "w", bench.chunk_size, total_size)
     if err != nil {
         client.close()
-        b.common.fatalf("failed to start splice client: %v", err)
+        b.fatalf("failed to start splice client: %v", err)
     }
     defer cleanup(b)
     b.report_allocs()
@@ -444,21 +444,21 @@ function (bench: SpliceFileBench).bench_splice_file(mutable b: &testing::B) {
     let mutable got: int64 = 0
     (got, err) = io::copy(f, server)
     if err != nil {
-        b.common.fatalf("failed to ReadFrom with error: %v", err)
+        b.fatalf("failed to ReadFrom with error: %v", err)
     }
     {
         let want = total_size as int64
         if got != want {
-            b.common.errorf("bytes sent mismatch, got: %d, want: %d", got, want)
+            b.errorf("bytes sent mismatch, got: %d, want: %d", got, want)
         }
     }
 }
 
 function hook_splice(mutable t: &testing::T) -> &SpliceHook {
-    t.common.helper()
+    t.helper()
     let mutable h = &SpliceHook {}
     h.install()
-    t.common.cleanup(h.uninstall)
+    t.cleanup(h.uninstall)
     return h
 }
 

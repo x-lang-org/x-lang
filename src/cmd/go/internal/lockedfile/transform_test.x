@@ -33,7 +33,7 @@ function round_down_to_power_of2(mutable x: integer) -> integer {
 }
 
 export function test_transform(mutable t: &testing::T) {
-    let path = filepath::join(t.common.temp_dir(), "blob.bin")
+    let path = filepath::join(t.temp_dir(), "blob.bin")
     const MAX_CHUNK_WORDS = 8 << 10
     let buf = ([byte])::with_length(2 * MAX_CHUNK_WORDS * 8)
     {
@@ -46,7 +46,7 @@ export function test_transform(mutable t: &testing::T) {
     {
         let err = lockedfile::write(path, bytes::new_reader(buf[..<8]), 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable attempts: int64 = 128
@@ -70,12 +70,12 @@ export function test_transform(mutable t: &testing::T) {
                     let mutable chunk: [byte] = nil
                     chunk = buf[offset * 8..<(offset + chunk_words) * 8]
                     if data.length() & ~7 != data.length() {
-                        t.common.errorf("read %d bytes, but each write is an integer multiple of 8 bytes", data.length())
+                        t.errorf("read %d bytes, but each write is an integer multiple of 8 bytes", data.length())
                         return (chunk, nil)
                     }
                     let words = data.length() / 8
                     if not is_power_of2(words) {
-                        t.common.errorf("read %d 8-byte words, but each write is a power-of-2 number of words", words)
+                        t.errorf("read %d 8-byte words, but each write is a power-of-2 number of words", words)
                         return (chunk, nil)
                     }
                     let mutable u = binary::little_endian.uint64(data)
@@ -84,7 +84,7 @@ export function test_transform(mutable t: &testing::T) {
                         while i < words {
                             let next = binary::little_endian.uint64(data[i * 8..])
                             if next != u + 1 {
-                                t.common.errorf("wrote sequential integers, but read integer out of sequence at offset %d", i)
+                                t.errorf("wrote sequential integers, but read integer out of sequence at offset %d", i)
                                 return (chunk, nil)
                             }
                             u = next
@@ -94,7 +94,7 @@ export function test_transform(mutable t: &testing::T) {
                     return (chunk, nil)
                 })
                 if err != nil {
-                    t.common.errorf("unexpected error from Transform: %v", err)
+                    t.errorf("unexpected error from Transform: %v", err)
                 }
             }() }
             n -= 1

@@ -199,7 +199,7 @@ export function (mutable rw: &RWMutex).unlock() {
 // We don't need or want RWMutex semantics for ForkLock, and we use
 // this private API to avoid having to change the type of ForkLock.
 // For more details see the syscall package.
-//go:linkname syscall_hasWaitingReaders syscall.hasWaitingReaders
+//go:linkname syscall_has_waiting_readers syscall.hasWaitingReaders
 function syscall_has_waiting_readers(mutable rw: &RWMutex) -> boolean {
     let r = rw.reader_count.load()
     return r < 0 and r + RWMUTEX_MAX_READERS > 0

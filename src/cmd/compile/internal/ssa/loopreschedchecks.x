@@ -7,6 +7,7 @@ module ssa
 
 import cmd.compile.internal.types
 import fmt
+import unsafe as _
 
 // an edgeMem records a backedge, together with the memory
 // phi functions at the target of the backedge that must
@@ -40,13 +41,14 @@ export function (mutable r: &Rewrite).string() -> string {
     return s
 }
 
+//go:linkname insert_loop_resched_checks cmd/compile/internal/ssa.insertLoopReschedChecks
 // insert_loop_resched_checks inserts rescheduling checks on loop backedges.
 function insert_loop_resched_checks(mutable f: &Func) {
     if f.no_split {
         return
     }
-    let backedges = backedges(f)
-    if backedges.length() == 0 {
+    let backedges_1 = backedges(f)
+    if backedges_1.length() == 0 {
         return
     }
     let mutable last_mems = find_last_mems(f)
@@ -57,8 +59,8 @@ function insert_loop_resched_checks(mutable f: &Func) {
     if f.pass.debug > 1 {
         fmt::printf("before %s = %s\n", f.name, sdom.treestructure(f.entry))
     }
-    let mutable tofix_backedges = []
-    for e in backedges {
+    let mutable tofix_backedges: [EdgeMem] = []
+    for e in backedges_1 {
         tofix_backedges = tofix_backedges.appending(EdgeMem { e: e, m: nil })
     }
     if last_mems[f.entry.id] == nil {
@@ -176,6 +178,7 @@ function insert_loop_resched_checks(mutable f: &Func) {
     }
 }
 
+//go:linkname new_phi_for cmd/compile/internal/ssa.newPhiFor
 // new_phi_for inserts a new Phi function into b,
 // with all inputs set to v.
 function new_phi_for(mutable b: &Block, v: &Value) -> &Value {
@@ -186,6 +189,7 @@ function new_phi_for(mutable b: &Block, v: &Value) -> &Value {
     return phi_v
 }
 
+//go:linkname rewrite_new_phis cmd/compile/internal/ssa.rewriteNewPhis
 // rewrite_new_phis updates newphis[h] to record all places where the new phi function inserted
 // in block h will replace a previous definition.  Block b is the block currently being processed;
 // if b has its own phi definition then it takes the place of h.
@@ -254,6 +258,7 @@ function rewrite_new_phis(mutable h: &Block, b: &Block, f: &Func, defs_for_uses:
     }
 }
 
+//go:linkname add_d_fphis cmd/compile/internal/ssa.addDFphis
 // add_d_fphis creates new trivial phis that are necessary to correctly reflect (within SSA)
 // a new definition for variable "x" inserted at h (usually but not necessarily a phi).
 // These new phis can only occur at the dominance frontier of h; block s is in the dominance
@@ -300,6 +305,7 @@ function add_d_fphis(x: &Value, h: &Block, b: &Block, mutable f: &Func, def_for_
     }
 }
 
+//go:linkname find_last_mems cmd/compile/internal/ssa.findLastMems
 // find_last_mems maps block ids to last memory-output op in a block, if any.
 function find_last_mems(mutable f: &Func) -> [&Value] {
     let mutable stores: [&Value] = nil
@@ -372,9 +378,9 @@ struct BackedgesState {
 // backedges returns a slice of successor edges that are back
 // edges.  For reducible loops, edge.b is the header.
 function backedges(mutable f: &Func) -> [Edge] {
-    let mutable edges = []
+    let mutable edges: [Edge] = []
     let mutable mark = ([MarkKind])::with_length(f.num_blocks())
-    let mutable stack = []
+    let mutable stack: [BackedgesState] = []
     mark[f.entry.id] = NOT_EXPLORED
     stack = stack.appending(BackedgesState { b: f.entry, i: 0 })
     while stack.length() > 0 {

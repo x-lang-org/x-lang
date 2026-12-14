@@ -10,7 +10,7 @@ import io
 import strings
 import time
 
-export let mutable timer = Timings {}
+export let mutable timer: Timings
 
 // Timings collects the execution times of labeled phases
 // which are added through a sequence of Start/Stop calls.
@@ -51,7 +51,7 @@ export function (mutable t: &Timings).stop(labels: [string]...) {
 // with the most recently started or stopped phase; or the very first
 // phase if Start or Stop hasn't been called yet. The unit specifies
 // the unit of measurement (e.g., MB, lines, no. of funcs, etc.).
-export function (mutable t: &Timings).add_event(size: int64, unit: string) {
+export function (mutable t: &Timings).add_event(size: int64, unit_val: string) {
     let mutable m = t.events
     if m == nil {
         m = ({integer: [&Event]})::new()
@@ -61,7 +61,7 @@ export function (mutable t: &Timings).add_event(size: int64, unit: string) {
     if i > 0 {
         i -= 1
     }
-    m[i] = m[i].appending(&Event { size: size, unit: unit })
+    m[i] = m[i].appending(&Event { size: size, unit: unit_val })
 }
 
 // Timings.write prints the phase times to w.

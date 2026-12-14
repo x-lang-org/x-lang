@@ -41,7 +41,7 @@ export function test_ecdsa_wycheproof(mutable t: &testing::T) {
         for (tg_idx, tg) in testdata.test_groups {
             let (pubkey, err) = parse_spki_pub(wycheproof::must_decode_hex(tg.public_key_der))
             if err != nil {
-                t.common.fatalf("test group %d invalid DER encoded public key: %v", tg_idx + 1, err)
+                t.fatalf("test group %d invalid DER encoded public key: %v", tg_idx + 1, err)
             }
             let h = wycheproof::parse_hash(tg.sha)
             for tv in tg.tests {
@@ -53,7 +53,7 @@ export function test_ecdsa_wycheproof(mutable t: &testing::T) {
                     {
                         let want = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                         if got != want {
-                            t.common.errorf("VerifyASN1 wanted success: %t", want)
+                            t.errorf("VerifyASN1 wanted success: %t", want)
                         }
                     }
                 })

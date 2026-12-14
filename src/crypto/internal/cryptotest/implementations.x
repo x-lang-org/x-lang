@@ -26,7 +26,7 @@ export function test_all_implementations(mutable t: &testing::T, pkg: string, f:
         f(t)
         return
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         impl::reset(pkg)
     })
     for name in impls {
@@ -37,9 +37,9 @@ export function test_all_implementations(mutable t: &testing::T, pkg: string, f:
             } else {
                 t.run(name, function(mutable t: &testing::T) {
                     if flagship_builder() {
-                        t.common.error("builder doesn't support CPU features needed to test this implementation")
+                        t.error("builder doesn't support CPU features needed to test this implementation")
                     } else {
-                        t.common.skip("implementation not supported")
+                        t.skip("implementation not supported")
                     }
                 })
             }

@@ -14,7 +14,9 @@ import slices
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_escape_arg syscall.TestEscapeArg
 export function test_escape_arg(mutable t: &testing::T) {
     let tests: [struct { input: string, output: string }] = [
         struct { input: string, output: string } { input: "", output: "\"\"" },
@@ -43,12 +45,13 @@ export function test_escape_arg(mutable t: &testing::T) {
         {
             let got = syscall::escape_arg(test.input)
             if got != test.output {
-                t.common.errorf("EscapeArg(%#q) = %#q, want %#q", test.input, got, test.output)
+                t.errorf("EscapeArg(%#q) = %#q, want %#q", test.input, got, test.output)
             }
         }
     }
 }
 
+//go:linkname test_env_block_sorted syscall.TestEnvBlockSorted
 export function test_env_block_sorted(mutable t: &testing::T) {
     let tests: [struct { env: [string], want: [string] }] = [
         struct { env: [string], want: [string] } {},
@@ -60,11 +63,12 @@ export function test_env_block_sorted(mutable t: &testing::T) {
     for tt in tests {
         let got = syscall::env_sorted(tt.env)
         if not slices::equal(got, tt.want) {
-            t.common.errorf("EnvSorted(%q) = %q, want %q", tt.env, got, tt.want)
+            t.errorf("EnvSorted(%q) = %q, want %q", tt.env, got, tt.want)
         }
     }
 }
 
+//go:linkname test_changing_process_parent syscall.TestChangingProcessParent
 export function test_changing_process_parent(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "parent" {
         time::sleep(time::MINUTE)
@@ -87,7 +91,7 @@ export function test_changing_process_parent(mutable t: &testing::T) {
     parent.env = os::environ().appending("GO_WANT_HELPER_PROCESS=parent")
     let mutable err = parent.start()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         parent.process.kill()
@@ -95,11 +99,11 @@ export function test_changing_process_parent(mutable t: &testing::T) {
     }()
     const PROCESS_CREATE_PROCESS = 0x0080
     const PROCESS_DUP_HANDLE = 0x0040
-    let child_dump_path = filepath::join(t.common.temp_dir(), "ppid.txt")
+    let child_dump_path = filepath::join(t.temp_dir(), "ppid.txt")
     let mutable ph: syscall::Handle = 0
     (ph, err) = syscall::open_process(PROCESS_CREATE_PROCESS | PROCESS_DUP_HANDLE | syscall::PROCESS_QUERY_INFORMATION, false, parent.process.pid as uint32)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer syscall::close_handle(ph)
     let mutable child = exec::command(testenv::executable(t), "-test.run=^TestChangingProcessParent$")
@@ -108,17 +112,17 @@ export function test_changing_process_parent(mutable t: &testing::T) {
     let mutable child_output: [byte] = nil
     (child_output, err) = child.combined_output()
     if err != nil {
-        t.common.errorf("child failed: %v: %v", err, child_output as string)
+        t.errorf("child failed: %v: %v", err, child_output as string)
     }
     (child_output, err) = os::read_file(child_dump_path)
     if err != nil {
-        t.common.fatalf("reading child output failed: %v", err)
+        t.fatalf("reading child output failed: %v", err)
     }
     {
         let got = child_output as string
         let want = fmt::sprintf("%d", parent.process.pid)
         if got != want {
-            t.common.fatalf("child output: want %q, got %q", want, got)
+            t.fatalf("child output: want %q, got %q", want, got)
         }
     }
 }

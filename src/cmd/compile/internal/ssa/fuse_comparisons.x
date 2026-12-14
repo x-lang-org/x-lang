@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/fuse_comparisons.go
 module ssa
 
+import unsafe as _
+
+//go:linkname fuse_int_in_range cmd/compile/internal/ssa.fuseIntInRange
 // fuse_int_in_range transforms integer range checks to remove the short-circuit operator. For example,
 // it would convert `if 1 <= x && x < 5 { ... }` into `if (1 <= x) & (x < 5) { ... }`. Rewrite rules
 // can then optimize these into unsigned range checks, `if unsigned(x-1) < 4 { ... }` in this case.
@@ -12,6 +15,7 @@ function fuse_int_in_range(b: &Block) -> boolean {
     return fuse_comparisons(b, can_opt_int_in_range)
 }
 
+//go:linkname fuse_nan_check cmd/compile/internal/ssa.fuseNanCheck
 // fuse_nan_check replaces the short-circuit operators between NaN checks and comparisons with
 // constants. For example, it would transform `if x != x || x > 1.0 { ... }` into
 // `if (x != x) | (x > 1.0) { ... }`. Rewrite rules can then merge the NaN check with the comparison,
@@ -20,6 +24,7 @@ function fuse_nan_check(b: &Block) -> boolean {
     return fuse_comparisons(b, can_opt_nan_check)
 }
 
+//go:linkname fuse_single_bit_difference cmd/compile/internal/ssa.fuseSingleBitDifference
 // fuse_single_bit_difference replaces the short-circuit operators between equality checks with
 // constants that only differ by a single bit. For example, it would convert
 // `if x == 4 || x == 6 { ... }` into `if (x == 4) | (x == 6) { ... }`. Rewrite rules can
@@ -28,6 +33,7 @@ function fuse_single_bit_difference(b: &Block) -> boolean {
     return fuse_comparisons(b, can_opt_single_bit_difference)
 }
 
+//go:linkname fuse_comparisons cmd/compile/internal/ssa.fuseComparisons
 // fuse_comparisons looks for control graphs that match this pattern:
 // p - predecessor
 // |\
@@ -62,7 +68,7 @@ function fuse_comparisons(mutable b: &Block, can_opt_controls: (&Value, &Value, 
     if p.likely == BRANCH_UNLIKELY and p.succs[1].block() != b {
         return false
     }
-    for (i, op) in [OP_OR_B, OP_AND_B] {
+    for (i, op) in ([Op; 2]) { OP_OR_B, OP_AND_B } {
         if p.succs[i].block() != b.succs[i].block() {
             continue
         }
@@ -87,6 +93,7 @@ function fuse_comparisons(mutable b: &Block, can_opt_controls: (&Value, &Value, 
     return false
 }
 
+//go:linkname get_const_int_arg_index cmd/compile/internal/ssa.getConstIntArgIndex
 // get_const_int_arg_index returns the index of the first argument that is a
 // constant integer or -1 if no such argument exists.
 function get_const_int_arg_index(v: &Value) -> integer {
@@ -100,6 +107,7 @@ function get_const_int_arg_index(v: &Value) -> integer {
     return -1
 }
 
+//go:linkname is_signed_inequality cmd/compile/internal/ssa.isSignedInequality
 // is_signed_inequality reports whether op represents the inequality < or ≤
 // in the signed domain.
 function is_signed_inequality(v: &Value) -> boolean {
@@ -111,6 +119,7 @@ function is_signed_inequality(v: &Value) -> boolean {
     return false
 }
 
+//go:linkname is_unsigned_inequality cmd/compile/internal/ssa.isUnsignedInequality
 // is_unsigned_inequality reports whether op represents the inequality < or ≤
 // in the unsigned domain.
 function is_unsigned_inequality(v: &Value) -> boolean {
@@ -122,8 +131,9 @@ function is_unsigned_inequality(v: &Value) -> boolean {
     return false
 }
 
+//go:linkname can_opt_int_in_range cmd/compile/internal/ssa.canOptIntInRange
 function can_opt_int_in_range(x: &Value, y: &Value, op: Op) -> boolean {
-    let inequality_checks: [(&Value) -> boolean; 2] = [is_signed_inequality, is_unsigned_inequality]
+    let inequality_checks = ([(&Value) -> boolean; 2]) { is_signed_inequality, is_unsigned_inequality }
     for f in inequality_checks {
         if not f(x) or not f(y) {
             continue
@@ -141,6 +151,7 @@ function can_opt_int_in_range(x: &Value, y: &Value, op: Op) -> boolean {
     return false
 }
 
+//go:linkname can_opt_nan_check cmd/compile/internal/ssa.canOptNanCheck
 // can_opt_nan_check reports whether one of arguments is a NaN check and the other
 // is a comparison with a constant that can be combined together.
 // Examples (c must be a constant):
@@ -210,6 +221,7 @@ function can_opt_nan_check(mutable x: &Value, mutable y: &Value, op: Op) -> bool
     return false
 }
 
+//go:linkname can_opt_single_bit_difference cmd/compile/internal/ssa.canOptSingleBitDifference
 // can_opt_single_bit_difference returns true if x op y matches either:
 // v == c || v == d
 // v != c && v != d

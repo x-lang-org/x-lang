@@ -189,6 +189,7 @@ function (c: &Sigctxt).set_sigaddr(x: uint64) {
     *(add(c.info as unsafe::Pointer, 2 * goarch::PTR_SIZE) as &uintptr) = x as uintptr
 }
 
+//go:linkname dump_sig_stack runtime.dumpSigStack
 function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) {
     println(s)
     println("SP:\t", sp as Hex)

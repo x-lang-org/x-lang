@@ -28,11 +28,11 @@ const MULTI_TEXT2 = "\n\t{{define \"dot\"}}{{.}}{{end}}\n\t{{define \"nested\"}}
 export function test_multi_execute(mutable t: &testing::T) {
     let (mutable template, mutable err) = new("root").parse(MULTI_TEXT1)
     if err != nil {
-        t.common.fatalf("parse error for 1: %s", err)
+        t.fatalf("parse error for 1: %s", err)
     }
     (_, err) = template.parse(MULTI_TEXT2)
     if err != nil {
-        t.common.fatalf("parse error for 2: %s", err)
+        t.fatalf("parse error for 2: %s", err)
     }
     test_execute_inner(multi_exec_tests, template, t)
 }
@@ -40,12 +40,12 @@ export function test_multi_execute(mutable t: &testing::T) {
 export function test_parse_files(mutable t: &testing::T) {
     let (_, mutable err) = parse_files("DOES NOT EXIST")
     if err == nil {
-        t.common.error("expected error for non-existent file; got none")
+        t.error("expected error for non-existent file; got none")
     }
     let mutable template = new("root")
     (_, err) = template.parse_files("testdata/file1.tmpl", "testdata/file2.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(multi_exec_tests, template, t)
 }
@@ -53,16 +53,16 @@ export function test_parse_files(mutable t: &testing::T) {
 export function test_parse_glob(mutable t: &testing::T) {
     let (_, mutable err) = parse_glob("DOES NOT EXIST")
     if err == nil {
-        t.common.error("expected error for non-existent file; got none")
+        t.error("expected error for non-existent file; got none")
     }
     (_, err) = new("error").parse_glob("[x")
     if err == nil {
-        t.common.error("expected error for bad pattern; got none")
+        t.error("expected error for bad pattern; got none")
     }
     let mutable template = new("root")
     (_, err) = template.parse_glob("testdata/file*.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(multi_exec_tests, template, t)
 }
@@ -72,14 +72,14 @@ export function test_parse_fs(mutable t: &testing::T) {
     {
         let (_, err) = parse_fs(fs, "DOES NOT EXIST")
         if err == nil {
-            t.common.error("expected error for non-existent file; got none")
+            t.error("expected error for non-existent file; got none")
         }
     }
     {
         let mutable template = new("root")
         let (_, err) = template.parse_fs(fs, "file1.tmpl", "file2.tmpl")
         if err != nil {
-            t.common.fatalf("error parsing files: %v", err)
+            t.fatalf("error parsing files: %v", err)
         }
         test_execute_inner(multi_exec_tests, template, t)
     }
@@ -87,7 +87,7 @@ export function test_parse_fs(mutable t: &testing::T) {
         let mutable template = new("root")
         let (_, err) = template.parse_fs(fs, "file*.tmpl")
         if err != nil {
-            t.common.fatalf("error parsing files: %v", err)
+            t.fatalf("error parsing files: %v", err)
         }
         test_execute_inner(multi_exec_tests, template, t)
     }
@@ -104,7 +104,7 @@ let template_file_exec_tests: [ExecTest] = [ExecTest {
 export function test_parse_files_with_data(mutable t: &testing::T) {
     let (template, err) = new("root").parse_files("testdata/tmpl1.tmpl", "testdata/tmpl2.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(template_file_exec_tests, template, t)
 }
@@ -112,7 +112,7 @@ export function test_parse_files_with_data(mutable t: &testing::T) {
 export function test_parse_glob_with_data(mutable t: &testing::T) {
     let (template, err) = new("root").parse_glob("testdata/tmpl*.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(template_file_exec_tests, template, t)
 }
@@ -120,12 +120,12 @@ export function test_parse_glob_with_data(mutable t: &testing::T) {
 export function test_parse_zip_fs(mutable t: &testing::T) {
     let (z, mutable err) = zip::open_reader("testdata/fs.zip")
     if err != nil {
-        t.common.fatalf("error parsing zip: %v", err)
+        t.fatalf("error parsing zip: %v", err)
     }
     let mutable template: &Template = nil
     (template, err) = new("root").parse_fs(z, "tmpl*.tmpl")
     if err != nil {
-        t.common.fatalf("error parsing files: %v", err)
+        t.fatalf("error parsing files: %v", err)
     }
     test_execute_inner(template_file_exec_tests, template, t)
 }
@@ -144,7 +144,7 @@ export function test_add_parse_tree_to_unparsed_template(mutable t: &testing::T)
     let mutable tmpl = new("master")
     let (tree, err) = parse::parse("master", master, "", "", nil)
     if err != nil {
-        t.common.fatalf("unexpected parse err: %v", err)
+        t.fatalf("unexpected parse err: %v", err)
     }
     let master_tree = tree["master"]
     tmpl.add_parse_tree("master", master_tree)
@@ -156,19 +156,19 @@ export function test_redefinition(mutable t: &testing::T) {
     {
         (tmpl, err) = new("tmpl1").parse("{{define \"test\"}}foo{{end}}")
         if err != nil {
-            t.common.fatalf("parse 1: %v", err)
+            t.fatalf("parse 1: %v", err)
         }
     }
     {
         (_, err) = tmpl.parse("{{define \"test\"}}bar{{end}}")
         if err != nil {
-            t.common.fatalf("got error %v, expected nil", err)
+            t.fatalf("got error %v, expected nil", err)
         }
     }
     {
         (_, err) = tmpl.new("tmpl2").parse("{{define \"test\"}}bar{{end}}")
         if err != nil {
-            t.common.fatalf("got error %v, expected nil", err)
+            t.fatalf("got error %v, expected nil", err)
         }
     }
 }
@@ -181,18 +181,18 @@ export function test_empty_template_clone_crash(t: &testing::T) {
 
 // Issue 10910, 10926
 export function test_template_look_up(mutable t: &testing::T) {
-    t.common.skip("broken on html/template")
+    t.skip("broken on html/template")
     let mutable t1 = new("foo")
     if t1.lookup("foo") != nil {
-        t.common.error("Lookup returned non-nil value for undefined template foo")
+        t.error("Lookup returned non-nil value for undefined template foo")
     }
     t1.new("bar")
     if t1.lookup("bar") != nil {
-        t.common.error("Lookup returned non-nil value for undefined template bar")
+        t.error("Lookup returned non-nil value for undefined template bar")
     }
     t1.parse("{{define \"foo\"}}test{{end}}")
     if t1.lookup("foo") == nil {
-        t.common.error("Lookup returned nil value for defined template")
+        t.error("Lookup returned nil value for defined template")
     }
 }
 
@@ -201,19 +201,19 @@ export function test_parse(mutable t: &testing::T) {
     {
         let (_, err) = t1.parse("{{define \"test\"}}{{end}}")
         if err != nil {
-            t.common.fatalf("parsing test: %s", err)
+            t.fatalf("parsing test: %s", err)
         }
     }
     {
         let (_, err) = t1.parse("{{define \"test\"}}{{/* this is a comment */}}{{end}}")
         if err != nil {
-            t.common.fatalf("parsing test: %s", err)
+            t.fatalf("parsing test: %s", err)
         }
     }
     {
         let (_, err) = t1.parse("{{define \"test\"}}foo{{end}}")
         if err != nil {
-            t.common.fatalf("parsing test: %s", err)
+            t.fatalf("parsing test: %s", err)
         }
     }
 }
@@ -234,19 +234,19 @@ export function test_empty_template(mutable t: &testing::T) {
         for d in c.defn {
             (m, err) = root.new(c.in).parse(d)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let mutable buf = &strings::Builder {}
         {
             let err = m.execute(buf, c.in)
             if err != nil {
-                t.common.error(i, err)
+                t.error(i, err)
                 continue
             }
         }
         if buf.string() != c.want {
-            t.common.errorf("expected string %q: got %q", c.want, buf.string())
+            t.errorf("expected string %q: got %q", c.want, buf.string())
         }
     }
 }
@@ -262,18 +262,18 @@ export function test_issue19294(mutable t: &testing::T) {
         while i < 100 {
             let (mutable res, err) = new("title.xhtml").parse("{{template \"xhtml\" .}}")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for name in all {
                 let (_, err) = res.new(name).parse(inlined[name])
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable buf = strings::Builder {}
             res.execute(&buf, 0)
             if buf.string() != "stylesheet" {
-                t.common.fatalf("iteration %d: got %q; expected %q", i, buf.string(), "stylesheet")
+                t.fatalf("iteration %d: got %q; expected %q", i, buf.string(), "stylesheet")
             }
             i += 1
         }

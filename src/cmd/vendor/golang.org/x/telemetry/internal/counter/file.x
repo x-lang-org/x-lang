@@ -33,7 +33,7 @@ struct File_inner {
     current: atomic::Pointer<MappedFile>,
 }
 
-let mutable default_file = File_inner {}
+let mutable default_file: File_inner
 
 // File.register ensures that the counter c is registered with the file.
 function (mutable f: &File_inner).register(mutable c: &Counter) {
@@ -321,7 +321,7 @@ function (mutable f: &File_inner).new_counter1(name: string) -> (&atomic::Uint64
     return (v, cleanup)
 }
 
-let mutable open_once = sync::Once {}
+let mutable open_once: sync::Once
 
 // rotating reports whether the call to Open had rotate = true.
 // In golang/go#68497, we observed that file rotation can break runtime
@@ -329,7 +329,7 @@ let mutable open_once = sync::Once {}
 // Open API into one version that rotates the counter file, and another that
 // does not. The rotating variable guards against use of both APIs from the
 // same process.
-let mutable rotating: boolean = false
+let mutable rotating: boolean
 
 // open associates counting with the defaultFile.
 // The returned function is for testing only, and should
@@ -621,6 +621,7 @@ function (mutable m: &MappedFile).lookup(name: string) -> (&atomic::Uint64, uint
 function (mutable m: &MappedFile).new_counter(name: string) -> (&atomic::Uint64, &MappedFile, Error) {
     let mutable v: &atomic::Uint64 = nil
     let mutable m1: &MappedFile = nil
+    _ = m1
     let err: Error = nil
     if name.length() > MAX_NAME_LEN {
         return (nil, nil, fmt::errorf("counter name too long"))
@@ -757,6 +758,6 @@ function (mutable m: &MappedFile).extend(mutable end: uint32) -> (&MappedFile, E
 
 // round returns x rounded up to the next multiple of unit,
 // which must be a power of two.
-function round<T: integer | uint32>(x: T, unit: T) -> T {
-    return (x + unit - 1) & ~(unit - 1)
+function round<T: integer | uint32>(x: T, unit_val: T) -> T {
+    return (x + unit_val - 1) & ~(unit_val - 1)
 }

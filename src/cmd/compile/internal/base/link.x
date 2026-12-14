@@ -6,6 +6,7 @@
 module base
 
 import cmd.internal.obj
+import unsafe as _
 
 // reserved_imports are import paths used internally for generated
 // symbols by the compiler.
@@ -16,7 +17,7 @@ import cmd.internal.obj
 // do _that_ weird thing" (per rsc). See also #4257.
 export let reserved_imports = { "go": true, "type": true }
 
-export let mutable ctxt: &obj::Link = nil
+export let mutable ctxt: &obj::Link
 
 // pkg_linksym returns the linker symbol for name within the given
 // package prefix. For user packages, prefix should be the package

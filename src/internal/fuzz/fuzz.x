@@ -296,7 +296,7 @@ export function (e: &CrashError).crash_path() -> string {
 
 struct Corpus {
     entries: [CorpusEntry],
-    hashes: {[byte; 32]: boolean},
+    hashes: {[byte; sha256::SIZE]: boolean},
 }
 
 // Coordinator.add_corpus_entries adds entries to the corpus, and optionally writes the entries
@@ -335,14 +335,7 @@ function (mutable c: &Coordinator).add_corpus_entries(add_to_cache: boolean, ent
 // packages, but testing can't import this package directly, and we don't want
 // to export this type from testing. Instead, we use the same struct type and
 // use a type alias (not a defined type) for convenience.
-export struct CorpusEntry {
-    export parent: string,
-    export path: string,
-    export data: [byte],
-    export values: [any],
-    export generation: integer,
-    export is_seed: boolean,
-}
+export alias CorpusEntry = struct { export parent: string, export path: string, export data: [byte], export values: [any], export generation: integer, export is_seed: boolean }
 
 // corpus_entry_data returns the raw input bytes, either from the data struct
 // field, or from disk.
@@ -417,7 +410,7 @@ function new_coordinator(mutable opts: CoordinateFuzzingOpts) -> (&Coordinator, 
         minimize_c: Channel<FuzzMinimizeInput>::new(),
         result_c: Channel<FuzzResult>::new(),
         time_last_log: time::now(),
-        corpus: Corpus { hashes: ({[byte; 32]: boolean})::new() },
+        corpus: Corpus { hashes: ({[byte; sha256::SIZE]: boolean})::new() },
     }
     {
         let err = c.read_cache()

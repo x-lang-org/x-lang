@@ -8,7 +8,9 @@ module signal_test
 import fmt
 import os
 import os.signal
+import unsafe as _
 
+//go:linkname example_notify os/signal.ExampleNotify
 export function example_notify() {
     let c = Channel<os::Signal>::new(1)
     signal::notify(c, os::interrupt)
@@ -16,6 +18,7 @@ export function example_notify() {
     fmt::println("Got signal:", s)
 }
 
+//go:linkname example_notify_all_signals os/signal.ExampleNotify_allSignals
 export function example_notify_all_signals() {
     let c = Channel<os::Signal>::new(1)
     signal::notify(c)

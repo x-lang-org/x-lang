@@ -67,20 +67,20 @@ export function test_finite_type_expansion(mutable t: &testing::T) {
     {
         let err = new_checker(nil, fset, pkg, nil).files([f])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let first_field_type = function(mutable n: &Named) -> &Named {
-        return assert_as<&Named>((assert_as<&Pointer>((assert_as<&Struct>(n.underlying())).field(0).object.type())).elem())
+        return assert_as<&Named>((assert_as<&Pointer>((assert_as<&Struct>(n.underlying())).field(0).type())).elem())
     }
     let inst = assert_as<&Named>((assert_as<&Pointer>(unalias(pkg.scope().lookup("Inst").type()))).elem())
     let node = first_field_type(inst)
     let tree = first_field_type(node)
     if not identical(inst, tree) {
-        t.common.fatalf("Not a cycle: got %v, want %v", tree, inst)
+        t.fatalf("Not a cycle: got %v, want %v", tree, inst)
     }
     if inst != tree {
-        t.common.errorf("Duplicate instances in cycle: %s (%p) -> %s (%p) -> %s (%p)", inst, inst, node, node, tree, tree)
+        t.errorf("Duplicate instances in cycle: %s (%p) -> %s (%p) -> %s (%p)", inst, inst, node, node, tree, tree)
     }
 }
 
@@ -102,22 +102,22 @@ export function test_method_ordering(mutable t: &testing::T) {
             if i == 0 {
                 methods = ([string])::with_length(t_1.num_methods())
                 for j in 0..<methods.length() {
-                    methods[j] = t_1.method(j).object.name()
+                    methods[j] = t_1.method(j).name()
                 }
             } else {
                 {
                     let got = t_1.num_methods()
                     if got != methods.length() {
-                        t.common.errorf("got %d methods, want %d", got, methods.length())
+                        t.errorf("got %d methods, want %d", got, methods.length())
                         i += 1
                         continue
                     }
                 }
                 for (j, m) in methods {
                     {
-                        let got = t_1.method(j).object.name()
+                        let got = t_1.method(j).name()
                         if got != m {
-                            t.common.errorf("got method %s, want %s", got, m)
+                            t.errorf("got method %s, want %s", got, m)
                         }
                     }
                 }

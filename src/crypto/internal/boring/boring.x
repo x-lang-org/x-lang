@@ -107,7 +107,7 @@ function noescape(p: unsafe::Pointer) -> unsafe::Pointer {
     return (x ^ 0) as unsafe::Pointer
 }
 
-let mutable zero: byte = 0
+let mutable zero: byte
 
 // addr converts p to its base addr, including a noescape along the way.
 // If p is nil, addr returns a non-nil pointer, so that the result can always

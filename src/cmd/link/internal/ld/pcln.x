@@ -63,8 +63,8 @@ function make_pclntab(ctxt: &Link, container: loader::Bitmap) -> (&Pclntab, [&sy
     let mutable ldr = ctxt.loader
     let mutable state = &Pclntab {}
     let mutable seen_c_us = ({&sym::CompilationUnit: struct {}})::new()
-    let mutable comp_units = []
-    let mutable funcs = []
+    let mutable comp_units: [&sym::CompilationUnit] = []
+    let mutable funcs: [loader::Sym] = []
     for s in ctxt.textp {
         if not emit_pcln(ctxt, s, container) {
             continue
@@ -450,7 +450,7 @@ function (mutable state: &Pclntab).generate_funcdata(mutable ctxt: &Link, funcs:
     let mutable ldr = ctxt.loader
     let mutable seen = ({loader::Sym: struct {}})::with_capacity(funcs.length())
     let mutable fd_syms = ([loader::Sym])::with_capacity(funcs.length())
-    let fd = []
+    let fd: [loader::Sym] = []
     for s in funcs {
         let mutable fi = ldr.func_info(s)
         if not fi.valid() {
@@ -686,7 +686,7 @@ function write_funcs(ctxt: &Link, mutable sb: &loader::SymbolBuilder, funcs: [lo
     let mutable ldr = ctxt.loader
     let defer_return_sym = ldr.lookup("runtime.deferreturn", abi_internal_ver)
     let text_start = ldr.sym_value(ldr.lookup("runtime.text", 0))
-    let mutable funcdata = []
+    let mutable funcdata: [loader::Sym] = []
     let mutable pcsp: loader::Sym = 0
     let mutable pcfile: loader::Sym = 0
     let mutable pcline: loader::Sym = 0

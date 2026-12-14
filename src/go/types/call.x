@@ -73,7 +73,7 @@ function (mutable check: &Checker).func_inst(t: &Target, pos: token::Pos, mutabl
             params = [new_param(x.pos(), check.pkg, "", gsig)]
             let mutable expr = ast::new_ident(t.desc)
             expr.name_pos = x.pos()
-            args = [&Operand { VALUE, expr, t.sig }]
+            args = [&Operand { mode_: VALUE, expr: expr, typ_: t.sig }]
             reverse = true
         }
         let (tparams, params2) = check.rename_t_params(pos, sig.type_params().list(), new_tuple(params...))
@@ -541,7 +541,7 @@ function (mutable check: &Checker).arguments(mutable call: &ast::CallExpr, mutab
     return rsig
 }
 
-let cgo_prefixes: [string; 8] = ["_Ciconst_", "_Cfconst_", "_Csconst_", "_Ctype_", "_Cvar_", "_Cfpvar_fp_", "_Cfunc_", "_Cmacro_"]
+let cgo_prefixes = ([string; 8]) { "_Ciconst_", "_Cfconst_", "_Csconst_", "_Ctype_", "_Cvar_", "_Cfpvar_fp_", "_Cfunc_", "_Cmacro_" }
 
 function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &ast::SelectorExpr, want_type: boolean) {
     let mutable obj: Object = nil
@@ -598,40 +598,43 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &ast
                         }
                     }
                     check.record_use(e.sel, exp)
-                    when exp is {
-                        &Const as exp => {
-                            assert(exp.val() != nil)
-                            x.mode_ = CONSTANT_
-                            x.typ_ = exp.object.typ
-                            x.val = exp.val_field
-                        }
-                        &TypeName as exp => {
-                            x.mode_ = TYPEXPR
-                            x.typ_ = exp.object.typ
-                        }
-                        &Var as exp => {
-                            x.mode_ = VARIABLE
-                            x.typ_ = exp.object.typ
-                            if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cvar_") {
-                                x.typ_ = (assert_as<&Pointer>(x.typ())).base
+                    {
+                        let exp = exp
+                        when exp is {
+                            &Const as exp => {
+                                assert(exp.val() != nil)
+                                x.mode_ = CONSTANT_
+                                x.typ_ = exp.object.typ
+                                x.val = exp.val_field
                             }
-                        }
-                        &Func as exp => {
-                            x.mode_ = func_mode
-                            x.typ_ = exp.object.typ
-                            if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cmacro_") {
-                                x.mode_ = VALUE
-                                x.typ_ = (assert_as<&Signature>(x.typ())).results_field.vars[0].object.typ
+                            &TypeName as exp => {
+                                x.mode_ = TYPEXPR
+                                x.typ_ = exp.object.typ
                             }
-                        }
-                        &Builtin as exp => {
-                            x.mode_ = BUILTIN
-                            x.typ_ = exp.object.typ
-                            x.id = exp.id_field
-                        }
-                        _ => {
-                            check.dump("%v: unexpected object %v", e.sel.pos(), exp)
-                            panic("unreachable")
+                            &Var as exp => {
+                                x.mode_ = VARIABLE
+                                x.typ_ = exp.object.typ
+                                if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cvar_") {
+                                    x.typ_ = (assert_as<&Pointer>(x.typ())).base
+                                }
+                            }
+                            &Func as exp => {
+                                x.mode_ = func_mode
+                                x.typ_ = exp.object.typ
+                                if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cmacro_") {
+                                    x.mode_ = VALUE
+                                    x.typ_ = (assert_as<&Signature>(x.typ())).results_field.vars[0].object.typ
+                                }
+                            }
+                            &Builtin as exp => {
+                                x.mode_ = BUILTIN
+                                x.typ_ = exp.object.typ
+                                x.id = exp.id_field
+                            }
+                            _ => {
+                                check.dump("%v: unexpected object %v", e.sel.pos(), exp)
+                                panic("unreachable")
+                            }
                         }
                     }
                     x.expr = e
@@ -738,20 +741,20 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &ast
                 check.record_selection(e, METHOD_VAL, x.typ(), obj, index, indirect)
                 let disabled = true
                 if not disabled and DEBUG {
-                    let mutable typ = x.typ_
+                    let mutable typ_1 = x.typ_
                     if x.mode() == VARIABLE {
                         {
-                            let (_, ok) = try_as<&Pointer>(typ)
-                            if not ok and not is_interface(typ) {
-                                typ = &Pointer { base: typ }
+                            let (_, ok) = try_as<&Pointer>(typ_1)
+                            if not ok and not is_interface(typ_1) {
+                                typ_1 = &Pointer { base: typ_1 }
                             }
                         }
                     }
-                    let mutable mset = new_method_set(typ)
+                    let mutable mset = new_method_set(typ_1)
                     {
                         let m = mset.lookup(check.pkg, sel)
                         if m == nil or m.obj_field != obj {
-                            check.dump("%v: (%s).%v -> %s", e.pos(), typ, obj.object.name_field, m)
+                            check.dump("%v: (%s).%v -> %s", e.pos(), typ_1, obj.object.name_field, m)
                             check.dump("%s\n", mset)
                             panic("method sets and lookup don't agree")
                         }

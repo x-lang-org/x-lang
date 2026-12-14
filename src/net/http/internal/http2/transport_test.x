@@ -40,13 +40,13 @@ import net.http.internal.http2 as .
 import net.http.internal.httpcommon
 import "golang.org/x/net/http2/hpack"
 
-let ext_net = flag::bool("extnet", false, "do external network tests")
+let ext_net = flag::bool_val("extnet", false, "do external network tests")
 
-let transport_host = flag::string("transporthost", "go.dev", "hostname to use for TestTransport")
+let transport_host = flag::string_val("transporthost", "go.dev", "hostname to use for TestTransport")
 
 let mutable tls_config_insecure = &tls::Config { insecure_skip_verify: true }
 
-let mutable canceled_ctx: context::Context = nil
+let mutable canceled_ctx: context::Context
 
 function init() {
     let (ctx, cancel) = context::with_cancel(context::background())
@@ -54,19 +54,22 @@ function init() {
     canceled_ctx = ctx
 }
 
-// new_transport returns an *http.Transport configured to use HTTP/2.
-function new_transport(t: testing::TB, opts: [any]...) -> &http::Transport {
+// new_transport_local returns an *http.Transport configured to use HTTP/2.
+function new_transport_local(t: testing::TB, opts: [any]...) -> &http::Transport {
     let tr1 = &http::Transport { tls_client_config: tls_config_insecure, protocols: protocols("h2"), http2: &http::HTTP2Config {} }
     for o in opts {
-        when o is {
-            (&http::Transport) -> unit as o => {
-                o(tr1)
-            }
-            (&http::HTTP2Config) -> unit as o => {
-                o(tr1.http2)
-            }
-            _ => {
-                t.fatalf("unknown newTransport option %T", o)
+        {
+            let o = o
+            when o is {
+                (&http::Transport) -> unit as o => {
+                    o(tr1)
+                }
+                (&http::HTTP2Config) -> unit as o => {
+                    o(tr1.http2)
+                }
+                _ => {
+                    t.fatalf("unknown newTransport option %T", o)
+                }
             }
         }
     }
@@ -76,13 +79,13 @@ function new_transport(t: testing::TB, opts: [any]...) -> &http::Transport {
 
 export function test_transport_external(mutable t: &testing::T) {
     if not (*ext_net) {
-        t.common.skip("skipping external network test")
+        t.skip("skipping external network test")
     }
     let (req, _) = http::new_request("GET", "https://" + *transport_host + "/", nil)
-    let mutable rt = new_transport(t)
+    let mutable rt = new_transport_local(t)
     let (mutable res, err) = rt.round_trip(req)
     if err != nil {
-        t.common.fatalf("%v", err)
+        t.fatalf("%v", err)
     }
     res.write(os::stdout)
 }
@@ -104,7 +107,7 @@ export function test_idle_conn_timeout(t: &testing::T) {
         name: "H1TransportTimeoutExpires",
         idle_conn_timeout: 0 * time::SECOND,
         wait: 1 * time::SECOND,
-        base_transport: new_transport(t, function(mutable tr1: &http::Transport) {
+        base_transport: new_transport_local(t, function(mutable tr1: &http::Transport) {
             tr1.idle_conn_timeout = 2 * time::SECOND
         }),
         want_new_conn: false,
@@ -121,7 +124,7 @@ export function test_idle_conn_timeout(t: &testing::T) {
                 {
                     let has = tt.has_conn()
                     if has != want_conn {
-                        t.common.fatalf("request %v: hasConn=%v, want %v", i, has, want_conn)
+                        t.fatalf("request %v: hasConn=%v, want %v", i, has, want_conn)
                     }
                 }
                 if want_conn {
@@ -131,7 +134,7 @@ export function test_idle_conn_timeout(t: &testing::T) {
                     tc.test_conn_framer.write_settings()
                 }
                 if tt.has_conn() {
-                    t.common.fatalf("request %v: Transport has more than one conn", i)
+                    t.fatalf("request %v: Transport has more than one conn", i)
                 }
                 let hf = read_frame<&HeadersFrame>(t, tc)
                 tc.test_conn_framer.write_headers(HeadersFrameParam {
@@ -149,7 +152,7 @@ export function test_idle_conn_timeout(t: &testing::T) {
                     let got = tc.is_closed()
                     let want = test.want_new_conn
                     if got != want {
-                        t.common.fatalf("after waiting %v, conn closed=%v; want %v", test.wait, got, want)
+                        t.fatalf("after waiting %v, conn closed=%v; want %v", test.wait, got, want)
                     }
                 }
             }
@@ -165,7 +168,7 @@ export function test_transport_h2c(mutable t: &testing::T) {
     })
     let (mutable req, mutable err) = http::new_request("GET", ts.url + "/foobar", nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable got_conn_cnt: int32 = 0
     let trace = &httptrace::ClientTrace { got_conn: function(conn_info: httptrace::GotConnInfo) {
@@ -174,7 +177,7 @@ export function test_transport_h2c(mutable t: &testing::T) {
         }
     } }
     req = req.with_context(httptrace::with_client_trace(req.context(), trace))
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.dial_context = function(ctx: context::Context, network: string, addr: string) -> (net::Conn, Error) {
         return net::dial(network, addr)
     }
@@ -182,28 +185,28 @@ export function test_transport_h2c(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.proto_major != 2 {
-        t.common.fatal("proto not h2c")
+        t.fatal("proto not h2c")
     }
     let mutable body: [byte] = nil
     (body, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = body as string
         let want = "Hello, /foobar, http: true"
         if got != want {
-            t.common.fatalf("response got %v, want %v", got, want)
+            t.fatalf("response got %v, want %v", got, want)
         }
     }
     {
         let got = got_conn_cnt
         let want = 1 as int32
         if got != want {
-            t.common.errorf("Too many got connections: %d", got_conn_cnt)
+            t.errorf("Too many got connections: %d", got_conn_cnt)
         }
     }
 }
@@ -217,27 +220,27 @@ export function test_transport(mutable t: &testing::T) {
     defer tr.close_idle_connections()
     let (u, err) = url::parse(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for (i, m) in ["GET", ""] {
         let req = &http::Request { method: m, url: u, header: http::Header::new() }
         let (res, mutable err) = tr.round_trip(req)
         if err != nil {
-            t.common.fatalf("%d: %s", i, err)
+            t.fatalf("%d: %s", i, err)
         }
-        t.common.logf("%d: Got res: %+v", i, res)
+        t.logf("%d: Got res: %+v", i, res)
         {
             let g = res.status_code
             let w = 200
             if g != w {
-                t.common.errorf("%d: StatusCode = %v; want %v", i, g, w)
+                t.errorf("%d: StatusCode = %v; want %v", i, g, w)
             }
         }
         {
             let g = res.status
             let w = "200 OK"
             if g != w {
-                t.common.errorf("%d: Status = %q; want %q", i, g, w)
+                t.errorf("%d: Status = %q; want %q", i, g, w)
             }
         }
         let want_header = { "Content-Length": ["3"], "Content-Type": ["text/plain; charset=utf-8"], "Date": ["XXX"] }
@@ -248,42 +251,42 @@ export function test_transport(mutable t: &testing::T) {
             }
         }
         if not reflect::deep_equal(res.header, want_header) {
-            t.common.errorf("%d: res Header = %v; want %v", i, res.header, want_header)
+            t.errorf("%d: res Header = %v; want %v", i, res.header, want_header)
         }
         if res.request != req {
-            t.common.errorf("%d: Response.Request = %p; want %p", i, res.request, req)
+            t.errorf("%d: Response.Request = %p; want %p", i, res.request, req)
         }
         if res.tls == nil {
-            t.common.errorf("%d: Response.TLS = nil; want non-nil", i)
+            t.errorf("%d: Response.TLS = nil; want non-nil", i)
         }
         let mutable slurp: [byte] = nil
         (slurp, err) = io::read_all(res.body)
         if err != nil {
-            t.common.errorf("%d: Body read: %v", i, err)
+            t.errorf("%d: Body read: %v", i, err)
         } else if slurp as string != BODY {
-            t.common.errorf("%d: Body = %q; want %q", i, slurp, BODY)
+            t.errorf("%d: Body = %q; want %q", i, slurp, BODY)
         }
         res.body.close()
     }
 }
 
 export function test_transport_failure_error_for_http1_response(mutable t: &testing::T) {
-    t.common.skip("test is racy")
+    t.skip("test is racy")
     const EXPECTED_HTTP1_PAYLOAD_HINT = "frame header looked like an HTTP/1.1 header"
     let ts = httptest::new_server(http::new_serve_mux())
-    t.common.cleanup(ts.close)
+    t.cleanup(ts.close)
     for tc in [struct { name: string, max_frame_size: uint32, expected_error_is: Error } { name: "with default max frame size", max_frame_size: 0 }, struct { name: string, max_frame_size: uint32, expected_error_is: Error } { name: "with enough frame size to start reading", max_frame_size: invalid_http1_looking_frame_header().length + 1 }] {
         t.run(tc.name, function(mutable t: &testing::T) {
-            let mutable tr = new_transport(t)
+            let mutable tr = new_transport_local(t)
             tr.http2.max_read_frame_size = tc.max_frame_size as integer
             tr.protocols = protocols("h2c")
             let (req, mutable err) = http::new_request("GET", ts.url, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             (_, err) = tr.round_trip(req)
             if err == nil or not strings::contains(err.error(), EXPECTED_HTTP1_PAYLOAD_HINT) {
-                t.common.errorf("expected error to contain %q, got %v", EXPECTED_HTTP1_PAYLOAD_HINT, err)
+                t.errorf("expected error to contain %q, got %v", EXPECTED_HTTP1_PAYLOAD_HINT, err)
             }
         })
     }
@@ -294,30 +297,30 @@ function test_transport_reuses_conns_inner(mutable t: &testing::T, want_same: bo
         io::write_string(w, r.remote_addr)
     }, function(mutable ts: &httptest::Server) {
         ts.config.conn_state = function(c: net::Conn, st: http::ConnState) {
-            t.common.logf("conn %v is now state %v", c.remote_addr(), st)
+            t.logf("conn %v is now state %v", c.remote_addr(), st)
         }
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let get = function() -> string {
         let (req, mutable err) = http::new_request("GET", ts.url, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         mod_req(req)
         let mutable res: &http::Response = nil
         (res, err) = tr.round_trip(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer res.body.close()
         let mutable slurp: [byte] = nil
         (slurp, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatalf("Body read: %v", err)
+            t.fatalf("Body read: %v", err)
         }
         let addr = strings::trim_space(slurp as string)
         if addr == "" {
-            t.common.fatalf("didn't get an addr in response")
+            t.fatalf("didn't get an addr in response")
         }
         return addr
     }
@@ -326,7 +329,7 @@ function test_transport_reuses_conns_inner(mutable t: &testing::T, want_same: bo
     {
         let got = first == second
         if got != want_same {
-            t.common.errorf("first and second responses on same connection: %v; want %v", got, want_same)
+            t.errorf("first and second responses on same connection: %v; want %v", got, want_same)
         }
     }
 }
@@ -356,7 +359,7 @@ function test_transport_get_got_conn_hooks(mutable t: &testing::T, use_client: b
     let mutable ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         io::write_string(w, r.remote_addr)
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let mutable client = ts.client()
     let mutable get_conns: int32 = 0
     let mutable got_conns: int32 = 0
@@ -371,12 +374,12 @@ function test_transport_get_got_conn_hooks(mutable t: &testing::T, use_client: b
                 (want_reused, want_was_idle) = (true, true)
             }
             if conn_info.reused != want_reused or conn_info.was_idle != want_was_idle {
-                t.common.errorf("GotConn %v: Reused=%v (want %v), WasIdle=%v (want %v)", i, conn_info.reused, want_reused, conn_info.was_idle, want_was_idle)
+                t.errorf("GotConn %v: Reused=%v (want %v), WasIdle=%v (want %v)", i, conn_info.reused, want_reused, conn_info.was_idle, want_was_idle)
             }
         } }
         let (mutable req, mutable err) = http::new_request("GET", ts.url, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         req = req.with_context(httptrace::with_client_trace(req.context(), trace))
         let mutable res: &http::Response = nil
@@ -386,19 +389,19 @@ function test_transport_get_got_conn_hooks(mutable t: &testing::T, use_client: b
             (res, err) = tr.round_trip(req)
         }
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
         {
             let get = atomic::load_int32(&get_conns)
             if get != (i + 1) as int32 {
-                t.common.errorf("after request %v, %v calls to GetConns: want %v", i, get, i + 1)
+                t.errorf("after request %v, %v calls to GetConns: want %v", i, get, i + 1)
             }
         }
         {
             let got = atomic::load_int32(&got_conns)
             if got != (i + 1) as int32 {
-                t.common.errorf("after request %v, %v calls to GotConns: want %v", i, got, i + 1)
+                t.errorf("after request %v, %v calls to GotConns: want %v", i, got, i + 1)
             }
         }
     }
@@ -414,7 +417,7 @@ export function test_transport_abort_closes_pipes(mutable t: &testing::T) {
     let err_ch = Channel<Error>::new()
     concurrently { function() {
         defer err_ch.close()
-        let mutable tr = new_transport(t)
+        let mutable tr = new_transport_local(t)
         let (req, mutable err) = http::new_request("GET", ts.url, nil)
         if err != nil {
             err_ch.send(err)
@@ -437,11 +440,11 @@ export function test_transport_abort_closes_pipes(mutable t: &testing::T) {
     wait race {
         let err = err_ch.receive() => {
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         time::after(3 * time::SECOND).receive() => {
-            t.common.fatal("timeout")
+            t.fatal("timeout")
         }
     }
 }
@@ -453,27 +456,27 @@ export function test_transport_path(mutable t: &testing::T) {
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         gotc.send(r.url)
     })
-    let tr = new_transport(t)
+    let tr = new_transport_local(t)
     const PATH = "/testpath"
     const QUERY = "q=1"
     let surl = ts.url + PATH + "?" + QUERY
     let (req, mutable err) = http::new_request("POST", surl, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c = &http::Client { transport: tr }
     let mutable res: &http::Response = nil
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     let got = gotc.receive()
     if got.path != PATH {
-        t.common.errorf("Read Path = %q; want %q", got.path, PATH)
+        t.errorf("Read Path = %q; want %q", got.path, PATH)
     }
     if got.raw_query != QUERY {
-        t.common.errorf("Read RawQuery = %q; want %q", got.raw_query, QUERY)
+        t.errorf("Read RawQuery = %q; want %q", got.raw_query, QUERY)
     }
 }
 
@@ -517,31 +520,31 @@ export function test_transport_body(mutable t: &testing::T) {
         }
     })
     for (i, tt) in body_tests {
-        let tr = new_transport(t)
+        let tr = new_transport_local(t)
         let mutable body: io::Reader = strings::new_reader(tt.body)
         if tt.no_content_len {
-            body = struct { export reader: io::Reader } { reader: body }
+            body = Anon_transport_test_0 { reader: body }
         }
         let (req, mutable err) = http::new_request("POST", ts.url, body)
         if err != nil {
-            t.common.fatalf("#%d: %v", i, err)
+            t.fatalf("#%d: %v", i, err)
         }
         let mutable c = &http::Client { transport: tr }
         let mutable res: &http::Response = nil
         (res, err) = c.do(req)
         if err != nil {
-            t.common.fatalf("#%d: %v", i, err)
+            t.fatalf("#%d: %v", i, err)
         }
         defer res.body.close()
         let ri = gotc.receive()
         if ri.err != nil {
-            t.common.errorf("#%d: read error: %v", i, ri.err)
+            t.errorf("#%d: read error: %v", i, ri.err)
             continue
         }
         {
             let got = ri.slurp as string
             if got != tt.body {
-                t.common.errorf("#%d: Read body mismatch.\n got: %q (len %d)\nwant: %q (len %d)", i, short_string(got), got.length(), short_string(tt.body), tt.body.length())
+                t.errorf("#%d: Read body mismatch.\n got: %q (len %d)\nwant: %q (len %d)", i, short_string(got), got.length(), short_string(tt.body), tt.body.length())
             }
         }
         let mutable want_len = tt.body.length() as int64
@@ -549,7 +552,7 @@ export function test_transport_body(mutable t: &testing::T) {
             want_len = -1
         }
         if ri.req.content_length != want_len {
-            t.common.errorf("#%d. handler got ContentLength = %v; want %v", i, ri.req.content_length, want_len)
+            t.errorf("#%d. handler got ContentLength = %v; want %v", i, ri.req.content_length, want_len)
         }
     }
 }
@@ -602,7 +605,7 @@ function new_local_listener(mutable t: &testing::T) -> net::Listener {
     }
     (ln, err) = net::listen("tcp6", "[::1]:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return ln
 }
@@ -639,7 +642,7 @@ function test_transport_req_body_after_response(mutable t: &testing::T, status: 
     })
     let res = rt.response()
     if res.status_code != status {
-        t.common.fatalf("status code = %v; want %v", res.status_code, status)
+        t.fatalf("status code = %v; want %v", res.status_code, status)
     }
     body.write_bytes(BODY_SIZE / 2)
     body.close_with_error(io::eof)
@@ -659,33 +662,33 @@ export function test_transport_full_duplex(mutable t: &testing::T) {
         io::copy(FlushWriter { w: w }, CapitalizeReader { r: r.body })
         fmt::fprintf(w, "bye.\n")
     })
-    let tr = new_transport(t)
+    let tr = new_transport_local(t)
     let mutable c = &http::Client { transport: tr }
     let (pr, mutable pw) = io::pipe()
     let (mutable req, mutable err) = http::new_request("PUT", ts.url, io::nop_closer(pr))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.content_length = -1
     let mutable res: &http::Response = nil
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code != 200 {
-        t.common.fatalf("StatusCode = %v; want %v", res.status_code, 200)
+        t.fatalf("StatusCode = %v; want %v", res.status_code, 200)
     }
     let mutable bs = bufio::new_scanner(res.body)
     let want = function(v: string) {
         if not bs.scan() {
-            t.common.fatalf("wanted to read %q but Scan() = false, err = %v", v, bs.err())
+            t.fatalf("wanted to read %q but Scan() = false, err = %v", v, bs.err())
         }
     }
     let write = function(v: string) {
         let (_, err) = io::write_string(pw, v)
         if err != nil {
-            t.common.fatalf("pipe write: %v", err)
+            t.fatalf("pipe write: %v", err)
         }
     }
     write("foo\n")
@@ -697,7 +700,7 @@ export function test_transport_full_duplex(mutable t: &testing::T) {
     {
         let err = bs.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -709,27 +712,27 @@ export function test_transport_connect_request(mutable t: &testing::T) {
     })
     let (u, err) = url::parse(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let tr = new_transport(t)
+    let tr = new_transport_local(t)
     let mutable c = &http::Client { transport: tr }
     let tests: [struct { req: &http::Request, want: string }] = [struct { req: &http::Request, want: string } { req: &http::Request { method: "CONNECT", header: http::Header::new(), url: u }, want: u.host }, struct { req: &http::Request, want: string } { req: &http::Request { method: "CONNECT", header: http::Header::new(), url: u, host: "example.com:123" }, want: "example.com:123" }]
     for (i, tt) in tests {
         let (res, err) = c.do(tt.req)
         if err != nil {
-            t.common.errorf("%d. RoundTrip = %v", i, err)
+            t.errorf("%d. RoundTrip = %v", i, err)
             continue
         }
         res.body.close()
         let req = gotc.receive()
         if req.method != "CONNECT" {
-            t.common.errorf("method = %q; want CONNECT", req.method)
+            t.errorf("method = %q; want CONNECT", req.method)
         }
         if req.host != tt.want {
-            t.common.errorf("Host = %q; want %q", req.host, tt.want)
+            t.errorf("Host = %q; want %q", req.host, tt.want)
         }
         if req.url.host != tt.want {
-            t.common.errorf("URL.Host = %q; want %q", req.url.host, tt.want)
+            t.errorf("URL.Host = %q; want %q", req.url.host, tt.want)
         }
     }
 }
@@ -994,13 +997,13 @@ function test_transport_unknown1xx_inner(mutable t: &testing::T) {
     })
     let res = rt.response()
     if res.status_code != 204 {
-        t.common.fatalf("status code = %v; want 204", res.status_code)
+        t.fatalf("status code = %v; want 204", res.status_code)
     }
     let want = "code=110 header=map[Foo-Bar:[110]]\ncode=111 header=map[Foo-Bar:[111]]\ncode=112 header=map[Foo-Bar:[112]]\ncode=113 header=map[Foo-Bar:[113]]\ncode=114 header=map[Foo-Bar:[114]]\n"
     {
         let got = buf.string()
         if got != want {
-            t.common.errorf("Got trace:\n%s\nWant:\n%s", got, want)
+            t.errorf("Got trace:\n%s\nWant:\n%s", got, want)
         }
     }
 }
@@ -1090,10 +1093,10 @@ function test_invalid_trailer_bubble(mutable t: &testing::T, mode: HeaderType, w
     let (body, err) = rt.read_body()
     let (se, ok) = try_as<StreamError>(err)
     if not ok or se.cause != want_err {
-        t.common.fatalf("res.Body ReadAll error = %q, %#v; want StreamError with cause %T, %#v", body, err, want_err, want_err)
+        t.fatalf("res.Body ReadAll error = %q, %#v; want StreamError with cause %T, %#v", body, err, want_err, want_err)
     }
     if body.length() > 0 {
-        t.common.fatalf("body = %q; want nothing", body)
+        t.fatalf("body = %q; want nothing", body)
     }
 }
 
@@ -1120,14 +1123,14 @@ function header_list_size(h: http::Header) -> uint32 {
 // header list size up to limit are added to h["Pad-Headers"].
 function pad_headers(mutable t: &testing::T, h: http::Header, mutable limit: uint64, filler: string) {
     if limit > 0xffffffff {
-        t.common.fatalf("padHeaders: refusing to pad to more than 2^32-1 bytes. limit = %v", limit)
+        t.fatalf("padHeaders: refusing to pad to more than 2^32-1 bytes. limit = %v", limit)
     }
     let mutable hf = hpack::HeaderField { name: "Pad-Headers", value: "" }
     let min_padding = hf.size() as uint64
     let mutable size = header_list_size(h) as uint64
     let minlimit = size + min_padding
     if limit < minlimit {
-        t.common.fatalf("padHeaders: limit %v < %v", limit, minlimit)
+        t.fatalf("padHeaders: limit %v < %v", limit, minlimit)
     }
     let name_fmt = "Pad-Headers-%06d"
     hf = hpack::HeaderField { name: fmt::sprintf(name_fmt, 1), value: filler }
@@ -1156,7 +1159,7 @@ export function test_pad_headers(mutable t: &testing::T) {
         pad_headers(t, h, limit as uint64, filler)
         let got_size = header_list_size(h)
         if got_size != limit {
-            t.common.errorf("Got size = %v; want %v", got_size, limit)
+            t.errorf("Got size = %v; want %v", got_size, limit)
         }
     }
     let hf = hpack::HeaderField { name: "Pad-Headers", value: "" }
@@ -1197,13 +1200,13 @@ function test_transport_checks_request_header_list_size_inner(mutable t: &testin
     let mutable tc = new_test_client_conn(t)
     tc.greet(Setting { id: SETTING_MAX_HEADER_LIST_SIZE, val: PEER_SIZE })
     let check_round_trip = function(req: &http::Request, want_err: Error, desc: string) {
-        t.common.helper()
+        t.helper()
         let mutable rt = tc.round_trip(req)
         if want_err != nil {
             {
                 let err = rt.err()
                 if not errors::is(err, want_err) {
-                    t.common.errorf("%v: RoundTrip err = %v; want %v", desc, err, want_err)
+                    t.errorf("%v: RoundTrip err = %v; want %v", desc, err, want_err)
                 }
             }
             return
@@ -1231,7 +1234,7 @@ function test_transport_checks_request_header_list_size_inner(mutable t: &testin
             size += hf.size() as uint64
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return size
     }
@@ -1241,7 +1244,7 @@ function test_transport_checks_request_header_list_size_inner(mutable t: &testin
         let body = strings::new_reader(BODYTEXT)
         let (mutable req, err) = http::new_request("POST", "https://example.tld/", body)
         if err != nil {
-            t.common.fatalf("newRequest: NewRequest: %v", err)
+            t.fatalf("newRequest: NewRequest: %v", err)
         }
         req.content_length = BODYTEXT.length() as int64
         req.header = { "User-Agent": nil }
@@ -1296,7 +1299,7 @@ function test_transport_checks_response_header_list_size_inner(mutable t: &testi
         let size = hbf.length()
         let want = 6329
         if size != want {
-            t.common.fatalf("encoding over 10MB of duplicate keypairs took %d bytes; expected %d", size, want)
+            t.fatalf("encoding over 10MB of duplicate keypairs took %d bytes; expected %d", size, want)
         }
     }
     tc.test_conn_framer.write_headers(HeadersFrameParam { stream_id: rt.stream_id(), end_headers: true, end_stream: true, block_fragment: hbf })
@@ -1317,7 +1320,7 @@ function test_transport_checks_response_header_list_size_inner(mutable t: &testi
                 }
             }
         }
-        t.common.fatalf("RoundTrip Error = %v (and %d bytes of response headers); want errResponseHeaderListSize", err, size)
+        t.fatalf("RoundTrip Error = %v (and %d bytes of response headers); want errResponseHeaderListSize", err, size)
     }
 }
 
@@ -1344,7 +1347,7 @@ function test_transport_checks_response_trailer_header_list_size(mutable t: &tes
         let size = hbf.length()
         let want = 6328
         if size != want {
-            t.common.fatalf("encoding over 10MB of duplicate keypairs took %d bytes; expected %d", size, want)
+            t.fatalf("encoding over 10MB of duplicate keypairs took %d bytes; expected %d", size, want)
         }
     }
     tc.test_conn_framer.write_headers(HeadersFrameParam { stream_id: rt.stream_id(), end_headers: true, end_stream: true, block_fragment: hbf })
@@ -1356,7 +1359,7 @@ function test_transport_checks_response_trailer_header_list_size(mutable t: &tes
         }
     }
     if err != err_response_header_list_size {
-        t.common.errorf("Read = %v, want %v", err, err_response_header_list_size)
+        t.errorf("Read = %v, want %v", err, err_response_header_list_size)
     }
     tc.test_conn_framer.want_frame_type(FRAME_RST_STREAM)
     tc.test_conn_framer.want_idle()
@@ -1384,7 +1387,7 @@ function test_transport_cookie_header_split_inner(mutable t: &testing::T) {
     {
         let err = rt.err()
         if err != nil {
-            t.common.fatalf("RoundTrip = %v, want success", err)
+            t.fatalf("RoundTrip = %v, want success", err)
         }
     }
 }
@@ -1399,11 +1402,11 @@ export function test_transport_body_read_error_type(mutable t: &testing::T) {
         do_panic.receive()
         panic("boom")
     }, opt_quiet)
-    let tr = new_transport(t)
+    let tr = new_transport_local(t)
     let mutable c = &http::Client { transport: tr }
     let (res, mutable err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     do_panic.send(true)
@@ -1413,7 +1416,7 @@ export function test_transport_body_read_error_type(mutable t: &testing::T) {
     let (got, ok) = try_as<StreamError>(err)
     let want = StreamError { stream_id: 0x1, code: 0x2 }
     if not ok or got.stream_id != want.stream_id or got.code != want.code {
-        t.common.errorf("Read = %v, %#v; want error %#v", n, err, want)
+        t.errorf("Read = %v, %#v; want error %#v", n, err, want)
     }
 }
 
@@ -1430,7 +1433,7 @@ export function test_transport_double_close_on_write_error(t: &testing::T) {
             conn.close()
         }
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.dial_tls = function(network: string, addr: string) -> (net::Conn, Error) {
         let (tc, err) = tls::dial(network, addr, tls_config_insecure)
         if err != nil {
@@ -1453,7 +1456,7 @@ export function test_transport_disable_keep_alives(mutable t: &testing::T) {
         io::write_string(w, "hi")
     })
     let conn_closed = Channel<struct {}>::new()
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.dial = function(network: string, addr: string) -> (net::Conn, Error) {
         let (tc, err) = net::dial(network, addr)
         if err != nil {
@@ -1467,12 +1470,12 @@ export function test_transport_disable_keep_alives(mutable t: &testing::T) {
     let mutable c = &http::Client { transport: tr }
     let (res, err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer res.body.close()
@@ -1480,7 +1483,7 @@ export function test_transport_disable_keep_alives(mutable t: &testing::T) {
         conn_closed.receive() => {
         }
         time::after(1 * time::SECOND).receive() => {
-            t.common.errorf("timeout")
+            t.errorf("timeout")
         }
     }
 }
@@ -1495,7 +1498,7 @@ export function test_transport_disable_keep_alives_concurrency(mutable t: &testi
     })
     let mutable dials: int32 = 0
     let mutable conns = sync::WaitGroup {}
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.dial = function(network: string, addr: string) -> (net::Conn, Error) {
         let (tc, err) = net::dial(network, addr)
         if err != nil {
@@ -1520,13 +1523,13 @@ export function test_transport_disable_keep_alives_concurrency(mutable t: &testi
             defer reqs.done()
             let (res, err) = c.get(ts.url)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             {
                 let (_, err) = io::read_all(res.body)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
             }
@@ -1535,7 +1538,7 @@ export function test_transport_disable_keep_alives_concurrency(mutable t: &testi
     }
     reqs.wait()
     conns.wait()
-    t.common.logf("did %d dials, %d requests", atomic::load_int32(&dials), N)
+    t.logf("did %d dials, %d requests", atomic::load_int32(&dials), N)
 }
 
 struct NoteCloseConn {
@@ -1631,13 +1634,13 @@ function test_transport_response_header_timeout(mutable t: &testing::T, body: bo
     }
     time::sleep(4 * time::MILLISECOND)
     if rt.done() {
-        t.common.fatalf("RoundTrip is done after 4ms; want still waiting")
+        t.fatalf("RoundTrip is done after 4ms; want still waiting")
     }
     time::sleep(1 * time::MILLISECOND)
     {
         let err = rt.err()
         if not is_timeout(err) {
-            t.common.fatalf("RoundTrip error: %v; want timeout error", err)
+            t.fatalf("RoundTrip error: %v; want timeout error", err)
         }
     }
 }
@@ -1722,19 +1725,19 @@ export function test_transport_disable_compression(mutable t: &testing::T) {
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         let want = { "User-Agent": ["Go-http-client/2.0"] }
         if not reflect::deep_equal(r.header, want) {
-            t.common.errorf("request headers = %v; want %v", r.header, want)
+            t.errorf("request headers = %v; want %v", r.header, want)
         }
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.disable_compression = true
     let (req, mutable err) = http::new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: &http::Response = nil
     (res, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
 }
@@ -1749,7 +1752,7 @@ export function test_transport_rejects_conn_headers(mutable t: &testing::T) {
         sort::strings(got)
         w.header().set("Got-Header", strings::join(got, ","))
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let tests: [struct { key: string, value: [string], want: string }] = [
         struct { key: string, value: [string], want: string } { key: "Upgrade", value: ["anything"], want: "ERROR: http2: invalid Upgrade request header: [\"anything\"]" },
         struct { key: string, value: [string], want: string } { key: "Connection", value: ["foo"], want: "ERROR: http2: invalid Connection request header: [\"foo\"]" },
@@ -1779,7 +1782,7 @@ export function test_transport_rejects_conn_headers(mutable t: &testing::T) {
             res.body.close()
         }
         if got != tt.want {
-            t.common.errorf("For key %q, value %q, got = %q; want %q", tt.key, tt.value, got, tt.want)
+            t.errorf("For key %q, value %q, got = %q; want %q", tt.key, tt.value, got, tt.want)
         }
     }
 }
@@ -1799,7 +1802,7 @@ export function test_transport_rejects_content_length_with_sign(mutable t: &test
             let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
                 w.header().set("Content-Length", tt.cl[0])
             })
-            let mutable tr = new_transport(t)
+            let mutable tr = new_transport_local(t)
             let (req, _) = http::new_request("HEAD", ts.url, nil)
             let (res, err) = tr.round_trip(req)
             let mutable got: string = ""
@@ -1810,7 +1813,7 @@ export function test_transport_rejects_content_length_with_sign(mutable t: &test
                 res.body.close()
             }
             if got != tt.want_cl {
-                t.common.fatalf("Got: %q\nWant: %q", got, tt.want_cl)
+                t.fatalf("Got: %q\nWant: %q", got, tt.want_cl)
             }
         })
     }
@@ -1848,7 +1851,7 @@ export function test_transport_response_content_length(t: &testing::T) {
             let res = rt.response()
             rt.want_body(body)
             if res.content_length != tt.want_len as int64 {
-                t.common.errorf("got ContentLength = %d, want %d", res.content_length, tt.want_len)
+                t.errorf("got ContentLength = %d, want %d", res.content_length, tt.want_len)
             }
             let mutable want_header: [string] = nil
             if tt.want_len >= 0 {
@@ -1857,7 +1860,7 @@ export function test_transport_response_content_length(t: &testing::T) {
             {
                 let got = res.header["Content-Length"]
                 if not slices::equal(got, want_header) {
-                    t.common.errorf("got Header[%q] = %q, want %q", "Content-Length", got, want_header)
+                    t.errorf("got Header[%q] = %q, want %q", "Content-Length", got, want_header)
                 }
             }
         })
@@ -1890,7 +1893,7 @@ export function test_transport_response_conn_headers(t: &testing::T) {
             let res = rt.response()
             rt.want_body("body" as [byte])
             if not maps::equal_func(res.header, tt.want_header, slices::equal) {
-                t.common.errorf("got Header = %q, want %q", res.header, tt.want_header)
+                t.errorf("got Header = %q, want %q", res.header, tt.want_header)
             }
         })
     }
@@ -1907,15 +1910,8 @@ export function test_transport_fails_on_invalid_headers_and_trailers(mutable t: 
         sort::strings(got)
         w.header().set("Got-Header", strings::join(got, ","))
     })
-    let tests: [struct { h: http::Header, t: http::Header, want_err: string }; 6] = [
-        struct { h: http::Header, t: http::Header, want_err: string } { h: { "with space": ["foo"] }, want_err: "net/http: invalid header field name \"with space\"" },
-        struct { h: http::Header, t: http::Header, want_err: string } { h: { "name": ["Брэд"] }, want_err: "" },
-        struct { h: http::Header, t: http::Header, want_err: string } { h: { "имя": ["Brad"] }, want_err: "net/http: invalid header field name \"имя\"" },
-        struct { h: http::Header, t: http::Header, want_err: string } { h: { "foo": ["foo\x01bar"] }, want_err: "net/http: invalid header field value for \"foo\"" },
-        struct { h: http::Header, t: http::Header, want_err: string } { t: { "foo": ["foo\x01bar"] }, want_err: "net/http: invalid trailer field value for \"foo\"" },
-        struct { h: http::Header, t: http::Header, want_err: string } { t: { "x-\r\nda": ["foo\x01bar"] }, want_err: "net/http: invalid trailer field name \"x-\\r\\nda\"" }
-    ]
-    let mutable tr = new_transport(t)
+    let tests = ([struct { h: http::Header, t: http::Header, want_err: string }; 6]) { struct { h: http::Header, t: http::Header, want_err: string } { h: { "with space": ["foo"] }, want_err: "net/http: invalid header field name \"with space\"" }, struct { h: http::Header, t: http::Header, want_err: string } { h: { "name": ["Брэд"] }, want_err: "" }, struct { h: http::Header, t: http::Header, want_err: string } { h: { "имя": ["Brad"] }, want_err: "net/http: invalid header field name \"имя\"" }, struct { h: http::Header, t: http::Header, want_err: string } { h: { "foo": ["foo\x01bar"] }, want_err: "net/http: invalid header field value for \"foo\"" }, struct { h: http::Header, t: http::Header, want_err: string } { t: { "foo": ["foo\x01bar"] }, want_err: "net/http: invalid trailer field value for \"foo\"" }, struct { h: http::Header, t: http::Header, want_err: string } { t: { "x-\r\nda": ["foo\x01bar"] }, want_err: "net/http: invalid trailer field name \"x-\\r\\nda\"" } }
+    let mutable tr = new_transport_local(t)
     for (i, tt) in tests {
         let (mutable req, _) = http::new_request("GET", ts.url, nil)
         req.header = tt.h
@@ -1928,17 +1924,17 @@ export function test_transport_fails_on_invalid_headers_and_trailers(mutable t: 
         if tt.want_err == "" {
             if err != nil {
                 bad = true
-                t.common.errorf("case %d: error = %v; want no error", i, err)
+                t.errorf("case %d: error = %v; want no error", i, err)
             }
         } else {
             if not strings::contains(fmt::sprint(err), tt.want_err) {
                 bad = true
-                t.common.errorf("case %d: error = %v; want error %q", i, err, tt.want_err)
+                t.errorf("case %d: error = %v; want error %q", i, err, tt.want_err)
             }
         }
         if err == nil {
             if bad {
-                t.common.logf("case %d: server got headers %q", i, res.header.get("Got-Header"))
+                t.logf("case %d: server got headers %q", i, res.header.get("Got-Header"))
             }
             res.body.close()
         }
@@ -1967,7 +1963,7 @@ function test_transport_read_head_response_inner(mutable t: &testing::T) {
     tc.test_conn_framer.write_data(rt.stream_id(), true, nil)
     let res = rt.response()
     if res.content_length != 123 {
-        t.common.fatalf("Content-Length = %d; want 123", res.content_length)
+        t.fatalf("Content-Length = %d; want 123", res.content_length)
     }
     rt.want_body(nil)
 }
@@ -1994,7 +1990,7 @@ function test_transport_read_head_response_with_body_inner(mutable t: &testing::
     tc.test_conn_framer.write_data(rt.stream_id(), true, response as [byte])
     let res = rt.response()
     if res.content_length != response.length() as int64 {
-        t.common.fatalf("Content-Length = %d; want %d", res.content_length, response.length())
+        t.fatalf("Content-Length = %d; want %d", res.content_length, response.length())
     }
     rt.want_body(nil)
 }
@@ -2058,7 +2054,7 @@ function test_transport_flow_control_inner(mutable t: &testing::T) {
     {
         let (_, err) = io::read_full(resp.body, ([byte])::with_length(MAX_BUFFER))
         if err != nil {
-            t.common.fatalf("io.Body.Read: %v", err)
+            t.fatalf("io.Body.Read: %v", err)
         }
     }
     let mutable conn_tokens: uint32 = 0
@@ -2070,7 +2066,7 @@ function test_transport_flow_control_inner(mutable t: &testing::T) {
         }
         let (wu, ok) = try_as<&WindowUpdateFrame>(f)
         if not ok {
-            t.common.fatalf("received unexpected frame %T (want WINDOW_UPDATE)", f)
+            t.fatalf("received unexpected frame %T (want WINDOW_UPDATE)", f)
         }
         when wu.frame_header.stream_id is {
             0 => {
@@ -2080,7 +2076,7 @@ function test_transport_flow_control_inner(mutable t: &testing::T) {
                 stream_tokens += wu.increment
             }
             _ => {
-                t.common.fatalf("received unexpected WINDOW_UPDATE for stream %v", wu.frame_header.stream_id)
+                t.fatalf("received unexpected WINDOW_UPDATE for stream %v", wu.frame_header.stream_id)
             }
         }
     }
@@ -2088,14 +2084,14 @@ function test_transport_flow_control_inner(mutable t: &testing::T) {
         let got = conn_tokens
         let want = MAX_BUFFER as uint32
         if got != want {
-            t.common.errorf("transport provided %v bytes of connection WINDOW_UPDATE, want %v", got, want)
+            t.errorf("transport provided %v bytes of connection WINDOW_UPDATE, want %v", got, want)
         }
     }
     {
         let got = stream_tokens
         let want = MAX_BUFFER as uint32
         if got != want {
-            t.common.errorf("transport provided %v bytes of stream WINDOW_UPDATE, want %v", got, want)
+            t.errorf("transport provided %v bytes of stream WINDOW_UPDATE, want %v", got, want)
         }
     }
 }
@@ -2141,13 +2137,13 @@ function test_transport_uses_go_away_debug_error(mutable t: &testing::T, fail_mi
     if fail_mid_body {
         whence = "Body.Read"
         if err != nil {
-            t.common.fatalf("RoundTrip error = %v, want success", err)
+            t.fatalf("RoundTrip error = %v, want success", err)
         }
         (_, err) = res.body.read(([byte])::with_length(1))
     }
     let want = GoAwayError { last_stream_id: 5, err_code: GO_AWAY_ERR_CODE, debug_data: GO_AWAY_DEBUG_DATA }
     if not reflect::deep_equal(err, want) {
-        t.common.errorf("%v error = %T: %#v, want %T (%#v)", whence, err, err, want, want)
+        t.errorf("%v error = %T: %#v, want %T (%#v)", whence, err, err, want, want)
     }
 }
 
@@ -2196,7 +2192,7 @@ function test_transport_returns_unused_flow_control(mutable t: &testing::T, one_
     {
         let (n, err) = res.body.read(([byte])::with_length(1))
         if err != nil or n != 1 {
-            t.common.fatalf("body read = %v, %v; want 1, nil", n, err)
+            t.fatalf("body read = %v, %v; want 1, nil", n, err)
         }
     }
     res.body.close()
@@ -2204,7 +2200,7 @@ function test_transport_returns_unused_flow_control(mutable t: &testing::T, one_
     let mutable sent_additional_data = false
     tc.test_conn_framer.want_unordered_frames(function(f: &RSTStreamFrame) -> boolean {
         if f.err_code != ERR_CODE_CANCEL {
-            t.common.fatalf("Expected a RSTStreamFrame with code cancel; got %v", summarize_frame(f))
+            t.fatalf("Expected a RSTStreamFrame with code cancel; got %v", summarize_frame(f))
         }
         if not one_data_frame {
             tc.test_conn_framer.write_data(rt.stream_id(), STREAM_NOT_ENDED, ([byte])::with_length(4999))
@@ -2213,10 +2209,10 @@ function test_transport_returns_unused_flow_control(mutable t: &testing::T, one_
         return true
     }, function(f: &WindowUpdateFrame) -> boolean {
         if not one_data_frame and not sent_additional_data {
-            t.common.fatalf("Got WindowUpdateFrame, don't expect one yet")
+            t.fatalf("Got WindowUpdateFrame, don't expect one yet")
         }
         if f.increment != 5000 {
-            t.common.fatalf("Expected WindowUpdateFrames for 5000 bytes; got %v", summarize_frame(f))
+            t.fatalf("Expected WindowUpdateFrames for 5000 bytes; got %v", summarize_frame(f))
         }
         return true
     })
@@ -2224,7 +2220,7 @@ function test_transport_returns_unused_flow_control(mutable t: &testing::T, one_
         let got = tc.inflow_window(0)
         let want = initial_inflow
         if got != want {
-            t.common.fatalf("connection flow tokens = %v, want %v", got, want)
+            t.fatalf("connection flow tokens = %v, want %v", got, want)
         }
     }
 }
@@ -2278,7 +2274,7 @@ function test_transport_adjusts_flow_control_inner(mutable t: &testing::T) {
         return f.stream_ended()
     })
     if got_bytes != BODY_SIZE {
-        t.common.fatalf("server received %v bytes of body, want %v", got_bytes, BODY_SIZE)
+        t.fatalf("server received %v bytes of body, want %v", got_bytes, BODY_SIZE)
     }
     tc.test_conn_framer.write_headers(HeadersFrameParam {
         stream_id: rt.stream_id(),
@@ -2315,14 +2311,14 @@ function test_transport_returns_data_padding_flow_control_inner(mutable t: &test
         let got = tc.inflow_window(0)
         let want = initial_conn_window - 5000
         if got != want {
-            t.common.errorf("conn inflow window = %v, want %v", got, want)
+            t.errorf("conn inflow window = %v, want %v", got, want)
         }
     }
     {
         let got = tc.inflow_window(rt.stream_id())
         let want = initial_stream_window - 5000
         if got != want {
-            t.common.errorf("stream inflow window = %v, want %v", got, want)
+            t.errorf("stream inflow window = %v, want %v", got, want)
         }
     }
 }
@@ -2348,11 +2344,11 @@ function test_transport_returns_error_on_bad_response_headers_inner(mutable t: &
     let err = rt.err()
     let want = StreamError { stream_id: 1, code: ERR_CODE_PROTOCOL, cause: header_field_name_error("  content-type") }
     if not reflect::deep_equal(err, want) {
-        t.common.fatalf("RoundTrip error = %#v; want %#v", err, want)
+        t.fatalf("RoundTrip error = %#v; want %#v", err, want)
     }
     let fr = read_frame<&RSTStreamFrame>(t, tc)
     if fr.frame_header.stream_id != 1 or fr.err_code != ERR_CODE_PROTOCOL {
-        t.common.errorf("Frame = %v; want RST_STREAM for stream 1 with ErrCodeProtocol", summarize_frame(fr))
+        t.errorf("Frame = %v; want RST_STREAM for stream 1 with ErrCodeProtocol", summarize_frame(fr))
     }
 }
 
@@ -2383,13 +2379,13 @@ export function test_transport_body_double_end_stream(t: &testing::T) {
 function test_transport_body_double_end_stream_inner(mutable t: &testing::T) {
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     for i in 0..<2 {
         let (mutable req, _) = http::new_request("POST", ts.url, 'a' as ByteAndEOFReader)
         req.content_length = 1
         let (res, err) = tr.round_trip(req)
         if err != nil {
-            t.common.fatalf("failure on req %d: %v", i + 1, err)
+            t.fatalf("failure on req %d: %v", i + 1, err)
         }
         defer res.body.close()
     }
@@ -2436,13 +2432,13 @@ export function test_transport_request_path_pseudo(mutable t: &testing::T) {
             {
                 let (_, err) = hpack_dec.write(hdrs)
                 if err != nil {
-                    t.common.errorf("%d. bogus hpack: %v", i, err)
+                    t.errorf("%d. bogus hpack: %v", i, err)
                     continue
                 }
             }
         }
         if got != tt.want {
-            t.common.errorf("%d. got %+v; want %+v", i, got, tt.want)
+            t.errorf("%d. got %+v; want %+v", i, got, tt.want)
         }
     }
 }
@@ -2464,15 +2460,15 @@ function test_round_trip_doesnt_consume_request_body_early_inner(mutable t: &tes
     {
         let err = rt.err()
         if err != err_client_conn_not_established {
-            t.common.fatalf("RoundTrip = %v; want errClientConnNotEstablished", err)
+            t.fatalf("RoundTrip = %v; want errClientConnNotEstablished", err)
         }
     }
     let (slurp, err) = io::read_all(req.body)
     if err != nil {
-        t.common.errorf("ReadAll = %v", err)
+        t.errorf("ReadAll = %v", err)
     }
     if slurp as string != BODY {
-        t.common.errorf("Body = %q; want %q", slurp, BODY)
+        t.errorf("Body = %q; want %q", slurp, BODY)
     }
 }
 
@@ -2500,32 +2496,32 @@ export function test_transport_cancel_data_response_race(mutable t: &testing::T)
             time::sleep(10 * time::MILLISECOND)
         }
     })
-    let tr = new_transport(t)
+    let tr = new_transport_local(t)
     let mutable c = &http::Client { transport: tr }
     let (mutable req, _) = http::new_request("GET", ts.url, nil)
     req.cancel = cancel
     let (mutable res, mutable err) = c.do(req)
     client_got_response.send(true)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         (_, err) = io::copy(io::discard, res.body)
         if err == nil {
-            t.common.fatal("unexpected success")
+            t.fatal("unexpected success")
         }
     }
     (res, err) = c.get(ts.url + "/hello")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if slurp as string != MSG {
-        t.common.errorf("Got = %q; want %q", slurp, MSG)
+        t.errorf("Got = %q; want %q", slurp, MSG)
     }
 }
 
@@ -2536,22 +2532,22 @@ export function test_transport_no_race_on_request_object_after_request_complete(
         w.write_header(200)
         io::write_string(w, "body")
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (mutable req, _) = http::new_request("GET", ts.url, nil)
     let (resp, mutable err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         (_, err) = io::copy(io::discard, resp.body)
         if err != nil {
-            t.common.fatalf("error reading response body: %v", err)
+            t.fatalf("error reading response body: %v", err)
         }
     }
     {
         let err = resp.body.close()
         if err != nil {
-            t.common.fatalf("error closing response body: %v", err)
+            t.fatalf("error closing response body: %v", err)
         }
     }
     req.header = http::Header::new()
@@ -2575,14 +2571,14 @@ function test_transport_close_after_lost_ping_inner(mutable t: &testing::T) {
     time::sleep(1 * time::SECOND)
     let err = rt.err()
     if err == nil or not strings::contains(err.error(), "client connection lost") {
-        t.common.fatalf("expected to get error about \"connection lost\", got %v", err)
+        t.fatalf("expected to get error about \"connection lost\", got %v", err)
     }
 }
 
 export function test_transport_ping_write_blocks(mutable t: &testing::T) {
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.dial = function(network: string, addr: string) -> (net::Conn, Error) {
         let (s, c) = net::pipe()
         concurrently { function() {
@@ -2598,7 +2594,7 @@ export function test_transport_ping_write_blocks(mutable t: &testing::T) {
     let mutable c = &http::Client { transport: tr }
     let (_, err) = c.get(ts.url)
     if err == nil {
-        t.common.fatalf("Get = nil, want error")
+        t.fatalf("Get = nil, want error")
     }
 }
 
@@ -2626,7 +2622,7 @@ function test_transport_ping_when_reading_multiple_pings_inner(mutable t: &testi
         {
             let f = tc.test_conn_framer.read_frame()
             if f != nil {
-                t.common.fatalf("unexpected frame: %v", f)
+                t.fatalf("unexpected frame: %v", f)
             }
         }
         time::sleep(1 * time::MILLISECOND)
@@ -2638,7 +2634,7 @@ function test_transport_ping_when_reading_multiple_pings_inner(mutable t: &testi
     tc.test_conn_framer.want_frame_type(FRAME_RST_STREAM)
     let (_, err) = rt.read_body()
     if err == nil {
-        t.common.fatalf("Response.Body.Read() = %v, want error", err)
+        t.fatalf("Response.Body.Read() = %v, want error", err)
     }
 }
 
@@ -2664,7 +2660,7 @@ function test_transport_ping_when_reading_ping_disabled_inner(mutable t: &testin
     {
         let f = tc.test_conn_framer.read_frame()
         if f != nil {
-            t.common.fatalf("unexpected frame: %v", f)
+            t.fatalf("unexpected frame: %v", f)
         }
     }
 }
@@ -2684,7 +2680,7 @@ function test_transport_retry_after_goaway_no_retry_inner(mutable t: &testing::T
     tc.test_conn_framer.write_settings()
     tc.test_conn_framer.write_go_away(0, ERR_CODE_INTERNAL, nil)
     if rt.err() == nil {
-        t.common.fatalf("after GOAWAY, RoundTrip is not done, want error")
+        t.fatalf("after GOAWAY, RoundTrip is not done, want error")
     }
 }
 
@@ -2703,7 +2699,7 @@ function test_transport_retry_after_goaway_retry_inner(mutable t: &testing::T) {
     tc.test_conn_framer.write_settings()
     tc.test_conn_framer.write_go_away(0, ERR_CODE_NO, nil)
     if rt.done() {
-        t.common.fatalf("after GOAWAY, RoundTrip is done; want it to be retrying")
+        t.fatalf("after GOAWAY, RoundTrip is done; want it to be retrying")
     }
     tc = tt.get_conn()
     tc.test_conn_framer.want_frame_type(FRAME_SETTINGS)
@@ -2746,7 +2742,7 @@ function test_transport_retry_after_goaway_second_request_inner(mutable t: &test
     tc.test_conn_framer.write_settings()
     tc.test_conn_framer.write_go_away(1, ERR_CODE_PROTOCOL, nil)
     if rt2.done() {
-        t.common.fatalf("after GOAWAY, RoundTrip is done; want it to be retrying")
+        t.fatalf("after GOAWAY, RoundTrip is done; want it to be retrying")
     }
     tc = tt.get_conn()
     tc.test_conn_framer.want_frame_type(FRAME_SETTINGS)
@@ -2778,7 +2774,7 @@ function test_transport_retry_after_refused_stream_inner(mutable t: &testing::T)
     tc.test_conn_framer.want_frame_type(FRAME_SETTINGS)
     tc.test_conn_framer.write_rst_stream(1, ERR_CODE_REFUSED_STREAM)
     if rt.done() {
-        t.common.fatalf("after RST_STREAM, RoundTrip is done; want it to be retrying")
+        t.fatalf("after RST_STREAM, RoundTrip is done; want it to be retrying")
     }
     tc.test_conn_framer.want_headers(WantHeader { stream_id: 3, end_stream: true })
     tc.test_conn_framer.write_settings()
@@ -2818,7 +2814,7 @@ function test_transport_retry_has_limit_inner(mutable t: &testing::T) {
             {
                 let total_delay = time::since(start)
                 if total_delay > 5 * time::MINUTE {
-                    t.common.fatalf("RoundTrip still retrying after %v, should have given up", total_delay)
+                    t.fatalf("RoundTrip still retrying after %v, should have given up", total_delay)
                 }
             }
             synctest::wait()
@@ -2829,11 +2825,11 @@ function test_transport_retry_has_limit_inner(mutable t: &testing::T) {
         let got = count
         let want = 5
         if got < count {
-            t.common.errorf("RoundTrip made %v attempts, want at least %v", got, want)
+            t.errorf("RoundTrip made %v attempts, want at least %v", got, want)
         }
     }
     if rt.err() == nil {
-        t.common.errorf("RoundTrip succeeded, want error")
+        t.errorf("RoundTrip succeeded, want error")
     }
 }
 
@@ -2843,7 +2839,7 @@ export function test_transport_response_data_before_headers(t: &testing::T) {
 
 function test_transport_response_data_before_headers_inner(mutable t: &testing::T) {
     log::set_output(io::discard)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         log::set_output(os::stderr)
     })
     let mutable tc = new_test_client_conn(t)
@@ -2864,7 +2860,7 @@ function test_transport_response_data_before_headers_inner(mutable t: &testing::
     {
         let (err, ok) = try_as<StreamError>(rt2.err())
         if not ok or err.code != ERR_CODE_PROTOCOL {
-            t.common.fatalf("expected stream PROTOCOL_ERROR, got: %v", err)
+            t.fatalf("expected stream PROTOCOL_ERROR, got: %v", err)
         }
     }
 }
@@ -2878,9 +2874,9 @@ export function test_transport_max_frame_read_size(t: &testing::T) {
             let mutable fr = read_frame<&SettingsFrame>(t, tc)
             let (got, ok) = fr.value(SETTING_MAX_FRAME_SIZE)
             if not ok {
-                t.common.errorf("Transport.MaxReadFrameSize = %v; server got no setting, want %v", test.max_read_frame_size, test.want)
+                t.errorf("Transport.MaxReadFrameSize = %v; server got no setting, want %v", test.max_read_frame_size, test.want)
             } else if got != test.want {
-                t.common.errorf("Transport.MaxReadFrameSize = %v; server got %v, want %v", test.max_read_frame_size, got, test.want)
+                t.errorf("Transport.MaxReadFrameSize = %v; server got %v, want %v", test.max_read_frame_size, got, test.want)
             }
         })
     }
@@ -2893,7 +2889,7 @@ export function test_transport_requests_low_server_limit(mutable t: &testing::T)
     })
     let mutable conn_count_mu = sync::Mutex {}
     let mutable conn_count: integer = 0
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.dial_tls = function(network: string, addr: string) -> (net::Conn, Error) {
         conn_count_mu.lock()
         defer conn_count_mu.unlock()
@@ -2904,18 +2900,18 @@ export function test_transport_requests_low_server_limit(mutable t: &testing::T)
     for _ in 0..<REQ_COUNT {
         let (req, mutable err) = http::new_request("GET", ts.url, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable res: &http::Response = nil
         (res, err) = tr.round_trip(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let got = res.status_code
             let want = 200
             if got != want {
-                t.common.errorf("StatusCode = %v; want %v", got, want)
+                t.errorf("StatusCode = %v; want %v", got, want)
             }
         }
         if res != nil and res.body != nil {
@@ -2923,7 +2919,7 @@ export function test_transport_requests_low_server_limit(mutable t: &testing::T)
         }
     }
     if conn_count != 1 {
-        t.common.errorf("created %v connections for %v requests, want 1", conn_count, REQ_COUNT)
+        t.errorf("created %v connections for %v requests, want 1", conn_count, REQ_COUNT)
     }
 }
 
@@ -2953,12 +2949,12 @@ function test_transport_requests_stall_at_server_limit_inner(mutable t: &testing
             {
                 let fr = tc.test_conn_framer.read_frame()
                 if fr != nil {
-                    t.common.fatalf("after making new request while at stream limit, got unexpected frame: %v", fr)
+                    t.fatalf("after making new request while at stream limit, got unexpected frame: %v", fr)
                 }
             }
         }
         if rt.done() {
-            t.common.fatalf("rt %v done", k)
+            t.fatalf("rt %v done", k)
         }
     }
     cancel_client_request.close()
@@ -2966,12 +2962,12 @@ function test_transport_requests_stall_at_server_limit_inner(mutable t: &testing
     {
         let err = rts[MAX_CONCURRENT].err()
         if err == nil {
-            t.common.fatalf("RoundTrip(%d) should have failed due to cancel, did not", MAX_CONCURRENT)
+            t.fatalf("RoundTrip(%d) should have failed due to cancel, did not", MAX_CONCURRENT)
         }
     }
     for (i, rt) in rts {
         if i != MAX_CONCURRENT and rt.done() {
-            t.common.fatalf("RoundTrip(%d) is done, but should not be", i)
+            t.fatalf("RoundTrip(%d) is done, but should not be", i)
         }
     }
     tc.test_conn_framer.write_headers(HeadersFrameParam {
@@ -3003,9 +2999,9 @@ function test_transport_max_decoder_header_table_size_inner(mutable t: &testing:
     {
         let (v, ok) = fr.value(SETTING_HEADER_TABLE_SIZE)
         if not ok {
-            t.common.fatalf("missing SETTINGS_HEADER_TABLE_SIZE setting")
+            t.fatalf("missing SETTINGS_HEADER_TABLE_SIZE setting")
         } else if v != req_size {
-            t.common.fatalf("received SETTINGS_HEADER_TABLE_SIZE = %d, want %d", v, req_size)
+            t.fatalf("received SETTINGS_HEADER_TABLE_SIZE = %d, want %d", v, req_size)
         }
     }
     tc.test_conn_framer.write_settings(Setting { id: SETTING_HEADER_TABLE_SIZE, val: res_size })
@@ -3014,7 +3010,7 @@ function test_transport_max_decoder_header_table_size_inner(mutable t: &testing:
         let got = tc.cc.test_peer_max_header_table_size()
         let want = res_size
         if got != want {
-            t.common.fatalf("peerHeaderTableSize = %d, want %d", got, want)
+            t.fatalf("peerHeaderTableSize = %d, want %d", got, want)
         }
     }
 }
@@ -3034,7 +3030,7 @@ function test_transport_max_encoder_header_table_size_inner(mutable t: &testing:
         let got = tc.cc.test_hpack_encoder().max_dynamic_table_size()
         let want = WANT_MAX_ENCODER_HEADER_TABLE_SIZE as uint32
         if got != want {
-            t.common.fatalf("henc.MaxDynamicTableSize() = %d, want %d", got, want)
+            t.fatalf("henc.MaxDynamicTableSize() = %d, want %d", got, want)
         }
     }
 }
@@ -3064,13 +3060,13 @@ function test_transport_allocations_after_response_body_close_inner(mutable t: &
     {
         let (_, err) = resp_body.read(buf[..])
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = resp_body.close()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     tc.test_conn_framer.want_frame_type(FRAME_RST_STREAM)
@@ -3078,7 +3074,7 @@ function test_transport_allocations_after_response_body_close_inner(mutable t: &
     {
         let (_, err) = resp_body.read(buf[..])
         if err == nil {
-            t.common.error("read from closed body unexpectedly succeeded")
+            t.error("read from closed body unexpectedly succeeded")
         }
     }
 }
@@ -3098,7 +3094,7 @@ function test_transport_no_body_means_no_data_inner(mutable t: &testing::T) {
     {
         let fr = tc.test_conn_framer.read_frame()
         if fr != nil {
-            t.common.fatalf("unexpected frame after headers: %v", fr)
+            t.fatalf("unexpected frame after headers: %v", fr)
         }
     }
 }
@@ -3113,10 +3109,10 @@ function bench_simple_round_trip(mutable b: &testing::B, n_req_headers: integer,
         }
     }, opt_quiet)
     ts.config.max_header_value_count = 30 + n_req_headers
-    let mutable tr = new_transport(b)
+    let mutable tr = new_transport_local(b)
     let (req, err) = http::new_request("GET", ts.url, nil)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     for i in 0..<n_req_headers {
         let name = fmt::sprint("A-", i)
@@ -3131,11 +3127,11 @@ function bench_simple_round_trip(mutable b: &testing::B, n_req_headers: integer,
                 if res != nil {
                     res.body.close()
                 }
-                b.common.fatalf("RoundTrip err = %v; want nil", err)
+                b.fatalf("RoundTrip err = %v; want nil", err)
             }
             res.body.close()
             if res.status_code != http::STATUS_OK {
-                b.common.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
+                b.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
             }
             i += 1
         }
@@ -3154,14 +3150,14 @@ export function test_transport_response_and_reset_without_consuming_body_race(mu
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.write_header(http::STATUS_OK)
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (req, _) = http::new_request("PUT", ts.url, InfiniteReader {})
     let (res, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != http::STATUS_OK {
-        t.common.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
+        t.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
     }
 }
 
@@ -3241,16 +3237,16 @@ function bench_large_download_round_trip(mutable b: &testing::B, frame_size: uin
     let ts = new_test_server(b, function(w: http::ResponseWriter, r: &http::Request) {
         w.header().set("Content-Length", strconv::itoa(TRANSFER_SIZE))
         w.header().set("Content-Transfer-Encoding", "binary")
-        let data: [byte; 1048576] = ([byte; 1048576])::zero()
+        let data: [byte; 1024 * 1024] = ([byte; 1048576])::zero()
         for _ in 0..<TRANSFER_SIZE / (1024 * 1024) {
             w.write(data[..])
         }
     }, opt_quiet)
-    let mutable tr = new_transport(b)
+    let mutable tr = new_transport_local(b)
     tr.http2.max_read_frame_size = frame_size as integer
     let (req, err) = http::new_request("GET", ts.url, nil)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     b.n = 3
     b.set_bytes(TRANSFER_SIZE)
@@ -3263,15 +3259,15 @@ function bench_large_download_round_trip(mutable b: &testing::B, frame_size: uin
                 if res != nil {
                     res.body.close()
                 }
-                b.common.fatalf("RoundTrip err = %v; want nil", err)
+                b.fatalf("RoundTrip err = %v; want nil", err)
             }
             let (data, _) = io::read_all(res.body)
             if data.length() != TRANSFER_SIZE {
-                b.common.fatalf("Response length invalid")
+                b.fatalf("Response length invalid")
             }
             res.body.close()
             if res.status_code != http::STATUS_OK {
-                b.common.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
+                b.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
             }
             i += 1
         }
@@ -3287,7 +3283,7 @@ export function benchmark_client_gzip(mutable b: &testing::B) {
     {
         let (_, err) = io::copy_n(gz, crand::reader, RESPONSE_SIZE)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
     gz.close()
@@ -3296,10 +3292,10 @@ export function benchmark_client_gzip(mutable b: &testing::B) {
         w.header().set("Content-Encoding", "gzip")
         w.write(data)
     }, opt_quiet)
-    let mutable tr = new_transport(b)
+    let mutable tr = new_transport_local(b)
     let (req, err) = http::new_request("GET", ts.url, nil)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     b.reset_timer()
     {
@@ -3307,19 +3303,19 @@ export function benchmark_client_gzip(mutable b: &testing::B) {
         while i < b.n {
             let (res, mutable err) = tr.round_trip(req)
             if err != nil {
-                b.common.fatalf("RoundTrip err = %v; want nil", err)
+                b.fatalf("RoundTrip err = %v; want nil", err)
             }
             if res.status_code != http::STATUS_OK {
-                b.common.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
+                b.fatalf("Response code = %v; want %v", res.status_code, http::STATUS_OK)
             }
             let mutable n: int64 = 0
             (n, err) = io::copy(io::discard, res.body)
             res.body.close()
             if err != nil {
-                b.common.fatalf("RoundTrip err = %v; want nil", err)
+                b.fatalf("RoundTrip err = %v; want nil", err)
             }
             if n != RESPONSE_SIZE {
-                b.common.fatalf("RoundTrip expected %d bytes, got %d", RESPONSE_SIZE, n)
+                b.fatalf("RoundTrip expected %d bytes, got %d", RESPONSE_SIZE, n)
             }
             i += 1
         }
@@ -3344,7 +3340,7 @@ function test_client_conn_close_at_headers_inner(mutable t: &testing::T) {
     {
         let err = rt.err()
         if err != err_client_conn_force_closed {
-            t.common.fatalf("RoundTrip error = %v, want errClientConnForceClosed", err)
+            t.fatalf("RoundTrip error = %v, want errClientConnForceClosed", err)
         }
     }
 }
@@ -3374,7 +3370,7 @@ function test_client_conn_close_at_body_inner(mutable t: &testing::T) {
     {
         let (_, err) = io::copy(io::discard, resp.body)
         if err == nil {
-            t.common.error("expected a Copy error, got nil")
+            t.error("expected a Copy error, got nil")
         }
     }
 }
@@ -3421,7 +3417,7 @@ function test_client_conn_shutdown_cancel_inner(mutable t: &testing::T) {
     let (req, _) = http::new_request("GET", "https://dummy.tld/", nil)
     let mutable rt = tc.round_trip(req)
     tc.test_conn_framer.want_frame_type(FRAME_HEADERS)
-    let (ctx, cancel) = context::with_cancel(t.common.context())
+    let (ctx, cancel) = context::with_cancel(t.context())
     let mutable shutdown_err: Error = nil
     concurrently { function() {
         shutdown_err = tc.cc.shutdown(ctx)
@@ -3432,10 +3428,10 @@ function test_client_conn_shutdown_cancel_inner(mutable t: &testing::T) {
     cancel()
     synctest::wait()
     if shutdown_err != context::canceled {
-        t.common.fatalf("ClientConn.Shutdown(ctx) did not return context.Canceled after cancelling context")
+        t.fatalf("ClientConn.Shutdown(ctx) did not return context.Canceled after cancelling context")
     }
     if rt.done() {
-        t.common.fatal("RoundTrip unexpectedly returned during shutdown")
+        t.fatal("RoundTrip unexpectedly returned during shutdown")
     }
 }
 
@@ -3472,28 +3468,31 @@ function test_transport_body_read_error_bubble(mutable t: &testing::T, body: [by
     let mutable received_body: [byte] = nil
     label 'read_frames:
     loop {
-        when tc.test_conn_framer.read_frame() is {
-            &DataFrame as f => {
-                received_body = received_body.extend(f.data())
-            }
-            &RSTStreamFrame => {
-                break 'read_frames
-            }
-            _ => {
-                t.common.fatalf("unexpected frame: %v", f)
-            }
-            nil => {
-                t.common.fatalf("transport is idle, want RST_STREAM")
+        {
+            let f = tc.test_conn_framer.read_frame()
+            when f is {
+                &DataFrame as f => {
+                    received_body = received_body.extend(f.data())
+                }
+                &RSTStreamFrame => {
+                    break 'read_frames
+                }
+                _ => {
+                    t.fatalf("unexpected frame: %v", f)
+                }
+                nil => {
+                    t.fatalf("transport is idle, want RST_STREAM")
+                }
             }
         }
     }
     if not bytes::equal(received_body, body) {
-        t.common.fatalf("body: %q; expected %q", received_body, body)
+        t.fatalf("body: %q; expected %q", received_body, body)
     }
     {
         let err = rt.err()
         if err != body_read_error {
-            t.common.fatalf("err = %v; want %v", err, body_read_error)
+            t.fatalf("err = %v; want %v", err, body_read_error)
         }
     }
 }
@@ -3524,7 +3523,7 @@ function test_transport_body_eager_end_stream_inner(mutable t: &testing::T) {
     tc.test_conn_framer.want_frame_type(FRAME_HEADERS)
     let mutable f = read_frame<&DataFrame>(t, tc)
     if not f.stream_ended() {
-        t.common.fatalf("data frame without END_STREAM %v", f)
+        t.fatalf("data frame without END_STREAM %v", f)
     }
 }
 
@@ -3565,12 +3564,12 @@ function test_transport_body_larger_than_specified_content_length(mutable t: &te
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         r.body.read(([byte])::with_length(6))
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (mutable req, _) = http::new_request("POST", ts.url, body)
     req.content_length = content_len
     let (_, err) = tr.round_trip(req)
     if err != err_req_body_too_long {
-        t.common.fatalf("expected %v, got %v", err_req_body_too_long, err)
+        t.fatalf("expected %v, got %v", err_req_body_too_long, err)
     }
 }
 
@@ -3580,7 +3579,7 @@ export function test_transport_new_client_conn_close_on_write_error(t: &testing:
 }
 
 function test_transport_new_client_conn_close_on_write_error_inner(mutable t: &testing::T) {
-    t.common.skip("TODO: test fails because write errors don't cause the conn to close")
+    t.skip("TODO: test fails because write errors don't cause the conn to close")
     let mutable tc = new_test_client_conn(t)
     synctest::wait()
     let write_err = errors::new("write error")
@@ -3592,7 +3591,7 @@ function test_transport_new_client_conn_close_on_write_error_inner(mutable t: &t
     tc.test_conn_framer.want_idle()
     synctest::wait()
     if not tc.netconn.is_closed_by_peer() {
-        t.common.error("expected closed conn")
+        t.error("expected closed conn")
     }
 }
 
@@ -3613,14 +3612,14 @@ function test_transport_roundtrip_close_on_write_error_inner(mutable t: &testing
     {
         let err = rt.err()
         if err != write_err {
-            t.common.fatalf("RoundTrip error %v, want %v", err, write_err)
+            t.fatalf("RoundTrip error %v, want %v", err, write_err)
         }
     }
     let mutable rt2 = tc.round_trip(req)
     {
         let err = rt2.err()
         if err != err_client_conn_unusable {
-            t.common.fatalf("RoundTrip error %v, want errClientConnUnusable", err)
+            t.fatalf("RoundTrip error %v, want errClientConnUnusable", err)
         }
     }
 }
@@ -3634,7 +3633,7 @@ export function test_transport_body_rewind_race(mutable t: &testing::T) {
         w.write_header(http::STATUS_OK)
         return
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.max_conns_per_host = 1
     let mutable client = &http::Client { transport: tr }
     const CLIENTS = 50
@@ -3643,7 +3642,7 @@ export function test_transport_body_rewind_race(mutable t: &testing::T) {
     for _ in 0..<CLIENTS {
         let (req, err) = http::new_request("POST", ts.url, bytes::new_buffer_string("abcdef"))
         if err != nil {
-            t.common.fatalf("unexpected new request error: %v", err)
+            t.fatalf("unexpected new request error: %v", err)
         }
         concurrently { function() {
             defer wg.done()
@@ -3671,20 +3670,20 @@ export function test_transport_server_reset_stream_at_headers(mutable t: &testin
         w.write_header(http::STATUS_UNAUTHORIZED)
         return
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.max_conns_per_host = 1
     tr.expect_continue_timeout = 10 * time::SECOND
     let mutable client = &http::Client { transport: tr }
     let (mutable req, mutable err) = http::new_request("POST", ts.url, ErrorReader { err: io::eof })
     if err != nil {
-        t.common.fatalf("unexpected new request error: %v", err)
+        t.fatalf("unexpected new request error: %v", err)
     }
     req.content_length = 0
     req.header.set("Expect", "100-continue")
     let mutable res: &http::Response = nil
     (res, err) = client.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }
@@ -3714,7 +3713,7 @@ export function test_transport_expect_continue(mutable t: &testing::T) {
             }
         }
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.max_conns_per_host = 1
     tr.expect_continue_timeout = 10 * time::SECOND
     let mutable client = &http::Client { transport: tr }
@@ -3736,26 +3735,26 @@ export function test_transport_expect_continue(mutable t: &testing::T) {
             let start_time = time::now()
             let (req, mutable err) = http::new_request("POST", ts.url + tc.path, tc.body)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             req.header.set("Expect", "100-continue")
             let mutable res: &http::Response = nil
             (res, err) = client.do(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             res.body.close()
             {
                 let delta = time::since(start_time)
                 if delta >= tr.expect_continue_timeout {
-                    t.common.error("Request didn't finish before expect continue timeout")
+                    t.error("Request didn't finish before expect continue timeout")
                 }
             }
             if res.status_code != tc.expected_code {
-                t.common.errorf("Unexpected status code, got %d, expected %d", res.status_code, tc.expected_code)
+                t.errorf("Unexpected status code, got %d, expected %d", res.status_code, tc.expected_code)
             }
             if tc.body.was_read() != tc.should_read {
-                t.common.errorf("Unexpected read status, got %v, expected %v", tc.body.was_read(), tc.should_read)
+                t.errorf("Unexpected read status, got %v, expected %v", tc.body.was_read(), tc.should_read)
             }
         })
     }
@@ -3877,36 +3876,36 @@ export function test_transport_frame_buffer_reuse(mutable t: &testing::T) {
             let got = r.header.get("Big")
             let want = filler
             if got != want {
-                t.common.errorf("r.Header.Get(\"Big\") = %q, want %q", got, want)
+                t.errorf("r.Header.Get(\"Big\") = %q, want %q", got, want)
             }
         }
         let (b, err) = io::read_all(r.body)
         if err != nil {
-            t.common.errorf("error reading request body: %v", err)
+            t.errorf("error reading request body: %v", err)
         }
         {
             let got = b as string
             let want = filler
             if got != want {
-                t.common.errorf("request body = %q, want %q", got, want)
+                t.errorf("request body = %q, want %q", got, want)
             }
         }
         {
             let got = r.trailer.get("Big")
             let want = filler
             if got != want {
-                t.common.errorf("r.Trailer.Get(\"Big\") = %q, want %q", got, want)
+                t.errorf("r.Trailer.Get(\"Big\") = %q, want %q", got, want)
             }
         }
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let mutable wg = sync::WaitGroup {}
     defer wg.wait()
     for _ in 0..<10 {
         wg.go(function() {
             let (mutable req, mutable err) = http::new_request("POST", ts.url, strings::new_reader(filler))
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             req.header.set("Big", filler)
@@ -3915,14 +3914,14 @@ export function test_transport_frame_buffer_reuse(mutable t: &testing::T) {
             let mutable res: &http::Response = nil
             (res, err) = tr.round_trip(req)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             {
                 let got = res.status_code
                 let want = 200
                 if got != want {
-                    t.common.errorf("StatusCode = %v; want %v", got, want)
+                    t.errorf("StatusCode = %v; want %v", got, want)
                 }
             }
             if res != nil and res.body != nil {
@@ -3996,7 +3995,7 @@ function test_transport_blocking_request_write_inner(mutable t: &testing::T, mut
     rt3.want_status(200)
     tc2.test_conn_framer.want_frame_type(FRAME_SETTINGS)
     if rt2.done() {
-        t.common.errorf("RoundTrip 2 is done, expect it to be still pending")
+        t.errorf("RoundTrip 2 is done, expect it to be still pending")
     }
 }
 
@@ -4005,11 +4004,11 @@ export function test_transport_close_request_body(mutable t: &testing::T) {
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.write_header(status_code)
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let ctx = context::background()
     let (mutable cc, err) = tr.new_client_conn(ctx, "https", ts.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer cc.close()
     for status in [200, 401] {
@@ -4019,19 +4018,19 @@ export function test_transport_close_request_body(mutable t: &testing::T) {
             let mutable body = new_close_checker(pr)
             let (req, mutable err) = http::new_request("PUT", "https://dummy.tld/", body)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable res: &http::Response = nil
             (res, err) = cc.round_trip(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             res.body.close()
             pw.close()
             {
                 let err = body.is_closed()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         })
@@ -4057,13 +4056,13 @@ function test_transport_no_retry_on_stream_protocol_error_inner(mutable t: &test
     tc1.test_conn_framer.want_headers(WantHeader { stream_id: 3, end_stream: true })
     tc1.test_conn_framer.write_rst_stream(3, ERR_CODE_PROTOCOL)
     if rt1.done() {
-        t.common.fatalf("After protocol error on RoundTrip #2, RoundTrip #1 is done; want still in progress")
+        t.fatalf("After protocol error on RoundTrip #2, RoundTrip #1 is done; want still in progress")
     }
     if not rt2.done() {
-        t.common.fatalf("After protocol error on RoundTrip #2, RoundTrip #2 is in progress; want done")
+        t.fatalf("After protocol error on RoundTrip #2, RoundTrip #2 is in progress; want done")
     }
     if tt.has_conn() {
-        t.common.fatalf("After protocol error on RoundTrip #2, RoundTrip #2 is unexpectedly retried")
+        t.fatalf("After protocol error on RoundTrip #2, RoundTrip #2 is unexpectedly retried")
     }
     tc1.test_conn_framer.write_headers(HeadersFrameParam {
         stream_id: 1,
@@ -4098,7 +4097,7 @@ function test_client_conn_reservations_inner(mutable t: &testing::T) {
         n += 1
     }
     if n != initial_max_concurrent_streams {
-        t.common.errorf("did %v reservations; want %v", n, initial_max_concurrent_streams)
+        t.errorf("did %v reservations; want %v", n, initial_max_concurrent_streams)
     }
     do_round_trip()
     let mutable n2 = 0
@@ -4106,7 +4105,7 @@ function test_client_conn_reservations_inner(mutable t: &testing::T) {
         n2 += 1
     }
     if n2 != 1 {
-        t.common.fatalf("after one RoundTrip, did %v reservations; want 1", n2)
+        t.fatalf("after one RoundTrip, did %v reservations; want 1", n2)
     }
     {
         let mutable i = 0
@@ -4120,7 +4119,7 @@ function test_client_conn_reservations_inner(mutable t: &testing::T) {
         n2 += 1
     }
     if n2 != n {
-        t.common.errorf("after reset, reservations = %v; want %v", n2, n)
+        t.errorf("after reset, reservations = %v; want %v", n2, n)
     }
 }
 
@@ -4139,16 +4138,16 @@ function test_transport_timeout_server_hangs_inner(mutable t: &testing::T) {
     {
         let f = tc.test_conn_framer.read_frame()
         if f != nil {
-            t.common.fatalf("unexpected frame: %v", f)
+            t.fatalf("unexpected frame: %v", f)
         }
     }
     if rt.done() {
-        t.common.fatalf("after 5 seconds with no response, RoundTrip unexpectedly returned")
+        t.fatalf("after 5 seconds with no response, RoundTrip unexpectedly returned")
     }
     cancel()
     synctest::wait()
     if rt.err() != context::canceled {
-        t.common.fatalf("RoundTrip error: %v; want context.Canceled", rt.err())
+        t.fatalf("RoundTrip error: %v; want context.Canceled", rt.err())
     }
 }
 
@@ -4169,24 +4168,24 @@ export function test_transport_content_length_without_body(t: &testing::T) {
             let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
                 w.header().set("Content-Length", content_length)
             })
-            let mutable tr = new_transport(t)
+            let mutable tr = new_transport_local(t)
             content_length = test.content_length
             let (req, _) = http::new_request("GET", ts.url, nil)
             let (res, mutable err) = tr.round_trip(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer res.body.close()
             let mutable body: [byte] = nil
             (body, err) = io::read_all(res.body)
             if err != test.want_err {
-                t.common.errorf("Expected error %v, got: %v", test.want_err, err)
+                t.errorf("Expected error %v, got: %v", test.want_err, err)
             }
             if body.length() > 0 {
-                t.common.errorf("Expected empty body, got: %v", body)
+                t.errorf("Expected empty body, got: %v", body)
             }
             if res.content_length != test.want_content_length {
-                t.common.errorf("Expected content length %d, got: %d", test.want_content_length, res.content_length)
+                t.errorf("Expected content length %d, got: %d", test.want_content_length, res.content_length)
             }
         })
     }
@@ -4202,16 +4201,16 @@ function test_transport_close_response_body_while_request_body_hangs_inner(mutab
         (assert_as<http::Flusher>(w)).flush()
         io::copy(io::discard, r.body)
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (pr, pw) = net::pipe()
     let (req, mutable err) = http::new_request("GET", ts.url, pr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: &http::Response = nil
     (res, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     pw.close()
@@ -4230,25 +4229,25 @@ function test_transport300_response_body_inner(mutable t: &testing::T) {
         reqc.receive()
         w.write(body)
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (pr, pw) = net::pipe()
     let (req, mutable err) = http::new_request("GET", ts.url, pr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: &http::Response = nil
     (res, err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     reqc.close()
     let mutable got: [byte] = nil
     (got, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatalf("error reading response body: %v", err)
+        t.fatalf("error reading response body: %v", err)
     }
     if not bytes::equal(got, body) {
-        t.common.errorf("got response body %q, want %q", got as string, body as string)
+        t.errorf("got response body %q, want %q", got as string, body as string)
     }
     res.body.close()
     pw.close()
@@ -4258,7 +4257,7 @@ export function test_transport_write_byte_timeout(mutable t: &testing::T) {
     let ts = new_test_server(t, nil, function(mutable s: &http::Server) {
         s.protocols = protocols("h2c")
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.protocols = protocols("h2c")
     tr.dial = function(network: string, addr: string) -> (net::Conn, Error) {
         let (_, c) = net::pipe()
@@ -4269,7 +4268,7 @@ export function test_transport_write_byte_timeout(mutable t: &testing::T) {
     let mutable c = &http::Client { transport: tr }
     let (_, err) = c.get(ts.url)
     if not errors::is(err, os::err_deadline_exceeded) {
-        t.common.fatalf("Get on unresponsive connection: got %q; want ErrDeadlineExceeded", err)
+        t.fatalf("Get on unresponsive connection: got %q; want ErrDeadlineExceeded", err)
     }
 }
 
@@ -4328,7 +4327,7 @@ function test_transport_slow_writes_inner(mutable t: &testing::T) {
     let ts = new_test_server(t, nil, function(mutable s: &http::Server) {
         s.protocols = protocols("h2c")
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.protocols = protocols("h2c")
     tr.dial = function(network: string, addr: string) -> (net::Conn, Error) {
         let (c, err) = net::dial(network, addr)
@@ -4339,7 +4338,7 @@ function test_transport_slow_writes_inner(mutable t: &testing::T) {
     const BODY_SIZE = 1 << 20
     let (resp, err) = c.post(ts.url, "text/foo", io::limit_reader('A' as NeverEnding, BODY_SIZE))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     resp.body.close()
 }
@@ -4382,11 +4381,11 @@ function test_transport_closes_conn_after_go_away(mutable t: &testing::T, last_s
         let got_err = err != nil
         let want_err = last_stream == 0
         if got_err != want_err {
-            t.common.errorf("RoundTrip got error %v (want error: %v)", err, want_err)
+            t.errorf("RoundTrip got error %v (want error: %v)", err, want_err)
         }
     }
     if not tc.is_closed() {
-        t.common.errorf("ClientConn did not close its net.Conn, expected it to")
+        t.errorf("ClientConn did not close its net.Conn, expected it to")
     }
 }
 
@@ -4415,7 +4414,7 @@ export function test_transport_slow_close(mutable t: &testing::T) {
         defer reqc.close()
         let (res, err) = client.post(ts.url, "text/plain", body)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         res.body.close()
     }() }
@@ -4426,7 +4425,7 @@ export function test_transport_slow_close(mutable t: &testing::T) {
     body.closing.receive()
     let (res, err) = client.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }
@@ -4438,7 +4437,7 @@ export function test_transport_dial_tls_context(mutable t: &testing::T) {
     }
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
     }, server_tls_config_func)
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.tls_client_config = &tls::Config { get_client_certificate: function(mutable cri: &tls::CertificateRequestInfo) -> (&tls::Certificate, Error) {
         block_ch.close()
         cri.context().done().receive()
@@ -4446,7 +4445,7 @@ export function test_transport_dial_tls_context(mutable t: &testing::T) {
     }, insecure_skip_verify: true }
     let (mutable req, mutable err) = http::new_request(http::METHOD_GET, ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (ctx, cancel) = context::with_cancel(context::background())
     defer cancel()
@@ -4465,11 +4464,11 @@ export function test_transport_dial_tls_context(mutable t: &testing::T) {
     cancel()
     err = err_ch.receive()
     if err == nil {
-        t.common.fatal("cancelling context during client certificate fetch did not error as expected")
+        t.fatal("cancelling context during client certificate fetch did not error as expected")
         return
     }
     if not errors::is(err, context::canceled) {
-        t.common.fatalf("unexpected error returned after cancellation: %v", err)
+        t.fatalf("unexpected error returned after cancellation: %v", err)
     }
 }
 
@@ -4478,14 +4477,14 @@ export function test_transport_dial_tls_context(mutable t: &testing::T) {
 // the first request's context is cancelled, the second request
 // resumes the dial automatically.
 export function test_dial_race_resumes_dial(mutable t: &testing::T) {
-    t.common.skip("https://go.dev/issue/77908: test fails when using an http.Transport")
+    t.skip("https://go.dev/issue/77908: test fails when using an http.Transport")
     let block_ch = Channel<struct {}>::new()
     let server_tls_config_func = function(mutable ts: &httptest::Server) {
         ts.config.tls_config = &tls::Config { client_auth: tls::REQUEST_CLIENT_CERT }
     }
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
     }, server_tls_config_func)
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.tls_client_config = &tls::Config { get_client_certificate: function(mutable cri: &tls::CertificateRequestInfo) -> (&tls::Certificate, Error) {
         wait race {
             block_ch.receive() => {
@@ -4500,12 +4499,12 @@ export function test_dial_race_resumes_dial(mutable t: &testing::T) {
     }, insecure_skip_verify: true }
     let (mutable req, mutable err) = http::new_request(http::METHOD_GET, ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (ctx1, cancel1) = context::with_cancel(context::background())
     defer cancel1()
     let req1 = req.with_context(ctx1)
-    let ctx2 = t.common.context()
+    let ctx2 = t.context()
     let req2 = req.with_context(ctx2)
     let err_ch = Channel<Error>::new()
     concurrently { function() {
@@ -4531,15 +4530,15 @@ export function test_dial_race_resumes_dial(mutable t: &testing::T) {
     cancel1()
     err = err_ch.receive()
     if err == nil {
-        t.common.fatal("cancelling context during client certificate fetch did not error as expected")
+        t.fatal("cancelling context during client certificate fetch did not error as expected")
         return
     }
     if not errors::is(err, context::canceled) {
-        t.common.fatalf("unexpected error returned after cancellation: %v", err)
+        t.fatalf("unexpected error returned after cancellation: %v", err)
     }
     wait race {
         let err = err_ch.receive() => {
-            t.common.fatalf("unexpected second error: %v", err)
+            t.fatalf("unexpected second error: %v", err)
         }
         success_ch.receive() => {
         }
@@ -4569,7 +4568,7 @@ function test_transport_data_after1xx_header_inner(mutable t: &testing::T) {
     {
         let (err, ok) = try_as<StreamError>(err)
         if not ok or err.code != ERR_CODE_PROTOCOL {
-            t.common.errorf("RoundTrip error: %v; want ErrCodeProtocol", err)
+            t.errorf("RoundTrip error: %v; want ErrCodeProtocol", err)
         }
     }
     tc.test_conn_framer.want_frame_type(FRAME_RST_STREAM)
@@ -4580,12 +4579,12 @@ export function test_issue66763_race(mutable t: &testing::T) {
     }, function(mutable s: &http::Server) {
         s.protocols = protocols("h2c")
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.idle_conn_timeout = 1 * time::NANOSECOND
     tr.protocols = protocols("h2c")
     let donec = Channel<struct {}>::new()
     concurrently { function() {
-        let (mutable conn, err) = tr.new_client_conn(t.common.context(), "http", ts.url)
+        let (mutable conn, err) = tr.new_client_conn(t.context(), "http", ts.url)
         donec.close()
         if err == nil {
             conn.close()
@@ -4601,14 +4600,14 @@ export function test_issue67671(mutable t: &testing::T) {
     }, function(mutable s: &http::Server) {
         s.protocols = protocols("h2c")
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     tr.protocols = protocols("h2c")
     let (mutable req, _) = http::new_request("GET", ts.url, nil)
     req.close = true
     for _ in 0..<2 {
         let (res, err) = tr.round_trip(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         res.body.close()
     }
@@ -4665,7 +4664,7 @@ export function test_transport1xx_limits(t: &testing::T) {
                     {
                         let (fr, err) = tc.fr.read_frame()
                         if err != os::err_deadline_exceeded {
-                            t.common.fatalf("after writing %v 1xx headers: read %v, %v; want idle", i, fr, err)
+                            t.fatalf("after writing %v 1xx headers: read %v, %v; want idle", i, fr, err)
                         }
                     }
                     tc.test_conn_framer.write_headers(HeadersFrameParam {
@@ -4761,7 +4760,7 @@ function test_transport_send_no_more_than_one_ping_with_reset_inner(mutable t: &
     let mutable tc = new_test_client_conn(t)
     tc.greet()
     let make_and_reset_request = function() {
-        t.common.helper()
+        t.helper()
         let (ctx, cancel) = context::with_cancel(context::background())
         let req = must(http::new_request_with_context(ctx, "GET", "https://dummy.tld/", nil))
         let mutable rt = tc.round_trip(req)
@@ -4805,7 +4804,7 @@ export function test_transport_conn_becomes_unresponsive(t: &testing::T) {
 function test_transport_conn_becomes_unresponsive_inner(mutable t: &testing::T) {
     let mutable tt = new_test_transport(t)
     const MAX_CONCURRENT = 3
-    t.common.logf("first request opens a new connection and succeeds")
+    t.logf("first request opens a new connection and succeeds")
     let req1 = must(http::new_request("GET", "https://dummy.tld/", nil))
     let mutable rt1 = tt.round_trip(req1)
     let mutable tc1 = tt.get_conn()
@@ -4823,12 +4822,12 @@ function test_transport_conn_becomes_unresponsive_inner(mutable t: &testing::T) 
     rt1.want_status(200)
     rt1.response().body.close()
     for i in 0..<MAX_CONCURRENT {
-        t.common.logf("request %v receives no response and is canceled", i)
+        t.logf("request %v receives no response and is canceled", i)
         let (ctx, cancel) = context::with_cancel(context::background())
         let req = must(http::new_request_with_context(ctx, "GET", "https://dummy.tld/", nil))
         tt.round_trip(req)
         if tt.has_conn() {
-            t.common.fatalf("new connection created; expect existing conn to be reused")
+            t.fatalf("new connection created; expect existing conn to be reused")
         }
         tc1.test_conn_framer.want_frame_type(FRAME_HEADERS)
         cancel()
@@ -4873,7 +4872,7 @@ function new_test_transport_with_unused_conn(mutable t: &testing::T, opts: [any]
     let mutable rt = tt.round_trip(req)
     rt.cancel()
     if rt.err() == nil {
-        t.common.fatalf("RoundTrip still running after request is canceled")
+        t.fatalf("RoundTrip still running after request is canceled")
     }
     waitc.close()
     synctest::wait()
@@ -4920,7 +4919,7 @@ function test_transport_unused_conn_immediate_failure_used_inner(mutable t: &tes
     {
         let err = rt.err()
         if err == nil or errors::is(err, err_no_cached_conn) {
-            t.common.fatalf("RoundTrip with broken conn: got %v, want an error other than ErrNoCachedConn", err)
+            t.fatalf("RoundTrip with broken conn: got %v, want an error other than ErrNoCachedConn", err)
         }
     }
     _ = tt.round_trip(req)
@@ -4984,15 +4983,15 @@ function test_transport_do_not_hang_on_zero_max_frame_size_inner(t: &testing::T)
 }
 
 export function test_extended_connect_client_with_server_support(mutable t: &testing::T) {
-    t.common.skip("https://go.dev/issue/53208 -- net/http needs to support the :protocol header")
+    t.skip("https://go.dev/issue/53208 -- net/http needs to support the :protocol header")
     set_disable_extended_connect_protocol(t, false)
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         if r.header.get(":protocol") != "extended-connect" {
-            t.common.fatalf("unexpected :protocol header received")
+            t.fatalf("unexpected :protocol header received")
         }
-        t.common.log(io::copy(w, r.body))
+        t.log(io::copy(w, r.body))
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (pr, mutable pw) = io::pipe()
     let pw_done = Channel<struct {}>::new()
     let (req, _) = http::new_request("CONNECT", ts.url, pr)
@@ -5007,25 +5006,25 @@ export function test_extended_connect_client_with_server_support(mutable t: &tes
     }() }
     let (res, mutable err) = tr.round_trip(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable body: [byte] = nil
     (body, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(body, "hello, extended connect" as [byte]) {
-        t.common.fatal("unexpected body received")
+        t.fatal("unexpected body received")
     }
 }
 
 export function test_extended_connect_client_without_server_support(mutable t: &testing::T) {
-    t.common.skip("https://go.dev/issue/53208 -- net/http needs to support the :protocol header")
+    t.skip("https://go.dev/issue/53208 -- net/http needs to support the :protocol header")
     set_disable_extended_connect_protocol(t, true)
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         io::copy(w, r.body)
     })
-    let mutable tr = new_transport(t)
+    let mutable tr = new_transport_local(t)
     let (pr, mutable pw) = io::pipe()
     let pw_done = Channel<struct {}>::new()
     let (req, _) = http::new_request("CONNECT", ts.url, pr)
@@ -5040,7 +5039,7 @@ export function test_extended_connect_client_without_server_support(mutable t: &
     }() }
     let (_, err) = tr.round_trip(req)
     if not errors::is(err, err_extended_connect_not_supported) {
-        t.common.fatalf("expected error errExtendedConnectNotSupported, got: %v", err)
+        t.fatalf("expected error errExtendedConnectNotSupported, got: %v", err)
     }
 }
 
@@ -5051,7 +5050,7 @@ export function test_extended_connect_read_frame_error(t: &testing::T) {
 }
 
 function test_extended_connect_read_frame_error_inner(mutable t: &testing::T) {
-    t.common.skip("https://go.dev/issue/53208 -- net/http needs to support the :protocol header")
+    t.skip("https://go.dev/issue/53208 -- net/http needs to support the :protocol header")
     let mutable tc = new_test_client_conn(t)
     tc.test_conn_framer.want_frame_type(FRAME_SETTINGS)
     tc.test_conn_framer.want_frame_type(FRAME_WINDOW_UPDATE)
@@ -5061,9 +5060,17 @@ function test_extended_connect_read_frame_error_inner(mutable t: &testing::T) {
     tc.test_conn_framer.want_idle()
     tc.close_write()
     if not rt.done() {
-        t.common.fatalf("after connection closed: RoundTrip still running; want done")
+        t.fatalf("after connection closed: RoundTrip still running; want done")
     }
     if rt.err() == nil {
-        t.common.fatalf("after connection closed: RoundTrip succeeded; want error")
+        t.fatalf("after connection closed: RoundTrip succeeded; want error")
     }
+}
+
+struct Anon_transport_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_transport_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

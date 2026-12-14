@@ -4,7 +4,9 @@
 module ssa
 
 import internal.buildcfg
+import unsafe as _
 
+//go:linkname rewrite_value_ppc64latelower cmd/compile/internal/ssa.rewriteValuePPC64latelower
 function rewrite_value_ppc64latelower(v: &Value) -> boolean {
     when v.op is {
         OP_PPC64_ADD => {
@@ -38,6 +40,7 @@ function rewrite_value_ppc64latelower(v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_add cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64ADD
 function rewrite_value_ppc64latelower_op_ppc64_add(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -67,6 +70,7 @@ function rewrite_value_ppc64latelower_op_ppc64_add(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_and cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64AND
 function rewrite_value_ppc64latelower_op_ppc64_and(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -146,6 +150,7 @@ function rewrite_value_ppc64latelower_op_ppc64_and(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_an_dconst cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64ANDconst
 function rewrite_value_ppc64latelower_op_ppc64_an_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -162,6 +167,7 @@ function rewrite_value_ppc64latelower_op_ppc64_an_dconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_cm_pconst cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64CMPconst
 function rewrite_value_ppc64latelower_op_ppc64_cm_pconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -559,6 +565,7 @@ function rewrite_value_ppc64latelower_op_ppc64_cm_pconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_isel cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64ISEL
 function rewrite_value_ppc64latelower_op_ppc64_isel(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -590,6 +597,7 @@ function rewrite_value_ppc64latelower_op_ppc64_isel(mutable v: &Value) -> boolea
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_rldicl cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64RLDICL
 function rewrite_value_ppc64latelower_op_ppc64_rldicl(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -611,6 +619,7 @@ function rewrite_value_ppc64latelower_op_ppc64_rldicl(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_rldiclcc cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64RLDICLCC
 function rewrite_value_ppc64latelower_op_ppc64_rldiclcc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -627,6 +636,7 @@ function rewrite_value_ppc64latelower_op_ppc64_rldiclcc(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_setbc cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64SETBC
 function rewrite_value_ppc64latelower_op_ppc64_setbc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -679,6 +689,7 @@ function rewrite_value_ppc64latelower_op_ppc64_setbc(mutable v: &Value) -> boole
     return false
 }
 
+//go:linkname rewrite_value_ppc64latelower_op_ppc64_setbcr cmd/compile/internal/ssa.rewriteValuePPC64latelower_OpPPC64SETBCR
 function rewrite_value_ppc64latelower_op_ppc64_setbcr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -731,6 +742,7 @@ function rewrite_value_ppc64latelower_op_ppc64_setbcr(mutable v: &Value) -> bool
     return false
 }
 
+//go:linkname rewrite_block_ppc64latelower cmd/compile/internal/ssa.rewriteBlockPPC64latelower
 function rewrite_block_ppc64latelower(b: &Block) -> boolean {
     return false
 }

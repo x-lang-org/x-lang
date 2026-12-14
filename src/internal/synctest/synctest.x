@@ -11,14 +11,14 @@ module synctest
 import internal.abi
 import unsafe
 
-//go:linkname Run
+//go:linkname run internal/synctest.Run
 export extern function run(f: () -> unit)
 
-//go:linkname Wait
+//go:linkname wait internal/synctest.Wait
 export extern function wait()
 
 // is_in_bubble reports whether the current task is in a bubble.
-//go:linkname IsInBubble
+//go:linkname is_in_bubble internal/synctest.IsInBubble
 export extern function is_in_bubble() -> boolean
 
 // Association is the state of a pointer's bubble association.
@@ -37,7 +37,7 @@ export function associate<T>(p: &T) -> Association {
     return associate_inner(escaped_p as unsafe::Pointer) as Association
 }
 
-//go:linkname associate
+//go:linkname associate_inner internal/synctest.associate
 extern function associate_inner(p: unsafe::Pointer) -> integer
 
 // disassociate disassociates p from any bubble.
@@ -45,7 +45,7 @@ export function disassociate<T>(p: &T) {
     disassociate_inner(p as unsafe::Pointer)
 }
 
-//go:linkname disassociate
+//go:linkname disassociate_inner internal/synctest.disassociate
 extern function disassociate_inner(b: unsafe::Pointer)
 
 // is_associated reports whether p is associated with the current bubble.
@@ -53,16 +53,16 @@ export function is_associated<T>(p: &T) -> boolean {
     return is_associated_inner(p as unsafe::Pointer)
 }
 
-//go:linkname isAssociated
+//go:linkname is_associated_inner internal/synctest.isAssociated
 extern function is_associated_inner(p: unsafe::Pointer) -> boolean
 
-//go:linkname acquire
+//go:linkname acquire_inner internal/synctest.acquire
 extern function acquire_inner() -> any
 
-//go:linkname release
+//go:linkname release internal/synctest.release
 extern function release(_: any)
 
-//go:linkname inBubble
+//go:linkname in_bubble internal/synctest.inBubble
 extern function in_bubble(_: any, _: () -> unit)
 
 // A Bubble is a synctest bubble.
@@ -71,6 +71,7 @@ export struct Bubble {
     b: any,
 }
 
+//go:linkname acquire internal/synctest.Acquire
 // acquire returns a reference to the current task's bubble.
 // The bubble will not become idle until Release is called.
 export function acquire() -> &Bubble {

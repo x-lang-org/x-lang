@@ -31,16 +31,16 @@ export function test_basic_encoder_decoder(mutable t: &testing::T) {
         let mutable enc = new_encoder(b)
         let mutable err = enc.encode(value)
         if err != nil {
-            t.common.error("encoder fail:", err)
+            t.error("encoder fail:", err)
         }
         let mutable dec = new_decoder(b)
         let result = reflect::new(reflect::type_of(value))
         err = dec.decode(result.interface())
         if err != nil {
-            t.common.fatalf("error decoding %T: %v:", reflect::type_of(value), err)
+            t.fatalf("error decoding %T: %v:", reflect::type_of(value), err)
         }
         if not reflect::deep_equal(value, result.elem().interface()) {
-            t.common.fatalf("%T: expected %v got %v", value, value, result.elem().interface())
+            t.fatalf("%T: expected %v got %v", value, value, result.elem().interface())
         }
     }
 }
@@ -58,7 +58,7 @@ export function test_encode_int_slice(mutable t: &testing::T) {
         let mutable res = ([int8])::with_length(9)
         dec.decode(&res)
         if not slices::equal(s8, res) {
-            t.common.fatalf("EncodeIntSlice: expected %v, got %v", s8, res)
+            t.fatalf("EncodeIntSlice: expected %v, got %v", s8, res)
         }
     })
     t.run("int16", function(mutable t: &testing::T) {
@@ -69,7 +69,7 @@ export function test_encode_int_slice(mutable t: &testing::T) {
         let mutable res = ([int16])::with_length(9)
         dec.decode(&res)
         if not slices::equal(s16, res) {
-            t.common.fatalf("EncodeIntSlice: expected %v, got %v", s16, res)
+            t.fatalf("EncodeIntSlice: expected %v, got %v", s16, res)
         }
     })
     t.run("int32", function(mutable t: &testing::T) {
@@ -80,7 +80,7 @@ export function test_encode_int_slice(mutable t: &testing::T) {
         let mutable res = ([int32])::with_length(9)
         dec.decode(&res)
         if not slices::equal(s32, res) {
-            t.common.fatalf("EncodeIntSlice: expected %v, got %v", s32, res)
+            t.fatalf("EncodeIntSlice: expected %v, got %v", s32, res)
         }
     })
     t.run("int64", function(mutable t: &testing::T) {
@@ -91,7 +91,7 @@ export function test_encode_int_slice(mutable t: &testing::T) {
         let mutable res = ([int64])::with_length(9)
         dec.decode(&res)
         if not slices::equal(s64, res) {
-            t.common.fatalf("EncodeIntSlice: expected %v, got %v", s64, res)
+            t.fatalf("EncodeIntSlice: expected %v, got %v", s64, res)
         }
     })
 }
@@ -133,19 +133,19 @@ export function test_encoder_decoder(mutable t: &testing::T) {
     et0.b = "gobs of fun"
     let mutable err = enc.encode(et0)
     if err != nil {
-        t.common.error("encoder fail:", err)
+        t.error("encoder fail:", err)
     }
     let mutable dec = new_decoder(b)
     let new_et0 = &ET0 {}
     err = dec.decode(new_et0)
     if err != nil {
-        t.common.fatal("error decoding ET0:", err)
+        t.fatal("error decoding ET0:", err)
     }
     if not reflect::deep_equal(et0, new_et0) {
-        t.common.fatalf("invalid data for et0: expected %+v; got %+v", *et0, *new_et0)
+        t.fatalf("invalid data for et0: expected %+v; got %+v", *et0, *new_et0)
     }
     if b.len() != 0 {
-        t.common.error("not at eof;", b.len(), "bytes left")
+        t.error("not at eof;", b.len(), "bytes left")
     }
     b = &bytes::Buffer {}
     enc = new_encoder(b)
@@ -154,40 +154,40 @@ export function test_encoder_decoder(mutable t: &testing::T) {
     et1.et2 = &ET2 {}
     err = enc.encode(et1)
     if err != nil {
-        t.common.error("encoder fail:", err)
+        t.error("encoder fail:", err)
     }
     dec = new_decoder(b)
     let mutable new_et1 = &ET1 {}
     err = dec.decode(new_et1)
     if err != nil {
-        t.common.fatal("error decoding ET1:", err)
+        t.fatal("error decoding ET1:", err)
     }
     if not reflect::deep_equal(et1, new_et1) {
-        t.common.fatalf("invalid data for et1: expected %+v; got %+v", *et1, *new_et1)
+        t.fatalf("invalid data for et1: expected %+v; got %+v", *et1, *new_et1)
     }
     if b.len() != 0 {
-        t.common.error("not at eof;", b.len(), "bytes left")
+        t.error("not at eof;", b.len(), "bytes left")
     }
     enc.encode(et1)
     new_et1 = &ET1 {}
     err = dec.decode(new_et1)
     if err != nil {
-        t.common.fatal("round 2: error decoding ET1:", err)
+        t.fatal("round 2: error decoding ET1:", err)
     }
     if not reflect::deep_equal(et1, new_et1) {
-        t.common.fatalf("round 2: invalid data for et1: expected %+v; got %+v", *et1, *new_et1)
+        t.fatalf("round 2: invalid data for et1: expected %+v; got %+v", *et1, *new_et1)
     }
     if b.len() != 0 {
-        t.common.error("round 2: not at eof;", b.len(), "bytes left")
+        t.error("round 2: not at eof;", b.len(), "bytes left")
     }
     err = enc.encode(et1)
     if err != nil {
-        t.common.error("round 3: encoder fail:", err)
+        t.error("round 3: encoder fail:", err)
     }
     let new_et2 = &ET2 {}
     err = dec.decode(new_et2)
     if err == nil {
-        t.common.fatal("round 3: expected `bad type' error decoding ET2")
+        t.fatal("round 3: expected `bad type' error decoding ET2")
     }
 }
 
@@ -201,15 +201,15 @@ function bad_type_check(e: any, should_fail: boolean, msg: string, mutable t: &t
     et1.et2 = &ET2 {}
     let mutable err = enc.encode(et1)
     if err != nil {
-        t.common.error("encoder fail:", err)
+        t.error("encoder fail:", err)
     }
     let mutable dec = new_decoder(b)
     err = dec.decode(e)
     if should_fail and err == nil {
-        t.common.error("expected error for", msg)
+        t.error("expected error for", msg)
     }
     if not should_fail and err != nil {
-        t.common.error("unexpected error for", msg, err)
+        t.error("unexpected error for", msg, err)
     }
 }
 
@@ -231,7 +231,7 @@ export function test_unsupported(mutable t: &testing::T) {
     for v in unsupported_values {
         let err = enc.encode(v)
         if err == nil {
-            t.common.errorf("expected error for %T; got none", v)
+            t.errorf("expected error for %T; got none", v)
         }
     }
 }
@@ -261,7 +261,7 @@ export function test_type_to_ptr_type(mutable t: &testing::T) {
     {
         let err = enc_and_dec(t0, t0p)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -276,7 +276,7 @@ export function test_ptr_type_to_type(mutable t: &testing::T) {
     {
         let err = enc_and_dec(t1, t1p)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -295,11 +295,11 @@ export function test_type_to_ptr_ptr_ptr_ptr_type(mutable t: &testing::T) {
     {
         let err = enc_and_dec(t2, t2pppp)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if ****(****t2pppp).a != ****t2.a {
-        t.common.errorf("wrong value after decode: %g not %g", ****(****t2pppp).a, ****t2.a)
+        t.errorf("wrong value after decode: %g not %g", ****(****t2pppp).a, ****t2.a)
     }
 }
 
@@ -312,7 +312,7 @@ export function test_slice(mutable t: &testing::T) {
     {
         let err = enc_and_dec(t3, t3p)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -327,7 +327,7 @@ export function test_value_error(mutable t: &testing::T) {
     {
         let err = enc_and_dec(t4p, t4)
         if err == nil or not strings::contains(err.error(), "pointer") {
-            t.common.error("expected error about pointer; got", err)
+            t.error("expected error about pointer; got", err)
         }
     }
 }
@@ -340,19 +340,19 @@ export function test_array(mutable t: &testing::T) {
     struct Type6 {
         export a: [string; 2],
     }
-    let t5 = Type5 { a: ["hello", ",", "world"], b: [1, 2, 3] }
+    let t5 = Type5 { a: ([string; 3]) { "hello", ",", "world" }, b: ([byte; 3]) { 1, 2, 3 } }
     let mutable t5p = Type5 {}
     {
         let err = enc_and_dec(t5, &t5p)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let mutable t6 = Type6 {}
     {
         let err = enc_and_dec(t5, &t6)
         if err == nil {
-            t.common.error("should fail with mismatched array sizes")
+            t.error("should fail with mismatched array sizes")
         }
     }
 }
@@ -364,7 +364,7 @@ export function test_recursive_map_type(mutable t: &testing::T) {
     {
         let err = enc_and_dec(r1, &r2)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -376,7 +376,7 @@ export function test_recursive_slice_type(mutable t: &testing::T) {
     {
         let err = enc_and_dec(r1, &r2)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -394,22 +394,22 @@ export function test_defaults_in_array(mutable t: &testing::T) {
     {
         let err = enc_and_dec(t7, &t7p)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
-let mutable test_int: integer = 0
+let mutable test_int: integer
 
-let mutable test_float32: float32 = 0.0
+let mutable test_float32: float32
 
-let mutable test_string: string = ""
+let mutable test_string: string
 
-let mutable test_slice_inner: [string] = nil
+let mutable test_slice_inner: [string]
 
-let mutable test_map: {string: integer} = nil
+let mutable test_map: {string: integer}
 
-let mutable test_array_inner: [integer; 7] = ([integer; 7])::zero()
+let mutable test_array_inner: [integer; 7]
 
 export struct SingleTest {
     in: any,
@@ -421,10 +421,10 @@ let single_tests: [SingleTest] = [
     SingleTest { in: 17, out: &test_int, err: "" },
     SingleTest { in: 17.5 as float32, out: &test_float32, err: "" },
     SingleTest { in: "bike shed", out: &test_string, err: "" },
-    SingleTest { in: ["bike", "shed", "paint", "color"], out: &test_slice_inner, err: "" },
+    SingleTest { in: ([string]) { "bike", "shed", "paint", "color" }, out: &test_slice_inner, err: "" },
     SingleTest { in: { "seven": 7, "twelve": 12 }, out: &test_map, err: "" },
-    SingleTest { in: [4, 55, 0, 0, 0, 0, 0], out: &test_array_inner, err: "" },
-    SingleTest { in: [4, 55, 1, 44, 22, 66, 1234], out: &test_array_inner, err: "" },
+    SingleTest { in: ([integer; 7]) { 4, 55, 0, 0, 0, 0, 0 }, out: &test_array_inner, err: "" },
+    SingleTest { in: ([integer; 7]) { 4, 55, 1, 44, 22, 66, 1234 }, out: &test_array_inner, err: "" },
     SingleTest { in: 172, out: &test_float32, err: "type" }
 ]
 
@@ -436,29 +436,29 @@ export function test_singletons(mutable t: &testing::T) {
         b.reset()
         let mutable err = enc.encode(test.in)
         if err != nil {
-            t.common.errorf("error encoding %v: %s", test.in, err)
+            t.errorf("error encoding %v: %s", test.in, err)
             continue
         }
         err = dec.decode(test.out)
         when {
             err != nil and test.err == "" => {
-                t.common.errorf("error decoding %v: %s", test.in, err)
+                t.errorf("error decoding %v: %s", test.in, err)
                 continue
             }
             err == nil and test.err != "" => {
-                t.common.errorf("expected error decoding %v: %s", test.in, test.err)
+                t.errorf("expected error decoding %v: %s", test.in, test.err)
                 continue
             }
             err != nil and test.err != "" => {
                 if not strings::contains(err.error(), test.err) {
-                    t.common.errorf("wrong error decoding %v: wanted %s, got %v", test.in, test.err, err)
+                    t.errorf("wrong error decoding %v: wanted %s, got %v", test.in, test.err, err)
                 }
                 continue
             }
         }
         let val = reflect::value_of(test.out).elem().interface()
         if not reflect::deep_equal(test.in, val) {
-            t.common.errorf("decoding singleton: expected %v got %v", test.in, val)
+            t.errorf("decoding singleton: expected %v got %v", test.in, val)
         }
     }
 }
@@ -473,31 +473,31 @@ export function test_struct_non_struct(mutable t: &testing::T) {
     {
         let err = enc_and_dec(s, &sp)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let mutable ns: NonStruct = ""
     {
         let err = enc_and_dec(s, &ns)
         if err == nil {
-            t.common.error("should get error for struct/non-struct")
+            t.error("should get error for struct/non-struct")
         } else if not strings::contains(err.error(), "type") {
-            t.common.error("for struct/non-struct expected type error; got", err)
+            t.error("for struct/non-struct expected type error; got", err)
         }
     }
     let mutable nsp: NonStruct = ""
     {
         let err = enc_and_dec(ns, &nsp)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = enc_and_dec(ns, &s)
         if err == nil {
-            t.common.error("should get error for non-struct/struct")
+            t.error("should get error for non-struct/struct")
         } else if not strings::contains(err.error(), "type") {
-            t.common.error("for non-struct/struct expected type error; got", err)
+            t.error("for non-struct/struct expected type error; got", err)
         }
     }
 }
@@ -521,12 +521,12 @@ export function test_interface_indirect(mutable t: &testing::T) {
     let w: [InterfaceIndirectTestI] = [&InterfaceIndirectTestT {}]
     let mutable err = new_encoder(b).encode(w)
     if err != nil {
-        t.common.fatal("encode error:", err)
+        t.fatal("encode error:", err)
     }
     let mutable r: [InterfaceIndirectTestI] = nil
     err = new_decoder(b).decode(&r)
     if err != nil {
-        t.common.fatal("decode error:", err)
+        t.fatal("decode error:", err)
     }
 }
 
@@ -546,9 +546,10 @@ struct IgnoreTest {
 let ignore_tests: [IgnoreTest] = [
     IgnoreTest { in: &struct { export a: integer } { a: 23 }, out: &struct {} },
     IgnoreTest { in: &struct { export a: integer } { a: 23 }, out: nil },
-    IgnoreTest { in: "hello, world", out: nil }, IgnoreTest { in: [1, 2, 3, 4], out: nil },
+    IgnoreTest { in: "hello, world", out: nil },
+    IgnoreTest { in: ([integer]) { 1, 2, 3, 4 }, out: nil },
     IgnoreTest { in: &Struct0 { i: &NewType0 { s: "value0" } }, out: nil },
-    IgnoreTest { in: ["hi", &NewType0 { s: "value1" }, 23], out: nil }
+    IgnoreTest { in: ([any]) { "hi", &NewType0 { s: "value1" }, 23 }, out: nil }
 ]
 
 export function test_decode_into_nothing(mutable t: &testing::T) {
@@ -558,27 +559,27 @@ export function test_decode_into_nothing(mutable t: &testing::T) {
         let mutable enc = new_encoder(b)
         let mutable err = enc.encode(test.in)
         if err != nil {
-            t.common.errorf("%d: encode error %s:", i, err)
+            t.errorf("%d: encode error %s:", i, err)
             continue
         }
         let mutable dec = new_decoder(b)
         err = dec.decode(test.out)
         if err != nil {
-            t.common.errorf("%d: decode error: %s", i, err)
+            t.errorf("%d: decode error: %s", i, err)
             continue
         }
         let str = fmt::sprintf("Value %d", i)
         err = enc.encode(&NewType0 { s: str })
         if err != nil {
-            t.common.fatalf("%d: NewType0 encode error: %s", i, err)
+            t.fatalf("%d: NewType0 encode error: %s", i, err)
         }
         let ns = &NewType0 {}
         err = dec.decode(ns)
         if err != nil {
-            t.common.fatalf("%d: NewType0 decode error: %s", i, err)
+            t.fatalf("%d: NewType0 decode error: %s", i, err)
         }
         if ns.s != str {
-            t.common.fatalf("%d: expected %q got %q", i, str, ns.s)
+            t.fatalf("%d: expected %q got %q", i, str, ns.s)
         }
     }
 }
@@ -592,7 +593,7 @@ export function test_ignore_recursive_type(mutable t: &testing::T) {
     let mutable dec = new_decoder(bytes::new_reader(data))
     let err = dec.decode(nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -615,28 +616,28 @@ export function test_nested_interfaces(mutable t: &testing::T) {
     let mutable v: any = f
     let mutable err = e.encode(&v)
     if err != nil {
-        t.common.fatal("Encode:", err)
+        t.fatal("Encode:", err)
     }
     err = d.decode(&v)
     if err != nil {
-        t.common.fatal("Decode:", err)
+        t.fatal("Decode:", err)
     }
     let (outer1, mutable ok) = try_as<&Bug0Outer>(v)
     if not ok {
-        t.common.fatalf("v not Bug0Outer: %T", v)
+        t.fatalf("v not Bug0Outer: %T", v)
     }
     let mutable outer2: &Bug0Outer = nil
     (outer2, ok) = try_as<&Bug0Outer>(outer1.bug0_field)
     if not ok {
-        t.common.fatalf("v.Bug0Field not Bug0Outer: %T", outer1.bug0_field)
+        t.fatalf("v.Bug0Field not Bug0Outer: %T", outer1.bug0_field)
     }
     let mutable inner: &Bug0Inner = nil
     (inner, ok) = try_as<&Bug0Inner>(outer2.bug0_field)
     if not ok {
-        t.common.fatalf("v.Bug0Field.Bug0Field not Bug0Inner: %T", outer2.bug0_field)
+        t.fatalf("v.Bug0Field.Bug0Field not Bug0Inner: %T", outer2.bug0_field)
     }
     if inner.a != 7 {
-        t.common.fatalf("final value %d; expected %d", inner.a, 7)
+        t.fatalf("final value %d; expected %d", inner.a, 7)
     }
 }
 
@@ -655,44 +656,44 @@ export function test_map_bug1(mutable t: &testing::T) {
     let mutable enc = new_encoder(b)
     let mutable err = enc.encode(in)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     let mutable dec = new_decoder(b)
     let mutable out = Bug1StructMap::new()
     err = dec.decode(&out)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if not maps::equal(in, out) {
-        t.common.errorf("mismatch: %v %v", in, out)
+        t.errorf("mismatch: %v %v", in, out)
     }
 }
 
 export function test_gob_map_interface_encode(mutable t: &testing::T) {
     let m = {
         "up": 0 as uintptr,
-        "i0": [-1],
-        "i1": [-1],
-        "i2": [-1],
-        "i3": [-1],
-        "i4": [-1],
-        "u0": [1],
-        "u1": [1],
-        "u2": [1],
-        "u3": [1],
-        "u4": [1],
-        "f0": [1],
-        "f1": [1],
-        "c0": [complex(2, -2)],
-        "c1": [complex(2, (-2) as float)],
-        "us": [0],
-        "bo": [false],
-        "st": ["s"],
+        "i0": ([integer]) { -1 },
+        "i1": ([int8]) { -1 },
+        "i2": ([int16]) { -1 },
+        "i3": ([int32]) { -1 },
+        "i4": ([int64]) { -1 },
+        "u0": ([uint]) { 1 },
+        "u1": ([uint8]) { 1 },
+        "u2": ([uint16]) { 1 },
+        "u3": ([uint32]) { 1 },
+        "u4": ([uint64]) { 1 },
+        "f0": ([float32]) { 1 },
+        "f1": ([float]) { 1 },
+        "c0": ([complex32]) { complex(2, -2) },
+        "c1": ([complex64]) { complex(2, (-2) as float) },
+        "us": ([uintptr]) { 0 },
+        "bo": ([boolean]) { false },
+        "st": ([string]) { "s" },
     }
     let mutable enc = new_encoder(&bytes::Buffer {})
     let err = enc.encode(m)
     if err != nil {
-        t.common.errorf("encode map: %s", err)
+        t.errorf("encode map: %s", err)
     }
 }
 
@@ -703,20 +704,20 @@ export function test_slice_reuses_memory(mutable t: &testing::T) {
         let mutable enc = new_encoder(buf)
         let mutable err = enc.encode(x)
         if err != nil {
-            t.common.errorf("bytes: encode: %s", err)
+            t.errorf("bytes: encode: %s", err)
         }
         let mutable y = "ABCDE" as [byte]
         let addr = &y[0]
         let mutable dec = new_decoder(buf)
         err = dec.decode(&y)
         if err != nil {
-            t.common.fatal("bytes: decode:", err)
+            t.fatal("bytes: decode:", err)
         }
         if not bytes::equal(x, y) {
-            t.common.errorf("bytes: expected %q got %q\n", x, y)
+            t.errorf("bytes: expected %q got %q\n", x, y)
         }
         if addr != &y[0] {
-            t.common.errorf("bytes: unnecessary reallocation")
+            t.errorf("bytes: unnecessary reallocation")
         }
     }
     {
@@ -724,20 +725,20 @@ export function test_slice_reuses_memory(mutable t: &testing::T) {
         let mutable enc = new_encoder(buf)
         let mutable err = enc.encode(x)
         if err != nil {
-            t.common.errorf("ints: encode: %s", err)
+            t.errorf("ints: encode: %s", err)
         }
         let mutable y = "ABCDE" as [character]
         let addr = &y[0]
         let mutable dec = new_decoder(buf)
         err = dec.decode(&y)
         if err != nil {
-            t.common.fatal("ints: decode:", err)
+            t.fatal("ints: decode:", err)
         }
         if not slices::equal(x, y) {
-            t.common.errorf("ints: expected %q got %q\n", x, y)
+            t.errorf("ints: expected %q got %q\n", x, y)
         }
         if addr != &y[0] {
-            t.common.errorf("ints: unnecessary reallocation")
+            t.errorf("ints: unnecessary reallocation")
         }
     }
 }
@@ -748,9 +749,9 @@ export function test_bad_count(mutable t: &testing::T) {
     {
         let err = new_decoder(bytes::new_reader(b)).decode(nil)
         if err == nil {
-            t.common.error("expected error from bad count")
+            t.error("expected error from bad count")
         } else if err.error() != err_bad_count.error() {
-            t.common.error("expected bad count error; got", err)
+            t.error("expected bad count error; got", err)
         }
     }
 }
@@ -769,7 +770,7 @@ export function test_sequential_decoder(mutable t: &testing::T) {
             {
                 let err = enc.encode(s)
                 if err != nil {
-                    t.common.error("encoder fail:", err)
+                    t.error("encoder fail:", err)
                 }
             }
             i += 1
@@ -783,11 +784,11 @@ export function test_sequential_decoder(mutable t: &testing::T) {
             {
                 let err = dec.decode(&s)
                 if err != nil {
-                    t.common.fatal("decoder fail:", err)
+                    t.fatal("decoder fail:", err)
                 }
             }
             if s != fmt::sprintf("%d", i) {
-                t.common.fatalf("decode expected %d got %s", i, s)
+                t.fatalf("decode expected %d got %s", i, s)
             }
             i += 1
         }
@@ -814,19 +815,19 @@ export function test_chan_func_ignored(mutable t: &testing::T) {
     {
         let err = enc.encode(b0)
         if err != nil {
-            t.common.fatal("error encoding:", err)
+            t.fatal("error encoding:", err)
         }
     }
     let mutable b1 = Bug2 {}
     let err = new_decoder(&buf).decode(&b1)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if b1.a != b0.a {
-        t.common.fatalf("got %d want %d", b1.a, b0.a)
+        t.fatalf("got %d want %d", b1.a, b0.a)
     }
     if b1.c != nil or b1.cp != nil or b1.f != nil or b1.fpp != nil {
-        t.common.fatal("unexpected value for chan or func")
+        t.fatal("unexpected value for chan or func")
     }
 }
 
@@ -836,7 +837,7 @@ export function test_slice_incompatibility(mutable t: &testing::T) {
     {
         let err = enc_and_dec(in, &out)
         if err == nil {
-            t.common.error("expected compatibility error")
+            t.error("expected compatibility error")
         }
     }
 }
@@ -848,19 +849,19 @@ export struct Bug3 {
 }
 
 export function test_gob_ptr_slices(mutable t: &testing::T) {
-    let mutable in: [&Bug3] = [&Bug3 { 1, nil }, &Bug3 { 2, nil }]
+    let mutable in: [&Bug3] = [&Bug3 { num: 1, children: nil }, &Bug3 { num: 2, children: nil }]
     let b = &bytes::Buffer {}
     let mutable err = new_encoder(b).encode(&in)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     let mutable out: [&Bug3] = nil
     err = new_decoder(b).decode(&out)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if not reflect::deep_equal(in, out) {
-        t.common.fatalf("got %v; wanted %v", out, in)
+        t.fatalf("got %v; wanted %v", out, in)
     }
 }
 
@@ -875,15 +876,15 @@ export function test_ptr_to_map_of_map(mutable t: &testing::T) {
     let b = &bytes::Buffer {}
     let mutable err = new_encoder(b).encode(data)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     let mutable new_data: {string: any} = nil
     err = new_decoder(b).decode(&new_data)
     if err != nil {
-        t.common.fatal("decode:", err)
+        t.fatal("decode:", err)
     }
     if not reflect::deep_equal(data, new_data) {
-        t.common.fatalf("expected %v got %v", data, new_data)
+        t.fatalf("expected %v got %v", data, new_data)
     }
 }
 
@@ -892,12 +893,12 @@ export function test_ptr_to_map_of_map(mutable t: &testing::T) {
 export function test_catch_invalid_nil_value(mutable t: &testing::T) {
     let (encode_err, panic_err) = encode_and_recover(nil)
     if panic_err != nil {
-        t.common.fatalf("panicErr=%v, should not panic encoding untyped nil", panic_err)
+        t.fatalf("panicErr=%v, should not panic encoding untyped nil", panic_err)
     }
     if encode_err == nil {
-        t.common.errorf("got err=nil, want non-nil error when encoding untyped nil value")
+        t.errorf("got err=nil, want non-nil error when encoding untyped nil value")
     } else if not strings::contains(encode_err.error(), "nil value") {
-        t.common.errorf("expected 'nil value' error; got err=%v", encode_err)
+        t.errorf("expected 'nil value' error; got err=%v", encode_err)
     }
 }
 
@@ -906,14 +907,14 @@ export function test_top_level_nil_pointer(mutable t: &testing::T) {
     let ip: &integer = nil
     let (encode_err, panic_err) = encode_and_recover(ip)
     if encode_err != nil {
-        t.common.fatal("error in encode:", encode_err)
+        t.fatal("error in encode:", encode_err)
     }
     if panic_err == nil {
-        t.common.fatal("top-level nil pointer did not panic")
+        t.fatal("top-level nil pointer did not panic")
     }
     let err_msg = panic_err.error()
     if not strings::contains(err_msg, "nil pointer") {
-        t.common.fatal("expected nil pointer error, got:", err_msg)
+        t.fatal("expected nil pointer error, got:", err_msg)
     }
 }
 
@@ -923,12 +924,15 @@ function encode_and_recover(value: any) -> (Error, Error) {
     defer function() {
         let e = recover()
         if e != nil {
-            when e is {
-                Error as err => {
-                    panic_err = err
-                }
-                _ => {
-                    panic_err = fmt::errorf("%v", err)
+            {
+                let err = e
+                when err is {
+                    Error as err => {
+                        panic_err = err
+                    }
+                    _ => {
+                        panic_err = fmt::errorf("%v", err)
+                    }
                 }
             }
         }
@@ -964,12 +968,12 @@ export function test_nil_pointer_panics(mutable t: &testing::T) {
         let (_, panic_err) = encode_and_recover(tt.value)
         if tt.must_panic {
             if panic_err == nil {
-                t.common.errorf("expected panic with input %#v, did not panic", tt.value)
+                t.errorf("expected panic with input %#v, did not panic", tt.value)
             }
             continue
         }
         if panic_err != nil {
-            t.common.fatalf("expected no panic with input %#v, got panic=%v", tt.value, panic_err)
+            t.fatalf("expected no panic with input %#v, got panic=%v", tt.value, panic_err)
         }
     }
 }
@@ -980,11 +984,11 @@ export function test_nil_pointer_inside_interface(mutable t: &testing::T) {
     let buf = &bytes::Buffer {}
     let err = new_encoder(buf).encode(si)
     if err == nil {
-        t.common.fatal("expected error, got none")
+        t.fatal("expected error, got none")
     }
     let err_msg = err.error()
     if not strings::contains(err_msg, "nil pointer") or not strings::contains(err_msg, "interface") {
-        t.common.fatal("expected error about nil pointer and interface, got:", err_msg)
+        t.fatal("expected error about nil pointer and interface, got:", err_msg)
     }
 }
 
@@ -1005,16 +1009,16 @@ export function test_multiple_encodings_of_bad_type(mutable t: &testing::T) {
     let mutable enc = new_encoder(buf)
     let mutable err = enc.encode(x)
     if err == nil {
-        t.common.fatal("first encoding: expected error")
+        t.fatal("first encoding: expected error")
     }
     buf.reset()
     enc = new_encoder(buf)
     err = enc.encode(x)
     if err == nil {
-        t.common.fatal("second encoding: expected error")
+        t.fatal("second encoding: expected error")
     }
     if not strings::contains(err.error(), "no exported fields") {
-        t.common.errorf("expected error about no exported fields; got %v", err)
+        t.errorf("expected error about no exported fields; got %v", err)
     }
 }
 
@@ -1029,13 +1033,13 @@ export function test29_element_slice(mutable t: &testing::T) {
     let buf = &bytes::Buffer {}
     let mutable err = new_encoder(buf).encode(src)
     if err != nil {
-        t.common.fatalf("encode: %v", err)
+        t.fatalf("encode: %v", err)
         return
     }
     let mutable dst: [any] = nil
     err = new_decoder(buf).decode(&dst)
     if err != nil {
-        t.common.errorf("decode: %v", err)
+        t.errorf("decode: %v", err)
         return
     }
 }
@@ -1047,15 +1051,15 @@ export function test_error_for_huge_slice(mutable t: &testing::T) {
     let mutable slice = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
     let mutable err = new_encoder(buf).encode(slice)
     if err != nil {
-        t.common.fatal("encode:", err)
+        t.fatal("encode:", err)
     }
     buf.bytes()[buf.len() - slice.length() - 1] = 0xfa
     err = new_decoder(buf).decode(&slice)
     if err == nil {
-        t.common.fatal("decode: no error")
+        t.fatal("decode: no error")
     }
     if not strings::contains(err.error(), "slice too big") {
-        t.common.fatalf("decode: expected slice too big error, got %s", err.error())
+        t.fatalf("decode: expected slice too big error, got %s", err.error())
     }
 }
 
@@ -1083,16 +1087,16 @@ export function test_bad_data(mutable t: &testing::T) {
     for (i, test) in bad_data_tests {
         let (data, mutable err) = hex::decode_string(test.input)
         if err != nil {
-            t.common.fatalf("#%d: hex error: %s", i, err)
+            t.fatalf("#%d: hex error: %s", i, err)
         }
         let mutable d = new_decoder(bytes::new_reader(data))
         err = d.decode(test.data)
         if err == nil {
-            t.common.errorf("decode: no error")
+            t.errorf("decode: no error")
             continue
         }
         if not strings::contains(err.error(), test.error) {
-            t.common.errorf("#%d: decode: expected %q error, got %s", i, test.error, err.error())
+            t.errorf("#%d: decode: expected %q error, got %s", i, test.error, err.error())
         }
     }
 }
@@ -1109,15 +1113,15 @@ export function test_decode_error_multiple_types(mutable t: &testing::T) {
     let mutable dec = new_decoder(&b)
     let mutable err = dec.decode(&result)
     if err != nil {
-        t.common.errorf("decode: unexpected error %v", err)
+        t.errorf("decode: unexpected error %v", err)
     }
     b.reset()
     new_encoder(&b).encode(Test { a: "two", b: 2 })
     err = dec.decode(&result2)
     if err == nil {
-        t.common.errorf("decode: expected duplicate type error, got nil")
+        t.errorf("decode: expected duplicate type error, got nil")
     } else if not strings::contains(err.error(), "duplicate type") {
-        t.common.errorf("decode: expected duplicate type error, got %s", err.error())
+        t.errorf("decode: expected duplicate type error, got %s", err.error())
     }
 }
 
@@ -1131,7 +1135,7 @@ export function test_marshal_float_map(mutable t: &testing::T) {
     {
         let err = enc.encode(in)
         if err != nil {
-            t.common.errorf("Encode : %v", err)
+            t.errorf("Encode : %v", err)
         }
     }
     let mutable out = ({float: string})::new()
@@ -1139,7 +1143,7 @@ export function test_marshal_float_map(mutable t: &testing::T) {
     {
         let err = dec.decode(&out)
         if err != nil {
-            t.common.fatalf("Decode : %v", err)
+            t.fatalf("Decode : %v", err)
         }
     }
     struct MapEntry {
@@ -1163,7 +1167,7 @@ export function test_marshal_float_map(mutable t: &testing::T) {
     let got = read_map(out)
     let want = read_map(in)
     if not slices::equal(got, want) {
-        t.common.fatalf("\nEncode: %v\nDecode: %v", want, got)
+        t.fatalf("\nEncode: %v\nDecode: %v", want, got)
     }
 }
 
@@ -1180,14 +1184,14 @@ export function test_decode_partial(mutable t: &testing::T) {
     {
         let err = enc.encode(&t1)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let t2start = buf.len()
     {
         let err = enc.encode(&t2)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let data = buf.bytes()
@@ -1206,23 +1210,23 @@ export function test_decode_partial(mutable t: &testing::T) {
             when i is {
                 t1start | t2start => {
                     if err != io::eof {
-                        t.common.errorf("%d/%d: expected io.EOF: %v", i, data.length(), err)
+                        t.errorf("%d/%d: expected io.EOF: %v", i, data.length(), err)
                     }
                 }
                 data.length() => {
                     if err != nil {
-                        t.common.errorf("%d/%d: unexpected error: %v", i, data.length(), err)
+                        t.errorf("%d/%d: unexpected error: %v", i, data.length(), err)
                     }
                     if not reflect::deep_equal(t1b, t1) {
-                        t.common.fatalf("t1 value mismatch: got %v, want %v", t1b, t1)
+                        t.fatalf("t1 value mismatch: got %v, want %v", t1b, t1)
                     }
                     if not reflect::deep_equal(t2b, t2) {
-                        t.common.fatalf("t2 value mismatch: got %v, want %v", t2b, t2)
+                        t.fatalf("t2 value mismatch: got %v, want %v", t2b, t2)
                     }
                 }
                 _ => {
                     if err != io::err_unexpected_eof {
-                        t.common.errorf("%d/%d: expected io.ErrUnexpectedEOF: %v", i, data.length(), err)
+                        t.errorf("%d/%d: expected io.ErrUnexpectedEOF: %v", i, data.length(), err)
                     }
                 }
             }
@@ -1239,7 +1243,7 @@ export function test_decoder_overflow(mutable t: &testing::T) {
     let r: any = nil
     let err = dec.decode(r)
     if err == nil {
-        t.common.fatalf("expected an error")
+        t.fatalf("expected an error")
     }
 }
 
@@ -1257,7 +1261,7 @@ export function test_large_map(mutable t: &testing::T) {
     {
         let err = enc.encode(m)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable dec = new_decoder(&b)
@@ -1265,10 +1269,10 @@ export function test_large_map(mutable t: &testing::T) {
     {
         let err = dec.decode(&m)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if m.length() != ENTRIES {
-        t.common.errorf("got %d entries, want %d", m.length(), ENTRIES)
+        t.errorf("got %d entries, want %d", m.length(), ENTRIES)
     }
 }

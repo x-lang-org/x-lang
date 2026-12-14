@@ -20,8 +20,8 @@ export interface Node {
     function string() -> string
     function copy() -> Node
     function position() -> Pos
-    function tree() -> &Tree
-    function write_to(_: &strings::Builder)
+    private function tree() -> &Tree
+    private function write_to(_: &strings::Builder)
 }
 
 // NodeType identifies the type of a parse tree node.
@@ -175,7 +175,7 @@ function (t: &TextNode).tree() -> &Tree {
 }
 
 export function (t: &TextNode).copy() -> Node {
-    return &TextNode { tr: t.tr, node_type: NODE_TEXT, pos: t.pos, text: ([byte])::with_length(0).extend(t.text) }
+    return &TextNode { tr: t.tr, node_type: NODE_TEXT, pos: t.pos, text: (nil as [byte]).extend(t.text) }
 }
 
 // CommentNode holds a comment.
@@ -497,7 +497,7 @@ function (v: &VariableNode).tree() -> &Tree {
 }
 
 export function (v: &VariableNode).copy() -> Node {
-    return &VariableNode { tr: v.tr, node_type: NODE_VARIABLE, pos: v.pos, ident: ([string])::with_length(0).extend(v.ident) }
+    return &VariableNode { tr: v.tr, node_type: NODE_VARIABLE, pos: v.pos, ident: (nil as [string]).extend(v.ident) }
 }
 
 // DotNode holds the special identifier '.'.
@@ -610,7 +610,7 @@ function (f: &FieldNode).tree() -> &Tree {
 }
 
 export function (f: &FieldNode).copy() -> Node {
-    return &FieldNode { tr: f.tr, node_type: NODE_FIELD, pos: f.pos, ident: ([string])::with_length(0).extend(f.ident) }
+    return &FieldNode { tr: f.tr, node_type: NODE_FIELD, pos: f.pos, ident: (nil as [string]).extend(f.ident) }
 }
 
 // ChainNode holds a term followed by a chain of field accesses (identifier starting with '.').
@@ -676,13 +676,7 @@ function (c: &ChainNode).tree() -> &Tree {
 }
 
 export function (c: &ChainNode).copy() -> Node {
-    return &ChainNode {
-        tr: c.tr,
-        node_type: NODE_CHAIN,
-        pos: c.pos,
-        node: c.node,
-        field: ([string])::with_length(0).extend(c.field),
-    }
+    return &ChainNode { tr: c.tr, node_type: NODE_CHAIN, pos: c.pos, node: c.node, field: (nil as [string]).extend(c.field) }
 }
 
 // BoolNode holds a boolean constant.
@@ -754,18 +748,18 @@ function (t: &Tree).new_number(pos: Pos, text: string, typ: ItemType) -> (&Numbe
     let mutable n = &NumberNode { tr: t, node_type: NODE_NUMBER, pos: pos, text: text }
     when typ is {
         ITEM_CHAR_CONSTANT => {
-            let (rune, _, tail, err) = strconv::unquote_char(text[1..], text[0])
+            let (rune_val, _, tail, err) = strconv::unquote_char(text[1..], text[0])
             if err != nil {
                 return (nil, err)
             }
             if tail != "'" {
                 return (nil, fmt::errorf("malformed character constant: %s", text))
             }
-            n.int64 = rune as int64
+            n.int64 = rune_val as int64
             n.is_int = true
-            n.uint64 = rune as uint64
+            n.uint64 = rune_val as uint64
             n.is_uint = true
-            n.float64 = rune as float
+            n.float64 = rune_val as float
             n.is_float = true
             return (n, nil)
         }

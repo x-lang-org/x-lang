@@ -1073,7 +1073,7 @@ function trim_unexported_fields(fields: &ast::FieldList, is_interface: boolean) 
     if not trimmed {
         return fields
     }
-    let unexported_field = &ast::Field { type: &ast::Ident { name: "", name_pos: fields.closing - 1 }, comment: &ast::CommentGroup { list: [&ast::Comment { fmt::sprintf("// Has unexported %s.\n", what) }] } }
+    let unexported_field = &ast::Field { type: &ast::Ident { name: "", name_pos: fields.closing - 1 }, comment: &ast::CommentGroup { list: [&ast::Comment { text: fmt::sprintf("// Has unexported %s.\n", what) }] } }
     return &ast::FieldList { opening: fields.opening, list: list.appending(unexported_field), closing: fields.closing }
 }
 

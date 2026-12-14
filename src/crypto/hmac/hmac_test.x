@@ -400,13 +400,13 @@ export function test_hmac(mutable t: &testing::T) {
         {
             let s = h.size()
             if s != tt.size {
-                t.common.errorf("Size: got %v, want %v", s, tt.size)
+                t.errorf("Size: got %v, want %v", s, tt.size)
             }
         }
         {
             let b = h.block_size()
             if b != tt.blocksize {
-                t.common.errorf("BlockSize: got %v, want %v", b, tt.blocksize)
+                t.errorf("BlockSize: got %v, want %v", b, tt.blocksize)
             }
         }
         {
@@ -414,7 +414,7 @@ export function test_hmac(mutable t: &testing::T) {
             while j < 4 {
                 let (n, err) = h.write(tt.in)
                 if n != tt.in.length() or err != nil {
-                    t.common.errorf("test %d.%d: Write(%d) = %d, %v", i, j, tt.in.length(), n, err)
+                    t.errorf("test %d.%d: Write(%d) = %d, %v", i, j, tt.in.length(), n, err)
                     j += 1
                     continue
                 }
@@ -423,7 +423,7 @@ export function test_hmac(mutable t: &testing::T) {
                     while k < 2 {
                         let sum = fmt::sprintf("%x", h.sum(nil))
                         if sum != tt.out {
-                            t.common.errorf("test %d.%d.%d: have %s want %s\n", i, j, k, sum, tt.out)
+                            t.errorf("test %d.%d.%d: have %s want %s\n", i, j, k, sum, tt.out)
                         }
                         k += 1
                     }
@@ -447,13 +447,13 @@ export function test_no_clone(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<hash::Cloner>(h)
         if not ok {
-            t.common.skip("no Cloner support")
+            t.skip("no Cloner support")
         }
     }
     h.write("test" as [byte])
     let (_, err) = (assert_as<hash::Cloner>(h)).clone()
     if not errors::is(err, errors::err_unsupported) {
-        t.common.errorf("Clone() = %v, want ErrUnsupported", err)
+        t.errorf("Clone() = %v, want ErrUnsupported", err)
     }
 }
 
@@ -471,13 +471,13 @@ export function test_sha3_hash(mutable t: &testing::T) {
 
 export function test_non_unique_hash(mutable t: &testing::T) {
     if boring::ENABLED {
-        t.common.skip("hash.Hash provided by boringcrypto are not comparable")
+        t.skip("hash.Hash provided by boringcrypto are not comparable")
     }
     let sha = sha256::new()
     defer function() {
         let err = recover()
         if err == nil {
-            t.common.error("expected panic when calling New with a non-unique hash generation function")
+            t.error("expected panic when calling New with a non-unique hash generation function")
         }
     }()
     new(function() -> hash::Hash {
@@ -515,16 +515,16 @@ export function test_equal(mutable t: &testing::T) {
     let b = "test1" as [byte]
     let c = "test2" as [byte]
     if not equal(b, b) {
-        t.common.error("Equal failed with equal arguments")
+        t.error("Equal failed with equal arguments")
     }
     if equal(a, b) {
-        t.common.error("Equal accepted a prefix of the second argument")
+        t.error("Equal accepted a prefix of the second argument")
     }
     if equal(b, a) {
-        t.common.error("Equal accepted a prefix of the first argument")
+        t.error("Equal accepted a prefix of the first argument")
     }
     if equal(b, c) {
-        t.common.error("Equal accepted unequal slices")
+        t.error("Equal accepted unequal slices")
     }
 }
 

@@ -7,7 +7,9 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname real_gettimeofday golang.org/x/sys/unix.realGettimeofday
 // extern gettimeofday
 extern function real_gettimeofday(_: &Timeval, _: &byte) -> int32
 

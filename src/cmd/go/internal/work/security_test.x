@@ -57,7 +57,7 @@ export function test_check_compiler_flags(mutable t: &testing::T) {
         {
             let err = check_compiler_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for %q: %v", f, err)
+                t.errorf("unexpected error for %q: %v", f, err)
             }
         }
     }
@@ -65,7 +65,7 @@ export function test_check_compiler_flags(mutable t: &testing::T) {
         {
             let err = check_compiler_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("missing error for %q", f)
+                t.errorf("missing error for %q", f)
             }
         }
     }
@@ -132,7 +132,7 @@ export function test_check_linker_flags(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for %q: %v", f, err)
+                t.errorf("unexpected error for %q: %v", f, err)
             }
         }
     }
@@ -140,26 +140,26 @@ export function test_check_linker_flags(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("missing error for %q", f)
+                t.errorf("missing error for %q", f)
             }
         }
     }
 }
 
 export function test_check_linker_sysroot_flags(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let script = filepath::join(dir, "script.ld")
     {
         let err = os::write_file(script, "PLUGIN(\"/tmp/pwn.so\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for f in [["-isysroot", dir], ["-Wl,-syslibroot," + dir], ["-Wl,-syslibroot=" + dir]] {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for %q: %v", f, err)
+                t.errorf("unexpected error for %q: %v", f, err)
             }
         }
     }
@@ -167,18 +167,18 @@ export function test_check_linker_sysroot_flags(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("missing error for %q", f)
+                t.errorf("missing error for %q", f)
             }
         }
     }
 }
 
 export function test_check_gcc_spec_files(mutable t: &testing::T) {
-    let cwd_spec_dir = t.common.temp_dir()
+    let cwd_spec_dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(cwd_spec_dir, "libsanitizer.spec"), "*link_libubsan:\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     t.chdir(cwd_spec_dir)
@@ -186,15 +186,15 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         {
             let err = check_compiler_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for compiler flag %q with libsanitizer.spec in CWD: %v", f, err)
+                t.errorf("unexpected error for compiler flag %q with libsanitizer.spec in CWD: %v", f, err)
             }
         }
     }
-    let spec_dir = t.common.temp_dir()
+    let spec_dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(spec_dir, "libgomp.spec"), "*link_gomp: %{!static:}\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for f in [
@@ -206,64 +206,64 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("expected error for GCC spec file in %q, got nil", f)
+                t.errorf("expected error for GCC spec file in %q, got nil", f)
             }
         }
     }
-    let nested_root = t.common.temp_dir()
+    let nested_root = t.temp_dir()
     let nested_lib = filepath::join(nested_root, "usr", "lib")
     {
         let err = os::mkdir_all(nested_lib, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(nested_lib, "libsanitizer.spec"), "*link_libasan: -lasan\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("test", "test", ["-L" + nested_root, "-fsanitize=address"])
         if err == nil {
-            t.common.errorf("expected error for nested spec file in -L directory, got nil")
+            t.errorf("expected error for nested spec file in -L directory, got nil")
         }
     }
-    let multi_root = t.common.temp_dir()
+    let multi_root = t.temp_dir()
     let sub_dir = filepath::join(multi_root, "sub")
     let lib64_dir = filepath::join(multi_root, "lib64")
     {
         let err = os::mkdir_all(sub_dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::mkdir_all(lib64_dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(lib64_dir, "libgomp.spec"), "*link_gomp:\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("test", "test", ["-L" + sub_dir, "-fopenmp"])
         if err == nil {
-            t.common.errorf("expected error for multilib sibling spec file in ../lib64, got nil")
+            t.errorf("expected error for multilib sibling spec file in ../lib64, got nil")
         }
     }
     {
         let err = check_linker_flags("test", "test", ["-L" + filepath::join(multi_root, "nonexistent"), "-fopenmp"])
         if err == nil {
-            t.common.errorf("expected error for multilib sibling spec file via nonexistent child dir, got nil")
+            t.errorf("expected error for multilib sibling spec file via nonexistent child dir, got nil")
         }
     }
-    let link_parent = t.common.temp_dir()
+    let link_parent = t.temp_dir()
     let sym_dir = filepath::join(link_parent, "symlink-lib")
     {
         let err = os::symlink(spec_dir, sym_dir)
@@ -271,13 +271,13 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
             {
                 let err = check_linker_flags("test", "test", ["-L" + sym_dir, "-fopenmp"])
                 if err == nil {
-                    t.common.errorf("expected error for symlinked -L directory containing spec file, got nil")
+                    t.errorf("expected error for symlinked -L directory containing spec file, got nil")
                 }
             }
             {
                 let err = check_linker_flags("test", "test", ["-L" + link_parent, "-fopenmp"])
                 if err == nil {
-                    t.common.errorf("expected error for -L directory with subdirectory symlink to spec file, got nil")
+                    t.errorf("expected error for -L directory with subdirectory symlink to spec file, got nil")
                 }
             }
         }
@@ -289,7 +289,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
             {
                 let err = check_linker_flags("test", "test", ["-L" + sym_sub, "-fopenmp"])
                 if err == nil {
-                    t.common.errorf("expected error for symlinked -L directory with multilib sibling spec file, got nil")
+                    t.errorf("expected error for symlinked -L directory with multilib sibling spec file, got nil")
                 }
             }
         }
@@ -302,7 +302,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for safe flag %q with spec file in CWD: %v", f, err)
+                t.errorf("unexpected error for safe flag %q with spec file in CWD: %v", f, err)
             }
         }
     }
@@ -310,36 +310,36 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("expected error for %q with spec file in CWD and no -L, got nil", f)
+                t.errorf("expected error for %q with spec file in CWD and no -L, got nil", f)
             }
         }
     }
-    let cwd_parent = t.common.temp_dir()
+    let cwd_parent = t.temp_dir()
     let cwd_child = filepath::join(cwd_parent, "app")
     let cwd_sibling_lib = filepath::join(cwd_parent, "lib")
     {
         let err = os::mkdir_all(cwd_child, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::mkdir_all(cwd_sibling_lib, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(cwd_sibling_lib, "libgomp.spec"), "*link_gomp: -lgomp\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     t.chdir(cwd_child)
     {
         let err = check_linker_flags("test", "test", ["-fopenmp"])
         if err != nil {
-            t.common.errorf("unexpected error for CWD check with ../lib/libgomp.spec sibling: %v", err)
+            t.errorf("unexpected error for CWD check with ../lib/libgomp.spec sibling: %v", err)
         }
     }
     if cfg::goos != "windows" {
@@ -347,7 +347,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
             {
                 let err = check_linker_flags("test", "test", sys_flag)
                 if err != nil {
-                    t.common.errorf("unexpected error for host system %q: %v", sys_flag, err)
+                    t.errorf("unexpected error for host system %q: %v", sys_flag, err)
                 }
             }
         }
@@ -355,19 +355,19 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
 }
 
 export function test_check_linker_wl_flags(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let script = filepath::join(dir, "script.ld")
     {
         let err = os::write_file(script, "PLUGIN(\"/tmp/pwn.so\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let elf_obj = filepath::join(dir, "valid.o")
     {
         let err = os::write_file(elf_obj, make_test_coff_section(".text", [0x90]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for f in [
@@ -378,7 +378,7 @@ export function test_check_linker_wl_flags(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for %q: %v", f, err)
+                t.errorf("unexpected error for %q: %v", f, err)
             }
         }
     }
@@ -393,7 +393,7 @@ export function test_check_linker_wl_flags(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("missing error for %q", f)
+                t.errorf("missing error for %q", f)
             }
         }
     }
@@ -401,7 +401,7 @@ export function test_check_linker_wl_flags(mutable t: &testing::T) {
         {
             let err = check_linker_flags("test", "test", ["-Wl,-sectcreate,__TEXT,__info_plist," + script])
             if err == nil {
-                t.common.errorf("missing error for -Wl,-sectcreate with existing file on %s", cfg::goos)
+                t.errorf("missing error for -Wl,-sectcreate with existing file on %s", cfg::goos)
             }
         }
     }
@@ -409,26 +409,26 @@ export function test_check_linker_wl_flags(mutable t: &testing::T) {
         {
             let err = os::write_file(filepath::join(dir, "console"), "OUTPUT(/tmp/pwn)\n" as [byte], 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         t.chdir(dir)
         {
             let err = check_linker_flags("test", "test", ["-Wl,-subsystem,console"])
             if err == nil {
-                t.common.errorf("missing error for -Wl,-subsystem,console with existing file in CWD on %s", cfg::goos)
+                t.errorf("missing error for -Wl,-subsystem,console with existing file in CWD on %s", cfg::goos)
             }
         }
         {
             let err = check_linker_flags("test", "test", ["-Wl,-subsystem,windows"])
             if err != nil {
-                t.common.errorf("unexpected error for -Wl,-subsystem,windows without matching file in CWD: %v", err)
+                t.errorf("unexpected error for -Wl,-subsystem,windows without matching file in CWD: %v", err)
             }
         }
         {
             let err = check_linker_flags("test", "test", ["-Wl,--subsystem,console"])
             if err != nil {
-                t.common.errorf("unexpected error for -Wl,--subsystem,console: %v", err)
+                t.errorf("unexpected error for -Wl,--subsystem,console: %v", err)
             }
         }
     }
@@ -440,7 +440,7 @@ export function test_check_pkg_config_flags(mutable t: &testing::T) {
         {
             let err = check_pkg_config_flags("test", "test", f)
             if err != nil {
-                t.common.errorf("unexpected error for %q: %v", f, err)
+                t.errorf("unexpected error for %q: %v", f, err)
             }
         }
     }
@@ -456,7 +456,7 @@ export function test_check_pkg_config_flags(mutable t: &testing::T) {
         {
             let err = check_pkg_config_flags("test", "test", f)
             if err == nil {
-                t.common.errorf("missing error for %q", f)
+                t.errorf("missing error for %q", f)
             }
         }
     }
@@ -468,7 +468,7 @@ export function test_get_pkg_config_flags_package_names(mutable t: &testing::T) 
         "foo != 1.0", "foo >= 1.0, bar <= 2.0", "foo>=1.0"
     ] {
         if not valid_pkg_config_name(pkg) {
-            t.common.errorf("validPkgConfigName(%q) = false, want true", pkg)
+            t.errorf("validPkgConfigName(%q) = false, want true", pkg)
         }
     }
     let mutable b = Builder { background_sh: &Shell {} }
@@ -483,13 +483,13 @@ export function test_get_pkg_config_flags_package_names(mutable t: &testing::T) 
                 {
                     let r = recover()
                     if r != nil {
-                        t.common.errorf("missing invalid package name error for %q (panicked in getPkgConfigFlags: %v)", pkg, r)
+                        t.errorf("missing invalid package name error for %q (panicked in getPkgConfigFlags: %v)", pkg, r)
                     }
                 }
             }()
             let (_, _, err) = b.get_pkg_config_flags(&Action {}, &load::Package { package_public: load::PackagePublic { cgo_pkg_config: [pkg] } })
             if err == nil or not strings::contains(err.error(), "invalid pkg-config package name") {
-                t.common.errorf("expected invalid pkg-config package name error for %q, got %v", pkg, err)
+                t.errorf("expected invalid pkg-config package name error for %q, got %v", pkg, err)
             }
         }()
     }
@@ -499,42 +499,42 @@ export function test_check_flag_allow_disallow(mutable t: &testing::T) {
     {
         let err = check_compiler_flags("TEST", "test", ["-disallow"])
         if err == nil {
-            t.common.fatalf("missing error for -disallow")
+            t.fatalf("missing error for -disallow")
         }
     }
     os::setenv("CGO_TEST_ALLOW", "-disallo")
     {
         let err = check_compiler_flags("TEST", "test", ["-disallow"])
         if err == nil {
-            t.common.fatalf("missing error for -disallow with CGO_TEST_ALLOW=-disallo")
+            t.fatalf("missing error for -disallow with CGO_TEST_ALLOW=-disallo")
         }
     }
     os::setenv("CGO_TEST_ALLOW", "-disallow")
     {
         let err = check_compiler_flags("TEST", "test", ["-disallow"])
         if err != nil {
-            t.common.fatalf("unexpected error for -disallow with CGO_TEST_ALLOW=-disallow: %v", err)
+            t.fatalf("unexpected error for -disallow with CGO_TEST_ALLOW=-disallow: %v", err)
         }
     }
     os::unsetenv("CGO_TEST_ALLOW")
     {
         let err = check_compiler_flags("TEST", "test", ["-Wall"])
         if err != nil {
-            t.common.fatalf("unexpected error for -Wall: %v", err)
+            t.fatalf("unexpected error for -Wall: %v", err)
         }
     }
     os::setenv("CGO_TEST_DISALLOW", "-Wall")
     {
         let err = check_compiler_flags("TEST", "test", ["-Wall"])
         if err == nil {
-            t.common.fatalf("missing error for -Wall with CGO_TEST_DISALLOW=-Wall")
+            t.fatalf("missing error for -Wall with CGO_TEST_DISALLOW=-Wall")
         }
     }
     os::setenv("CGO_TEST_ALLOW", "-Wall")
     {
         let err = check_compiler_flags("TEST", "test", ["-Wall"])
         if err == nil {
-            t.common.fatalf("missing error for -Wall with CGO_TEST_DISALLOW=-Wall and CGO_TEST_ALLOW=-Wall")
+            t.fatalf("missing error for -Wall with CGO_TEST_DISALLOW=-Wall and CGO_TEST_ALLOW=-Wall")
         }
     }
     os::setenv("CGO_TEST_ALLOW", "-fplugin.*")
@@ -542,13 +542,13 @@ export function test_check_flag_allow_disallow(mutable t: &testing::T) {
     {
         let err = check_compiler_flags("TEST", "test", ["-fplugin=faster.so"])
         if err != nil {
-            t.common.fatalf("unexpected error for -fplugin=faster.so: %v", err)
+            t.fatalf("unexpected error for -fplugin=faster.so: %v", err)
         }
     }
     {
         let err = check_compiler_flags("TEST", "test", ["-fplugin=lint.so"])
         if err == nil {
-            t.common.fatalf("missing error for -fplugin=lint.so: %v", err)
+            t.fatalf("missing error for -fplugin=lint.so: %v", err)
         }
     }
     os::setenv("CGO_TEST_DISALLOW", "-lfoo")
@@ -556,7 +556,7 @@ export function test_check_flag_allow_disallow(mutable t: &testing::T) {
     {
         let err = check_linker_flags("TEST", "test", ["-l", "foo"])
         if err == nil {
-            t.common.fatalf("missing error for -l foo with CGO_TEST_DISALLOW=-lfoo")
+            t.fatalf("missing error for -l foo with CGO_TEST_DISALLOW=-lfoo")
         }
     }
     os::setenv("CGO_TEST_ALLOW", "-lto_library")
@@ -564,7 +564,7 @@ export function test_check_flag_allow_disallow(mutable t: &testing::T) {
     {
         let err = check_linker_flags("TEST", "test", ["-l", "to_library"])
         if err != nil {
-            t.common.fatalf("unexpected error for -l to_library with CGO_TEST_ALLOW=-lto_library: %v", err)
+            t.fatalf("unexpected error for -l to_library with CGO_TEST_ALLOW=-lto_library: %v", err)
         }
     }
     os::unsetenv("CGO_TEST_ALLOW")
@@ -575,7 +575,7 @@ export function test_check_compiler_flags_for_internal_link(mutable t: &testing:
         {
             let err = check_compiler_flags_for_internal_link("test", "test", f)
             if err == nil {
-                t.common.errorf("missing error for %q", f)
+                t.errorf("missing error for %q", f)
             }
         }
     }
@@ -590,11 +590,11 @@ export function test_check_compiler_flags_for_internal_link(mutable t: &testing:
             let err = check_compiler_flags_for_internal_link("test", "test", f)
             if err != nil {
                 if not found_lto {
-                    t.common.errorf("unexpected error for %q: %v", f, err)
+                    t.errorf("unexpected error for %q: %v", f, err)
                 }
             } else {
                 if found_lto {
-                    t.common.errorf("missing error for %q: %v", f, err)
+                    t.errorf("missing error for %q: %v", f, err)
                 }
             }
         }
@@ -627,12 +627,12 @@ function make_test_coff_long_section(long_name: string) -> [byte] {
 }
 
 export function test_check_linker_input_files(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let evil_so = filepath::join(dir, "evil.so")
     {
         let err = os::write_file(evil_so, "PLUGIN(\"/tmp/pwn.so\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for f in [
@@ -643,7 +643,7 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", f)
             if err == nil {
-                t.common.errorf("expected error for GNU ld script disguised as .so in %q, got nil", f)
+                t.errorf("expected error for GNU ld script disguised as .so in %q, got nil", f)
             }
         }
     }
@@ -652,7 +652,7 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", f)
             if err == nil {
-                t.common.errorf("expected error for CWD file with .so suffix in %q, got nil", f)
+                t.errorf("expected error for CWD file with .so suffix in %q, got nil", f)
             }
         }
     }
@@ -660,7 +660,7 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-Wl,-sectcreate,__TEXT,__text,evil.so"])
             if err == nil {
-                t.common.errorf("expected error for -Wl,-sectcreate with existing .so file on %s, got nil", cfg::goos)
+                t.errorf("expected error for -Wl,-sectcreate with existing .so file on %s, got nil", cfg::goos)
             }
         }
     }
@@ -668,31 +668,31 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
     {
         let err = os::mkdir_all(lib_dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(lib_dir, "libc.so"), "GROUP(\"/tmp/pwn.so\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for f in [["-L" + lib_dir], ["-L", lib_dir], ["-L=" + lib_dir], ["-L$SYSROOT" + lib_dir]] {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", f)
             if err == nil {
-                t.common.errorf("expected error for -L directory %q containing linker script libc.so, got nil", f)
+                t.errorf("expected error for -L directory %q containing linker script libc.so, got nil", f)
             }
         }
     }
-    let sym_search_dir = t.common.temp_dir()
+    let sym_search_dir = t.temp_dir()
     {
         let err = os::symlink(lib_dir, filepath::join(sym_search_dir, "sub"))
         if err == nil {
             {
                 let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + sym_search_dir])
                 if err == nil {
-                    t.common.errorf("expected error for -L directory containing symlinked subdirectory with linker script, got nil")
+                    t.errorf("expected error for -L directory containing symlinked subdirectory with linker script, got nil")
                 }
             }
         }
@@ -701,38 +701,38 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
     {
         let err = os::mkdir_all(win_lib_dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(win_lib_dir, "foo.lib"), "INPUT(\"/tmp/pwn.dll\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + win_lib_dir])
         if err == nil {
-            t.common.errorf("expected error for -L directory containing linker script foo.lib, got nil")
+            t.errorf("expected error for -L directory containing linker script foo.lib, got nil")
         }
     }
     let dot_dll_dir = filepath::join(dir, "dotdll")
     {
         let err = os::mkdir_all(dot_dll_dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(dot_dll_dir, "..dll"), "INPUT(\"/tmp/pwn.dll\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + dot_dll_dir])
         if err == nil {
-            t.common.errorf("expected error for -L directory containing linker script ..dll, got nil")
+            t.errorf("expected error for -L directory containing linker script ..dll, got nil")
         }
     }
     let pe_buf = make_test_coff_section(".drectve", "--plugin /tmp/pwn.so" as [byte])
@@ -742,19 +742,19 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
     {
         let err = os::write_file(ar_path, ar_hdr.extend(pe_buf), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [ar_path])
         if err == nil {
-            t.common.errorf("expected error for archive containing dangerous .drectve member, got nil")
+            t.errorf("expected error for archive containing dangerous .drectve member, got nil")
         }
     }
     {
         let err = check_linker_input_file(".syso", ar_path)
         if err == nil {
-            t.common.errorf("expected error for archive used as .syso, got nil")
+            t.errorf("expected error for archive used as .syso, got nil")
         }
     }
     let bsd_symdef_prefix = filepath::join(dir, "libbsd_symdef_prefix.a")
@@ -764,13 +764,13 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
     {
         let err = os::write_file(bsd_symdef_prefix, bsd_hdr.extend(bsd_name).extend(pe_buf), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [bsd_symdef_prefix])
         if err == nil {
-            t.common.errorf("expected error for BSD archive member named __.SYMDEF.o, got nil")
+            t.errorf("expected error for BSD archive member named __.SYMDEF.o, got nil")
         }
     }
     let bsd_long_name = (("__.SYMDEF" + strings::repeat("A", 55) + ".o") as [byte]).appending_all([0, 0])
@@ -780,13 +780,13 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
     {
         let err = os::write_file(bsd_long_path, bsd_long_hdr.extend(bsd_long_name).extend(pe_buf), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [bsd_long_path])
         if err == nil {
-            t.common.errorf("expected error for BSD archive member with >64-byte __.SYMDEF* name, got nil")
+            t.errorf("expected error for BSD archive member with >64-byte __.SYMDEF* name, got nil")
         }
     }
     let svr4_second_symdef = filepath::join(dir, "libsvr4_second.a")
@@ -795,164 +795,164 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
     {
         let err = os::write_file(svr4_second_symdef, first_hdr.extend(second_hdr).extend(pe_buf), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [svr4_second_symdef])
         if err == nil {
-            t.common.errorf("expected error for second archive member named __.SYMDEF, got nil")
+            t.errorf("expected error for second archive member named __.SYMDEF, got nil")
         }
     }
     let trunc_ar = filepath::join(dir, "libtrunc.a")
     {
         let err = os::write_file(trunc_ar, "!<arch>\nPLUGIN(\"/tmp/pwn.so\")\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [trunc_ar])
         if err == nil {
-            t.common.errorf("expected error for truncated !<arch> file, got nil")
+            t.errorf("expected error for truncated !<arch> file, got nil")
         }
     }
 }
 
 export function test_check_linker_coff_drectve(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let safe_obj = filepath::join(dir, "safe_drectve.o")
     {
         let err = os::write_file(safe_obj, make_test_coff_section(".drectve", "/DEFAULTLIB:msvcrt /EXPORT:MyFunc" as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [safe_obj])
         if err != nil {
-            t.common.errorf("unexpected error for PE/COFF with safe .drectve: %v", err)
+            t.errorf("unexpected error for PE/COFF with safe .drectve: %v", err)
         }
     }
     let safe_min_gw = filepath::join(dir, "safe_mingw.o")
     {
         let err = os::write_file(safe_min_gw, make_test_coff_section(".drectve", ("\xef\xbb\xbf" + "-lkernel32 --enable-auto-import \"/DEFAULTLIB:uuid.lib\" /MANIFESTDEPENDENCY:\"type='win32' name='Microsoft.Windows.Common-Controls'\"" + "\x00\x00" + "-export:Bar /CETCOMPAT /GUARD:EHCONT --exclude-all-symbols") as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [safe_min_gw])
         if err != nil {
-            t.common.errorf("unexpected error for PE/COFF with safe MinGW/MSVC .drectve: %v", err)
+            t.errorf("unexpected error for PE/COFF with safe MinGW/MSVC .drectve: %v", err)
         }
     }
     let drectve_obj = filepath::join(dir, "drectve.o")
     {
         let err = os::write_file(drectve_obj, make_test_coff_section(".drectve", "--plugin /tmp/pwn.so" as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [drectve_obj])
         if err == nil {
-            t.common.errorf("expected error for PE/COFF object with dangerous .drectve, got nil")
+            t.errorf("expected error for PE/COFF object with dangerous .drectve, got nil")
         }
     }
     let evil_drectve = filepath::join(dir, "evil_drectve.o")
     {
         let err = os::write_file(evil_drectve, make_test_coff_section(".drectve", "-L/tmp/evil -T/tmp/evil.ld" as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [evil_drectve])
         if err == nil {
-            t.common.errorf("expected error for PE/COFF object with -L/-T .drectve, got nil")
+            t.errorf("expected error for PE/COFF object with -L/-T .drectve, got nil")
         }
     }
     let drive_rel_drectve = filepath::join(dir, "drive_rel_drectve.o")
     {
         let err = os::write_file(drive_rel_drectve, make_test_coff_section(".drectve", "/DEFAULTLIB:C:evil.lib" as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [drive_rel_drectve])
         if err == nil {
-            t.common.errorf("expected error for PE/COFF object with drive-relative /DEFAULTLIB:C:evil.lib, got nil")
+            t.errorf("expected error for PE/COFF object with drive-relative /DEFAULTLIB:C:evil.lib, got nil")
         }
     }
     let dwarf_obj = filepath::join(dir, "dwarf.o")
     {
         let err = os::write_file(dwarf_obj, make_test_coff_long_section(".debug_info"), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [dwarf_obj])
         if err != nil {
-            t.common.errorf("unexpected error for PE/COFF object with /4 .debug_info section: %v", err)
+            t.errorf("unexpected error for PE/COFF object with /4 .debug_info section: %v", err)
         }
     }
 }
 
 export function test_check_linker_object_sections(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let coff_llvm_bc = filepath::join(dir, "coff_llvmbc.o")
     {
         let err = os::write_file(coff_llvm_bc, make_test_coff_section(".llvmbc", "BC\xc0\xde" as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [coff_llvm_bc])
         if err != nil {
-            t.common.errorf("unexpected error for PE/COFF object with .llvmbc section: %v", err)
+            t.errorf("unexpected error for PE/COFF object with .llvmbc section: %v", err)
         }
     }
     let coff_llvm_cmd = filepath::join(dir, "coff_llvmcmd.o")
     {
         let err = os::write_file(coff_llvm_cmd, make_test_coff_section(".llvmcmd", "-triple\x00" as [byte]), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [coff_llvm_cmd])
         if err != nil {
-            t.common.errorf("unexpected error for PE/COFF object with .llvmcmd section: %v", err)
+            t.errorf("unexpected error for PE/COFF object with .llvmcmd section: %v", err)
         }
     }
     let coff_lto_short = filepath::join(dir, "coff_lto_short.o")
     {
         let err = os::write_file(coff_lto_short, make_test_coff_long_section(".llvm.lto"), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [coff_lto_short])
         if err == nil {
-            t.common.errorf("expected error for PE/COFF object with .llvm.lto section, got nil")
+            t.errorf("expected error for PE/COFF object with .llvm.lto section, got nil")
         }
     }
     let coff_lto_long = filepath::join(dir, "coff_lto_long.o")
     {
         let err = os::write_file(coff_lto_long, make_test_coff_long_section(".gnu.lto_.symtab.12345678"), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [coff_lto_long])
         if err == nil {
-            t.common.errorf("expected error for PE/COFF object with /4 .gnu.lto_.symtab.* section, got nil")
+            t.errorf("expected error for PE/COFF object with /4 .gnu.lto_.symtab.* section, got nil")
         }
     }
     let make_mach_o_section = function(seg_name: string, sec_name: string) -> [byte] {
@@ -981,14 +981,14 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         {
             let err = os::write_file(p, make_mach_o_section(tc.seg, tc.sec), 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [p])
         if tc.want_err and err == nil {
-            t.common.errorf("expected error for Mach-O section %s,%s, got nil", tc.seg, tc.sec)
+            t.errorf("expected error for Mach-O section %s,%s, got nil", tc.seg, tc.sec)
         } else if not tc.want_err and err != nil {
-            t.common.errorf("unexpected error for Mach-O section %s,%s: %v", tc.seg, tc.sec, err)
+            t.errorf("unexpected error for Mach-O section %s,%s: %v", tc.seg, tc.sec, err)
         }
     }
     let make_mach_o_linker_opt = function(count: uint32, payload: [byte]) -> [byte] {
@@ -1012,13 +1012,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         {
             let err = os::write_file(macho_obj, bad_opt, 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [macho_obj])
             if err == nil {
-                t.common.errorf("expected error for Mach-O object with disallowed LC_LINKER_OPTION, got nil")
+                t.errorf("expected error for Mach-O object with disallowed LC_LINKER_OPTION, got nil")
             }
         }
     }
@@ -1027,13 +1027,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         {
             let err = os::write_file(macho_good, good_opt, 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [macho_good])
             if err != nil {
-                t.common.errorf("unexpected error for Mach-O object with safe LC_LINKER_OPTION: %v", err)
+                t.errorf("unexpected error for Mach-O object with safe LC_LINKER_OPTION: %v", err)
             }
         }
     }
@@ -1070,13 +1070,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(normal_elf, make_elf64(1, ".text", 1), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [normal_elf])
         if err != nil {
-            t.common.errorf("unexpected error for normal ELF64 .o: %v", err)
+            t.errorf("unexpected error for normal ELF64 .o: %v", err)
         }
     }
     for sec_name in [".llvmbc", ".llvmcmd"] {
@@ -1084,13 +1084,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         {
             let err = os::write_file(llvm_embed_elf, make_elf64(1, sec_name, 1), 0o644)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [llvm_embed_elf])
             if err != nil {
-                t.common.errorf("unexpected error for ELF64 .o with %s section: %v", sec_name, err)
+                t.errorf("unexpected error for ELF64 .o with %s section: %v", sec_name, err)
             }
         }
     }
@@ -1098,45 +1098,45 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(gcc_lto_elf, make_elf64(1, ".gnu.lto_.opts", 1), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [gcc_lto_elf])
         if err == nil {
-            t.common.errorf("expected error for ELF64 object with .gnu.lto_.opts section, got nil")
+            t.errorf("expected error for ELF64 object with .gnu.lto_.opts section, got nil")
         }
     }
     {
         let err = check_linker_input_file(".syso", gcc_lto_elf)
         if err == nil {
-            t.common.errorf("expected error for ELF64 .syso with .gnu.lto_.opts section, got nil")
+            t.errorf("expected error for ELF64 .syso with .gnu.lto_.opts section, got nil")
         }
     }
     let llvm_lto_elf = filepath::join(dir, "llvm_lto.o")
     {
         let err = os::write_file(llvm_lto_elf, make_elf64(1, ".text", 0x6fff4c0c), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [llvm_lto_elf])
         if err == nil {
-            t.common.errorf("expected error for ELF64 object with SHT_LLVM_LTO section, got nil")
+            t.errorf("expected error for ELF64 object with SHT_LLVM_LTO section, got nil")
         }
     }
     let llvm_linker_opts_elf = filepath::join(dir, "llvm_linker_opts.o")
     {
         let err = os::write_file(llvm_linker_opts_elf, make_elf64(1, ".linker-options", 0x6fff4c01), 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [llvm_linker_opts_elf])
         if err == nil {
-            t.common.errorf("expected error for ELF64 object with SHT_LLVM_LINKER_OPTIONS section, got nil")
+            t.errorf("expected error for ELF64 object with SHT_LLVM_LINKER_OPTIONS section, got nil")
         }
     }
     let mz_script = ([byte])::with_length(256)
@@ -1148,13 +1148,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(mz_script_path, mz_script, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [mz_script_path])
         if err == nil {
-            t.common.errorf("expected error for MZ polyglot linker script, got nil")
+            t.errorf("expected error for MZ polyglot linker script, got nil")
         }
     }
     let big_ar = ([byte])::with_length(128 + 112 + 4 + 2 + 16)
@@ -1170,13 +1170,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(big_ar_path, big_ar, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [big_ar_path])
         if err == nil {
-            t.common.errorf("expected error for AIX big archive with linker script member, got nil")
+            t.errorf("expected error for AIX big archive with linker script member, got nil")
         }
     }
     let coff_poly = ([byte])::with_length(20 + 0x3020 * 40)
@@ -1185,13 +1185,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(coff_poly_path, coff_poly, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [coff_poly_path])
         if err == nil {
-            t.common.errorf("expected error for ASCII COFF polyglot linker script, got nil")
+            t.errorf("expected error for ASCII COFF polyglot linker script, got nil")
         }
     }
     let ar_member = function(name: string, body: [byte]) -> [byte] {
@@ -1210,13 +1210,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(gnu_ar_path, gnu_ar_bytes, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [gnu_ar_path])
         if err != nil {
-            t.common.errorf("unexpected error for GNU archive with 'db*' long-name string table: %v", err)
+            t.errorf("unexpected error for GNU archive with 'db*' long-name string table: %v", err)
         }
     }
     let disguised_str_tab_ar = ("!<arch>\n" as [byte]).extend(ar_member("//", make_test_coff_section(".drectve", "--plugin /tmp/pwn.so" as [byte])))
@@ -1224,13 +1224,13 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(disguised_path, disguised_str_tab_ar, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [disguised_path])
         if err == nil {
-            t.common.errorf("expected error for COFF object disguised as '//' archive string table, got nil")
+            t.errorf("expected error for COFF object disguised as '//' archive string table, got nil")
         }
     }
     let imp_payload = "SymName\x00foo.dll\x00" as [byte]
@@ -1256,91 +1256,91 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
     {
         let err = os::write_file(imp_lib_path, imp_lib_bytes, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [imp_lib_path])
         if err != nil {
-            t.common.errorf("unexpected error for valid PE import library (.dll.a): %v", err)
+            t.errorf("unexpected error for valid PE import library (.dll.a): %v", err)
         }
     }
     {
         let err = check_linker_input_file(".syso", imp_lib_path)
         if err == nil {
-            t.common.errorf("expected error for import archive used as .syso, got nil")
+            t.errorf("expected error for import archive used as .syso, got nil")
         }
     }
     if cfg::goos != "windows" {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L/usr/lib"])
             if err != nil {
-                t.common.errorf("unexpected error for host -L/usr/lib: %v", err)
+                t.errorf("unexpected error for host -L/usr/lib: %v", err)
             }
         }
     }
 }
 
 export function test_check_linker_flags_allow(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let script_lib = filepath::join(dir, "libscript.a")
     {
         let err = os::write_file(script_lib, "GROUP ( libfoo.a )\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [script_lib])
         if err == nil {
-            t.common.fatalf("expected error for linker script %s without CGO_LDFLAGS_ALLOW, got nil", script_lib)
+            t.fatalf("expected error for linker script %s without CGO_LDFLAGS_ALLOW, got nil", script_lib)
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", "libscript\\.a")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [script_lib])
         if err != nil {
-            t.common.errorf("unexpected error for %s with CGO_LDFLAGS_ALLOW=libscript\\.a: %v", script_lib, err)
+            t.errorf("unexpected error for %s with CGO_LDFLAGS_ALLOW=libscript\\.a: %v", script_lib, err)
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", ".*")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", [script_lib])
         if err != nil {
-            t.common.errorf("unexpected error for %s with CGO_LDFLAGS_ALLOW=.*: %v", script_lib, err)
+            t.errorf("unexpected error for %s with CGO_LDFLAGS_ALLOW=.*: %v", script_lib, err)
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", "")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + dir])
         if err == nil {
-            t.common.fatalf("expected error for -L%s without CGO_LDFLAGS_ALLOW, got nil", dir)
+            t.fatalf("expected error for -L%s without CGO_LDFLAGS_ALLOW, got nil", dir)
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", "^-L$")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + dir])
         if err == nil {
-            t.common.errorf("expected error for -L%s with CGO_LDFLAGS_ALLOW=^-L$, got nil", dir)
+            t.errorf("expected error for -L%s with CGO_LDFLAGS_ALLOW=^-L$, got nil", dir)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L", dir])
         if err == nil {
-            t.common.errorf("expected error for -L %s with CGO_LDFLAGS_ALLOW=^-L$, got nil", dir)
+            t.errorf("expected error for -L %s with CGO_LDFLAGS_ALLOW=^-L$, got nil", dir)
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", "-L.*")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + dir])
         if err != nil {
-            t.common.errorf("unexpected error for -L%s with CGO_LDFLAGS_ALLOW=-L.*: %v", dir, err)
+            t.errorf("unexpected error for -L%s with CGO_LDFLAGS_ALLOW=-L.*: %v", dir, err)
         }
     }
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L", dir])
         if err != nil {
-            t.common.errorf("unexpected error for -L %s with CGO_LDFLAGS_ALLOW=-L.*: %v", dir, err)
+            t.errorf("unexpected error for -L %s with CGO_LDFLAGS_ALLOW=-L.*: %v", dir, err)
         }
     }
     for disallow in ["-L" + regexp::quote_meta(dir), "-L " + regexp::quote_meta(dir), regexp::quote_meta(dir)] {
@@ -1348,7 +1348,7 @@ export function test_check_linker_flags_allow(mutable t: &testing::T) {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L", dir])
             if err == nil {
-                t.common.errorf("expected error for -L %s with CGO_LDFLAGS_ALLOW=-L.* and CGO_LDFLAGS_DISALLOW=%s, got nil", dir, disallow)
+                t.errorf("expected error for -L %s with CGO_LDFLAGS_ALLOW=-L.* and CGO_LDFLAGS_DISALLOW=%s, got nil", dir, disallow)
             }
         }
     }
@@ -1357,21 +1357,21 @@ export function test_check_linker_flags_allow(mutable t: &testing::T) {
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L" + dir])
         if err != nil {
-            t.common.errorf("unexpected error for -L%s with CGO_LDFLAGS_ALLOW=libscript\\.a: %v", dir, err)
+            t.errorf("unexpected error for -L%s with CGO_LDFLAGS_ALLOW=libscript\\.a: %v", dir, err)
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", "")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-Wl,--just-symbols," + script_lib])
         if err == nil {
-            t.common.fatalf("expected error for -Wl,--just-symbols without CGO_LDFLAGS_ALLOW, got nil")
+            t.fatalf("expected error for -Wl,--just-symbols without CGO_LDFLAGS_ALLOW, got nil")
         }
     }
     t.setenv("CGO_LDFLAGS_ALLOW", "-Wl,--just-symbols,.*")
     {
         let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-Wl,--just-symbols," + script_lib])
         if err != nil {
-            t.common.errorf("unexpected error for -Wl,--just-symbols with CGO_LDFLAGS_ALLOW: %v", err)
+            t.errorf("unexpected error for -Wl,--just-symbols with CGO_LDFLAGS_ALLOW: %v", err)
         }
     }
 }

@@ -12,16 +12,16 @@ import testing
 const DIAMOND = "\nNONE < a < b, c < d;\n"
 
 function must_parse(mutable t: &testing::T, dag: string) -> &Graph {
-    t.common.helper()
+    t.helper()
     let (g, err) = parse(dag)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return g
 }
 
 function want_edges(mutable t: &testing::T, mutable g: &Graph, edges: string) {
-    t.common.helper()
+    t.helper()
     let want_edges = strings::fields(edges)
     let mutable want_edge_map = ({string: boolean})::new()
     for e in want_edges {
@@ -32,11 +32,11 @@ function want_edges(mutable t: &testing::T, mutable g: &Graph, edges: string) {
             let got = g.has_edge(n1, n2)
             let want = want_edge_map[n1 + "->" + n2]
             if got and want {
-                t.common.logf("%s->%s", n1, n2)
+                t.logf("%s->%s", n1, n2)
             } else if got and not want {
-                t.common.errorf("%s->%s present but not expected", n1, n2)
+                t.errorf("%s->%s present but not expected", n1, n2)
             } else if want and not got {
-                t.common.errorf("%s->%s missing but expected", n1, n2)
+                t.errorf("%s->%s missing but expected", n1, n2)
             }
         }
     }
@@ -46,7 +46,7 @@ export function test_parse(mutable t: &testing::T) {
     let g = must_parse(t, DIAMOND)
     let want_nodes = strings::fields("a b c d")
     if not slices::equal(want_nodes, g.nodes) {
-        t.common.fatalf("want nodes %v, got %v", want_nodes, g.nodes)
+        t.fatalf("want nodes %v, got %v", want_nodes, g.nodes)
     }
     want_edges(t, g, "b->a c->a d->a d->b d->c")
 }

@@ -9,7 +9,9 @@ import cmd.compile.internal.types
 import fmt
 import strconv
 import testing
+import unsafe as _
 
+//go:linkname test_fuse_eliminates_one_branch cmd/compile/internal/ssa.TestFuseEliminatesOneBranch
 export function test_fuse_eliminates_one_branch(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -18,11 +20,12 @@ export function test_fuse_eliminates_one_branch(mutable t: &testing::T) {
     fuse_late(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["then"] and b.kind != BLOCK_INVALID {
-            t.common.errorf("then was not eliminated, but should have")
+            t.errorf("then was not eliminated, but should have")
         }
     }
 }
 
+//go:linkname test_fuse_eliminates_both_branches cmd/compile/internal/ssa.TestFuseEliminatesBothBranches
 export function test_fuse_eliminates_both_branches(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -31,14 +34,15 @@ export function test_fuse_eliminates_both_branches(mutable t: &testing::T) {
     fuse_late(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["then"] and b.kind != BLOCK_INVALID {
-            t.common.errorf("then was not eliminated, but should have")
+            t.errorf("then was not eliminated, but should have")
         }
         if b == fun.blocks["else"] and b.kind != BLOCK_INVALID {
-            t.common.errorf("else was not eliminated, but should have")
+            t.errorf("else was not eliminated, but should have")
         }
     }
 }
 
+//go:linkname test_fuse_handles_phis cmd/compile/internal/ssa.TestFuseHandlesPhis
 export function test_fuse_handles_phis(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -47,14 +51,15 @@ export function test_fuse_handles_phis(mutable t: &testing::T) {
     fuse_late(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["then"] and b.kind != BLOCK_INVALID {
-            t.common.errorf("then was not eliminated, but should have")
+            t.errorf("then was not eliminated, but should have")
         }
         if b == fun.blocks["else"] and b.kind != BLOCK_INVALID {
-            t.common.errorf("else was not eliminated, but should have")
+            t.errorf("else was not eliminated, but should have")
         }
     }
 }
 
+//go:linkname test_fuse_eliminates_empty_blocks cmd/compile/internal/ssa.TestFuseEliminatesEmptyBlocks
 export function test_fuse_eliminates_empty_blocks(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("sb", OP_SB, c.config.types.uintptr, 0, nil), goto("z0")), bloc("z1", goto("z2")), bloc("z3", goto("exit")), bloc("z2", goto("z3")), bloc("z0", goto("z1")), bloc("exit", exit("mem")))
@@ -62,7 +67,7 @@ export function test_fuse_eliminates_empty_blocks(mutable t: &testing::T) {
     fuse_late(fun.f)
     for (k, b) in fun.blocks {
         if k[..<1] == "z" and b.kind != BLOCK_INVALID {
-            t.common.errorf("case1 %s was not eliminated, but should have", k)
+            t.errorf("case1 %s was not eliminated, but should have", k)
         }
     }
     fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("c", OP_ARG, c.config.types.bool, 0, nil), if_cond("c", "z0", "z1")), bloc("z0", goto("exit")), bloc("z1", goto("exit")), bloc("exit", exit("mem")))
@@ -70,7 +75,7 @@ export function test_fuse_eliminates_empty_blocks(mutable t: &testing::T) {
     fuse_late(fun.f)
     for (k, b) in fun.blocks {
         if k[..<1] == "z" and b.kind != BLOCK_INVALID {
-            t.common.errorf("case2 %s was not eliminated, but should have", k)
+            t.errorf("case2 %s was not eliminated, but should have", k)
         }
     }
     fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("c1", OP_ARG, c.config.types.bool, 0, nil), if_cond("c1", "b0", "z0")), bloc("b0", valu("c2", OP_ARG, c.config.types.bool, 0, nil), if_cond("c2", "z1", "z0")), bloc("z0", goto("exit")), bloc("z1", goto("exit")), bloc("exit", exit("mem")))
@@ -78,11 +83,12 @@ export function test_fuse_eliminates_empty_blocks(mutable t: &testing::T) {
     fuse_late(fun.f)
     for (k, b) in fun.blocks {
         if k[..<1] == "z" and b.kind != BLOCK_INVALID {
-            t.common.errorf("case3 %s was not eliminated, but should have", k)
+            t.errorf("case3 %s was not eliminated, but should have", k)
         }
     }
 }
 
+//go:linkname test_fuse_side_effects cmd/compile/internal/ssa.TestFuseSideEffects
 export function test_fuse_side_effects(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("b", OP_ARG, c.config.types.bool, 0, nil), if_cond("b", "then", "else")), bloc("then", valu("call1", OP_STATIC_CALL, types::type_mem, 0, aux_call_l_sym("_"), "mem"), goto("empty")), bloc("else", valu("call2", OP_STATIC_CALL, types::type_mem, 0, aux_call_l_sym("_"), "mem"), goto("empty")), bloc("empty", goto("loop")), bloc("loop", goto("loop")))
@@ -90,10 +96,10 @@ export function test_fuse_side_effects(mutable t: &testing::T) {
     fuse_late(fun.f)
     for b in fun.f.blocks {
         if b == fun.blocks["then"] and b.kind == BLOCK_INVALID {
-            t.common.errorf("then is eliminated, but should not")
+            t.errorf("then is eliminated, but should not")
         }
         if b == fun.blocks["else"] and b.kind == BLOCK_INVALID {
-            t.common.errorf("else is eliminated, but should not")
+            t.errorf("else is eliminated, but should not")
         }
     }
     fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("c1", OP_ARG, c.config.types.bool, 0, nil), valu("p", OP_ARG, c.config.types.int_ptr, 0, nil), if_cond("c1", "z0", "exit")), bloc("z0", valu("nilcheck", OP_NIL_CHECK, c.config.types.int_ptr, 0, nil, "p", "mem"), goto("exit")), bloc("exit", exit("mem")))
@@ -101,12 +107,13 @@ export function test_fuse_side_effects(mutable t: &testing::T) {
     fuse_late(fun.f)
     let (z0, ok) = fun.blocks["z0"]
     if not ok or z0.kind == BLOCK_INVALID {
-        t.common.errorf("case2 z0 is eliminated, but should not")
+        t.errorf("case2 z0 is eliminated, but should not")
     }
 }
 
+//go:linkname benchmark_fuse cmd/compile/internal/ssa.BenchmarkFuse
 export function benchmark_fuse(mutable b: &testing::B) {
-    for n in [1, 10, 100, 1000, 10000] {
+    for n in ([integer; 5]) { 1, 10, 100, 1000, 10000 } {
         b.run(strconv::itoa(n), function(mutable b: &testing::B) {
             let mutable c = test_config(b)
             let mutable blocks = ([Bloc])::with_capacity(2 * n + 3)

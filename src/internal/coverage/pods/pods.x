@@ -48,8 +48,8 @@ export struct Pod {
 // issue warnings to stderr when it encounters non-fatal problems (for
 // orphans or a directory with no meta-data files).
 export function collect_pods(dirs: [string], warn: boolean) -> ([Pod], Error) {
-    let mutable files = []
-    let mutable dir_indices = []
+    let mutable files: [string] = []
+    let mutable dir_indices: [integer] = []
     for (k, dir) in dirs {
         let (dents, err) = os::read_dir(dir)
         if err != nil {

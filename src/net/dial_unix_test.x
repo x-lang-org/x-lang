@@ -48,7 +48,7 @@ export function test_dial_context_cancel_race(mutable t: &testing::T) {
     let (ctx, cancel_ctx) = context::with_cancel(context::background())
     connect_func = function(fd: integer, addr: syscall::Sockaddr) -> Error {
         let err = old_connect_func(fd, addr)
-        t.common.logf("connect(%d, addr) = %v", fd, err)
+        t.logf("connect(%d, addr) = %v", fd, err)
         if err == nil {
             return syscall::EINPROGRESS
         }
@@ -58,16 +58,16 @@ export function test_dial_context_cancel_race(mutable t: &testing::T) {
         let mutable val: integer = 0
         let mutable err: Error = nil
         (val, err) = old_getsockopt_int_func(fd, level, opt)
-        t.common.logf("getsockoptIntFunc(%d, %d, %d) = (%v, %v)", fd, level, opt, val, err)
+        t.logf("getsockoptIntFunc(%d, %d, %d) = (%v, %v)", fd, level, opt, val, err)
         if level == syscall::SOL_SOCKET and opt == syscall::SO_ERROR and err == nil and val == 0 {
-            t.common.logf("canceling context")
+            t.logf("canceling context")
             cancel_ctx()
             wait race {
                 saw_cancel.receive() => {
-                    t.common.logf("saw cancel")
+                    t.logf("saw cancel")
                 }
                 time::after(5 * time::SECOND).receive() => {
-                    t.common.errorf("didn't see cancel after 5 seconds")
+                    t.errorf("didn't see cancel after 5 seconds")
                 }
             }
         }
@@ -77,20 +77,20 @@ export function test_dial_context_cancel_race(mutable t: &testing::T) {
     let (c, err) = d.dial_context(ctx, "tcp", ln.addr().string())
     if err == nil {
         c.close()
-        t.common.fatal("unexpected successful dial; want context canceled error")
+        t.fatal("unexpected successful dial; want context canceled error")
     }
     wait race {
         ctx.done().receive() => {
         }
         time::after(5 * time::SECOND).receive() => {
-            t.common.fatal("expected context to be canceled")
+            t.fatal("expected context to be canceled")
         }
     }
     let (oe, ok) = try_as<&OpError>(err)
     if not ok or oe.op != "dial" {
-        t.common.fatalf("Dial error = %#v; want dial *OpError", err)
+        t.fatalf("Dial error = %#v; want dial *OpError", err)
     }
     if oe.err != err_canceled {
-        t.common.errorf("DialContext = (%v, %v); want OpError with error %v", c, err, err_canceled)
+        t.errorf("DialContext = (%v, %v); want OpError with error %v", c, err, err_canceled)
     }
 }

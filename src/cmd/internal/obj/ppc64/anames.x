@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/ppc64/anames.go
 module ppc64
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "ADD", "ADDCC", "ADDIS",
     "ADDV", "ADDVCC", "ADDC", "ADDCCC", "ADDCV", "ADDCVCC", "ADDME", "ADDMECC", "ADDMEVCC",

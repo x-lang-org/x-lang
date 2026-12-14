@@ -22,17 +22,17 @@ export interface Node {
 
 // All expression nodes implement the Expr interface.
 export interface Expr extends Node {
-    function expr_node()
+    private function expr_node()
 }
 
 // All statement nodes implement the Stmt interface.
 export interface Stmt extends Node {
-    function stmt_node()
+    private function stmt_node()
 }
 
 // All declaration nodes implement the Decl interface.
 export interface Decl extends Node {
-    function decl_node()
+    private function decl_node()
 }
 
 // A Comment node represents a single //-style or /*-style comment.
@@ -1158,7 +1158,7 @@ function (&RangeStmt).stmt_node() {
 
 // The Spec type stands for any of *ImportSpec, *ValueSpec, and *TypeSpec.
 export interface Spec extends Node {
-    function spec_node()
+    private function spec_node()
 }
 
 // An ImportSpec node represents a single package import.

@@ -513,7 +513,7 @@ export function gen_add_addr_plus_func(internal_exec: boolean) -> (&SymbolBuilde
             return s.add_addr_plus(arch, tgt, add)
         }
     } else {
-        return &SymbolBuilder::add_addr_plus
+        return (&SymbolBuilder)::add_addr_plus
     }
 }
 

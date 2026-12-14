@@ -39,7 +39,7 @@ export function test_type_parser(mutable t: &testing::T) {
         p.maybe_create_package()
         let typ = p.parse_type(p.pkg)
         if p.tok != scanner::EOF {
-            t.common.errorf("expected full parse, stopped at %q", p.lit)
+            t.errorf("expected full parse, stopped at %q", p.lit)
         }
         {
             let (mutable ityp, _) = try_as<&types::Interface>(typ)
@@ -49,12 +49,12 @@ export function test_type_parser(mutable t: &testing::T) {
         }
         let got = typ.string()
         if got != test.want {
-            t.common.errorf("got type %q, expected %q", got, test.want)
+            t.errorf("got type %q, expected %q", got, test.want)
         }
         if test.underlying != "" {
             let underlying = typ.underlying().string()
             if underlying != test.underlying {
-                t.common.errorf("got underlying type %q, expected %q", underlying, test.underlying)
+                t.errorf("got underlying type %q, expected %q", underlying, test.underlying)
             }
         }
         if test.methods != "" {
@@ -69,7 +69,7 @@ export function test_type_parser(mutable t: &testing::T) {
             }
             let methods = buf.string()
             if methods != test.methods {
-                t.common.errorf("got methods %q, expected %q", methods, test.methods)
+                t.errorf("got methods %q, expected %q", methods, test.methods)
             }
         }
     }

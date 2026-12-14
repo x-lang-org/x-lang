@@ -21,7 +21,7 @@ function check_script_readme(mutable t: &testing::T, mutable engine: &script::En
     {
         let err = engine.list_cmds(cmds, true)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     args.commands = cmds.string()
@@ -29,28 +29,28 @@ function check_script_readme(mutable t: &testing::T, mutable engine: &script::En
     {
         let err = engine.list_conds(conds, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     args.conditions = conds.string()
     let mutable doc = &strings::Builder {}
     let mutable cmd = testenv::command(t, gotool, "doc", "cmd/internal/script")
-    cmd.dir = t.common.temp_dir()
+    cmd.dir = t.temp_dir()
     cmd.env = env
     cmd.stdout = doc
     {
         let err = cmd.run()
         if err != nil {
-            t.common.fatal(cmd, ":", err)
+            t.fatal(cmd, ":", err)
         }
     }
     let (_, mutable lang, mutable ok) = strings::cut(doc.string(), "# Script Language\n\n")
     if not ok {
-        t.common.fatalf("%q did not include Script Language section", cmd)
+        t.fatalf("%q did not include Script Language section", cmd)
     }
     (lang, _, ok) = strings::cut(lang, "\n\nvar ")
     if not ok {
-        t.common.fatalf("%q did not include vars after Script Language section", cmd)
+        t.fatalf("%q did not include vars after Script Language section", cmd)
     }
     args.language = lang
     let mutable tmpl = template::must(template::new("README").parse(README_TMPL[1..]))
@@ -58,30 +58,30 @@ function check_script_readme(mutable t: &testing::T, mutable engine: &script::En
     {
         let err = tmpl.execute(buf, args)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let readme_path = filepath::join(scriptspath, "README")
     let (old, err) = os::read_file(readme_path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let diff = diff::diff(readme_path, old, "readmeTmpl", buf.bytes())
     if diff == nil {
-        t.common.logf("%s is up to date.", readme_path)
+        t.logf("%s is up to date.", readme_path)
         return
     }
     if fix_readme {
         {
             let err = os::write_file(readme_path, buf.bytes(), 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
-        t.common.logf("wrote %d bytes to %s", buf.len(), readme_path)
+        t.logf("wrote %d bytes to %s", buf.len(), readme_path)
     } else {
-        t.common.logf("\n%s", diff)
-        t.common.errorf("%s is stale. To update, run 'go generate cmd/go'.", readme_path)
+        t.logf("\n%s", diff)
+        t.errorf("%s is stale. To update, run 'go generate cmd/go'.", readme_path)
     }
 }
 

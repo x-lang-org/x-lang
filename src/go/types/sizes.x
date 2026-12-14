@@ -118,7 +118,7 @@ export function (mutable s: &StdSizes).offsetsof(fields: [&Var]) -> [int64] {
     return offsets
 }
 
-let basic_sizes: [byte; 17] = [0, 1, 0, 1, 2, 4, 8, 0, 1, 2, 4, 8, 0, 4, 8, 8, 16]
+let basic_sizes = ([byte; 17]) { 0, 1, 0, 1, 2, 4, 8, 0, 1, 2, 4, 8, 0, 4, 8, 8, 16 }
 
 export function (mutable s: &StdSizes).sizeof(t: Type) -> int64 {
     when t.underlying() is {
@@ -191,22 +191,22 @@ export function (mutable s: &StdSizes).sizeof(t: Type) -> int64 {
 
 // common architecture word sizes and alignments
 let gc_arch_sizes = {
-    "386": &GcSizes { 4, 4 },
-    "amd64": &GcSizes { 8, 8 },
-    "amd64p32": &GcSizes { 4, 8 },
-    "arm": &GcSizes { 4, 4 },
-    "arm64": &GcSizes { 8, 8 },
-    "loong64": &GcSizes { 8, 8 },
-    "mips": &GcSizes { 4, 4 },
-    "mipsle": &GcSizes { 4, 4 },
-    "mips64": &GcSizes { 8, 8 },
-    "mips64le": &GcSizes { 8, 8 },
-    "ppc64": &GcSizes { 8, 8 },
-    "ppc64le": &GcSizes { 8, 8 },
-    "riscv64": &GcSizes { 8, 8 },
-    "s390x": &GcSizes { 8, 8 },
-    "sparc64": &GcSizes { 8, 8 },
-    "wasm": &GcSizes { 8, 8 },
+    "386": &GcSizes { word_size: 4, max_align: 4 },
+    "amd64": &GcSizes { word_size: 8, max_align: 8 },
+    "amd64p32": &GcSizes { word_size: 4, max_align: 8 },
+    "arm": &GcSizes { word_size: 4, max_align: 4 },
+    "arm64": &GcSizes { word_size: 8, max_align: 8 },
+    "loong64": &GcSizes { word_size: 8, max_align: 8 },
+    "mips": &GcSizes { word_size: 4, max_align: 4 },
+    "mipsle": &GcSizes { word_size: 4, max_align: 4 },
+    "mips64": &GcSizes { word_size: 8, max_align: 8 },
+    "mips64le": &GcSizes { word_size: 8, max_align: 8 },
+    "ppc64": &GcSizes { word_size: 8, max_align: 8 },
+    "ppc64le": &GcSizes { word_size: 8, max_align: 8 },
+    "riscv64": &GcSizes { word_size: 8, max_align: 8 },
+    "s390x": &GcSizes { word_size: 8, max_align: 8 },
+    "sparc64": &GcSizes { word_size: 8, max_align: 8 },
+    "wasm": &GcSizes { word_size: 8, max_align: 8 },
 }
 
 // sizes_for returns the Sizes used by a compiler for an architecture.

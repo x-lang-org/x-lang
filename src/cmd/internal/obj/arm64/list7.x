@@ -33,8 +33,9 @@ module arm64
 
 import cmd.internal.obj
 import fmt
+import unsafe as _
 
-let strcond: [string; 16] = ["EQ", "NE", "HS", "LO", "MI", "PL", "VS", "VC", "HI", "LS", "GE", "LT", "GT", "LE", "AL", "NV"]
+let strcond = ([string; 16]) { "EQ", "NE", "HS", "LO", "MI", "PL", "VS", "VC", "HI", "LS", "GE", "LT", "GT", "LE", "AL", "NV" }
 
 function init() {
     obj::register_register(obj::R_BASE_ARM64, REG_SPECIAL + 1024, rconv)
@@ -227,6 +228,7 @@ function rconv(r: integer) -> string {
     return fmt::sprintf("badreg(%d)", r)
 }
 
+//go:linkname d_rconv cmd/internal/obj/arm64.DRconv
 export function d_rconv(a: integer) -> string {
     if a >= C_NONE and a <= C_NCLASS {
         return cnames7[a]
@@ -234,6 +236,7 @@ export function d_rconv(a: integer) -> string {
     return "C_??"
 }
 
+//go:linkname sp_cconv cmd/internal/obj/arm64.SPCconv
 export function sp_cconv(a: int64) -> string {
     let spc = a as SpecialOperand
     if spc >= SPOP_BEGIN and spc < SPOP_END {

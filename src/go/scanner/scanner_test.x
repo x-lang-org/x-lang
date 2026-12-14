@@ -193,16 +193,16 @@ function newline_count(s: string) -> integer {
 function check_pos(mutable t: &testing::T, lit: string, p: token::Pos, expected: token::Position) {
     let pos = fset.position(p)
     if pos.filename != expected.filename and filepath::clean(pos.filename) != filepath::clean(expected.filename) {
-        t.common.errorf("bad filename for %q: got %s, expected %s", lit, pos.filename, expected.filename)
+        t.errorf("bad filename for %q: got %s, expected %s", lit, pos.filename, expected.filename)
     }
     if pos.offset != expected.offset {
-        t.common.errorf("bad position for %q: got %d, expected %d", lit, pos.offset, expected.offset)
+        t.errorf("bad position for %q: got %d, expected %d", lit, pos.offset, expected.offset)
     }
     if pos.line != expected.line {
-        t.common.errorf("bad line for %q: got %d, expected %d", lit, pos.line, expected.line)
+        t.errorf("bad line for %q: got %d, expected %d", lit, pos.line, expected.line)
     }
     if pos.column != expected.column {
-        t.common.errorf("bad column for %q: got %d, expected %d", lit, pos.column, expected.column)
+        t.errorf("bad column for %q: got %d, expected %d", lit, pos.column, expected.column)
     }
 }
 
@@ -210,7 +210,7 @@ function check_pos(mutable t: &testing::T, lit: string, p: token::Pos, expected:
 export function test_scan(mutable t: &testing::T) {
     let whitespace_linecount = newline_count(WHITESPACE)
     let eh = function(_: token::Position, msg: string) {
-        t.common.errorf("error handler called (msg = %s)", msg)
+        t.errorf("error handler called (msg = %s)", msg)
     }
     let mutable s = Scanner {}
     s.init(fset.add_file("", fset.base(), source.length()), source, eh, SCAN_COMMENTS | DONT_INSERT_SEMIS)
@@ -229,10 +229,10 @@ export function test_scan(mutable t: &testing::T) {
             index += 1
         }
         if tok != e.tok {
-            t.common.errorf("bad token for %q: got %s, expected %s", lit, tok, e.tok)
+            t.errorf("bad token for %q: got %s, expected %s", lit, tok, e.tok)
         }
         if tokenclass(tok) != e.class {
-            t.common.errorf("bad class for %q: got %d, expected %d", lit, tokenclass(tok), e.class)
+            t.errorf("bad class for %q: got %d, expected %d", lit, tokenclass(tok), e.class)
         }
         let mutable elit = ""
         when e.tok is {
@@ -260,7 +260,7 @@ export function test_scan(mutable t: &testing::T) {
             }
         }
         if lit != elit {
-            t.common.errorf("bad literal for %q: got %q, expected %q", lit, lit, elit)
+            t.errorf("bad literal for %q: got %q, expected %q", lit, lit, elit)
         }
         if tok == token::EOF {
             break
@@ -269,7 +269,7 @@ export function test_scan(mutable t: &testing::T) {
         epos.line += newline_count(e.lit) + whitespace_linecount
     }
     if s.error_count != 0 {
-        t.common.errorf("found %d errors", s.error_count)
+        t.errorf("found %d errors", s.error_count)
     }
 }
 
@@ -288,7 +288,7 @@ export function test_strip_cr(mutable t: &testing::T) {
     ] {
         let got = strip_cr(test.have as [byte], test.have.length() >= 2 and test.have[1] == '*') as string
         if got != test.want {
-            t.common.errorf("stripCR(%q) = %q; want %q", test.have, got, test.want)
+            t.errorf("stripCR(%q) = %q; want %q", test.have, got, test.want)
         }
     }
 }
@@ -311,7 +311,7 @@ function check_semi(mutable t: &testing::T, input: string, mutable want: string,
         if tok == token::SEMICOLON and lit != ";" {
             let off = file.offset(pos)
             if off != input.length() and input[off] != '\n' {
-                t.common.errorf("scanning <<%s>>, got SEMICOLON at offset %d, want newline or EOF", input, off)
+                t.errorf("scanning <<%s>>, got SEMICOLON at offset %d, want newline or EOF", input, off)
             }
         }
         lit = tok.string()
@@ -320,114 +320,12 @@ function check_semi(mutable t: &testing::T, input: string, mutable want: string,
     {
         let got = strings::join(tokens, " ")
         if got != want {
-            t.common.errorf("scanning <<%s>>, got [%s], want [%s]", input, got, want)
+            t.errorf("scanning <<%s>>, got [%s], want [%s]", input, got, want)
         }
     }
 }
 
-let semicolon_tests: [struct { input: string, want: string }; 101] = [
-    struct { input: string, want: string } { input: "", want: "" },
-    struct { input: string, want: string } { input: "\ufeff;", want: ";" },
-    struct { input: string, want: string } { input: ";", want: ";" },
-    struct { input: string, want: string } { input: "foo\n", want: "IDENT ;" },
-    struct { input: string, want: string } { input: "123\n", want: "INT ;" },
-    struct { input: string, want: string } { input: "1.2\n", want: "FLOAT ;" },
-    struct { input: string, want: string } { input: "'x'\n", want: "CHAR ;" },
-    struct { input: string, want: string } { input: "\"x\"" + "\n", want: "STRING ;" },
-    struct { input: string, want: string } { input: "`x`\n", want: "STRING ;" },
-    struct { input: string, want: string } { input: "+\n", want: "+" },
-    struct { input: string, want: string } { input: "-\n", want: "-" },
-    struct { input: string, want: string } { input: "*\n", want: "*" },
-    struct { input: string, want: string } { input: "/\n", want: "/" },
-    struct { input: string, want: string } { input: "%\n", want: "%" },
-    struct { input: string, want: string } { input: "&\n", want: "&" },
-    struct { input: string, want: string } { input: "|\n", want: "|" },
-    struct { input: string, want: string } { input: "^\n", want: "^" },
-    struct { input: string, want: string } { input: "<<\n", want: "<<" },
-    struct { input: string, want: string } { input: ">>\n", want: ">>" },
-    struct { input: string, want: string } { input: "&^\n", want: "&^" },
-    struct { input: string, want: string } { input: "+=\n", want: "+=" },
-    struct { input: string, want: string } { input: "-=\n", want: "-=" },
-    struct { input: string, want: string } { input: "*=\n", want: "*=" },
-    struct { input: string, want: string } { input: "/=\n", want: "/=" },
-    struct { input: string, want: string } { input: "%=\n", want: "%=" },
-    struct { input: string, want: string } { input: "&=\n", want: "&=" },
-    struct { input: string, want: string } { input: "|=\n", want: "|=" },
-    struct { input: string, want: string } { input: "^=\n", want: "^=" },
-    struct { input: string, want: string } { input: "<<=\n", want: "<<=" },
-    struct { input: string, want: string } { input: ">>=\n", want: ">>=" },
-    struct { input: string, want: string } { input: "&^=\n", want: "&^=" },
-    struct { input: string, want: string } { input: "&&\n", want: "&&" },
-    struct { input: string, want: string } { input: "||\n", want: "||" },
-    struct { input: string, want: string } { input: "<-\n", want: "<-" },
-    struct { input: string, want: string } { input: "++\n", want: "++ ;" },
-    struct { input: string, want: string } { input: "--\n", want: "-- ;" },
-    struct { input: string, want: string } { input: "==\n", want: "==" },
-    struct { input: string, want: string } { input: "<\n", want: "<" },
-    struct { input: string, want: string } { input: ">\n", want: ">" },
-    struct { input: string, want: string } { input: "=\n", want: "=" },
-    struct { input: string, want: string } { input: "!\n", want: "!" },
-    struct { input: string, want: string } { input: "!=\n", want: "!=" },
-    struct { input: string, want: string } { input: "<=\n", want: "<=" },
-    struct { input: string, want: string } { input: ">=\n", want: ">=" },
-    struct { input: string, want: string } { input: ":=\n", want: ":=" },
-    struct { input: string, want: string } { input: "...\n", want: "..." },
-    struct { input: string, want: string } { input: "(\n", want: "(" },
-    struct { input: string, want: string } { input: "[\n", want: "[" },
-    struct { input: string, want: string } { input: "{\n", want: "{" },
-    struct { input: string, want: string } { input: ",\n", want: "," },
-    struct { input: string, want: string } { input: ".\n", want: "." },
-    struct { input: string, want: string } { input: ")\n", want: ") ;" },
-    struct { input: string, want: string } { input: "]\n", want: "] ;" },
-    struct { input: string, want: string } { input: "}\n", want: "} ;" },
-    struct { input: string, want: string } { input: ";\n", want: ";" },
-    struct { input: string, want: string } { input: ":\n", want: ":" },
-    struct { input: string, want: string } { input: "break\n", want: "break ;" },
-    struct { input: string, want: string } { input: "case\n", want: "case" },
-    struct { input: string, want: string } { input: "chan\n", want: "chan" },
-    struct { input: string, want: string } { input: "const\n", want: "const" },
-    struct { input: string, want: string } { input: "continue\n", want: "continue ;" },
-    struct { input: string, want: string } { input: "default\n", want: "default" },
-    struct { input: string, want: string } { input: "defer\n", want: "defer" },
-    struct { input: string, want: string } { input: "else\n", want: "else" },
-    struct { input: string, want: string } { input: "fallthrough\n", want: "fallthrough ;" },
-    struct { input: string, want: string } { input: "for\n", want: "for" },
-    struct { input: string, want: string } { input: "func\n", want: "func" },
-    struct { input: string, want: string } { input: "go\n", want: "go" },
-    struct { input: string, want: string } { input: "goto\n", want: "goto" },
-    struct { input: string, want: string } { input: "if\n", want: "if" },
-    struct { input: string, want: string } { input: "import\n", want: "import" },
-    struct { input: string, want: string } { input: "interface\n", want: "interface" },
-    struct { input: string, want: string } { input: "map\n", want: "map" },
-    struct { input: string, want: string } { input: "package\n", want: "package" },
-    struct { input: string, want: string } { input: "range\n", want: "range" },
-    struct { input: string, want: string } { input: "return\n", want: "return ;" },
-    struct { input: string, want: string } { input: "select\n", want: "select" },
-    struct { input: string, want: string } { input: "struct\n", want: "struct" },
-    struct { input: string, want: string } { input: "switch\n", want: "switch" },
-    struct { input: string, want: string } { input: "type\n", want: "type" },
-    struct { input: string, want: string } { input: "var\n", want: "var" },
-    struct { input: string, want: string } { input: "foo//comment\n", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo//comment", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo/*comment*/\n", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo/*\n*/", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo/*comment*/    \n", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo/*\n*/    ", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    // comment\n", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    // comment", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /*comment*/\n", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /*\n*/", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /*  */ /* \n */ bar/**/\n", want: "IDENT COMMENT COMMENT ; IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /*0*/ /*1*/ /*2*/\n", want: "IDENT COMMENT COMMENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /*comment*/    \n", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /*0*/ /*1*/ /*2*/    \n", want: "IDENT COMMENT COMMENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo	/**/ /*-------------*/       /*----\n*/bar       /*  \n*/baa\n", want: "IDENT COMMENT COMMENT COMMENT ; IDENT COMMENT ; IDENT ;" },
-    struct { input: string, want: string } { input: "foo    /* an EOF terminates a line */", want: "IDENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /* an EOF terminates a line */ /*", want: "IDENT COMMENT COMMENT ;" },
-    struct { input: string, want: string } { input: "foo    /* an EOF terminates a line */ //", want: "IDENT COMMENT COMMENT ;" },
-    struct { input: string, want: string } { input: "package main\n\nfunc main() {\n\tif {\n\t\treturn /* */ }\n}\n", want: "package IDENT ; func IDENT ( ) { if { return COMMENT } ; } ;" },
-    struct { input: string, want: string } { input: "package main", want: "package IDENT ;" }
-]
+let semicolon_tests = ([struct { input: string, want: string }; 101]) { struct { input: string, want: string } { input: "", want: "" }, struct { input: string, want: string } { input: "\ufeff;", want: ";" }, struct { input: string, want: string } { input: ";", want: ";" }, struct { input: string, want: string } { input: "foo\n", want: "IDENT ;" }, struct { input: string, want: string } { input: "123\n", want: "INT ;" }, struct { input: string, want: string } { input: "1.2\n", want: "FLOAT ;" }, struct { input: string, want: string } { input: "'x'\n", want: "CHAR ;" }, struct { input: string, want: string } { input: "\"x\"" + "\n", want: "STRING ;" }, struct { input: string, want: string } { input: "`x`\n", want: "STRING ;" }, struct { input: string, want: string } { input: "+\n", want: "+" }, struct { input: string, want: string } { input: "-\n", want: "-" }, struct { input: string, want: string } { input: "*\n", want: "*" }, struct { input: string, want: string } { input: "/\n", want: "/" }, struct { input: string, want: string } { input: "%\n", want: "%" }, struct { input: string, want: string } { input: "&\n", want: "&" }, struct { input: string, want: string } { input: "|\n", want: "|" }, struct { input: string, want: string } { input: "^\n", want: "^" }, struct { input: string, want: string } { input: "<<\n", want: "<<" }, struct { input: string, want: string } { input: ">>\n", want: ">>" }, struct { input: string, want: string } { input: "&^\n", want: "&^" }, struct { input: string, want: string } { input: "+=\n", want: "+=" }, struct { input: string, want: string } { input: "-=\n", want: "-=" }, struct { input: string, want: string } { input: "*=\n", want: "*=" }, struct { input: string, want: string } { input: "/=\n", want: "/=" }, struct { input: string, want: string } { input: "%=\n", want: "%=" }, struct { input: string, want: string } { input: "&=\n", want: "&=" }, struct { input: string, want: string } { input: "|=\n", want: "|=" }, struct { input: string, want: string } { input: "^=\n", want: "^=" }, struct { input: string, want: string } { input: "<<=\n", want: "<<=" }, struct { input: string, want: string } { input: ">>=\n", want: ">>=" }, struct { input: string, want: string } { input: "&^=\n", want: "&^=" }, struct { input: string, want: string } { input: "&&\n", want: "&&" }, struct { input: string, want: string } { input: "||\n", want: "||" }, struct { input: string, want: string } { input: "<-\n", want: "<-" }, struct { input: string, want: string } { input: "++\n", want: "++ ;" }, struct { input: string, want: string } { input: "--\n", want: "-- ;" }, struct { input: string, want: string } { input: "==\n", want: "==" }, struct { input: string, want: string } { input: "<\n", want: "<" }, struct { input: string, want: string } { input: ">\n", want: ">" }, struct { input: string, want: string } { input: "=\n", want: "=" }, struct { input: string, want: string } { input: "!\n", want: "!" }, struct { input: string, want: string } { input: "!=\n", want: "!=" }, struct { input: string, want: string } { input: "<=\n", want: "<=" }, struct { input: string, want: string } { input: ">=\n", want: ">=" }, struct { input: string, want: string } { input: ":=\n", want: ":=" }, struct { input: string, want: string } { input: "...\n", want: "..." }, struct { input: string, want: string } { input: "(\n", want: "(" }, struct { input: string, want: string } { input: "[\n", want: "[" }, struct { input: string, want: string } { input: "{\n", want: "{" }, struct { input: string, want: string } { input: ",\n", want: "," }, struct { input: string, want: string } { input: ".\n", want: "." }, struct { input: string, want: string } { input: ")\n", want: ") ;" }, struct { input: string, want: string } { input: "]\n", want: "] ;" }, struct { input: string, want: string } { input: "}\n", want: "} ;" }, struct { input: string, want: string } { input: ";\n", want: ";" }, struct { input: string, want: string } { input: ":\n", want: ":" }, struct { input: string, want: string } { input: "break\n", want: "break ;" }, struct { input: string, want: string } { input: "case\n", want: "case" }, struct { input: string, want: string } { input: "chan\n", want: "chan" }, struct { input: string, want: string } { input: "const\n", want: "const" }, struct { input: string, want: string } { input: "continue\n", want: "continue ;" }, struct { input: string, want: string } { input: "default\n", want: "default" }, struct { input: string, want: string } { input: "defer\n", want: "defer" }, struct { input: string, want: string } { input: "else\n", want: "else" }, struct { input: string, want: string } { input: "fallthrough\n", want: "fallthrough ;" }, struct { input: string, want: string } { input: "for\n", want: "for" }, struct { input: string, want: string } { input: "func\n", want: "func" }, struct { input: string, want: string } { input: "go\n", want: "go" }, struct { input: string, want: string } { input: "goto\n", want: "goto" }, struct { input: string, want: string } { input: "if\n", want: "if" }, struct { input: string, want: string } { input: "import\n", want: "import" }, struct { input: string, want: string } { input: "interface\n", want: "interface" }, struct { input: string, want: string } { input: "map\n", want: "map" }, struct { input: string, want: string } { input: "package\n", want: "package" }, struct { input: string, want: string } { input: "range\n", want: "range" }, struct { input: string, want: string } { input: "return\n", want: "return ;" }, struct { input: string, want: string } { input: "select\n", want: "select" }, struct { input: string, want: string } { input: "struct\n", want: "struct" }, struct { input: string, want: string } { input: "switch\n", want: "switch" }, struct { input: string, want: string } { input: "type\n", want: "type" }, struct { input: string, want: string } { input: "var\n", want: "var" }, struct { input: string, want: string } { input: "foo//comment\n", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo//comment", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo/*comment*/\n", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo/*\n*/", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo/*comment*/    \n", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo/*\n*/    ", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    // comment\n", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    // comment", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /*comment*/\n", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /*\n*/", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /*  */ /* \n */ bar/**/\n", want: "IDENT COMMENT COMMENT ; IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /*0*/ /*1*/ /*2*/\n", want: "IDENT COMMENT COMMENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /*comment*/    \n", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /*0*/ /*1*/ /*2*/    \n", want: "IDENT COMMENT COMMENT COMMENT ;" }, struct { input: string, want: string } { input: "foo	/**/ /*-------------*/       /*----\n*/bar       /*  \n*/baa\n", want: "IDENT COMMENT COMMENT COMMENT ; IDENT COMMENT ; IDENT ;" }, struct { input: string, want: string } { input: "foo    /* an EOF terminates a line */", want: "IDENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /* an EOF terminates a line */ /*", want: "IDENT COMMENT COMMENT ;" }, struct { input: string, want: string } { input: "foo    /* an EOF terminates a line */ //", want: "IDENT COMMENT COMMENT ;" }, struct { input: string, want: string } { input: "package main\n\nfunc main() {\n\tif {\n\t\treturn /* */ }\n}\n", want: "package IDENT ; func IDENT ( ) { if { return COMMENT } ; } ;" }, struct { input: string, want: string } { input: "package main", want: "package IDENT ;" } }
 
 export function test_semicolons(t: &testing::T) {
     for test in semicolon_tests {
@@ -506,7 +404,7 @@ function test_segments(mutable t: &testing::T, segments: [Segment], filename: st
     let mutable s_1 = Scanner {}
     let mutable file = fset.add_file(filename, fset.base(), src.length())
     s_1.init(file, src as [byte], function(pos: token::Position, msg: string) {
-        t.common.error(&ErrorValue { pos: pos, msg: msg })
+        t.error(&ErrorValue { pos: pos, msg: msg })
     }, DONT_INSERT_SEMIS)
     for s in segments {
         let (p, _, lit) = s_1.scan()
@@ -514,7 +412,7 @@ function test_segments(mutable t: &testing::T, segments: [Segment], filename: st
         check_pos(t, lit, p, token::Position { filename: s.filename, offset: pos.offset, line: s.line, column: s.column })
     }
     if s_1.error_count != 0 {
-        t.common.errorf("got %d errors", s_1.error_count)
+        t.errorf("got %d errors", s_1.error_count)
     }
 }
 
@@ -534,21 +432,22 @@ export function test_invalid_line_directives(mutable t: &testing::T) {
         src += e.srcline
     }
     let mutable s_1 = Scanner {}
-    let s = Segment {}
+    let mutable s = Segment {}
     let file = fset.add_file(filepath::join("dir", "TestInvalidLineDirectives"), fset.base(), src.length())
     s_1.init(file, src as [byte], function(pos: token::Position, msg: string) {
         if msg != s.filename {
-            t.common.errorf("got error %q; want %q", msg, s.filename)
+            t.errorf("got error %q; want %q", msg, s.filename)
         }
         if pos.line != s.line or pos.column != s.column {
-            t.common.errorf("got position %d:%d; want %d:%d", pos.line, pos.column, s.line, s.column)
+            t.errorf("got position %d:%d; want %d:%d", pos.line, pos.column, s.line, s.column)
         }
     }, DONT_INSERT_SEMIS)
-    for s in invalid_segments {
+    for _range_v in invalid_segments {
+        s = _range_v
         s_1.scan()
     }
     if s_1.error_count != invalid_segments.length() {
-        t.common.errorf("got %d errors; want %d", s_1.error_count, invalid_segments.length())
+        t.errorf("got %d errors; want %d", s_1.error_count, invalid_segments.length())
     }
 }
 
@@ -559,26 +458,26 @@ export function test_init(mutable t: &testing::T) {
     let mutable f1 = fset.add_file("src1", fset.base(), src1.length())
     s.init(f1, src1 as [byte], nil, DONT_INSERT_SEMIS)
     if f1.size() != src1.length() {
-        t.common.errorf("bad file size: got %d, expected %d", f1.size(), src1.length())
+        t.errorf("bad file size: got %d, expected %d", f1.size(), src1.length())
     }
     s.scan()
     s.scan()
     let (_, mutable tok, _) = s.scan()
     if tok != token::LBRACE {
-        t.common.errorf("bad token: got %s, expected %s", tok, token::LBRACE)
+        t.errorf("bad token: got %s, expected %s", tok, token::LBRACE)
     }
     let src2 = "go true { ]"
     let mutable f2 = fset.add_file("src2", fset.base(), src2.length())
     s.init(f2, src2 as [byte], nil, DONT_INSERT_SEMIS)
     if f2.size() != src2.length() {
-        t.common.errorf("bad file size: got %d, expected %d", f2.size(), src2.length())
+        t.errorf("bad file size: got %d, expected %d", f2.size(), src2.length())
     }
     (_, tok, _) = s.scan()
     if tok != token::GO {
-        t.common.errorf("bad token: got %s, expected %s", tok, token::GO)
+        t.errorf("bad token: got %s, expected %s", tok, token::GO)
     }
     if s.error_count != 0 {
-        t.common.errorf("found %d errors", s.error_count)
+        t.errorf("found %d errors", s.error_count)
     }
 }
 
@@ -599,20 +498,20 @@ export function test_std_error_handler(mutable t: &testing::T) {
         }
     }
     if list.length() != s.error_count {
-        t.common.errorf("found %d errors, expected %d", list.length(), s.error_count)
+        t.errorf("found %d errors, expected %d", list.length(), s.error_count)
     }
     if list.length() != 9 {
-        t.common.errorf("found %d raw errors, expected 9", list.length())
+        t.errorf("found %d raw errors, expected 9", list.length())
         print_error(os::stderr, list)
     }
     list.sort()
     if list.length() != 9 {
-        t.common.errorf("found %d sorted errors, expected 9", list.length())
+        t.errorf("found %d sorted errors, expected 9", list.length())
         print_error(os::stderr, list)
     }
     list.remove_multiples()
     if list.length() != 4 {
-        t.common.errorf("found %d one-per-line errors, expected 4", list.length())
+        t.errorf("found %d one-per-line errors, expected 4", list.length())
         print_error(os::stderr, list)
     }
 }
@@ -634,23 +533,23 @@ function check_error(mutable t: &testing::T, src: string, tok: token::Token, pos
     s.init(fset.add_file("", fset.base(), src.length()), src as [byte], eh, SCAN_COMMENTS | DONT_INSERT_SEMIS)
     let (_, tok0, lit0) = s.scan()
     if tok0 != tok {
-        t.common.errorf("%q: got %s, expected %s", src, tok0, tok)
+        t.errorf("%q: got %s, expected %s", src, tok0, tok)
     }
     if tok0 != token::ILLEGAL and lit0 != lit {
-        t.common.errorf("%q: got literal %q, expected %q", src, lit0, lit)
+        t.errorf("%q: got literal %q, expected %q", src, lit0, lit)
     }
     let mutable cnt = 0
     if err != "" {
         cnt = 1
     }
     if h.cnt != cnt {
-        t.common.errorf("%q: got cnt %d, expected %d", src, h.cnt, cnt)
+        t.errorf("%q: got cnt %d, expected %d", src, h.cnt, cnt)
     }
     if h.msg != err {
-        t.common.errorf("%q: got msg %q, expected %q", src, h.msg, err)
+        t.errorf("%q: got msg %q, expected %q", src, h.msg, err)
     }
     if h.pos.offset != pos {
-        t.common.errorf("%q: got offset %d, expected %d", src, h.pos.offset, pos)
+        t.errorf("%q: got offset %d, expected %d", src, h.pos.offset, pos)
     }
 }
 
@@ -1039,7 +938,7 @@ export function test_utf16(mutable t: &testing::T) {
         sc.scan()
         let want = ["#0: illegal UTF-8 encoding (got UTF-16)", "#0: illegal character U+FFFD '�'"]
         if not slices::equal(got, want) {
-            t.common.errorf("Scan(%q) returned errors %q, want %q", src, got, want)
+            t.errorf("Scan(%q) returned errors %q, want %q", src, got, want)
         }
     }
 }
@@ -1053,7 +952,7 @@ export function test_issue10213(mutable t: &testing::T) {
         let (pos, tok, lit) = s.scan()
         let class_val = tokenclass(tok)
         if lit != "" and class_val != KEYWORD and class_val != LITERAL and tok != token::SEMICOLON {
-            t.common.errorf("%s: tok = %s, lit = %q", fset.position(pos), tok, lit)
+            t.errorf("%s: tok = %s, lit = %q", fset.position(pos), tok, lit)
         }
         if tok <= token::EOF {
             break
@@ -1072,10 +971,10 @@ export function test_issue28112(mutable t: &testing::T) {
     for want in tokens {
         let (pos, got, lit) = s.scan()
         if got != want {
-            t.common.errorf("%s: got %s, want %s", fset.position(pos), got, want)
+            t.errorf("%s: got %s, want %s", fset.position(pos), got, want)
         }
         if tokenclass(got) == LITERAL and lit == "" {
-            t.common.errorf("%s: for %s got empty literal string", fset.position(pos), got)
+            t.errorf("%s: for %s got empty literal string", fset.position(pos), got)
         }
     }
 }
@@ -1108,7 +1007,7 @@ export function benchmark_scan_files(mutable b: &testing::B) {
             let filename = filepath::join("..", "..", filepath::from_slash(p))
             let (src, err) = os::read_file(filename)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             let mutable fset = token::new_file_set()
             let file = fset.add_file(filename, fset.base(), src.length())
@@ -1712,14 +1611,14 @@ export function test_numbers(mutable t: &testing::T) {
             }
             if i == 0 {
                 if tok != test.tok {
-                    t.common.errorf("%q: got token %s; want %s", test.src, tok, test.tok)
+                    t.errorf("%q: got token %s; want %s", test.src, tok, test.tok)
                 }
                 if err != test.err {
-                    t.common.errorf("%q: got error %q; want %q", test.src, err, test.err)
+                    t.errorf("%q: got error %q; want %q", test.src, err, test.err)
                 }
             }
             if lit != want {
-                t.common.errorf("%q: got literal %q (%s); want %s", test.src, lit, tok, want)
+                t.errorf("%q: got literal %q (%s); want %s", test.src, lit, tok, want)
             }
         }
         let (_, mutable tok, _) = s.scan()
@@ -1727,7 +1626,7 @@ export function test_numbers(mutable t: &testing::T) {
             (_, tok, _) = s.scan()
         }
         if tok != token::EOF {
-            t.common.errorf("%q: got %s; want EOF", test.src, tok)
+            t.errorf("%q: got %s; want EOF", test.src, tok)
         }
     }
 }
@@ -1737,19 +1636,19 @@ export function test_scan_reuse_semi_in_newline_comment(mutable t: &testing::T) 
     const SRC = "identifier /*a\nb*/ + other"
     let mutable s = Scanner {}
     s.init(fset.add_file("test.go", -1, SRC.length()), SRC as [byte], function(pos: token::Position, msg: string) {
-        t.common.fatal(msg)
+        t.fatal(msg)
     }, SCAN_COMMENTS)
     s.scan()
     let (_, mutable tok, _) = s.scan()
     if tok != token::COMMENT {
-        t.common.fatalf("tok = %v; want = token.SEMICOLON", tok)
+        t.fatalf("tok = %v; want = token.SEMICOLON", tok)
     }
     s.init(fset.add_file("test.go", -1, SRC.length()), SRC as [byte], function(pos: token::Position, msg: string) {
-        t.common.fatal(msg)
+        t.fatal(msg)
     }, SCAN_COMMENTS)
     (_, tok, _) = s.scan()
     if tok != token::IDENT {
-        t.common.fatalf("tok = %v; want = token.IDENT", tok)
+        t.fatalf("tok = %v; want = token.IDENT", tok)
     }
 }
 
@@ -1787,13 +1686,13 @@ export function test_scanner_end(mutable t: &testing::T) {
             let mutable fset = token::new_file_set()
             let mutable s = Scanner {}
             let error_handler = function(_: token::Position, msg: string) {
-                t.common.fatal(msg)
+                t.fatal(msg)
             }
             s.init(fset.add_file("test.go", -1, tt.src.length()), tt.src as [byte], error_handler, SCAN_COMMENTS)
             {
                 let end = s.end()
                 if end != token::NO_POS {
-                    t.common.errorf("after init: s.End() = %v; want token.NoPos", end)
+                    t.errorf("after init: s.End() = %v; want token.NoPos", end)
                 }
             }
             let mutable got: [Tok] = nil
@@ -1805,7 +1704,7 @@ export function test_scanner_end(mutable t: &testing::T) {
                 }
             }
             if not slices::equal(got, tt.end) {
-                t.common.fatalf("input %q: got = %v; want = %v", tt.src, got, tt.end)
+                t.fatalf("input %q: got = %v; want = %v", tt.src, got, tt.end)
             }
         })
     }
@@ -1816,21 +1715,21 @@ export function test_scanner_end_reuse(mutable t: &testing::T) {
     const SRC = "identifier /*a\nb*/ + other"
     let mutable s = Scanner {}
     s.init(fset.add_file("test.go", -1, SRC.length()), SRC as [byte], function(pos: token::Position, msg: string) {
-        t.common.fatal(msg)
+        t.fatal(msg)
     }, SCAN_COMMENTS)
     s.scan()
     s.scan()
     let (_, tok, _) = s.scan()
     if tok != token::SEMICOLON {
-        t.common.fatalf("tok = %v; want = token.SEMICOLON", tok)
+        t.fatalf("tok = %v; want = token.SEMICOLON", tok)
     }
     s.init(fset.add_file("test.go", -1, SRC.length()), SRC as [byte], function(pos: token::Position, msg: string) {
-        t.common.fatal(msg)
+        t.fatal(msg)
     }, SCAN_COMMENTS)
     {
         let end = s.end()
         if end != token::NO_POS {
-            t.common.errorf("s.End() = %v; want token.NoPos", end)
+            t.errorf("s.End() = %v; want token.NoPos", end)
         }
     }
 }

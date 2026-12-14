@@ -6,7 +6,6 @@
 module url
 
 import bytes
-import encoding as encoding_pkg
 import encoding.gob
 import encoding.json
 import fmt
@@ -66,7 +65,7 @@ export function benchmark_string(mutable b: &testing::B) {
         }
         let (mutable u, err) = parse(tt.in)
         if err != nil {
-            b.common.errorf("Parse(%q) returned error %s", tt.in, err)
+            b.errorf("Parse(%q) returned error %s", tt.in, err)
             continue
         }
         if tt.roundtrip == "" {
@@ -85,7 +84,7 @@ export function benchmark_string(mutable b: &testing::B) {
         {
             let w = tt.roundtrip
             if b.n > 0 and g != w {
-                b.common.errorf("Parse(%q).String() == %q, want %q", tt.in, g, w)
+                b.errorf("Parse(%q).String() == %q, want %q", tt.in, g, w)
             }
         }
     }
@@ -98,11 +97,11 @@ export function test_parse(mutable t: &testing::T) {
         }
         let (u, err) = parse(tt.in)
         if err != nil {
-            t.common.errorf("Parse(%q) returned error %v", tt.in, err)
+            t.errorf("Parse(%q) returned error %v", tt.in, err)
             continue
         }
         if not reflect::deep_equal(u, tt.out) {
-            t.common.errorf("Parse(%q):\n\tgot  %v\n\twant %v\n", tt.in, ufmt(u), ufmt(tt.out))
+            t.errorf("Parse(%q):\n\tgot  %v\n\twant %v\n", tt.in, ufmt(u), ufmt(tt.out))
         }
     }
 }
@@ -160,17 +159,17 @@ export function test_parse_request_uri(mutable t: &testing::T) {
     for test in parse_request_url_tests {
         let (_, err) = parse_request_uri(test.url)
         if test.expected_valid and err != nil {
-            t.common.errorf("ParseRequestURI(%q) gave err %v; want no error", test.url, err)
+            t.errorf("ParseRequestURI(%q) gave err %v; want no error", test.url, err)
         } else if not test.expected_valid and err == nil {
-            t.common.errorf("ParseRequestURI(%q) gave nil error; want some error", test.url)
+            t.errorf("ParseRequestURI(%q) gave nil error; want some error", test.url)
         }
     }
     let (url, err) = parse_request_uri(PATH_THAT_LOOKS_SCHEME_RELATIVE)
     if err != nil {
-        t.common.fatalf("Unexpected error %v", err)
+        t.fatalf("Unexpected error %v", err)
     }
     if url.path != PATH_THAT_LOOKS_SCHEME_RELATIVE {
-        t.common.errorf("ParseRequestURI path:\ngot  %q\nwant %q", url.path, PATH_THAT_LOOKS_SCHEME_RELATIVE)
+        t.errorf("ParseRequestURI path:\ngot  %q\nwant %q", url.path, PATH_THAT_LOOKS_SCHEME_RELATIVE)
     }
 }
 
@@ -183,7 +182,7 @@ export function test_url_string(mutable t: &testing::T) {
             let mutable err: Error = nil
             (u, err) = parse(tt.in)
             if err != nil {
-                t.common.errorf("Parse(%q) returned error %s", tt.in, err)
+                t.errorf("Parse(%q) returned error %s", tt.in, err)
                 continue
             }
         }
@@ -193,14 +192,14 @@ export function test_url_string(mutable t: &testing::T) {
         }
         let s = u.string()
         if s != expected {
-            t.common.errorf("Parse(%q).String() == %q (expected %q)", tt.in, s, expected)
+            t.errorf("Parse(%q).String() == %q (expected %q)", tt.in, s, expected)
         }
     }
     for tt in string_url_tests {
         {
             let got = tt.url.string()
             if got != tt.want {
-                t.common.errorf("%+v.String() = %q; want %q", tt.url, got, tt.want)
+                t.errorf("%+v.String() = %q; want %q", tt.url, got, tt.want)
             }
         }
     }
@@ -221,7 +220,7 @@ export function test_url_redacted(mutable t: &testing::T) {
                 let g = tt.url.redacted()
                 let w = tt.want
                 if g != w {
-                    t.common.fatalf("got: %q\nwant: %q", g, w)
+                    t.fatalf("got: %q\nwant: %q", g, w)
                 }
             }
         })
@@ -252,7 +251,7 @@ export function test_unescape(mutable t: &testing::T) {
     for tt in unescape_tests {
         let (mutable actual, mutable err) = query_unescape(tt.in)
         if actual != tt.out or (err != nil) != (tt.err != nil) {
-            t.common.errorf("QueryUnescape(%q) = %q, %s; want %q, %s", tt.in, actual, err, tt.out, tt.err)
+            t.errorf("QueryUnescape(%q) = %q, %s; want %q, %s", tt.in, actual, err, tt.out, tt.err)
         }
         let mutable in = tt.in
         let mutable out = tt.out
@@ -260,7 +259,7 @@ export function test_unescape(mutable t: &testing::T) {
             in = strings::replace_all(tt.in, "+", "%20")
             let (actual, err) = path_unescape(in)
             if actual != tt.out or (err != nil) != (tt.err != nil) {
-                t.common.errorf("PathUnescape(%q) = %q, %s; want %q, %s", in, actual, err, tt.out, tt.err)
+                t.errorf("PathUnescape(%q) = %q, %s; want %q, %s", in, actual, err, tt.out, tt.err)
             }
             if tt.err == nil {
                 let (s, err) = query_unescape(strings::replace_all(tt.in, "+", "XXX"))
@@ -273,7 +272,7 @@ export function test_unescape(mutable t: &testing::T) {
         }
         (actual, err) = path_unescape(in)
         if actual != out or (err != nil) != (tt.err != nil) {
-            t.common.errorf("PathUnescape(%q) = %q, %s; want %q, %s", in, actual, err, out, tt.err)
+            t.errorf("PathUnescape(%q) = %q, %s; want %q, %s", in, actual, err, out, tt.err)
         }
     }
 }
@@ -289,11 +288,11 @@ export function test_query_escape(mutable t: &testing::T) {
     for tt in query_escape_tests {
         let actual = query_escape(tt.in)
         if tt.out != actual {
-            t.common.errorf("QueryEscape(%q) = %q, want %q", tt.in, actual, tt.out)
+            t.errorf("QueryEscape(%q) = %q, want %q", tt.in, actual, tt.out)
         }
         let (roundtrip, err) = query_unescape(actual)
         if roundtrip != tt.in or err != nil {
-            t.common.errorf("QueryUnescape(%q) = %q, %s; want %q, %s", actual, roundtrip, err, tt.in, "[no error]")
+            t.errorf("QueryUnescape(%q) = %q, %s; want %q, %s", actual, roundtrip, err, tt.in, "[no error]")
         }
     }
 }
@@ -311,11 +310,11 @@ export function test_path_escape(mutable t: &testing::T) {
     for tt in path_escape_tests {
         let actual = path_escape(tt.in)
         if tt.out != actual {
-            t.common.errorf("PathEscape(%q) = %q, want %q", tt.in, actual, tt.out)
+            t.errorf("PathEscape(%q) = %q, want %q", tt.in, actual, tt.out)
         }
         let (roundtrip, err) = path_unescape(actual)
         if roundtrip != tt.in or err != nil {
-            t.common.errorf("PathUnescape(%q) = %q, %s; want %q, %s", actual, roundtrip, err, tt.in, "[no error]")
+            t.errorf("PathUnescape(%q) = %q, %s; want %q, %s", actual, roundtrip, err, tt.in, "[no error]")
         }
     }
 }
@@ -342,7 +341,7 @@ export function test_encode_query(mutable t: &testing::T) {
         {
             let q = tt.m.encode()
             if q != tt.expected {
-                t.common.errorf("EncodeQuery(%+v) = %q, want %q", tt.m, q, tt.expected)
+                t.errorf("EncodeQuery(%+v) = %q, want %q", tt.m, q, tt.expected)
             }
         }
     }
@@ -378,7 +377,7 @@ export function test_resolve_path(mutable t: &testing::T) {
     for test in resolve_path_tests {
         let got = resolve_path(test.base, test.ref)
         if got != test.expected {
-            t.common.errorf("For %q + %q got %q; expected %q", test.base, test.ref, got, test.expected)
+            t.errorf("For %q + %q got %q; expected %q", test.base, test.ref, got, test.expected)
         }
     }
 }
@@ -512,7 +511,7 @@ export function test_resolve_reference(mutable t: &testing::T) {
     let must_parse = function(url: string) -> &URL {
         let (u, err) = parse(url)
         if err != nil {
-            t.common.fatalf("Parse(%q) got err %v", url, err)
+            t.fatalf("Parse(%q) got err %v", url, err)
         }
         return u
     }
@@ -524,37 +523,37 @@ export function test_resolve_reference(mutable t: &testing::T) {
         {
             let got = url.string()
             if got != test.expected {
-                t.common.errorf("URL(%q).ResolveReference(%q)\ngot  %q\nwant %q", test.base, test.rel, got, test.expected)
+                t.errorf("URL(%q).ResolveReference(%q)\ngot  %q\nwant %q", test.base, test.rel, got, test.expected)
             }
         }
         if base == url {
-            t.common.errorf("Expected URL.ResolveReference to return new URL instance.")
+            t.errorf("Expected URL.ResolveReference to return new URL instance.")
         }
         let mutable err: Error = nil
         (url, err) = base.parse(test.rel)
         if err != nil {
-            t.common.errorf("URL(%q).Parse(%q) failed: %v", test.base, test.rel, err)
+            t.errorf("URL(%q).Parse(%q) failed: %v", test.base, test.rel, err)
         } else {
             {
                 let got = url.string()
                 if got != test.expected {
-                    t.common.errorf("URL(%q).Parse(%q)\ngot  %q\nwant %q", test.base, test.rel, got, test.expected)
+                    t.errorf("URL(%q).Parse(%q)\ngot  %q\nwant %q", test.base, test.rel, got, test.expected)
                 } else if base == url {
-                    t.common.errorf("Expected URL.Parse to return new URL instance.")
+                    t.errorf("Expected URL.Parse to return new URL instance.")
                 }
             }
         }
         url = base.resolve_reference(opaque)
         if *url != *opaque {
-            t.common.errorf("ResolveReference failed to resolve opaque URL:\ngot  %#v\nwant %#v", url, opaque)
+            t.errorf("ResolveReference failed to resolve opaque URL:\ngot  %#v\nwant %#v", url, opaque)
         }
         (url, err) = base.parse("scheme:opaque")
         if err != nil {
-            t.common.errorf("URL(%q).Parse(\"scheme:opaque\") failed: %v", test.base, err)
+            t.errorf("URL(%q).Parse(\"scheme:opaque\") failed: %v", test.base, err)
         } else if *url != *opaque {
-            t.common.errorf("Parse failed to resolve opaque URL:\ngot  %#v\nwant %#v", opaque, url)
+            t.errorf("Parse failed to resolve opaque URL:\ngot  %#v\nwant %#v", opaque, url)
         } else if base == url {
-            t.common.errorf("Expected URL.Parse to return new URL instance.")
+            t.errorf("Expected URL.Parse to return new URL instance.")
         }
     }
 }
@@ -563,62 +562,62 @@ export function test_query_values(mutable t: &testing::T) {
     let (mutable u, _) = parse("http://x.com?foo=bar&bar=1&bar=2&baz")
     let v = u.query()
     if v.length() != 3 {
-        t.common.errorf("got %d keys in Query values, want 3", v.length())
+        t.errorf("got %d keys in Query values, want 3", v.length())
     }
     {
         let g = v.get("foo")
         let e = "bar"
         if g != e {
-            t.common.errorf("Get(foo) = %q, want %q", g, e)
+            t.errorf("Get(foo) = %q, want %q", g, e)
         }
     }
     {
         let g = v.get("Foo")
         let e = ""
         if g != e {
-            t.common.errorf("Get(Foo) = %q, want %q", g, e)
+            t.errorf("Get(Foo) = %q, want %q", g, e)
         }
     }
     {
         let g = v.get("bar")
         let e = "1"
         if g != e {
-            t.common.errorf("Get(bar) = %q, want %q", g, e)
+            t.errorf("Get(bar) = %q, want %q", g, e)
         }
     }
     {
         let g = v.get("baz")
         let e = ""
         if g != e {
-            t.common.errorf("Get(baz) = %q, want %q", g, e)
+            t.errorf("Get(baz) = %q, want %q", g, e)
         }
     }
     {
         let h = v.has("foo")
         let e = true
         if h != e {
-            t.common.errorf("Has(foo) = %t, want %t", h, e)
+            t.errorf("Has(foo) = %t, want %t", h, e)
         }
     }
     {
         let h = v.has("bar")
         let e = true
         if h != e {
-            t.common.errorf("Has(bar) = %t, want %t", h, e)
+            t.errorf("Has(bar) = %t, want %t", h, e)
         }
     }
     {
         let h = v.has("baz")
         let e = true
         if h != e {
-            t.common.errorf("Has(baz) = %t, want %t", h, e)
+            t.errorf("Has(baz) = %t, want %t", h, e)
         }
     }
     {
         let h = v.has("noexist")
         let e = false
         if h != e {
-            t.common.errorf("Has(noexist) = %t, want %t", h, e)
+            t.errorf("Has(noexist) = %t, want %t", h, e)
         }
     }
     v.del("bar")
@@ -626,7 +625,7 @@ export function test_query_values(mutable t: &testing::T) {
         let g = v.get("bar")
         let e = ""
         if g != e {
-            t.common.errorf("second Get(bar) = %q, want %q", g, e)
+            t.errorf("second Get(bar) = %q, want %q", g, e)
         }
     }
 }
@@ -666,26 +665,26 @@ export function test_parse_query(mutable t: &testing::T) {
                 if test.ok {
                     want = "<nil>"
                 }
-                t.common.errorf("Unexpected error: %v, want %v", err, want)
+                t.errorf("Unexpected error: %v, want %v", err, want)
             }
             if form.length() != test.out.length() {
-                t.common.errorf("len(form) = %d, want %d", form.length(), test.out.length())
+                t.errorf("len(form) = %d, want %d", form.length(), test.out.length())
             }
             for (k, evs) in test.out {
                 let (vs, ok) = form[k]
                 if not ok {
-                    t.common.errorf("Missing key %q", k)
+                    t.errorf("Missing key %q", k)
                     continue
                 }
                 if vs.length() != evs.length() {
-                    t.common.errorf("len(form[%q]) = %d, want %d", k, vs.length(), evs.length())
+                    t.errorf("len(form[%q]) = %d, want %d", k, vs.length(), evs.length())
                     continue
                 }
                 for (j, ev) in evs {
                     {
                         let v = vs[j]
                         if v != ev {
-                            t.common.errorf("form[%q][%d] = %q, want %q", k, j, v, ev)
+                            t.errorf("form[%q][%d] = %q, want %q", k, j, v, ev)
                         }
                     }
                 }
@@ -719,7 +718,7 @@ export function test_parse_query_limits(mutable t: &testing::T) {
             let got_err = err != nil
             let want_err = test.want_err
             if got_err != want_err {
-                t.common.errorf("GODEBUG=%v ParseQuery(%v params) = %v, want error: %v", test.godebug, test.params, err, want_err)
+                t.errorf("GODEBUG=%v ParseQuery(%v params) = %v, want error: %v", test.godebug, test.params, err, want_err)
             }
         }
         if err != nil {
@@ -729,7 +728,7 @@ export function test_parse_query_limits(mutable t: &testing::T) {
             let got = got.length()
             let want = test.params
             if got != want {
-                t.common.errorf("GODEBUG=%v ParseQuery(%v params): got %v params, want %v", test.godebug, test.params, got, want)
+                t.errorf("GODEBUG=%v ParseQuery(%v params): got %v params, want %v", test.godebug, test.params, got, want)
             }
         }
     }
@@ -760,7 +759,7 @@ export function test_request_uri(mutable t: &testing::T) {
     for tt in requritests {
         let s = tt.url.request_uri()
         if s != tt.out {
-            t.common.errorf("%#v.RequestURI() == %q (expected %q)", tt.url, s, tt.out)
+            t.errorf("%#v.RequestURI() == %q (expected %q)", tt.url, s, tt.out)
         }
     }
 }
@@ -771,7 +770,7 @@ export function test_parse_failure(mutable t: &testing::T) {
     let (_, err) = parse_query(URL)
     let err_str = fmt::sprint(err)
     if not strings::contains(err_str, "%gh") {
-        t.common.errorf("ParseQuery(%q) returned error %q, want something containing %q\"", URL, err_str, "%gh")
+        t.errorf("ParseQuery(%q) returned error %q, want something containing %q\"", URL, err_str, "%gh")
     }
 }
 
@@ -826,12 +825,12 @@ export function test_parse_errors(mutable t: &testing::T) {
         let (u, err) = parse(tt.in)
         if tt.want_err {
             if err == nil {
-                t.common.errorf("Parse(%q) = %#v; want an error", tt.in, u)
+                t.errorf("Parse(%q) = %#v; want an error", tt.in, u)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("Parse(%q) = %v; want no error", tt.in, err)
+            t.errorf("Parse(%q) = %v; want no error", tt.in, err)
         }
     }
 }
@@ -840,13 +839,13 @@ export function test_parse_errors(mutable t: &testing::T) {
 export function test_star_request(mutable t: &testing::T) {
     let (mutable u, err) = parse("*")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = u.request_uri()
         let want = "*"
         if got != want {
-            t.common.errorf("RequestURI = %q; want %q", got, want)
+            t.errorf("RequestURI = %q; want %q", got, want)
         }
     }
 }
@@ -911,7 +910,7 @@ let should_escape_tests: [ShouldEscapeTest] = [
 export function test_should_escape(mutable t: &testing::T) {
     for tt in should_escape_tests {
         if should_escape(tt.in, tt.mode) != tt.escape {
-            t.common.errorf("shouldEscape(%q, %v) returned %v; expected %v", tt.in, tt.mode, not tt.escape, tt.escape)
+            t.errorf("shouldEscape(%q, %v) returned %v; expected %v", tt.in, tt.mode, not tt.escape, tt.escape)
         }
     }
 }
@@ -974,15 +973,15 @@ export function test_url_error_implements_net_error(mutable t: &testing::T) {
     for (i, tt) in net_error_tests {
         let (err, ok) = try_as<net::ErrorValue>(tt.err)
         if not ok {
-            t.common.errorf("%d: %T does not implement net.Error", i + 1, tt.err)
+            t.errorf("%d: %T does not implement net.Error", i + 1, tt.err)
             continue
         }
         if err.timeout() != tt.timeout {
-            t.common.errorf("%d: err.Timeout(): got %v, want %v", i + 1, err.timeout(), tt.timeout)
+            t.errorf("%d: err.Timeout(): got %v, want %v", i + 1, err.timeout(), tt.timeout)
             continue
         }
         if err.temporary() != tt.temporary {
-            t.common.errorf("%d: err.Temporary(): got %v, want %v", i + 1, err.temporary(), tt.temporary)
+            t.errorf("%d: err.Temporary(): got %v, want %v", i + 1, err.temporary(), tt.temporary)
         }
     }
 }
@@ -1016,10 +1015,10 @@ export function test_url_hostname_and_port(mutable t: &testing::T) {
         let host = u.hostname()
         let port = u.port()
         if host != tt.host {
-            t.common.errorf("Hostname for Host %q = %q; want %q", tt.in, host, tt.host)
+            t.errorf("Hostname for Host %q = %q; want %q", tt.in, host, tt.host)
         }
         if port != tt.port {
-            t.common.errorf("Port for Host %q = %q; want %q", tt.in, port, tt.port)
+            t.errorf("Port for Host %q = %q; want %q", tt.in, port, tt.port)
         }
     }
 }
@@ -1027,40 +1026,40 @@ export function test_url_hostname_and_port(mutable t: &testing::T) {
 export function test_json(mutable t: &testing::T) {
     let (mutable u, mutable err) = parse("https://www.google.com/x?y=z")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable js: [byte] = nil
     (js, err) = json::marshal(u)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable u1 = &URL {}
     err = json::unmarshal(js, u1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if u1.string() != u.string() {
-        t.common.errorf("json decoded to: %s\nwant: %s\n", u1, u)
+        t.errorf("json decoded to: %s\nwant: %s\n", u1, u)
     }
 }
 
 export function test_gob(mutable t: &testing::T) {
     let (mutable u, mutable err) = parse("https://www.google.com/x?y=z")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable w = bytes::Buffer {}
     err = gob::new_encoder(&w).encode(u)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable u1 = &URL {}
     err = gob::new_decoder(&w).decode(u1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if u1.string() != u.string() {
-        t.common.errorf("json decoded to: %s\nwant: %s\n", u1, u)
+        t.errorf("json decoded to: %s\nwant: %s\n", u1, u)
     }
 }
 
@@ -1069,30 +1068,30 @@ export function test_nil_user(mutable t: &testing::T) {
         {
             let v = recover()
             if v != nil {
-                t.common.fatalf("unexpected panic: %v", v)
+                t.fatalf("unexpected panic: %v", v)
             }
         }
     }()
     let (mutable u, err) = parse("http://foo.com/")
     if err != nil {
-        t.common.fatalf("parse err: %v", err)
+        t.fatalf("parse err: %v", err)
     }
     {
         let v = u.user.username()
         if v != "" {
-            t.common.fatalf("expected empty username, got %s", v)
+            t.fatalf("expected empty username, got %s", v)
         }
     }
     {
         let (v, ok) = u.user.password()
         if v != "" or ok {
-            t.common.fatalf("expected empty password, got %s (%v)", v, ok)
+            t.fatalf("expected empty password, got %s (%v)", v, ok)
         }
     }
     {
         let v = u.user.string()
         if v != "" {
-            t.common.fatalf("expected empty string, got %s", v)
+            t.fatalf("expected empty string, got %s", v)
         }
     }
 }
@@ -1103,7 +1102,7 @@ export function test_invalid_user_password(mutable t: &testing::T) {
         let got = fmt::sprint(err)
         let wantsub = "net/url: invalid userinfo"
         if not strings::contains(got, wantsub) {
-            t.common.errorf("error = %q; want substring %q", got, wantsub)
+            t.errorf("error = %q; want substring %q", got, wantsub)
         }
     }
 }
@@ -1116,14 +1115,14 @@ export function test_reject_control_characters(mutable t: &testing::T) {
         {
             let got = fmt::sprint(err)
             if not strings::contains(got, WANT_SUB) {
-                t.common.errorf("Parse(%q) error = %q; want substring %q", s, got, WANT_SUB)
+                t.errorf("Parse(%q) error = %q; want substring %q", s, got, WANT_SUB)
             }
         }
     }
     {
         let (_, err) = parse("http://foo.com/ctl\x80")
         if err != nil {
-            t.common.errorf("error parsing URL with non-ASCII control byte: %v", err)
+            t.errorf("error parsing URL with non-ASCII control byte: %v", err)
         }
     }
 }
@@ -1150,7 +1149,7 @@ export function benchmark_query_escape(mutable b: &testing::B) {
             }
             b.stop_timer()
             if g != tc.query {
-                b.common.errorf("QueryEscape(%q) == %q, want %q", tc.unescaped, g, tc.query)
+                b.errorf("QueryEscape(%q) == %q, want %q", tc.unescaped, g, tc.query)
             }
         })
     }
@@ -1170,7 +1169,7 @@ export function benchmark_path_escape(mutable b: &testing::B) {
             }
             b.stop_timer()
             if g != tc.path {
-                b.common.errorf("PathEscape(%q) == %q, want %q", tc.unescaped, g, tc.path)
+                b.errorf("PathEscape(%q) == %q, want %q", tc.unescaped, g, tc.path)
             }
         })
     }
@@ -1190,7 +1189,7 @@ export function benchmark_query_unescape(mutable b: &testing::B) {
             }
             b.stop_timer()
             if g != tc.unescaped {
-                b.common.errorf("QueryUnescape(%q) == %q, want %q", tc.query, g, tc.unescaped)
+                b.errorf("QueryUnescape(%q) == %q, want %q", tc.query, g, tc.unescaped)
             }
         })
     }
@@ -1210,7 +1209,7 @@ export function benchmark_path_unescape(mutable b: &testing::B) {
             }
             b.stop_timer()
             if g != tc.unescaped {
-                b.common.errorf("PathUnescape(%q) == %q, want %q", tc.path, g, tc.unescaped)
+                b.errorf("PathUnescape(%q) == %q, want %q", tc.path, g, tc.unescaped)
             }
         })
     }
@@ -1250,13 +1249,13 @@ export function test_join_path(mutable t: &testing::T) {
         }
         let (mutable out, mutable err) = join_path(tt.base, tt.elem...)
         if out != tt.out or (err == nil) != (tt.out != "") {
-            t.common.errorf("JoinPath(%q, %q) = %q, %v, want %q, %v", tt.base, tt.elem, out, err, tt.out, want_err)
+            t.errorf("JoinPath(%q, %q) = %q, %v, want %q, %v", tt.base, tt.elem, out, err, tt.out, want_err)
         }
         let mutable u: &URL = nil
         (u, err) = parse(tt.base)
         if err != nil {
             if tt.out != "" {
-                t.common.errorf("Parse(%q) = %v", tt.base, err)
+                t.errorf("Parse(%q) = %v", tt.base, err)
             }
             continue
         }
@@ -1265,7 +1264,7 @@ export function test_join_path(mutable t: &testing::T) {
         }
         out = u.join_path(tt.elem...).string()
         if out != tt.out {
-            t.common.errorf("Parse(%q).JoinPath(%q) = %q, want %q", tt.base, tt.elem, out, tt.out)
+            t.errorf("Parse(%q).JoinPath(%q) = %q, want %q", tt.base, tt.elem, out, tt.out)
         }
     }
 }
@@ -1277,7 +1276,7 @@ export function test_parse_strict_ipv6(mutable t: &testing::T) {
         t.run(strconv::itoa(i), function(mutable t: &testing::T) {
             let (_, err) = parse(tc.url)
             if err != nil {
-                t.common.errorf("Parse(%q) error = %v, want nil", tc.url, err)
+                t.errorf("Parse(%q) error = %v, want nil", tc.url, err)
             }
         })
     }
@@ -1295,27 +1294,27 @@ export function test_url_clone(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let mutable cloned = tt.in.clone()
             if not reflect::deep_equal(tt.in, cloned) {
-                t.common.fatalf("Differing values\n%s", diff::diff("original", tt.in.string() as [byte], "cloned", cloned.string() as [byte]))
+                t.fatalf("Differing values\n%s", diff::diff("original", tt.in.string() as [byte], "cloned", cloned.string() as [byte]))
             }
             if tt.in == nil {
                 return
             }
             if tt.in == cloned {
-                t.common.fatalf("URL: same pointer returned: %p", cloned)
+                t.fatalf("URL: same pointer returned: %p", cloned)
             }
             cloned.scheme = "https"
             if cloned.scheme == tt.in.scheme {
-                t.common.error("Inconsistent state: cloned.scheme changed and reflected in the input's scheme")
+                t.error("Inconsistent state: cloned.scheme changed and reflected in the input's scheme")
             }
             if reflect::deep_equal(tt.in, cloned) {
-                t.common.fatal("Inconsistent state: cloned and input are somehow the same")
+                t.fatal("Inconsistent state: cloned and input are somehow the same")
             }
             if not reflect::deep_equal(tt.in.user, cloned.user) {
-                t.common.fatalf("Differing .User\n%s", diff::diff("original", tt.in.string() as [byte], "cloned", cloned.string() as [byte]))
+                t.fatalf("Differing .User\n%s", diff::diff("original", tt.in.string() as [byte], "cloned", cloned.string() as [byte]))
             }
             let both_nil = tt.in.user == nil and cloned.user == nil
             if not both_nil and tt.in.user == cloned.user {
-                t.common.fatalf(".User: same pointer returned: %p", cloned.user)
+                t.fatalf(".User: same pointer returned: %p", cloned.user)
             }
         })
     }
@@ -1334,35 +1333,35 @@ export function test_values_clone(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let mutable cloned1 = tt.in.clone()
             if not reflect::deep_equal(tt.in, cloned1) {
-                t.common.fatal("reflect.DeepEqual failed")
+                t.fatal("reflect.DeepEqual failed")
             }
             if cloned1 == nil and tt.in == nil {
                 return
             }
             if cloned1.length() == 0 and tt.in.length() == 0 and (cloned1 == nil or tt.in == nil) {
-                t.common.fatalf("Inconsistency: both have len=0, yet not both nil\nCloned: %#v\nOriginal: %#v\n", cloned1, tt.in)
+                t.fatalf("Inconsistency: both have len=0, yet not both nil\nCloned: %#v\nOriginal: %#v\n", cloned1, tt.in)
             }
             cloned1["XXXXXXXXXXX"] = ["a", "b"]
             if reflect::deep_equal(tt.in, cloned1) {
-                t.common.fatal("Inconsistent state: cloned and input are somehow the same")
+                t.fatal("Inconsistent state: cloned and input are somehow the same")
             }
             let cloned2 = tt.in.clone()
             if not reflect::deep_equal(tt.in, cloned2) {
-                t.common.fatal("reflect.DeepEqual failed")
+                t.fatal("reflect.DeepEqual failed")
             }
             cloned2.add("a", "A")
             if not cloned2.has("a") {
-                t.common.error("Cloned doesn't have the desired key: a")
+                t.error("Cloned doesn't have the desired key: a")
             }
             if not cloned2.has("a") {
-                t.common.error("Cloned doesn't have the desired key: a")
+                t.error("Cloned doesn't have the desired key: a")
             }
             if reflect::deep_equal(tt.in, cloned2) {
-                t.common.fatal("reflect.DeepEqual unexpectedly passed after modify cloned")
+                t.fatal("reflect.DeepEqual unexpectedly passed after modify cloned")
             }
             cloned2.del("a")
             if not reflect::deep_equal(tt.in, cloned2) {
-                t.common.fatal("reflect.DeepEqual failed")
+                t.fatal("reflect.DeepEqual failed")
             }
             let mutable cloned3 = tt.in.clone()
             let cloned_keys = slices::collect(maps::keys(cloned3))
@@ -1378,26 +1377,26 @@ export function test_values_clone(mutable t: &testing::T) {
                     let got = cloned3.get(key0)
                     let want = "directly modified"
                     if got != want {
-                        t.common.errorf("Get failed:\n\tGot:  %q\n\tWant: %q", got, want)
+                        t.errorf("Get failed:\n\tGot:  %q\n\tWant: %q", got, want)
                     }
                 }
             }
             if reflect::deep_equal(tt.in, cloned3) {
-                t.common.fatal("reflect.DeepEqual unexpectedly passed after modify cloned")
+                t.fatal("reflect.DeepEqual unexpectedly passed after modify cloned")
             }
             let cloned4 = tt.in.clone()
             if not reflect::deep_equal(tt.in, cloned4) {
-                t.common.fatal("reflect.DeepEqual failed")
+                t.fatal("reflect.DeepEqual failed")
             }
             cloned4.set(key0, "good night")
             if reflect::deep_equal(tt.in, cloned4) {
-                t.common.fatal("reflect.DeepEqual unexpectedly passed after modify cloned")
+                t.fatal("reflect.DeepEqual unexpectedly passed after modify cloned")
             }
             {
                 let got = cloned4.get(key0)
                 let want = "good night"
                 if got != want {
-                    t.common.errorf("Get failed:\n\tGot:  %q\n\tWant: %q", got, want)
+                    t.errorf("Get failed:\n\tGot:  %q\n\tWant: %q", got, want)
                 }
             }
         })

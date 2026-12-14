@@ -168,8 +168,8 @@ function (mutable check: &Checker).interface_type(mutable ityp: &Interface, muta
                 }
             }
         }
-        sig.recv_field = new_var_inner(RECV_VAR, f.name.expr.node.pos(), check.pkg, "", recv_typ)
-        let mutable m = new_func(f.name.expr.node.pos(), check.pkg, name, sig)
+        sig.recv_field = new_var_inner(RECV_VAR, f.name.pos(), check.pkg, "", recv_typ)
+        let mutable m = new_func(f.name.pos(), check.pkg, name, sig)
         m.object.set_export_flag(f.name.export_flag)
         check.record_def(f.name, m)
         ityp.methods = ityp.methods.appending(m)
@@ -181,6 +181,6 @@ function (mutable check: &Checker).interface_type(mutable ityp: &Interface, muta
     }
     sort_methods(ityp.methods)
     check.later(function() {
-        compute_interface_type_set(check, iface.expr.node.pos(), ityp)
+        compute_interface_type_set(check, iface.pos(), ityp)
     }).describef(iface, "compute type set for %s", ityp)
 }

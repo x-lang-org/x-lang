@@ -17,7 +17,7 @@ export function benchmark_look_path(mutable b: &testing::B) {
         while i < b.n {
             let (_, err) = pathcache::look_path("go")
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             i += 1
         }

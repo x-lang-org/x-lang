@@ -528,7 +528,7 @@ function is_exact_equivalent(l: language::Language) -> boolean {
     return true
 }
 
-let mutable not_equivalent: [language::Language] = nil
+let mutable not_equivalent: [language::Language]
 
 function init() {
     for lm in language::alias_map {

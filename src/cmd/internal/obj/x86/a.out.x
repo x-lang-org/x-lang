@@ -31,8 +31,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/x86/a.out.go
 module x86
 
-import cmd.internal.obj
-
 export const REG_NONE = 0
 
 export const REG_AL = 2048

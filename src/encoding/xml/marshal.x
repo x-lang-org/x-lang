@@ -1035,7 +1035,7 @@ function (mutable p: &Printer).marshal_struct(mutable tinfo: &TypeInfo, val: ref
                     }
                 }
             }
-            F_ELEMENT | F_ELEMENT | F_ANY => {
+            F_ELEMENT | (F_ELEMENT | F_ANY) => {
                 {
                     let err = s.trim(finfo.parents)
                     if err != nil {

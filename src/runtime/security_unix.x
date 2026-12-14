@@ -7,6 +7,7 @@
 module runtime
 
 import internal.stringslite
+import unsafe as _
 
 function secure() {
     init_secure_mode()
@@ -16,6 +17,7 @@ function secure() {
     secure_env()
 }
 
+//go:linkname secure_env runtime.secureEnv
 function secure_env() {
     let mutable has_traceback: boolean = false
     {

@@ -398,7 +398,7 @@ export struct RawSockaddrXDP {
     export shared_umem_fd: uint32,
 }
 
-export type RawSockaddrPPPoX = [byte; 30]
+export type RawSockaddrPPPoX = [byte; 0x1e]
 
 export struct RawSockaddrTIPC {
     export family: uint16,

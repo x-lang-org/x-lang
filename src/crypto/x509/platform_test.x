@@ -22,32 +22,32 @@ const ROOT_KEY_PATH = "platform_root_key.pem"
 
 export function test_platform_verifier(mutable t: &testing::T) {
     if runtime::GOOS != "windows" and runtime::GOOS != "darwin" {
-        t.common.skip("only tested on windows and darwin")
+        t.skip("only tested on windows and darwin")
     }
     let (mutable der, mutable err) = os::read_file(ROOT_CERT_PATH)
     if err != nil {
-        t.common.fatalf("failed to read test root: %s", err)
+        t.fatalf("failed to read test root: %s", err)
     }
     let (mutable b, _) = pem::decode(der)
     let mutable test_root: &Certificate = nil
     (test_root, err) = parse_certificate(b.bytes)
     if err != nil {
-        t.common.fatalf("failed to parse test root: %s", err)
+        t.fatalf("failed to parse test root: %s", err)
     }
     (der, err) = os::read_file(ROOT_KEY_PATH)
     if err != nil {
-        t.common.fatalf("failed to read test key: %s", err)
+        t.fatalf("failed to read test key: %s", err)
     }
     (b, _) = pem::decode(der)
     let mutable test_root_key: &ecdsa::PrivateKey = nil
     (test_root_key, err) = parse_ec_private_key(b.bytes)
     if err != nil {
-        t.common.fatalf("failed to parse test key: %s", err)
+        t.fatalf("failed to parse test key: %s", err)
     }
     {
         let (_, err) = test_root.verify(VerifyOptions {})
         if err != nil {
-            t.common.skipf("test root is not in trust store, skipping (err: %q)", err)
+            t.skipf("test root is not in trust store, skipping (err: %q)", err)
         }
     }
     let now = time::now()
@@ -146,7 +146,7 @@ export function test_platform_verifier(mutable t: &testing::T) {
     let mutable leaf_key: &ecdsa::PrivateKey = nil
     (leaf_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatalf("ecdsa.GenerateKey failed: %s", err)
+        t.fatalf("ecdsa.GenerateKey failed: %s", err)
     }
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
@@ -157,12 +157,12 @@ export function test_platform_verifier(mutable t: &testing::T) {
             }
             let (cert_der, mutable err) = create_certificate(rand::reader, tc.cert, parent, leaf_key.public(), test_root_key)
             if err != nil {
-                t.common.fatalf("CreateCertificate failed: %s", err)
+                t.fatalf("CreateCertificate failed: %s", err)
             }
             let mutable cert: &Certificate = nil
             (cert, err) = parse_certificate(cert_der)
             if err != nil {
-                t.common.fatalf("ParseCertificate failed: %s", err)
+                t.fatalf("ParseCertificate failed: %s", err)
             }
             let mutable opts = VerifyOptions {}
             if tc.dns_name != "" {
@@ -182,11 +182,11 @@ export function test_platform_verifier(mutable t: &testing::T) {
             }
             (_, err) = cert.verify(opts)
             if err != nil and expected_err == "" {
-                t.common.errorf("unexpected verification error: %s", err)
+                t.errorf("unexpected verification error: %s", err)
             } else if err != nil and not strings::has_prefix(err.error(), expected_err) {
-                t.common.errorf("unexpected verification error: got %q, want %q", err.error(), expected_err)
+                t.errorf("unexpected verification error: got %q, want %q", err.error(), expected_err)
             } else if err == nil and expected_err != "" {
-                t.common.errorf("unexpected verification success: want %q", expected_err)
+                t.errorf("unexpected verification success: want %q", expected_err)
             }
         })
     }

@@ -12,11 +12,11 @@ import testing
 export function test_version(mutable t: &testing::T) {
     let (v, err) = version()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("%q", v)
+    t.logf("%q", v)
     let fields = strings::fields(v)
     if fields.length() < 4 {
-        t.common.errorf("wanted at least 4 fields in %q, got %d", v, fields.length())
+        t.errorf("wanted at least 4 fields in %q, got %d", v, fields.length())
     }
 }

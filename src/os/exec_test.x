@@ -12,13 +12,15 @@ import runtime
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_process_literal os.TestProcessLiteral
 export function test_process_literal(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("Process literals do not work on Windows. FindProcess/etc must initialize the process handle")
+        t.skip("Process literals do not work on Windows. FindProcess/etc must initialize the process handle")
     }
     if runtime::GOARCH == "wasm" {
-        t.common.skip("Signals send + notify not fully supported om wasm port")
+        t.skip("Signals send + notify not fully supported om wasm port")
     }
     let c = Channel<os::Signal>::new(1)
     signal::notify(c, os::interrupt)
@@ -27,36 +29,37 @@ export function test_process_literal(mutable t: &testing::T) {
     {
         let err = p.signal(os::interrupt)
         if err != nil {
-            t.common.fatalf("Signal got err %v, want nil", err)
+            t.fatalf("Signal got err %v, want nil", err)
         }
     }
     wait race {
         time::after(1 * time::SECOND).receive() => {
-            t.common.error("timeout waiting for signal")
+            t.error("timeout waiting for signal")
         }
         c.receive() => {
         }
     }
 }
 
+//go:linkname test_process_release_twice os.TestProcessReleaseTwice
 export function test_process_release_twice(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatalf("Pipe() got err %v, want nil", err)
+        t.fatalf("Pipe() got err %v, want nil", err)
     }
     defer r.close()
     defer w.close()
     let mutable p: &os::Process = nil
     (p, err) = os::start_process(testenv::go_tool_path(t), ["go"], &os::ProcAttr { files: [r, w, w] })
     if err != nil {
-        t.common.fatalf("starting test process: %v", err)
+        t.fatalf("starting test process: %v", err)
     }
     {
         let err = p.release()
         if err != nil {
-            t.common.fatalf("first Release: got err %v, want nil", err)
+            t.fatalf("first Release: got err %v, want nil", err)
         }
     }
     err = p.release()
@@ -65,6 +68,6 @@ export function test_process_release_twice(mutable t: &testing::T) {
         want = syscall::EINVAL
     }
     if err != want {
-        t.common.fatalf("second Release: got err %v, want %v", err, want)
+        t.fatalf("second Release: got err %v, want %v", err, want)
     }
 }

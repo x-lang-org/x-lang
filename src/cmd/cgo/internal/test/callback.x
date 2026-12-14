@@ -14,9 +14,9 @@ import testing
 import unsafe
 
 // Pass a func value from nestedCall to goCallback using an integer token.
-let mutable callback_mutex = sync::Mutex {}
+let mutable callback_mutex: sync::Mutex
 
-let mutable callback_token: integer = 0
+let mutable callback_token: integer
 
 let mutable callback_funcs = ({integer: () -> unit})::new()
 
@@ -51,7 +51,7 @@ function test_callback(mutable t: &testing::T) {
         x = true
     })
     if not x {
-        t.common.fatal("nestedCall did not call func")
+        t.fatal("nestedCall did not call func")
     }
 }
 
@@ -61,18 +61,18 @@ function test_callback_gc(t: &testing::T) {
 
 function test_callback_panic(mutable t: &testing::T) {
     if locked_os_thread() {
-        t.common.fatal("locked OS thread on entry to TestCallbackPanic")
+        t.fatal("locked OS thread on entry to TestCallbackPanic")
     }
     defer function() {
         let s = recover()
         if s == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         if assert_as<string>(s) != "callback panic" {
-            t.common.fatal("wrong panic:", s)
+            t.fatal("wrong panic:", s)
         }
         if locked_os_thread() {
-            t.common.fatal("locked OS thread on exit from TestCallbackPanic")
+            t.fatal("locked OS thread on exit from TestCallbackPanic")
         }
     }()
     nested_call(function() {
@@ -95,18 +95,18 @@ function test_callback_panic_locked(mutable t: &testing::T) {
     runtime::lock_os_thread()
     defer runtime::unlock_os_thread()
     if not locked_os_thread() {
-        t.common.fatal("runtime.LockOSThread didn't")
+        t.fatal("runtime.LockOSThread didn't")
     }
     defer function() {
         let s = recover()
         if s == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         if assert_as<string>(s) != "callback panic" {
-            t.common.fatal("wrong panic:", s)
+            t.fatal("wrong panic:", s)
         }
         if not locked_os_thread() {
-            t.common.fatal("lost lock on OS thread after panic")
+            t.fatal("lost lock on OS thread after panic")
         }
     }()
     nested_call(function() {
@@ -121,7 +121,7 @@ function test_zero_arg_callback(mutable t: &testing::T) {
     defer function() {
         let s = recover()
         if s != nil {
-            t.common.fatal("panic during callback:", s)
+            t.fatal("panic during callback:", s)
         }
     }()
     c::call_go_foo()
@@ -164,7 +164,7 @@ function test_blocking(mutable t: &testing::T) {
                 {
                     let j = c.receive()
                     if j != i {
-                        t.common.errorf("out of sync %d != %d", j, i)
+                        t.errorf("out of sync %d != %d", j, i)
                     }
                 }
                 i += 1
@@ -177,7 +177,7 @@ function test_blocking(mutable t: &testing::T) {
 // into Go.
 function test_callback_callers(mutable t: &testing::T) {
     if runtime::COMPILER != "gc" {
-        t.common.skip("skipping for non-gc toolchain")
+        t.skip("skipping for non-gc toolchain")
     }
     let pc = ([uintptr])::with_length(100)
     let mutable n = 0
@@ -191,14 +191,14 @@ function test_callback_callers(mutable t: &testing::T) {
         n = runtime::callers(4, pc)
     })
     if n != name.length() {
-        t.common.errorf("expected %d frames, got %d", name.length(), n)
+        t.errorf("expected %d frames, got %d", name.length(), n)
     }
     {
         let mutable i = 0
         while i < n {
             let mutable f = runtime::func_for_pc(pc[i] - 1)
             if f == nil {
-                t.common.fatalf("expected non-nil Func for pc %d", pc[i])
+                t.fatalf("expected non-nil Func for pc %d", pc[i])
             }
             let mutable fname = f.name()
             if strings::has_prefix(fname, "_") {
@@ -210,7 +210,7 @@ function test_callback_callers(mutable t: &testing::T) {
                 namei = name[i]
             }
             if fname != namei {
-                t.common.errorf("stk[%d] = %q, want %q", i, fname, namei)
+                t.errorf("stk[%d] = %q, want %q", i, fname, namei)
             }
             i += 1
         }
@@ -221,10 +221,10 @@ function test_panic_from_c(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         if assert_as<string>(r) != "panic from C" {
-            t.common.fatal("wrong panic:", r)
+            t.fatal("wrong panic:", r)
         }
     }()
     c::call_panic()
@@ -241,7 +241,7 @@ function test_return_after_grow(mutable t: &testing::T) {
         let got = c.receive()
         let want = 123456
         if got != want {
-            t.common.errorf("got %d want %d", got, want)
+            t.errorf("got %d want %d", got, want)
         }
     }
 }
@@ -257,7 +257,7 @@ function test_return_after_grow_from_go(mutable t: &testing::T) {
         let got = c.receive()
         let want = 129 * 128 / 2
         if got != want {
-            t.common.errorf("got %d want %d", got, want)
+            t.errorf("got %d want %d", got, want)
         }
     }
 }
@@ -274,7 +274,7 @@ function go_return_val() -> c::Int {
         }
         return i + f(i - 1)
     }
-    r = c::int(f(128))
+    r = c::int_val(f(128))
     return r
 }
 
@@ -283,11 +283,11 @@ function test_call_go_with_string(mutable t: &testing::T) {
     c::call_go_with_string()
     let want = "string passed from C to Go"
     if string_from_go != want {
-        t.common.errorf("string passed through C is %s, want %s", string_from_go, want)
+        t.errorf("string passed through C is %s, want %s", string_from_go, want)
     }
 }
 
-let mutable string_from_go: string = ""
+let mutable string_from_go: string
 
 //export goWithString
 function go_with_string(s: string) {
@@ -306,7 +306,7 @@ function go_stack_check() {
     use(buf[..])
 }
 
-export let mutable used: byte = 0
+export let mutable used: byte
 
 function use(buf: [byte]) {
     for c in buf {

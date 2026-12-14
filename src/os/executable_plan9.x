@@ -8,7 +8,9 @@ module os
 
 import internal.strconv
 import syscall
+import unsafe as _
 
+//go:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let fn = "/proc/" + strconv::itoa(getpid()) + "/text"
     let (mutable f, err) = open(fn)

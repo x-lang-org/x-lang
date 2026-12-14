@@ -11,9 +11,9 @@ import testing
 
 export function test_write_disk_cache(mutable t: &testing::T) {
     let ctx = context::background()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let err = write_disk_cache(ctx, filepath::join(tmpdir, "file"), "data" as [byte])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }

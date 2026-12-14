@@ -76,7 +76,7 @@ function fatalf(msg: string, args: [any]...) {
     os::exit(2)
 }
 
-let mutable nerrors: integer = 0
+let mutable nerrors: integer
 
 function error_(pos: token::Pos, msg: string, args: [any]...) {
     nerrors += 1

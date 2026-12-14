@@ -7,9 +7,10 @@ module runtime
 
 import internal.godebugs
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import unsafe
 
+//go:linkname metrics_sema runtime.metricsSema
 // metrics is a map of runtime/metrics keys to data used by the runtime
 // to sample each metric's value. metricsInit indicates it has been
 // initialized.
@@ -17,19 +18,23 @@ import unsafe
 // locked/unlocked with metricsLock() / metricsUnlock().
 let mutable metrics_sema: uint32 = 1
 
-let mutable metrics_init: boolean = false
+//go:linkname metrics_init runtime.metricsInit
+let mutable metrics_init: boolean
 
-let mutable metrics: {string: MetricData} = nil
+let mutable metrics: {string: MetricData}
 
-let mutable size_class_buckets: [float] = nil
+//go:linkname size_class_buckets runtime.sizeClassBuckets
+let mutable size_class_buckets: [float]
 
-let mutable time_hist_buckets: [float] = nil
+//go:linkname time_hist_buckets runtime.timeHistBuckets
+let mutable time_hist_buckets: [float]
 
 struct MetricData {
     deps: StatDepSet,
     compute: (&StatAggregate, &MetricValue) -> unit,
 }
 
+//go:linkname metrics_lock runtime.metricsLock
 function metrics_lock() {
     semacquire1(&metrics_sema, true, 0, 0, WAIT_REASON_SEMACQUIRE)
     if RACEENABLED {
@@ -37,6 +42,7 @@ function metrics_lock() {
     }
 }
 
+//go:linkname metrics_unlock runtime.metricsUnlock
 function metrics_unlock() {
     if RACEENABLED {
         racerelease((&metrics_sema) as unsafe::Pointer)
@@ -44,18 +50,19 @@ function metrics_unlock() {
     semrelease(&metrics_sema)
 }
 
+//go:linkname init_metrics runtime.initMetrics
 // init_metrics initializes the metrics map if it hasn't been yet.
 // metricsSema must be held.
 function init_metrics() {
     if metrics_init {
         return
     }
-    size_class_buckets = ([float])::with_length_and_capacity(gc::NUM_SIZE_CLASSES, gc::NUM_SIZE_CLASSES + 1)
+    size_class_buckets = ([float])::with_length_and_capacity(gc_pkg::NUM_SIZE_CLASSES, gc_pkg::NUM_SIZE_CLASSES + 1)
     size_class_buckets[0] = 1
     {
         let mutable i = 1
-        while i < gc::NUM_SIZE_CLASSES {
-            size_class_buckets[i] = (gc::size_class_to_size[i] + 1) as float
+        while i < gc_pkg::NUM_SIZE_CLASSES {
+            size_class_buckets[i] = (gc_pkg::size_class_to_size[i] + 1) as float
             i += 1
         }
     }
@@ -347,7 +354,7 @@ function (f: MetricReader).compute(_: &StatAggregate, mutable out: &MetricValue)
     out.scalar = f()
 }
 
-//go:linkname godebug_registerMetric internal/godebug.registerMetric
+//go:linkname godebug_register_metric internal/godebug.registerMetric
 function godebug_register_metric(name: string, read: () -> uint64) {
     metrics_lock()
     init_metrics()
@@ -382,6 +389,7 @@ const NUM_STATS_DEPS: StatDep = 6
 // Under the hood, it's a bitmap.
 type StatDepSet = [uint64; 1]
 
+//go:linkname make_stat_dep_set runtime.makeStatDepSet
 // make_stat_dep_set creates a new statDepSet from a list of statDeps.
 function make_stat_dep_set(deps: [StatDep]...) -> StatDepSet {
     let mutable s: StatDepSet = StatDepSet::zero()
@@ -455,8 +463,8 @@ function (mutable a: &HeapStatsAggregate).compute() {
         let nf = a.heap_stats_delta.small_free_count[i]
         a.total_allocs += na
         a.total_frees += nf
-        a.total_allocated += na * (gc::size_class_to_size[i] as uint64)
-        a.total_freed += nf * (gc::size_class_to_size[i] as uint64)
+        a.total_allocated += na * (gc_pkg::size_class_to_size[i] as uint64)
+        a.total_freed += nf * (gc_pkg::size_class_to_size[i] as uint64)
     }
     a.in_objects = a.total_allocated - a.total_freed
     a.num_objects = a.total_allocs - a.total_frees
@@ -505,7 +513,7 @@ function (mutable a: &SysStatsAggregate).compute() {
 // CpuStatsAggregate represents CPU stats obtained from the runtime
 // acquired together to avoid skew and inconsistencies.
 struct CpuStatsAggregate {
-    cpu_stats: CpuStats,
+    export cpu_stats: CpuStats,
 }
 
 function (self_recv: &CpuStatsAggregate).accumulate(now: int64, gc_mark_phase: boolean) {
@@ -619,6 +627,7 @@ function (mutable a: &SchedStatsAggregate).compute() {
     unlock(&sched.lock)
 }
 
+//go:linkname ns_to_sec runtime.nsToSec
 // ns_to_sec takes a duration in nanoseconds and converts it to seconds as
 // a float64.
 function ns_to_sec(ns: int64) -> float {
@@ -738,7 +747,7 @@ struct MetricFloat64Histogram {
 // Managed as a global variable because its pointer will be
 // an argument to a dynamically-defined function, and we'd
 // like to avoid it escaping to the heap.
-let mutable agg = StatAggregate {}
+let mutable agg: StatAggregate
 
 struct MetricName {
     name: string,
@@ -747,7 +756,7 @@ struct MetricName {
 
 // read_metric_names is the implementation of runtime/metrics.readMetricNames,
 // used by the runtime/metrics test and otherwise unreferenced.
-//go:linkname readMetricNames runtime/metrics_test.runtime_readMetricNames
+//go:linkname read_metric_names runtime/metrics_test.runtime_readMetricNames
 function read_metric_names() -> [string] {
     metrics_lock()
     init_metrics()
@@ -763,7 +772,7 @@ function read_metric_names() -> [string] {
 }
 
 // read_metrics is the implementation of runtime/metrics.Read.
-//go:linkname readMetrics runtime/metrics.runtime_readMetrics
+//go:linkname read_metrics runtime/metrics.runtime_readMetrics
 function read_metrics(samplesp: unsafe::Pointer, len: integer, cap: integer) {
     metrics_lock()
     init_metrics()
@@ -771,6 +780,7 @@ function read_metrics(samplesp: unsafe::Pointer, len: integer, cap: integer) {
     metrics_unlock()
 }
 
+//go:linkname read_metrics_locked runtime.readMetricsLocked
 // read_metrics_locked is the internal, locked portion of readMetrics.
 // Broken out for more robust testing. metricsLock must be held and
 // initMetrics must have been called already.

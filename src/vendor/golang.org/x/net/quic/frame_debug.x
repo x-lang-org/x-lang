@@ -14,7 +14,7 @@ import time
 // used for debug logs and testing but not the primary serving path.
 interface DebugFrame {
     function string() -> string
-    function write(w: &PacketWriter) -> boolean
+    private function write(w: &PacketWriter) -> boolean
     function log_value() -> slog::Value
 }
 
@@ -134,7 +134,7 @@ function (f: DebugFramePadding).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFramePadding).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "padding"), slog::int("length", f.size))
+    return slog::group_value(slog::string_val("frame_type", "padding"), slog::int_val("length", f.size))
 }
 
 // DebugFramePing is a PING frame.
@@ -154,7 +154,7 @@ function (f: DebugFramePing).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFramePing).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "ping"))
+    return slog::group_value(slog::string_val("frame_type", "ping"))
 }
 
 // DebugFrameAck is an ACK frame.
@@ -213,7 +213,7 @@ export function (f: DebugFrameScaledAck).log_value() -> slog::Value {
     if f.ack_delay >= 0 {
         ack_delay = slog::duration("ack_delay", f.ack_delay)
     }
-    return slog::group_value(slog::string("frame_type", "ack"), slog::any_val("acked_ranges", f.ranges as DebugAckRanges), ack_delay)
+    return slog::group_value(slog::string_val("frame_type", "ack"), slog::any_val("acked_ranges", f.ranges as DebugAckRanges), ack_delay)
 }
 
 type DebugAckRanges = [I64range<PacketNumber>]
@@ -269,7 +269,7 @@ function (f: DebugFrameResetStream).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameResetStream).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "reset_stream"), slog::uint64("stream_id", f.id as uint64), slog::uint64("final_size", f.final_size as uint64))
+    return slog::group_value(slog::string_val("frame_type", "reset_stream"), slog::uint64_val("stream_id", f.id as uint64), slog::uint64_val("final_size", f.final_size as uint64))
 }
 
 // DebugFrameStopSending is a STOP_SENDING frame.
@@ -294,7 +294,7 @@ function (f: DebugFrameStopSending).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameStopSending).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "stop_sending"), slog::uint64("stream_id", f.id as uint64), slog::uint64("error_code", f.code as uint64))
+    return slog::group_value(slog::string_val("frame_type", "stop_sending"), slog::uint64_val("stream_id", f.id as uint64), slog::uint64_val("error_code", f.code as uint64))
 }
 
 // DebugFrameCrypto is a CRYPTO frame.
@@ -321,7 +321,7 @@ function (f: DebugFrameCrypto).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameCrypto).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "crypto"), slog::int64("offset", f.off), slog::int("length", f.data.length()))
+    return slog::group_value(slog::string_val("frame_type", "crypto"), slog::int64_val("offset", f.off), slog::int_val("length", f.data.length()))
 }
 
 // DebugFrameNewToken is a NEW_TOKEN frame.
@@ -345,7 +345,7 @@ function (f: DebugFrameNewToken).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameNewToken).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "new_token"), slog_hexstring("token", f.token))
+    return slog::group_value(slog::string_val("frame_type", "new_token"), slog_hexstring("token", f.token))
 }
 
 // DebugFrameStream is a STREAM frame.
@@ -380,9 +380,9 @@ function (f: DebugFrameStream).write(mutable w: &PacketWriter) -> boolean {
 export function (f: DebugFrameStream).log_value() -> slog::Value {
     let mutable fin = slog::Attr {}
     if f.fin {
-        fin = slog::bool("fin", true)
+        fin = slog::bool_val("fin", true)
     }
-    return slog::group_value(slog::string("frame_type", "stream"), slog::uint64("stream_id", f.id as uint64), slog::int64("offset", f.off), slog::int("length", f.data.length()), fin)
+    return slog::group_value(slog::string_val("frame_type", "stream"), slog::uint64_val("stream_id", f.id as uint64), slog::int64_val("offset", f.off), slog::int_val("length", f.data.length()), fin)
 }
 
 // DebugFrameMaxData is a MAX_DATA frame.
@@ -406,7 +406,7 @@ function (f: DebugFrameMaxData).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameMaxData).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "max_data"), slog::int64("maximum", f.max))
+    return slog::group_value(slog::string_val("frame_type", "max_data"), slog::int64_val("maximum", f.max))
 }
 
 // DebugFrameMaxStreamData is a MAX_STREAM_DATA frame.
@@ -431,7 +431,7 @@ function (f: DebugFrameMaxStreamData).write(mutable w: &PacketWriter) -> boolean
 }
 
 export function (f: DebugFrameMaxStreamData).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "max_stream_data"), slog::uint64("stream_id", f.id as uint64), slog::int64("maximum", f.max))
+    return slog::group_value(slog::string_val("frame_type", "max_stream_data"), slog::uint64_val("stream_id", f.id as uint64), slog::int64_val("maximum", f.max))
 }
 
 // DebugFrameMaxStreams is a MAX_STREAMS frame.
@@ -456,7 +456,7 @@ function (f: DebugFrameMaxStreams).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameMaxStreams).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "max_streams"), slog::string("stream_type", f.stream_type.qlog_string()), slog::int64("maximum", f.max))
+    return slog::group_value(slog::string_val("frame_type", "max_streams"), slog::string_val("stream_type", f.stream_type.qlog_string()), slog::int64_val("maximum", f.max))
 }
 
 // DebugFrameDataBlocked is a DATA_BLOCKED frame.
@@ -480,7 +480,7 @@ function (f: DebugFrameDataBlocked).write(mutable w: &PacketWriter) -> boolean {
 }
 
 export function (f: DebugFrameDataBlocked).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "data_blocked"), slog::int64("limit", f.max))
+    return slog::group_value(slog::string_val("frame_type", "data_blocked"), slog::int64_val("limit", f.max))
 }
 
 // DebugFrameStreamDataBlocked is a STREAM_DATA_BLOCKED frame.
@@ -505,7 +505,7 @@ function (f: DebugFrameStreamDataBlocked).write(mutable w: &PacketWriter) -> boo
 }
 
 export function (f: DebugFrameStreamDataBlocked).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "stream_data_blocked"), slog::uint64("stream_id", f.id as uint64), slog::int64("limit", f.max))
+    return slog::group_value(slog::string_val("frame_type", "stream_data_blocked"), slog::uint64_val("stream_id", f.id as uint64), slog::int64_val("limit", f.max))
 }
 
 // DebugFrameStreamsBlocked is a STREAMS_BLOCKED frame.
@@ -530,7 +530,7 @@ function (f: DebugFrameStreamsBlocked).write(mutable w: &PacketWriter) -> boolea
 }
 
 export function (f: DebugFrameStreamsBlocked).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "streams_blocked"), slog::string("stream_type", f.stream_type.qlog_string()), slog::int64("limit", f.max))
+    return slog::group_value(slog::string_val("frame_type", "streams_blocked"), slog::string_val("stream_type", f.stream_type.qlog_string()), slog::int64_val("limit", f.max))
 }
 
 // DebugFrameNewConnectionID is a NEW_CONNECTION_ID frame.
@@ -557,7 +557,7 @@ function (f: DebugFrameNewConnectionID).write(mutable w: &PacketWriter) -> boole
 }
 
 export function (f: DebugFrameNewConnectionID).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "new_connection_id"), slog::int64("sequence_number", f.seq), slog::int64("retire_prior_to", f.retire_prior_to), slog_hexstring("connection_id", f.conn_id), slog_hexstring("stateless_reset_token", f.token[..]))
+    return slog::group_value(slog::string_val("frame_type", "new_connection_id"), slog::int64_val("sequence_number", f.seq), slog::int64_val("retire_prior_to", f.retire_prior_to), slog_hexstring("connection_id", f.conn_id), slog_hexstring("stateless_reset_token", f.token[..]))
 }
 
 // DebugFrameRetireConnectionID is a NEW_CONNECTION_ID frame.
@@ -581,7 +581,7 @@ function (f: DebugFrameRetireConnectionID).write(mutable w: &PacketWriter) -> bo
 }
 
 export function (f: DebugFrameRetireConnectionID).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "retire_connection_id"), slog::int64("sequence_number", f.seq))
+    return slog::group_value(slog::string_val("frame_type", "retire_connection_id"), slog::int64_val("sequence_number", f.seq))
 }
 
 // DebugFramePathChallenge is a PATH_CHALLENGE frame.
@@ -605,7 +605,7 @@ function (f: DebugFramePathChallenge).write(mutable w: &PacketWriter) -> boolean
 }
 
 export function (f: DebugFramePathChallenge).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "path_challenge"), slog::string("data", fmt::sprintf("%x", f.data)))
+    return slog::group_value(slog::string_val("frame_type", "path_challenge"), slog::string_val("data", fmt::sprintf("%x", f.data)))
 }
 
 // DebugFramePathResponse is a PATH_RESPONSE frame.
@@ -629,7 +629,7 @@ function (f: DebugFramePathResponse).write(mutable w: &PacketWriter) -> boolean 
 }
 
 export function (f: DebugFramePathResponse).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "path_response"), slog::string("data", fmt::sprintf("%x", f.data)))
+    return slog::group_value(slog::string_val("frame_type", "path_response"), slog::string_val("data", fmt::sprintf("%x", f.data)))
 }
 
 // DebugFrameConnectionCloseTransport is a CONNECTION_CLOSE frame carrying a transport error.
@@ -662,7 +662,7 @@ function (f: DebugFrameConnectionCloseTransport).write(mutable w: &PacketWriter)
 }
 
 export function (f: DebugFrameConnectionCloseTransport).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "connection_close"), slog::string("error_space", "transport"), slog::uint64("error_code_value", f.code as uint64), slog::string("reason", f.reason))
+    return slog::group_value(slog::string_val("frame_type", "connection_close"), slog::string_val("error_space", "transport"), slog::uint64_val("error_code_value", f.code as uint64), slog::string_val("reason", f.reason))
 }
 
 // DebugFrameConnectionCloseApplication is a CONNECTION_CLOSE frame carrying an application error.
@@ -691,7 +691,7 @@ function (f: DebugFrameConnectionCloseApplication).write(mutable w: &PacketWrite
 }
 
 export function (f: DebugFrameConnectionCloseApplication).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "connection_close"), slog::string("error_space", "application"), slog::uint64("error_code_value", f.code as uint64), slog::string("reason", f.reason))
+    return slog::group_value(slog::string_val("frame_type", "connection_close"), slog::string_val("error_space", "application"), slog::uint64_val("error_code_value", f.code as uint64), slog::string_val("reason", f.reason))
 }
 
 // DebugFrameHandshakeDone is a HANDSHAKE_DONE frame.
@@ -711,5 +711,5 @@ function (f: DebugFrameHandshakeDone).write(mutable w: &PacketWriter) -> boolean
 }
 
 export function (f: DebugFrameHandshakeDone).log_value() -> slog::Value {
-    return slog::group_value(slog::string("frame_type", "handshake_done"))
+    return slog::group_value(slog::string_val("frame_type", "handshake_done"))
 }

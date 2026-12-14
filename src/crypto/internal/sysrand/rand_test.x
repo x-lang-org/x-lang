@@ -24,7 +24,7 @@ export function test_read(mutable t: &testing::T) {
     f.write(b)
     f.close()
     if z.len() < b.length() * 99 / 100 {
-        t.common.fatalf("Compressed %d -> %d", b.length(), z.len())
+        t.fatalf("Compressed %d -> %d", b.length(), z.len())
     }
 }
 
@@ -47,7 +47,7 @@ export function test_read_empty(t: &testing::T) {
 
 export function test_concurrent_read(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     const N = 100
     const M = 1000
@@ -85,32 +85,32 @@ export function test_no_urandom_fallback(mutable t: &testing::T) {
     }
     read(([byte])::with_length(1))
     if urandom_file != nil and not expect_fallback {
-        t.common.error("/dev/urandom fallback used unexpectedly")
-        t.common.log("note: if this test fails, it may be because the system does not have getrandom(2)")
+        t.error("/dev/urandom fallback used unexpectedly")
+        t.log("note: if this test fails, it may be because the system does not have getrandom(2)")
     }
     if urandom_file == nil and expect_fallback {
-        t.common.error("/dev/urandom fallback not used as expected")
+        t.error("/dev/urandom fallback not used as expected")
     }
 }
 
 export function test_read_error(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     if os::getenv("GO_TEST_READ_ERROR") == "1" {
         testing_only_fail_read = true
         read(([byte])::with_length(32))
-        t.common.error("Read did not crash")
+        t.error("Read did not crash")
         return
     }
     let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestReadError$", "-test.v")
     cmd.env = os::environ().appending("GO_TEST_READ_ERROR=1")
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.error("subprocess succeeded unexpectedly")
+        t.error("subprocess succeeded unexpectedly")
     }
     let exp = "fatal error: crypto/rand: failed to read random data"
     if not bytes::contains(out, exp as [byte]) {
-        t.common.errorf("subprocess output does not contain %q: %s", exp, out)
+        t.errorf("subprocess output does not contain %q: %s", exp, out)
     }
 }

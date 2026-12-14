@@ -930,7 +930,7 @@ function (mutable p: &Parser).unary_expr() -> Expr {
                         t = c.elem
                     }
                     if dir == SEND_ONLY {
-                        p.syntax_error(fmt::sprintf("unexpected %s, expected chan", string(t)))
+                        p.syntax_error(fmt::sprintf("unexpected %s, expected chan", string_val(t)))
                     }
                     return x
                 }
@@ -2195,33 +2195,36 @@ function (mutable p: &Parser).header(keyword: Token_inner) -> (SimpleStmt, Expr,
         init = nil
     }
     label 'done:
-    when cond_stmt is {
-        nil => {
-            if keyword == IF and semi.pos.is_known() {
-                if semi.lit != "semicolon" {
-                    p.syntax_error_at(semi.pos, fmt::sprintf("unexpected %s, expected { after if clause", semi.lit))
-                } else {
-                    p.syntax_error_at(semi.pos, "missing condition in if statement")
-                }
-                let mutable b = &BadExpr {}
-                b.expr.node.pos_field = semi.pos
-                cond = b
-            }
-        }
-        &ExprStmt as s => {
-            cond = s.x
-        }
-        _ => {
-            let mutable str: string = ""
-            {
-                let (as, ok) = try_as<&AssignStmt>(s)
-                if ok and as.op == 0 {
-                    str = "assignment " + emphasize(as.lhs) + " = " + emphasize(as.rhs)
-                } else {
-                    str = string(s)
+    {
+        let s = cond_stmt
+        when s is {
+            nil => {
+                if keyword == IF and semi.pos.is_known() {
+                    if semi.lit != "semicolon" {
+                        p.syntax_error_at(semi.pos, fmt::sprintf("unexpected %s, expected { after if clause", semi.lit))
+                    } else {
+                        p.syntax_error_at(semi.pos, "missing condition in if statement")
+                    }
+                    let mutable b = &BadExpr {}
+                    b.expr.node.pos_field = semi.pos
+                    cond = b
                 }
             }
-            p.syntax_error_at(s.pos(), fmt::sprintf("cannot use %s as value", str))
+            &ExprStmt as s => {
+                cond = s.x
+            }
+            _ => {
+                let mutable str: string = ""
+                {
+                    let (as, ok) = try_as<&AssignStmt>(s)
+                    if ok and as.op == 0 {
+                        str = "assignment " + emphasize(as.lhs) + " = " + emphasize(as.rhs)
+                    } else {
+                        str = string_val(s)
+                    }
+                }
+                p.syntax_error_at(s.pos(), fmt::sprintf("cannot use %s as value", str))
+            }
         }
     }
     p.xnest = outer
@@ -2231,7 +2234,7 @@ function (mutable p: &Parser).header(keyword: Token_inner) -> (SimpleStmt, Expr,
 // emphasize returns a string representation of x, with (top-level)
 // binary expressions emphasized by enclosing them in parentheses.
 function emphasize(x: Expr) -> string {
-    let s = string(x)
+    let s = string_val(x)
     {
         let (op, _) = try_as<&Operation>(x)
         if op != nil and op.y != nil {
@@ -2640,15 +2643,18 @@ export function unparen(mutable x: Expr) -> Expr {
 
 // unpack_list_expr unpacks a *ListExpr into a []Expr.
 export function unpack_list_expr(x: Expr) -> [Expr] {
-    when x is {
-        nil => {
-            return nil
-        }
-        &ListExpr as x => {
-            return x.elem_list
-        }
-        _ => {
-            return [x]
+    {
+        let x = x
+        when x is {
+            nil => {
+                return nil
+            }
+            &ListExpr as x => {
+                return x.elem_list
+            }
+            _ => {
+                return [x]
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ module cgroup_test
 import internal.runtime.cgroup
 import strings
 import testing
+import unsafe as _
 
 struct NextLine {
     line: string,
@@ -24,6 +25,7 @@ function incomplete(s: string) -> NextLine {
 
 const SCRATCH_SIZE = 8
 
+//go:linkname reader_tests internal/runtime/cgroup.readerTests
 let reader_tests: [struct { name: string, contents: string, want: [NextLine] }] = [
     struct { name: string, contents: string, want: [NextLine] } { name: "empty", contents: "" },
     struct { name: string, contents: string, want: [NextLine] } { name: "single", contents: "1234\n", want: [complete("1234")] },
@@ -37,10 +39,11 @@ let reader_tests: [struct { name: string, contents: string, want: [NextLine] }] 
     struct { name: string, contents: string, want: [NextLine] } { name: "middle-way-too-long", contents: "1234\n12345678900000000000000000000000000000000000000000000000000\n5678\n", want: [complete("1234"), incomplete("12345678"), complete("5678")] }
 ]
 
+//go:linkname test_line_reader internal/runtime/cgroup.TestLineReader
 export function test_line_reader(mutable t: &testing::T) {
     for tc in reader_tests {
         t.run(tc.name, function(mutable t: &testing::T) {
-            let scratch: [byte; 8] = ([byte; 8])::zero()
+            let scratch: [byte; SCRATCH_SIZE] = ([byte; 8])::zero()
             let l = cgroup::new_line_reader(0, scratch[..], read_string(tc.contents))
             let mutable got: [NextLine] = nil
             loop {
@@ -50,28 +53,29 @@ export function test_line_reader(mutable t: &testing::T) {
                 } else if err == cgroup::err_incomplete_line {
                     got = got.appending(incomplete(l.line() as string))
                 } else if err != nil {
-                    t.common.fatalf("next got err %v", err)
+                    t.fatalf("next got err %v", err)
                 } else {
                     got = got.appending(complete(l.line() as string))
                 }
             }
             if got.length() != tc.want.length() {
-                t.common.logf("got lines %+v", got)
-                t.common.logf("want lines %+v", tc.want)
-                t.common.fatalf("lineReader got %d lines, want %d", got.length(), tc.want.length())
+                t.logf("got lines %+v", got)
+                t.logf("want lines %+v", tc.want)
+                t.fatalf("lineReader got %d lines, want %d", got.length(), tc.want.length())
             }
             for i in 0..<got.length() {
                 if got[i].line != tc.want[i].line {
-                    t.common.errorf("line %d got %q want %q", i, got[i].line, tc.want[i].line)
+                    t.errorf("line %d got %q want %q", i, got[i].line, tc.want[i].line)
                 }
                 if got[i].incomplete != tc.want[i].incomplete {
-                    t.common.errorf("line %d got incomplete %v want %v", i, got[i].incomplete, tc.want[i].incomplete)
+                    t.errorf("line %d got incomplete %v want %v", i, got[i].incomplete, tc.want[i].incomplete)
                 }
             }
         })
     }
 }
 
+//go:linkname fuzz_line_reader internal/runtime/cgroup.FuzzLineReader
 export function fuzz_line_reader(mutable f: &testing::F) {
     for tc in reader_tests {
         f.add(tc.contents)
@@ -92,15 +96,15 @@ export function fuzz_line_reader(mutable f: &testing::F) {
                 expected_err = cgroup::err_incomplete_line
             }
             if err != expected_err {
-                t.common.fatalf("got err %v, want %v", err, expected_err)
+                t.fatalf("got err %v, want %v", err, expected_err)
             }
             if line as string != expected {
-                t.common.fatalf("got %q, want %q", line as string, expected)
+                t.fatalf("got %q, want %q", line as string, expected)
             }
         }
         let err = reader.next()
         if err != cgroup::err_eof {
-            t.common.fatalf("got %v, want EOF", err)
+            t.fatalf("got %v, want EOF", err)
         }
     })
 }

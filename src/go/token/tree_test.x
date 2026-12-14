@@ -11,9 +11,9 @@ import testing
 
 // test_tree provides basic coverage of the AVL tree operations.
 export function test_tree(mutable t: &testing::T) {
-    let seed1 = rand::uint64()
-    let seed2 = rand::uint64()
-    t.common.logf("random seeds: %d, %d", seed1, seed2)
+    let seed1 = rand::uint64_val()
+    let seed2 = rand::uint64_val()
+    t.logf("random seeds: %d, %d", seed1, seed2)
     let mutable rng = rand::new(rand::new_pcg(seed1, seed2))
     let mutable files = ([&File])::with_length(500)
     let mutable base: integer = 0
@@ -40,7 +40,7 @@ export function test_tree(mutable t: &testing::T) {
         files[i] = nil
         let (pn, _) = tr.locate(file.key())
         if (*pn).file != file {
-            t.common.fatalf("locate returned wrong file")
+            t.fatalf("locate returned wrong file")
         }
         tr.delete(pn)
     }
@@ -51,7 +51,7 @@ export function test_tree(mutable t: &testing::T) {
         for pos in [file.base_field, file.base_field + file.size_field / 2, file.base_field + file.size_field] {
             let (pn, _) = tr.locate(Key { start: pos, end: pos })
             if (*pn).file != file {
-                t.common.fatalf("lookup %s@%d returned wrong file %s", file.name_field, pos, (*pn).file.name_field)
+                t.fatalf("lookup %s@%d returned wrong file %s", file.name_field, pos, (*pn).file.name_field)
             }
         }
     }
@@ -59,7 +59,7 @@ export function test_tree(mutable t: &testing::T) {
         return f == nil
     })
     if not slices::equal(slices::collect(tr.all()), files) {
-        t.common.fatalf("incorrect tree.all sequence")
+        t.fatalf("incorrect tree.all sequence")
     }
 }
 

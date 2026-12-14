@@ -16,6 +16,7 @@ import strings
 import time
 import unsafe
 
+//go:linkname lost_profile_event runtime/pprof.lostProfileEvent
 // lost_profile_event is the function to which lost profiling
 // events are attributed.
 // (The name shows up in the pprof graphs.)
@@ -177,10 +178,10 @@ function (mutable b: &ProfileBuilder).flush() {
 }
 
 // ProfileBuilder.pb_value_type encodes a ValueType message to b.pb.
-function (mutable b: &ProfileBuilder).pb_value_type(tag: integer, typ: string, unit: string) {
+function (mutable b: &ProfileBuilder).pb_value_type(tag: integer, typ: string, unit_val: string) {
     let start = b.pb.start_message()
     b.pb.int64(TAG_VALUE_TYPE_TYPE, b.string_index(typ))
-    b.pb.int64(TAG_VALUE_TYPE_UNIT, b.string_index(unit))
+    b.pb.int64(TAG_VALUE_TYPE_UNIT, b.string_index(unit_val))
     b.pb.end_message(tag, start)
 }
 
@@ -228,6 +229,7 @@ function (mutable b: &ProfileBuilder).pb_mapping(tag: integer, id: uint64, base:
     b.pb.end_message(tag, start)
 }
 
+//go:linkname all_frames runtime/pprof.allFrames
 function all_frames(addr: uintptr) -> ([runtime::Frame], SymbolizeFlag) {
     let mutable frames = runtime::callers_frames([addr])
     let (mutable frame, mutable more) = frames.next()
@@ -256,6 +258,7 @@ struct LocInfo {
     first_pc_symbolize_result: SymbolizeFlag,
 }
 
+//go:linkname new_profile_builder runtime/pprof.newProfileBuilder
 // new_profile_builder returns a new profileBuilder.
 // CPU profiling data obtained from the runtime can be added
 // by calling b.addCPUData, and then the eventual profile
@@ -534,9 +537,9 @@ function (mutable b: &ProfileBuilder).emit_location() -> uint64 {
     let id = (b.locs.length() as uint64) + 1
     b.locs[addr] = LocInfo {
         id: id,
-        pcs: ([uintptr])::with_length(0).extend(b.deck.pcs),
+        pcs: (nil as [uintptr]).extend(b.deck.pcs),
         first_pc_symbolize_result: b.deck.first_pc_symbolize_result,
-        first_pc_frames: ([runtime::Frame])::with_length(0).extend(b.deck.frames[..<b.deck.first_pc_frames]),
+        first_pc_frames: (nil as [runtime::Frame]).extend(b.deck.frames[..<b.deck.first_pc_frames]),
     }
     let start = b.pb.start_message()
     b.pb.uint64_opt(TAG_LOCATION_ID, id)
@@ -578,6 +581,7 @@ let space = " " as [byte]
 
 let newline = "\n" as [byte]
 
+//go:linkname parse_proc_self_maps runtime/pprof.parseProcSelfMaps
 function parse_proc_self_maps(mutable data: [byte], add_mapping: (uint64, uint64, uint64, string, string) -> unit) {
     let mutable line: [byte] = nil
     let next = function() -> [byte] {

@@ -9,7 +9,7 @@ module runtime
 import internal.abi
 import internal.goarch
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import unsafe
 
@@ -26,10 +26,11 @@ struct FinBlock {
     next: &FinBlock,
     cnt: uint32,
     _int32_1: int32,
-    fin: [Finalizer; 101],
+    fin: [Finalizer; (FIN_BLOCK_SIZE - 2 * goarch::PTR_SIZE - 2 * 4) / unsafe::sizeof(Finalizer {})],
 }
 
-let mutable fing_status = atomic::Uint32 {}
+//go:linkname fing_status runtime.fingStatus
+let mutable fing_status: atomic::Uint32
 
 const FING_UNINITIALIZED: uint32 = 0
 
@@ -41,21 +42,21 @@ const FING_WAIT: uint32 = 4
 
 const FING_WAKE: uint32 = 8
 
-let mutable finlock = Mutex {}
+let mutable finlock: Mutex
 
-let mutable fing: &G = nil
+let mutable fing: &G
 
-let mutable finq: &FinBlock = nil
+let mutable finq: &FinBlock
 
-let mutable finc: &FinBlock = nil
+let mutable finc: &FinBlock
 
-let mutable finptrmask: [byte; 64] = ([byte; 64])::zero()
+let mutable finptrmask: [byte; FIN_BLOCK_SIZE / goarch::PTR_SIZE / 8]
 
-let mutable finqueued: uint64 = 0
+let mutable finqueued: uint64
 
-let mutable finexecuted: uint64 = 0
+let mutable finexecuted: uint64
 
-let mutable allfin: &FinBlock = nil
+let mutable allfin: &FinBlock
 
 // NOTE: Layout known to queuefinalizer.
 struct Finalizer {
@@ -66,14 +67,9 @@ struct Finalizer {
     ot: &Ptrtype,
 }
 
-let finalizer1: [byte; 5] = [
-    (1 << 0) | (1 << 1) | (0 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (0 << 7),
-    (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (0 << 4) | (1 << 5) | (1 << 6) | (1 << 7),
-    (1 << 0) | (0 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (0 << 6) | (1 << 7),
-    (1 << 0) | (1 << 1) | (1 << 2) | (0 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 7),
-    (0 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (0 << 5) | (1 << 6) | (1 << 7)
-]
+let finalizer1 = ([byte; 5]) { (1 << 0) | (1 << 1) | (0 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (0 << 7), (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (0 << 4) | (1 << 5) | (1 << 6) | (1 << 7), (1 << 0) | (0 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (0 << 6) | (1 << 7), (1 << 0) | (1 << 1) | (1 << 2) | (0 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 7), (0 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (0 << 5) | (1 << 6) | (1 << 7) }
 
+//go:linkname lock_rank_may_queue_finalizer runtime.lockRankMayQueueFinalizer
 // lock_rank_may_queue_finalizer records the lock ranking effects of a
 // function that may call queuefinalizer.
 function lock_rank_may_queue_finalizer() {
@@ -156,6 +152,7 @@ function finalizercommit(gp: &G, lock: unsafe::Pointer) -> boolean {
     return true
 }
 
+//go:linkname fin_read_queue_stats runtime.finReadQueueStats
 function fin_read_queue_stats() -> (uint64, uint64) {
     let mutable queued: uint64 = 0
     let mutable executed: uint64 = 0
@@ -166,6 +163,7 @@ function fin_read_queue_stats() -> (uint64, uint64) {
     return (queued, executed)
 }
 
+//go:linkname run_finalizers runtime.runFinalizers
 // This is the task that runs all of the finalizers.
 function run_finalizers() {
     let mutable frame: unsafe::Pointer = nil
@@ -246,6 +244,7 @@ function run_finalizers() {
     }
 }
 
+//go:linkname is_go_pointer_without_span runtime.isGoPointerWithoutSpan
 function is_go_pointer_without_span(p: unsafe::Pointer) -> boolean {
     if p == (&zerobase) as unsafe::Pointer {
         return true
@@ -281,6 +280,7 @@ function block_until_empty_finalizer_queue(timeout: int64) -> boolean {
     return false
 }
 
+//go:linkname set_finalizer runtime.SetFinalizer
 // set_finalizer sets the finalizer associated with obj to the provided
 // finalizer function. When the garbage collector finds an unreachable block
 // with an associated finalizer, it clears the association and runs
@@ -387,7 +387,7 @@ export function set_finalizer(mutable obj: any, mutable finalizer: any) {
         throw("runtime.SetFinalizer: pointer not in allocated block")
     }
     if not span.spanclass.noscan() and not heap_bits_in_span(span.elemsize) and span.spanclass.sizeclass() != 0 {
-        base += gc::MALLOC_HEADER_SIZE
+        base += gc_pkg::MALLOC_HEADER_SIZE
     }
     if e.data as uintptr != base {
         if ot.elem == nil or ot.elem.pointers() or ot.elem.size_ >= MAX_TINY_SIZE {
@@ -458,6 +458,7 @@ export function set_finalizer(mutable obj: any, mutable finalizer: any) {
     })
 }
 
+//go:linkname keep_alive runtime.KeepAlive
 // keep_alive marks its argument as currently reachable.
 // This ensures that the object is not freed, and its finalizer is not run,
 // before the point in the program where KeepAlive is called.

@@ -7,10 +7,10 @@ module fips140
 
 import unsafe as _
 
-//go:linkname getIndicator crypto/internal/fips140.getIndicator
+//go:linkname get_indicator crypto/internal/fips140.getIndicator
 extern function get_indicator() -> uint8
 
-//go:linkname setIndicator crypto/internal/fips140.setIndicator
+//go:linkname set_indicator crypto/internal/fips140.setIndicator
 extern function set_indicator(_: uint8)
 
 const INDICATOR_UNSET: uint8 = 0
@@ -19,11 +19,13 @@ const INDICATOR_FALSE: uint8 = 1
 
 const INDICATOR_TRUE: uint8 = 2
 
+//go:linkname reset_service_indicator crypto/internal/fips140.ResetServiceIndicator
 // reset_service_indicator clears the service indicator for the running task.
 export function reset_service_indicator() {
     set_indicator(INDICATOR_UNSET)
 }
 
+//go:linkname service_indicator crypto/internal/fips140.ServiceIndicator
 // service_indicator returns true if and only if all services invoked by this
 // task since the last ResetServiceIndicator call are approved.
 // If ResetServiceIndicator was not called before by this task, its return
@@ -32,6 +34,7 @@ export function service_indicator() -> boolean {
     return get_indicator() == INDICATOR_TRUE
 }
 
+//go:linkname record_approved crypto/internal/fips140.RecordApproved
 // record_approved is an internal function that records the use of an approved
 // service. It does not override RecordNonApproved calls in the same span.
 // It should be called by exposed functions that perform a whole cryptographic
@@ -44,6 +47,7 @@ export function record_approved() {
     }
 }
 
+//go:linkname record_non_approved crypto/internal/fips140.RecordNonApproved
 // record_non_approved is an internal function that records the use of a
 // non-approved service. It overrides any RecordApproved calls in the same span.
 export function record_non_approved() {

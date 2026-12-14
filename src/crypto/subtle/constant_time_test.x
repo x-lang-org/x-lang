@@ -27,7 +27,7 @@ export function test_constant_time_compare(mutable t: &testing::T) {
         {
             let r = constant_time_compare(test.a, test.b)
             if r != test.out {
-                t.common.errorf("#%d bad result (got %x, want %x)", i, r, test.out)
+                t.errorf("#%d bad result (got %x, want %x)", i, r, test.out)
             }
         }
     }
@@ -59,13 +59,13 @@ export function test_constant_time_byte_eq(mutable t: &testing::T) {
         {
             let r = constant_time_byte_eq(test.a, test.b)
             if r != test.out {
-                t.common.errorf("#%d bad result (got %x, want %x)", i, r, test.out)
+                t.errorf("#%d bad result (got %x, want %x)", i, r, test.out)
             }
         }
     }
     let err = quick::check_equal(constant_time_byte_eq, byte_eq, nil)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -79,7 +79,7 @@ function eq(a: int32, b: int32) -> integer {
 export function test_constant_time_eq(mutable t: &testing::T) {
     let err = quick::check_equal(constant_time_eq, eq, nil)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -109,7 +109,7 @@ function constant_time_copy_wrapper(mutable v: integer, mutable x: [byte], mutab
 export function test_constant_time_copy(mutable t: &testing::T) {
     let err = quick::check_equal(constant_time_copy_wrapper, make_copy, nil)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -126,12 +126,12 @@ export function test_constant_time_less_or_eq(mutable t: &testing::T) {
     for (i, test) in less_or_eq_tests {
         let result = constant_time_less_or_eq(test.x, test.y)
         if result != test.result {
-            t.common.errorf("#%d: %d <= %d gave %d, expected %d", i, test.x, test.y, result, test.result)
+            t.errorf("#%d: %d <= %d gave %d, expected %d", i, test.x, test.y, result, test.result)
         }
     }
 }
 
-let mutable benchmark_global: uint8 = 0
+let mutable benchmark_global: uint8
 
 export function benchmark_constant_time_select(b: &testing::B) {
     let mutable x = benchmark_global as integer

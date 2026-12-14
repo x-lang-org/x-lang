@@ -49,7 +49,7 @@ function newhcode(code: uint16, length: uint8) -> Hcode {
 struct HuffmanEncoder {
     codes: [Hcode],
     bit_count: [int32; 17],
-    freqcache: [LiteralNode; 287],
+    freqcache: [LiteralNode; LITERAL_COUNT + 1],
 }
 
 // new_huffman_encoder returns a new huffmanEncoder with the given size.
@@ -88,10 +88,11 @@ function reverse_bits(x: uint16, b: byte) -> uint16 {
 function generate_fixed_literal_encoding() -> &HuffmanEncoder {
     let h = new_huffman_encoder(LITERAL_COUNT)
     let mutable codes = h.codes
-    let ch: uint16 = 0
+    let mutable ch: uint16 = 0
     {
-        let mutable ch: uint16 = 0
-        while ch < LITERAL_COUNT as uint16 {
+        let mutable _range_k: uint16 = 0
+        while _range_k < LITERAL_COUNT as uint16 {
+            ch = _range_k
             let mutable bits: uint16 = 0
             let mutable size: uint8 = 0
             when {
@@ -113,7 +114,7 @@ function generate_fixed_literal_encoding() -> &HuffmanEncoder {
                 }
             }
             codes[ch] = newhcode(reverse_bits(bits, size), size)
-            ch += 1
+            _range_k += 1
         }
     }
     return h
@@ -189,8 +190,8 @@ function (h: &HuffmanEncoder).bit_counts(mutable list: [LiteralNode], mutable ma
     if max_bits > n - 1 {
         max_bits = n - 1
     }
-    let mutable levels: [LevelInfo; 16] = ([LevelInfo; 16])::zero()
-    let mutable leaf_counts: [[int32; 16]; 16] = ([[int32; 16]; 16])::zero()
+    let mutable levels: [LevelInfo; MAX_BITS_LIMIT] = ([LevelInfo; 16])::zero()
+    let mutable leaf_counts: [[int32; MAX_BITS_LIMIT]; MAX_BITS_LIMIT] = ([[int32; 16]; 16])::zero()
     _ = list[2]
     {
         let mutable level = 1 as int32

@@ -8,6 +8,7 @@ module signal
 
 import os
 import syscall
+import unsafe as _
 
 // Defined by the runtime package.
 extern function signal_disable(_: uint32)
@@ -16,10 +17,12 @@ extern function signal_enable(_: uint32)
 
 extern function signal_ignore(_: uint32)
 
+//go:linkname signal_ignored_inner os/signal.signal_ignored
 extern function signal_ignored_inner(_: uint32) -> boolean
 
 extern function signal_recv() -> uint32
 
+//go:linkname loop_count os/signal.loop
 function loop_count() {
     loop {
         process(signal_recv() as syscall::Signal)
@@ -47,18 +50,22 @@ function signum(sig: os::Signal) -> integer {
     }
 }
 
+//go:linkname enable_signal os/signal.enableSignal
 function enable_signal(sig: integer) {
     signal_enable(sig as uint32)
 }
 
+//go:linkname disable_signal os/signal.disableSignal
 function disable_signal(sig: integer) {
     signal_disable(sig as uint32)
 }
 
+//go:linkname ignore_signal os/signal.ignoreSignal
 function ignore_signal(sig: integer) {
     signal_ignore(sig as uint32)
 }
 
+//go:linkname signal_ignored os/signal.signalIgnored
 function signal_ignored(sig: integer) -> boolean {
     return signal_ignored_inner(sig as uint32)
 }

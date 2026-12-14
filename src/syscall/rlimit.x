@@ -7,9 +7,11 @@
 module syscall
 
 import sync.atomic
+import unsafe as _
 
+//go:linkname orig_rlimit_nofile syscall.origRlimitNofile
 // origRlimitNofile, if non-nil, is the original soft RLIMIT_NOFILE.
-let mutable orig_rlimit_nofile = atomic::Pointer<Rlimit> {}
+let mutable orig_rlimit_nofile: atomic::Pointer<Rlimit>
 
 // Some systems set an artificially low soft limit on open file count, for compatibility
 // with code that uses select and its hard-coded maximum file descriptor
@@ -37,6 +39,7 @@ function init() {
     }
 }
 
+//go:linkname setrlimit syscall.Setrlimit
 export function setrlimit(resource: integer, rlim: &Rlimit) -> Error {
     if resource == RLIMIT_NOFILE {
         orig_rlimit_nofile.store(nil)

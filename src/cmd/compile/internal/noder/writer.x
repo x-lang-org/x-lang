@@ -21,6 +21,7 @@ import cmd.compile.internal.syntax
 import cmd.compile.internal.types
 import cmd.compile.internal.types2
 import io
+import unsafe as _
 
 alias Index = pkgbits::Index
 
@@ -106,7 +107,7 @@ function (mutable pw: &PkgWriter).unexpected(what: string, p: Poser) {
 function (mutable pw: &PkgWriter).type_and_value(x: syntax::Expr) -> syntax::TypeAndValue {
     let (tv, ok) = pw.maybe_type_and_value(x)
     if not ok {
-        pw.fatalf(x, "missing Types entry: %v", syntax::string(x))
+        pw.fatalf(x, "missing Types entry: %v", syntax::string_val(x))
     }
     return tv
 }
@@ -130,8 +131,8 @@ function (pw: &PkgWriter).maybe_type_and_value(x: syntax::Expr) -> (syntax::Type
 // PkgWriter.type_of returns the Type of the given value expression.
 function (mutable pw: &PkgWriter).type_of(expr: syntax::Expr) -> types2::Type {
     let tv = pw.type_and_value(expr)
-    if not tv.expr_flags.is_value() {
-        pw.fatalf(expr, "expected value: %v", syntax::string(expr))
+    if not tv.is_value() {
+        pw.fatalf(expr, "expected value: %v", syntax::string_val(expr))
     }
     return tv.type
 }
@@ -503,87 +504,90 @@ function (mutable pw: &PkgWriter).typ_idx(mutable typ: types2::Type, mutable dic
     }
     let mutable w = pw.new_writer(pkgbits::SECTION_TYPE, pkgbits::SYNC_TYPE_IDX)
     w.dict = dict
-    when typ is {
-        _ => {
-            base::fatalf("unexpected type: %v (%T)", typ, typ)
-        }
-        &types2::Basic as typ => {
-            {
-                let kind = typ.kind()
-                when {
-                    kind == types2::INVALID => {
-                        base::fatalf("unexpected types2.Invalid")
-                    }
-                    types2::typ[kind] == typ => {
-                        w.encoder.code(pkgbits::TYPE_BASIC)
-                        w.encoder.len(kind as integer)
-                    }
-                    _ => {
-                        let mutable obj = assert_as<&types2::TypeName>(types2::universe.lookup(typ.name()))
-                        assert(obj.object.type() == typ)
-                        w.encoder.code(pkgbits::TYPE_NAMED)
-                        w.named_type(obj, nil)
+    {
+        let typ = typ
+        when typ is {
+            _ => {
+                base::fatalf("unexpected type: %v (%T)", typ, typ)
+            }
+            &types2::Basic as typ => {
+                {
+                    let kind = typ.kind()
+                    when {
+                        kind == types2::INVALID => {
+                            base::fatalf("unexpected types2.Invalid")
+                        }
+                        types2::typ[kind] == typ => {
+                            w.encoder.code(pkgbits::TYPE_BASIC)
+                            w.encoder.len(kind as integer)
+                        }
+                        _ => {
+                            let mutable obj = assert_as<&types2::TypeName>(types2::universe.lookup(typ.name()))
+                            assert(obj.type() == typ)
+                            w.encoder.code(pkgbits::TYPE_NAMED)
+                            w.named_type(obj, nil)
+                        }
                     }
                 }
             }
-        }
-        &types2::Named as typ => {
-            w.encoder.code(pkgbits::TYPE_NAMED)
-            w.named_type(split_named(typ))
-        }
-        &types2::Alias as typ => {
-            w.encoder.code(pkgbits::TYPE_NAMED)
-            w.named_type(split_alias(typ))
-        }
-        &types2::TypeParam as typ => {
-            w.derived = true
-            w.encoder.code(pkgbits::TYPE_TYPE_PARAM)
-            w.encoder.len(w.dict.type_param_index(typ))
-        }
-        &types2::Array as typ => {
-            w.encoder.code(pkgbits::TYPE_ARRAY)
-            w.encoder.uint64(typ.len() as uint64)
-            w.typ(typ.elem())
-        }
-        &types2::Chan as typ => {
-            w.encoder.code(pkgbits::TYPE_CHAN)
-            w.encoder.len(typ.dir() as integer)
-            w.typ(typ.elem())
-        }
-        &types2::Map as typ => {
-            w.encoder.code(pkgbits::TYPE_MAP)
-            w.typ(typ.key())
-            w.typ(typ.elem())
-        }
-        &types2::Pointer as typ => {
-            w.encoder.code(pkgbits::TYPE_POINTER)
-            w.typ(typ.elem())
-        }
-        &types2::Signature as typ => {
-            base::assertf(typ.type_params() == nil, "unexpected type params: %v", typ)
-            w.encoder.code(pkgbits::TYPE_SIGNATURE)
-            w.signature(typ)
-        }
-        &types2::Slice as typ => {
-            w.encoder.code(pkgbits::TYPE_SLICE)
-            w.typ(typ.elem())
-        }
-        &types2::Struct as typ => {
-            w.encoder.code(pkgbits::TYPE_STRUCT)
-            w.struct_type(typ)
-        }
-        &types2::Interface as typ => {
-            if types2::unalias(typ) == types2::unalias(any_type_name.object.type()) {
+            &types2::Named as typ => {
                 w.encoder.code(pkgbits::TYPE_NAMED)
-                w.obj(any_type_name, nil)
-                break
+                w.named_type(split_named(typ))
             }
-            w.encoder.code(pkgbits::TYPE_INTERFACE)
-            w.interface_type(typ)
-        }
-        &types2::Union as typ => {
-            w.encoder.code(pkgbits::TYPE_UNION)
-            w.union_type(typ)
+            &types2::Alias as typ => {
+                w.encoder.code(pkgbits::TYPE_NAMED)
+                w.named_type(split_alias(typ))
+            }
+            &types2::TypeParam as typ => {
+                w.derived = true
+                w.encoder.code(pkgbits::TYPE_TYPE_PARAM)
+                w.encoder.len(w.dict.type_param_index(typ))
+            }
+            &types2::Array as typ => {
+                w.encoder.code(pkgbits::TYPE_ARRAY)
+                w.encoder.uint64(typ.len() as uint64)
+                w.typ(typ.elem())
+            }
+            &types2::Chan as typ => {
+                w.encoder.code(pkgbits::TYPE_CHAN)
+                w.encoder.len(typ.dir() as integer)
+                w.typ(typ.elem())
+            }
+            &types2::Map as typ => {
+                w.encoder.code(pkgbits::TYPE_MAP)
+                w.typ(typ.key())
+                w.typ(typ.elem())
+            }
+            &types2::Pointer as typ => {
+                w.encoder.code(pkgbits::TYPE_POINTER)
+                w.typ(typ.elem())
+            }
+            &types2::Signature as typ => {
+                base::assertf(typ.type_params() == nil, "unexpected type params: %v", typ)
+                w.encoder.code(pkgbits::TYPE_SIGNATURE)
+                w.signature(typ)
+            }
+            &types2::Slice as typ => {
+                w.encoder.code(pkgbits::TYPE_SLICE)
+                w.typ(typ.elem())
+            }
+            &types2::Struct as typ => {
+                w.encoder.code(pkgbits::TYPE_STRUCT)
+                w.struct_type(typ)
+            }
+            &types2::Interface as typ => {
+                if types2::unalias(typ) == types2::unalias(any_type_name.type()) {
+                    w.encoder.code(pkgbits::TYPE_NAMED)
+                    w.obj(any_type_name, nil)
+                    break
+                }
+                w.encoder.code(pkgbits::TYPE_INTERFACE)
+                w.interface_type(typ)
+            }
+            &types2::Union as typ => {
+                w.encoder.code(pkgbits::TYPE_UNION)
+                w.union_type(typ)
+            }
         }
     }
     if w.derived {
@@ -612,7 +616,7 @@ function (mutable w: &Writer).struct_type(mutable typ: &types2::Struct) {
             let mutable f = typ.field(i)
             w.pos(f)
             w.selector(f)
-            w.typ(f.object.type())
+            w.typ(f.type())
             w.encoder.string(typ.tag(i))
             w.encoder.bool(f.embedded())
             i += 1
@@ -635,11 +639,11 @@ function (mutable w: &Writer).union_type(mutable typ: &types2::Union) {
 
 function (mutable w: &Writer).interface_type(mutable typ: &types2::Interface) {
     if typ.num_embeddeds() == 0 and not typ.is_method_set() {
-        assert(typ == (assert_as<&types2::Named>(comparable_type_name.object.type())).underlying())
+        assert(typ == (assert_as<&types2::Named>(comparable_type_name.type())).underlying())
         w.encoder.len(0)
         w.encoder.len(1)
         w.encoder.bool(false)
-        w.typ(comparable_type_name.object.type())
+        w.typ(comparable_type_name.type())
         return
     }
     w.encoder.len(typ.num_explicit_methods())
@@ -653,7 +657,7 @@ function (mutable w: &Writer).interface_type(mutable typ: &types2::Interface) {
         let mutable i = 0
         while i < typ.num_explicit_methods() {
             let mutable m = typ.explicit_method(i)
-            let mutable sig = assert_as<&types2::Signature>(m.object.type())
+            let mutable sig = assert_as<&types2::Signature>(m.type())
             assert(sig.type_params() == nil)
             w.pos(m)
             w.selector(m)
@@ -693,7 +697,7 @@ function (mutable w: &Writer).param(mutable param: &types2::Var) {
     w.encoder.sync(pkgbits::SYNC_PARAM)
     w.pos(param)
     w.local_ident(param)
-    w.typ(param.object.type())
+    w.typ(param.type())
 }
 
 // Writer.obj writes a use of the given object into the bitstream.
@@ -779,111 +783,114 @@ function (mutable w: &Writer).do_obj(mutable wext: &Writer, obj: types2::Object)
     if obj.pkg() != w.p.curpkg {
         return pkgbits::OBJ_STUB
     }
-    when obj is {
-        _ => {
-            w.p.unexpected("object", obj)
-            panic("unreachable")
-        }
-        &types2::Const as obj => {
-            w.pos(obj)
-            w.typ(obj.object.type())
-            w.encoder.value(obj.val())
-            return pkgbits::OBJ_CONST
-        }
-        &types2::Func as obj => {
-            if base::flag.lower_h > 0 {
-                defer function() {
+    {
+        let obj = obj
+        when obj is {
+            _ => {
+                w.p.unexpected("object", obj)
+                panic("unreachable")
+            }
+            &types2::Const as obj => {
+                w.pos(obj)
+                w.typ(obj.type())
+                w.encoder.value(obj.val())
+                return pkgbits::OBJ_CONST
+            }
+            &types2::Func as obj => {
+                if base::flag.lower_h > 0 {
+                    defer function() {
+                        {
+                            let p = recover()
+                            if p != nil {
+                                log::printf("Intercepted unified IR writer panic for function %s, repanicking", obj.full_name())
+                                panic(p)
+                            }
+                        }
+                    }()
+                }
+                let (decl, ok) = w.p.fun_decls[obj]
+                assert(ok)
+                let mutable sig = assert_as<&types2::Signature>(obj.type())
+                w.pos(obj)
+                if is_generic_method(sig) {
+                    w.encoder.bool(true)
+                    w.selector(obj)
+                    w.type_param_names(sig.recv_type_params())
+                    w.param(sig.recv())
+                    if w.encoder.version().has(pkgbits::PRESERVE_METHOD_ORDER) {
+                        w.encoder.len(w.p.method_idx[obj.origin()])
+                    }
+                } else {
+                    if w.encoder.version().has(pkgbits::GENERIC_METHODS) {
+                        w.encoder.bool(false)
+                    }
+                }
+                w.type_param_names(sig.type_params())
+                w.signature(sig)
+                w.pos(decl)
+                wext.func_ext(obj)
+                return pkgbits::OBJ_FUNC
+            }
+            &types2::TypeName as obj => {
+                if obj.is_alias() {
+                    w.pos(obj)
+                    let mutable rhs = obj.type()
+                    let mutable tparams: &types2::TypeParamList = nil
                     {
-                        let p = recover()
-                        if p != nil {
-                            log::printf("Intercepted unified IR writer panic for function %s, repanicking", obj.full_name())
-                            panic(p)
+                        let (mutable alias, ok) = try_as<&types2::Alias>(rhs)
+                        if ok {
+                            assert(alias.type_args() == nil)
+                            tparams = alias.type_params()
+                            rhs = alias.rhs()
                         }
                     }
-                }()
-            }
-            let (decl, ok) = w.p.fun_decls[obj]
-            assert(ok)
-            let mutable sig = assert_as<&types2::Signature>(obj.object.type())
-            w.pos(obj)
-            if is_generic_method(sig) {
-                w.encoder.bool(true)
-                w.selector(obj)
-                w.type_param_names(sig.recv_type_params())
-                w.param(sig.recv())
-                if w.encoder.version().has(pkgbits::PRESERVE_METHOD_ORDER) {
-                    w.encoder.len(w.p.method_idx[obj.origin()])
+                    if w.encoder.version().has(pkgbits::ALIAS_TYPE_PARAM_NAMES) {
+                        w.type_param_names(tparams)
+                    }
+                    assert(w.encoder.version().has(pkgbits::ALIAS_TYPE_PARAM_NAMES) or tparams.len() == 0)
+                    w.typ(rhs)
+                    return pkgbits::OBJ_ALIAS
                 }
-            } else {
-                if w.encoder.version().has(pkgbits::GENERIC_METHODS) {
-                    w.encoder.bool(false)
+                let mutable named = assert_as<&types2::Named>(obj.type())
+                assert(named.type_args() == nil)
+                for i in 0..<named.num_methods() {
+                    w.p.method_idx[named.method(i)] = i
                 }
-            }
-            w.type_param_names(sig.type_params())
-            w.signature(sig)
-            w.pos(decl)
-            wext.func_ext(obj)
-            return pkgbits::OBJ_FUNC
-        }
-        &types2::TypeName as obj => {
-            if obj.is_alias() {
                 w.pos(obj)
-                let mutable rhs = obj.object.type()
-                let mutable tparams: &types2::TypeParamList = nil
-                {
-                    let (mutable alias, ok) = try_as<&types2::Alias>(rhs)
-                    if ok {
-                        assert(alias.type_args() == nil)
-                        tparams = alias.type_params()
-                        rhs = alias.rhs()
+                w.type_param_names(named.type_params())
+                wext.type_ext(obj)
+                w.typ(named.underlying())
+                let mutable methods: [&types2::Func] = nil
+                let mutable gmethods: [&types2::Func] = nil
+                for i in 0..<named.num_methods() {
+                    let mutable m = named.method(i)
+                    if is_generic_method(m.type()) {
+                        gmethods = gmethods.appending(m)
+                    } else {
+                        methods = methods.appending(m)
                     }
                 }
-                if w.encoder.version().has(pkgbits::ALIAS_TYPE_PARAM_NAMES) {
-                    w.type_param_names(tparams)
+                w.encoder.len(methods.length())
+                for m in methods {
+                    w.method(wext, m)
                 }
-                assert(w.encoder.version().has(pkgbits::ALIAS_TYPE_PARAM_NAMES) or tparams.len() == 0)
-                w.typ(rhs)
-                return pkgbits::OBJ_ALIAS
-            }
-            let mutable named = assert_as<&types2::Named>(obj.object.type())
-            assert(named.type_args() == nil)
-            for i in 0..<named.num_methods() {
-                w.p.method_idx[named.method(i)] = i
-            }
-            w.pos(obj)
-            w.type_param_names(named.type_params())
-            wext.type_ext(obj)
-            w.typ(named.underlying())
-            let mutable methods: [&types2::Func] = nil
-            let mutable gmethods: [&types2::Func] = nil
-            for i in 0..<named.num_methods() {
-                let mutable m = named.method(i)
-                if is_generic_method(m.object.type()) {
-                    gmethods = gmethods.appending(m)
-                } else {
-                    methods = methods.appending(m)
+                if gmethods.length() > 0 {
+                    assert(w.encoder.version().has(pkgbits::GENERIC_METHODS))
                 }
-            }
-            w.encoder.len(methods.length())
-            for m in methods {
-                w.method(wext, m)
-            }
-            if gmethods.length() > 0 {
-                assert(w.encoder.version().has(pkgbits::GENERIC_METHODS))
-            }
-            if w.encoder.version().has(pkgbits::GENERIC_METHODS) {
-                w.encoder.len(gmethods.length())
-                for m in gmethods {
-                    w.encoder.reloc(pkgbits::SECTION_OBJ, w.p.obj_idx(m))
+                if w.encoder.version().has(pkgbits::GENERIC_METHODS) {
+                    w.encoder.len(gmethods.length())
+                    for m in gmethods {
+                        w.encoder.reloc(pkgbits::SECTION_OBJ, w.p.obj_idx(m))
+                    }
                 }
+                return pkgbits::OBJ_TYPE
             }
-            return pkgbits::OBJ_TYPE
-        }
-        &types2::Var as obj => {
-            w.pos(obj)
-            w.typ(obj.object.type())
-            wext.var_ext(obj)
-            return pkgbits::OBJ_VAR
+            &types2::Var as obj => {
+                w.pos(obj)
+                w.typ(obj.type())
+                wext.var_ext(obj)
+                return pkgbits::OBJ_VAR
+            }
         }
     }
 }
@@ -961,7 +968,7 @@ function (mutable w: &Writer).type_param_names(mutable tparams: &types2::TypePar
 function (mutable w: &Writer).method(mutable wext: &Writer, mutable meth: &types2::Func) {
     let (decl, ok) = w.p.fun_decls[meth]
     assert(ok)
-    let mutable sig = assert_as<&types2::Signature>(meth.object.type())
+    let mutable sig = assert_as<&types2::Signature>(meth.type())
     w.encoder.sync(pkgbits::SYNC_METHOD)
     if w.encoder.version().has(pkgbits::PRESERVE_METHOD_ORDER) {
         w.encoder.len(w.p.method_idx[meth.origin()])
@@ -988,7 +995,7 @@ function (mutable w: &Writer).qualified_ident(obj: types2::Object) {
         }
     }
     if is_generic_method(obj.type()) {
-        let recv = (assert_as<&types2::Signature>(obj.type())).recv().object.type()
+        let recv = (assert_as<&types2::Signature>(obj.type())).recv().type()
         let mutable fstr = "%s.%s"
         {
             let (_, ok) = try_as<&types2::Pointer>(types2::unalias(recv))
@@ -996,7 +1003,7 @@ function (mutable w: &Writer).qualified_ident(obj: types2::Object) {
                 fstr = "(*%s).%s"
             }
         }
-        name = fmt::sprintf(fstr, (assert_as<&types2::Named>(types2::unalias(deref2(recv)))).obj().object.name(), name)
+        name = fmt::sprintf(fstr, (assert_as<&types2::Named>(types2::unalias(deref2(recv)))).obj().name(), name)
     }
     w.pkg(obj.pkg())
     w.encoder.string(name)
@@ -1062,7 +1069,7 @@ function (mutable w: &Writer).func_ext(mutable obj: &types2::Func) {
             }
         }
     }
-    let sig = assert_as<&types2::Signature>(obj.object.type())
+    let sig = assert_as<&types2::Signature>(obj.type())
     let block = decl.body
     let (body, closure_vars) = w.p.body_idx(sig, block, w.dict)
     if closure_vars.length() > 0 {
@@ -1242,103 +1249,106 @@ function (mutable w: &Writer).stmts(stmts: [syntax::Stmt]) {
 }
 
 function (mutable w: &Writer).stmt1(stmt: syntax::Stmt) {
-    when stmt is {
-        _ => {
-            w.p.unexpected("statement", stmt)
-        }
-        nil | &syntax::EmptyStmt => {
-            return
-        }
-        &syntax::AssignStmt as stmt => {
-            when {
-                stmt.rhs == nil => {
-                    w.encoder.code(STMT_INC_DEC)
-                    w.op(bin_ops[stmt.op])
-                    w.expr(stmt.lhs)
-                    w.pos(stmt)
-                }
-                stmt.op != 0 and stmt.op != syntax::DEF => {
-                    w.encoder.code(STMT_ASSIGN_OP)
-                    w.op(bin_ops[stmt.op])
-                    w.expr(stmt.lhs)
-                    w.pos(stmt)
-                    let mutable typ: types2::Type = nil
-                    if stmt.op != syntax::SHL and stmt.op != syntax::SHR {
-                        typ = w.p.type_of(stmt.lhs)
+    {
+        let stmt = stmt
+        when stmt is {
+            _ => {
+                w.p.unexpected("statement", stmt)
+            }
+            nil | &syntax::EmptyStmt => {
+                return
+            }
+            &syntax::AssignStmt as stmt => {
+                when {
+                    stmt.rhs == nil => {
+                        w.encoder.code(STMT_INC_DEC)
+                        w.op(bin_ops[stmt.op])
+                        w.expr(stmt.lhs)
+                        w.pos(stmt)
                     }
-                    w.implicit_conv_expr(typ, stmt.rhs)
-                }
-                _ => {
-                    w.assign_stmt(stmt, stmt.lhs, stmt.rhs)
-                }
-            }
-        }
-        &syntax::BlockStmt as stmt => {
-            w.encoder.code(STMT_BLOCK)
-            w.block_stmt(stmt)
-        }
-        &syntax::BranchStmt as stmt => {
-            w.encoder.code(STMT_BRANCH)
-            w.pos(stmt)
-            let mutable op: ir::Op = 0
-            when stmt.tok is {
-                syntax::BREAK => {
-                    op = ir::OBREAK
-                }
-                syntax::CONTINUE => {
-                    op = ir::OCONTINUE
-                }
-                syntax::FALLTHROUGH => {
-                    op = ir::OFALL
-                }
-                syntax::GOTO => {
-                    op = ir::OGOTO
+                    stmt.op != 0 and stmt.op != syntax::DEF => {
+                        w.encoder.code(STMT_ASSIGN_OP)
+                        w.op(bin_ops[stmt.op])
+                        w.expr(stmt.lhs)
+                        w.pos(stmt)
+                        let mutable typ: types2::Type = nil
+                        if stmt.op != syntax::SHL and stmt.op != syntax::SHR {
+                            typ = w.p.type_of(stmt.lhs)
+                        }
+                        w.implicit_conv_expr(typ, stmt.rhs)
+                    }
+                    _ => {
+                        w.assign_stmt(stmt, stmt.lhs, stmt.rhs)
+                    }
                 }
             }
-            w.op(op)
-            w.opt_label(stmt.label)
-        }
-        &syntax::CallStmt as stmt => {
-            w.encoder.code(STMT_CALL)
-            w.pos(stmt)
-            let mutable op: ir::Op = 0
-            when stmt.tok is {
-                syntax::DEFER => {
-                    op = ir::ODEFER
+            &syntax::BlockStmt as stmt => {
+                w.encoder.code(STMT_BLOCK)
+                w.block_stmt(stmt)
+            }
+            &syntax::BranchStmt as stmt => {
+                w.encoder.code(STMT_BRANCH)
+                w.pos(stmt)
+                let mutable op: ir::Op = 0
+                when stmt.tok is {
+                    syntax::BREAK => {
+                        op = ir::OBREAK
+                    }
+                    syntax::CONTINUE => {
+                        op = ir::OCONTINUE
+                    }
+                    syntax::FALLTHROUGH => {
+                        op = ir::OFALL
+                    }
+                    syntax::GOTO => {
+                        op = ir::OGOTO
+                    }
                 }
-                syntax::GO => {
-                    op = ir::OGO
+                w.op(op)
+                w.opt_label(stmt.label)
+            }
+            &syntax::CallStmt as stmt => {
+                w.encoder.code(STMT_CALL)
+                w.pos(stmt)
+                let mutable op: ir::Op = 0
+                when stmt.tok is {
+                    syntax::DEFER => {
+                        op = ir::ODEFER
+                    }
+                    syntax::GO => {
+                        op = ir::OGO
+                    }
+                }
+                w.op(op)
+                w.expr(stmt.call)
+                if stmt.tok == syntax::DEFER {
+                    w.opt_expr(stmt.defer_at)
                 }
             }
-            w.op(op)
-            w.expr(stmt.call)
-            if stmt.tok == syntax::DEFER {
-                w.opt_expr(stmt.defer_at)
+            &syntax::DeclStmt as stmt => {
+                for decl in stmt.decl_list {
+                    w.decl_stmt(decl)
+                }
             }
-        }
-        &syntax::DeclStmt as stmt => {
-            for decl in stmt.decl_list {
-                w.decl_stmt(decl)
-            }
-        }
-        &syntax::ExprStmt as stmt => {
-            {
-                let (call, ok) = try_as<&syntax::CallExpr>(syntax::unparen(stmt.x))
-                if ok and call.arg_list.length() == 1 and not call.has_dots {
-                    {
-                        let (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
-                        if ok and sel.sel.value == "send" {
-                            {
-                                let (_, is_sel) = w.p.info.selections[sel]
-                                if not is_sel {
-                                    {
-                                        let (mutable chan_type, ok) = try_as<&types2::Chan>(types2::core_type(w.p.type_of(sel.x)))
-                                        if ok {
-                                            w.encoder.code(STMT_SEND)
-                                            w.pos(stmt)
-                                            w.expr(sel.x)
-                                            w.implicit_conv_expr(chan_type.elem(), call.arg_list[0])
-                                            return
+            &syntax::ExprStmt as stmt => {
+                {
+                    let (call, ok) = try_as<&syntax::CallExpr>(syntax::unparen(stmt.x))
+                    if ok and call.arg_list.length() == 1 and not call.has_dots {
+                        {
+                            let (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+                            if ok and sel.sel.value == "send" {
+                                {
+                                    let (_, is_sel) = w.p.info.selections[sel]
+                                    if not is_sel {
+                                        {
+                                            let (mutable chan_type, ok) = try_as<&types2::Chan>(types2::core_type(w.p.type_of(sel.x)))
+                                            if ok {
+                                                w.encoder.code(STMT_SEND)
+                                                w.pos(stmt)
+                                                w.expr(sel.x)
+                                                w.implicit_conv_expr(chan_type.elem(), call.arg_list[0])
+                                                return
+                                            }
                                         }
                                     }
                                 }
@@ -1346,47 +1356,47 @@ function (mutable w: &Writer).stmt1(stmt: syntax::Stmt) {
                         }
                     }
                 }
+                w.encoder.code(STMT_EXPR)
+                w.expr(stmt.x)
             }
-            w.encoder.code(STMT_EXPR)
-            w.expr(stmt.x)
-        }
-        &syntax::ForStmt as stmt => {
-            w.encoder.code(STMT_FOR)
-            w.for_stmt(stmt)
-        }
-        &syntax::IfStmt as stmt => {
-            w.encoder.code(STMT_IF)
-            w.if_stmt(stmt)
-        }
-        &syntax::LabeledStmt as stmt => {
-            w.encoder.code(STMT_LABEL)
-            w.pos(stmt)
-            w.label(stmt.label)
-            w.stmt1(stmt.stmt)
-        }
-        &syntax::ReturnStmt as stmt => {
-            w.encoder.code(STMT_RETURN)
-            w.pos(stmt)
-            let mutable result_types = w.sig.results()
-            let dst_type = function(i: integer) -> types2::Type {
-                return result_types.at(i).object.type()
+            &syntax::ForStmt as stmt => {
+                w.encoder.code(STMT_FOR)
+                w.for_stmt(stmt)
             }
-            w.multi_expr(stmt, dst_type, syntax::unpack_list_expr(stmt.results))
-        }
-        &syntax::SelectStmt as stmt => {
-            w.encoder.code(STMT_SELECT)
-            w.select_stmt(stmt)
-        }
-        &syntax::SendStmt as stmt => {
-            let mutable chan_type = assert_as<&types2::Chan>(types2::core_type(w.p.type_of(stmt.chan)))
-            w.encoder.code(STMT_SEND)
-            w.pos(stmt)
-            w.expr(stmt.chan)
-            w.implicit_conv_expr(chan_type.elem(), stmt.value)
-        }
-        &syntax::SwitchStmt as stmt => {
-            w.encoder.code(STMT_SWITCH)
-            w.switch_stmt(stmt)
+            &syntax::IfStmt as stmt => {
+                w.encoder.code(STMT_IF)
+                w.if_stmt(stmt)
+            }
+            &syntax::LabeledStmt as stmt => {
+                w.encoder.code(STMT_LABEL)
+                w.pos(stmt)
+                w.label(stmt.label)
+                w.stmt1(stmt.stmt)
+            }
+            &syntax::ReturnStmt as stmt => {
+                w.encoder.code(STMT_RETURN)
+                w.pos(stmt)
+                let mutable result_types = w.sig.results()
+                let dst_type = function(i: integer) -> types2::Type {
+                    return result_types.at(i).type()
+                }
+                w.multi_expr(stmt, dst_type, syntax::unpack_list_expr(stmt.results))
+            }
+            &syntax::SelectStmt as stmt => {
+                w.encoder.code(STMT_SELECT)
+                w.select_stmt(stmt)
+            }
+            &syntax::SendStmt as stmt => {
+                let mutable chan_type = assert_as<&types2::Chan>(types2::core_type(w.p.type_of(stmt.chan)))
+                w.encoder.code(STMT_SEND)
+                w.pos(stmt)
+                w.expr(stmt.chan)
+                w.implicit_conv_expr(chan_type.elem(), stmt.value)
+            }
+            &syntax::SwitchStmt as stmt => {
+                w.encoder.code(STMT_SWITCH)
+                w.switch_stmt(stmt)
+            }
         }
     }
 }
@@ -1415,7 +1425,7 @@ function (mutable w: &Writer).assign(mutable expr: syntax::Expr) {
                     w.encoder.code(ASSIGN_DEF)
                     w.pos(obj)
                     w.local_ident(obj)
-                    w.typ(obj.object.type())
+                    w.typ(obj.type())
                     w.add_local(obj)
                     return
                 }
@@ -1427,14 +1437,17 @@ function (mutable w: &Writer).assign(mutable expr: syntax::Expr) {
 }
 
 function (mutable w: &Writer).decl_stmt(decl: syntax::Decl) {
-    when decl is {
-        _ => {
-            w.p.unexpected("declaration", decl)
-        }
-        &syntax::ConstDecl | &syntax::TypeDecl => {
-        }
-        &syntax::VarDecl as decl => {
-            w.assign_stmt(decl, names_as_expr(decl.name_list), decl.values)
+    {
+        let decl = decl
+        when decl is {
+            _ => {
+                w.p.unexpected("declaration", decl)
+            }
+            &syntax::ConstDecl | &syntax::TypeDecl => {
+            }
+            &syntax::VarDecl as decl => {
+                w.assign_stmt(decl, names_as_expr(decl.name_list), decl.values)
+            }
         }
     }
 }
@@ -1460,12 +1473,12 @@ function (mutable w: &Writer).assign_stmt(pos: Poser, lhs0: syntax::Expr, rhs0: 
                     {
                         let (mutable def, ok) = try_as<&types2::Var>(w.p.info.defs[name])
                         if ok {
-                            return def.object.type()
+                            return def.type()
                         } else {
                             {
                                 let (mutable use, ok) = try_as<&types2::Var>(w.p.info.uses[name])
                                 if ok {
-                                    return use.object.type()
+                                    return use.type()
                                 } else {
                                     w.p.fatalf(dst, "cannot find type of destination object: %v", dst)
                                 }
@@ -1482,14 +1495,14 @@ function (mutable w: &Writer).assign_stmt(pos: Poser, lhs0: syntax::Expr, rhs0: 
 
 function (mutable w: &Writer).block_stmt(mutable stmt: &syntax::BlockStmt) {
     w.encoder.sync(pkgbits::SYNC_BLOCK_STMT)
-    w.open_scope(stmt.stmt.node.pos())
+    w.open_scope(stmt.pos())
     w.stmts(stmt.list)
     w.close_scope(stmt.rbrace)
 }
 
 function (mutable w: &Writer).for_stmt(mutable stmt: &syntax::ForStmt) {
     w.encoder.sync(pkgbits::SYNC_FOR_STMT)
-    w.open_scope(stmt.stmt.node.pos())
+    w.open_scope(stmt.pos())
     {
         let (rang, ok) = try_as<&syntax::RangeClause>(stmt.init)
         if w.encoder.bool(ok) {
@@ -1518,7 +1531,7 @@ function (mutable w: &Writer).for_stmt(mutable stmt: &syntax::ForStmt) {
                     }
                     let mutable dst_type: types2::Type = nil
                     if rang.def {
-                        dst_type = (assert_as<&types2::Var>(w.p.info.defs[assert_as<&syntax::Name>(dst)])).object.type()
+                        dst_type = (assert_as<&types2::Var>(w.p.info.defs[assert_as<&syntax::Name>(dst)])).type()
                     } else {
                         dst_type = w.p.type_of(dst)
                     }
@@ -1546,7 +1559,7 @@ function (mutable w: &Writer).for_stmt(mutable stmt: &syntax::ForStmt) {
 
 function (w: &Writer).distinct_vars(mutable stmt: &syntax::ForStmt) -> boolean {
     let lv = base::debug.loop_var
-    let file_version = w.p.info.file_versions[stmt.stmt.node.pos().file_base()]
+    let file_version = w.p.info.file_versions[stmt.pos().file_base()]
     let is122 = file_version == "" or version::compare(file_version, "go1.22") >= 0
     return is122 or (lv > 0 and lv != 3)
 }
@@ -1554,7 +1567,7 @@ function (w: &Writer).distinct_vars(mutable stmt: &syntax::ForStmt) -> boolean {
 function (mutable w: &Writer).if_stmt(mutable stmt: &syntax::IfStmt) {
     let cond = w.p.static_bool(&stmt.cond)
     w.encoder.sync(pkgbits::SYNC_IF_STMT)
-    w.open_scope(stmt.stmt.node.pos())
+    w.open_scope(stmt.pos())
     w.pos(stmt)
     w.stmt(stmt.init)
     w.expr(stmt.cond)
@@ -1576,9 +1589,9 @@ function (mutable w: &Writer).select_stmt(stmt: &syntax::SelectStmt) {
     w.encoder.len(stmt.body.length())
     for (i, clause) in stmt.body {
         if i > 0 {
-            w.close_scope(clause.node.pos())
+            w.close_scope(clause.pos())
         }
-        w.open_scope(clause.node.pos())
+        w.open_scope(clause.pos())
         w.pos(clause)
         w.stmt(clause.comm)
         w.stmts(clause.body)
@@ -1590,7 +1603,7 @@ function (mutable w: &Writer).select_stmt(stmt: &syntax::SelectStmt) {
 
 function (mutable w: &Writer).switch_stmt(mutable stmt: &syntax::SwitchStmt) {
     w.encoder.sync(pkgbits::SYNC_SWITCH_STMT)
-    w.open_scope(stmt.stmt.node.pos())
+    w.open_scope(stmt.pos())
     w.pos(stmt)
     w.stmt(stmt.init)
     let mutable iface: types2::Type = nil
@@ -1678,9 +1691,9 @@ function (mutable w: &Writer).switch_stmt(mutable stmt: &syntax::SwitchStmt) {
     w.encoder.len(stmt.body.length())
     for (i, clause) in stmt.body {
         if i > 0 {
-            w.close_scope(clause.node.pos())
+            w.close_scope(clause.pos())
         }
-        w.open_scope(clause.node.pos())
+        w.open_scope(clause.pos())
         w.pos(clause)
         let cases = syntax::unpack_list_expr(clause.cases)
         if iface != nil {
@@ -1706,7 +1719,7 @@ function (mutable w: &Writer).switch_stmt(mutable stmt: &syntax::SwitchStmt) {
         {
             let (obj, ok) = w.p.info.implicits[clause]
             if ok {
-                let mutable pos = clause.node.pos()
+                let mutable pos = clause.pos()
                 {
                     let typs = syntax::unpack_list_expr(clause.cases)
                     if typs.length() != 0 {
@@ -1715,7 +1728,7 @@ function (mutable w: &Writer).switch_stmt(mutable stmt: &syntax::SwitchStmt) {
                 }
                 w.pos(pos)
                 let mutable obj = assert_as<&types2::Var>(obj)
-                w.typ(obj.object.type())
+                w.typ(obj.type())
                 w.add_local(obj)
             }
         }
@@ -1748,7 +1761,7 @@ function (mutable w: &Writer).expr(mutable expr: syntax::Expr) {
     {
         let (tv, ok) = w.p.maybe_type_and_value(expr)
         if ok {
-            if tv.expr_flags.is_runtime_helper() {
+            if tv.is_runtime_helper() {
                 {
                     let mutable pkg = obj.pkg()
                     if pkg != nil and pkg.name() == "runtime" {
@@ -1759,8 +1772,8 @@ function (mutable w: &Writer).expr(mutable expr: syntax::Expr) {
                     }
                 }
             }
-            if tv.expr_flags.is_type() {
-                w.p.fatalf(expr, "unexpected type expression %v", syntax::string(expr))
+            if tv.is_type() {
+                w.p.fatalf(expr, "unexpected type expression %v", syntax::string_val(expr))
             }
             if tv.value != nil {
                 w.encoder.code(EXPR_CONST)
@@ -1782,7 +1795,7 @@ function (mutable w: &Writer).expr(mutable expr: syntax::Expr) {
             }
             {
                 let typ = tv.type
-                if not tv.expr_flags.is_builtin() and not is_tuple(typ) and not is_untyped(typ) {
+                if not tv.is_builtin() and not is_tuple(typ) and not is_untyped(typ) {
                     w.encoder.code(EXPR_RESHAPE)
                     w.typ(typ)
                 }
@@ -1808,312 +1821,318 @@ function (mutable w: &Writer).expr(mutable expr: syntax::Expr) {
         w.use_local(expr.pos(), obj)
         return
     }
-    when expr is {
-        _ => {
-            w.p.unexpected("expression", expr)
-        }
-        &syntax::CompositeLit as expr => {
-            w.encoder.code(EXPR_COMP_LIT)
-            w.comp_lit(expr)
-        }
-        &syntax::FuncLit as expr => {
-            w.encoder.code(EXPR_FUNC_LIT)
-            w.func_lit(expr)
-        }
-        &syntax::SelectorExpr as expr => {
-            let (mutable sel, ok) = w.p.info.selections[expr]
-            assert(ok)
-            when sel.kind() is {
-                types2::FIELD_VAL => {
-                    w.encoder.code(EXPR_FIELD_VAL)
-                    w.expr(expr.x)
-                    w.pos(expr)
-                    w.selector(sel.obj())
-                }
-                types2::METHOD_VAL => {
-                    w.meth_val(expr, sel)
-                }
-                types2::METHOD_EXPR => {
-                    w.meth_expr(expr, sel)
-                }
-                _ => {
-                    w.p.fatalf(expr, "unexpected selection kind: %v", sel.kind())
-                }
+    {
+        let expr = expr
+        when expr is {
+            _ => {
+                w.p.unexpected("expression", expr)
             }
-        }
-        &syntax::IndexExpr as expr => {
-            {
-                let (selector, ok) = try_as<&syntax::SelectorExpr>(expr.x)
-                if ok {
-                    {
-                        let (mutable sel, ok) = w.p.info.selections[selector]
-                        if ok {
-                            when sel.kind() is {
-                                types2::FIELD_VAL => {
-                                }
-                                types2::METHOD_VAL => {
-                                    w.meth_val(selector, sel)
-                                    return
-                                }
-                                types2::METHOD_EXPR => {
-                                    w.meth_expr(selector, sel)
-                                    return
-                                }
-                                _ => {
-                                    w.p.fatalf(selector, "unexpected selection kind: %v", sel.kind())
-                                }
-                            }
-                        }
+            &syntax::CompositeLit as expr => {
+                w.encoder.code(EXPR_COMP_LIT)
+                w.comp_lit(expr)
+            }
+            &syntax::FuncLit as expr => {
+                w.encoder.code(EXPR_FUNC_LIT)
+                w.func_lit(expr)
+            }
+            &syntax::SelectorExpr as expr => {
+                let (mutable sel, ok) = w.p.info.selections[expr]
+                assert(ok)
+                when sel.kind() is {
+                    types2::FIELD_VAL => {
+                        w.encoder.code(EXPR_FIELD_VAL)
+                        w.expr(expr.x)
+                        w.pos(expr)
+                        w.selector(sel.obj())
+                    }
+                    types2::METHOD_VAL => {
+                        w.meth_val(expr, sel)
+                    }
+                    types2::METHOD_EXPR => {
+                        w.meth_expr(expr, sel)
+                    }
+                    _ => {
+                        w.p.fatalf(expr, "unexpected selection kind: %v", sel.kind())
                     }
                 }
             }
-            _ = w.p.type_of(expr.index)
-            let xtyp = w.p.type_of(expr.x)
-            let mutable key_type: types2::Type = nil
-            {
-                let (mutable map_type, ok) = try_as<&types2::Map>(types2::core_type(xtyp))
-                if ok {
-                    key_type = map_type.key()
-                }
-            }
-            w.encoder.code(EXPR_INDEX)
-            w.expr(expr.x)
-            w.pos(expr)
-            w.implicit_conv_expr(key_type, expr.index)
-            if key_type != nil {
-                w.rtype(xtyp)
-            }
-        }
-        &syntax::SliceExpr as expr => {
-            w.encoder.code(EXPR_SLICE)
-            w.expr(expr.x)
-            w.pos(expr)
-            for n in &expr.index {
-                w.opt_expr(n)
-            }
-        }
-        &syntax::AssertExpr as expr => {
-            let iface = w.p.type_of(expr.x)
-            w.encoder.code(EXPR_ASSERT)
-            w.expr(expr.x)
-            w.pos(expr)
-            w.expr_type(iface, expr.type)
-            w.rtype(iface)
-        }
-        &syntax::Operation as expr => {
-            if expr.y == nil {
-                w.encoder.code(EXPR_UNARY_OP)
-                w.op(un_ops[expr.op])
-                w.pos(expr)
-                w.expr(expr.x)
-                break
-            }
-            let mutable common_type: types2::Type = nil
-            when expr.op is {
-                syntax::SHL | syntax::SHR => {
-                }
-                _ => {
-                    let xtyp = w.p.type_of(expr.x)
-                    let ytyp = w.p.type_of(expr.y)
-                    when {
-                        types2::assignable_to(xtyp, ytyp) => {
-                            common_type = ytyp
-                        }
-                        types2::assignable_to(ytyp, xtyp) => {
-                            common_type = xtyp
-                        }
-                        _ => {
-                            w.p.fatalf(expr, "failed to find common type between %v and %v", xtyp, ytyp)
-                        }
-                    }
-                }
-            }
-            w.encoder.code(EXPR_BINARY_OP)
-            w.op(bin_ops[expr.op])
-            w.implicit_conv_expr(common_type, expr.x)
-            w.pos(expr)
-            w.implicit_conv_expr(common_type, expr.y)
-        }
-        &syntax::CallExpr as expr => {
-            {
-                let (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(expr.fun))
-                if ok and sel.sel.value == "receive" and expr.arg_list.length() == 0 and not expr.has_dots {
-                    {
-                        let (_, is_sel) = w.p.info.selections[sel]
-                        if not is_sel {
-                            {
-                                let (_, is_chan) = try_as<&types2::Chan>(types2::core_type(w.p.type_of(sel.x)))
-                                if is_chan {
-                                    w.encoder.code(EXPR_UNARY_OP)
-                                    w.op(ir::ORECV)
-                                    w.pos(expr)
-                                    w.expr(sel.x)
-                                    return
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            let tv = w.p.type_and_value(expr.fun)
-            if tv.expr_flags.is_type() {
-                assert(expr.arg_list.length() == 1)
-                assert(not expr.has_dots)
-                w.convert_expr(tv.type, expr.arg_list[0], false)
-                break
-            }
-            let mutable rtype: types2::Type = nil
-            if tv.expr_flags.is_builtin() {
+            &syntax::IndexExpr as expr => {
                 {
-                    let (obj, _) = lookup_obj(w.p, syntax::unparen(expr.fun))
-                    when obj.name() is {
-                        "make" => {
-                            assert(expr.arg_list.length() >= 1)
-                            assert(not expr.has_dots)
-                            w.encoder.code(EXPR_MAKE)
-                            w.pos(expr)
-                            w.expr_type(nil, expr.arg_list[0])
-                            w.exprs(expr.arg_list[1..])
-                            let typ = w.p.type_of(expr)
-                            when types2::core_type(typ) is {
-                                _ => {
-                                    w.p.fatalf(expr, "unexpected core type: %v", core_type)
-                                }
-                                &types2::Chan => {
-                                    w.rtype(typ)
-                                }
-                                &types2::Map => {
-                                    w.rtype(typ)
-                                }
-                                &types2::Slice => {
-                                    w.rtype(slice_elem(typ))
-                                }
-                            }
-                            return
-                        }
-                        "new" => {
-                            assert(expr.arg_list.length() == 1)
-                            assert(not expr.has_dots)
-                            let arg = expr.arg_list[0]
-                            w.encoder.code(EXPR_NEW)
-                            w.pos(expr)
-                            let tv = w.p.type_and_value(arg)
-                            if w.encoder.bool(not tv.expr_flags.is_type()) {
-                                w.expr(arg)
-                            } else {
-                                w.expr_type(nil, arg)
-                            }
-                            return
-                        }
-                        "Sizeof" => {
-                            assert(expr.arg_list.length() == 1)
-                            assert(not expr.has_dots)
-                            w.encoder.code(EXPR_SIZEOF)
-                            w.pos(expr)
-                            w.typ(w.p.type_of(expr.arg_list[0]))
-                            return
-                        }
-                        "Alignof" => {
-                            assert(expr.arg_list.length() == 1)
-                            assert(not expr.has_dots)
-                            w.encoder.code(EXPR_ALIGNOF)
-                            w.pos(expr)
-                            w.typ(w.p.type_of(expr.arg_list[0]))
-                            return
-                        }
-                        "Offsetof" => {
-                            assert(expr.arg_list.length() == 1)
-                            assert(not expr.has_dots)
-                            let selector = assert_as<&syntax::SelectorExpr>(syntax::unparen(expr.arg_list[0]))
-                            let index = w.p.info.selections[selector].index()
-                            w.encoder.code(EXPR_OFFSETOF)
-                            w.pos(expr)
-                            w.typ(deref2(w.p.type_of(selector.x)))
-                            w.encoder.len(index.length() - 1)
-                            for idx in index {
-                                w.encoder.len(idx)
-                            }
-                            return
-                        }
-                        "append" => {
-                            rtype = slice_elem(w.p.type_of(expr))
-                        }
-                        "copy" => {
-                            let mutable typ = w.p.type_of(expr.arg_list[0])
-                            {
-                                let (mutable tuple, ok) = try_as<&types2::Tuple>(typ)
-                                if ok {
-                                    typ = tuple.at(0).object.type()
-                                }
-                            }
-                            rtype = slice_elem(typ)
-                        }
-                        "delete" => {
-                            let mutable typ = w.p.type_of(expr.arg_list[0])
-                            {
-                                let (mutable tuple, ok) = try_as<&types2::Tuple>(typ)
-                                if ok {
-                                    typ = tuple.at(0).object.type()
-                                }
-                            }
-                            rtype = typ
-                        }
-                        "Slice" => {
-                            rtype = slice_elem(w.p.type_of(expr))
-                        }
-                    }
-                }
-            }
-            let write_fun_expr = function() {
-                let fun = syntax::unparen(expr.fun)
-                let mutable expr = fun
-                {
-                    let (idx, ok) = try_as<&syntax::IndexExpr>(expr)
-                    if ok {
-                        expr = idx.x
-                    }
-                }
-                {
-                    let (selector, ok) = try_as<&syntax::SelectorExpr>(expr)
+                    let (selector, ok) = try_as<&syntax::SelectorExpr>(expr.x)
                     if ok {
                         {
                             let (mutable sel, ok) = w.p.info.selections[selector]
-                            if ok and sel.kind() == types2::METHOD_VAL {
-                                w.encoder.bool(true)
-                                let typ = w.recv_expr(selector, sel)
-                                w.method_expr(selector, typ, sel)
-                                return
+                            if ok {
+                                when sel.kind() is {
+                                    types2::FIELD_VAL => {
+                                    }
+                                    types2::METHOD_VAL => {
+                                        w.meth_val(selector, sel)
+                                        return
+                                    }
+                                    types2::METHOD_EXPR => {
+                                        w.meth_expr(selector, sel)
+                                        return
+                                    }
+                                    _ => {
+                                        w.p.fatalf(selector, "unexpected selection kind: %v", sel.kind())
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                w.encoder.bool(false)
+                _ = w.p.type_of(expr.index)
+                let xtyp = w.p.type_of(expr.x)
+                let mutable key_type: types2::Type = nil
                 {
-                    let (obj, mutable inst) = lookup_obj(w.p, fun)
-                    if w.encoder.bool(obj != nil and inst.type_args.len() != 0) {
-                        let obj = assert_as<&types2::Func>(obj)
-                        w.pos(fun)
-                        w.func_inst(obj, as_type_slice(inst.type_args))
-                        return
+                    let (mutable map_type, ok) = try_as<&types2::Map>(types2::core_type(xtyp))
+                    if ok {
+                        key_type = map_type.key()
                     }
                 }
-                w.expr(fun)
-            }
-            let mutable sig_type = assert_as<&types2::Signature>(types2::core_type(tv.type))
-            let mutable param_types = sig_type.params()
-            w.encoder.code(EXPR_CALL)
-            write_fun_expr()
-            w.pos(expr)
-            let param_type = function(i: integer) -> types2::Type {
-                if sig_type.variadic() and not expr.has_dots and i >= param_types.len() - 1 {
-                    return (assert_as<&types2::Slice>(param_types.at(param_types.len() - 1).object.type())).elem()
+                w.encoder.code(EXPR_INDEX)
+                w.expr(expr.x)
+                w.pos(expr)
+                w.implicit_conv_expr(key_type, expr.index)
+                if key_type != nil {
+                    w.rtype(xtyp)
                 }
-                return param_types.at(i).object.type()
             }
-            w.multi_expr(expr, param_type, expr.arg_list)
-            w.encoder.bool(expr.has_dots)
-            if rtype != nil {
-                w.rtype(rtype)
+            &syntax::SliceExpr as expr => {
+                w.encoder.code(EXPR_SLICE)
+                w.expr(expr.x)
+                w.pos(expr)
+                for n in &expr.index {
+                    w.opt_expr(n)
+                }
+            }
+            &syntax::AssertExpr as expr => {
+                let iface = w.p.type_of(expr.x)
+                w.encoder.code(EXPR_ASSERT)
+                w.expr(expr.x)
+                w.pos(expr)
+                w.expr_type(iface, expr.type)
+                w.rtype(iface)
+            }
+            &syntax::Operation as expr => {
+                if expr.y == nil {
+                    w.encoder.code(EXPR_UNARY_OP)
+                    w.op(un_ops[expr.op])
+                    w.pos(expr)
+                    w.expr(expr.x)
+                    break
+                }
+                let mutable common_type: types2::Type = nil
+                when expr.op is {
+                    syntax::SHL | syntax::SHR => {
+                    }
+                    _ => {
+                        let xtyp = w.p.type_of(expr.x)
+                        let ytyp = w.p.type_of(expr.y)
+                        when {
+                            types2::assignable_to(xtyp, ytyp) => {
+                                common_type = ytyp
+                            }
+                            types2::assignable_to(ytyp, xtyp) => {
+                                common_type = xtyp
+                            }
+                            _ => {
+                                w.p.fatalf(expr, "failed to find common type between %v and %v", xtyp, ytyp)
+                            }
+                        }
+                    }
+                }
+                w.encoder.code(EXPR_BINARY_OP)
+                w.op(bin_ops[expr.op])
+                w.implicit_conv_expr(common_type, expr.x)
+                w.pos(expr)
+                w.implicit_conv_expr(common_type, expr.y)
+            }
+            &syntax::CallExpr as expr => {
+                {
+                    let (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(expr.fun))
+                    if ok and sel.sel.value == "receive" and expr.arg_list.length() == 0 and not expr.has_dots {
+                        {
+                            let (_, is_sel) = w.p.info.selections[sel]
+                            if not is_sel {
+                                {
+                                    let (_, is_chan) = try_as<&types2::Chan>(types2::core_type(w.p.type_of(sel.x)))
+                                    if is_chan {
+                                        w.encoder.code(EXPR_UNARY_OP)
+                                        w.op(ir::ORECV)
+                                        w.pos(expr)
+                                        w.expr(sel.x)
+                                        return
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let tv = w.p.type_and_value(expr.fun)
+                if tv.is_type() {
+                    assert(expr.arg_list.length() == 1)
+                    assert(not expr.has_dots)
+                    w.convert_expr(tv.type, expr.arg_list[0], false)
+                    break
+                }
+                let mutable rtype: types2::Type = nil
+                if tv.is_builtin() {
+                    {
+                        let (obj, _) = lookup_obj(w.p, syntax::unparen(expr.fun))
+                        when obj.name() is {
+                            "make" => {
+                                assert(expr.arg_list.length() >= 1)
+                                assert(not expr.has_dots)
+                                w.encoder.code(EXPR_MAKE)
+                                w.pos(expr)
+                                w.expr_type(nil, expr.arg_list[0])
+                                w.exprs(expr.arg_list[1..])
+                                let typ = w.p.type_of(expr)
+                                {
+                                    let core_type = types2::core_type(typ)
+                                    when core_type is {
+                                        _ => {
+                                            w.p.fatalf(expr, "unexpected core type: %v", core_type)
+                                        }
+                                        &types2::Chan => {
+                                            w.rtype(typ)
+                                        }
+                                        &types2::Map => {
+                                            w.rtype(typ)
+                                        }
+                                        &types2::Slice => {
+                                            w.rtype(slice_elem(typ))
+                                        }
+                                    }
+                                }
+                                return
+                            }
+                            "new" => {
+                                assert(expr.arg_list.length() == 1)
+                                assert(not expr.has_dots)
+                                let arg = expr.arg_list[0]
+                                w.encoder.code(EXPR_NEW)
+                                w.pos(expr)
+                                let tv = w.p.type_and_value(arg)
+                                if w.encoder.bool(not tv.is_type()) {
+                                    w.expr(arg)
+                                } else {
+                                    w.expr_type(nil, arg)
+                                }
+                                return
+                            }
+                            "Sizeof" => {
+                                assert(expr.arg_list.length() == 1)
+                                assert(not expr.has_dots)
+                                w.encoder.code(EXPR_SIZEOF)
+                                w.pos(expr)
+                                w.typ(w.p.type_of(expr.arg_list[0]))
+                                return
+                            }
+                            "Alignof" => {
+                                assert(expr.arg_list.length() == 1)
+                                assert(not expr.has_dots)
+                                w.encoder.code(EXPR_ALIGNOF)
+                                w.pos(expr)
+                                w.typ(w.p.type_of(expr.arg_list[0]))
+                                return
+                            }
+                            "Offsetof" => {
+                                assert(expr.arg_list.length() == 1)
+                                assert(not expr.has_dots)
+                                let selector = assert_as<&syntax::SelectorExpr>(syntax::unparen(expr.arg_list[0]))
+                                let index = w.p.info.selections[selector].index()
+                                w.encoder.code(EXPR_OFFSETOF)
+                                w.pos(expr)
+                                w.typ(deref2(w.p.type_of(selector.x)))
+                                w.encoder.len(index.length() - 1)
+                                for idx in index {
+                                    w.encoder.len(idx)
+                                }
+                                return
+                            }
+                            "append" => {
+                                rtype = slice_elem(w.p.type_of(expr))
+                            }
+                            "copy" => {
+                                let mutable typ = w.p.type_of(expr.arg_list[0])
+                                {
+                                    let (mutable tuple, ok) = try_as<&types2::Tuple>(typ)
+                                    if ok {
+                                        typ = tuple.at(0).type()
+                                    }
+                                }
+                                rtype = slice_elem(typ)
+                            }
+                            "delete" => {
+                                let mutable typ = w.p.type_of(expr.arg_list[0])
+                                {
+                                    let (mutable tuple, ok) = try_as<&types2::Tuple>(typ)
+                                    if ok {
+                                        typ = tuple.at(0).type()
+                                    }
+                                }
+                                rtype = typ
+                            }
+                            "Slice" => {
+                                rtype = slice_elem(w.p.type_of(expr))
+                            }
+                        }
+                    }
+                }
+                let write_fun_expr = function() {
+                    let fun = syntax::unparen(expr.fun)
+                    let mutable expr = fun
+                    {
+                        let (idx, ok) = try_as<&syntax::IndexExpr>(expr)
+                        if ok {
+                            expr = idx.x
+                        }
+                    }
+                    {
+                        let (selector, ok) = try_as<&syntax::SelectorExpr>(expr)
+                        if ok {
+                            {
+                                let (mutable sel, ok) = w.p.info.selections[selector]
+                                if ok and sel.kind() == types2::METHOD_VAL {
+                                    w.encoder.bool(true)
+                                    let typ = w.recv_expr(selector, sel)
+                                    w.method_expr(selector, typ, sel)
+                                    return
+                                }
+                            }
+                        }
+                    }
+                    w.encoder.bool(false)
+                    {
+                        let (obj, mutable inst) = lookup_obj(w.p, fun)
+                        if w.encoder.bool(obj != nil and inst.type_args.len() != 0) {
+                            let obj = assert_as<&types2::Func>(obj)
+                            w.pos(fun)
+                            w.func_inst(obj, as_type_slice(inst.type_args))
+                            return
+                        }
+                    }
+                    w.expr(fun)
+                }
+                let mutable sig_type = assert_as<&types2::Signature>(types2::core_type(tv.type))
+                let mutable param_types = sig_type.params()
+                w.encoder.code(EXPR_CALL)
+                write_fun_expr()
+                w.pos(expr)
+                let param_type = function(i: integer) -> types2::Type {
+                    if sig_type.variadic() and not expr.has_dots and i >= param_types.len() - 1 {
+                        return (assert_as<&types2::Slice>(param_types.at(param_types.len() - 1).type())).elem()
+                    }
+                    return param_types.at(i).type()
+                }
+                w.multi_expr(expr, param_type, expr.arg_list)
+                w.encoder.bool(expr.has_dots)
+                if rtype != nil {
+                    w.rtype(rtype)
+                }
             }
         }
     }
@@ -2139,7 +2158,7 @@ function (mutable w: &Writer).meth_val(expr: &syntax::SelectorExpr, sel: &types2
 function (mutable w: &Writer).meth_expr(expr: &syntax::SelectorExpr, mutable sel: &types2::Selection) {
     w.encoder.code(EXPR_METHOD_EXPR)
     let tv = w.p.type_and_value(expr.x)
-    assert(tv.expr_flags.is_type())
+    assert(tv.is_type())
     let index = sel.index()
     let implicits = index[..<index.length() - 1]
     let mutable typ = tv.type
@@ -2147,9 +2166,9 @@ function (mutable w: &Writer).meth_expr(expr: &syntax::SelectorExpr, mutable sel
     w.encoder.len(implicits.length())
     for ix in implicits {
         w.encoder.len(ix)
-        typ = (assert_as<&types2::Struct>(deref2(typ).underlying())).field(ix).object.type()
+        typ = (assert_as<&types2::Struct>(deref2(typ).underlying())).field(ix).type()
     }
-    let recv = (assert_as<&types2::Signature>((assert_as<&types2::Func>(sel.obj())).object.type())).recv().object.type()
+    let recv = (assert_as<&types2::Signature>((assert_as<&types2::Func>(sel.obj())).type())).recv().type()
     if w.encoder.bool(is_ptr_to(typ, recv)) {
         typ = recv
     } else if w.encoder.bool(is_ptr_to(recv, typ)) {
@@ -2171,10 +2190,10 @@ function (mutable w: &Writer).recv_expr(expr: &syntax::SelectorExpr, mutable sel
     w.encoder.len(implicits.length())
     let mutable typ = w.p.type_of(expr.x)
     for ix in implicits {
-        typ = (assert_as<&types2::Struct>(deref2(typ).underlying())).field(ix).object.type()
+        typ = (assert_as<&types2::Struct>(deref2(typ).underlying())).field(ix).type()
         w.encoder.len(ix)
     }
-    let recv = (assert_as<&types2::Signature>((assert_as<&types2::Func>(sel.obj())).object.type())).recv().object.type()
+    let recv = (assert_as<&types2::Signature>((assert_as<&types2::Func>(sel.obj())).type())).recv().type()
     if w.encoder.bool(is_ptr_to(typ, recv)) {
         typ = recv
     } else if w.encoder.bool(is_ptr_to(recv, typ)) {
@@ -2201,7 +2220,7 @@ function (mutable w: &Writer).func_inst(obj: &types2::Func, targs: [types2::Type
 // handling type parameter methods.)
 function (mutable w: &Writer).method_expr(expr: &syntax::SelectorExpr, recv: types2::Type, mutable sel: &types2::Selection) {
     let mutable fun = assert_as<&types2::Func>(sel.obj())
-    let mutable sig = assert_as<&types2::Signature>(fun.object.type())
+    let mutable sig = assert_as<&types2::Signature>(fun.type())
     w.typ(recv)
     if is_generic_method(sig) {
         assert(w.encoder.version().has(pkgbits::GENERIC_METHODS))
@@ -2223,8 +2242,8 @@ function (mutable w: &Writer).method_expr(expr: &syntax::SelectorExpr, recv: typ
             return
         }
     }
-    if is_interface(recv) != is_interface(sig.recv().object.type()) {
-        w.p.fatalf(expr, "isInterface inconsistency: %v and %v", recv, sig.recv().object.type())
+    if is_interface(recv) != is_interface(sig.recv().type()) {
+        w.p.fatalf(expr, "isInterface inconsistency: %v and %v", recv, sig.recv().type())
     }
     if is_concrete_method(sig) {
         let (tname, t_explicits) = split_named(assert_as<&types2::Named>(types2::unalias(deref2(recv))))
@@ -2270,7 +2289,7 @@ function (mutable w: &Writer).multi_expr(pos: Poser, dst_type: (integer) -> type
                 {
                     let mutable i = 0
                     while i < tuple.len() {
-                        let src = tuple.at(i).object.type()
+                        let src = tuple.at(i).type()
                         w.typ(src)
                         {
                             let dst = dst_type(i)
@@ -2340,7 +2359,8 @@ function (mutable w: &Writer).comp_lit(lit: &syntax::CompositeLit) {
     if w.encoder.version().has(pkgbits::COMPACT_COMP_LITERALS) {
         {
             let typ0 = typ
-            when types2::core_type(typ) is {
+            let typ = types2::core_type(typ)
+            when typ is {
                 _ => {
                     w.p.fatalf(lit, "unexpected composite literal type: %v", typ)
                 }
@@ -2366,7 +2386,8 @@ function (mutable w: &Writer).comp_lit(lit: &syntax::CompositeLit) {
     let mutable struct_type: &types2::Struct = nil
     {
         let typ0 = typ
-        when types2::core_type(typ) is {
+        let typ = types2::core_type(typ)
+        when typ is {
             _ => {
                 w.p.fatalf(lit, "unexpected composite literal type: %v", typ)
             }
@@ -2399,7 +2420,7 @@ function (mutable w: &Writer).comp_lit(lit: &syntax::CompositeLit) {
                     w.pos(elem)
                 }
             }
-            elem_type = struct_type.field(i).object.type()
+            elem_type = struct_type.field(i).type()
             w.encoder.len(i)
         } else {
             {
@@ -2463,7 +2484,7 @@ function (mutable w: &Writer).struct_elems(mutable typ: &types2::Struct, values_
         w.encoder.int(n)
         for (i, elem) in elems {
             w.pos(elem)
-            w.implicit_conv_expr(typ.field(i).object.type(), elem)
+            w.implicit_conv_expr(typ.field(i).type(), elem)
         }
         return
     }
@@ -2539,7 +2560,7 @@ function (mutable w: &Writer).rtype_info(info: TypeInfo) {
 // Writer.var_dict_index writes out information for populating DictIndex for
 // the ir.Name that will represent obj.
 function (mutable w: &Writer).var_dict_index(mutable obj: &types2::Var) {
-    let info = w.p.typ_idx(obj.object.type(), w.dict)
+    let info = w.p.typ_idx(obj.type(), w.dict)
     if w.encoder.bool(info.derived) {
         w.encoder.len(w.dict.rtype_idx(info))
     }
@@ -2579,7 +2600,7 @@ function (mutable w: &Writer).conv_rtti(src: types2::Type, dst: types2::Type) {
 function (mutable w: &Writer).expr_type(iface: types2::Type, typ: syntax::Expr) {
     base::assertf(iface == nil or is_interface(iface), "%v must be nil or an interface type", iface)
     let tv = w.p.type_and_value(typ)
-    assert(tv.expr_flags.is_type())
+    assert(tv.is_type())
     w.encoder.sync(pkgbits::SYNC_EXPR_TYPE)
     w.pos(typ)
     if w.encoder.bool(iface != nil and not (assert_as<&types2::Interface>(iface.underlying())).empty()) {
@@ -2609,7 +2630,7 @@ function is_interface(typ: types2::Type) -> boolean {
 // it's a method with a receiver that isn't an interface type.
 function is_concrete_method(typ: types2::Type) -> boolean {
     let (mutable sig, ok) = try_as<&types2::Signature>(typ)
-    return ok and sig.recv() != nil and not is_interface(sig.recv().object.type())
+    return ok and sig.recv() != nil and not is_interface(sig.recv().type())
 }
 
 // is_generic_method reports whether typ is a generic method. That is,
@@ -2820,68 +2841,71 @@ function (mutable w: &Writer).pkg_init_order() {
 }
 
 function (mutable w: &Writer).pkg_decl(decl: syntax::Decl) {
-    when decl is {
-        _ => {
-            w.p.unexpected("declaration", decl)
-        }
-        &syntax::ImportDecl => {
-        }
-        &syntax::ConstDecl as decl => {
-            w.encoder.code(DECL_OTHER)
-            w.pkg_objs(decl.name_list...)
-        }
-        &syntax::FuncDecl as decl => {
-            if decl.name.value == "_" {
-                break
+    {
+        let decl = decl
+        when decl is {
+            _ => {
+                w.p.unexpected("declaration", decl)
             }
-            let mutable obj = assert_as<&types2::Func>(w.p.info.defs[decl.name])
-            let mutable sig = assert_as<&types2::Signature>(obj.object.type())
-            if sig.recv_type_params() != nil or sig.type_params() != nil {
-                break
+            &syntax::ImportDecl => {
             }
-            {
-                let recv = sig.recv()
-                if recv != nil {
-                    w.encoder.code(DECL_METHOD)
-                    w.typ(recv_base(recv))
-                    w.selector(obj)
+            &syntax::ConstDecl as decl => {
+                w.encoder.code(DECL_OTHER)
+                w.pkg_objs(decl.name_list...)
+            }
+            &syntax::FuncDecl as decl => {
+                if decl.name.value == "_" {
                     break
                 }
-            }
-            w.encoder.code(DECL_FUNC)
-            w.pkg_objs(decl.name)
-        }
-        &syntax::TypeDecl as decl => {
-            if decl.t_param_list.length() != 0 {
-                break
-            }
-            if decl.name.value == "_" {
-                break
-            }
-            let mutable name = assert_as<&types2::TypeName>(w.p.info.defs[decl.name])
-            {
-                let (mutable iface, ok) = try_as<&types2::Interface>(name.object.type().underlying())
-                if ok and not iface.is_method_set() {
+                let mutable obj = assert_as<&types2::Func>(w.p.info.defs[decl.name])
+                let mutable sig = assert_as<&types2::Signature>(obj.type())
+                if sig.recv_type_params() != nil or sig.type_params() != nil {
                     break
                 }
-            }
-            w.encoder.code(DECL_OTHER)
-            w.pkg_objs(decl.name)
-        }
-        &syntax::VarDecl as decl => {
-            w.encoder.code(DECL_VAR)
-            w.pkg_objs(decl.name_list...)
-            let mutable embeds: [PragmaEmbed] = nil
-            {
-                let (p, ok) = try_as<&Pragmas>(decl.pragma)
-                if ok {
-                    embeds = p.embeds
+                {
+                    let recv = sig.recv()
+                    if recv != nil {
+                        w.encoder.code(DECL_METHOD)
+                        w.typ(recv_base(recv))
+                        w.selector(obj)
+                        break
+                    }
                 }
+                w.encoder.code(DECL_FUNC)
+                w.pkg_objs(decl.name)
             }
-            w.encoder.len(embeds.length())
-            for embed in embeds {
-                w.pos(embed.pos)
-                w.encoder.strings(embed.patterns)
+            &syntax::TypeDecl as decl => {
+                if decl.t_param_list.length() != 0 {
+                    break
+                }
+                if decl.name.value == "_" {
+                    break
+                }
+                let mutable name = assert_as<&types2::TypeName>(w.p.info.defs[decl.name])
+                {
+                    let (mutable iface, ok) = try_as<&types2::Interface>(name.type().underlying())
+                    if ok and not iface.is_method_set() {
+                        break
+                    }
+                }
+                w.encoder.code(DECL_OTHER)
+                w.pkg_objs(decl.name)
+            }
+            &syntax::VarDecl as decl => {
+                w.encoder.code(DECL_VAR)
+                w.pkg_objs(decl.name_list...)
+                let mutable embeds: [PragmaEmbed] = nil
+                {
+                    let (p, ok) = try_as<&Pragmas>(decl.pragma)
+                    if ok {
+                        embeds = p.embeds
+                    }
+                }
+                w.encoder.len(embeds.length())
+                for embed in embeds {
+                    w.pos(embed.pos)
+                    w.encoder.strings(embed.patterns)
+                }
             }
         }
     }
@@ -2959,7 +2983,7 @@ function (mutable pw: &PkgWriter).static_bool(mutable ep: &syntax::Expr) -> inte
 // implicit type parameters (e.g., declared within a generic function
 // or method).
 function (pw: &PkgWriter).has_implicit_type_params(mutable obj: &types2::TypeName) -> boolean {
-    if obj.object.pkg() == pw.curpkg {
+    if obj.pkg() == pw.curpkg {
         let (decl, ok) = pw.typ_decls[obj]
         assert(ok)
         if decl.implicits.length() != 0 {
@@ -2998,7 +3022,7 @@ function lookup_obj(mutable p: &PkgWriter, mutable expr: syntax::Expr) -> (types
             let args = syntax::unpack_list_expr(index.index)
             if args.length() == 1 {
                 let tv = p.type_and_value(args[0])
-                if tv.expr_flags.is_value() {
+                if tv.is_value() {
                     return (obj, inst)
                 }
             }
@@ -3041,7 +3065,7 @@ function is_pkg_qual(info: &types2::Info, sel: &syntax::SelectorExpr) -> boolean
 // to the predeclared nil value.
 function is_nil(mutable p: &PkgWriter, expr: syntax::Expr) -> boolean {
     let tv = p.type_and_value(expr)
-    return tv.expr_flags.is_nil()
+    return tv.is_nil()
 }
 
 // PkgWriter.is_builtin reports whether expr is a (possibly parenthesized)
@@ -3050,7 +3074,7 @@ function (mutable pw: &PkgWriter).is_builtin(expr: syntax::Expr, builtin: string
     {
         let (name, ok) = try_as<&syntax::Name>(syntax::unparen(expr))
         if ok and name.value == builtin {
-            return pw.type_and_value(name).expr_flags.is_builtin()
+            return pw.type_and_value(name).is_builtin()
         }
     }
     return false
@@ -3058,7 +3082,7 @@ function (mutable pw: &PkgWriter).is_builtin(expr: syntax::Expr, builtin: string
 
 // recv_base returns the base type for the given receiver parameter.
 function recv_base(mutable recv: &types2::Var) -> &types2::Named {
-    let mutable typ = types2::unalias(recv.object.type())
+    let mutable typ = types2::unalias(recv.type())
     {
         let (mutable ptr, ok) = try_as<&types2::Pointer>(typ)
         if ok {
@@ -3092,7 +3116,7 @@ function field_index(info: &types2::Info, mutable str: &types2::Struct, mutable 
             i += 1
         }
     }
-    panic(fmt::sprintf("%s: %v is not a field of %v", key.expr.node.pos(), field, str))
+    panic(fmt::sprintf("%s: %v is not a field of %v", key.pos(), field, str))
 }
 
 // obj_recv_type_params returns the receiver type parameters on the given object.

@@ -95,7 +95,7 @@ function (mutable s: &State).var_value(name: string) -> reflect::Value {
     return zero
 }
 
-let mutable zero = reflect::Value {}
+let mutable zero: reflect::Value
 
 struct MissingValType {}
 
@@ -256,48 +256,51 @@ let walk_continue = errors::new("continue")
 // generating output as they go.
 function (mutable s: &State).walk(dot: reflect::Value, node: parse::Node) {
     s.at(node)
-    when node is {
-        &parse::ActionNode as node => {
-            let val = s.eval_pipeline(dot, node.pipe)
-            if node.pipe.decl.length() == 0 {
-                s.print_value(node, val)
-            }
-        }
-        &parse::BreakNode => {
-            panic(walk_break)
-        }
-        &parse::CommentNode => {
-        }
-        &parse::ContinueNode => {
-            panic(walk_continue)
-        }
-        &parse::IfNode as node => {
-            s.walk_if_or_with(parse::NODE_IF, dot, node.branch_node.pipe, node.branch_node.list, node.branch_node.else_list)
-        }
-        &parse::ListNode as node => {
-            for node in node.nodes {
-                s.walk(dot, node)
-            }
-        }
-        &parse::RangeNode as node => {
-            s.walk_range(dot, node)
-        }
-        &parse::TemplateNode as node => {
-            s.walk_template(dot, node)
-        }
-        &parse::TextNode as node => {
-            {
-                let (_, err) = s.wr.write(node.text)
-                if err != nil {
-                    s.write_error(err)
+    {
+        let node = node
+        when node is {
+            &parse::ActionNode as node => {
+                let val = s.eval_pipeline(dot, node.pipe)
+                if node.pipe.decl.length() == 0 {
+                    s.print_value(node, val)
                 }
             }
-        }
-        &parse::WithNode as node => {
-            s.walk_if_or_with(parse::NODE_WITH, dot, node.branch_node.pipe, node.branch_node.list, node.branch_node.else_list)
-        }
-        _ => {
-            s.errorf("unknown node: %s", node)
+            &parse::BreakNode => {
+                panic(walk_break)
+            }
+            &parse::CommentNode => {
+            }
+            &parse::ContinueNode => {
+                panic(walk_continue)
+            }
+            &parse::IfNode as node => {
+                s.walk_if_or_with(parse::NODE_IF, dot, node.branch_node.pipe, node.branch_node.list, node.branch_node.else_list)
+            }
+            &parse::ListNode as node => {
+                for node in node.nodes {
+                    s.walk(dot, node)
+                }
+            }
+            &parse::RangeNode as node => {
+                s.walk_range(dot, node)
+            }
+            &parse::TemplateNode as node => {
+                s.walk_template(dot, node)
+            }
+            &parse::TextNode as node => {
+                {
+                    let (_, err) = s.wr.write(node.text)
+                    if err != nil {
+                        s.write_error(err)
+                    }
+                }
+            }
+            &parse::WithNode as node => {
+                s.walk_if_or_with(parse::NODE_WITH, dot, node.branch_node.pipe, node.branch_node.list, node.branch_node.else_list)
+            }
+            _ => {
+                s.errorf("unknown node: %s", node)
+            }
         }
     }
 }

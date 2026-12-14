@@ -26,17 +26,17 @@ import testing
 import testing.cryptotest
 import time
 
-let update = flag::bool("update", false, "update golden files on failure")
+let update = flag::bool_val("update", false, "update golden files on failure")
 
-let key_file = flag::string("keylog", "", "destination file for KeyLogWriter")
+let key_file = flag::string_val("keylog", "", "destination file for KeyLogWriter")
 
-let bogo_mode = flag::bool("bogo-mode", false, "Enabled bogo shim mode, ignore everything else")
+let bogo_mode = flag::bool_val("bogo-mode", false, "Enabled bogo shim mode, ignore everything else")
 
-let bogo_filter = flag::string("bogo-filter", "", "BoGo test filter")
+let bogo_filter = flag::string_val("bogo-filter", "", "BoGo test filter")
 
-let bogo_local_dir = flag::string("bogo-local-dir", "", "If not-present, checkout BoGo into this dir, or otherwise use it as a pre-existing checkout")
+let bogo_local_dir = flag::string_val("bogo-local-dir", "", "If not-present, checkout BoGo into this dir, or otherwise use it as a pre-existing checkout")
 
-let bogo_report = flag::string("bogo-html-report", "", "File path to render an HTML report with BoGo results")
+let bogo_report = flag::string_val("bogo-html-report", "", "File path to render an HTML report with BoGo results")
 
 function run_test_and_update_if_needed(mutable t: &testing::T, name: string, run: (&testing::T, boolean) -> unit) {
     set_policy(t, "all", "all")
@@ -354,7 +354,7 @@ function temp_file(contents: string) -> string {
 
 // local_listener is set up by TestMain and used by localPipe to create Conn
 // pairs like net.Pipe, but connected by an actual buffered TCP connection.
-let mutable local_listener = struct { mu: sync::Mutex, addr: net::Addr, ch: Channel<net::Conn> } {}
+let mutable local_listener: struct { mu: sync::Mutex, addr: net::Addr, ch: Channel<net::Conn> }
 
 const LOCAL_FLAKES = 0
 
@@ -411,6 +411,7 @@ function local_pipe(t: testing::TB) -> (net::Conn, net::Conn) {
                 too_slow.c.receive() => {
                     t.logf("localPipe: timeout waiting for %v", c1.local_addr())
                     c1.close()
+                    i += 1
                     continue 'dialing
                 }
                 let c2 = local_listener.ch.receive() => {
@@ -522,7 +523,7 @@ function test_handshake(mutable t: &testing::T, client_config: &Config, server_c
                 c.close()
                 return
             } else {
-                t.common.errorf("failed to call cli.Read: %v", err)
+                t.errorf("failed to call cli.Read: %v", err)
             }
         }
         defer function() {
@@ -531,25 +532,25 @@ function test_handshake(mutable t: &testing::T, client_config: &Config, server_c
         {
             let got = buf as string
             if got != SENTINEL {
-                t.common.errorf("read %q from TLS connection, but expected %q", got, SENTINEL)
+                t.errorf("read %q from TLS connection, but expected %q", got, SENTINEL)
             }
         }
         cli.close()
     }() }
-    let mutable server = server(s, server_config)
-    err = server.handshake()
+    let mutable server_1 = server(s, server_config)
+    err = server_1.handshake()
     if err == nil {
-        server_state = server.connection_state()
+        server_state = server_1.connection_state()
         {
-            let (_, err) = io::write_string(server, SENTINEL)
+            let (_, err) = io::write_string(server_1, SENTINEL)
             if err != nil {
-                t.common.errorf("failed to call server.Write: %v", err)
+                t.errorf("failed to call server.Write: %v", err)
             }
         }
         {
-            let err = server.close()
+            let err = server_1.close()
             if err != nil {
-                t.common.errorf("failed to call server.Close: %v", err)
+                t.errorf("failed to call server.Close: %v", err)
             }
         }
     } else {
@@ -605,9 +606,9 @@ export function test_server_hello_trailing_message(mutable t: &testing::T) {
     {
         let err = cli.handshake()
         if err == nil {
-            t.common.fatal("expected error from incomplete handshake, got nil")
+            t.fatal("expected error from incomplete handshake, got nil")
         } else if err.error() != expected_err {
-            t.common.fatalf("expected error %q, got %q", expected_err, err.error())
+            t.fatalf("expected error %q, got %q", expected_err, err.error())
         }
     }
 }
@@ -638,9 +639,9 @@ export function test_client_hello_trailing_message(mutable t: &testing::T) {
     {
         let err = srv.handshake()
         if err == nil {
-            t.common.fatal("expected error from incomplete handshake, got nil")
+            t.fatal("expected error from incomplete handshake, got nil")
         } else if err.error() != expected_err {
-            t.common.fatalf("expected error %q, got %q", expected_err, err.error())
+            t.fatalf("expected error %q, got %q", expected_err, err.error())
         }
     }
 }
@@ -672,9 +673,9 @@ export function test_double_client_hello_hrr(mutable t: &testing::T) {
     {
         let err = srv.handshake()
         if err == nil {
-            t.common.fatal("expected error from incomplete handshake, got nil")
+            t.fatal("expected error from incomplete handshake, got nil")
         } else if err.error() != expected_err {
-            t.common.fatalf("expected error %q, got %q", expected_err, err.error())
+            t.fatalf("expected error %q, got %q", expected_err, err.error())
         }
     }
 }
@@ -712,22 +713,22 @@ export function test_multiple_key_update(mutable t: &testing::T) {
             let mutable server_config = test_config_server.clone()
             server_config.min_version = VERSION_TLS13
             server_config.max_version = VERSION_TLS13
-            let mutable client = client(c, client_config)
-            let mutable server = server(s, server_config)
+            let mutable client_1 = client(c, client_config)
+            let mutable server_1 = server(s, server_config)
             let client_handshake_done = Channel<struct {}>::new()
             concurrently { function() {
                 {
-                    let err = client.handshake()
+                    let err = client_1.handshake()
                     if err != nil {
                     }
                 }
                 client_handshake_done.close()
-                io::copy(io::discard, server)
+                io::copy(io::discard, server_1)
             }() }
             {
-                let err = server.handshake()
+                let err = server_1.handshake()
                 if err != nil {
-                    t.common.fatalf("server handshake failed: %v\n", err)
+                    t.fatalf("server handshake failed: %v\n", err)
                 }
             }
             client_handshake_done.receive()
@@ -735,21 +736,21 @@ export function test_multiple_key_update(mutable t: &testing::T) {
             s.set_read_deadline(time::now().add(1 * time::SECOND))
             let (ku_msg, mutable err) = (&KeyUpdateMsg { update_requested: request_update }).marshal()
             if err != nil {
-                t.common.fatalf("failed to marshal key update message: %v", err)
+                t.fatalf("failed to marshal key update message: %v", err)
             }
-            client.out.mutex.lock()
+            client_1.out.mutex.lock()
             {
-                let (_, err) = client.write_record_locked(RECORD_TYPE_HANDSHAKE, ku_msg.extend(ku_msg))
+                let (_, err) = client_1.write_record_locked(RECORD_TYPE_HANDSHAKE, ku_msg.extend(ku_msg))
                 if err != nil {
-                    t.common.fatalf("failed to write key update messages: %v", err)
+                    t.fatalf("failed to write key update messages: %v", err)
                 }
             }
-            client.out.mutex.unlock()
-            (_, err) = io::copy(io::discard, client)
+            client_1.out.mutex.unlock()
+            (_, err) = io::copy(io::discard, client_1)
             if err == nil {
-                t.common.fatal("expected multiple key update messages to cause an error, got nil")
+                t.fatal("expected multiple key update messages to cause an error, got nil")
             } else if not strings::has_suffix(err.error(), "tls: unexpected message") {
-                t.common.fatalf("unexpected error: %v", err)
+                t.fatalf("unexpected error: %v", err)
             }
         })
     }

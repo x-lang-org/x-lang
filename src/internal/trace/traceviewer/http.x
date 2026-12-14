@@ -16,7 +16,7 @@ export function main_handler(views: [View]) -> http::Handler {
         {
             let err = templ_main.execute(w, views)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -62,7 +62,7 @@ export function trace_handler() -> http::Handler {
         {
             let err = r.parse_form()
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -76,7 +76,7 @@ export function trace_handler() -> http::Handler {
 let templ_trace = "\n<html>\n<head>\n<script src=\"/static/webcomponents.min.js\"></script>\n<script>\n'use strict';\n\nfunction onTraceViewerImportFail() {\n  document.addEventListener('DOMContentLoaded', function() {\n    document.body.textContent =\n    '/static/trace_viewer_full.html is missing. File a bug in https://golang.org/issue';\n  });\n}\n</script>\n\n<link rel=\"import\" href=\"/static/trace_viewer_full.html\"\n      onerror=\"onTraceViewerImportFail(event)\">\n\n<style type=\"text/css\">\n  html, body {\n    box-sizing: border-box;\n    overflow: hidden;\n    margin: 0px;\n    padding: 0;\n    width: 100%;\n    height: 100%;\n  }\n  #trace-viewer {\n    width: 100%;\n    height: 100%;\n  }\n  #trace-viewer:focus {\n    outline: none;\n  }\n</style>\n<script>\n'use strict';\n(function() {\n  var viewer;\n  var url;\n  var model;\n\n  function load() {\n    var req = new XMLHttpRequest();\n    var isBinary = /[.]gz$/.test(url) || /[.]zip$/.test(url);\n    req.overrideMimeType('text/plain; charset=x-user-defined');\n    req.open('GET', url, true);\n    if (isBinary)\n      req.responseType = 'arraybuffer';\n\n    req.onreadystatechange = function(event) {\n      if (req.readyState !== 4)\n        return;\n\n      window.setTimeout(function() {\n        if (req.status === 200)\n          onResult(isBinary ? req.response : req.responseText);\n        else\n          onResultFail(req.status);\n      }, 0);\n    };\n    req.send(null);\n  }\n\n  function onResultFail(err) {\n    var overlay = new tr.ui.b.Overlay();\n    overlay.textContent = err + ': ' + url + ' could not be loaded';\n    overlay.title = 'Failed to fetch data';\n    overlay.visible = true;\n  }\n\n  function onResult(result) {\n    model = new tr.Model();\n    var opts = new tr.importer.ImportOptions();\n    opts.shiftWorldToZero = false;\n    var i = new tr.importer.Import(model, opts);\n    var p = i.importTracesWithProgressDialog([result]);\n    p.then(onModelLoaded, onImportFail);\n  }\n\n  function onModelLoaded() {\n    viewer.model = model;\n    viewer.viewTitle = \"trace\";\n\n    if (!model || model.bounds.isEmpty)\n      return;\n    var sel = window.location.hash.substr(1);\n    if (sel === '')\n      return;\n    var parts = sel.split(':');\n    var range = new (tr.b.Range || tr.b.math.Range)();\n    range.addValue(parseFloat(parts[0]));\n    range.addValue(parseFloat(parts[1]));\n    viewer.trackView.viewport.interestRange.set(range);\n  }\n\n  function onImportFail(err) {\n    var overlay = new tr.ui.b.Overlay();\n    overlay.textContent = tr.b.normalizeException(err).message;\n    overlay.title = 'Import error';\n    overlay.visible = true;\n  }\n\n  document.addEventListener('WebComponentsReady', function() {\n    var container = document.createElement('track-view-container');\n    container.id = 'track_view_container';\n\n    viewer = document.createElement('tr-ui-timeline-view');\n    viewer.track_view_container = container;\n    Polymer.dom(viewer).appendChild(container);\n\n    viewer.id = 'trace-viewer';\n    viewer.globalMode = true;\n    Polymer.dom(document.body).appendChild(viewer);\n\n    url = '/jsontrace?{{PARAMS}}';\n    load();\n  });\n}());\n</script>\n</head>\n<body>\n</body>\n</html>\n"
 
 //go:embed static/trace_viewer_full.html static/webcomponents.min.js
-let mutable static_content = embed::FS {}
+let mutable static_content: embed::FS
 
 export function static_handler() -> http::Handler {
     return http::file_server(http::fs(static_content))

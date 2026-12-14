@@ -140,7 +140,7 @@ export function (mutable w: &Writer).close() -> Error {
             sb.uint16(size)
             h.file_header.extra = h.file_header.extra.extend(buf[..<4 + size])
         }
-        let buf: [byte; 46] = ([byte; 46])::zero()
+        let buf: [byte; DIRECTORY_HEADER_LEN] = ([byte; 46])::zero()
         let mutable b = buf[..] as WriteBuf
         b.uint32(DIRECTORY_HEADER_SIGNATURE as uint32)
         b.uint16(h.file_header.creator_version)
@@ -194,7 +194,7 @@ export function (mutable w: &Writer).close() -> Error {
         }
     }
     if used_zip64 or records >= UINT16MAX or size >= UINT32MAX or offset >= UINT32MAX {
-        let buf: [byte; 76] = ([byte; 76])::zero()
+        let buf: [byte; DIRECTORY64_END_LEN + DIRECTORY64_LOC_LEN] = ([byte; 76])::zero()
         let mutable b = buf[..] as WriteBuf
         b.uint32(DIRECTORY64_END_SIGNATURE)
         b.uint64(DIRECTORY64_END_LEN - 12)
@@ -217,7 +217,7 @@ export function (mutable w: &Writer).close() -> Error {
             }
         }
     }
-    let buf: [byte; 22] = ([byte; 22])::zero()
+    let buf: [byte; DIRECTORY_END_LEN] = ([byte; 22])::zero()
     let mutable b = buf[..] as WriteBuf
     b.uint32(DIRECTORY_END_SIGNATURE as uint32)
     b = b[4..]
@@ -388,7 +388,7 @@ function write_header(w: io::Writer, mutable h: &Header) -> Error {
         b.uint64(h.file_header.uncompressed_size64)
         b.uint64(h.file_header.compressed_size64)
     }
-    let buf: [byte; 30] = ([byte; 30])::zero()
+    let buf: [byte; FILE_HEADER_LEN] = ([byte; 30])::zero()
     let mutable b = buf[..] as WriteBuf
     b.uint32(FILE_HEADER_SIGNATURE as uint32)
     b.uint16(reader_version)
@@ -566,7 +566,7 @@ export function (DirWriter).write(b: [byte]) -> (integer, Error) {
 }
 
 struct FileWriter {
-    header: &Header,
+    export header: &Header,
     zipw: io::Writer,
     raw_count: &CountWriter,
     comp: io::WriteCloser,

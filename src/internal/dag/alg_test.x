@@ -20,7 +20,7 @@ export function test_topo(mutable t: &testing::T) {
     let got = g.topo()
     let want_nodes = strings::fields("d c b a")
     if not slices::equal(want_nodes, got) {
-        t.common.fatalf("want topo sort %v, got %v", want_nodes, got)
+        t.fatalf("want topo sort %v, got %v", want_nodes, got)
     }
 }
 

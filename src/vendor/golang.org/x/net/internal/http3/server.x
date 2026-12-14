@@ -682,6 +682,7 @@ function (mutable rw: &ResponseWriter).trim_write_locked(b: [byte]) -> ([byte], 
 
 export function (mutable rw: &ResponseWriter).write(mutable b: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
+    _ = err
     rw.write_header(http::STATUS_OK)
     rw.mu.lock()
     defer rw.mu.unlock()

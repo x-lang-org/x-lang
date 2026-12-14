@@ -16,10 +16,10 @@ function p256_ord_inverse(mutable t: &testing::T, mutable k: &[uint64; 4]) {
     if err != nil {
         when goarch::GOARCH is {
             "amd64" | "arm64" => {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             _ => {
-                t.common.skip("this GOARCH didn't have P256OrdInverse in v1.0/v1.26")
+                t.skip("this GOARCH didn't have P256OrdInverse in v1.0/v1.26")
             }
         }
     }

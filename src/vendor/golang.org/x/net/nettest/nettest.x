@@ -17,19 +17,19 @@ import strings
 import sync
 import time
 
-let mutable stack_once = sync::Once {}
+let mutable stack_once: sync::Once
 
-let mutable ipv4_enabled: boolean = false
+let mutable ipv4_enabled: boolean
 
-let mutable can_listen_tcp4_on_loopback: boolean = false
+let mutable can_listen_tcp4_on_loopback: boolean
 
-let mutable ipv6_enabled: boolean = false
+let mutable ipv6_enabled: boolean
 
-let mutable can_listen_tcp6_on_loopback: boolean = false
+let mutable can_listen_tcp6_on_loopback: boolean
 
-let mutable un_strm_dgram_enabled: boolean = false
+let mutable un_strm_dgram_enabled: boolean
 
-let mutable raw_socket_sess: boolean = false
+let mutable raw_socket_sess: boolean
 
 let a_long_time_ago = time::unix(233431200, 0)
 

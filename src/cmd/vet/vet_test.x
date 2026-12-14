@@ -61,12 +61,12 @@ export function test_vet(mutable t: &testing::T) {
             let dir = filepath::join("testdata", pkg)
             let (gos, mutable err) = filepath::glob(filepath::join(dir, "*.go"))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable asms: [string] = nil
             (asms, err) = filepath::glob(filepath::join(dir, "*.s"))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable files: [string] = nil
             files = files.extend(gos)
@@ -86,8 +86,8 @@ export function test_vet(mutable t: &testing::T) {
         {
             let err = error_check(stderr, false, filename, filepath::base(filename))
             if err != nil {
-                t.common.errorf("error check failed: %s", err)
-                t.common.logf("vet stderr:\n<<%s>>", cmd.stderr)
+                t.errorf("error check failed: %s", err)
+                t.logf("vet stderr:\n<<%s>>", cmd.stderr)
             }
         }
     })
@@ -103,8 +103,8 @@ export function test_vet(mutable t: &testing::T) {
         {
             let err = error_check(stderr, false, filename, filepath::base(filename))
             if err != nil {
-                t.common.errorf("error check failed: %s", err)
-                t.common.logf("vet stderr:\n<<%s>>", cmd.stderr)
+                t.errorf("error check failed: %s", err)
+                t.logf("vet stderr:\n<<%s>>", cmd.stderr)
             }
         }
     })
@@ -121,8 +121,8 @@ function errchk(mutable c: &exec::Cmd, files: [string], mutable t: &testing::T) 
     {
         let (_, ok) = try_as<&exec::ExitError>(err)
         if not ok {
-            t.common.logf("vet output:\n<<%s>>", output)
-            t.common.fatal(err)
+            t.logf("vet output:\n<<%s>>", output)
+            t.fatal(err)
         }
     }
     let mutable fullshort = ([string])::with_capacity(files.length() * 2)
@@ -131,7 +131,7 @@ function errchk(mutable c: &exec::Cmd, files: [string], mutable t: &testing::T) 
     }
     err = error_check(output as string, false, fullshort...)
     if err != nil {
-        t.common.errorf("error check failed: %s", err)
+        t.errorf("error check failed: %s", err)
     }
 }
 
@@ -141,19 +141,19 @@ export function test_tags(mutable t: &testing::T) {
     for (tag, want_file) in { "testtag": 1, "x testtag y": 1, "othertag": 2 } {
         t.run(tag, function(mutable t: &testing::T) {
             t.parallel()
-            t.common.logf("-tags=%s", tag)
+            t.logf("-tags=%s", tag)
             let mutable cmd = vet_cmd(t, "-tags=" + tag, "tagtest")
             let (output, err) = cmd.combined_output()
             let want = fmt::sprintf("file%d.go", want_file)
             let dontwant = fmt::sprintf("file%d.go", 3 - want_file)
             if not bytes::contains(output, filepath::join("tagtest", want) as [byte]) {
-                t.common.errorf("%s: %s was excluded, should be included", tag, want)
+                t.errorf("%s: %s was excluded, should be included", tag, want)
             }
             if bytes::contains(output, filepath::join("tagtest", dontwant) as [byte]) {
-                t.common.errorf("%s: %s was included, should be excluded", tag, dontwant)
+                t.errorf("%s: %s was included, should be excluded", tag, dontwant)
             }
-            if t.common.failed() {
-                t.common.logf("err=%s, output=<<%s>>", err, output)
+            if t.failed() {
+                t.logf("err=%s, output=<<%s>>", err, output)
             }
         })
     }

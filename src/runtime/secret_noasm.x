@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/secret_noasm.go
 module runtime
 
+import unsafe as _
+
+//go:linkname secret_erase_registers runtime.secretEraseRegisters
 function secret_erase_registers() {
     throw("runtime/secret.Do not supported yet")
 }

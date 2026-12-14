@@ -17,16 +17,16 @@ import testing
 // with allocation optimizations.
 export function skip_test_allocations(mutable t: &testing::T) {
     if boring::ENABLED {
-        t.common.skip("skipping allocations test with BoringCrypto")
+        t.skip("skipping allocations test with BoringCrypto")
     }
     if race::ENABLED or msan::ENABLED or asan::ENABLED {
-        t.common.skip("skipping allocations test with sanitizers")
+        t.skip("skipping allocations test with sanitizers")
     }
     if runtime::GOOS == "plan9" {
-        t.common.skip("skipping allocations test on plan9")
+        t.skip("skipping allocations test on plan9")
     }
     if runtime::GOARCH == "s390x" {
-        t.common.skip("skipping allocations test on s390x")
+        t.skip("skipping allocations test on s390x")
     }
     testenv::skip_if_optimization_off(t)
 }

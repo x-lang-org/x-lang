@@ -130,7 +130,7 @@ struct Progeffectscache {
 // nor do we care about empty structs (handled by the pointer check),
 // nor do we care about the fake PAUTOHEAP variables.
 function should_track(mutable n: &ir::Name) -> boolean {
-    return ((n.class == ir::PAUTO and n.mini_expr.mini_node.esc() != ir::ESC_HEAP) or n.class == ir::PPARAM or n.class == ir::PPARAMOUT) and n.mini_expr.type().has_pointers()
+    return ((n.class == ir::PAUTO and n.esc() != ir::ESC_HEAP) or n.class == ir::PPARAM or n.class == ir::PPARAMOUT) and n.type().has_pointers()
 }
 
 // getvariables returns the list of on-stack variables that we need to track
@@ -194,7 +194,7 @@ function (mutable lv: &Liveness).value_effects(v: &ssa::Value) -> (int32, LiveEf
             }
         }
     }
-    if n.class == ir::PPARAM and not n.addrtaken() and n.mini_expr.type().size() > types::ptr_size as int64 {
+    if n.class == ir::PPARAM and not n.addrtaken() and n.type().size() > types::ptr_size as int64 {
         lv.part_live_args[n] = true
     }
     let mutable effect: LiveEffect = 0
@@ -202,7 +202,7 @@ function (mutable lv: &Liveness).value_effects(v: &ssa::Value) -> (int32, LiveEf
         effect |= UEVAR
     }
     if e & ssa::SYM_WRITE != 0 {
-        if not isfat(n.mini_expr.type()) or v.op == ssa::OP_VAR_DEF {
+        if not isfat(n.type()) or v.op == ssa::OP_VAR_DEF {
             effect |= VARKILL
         } else if lv.conservative_writes {
             effect |= UEVAR
@@ -340,7 +340,7 @@ function (mutable lv: &Liveness).pointer_map(liveout: bitvec::BitVec, vars: [&ir
                         if node.frame_offset() < 0 {
                             lv.f.fatalf("Node %v has frameoffset %d\n", node.sym().name, node.frame_offset())
                         }
-                        typebits::set_no_check(node.mini_expr.type(), node.frame_offset(), args)
+                        typebits::set_no_check(node.type(), node.frame_offset(), args)
                         break
                     }
                     {
@@ -348,12 +348,12 @@ function (mutable lv: &Liveness).pointer_map(liveout: bitvec::BitVec, vars: [&ir
                             {
                                 let (mutable prev, ok) = slots_seen[node.frame_offset()]
                                 if ok {
-                                    base::fatalf_at(node.mini_expr.mini_node.pos(), "two vars live at pointerMap generation: %q and %q", prev.sym().name, node.sym().name)
+                                    base::fatalf_at(node.pos(), "two vars live at pointerMap generation: %q and %q", prev.sym().name, node.sym().name)
                                 }
                             }
                             slots_seen[node.frame_offset()] = node
                         }
-                        typebits::set(node.mini_expr.type(), node.frame_offset() + lv.stkptrsize, locals)
+                        typebits::set(node.type(), node.frame_offset() + lv.stkptrsize, locals)
                     }
                 }
                 ir::PAUTO => {
@@ -361,12 +361,12 @@ function (mutable lv: &Liveness).pointer_map(liveout: bitvec::BitVec, vars: [&ir
                         {
                             let (mutable prev, ok) = slots_seen[node.frame_offset()]
                             if ok {
-                                base::fatalf_at(node.mini_expr.mini_node.pos(), "two vars live at pointerMap generation: %q and %q", prev.sym().name, node.sym().name)
+                                base::fatalf_at(node.pos(), "two vars live at pointerMap generation: %q and %q", prev.sym().name, node.sym().name)
                             }
                         }
                         slots_seen[node.frame_offset()] = node
                     }
-                    typebits::set(node.mini_expr.type(), node.frame_offset() + lv.stkptrsize, locals)
+                    typebits::set(node.type(), node.frame_offset() + lv.stkptrsize, locals)
                 }
             }
             i += 1
@@ -645,7 +645,7 @@ function (mutable lv: &Liveness).epilogue() {
                 if n.class == ir::PPARAM {
                     continue
                 }
-                base::fatalf_at(n.mini_expr.mini_node.pos(), "bad live variable at entry of %v: %L", lv.fn.nname, n)
+                base::fatalf_at(n.pos(), "bad live variable at entry of %v: %L", lv.fn.nname, n)
             }
             let live = &lv.livevars[index]
             live.or(*live, liveout)
@@ -741,7 +741,7 @@ function (mutable lv: &Liveness).enable_clobber() {
 // Inserts code to clobber pointer slots in all the dead variables (locals and args)
 // at every synchronous safepoint in b.
 function (mutable lv: &Liveness).clobber(mutable b: &ssa::Block) {
-    let mutable old_sched = ([&ssa::Value])::with_length(0).extend(b.values)
+    let mutable old_sched = (nil as [&ssa::Value]).extend(b.values)
     b.values = b.values[..<0]
     let mutable idx = 0
     if b == lv.f.entry {
@@ -780,7 +780,7 @@ function clobber(lv: &Liveness, b: &ssa::Block, live: bitvec::BitVec) {
 // clobber_var generates code to trash the pointers in v.
 // Clobbering instructions are added to the end of b.Values.
 function clobber_var(b: &ssa::Block, mutable v: &ir::Name) {
-    clobber_walk(b, v, 0, v.mini_expr.type())
+    clobber_walk(b, v, 0, v.type())
 }
 
 // b = block to which we append instructions
@@ -864,7 +864,7 @@ export function (mutable lv: &Liveness).format(v: &ssa::Value) -> string {
 }
 
 function (mutable lv: &Liveness).format_inner(v: &ssa::Value, live: bitvec::BitVec) -> (src::XPos, string) {
-    let mutable pos = lv.fn.nname.mini_expr.mini_node.pos()
+    let mutable pos = lv.fn.nname.pos()
     if v != nil {
         pos = v.pos
     }
@@ -972,7 +972,7 @@ function (mutable lv: &Liveness).print_debug() {
         }
         if b == lv.f.entry {
             let live = lv.stack_maps[0]
-            fmt::printf("(%s) function entry\n", base::fmt_pos(lv.fn.nname.mini_expr.mini_node.pos()))
+            fmt::printf("(%s) function entry\n", base::fmt_pos(lv.fn.nname.pos()))
             fmt::printf("\tlive=")
             printed = false
             for (j, n) in lv.vars {
@@ -1052,19 +1052,19 @@ function (mutable lv: &Liveness).emit() -> (&obj::LSym, &obj::LSym) {
     }
     let mutable max_args: int64 = 0
     if max_arg_node != nil {
-        max_args = max_arg_node.frame_offset() + types::ptr_data_size(max_arg_node.mini_expr.type())
+        max_args = max_arg_node.frame_offset() + types::ptr_data_size(max_arg_node.type())
     }
     let max_locals = lv.stkptrsize
     let mutable args_sym_tmp = obj::LSym {}
     let mutable live_sym_tmp = obj::LSym {}
     let args = bitvec::new((max_args / (types::ptr_size as int64)) as int32)
-    let mutable aoff = objw::uint32(&args_sym_tmp, 0, lv.stack_maps.length() as uint32)
-    aoff = objw::uint32(&args_sym_tmp, aoff, args.n as uint32)
+    let mutable aoff = objw::uint32_val(&args_sym_tmp, 0, lv.stack_maps.length() as uint32)
+    aoff = objw::uint32_val(&args_sym_tmp, aoff, args.n as uint32)
     let locals = bitvec::new((max_locals / (types::ptr_size as int64)) as int32)
-    let mutable loff = objw::uint32(&live_sym_tmp, 0, lv.stack_maps.length() as uint32)
-    loff = objw::uint32(&live_sym_tmp, loff, locals.n as uint32)
-    check_stackmap_overflow(args, lv.stack_maps.length(), lv.fn.mini_node.pos())
-    check_stackmap_overflow(locals, lv.stack_maps.length(), lv.fn.mini_node.pos())
+    let mutable loff = objw::uint32_val(&live_sym_tmp, 0, lv.stack_maps.length() as uint32)
+    loff = objw::uint32_val(&live_sym_tmp, loff, locals.n as uint32)
+    check_stackmap_overflow(args, lv.stack_maps.length(), lv.fn.pos())
+    check_stackmap_overflow(locals, lv.stack_maps.length(), lv.fn.pos())
     for live in lv.stack_maps {
         args.clear()
         locals.clear()
@@ -1145,7 +1145,7 @@ export function compute(curfn: &ir::Func, f: &ssa::Func, stkptrsize: int64, muta
 function (mutable lv: &Liveness).emit_stack_objects() -> &obj::LSym {
     let mutable vars: [&ir::Name] = nil
     for n in lv.fn.dcl {
-        if should_track(n) and n.addrtaken() and n.mini_expr.mini_node.esc() != ir::ESC_HEAP {
+        if should_track(n) and n.addrtaken() and n.esc() != ir::ESC_HEAP {
             vars = vars.appending(n)
         }
     }
@@ -1160,26 +1160,26 @@ function (mutable lv: &Liveness).emit_stack_objects() -> &obj::LSym {
     x.align = types::ptr_size as int16
     lv.fn.l_sym.func().stack_objects = x
     let mutable off = 0
-    off = objw::uintptr(x, off, vars.length() as uint64)
+    off = objw::uintptr_val(x, off, vars.length() as uint64)
     for v in vars {
         let frame_offset = v.frame_offset()
         if frame_offset != frame_offset as int32 as int64 {
             base::fatalf("frame offset too big: %v %d", v, frame_offset)
         }
-        off = objw::uint32(x, off, frame_offset as uint32)
-        let mutable t = v.mini_expr.type()
+        off = objw::uint32_val(x, off, frame_offset as uint32)
+        let mutable t = v.type()
         let sz = t.size()
         if sz != sz as int32 as int64 {
             base::fatalf("stack object too big: %v of type %v, size %d", v, t, sz)
         }
         let (lsym, ptr_bytes) = reflectdata::gc_sym(t, false)
-        off = objw::uint32(x, off, sz as uint32)
-        off = objw::uint32(x, off, ptr_bytes as uint32)
+        off = objw::uint32_val(x, off, sz as uint32)
+        off = objw::uint32_val(x, off, ptr_bytes as uint32)
         off = objw::sym_ptr_off(x, off, lsym)
     }
     if base::flag.live != 0 {
         for v in vars {
-            base::warnf_at(v.mini_expr.mini_node.pos(), "stack object %v %v", v, v.mini_expr.type())
+            base::warnf_at(v.pos(), "stack object %v %v", v, v.type())
         }
     }
     return x
@@ -1236,11 +1236,11 @@ export function write_func_map(mutable fn: &ir::Func, mutable abi_info: &abi::AB
     if fn.type().num_results() > 0 {
         nbitmap = 2
     }
-    check_stackmap_overflow(bv, nbitmap, fn.mini_node.pos())
+    check_stackmap_overflow(bv, nbitmap, fn.pos())
     let mutable lsym = base::ctxt.lookup(fn.l_sym.name + ".args_stackmap")
     lsym.attribute.set(obj::ATTR_LINKNAME, true)
-    let mutable off = objw::uint32(lsym, 0, nbitmap as uint32)
-    off = objw::uint32(lsym, off, bv.n as uint32)
+    let mutable off = objw::uint32_val(lsym, 0, nbitmap as uint32)
+    off = objw::uint32_val(lsym, off, bv.n as uint32)
     off = objw::bit_vec(lsym, off, bv)
     if fn.type().num_results() > 0 {
         for p in abi_info.out_params() {

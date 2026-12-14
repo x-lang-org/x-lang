@@ -10,7 +10,7 @@ import crypto.sha256
 import encoding.pem
 import sync
 
-type Sum224 = [byte; 28]
+type Sum224 = [byte; sha256::SIZE224]
 
 // CertPool is a set of certificates.
 export struct CertPool {

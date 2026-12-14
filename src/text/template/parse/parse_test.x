@@ -10,7 +10,7 @@ import fmt
 import strings
 import testing
 
-let debug = flag::bool("debug", false, "show the errors produced by the main tests")
+let debug = flag::bool_val("debug", false, "show the errors produced by the main tests")
 
 struct NumberTest {
     text: string,
@@ -486,11 +486,11 @@ export function test_number_parse(mutable t: &testing::T) {
         let (n, err) = tree.new_number(0, test.text, typ)
         let ok = test.is_int or test.is_uint or test.is_float or test.is_complex
         if ok and err != nil {
-            t.common.errorf("unexpected error for %q: %s", test.text, err)
+            t.errorf("unexpected error for %q: %s", test.text, err)
             continue
         }
         if not ok and err == nil {
-            t.common.errorf("expected error for %q", test.text)
+            t.errorf("expected error for %q", test.text)
             continue
         }
         if not ok {
@@ -500,47 +500,47 @@ export function test_number_parse(mutable t: &testing::T) {
             continue
         }
         if n.is_complex != test.is_complex {
-            t.common.errorf("complex incorrect for %q; should be %t", test.text, test.is_complex)
+            t.errorf("complex incorrect for %q; should be %t", test.text, test.is_complex)
         }
         if test.is_int {
             if not n.is_int {
-                t.common.errorf("expected integer for %q", test.text)
+                t.errorf("expected integer for %q", test.text)
             }
             if n.int64 != test.int64 {
-                t.common.errorf("int64 for %q should be %d Is %d", test.text, test.int64, n.int64)
+                t.errorf("int64 for %q should be %d Is %d", test.text, test.int64, n.int64)
             }
         } else if n.is_int {
-            t.common.errorf("did not expect integer for %q", test.text)
+            t.errorf("did not expect integer for %q", test.text)
         }
         if test.is_uint {
             if not n.is_uint {
-                t.common.errorf("expected unsigned integer for %q", test.text)
+                t.errorf("expected unsigned integer for %q", test.text)
             }
             if n.uint64 != test.uint64 {
-                t.common.errorf("uint64 for %q should be %d Is %d", test.text, test.uint64, n.uint64)
+                t.errorf("uint64 for %q should be %d Is %d", test.text, test.uint64, n.uint64)
             }
         } else if n.is_uint {
-            t.common.errorf("did not expect unsigned integer for %q", test.text)
+            t.errorf("did not expect unsigned integer for %q", test.text)
         }
         if test.is_float {
             if not n.is_float {
-                t.common.errorf("expected float for %q", test.text)
+                t.errorf("expected float for %q", test.text)
             }
             if n.float64 != test.float64 {
-                t.common.errorf("float64 for %q should be %g Is %g", test.text, test.float64, n.float64)
+                t.errorf("float64 for %q should be %g Is %g", test.text, test.float64, n.float64)
             }
         } else if n.is_float {
-            t.common.errorf("did not expect float for %q", test.text)
+            t.errorf("did not expect float for %q", test.text)
         }
         if test.is_complex {
             if not n.is_complex {
-                t.common.errorf("expected complex for %q", test.text)
+                t.errorf("expected complex for %q", test.text)
             }
             if n.complex128 != test.complex128 {
-                t.common.errorf("complex128 for %q should be %g Is %g", test.text, test.complex128, n.complex128)
+                t.errorf("complex128 for %q should be %g Is %g", test.text, test.complex128, n.complex128)
             }
         } else if n.is_complex {
-            t.common.errorf("did not expect complex for %q", test.text)
+            t.errorf("did not expect complex for %q", test.text)
         }
     }
 }
@@ -719,11 +719,11 @@ function test_parse_inner(do_copy: boolean, mutable t: &testing::T) {
         let (mutable tmpl, err) = new(test.name).parse(test.input, "", "", ({string: &Tree})::new(), builtins)
         when {
             err == nil and not test.ok => {
-                t.common.errorf("%q: expected error; got none", test.name)
+                t.errorf("%q: expected error; got none", test.name)
                 continue
             }
             err != nil and test.ok => {
-                t.common.errorf("%q: unexpected error: %v", test.name, err)
+                t.errorf("%q: unexpected error: %v", test.name, err)
                 continue
             }
             err != nil and not test.ok => {
@@ -740,7 +740,7 @@ function test_parse_inner(do_copy: boolean, mutable t: &testing::T) {
             result = tmpl.root.string()
         }
         if result != test.result {
-            t.common.errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.result)
+            t.errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.result)
         }
     }
 }
@@ -759,24 +759,24 @@ export function test_parse_with_comments(mutable t: &testing::T) {
     defer function() {
         text_format = "%s"
     }()
-    let tests: [ParseTest; 4] = [ParseTest { name: "comment", input: "{{/*\n\n\n*/}}", ok: NO_ERROR, result: "{{/*\n\n\n*/}}" }, ParseTest { name: "comment trim left", input: "x \r\n\t{{- /* hi */}}", ok: NO_ERROR, result: "\"x\"{{/* hi */}}" }, ParseTest { name: "comment trim right", input: "{{/* hi */ -}}\n\n\ty", ok: NO_ERROR, result: "{{/* hi */}}\"y\"" }, ParseTest {
+    let tests = ([ParseTest; 4]) { ParseTest { name: "comment", input: "{{/*\n\n\n*/}}", ok: NO_ERROR, result: "{{/*\n\n\n*/}}" }, ParseTest { name: "comment trim left", input: "x \r\n\t{{- /* hi */}}", ok: NO_ERROR, result: "\"x\"{{/* hi */}}" }, ParseTest { name: "comment trim right", input: "{{/* hi */ -}}\n\n\ty", ok: NO_ERROR, result: "{{/* hi */}}\"y\"" }, ParseTest {
         name: "comment trim left and right",
         input: "x \r\n\t{{- /* */ -}}\n\n\ty",
         ok: NO_ERROR,
         result: "\"x\"{{/* */}}\"y\"",
-    }]
+    } }
     for test in tests {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable tr = new(test.name)
             tr.mode = PARSE_COMMENTS
             let (mutable tmpl, err) = tr.parse(test.input, "", "", ({string: &Tree})::new())
             if err != nil {
-                t.common.errorf("%q: expected error; got none", test.name)
+                t.errorf("%q: expected error; got none", test.name)
             }
             {
                 let result = tmpl.root.string()
                 if result != test.result {
-                    t.common.errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.result)
+                    t.errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.result)
                 }
             }
         })
@@ -794,13 +794,13 @@ export function test_delims_string_roundtrip(mutable t: &testing::T) {
         tr.mode = PARSE_COMMENTS
         let (mutable tmpl, err) = tr.parse(input, LEFT, RIGHT, ({string: &Tree})::new())
         if err != nil {
-            t.common.errorf("%q: unexpected parse error: %v", input, err)
+            t.errorf("%q: unexpected parse error: %v", input, err)
             continue
         }
         {
             let got = tmpl.root.string()
             if got != input {
-                t.common.errorf("got\n\t%q\nexpected\n\t%q", got, input)
+                t.errorf("got\n\t%q\nexpected\n\t%q", got, input)
             }
         }
     }
@@ -818,13 +818,13 @@ export function test_keywords_and_funcs(mutable t: &testing::T) {
         } }
         let (tmpl, err) = new("").parse(inp, "", "", ({string: &Tree})::new(), funcs_with_keyword_func)
         if err != nil or tmpl == nil {
-            t.common.errorf("with break func: unexpected error: %v", err)
+            t.errorf("with break func: unexpected error: %v", err)
         }
     }
     {
         let (tmpl, err) = new("").parse(inp, "", "", ({string: &Tree})::new(), ({string: any})::new())
         if err == nil or tmpl != nil {
-            t.common.errorf("without break func: expected error; got none")
+            t.errorf("without break func: expected error; got none")
         }
     }
 }
@@ -839,13 +839,13 @@ export function test_skip_func_check(mutable t: &testing::T) {
     tr.mode = SKIP_FUNC_CHECK
     let (mutable tmpl, err) = tr.parse("{{fn 1 2}}", "", "", ({string: &Tree})::new())
     if err != nil {
-        t.common.fatalf("unexpected error: %v", err)
+        t.fatalf("unexpected error: %v", err)
     }
     let expected = "{{fn 1 2}}"
     {
         let result = tmpl.root.string()
         if result != expected {
-            t.common.errorf("got\n\t%v\nexpected\n\t%v", result, expected)
+            t.errorf("got\n\t%v\nexpected\n\t%v", result, expected)
         }
     }
 }
@@ -869,18 +869,18 @@ let is_empty_tests: [IsEmptyTest] = [
 
 export function test_is_empty(mutable t: &testing::T) {
     if not is_empty_tree(nil) {
-        t.common.errorf("nil tree is not empty")
+        t.errorf("nil tree is not empty")
     }
     for test in is_empty_tests {
         let (tree, err) = new("root").parse(test.input, "", "", ({string: &Tree})::new(), nil)
         if err != nil {
-            t.common.errorf("%q: unexpected error: %v", test.name, err)
+            t.errorf("%q: unexpected error: %v", test.name, err)
             continue
         }
         {
             let empty = is_empty_tree(tree.root)
             if empty != test.empty {
-                t.common.errorf("%q: expected %t got %t", test.name, test.empty, empty)
+                t.errorf("%q: expected %t got %t", test.name, test.empty, empty)
             }
         }
     }
@@ -889,16 +889,16 @@ export function test_is_empty(mutable t: &testing::T) {
 export function test_error_context_with_tree_copy(mutable t: &testing::T) {
     let (mutable tree, err) = new("root").parse("{{if true}}{{end}}", "", "", ({string: &Tree})::new(), nil)
     if err != nil {
-        t.common.fatalf("unexpected tree parse failure: %v", err)
+        t.fatalf("unexpected tree parse failure: %v", err)
     }
     let mutable tree_copy = tree.copy()
     let (want_location, want_context) = tree.error_context(tree.root.nodes[0])
     let (got_location, got_context) = tree_copy.error_context(tree_copy.root.nodes[0])
     if want_location != got_location {
-        t.common.errorf("wrong error location want %q got %q", want_location, got_location)
+        t.errorf("wrong error location want %q got %q", want_location, got_location)
     }
     if want_context != got_context {
-        t.common.errorf("wrong error location want %q got %q", want_context, got_context)
+        t.errorf("wrong error location want %q got %q", want_context, got_context)
     }
 }
 
@@ -965,10 +965,10 @@ export function test_errors(mutable t: &testing::T) {
         t.run(test.name, function(mutable t: &testing::T) {
             let (_, err) = new(test.name).parse(test.input, "", "", ({string: &Tree})::new())
             if err == nil {
-                t.common.fatalf("expected error %q, got nil", test.result)
+                t.fatalf("expected error %q, got nil", test.result)
             }
             if not strings::contains(err.error(), test.result) {
-                t.common.fatalf("error %q does not contain %q", err, test.result)
+                t.fatalf("error %q does not contain %q", err, test.result)
             }
         })
     }
@@ -981,24 +981,24 @@ export function test_block(mutable t: &testing::T) {
     let tree_set = ({string: &Tree})::new()
     let (mutable tmpl, err) = new("outer").parse(INPUT, "", "", tree_set, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = tmpl.root.string()
         let w = OUTER
         if g != w {
-            t.common.errorf("outer template = %q, want %q", g, w)
+            t.errorf("outer template = %q, want %q", g, w)
         }
     }
     let mutable in_tmpl = tree_set["inner"]
     if in_tmpl == nil {
-        t.common.fatal("block did not define template")
+        t.fatal("block did not define template")
     }
     {
         let g = in_tmpl.root.string()
         let w = INNER
         if g != w {
-            t.common.errorf("inner template = %q, want %q", g, w)
+            t.errorf("inner template = %q, want %q", g, w)
         }
     }
 }
@@ -1009,7 +1009,7 @@ export function test_line_num(mutable t: &testing::T) {
     let text = strings::repeat("{{printf 1234}}\n", COUNT)
     let (tree, err) = new("bench").parse(text, "", "", ({string: &Tree})::new(), builtins)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let nodes = tree.root.nodes
     {
@@ -1018,11 +1018,11 @@ export function test_line_num(mutable t: &testing::T) {
             let line = 1 + i / 2
             let action = assert_as<&ActionNode>(nodes[i])
             if action.line != line {
-                t.common.errorf("line %d: action is line %d", line, action.line)
+                t.errorf("line %d: action is line %d", line, action.line)
             }
             let pipe = action.pipe
             if pipe.line != line {
-                t.common.errorf("line %d: pipe is line %d", line, pipe.line)
+                t.errorf("line %d: pipe is line %d", line, pipe.line)
             }
             i += 2
         }
@@ -1036,16 +1036,16 @@ export function benchmark_parse_large(mutable b: &testing::B) {
         while i < b.n {
             let (_, err) = new("bench").parse(text, "", "", ({string: &Tree})::new(), builtins)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             i += 1
         }
     }
 }
 
-let mutable sinkv: string = ""
+let mutable sinkv: string
 
-let mutable sinkl: string = ""
+let mutable sinkl: string
 
 export function benchmark_variable_string(mutable b: &testing::B) {
     let mutable v = &VariableNode { ident: ["$", "A", "BB", "CCC", "THIS_IS_THE_VARIABLE_BEING_PROCESSED"] }
@@ -1059,7 +1059,7 @@ export function benchmark_variable_string(mutable b: &testing::B) {
         }
     }
     if sinkv == "" {
-        b.common.fatal("Benchmark was not run")
+        b.fatal("Benchmark was not run")
     }
 }
 
@@ -1067,7 +1067,7 @@ export function benchmark_list_string(mutable b: &testing::B) {
     let text = "\n{{(printf .Field1.Field2.Field3).Value}}\n{{$x := (printf .Field1.Field2.Field3).Value}}\n{{$y := (printf $x.Field1.Field2.Field3).Value}}\n{{$z := $y.Field1.Field2.Field3}}\n{{if contains $y $z}}\n\t{{printf \"%q\" $y}}\n{{else}}\n\t{{printf \"%q\" $x}}\n{{end}}\n{{with $z.Field1 | contains \"boring\"}}\n\t{{printf \"%q\" . | printf \"%s\"}}\n{{else}}\n\t{{printf \"%d %d %d\" 11 11 11}}\n\t{{printf \"%d %d %s\" 22 22 $x.Field1.Field2.Field3 | printf \"%s\"}}\n\t{{printf \"%v\" (contains $z.Field1.Field2 $y)}}\n{{end}}\n"
     let (mutable tree, err) = new("bench").parse(text, "", "", ({string: &Tree})::new(), builtins)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     b.reset_timer()
     b.report_allocs()
@@ -1079,6 +1079,6 @@ export function benchmark_list_string(mutable b: &testing::B) {
         }
     }
     if sinkl == "" {
-        b.common.fatal("Benchmark was not run")
+        b.fatal("Benchmark was not run")
     }
 }

@@ -162,12 +162,12 @@ struct EcdhWycheproofTV {
 // run_ecdh_wycheproof_test runs test logic common to the three ECDH test schemas
 // we process in this file.
 function run_ecdh_wycheproof_test(mutable t: &testing::T, curve: ecdh::Curve, expected_key_size: integer, flags_should_pass: {string: boolean}, tv: EcdhWycheproofTV, parse_pub: ([byte]) -> (&ecdh::PublicKey, Error)) {
-    t.common.helper()
+    t.helper()
     let should_pass = wycheproof::should_pass(t, tv.result, tv.flags, flags_should_pass)
     let (pub, mutable err) = parse_pub(wycheproof::must_decode_hex(tv.public))
     if err != nil {
         if should_pass {
-            t.common.errorf("parsePub: %v", err)
+            t.errorf("parsePub: %v", err)
         }
         return
     }
@@ -176,7 +176,7 @@ function run_ecdh_wycheproof_test(mutable t: &testing::T, curve: ecdh::Curve, ex
     (priv, err) = curve.new_private_key(priv_bytes)
     if err != nil {
         if should_pass and priv_bytes.length() == expected_key_size {
-            t.common.errorf("NewPrivateKey: %v", err)
+            t.errorf("NewPrivateKey: %v", err)
         }
         return
     }
@@ -184,18 +184,18 @@ function run_ecdh_wycheproof_test(mutable t: &testing::T, curve: ecdh::Curve, ex
     (x, err) = priv.ecdh(pub)
     if err != nil {
         if should_pass {
-            t.common.fatalf("ECDH: %v", err)
+            t.fatalf("ECDH: %v", err)
         }
         return
     }
     let shared = wycheproof::must_decode_hex(tv.shared)
     if should_pass {
         if not bytes::equal(shared, x) {
-            t.common.errorf("ECDH = %x, want %x", x, shared)
+            t.errorf("ECDH = %x, want %x", x, shared)
         }
     } else if tv.result == "invalid" {
         if bytes::equal(shared, x) {
-            t.common.errorf("ECDH = %x, want anything else", x)
+            t.errorf("ECDH = %x, want anything else", x)
         }
     }
 }

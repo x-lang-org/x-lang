@@ -20,11 +20,11 @@ export function test_unmarshal_feed(mutable t: &testing::T) {
     {
         let err = unmarshal(ATOM_FEED_STRING as [byte], &f)
         if err != nil {
-            t.common.fatalf("Unmarshal: %s", err)
+            t.fatalf("Unmarshal: %s", err)
         }
     }
     if not reflect::deep_equal(f, atom_feed) {
-        t.common.fatalf("have %#v\nwant %#v", f, atom_feed)
+        t.fatalf("have %#v\nwant %#v", f, atom_feed)
     }
 }
 
@@ -146,11 +146,11 @@ export function test_unmarshal_paths(mutable t: &testing::T) {
         {
             let err = unmarshal(PATH_TEST_STRING as [byte], v)
             if err != nil {
-                t.common.fatalf("Unmarshal: %s", err)
+                t.fatalf("Unmarshal: %s", err)
             }
         }
         if not reflect::deep_equal(v, pt) {
-            t.common.fatalf("have %#v\nwant %#v", v, pt)
+            t.fatalf("have %#v\nwant %#v", v, pt)
         }
     }
 }
@@ -203,7 +203,7 @@ export function test_unmarshal_bad_paths(mutable t: &testing::T) {
     for tt in bad_path_tests {
         let err = unmarshal(PATH_TEST_STRING as [byte], tt.v)
         if not reflect::deep_equal(err, tt.e) {
-            t.common.fatalf("Unmarshal with %#v didn't fail properly:\nhave %#v,\nwant %#v", tt.v, err, tt.e)
+            t.fatalf("Unmarshal with %#v didn't fail properly:\nhave %#v,\nwant %#v", tt.v, err, tt.e)
         }
     }
 }
@@ -222,11 +222,11 @@ export function test_unmarshal_without_name_type(mutable t: &testing::T) {
     {
         let err = unmarshal(WITHOUT_NAME_TYPE_DATA as [byte], &x)
         if err != nil {
-            t.common.fatalf("Unmarshal: %s", err)
+            t.fatalf("Unmarshal: %s", err)
         }
     }
     if x.attr != OK {
-        t.common.fatalf("have %v\nwant %v", x.attr, OK)
+        t.fatalf("have %v\nwant %v", x.attr, OK)
     }
 }
 
@@ -245,35 +245,35 @@ export function test_unmarshal_attr(mutable t: &testing::T) {
     {
         let err = unmarshal(x, p1)
         if err != nil {
-            t.common.fatalf("Unmarshal: %s", err)
+            t.fatalf("Unmarshal: %s", err)
         }
     }
     if p1.int == nil {
-        t.common.fatalf("Unmarshal failed in to *int field")
+        t.fatalf("Unmarshal failed in to *int field")
     } else if *p1.int != 1 {
-        t.common.fatalf("Unmarshal with %s failed:\nhave %#v,\n want %#v", x, p1.int, 1)
+        t.fatalf("Unmarshal with %s failed:\nhave %#v,\n want %#v", x, p1.int, 1)
     }
     let p2 = &ParamVal {}
     {
         let err = unmarshal(x, p2)
         if err != nil {
-            t.common.fatalf("Unmarshal: %s", err)
+            t.fatalf("Unmarshal: %s", err)
         }
     }
     if p2.int != 1 {
-        t.common.fatalf("Unmarshal with %s failed:\nhave %#v,\n want %#v", x, p2.int, 1)
+        t.fatalf("Unmarshal with %s failed:\nhave %#v,\n want %#v", x, p2.int, 1)
     }
     let p3 = &ParamStringPtr {}
     {
         let err = unmarshal(x, p3)
         if err != nil {
-            t.common.fatalf("Unmarshal: %s", err)
+            t.fatalf("Unmarshal: %s", err)
         }
     }
     if p3.int == nil {
-        t.common.fatalf("Unmarshal failed in to *string field")
+        t.fatalf("Unmarshal failed in to *string field")
     } else if *p3.int != "1" {
-        t.common.fatalf("Unmarshal with %s failed:\nhave %#v,\n want %#v", x, p3.int, 1)
+        t.fatalf("Unmarshal with %s failed:\nhave %#v,\n want %#v", x, p3.int, 1)
     }
 }
 
@@ -304,12 +304,12 @@ export function test_unmarshal_ns(mutable t: &testing::T) {
             err = unmarshal(tt.xml as [byte], &dst)
         }
         if err != nil {
-            t.common.errorf("#%d: Unmarshal: %v", i, err)
+            t.errorf("#%d: Unmarshal: %v", i, err)
             continue
         }
         let want = tt.tab
         if dst != want {
-            t.common.errorf("#%d: dst=%+v, want %+v", i, dst, want)
+            t.errorf("#%d: dst=%+v, want %+v", i, dst, want)
         }
     }
 }
@@ -318,12 +318,12 @@ export function test_marshal_ns(mutable t: &testing::T) {
     let mutable dst = Tables { h_table: "hello", f_table: "world" }
     let (data, err) = marshal(&dst)
     if err != nil {
-        t.common.fatalf("Marshal: %v", err)
+        t.fatalf("Marshal: %v", err)
     }
     let want = "<Tables><table xmlns=\"http://www.w3.org/TR/html4/\">hello</table><table xmlns=\"http://www.w3schools.com/furniture\">world</table></Tables>"
     let str = data as string
     if str != want {
-        t.common.errorf("have: %q\nwant: %q\n", str, want)
+        t.errorf("have: %q\nwant: %q\n", str, want)
     }
 }
 
@@ -365,12 +365,12 @@ export function test_unmarshal_ns_attr(mutable t: &testing::T) {
             err = unmarshal(tt.xml as [byte], &dst)
         }
         if err != nil {
-            t.common.errorf("#%d: Unmarshal: %v", i, err)
+            t.errorf("#%d: Unmarshal: %v", i, err)
             continue
         }
         let want = tt.tab
         if dst != want {
-            t.common.errorf("#%d: dst=%+v, want %+v", i, dst, want)
+            t.errorf("#%d: dst=%+v, want %+v", i, dst, want)
         }
     }
 }
@@ -387,22 +387,22 @@ export function test_marshal_ns_attr(mutable t: &testing::T) {
     } }
     let (data, err) = marshal(&src)
     if err != nil {
-        t.common.fatalf("Marshal: %v", err)
+        t.fatalf("Marshal: %v", err)
     }
     let want = "<TableAttrs><TAttr xmlns:html4=\"http://www.w3.org/TR/html4/\" html4:table=\"hello\" xmlns:furniture=\"http://www.w3schools.com/furniture\" furniture:table=\"world\" xml:lang=\"en_US\" xmlns:_xml=\"http://golang.org/xml/\" _xml:other=\"other1\" xmlns:_xmlfoo=\"http://golang.org/xmlfoo/\" _xmlfoo:other=\"other2\" xmlns:json=\"http://golang.org/json/\" json:other=\"other3\" xmlns:json_1=\"http://golang.org/2/json/\" json_1:other=\"other4\"></TAttr></TableAttrs>"
     let str = data as string
     if str != want {
-        t.common.errorf("Marshal:\nhave: %#q\nwant: %#q\n", str, want)
+        t.errorf("Marshal:\nhave: %#q\nwant: %#q\n", str, want)
     }
     let mutable dst = TableAttrs {}
     {
         let err = unmarshal(data, &dst)
         if err != nil {
-            t.common.errorf("Unmarshal: %v", err)
+            t.errorf("Unmarshal: %v", err)
         }
     }
     if dst != src {
-        t.common.errorf("Unmarshal = %q, want %q", dst, src)
+        t.errorf("Unmarshal = %q, want %q", dst, src)
     }
 }
 
@@ -455,11 +455,11 @@ export function test_unmarshaler(mutable t: &testing::T) {
     {
         let err = unmarshal(xml as [byte], &m)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if m.data == nil or m.attr == nil or m.data.body != "hello world" or m.attr.attr != "attr1" or m.data2.body != "howdy world" or m.attr2.attr != "attr2" {
-        t.common.errorf("m=%#+v\n", m)
+        t.errorf("m=%#+v\n", m)
     }
 }
 
@@ -478,16 +478,16 @@ export function test_unmarshal_into_interface(mutable t: &testing::T) {
     let xml = "<Pod><Pea><Cotelydon>Green stuff</Cotelydon></Pea></Pod>"
     let err = unmarshal(xml as [byte], pod)
     if err != nil {
-        t.common.fatalf("failed to unmarshal %q: %v", xml, err)
+        t.fatalf("failed to unmarshal %q: %v", xml, err)
     }
     let (pea, ok) = try_as<&Pea>(pod.pea)
     if not ok {
-        t.common.fatalf("unmarshaled into wrong type: have %T want *Pea", pod.pea)
+        t.fatalf("unmarshaled into wrong type: have %T want *Pea", pod.pea)
     }
     let have = pea.cotelydon
     let want = "Green stuff"
     if have != want {
-        t.common.errorf("failed to unmarshal into interface, have %q want %q", have, want)
+        t.errorf("failed to unmarshal into interface, have %q want %q", have, want)
     }
 }
 
@@ -504,7 +504,7 @@ export function test_malformed_comment(mutable t: &testing::T) {
         {
             let err = unmarshal(data, v)
             if err == nil {
-                t.common.errorf("%d: unmarshal should reject invalid comments", i)
+                t.errorf("%d: unmarshal should reject invalid comments", i)
             }
         }
     }
@@ -521,14 +521,14 @@ export function test_invalid_inner_xml_type(mutable t: &testing::T) {
     {
         let err = unmarshal("<tag><five>5</five><innertag/></tag>" as [byte], v)
         if err != nil {
-            t.common.errorf("Unmarshal failed: got %v", err)
+            t.errorf("Unmarshal failed: got %v", err)
         }
     }
     if v.five != 5 {
-        t.common.errorf("Five = %v, want 5", v.five)
+        t.errorf("Five = %v, want 5", v.five)
     }
     if v.not_inner_xml != nil {
-        t.common.errorf("NotInnerXML = %v, want nil", v.not_inner_xml)
+        t.errorf("NotInnerXML = %v, want nil", v.not_inner_xml)
     }
 }
 
@@ -574,10 +574,10 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
     {
         let err = unmarshal(EMPTY_XML as [byte], v)
         if err != nil {
-            t.common.fatalf("zero: Unmarshal failed: got %v", err)
+            t.fatalf("zero: Unmarshal failed: got %v", err)
         }
     }
-    let mutable z_bytes = []
+    let mutable z_bytes: [byte] = []
     let mutable z_int = 0
     let mutable z_str = ""
     let mutable z_float = 0 as float32
@@ -602,7 +602,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
         child_to_embed: ChildToEmbed {},
     }
     if not reflect::deep_equal(v, want) {
-        t.common.fatalf("zero: Unmarshal:\nhave:  %#+v\nwant: %#+v", v, want)
+        t.fatalf("zero: Unmarshal:\nhave:  %#+v\nwant: %#+v", v, want)
     }
     let v_bytes0 = "x" as [byte]
     let mutable v_int0 = 1
@@ -646,7 +646,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
     {
         let err = unmarshal(EMPTY_XML as [byte], v)
         if err != nil {
-            t.common.fatalf("populated: Unmarshal failed: got %v", err)
+            t.fatalf("populated: Unmarshal failed: got %v", err)
         }
     }
     want = &Parent {
@@ -669,7 +669,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
         child_ptr: &Child { g: struct { export i: integer } { i: v_int0 } },
     }
     if not reflect::deep_equal(v, want) {
-        t.common.fatalf("populated: Unmarshal:\nhave:  %#+v\nwant: %#+v", v, want)
+        t.fatalf("populated: Unmarshal:\nhave:  %#+v\nwant: %#+v", v, want)
     }
 }
 
@@ -705,7 +705,7 @@ export function test_unmarshal_whitespace_values(mutable t: &testing::T) {
     {
         let err = unmarshal(WHITESPACE_VALUES_XML as [byte], &v)
         if err != nil {
-            t.common.fatalf("whitespace values: Unmarshal failed: got %v", err)
+            t.fatalf("whitespace values: Unmarshal failed: got %v", err)
         }
     }
     let want = WhitespaceValuesParent {
@@ -732,7 +732,7 @@ export function test_unmarshal_whitespace_values(mutable t: &testing::T) {
         f64_neg: -266.703,
     }
     if v != want {
-        t.common.fatalf("whitespace values: Unmarshal:\nhave: %#+v\nwant: %#+v", v, want)
+        t.fatalf("whitespace values: Unmarshal:\nhave: %#+v\nwant: %#+v", v, want)
     }
 }
 
@@ -768,7 +768,7 @@ export function test_unmarshal_whitespace_attrs(mutable t: &testing::T) {
     {
         let err = unmarshal(WHITESPACE_ATTRS_XML as [byte], &v)
         if err != nil {
-            t.common.fatalf("whitespace attrs: Unmarshal failed: got %v", err)
+            t.fatalf("whitespace attrs: Unmarshal failed: got %v", err)
         }
     }
     let want = WhitespaceAttrsParent {
@@ -795,7 +795,7 @@ export function test_unmarshal_whitespace_attrs(mutable t: &testing::T) {
         f64_neg: -266.703,
     }
     if v != want {
-        t.common.fatalf("whitespace attrs: Unmarshal:\nhave: %#+v\nwant: %#+v", v, want)
+        t.fatalf("whitespace attrs: Unmarshal:\nhave: %#+v\nwant: %#+v", v, want)
     }
 }
 
@@ -807,7 +807,7 @@ export function test_unmarshal_into_nil(mutable t: &testing::T) {
     let nil_pointer: &T = nil
     let err = unmarshal("<T><A>1</A></T>" as [byte], nil_pointer)
     if err == nil {
-        t.common.fatalf("no error in unmarshaling")
+        t.fatalf("no error in unmarshaling")
     }
 }
 
@@ -818,20 +818,20 @@ export function test_cve202228131(mutable t: &testing::T) {
     let mutable n = Nested {}
     let err = unmarshal(bytes::repeat("<a>" as [byte], MAX_UNMARSHAL_DEPTH + 1), &n)
     if err == nil {
-        t.common.fatal("Unmarshal did not fail")
+        t.fatal("Unmarshal did not fail")
     } else if not errors::is(err, err_unmarshal_depth) {
-        t.common.fatalf("Unmarshal unexpected error: got %q, want %q", err, err_unmarshal_depth)
+        t.fatalf("Unmarshal unexpected error: got %q, want %q", err, err_unmarshal_depth)
     }
 }
 
 export function test_cve202230633(mutable t: &testing::T) {
     if testing::short() or runtime::GOARCH == "wasm" {
-        t.common.skip("test requires significant memory")
+        t.skip("test requires significant memory")
     }
     defer function() {
         let p = recover()
         if p != nil {
-            t.common.fatal("Unmarshal panicked")
+            t.fatal("Unmarshal panicked")
         }
     }()
     let mutable example = struct { export things: [string] } {}
@@ -859,7 +859,7 @@ export function (mutable n: &RecursiveNode).unmarshal_xml(mutable d: &Decoder, m
 export function test_decode_element_recursion(mutable t: &testing::T) {
     let builder = os::getenv("GO_BUILDER_NAME")
     if testing::short() or strings::contains(builder, "wazero") {
-        t.common.skip("test requires significant memory")
+        t.skip("test requires significant memory")
     }
     let mutable max_depth = MAX_UNMARSHAL_DEPTH
     if runtime::GOARCH == "wasm" {
@@ -872,7 +872,7 @@ export function test_decode_element_recursion(mutable t: &testing::T) {
             let mutable n = RecursiveNode {}
             let err = unmarshal(payload, &n)
             if err != tt.want_err {
-                t.common.fatalf("unexpected error: got %v, want %v", err, tt.want_err)
+                t.fatalf("unexpected error: got %v, want %v", err, tt.want_err)
             }
         })
     }
@@ -914,7 +914,7 @@ export function test_decode_element_depth_bypass(mutable t: &testing::T) {
     let mutable node = StandardNode {}
     let err = unmarshal(buf.bytes(), &node)
     if err != err_unmarshal_depth {
-        t.common.fatalf("Unexpected error: got %q want %q", err, err_unmarshal_depth)
+        t.fatalf("Unexpected error: got %q want %q", err, err_unmarshal_depth)
     }
 }
 
@@ -952,7 +952,7 @@ export function test_recursive_unmarshal_interface_depth(mutable t: &testing::T)
     let mutable node = ManualNode {}
     let err = unmarshal(payload, &node)
     if err != err_unmarshal_depth {
-        t.common.fatalf("Unexpected error: got %q want %q", err, err_unmarshal_depth)
+        t.fatalf("Unexpected error: got %q want %q", err, err_unmarshal_depth)
     }
 }
 
@@ -967,6 +967,6 @@ export function test_unmarshal_xml_raw_token(mutable t: &testing::T) {
     let mutable node = RawTokenNode {}
     let err = unmarshal("<a></a>" as [byte], &node)
     if err != err_raw_token {
-        t.common.fatalf("UnmarshalXML calling RawToken: got error %v, want %v", err, err_raw_token)
+        t.fatalf("UnmarshalXML calling RawToken: got error %v, want %v", err, err_raw_token)
     }
 }

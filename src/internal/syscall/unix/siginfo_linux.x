@@ -15,12 +15,12 @@ const IS64BIT = ~(0 as uint) >> 63
 // NOTE fields are exported to be used by TestSiginfoChildLayout.
 export struct SiginfoChild {
     export signo: int32,
-    si_errno_code: SiErrnoCode,
-    _pad0: [int32; 1],
+    export si_errno_code: SiErrnoCode,
+    _pad0: [int32; IS64BIT],
     export pid: int32,
     export uid: uint32,
     export status: int32,
-    _pad1: [byte; 100],
+    _pad1: [byte; 128 - (6 + IS64BIT) * 4],
 }
 
 // Possible values for SiginfoChild.Code field.

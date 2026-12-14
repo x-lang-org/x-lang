@@ -28,7 +28,7 @@ import "golang.org/x/tools/internal/typesinternal"
 import "golang.org/x/tools/internal/typesinternal/typeindex"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let mutable analyzer = &analysis::Analyzer {
     name: "inline",
@@ -39,9 +39,9 @@ export let mutable analyzer = &analysis::Analyzer {
     requires: [inspect::analyzer, typeindexanalyzer::analyzer],
 }
 
-let mutable allow_binding_decl: boolean = false
+let mutable allow_binding_decl: boolean
 
-let mutable lazy_edits: boolean = false
+let mutable lazy_edits: boolean
 
 function init() {
     analyzer.flags.bool_var(&allow_binding_decl, "allow_binding_decl", false, "permit inlinings that require a 'var params = args' declaration")
@@ -97,7 +97,7 @@ export function (mutable a: &Analyzer).handle_alias(spec: &ast::TypeSpec) {
     let typ = &GoFixInlineAliasFact {}
     let mutable lhs = assert_as<&types::TypeName>(a.pass.types_info.defs[spec.name])
     a.inlinable_aliases[lhs] = typ
-    if lhs.object.exported() and typesinternal::is_package_level(lhs) {
+    if lhs.exported() and typesinternal::is_package_level(lhs) {
         a.pass.export_object_fact(lhs, typ)
     }
 }
@@ -106,12 +106,12 @@ export function (mutable a: &Analyzer).handle_alias(spec: &ast::TypeSpec) {
 export function (mutable a: &Analyzer).handle_const(name_ident: &ast::Ident, rhs_ident: &ast::Ident) {
     let mutable lhs = assert_as<&types::Const>(a.pass.types_info.defs[name_ident])
     let mutable rhs = assert_as<&types::Const>(a.pass.types_info.uses[rhs_ident])
-    let mutable con = &GoFixInlineConstFact { rhs_name: rhs.object.name(), rhs_pkg_name: rhs.object.pkg().name(), rhs_pkg_path: rhs.object.pkg().path() }
-    if rhs.object.pkg() == a.pass.pkg {
+    let mutable con = &GoFixInlineConstFact { rhs_name: rhs.name(), rhs_pkg_name: rhs.pkg().name(), rhs_pkg_path: rhs.pkg().path() }
+    if rhs.pkg() == a.pass.pkg {
         con.rhs_obj = rhs
     }
     a.inlinable_consts[lhs] = con
-    if lhs.object.exported() and typesinternal::is_package_level(lhs) {
+    if lhs.exported() and typesinternal::is_package_level(lhs) {
         a.pass.export_object_fact(lhs, con)
     }
 }
@@ -211,12 +211,12 @@ function (mutable a: &Analyzer).within_test_of(cur: inspector::Cursor, mutable t
     if not strings::has_suffix(a.pass.fset.file(func_decl.pos()).name(), "_test.go") {
         return false
     }
-    let mutable symbol = target.object.name()
+    let mutable symbol = target.name()
     {
         let recv = target.signature().recv()
         if recv != nil {
             let (_, mutable named) = typesinternal::receiver_named(recv)
-            symbol = named.obj().object.name() + "_" + symbol
+            symbol = named.obj().name() + "_" + symbol
         }
     }
     let fname = func_decl.name.name
@@ -241,7 +241,7 @@ function (mutable a: &Analyzer).inline_alias(mutable tn: &types::TypeName, mutab
     if inalias == nil {
         return
     }
-    let mutable alias = assert_as<&types::Alias>(tn.object.type())
+    let mutable alias = assert_as<&types::Alias>(tn.type())
     let mutable type_param_names = ({&types::TypeName: boolean})::new()
     for tp in alias.type_params().type_params() {
         type_param_names[tp.obj()] = true
@@ -272,7 +272,7 @@ function (mutable a: &Analyzer).inline_alias(mutable tn: &types::TypeName, mutab
             {
                 let (mutable rhs, ok) = try_as<&types::Named>(alias.rhs())
                 if ok {
-                    identical_name = alias.obj().object.name() == rhs.obj().object.name()
+                    identical_name = alias.obj().name() == rhs.obj().name()
                 }
             }
             if not identical_name {
@@ -297,7 +297,7 @@ function (mutable a: &Analyzer).inline_alias(mutable tn: &types::TypeName, mutab
         let mutable pkg_path: string = ""
         let mutable pkg_name: string = ""
         {
-            let mutable pkg = tn.object.pkg()
+            let mutable pkg = tn.pkg()
             if pkg != nil {
                 pkg_path = pkg.path()
                 pkg_name = pkg.name()
@@ -305,7 +305,7 @@ function (mutable a: &Analyzer).inline_alias(mutable tn: &types::TypeName, mutab
         }
         if pkg_path == "" or pkg_path == cur_path {
             let mutable scope = a.pass.types_info.scopes[cur_file].innermost(id.pos())
-            let (_, obj) = scope.lookup_parent(tn.object.name(), id.pos())
+            let (_, obj) = scope.lookup_parent(tn.name(), id.pos())
             if obj != tn {
                 return
             }
@@ -315,7 +315,7 @@ function (mutable a: &Analyzer).inline_alias(mutable tn: &types::TypeName, mutab
             {
                 let (_, ok) = import_prefixes[pkg_path]
                 if not ok {
-                    let (prefix, eds) = refactor::add_import(a.pass.types_info, cur_file, pkg_name, pkg_path, tn.object.name(), id.pos())
+                    let (prefix, eds) = refactor::add_import(a.pass.types_info, cur_file, pkg_name, pkg_path, tn.name(), id.pos())
                     import_prefixes[pkg_path] = strings::trim_suffix(prefix, ".")
                     edits = edits.extend(eds)
                 }
@@ -350,69 +350,72 @@ function typenames(t: types::Type) -> [&types::TypeName] {
                 tns = tns.appending(has_name.obj())
             }
         }
-        when t is {
-            &types::Basic as t => {
-                tns = tns.appending(assert_as<&types::TypeName>(types::universe.lookup(t.name())))
-            }
-            &types::Named as t => {
-                for t in t.type_args().types() {
-                    visit(t)
+        {
+            let t = t
+            when t is {
+                &types::Basic as t => {
+                    tns = tns.appending(assert_as<&types::TypeName>(types::universe.lookup(t.name())))
                 }
-            }
-            &types::Alias as t => {
-                for t in t.type_args().types() {
-                    visit(t)
+                &types::Named as t => {
+                    for t in t.type_args().types() {
+                        visit(t)
+                    }
                 }
-            }
-            &types::TypeParam as t => {
-                tns = tns.appending(t.obj())
-            }
-            &types::Pointer as t => {
-                visit(t.elem())
-            }
-            &types::Slice as t => {
-                visit(t.elem())
-            }
-            &types::Array as t => {
-                visit(t.elem())
-            }
-            &types::Chan as t => {
-                visit(t.elem())
-            }
-            &types::Map as t => {
-                visit(t.key())
-                visit(t.elem())
-            }
-            &types::Struct as t => {
-                for field in t.fields() {
-                    visit(field.object.type())
+                &types::Alias as t => {
+                    for t in t.type_args().types() {
+                        visit(t)
+                    }
                 }
-            }
-            &types::Signature as t => {
-                if t.type_params() != nil {
-                    panic("Signature.TypeParams in type expression")
+                &types::TypeParam as t => {
+                    tns = tns.appending(t.obj())
                 }
-                visit(t.params())
-                visit(t.results())
-            }
-            &types::Interface as t => {
-                for etyp in t.embedded_types() {
-                    visit(etyp)
+                &types::Pointer as t => {
+                    visit(t.elem())
                 }
-                for method in t.explicit_methods() {
-                    visit(method.object.type())
+                &types::Slice as t => {
+                    visit(t.elem())
                 }
-            }
-            &types::Tuple as t => {
-                for v in t.variables() {
-                    visit(v.object.type())
+                &types::Array as t => {
+                    visit(t.elem())
                 }
-            }
-            &types::Union => {
-                panic("Union in type expression")
-            }
-            _ => {
-                panic(fmt::sprintf("unknown type %T", t))
+                &types::Chan as t => {
+                    visit(t.elem())
+                }
+                &types::Map as t => {
+                    visit(t.key())
+                    visit(t.elem())
+                }
+                &types::Struct as t => {
+                    for field in t.fields() {
+                        visit(field.type())
+                    }
+                }
+                &types::Signature as t => {
+                    if t.type_params() != nil {
+                        panic("Signature.TypeParams in type expression")
+                    }
+                    visit(t.params())
+                    visit(t.results())
+                }
+                &types::Interface as t => {
+                    for etyp in t.embedded_types() {
+                        visit(etyp)
+                    }
+                    for method in t.explicit_methods() {
+                        visit(method.type())
+                    }
+                }
+                &types::Tuple as t => {
+                    for v in t.variables() {
+                        visit(v.type())
+                    }
+                }
+                &types::Union => {
+                    panic("Union in type expression")
+                }
+                _ => {
+                    panic(fmt::sprintf("unknown type %T", t))
+                }
             }
         }
     }

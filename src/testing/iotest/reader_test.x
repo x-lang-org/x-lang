@@ -19,7 +19,7 @@ export function test_one_byte_reader_non_empty_reader(mutable t: &testing::T) {
     let mutable b: [byte] = nil
     let (mutable n, mutable err) = obr.read(b)
     if err != nil or n != 0 {
-        t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+        t.errorf("Empty buffer read returned n=%d err=%v", n, err)
     }
     b = ([byte])::with_length(3)
     let mutable got = &strings::Builder {}
@@ -34,7 +34,7 @@ export function test_one_byte_reader_non_empty_reader(mutable t: &testing::T) {
                 let g = n
                 let w = 1
                 if g != w {
-                    t.common.errorf("Iteration #%d read %d bytes, want %d", i, g, w)
+                    t.errorf("Iteration #%d read %d bytes, want %d", i, g, w)
                 }
             }
             got.write(b[..<n])
@@ -45,14 +45,14 @@ export function test_one_byte_reader_non_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = io::eof
         if g != w {
-            t.common.errorf("Unexpected error after reading all bytes\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Unexpected error after reading all bytes\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = got.string()
         let w = "Hello, World!"
         if g != w {
-            t.common.errorf("Read mismatch\n\tGot:  %q\n\tWant: %q", g, w)
+            t.errorf("Read mismatch\n\tGot:  %q\n\tWant: %q", g, w)
         }
     }
 }
@@ -64,7 +64,7 @@ export function test_one_byte_reader_empty_reader(mutable t: &testing::T) {
     {
         let (n, err) = obr.read(b)
         if err != nil or n != 0 {
-            t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+            t.errorf("Empty buffer read returned n=%d err=%v", n, err)
         }
     }
     b = ([byte])::with_length(5)
@@ -73,14 +73,14 @@ export function test_one_byte_reader_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = io::eof
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
 }
@@ -93,7 +93,7 @@ export function test_half_reader_non_empty_reader(mutable t: &testing::T) {
     let mutable b: [byte] = nil
     let (mutable n, mutable err) = hr.read(b)
     if err != nil or n != 0 {
-        t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+        t.errorf("Empty buffer read returned n=%d err=%v", n, err)
     }
     b = ([byte])::with_length(2)
     let mutable got = &strings::Builder {}
@@ -108,7 +108,7 @@ export function test_half_reader_non_empty_reader(mutable t: &testing::T) {
                 let g = n
                 let w = 1
                 if g != w {
-                    t.common.errorf("Iteration #%d read %d bytes, want %d", i, g, w)
+                    t.errorf("Iteration #%d read %d bytes, want %d", i, g, w)
                 }
             }
             got.write(b[..<n])
@@ -119,14 +119,14 @@ export function test_half_reader_non_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = io::eof
         if g != w {
-            t.common.errorf("Unexpected error after reading all bytes\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Unexpected error after reading all bytes\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = got.string()
         let w = "Hello, World!"
         if g != w {
-            t.common.errorf("Read mismatch\n\tGot:  %q\n\tWant: %q", g, w)
+            t.errorf("Read mismatch\n\tGot:  %q\n\tWant: %q", g, w)
         }
     }
 }
@@ -138,7 +138,7 @@ export function test_half_reader_empty_reader(mutable t: &testing::T) {
     {
         let (n, err) = hr.read(b)
         if err != nil or n != 0 {
-            t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+            t.errorf("Empty buffer read returned n=%d err=%v", n, err)
         }
     }
     b = ([byte])::with_length(5)
@@ -147,14 +147,14 @@ export function test_half_reader_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = io::eof
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
 }
@@ -167,21 +167,21 @@ export function test_time_out_reader_non_empty_reader(mutable t: &testing::T) {
     let mutable b: [byte] = nil
     let (mutable n, mutable err) = tor.read(b)
     if err != nil or n != 0 {
-        t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+        t.errorf("Empty buffer read returned n=%d err=%v", n, err)
     }
     (n, err) = tor.read(b)
     {
         let g = err
         let w = err_timeout
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
     let tor2 = timeout_reader(buf)
@@ -189,7 +189,7 @@ export function test_time_out_reader_non_empty_reader(mutable t: &testing::T) {
     {
         let (n, err) = tor2.read(b)
         if err != nil or n == 0 {
-            t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+            t.errorf("Empty buffer read returned n=%d err=%v", n, err)
         }
     }
     (n, err) = tor2.read(b)
@@ -197,14 +197,14 @@ export function test_time_out_reader_non_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = err_timeout
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
 }
@@ -216,7 +216,7 @@ export function test_time_out_reader_empty_reader(mutable t: &testing::T) {
     {
         let (n, err) = tor.read(b)
         if err != nil or n != 0 {
-            t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+            t.errorf("Empty buffer read returned n=%d err=%v", n, err)
         }
     }
     let (mutable n, mutable err) = tor.read(b)
@@ -224,14 +224,14 @@ export function test_time_out_reader_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = err_timeout
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
     let tor2 = timeout_reader(r)
@@ -239,7 +239,7 @@ export function test_time_out_reader_empty_reader(mutable t: &testing::T) {
     {
         let (n, err) = tor2.read(b)
         if err != io::eof or n != 0 {
-            t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+            t.errorf("Empty buffer read returned n=%d err=%v", n, err)
         }
     }
     (n, err) = tor2.read(b)
@@ -247,14 +247,14 @@ export function test_time_out_reader_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = err_timeout
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
 }
@@ -276,13 +276,13 @@ export function test_data_err_reader_non_empty_reader(mutable t: &testing::T) {
         }
     }
     if err != io::eof or n == 0 {
-        t.common.errorf("Last Read returned n=%d err=%v", n, err)
+        t.errorf("Last Read returned n=%d err=%v", n, err)
     }
     {
         let g = got.string()
         let w = "Hello, World!"
         if g != w {
-            t.common.errorf("Read mismatch\n\tGot:  %q\n\tWant: %q", g, w)
+            t.errorf("Read mismatch\n\tGot:  %q\n\tWant: %q", g, w)
         }
     }
 }
@@ -294,7 +294,7 @@ export function test_data_err_reader_empty_reader(mutable t: &testing::T) {
     {
         let (n, err) = der.read(b)
         if err != io::eof or n != 0 {
-            t.common.errorf("Empty buffer read returned n=%d err=%v", n, err)
+            t.errorf("Empty buffer read returned n=%d err=%v", n, err)
         }
     }
     b = ([byte])::with_length(5)
@@ -303,14 +303,14 @@ export function test_data_err_reader_empty_reader(mutable t: &testing::T) {
         let g = err
         let w = io::eof
         if g != w {
-            t.common.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
+            t.errorf("Error mismatch\n\tGot:  %v\n\tWant: %v", g, w)
         }
     }
     {
         let g = n
         let w = 0
         if g != w {
-            t.common.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
+            t.errorf("Unexpectedly read %d bytes, wanted %d", g, w)
         }
     }
 }
@@ -321,10 +321,10 @@ export function test_err_reader(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (n, err) = err_reader(tt.err).read(nil)
             if err != tt.err {
-                t.common.fatalf("Error mismatch\nGot:  %v\nWant: %v", err, tt.err)
+                t.fatalf("Error mismatch\nGot:  %v\nWant: %v", err, tt.err)
             }
             if n != 0 {
-                t.common.fatalf("Byte count mismatch: got %d want 0", n)
+                t.fatalf("Byte count mismatch: got %d want 0", n)
             }
         })
     }
@@ -336,7 +336,7 @@ export function test_strings_reader(mutable t: &testing::T) {
     {
         let err = test_reader(r, MSG as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }

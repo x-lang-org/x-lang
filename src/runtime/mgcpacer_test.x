@@ -11,205 +11,454 @@ import math.rand
 import runtime as .
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_gc_pacer runtime.TestGcPacer
 export function test_gc_pacer(mutable t: &testing::T) {
     t.parallel()
     const INITIAL_HEAP_BYTES = 256 << 10
-    for e in [&GcExecTest { "Steady", 100, math::MAX_INT64, 32 << 10, 8, constant(33.0), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "SteadyBigStacks", 100, math::MAX_INT64, 32 << 10, 8, constant(132.0), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(2048).sum(ramp(128 << 20, 8)), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-        }
-    } }, &GcExecTest { "SteadyBigGlobals", 100, math::MAX_INT64, 128 << 20, 8, constant(132.0), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-        }
-    } }, &GcExecTest { "StepAlloc", 100, math::MAX_INT64, 32 << 10, 8, constant(33.0).sum(ramp(66.0, 1).delay(50)), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 100, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if (n >= 25 and n < 50) or n >= 75 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "HeavyStepAlloc", 100, math::MAX_INT64, 32 << 10, 8, constant(33).sum(ramp(330, 1).delay(50)), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 100, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if (n >= 25 and n < 50) or n >= 75 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "StepScannableFrac", 100, math::MAX_INT64, 32 << 10, 8, constant(128.0), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(0.2).sum(unit(0.5).delay(50)), constant(8192), 100, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if (n >= 25 and n < 50) or n >= 75 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "HighGOGC", 1500, math::MAX_INT64, 32 << 10, 8, random(7, 0x53).offset(165), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12), random(0.01, 0x1), unit(14).delay(25)), constant(1.0), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 12 {
-            if n == 26 {
-                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.90, 15)
-            } else {
-                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.90, 1.05)
+    for e in [&GcExecTest {
+        name: "Steady",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, gc_goal_utilization + 0.03)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.03)
-        }
-    } }, &GcExecTest { "OscAlloc", 100, math::MAX_INT64, 32 << 10, 8, oscillate(13, 0, 8).offset(67), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 12 {
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-            assert_in_range(t, "GC utilization", c[n - 1].gc_utilization, 0.25, 0.3)
-        }
-    } }, &GcExecTest { "JitterAlloc", 100, math::MAX_INT64, 32 << 10, 8, random(13, 0xf).offset(132), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12), random(0.01, 0xe)), constant(1.0), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 12 {
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.025)
-            assert_in_range(t, "GC utilization", c[n - 1].gc_utilization, 0.25, 0.275)
-        }
-    } }, &GcExecTest { "HeavyJitterAlloc", 100, math::MAX_INT64, 32 << 10, 8, random(33.0, 0x0).offset(330), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12), random(0.01, 0x152)), constant(1.0), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 13 {
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
-        }
-    } }, &GcExecTest { "SmallHeapSlowAlloc", 100, math::MAX_INT64, 32 << 10, 8, constant(1.0), constant(2048.0), constant(2.0).sum(ramp(-1.0, 3)), constant(0.01), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 4 {
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.925, 1.025)
-            assert_in_range(t, "trigger ratio", c[n - 1].trigger_ratio(), 0.925, 0.975)
-        }
-        if n > 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
-        }
-    } }, &GcExecTest { "MediumHeapSlowAlloc", 100, math::MAX_INT64, 32 << 10, 8, constant(1.0), constant(2048.0), constant(2.0).sum(ramp(-1.0, 8)), constant(0.01), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 9 {
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.925, 1.025)
-            assert_in_range(t, "trigger ratio", c[n - 1].trigger_ratio(), 0.925, 0.975)
-        }
-        if n > 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
-        }
-    } }, &GcExecTest { "LargeHeapSlowAlloc", 100, math::MAX_INT64, 32 << 10, 8, constant(1.0), constant(2048.0), constant(4.0).sum(ramp(-3.0, 12)), constant(0.01), constant(8192), 50, function(t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 13 {
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-            assert_in_range(t, "runway", c[n - 1].runway(), default_heap_minimum - (64 << 10), default_heap_minimum + (64 << 10))
-        }
-        if n > 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
-        }
-    } }, &GcExecTest { "SteadyMemoryLimit", 100, 512 << 20, 32 << 10, 8, constant(33.0), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 50, function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        {
-            let peak = c[n - 1].heap_peak
-            if peak >= apply_memory_limit_heap_goal_headroom(512 << 20) {
-                t.common.errorf("peak heap size reaches heap limit: %d", peak)
+        },
+    }, &GcExecTest {
+        name: "SteadyBigStacks",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(132.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(2048).sum(ramp(128 << 20, 8)),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
             }
-        }
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "SteadyMemoryLimitNoGCPercent", -1, 512 << 20, 32 << 10, 8, constant(33.0), constant(1024.0), constant(2.0).sum(ramp(-1.0, 12)), constant(1.0), constant(8192), 50, function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        {
-            let goal = c[n - 1].heap_goal
-            if goal != apply_memory_limit_heap_goal_headroom(512 << 20) {
-                t.common.errorf("heap goal is not the heap limit: %d", goal)
+        },
+    }, &GcExecTest {
+        name: "SteadyBigGlobals",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 128 << 20,
+        n_cores: 8,
+        alloc_rate: constant(132.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
             }
-        }
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "ExceedMemoryLimit", 100, 512 << 20, 32 << 10, 8, constant(33.0), constant(1024.0), constant(3.5).sum(ramp(-2.5, 12)), constant(1.0), constant(8192), 50, function(mutable t: &testing::T, c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 12 {
+        },
+    }, &GcExecTest {
+        name: "StepAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0).sum(ramp(66.0, 1).delay(50)),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 100,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if (n >= 25 and n < 50) or n >= 75 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "HeavyStepAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33).sum(ramp(330, 1).delay(50)),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 100,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if (n >= 25 and n < 50) or n >= 75 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "StepScannableFrac",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(128.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(0.2).sum(unit_val(0.5).delay(50)),
+        stack_bytes: constant(8192),
+        length: 100,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if (n >= 25 and n < 50) or n >= 75 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "HighGOGC",
+        gc_percent: 1500,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: random(7, 0x53).offset(165),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12), random(0.01, 0x1), unit_val(14).delay(25)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 12 {
+                if n == 26 {
+                    assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.90, 15)
+                } else {
+                    assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.90, 1.05)
+                }
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, gc_goal_utilization + 0.03)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.03)
+            }
+        },
+    }, &GcExecTest {
+        name: "OscAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: oscillate(13, 0, 8).offset(67),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 12 {
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+                assert_in_range(t, "GC utilization", c[n - 1].gc_utilization, 0.25, 0.3)
+            }
+        },
+    }, &GcExecTest {
+        name: "JitterAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: random(13, 0xf).offset(132),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12), random(0.01, 0xe)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 12 {
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.025)
+                assert_in_range(t, "GC utilization", c[n - 1].gc_utilization, 0.25, 0.275)
+            }
+        },
+    }, &GcExecTest {
+        name: "HeavyJitterAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: random(33.0, 0x0).offset(330),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12), random(0.01, 0x152)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 13 {
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "SmallHeapSlowAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(1.0),
+        scan_rate: constant(2048.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 3)),
+        scannable_frac: constant(0.01),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 4 {
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.925, 1.025)
+                assert_in_range(t, "trigger ratio", c[n - 1].trigger_ratio(), 0.925, 0.975)
+            }
+            if n > 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "MediumHeapSlowAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(1.0),
+        scan_rate: constant(2048.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 8)),
+        scannable_frac: constant(0.01),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 9 {
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.925, 1.025)
+                assert_in_range(t, "trigger ratio", c[n - 1].trigger_ratio(), 0.925, 0.975)
+            }
+            if n > 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "LargeHeapSlowAlloc",
+        gc_percent: 100,
+        memory_limit: math::MAX_INT64,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(1.0),
+        scan_rate: constant(2048.0),
+        growth_rate: constant(4.0).sum(ramp(-3.0, 12)),
+        scannable_frac: constant(0.01),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 13 {
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+                assert_in_range(t, "runway", c[n - 1].runway(), default_heap_minimum - (64 << 10), default_heap_minimum + (64 << 10))
+            }
+            if n > 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "SteadyMemoryLimit",
+        gc_percent: 100,
+        memory_limit: 512 << 20,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
             {
-                let goal = c[n - 1].heap_goal
-                let live = c[n - 1].heap_live
-                if goal != live {
-                    t.common.errorf("heap goal is not equal to live heap: %d != %d", goal, live)
+                let peak = c[n - 1].heap_peak
+                if peak >= apply_memory_limit_heap_goal_headroom(512 << 20) {
+                    t.errorf("peak heap size reaches heap limit: %d", peak)
                 }
             }
-        }
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, 1.0, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-        }
-    } }, &GcExecTest { "ExceedMemoryLimitNoGCPercent", -1, 512 << 20, 32 << 10, 8, constant(33.0), constant(1024.0), constant(3.5).sum(ramp(-2.5, 12)), constant(1.0), constant(8192), 50, function(mutable t: &testing::T, c: [GcCycleResult]) {
-        let n = c.length()
-        if n < 10 {
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "SteadyMemoryLimitNoGCPercent",
+        gc_percent: -1,
+        memory_limit: 512 << 20,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(2.0).sum(ramp(-1.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
             {
                 let goal = c[n - 1].heap_goal
                 if goal != apply_memory_limit_heap_goal_headroom(512 << 20) {
-                    t.common.errorf("heap goal is not the heap limit: %d", goal)
+                    t.errorf("heap goal is not the heap limit: %d", goal)
                 }
             }
-        }
-        if n > 12 {
-            {
-                let goal = c[n - 1].heap_goal
-                let live = c[n - 1].heap_live
-                if goal != live {
-                    t.common.errorf("heap goal is not equal to live heap: %d != %d", goal, live)
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "ExceedMemoryLimit",
+        gc_percent: 100,
+        memory_limit: 512 << 20,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(3.5).sum(ramp(-2.5, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(mutable t: &testing::T, c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 12 {
+                {
+                    let goal = c[n - 1].heap_goal
+                    let live = c[n - 1].heap_live
+                    if goal != live {
+                        t.errorf("heap goal is not equal to live heap: %d != %d", goal, live)
+                    }
                 }
             }
-        }
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, 1.0, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-        }
-    } }, &GcExecTest { "MaintainMemoryLimit", 100, 512 << 20, 32 << 10, 8, constant(33.0), constant(1024.0), constant(3.0).sum(ramp(-2.0, 12)), constant(1.0), constant(8192), 50, function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        if n > 12 {
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, 1.0, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+            }
+        },
+    }, &GcExecTest {
+        name: "ExceedMemoryLimitNoGCPercent",
+        gc_percent: -1,
+        memory_limit: 512 << 20,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(3.5).sum(ramp(-2.5, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(mutable t: &testing::T, c: [GcCycleResult]) {
+            let n = c.length()
+            if n < 10 {
+                {
+                    let goal = c[n - 1].heap_goal
+                    if goal != apply_memory_limit_heap_goal_headroom(512 << 20) {
+                        t.errorf("heap goal is not the heap limit: %d", goal)
+                    }
+                }
+            }
+            if n > 12 {
+                {
+                    let goal = c[n - 1].heap_goal
+                    let live = c[n - 1].heap_live
+                    if goal != live {
+                        t.errorf("heap goal is not equal to live heap: %d != %d", goal, live)
+                    }
+                }
+            }
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, 1.0, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+            }
+        },
+    }, &GcExecTest {
+        name: "MaintainMemoryLimit",
+        gc_percent: 100,
+        memory_limit: 512 << 20,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(3.0).sum(ramp(-2.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
+            if n > 12 {
+                {
+                    let goal = c[n - 1].heap_goal
+                    if goal != apply_memory_limit_heap_goal_headroom(512 << 20) {
+                        t.errorf("heap goal is not the heap limit: %d", goal)
+                    }
+                }
+            }
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
+            }
+        },
+    }, &GcExecTest {
+        name: "MaintainMemoryLimitNoGCPercent",
+        gc_percent: -1,
+        memory_limit: 512 << 20,
+        globals_bytes: 32 << 10,
+        n_cores: 8,
+        alloc_rate: constant(33.0),
+        scan_rate: constant(1024.0),
+        growth_rate: constant(3.0).sum(ramp(-2.0, 12)),
+        scannable_frac: constant(1.0),
+        stack_bytes: constant(8192),
+        length: 50,
+        checker: function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
+            let n = c.length()
             {
                 let goal = c[n - 1].heap_goal
                 if goal != apply_memory_limit_heap_goal_headroom(512 << 20) {
-                    t.common.errorf("heap goal is not the heap limit: %d", goal)
+                    t.errorf("heap goal is not the heap limit: %d", goal)
                 }
             }
-        }
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }, &GcExecTest { "MaintainMemoryLimitNoGCPercent", -1, 512 << 20, 32 << 10, 8, constant(33.0), constant(1024.0), constant(3.0).sum(ramp(-2.0, 12)), constant(1.0), constant(8192), 50, function(mutable t: &testing::T, mutable c: [GcCycleResult]) {
-        let n = c.length()
-        {
-            let goal = c[n - 1].heap_goal
-            if goal != apply_memory_limit_heap_goal_headroom(512 << 20) {
-                t.common.errorf("heap goal is not the heap limit: %d", goal)
+            if n >= 25 {
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
+                assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
-        }
-        if n >= 25 {
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
-            assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
-            assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-        }
-    } }] {
+        },
+    }] {
         t.run(e.name, function(mutable t: &testing::T) {
             t.parallel()
             let c = new_gc_controller(e.gc_percent, e.memory_limit)
@@ -271,7 +520,13 @@ export function test_gc_pacer(mutable t: &testing::T) {
                                 actual_allocated = (cycle.alloc_rate * RATE_CONV * (actual_elapsed as float) / (REVISE_PERIOD as float) * (e.n_cores as float) * (1 - utilization)) as int64
                             }
                         }
-                        c.revise(GCControllerReviseDelta { actual_allocated, ((actual_allocated as float) * cycle.scannable_frac) as int64, heap_scanned, stack_scanned, globals_scanned })
+                        c.revise(GCControllerReviseDelta {
+                            heap_live: actual_allocated,
+                            heap_scan: ((actual_allocated as float) * cycle.scannable_frac) as int64,
+                            heap_scan_work: heap_scanned,
+                            stack_scan_work: stack_scanned,
+                            globals_scan_work: globals_scanned,
+                        })
                         assist_time += ((actual_elapsed as float) * (e.n_cores as float) * (utilization - gc_background_utilization)) as int64
                         gc_duration += actual_elapsed as int64
                         bytes_allocated_black += actual_allocated
@@ -285,7 +540,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                         heap_goal: c.heap_goal(),
                         gc_utilization: (assist_time as float) / ((gc_duration as float) * (e.n_cores as float)) + gc_background_utilization,
                     }
-                    t.common.log("GC", result.string())
+                    t.log("GC", result.string())
                     results = results.appending(result)
                     e.check(t, results)
                     c.end_cycle((next_heap_marked + bytes_allocated_black) as uint64, assist_time, gc_duration, e.n_cores)
@@ -327,38 +582,38 @@ function (e: &GcExecTest).next() -> GcCycle {
 }
 
 function (e: &GcExecTest).check(mutable t: &testing::T, results: [GcCycleResult]) {
-    t.common.helper()
+    t.helper()
     let n = results.length()
     when n is {
         0 => {
-            t.common.fatal("no results passed to check")
+            t.fatal("no results passed to check")
             return
         }
         1 => {
             if results[0].cycle != 1 {
-                t.common.error("first cycle has incorrect number")
+                t.error("first cycle has incorrect number")
             }
         }
         _ => {
             if results[n - 1].cycle != results[n - 2].cycle + 1 {
-                t.common.error("cycle numbers out of order")
+                t.error("cycle numbers out of order")
             }
         }
     }
     {
         let u = results[n - 1].gc_utilization
         if u < 0 or u > 1 {
-            t.common.fatal("GC utilization not within acceptable bounds")
+            t.fatal("GC utilization not within acceptable bounds")
         }
     }
     {
         let s = results[n - 1].heap_scannable
         if s < 0 {
-            t.common.fatal("heapScannable is negative")
+            t.fatal("heapScannable is negative")
         }
     }
     if e.checker == nil {
-        t.common.fatal("test-specific checker is missing")
+        t.fatal("test-specific checker is missing")
     }
     e.checker(t, results)
 }
@@ -397,15 +652,17 @@ export function (r: &GcCycleResult).string() -> string {
     return fmt::sprintf("%d %2.1f%% %d->%d->%d (goal: %d)", r.cycle, r.gc_utilization * 100, r.heap_live, r.heap_trigger, r.heap_peak, r.heap_goal)
 }
 
+//go:linkname assert_in_epsilon runtime.assertInEpsilon
 function assert_in_epsilon(mutable t: &testing::T, name: string, a: float, b: float, epsilon: float) {
-    t.common.helper()
+    t.helper()
     assert_in_range(t, name, a, b - epsilon, b + epsilon)
 }
 
+//go:linkname assert_in_range runtime.assertInRange
 function assert_in_range(mutable t: &testing::T, name: string, a: float, min: float, max: float) {
-    t.common.helper()
+    t.helper()
     if a < min or a > max {
-        t.common.errorf("%s not in range (%f, %f): %f", name, min, max, a)
+        t.errorf("%s not in range (%f, %f): %f", name, min, max, a)
     }
 }
 
@@ -420,10 +677,11 @@ function constant(c: float) -> Float64Stream {
     }
 }
 
-// unit returns a stream that generates a single peak with
+//go:linkname unit_val runtime.unit
+// unit_val returns a stream that generates a single peak with
 // amplitude amp, followed by zeroes.
 // In another manner of speaking, this is the Kronecker delta.
-function unit(amp: float) -> Float64Stream {
+function unit_val(amp: float) -> Float64Stream {
     let mutable dropped = false
     return function() -> float {
         if dropped {
@@ -554,6 +812,7 @@ function (f: Float64Stream).limit(min: float, max: float) -> Float64Stream {
     }
 }
 
+//go:linkname apply_memory_limit_heap_goal_headroom runtime.applyMemoryLimitHeapGoalHeadroom
 function apply_memory_limit_heap_goal_headroom(mutable goal: uint64) -> uint64 {
     let mutable headroom = goal / 100 * memory_limit_heap_goal_headroom_percent
     if headroom < memory_limit_min_heap_goal_headroom {
@@ -567,6 +826,7 @@ function apply_memory_limit_heap_goal_headroom(mutable goal: uint64) -> uint64 {
     return goal
 }
 
+//go:linkname test_idle_mark_worker_count runtime.TestIdleMarkWorkerCount
 export function test_idle_mark_worker_count(mutable t: &testing::T) {
     const WORKERS = 10
     let c = new_gc_controller(100, math::MAX_INT64)
@@ -575,26 +835,26 @@ export function test_idle_mark_worker_count(mutable t: &testing::T) {
         let mutable i = 0
         while i < WORKERS {
             if not c.need_idle_mark_worker() {
-                t.common.fatalf("expected to need idle mark workers: i=%d", i)
+                t.fatalf("expected to need idle mark workers: i=%d", i)
             }
             if not c.add_idle_mark_worker() {
-                t.common.fatalf("expected to be able to add an idle mark worker: i=%d", i)
+                t.fatalf("expected to be able to add an idle mark worker: i=%d", i)
             }
             i += 1
         }
     }
     if c.need_idle_mark_worker() {
-        t.common.fatalf("expected to not need idle mark workers")
+        t.fatalf("expected to not need idle mark workers")
     }
     if c.add_idle_mark_worker() {
-        t.common.fatalf("expected to not be able to add an idle mark worker")
+        t.fatalf("expected to not be able to add an idle mark worker")
     }
     {
         let mutable i = 0
         while i < WORKERS {
             c.remove_idle_mark_worker()
             if not c.need_idle_mark_worker() {
-                t.common.fatalf("expected to need idle mark workers after removal: i=%d", i)
+                t.fatalf("expected to need idle mark workers after removal: i=%d", i)
             }
             i += 1
         }
@@ -603,7 +863,7 @@ export function test_idle_mark_worker_count(mutable t: &testing::T) {
         let mutable i = 0
         while i < WORKERS - 1 {
             if not c.add_idle_mark_worker() {
-                t.common.fatalf("expected to be able to add idle mark workers after adding again: i=%d", i)
+                t.fatalf("expected to be able to add idle mark workers after adding again: i=%d", i)
             }
             i += 1
         }
@@ -612,10 +872,10 @@ export function test_idle_mark_worker_count(mutable t: &testing::T) {
         let mutable i = 0
         while i < 10 {
             if not c.add_idle_mark_worker() {
-                t.common.fatalf("expected to be able to add idle mark workers interleaved: i=%d", i)
+                t.fatalf("expected to be able to add idle mark workers interleaved: i=%d", i)
             }
             if c.add_idle_mark_worker() {
-                t.common.fatalf("expected to not be able to add idle mark workers interleaved: i=%d", i)
+                t.fatalf("expected to not be able to add idle mark workers interleaved: i=%d", i)
             }
             c.remove_idle_mark_worker()
             i += 1
@@ -623,10 +883,10 @@ export function test_idle_mark_worker_count(mutable t: &testing::T) {
     }
     c.set_max_idle_mark_workers(0)
     if c.need_idle_mark_worker() {
-        t.common.fatalf("expected to not need idle mark workers after capacity set to 0")
+        t.fatalf("expected to not need idle mark workers after capacity set to 0")
     }
     if c.add_idle_mark_worker() {
-        t.common.fatalf("expected to not be able to add idle mark workers after capacity set to 0")
+        t.fatalf("expected to not be able to add idle mark workers after capacity set to 0")
     }
     {
         let mutable i = 0
@@ -636,16 +896,16 @@ export function test_idle_mark_worker_count(mutable t: &testing::T) {
         }
     }
     if c.need_idle_mark_worker() {
-        t.common.fatalf("expected to not need idle mark workers after capacity set to 0")
+        t.fatalf("expected to not need idle mark workers after capacity set to 0")
     }
     if c.add_idle_mark_worker() {
-        t.common.fatalf("expected to not be able to add idle mark workers after capacity set to 0")
+        t.fatalf("expected to not be able to add idle mark workers after capacity set to 0")
     }
     c.set_max_idle_mark_workers(1)
     if not c.need_idle_mark_worker() {
-        t.common.fatalf("expected to need idle mark workers after capacity set to 1")
+        t.fatalf("expected to need idle mark workers after capacity set to 1")
     }
     if not c.add_idle_mark_worker() {
-        t.common.fatalf("expected to be able to add idle mark workers after capacity set to 1")
+        t.fatalf("expected to be able to add idle mark workers after capacity set to 1")
     }
 }

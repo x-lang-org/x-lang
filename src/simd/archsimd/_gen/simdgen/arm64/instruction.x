@@ -502,7 +502,7 @@ export function (mutable instruction: &Instruction).arng_shape() -> ArngShape {
 // remove_duplicates removes duplicate strings from a slice
 function remove_duplicates(slice: [string]) -> [string] {
     let mutable keys = ({string: boolean})::new()
-    let mutable result = []
+    let mutable result: [string] = []
     for item in slice {
         {
             let (_, value) = keys[item]

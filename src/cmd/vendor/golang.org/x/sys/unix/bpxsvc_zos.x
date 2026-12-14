@@ -13,9 +13,11 @@ import unsafe
 //go:noescape
 extern function bpxcall(plist: [unsafe::Pointer], bpx_offset: int64)
 
+//go:linkname a2e golang.org/x/sys/unix.A2e
 //go:noescape
 export extern function a2e(_: [byte])
 
+//go:linkname e2a golang.org/x/sys/unix.E2a
 //go:noescape
 export extern function e2a(_: [byte])
 
@@ -295,6 +297,7 @@ export struct Bpxyatt_t {
     export att_ver3res02: [uint8; 8],
 }
 
+//go:linkname bpx_open golang.org/x/sys/unix.BpxOpen
 export function bpx_open(name: string, options: &BpxFilestatus, mode: &BpxMode) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -317,6 +320,7 @@ export function bpx_open(name: string, options: &BpxFilestatus, mode: &BpxMode) 
     return (-1, -1, -1)
 }
 
+//go:linkname bpx_close golang.org/x/sys/unix.BpxClose
 export function bpx_close(mutable fd: int32) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -330,11 +334,12 @@ export function bpx_close(mutable fd: int32) -> (int32, int32, int32) {
     return (rv, rc, rn)
 }
 
+//go:linkname bpx_file_f_stat golang.org/x/sys/unix.BpxFileFStat
 export function bpx_file_f_stat(mutable fd: int32, mutable st: &Bpxystat_t) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
     let mutable rn: int32 = 0
-    st.st_id = [0xe2, 0xe3, 0xc1, 0xe3]
+    st.st_id = ([uint8; 4]) { 0xe2, 0xe3, 0xc1, 0xe3 }
     st.st_version = 2
     let mutable stat_sz = unsafe::sizeof(*st) as uint32
     let mutable parms: [unsafe::Pointer; 6] = ([unsafe::Pointer; 6])::zero()
@@ -348,6 +353,7 @@ export function bpx_file_f_stat(mutable fd: int32, mutable st: &Bpxystat_t) -> (
     return (rv, rc, rn)
 }
 
+//go:linkname bpx_file_stat golang.org/x/sys/unix.BpxFileStat
 export function bpx_file_stat(name: string, mutable st: &Bpxystat_t) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -356,7 +362,7 @@ export function bpx_file_stat(name: string, mutable st: &Bpxystat_t) -> (int32, 
         let mutable namebuf: [byte; 1024] = ([byte; 1024])::zero()
         let mutable sz = namebuf[..].copy_from(name) as int32
         a2e(namebuf[..<sz])
-        st.st_id = [0xe2, 0xe3, 0xc1, 0xe3]
+        st.st_id = ([uint8; 4]) { 0xe2, 0xe3, 0xc1, 0xe3 }
         st.st_version = 2
         let mutable stat_sz = unsafe::sizeof(*st) as uint32
         let mutable parms: [unsafe::Pointer; 7] = ([unsafe::Pointer; 7])::zero()
@@ -373,6 +379,7 @@ export function bpx_file_stat(name: string, mutable st: &Bpxystat_t) -> (int32, 
     return (-1, -1, -1)
 }
 
+//go:linkname bpx_file_l_stat golang.org/x/sys/unix.BpxFileLStat
 export function bpx_file_l_stat(name: string, mutable st: &Bpxystat_t) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -381,7 +388,7 @@ export function bpx_file_l_stat(name: string, mutable st: &Bpxystat_t) -> (int32
         let mutable namebuf: [byte; 1024] = ([byte; 1024])::zero()
         let mutable sz = namebuf[..].copy_from(name) as int32
         a2e(namebuf[..<sz])
-        st.st_id = [0xe2, 0xe3, 0xc1, 0xe3]
+        st.st_id = ([uint8; 4]) { 0xe2, 0xe3, 0xc1, 0xe3 }
         st.st_version = 2
         let mutable stat_sz = unsafe::sizeof(*st) as uint32
         let mutable parms: [unsafe::Pointer; 7] = ([unsafe::Pointer; 7])::zero()
@@ -398,6 +405,7 @@ export function bpx_file_l_stat(name: string, mutable st: &Bpxystat_t) -> (int32
     return (-1, -1, -1)
 }
 
+//go:linkname bpx_chattr golang.org/x/sys/unix.BpxChattr
 export function bpx_chattr(path: string, attr: &Bpxyatt_t) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -421,6 +429,7 @@ export function bpx_chattr(path: string, attr: &Bpxyatt_t) -> (int32, int32, int
     return (rv, rc, rn)
 }
 
+//go:linkname bpx_lchattr golang.org/x/sys/unix.BpxLchattr
 export function bpx_lchattr(path: string, attr: &Bpxyatt_t) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -444,6 +453,7 @@ export function bpx_lchattr(path: string, attr: &Bpxyatt_t) -> (int32, int32, in
     return (rv, rc, rn)
 }
 
+//go:linkname bpx_fchattr golang.org/x/sys/unix.BpxFchattr
 export function bpx_fchattr(mutable fd: int32, attr: &Bpxyatt_t) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -460,6 +470,7 @@ export function bpx_fchattr(mutable fd: int32, attr: &Bpxyatt_t) -> (int32, int3
     return (rv, rc, rn)
 }
 
+//go:linkname bpx_cond_timed_wait golang.org/x/sys/unix.BpxCondTimedWait
 export function bpx_cond_timed_wait(mutable sec: uint32, mutable nsec: uint32, mutable events: uint32, secrem: &uint32, nsecrem: &uint32) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -477,6 +488,7 @@ export function bpx_cond_timed_wait(mutable sec: uint32, mutable nsec: uint32, m
     return (rv, rc, rn)
 }
 
+//go:linkname bpx_getthent golang.org/x/sys/unix.BpxGetthent
 export function bpx_getthent(mutable in: &Pgtha, outlen: &uint32, mutable out: unsafe::Pointer) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -494,6 +506,7 @@ export function bpx_getthent(mutable in: &Pgtha, outlen: &uint32, mutable out: u
     return (rv, rc, rn)
 }
 
+//go:linkname zos_jobname golang.org/x/sys/unix.ZosJobname
 export function zos_jobname() -> (string, Error) {
     let mutable jobname: string = ""
     let mutable err: Error = nil
@@ -521,6 +534,7 @@ export function zos_jobname() -> (string, Error) {
     return (jobname, err)
 }
 
+//go:linkname bpx4ptq golang.org/x/sys/unix.Bpx4ptq
 export function bpx4ptq(mutable code: int32, data: string) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -836,6 +850,7 @@ export const PT_PSWG2 = 108
 
 export const PT_PSWG3 = 109
 
+//go:linkname bpx4ptr golang.org/x/sys/unix.Bpx4ptr
 export function bpx4ptr(mutable request: int32, mutable pid: int32, mutable addr: unsafe::Pointer, mutable data: unsafe::Pointer, mutable buffer: unsafe::Pointer) -> (int32, int32, int32) {
     let mutable rv: int32 = 0
     let mutable rc: int32 = 0
@@ -853,6 +868,7 @@ export function bpx4ptr(mutable request: int32, mutable pid: int32, mutable addr
     return (rv, rc, rn)
 }
 
+//go:linkname copy_u8 golang.org/x/sys/unix.copyU8
 function copy_u8(val: uint8, mutable dest: [uint8]) -> integer {
     if dest.length() < 1 {
         return 0
@@ -861,6 +877,7 @@ function copy_u8(val: uint8, mutable dest: [uint8]) -> integer {
     return 1
 }
 
+//go:linkname copy_u8_arr golang.org/x/sys/unix.copyU8Arr
 function copy_u8_arr(src: [uint8], mutable dest: [uint8]) -> integer {
     if dest.length() < src.length() {
         return 0
@@ -871,6 +888,7 @@ function copy_u8_arr(src: [uint8], mutable dest: [uint8]) -> integer {
     return src.length()
 }
 
+//go:linkname copy_u16 golang.org/x/sys/unix.copyU16
 function copy_u16(val: uint16, mutable dest: [uint16]) -> integer {
     if dest.length() < 1 {
         return 0
@@ -879,6 +897,7 @@ function copy_u16(val: uint16, mutable dest: [uint16]) -> integer {
     return 1
 }
 
+//go:linkname copy_u32 golang.org/x/sys/unix.copyU32
 function copy_u32(val: uint32, mutable dest: [uint32]) -> integer {
     if dest.length() < 1 {
         return 0
@@ -887,6 +906,7 @@ function copy_u32(val: uint32, mutable dest: [uint32]) -> integer {
     return 1
 }
 
+//go:linkname copy_u32_arr golang.org/x/sys/unix.copyU32Arr
 function copy_u32_arr(src: [uint32], mutable dest: [uint32]) -> integer {
     if dest.length() < src.length() {
         return 0
@@ -897,6 +917,7 @@ function copy_u32_arr(src: [uint32], mutable dest: [uint32]) -> integer {
     return src.length()
 }
 
+//go:linkname copy_u64 golang.org/x/sys/unix.copyU64
 function copy_u64(val: uint64, mutable dest: [uint64]) -> integer {
     if dest.length() < 1 {
         return 0

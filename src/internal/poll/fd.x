@@ -11,6 +11,7 @@
 module poll
 
 import errors
+import unsafe as _
 
 // ErrNetClosing is the type of the variable ErrNetClosing.
 // This is used to implement the net.Error interface.
@@ -32,18 +33,22 @@ export function (e: ErrNetClosing).temporary() -> boolean {
     return false
 }
 
+//go:linkname err_net_closing internal/poll.ErrNetClosing
 // err_net_closing is returned when a network descriptor is used after
 // it has been closed.
 export let err_net_closing = ErrNetClosing {}
 
+//go:linkname err_file_closing internal/poll.ErrFileClosing
 // err_file_closing is returned when a file descriptor is used after it
 // has been closed.
 export let err_file_closing = errors::new("use of closed file")
 
+//go:linkname err_no_deadline internal/poll.ErrNoDeadline
 // err_no_deadline is returned when a request is made to set a deadline
 // on a file type that does not use the poller.
 export let err_no_deadline = errors::new("file type does not support deadline")
 
+//go:linkname err_closing internal/poll.errClosing
 // Return the appropriate closing error based on isFile.
 function err_closing(is_file: boolean) -> Error {
     if is_file {
@@ -52,6 +57,7 @@ function err_closing(is_file: boolean) -> Error {
     return err_net_closing
 }
 
+//go:linkname err_deadline_exceeded internal/poll.ErrDeadlineExceeded
 // err_deadline_exceeded is returned for an expired deadline.
 // This is exported by the os package as os.ErrDeadlineExceeded.
 export let err_deadline_exceeded: Error = &DeadlineExceededError {}
@@ -75,6 +81,7 @@ export function (e: &DeadlineExceededError).temporary() -> boolean {
     return true
 }
 
+//go:linkname err_not_pollable internal/poll.ErrNotPollable
 // err_not_pollable is returned when the file or socket is not suitable
 // for event notification.
 export let err_not_pollable = errors::new("not pollable")
@@ -93,6 +100,7 @@ function consume(mutable v: &[[byte]], mutable n: int64) {
     }
 }
 
+//go:linkname test_hook_did_writev internal/poll.TestHookDidWritev
 // test_hook_did_writev is a hook for testing writev.
 export let test_hook_did_writev = function(wrote: integer) {
 }

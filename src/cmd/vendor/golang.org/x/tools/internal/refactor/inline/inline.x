@@ -274,14 +274,14 @@ function new_import_state(logf: (string, [any]) -> unit, caller: &Caller, callee
     for imp in caller.file.imports {
         {
             let (mutable pkg_name, ok) = imported_pkg_name(caller.info, imp)
-            if ok and pkg_name.object.name() != "." and pkg_name.object.name() != "_" {
+            if ok and pkg_name.name() != "." and pkg_name.name() != "_" {
                 let mutable needed = true
                 {
                     let (sel, ok) = try_as<&ast::SelectorExpr>(ast::unparen(caller.call.fun))
                     if ok and is<&ast::Ident>(sel.x) and caller.info.uses[assert_as<&ast::Ident>(sel.x)] == pkg_name and count_uses(pkg_name) == 1 {
                         needed = false
                         for obj in callee.free_objs {
-                            if obj.pkg_path == pkg_name.imported().path() and obj.shadow[pkg_name.object.name()] == 0 {
+                            if obj.pkg_path == pkg_name.imported().path() and obj.shadow[pkg_name.name()] == 0 {
                                 needed = true
                                 break
                             }
@@ -290,7 +290,7 @@ function new_import_state(logf: (string, [any]) -> unit, caller: &Caller, callee
                 }
                 if needed {
                     let path = pkg_name.imported().path()
-                    ist.import_map[path] = ist.import_map[path].appending(pkg_name.object.name())
+                    ist.import_map[path] = ist.import_map[path].appending(pkg_name.name())
                 } else {
                     ist.old_imports = ist.old_imports.appending(OldImport { pkg_name: pkg_name, spec: imp })
                 }
@@ -498,7 +498,7 @@ function (mutable st: &State).inline_call() -> (&InlineCallResult, Error) {
     }
     let mutable params: [&Parameter] = nil
     {
-        let mutable sig = assert_as<&types::Signature>(callee_symbol.object.type())
+        let mutable sig = assert_as<&types::Signature>(callee_symbol.type())
         if sig.recv() != nil {
             params = params.appending(&Parameter { obj: sig.recv(), field_type: callee_decl.recv.list[0].type, info: callee.params[0] })
         }
@@ -543,7 +543,7 @@ function (mutable st: &State).inline_call() -> (&InlineCallResult, Error) {
                     }
                     args = ordinary.appending(&Argument {
                         expr: &ast::CompositeLit { type: last_param_field.type, elts: elts },
-                        typ: last_param.obj.object.type(),
+                        typ: last_param.obj.type(),
                         constant: nil,
                         pure: pure,
                         effects: effects,
@@ -587,9 +587,9 @@ function (mutable st: &State).inline_call() -> (&InlineCallResult, Error) {
                     let mutable nargs = remaining_args.length()
                     if nargs > 0 {
                         {
-                            let last = last(args)
-                            if last != nil and last.spread {
-                                let nspread = (assert_as<&types::Tuple>(last.typ)).len()
+                            let last_1 = last(args)
+                            if last_1 != nil and last_1.spread {
+                                let nspread = (assert_as<&types::Tuple>(last_1.typ)).len()
                                 if args.length() > 1 {
                                     res.new = &ast::GenDecl { tok: token::VAR, specs: [&ast::ValueSpec { names: [make_ident("_")], values: [args[0].expr] }, &ast::ValueSpec { names: blanks<&ast::Ident>(nspread), values: [args[1].expr] }] }
                                     return (res, nil)
@@ -679,29 +679,32 @@ function (mutable st: &State).inline_call() -> (&InlineCallResult, Error) {
             } else if not any_non_trivial_returns {
                 logf("strategy: reduce spread-context call to { return expr }")
                 res.old = parent
-                when parent is {
-                    &ast::AssignStmt as context => {
-                        let mutable assign = shallow_copy(context)
-                        assign.rhs = results
-                        res.new = assign
-                    }
-                    &ast::ValueSpec as context => {
-                        let mutable spec = shallow_copy(context)
-                        spec.values = results
-                        res.new = spec
-                    }
-                    &ast::CallExpr as context => {
-                        let mutable call = shallow_copy(context)
-                        call.args = results
-                        res.new = call
-                    }
-                    &ast::ReturnStmt as context => {
-                        let mutable ret = shallow_copy(context)
-                        ret.results = results
-                        res.new = ret
-                    }
-                    _ => {
-                        return (nil, fmt::errorf("internal error: unexpected context %T for spread call", context))
+                {
+                    let context = parent
+                    when context is {
+                        &ast::AssignStmt as context => {
+                            let mutable assign = shallow_copy(context)
+                            assign.rhs = results
+                            res.new = assign
+                        }
+                        &ast::ValueSpec as context => {
+                            let mutable spec = shallow_copy(context)
+                            spec.values = results
+                            res.new = spec
+                        }
+                        &ast::CallExpr as context => {
+                            let mutable call = shallow_copy(context)
+                            call.args = results
+                            res.new = call
+                        }
+                        &ast::ReturnStmt as context => {
+                            let mutable ret = shallow_copy(context)
+                            ret.results = results
+                            res.new = ret
+                        }
+                        _ => {
+                            return (nil, fmt::errorf("internal error: unexpected context %T for spread call", context))
+                        }
                     }
                 }
                 return (res, nil)
@@ -890,18 +893,18 @@ function (mutable st: &State).arguments(mutable caller: &Caller, callee_decl: &a
             let indices = seln.index()
             for index in indices[..<indices.length() - 1] {
                 let mutable fld = (assert_as<&types::Struct>(typeparams::core_type(typeparams::deref(arg.typ)))).field(index)
-                if fld.object.pkg() != caller.types and not fld.object.exported() {
-                    return (nil, fmt::errorf("in %s, implicit reference to unexported field .%s cannot be made explicit", debug_format_node(caller.fset, caller.call.fun), fld.object.name()))
+                if fld.pkg() != caller.types and not fld.exported() {
+                    return (nil, fmt::errorf("in %s, implicit reference to unexported field .%s cannot be made explicit", debug_format_node(caller.fset, caller.call.fun), fld.name()))
                 }
                 if is_pointer(arg.typ) {
                     arg.pure = false
                 }
-                arg.expr = &ast::SelectorExpr { x: arg.expr, sel: make_ident(fld.object.name()) }
-                arg.typ = fld.object.type()
+                arg.expr = &ast::SelectorExpr { x: arg.expr, sel: make_ident(fld.name()) }
+                arg.typ = fld.type()
                 arg.duplicable = false
             }
             let arg_is_ptr = is_pointer(arg.typ)
-            let param_is_ptr = is_pointer((assert_as<&types::Signature>(seln.obj().type().underlying())).recv().object.type())
+            let param_is_ptr = is_pointer((assert_as<&types::Signature>(seln.obj().type().underlying())).recv().type())
             if not arg_is_ptr and param_is_ptr {
                 arg.expr = &ast::UnaryExpr { op: token::AND, x: arg.expr }
                 arg.typ = types::new_pointer(arg.typ)
@@ -1050,7 +1053,7 @@ function substitute(logf: Logger, mutable caller: &Caller, mutable params: [&Par
                 for free in arg.freevars.keys() {
                     {
                         let (mutable v, ok) = try_as<&types::Var>(caller.lookup(free))
-                        if ok and within(v.object.pos(), caller.enclosing_func.body) and not is_used_outside_call(caller, v) {
+                        if ok and within(v.pos(), caller.enclosing_func.body) and not is_used_outside_call(caller, v) {
                             let used_elsewhere = function() -> boolean {
                                 for (i, param) in params {
                                     if i < args.length() and param.info.refs.length() > 0 {
@@ -1064,7 +1067,7 @@ function substitute(logf: Logger, mutable caller: &Caller, mutable params: [&Par
                                 return false
                             }
                             if not used_elsewhere() {
-                                logf("keeping param %q: arg contains perhaps the last reference to caller local %v @ %v", param.info.name, v, caller.fset.position_for(v.object.pos(), false))
+                                logf("keeping param %q: arg contains perhaps the last reference to caller local %v @ %v", param.info.name, v, caller.fset.position_for(v.pos(), false))
                                 continue 'next
                             }
                         }
@@ -1119,8 +1122,8 @@ function substitute(logf: Logger, mutable caller: &Caller, mutable params: [&Par
                             }
                         }
                     }
-                    let need_type = ref.affects_inference or (ref.assignable and ref.iface_assignment and not param.info.is_interface) or (not ref.assignable and not trivial_conversion(arg.constant, arg.typ, param.obj.object.type()))
-                    if need_type and not types::identical(types::default(arg.typ), param.obj.object.type()) {
+                    let need_type = ref.affects_inference or (ref.assignable and ref.iface_assignment and not param.info.is_interface) or (not ref.assignable and not trivial_conversion(arg.constant, arg.typ, param.obj.type()))
+                    if need_type and not types::identical(types::default(arg.typ), param.obj.type()) {
                         {
                             let (call, ok) = try_as<&ast::CallExpr>(arg_expr)
                             if ok and call.args.length() == 1 {
@@ -1133,7 +1136,7 @@ function substitute(logf: Logger, mutable caller: &Caller, mutable params: [&Par
                             }
                         }
                         arg_expr = convert(param.field_type, arg_expr)
-                        logf("param %q (offset %d): adding explicit %s -> %s conversion around argument", param.info.name, ref.offset, arg.typ, param.obj.object.type())
+                        logf("param %q (offset %d): adding explicit %s -> %s conversion around argument", param.info.name, ref.offset, arg.typ, param.obj.type())
                     }
                     replace(ref.offset, assert_as<ast::Expr>(internalastutil::clone_node(arg_expr)), arg.variadic)
                 }
@@ -2350,7 +2353,7 @@ function (mutable st: &State).assign_stmts(caller_stmt: &ast::AssignStmt, return
             let mutable tname = typesinternal::type_name_for(typ)
             if tname != nil {
                 obj = tname
-                type_name = tname.object.name()
+                type_name = tname.name()
             }
         }
         if typ == universe_any.type() {
@@ -2359,18 +2362,18 @@ function (mutable st: &State).assign_stmts(caller_stmt: &ast::AssignStmt, return
         if type_name == "" {
             return nil
         }
-        if obj == nil or obj.object.pkg() == nil or obj.object.pkg() == caller.types {
+        if obj == nil or obj.pkg() == nil or obj.pkg() == caller.types {
             if shadow[type_name] != 0 {
                 logf("cannot write shadowed type name %q", type_name)
                 return nil
             }
             let (mutable obj, _) = try_as<&types::TypeName>(caller.lookup(type_name))
-            if obj != nil and types::identical(obj.object.type(), typ) {
+            if obj != nil and types::identical(obj.type(), typ) {
                 return ast::new_ident(type_name)
             }
         } else {
             {
-                let pkg_name = import_name(obj.object.pkg().path(), shadow)
+                let pkg_name = import_name(obj.pkg().path(), shadow)
                 if pkg_name != "" {
                     return &ast::SelectorExpr { x: ast::new_ident(pkg_name), sel: ast::new_ident(type_name) }
                 }
@@ -2474,7 +2477,7 @@ function tail_call_safe_return(mutable caller: &Caller, mutable callee_symbol: &
         }
     }
     let caller_results = (assert_as<&types::Signature>(caller_type)).results()
-    let callee_results = (assert_as<&types::Signature>(callee_symbol.object.type())).results()
+    let callee_results = (assert_as<&types::Signature>(callee_symbol.type())).results()
     return types::identical(caller_results, callee_results)
 }
 

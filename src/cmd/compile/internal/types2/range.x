@@ -48,7 +48,7 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                                                                 let blank = syntax::new_name(s_key.pos(), "_")
                                                                 s_key = blank
                                                                 let mutable le = &syntax::ListExpr { elem_list: [blank, s_value] }
-                                                                le.expr.node.set_pos(s_value.pos())
+                                                                le.set_pos(s_value.pos())
                                                                 rclause.lhs = le
                                                             }
                                                         }
@@ -93,7 +93,7 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                         let (mutable rclause, _) = try_as<&syntax::RangeClause>(range_stmt.init)
                         if rclause != nil {
                             let mutable le = &syntax::ListExpr { elem_list: [blank, s_value] }
-                            le.expr.node.set_pos(s_value.pos())
+                            le.set_pos(s_value.pos())
                             rclause.lhs = le
                         }
                     }
@@ -143,8 +143,8 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
     }
     check.open_scope(range_stmt, "range")
     defer check.close_scope()
-    let lhs: [syntax::Expr; 2] = [s_key, s_value]
-    let rhs: [Type; 2] = [key, val]
+    let lhs = ([syntax::Expr; 2]) { s_key, s_value }
+    let rhs = ([Type; 2]) { key, val }
     let range_over_int = is_integer(x.typ())
     if is_def {
         let mutable vars: [&Var] = nil
@@ -157,7 +157,7 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 let (mutable ident, _) = try_as<&syntax::Name>(lhs)
                 if ident != nil {
                     let name = ident.value
-                    obj = new_var_inner(LOCAL_VAR, ident.expr.node.pos(), check.pkg, name, nil)
+                    obj = new_var_inner(LOCAL_VAR, ident.pos(), check.pkg, name, nil)
                     check.record_def(ident, obj)
                     if name != "_" {
                         vars = vars.appending(obj)
@@ -168,8 +168,8 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 }
             }
             assert(obj.object.typ == nil)
-            let typ = rhs[i]
-            if typ == nil or typ == typ[INVALID] {
+            let typ_1 = rhs[i]
+            if typ_1 == nil or typ_1 == typ[INVALID] {
                 obj.object.typ = typ[INVALID]
                 check.used_vars[obj] = true
                 continue
@@ -181,13 +181,13 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 let mutable y = Operand {}
                 y.mode_ = VALUE
                 y.expr = lhs
-                y.typ_ = typ
+                y.typ_ = typ_1
                 check.init_var(obj, &y, "assignment")
             }
             assert(obj.object.typ != nil)
         }
         if vars.length() > 0 {
-            let scope_pos = range_stmt.body.stmt.node.pos()
+            let scope_pos = range_stmt.body.pos()
             for obj in vars {
                 check.declare(check.environment.scope, nil, obj, scope_pos)
             }
@@ -199,8 +199,8 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
             if lhs == nil {
                 continue
             }
-            let typ = rhs[i]
-            if typ == nil or typ == typ[INVALID] {
+            let typ_1 = rhs[i]
+            if typ_1 == nil or typ_1 == typ[INVALID] {
                 continue
             }
             if range_over_int {
@@ -213,7 +213,7 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 let mutable y = Operand {}
                 y.mode_ = VALUE
                 y.expr = lhs
-                y.typ_ = typ
+                y.typ_ = typ_1
                 check.assign_var(lhs, nil, &y, "assignment")
             }
         }

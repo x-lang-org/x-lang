@@ -26,20 +26,20 @@ export function test_disallow_smuggled_code(mutable t: &testing::T) {
     let obj_dir = cgo(t, "comments.go")
     let (mutable file, err) = os::open(filepath::join(obj_dir, "_cgo_export.h"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer file.close()
     let mutable scanner = bufio::new_scanner(file)
     while scanner.scan() {
         let line = strings::trim_space(scanner.text())
         if strings::contains(line, "\"Hello, I am exploiting CVE-2025-61732!\\n\"") {
-            t.common.fatalf("got %q, want \"\"", line)
+            t.fatalf("got %q, want \"\"", line)
         }
     }
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -72,19 +72,19 @@ export function test_aligned(mutable t: &testing::T) {
     let obj_dir = cgo(t, "aligned.go")
     let (have_aligns, err) = parse_align(filepath::join(obj_dir, "_cgo_export.c"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if have_aligns.length() != want_aligns.length() {
-        t.common.fatalf("have %d methods with aligned, want %d", have_aligns.length(), want_aligns.length())
+        t.fatalf("have %d methods with aligned, want %d", have_aligns.length(), want_aligns.length())
     }
     for i in 0..<have_aligns.length() {
         let method = have_aligns[i].method
         let have_align = have_aligns[i].align
         let (want_align, ok) = want_aligns[method]
         if not ok {
-            t.common.errorf("method %s: have aligned %d, want missing entry", method, have_align)
+            t.errorf("method %s: have aligned %d, want missing entry", method, have_align)
         } else if have_align != want_align {
-            t.common.errorf("method %s: have aligned %d, want %d", method, have_align, want_align)
+            t.errorf("method %s: have aligned %d, want %d", method, have_align, want_align)
         }
     }
 }
@@ -93,17 +93,17 @@ export function test_aligned(mutable t: &testing::T) {
 // and returns the objdir containing the
 // generated files.
 function cgo(mutable t: &testing::T, test_file: string) -> string {
-    let obj_dir = t.common.temp_dir()
+    let obj_dir = t.temp_dir()
     let (testdata, mutable err) = filepath::abs("testdata")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "cgo", "-objdir", obj_dir, filepath::join(testdata, test_file))
     cmd.stderr = &bytes::Buffer {}
     {
         err = cmd.run()
         if err != nil {
-            t.common.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
+            t.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
         }
     }
     return obj_dir

@@ -31,8 +31,9 @@ function run_examples_inner(match_string: (string, string) -> (boolean, Error), 
     let mutable ok: boolean = false
     ok = true
     let mutable m = new_matcher(match_string, *match, "-test.run", *skip)
-    let eg = InternalExample {}
-    for eg in examples {
+    let mutable eg = InternalExample {}
+    for _range_v in examples {
+        eg = _range_v
         let (_, matched, _) = m.full_name(nil, eg.name)
         if not matched {
             continue

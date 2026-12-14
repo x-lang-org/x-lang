@@ -5,6 +5,7 @@
 #include "textflag.h"
 #include "funcdata.h"
 #include "go_asm.h"
+#include "go_asm_compat.h"
 
 // The frames of each of the two functions below contain two locals, at offsets
 // that are known to the runtime.

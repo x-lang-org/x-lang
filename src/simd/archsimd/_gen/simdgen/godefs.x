@@ -16,7 +16,7 @@ import unicode
 import simd.archsimd._gen.unify
 
 export struct Operation {
-    raw_operation: RawOperation,
+    export raw_operation: RawOperation,
     export go: string,
     export documentation: string,
     export in: [Operand],

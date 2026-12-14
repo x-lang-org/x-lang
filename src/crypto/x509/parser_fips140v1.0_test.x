@@ -18,16 +18,16 @@ export function test_parse_mldsa_certificate_fips140v1_0(mutable t: &testing::T)
         t.run(tt.name, function(mutable t: &testing::T) {
             let (cert, err) = parse_certificate(pem_decode(t, tt.pem))
             if err != nil {
-                t.common.fatalf("ParseCertificate failed: %v", err)
+                t.fatalf("ParseCertificate failed: %v", err)
             }
             if cert.public_key_algorithm != unknown_public_key_algorithm {
-                t.common.errorf("PublicKeyAlgorithm = %v, want UnknownPublicKeyAlgorithm", cert.public_key_algorithm)
+                t.errorf("PublicKeyAlgorithm = %v, want UnknownPublicKeyAlgorithm", cert.public_key_algorithm)
             }
             if cert.public_key != nil {
-                t.common.errorf("PublicKey = %v, want nil", cert.public_key)
+                t.errorf("PublicKey = %v, want nil", cert.public_key)
             }
             if cert.subject.common_name == "" {
-                t.common.error("Subject.CommonName is empty; expected the certificate to be parsed")
+                t.error("Subject.CommonName is empty; expected the certificate to be parsed")
             }
         })
     }
@@ -40,12 +40,12 @@ export function test_parse_mldsa_certificate_fips140v1_0(mutable t: &testing::T)
 export function test_mldsa_unavailable_errors_not_panics(mutable t: &testing::T) {
     let (cert, err) = parse_certificate(pem_decode(t, rfc9881_example_certificate_mldsa44))
     if err != nil {
-        t.common.fatalf("ParseCertificate failed: %v", err)
+        t.fatalf("ParseCertificate failed: %v", err)
     }
     {
         let (_, err) = parse_pkix_public_key(cert.raw_subject_public_key_info)
         if err == nil {
-            t.common.error("ParsePKIXPublicKey: expected error, got nil")
+            t.error("ParsePKIXPublicKey: expected error, got nil")
         }
     }
     for tt in [struct { name: string, pem: string } { name: "ML-DSA-44", pem: rfc9881_example_private_key_mldsa44 }, struct { name: string, pem: string } { name: "ML-DSA-65", pem: rfc9881_example_private_key_mldsa65 }, struct { name: string, pem: string } { name: "ML-DSA-87", pem: rfc9881_example_private_key_mldsa87 }] {
@@ -53,7 +53,7 @@ export function test_mldsa_unavailable_errors_not_panics(mutable t: &testing::T)
             {
                 let (_, err) = parse_pkcs8_private_key(pem_decode(t, tt.pem))
                 if err == nil {
-                    t.common.error("ParsePKCS8PrivateKey: expected error, got nil")
+                    t.error("ParsePKCS8PrivateKey: expected error, got nil")
                 }
             }
         })

@@ -12,6 +12,7 @@ import internal.stringslite
 import sync.atomic
 import syscall
 import time
+import unsafe as _
 
 // Root_inner implementation for platforms with no openat.
 // Currently plan9 and js.
@@ -20,6 +21,7 @@ struct Root_inner {
     closed: atomic::Bool,
 }
 
+//go:linkname open_root_nolog os.openRootNolog
 // open_root_nolog is OpenRoot.
 function open_root_nolog(name: string) -> (&Root, Error) {
     let (r, err) = new_root(name)
@@ -29,6 +31,7 @@ function open_root_nolog(name: string) -> (&Root, Error) {
     return (r, nil)
 }
 
+//go:linkname open_root_in_root os.openRootInRoot
 // open_root_in_root is Root.OpenRoot.
 function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
     {
@@ -45,6 +48,7 @@ function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
     return (r, nil)
 }
 
+//go:linkname new_root os.newRoot
 // new_root returns a new Root.
 // If fd is not a directory, it closes it and returns an error.
 function new_root(name: string) -> (&Root, Error) {
@@ -67,6 +71,7 @@ export function (r: &Root_inner).name() -> string {
     return r.name_field
 }
 
+//go:linkname root_open_file_nolog os.rootOpenFileNolog
 // root_open_file_nolog is Root.OpenFile.
 function root_open_file_nolog(r: &Root, name: string, flag: integer, perm: FileMode) -> (&File, Error) {
     {
@@ -82,10 +87,11 @@ function root_open_file_nolog(r: &Root, name: string, flag: integer, perm: FileM
     return (f, nil)
 }
 
-function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) {
+//go:linkname root_stat os.rootStat
+function root_stat(r: &Root, name: string, lstat_1: boolean) -> (FileInfo, Error) {
     let mutable fi: FileInfo = nil
     let mutable err: Error = nil
-    if lstat {
+    if lstat_1 {
         err = check_path_escapes_lstat(r, name)
         if err == nil {
             (fi, err) = lstat(join_path(r.root.name_field, name))
@@ -102,6 +108,7 @@ function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) 
     return (fi, nil)
 }
 
+//go:linkname root_chmod os.rootChmod
 function root_chmod(r: &Root, name: string, mode: FileMode) -> Error {
     {
         let err = check_path_escapes(r, name)
@@ -118,6 +125,7 @@ function root_chmod(r: &Root, name: string, mode: FileMode) -> Error {
     return nil
 }
 
+//go:linkname root_chown os.rootChown
 function root_chown(r: &Root, name: string, uid: integer, gid: integer) -> Error {
     {
         let err = check_path_escapes(r, name)
@@ -134,6 +142,7 @@ function root_chown(r: &Root, name: string, uid: integer, gid: integer) -> Error
     return nil
 }
 
+//go:linkname root_lchown os.rootLchown
 function root_lchown(r: &Root, name: string, uid: integer, gid: integer) -> Error {
     {
         let err = check_path_escapes_lstat(r, name)
@@ -150,6 +159,7 @@ function root_lchown(r: &Root, name: string, uid: integer, gid: integer) -> Erro
     return nil
 }
 
+//go:linkname root_chtimes os.rootChtimes
 function root_chtimes(r: &Root, name: string, atime: time::Time, mtime: time::Time) -> Error {
     {
         let err = check_path_escapes(r, name)
@@ -166,6 +176,7 @@ function root_chtimes(r: &Root, name: string, atime: time::Time, mtime: time::Ti
     return nil
 }
 
+//go:linkname root_mkdir os.rootMkdir
 function root_mkdir(r: &Root, name: string, perm: FileMode) -> Error {
     {
         let err = check_path_escapes(r, name)
@@ -185,6 +196,7 @@ function root_mkdir(r: &Root, name: string, perm: FileMode) -> Error {
     return nil
 }
 
+//go:linkname root_mkdir_all os.rootMkdirAll
 function root_mkdir_all(r: &Root, name: string, perm: FileMode) -> Error {
     {
         let err = check_path_escapes(r, name)
@@ -213,6 +225,7 @@ function root_mkdir_all(r: &Root, name: string, perm: FileMode) -> Error {
     return nil
 }
 
+//go:linkname root_remove os.rootRemove
 function root_remove(r: &Root, name: string) -> Error {
     {
         let err = check_path_escapes_lstat(r, name)
@@ -234,6 +247,7 @@ function root_remove(r: &Root, name: string) -> Error {
     return nil
 }
 
+//go:linkname root_remove_all os.rootRemoveAll
 function root_remove_all(r: &Root, mutable name: string) -> Error {
     while name.length() > 0 and is_path_separator(name[name.length() - 1]) {
         name = name[..<name.length() - 1]
@@ -259,6 +273,7 @@ function root_remove_all(r: &Root, mutable name: string) -> Error {
     return nil
 }
 
+//go:linkname root_readlink os.rootReadlink
 function root_readlink(r: &Root, mutable name: string) -> (string, Error) {
     {
         let err = check_path_escapes_lstat(r, name)
@@ -274,6 +289,7 @@ function root_readlink(r: &Root, mutable name: string) -> (string, Error) {
     return (name, nil)
 }
 
+//go:linkname root_rename os.rootRename
 function root_rename(r: &Root, oldname: string, newname: string) -> Error {
     {
         let err = check_path_escapes_lstat(r, oldname)
@@ -294,6 +310,7 @@ function root_rename(r: &Root, oldname: string, newname: string) -> Error {
     return nil
 }
 
+//go:linkname root_link os.rootLink
 function root_link(r: &Root, oldname: string, newname: string) -> Error {
     {
         let err = check_path_escapes_lstat(r, oldname)
@@ -321,6 +338,7 @@ function root_link(r: &Root, oldname: string, newname: string) -> Error {
     return nil
 }
 
+//go:linkname root_symlink os.rootSymlink
 function root_symlink(r: &Root, oldname: string, newname: string) -> Error {
     {
         let err = check_path_escapes_lstat(r, newname)

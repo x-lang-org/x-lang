@@ -557,8 +557,8 @@ export function (f: &File).c_sect(name: string) -> [byte] {
 }
 
 export function (mutable f: &File).dwarf() -> (&dwarf::Data, Error) {
-    let subtypes: [uint32; 5] = [SSUBTYP_DWABREV, SSUBTYP_DWINFO, SSUBTYP_DWLINE, SSUBTYP_DWRNGES, SSUBTYP_DWSTR]
-    let mutable dat: [[byte]; 5] = ([[byte]; 5])::zero()
+    let subtypes = ([uint32; 5]) { SSUBTYP_DWABREV, SSUBTYP_DWINFO, SSUBTYP_DWLINE, SSUBTYP_DWRNGES, SSUBTYP_DWSTR }
+    let mutable dat: [[byte]; subtypes.length()] = ([[byte]; 5])::zero()
     for (i, subtype) in subtypes {
         let mutable s = f.section_by_type(STYP_DWARF | subtype)
         if s != nil {

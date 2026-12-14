@@ -26,7 +26,7 @@ export function test_issue33649(mutable t: &testing::T) {
         let mutable fd = assert_as<&ast::FuncDecl>(f.decls[f.decls.length() - 1])
         let fd_end = fd.end()
         if fd_end != tf_end {
-            t.common.errorf("%q: got fdEnd = %d; want %d (base = %d, size = %d)", src, fd_end, tf_end, tf.base(), tf.size())
+            t.errorf("%q: got fdEnd = %d; want %d (base = %d, size = %d)", src, fd_end, tf_end, tf.base(), tf.size())
         }
     }
 }
@@ -48,11 +48,11 @@ export function test_issue28089(mutable t: &testing::T) {
         let fset = token::new_file_set()
         let (f, err) = parser::parse_file(fset, "", test.src, parser::PACKAGE_CLAUSE_ONLY | parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
         if f == nil {
-            t.common.fatalf("parse %d failed to return AST: %v", i, err)
+            t.fatalf("parse %d failed to return AST: %v", i, err)
         }
         let got = ast::is_generated(f)
         if got != test.want {
-            t.common.errorf("%d: IsGenerated on <<%s>> returned %t", i, test.src, got)
+            t.errorf("%d: IsGenerated on <<%s>> returned %t", i, test.src, got)
         }
     }
 }

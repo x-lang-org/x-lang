@@ -11,12 +11,15 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.src
 import fmt
+import unsafe as _
 
+//go:linkname post_expand_calls_decompose cmd/compile/internal/ssa.postExpandCallsDecompose
 function post_expand_calls_decompose(f: &Func) {
     decompose_user(f)
     decompose_builtin(f)
 }
 
+//go:linkname expand_calls cmd/compile/internal/ssa.expandCalls
 function expand_calls(mutable f: &Func) {
     let (sp, _) = f.sp_sb()
     let mutable x = &ExpandState {
@@ -188,7 +191,7 @@ function expand_calls(mutable f: &Func) {
 function (mutable x: &ExpandState).rewrite_func_results(mutable v: &Value, mutable b: &Block, mutable aux: &AuxCall) {
     let m0 = v.memory_arg()
     let mutable mem = m0
-    let mutable all_results = []
+    let mutable all_results: [&Value] = []
     let mutable old_args: [&Value] = nil
     let args_without_mem = v.args[..<v.args.length() - 1]
     for (j, a) in args_without_mem {
@@ -237,8 +240,8 @@ function (mutable x: &ExpandState).rewrite_call_args(mutable v: &Value, first_ar
     let mutable aux = assert_as<&AuxCall>(v.aux)
     let m0 = v.memory_arg()
     let mutable mem = m0
-    let mutable all_results = []
-    let mutable old_args = []
+    let mutable all_results: [&Value] = []
+    let mutable old_args: [&Value] = []
     let args_without_mem = v.args[first_arg..<v.args.length() - 1]
     let mutable sp = x.sp
     if v.op == OP_TAIL_LE_CALL or v.op == OP_TAIL_LE_CALL_INTER {
@@ -752,6 +755,7 @@ function (mutable x: &ExpandState).rewrite_wide_select_to_stores(mutable pos: sr
     return m0
 }
 
+//go:linkname is_block_multi_value_exit cmd/compile/internal/ssa.isBlockMultiValueExit
 function is_block_multi_value_exit(b: &Block) -> boolean {
     return (b.kind == BLOCK_RET or b.kind == BLOCK_RET_JMP) and b.controls[0] != nil and b.controls[0].op == OP_MAKE_RESULT
 }
@@ -828,6 +832,7 @@ export function (c: &RegisterCursor).arg_op_and_register_for() -> (Op, int64) {
     return arg_op_and_register_for(r, c.config)
 }
 
+//go:linkname arg_op_and_register_for cmd/compile/internal/ssa.ArgOpAndRegisterFor
 // arg_op_and_register_for converts an abi register index into an ssa Op and corresponding
 // arg register index.
 export function arg_op_and_register_for(r: abi::RegIndex, mutable abi_config: &abi::ABIConfig) -> (Op, int64) {
@@ -891,6 +896,7 @@ function (x: &ExpandState).pr_assign_for_arg(mutable v: &Value) -> &abi::ABIPara
     return param_assignment_for_arg_name(x.f, assert_as<&ir::Name>(v.aux))
 }
 
+//go:linkname param_assignment_for_arg_name cmd/compile/internal/ssa.ParamAssignmentForArgName
 // param_assignment_for_arg_name returns the ABIParamAssignment for f's arg with matching name.
 export function param_assignment_for_arg_name(f: &Func, name: &ir::Name) -> &abi::ABIParamAssignment {
     let mutable abi_info = f.own_aux.abi_info_field
@@ -920,7 +926,7 @@ function (mutable x: &ExpandState).invalidate_recursively(mutable a: &Value) {
     let mutable s: string = ""
     if x.debug > 0 {
         let mutable plus = " "
-        if a.pos.lico.is_stmt() == src::POS_IS_STMT {
+        if a.pos.is_stmt() == src::POS_IS_STMT {
             plus = " +"
         }
         s = a.string() + plus + a.pos.line_number() + " " + a.long_string()

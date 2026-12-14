@@ -13,19 +13,23 @@ import unsafe
 
 const ITAB_INIT_SIZE = 512
 
-let mutable itab_lock = Mutex {}
+//go:linkname itab_lock runtime.itabLock
+let mutable itab_lock: Mutex
 
+//go:linkname itab_table runtime.itabTable
 let mutable itab_table = &itab_table_init
 
+//go:linkname itab_table_init runtime.itabTableInit
 let mutable itab_table_init = ItabTableType { size: ITAB_INIT_SIZE }
 
 // Note: change the formula in the mallocgc call in itabAdd if you change these fields.
 struct ItabTableType {
     size: uintptr,
     count: uintptr,
-    entries: [&Itab; 512],
+    entries: [&Itab; ITAB_INIT_SIZE],
 }
 
+//go:linkname itab_hash_func runtime.itabHashFunc
 function itab_hash_func(inter: &Interfacetype, typ: &Type) -> uintptr {
     return (inter.type.hash ^ typ.hash) as uintptr
 }
@@ -36,7 +40,7 @@ function itab_hash_func(inter: &Interfacetype, typ: &Type) -> uintptr {
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname getitab
+//go:linkname getitab runtime.getitab
 function getitab(mutable inter: &Interfacetype, typ: &Type, canfail: boolean) -> &Itab {
     if inter.methods.length() == 0 {
         throw("internal error - misuse of itab")
@@ -104,6 +108,7 @@ function (mutable t: &ItabTableType).find(inter: &Interfacetype, typ: &Type) -> 
     }
 }
 
+//go:linkname itab_add runtime.itabAdd
 // itab_add adds the given itab to the itab hash table.
 // itabLock must be held.
 function itab_add(m: &Itab) {
@@ -149,6 +154,7 @@ function (mutable t: &ItabTableType).add(m: &Itab) {
     }
 }
 
+//go:linkname itab_init runtime.itabInit
 // itab_init fills in the m.Fun array with all the code pointers for
 // the m.Inter/m.Type pair. If the type does not implement the interface,
 // it sets m.Fun[0] to 0 and returns the name of an interface function that is missing.
@@ -184,17 +190,18 @@ function itab_init(mutable m: &Itab, first_time: boolean) -> string {
             let rtyp = to_r_type(typ)
             let tname = rtyp.name_off(t.name)
             if rtyp.type_off(t.mtyp) == itype and tname.name() == iname {
-                let mutable pkg_path = pkg_path(tname)
-                if pkg_path == "" {
-                    pkg_path = rtyp.name_off(x.pkg_path).name()
+                let mutable pkg_path_1 = pkg_path(tname)
+                if pkg_path_1 == "" {
+                    pkg_path_1 = rtyp.name_off(x.pkg_path).name()
                 }
-                if tname.is_exported() or pkg_path == ipkg {
+                if tname.is_exported() or pkg_path_1 == ipkg {
                     let ifn = rtyp.text_off(t.ifn)
                     if k == 0 {
                         fun0 = ifn
                     } else if first_time {
                         methods[k] = ifn as uintptr
                     }
+                    k += 1
                     continue 'imethods
                 }
             }
@@ -218,6 +225,7 @@ function itabsinit() {
     unlock(&itab_lock)
 }
 
+//go:linkname add_module_itabs runtime.addModuleItabs
 // add_module_itabs adds the pre-compiled itabs from md to the itab hash table.
 // This is an optimization to let us skip creating itabs we already have.
 function add_module_itabs(md: &Moduledata) {
@@ -230,6 +238,7 @@ function add_module_itabs(md: &Moduledata) {
     }
 }
 
+//go:linkname panicdottype_e runtime.panicdottypeE
 // panicdottype_e is called when doing an e.(T) conversion and the conversion fails.
 // have = the dynamic type we have.
 // want = the static type we're trying to convert to.
@@ -238,6 +247,7 @@ function panicdottype_e(have: &Type, want: &Type, iface: &Type) {
     panic(&TypeAssertionError { interface: iface, concrete: have, asserted: want, missing_method: "" })
 }
 
+//go:linkname panicdottype_i runtime.panicdottypeI
 // panicdottype_i is called when doing an i.(T) conversion and the conversion fails.
 // Same args as panicdottypeE, but "have" is the dynamic itab we have.
 function panicdottype_i(have: &Itab, want: &Type, iface: &Type) {
@@ -264,26 +274,37 @@ type StringInterfacePtr = string
 
 type SliceInterfacePtr = [byte]
 
+//go:linkname uint16_eface runtime.uint16Eface
 let mutable uint16_eface: any = 0 as Uint16InterfacePtr
 
+//go:linkname uint32_eface runtime.uint32Eface
 let mutable uint32_eface: any = 0 as Uint32InterfacePtr
 
+//go:linkname uint64_eface runtime.uint64Eface
 let mutable uint64_eface: any = 0 as Uint64InterfacePtr
 
+//go:linkname string_eface runtime.stringEface
 let mutable string_eface: any = "" as StringInterfacePtr
 
+//go:linkname slice_eface runtime.sliceEface
 let mutable slice_eface: any = nil as SliceInterfacePtr
 
+//go:linkname uint16_type runtime.uint16Type
 let uint16_type: &Type = eface_of(&uint16_eface).type
 
+//go:linkname uint32_type runtime.uint32Type
 let uint32_type: &Type = eface_of(&uint32_eface).type
 
+//go:linkname uint64_type runtime.uint64Type
 let uint64_type: &Type = eface_of(&uint64_eface).type
 
+//go:linkname string_type runtime.stringType
 let string_type: &Type = eface_of(&string_eface).type
 
+//go:linkname slice_type runtime.sliceType
 let slice_type: &Type = eface_of(&slice_eface).type
 
+//go:linkname conv_t runtime.convT
 // conv_t converts a value of type t, which is pointed to by v, to a pointer that can
 // be used as the second word of an interface value.
 function conv_t(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
@@ -301,6 +322,7 @@ function conv_t(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
     return x
 }
 
+//go:linkname conv_tnoptr runtime.convTnoptr
 function conv_tnoptr(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
     if RACEENABLED {
         race_read_object_pc(t, v, sys::get_caller_pc(), abi::func_pcabi_internal(conv_tnoptr))
@@ -316,6 +338,7 @@ function conv_tnoptr(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
     return x
 }
 
+//go:linkname conv_t16 runtime.convT16
 function conv_t16(val: uint16) -> unsafe::Pointer {
     let mutable x: unsafe::Pointer = nil
     if val < staticuint64s.length() as uint16 {
@@ -330,6 +353,7 @@ function conv_t16(val: uint16) -> unsafe::Pointer {
     return x
 }
 
+//go:linkname conv_t32 runtime.convT32
 function conv_t32(val: uint32) -> unsafe::Pointer {
     let mutable x: unsafe::Pointer = nil
     if val < staticuint64s.length() as uint32 {
@@ -350,7 +374,7 @@ function conv_t32(val: uint32) -> unsafe::Pointer {
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname convT64
+//go:linkname conv_t64 runtime.convT64
 function conv_t64(val: uint64) -> unsafe::Pointer {
     let mutable x: unsafe::Pointer = nil
     if val < staticuint64s.length() as uint64 {
@@ -368,7 +392,7 @@ function conv_t64(val: uint64) -> unsafe::Pointer {
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname convTstring
+//go:linkname conv_tstring runtime.convTstring
 function conv_tstring(val: string) -> unsafe::Pointer {
     let mutable x: unsafe::Pointer = nil
     if val == "" {
@@ -386,7 +410,7 @@ function conv_tstring(val: string) -> unsafe::Pointer {
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname convTslice
+//go:linkname conv_tslice runtime.convTslice
 function conv_tslice(mutable val: [byte]) -> unsafe::Pointer {
     let mutable x: unsafe::Pointer = nil
     if ((&val) as unsafe::Pointer as &Slice).array == nil {
@@ -398,6 +422,7 @@ function conv_tslice(mutable val: [byte]) -> unsafe::Pointer {
     return x
 }
 
+//go:linkname assert_e2_i runtime.assertE2I
 function assert_e2_i(mutable inter: &Interfacetype, t: &Type) -> &Itab {
     if t == nil {
         panic(&TypeAssertionError { interface: nil, concrete: nil, asserted: &inter.type, missing_method: "" })
@@ -405,6 +430,7 @@ function assert_e2_i(mutable inter: &Interfacetype, t: &Type) -> &Itab {
     return getitab(inter, t, false)
 }
 
+//go:linkname assert_e2_i2 runtime.assertE2I2
 function assert_e2_i2(inter: &Interfacetype, t: &Type) -> &Itab {
     if t == nil {
         return nil
@@ -412,6 +438,7 @@ function assert_e2_i2(inter: &Interfacetype, t: &Type) -> &Itab {
     return getitab(inter, t, true)
 }
 
+//go:linkname type_assert runtime.typeAssert
 // type_assert builds an itab for the concrete type t and the
 // interface type s.Inter. If the conversion is not possible it
 // panics if s.CanFail is false and returns nil if s.CanFail is true.
@@ -439,6 +466,7 @@ function type_assert(mutable s: &abi::TypeAssert, t: &Type) -> &Itab {
     return tab
 }
 
+//go:linkname build_type_assert_cache runtime.buildTypeAssertCache
 function build_type_assert_cache(mutable old_c: &abi::TypeAssertCache, typ: &Type, tab: &Itab) -> &abi::TypeAssertCache {
     let old_entries = unsafe::slice(&old_c.entries[0], old_c.mask + 1)
     let mutable n = 1
@@ -473,10 +501,12 @@ function build_type_assert_cache(mutable old_c: &abi::TypeAssertCache, typ: &Typ
     return new_c
 }
 
+//go:linkname empty_type_assert_cache runtime.emptyTypeAssertCache
 // Empty type assert cache. Contains one entry with a nil Typ (which
 // causes a cache lookup to fail immediately.)
 let empty_type_assert_cache = abi::TypeAssertCache { mask: 0 }
 
+//go:linkname interface_switch runtime.interfaceSwitch
 // interface_switch compares t against the list of cases in s.
 // If t matches case i, interfaceSwitch returns the case index i and
 // an itab for the pair <t, s.Cases[i]>.
@@ -508,6 +538,7 @@ function interface_switch(mutable s: &abi::InterfaceSwitch, t: &Type) -> (intege
     return (case_, tab)
 }
 
+//go:linkname build_interface_switch_cache runtime.buildInterfaceSwitchCache
 // build_interface_switch_cache constructs an interface switch cache
 // containing all the entries from oldC plus the new entry
 // (typ,case_,tab).
@@ -546,6 +577,7 @@ function build_interface_switch_cache(mutable old_c: &abi::InterfaceSwitchCache,
     return new_c
 }
 
+//go:linkname empty_interface_switch_cache runtime.emptyInterfaceSwitchCache
 // Empty interface switch cache. Contains one entry with a nil Typ (which
 // causes a cache lookup to fail immediately.)
 let empty_interface_switch_cache = abi::InterfaceSwitchCache { mask: 0 }
@@ -557,12 +589,12 @@ let empty_interface_switch_cache = abi::InterfaceSwitchCache { mask: 0 }
 // - github.com/modern-go/reflect2
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
-//go:linkname reflect_ifaceE2I reflect.ifaceE2I
+//go:linkname reflect_iface_e2_i reflect.ifaceE2I
 function reflect_iface_e2_i(inter: &Interfacetype, e: Eface, mutable dst: &Iface) {
     *dst = Iface { tab: assert_e2_i(inter, e.type), data: e.data }
 }
 
-//go:linkname reflectlite_ifaceE2I internal/reflectlite.ifaceE2I
+//go:linkname reflectlite_iface_e2_i internal/reflectlite.ifaceE2I
 function reflectlite_iface_e2_i(inter: &Interfacetype, e: Eface, mutable dst: &Iface) {
     *dst = Iface { tab: assert_e2_i(inter, e.type), data: e.data }
 }
@@ -584,15 +616,16 @@ function iterate_itabs(fn: (&Itab) -> unit) {
 // staticuint64s is used to avoid allocating in convTx for small integer values.
 // staticuint64s[0] == 0, staticuint64s[1] == 1, and so forth.
 // It is defined in assembler code so that it is read-only.
-let mutable staticuint64s: [uint64; 256] = ([uint64; 256])::zero()
+let mutable staticuint64s: [uint64; 256]
 
 // get_staticuint64s is called by the reflect package to get a pointer
 // to the read-only array.
-//go:linkname getStaticuint64s
+//go:linkname get_staticuint64s runtime.getStaticuint64s
 function get_staticuint64s() -> &[uint64; 256] {
     return &staticuint64s
 }
 
+//go:linkname unreachable_method runtime.unreachableMethod
 // The linker redirects a reference of a method that it determined
 // unreachable to a reference to this function, so it will throw if
 // ever called.

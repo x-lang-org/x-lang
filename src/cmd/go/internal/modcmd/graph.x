@@ -23,7 +23,7 @@ let mutable cmd_graph = &base::Command {
     run: run_graph,
 }
 
-let mutable graph_go = GoVersionFlag {}
+let mutable graph_go: GoVersionFlag
 
 function init() {
     cmd_graph.flag.var(&graph_go, "go", "")

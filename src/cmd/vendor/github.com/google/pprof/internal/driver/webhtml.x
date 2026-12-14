@@ -22,9 +22,9 @@ import os
 import sync
 import "github.com/google/pprof/internal/report"
 
-let mutable html_templates: &template::Template = nil
+let mutable html_templates: &template::Template
 
-let mutable html_template_init = sync::Once {}
+let mutable html_template_init: sync::Once
 
 // get_html_templates returns the set of HTML templates used by pprof,
 // initializing them if necessary.
@@ -38,7 +38,7 @@ function get_html_templates() -> &template::Template {
 }
 
 //go:embed html
-let mutable embedded_files = embed::FS {}
+let mutable embedded_files: embed::FS
 
 // add_templates adds a set of template definitions to templates.
 function add_templates(mutable templates: &template::Template) {

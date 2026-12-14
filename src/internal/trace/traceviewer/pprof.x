@@ -27,7 +27,7 @@ export function svg_profile_handler_func(f: ProfileFunc) -> http::HandlerFunc {
             let failf = function(s: string, args: [any]...) {
                 w.header().set("Content-Type", "text/plain; charset=utf-8")
                 w.header().set("X-Go-Pprof", "1")
-                http::error(w, fmt::sprintf(s, args...), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, fmt::sprintf(s, args...), http::STATUS_INTERNAL_SERVER_ERROR)
             }
             let (records, err) = f(r)
             if err != nil {
@@ -45,7 +45,7 @@ export function svg_profile_handler_func(f: ProfileFunc) -> http::HandlerFunc {
         }
         let (mutable blockf, mutable err) = os::create_temp("", "block")
         if err != nil {
-            http::error(w, fmt::sprintf("failed to create temp file: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to create temp file: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         defer function() {
@@ -55,28 +55,28 @@ export function svg_profile_handler_func(f: ProfileFunc) -> http::HandlerFunc {
         let mutable records: [ProfileRecord] = nil
         (records, err) = f(r)
         if err != nil {
-            http::error(w, fmt::sprintf("failed to generate profile: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprintf("failed to generate profile: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         let mutable blockb = bufio::new_writer(blockf)
         {
             let err = build_profile(records).write(blockb)
             if err != nil {
-                http::error(w, fmt::sprintf("failed to write profile: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, fmt::sprintf("failed to write profile: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
         {
             let err = blockb.flush()
             if err != nil {
-                http::error(w, fmt::sprintf("failed to flush temp file: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, fmt::sprintf("failed to flush temp file: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
         {
             let err = blockf.close()
             if err != nil {
-                http::error(w, fmt::sprintf("failed to close temp file: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, fmt::sprintf("failed to close temp file: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -84,7 +84,7 @@ export function svg_profile_handler_func(f: ProfileFunc) -> http::HandlerFunc {
         {
             let (output, err) = exec::command(go_cmd(), "tool", "pprof", "-svg", "-output", svg_filename, blockf.name()).combined_output()
             if err != nil {
-                http::error(w, fmt::sprintf("failed to execute go tool pprof: %v\n%s", err, output), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, fmt::sprintf("failed to execute go tool pprof: %v\n%s", err, output), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -101,7 +101,7 @@ export struct ProfileRecord {
 }
 
 export function build_profile(prof: [ProfileRecord]) -> &profile::Profile {
-    let mutable p = &profile::Profile { period_type: &profile::ValueType { type: "trace", unit: "count" }, period: 1, sample_type: [&profile::ValueType { "contentions", "count" }, &profile::ValueType { "delay", "nanoseconds" }] }
+    let mutable p = &profile::Profile { period_type: &profile::ValueType { type: "trace", unit: "count" }, period: 1, sample_type: [&profile::ValueType { type: "contentions", unit: "count" }, &profile::ValueType { type: "delay", unit: "nanoseconds" }] }
     let mutable locs = ({uint64: &profile::Location})::new()
     let mutable funcs = ({string: &profile::Function})::new()
     for rec in prof {

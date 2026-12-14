@@ -99,12 +99,12 @@ export function test_list_groups(mutable t: &testing::T) {
         let (got, err) = list_groups_from_reader(u, strings::new_reader(tc.in))
         if tc.err {
             if err == nil {
-                t.common.errorf("listGroups(%q): got nil; want error", tc.user)
+                t.errorf("listGroups(%q): got nil; want error", tc.user)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("listGroups(%q): got %v error, want nil", tc.user, err)
+            t.errorf("listGroups(%q): got %v error, want nil", tc.user, err)
             continue
         }
         check_same_i_ds(t, got, tc.gids)
@@ -112,9 +112,9 @@ export function test_list_groups(mutable t: &testing::T) {
 }
 
 function check_same_i_ds(mutable t: &testing::T, got: [string], want: [string]) {
-    t.common.helper()
+    t.helper()
     if got.length() != want.length() {
-        t.common.errorf("ID list mismatch: got %v; want %v", got, want)
+        t.errorf("ID list mismatch: got %v; want %v", got, want)
         return
     }
     slices::sort(got)
@@ -127,6 +127,6 @@ function check_same_i_ds(mutable t: &testing::T, got: [string], want: [string]) 
         }
     }
     if mismatch != -1 {
-        t.common.errorf("ID list mismatch (at index %d): got %v; want %v", mismatch, got, want)
+        t.errorf("ID list mismatch (at index %d): got %v; want %v", mismatch, got, want)
     }
 }

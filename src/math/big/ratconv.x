@@ -11,12 +11,15 @@ import fmt
 import io
 import strconv
 import strings
+import unsafe as _
 
+//go:linkname rat_tok math/big.ratTok
 function rat_tok(ch: character) -> boolean {
     return strings::contains_rune("+-/0123456789.eE", ch)
 }
 
-let mutable rat_zero = Rat {}
+//go:linkname rat_zero math/big.ratZero
+let mutable rat_zero: Rat
 
 // Rat.scan is a support routine for fmt.Scanner. It accepts the formats
 // 'e', 'E', 'f', 'F', 'g', 'G', and 'v'. All formats are equivalent.
@@ -188,6 +191,7 @@ export function (mutable z: &Rat).set_string(s: string) -> (&Rat, boolean) {
     return (z.norm(), true)
 }
 
+//go:linkname scan_exponent math/big.scanExponent
 // scan_exponent scans the longest possible prefix of r representing a base 10
 // (“e”, “E”) or a base 2 (“p”, “P”) exponent, if any. It returns the
 // exponent, the exponent base (10 or 2), or a read or syntax error, if any.

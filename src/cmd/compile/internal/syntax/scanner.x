@@ -437,7 +437,7 @@ function hash(s: [byte]) -> uint {
     return ((((s[0] as uint) << 4) ^ (s[1] as uint)) + (s.length() as uint)) & ((keyword_map.length() - 1) as uint)
 }
 
-let mutable keyword_map: [Token_inner; 64] = ([Token_inner; 64])::zero()
+let mutable keyword_map: [Token_inner; 1 << 6]
 
 function init() {
     {

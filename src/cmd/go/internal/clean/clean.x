@@ -29,17 +29,17 @@ import cmd.go.internal.work
 
 export let mutable cmd_clean = &base::Command { usage_line: "go clean [-i] [-r] [-cache] [-testcache] [-modcache] [-fuzzcache] [build flags] [packages]", short: "remove object files and cached files", long: "\nClean removes object files from package source directories.\nThe go command builds most objects in a temporary directory,\nso go clean is mainly concerned with object files left by other\ntools or by manual invocations of go build.\n\nIf a package argument is given or the -i or -r flag is set,\nclean removes the following files from each of the\nsource directories corresponding to the import paths:\n\n\t_obj/            old object directory, left from Makefiles\n\t_test/           old test directory, left from Makefiles\n\t_testmain.go     old gotest file, left from Makefiles\n\ttest.out         old test log, left from Makefiles\n\tbuild.out        old test log, left from Makefiles\n\t*.[568ao]        object files, left from Makefiles\n\n\tDIR(.exe)        from go build\n\tDIR.test(.exe)   from go test -c\n\tMAINFILE(.exe)   from go build MAINFILE.go\n\t*.so             from SWIG\n\nIn the list, DIR represents the final path element of the\ndirectory, and MAINFILE is the base name of any Go source\nfile in the directory that is not included when building\nthe package.\n\nThe -i flag causes clean to remove the corresponding installed\narchive or binary (what 'go install' would create).\n\nThe -n flag causes clean to print the remove commands it would execute,\nbut not run them.\n\nThe -r flag causes clean to be applied recursively to all the\ndependencies of the packages named by the import paths.\n\nThe -x flag causes clean to print remove commands as it executes them.\n\nThe -cache flag causes clean to remove the entire go build cache.\n\nThe -testcache flag causes clean to expire all test results in the\ngo build cache.\n\nThe -modcache flag causes clean to remove the entire module\ndownload cache, including unpacked source code of versioned\ndependencies.\n\nThe -fuzzcache flag causes clean to remove files stored in the Go build\ncache for fuzz testing. The fuzzing engine caches files that expand\ncode coverage, so removing them may make fuzzing less effective until\nnew inputs are found that provide the same coverage. These files are\ndistinct from those stored in testdata directory; clean does not remove\nthose files.\n\nFor more about build flags, see 'go help build'.\n\nFor more about specifying packages, see 'go help packages'.\n\t" }
 
-let mutable clean_i: boolean = false
+let mutable clean_i: boolean
 
-let mutable clean_r: boolean = false
+let mutable clean_r: boolean
 
-let mutable clean_cache: boolean = false
+let mutable clean_cache: boolean
 
-let mutable clean_fuzzcache: boolean = false
+let mutable clean_fuzzcache: boolean
 
-let mutable clean_modcache: boolean = false
+let mutable clean_modcache: boolean
 
-let mutable clean_testcache: boolean = false
+let mutable clean_testcache: boolean
 
 function init() {
     cmd_clean.run = run_clean
@@ -98,7 +98,7 @@ function run_clean(ctx: context::Context, cmd: &base::Command, args: [string]) {
                     let err = sh.remove_all(subdirs...)
                     if err != nil and not printed_errors {
                         printed_errors = true
-                        base::error(err)
+                        base::error_val(err)
                     }
                 }
             }
@@ -107,7 +107,7 @@ function run_clean(ctx: context::Context, cmd: &base::Command, args: [string]) {
                 let err = sh.remove_all(log_file)
                 if err != nil and not printed_errors {
                     printed_errors = true
-                    base::error(err)
+                    base::error_val(err)
                 }
             }
         }
@@ -125,10 +125,10 @@ function run_clean(ctx: context::Context, cmd: &base::Command, args: [string]) {
                 let (prev, _) = strconv::parse_int(strings::trim_space(buf as string), 10, 64)
                 if now > prev {
                     {
-                        err = f.os_file.file.truncate(0)
+                        err = f.truncate(0)
                         if err == nil {
                             {
-                                (_, err) = f.os_file.file.seek(0, 0)
+                                (_, err) = f.seek(0, 0)
                                 if err == nil {
                                     (_, err) = fmt::fprintf(f, "%d\n", now)
                                 }
@@ -147,7 +147,7 @@ function run_clean(ctx: context::Context, cmd: &base::Command, args: [string]) {
                 {
                     let (_, stat_err) = os::stat(dir)
                     if not os::is_not_exist(stat_err) {
-                        base::error(err)
+                        base::error_val(err)
                     }
                 }
             }
@@ -164,7 +164,7 @@ function run_clean(ctx: context::Context, cmd: &base::Command, args: [string]) {
             {
                 let err = modfetch::remove_all(cfg::gomodcache)
                 if err != nil {
-                    base::error(err)
+                    base::error_val(err)
                     if runtime::GOOS == "openbsd" and errors::is(err, fs::err_exist) {
                         log_files_in_gomodcache()
                     }
@@ -177,7 +177,7 @@ function run_clean(ctx: context::Context, cmd: &base::Command, args: [string]) {
         {
             let err = sh.remove_all(fuzz_dir)
             if err != nil {
-                base::error(err)
+                base::error_val(err)
             }
         }
     }
@@ -322,5 +322,5 @@ function remove_file(mutable sh: &work::Shell, f: string) {
             }
         }
     }
-    base::error(err)
+    base::error_val(err)
 }

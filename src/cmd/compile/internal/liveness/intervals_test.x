@@ -31,20 +31,20 @@ export function test_make_and_print(mutable t: &testing::T) {
         let want = tc.exp
         if err != nil {
             if not tc.err {
-                t.common.fatalf("unexpected error on tc:%d %+v -> %v", k, tc.inp, err)
+                t.fatalf("unexpected error on tc:%d %+v -> %v", k, tc.inp, err)
             } else {
                 let got = fmt::sprintf("%v", err)
                 if got != want {
-                    t.common.fatalf("bad error on tc:%d %+v got %q want %q", k, tc.inp, got, want)
+                    t.fatalf("bad error on tc:%d %+v got %q want %q", k, tc.inp, got, want)
                 }
             }
             continue
         } else if tc.err {
-            t.common.fatalf("missing error on tc:%d %+v return was %q", k, tc.inp, is.string())
+            t.fatalf("missing error on tc:%d %+v return was %q", k, tc.inp, is.string())
         }
         let got = is.string()
         if got != want {
-            t.common.fatalf("exp mismatch on tc:%d %+v got %q want %q", k, tc.inp, got, want)
+            t.fatalf("exp mismatch on tc:%d %+v got %q want %q", k, tc.inp, got, want)
         }
     }
 }
@@ -55,7 +55,7 @@ export function test_interval_overlap(mutable t: &testing::T) {
         let want = tc.exp
         let got = tc.i1.overlaps(tc.i2)
         if want != got {
-            t.common.fatalf("Overlaps([%d,%d), [%d,%d)): got %v want %v", tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, got, want)
+            t.fatalf("Overlaps([%d,%d), [%d,%d)): got %v want %v", tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, got, want)
         }
     }
 }
@@ -66,7 +66,7 @@ export function test_interval_adjacent(mutable t: &testing::T) {
         let want = tc.exp
         let got = tc.i1.adjacent(tc.i2)
         if want != got {
-            t.common.fatalf("tc=%d adjacent([%d,%d), [%d,%d)): got %v want %v", k, tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, got, want)
+            t.fatalf("tc=%d adjacent([%d,%d), [%d,%d)): got %v want %v", k, tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, got, want)
         }
     }
 }
@@ -99,7 +99,7 @@ export function test_interval_merge(mutable t: &testing::T) {
         dst = tc.i1
         let err = dstp.merge_into(tc.i2)
         if (err != nil) != tc.err {
-            t.common.fatalf("tc=%d MergeInto([%d,%d) <= [%d,%d)): got err=%v want err=%v", k, tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, err, tc.err)
+            t.fatalf("tc=%d MergeInto([%d,%d) <= [%d,%d)): got err=%v want err=%v", k, tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, err, tc.err)
         }
         if err != nil {
             continue
@@ -107,7 +107,7 @@ export function test_interval_merge(mutable t: &testing::T) {
         let want = tc.exp.string()
         let got = dst.string()
         if want != got {
-            t.common.fatalf("tc=%d MergeInto([%d,%d) <= [%d,%d)): got %v want %v", k, tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, got, want)
+            t.fatalf("tc=%d MergeInto([%d,%d) <= [%d,%d)): got %v want %v", k, tc.i1.st, tc.i1.en, tc.i2.st, tc.i2.en, got, want)
         }
     }
 }
@@ -126,27 +126,27 @@ export function test_intervals_overlap(mutable t: &testing::T) {
     for (k, tc) in testcases {
         let (is1, err1) = make_intervals(tc.inp1...)
         if err1 != nil {
-            t.common.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp1, err1)
+            t.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp1, err1)
         }
         let (is2, err2) = make_intervals(tc.inp2...)
         if err2 != nil {
-            t.common.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp2, err2)
+            t.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp2, err2)
         }
         let got = is1.overlaps(is2)
         let want = tc.exp
         if got != want {
-            t.common.fatalf("overlaps mismatch on tc:%d %+v %+v got %v want %v", k, tc.inp1, tc.inp2, got, want)
+            t.fatalf("overlaps mismatch on tc:%d %+v %+v got %v want %v", k, tc.inp1, tc.inp2, got, want)
         }
     }
 }
 
-let seedflag = flag::int64("seed", 101, "Random seed")
+let seedflag = flag::int64_val("seed", 101, "Random seed")
 
-let trialsflag = flag::int64("trials", 10000, "Number of trials")
+let trialsflag = flag::int64_val("trials", 10000, "Number of trials")
 
-let segsflag = flag::int64("segs", 4, "Max segments within interval")
+let segsflag = flag::int64_val("segs", 4, "Max segments within interval")
 
-let limitflag = flag::int64("limit", 20, "Limit of interval max end")
+let limitflag = flag::int64_val("limit", 20, "Limit of interval max end")
 
 export function test_random_intervals_overlap(mutable t: &testing::T) {
     rand::seed(*seedflag)
@@ -157,7 +157,7 @@ export function test_random_intervals_overlap(mutable t: &testing::T) {
         sort::ints(picked)
         let (ii, err) = make_intervals(picked...)
         if err != nil {
-            t.common.fatalf("makeIntervals(%+v) returns err %v", picked, err)
+            t.fatalf("makeIntervals(%+v) returns err %v", picked, err)
         }
         return ii
     }
@@ -179,7 +179,7 @@ export function test_random_intervals_overlap(mutable t: &testing::T) {
             let got = i1.overlaps(i2)
             let want = brute(i1, i2)
             if got != want {
-                t.common.fatalf("overlap mismatch on t:%d %v %v got %v want %v", k, i1, i2, got, want)
+                t.fatalf("overlap mismatch on t:%d %v %v got %v want %v", k, i1, i2, got, want)
             }
             k += 1
         }
@@ -198,21 +198,21 @@ export function test_intervals_merge(mutable t: &testing::T) {
     for (k, tc) in testcases {
         let (is1, err1) = make_intervals(tc.inp1...)
         if err1 != nil {
-            t.common.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp1, err1)
+            t.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp1, err1)
         }
         let (is2, err2) = make_intervals(tc.inp2...)
         if err2 != nil {
-            t.common.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp2, err2)
+            t.fatalf("unexpected error on tc:%d %+v: %v", k, tc.inp2, err2)
         }
         let mutable m = is1.merge(is2)
         let (mutable wis, werr) = make_intervals(tc.exp...)
         if werr != nil {
-            t.common.fatalf("unexpected error on tc:%d %+v: %v", k, tc.exp, werr)
+            t.fatalf("unexpected error on tc:%d %+v: %v", k, tc.exp, werr)
         }
         let want = wis.string()
         let got = m.string()
         if want != got {
-            t.common.fatalf("k=%d Merge(%s, %s): got %v want %v", k, is1, is2, m, want)
+            t.fatalf("k=%d Merge(%s, %s): got %v want %v", k, is1, is2, m, want)
         }
     }
 }
@@ -257,7 +257,7 @@ export function test_builder(mutable t: &testing::T) {
             }
         }
         if (aerr != nil) != tc.aerr {
-            t.common.fatalf("k=%d add err mismatch: tc.aerr:%v aerr!=nil:%v", k, tc.aerr, aerr != nil)
+            t.fatalf("k=%d add err mismatch: tc.aerr:%v aerr!=nil:%v", k, tc.aerr, aerr != nil)
         }
         if tc.aerr {
             continue
@@ -267,16 +267,16 @@ export function test_builder(mutable t: &testing::T) {
             if tc.ferr {
                 continue
             }
-            t.common.fatalf("h=%d finish err mismatch: tc.ferr:%v ferr!=nil:%v", k, tc.ferr, ferr != nil)
+            t.fatalf("h=%d finish err mismatch: tc.ferr:%v ferr!=nil:%v", k, tc.ferr, ferr != nil)
         }
         let got = ii.string()
         let (mutable wis, werr) = make_intervals(tc.exp...)
         if werr != nil {
-            t.common.fatalf("unexpected error on tc:%d %+v: %v", k, tc.exp, werr)
+            t.fatalf("unexpected error on tc:%d %+v: %v", k, tc.exp, werr)
         }
         let want = wis.string()
         if want != got {
-            t.common.fatalf("k=%d Ctor test: got %v want %v", k, got, want)
+            t.fatalf("k=%d Ctor test: got %v want %v", k, got, want)
         }
     }
 }

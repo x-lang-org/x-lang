@@ -158,23 +158,23 @@ export function test_struct_tag_object_key(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (b, mutable err) = marshal(tt.raw)
             if err != nil {
-                t.common.fatalf("%s: Marshal error: %v", tt.where, err)
+                t.fatalf("%s: Marshal error: %v", tt.where, err)
             }
             let mutable f: any = nil
             err = unmarshal(b, &f)
             if err != nil {
-                t.common.fatalf("%s: Unmarshal error: %v", tt.where, err)
+                t.fatalf("%s: Unmarshal error: %v", tt.where, err)
             }
             for (k, v) in assert_as<{string: any}>(f) {
                 if k == tt.key {
                     {
                         let (s, ok) = try_as<string>(v)
                         if not ok or s != tt.value {
-                            t.common.fatalf("%s: Unmarshal(%#q) value:\n\tgot:  %q\n\twant: %q", tt.where, b, s, tt.value)
+                            t.fatalf("%s: Unmarshal(%#q) value:\n\tgot:  %q\n\twant: %q", tt.where, b, s, tt.value)
                         }
                     }
                 } else {
-                    t.common.fatalf("%s: Unmarshal(%#q): unexpected key: %q", tt.where, b, k)
+                    t.fatalf("%s: Unmarshal(%#q): unexpected key: %q", tt.where, b, k)
                 }
             }
         })

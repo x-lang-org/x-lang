@@ -38,21 +38,21 @@ export function test_errorf(mutable t: &testing::T) {
             let got = errors::unwrap(test.err)
             let want = test.want_unwrap
             if got != want {
-                t.common.errorf("Formatted error: %v\nerrors.Unwrap() = %v, want %v", test.err, got, want)
+                t.errorf("Formatted error: %v\nerrors.Unwrap() = %v, want %v", test.err, got, want)
             }
         }
         {
             let got = split_err(test.err)
             let want = test.want_split
             if not reflect::deep_equal(got, want) {
-                t.common.errorf("Formatted error: %v\nUnwrap() []error = %v, want %v", test.err, got, want)
+                t.errorf("Formatted error: %v\nUnwrap() []error = %v, want %v", test.err, got, want)
             }
         }
         {
             let got = test.err.error()
             let want = test.want_text
             if got != want {
-                t.common.errorf("err.Error() = %q, want %q", got, want)
+                t.errorf("err.Error() = %q, want %q", got, want)
             }
         }
     }

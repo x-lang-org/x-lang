@@ -445,16 +445,16 @@ export function test_format_duration(mutable t: &testing::T) {
         let mutable a = DurationArshaler { td: td, base: base }
         (got_buf, _) = a.append_marshal(got_buf[..<0])
         if got_buf as string != s {
-            t.common.errorf("formatDuration(%d, %s) = %q, want %q", td, base_label(base), got_buf as string, s)
+            t.errorf("formatDuration(%d, %s) = %q, want %q", td, base_label(base), got_buf as string, s)
         }
         {
             let err = a.unmarshal(got_buf)
             if err != nil {
-                t.common.errorf("parseDuration(%q, %s) error: %v", got_buf, base_label(base), err)
+                t.errorf("parseDuration(%q, %s) error: %v", got_buf, base_label(base), err)
             }
         }
         if a.td != td {
-            t.common.errorf("parseDuration(%q, %s) = %d, want %d", got_buf, base_label(base), a.td, td)
+            t.errorf("parseDuration(%q, %s) = %d, want %d", got_buf, base_label(base), a.td, td)
         }
     }
     for tt in format_duration_testdata {
@@ -975,10 +975,10 @@ export function test_parse_duration(mutable t: &testing::T) {
             let err = a.unmarshal(tt.in as [byte])
             when {
                 a.td != tt.want => {
-                    t.common.errorf("parseDuration(%q, %s) = %v, want %v", tt.in, base_label(tt.base), a.td, tt.want)
+                    t.errorf("parseDuration(%q, %s) = %v, want %v", tt.in, base_label(tt.base), a.td, tt.want)
                 }
                 not errors::is(err, tt.want_err) => {
-                    t.common.errorf("parseDuration(%q, %s) error = %v, want %v", tt.in, base_label(tt.base), err, tt.want_err)
+                    t.errorf("parseDuration(%q, %s) error = %v, want %v", tt.in, base_label(tt.base), err, tt.want_err)
                 }
             }
         }
@@ -991,17 +991,17 @@ export function fuzz_format_duration(mutable f: &testing::F) {
     }
     f.fuzz(function(mutable t: &testing::T, want: int64) {
         let mutable buf: [byte] = nil
-        for base in [1e0, 1e3, 1e6, 1e9, 8601] {
+        for base in ([uint64; 5]) { 1e0, 1e3, 1e6, 1e9, 8601 } {
             let mutable a = DurationArshaler { td: want as time::Duration, base: base }
             (buf, _) = a.append_marshal(buf[..<0])
             {
                 let err = a.unmarshal(buf)
                 when {
                     err != nil => {
-                        t.common.fatalf("parseDuration(%q, %s) error: %v", buf, base_label(base), err)
+                        t.fatalf("parseDuration(%q, %s) error: %v", buf, base_label(base), err)
                     }
                     a.td != want as time::Duration => {
-                        t.common.fatalf("parseDuration(%q, %s) = %v, want %v", buf, base_label(base), a.td, want as time::Duration)
+                        t.fatalf("parseDuration(%q, %s) = %v, want %v", buf, base_label(base), a.td, want as time::Duration)
                     }
                 }
             }
@@ -1014,7 +1014,7 @@ export function fuzz_parse_duration(mutable f: &testing::F) {
         f.add(tt.in as [byte])
     }
     f.fuzz(function(mutable t: &testing::T, in: [byte]) {
-        for base in [1e0, 1e3, 1e6, 1e9, 8601] {
+        for base in ([uint64; 5]) { 1e0, 1e3, 1e6, 1e9, 8601 } {
             let mutable a = DurationArshaler { base: base }
             {
                 let err = a.unmarshal(in)
@@ -1025,7 +1025,7 @@ export function fuzz_parse_duration(mutable f: &testing::F) {
                         {
                             let (n, err) = jsonwire::consume_number(in)
                             if err != nil or n != in.length() {
-                                t.common.fatalf("parseDuration(%q) error is nil for invalid JSON number", in)
+                                t.fatalf("parseDuration(%q) error is nil for invalid JSON number", in)
                             }
                         }
                     }
@@ -1092,14 +1092,14 @@ export function test_format_time(mutable t: &testing::T) {
     let check = function(ts: time::Time, s: string, pow10: uint64) {
         got_buf = append_time_unix(got_buf[..<0], ts, pow10)
         if got_buf as string != s {
-            t.common.errorf("formatTime(time.Unix(%d, %d), %s) = %q, want %q", ts.unix(), ts.nanosecond(), base_label(pow10), got_buf as string, s)
+            t.errorf("formatTime(time.Unix(%d, %d), %s) = %q, want %q", ts.unix(), ts.nanosecond(), base_label(pow10), got_buf as string, s)
         }
         let (got_ts, err) = parse_time_unix(got_buf, pow10)
         if err != nil {
-            t.common.errorf("parseTime(%q, %s) error: %v", got_buf, base_label(pow10), err)
+            t.errorf("parseTime(%q, %s) error: %v", got_buf, base_label(pow10), err)
         }
         if not got_ts.equal(ts) {
-            t.common.errorf("parseTime(%q, %s) = time.Unix(%d, %d), want time.Unix(%d, %d)", got_buf, base_label(pow10), got_ts.unix(), got_ts.nanosecond(), ts.unix(), ts.nanosecond())
+            t.errorf("parseTime(%q, %s) = time.Unix(%d, %d), want time.Unix(%d, %d)", got_buf, base_label(pow10), got_ts.unix(), got_ts.nanosecond(), ts.unix(), ts.nanosecond())
         }
     }
     for tt in format_time_testdata {
@@ -1209,10 +1209,10 @@ export function test_parse_time(mutable t: &testing::T) {
             let err = a.unmarshal(tt.in as [byte])
             when {
                 a.tt != tt.want => {
-                    t.common.errorf("parseTime(%q, %s) = time.Unix(%d, %d), want time.Unix(%d, %d)", tt.in, base_label(tt.base), a.tt.unix(), a.tt.nanosecond(), tt.want.unix(), tt.want.nanosecond())
+                    t.errorf("parseTime(%q, %s) = time.Unix(%d, %d), want time.Unix(%d, %d)", tt.in, base_label(tt.base), a.tt.unix(), a.tt.nanosecond(), tt.want.unix(), tt.want.nanosecond())
                 }
                 not errors::is(err, tt.want_err) => {
-                    t.common.errorf("parseTime(%q, %s) error = %v, want %v", tt.in, base_label(tt.base), err, tt.want_err)
+                    t.errorf("parseTime(%q, %s) error = %v, want %v", tt.in, base_label(tt.base), err, tt.want_err)
                 }
             }
         }
@@ -1226,17 +1226,17 @@ export function fuzz_format_time(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, want_sec: int64, want_nano: int64) {
         let want = time::unix(want_sec, ((want_nano as uint64) % 1e9) as int64).utc()
         let mutable buf: [byte] = nil
-        for base in [1e0, 1e3, 1e6, 1e9] {
+        for base in ([uint64; 4]) { 1e0, 1e3, 1e6, 1e9 } {
             let mutable a = TimeArshaler { tt: want, base: base }
             (buf, _) = a.append_marshal(buf[..<0])
             {
                 let err = a.unmarshal(buf)
                 when {
                     err != nil => {
-                        t.common.fatalf("parseTime(%q, %s) error: %v", buf, base_label(base), err)
+                        t.fatalf("parseTime(%q, %s) error: %v", buf, base_label(base), err)
                     }
                     a.tt != want => {
-                        t.common.fatalf("parseTime(%q, %s) = time.Unix(%d, %d), want time.Unix(%d, %d)", buf, base_label(base), a.tt.unix(), a.tt.nanosecond(), want.unix(), want.nanosecond())
+                        t.fatalf("parseTime(%q, %s) = time.Unix(%d, %d), want time.Unix(%d, %d)", buf, base_label(base), a.tt.unix(), a.tt.nanosecond(), want.unix(), want.nanosecond())
                     }
                 }
             }
@@ -1249,7 +1249,7 @@ export function fuzz_parse_time(mutable f: &testing::F) {
         f.add(tt.in as [byte])
     }
     f.fuzz(function(mutable t: &testing::T, in: [byte]) {
-        for base in [1e0, 1e3, 1e6, 1e9] {
+        for base in ([uint64; 4]) { 1e0, 1e3, 1e6, 1e9 } {
             let mutable a = TimeArshaler { base: base }
             {
                 let err = a.unmarshal(in)
@@ -1257,7 +1257,7 @@ export function fuzz_parse_time(mutable f: &testing::F) {
                     {
                         let (n, err) = jsonwire::consume_number(in)
                         if err != nil or n != in.length() {
-                            t.common.fatalf("parseTime(%q) error is nil for invalid JSON number", in)
+                            t.fatalf("parseTime(%q) error is nil for invalid JSON number", in)
                         }
                     }
                 }

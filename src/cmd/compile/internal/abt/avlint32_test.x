@@ -18,7 +18,7 @@ function make_tree(mutable te: &testing::T, x: [int32], check: boolean) -> (&T, 
     k = 0
     min = 0x7fffffff as int32
     max = (-0x80000000) as int32
-    let mutable history = []
+    let mutable history: [&T] = []
     for d in x {
         d = d + d
         if check {
@@ -38,24 +38,24 @@ function make_tree(mutable te: &testing::T, x: [int32], check: boolean) -> (&T, 
         for (j, old) in history {
             let (s, i) = old.well_formed()
             if s != "" {
-                te.common.errorf("Old tree consistency problem %v at k=%d, j=%d, old=\n%v, t=\n%v", s, k, j, old.debug_string(), t.debug_string())
+                te.errorf("Old tree consistency problem %v at k=%d, j=%d, old=\n%v, t=\n%v", s, k, j, old.debug_string(), t.debug_string())
                 return (t, k, min, max)
             }
             if i != j {
-                te.common.errorf("Wrong tree size %v, expected %v for old %v", i, j, old.debug_string())
+                te.errorf("Wrong tree size %v, expected %v for old %v", i, j, old.debug_string())
             }
         }
         let (s, i) = t.well_formed()
         if s != "" {
-            te.common.errorf("Tree consistency problem at %v", s)
+            te.errorf("Tree consistency problem at %v", s)
             return (t, k, min, max)
         }
         if i != k {
-            te.common.errorf("Wrong tree size %v, expected %v for %v", i, k, t.debug_string())
+            te.errorf("Wrong tree size %v, expected %v for %v", i, k, t.debug_string())
             return (t, k, min, max)
         }
         if t.size() != k {
-            te.common.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), k, t.debug_string())
+            te.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), k, t.debug_string())
             return (t, k, min, max)
         }
     }
@@ -73,7 +73,7 @@ function applic_find(mutable te: &testing::T, x: [int32]) {
         let s = fmt::sprintf("%v", d)
         let f = t.find(d)
         if s != fmt::sprint(f) {
-            te.common.errorf("s(%v) != f(%v)", s, f)
+            te.errorf("s(%v) != f(%v)", s, f)
         }
     }
 }
@@ -88,28 +88,28 @@ function applic_bounds(mutable te: &testing::T, x: [int32]) {
         let (kl, l) = t.lub(d - 1)
         let (kle, le) = t.lub_eq(d)
         if d != kg {
-            te.common.errorf("d(%v) != kg(%v)", d, kg)
+            te.errorf("d(%v) != kg(%v)", d, kg)
         }
         if d != kl {
-            te.common.errorf("d(%v) != kl(%v)", d, kl)
+            te.errorf("d(%v) != kl(%v)", d, kl)
         }
         if d != kge {
-            te.common.errorf("d(%v) != kge(%v)", d, kge)
+            te.errorf("d(%v) != kge(%v)", d, kge)
         }
         if d != kle {
-            te.common.errorf("d(%v) != kle(%v)", d, kle)
+            te.errorf("d(%v) != kle(%v)", d, kle)
         }
         if s != fmt::sprint(g) {
-            te.common.errorf("s(%v) != g(%v)", s, g)
+            te.errorf("s(%v) != g(%v)", s, g)
         }
         if s != fmt::sprint(l) {
-            te.common.errorf("s(%v) != l(%v)", s, l)
+            te.errorf("s(%v) != l(%v)", s, l)
         }
         if s != fmt::sprint(ge) {
-            te.common.errorf("s(%v) != ge(%v)", s, ge)
+            te.errorf("s(%v) != ge(%v)", s, ge)
         }
         if s != fmt::sprint(le) {
-            te.common.errorf("s(%v) != le(%v)", s, le)
+            te.errorf("s(%v) != le(%v)", s, le)
         }
     }
     for d in x {
@@ -118,16 +118,16 @@ function applic_bounds(mutable te: &testing::T, x: [int32]) {
         let (kge, ge) = t.glb_eq(d + 1)
         let (kle, le) = t.lub_eq(d - 1)
         if d != kge {
-            te.common.errorf("d(%v) != kge(%v)", d, kge)
+            te.errorf("d(%v) != kge(%v)", d, kge)
         }
         if d != kle {
-            te.common.errorf("d(%v) != kle(%v)", d, kle)
+            te.errorf("d(%v) != kle(%v)", d, kle)
         }
         if s != fmt::sprint(ge) {
-            te.common.errorf("s(%v) != ge(%v)", s, ge)
+            te.errorf("s(%v) != ge(%v)", s, ge)
         }
         if s != fmt::sprint(le) {
-            te.common.errorf("s(%v) != le(%v)", s, le)
+            te.errorf("s(%v) != le(%v)", s, le)
         }
     }
     let (kg, g) = t.glb(min)
@@ -137,47 +137,47 @@ function applic_bounds(mutable te: &testing::T, x: [int32]) {
     let fmin = t.find(min - 1)
     let fmax = t.find(max + 1)
     if kg != NOT_KEY32 or kge != NOT_KEY32 or kl != NOT_KEY32 or kle != NOT_KEY32 {
-        te.common.errorf("Got non-error-key for missing query")
+        te.errorf("Got non-error-key for missing query")
     }
     if g != nil or ge != nil or l != nil or le != nil or fmin != nil or fmax != nil {
-        te.common.errorf("Got non-error-data for missing query")
+        te.errorf("Got non-error-data for missing query")
     }
 }
 
 function applic_delete_min(mutable te: &testing::T, x: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (_, mutable size) = t.well_formed()
-    let mutable history = []
+    let mutable history: [&T] = []
     while not t.is_empty() {
         let (k, _) = t.min()
         history = history.appending(t.copy())
         let (kd, _) = t.delete_min()
         if kd != k {
-            te.common.errorf("Deleted minimum key %v not equal to minimum %v", kd, k)
+            te.errorf("Deleted minimum key %v not equal to minimum %v", kd, k)
         }
         for (j, old) in history {
             let (s, i) = old.well_formed()
             if s != "" {
-                te.common.errorf("Tree consistency problem %s at old after DeleteMin, old=\n%stree=\n%v", s, old.debug_string(), t.debug_string())
+                te.errorf("Tree consistency problem %s at old after DeleteMin, old=\n%stree=\n%v", s, old.debug_string(), t.debug_string())
                 return
             }
             if i != x.length() - j {
-                te.common.errorf("Wrong old tree size %v, expected %v after DeleteMin, old=\n%vtree\n%v", i, x.length() - j, old.debug_string(), t.debug_string())
+                te.errorf("Wrong old tree size %v, expected %v after DeleteMin, old=\n%vtree\n%v", i, x.length() - j, old.debug_string(), t.debug_string())
                 return
             }
         }
         size -= 1
         let (s, i) = t.well_formed()
         if s != "" {
-            te.common.errorf("Tree consistency problem at %v after DeleteMin, tree=\n%v", s, t.debug_string())
+            te.errorf("Tree consistency problem at %v after DeleteMin, tree=\n%v", s, t.debug_string())
             return
         }
         if i != size {
-            te.common.errorf("Wrong tree size %v, expected %v after DeleteMin", i, size)
+            te.errorf("Wrong tree size %v, expected %v after DeleteMin", i, size)
             return
         }
         if t.size() != size {
-            te.common.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), i, t.debug_string())
+            te.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), i, t.debug_string())
             return
         }
     }
@@ -186,37 +186,37 @@ function applic_delete_min(mutable te: &testing::T, x: [int32]) {
 function applic_delete_max(mutable te: &testing::T, x: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (_, mutable size) = t.well_formed()
-    let mutable history = []
+    let mutable history: [&T] = []
     while not t.is_empty() {
         let (k, _) = t.max()
         history = history.appending(t.copy())
         let (kd, _) = t.delete_max()
         if kd != k {
-            te.common.errorf("Deleted maximum key %v not equal to maximum %v", kd, k)
+            te.errorf("Deleted maximum key %v not equal to maximum %v", kd, k)
         }
         for (j, old) in history {
             let (s, i) = old.well_formed()
             if s != "" {
-                te.common.errorf("Tree consistency problem %s at old after DeleteMin, old=\n%stree=\n%v", s, old.debug_string(), t.debug_string())
+                te.errorf("Tree consistency problem %s at old after DeleteMin, old=\n%stree=\n%v", s, old.debug_string(), t.debug_string())
                 return
             }
             if i != x.length() - j {
-                te.common.errorf("Wrong old tree size %v, expected %v after DeleteMin, old=\n%vtree\n%v", i, x.length() - j, old.debug_string(), t.debug_string())
+                te.errorf("Wrong old tree size %v, expected %v after DeleteMin, old=\n%vtree\n%v", i, x.length() - j, old.debug_string(), t.debug_string())
                 return
             }
         }
         size -= 1
         let (s, i) = t.well_formed()
         if s != "" {
-            te.common.errorf("Tree consistency problem at %v after DeleteMax, tree=\n%v", s, t.debug_string())
+            te.errorf("Tree consistency problem at %v after DeleteMax, tree=\n%v", s, t.debug_string())
             return
         }
         if i != size {
-            te.common.errorf("Wrong tree size %v, expected %v after DeleteMax", i, size)
+            te.errorf("Wrong tree size %v, expected %v after DeleteMax", i, size)
             return
         }
         if t.size() != size {
-            te.common.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), i, t.debug_string())
+            te.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), i, t.debug_string())
             return
         }
     }
@@ -225,19 +225,19 @@ function applic_delete_max(mutable te: &testing::T, x: [int32]) {
 function applic_delete(mutable te: &testing::T, x: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (_, mutable size) = t.well_formed()
-    let mutable history = []
+    let mutable history: [&T] = []
     let missing = t.delete(11)
     if missing != nil {
-        te.common.errorf("Returned a value when there should have been none, %v", missing)
+        te.errorf("Returned a value when there should have been none, %v", missing)
         return
     }
     let (s, i) = t.well_formed()
     if s != "" {
-        te.common.errorf("Tree consistency problem at %v after delete of missing value, tree=\n%v", s, t.debug_string())
+        te.errorf("Tree consistency problem at %v after delete of missing value, tree=\n%v", s, t.debug_string())
         return
     }
     if size != i {
-        te.common.errorf("Delete of missing data should not change tree size, expected %d, got %d", size, i)
+        te.errorf("Delete of missing data should not change tree size, expected %d, got %d", size, i)
         return
     }
     for d in x {
@@ -248,30 +248,30 @@ function applic_delete(mutable te: &testing::T, x: [int32]) {
         for (j, old) in history {
             let (s, i) = old.well_formed()
             if s != "" {
-                te.common.errorf("Tree consistency problem %s at old after DeleteMin, old=\n%stree=\n%v", s, old.debug_string(), t.debug_string())
+                te.errorf("Tree consistency problem %s at old after DeleteMin, old=\n%stree=\n%v", s, old.debug_string(), t.debug_string())
                 return
             }
             if i != x.length() - j {
-                te.common.errorf("Wrong old tree size %v, expected %v after DeleteMin, old=\n%vtree\n%v", i, x.length() - j, old.debug_string(), t.debug_string())
+                te.errorf("Wrong old tree size %v, expected %v after DeleteMin, old=\n%vtree\n%v", i, x.length() - j, old.debug_string(), t.debug_string())
                 return
             }
         }
         if (assert_as<&Sstring>(v)).s != v_want {
-            te.common.errorf("Deleted %v expected %v but got %v", d, v_want, v)
+            te.errorf("Deleted %v expected %v but got %v", d, v_want, v)
             return
         }
         size -= 1
         let (s, i) = t.well_formed()
         if s != "" {
-            te.common.errorf("Tree consistency problem at %v after Delete %d, tree=\n%v", s, d, t.debug_string())
+            te.errorf("Tree consistency problem at %v after Delete %d, tree=\n%v", s, d, t.debug_string())
             return
         }
         if i != size {
-            te.common.errorf("Wrong tree size %v, expected %v after Delete", i, size)
+            te.errorf("Wrong tree size %v, expected %v after Delete", i, size)
             return
         }
         if t.size() != size {
-            te.common.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), i, t.debug_string())
+            te.errorf("Wrong t.Size() %v, expected %v for %v", t.size(), i, t.debug_string())
             return
         }
     }
@@ -284,12 +284,12 @@ function applic_iterator(mutable te: &testing::T, x: [int32]) {
         let (k0, d0) = it.next()
         let (k1, d1) = t.delete_min()
         if k0 != k1 or d0 != d1 {
-            te.common.errorf("Iterator and deleteMin mismatch, k0, k1, d0, d1 = %v, %v, %v, %v", k0, k1, d0, d1)
+            te.errorf("Iterator and deleteMin mismatch, k0, k1, d0, d1 = %v, %v, %v, %v", k0, k1, d0, d1)
             return
         }
     }
     if t.size() != 0 {
-        te.common.errorf("Iterator ended early, remaining tree = \n%s", t.debug_string())
+        te.errorf("Iterator ended early, remaining tree = \n%s", t.debug_string())
         return
     }
 }
@@ -304,25 +304,25 @@ function applic_equals(mutable te: &testing::T, x: [int32], y: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (mutable u, _, _, _) = make_tree(te, y, false)
     if not t.equiv(t, equiv) {
-        te.common.errorf("Equiv failure, t == t, =\n%v", t.debug_string())
+        te.errorf("Equiv failure, t == t, =\n%v", t.debug_string())
         return
     }
     if not t.equiv(t.copy(), equiv) {
-        te.common.errorf("Equiv failure, t == t.Copy(), =\n%v", t.debug_string())
+        te.errorf("Equiv failure, t == t.Copy(), =\n%v", t.debug_string())
         return
     }
     if not t.equiv(u, equiv) {
-        te.common.errorf("Equiv failure, t == u, =\n%v", t.debug_string())
+        te.errorf("Equiv failure, t == u, =\n%v", t.debug_string())
         return
     }
     let mutable v = t.copy()
     v.delete_max()
     if t.equiv(v, equiv) {
-        te.common.errorf("!Equiv failure, t != v, =\n%v\nand%v\n", t.debug_string(), v.debug_string())
+        te.errorf("!Equiv failure, t != v, =\n%v\nand%v\n", t.debug_string(), v.debug_string())
         return
     }
     if v.equiv(u, equiv) {
-        te.common.errorf("!Equiv failure, v != u, =\n%v\nand%v\n", v.debug_string(), u.debug_string())
+        te.errorf("!Equiv failure, v != u, =\n%v\nand%v\n", v.debug_string(), u.debug_string())
         return
     }
 }
@@ -451,11 +451,11 @@ function smaller(x: any, y: any) -> any {
 function assert(mutable t: &testing::T, mutable expected: &T, mutable got: &T, what: string) {
     let (s, _) = got.well_formed()
     if s != "" {
-        t.common.errorf("Tree consistency problem %v for 'got' in assert for %s, tree=\n%v", s, what, got.debug_string())
+        t.errorf("Tree consistency problem %v for 'got' in assert for %s, tree=\n%v", s, what, got.debug_string())
         return
     }
     if not expected.equiv(got, equiv) {
-        t.common.errorf("%s fail, expected\n%vgot\n%v\n", what, expected.debug_string(), got.debug_string())
+        t.errorf("%s fail, expected\n%vgot\n%v\n", what, expected.debug_string(), got.debug_string())
     }
 }
 
@@ -470,42 +470,42 @@ export function test_set_ops(mutable t: &testing::T) {
     let mutable aib1 = a.intersection(b, first)
     assert(t, aib, aib1, "aib1")
     if a.find(3) != aib1.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, A/aib1")
+        t.errorf("Failed aliasing/reuse check, A/aib1")
     }
     let mutable aib2 = a.intersection(b, second)
     assert(t, aib, aib2, "aib2")
     if b.find(3) != aib2.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, B/aib2")
+        t.errorf("Failed aliasing/reuse check, B/aib2")
     }
     let mutable aib3 = b.intersection(a, first)
     assert(t, aib, aib3, "aib3")
     if a.find(3) != aib3.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, A/aib3")
+        t.errorf("Failed aliasing/reuse check, A/aib3")
     }
     let mutable aib4 = b.intersection(a, second)
     assert(t, aib, aib4, "aib4")
     if a.find(3) != aib4.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, A/aib4")
+        t.errorf("Failed aliasing/reuse check, A/aib4")
     }
     let mutable aub1 = a.union(b, first)
     assert(t, aub, aub1, "aub1")
     if b.find(3) != aub1.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, A/aub1")
+        t.errorf("Failed aliasing/reuse check, A/aub1")
     }
     let mutable aub2 = a.union(b, second)
     assert(t, aub, aub2, "aub2")
     if b.find(3) != aub2.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, B/aub2")
+        t.errorf("Failed aliasing/reuse check, B/aub2")
     }
     let mutable aub3 = b.union(a, first)
     assert(t, aub, aub3, "aub3")
     if b.find(3) != aub3.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, B/aub3")
+        t.errorf("Failed aliasing/reuse check, B/aub3")
     }
     let mutable aub4 = b.union(a, second)
     assert(t, aub, aub4, "aub4")
     if a.find(3) != aub4.find(3) {
-        t.common.errorf("Failed aliasing/reuse check, A/aub4")
+        t.errorf("Failed aliasing/reuse check, A/aub4")
     }
     let axb1 = a.union(b, always_nil)
     assert(t, axb, axb1, "axb1")

@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/remainder.go
 module math
 
+import unsafe as _
+
+//go:linkname remainder math.Remainder
 // remainder returns the IEEE 754 floating-point remainder of x/y.
 // Special cases are:
 // Remainder(±Inf, y) = NaN
@@ -19,6 +22,7 @@ export function remainder(x: float, y: float) -> float {
     return remainder_inner(x, y)
 }
 
+//go:linkname remainder_inner math.remainder
 function remainder_inner(mutable x: float, mutable y: float) -> float {
     const TINY = 4.45014771701440276618e-308
     const HALF_MAX = MAX_FLOAT64 / 2

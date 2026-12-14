@@ -18,7 +18,7 @@ import testing
 export function test_fallback_panic(mutable t: &testing::T) {
     defer function() {
         if recover() == nil {
-            t.common.fatal("Multiple calls to SetFallbackRoots should panic")
+            t.fatal("Multiple calls to SetFallbackRoots should panic")
         }
     }()
     set_fallback_roots(nil)
@@ -72,9 +72,9 @@ export function test_fallback(mutable t: &testing::T) {
             set_fallback_roots(fallback_pool)
             let system_pool_is_fallback = system_roots == fallback_pool
             if tc.returns_fallback and not system_pool_is_fallback {
-                t.common.error("systemRoots was not set to fallback pool")
+                t.error("systemRoots was not set to fallback pool")
             } else if not tc.returns_fallback and system_pool_is_fallback {
-                t.common.error("systemRoots was set to fallback pool when it shouldn't have been")
+                t.error("systemRoots was set to fallback pool when it shouldn't have been")
             }
         })
     }
@@ -89,15 +89,15 @@ const TEST_FILE_CN = "test-file"
 const TEST_MISSING = "missing"
 
 export function test_env_vars(mutable t: &testing::T) {
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let (test_cert, err) = os::read_file("testdata/test-dir.crt")
     if err != nil {
-        t.common.fatalf("failed to read test cert: %s", err)
+        t.fatalf("failed to read test cert: %s", err)
     }
     {
         let err = os::write_file(filepath::join(tmp_dir, TEST_FILE), test_cert, 0o644)
         if err != nil {
-            t.common.fatalf("failed to write test cert: %s", err)
+            t.fatalf("failed to write test cert: %s", err)
         }
     }
     let test_cases: [struct { name: string, file_env: string, dir_env: string, files: [string], dirs: [string], cns: [string] }] = [struct { name: string, file_env: string, dir_env: string, files: [string], dirs: [string], cns: [string] } {
@@ -151,43 +151,43 @@ export function test_env_vars(mutable t: &testing::T) {
             {
                 let err = os::setenv(CERT_FILE_ENV, tc.file_env)
                 if err != nil {
-                    t.common.fatalf("setenv %q failed: %v", CERT_FILE_ENV, err)
+                    t.fatalf("setenv %q failed: %v", CERT_FILE_ENV, err)
                 }
             }
             {
                 let err = os::setenv(CERT_DIR_ENV, tc.dir_env)
                 if err != nil {
-                    t.common.fatalf("setenv %q failed: %v", CERT_DIR_ENV, err)
+                    t.fatalf("setenv %q failed: %v", CERT_DIR_ENV, err)
                 }
             }
             (cert_files, cert_directories) = (tc.files, tc.dirs)
             let (mutable r, err) = load_system_roots()
             if err != nil {
-                t.common.fatal("unexpected failure:", err)
+                t.fatal("unexpected failure:", err)
             }
             if r == nil {
-                t.common.fatal("nil roots")
+                t.fatal("nil roots")
             }
             let want_system_pool = (runtime::GOOS == "darwin" or runtime::GOOS == "windows") and tc.dir_env == "" and tc.file_env == ""
             if want_system_pool {
                 if not r.system_pool {
-                    t.common.fatal("expected returned cert pool to be a system pool")
+                    t.fatal("expected returned cert pool to be a system pool")
                 }
                 if r.len() != 0 {
-                    t.common.fatalf("expected empty system pool, pool has %d roots", r.len())
+                    t.fatalf("expected empty system pool, pool has %d roots", r.len())
                 }
                 return
             }
             for (i, cn) in tc.cns {
                 if i >= r.len() {
-                    t.common.errorf("missing cert %v @ %v", cn, i)
+                    t.errorf("missing cert %v @ %v", cn, i)
                 } else if r.must_cert(t, i).subject.common_name != cn {
                     fmt::printf("%#v\n", r.must_cert(t, 0).subject)
-                    t.common.errorf("unexpected cert common name %q, want %q", r.must_cert(t, i).subject.common_name, cn)
+                    t.errorf("unexpected cert common name %q, want %q", r.must_cert(t, i).subject.common_name, cn)
                 }
             }
             if r.len() > tc.cns.length() {
-                t.common.errorf("got %v certs, which is more than %v wanted", r.len(), tc.cns.length())
+                t.errorf("got %v certs, which is more than %v wanted", r.len(), tc.cns.length())
             }
         })
     }
@@ -208,7 +208,7 @@ export function test_load_system_certs_load_colon_separated_dirs(mutable t: &tes
         os::setenv(CERT_DIR_ENV, orig_dir)
         os::setenv(CERT_FILE_ENV, orig_file)
     }()
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let root_pe_ms = [GTS_ROOT, GOOGLE_LEAF]
     let mutable cert_dirs: [string] = nil
     for (i, cert_pem) in root_pe_ms {
@@ -216,14 +216,14 @@ export function test_load_system_certs_load_colon_separated_dirs(mutable t: &tes
         {
             let err = os::mkdir_all(cert_dir, 0o755)
             if err != nil {
-                t.common.fatalf("failed to create certificate dir: %v", err)
+                t.fatalf("failed to create certificate dir: %v", err)
             }
         }
         let cert_out_file = filepath::join(cert_dir, "cert.crt")
         {
             let err = os::write_file(cert_out_file, cert_pem as [byte], 0o655)
             if err != nil {
-                t.common.fatalf("failed to write certificate to file: %v", err)
+                t.fatalf("failed to write certificate to file: %v", err)
             }
         }
         cert_dirs = cert_dirs.appending(cert_dir)
@@ -232,21 +232,21 @@ export function test_load_system_certs_load_colon_separated_dirs(mutable t: &tes
         let g = cert_dirs.length()
         let w = root_pe_ms.length()
         if g != w {
-            t.common.fatalf("failed sanity check: len(certsDir)=%d is not equal to len(rootsPEMS)=%d", g, w)
+            t.fatalf("failed sanity check: len(certsDir)=%d is not equal to len(rootsPEMS)=%d", g, w)
         }
     }
     let concat_cert_dirs = strings::join(cert_dirs, filepath::LIST_SEPARATOR as string)
     os::setenv(CERT_DIR_ENV, concat_cert_dirs)
     let (mutable got_pool, err) = load_system_roots()
     if err != nil {
-        t.common.fatalf("failed to load system roots: %v", err)
+        t.fatalf("failed to load system roots: %v", err)
     }
     let subjects = got_pool.subjects()
     {
         let g = subjects.length()
         let w = root_pe_ms.length()
         if g != w {
-            t.common.fatalf("invalid number of subjects: got %d want %d", g, w)
+            t.fatalf("invalid number of subjects: got %d want %d", g, w)
         }
     }
     let mutable want_pool = new_cert_pool()
@@ -259,20 +259,20 @@ export function test_load_system_certs_load_colon_separated_dirs(mutable t: &tes
     if not cert_pool_equal(got_pool, want_pool) {
         let got = str_cert_pool(got_pool)
         let want = str_cert_pool(want_pool)
-        t.common.fatalf("mismatched certPools\nGot:\n%s\n\nWant:\n%s", got, want)
+        t.fatalf("mismatched certPools\nGot:\n%s\n\nWant:\n%s", got, want)
     }
 }
 
 export function test_read_unique_directory_entries(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let base_tmp_dir = t.common.temp_dir()
+    let base_tmp_dir = t.temp_dir()
     let path = function(base: string) -> string {
         return filepath::join(base_tmp_dir, base)
     }
     {
         let (mutable f, err) = os::create(path("file"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else {
             f.close()
         }
@@ -280,26 +280,26 @@ export function test_read_unique_directory_entries(mutable t: &testing::T) {
     {
         let err = os::symlink("target-in", path("link-in"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::symlink("../target-out", path("link-out"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (got, err) = read_unique_directory_entries(base_tmp_dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let mutable got_names = []
+    let mutable got_names: [string] = []
     for fi in got {
         got_names = got_names.appending(fi.name())
     }
     let want_names = ["file", "link-out"]
     if not slices::equal(got_names, want_names) {
-        t.common.errorf("got %q; want %q", got_names, want_names)
+        t.errorf("got %q; want %q", got_names, want_names)
     }
 }
 
@@ -309,13 +309,13 @@ export function test_ssl_cert_env_override(mutable t: &testing::T) {
     t.setenv(CERT_DIR_ENV, "/tmp/nope")
     let (p, err) = load_system_roots()
     if err != nil {
-        t.common.fatalf("unexpected failure: %s", err)
+        t.fatalf("unexpected failure: %s", err)
     }
     if runtime::GOOS == "windows" or runtime::GOOS == "darwin" or runtime::GOOS == "ios" {
         if not p.system_pool {
-            t.common.fatal("x509sslcertoverrideplatform did not override SSL_CERT_{FILE,DIR}")
+            t.fatal("x509sslcertoverrideplatform did not override SSL_CERT_{FILE,DIR}")
         }
     } else if p.system_pool {
-        t.common.fatal("x509sslcertoverrideplatform caused a systemPool to be returned on OS other than windows or darwin")
+        t.fatal("x509sslcertoverrideplatform caused a systemPool to be returned on OS other than windows or darwin")
     }
 }

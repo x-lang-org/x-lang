@@ -19,7 +19,7 @@ import testing
 // changes to the compiler will cause silent performance regressions.
 export function test_intended_inlining(mutable t: &testing::T) {
     if testing::short() and testenv::builder() == "" {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     testenv::must_have_go_run(t)
     t.parallel()
@@ -124,7 +124,7 @@ export function test_intended_inlining(mutable t: &testing::T) {
             {
                 let (_, ok) = not_inlined_reason[full_name]
                 if ok {
-                    t.common.errorf("duplicate func: %s", full_name)
+                    t.errorf("duplicate func: %s", full_name)
                 }
             }
             not_inlined_reason[full_name] = "unknown reason"
@@ -192,17 +192,17 @@ export function test_intended_inlining(mutable t: &testing::T) {
     {
         let err = cmd_err.receive()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for (full_name, reason) in not_inlined_reason {
-        t.common.errorf("%s was not inlined: %s", full_name, reason)
+        t.errorf("%s was not inlined: %s", full_name, reason)
     }
 }
 
@@ -221,7 +221,7 @@ function collect_inl_cands(msgs: string) -> {string: struct {}} {
 
 export function test_issue56044(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test: too long for short mode")
+        t.skipf("skipping test: too long for short mode")
     }
     testenv::must_have_go_build(t)
     let modes = ["-covermode=set", "-covermode=atomic"]
@@ -230,21 +230,21 @@ export function test_issue56044(mutable t: &testing::T) {
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), args...)
         let (mutable b, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed (%v): %s", err, b)
+            t.fatalf("build failed (%v): %s", err, b)
         }
         let mbase = collect_inl_cands(b as string)
         args = ["build", "-gcflags=runtime=-m", mode, "runtime"]
         cmd = testenv::command(t, testenv::go_tool_path(t), args...)
         (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed (%v): %s", err, b)
+            t.fatalf("build failed (%v): %s", err, b)
         }
         let mcov = collect_inl_cands(b as string)
         for k in mbase.keys() {
             {
                 let (_, ok) = mcov[k]
                 if not ok {
-                    t.common.errorf("error: did not find %s in coverage -m output", k)
+                    t.errorf("error: did not find %s in coverage -m output", k)
                 }
             }
         }

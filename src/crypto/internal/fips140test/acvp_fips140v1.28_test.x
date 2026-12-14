@@ -20,7 +20,7 @@ import hash
 import math.big
 
 //go:embed acvp_capabilities_fips140v1.28.json
-let mutable capabilities_json: [byte] = nil
+let mutable capabilities_json: [byte]
 
 let test_config_file = "acvp_test_fips140v1.28.config.json"
 

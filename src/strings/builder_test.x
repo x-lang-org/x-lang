@@ -12,22 +12,22 @@ import testing
 import unicode.utf8
 
 function check(mutable t: &testing::T, mutable b: &Builder, want: string) {
-    t.common.helper()
+    t.helper()
     let got = b.string()
     if got != want {
-        t.common.errorf("String: got %#q; want %#q", got, want)
+        t.errorf("String: got %#q; want %#q", got, want)
         return
     }
     {
         let n = b.len()
         if n != got.length() {
-            t.common.errorf("Len: got %d; but len(String()) is %d", n, got.length())
+            t.errorf("Len: got %d; but len(String()) is %d", n, got.length())
         }
     }
     {
         let n = b.cap()
         if n < got.length() {
-            t.common.errorf("Cap: got %d; but len(String()) is %d", n, got.length())
+            t.errorf("Cap: got %d; but len(String()) is %d", n, got.length())
         }
     }
 }
@@ -37,19 +37,19 @@ export function test_builder(mutable t: &testing::T) {
     check(t, &b, "")
     let (mutable n, mutable err) = b.write_string("hello")
     if err != nil or n != 5 {
-        t.common.errorf("WriteString: got %d,%s; want 5,nil", n, err)
+        t.errorf("WriteString: got %d,%s; want 5,nil", n, err)
     }
     check(t, &b, "hello")
     {
         err = b.write_byte(' ')
         if err != nil {
-            t.common.errorf("WriteByte: %s", err)
+            t.errorf("WriteByte: %s", err)
         }
     }
     check(t, &b, "hello ")
     (n, err) = b.write_string("world")
     if err != nil or n != 5 {
-        t.common.errorf("WriteString: got %d,%s; want 5,nil", n, err)
+        t.errorf("WriteString: got %d,%s; want 5,nil", n, err)
     }
     check(t, &b, "hello world")
 }
@@ -68,19 +68,19 @@ export function test_builder_string(mutable t: &testing::T) {
     {
         let want = "alpha"
         if s1 != want {
-            t.common.errorf("first String result is now %q; want %q", s1, want)
+            t.errorf("first String result is now %q; want %q", s1, want)
         }
     }
     {
         let want = "alphabeta"
         if s2 != want {
-            t.common.errorf("second String result is now %q; want %q", s2, want)
+            t.errorf("second String result is now %q; want %q", s2, want)
         }
     }
     {
         let want = "alphabetagamma"
         if s3 != want {
-            t.common.errorf("third String result is now %q; want %q", s3, want)
+            t.errorf("third String result is now %q; want %q", s3, want)
         }
     }
 }
@@ -98,7 +98,7 @@ export function test_builder_reset(mutable t: &testing::T) {
     {
         let want = "aaa"
         if s != want {
-            t.common.errorf("previous String result changed after Reset: got %q; want %q", s, want)
+            t.errorf("previous String result changed after Reset: got %q; want %q", s, want)
         }
     }
 }
@@ -106,7 +106,7 @@ export function test_builder_reset(mutable t: &testing::T) {
 export function test_builder_grow(mutable t: &testing::T) {
     for grow_len in [0, 100, 1000, 10000, 100000] {
         if asan::ENABLED {
-            t.common.logf("skipping allocs check for growLen %d: extra allocs with -asan; see #70079", grow_len)
+            t.logf("skipping allocs check for growLen %d: extra allocs with -asan; see #70079", grow_len)
             continue
         }
         let p = bytes::repeat(['a'], grow_len)
@@ -114,11 +114,11 @@ export function test_builder_grow(mutable t: &testing::T) {
             let mutable b: Builder = strings::Builder {}
             b.grow(grow_len)
             if b.cap() < grow_len {
-                t.common.fatalf("growLen=%d: Cap() is lower than growLen", grow_len)
+                t.fatalf("growLen=%d: Cap() is lower than growLen", grow_len)
             }
             b.write(p)
             if b.string() != p as string {
-                t.common.fatalf("growLen=%d: bad data written after Grow", grow_len)
+                t.fatalf("growLen=%d: bad data written after Grow", grow_len)
             }
         })
         let mutable want_allocs = 1
@@ -129,7 +129,7 @@ export function test_builder_grow(mutable t: &testing::T) {
             let g = allocs as integer
             let w = want_allocs
             if g != w {
-                t.common.errorf("growLen=%d: got %d allocs during Write; want %v", grow_len, g, w)
+                t.errorf("growLen=%d: got %d allocs during Write; want %v", grow_len, g, w)
             }
         }
     }
@@ -139,7 +139,7 @@ export function test_builder_grow(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.errorf("a.Grow(%d) should panic()", n)
+                t.errorf("a.Grow(%d) should panic()", n)
             }
         }
     }()
@@ -181,18 +181,18 @@ export function test_builder_write2(mutable t: &testing::T) {
             let mutable b: Builder = strings::Builder {}
             let (mutable n, mutable err) = tt.fn(&b)
             if err != nil {
-                t.common.fatalf("first call: got %s", err)
+                t.fatalf("first call: got %s", err)
             }
             if n != tt.n {
-                t.common.errorf("first call: got n=%d; want %d", n, tt.n)
+                t.errorf("first call: got n=%d; want %d", n, tt.n)
             }
             check(t, &b, tt.want)
             (n, err) = tt.fn(&b)
             if err != nil {
-                t.common.fatalf("second call: got %s", err)
+                t.fatalf("second call: got %s", err)
             }
             if n != tt.n {
-                t.common.errorf("second call: got n=%d; want %d", n, tt.n)
+                t.errorf("second call: got n=%d; want %d", n, tt.n)
             }
             check(t, &b, tt.want + tt.want)
         })
@@ -204,13 +204,13 @@ export function test_builder_write_byte(mutable t: &testing::T) {
     {
         let err = b.write_byte('a')
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     {
         let err = b.write_byte(0)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     check(t, &b, "a\x00")
@@ -218,7 +218,7 @@ export function test_builder_write_byte(mutable t: &testing::T) {
 
 export function test_builder_allocs(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan; see #70079")
+        t.skip("test allocates more with -asan; see #70079")
     }
     let n = testing::allocs_per_run(10000, function() {
         let mutable b: Builder = strings::Builder {}
@@ -227,7 +227,7 @@ export function test_builder_allocs(mutable t: &testing::T) {
         _ = b.string()
     })
     if n != 1 {
-        t.common.errorf("Builder allocs = %v; want 1", n)
+        t.errorf("Builder allocs = %v; want 1", n)
     }
 }
 
@@ -290,7 +290,7 @@ export function test_builder_copy_panic(mutable t: &testing::T) {
         {
             let got = did_panic.receive()
             if got != tt.want_panic {
-                t.common.errorf("%s: panicked = %v; want %v", tt.name, got, tt.want_panic)
+                t.errorf("%s: panicked = %v; want %v", tt.name, got, tt.want_panic)
             }
         }
     }
@@ -306,7 +306,7 @@ export function test_builder_write_invalid_rune(t: &testing::T) {
 
 let some_bytes = "some bytes sdljlk jsklj3lkjlk djlkjw" as [byte]
 
-let mutable sink_s: string = ""
+let mutable sink_s: string
 
 function benchmark_builder(mutable b: &testing::B, f: (&testing::B, integer, boolean) -> unit) {
     b.run("1Write_NoGrow", function(mutable b: &testing::B) {
@@ -395,7 +395,7 @@ export function benchmark_build_string_byte_buffer(b: &testing::B) {
 
 export function test_builder_grow_sizeclasses(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan; see #70079")
+        t.skip("test allocates more with -asan; see #70079")
     }
     let s = repeat("a", 19)
     let allocs = testing::allocs_per_run(100, function() {
@@ -405,6 +405,6 @@ export function test_builder_grow_sizeclasses(mutable t: &testing::T) {
         _ = b.string()
     })
     if allocs > 1 {
-        t.common.fatalf("unexpected amount of allocations: %v, want: 1", allocs)
+        t.fatalf("unexpected amount of allocations: %v, want: 1", allocs)
     }
 }

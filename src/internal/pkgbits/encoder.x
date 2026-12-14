@@ -18,7 +18,7 @@ import strings
 //export data.
 export struct PkgEncoder {
     version: Version,
-    elems: [[string]; 10],
+    elems: [[string]; NUM_RELOCS],
     strings_idx: {string: RelElemIdx},
     sync_frames: integer,
 }
@@ -154,7 +154,7 @@ function (w: &Encoder).check_err(err: Error) {
 }
 
 function (mutable w: &Encoder).raw_uvarint(x: uint64) {
-    let buf: [byte; 10] = ([byte; 10])::zero()
+    let buf: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     let n = binary::put_uvarint(buf[..], x)
     let (_, err) = w.data.write(buf[..<n])
     w.check_err(err)

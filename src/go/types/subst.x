@@ -79,8 +79,8 @@ struct Subster {
     ctxt: &Context,
 }
 
-function (mutable subst: &Subster).typ(typ: Type) -> Type {
-    when typ is {
+function (mutable subst: &Subster).typ(typ_1: Type) -> Type {
+    when typ_1 is {
         nil => {
             panic("nil typ")
         }
@@ -252,17 +252,17 @@ function (mutable subst: &Subster).typ(typ: Type) -> Type {
             panic("unreachable")
         }
     }
-    return typ
+    return typ_1
 }
 
 // Subster.typ_or_nil is like typ but if the argument is nil it is replaced with Typ`INVALID`.
 // A nil type may appear in pathological cases such as type T[P any] []func(_ T([]_))
 // where an array/slice element is accessed before it is set up.
-function (mutable subst: &Subster).typ_or_nil(typ: Type) -> Type {
-    if typ == nil {
+function (mutable subst: &Subster).typ_or_nil(typ_1: Type) -> Type {
+    if typ_1 == nil {
         return typ[INVALID]
     }
-    return subst.typ(typ)
+    return subst.typ(typ_1)
 }
 
 function (mutable subst: &Subster).var_(v: &Var) -> &Var {

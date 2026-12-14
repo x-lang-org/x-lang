@@ -23,6 +23,7 @@ module main
 import bytes
 import fmt
 import os
+import unsafe as _
 
 let blocking = 32 * 1024
 
@@ -97,6 +98,7 @@ function main() {
     }
 }
 
+//go:linkname gen_crc32_const_table hash/crc32.genCrc32ConstTable
 function gen_crc32_const_table(w: &bytes::Buffer, poly: uint32, polyid: string) {
     let ref_poly = reflect_bits(poly as uint64, 32)
     fmt::fprintf(w, "\n\t/* Reduce %d kbits to 1024 bits */\n", blocking * 8)

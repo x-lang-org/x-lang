@@ -12,7 +12,7 @@ import strings
 import testing
 
 export function test_dump_call_site_score_dump(mutable t: &testing::T) {
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     testenv::must_have_go_build(t)
     let scenarios: [struct { name: string, promoted: integer, indirectly_promoted: integer, demoted: integer, unchanged: integer }] = [struct { name: string, promoted: integer, indirectly_promoted: integer, demoted: integer, unchanged: integer } {
         name: "dumpscores",
@@ -24,13 +24,13 @@ export function test_dump_call_site_score_dump(mutable t: &testing::T) {
     for scen in scenarios {
         let (dumpfile, err) = gather_inl_call_sites_scores_for_file(t, scen.name, td)
         if err != nil {
-            t.common.fatalf("dumping callsite scores for %q: error %v", scen.name, err)
+            t.fatalf("dumping callsite scores for %q: error %v", scen.name, err)
         }
         let mutable lines: [string] = nil
         {
             let (content, err) = os::read_file(dumpfile)
             if err != nil {
-                t.common.fatalf("reading dump %q: error %v", dumpfile, err)
+                t.fatalf("reading dump %q: error %v", dumpfile, err)
             } else {
                 lines = strings::split(content as string, "\n")
             }
@@ -63,23 +63,23 @@ export function test_dump_call_site_score_dump(mutable t: &testing::T) {
         }
         let mutable showout = false
         if prom != scen.promoted {
-            t.common.errorf("testcase %q, got %d promoted want %d promoted", scen.name, prom, scen.promoted)
+            t.errorf("testcase %q, got %d promoted want %d promoted", scen.name, prom, scen.promoted)
             showout = true
         }
         if indprom != scen.indirectly_promoted {
-            t.common.errorf("testcase %q, got %d indirectly promoted want %d", scen.name, indprom, scen.indirectly_promoted)
+            t.errorf("testcase %q, got %d indirectly promoted want %d", scen.name, indprom, scen.indirectly_promoted)
             showout = true
         }
         if dem != scen.demoted {
-            t.common.errorf("testcase %q, got %d demoted want %d demoted", scen.name, dem, scen.demoted)
+            t.errorf("testcase %q, got %d demoted want %d demoted", scen.name, dem, scen.demoted)
             showout = true
         }
         if unch != scen.unchanged {
-            t.common.errorf("testcase %q, got %d unchanged want %d unchanged", scen.name, unch, scen.unchanged)
+            t.errorf("testcase %q, got %d unchanged want %d unchanged", scen.name, unch, scen.unchanged)
             showout = true
         }
         if showout {
-            t.common.logf(">> dump output: %s", strings::join(lines, "\n"))
+            t.logf(">> dump output: %s", strings::join(lines, "\n"))
         }
     }
 }
@@ -89,13 +89,13 @@ export function test_dump_call_site_score_dump(mutable t: &testing::T) {
 // compiler option, to produce a dump, then returns the path of the
 // newly created file.
 function gather_inl_call_sites_scores_for_file(mutable t: &testing::T, testcase: string, td: string) -> (string, Error) {
-    t.common.helper()
+    t.helper()
     let gopath = "testdata/" + testcase + ".go"
     let outpath = filepath::join(td, testcase + ".a")
     let dumpfile = filepath::join(td, testcase + ".callsites.txt")
     let run = [testenv::go_tool_path(t), "build", "-gcflags=-d=dumpinlcallsitescores=1", "-o", outpath, gopath]
     let (out, err) = testenv::command(t, run[0], run[1..]...).combined_output()
-    t.common.logf("run: %+v\n", run)
+    t.logf("run: %+v\n", run)
     if err != nil {
         return ("", err)
     }

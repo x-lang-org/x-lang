@@ -22,11 +22,13 @@ import strconv
 import syscall
 import testing
 import time
+import unsafe as _
 
 const PTY_FD = 3
 
 const CONTROL_FD = 4
 
+//go:linkname test_terminal_signal os/signal.TestTerminalSignal
 // test_terminal_signal tests that read from a pseudo-terminal does not return an
 // error if the process is SIGSTOP'd and put in the background during the read.
 // This test simulates stopping a Go process running in a shell with ^Z and
@@ -35,7 +37,7 @@ const CONTROL_FD = 4
 // reads return EINTR when this occurs, and Go should automatically retry.
 export function test_terminal_signal(mutable t: &testing::T) {
     if runtime::GOOS == "dragonfly" {
-        t.common.skip("skipping: wait hangs on dragonfly; see https://go.dev/issue/56132")
+        t.skip("skipping: wait hangs on dragonfly; see https://go.dev/issue/56132")
     }
     let mutable scale = 1
     {
@@ -73,22 +75,22 @@ export function test_terminal_signal(mutable t: &testing::T) {
     if err != nil {
         let pty_err = assert_as<&testpty::PtyError>(err)
         if pty_err.func_name == "posix_openpt" and pty_err.errno == syscall::EACCES {
-            t.common.skip("posix_openpt failed with EACCES, assuming chroot and skipping")
+            t.skip("posix_openpt failed with EACCES, assuming chroot and skipping")
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer pty.close()
     let mutable proc_tty: &os::File = nil
     (proc_tty, err) = os::open_file(proc_tty_name, os::O_RDWR, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer proc_tty.close()
     let mutable control_r: &os::File = nil
     let mutable control_w: &os::File = nil
     (control_r, control_w, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable ctx = context::background()
     let mutable cmd_args = ["-test.run=^TestTerminalSignal$"]
@@ -98,7 +100,7 @@ export function test_terminal_signal(mutable t: &testing::T) {
             let d = time::until(deadline)
             let mutable cancel: context::CancelFunc = nil
             (ctx, cancel) = context::with_timeout(ctx, d)
-            t.common.cleanup(cancel)
+            t.cleanup(cancel)
             cmd_args = cmd_args.appending(fmt::sprintf("-test.timeout=%v", d * 5 / 4))
         }
     }
@@ -112,77 +114,78 @@ export function test_terminal_signal(mutable t: &testing::T) {
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = proc_tty.close()
         if err != nil {
-            t.common.errorf("closing procTTY: %v", err)
+            t.errorf("closing procTTY: %v", err)
         }
     }
     {
         let err = control_w.close()
         if err != nil {
-            t.common.errorf("closing controlW: %v", err)
+            t.errorf("closing controlW: %v", err)
         }
     }
     let mutable b = ([byte])::with_length(8)
     let mutable n: integer = 0
     (n, err) = control_r.read(b)
     if err != nil {
-        t.common.fatalf("error reading child pid: %v\n", err)
+        t.fatalf("error reading child pid: %v\n", err)
     }
     if n != 8 {
-        t.common.fatalf("unexpected short read n = %d\n", n)
+        t.fatalf("unexpected short read n = %d\n", n)
     }
     let pid = binary::little_endian.uint64(b[..])
     let mutable process: &os::Process = nil
     (process, err) = os::find_process(pid as integer)
     if err != nil {
-        t.common.fatalf("unable to find child process: %v", err)
+        t.fatalf("unable to find child process: %v", err)
     }
     b = ([byte])::with_length(1)
     (_, err) = pty.read(b)
     if err != nil {
-        t.common.fatalf("error reading from child: %v", err)
+        t.fatalf("error reading from child: %v", err)
     }
     time::sleep(pause)
-    t.common.logf("Sending ^Z...")
+    t.logf("Sending ^Z...")
     {
         let (_, err) = pty.write([26])
         if err != nil {
-            t.common.fatalf("writing ^Z to pty: %v", err)
+            t.fatalf("writing ^Z to pty: %v", err)
         }
     }
     {
         let (_, err) = control_r.read(b)
         if err != nil {
-            t.common.fatalf("error reading readiness: %v", err)
+            t.fatalf("error reading readiness: %v", err)
         }
     }
-    t.common.logf("Sending SIGCONT...")
+    t.logf("Sending SIGCONT...")
     {
         let err = process.signal(syscall::SIGCONT)
         if err != nil {
-            t.common.fatalf("Signal(SIGCONT) got err %v want nil", err)
+            t.fatalf("Signal(SIGCONT) got err %v want nil", err)
         }
     }
     {
         let (_, err) = pty.write(['\n'])
         if err != nil {
-            t.common.fatalf("writing %q to pty: %v", "\n", err)
+            t.fatalf("writing %q to pty: %v", "\n", err)
         }
     }
-    t.common.logf("Waiting for exit...")
+    t.logf("Waiting for exit...")
     {
         err = cmd.wait()
         if err != nil {
-            t.common.errorf("subprogram failed: %v", err)
+            t.errorf("subprogram failed: %v", err)
         }
     }
 }
 
+//go:linkname run_session_leader os/signal.runSessionLeader
 // GO_TEST_TERMINAL_SIGNALS=1 subprocess above.
 function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
     signal::ignore(syscall::SIGTTOU)
@@ -196,7 +199,7 @@ function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
             let d = time::until(deadline)
             let mutable cancel: context::CancelFunc = nil
             (ctx, cancel) = context::with_timeout(ctx, d)
-            t.common.cleanup(cancel)
+            t.cleanup(cancel)
             cmd_args = cmd_args.appending(fmt::sprintf("-test.timeout=%v", d * 5 / 4))
         }
     }
@@ -272,6 +275,7 @@ function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
     os::exit(0)
 }
 
+//go:linkname run_stopping_child os/signal.runStoppingChild
 // GO_TEST_TERMINAL_SIGNALS=2 subprocess above.
 function run_stopping_child() {
     let mutable pty = os::new_file(PTY_FD, "pty")

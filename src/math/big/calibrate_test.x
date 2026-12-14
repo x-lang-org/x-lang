@@ -22,11 +22,14 @@ import strings
 import sync
 import testing
 import time
+import unsafe as _
 
-let calibrate = flag::bool("calibrate", false, "run calibration test")
+let calibrate = flag::bool_val("calibrate", false, "run calibration test")
 
-let mutable calibrate_once = sync::Once {}
+//go:linkname calibrate_once math/big.calibrateOnce
+let mutable calibrate_once: sync::Once
 
+//go:linkname test_calibrate math/big.TestCalibrate
 export function test_calibrate(mutable t: &testing::T) {
     if not (*calibrate) {
         return
@@ -37,6 +40,7 @@ export function test_calibrate(mutable t: &testing::T) {
     t.run("DivRecursive", compute_div_recursive_threshold)
 }
 
+//go:linkname compute_karatsuba_threshold math/big.computeKaratsubaThreshold
 function compute_karatsuba_threshold(t: &testing::T) {
     let set = function(n: integer) {
         karatsuba_threshold = n
@@ -44,6 +48,7 @@ function compute_karatsuba_threshold(t: &testing::T) {
     compute_threshold(t, "karatsuba", set, 0, 4, 200, bench_mul, 200, 8, 400)
 }
 
+//go:linkname bench_mul math/big.benchMul
 function bench_mul(size: integer) -> () -> unit {
     let x = rnd_nat(size)
     let y = rnd_nat(size)
@@ -53,6 +58,7 @@ function bench_mul(size: integer) -> () -> unit {
     }
 }
 
+//go:linkname compute_basic_sqr_threshold math/big.computeBasicSqrThreshold
 function compute_basic_sqr_threshold(t: &testing::T) {
     set_during_test(t, &karatsuba_sqr_threshold, 1e9)
     let set = function(n: integer) {
@@ -61,6 +67,7 @@ function compute_basic_sqr_threshold(t: &testing::T) {
     compute_threshold(t, "basicSqr", set, 2, 1, 40, bench_basic_sqr, 1, 1, 40)
 }
 
+//go:linkname bench_basic_sqr math/big.benchBasicSqr
 function bench_basic_sqr(size: integer) -> () -> unit {
     let x = rnd_nat(size)
     let z: Nat = nil
@@ -71,6 +78,7 @@ function bench_basic_sqr(size: integer) -> () -> unit {
     }
 }
 
+//go:linkname compute_karatsuba_sqr_threshold math/big.computeKaratsubaSqrThreshold
 function compute_karatsuba_sqr_threshold(t: &testing::T) {
     let set = function(n: integer) {
         karatsuba_sqr_threshold = n
@@ -78,6 +86,7 @@ function compute_karatsuba_sqr_threshold(t: &testing::T) {
     compute_threshold(t, "karatsubaSqr", set, 0, 4, 200, bench_sqr, 200, 8, 400)
 }
 
+//go:linkname bench_sqr math/big.benchSqr
 function bench_sqr(size: integer) -> () -> unit {
     let x = rnd_nat(size)
     let z: Nat = nil
@@ -86,6 +95,7 @@ function bench_sqr(size: integer) -> () -> unit {
     }
 }
 
+//go:linkname compute_div_recursive_threshold math/big.computeDivRecursiveThreshold
 function compute_div_recursive_threshold(t: &testing::T) {
     let set = function(n: integer) {
         div_recursive_threshold = n
@@ -93,6 +103,7 @@ function compute_div_recursive_threshold(t: &testing::T) {
     compute_threshold(t, "divRecursive", set, 4, 4, 200, bench_div, 200, 8, 400)
 }
 
+//go:linkname bench_div math/big.benchDiv
 function bench_div(size: integer) -> () -> unit {
     let divx = rnd_nat(2 * size)
     let divy = rnd_nat(size)
@@ -103,6 +114,7 @@ function bench_div(size: integer) -> () -> unit {
     }
 }
 
+//go:linkname compute_threshold math/big.computeThreshold
 function compute_threshold(t: &testing::T, name: string, set: (integer) -> unit, threshold_lo: integer, threshold_step: integer, threshold_hi: integer, bench: (integer) -> () -> unit, size_lo: integer, size_step: integer, size_hi: integer) {
     fmt::printf("-- calibrate-%s.csv --\n", name)
     defer fmt::printf("-- eof --\n")

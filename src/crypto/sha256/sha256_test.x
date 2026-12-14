@@ -96,7 +96,7 @@ function test_golden_inner(mutable t: &testing::T) {
     for g in golden {
         let s = fmt::sprintf("%x", sum256(g.in as [byte]))
         if s != g.out {
-            t.common.fatalf("Sum256 function: sha256(%s) = %s want %s", g.in, s, g.out)
+            t.fatalf("Sum256 function: sha256(%s) = %s want %s", g.in, s, g.out)
         }
         let c = new()
         {
@@ -111,7 +111,7 @@ function test_golden_inner(mutable t: &testing::T) {
                 }
                 let s = fmt::sprintf("%x", c.sum(nil))
                 if s != g.out {
-                    t.common.fatalf("sha256[%d](%s) = %s want %s", j, g.in, s, g.out)
+                    t.fatalf("sha256[%d](%s) = %s want %s", j, g.in, s, g.out)
                 }
                 c.reset()
                 j += 1
@@ -121,7 +121,7 @@ function test_golden_inner(mutable t: &testing::T) {
     for g in golden224 {
         let s = fmt::sprintf("%x", sum224(g.in as [byte]))
         if s != g.out {
-            t.common.fatalf("Sum224 function: sha224(%s) = %s want %s", g.in, s, g.out)
+            t.fatalf("Sum224 function: sha224(%s) = %s want %s", g.in, s, g.out)
         }
         let c = new224()
         {
@@ -136,7 +136,7 @@ function test_golden_inner(mutable t: &testing::T) {
                 }
                 let s = fmt::sprintf("%x", c.sum(nil))
                 if s != g.out {
-                    t.common.fatalf("sha224[%d](%s) = %s want %s", j, g.in, s, g.out)
+                    t.fatalf("sha224[%d](%s) = %s want %s", j, g.in, s, g.out)
                 }
                 c.reset()
                 j += 1
@@ -159,28 +159,28 @@ function test_golden_marshal_inner(mutable t: &testing::T) {
                 io::write_string(h, g.in[..<g.in.length() / 2])
                 let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
                 if err != nil {
-                    t.common.errorf("could not marshal: %v", err)
+                    t.errorf("could not marshal: %v", err)
                     continue
                 }
                 let mutable state_append: [byte] = nil
                 (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
                 if err != nil {
-                    t.common.errorf("could not marshal: %v", err)
+                    t.errorf("could not marshal: %v", err)
                     continue
                 }
                 state_append = state_append[4..]
                 if state as string != g.half_state {
-                    t.common.errorf("sha%s(%q) state = %q, want %q", tt.name, g.in, state, g.half_state)
+                    t.errorf("sha%s(%q) state = %q, want %q", tt.name, g.in, state, g.half_state)
                     continue
                 }
                 if state_append as string != g.half_state {
-                    t.common.errorf("sha%s(%q) stateAppend = %q, want %q", tt.name, g.in, state_append, g.half_state)
+                    t.errorf("sha%s(%q) stateAppend = %q, want %q", tt.name, g.in, state_append, g.half_state)
                     continue
                 }
                 {
                     let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                     if err != nil {
-                        t.common.errorf("could not unmarshal: %v", err)
+                        t.errorf("could not unmarshal: %v", err)
                         continue
                     }
                 }
@@ -190,7 +190,7 @@ function test_golden_marshal_inner(mutable t: &testing::T) {
                     let actual = h.sum(nil)
                     let actual2 = h2.sum(nil)
                     if not bytes::equal(actual, actual2) {
-                        t.common.errorf("sha%s(%q) = 0x%x != marshaled 0x%x", tt.name, g.in, actual, actual2)
+                        t.errorf("sha%s(%q) = 0x%x != marshaled 0x%x", tt.name, g.in, actual, actual2)
                     }
                 }
             }
@@ -229,7 +229,7 @@ export function test_large(mutable t: &testing::T) {
                     }
                     let s = fmt::sprintf("%x", c.sum(nil))
                     if s != ok {
-                        t.common.fatalf("sha256 TestLarge offset=%d, blockSize=%d = %s want %s", offset, block_size, s, ok)
+                        t.fatalf("sha256 TestLarge offset=%d, blockSize=%d = %s want %s", offset, block_size, s, ok)
                     }
                     block_size *= 10
                 }
@@ -270,7 +270,7 @@ export function test_extra_large(mutable t: &testing::T) {
                     }
                     let s = fmt::sprintf("%x", c.sum(nil))
                     if s != ok {
-                        t.common.fatalf("sha256 TestExtraLarge offset=%d, blockSize=%d = %s want %s", offset, block_size, s, ok)
+                        t.fatalf("sha256 TestExtraLarge offset=%d, blockSize=%d = %s want %s", offset, block_size, s, ok)
                     }
                     block_size *= 10
                 }
@@ -285,12 +285,12 @@ export function test_marshal_type_mismatch(mutable t: &testing::T) {
     let h2 = new224()
     let (state1, err) = (assert_as<encoding::BinaryMarshaler>(h1)).marshal_binary()
     if err != nil {
-        t.common.errorf("could not marshal: %v", err)
+        t.errorf("could not marshal: %v", err)
     }
     {
         let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state1)
         if err == nil {
-            t.common.errorf("no error when one was expected")
+            t.errorf("no error when one was expected")
         }
     }
 }
@@ -300,14 +300,14 @@ export function test_size(mutable t: &testing::T) {
     {
         let got = c.size()
         if got != SIZE {
-            t.common.errorf("Size = %d; want %d", got, SIZE)
+            t.errorf("Size = %d; want %d", got, SIZE)
         }
     }
     c = new224()
     {
         let got = c.size()
         if got != SIZE224 {
-            t.common.errorf("New224.Size = %d; want %d", got, SIZE224)
+            t.errorf("New224.Size = %d; want %d", got, SIZE224)
         }
     }
 }
@@ -317,7 +317,7 @@ export function test_block_size(mutable t: &testing::T) {
     {
         let got = c.block_size()
         if got != BLOCK_SIZE {
-            t.common.errorf("BlockSize = %d want %d", got, BLOCK_SIZE)
+            t.errorf("BlockSize = %d want %d", got, BLOCK_SIZE)
         }
     }
 }
@@ -339,6 +339,7 @@ let large_unmarshal_tests: [UnmarshalTest] = [UnmarshalTest { state: "sha\x03yX\
 
 function safe_sum(h: hash::Hash) -> ([byte], Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let r = recover()
@@ -356,17 +357,17 @@ export function test_large_hashes(mutable t: &testing::T) {
         {
             let err = (assert_as<encoding::BinaryUnmarshaler>(h)).unmarshal_binary(test.state as [byte])
             if err != nil {
-                t.common.errorf("test %d could not unmarshal: %v", i, err)
+                t.errorf("test %d could not unmarshal: %v", i, err)
                 continue
             }
         }
         let (sum, err) = safe_sum(h)
         if err != nil {
-            t.common.errorf("test %d could not sum: %v", i, err)
+            t.errorf("test %d could not sum: %v", i, err)
             continue
         }
         if fmt::sprintf("%x", sum) != test.sum {
-            t.common.errorf("test %d sum mismatch: expect %s got %x", i, test.sum, sum)
+            t.errorf("test %d sum mismatch: expect %s got %x", i, test.sum, sum)
         }
     }
 }
@@ -393,7 +394,7 @@ export function test_allocations(mutable t: &testing::T) {
             sum224(in)
         })
         if n > 0 {
-            t.common.errorf("allocs = %v, want 0", n)
+            t.errorf("allocs = %v, want 0", n)
         }
     }
 }
@@ -522,6 +523,6 @@ export function test_allocatons_with_type_asserts(mutable t: &testing::T) {
         (assert_as<encoding::BinaryUnmarshaler>(h)).unmarshal_binary(marshaled)
     })
     if allocs != 0 {
-        t.common.fatalf("allocs = %v; want = 0", allocs)
+        t.fatalf("allocs = %v; want = 0", allocs)
     }
 }

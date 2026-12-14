@@ -138,7 +138,7 @@ let read_tests: [ReadTest] = [ReadTest { name: "Simple", input: "§a,§b,§c\n",
 }, ReadTest { name: "QuoteWithTrailingCRLF", input: "§\"foo∑\"bar\"\r\n", errors: [&ParseError { err: err_quote }] }, ReadTest { name: "LazyQuoteWithTrailingCRLF", input: "§\"foo\"bar\"\r\n", output: [["foo\"bar"]], lazy_quotes: true }, ReadTest { name: "DoubleQuoteWithTrailingCRLF", input: "§\"foo\"\"bar\"\r\n", output: [["foo\"bar"]] }, ReadTest { name: "EvenQuotes", input: "§\"\"\"\"\"\"\"\"", output: [["\"\"\""]] }, ReadTest { name: "OddQuotes", input: "§\"\"\"\"\"\"\"∑", errors: [&ParseError { err: err_quote }] }, ReadTest { name: "LazyOddQuotes", input: "§\"\"\"\"\"\"\"", output: [["\"\"\""]], lazy_quotes: true }, ReadTest { name: "BadComma1", comma: '\n', errors: [err_invalid_delim] }, ReadTest { name: "BadComma2", comma: '\r', errors: [err_invalid_delim] }, ReadTest { name: "BadComma3", comma: '"', errors: [err_invalid_delim] }, ReadTest { name: "BadComma4", comma: utf8::RUNE_ERROR, errors: [err_invalid_delim] }, ReadTest { name: "BadComment1", comment: '\n', errors: [err_invalid_delim] }, ReadTest { name: "BadComment2", comment: '\r', errors: [err_invalid_delim] }, ReadTest { name: "BadComment3", comment: utf8::RUNE_ERROR, errors: [err_invalid_delim] }, ReadTest { name: "BadCommaComment", comma: 'X', comment: 'X', errors: [err_invalid_delim] }]
 
 export function test_read(mutable t: &testing::T) {
-    let new_reader = function(tt: ReadTest) -> (&Reader, [[[integer; 2]]], {integer: [integer; 2]}, string) {
+    let new_reader_1 = function(tt: ReadTest) -> (&Reader, [[[integer; 2]]], {integer: [integer; 2]}, string) {
         let (positions, err_positions, input) = make_positions(tt.input)
         let mutable r = new_reader(strings::new_reader(input))
         if tt.comma != 0 {
@@ -157,32 +157,32 @@ export function test_read(mutable t: &testing::T) {
     }
     for tt in read_tests {
         t.run(tt.name, function(mutable t: &testing::T) {
-            let (mutable r, positions, err_positions, input) = new_reader(tt)
+            let (mutable r, positions, err_positions, input) = new_reader_1(tt)
             let (out, err) = r.read_all()
             {
                 let want_err = first_error(tt.errors, positions, err_positions)
                 if want_err != nil {
                     if not reflect::deep_equal(err, want_err) {
-                        t.common.fatalf("ReadAll() error mismatch:\ngot  %v (%#v)\nwant %v (%#v)", err, err, want_err, want_err)
+                        t.fatalf("ReadAll() error mismatch:\ngot  %v (%#v)\nwant %v (%#v)", err, err, want_err, want_err)
                     }
                     if out != nil {
-                        t.common.fatalf("ReadAll() output:\ngot  %q\nwant nil", out)
+                        t.fatalf("ReadAll() output:\ngot  %q\nwant nil", out)
                     }
                 } else {
                     if err != nil {
-                        t.common.fatalf("unexpected Readall() error: %v", err)
+                        t.fatalf("unexpected Readall() error: %v", err)
                     }
                     if not reflect::deep_equal(out, tt.output) {
-                        t.common.fatalf("ReadAll() output:\ngot  %q\nwant %q", out, tt.output)
+                        t.fatalf("ReadAll() output:\ngot  %q\nwant %q", out, tt.output)
                     }
                 }
             }
             let input_byte_size = input.length()
             let input_offset = r.input_offset()
             if err == nil and input_byte_size as int64 != input_offset {
-                t.common.errorf("wrong input offset after call ReadAll():\ngot:  %d\nwant: %d\ninput: %s", input_offset, input_byte_size, input)
+                t.errorf("wrong input offset after call ReadAll():\ngot:  %d\nwant: %d\ninput: %s", input_offset, input_byte_size, input)
             }
-            (r, _, _, _) = new_reader(tt)
+            (r, _, _, _) = new_reader_1(tt)
             {
                 let mutable rec_num = 0
                 loop {
@@ -194,11 +194,11 @@ export function test_read(mutable t: &testing::T) {
                         want_err = io::eof
                     }
                     if not reflect::deep_equal(err, want_err) {
-                        t.common.fatalf("Read() error at record %d:\ngot %v (%#v)\nwant %v (%#v)", rec_num, err, err, want_err, want_err)
+                        t.fatalf("Read() error at record %d:\ngot %v (%#v)\nwant %v (%#v)", rec_num, err, err, want_err, want_err)
                     }
                     if err != nil and not errors::is(err, err_field_count) {
                         if rec_num < tt.output.length() {
-                            t.common.fatalf("need more records; got %d want %d", rec_num, tt.output.length())
+                            t.fatalf("need more records; got %d want %d", rec_num, tt.output.length())
                         }
                         break
                     }
@@ -206,20 +206,20 @@ export function test_read(mutable t: &testing::T) {
                         let got = rec
                         let want = tt.output[rec_num]
                         if not slices::equal(got, want) {
-                            t.common.errorf("Read vs ReadAll mismatch;\ngot %q\nwant %q", got, want)
+                            t.errorf("Read vs ReadAll mismatch;\ngot %q\nwant %q", got, want)
                         }
                     }
                     let pos = positions[rec_num]
                     if pos.length() != rec.length() {
-                        t.common.fatalf("mismatched position length at record %d", rec_num)
+                        t.fatalf("mismatched position length at record %d", rec_num)
                     }
                     for i in 0..<rec.length() {
                         let (line, col) = r.field_pos(i)
                         {
-                            let got: [integer; 2] = [line, col]
+                            let got = ([integer; 2]) { line, col }
                             let want = pos[i]
                             if got != want {
-                                t.common.errorf("position mismatch at record %d, field %d;\ngot %v\nwant %v", rec_num, i, got, want)
+                                t.errorf("position mismatch at record %d, field %d;\ngot %v\nwant %v", rec_num, i, got, want)
                             }
                         }
                     }
@@ -287,14 +287,14 @@ function make_positions(mutable text: string) -> ([[[integer; 2]]], {integer: [i
                 if positions.length() == 0 {
                     positions = positions.appending([])
                 }
-                positions[positions.length() - 1] = positions[positions.length() - 1].appending([line, col])
+                positions[positions.length() - 1] = positions[positions.length() - 1].appending(([integer; 2]) { line, col })
             }
             '¶' => {
                 positions = positions.appending([])
                 rec_num += 1
             }
             '∑' => {
-                err_positions[rec_num] = [line, col]
+                err_positions[rec_num] = ([integer; 2]) { line, col }
             }
             _ => {
                 buf = buf.extend(text[..<size])
@@ -348,7 +348,7 @@ function benchmark_read_inner(mutable b: &testing::B, init_reader: (&Reader) -> 
             break
         }
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
 }

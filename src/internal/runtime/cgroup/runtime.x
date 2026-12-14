@@ -7,5 +7,5 @@ module cgroup
 
 import unsafe as _
 
-//go:linkname throw
+//go:linkname throw internal/runtime/cgroup.throw
 extern function throw(s: string)

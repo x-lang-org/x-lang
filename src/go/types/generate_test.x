@@ -21,7 +21,7 @@ import runtime
 import strings
 import testing
 
-let files_to_write = flag::string("write", "", "go/types files to generate, or \"all\" for all files")
+let files_to_write = flag::string_val("write", "", "go/types files to generate, or \"all\" for all files")
 
 const SRC_DIR = "/src/cmd/compile/internal/types2/"
 
@@ -49,7 +49,7 @@ function generate(mutable t: &testing::T, filename: string, write: boolean) {
     let src_filename = filepath::from_slash(runtime::goroot() + SRC_DIR + filename)
     let (mutable file, mutable err) = parser::parse_file(fset, src_filename, nil, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     file.name.name = strings::replace_all(file.name.name, "types2", "types")
     {
@@ -65,7 +65,7 @@ function generate(mutable t: &testing::T, filename: string, write: boolean) {
     {
         let err = format::node(&buf, fset, file)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let generated_content = buf.bytes()
@@ -73,21 +73,21 @@ function generate(mutable t: &testing::T, filename: string, write: boolean) {
     let mutable on_disk_content: [byte] = nil
     (on_disk_content, err) = os::read_file(dst_filename)
     if err != nil {
-        t.common.fatalf("reading %q: %v", filename, err)
+        t.fatalf("reading %q: %v", filename, err)
     }
     {
         let d = diff::diff(filename + " (on disk in " + DST_DIR + ")", on_disk_content, filename + " (generated from " + SRC_DIR + ")", generated_content)
         if d != nil {
             if write {
-                t.common.logf("applying change:\n%s", d)
+                t.logf("applying change:\n%s", d)
                 {
                     let err = os::write_file(dst_filename, generated_content, 0o644)
                     if err != nil {
-                        t.common.fatalf("writing %q: %v", filename, err)
+                        t.fatalf("writing %q: %v", filename, err)
                     }
                 }
             } else {
-                t.common.errorf("file on disk in %s is stale:\n%s", DST_DIR, d)
+                t.errorf("file on disk in %s is stale:\n%s", DST_DIR, d)
             }
         }
     }

@@ -40,7 +40,7 @@ export function test_parse_port(mutable t: &testing::T) {
         {
             let (port, needs_lookup) = parse_port(tt.service)
             if port != tt.port or needs_lookup != tt.needs_lookup {
-                t.common.errorf("parsePort(%q) = %d, %t; want %d, %t", tt.service, port, needs_lookup, tt.port, tt.needs_lookup)
+                t.errorf("parsePort(%q) = %d, %t; want %d, %t", tt.service, port, needs_lookup, tt.port, tt.needs_lookup)
             }
         }
     }

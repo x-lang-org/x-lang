@@ -271,7 +271,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             }
         }
         objabi::R_ADDR => {
-            if ldr.sym_type(s).is_text() and target.is_elf() {
+            if ldr.sym_type(s).is_text() and target.is_elf_inner() {
                 let mutable su = ldr.make_symbol_updater(s)
                 if target.is_solaris() {
                     addpltsym(target, ldr, syms, targ)
@@ -298,7 +298,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
                     }
                 }
             }
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 let mutable rela = ldr.make_symbol_updater(syms.rela)
                 rela.add_addr_plus(target.arch, s, r.reloc.off() as int64)
                 if r.reloc.siz() == 8 {
@@ -516,7 +516,7 @@ function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
         return
     }
     ld::adddynsym(ldr, target, syms, s)
-    if target.is_elf() {
+    if target.is_elf_inner() {
         let mutable plt = ldr.make_symbol_updater(syms.plt)
         let mutable got = ldr.make_symbol_updater(syms.gotplt)
         let mutable rela = ldr.make_symbol_updater(syms.rela_plt)

@@ -19,14 +19,14 @@ export function test_no_getrandom(mutable t: &testing::T) {
     if os::getenv("GO_GETRANDOM_DISABLED") == "1" {
         let (_, err) = unix::get_random(([byte])::with_length(16), 0)
         if err != syscall::ENOSYS {
-            t.common.errorf("GetRandom returned %v, want ENOSYS", err)
+            t.errorf("GetRandom returned %v, want ENOSYS", err)
         } else {
-            t.common.log("GetRandom returned ENOSYS as expected")
+            t.log("GetRandom returned ENOSYS as expected")
         }
         return
     }
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     testenv::must_have_exec(t)
     let done = Channel<struct {}>::new()
@@ -36,23 +36,23 @@ export function test_no_getrandom(mutable t: &testing::T) {
         {
             let err = seccomp::disable_getrandom()
             if err != nil {
-                t.common.errorf("failed to disable getrandom: %v", err)
+                t.errorf("failed to disable getrandom: %v", err)
                 return
             }
         }
         let mutable cmd = testenv::command(t, testenv::executable(t), "-test.v")
         cmd.env = os::environ().appending("GO_GETRANDOM_DISABLED=1")
         let (out, err) = cmd.combined_output()
-        t.common.logf("running with GO_GETRANDOM_DISABLED=1:\n%s", out)
+        t.logf("running with GO_GETRANDOM_DISABLED=1:\n%s", out)
         if err != nil {
-            t.common.errorf("subprocess failed: %v", err)
+            t.errorf("subprocess failed: %v", err)
             return
         }
         if not bytes::contains(out, "GetRandom returned ENOSYS" as [byte]) {
-            t.common.errorf("subprocess did not disable getrandom")
+            t.errorf("subprocess did not disable getrandom")
         }
         if not bytes::contains(out, "TestRead" as [byte]) {
-            t.common.errorf("subprocess did not run TestRead")
+            t.errorf("subprocess did not run TestRead")
         }
     }() }
     done.receive()

@@ -6,7 +6,9 @@
 module os
 
 import syscall
+import unsafe as _
 
+//go:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable u = syscall::Utsname {}
     {

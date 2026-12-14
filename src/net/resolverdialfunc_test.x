@@ -20,20 +20,20 @@ import "golang.org/x/net/dns/dnsmessage"
 export function test_resolver_dial_func(mutable t: &testing::T) {
     let mutable r = &Resolver { prefer_go: true, dial: new_resolver_dial_func(&ResolverDialHandler {
         start_dial: function(network: string, address: string) -> Error {
-            t.common.logf("StartDial(%q, %q) ...", network, address)
+            t.logf("StartDial(%q, %q) ...", network, address)
             return nil
         },
         question: function(h: dnsmessage::Header, q: dnsmessage::Question) {
-            t.common.logf("Header: %+v for %q (type=%v, class=%v)", h, q.name.string(), q.type, q.class)
+            t.logf("Header: %+v for %q (type=%v, class=%v)", h, q.name.string(), q.type, q.class)
         },
         handle_a: function(w: AWriter, name: string) -> Error {
-            w.add_ip([1, 2, 3, 4])
-            w.add_ip([5, 6, 7, 8])
+            w.add_ip(([byte; 4]) { 1, 2, 3, 4 })
+            w.add_ip(([byte; 4]) { 5, 6, 7, 8 })
             return nil
         },
         handle_aaaa: function(w: AAAAWriter, name: string) -> Error {
-            w.add_ip([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15])
-            w.add_ip([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0])
+            w.add_ip(([byte; 16]) { 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15 })
+            w.add_ip(([byte; 16]) { 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0 })
             return nil
         },
         handle_srv: function(w: SRVWriter, name: string) -> Error {
@@ -47,26 +47,26 @@ export function test_resolver_dial_func(mutable t: &testing::T) {
     t.run("LookupIP", function(mutable t: &testing::T) {
         let (ips, err) = r.lookup_ip(ctx, "ip", FAKE_DOMAIN)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let got = sorted_ip_strings(ips)
             let want = ["0:200::e00", "1.2.3.4", "1::f", "5.6.7.8"]
             if not slices::equal(got, want) {
-                t.common.errorf("LookupIP wrong.\n got: %q\nwant: %q\n", got, want)
+                t.errorf("LookupIP wrong.\n got: %q\nwant: %q\n", got, want)
             }
         }
     })
     t.run("LookupSRV", function(mutable t: &testing::T) {
         let (_, got, err) = r.lookup_srv(ctx, "some-service", "tcp", FAKE_DOMAIN)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
-        let want: [&SRV] = [&SRV { "foo.bar.", 80, 1, 2 }, &SRV { "bar.baz.", 81, 2, 3 }]
+        let want: [&SRV] = [&SRV { target: "foo.bar.", port: 80, priority: 1, weight: 2 }, &SRV { target: "bar.baz.", port: 81, priority: 2, weight: 3 }]
         if not reflect::deep_equal(got, want) {
-            t.common.errorf("wrong result. got:")
+            t.errorf("wrong result. got:")
             for r in got {
-                t.common.logf("  - %+v", r)
+                t.logf("  - %+v", r)
             }
         }
     })

@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/log.go
 module math
 
+import unsafe as _
+
+//go:linkname log math.Log
 // log returns the natural logarithm of x.
 // Special cases are:
 // Log(+Inf) = +Inf
@@ -18,6 +21,7 @@ export function log(x: float) -> float {
     return log_inner(x)
 }
 
+//go:linkname log_inner math.log
 function log_inner(x: float) -> float {
     const LN2_HI = 6.93147180369123816490e-01
     const LN2_LO = 1.90821492927058770002e-10

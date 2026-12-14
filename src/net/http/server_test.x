@@ -24,7 +24,7 @@ export function test_server_tls_handshake_timeout(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = tt.s.tls_handshake_timeout()
         if got != tt.want {
-            t.common.errorf("%d. got %v; want %v", i, got, tt.want)
+            t.errorf("%d. got %v; want %v", i, got, tt.want)
         }
     }
 }
@@ -72,7 +72,7 @@ export function test_find_handler(mutable t: &testing::T) {
         let (got_h, _, _, _) = mux.find_handler(&r)
         let got = fmt::sprintf("%#v", got_h)
         if not regexp::must_compile(test.want_handler).match_string(got) {
-            t.common.errorf("%s %q: got %q, want %q", test.method, test.path, got, test.want_handler)
+            t.errorf("%s %q: got %q, want %q", test.method, test.path, got, test.want_handler)
         }
     }
 }
@@ -85,7 +85,7 @@ export function test_empty_serve_mux(mutable t: &testing::T) {
     r.url = &url::URL { path: "/" }
     let (_, p) = mux.handler(&r)
     if p != "" {
-        t.common.errorf("got %q, want \"\"", p)
+        t.errorf("got %q, want \"\"", p)
     }
 }
 
@@ -103,13 +103,13 @@ export function test_register_err(mutable t: &testing::T) {
         t.run(fmt::sprintf("%s:%#v", test.pattern, test.handler), function(mutable t: &testing::T) {
             let err = mux.register_err(test.pattern, test.handler)
             if err == nil {
-                t.common.fatal("got nil error")
+                t.fatal("got nil error")
             }
             let mutable re = regexp::must_compile(test.want_regexp)
             {
                 let g = err.error()
                 if not re.match_string(g) {
-                    t.common.errorf("\ngot %q\nwant string matching %q", g, test.want_regexp)
+                    t.errorf("\ngot %q\nwant string matching %q", g, test.want_regexp)
                 }
             }
         })
@@ -134,7 +134,7 @@ export function test_exact_match(mutable t: &testing::T) {
         }
         let got = exact_match(n, test.path)
         if got != test.want {
-            t.common.errorf("%q, %s: got %t, want %t", test.pattern, test.path, got, test.want)
+            t.errorf("%q, %s: got %t, want %t", test.pattern, test.path, got, test.want)
         }
     }
 }
@@ -159,7 +159,7 @@ export function test_escaped_paths_and_patterns(mutable t: &testing::T) {
             for p in paths {
                 let (u, err) = url::parse_request_uri(p)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let req = &Request { url: u }
                 let (_, got_pattern) = mux.handler(req)
@@ -167,7 +167,7 @@ export function test_escaped_paths_and_patterns(mutable t: &testing::T) {
                     let g = got_pattern
                     let w = m.pattern
                     if g != w {
-                        t.common.errorf("%s: pattern: got %q, want %q", p, g, w)
+                        t.errorf("%s: pattern: got %q, want %q", p, g, w)
                     }
                 }
             }
@@ -192,7 +192,7 @@ export function test_clean_path(mutable t: &testing::T) {
     ] {
         let got = clean_path(test.in)
         if got != test.want {
-            t.common.errorf("%s: got %q, want %q", test.in, got, test.want)
+            t.errorf("%s: got %q, want %q", test.in, got, test.want)
         }
     }
 }
@@ -228,12 +228,12 @@ export function benchmark_server_match(mutable b: &testing::B) {
         while i < b.n {
             let (r, err) = new_request("GET", "http://example.com/" + paths[i % paths.length()], nil)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             {
                 let (h, p, _, _) = mux.find_handler(r)
                 if h != nil and p == "" {
-                    b.common.error("impossible")
+                    b.error("impossible")
                 }
             }
             i += 1

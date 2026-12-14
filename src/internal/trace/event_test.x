@@ -14,20 +14,20 @@ import time
 
 export function test_make_event(mutable t: &testing::T) {
     let check_time = function(mutable t: &testing::T, ev: Event, want: Time) {
-        t.common.helper()
+        t.helper()
         if ev.time() != want {
-            t.common.errorf("expected time to be %d, got %d", want, ev.time())
+            t.errorf("expected time to be %d, got %d", want, ev.time())
         }
     }
     let check_valid = function(mutable t: &testing::T, err: Error, valid: boolean) -> boolean {
-        t.common.helper()
+        t.helper()
         if valid and err == nil {
             return true
         }
         if valid and err != nil {
-            t.common.errorf("expected no error, got %v", err)
+            t.errorf("expected no error, got %v", err)
         } else if not valid and err == nil {
-            t.common.errorf("expected error, got %v", err)
+            t.errorf("expected error, got %v", err)
         }
         return false
     }
@@ -35,10 +35,10 @@ export function test_make_event(mutable t: &testing::T) {
     const SCHED_STACK: StackType = "sched stack"
     const ST_STACK: StackType = "state transition stack"
     let check_stack = function(mutable t: &testing::T, got: Stack, want: Stack, which: StackType) {
-        t.common.helper()
+        t.helper()
         let diff = diff::diff("want", want.string() as [byte], "got", got.string() as [byte])
         if diff.length() > 0 {
-            t.common.errorf("unexpected %s: %s", which, diff)
+            t.errorf("unexpected %s: %s", which, diff)
         }
     }
     let stk1 = make_stack([StackFrame { pc: 1, func: "foo", file: "foo.go", line: 10 }, StackFrame { pc: 2, func: "bar", file: "bar.go", line: 20 }])
@@ -90,10 +90,10 @@ export function test_make_event(mutable t: &testing::T) {
                 check_stack(t, ev.stack(), test.stack, SCHED_STACK)
                 let got = ev.metric()
                 if got.name != test.metric {
-                    t.common.errorf("expected name to be %q, got %q", test.metric, got.name)
+                    t.errorf("expected name to be %q, got %q", test.metric, got.name)
                 }
                 if got.value.uint64() != test.val {
-                    t.common.errorf("expected value to be %d, got %d", test.val, got.value.uint64())
+                    t.errorf("expected value to be %d, got %d", test.val, got.value.uint64())
                 }
             })
         }
@@ -105,13 +105,13 @@ export function test_make_event(mutable t: &testing::T) {
         }
         let label = ev.label()
         if label.label != "test" {
-            t.common.errorf("expected label to be test, got %q", label.label)
+            t.errorf("expected label to be test, got %q", label.label)
         }
         if label.resource.kind != RESOURCE_GOROUTINE {
-            t.common.errorf("expected label resource to be goroutine, got %d", label.resource.kind)
+            t.errorf("expected label resource to be goroutine, got %d", label.resource.kind)
         }
         if label.resource.id != 23 {
-            t.common.errorf("expected label resource to be 23, got %d", label.resource.id)
+            t.errorf("expected label resource to be 23, got %d", label.resource.id)
         }
         check_time(t, ev, 42)
     })
@@ -226,13 +226,13 @@ export function test_make_event(mutable t: &testing::T) {
                 }
                 let got = ev.range()
                 if got.name != test.name {
-                    t.common.errorf("expected name to be %q, got %q", test.name, got.name)
+                    t.errorf("expected name to be %q, got %q", test.name, got.name)
                 }
                 if ev.kind() != test.kind {
-                    t.common.errorf("expected kind to be %s, got %s", test.kind, ev.kind())
+                    t.errorf("expected kind to be %s, got %s", test.kind, ev.kind())
                 }
                 if got.scope.string() != test.scope.string() {
-                    t.common.errorf("expected scope to be %s, got %s", test.scope.string(), got.scope.string())
+                    t.errorf("expected scope to be %s, got %s", test.scope.string(), got.scope.string())
                 }
                 check_time(t, ev, (42 + i) as Time)
             })
@@ -458,21 +458,21 @@ export function test_make_event(mutable t: &testing::T) {
                 }
                 check_stack(t, ev.stack(), test.stack, SCHED_STACK)
                 if ev.goroutine() != test.g {
-                    t.common.errorf("expected goroutine to be %d, got %d", test.g, ev.goroutine())
+                    t.errorf("expected goroutine to be %d, got %d", test.g, ev.goroutine())
                 }
                 let got = ev.state_transition()
                 if got.resource.goroutine() != test.st_g {
-                    t.common.errorf("expected resource to be %d, got %d", test.st_g, got.resource.goroutine())
+                    t.errorf("expected resource to be %d, got %d", test.st_g, got.resource.goroutine())
                 }
                 let (from, to) = got.goroutine()
                 if from != test.from {
-                    t.common.errorf("from got=%s want=%s", from, test.from)
+                    t.errorf("from got=%s want=%s", from, test.from)
                 }
                 if to != test.to {
-                    t.common.errorf("to got=%s want=%s", to, test.to)
+                    t.errorf("to got=%s want=%s", to, test.to)
                 }
                 if got.reason != test.reason {
-                    t.common.errorf("expected reason to be %s, got %s", test.reason, got.reason)
+                    t.errorf("expected reason to be %s, got %s", test.reason, got.reason)
                 }
                 check_stack(t, got.stack, test.st_stack, ST_STACK)
                 check_time(t, ev, (42 + i) as Time)
@@ -532,16 +532,16 @@ export function test_make_event(mutable t: &testing::T) {
                 let got_st = ev.state_transition()
                 let (from, to) = got_st.proc()
                 if from != test.from {
-                    t.common.errorf("from got=%s want=%s", from, test.from)
+                    t.errorf("from got=%s want=%s", from, test.from)
                 }
                 if to != test.to {
-                    t.common.errorf("to got=%s want=%s", to, test.to)
+                    t.errorf("to got=%s want=%s", to, test.to)
                 }
                 if ev.proc() != test.sched_proc {
-                    t.common.errorf("expected proc to be %d, got %d", test.sched_proc, ev.proc())
+                    t.errorf("expected proc to be %d, got %d", test.sched_proc, ev.proc())
                 }
                 if got_st.resource.proc() != test.proc {
-                    t.common.errorf("expected resource to be %d, got %d", test.proc, got_st.resource.proc())
+                    t.errorf("expected resource to be %d, got %d", test.proc, got_st.resource.proc())
                 }
             })
         }
@@ -582,25 +582,25 @@ export function test_make_event(mutable t: &testing::T) {
                 let got = ev.sync()
                 check_time(t, ev, (42 + i) as Time)
                 if got.n != test.n {
-                    t.common.errorf("expected N to be %d, got %d", test.n, got.n)
+                    t.errorf("expected N to be %d, got %d", test.n, got.n)
                 }
                 if test.clock != nil and got.clock_snapshot == nil {
-                    t.common.fatalf("expected ClockSnapshot to be non-nil")
+                    t.fatalf("expected ClockSnapshot to be non-nil")
                 } else if test.clock == nil and got.clock_snapshot != nil {
-                    t.common.fatalf("expected ClockSnapshot to be nil")
+                    t.fatalf("expected ClockSnapshot to be nil")
                 } else if test.clock != nil and got.clock_snapshot != nil {
                     if got.clock_snapshot.trace != test.clock.trace {
-                        t.common.errorf("expected ClockSnapshot.Trace to be %d, got %d", test.clock.trace, got.clock_snapshot.trace)
+                        t.errorf("expected ClockSnapshot.Trace to be %d, got %d", test.clock.trace, got.clock_snapshot.trace)
                     }
                     if not got.clock_snapshot.wall.equal(test.clock.wall) {
-                        t.common.errorf("expected ClockSnapshot.Wall to be %s, got %s", test.clock.wall, got.clock_snapshot.wall)
+                        t.errorf("expected ClockSnapshot.Wall to be %s, got %s", test.clock.wall, got.clock_snapshot.wall)
                     }
                     if got.clock_snapshot.mono != test.clock.mono {
-                        t.common.errorf("expected ClockSnapshot.Mono to be %d, got %d", test.clock.mono, got.clock_snapshot.mono)
+                        t.errorf("expected ClockSnapshot.Mono to be %d, got %d", test.clock.mono, got.clock_snapshot.mono)
                     }
                 }
                 if not reflect::deep_equal(got.experimental_batches, test.batches) {
-                    t.common.errorf("expected ExperimentalBatches to be %#v, got %#v", test.batches, got.experimental_batches)
+                    t.errorf("expected ExperimentalBatches to be %#v, got %#v", test.batches, got.experimental_batches)
                 }
             })
         }
@@ -651,13 +651,13 @@ export function test_make_event(mutable t: &testing::T) {
                 check_time(t, ev, (42 + i) as Time)
                 let got = ev.task()
                 if got.id != test.id {
-                    t.common.errorf("expected ID to be %d, got %d", test.id, got.id)
+                    t.errorf("expected ID to be %d, got %d", test.id, got.id)
                 }
                 if got.parent != test.parent {
-                    t.common.errorf("expected Parent to be %d, got %d", test.parent, got.parent)
+                    t.errorf("expected Parent to be %d, got %d", test.parent, got.parent)
                 }
                 if got.type != test.typ {
-                    t.common.errorf("expected Type to be %s, got %s", test.typ, got.type)
+                    t.errorf("expected Type to be %s, got %s", test.typ, got.type)
                 }
             })
         }
@@ -691,10 +691,10 @@ export function test_make_event(mutable t: &testing::T) {
                 check_time(t, ev, (42 + i) as Time)
                 let got = ev.region()
                 if got.task != test.task {
-                    t.common.errorf("expected Task to be %d, got %d", test.task, got.task)
+                    t.errorf("expected Task to be %d, got %d", test.task, got.task)
                 }
                 if got.type != test.typ {
-                    t.common.errorf("expected Type to be %s, got %s", test.typ, got.type)
+                    t.errorf("expected Type to be %s, got %s", test.typ, got.type)
                 }
             })
         }
@@ -724,13 +724,13 @@ export function test_make_event(mutable t: &testing::T) {
                 check_time(t, ev, (42 + i) as Time)
                 let got = ev.log()
                 if got.task != test.task {
-                    t.common.errorf("expected Task to be %d, got %d", test.task, got.task)
+                    t.errorf("expected Task to be %d, got %d", test.task, got.task)
                 }
                 if got.category != test.category {
-                    t.common.errorf("expected Category to be %s, got %s", test.category, got.category)
+                    t.errorf("expected Category to be %s, got %s", test.category, got.category)
                 }
                 if got.message != test.message {
-                    t.common.errorf("expected Message to be %s, got %s", test.message, got.message)
+                    t.errorf("expected Message to be %s, got %s", test.message, got.message)
                 }
             })
         }
@@ -765,11 +765,11 @@ export function test_make_stack(mutable t: &testing::T) {
     let frames: [StackFrame] = [StackFrame { pc: 1, func: "foo", file: "foo.go", line: 10 }, StackFrame { pc: 2, func: "bar", file: "bar.go", line: 20 }]
     let got = slices::collect(make_stack(frames).frames())
     if got.length() != frames.length() {
-        t.common.errorf("got=%d want=%d", got.length(), frames.length())
+        t.errorf("got=%d want=%d", got.length(), frames.length())
     }
     for i in 0..<got.length() {
         if got[i] != frames[i] {
-            t.common.errorf("got=%v want=%v", got[i], frames[i])
+            t.errorf("got=%v want=%v", got[i], frames[i])
         }
     }
 }
@@ -804,7 +804,7 @@ function must_panic(mutable t: &testing::T, f: () -> unit) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("failed to panic")
+                t.fatal("failed to panic")
             }
         }
     }()

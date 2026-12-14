@@ -8,7 +8,9 @@ module poll_test
 import internal.poll
 import reflect
 import testing
+import unsafe as _
 
+//go:linkname test_consume internal/poll.TestConsume
 export function test_consume(mutable t: &testing::T) {
     let tests: [struct { in: [[byte]], consume: int64, want: [[byte]] }] = [
         struct { in: [[byte]], consume: int64, want: [[byte]] } { in: ["foo" as [byte], "bar" as [byte]], consume: 0, want: ["foo" as [byte], "bar" as [byte]] },
@@ -23,7 +25,7 @@ export function test_consume(mutable t: &testing::T) {
         let mutable in = tt.in
         poll::consume(&in, tt.consume)
         if not reflect::deep_equal(in, tt.want) {
-            t.common.errorf("%d. after consume(%d) = %+v, want %+v", i, tt.consume, in, tt.want)
+            t.errorf("%d. after consume(%d) = %+v, want %+v", i, tt.consume, in, tt.want)
         }
     }
 }

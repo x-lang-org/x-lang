@@ -15,12 +15,13 @@ import testing
 import crypto.rand as _
 import unsafe as _
 
-//go:linkname randSetTestingReader crypto/internal/rand.SetTestingReader
+//go:linkname rand_set_testing_reader crypto/internal/rand.SetTestingReader
 extern function rand_set_testing_reader(r: io::Reader)
 
-//go:linkname testingCheckParallel testing.checkParallel
+//go:linkname testing_check_parallel testing.checkParallel
 extern function testing_check_parallel(t: &testing::T)
 
+//go:linkname set_global_random testing/cryptotest.SetGlobalRandom
 // set_global_random sets a global, deterministic cryptographic randomness source
 // for the duration of test t. It affects crypto/rand, and all implicit sources
 // of cryptographic randomness in the crypto/... packages.
@@ -48,7 +49,7 @@ export function set_global_random(mutable t: &testing::T, seed: uint64) {
     rand_set_testing_reader(r)
     let previous = cryptorand::reader
     cryptorand::reader = r
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         cryptorand::reader = previous
         rand_set_testing_reader(nil)
     })

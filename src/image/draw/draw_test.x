@@ -777,14 +777,14 @@ export function test_draw(mutable t: &testing::T) {
                     let golden = make_golden(dst, image::rect(0, 0, 16, 16), test.src, image::Point {}, test.mask, image::Point {}, test.op)
                     let b = dst.bounds()
                     if not b.eq(golden.bounds()) {
-                        t.common.errorf("draw %v %s on %T: bounds %v versus %v", r, test.desc, dst, dst.bounds(), golden.bounds())
+                        t.errorf("draw %v %s on %T: bounds %v versus %v", r, test.desc, dst, dst.bounds(), golden.bounds())
                         i += 1
                         continue
                     }
                     draw_mask(dst, image::rect(0, 0, 16, 16), test.src, image::Point {}, test.mask, image::Point {}, test.op)
                     if image::pt(8, 8).in(r) {
                         if not eq(dst.at(8, 8), test.expected) {
-                            t.common.errorf("draw %v %s on %T: at (8, 8) %v versus %v", r, test.desc, dst, dst.at(8, 8), test.expected)
+                            t.errorf("draw %v %s on %T: at (8, 8) %v versus %v", r, test.desc, dst, dst.at(8, 8), test.expected)
                             i += 1
                             continue
                         }
@@ -796,7 +796,7 @@ export function test_draw(mutable t: &testing::T) {
                                 let mutable x = b.min.x
                                 while x < b.max.x {
                                     if not eq(dst.at(x, y), golden.at(x, y)) {
-                                        t.common.errorf("draw %v %s on %T: at (%d, %d), %v versus golden %v", r, test.desc, dst, x, y, dst.at(x, y), golden.at(x, y))
+                                        t.errorf("draw %v %s on %T: at (%d, %d), %v versus golden %v", r, test.desc, dst, x, y, dst.at(x, y), golden.at(x, y))
                                         continue 'loop
                                     }
                                     x += 1
@@ -826,7 +826,7 @@ export function test_draw_overlap(mutable t: &testing::T) {
                     let b = dst.bounds()
                     let golden = make_golden(dst, b, src, src.bounds().min, nil, image::Point {}, op)
                     if not b.eq(golden.bounds()) {
-                        t.common.errorf("drawOverlap xoff=%d,yoff=%d: bounds %v versus %v", xoff, yoff, dst.bounds(), golden.bounds())
+                        t.errorf("drawOverlap xoff=%d,yoff=%d: bounds %v versus %v", xoff, yoff, dst.bounds(), golden.bounds())
                         xoff += 1
                         continue
                     }
@@ -838,7 +838,8 @@ export function test_draw_overlap(mutable t: &testing::T) {
                                 let mutable x = b.min.x
                                 while x < b.max.x {
                                     if not eq(dst.at(x, y), golden.at(x, y)) {
-                                        t.common.errorf("drawOverlap xoff=%d,yoff=%d: at (%d, %d), %v versus golden %v", xoff, yoff, x, y, dst.at(x, y), golden.at(x, y))
+                                        t.errorf("drawOverlap xoff=%d,yoff=%d: at (%d, %d), %v versus golden %v", xoff, yoff, x, y, dst.at(x, y), golden.at(x, y))
+                                        xoff += 1
                                         continue 'loop
                                     }
                                     x += 1
@@ -865,7 +866,7 @@ export function test_non_zero_src_pt(mutable t: &testing::T) {
     b.set(1, 1, color::RGBA { r: 5, g: 0, b: 0, a: 5 })
     draw(a, image::rect(0, 0, 1, 1), b, image::pt(1, 1), OVER)
     if not eq(color::RGBA { r: 5, g: 0, b: 0, a: 5 }, a.at(0, 0)) {
-        t.common.errorf("non-zero src pt: want %v got %v", color::RGBA { r: 5, g: 0, b: 0, a: 5 }, a.at(0, 0))
+        t.errorf("non-zero src pt: want %v got %v", color::RGBA { r: 5, g: 0, b: 0, a: 5 }, a.at(0, 0))
     }
 }
 
@@ -890,7 +891,7 @@ export function test_fill(mutable t: &testing::T) {
                         let mutable x = b.min.x
                         while x < b.max.x {
                             if not eq(c, m.at(x, y)) {
-                                t.common.errorf("%s fill: at (%d, %d), sub-image bounds=%v: want %v got %v", desc, x, y, r, c, m.at(x, y))
+                                t.errorf("%s fill: at (%d, %d), sub-image bounds=%v: want %v got %v", desc, x, y, r, c, m.at(x, y))
                                 return
                             }
                             x += 1
@@ -961,21 +962,21 @@ export function test_draw_src_nonpremultiplied(mutable t: &testing::T) {
             let got = dst.at(0, 10)
             let want = opaque_gray
             if got != want {
-                t.common.errorf("At(0, 10):\ngot  %#v\nwant %#v", got, want)
+                t.errorf("At(0, 10):\ngot  %#v\nwant %#v", got, want)
             }
         }
         {
             let got = dst.at(1, 10)
             let want = transparent_blue
             if got != want {
-                t.common.errorf("At(1, 10):\ngot  %#v\nwant %#v", got, want)
+                t.errorf("At(1, 10):\ngot  %#v\nwant %#v", got, want)
             }
         }
         {
             let got = dst.at(2, 10)
             let want = transparent_green
             if got != want {
-                t.common.errorf("At(2, 10):\ngot  %#v\nwant %#v", got, want)
+                t.errorf("At(2, 10):\ngot  %#v\nwant %#v", got, want)
             }
         }
     }
@@ -989,7 +990,7 @@ export function test_draw_src_nonpremultiplied(mutable t: &testing::T) {
             let got = dst.at(0, 0)
             let want = transparent_purple64
             if got != want {
-                t.common.errorf("At(0, 0):\ngot  %#v\nwant %#v", got, want)
+                t.errorf("At(0, 0):\ngot  %#v\nwant %#v", got, want)
             }
         }
     }
@@ -1013,11 +1014,11 @@ export function test_floyd_steinberg_checkerboard(mutable t: &testing::T) {
                     let got = dst.pix[dst.pix_offset(x, y)]
                     let want = ((x + y) as uint8) % 2
                     if got != want {
-                        t.common.errorf("at (%d, %d): got %d, want %d", x, y, got, want)
+                        t.errorf("at (%d, %d): got %d, want %d", x, y, got, want)
                         {
                             n_err += 1
                             if n_err == 10 {
-                                t.common.fatal("there may be more errors")
+                                t.fatal("there may be more errors")
                             }
                         }
                     }
@@ -1084,13 +1085,13 @@ export function (self_recv: EmbeddedPaletted).sub_image(r: image::Rectangle) -> 
 export function test_paletted(mutable t: &testing::T) {
     let (mutable f, mutable err) = os::open("../testdata/video-001.png")
     if err != nil {
-        t.common.fatalf("open: %v", err)
+        t.fatalf("open: %v", err)
     }
     defer f.close()
     let mutable video001: image::Image = nil
     (video001, err) = png::decode(f)
     if err != nil {
-        t.common.fatalf("decode: %v", err)
+        t.fatalf("decode: %v", err)
     }
     let b = video001.bounds()
     let cga_palette: color::Palette = [color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x55, g: 0xff, b: 0xff, a: 0xff }, color::RGBA { r: 0xff, g: 0x55, b: 0xff, a: 0xff }, color::RGBA { r: 0xff, g: 0xff, b: 0xff, a: 0xff }]
@@ -1110,7 +1111,7 @@ export function test_paletted(mutable t: &testing::T) {
                         let mutable x = b.min.x
                         while x < b.max.x {
                             if not eq(dst0.at(x, y), dst1.at(x, y)) {
-                                t.common.errorf("%s / %s: at (%d, %d), %v versus %v", d_name, s_name, x, y, dst0.at(x, y), dst1.at(x, y))
+                                t.errorf("%s / %s: at (%d, %d), %v versus %v", d_name, s_name, x, y, dst0.at(x, y), dst1.at(x, y))
                                 continue 'loop
                             }
                             x += 1
@@ -1143,7 +1144,7 @@ export function test_sq_diff(mutable t: &testing::T) {
                 let got = sq_diff(x, y)
                 let want = orig(x, y)
                 if got != want {
-                    t.common.fatalf("sqDiff(%#x, %#x): got %d, want %d", x, y, got, want)
+                    t.fatalf("sqDiff(%#x, %#x): got %d, want %d", x, y, got, want)
                 }
             }
         }
@@ -1151,7 +1152,7 @@ export function test_sq_diff(mutable t: &testing::T) {
     {
         let err = quick::check_equal(orig, sq_diff, &quick::Config { max_count_scale: 10 })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }

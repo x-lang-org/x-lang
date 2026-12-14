@@ -1584,7 +1584,7 @@ let ascii_fold_table = &unicode::RangeTable { r16: [unicode::Range16 { lo: 0, hi
 
 // aliases is a lazily constructed copy of unicode.CategoryAliases and unicode.Scripts
 // but with the keys passed through canonicalName, to support inexact matches.
-let mutable aliases = struct { once: sync::Once, categories: {string: string}, scripts: {string: string} } {}
+let mutable aliases: struct { once: sync::Once, categories: {string: string}, scripts: {string: string} }
 
 // init_aliases initializes categoryAliases by canonicalizing unicode.CategoryAliases.
 function init_aliases() {
@@ -2165,8 +2165,8 @@ export function (ra: Ranges).swap(mutable i: integer, mutable j: integer) {
 
 function check_utf8(mutable s: string) -> Error {
     while s != "" {
-        let (rune, size) = utf8::decode_rune_in_string(s)
-        if rune == utf8::RUNE_ERROR and size == 1 {
+        let (rune_val, size) = utf8::decode_rune_in_string(s)
+        if rune_val == utf8::RUNE_ERROR and size == 1 {
             return &ErrorValue { code: ERR_INVALID_UTF8, expr: s }
         }
         s = s[size..]

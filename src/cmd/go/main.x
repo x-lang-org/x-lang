@@ -63,13 +63,13 @@ let mutable counter_errors_gopath_entry_relative = counter::new("go/errors:gopat
 function main() {
     log::set_flags(0)
     telemetry::maybe_child()
-    let cmd_is_go_telemetry_off = cmd_is_go_telemetry_off()
-    if not cmd_is_go_telemetry_off {
+    let cmd_is_go_telemetry_off_1 = cmd_is_go_telemetry_off()
+    if not cmd_is_go_telemetry_off_1 {
         counter::open()
     }
     handle_chdir_flag()
     toolchain::select()
-    if not cmd_is_go_telemetry_off {
+    if not cmd_is_go_telemetry_off_1 {
         telemetry::maybe_parent()
     }
     flag::usage = base::usage

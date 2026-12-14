@@ -103,7 +103,7 @@ struct IpConstraints {
     ipv6: &NameConstraintsSet<&net::IPNet, net::IP>,
 }
 
-function new_ip_net_constraints(l: [&net::IPNet]) -> interface { function query(_: net::IP) -> (&net::IPNet, boolean) } {
+function new_ip_net_constraints(l: [&net::IPNet]) -> interface { private function query(_: net::IP) -> (&net::IPNet, boolean) } {
     if l.length() == 0 {
         return nil
     }
@@ -190,7 +190,7 @@ function dns_has_suffix(a: string, b: string) -> boolean {
 
 // dns_compare_table contains the ASCII alphabet mapped from a characters index in
 // the table to its lowercased form.
-let mutable dns_compare_table: [byte; 256] = ([byte; 256])::zero()
+let mutable dns_compare_table: [byte; 256]
 
 function init() {
     {
@@ -247,7 +247,7 @@ struct DnsConstraints {
     parent_constraints: {string: string},
 }
 
-function new_dns_constraints(l: [string], permitted: boolean) -> interface { function query(_: string) -> (string, boolean) } {
+function new_dns_constraints(l: [string], permitted: boolean) -> interface { private function query(_: string) -> (string, boolean) } {
     if l.length() == 0 {
         return nil
     }
@@ -298,11 +298,11 @@ function (mutable dnc: &DnsConstraints).query(mutable s: string) -> (string, boo
 }
 
 struct EmailConstraints {
-    dns_constraints: interface { function query(_: string) -> (string, boolean) },
+    dns_constraints: interface { private function query(_: string) -> (string, boolean) },
     full_emails: {Rfc2821Mailbox: struct {}},
 }
 
-function new_email_constraints(l: [string], permitted: boolean) -> interface { function query(_: Rfc2821Mailbox) -> (string, boolean) } {
+function new_email_constraints(l: [string], permitted: boolean) -> interface { private function query(_: Rfc2821Mailbox) -> (string, boolean) } {
     if l.length() == 0 {
         return nil
     }
@@ -345,8 +345,8 @@ function (ec: &EmailConstraints).query(s: Rfc2821Mailbox) -> (string, boolean) {
 
 struct Constraints<T, V> {
     constraint_type: string,
-    permitted: interface { function query(_: V) -> (T, boolean) },
-    excluded: interface { function query(_: V) -> (T, boolean) },
+    permitted: interface { private function query(_: V) -> (T, boolean) },
+    excluded: interface { private function query(_: V) -> (T, boolean) },
 }
 
 function check_constraints<T: string | &net::IPNet, V, P: string | net::IP | ParsedURI | Rfc2821Mailbox>(c: Constraints<T, V>, s: V, p: P) -> Error {

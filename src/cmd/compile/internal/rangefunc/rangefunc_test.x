@@ -260,9 +260,9 @@ function match_error(r: any, x: string) -> boolean {
 
 function match_error_helper(mutable t: &testing::T, r: any, x: string) {
     if match_error(r, x) {
-        t.common.logf("Saw expected panic '%v'", r)
+        t.logf("Saw expected panic '%v'", r)
     } else {
-        t.common.errorf("Saw wrong panic '%v', expected '%s'", r, x)
+        t.errorf("Saw wrong panic '%v', expected '%s'", r, x)
     }
 }
 
@@ -312,10 +312,10 @@ export function test_no_vars(mutable t: &testing::T) {
         k += j
     }
     if i != 10 {
-        t.common.errorf("Expected 10, got %d", i)
+        t.errorf("Expected 10, got %d", i)
     }
     if k != 45 {
-        t.common.errorf("Expected 45, got %d", k)
+        t.errorf("Expected 45, got %d", k)
     }
 }
 
@@ -326,12 +326,12 @@ export function test_check(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, CERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -357,18 +357,18 @@ export function test_cooperative_bad_of_slice_index(mutable t: &testing::T) {
         let r = proceed.receive()
         if r != nil {
             if match_error(r, RERR_EXHAUSTED) {
-                t.common.logf("Saw expected panic '%v'", r)
+                t.logf("Saw expected panic '%v'", r)
             } else {
-                t.common.errorf("Saw wrong panic '%v'", r)
+                t.errorf("Saw wrong panic '%v'", r)
             }
         } else {
-            t.common.error("Wanted to see a failure")
+            t.error("Wanted to see a failure")
         }
     }
     if i != 36 {
-        t.common.errorf("Expected i == 36, saw %d instead", i)
+        t.errorf("Expected i == 36, saw %d instead", i)
     } else {
-        t.common.logf("i = %d", i)
+        t.logf("i = %d", i)
     }
 }
 
@@ -386,18 +386,18 @@ export function test_cooperative_bad_of_slice_index_check(mutable t: &testing::T
         let r = proceed.receive()
         if r != nil {
             if match_error(r, CERR_EXHAUSTED) {
-                t.common.logf("Saw expected panic '%v'", r)
+                t.logf("Saw expected panic '%v'", r)
             } else {
-                t.common.errorf("Saw wrong panic '%v'", r)
+                t.errorf("Saw wrong panic '%v'", r)
             }
         } else {
-            t.common.error("Wanted to see a failure")
+            t.error("Wanted to see a failure")
         }
     }
     if i != 36 {
-        t.common.errorf("Expected i == 36, saw %d instead", i)
+        t.errorf("Expected i == 36, saw %d instead", i)
     } else {
-        t.common.logf("i = %d", i)
+        t.logf("i = %d", i)
     }
 }
 
@@ -411,21 +411,21 @@ export function test_tricky_iter_all(mutable t: &testing::T) {
         }
     }
     if i != 36 {
-        t.common.errorf("Expected i == 36, saw %d instead", i)
+        t.errorf("Expected i == 36, saw %d instead", i)
     } else {
-        t.common.logf("i = %d", i)
+        t.logf("i = %d", i)
     }
     defer function() {
         {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_EXHAUSTED) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -441,18 +441,18 @@ export function test_tricky_iter_one(mutable t: &testing::T) {
             break
         }
     }
-    t.common.logf("i = %d", i)
+    t.logf("i = %d", i)
     defer function() {
         {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_EXHAUSTED) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -468,18 +468,18 @@ export function test_tricky_iter_zero(mutable t: &testing::T) {
             break
         }
     }
-    t.common.logf("i = %d", i)
+    t.logf("i = %d", i)
     defer function() {
         {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_EXHAUSTED) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -495,18 +495,18 @@ export function test_tricky_iter_zero_check(mutable t: &testing::T) {
             break
         }
     }
-    t.common.logf("i = %d", i)
+    t.logf("i = %d", i)
     defer function() {
         {
             let r = recover()
             if r != nil {
                 if match_error(r, CERR_EXHAUSTED) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -517,34 +517,34 @@ export function test_tricky_iter_echo(mutable t: &testing::T) {
     let mutable trick_it_all = TrickyIterator {}
     let mutable i = 0
     for (_, x) in trick_it_all.iter_all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-        t.common.logf("first loop i=%d", i)
+        t.logf("first loop i=%d", i)
         i += x
         if i >= 10 {
             break
         }
     }
     if i != 10 {
-        t.common.errorf("Expected i == 10, saw %d instead", i)
+        t.errorf("Expected i == 10, saw %d instead", i)
     } else {
-        t.common.logf("i = %d", i)
+        t.logf("i = %d", i)
     }
     defer function() {
         {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_EXHAUSTED) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
     i = 0
     for (_, x) in trick_it_all.iter_echo([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-        t.common.logf("second loop i=%d", i)
+        t.logf("second loop i=%d", i)
         if x >= 5 {
             break
         }
@@ -559,27 +559,27 @@ export function test_tricky_iter_echo2(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_EXHAUSTED) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
     for k in 0..<2 {
         i = 0
         for (_, x) in trick_it_all.iter_echo([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-            t.common.logf("k,x,i=%d,%d,%d", k, x, i)
+            t.logf("k,x,i=%d,%d,%d", k, x, i)
             i += x
             if i >= 10 {
                 break
             }
         }
-        t.common.logf("i = %d", i)
+        t.logf("i = %d", i)
         if i != 10 {
-            t.common.errorf("Expected i == 10, saw %d instead", i)
+            t.errorf("Expected i == 10, saw %d instead", i)
         }
     }
 }
@@ -602,7 +602,7 @@ export function test_break1(mutable t: &testing::T) {
         result = result.appending(x)
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -625,7 +625,7 @@ export function test_break2(mutable t: &testing::T) {
         result = result.appending(x)
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -649,7 +649,7 @@ export function test_continue(mutable t: &testing::T) {
         result = result.appending(x - 10)
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -684,7 +684,7 @@ export function test_break3(mutable t: &testing::T) {
         result = result.appending(x)
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -698,15 +698,15 @@ export function test_break1_bad_a(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -734,15 +734,15 @@ export function test_break1_bad_b(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -789,7 +789,7 @@ export function test_multi_cont0(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -803,15 +803,15 @@ export function test_multi_cont1(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -839,7 +839,7 @@ export function test_multi_cont1(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -853,15 +853,15 @@ export function test_multi_cont2(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -889,7 +889,7 @@ export function test_multi_cont2(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -903,15 +903,15 @@ export function test_multi_cont3(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -939,7 +939,7 @@ export function test_multi_cont3(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -953,15 +953,15 @@ export function test_multi_break0(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -989,7 +989,7 @@ export function test_multi_break0(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -1003,15 +1003,15 @@ export function test_multi_break1(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -1039,7 +1039,7 @@ export function test_multi_break1(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -1053,15 +1053,15 @@ export function test_multi_break2(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -1089,7 +1089,7 @@ export function test_multi_break2(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -1103,15 +1103,15 @@ export function test_multi_break3(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -1139,7 +1139,7 @@ export function test_multi_break3(mutable t: &testing::T) {
         }
     }
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -1151,15 +1151,15 @@ export function test_panicky_iterator1(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, "Panicky iterator panicking") {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -1179,15 +1179,15 @@ export function test_panicky_iterator1_check(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, "Panicky iterator panicking") {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -1207,15 +1207,15 @@ export function test_panicky_iterator2(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_MISSING) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result was %v", result)
+                t.errorf("Wanted to see a failure, result was %v", result)
             }
         }
     }()
@@ -1242,15 +1242,15 @@ export function test_panicky_iterator2_check(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, CERR_MISSING) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a panic, result was %v", result)
+                t.errorf("Wanted to see a panic, result was %v", result)
             }
         }
     }()
@@ -1277,15 +1277,15 @@ export function test_panicky_iterator3(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_MISSING) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a panic, result was %v", result)
+                t.errorf("Wanted to see a panic, result was %v", result)
             }
         }
     }()
@@ -1312,15 +1312,15 @@ export function test_panicky_iterator3_check(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, CERR_MISSING) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a panic, result was %v", result)
+                t.errorf("Wanted to see a panic, result was %v", result)
             }
         }
     }()
@@ -1347,15 +1347,15 @@ export function test_panicky_iterator4(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_MISSING) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a panic, result was %v", result)
+                t.errorf("Wanted to see a panic, result was %v", result)
             }
         }
     }()
@@ -1375,15 +1375,15 @@ export function test_panicky_iterator4_check(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, CERR_MISSING) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("Expected %v, got %v", expect, result)
+                    t.errorf("Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.errorf("Wanted to see a panic, result was %v", result)
+                t.errorf("Wanted to see a panic, result was %v", result)
             }
         }
     }()
@@ -1463,7 +1463,7 @@ function okay(s: [integer]) -> [integer] {
 
 // test_very_bad1 checks the behavior of an extremely poorly behaved iterator.
 export function test_very_bad1(mutable t: &testing::T) {
-    let expect = []
+    let expect: [integer] = []
     let mutable result: [integer] = nil
     defer function() {
         {
@@ -1471,10 +1471,10 @@ export function test_very_bad1(mutable t: &testing::T) {
             if r != nil {
                 expect_panic(t, r, RERR_MISSING)
                 if not slices::equal(expect, result) {
-                    t.common.errorf("(Inner) Expected %v, got %v", expect, result)
+                    t.errorf("(Inner) Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -1483,34 +1483,34 @@ export function test_very_bad1(mutable t: &testing::T) {
 
 function expect_panic(mutable t: &testing::T, r: any, s: string) {
     if match_error(r, s) {
-        t.common.logf("Saw expected panic '%v'", r)
+        t.logf("Saw expected panic '%v'", r)
     } else {
-        t.common.errorf("Saw wrong panic '%v'", r)
+        t.errorf("Saw wrong panic '%v'", r)
     }
 }
 
 function expect_error(mutable t: &testing::T, err: any, s: string) {
     if match_error(err, s) {
-        t.common.logf("Saw expected error '%v'", err)
+        t.logf("Saw expected error '%v'", err)
     } else {
-        t.common.errorf("Saw wrong error '%v'", err)
+        t.errorf("Saw wrong error '%v'", err)
     }
 }
 
 // test_very_bad2 checks the behavior of an extremely poorly behaved iterator.
 export function test_very_bad2(mutable t: &testing::T) {
-    let mutable result = []
-    let expect = []
+    let mutable result: [integer] = []
+    let expect: [integer] = []
     defer function() {
         {
             let r = recover()
             if r != nil {
                 expect_panic(t, r, RERR_MISSING)
                 if not slices::equal(expect, result) {
-                    t.common.errorf("(Inner) Expected %v, got %v", expect, result)
+                    t.errorf("(Inner) Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -1520,7 +1520,7 @@ export function test_very_bad2(mutable t: &testing::T) {
 // test_very_bad_check checks the behavior of an extremely poorly behaved iterator,
 // which also suppresses the exceptions from "Check"
 export function test_very_bad_check(mutable t: &testing::T) {
-    let expect = []
+    let expect: [integer] = []
     let mutable result: [integer] = nil
     defer function() {
         {
@@ -1530,7 +1530,7 @@ export function test_very_bad_check(mutable t: &testing::T) {
             }
         }
         if not slices::equal(expect, result) {
-            t.common.errorf("Expected %v, got %v", expect, result)
+            t.errorf("Expected %v, got %v", expect, result)
         }
     }()
     result = very_bad_check([10, 20, 30, 40])
@@ -1541,7 +1541,7 @@ export function test_ok(mutable t: &testing::T) {
     let result = okay([10, 20, 30, 40, 50])
     let expect = [1, 10]
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
 }
 
@@ -1556,15 +1556,15 @@ function test_break1_bad_defer_inner(mutable t: &testing::T) -> [integer] {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_DONE) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
                 if not slices::equal(expect, result) {
-                    t.common.errorf("(Inner) Expected %v, got %v", expect, result)
+                    t.errorf("(Inner) Expected %v, got %v", expect, result)
                 }
             } else {
-                t.common.error("Wanted to see a failure")
+                t.error("Wanted to see a failure")
             }
         }
     }()
@@ -1591,7 +1591,7 @@ export function test_break1_bad_defer(mutable t: &testing::T) {
     let expect = [1, 2, -1, 1, 2, -2, 1, 2, -3, -30, -20, -10]
     result = test_break1_bad_defer_inner(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("(Outer) Expected %v, got %v", expect, result)
+        t.errorf("(Outer) Expected %v, got %v", expect, result)
     }
 }
 
@@ -1710,46 +1710,46 @@ export function test_returns(mutable t: &testing::T) {
     let mutable err: any = nil
     (result, err) = test_return1(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
     if err != nil {
-        t.common.errorf("Unexpected error %v", err)
+        t.errorf("Unexpected error %v", err)
     }
     (result, err) = test_return2(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
     if err == nil {
-        t.common.errorf("Missing expected error")
+        t.errorf("Missing expected error")
     } else {
         if match_error(err, RERR_DONE) {
-            t.common.logf("Saw expected panic '%v'", err)
+            t.logf("Saw expected panic '%v'", err)
         } else {
-            t.common.errorf("Saw wrong panic '%v'", err)
+            t.errorf("Saw wrong panic '%v'", err)
         }
     }
     (result, err) = test_return3(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
     if err == nil {
-        t.common.errorf("Missing expected error")
+        t.errorf("Missing expected error")
     } else {
         if match_error(err, RERR_DONE) {
-            t.common.logf("Saw expected panic '%v'", err)
+            t.logf("Saw expected panic '%v'", err)
         } else {
-            t.common.errorf("Saw wrong panic '%v'", err)
+            t.errorf("Saw wrong panic '%v'", err)
         }
     }
     (result, result2, err) = test_return4(t)
     if not slices::equal(expect2, result) {
-        t.common.errorf("Expected %v, got %v", expect2, result)
+        t.errorf("Expected %v, got %v", expect2, result)
     }
     if not slices::equal(expect2, result2) {
-        t.common.errorf("Expected %v, got %v", expect2, result2)
+        t.errorf("Expected %v, got %v", expect2, result2)
     }
     if err != nil {
-        t.common.errorf("Unexpected error %v", err)
+        t.errorf("Unexpected error %v", err)
     }
 }
 
@@ -1841,35 +1841,35 @@ export function test_goto_a(mutable t: &testing::T) {
     let mutable err: any = nil
     (result, err) = test_goto_a1(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
     if err != nil {
-        t.common.errorf("Unexpected error %v", err)
+        t.errorf("Unexpected error %v", err)
     }
     (result, err) = test_goto_a2(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
     if err == nil {
-        t.common.errorf("Missing expected error")
+        t.errorf("Missing expected error")
     } else {
         if match_error(err, RERR_DONE) {
-            t.common.logf("Saw expected panic '%v'", err)
+            t.logf("Saw expected panic '%v'", err)
         } else {
-            t.common.errorf("Saw wrong panic '%v'", err)
+            t.errorf("Saw wrong panic '%v'", err)
         }
     }
     (result, err) = test_goto_a3(t)
     if not slices::equal(expect3, result) {
-        t.common.errorf("Expected %v, got %v", expect3, result)
+        t.errorf("Expected %v, got %v", expect3, result)
     }
     if err == nil {
-        t.common.errorf("Missing expected error")
+        t.errorf("Missing expected error")
     } else {
         if match_error(err, RERR_DONE) {
-            t.common.logf("Saw expected panic '%v'", err)
+            t.logf("Saw expected panic '%v'", err)
         } else {
-            t.common.errorf("Saw wrong panic '%v'", err)
+            t.errorf("Saw wrong panic '%v'", err)
         }
     }
 }
@@ -1965,30 +1965,30 @@ export function test_goto_b(mutable t: &testing::T) {
     let mutable err: any = nil
     (result, err) = test_goto_b1(t)
     if not slices::equal(expect, result) {
-        t.common.errorf("Expected %v, got %v", expect, result)
+        t.errorf("Expected %v, got %v", expect, result)
     }
     if err != nil {
-        t.common.errorf("Unexpected error %v", err)
+        t.errorf("Unexpected error %v", err)
     }
     (result, err) = test_goto_b2(t)
     if not slices::equal(expect_x, result) {
-        t.common.errorf("Expected %v, got %v", expect_x, result)
+        t.errorf("Expected %v, got %v", expect_x, result)
     }
     if err == nil {
-        t.common.errorf("Missing expected error")
+        t.errorf("Missing expected error")
     } else {
         if match_error(err, RERR_DONE) {
-            t.common.logf("Saw expected panic '%v'", err)
+            t.logf("Saw expected panic '%v'", err)
         } else {
-            t.common.errorf("Saw wrong panic '%v'", err)
+            t.errorf("Saw wrong panic '%v'", err)
         }
     }
     (result, err) = test_goto_b3(t)
     if not slices::equal(expect_x, result) {
-        t.common.errorf("Expected %v, got %v", expect_x, result)
+        t.errorf("Expected %v, got %v", expect_x, result)
     }
     if err == nil {
-        t.common.errorf("Missing expected error")
+        t.errorf("Missing expected error")
     } else {
         match_error_helper(t, err, RERR_DONE)
     }
@@ -2091,6 +2091,7 @@ function k() -> string {
 
 function m() -> string {
     let mutable hash_s: string = ""
+    _ = hash_s
     let ret_val = function(s: string) {
         hash_s = s
     }
@@ -2137,9 +2138,9 @@ export function test_panic_returns(mutable t: &testing::T) {
     for tc in tcs {
         let got = tc.f()
         if got != tc.e {
-            t.common.errorf("Got %s expected %s", got, tc.e)
+            t.errorf("Got %s expected %s", got, tc.e)
         } else {
-            t.common.logf("Got expected %s", got)
+            t.logf("Got expected %s", got)
         }
     }
 }
@@ -2174,12 +2175,12 @@ export function test_run_body_after_panic(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, RERR_PANIC) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result")
+                t.errorf("Wanted to see a failure, result")
             }
         }
     }()
@@ -2196,12 +2197,12 @@ export function test_run_body_after_panic_check(mutable t: &testing::T) {
             let r = recover()
             if r != nil {
                 if match_error(r, CERR_PANIC) {
-                    t.common.logf("Saw expected panic '%v'", r)
+                    t.logf("Saw expected panic '%v'", r)
                 } else {
-                    t.common.errorf("Saw wrong panic '%v'", r)
+                    t.errorf("Saw wrong panic '%v'", r)
                 }
             } else {
-                t.common.errorf("Wanted to see a failure, result")
+                t.errorf("Wanted to see a failure, result")
             }
         }
     }()
@@ -2217,7 +2218,7 @@ export function test_two_level_return(mutable t: &testing::T) {
         for a in twice(0, 1) {
             for b in twice(0, 2) {
                 let x = a + b
-                t.common.logf("x=%d", x)
+                t.logf("x=%d", x)
                 if x == 3 {
                     return x
                 }
@@ -2227,7 +2228,7 @@ export function test_two_level_return(mutable t: &testing::T) {
     }
     let y = f()
     if y != 3 {
-        t.common.errorf("Expected y=3, got y=%d\n", y)
+        t.errorf("Expected y=3, got y=%d\n", y)
     }
 }
 
@@ -2236,7 +2237,7 @@ export function test_two_level_return_check(mutable t: &testing::T) {
         for a in check(twice(0, 1)) {
             for b in check(twice(0, 2)) {
                 let x = a + b
-                t.common.logf("a=%d, b=%d, x=%d", a, b, x)
+                t.logf("a=%d, b=%d, x=%d", a, b, x)
                 if x == 3 {
                     return x
                 }
@@ -2246,7 +2247,7 @@ export function test_two_level_return_check(mutable t: &testing::T) {
     }
     let y = f()
     if y != 3 {
-        t.common.errorf("Expected y=3, got y=%d\n", y)
+        t.errorf("Expected y=3, got y=%d\n", y)
     }
 }
 
@@ -2270,6 +2271,6 @@ export function test70035(mutable t: &testing::T) {
     let got = bug70035(["1", "2", "3"], ["a", "b", "c"], ["A", "B", "C"])
     let want = "1aABCbABCcABC2aABCbABCcABC3aABCbABCcABC"
     if got != want {
-        t.common.errorf("got %v, want %v", got, want)
+        t.errorf("got %v, want %v", got, want)
     }
 }

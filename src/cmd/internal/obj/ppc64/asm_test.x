@@ -42,7 +42,7 @@ const X64PGM_A32 = "\nTEXT test(SB),0,$0-0\nOR R0, R0\nOR R0, R0\nOR R0, R0\nPNO
 // alignment is adjusted to avoid crossing.
 export function test_pfx_align(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let pgms: [struct { text: [byte], align: string, has_nop: boolean }] = [
         struct { text: [byte], align: string, has_nop: boolean } { text: X0PGM as [byte], align: "align=0x0", has_nop: false },
         struct { text: [byte], align: string, has_nop: boolean } { text: X16PGM as [byte], align: "align=0x20", has_nop: false },
@@ -55,21 +55,21 @@ export function test_pfx_align(mutable t: &testing::T) {
         let tmpfile = filepath::join(dir, "x.s")
         let mutable err = os::write_file(tmpfile, pgm.text, 0o644)
         if err != nil {
-            t.common.fatalf("can't write output: %v\n", err)
+            t.fatalf("can't write output: %v\n", err)
         }
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-S", "-o", filepath::join(dir, "test.o"), tmpfile)
         cmd.env = os::environ().appending_all(["GOOS=linux", "GOARCH=ppc64le"])
         let mutable out: [byte] = nil
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("Failed to compile %v: %v\n", pgm, err)
+            t.errorf("Failed to compile %v: %v\n", pgm, err)
         }
         if not strings::contains(out as string, pgm.align) {
-            t.common.errorf("Fatal, misaligned text with prefixed instructions:\n%s", out)
+            t.errorf("Fatal, misaligned text with prefixed instructions:\n%s", out)
         }
         let has_nop = strings::contains(out as string, "00 00 00 60")
         if has_nop != pgm.has_nop {
-            t.common.errorf("Fatal, prefixed instruction is missing nop padding:\n%s", out)
+            t.errorf("Fatal, prefixed instruction is missing nop padding:\n%s", out)
         }
     }
 }
@@ -79,10 +79,10 @@ export function test_pfx_align(mutable t: &testing::T) {
 // range of BC are rewritten to reach.
 export function test_large(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skip in short mode")
+        t.skip("Skip in short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tests: [struct { jmpinsn: string, backpattern: [string], fwdpattern: [string] }] = [
         struct { jmpinsn: string, backpattern: [string], fwdpattern: [string] } { jmpinsn: "BEQ", backpattern: ["", "0x20030 131120\\s\\(.*\\)\\tBC\\t\\$4,\\sCR0EQ,\\s131128", "0x20034 131124\\s\\(.*\\)\\tJMP\\t0"], fwdpattern: ["", "0x0000 00000\\s\\(.*\\)\\tBC\\t\\$4,\\sCR0EQ,\\s8", "0x0004 00004\\s\\(.*\\)\\tJMP\\t131128"] },
         struct { jmpinsn: string, backpattern: [string], fwdpattern: [string] } { jmpinsn: "BNE", backpattern: ["", "0x20030 131120\\s\\(.*\\)\\tBC\\t\\$12,\\sCR0EQ,\\s131128", "0x20034 131124\\s\\(.*\\)\\tJMP\\t0"], fwdpattern: ["", "0x0000 00000\\s\\(.*\\)\\tBC\\t\\$12,\\sCR0EQ,\\s8", "0x0004 00004\\s\\(.*\\)\\tJMP\\t131128"] },
@@ -96,29 +96,29 @@ export function test_large(mutable t: &testing::T) {
         let tmpfile = filepath::join(dir, "x.s")
         let err = os::write_file(tmpfile, buf.bytes(), 0o644)
         if err != nil {
-            t.common.fatalf("can't write output: %v\n", err)
+            t.fatalf("can't write output: %v\n", err)
         }
         for platenv in platform_envs {
             let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-S", "-o", filepath::join(dir, "test.o"), tmpfile)
             cmd.env = os::environ().extend(platenv)
             let (out, mutable err) = cmd.combined_output()
             if err != nil {
-                t.common.errorf("Assemble failed (%v): %v, output: %s", platenv, err, out)
+                t.errorf("Assemble failed (%v): %v, output: %s", platenv, err, out)
             }
             let mutable matched: boolean = false
             (matched, err) = regexp::match_string(strings::join(test.fwdpattern, "\n\t*"), out as string)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not matched {
-                t.common.errorf("Failed to detect long forward BC fixup in (%v):%s\n", platenv, out)
+                t.errorf("Failed to detect long forward BC fixup in (%v):%s\n", platenv, out)
             }
             (matched, err) = regexp::match_string(strings::join(test.backpattern, "\n\t*"), out as string)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not matched {
-                t.common.errorf("Failed to detect long backward BC fixup in (%v):%s\n", platenv, out)
+                t.errorf("Failed to detect long backward BC fixup in (%v):%s\n", platenv, out)
             }
         }
     }
@@ -150,51 +150,51 @@ export function test_p_calign(mutable t: &testing::T) {
     let pattern16 = "0x...[80]\\s.*MOVD\\s..,\\sR16"
     let pattern32 = "0x...0\\s.*ADD\\s..,\\sR3"
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable tmpfile = filepath::join(dir, "x.s")
     let mutable err = os::write_file(tmpfile, VALID_PC_ALIGN_SRC as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("can't write output: %v\n", err)
+        t.fatalf("can't write output: %v\n", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=ppc64le", "GOOS=linux"])
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Build failed: %v, output: %s", err, out)
+        t.errorf("Build failed: %v, output: %s", err, out)
     }
     let mutable matched: boolean = false
     (matched, err) = regexp::match_string(pattern8, out as string)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not matched {
-        t.common.errorf("The 8 byte alignment is not correct: %t, output:%s\n", matched, out)
+        t.errorf("The 8 byte alignment is not correct: %t, output:%s\n", matched, out)
     }
     (matched, err) = regexp::match_string(pattern16, out as string)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not matched {
-        t.common.errorf("The 16 byte alignment is not correct: %t, output:%s\n", matched, out)
+        t.errorf("The 16 byte alignment is not correct: %t, output:%s\n", matched, out)
     }
     (matched, err) = regexp::match_string(pattern32, out as string)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not matched {
-        t.common.errorf("The 32 byte alignment is not correct: %t, output:%s\n", matched, out)
+        t.errorf("The 32 byte alignment is not correct: %t, output:%s\n", matched, out)
     }
     tmpfile = filepath::join(dir, "xi.s")
     err = os::write_file(tmpfile, INVALID_PC_ALIGN_SRC as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("can't write output: %v\n", err)
+        t.fatalf("can't write output: %v\n", err)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "xi.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=ppc64le", "GOOS=linux"])
     (out, err) = cmd.combined_output()
     if not strings::contains(out as string, "Unexpected alignment") {
-        t.common.errorf("Invalid alignment not detected for PCALIGN\n")
+        t.errorf("Invalid alignment not detected for PCALIGN\n")
     }
 }
 
@@ -215,7 +215,7 @@ export function test_reg_value_alignment(mutable t: &testing::T) {
             let mutable i = rstart
             while i <= rend {
                 if i & msk != rout {
-                    t.common.errorf("%v is not aligned to 0x%X (expected %d, got %d)\n", rconv(i), msk, rout, rstart & msk)
+                    t.errorf("%v is not aligned to 0x%X (expected %d, got %d)\n", rconv(i), msk, rout, rstart & msk)
                 }
                 rout += 1
                 i += 1
@@ -281,79 +281,13 @@ export function test_addr_classifier(mutable t: &testing::T) {
         dyn: integer,
         nonpic: integer,
     }
-    let tsts: [struct { arg: obj::Addr, output: any }; 65] = [
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_R1 }, output: C_REG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_R2 }, output: C_REGP },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_F1 }, output: C_FREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_F2 }, output: C_FREGP },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_V2 }, output: C_VREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_VS1 }, output: C_VSREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_VS2 }, output: C_VSREGP },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_CR }, output: C_CREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_CR1 }, output: C_CREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_CR1_SO }, output: C_CRBIT },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_SPR0 }, output: C_SPR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_SPR0 + 8 }, output: C_LR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_SPR0 + 9 }, output: C_CTR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_FPSCR }, output: C_FPSCR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_A1 }, output: C_AREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_GOTREF }, output: C_ADDR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_TOCREF }, output: C_ADDR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_EXTERN, sym: &obj::LSym { type: objabi::STLSBSS } }, output: Cmplx { pic: C_TLS_IE, pic_dyn: C_TLS_IE, dyn: C_TLS_LE, nonpic: C_TLS_LE } },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_EXTERN, sym: &obj::LSym { type: objabi::SDATA } }, output: C_ADDR },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_AUTO }, output: C_SOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_AUTO, offset: BIG }, output: C_LOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_AUTO, offset: -BIG - 1 }, output: C_LOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_PARAM }, output: C_SOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_PARAM, offset: BIG }, output: C_LOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_PARAM, offset: -BIG - 33 }, output: C_LOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE }, output: C_ZOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, index: REG_R4 }, output: C_XOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, offset: 1 }, output: C_SOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, offset: BIG }, output: C_LOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, offset: -BIG - 33 }, output: C_LOREG },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_TEXTSIZE }, output: C_TEXTSIZE },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_FCONST, val: 0.0 }, output: C_ZCON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_FCONST, val: math::float64frombits(0x8000000000000000) }, output: C_S16_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: 1 }, output: C_SACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: BIG }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: -BIG - 1 }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: 1 << 32 }, output: C_DACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, name: obj::NAME_EXTERN, sym: &obj::LSym { type: objabi::SDATA } }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, name: obj::NAME_STATIC, sym: &obj::LSym { type: objabi::SDATA } }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_AUTO, offset: 1 }, output: C_SACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_AUTO, offset: BIG }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_AUTO, offset: -BIG - 1 }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_PARAM, offset: 1 }, output: C_SACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_PARAM, offset: BIG }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_PARAM, offset: -BIG - 33 }, output: C_LACON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 0 }, output: C_ZCON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 }, output: C_U1_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 2 }, output: C_U2_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 4 }, output: C_U3_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 8 }, output: C_U4_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 16 }, output: C_U5_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 32 }, output: C_U8_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 14 }, output: C_U15_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 15 }, output: C_U16_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 + (1 << 16) }, output: C_U31_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 31 }, output: C_U32_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 32 }, output: C_S34_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 33 }, output: C_64_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -1 }, output: C_S16_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -0x10001 }, output: C_S32_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 0x10001 }, output: C_U31_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -(1 << 33) }, output: C_S34_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -(1 << 34) }, output: C_64_CON },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_BRANCH, sym: &obj::LSym { type: objabi::SDATA } }, output: Cmplx { pic: C_BRA, pic_dyn: C_BRAPIC, dyn: C_BRAPIC, nonpic: C_BRA } },
-        struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_BRANCH }, output: C_BRA }
-    ]
+    let tsts = ([struct { arg: obj::Addr, output: any }; 65]) { struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_R1 }, output: C_REG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_R2 }, output: C_REGP }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_F1 }, output: C_FREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_F2 }, output: C_FREGP }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_V2 }, output: C_VREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_VS1 }, output: C_VSREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_VS2 }, output: C_VSREGP }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_CR }, output: C_CREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_CR1 }, output: C_CREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_CR1_SO }, output: C_CRBIT }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_SPR0 }, output: C_SPR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_SPR0 + 8 }, output: C_LR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_SPR0 + 9 }, output: C_CTR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_FPSCR }, output: C_FPSCR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_REG, reg: REG_A1 }, output: C_AREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_GOTREF }, output: C_ADDR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_TOCREF }, output: C_ADDR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_EXTERN, sym: &obj::LSym { type: objabi::STLSBSS } }, output: Cmplx { pic: C_TLS_IE, pic_dyn: C_TLS_IE, dyn: C_TLS_LE, nonpic: C_TLS_LE } }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_EXTERN, sym: &obj::LSym { type: objabi::SDATA } }, output: C_ADDR }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_AUTO }, output: C_SOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_AUTO, offset: BIG }, output: C_LOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_AUTO, offset: -BIG - 1 }, output: C_LOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_PARAM }, output: C_SOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_PARAM, offset: BIG }, output: C_LOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_PARAM, offset: -BIG - 33 }, output: C_LOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE }, output: C_ZOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, index: REG_R4 }, output: C_XOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, offset: 1 }, output: C_SOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, offset: BIG }, output: C_LOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_MEM, name: obj::NAME_NONE, offset: -BIG - 33 }, output: C_LOREG }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_TEXTSIZE }, output: C_TEXTSIZE }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_FCONST, val: 0.0 }, output: C_ZCON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_FCONST, val: math::float64frombits(0x8000000000000000) }, output: C_S16_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: 1 }, output: C_SACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: BIG }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: -BIG - 1 }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_NONE, offset: 1 << 32 }, output: C_DACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, name: obj::NAME_EXTERN, sym: &obj::LSym { type: objabi::SDATA } }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, name: obj::NAME_STATIC, sym: &obj::LSym { type: objabi::SDATA } }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_AUTO, offset: 1 }, output: C_SACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_AUTO, offset: BIG }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_AUTO, offset: -BIG - 1 }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_PARAM, offset: 1 }, output: C_SACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_PARAM, offset: BIG }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_ADDR, reg: REG_R0, name: obj::NAME_PARAM, offset: -BIG - 33 }, output: C_LACON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 0 }, output: C_ZCON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 }, output: C_U1_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 2 }, output: C_U2_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 4 }, output: C_U3_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 8 }, output: C_U4_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 16 }, output: C_U5_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 32 }, output: C_U8_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 14 }, output: C_U15_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 15 }, output: C_U16_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 + (1 << 16) }, output: C_U31_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 31 }, output: C_U32_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 32 }, output: C_S34_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 1 << 33 }, output: C_64_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -1 }, output: C_S16_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -0x10001 }, output: C_S32_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: 0x10001 }, output: C_U31_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -(1 << 33) }, output: C_S34_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_CONST, name: obj::NAME_NONE, offset: -(1 << 34) }, output: C_64_CON }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_BRANCH, sym: &obj::LSym { type: objabi::SDATA } }, output: Cmplx { pic: C_BRA, pic_dyn: C_BRAPIC, dyn: C_BRAPIC, nonpic: C_BRA } }, struct { arg: obj::Addr, output: any } { arg: obj::Addr { type: obj::TYPE_BRANCH }, output: C_BRA } }
     let mutable pic_ctxt9 = Ctxt9 { ctxt: &obj::Link { flag_shared: true, arch: &linkppc64 }, autosize: 0 }
     let mutable pic_dyn_ctxt9 = Ctxt9 { ctxt: &obj::Link { flag_shared: true, flag_dynlink: true, arch: &linkppc64 }, autosize: 0 }
     let mutable dyn_ctxt9 = Ctxt9 { ctxt: &obj::Link { flag_dynlink: true, arch: &linkppc64 }, autosize: 0 }
     let mutable nonpic_ctxt9 = Ctxt9 { ctxt: &obj::Link { arch: &linkppc64 }, autosize: 0 }
-    let mutable ctxts: [&Ctxt9; 4] = [&pic_ctxt9, &pic_dyn_ctxt9, &dyn_ctxt9, &nonpic_ctxt9]
-    let name: [string; 4] = ["pic", "pic_dyn", "dyn", "nonpic"]
+    let mutable ctxts = ([&Ctxt9; 4]) { &pic_ctxt9, &pic_dyn_ctxt9, &dyn_ctxt9, &nonpic_ctxt9 }
+    let name = ([string; 4]) { "pic", "pic_dyn", "dyn", "nonpic" }
     for tst in tsts {
         let mutable expect: [integer] = nil
         when tst.output is {
@@ -369,7 +303,7 @@ export function test_addr_classifier(mutable t: &testing::T) {
             {
                 let output = ctxts[i].aclass(&tst.arg)
                 if output != expect[i] {
-                    t.common.errorf("%s.aclass(%v) = %v, expected %v\n", name[i], tst.arg, d_rconv(output), d_rconv(expect[i]))
+                    t.errorf("%s.aclass(%v) = %v, expected %v\n", name[i], tst.arg, d_rconv(output), d_rconv(expect[i]))
                 }
             }
         }
@@ -387,7 +321,7 @@ export function test_optab_reinit(mutable t: &testing::T) {
     buildop(nil)
     let reinit_optab_len = optab.length()
     if reinit_optab_len != optab_len {
-        t.common.errorf("rerunning buildop changes optab size from %d to %d", optab_len, reinit_optab_len)
+        t.errorf("rerunning buildop changes optab size from %d to %d", optab_len, reinit_optab_len)
     }
 }
 
@@ -401,12 +335,12 @@ const TAIL_CALL_SRC = "\n// 4 = NOSPLIT, 512 = NOFRAME (see textflag.h).\nTEXT Â
 
 export function test_tail_call_unsafe_point(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tmpfile = filepath::join(dir, "x.s")
     {
         let err = os::write_file(tmpfile, TAIL_CALL_SRC as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("can't write output: %v\n", err)
+            t.fatalf("can't write output: %v\n", err)
         }
     }
     for goarch in ["ppc64", "ppc64le"] {
@@ -414,7 +348,7 @@ export function test_tail_call_unsafe_point(mutable t: &testing::T) {
         cmd.env = os::environ().appending_all(["GOARCH=" + goarch, "GOOS=linux"])
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("GOARCH=%s: assembly failed: %v, output:\n%s", goarch, err, out)
+            t.fatalf("GOARCH=%s: assembly failed: %v, output:\n%s", goarch, err, out)
         }
         let mutable branches = 0
         let mutable sym = ""
@@ -422,7 +356,7 @@ export function test_tail_call_unsafe_point(mutable t: &testing::T) {
         let mutable at_branch = false
         let end_func = function() {
             if sym != "" and unsafe_point != abi::UNSAFE_POINT_SAFE {
-                t.common.errorf("GOARCH=%s: %s: unsafe point %d at end of function, want %d", goarch, sym, unsafe_point, abi::UNSAFE_POINT_SAFE)
+                t.errorf("GOARCH=%s: %s: unsafe point %d at end of function, want %d", goarch, sym, unsafe_point, abi::UNSAFE_POINT_SAFE)
             }
         }
         for line in strings::split(out as string, "\n") {
@@ -437,7 +371,7 @@ export function test_tail_call_unsafe_point(mutable t: &testing::T) {
                 f.length() >= 6 and f[3] == "PCDATA" and f[4] == fmt::sprintf("$%d,", abi::PCDATA_UNSAFE_POINT) => {
                     let (v, err) = strconv::parse_int(strings::trim_prefix(f[5], "$"), 10, 64)
                     if err != nil {
-                        t.common.fatalf("GOARCH=%s: can't parse %q: %v", goarch, line, err)
+                        t.fatalf("GOARCH=%s: can't parse %q: %v", goarch, line, err)
                     }
                     unsafe_point = v
                 }
@@ -447,13 +381,13 @@ export function test_tail_call_unsafe_point(mutable t: &testing::T) {
                     branches += 1
                     at_branch = true
                     if unsafe_point != abi::UNSAFE_POINT_UNSAFE {
-                        t.common.errorf("GOARCH=%s: %s\n\tbranch through CTR has unsafe point %d, want %d", goarch, strings::trim_space(line), unsafe_point, abi::UNSAFE_POINT_UNSAFE)
+                        t.errorf("GOARCH=%s: %s\n\tbranch through CTR has unsafe point %d, want %d", goarch, strings::trim_space(line), unsafe_point, abi::UNSAFE_POINT_UNSAFE)
                     }
                 }
                 at_branch => {
                     at_branch = false
                     if unsafe_point != abi::UNSAFE_POINT_SAFE {
-                        t.common.errorf("GOARCH=%s: %s\n\tinstruction after branch through CTR has unsafe point %d, want %d", goarch, strings::trim_space(line), unsafe_point, abi::UNSAFE_POINT_SAFE)
+                        t.errorf("GOARCH=%s: %s\n\tinstruction after branch through CTR has unsafe point %d, want %d", goarch, strings::trim_space(line), unsafe_point, abi::UNSAFE_POINT_SAFE)
                     }
                 }
             }
@@ -462,7 +396,7 @@ export function test_tail_call_unsafe_point(mutable t: &testing::T) {
         {
             let want = strings::count(TAIL_CALL_SRC, "RET\t(R3)")
             if branches != want {
-                t.common.errorf("GOARCH=%s: found %d branches through CTR, want %d; output:\n%s", goarch, branches, want, out)
+                t.errorf("GOARCH=%s: found %d branches through CTR, want %d; output:\n%s", goarch, branches, want, out)
             }
         }
     }

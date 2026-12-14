@@ -59,7 +59,7 @@ const CTL_HW = 6
 
 const HW_PAGESIZE = 7
 
-let mutable sigset_all = Sigset { bits: [~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32)] }
+let mutable sigset_all = Sigset { bits: ([uint32; 4]) { ~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32) } }
 
 const CTL_QUERY = 0
 
@@ -67,8 +67,8 @@ const CTL_QUERY_MIB = 3
 
 // sysctlnametomib fill mib with dynamically assigned sysctl entries of name,
 // return count of effected mib slots, return 0 on error.
-function sysctlnametomib(mutable name: [byte], mib: &[uint32; 24]) -> uint32 {
-    let mutable oid: [uint32; 2] = [CTL_QUERY, CTL_QUERY_MIB]
+function sysctlnametomib(mutable name: [byte], mib: &[uint32; CTL_MAXNAME]) -> uint32 {
+    let mutable oid = ([uint32; 2]) { CTL_QUERY, CTL_QUERY_MIB }
     let mutable miblen = CTL_MAXNAME as uintptr
     if sysctl(&oid[0], 2, mib as unsafe::Pointer as &byte, &miblen, (&name[0]) as unsafe::Pointer as &byte, name.length() as uintptr) < 0 {
         return 0
@@ -85,14 +85,15 @@ const CPU_CURRENT_PID = -1
 //go:noescape
 extern function cpuset_getaffinity(level: integer, which: integer, id: int64, size: integer, mask: &byte) -> int32
 
+//go:linkname get_cpu_count runtime.getCPUCount
 //go:systemstack
 function get_cpu_count() -> int32 {
     // Use a large buffer for the CPU mask. We're on the system
     // stack, so this is fine, and we can't allocate memory for a
     // dynamically-sized buffer at this point.
     const MAX_CP_US = 64 * 1024
-    let mutable mask: [byte; 8192] = ([byte; 8192])::zero()
-    let mutable mib: [uint32; 24] = ([uint32; 24])::zero()
+    let mutable mask: [byte; MAX_CP_US / 8] = ([byte; 8192])::zero()
+    let mutable mib: [uint32; CTL_MAXNAME] = ([uint32; 24])::zero()
     let miblen = sysctlnametomib("kern.smp.maxcpus" as [byte], &mib)
     if miblen == 0 {
         return 1
@@ -125,8 +126,9 @@ function get_cpu_count() -> int32 {
     return n
 }
 
+//go:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
-    let mutable mib: [uint32; 2] = [CTL_HW, HW_PAGESIZE]
+    let mutable mib = ([uint32; 2]) { CTL_HW, HW_PAGESIZE }
     let mutable out = 0 as uint32
     let mutable nout = unsafe::sizeof(out)
     let ret = sysctl(&mib[0], 2, (&out) as unsafe::Pointer as &byte, &nout, nil, 0)
@@ -248,6 +250,7 @@ function osinit() {
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
+//go:linkname read_random runtime.readRandom
 //go:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
@@ -321,6 +324,7 @@ function getsig(i: uint32) -> uintptr {
     return sa.sa_handler
 }
 
+//go:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
 //go:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
@@ -341,14 +345,17 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
 function (c: &Sigctxt).fixsigcode(sig: uint32) {
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
+//go:linkname valid_sigprof runtime.validSIGPROF
 //go:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
@@ -360,7 +367,7 @@ function sysargs(argc: int32, argv: &&byte) {
         n += 1
     }
     n += 1
-    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 268435456]
+    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 1 << 28]
     let pairs = sysauxv(auxvp[..])
     auxv = auxvp[..<pairs * 2].clip()
 }
@@ -399,6 +406,7 @@ function sysauxv(auxv: [uintptr]) -> integer {
     return i / 2
 }
 
+//go:linkname sys_sigaction runtime.sysSigaction
 // sys_sigaction calls the sigaction system call.
 //go:nosplit
 function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
@@ -409,11 +417,13 @@ function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     }
 }
 
+//go:linkname fix_sigaction_for_cgo runtime.fixSigactionForCgo
 // fix_sigaction_for_cgo is needed for Linux.
 //go:nosplit
 function fix_sigaction_for_cgo(new: &Sigactiont) {
 }
 
+//go:linkname asm_sigaction runtime.asmSigaction
 // asm_sigaction is implemented in assembly.
 //go:noescape
 extern function asm_sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) -> int32
@@ -426,6 +436,7 @@ function raise(sig: uint32) {
     thr_kill(thr_self(), sig as integer)
 }
 
+//go:linkname signal_m runtime.signalM
 function signal_m(mp: &M, sig: integer) {
     thr_kill(mp.procid as Thread, sig)
 }
@@ -434,6 +445,7 @@ function signal_m(mp: &M, sig: integer) {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
+//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
 //go:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")

@@ -5,7 +5,9 @@ module ssa
 
 import math
 import cmd.compile.internal.types
+import unsafe as _
 
+//go:linkname rewrite_value_wasm cmd/compile/internal/ssa.rewriteValueWasm
 function rewrite_value_wasm(mutable v: &Value) -> boolean {
     when v.op is {
         OP_ABS => {
@@ -2007,6 +2009,7 @@ function rewrite_value_wasm(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_addr cmd/compile/internal/ssa.rewriteValueWasm_OpAddr
 function rewrite_value_wasm_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -2020,6 +2023,7 @@ function rewrite_value_wasm_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_avg64u cmd/compile/internal/ssa.rewriteValueWasm_OpAvg64u
 function rewrite_value_wasm_op_avg64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2040,6 +2044,7 @@ function rewrite_value_wasm_op_avg64u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_bit_len16 cmd/compile/internal/ssa.rewriteValueWasm_OpBitLen16
 function rewrite_value_wasm_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2054,6 +2059,7 @@ function rewrite_value_wasm_op_bit_len16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_bit_len32 cmd/compile/internal/ssa.rewriteValueWasm_OpBitLen32
 function rewrite_value_wasm_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2068,6 +2074,7 @@ function rewrite_value_wasm_op_bit_len32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_bit_len64 cmd/compile/internal/ssa.rewriteValueWasm_OpBitLen64
 function rewrite_value_wasm_op_bit_len64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2084,6 +2091,7 @@ function rewrite_value_wasm_op_bit_len64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_bit_len8 cmd/compile/internal/ssa.rewriteValueWasm_OpBitLen8
 function rewrite_value_wasm_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2098,6 +2106,7 @@ function rewrite_value_wasm_op_bit_len8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_com16 cmd/compile/internal/ssa.rewriteValueWasm_OpCom16
 function rewrite_value_wasm_op_com16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2112,6 +2121,7 @@ function rewrite_value_wasm_op_com16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_com32 cmd/compile/internal/ssa.rewriteValueWasm_OpCom32
 function rewrite_value_wasm_op_com32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2126,6 +2136,7 @@ function rewrite_value_wasm_op_com32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_com64 cmd/compile/internal/ssa.rewriteValueWasm_OpCom64
 function rewrite_value_wasm_op_com64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2140,6 +2151,7 @@ function rewrite_value_wasm_op_com64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_com8 cmd/compile/internal/ssa.rewriteValueWasm_OpCom8
 function rewrite_value_wasm_op_com8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2154,6 +2166,7 @@ function rewrite_value_wasm_op_com8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_const16 cmd/compile/internal/ssa.rewriteValueWasm_OpConst16
 function rewrite_value_wasm_op_const16(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int16(v.aux_int)
@@ -2163,6 +2176,7 @@ function rewrite_value_wasm_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_const32 cmd/compile/internal/ssa.rewriteValueWasm_OpConst32
 function rewrite_value_wasm_op_const32(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int32(v.aux_int)
@@ -2172,6 +2186,7 @@ function rewrite_value_wasm_op_const32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_const8 cmd/compile/internal/ssa.rewriteValueWasm_OpConst8
 function rewrite_value_wasm_op_const8(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_int8(v.aux_int)
@@ -2181,6 +2196,7 @@ function rewrite_value_wasm_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_const_bool cmd/compile/internal/ssa.rewriteValueWasm_OpConstBool
 function rewrite_value_wasm_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let c = aux_int_to_bool(v.aux_int)
@@ -2190,6 +2206,7 @@ function rewrite_value_wasm_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_const_nil cmd/compile/internal/ssa.rewriteValueWasm_OpConstNil
 function rewrite_value_wasm_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_WASM_I64_CONST)
@@ -2198,6 +2215,7 @@ function rewrite_value_wasm_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_ctz16 cmd/compile/internal/ssa.rewriteValueWasm_OpCtz16
 function rewrite_value_wasm_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2214,6 +2232,7 @@ function rewrite_value_wasm_op_ctz16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_ctz32 cmd/compile/internal/ssa.rewriteValueWasm_OpCtz32
 function rewrite_value_wasm_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2230,6 +2249,7 @@ function rewrite_value_wasm_op_ctz32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_ctz8 cmd/compile/internal/ssa.rewriteValueWasm_OpCtz8
 function rewrite_value_wasm_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2246,6 +2266,7 @@ function rewrite_value_wasm_op_ctz8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_cvt32_uto32_f cmd/compile/internal/ssa.rewriteValueWasm_OpCvt32Uto32F
 function rewrite_value_wasm_op_cvt32_uto32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2260,6 +2281,7 @@ function rewrite_value_wasm_op_cvt32_uto32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_cvt32_uto64_f cmd/compile/internal/ssa.rewriteValueWasm_OpCvt32Uto64F
 function rewrite_value_wasm_op_cvt32_uto64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2274,6 +2296,7 @@ function rewrite_value_wasm_op_cvt32_uto64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_cvt32to32_f cmd/compile/internal/ssa.rewriteValueWasm_OpCvt32to32F
 function rewrite_value_wasm_op_cvt32to32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2288,6 +2311,7 @@ function rewrite_value_wasm_op_cvt32to32_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_cvt32to64_f cmd/compile/internal/ssa.rewriteValueWasm_OpCvt32to64F
 function rewrite_value_wasm_op_cvt32to64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2302,6 +2326,7 @@ function rewrite_value_wasm_op_cvt32to64_f(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_div16 cmd/compile/internal/ssa.rewriteValueWasm_OpDiv16
 function rewrite_value_wasm_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2324,6 +2349,7 @@ function rewrite_value_wasm_op_div16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_div16u cmd/compile/internal/ssa.rewriteValueWasm_OpDiv16u
 function rewrite_value_wasm_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2342,6 +2368,7 @@ function rewrite_value_wasm_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_div32 cmd/compile/internal/ssa.rewriteValueWasm_OpDiv32
 function rewrite_value_wasm_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2364,6 +2391,7 @@ function rewrite_value_wasm_op_div32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_div32u cmd/compile/internal/ssa.rewriteValueWasm_OpDiv32u
 function rewrite_value_wasm_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2382,6 +2410,7 @@ function rewrite_value_wasm_op_div32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_div64 cmd/compile/internal/ssa.rewriteValueWasm_OpDiv64
 function rewrite_value_wasm_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2398,6 +2427,7 @@ function rewrite_value_wasm_op_div64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_div8 cmd/compile/internal/ssa.rewriteValueWasm_OpDiv8
 function rewrite_value_wasm_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2416,6 +2446,7 @@ function rewrite_value_wasm_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_div8u cmd/compile/internal/ssa.rewriteValueWasm_OpDiv8u
 function rewrite_value_wasm_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2434,6 +2465,7 @@ function rewrite_value_wasm_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_eq16 cmd/compile/internal/ssa.rewriteValueWasm_OpEq16
 function rewrite_value_wasm_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2452,6 +2484,7 @@ function rewrite_value_wasm_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_eq32 cmd/compile/internal/ssa.rewriteValueWasm_OpEq32
 function rewrite_value_wasm_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2470,6 +2503,7 @@ function rewrite_value_wasm_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_eq8 cmd/compile/internal/ssa.rewriteValueWasm_OpEq8
 function rewrite_value_wasm_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2488,6 +2522,7 @@ function rewrite_value_wasm_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_hmul64 cmd/compile/internal/ssa.rewriteValueWasm_OpHmul64
 function rewrite_value_wasm_op_hmul64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2538,6 +2573,7 @@ function rewrite_value_wasm_op_hmul64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_hmul64u cmd/compile/internal/ssa.rewriteValueWasm_OpHmul64u
 function rewrite_value_wasm_op_hmul64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2588,6 +2624,7 @@ function rewrite_value_wasm_op_hmul64u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_is_non_nil cmd/compile/internal/ssa.rewriteValueWasm_OpIsNonNil
 function rewrite_value_wasm_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2602,6 +2639,7 @@ function rewrite_value_wasm_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_last cmd/compile/internal/ssa.rewriteValueWasm_OpLast
 function rewrite_value_wasm_op_last(mutable v: &Value) -> boolean {
     loop {
         v.copy_of(v.args[v.args.length() - 1])
@@ -2609,6 +2647,7 @@ function rewrite_value_wasm_op_last(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_leq16 cmd/compile/internal/ssa.rewriteValueWasm_OpLeq16
 function rewrite_value_wasm_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2627,6 +2666,7 @@ function rewrite_value_wasm_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_leq16_u cmd/compile/internal/ssa.rewriteValueWasm_OpLeq16U
 function rewrite_value_wasm_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2645,6 +2685,7 @@ function rewrite_value_wasm_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_leq32 cmd/compile/internal/ssa.rewriteValueWasm_OpLeq32
 function rewrite_value_wasm_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2663,6 +2704,7 @@ function rewrite_value_wasm_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_leq32_u cmd/compile/internal/ssa.rewriteValueWasm_OpLeq32U
 function rewrite_value_wasm_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2681,6 +2723,7 @@ function rewrite_value_wasm_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_leq8 cmd/compile/internal/ssa.rewriteValueWasm_OpLeq8
 function rewrite_value_wasm_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2699,6 +2742,7 @@ function rewrite_value_wasm_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_leq8_u cmd/compile/internal/ssa.rewriteValueWasm_OpLeq8U
 function rewrite_value_wasm_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2717,6 +2761,7 @@ function rewrite_value_wasm_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_less16 cmd/compile/internal/ssa.rewriteValueWasm_OpLess16
 function rewrite_value_wasm_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2735,6 +2780,7 @@ function rewrite_value_wasm_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_less16_u cmd/compile/internal/ssa.rewriteValueWasm_OpLess16U
 function rewrite_value_wasm_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2753,6 +2799,7 @@ function rewrite_value_wasm_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_less32 cmd/compile/internal/ssa.rewriteValueWasm_OpLess32
 function rewrite_value_wasm_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2771,6 +2818,7 @@ function rewrite_value_wasm_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_less32_u cmd/compile/internal/ssa.rewriteValueWasm_OpLess32U
 function rewrite_value_wasm_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2789,6 +2837,7 @@ function rewrite_value_wasm_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_less8 cmd/compile/internal/ssa.rewriteValueWasm_OpLess8
 function rewrite_value_wasm_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2807,6 +2856,7 @@ function rewrite_value_wasm_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_less8_u cmd/compile/internal/ssa.rewriteValueWasm_OpLess8U
 function rewrite_value_wasm_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2825,6 +2875,7 @@ function rewrite_value_wasm_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_load cmd/compile/internal/ssa.rewriteValueWasm_OpLoad
 function rewrite_value_wasm_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2941,6 +2992,7 @@ function rewrite_value_wasm_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_local_addr cmd/compile/internal/ssa.rewriteValueWasm_OpLocalAddr
 function rewrite_value_wasm_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2976,6 +3028,7 @@ function rewrite_value_wasm_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh16x16
 function rewrite_value_wasm_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2994,6 +3047,7 @@ function rewrite_value_wasm_op_lsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh16x32
 function rewrite_value_wasm_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3012,6 +3066,7 @@ function rewrite_value_wasm_op_lsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh16x8
 function rewrite_value_wasm_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3030,6 +3085,7 @@ function rewrite_value_wasm_op_lsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh32x16
 function rewrite_value_wasm_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3048,6 +3104,7 @@ function rewrite_value_wasm_op_lsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh32x32
 function rewrite_value_wasm_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3066,6 +3123,7 @@ function rewrite_value_wasm_op_lsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh32x8
 function rewrite_value_wasm_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3084,6 +3142,7 @@ function rewrite_value_wasm_op_lsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh64x16 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh64x16
 function rewrite_value_wasm_op_lsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3102,6 +3161,7 @@ function rewrite_value_wasm_op_lsh64x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh64x32 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh64x32
 function rewrite_value_wasm_op_lsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3120,6 +3180,7 @@ function rewrite_value_wasm_op_lsh64x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh64x64 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh64x64
 function rewrite_value_wasm_op_lsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3179,6 +3240,7 @@ function rewrite_value_wasm_op_lsh64x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh64x8 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh64x8
 function rewrite_value_wasm_op_lsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3197,6 +3259,7 @@ function rewrite_value_wasm_op_lsh64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh8x16
 function rewrite_value_wasm_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3215,6 +3278,7 @@ function rewrite_value_wasm_op_lsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh8x32
 function rewrite_value_wasm_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3233,6 +3297,7 @@ function rewrite_value_wasm_op_lsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueWasm_OpLsh8x8
 function rewrite_value_wasm_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3251,6 +3316,7 @@ function rewrite_value_wasm_op_lsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_mod16 cmd/compile/internal/ssa.rewriteValueWasm_OpMod16
 function rewrite_value_wasm_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3273,6 +3339,7 @@ function rewrite_value_wasm_op_mod16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_mod16u cmd/compile/internal/ssa.rewriteValueWasm_OpMod16u
 function rewrite_value_wasm_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3291,6 +3358,7 @@ function rewrite_value_wasm_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_mod32 cmd/compile/internal/ssa.rewriteValueWasm_OpMod32
 function rewrite_value_wasm_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3313,6 +3381,7 @@ function rewrite_value_wasm_op_mod32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_mod32u cmd/compile/internal/ssa.rewriteValueWasm_OpMod32u
 function rewrite_value_wasm_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3331,6 +3400,7 @@ function rewrite_value_wasm_op_mod32u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_mod64 cmd/compile/internal/ssa.rewriteValueWasm_OpMod64
 function rewrite_value_wasm_op_mod64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3347,6 +3417,7 @@ function rewrite_value_wasm_op_mod64(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_mod8 cmd/compile/internal/ssa.rewriteValueWasm_OpMod8
 function rewrite_value_wasm_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3365,6 +3436,7 @@ function rewrite_value_wasm_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_mod8u cmd/compile/internal/ssa.rewriteValueWasm_OpMod8u
 function rewrite_value_wasm_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3383,6 +3455,7 @@ function rewrite_value_wasm_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_move cmd/compile/internal/ssa.rewriteValueWasm_OpMove
 function rewrite_value_wasm_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3580,6 +3653,7 @@ function rewrite_value_wasm_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_neg16 cmd/compile/internal/ssa.rewriteValueWasm_OpNeg16
 function rewrite_value_wasm_op_neg16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3594,6 +3668,7 @@ function rewrite_value_wasm_op_neg16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_neg32 cmd/compile/internal/ssa.rewriteValueWasm_OpNeg32
 function rewrite_value_wasm_op_neg32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3608,6 +3683,7 @@ function rewrite_value_wasm_op_neg32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_neg64 cmd/compile/internal/ssa.rewriteValueWasm_OpNeg64
 function rewrite_value_wasm_op_neg64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3622,6 +3698,7 @@ function rewrite_value_wasm_op_neg64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_neg8 cmd/compile/internal/ssa.rewriteValueWasm_OpNeg8
 function rewrite_value_wasm_op_neg8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3636,6 +3713,7 @@ function rewrite_value_wasm_op_neg8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_neq16 cmd/compile/internal/ssa.rewriteValueWasm_OpNeq16
 function rewrite_value_wasm_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3654,6 +3732,7 @@ function rewrite_value_wasm_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_neq32 cmd/compile/internal/ssa.rewriteValueWasm_OpNeq32
 function rewrite_value_wasm_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3672,6 +3751,7 @@ function rewrite_value_wasm_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_neq8 cmd/compile/internal/ssa.rewriteValueWasm_OpNeq8
 function rewrite_value_wasm_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3690,6 +3770,7 @@ function rewrite_value_wasm_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_pop_count16 cmd/compile/internal/ssa.rewriteValueWasm_OpPopCount16
 function rewrite_value_wasm_op_pop_count16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3704,6 +3785,7 @@ function rewrite_value_wasm_op_pop_count16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_pop_count32 cmd/compile/internal/ssa.rewriteValueWasm_OpPopCount32
 function rewrite_value_wasm_op_pop_count32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3718,6 +3800,7 @@ function rewrite_value_wasm_op_pop_count32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_pop_count8 cmd/compile/internal/ssa.rewriteValueWasm_OpPopCount8
 function rewrite_value_wasm_op_pop_count8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3732,6 +3815,7 @@ function rewrite_value_wasm_op_pop_count8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_int16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarInt16x8
 function rewrite_value_wasm_op_rotate_all_left_var_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3754,6 +3838,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_int16x8(mutable v: &Value) ->
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_int32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarInt32x4
 function rewrite_value_wasm_op_rotate_all_left_var_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3776,6 +3861,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_int32x4(mutable v: &Value) ->
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_int64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarInt64x2
 function rewrite_value_wasm_op_rotate_all_left_var_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3798,6 +3884,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_int64x2(mutable v: &Value) ->
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_int8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarInt8x16
 function rewrite_value_wasm_op_rotate_all_left_var_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3820,6 +3907,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_int8x16(mutable v: &Value) ->
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_uint16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarUint16x8
 function rewrite_value_wasm_op_rotate_all_left_var_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3842,6 +3930,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_uint16x8(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_uint32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarUint32x4
 function rewrite_value_wasm_op_rotate_all_left_var_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3864,6 +3953,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_uint32x4(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_uint64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarUint64x2
 function rewrite_value_wasm_op_rotate_all_left_var_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3886,6 +3976,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_uint64x2(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_left_var_uint8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllLeftVarUint8x16
 function rewrite_value_wasm_op_rotate_all_left_var_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3908,6 +3999,7 @@ function rewrite_value_wasm_op_rotate_all_left_var_uint8x16(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_int16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarInt16x8
 function rewrite_value_wasm_op_rotate_all_right_var_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3930,6 +4022,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_int16x8(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_int32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarInt32x4
 function rewrite_value_wasm_op_rotate_all_right_var_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3952,6 +4045,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_int32x4(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_int64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarInt64x2
 function rewrite_value_wasm_op_rotate_all_right_var_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3974,6 +4068,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_int64x2(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_int8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarInt8x16
 function rewrite_value_wasm_op_rotate_all_right_var_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3996,6 +4091,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_int8x16(mutable v: &Value) -
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_uint16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarUint16x8
 function rewrite_value_wasm_op_rotate_all_right_var_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4018,6 +4114,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_uint16x8(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_uint32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarUint32x4
 function rewrite_value_wasm_op_rotate_all_right_var_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4040,6 +4137,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_uint32x4(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_uint64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarUint64x2
 function rewrite_value_wasm_op_rotate_all_right_var_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4062,6 +4160,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_uint64x2(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_all_right_var_uint8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateAllRightVarUint8x16
 function rewrite_value_wasm_op_rotate_all_right_var_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4084,6 +4183,7 @@ function rewrite_value_wasm_op_rotate_all_right_var_uint8x16(mutable v: &Value) 
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_left16 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateLeft16
 function rewrite_value_wasm_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4111,6 +4211,7 @@ function rewrite_value_wasm_op_rotate_left16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_rotate_left8 cmd/compile/internal/ssa.rewriteValueWasm_OpRotateLeft8
 function rewrite_value_wasm_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4138,6 +4239,7 @@ function rewrite_value_wasm_op_rotate_left8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16Ux16
 function rewrite_value_wasm_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4158,6 +4260,7 @@ function rewrite_value_wasm_op_rsh16_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16Ux32
 function rewrite_value_wasm_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4178,6 +4281,7 @@ function rewrite_value_wasm_op_rsh16_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16Ux64
 function rewrite_value_wasm_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4196,6 +4300,7 @@ function rewrite_value_wasm_op_rsh16_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16Ux8
 function rewrite_value_wasm_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4216,6 +4321,7 @@ function rewrite_value_wasm_op_rsh16_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16x16
 function rewrite_value_wasm_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4236,6 +4342,7 @@ function rewrite_value_wasm_op_rsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16x32
 function rewrite_value_wasm_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4256,6 +4363,7 @@ function rewrite_value_wasm_op_rsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16x64
 function rewrite_value_wasm_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4274,6 +4382,7 @@ function rewrite_value_wasm_op_rsh16x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh16x8
 function rewrite_value_wasm_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4294,6 +4403,7 @@ function rewrite_value_wasm_op_rsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32Ux16
 function rewrite_value_wasm_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4314,6 +4424,7 @@ function rewrite_value_wasm_op_rsh32_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32Ux32
 function rewrite_value_wasm_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4334,6 +4445,7 @@ function rewrite_value_wasm_op_rsh32_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32Ux64
 function rewrite_value_wasm_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4352,6 +4464,7 @@ function rewrite_value_wasm_op_rsh32_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32Ux8
 function rewrite_value_wasm_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4372,6 +4485,7 @@ function rewrite_value_wasm_op_rsh32_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32x16
 function rewrite_value_wasm_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4392,6 +4506,7 @@ function rewrite_value_wasm_op_rsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32x32
 function rewrite_value_wasm_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4412,6 +4527,7 @@ function rewrite_value_wasm_op_rsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32x64
 function rewrite_value_wasm_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4430,6 +4546,7 @@ function rewrite_value_wasm_op_rsh32x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh32x8
 function rewrite_value_wasm_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4450,6 +4567,7 @@ function rewrite_value_wasm_op_rsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64Ux16
 function rewrite_value_wasm_op_rsh64_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4468,6 +4586,7 @@ function rewrite_value_wasm_op_rsh64_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64Ux32
 function rewrite_value_wasm_op_rsh64_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4486,6 +4605,7 @@ function rewrite_value_wasm_op_rsh64_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64Ux64
 function rewrite_value_wasm_op_rsh64_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4545,6 +4665,7 @@ function rewrite_value_wasm_op_rsh64_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64Ux8
 function rewrite_value_wasm_op_rsh64_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4563,6 +4684,7 @@ function rewrite_value_wasm_op_rsh64_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64x16
 function rewrite_value_wasm_op_rsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4581,6 +4703,7 @@ function rewrite_value_wasm_op_rsh64x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64x32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64x32
 function rewrite_value_wasm_op_rsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4599,6 +4722,7 @@ function rewrite_value_wasm_op_rsh64x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64x64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64x64
 function rewrite_value_wasm_op_rsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4661,6 +4785,7 @@ function rewrite_value_wasm_op_rsh64x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh64x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh64x8
 function rewrite_value_wasm_op_rsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4679,6 +4804,7 @@ function rewrite_value_wasm_op_rsh64x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8Ux16
 function rewrite_value_wasm_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4699,6 +4825,7 @@ function rewrite_value_wasm_op_rsh8_ux16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8Ux32
 function rewrite_value_wasm_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4719,6 +4846,7 @@ function rewrite_value_wasm_op_rsh8_ux32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8Ux64
 function rewrite_value_wasm_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4737,6 +4865,7 @@ function rewrite_value_wasm_op_rsh8_ux64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8Ux8
 function rewrite_value_wasm_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4757,6 +4886,7 @@ function rewrite_value_wasm_op_rsh8_ux8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8x16
 function rewrite_value_wasm_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4777,6 +4907,7 @@ function rewrite_value_wasm_op_rsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8x32
 function rewrite_value_wasm_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4797,6 +4928,7 @@ function rewrite_value_wasm_op_rsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8x64
 function rewrite_value_wasm_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4815,6 +4947,7 @@ function rewrite_value_wasm_op_rsh8x64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueWasm_OpRsh8x8
 function rewrite_value_wasm_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4835,6 +4968,7 @@ function rewrite_value_wasm_op_rsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_select0 cmd/compile/internal/ssa.rewriteValueWasm_OpSelect0
 function rewrite_value_wasm_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4852,6 +4986,7 @@ function rewrite_value_wasm_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_select1 cmd/compile/internal/ssa.rewriteValueWasm_OpSelect1
 function rewrite_value_wasm_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4867,6 +5002,7 @@ function rewrite_value_wasm_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_int16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftInt16x8
 function rewrite_value_wasm_op_shift_all_left_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4919,6 +5055,7 @@ function rewrite_value_wasm_op_shift_all_left_int16x8(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_int32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftInt32x4
 function rewrite_value_wasm_op_shift_all_left_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4971,6 +5108,7 @@ function rewrite_value_wasm_op_shift_all_left_int32x4(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_int64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftInt64x2
 function rewrite_value_wasm_op_shift_all_left_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5023,6 +5161,7 @@ function rewrite_value_wasm_op_shift_all_left_int64x2(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_int8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftInt8x16
 function rewrite_value_wasm_op_shift_all_left_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5075,6 +5214,7 @@ function rewrite_value_wasm_op_shift_all_left_int8x16(mutable v: &Value) -> bool
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_uint16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftUint16x8
 function rewrite_value_wasm_op_shift_all_left_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5127,6 +5267,7 @@ function rewrite_value_wasm_op_shift_all_left_uint16x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_uint32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftUint32x4
 function rewrite_value_wasm_op_shift_all_left_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5179,6 +5320,7 @@ function rewrite_value_wasm_op_shift_all_left_uint32x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_uint64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftUint64x2
 function rewrite_value_wasm_op_shift_all_left_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5231,6 +5373,7 @@ function rewrite_value_wasm_op_shift_all_left_uint64x2(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_left_uint8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllLeftUint8x16
 function rewrite_value_wasm_op_shift_all_left_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5283,6 +5426,7 @@ function rewrite_value_wasm_op_shift_all_left_uint8x16(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_int16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightInt16x8
 function rewrite_value_wasm_op_shift_all_right_int16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5337,6 +5481,7 @@ function rewrite_value_wasm_op_shift_all_right_int16x8(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_int32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightInt32x4
 function rewrite_value_wasm_op_shift_all_right_int32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5391,6 +5536,7 @@ function rewrite_value_wasm_op_shift_all_right_int32x4(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_int64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightInt64x2
 function rewrite_value_wasm_op_shift_all_right_int64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5445,6 +5591,7 @@ function rewrite_value_wasm_op_shift_all_right_int64x2(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_int8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightInt8x16
 function rewrite_value_wasm_op_shift_all_right_int8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5499,6 +5646,7 @@ function rewrite_value_wasm_op_shift_all_right_int8x16(mutable v: &Value) -> boo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_uint16x8 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightUint16x8
 function rewrite_value_wasm_op_shift_all_right_uint16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5551,6 +5699,7 @@ function rewrite_value_wasm_op_shift_all_right_uint16x8(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_uint32x4 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightUint32x4
 function rewrite_value_wasm_op_shift_all_right_uint32x4(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5603,6 +5752,7 @@ function rewrite_value_wasm_op_shift_all_right_uint32x4(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_uint64x2 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightUint64x2
 function rewrite_value_wasm_op_shift_all_right_uint64x2(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5655,6 +5805,7 @@ function rewrite_value_wasm_op_shift_all_right_uint64x2(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_shift_all_right_uint8x16 cmd/compile/internal/ssa.rewriteValueWasm_OpShiftAllRightUint8x16
 function rewrite_value_wasm_op_shift_all_right_uint8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5707,6 +5858,7 @@ function rewrite_value_wasm_op_shift_all_right_uint8x16(mutable v: &Value) -> bo
     }
 }
 
+//go:linkname rewrite_value_wasm_op_sign_ext16to32 cmd/compile/internal/ssa.rewriteValueWasm_OpSignExt16to32
 function rewrite_value_wasm_op_sign_ext16to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5725,6 +5877,7 @@ function rewrite_value_wasm_op_sign_ext16to32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_sign_ext16to64 cmd/compile/internal/ssa.rewriteValueWasm_OpSignExt16to64
 function rewrite_value_wasm_op_sign_ext16to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5743,6 +5896,7 @@ function rewrite_value_wasm_op_sign_ext16to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_sign_ext32to64 cmd/compile/internal/ssa.rewriteValueWasm_OpSignExt32to64
 function rewrite_value_wasm_op_sign_ext32to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5761,6 +5915,7 @@ function rewrite_value_wasm_op_sign_ext32to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_sign_ext8to16 cmd/compile/internal/ssa.rewriteValueWasm_OpSignExt8to16
 function rewrite_value_wasm_op_sign_ext8to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5779,6 +5934,7 @@ function rewrite_value_wasm_op_sign_ext8to16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_sign_ext8to32 cmd/compile/internal/ssa.rewriteValueWasm_OpSignExt8to32
 function rewrite_value_wasm_op_sign_ext8to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5797,6 +5953,7 @@ function rewrite_value_wasm_op_sign_ext8to32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_sign_ext8to64 cmd/compile/internal/ssa.rewriteValueWasm_OpSignExt8to64
 function rewrite_value_wasm_op_sign_ext8to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5815,6 +5972,7 @@ function rewrite_value_wasm_op_sign_ext8to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_slicemask cmd/compile/internal/ssa.rewriteValueWasm_OpSlicemask
 function rewrite_value_wasm_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5833,6 +5991,7 @@ function rewrite_value_wasm_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_store cmd/compile/internal/ssa.rewriteValueWasm_OpStore
 function rewrite_value_wasm_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5924,6 +6083,7 @@ function rewrite_value_wasm_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_f32_demote_f64 cmd/compile/internal/ssa.rewriteValueWasm_OpWasmF32DemoteF64
 function rewrite_value_wasm_op_wasm_f32_demote_f64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6026,6 +6186,7 @@ function rewrite_value_wasm_op_wasm_f32_demote_f64(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_f64_add cmd/compile/internal/ssa.rewriteValueWasm_OpWasmF64Add
 function rewrite_value_wasm_op_wasm_f64_add(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6062,6 +6223,7 @@ function rewrite_value_wasm_op_wasm_f64_add(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_f64_mul cmd/compile/internal/ssa.rewriteValueWasm_OpWasmF64Mul
 function rewrite_value_wasm_op_wasm_f64_mul(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6101,6 +6263,7 @@ function rewrite_value_wasm_op_wasm_f64_mul(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_add cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Add
 function rewrite_value_wasm_op_wasm_i64_add(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6152,6 +6315,7 @@ function rewrite_value_wasm_op_wasm_i64_add(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_add_const cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64AddConst
 function rewrite_value_wasm_op_wasm_i64_add_const(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6193,6 +6357,7 @@ function rewrite_value_wasm_op_wasm_i64_add_const(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_and cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64And
 function rewrite_value_wasm_op_wasm_i64_and(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6266,6 +6431,7 @@ function rewrite_value_wasm_op_wasm_i64_and(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_eq cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Eq
 function rewrite_value_wasm_op_wasm_i64_eq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6330,6 +6496,7 @@ function rewrite_value_wasm_op_wasm_i64_eq(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_eqz cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Eqz
 function rewrite_value_wasm_op_wasm_i64_eqz(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6348,6 +6515,7 @@ function rewrite_value_wasm_op_wasm_i64_eqz(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_extend16_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Extend16S
 function rewrite_value_wasm_op_wasm_i64_extend16_s(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6388,6 +6556,7 @@ function rewrite_value_wasm_op_wasm_i64_extend16_s(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_extend32_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Extend32S
 function rewrite_value_wasm_op_wasm_i64_extend32_s(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6437,6 +6606,7 @@ function rewrite_value_wasm_op_wasm_i64_extend32_s(mutable v: &Value) -> boolean
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_extend8_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Extend8S
 function rewrite_value_wasm_op_wasm_i64_extend8_s(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6468,6 +6638,7 @@ function rewrite_value_wasm_op_wasm_i64_extend8_s(mutable v: &Value) -> boolean 
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_le_u cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64LeU
 function rewrite_value_wasm_op_wasm_i64_le_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6496,6 +6667,7 @@ function rewrite_value_wasm_op_wasm_i64_le_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load
 function rewrite_value_wasm_op_wasm_i64_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6535,6 +6707,7 @@ function rewrite_value_wasm_op_wasm_i64_load(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load16_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load16S
 function rewrite_value_wasm_op_wasm_i64_load16_s(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6574,6 +6747,7 @@ function rewrite_value_wasm_op_wasm_i64_load16_s(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load16_u cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load16U
 function rewrite_value_wasm_op_wasm_i64_load16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6613,6 +6787,7 @@ function rewrite_value_wasm_op_wasm_i64_load16_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load32_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load32S
 function rewrite_value_wasm_op_wasm_i64_load32_s(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6652,6 +6827,7 @@ function rewrite_value_wasm_op_wasm_i64_load32_s(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load32_u cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load32U
 function rewrite_value_wasm_op_wasm_i64_load32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6691,6 +6867,7 @@ function rewrite_value_wasm_op_wasm_i64_load32_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load8_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load8S
 function rewrite_value_wasm_op_wasm_i64_load8_s(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6728,6 +6905,7 @@ function rewrite_value_wasm_op_wasm_i64_load8_s(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_load8_u cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Load8U
 function rewrite_value_wasm_op_wasm_i64_load8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6765,6 +6943,7 @@ function rewrite_value_wasm_op_wasm_i64_load8_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_lt_u cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64LtU
 function rewrite_value_wasm_op_wasm_i64_lt_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6793,6 +6972,7 @@ function rewrite_value_wasm_op_wasm_i64_lt_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_mul cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Mul
 function rewrite_value_wasm_op_wasm_i64_mul(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6845,6 +7025,7 @@ function rewrite_value_wasm_op_wasm_i64_mul(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_ne cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Ne
 function rewrite_value_wasm_op_wasm_i64_ne(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6911,6 +7092,7 @@ function rewrite_value_wasm_op_wasm_i64_ne(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_or cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Or
 function rewrite_value_wasm_op_wasm_i64_or(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6963,6 +7145,7 @@ function rewrite_value_wasm_op_wasm_i64_or(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_shl cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Shl
 function rewrite_value_wasm_op_wasm_i64_shl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6982,6 +7165,7 @@ function rewrite_value_wasm_op_wasm_i64_shl(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_shr_s cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64ShrS
 function rewrite_value_wasm_op_wasm_i64_shr_s(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7001,6 +7185,7 @@ function rewrite_value_wasm_op_wasm_i64_shr_s(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_shr_u cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64ShrU
 function rewrite_value_wasm_op_wasm_i64_shr_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7020,6 +7205,7 @@ function rewrite_value_wasm_op_wasm_i64_shr_u(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_store cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Store
 function rewrite_value_wasm_op_wasm_i64_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7044,6 +7230,7 @@ function rewrite_value_wasm_op_wasm_i64_store(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_store16 cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Store16
 function rewrite_value_wasm_op_wasm_i64_store16(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7068,6 +7255,7 @@ function rewrite_value_wasm_op_wasm_i64_store16(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_store32 cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Store32
 function rewrite_value_wasm_op_wasm_i64_store32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7092,6 +7280,7 @@ function rewrite_value_wasm_op_wasm_i64_store32(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_store8 cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Store8
 function rewrite_value_wasm_op_wasm_i64_store8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7116,6 +7305,7 @@ function rewrite_value_wasm_op_wasm_i64_store8(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_sub cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Sub
 function rewrite_value_wasm_op_wasm_i64_sub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7135,6 +7325,7 @@ function rewrite_value_wasm_op_wasm_i64_sub(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_wasm_i64_xor cmd/compile/internal/ssa.rewriteValueWasm_OpWasmI64Xor
 function rewrite_value_wasm_op_wasm_i64_xor(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7179,6 +7370,7 @@ function rewrite_value_wasm_op_wasm_i64_xor(mutable v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_wasm_op_zero cmd/compile/internal/ssa.rewriteValueWasm_OpZero
 function rewrite_value_wasm_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7384,6 +7576,7 @@ function rewrite_value_wasm_op_zero(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_ext16to32 cmd/compile/internal/ssa.rewriteValueWasm_OpZeroExt16to32
 function rewrite_value_wasm_op_zero_ext16to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7406,6 +7599,7 @@ function rewrite_value_wasm_op_zero_ext16to32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_ext16to64 cmd/compile/internal/ssa.rewriteValueWasm_OpZeroExt16to64
 function rewrite_value_wasm_op_zero_ext16to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7428,6 +7622,7 @@ function rewrite_value_wasm_op_zero_ext16to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_ext32to64 cmd/compile/internal/ssa.rewriteValueWasm_OpZeroExt32to64
 function rewrite_value_wasm_op_zero_ext32to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7450,6 +7645,7 @@ function rewrite_value_wasm_op_zero_ext32to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_ext8to16 cmd/compile/internal/ssa.rewriteValueWasm_OpZeroExt8to16
 function rewrite_value_wasm_op_zero_ext8to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7472,6 +7668,7 @@ function rewrite_value_wasm_op_zero_ext8to16(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_ext8to32 cmd/compile/internal/ssa.rewriteValueWasm_OpZeroExt8to32
 function rewrite_value_wasm_op_zero_ext8to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7494,6 +7691,7 @@ function rewrite_value_wasm_op_zero_ext8to32(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_ext8to64 cmd/compile/internal/ssa.rewriteValueWasm_OpZeroExt8to64
 function rewrite_value_wasm_op_zero_ext8to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7516,6 +7714,7 @@ function rewrite_value_wasm_op_zero_ext8to64(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_value_wasm_op_zero_simd cmd/compile/internal/ssa.rewriteValueWasm_OpZeroSIMD
 function rewrite_value_wasm_op_zero_simd(mutable v: &Value) -> boolean {
     loop {
         let t = v.type
@@ -7525,6 +7724,7 @@ function rewrite_value_wasm_op_zero_simd(mutable v: &Value) -> boolean {
     }
 }
 
+//go:linkname rewrite_block_wasm cmd/compile/internal/ssa.rewriteBlockWasm
 function rewrite_block_wasm(b: &Block) -> boolean {
     return false
 }

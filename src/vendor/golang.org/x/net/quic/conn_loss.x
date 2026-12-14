@@ -44,7 +44,7 @@ function (mutable c: &Conn).handle_ack_or_loss(space: NumberSpace, mutable sent:
                     }
                     s.ack_or_loss(sent.num, f, fate)
                 }
-                FRAME_TYPE_STREAM_BASE | FRAME_TYPE_STREAM_BASE | STREAM_FIN_BIT => {
+                FRAME_TYPE_STREAM_BASE | (FRAME_TYPE_STREAM_BASE | STREAM_FIN_BIT) => {
                     let id = sent.next_int() as StreamID
                     let (start, end) = sent.next_range()
                     let mutable s = c.stream_for_id(id)

@@ -57,7 +57,7 @@ function test_decoder_inner(mutable t: &testing::T, where: jsontest::CasePos, ty
                     if err == io::eof {
                         break
                     }
-                    t.common.fatalf("%s: Decoder.ReadToken error: %v", where, err)
+                    t.fatalf("%s: Decoder.ReadToken error: %v", where, err)
                 }
                 tokens = tokens.appending(tok.clone())
                 if td.pointers != nil {
@@ -65,21 +65,21 @@ function test_decoder_inner(mutable t: &testing::T, where: jsontest::CasePos, ty
                 }
             }
             if not equal_tokens(tokens, td.tokens) {
-                t.common.fatalf("%s: tokens mismatch:\ngot  %v\nwant %v", where, tokens, td.tokens)
+                t.fatalf("%s: tokens mismatch:\ngot  %v\nwant %v", where, tokens, td.tokens)
             }
             if not slices::equal(pointers, td.pointers) {
-                t.common.fatalf("%s: pointers mismatch:\ngot  %q\nwant %q", where, pointers, td.pointers)
+                t.fatalf("%s: pointers mismatch:\ngot  %q\nwant %q", where, pointers, td.pointers)
             }
         }
         "Value" => {
             let (val, err) = dec.read_value()
             if err != nil {
-                t.common.fatalf("%s: Decoder.ReadValue error: %v", where, err)
+                t.fatalf("%s: Decoder.ReadValue error: %v", where, err)
             }
             let got = val as string
             let want = strings::trim_space(td.in)
             if got != want {
-                t.common.fatalf("%s: Decoder.ReadValue = %s, want %s", where, got, want)
+                t.fatalf("%s: Decoder.ReadValue = %s, want %s", where, got, want)
             }
         }
         "TokenDelims" => {
@@ -93,7 +93,7 @@ function test_decoder_inner(mutable t: &testing::T, where: jsontest::CasePos, ty
                             if err == io::eof {
                                 break 'loop
                             }
-                            t.common.fatalf("%s: Decoder.ReadToken error: %v", where, err)
+                            t.fatalf("%s: Decoder.ReadToken error: %v", where, err)
                         }
                         tokens = tokens.appending(tok.clone())
                     }
@@ -103,14 +103,14 @@ function test_decoder_inner(mutable t: &testing::T, where: jsontest::CasePos, ty
                             if err == io::eof {
                                 break 'loop
                             }
-                            t.common.fatalf("%s: Decoder.ReadValue error: %v", where, err)
+                            t.fatalf("%s: Decoder.ReadValue error: %v", where, err)
                         }
                         tokens = tokens.appending(raw_token(val as string))
                     }
                 }
             }
             if not equal_tokens(tokens, td.tokens) {
-                t.common.fatalf("%s: tokens mismatch:\ngot  %v\nwant %v", where, tokens, td.tokens)
+                t.fatalf("%s: tokens mismatch:\ngot  %v\nwant %v", where, tokens, td.tokens)
             }
         }
     }
@@ -140,14 +140,14 @@ function test_faulty_decoder_inner(mutable t: &testing::T, where: jsontest::Case
                         break
                     }
                     if not errors::is(err, io::err_no_progress) {
-                        t.common.fatalf("%s: %d: Decoder.ReadToken error: %v", where, tokens.length(), err)
+                        t.fatalf("%s: %d: Decoder.ReadToken error: %v", where, tokens.length(), err)
                     }
                     continue
                 }
                 tokens = tokens.appending(tok.clone())
             }
             if not equal_tokens(tokens, td.tokens) {
-                t.common.fatalf("%s: tokens mismatch:\ngot  %s\nwant %s", where, tokens, td.tokens)
+                t.fatalf("%s: tokens mismatch:\ngot  %s\nwant %s", where, tokens, td.tokens)
             }
         }
         "Value" => {
@@ -158,14 +158,14 @@ function test_faulty_decoder_inner(mutable t: &testing::T, where: jsontest::Case
                         break
                     }
                     if not errors::is(err, io::err_no_progress) {
-                        t.common.fatalf("%s: Decoder.ReadValue error: %v", where, err)
+                        t.fatalf("%s: Decoder.ReadValue error: %v", where, err)
                     }
                     continue
                 }
                 let got = val as string
                 let want = strings::trim_space(td.in)
                 if got != want {
-                    t.common.fatalf("%s: Decoder.ReadValue = %s, want %s", where, got, want)
+                    t.fatalf("%s: Decoder.ReadValue = %s, want %s", where, got, want)
                 }
             }
         }
@@ -359,7 +359,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\"", "/0"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\"", "/0"),
@@ -379,7 +379,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\":", "/0"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\":", "/0"),
@@ -399,7 +399,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\":0", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\":0", ""),
@@ -419,7 +419,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\":0,", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("{\"0\":0,", ""),
@@ -439,7 +439,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error("\"", "after object name (expecting ':')").with_pos(" { \"fizz\" ", "/fizz"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error("\"", "after object name (expecting ':')").with_pos(" { \"fizz\" ", "/fizz"),
@@ -459,7 +459,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error(",", "after object name (expecting ':')").with_pos(" { \"fizz\" ", "/fizz"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(",", "after object name (expecting ':')").with_pos(" { \"fizz\" ", "/fizz"),
@@ -479,7 +479,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error("#", "after object name (expecting ':')").with_pos(" { \"fizz\" ", "/fizz"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error("#", "after object name (expecting ':')").with_pos(" { \"fizz\" ", "/fizz"),
@@ -499,7 +499,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error("\"", "after object value (expecting ',' or '}')").with_pos(" { \"fizz\" : \"buzz\" ", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error("\"", "after object value (expecting ',' or '}')").with_pos(" { \"fizz\" : \"buzz\" ", ""),
@@ -519,7 +519,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error(":", "after object value (expecting ',' or '}')").with_pos(" { \"fizz\" : \"buzz\" ", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(":", "after object value (expecting ',' or '}')").with_pos(" { \"fizz\" : \"buzz\" ", ""),
@@ -539,7 +539,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error("#", "after object value (expecting ',' or '}')").with_pos(" { \"fizz\" : \"buzz\" ", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error("#", "after object value (expecting ',' or '}')").with_pos(" { \"fizz\" : \"buzz\" ", ""),
@@ -579,7 +579,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error("}", "at start of string (expecting '\"')").with_pos(" { \"fizz\" : \"buzz\" , ", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("buzz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(",", "at start of value").with_pos(" { \"fizz\" : \"buzz\" ", ""),
@@ -746,10 +746,10 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     in: "{\"0\":0,\"1\":1} ",
     calls: [
         DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '"', want_out: string("1"), want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '0', want_out: uint(1), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '"', want_out: string_val("1"), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '0', want_out: uint_val(1), want_err: nil, want_pointer: "" },
         DecoderMethodCall { want_kind: '}', want_out: end_object, want_err: nil, want_pointer: "" }
     ],
     want_offset: "{\"0\":0,\"1\":1}".length(),
@@ -759,10 +759,10 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
     in: "{\"0\":0,\"0\":0} ",
     calls: [
         DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '"', want_out: string("0"), want_err: nil, want_pointer: "" },
-        DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '"', want_out: string_val("0"), want_err: nil, want_pointer: "" },
+        DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" },
         DecoderMethodCall { want_kind: '}', want_out: end_object, want_err: nil, want_pointer: "" }
     ],
     want_offset: "{\"0\":0,\"0\":0}".length(),
@@ -774,7 +774,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/X"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("X"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '}', want_out: end_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("Y"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '}', want_out: end_object, want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("X"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '}', want_out: end_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("Y"), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '}', want_out: end_object, want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_token,
         want_err: e(err_duplicate_name).with_pos("{\"X\":{},\"Y\":{},", "/X"),
@@ -814,7 +814,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("[0", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("[0", ""),
@@ -834,7 +834,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("[0,", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '0', want_out: uint_val(0), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("[0,", ""),
@@ -854,7 +854,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error("\"", "after array element (expecting ',' or ']')").with_pos(" [ \"fizz\" ", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("fizz"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error("\"", "after array element (expecting ',' or ']')").with_pos(" [ \"fizz\" ", ""),
@@ -899,7 +899,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
 }, struct { name: jsontest::CaseName, opts: [Options], in: string, calls: [DecoderMethodCall], want_offset: integer } {
     name: jsontest::name("InvalidDelim/AfterTopLevel"),
     in: "\"\",",
-    calls: [DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    calls: [DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(",", "at start of value").with_pos("\"\"", ""),
@@ -939,7 +939,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error(",", "after object name (expecting ':')").with_pos("{\"\"", "/"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(",", "after object name (expecting ':')").with_pos("{\"\"", "/"),
@@ -959,7 +959,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("{\"\":", "/"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("{\"\":", "/"),
@@ -979,7 +979,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error(":", "after object value (expecting ',' or '}')").with_pos("{\"\":\"\"", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(":", "after object value (expecting ',' or '}')").with_pos("{\"\":\"\"", ""),
@@ -999,7 +999,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("{\"\":\"\",", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("{\"\":\"\",", ""),
@@ -1039,7 +1039,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: new_invalid_character_error(":", "after array element (expecting ',' or ']')").with_pos("[\"\"", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: new_invalid_character_error(":", "after array element (expecting ',' or ']')").with_pos("[\"\"", ""),
@@ -1059,7 +1059,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(io::err_unexpected_eof).with_pos("[\"\",", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val(""), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: 0,
         want_out: zero_token,
         want_err: e(io::err_unexpected_eof).with_pos("[\"\",", ""),
@@ -1109,7 +1109,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , \"b", "/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , \"b", "/1"),
@@ -1154,7 +1154,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a", "/1/0"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/0" }, DecoderMethodCall {
         want_kind: '[',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a", "/1/0"),
@@ -1184,7 +1184,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ [ \"a2\" , \"b", "/0/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/0" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/0/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/0" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/0/0" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ [ \"a2\" , \"b", "/0/1"),
@@ -1204,12 +1204,12 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a2\" , \"b", "/1/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/0" }, DecoderMethodCall {
         want_kind: '[',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a2\" , \"b", "/1/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/1" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/1/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/1/0" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , [ \"a2\" , \"b", "/1/1"),
@@ -1249,7 +1249,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b", "/a1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b", "/a1"),
@@ -1269,7 +1269,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c", ""),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("b1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("b1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" : \"c", ""),
@@ -1289,7 +1289,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c1\" : \"d", "/c1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("b1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("c1"), want_err: nil, want_pointer: "/c1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("b1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("c1"), want_err: nil, want_pointer: "/c1" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" : \"c1\" : \"d", "/c1"),
@@ -1309,7 +1309,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a", "/a1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
         want_kind: '{',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a", "/a1"),
@@ -1334,12 +1334,12 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b", "/a1/a2"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
         want_kind: '{',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b", "/a1/a2"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b", "/a1/a2"),
@@ -1359,7 +1359,7 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c", "/a1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall { want_kind: '"', want_out: string("b2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall { want_kind: '"', want_out: string_val("b2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c", "/a1"),
@@ -1379,12 +1379,12 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c2\" : \"d", "/a1/c2"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall {
         want_kind: '{',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c2\" : \"d", "/a1/c2"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall { want_kind: '"', want_out: string("b2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall { want_kind: '"', want_out: string("c2"), want_err: nil, want_pointer: "/a1/c2" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall { want_kind: '"', want_out: string_val("b2"), want_err: nil, want_pointer: "/a1/a2" }, DecoderMethodCall { want_kind: '"', want_out: string_val("c2"), want_err: nil, want_pointer: "/a1/c2" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : { \"a2\" : \"b2\" , \"c2\" : \"d", "/a1/c2"),
@@ -1404,12 +1404,12 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , { \"a2\" : \"b", "/1/a2"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/0" }, DecoderMethodCall {
         want_kind: '{',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , { \"a2\" : \"b", "/1/a2"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/1" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/1/a2" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/1/a2" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ \"a1\" , { \"a2\" : \"b", "/1/a2"),
@@ -1429,12 +1429,12 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c1\" : [ \"a2\" , \"b", "/c1/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("b1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string("c1"), want_err: nil, want_pointer: "/c1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("b1"), want_err: nil, want_pointer: "/a1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("c1"), want_err: nil, want_pointer: "/c1" }, DecoderMethodCall {
         want_kind: '[',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c1\" : [ \"a2\" , \"b", "/c1/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/c1" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/c1/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/c1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/c1/0" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" { \"a1\" : \"b1\" , \"c1\" : [ \"a2\" , \"b", "/c1/1"),
@@ -1459,22 +1459,22 @@ let decoder_error_testdata: [struct { name: jsontest::CaseName, opts: [Options],
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/0" }, DecoderMethodCall { want_kind: '"', want_out: string("a1"), want_err: nil, want_pointer: "/0/a1" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/0" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a1"), want_err: nil, want_pointer: "/0/a1" }, DecoderMethodCall {
         want_kind: '[',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string("a2"), want_err: nil, want_pointer: "/0/a1/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a2"), want_err: nil, want_pointer: "/0/a1/0" }, DecoderMethodCall {
         want_kind: '{',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/0/a1/1" }, DecoderMethodCall { want_kind: '"', want_out: string("a3"), want_err: nil, want_pointer: "/0/a1/1/a3" }, DecoderMethodCall { want_kind: '"', want_out: string("b3"), want_err: nil, want_pointer: "/0/a1/1/a3" }, DecoderMethodCall { want_kind: '"', want_out: string("c3"), want_err: nil, want_pointer: "/0/a1/1/c3" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '{', want_out: begin_object, want_err: nil, want_pointer: "/0/a1/1" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a3"), want_err: nil, want_pointer: "/0/a1/1/a3" }, DecoderMethodCall { want_kind: '"', want_out: string_val("b3"), want_err: nil, want_pointer: "/0/a1/1/a3" }, DecoderMethodCall { want_kind: '"', want_out: string_val("c3"), want_err: nil, want_pointer: "/0/a1/1/c3" }, DecoderMethodCall {
         want_kind: '[',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"),
         want_pointer: "",
-    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/0/a1/1/c3" }, DecoderMethodCall { want_kind: '"', want_out: string("a4"), want_err: nil, want_pointer: "/0/a1/1/c3/0" }, DecoderMethodCall {
+    }, DecoderMethodCall { want_kind: '[', want_out: begin_array, want_err: nil, want_pointer: "/0/a1/1/c3" }, DecoderMethodCall { want_kind: '"', want_out: string_val("a4"), want_err: nil, want_pointer: "/0/a1/1/c3/0" }, DecoderMethodCall {
         want_kind: '"',
         want_out: zero_value,
         want_err: e(jsonwire::err_invalid_utf8).with_pos(" [ { \"a1\" : [ \"a2\" , { \"a3\" : \"b3\" , \"c3\" : [ \"a4\" , \"b", "/0/a1/1/c3/1"),
@@ -1504,7 +1504,7 @@ function test_decoder_errors_inner(mutable t: &testing::T, where: jsontest::Case
     for (i, call) in calls {
         let got_kind = dec.peek_kind()
         if got_kind != call.want_kind {
-            t.common.fatalf("%s: %d: Decoder.PeekKind = %v, want %v", where, i, got_kind, call.want_kind)
+            t.fatalf("%s: %d: Decoder.PeekKind = %v, want %v", where, i, got_kind, call.want_kind)
         }
         let mutable got_err: Error = nil
         when call.want_out is {
@@ -1512,35 +1512,35 @@ function test_decoder_errors_inner(mutable t: &testing::T, where: jsontest::Case
                 let mutable got_out = Token {}
                 (got_out, got_err) = dec.read_token()
                 if got_out.string() != want_out.string() {
-                    t.common.fatalf("%s: %d: Decoder.ReadToken = %v, want %v", where, i, got_out, want_out)
+                    t.fatalf("%s: %d: Decoder.ReadToken = %v, want %v", where, i, got_out, want_out)
                 }
             }
             Value as want_out => {
                 let mutable got_out: Value = nil
                 (got_out, got_err) = dec.read_value()
                 if got_out as string != want_out as string {
-                    t.common.fatalf("%s: %d: Decoder.ReadValue = %s, want %s", where, i, got_out, want_out)
+                    t.fatalf("%s: %d: Decoder.ReadValue = %s, want %s", where, i, got_out, want_out)
                 }
             }
         }
         if not equal_error(got_err, call.want_err) {
-            t.common.fatalf("%s: %d: error mismatch:\ngot  %v\nwant %v", where, i, got_err, call.want_err)
+            t.fatalf("%s: %d: error mismatch:\ngot  %v\nwant %v", where, i, got_err, call.want_err)
         }
         if call.want_pointer != "" {
             let got_pointer = dec.stack_pointer()
             if got_pointer != call.want_pointer {
-                t.common.fatalf("%s: %d: Decoder.StackPointer = %s, want %s", where, i, got_pointer, call.want_pointer)
+                t.fatalf("%s: %d: Decoder.StackPointer = %s, want %s", where, i, got_pointer, call.want_pointer)
             }
         }
     }
     let got_offset = dec.input_offset() as integer
     if got_offset != want_offset {
-        t.common.fatalf("%s: Decoder.InputOffset = %v, want %v", where, got_offset, want_offset)
+        t.fatalf("%s: Decoder.InputOffset = %v, want %v", where, got_offset, want_offset)
     }
     let got_unread = dec.s.decode_buffer.unread_buffer() as string
     let want_unread = in[want_offset..]
     if not strings::has_prefix(want_unread, got_unread) {
-        t.common.fatalf("%s: Decoder.UnreadBuffer = %v, want %v", where, got_unread, want_unread)
+        t.fatalf("%s: Decoder.UnreadBuffer = %v, want %v", where, got_unread, want_unread)
     }
 }
 
@@ -1560,7 +1560,7 @@ export function test_buffer_decoder(mutable t: &testing::T) {
     }
     let want = &IoError { action: "read", err: err_buffer_write_after_next }
     if not equal_error(err, want) {
-        t.common.fatalf("error mismatch: got %v, want %v", err, want)
+        t.fatalf("error mismatch: got %v, want %v", err, want)
     }
 }
 
@@ -1583,10 +1583,10 @@ export function test_resumable_decoder(mutable t: &testing::T) {
             let mutable dec = new_decoder(iotest::one_byte_reader(strings::new_reader(want)))
             let (got, err) = dec.read_value()
             if err != nil {
-                t.common.fatalf("Decoder.ReadValue error: %v", err)
+                t.fatalf("Decoder.ReadValue error: %v", err)
             }
             if got as string != want {
-                t.common.fatalf("Decoder.ReadValue = %s, want %s", got, want)
+                t.fatalf("Decoder.ReadValue = %s, want %s", got, want)
             }
         })
     }
@@ -1610,7 +1610,7 @@ export function test_blocking_decoder(mutable t: &testing::T) {
         }() }
         let (tok, err) = dec.read_token()
         if err != nil {
-            t.common.fatalf("Decoder.ReadToken error: %v", err)
+            t.fatalf("Decoder.ReadToken error: %v", err)
         }
         let mutable got = tok.string()
         when tok.kind() is {
@@ -1620,18 +1620,18 @@ export function test_blocking_decoder(mutable t: &testing::T) {
             '{' | '[' => {
                 let (tok, err) = dec.read_token()
                 if err != nil {
-                    t.common.fatalf("Decoder.ReadToken error: %v", err)
+                    t.fatalf("Decoder.ReadToken error: %v", err)
                 }
                 got += tok.string()
             }
         }
         if got != want {
-            t.common.fatalf("ReadTokens = %s, want %s", got, want)
+            t.fatalf("ReadTokens = %s, want %s", got, want)
         }
         {
             let err = err_ch.receive()
             if err != nil {
-                t.common.fatalf("Encoder.WriteValue error: %v", err)
+                t.fatalf("Encoder.WriteValue error: %v", err)
             }
         }
     }
@@ -1641,15 +1641,15 @@ export function test_blocking_decoder(mutable t: &testing::T) {
         }() }
         let (got, err) = dec.read_value()
         if err != nil {
-            t.common.fatalf("Decoder.ReadValue error: %v", err)
+            t.fatalf("Decoder.ReadValue error: %v", err)
         }
         if got as string != want {
-            t.common.fatalf("ReadValue = %s, want %s", got, want)
+            t.fatalf("ReadValue = %s, want %s", got, want)
         }
         {
             let err = err_ch.receive()
             if err != nil {
-                t.common.fatalf("Encoder.WriteValue error: %v", err)
+                t.fatalf("Encoder.WriteValue error: %v", err)
             }
         }
     }
@@ -1696,34 +1696,37 @@ export function test_peekable_decoder(mutable t: &testing::T) {
     let mutable bb = struct { export buffer: &bytes::Buffer } { buffer: &bytes::Buffer {} }
     let mutable d = new_decoder(bb)
     for (i, op) in ops {
-        when op is {
-            PeekKind as op => {
-                {
-                    let got = d.peek_kind()
-                    if got != op.want {
-                        t.common.fatalf("%d: Decoder.PeekKind() = %v, want %v", i, got, op.want)
+        {
+            let op = op
+            when op is {
+                PeekKind as op => {
+                    {
+                        let got = d.peek_kind()
+                        if got != op.want {
+                            t.fatalf("%d: Decoder.PeekKind() = %v, want %v", i, got, op.want)
+                        }
                     }
                 }
-            }
-            ReadToken as op => {
-                let (got_tok, got_err) = d.read_token()
-                let got_kind = got_tok.kind()
-                if got_kind != op.want_kind or not equal_error(got_err, op.want_err) {
-                    t.common.fatalf("%d: Decoder.ReadToken() = (%v, %v), want (%v, %v)", i, got_kind, got_err, op.want_kind, op.want_err)
+                ReadToken as op => {
+                    let (got_tok, got_err) = d.read_token()
+                    let got_kind = got_tok.kind()
+                    if got_kind != op.want_kind or not equal_error(got_err, op.want_err) {
+                        t.fatalf("%d: Decoder.ReadToken() = (%v, %v), want (%v, %v)", i, got_kind, got_err, op.want_kind, op.want_err)
+                    }
                 }
-            }
-            ReadValue as op => {
-                let (got_val, got_err) = d.read_value()
-                let got_kind = got_val.kind()
-                if got_kind != op.want_kind or not equal_error(got_err, op.want_err) {
-                    t.common.fatalf("%d: Decoder.ReadValue() = (%v, %v), want (%v, %v)", i, got_kind, got_err, op.want_kind, op.want_err)
+                ReadValue as op => {
+                    let (got_val, got_err) = d.read_value()
+                    let got_kind = got_val.kind()
+                    if got_kind != op.want_kind or not equal_error(got_err, op.want_err) {
+                        t.fatalf("%d: Decoder.ReadValue() = (%v, %v), want (%v, %v)", i, got_kind, got_err, op.want_kind, op.want_err)
+                    }
                 }
-            }
-            WriteString as op => {
-                bb.buffer.write_string(op.in)
-            }
-            _ => {
-                panic(fmt::sprintf("unknown operation: %T", op))
+                WriteString as op => {
+                    bb.buffer.write_string(op.in)
+                }
+                _ => {
+                    panic(fmt::sprintf("unknown operation: %T", op))
+                }
             }
         }
     }
@@ -1739,27 +1742,27 @@ export function test_decoder_reset(mutable t: &testing::T) {
     t.run("Test capacity preservation", function(mutable t: &testing::T) {
         let (val1, mutable err) = dec.read_value()
         if err != nil {
-            t.common.fatalf("first ReadValue failed: %v", err)
+            t.fatalf("first ReadValue failed: %v", err)
         }
         if val1 as string != large_json {
-            t.common.fatalf("first ReadValue = %q, want %q", val1, large_json)
+            t.fatalf("first ReadValue = %q, want %q", val1, large_json)
         }
         let initial_capacity = dec.s.decode_buffer.buf.capacity()
         if initial_capacity == 0 {
-            t.common.fatalf("expected non-zero buffer capacity after first use")
+            t.fatalf("expected non-zero buffer capacity after first use")
         }
         dec.reset(strings::new_reader(large_json))
         let preserved_capacity = dec.s.decode_buffer.buf.capacity()
         if preserved_capacity < initial_capacity {
-            t.common.fatalf("buffer capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
+            t.fatalf("buffer capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
         }
         let mutable val2: Value = nil
         (val2, err) = dec.read_value()
         if err != nil {
-            t.common.fatalf("second ReadValue failed: %v", err)
+            t.fatalf("second ReadValue failed: %v", err)
         }
         if val2 as string != large_json {
-            t.common.fatalf("second ReadValue = %q, want %q", val2, large_json)
+            t.fatalf("second ReadValue = %q, want %q", val2, large_json)
         }
     })
     let mutable bb_buf: [byte] = nil
@@ -1769,26 +1772,26 @@ export function test_decoder_reset(mutable t: &testing::T) {
         bb_buf = bb.bytes()
         let (val3, err) = dec.read_value()
         if err != nil {
-            t.common.fatalf("fourth ReadValue failed: %v", err)
+            t.fatalf("fourth ReadValue failed: %v", err)
         }
         if val3 as string != large_json {
-            t.common.fatalf("fourth ReadValue = %q, want %q", val3, large_json)
+            t.fatalf("fourth ReadValue = %q, want %q", val3, large_json)
         }
         if dec.s.decode_buffer.buf.length() == 0 or bb_buf.length() == 0 or &dec.s.decode_buffer.buf[0] != &bb_buf[0] {
-            t.common.fatalf("decoder buffer does not alias bytes.Buffer")
+            t.fatalf("decoder buffer does not alias bytes.Buffer")
         }
     })
     t.run("Test aliasing removed after Reset", function(mutable t: &testing::T) {
         dec.reset(strings::new_reader(large_json))
         let (val4, err) = dec.read_value()
         if err != nil {
-            t.common.fatalf("fifth ReadValue failed: %v", err)
+            t.fatalf("fifth ReadValue failed: %v", err)
         }
         if val4 as string != large_json {
-            t.common.fatalf("fourth ReadValue = %q, want %q", val4, large_json)
+            t.fatalf("fourth ReadValue = %q, want %q", val4, large_json)
         }
         if dec.s.decode_buffer.buf.length() == 0 or bb_buf.length() == 0 or &dec.s.decode_buffer.buf[0] == &bb_buf[0] {
-            t.common.fatalf("decoder buffer aliases bytes.Buffer")
+            t.fatalf("decoder buffer aliases bytes.Buffer")
         }
     })
 }

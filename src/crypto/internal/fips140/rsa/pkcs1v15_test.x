@@ -29,12 +29,12 @@ export function test_hash_prefixes(mutable t: &testing::T) {
     for (h, oid) in prefixes {
         let (mutable want, err) = asn1::marshal(struct { export hash_algorithm: pkix::AlgorithmIdentifier, export hash: [byte] } { hash_algorithm: pkix::AlgorithmIdentifier { algorithm: oid, parameters: asn1::null_raw_value }, hash: ([byte])::with_length(h.size()) })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         want = want[..<want.length() - h.size()]
         let got = hash_prefixes[h.string()]
         if not bytes::equal(got, want) {
-            t.common.errorf("%s: got %x, want %x", h, got, want)
+            t.errorf("%s: got %x, want %x", h, got, want)
         }
     }
 }

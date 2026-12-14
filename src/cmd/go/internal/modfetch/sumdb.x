@@ -77,13 +77,13 @@ function lookup_sum_db(mod: module_val::Version) -> (string, [string], Error) {
     return (db_name, lines, nil)
 }
 
-let mutable db_once = sync::Once {}
+let mutable db_once: sync::Once
 
-let mutable db_name: string = ""
+let mutable db_name: string
 
-let mutable dbs: [&DbClient] = nil
+let mutable dbs: [&DbClient]
 
-let mutable db_err: Error = nil
+let mutable db_err: Error
 
 function db_dial() -> (string, [&DbClient], Error) {
     let mutable dbs: [&DbClient] = nil
@@ -306,19 +306,19 @@ export function (c: &DbClient).write_config(file: string, old: [byte], new: [byt
         return sumdb::err_write_conflict
     }
     {
-        let (_, err) = f.os_file.file.seek(0, 0)
+        let (_, err) = f.seek(0, 0)
         if err != nil {
             return err
         }
     }
     {
-        let err = f.os_file.file.truncate(0)
+        let err = f.truncate(0)
         if err != nil {
             return err
         }
     }
     {
-        let (_, err) = f.os_file.file.write(new)
+        let (_, err) = f.write(new)
         if err != nil {
             return err
         }

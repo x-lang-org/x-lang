@@ -321,7 +321,7 @@ export function (mutable s: &Summarizer).event(ev: &Event) {
                                 if creator_g != nil and creator_g.goroutine_summary.active_regions.length() > 0 {
                                     let regions = creator_g.goroutine_summary.active_regions
                                     let s = regions[regions.length() - 1]
-                                    g.goroutine_summary.active_regions = [&UserRegionSummary { s.task_id, ev }]
+                                    g.goroutine_summary.active_regions = [&UserRegionSummary { task_id: s.task_id, start: ev }]
                                 }
                             }
                             s.gs[g.id] = g

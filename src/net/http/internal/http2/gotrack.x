@@ -25,7 +25,7 @@ export let debug_goroutines = os::getenv("DEBUG_HTTP2_GOROUTINES") == "1"
 // Disable task debugging during individual tests with an atomic bool.
 // (Note that it's safe to enable/disable debugging mid-test, so the actual race condition
 // here is harmless.)
-let mutable disable_debug_goroutines = atomic::Bool {}
+let mutable disable_debug_goroutines: atomic::Bool
 
 type GoroutineLock = uint64
 

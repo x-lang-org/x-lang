@@ -21,11 +21,11 @@ import cmd.compile.internal.types
 import cmd.compile.internal.walk
 import cmd.internal.obj
 
-let mutable compilequeue: [&ir::Func] = nil
+let mutable compilequeue: [&ir::Func]
 
 function enqueue_func(mutable fn: &ir::Func, mutable sym_ab_is: &ssagen::SymABIs) {
     if ir::cur_func != nil {
-        base::fatalf_at(fn.mini_node.pos(), "enqueueFunc %v inside %v", fn, ir::cur_func)
+        base::fatalf_at(fn.pos(), "enqueueFunc %v inside %v", fn, ir::cur_func)
     }
     if ir::func_name(fn) == "_" {
         return

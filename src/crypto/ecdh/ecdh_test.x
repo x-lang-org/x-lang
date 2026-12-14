@@ -6,7 +6,6 @@
 module ecdh_test
 
 import bytes
-import crypto
 import crypto.cipher
 import crypto.ecdh
 import crypto.rand
@@ -26,47 +25,47 @@ export function test_ecdh(t: &testing::T) {
     test_all_curves(t, function(mutable t: &testing::T, curve: ecdh::Curve) {
         let (mutable alice_key, mutable err) = curve.generate_key(rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable bob_key: &ecdh::PrivateKey = nil
         (bob_key, err) = curve.generate_key(rand::reader)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable alice_pub_key: &ecdh::PublicKey = nil
         (alice_pub_key, err) = curve.new_public_key(alice_key.public_key().bytes())
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         if not bytes::equal(alice_key.public_key().bytes(), alice_pub_key.bytes()) {
-            t.common.error("encoded and decoded public keys are different")
+            t.error("encoded and decoded public keys are different")
         }
         if not alice_key.public_key().equal(alice_pub_key) {
-            t.common.error("encoded and decoded public keys are different")
+            t.error("encoded and decoded public keys are different")
         }
         let mutable alice_priv_key: &ecdh::PrivateKey = nil
         (alice_priv_key, err) = curve.new_private_key(alice_key.bytes())
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         if not bytes::equal(alice_key.bytes(), alice_priv_key.bytes()) {
-            t.common.error("encoded and decoded private keys are different")
+            t.error("encoded and decoded private keys are different")
         }
         if not alice_key.equal(alice_priv_key) {
-            t.common.error("encoded and decoded private keys are different")
+            t.error("encoded and decoded private keys are different")
         }
         let mutable bob_secret: [byte] = nil
         (bob_secret, err) = bob_key.ecdh(alice_key.public_key())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable alice_secret: [byte] = nil
         (alice_secret, err) = alice_key.ecdh(bob_key.public_key())
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not bytes::equal(bob_secret, alice_secret) {
-            t.common.error("two ECDH computations came out different")
+            t.error("two ECDH computations came out different")
         }
     })
 }
@@ -87,13 +86,13 @@ export function test_generate_key(t: &testing::T) {
         let r = &CountingReader { r: rand::reader }
         let (mutable k, err) = curve.generate_key(r)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let got = r.n
             let expected = k.bytes().length() + 1
             if got > expected {
-                t.common.errorf("expected GenerateKey to consume at most %v bytes, got %v", expected, got)
+                t.errorf("expected GenerateKey to consume at most %v bytes, got %v", expected, got)
             }
         }
     })
@@ -131,23 +130,23 @@ export function test_vectors(t: &testing::T) {
         let v = vectors[curve]
         let (mutable key, mutable err) = curve.new_private_key(hex_decode(t, v.private_key))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not bytes::equal(key.public_key().bytes(), hex_decode(t, v.public_key)) {
-            t.common.error("public key derived from the private key does not match")
+            t.error("public key derived from the private key does not match")
         }
         let mutable peer: &ecdh::PublicKey = nil
         (peer, err) = curve.new_public_key(hex_decode(t, v.peer_public_key))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable secret: [byte] = nil
         (secret, err) = key.ecdh(peer)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if not bytes::equal(secret, hex_decode(t, v.shared_secret)) {
-            t.common.errorf("shared secret does not match: %x %x %s %x", secret, sha256::sum256(secret), v.shared_secret, sha256::sum256(hex_decode(t, v.shared_secret)))
+            t.errorf("shared secret does not match: %x %x %s %x", secret, sha256::sum256(secret), v.shared_secret, sha256::sum256(hex_decode(t, v.shared_secret)))
         }
     })
 }
@@ -155,7 +154,7 @@ export function test_vectors(t: &testing::T) {
 function hex_decode(mutable t: &testing::T, s: string) -> [byte] {
     let (b, err) = hex::decode_string(s)
     if err != nil {
-        t.common.fatal("invalid hex string:", s)
+        t.fatal("invalid hex string:", s)
     }
     return b
 }
@@ -164,7 +163,7 @@ export function test_string(t: &testing::T) {
     test_all_curves(t, function(mutable t: &testing::T, curve: ecdh::Curve) {
         let s = fmt::sprintf("%s", curve)
         if s[..<1] != "P" and s[..<1] != "X" {
-            t.common.errorf("unexpected Curve string encoding: %q", s)
+            t.errorf("unexpected Curve string encoding: %q", s)
         }
     })
 }
@@ -185,20 +184,20 @@ export function test_x25519_failure(mutable t: &testing::T) {
 function test_x25519_failure_inner(mutable t: &testing::T, private: [byte], public: [byte]) {
     let (mutable priv, mutable err) = ecdh::x25519().new_private_key(private)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable pub: &ecdh::PublicKey = nil
     (pub, err) = ecdh::x25519().new_public_key(public)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable secret: [byte] = nil
     (secret, err) = priv.ecdh(pub)
     if err == nil {
-        t.common.error("expected ECDH error")
+        t.error("expected ECDH error")
     }
     if secret != nil {
-        t.common.errorf("unexpected ECDH output: %x", secret)
+        t.errorf("unexpected ECDH output: %x", secret)
     }
 }
 
@@ -245,11 +244,11 @@ export function test_new_private_key(t: &testing::T) {
         for input in invalid_private_keys[curve] {
             let (k, err) = curve.new_private_key(hex_decode(t, input))
             if err == nil {
-                t.common.errorf("unexpectedly accepted %q", input)
+                t.errorf("unexpectedly accepted %q", input)
             } else if k != nil {
-                t.common.error("PrivateKey was not nil on error")
+                t.error("PrivateKey was not nil on error")
             } else if strings::contains(err.error(), "boringcrypto") {
-                t.common.errorf("boringcrypto error leaked out: %v", err)
+                t.errorf("boringcrypto error leaked out: %v", err)
             }
         }
     })
@@ -288,11 +287,11 @@ export function test_new_public_key(t: &testing::T) {
         for input in invalid_public_keys[curve] {
             let (k, err) = curve.new_public_key(hex_decode(t, input))
             if err == nil {
-                t.common.errorf("unexpectedly accepted %q", input)
+                t.errorf("unexpectedly accepted %q", input)
             } else if k != nil {
-                t.common.error("PublicKey was not nil on error")
+                t.error("PublicKey was not nil on error")
             } else if strings::contains(err.error(), "boringcrypto") {
-                t.common.errorf("boringcrypto error leaked out: %v", err)
+                t.errorf("boringcrypto error leaked out: %v", err)
             }
         }
     })
@@ -317,13 +316,13 @@ export function benchmark_ecdh(b: &testing::B) {
     benchmark_all_curves(b, function(mutable b: &testing::B, curve: ecdh::Curve) {
         let (c, mutable err) = chacha20::new_unauthenticated_cipher(([byte])::with_length(32), ([byte])::with_length(12))
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         let rand = cipher::StreamReader { s: c, r: zero_reader }
         let mutable peer_key: &ecdh::PrivateKey = nil
         (peer_key, err) = curve.generate_key(rand)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         let peer_share = peer_key.public_key().bytes()
         b.reset_timer()
@@ -334,18 +333,18 @@ export function benchmark_ecdh(b: &testing::B) {
             while i < b.n {
                 let (mutable key, mutable err) = curve.generate_key(rand)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 let share = key.public_key().bytes()
                 let mutable peer_pub_key: &ecdh::PublicKey = nil
                 (peer_pub_key, err) = curve.new_public_key(peer_share)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 let mutable secret: [byte] = nil
                 (secret, err) = key.ecdh(peer_pub_key)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 allocations_sink ^= secret[0] ^ share[0]
                 i += 1
@@ -386,20 +385,20 @@ const LINKER_TEST_PROGRAM = "\npackage main\nimport \"crypto/ecdh\"\nimport \"cr
 // avoid warning about a curve-specific vulnerability if that curve is not used.
 export function test_linker(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("test requires running 'go build'")
+        t.skip("test requires running 'go build'")
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let hello = filepath::join(dir, "hello.go")
     let err = os::write_file(hello, LINKER_TEST_PROGRAM as [byte], 0o664)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let run = function(args: [string]...) -> string {
         let mutable cmd = testenv::command(t, args[0], args[1..]...)
         cmd.dir = dir
         let (out, err) = testenv::clean_cmd_env(cmd).combined_output()
         if err != nil {
-            t.common.fatalf("%v: %v\n%s", args, err, out as string)
+            t.fatalf("%v: %v\n%s", args, err, out as string)
         }
         return out as string
     }
@@ -407,7 +406,7 @@ export function test_linker(mutable t: &testing::T) {
     {
         let out = run("./hello.exe")
         if out != "OK\n" {
-            t.common.error("unexpected output:", out)
+            t.error("unexpected output:", out)
         }
     }
     let mutable consistent: boolean = false
@@ -418,11 +417,11 @@ export function test_linker(mutable t: &testing::T) {
             consistent = true
         }
         if strings::contains(symbol, "p224") or strings::contains(symbol, "p384") or strings::contains(symbol, "p521") {
-            t.common.errorf("unexpected symbol in program using only ecdh.P256: %s", match[1])
+            t.errorf("unexpected symbol in program using only ecdh.P256: %s", match[1])
         }
     }
     if not consistent {
-        t.common.error("no P256 symbols found in program using ecdh.P256, test is broken")
+        t.error("no P256 symbols found in program using ecdh.P256, test is broken")
     }
 }
 
@@ -431,7 +430,7 @@ export function test_mismatched_curves(mutable t: &testing::T) {
     for priv_curve in curves {
         let (mutable priv, err) = priv_curve.curve.generate_key(rand::reader)
         if err != nil {
-            t.common.fatalf("failed to generate test key: %s", err)
+            t.fatalf("failed to generate test key: %s", err)
         }
         for pub_curve in curves {
             if priv_curve == pub_curve {
@@ -440,12 +439,12 @@ export function test_mismatched_curves(mutable t: &testing::T) {
             t.run(fmt::sprintf("%s/%s", priv_curve.name, pub_curve.name), function(mutable t: &testing::T) {
                 let (mutable pub, mutable err) = pub_curve.curve.generate_key(rand::reader)
                 if err != nil {
-                    t.common.fatalf("failed to generate test key: %s", err)
+                    t.fatalf("failed to generate test key: %s", err)
                 }
                 let expected = "crypto/ecdh: private key and public key curves do not match"
                 (_, err) = priv.ecdh(pub.public_key())
                 if err.error() != expected {
-                    t.common.fatalf("unexpected error: want %q, got %q", expected, err)
+                    t.fatalf("unexpected error: want %q, got %q", expected, err)
                 }
             })
         }

@@ -24,7 +24,7 @@ export function test(mutable t: &testing::T) {
                     fn(t)
                 }
                 if fns.length() == 0 {
-                    t.common.errorf("no functions tested")
+                    t.errorf("no functions tested")
                 }
             })
         }
@@ -41,11 +41,11 @@ export function test(mutable t: &testing::T) {
     }
     let check_list = function(mutable t: &testing::T, desc: string, list: [module_val::Version], err: Error, val: string) {
         if err != nil {
-            t.common.fatalf("%s: %v", desc, err)
+            t.fatalf("%s: %v", desc, err)
         }
         let vs = ms(strings::fields(val))
         if not reflect::deep_equal(list, vs) {
-            t.common.errorf("%s = %v, want %v", desc, list, vs)
+            t.errorf("%s = %v, want %v", desc, list, vs)
         }
     }
     for line in strings::split(tests, "\n") {
@@ -55,18 +55,18 @@ export function test(mutable t: &testing::T) {
         }
         let i = strings::index(line, ":")
         if i < 0 {
-            t.common.fatalf("missing colon: %q", line)
+            t.fatalf("missing colon: %q", line)
         }
         let key = strings::trim_space(line[..<i])
         let val = strings::trim_space(line[i + 1..])
         if key == "" {
-            t.common.fatalf("missing key: %q", line)
+            t.fatalf("missing key: %q", line)
         }
         let kf = strings::fields(key)
         when kf[0] is {
             "name" => {
                 if kf.length() != 1 {
-                    t.common.fatalf("name takes no arguments: %q", line)
+                    t.fatalf("name takes no arguments: %q", line)
                 }
                 flush()
                 reqs = ReqsMap::new()
@@ -76,7 +76,7 @@ export function test(mutable t: &testing::T) {
             }
             "build" => {
                 if kf.length() != 2 {
-                    t.common.fatalf("build takes one argument: %q", line)
+                    t.fatalf("build takes one argument: %q", line)
                 }
                 fns = fns.appending(function(t: &testing::T) {
                     let (list, err) = build_list([m(kf[1])], reqs)
@@ -86,7 +86,7 @@ export function test(mutable t: &testing::T) {
             }
             "upgrade*" => {
                 if kf.length() != 2 {
-                    t.common.fatalf("upgrade* takes one argument: %q", line)
+                    t.fatalf("upgrade* takes one argument: %q", line)
                 }
                 fns = fns.appending(function(t: &testing::T) {
                     let (list, err) = upgrade_all(m(kf[1]), reqs)
@@ -96,7 +96,7 @@ export function test(mutable t: &testing::T) {
             }
             "upgradereq" => {
                 if kf.length() < 2 {
-                    t.common.fatalf("upgrade takes at least one argument: %q", line)
+                    t.fatalf("upgrade takes at least one argument: %q", line)
                 }
                 fns = fns.appending(function(t: &testing::T) {
                     let (mutable list, mutable err) = upgrade(m(kf[1]), reqs, ms(kf[2..])...)
@@ -114,7 +114,7 @@ export function test(mutable t: &testing::T) {
             }
             "upgrade" => {
                 if kf.length() < 2 {
-                    t.common.fatalf("upgrade takes at least one argument: %q", line)
+                    t.fatalf("upgrade takes at least one argument: %q", line)
                 }
                 fns = fns.appending(function(t: &testing::T) {
                     let (list, err) = upgrade(m(kf[1]), reqs, ms(kf[2..])...)
@@ -124,7 +124,7 @@ export function test(mutable t: &testing::T) {
             }
             "downgrade" => {
                 if kf.length() < 2 {
-                    t.common.fatalf("downgrade takes at least one argument: %q", line)
+                    t.fatalf("downgrade takes at least one argument: %q", line)
                 }
                 fns = fns.appending(function(t: &testing::T) {
                     let (list, err) = downgrade(m(kf[1]), reqs, ms(kf[1..])...)
@@ -134,7 +134,7 @@ export function test(mutable t: &testing::T) {
             }
             "req" => {
                 if kf.length() < 2 {
-                    t.common.fatalf("req takes at least one argument: %q", line)
+                    t.fatalf("req takes at least one argument: %q", line)
                 }
                 fns = fns.appending(function(t: &testing::T) {
                     let (list, err) = req(m(kf[1]), kf[2..], reqs)
@@ -155,7 +155,7 @@ export function test(mutable t: &testing::T) {
             reqs[m(key)] = rs
             continue
         }
-        t.common.fatalf("bad line: %q", line)
+        t.fatalf("bad line: %q", line)
     }
     flush()
 }

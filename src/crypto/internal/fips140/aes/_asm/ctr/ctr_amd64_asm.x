@@ -101,32 +101,32 @@ function ctr_blocks(num_blocks: integer) {
             }
         }
     }
-    aes_round_start(blocks, Mem { xk })
+    aes_round_start(blocks, Mem { base: xk })
     addq(imm(16), xk)
     subq(imm(12), rounds)
     je(label_ref("enc192"))
     jb(label_ref("enc128"))
-    aes_round(blocks, Mem { xk })
-    aes_round(blocks, Mem { xk }.offset(16))
+    aes_round(blocks, Mem { base: xk })
+    aes_round(blocks, Mem { base: xk }.offset(16))
     addq(imm(32), xk)
     label("enc192")
-    aes_round(blocks, Mem { xk })
-    aes_round(blocks, Mem { xk }.offset(16))
+    aes_round(blocks, Mem { base: xk })
+    aes_round(blocks, Mem { base: xk }.offset(16))
     addq(imm(32), xk)
     label("enc128")
     {
         let mutable i = 0
         while i < 9 {
-            aes_round(blocks, Mem { xk }.offset(16 * i))
+            aes_round(blocks, Mem { base: xk }.offset(16 * i))
             i += 1
         }
     }
-    aes_round_last(blocks, Mem { xk }.offset(16 * 9))
+    aes_round_last(blocks, Mem { base: xk }.offset(16 * 9))
     for (i, b) in blocks {
         let x = xmm()
-        movups(Mem { src }.offset(16 * i), x)
+        movups(Mem { base: src }.offset(16 * i), x)
         pxor(b, x)
-        movups(x, Mem { dst }.offset(16 * i))
+        movups(x, Mem { base: dst }.offset(16 * i))
     }
     ret()
 }

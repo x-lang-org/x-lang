@@ -6,6 +6,7 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 // func xorBytesRISCV64(dst, a, b *byte, n int, hasV bool)

@@ -19,20 +19,20 @@ export function test_user_agent(mutable t: &testing::T) {
     defer ts.close()
     let (u, mutable err) = url::parse(ts.url)
     if err != nil {
-        t.common.fatal("parse httptest url:", err)
+        t.fatal("parse httptest url:", err)
     }
     let mutable res: &Response = nil
     (res, err) = get(INSECURE, u)
     if err != nil {
-        t.common.error("http get:", err)
+        t.error("http get:", err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.error("read response body:", err)
+        t.error("read response body:", err)
     }
     let got_user_agent = bytes::trim_space(b) as string
     if got_user_agent != USER_AGENT {
-        t.common.errorf("User-Agent: %s, want %s", got_user_agent, USER_AGENT)
+        t.errorf("User-Agent: %s, want %s", got_user_agent, USER_AGENT)
     }
 }

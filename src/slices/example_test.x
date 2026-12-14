@@ -253,7 +253,7 @@ export function example_grow() {
 }
 
 export function example_clip() {
-    let a: [integer; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    let a = ([integer; 10]) { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }
     let s = a[..<4].with_max_capacity(10)
     let clip = slices::clip(s)
     fmt::println(s.capacity())

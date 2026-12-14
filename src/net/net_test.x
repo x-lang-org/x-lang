@@ -19,14 +19,14 @@ import net.netip
 export function test_close_read(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     t.parallel()
     for network in ["tcp", "unix", "unixpacket"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("network %s is not testable on the current platform", network)
+                t.skipf("network %s is not testable on the current platform", network)
             }
             t.parallel()
             let ln = new_local_listener(t, network)
@@ -38,7 +38,7 @@ export function test_close_read(mutable t: &testing::T) {
             defer ln.close()
             let (c, mutable err) = dial(ln.addr().network(), ln.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             when network is {
                 "unix" | "unixpacket" => {
@@ -58,16 +58,16 @@ export function test_close_read(mutable t: &testing::T) {
                 {
                     let perr = parse_close_error(err, true)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let b: [byte; 1] = ([byte; 1])::zero()
             let mutable n: integer = 0
             (n, err) = c.read(b[..])
             if n != 0 or err == nil {
-                t.common.fatalf("got (%d, %v); want (0, error)", n, err)
+                t.fatalf("got (%d, %v); want (0, error)", n, err)
             }
         })
     }
@@ -76,7 +76,7 @@ export function test_close_read(mutable t: &testing::T) {
 export function test_close_write(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     t.parallel()
@@ -87,13 +87,13 @@ export function test_close_write(mutable t: &testing::T) {
     for network in ["tcp", "unix", "unixpacket"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("network %s is not testable on the current platform", network)
+                t.skipf("network %s is not testable on the current platform", network)
             }
             t.parallel()
             let handler = function(ls: &LocalServer, ln: Listener) {
                 let (c, mutable err) = ln.accept()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 if runtime::GOOS == "windows" or (runtime::GOOS == "darwin" and runtime::GOARCH == "arm64") {
@@ -107,7 +107,7 @@ export function test_close_write(mutable t: &testing::T) {
                 let mutable n: integer = 0
                 (n, err) = c.read(b[..])
                 if n != 0 or err != io::eof {
-                    t.common.errorf("got (%d, %v); want (0, io.EOF)", n, err)
+                    t.errorf("got (%d, %v); want (0, io.EOF)", n, err)
                     return
                 }
                 when c is {
@@ -122,15 +122,15 @@ export function test_close_write(mutable t: &testing::T) {
                     {
                         let perr = parse_close_error(err, true)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 (n, err) = c.write(b[..])
                 if err == nil {
-                    t.common.errorf("got (%d, %v); want (any, error)", n, err)
+                    t.errorf("got (%d, %v); want (any, error)", n, err)
                     return
                 }
             }
@@ -139,12 +139,12 @@ export function test_close_write(mutable t: &testing::T) {
             {
                 let err = ls.buildup(handler)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let (c, mutable err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not deadline.is_zero() {
                 c.set_deadline(deadline)
@@ -167,20 +167,20 @@ export function test_close_write(mutable t: &testing::T) {
                 {
                     let perr = parse_close_error(err, true)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let b: [byte; 1] = ([byte; 1])::zero()
             let mutable n: integer = 0
             (n, err) = c.read(b[..])
             if n != 0 or err != io::eof {
-                t.common.fatalf("got (%d, %v); want (0, io.EOF)", n, err)
+                t.fatalf("got (%d, %v); want (0, io.EOF)", n, err)
             }
             (n, err) = c.write(b[..])
             if err == nil {
-                t.common.fatalf("got (%d, %v); want (any, error)", n, err)
+                t.fatalf("got (%d, %v); want (any, error)", n, err)
             }
         })
     }
@@ -191,7 +191,7 @@ export function test_conn_close(mutable t: &testing::T) {
     for network in ["tcp", "unix", "unixpacket"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("network %s is not testable on the current platform", network)
+                t.skipf("network %s is not testable on the current platform", network)
             }
             t.parallel()
             let ln = new_local_listener(t, network)
@@ -203,7 +203,7 @@ export function test_conn_close(mutable t: &testing::T) {
             defer ln.close()
             let (c, mutable err) = dial(ln.addr().network(), ln.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             when network is {
                 "unix" | "unixpacket" => {
@@ -217,17 +217,17 @@ export function test_conn_close(mutable t: &testing::T) {
                     {
                         let perr = parse_close_error(err, false)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let b: [byte; 1] = ([byte; 1])::zero()
             let mutable n: integer = 0
             (n, err) = c.read(b[..])
             if n != 0 or err == nil {
-                t.common.fatalf("got (%d, %v); want (0, error)", n, err)
+                t.fatalf("got (%d, %v); want (0, error)", n, err)
             }
         })
     }
@@ -238,7 +238,7 @@ export function test_listener_close(mutable t: &testing::T) {
     for network in ["tcp", "unix", "unixpacket"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("network %s is not testable on the current platform", network)
+                t.skipf("network %s is not testable on the current platform", network)
             }
             t.parallel()
             let ln = new_local_listener(t, network)
@@ -253,16 +253,16 @@ export function test_listener_close(mutable t: &testing::T) {
                     {
                         let perr = parse_close_error(err, false)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let (c, err) = ln.accept()
             if err == nil {
                 c.close()
-                t.common.fatal("should fail")
+                t.fatal("should fail")
             }
         })
     }
@@ -273,7 +273,7 @@ export function test_packet_conn_close(mutable t: &testing::T) {
     for network in ["udp", "unixgram"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("network %s is not testable on the current platform", network)
+                t.skipf("network %s is not testable on the current platform", network)
             }
             t.parallel()
             let c = new_local_packet_listener(t, network)
@@ -289,16 +289,16 @@ export function test_packet_conn_close(mutable t: &testing::T) {
                     {
                         let perr = parse_close_error(err, false)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let b: [byte; 1] = ([byte; 1])::zero()
             let (n, _, err) = c.read_from(b[..])
             if n != 0 or err == nil {
-                t.common.fatalf("got (%d, %v); want (0, error)", n, err)
+                t.fatalf("got (%d, %v); want (0, error)", n, err)
             }
         })
     }
@@ -308,7 +308,7 @@ export function test_packet_conn_close(mutable t: &testing::T) {
 export function test_accept_ignore_aborted_conn_request(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("%s does not have full support of socktest", runtime::GOOS)
+            t.skipf("%s does not have full support of socktest", runtime::GOOS)
         }
     }
     let syserr = Channel<Error>::new()
@@ -349,16 +349,16 @@ export function test_accept_ignore_aborted_conn_request(mutable t: &testing::T) 
     {
         let err = ls.buildup(handler)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (c, err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     c.close()
     for err in operr {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -367,7 +367,7 @@ export function test_zero_byte_read(mutable t: &testing::T) {
     for network in ["tcp", "unix", "unixpacket"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("network %s is not testable on the current platform", network)
+                t.skipf("network %s is not testable on the current platform", network)
             }
             t.parallel()
             let ln = new_local_listener(t, network)
@@ -384,13 +384,13 @@ export function test_zero_byte_read(mutable t: &testing::T) {
                 defer connc.close()
                 let (c, err) = ln.accept()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
                 connc.send(c)
             }() }
             let (c, mutable err) = dial(network, ln.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer c.close()
             let sc = connc.receive()
@@ -404,14 +404,14 @@ export function test_zero_byte_read(mutable t: &testing::T) {
             let mutable n: integer = 0
             (n, err) = c.read(nil)
             if n != 0 or err != nil {
-                t.common.errorf("%s: zero byte client read = %v, %v; want 0, nil", network, n, err)
+                t.errorf("%s: zero byte client read = %v, %v; want 0, nil", network, n, err)
             }
             if runtime::GOOS == "windows" {
                 concurrently { io::write_string(c, "a") }
             }
             (n, err) = sc.read(nil)
             if n != 0 or err != nil {
-                t.common.errorf("%s: zero byte server read = %v, %v; want 0, nil", network, n, err)
+                t.errorf("%s: zero byte server read = %v, %v; want 0, nil", network, n, err)
             }
         })
     }
@@ -421,7 +421,7 @@ export function test_zero_byte_read(mutable t: &testing::T) {
 // runs peer1 and peer2 concurrently. withTCPConnPair returns when
 // both have completed.
 function with_tcp_conn_pair(mutable t: &testing::T, peer1: (&TCPConn) -> Error, peer2: (&TCPConn) -> Error) {
-    t.common.helper()
+    t.helper()
     let ln = new_local_listener(t, "tcp")
     defer ln.close()
     let errc = Channel<Error>::new(2)
@@ -451,7 +451,7 @@ function with_tcp_conn_pair(mutable t: &testing::T, peer1: (&TCPConn) -> Error, 
             {
                 let err = errc.receive()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             i += 1
@@ -529,7 +529,7 @@ export function test_close_unblocks_read_udp(mutable t: &testing::T) {
     }()
     let (pc, mutable err) = listen_packet("udp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     time::after_func(250 * time::MILLISECOND, function() {
         mu.lock()
@@ -537,7 +537,7 @@ export function test_close_unblocks_read_udp(mutable t: &testing::T) {
         if done {
             return
         }
-        t.common.logf("closing conn...")
+        t.logf("closing conn...")
         pc.close()
     })
     let mutable timer = time::after_func(time::SECOND * 10, function() {
@@ -548,9 +548,9 @@ export function test_close_unblocks_read_udp(mutable t: &testing::T) {
     let mutable src = netip::AddrPort {}
     (n, src, err) = (assert_as<&UDPConn>(pc)).read_from_udp_addr_port([])
     if n > 0 {
-        t.common.fatalf("unexpected Read success from ReadFromUDPAddrPort; read %d bytes from %v, err=%v", n, src, err)
+        t.fatalf("unexpected Read success from ReadFromUDPAddrPort; read %d bytes from %v, err=%v", n, src, err)
     }
-    t.common.logf("got expected UDP read error")
+    t.logf("got expected UDP read error")
 }
 
 // Issue 24808: verify that ECONNRESET is not temporary for read.
@@ -576,24 +576,24 @@ export function test_not_temporary_read(mutable t: &testing::T) {
     let (ss, mutable err) = dial("tcp", ln.addr().string())
     dialed.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ss.close()
     (_, err) = ss.read([0])
     if err == nil {
-        t.common.fatal("Read succeeded unexpectedly")
+        t.fatal("Read succeeded unexpectedly")
     } else if err == io::eof {
         if runtime::GOOS == "plan9" {
             return
         }
-        t.common.fatal("Read unexpectedly returned io.EOF after socket was abruptly closed")
+        t.fatal("Read unexpectedly returned io.EOF after socket was abruptly closed")
     }
     {
         let (ne, ok) = try_as<ErrorValue>(err)
         if not ok {
-            t.common.errorf("Read error does not implement net.Error: %v", err)
+            t.errorf("Read error does not implement net.Error: %v", err)
         } else if ne.temporary() {
-            t.common.errorf("Read error is unexpectedly temporary: %v", err)
+            t.errorf("Read error is unexpectedly temporary: %v", err)
         }
     }
 }
@@ -611,7 +611,7 @@ export function test_errors(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<ErrorValue>(err_closed)
         if not ok {
-            t.common.fatal("ErrClosed does not implement Error")
+            t.fatal("ErrClosed does not implement Error")
         }
     }
 }

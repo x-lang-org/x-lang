@@ -63,19 +63,19 @@ export function test_type_string(mutable t: &testing::T) {
         let src = "package generic_p; import \"io\"; type _ io.Writer; type T " + test.src
         let (mutable pkg, err) = typecheck(src, nil, nil)
         if err != nil {
-            t.common.errorf("%s: %s", src, err)
+            t.errorf("%s: %s", src, err)
             continue
         }
         let obj = pkg.scope().lookup("T")
         if obj == nil {
-            t.common.errorf("%s: T not found", test.src)
+            t.errorf("%s: T not found", test.src)
             continue
         }
         let typ = obj.type().underlying()
         {
             let got = typ.string()
             if got != test.str {
-                t.common.errorf("%s: got %s, want %s", test.src, got, test.str)
+                t.errorf("%s: got %s, want %s", test.src, got, test.str)
             }
         }
     }
@@ -102,7 +102,7 @@ export function test_qualified_type_string(mutable t: &testing::T) {
         {
             let got = type_string(test.typ, qualifier)
             if got != test.want {
-                t.common.errorf("TypeString(%s, %s) = %s, want %s", test.this, test.typ, got, test.want)
+                t.errorf("TypeString(%s, %s) = %s, want %s", test.this, test.typ, got, test.want)
             }
         }
     }

@@ -193,17 +193,17 @@ export function test_append_quote(mutable t: &testing::T) {
             flags.set(jsonflags::ALLOW_INVALID_UTF8 | 1)
             let (got, got_err) = append_quote(nil, tt.in as [byte], &flags)
             if got as string != tt.want or not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err)
+                t.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err)
             }
             flags.set(jsonflags::ALLOW_INVALID_UTF8 | 0)
             {
                 let (got, got_err) = append_quote(nil, tt.in as [byte], &flags)
                 when {
                     tt.want_err_utf8 == nil and (got as string != tt.want or not reflect::deep_equal(got_err, tt.want_err)) => {
-                        t.common.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err)
+                        t.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err)
                     }
                     tt.want_err_utf8 != nil and (not strings::has_prefix(tt.want, got as string) or not reflect::deep_equal(got_err, tt.want_err_utf8)) => {
-                        t.common.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err_utf8)
+                        t.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err_utf8)
                     }
                 }
             }
@@ -268,13 +268,13 @@ export function test_append_number(mutable t: &testing::T) {
             {
                 let got32 = append_float(nil, tt.in, 32) as string
                 if got32 != tt.want32 and tt.want32 != "" {
-                    t.common.errorf("AppendFloat(nil, %v, 32) = %v, want %v", tt.in, got32, tt.want32)
+                    t.errorf("AppendFloat(nil, %v, 32) = %v, want %v", tt.in, got32, tt.want32)
                 }
             }
             {
                 let got64 = append_float(nil, tt.in, 64) as string
                 if got64 != tt.want64 and tt.want64 != "" {
-                    t.common.errorf("AppendFloat(nil, %v, 64) = %v, want %v", tt.in, got64, tt.want64)
+                    t.errorf("AppendFloat(nil, %v, 64) = %v, want %v", tt.in, got64, tt.want64)
                 }
             }
         })
@@ -285,7 +285,7 @@ export function test_append_number(mutable t: &testing::T) {
 // test numbers from all three categories (i.e., static, series, and random).
 // Yet, it is sufficiently low to execute quickly relative to other tests.
 // Processing 1e8 lines takes a minute and processes about 4GiB worth of text.
-let test_canonical_number_lines = flag::float64("canonical-number-lines", 1e4, "specify the number of lines to check from the canonical numbers testdata")
+let test_canonical_number_lines = flag::float64_val("canonical-number-lines", 1e4, "specify the number of lines to check from the canonical numbers testdata")
 
 // test_canonical_number verifies that appendNumber complies with RFC 8785
 // according to the testdata provided by the reference implementation.
@@ -302,55 +302,12 @@ export function test_canonical_number(mutable t: &testing::T) {
     }
     let want_hash = hashes[*test_canonical_number_lines]
     if want_hash == "" {
-        t.common.fatalf("canonical-number-lines must be one of the following values: 1e3, 1e4, 1e5, 1e6, 1e7, 1e8")
+        t.fatalf("canonical-number-lines must be one of the following values: 1e3, 1e4, 1e5, 1e6, 1e7, 1e8")
     }
     let num_lines = (*test_canonical_number_lines) as integer
     let generator = function() -> () -> float {
-        let static: [uint64; 168] = [
-            0x0000000000000000, 0x8000000000000000, 0x0000000000000001, 0x8000000000000001,
-            0xc46696695dbd1cc3, 0xc43211ede4974a35, 0xc3fce97ca0f21056, 0xc3c7213080c1a6ac,
-            0xc39280f39a348556, 0xc35d9b1f5d20d557, 0xc327af4c4a80aaac, 0xc2f2f2a36ecd5556,
-            0xc2be51057e155558, 0xc28840d131aaaaac, 0xc253670dc1555557, 0xc21f0b4935555557,
-            0xc1e8d5d42aaaaaac, 0xc1b3de4355555556, 0xc17fca0555555556, 0xc1496e6aaaaaaaab,
-            0xc114585555555555, 0xc0e046aaaaaaaaab, 0xc0aa0aaaaaaaaaaa, 0xc074d55555555555,
-            0xc040aaaaaaaaaaab, 0xc00aaaaaaaaaaaab, 0xbfd5555555555555, 0xbfa1111111111111,
-            0xbf6b4e81b4e81b4f, 0xbf35d867c3ece2a5, 0xbf0179ec9cbd821e, 0xbecbf647612f3696,
-            0xbe965e9f80f29212, 0xbe61e54c672874db, 0xbe2ca213d840baf8, 0xbdf6e80fe033c8c6,
-            0xbdc2533fe68fd3d2, 0xbd8d51ffd74c861c, 0xbd5774ccac3d3817, 0xbd22c3d6f030f9ac,
-            0xbcee0624b3818f79, 0xbcb804ea293472c7, 0xbc833721ba905bd3, 0xbc4ebe9c5db3c61e,
-            0xbc18987d17c304e5, 0xbbe3ad30dfcf371d, 0xbbaf7b816618582f, 0xbb792f9ab81379bf,
-            0xbb442615600f9499, 0xbb101e77800c76e1, 0xbad9ca58cce0be35, 0xbaa4a1e0a3e6fe90,
-            0xba708180831f320d, 0xba3a68cd9e985016, 0x446696695dbd1cc3, 0x443211ede4974a35,
-            0x43fce97ca0f21056, 0x43c7213080c1a6ac, 0x439280f39a348556, 0x435d9b1f5d20d557,
-            0x4327af4c4a80aaac, 0x42f2f2a36ecd5556, 0x42be51057e155558, 0x428840d131aaaaac,
-            0x4253670dc1555557, 0x421f0b4935555557, 0x41e8d5d42aaaaaac, 0x41b3de4355555556,
-            0x417fca0555555556, 0x41496e6aaaaaaaab, 0x4114585555555555, 0x40e046aaaaaaaaab,
-            0x40aa0aaaaaaaaaaa, 0x4074d55555555555, 0x4040aaaaaaaaaaab, 0x400aaaaaaaaaaaab,
-            0x3fd5555555555555, 0x3fa1111111111111, 0x3f6b4e81b4e81b4f, 0x3f35d867c3ece2a5,
-            0x3f0179ec9cbd821e, 0x3ecbf647612f3696, 0x3e965e9f80f29212, 0x3e61e54c672874db,
-            0x3e2ca213d840baf8, 0x3df6e80fe033c8c6, 0x3dc2533fe68fd3d2, 0x3d8d51ffd74c861c,
-            0x3d5774ccac3d3817, 0x3d22c3d6f030f9ac, 0x3cee0624b3818f79, 0x3cb804ea293472c7,
-            0x3c833721ba905bd3, 0x3c4ebe9c5db3c61e, 0x3c18987d17c304e5, 0x3be3ad30dfcf371d,
-            0x3baf7b816618582f, 0x3b792f9ab81379bf, 0x3b442615600f9499, 0x3b101e77800c76e1,
-            0x3ad9ca58cce0be35, 0x3aa4a1e0a3e6fe90, 0x3a708180831f320d, 0x3a3a68cd9e985016,
-            0x4024000000000000, 0x4014000000000000, 0x3fe0000000000000, 0x3fa999999999999a,
-            0x3f747ae147ae147b, 0x3f40624dd2f1a9fc, 0x3f0a36e2eb1c432d, 0x3ed4f8b588e368f1,
-            0x3ea0c6f7a0b5ed8d, 0x3e6ad7f29abcaf48, 0x3e35798ee2308c3a, 0x3ed539223589fa95,
-            0x3ed4ff26cd5a7781, 0x3ed4f95a762283ff, 0x3ed4f8c60703520c, 0x3ed4f8b72f19cd0d,
-            0x3ed4f8b5b31c0c8d, 0x3ed4f8b58d1c461a, 0x3ed4f8b5894f7f0e, 0x3ed4f8b588ee37f3,
-            0x3ed4f8b588e47da4, 0x3ed4f8b588e3849c, 0x3ed4f8b588e36bb5, 0x3ed4f8b588e36937,
-            0x3ed4f8b588e368f8, 0x3ed4f8b588e368f1, 0x3ff0000000000000, 0xbff0000000000000,
-            0xbfeffffffffffffa, 0xbfeffffffffffffb, 0x3feffffffffffffa, 0x3feffffffffffffb,
-            0x3feffffffffffffc, 0x3feffffffffffffe, 0xbfefffffffffffff, 0xbfefffffffffffff,
-            0x3fefffffffffffff, 0x3fefffffffffffff, 0x3fd3333333333332, 0x3fd3333333333333,
-            0x3fd3333333333334, 0x0010000000000000, 0x000ffffffffffffd, 0x000fffffffffffff,
-            0x7fefffffffffffff, 0xffefffffffffffff, 0x4340000000000000, 0xc340000000000000,
-            0x4430000000000000, 0x44b52d02c7e14af5, 0x44b52d02c7e14af6, 0x44b52d02c7e14af7,
-            0x444b1ae4d6e2ef4e, 0x444b1ae4d6e2ef4f, 0x444b1ae4d6e2ef50, 0x3eb0c6f7a0b5ed8c,
-            0x3eb0c6f7a0b5ed8d, 0x41b3de4355555553, 0x41b3de4355555554, 0x41b3de4355555555,
-            0x41b3de4355555556, 0x41b3de4355555557, 0xbecbf647612f3696, 0x43143ff3c1cb0959
-        ]
-        let mutable state = struct { idx: integer, data: [byte], block: [byte; 32] } {}
+        let static = ([uint64; 168]) { 0x0000000000000000, 0x8000000000000000, 0x0000000000000001, 0x8000000000000001, 0xc46696695dbd1cc3, 0xc43211ede4974a35, 0xc3fce97ca0f21056, 0xc3c7213080c1a6ac, 0xc39280f39a348556, 0xc35d9b1f5d20d557, 0xc327af4c4a80aaac, 0xc2f2f2a36ecd5556, 0xc2be51057e155558, 0xc28840d131aaaaac, 0xc253670dc1555557, 0xc21f0b4935555557, 0xc1e8d5d42aaaaaac, 0xc1b3de4355555556, 0xc17fca0555555556, 0xc1496e6aaaaaaaab, 0xc114585555555555, 0xc0e046aaaaaaaaab, 0xc0aa0aaaaaaaaaaa, 0xc074d55555555555, 0xc040aaaaaaaaaaab, 0xc00aaaaaaaaaaaab, 0xbfd5555555555555, 0xbfa1111111111111, 0xbf6b4e81b4e81b4f, 0xbf35d867c3ece2a5, 0xbf0179ec9cbd821e, 0xbecbf647612f3696, 0xbe965e9f80f29212, 0xbe61e54c672874db, 0xbe2ca213d840baf8, 0xbdf6e80fe033c8c6, 0xbdc2533fe68fd3d2, 0xbd8d51ffd74c861c, 0xbd5774ccac3d3817, 0xbd22c3d6f030f9ac, 0xbcee0624b3818f79, 0xbcb804ea293472c7, 0xbc833721ba905bd3, 0xbc4ebe9c5db3c61e, 0xbc18987d17c304e5, 0xbbe3ad30dfcf371d, 0xbbaf7b816618582f, 0xbb792f9ab81379bf, 0xbb442615600f9499, 0xbb101e77800c76e1, 0xbad9ca58cce0be35, 0xbaa4a1e0a3e6fe90, 0xba708180831f320d, 0xba3a68cd9e985016, 0x446696695dbd1cc3, 0x443211ede4974a35, 0x43fce97ca0f21056, 0x43c7213080c1a6ac, 0x439280f39a348556, 0x435d9b1f5d20d557, 0x4327af4c4a80aaac, 0x42f2f2a36ecd5556, 0x42be51057e155558, 0x428840d131aaaaac, 0x4253670dc1555557, 0x421f0b4935555557, 0x41e8d5d42aaaaaac, 0x41b3de4355555556, 0x417fca0555555556, 0x41496e6aaaaaaaab, 0x4114585555555555, 0x40e046aaaaaaaaab, 0x40aa0aaaaaaaaaaa, 0x4074d55555555555, 0x4040aaaaaaaaaaab, 0x400aaaaaaaaaaaab, 0x3fd5555555555555, 0x3fa1111111111111, 0x3f6b4e81b4e81b4f, 0x3f35d867c3ece2a5, 0x3f0179ec9cbd821e, 0x3ecbf647612f3696, 0x3e965e9f80f29212, 0x3e61e54c672874db, 0x3e2ca213d840baf8, 0x3df6e80fe033c8c6, 0x3dc2533fe68fd3d2, 0x3d8d51ffd74c861c, 0x3d5774ccac3d3817, 0x3d22c3d6f030f9ac, 0x3cee0624b3818f79, 0x3cb804ea293472c7, 0x3c833721ba905bd3, 0x3c4ebe9c5db3c61e, 0x3c18987d17c304e5, 0x3be3ad30dfcf371d, 0x3baf7b816618582f, 0x3b792f9ab81379bf, 0x3b442615600f9499, 0x3b101e77800c76e1, 0x3ad9ca58cce0be35, 0x3aa4a1e0a3e6fe90, 0x3a708180831f320d, 0x3a3a68cd9e985016, 0x4024000000000000, 0x4014000000000000, 0x3fe0000000000000, 0x3fa999999999999a, 0x3f747ae147ae147b, 0x3f40624dd2f1a9fc, 0x3f0a36e2eb1c432d, 0x3ed4f8b588e368f1, 0x3ea0c6f7a0b5ed8d, 0x3e6ad7f29abcaf48, 0x3e35798ee2308c3a, 0x3ed539223589fa95, 0x3ed4ff26cd5a7781, 0x3ed4f95a762283ff, 0x3ed4f8c60703520c, 0x3ed4f8b72f19cd0d, 0x3ed4f8b5b31c0c8d, 0x3ed4f8b58d1c461a, 0x3ed4f8b5894f7f0e, 0x3ed4f8b588ee37f3, 0x3ed4f8b588e47da4, 0x3ed4f8b588e3849c, 0x3ed4f8b588e36bb5, 0x3ed4f8b588e36937, 0x3ed4f8b588e368f8, 0x3ed4f8b588e368f1, 0x3ff0000000000000, 0xbff0000000000000, 0xbfeffffffffffffa, 0xbfeffffffffffffb, 0x3feffffffffffffa, 0x3feffffffffffffb, 0x3feffffffffffffc, 0x3feffffffffffffe, 0xbfefffffffffffff, 0xbfefffffffffffff, 0x3fefffffffffffff, 0x3fefffffffffffff, 0x3fd3333333333332, 0x3fd3333333333333, 0x3fd3333333333334, 0x0010000000000000, 0x000ffffffffffffd, 0x000fffffffffffff, 0x7fefffffffffffff, 0xffefffffffffffff, 0x4340000000000000, 0xc340000000000000, 0x4430000000000000, 0x44b52d02c7e14af5, 0x44b52d02c7e14af6, 0x44b52d02c7e14af7, 0x444b1ae4d6e2ef4e, 0x444b1ae4d6e2ef4f, 0x444b1ae4d6e2ef50, 0x3eb0c6f7a0b5ed8c, 0x3eb0c6f7a0b5ed8d, 0x41b3de4355555553, 0x41b3de4355555554, 0x41b3de4355555555, 0x41b3de4355555556, 0x41b3de4355555557, 0xbecbf647612f3696, 0x43143ff3c1cb0959 }
+        let mutable state: struct { idx: integer, data: [byte], block: [byte; sha256::SIZE] } = struct { idx: integer, data: [byte], block: [byte; 32] } {}
         return function() -> float {
             const NUM_SERIAL = 2000
             let mutable f: float = 0.0
@@ -381,13 +338,13 @@ export function test_canonical_number(mutable t: &testing::T) {
         if check_golden {
             let (resp, mutable err) = http::get(TESTFILE_URL)
             if err != nil {
-                t.common.fatalf("http.Get error: %v", err)
+                t.fatalf("http.Get error: %v", err)
             }
             defer resp.body.close()
             let mutable zr: &gzip::Reader = nil
             (zr, err) = gzip::new_reader(resp.body)
             if err != nil {
-                t.common.fatalf("gzip.NewReader error: %v", err)
+                t.fatalf("gzip.NewReader error: %v", err)
             }
             br = bufio::new_reader(zr)
         }
@@ -415,17 +372,17 @@ export function test_canonical_number(mutable t: &testing::T) {
                 if check_golden {
                     let (want_line, err) = br.read_bytes('\n')
                     if err != nil {
-                        t.common.fatalf("bufio.Reader.ReadBytes error: %v", err)
+                        t.fatalf("bufio.Reader.ReadBytes error: %v", err)
                     }
                     if not bytes::equal(got_line, want_line) {
-                        t.common.errorf("mismatch on line %d:\n\tgot  %v\n\twant %v", n, strings::trim_space(got_line as string), strings::trim_space(want_line as string))
+                        t.errorf("mismatch on line %d:\n\tgot  %v\n\twant %v", n, strings::trim_space(got_line as string), strings::trim_space(want_line as string))
                     }
                 }
                 {
                     let now = time::now()
                     if now.sub(last_print) > time::SECOND or n == num_lines {
                         let remaining = (now.sub(start) as float) * ((num_lines - n) as float) / (n as float)
-                        t.common.logf("%0.3f%% (%v remaining)", 100.0 * (n as float) / (num_lines as float), (remaining as time::Duration).round(time::SECOND))
+                        t.logf("%0.3f%% (%v remaining)", 100.0 * (n as float) / (num_lines as float), (remaining as time::Duration).round(time::SECOND))
                         last_print = now
                     }
                 }

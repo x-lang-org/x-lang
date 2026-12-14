@@ -7,15 +7,18 @@
 module bytealg
 
 import internal.cpu
+import unsafe as _
 
 export const MAX_BRUTE_FORCE = 16
 
+//go:linkname supports_power9 internal/bytealg.SupportsPower9
 export let supports_power9 = cpu::ppc64.is_power9
 
 function init() {
     max_len = 32
 }
 
+//go:linkname cutover internal/bytealg.Cutover
 // cutover reports the number of failures of IndexByte we should tolerate
 // before switching over to Index.
 // n is the number of bytes processed so far.

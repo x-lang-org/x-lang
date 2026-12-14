@@ -18,6 +18,7 @@ import internal.buildcfg
 import math.bits
 import slices
 import strings
+import unsafe as _
 
 export type SlotID = int32
 
@@ -178,10 +179,13 @@ function (mutable loc: VarLoc).intersect(other: VarLoc) -> VarLoc {
     return loc
 }
 
+//go:linkname block_start cmd/compile/internal/ssa.BlockStart
 export let block_start = &Value { id: -10000, op: OP_INVALID, aux: string_to_aux("BlockStart") }
 
+//go:linkname block_end cmd/compile/internal/ssa.BlockEnd
 export let block_end = &Value { id: -20000, op: OP_INVALID, aux: string_to_aux("BlockEnd") }
 
+//go:linkname func_end cmd/compile/internal/ssa.FuncEnd
 export let func_end = &Value { id: -30000, op: OP_INVALID, aux: string_to_aux("FuncEnd") }
 
 // RegisterSet is a bitmap of registers, indexed by Register.num.
@@ -314,6 +318,7 @@ struct SlotCanonicalizer {
     slkeys: [LocalSlot],
 }
 
+//go:linkname new_slot_canonicalizer cmd/compile/internal/ssa.newSlotCanonicalizer
 function new_slot_canonicalizer() -> &SlotCanonicalizer {
     return &SlotCanonicalizer { slmap: ({SlotKey: SlKeyIdx})::new(), slkeys: [LocalSlot { n: nil }] }
 }
@@ -358,6 +363,7 @@ function (sc: &SlotCanonicalizer).canon_slot(idx: SlKeyIdx) -> LocalSlot {
     return sc.slkeys[idx]
 }
 
+//go:linkname populate_abi_in_reg_arg_ops cmd/compile/internal/ssa.PopulateABIInRegArgOps
 // populate_abi_in_reg_arg_ops examines the entry block of the function
 // and looks for incoming parameters that have missing or partial
 // OpArg{Int,Float}Reg values, inserting additional values in
@@ -404,7 +410,7 @@ export function populate_abi_in_reg_arg_ops(mutable f: &Func) {
         values = values.appending(v)
         f.named_values[sl] = values
     }
-    let mutable new_values = []
+    let mutable new_values: [&Value] = []
     let abi_reg_index_to_register = function(reg: abi::RegIndex) -> int8 {
         let i = f.abi_self.float_index_for(reg)
         if i >= 0 {
@@ -457,6 +463,7 @@ export function populate_abi_in_reg_arg_ops(mutable f: &Func) {
     f.entry.values = new_values.extend(f.entry.values)
 }
 
+//go:linkname build_func_debug cmd/compile/internal/ssa.BuildFuncDebug
 // build_func_debug builds debug information for f, placing the results
 // in "rval". f must be fully processed, so that each Value is where it
 // will be when machine code is emitted.
@@ -981,6 +988,7 @@ function (mutable state: &DebugState).process_value(v: &Value, v_slots: [SlotID]
     return changed
 }
 
+//go:linkname var_offset cmd/compile/internal/ssa.varOffset
 // var_offset returns the offset of slot within the user variable it was
 // decomposed from. This has nothing to do with its stack offset.
 function var_offset(mutable slot: LocalSlot) -> int64 {
@@ -1009,6 +1017,7 @@ function (mutable e: &PendingEntry).clear() {
     e.pieces.clear()
 }
 
+//go:linkname can_merge cmd/compile/internal/ssa.canMerge
 // can_merge reports whether a new location description is a superset
 // of the (non-empty) pending location description, if so, the two
 // can be merged (i.e., pending is still a valid and useful location
@@ -1029,6 +1038,7 @@ function can_merge(pending: VarLoc, new: VarLoc) -> boolean {
     return true
 }
 
+//go:linkname first_reg cmd/compile/internal/ssa.firstReg
 // first_reg returns the first register in set that is present.
 function first_reg(set: RegisterSet) -> uint8 {
     if set == 0 {
@@ -1297,6 +1307,7 @@ export function (debug_info: &FuncDebug).put_location_list_dwarf4(entries: [LocL
     list_sym.write_int(ctxt, list_sym.size, ctxt.arch.arch.ptr_size, 0)
 }
 
+//go:linkname locate_prolog_end cmd/compile/internal/ssa.locatePrologEnd
 // locate_prolog_end walks the entry block of a function with incoming
 // register arguments and locates the last instruction in the prolog
 // that spills a register arg. It returns the ID of that instruction,
@@ -1386,6 +1397,7 @@ function locate_prolog_end(f: &Func, need_clo_ctx: boolean) -> (ID, &Value) {
     return ((-1) as ID, clo_reg_store)
 }
 
+//go:linkname is_named_reg_param cmd/compile/internal/ssa.isNamedRegParam
 // is_named_reg_param returns true if the param corresponding to "p"
 // is a named, non-blank input parameter assigned to one or more
 // registers.
@@ -1403,6 +1415,7 @@ function is_named_reg_param(p: abi::ABIParamAssignment) -> boolean {
     return true
 }
 
+//go:linkname build_func_debug_no_optimized cmd/compile/internal/ssa.BuildFuncDebugNoOptimized
 // build_func_debug_no_optimized populates a FuncDebug object "rval" with
 // entries corresponding to the register-resident input parameters for
 // the function "f"; it is used when we are compiling without
@@ -1451,7 +1464,7 @@ export function build_func_debug_no_optimized(ctxt: &obj::Link, mutable f: &Func
         let slid = rval.var_slots.length()
         rval.var_slots = rval.var_slots.appending([slid as SlotID])
     }
-    let mutable params = []
+    let mutable params: [abi::ABIParamAssignment] = []
     for inp in pri.in_params() {
         if not is_named_reg_param(inp) {
             continue
@@ -1463,8 +1476,8 @@ export function build_func_debug_no_optimized(ctxt: &obj::Link, mutable f: &Func
         params = params.appending(inp)
     }
     if need_clo_ctx {
-        add_var_slot(f.clo_slot, f.clo_slot.mini_expr.type())
-        let clo_assign = abi::ABIParamAssignment { type: f.clo_slot.mini_expr.type(), name: f.clo_slot, registers: [0] }
+        add_var_slot(f.clo_slot, f.clo_slot.type())
+        let clo_assign = abi::ABIParamAssignment { type: f.clo_slot.type(), name: f.clo_slot, registers: [0] }
         params = params.appending(clo_assign)
     }
     let mutable pidx = 0
@@ -1553,6 +1566,7 @@ export function build_func_debug_no_optimized(ctxt: &obj::Link, mutable f: &Func
     }
 }
 
+//go:linkname is_var_wanted_for_debug cmd/compile/internal/ssa.IsVarWantedForDebug
 // is_var_wanted_for_debug returns true if the debug info for the node should
 // be generated.
 // For example, internal variables for range-over-func loops have little

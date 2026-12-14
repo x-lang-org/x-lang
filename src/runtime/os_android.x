@@ -6,3 +6,6 @@
 module runtime
 
 import unsafe as _
+
+//go:cgo_export_static main.main
+//go:cgo_export_dynamic main.main

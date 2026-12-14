@@ -10,30 +10,34 @@ import strconv
 import testing
 import unsafe as _
 
+//go:linkname test_read_random runtime.TestReadRandom
 export function test_read_random(mutable t: &testing::T) {
     if *read_random_failed {
         when GOOS is {
             "plan9" => {
             }
             _ => {
-                t.common.fatalf("readRandom failed at startup")
+                t.fatalf("readRandom failed at startup")
             }
         }
     }
 }
 
+//go:linkname benchmark_cheaprand runtime.BenchmarkCheaprand
 export function benchmark_cheaprand(mutable b: &testing::B) {
     while b.loop() {
         cheaprand()
     }
 }
 
+//go:linkname benchmark_cheaprand64 runtime.BenchmarkCheaprand64
 export function benchmark_cheaprand64(mutable b: &testing::B) {
     while b.loop() {
         cheaprand64()
     }
 }
 
+//go:linkname benchmark_fastrand runtime.BenchmarkFastrand
 export function benchmark_fastrand(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -42,6 +46,7 @@ export function benchmark_fastrand(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_fastrand64 runtime.BenchmarkFastrand64
 export function benchmark_fastrand64(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -50,6 +55,7 @@ export function benchmark_fastrand64(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_fastrand_hashiter runtime.BenchmarkFastrandHashiter
 export function benchmark_fastrand_hashiter(mutable b: &testing::B) {
     let mutable m = ({integer: integer})::with_capacity(10)
     {
@@ -68,8 +74,9 @@ export function benchmark_fastrand_hashiter(mutable b: &testing::B) {
     })
 }
 
-let mutable sink32: uint32 = 0
+let mutable sink32: uint32
 
+//go:linkname benchmark_fastrandn runtime.BenchmarkFastrandn
 export function benchmark_fastrandn(mutable b: &testing::B) {
     {
         let mutable n = 2 as uint32
@@ -97,13 +104,14 @@ extern function fastrandn(_: uint32) -> uint32
 //go:linkname fastrand64 runtime.fastrand64
 extern function fastrand64() -> uint64
 
+//go:linkname test_legacy_fastrand runtime.TestLegacyFastrand
 export function test_legacy_fastrand(mutable t: &testing::T) {
     {
         let x = fastrand()
         let y = fastrand()
         let z = fastrand()
         if x == y and y == z {
-            t.common.fatalf("fastrand three times = %#x, %#x, %#x, want different numbers", x, y, z)
+            t.fatalf("fastrand three times = %#x, %#x, %#x, want different numbers", x, y, z)
         }
     }
     {
@@ -111,7 +119,7 @@ export function test_legacy_fastrand(mutable t: &testing::T) {
         let y = fastrandn(1e9)
         let z = fastrandn(1e9)
         if x == y and y == z {
-            t.common.fatalf("fastrandn three times = %#x, %#x, %#x, want different numbers", x, y, z)
+            t.fatalf("fastrandn three times = %#x, %#x, %#x, want different numbers", x, y, z)
         }
     }
     {
@@ -119,7 +127,7 @@ export function test_legacy_fastrand(mutable t: &testing::T) {
         let y = fastrand64()
         let z = fastrand64()
         if x == y and y == z {
-            t.common.fatalf("fastrand64 three times = %#x, %#x, %#x, want different numbers", x, y, z)
+            t.fatalf("fastrand64 three times = %#x, %#x, %#x, want different numbers", x, y, z)
         }
     }
 }

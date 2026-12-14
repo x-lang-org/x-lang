@@ -40,11 +40,11 @@ function mkstruct(fieldtypes: [&types::Type]...) -> &types::Type {
 
 function mk_func_type(rcvr: &types::Type, ins: [&types::Type], outs: [&types::Type]) -> &types::Type {
     let q = typecheck::lookup("?")
-    let mutable inf = []
+    let mutable inf: [&types::Field] = []
     for it in ins {
         inf = inf.appending(mk_param_result_field(it, q, ir::PPARAM))
     }
-    let mutable outf = []
+    let mutable outf: [&types::Field] = []
     for ot in outs {
         outf = outf.appending(mk_param_result_field(ot, q, ir::PPARAMOUT))
     }
@@ -64,7 +64,7 @@ struct ExpectedDump {
 function tokenize(src: string) -> [string] {
     let mutable s = scanner::Scanner {}
     s.init(strings::new_reader(src))
-    let mutable res = []
+    let mutable res: [string] = []
     {
         let mutable tok = s.scan()
         while tok != scanner::EOF {
@@ -78,7 +78,7 @@ function tokenize(src: string) -> [string] {
 function verify_param_result_offset(mutable t: &testing::T, f: &types::Field, mutable r: abi::ABIParamAssignment, which: string, idx: integer) -> integer {
     let mutable n = assert_as<&ir::Name>(f.nname)
     if n.frame_offset() != r.offset() as int64 {
-        t.common.errorf("%s %d: got offset %d wanted %d t=%v", which, idx, r.offset(), n.offset_, f.type)
+        t.errorf("%s %d: got offset %d wanted %d t=%v", which, idx, r.offset(), n.offset_, f.type)
         return 1
     }
     return 0
@@ -110,7 +110,7 @@ function nrtest(mutable t: &testing::T, ft: &types::Type, expected: integer) {
     types::calc_size(ft)
     let got = config_amd64.num_param_regs(ft)
     if got != expected {
-        t.common.errorf("]\nexpected num regs = %d, got %d, type %v", expected, got, ft)
+        t.errorf("]\nexpected num regs = %d, got %d, type %v", expected, got, ft)
     }
 }
 
@@ -120,6 +120,6 @@ function abitest(mutable t: &testing::T, ft: &types::Type, exp: ExpectedDump) {
     let reg_res_string = strings::trim_space(reg_res.string())
     let reason = difftokens(tokenize(reg_res_string), tokenize(exp.dump))
     if reason != "" {
-        t.common.errorf("\nexpected:\n%s\ngot:\n%s\nreason: %s", strings::trim_space(exp.dump), reg_res_string, reason)
+        t.errorf("\nexpected:\n%s\ngot:\n%s\nreason: %s", strings::trim_space(exp.dump), reg_res_string, reason)
     }
 }

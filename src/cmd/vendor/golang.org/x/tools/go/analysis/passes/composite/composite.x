@@ -68,11 +68,11 @@ function run(pass: &analysis::Pass) -> (any, Error) {
             let mutable edits: [analysis::TextEdit] = nil
             for (i, elt) in complit.elts {
                 let mutable field = strct.field(i)
-                if not field.object.exported() {
+                if not field.exported() {
                     edits = nil
                     break
                 }
-                edits = edits.appending(analysis::TextEdit { pos: elt.pos(), end: elt.pos(), new_text: fmt::appendf(nil, "%s: ", field.object.name()) })
+                edits = edits.appending(analysis::TextEdit { pos: elt.pos(), end: elt.pos(), new_text: fmt::appendf(nil, "%s: ", field.name()) })
             }
             if edits != nil {
                 fixes = [analysis::SuggestedFix { message: "Add field names to struct literal", text_edits: edits }]
@@ -98,7 +98,7 @@ function is_same_package_type(mutable pass: &analysis::Pass, typ: types::Type) -
             return is_same_package_type(pass, x.elem())
         }
         interface { function obj() -> &types::TypeName } as x => {
-            return x.obj().object.pkg() != nil and strings::trim_suffix(x.obj().object.pkg().path(), "_test") == strings::trim_suffix(pass.pkg.path(), "_test")
+            return x.obj().pkg() != nil and strings::trim_suffix(x.obj().pkg().path(), "_test") == strings::trim_suffix(pass.pkg.path(), "_test")
         }
     }
     return false

@@ -16,15 +16,15 @@ export function test_tsan(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     let (goos, mutable err) = go_env("GOOS")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable goarch: string = ""
     (goarch, err) = go_env("GOARCH")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not compiler_required_tsan_version(goos, goarch) {
-        t.common.skipf("skipping on %s/%s; compiler version for -tsan option is too old.", goos, goarch)
+        t.skipf("skipping on %s/%s; compiler version for -tsan option is too old.", goos, goarch)
     }
     t.parallel()
     require_overcommit(t)
@@ -61,13 +61,13 @@ export function test_tsan(mutable t: &testing::T) {
             if goos == "linux" {
                 let (out, err) = exec::command("uname", "-m").output()
                 if err != nil {
-                    t.common.fatalf("failed to run `uname -m`: %v", err)
+                    t.fatalf("failed to run `uname -m`: %v", err)
                 }
                 let arch = strings::trim_space(out as string)
                 {
                     let (_, err) = exec::command("setarch", arch, "-R", "true").output()
                     if err != nil {
-                        t.common.logf("failed to run `setarch %s -R true`: %v", arch, err)
+                        t.logf("failed to run `setarch %s -R true`: %v", arch, err)
                     } else {
                         cmd_args = ["setarch", arch, "-R", out_path]
                     }

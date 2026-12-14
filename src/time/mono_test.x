@@ -8,16 +8,18 @@ module time_test
 import strings
 import testing
 import time as .
+import unsafe as _
 
+//go:linkname test_has_monotonic_clock time.TestHasMonotonicClock
 export function test_has_monotonic_clock(mutable t: &testing::T) {
     let yes = function(expr: string, mutable tt: Time) {
         if get_mono(&tt) == 0 {
-            t.common.errorf("%s: missing monotonic clock reading", expr)
+            t.errorf("%s: missing monotonic clock reading", expr)
         }
     }
     let no = function(expr: string, mutable tt: Time) {
         if get_mono(&tt) != 0 {
-            t.common.errorf("%s: unexpected monotonic clock reading", expr)
+            t.errorf("%s: unexpected monotonic clock reading", expr)
         }
     }
     yes("<-After(1)", after(1).receive())
@@ -52,66 +54,68 @@ export function test_has_monotonic_clock(mutable t: &testing::T) {
     no("tm.Truncate(2)", tm.truncate(2))
 }
 
+//go:linkname test_monotonic_add time.TestMonotonicAdd
 export function test_monotonic_add(mutable t: &testing::T) {
     let mutable tm = unix(1486057371, 123456)
     set_mono(&tm, 123456789012345)
     let mutable t2 = tm.add(1e8)
     if t2.nanosecond() != 100123456 {
-        t.common.errorf("t2.Nanosecond() = %d, want 100123456", t2.nanosecond())
+        t.errorf("t2.Nanosecond() = %d, want 100123456", t2.nanosecond())
     }
     if get_mono(&t2) != 123456889012345 {
-        t.common.errorf("t2.mono = %d, want 123456889012345", get_mono(&t2))
+        t.errorf("t2.mono = %d, want 123456889012345", get_mono(&t2))
     }
     let mutable t3 = tm.add(-9e18)
     if t3.nanosecond() != 123456 {
-        t.common.errorf("t3.Nanosecond() = %d, want 123456", t3.nanosecond())
+        t.errorf("t3.Nanosecond() = %d, want 123456", t3.nanosecond())
     }
     if get_mono(&t3) != 0 {
-        t.common.errorf("t3.mono = %d, want 0 (wall time out of range for monotonic reading)", get_mono(&t3))
+        t.errorf("t3.mono = %d, want 0 (wall time out of range for monotonic reading)", get_mono(&t3))
     }
     let mutable t4 = tm.add(+9e18)
     if t4.nanosecond() != 123456 {
-        t.common.errorf("t4.Nanosecond() = %d, want 123456", t4.nanosecond())
+        t.errorf("t4.Nanosecond() = %d, want 123456", t4.nanosecond())
     }
     if get_mono(&t4) != 0 {
-        t.common.errorf("t4.mono = %d, want 0 (wall time out of range for monotonic reading)", get_mono(&t4))
+        t.errorf("t4.mono = %d, want 0 (wall time out of range for monotonic reading)", get_mono(&t4))
     }
     let tn = now()
     let tn1 = tn.add(1 * HOUR)
     sleep(100 * MILLISECOND)
     let d = until(tn1)
     if d < 59 * MINUTE {
-        t.common.errorf("Until(Now().Add(1*Hour)) = %v, wanted at least 59m", d)
+        t.errorf("Until(Now().Add(1*Hour)) = %v, wanted at least 59m", d)
     }
     let now = now()
     if now.after(tn1) {
-        t.common.errorf("Now().After(Now().Add(1*Hour)) = true, want false")
+        t.errorf("Now().After(Now().Add(1*Hour)) = true, want false")
     }
     if not tn1.after(now) {
-        t.common.errorf("Now().Add(1*Hour).After(now) = false, want true")
+        t.errorf("Now().Add(1*Hour).After(now) = false, want true")
     }
     if tn1.before(now) {
-        t.common.errorf("Now().Add(1*Hour).Before(Now()) = true, want false")
+        t.errorf("Now().Add(1*Hour).Before(Now()) = true, want false")
     }
     if not now.before(tn1) {
-        t.common.errorf("Now().Before(Now().Add(1*Hour)) = false, want true")
+        t.errorf("Now().Before(Now().Add(1*Hour)) = false, want true")
     }
     {
         let got = now.compare(tn1)
         let want = -1
         if got != want {
-            t.common.errorf("Now().Compare(Now().Add(1*Hour)) = %d, want %d", got, want)
+            t.errorf("Now().Compare(Now().Add(1*Hour)) = %d, want %d", got, want)
         }
     }
     {
         let got = tn1.compare(now)
         let want = 1
         if got != want {
-            t.common.errorf("Now().Add(1*Hour).Compare(Now()) = %d, want %d", got, want)
+            t.errorf("Now().Add(1*Hour).Compare(Now()) = %d, want %d", got, want)
         }
     }
 }
 
+//go:linkname test_monotonic_sub time.TestMonotonicSub
 export function test_monotonic_sub(mutable t: &testing::T) {
     let mutable t1 = unix(1483228799, 995e6)
     set_mono(&t1, 123456789012345)
@@ -121,20 +125,20 @@ export function test_monotonic_sub(mutable t: &testing::T) {
     set_mono(&t3, 123456789012345 + 1e9)
     let mutable t1w = t1.add_date(0, 0, 0)
     if get_mono(&t1w) != 0 {
-        t.common.fatalf("AddDate didn't strip monotonic clock reading")
+        t.fatalf("AddDate didn't strip monotonic clock reading")
     }
     let mutable t2w = t2.add_date(0, 0, 0)
     if get_mono(&t2w) != 0 {
-        t.common.fatalf("AddDate didn't strip monotonic clock reading")
+        t.fatalf("AddDate didn't strip monotonic clock reading")
     }
     let mutable t3w = t3.add_date(0, 0, 0)
     if get_mono(&t3w) != 0 {
-        t.common.fatalf("AddDate didn't strip monotonic clock reading")
+        t.fatalf("AddDate didn't strip monotonic clock reading")
     }
     let sub = function(txs: string, tys: string, tx: Time, txw: Time, ty: Time, tyw: Time, d: Duration, dw: Duration) {
         let check = function(expr: string, d: Duration, want: Duration) {
             if d != want {
-                t.common.errorf("%s = %v, want %v", expr, d, want)
+                t.errorf("%s = %v, want %v", expr, d, want)
             }
         }
         check(txs + ".Sub(" + tys + ")", tx.sub(ty), d)
@@ -154,7 +158,7 @@ export function test_monotonic_sub(mutable t: &testing::T) {
     let cmp = function(txs: string, tys: string, tx: Time, txw: Time, ty: Time, tyw: Time, c: integer, cw: integer) {
         let check = function(expr: string, b: any, want: any) {
             if b != want {
-                t.common.errorf("%s = %v, want %v", expr, b, want)
+                t.errorf("%s = %v, want %v", expr, b, want)
             }
         }
         check(txs + ".After(" + tys + ")", tx.after(ty), c > 0)
@@ -185,59 +189,61 @@ export function test_monotonic_sub(mutable t: &testing::T) {
     cmp("t3", "t3", t3, t3w, t3, t3w, 0, 0)
 }
 
+//go:linkname test_monotonic_overflow time.TestMonotonicOverflow
 export function test_monotonic_overflow(mutable t: &testing::T) {
     let mutable t1 = now().add(-30 * SECOND)
     let mutable d = until(t1)
     if d < -35 * SECOND or -30 * SECOND < d {
-        t.common.errorf("Until(Now().Add(-30s)) = %v, want roughly -30s (-35s to -30s)", d)
+        t.errorf("Until(Now().Add(-30s)) = %v, want roughly -30s (-35s to -30s)", d)
     }
     t1 = now().add(30 * SECOND)
     d = until(t1)
     if d < 25 * SECOND or 30 * SECOND < d {
-        t.common.errorf("Until(Now().Add(-30s)) = %v, want roughly 30s (25s to 30s)", d)
+        t.errorf("Until(Now().Add(-30s)) = %v, want roughly 30s (25s to 30s)", d)
     }
     let mutable t0 = now()
     t1 = t0.add(((1 << 63) - 1) as Duration)
     if get_mono(&t1) != 0 {
-        t.common.errorf("Now().Add(maxDuration) has monotonic clock reading (%v => %v %d %d)", t0.string(), t1.string(), t0.unix(), t1.unix())
+        t.errorf("Now().Add(maxDuration) has monotonic clock reading (%v => %v %d %d)", t0.string(), t1.string(), t0.unix(), t1.unix())
     }
     let mutable t2 = t1.add(-(((1 << 63) - 1) as Duration))
     d = since(t2)
     if d < -10 * SECOND or 10 * SECOND < d {
-        t.common.errorf("Since(Now().Add(max).Add(-max)) = %v, want [-10s, 10s]", d)
+        t.errorf("Since(Now().Add(max).Add(-max)) = %v, want [-10s, 10s]", d)
     }
     t0 = now()
     t1 = t0.add(1 * HOUR)
     sleep(100 * MILLISECOND)
     t2 = now().add(-5 * SECOND)
     if not t1.after(t2) {
-        t.common.errorf("Now().Add(1*Hour).After(Now().Add(-5*Second)) = false, want true\nt1=%v\nt2=%v", t1, t2)
+        t.errorf("Now().Add(1*Hour).After(Now().Add(-5*Second)) = false, want true\nt1=%v\nt2=%v", t1, t2)
     }
     if t2.after(t1) {
-        t.common.errorf("Now().Add(-5*Second).After(Now().Add(1*Hour)) = true, want false\nt1=%v\nt2=%v", t1, t2)
+        t.errorf("Now().Add(-5*Second).After(Now().Add(1*Hour)) = true, want false\nt1=%v\nt2=%v", t1, t2)
     }
     if t1.before(t2) {
-        t.common.errorf("Now().Add(1*Hour).Before(Now().Add(-5*Second)) = true, want false\nt1=%v\nt2=%v", t1, t2)
+        t.errorf("Now().Add(1*Hour).Before(Now().Add(-5*Second)) = true, want false\nt1=%v\nt2=%v", t1, t2)
     }
     if not t2.before(t1) {
-        t.common.errorf("Now().Add(-5*Second).Before(Now().Add(1*Hour)) = false, want true\nt1=%v\nt2=%v", t1, t2)
+        t.errorf("Now().Add(-5*Second).Before(Now().Add(1*Hour)) = false, want true\nt1=%v\nt2=%v", t1, t2)
     }
     {
         let got = t1.compare(t2)
         let want = 1
         if got != want {
-            t.common.errorf("Now().Add(1*Hour).Compare(Now().Add(-5*Second)) = %d, want %d\nt1=%v\nt2=%v", got, want, t1, t2)
+            t.errorf("Now().Add(1*Hour).Compare(Now().Add(-5*Second)) = %d, want %d\nt1=%v\nt2=%v", got, want, t1, t2)
         }
     }
     {
         let got = t2.compare(t1)
         let want = -1
         if got != want {
-            t.common.errorf("Now().Add(-5*Second).Before(Now().Add(1*Hour)) = %d, want %d\nt1=%v\nt2=%v", got, want, t1, t2)
+            t.errorf("Now().Add(-5*Second).Before(Now().Add(1*Hour)) = %d, want %d\nt1=%v\nt2=%v", got, want, t1, t2)
         }
     }
 }
 
+//go:linkname monotonic_string_tests time.monotonicStringTests
 let monotonic_string_tests: [struct { mono: int64, want: string }] = [
     struct { mono: int64, want: string } { mono: 0, want: "m=+0.000000000" },
     struct { mono: int64, want: string } { mono: 123456789, want: "m=+0.123456789" },
@@ -249,16 +255,17 @@ let monotonic_string_tests: [struct { mono: int64, want: string }] = [
     struct { mono: int64, want: string } { mono: -1 << 63, want: "m=-9223372036.854775808" }
 ]
 
+//go:linkname test_monotonic_string time.TestMonotonicString
 export function test_monotonic_string(mutable t: &testing::T) {
     let t1 = now()
-    t.common.logf("Now() = %v", t1)
+    t.logf("Now() = %v", t1)
     for tt in monotonic_string_tests {
         let mutable t1 = now()
         set_mono(&t1, tt.mono)
         let s = t1.string()
         let got = s[strings::last_index(s, " ") + 1..]
         if got != tt.want {
-            t.common.errorf("with mono=%d: got %q; want %q", tt.mono, got, tt.want)
+            t.errorf("with mono=%d: got %q; want %q", tt.mono, got, tt.want)
         }
     }
 }

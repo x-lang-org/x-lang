@@ -33,7 +33,7 @@ const SIG_SETMASK = 3
 
 type Sigset = [uint64; 2]
 
-let mutable sigset_all: Sigset = [~(0 as uint64), ~(0 as uint64)]
+let mutable sigset_all = Sigset { ~(0 as uint64), ~(0 as uint64) }
 
 //go:nosplit
 //go:nowritebarrierrec

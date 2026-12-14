@@ -11,9 +11,9 @@ import testing
 import testing.fstest
 import time
 
-let test_fsys = { "hello.txt": &fstest::MapFile { "hello, world" as [byte], 0o456, time::now(), &sys_value }, "sub/goodbye.txt": &fstest::MapFile { "goodbye, world" as [byte], 0o456, time::now(), &sys_value } }
+let test_fsys = { "hello.txt": &fstest::MapFile { data: "hello, world" as [byte], mode: 0o456, mod_time: time::now(), sys: &sys_value }, "sub/goodbye.txt": &fstest::MapFile { data: "goodbye, world" as [byte], mode: 0o456, mod_time: time::now(), sys: &sys_value } }
 
-let mutable sys_value: integer = 0
+let mutable sys_value: integer
 
 struct ReadFileOnly {
     export read_file_fs: ReadFileFS,
@@ -38,32 +38,40 @@ export function (self_recv: OpenOnly).open(name: string) -> (fs::File, Error) {
 export function test_read_file(mutable t: &testing::T) {
     let (mutable data, mutable err) = read_file(ReadFileOnly { read_file_fs: test_fsys }, "hello.txt")
     if data as string != "hello, world" or err != nil {
-        t.common.fatalf("ReadFile(readFileOnly, \"hello.txt\") = %q, %v, want %q, nil", data, err, "hello, world")
+        t.fatalf("ReadFile(readFileOnly, \"hello.txt\") = %q, %v, want %q, nil", data, err, "hello, world")
     }
     (data, err) = read_file(OpenOnly { fs: test_fsys }, "hello.txt")
     if data as string != "hello, world" or err != nil {
-        t.common.fatalf("ReadFile(openOnly, \"hello.txt\") = %q, %v, want %q, nil", data, err, "hello, world")
+        t.fatalf("ReadFile(openOnly, \"hello.txt\") = %q, %v, want %q, nil", data, err, "hello, world")
     }
     let mutable sub: fs::FS = nil
     (sub, err) = sub(test_fsys, ".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (data, err) = read_file(sub, "hello.txt")
     if data as string != "hello, world" or err != nil {
-        t.common.fatalf("ReadFile(sub(.), \"hello.txt\") = %q, %v, want %q, nil", data, err, "hello, world")
+        t.fatalf("ReadFile(sub(.), \"hello.txt\") = %q, %v, want %q, nil", data, err, "hello, world")
     }
 }
 
 export function test_read_file_path(mutable t: &testing::T) {
-    let fsys = os::dir_fs(t.common.temp_dir())
+    let fsys = os::dir_fs(t.temp_dir())
     let (_, err1) = read_file(fsys, "non-existent")
-    let (_, err2) = read_file(struct { export fs: FS } { fs: fsys }, "non-existent")
+    let (_, err2) = read_file(Anon_readfile_test_0 { fs: fsys }, "non-existent")
     {
         let s1 = error_path(err1)
         let s2 = error_path(err2)
         if s1 != s2 {
-            t.common.fatalf("s1: %s != s2: %s", s1, s2)
+            t.fatalf("s1: %s != s2: %s", s1, s2)
         }
     }
+}
+
+struct Anon_readfile_test_0 {
+    export fs: FS,
+}
+
+export function (self_recv: Anon_readfile_test_0).open(name: string) -> (fs::File, Error) {
+    return self_recv.fs.open(name)
 }

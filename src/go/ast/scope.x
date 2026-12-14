@@ -165,7 +165,7 @@ export const FUN: ObjKind = 5
 
 export const LBL: ObjKind = 6
 
-let obj_kind_strings: [string; 7] = ["bad", "package", "const", "type", "var", "func", "label"]
+let obj_kind_strings = ([string; 7]) { "bad", "package", "const", "type", "var", "func", "label" }
 
 export function (kind: ObjKind).string() -> string {
     return obj_kind_strings[kind]

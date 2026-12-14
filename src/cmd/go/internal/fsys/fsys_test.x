@@ -30,31 +30,31 @@ function reset_for_testing() {
 // json, and the files, in the archive are laid out in a temp directory
 // that cwd is set to.
 function init_overlay(mutable t: &testing::T, config: string) {
-    t.common.helper()
-    t.chdir(t.common.temp_dir())
+    t.helper()
+    t.chdir(t.temp_dir())
     reset_for_testing()
-    t.common.cleanup(reset_for_testing)
-    let cwd = cwd()
+    t.cleanup(reset_for_testing)
+    let cwd_1 = cwd()
     let a = txtar::parse(config as [byte])
     for f in a.files {
-        let name = filepath::join(cwd, f.name)
+        let name = filepath::join(cwd_1, f.name)
         {
             let err = os::mkdir_all(filepath::dir(name), 0o777)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = os::write_file(name, f.data, 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
     {
         let err = init_from_json(a.comment)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -108,7 +108,7 @@ export function test_stat_info(mutable t: &testing::T) {
     {
         let err = init_from_json(overlay as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for tt in stat_info_tests {
@@ -117,7 +117,7 @@ export function test_stat_info(mutable t: &testing::T) {
         tt.info.actual = win_fix(tt.info.actual)
         let info = stat_inner(tt.path)
         if info != tt.info {
-            t.common.errorf("stat(%#q):\nhave %+v\nwant %+v", tt.path, info, tt.info)
+            t.errorf("stat(%#q):\nhave %+v\nwant %+v", tt.path, info, tt.info)
         }
     }
     for tt in stat_info_children_tests {
@@ -131,7 +131,7 @@ export function test_stat_info(mutable t: &testing::T) {
         let mutable children: [Info] = nil
         for (name, child) in parent.children() {
             if name != filepath::base(child.abs) {
-                t.common.errorf("stat(%#q): child %#q has inconsistent abs %#q", tt.path, name, child.abs)
+                t.errorf("stat(%#q): child %#q has inconsistent abs %#q", tt.path, name, child.abs)
             }
             children = children.appending(child)
         }
@@ -139,47 +139,47 @@ export function test_stat_info(mutable t: &testing::T) {
             return cmp(x.abs, y.abs)
         })
         if not slices::equal(children, tt.children) {
-            t.common.errorf("stat(%#q) children:\nhave %+v\nwant %+v", tt.path, children, tt.children)
+            t.errorf("stat(%#q) children:\nhave %+v\nwant %+v", tt.path, children, tt.children)
         }
     }
 }
 
 export function test_is_dir(mutable t: &testing::T) {
     init_overlay(t, "\n{\n\t\"Replace\": {\n\t\t\"subdir2/file2.txt\":  \"overlayfiles/subdir2_file2.txt\",\n\t\t\"subdir4\":            \"overlayfiles/subdir4\",\n\t\t\"subdir3/file3b.txt\": \"overlayfiles/subdir3_file3b.txt\",\n\t\t\"subdir5\":            \"\",\n\t\t\"subdir6\":            \"\"\n\t}\n}\n-- subdir1/file1.txt --\n\n-- subdir3/file3a.txt --\n33\n-- subdir4/file4.txt --\n444\n-- overlayfiles/subdir2_file2.txt --\n2\n-- overlayfiles/subdir3_file3b.txt --\n66666\n-- overlayfiles/subdir4 --\nx\n-- subdir6/file6.txt --\nsix\n")
-    let cwd = cwd()
+    let cwd_1 = cwd()
     let test_cases: [struct { path: string, want: boolean, want_err: boolean }] = [
         struct { path: string, want: boolean, want_err: boolean } { path: "", want: true, want_err: true },
         struct { path: string, want: boolean, want_err: boolean } { path: ".", want: true, want_err: false },
-        struct { path: string, want: boolean, want_err: boolean } { path: cwd, want: true, want_err: false },
-        struct { path: string, want: boolean, want_err: boolean } { path: cwd + (filepath::SEPARATOR as string), want: true, want_err: false },
-        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd, "subdir1"), want: true, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: cwd_1, want: true, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: cwd_1 + (filepath::SEPARATOR as string), want: true, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd_1, "subdir1"), want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir1", want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir1" + (filepath::SEPARATOR as string), want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir1/file1.txt", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir1/doesntexist.txt", want: false, want_err: true },
         struct { path: string, want: boolean, want_err: boolean } { path: "doesntexist", want: false, want_err: true },
-        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd, "subdir2"), want: true, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd_1, "subdir2"), want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir2", want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir2" + (filepath::SEPARATOR as string), want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir2/file2.txt", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir2/doesntexist.txt", want: false, want_err: true },
-        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd, "subdir3"), want: true, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd_1, "subdir3"), want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir3", want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir3" + (filepath::SEPARATOR as string), want: true, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir3/file3a.txt", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir3/file3b.txt", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir3/doesntexist.txt", want: false, want_err: true },
-        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd, "subdir4"), want: false, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd_1, "subdir4"), want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir4", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir4" + (filepath::SEPARATOR as string), want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir4/file4.txt", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir4/doesntexist.txt", want: false, want_err: false },
-        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd, "subdir5"), want: false, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd_1, "subdir5"), want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir5", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir5" + (filepath::SEPARATOR as string), want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir5/file5.txt", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir5/doesntexist.txt", want: false, want_err: false },
-        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd, "subdir6"), want: false, want_err: false },
+        struct { path: string, want: boolean, want_err: boolean } { path: filepath::join(cwd_1, "subdir6"), want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir6", want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir6" + (filepath::SEPARATOR as string), want: false, want_err: false },
         struct { path: string, want: boolean, want_err: boolean } { path: "subdir6/file6.txt", want: false, want_err: false },
@@ -189,15 +189,15 @@ export function test_is_dir(mutable t: &testing::T) {
         let (got, err) = is_dir(tc.path)
         if err != nil {
             if not tc.want_err {
-                t.common.errorf("IsDir(%q): got error with string %q, want no error", tc.path, err.error())
+                t.errorf("IsDir(%q): got error with string %q, want no error", tc.path, err.error())
             }
             continue
         }
         if tc.want_err {
-            t.common.errorf("IsDir(%q): got no error, want error", tc.path)
+            t.errorf("IsDir(%q): got no error, want error", tc.path)
         }
         if tc.want != got {
-            t.common.errorf("IsDir(%q) = %v, want %v", tc.path, got, tc.want)
+            t.errorf("IsDir(%q) = %v, want %v", tc.path, got, tc.want)
         }
     }
 }
@@ -232,22 +232,22 @@ export function test_read_dir(mutable t: &testing::T) {
         let mutable want = tc.want
         let (mutable infos, err) = read_dir(dir)
         if err != nil {
-            t.common.errorf("ReadDir(%q): %v", dir, err)
+            t.errorf("ReadDir(%q): %v", dir, err)
             continue
         }
         while infos.length() > 0 or want.length() > 0 {
             when {
                 want.length() == 0 or (infos.length() > 0 and infos[0].name() < want[0].name) => {
-                    t.common.errorf("ReadDir(%q): unexpected entry: %s IsDir=%v", dir, infos[0].name(), infos[0].is_dir())
+                    t.errorf("ReadDir(%q): unexpected entry: %s IsDir=%v", dir, infos[0].name(), infos[0].is_dir())
                     infos = infos[1..]
                 }
                 infos.length() == 0 or (want.length() > 0 and want[0].name < infos[0].name()) => {
-                    t.common.errorf("ReadDir(%q): missing entry: %s IsDir=%v", dir, want[0].name, want[0].is_dir)
+                    t.errorf("ReadDir(%q): missing entry: %s IsDir=%v", dir, want[0].name, want[0].is_dir)
                     want = want[1..]
                 }
                 _ => {
                     if infos[0].is_dir() != want[0].is_dir {
-                        t.common.errorf("ReadDir(%q): %s: IsDir=%v, want IsDir=%v", dir, want[0].name, infos[0].is_dir(), want[0].is_dir)
+                        t.errorf("ReadDir(%q): %s: IsDir=%v, want IsDir=%v", dir, want[0].name, infos[0].is_dir(), want[0].is_dir)
                     }
                     infos = infos[1..]
                     want = want[1..]
@@ -265,7 +265,7 @@ export function test_read_dir(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&fs::PathError>(err)
             if not ok {
-                t.common.errorf("ReadDir(%q): err = %T (%v), want fs.PathError", dir, err, err)
+                t.errorf("ReadDir(%q): err = %T (%v), want fs.PathError", dir, err, err)
             }
         }
     }
@@ -286,7 +286,7 @@ export function test_glob(mutable t: &testing::T) {
         let pattern = tc.pattern
         let (mutable match, err) = glob(pattern)
         if err != nil {
-            t.common.errorf("Glob(%q): %v", pattern, err)
+            t.errorf("Glob(%q): %v", pattern, err)
             continue
         }
         let mutable want = tc.match
@@ -298,11 +298,11 @@ export function test_glob(mutable t: &testing::T) {
         while match.length() > 0 or want.length() > 0 {
             when {
                 match.length() == 0 or (want.length() > 0 and want[0] < match[0]) => {
-                    t.common.errorf("Glob(%q): missing match: %s", pattern, want[0])
+                    t.errorf("Glob(%q): missing match: %s", pattern, want[0])
                     want = want[1..]
                 }
                 want.length() == 0 or (match.length() > 0 and match[0] < want[0]) => {
-                    t.common.errorf("Glob(%q): extra match: %s", pattern, match[0])
+                    t.errorf("Glob(%q): extra match: %s", pattern, match[0])
                     match = match[1..]
                 }
                 _ => {
@@ -316,13 +316,13 @@ export function test_glob(mutable t: &testing::T) {
 
 export function test_actual(mutable t: &testing::T) {
     init_overlay(t, "\n{\n\t\"Replace\": {\n\t\t\"subdir2/file2.txt\":                 \"overlayfiles/subdir2_file2.txt\",\n\t\t\"subdir3/doesntexist\":               \"this_file_doesnt_exist_anywhere\",\n\t\t\"subdir4/this_file_is_overlaid.txt\": \"overlayfiles/subdir4_this_file_is_overlaid.txt\",\n\t\t\"subdir5/deleted.txt\":               \"\",\n\t\t\"parentoverwritten/subdir1\":         \"\"\n\t}\n}\n-- subdir1/file1.txt --\nfile 1\n-- subdir4/this_file_is_overlaid.txt --\nthese contents are replaced by the overlay\n-- parentoverwritten/subdir1/subdir2/subdir3/file.txt --\n-- subdir5/deleted.txt --\ndeleted\n-- overlayfiles/subdir2_file2.txt --\nfile 2\n-- overlayfiles/subdir4_this_file_is_overlaid.txt --\n99999999\n")
-    let cwd = cwd()
+    let cwd_1 = cwd()
     let test_cases: [struct { path: string, want_path: string, want_ok: boolean }] = [
         struct { path: string, want_path: string, want_ok: boolean } { path: "subdir1/file1.txt", want_path: "subdir1/file1.txt", want_ok: false },
         struct { path: string, want_path: string, want_ok: boolean } { path: "subdir2", want_path: "subdir2", want_ok: false },
-        struct { path: string, want_path: string, want_ok: boolean } { path: "subdir2/file2.txt", want_path: filepath::join(cwd, "overlayfiles/subdir2_file2.txt"), want_ok: true },
-        struct { path: string, want_path: string, want_ok: boolean } { path: "subdir3/doesntexist", want_path: filepath::join(cwd, "this_file_doesnt_exist_anywhere"), want_ok: true },
-        struct { path: string, want_path: string, want_ok: boolean } { path: "subdir4/this_file_is_overlaid.txt", want_path: filepath::join(cwd, "overlayfiles/subdir4_this_file_is_overlaid.txt"), want_ok: true },
+        struct { path: string, want_path: string, want_ok: boolean } { path: "subdir2/file2.txt", want_path: filepath::join(cwd_1, "overlayfiles/subdir2_file2.txt"), want_ok: true },
+        struct { path: string, want_path: string, want_ok: boolean } { path: "subdir3/doesntexist", want_path: filepath::join(cwd_1, "this_file_doesnt_exist_anywhere"), want_ok: true },
+        struct { path: string, want_path: string, want_ok: boolean } { path: "subdir4/this_file_is_overlaid.txt", want_path: filepath::join(cwd_1, "overlayfiles/subdir4_this_file_is_overlaid.txt"), want_ok: true },
         struct { path: string, want_path: string, want_ok: boolean } { path: "subdir5", want_path: "subdir5", want_ok: false },
         struct { path: string, want_path: string, want_ok: boolean } { path: "subdir5/deleted.txt", want_path: "", want_ok: true }
     ]
@@ -330,10 +330,10 @@ export function test_actual(mutable t: &testing::T) {
         let path = actual(tc.path)
         let ok = replaced(tc.path)
         if path != tc.want_path {
-            t.common.errorf("Actual(%q) = %q, want %q", tc.path, path, tc.want_path)
+            t.errorf("Actual(%q) = %q, want %q", tc.path, path, tc.want_path)
         }
         if ok != tc.want_ok {
-            t.common.errorf("Replaced(%q) = %v, want %v", tc.path, ok, tc.want_ok)
+            t.errorf("Replaced(%q) = %v, want %v", tc.path, ok, tc.want_ok)
         }
     }
 }
@@ -356,21 +356,21 @@ export function test_open(mutable t: &testing::T) {
         if tc.is_err {
             if err == nil {
                 f.close()
-                t.common.errorf("Open(%q): got no error, but want error", tc.path)
+                t.errorf("Open(%q): got no error, but want error", tc.path)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("Open(%q): got error %v, want nil", tc.path, err)
+            t.errorf("Open(%q): got error %v, want nil", tc.path, err)
             continue
         }
         let mutable contents: [byte] = nil
         (contents, err) = io::read_all(f)
         if err != nil {
-            t.common.errorf("unexpected error reading contents of file: %v", err)
+            t.errorf("unexpected error reading contents of file: %v", err)
         }
         if contents as string != tc.want_contents {
-            t.common.errorf("contents of file opened with Open(%q): got %q, want %q", tc.path, contents, tc.want_contents)
+            t.errorf("contents of file opened with Open(%q): got %q, want %q", tc.path, contents, tc.want_contents)
         }
         f.close()
     }
@@ -392,15 +392,15 @@ export function test_is_go_dir(mutable t: &testing::T) {
         let (got, got_err) = is_go_dir(tc.dir)
         if tc.want_err {
             if got_err == nil {
-                t.common.errorf("IsGoDir(%q): got %v, %v; want non-nil error", tc.dir, got, got_err)
+                t.errorf("IsGoDir(%q): got %v, %v; want non-nil error", tc.dir, got, got_err)
             }
             continue
         }
         if got_err != nil {
-            t.common.errorf("IsGoDir(%q): got %v, %v; want nil error", tc.dir, got, got_err)
+            t.errorf("IsGoDir(%q): got %v, %v; want nil error", tc.dir, got, got_err)
         }
         if got != tc.want {
-            t.common.errorf("IsGoDir(%q) = %v; want %v", tc.dir, got, tc.want)
+            t.errorf("IsGoDir(%q) = %v; want %v", tc.dir, got, tc.want)
         }
     }
 }
@@ -442,38 +442,38 @@ export function test_walk(mutable t: &testing::T) {
                 let mutable info: fs::FileInfo = nil
                 (info, err) = d.info()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if info.name() != d.name() {
-                    t.common.errorf("walk %s: d.Name() = %q, but info.Name() = %q", path, d.name(), info.name())
+                    t.errorf("walk %s: d.Name() = %q, but info.Name() = %q", path, d.name(), info.name())
                 }
                 if info.is_dir() != d.is_dir() {
-                    t.common.errorf("walk %s: d.IsDir() = %v, but info.IsDir() = %v", path, d.is_dir(), info.is_dir())
+                    t.errorf("walk %s: d.IsDir() = %v, but info.IsDir() = %v", path, d.is_dir(), info.is_dir())
                 }
                 if info.mode().type() != d.type() {
-                    t.common.errorf("walk %s: d.Type() = %v, but info.Mode().Type() = %v", path, d.type(), info.mode().type())
+                    t.errorf("walk %s: d.Type() = %v, but info.Mode().Type() = %v", path, d.type(), info.mode().type())
                 }
                 got = got.appending(File { path: path, name: d.name(), size: info.size(), mode: info.mode(), is_dir: d.is_dir() })
                 return nil
             })
             if got.length() != tc.want_files.length() {
-                t.common.errorf("Walk: saw %#v in walk; want %#v", got, tc.want_files)
+                t.errorf("Walk: saw %#v in walk; want %#v", got, tc.want_files)
             }
             {
                 let mutable i = 0
                 while i < got.length() and i < tc.want_files.length() {
                     let want_path = filepath::from_slash(tc.want_files[i].path)
                     if got[i].path != want_path {
-                        t.common.errorf("walk #%d: path = %q, want %q", i, got[i].path, want_path)
+                        t.errorf("walk #%d: path = %q, want %q", i, got[i].path, want_path)
                     }
                     if got[i].name != tc.want_files[i].name {
-                        t.common.errorf("walk %s: Name = %q, want %q", got[i].path, got[i].name, tc.want_files[i].name)
+                        t.errorf("walk %s: Name = %q, want %q", got[i].path, got[i].name, tc.want_files[i].name)
                     }
                     if got[i].mode & (fs::MODE_DIR | 0o700) != tc.want_files[i].mode {
-                        t.common.errorf("walk %s: Mode = %q, want %q", got[i].path, got[i].mode & (fs::MODE_DIR | 0o700), tc.want_files[i].mode)
+                        t.errorf("walk %s: Mode = %q, want %q", got[i].path, got[i].mode & (fs::MODE_DIR | 0o700), tc.want_files[i].mode)
                     }
                     if got[i].is_dir != tc.want_files[i].is_dir {
-                        t.common.errorf("walk %s: IsDir = %v, want %v", got[i].path, got[i].is_dir, tc.want_files[i].is_dir)
+                        t.errorf("walk %s: IsDir = %v, want %v", got[i].path, got[i].is_dir, tc.want_files[i].is_dir)
                     }
                     i += 1
                 }
@@ -494,13 +494,13 @@ export function test_walk_skip_dir(mutable t: &testing::T) {
     })
     let want_seen = ["dir", "dir/dontskip", "dir/dontskip/file.go", "dir/dontskip/skip", "dir/skip"]
     if seen.length() != want_seen.length() {
-        t.common.errorf("paths seen in walk: got %v entries; want %v entries", seen.length(), want_seen.length())
+        t.errorf("paths seen in walk: got %v entries; want %v entries", seen.length(), want_seen.length())
     }
     {
         let mutable i = 0
         while i < seen.length() and i < want_seen.length() {
             if seen[i] != want_seen[i] {
-                t.common.errorf("path #%v seen walking tree: want %q, got %q", i, seen[i], want_seen[i])
+                t.errorf("path #%v seen walking tree: want %q, got %q", i, seen[i], want_seen[i])
             }
             i += 1
         }
@@ -519,13 +519,13 @@ export function test_walk_skip_all(mutable t: &testing::T) {
     })
     let want_seen = ["dir", "dir/subdir1", "dir/subdir1/foo1", "dir/subdir1/foo2"]
     if seen.length() != want_seen.length() {
-        t.common.errorf("paths seen in walk: got %v entries; want %v entries", seen.length(), want_seen.length())
+        t.errorf("paths seen in walk: got %v entries; want %v entries", seen.length(), want_seen.length())
     }
     {
         let mutable i = 0
         while i < seen.length() and i < want_seen.length() {
             if seen[i] != want_seen[i] {
-                t.common.errorf("path %#v seen walking tree: got %q, want %q", i, seen[i], want_seen[i])
+                t.errorf("path %#v seen walking tree: got %q, want %q", i, seen[i], want_seen[i])
             }
             i += 1
         }
@@ -537,19 +537,19 @@ export function test_walk_error(mutable t: &testing::T) {
     let mutable already_called = false
     let err = walk_dir("foo", function(path: string, d: fs::DirEntry, err: Error) -> Error {
         if already_called {
-            t.common.fatal("expected walk function to be called exactly once, but it was called more than once")
+            t.fatal("expected walk function to be called exactly once, but it was called more than once")
         }
         already_called = true
         return errors::new("returned from function")
     })
     if not already_called {
-        t.common.fatal("expected walk function to be called exactly once, but it was never called")
+        t.fatal("expected walk function to be called exactly once, but it was never called")
     }
     if err == nil {
-        t.common.fatalf("Walk: got no error, want error")
+        t.fatalf("Walk: got no error, want error")
     }
     if err.error() != "returned from function" {
-        t.common.fatalf("Walk: got error %v, want \"returned from function\" error", err)
+        t.fatalf("Walk: got error %v, want \"returned from function\" error", err)
     }
 }
 
@@ -559,7 +559,7 @@ export function test_walk_symlink(mutable t: &testing::T) {
     {
         let err = os::symlink("dir", "symlink")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let test_cases: [struct { name: string, dir: string, want_files: [string] }] = [
@@ -573,18 +573,18 @@ export function test_walk_symlink(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let mutable got: [string] = nil
             let err = walk_dir(tc.dir, function(path: string, d: fs::DirEntry, err: Error) -> Error {
-                t.common.logf("walk %q", path)
+                t.logf("walk %q", path)
                 got = got.appending(path)
                 if err != nil {
-                    t.common.errorf("walkfn: got non nil err argument: %v, want nil err argument", err)
+                    t.errorf("walkfn: got non nil err argument: %v, want nil err argument", err)
                 }
                 return nil
             })
             if err != nil {
-                t.common.errorf("Walk: got error %q, want nil", err)
+                t.errorf("Walk: got error %q, want nil", err)
             }
             if not reflect::deep_equal(got, tc.want_files) {
-                t.common.errorf("files examined by walk: got %v, want %v", got, tc.want_files)
+                t.errorf("files examined by walk: got %v, want %v", got, tc.want_files)
             }
         })
     }
@@ -646,27 +646,27 @@ export function test_lstat(mutable t: &testing::T) {
             let (got, err) = lstat(tc.path)
             if tc.want_err {
                 if err == nil {
-                    t.common.errorf("lstat(%q): got no error, want error", tc.path)
+                    t.errorf("lstat(%q): got no error, want error", tc.path)
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("lstat(%q): got error %v, want no error", tc.path, err)
+                t.fatalf("lstat(%q): got error %v, want no error", tc.path, err)
             }
             if got.name() != tc.want.name {
-                t.common.errorf("lstat(%q).Name(): got %q, want %q", tc.path, got.name(), tc.want.name)
+                t.errorf("lstat(%q).Name(): got %q, want %q", tc.path, got.name(), tc.want.name)
             }
             if got.mode() & (fs::MODE_DIR | 0o700) != tc.want.mode {
-                t.common.errorf("lstat(%q).Mode()&(fs.ModeDir|0700): got %v, want %v", tc.path, got.mode() & (fs::MODE_DIR | 0o700), tc.want.mode)
+                t.errorf("lstat(%q).Mode()&(fs.ModeDir|0700): got %v, want %v", tc.path, got.mode() & (fs::MODE_DIR | 0o700), tc.want.mode)
             }
             if got.is_dir() != tc.want.is_dir {
-                t.common.errorf("lstat(%q).IsDir(): got %v, want %v", tc.path, got.is_dir(), tc.want.is_dir)
+                t.errorf("lstat(%q).IsDir(): got %v, want %v", tc.path, got.is_dir(), tc.want.is_dir)
             }
             if tc.want.is_dir {
                 return
             }
             if got.size() != tc.want.size {
-                t.common.errorf("lstat(%q).Size(): got %v, want %v", tc.path, got.size(), tc.want.size)
+                t.errorf("lstat(%q).Size(): got %v, want %v", tc.path, got.size(), tc.want.size)
             }
         })
     }
@@ -729,27 +729,27 @@ export function test_stat(mutable t: &testing::T) {
             let (got, err) = stat(tc.path)
             if tc.want_err {
                 if err == nil {
-                    t.common.errorf("Stat(%q): got no error, want error", tc.path)
+                    t.errorf("Stat(%q): got no error, want error", tc.path)
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("Stat(%q): got error %v, want no error", tc.path, err)
+                t.fatalf("Stat(%q): got error %v, want no error", tc.path, err)
             }
             if got.name() != tc.want.name {
-                t.common.errorf("Stat(%q).Name(): got %q, want %q", tc.path, got.name(), tc.want.name)
+                t.errorf("Stat(%q).Name(): got %q, want %q", tc.path, got.name(), tc.want.name)
             }
             if got.mode() & (os::MODE_DIR | 0o700) != tc.want.mode {
-                t.common.errorf("Stat(%q).Mode()&(os.ModeDir|0700): got %v, want %v", tc.path, got.mode() & (os::MODE_DIR | 0o700), tc.want.mode)
+                t.errorf("Stat(%q).Mode()&(os.ModeDir|0700): got %v, want %v", tc.path, got.mode() & (os::MODE_DIR | 0o700), tc.want.mode)
             }
             if got.is_dir() != tc.want.is_dir {
-                t.common.errorf("Stat(%q).IsDir(): got %v, want %v", tc.path, got.is_dir(), tc.want.is_dir)
+                t.errorf("Stat(%q).IsDir(): got %v, want %v", tc.path, got.is_dir(), tc.want.is_dir)
             }
             if tc.want.is_dir {
                 return
             }
             if got.size() != tc.want.size {
-                t.common.errorf("Stat(%q).Size(): got %v, want %v", tc.path, got.size(), tc.want.size)
+                t.errorf("Stat(%q).Size(): got %v, want %v", tc.path, got.size(), tc.want.size)
             }
         })
     }
@@ -761,19 +761,19 @@ export function test_stat_symlink(mutable t: &testing::T) {
     {
         let err = os::symlink("to.go", "symlink")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let f = "file.go"
     let (fi, err) = stat(f)
     if err != nil {
-        t.common.errorf("Stat(%q): got error %q, want nil error", f, err)
+        t.errorf("Stat(%q): got error %q, want nil error", f, err)
     }
     if not fi.mode().is_regular() {
-        t.common.errorf("Stat(%q).Mode(): got %v, want regular mode", f, fi.mode())
+        t.errorf("Stat(%q).Mode(): got %v, want regular mode", f, fi.mode())
     }
     if fi.size() != 11 {
-        t.common.errorf("Stat(%q).Size(): got %v, want 11", f, fi.size())
+        t.errorf("Stat(%q).Size(): got %v, want 11", f, fi.size())
     }
 }
 
@@ -821,27 +821,27 @@ export function test_bad_overlay(mutable t: &testing::T) {
         }
         let err = init_from_json(tt.json as [byte])
         if err == nil or err.error() != tt.err {
-            t.common.errorf("#%d: err=%v, want %q", i, err, tt.err)
+            t.errorf("#%d: err=%v, want %q", i, err, tt.err)
         }
     }
 }
 
 function test_read_file(mutable t: &testing::T, name: string, want: string) {
-    t.common.helper()
+    t.helper()
     let (data, err) = read_file(name)
     if want == "ERROR" {
         if data != nil or err == nil {
-            t.common.errorf("ReadFile(%q) = %q, %v, want nil, error", name, data, err)
+            t.errorf("ReadFile(%q) = %q, %v, want nil, error", name, data, err)
         }
         return
     }
     if data as string != want or err != nil {
-        t.common.errorf("ReadFile(%q) = %q, %v, want %q, nil", name, data, err, want)
+        t.errorf("ReadFile(%q) = %q, %v, want %q, nil", name, data, err, want)
     }
 }
 
 function test_read_dir_inner(mutable t: &testing::T, name: string, want: [string]...) {
-    t.common.helper()
+    t.helper()
     let (dirs, err) = read_dir(name)
     let mutable names: [string] = nil
     for d in dirs {
@@ -852,6 +852,6 @@ function test_read_dir_inner(mutable t: &testing::T, name: string, want: [string
         names = names.appending(name)
     }
     if not slices::equal(names, want) or err != nil {
-        t.common.errorf("ReadDir(%q) = %q, %v, want %q, nil", name, names, err, want)
+        t.errorf("ReadDir(%q) = %q, %v, want %q, nil", name, names, err, want)
     }
 }

@@ -181,7 +181,7 @@ function run_download(ctx: context::Context, cmd: &base::Command, mutable args: 
     } else {
         for m in mods {
             if m.error != "" {
-                base::error(errors::new(m.error))
+                base::error_val(errors::new(m.error))
             }
         }
         base::exit_if_errors()
@@ -190,12 +190,12 @@ function run_download(ctx: context::Context, cmd: &base::Command, mutable args: 
         {
             let err = modload::write_go_mod(module_loader, ctx, modload::WriteOpts {})
             if err != nil {
-                base::error(err)
+                base::error_val(err)
             }
         }
     }
     if infos_err != nil {
-        base::error(infos_err)
+        base::error_val(infos_err)
     }
 }
 

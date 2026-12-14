@@ -171,7 +171,7 @@ function new_local_listener() -> net::Listener {
 // We only register this flag if it looks like the caller knows about it
 // and is trying to use it as we don't want to pollute flags and this
 // isn't really part of our API. Don't depend on this.
-let mutable serve_flag: string = ""
+let mutable serve_flag: string
 
 function init() {
     if str_slice_contains_prefix(os::args, "-httptest.serve=") or str_slice_contains_prefix(os::args, "--httptest.serve=") {

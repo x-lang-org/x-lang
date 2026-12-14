@@ -6,6 +6,7 @@
 module windows
 
 import syscall
+import unsafe as _
 
 // NTUnicodeString is a UTF-16 string for NT native APIs, corresponding to UNICODE_STRING.
 export struct NTUnicodeString {
@@ -14,6 +15,7 @@ export struct NTUnicodeString {
     export buffer: &uint16,
 }
 
+//go:linkname new_nt_unicode_string internal/syscall/windows.NewNTUnicodeString
 // new_nt_unicode_string returns a new NTUnicodeString structure for use with native
 // NT APIs that work over the NTUnicodeString type. Note that most Windows APIs
 // do not use NTUnicodeString, and instead UTF16PtrFromString should be used for

@@ -91,7 +91,7 @@ function (mutable br: &BeginRequest).read(content: [byte]) -> Error {
 
 // for padding so we don't have to allocate all the time
 // not synchronized because we don't care what the contents are
-let mutable pad: [byte; 255] = ([byte; 255])::zero()
+let mutable pad: [byte; MAX_PAD]
 
 function (mutable h: &Header).init(rec_type: RecType, req_id: uint16, content_length: integer) {
     h.version = 1
@@ -128,7 +128,7 @@ export function (mutable c: &Conn).close() -> Error {
 
 struct Record {
     h: Header,
-    buf: [byte; 65790],
+    buf: [byte; MAX_WRITE + MAX_PAD],
 }
 
 function (mutable rec: &Record).read(r: io::Reader) -> Error {

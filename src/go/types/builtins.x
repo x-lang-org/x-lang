@@ -465,8 +465,8 @@ function (mutable check: &Checker).builtin(mutable x: &Operand, mutable call: &a
             let mutable types: [Type] = [t_1]
             let mutable sizes: [int64] = nil
             for arg in arg_list[1..] {
-                let (typ, size) = check.index(arg, -1)
-                types = types.appending(typ)
+                let (typ_1, size) = check.index(arg, -1)
+                types = types.appending(typ_1)
                 if size >= 0 {
                     sizes = sizes.appending(size)
                 }

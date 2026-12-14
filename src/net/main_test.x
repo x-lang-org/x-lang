@@ -16,28 +16,28 @@ import sync
 import testing
 import time
 
-let mutable sw = socktest::Switch {}
+let mutable sw: socktest::Switch
 
 // uninstallTestHooks runs just before a run of benchmarks.
-let mutable test_hook_uninstaller = sync::Once {}
+let mutable test_hook_uninstaller: sync::Once
 
-let test_tcp_big_inner = flag::bool("tcpbig", false, "whether to test massive size of data per read or write call on TCP connection")
+let test_tcp_big_inner = flag::bool_val("tcpbig", false, "whether to test massive size of data per read or write call on TCP connection")
 
-let test_dns_flood_inner = flag::bool("dnsflood", false, "whether to test DNS query flooding")
+let test_dns_flood_inner = flag::bool_val("dnsflood", false, "whether to test DNS query flooding")
 
 // If external IPv4 connectivity exists, we can try dialing
 // non-node/interface local scope IPv4 addresses.
 // On Windows, Lookup APIs may not return IPv4-related
 // resource records when a node has no external IPv4
 // connectivity.
-let test_i_pv4 = flag::bool("ipv4", true, "assume external IPv4 connectivity exists")
+let test_i_pv4 = flag::bool_val("ipv4", true, "assume external IPv4 connectivity exists")
 
 // If external IPv6 connectivity exists, we can try dialing
 // non-node/interface local scope IPv6 addresses.
 // On Windows, Lookup APIs may not return IPv6-related
 // resource records when a node has no external IPv6
 // connectivity.
-let test_i_pv6 = flag::bool("ipv6", false, "assume external IPv6 connectivity exists")
+let test_i_pv6 = flag::bool_val("ipv6", false, "assume external IPv6 connectivity exists")
 
 export function test_main(mutable m: &testing::M) {
     setup_test_data()
@@ -73,9 +73,9 @@ struct Ipv6LinkLocalUnicastTest {
     name_lookup: boolean,
 }
 
-let mutable ipv6_link_local_unicast_tcp_tests: [Ipv6LinkLocalUnicastTest] = nil
+let mutable ipv6_link_local_unicast_tcp_tests: [Ipv6LinkLocalUnicastTest]
 
-let mutable ipv6_link_local_unicast_udp_tests: [Ipv6LinkLocalUnicastTest] = nil
+let mutable ipv6_link_local_unicast_udp_tests: [Ipv6LinkLocalUnicastTest]
 
 function setup_test_data() {
     if supports_i_pv4() {

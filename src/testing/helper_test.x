@@ -14,8 +14,8 @@ import testing
 export function test_tb_helper(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         test_test_helper(t)
-        t.common.helper()
-        t.common.error("8")
+        t.helper()
+        t.error("8")
         return
     }
     t.parallel()
@@ -25,7 +25,7 @@ export function test_tb_helper(mutable t: &testing::T) {
     let (out, _) = cmd.combined_output()
     let want = "--- FAIL: TestTBHelper \\([^)]+\\)\n    helperfuncs_test.go:15: 0\n    helperfuncs_test.go:47: 1\n    helperfuncs_test.go:24: 2\n    helperfuncs_test.go:49: 3\n    helperfuncs_test.go:56: 4\n    --- FAIL: TestTBHelper/sub \\([^)]+\\)\n        helperfuncs_test.go:59: 5\n        helperfuncs_test.go:24: 6\n        helperfuncs_test.go:58: 7\n    --- FAIL: TestTBHelper/sub2 \\([^)]+\\)\n        helperfuncs_test.go:80: 11\n    helperfuncs_test.go:84: recover 12\n    helperfuncs_test.go:86: GenericFloat64\n    helperfuncs_test.go:87: GenericInt\n    helper_test.go:22: 8\n    helperfuncs_test.go:73: 9\n    helperfuncs_test.go:69: 10\n"
     if not regexp::must_compile(want).match(out) {
-        t.common.errorf("got output:\n\n%s\nwant matching:\n\n%s", out, want)
+        t.errorf("got output:\n\n%s\nwant matching:\n\n%s", out, want)
     }
 }
 
@@ -39,20 +39,20 @@ export function test_tb_helper_parallel(mutable t: &testing::T) {
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, _) = cmd.combined_output()
-    t.common.logf("output:\n%s", out)
+    t.logf("output:\n%s", out)
     let lines = strings::split(strings::trim_space(out as string), "\n")
     // We expect to see one "--- FAIL" line at the start
     // of the log, five lines of "parallel" logging,
     // and a final "FAIL" line at the end of the test.
     const WANT_LINES = 7
     if lines.length() != WANT_LINES {
-        t.common.fatalf("parallelTestHelper gave %d lines of output; want %d", lines.length(), WANT_LINES)
+        t.fatalf("parallelTestHelper gave %d lines of output; want %d", lines.length(), WANT_LINES)
     }
     let want = "helperfuncs_test.go:24: parallel"
     {
         let got = strings::trim_space(lines[1])
         if got != want {
-            t.common.errorf("got second output line %q; want %q", got, want)
+            t.errorf("got second output line %q; want %q", got, want)
         }
     }
 }
@@ -70,16 +70,16 @@ export function test_helper_range(mutable t: &testing::T) {
     let (out, _) = cmd.combined_output()
     let want = "--- FAIL: TestHelperRange \\([^)]+\\)\n    helperfuncs_test.go:139: range\n    helperfuncs_test.go:139: range\n"
     if not regexp::must_compile(want).match(out) {
-        t.common.errorf("got output:\n\n%s\nwant matching:\n\n%s", out, want)
+        t.errorf("got output:\n\n%s\nwant matching:\n\n%s", out, want)
     }
 }
 
 export function benchmark_tb_helper(mutable b: &testing::B) {
     let f1 = function() {
-        b.common.helper()
+        b.helper()
     }
     let f2 = function() {
-        b.common.helper()
+        b.helper()
     }
     b.reset_timer()
     b.report_allocs()

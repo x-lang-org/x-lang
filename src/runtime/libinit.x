@@ -9,13 +9,15 @@ module runtime
 import internal.abi
 import unsafe
 
+//go:linkname rt0_lib_go_fn runtime.rt0LibGoFn
 // rt0_lib_go_fn holds the function pointer to rt0_lib_go suitable for thread
 // creation. On most platforms it is zero, meaning the raw code address should
 // be used. On AIX it is set by libpreinit to a function descriptor pointer,
 // because pthread_create on AIX expects a function descriptor, not a raw
 // code address.
-let mutable rt0_lib_go_fn: uintptr = 0
+let mutable rt0_lib_go_fn: uintptr
 
+//go:linkname lib_init runtime.libInit
 // lib_init is common startup code for most architectures when
 // using -buildmode=c-archive or -buildmode=c-shared.
 // May run with m.p==nil, so write barriers are not allowed.

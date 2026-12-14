@@ -212,7 +212,7 @@ struct ClientStream {
     static_resp: ClientResponse,
 }
 
-let mutable got1xx_func_for_tests: (integer, textproto::MIMEHeader) -> Error = nil
+let mutable got1xx_func_for_tests: (integer, textproto::MIMEHeader) -> Error
 
 // ClientStream.get1xx_trace_func returns the value of request's httptrace.ClientTrace.Got1xxResponse func,
 // if any. It returns nil if not set or if the Go version is too old.
@@ -379,12 +379,13 @@ export function (mutable t: &Transport).round_trip_opt(mutable req: &ClientReque
                             continue
                         }
                         let mutable backoff = ((1 as uint) << ((retry as uint) - 1)) as float
-                        backoff += backoff * 0.1 * mathrand::float64()
+                        backoff += backoff * 0.1 * mathrand::float64_val()
                         let d = time::SECOND * (backoff as time::Duration)
                         let mutable tm = time::new_timer(d)
                         wait race {
                             tm.c.receive() => {
                                 t.vlogf("RoundTrip retrying after failure: %v", round_trip_err)
+                                retry += 1
                                 continue
                             }
                             req.context.done().receive() => {
@@ -1480,7 +1481,7 @@ function (cs: &ClientStream).frame_scratch_buffer_len(max_frame_size: integer) -
 // In practice, the maximum scratch buffer size should not exceed 512 KB due to
 // frameScratchBufferLen(maxFrameSize), thus the "infinity pool" should never be used.
 // It exists mainly as a safety measure, for potential future increases in max buffer size.
-let mutable buf_pools: [sync::Pool; 7] = ([sync::Pool; 7])::zero()
+let mutable buf_pools: [sync::Pool; 7]
 
 function buf_pool_index(mutable size: integer) -> integer {
     if size <= 16384 {
@@ -1895,33 +1896,36 @@ function (mutable rl: &ClientConnReadLoop).run() -> Error {
             }
             got_settings = true
         }
-        when f is {
-            &MetaHeadersFrame as f => {
-                err = rl.process_headers(f)
-            }
-            &DataFrame as f => {
-                err = rl.process_data(f)
-            }
-            &GoAwayFrame as f => {
-                err = rl.process_go_away(f)
-            }
-            &RSTStreamFrame as f => {
-                err = rl.process_reset_stream(f)
-            }
-            &SettingsFrame as f => {
-                err = rl.process_settings(f)
-            }
-            &PushPromiseFrame as f => {
-                err = rl.process_push_promise(f)
-            }
-            &WindowUpdateFrame as f => {
-                err = rl.process_window_update(f)
-            }
-            &PingFrame as f => {
-                err = rl.process_ping(f)
-            }
-            _ => {
-                cc.logf("Transport: unhandled response frame type %T", f)
+        {
+            let f = f
+            when f is {
+                &MetaHeadersFrame as f => {
+                    err = rl.process_headers(f)
+                }
+                &DataFrame as f => {
+                    err = rl.process_data(f)
+                }
+                &GoAwayFrame as f => {
+                    err = rl.process_go_away(f)
+                }
+                &RSTStreamFrame as f => {
+                    err = rl.process_reset_stream(f)
+                }
+                &SettingsFrame as f => {
+                    err = rl.process_settings(f)
+                }
+                &PushPromiseFrame as f => {
+                    err = rl.process_push_promise(f)
+                }
+                &WindowUpdateFrame as f => {
+                    err = rl.process_window_update(f)
+                }
+                &PingFrame as f => {
+                    err = rl.process_ping(f)
+                }
+                _ => {
+                    cc.logf("Transport: unhandled response frame type %T", f)
+                }
             }
         }
         if err != nil {

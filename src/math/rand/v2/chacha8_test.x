@@ -7,7 +7,6 @@ module rand_test
 
 import bytes
 import crypto.sha256
-import encoding.hex
 import io
 import math.rand.v2 as .
 import testing
@@ -19,7 +18,7 @@ export function test_cha_cha8(mutable t: &testing::T) {
         {
             let u = p.uint64()
             if u != x {
-                t.common.errorf("ChaCha8 #%d = %#x, want %#x", i, u, x)
+                t.errorf("ChaCha8 #%d = %#x, want %#x", i, u, x)
             }
         }
     }
@@ -28,7 +27,7 @@ export function test_cha_cha8(mutable t: &testing::T) {
         {
             let u = p.uint64()
             if u != x {
-                t.common.errorf("ChaCha8 #%d = %#x, want %#x", i, u, x)
+                t.errorf("ChaCha8 #%d = %#x, want %#x", i, u, x)
             }
         }
     }
@@ -41,16 +40,16 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
     {
         let (nn, err) = p.read(buf)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if nn != buf.length() {
-            t.common.errorf("Read short: got %d, expected %d", nn, buf.length())
+            t.errorf("Read short: got %d, expected %d", nn, buf.length())
         }
     }
     h.write(buf)
     {
         let got = h.sum(nil)
         if not bytes::equal(got, chacha8hash) {
-            t.common.errorf("transcript incorrect: got %x, want %x", got, chacha8hash)
+            t.errorf("transcript incorrect: got %x, want %x", got, chacha8hash)
         }
     }
     p.seed(chacha8seed)
@@ -59,14 +58,14 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
     {
         let (_, err) = io::read_full(iotest::one_byte_reader(p), buf)
         if err != nil {
-            t.common.errorf("one byte reads: %v", err)
+            t.errorf("one byte reads: %v", err)
         }
     }
     h.write(buf)
     {
         let got = h.sum(nil)
         if not bytes::equal(got, chacha8hash) {
-            t.common.errorf("transcript incorrect (one byte reads): got %x, want %x", got, chacha8hash)
+            t.errorf("transcript incorrect (one byte reads): got %x, want %x", got, chacha8hash)
         }
     }
     p.seed(chacha8seed)
@@ -74,9 +73,9 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
     {
         let (n, err) = p.read(([byte])::with_length(0))
         if err != nil {
-            t.common.errorf("zero length read: %v", err)
+            t.errorf("zero length read: %v", err)
         } else if n != 0 {
-            t.common.errorf("Read zero length: got %d, expected %d", n, 0)
+            t.errorf("Read zero length: got %d, expected %d", n, 0)
         }
     }
     let mutable n: integer = 0
@@ -84,7 +83,7 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
         if int_n(2) == 0 {
             let (out, err) = p.marshal_binary()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if int_n(2) == 0 {
                 p = new_cha_cha8(([byte; 32])::zero())
@@ -92,7 +91,7 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
             {
                 let err = p.unmarshal_binary(out)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -101,13 +100,13 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
             buf = buf[..<chacha8outlen - n]
         }
         n += buf.length()
-        t.common.logf("reading %d bytes", buf.length())
+        t.logf("reading %d bytes", buf.length())
         {
             let (nn, err) = p.read(buf)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             } else if nn != buf.length() {
-                t.common.errorf("Read short: got %d, expected %d", nn, buf.length())
+                t.errorf("Read short: got %d, expected %d", nn, buf.length())
             }
         }
         h.write(buf)
@@ -115,7 +114,7 @@ export function test_cha_cha8_read(mutable t: &testing::T) {
     {
         let got = h.sum(nil)
         if not bytes::equal(got, chacha8hash) {
-            t.common.errorf("transcript incorrect: got %x, want %x", got, chacha8hash)
+            t.errorf("transcript incorrect: got %x, want %x", got, chacha8hash)
         }
     }
 }
@@ -141,31 +140,31 @@ export function test_cha_cha8_marshal(mutable t: &testing::T) {
     for (i, x) in chacha8output {
         let (enc, mutable err) = p.marshal_binary()
         if err != nil {
-            t.common.fatalf("#%d: MarshalBinary: %v", i, err)
+            t.fatalf("#%d: MarshalBinary: %v", i, err)
         }
         if enc as string != chacha8marshal[i] {
-            t.common.errorf("#%d: MarshalBinary=%q, want %q", i, enc, chacha8marshal[i])
+            t.errorf("#%d: MarshalBinary=%q, want %q", i, enc, chacha8marshal[i])
         }
         let mutable b = ([byte])::with_length_and_capacity(4, 32)
         (b, err) = p.append_binary(b)
         let enc_append = b[4..]
         if err != nil {
-            t.common.fatalf("#%d: AppendBinary: %v", i, err)
+            t.fatalf("#%d: AppendBinary: %v", i, err)
         }
         if enc_append as string != chacha8marshal[i] {
-            t.common.errorf("#%d: AppendBinary=%q, want %q", i, enc_append, chacha8marshal[i])
+            t.errorf("#%d: AppendBinary=%q, want %q", i, enc_append, chacha8marshal[i])
         }
         *p = ChaCha8 {}
         {
             let err = p.unmarshal_binary(enc)
             if err != nil {
-                t.common.fatalf("#%d: UnmarshalBinary: %v", i, err)
+                t.fatalf("#%d: UnmarshalBinary: %v", i, err)
             }
         }
         {
             let u = p.uint64()
             if u != x {
-                t.common.errorf("ChaCha8 #%d = %#x, want %#x", i, u, x)
+                t.errorf("ChaCha8 #%d = %#x, want %#x", i, u, x)
             }
         }
     }
@@ -176,25 +175,25 @@ export function test_cha_cha8_marshal_read(mutable t: &testing::T) {
     for i in 0..<50 {
         let (enc, mutable err) = p.marshal_binary()
         if err != nil {
-            t.common.fatalf("#%d: MarshalBinary: %v", i, err)
+            t.fatalf("#%d: MarshalBinary: %v", i, err)
         }
         if enc as string != chacha8marshalread[i] {
-            t.common.errorf("#%d: MarshalBinary=%q, want %q", i, enc, chacha8marshalread[i])
+            t.errorf("#%d: MarshalBinary=%q, want %q", i, enc, chacha8marshalread[i])
         }
         let mutable b = ([byte])::with_length_and_capacity(4, 32)
         (b, err) = p.append_binary(b)
         let enc_append = b[4..]
         if err != nil {
-            t.common.fatalf("#%d: AppendBinary: %v", i, err)
+            t.fatalf("#%d: AppendBinary: %v", i, err)
         }
         if enc_append as string != chacha8marshalread[i] {
-            t.common.errorf("#%d: AppendBinary=%q, want %q", i, enc_append, chacha8marshalread[i])
+            t.errorf("#%d: AppendBinary=%q, want %q", i, enc_append, chacha8marshalread[i])
         }
         *p = ChaCha8 {}
         {
             let err = p.unmarshal_binary(enc)
             if err != nil {
-                t.common.fatalf("#%d: UnmarshalBinary: %v", i, err)
+                t.fatalf("#%d: UnmarshalBinary: %v", i, err)
             }
         }
         p.read(([byte])::with_length(1))
@@ -202,7 +201,7 @@ export function test_cha_cha8_marshal_read(mutable t: &testing::T) {
 }
 
 export function benchmark_cha_cha8(b: &testing::B) {
-    let mutable p = new_cha_cha8([1, 2, 3, 4, 5])
+    let mutable p = new_cha_cha8(([byte; 32]) { 1, 2, 3, 4, 5 })
     let mutable t: uint64 = 0
     {
         let mutable n = b.n
@@ -215,7 +214,7 @@ export function benchmark_cha_cha8(b: &testing::B) {
 }
 
 export function benchmark_cha_cha8_read(mutable b: &testing::B) {
-    let mutable p = new_cha_cha8([1, 2, 3, 4, 5])
+    let mutable p = new_cha_cha8(([byte; 32]) { 1, 2, 3, 4, 5 })
     let buf = ([byte])::with_length(32)
     b.set_bytes(32)
     let mutable t: uint8 = 0

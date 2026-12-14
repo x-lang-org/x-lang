@@ -9,10 +9,12 @@ import fmt
 import runtime
 import strconv
 import strings
+import unsafe as _
 
 // exported from runtime.
 extern function modinfo() -> string
 
+//go:linkname read_build_info runtime/debug.ReadBuildInfo
 // read_build_info returns the build information embedded
 // in the running binary. The information is available only
 // in binaries built with module support.
@@ -70,11 +72,13 @@ export struct BuildSetting {
     export value: string,
 }
 
+//go:linkname quote_key runtime/debug.quoteKey
 // quote_key reports whether key is required to be quoted.
 function quote_key(key: string) -> boolean {
     return key.length() == 0 or strings::contains_any(key, "= \t\r\n\"`")
 }
 
+//go:linkname quote_value runtime/debug.quoteValue
 // quote_value reports whether value is required to be quoted.
 function quote_value(value: string) -> boolean {
     return strings::contains_any(value, " \t\r\n\"`")
@@ -125,6 +129,7 @@ export function (bi: &BuildInfo).string() -> string {
     return buf.string()
 }
 
+//go:linkname parse_build_info runtime/debug.ParseBuildInfo
 // parse_build_info parses the string returned by `&BuildInfo.string`,
 // restoring the original `BuildInfo`,
 // except that the GoVersion field is not set.

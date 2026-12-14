@@ -8,11 +8,15 @@ module syscall
 
 import errors
 import internal.byteorder
+import unsafe as _
 
+//go:linkname err_short_stat syscall.ErrShortStat
 export let err_short_stat = errors::new("stat buffer too short")
 
+//go:linkname err_bad_stat syscall.ErrBadStat
 export let err_bad_stat = errors::new("malformed stat buffer")
 
+//go:linkname err_bad_name syscall.ErrBadName
 export let err_bad_name = errors::new("bad character in file name")
 
 // A Qid represents a 9P server's unique identification for a file.
@@ -37,6 +41,7 @@ export struct Dir {
     export muid: string,
 }
 
+//go:linkname null_dir syscall.nullDir
 let null_dir = Dir {
     type: ~(0 as uint16),
     dev: ~(0 as uint32),
@@ -83,6 +88,7 @@ export function (d: &Dir).marshal(mutable b: [byte]) -> (integer, Error) {
     return (n, nil)
 }
 
+//go:linkname unmarshal_dir syscall.UnmarshalDir
 // unmarshal_dir decodes a single 9P stat message from b and returns the resulting Dir.
 // If b is too small to hold a valid stat message, `err_short_stat` is returned.
 // If the stat message itself is invalid, `err_bad_stat` is returned.

@@ -8,6 +8,7 @@ module syscall
 
 import unsafe
 
+//go:linkname getenv syscall.Getenv
 export function getenv(key: string) -> (string, boolean) {
     let (keyp, mutable err) = utf16_ptr_from_string(key)
     if err != nil {
@@ -26,6 +27,7 @@ export function getenv(key: string) -> (string, boolean) {
     }
 }
 
+//go:linkname setenv syscall.Setenv
 export function setenv(key: string, value: string) -> Error {
     let (v, mutable err) = utf16_ptr_from_string(value)
     if err != nil {
@@ -44,6 +46,7 @@ export function setenv(key: string, value: string) -> Error {
     return nil
 }
 
+//go:linkname unsetenv syscall.Unsetenv
 export function unsetenv(key: string) -> Error {
     let (keyp, err) = utf16_ptr_from_string(key)
     if err != nil {
@@ -57,6 +60,7 @@ export function unsetenv(key: string) -> Error {
     return nil
 }
 
+//go:linkname clearenv syscall.Clearenv
 export function clearenv() {
     for s in environ() {
         {
@@ -72,6 +76,7 @@ export function clearenv() {
     }
 }
 
+//go:linkname environ syscall.Environ
 export function environ() -> [string] {
     let (mutable envp, e) = get_environment_strings()
     if e != nil {

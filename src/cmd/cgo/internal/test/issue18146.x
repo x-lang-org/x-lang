@@ -19,13 +19,13 @@ import time
 
 function test18146(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     if runtime::GOOS == "darwin" or runtime::GOOS == "ios" {
-        t.common.skipf("skipping flaky test on %s; see golang.org/issue/18202", runtime::GOOS)
+        t.skipf("skipping flaky test on %s; see golang.org/issue/18202", runtime::GOOS)
     }
     if runtime::GOARCH == "mips" or runtime::GOARCH == "mips64" {
-        t.common.skipf("skipping on %s", runtime::GOARCH)
+        t.skipf("skipping on %s", runtime::GOARCH)
     }
     let mutable attempts = 1000
     let threads = 4
@@ -50,7 +50,7 @@ function test18146(mutable t: &testing::T) {
         if syscall::getrlimit(nproc, &rlim) == nil {
             let max = (rlim.cur as integer) / (threads + 5)
             if attempts > max {
-                t.common.logf("lowering attempts from %d to %d for RLIMIT_NPROC", attempts, max)
+                t.logf("lowering attempts from %d to %d for RLIMIT_NPROC", attempts, max)
                 attempts = max
             }
         }
@@ -73,7 +73,7 @@ function test18146(mutable t: &testing::T) {
         {
             let err = syscall::exec(testenv::executable(t), argv, os::environ())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -109,7 +109,7 @@ function test18146(mutable t: &testing::T) {
                             continue
                         }
                     }
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
             }
@@ -123,10 +123,10 @@ function test18146(mutable t: &testing::T) {
         if err == nil {
             continue
         }
-        t.common.errorf("syscall.Exec failed: %v\n%s", err, cmd.stdout)
+        t.errorf("syscall.Exec failed: %v\n%s", err, cmd.stdout)
         failures += 1
     }
     if failures > 0 {
-        t.common.logf("Failed %v of %v attempts.", failures, cmds.length())
+        t.logf("Failed %v of %v attempts.", failures, cmds.length())
     }
 }

@@ -31,50 +31,50 @@ export function test_closing_mutex(t: &testing::T) {
         m.r_lock()
         let lock1_done = start(t, m.lock)
         if lock1_done() {
-            t.common.fatalf("m.Lock(): succeeded on RLocked mutex")
+            t.fatalf("m.Lock(): succeeded on RLocked mutex")
         }
         m.r_lock()
         m.r_unlock()
         if lock1_done() {
-            t.common.fatalf("m.Lock(): succeeded after one RUnlock, one RLock remains")
+            t.fatalf("m.Lock(): succeeded after one RUnlock, one RLock remains")
         }
         m.r_unlock()
         if not lock1_done() {
-            t.common.fatalf("m.Lock(): still blocking after all RUnlocks")
+            t.fatalf("m.Lock(): still blocking after all RUnlocks")
         }
         m.unlock()
         m.lock()
         let rlock1_done = start(t, m.r_lock)
         let rlock2_done = start(t, m.r_lock)
         if rlock1_done() or rlock2_done() {
-            t.common.fatalf("m.RLock(): succeeded on Locked mutex")
+            t.fatalf("m.RLock(): succeeded on Locked mutex")
         }
         m.unlock()
         if not rlock1_done() or not rlock2_done() {
-            t.common.fatalf("m.RLock(): succeeded on Locked mutex")
+            t.fatalf("m.RLock(): succeeded on Locked mutex")
         }
         m.r_unlock()
         m.r_unlock()
         m.lock()
         let lock2_done = start(t, m.lock)
         if lock2_done() {
-            t.common.fatalf("m.Lock(): succeeded on Locked mutex")
+            t.fatalf("m.Lock(): succeeded on Locked mutex")
         }
         m.unlock()
         if not lock2_done() {
-            t.common.fatalf("m.Lock(): still blocking after Unlock")
+            t.fatalf("m.Lock(): still blocking after Unlock")
         }
         m.unlock()
         m.r_lock()
         let lock3_done = start(t, m.lock)
         if lock3_done() {
-            t.common.fatalf("m.Lock(): succeeded on RLocked mutex")
+            t.fatalf("m.Lock(): succeeded on RLocked mutex")
         }
         m.r_lock()
         m.r_unlock()
         m.r_unlock()
         if not lock3_done() {
-            t.common.fatalf("m.Lock(): still blocking after RUnlock")
+            t.fatalf("m.Lock(): still blocking after RUnlock")
         }
         m.unlock()
     })
@@ -93,17 +93,17 @@ export function test_closing_mutex_lock_starvation(t: &testing::T) {
             }() }
             synctest::wait()
             if locked {
-                t.common.errorf("lock acquired while mutex is rlocked")
+                t.errorf("lock acquired while mutex is rlocked")
             }
             m.r_lock()
             m.r_unlock()
             if locked {
-                t.common.errorf("lock acquired while mutex is double-rlocked")
+                t.errorf("lock acquired while mutex is double-rlocked")
             }
             m.r_unlock()
             m.r_lock()
             if not locked {
-                t.common.errorf("lock not acquired when rlock dropped")
+                t.errorf("lock not acquired when rlock dropped")
             }
             m.r_unlock()
         }
@@ -142,10 +142,10 @@ export function test_closing_mutex_lock_r_lock_race(mutable t: &testing::T) {
             {
                 let state = m.state.load()
                 if state == 1 {
-                    t.common.fatalf("Lock left the mutex in state 1 with no reader to wake the writer")
+                    t.fatalf("Lock left the mutex in state 1 with no reader to wake the writer")
                 }
             }
-            t.common.fatalf("Lock did not complete within one minute; mutex state is %v", m.state.load())
+            t.fatalf("Lock did not complete within one minute; mutex state is %v", m.state.load())
         }
     }
 }
@@ -170,7 +170,7 @@ export function test_closing_mutex_panics(mutable t: &testing::T) {
             test.f()
         }()
         if got == nil {
-            t.common.errorf("no panic, want one")
+            t.errorf("no panic, want one")
         }
     }
 }

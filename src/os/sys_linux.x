@@ -7,7 +7,9 @@ module os
 
 import runtime
 import syscall
+import unsafe as _
 
+//go:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable name: string = ""
     let mutable err: Error = nil

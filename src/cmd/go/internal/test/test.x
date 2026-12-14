@@ -54,33 +54,33 @@ export let mutable help_testflag = &base::Command { usage_line: "testflag", shor
 
 export let help_testfunc = &base::Command { usage_line: "testfunc", short: "testing functions", long: "\nThe 'go test' command expects to find test, benchmark, and example functions\nin the \"*_test.go\" files corresponding to the package under test.\n\nA test function is one named TestXxx (where Xxx does not start with a\nlower case letter) and should have the signature,\n\n\tfunc TestXxx(t *testing.T) { ... }\n\nA benchmark function is one named BenchmarkXxx and should have the signature,\n\n\tfunc BenchmarkXxx(b *testing.B) { ... }\n\nA fuzz test is one named FuzzXxx and should have the signature,\n\n\tfunc FuzzXxx(f *testing.F) { ... }\n\nAn example function is similar to a test function but, instead of using\n*testing.T to report success or failure, prints output to os.Stdout.\nIf the last comment in the function starts with \"Output:\" then the output\nis compared exactly against the comment (see examples below). If the last\ncomment begins with \"Unordered output:\" then the output is compared to the\ncomment, however the order of the lines is ignored. An example with no such\ncomment is compiled but not executed. An example with no text after\n\"Output:\" is compiled, executed, and expected to produce no output.\n\nGodoc displays the body of ExampleXxx to demonstrate the use\nof the function, constant, or variable Xxx. An example of a method M with\nreceiver type T or *T is named ExampleT_M. There may be multiple examples\nfor a given function, constant, or variable, distinguished by a trailing _xxx,\nwhere xxx is a suffix not beginning with an upper case letter.\n\nHere is an example of an example:\n\n\tfunc ExamplePrintln() {\n\t\tPrintln(\"The output of\\nthis example.\")\n\t\t// Output: The output of\n\t\t// this example.\n\t}\n\nHere is another example where the ordering of the output is ignored:\n\n\tfunc ExamplePerm() {\n\t\tfor _, value := range Perm(4) {\n\t\t\tfmt.Println(value)\n\t\t}\n\n\t\t// Unordered output: 4\n\t\t// 2\n\t\t// 1\n\t\t// 3\n\t\t// 0\n\t}\n\nThe entire test file is presented as the example when it contains a single\nexample function, at least one other function, type, variable, or constant\ndeclaration, and no tests, benchmarks, or fuzz tests.\n\nSee the documentation of the testing package for more information.\n" }
 
-let mutable test_artifacts: boolean = false
+let mutable test_artifacts: boolean
 
-let mutable test_bench: string = ""
+let mutable test_bench: string
 
-let mutable test_c: boolean = false
+let mutable test_c: boolean
 
-let mutable test_cover_pkgs: [&load::Package] = nil
+let mutable test_cover_pkgs: [&load::Package]
 
-let mutable test_cover_profile: string = ""
+let mutable test_cover_profile: string
 
-let mutable test_fail_fast: boolean = false
+let mutable test_fail_fast: boolean
 
-let mutable test_fuzz: string = ""
+let mutable test_fuzz: string
 
-let mutable test_json: boolean = false
+let mutable test_json: boolean
 
-let mutable test_list: string = ""
+let mutable test_list: string
 
-let mutable test_o: string = ""
+let mutable test_o: string
 
-let mutable test_output_dir = OutputdirFlag {}
+let mutable test_output_dir: OutputdirFlag
 
-let mutable test_shuffle = ShuffleFlag {}
+let mutable test_shuffle: ShuffleFlag
 
-let mutable test_timeout: time::Duration = 0
+let mutable test_timeout: time::Duration
 
-let mutable test_v = TestVFlag {}
+let mutable test_v: TestVFlag
 
 let mutable test_vet = VetFlag { flags: default_vet_flags }
 
@@ -120,31 +120,31 @@ export function (f: &TestVFlag).string() -> string {
     return "false"
 }
 
-let mutable test_args: [string] = nil
+let mutable test_args: [string]
 
-let mutable pkg_args: [string] = nil
+let mutable pkg_args: [string]
 
-let mutable pkgs: [&load::Package] = nil
+let mutable pkgs: [&load::Package]
 
-let mutable test_help: boolean = false
+let mutable test_help: boolean
 
 let mutable test_kill_timeout = 100 * 365 * 24 * time::HOUR
 
-let mutable test_wait_delay: time::Duration = 0
+let mutable test_wait_delay: time::Duration
 
-let mutable test_cache_expire = time::Time {}
+let mutable test_cache_expire: time::Time
 
-let mutable test_should_fail_fast = atomic::Bool {}
+let mutable test_should_fail_fast: atomic::Bool
 
-let mutable test_block_profile: string = ""
+let mutable test_block_profile: string
 
-let mutable test_cpu_profile: string = ""
+let mutable test_cpu_profile: string
 
-let mutable test_mem_profile: string = ""
+let mutable test_mem_profile: string
 
-let mutable test_mutex_profile: string = ""
+let mutable test_mutex_profile: string
 
-let mutable test_trace: string = ""
+let mutable test_trace: string
 
 let mutable test_o_dir = false
 
@@ -300,10 +300,10 @@ function run_test(mutable ctx: context::Context, mutable cmd: &base::Command, ar
             let test_binary = test_binary_name(p)
             pkgs_for_binary[test_binary] = pkgs_for_binary[test_binary].appending(p)
         }
-        for (test_binary, pkgs) in pkgs_for_binary {
-            if pkgs.length() > 1 {
+        for (test_binary, pkgs_1) in pkgs_for_binary {
+            if pkgs_1.length() > 1 {
                 let mutable buf = strings::Builder {}
-                for pkg in pkgs {
+                for pkg in pkgs_1 {
                     buf.write_string(pkg.package_public.import_path)
                     buf.write_string("\n")
                 }
@@ -723,7 +723,7 @@ function cover_prof_temp_file(a: &work::Action) -> string {
 // tasks, so that we can have multiple JSON streams writing
 // to a lockedStdout simultaneously and know that events will
 // still be intelligible.
-let mutable stdout_mu = sync::Mutex {}
+let mutable stdout_mu: sync::Mutex
 
 struct LockedStdout {}
 
@@ -842,17 +842,17 @@ export function (mutable r: &RunTestActor).act(mutable b: &work::Builder, mutabl
         return nil
     }
     let exec_cmd = work::find_exec_cmd()
-    let mutable testlog_arg = []
+    let mutable testlog_arg: [string] = []
     if not r.c.disable_cache and exec_cmd.length() == 0 {
         testlog_arg = ["-test.testlogfile=" + a.objdir + "testlog.txt"]
     }
     let panic_arg = "-test.paniconexit0"
-    let mutable fuzz_arg = []
+    let mutable fuzz_arg: [string] = []
     if test_fuzz != "" {
         let fuzz_cache_dir = filepath::join(cache::default().fuzz_dir(), a.package.package_public.import_path)
         fuzz_arg = ["-test.fuzzcachedir=" + fuzz_cache_dir]
     }
-    let mutable coverdir_arg = []
+    let mutable coverdir_arg: [string] = []
     let mutable add_to_env = ""
     if cfg::build_cover {
         let gcd = filepath::join(a.objdir, "gocoverdir")

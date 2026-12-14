@@ -100,12 +100,12 @@ export function test_parse_asn1_string(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (out, err) = parse_asn1_string(tc.tag, tc.value)
             if err != nil and err.error() != tc.expected_err {
-                t.common.fatalf("parseASN1String returned unexpected error: got %q, want %q", err, tc.expected_err)
+                t.fatalf("parseASN1String returned unexpected error: got %q, want %q", err, tc.expected_err)
             } else if err == nil and tc.expected_err != "" {
-                t.common.fatalf("parseASN1String didn't fail, expected: %s", tc.expected_err)
+                t.fatalf("parseASN1String didn't fail, expected: %s", tc.expected_err)
             }
             if out != tc.expected {
-                t.common.fatalf("parseASN1String returned unexpected value: got %q, want %q", out, tc.expected)
+                t.fatalf("parseASN1String returned unexpected value: got %q, want %q", out, tc.expected)
             }
         })
     }
@@ -117,22 +117,22 @@ export function test_policy_parse(mutable t: &testing::T) {
     let (b, _) = pem::decode(POLICY_PEM as [byte])
     let (c, err) = parse_certificate(b.bytes)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if c.policies.length() != 9 {
-        t.common.errorf("unexpected number of policies: got %d, want %d", c.policies.length(), 9)
+        t.errorf("unexpected number of policies: got %d, want %d", c.policies.length(), 9)
     }
     if c.policy_mappings.length() != 9 {
-        t.common.errorf("unexpected number of policy mappings: got %d, want %d", c.policy_mappings.length(), 9)
+        t.errorf("unexpected number of policy mappings: got %d, want %d", c.policy_mappings.length(), 9)
     }
     if not c.require_explicit_policy_zero {
-        t.common.error("expected RequireExplicitPolicyZero to be set")
+        t.error("expected RequireExplicitPolicyZero to be set")
     }
     if not c.inhibit_policy_mapping_zero {
-        t.common.error("expected InhibitPolicyMappingZero to be set")
+        t.error("expected InhibitPolicyMappingZero to be set")
     }
     if not c.inhibit_any_policy_zero {
-        t.common.error("expected InhibitAnyPolicyZero to be set")
+        t.error("expected InhibitAnyPolicyZero to be set")
     }
 }
 
@@ -141,12 +141,12 @@ export function test_parse_policies(mutable t: &testing::T) {
         t.run(tc, function(mutable t: &testing::T) {
             let (b, mutable err) = os::read_file(tc)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let (p, _) = pem::decode(b)
             (_, err) = parse_certificate(p.bytes)
             if err == nil {
-                t.common.error("parsing should've failed")
+                t.error("parsing should've failed")
             }
         })
     }
@@ -158,7 +158,7 @@ export function test_parse_certificate_negative_max_path_length(mutable t: &test
         let (b, _) = pem::decode(cert as [byte])
         let (_, err) = parse_certificate(b.bytes)
         if err == nil or err.error() != "x509: invalid basic constraints" {
-            t.common.errorf("ParseCertificate() = %v; want = \"x509: invalid basic constraints\"", err)
+            t.errorf("ParseCertificate() = %v; want = \"x509: invalid basic constraints\"", err)
         }
     }
 }
@@ -293,7 +293,7 @@ export function test_domain_name_valid(mutable t: &testing::T) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let valid = domain_name_valid(tc.dns_name, tc.constraint)
             if tc.valid != valid {
-                t.common.errorf("domainNameValid(%q, %t) = %v; want %v", tc.dns_name, tc.constraint, not tc.valid, tc.valid)
+                t.errorf("domainNameValid(%q, %t) = %v; want %v", tc.dns_name, tc.constraint, not tc.valid, tc.valid)
             }
             let mutable trimmed_name = tc.dns_name
             if tc.constraint and trimmed_name.length() > 1 and trimmed_name[0] == '.' {
@@ -301,7 +301,7 @@ export function test_domain_name_valid(mutable t: &testing::T) {
             }
             let (_, rev_valid) = domain_to_reverse_labels(trimmed_name)
             if valid != rev_valid {
-                t.common.errorf("domainNameValid(%q, %t) = %t != domainToReverseLabels(%q) = %t", tc.dns_name, tc.constraint, valid, trimmed_name, rev_valid)
+                t.errorf("domainNameValid(%q, %t) = %t != domainToReverseLabels(%q) = %t", tc.dns_name, tc.constraint, valid, trimmed_name, rev_valid)
             }
         })
     }
@@ -310,18 +310,18 @@ export function test_domain_name_valid(mutable t: &testing::T) {
 export function test_roundtrip_weird_sa_ns(mutable t: &testing::T) {
     let (mutable k, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let bad_names = ["baredomain", "baredomain.", strings::repeat("a", 255), strings::repeat("a", 65) + ".com"]
     let tmpl = &Certificate { email_addresses: bad_names, dns_names: bad_names }
     let mutable b: [byte] = nil
     (b, err) = create_certificate(rand::reader, tmpl, tmpl, &k.public_key, k)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = parse_certificate(b)
     if err != nil {
-        t.common.fatalf("Couldn't roundtrip certificate: %v", err)
+        t.fatalf("Couldn't roundtrip certificate: %v", err)
     }
 }
 
@@ -341,24 +341,24 @@ export function test_parse_name_types(mutable t: &testing::T) {
         "1.2.840.113554.4.1.72585.2.4": nil,
         "1.2.840.113554.4.1.72585.2.5": asn1::RawValue { tag: asn1::TAG_SEQUENCE, is_compound: true, bytes: [1, 2], full_bytes: [0x30, 2, 1, 2] },
         "1.2.840.113554.4.1.72585.2.6": 42 as int64,
-        "1.2.840.113554.4.1.72585.2.7": [1, 2, 840, 113554, 4, 1, 72585, 2, 7],
+        "1.2.840.113554.4.1.72585.2.7": asn1::ObjectIdentifier { 1, 2, 840, 113554, 4, 1, 72585, 2, 7 },
         "1.2.840.113554.4.1.72585.2.8": asn1::BitString { bit_length: 32, bytes: [0xaa, 0xbb, 0xcc, 0xdd] },
         "1.2.840.113554.4.1.72585.2.9": time::date(2025, 9, 2, 18, 43, 17, 0, time::utc),
         "1.2.840.113554.4.1.72585.2.10": true,
     }
     let (cert, mutable err) = parse_certificate(block.bytes)
     if err != nil {
-        t.common.fatalf("ParseCertificate failed: %v", err)
+        t.fatalf("ParseCertificate failed: %v", err)
     }
     for attr in cert.subject.names {
         {
             let (val, ok) = expected[attr.type.string()]
             if ok {
                 if not reflect::deep_equal(attr.value, val) {
-                    t.common.errorf("unexpected value for %s: got %v (%T), want %v (%T)", attr.type, attr.value, attr.value, val, val)
+                    t.errorf("unexpected value for %s: got %v (%T), want %v (%T)", attr.type, attr.value, attr.value, val, val)
                 }
             } else {
-                t.common.errorf("unexpected attribute type: %s", attr.type)
+                t.errorf("unexpected attribute type: %s", attr.type)
             }
         }
     }
@@ -371,9 +371,9 @@ export function test_parse_name_types(mutable t: &testing::T) {
     let mutable got: [byte] = nil
     (got, err) = asn1::marshal(extra.to_rdn_sequence())
     if err != nil {
-        t.common.fatalf("asn1.Marshal failed: %v", err)
+        t.fatalf("asn1.Marshal failed: %v", err)
     }
     if not bytes::equal(got, cert.raw_subject) {
-        t.common.errorf("unexpected marshaled RDNSequence: got %x, want %x", got, cert.raw_subject)
+        t.errorf("unexpected marshaled RDNSequence: got %x, want %x", got, cert.raw_subject)
     }
 }

@@ -117,10 +117,10 @@ function convlit1(mutable n: ir::Node, mutable t: &types::Type, explicit: boolea
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             n.x = convlit(n.x, ot)
             if n.x.type() == nil {
-                n.mini_expr.set_type(nil)
+                n.set_type(nil)
                 return n
             }
-            n.mini_expr.set_type(t)
+            n.set_type(t)
             return n
         }
         ir::OADD | ir::OSUB | ir::OMUL | ir::ODIV | ir::OMOD | ir::OOR | ir::OXOR | ir::OAND | ir::OANDNOT | ir::OOROR | ir::OANDAND | ir::OCOMPLEX => {
@@ -160,16 +160,16 @@ function convlit1(mutable n: ir::Node, mutable t: &types::Type, explicit: boolea
             if not t.is_boolean() {
                 break
             }
-            n.mini_expr.set_type(t)
+            n.set_type(t)
             return n
         }
         ir::OLSH | ir::ORSH => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             n.x = convlit1(n.x, t, explicit, nil)
-            n.mini_expr.set_type(n.x.type())
-            if n.mini_expr.type() != nil and not n.mini_expr.type().is_integer() {
-                base::errorf("invalid operation: %v (shift of type %v)", n, n.mini_expr.type())
-                n.mini_expr.set_type(nil)
+            n.set_type(n.x.type())
+            if n.type() != nil and not n.type().is_integer() {
+                base::errorf("invalid operation: %v (shift of type %v)", n, n.type())
+                n.set_type(nil)
             }
             return n
         }

@@ -15,27 +15,27 @@ export function test_m_map(mutable t: &testing::T) {
         "aix" | "darwin" | "ios" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" | "windows" => {
         }
         _ => {
-            t.common.skip("unsupported OS")
+            t.skip("unsupported OS")
         }
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let filename = filepath::join(dir, "foo.out")
     let mutable ob = new_out_buf(nil)
     {
         let err = ob.open(filename)
         if err != nil {
-            t.common.fatalf("error opening file: %v", err)
+            t.fatalf("error opening file: %v", err)
         }
     }
     defer ob.close()
     {
         let err = ob.mmap(1 << 20)
         if err != nil {
-            t.common.errorf("error mmapping file %v", err)
+            t.errorf("error mmapping file %v", err)
         }
     }
     if not ob.is_mmapped() {
-        t.common.errorf("should be mmapped")
+        t.errorf("should be mmapped")
     }
 }
 
@@ -86,7 +86,7 @@ export function test_write_loc(mutable t: &testing::T) {
         let mutable ob = &OutBuf { buf: ([byte])::with_length(test.buf_len), off: test.off, heap: ([byte])::with_length(test.heap_len) }
         let (pos, mutable buf) = ob.write_loc(test.len_to_write)
         if pos != test.write_pos {
-            t.common.errorf("[%d] position = %d, expected %d", i, pos, test.write_pos)
+            t.errorf("[%d] position = %d, expected %d", i, pos, test.write_pos)
         }
         let mutable message = "mmapped area"
         let mutable expected = ob.buf
@@ -95,10 +95,10 @@ export function test_write_loc(mutable t: &testing::T) {
             expected = ob.heap
         }
         if &buf[0] != &expected[0] {
-            t.common.errorf("[%d] expected position to be %q", i, message)
+            t.errorf("[%d] expected position to be %q", i, message)
         }
         if ob.heap.length() != test.expected_heap_len {
-            t.common.errorf("[%d] expected len(ob.heap) == %d, got %d", i, test.expected_heap_len, ob.heap.length())
+            t.errorf("[%d] expected len(ob.heap) == %d, got %d", i, test.expected_heap_len, ob.heap.length())
         }
     }
 }
@@ -110,7 +110,7 @@ export function test_is_mmapped(mutable t: &testing::T) {
         {
             let v = ob.is_mmapped()
             if v != test.expected {
-                t.common.errorf("[%d] isMmapped == %t, expected %t", i, v, test.expected)
+                t.errorf("[%d] isMmapped == %t, expected %t", i, v, test.expected)
             }
         }
     }

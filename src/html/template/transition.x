@@ -12,12 +12,7 @@ import strings
 // A transition function takes a context and template text input, and returns
 // the updated context and the number of bytes consumed from the front of the
 // input.
-let transition_func: [(Context, [byte]) -> (Context, integer); 30] = [
-    t_text, t_tag, t_attr_name, t_after_name, t_before_value, t_html_cmt, t_special_tag_end,
-    t_attr, t_url, t_url, t_js, t_js_delimited, t_js_delimited, t_js_tmpl, t_js_delimited,
-    t_block_cmt, t_line_cmt, t_line_cmt, t_line_cmt, t_css, t_css_str, t_css_str, t_css_str,
-    t_css_str, t_css_str, t_block_cmt, t_line_cmt, t_error, t_meta_content, t_meta_content_url
-]
+let transition_func = ([(Context, [byte]) -> (Context, integer); 30]) { t_text, t_tag, t_attr_name, t_after_name, t_before_value, t_html_cmt, t_special_tag_end, t_attr, t_url, t_url, t_js, t_js_delimited, t_js_delimited, t_js_tmpl, t_js_delimited, t_block_cmt, t_line_cmt, t_line_cmt, t_line_cmt, t_css, t_css_str, t_css_str, t_css_str, t_css_str, t_css_str, t_block_cmt, t_line_cmt, t_error, t_meta_content, t_meta_content_url }
 
 let comment_start = "<!--" as [byte]
 
@@ -52,7 +47,7 @@ function t_text(c: Context, s: [byte]) -> (Context, integer) {
     }
 }
 
-let element_content_type: [State; 6] = [STATE_TEXT, STATE_JS, STATE_CSS, STATE_RCDATA, STATE_RCDATA, STATE_TEXT]
+let element_content_type = ([State; 6]) { STATE_TEXT, STATE_JS, STATE_CSS, STATE_RCDATA, STATE_RCDATA, STATE_TEXT }
 
 // t_tag is the context transition function for the tag state.
 function t_tag(c: Context, s: [byte]) -> (Context, integer) {
@@ -128,7 +123,7 @@ function t_after_name(mutable c: Context, s: [byte]) -> (Context, integer) {
     return (c, i + 1)
 }
 
-let attr_start_states: [State; 7] = [STATE_ATTR, STATE_JS, STATE_ATTR, STATE_CSS, STATE_URL, STATE_SRCSET, STATE_META_CONTENT]
+let attr_start_states = ([State; 7]) { STATE_ATTR, STATE_JS, STATE_ATTR, STATE_CSS, STATE_URL, STATE_SRCSET, STATE_META_CONTENT }
 
 // t_before_value is the context transition function for stateBeforeValue.
 function t_before_value(mutable c: Context, s: [byte]) -> (Context, integer) {
@@ -162,7 +157,7 @@ function t_html_cmt(c: Context, s: [byte]) -> (Context, integer) {
 
 // special_tag_end_markers maps element types to the character sequence that
 // case-insensitively signals the end of the special tag body.
-let special_tag_end_markers: [[byte]; 6] = [nil, "script" as [byte], "style" as [byte], "textarea" as [byte], "title" as [byte], "" as [byte]]
+let special_tag_end_markers = ([[byte]; 6]) { nil, "script" as [byte], "style" as [byte], "textarea" as [byte], "title" as [byte], "" as [byte] }
 
 let special_tag_end_prefix = "</" as [byte]
 

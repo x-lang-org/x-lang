@@ -244,7 +244,7 @@ function (mutable hs: &ServerHandshakeState).process_client_hello() -> Error {
         }
         server_random = server_random[..<24]
     }
-    let (_, mutable err) = io::read_full(c.config.rand(), server_random)
+    let (_, mutable err) = io::read_full(c.config.rand_inner(), server_random)
     if err != nil {
         c.send_alert(ALERT_INTERNAL_ERROR)
         return err
@@ -267,7 +267,7 @@ function (mutable hs: &ServerHandshakeState).process_client_hello() -> Error {
     }
     hs.hello.alpn_protocol = selected_proto
     c.client_protocol = selected_proto
-    (hs.cert, err) = c.config.get_certificate(client_hello_info(hs.ctx, c, hs.client_hello))
+    (hs.cert, err) = c.config.get_certificate_inner(client_hello_info(hs.ctx, c, hs.client_hello))
     if err != nil {
         if err == err_no_certificates {
             c.send_alert(ALERT_UNRECOGNIZED_NAME)
@@ -384,7 +384,7 @@ function supports_ecdhe(mutable c: &Config, version: uint16, supported_curves: [
 
 function (mutable hs: &ServerHandshakeState).pick_cipher_suite() -> Error {
     let mutable c = hs.c
-    let preference_list = c.config.cipher_suites(is_aesgcm_preferred(hs.client_hello.cipher_suites))
+    let preference_list = c.config.cipher_suites_inner(is_aesgcm_preferred(hs.client_hello.cipher_suites))
     hs.suite = select_cipher_suite(preference_list, hs.client_hello.cipher_suites, hs.cipher_suite_ok)
     if hs.suite == nil {
         c.send_alert(ALERT_HANDSHAKE_FAILURE)
@@ -452,7 +452,7 @@ function (mutable hs: &ServerHandshakeState).check_for_resumption() -> Error {
         session_state = ss
     }
     let created_at = time::unix(session_state.created_at as int64, 0)
-    if c.config.time().sub(created_at) > MAX_SESSION_TICKET_LIFETIME {
+    if c.config.time_inner().sub(created_at) > MAX_SESSION_TICKET_LIFETIME {
         return nil
     }
     if c.vers != session_state.version {
@@ -480,14 +480,14 @@ function (mutable hs: &ServerHandshakeState).check_for_resumption() -> Error {
     if session_has_client_certs and c.config.client_auth == NO_CLIENT_CERT {
         return nil
     }
-    if session_has_client_certs and c.config.time().after(session_state.peer_certificates[0].not_after) {
+    if session_has_client_certs and c.config.time_inner().after(session_state.peer_certificates[0].not_after) {
         return nil
     }
     session_state = auth_policy_session(session_state)
     if session_state == nil {
         return nil
     }
-    let opts = x509::VerifyOptions { current_time: c.config.time(), roots: c.config.client_c_as, key_usages: [x509::EXT_KEY_USAGE_CLIENT_AUTH] }
+    let opts = x509::VerifyOptions { current_time: c.config.time_inner(), roots: c.config.client_c_as, key_usages: [x509::EXT_KEY_USAGE_CLIENT_AUTH] }
     if session_has_client_certs and c.config.client_auth >= VERIFY_CLIENT_CERT_IF_GIVEN and not any_valid_verified_chain(session_state.verified_chains, opts) {
         return nil
     }
@@ -922,7 +922,7 @@ function (mutable c: &Conn).process_certs_from_client(certificate: Certificate) 
     if c.config.client_auth >= VERIFY_CLIENT_CERT_IF_GIVEN and certs.length() > 0 {
         let mutable opts = x509::VerifyOptions {
             roots: c.config.client_c_as,
-            current_time: c.config.time(),
+            current_time: c.config.time_inner(),
             intermediates: x509::new_cert_pool(),
             key_usages: [x509::EXT_KEY_USAGE_CLIENT_AUTH],
         }

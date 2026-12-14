@@ -14,7 +14,9 @@ import unicode.utf8
 // rust_to_string demangles a Rust symbol.
 function rust_to_string(mutable name: string, options: [Option]) -> (string, Error) {
     let mutable ret: string = ""
+    _ = ret
     let mutable err: Error = nil
+    _ = err
     if not strings::has_prefix(name, "_R") {
         return ("", err_not_mangled_name)
     }

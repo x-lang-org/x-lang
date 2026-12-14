@@ -10,9 +10,10 @@ import unsafe
 
 const FAKETIME = true
 
-//go:linkname runtimeWrite runtime.write
+//go:linkname runtime_write runtime.write
 extern function runtime_write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32
 
+//go:linkname faketime_write syscall.faketimeWrite
 function faketime_write(fd: integer, mutable p: [byte]) -> integer {
     let mutable pp: &byte = nil
     if p.length() > 0 {

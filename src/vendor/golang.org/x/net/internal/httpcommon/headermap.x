@@ -8,11 +8,11 @@ module httpcommon
 import net.textproto
 import sync
 
-let mutable common_build_once = sync::Once {}
+let mutable common_build_once: sync::Once
 
-let mutable common_lower_header: {string: string} = nil
+let mutable common_lower_header: {string: string}
 
-let mutable common_canon_header: {string: string} = nil
+let mutable common_canon_header: {string: string}
 
 function build_common_header_maps_once() {
     common_build_once.do(build_common_header_maps)

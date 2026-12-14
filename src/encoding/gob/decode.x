@@ -481,7 +481,7 @@ function (mutable dec: &Decoder).decode_struct(mutable engine: &DecEngine, value
     }
 }
 
-let mutable no_value = reflect::Value {}
+let mutable no_value: reflect::Value
 
 // Decoder.ignore_struct discards the data for a struct with no destination.
 function (mutable dec: &Decoder).ignore_struct(mutable engine: &DecEngine) {
@@ -788,11 +788,7 @@ function (dec: &Decoder).ignore_gob_decoder(mutable state: &DecoderState) {
 }
 
 // Index by Go types.
-let mutable dec_op_table: [DecOp; 25] = [
-    nil, dec_bool, nil, dec_int8, dec_int16, dec_int32, dec_int64, nil, dec_uint8, dec_uint16,
-    dec_uint32, dec_uint64, nil, dec_float32, dec_float64, dec_complex64, dec_complex128, nil,
-    nil, nil, nil, nil, nil, nil, dec_string
-]
+let mutable dec_op_table = ([DecOp; 25]) { nil, dec_bool, nil, dec_int8, dec_int16, dec_int32, dec_int64, nil, dec_uint8, dec_uint16, dec_uint32, dec_uint64, nil, dec_float32, dec_float64, dec_complex64, dec_complex128, nil, nil, nil, nil, nil, nil, nil, dec_string }
 
 // Indexed by gob types.  tComplex will be added during type.init().
 let dec_ignore_op_map = {

@@ -23,13 +23,13 @@ export function (StatOnly).open(name: string) -> (File, Error) {
 
 export function test_stat(mutable t: &testing::T) {
     let check = function(desc: string, info: FileInfo, err: Error) {
-        t.common.helper()
+        t.helper()
         if err != nil or info == nil or info.mode() != 0o456 {
             let mutable info_str = "<nil>"
             if info != nil {
                 info_str = fmt::sprintf("FileInfo(Mode: %#o)", info.mode())
             }
-            t.common.fatalf("Stat(%s) = %v, %v, want Mode:0456, nil", desc, info_str, err)
+            t.fatalf("Stat(%s) = %v, %v, want Mode:0456, nil", desc, info_str, err)
         }
     }
     let (mutable info, mutable err) = stat(StatOnly { stat_fs: test_fsys }, "hello.txt")

@@ -12,6 +12,7 @@ import testing
 import time
 import unsafe
 
+//go:linkname test_cleanup runtime.TestCleanup
 export function test_cleanup(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(1)
     let done = Channel<boolean>::new(1)
@@ -28,7 +29,7 @@ export function test_cleanup(mutable t: &testing::T) {
         *v = 97531
         let cleanup = function(x: integer) {
             if x != want {
-                t.common.errorf("cleanup %d, want %d", x, want)
+                t.errorf("cleanup %d, want %d", x, want)
             }
             ch.send(true)
         }
@@ -41,6 +42,7 @@ export function test_cleanup(mutable t: &testing::T) {
     ch.receive()
 }
 
+//go:linkname test_cleanup_multiple runtime.TestCleanupMultiple
 export function test_cleanup_multiple(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(3)
     let done = Channel<boolean>::new(1)
@@ -57,7 +59,7 @@ export function test_cleanup_multiple(mutable t: &testing::T) {
         *v = 97531
         let cleanup = function(x: integer) {
             if x != want {
-                t.common.errorf("cleanup %d, want %d", x, want)
+                t.errorf("cleanup %d, want %d", x, want)
             }
             ch.send(true)
         }
@@ -74,6 +76,7 @@ export function test_cleanup_multiple(mutable t: &testing::T) {
     ch.receive()
 }
 
+//go:linkname test_cleanup_zero_sized_struct runtime.TestCleanupZeroSizedStruct
 export function test_cleanup_zero_sized_struct(t: &testing::T) {
     struct Z {}
     let z = &Z {}
@@ -81,6 +84,7 @@ export function test_cleanup_zero_sized_struct(t: &testing::T) {
     }, "foo")
 }
 
+//go:linkname test_cleanup_after_finalizer runtime.TestCleanupAfterFinalizer
 export function test_cleanup_after_finalizer(mutable t: &testing::T) {
     let ch = Channel<integer>::new(2)
     let done = Channel<boolean>::new(1)
@@ -100,7 +104,7 @@ export function test_cleanup_after_finalizer(mutable t: &testing::T) {
         }
         let cleanup = function(x: integer) {
             if x != want {
-                t.common.errorf("cleanup %d, want %d", x, want)
+                t.errorf("cleanup %d, want %d", x, want)
             }
             ch.send(2)
         }
@@ -114,15 +118,16 @@ export function test_cleanup_after_finalizer(mutable t: &testing::T) {
     let mutable result: integer = 0
     result = ch.receive()
     if result != 1 {
-        t.common.errorf("result %d, want 1", result)
+        t.errorf("result %d, want 1", result)
     }
     runtime::gc()
     result = ch.receive()
     if result != 2 {
-        t.common.errorf("result %d, want 2", result)
+        t.errorf("result %d, want 2", result)
     }
 }
 
+//go:linkname test_cleanup_interior_pointer runtime.TestCleanupInteriorPointer
 export function test_cleanup_interior_pointer(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(3)
     let done = Channel<boolean>::new(1)
@@ -144,7 +149,7 @@ export function test_cleanup_interior_pointer(mutable t: &testing::T) {
         ts.c = 97531
         let cleanup = function(x: integer) {
             if x != want {
-                t.common.errorf("cleanup %d, want %d", x, want)
+                t.errorf("cleanup %d, want %d", x, want)
             }
             ch.send(true)
         }
@@ -161,6 +166,7 @@ export function test_cleanup_interior_pointer(mutable t: &testing::T) {
     ch.receive()
 }
 
+//go:linkname test_cleanup_stop runtime.TestCleanupStop
 export function test_cleanup_stop(mutable t: &testing::T) {
     let done = Channel<boolean>::new(1)
     concurrently { function() {
@@ -174,7 +180,7 @@ export function test_cleanup_stop(mutable t: &testing::T) {
         let mutable v = &(&T {}).v
         *v = 97531
         let cleanup = function(x: integer) {
-            t.common.error("cleanup called, want no cleanup called")
+            t.error("cleanup called, want no cleanup called")
         }
         let c = runtime::add_cleanup(v, cleanup, 97531)
         c.stop()
@@ -185,6 +191,7 @@ export function test_cleanup_stop(mutable t: &testing::T) {
     runtime::gc()
 }
 
+//go:linkname test_cleanup_stop_multiple runtime.TestCleanupStopMultiple
 export function test_cleanup_stop_multiple(mutable t: &testing::T) {
     let done = Channel<boolean>::new(1)
     concurrently { function() {
@@ -198,7 +205,7 @@ export function test_cleanup_stop_multiple(mutable t: &testing::T) {
         let mutable v = &(&T {}).v
         *v = 97531
         let cleanup = function(x: integer) {
-            t.common.error("cleanup called, want no cleanup called")
+            t.error("cleanup called, want no cleanup called")
         }
         let c = runtime::add_cleanup(v, cleanup, 97531)
         c.stop()
@@ -211,6 +218,7 @@ export function test_cleanup_stop_multiple(mutable t: &testing::T) {
     runtime::gc()
 }
 
+//go:linkname test_cleanup_stopinterleaved_multiple runtime.TestCleanupStopinterleavedMultiple
 export function test_cleanup_stopinterleaved_multiple(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(3)
     let done = Channel<boolean>::new(1)
@@ -226,7 +234,7 @@ export function test_cleanup_stopinterleaved_multiple(mutable t: &testing::T) {
         *v = 97531
         let cleanup = function(x: integer) {
             if x != 1 {
-                t.common.error("cleanup called, want no cleanup called")
+                t.error("cleanup called, want no cleanup called")
             }
             ch.send(true)
         }
@@ -245,6 +253,7 @@ export function test_cleanup_stopinterleaved_multiple(mutable t: &testing::T) {
     ch.receive()
 }
 
+//go:linkname test_cleanup_stop_after_cleanup_runs runtime.TestCleanupStopAfterCleanupRuns
 export function test_cleanup_stop_after_cleanup_runs(t: &testing::T) {
     let ch = Channel<boolean>::new(1)
     let done = Channel<boolean>::new(1)
@@ -273,16 +282,17 @@ export function test_cleanup_stop_after_cleanup_runs(t: &testing::T) {
     stop()
 }
 
+//go:linkname test_cleanup_pointer_equals_arg runtime.TestCleanupPointerEqualsArg
 export function test_cleanup_pointer_equals_arg(mutable t: &testing::T) {
     defer function() {
         let want = "runtime.AddCleanup: ptr is equal to arg, cleanup will never run"
         {
             let r = recover()
             if r == nil {
-                t.common.error("want panic, test did not panic")
+                t.error("want panic, test did not panic")
             } else if r == want {
             } else {
-                t.common.errorf("wrong panic: want=%q, got=%q", want, r)
+                t.errorf("wrong panic: want=%q, got=%q", want, r)
             }
         }
     }()
@@ -301,6 +311,7 @@ export function test_cleanup_pointer_equals_arg(mutable t: &testing::T) {
     runtime::gc()
 }
 
+//go:linkname test_cleanup_lost runtime.TestCleanupLost
 // Checks to make sure cleanups aren't lost when there are a lot of them.
 export function test_cleanup_lost(mutable t: &testing::T) {
     struct T {
@@ -333,20 +344,21 @@ export function test_cleanup_lost(mutable t: &testing::T) {
     let timeout = 10 * time::SECOND
     let empty = runtime::block_until_empty_cleanup_queue(timeout as int64)
     if not empty {
-        t.common.errorf("failed to drain cleanup queue within %s", timeout)
+        t.errorf("failed to drain cleanup queue within %s", timeout)
     }
     {
         let got = got.load() as integer
         if got != want {
-            t.common.errorf("%d cleanups executed, expected %d", got, want)
+            t.errorf("%d cleanups executed, expected %d", got, want)
         }
     }
 }
 
+//go:linkname test_cleanup_unreachable_pointer runtime.TestCleanupUnreachablePointer
 export function test_cleanup_unreachable_pointer(mutable t: &testing::T) {
     defer function() {
         if recover() == nil {
-            t.common.error("AddCleanup failed to detect self-pointer")
+            t.error("AddCleanup failed to detect self-pointer")
         }
     }()
     struct T {
@@ -355,14 +367,15 @@ export function test_cleanup_unreachable_pointer(mutable t: &testing::T) {
     }
     let mutable v = &T {}
     runtime::add_cleanup(v, function(_: &integer) {
-        t.common.error("cleanup ran unexpectedly")
+        t.error("cleanup ran unexpectedly")
     }, &v.f)
 }
 
+//go:linkname test_cleanup_unreachable_closure runtime.TestCleanupUnreachableClosure
 export function test_cleanup_unreachable_closure(mutable t: &testing::T) {
     defer function() {
         if recover() == nil {
-            t.common.error("AddCleanup failed to detect closure pointer")
+            t.error("AddCleanup failed to detect closure pointer")
         }
     }()
     struct T {
@@ -371,11 +384,12 @@ export function test_cleanup_unreachable_closure(mutable t: &testing::T) {
     }
     let v = &T {}
     runtime::add_cleanup(v, function(_: integer) {
-        t.common.log(v.f)
-        t.common.error("cleanup ran unexpectedly")
+        t.log(v.f)
+        t.error("cleanup ran unexpectedly")
     }, 0)
 }
 
+//go:linkname benchmark_add_cleanup_and_stop runtime.BenchmarkAddCleanupAndStop
 // benchmark_add_cleanup_and_stop benchmarks adding and removing a cleanup
 // from the same allocation.
 // At face value, this benchmark is unrealistic, since no program would

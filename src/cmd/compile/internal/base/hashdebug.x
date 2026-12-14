@@ -47,21 +47,21 @@ export function (mutable d: &HashDebug).set_inline_suffix_only(b: boolean) -> &H
 }
 
 // The default compiler-debugging HashDebug, for "-d=gossahash=..."
-let mutable hash_debug: &HashDebug = nil
+let mutable hash_debug: &HashDebug
 
-export let mutable convert_hash: &HashDebug = nil
+export let mutable convert_hash: &HashDebug
 
-export let mutable fma_hash: &HashDebug = nil
+export let mutable fma_hash: &HashDebug
 
-export let mutable loop_var_hash: &HashDebug = nil
+export let mutable loop_var_hash: &HashDebug
 
-export let mutable pgo_hash: &HashDebug = nil
+export let mutable pgo_hash: &HashDebug
 
-export let mutable literal_alloc_hash: &HashDebug = nil
+export let mutable literal_alloc_hash: &HashDebug
 
-export let mutable merge_locals_hash: &HashDebug = nil
+export let mutable merge_locals_hash: &HashDebug
 
-export let mutable variable_make_hash: &HashDebug = nil
+export let mutable variable_make_hash: &HashDebug
 
 // debug_hash_match_pkg_func reports whether debug variable Gossahash
 // 1. is empty (returns true; this is a special more-quickly implemented case of 4 below)
@@ -341,11 +341,11 @@ function (d: &HashDebug).short(name: string) -> string {
 function (mutable d: &HashDebug).hash_pos(mutable ctxt: &obj::Link, pos: src::XPos) -> uint64 {
     if d.inline_suffix_only {
         let p = ctxt.innermost_pos(pos)
-        return bisect::hash(d.short(p.filename()), p.lico.line(), p.lico.col())
+        return bisect::hash(d.short(p.filename()), p.line(), p.col())
     }
     let mutable h = bisect::hash()
     ctxt.all_pos(pos, function(p: src::Pos) {
-        h = bisect::hash(h, d.short(p.filename()), p.lico.line(), p.lico.col())
+        h = bisect::hash(h, d.short(p.filename()), p.line(), p.col())
     })
     return h
 }
@@ -354,7 +354,7 @@ function (mutable d: &HashDebug).hash_pos(mutable ctxt: &obj::Link, pos: src::XP
 // If d.inlineSuffixOnly is true, fmtPos only considers the innermost (leaf) position on the inline stack.
 function (mutable d: &HashDebug).fmt_pos(mutable ctxt: &obj::Link, pos: src::XPos) -> string {
     let format = function(p: src::Pos) -> string {
-        return fmt::sprintf("%s:%d:%d", d.short(p.filename()), p.lico.line(), p.lico.col())
+        return fmt::sprintf("%s:%d:%d", d.short(p.filename()), p.line(), p.col())
     }
     if d.inline_suffix_only {
         return format(ctxt.innermost_pos(pos))

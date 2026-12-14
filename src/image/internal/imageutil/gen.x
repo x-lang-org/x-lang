@@ -13,7 +13,7 @@ import go.format
 import log
 import os
 
-let debug = flag::bool("debug", false, "")
+let debug = flag::bool_val("debug", false, "")
 
 function main() {
     flag::parse()

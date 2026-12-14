@@ -47,31 +47,31 @@ struct ConversionTest {
     wantusrstr: UserDefinedString,
 }
 
-let mutable scanstr: string = ""
+let mutable scanstr: string
 
-let mutable scanbytes: [byte] = nil
+let mutable scanbytes: [byte]
 
-let mutable scanraw: RawBytes = nil
+let mutable scanraw: RawBytes
 
-let mutable scanint: integer = 0
+let mutable scanint: integer
 
-let mutable scanuint8: uint8 = 0
+let mutable scanuint8: uint8
 
-let mutable scanuint16: uint16 = 0
+let mutable scanuint16: uint16
 
-let mutable scanbool: boolean = false
+let mutable scanbool: boolean
 
-let mutable scanf32: float32 = 0.0
+let mutable scanf32: float32
 
-let mutable scanf64: float = 0.0
+let mutable scanf64: float
 
-let mutable scantime = time::Time {}
+let mutable scantime: time::Time
 
-let mutable scanuuid: uuid::UUID = uuid::UUID::zero()
+let mutable scanuuid: uuid::UUID
 
-let mutable scanptr: &int64 = nil
+let mutable scanptr: &int64
 
-let mutable scaniface: any = nil
+let mutable scaniface: any
 
 function conversion_tests() -> [ConversionTest] {
     return [
@@ -152,7 +152,7 @@ function conversion_tests() -> [ConversionTest] {
         ConversionTest { s: "x", d: &scanuuid, wanterr: "converting driver.Value type string (\"x\") to a UUID: invalid uuid" },
         ConversionTest { s: "97b6a4e0-5323-43e9-82c8-88110d6686d6" as [byte], d: &scanuuid, wantuuid: uuid::must_parse("97b6a4e0-5323-43e9-82c8-88110d6686d6") },
         ConversionTest { s: "97B6A4E0-5323-43E9-82C8-88110D6686D6" as [byte], d: &scanuuid, wantuuid: uuid::must_parse("97b6a4e0-5323-43e9-82c8-88110d6686d6") },
-        ConversionTest { s: [0x97, 0xb6, 0xa4, 0xe0, 0x53, 0x23, 0x43, 0xe9, 0x82, 0xc8, 0x88, 0x11, 0x0d, 0x66, 0x86, 0xd6], d: &scanuuid, wantuuid: uuid::must_parse("97b6a4e0-5323-43e9-82c8-88110d6686d6") },
+        ConversionTest { s: ([byte]) { 0x97, 0xb6, 0xa4, 0xe0, 0x53, 0x23, 0x43, 0xe9, 0x82, 0xc8, 0x88, 0x11, 0x0d, 0x66, 0x86, 0xd6 }, d: &scanuuid, wantuuid: uuid::must_parse("97b6a4e0-5323-43e9-82c8-88110d6686d6") },
         ConversionTest { s: "x" as [byte], d: &scanuuid, wanterr: "converting driver.Value type []byte (\"x\") to a UUID: invalid uuid" },
         ConversionTest { s: nil as any, d: &scanptr, wantnil: true },
         ConversionTest { s: 42 as int64, d: &scanptr, wantptr: &answer },
@@ -166,7 +166,7 @@ function conversion_tests() -> [ConversionTest] {
         ConversionTest { s: 1.5, d: &UserDefined::zero(), wantusrdef: 1.5 },
         ConversionTest { s: 123 as int64, d: &UserDefined::zero(), wantusrdef: 123 },
         ConversionTest { s: "1.5", d: &UserDefined::zero(), wantusrdef: 1.5 },
-        ConversionTest { s: [1, 2, 3], d: &UserDefinedSlice::zero(), wanterr: "unsupported Scan, storing driver.Value type []uint8 into type *sql.userDefinedSlice" },
+        ConversionTest { s: ([byte]) { 1, 2, 3 }, d: &UserDefinedSlice::zero(), wanterr: "unsupported Scan, storing driver.Value type []uint8 into type *sql.userDefinedSlice" },
         ConversionTest { s: "str", d: &UserDefinedString::zero(), wantusrstr: "str" },
         ConversionTest { s: complex(1, 2), d: &scanstr, wanterr: "unsupported Scan, storing driver.Value type complex128 into type *string" }
     ]
@@ -209,7 +209,7 @@ export function test_conversions(mutable t: &testing::T) {
         }
         let errf = function(format: string, args: [any]...) {
             let base = fmt::sprintf("convertAssign #%d: for %v (%T) -> %T, ", n, ct.s, ct.s, ct.d)
-            t.common.errorf(base + format, args...)
+            t.errorf(base + format, args...)
         }
         if errstr != ct.wanterr {
             errf("got error %q, want error %q", errstr, ct.wanterr)
@@ -288,17 +288,17 @@ export function test_null_string(mutable t: &testing::T) {
     let mutable ns = NullString {}
     convert_assign_inner(&ns, "foo" as [byte])
     if not ns.valid {
-        t.common.errorf("expecting not null")
+        t.errorf("expecting not null")
     }
     if ns.string != "foo" {
-        t.common.errorf("expecting foo; got %q", ns.string)
+        t.errorf("expecting foo; got %q", ns.string)
     }
     convert_assign_inner(&ns, nil)
     if ns.valid {
-        t.common.errorf("expecting null on nil")
+        t.errorf("expecting null on nil")
     }
     if ns.string != "" {
-        t.common.errorf("expecting blank on nil; got %q", ns.string)
+        t.errorf("expecting blank on nil; got %q", ns.string)
     }
 }
 
@@ -329,13 +329,13 @@ export function test_value_converters(mutable t: &testing::T) {
             goterr = err.error()
         }
         if goterr != tt.err {
-            t.common.errorf("test %d: %T(%T(%v)) error = %q; want error = %q", i, tt.c, tt.in, tt.in, goterr, tt.err)
+            t.errorf("test %d: %T(%T(%v)) error = %q; want error = %q", i, tt.c, tt.in, tt.in, goterr, tt.err)
         }
         if tt.err != "" {
             continue
         }
         if not reflect::deep_equal(out, tt.out) {
-            t.common.errorf("test %d: %T(%T(%v)) = %v (%T); want %v (%T)", i, tt.c, tt.in, tt.in, out, out, tt.out, tt.out)
+            t.errorf("test %d: %T(%T(%v)) = %v (%T); want %v (%T)", i, tt.c, tt.in, tt.in, out, out, tt.out, tt.out)
         }
     }
 }
@@ -359,7 +359,7 @@ export function test_raw_bytes_allocs(mutable t: &testing::T) {
         struct { name: string, in: any, want: string } { name: "time", in: time::unix(2, 5).utc(), want: "1970-01-01T00:00:02.000000005Z" }
     ]
     if asan::ENABLED {
-        t.common.skip("test allocates more with -asan; see #70079")
+        t.skip("test allocates more with -asan; see #70079")
     }
     let mutable buf: RawBytes = nil
     let mutable rows = &Rows {}
@@ -367,7 +367,7 @@ export function test_raw_bytes_allocs(mutable t: &testing::T) {
         {
             let err = convert_assign_rows(&buf, in, rows)
             if err != nil {
-                t.common.fatalf("%s: convertAssign = %v", name, err)
+                t.fatalf("%s: convertAssign = %v", name, err)
             }
         }
         let mutable match = buf.length() == want.length()
@@ -380,7 +380,7 @@ export function test_raw_bytes_allocs(mutable t: &testing::T) {
             }
         }
         if not match {
-            t.common.fatalf("%s: got %q (len %d); want %q (len %d)", name, buf, buf.length(), want, want.length())
+            t.fatalf("%s: got %q (len %d); want %q (len %d)", name, buf, buf.length(), want, want.length())
         }
     }
     let mutable n = testing::allocs_per_run(100, function() {
@@ -396,13 +396,13 @@ export function test_raw_bytes_allocs(mutable t: &testing::T) {
         }
     }
     if n > 0.5 and measure_allocs {
-        t.common.fatalf("allocs = %v; want 0", n)
+        t.fatalf("allocs = %v; want 0", n)
     }
     n = testing::allocs_per_run(100, function() {
         test("string", "foo", "foo")
     })
     if n > 1.5 and measure_allocs {
-        t.common.fatalf("allocs = %v; want max 1", n)
+        t.fatalf("allocs = %v; want max 1", n)
     }
 }
 
@@ -413,7 +413,7 @@ export function test_user_defined_bytes(mutable t: &testing::T) {
     let mutable v = "foo" as [byte]
     convert_assign_inner(&u, v)
     if &u[0] == &v[0] {
-        t.common.fatal("userDefinedBytes got potentially dirty driver memory")
+        t.fatal("userDefinedBytes got potentially dirty driver memory")
     }
 }
 
@@ -447,11 +447,11 @@ export function test_driver_args(mutable t: &testing::T) {
         let ds = &DriverStmt { locker: &sync::Mutex {}, si: StubDriverStmt { err: nil } }
         let (got, err) = driver_args_conn_locked(nil, ds, tt.args)
         if err != nil {
-            t.common.errorf("test[%d]: %v", i, err)
+            t.errorf("test[%d]: %v", i, err)
             continue
         }
         if not reflect::deep_equal(got, tt.want) {
-            t.common.errorf("test[%d]: got %v, want %v", i, got, tt.want)
+            t.errorf("test[%d]: got %v, want %v", i, got, tt.want)
         }
     }
 }
@@ -532,15 +532,15 @@ export function test_decimal(mutable t: &testing::T) {
             let err = convert_assign_inner(&out, item.in)
             if item.err {
                 if err == nil {
-                    t.common.fatalf("unexpected nil error")
+                    t.fatalf("unexpected nil error")
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("unexpected error: %v", err)
+                t.fatalf("unexpected error: %v", err)
             }
             if not reflect::deep_equal(out, item.out) {
-                t.common.fatalf("got %#v want %#v", out, item.out)
+                t.fatalf("got %#v want %#v", out, item.out)
             }
         })
     }
@@ -552,10 +552,10 @@ export function test_convert_assign_no_context(mutable t: &testing::T) {
     {
         let err = convert_assign(driver::ScanContext {}, &got, WANT)
         if err != nil {
-            t.common.fatalf("ConvertAssign: %v", err)
+            t.fatalf("ConvertAssign: %v", err)
         }
     }
     if got != WANT as int64 {
-        t.common.errorf("after ConvertAssign: got %v, want %v", got, WANT)
+        t.errorf("after ConvertAssign: got %v, want %v", got, WANT)
     }
 }

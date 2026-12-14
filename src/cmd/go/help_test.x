@@ -13,7 +13,7 @@ import os
 import strings
 import testing
 
-let fix_docs = flag::bool("fixdocs", false, "if true, update alldocs.go")
+let fix_docs = flag::bool_val("fixdocs", false, "if true, update alldocs.go")
 
 export function test_docs_up_to_date(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
@@ -25,34 +25,34 @@ export function test_docs_up_to_date(mutable t: &testing::T) {
     cmd.stderr = &strings::Builder {}
     let (out, mutable err) = cmd.output()
     if err != nil {
-        t.common.fatalf("%v: %v\n%s", cmd, err, cmd.stderr)
+        t.fatalf("%v: %v\n%s", cmd, err, cmd.stderr)
     }
     let mutable alldocs: [byte] = nil
     (alldocs, err) = format::source(out)
     if err != nil {
-        t.common.fatalf("format.Source($(%v)): %v", cmd, err)
+        t.fatalf("format.Source($(%v)): %v", cmd, err)
     }
     const SRC_PATH = "alldocs.go"
     let mutable old: [byte] = nil
     (old, err) = os::read_file(SRC_PATH)
     if err != nil {
-        t.common.fatalf("error reading %s: %v", SRC_PATH, err)
+        t.fatalf("error reading %s: %v", SRC_PATH, err)
     }
     let diff = diff::diff(SRC_PATH, old, "go help documentation | gofmt", alldocs)
     if diff == nil {
-        t.common.logf("%s is up to date.", SRC_PATH)
+        t.logf("%s is up to date.", SRC_PATH)
         return
     }
     if *fix_docs {
         {
             let err = os::write_file(SRC_PATH, alldocs, 0o666)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
-        t.common.logf("wrote %d bytes to %s", alldocs.length(), SRC_PATH)
+        t.logf("wrote %d bytes to %s", alldocs.length(), SRC_PATH)
     } else {
-        t.common.logf("\n%s", diff)
-        t.common.errorf("%s is stale. To update, run 'go generate cmd/go'.", SRC_PATH)
+        t.logf("\n%s", diff)
+        t.errorf("%s is stale. To update, run 'go generate cmd/go'.", SRC_PATH)
     }
 }

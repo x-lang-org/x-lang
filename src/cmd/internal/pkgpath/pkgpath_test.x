@@ -43,7 +43,7 @@ export function test_to_symbol_func(mutable t: &testing::T) {
     const INPUT = "pä世🜃"
     let tests: [struct { env: string, fail: boolean, mangled: string }] = [struct { env: string, fail: boolean, mangled: string } { env: "v1", mangled: "p___" }, struct { env: string, fail: boolean, mangled: string } { env: "v2", mangled: "p..u00e4..u4e16..U0001f703" }, struct { env: string, fail: boolean, mangled: string } { env: "v3", mangled: "p_u00e4_u4e16_U0001f703" }, struct { env: string, fail: boolean, mangled: string } { env: "error", fail: true }]
     let cmd = os::args[0]
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     defer os::unsetenv(TEST_ENV_NAME)
     for test in tests {
         t.run(test.env, function(mutable t: &testing::T) {
@@ -51,16 +51,16 @@ export function test_to_symbol_func(mutable t: &testing::T) {
             let (fn, err) = to_symbol_func(cmd, tmpdir)
             if err != nil {
                 if not test.fail {
-                    t.common.errorf("ToSymbolFunc(%q, %q): unexpected error %v", cmd, tmpdir, err)
+                    t.errorf("ToSymbolFunc(%q, %q): unexpected error %v", cmd, tmpdir, err)
                 }
             } else if test.fail {
-                t.common.errorf("ToSymbolFunc(%q, %q) succeeded but expected to fail", cmd, tmpdir)
+                t.errorf("ToSymbolFunc(%q, %q) succeeded but expected to fail", cmd, tmpdir)
             } else {
                 {
                     let got = fn(INPUT)
                     let want = test.mangled
                     if got != want {
-                        t.common.errorf("ToSymbolFunc(%q, %q)(%q) = %q, want %q", cmd, tmpdir, INPUT, got, want)
+                        t.errorf("ToSymbolFunc(%q, %q)(%q) = %q, want %q", cmd, tmpdir, INPUT, got, want)
                     }
                 }
             }
@@ -91,7 +91,7 @@ export function test_v1(mutable t: &testing::T) {
             let got = to_symbol_v1(test.input)
             let want = test.v1
             if got != want {
-                t.common.errorf("toSymbolV1(%q) = %q, want %q", test.input, got, want)
+                t.errorf("toSymbolV1(%q) = %q, want %q", test.input, got, want)
             }
         }
     }
@@ -103,7 +103,7 @@ export function test_v2(mutable t: &testing::T) {
             let got = to_symbol_v2(test.input)
             let want = test.v2
             if got != want {
-                t.common.errorf("toSymbolV2(%q) = %q, want %q", test.input, got, want)
+                t.errorf("toSymbolV2(%q) = %q, want %q", test.input, got, want)
             }
         }
     }
@@ -115,7 +115,7 @@ export function test_v3(mutable t: &testing::T) {
             let got = to_symbol_v3(test.input)
             let want = test.v3
             if got != want {
-                t.common.errorf("toSymbolV3(%q) = %q, want %q", test.input, got, want)
+                t.errorf("toSymbolV3(%q) = %q, want %q", test.input, got, want)
             }
         }
     }

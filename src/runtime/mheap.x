@@ -13,7 +13,7 @@ import internal.cpu
 import internal.goarch
 import internal.goexperiment
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import unsafe
 
@@ -67,7 +67,7 @@ struct Mheap {
     reclaim_index: atomic::Uint64,
     reclaim_credit: atomic::Uintptr,
     _cache_line_pad_1: cpu::CacheLinePad,
-    arenas: [&[&HeapArena; 4194304]; 1],
+    arenas: [&[&HeapArena; 1 << ARENA_L2_BITS]; 1 << ARENA_L1_BITS],
     arenas_huge_pages: boolean,
     heap_arena_alloc: LinearAlloc,
     arena_hints: &ArenaHint,
@@ -77,7 +77,7 @@ struct Mheap {
     sweep_arenas: [ArenaIdx],
     mark_arenas: [ArenaIdx],
     cur_arena: struct { base: uintptr, end: uintptr },
-    central: [struct { mcentral: Mcentral, pad: [byte; 24] }; 136],
+    central: [struct { mcentral: Mcentral, pad: [byte; (cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(Mcentral {}) % cpu::CACHE_LINE_PAD_SIZE) % cpu::CACHE_LINE_PAD_SIZE] }; NUM_SPAN_CLASSES],
     spanalloc: Fixalloc,
     span_spmc_alloc: Fixalloc,
     cachealloc: Fixalloc,
@@ -100,17 +100,17 @@ struct Mheap {
     unused: &Specialfinalizer,
 }
 
-let mutable mheap_ = Mheap {}
+let mutable mheap_: Mheap
 
 // A heapArena stores metadata for a heap arena. heapArenas are stored
 // outside of the Go heap and accessed via the mheap_.arenas index.
 struct HeapArena {
     _not_in_heap: sys::NotInHeap,
-    spans: [&Mspan; 8192],
-    page_in_use: [uint8; 1024],
-    page_marks: [uint8; 1024],
-    page_specials: [uint8; 1024],
-    page_use_span_inline_mark_bits: [uint8; 1024],
+    spans: [&Mspan; PAGES_PER_ARENA],
+    page_in_use: [uint8; PAGES_PER_ARENA / 8],
+    page_marks: [uint8; PAGES_PER_ARENA / 8],
+    page_specials: [uint8; PAGES_PER_ARENA / 8],
+    page_use_span_inline_mark_bits: [uint8; PAGES_PER_ARENA / 8],
     checkmarks: &CheckmarksMap,
     zeroed_base: uintptr,
 }
@@ -150,6 +150,7 @@ const M_SPAN_IN_USE: MSpanState = 1
 
 const M_SPAN_MANUAL: MSpanState = 2
 
+//go:linkname m_span_state_names runtime.mSpanStateNames
 // m_span_state_names are the names of the span states, indexed by
 // mSpanState.
 let m_span_state_names = ["mSpanDead", "mSpanInUse", "mSpanManual"]
@@ -252,10 +253,11 @@ function recordspan(vh: unsafe::Pointer, p: unsafe::Pointer) {
 // collector.
 type SpanClass = uint8
 
-const NUM_SPAN_CLASSES = gc::NUM_SIZE_CLASSES << 1
+const NUM_SPAN_CLASSES = gc_pkg::NUM_SIZE_CLASSES << 1
 
 const TINY_SPAN_CLASS = ((TINY_SIZE_CLASS_inner << 1) | 1) as SpanClass
 
+//go:linkname make_span_class runtime.makeSpanClass
 function make_span_class(sizeclass: uint8, noscan: boolean) -> SpanClass {
     return ((sizeclass << 1) as SpanClass) | (bool2int(noscan) as SpanClass)
 }
@@ -270,6 +272,7 @@ function (sc: SpanClass).noscan() -> boolean {
     return sc & 1 != 0
 }
 
+//go:linkname arena_index runtime.arenaIndex
 // arena_index returns the index into mheap_.arenas of the arena
 // containing metadata for p. This index combines of an index into the
 // L1 map and an index into the L2 map and should be used as
@@ -283,6 +286,7 @@ function arena_index(p: uintptr) -> ArenaIdx {
     return ((p - ARENA_BASE_OFFSET) / HEAP_ARENA_BYTES) as ArenaIdx
 }
 
+//go:linkname arena_base runtime.arenaBase
 // arena_base returns the low address of the region covered by heap
 // arena i.
 function arena_base(i: ArenaIdx) -> uintptr {
@@ -324,6 +328,7 @@ function inheap(b: uintptr) -> boolean {
     return span_of_heap(b) != nil
 }
 
+//go:linkname in_heap_or_stack runtime.inHeapOrStack
 // in_heap_or_stack is a variant of inheap that returns true for pointers
 // into any allocated heap span.
 //go:nowritebarrier
@@ -343,6 +348,7 @@ function in_heap_or_stack(b: uintptr) -> boolean {
     }
 }
 
+//go:linkname span_of runtime.spanOf
 // span_of returns the span of p. If p does not point into the heap
 // arena or no span has ever contained p, spanOf returns nil.
 // If p does not point to allocated memory, this may return a non-nil
@@ -373,6 +379,7 @@ function span_of(p: uintptr) -> &Mspan {
     return ha.spans[p / PAGE_SIZE_inner % PAGES_PER_ARENA]
 }
 
+//go:linkname span_of_unchecked runtime.spanOfUnchecked
 // span_of_unchecked is equivalent to spanOf, but the caller must ensure
 // that p points into an allocated heap arena.
 // Must be nosplit because it has callers that are nosplit.
@@ -382,6 +389,7 @@ function span_of_unchecked(p: uintptr) -> &Mspan {
     return mheap_.arenas[ai.l1()][ai.l2()].spans[p / PAGE_SIZE_inner % PAGES_PER_ARENA]
 }
 
+//go:linkname span_of_heap runtime.spanOfHeap
 // span_of_heap is like spanOf, but returns nil if p does not point to a
 // heap object.
 // Must be nosplit because it has callers that are nosplit.
@@ -394,6 +402,7 @@ function span_of_heap(p: uintptr) -> &Mspan {
     return s
 }
 
+//go:linkname page_index_of runtime.pageIndexOf
 // page_index_of returns the arena, page index, and page mask for pointer p.
 // The caller must ensure p is in the heap.
 function page_index_of(p: uintptr) -> (&HeapArena, uintptr, uint8) {
@@ -407,6 +416,7 @@ function page_index_of(p: uintptr) -> (&HeapArena, uintptr, uint8) {
     return (arena, page_idx, page_mask)
 }
 
+//go:linkname heap_arena_of runtime.heapArenaOf
 // heap_arena_of returns the heap arena for p, if one exists.
 function heap_arena_of(p: uintptr) -> &HeapArena {
     let ri = arena_index(p)
@@ -927,7 +937,7 @@ function (mutable h: &Mheap).init_span(mutable s: &Mspan, typ: SpanAllocType, sp
                 s.nelems = 1
                 s.div_mul = 0
             } else {
-                s.elemsize = gc::size_class_to_size[sizeclass] as uintptr
+                s.elemsize = gc_pkg::size_class_to_size[sizeclass] as uintptr
                 if goexperiment::GREEN_TEA_GC {
                     let mutable reserve: uintptr = 0
                     if gc_uses_span_inline_mark_bits(s.elemsize) {
@@ -944,7 +954,7 @@ function (mutable h: &Mheap).init_span(mutable s: &Mspan, typ: SpanAllocType, sp
                         s.nelems = (nbytes / s.elemsize) as uint16
                     }
                 }
-                s.div_mul = gc::size_class_to_div_magic[sizeclass]
+                s.div_mul = gc_pkg::size_class_to_div_magic[sizeclass]
             }
         }
         s.freeindex = 0
@@ -1040,12 +1050,12 @@ function (mutable h: &Mheap).free_span(mutable s: &Mspan) {
         lock(&h.lock)
         if MSANENABLED {
             let base = s.base() as unsafe::Pointer
-            let bytes = s.npages << gc::PAGE_SHIFT
+            let bytes = s.npages << gc_pkg::PAGE_SHIFT
             msanfree(base, bytes)
         }
         if ASANENABLED {
             let base = s.base() as unsafe::Pointer
-            let bytes = s.npages << gc::PAGE_SHIFT
+            let bytes = s.npages << gc_pkg::PAGE_SHIFT
             asanpoison(base, bytes)
         }
         if VALGRINDENABLED {
@@ -1148,7 +1158,7 @@ function (mutable h: &Mheap).scavenge_all() {
     }
 }
 
-//go:linkname runtime_debug_freeOSMemory runtime/debug.freeOSMemory
+//go:linkname runtime_debug_free_os_memory runtime/debug.freeOSMemory
 function runtime_debug_free_os_memory() {
     gc()
     systemstack(function() {
@@ -1163,7 +1173,7 @@ function (mutable span: &Mspan).init(base: uintptr, npages: uintptr) {
     span.list = nil
     span.start_addr = base
     span.npages = npages
-    span.limit = base + npages * gc::PAGE_SIZE
+    span.limit = base + npages * gc_pkg::PAGE_SIZE
     span.alloc_count = 0
     span.spanclass = 0
     span.elemsize = 0
@@ -1317,6 +1327,7 @@ struct Special {
     kind: byte,
 }
 
+//go:linkname span_has_specials runtime.spanHasSpecials
 // span_has_specials marks a span as having specials in the arena bitmap.
 function span_has_specials(mutable s: &Mspan) {
     let arena_page = s.base() / PAGE_SIZE_inner % PAGES_PER_ARENA
@@ -1325,6 +1336,7 @@ function span_has_specials(mutable s: &Mspan) {
     atomic::or8(&ha.page_specials[arena_page / 8], (1 as uint8) << (arena_page % 8))
 }
 
+//go:linkname span_has_no_specials runtime.spanHasNoSpecials
 // span_has_no_specials marks a span as having no specials in the arena bitmap.
 function span_has_no_specials(mutable s: &Mspan) {
     let arena_page = s.base() / PAGE_SIZE_inner % PAGES_PER_ARENA
@@ -1472,6 +1484,7 @@ struct SpecialCleanup {
     id: uint64,
 }
 
+//go:linkname add_cleanup_inner runtime.addCleanup
 // add_cleanup_inner attaches a cleanup function to the object. Multiple
 // cleanups are allowed on an object, and even the same pointer.
 // A cleanup id is returned which can be used to uniquely identify
@@ -1505,12 +1518,14 @@ struct SpecialCheckFinalizer {
     ptr_type: &Type,
 }
 
+//go:linkname set_finalizer_context runtime.setFinalizerContext
 // set_finalizer_context adds a specialCheckFinalizer to ptr. ptr must already have a
 // finalizer special attached.
 function set_finalizer_context(ptr: unsafe::Pointer, ptr_type: &Type, create_pc: uintptr, func_pc: uintptr) {
     set_cleanup_context(ptr, ptr_type, create_pc, func_pc, 0)
 }
 
+//go:linkname set_cleanup_context runtime.setCleanupContext
 // set_cleanup_context adds a specialCheckFinalizer to ptr. ptr must already have a
 // finalizer or cleanup special attached. Pass 0 for the cleanupID to indicate
 // a finalizer.
@@ -1529,6 +1544,7 @@ function set_cleanup_context(ptr: unsafe::Pointer, ptr_type: &Type, create_pc: u
     keep_alive(ptr)
 }
 
+//go:linkname get_cleanup_context runtime.getCleanupContext
 function get_cleanup_context(ptr: uintptr, cleanup_id: uint64) -> &SpecialCheckFinalizer {
     assert_world_stopped()
     let mutable span = span_of_heap(ptr)
@@ -1558,11 +1574,13 @@ function get_cleanup_context(ptr: uintptr, cleanup_id: uint64) -> &SpecialCheckF
     return found
 }
 
+//go:linkname clear_finalizer_context runtime.clearFinalizerContext
 // clear_finalizer_context removes the specialCheckFinalizer for the given pointer, if any.
 function clear_finalizer_context(ptr: uintptr) {
     clear_cleanup_context(ptr, 0)
 }
 
+//go:linkname clear_cleanup_context runtime.clearCleanupContext
 // clearFinalizerContext removes the specialCheckFinalizer for the given pointer and cleanup ID, if any.
 function clear_cleanup_context(ptr: uintptr, cleanup_id: uint64) {
     let mutable span = span_of_heap(ptr)
@@ -1612,6 +1630,7 @@ struct SpecialTinyBlock {
     special: Special,
 }
 
+//go:linkname set_tiny_block_context runtime.setTinyBlockContext
 // set_tiny_block_context marks an allocation as a tiny block to diagnostics like
 // checkfinalizer.
 // A tiny block is only marked if it actually contains more than one distinct
@@ -1627,6 +1646,7 @@ function set_tiny_block_context(ptr: unsafe::Pointer) {
     keep_alive(ptr)
 }
 
+//go:linkname in_tiny_block runtime.inTinyBlock
 // in_tiny_block returns whether ptr is in a tiny alloc block, at one point grouped
 // with other distinct values.
 function in_tiny_block(mutable ptr: uintptr) -> boolean {
@@ -1664,12 +1684,12 @@ struct SpecialWeakHandle {
     handle: &atomic::Uintptr,
 }
 
-//go:linkname internal_weak_runtime_registerWeakPointer weak.runtime_registerWeakPointer
+//go:linkname internal_weak_runtime_register_weak_pointer weak.runtime_registerWeakPointer
 function internal_weak_runtime_register_weak_pointer(p: unsafe::Pointer) -> unsafe::Pointer {
     return get_or_add_weak_handle(p) as unsafe::Pointer
 }
 
-//go:linkname internal_weak_runtime_makeStrongFromWeak weak.runtime_makeStrongFromWeak
+//go:linkname internal_weak_runtime_make_strong_from_weak weak.runtime_makeStrongFromWeak
 function internal_weak_runtime_make_strong_from_weak(u: unsafe::Pointer) -> unsafe::Pointer {
     let mutable handle = u as &atomic::Uintptr
     let mutable mp = acquirem()
@@ -1701,6 +1721,7 @@ function internal_weak_runtime_make_strong_from_weak(u: unsafe::Pointer) -> unsa
     return ptr
 }
 
+//go:linkname gc_park_strong_from_weak runtime.gcParkStrongFromWeak
 // gc_park_strong_from_weak puts the current task on the weak->strong queue and parks.
 function gc_park_strong_from_weak() -> &M {
     let mutable mp = acquirem()
@@ -1714,6 +1735,7 @@ function gc_park_strong_from_weak() -> &M {
     return mp
 }
 
+//go:linkname gc_wake_all_strong_from_weak runtime.gcWakeAllStrongFromWeak
 // gc_wake_all_strong_from_weak wakes all currently blocked weak->strong
 // conversions. This is used at the end of a GC cycle.
 // work.strongFromWeak.block must be false to prevent woken tasks
@@ -1725,6 +1747,7 @@ function gc_wake_all_strong_from_weak() {
     unlock(&work.strong_from_weak.lock)
 }
 
+//go:linkname get_or_add_weak_handle runtime.getOrAddWeakHandle
 // Retrieves or creates a weak pointer handle for the object p.
 function get_or_add_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
     if debug.sbrk != 0 {
@@ -1748,7 +1771,7 @@ function get_or_add_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
     // using the currently-unused 8-byte noscan size class.
     struct WeakHandleBox {
         h: atomic::Uintptr,
-        _pad0: [byte; 8],
+        _pad0: [byte; MAX_TINY_SIZE - unsafe::sizeof(atomic::Uintptr {})],
     }
     let mutable handle = &(&WeakHandleBox {}).h
     s.special.kind = KIND_SPECIAL_WEAK_HANDLE
@@ -1777,6 +1800,7 @@ function get_or_add_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
     return handle
 }
 
+//go:linkname get_weak_handle runtime.getWeakHandle
 function get_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
     let mutable span = span_of_heap(p as uintptr)
     if span == nil {
@@ -1898,6 +1922,7 @@ struct SpecialsIter {
     s: &Special,
 }
 
+//go:linkname new_specials_iter runtime.newSpecialsIter
 function new_specials_iter(mutable span: &Mspan) -> SpecialsIter {
     return SpecialsIter { pprev: &span.specials, s: span.specials }
 }
@@ -1920,6 +1945,7 @@ function (mutable i: &SpecialsIter).unlink_and_next() -> &Special {
     return cur
 }
 
+//go:linkname free_special runtime.freeSpecial
 // free_special performs any cleanup on special s and deallocates it.
 // s must already be unlinked from the specials list.
 // TODO(mknyszek): p and size together DO NOT represent a valid allocation.
@@ -2029,10 +2055,11 @@ struct GcBitsArena {
     _not_in_heap: sys::NotInHeap,
     free: uintptr,
     next: &GcBitsArena,
-    bits: [GcBits; 65520],
+    bits: [GcBits; GC_BITS_CHUNK_BYTES - GC_BITS_HEADER_BYTES],
 }
 
-let mutable gc_bits_arenas = struct { lock: Mutex, free: &GcBitsArena, next: &GcBitsArena, current: &GcBitsArena, previous: &GcBitsArena } {}
+//go:linkname gc_bits_arenas runtime.gcBitsArenas
+let mutable gc_bits_arenas: struct { lock: Mutex, free: &GcBitsArena, next: &GcBitsArena, current: &GcBitsArena, previous: &GcBitsArena }
 
 // GcBitsArena.try_alloc allocates from b or returns nil if b does not have enough room.
 // This is safe to call concurrently.
@@ -2048,6 +2075,7 @@ function (mutable b: &GcBitsArena).try_alloc(bytes: uintptr) -> &GcBits {
     return &b.bits[start]
 }
 
+//go:linkname new_mark_bits runtime.newMarkBits
 // new_mark_bits returns a pointer to 8 byte aligned bytes
 // to be used for a span's mark bits.
 function new_mark_bits(nelems: uintptr) -> &GcBits {
@@ -2088,6 +2116,7 @@ function new_mark_bits(nelems: uintptr) -> &GcBits {
     return p
 }
 
+//go:linkname new_alloc_bits runtime.newAllocBits
 // new_alloc_bits returns a pointer to 8 byte aligned bytes
 // to be used for this span's alloc bits.
 // newAllocBits is used to provide newly initialized spans
@@ -2098,6 +2127,7 @@ function new_alloc_bits(nelems: uintptr) -> &GcBits {
     return new_mark_bits(nelems)
 }
 
+//go:linkname next_mark_bit_arena_epoch runtime.nextMarkBitArenaEpoch
 // next_mark_bit_arena_epoch establishes a new epoch for the arenas
 // holding the mark bits. The arenas are named relative to the
 // current GC cycle which is demarcated by the call to finishweep_m.
@@ -2134,6 +2164,7 @@ function next_mark_bit_arena_epoch() {
     unlock(&gc_bits_arenas.lock)
 }
 
+//go:linkname new_arena_may_unlock runtime.newArenaMayUnlock
 // new_arena_may_unlock allocates and zeroes a gcBits arena.
 // The caller must hold gcBitsArena.lock. This may temporarily release it.
 function new_arena_may_unlock() -> &GcBitsArena {

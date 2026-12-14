@@ -314,7 +314,7 @@ function (rua: &ResultUseAnalyzer).fold_check_results(cond: ir::Node) {
 }
 
 function collect_names_used(expr: ir::Node) -> [&ir::Name] {
-    let mutable res = []
+    let mutable res: [&ir::Name] = []
     ir::visit(expr, function(n: ir::Node) {
         if n.op() != ir::ONAME {
             return

@@ -31,12 +31,12 @@ struct SpanSetBlockHeader {
 
 struct SpanSetBlockHeader2 {
     span_set_block_header: SpanSetBlockHeader,
-    pad: [byte; 488],
+    pad: [byte; TAG_ALIGN - unsafe::sizeof(SpanSetBlockHeader {})],
 }
 
 struct SpanSetBlock {
     span_set_block_header2: SpanSetBlockHeader2,
-    spans: [AtomicMSpanPointer; 512],
+    spans: [AtomicMSpanPointer; SPAN_SET_BLOCK_ENTRIES],
 }
 
 // SpanSet.push adds span s to buffer b. push is safe to call concurrently
@@ -184,8 +184,9 @@ function (s: SpanSetSpinePointer).lookup(idx: uintptr) -> &atomic::Pointer<SpanS
     return add(s.p, goarch::PTR_SIZE * idx) as &atomic::Pointer<SpanSetBlock>
 }
 
+//go:linkname span_set_block_pool runtime.spanSetBlockPool
 // span_set_block_pool is a global pool of spanSetBlocks.
-let mutable span_set_block_pool = SpanSetBlockAlloc {}
+let mutable span_set_block_pool: SpanSetBlockAlloc
 
 // SpanSetBlockAlloc represents a concurrent pool of spanSetBlocks.
 struct SpanSetBlockAlloc {
@@ -214,6 +215,7 @@ function (mutable p: &SpanSetBlockAlloc).free(mutable block: &SpanSetBlock) {
 // of a queue into a single 64-bit value.
 type HeadTailIndex = uint64
 
+//go:linkname make_head_tail_index runtime.makeHeadTailIndex
 // make_head_tail_index creates a headTailIndex value from a separate
 // head and tail.
 function make_head_tail_index(head: uint32, tail: uint32) -> HeadTailIndex {

@@ -887,7 +887,7 @@ function check_archive_first_linker_member(source: string, path: string, mutable
             return fmt::errorf("malformed archive symbol table in %s: %s", source, path)
         }
     }
-    if shdr == [0, 0, 0xff, 0xff] {
+    if shdr == ([byte; 4]) { 0, 0, 0xff, 0xff } {
         return fmt::errorf("binary object disguised as archive symbol table in %s: %s", source, path)
     }
     let num_syms = binary::big_endian.uint32(shdr[..]) as int64
@@ -1551,9 +1551,11 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
             }
             if match_allow(allow, arg + " " + next) or match_allow(allow, arg + next) {
                 i += 1
+                i += 1
                 continue 'args
             }
         } else if match_allow(allow, arg) {
+            i += 1
             continue 'args
         }
         for re in invalid {
@@ -1565,6 +1567,7 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
             {
                 let match = re.find_string(arg)
                 if match == arg {
+                    i += 1
                     continue 'args
                 } else if strings::has_prefix(arg, "-Wl,--push-state,") {
                     let args = strings::split(arg, ",")
@@ -1586,6 +1589,7 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
                             }
                         }
                     }
+                    i += 1
                     continue 'args
                 }
             }
@@ -1608,6 +1612,7 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
                 if arg == "-x" {
                     if i + 1 < list.length() and valid_compiler_x_lang.match_string(list[i + 1]) {
                         i += 1
+                        i += 1
                         continue 'args
                     }
                     if i + 1 < list.length() {
@@ -1618,9 +1623,11 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
                 if strings::has_prefix(arg, "-Wl,") {
                     if i + 1 < list.length() and strings::has_prefix(list[i + 1], "-Wl,") and load::safe_arg(list[i + 1][4..]) and not strings::contains(list[i + 1][4..], ",") {
                         i += 1
+                        i += 1
                         continue 'args
                     }
                     if arg == "-Wl,-R" and i + 1 < list.length() and load::safe_arg(list[i + 1]) {
+                        i += 1
                         i += 1
                         continue 'args
                     }
@@ -1632,6 +1639,7 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
                 if arg == "-l" {
                     if i + 1 < list.length() and load::safe_arg(list[i + 1]) and not strings::contains_any(list[i + 1], ":=/\\") {
                         i += 1
+                        i += 1
                         continue 'args
                     }
                     if i + 1 < list.length() {
@@ -1641,10 +1649,12 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
                 }
                 if i + 1 < list.length() and load::safe_arg(list[i + 1]) {
                     i += 1
+                    i += 1
                     continue 'args
                 }
                 if i + 1 < list.length() and arg == "-I" {
                     if (strings::has_prefix(list[i + 1], "=") or strings::has_prefix(list[i + 1], "$SYSROOT")) and load::safe_arg(list[i + 1][1..]) {
+                        i += 1
                         i += 1
                         continue 'args
                     }

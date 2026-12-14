@@ -54,21 +54,21 @@ export function test_next_js_ctx(mutable t: &testing::T) {
         {
             let ctx = next_js_ctx(test.s as [byte], JS_CTX_REGEXP)
             if ctx != test.js_ctx {
-                t.common.errorf("%q: want %s got %s", test.s, test.js_ctx, ctx)
+                t.errorf("%q: want %s got %s", test.s, test.js_ctx, ctx)
             }
         }
         {
             let ctx = next_js_ctx(test.s as [byte], JS_CTX_DIV_OP)
             if ctx != test.js_ctx {
-                t.common.errorf("%q: want %s got %s", test.s, test.js_ctx, ctx)
+                t.errorf("%q: want %s got %s", test.s, test.js_ctx, ctx)
             }
         }
     }
     if next_js_ctx("   " as [byte], JS_CTX_REGEXP) != JS_CTX_REGEXP {
-        t.common.error("Blank tokens")
+        t.error("Blank tokens")
     }
     if next_js_ctx("   " as [byte], JS_CTX_DIV_OP) != JS_CTX_DIV_OP {
-        t.common.error("Blank tokens")
+        t.error("Blank tokens")
     }
 }
 
@@ -110,9 +110,9 @@ export function test_js_val_escaper(mutable t: &testing::T) {
         struct { x: any, js: string, skip_nest: boolean } { x: "\r\n\u2028\u2029", js: "\"\\r\\n\\u2028\\u2029\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "\t\x0b", js: "\"\\t\\u000b\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: struct { export x: integer, export y: integer } { x: 1, y: 2 }, js: "{\"X\":1,\"Y\":2}", skip_nest: false },
-        struct { x: any, js: string, skip_nest: boolean } { x: [], js: "[]", skip_nest: false },
-        struct { x: any, js: string, skip_nest: boolean } { x: [42, "foo", nil], js: "[42,\"foo\",null]", skip_nest: false },
-        struct { x: any, js: string, skip_nest: boolean } { x: ["<!--", "</script>", "-->"], js: "[\"\\u003c!--\",\"\\u003c/script\\u003e\",\"--\\u003e\"]", skip_nest: false },
+        struct { x: any, js: string, skip_nest: boolean } { x: nil as [any], js: "[]", skip_nest: false },
+        struct { x: any, js: string, skip_nest: boolean } { x: ([any]) { 42, "foo", nil }, js: "[42,\"foo\",null]", skip_nest: false },
+        struct { x: any, js: string, skip_nest: boolean } { x: ([string]) { "<!--", "</script>", "-->" }, js: "[\"\\u003c!--\",\"\\u003c/script\\u003e\",\"--\\u003e\"]", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "<!--", js: "\"\\u003c!--\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "-->", js: "\"--\\u003e\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "<![CDATA[", js: "\"\\u003c![CDATA[\"", skip_nest: false },
@@ -126,7 +126,7 @@ export function test_js_val_escaper(mutable t: &testing::T) {
         {
             let js = js_val_escaper(test.x)
             if js != test.js {
-                t.common.errorf("%+v: want\n\t%q\ngot\n\t%q", test.x, test.js, js)
+                t.errorf("%+v: want\n\t%q\ngot\n\t%q", test.x, test.js, js)
             }
         }
         if test.skip_nest {
@@ -137,7 +137,7 @@ export function test_js_val_escaper(mutable t: &testing::T) {
         {
             let js = js_val_escaper(a)
             if js != want {
-                t.common.errorf("%+v: want\n\t%q\ngot\n\t%q", a, want, js)
+                t.errorf("%+v: want\n\t%q\ngot\n\t%q", a, want, js)
             }
         }
     }
@@ -171,7 +171,7 @@ export function test_js_str_escaper(mutable t: &testing::T) {
     for test in tests {
         let esc = js_str_escaper(test.x)
         if esc != test.esc {
-            t.common.errorf("%q: want %q got %q", test.x, test.esc, esc)
+            t.errorf("%q: want %q got %q", test.x, test.esc, esc)
         }
     }
 }
@@ -207,7 +207,7 @@ export function test_js_regexp_escaper(mutable t: &testing::T) {
     for test in tests {
         let esc = js_regexp_escaper(test.x)
         if esc != test.esc {
-            t.common.errorf("%q: want %q got %q", test.x, test.esc, esc)
+            t.errorf("%q: want %q got %q", test.x, test.esc, esc)
         }
     }
 }
@@ -219,7 +219,7 @@ export function test_escapers_on_lower7_and_select_high_codepoints(mutable t: &t
         {
             let s = test.escaper(input)
             if s != test.escaped {
-                t.common.errorf("%s once: want\n\t%q\ngot\n\t%q", test.name, test.escaped, s)
+                t.errorf("%s once: want\n\t%q\ngot\n\t%q", test.name, test.escaped, s)
                 continue
             }
         }
@@ -230,7 +230,7 @@ export function test_escapers_on_lower7_and_select_high_codepoints(mutable t: &t
         {
             let s = buf.string()
             if s != test.escaped {
-                t.common.errorf("%s rune-wise: want\n\t%q\ngot\n\t%q", test.name, test.escaped, s)
+                t.errorf("%s rune-wise: want\n\t%q\ngot\n\t%q", test.name, test.escaped, s)
                 continue
             }
         }
@@ -249,7 +249,7 @@ export function test_is_js_mime_type(mutable t: &testing::T) {
     ]
     for test in tests {
         if is_js_type(test.in) != test.out {
-            t.common.errorf("isJSType(%q) = %v, want %v", test.in, not test.out, test.out)
+            t.errorf("isJSType(%q) = %v, want %v", test.in, not test.out, test.out)
         }
     }
 }

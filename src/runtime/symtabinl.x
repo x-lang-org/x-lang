@@ -29,7 +29,7 @@ struct InlinedCall {
 // code.
 struct InlineUnwinder {
     f: FuncInfo,
-    inl_tree: &[InlinedCall; 1048576],
+    inl_tree: &[InlinedCall; 1 << 20],
 }
 
 // An inlineFrame is a position in an inlineUnwinder.
@@ -49,13 +49,13 @@ struct InlineFrame {
 // - github.com/phuslu/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname newInlineUnwinder
+//go:linkname new_inline_unwinder runtime.newInlineUnwinder
 function new_inline_unwinder(f: FuncInfo, pc: uintptr) -> (InlineUnwinder, InlineFrame) {
     let inldata = funcdata(f, abi::FUNCDATA_INL_TREE)
     if inldata == nil {
         return (InlineUnwinder { f: f }, InlineFrame { pc: pc, index: -1 })
     }
-    let inl_tree = inldata as &[InlinedCall; 1048576]
+    let inl_tree = inldata as &[InlinedCall; 1 << 20]
     let mutable u = InlineUnwinder { f: f, inl_tree: inl_tree }
     return (u, u.resolve_internal(pc))
 }
@@ -99,7 +99,7 @@ function (mutable u: &InlineUnwinder).src_func(uf: InlineFrame) -> SrcFunc {
     return SrcFunc { datap: u.f.datap, name_off: t.name_off, start_line: t.start_line, func_id: t.func_id }
 }
 
-//go:linkname badSrcFunc runtime.(*inlineUnwinder).srcFunc
+//go:linkname bad_src_func runtime.(*inlineUnwinder).srcFunc
 extern function bad_src_func(_: &InlineUnwinder, _: InlineFrame) -> SrcFunc
 
 // InlineUnwinder.file_line returns the file name and line number of the call within the given

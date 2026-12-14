@@ -50,13 +50,13 @@ export let gofips140 = gofips140_inner()
 
 export let version = version
 
-// error is one of the errors found (if any) in the build configuration.
-export let mutable error: Error = nil
+// error_val is one of the errors found (if any) in the build configuration.
+export let mutable error_val: Error
 
 // check exits the program with a fatal error if Error is non-nil.
 export function check() {
-    if error != nil {
-        fmt::fprintf(os::stderr, "%s: %v\n", filepath::base(os::args[0]), error)
+    if error_val != nil {
+        fmt::fprintf(os::stderr, "%s: %v\n", filepath::base(os::args[0]), error_val)
         os::exit(2)
     }
 }
@@ -89,7 +89,7 @@ function goamd64_inner() -> integer {
             }
         }
     }
-    error = fmt::errorf("invalid GOAMD64: must be v1, v2, v3, v4")
+    error_val = fmt::errorf("invalid GOAMD64: must be v1, v2, v3, v4")
     return (default_goamd64["v".length()] - '0') as integer
 }
 
@@ -103,7 +103,7 @@ function gofips140_inner() -> string {
     if is_fips_version(v) {
         return v
     }
-    error = fmt::errorf("invalid GOFIPS140: must be off, latest, inprocess, certified, or v1.Y.Z")
+    error_val = fmt::errorf("invalid GOFIPS140: must be off, latest, inprocess, certified, or v1.Y.Z")
     return default_gofips140
 }
 
@@ -207,7 +207,7 @@ function goarm_inner() -> GoarmFeatures {
             g.version = 7
         }
         _ => {
-            error = fmt::errorf("invalid GOARM: must start with 5, 6, or 7, and may optionally end in either %q or %q", HARD_FLOAT_OPT, SOFT_FLOAT_OPT)
+            error_val = fmt::errorf("invalid GOARM: must start with 5, 6, or 7, and may optionally end in either %q or %q", HARD_FLOAT_OPT, SOFT_FLOAT_OPT)
             g.version = (def[0] - '0') as integer
         }
     }
@@ -272,7 +272,7 @@ export function parse_goarm64(mutable v: string) -> (Goarm64Features, Error) {
 
 function goarm64_inner() -> Goarm64Features {
     let mutable g = Goarm64Features {}
-    (g, error) = parse_goarm64(env_or("GOARM64", default_goarm64))
+    (g, error_val) = parse_goarm64(env_or("GOARM64", default_goarm64))
     return g
 }
 
@@ -307,7 +307,7 @@ function gomips_inner() -> string {
             }
         }
     }
-    error = fmt::errorf("invalid GOMIPS: must be hardfloat, softfloat")
+    error_val = fmt::errorf("invalid GOMIPS: must be hardfloat, softfloat")
     return default_gomips
 }
 
@@ -320,7 +320,7 @@ function gomips64_inner() -> string {
             }
         }
     }
-    error = fmt::errorf("invalid GOMIPS64: must be hardfloat, softfloat")
+    error_val = fmt::errorf("invalid GOMIPS64: must be hardfloat, softfloat")
     return default_gomips64
 }
 
@@ -339,7 +339,7 @@ function goppc64_inner() -> integer {
             }
         }
     }
-    error = fmt::errorf("invalid GOPPC64: must be power8, power9, power10")
+    error_val = fmt::errorf("invalid GOPPC64: must be power8, power9, power10")
     return (default_goppc64["power".length()] - '0') as integer
 }
 
@@ -358,7 +358,7 @@ function goriscv64_inner() -> integer {
             }
         }
     }
-    error = fmt::errorf("invalid GORISCV64: must be rva20u64, rva22u64, rva23u64")
+    error_val = fmt::errorf("invalid GORISCV64: must be rva20u64, rva22u64, rva23u64")
     let v = default_goriscv64["rva".length()..]
     let i = strings::index_func(v, function(r: character) -> boolean {
         return r < '0' or r > '9'
@@ -385,7 +385,7 @@ function gowasm_inner() -> GowasmFeatures {
             "" => {
             }
             _ => {
-                error = fmt::errorf("invalid GOWASM: no such feature %q", opt)
+                error_val = fmt::errorf("invalid GOWASM: no such feature %q", opt)
             }
         }
     }

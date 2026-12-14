@@ -25,38 +25,38 @@ import strings
 import testing
 import unicode.utf8
 
-let update = flag::bool("update", false, "rewrite testdata/*.json files")
+let update = flag::bool_val("update", false, "rewrite testdata/*.json files")
 
 export function test_golden(mutable t: &testing::T) {
     let ctx = scripttest::script_test_context(t, context::background())
     let (engine, env) = scripttest::new_engine(t, nil)
     let (files, err) = filepath::glob("testdata/*.test")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
         let name = strings::trim_suffix(filepath::base(file), ".test")
         t.run(name, function(mutable t: &testing::T) {
             let (mutable orig, mutable err) = os::read_file(file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let src_file = strings::trim_suffix(file, ".test") + ".src"
             {
                 let (st, err) = os::stat(src_file)
                 if err != nil {
                     if not errors::is(err, fs::err_not_exist) {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 } else if not st.is_dir() {
                     t.run("go test", function(mutable t: &testing::T) {
                         let stdout = run_test(t, ctx, engine, env, src_file)
                         if *update {
-                            t.common.logf("rewriting %s", file)
+                            t.logf("rewriting %s", file)
                             {
                                 let err = os::write_file(file, stdout as [byte], 0o666)
                                 if err != nil {
-                                    t.common.fatal(err)
+                                    t.fatal(err)
                                 }
                             }
                             orig = stdout as [byte]
@@ -68,18 +68,18 @@ export function test_golden(mutable t: &testing::T) {
             }
             let mutable buf = bytes::Buffer {}
             let mutable c = new_converter(&buf, "", 0)
-            let mutable in = ([byte])::with_length(0).extend(orig)
+            let mutable in = (nil as [byte]).extend(orig)
             for line in bytes::split_after(in, "\n" as [byte]) {
                 write_and_kill(c, line)
             }
             c.close()
             if *update {
                 let js = strings::trim_suffix(file, ".test") + ".json"
-                t.common.logf("rewriting %s", js)
+                t.logf("rewriting %s", js)
                 {
                     let err = os::write_file(js, buf.bytes(), 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 return
@@ -87,16 +87,16 @@ export function test_golden(mutable t: &testing::T) {
             let mutable want: [byte] = nil
             (want, err) = os::read_file(strings::trim_suffix(file, ".test") + ".json")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             diff_json(t, buf.bytes(), want)
-            if t.common.failed() {
+            if t.failed() {
                 return
             }
             t.run("bulk", function(t: &testing::T) {
                 buf.reset()
                 c = new_converter(&buf, "", 0)
-                in = ([byte])::with_length(0).extend(orig)
+                in = (nil as [byte]).extend(orig)
                 write_and_kill(c, in)
                 c.close()
                 diff_json(t, buf.bytes(), want)
@@ -112,7 +112,7 @@ export function test_golden(mutable t: &testing::T) {
             t.run("even2", function(t: &testing::T) {
                 buf.reset()
                 c = new_converter(&buf, "", 0)
-                in = ([byte])::with_length(0).extend(orig)
+                in = (nil as [byte]).extend(orig)
                 {
                     let mutable i = 0
                     while i < in.length() {
@@ -130,7 +130,7 @@ export function test_golden(mutable t: &testing::T) {
             t.run("odd2", function(t: &testing::T) {
                 buf.reset()
                 c = new_converter(&buf, "", 0)
-                in = ([byte])::with_length(0).extend(orig)
+                in = (nil as [byte]).extend(orig)
                 if in.length() > 0 {
                     write_and_kill(c, in[..<1])
                 }
@@ -162,7 +162,7 @@ export function test_golden(mutable t: &testing::T) {
                         out_buffer = b
                         buf.reset()
                         c = new_converter(&buf, "", 0)
-                        in = ([byte])::with_length(0).extend(orig)
+                        in = (nil as [byte]).extend(orig)
                         write_and_kill(c, in)
                         c.close()
                         diff_json(t, buf.bytes(), want)
@@ -175,21 +175,21 @@ export function test_golden(mutable t: &testing::T) {
 }
 
 function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine: &script::Engine, env: [string], src_file: string) -> string {
-    let workdir = t.common.temp_dir()
+    let workdir = t.temp_dir()
     let (mutable s, mutable err) = script::new_state(ctx, workdir, env)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable a: &txtar::Archive = nil
     (a, err) = txtar::parse_file(src_file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     scripttest::init_script_dirs(t, s)
     {
         let err = s.extract_files(a)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable stdout: string = ""
@@ -197,9 +197,9 @@ function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine:
         let mutable err: Error = nil
         let mutable stdout: string = ""
         let mutable log = &strings::Builder {}
-        t.common.helper()
+        t.helper()
         defer function() {
-            t.common.helper()
+            t.helper()
             stdout = s.stdout()
             {
                 let close_err = s.close_and_wait(log)
@@ -208,18 +208,18 @@ function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine:
                 }
             }
             if log.len() > 0 and (testing::verbose() or err != nil) {
-                t.common.log(strings::trim_suffix(log.string(), "\n"))
+                t.log(strings::trim_suffix(log.string(), "\n"))
             }
         }()
         if testing::verbose() {
             let (wait, err) = script::env().run(s)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if wait != nil {
                 let (stdout, stderr, err) = wait(s)
                 if err != nil {
-                    t.common.fatalf("env: %v\n%s", err, stderr)
+                    t.fatalf("env: %v\n%s", err, stderr)
                 }
                 if stdout.length() > 0 {
                     s.logf("%s\n", stdout)
@@ -233,9 +233,9 @@ function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine:
     {
         let mutable skip = scripttest::SkipError {}
         if errors::as(err, &skip) {
-            t.common.skipf("SKIP: %v", skip)
+            t.skipf("SKIP: %v", skip)
         } else if err != nil {
-            t.common.fatalf("FAIL: %v", err)
+            t.fatalf("FAIL: %v", err)
         }
     }
     let i = strings::last_index(stdout, "\n\x16=== NAME")
@@ -258,10 +258,10 @@ function write_and_kill(w: io::Writer, mutable b: [byte]) {
 // diff_json diffs the stream we have against the stream we want
 // and fails the test with a useful message if they don't match.
 function diff_json(mutable t: &testing::T, have: [byte], want: [byte]) {
-    t.common.helper()
+    t.helper()
     type Event = {string: any}
     let parse_events = function(b: [byte]) -> ([Event], [string]) {
-        t.common.helper()
+        t.helper()
         let mutable events: [Event] = nil
         let mutable lines: [string] = nil
         for line in bytes::split_after(b, "\n" as [byte]) {
@@ -270,7 +270,7 @@ function diff_json(mutable t: &testing::T, have: [byte], want: [byte]) {
                 let mutable e: Event = nil
                 let err = json::unmarshal(line, &e)
                 if err != nil {
-                    t.common.errorf("unmarshal %s: %v", b, err)
+                    t.errorf("unmarshal %s: %v", b, err)
                     continue
                 }
                 events = events.appending(e)
@@ -281,11 +281,11 @@ function diff_json(mutable t: &testing::T, have: [byte], want: [byte]) {
     }
     let (have_events, have_lines) = parse_events(have)
     let (want_events, want_lines) = parse_events(want)
-    if t.common.failed() {
+    if t.failed() {
         return
     }
     let mutable i = 0
-    let j = 0
+    let mutable j = 0
     let fail = function() {
         let mutable buf = bytes::Buffer {}
         let show = function(i: integer, lines: [string]) {
@@ -310,7 +310,7 @@ function diff_json(mutable t: &testing::T, have: [byte], want: [byte]) {
         show(i, have_lines)
         fmt::fprintf(&buf, "want:\n")
         show(j, want_lines)
-        t.common.fatal(buf.string())
+        t.fatal(buf.string())
     }
     let mutable output_test: string = ""
     let mutable want_output: string = ""
@@ -325,13 +325,14 @@ function diff_json(mutable t: &testing::T, have: [byte], want: [byte]) {
             i += 1
         }
         if have_output != want_output {
-            t.common.errorf("output mismatch for Test=%q:\nhave %q\nwant %q", output_test, have_output, want_output)
+            t.errorf("output mismatch for Test=%q:\nhave %q\nwant %q", output_test, have_output, want_output)
             fail()
         }
         have_output = ""
         want_output = ""
     }
-    for j in 0..<want_events.length() {
+    for _range_k in 0..<want_events.length() {
+        j = _range_k
         let e = want_events[j]
         if e["Action"] == "output" and get_test(e) == output_test {
             want_output += assert_as<string>(e["Output"])
@@ -344,18 +345,18 @@ function diff_json(mutable t: &testing::T, have: [byte], want: [byte]) {
             continue
         }
         if i >= have_events.length() {
-            t.common.errorf("early end of event stream: missing event")
+            t.errorf("early end of event stream: missing event")
             fail()
         }
         if not reflect::deep_equal(have_events[i], e) {
-            t.common.errorf("events out of sync")
+            t.errorf("events out of sync")
             fail()
         }
         i += 1
     }
     check_output()
     if i < have_events.length() {
-        t.common.errorf("extra events in stream")
+        t.errorf("extra events in stream")
         fail()
     }
 }
@@ -380,10 +381,10 @@ function diff_raw(mutable t: &testing::T, mutable have: [byte], mutable want: [b
         }
     }
     if nl == 0 {
-        t.common.fatalf("\nhave:\n%s\nwant:\n%s", have, want)
+        t.fatalf("\nhave:\n%s\nwant:\n%s", have, want)
     } else {
         nl += 1
-        t.common.fatalf("\nhave:\n%s» %s\nwant:\n%s» %s", have[..<nl], have[nl..], want[..<nl], want[nl..])
+        t.fatalf("\nhave:\n%s» %s\nwant:\n%s» %s", have[..<nl], have[nl..], want[..<nl], want[nl..])
     }
 }
 
@@ -420,10 +421,10 @@ export function test_trim_utf8(mutable t: &testing::T) {
             let j = trim_utf8(b[..<i])
             let u = (s[..<j] as [character] as string) + (s[j..] as [character] as string)
             if u != s {
-                t.common.errorf("trimUTF8(%q) = %d (-%d), not at boundary (split: %q %q)", s[..<i], j, i - j, s[..<j], s[j..])
+                t.errorf("trimUTF8(%q) = %d (-%d), not at boundary (split: %q %q)", s[..<i], j, i - j, s[..<j], s[j..])
             }
             if utf8::full_rune(b[j..<i]) {
-                t.common.errorf("trimUTF8(%q) = %d (-%d), too early (missed: %q)", s[..<j], j, i - j, s[j..<i])
+                t.errorf("trimUTF8(%q) = %d (-%d), too early (missed: %q)", s[..<j], j, i - j, s[j..<i])
             }
             i += 1
         }

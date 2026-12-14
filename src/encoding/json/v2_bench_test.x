@@ -34,9 +34,9 @@ struct CodeNode {
     export mean_t: int64,
 }
 
-let mutable code_json: [byte] = nil
+let mutable code_json: [byte]
 
-let mutable code_struct = CodeResponse {}
+let mutable code_struct: CodeResponse
 
 function code_init() {
     let mutable data: [byte] = nil
@@ -90,7 +90,7 @@ export function benchmark_code_encoder(mutable b: &testing::B) {
             {
                 let err = enc.encode(&code_struct)
                 if err != nil {
-                    b.common.fatalf("Encode error: %v", err)
+                    b.fatalf("Encode error: %v", err)
                 }
             }
         }
@@ -118,13 +118,13 @@ export function benchmark_code_encoder_error(mutable b: &testing::B) {
             {
                 let err = enc.encode(&code_struct)
                 if err != nil {
-                    b.common.fatalf("Encode error: %v", err)
+                    b.fatalf("Encode error: %v", err)
                 }
             }
             {
                 let (_, err) = marshal(dummy)
                 if err == nil {
-                    b.common.fatal("Marshal error: got nil, want non-nil")
+                    b.fatal("Marshal error: got nil, want non-nil")
                 }
             }
         }
@@ -144,7 +144,7 @@ export function benchmark_code_marshal(mutable b: &testing::B) {
             {
                 let (_, err) = marshal(&code_struct)
                 if err != nil {
-                    b.common.fatalf("Marshal error: %v", err)
+                    b.fatalf("Marshal error: %v", err)
                 }
             }
         }
@@ -171,13 +171,13 @@ export function benchmark_code_marshal_error(mutable b: &testing::B) {
             {
                 let (_, err) = marshal(&code_struct)
                 if err != nil {
-                    b.common.fatalf("Marshal error: %v", err)
+                    b.fatalf("Marshal error: %v", err)
                 }
             }
             {
                 let (_, err) = marshal(dummy)
                 if err == nil {
-                    b.common.fatal("Marshal error: got nil, want non-nil")
+                    b.fatal("Marshal error: got nil, want non-nil")
                 }
             }
         }
@@ -195,7 +195,7 @@ function bench_marshal_bytes(n: integer) -> (&testing::B) -> unit {
                 {
                     let (_, err) = marshal(v)
                     if err != nil {
-                        b.common.fatalf("Marshal error: %v", err)
+                        b.fatalf("Marshal error: %v", err)
                     }
                 }
                 i += 1
@@ -221,13 +221,13 @@ function bench_marshal_bytes_error(n: integer) -> (&testing::B) -> unit {
                 {
                     let (_, err) = marshal(v)
                     if err != nil {
-                        b.common.fatalf("Marshal error: %v", err)
+                        b.fatalf("Marshal error: %v", err)
                     }
                 }
                 {
                     let (_, err) = marshal(dummy)
                     if err == nil {
-                        b.common.fatal("Marshal error: got nil, want non-nil")
+                        b.fatal("Marshal error: got nil, want non-nil")
                     }
                 }
                 i += 1
@@ -258,7 +258,7 @@ export function benchmark_marshal_map(mutable b: &testing::B) {
             {
                 let (_, err) = marshal(m)
                 if err != nil {
-                    b.common.fatal("Marshal:", err)
+                    b.fatal("Marshal:", err)
                 }
             }
         }
@@ -284,7 +284,7 @@ export function benchmark_code_decoder(mutable b: &testing::B) {
             {
                 let err = dec.decode(&r)
                 if err != nil {
-                    b.common.fatalf("Decode error: %v", err)
+                    b.fatalf("Decode error: %v", err)
                 }
             }
         }
@@ -306,7 +306,7 @@ export function benchmark_unicode_decoder(mutable b: &testing::B) {
             {
                 let err = dec.decode(&out)
                 if err != nil {
-                    b.common.fatalf("Decode error: %v", err)
+                    b.fatalf("Decode error: %v", err)
                 }
             }
             r.seek(0, 0)
@@ -325,7 +325,7 @@ export function benchmark_decoder_stream(mutable b: &testing::B) {
     {
         let err = dec.decode(&x)
         if err != nil {
-            b.common.fatalf("Decode error: %v", err)
+            b.fatalf("Decode error: %v", err)
         }
     }
     let ones = strings::repeat(" 1\n", 300000) + "\n\n\n"
@@ -341,10 +341,10 @@ export function benchmark_decoder_stream(mutable b: &testing::B) {
                 let err = dec.decode(&x)
                 when {
                     err != nil => {
-                        b.common.fatalf("Decode error: %v", err)
+                        b.fatalf("Decode error: %v", err)
                     }
                     x != 1.0 => {
-                        b.common.fatalf("Decode: got %v want 1.0", i)
+                        b.fatalf("Decode: got %v want 1.0", i)
                     }
                 }
             }
@@ -366,7 +366,7 @@ export function benchmark_code_unmarshal(mutable b: &testing::B) {
             {
                 let err = unmarshal(code_json, &r)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -387,7 +387,7 @@ export function benchmark_code_unmarshal_reuse(mutable b: &testing::B) {
             {
                 let err = unmarshal(code_json, &r)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -404,7 +404,7 @@ export function benchmark_unmarshal_string(mutable b: &testing::B) {
             {
                 let err = unmarshal(data, &s)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -420,7 +420,7 @@ export function benchmark_unmarshal_float64(mutable b: &testing::B) {
             {
                 let err = unmarshal(data, &f)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -436,7 +436,7 @@ export function benchmark_unmarshal_int64(mutable b: &testing::B) {
             {
                 let err = unmarshal(data, &x)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -452,7 +452,7 @@ export function benchmark_unmarshal_map(mutable b: &testing::B) {
             {
                 let err = unmarshal(data, &x)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -468,7 +468,7 @@ export function benchmark_issue10335(mutable b: &testing::B) {
             {
                 let err = unmarshal(j, &s)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -483,7 +483,7 @@ export function benchmark_issue34127(mutable b: &testing::B) {
             {
                 let (_, err) = marshal(&j)
                 if err != nil {
-                    b.common.fatalf("Marshal error: %v", err)
+                    b.fatalf("Marshal error: %v", err)
                 }
             }
         }
@@ -499,7 +499,7 @@ export function benchmark_unmapped(mutable b: &testing::B) {
             {
                 let err = unmarshal(j, &s)
                 if err != nil {
-                    b.common.fatalf("Unmarshal error: %v", err)
+                    b.fatalf("Unmarshal error: %v", err)
                 }
             }
         }
@@ -515,7 +515,7 @@ export function benchmark_encode_marshaler(mutable b: &testing::B) {
             {
                 let err = enc.encode(&m)
                 if err != nil {
-                    b.common.fatalf("Encode error: %v", err)
+                    b.fatalf("Encode error: %v", err)
                 }
             }
         }
@@ -534,7 +534,7 @@ export function benchmark_encoder_encode(mutable b: &testing::B) {
             {
                 let err = new_encoder(io::discard).encode(v)
                 if err != nil {
-                    b.common.fatalf("Encode error: %v", err)
+                    b.fatalf("Encode error: %v", err)
                 }
             }
         }
@@ -554,7 +554,7 @@ export function benchmark_new_encoder_encode(mutable b: &testing::B) {
         {
             let err = new_encoder(io::discard).encode(m)
             if err != nil {
-                b.common.fatalf("Encode error: %v", err)
+                b.fatalf("Encode error: %v", err)
             }
         }
     }

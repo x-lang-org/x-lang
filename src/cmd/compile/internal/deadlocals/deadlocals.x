@@ -33,7 +33,7 @@ export function funcs(fns: [&ir::Func]) {
             for as in assigns {
                 {
                     let (mutable clo, ok) = try_as<&ir::ClosureExpr>(*as.rhs)
-                    if ok and clo.mini_expr.mini_node.op() == ir::OCLOSURE {
+                    if ok and clo.op() == ir::OCLOSURE {
                         if clo.func.is_closure() {
                             ir::init_l_sym(clo.func, true)
                         }
@@ -81,7 +81,7 @@ function (mutable v: &Visitor).node(n: ir::Node) {
     when n.op() is {
         ir::OCLOSURE => {
             let mutable n = assert_as<&ir::ClosureExpr>(n)
-            v.nodes(n.mini_expr.init())
+            v.nodes(n.init())
             for cv in n.func.closure_vars {
                 v.node(cv)
             }
@@ -105,7 +105,7 @@ function (mutable v: &Visitor).node(n: ir::Node) {
         }
         ir::OAS => {
             let mutable n = assert_as<&ir::AssignStmt>(n)
-            v.assign(n.mini_stmt.mini_node.pos(), &n.x, &n.y, false)
+            v.assign(n.pos(), &n.x, &n.y, false)
         }
         ir::OAS2 => {
             let mutable n = assert_as<&ir::AssignListStmt>(n)
@@ -117,7 +117,7 @@ function (mutable v: &Visitor).node(n: ir::Node) {
                 }
             }
             for i in 0..<n.lhs.length() {
-                v.assign(n.mini_stmt.mini_node.pos(), &n.lhs[i], &n.rhs[i], has_non_blank)
+                v.assign(n.pos(), &n.lhs[i], &n.rhs[i], has_non_blank)
             }
         }
         _ => {

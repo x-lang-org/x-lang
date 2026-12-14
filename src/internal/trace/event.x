@@ -94,10 +94,7 @@ export function (e: EventKind).string() -> string {
     return event_kind_strings[e]
 }
 
-let event_kind_strings: [string; 15] = [
-    "Bad", "Sync", "Metric", "Label", "StackSample", "RangeBegin", "RangeActive", "RangeEnd",
-    "TaskBegin", "TaskEnd", "RegionBegin", "RegionEnd", "Log", "StateTransition", "Experimental"
-]
+let event_kind_strings = ([string; 15]) { "Bad", "Sync", "Metric", "Label", "StackSample", "RangeBegin", "RangeActive", "RangeEnd", "TaskBegin", "TaskEnd", "RegionBegin", "RegionEnd", "Log", "StateTransition", "Experimental" }
 
 const MAX_TIME = math::MAX_INT64 as Time
 
@@ -1098,37 +1095,15 @@ export function (e: Event).experimental() -> ExperimentalEvent {
 
 const EV_SYNC = ~(0 as tracev2::EventType)
 
-let tracev2_type2_kind: [EventKind; 256] = [
-    0, 0, 0, 0, 0, 0, 0, EVENT_STACK_SAMPLE, 0, EVENT_METRIC, EVENT_STATE_TRANSITION,
-    EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION,
-    EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION,
-    EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION,
-    EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION,
-    EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_RANGE_BEGIN,
-    EVENT_RANGE_END, EVENT_RANGE_ACTIVE, EVENT_RANGE_BEGIN, EVENT_RANGE_END,
-    EVENT_RANGE_ACTIVE, EVENT_RANGE_BEGIN, EVENT_RANGE_END, EVENT_RANGE_ACTIVE,
-    EVENT_RANGE_BEGIN, EVENT_RANGE_END, EVENT_METRIC, EVENT_METRIC, EVENT_LABEL,
-    EVENT_TASK_BEGIN, EVENT_TASK_END, EVENT_REGION_BEGIN, EVENT_REGION_END, EVENT_LOG,
-    EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION,
-    EVENT_STATE_TRANSITION, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL,
-    EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL,
-    EVENT_EXPERIMENTAL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, EVENT_SYNC
-]
+let tracev2_type2_kind = ([EventKind; 256]) { 0, 0, 0, 0, 0, 0, 0, EVENT_STACK_SAMPLE, 0, EVENT_METRIC, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_RANGE_BEGIN, EVENT_RANGE_END, EVENT_RANGE_ACTIVE, EVENT_RANGE_BEGIN, EVENT_RANGE_END, EVENT_RANGE_ACTIVE, EVENT_RANGE_BEGIN, EVENT_RANGE_END, EVENT_RANGE_ACTIVE, EVENT_RANGE_BEGIN, EVENT_RANGE_END, EVENT_METRIC, EVENT_METRIC, EVENT_LABEL, EVENT_TASK_BEGIN, EVENT_TASK_END, EVENT_REGION_BEGIN, EVENT_REGION_END, EVENT_LOG, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, EVENT_STATE_TRANSITION, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, EVENT_EXPERIMENTAL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, EVENT_SYNC }
 
-let tracev2_go_status2_go_state: [GoState; 5] = [0, GO_RUNNABLE, GO_RUNNING, GO_SYSCALL, GO_WAITING]
+let tracev2_go_status2_go_state = ([GoState; 5]) { 0, GO_RUNNABLE, GO_RUNNING, GO_SYSCALL, GO_WAITING }
 
-let go_state2_tracev2_go_status: [tracev2::GoStatus; 6] = [0, 0, tracev2::GO_RUNNABLE, tracev2::GO_RUNNING, tracev2::GO_WAITING, tracev2::GO_SYSCALL]
+let go_state2_tracev2_go_status = ([tracev2::GoStatus; 6]) { 0, 0, tracev2::GO_RUNNABLE, tracev2::GO_RUNNING, tracev2::GO_WAITING, tracev2::GO_SYSCALL }
 
-let tracev2_proc_status2_proc_state: [ProcState; 5] = [0, PROC_RUNNING, PROC_IDLE, PROC_RUNNING, PROC_IDLE]
+let tracev2_proc_status2_proc_state = ([ProcState; 5]) { 0, PROC_RUNNING, PROC_IDLE, PROC_RUNNING, PROC_IDLE }
 
-let proc_state2_tracev2_proc_status: [tracev2::ProcStatus; 4] = [0, 0, tracev2::PROC_RUNNING, tracev2::PROC_IDLE]
+let proc_state2_tracev2_proc_status = ([tracev2::ProcStatus; 4]) { 0, 0, tracev2::PROC_RUNNING, tracev2::PROC_IDLE }
 
 // Event.string returns the event as a human-readable string.
 // The format of the string is intended for debugging and is subject to change.

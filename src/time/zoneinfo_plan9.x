@@ -7,9 +7,12 @@
 module time
 
 import syscall
+import unsafe as _
 
-let mutable platform_zone_sources: [string] = nil
+//go:linkname platform_zone_sources time.platformZoneSources
+let mutable platform_zone_sources: [string]
 
+//go:linkname is_space time.isSpace
 function is_space(r: character) -> boolean {
     return r == ' ' or r == '\t' or r == '\n'
 }
@@ -18,9 +21,9 @@ function is_space(r: character) -> boolean {
 function fields(s: string) -> [string] {
     let mutable n = 0
     let mutable in_field = false
-    for rune in s {
+    for rune_val in s {
         let was_in_field = in_field
-        in_field = not is_space(rune)
+        in_field = not is_space(rune_val)
         if in_field and not was_in_field {
             n += 1
         }
@@ -28,8 +31,8 @@ function fields(s: string) -> [string] {
     let mutable a = ([string])::with_length(n)
     let mutable na = 0
     let mutable field_start = -1
-    for (i, rune) in s {
-        if is_space(rune) {
+    for (i, rune_val) in s {
+        if is_space(rune_val) {
             if field_start >= 0 {
                 a[na] = s[field_start..<i]
                 na += 1
@@ -45,6 +48,7 @@ function fields(s: string) -> [string] {
     return a
 }
 
+//go:linkname load_zone_data_plan9 time.loadZoneDataPlan9
 function load_zone_data_plan9(s: string) -> (&Location, Error) {
     let mutable l: &Location = nil
     let mutable err: Error = nil
@@ -100,6 +104,7 @@ function load_zone_data_plan9(s: string) -> (&Location, Error) {
     return (l, nil)
 }
 
+//go:linkname load_zone_file_plan9 time.loadZoneFilePlan9
 function load_zone_file_plan9(name: string) -> (&Location, Error) {
     let (b, err) = read_file(name)
     if err != nil {
@@ -108,6 +113,7 @@ function load_zone_file_plan9(name: string) -> (&Location, Error) {
     return load_zone_data_plan9(b as string)
 }
 
+//go:linkname init_local time.initLocal
 function init_local() {
     let (t, ok) = syscall::getenv("timezone")
     if ok {

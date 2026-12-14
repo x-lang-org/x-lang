@@ -530,7 +530,7 @@ export function test_weak_keys(mutable t: &testing::T) {
         let mutable result = encrypt(tt.in)
         result = encrypt(result)
         if not bytes::equal(result, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, result, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, result, tt.in)
         }
     }
 }
@@ -548,7 +548,7 @@ export function test_semi_weak_key_pairs(mutable t: &testing::T) {
         let mutable result = encrypt(tt.key, tt.in)
         result = encrypt(tt.out, result)
         if not bytes::equal(result, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, result, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, result, tt.in)
         }
     }
 }
@@ -559,7 +559,7 @@ export function test_des_encrypt_block(mutable t: &testing::T) {
         let out = ([byte])::with_length(tt.in.length())
         c.encrypt(out, tt.in)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -570,7 +570,7 @@ export function test_des_decrypt_block(mutable t: &testing::T) {
         let plain = ([byte])::with_length(tt.in.length())
         c.decrypt(plain, tt.out)
         if not bytes::equal(plain, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, plain, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, plain, tt.in)
         }
     }
 }
@@ -581,7 +581,7 @@ export function test_encrypt_triple_des(mutable t: &testing::T) {
         let out = ([byte])::with_length(tt.in.length())
         c.encrypt(out, tt.in)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -592,7 +592,7 @@ export function test_decrypt_triple_des(mutable t: &testing::T) {
         let plain = ([byte])::with_length(tt.in.length())
         c.decrypt(plain, tt.out)
         if not bytes::equal(plain, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, plain, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, plain, tt.in)
         }
     }
 }
@@ -604,7 +604,7 @@ export function test_variable_plaintext_known_answer(mutable t: &testing::T) {
         let out = ([byte])::with_length(tt.in.length())
         c.encrypt(out, tt.in)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -616,7 +616,7 @@ export function test_variable_ciphertext_known_answer(mutable t: &testing::T) {
         let plain = ([byte])::with_length(tt.out.length())
         c.decrypt(plain, tt.out)
         if not bytes::equal(plain, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, plain, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, plain, tt.in)
         }
     }
 }
@@ -630,7 +630,7 @@ export function test_inverse_permutation_known_answer(mutable t: &testing::T) {
         let plain = ([byte])::with_length(tt.in.length())
         c.encrypt(plain, tt.out)
         if not bytes::equal(plain, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, plain, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, plain, tt.in)
         }
     }
 }
@@ -644,7 +644,7 @@ export function test_initial_permutation_known_answer(mutable t: &testing::T) {
         let out = ([byte])::with_length(tt.in.length())
         c.decrypt(out, tt.in)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -656,7 +656,7 @@ export function test_variable_key_known_answer_encrypt(mutable t: &testing::T) {
         let out = ([byte])::with_length(table_a2_plaintext.length())
         c.encrypt(out, table_a2_plaintext)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -668,7 +668,7 @@ export function test_variable_key_known_answer_decrypt(mutable t: &testing::T) {
         let out = ([byte])::with_length(tt.out.length())
         c.decrypt(out, tt.out)
         if not bytes::equal(out, table_a2_plaintext) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, table_a2_plaintext)
+            t.errorf("#%d: result: %x want: %x", i, out, table_a2_plaintext)
         }
     }
 }
@@ -680,7 +680,7 @@ export function test_permutation_operation_known_answer_encrypt(mutable t: &test
         let out = ([byte])::with_length(table_a3_plaintext.length())
         c.encrypt(out, table_a3_plaintext)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -692,7 +692,7 @@ export function test_permutation_operation_known_answer_decrypt(mutable t: &test
         let out = ([byte])::with_length(tt.out.length())
         c.decrypt(out, tt.out)
         if not bytes::equal(out, table_a3_plaintext) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, table_a3_plaintext)
+            t.errorf("#%d: result: %x want: %x", i, out, table_a3_plaintext)
         }
     }
 }
@@ -704,7 +704,7 @@ export function test_substitution_table_known_answer_encrypt(mutable t: &testing
         let out = ([byte])::with_length(tt.in.length())
         c.encrypt(out, tt.in)
         if not bytes::equal(out, tt.out) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.out)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.out)
         }
     }
 }
@@ -716,7 +716,7 @@ export function test_substitution_table_known_answer_decrypt(mutable t: &testing
         let out = ([byte])::with_length(tt.out.length())
         c.decrypt(out, tt.out)
         if not bytes::equal(out, tt.in) {
-            t.common.errorf("#%d: result: %x want: %x", i, out, tt.in)
+            t.errorf("#%d: result: %x want: %x", i, out, tt.in)
         }
     }
 }
@@ -735,7 +735,7 @@ export function benchmark_encrypt(mutable b: &testing::B) {
     let tt = encrypt_des_tests[0]
     let (c, err) = des::new_cipher(tt.key)
     if err != nil {
-        b.common.fatal("NewCipher:", err)
+        b.fatal("NewCipher:", err)
     }
     let out = ([byte])::with_length(tt.in.length())
     b.set_bytes(out.length() as int64)
@@ -753,7 +753,7 @@ export function benchmark_decrypt(mutable b: &testing::B) {
     let tt = encrypt_des_tests[0]
     let (c, err) = des::new_cipher(tt.key)
     if err != nil {
-        b.common.fatal("NewCipher:", err)
+        b.fatal("NewCipher:", err)
     }
     let out = ([byte])::with_length(tt.out.length())
     b.set_bytes(out.length() as int64)
@@ -771,7 +771,7 @@ export function benchmark_tdes_encrypt(mutable b: &testing::B) {
     let tt = encrypt_triple_des_tests[0]
     let (c, err) = des::new_triple_des_cipher(tt.key)
     if err != nil {
-        b.common.fatal("NewCipher:", err)
+        b.fatal("NewCipher:", err)
     }
     let out = ([byte])::with_length(tt.in.length())
     b.set_bytes(out.length() as int64)
@@ -789,7 +789,7 @@ export function benchmark_tdes_decrypt(mutable b: &testing::B) {
     let tt = encrypt_triple_des_tests[0]
     let (c, err) = des::new_triple_des_cipher(tt.key)
     if err != nil {
-        b.common.fatal("NewCipher:", err)
+        b.fatal("NewCipher:", err)
     }
     let out = ([byte])::with_length(tt.out.length())
     b.set_bytes(out.length() as int64)

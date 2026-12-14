@@ -161,13 +161,13 @@ export function test_parse_complex(mutable t: &testing::T) {
         let test = &tests[i]
         let (c, e) = parse_complex(test.in, 128)
         if not same_complex(c, test.out) or e != test.err {
-            t.common.errorf("ParseComplex(%s, 128) = %v, %v, want %v, %v", test.in, c, e, test.out, test.err)
+            t.errorf("ParseComplex(%s, 128) = %v, %v, want %v, %v", test.in, c, e, test.out, test.err)
         }
         if test.out as complex32 as complex64 == test.out {
             let (c, e) = parse_complex(test.in, 64)
             let c64 = c as complex32
             if not same_complex(c64 as complex64, test.out) or e != test.err {
-                t.common.errorf("ParseComplex(%s, 64) = %v, %v, want %v, %v", test.in, c, e, test.out, test.err)
+                t.errorf("ParseComplex(%s, 64) = %v, %v, want %v, %v", test.in, c, e, test.out, test.err)
             }
         }
     }
@@ -184,10 +184,10 @@ export function test_parse_complex_incorrect_bit_size(mutable t: &testing::T) {
     for bit_size in [0, 10, 100, 256] {
         let (c, err) = parse_complex(S, bit_size)
         if err != nil {
-            t.common.fatalf("ParseComplex(%q, %d) gave error %s", S, bit_size, err)
+            t.fatalf("ParseComplex(%q, %d) gave error %s", S, bit_size, err)
         }
         if c != WANT {
-            t.common.fatalf("ParseComplex(%q, %d) = %g (expected %g)", S, bit_size, c, WANT)
+            t.fatalf("ParseComplex(%q, %d) = %g (expected %g)", S, bit_size, c, WANT)
         }
     }
 }

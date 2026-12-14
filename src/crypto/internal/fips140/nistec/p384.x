@@ -10,6 +10,7 @@ import crypto.internal.constanttime
 import crypto.internal.fips140.nistec.fiat
 import errors
 import sync
+import unsafe as _
 
 // P384_ELEMENT_LENGTH is the length of an element of the base or scalar field,
 // which have the same bytes length for all NIST P curves.
@@ -22,6 +23,7 @@ export struct P384Point {
     z: &fiat::P384Element,
 }
 
+//go:linkname new_p384_point crypto/internal/fips140/nistec.NewP384Point
 // new_p384_point returns a new P384Point representing the point at infinity point.
 export function new_p384_point() -> &P384Point {
     return &P384Point { x: &fiat::P384Element {}, y: (&fiat::P384Element {}).one(), z: &fiat::P384Element {} }
@@ -107,10 +109,13 @@ export function (mutable p: &P384Point).set_bytes(b: [byte]) -> (&P384Point, Err
     }
 }
 
-let mutable p384_b: &fiat::P384Element = nil
+//go:linkname p384_b crypto/internal/fips140/nistec._p384B
+let mutable p384_b: &fiat::P384Element
 
-let mutable p384_b_once = sync::Once {}
+//go:linkname p384_b_once crypto/internal/fips140/nistec._p384BOnce
+let mutable p384_b_once: sync::Once
 
+//go:linkname p384_b_inner crypto/internal/fips140/nistec.p384B
 function p384_b_inner() -> &fiat::P384Element {
     p384_b_once.do(function() {
         (p384_b, _) = (&fiat::P384Element {}).set_bytes([
@@ -123,6 +128,7 @@ function p384_b_inner() -> &fiat::P384Element {
     return p384_b
 }
 
+//go:linkname p384_polynomial crypto/internal/fips140/nistec.p384Polynomial
 // p384_polynomial sets y2 to x³ - 3x + b, and returns y2.
 function p384_polynomial(mutable y2: &fiat::P384Element, x: &fiat::P384Element) -> &fiat::P384Element {
     y2.square(x)
@@ -133,6 +139,7 @@ function p384_polynomial(mutable y2: &fiat::P384Element, x: &fiat::P384Element) 
     return y2.add(y2, p384_b_inner())
 }
 
+//go:linkname p384_check_on_curve crypto/internal/fips140/nistec.p384CheckOnCurve
 function p384_check_on_curve(x: &fiat::P384Element, y: &fiat::P384Element) -> Error {
     let mutable rhs = p384_polynomial(&fiat::P384Element {}, x)
     let lhs = (&fiat::P384Element {}).square(y)
@@ -146,11 +153,11 @@ function p384_check_on_curve(x: &fiat::P384Element, y: &fiat::P384Element) -> Er
 // SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the point at
 // infinity is shorter than all other encodings.
 export function (mutable p: &P384Point).bytes() -> [byte] {
-    let mutable out: [byte; 97] = ([byte; 97])::zero()
+    let mutable out: [byte; 1 + 2 * P384_ELEMENT_LENGTH] = ([byte; 97])::zero()
     return p.bytes_inner(&out)
 }
 
-function (mutable p: &P384Point).bytes_inner(out: &[byte; 97]) -> [byte] {
+function (mutable p: &P384Point).bytes_inner(out: &[byte; 1 + 2 * P384_ELEMENT_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -166,11 +173,11 @@ function (mutable p: &P384Point).bytes_inner(out: &[byte; 97]) -> [byte] {
 // P384Point.bytes_x returns the encoding of the x-coordinate of p, as specified in SEC 1,
 // Version 2.0, Section 2.3.5, or an error if p is the point at infinity.
 export function (mutable p: &P384Point).bytes_x() -> ([byte], Error) {
-    let mutable out: [byte; 48] = ([byte; 48])::zero()
+    let mutable out: [byte; P384_ELEMENT_LENGTH] = ([byte; 48])::zero()
     return p.bytes_x_inner(&out)
 }
 
-function (mutable p: &P384Point).bytes_x_inner(out: &[byte; 48]) -> ([byte], Error) {
+function (mutable p: &P384Point).bytes_x_inner(out: &[byte; P384_ELEMENT_LENGTH]) -> ([byte], Error) {
     if p.z.is_zero() == 1 {
         return (nil, errors::new("P384 point is the point at infinity"))
     }
@@ -183,11 +190,11 @@ function (mutable p: &P384Point).bytes_x_inner(out: &[byte; 48]) -> ([byte], Err
 // specified in SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the
 // point at infinity is shorter than all other encodings.
 export function (mutable p: &P384Point).bytes_compressed() -> [byte] {
-    let mutable out: [byte; 49] = ([byte; 49])::zero()
+    let mutable out: [byte; 1 + P384_ELEMENT_LENGTH] = ([byte; 49])::zero()
     return p.bytes_compressed_inner(&out)
 }
 
-function (mutable p: &P384Point).bytes_compressed_inner(out: &[byte; 49]) -> [byte] {
+function (mutable p: &P384Point).bytes_compressed_inner(out: &[byte; 1 + P384_ELEMENT_LENGTH]) -> [byte] {
     if p.z.is_zero() == 1 {
         return out[..<0].appending(0)
     }
@@ -325,11 +332,7 @@ export function (table: &P384Table).select(mutable p: &P384Point, n: uint8) {
 
 // P384Point.scalar_mult sets p = scalar * q, and returns p.
 export function (mutable p: &P384Point).scalar_mult(q: &P384Point, scalar: [byte]) -> (&P384Point, Error) {
-    let mutable table: P384Table = [
-        new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(),
-        new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(),
-        new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point()
-    ]
+    let mutable table = P384Table { new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point(), new_p384_point() }
     table[0].set(q)
     {
         let mutable i = 1
@@ -341,37 +344,39 @@ export function (mutable p: &P384Point).scalar_mult(q: &P384Point, scalar: [byte
     }
     let t = new_p384_point()
     p.set(new_p384_point())
-    for (i, byte) in scalar {
+    for (i, byte_val) in scalar {
         if i != 0 {
             p.double(p)
             p.double(p)
             p.double(p)
             p.double(p)
         }
-        let mutable window_value = byte >> 4
+        let mutable window_value = byte_val >> 4
         table.select(t, window_value)
         p.add(p, t)
         p.double(p)
         p.double(p)
         p.double(p)
         p.double(p)
-        window_value = byte & 0b1111
+        window_value = byte_val & 0b1111
         table.select(t, window_value)
         p.add(p, t)
     }
     return (p, nil)
 }
 
-let mutable p384_generator_table: &[P384Table; 96] = nil
+//go:linkname p384_generator_table crypto/internal/fips140/nistec.p384GeneratorTable
+let mutable p384_generator_table: &[P384Table; P384_ELEMENT_LENGTH * 2]
 
-let mutable p384_generator_table_once = sync::Once {}
+//go:linkname p384_generator_table_once crypto/internal/fips140/nistec.p384GeneratorTableOnce
+let mutable p384_generator_table_once: sync::Once
 
 // P384Point.generator_table returns a sequence of p384Tables. The first table contains
 // multiples of G. Each successive table is the previous table doubled four
 // times.
-function (p: &P384Point).generator_table() -> &[P384Table; 96] {
+function (p: &P384Point).generator_table() -> &[P384Table; P384_ELEMENT_LENGTH * 2] {
     p384_generator_table_once.do(function() {
-        p384_generator_table = &([P384Table; 96])::zero()
+        p384_generator_table = &([P384Table; P384_ELEMENT_LENGTH * 2])::zero()
         let mutable base = new_p384_point().set_generator()
         {
             let mutable i = 0
@@ -405,12 +410,12 @@ export function (mutable p: &P384Point).scalar_base_mult(scalar: [byte]) -> (&P3
     let t = new_p384_point()
     p.set(new_p384_point())
     let mutable table_index = tables.length() - 1
-    for byte in scalar {
-        let mutable window_value = byte >> 4
+    for byte_val in scalar {
+        let mutable window_value = byte_val >> 4
         tables[table_index].select(t, window_value)
         p.add(p, t)
         table_index -= 1
-        window_value = byte & 0b1111
+        window_value = byte_val & 0b1111
         tables[table_index].select(t, window_value)
         p.add(p, t)
         table_index -= 1
@@ -418,6 +423,7 @@ export function (mutable p: &P384Point).scalar_base_mult(scalar: [byte]) -> (&P3
     return (p, nil)
 }
 
+//go:linkname p384_sqrt crypto/internal/fips140/nistec.p384Sqrt
 // p384_sqrt sets e to a square root of x. If x is not a square, p384Sqrt returns
 // false and e is unchanged. e and x can overlap.
 function p384_sqrt(mutable e: &fiat::P384Element, x: &fiat::P384Element) -> boolean {
@@ -431,6 +437,7 @@ function p384_sqrt(mutable e: &fiat::P384Element, x: &fiat::P384Element) -> bool
     return true
 }
 
+//go:linkname p384_sqrt_candidate crypto/internal/fips140/nistec.p384SqrtCandidate
 // p384_sqrt_candidate sets z to a square root candidate for x. z and x must not overlap.
 function p384_sqrt_candidate(mutable z: &fiat::P384Element, x: &fiat::P384Element) {
     let mutable t0 = &fiat::P384Element {}

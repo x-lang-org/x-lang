@@ -10,7 +10,7 @@ import log
 import net.http
 
 //go:embed internal/embedtest/testdata/*.txt
-let mutable content = embed::FS {}
+let mutable content: embed::FS
 
 export function example() {
     let mutable mux = http::new_serve_mux()

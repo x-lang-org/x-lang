@@ -9,32 +9,44 @@ module syscall
 import errors
 import sync
 import syscall.js
+import unsafe as _
 
 // Provided by package runtime.
 extern function now() -> (int64, int32)
 
+//go:linkname js_process syscall.jsProcess
 let js_process = js::global().get("process")
 
+//go:linkname js_path syscall.jsPath
 let js_path = js::global().get("path")
 
+//go:linkname js_fs syscall.jsFS
 let js_fs = js::global().get("fs")
 
 let constants = js_fs.get("constants")
 
+//go:linkname uint8_array syscall.uint8Array
 let uint8_array = js::global().get("Uint8Array")
 
+//go:linkname node_wronly syscall.nodeWRONLY
 let node_wronly = constants.get("O_WRONLY").int()
 
+//go:linkname node_rdwr syscall.nodeRDWR
 let node_rdwr = constants.get("O_RDWR").int()
 
+//go:linkname node_create syscall.nodeCREATE
 let node_create = constants.get("O_CREAT").int()
 
+//go:linkname node_trunc syscall.nodeTRUNC
 let node_trunc = constants.get("O_TRUNC").int()
 
+//go:linkname node_append syscall.nodeAPPEND
 let node_append = constants.get("O_APPEND").int()
 
+//go:linkname node_excl syscall.nodeEXCL
 let node_excl = constants.get("O_EXCL").int()
 
+//go:linkname node_directory syscall.nodeDIRECTORY
 // NodeJS on Windows does not support O_DIRECTORY, so we default
 // to -1 and assign it in init if available.
 // See https://nodejs.org/docs/latest/api/fs.html#file-open-constants.
@@ -55,10 +67,12 @@ struct JsFile {
     seeked: boolean,
 }
 
-let mutable files_mu = sync::Mutex {}
+//go:linkname files_mu syscall.filesMu
+let mutable files_mu: sync::Mutex
 
 let mutable files = { 0: &JsFile {}, 1: &JsFile {}, 2: &JsFile {} }
 
+//go:linkname fd_to_file syscall.fdToFile
 function fd_to_file(fd: integer) -> (&JsFile, Error) {
     files_mu.lock()
     let (f, ok) = files[fd]
@@ -69,6 +83,7 @@ function fd_to_file(fd: integer) -> (&JsFile, Error) {
     return (f, nil)
 }
 
+//go:linkname open syscall.Open
 export function open(mutable path: string, openmode: integer, perm: uint32) -> (integer, Error) {
     {
         let err = check_path(path)
@@ -132,6 +147,7 @@ export function open(mutable path: string, openmode: integer, perm: uint32) -> (
     return (fd, nil)
 }
 
+//go:linkname close syscall.Close
 export function close(fd: integer) -> Error {
     files_mu.lock()
     files.remove(fd)
@@ -140,9 +156,11 @@ export function close(fd: integer) -> Error {
     return err
 }
 
+//go:linkname close_on_exec syscall.CloseOnExec
 export function close_on_exec(fd: integer) {
 }
 
+//go:linkname mkdir syscall.Mkdir
 export function mkdir(path: string, perm: uint32) -> Error {
     {
         let err = check_path(path)
@@ -154,6 +172,7 @@ export function mkdir(path: string, perm: uint32) -> Error {
     return err
 }
 
+//go:linkname read_dirent syscall.ReadDirent
 export function read_dirent(fd: integer, mutable buf: [byte]) -> (integer, Error) {
     let (mutable f, err) = fd_to_file(fd)
     if err != nil {
@@ -179,6 +198,7 @@ export function read_dirent(fd: integer, mutable buf: [byte]) -> (integer, Error
     return (n, nil)
 }
 
+//go:linkname set_stat syscall.setStat
 function set_stat(mutable st: &Stat_t, js_st: js::Value) {
     st.dev = js_st.get("dev").int() as int64
     st.ino = js_st.get("ino").int() as uint64
@@ -201,6 +221,7 @@ function set_stat(mutable st: &Stat_t, js_st: js::Value) {
     st.ctime_nsec = ctime % 1000 * 1000000
 }
 
+//go:linkname stat syscall.Stat
 export function stat(path: string, st: &Stat_t) -> Error {
     {
         let err = check_path(path)
@@ -216,6 +237,7 @@ export function stat(path: string, st: &Stat_t) -> Error {
     return nil
 }
 
+//go:linkname lstat syscall.Lstat
 export function lstat(path: string, st: &Stat_t) -> Error {
     {
         let err = check_path(path)
@@ -231,6 +253,7 @@ export function lstat(path: string, st: &Stat_t) -> Error {
     return nil
 }
 
+//go:linkname fstat syscall.Fstat
 export function fstat(fd: integer, st: &Stat_t) -> Error {
     let (js_st, err) = fs_call("fstat", fd)
     if err != nil {
@@ -240,6 +263,7 @@ export function fstat(fd: integer, st: &Stat_t) -> Error {
     return nil
 }
 
+//go:linkname unlink syscall.Unlink
 export function unlink(path: string) -> Error {
     {
         let err = check_path(path)
@@ -251,6 +275,7 @@ export function unlink(path: string) -> Error {
     return err
 }
 
+//go:linkname rmdir syscall.Rmdir
 export function rmdir(path: string) -> Error {
     {
         let err = check_path(path)
@@ -262,6 +287,7 @@ export function rmdir(path: string) -> Error {
     return err
 }
 
+//go:linkname chmod syscall.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     {
         let err = check_path(path)
@@ -273,11 +299,13 @@ export function chmod(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname fchmod syscall.Fchmod
 export function fchmod(fd: integer, mode: uint32) -> Error {
     let (_, err) = fs_call("fchmod", fd, mode)
     return err
 }
 
+//go:linkname chown syscall.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     {
         let err = check_path(path)
@@ -289,11 +317,13 @@ export function chown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname fchown syscall.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     let (_, err) = fs_call("fchown", fd, uid as uint32, gid as uint32)
     return err
 }
 
+//go:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     {
         let err = check_path(path)
@@ -308,6 +338,7 @@ export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname utimes_nano syscall.UtimesNano
 export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     // UTIME_OMIT value must match internal/syscall/unix/at_js.go
     const UTIME_OMIT = -0x2
@@ -341,6 +372,7 @@ export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     return err
 }
 
+//go:linkname rename syscall.Rename
 export function rename(from: string, to: string) -> Error {
     {
         let err = check_path(from)
@@ -358,6 +390,7 @@ export function rename(from: string, to: string) -> Error {
     return err
 }
 
+//go:linkname truncate syscall.Truncate
 export function truncate(path: string, length: int64) -> Error {
     {
         let err = check_path(path)
@@ -369,11 +402,13 @@ export function truncate(path: string, length: int64) -> Error {
     return err
 }
 
+//go:linkname ftruncate syscall.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let (_, err) = fs_call("ftruncate", fd, length)
     return err
 }
 
+//go:linkname getcwd syscall.Getcwd
 export function getcwd(buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -383,6 +418,7 @@ export function getcwd(buf: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname chdir syscall.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
     {
@@ -396,6 +432,7 @@ export function chdir(path: string) -> Error {
     return err
 }
 
+//go:linkname fchdir syscall.Fchdir
 export function fchdir(fd: integer) -> Error {
     let (f, err) = fd_to_file(fd)
     if err != nil {
@@ -404,6 +441,7 @@ export function fchdir(fd: integer) -> Error {
     return chdir(f.path)
 }
 
+//go:linkname readlink syscall.Readlink
 export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -422,6 +460,7 @@ export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     return (n, nil)
 }
 
+//go:linkname link syscall.Link
 export function link(path: string, link: string) -> Error {
     {
         let err = check_path(path)
@@ -439,6 +478,7 @@ export function link(path: string, link: string) -> Error {
     return err
 }
 
+//go:linkname symlink syscall.Symlink
 export function symlink(path: string, link: string) -> Error {
     {
         let err = check_path(path)
@@ -456,11 +496,13 @@ export function symlink(path: string, link: string) -> Error {
     return err
 }
 
+//go:linkname fsync syscall.Fsync
 export function fsync(fd: integer) -> Error {
     let (_, err) = fs_call("fsync", fd)
     return err
 }
 
+//go:linkname read syscall.Read
 export function read(fd: integer, b: [byte]) -> (integer, Error) {
     let (mutable f, mutable err) = fd_to_file(fd)
     if err != nil {
@@ -485,6 +527,7 @@ export function read(fd: integer, b: [byte]) -> (integer, Error) {
     return (n2, err)
 }
 
+//go:linkname write syscall.Write
 export function write(fd: integer, b: [byte]) -> (integer, Error) {
     let (mutable f, mutable err) = fd_to_file(fd)
     if err != nil {
@@ -514,6 +557,7 @@ export function write(fd: integer, b: [byte]) -> (integer, Error) {
     return (n2, err)
 }
 
+//go:linkname pread syscall.Pread
 export function pread(fd: integer, b: [byte], offset: int64) -> (integer, Error) {
     let buf = uint8_array.new(b.length())
     let (n, err) = fs_call("read", fd, buf, 0, b.length(), offset)
@@ -527,6 +571,7 @@ export function pread(fd: integer, b: [byte], offset: int64) -> (integer, Error)
     return (n2, nil)
 }
 
+//go:linkname pwrite syscall.Pwrite
 export function pwrite(fd: integer, b: [byte], offset: int64) -> (integer, Error) {
     let buf = uint8_array.new(b.length())
     js::copy_bytes_to_js(buf, b)
@@ -537,6 +582,7 @@ export function pwrite(fd: integer, b: [byte], offset: int64) -> (integer, Error
     return (n.int(), nil)
 }
 
+//go:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let (mutable f, err) = fd_to_file(fd)
     if err != nil {
@@ -573,18 +619,22 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (new_pos, nil)
 }
 
+//go:linkname dup syscall.Dup
 export function dup(fd: integer) -> (integer, Error) {
     return (0, ENOSYS)
 }
 
+//go:linkname dup2 syscall.Dup2
 export function dup2(fd: integer, newfd: integer) -> Error {
     return ENOSYS
 }
 
+//go:linkname pipe syscall.Pipe
 export function pipe(fd: [integer]) -> Error {
     return ENOSYS
 }
 
+//go:linkname fs_call syscall.fsCall
 function fs_call(name: string, args: [any]...) -> (js::Value, Error) {
     struct CallResult {
         val: js::Value,
@@ -614,6 +664,7 @@ function fs_call(name: string, args: [any]...) -> (js::Value, Error) {
     return (res.val, res.err)
 }
 
+//go:linkname check_path syscall.checkPath
 // check_path checks that the path is not empty and that it contains no null characters.
 function check_path(path: string) -> Error {
     if path == "" {
@@ -631,6 +682,7 @@ function check_path(path: string) -> Error {
     return nil
 }
 
+//go:linkname recover_err syscall.recoverErr
 function recover_err(mutable err_ptr: &Error) {
     {
         let err = recover()
@@ -644,6 +696,7 @@ function recover_err(mutable err_ptr: &Error) {
     }
 }
 
+//go:linkname map_js_error syscall.mapJSError
 // map_js_error maps an error given by Node.js to the appropriate Go error.
 function map_js_error(js_err: js::Value) -> Error {
     let (errno, ok) = errno_by_code[js_err.get("code").string()]

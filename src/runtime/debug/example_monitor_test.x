@@ -10,7 +10,9 @@ import log
 import os
 import os.exec
 import runtime.debug
+import unsafe as _
 
+//go:linkname example_set_crash_output_monitor runtime/debug.ExampleSetCrashOutput_monitor
 // example_set_crash_output_monitor shows an example of using
 // `debug::set_crash_output` to direct crashes to a "monitor" process,
 // for automated crash reporting. The monitor is the same executable,

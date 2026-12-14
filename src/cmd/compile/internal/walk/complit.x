@@ -19,7 +19,7 @@ import cmd.internal.obj
 function walk_comp_lit(n: ir::Node, init: &ir::Nodes) -> ir::Node {
     if is_static_composite_literal(n) and not ssa::can_ssa(n.type()) {
         let mutable n = assert_as<&ir::CompLitExpr>(n)
-        let vstat = readonlystaticname(n.mini_expr.type())
+        let vstat = readonlystaticname(n.type())
         fixedlit(INIT_KIND_STATIC, n, vstat, init)
         return typecheck::expr(vstat)
     }
@@ -178,7 +178,7 @@ const INIT_KIND_LOCAL_CODE: InitKind = 3
 function fixedlit(kind: InitKind, mutable n: &ir::CompLitExpr, var_: ir::Node, init: &ir::Nodes) {
     let is_blank = var_ == ir::blank_node
     let mutable splitnode: (ir::Node) -> (ir::Node, ir::Node) = nil
-    when n.mini_expr.mini_node.op() is {
+    when n.op() is {
         ir::OARRAYLIT | ir::OSLICELIT => {
             let mutable k: int64 = 0
             splitnode = function(mutable r: ir::Node) -> (ir::Node, ir::Node) {
@@ -206,7 +206,7 @@ function fixedlit(kind: InitKind, mutable n: &ir::CompLitExpr, var_: ir::Node, i
             }
         }
         _ => {
-            base::fatalf("fixedlit bad op: %v", n.mini_expr.mini_node.op())
+            base::fatalf("fixedlit bad op: %v", n.op())
         }
     }
     for r in n.list {
@@ -250,14 +250,14 @@ function fixedlit(kind: InitKind, mutable n: &ir::CompLitExpr, var_: ir::Node, i
 }
 
 function is_small_slice_lit(mutable n: &ir::CompLitExpr) -> boolean {
-    if n.mini_expr.mini_node.op() != ir::OSLICELIT {
+    if n.op() != ir::OSLICELIT {
         return false
     }
-    return n.mini_expr.type().elem().size() == 0 or n.len <= ir::max_small_array_size / n.mini_expr.type().elem().size()
+    return n.type().elem().size() == 0 or n.len <= ir::max_small_array_size / n.type().elem().size()
 }
 
 function slicelit(mutable n: &ir::CompLitExpr, var_: ir::Node, init: &ir::Nodes) {
-    let t = types::new_array(n.mini_expr.type().elem(), n.len)
+    let t = types::new_array(n.type().elem(), n.len)
     types::calc_size(t)
     let mutable vstat: ir::Node = nil
     let mode = getdyn(n, true)
@@ -270,18 +270,18 @@ function slicelit(mutable n: &ir::CompLitExpr, var_: ir::Node, init: &ir::Nodes)
     {
         let mutable x = n.prealloc
         if x != nil {
-            if not types::identical(t, x.mini_expr.type()) {
+            if not types::identical(t, x.type()) {
                 panic("dotdotdot base type does not match order's assigned type")
             }
             a = init_stack_temp(init, x, vstat)
-        } else if n.mini_expr.mini_node.esc() == ir::ESC_NONE {
+        } else if n.esc() == ir::ESC_NONE {
             a = init_stack_temp(init, typecheck::temp_at(base::pos, ir::cur_func, t), vstat)
         } else {
             a = ir::new_unary_expr(base::pos, ir::ONEW, ir::type_node(t))
         }
     }
     append_walk_stmt(init, ir::new_assign_stmt(base::pos, vauto, a))
-    if vstat != nil and n.prealloc == nil and n.mini_expr.mini_node.esc() != ir::ESC_NONE {
+    if vstat != nil and n.prealloc == nil and n.esc() != ir::ESC_NONE {
         a = ir::new_star_expr(base::pos, vauto)
         append_walk_stmt(init, ir::new_assign_stmt(base::pos, a, vstat))
     }
@@ -293,7 +293,7 @@ function slicelit(mutable n: &ir::CompLitExpr, var_: ir::Node, init: &ir::Nodes)
             value = kv.value
         }
         let mutable a = ir::new_index_expr(base::pos, vauto, ir::new_int(base::pos, index))
-        a.mini_expr.set_bounded(true)
+        a.set_bounded(true)
         index += 1
         when value.op() is {
             ir::OSLICELIT => {
@@ -321,10 +321,10 @@ function slicelit(mutable n: &ir::CompLitExpr, var_: ir::Node, init: &ir::Nodes)
 }
 
 function maplit(mutable n: &ir::CompLitExpr, m: ir::Node, init: &ir::Nodes) {
-    let args: [ir::Node] = [ir::type_node(n.mini_expr.type()), ir::new_int(base::pos, n.len + (n.list.length() as int64))]
+    let args: [ir::Node] = [ir::type_node(n.type()), ir::new_int(base::pos, n.len + (n.list.length() as int64))]
     let mutable a = assert_as<&ir::MakeExpr>(typecheck::expr(ir::new_call_expr(base::pos, ir::OMAKE, nil, args)))
     a.r_type = n.r_type
-    a.mini_expr.mini_node.set_esc(n.mini_expr.mini_node.esc())
+    a.set_esc(n.esc())
     append_walk_stmt(init, ir::new_assign_stmt(base::pos, m, a))
     let entries = n.list
     for r in entries {
@@ -334,8 +334,8 @@ function maplit(mutable n: &ir::CompLitExpr, m: ir::Node, init: &ir::Nodes) {
         }
     }
     if entries.length() > 25 {
-        let mutable tk = types::new_array(n.mini_expr.type().key(), entries.length() as int64)
-        let te = types::new_array(n.mini_expr.type().elem(), entries.length() as int64)
+        let mutable tk = types::new_array(n.type().key(), entries.length() as int64)
+        let te = types::new_array(n.type().elem(), entries.length() as int64)
         types::calc_size(tk)
         types::calc_size(te)
         let vstatk = readonlystaticname(tk)
@@ -351,11 +351,11 @@ function maplit(mutable n: &ir::CompLitExpr, m: ir::Node, init: &ir::Nodes) {
         fixedlit(INIT_KIND_STATIC, datae, vstate, init)
         let i = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TINT])
         let mutable rhs = ir::new_index_expr(base::pos, vstate, i)
-        rhs.mini_expr.set_bounded(true)
+        rhs.set_bounded(true)
         let mutable kidx = ir::new_index_expr(base::pos, vstatk, i)
-        kidx.mini_expr.set_bounded(true)
+        kidx.set_bounded(true)
         let mutable lhs = assert_as<&ir::IndexExpr>(typecheck::assign_expr(ir::new_index_expr(base::pos, m, kidx)))
-        base::assertf_at(lhs.mini_expr.mini_node.op() == ir::OINDEXMAP, lhs.mini_expr.mini_node.pos(), "want OINDEXMAP, have %+v", lhs)
+        base::assertf_at(lhs.op() == ir::OINDEXMAP, lhs.pos(), "want OINDEXMAP, have %+v", lhs)
         lhs.r_type = n.r_type
         let zero = ir::new_assign_stmt(base::pos, i, ir::new_int(base::pos, 0))
         let cond = ir::new_binary_expr(base::pos, ir::OLT, i, ir::new_int(base::pos, tk.num_elem()))
@@ -365,7 +365,7 @@ function maplit(mutable n: &ir::CompLitExpr, m: ir::Node, init: &ir::Nodes) {
         body = order_stmt_in_place(body, ({string: [&ir::Name]})::new())
         let mutable loop_count = ir::new_for_stmt(base::pos, nil, cond, incr, nil, false)
         loop_count.body = [body]
-        loop_count.mini_stmt.set_init([zero])
+        loop_count.set_init([zero])
         append_walk_stmt(init, loop_count)
         return
     }
@@ -381,7 +381,7 @@ function maplit(mutable n: &ir::CompLitExpr, m: ir::Node, init: &ir::Nodes) {
         append_walk_stmt(init, ir::new_assign_stmt(base::pos, tmpelem, elem))
         ir::set_pos(tmpelem)
         let mutable lhs = assert_as<&ir::IndexExpr>(typecheck::assign_expr(ir::new_index_expr(base::pos, m, tmpkey)))
-        base::assertf_at(lhs.mini_expr.mini_node.op() == ir::OINDEXMAP, lhs.mini_expr.mini_node.pos(), "want OINDEXMAP, have %+v", lhs)
+        base::assertf_at(lhs.op() == ir::OINDEXMAP, lhs.pos(), "want OINDEXMAP, have %+v", lhs)
         lhs.r_type = n.r_type
         let mutable a: ir::Node = ir::new_assign_stmt(base::pos, lhs, tmpelem)
         a = typecheck::stmt(a)
@@ -411,7 +411,7 @@ function anylit(n: ir::Node, mutable var_: ir::Node, init: &ir::Nodes) {
                 r = init_stack_temp(init, n.prealloc, nil)
             } else {
                 r = ir::new_unary_expr(base::pos, ir::ONEW, ir::type_node(n.x.type()))
-                r.set_esc(n.mini_expr.mini_node.esc())
+                r.set_esc(n.esc())
             }
             append_walk_stmt(init, ir::new_assign_stmt(base::pos, var_, r))
             var_ = ir::new_star_expr(base::pos, var_)
@@ -431,7 +431,7 @@ function anylit(n: ir::Node, mutable var_: ir::Node, init: &ir::Nodes) {
                 break
             }
             let mutable components: int64 = 0
-            if n.mini_expr.mini_node.op() == ir::OARRAYLIT {
+            if n.op() == ir::OARRAYLIT {
                 components = t.num_elem()
             } else {
                 components = t.num_fields() as int64

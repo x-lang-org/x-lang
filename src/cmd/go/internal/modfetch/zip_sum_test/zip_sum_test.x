@@ -32,17 +32,17 @@ import cmd.go.internal.cfg
 import cmd.go.internal.modfetch
 import "golang.org/x/mod/module" as module_val
 
-let update_test_data = flag::bool("u", false, "when set, tests may update files in testdata instead of failing")
+let update_test_data = flag::bool_val("u", false, "when set, tests may update files in testdata instead of failing")
 
-let enable_zip_sum = flag::bool("zipsum", false, "enable TestZipSums")
+let enable_zip_sum = flag::bool_val("zipsum", false, "enable TestZipSums")
 
-let debug_zip_sum = flag::bool("testwork", false, "when set, TestZipSums will preserve its test directory")
+let debug_zip_sum = flag::bool_val("testwork", false, "when set, TestZipSums will preserve its test directory")
 
-let mod_cache_dir = flag::string("zipsumcache", "", "module cache to use instead of temp directory")
+let mod_cache_dir = flag::string_val("zipsumcache", "", "module cache to use instead of temp directory")
 
-let shard_count = flag::int("zipsumshardcount", 1, "number of shards to divide TestZipSums into")
+let shard_count = flag::int_val("zipsumshardcount", 1, "number of shards to divide TestZipSums into")
 
-let shard_index = flag::int("zipsumshard", 0, "index of TestZipSums shard to test (0 <= zipsumshard < zipsumshardcount)")
+let shard_index = flag::int_val("zipsumshard", 0, "index of TestZipSums shard to test (0 <= zipsumshard < zipsumshardcount)")
 
 const ZIP_SUMS_PATH = "testdata/zip_sums.csv"
 
@@ -54,27 +54,27 @@ struct ZipSumTest {
 
 export function test_zip_sums(mutable t: &testing::T) {
     if not (*enable_zip_sum) {
-        t.common.skip("TestZipSum not enabled with -zipsum")
+        t.skip("TestZipSum not enabled with -zipsum")
     }
     if *shard_count < 1 {
-        t.common.fatal("-zipsumshardcount must be a positive integer")
+        t.fatal("-zipsumshardcount must be a positive integer")
     }
     if *shard_index < 0 or *shard_count <= *shard_index {
-        t.common.fatal("-zipsumshard must be between 0 and -zipsumshardcount")
+        t.fatal("-zipsumshard must be between 0 and -zipsumshardcount")
     }
     testenv::must_have_go_build(t)
     testenv::must_have_external_network(t)
     testenv::must_have_exec_path(t, "git")
     let (mutable tests, err) = read_zip_sum_tests()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if *mod_cache_dir != "" {
         cfg::build_context.gopath = *mod_cache_dir
     } else {
         let (tmp_dir, err) = os::mkdir_temp("", "TestZipSums")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if *debug_zip_sum {
             fmt::fprintf(os::stderr, "TestZipSums: modCacheDir: %s\n", tmp_dir)
@@ -106,22 +106,22 @@ export function test_zip_sums(mutable t: &testing::T) {
             let (zip_path, mutable err) = fetcher.download_zip(ctx, test.m)
             if err != nil {
                 if *update_test_data {
-                    t.common.logf("%s: could not download module: %s (will remove from testdata)", test.m, err)
+                    t.logf("%s: could not download module: %s (will remove from testdata)", test.m, err)
                     test.m.path = ""
                     need_update = true
                 } else {
-                    t.common.errorf("%s: could not download module: %s", test.m, err)
+                    t.errorf("%s: could not download module: %s", test.m, err)
                 }
                 return
             }
             let sum = modfetch::sum(ctx, test.m)
             if sum != test.want_sum {
                 if *update_test_data {
-                    t.common.logf("%s: updating content sum to %s", test.m, sum)
+                    t.logf("%s: updating content sum to %s", test.m, sum)
                     test.want_sum = sum
                     need_update = true
                 } else {
-                    t.common.errorf("%s: got content sum %s; want sum %s", test.m, sum, test.want_sum)
+                    t.errorf("%s: got content sum %s; want sum %s", test.m, sum, test.want_sum)
                     return
                 }
             }
@@ -129,23 +129,23 @@ export function test_zip_sums(mutable t: &testing::T) {
             let mutable f: &os::File = nil
             (f, err) = os::open(zip_path)
             if err != nil {
-                t.common.errorf("%s: %v", test.m, err)
+                t.errorf("%s: %v", test.m, err)
             }
             defer f.close()
             {
                 let (_, err) = io::copy(h, f)
                 if err != nil {
-                    t.common.errorf("%s: %v", test.m, err)
+                    t.errorf("%s: %v", test.m, err)
                 }
             }
             let zip_hash = hex::encode_to_string(h.sum(nil))
             if zip_hash != test.want_file_hash {
                 if *update_test_data {
-                    t.common.logf("%s: updating zip file hash to %s", test.m, zip_hash)
+                    t.logf("%s: updating zip file hash to %s", test.m, zip_hash)
                     test.want_file_hash = zip_hash
                     need_update = true
                 } else {
-                    t.common.errorf("%s: got zip file hash %s; want hash %s (but content sum matches)", test.m, zip_hash, test.want_file_hash)
+                    t.errorf("%s: got zip file hash %s; want hash %s (but content sum matches)", test.m, zip_hash, test.want_file_hash)
                 }
             }
         })
@@ -164,7 +164,7 @@ export function test_zip_sums(mutable t: &testing::T) {
         {
             let err = write_zip_sum_tests(tests)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }

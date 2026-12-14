@@ -12,18 +12,20 @@ const IS_SBRK_PLATFORM = true
 
 const MEM_DEBUG = false
 
-let mutable bloc: uintptr = 0
+let mutable bloc: uintptr
 
-let mutable bloc_max: uintptr = 0
+//go:linkname bloc_max runtime.blocMax
+let mutable bloc_max: uintptr
 
-let mutable memlock = Mutex {}
+let mutable memlock: Mutex
 
 struct MemHdr {
     next: MemHdrPtr,
     size: uintptr,
 }
 
-let mutable mem_freelist: MemHdrPtr = 0
+//go:linkname mem_freelist runtime.memFreelist
+let mutable mem_freelist: MemHdrPtr
 
 type MemHdrPtr = uintptr
 
@@ -35,6 +37,7 @@ function (mutable p: &MemHdrPtr).set(x: &MemHdr) {
     *p = x as unsafe::Pointer as MemHdrPtr
 }
 
+//go:linkname mem_alloc runtime.memAlloc
 // mem_alloc allocates n bytes from the brk reservation, or if it's full,
 // the system.
 // memlock must be held.
@@ -52,6 +55,7 @@ function mem_alloc(n: uintptr) -> unsafe::Pointer {
     return sbrk(n)
 }
 
+//go:linkname mem_alloc_no_grow runtime.memAllocNoGrow
 // mem_alloc_no_grow attempts to allocate n bytes from the existing brk.
 // memlock must be held.
 // memAlloc must be called on the system stack, otherwise a stack growth
@@ -85,6 +89,7 @@ function mem_alloc_no_grow(mutable n: uintptr) -> unsafe::Pointer {
     return nil
 }
 
+//go:linkname mem_free runtime.memFree
 // mem_free makes [ap, ap+n) available for reallocation by memAlloc.
 // memlock must be held.
 // memAlloc must be called on the system stack, otherwise a stack growth
@@ -136,6 +141,7 @@ function mem_free(ap: unsafe::Pointer, mutable n: uintptr) {
     }
 }
 
+//go:linkname mem_check runtime.memCheck
 // mem_check checks invariants around free list management.
 // memlock must be held.
 // memAlloc must be called on the system stack, otherwise a stack growth
@@ -176,15 +182,18 @@ function mem_check() {
     }
 }
 
+//go:linkname mem_round runtime.memRound
 function mem_round(p: uintptr) -> uintptr {
     return align_up(p, phys_page_size)
 }
 
+//go:linkname init_bloc runtime.initBloc
 function init_bloc() {
     bloc = mem_round(firstmoduledata.end)
     bloc_max = bloc
 }
 
+//go:linkname sys_alloc_os runtime.sysAllocOS
 function sys_alloc_os(n: uintptr, _: string) -> unsafe::Pointer {
     let mutable p: uintptr = 0
     systemstack(function() {
@@ -196,6 +205,7 @@ function sys_alloc_os(n: uintptr, _: string) -> unsafe::Pointer {
     return p as unsafe::Pointer
 }
 
+//go:linkname sys_free_os runtime.sysFreeOS
 function sys_free_os(v: unsafe::Pointer, n: uintptr) {
     if v == nil {
         return
@@ -213,27 +223,35 @@ function sys_free_os(v: unsafe::Pointer, n: uintptr) {
     })
 }
 
+//go:linkname sys_unused_os runtime.sysUnusedOS
 function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
 }
 
+//go:linkname sys_used_os runtime.sysUsedOS
 function sys_used_os(v: unsafe::Pointer, n: uintptr) {
 }
 
+//go:linkname sys_huge_page_os runtime.sysHugePageOS
 function sys_huge_page_os(v: unsafe::Pointer, n: uintptr) {
 }
 
+//go:linkname sys_no_huge_page_os runtime.sysNoHugePageOS
 function sys_no_huge_page_os(v: unsafe::Pointer, n: uintptr) {
 }
 
+//go:linkname sys_huge_page_collapse_os runtime.sysHugePageCollapseOS
 function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
 }
 
+//go:linkname sys_map_os runtime.sysMapOS
 function sys_map_os(v: unsafe::Pointer, n: uintptr, _: string) {
 }
 
+//go:linkname sys_fault_os runtime.sysFaultOS
 function sys_fault_os(v: unsafe::Pointer, n: uintptr) {
 }
 
+//go:linkname sys_reserve_os runtime.sysReserveOS
 function sys_reserve_os(v: unsafe::Pointer, n: uintptr, _: string) -> unsafe::Pointer {
     let mutable p: uintptr = 0
     systemstack(function() {
@@ -250,6 +268,7 @@ function sys_reserve_os(v: unsafe::Pointer, n: uintptr, _: string) -> unsafe::Po
     return p as unsafe::Pointer
 }
 
+//go:linkname sys_reserve_aligned_sbrk runtime.sysReserveAlignedSbrk
 function sys_reserve_aligned_sbrk(mutable size: uintptr, align: uintptr) -> (unsafe::Pointer, uintptr) {
     let mutable p: uintptr = 0
     systemstack(function() {
@@ -295,6 +314,7 @@ function sys_reserve_aligned_sbrk(mutable size: uintptr, align: uintptr) -> (uns
     return (p as unsafe::Pointer, size)
 }
 
+//go:linkname need_zero_after_sys_unused_os runtime.needZeroAfterSysUnusedOS
 function need_zero_after_sys_unused_os() -> boolean {
     return true
 }

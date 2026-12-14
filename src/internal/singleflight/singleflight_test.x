@@ -21,11 +21,11 @@ export function test_do(mutable t: &testing::T) {
         let got = fmt::sprintf("%v (%T)", v, v)
         let want = "bar (string)"
         if got != want {
-            t.common.errorf("Do = %v; want %v", got, want)
+            t.errorf("Do = %v; want %v", got, want)
         }
     }
     if err != nil {
-        t.common.errorf("Do error = %v", err)
+        t.errorf("Do error = %v", err)
     }
 }
 
@@ -36,10 +36,10 @@ export function test_do_err(mutable t: &testing::T) {
         return (nil, some_err)
     })
     if err != some_err {
-        t.common.errorf("Do error = %v; want someErr %v", err, some_err)
+        t.errorf("Do error = %v; want someErr %v", err, some_err)
     }
     if v != nil {
-        t.common.errorf("unexpected non-nil value %#v", v)
+        t.errorf("unexpected non-nil value %#v", v)
     }
 }
 
@@ -70,13 +70,13 @@ export function test_do_dup_suppress(mutable t: &testing::T) {
                 wg1.done()
                 let (v, err, _) = g.do("key", fn)
                 if err != nil {
-                    t.common.errorf("Do error: %v", err)
+                    t.errorf("Do error: %v", err)
                     return
                 }
                 {
                     let (s, _) = try_as<string>(v)
                     if s != "bar" {
-                        t.common.errorf("Do = %T %v; want %q", v, v, "bar")
+                        t.errorf("Do = %T %v; want %q", v, v, "bar")
                     }
                 }
             }() }
@@ -89,7 +89,7 @@ export function test_do_dup_suppress(mutable t: &testing::T) {
     {
         let got = calls.load()
         if got <= 0 or got >= N {
-            t.common.errorf("number of calls = %d; want over 0 and less than %d", got, N)
+            t.errorf("number of calls = %d; want over 0 and less than %d", got, N)
         }
     }
 }
@@ -127,18 +127,18 @@ export function test_forget_unshared(mutable t: &testing::T) {
         panic("third must not be started")
     })
     if g.forget_unshared(key) {
-        t.common.errorf("Before first goroutine finished, key %q is shared, should return false", key)
+        t.errorf("Before first goroutine finished, key %q is shared, should return false", key)
     }
     first_ch.close()
     first_finished.wait()
     if g.forget_unshared(key) {
-        t.common.errorf("After first goroutine finished, key %q is still shared, should return false", key)
+        t.errorf("After first goroutine finished, key %q is still shared, should return false", key)
     }
     second_ch.send(struct {})
     {
         let result = result_ch.receive()
         if result.val != 2 {
-            t.common.errorf("We should receive result produced by second call, expected: 2, got %d", result.val)
+            t.errorf("We should receive result produced by second call, expected: 2, got %d", result.val)
         }
     }
 }
@@ -176,7 +176,7 @@ export function test_do_and_forget_unshared_race(mutable t: &testing::T) {
             continue
         }
         if shared.load() > 0 {
-            t.common.errorf("after a single shared Do, ForgetUnshared returned false %d times", shared.load())
+            t.errorf("after a single shared Do, ForgetUnshared returned false %d times", shared.load())
         }
         break
     }

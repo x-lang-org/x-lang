@@ -5,4 +5,7 @@
 // Translated from go1.27.5 src/runtime/export_aix_test.go
 module runtime
 
+import unsafe as _
+
+//go:linkname set_nonblock runtime.SetNonblock
 export let set_nonblock = set_nonblock_inner

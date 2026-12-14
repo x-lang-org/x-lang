@@ -30,7 +30,7 @@ function test_clone_seq<T>(mutable t: &testing::T, want: CloneSeq) {
     t.run(typ_name, function(mutable t: &testing::T) {
         let got = make_clone_seq(typ)
         if not reflect::deep_equal(got, want) {
-            t.common.errorf("unexpected cloneSeq for type %s: got %#v, want %#v", typ_name, got, want)
+            t.errorf("unexpected cloneSeq for type %s: got %#v, want %#v", typ_name, got, want)
         }
     })
 }

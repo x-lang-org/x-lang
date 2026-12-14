@@ -19,7 +19,7 @@ export function test_parse_directive_matches_is_directive(mutable t: &testing::T
         {
             let (_, ok) = parse_directive(0, "//" + tt.in)
             if ok != want {
-                t.common.errorf("ParseDirective(0, %q) = %v, want %v", "// " + tt.in, ok, want)
+                t.errorf("ParseDirective(0, %q) = %v, want %v", "// " + tt.in, ok, want)
             }
         }
     }
@@ -102,10 +102,10 @@ export function test_parse_directive(mutable t: &testing::T) {
         t.run(test.name, function(mutable t: &testing::T) {
             let (got, got_ok) = parse_directive(test.pos, test.in)
             if got_ok != test.want_ok {
-                t.common.fatalf("ParseDirective(%q) ok = %v, want %v", test.in, got_ok, test.want_ok)
+                t.fatalf("ParseDirective(%q) ok = %v, want %v", test.in, got_ok, test.want_ok)
             }
             if not reflect::deep_equal(got, test.want) {
-                t.common.errorf("ParseDirective(%q) = %+v, want %+v", test.in, got, test.want)
+                t.errorf("ParseDirective(%q) = %+v, want %+v", test.in, got, test.want)
             }
         })
     }
@@ -125,11 +125,11 @@ export function test_parse_args(mutable t: &testing::T) {
         t.run(test.name, function(mutable t: &testing::T) {
             let (got, err) = test.in.parse_args()
             if err != nil and not test.want_err {
-                t.common.errorf("got ParseArgs(%+v) = error %s; want %+v", test.in, err, test.want)
+                t.errorf("got ParseArgs(%+v) = error %s; want %+v", test.in, err, test.want)
             } else if err == nil and test.want_err {
-                t.common.errorf("got ParseArgs(%+v) = %+v; want error", test.in, got)
+                t.errorf("got ParseArgs(%+v) = %+v; want error", test.in, got)
             } else if err == nil and not reflect::deep_equal(got, test.want) {
-                t.common.errorf("got ParseArgs(%+v) = %+v; want %+v", test.in, got, test.want)
+                t.errorf("got ParseArgs(%+v) = %+v; want %+v", test.in, got, test.want)
             }
         })
     }

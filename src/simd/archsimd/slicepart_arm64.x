@@ -8,6 +8,7 @@ module archsimd
 
 import unsafe
 
+//go:linkname load_uint32x4_part simd/archsimd.LoadUint32x4Part
 // load_uint32x4_part loads a Int32x4 from the slice s.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 4 or more elements, the function is equivalent to LoadUint32x4.
@@ -16,7 +17,7 @@ export function load_uint32x4_part(mutable s: [uint32]) -> (Uint32x4, integer) {
     if l >= 4 {
         return (load_uint32x4(s), 4)
     }
-    let mutable x: Uint32x4 = any::zero()
+    let mutable x = Uint32x4 {}
     if l == 0 {
         return (x, 0)
     }
@@ -54,6 +55,7 @@ export function (x: Uint32x4).store_part(mutable s: [uint32]) -> integer {
     return l
 }
 
+//go:linkname load_uint64x2_part simd/archsimd.LoadUint64x2Part
 // load_uint64x2_part loads a Int64x2 from the slice s.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 2 or more elements, the function is equivalent to LoadUint64x2.
@@ -62,7 +64,7 @@ export function load_uint64x2_part(s: [uint64]) -> (Uint64x2, integer) {
     if l >= 2 {
         return (load_uint64x2(s), 2)
     }
-    let mutable x: Uint64x2 = any::zero()
+    let mutable x = Uint64x2 {}
     if l == 0 {
         return (x, 0)
     }
@@ -86,12 +88,13 @@ export function (x: Uint64x2).store_part(mutable s: [uint64]) -> integer {
     return 1
 }
 
+//go:linkname load_int32x4_part simd/archsimd.LoadInt32x4Part
 // load_int32x4_part loads a Int32x4 from the slice s.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 4 or more elements, the function is equivalent to LoadInt32x4.
 export function load_int32x4_part(mutable s: [int32]) -> (Int32x4, integer) {
     if s.length() == 0 {
-        let zero: Int32x4 = any::zero()
+        let zero = Int32x4 {}
         return (zero, 0)
     }
     let t = unsafe::slice((&s[0]) as unsafe::Pointer as &uint32, s.length())
@@ -110,12 +113,13 @@ export function (x: Int32x4).store_part(mutable s: [int32]) -> integer {
     return x.to_bits().store_part(t)
 }
 
+//go:linkname load_int64x2_part simd/archsimd.LoadInt64x2Part
 // load_int64x2_part loads a Int64x2 from the slice s.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 2 or more elements, the function is equivalent to LoadInt64x2.
 export function load_int64x2_part(mutable s: [int64]) -> (Int64x2, integer) {
     if s.length() == 0 {
-        let zero: Int64x2 = any::zero()
+        let zero = Int64x2 {}
         return (zero, 0)
     }
     let t = unsafe::slice((&s[0]) as unsafe::Pointer as &uint64, s.length())
@@ -134,6 +138,7 @@ export function (x: Int64x2).store_part(mutable s: [int64]) -> integer {
     return x.to_bits().store_part(t)
 }
 
+//go:linkname load_float32x4_part simd/archsimd.LoadFloat32x4Part
 // load_float32x4_part loads a Float32x4 from the slice s.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 4 or more elements, the function is equivalent to LoadFloat32x4.
@@ -142,7 +147,7 @@ export function load_float32x4_part(mutable s: [float32]) -> (Float32x4, integer
     if l >= 4 {
         return (load_float32x4(s), 4)
     }
-    let mutable x: Float32x4 = any::zero()
+    let mutable x = Float32x4 {}
     if l == 0 {
         return (x, l)
     }
@@ -180,6 +185,7 @@ export function (x: Float32x4).store_part(mutable s: [float32]) -> integer {
     return l
 }
 
+//go:linkname load_float64x2_part simd/archsimd.LoadFloat64x2Part
 // load_float64x2_part loads a Float64x2 from the slice s.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 2 or more elements, the function is equivalent to LoadFloat64x2.
@@ -188,7 +194,7 @@ export function load_float64x2_part(s: [float]) -> (Float64x2, integer) {
     if l >= 2 {
         return (load_float64x2(s), 2)
     }
-    let mutable x: Float64x2 = any::zero()
+    let mutable x = Float64x2 {}
     if l == 0 {
         return (x, l)
     }

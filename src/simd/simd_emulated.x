@@ -9,17 +9,21 @@ module simd
 import internal.strconv
 import math
 import math.bits
+import unsafe as _
 
+//go:linkname vector_bit_size simd.VectorBitSize
 // VectorSize returns the bit length of the emulated vector (fixed to 128).
 export function vector_bit_size() -> integer {
     return 128
 }
 
+//go:linkname emulated simd.Emulated
 // emulated returns whether simd is emulated.
 export function emulated() -> boolean {
     return true
 }
 
+//go:linkname has_hardware_carryless_multiply simd.HasHardwareCarrylessMultiply
 // has_hardware_carryless_multiply returns whether this platform
 // has a hardware-implemented version of carryless multiply.
 // With default GODEBUG=simd settings, if this is false,
@@ -75,6 +79,7 @@ function slice_to_string<T: Number>(x: [T]) -> string {
     return s
 }
 
+//go:linkname load_int8s simd.LoadInt8s
 // load_int8s loads a slice of int8 into an Int8s vector.
 export function load_int8s(s: [int8]) -> Int8s {
     let mutable a: uint64 = 0
@@ -91,9 +96,10 @@ export function load_int8s(s: [int8]) -> Int8s {
             i += 1
         }
     }
-    return Int8s { a, b }
+    return Int8s { a: a, b: b }
 }
 
+//go:linkname load_int8s_part simd.LoadInt8sPart
 // load_int8s_part loads a partial slice of int8 into an Int8s vector.
 export function load_int8s_part(s: [int8]) -> (Int8s, integer) {
     let mutable a: uint64 = 0
@@ -114,7 +120,7 @@ export function load_int8s_part(s: [int8]) -> (Int8s, integer) {
             i += 1
         }
     }
-    return (Int8s { a, b }, n)
+    return (Int8s { a: a, b: b }, n)
 }
 
 function (x: Int8s).get(i: integer) -> int8 {
@@ -188,12 +194,12 @@ export function (x: Int8s).add_saturated(y: Int8s) -> Int8s {
 
 // Int8s.and returns the bitwise AND of x and y.
 export function (x: Int8s).and(y: Int8s) -> Int8s {
-    return Int8s { x.a & y.a, x.b & y.b }
+    return Int8s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Int8s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Int8s).and_not(y: Int8s) -> Int8s {
-    return Int8s { x.a & ~y.a, x.b & ~y.b }
+    return Int8s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Int8s.equal returns a mask indicating where x and y are equal.
@@ -293,7 +299,7 @@ export function (x: Int8s).len() -> integer {
 
 // Int8s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Int8s).masked(mask: Mask8s) -> Int8s {
-    return Int8s { x.a & mask.a, x.b & mask.b }
+    return Int8s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Int8s.max returns the element-wise maximum of x and y.
@@ -330,7 +336,7 @@ export function (x: Int8s).mul(y: Int8s) -> Int8s {
 
 // Int8s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Int8s).if_else(mask: Mask8s, y: Int8s) -> Int8s {
-    return Int8s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Int8s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Int8s.min returns the element-wise minimum of x and y.
@@ -367,12 +373,12 @@ export function (x: Int8s).neg() -> Int8s {
 
 // Int8s.not returns the bitwise NOT of x.
 export function (x: Int8s).not() -> Int8s {
-    return Int8s { ~x.a, ~x.b }
+    return Int8s { a: ~x.a, b: ~x.b }
 }
 
 // Int8s.or returns the bitwise OR of x and y.
 export function (x: Int8s).or(y: Int8s) -> Int8s {
-    return Int8s { x.a | y.a, x.b | y.b }
+    return Int8s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Int8s.store stores the vector elements into the slice s.
@@ -455,19 +461,20 @@ export function (x: Int8s).to_mask() -> Mask8s {
 
 // Int8s.xor returns the bitwise XOR of x and y.
 export function (x: Int8s).xor(y: Int8s) -> Int8s {
-    return Int8s { x.a ^ y.a, x.b ^ y.b }
+    return Int8s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Int8s.convert_to_uint8 converts the vector elements to uint8.
 export function (x: Int8s).convert_to_uint8() -> Uint8s {
-    return Uint8s { x.a, x.b }
+    return Uint8s { a: x.a, b: x.b }
 }
 
 // Int8s.to_bits reinterprets the vector bits as a Uint8s vector.
 export function (x: Int8s).to_bits() -> Uint8s {
-    return Uint8s { x.a, x.b }
+    return Uint8s { a: x.a, b: x.b }
 }
 
+//go:linkname load_int16s simd.LoadInt16s
 // load_int16s loads a slice of int16 into an Int16s vector.
 export function load_int16s(s: [int16]) -> Int16s {
     let mutable a: uint64 = 0
@@ -484,9 +491,10 @@ export function load_int16s(s: [int16]) -> Int16s {
             i += 1
         }
     }
-    return Int16s { a, b }
+    return Int16s { a: a, b: b }
 }
 
+//go:linkname load_int16s_part simd.LoadInt16sPart
 // load_int16s_part loads a partial slice of int16 into an Int16s vector.
 export function load_int16s_part(s: [int16]) -> (Int16s, integer) {
     let mutable a: uint64 = 0
@@ -507,7 +515,7 @@ export function load_int16s_part(s: [int16]) -> (Int16s, integer) {
             i += 1
         }
     }
-    return (Int16s { a, b }, n)
+    return (Int16s { a: a, b: b }, n)
 }
 
 function (x: Int16s).get(i: integer) -> int16 {
@@ -581,12 +589,12 @@ export function (x: Int16s).add_saturated(y: Int16s) -> Int16s {
 
 // Int16s.and returns the bitwise AND of x and y.
 export function (x: Int16s).and(y: Int16s) -> Int16s {
-    return Int16s { x.a & y.a, x.b & y.b }
+    return Int16s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Int16s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Int16s).and_not(y: Int16s) -> Int16s {
-    return Int16s { x.a & ~y.a, x.b & ~y.b }
+    return Int16s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Int16s.equal returns a mask indicating where x and y are equal.
@@ -686,7 +694,7 @@ export function (x: Int16s).len() -> integer {
 
 // Int16s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Int16s).masked(mask: Mask16s) -> Int16s {
-    return Int16s { x.a & mask.a, x.b & mask.b }
+    return Int16s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Int16s.max returns the element-wise maximum of x and y.
@@ -710,7 +718,7 @@ export function (x: Int16s).max(y: Int16s) -> Int16s {
 
 // Int16s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Int16s).if_else(mask: Mask16s, y: Int16s) -> Int16s {
-    return Int16s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Int16s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Int16s.min returns the element-wise minimum of x and y.
@@ -760,12 +768,12 @@ export function (x: Int16s).neg() -> Int16s {
 
 // Int16s.not returns the bitwise NOT of x.
 export function (x: Int16s).not() -> Int16s {
-    return Int16s { ~x.a, ~x.b }
+    return Int16s { a: ~x.a, b: ~x.b }
 }
 
 // Int16s.or returns the bitwise OR of x and y.
 export function (x: Int16s).or(y: Int16s) -> Int16s {
-    return Int16s { x.a | y.a, x.b | y.b }
+    return Int16s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Int16s.shift_all_left shifts all elements left by y bits.
@@ -906,19 +914,20 @@ export function (x: Int16s).to_mask() -> Mask16s {
 
 // Int16s.xor returns the bitwise XOR of x and y.
 export function (x: Int16s).xor(y: Int16s) -> Int16s {
-    return Int16s { x.a ^ y.a, x.b ^ y.b }
+    return Int16s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Int16s.convert_to_uint16 converts the vector elements to uint16.
 export function (x: Int16s).convert_to_uint16() -> Uint16s {
-    return Uint16s { x.a, x.b }
+    return Uint16s { a: x.a, b: x.b }
 }
 
 // Int16s.to_bits reinterprets the vector bits as a Uint16s vector.
 export function (x: Int16s).to_bits() -> Uint16s {
-    return Uint16s { x.a, x.b }
+    return Uint16s { a: x.a, b: x.b }
 }
 
+//go:linkname load_int32s simd.LoadInt32s
 // load_int32s loads a slice of int32 into an Int32s vector.
 export function load_int32s(s: [int32]) -> Int32s {
     let mutable a: uint64 = 0
@@ -935,9 +944,10 @@ export function load_int32s(s: [int32]) -> Int32s {
             i += 1
         }
     }
-    return Int32s { a, b }
+    return Int32s { a: a, b: b }
 }
 
+//go:linkname load_int32s_part simd.LoadInt32sPart
 // load_int32s_part loads a partial slice of int32 into an Int32s vector.
 export function load_int32s_part(s: [int32]) -> (Int32s, integer) {
     let mutable a: uint64 = 0
@@ -958,7 +968,7 @@ export function load_int32s_part(s: [int32]) -> (Int32s, integer) {
             i += 1
         }
     }
-    return (Int32s { a, b }, n)
+    return (Int32s { a: a, b: b }, n)
 }
 
 function (x: Int32s).get(i: integer) -> int32 {
@@ -1012,12 +1022,12 @@ export function (x: Int32s).add(y: Int32s) -> Int32s {
 
 // Int32s.and returns the bitwise AND of x and y.
 export function (x: Int32s).and(y: Int32s) -> Int32s {
-    return Int32s { x.a & y.a, x.b & y.b }
+    return Int32s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Int32s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Int32s).and_not(y: Int32s) -> Int32s {
-    return Int32s { x.a & ~y.a, x.b & ~y.b }
+    return Int32s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Int32s.convert_to_float32 converts the vector elements to float32.
@@ -1130,7 +1140,7 @@ export function (x: Int32s).len() -> integer {
 
 // Int32s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Int32s).masked(mask: Mask32s) -> Int32s {
-    return Int32s { x.a & mask.a, x.b & mask.b }
+    return Int32s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Int32s.max returns the element-wise maximum of x and y.
@@ -1154,7 +1164,7 @@ export function (x: Int32s).max(y: Int32s) -> Int32s {
 
 // Int32s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Int32s).if_else(mask: Mask32s, y: Int32s) -> Int32s {
-    return Int32s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Int32s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Int32s.min returns the element-wise minimum of x and y.
@@ -1204,12 +1214,12 @@ export function (x: Int32s).neg() -> Int32s {
 
 // Int32s.not returns the bitwise NOT of x.
 export function (x: Int32s).not() -> Int32s {
-    return Int32s { ~x.a, ~x.b }
+    return Int32s { a: ~x.a, b: ~x.b }
 }
 
 // Int32s.or returns the bitwise OR of x and y.
 export function (x: Int32s).or(y: Int32s) -> Int32s {
-    return Int32s { x.a | y.a, x.b | y.b }
+    return Int32s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Int32s.shift_all_left shifts all elements left by y bits.
@@ -1330,28 +1340,30 @@ export function (x: Int32s).to_mask() -> Mask32s {
 
 // Int32s.xor returns the bitwise XOR of x and y.
 export function (x: Int32s).xor(y: Int32s) -> Int32s {
-    return Int32s { x.a ^ y.a, x.b ^ y.b }
+    return Int32s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Int32s.convert_to_uint32 converts the vector elements to uint32.
 export function (x: Int32s).convert_to_uint32() -> Uint32s {
-    return Uint32s { x.a, x.b }
+    return Uint32s { a: x.a, b: x.b }
 }
 
 // Int32s.to_bits reinterprets the vector bits as a Uint32s vector.
 export function (x: Int32s).to_bits() -> Uint32s {
-    return Uint32s { x.a, x.b }
+    return Uint32s { a: x.a, b: x.b }
 }
 
+//go:linkname load_int64s simd.LoadInt64s
 // load_int64s loads a slice of int64 into an Int64s vector.
 export function load_int64s(s: [int64]) -> Int64s {
     let mutable a: uint64 = 0
     let mutable b: uint64 = 0
     a = s[0] as uint64
     b = s[1] as uint64
-    return Int64s { a, b }
+    return Int64s { a: a, b: b }
 }
 
+//go:linkname load_int64s_part simd.LoadInt64sPart
 // load_int64s_part loads a partial slice of int64 into an Int64s vector.
 export function load_int64s_part(s: [int64]) -> (Int64s, integer) {
     let mutable a: uint64 = 0
@@ -1362,7 +1374,7 @@ export function load_int64s_part(s: [int64]) -> (Int64s, integer) {
     if s.length() > 1 {
         b = s[1] as uint64
     }
-    return (Int64s { a, b }, s.length())
+    return (Int64s { a: a, b: b }, s.length())
 }
 
 function (x: Int64s).get(i: integer) -> int64 {
@@ -1382,17 +1394,17 @@ function (mutable x: &Int64s).set(i: integer, v: int64) {
 
 // Int64s.add returns the element-wise sum of x and y.
 export function (x: Int64s).add(y: Int64s) -> Int64s {
-    return Int64s { x.a + y.a, x.b + y.b }
+    return Int64s { a: x.a + y.a, b: x.b + y.b }
 }
 
 // Int64s.and returns the bitwise AND of x and y.
 export function (x: Int64s).and(y: Int64s) -> Int64s {
-    return Int64s { x.a & y.a, x.b & y.b }
+    return Int64s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Int64s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Int64s).and_not(y: Int64s) -> Int64s {
-    return Int64s { x.a & ~y.a, x.b & ~y.b }
+    return Int64s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Int64s.equal returns a mask indicating where x and y are equal.
@@ -1474,44 +1486,44 @@ export function (x: Int64s).len() -> integer {
 
 // Int64s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Int64s).masked(mask: Mask64s) -> Int64s {
-    return Int64s { x.a & mask.a, x.b & mask.b }
+    return Int64s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Int64s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Int64s).if_else(mask: Mask64s, y: Int64s) -> Int64s {
-    return Int64s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Int64s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Int64s.neg returns the element-wise negation of x.
 export function (x: Int64s).neg() -> Int64s {
-    return Int64s { (-(x.a as int64)) as uint64, (-(x.b as int64)) as uint64 }
+    return Int64s { a: (-(x.a as int64)) as uint64, b: (-(x.b as int64)) as uint64 }
 }
 
 // Int64s.not returns the bitwise NOT of x.
 export function (x: Int64s).not() -> Int64s {
-    return Int64s { ~x.a, ~x.b }
+    return Int64s { a: ~x.a, b: ~x.b }
 }
 
 // Int64s.or returns the bitwise OR of x and y.
 export function (x: Int64s).or(y: Int64s) -> Int64s {
-    return Int64s { x.a | y.a, x.b | y.b }
+    return Int64s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Int64s.shift_all_left shifts all elements left by y bits.
 export function (x: Int64s).shift_all_left(y: uint64) -> Int64s {
-    return Int64s { x.a << y, x.b << y }
+    return Int64s { a: x.a << y, b: x.b << y }
 }
 
 // Int64s.rotate_all_left rotates all elements left by dist bits.
 export function (x: Int64s).rotate_all_left(dist: uint64) -> Int64s {
     let d = dist & 63
-    return Int64s { (x.a << d) | (x.a >> ((64 - d) & 63)), (x.b << d) | (x.b >> ((64 - d) & 63)) }
+    return Int64s { a: (x.a << d) | (x.a >> ((64 - d) & 63)), b: (x.b << d) | (x.b >> ((64 - d) & 63)) }
 }
 
 // Int64s.rotate_all_right rotates all elements right by dist bits.
 export function (x: Int64s).rotate_all_right(dist: uint64) -> Int64s {
     let d = dist & 63
-    return Int64s { (x.a >> d) | (x.a << ((64 - d) & 63)), (x.b >> d) | (x.b << ((64 - d) & 63)) }
+    return Int64s { a: (x.a >> d) | (x.a << ((64 - d) & 63)), b: (x.b >> d) | (x.b << ((64 - d) & 63)) }
 }
 
 // Int64s.store stores the vector elements into the slice s.
@@ -1537,7 +1549,7 @@ export function (x: Int64s).string() -> string {
 
 // Int64s.sub returns the element-wise difference of x and y.
 export function (x: Int64s).sub(y: Int64s) -> Int64s {
-    return Int64s { x.a - y.a, x.b - y.b }
+    return Int64s { a: x.a - y.a, b: x.b - y.b }
 }
 
 // Int64s.to_mask returns a mask representation of the vector.
@@ -1554,19 +1566,20 @@ export function (x: Int64s).to_mask() -> Mask64s {
 
 // Int64s.xor returns the bitwise XOR of x and y.
 export function (x: Int64s).xor(y: Int64s) -> Int64s {
-    return Int64s { x.a ^ y.a, x.b ^ y.b }
+    return Int64s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Int64s.convert_to_uint64 converts the vector elements to uint64.
 export function (x: Int64s).convert_to_uint64() -> Uint64s {
-    return Uint64s { x.a, x.b }
+    return Uint64s { a: x.a, b: x.b }
 }
 
 // Int64s.to_bits reinterprets the vector bits as a Uint64s vector.
 export function (x: Int64s).to_bits() -> Uint64s {
-    return Uint64s { x.a, x.b }
+    return Uint64s { a: x.a, b: x.b }
 }
 
+//go:linkname load_uint8s simd.LoadUint8s
 // load_uint8s loads a slice of uint8 into an Uint8s vector.
 export function load_uint8s(s: [uint8]) -> Uint8s {
     let mutable a: uint64 = 0
@@ -1583,9 +1596,10 @@ export function load_uint8s(s: [uint8]) -> Uint8s {
             i += 1
         }
     }
-    return Uint8s { a, b }
+    return Uint8s { a: a, b: b }
 }
 
+//go:linkname load_uint8s_part simd.LoadUint8sPart
 // load_uint8s_part loads a partial slice of uint8 into an Uint8s vector.
 export function load_uint8s_part(s: [uint8]) -> (Uint8s, integer) {
     let mutable a: uint64 = 0
@@ -1606,7 +1620,7 @@ export function load_uint8s_part(s: [uint8]) -> (Uint8s, integer) {
             i += 1
         }
     }
-    return (Uint8s { a, b }, n)
+    return (Uint8s { a: a, b: b }, n)
 }
 
 function (x: Uint8s).get(i: integer) -> uint8 {
@@ -1660,12 +1674,12 @@ export function (x: Uint8s).add_saturated(y: Uint8s) -> Uint8s {
 
 // Uint8s.and returns the bitwise AND of x and y.
 export function (x: Uint8s).and(y: Uint8s) -> Uint8s {
-    return Uint8s { x.a & y.a, x.b & y.b }
+    return Uint8s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Uint8s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Uint8s).and_not(y: Uint8s) -> Uint8s {
-    return Uint8s { x.a & ~y.a, x.b & ~y.b }
+    return Uint8s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Uint8s.average returns the element-wise average of x and y.
@@ -1718,7 +1732,7 @@ export function (x: Uint8s).len() -> integer {
 
 // Uint8s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Uint8s).masked(mask: Mask8s) -> Uint8s {
-    return Uint8s { x.a & mask.a, x.b & mask.b }
+    return Uint8s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Uint8s.max returns the element-wise maximum of x and y.
@@ -1742,7 +1756,7 @@ export function (x: Uint8s).max(y: Uint8s) -> Uint8s {
 
 // Uint8s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Uint8s).if_else(mask: Mask8s, y: Uint8s) -> Uint8s {
-    return Uint8s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Uint8s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Uint8s.min returns the element-wise minimum of x and y.
@@ -1779,12 +1793,12 @@ export function (x: Uint8s).mul(y: Uint8s) -> Uint8s {
 
 // Uint8s.not returns the bitwise NOT of x.
 export function (x: Uint8s).not() -> Uint8s {
-    return Uint8s { ~x.a, ~x.b }
+    return Uint8s { a: ~x.a, b: ~x.b }
 }
 
 // Uint8s.or returns the bitwise OR of x and y.
 export function (x: Uint8s).or(y: Uint8s) -> Uint8s {
-    return Uint8s { x.a | y.a, x.b | y.b }
+    return Uint8s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Uint8s.store stores the vector elements into the slice s.
@@ -1851,34 +1865,35 @@ export function (x: Uint8s).sub_saturated(y: Uint8s) -> Uint8s {
 
 // Uint8s.xor returns the bitwise XOR of x and y.
 export function (x: Uint8s).xor(y: Uint8s) -> Uint8s {
-    return Uint8s { x.a ^ y.a, x.b ^ y.b }
+    return Uint8s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Uint8s.bits_to_int8 reinterprets the vector bits as an Int8s vector.
 export function (x: Uint8s).bits_to_int8() -> Int8s {
-    return Int8s { x.a, x.b }
+    return Int8s { a: x.a, b: x.b }
 }
 
 // Uint8s.convert_to_int8 converts the vector elements to int8.
 export function (x: Uint8s).convert_to_int8() -> Int8s {
-    return Int8s { x.a, x.b }
+    return Int8s { a: x.a, b: x.b }
 }
 
 // Uint8s.reshape_to_uint16s reinterprets the vector bits as a Uint16s vector.
 export function (x: Uint8s).reshape_to_uint16s() -> Uint16s {
-    return Uint16s { x.a, x.b }
+    return Uint16s { a: x.a, b: x.b }
 }
 
 // Uint8s.reshape_to_uint32s reinterprets the vector bits as a Uint32s vector.
 export function (x: Uint8s).reshape_to_uint32s() -> Uint32s {
-    return Uint32s { x.a, x.b }
+    return Uint32s { a: x.a, b: x.b }
 }
 
 // Uint8s.reshape_to_uint64s reinterprets the vector bits as a Uint64s vector.
 export function (x: Uint8s).reshape_to_uint64s() -> Uint64s {
-    return Uint64s { x.a, x.b }
+    return Uint64s { a: x.a, b: x.b }
 }
 
+//go:linkname load_uint16s simd.LoadUint16s
 // load_uint16s loads a slice of uint16 into an Uint16s vector.
 export function load_uint16s(s: [uint16]) -> Uint16s {
     let mutable a: uint64 = 0
@@ -1895,9 +1910,10 @@ export function load_uint16s(s: [uint16]) -> Uint16s {
             i += 1
         }
     }
-    return Uint16s { a, b }
+    return Uint16s { a: a, b: b }
 }
 
+//go:linkname load_uint16s_part simd.LoadUint16sPart
 // load_uint16s_part loads a partial slice of uint16 into an Uint16s vector.
 export function load_uint16s_part(s: [uint16]) -> (Uint16s, integer) {
     let mutable a: uint64 = 0
@@ -1918,7 +1934,7 @@ export function load_uint16s_part(s: [uint16]) -> (Uint16s, integer) {
             i += 1
         }
     }
-    return (Uint16s { a, b }, n)
+    return (Uint16s { a: a, b: b }, n)
 }
 
 function (x: Uint16s).get(i: integer) -> uint16 {
@@ -1972,12 +1988,12 @@ export function (x: Uint16s).add_saturated(y: Uint16s) -> Uint16s {
 
 // Uint16s.and returns the bitwise AND of x and y.
 export function (x: Uint16s).and(y: Uint16s) -> Uint16s {
-    return Uint16s { x.a & y.a, x.b & y.b }
+    return Uint16s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Uint16s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Uint16s).and_not(y: Uint16s) -> Uint16s {
-    return Uint16s { x.a & ~y.a, x.b & ~y.b }
+    return Uint16s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Uint16s.average returns the element-wise average of x and y.
@@ -2090,7 +2106,7 @@ export function (x: Uint16s).len() -> integer {
 
 // Uint16s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Uint16s).masked(mask: Mask16s) -> Uint16s {
-    return Uint16s { x.a & mask.a, x.b & mask.b }
+    return Uint16s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Uint16s.max returns the element-wise maximum of x and y.
@@ -2114,7 +2130,7 @@ export function (x: Uint16s).max(y: Uint16s) -> Uint16s {
 
 // Uint16s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Uint16s).if_else(mask: Mask16s, y: Uint16s) -> Uint16s {
-    return Uint16s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Uint16s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Uint16s.min returns the element-wise minimum of x and y.
@@ -2151,12 +2167,12 @@ export function (x: Uint16s).mul(y: Uint16s) -> Uint16s {
 
 // Uint16s.not returns the bitwise NOT of x.
 export function (x: Uint16s).not() -> Uint16s {
-    return Uint16s { ~x.a, ~x.b }
+    return Uint16s { a: ~x.a, b: ~x.b }
 }
 
 // Uint16s.or returns the bitwise OR of x and y.
 export function (x: Uint16s).or(y: Uint16s) -> Uint16s {
-    return Uint16s { x.a | y.a, x.b | y.b }
+    return Uint16s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Uint16s.shift_all_left shifts all elements left by y bits.
@@ -2281,34 +2297,35 @@ export function (x: Uint16s).sub_saturated(y: Uint16s) -> Uint16s {
 
 // Uint16s.xor returns the bitwise XOR of x and y.
 export function (x: Uint16s).xor(y: Uint16s) -> Uint16s {
-    return Uint16s { x.a ^ y.a, x.b ^ y.b }
+    return Uint16s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Uint16s.bits_to_int16 reinterprets the vector bits as an Int16s vector.
 export function (x: Uint16s).bits_to_int16() -> Int16s {
-    return Int16s { x.a, x.b }
+    return Int16s { a: x.a, b: x.b }
 }
 
 // Uint16s.convert_to_int16 converts the vector elements to int16.
 export function (x: Uint16s).convert_to_int16() -> Int16s {
-    return Int16s { x.a, x.b }
+    return Int16s { a: x.a, b: x.b }
 }
 
 // Uint16s.reshape_to_uint32s reinterprets the vector bits as a Uint32s vector.
 export function (x: Uint16s).reshape_to_uint32s() -> Uint32s {
-    return Uint32s { x.a, x.b }
+    return Uint32s { a: x.a, b: x.b }
 }
 
 // Uint16s.reshape_to_uint64s reinterprets the vector bits as a Uint64s vector.
 export function (x: Uint16s).reshape_to_uint64s() -> Uint64s {
-    return Uint64s { x.a, x.b }
+    return Uint64s { a: x.a, b: x.b }
 }
 
 // Uint16s.reshape_to_uint8s reinterprets the vector bits as a Uint8s vector.
 export function (x: Uint16s).reshape_to_uint8s() -> Uint8s {
-    return Uint8s { x.a, x.b }
+    return Uint8s { a: x.a, b: x.b }
 }
 
+//go:linkname load_uint32s simd.LoadUint32s
 // load_uint32s loads a slice of uint32 into an Uint32s vector.
 export function load_uint32s(s: [uint32]) -> Uint32s {
     let mutable a: uint64 = 0
@@ -2325,9 +2342,10 @@ export function load_uint32s(s: [uint32]) -> Uint32s {
             i += 1
         }
     }
-    return Uint32s { a, b }
+    return Uint32s { a: a, b: b }
 }
 
+//go:linkname load_uint32s_part simd.LoadUint32sPart
 // load_uint32s_part loads a partial slice of uint32 into an Uint32s vector.
 export function load_uint32s_part(s: [uint32]) -> (Uint32s, integer) {
     let mutable a: uint64 = 0
@@ -2348,7 +2366,7 @@ export function load_uint32s_part(s: [uint32]) -> (Uint32s, integer) {
             i += 1
         }
     }
-    return (Uint32s { a, b }, n)
+    return (Uint32s { a: a, b: b }, n)
 }
 
 function (x: Uint32s).get(i: integer) -> uint32 {
@@ -2384,12 +2402,12 @@ export function (x: Uint32s).add(y: Uint32s) -> Uint32s {
 
 // Uint32s.and returns the bitwise AND of x and y.
 export function (x: Uint32s).and(y: Uint32s) -> Uint32s {
-    return Uint32s { x.a & y.a, x.b & y.b }
+    return Uint32s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Uint32s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Uint32s).and_not(y: Uint32s) -> Uint32s {
-    return Uint32s { x.a & ~y.a, x.b & ~y.b }
+    return Uint32s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Uint32s.equal returns a mask indicating where x and y are equal.
@@ -2489,7 +2507,7 @@ export function (x: Uint32s).len() -> integer {
 
 // Uint32s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Uint32s).masked(mask: Mask32s) -> Uint32s {
-    return Uint32s { x.a & mask.a, x.b & mask.b }
+    return Uint32s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Uint32s.max returns the element-wise maximum of x and y.
@@ -2513,7 +2531,7 @@ export function (x: Uint32s).max(y: Uint32s) -> Uint32s {
 
 // Uint32s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Uint32s).if_else(mask: Mask32s, y: Uint32s) -> Uint32s {
-    return Uint32s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Uint32s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Uint32s.min returns the element-wise minimum of x and y.
@@ -2550,12 +2568,12 @@ export function (x: Uint32s).mul(y: Uint32s) -> Uint32s {
 
 // Uint32s.not returns the bitwise NOT of x.
 export function (x: Uint32s).not() -> Uint32s {
-    return Uint32s { ~x.a, ~x.b }
+    return Uint32s { a: ~x.a, b: ~x.b }
 }
 
 // Uint32s.or returns the bitwise OR of x and y.
 export function (x: Uint32s).or(y: Uint32s) -> Uint32s {
-    return Uint32s { x.a | y.a, x.b | y.b }
+    return Uint32s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Uint32s.shift_all_left shifts all elements left by y bits.
@@ -2661,48 +2679,50 @@ export function (x: Uint32s).sub(y: Uint32s) -> Uint32s {
 
 // Uint32s.xor returns the bitwise XOR of x and y.
 export function (x: Uint32s).xor(y: Uint32s) -> Uint32s {
-    return Uint32s { x.a ^ y.a, x.b ^ y.b }
+    return Uint32s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Uint32s.bits_to_float32 reinterprets the vector bits as a Float32s vector.
 export function (x: Uint32s).bits_to_float32() -> Float32s {
-    return Float32s { x.a, x.b }
+    return Float32s { a: x.a, b: x.b }
 }
 
 // Uint32s.bits_to_int32 reinterprets the vector bits as an Int32s vector.
 export function (x: Uint32s).bits_to_int32() -> Int32s {
-    return Int32s { x.a, x.b }
+    return Int32s { a: x.a, b: x.b }
 }
 
 // Uint32s.convert_to_int32 converts the vector elements to int32.
 export function (x: Uint32s).convert_to_int32() -> Int32s {
-    return Int32s { x.a, x.b }
+    return Int32s { a: x.a, b: x.b }
 }
 
 // Uint32s.reshape_to_uint16s reinterprets the vector bits as a Uint16s vector.
 export function (x: Uint32s).reshape_to_uint16s() -> Uint16s {
-    return Uint16s { x.a, x.b }
+    return Uint16s { a: x.a, b: x.b }
 }
 
 // Uint32s.reshape_to_uint64s reinterprets the vector bits as a Uint64s vector.
 export function (x: Uint32s).reshape_to_uint64s() -> Uint64s {
-    return Uint64s { x.a, x.b }
+    return Uint64s { a: x.a, b: x.b }
 }
 
 // Uint32s.reshape_to_uint8s reinterprets the vector bits as a Uint8s vector.
 export function (x: Uint32s).reshape_to_uint8s() -> Uint8s {
-    return Uint8s { x.a, x.b }
+    return Uint8s { a: x.a, b: x.b }
 }
 
+//go:linkname load_uint64s simd.LoadUint64s
 // load_uint64s loads a slice of uint64 into an Uint64s vector.
 export function load_uint64s(s: [uint64]) -> Uint64s {
     let mutable a: uint64 = 0
     let mutable b: uint64 = 0
     a = s[0]
     b = s[1]
-    return Uint64s { a, b }
+    return Uint64s { a: a, b: b }
 }
 
+//go:linkname load_uint64s_part simd.LoadUint64sPart
 // load_uint64s_part loads a partial slice of uint64 into an Uint64s vector.
 export function load_uint64s_part(s: [uint64]) -> (Uint64s, integer) {
     let n = s.length()
@@ -2714,7 +2734,7 @@ export function load_uint64s_part(s: [uint64]) -> (Uint64s, integer) {
     if n > 1 {
         b = s[1]
     }
-    return (Uint64s { a, b }, n)
+    return (Uint64s { a: a, b: b }, n)
 }
 
 function (x: Uint64s).get(i: integer) -> uint64 {
@@ -2734,17 +2754,17 @@ function (mutable x: &Uint64s).set(i: integer, v: uint64) {
 
 // Uint64s.add returns the element-wise sum of x and y.
 export function (x: Uint64s).add(y: Uint64s) -> Uint64s {
-    return Uint64s { x.a + y.a, x.b + y.b }
+    return Uint64s { a: x.a + y.a, b: x.b + y.b }
 }
 
 // Uint64s.and returns the bitwise AND of x and y.
 export function (x: Uint64s).and(y: Uint64s) -> Uint64s {
-    return Uint64s { x.a & y.a, x.b & y.b }
+    return Uint64s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Uint64s.and_not returns the bitwise AND NOT of x and y.
 export function (x: Uint64s).and_not(y: Uint64s) -> Uint64s {
-    return Uint64s { x.a & ~y.a, x.b & ~y.b }
+    return Uint64s { a: x.a & ~y.a, b: x.b & ~y.b }
 }
 
 // Uint64s.equal returns a mask indicating where x and y are equal.
@@ -2838,44 +2858,44 @@ export function (x: Uint64s).len() -> integer {
 
 // Uint64s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Uint64s).masked(mask: Mask64s) -> Uint64s {
-    return Uint64s { x.a & mask.a, x.b & mask.b }
+    return Uint64s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Uint64s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Uint64s).if_else(mask: Mask64s, y: Uint64s) -> Uint64s {
-    return Uint64s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Uint64s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Uint64s.not returns the bitwise NOT of x.
 export function (x: Uint64s).not() -> Uint64s {
-    return Uint64s { ~x.a, ~x.b }
+    return Uint64s { a: ~x.a, b: ~x.b }
 }
 
 // Uint64s.or returns the bitwise OR of x and y.
 export function (x: Uint64s).or(y: Uint64s) -> Uint64s {
-    return Uint64s { x.a | y.a, x.b | y.b }
+    return Uint64s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Uint64s.shift_all_left shifts all elements left by y bits.
 export function (x: Uint64s).shift_all_left(y: uint64) -> Uint64s {
-    return Uint64s { x.a << y, x.b << y }
+    return Uint64s { a: x.a << y, b: x.b << y }
 }
 
 // Uint64s.shift_all_right shifts all elements right by y bits.
 export function (x: Uint64s).shift_all_right(y: uint64) -> Uint64s {
-    return Uint64s { x.a >> y, x.b >> y }
+    return Uint64s { a: x.a >> y, b: x.b >> y }
 }
 
 // Uint64s.rotate_all_left rotates all elements left by dist bits.
 export function (x: Uint64s).rotate_all_left(dist: uint64) -> Uint64s {
     let d = dist & 63
-    return Uint64s { (x.a << d) | (x.a >> ((64 - d) & 63)), (x.b << d) | (x.b >> ((64 - d) & 63)) }
+    return Uint64s { a: (x.a << d) | (x.a >> ((64 - d) & 63)), b: (x.b << d) | (x.b >> ((64 - d) & 63)) }
 }
 
 // Uint64s.rotate_all_right rotates all elements right by dist bits.
 export function (x: Uint64s).rotate_all_right(dist: uint64) -> Uint64s {
     let d = dist & 63
-    return Uint64s { (x.a >> d) | (x.a << ((64 - d) & 63)), (x.b >> d) | (x.b << ((64 - d) & 63)) }
+    return Uint64s { a: (x.a >> d) | (x.a << ((64 - d) & 63)), b: (x.b >> d) | (x.b << ((64 - d) & 63)) }
 }
 
 // Uint64s.store stores the vector elements into the slice s.
@@ -2901,44 +2921,45 @@ export function (x: Uint64s).string() -> string {
 
 // Uint64s.sub returns the element-wise difference of x and y.
 export function (x: Uint64s).sub(y: Uint64s) -> Uint64s {
-    return Uint64s { x.a - y.a, x.b - y.b }
+    return Uint64s { a: x.a - y.a, b: x.b - y.b }
 }
 
 // Uint64s.xor returns the bitwise XOR of x and y.
 export function (x: Uint64s).xor(y: Uint64s) -> Uint64s {
-    return Uint64s { x.a ^ y.a, x.b ^ y.b }
+    return Uint64s { a: x.a ^ y.a, b: x.b ^ y.b }
 }
 
 // Uint64s.bits_to_float64 reinterprets the vector bits as a Float64s vector.
 export function (x: Uint64s).bits_to_float64() -> Float64s {
-    return Float64s { x.a, x.b }
+    return Float64s { a: x.a, b: x.b }
 }
 
 // Uint64s.bits_to_int64 reinterprets the vector bits as an Int64s vector.
 export function (x: Uint64s).bits_to_int64() -> Int64s {
-    return Int64s { x.a, x.b }
+    return Int64s { a: x.a, b: x.b }
 }
 
 // Uint64s.convert_to_int64 converts the vector elements to int64.
 export function (x: Uint64s).convert_to_int64() -> Int64s {
-    return Int64s { x.a, x.b }
+    return Int64s { a: x.a, b: x.b }
 }
 
 // Uint64s.reshape_to_uint16s reinterprets the vector bits as a Uint16s vector.
 export function (x: Uint64s).reshape_to_uint16s() -> Uint16s {
-    return Uint16s { x.a, x.b }
+    return Uint16s { a: x.a, b: x.b }
 }
 
 // Uint64s.reshape_to_uint32s reinterprets the vector bits as a Uint32s vector.
 export function (x: Uint64s).reshape_to_uint32s() -> Uint32s {
-    return Uint32s { x.a, x.b }
+    return Uint32s { a: x.a, b: x.b }
 }
 
 // Uint64s.reshape_to_uint8s reinterprets the vector bits as a Uint8s vector.
 export function (x: Uint64s).reshape_to_uint8s() -> Uint8s {
-    return Uint8s { x.a, x.b }
+    return Uint8s { a: x.a, b: x.b }
 }
 
+//go:linkname load_float32s simd.LoadFloat32s
 // load_float32s loads a slice of float32 into an Float32s vector.
 export function load_float32s(s: [float32]) -> Float32s {
     let mutable a: uint64 = 0
@@ -2955,9 +2976,10 @@ export function load_float32s(s: [float32]) -> Float32s {
             i += 1
         }
     }
-    return Float32s { a, b }
+    return Float32s { a: a, b: b }
 }
 
+//go:linkname load_float32s_part simd.LoadFloat32sPart
 // load_float32s_part loads a partial slice of float32 into an Float32s vector.
 export function load_float32s_part(s: [float32]) -> (Float32s, integer) {
     let mutable a: uint64 = 0
@@ -2978,7 +3000,7 @@ export function load_float32s_part(s: [float32]) -> (Float32s, integer) {
             i += 1
         }
     }
-    return (Float32s { a, b }, n)
+    return (Float32s { a: a, b: b }, n)
 }
 
 function (x: Float32s).get(i: integer) -> float32 {
@@ -3135,7 +3157,7 @@ export function (x: Float32s).less_equal(y: Float32s) -> Mask32s {
 
 // Float32s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Float32s).masked(mask: Mask32s) -> Float32s {
-    return Float32s { x.a & mask.a, x.b & mask.b }
+    return Float32s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Float32s.max returns the element-wise maximum of x and y.
@@ -3159,7 +3181,7 @@ export function (x: Float32s).max(y: Float32s) -> Float32s {
 
 // Float32s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Float32s).if_else(mask: Mask32s, y: Float32s) -> Float32s {
-    return Float32s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Float32s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Float32s.min returns the element-wise minimum of x and y.
@@ -3287,18 +3309,20 @@ export function (x: Float32s).sub(y: Float32s) -> Float32s {
 
 // Float32s.to_bits reinterprets the vector bits as a Uint32s vector.
 export function (x: Float32s).to_bits() -> Uint32s {
-    return Uint32s { x.a, x.b }
+    return Uint32s { a: x.a, b: x.b }
 }
 
+//go:linkname load_float64s simd.LoadFloat64s
 // load_float64s loads a slice of float64 into an Float64s vector.
 export function load_float64s(s: [float]) -> Float64s {
     let mutable a: uint64 = 0
     let mutable b: uint64 = 0
     a = math::float64bits(s[0])
     b = math::float64bits(s[1])
-    return Float64s { a, b }
+    return Float64s { a: a, b: b }
 }
 
+//go:linkname load_float64s_part simd.LoadFloat64sPart
 // load_float64s_part loads a partial slice of float64 into an Float64s vector.
 export function load_float64s_part(s: [float]) -> (Float64s, integer) {
     let n = s.length()
@@ -3310,7 +3334,7 @@ export function load_float64s_part(s: [float]) -> (Float64s, integer) {
     if n > 1 {
         b = math::float64bits(s[1])
     }
-    return (Float64s { a, b }, n)
+    return (Float64s { a: a, b: b }, n)
 }
 
 function (x: Float64s).get(i: integer) -> float {
@@ -3429,7 +3453,7 @@ export function (x: Float64s).less_equal(y: Float64s) -> Mask64s {
 
 // Float64s.masked returns a new vector with elements from x where mask is true, and zero elsewhere.
 export function (x: Float64s).masked(mask: Mask64s) -> Float64s {
-    return Float64s { x.a & mask.a, x.b & mask.b }
+    return Float64s { a: x.a & mask.a, b: x.b & mask.b }
 }
 
 // Float64s.max returns the element-wise maximum of x and y.
@@ -3454,7 +3478,7 @@ export function (x: Float64s).max(y: Float64s) -> Float64s {
 
 // Float64s.if_else returns a new vector with elements from x where mask is true, and y where mask is false.
 export function (x: Float64s).if_else(mask: Mask64s, y: Float64s) -> Float64s {
-    return Float64s { (x.a & mask.a) | (y.a & ~mask.a), (x.b & mask.b) | (y.b & ~mask.b) }
+    return Float64s { a: (x.a & mask.a) | (y.a & ~mask.a), b: (x.b & mask.b) | (y.b & ~mask.b) }
 }
 
 // Float64s.min returns the element-wise minimum of x and y.
@@ -3557,7 +3581,7 @@ export function (x: Float64s).sub(y: Float64s) -> Float64s {
 
 // Float64s.to_bits reinterprets the vector bits as a Uint64s vector.
 export function (x: Float64s).to_bits() -> Uint64s {
-    return Uint64s { x.a, x.b }
+    return Uint64s { a: x.a, b: x.b }
 }
 
 function (mutable x: &Mask8s).set(i: integer, v: boolean) {
@@ -3574,12 +3598,12 @@ function (mutable x: &Mask8s).set(i: integer, v: boolean) {
 
 // Mask8s.and returns the bitwise AND of x and y.
 export function (x: Mask8s).and(y: Mask8s) -> Mask8s {
-    return Mask8s { x.a & y.a, x.b & y.b }
+    return Mask8s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Mask8s.or returns the bitwise OR of x and y.
 export function (x: Mask8s).or(y: Mask8s) -> Mask8s {
-    return Mask8s { x.a | y.a, x.b | y.b }
+    return Mask8s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Mask8s.string returns a string representation of the vector.
@@ -3591,7 +3615,7 @@ export function (x: Mask8s).string() -> string {
 
 // Mask8s.to_int8s converts the mask to an Int8s vector.
 export function (x: Mask8s).to_int8s() -> Int8s {
-    return Int8s { x.a, x.b }
+    return Int8s { a: x.a, b: x.b }
 }
 
 function (mutable x: &Mask16s).set(i: integer, v: boolean) {
@@ -3608,12 +3632,12 @@ function (mutable x: &Mask16s).set(i: integer, v: boolean) {
 
 // Mask16s.and returns the bitwise AND of x and y.
 export function (x: Mask16s).and(y: Mask16s) -> Mask16s {
-    return Mask16s { x.a & y.a, x.b & y.b }
+    return Mask16s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Mask16s.or returns the bitwise OR of x and y.
 export function (x: Mask16s).or(y: Mask16s) -> Mask16s {
-    return Mask16s { x.a | y.a, x.b | y.b }
+    return Mask16s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Mask16s.string returns a string representation of the vector.
@@ -3625,7 +3649,7 @@ export function (x: Mask16s).string() -> string {
 
 // Mask16s.to_int16s converts the mask to an Int16s vector.
 export function (x: Mask16s).to_int16s() -> Int16s {
-    return Int16s { x.a, x.b }
+    return Int16s { a: x.a, b: x.b }
 }
 
 function (mutable x: &Mask32s).set(i: integer, v: boolean) {
@@ -3642,12 +3666,12 @@ function (mutable x: &Mask32s).set(i: integer, v: boolean) {
 
 // Mask32s.and returns the bitwise AND of x and y.
 export function (x: Mask32s).and(y: Mask32s) -> Mask32s {
-    return Mask32s { x.a & y.a, x.b & y.b }
+    return Mask32s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Mask32s.or returns the bitwise OR of x and y.
 export function (x: Mask32s).or(y: Mask32s) -> Mask32s {
-    return Mask32s { x.a | y.a, x.b | y.b }
+    return Mask32s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Mask32s.string returns a string representation of the vector.
@@ -3659,7 +3683,7 @@ export function (x: Mask32s).string() -> string {
 
 // Mask32s.to_int32s converts the mask to an Int32s vector.
 export function (x: Mask32s).to_int32s() -> Int32s {
-    return Int32s { x.a, x.b }
+    return Int32s { a: x.a, b: x.b }
 }
 
 function (mutable x: &Mask64s).set(i: integer, v: boolean) {
@@ -3674,12 +3698,12 @@ function (mutable x: &Mask64s).set(i: integer, v: boolean) {
 
 // Mask64s.and returns the bitwise AND of x and y.
 export function (x: Mask64s).and(y: Mask64s) -> Mask64s {
-    return Mask64s { x.a & y.a, x.b & y.b }
+    return Mask64s { a: x.a & y.a, b: x.b & y.b }
 }
 
 // Mask64s.or returns the bitwise OR of x and y.
 export function (x: Mask64s).or(y: Mask64s) -> Mask64s {
-    return Mask64s { x.a | y.a, x.b | y.b }
+    return Mask64s { a: x.a | y.a, b: x.b | y.b }
 }
 
 // Mask64s.string returns a string representation of the vector.
@@ -3691,17 +3715,18 @@ export function (x: Mask64s).string() -> string {
 
 // Mask64s.to_int64s converts the mask to an Int64s vector.
 export function (x: Mask64s).to_int64s() -> Int64s {
-    return Int64s { x.a, x.b }
+    return Int64s { a: x.a, b: x.b }
 }
 
+//go:linkname new_t simd.newT
 function new_t(lo: uint64, hi: uint64) -> Uint64s {
-    return Uint64s { lo, hi }
+    return Uint64s { a: lo, b: hi }
 }
 
 // Uint64s.mwl returns the 128-bit product of the lower halves of x and y
 function (x: Uint64s).mwl(y: Uint64s) -> Uint64s {
     let (hi, lo) = bits::mul64(x.a, y.a)
-    return Uint64s { lo, hi }
+    return Uint64s { a: lo, b: hi }
 }
 
 // For mK, bits J such that J mod 5 == K are set
@@ -3768,64 +3793,74 @@ const BY8 = 0x0101010101010101
 
 const BY16 = 0x0001000100010001
 
+//go:linkname broadcast_int8s simd.BroadcastInt8s
 // BroadcastInt8 fills the elements of a slice with its argument value.
 export function broadcast_int8s(x: int8) -> Int8s {
     let v = (255 & (x as uint64)) * BY8
-    return Int8s { v, v }
+    return Int8s { a: v, b: v }
 }
 
+//go:linkname broadcast_int16s simd.BroadcastInt16s
 // BroadcastInt16 fills the elements of a slice with its argument value.
 export function broadcast_int16s(x: int16) -> Int16s {
     let v = (65535 & (x as uint64)) * BY16
-    return Int16s { v, v }
+    return Int16s { a: v, b: v }
 }
 
+//go:linkname broadcast_int32s simd.BroadcastInt32s
 // BroadcastInt32 fills the elements of a slice with its argument value.
 export function broadcast_int32s(x: int32) -> Int32s {
     let mutable v = (x as uint64) & 0xffffffff
     v = (v << 32) | v
-    return Int32s { v, v }
+    return Int32s { a: v, b: v }
 }
 
+//go:linkname broadcast_int64s simd.BroadcastInt64s
 // BroadcastInt64 fills the elements of a slice with its argument value.
 export function broadcast_int64s(x: int64) -> Int64s {
     let v = x as uint64
-    return Int64s { v, v }
+    return Int64s { a: v, b: v }
 }
 
+//go:linkname broadcast_uint8s simd.BroadcastUint8s
 // BroadcastUint8 fills the elements of a slice with its argument value.
 export function broadcast_uint8s(x: uint8) -> Uint8s {
     let v = (x as uint64) * BY8
-    return Uint8s { v, v }
+    return Uint8s { a: v, b: v }
 }
 
+//go:linkname broadcast_uint16s simd.BroadcastUint16s
 // BroadcastUint16 fills the elements of a slice with its argument value.
 export function broadcast_uint16s(x: uint16) -> Uint16s {
     let v = (x as uint64) * BY16
-    return Uint16s { v, v }
+    return Uint16s { a: v, b: v }
 }
 
+//go:linkname broadcast_uint32s simd.BroadcastUint32s
 // BroadcastUint32 fills the elements of a slice with its argument value.
 export function broadcast_uint32s(x: uint32) -> Uint32s {
     let mutable v = x as uint64
     v = (v << 32) | v
-    return Uint32s { v, v }
+    return Uint32s { a: v, b: v }
 }
 
+//go:linkname broadcast_uint64s simd.BroadcastUint64s
 // BroadcastUint64 fills the elements of a slice with its argument value.
 export function broadcast_uint64s(x: uint64) -> Uint64s {
-    return Uint64s { x, x }
+    return Uint64s { a: x, b: x }
 }
 
+//go:linkname broadcast_float32s simd.BroadcastFloat32s
 // BroadcastFloat32 fills the elements of a slice with its argument value.
 export function broadcast_float32s(x: float32) -> Float32s {
     let mutable v = math::float32bits(x) as uint64
     v = (v << 32) | v
-    return Float32s { v, v }
+    return Float32s { a: v, b: v }
 }
 
+//go:linkname broadcast_float64s simd.BroadcastFloat64s
 // BroadcastFloat64 fills the elements of a slice with its argument value.
 export function broadcast_float64s(x: float) -> Float64s {
     let v = math::float64bits(x)
-    return Float64s { v, v }
+    return Float64s { a: v, b: v }
 }

@@ -52,11 +52,11 @@ export function test_write(mutable t: &testing::T) {
         }
         let err = f.write_all(tt.input)
         if err != tt.error {
-            t.common.errorf("Unexpected error:\ngot  %v\nwant %v", err, tt.error)
+            t.errorf("Unexpected error:\ngot  %v\nwant %v", err, tt.error)
         }
         let out = b.string()
         if out != tt.output {
-            t.common.errorf("#%d: out=%q want %q", n, out, tt.output)
+            t.errorf("#%d: out=%q want %q", n, out, tt.output)
         }
     }
 }
@@ -74,14 +74,14 @@ export function test_error(mutable t: &testing::T) {
     f.flush()
     let mutable err = f.error()
     if err != nil {
-        t.common.errorf("Unexpected error: %s\n", err)
+        t.errorf("Unexpected error: %s\n", err)
     }
     f = new_writer(ErrorWriter {})
     f.write(["abc"])
     f.flush()
     err = f.error()
     if err == nil {
-        t.common.error("Error should not be nil")
+        t.error("Error should not be nil")
     }
 }
 
@@ -94,7 +94,7 @@ export function benchmark_write(mutable b: &testing::B) {
             let mutable w = new_writer(&bytes::Buffer {})
             let err = w.write_all(benchmark_write_data)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             w.flush()
             i += 1

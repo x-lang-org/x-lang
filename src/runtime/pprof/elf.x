@@ -9,11 +9,15 @@ import encoding.binary
 import errors
 import fmt
 import os
+import unsafe as _
 
+//go:linkname err_bad_elf runtime/pprof.errBadELF
 let err_bad_elf = errors::new("malformed ELF binary")
 
+//go:linkname err_no_build_id runtime/pprof.errNoBuildID
 let err_no_build_id = errors::new("no NT_GNU_BUILD_ID found in ELF binary")
 
+//go:linkname elf_build_id runtime/pprof.elfBuildID
 // elf_build_id returns the GNU build ID of the named ELF binary,
 // without introducing a dependency on debug/elf and its dependencies.
 function elf_build_id(file: string) -> (string, Error) {

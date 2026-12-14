@@ -17,11 +17,13 @@ export struct PtraceRegsMips {
     export cause: uint64,
 }
 
+//go:linkname ptrace_get_regs_mips golang.org/x/sys/unix.PtraceGetRegsMips
 // ptrace_get_regs_mips fetches the registers used by mips binaries.
 export function ptrace_get_regs_mips(pid: integer, regsout: &PtraceRegsMips) -> Error {
     return ptrace_ptr(PTRACE_GETREGS, pid, 0, regsout as unsafe::Pointer)
 }
 
+//go:linkname ptrace_set_regs_mips golang.org/x/sys/unix.PtraceSetRegsMips
 // ptrace_set_regs_mips sets the registers used by mips binaries.
 export function ptrace_set_regs_mips(pid: integer, regs: &PtraceRegsMips) -> Error {
     return ptrace_ptr(PTRACE_SETREGS, pid, 0, regs as unsafe::Pointer)
@@ -38,11 +40,13 @@ export struct PtraceRegsMips64 {
     export cause: uint64,
 }
 
+//go:linkname ptrace_get_regs_mips64 golang.org/x/sys/unix.PtraceGetRegsMips64
 // ptrace_get_regs_mips64 fetches the registers used by mips64 binaries.
 export function ptrace_get_regs_mips64(pid: integer, regsout: &PtraceRegsMips64) -> Error {
     return ptrace_ptr(PTRACE_GETREGS, pid, 0, regsout as unsafe::Pointer)
 }
 
+//go:linkname ptrace_set_regs_mips64 golang.org/x/sys/unix.PtraceSetRegsMips64
 // ptrace_set_regs_mips64 sets the registers used by mips64 binaries.
 export function ptrace_set_regs_mips64(pid: integer, regs: &PtraceRegsMips64) -> Error {
     return ptrace_ptr(PTRACE_SETREGS, pid, 0, regs as unsafe::Pointer)

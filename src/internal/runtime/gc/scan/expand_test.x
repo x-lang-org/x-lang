@@ -9,9 +9,11 @@ import internal.goarch
 import internal.runtime.gc
 import internal.runtime.gc.scan
 import testing
+import unsafe as _
 
 type ExpandFunc = (integer, &gc::ObjMask, &gc::PtrMask) -> unit
 
+//go:linkname test_expand internal/runtime/gc/scan.testExpand
 function test_expand(t: &testing::T, exp_f: ExpandFunc) {
     let exp_r = scan::expand_reference
     test_objs(t, function(mutable t: &testing::T, size_class: integer, objs: &gc::ObjMask) {
@@ -21,13 +23,13 @@ function test_expand(t: &testing::T, exp_f: ExpandFunc) {
         exp_f(size_class, objs, &got)
         for i in 0..<want.length() {
             if got[i] != want[i] {
-                t.common.errorf("expansion differs from reference at bit %d", i * goarch::PTR_SIZE)
+                t.errorf("expansion differs from reference at bit %d", i * goarch::PTR_SIZE)
                 if goarch::PTR_SIZE == 4 {
-                    t.common.logf("got:  %032b", got[i])
-                    t.common.logf("want: %032b", want[i])
+                    t.logf("got:  %032b", got[i])
+                    t.logf("want: %032b", want[i])
                 } else {
-                    t.common.logf("got:  %064b", got[i])
-                    t.common.logf("want: %064b", want[i])
+                    t.logf("got:  %064b", got[i])
+                    t.logf("want: %064b", want[i])
                 }
             }
         }

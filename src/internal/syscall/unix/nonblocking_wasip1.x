@@ -9,6 +9,7 @@ module unix
 import syscall
 import unsafe as _
 
+//go:linkname is_nonblock internal/syscall/unix.IsNonblock
 export function is_nonblock(fd: integer) -> (boolean, Error) {
     let (flags, e1) = fd_fdstat_get_flags(fd)
     if e1 != nil {
@@ -17,6 +18,7 @@ export function is_nonblock(fd: integer) -> (boolean, Error) {
     return (flags & syscall::FDFLAG_NONBLOCK != 0, nil)
 }
 
+//go:linkname has_nonblock_flag internal/syscall/unix.HasNonblockFlag
 export function has_nonblock_flag(flag: integer) -> boolean {
     return flag & syscall::FDFLAG_NONBLOCK != 0
 }

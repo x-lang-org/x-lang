@@ -26,11 +26,11 @@ import cmd.go.internal.work
 // sole implementation. It is also used by tests.
 // The default behavior ("") runs 'go tool {vet,fix}'.
 // Do not access this flag directly; use `parse_tool_flag`.
-let mutable tool_flag: string = ""
+let mutable tool_flag: string
 
-let mutable diff_flag: boolean = false
+let mutable diff_flag: boolean
 
-let mutable json_flag: boolean = false
+let mutable json_flag: boolean
 
 let mutable context_flag = -1
 

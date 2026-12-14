@@ -102,7 +102,7 @@ import internal.goarch
 import internal.goexperiment
 import internal.goos
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.math
 import internal.runtime.sys
 import unsafe
@@ -111,26 +111,26 @@ const MAX_TINY_SIZE = TINY_SIZE
 
 const TINY_SIZE_CLASS_inner = TINY_SIZE_CLASS
 
-const MAX_SMALL_SIZE = gc::MAX_SMALL_SIZE
+const MAX_SMALL_SIZE = gc_pkg::MAX_SMALL_SIZE
 
-const PAGE_SIZE_inner = 1 << gc::PAGE_SHIFT
+const PAGE_SIZE_inner = 1 << gc_pkg::PAGE_SHIFT
 
 const PAGE_MASK = PAGE_SIZE_inner - 1
 
 // Unused. Left for viewcore.
 const PAGE_SIZE = PAGE_SIZE_inner
 
-const MIN_SIZE_FOR_MALLOC_HEADER = gc::MIN_SIZE_FOR_MALLOC_HEADER
+const MIN_SIZE_FOR_MALLOC_HEADER = gc_pkg::MIN_SIZE_FOR_MALLOC_HEADER
 
-const MALLOC_HEADER_SIZE = gc::MALLOC_HEADER_SIZE
+const MALLOC_HEADER_SIZE = gc_pkg::MALLOC_HEADER_SIZE
 
 // _64BIT = 1 on 64-bit systems, 0 on 32-bit systems
 const _64BIT = (1 << (~(0 as uintptr) >> 63)) / 2
 
 // Tiny allocator parameters, see "Tiny allocator" comment in malloc.go.
-const TINY_SIZE = gc::TINY_SIZE
+const TINY_SIZE = gc_pkg::TINY_SIZE
 
-const TINY_SIZE_CLASS = gc::TINY_SIZE_CLASS as int8
+const TINY_SIZE_CLASS = gc_pkg::TINY_SIZE_CLASS as int8
 
 const FIX_ALLOC_CHUNK = 16 << 10
 
@@ -325,24 +325,30 @@ const RANDOMIZE_HEAP_BASE = goexperiment::RANDOMIZED_HEAP_BASE64 and goarch::PTR
 // heap base address.
 const RAND_HEAP_BASE_PREFIX_MASK = ~((0xff << (HEAP_ADDR_BITS - 8)) as uintptr)
 
+//go:linkname phys_page_size runtime.physPageSize
 // phys_page_size is the size in bytes of the OS's physical pages.
 // Mapping and unmapping operations must be done at multiples of
 // physPageSize.
 // This must be set by the OS init code (typically in osinit) before
 // mallocinit.
-let mutable phys_page_size: uintptr = 0
+let mutable phys_page_size: uintptr
 
-let mutable phys_huge_page_size: uintptr = 0
+//go:linkname phys_huge_page_size runtime.physHugePageSize
+let mutable phys_huge_page_size: uintptr
 
-let mutable phys_huge_page_shift: uint = 0
+//go:linkname phys_huge_page_shift runtime.physHugePageShift
+let mutable phys_huge_page_shift: uint
 
+//go:linkname heap_rand_seed runtime.heapRandSeed
 // heap_rand_seed is a random value that is populated in mallocinit if
 // randomizeHeapBase is set. It is used in mallocinit, and mheap.grow, to
 // randomize the base heap address.
-let mutable heap_rand_seed: uintptr = 0
+let mutable heap_rand_seed: uintptr
 
-let mutable heap_rand_seed_bits_remaining: integer = 0
+//go:linkname heap_rand_seed_bits_remaining runtime.heapRandSeedBitsRemaining
+let mutable heap_rand_seed_bits_remaining: integer
 
+//go:linkname next_heap_rand_bits runtime.nextHeapRandBits
 function next_heap_rand_bits(bits: integer) -> uintptr {
     if bits > heap_rand_seed_bits_remaining {
         throw("not enough heapRandSeed bits remaining")
@@ -354,7 +360,7 @@ function next_heap_rand_bits(bits: integer) -> uintptr {
 }
 
 function mallocinit() {
-    if gc::size_class_to_size[TINY_SIZE_CLASS_inner] != MAX_TINY_SIZE {
+    if gc_pkg::size_class_to_size[TINY_SIZE_CLASS_inner] != MAX_TINY_SIZE {
         throw("bad TinySizeClass")
     }
     if HEAP_ARENA_BITMAP_WORDS & (HEAP_ARENA_BITMAP_WORDS - 1) != 0 {
@@ -399,11 +405,11 @@ function mallocinit() {
     let mutable size_classes_up_to_min_size_for_malloc_header_are_one_page = true
     {
         let mutable i = 0
-        while i < gc::size_class_to_size.length() {
-            if gc::size_class_to_n_pages[i] > 1 {
+        while i < gc_pkg::size_class_to_size.length() {
+            if gc_pkg::size_class_to_n_pages[i] > 1 {
                 size_classes_up_to_min_size_for_malloc_header_are_one_page = false
             }
-            if gc::MIN_SIZE_FOR_MALLOC_HEADER == gc::size_class_to_size[i] as uintptr {
+            if gc_pkg::MIN_SIZE_FOR_MALLOC_HEADER == gc_pkg::size_class_to_size[i] as uintptr {
                 min_size_for_malloc_header_is_size_class = true
                 break
             }
@@ -416,7 +422,7 @@ function mallocinit() {
     if not size_classes_up_to_min_size_for_malloc_header_are_one_page {
         throw("expected all size classes up to min size for malloc header to fit in one-page spans")
     }
-    if gc::MIN_SIZE_FOR_MALLOC_HEADER / goarch::PTR_SIZE > 8 * goarch::PTR_SIZE {
+    if gc_pkg::MIN_SIZE_FOR_MALLOC_HEADER / goarch::PTR_SIZE > 8 * goarch::PTR_SIZE {
         throw("max pointer/scan bitmap size for headerless objects is too large")
     }
     if MIN_TAG_BITS > TAG_BITS {
@@ -632,7 +638,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
         while ri <= arena_index((v as uintptr) + size - 1) {
             let mutable l2 = h.arenas[ri.l1()]
             if l2 == nil {
-                l2 = sys_alloc_os(unsafe::sizeof(*l2), "heap index") as &[&HeapArena; 4194304]
+                l2 = sys_alloc_os(unsafe::sizeof(*l2), "heap index") as &[&HeapArena; 1 << ARENA_L2_BITS]
                 if l2 == nil {
                     throw("out of memory allocating heap arena map")
                 }
@@ -697,7 +703,7 @@ function (mutable h: &Mheap).enable_metadata_huge_pages() {
     h.arenas_huge_pages = true
     unlock(&h.lock)
     for i in 0..<h.arenas.length() {
-        let l2 = atomic::loadp((&h.arenas[i]) as unsafe::Pointer) as &[&HeapArena; 4194304]
+        let l2 = atomic::loadp((&h.arenas[i]) as unsafe::Pointer) as &[&HeapArena; 1 << ARENA_L2_BITS]
         if l2 == nil {
             continue
         }
@@ -706,8 +712,9 @@ function (mutable h: &Mheap).enable_metadata_huge_pages() {
 }
 
 // base address for all 0-byte allocations
-let mutable zerobase: uintptr = 0
+let mutable zerobase: uintptr
 
+//go:linkname next_free_fast runtime.nextFreeFast
 // next_free_fast returns the next free object if one is quickly available.
 // Otherwise it returns 0.
 function next_free_fast(mutable s: &Mspan) -> Gclinkptr {
@@ -801,7 +808,7 @@ const RUNTIME_FREEGC_ENABLED = goexperiment::RUNTIME_FREEGC and not ASANENABLED 
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mallocgc
+//go:linkname mallocgc runtime.mallocgc
 function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -844,7 +851,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     let mutable x: unsafe::Pointer = nil
     let mutable elemsize: uintptr = 0
     if SIZE_SPECIALIZED_MALLOC_ENABLED {
-        if size <= MAX_SMALL_SIZE - gc::MALLOC_HEADER_SIZE {
+        if size <= MAX_SMALL_SIZE - gc_pkg::MALLOC_HEADER_SIZE {
             if typ == nil or not typ.pointers() {
                 (x, elemsize) = mallocgc_small_noscan(size, typ, needzero)
             } else {
@@ -861,7 +868,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
             (x, elemsize) = mallocgc_large(size, typ, needzero)
         }
     } else {
-        if size <= MAX_SMALL_SIZE - gc::MALLOC_HEADER_SIZE {
+        if size <= MAX_SMALL_SIZE - gc_pkg::MALLOC_HEADER_SIZE {
             if typ == nil or not typ.pointers() {
                 let gp = getg()
                 if size < MAX_TINY_SIZE and gp.secret == 0 {
@@ -895,8 +902,8 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     }
     if ASANENABLED {
         let mutable frag = elemsize - size
-        if typ != nil and typ.pointers() and not heap_bits_in_span(elemsize) and size <= MAX_SMALL_SIZE - gc::MALLOC_HEADER_SIZE {
-            frag -= gc::MALLOC_HEADER_SIZE
+        if typ != nil and typ.pointers() and not heap_bits_in_span(elemsize) and size <= MAX_SMALL_SIZE - gc_pkg::MALLOC_HEADER_SIZE {
+            frag -= gc_pkg::MALLOC_HEADER_SIZE
         }
         asanpoison(unsafe::add(x, size - asan_rz), asan_rz)
         asanunpoison(x, size - asan_rz)
@@ -918,6 +925,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     return x
 }
 
+//go:linkname mallocgc_tiny runtime.mallocgcTiny
 function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -990,6 +998,7 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
     return (x, span.elemsize)
 }
 
+//go:linkname mallocgc_small_noscan runtime.mallocgcSmallNoscan
 function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1007,12 +1016,12 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
     let mutable check_gc_trigger = false
     let mutable c = get_m_cache(mp)
     let mutable sizeclass: uint8 = 0
-    if size <= gc::SMALL_SIZE_MAX - 8 {
-        sizeclass = gc::size_to_size_class8[div_round_up(size, gc::SMALL_SIZE_DIV)]
+    if size <= gc_pkg::SMALL_SIZE_MAX - 8 {
+        sizeclass = gc_pkg::size_to_size_class8[div_round_up(size, gc_pkg::SMALL_SIZE_DIV)]
     } else {
-        sizeclass = gc::size_to_size_class128[div_round_up(size - gc::SMALL_SIZE_MAX, gc::LARGE_SIZE_DIV)]
+        sizeclass = gc_pkg::size_to_size_class128[div_round_up(size - gc_pkg::SMALL_SIZE_MAX, gc_pkg::LARGE_SIZE_DIV)]
     }
-    size = gc::size_class_to_size[sizeclass] as uintptr
+    size = gc_pkg::size_class_to_size[sizeclass] as uintptr
     let spc = make_span_class(sizeclass, true)
     let mutable span = c.alloc[spc]
     if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(spc) {
@@ -1052,6 +1061,7 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
     return (x, size)
 }
 
+//go:linkname mallocgc_small_noscan_reuse runtime.mallocgcSmallNoscanReuse
 // mallocgc_small_noscan_reuse returns a previously freed noscan object after preparing it for reuse.
 // It must only be called if hasReusableNoscan returned true.
 function mallocgc_small_noscan_reuse(mutable c: &Mcache, mutable span: &Mspan, spc: SpanClass, size: uintptr, needzero: boolean) -> unsafe::Pointer {
@@ -1071,6 +1081,7 @@ function mallocgc_small_noscan_reuse(mutable c: &Mcache, mutable span: &Mspan, s
     return x
 }
 
+//go:linkname mallocgc_small_scan_no_header runtime.mallocgcSmallScanNoHeader
 function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1090,7 +1101,7 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
     mp.mallocing = 1
     let mutable check_gc_trigger = false
     let mutable c = get_m_cache(mp)
-    let sizeclass = gc::size_to_size_class8[div_round_up(size, gc::SMALL_SIZE_DIV)]
+    let sizeclass = gc_pkg::size_to_size_class8[div_round_up(size, gc_pkg::SMALL_SIZE_DIV)]
     let spc = make_span_class(sizeclass, false)
     let mutable span = c.alloc[spc]
     let mutable v = next_free_fast(span)
@@ -1106,7 +1117,7 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
     } else {
         c.scan_alloc += heap_set_type_no_header(x as uintptr, size, typ, span)
     }
-    size = gc::size_class_to_size[sizeclass] as uintptr
+    size = gc_pkg::size_class_to_size[sizeclass] as uintptr
     publication_barrier()
     if write_barrier.enabled {
         gcmarknewobject(span, x as uintptr)
@@ -1130,6 +1141,7 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
     return (x, size)
 }
 
+//go:linkname mallocgc_small_scan_header runtime.mallocgcSmallScanHeader
 function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1149,14 +1161,14 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
     mp.mallocing = 1
     let mutable check_gc_trigger = false
     let mutable c = get_m_cache(mp)
-    size += gc::MALLOC_HEADER_SIZE
+    size += gc_pkg::MALLOC_HEADER_SIZE
     let mutable sizeclass: uint8 = 0
-    if size <= gc::SMALL_SIZE_MAX - 8 {
-        sizeclass = gc::size_to_size_class8[div_round_up(size, gc::SMALL_SIZE_DIV)]
+    if size <= gc_pkg::SMALL_SIZE_MAX - 8 {
+        sizeclass = gc_pkg::size_to_size_class8[div_round_up(size, gc_pkg::SMALL_SIZE_DIV)]
     } else {
-        sizeclass = gc::size_to_size_class128[div_round_up(size - gc::SMALL_SIZE_MAX, gc::LARGE_SIZE_DIV)]
+        sizeclass = gc_pkg::size_to_size_class128[div_round_up(size - gc_pkg::SMALL_SIZE_MAX, gc_pkg::LARGE_SIZE_DIV)]
     }
-    size = gc::size_class_to_size[sizeclass] as uintptr
+    size = gc_pkg::size_class_to_size[sizeclass] as uintptr
     let spc = make_span_class(sizeclass, false)
     let mutable span = c.alloc[spc]
     let mutable v = next_free_fast(span)
@@ -1168,8 +1180,8 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
         memclr_no_heap_pointers(x, size)
     }
     let header = x as &&Type
-    x = add(x, gc::MALLOC_HEADER_SIZE)
-    c.scan_alloc += heap_set_type_small_header(x as uintptr, size - gc::MALLOC_HEADER_SIZE, typ, header, span)
+    x = add(x, gc_pkg::MALLOC_HEADER_SIZE)
+    c.scan_alloc += heap_set_type_small_header(x as uintptr, size - gc_pkg::MALLOC_HEADER_SIZE, typ, header, span)
     publication_barrier()
     if write_barrier.enabled {
         gcmarknewobject(span, x as uintptr)
@@ -1193,6 +1205,7 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
     return (x, size)
 }
 
+//go:linkname mallocgc_large runtime.mallocgcLarge
 function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1241,6 +1254,7 @@ function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boo
     return (x, size)
 }
 
+//go:linkname pre_mallocgc_debug runtime.preMallocgcDebug
 function pre_mallocgc_debug(size: uintptr, typ: &Type) -> unsafe::Pointer {
     if debug.sbrk != 0 {
         let mutable align = 16 as uintptr
@@ -1263,6 +1277,7 @@ function pre_mallocgc_debug(size: uintptr, typ: &Type) -> unsafe::Pointer {
     return nil
 }
 
+//go:linkname post_mallocgc_debug runtime.postMallocgcDebug
 function post_mallocgc_debug(x: unsafe::Pointer, elemsize: uintptr, typ: &Type) {
     if inittrace.active and inittrace.id == getg().goid {
         inittrace.bytes += elemsize as uint64
@@ -1279,6 +1294,7 @@ function post_mallocgc_debug(x: unsafe::Pointer, elemsize: uintptr, typ: &Type) 
     }
 }
 
+//go:linkname add_assist_credit runtime.addAssistCredit
 // add_assist_credit is like deductAssistCredit,
 // but adds credit rather than removes,
 // and never calls gcAssistAlloc.
@@ -1379,10 +1395,10 @@ function freegc(ptr: unsafe::Pointer, mutable size: uintptr, noscan: boolean) ->
         size += MALLOC_HEADER_SIZE
     }
     let mutable sizeclass: uint8 = 0
-    if size <= gc::SMALL_SIZE_MAX - 8 {
-        sizeclass = gc::size_to_size_class8[div_round_up(size, gc::SMALL_SIZE_DIV)]
+    if size <= gc_pkg::SMALL_SIZE_MAX - 8 {
+        sizeclass = gc_pkg::size_to_size_class8[div_round_up(size, gc_pkg::SMALL_SIZE_DIV)]
     } else {
-        sizeclass = gc::size_to_size_class128[div_round_up(size - gc::SMALL_SIZE_MAX, gc::LARGE_SIZE_DIV)]
+        sizeclass = gc_pkg::size_to_size_class128[div_round_up(size - gc_pkg::SMALL_SIZE_MAX, gc_pkg::LARGE_SIZE_DIV)]
     }
     let spc = make_span_class(sizeclass, noscan)
     let mutable s = c.alloc[spc]
@@ -1433,6 +1449,7 @@ function (mutable c: &Mcache).next_reusable_no_scan(mutable s: &Mspan, spc: Span
     return (v, span)
 }
 
+//go:linkname double_check_next_reusable runtime.doubleCheckNextReusable
 // double_check_next_reusable checks some invariants.
 // TODO(thepudds): will probably delete some of this. Can mostly be ignored for review.
 function double_check_next_reusable(v: Gclinkptr) {
@@ -1465,6 +1482,7 @@ function double_check_next_reusable(v: Gclinkptr) {
     }
 }
 
+//go:linkname reusable_size runtime.reusableSize
 // reusable_size reports if size is a currently supported size for a reusable object.
 function reusable_size(size: uintptr) -> boolean {
     if size < MAX_TINY_SIZE or size > MAX_SMALL_SIZE - MALLOC_HEADER_SIZE {
@@ -1473,6 +1491,7 @@ function reusable_size(size: uintptr) -> boolean {
     return true
 }
 
+//go:linkname memclr_no_heap_pointers_chunked runtime.memclrNoHeapPointersChunked
 // memclr_no_heap_pointers_chunked repeatedly calls memclrNoHeapPointers
 // on chunks of the buffer to be zeroed, with opportunities for preemption
 // along the way.  memclrNoHeapPointers contains no safepoints and also
@@ -1522,12 +1541,12 @@ function maps_newobject(typ: &Type) -> unsafe::Pointer {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_unsafe_New reflect.unsafe_New
+//go:linkname reflect_unsafe_new reflect.unsafe_New
 function reflect_unsafe_new(typ: &Type) -> unsafe::Pointer {
     return mallocgc(typ.size_, typ, true)
 }
 
-//go:linkname reflectlite_unsafe_New internal/reflectlite.unsafe_New
+//go:linkname reflectlite_unsafe_new internal/reflectlite.unsafe_New
 function reflectlite_unsafe_new(typ: &Type) -> unsafe::Pointer {
     return mallocgc(typ.size_, typ, true)
 }
@@ -1541,7 +1560,7 @@ function reflectlite_unsafe_new(typ: &Type) -> unsafe::Pointer {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname newarray
+//go:linkname newarray runtime.newarray
 function newarray(typ: &Type, n: integer) -> unsafe::Pointer {
     if n == 1 {
         return mallocgc(typ.size_, typ, true)
@@ -1565,7 +1584,7 @@ function newarray(typ: &Type, n: integer) -> unsafe::Pointer {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_unsafe_NewArray reflect.unsafe_NewArray
+//go:linkname reflect_unsafe_new_array reflect.unsafe_NewArray
 function reflect_unsafe_new_array(typ: &Type, n: integer) -> unsafe::Pointer {
     return newarray(typ, n)
 }
@@ -1588,6 +1607,7 @@ function profilealloc(mp: &M, x: unsafe::Pointer, size: uintptr) {
     m_prof_malloc(mp, x, size)
 }
 
+//go:linkname next_sample runtime.nextSample
 // next_sample returns the next sampling point for heap profiling. The goal is
 // to sample allocations on average every MemProfileRate bytes, but with a
 // completely random distribution over the allocation timeline; this
@@ -1639,16 +1659,18 @@ struct PersistentAlloc {
     off: uintptr,
 }
 
-let mutable global_alloc = struct { mutex: Mutex, persistent_alloc: PersistentAlloc } {}
+//go:linkname global_alloc runtime.globalAlloc
+let mutable global_alloc: struct { mutex: Mutex, persistent_alloc: PersistentAlloc }
 
 // PERSISTENT_CHUNK_SIZE is the number of bytes we allocate when we grow
 // a persistentAlloc.
 const PERSISTENT_CHUNK_SIZE = 256 << 10
 
+//go:linkname persistent_chunks runtime.persistentChunks
 // persistent_chunks is a list of all the persistent chunks we have
 // allocated. The list is maintained through the first word in the
 // persistent chunk. This is updated atomically.
-let mutable persistent_chunks: &NotInHeap = nil
+let mutable persistent_chunks: &NotInHeap
 
 // Wrapper around sysAlloc that can allocate small chunks.
 // There is no associated free operation.
@@ -1728,6 +1750,7 @@ function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_sta
     return p
 }
 
+//go:linkname in_persistent_alloc runtime.inPersistentAlloc
 // in_persistent_alloc reports whether p points to memory allocated by
 // persistentalloc. This must be nosplit because it is called by the
 // cgo checker code, which is called by the write barrier code.
@@ -1797,6 +1820,7 @@ function (p: &NotInHeap).add(bytes: uintptr) -> &NotInHeap {
     return ((p as unsafe::Pointer as uintptr) + bytes) as unsafe::Pointer as &NotInHeap
 }
 
+//go:linkname red_zone_size runtime.redZoneSize
 // red_zone_size computes the size of the redzone for a given allocation.
 // Refer to the implementation of the compiler-rt.
 function red_zone_size(user_size: uintptr) -> uintptr {

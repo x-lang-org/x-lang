@@ -464,20 +464,14 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Array/OneLarge",
     raw: "[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\",\"H\",\"I\",\"J\",\"K\",\"L\",\"M\",\"N\",\"O\",\"P\",\"Q\",\"R\",\"S\",\"T\",\"U\",\"V\",\"W\",\"X\",\"Y\",\"Z\"]" as [byte],
-    val: addr([
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R",
-        "S", "T", "U", "V", "W", "X", "Y", "Z"
-    ]),
+    val: addr(([string; 26]) { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" }),
     new: function() -> any {
         return &([string; 26])::zero()
     },
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Array/ManySmall",
     raw: "[[\"A\"],[\"B\"],[\"C\"],[\"D\"],[\"E\"],[\"F\"],[\"G\"],[\"H\"],[\"I\"],[\"J\"],[\"K\"],[\"L\"],[\"M\"],[\"N\"],[\"O\"],[\"P\"],[\"Q\"],[\"R\"],[\"S\"],[\"T\"],[\"U\"],[\"V\"],[\"W\"],[\"X\"],[\"Y\"],[\"Z\"]]" as [byte],
-    val: addr([
-        ["A"], ["B"], ["C"], ["D"], ["E"], ["F"], ["G"], ["H"], ["I"], ["J"], ["K"], ["L"], ["M"],
-        ["N"], ["O"], ["P"], ["Q"], ["R"], ["S"], ["T"], ["U"], ["V"], ["W"], ["X"], ["Y"], ["Z"]
-    ]),
+    val: addr(([[string; 1]; 26]) { ([string; 1]) { "A" }, ([string; 1]) { "B" }, ([string; 1]) { "C" }, ([string; 1]) { "D" }, ([string; 1]) { "E" }, ([string; 1]) { "F" }, ([string; 1]) { "G" }, ([string; 1]) { "H" }, ([string; 1]) { "I" }, ([string; 1]) { "J" }, ([string; 1]) { "K" }, ([string; 1]) { "L" }, ([string; 1]) { "M" }, ([string; 1]) { "N" }, ([string; 1]) { "O" }, ([string; 1]) { "P" }, ([string; 1]) { "Q" }, ([string; 1]) { "R" }, ([string; 1]) { "S" }, ([string; 1]) { "T" }, ([string; 1]) { "U" }, ([string; 1]) { "V" }, ([string; 1]) { "W" }, ([string; 1]) { "X" }, ([string; 1]) { "Y" }, ([string; 1]) { "Z" } }),
     new: function() -> any {
         return &([[string; 1]; 26])::zero()
     },
@@ -495,11 +489,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Bytes/Array",
     raw: "\"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\"" as [byte],
-    val: addr([
-        0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9,
-        0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52,
-        0xb8, 0x55
-    ]),
+    val: addr(([byte; 32]) { 0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9, 0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52, 0xb8, 0x55 }),
     new: function() -> any {
         return &([byte; 32])::zero()
     },
@@ -577,7 +567,7 @@ struct JsonArshalerV2 {
 }
 
 export function (JsonArshalerV2).marshal_json_to(mutable enc: &jsontext::Encoder) -> Error {
-    return enc.write_token(jsontext::string("method"))
+    return enc.write_token(jsontext::string_val("method"))
 }
 
 export function (&JsonArshalerV2).unmarshal_json_from(mutable dec: &jsontext::Decoder) -> Error {
@@ -768,11 +758,11 @@ function must_decode_tokens(t: testing::TB, data: [byte]) -> [jsontext::Token] {
         }
         when tok.kind() is {
             '"' => {
-                tokens = tokens.appending(jsontext::string(tok.string()))
+                tokens = tokens.appending(jsontext::string_val(tok.string()))
             }
             '0' => {
                 let (f, _) = tok.float()
-                tokens = tokens.appending(jsontext::float(f))
+                tokens = tokens.appending(jsontext::float_val(f))
             }
             _ => {
                 tokens = tokens.appending(tok.clone())
@@ -941,7 +931,7 @@ function run_value(tb: testing::TB) {
     run_test_or_bench(tb, "IsValid", len64(data), function(tb: testing::TB) {
         (data as jsontext::Value).is_valid()
     })
-    let methods: [struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error }] = [struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Compact", format: &jsontext::Value::compact }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Indent", format: &jsontext::Value::indent }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Canonicalize", format: &jsontext::Value::canonicalize }]
+    let methods: [struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error }] = [struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Compact", format: (&jsontext::Value)::compact }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Indent", format: (&jsontext::Value)::indent }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Canonicalize", format: (&jsontext::Value)::canonicalize }]
     let mutable v: jsontext::Value = nil
     for method in methods {
         run_test_or_bench(tb, method.name, len64(data), function(tb: testing::TB) {

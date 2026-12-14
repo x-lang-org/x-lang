@@ -26,7 +26,7 @@ export function test_quote_rune(mutable t: &testing::T) {
     for tt in tests {
         let got = quote_rune(tt.in as [byte])
         if got != tt.want {
-            t.common.errorf("quoteRune(%q) = %s, want %s", tt.in, got, tt.want)
+            t.errorf("quoteRune(%q) = %s, want %s", tt.in, got, tt.want)
         }
     }
 }
@@ -39,7 +39,7 @@ export function test_compare_utf16(mutable t: &testing::T) {
             let got = compare_utf16(si as [byte], sj as [byte])
             let want = cmp::compare(i, j)
             if got != want {
-                t.common.errorf("CompareUTF16(%q, %q) = %v, want %v", si, sj, got, want)
+                t.errorf("CompareUTF16(%q, %q) = %v, want %v", si, sj, got, want)
             }
         }
     }
@@ -60,7 +60,7 @@ export function fuzz_compare_utf16(mutable f: &testing::F) {
         let got = compare_utf16(s1, s2)
         let want = compare_utf16_simple(s1, s2)
         if got != want and utf8::valid(s1) and utf8::valid(s2) {
-            t.common.errorf("CompareUTF16(%q, %q) = %v, want %v", s1, s2, got, want)
+            t.errorf("CompareUTF16(%q, %q) = %v, want %v", s1, s2, got, want)
         }
     })
 }
@@ -83,7 +83,7 @@ export function test_truncate_pointer(mutable t: &testing::T) {
     for tt in tests {
         let got = truncate_pointer(tt.in, 10)
         if got != tt.want {
-            t.common.errorf("TruncatePointer(%q) = %q, want %q", tt.in, got, tt.want)
+            t.errorf("TruncatePointer(%q) = %q, want %q", tt.in, got, tt.want)
         }
     }
 }

@@ -16,9 +16,12 @@ import io
 import log
 import os
 import strings
+import unsafe as _
 
+//go:linkname reg_names386 runtime.regNames386
 let reg_names386 = ["AX", "CX", "DX", "BX", "SP", "BP", "SI", "DI", "X0", "X1", "X2", "X3", "X4", "X5", "X6", "X7"]
 
+//go:linkname reg_names_amd64 runtime.regNamesAMD64
 let reg_names_amd64 = [
     "AX", "CX", "DX", "BX", "SP", "BP", "SI", "DI", "R8", "R9", "R10", "R11", "R12", "R13",
     "R14", "R15", "X0", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "X8", "X9", "X10", "X11",
@@ -43,6 +46,7 @@ let arches = {
     "wasm": gen_wasm,
 }
 
+//go:linkname be_le runtime.beLe
 let be_le = { "mips64x": true, "mipsx": true, "ppc64x": true }
 
 function main() {
@@ -109,6 +113,7 @@ function (g: &Gen).label(l: string) {
     fmt::fprintf(g.w, "%s\n", l)
 }
 
+//go:linkname write_x_regs runtime.writeXRegs
 // write_x_regs writes an architecture xregs file.
 function write_x_regs(arch: string, l: &Layout) {
     let mutable code = bytes::Buffer {}
@@ -301,6 +306,7 @@ function gen386(g: &Gen) {
     p("RET")
 }
 
+//go:linkname gen_amd64 runtime.genAMD64
 function gen_amd64(g: &Gen) {
     const X_REG = "AX"
     let p = g.p
@@ -399,6 +405,7 @@ function gen_amd64(g: &Gen) {
     p("RET")
 }
 
+//go:linkname gen_arm runtime.genARM
 function gen_arm(mutable g: &Gen) {
     let p = g.p
     let mutable l = Layout { sp: "R13", stack: 4 }
@@ -440,6 +447,7 @@ function gen_arm(mutable g: &Gen) {
     p("UNDEF")
 }
 
+//go:linkname gen_arm64 runtime.genARM64
 function gen_arm64(g: &Gen) {
     const V_REG = "R0"
     let p = g.p
@@ -453,7 +461,7 @@ function gen_arm64(g: &Gen) {
                 continue
             }
             let regs: [RegInfo] = [RegInfo { name: fmt::sprintf("R%d", i), size: 8 }, RegInfo { name: fmt::sprintf("R%d", i + 1), size: 8 }]
-            l.add2("STP", "LDP", regs, ["(", ")"], false)
+            l.add2("STP", "LDP", regs, ([string; 2]) { "(", ")" }, false)
             i += 2
         }
     }
@@ -464,7 +472,7 @@ function gen_arm64(g: &Gen) {
         let mutable i = 0
         while i < 31 {
             let regs: [RegInfo] = [RegInfo { name: fmt::sprintf("V%d", i), suffix: ".B16", size: 16, pos: 64 }, RegInfo { name: fmt::sprintf("V%d", i + 1), suffix: ".B16", size: 16, pos: 64 }, RegInfo { name: fmt::sprintf("V%d", i + 2), suffix: ".B16", size: 16, pos: 64 }, RegInfo { name: fmt::sprintf("V%d", i + 3), suffix: ".B16", size: 16, pos: 64 }]
-            l_v_regs.add2("VST1.P", "VLD1.P", regs, ["[", "]"], true)
+            l_v_regs.add2("VST1.P", "VLD1.P", regs, ([string; 2]) { "[", "]" }, true)
             i += 4
         }
     }
@@ -501,6 +509,7 @@ function gen_arm64(g: &Gen) {
     p("RET (R27)")
 }
 
+//go:linkname gen_mips runtime.genMIPS
 function gen_mips(g: &Gen, _64bit: boolean) {
     let p = g.p
     let mutable mov = "MOVW"
@@ -562,6 +571,7 @@ function gen_mips(g: &Gen, _64bit: boolean) {
     p("JMP (R23)")
 }
 
+//go:linkname gen_loong64 runtime.genLoong64
 function gen_loong64(g: &Gen) {
     const X_REG = "R4"
     let p = g.p
@@ -669,6 +679,7 @@ function gen_loong64(g: &Gen) {
     p("JMP (R30)")
 }
 
+//go:linkname gen_ppc64 runtime.genPPC64
 function gen_ppc64(g: &Gen) {
     let p = g.p
     let mutable l = Layout { sp: "R1", stack: 32 + 8 }
@@ -712,6 +723,7 @@ function gen_ppc64(g: &Gen) {
     p("JMP (CTR)")
 }
 
+//go:linkname gen_riscv64 runtime.genRISCV64
 function gen_riscv64(g: &Gen) {
     let p = g.p
     let mutable l = Layout { sp: "X2", stack: 8 }
@@ -746,6 +758,7 @@ function gen_riscv64(g: &Gen) {
     p("JMP (X31)")
 }
 
+//go:linkname gen_s390_x runtime.genS390X
 function gen_s390_x(g: &Gen) {
     let p = g.p
     let mutable l = Layout { sp: "R15", stack: 16 }
@@ -773,12 +786,14 @@ function gen_s390_x(g: &Gen) {
     p("JMP (R10)")
 }
 
+//go:linkname gen_wasm runtime.genWasm
 function gen_wasm(g: &Gen) {
     let p = g.p
     p("// No async preemption on wasm")
     p("UNDEF")
 }
 
+//go:linkname not_implemented runtime.notImplemented
 function not_implemented(g: &Gen) {
     let p = g.p
     p("// Not implemented yet")

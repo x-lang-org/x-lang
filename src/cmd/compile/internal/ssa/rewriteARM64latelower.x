@@ -3,6 +3,9 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteARM64latelower.go
 module ssa
 
+import unsafe as _
+
+//go:linkname rewrite_value_arm64latelower cmd/compile/internal/ssa.rewriteValueARM64latelower
 function rewrite_value_arm64latelower(v: &Value) -> boolean {
     when v.op is {
         OP_ARM64_ADD_SCONSTFLAGS => {
@@ -75,6 +78,7 @@ function rewrite_value_arm64latelower(v: &Value) -> boolean {
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_add_sconstflags cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64ADDSconstflags
 function rewrite_value_arm64latelower_op_arm64_add_sconstflags(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -94,6 +98,7 @@ function rewrite_value_arm64latelower_op_arm64_add_sconstflags(mutable v: &Value
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_ad_dconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64ADDconst
 function rewrite_value_arm64latelower_op_arm64_ad_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -113,6 +118,7 @@ function rewrite_value_arm64latelower_op_arm64_ad_dconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_an_dconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64ANDconst
 function rewrite_value_arm64latelower_op_arm64_an_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -132,6 +138,7 @@ function rewrite_value_arm64latelower_op_arm64_an_dconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_cmn_wconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64CMNWconst
 function rewrite_value_arm64latelower_op_arm64_cmn_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -151,6 +158,7 @@ function rewrite_value_arm64latelower_op_arm64_cmn_wconst(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_cm_nconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64CMNconst
 function rewrite_value_arm64latelower_op_arm64_cm_nconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -170,6 +178,7 @@ function rewrite_value_arm64latelower_op_arm64_cm_nconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_cmp_wconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64CMPWconst
 function rewrite_value_arm64latelower_op_arm64_cmp_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -189,6 +198,7 @@ function rewrite_value_arm64latelower_op_arm64_cmp_wconst(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_cm_pconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64CMPconst
 function rewrite_value_arm64latelower_op_arm64_cm_pconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -208,6 +218,7 @@ function rewrite_value_arm64latelower_op_arm64_cm_pconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_movb_ureg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVBUreg
 function rewrite_value_arm64latelower_op_arm64_movb_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -352,6 +363,7 @@ function rewrite_value_arm64latelower_op_arm64_movb_ureg(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_mov_breg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVBreg
 function rewrite_value_arm64latelower_op_arm64_mov_breg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -384,6 +396,7 @@ function rewrite_value_arm64latelower_op_arm64_mov_breg(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_mov_dconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVDconst
 function rewrite_value_arm64latelower_op_arm64_mov_dconst(mutable v: &Value) -> boolean {
     loop {
         if aux_int_to_int64(v.aux_int) != 0 {
@@ -395,6 +408,7 @@ function rewrite_value_arm64latelower_op_arm64_mov_dconst(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_mov_dnop cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVDnop
 function rewrite_value_arm64latelower_op_arm64_mov_dnop(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -409,6 +423,7 @@ function rewrite_value_arm64latelower_op_arm64_mov_dnop(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_mov_dreg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVDreg
 function rewrite_value_arm64latelower_op_arm64_mov_dreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -423,6 +438,7 @@ function rewrite_value_arm64latelower_op_arm64_mov_dreg(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_movh_ureg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVHUreg
 function rewrite_value_arm64latelower_op_arm64_movh_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -491,6 +507,7 @@ function rewrite_value_arm64latelower_op_arm64_movh_ureg(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_mov_hreg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVHreg
 function rewrite_value_arm64latelower_op_arm64_mov_hreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -586,6 +603,7 @@ function rewrite_value_arm64latelower_op_arm64_mov_hreg(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_movw_ureg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVWUreg
 function rewrite_value_arm64latelower_op_arm64_movw_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -698,6 +716,7 @@ function rewrite_value_arm64latelower_op_arm64_movw_ureg(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_mov_wreg cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64MOVWreg
 function rewrite_value_arm64latelower_op_arm64_mov_wreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -856,6 +875,7 @@ function rewrite_value_arm64latelower_op_arm64_mov_wreg(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_o_rconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64ORconst
 function rewrite_value_arm64latelower_op_arm64_o_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -875,6 +895,7 @@ function rewrite_value_arm64latelower_op_arm64_o_rconst(mutable v: &Value) -> bo
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_sl_lconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64SLLconst
 function rewrite_value_arm64latelower_op_arm64_sl_lconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -889,6 +910,7 @@ function rewrite_value_arm64latelower_op_arm64_sl_lconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_su_bconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64SUBconst
 function rewrite_value_arm64latelower_op_arm64_su_bconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -908,6 +930,7 @@ function rewrite_value_arm64latelower_op_arm64_su_bconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_tst_wconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64TSTWconst
 function rewrite_value_arm64latelower_op_arm64_tst_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -927,6 +950,7 @@ function rewrite_value_arm64latelower_op_arm64_tst_wconst(mutable v: &Value) -> 
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_ts_tconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64TSTconst
 function rewrite_value_arm64latelower_op_arm64_ts_tconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -946,6 +970,7 @@ function rewrite_value_arm64latelower_op_arm64_ts_tconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_value_arm64latelower_op_arm64_xo_rconst cmd/compile/internal/ssa.rewriteValueARM64latelower_OpARM64XORconst
 function rewrite_value_arm64latelower_op_arm64_xo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -965,6 +990,7 @@ function rewrite_value_arm64latelower_op_arm64_xo_rconst(mutable v: &Value) -> b
     return false
 }
 
+//go:linkname rewrite_block_arm64latelower cmd/compile/internal/ssa.rewriteBlockARM64latelower
 function rewrite_block_arm64latelower(b: &Block) -> boolean {
     return false
 }

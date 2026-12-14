@@ -6,12 +6,16 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_ppc64x_linux.go
 module cpu
 
+import unsafe as _
+
+//go:linkname hw_cap internal/cpu.HWCap
 // ppc64 doesn't have a 'cpuid' equivalent, so we rely on HWCAP/HWCAP2.
 // These are initialized by archauxv and should not be changed after they are
 // initialized.
-export let mutable hw_cap: uint = 0
+export let mutable hw_cap: uint
 
-export let mutable hw_cap2: uint = 0
+//go:linkname hw_cap2 internal/cpu.HWCap2
+export let mutable hw_cap2: uint
 
 // ISA Level
 const HWCAP2_ARCH_2_07 = 0x80000000

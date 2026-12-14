@@ -30,13 +30,13 @@ function basepoint_table() -> &[AffineLookupTable; 32] {
     return &basepoint_table_precomp.table
 }
 
-let mutable basepoint_table_precomp = struct { table: [AffineLookupTable; 32], init_once: sync::Once } {}
+let mutable basepoint_table_precomp: struct { table: [AffineLookupTable; 32], init_once: sync::Once }
 
 // Point.scalar_base_mult sets v = x * B, where B is the canonical generator, and
 // returns v.
 // The scalar multiplication is done in constant time.
 export function (mutable v: &Point).scalar_base_mult(mutable x: &Scalar) -> &Point {
-    let mutable basepoint_table = basepoint_table()
+    let mutable basepoint_table_1 = basepoint_table()
     let digits = x.signed_radix16()
     let multiple = &AffineCached {}
     let mutable tmp1 = &ProjP1xP1 {}
@@ -45,7 +45,7 @@ export function (mutable v: &Point).scalar_base_mult(mutable x: &Scalar) -> &Poi
     {
         let mutable i = 1
         while i < 64 {
-            basepoint_table[i / 2].select_into(multiple, digits[i])
+            basepoint_table_1[i / 2].select_into(multiple, digits[i])
             tmp1.add_affine(v, multiple)
             v.from_p1x_p1(tmp1)
             i += 2
@@ -63,7 +63,7 @@ export function (mutable v: &Point).scalar_base_mult(mutable x: &Scalar) -> &Poi
     {
         let mutable i = 0
         while i < 64 {
-            basepoint_table[i / 2].select_into(multiple, digits[i])
+            basepoint_table_1[i / 2].select_into(multiple, digits[i])
             tmp1.add_affine(v, multiple)
             v.from_p1x_p1(tmp1)
             i += 2
@@ -115,14 +115,14 @@ function basepoint_naf_table() -> &NafLookupTable8 {
     return &basepoint_naf_table_precomp.table
 }
 
-let mutable basepoint_naf_table_precomp = struct { table: NafLookupTable8, init_once: sync::Once } {}
+let mutable basepoint_naf_table_precomp: struct { table: NafLookupTable8, init_once: sync::Once }
 
 // Point.var_time_double_scalar_base_mult sets v = a * A + b * B, where B is the canonical
 // generator, and returns v.
 // Execution time depends on the inputs.
 export function (mutable v: &Point).var_time_double_scalar_base_mult(mutable a: &Scalar, a_1: &Point, mutable b: &Scalar) -> &Point {
     check_initialized(a_1)
-    let mutable basepoint_naf_table = basepoint_naf_table()
+    let mutable basepoint_naf_table_1 = basepoint_naf_table()
     let mutable a_table = NafLookupTable5 {}
     a_table.from_p3(a_1)
     let a_naf = a.non_adjacent_form(5)
@@ -152,11 +152,11 @@ export function (mutable v: &Point).var_time_double_scalar_base_mult(mutable a: 
         }
         if b_naf[i] > 0 {
             v.from_p1x_p1(tmp1)
-            basepoint_naf_table.select_into(mult_b, b_naf[i])
+            basepoint_naf_table_1.select_into(mult_b, b_naf[i])
             tmp1.add_affine(v, mult_b)
         } else if b_naf[i] < 0 {
             v.from_p1x_p1(tmp1)
-            basepoint_naf_table.select_into(mult_b, -b_naf[i])
+            basepoint_naf_table_1.select_into(mult_b, -b_naf[i])
             tmp1.sub_affine(v, mult_b)
         }
         tmp2.from_p1x_p1(tmp1)

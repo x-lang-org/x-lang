@@ -11,9 +11,9 @@ import testing
 
 export function test_exists(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("Exists not implemented for windows")
+        t.skip("Exists not implemented for windows")
     }
     if not exists(os::stdout.fd()) {
-        t.common.errorf("Exists(%d) got false want true", os::stdout.fd())
+        t.errorf("Exists(%d) got false want true", os::stdout.fd())
     }
 }

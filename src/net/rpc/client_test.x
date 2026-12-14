@@ -40,7 +40,7 @@ export function test_close_codec(mutable t: &testing::T) {
     codec.responded.receive()
     client.close()
     if not codec.closed {
-        t.common.error("client.Close did not close codec")
+        t.error("client.Close did not close codec")
     }
 }
 
@@ -59,10 +59,10 @@ export function test_gob_error(mutable t: &testing::T) {
     defer function() {
         let err = recover()
         if err == nil {
-            t.common.fatal("no error")
+            t.fatal("no error")
         }
         if not strings::contains((assert_as<Error>(err)).error(), "reading body unexpected EOF") {
-            t.common.fatal("expected `reading body unexpected EOF', got", err)
+            t.fatal("expected `reading body unexpected EOF', got", err)
         }
     }()
     register(&S {})

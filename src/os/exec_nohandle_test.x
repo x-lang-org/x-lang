@@ -10,20 +10,22 @@ import internal.testenv
 import os as .
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_process_with_handle_unsupported os.TestProcessWithHandleUnsupported
 export function test_process_with_handle_unsupported(mutable t: &testing::T) {
     const ENV_VAR = "OSTEST_PROCESS_WITH_HANDLE"
     if getenv(ENV_VAR) != "" {
         time::sleep(1 * time::MINUTE)
         return
     }
-    let mutable cmd = testenv::command_context(t, t.common.context(), testenv::executable(t), "-test.run=^" + t.common.name() + "$")
+    let mutable cmd = testenv::command_context(t, t.context(), testenv::executable(t), "-test.run=^" + t.name() + "$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending(ENV_VAR + "=1")
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer function() {
@@ -31,9 +33,9 @@ export function test_process_with_handle_unsupported(mutable t: &testing::T) {
         cmd.wait()
     }()
     let err = cmd.process.with_handle(function(handle: uintptr) {
-        t.common.errorf("WithHandle: callback called unexpectedly with handle=%v", handle)
+        t.errorf("WithHandle: callback called unexpectedly with handle=%v", handle)
     })
     if err != err_no_handle {
-        t.common.fatalf("WithHandle: got error %v, want %v", err, err_no_handle)
+        t.fatalf("WithHandle: got error %v, want %v", err, err_no_handle)
     }
 }

@@ -30,8 +30,8 @@ import unsafe
 // Multiple programs or tasks calling addUserAccount simultaneously will not choose the same directory.
 function add_user_account(mutable t: &testing::T) -> (string, string) {
     let mutable password: string = ""
-    t.common.temp_dir()
-    let mutable pattern = t.common.name()
+    t.temp_dir()
+    let mutable pattern = t.name()
     // Windows limits the user name to 20 characters,
     // leave space for a 4 digits random suffix.
     const MAX_NAME_LEN = 20
@@ -53,7 +53,7 @@ function add_user_account(mutable t: &testing::T) -> (string, string) {
     password = base64::std_encoding.encode_to_string(pwd[..]) + "_-As@!%*(1)4#2"
     let (password16, err) = syscall::utf16_ptr_from_string(password)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable try = 0
     loop {
@@ -63,31 +63,31 @@ function add_user_account(mutable t: &testing::T) -> (string, string) {
         let name = pattern + suffix_str[..<min(suffix_str.length(), SUFFIX_LEN)]
         let (name16, mutable err) = syscall::utf16_ptr_from_string(name)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable user_info = windows::UserInfo1 { name: name16, password: password16, priv: windows::USER_PRIV_USER }
         err = windows::net_user_add(nil, 1, (&user_info) as unsafe::Pointer as &byte, nil)
         if errors::is(err, syscall::ERROR_ACCESS_DENIED) {
-            t.common.skip("skipping test; don't have permission to create user")
+            t.skip("skipping test; don't have permission to create user")
         }
         if errors::is(err, windows::NERR_USER_EXISTS) {
             {
                 try += 1
                 if try < 1000 {
-                    t.common.log("user already exists, trying again with a different name")
+                    t.log("user already exists, trying again with a different name")
                     continue
                 }
             }
         }
         if err != nil {
-            t.common.fatalf("NetUserAdd failed: %v", err)
+            t.fatalf("NetUserAdd failed: %v", err)
         }
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             {
                 let err = windows::net_user_del(nil, name16)
                 if err != nil {
                     if not errors::is(err, windows::NERR_USER_NOT_FOUND) {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -101,22 +101,22 @@ function add_user_account(mutable t: &testing::T) -> (string, string) {
 // The caller is responsible for closing the token.
 function windows_test_account(mutable t: &testing::T) -> (syscall::Token, &User) {
     if testenv::builder() == "" {
-        t.common.skip("skipping non-hermetic test outside of Go builders")
+        t.skip("skipping non-hermetic test outside of Go builders")
     }
     let (name, password) = add_user_account(t)
     let (name16, mutable err) = syscall::utf16_ptr_from_string(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable pwd16: &uint16 = nil
     (pwd16, err) = syscall::utf16_ptr_from_string(password)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable domain: &uint16 = nil
     (domain, err) = syscall::utf16_ptr_from_string(".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const LOGON32_PROVIDER_DEFAULT = 0
     const LOGON32_LOGON_INTERACTIVE = 2
@@ -124,16 +124,16 @@ function windows_test_account(mutable t: &testing::T) -> (syscall::Token, &User)
     {
         err = windows::logon_user(name16, domain, pwd16, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, &token)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         token.close()
     })
     let mutable usr: &User = nil
     (usr, err) = lookup(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return (token, usr)
 }
@@ -143,7 +143,7 @@ export function test_impersonated_self(mutable t: &testing::T) {
     defer runtime::unlock_os_thread()
     let (want, mutable err) = current_inner()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let levels: [uint32] = [windows::SECURITY_ANONYMOUS, windows::SECURITY_IDENTIFICATION, windows::SECURITY_IMPERSONATION, windows::SECURITY_DELEGATION]
     for level in levels {
@@ -151,19 +151,19 @@ export function test_impersonated_self(mutable t: &testing::T) {
             {
                 err = windows::impersonate_self(level)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             defer windows::revert_to_self()
             let (got, err) = current_inner()
             if level == windows::SECURITY_ANONYMOUS {
                 if err == nil {
-                    t.common.fatal("expected error")
+                    t.fatal("expected error")
                 }
                 return
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             compare(t, want, got)
         })
@@ -175,13 +175,13 @@ export function test_impersonated(mutable t: &testing::T) {
     defer runtime::unlock_os_thread()
     let (want, mutable err) = current_inner()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (token, _) = windows_test_account(t)
     {
         err = windows::impersonate_logged_on_user(token)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer function() {
@@ -193,7 +193,7 @@ export function test_impersonated(mutable t: &testing::T) {
     let mutable got: &User = nil
     (got, err) = current_inner()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     compare(t, want, got)
 }
@@ -221,7 +221,7 @@ export function test_current_netapi32(mutable t: &testing::T) {
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%v\n%s", err, out)
+        t.fatalf("%v\n%s", err, out)
     }
 }
 
@@ -229,13 +229,13 @@ export function test_group_ids_test_user(mutable t: &testing::T) {
     let (_, mutable user) = windows_test_account(t)
     let (gids, err) = user.group_ids()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if err != nil {
-        t.common.fatalf("%+v.GroupIds(): %v", user, err)
+        t.fatalf("%+v.GroupIds(): %v", user, err)
     }
     if not slices::contains(gids, user.gid) {
-        t.common.errorf("%+v.GroupIds() = %v; does not contain user GID %s", user, gids, user.gid)
+        t.errorf("%+v.GroupIds() = %v; does not contain user GID %s", user, gids, user.gid)
     }
 }
 
@@ -254,17 +254,17 @@ export function test_lookup_service_account(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (u, err) = lookup(tt.name)
             if err != nil {
-                t.common.logf("Lookup(%q): %v", tt.name, err)
+                t.logf("Lookup(%q): %v", tt.name, err)
                 if not is_system_default_lcid_english() {
-                    t.common.skipf("test not supported on non-English Windows")
+                    t.skipf("test not supported on non-English Windows")
                 }
-                t.common.fail()
+                t.fail()
                 return
             }
             if u.uid != tt.sid {
-                t.common.errorf("unexpected uid for %q; got %q, want %q", u.name, u.uid, tt.sid)
+                t.errorf("unexpected uid for %q; got %q, want %q", u.name, u.uid, tt.sid)
             }
-            t.common.logf("Lookup(%q): %q", tt.name, u.username)
+            t.logf("Lookup(%q): %q", tt.name, u.username)
         })
     }
 }
@@ -274,17 +274,17 @@ export function test_lookup_id_service_account(mutable t: &testing::T) {
     for tt in service_accounts {
         let (u, err) = lookup_id(tt.sid)
         if err != nil {
-            t.common.errorf("LookupId(%q): %v", tt.sid, err)
+            t.errorf("LookupId(%q): %v", tt.sid, err)
             continue
         }
         if u.gid != tt.sid {
-            t.common.errorf("unexpected gid for %q; got %q, want %q", u.name, u.gid, tt.sid)
+            t.errorf("unexpected gid for %q; got %q, want %q", u.name, u.gid, tt.sid)
         }
         if u.username != tt.name {
             if is_system_default_lcid_english() {
-                t.common.errorf("unexpected user name for %q; got %q, want %q", u.gid, u.username, tt.name)
+                t.errorf("unexpected user name for %q; got %q, want %q", u.gid, u.username, tt.name)
             } else {
-                t.common.logf("user name for %q: %q", u.gid, u.username)
+                t.logf("user name for %q: %q", u.gid, u.username)
             }
         }
     }
@@ -296,15 +296,15 @@ export function test_lookup_group_service_account(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (g, err) = lookup_group(tt.name)
             if err != nil {
-                t.common.logf("LookupGroup(%q): %v", tt.name, err)
+                t.logf("LookupGroup(%q): %v", tt.name, err)
                 if not is_system_default_lcid_english() {
-                    t.common.skipf("test not supported on non-English Windows")
+                    t.skipf("test not supported on non-English Windows")
                 }
-                t.common.fail()
+                t.fail()
                 return
             }
             if g.gid != tt.sid {
-                t.common.errorf("unexpected gid for %q; got %q, want %q", g.name, g.gid, tt.sid)
+                t.errorf("unexpected gid for %q; got %q, want %q", g.name, g.gid, tt.sid)
             }
         })
     }
@@ -315,11 +315,11 @@ export function test_lookup_group_id_service_account(mutable t: &testing::T) {
     for tt in service_accounts {
         let (u, err) = lookup_group_id(tt.sid)
         if err != nil {
-            t.common.errorf("LookupGroupId(%q): %v", tt.sid, err)
+            t.errorf("LookupGroupId(%q): %v", tt.sid, err)
             continue
         }
         if u.gid != tt.sid {
-            t.common.errorf("unexpected gid for %q; got %q, want %q", u.name, u.gid, tt.sid)
+            t.errorf("unexpected gid for %q; got %q, want %q", u.name, u.gid, tt.sid)
         }
     }
 }

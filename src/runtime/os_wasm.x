@@ -16,6 +16,7 @@ function osinit() {
     getg().m.procid = 2
 }
 
+//go:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     return 1
 }
@@ -31,6 +32,7 @@ function sigpanic() {
     panicmem()
 }
 
+//go:linkname exit_thread runtime.exitThread
 // func exitThread(wait *uint32)
 // FIXME: wasm doesn't have atomic yet
 extern function exit_thread(wait: &atomic::Uint32)
@@ -66,6 +68,7 @@ function sigsave(p: &Sigset) {
 function msigrestore(sigmask: Sigset) {
 }
 
+//go:linkname clear_signal_handlers runtime.clearSignalHandlers
 //go:nosplit
 //go:nowritebarrierrec
 function clear_signal_handlers() {
@@ -132,6 +135,7 @@ struct GsignalStack {}
 
 const PREEMPT_M_SUPPORTED = false
 
+//go:linkname preempt_m runtime.preemptM
 function preempt_m(mp: &M) {
 }
 
@@ -142,9 +146,11 @@ function getfp() -> uintptr {
     return 0
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
 }
 

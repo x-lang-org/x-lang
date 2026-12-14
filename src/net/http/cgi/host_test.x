@@ -62,14 +62,14 @@ function run_response_checks(mutable t: &testing::T, mutable rw: &httptest::Resp
                 break 'readlines
             }
             err != nil => {
-                t.common.fatalf("unexpected error reading from CGI: %v", err)
+                t.fatalf("unexpected error reading from CGI: %v", err)
             }
         }
         lines_read += 1
         let trimmed_line = strings::trim_right(line, "\r\n")
         let (k, v, ok) = strings::cut(trimmed_line, "=")
         if not ok {
-            t.common.fatalf("Unexpected response from invalid line number %v: %q; existing map=%v", lines_read, line, m)
+            t.fatalf("Unexpected response from invalid line number %v: %q; existing map=%v", lines_read, line, m)
         }
         m[k] = v
     }
@@ -83,7 +83,7 @@ function run_response_checks(mutable t: &testing::T, mutable rw: &httptest::Resp
             }
         }
         if got != expected {
-            t.common.errorf("for key %q got %q; expected %q", key, got, expected)
+            t.errorf("for key %q got %q; expected %q", key, got, expected)
         }
     }
     for check in checks {
@@ -118,14 +118,14 @@ export function test_cgi_basic_get(mutable t: &testing::T) {
         let expected = "text/html"
         let got = replay.header().get("Content-Type")
         if got != expected {
-            t.common.errorf("got a Content-Type of %q; expected %q", got, expected)
+            t.errorf("got a Content-Type of %q; expected %q", got, expected)
         }
     }
     {
         let expected = "X-Test-Value"
         let got = replay.header().get("X-Test-Header")
         if got != expected {
-            t.common.errorf("got a X-Test-Header of %q; expected %q", got, expected)
+            t.errorf("got a X-Test-Header of %q; expected %q", got, expected)
         }
     }
 }
@@ -162,7 +162,7 @@ export function test_cgi_env_i_pv6(t: &testing::T) {
 export function test_cgi_basic_get_abs_path(mutable t: &testing::T) {
     let (abs_path, err) = filepath::abs(os::args[0])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     testenv::must_have_exec(t)
     let h = &Handler { path: abs_path, root: "/test.cgi" }
@@ -228,7 +228,7 @@ export function test_drop_proxy_header(mutable t: &testing::T) {
         {
             let (v, ok) = req_info["env-HTTP_PROXY"]
             if ok {
-                t.common.errorf("HTTP_PROXY = %q; should be absent", v)
+                t.errorf("HTTP_PROXY = %q; should be absent", v)
             }
         }
     })
@@ -276,7 +276,7 @@ export function test_cgi_post_chunked(mutable t: &testing::T) {
         let got = resp.code
         let expected = http::STATUS_BAD_REQUEST
         if got != expected {
-            t.common.fatalf("Expected %v response code from chunked request body; got %d", expected, got)
+            t.fatalf("Expected %v response code from chunked request body; got %d", expected, got)
         }
     }
 }
@@ -289,14 +289,14 @@ export function test_redirect(mutable t: &testing::T) {
         let e = 302
         let g = rec.code
         if e != g {
-            t.common.errorf("expected status code %d; got %d", e, g)
+            t.errorf("expected status code %d; got %d", e, g)
         }
     }
     {
         let e = "http://foo.com/"
         let g = rec.header().get("Location")
         if e != g {
-            t.common.errorf("expected Location header of %q; got %q", e, g)
+            t.errorf("expected Location header of %q; got %q", e, g)
         }
     }
 }
@@ -323,27 +323,27 @@ export function test_copy_error(mutable t: &testing::T) {
     defer ts.close()
     let (conn, mutable err) = net::dial("tcp", ts.listener.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (mutable req, _) = http::new_request("GET", "http://example.com/test.cgi?bigresponse=1", nil)
     err = req.write(conn)
     if err != nil {
-        t.common.fatalf("Write: %v", err)
+        t.fatalf("Write: %v", err)
     }
     let mutable res: &http::Response = nil
     (res, err) = http::read_response(bufio::new_reader(conn), req)
     if err != nil {
-        t.common.fatalf("ReadResponse: %v", err)
+        t.fatalf("ReadResponse: %v", err)
     }
     defer res.body.close()
     let buf: [byte; 5000] = ([byte; 5000])::zero()
     let mutable n: integer = 0
     (n, err) = io::read_full(res.body, buf[..])
     if err != nil {
-        t.common.fatalf("ReadFull: %d bytes, %v", n, err)
+        t.fatalf("ReadFull: %d bytes, %v", n, err)
     }
     if not handler_running() {
-        t.common.fatalf("pre-conn.Close, expected handler to still be running")
+        t.fatalf("pre-conn.Close, expected handler to still be running")
     }
     conn.close()
     let closed = time::now()
@@ -354,7 +354,7 @@ export function test_copy_error(mutable t: &testing::T) {
         if not handler_running() {
             break
         }
-        t.common.logf("handler still running %v after conn.Close", time::since(closed))
+        t.logf("handler still running %v after conn.Close", time::since(closed))
     }
 }
 
@@ -410,7 +410,7 @@ export function test_handler_stderr(mutable t: &testing::T) {
         let got = stderr.string()
         let want = "Hello, stderr!\n"
         if got != want {
-            t.common.errorf("Stderr = %q; want %q", got, want)
+            t.errorf("Stderr = %q; want %q", got, want)
         }
     }
 }
@@ -420,7 +420,7 @@ export function test_remove_leading_duplicates(mutable t: &testing::T) {
     for tt in tests {
         let got = remove_leading_duplicates(tt.env)
         if not slices::equal(got, tt.want) {
-            t.common.errorf("removeLeadingDuplicates(%q) = %q; want %q", tt.env, got, tt.want)
+            t.errorf("removeLeadingDuplicates(%q) = %q; want %q", tt.env, got, tt.want)
         }
     }
 }

@@ -32,7 +32,7 @@ let mutable build_init_started = false
 // tools need to be built using the host configuration, so the configuration
 // used will be changed from that set in the environment. It is clipped
 // so its can append to it without changing it.
-let mutable cfg_changed_env: [string] = nil
+let mutable cfg_changed_env: [string]
 
 function make_cfg_changed_env() -> [string] {
     let mutable env: [string] = nil
@@ -357,7 +357,7 @@ struct Version {
     minor: integer,
 }
 
-let mutable compiler = struct { export once: sync::Once, version: Version, err: Error } {}
+let mutable compiler: struct { export once: sync::Once, version: Version, err: Error }
 
 // compiler_version detects the version of $(go env CC).
 // It returns a non-nil error if the compiler matches a known version schema but

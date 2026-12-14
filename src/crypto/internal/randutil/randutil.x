@@ -16,7 +16,7 @@ import math.rand.v2 as rand
 // This does not affect tests that pass a stream of fixed bytes as the random
 // source (e.g. a zeroReader).
 export function maybe_read_byte(r: io::Reader) {
-    if rand::uint64() & 1 == 1 {
+    if rand::uint64_val() & 1 == 1 {
         return
     }
     let buf: [byte; 1] = ([byte; 1])::zero()

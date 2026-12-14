@@ -9,7 +9,9 @@ import reflect
 import runtime
 import sync as .
 import testing
+import unsafe as _
 
+//go:linkname test_cond_signal sync.TestCondSignal
 export function test_cond_signal(mutable t: &testing::T) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable c = new_cond(&m)
@@ -39,7 +41,7 @@ export function test_cond_signal(mutable t: &testing::T) {
     while n > 0 {
         wait race {
             awake.receive() => {
-                t.common.fatal("goroutine not asleep")
+                t.fatal("goroutine not asleep")
             }
             _ => {
             }
@@ -50,7 +52,7 @@ export function test_cond_signal(mutable t: &testing::T) {
         awake.receive()
         wait race {
             awake.receive() => {
-                t.common.fatal("too many goroutines awake")
+                t.fatal("too many goroutines awake")
             }
             _ => {
             }
@@ -60,6 +62,7 @@ export function test_cond_signal(mutable t: &testing::T) {
     c.signal()
 }
 
+//go:linkname test_cond_signal_generations sync.TestCondSignalGenerations
 export function test_cond_signal_generations(mutable t: &testing::T) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable c = new_cond(&m)
@@ -79,7 +82,7 @@ export function test_cond_signal_generations(mutable t: &testing::T) {
             if i > 0 {
                 let a = awake.receive()
                 if a != i - 1 {
-                    t.common.fatalf("wrong goroutine woke up: want %d, got %d", i - 1, a)
+                    t.fatalf("wrong goroutine woke up: want %d, got %d", i - 1, a)
                 }
             }
             running.receive()
@@ -91,6 +94,7 @@ export function test_cond_signal_generations(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_cond_broadcast sync.TestCondBroadcast
 export function test_cond_broadcast(mutable t: &testing::T) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable c = new_cond(&m)
@@ -130,7 +134,7 @@ export function test_cond_broadcast(mutable t: &testing::T) {
             }
             wait race {
                 awake.receive() => {
-                    t.common.fatal("goroutine not asleep")
+                    t.fatal("goroutine not asleep")
                 }
                 _ => {
                 }
@@ -144,7 +148,7 @@ export function test_cond_broadcast(mutable t: &testing::T) {
                 while i < n {
                     let g = awake.receive()
                     if seen[g] {
-                        t.common.fatal("goroutine woke up twice")
+                        t.fatal("goroutine woke up twice")
                     }
                     seen[g] = true
                     i += 1
@@ -155,7 +159,7 @@ export function test_cond_broadcast(mutable t: &testing::T) {
     }
     wait race {
         running.receive() => {
-            t.common.fatal("goroutine did not exit")
+            t.fatal("goroutine did not exit")
         }
         _ => {
         }
@@ -163,6 +167,7 @@ export function test_cond_broadcast(mutable t: &testing::T) {
     c.broadcast()
 }
 
+//go:linkname test_race sync.TestRace
 export function test_race(mutable t: &testing::T) {
     let mutable x = 0
     let mutable c = new_cond(&Mutex {})
@@ -172,7 +177,7 @@ export function test_race(mutable t: &testing::T) {
         x = 1
         c.wait()
         if x != 2 {
-            t.common.error("want 2")
+            t.error("want 2")
         }
         x = 3
         c.signal()
@@ -200,7 +205,7 @@ export function test_race(mutable t: &testing::T) {
             if x == 2 {
                 c.wait()
                 if x != 3 {
-                    t.common.error("want 3")
+                    t.error("want 3")
                 }
                 break
             }
@@ -219,6 +224,7 @@ export function test_race(mutable t: &testing::T) {
     done.receive()
 }
 
+//go:linkname test_cond_signal_stealing sync.TestCondSignalStealing
 export function test_cond_signal_stealing(t: &testing::T) {
     {
         let mutable iters = 0
@@ -257,11 +263,12 @@ export function test_cond_signal_stealing(t: &testing::T) {
     }
 }
 
+//go:linkname test_cond_copy sync.TestCondCopy
 export function test_cond_copy(mutable t: &testing::T) {
     defer function() {
         let err = recover()
         if err == nil or assert_as<string>(err) != "sync.Cond is copied" {
-            t.common.fatalf("got %v, expect sync.Cond is copied", err)
+            t.fatalf("got %v, expect sync.Cond is copied", err)
         }
     }()
     let mutable c = Cond { l: &Mutex {} }
@@ -271,30 +278,37 @@ export function test_cond_copy(mutable t: &testing::T) {
     c2.signal()
 }
 
+//go:linkname benchmark_cond1 sync.BenchmarkCond1
 export function benchmark_cond1(b: &testing::B) {
     benchmark_cond(b, 1)
 }
 
+//go:linkname benchmark_cond2 sync.BenchmarkCond2
 export function benchmark_cond2(b: &testing::B) {
     benchmark_cond(b, 2)
 }
 
+//go:linkname benchmark_cond4 sync.BenchmarkCond4
 export function benchmark_cond4(b: &testing::B) {
     benchmark_cond(b, 4)
 }
 
+//go:linkname benchmark_cond8 sync.BenchmarkCond8
 export function benchmark_cond8(b: &testing::B) {
     benchmark_cond(b, 8)
 }
 
+//go:linkname benchmark_cond16 sync.BenchmarkCond16
 export function benchmark_cond16(b: &testing::B) {
     benchmark_cond(b, 16)
 }
 
+//go:linkname benchmark_cond32 sync.BenchmarkCond32
 export function benchmark_cond32(b: &testing::B) {
     benchmark_cond(b, 32)
 }
 
+//go:linkname benchmark_cond sync.benchmarkCond
 function benchmark_cond(b: &testing::B, waiters: integer) {
     let mutable c = new_cond(&Mutex {})
     let done = Channel<boolean>::new()

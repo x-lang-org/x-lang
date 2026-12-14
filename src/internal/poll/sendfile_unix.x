@@ -9,7 +9,9 @@ module poll
 import io
 import runtime
 import syscall
+import unsafe as _
 
+//go:linkname send_file internal/poll.SendFile
 // send_file wraps the sendfile system call.
 // It copies data from src (a file descriptor) to dstFD,
 // starting at the current position of src.
@@ -49,6 +51,7 @@ export function send_file(dst_fd: &FD, src: uintptr, size: int64) -> (int64, Err
     return (n, err, handled)
 }
 
+//go:linkname send_file_inner internal/poll.sendFile
 // send_file_inner wraps the sendfile system call.
 function send_file_inner(mutable dst_fd: &FD, src: integer, offset: &int64, size: int64) -> (int64, Error, boolean) {
     let mutable written: int64 = 0
@@ -113,6 +116,7 @@ function send_file_inner(mutable dst_fd: &FD, src: integer, offset: &int64, size
     }
 }
 
+//go:linkname send_file_chunk internal/poll.sendFileChunk
 function send_file_chunk(dst: integer, src: integer, mutable offset: &int64, size: integer, written: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil

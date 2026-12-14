@@ -219,7 +219,7 @@ export function (mutable d: &Disasm).print(w: io::Writer, mutable filter: &regex
                     {
                         let (src_line, err) = fc.line(file, line)
                         if err == nil {
-                            fmt::fprintf(tw, "%s%s%s\n", [tabwriter::ESCAPE], src_line, [tabwriter::ESCAPE])
+                            fmt::fprintf(tw, "%s%s%s\n", ([byte]) { tabwriter::ESCAPE }, src_line, ([byte]) { tabwriter::ESCAPE })
                         }
                     }
                     (last_file, last_line) = (file, line)

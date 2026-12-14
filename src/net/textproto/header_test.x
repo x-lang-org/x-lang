@@ -34,7 +34,7 @@ export function test_canonical_mime_header_key(mutable t: &testing::T) {
         {
             let s = canonical_mime_header_key(tt.in)
             if s != tt.out {
-                t.common.errorf("CanonicalMIMEHeaderKey(%q) = %q, want %q", tt.in, s, tt.out)
+                t.errorf("CanonicalMIMEHeaderKey(%q) = %q, want %q", tt.in, s, tt.out)
             }
         }
     }
@@ -46,6 +46,6 @@ export function test_mime_header_multiple_values(mutable t: &testing::T) {
     let values = test_header.values("set-cookie")
     let n = values.length()
     if n != 2 {
-        t.common.errorf("count: %d; want 2", n)
+        t.errorf("count: %d; want 2", n)
     }
 }

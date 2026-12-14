@@ -38,13 +38,13 @@ export function test_ser_deser(mutable t: &testing::T) {
         let got = fp.string()
         let want = tc.string()
         if not fpeq(*fp, tc) {
-            t.common.errorf("eq check failed for test %d: got:\n%s\nwant:\n%s\n", k, got, want)
+            t.errorf("eq check failed for test %d: got:\n%s\nwant:\n%s\n", k, got, want)
         }
     }
     let mutable nilt: &FuncProps = nil
     let ns = nilt.serialize_to_string()
     let nfp = deserialize_from_string(ns)
     if ns.length() != 0 or nfp != nil {
-        t.common.errorf("nil serialize/deserialize failed")
+        t.errorf("nil serialize/deserialize failed")
     }
 }

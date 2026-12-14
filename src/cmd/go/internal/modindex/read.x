@@ -139,7 +139,7 @@ export function get_module(mutable modroot: string) -> (&Module, Error) {
     return open_index_module(modroot, true)
 }
 
-let mutable mcache = par::ErrCache<string, &Module> {}
+let mutable mcache: par::ErrCache<string, &Module>
 
 // open_index_module returns the module index for modPath.
 // It will return ErrNotIndexed if the module can not be read
@@ -177,10 +177,10 @@ function open_index_module(modroot: string, ismodcache: boolean) -> (&Module, Er
     })
 }
 
-let mutable pcache = par::ErrCache<[string; 2], &IndexPackage> {}
+let mutable pcache: par::ErrCache<[string; 2], &IndexPackage>
 
 function open_index_package(modroot: string, pkgdir: string) -> (&IndexPackage, Error) {
-    return pcache.do([modroot, pkgdir], function() -> (&IndexPackage, Error) {
+    return pcache.do(([string; 2]) { modroot, pkgdir }, function() -> (&IndexPackage, Error) {
         fsys::trace("openIndexPackage", pkgdir)
         let (id, mutable err) = dir_hash(modroot, pkgdir)
         if err != nil {
@@ -386,13 +386,13 @@ export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: 
                     pkga = pkgtargetroot + "/" + p.import_path + ".a"
                 }
             }
-            p.src_root = ctxt.join_path(p.root, "src")
-            p.pkg_root = ctxt.join_path(p.root, "pkg")
-            p.bin_dir = ctxt.join_path(p.root, "bin")
+            p.src_root = ctxt.join_path_inner(p.root, "src")
+            p.pkg_root = ctxt.join_path_inner(p.root, "pkg")
+            p.bin_dir = ctxt.join_path_inner(p.root, "bin")
             if pkga != "" {
-                p.pkg_target_root = ctxt.join_path(p.root, pkgtargetroot)
+                p.pkg_target_root = ctxt.join_path_inner(p.root, pkgtargetroot)
                 if not p.goroot or (installgoroot_all and p.import_path != "unsafe" and p.import_path != "builtin") {
-                    p.pkg_obj = ctxt.join_path(p.root, pkga)
+                    p.pkg_obj = ctxt.join_path_inner(p.root, pkga)
                 }
             }
         }
@@ -430,8 +430,8 @@ export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: 
         let name = tf.name()
         if strings::has_suffix(name, ".go") or strings::has_suffix(name, ".x") {
             {
-                let error = tf.error()
-                if error != "" {
+                let error_val = tf.error()
+                if error_val != "" {
                     bad_go_file(name, errors::new(tf.error()))
                     continue
                 } else {
@@ -655,6 +655,7 @@ export function is_standard_package(goroot_: string, compiler: string, path: str
 // IndexPackage.is_go_dir is the equivalent of fsys.IsGoDir using the information in the index.
 export function (rp: &IndexPackage).is_go_dir() -> (boolean, Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let e = recover()
@@ -674,6 +675,7 @@ export function (rp: &IndexPackage).is_go_dir() -> (boolean, Error) {
 // IndexPackage.scan_dir implements imports.ScanDir using the information in the index.
 export function (rp: &IndexPackage).scan_dir(tags: {string: boolean}) -> ([string], [string], Error) {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let e = recover()

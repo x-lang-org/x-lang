@@ -8,10 +8,13 @@ module runtime
 
 import unsafe
 
+//go:linkname nonblocking_pipe runtime.NonblockingPipe
 export let nonblocking_pipe = nonblocking_pipe_inner
 
+//go:linkname fcntl runtime.Fcntl
 export let fcntl = fcntl_inner
 
+//go:linkname closeonexec runtime.Closeonexec
 export let closeonexec = closeonexec_inner
 
 function sigismember(mask: &Sigset, i: integer) -> boolean {
@@ -20,6 +23,7 @@ function sigismember(mask: &Sigset, i: integer) -> boolean {
     return clear != *mask
 }
 
+//go:linkname sigisblocked runtime.Sigisblocked
 export function sigisblocked(i: integer) -> boolean {
     let mutable sigmask: Sigset = Sigset::zero()
     sigprocmask(SIG_SETMASK, nil, &sigmask)
@@ -28,8 +32,10 @@ export function sigisblocked(i: integer) -> boolean {
 
 export alias M = M_inner
 
-let mutable wait_for_sigusr1_inner = struct { rdpipe: int32, wrpipe: int32, m_id: int64 } {}
+//go:linkname wait_for_sigusr1_inner runtime.waitForSigusr1
+let mutable wait_for_sigusr1_inner: struct { rdpipe: int32, wrpipe: int32, m_id: int64 }
 
+//go:linkname wait_for_sigusr1 runtime.WaitForSigusr1
 // wait_for_sigusr1 blocks until a SIGUSR1 is received. It calls ready
 // when it is set up to receive SIGUSR1. The ready function should
 // cause a SIGUSR1 to be sent. The r and w arguments are a pipe that
@@ -58,6 +64,7 @@ export function wait_for_sigusr1(r: int32, w: int32, ready: (&M) -> unit) -> (in
     return (mp.id, got_m)
 }
 
+//go:linkname wait_for_sigusr1_callback runtime.waitForSigusr1Callback
 // wait_for_sigusr1_callback is called from the signal handler during
 // WaitForSigusr1. It must not have write barriers because there may
 // not be a P.
@@ -73,6 +80,7 @@ function wait_for_sigusr1_callback(gp: &G_inner) -> boolean {
     return true
 }
 
+//go:linkname send_sigusr1 runtime.SendSigusr1
 // send_sigusr1 sends SIGUSR1 to mp.
 export function send_sigusr1(mp: &M) {
     signal_m(mp, SIGUSR1)

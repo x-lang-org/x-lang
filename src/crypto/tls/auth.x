@@ -338,30 +338,33 @@ function unsupported_certificate_error(cert: &Certificate) -> Error {
     if not ok {
         return fmt::errorf("tls: certificate private key (%T) does not implement crypto.Signer", cert.private_key)
     }
-    when signer.public() is {
-        &ecdsa::PublicKey as pub => {
-            when pub.curve is {
-                elliptic::p256() => {
-                }
-                elliptic::p384() => {
-                }
-                elliptic::p521() => {
-                }
-                _ => {
-                    return fmt::errorf("tls: unsupported certificate curve (%s)", pub.curve.params().name)
+    {
+        let pub = signer.public()
+        when pub is {
+            &ecdsa::PublicKey as pub => {
+                when pub.curve is {
+                    elliptic::p256() => {
+                    }
+                    elliptic::p384() => {
+                    }
+                    elliptic::p521() => {
+                    }
+                    _ => {
+                        return fmt::errorf("tls: unsupported certificate curve (%s)", pub.curve.params().name)
+                    }
                 }
             }
-        }
-        &rsa::PublicKey => {
-            return fmt::errorf("tls: certificate RSA key size too small for supported signature algorithms")
-        }
-        ed25519::PublicKey => {
-        }
-        &mldsa::PublicKey => {
-            return errors::new("tls: ML-DSA certificates require TLS 1.3")
-        }
-        _ => {
-            return fmt::errorf("tls: unsupported certificate key (%T)", pub)
+            &rsa::PublicKey => {
+                return fmt::errorf("tls: certificate RSA key size too small for supported signature algorithms")
+            }
+            ed25519::PublicKey => {
+            }
+            &mldsa::PublicKey => {
+                return errors::new("tls: ML-DSA certificates require TLS 1.3")
+            }
+            _ => {
+                return fmt::errorf("tls: unsupported certificate key (%T)", pub)
+            }
         }
     }
     if cert.supported_signature_algorithms != nil {

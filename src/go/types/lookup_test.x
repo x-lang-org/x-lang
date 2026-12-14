@@ -19,13 +19,13 @@ export function benchmark_lookup_field_or_method(mutable b: &testing::B) {
     let fset = token::new_file_set()
     let (files, mutable err) = pkg_files(fset, path)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable conf = Config { importer: default_importer(fset) }
     let mutable pkg: &types::Package = nil
     (pkg, err) = conf.check("http", fset, files, nil)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable scope = pkg.scope()
     let names = scope.names()

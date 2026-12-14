@@ -1062,7 +1062,7 @@ export function (x: Int64x8).concat_permute_scalars_grouped(mutable a: uint8, mu
 // a jump table may be generated.
 // Asm: VPSHUFD, CPU Feature: AVX
 export function (x: Int32x4).permute_scalars(a: uint8, b: uint8, c: uint8, d: uint8) -> Int32x4 {
-    return x.permute_scalars((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint32x4.permute_scalars performs a permutation of vector x's elements using the supplied indices:
@@ -1072,7 +1072,7 @@ export function (x: Int32x4).permute_scalars(a: uint8, b: uint8, c: uint8, d: ui
 // a jump table may be generated.
 // Asm: VPSHUFD, CPU Feature: AVX
 export function (x: Uint32x4).permute_scalars(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint32x4 {
-    return x.permute_scalars((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int32x8.permute_scalars_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1082,7 +1082,7 @@ export function (x: Uint32x4).permute_scalars(a: uint8, b: uint8, c: uint8, d: u
 // a jump table may be generated.
 // Asm: VPSHUFD, CPU Feature: AVX2
 export function (x: Int32x8).permute_scalars_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Int32x8 {
-    return x.permute_scalars_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int32x16.permute_scalars_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1094,7 +1094,7 @@ export function (x: Int32x8).permute_scalars_grouped(a: uint8, b: uint8, c: uint
 // a jump table may be generated.
 // Asm: VPSHUFD, CPU Feature: AVX512
 export function (x: Int32x16).permute_scalars_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Int32x16 {
-    return x.permute_scalars_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint32x8.permute_scalars_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1104,7 +1104,7 @@ export function (x: Int32x16).permute_scalars_grouped(a: uint8, b: uint8, c: uin
 // a jump table is generated.
 // Asm: VPSHUFD, CPU Feature: AVX2
 export function (x: Uint32x8).permute_scalars_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint32x8 {
-    return x.permute_scalars_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint32x16.permute_scalars_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1116,7 +1116,7 @@ export function (x: Uint32x8).permute_scalars_grouped(a: uint8, b: uint8, c: uin
 // a jump table is generated.
 // Asm: VPSHUFD, CPU Feature: AVX512
 export function (x: Uint32x16).permute_scalars_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint32x16 {
-    return x.permute_scalars_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int16x8.permute_scalars_hi performs a permutation of vector x using the supplied indices:
@@ -1126,7 +1126,7 @@ export function (x: Uint32x16).permute_scalars_grouped(a: uint8, b: uint8, c: ui
 // a jump table is generated.
 // Asm: VPSHUFHW, CPU Feature: AVX
 export function (x: Int16x8).permute_scalars_hi(a: uint8, b: uint8, c: uint8, d: uint8) -> Int16x8 {
-    return x.permute_scalars_hi((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_hi_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint16x8.permute_scalars_hi performs a permutation of vector x using the supplied indices:
@@ -1136,7 +1136,7 @@ export function (x: Int16x8).permute_scalars_hi(a: uint8, b: uint8, c: uint8, d:
 // a jump table is generated.
 // Asm: VPSHUFHW, CPU Feature: AVX
 export function (x: Uint16x8).permute_scalars_hi(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint16x8 {
-    return x.permute_scalars_hi((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_hi_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int16x16.permute_scalars_hi_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1148,7 +1148,7 @@ export function (x: Uint16x8).permute_scalars_hi(a: uint8, b: uint8, c: uint8, d
 // a jump table is generated.
 // Asm: VPSHUFHW, CPU Feature: AVX2
 export function (x: Int16x16).permute_scalars_hi_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Int16x16 {
-    return x.permute_scalars_hi_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_hi_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int16x32.permute_scalars_hi_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1162,7 +1162,7 @@ export function (x: Int16x16).permute_scalars_hi_grouped(a: uint8, b: uint8, c: 
 // a jump table is generated.
 // Asm: VPSHUFHW, CPU Feature: AVX512
 export function (x: Int16x32).permute_scalars_hi_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Int16x32 {
-    return x.permute_scalars_hi_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_hi_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint16x16.permute_scalars_hi_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1175,7 +1175,7 @@ export function (x: Int16x32).permute_scalars_hi_grouped(a: uint8, b: uint8, c: 
 // a jump table is generated.
 // Asm: VPSHUFHW, CPU Feature: AVX2
 export function (x: Uint16x16).permute_scalars_hi_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint16x16 {
-    return x.permute_scalars_hi_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_hi_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint16x32.permute_scalars_hi_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1189,7 +1189,7 @@ export function (x: Uint16x16).permute_scalars_hi_grouped(a: uint8, b: uint8, c:
 // a jump table is generated.
 // Asm: VPSHUFHW, CPU Feature: AVX512
 export function (x: Uint16x32).permute_scalars_hi_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint16x32 {
-    return x.permute_scalars_hi_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_hi_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int16x8.permute_scalars_lo performs a permutation of vector x using the supplied indices:
@@ -1199,7 +1199,7 @@ export function (x: Uint16x32).permute_scalars_hi_grouped(a: uint8, b: uint8, c:
 // a jump table is generated.
 // Asm: VPSHUFLW, CPU Feature: AVX512
 export function (x: Int16x8).permute_scalars_lo(a: uint8, b: uint8, c: uint8, d: uint8) -> Int16x8 {
-    return x.permute_scalars_lo((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_lo_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint16x8.permute_scalars_lo performs a permutation of vector x using the supplied indices:
@@ -1209,7 +1209,7 @@ export function (x: Int16x8).permute_scalars_lo(a: uint8, b: uint8, c: uint8, d:
 // a jump table is generated.
 // Asm: VPSHUFLW, CPU Feature: AVX512
 export function (x: Uint16x8).permute_scalars_lo(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint16x8 {
-    return x.permute_scalars_lo((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_lo_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int16x16.permute_scalars_lo_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1221,7 +1221,7 @@ export function (x: Uint16x8).permute_scalars_lo(a: uint8, b: uint8, c: uint8, d
 // a jump table is generated.
 // Asm: VPSHUFLW, CPU Feature: AVX2
 export function (x: Int16x16).permute_scalars_lo_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Int16x16 {
-    return x.permute_scalars_lo_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_lo_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Int16x32.permute_scalars_lo_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1235,7 +1235,7 @@ export function (x: Int16x16).permute_scalars_lo_grouped(a: uint8, b: uint8, c: 
 // a jump table is generated.
 // Asm: VPSHUFLW, CPU Feature: AVX512
 export function (x: Int16x32).permute_scalars_lo_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Int16x32 {
-    return x.permute_scalars_lo_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_lo_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint16x16.permute_scalars_lo_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1246,7 +1246,7 @@ export function (x: Int16x32).permute_scalars_lo_grouped(a: uint8, b: uint8, c: 
 // a jump table is generated.
 // Asm: VPSHUFLW, CPU Feature: AVX2
 export function (x: Uint16x16).permute_scalars_lo_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint16x16 {
-    return x.permute_scalars_lo_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_lo_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint16x32.permute_scalars_lo_grouped performs a grouped permutation of vector x using the supplied indices:
@@ -1261,7 +1261,7 @@ export function (x: Uint16x16).permute_scalars_lo_grouped(a: uint8, b: uint8, c:
 // a jump table is generated.
 // Asm: VPSHUFLW, CPU Feature: AVX512
 export function (x: Uint16x32).permute_scalars_lo_grouped(a: uint8, b: uint8, c: uint8, d: uint8) -> Uint16x32 {
-    return x.permute_scalars_lo_grouped((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
+    return x.permute_scalars_lo_grouped_inner((a & 3) | ((b & 3) << 2) | ((c & 3) << 4) | (d << 6))
 }
 
 // Uint64x2.carryless_multiply_even computes the carryless

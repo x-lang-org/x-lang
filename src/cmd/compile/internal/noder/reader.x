@@ -657,10 +657,13 @@ function (mutable pr: &PkgReader).obj_idx_may_fail(idx: Index, implicits: [&type
     let mutable rname = pr.new_reader(pkgbits::SECTION_NAME, idx, pkgbits::SYNC_OBJECT1)
     let (_, mutable sym) = rname.qualified_ident()
     let tag = rname.decoder.code(pkgbits::SYNC_CODE_OBJ) as pkgbits::CodeObj
+    let mutable obj_exported = false
+    let mutable has_obj_exported = false
     if rname.decoder.version().has(pkgbits::EXPLICIT_EXPORT) {
-        let exp = rname.decoder.bool()
-        if exp or sym.pkg != types::local_pkg {
-            sym.set_exported(exp)
+        obj_exported = rname.decoder.bool()
+        has_obj_exported = true
+        if obj_exported or sym.pkg != types::local_pkg {
+            sym.set_exported(obj_exported)
         }
     }
     if tag == pkgbits::OBJ_STUB {
@@ -703,7 +706,7 @@ function (mutable pr: &PkgReader).obj_idx_may_fail(idx: Index, implicits: [&type
         name.class = ir::PEXTERN
         if not sym.is_blank() {
             if sym.def != nil {
-                base::fatalf_at(name.mini_expr.mini_node.pos(), "already have a definition for %v", name)
+                base::fatalf_at(name.pos(), "already have a definition for %v", name)
             }
             assert(sym.def == nil)
             sym.def = name
@@ -724,7 +727,7 @@ function (mutable pr: &PkgReader).obj_idx_may_fail(idx: Index, implicits: [&type
             if hack {
                 if sym.def != nil {
                     name = assert_as<&ir::Name>(sym.def)
-                    assert(types::identical_strict(name.mini_expr.type(), typ))
+                    assert(types::identical_strict(name.type(), typ))
                     return (name, nil)
                 }
                 sym.def = name
@@ -754,7 +757,11 @@ function (mutable pr: &PkgReader).obj_idx_may_fail(idx: Index, implicits: [&type
                     _ = r.decoder.len()
                 }
             } else {
-                if sym.name == "init" and not sym.is_exported() {
+                let mutable is_exported_init = sym.is_exported()
+                if has_obj_exported {
+                    is_exported_init = obj_exported
+                }
+                if sym.name == "init" and not is_exported_init {
                     sym = renameinit()
                 }
             }
@@ -768,7 +775,7 @@ function (mutable pr: &PkgReader).obj_idx_may_fail(idx: Index, implicits: [&type
             let mutable name = fn.nname
             if not sym.is_blank() {
                 if sym.def != nil {
-                    base::fatalf_at(name.mini_expr.mini_node.pos(), "already have a definition for %v", name)
+                    base::fatalf_at(name.pos(), "already have a definition for %v", name)
                 }
                 assert(sym.def == nil)
                 sym.def = name
@@ -1030,7 +1037,7 @@ function (mutable r: &Reader).method(mutable rext: &Reader) -> &types::Field {
         }
     }
     rext.func_ext(name, sym)
-    let mutable meth = types::new_field(name.func.mini_node.pos(), sym, typ)
+    let mutable meth = types::new_field(name.func.pos(), sym, typ)
     meth.nname = name
     meth.set_nointerface(name.func.pragma & ir::NOINTERFACE != 0)
     return meth
@@ -1092,8 +1099,8 @@ function (dict: &ReaderDict).has_type_params() -> boolean {
 function (mutable r: &Reader).func_ext(mutable name: &ir::Name, method: &types::Sym) {
     r.decoder.sync(pkgbits::SYNC_FUNC_EXT)
     let mutable fn = name.func
-    if not fn.mini_node.pos().is_known() {
-        fn.mini_node.set_pos(name.mini_expr.mini_node.pos())
+    if not fn.pos().is_known() {
+        fn.set_pos(name.pos())
     }
     if name.sym().pkg == types::local_pkg or r.has_type_params() {
         name.defn = fn
@@ -1109,7 +1116,7 @@ function (mutable r: &Reader).func_ext(mutable name: &ir::Name, method: &types::
         }
         if exportname != "" {
             if method != nil {
-                base::errorf_at(fn.mini_node.pos(), 0, "cannot use //go:wasmexport on a method")
+                base::errorf_at(fn.pos(), 0, "cannot use //go:wasmexport on a method")
             }
             fn.wasm_export = &ir::WasmExport { name: exportname }
         }
@@ -1117,7 +1124,7 @@ function (mutable r: &Reader).func_ext(mutable name: &ir::Name, method: &types::
     if r.decoder.bool() {
         assert(name.defn == nil)
         fn.abi = r.decoder.uint64() as obj::ABI
-        for f in name.mini_expr.type().recv_params() {
+        for f in name.type().recv_params() {
             f.note = r.decoder.string()
         }
         if r.decoder.bool() {
@@ -1134,7 +1141,7 @@ function (mutable r: &Reader).func_ext(mutable name: &ir::Name, method: &types::
 
 function (mutable r: &Reader).type_ext(mutable name: &ir::Name) {
     r.decoder.sync(pkgbits::SYNC_TYPE_EXT)
-    let mutable typ = name.mini_expr.type()
+    let mutable typ = name.type()
     if r.has_type_params() {
         typ.set_is_fully_instantiated(true)
         for targ in r.dict.targs {
@@ -1154,7 +1161,7 @@ function (mutable r: &Reader).var_ext(name: &ir::Name) {
 }
 
 function (mutable r: &Reader).linkname(mutable name: &ir::Name) {
-    assert(name.mini_expr.mini_node.op() == ir::ONAME)
+    assert(name.op() == ir::ONAME)
     r.decoder.sync(pkgbits::SYNC_LINKNAME)
     {
         let idx = r.decoder.int64()
@@ -1207,11 +1214,11 @@ function body_reader_for(mutable fn: &ir::Func) -> (PkgReaderIndex, boolean) {
 
 // todo_dicts holds the list of dictionaries that still need their
 // runtime dictionary objects constructed.
-let mutable todo_dicts: [() -> unit] = nil
+let mutable todo_dicts: [() -> unit]
 
 // todo_bodies holds the list of function bodies that still need to be
 // constructed.
-let mutable todo_bodies: [&ir::Func] = nil
+let mutable todo_bodies: [&ir::Func]
 
 // Reader.add_body reads a function body reference from the element bitstream,
 // and associates it with fn.
@@ -1249,7 +1256,7 @@ function (mutable r: &Reader).func_body(mutable fn: &ir::Func) {
     }
     ir::with_func(fn, function() {
         r.declare_params()
-        if r.synthetic_body(fn.mini_node.pos()) {
+        if r.synthetic_body(fn.pos()) {
             return
         }
         if not r.decoder.bool() {
@@ -1286,7 +1293,7 @@ function (mutable r: &Reader).call_shaped(pos: src::XPos) {
     assert(shaped_obj != nil)
     let mutable shaped_fn: ir::Node = nil
     if r.method_sym == nil {
-        assert(shaped_obj.mini_expr.mini_node.op() == ir::ONAME and shaped_obj.class == ir::PFUNC)
+        assert(shaped_obj.op() == ir::ONAME and shaped_obj.class == ir::PFUNC)
         shaped_fn = shaped_obj
     } else {
         shaped_fn = shaped_method_expr(pos, shaped_obj, r.method_sym)
@@ -1305,7 +1312,7 @@ function (mutable r: &Reader).call_shaped(pos: src::XPos) {
 // Reader.synthetic_args returns the recvs and params arguments passed to the
 // current function.
 function (mutable r: &Reader).synthetic_args() -> ir::Nodes {
-    let mutable sig = r.curfn.nname.mini_expr.type()
+    let mutable sig = r.curfn.nname.type()
     return ir::to_nodes(r.curfn.dcl[..<sig.num_recvs() + sig.num_params()])
 }
 
@@ -1429,7 +1436,7 @@ function (mutable r: &Reader).add_local(mutable name: &ir::Name) {
             {
                 let have = r.locals.length()
                 if have != want {
-                    base::fatalf_at(name.mini_expr.mini_node.pos(), "locals table has desynced")
+                    base::fatalf_at(name.pos(), "locals table has desynced")
                 }
             }
         }
@@ -1543,7 +1550,7 @@ function (mutable r: &Reader).stmt1(tag: CodeStmt, mutable out: &ir::Nodes) -> i
             if rhs.length() == 0 {
                 for name in names {
                     let mutable as = ir::new_assign_stmt(pos, name, nil)
-                    as.mini_stmt.ptr_init().append(ir::new_decl(pos, ir::ODCL, name))
+                    as.ptr_init().append(ir::new_decl(pos, ir::ODCL, name))
                     out.append(typecheck::stmt(as))
                 }
                 return nil
@@ -1751,7 +1758,7 @@ function (mutable r: &Reader).if_stmt() -> ir::Node {
         return block(init)
     }
     let mutable n = ir::new_if_stmt(pos, cond, then, els)
-    n.mini_stmt.set_init(init)
+    n.set_init(init)
     return n
 }
 
@@ -1769,17 +1776,17 @@ function (mutable r: &Reader).select_stmt(label: &types::Sym) -> ir::Node {
         let mutable body = r.stmts()
         {
             let (mutable as, ok) = try_as<&ir::AssignStmt>(comm)
-            if ok and as.mini_stmt.mini_node.op() == ir::OAS and not as.def {
+            if ok and as.op() == ir::OAS and not as.def {
                 {
                     let (mutable conv, ok) = try_as<&ir::ConvExpr>(as.y)
-                    if ok and conv.mini_expr.mini_node.op() == ir::OCONVIFACE {
-                        base::assertf_at(conv.implicit(), conv.mini_expr.mini_node.pos(), "expected implicit conversion: %v", conv)
+                    if ok and conv.op() == ir::OCONVIFACE {
+                        base::assertf_at(conv.implicit(), conv.pos(), "expected implicit conversion: %v", conv)
                         let recv = conv.x
                         base::assertf_at(recv.op() == ir::ORECV, recv.pos(), "expected receive expression: %v", recv)
                         let tmp = r.temp(pos, recv.type())
                         let mutable tmp_as = ir::new_assign_stmt(pos, tmp, recv)
                         tmp_as.def = true
-                        tmp_as.mini_stmt.ptr_init().append(ir::new_decl(pos, ir::ODCL, tmp))
+                        tmp_as.ptr_init().append(ir::new_decl(pos, ir::ODCL, tmp))
                         comm = tmp_as
                         conv.x = tmp
                         body = [as].extend(body)
@@ -1789,9 +1796,9 @@ function (mutable r: &Reader).select_stmt(label: &types::Sym) -> ir::Node {
         }
         {
             let (mutable as2, ok) = try_as<&ir::AssignListStmt>(comm)
-            if ok and as2.mini_stmt.mini_node.op() == ir::OAS2 {
+            if ok and as2.op() == ir::OAS2 {
                 let init = ir::take_init(as2.rhs[0])
-                base::assertf_at(init.length() == 1 and init[0].op() == ir::OAS2_RECV, as2.mini_stmt.mini_node.pos(), "unexpected assignment: %+v", as2)
+                base::assertf_at(init.length() == 1 and init[0].op() == ir::OAS2_RECV, as2.pos(), "unexpected assignment: %+v", as2)
                 comm = init[0]
                 body = [as2].extend(body)
             }
@@ -1877,7 +1884,7 @@ function (mutable r: &Reader).switch_stmt(label: &types::Sym) -> ir::Node {
     let mutable n = ir::new_switch_stmt(pos, tag, clauses)
     n.label = label
     if init != nil {
-        n.mini_stmt.set_init([init])
+        n.set_init([init])
     }
     return n
 }
@@ -1909,7 +1916,7 @@ function (r: &Reader).init_defn(defn: ir::InitNode, names: [&ir::Name]) -> boole
     let mutable init = ([ir::Node])::with_length(names.length())
     for (i, name) in names {
         name.defn = defn
-        init[i] = ir::new_decl(name.mini_expr.mini_node.pos(), ir::ODCL, name)
+        init[i] = ir::new_decl(name.pos(), ir::ODCL, name)
     }
     defn.set_init(init)
     return true
@@ -1969,11 +1976,11 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 let (wrapper_fn, base_fn, dict_ptr) = r.method_expr()
                 {
                     let (mutable wrapper_fn, ok) = try_as<&ir::SelectorExpr>(wrapper_fn)
-                    if ok and wrapper_fn.mini_expr.mini_node.op() == ir::OMETHEXPR {
+                    if ok and wrapper_fn.op() == ir::OMETHEXPR {
                         if recv.type().has_shape() {
-                            let typ = wrapper_fn.mini_expr.type().param(0).type
+                            let typ = wrapper_fn.type().param(0).type
                             if not types::identical(typ, recv.type()) {
-                                base::fatalf_at(wrapper_fn.mini_expr.mini_node.pos(), "receiver %L does not match %L", recv, wrapper_fn)
+                                base::fatalf_at(wrapper_fn.pos(), "receiver %L does not match %L", recv, wrapper_fn)
                             }
                             recv = typecheck::expr(ir::new_conv_expr(recv.pos(), ir::OCONVNOP, typ, recv))
                         }
@@ -2000,16 +2007,16 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 for i in 0..<implicits.length() {
                     implicits[i] = r.decoder.len()
                 }
-                let mutable deref: boolean = false
-                let mutable addr: boolean = false
+                let mutable deref_1: boolean = false
+                let mutable addr_1: boolean = false
                 if r.decoder.bool() {
-                    deref = true
+                    deref_1 = true
                 } else if r.decoder.bool() {
-                    addr = true
+                    addr_1 = true
                 }
                 let (orig_pos, pos) = r.orig_pos()
                 let (wrapper_fn, base_fn, dict_ptr) = r.method_expr()
-                if wrapper_fn != nil and implicits.length() == 0 and not deref and not addr {
+                if wrapper_fn != nil and implicits.length() == 0 and not deref_1 and not addr_1 {
                     if not types::identical(recv, wrapper_fn.type().param(0).type) {
                         base::fatalf_at(pos, "want receiver type %v, but have method %L", recv, wrapper_fn)
                     }
@@ -2017,11 +2024,11 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 }
                 {
                     let (mutable method, ok) = try_as<&ir::SelectorExpr>(wrapper_fn)
-                    if ok and method.mini_expr.mini_node.op() == ir::OMETHEXPR and not recv.has_shape() {
+                    if ok and method.op() == ir::OMETHEXPR and not recv.has_shape() {
                         return typecheck::new_method_expr(pos, recv, method.sel)
                     }
                 }
-                return r.method_expr_wrap(orig_pos, recv, implicits, deref, addr, base_fn, dict_ptr)
+                return r.method_expr_wrap(orig_pos, recv, implicits, deref_1, addr_1, base_fn, dict_ptr)
             }
             EXPR_INDEX => {
                 let x = r.expr()
@@ -2056,11 +2063,11 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 let src_r_type = r.rtype(pos)
                 {
                     let (mutable typ, ok) = try_as<&ir::DynamicType>(typ)
-                    if ok and typ.mini_expr.mini_node.op() == ir::ODYNAMICTYPE {
-                        let mutable assert = ir::new_dynamic_type_assert_expr(pos, ir::ODYNAMICDOTTYPE, x, typ.r_type)
-                        assert.src_r_type = src_r_type
-                        assert.i_tab = typ.i_tab
-                        return typed(typ.mini_expr.type(), assert)
+                    if ok and typ.op() == ir::ODYNAMICTYPE {
+                        let mutable assert_1 = ir::new_dynamic_type_assert_expr(pos, ir::ODYNAMICDOTTYPE, x, typ.r_type)
+                        assert_1.src_r_type = src_r_type
+                        assert_1.i_tab = typ.i_tab
+                        return typed(typ.type(), assert_1)
                     }
                 }
                 return typecheck::expr(ir::new_type_assert_expr(pos, x, typ.type()))
@@ -2123,7 +2130,7 @@ function (mutable r: &Reader).expr() -> ir::Node {
                     let (_, method, dict_ptr) = r.method_expr()
                     if recv.type().is_interface() and method.op() == ir::OMETHEXPR {
                         let mutable method = assert_as<&ir::SelectorExpr>(method)
-                        fun = typecheck::x_dot_method(method.mini_expr.mini_node.pos(), recv, method.sel, true)
+                        fun = typecheck::x_dot_method(method.pos(), recv, method.sel, true)
                     } else {
                         if recv.type().is_interface() {
                             if base::flag.lower_m != 0 {
@@ -2155,7 +2162,7 @@ function (mutable r: &Reader).expr() -> ir::Node {
                         if n.is_ddd {
                             {
                                 let (mutable conv, ok) = try_as<&ir::ConvExpr>(n.args[1])
-                                if ok and conv.mini_expr.mini_node.op() == ir::OCONVNOP and conv.implicit() {
+                                if ok and conv.op() == ir::OCONVNOP and conv.implicit() {
                                     n.args[1] = conv.x
                                 }
                             }
@@ -2190,9 +2197,9 @@ function (mutable r: &Reader).expr() -> ir::Node {
                     let mutable x = r.expr()
                     x = typecheck::default_lit(x, nil)
                     let mutable init: ir::Nodes = nil
-                    let mutable addr = ir::new_addr_expr(pos, r.temp_copy(pos, x, &init))
-                    addr.mini_expr.set_init(init)
-                    return typecheck::expr(addr)
+                    let mutable addr_1 = ir::new_addr_expr(pos, r.temp_copy(pos, x, &init))
+                    addr_1.set_init(init)
+                    return typecheck::expr(addr_1)
                 }
                 return typecheck::expr(ir::new_unary_expr(pos, ir::ONEW, r.expr_type()))
             }
@@ -2243,7 +2250,7 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 return x
             }
             EXPR_CONVERT => {
-                let implicit = r.decoder.bool()
+                let implicit_1 = r.decoder.bool()
                 let typ = r.typ()
                 let pos = r.pos()
                 let (type_word, src_r_type) = r.conv_rtti(pos)
@@ -2264,14 +2271,14 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 x = typecheck::default_lit(x, typ)
                 let mutable ce = ir::new_conv_expr(pos, ir::OCONV, typ, x)
                 (ce.type_word, ce.src_r_type) = (type_word, src_r_type)
-                if implicit {
+                if implicit_1 {
                     ce.set_implicit(true)
                 }
                 let n = typecheck::expr(ce)
                 if not identical {
                     {
                         let (mutable n, ok) = try_as<&ir::ConvExpr>(n)
-                        if ok and n.mini_expr.mini_node.op() == ir::OCONVNOP and n.mini_expr.type().is_interface() and not n.mini_expr.type().is_empty_interface() and (n.mini_expr.type().has_shape() or n.x.type().has_shape()) {
+                        if ok and n.op() == ir::OCONVNOP and n.type().is_interface() and not n.type().is_empty_interface() and (n.type().has_shape() or n.x.type().has_shape()) {
                             n.set_op(ir::OCONVIFACE)
                         }
                     }
@@ -2387,7 +2394,7 @@ function (mutable r: &Reader).curry(orig_pos: src::XPos, iface_hack: boolean, fu
 // Reader.method_expr_wrap returns a function literal that changes method's
 // first parameter's type to recv, and uses implicits/deref/addr to
 // select the appropriate receiver parameter to pass to method.
-function (mutable r: &Reader).method_expr_wrap(orig_pos: src::XPos, recv: &types::Type, implicits: [integer], deref: boolean, addr: boolean, method: ir::Node, dict_ptr: ir::Node) -> ir::Node {
+function (mutable r: &Reader).method_expr_wrap(orig_pos: src::XPos, recv: &types::Type, implicits: [integer], deref_1: boolean, addr_1: boolean, method: ir::Node, dict_ptr: ir::Node) -> ir::Node {
     let mutable captured: ir::Nodes = nil
     captured.append(method)
     let (mutable params, results) = synthetic_sig(method.type())
@@ -2405,9 +2412,9 @@ function (mutable r: &Reader).method_expr_wrap(orig_pos: src::XPos, recv: &types
             for ix in implicits {
                 arg = implicit(typecheck::dot_field(pos, arg, ix))
             }
-            if deref {
+            if deref_1 {
                 arg = implicit(deref(pos, arg.type().elem(), arg))
-            } else if addr {
+            } else if addr_1 {
                 arg = implicit(addr(pos, arg))
             }
             args[0] = arg
@@ -2449,7 +2456,7 @@ function (mutable r: &Reader).synthetic_closure(orig_pos: src::XPos, typ: &types
     let mutable fn = r.inl_closure_func(orig_pos, typ, ir::OCLOSURE)
     fn.set_wrapper(true)
     let mutable clo = fn.o_closure
-    let inl_pos = clo.mini_expr.mini_node.pos()
+    let inl_pos = clo.pos()
     let mutable init: ir::Nodes = nil
     for (i, n) in captures {
         if is_safe(n) {
@@ -2559,7 +2566,7 @@ function (mutable r: &Reader).method_expr() -> (ir::Node, ir::Node, ir::Node) {
         if not generic {
             base::assertf_at(not recv.has_shape(), pos, "shaped receiver %v", recv)
             let mutable wrapper_fn = typecheck::new_method_expr(pos, recv, sym)
-            base::assertf_at(types::identical(sig, wrapper_fn.mini_expr.type()), pos, "wrapper %L does not have type %v", wrapper_fn, sig)
+            base::assertf_at(types::identical(sig, wrapper_fn.type()), pos, "wrapper %L does not have type %v", wrapper_fn, sig)
             return (wrapper_fn, shaped_fn, dict_ptr)
         } else {
             return (nil, shaped_fn, dict_ptr)
@@ -2586,8 +2593,8 @@ function (mutable r: &Reader).method_expr() -> (ir::Node, ir::Node, ir::Node) {
 // but since non-generic methods will always share the same "type environment"
 // as their defining type, we can optimize by reusing the type's dictionary.
 function shaped_method_expr(pos: src::XPos, mutable obj: &ir::Name, mutable sym: &types::Sym) -> ir::Node {
-    if obj.mini_expr.mini_node.op() == ir::OTYPE {
-        let mutable typ = obj.mini_expr.type()
+    if obj.op() == ir::OTYPE {
+        let mutable typ = obj.type()
         assert(typ.has_shape())
         let mutable method = function() -> &types::Field {
             for m in typ.methods() {
@@ -2600,8 +2607,8 @@ function shaped_method_expr(pos: src::XPos, mutable obj: &ir::Name, mutable sym:
         }()
         return typecheck::new_method_expr(pos, method.type.recv().type, sym)
     } else {
-        assert(obj.mini_expr.mini_node.op() == ir::ONAME and obj.class == ir::PFUNC)
-        let mutable typ = obj.mini_expr.type()
+        assert(obj.op() == ir::ONAME and obj.class == ir::PFUNC)
+        let mutable typ = obj.type()
         assert(typ.has_shape())
         let lsym = obj.linksym().name
         let idx = function() -> integer {
@@ -2623,12 +2630,12 @@ function shaped_method_expr(pos: src::XPos, mutable obj: &ir::Name, mutable sym:
             }
         }()
         let msym = sym.pkg.lookup(lsym[idx - sym.name.length()..])
-        let mutable m = types::new_field(obj.mini_expr.mini_node.pos(), msym, typ)
+        let mutable m = types::new_field(obj.pos(), msym, typ)
         m.nname = obj
         let mutable n = ir::new_selector_expr(pos, ir::OMETHEXPR, ir::type_node(typ.recv().type), msym)
         n.selection = m
-        n.mini_expr.set_type(typecheck::new_method_type(typ, typ.recv().type))
-        n.mini_expr.mini_node.set_typecheck(1)
+        n.set_type(typecheck::new_method_type(typ, typ.recv().type))
+        n.set_typecheck(1)
         return n
     }
 }
@@ -2644,7 +2651,7 @@ function (mutable r: &Reader).multi_expr() -> [ir::Node] {
         for i in 0..<results.length() {
             let mutable tmp = r.temp(pos, r.typ())
             tmp.defn = as
-            as.mini_stmt.ptr_init().append(ir::new_decl(pos, ir::ODCL, tmp))
+            as.ptr_init().append(ir::new_decl(pos, ir::ODCL, tmp))
             as.lhs.append(tmp)
             let mutable res = tmp as ir::Node
             if r.decoder.bool() {
@@ -2822,7 +2829,7 @@ function (mutable r: &Reader).func_lit() -> ir::Node {
     {
         let mutable param = r.dict_param
         if param != nil {
-            ir::new_closure_var(param.mini_expr.mini_node.pos(), fn, param)
+            ir::new_closure_var(param.pos(), fn, param)
         }
     }
     r.add_body(fn, nil)
@@ -2906,7 +2913,7 @@ function (mutable r: &Reader).var_dict_index(mutable name: &ir::Name) {
     if r.decoder.bool() {
         let idx = 1 + r.dict.rtypes_offset() + r.decoder.len()
         if idx as uint16 as integer != idx {
-            base::fatalf_at(name.mini_expr.mini_node.pos(), "DictIndex overflow for %v: %v", name, idx)
+            base::fatalf_at(name.pos(), "DictIndex overflow for %v: %v", name, idx)
         }
         name.dict_index = idx as uint16
     }
@@ -3026,7 +3033,7 @@ function (mutable r: &Reader).pkg_init_order(mutable target: &ir::Package) {
     }
     let pos = base::autogenerated_pos
     base::pos = pos
-    let mutable fn = ir::new_func(pos, pos, typecheck::lookup("init"), types::new_signature(nil, nil, nil))
+    let mutable fn = ir::new_func(pos, pos, typecheck::lookup(".pkginit"), types::new_signature(nil, nil, nil))
     fn.set_is_package_init(true)
     fn.set_inlinability_checked(true)
     typecheck::decl_func(fn)
@@ -3119,21 +3126,21 @@ function (mutable r: &Reader).pkg_objs(mutable target: &ir::Package) -> [&ir::Na
                 target.externs = target.externs.appending(name)
             }
             ir::PFUNC => {
-                assert(name.mini_expr.type().recv() == nil)
+                assert(name.type().recv() == nil)
                 if strings::has_prefix(sym.name, "init.") {
                     target.inits = target.inits.appending(name.func)
                 }
             }
             _ => {
-                base::fatalf_at(name.mini_expr.mini_node.pos(), "unexpected class: %v", name.class)
+                base::fatalf_at(name.pos(), "unexpected class: %v", name.class)
             }
         }
-        if base::ctxt.flag_dynlink and types::local_pkg.name == "main" and sym.is_exported() and name.mini_expr.mini_node.op() == ir::ONAME {
+        if base::ctxt.flag_dynlink and types::local_pkg.name == "main" and sym.is_exported() and name.op() == ir::ONAME {
             assert(not sym.on_export_list())
             target.plugin_exports = target.plugin_exports.appending(name)
             sym.set_on_export_list(true)
         }
-        if base::flag.asm_hdr != "" and (name.mini_expr.mini_node.op() == ir::OLITERAL or name.mini_expr.mini_node.op() == ir::OTYPE) {
+        if base::flag.asm_hdr != "" and (name.op() == ir::OLITERAL or name.op() == ir::OTYPE) {
             assert(not sym.asm())
             target.asm_hdr_decls = target.asm_hdr_decls.appending(name)
             sym.set_asm(true)
@@ -3159,13 +3166,13 @@ let mutable inlgen = 0
 function unified_inline_call(mutable callerfn: &ir::Func, mutable call: &ir::CallExpr, mutable fn: &ir::Func, inl_index: integer, profile: &pgoir::Profile) -> &ir::InlinedCallExpr {
     let (pri, ok) = body_reader_for(fn)
     if not ok {
-        base::fatalf_at(call.mini_expr.mini_node.pos(), "cannot inline call to %v: missing inline body", fn)
+        base::fatalf_at(call.pos(), "cannot inline call to %v: missing inline body", fn)
     }
     if not fn.inl.have_dcl {
         expand_inline(fn, pri)
     }
     let mutable r = pri.as_reader(pkgbits::SECTION_BODY, pkgbits::SYNC_FUNC_BODY)
-    let tmpfn = ir::new_func(fn.mini_node.pos(), fn.nname.mini_expr.mini_node.pos(), callerfn.sym(), fn.type())
+    let tmpfn = ir::new_func(fn.pos(), fn.nname.pos(), callerfn.sym(), fn.type())
     r.curfn = tmpfn
     r.inl_caller = callerfn
     r.inl_call = call
@@ -3176,7 +3183,7 @@ function unified_inline_call(mutable callerfn: &ir::Func, mutable call: &ir::Cal
     r.closure_vars = ([&ir::Name])::with_length(r.inl_func.closure_vars.length())
     for (i, cv) in r.inl_func.closure_vars {
         if cv.outer.curfn != callerfn {
-            base::fatalf_at(call.mini_expr.mini_node.pos(), "inlining closure call across frames")
+            base::fatalf_at(call.pos(), "inlining closure call across frames")
         }
         r.closure_vars[i] = cv.outer
     }
@@ -3197,36 +3204,36 @@ function unified_inline_call(mutable callerfn: &ir::Func, mutable call: &ir::Cal
     r.retlabel = typecheck::auto_label(".i")
     inlgen += 1
     let mutable init = ir::take_init(call)
-    if call.mini_expr.mini_node.op() == ir::OCALLFUNC {
+    if call.op() == ir::OCALLFUNC {
         inline::callee_effects(&init, call.fun)
     }
     let mutable args: ir::Nodes = nil
-    if call.mini_expr.mini_node.op() == ir::OCALLMETH {
-        base::fatalf_at(call.mini_expr.mini_node.pos(), "OCALLMETH missed by typecheck")
+    if call.op() == ir::OCALLMETH {
+        base::fatalf_at(call.pos(), "OCALLMETH missed by typecheck")
     }
     args.append(call.args...)
-    let mutable as2 = ir::new_assign_list_stmt(call.mini_expr.mini_node.pos(), ir::OAS2, ir::to_nodes(inlvars), args)
+    let mutable as2 = ir::new_assign_list_stmt(call.pos(), ir::OAS2, ir::to_nodes(inlvars), args)
     as2.def = true
     let mutable as2init: ir::Nodes = nil
     for name in inlvars {
         if ir::is_blank(name) {
             continue
         }
-        as2init.append(ir::new_decl(call.mini_expr.mini_node.pos(), ir::ODCL, name))
+        as2init.append(ir::new_decl(call.pos(), ir::ODCL, name))
         name.defn = as2
     }
-    as2.mini_stmt.set_init(as2init)
+    as2.set_init(as2init)
     init.append(typecheck::stmt(as2))
     if not r.delay_results {
         for name in retvars {
-            init.append(ir::new_decl(call.mini_expr.mini_node.pos(), ir::ODCL, name))
-            let ras = ir::new_assign_stmt(call.mini_expr.mini_node.pos(), name, nil)
+            init.append(ir::new_decl(call.pos(), ir::ODCL, name))
+            let ras = ir::new_assign_stmt(call.pos(), name, nil)
             init.append(typecheck::stmt(ras))
         }
     }
-    init.append(ir::new_inline_mark_stmt(call.mini_expr.mini_node.pos().with_is_stmt(), r.inl_tree_index as int64))
+    init.append(ir::new_inline_mark_stmt(call.pos().with_is_stmt(), r.inl_tree_index as int64))
     ir::with_func(r.curfn, function() {
-        if not r.synthetic_body(call.mini_expr.mini_node.pos()) {
+        if not r.synthetic_body(call.pos()) {
             assert(r.decoder.bool())
             r.curfn.body = r.stmts()
             r.curfn.endlineno = r.pos()
@@ -3249,7 +3256,7 @@ function unified_inline_call(mutable callerfn: &ir::Func, mutable call: &ir::Cal
     for name in r.curfn.dcl {
         name.curfn = callerfn
         if name.class != ir::PAUTO {
-            name.mini_expr.mini_node.set_pos(r.inl_pos(name.mini_expr.mini_node.pos()))
+            name.set_pos(r.inl_pos(name.pos()))
             name.set_inl_formal(true)
             name.class = ir::PAUTO
         } else {
@@ -3257,11 +3264,11 @@ function unified_inline_call(mutable callerfn: &ir::Func, mutable call: &ir::Cal
         }
     }
     callerfn.dcl = callerfn.dcl.extend(r.curfn.dcl)
-    body.append(ir::new_label_stmt(call.mini_expr.mini_node.pos(), r.retlabel))
-    let mutable res = ir::new_inlined_call_expr(call.mini_expr.mini_node.pos(), body, ir::to_nodes(retvars))
-    res.mini_expr.set_init(init)
-    res.mini_expr.set_type(call.mini_expr.type())
-    res.mini_expr.mini_node.set_typecheck(1)
+    body.append(ir::new_label_stmt(call.pos(), r.retlabel))
+    let mutable res = ir::new_inlined_call_expr(call.pos(), body, ir::to_nodes(retvars))
+    res.set_init(init)
+    res.set_type(call.type())
+    res.set_typecheck(1)
     res.reshape = call.reshape
     assert(todo_bodies.length() == 0)
     return res
@@ -3270,7 +3277,7 @@ function unified_inline_call(mutable callerfn: &ir::Func, mutable call: &ir::Cal
 // Reader.inl_return returns a statement that can substitute for the given
 // return statement when inlining.
 function (mutable r: &Reader).inl_return(ret: &ir::ReturnStmt, retvars: [&ir::Name]) -> &ir::BlockStmt {
-    let pos = r.inl_call.mini_expr.mini_node.pos()
+    let pos = r.inl_call.pos()
     let mutable block = ir::take_init(ret)
     {
         let results = ret.results
@@ -3295,7 +3302,7 @@ function (mutable r: &Reader).inl_return(ret: &ir::ReturnStmt, retvars: [&ir::Na
 function expand_inline(mutable fn: &ir::Func, pri: PkgReaderIndex) {
     let fndcls = fn.dcl.length()
     let topdcls = typecheck::target.funcs.length()
-    let mutable tmpfn = ir::new_func(fn.mini_node.pos(), fn.nname.mini_expr.mini_node.pos(), fn.sym(), fn.type())
+    let mutable tmpfn = ir::new_func(fn.pos(), fn.nname.pos(), fn.sym(), fn.type())
     tmpfn.closure_vars = fn.closure_vars
     {
         let mutable r = pri.as_reader(pkgbits::SECTION_BODY, pkgbits::SYNC_FUNC_BODY)
@@ -3313,20 +3320,20 @@ function expand_inline(mutable fn: &ir::Func, pri: PkgReaderIndex) {
 
 // need_wrapper_types lists types for which we may need to generate
 // method wrappers.
-let mutable need_wrapper_types: [&types::Type] = nil
+let mutable need_wrapper_types: [&types::Type]
 
 // have_wrapper_types lists types for which we know we already have
 // method wrappers, because we found the type in an imported package.
-let mutable have_wrapper_types: [&types::Type] = nil
+let mutable have_wrapper_types: [&types::Type]
 
 // need_method_value_wrappers lists methods for which we may need to
 // generate method value wrappers.
-let mutable need_method_value_wrappers: [MethodValueWrapper] = nil
+let mutable need_method_value_wrappers: [MethodValueWrapper]
 
 // have_method_value_wrappers lists methods for which we know we already
 // have method value wrappers, because we found it in an imported
 // package.
-let mutable have_method_value_wrappers: [MethodValueWrapper] = nil
+let mutable have_method_value_wrappers: [MethodValueWrapper]
 
 struct MethodValueWrapper {
     rcvr: &types::Type,
@@ -3435,7 +3442,7 @@ function method_wrapper(derefs: integer, tbase: &types::Type, mutable method: &t
     }
     let pos = base::autogenerated_pos
     let mutable fn = new_wrapper_func(pos, sym, wrapper, method)
-    let mutable recv: ir::Node = assert_as<&ir::Name>(fn.nname.mini_expr.type().recv().nname)
+    let mutable recv: ir::Node = assert_as<&ir::Name>(fn.nname.type().recv().nname)
     if wrapper.is_ptr() and types::identical(wrapper.elem(), wrappee) {
         let cond = ir::new_binary_expr(pos, ir::OEQ, recv, assert_as<ir::Node>(types::builtin_pkg.lookup("nil").def))
         let then: [ir::Node] = [ir::new_call_expr(pos, ir::OCALL, typecheck::lookup_runtime("panicwrap"), nil)]
@@ -3485,7 +3492,7 @@ function finish_wrapper_func(mutable fn: &ir::Func, mutable target: &ir::Package
     ir::visit_func_and_closures(fn, function(n: ir::Node) {
         {
             let (mutable n, ok) = try_as<&ir::SelectorExpr>(n)
-            if ok and n.mini_expr.mini_node.op() == ir::OMETHVALUE {
+            if ok and n.op() == ir::OMETHVALUE {
                 wrap_method_value(n.x.type(), n.selection, target, true)
             }
         }
@@ -3518,7 +3525,7 @@ function new_wrapper_type(recv_type: &types::Type, method: &types::Field) -> &ty
 }
 
 function add_tail_call(pos: src::XPos, mutable fn: &ir::Func, recv: ir::Node, mutable method: &types::Field) {
-    let mutable sig = fn.nname.mini_expr.type()
+    let mutable sig = fn.nname.type()
     let mutable args = ([ir::Node])::with_length(sig.num_params())
     for (i, param) in sig.params() {
         args[i] = assert_as<&ir::Name>(param.nname)
@@ -3527,7 +3534,7 @@ function add_tail_call(pos: src::XPos, mutable fn: &ir::Func, recv: ir::Node, mu
     let call = assert_as<&ir::CallExpr>(typecheck::call(pos, dot, args, method.type.is_variadic()))
     if recv.type() != nil and recv.type().is_ptr() and method.type.recv().type.is_ptr() and method.embedded != 0 and ((types::is_interface_method(method.type) and base::ctxt.arch.arch.name != "wasm") or (not types::is_interface_method(method.type) and not unified_have_inline_body(ir::method_expr_name(dot).func))) and not ((base::ctxt.arch.arch.name == "ppc64le" or base::ctxt.arch.arch.name == "ppc64") and base::ctxt.flag_dynlink) {
         if base::debug.tail_call != 0 {
-            base::warnf_at(fn.nname.mini_expr.type().recv().type.elem().pos(), "tail call emitted for the method %v wrapper", method.nname)
+            base::warnf_at(fn.nname.type().recv().type.elem().pos(), "tail call emitted for the method %v wrapper", method.nname)
         }
         fn.body.append(ir::new_tail_call_stmt(pos, call))
         return
@@ -3559,14 +3566,14 @@ const DICT_PARAM_NAME = typecheck::LOCAL_DICT_NAME
 // fields can be initialized for use by the shape function.
 // All signatures returned by shapeSig are marked as shaped.
 function shape_sig(mutable fn: &ir::Func, mutable dict: &ReaderDict) -> &types::Type {
-    let mutable sig = fn.nname.mini_expr.type()
+    let mutable sig = fn.nname.type()
     let old_recv = sig.recv()
     let mutable recv: &types::Field = nil
     if old_recv != nil {
         recv = types::new_field(old_recv.pos, old_recv.sym, old_recv.type)
     }
     let mutable params = ([&types::Field])::with_length(1 + sig.num_params())
-    params[0] = types::new_field(fn.mini_node.pos(), fn.sym().pkg.lookup(DICT_PARAM_NAME), types::new_ptr(dict.var_type()))
+    params[0] = types::new_field(fn.pos(), fn.sym().pkg.lookup(DICT_PARAM_NAME), types::new_ptr(dict.var_type()))
     for (i, param) in sig.params() {
         let mutable d = types::new_field(param.pos, param.sym, param.type)
         d.set_is_ddd(param.is_ddd())

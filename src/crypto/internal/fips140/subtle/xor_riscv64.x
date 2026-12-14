@@ -7,10 +7,13 @@
 module subtle
 
 import crypto.internal.fips140deps.cpu
+import unsafe as _
 
+//go:linkname xor_bytes_riscv64 crypto/internal/fips140/subtle.xorBytesRISCV64
 //go:noescape
 extern function xor_bytes_riscv64(dst: &byte, a: &byte, b: &byte, n: integer, has_v: boolean)
 
+//go:linkname xor_bytes_inner crypto/internal/fips140/subtle.xorBytes
 function xor_bytes_inner(dst: &byte, a: &byte, b: &byte, n: integer) {
     xor_bytes_riscv64(dst, a, b, n, cpu::riscv64_has_v)
 }

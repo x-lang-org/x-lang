@@ -142,16 +142,16 @@ function parse_tilde(mutable check: &Checker, tx: syntax::Expr) -> &Term {
             tilde = true
         }
     }
-    let mutable typ = check.typ(x)
-    if is_type_param(typ) {
+    let mutable typ_1 = check.typ(x)
+    if is_type_param(typ_1) {
         if tilde {
             check.errorf(x, MISPLACED_TYPE_PARAM, "type in term %s cannot be a type parameter", tx)
         } else {
             check.error(x, MISPLACED_TYPE_PARAM, "term cannot be a type parameter")
         }
-        typ = typ[INVALID]
+        typ_1 = typ[INVALID]
     }
-    let term = new_term(tilde, typ)
+    let term = new_term(tilde, typ_1)
     if tilde {
         check.record_type_and_value(tx, TYPEXPR, &Union { terms: [term] }, nil)
     }

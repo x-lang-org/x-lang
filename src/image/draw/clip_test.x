@@ -160,30 +160,30 @@ export function test_clip(mutable t: &testing::T) {
             clip(dst, &r, src, &sp, mask0.sub_image(c.mr), &mp)
         }
         if not c.r0.eq(r) {
-            t.common.errorf("%s: clip rectangle want %v got %v", c.desc, c.r0, r)
+            t.errorf("%s: clip rectangle want %v got %v", c.desc, c.r0, r)
             continue
         }
         if not c.sp0.eq(sp) {
-            t.common.errorf("%s: sp want %v got %v", c.desc, c.sp0, sp)
+            t.errorf("%s: sp want %v got %v", c.desc, c.sp0, sp)
             continue
         }
         if not c.nil_mask {
             if not c.mp0.eq(mp) {
-                t.common.errorf("%s: mp want %v got %v", c.desc, c.mp0, mp)
+                t.errorf("%s: mp want %v got %v", c.desc, c.mp0, mp)
                 continue
             }
         }
         if not r.in(c.dr) {
-            t.common.errorf("%s: c.dr %v does not contain r %v", c.desc, c.dr, r)
+            t.errorf("%s: c.dr %v does not contain r %v", c.desc, c.dr, r)
         }
         let sr = r.add(c.sp.sub(c.dr.min))
         if not sr.in(c.sr) {
-            t.common.errorf("%s: c.sr %v does not contain sr %v", c.desc, c.sr, sr)
+            t.errorf("%s: c.sr %v does not contain sr %v", c.desc, c.sr, sr)
         }
         if not c.nil_mask {
             let mr = r.add(c.mp.sub(c.dr.min))
             if not mr.in(c.mr) {
-                t.common.errorf("%s: c.mr %v does not contain mr %v", c.desc, c.mr, mr)
+                t.errorf("%s: c.mr %v does not contain mr %v", c.desc, c.mr, mr)
             }
         }
     }

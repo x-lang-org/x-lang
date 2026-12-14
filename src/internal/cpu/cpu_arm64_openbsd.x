@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_arm64_openbsd.go
 module cpu
 
+import unsafe as _
+
 // From OpenBSD's sys/sysctl.h.
 const CTL_MACHDEP = 7
 
@@ -16,9 +18,11 @@ const CPU_ID_AA64_ISAR1 = 3
 
 const CPU_ID_AA64_PFR0 = 8
 
+//go:linkname sysctl_uint64 internal/cpu.sysctlUint64
 //go:noescape
 extern function sysctl_uint64(mib: [uint32]) -> (uint64, boolean)
 
+//go:linkname os_init internal/cpu.osInit
 function os_init() {
     let (isar0, mutable ok) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_ISAR0])
     if not ok {

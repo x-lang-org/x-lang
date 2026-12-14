@@ -11,9 +11,10 @@ import unsafe
 
 // can_use_long_paths is true when the OS supports opting into
 // proper long path handling without the need for fixups.
-//go:linkname CanUseLongPaths
-export let mutable can_use_long_paths: boolean = false
+//go:linkname can_use_long_paths internal/syscall/windows.CanUseLongPaths
+export let mutable can_use_long_paths: boolean
 
+//go:linkname utf16_ptr_to_string internal/syscall/windows.UTF16PtrToString
 // utf16_ptr_to_string is like UTF16ToString, but takes *uint16
 // as a parameter instead of []uint16.
 export function utf16_ptr_to_string(p: &uint16) -> string {
@@ -151,7 +152,7 @@ export struct IpAdapterAddresses {
     export dns_suffix: &uint16,
     export description: &uint16,
     export friendly_name: &uint16,
-    export physical_address: [byte; 8],
+    export physical_address: [byte; syscall::MAX_ADAPTER_ADDRESS_LENGTH],
     export physical_address_length: uint32,
     export flags: uint32,
     export mtu: uint32,
@@ -211,8 +212,8 @@ export struct ModuleEntry32 {
     export mod_base_addr: uintptr,
     export mod_base_size: uint32,
     export module_handle: syscall::Handle,
-    export module: [uint16; 256],
-    export exe_path: [uint16; 260],
+    export module: [uint16; MAX_MODULE_NAME32 + 1],
+    export exe_path: [uint16; syscall::MAX_PATH],
 }
 
 export const SIZEOF_MODULE_ENTRY32 = unsafe::sizeof(ModuleEntry32 {})
@@ -235,21 +236,24 @@ export const MSG_CTRUNC = 0x0200
 
 const SOCKET_ERROR = (~(0 as uint32)) as uintptr
 
+//go:linkname wsaid_wsasendmsg internal/syscall/windows.WSAID_WSASENDMSG
 export let mutable wsaid_wsasendmsg = syscall::GUID {
     data1: 0xa441e712,
     data2: 0x754f,
     data3: 0x43ca,
-    data4: [0x84, 0xa7, 0x0d, 0xee, 0x44, 0xcf, 0x60, 0x6d],
+    data4: ([byte; 8]) { 0x84, 0xa7, 0x0d, 0xee, 0x44, 0xcf, 0x60, 0x6d },
 }
 
+//go:linkname wsaid_wsarecvmsg internal/syscall/windows.WSAID_WSARECVMSG
 export let mutable wsaid_wsarecvmsg = syscall::GUID {
     data1: 0xf689d7c8,
     data2: 0x6f1f,
     data3: 0x436b,
-    data4: [0x8a, 0x53, 0xe5, 0x4f, 0xe3, 0x51, 0xc3, 0x22],
+    data4: ([byte; 8]) { 0x8a, 0x53, 0xe5, 0x4f, 0xe3, 0x51, 0xc3, 0x22 },
 }
 
-let mutable send_recv_msg_func = struct { once: sync::Once, send_addr: uintptr, recv_addr: uintptr, err: Error } {}
+//go:linkname send_recv_msg_func internal/syscall/windows.sendRecvMsgFunc
+let mutable send_recv_msg_func: struct { once: sync::Once, send_addr: uintptr, recv_addr: uintptr, err: Error }
 
 export struct WSAMsg {
     export name: &syscall::RawSockaddrAny,
@@ -260,6 +264,7 @@ export struct WSAMsg {
     export flags: uint32,
 }
 
+//go:linkname load_wsa_send_recv_msg internal/syscall/windows.loadWSASendRecvMsg
 function load_wsa_send_recv_msg() -> Error {
     send_recv_msg_func.once.do(function() {
         let mutable s: syscall::Handle = 0
@@ -278,6 +283,7 @@ function load_wsa_send_recv_msg() -> Error {
     return send_recv_msg_func.err
 }
 
+//go:linkname wsa_send_msg internal/syscall/windows.WSASendMsg
 export function wsa_send_msg(fd: syscall::Handle, msg: &WSAMsg, flags: uint32, bytes_sent: &uint32, overlapped: &syscall::Overlapped, croutine: &byte) -> Error {
     let mutable err = load_wsa_send_recv_msg()
     if err != nil {
@@ -294,6 +300,7 @@ export function wsa_send_msg(fd: syscall::Handle, msg: &WSAMsg, flags: uint32, b
     return err
 }
 
+//go:linkname wsa_recv_msg internal/syscall/windows.WSARecvMsg
 export function wsa_recv_msg(fd: syscall::Handle, msg: &WSAMsg, bytes_received: &uint32, overlapped: &syscall::Overlapped, croutine: &byte) -> Error {
     let mutable err = load_wsa_send_recv_msg()
     if err != nil {
@@ -340,6 +347,7 @@ export const MOVEFILE_CREATE_HARDLINK = 0x10
 
 export const MOVEFILE_FAIL_IF_NOT_TRACKABLE = 0x20
 
+//go:linkname rename internal/syscall/windows.Rename
 export function rename(oldpath: string, newpath: string) -> Error {
     let (from, mutable err) = syscall::utf16_ptr_from_string(oldpath)
     if err != nil {
@@ -386,6 +394,7 @@ export const VOLUME_NAME_NONE = 0x4
 
 export const VOLUME_NAME_NT = 0x2
 
+//go:linkname error_loading_get_temp_path2 internal/syscall/windows.ErrorLoadingGetTempPath2
 export function error_loading_get_temp_path2() -> Error {
     return proc_get_temp_path2_w.find()
 }
@@ -443,6 +452,7 @@ export const SERVICE_RUNNING = 4
 
 export const SERVICE_QUERY_STATUS = 4
 
+//go:linkname final_path internal/syscall/windows.FinalPath
 export function final_path(h: syscall::Handle, flags: uint32) -> (string, Error) {
     let mutable buf = ([uint16])::with_length(100)
     loop {
@@ -459,12 +469,12 @@ export function final_path(h: syscall::Handle, flags: uint32) -> (string, Error)
 }
 
 // query_performance_counter retrieves the current value of performance counter.
-//go:linkname QueryPerformanceCounter
+//go:linkname query_performance_counter internal/syscall/windows.QueryPerformanceCounter
 export extern function query_performance_counter() -> int64
 
 // query_performance_frequency retrieves the frequency of the performance counter.
 // The returned value is represented as counts per second.
-//go:linkname QueryPerformanceFrequency
+//go:linkname query_performance_frequency internal/syscall/windows.QueryPerformanceFrequency
 export extern function query_performance_frequency() -> int64
 
 export const PIPE_ACCESS_INBOUND = 0x00000001
@@ -489,6 +499,7 @@ export function (s: NTStatus).errno() -> syscall::Errno {
     return rtl_nt_status_to_dos_error_no_teb(s)
 }
 
+//go:linkname lang_id internal/syscall/windows.langID
 function lang_id(pri: uint16, sub: uint16) -> uint32 {
     return ((sub as uint32) << 10) | (pri as uint32)
 }

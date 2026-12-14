@@ -18,7 +18,7 @@ export function is_type_named(t: types::Type, pkg_path: string, names: [string].
         let (mutable named, ok) = try_as<&types::Named>(types::unalias(t))
         if ok {
             let mutable tname = named.obj()
-            return tname != nil and is_package_level(tname) and tname.object.pkg().path() == pkg_path and slices::contains(names, tname.object.name())
+            return tname != nil and is_package_level(tname) and tname.pkg().path() == pkg_path and slices::contains(names, tname.name())
         }
     }
     return false
@@ -42,7 +42,7 @@ export function is_pointer_to_named(t: types::Type, pkg_path: string, names: [st
 // which is important for the performance of syntax matching.
 export function is_function_named(obj: types::Object, pkg_path: string, names: [string]...) -> boolean {
     let (mutable f, ok) = try_as<&types::Func>(obj)
-    return ok and is_package_level(obj) and f.pkg().path() == pkg_path and f.signature().recv() == nil and slices::contains(names, f.object.name())
+    return ok and is_package_level(obj) and f.pkg().path() == pkg_path and f.signature().recv() == nil and slices::contains(names, f.name())
 }
 
 // is_method_named reports whether obj is a method defined on a
@@ -58,7 +58,7 @@ export function is_method_named(obj: types::Object, pkg_path: string, type_name:
                 let recv = fn.signature().recv()
                 if recv != nil {
                     let (_, t) = receiver_named(recv)
-                    return t != nil and is_type_named(t, pkg_path, type_name) and slices::contains(names, fn.object.name())
+                    return t != nil and is_type_named(t, pkg_path, type_name) and slices::contains(names, fn.name())
                 }
             }
         }

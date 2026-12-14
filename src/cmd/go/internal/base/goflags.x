@@ -12,7 +12,7 @@ import strings
 import cmd.go.internal.cfg
 import cmd.internal.quoted
 
-let mutable goflags_inner: [string] = nil
+let mutable goflags_inner: [string]
 
 // goflags returns the flags from $GOFLAGS.
 // The list can be assumed to contain one string per flag,

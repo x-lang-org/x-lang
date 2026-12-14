@@ -25,23 +25,23 @@ function test21897(t: &testing::T) {
     }
 }
 
-let mutable byte_slice_sink: [byte] = nil
+let mutable byte_slice_sink: [byte]
 
 function test_cf_number_ref() {
     let mutable v: int64 = 0
     x_cf_number_ref = c::cf_number_create(c::k_cf_allocator_system_default, c::k_cf_number_s_int64_type, (&v) as unsafe::Pointer)
 }
 
-let mutable x_cf_number_ref: c::CFNumberRef = any::zero()
+let mutable x_cf_number_ref: c::CFNumberRef
 
 function test_cf_date_ref() {
     x_cf_date_ref = c::cf_date_create(c::k_cf_allocator_system_default, 0)
 }
 
-let mutable x_cf_date_ref: c::CFDateRef = any::zero()
+let mutable x_cf_date_ref: c::CFDateRef
 
 function test_cf_boolean_ref() {
     x_cf_boolean_ref = c::k_cf_boolean_false
 }
 
-let mutable x_cf_boolean_ref: c::CFBooleanRef = any::zero()
+let mutable x_cf_boolean_ref: c::CFBooleanRef

@@ -21,7 +21,7 @@ export function test_error_calls(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let (files, err) = pkg_files(fset, ".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
         ast::inspect(file, function(n: ast::Node) -> boolean {
@@ -39,7 +39,7 @@ export function test_error_calls(mutable t: &testing::T) {
             {
                 let n = call.args.length()
                 if n < ERRORF_MIN_ARG_COUNT {
-                    t.common.errorf("%s: got %d arguments, want at least %d", fset.position(call.pos()), n, ERRORF_MIN_ARG_COUNT)
+                    t.errorf("%s: got %d arguments, want at least %d", fset.position(call.pos()), n, ERRORF_MIN_ARG_COUNT)
                     return false
                 }
             }
@@ -52,7 +52,7 @@ export function test_error_calls(mutable t: &testing::T) {
                             let (s, err) = strconv::unquote(lit.value)
                             if err == nil {
                                 if not balanced_parentheses(s) {
-                                    t.common.errorf("%s: unbalanced parentheses/brackets", fset.position(lit.value_pos))
+                                    t.errorf("%s: unbalanced parentheses/brackets", fset.position(lit.value_pos))
                                 }
                             }
                         }

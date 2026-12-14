@@ -26,26 +26,37 @@ const OFFSET_LOONG64_HAS_LSX = unsafe::offsetof(cpu::loong64.has_lsx)
 
 const OFFSET_LOONG64_HAS_LASX = unsafe::offsetof(cpu::loong64.has_lasx)
 
+//go:linkname x86_has_avx runtime.x86HasAVX
 // Set in runtime.cpuinit.
 // TODO: deprecate these; use internal/cpu directly.
-let mutable x86_has_avx: boolean = false
+let mutable x86_has_avx: boolean
 
-let mutable x86_has_fma: boolean = false
+//go:linkname x86_has_fma runtime.x86HasFMA
+let mutable x86_has_fma: boolean
 
-let mutable x86_has_popcnt: boolean = false
+//go:linkname x86_has_popcnt runtime.x86HasPOPCNT
+let mutable x86_has_popcnt: boolean
 
-let mutable x86_has_sse41: boolean = false
+//go:linkname x86_has_sse41 runtime.x86HasSSE41
+let mutable x86_has_sse41: boolean
 
-let mutable arm_has_vf_pv4: boolean = false
+//go:linkname arm_has_vf_pv4 runtime.armHasVFPv4
+let mutable arm_has_vf_pv4: boolean
 
-let mutable arm64_has_atomics: boolean = false
+//go:linkname arm64_has_atomics runtime.arm64HasATOMICS
+let mutable arm64_has_atomics: boolean
 
-let mutable loong64_has_lamcas: boolean = false
+//go:linkname loong64_has_lamcas runtime.loong64HasLAMCAS
+let mutable loong64_has_lamcas: boolean
 
-let mutable loong64_has_lam_bh: boolean = false
+//go:linkname loong64_has_lam_bh runtime.loong64HasLAM_BH
+let mutable loong64_has_lam_bh: boolean
 
-let mutable loong64_has_dbar_hints: boolean = false
+//go:linkname loong64_has_dbar_hints runtime.loong64HasDBAR_HINTS
+let mutable loong64_has_dbar_hints: boolean
 
-let mutable loong64_has_lsx: boolean = false
+//go:linkname loong64_has_lsx runtime.loong64HasLSX
+let mutable loong64_has_lsx: boolean
 
-let mutable riscv64_has_zbb: boolean = false
+//go:linkname riscv64_has_zbb runtime.riscv64HasZbb
+let mutable riscv64_has_zbb: boolean

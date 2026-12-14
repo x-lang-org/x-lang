@@ -38,13 +38,13 @@ export function test_parse_git_auth(mutable t: &testing::T) {
     for tc in test_cases {
         let (parsed_prefix, username, password) = parse_git_auth(tc.gitauth as [byte])
         if parsed_prefix != tc.want_prefix {
-            t.common.errorf("parseGitAuth(%s):\nhave %q\nwant %q", tc.gitauth, parsed_prefix, tc.want_prefix)
+            t.errorf("parseGitAuth(%s):\nhave %q\nwant %q", tc.gitauth, parsed_prefix, tc.want_prefix)
         }
         if username != tc.want_username {
-            t.common.errorf("parseGitAuth(%s):\nhave %q\nwant %q", tc.gitauth, username, tc.want_username)
+            t.errorf("parseGitAuth(%s):\nhave %q\nwant %q", tc.gitauth, username, tc.want_username)
         }
         if password != tc.want_password {
-            t.common.errorf("parseGitAuth(%s):\nhave %q\nwant %q", tc.gitauth, password, tc.want_password)
+            t.errorf("parseGitAuth(%s):\nhave %q\nwant %q", tc.gitauth, password, tc.want_password)
         }
     }
 }

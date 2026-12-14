@@ -244,7 +244,4 @@ export let arch_wasm = &Arch {
     fixed_frame_size: 0,
 }
 
-export let archs: [&Arch; 14] = [
-    arch386, arch_amd64, arch_arm, arch_arm64, arch_loong64, arch_mips, arch_mipsle,
-    arch_mips64, arch_mips64_le, arch_ppc64, arch_ppc64_le, arch_riscv64, arch_s390_x, arch_wasm
-]
+export let archs = ([&Arch; 14]) { arch386, arch_amd64, arch_arm, arch_arm64, arch_loong64, arch_mips, arch_mipsle, arch_mips64, arch_mips64_le, arch_ppc64, arch_ppc64_le, arch_riscv64, arch_s390_x, arch_wasm }

@@ -17,19 +17,19 @@ export function test_add_parse_tree_html(mutable t: &testing::T) {
     let mutable root = must(new("root").parse("{{define \"a\"}} {{.}} {{template \"b\"}} {{.}} \"></a>{{end}}"))
     let (tree, mutable err) = parse::parse("t", "{{define \"b\"}}<a href=\"{{end}}", "", "", nil, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable added = must(root.add_parse_tree("b", tree["b"]))
     let mutable b = &strings::Builder {}
     err = added.execute_template(b, "a", "1>0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = b.string()
         let want = " 1&gt;0 <a href=\" 1%3e0 \"></a>"
         if got != want {
-            t.common.errorf("got %q want %q", got, want)
+            t.errorf("got %q want %q", got, want)
         }
     }
 }
@@ -50,14 +50,14 @@ export function test_clone(mutable t: &testing::T) {
     {
         let err = t1.execute_template(b, "a", "<i>*/")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = b.string()
         let want = " <a href=\" %3ci%3e*/ \"></a> "
         if got != want {
-            t.common.errorf("t1: got %q want %q", got, want)
+            t.errorf("t1: got %q want %q", got, want)
         }
     }
     let mutable t2 = must(t0.clone())
@@ -67,14 +67,14 @@ export function test_clone(mutable t: &testing::T) {
     {
         let err = t2.execute_template(b, "a", "<i>*/")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = b.string()
         let want = " <p onclick=\"javascript: &#34;\\u003ci\\u003e*/&#34; \"></p> "
         if got != want {
-            t.common.errorf("t2: got %q want %q", got, want)
+            t.errorf("t2: got %q want %q", got, want)
         }
     }
     let mutable t3 = must(t0.clone())
@@ -86,65 +86,65 @@ export function test_clone(mutable t: &testing::T) {
     {
         let (_, err) = t4.parse("{{define \"lhs\"}} OK {{end}}")
         if err != nil {
-            t.common.errorf("redefine \"lhs\": got err %v want nil", err)
+            t.errorf("redefine \"lhs\": got err %v want nil", err)
         }
     }
     {
         let (_, err) = t1.clone()
         if err == nil {
-            t.common.error("cloning t1: got nil err want non-nil")
+            t.error("cloning t1: got nil err want non-nil")
         }
     }
     {
         let (_, err) = t1.parse("{{define \"lhs\"}} OK {{end}}")
         if err == nil {
-            t.common.error("redefine \"lhs\": got nil err want non-nil")
+            t.error("redefine \"lhs\": got nil err want non-nil")
         }
     }
     b.reset()
     {
         let err = t0.execute_template(b, "a", "<i>*/")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = b.string()
         let want = " ( &lt;i&gt;*/ ) "
         if got != want {
-            t.common.errorf("t0: got %q want %q", got, want)
+            t.errorf("t0: got %q want %q", got, want)
         }
     }
     {
         let (_, err) = t0.clone()
         if err == nil {
-            t.common.error("t0.Clone(): got nil err want non-nil")
+            t.error("t0.Clone(): got nil err want non-nil")
         }
     }
     {
         let (_, err) = t0.lookup("a").clone()
         if err == nil {
-            t.common.error("t0.Lookup(\"a\").Clone(): got nil err want non-nil")
+            t.error("t0.Lookup(\"a\").Clone(): got nil err want non-nil")
         }
     }
     {
         let (_, err) = t0.lookup("lhs").clone()
         if err == nil {
-            t.common.error("t0.Lookup(\"lhs\").Clone(): got nil err want non-nil")
+            t.error("t0.Lookup(\"lhs\").Clone(): got nil err want non-nil")
         }
     }
     b.reset()
     {
         let err = t3.execute_template(b, "a", "<i>*/")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = b.string()
         let want = " <style> ZgotmplZ </style> "
         if got != want {
-            t.common.errorf("t3: got %q want %q", got, want)
+            t.errorf("t3: got %q want %q", got, want)
         }
     }
 }
@@ -156,7 +156,7 @@ export function test_templates(mutable t: &testing::T) {
     let mutable t0 = must(new("t0").parse(TMPL))
     let templates = t0.templates()
     if templates.length() != names.length() {
-        t.common.errorf("expected %d templates; got %d", names.length(), templates.length())
+        t.errorf("expected %d templates; got %d", names.length(), templates.length())
     }
     for name in names {
         let mutable found = false
@@ -167,7 +167,7 @@ export function test_templates(mutable t: &testing::T) {
             }
         }
         if not found {
-            t.common.error("could not find template", name)
+            t.error("could not find template", name)
         }
     }
 }
@@ -187,11 +187,11 @@ export function test_clone_then_parse(mutable t: &testing::T) {
     let mutable t1 = must(t0.clone())
     must(t1.parse("{{define \"embedded\"}}t1{{end}}"))
     if t0.templates().length() + 1 != t1.templates().length() {
-        t.common.error("adding a template to a clone added it to the original")
+        t.error("adding a template to a clone added it to the original")
     }
     let err = t0.execute_template(io::discard, "a", nil)
     if err == nil {
-        t.common.error("expected 'no such template' error")
+        t.error("expected 'no such template' error")
     }
 }
 
@@ -206,7 +206,7 @@ export function test_func_map_works_after_clone(mutable t: &testing::T) {
     let mutable cloned = must(to_clone.clone())
     let got_err = cloned.execute(io::discard, nil)
     if want_err.error() != got_err.error() {
-        t.common.errorf("clone error message mismatch want %q got %q", want_err, got_err)
+        t.errorf("clone error message mismatch want %q got %q", want_err, got_err)
     }
 }
 
@@ -246,7 +246,7 @@ export function test_template_clone_lookup(mutable t: &testing::T) {
     let mutable tmpl = must(new("x").parse("a"))
     tmpl = must(tmpl.clone())
     if tmpl.lookup(tmpl.name()) != tmpl {
-        t.common.error("after Clone, tmpl.Lookup(tmpl.Name()) != tmpl")
+        t.error("after Clone, tmpl.Lookup(tmpl.Name()) != tmpl")
     }
 }
 
@@ -262,7 +262,7 @@ export function test_clone_growth(mutable t: &testing::T) {
         }
     }
     if tmpl.defined_templates().length() > 200 {
-        t.common.fatalf("too many templates: %v", tmpl.defined_templates().length())
+        t.fatalf("too many templates: %v", tmpl.defined_templates().length())
     }
 }
 
@@ -278,7 +278,7 @@ export function test_clone_redefined_name(mutable t: &testing::T) {
             t2 = must(t2.new(fmt::sprintf("%d", i)).parse(PAGE))
             let err = t2.execute(io::discard, nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             i += 1
         }
@@ -294,14 +294,14 @@ export function test_clone_pipe(mutable t: &testing::T) {
     {
         let err = b.execute(&buf, &data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = buf.string()
         let want = "hi"
         if got != want {
-            t.common.errorf("got %q want %q", got, want)
+            t.errorf("got %q want %q", got, want)
         }
     }
 }

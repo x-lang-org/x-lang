@@ -10,7 +10,7 @@ import errors
 import fmt
 import internal.godebug
 import io
-import io.fs
+import io.fs as fs_pkg
 import math
 import mime
 import mime.multipart
@@ -43,8 +43,8 @@ export type Dir = string
 // map_open_error maps the provided non-nil error from opening name
 // to a possibly better non-nil error. In particular, it turns OS-specific errors
 // about opening files in non-directories into fs.ErrNotExist. See Issues 18984 and 49552.
-function map_open_error(original_err: Error, name: string, sep: character, stat: (string) -> (fs::FileInfo, Error)) -> Error {
-    if errors::is(original_err, fs::err_not_exist) or errors::is(original_err, fs::err_permission) {
+function map_open_error(original_err: Error, name: string, sep: character, stat: (string) -> (fs_pkg::FileInfo, Error)) -> Error {
+    if errors::is(original_err, fs_pkg::err_not_exist) or errors::is(original_err, fs_pkg::err_permission) {
         return original_err
     }
     let parts = strings::split(name, sep as string)
@@ -57,7 +57,7 @@ function map_open_error(original_err: Error, name: string, sep: character, stat:
             return original_err
         }
         if not fi.is_dir() {
-            return fs::err_not_exist
+            return fs_pkg::err_not_exist
         }
     }
     return original_err
@@ -97,7 +97,7 @@ export function (d: Dir).open(name: string) -> (File, Error) {
 // The elements in a file path are separated by slash ('/', U+002F)
 // characters, regardless of host operating system convention.
 // See the `file_server` function to convert a FileSystem to a `Handler`.
-// This interface predates the `fs::FS` interface, which can be used instead:
+// This interface predates the `fs_pkg::FS` interface, which can be used instead:
 // the `fs` adapter function converts an fs.FS to a FileSystem.
 export interface FileSystem {
     function open(name: string) -> (File, Error)
@@ -107,17 +107,17 @@ export interface FileSystem {
 // served by the `file_server` implementation.
 // The methods should behave the same as those on an `&os::File`.
 export interface File extends io::Closer, io::Reader, io::Seeker {
-    function readdir(count: integer) -> ([fs::FileInfo], Error)
-    function stat() -> (fs::FileInfo, Error)
+    function readdir(count: integer) -> ([fs_pkg::FileInfo], Error)
+    function stat() -> (fs_pkg::FileInfo, Error)
 }
 
 interface AnyDirs {
-    function len() -> integer
-    function name(i: integer) -> string
-    function is_dir(i: integer) -> boolean
+    private function len() -> integer
+    private function name(i: integer) -> string
+    private function is_dir(i: integer) -> boolean
 }
 
-type FileInfoDirs = [fs::FileInfo]
+type FileInfoDirs = [fs_pkg::FileInfo]
 
 function (d: FileInfoDirs).len() -> integer {
     return d.length()
@@ -131,7 +131,7 @@ function (d: FileInfoDirs).name(i: integer) -> string {
     return d[i].name()
 }
 
-type DirEntryDirs = [fs::DirEntry]
+type DirEntryDirs = [fs_pkg::DirEntry]
 
 function (d: DirEntryDirs).len() -> integer {
     return d.length()
@@ -149,7 +149,7 @@ function dir_list(w: ResponseWriter, r: &Request, f: File) {
     let mutable dirs: AnyDirs = nil
     let mutable err: Error = nil
     {
-        let (d, ok) = try_as<fs::ReadDirFile>(f)
+        let (d, ok) = try_as<fs_pkg::ReadDirFile>(f)
         if ok {
             let mutable list: DirEntryDirs = nil
             (list, err) = d.read_dir(-1)
@@ -162,7 +162,7 @@ function dir_list(w: ResponseWriter, r: &Request, f: File) {
     }
     if err != nil {
         logf(r, "http: error reading directory: %v", err)
-        error(w, "Error reading directory", STATUS_INTERNAL_SERVER_ERROR)
+        error_val(w, "Error reading directory", STATUS_INTERNAL_SERVER_ERROR)
         return
     }
     sort::slice(dirs, function(i: integer, j: integer) -> boolean {
@@ -212,7 +212,7 @@ function serve_error(w: ResponseWriter, text: string, code: integer) {
     if non_default {
         httpservecontentkeepheaders.inc_non_default()
     }
-    error(w, text, code)
+    error_val(w, text, code)
 }
 
 // serve_content replies to the request using the content in the
@@ -282,7 +282,7 @@ function serve_content_inner(w: ResponseWriter, r: &Request, name: string, modti
     if not have_type {
         ctype = mime::type_by_extension(filepath::ext(name))
         if ctype == "" {
-            let buf: [byte; 512] = ([byte; 512])::zero()
+            let buf: [byte; internal::SNIFF_LEN] = ([byte; 512])::zero()
             let (n, _) = io::read_full(content, buf[..])
             ctype = detect_content_type(buf[..<n])
             let (_, err) = content.seek(0, io::SEEK_START)
@@ -646,7 +646,7 @@ function serve_file_inner(w: ResponseWriter, r: &Request, fs: FileSystem, name: 
         return
     }
     defer f.close()
-    let mutable d: fs::FileInfo = nil
+    let mutable d: fs_pkg::FileInfo = nil
     (d, err) = f.stat()
     if err != nil {
         let (msg, code) = to_http_error(err)
@@ -709,10 +709,10 @@ function serve_file_inner(w: ResponseWriter, r: &Request, fs: FileSystem, name: 
 // and historically Go's ServeContent always returned just "404 Not Found" for
 // all errors. We don't want to start leaking information in error messages.
 function to_http_error(err: Error) -> (string, integer) {
-    if errors::is(err, fs::err_not_exist) {
+    if errors::is(err, fs_pkg::err_not_exist) {
         return ("404 page not found", STATUS_NOT_FOUND)
     }
-    if errors::is(err, fs::err_permission) {
+    if errors::is(err, fs_pkg::err_permission) {
         return ("403 Forbidden", STATUS_FORBIDDEN)
     }
     if errors::is(err, err_invalid_unsafe_path) {
@@ -783,7 +783,7 @@ export function serve_file(w: ResponseWriter, r: &Request, name: string) {
 // Outside of those two special cases, ServeFileFS does not use
 // r.URL.Path for selecting the file or directory to serve; only the
 // file or directory provided in the name argument is used.
-export function serve_file_fs(w: ResponseWriter, r: &Request, fsys: fs::FS, name: string) {
+export function serve_file_fs(w: ResponseWriter, r: &Request, fsys: fs_pkg::FS, name: string) {
     if contains_dot_dot(r.url.path) {
         serve_error(w, "invalid URL path", STATUS_BAD_REQUEST)
         return
@@ -812,11 +812,11 @@ struct FileHandler {
 }
 
 struct IoFS {
-    fsys: fs::FS,
+    fsys: fs_pkg::FS,
 }
 
 struct IoFile {
-    file: fs::File,
+    file: fs_pkg::File,
 }
 
 export function (f: IoFS).open(mutable name: string) -> (File, Error) {
@@ -827,8 +827,8 @@ export function (f: IoFS).open(mutable name: string) -> (File, Error) {
     }
     let (file, err) = f.fsys.open(name)
     if err != nil {
-        return (nil, map_open_error(err, name, '/', function(path: string) -> (fs::FileInfo, Error) {
-            return fs::stat(f.fsys, path)
+        return (nil, map_open_error(err, name, '/', function(path: string) -> (fs_pkg::FileInfo, Error) {
+            return fs_pkg::stat(f.fsys, path)
         }))
     }
     return (IoFile { file: file }, nil)
@@ -842,7 +842,7 @@ export function (f: IoFile).read(b: [byte]) -> (integer, Error) {
     return f.file.read(b)
 }
 
-export function (f: IoFile).stat() -> (fs::FileInfo, Error) {
+export function (f: IoFile).stat() -> (fs_pkg::FileInfo, Error) {
     return f.file.stat()
 }
 
@@ -858,20 +858,20 @@ export function (f: IoFile).seek(offset: int64, whence: integer) -> (int64, Erro
     return s.seek(offset, whence)
 }
 
-export function (f: IoFile).read_dir(count: integer) -> ([fs::DirEntry], Error) {
-    let (d, ok) = try_as<fs::ReadDirFile>(f.file)
+export function (f: IoFile).read_dir(count: integer) -> ([fs_pkg::DirEntry], Error) {
+    let (d, ok) = try_as<fs_pkg::ReadDirFile>(f.file)
     if not ok {
         return (nil, err_missing_read_dir)
     }
     return d.read_dir(count)
 }
 
-export function (f: IoFile).readdir(count: integer) -> ([fs::FileInfo], Error) {
-    let (d, ok) = try_as<fs::ReadDirFile>(f.file)
+export function (f: IoFile).readdir(count: integer) -> ([fs_pkg::FileInfo], Error) {
+    let (d, ok) = try_as<fs_pkg::ReadDirFile>(f.file)
     if not ok {
         return (nil, err_missing_read_dir)
     }
-    let mutable list: [fs::FileInfo] = nil
+    let mutable list: [fs_pkg::FileInfo] = nil
     loop {
         let (dirs, err) = d.read_dir(count - list.length())
         for dir in dirs {
@@ -894,7 +894,7 @@ export function (f: IoFile).readdir(count: integer) -> ([fs::FileInfo], Error) {
 // fs converts fsys to a `FileSystem` implementation,
 // for use with `file_server` and `new_file_transport`.
 // The files provided by fsys must implement `io::Seeker`.
-export function fs(fsys: fs::FS) -> FileSystem {
+export function fs(fsys: fs_pkg::FS) -> FileSystem {
     return IoFS { fsys: fsys }
 }
 
@@ -906,7 +906,7 @@ export function fs(fsys: fs::FS) -> FileSystem {
 // To use the operating system's file system implementation,
 // use [http.Dir]:
 // http.Handle("/", http.FileServer(http.Dir("/tmp")))
-// To use an `fs::FS` implementation, use [http.FileServerFS] instead.
+// To use an `fs_pkg::FS` implementation, use [http.FileServerFS] instead.
 export function file_server(root: FileSystem) -> Handler {
     return &FileHandler { root: root }
 }
@@ -918,7 +918,7 @@ export function file_server(root: FileSystem) -> Handler {
 // ending in "/index.html" to the same path, without the final
 // "index.html".
 // http.Handle("/", http.FileServerFS(fsys))
-export function file_server_fs(root: fs::FS) -> Handler {
+export function file_server_fs(root: fs_pkg::FS) -> Handler {
     return file_server(fs(root))
 }
 

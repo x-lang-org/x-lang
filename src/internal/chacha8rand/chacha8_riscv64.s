@@ -4,6 +4,7 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 // TODO(mzh): use Zvkb if possible

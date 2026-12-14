@@ -638,7 +638,7 @@ export function test_b_run(mutable t: &T) {
     }, struct { desc: string, failed: boolean, chatty: boolean, output: string, f: (&B) -> unit } { desc: "memory allocation", f: function(mutable b: &B) {
         const BUF_SIZE = 256
         let alloc = function(b: &B) {
-            let buf: [byte; 256] = ([byte; 256])::zero()
+            let buf: [byte; BUF_SIZE] = ([byte; 256])::zero()
             {
                 let mutable i = 0
                 while i < b.n {
@@ -1159,7 +1159,7 @@ export function test_output_escape2(t: &T) {
     test_output_escape(t)
 }
 
-let mutable global: &T = nil
+let mutable global: &T
 
 function test_output_escape(t: &T) {
     if global == nil {

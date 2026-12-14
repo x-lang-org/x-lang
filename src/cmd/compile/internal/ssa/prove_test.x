@@ -8,7 +8,9 @@ module ssa
 import math
 import math.bits
 import testing
+import unsafe as _
 
+//go:linkname test_limit_unary_op_signed8 cmd/compile/internal/ssa.testLimitUnaryOpSigned8
 function test_limit_unary_op_signed8(mutable t: &testing::T, op_name: string, init_limit: Limit, op: (Limit, uint) -> Limit, op_impl: (int8) -> int8) {
     {
         let mutable min = math::MIN_INT8
@@ -35,7 +37,7 @@ function test_limit_unary_op_signed8(mutable t: &testing::T, op_name: string, in
                     l = op(l, 8)
                     l = l.intersect(init_limit)
                     if l.min != real_smallest as int64 or l.max != real_biggest as int64 {
-                        t.common.errorf("%s(%d..%d) = %d..%d; want %d..%d", op_name, min, max, l.min, l.max, real_smallest, real_biggest)
+                        t.errorf("%s(%d..%d) = %d..%d; want %d..%d", op_name, min, max, l.min, l.max, real_smallest, real_biggest)
                     }
                     max += 1
                 }
@@ -45,6 +47,7 @@ function test_limit_unary_op_signed8(mutable t: &testing::T, op_name: string, in
     }
 }
 
+//go:linkname test_limit_unary_op_unsigned8 cmd/compile/internal/ssa.testLimitUnaryOpUnsigned8
 function test_limit_unary_op_unsigned8(mutable t: &testing::T, op_name: string, init_limit: Limit, op: (Limit, uint) -> Limit, op_impl: (uint8) -> uint8) {
     {
         let mutable min = 0
@@ -71,7 +74,7 @@ function test_limit_unary_op_unsigned8(mutable t: &testing::T, op_name: string, 
                     l = op(l, 8)
                     l = l.intersect(init_limit)
                     if l.umin != real_smallest as uint64 or l.umax != real_biggest as uint64 {
-                        t.common.errorf("%s(%d..%d) = %d..%d; want %d..%d", op_name, min, max, l.umin, l.umax, real_smallest, real_biggest)
+                        t.errorf("%s(%d..%d) = %d..%d; want %d..%d", op_name, min, max, l.umin, l.umax, real_smallest, real_biggest)
                     }
                     max += 1
                 }
@@ -81,42 +84,49 @@ function test_limit_unary_op_unsigned8(mutable t: &testing::T, op_name: string, 
     }
 }
 
+//go:linkname test_limit_neg_signed cmd/compile/internal/ssa.TestLimitNegSigned
 export function test_limit_neg_signed(t: &testing::T) {
     test_limit_unary_op_signed8(t, "neg", no_limit_for_bitsize(8), Limit::neg, function(x: int8) -> int8 {
         return -x
     })
 }
 
+//go:linkname test_limit_neg_unsigned cmd/compile/internal/ssa.TestLimitNegUnsigned
 export function test_limit_neg_unsigned(t: &testing::T) {
     test_limit_unary_op_unsigned8(t, "neg", no_limit_for_bitsize(8), Limit::neg, function(x: uint8) -> uint8 {
         return -x
     })
 }
 
+//go:linkname test_limit_com_signed cmd/compile/internal/ssa.TestLimitComSigned
 export function test_limit_com_signed(t: &testing::T) {
     test_limit_unary_op_signed8(t, "com", no_limit_for_bitsize(8), Limit::com, function(x: int8) -> int8 {
         return ~x
     })
 }
 
+//go:linkname test_limit_com_unsigned cmd/compile/internal/ssa.TestLimitComUnsigned
 export function test_limit_com_unsigned(t: &testing::T) {
     test_limit_unary_op_unsigned8(t, "com", no_limit_for_bitsize(8), Limit::com, function(x: uint8) -> uint8 {
         return ~x
     })
 }
 
+//go:linkname test_limit_ctz_unsigned cmd/compile/internal/ssa.TestLimitCtzUnsigned
 export function test_limit_ctz_unsigned(t: &testing::T) {
     test_limit_unary_op_unsigned8(t, "ctz", Limit { min: -128, max: 127, umin: 0, umax: 8 }, Limit::ctz, function(x: uint8) -> uint8 {
         return bits::trailing_zeros8(x) as uint8
     })
 }
 
+//go:linkname test_limit_bitlen_unsigned cmd/compile/internal/ssa.TestLimitBitlenUnsigned
 export function test_limit_bitlen_unsigned(t: &testing::T) {
     test_limit_unary_op_unsigned8(t, "bitlen", Limit { min: -128, max: 127, umin: 0, umax: 8 }, Limit::bitlen, function(x: uint8) -> uint8 {
         return bits::len8(x) as uint8
     })
 }
 
+//go:linkname test_limit_popcount_unsigned cmd/compile/internal/ssa.TestLimitPopcountUnsigned
 export function test_limit_popcount_unsigned(t: &testing::T) {
     test_limit_unary_op_unsigned8(t, "popcount", Limit { min: -128, max: 127, umin: 0, umax: 8 }, Limit::popcount, function(x: uint8) -> uint8 {
         return bits::ones_count8(x) as uint8

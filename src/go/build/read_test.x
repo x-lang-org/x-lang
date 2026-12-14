@@ -51,19 +51,19 @@ function test_read(mutable t: &testing::T, tests: [ReadTest], read: (io::Reader)
         let (buf, err) = read(r)
         if err != nil {
             if tt.err == "" {
-                t.common.errorf("#%d: err=%q, expected success (%q)", i, err, buf as string)
+                t.errorf("#%d: err=%q, expected success (%q)", i, err, buf as string)
             } else if not strings::contains(err.error(), tt.err) {
-                t.common.errorf("#%d: err=%q, expected %q", i, err, tt.err)
+                t.errorf("#%d: err=%q, expected %q", i, err, tt.err)
             }
             continue
         }
         if tt.err != "" {
-            t.common.errorf("#%d: success, expected %q", i, tt.err)
+            t.errorf("#%d: success, expected %q", i, tt.err)
             continue
         }
         let out = buf as string
         if out != test_out {
-            t.common.errorf("#%d: wrong output:\nhave %q\nwant %q\n", i, out, test_out)
+            t.errorf("#%d: wrong output:\nhave %q\nwant %q\n", i, out, test_out)
         }
     }
 }
@@ -138,7 +138,7 @@ export function test_read_embed(mutable t: &testing::T) {
         let mutable info = FileInfo { name: "test", fset: fset }
         let err = read_go_info(strings::new_reader(tt.in), &info)
         if err != nil {
-            t.common.errorf("#%d: %v", i, err)
+            t.errorf("#%d: %v", i, err)
             continue
         }
         let mutable b = &strings::Builder {}
@@ -150,7 +150,7 @@ export function test_read_embed(mutable t: &testing::T) {
         let got = b.string()
         let want = strings::join(strings::fields(tt.out), "\n")
         if got != want {
-            t.common.errorf("#%d: embeds:\n%s\nwant:\n%s", i, got, want)
+            t.errorf("#%d: embeds:\n%s\nwant:\n%s", i, got, want)
         }
     }
 }

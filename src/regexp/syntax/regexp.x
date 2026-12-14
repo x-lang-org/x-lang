@@ -85,7 +85,7 @@ export function (mutable x: &Regexp).equal(y: &Regexp) -> boolean {
             return x.flags & FOLD_CASE == y.flags & FOLD_CASE and slices::equal(x.rune, y.rune)
         }
         OP_ALTERNATE | OP_CONCAT => {
-            return slices::equal_func(x.sub, y.sub, &Regexp::equal)
+            return slices::equal_func(x.sub, y.sub, (&Regexp)::equal)
         }
         OP_STAR | OP_PLUS | OP_QUEST => {
             if x.flags & NON_GREEDY != y.flags & NON_GREEDY or not x.sub[0].equal(y.sub[0]) {

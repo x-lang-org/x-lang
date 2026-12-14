@@ -26,11 +26,11 @@ const Q = 44488
 
 const R = 3399
 
-let mutable rng_vec: [int64; 607] = ([int64; 607])::zero()
+let mutable rng_vec: [int64; LENGTH]
 
-let mutable rng_tap: integer = 0
+let mutable rng_tap: integer
 
-let mutable rng_feed: integer = 0
+let mutable rng_feed: integer
 
 function seedrand(mutable x: int32) -> int32 {
     let hi = x / Q

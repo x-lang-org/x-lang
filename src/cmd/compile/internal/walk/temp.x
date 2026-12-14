@@ -13,7 +13,7 @@ import cmd.compile.internal.types
 // init_stack_temp appends statements to init to initialize the given
 // temporary variable to val, and then returns the expression &tmp.
 function init_stack_temp(init: &ir::Nodes, mutable tmp: &ir::Name, val: ir::Node) -> &ir::AddrExpr {
-    if val != nil and not types::identical(tmp.mini_expr.type(), val.type()) {
+    if val != nil and not types::identical(tmp.type(), val.type()) {
         base::fatalf("bad initial value for %L: %L", tmp, val)
     }
     append_walk_stmt(init, ir::new_assign_stmt(base::pos, tmp, val))

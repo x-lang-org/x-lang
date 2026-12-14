@@ -6,11 +6,15 @@
 // Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/gcm_noasm.go
 module gcm
 
+import unsafe as _
+
+//go:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
 function check_generic_is_expected() {
 }
 
 struct GcmPlatformData {}
 
+//go:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
 function init_gcm(g: &GCM) {
 }
 

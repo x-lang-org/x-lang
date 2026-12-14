@@ -7,11 +7,14 @@
 module cgobench
 
 import "C" as c
+import unsafe as _
 
+//go:linkname empty_c internal/runtime/cgobench.EmptyC
 export function empty_c() {
     c::empty()
 }
 
+//go:linkname callback_c internal/runtime/cgobench.CallbackC
 export function callback_c() {
     c::callback()
 }
@@ -20,6 +23,7 @@ export function callback_c() {
 function go_empty_callback() {
 }
 
+//go:linkname empty internal/runtime/cgobench.Empty
 //go:noinline
 export function empty() {
 }

@@ -14,7 +14,7 @@ import testing
 export function fuzz_reader(mutable f: &testing::F) {
     let (testdata, err) = os::read_dir("testdata")
     if err != nil {
-        f.common.fatalf("failed to read testdata directory: %s", err)
+        f.fatalf("failed to read testdata directory: %s", err)
     }
     for de in testdata {
         if de.is_dir() {
@@ -22,7 +22,7 @@ export function fuzz_reader(mutable f: &testing::F) {
         }
         let (b, err) = os::read_file(filepath::join("testdata", de.name()))
         if err != nil {
-            f.common.fatalf("failed to read testdata: %s", err)
+            f.fatalf("failed to read testdata: %s", err)
         }
         f.add(b)
     }
@@ -35,7 +35,7 @@ export function fuzz_reader(mutable f: &testing::F) {
             header: &FileHeader,
             content: [byte],
         }
-        let mutable files = []
+        let mutable files: [File] = []
         for f in r.file {
             let (fr, mutable err) = f.open()
             if err != nil {
@@ -61,19 +61,19 @@ export function fuzz_reader(mutable f: &testing::F) {
         for f in files {
             let (ww, err) = w.create_header(f.header)
             if err != nil {
-                t.common.fatalf("unable to write previously parsed header: %s", err)
+                t.fatalf("unable to write previously parsed header: %s", err)
             }
             {
                 let (_, err) = ww.write(f.content)
                 if err != nil {
-                    t.common.fatalf("unable to write previously parsed content: %s", err)
+                    t.fatalf("unable to write previously parsed content: %s", err)
                 }
             }
         }
         {
             let err = w.close()
             if err != nil {
-                t.common.fatalf("Unable to write archive: %s", err)
+                t.fatalf("Unable to write archive: %s", err)
             }
         }
     })

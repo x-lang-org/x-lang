@@ -19,21 +19,17 @@ import testing
 // zigzag maps from the natural ordering to the zig-zag ordering. For example,
 // zigzag[0*8 + 3] is the zig-zag sequence number of the element in the fourth
 // column and first row.
-let zigzag: [integer; 64] = [
-    0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9,
-    11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60,
-    21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63
-]
+let zigzag = ([integer; BLOCK_SIZE]) { 0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63 }
 
 export function test_zig_unzig(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < BLOCK_SIZE {
             if unzig[zigzag[i]] != i {
-                t.common.errorf("unzig[zigzag[%d]] == %d", i, unzig[zigzag[i]])
+                t.errorf("unzig[zigzag[%d]] == %d", i, unzig[zigzag[i]])
             }
             if zigzag[unzig[i]] != i {
-                t.common.errorf("zigzag[unzig[%d]] == %d", i, zigzag[unzig[i]])
+                t.errorf("zigzag[unzig[%d]] == %d", i, zigzag[unzig[i]])
             }
             i += 1
         }
@@ -42,15 +38,7 @@ export function test_zig_unzig(mutable t: &testing::T) {
 
 // unscaled_quant_in_natural_order are the unscaled quantization tables in
 // natural (not zig-zag) order, as specified in section K.1.
-let unscaled_quant_in_natural_order: [[byte; 64]; 2] = [[
-    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69,
-    56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81,
-    104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99
-], [
-    17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99,
-    99, 47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
-    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99
-]]
+let unscaled_quant_in_natural_order = ([[byte; BLOCK_SIZE]; N_QUANT_INDEX]) { ([byte; 64]) { 16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99 }, ([byte; 64]) { 17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99 } }
 
 export function test_unscaled_quant(mutable t: &testing::T) {
     let mutable bad = false
@@ -63,7 +51,7 @@ export function test_unscaled_quant(mutable t: &testing::T) {
                     let got = unscaled_quant[i][zig]
                     let want = unscaled_quant_in_natural_order[i][unzig[zig]]
                     if got != want {
-                        t.common.errorf("i=%d, zig=%d: got %d, want %d", i, zig, got, want)
+                        t.errorf("i=%d, zig=%d: got %d, want %d", i, zig, got, want)
                         bad = true
                     }
                     zig += 1
@@ -73,7 +61,7 @@ export function test_unscaled_quant(mutable t: &testing::T) {
         }
     }
     if bad {
-        let names: [string; 2] = ["Luminance", "Chrominance"]
+        let names = ([string; N_QUANT_INDEX]) { "Luminance", "Chrominance" }
         let mutable buf = &strings::Builder {}
         for (i, name) in names {
             fmt::fprintf(buf, "// %s.\n{\n", name)
@@ -89,7 +77,7 @@ export function test_unscaled_quant(mutable t: &testing::T) {
             }
             buf.write_string("},\n")
         }
-        t.common.logf("expected unscaledQuant values:\n%s", buf.string())
+        t.logf("expected unscaledQuant values:\n%s", buf.string())
     }
 }
 
@@ -123,29 +111,29 @@ export function test_writer(mutable t: &testing::T) {
     for tc in test_case {
         let (m0, mutable err) = read_png(tc.filename)
         if err != nil {
-            t.common.error(tc.filename, err)
+            t.error(tc.filename, err)
             continue
         }
         let mutable buf = bytes::Buffer {}
         err = encode(&buf, m0, &Options { quality: tc.quality })
         if err != nil {
-            t.common.error(tc.filename, err)
+            t.error(tc.filename, err)
             continue
         }
         let mutable m1: image::Image = nil
         (m1, err) = decode(&buf)
         if err != nil {
-            t.common.error(tc.filename, err)
+            t.error(tc.filename, err)
             continue
         }
         if m0.bounds() != m1.bounds() {
-            t.common.errorf("%s, bounds differ: %v and %v", tc.filename, m0.bounds(), m1.bounds())
+            t.errorf("%s, bounds differ: %v and %v", tc.filename, m0.bounds(), m1.bounds())
             continue
         }
         {
             let d = average_delta(m0, m1)
             if d > tc.tolerance {
-                t.common.errorf("%s, quality=%d: average delta is too high (%d > %d)", tc.filename, tc.quality, d, tc.tolerance)
+                t.errorf("%s, quality=%d: average delta is too high (%d > %d)", tc.filename, tc.quality, d, tc.tolerance)
                 continue
             }
         }
@@ -163,27 +151,27 @@ export function test_write_grayscale(mutable t: &testing::T) {
     {
         let err = encode(&buf, m0, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (m1, err) = decode(&buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if m0.bounds() != m1.bounds() {
-        t.common.fatalf("bounds differ: %v and %v", m0.bounds(), m1.bounds())
+        t.fatalf("bounds differ: %v and %v", m0.bounds(), m1.bounds())
     }
     {
         let (_, ok) = try_as<&image::Gray>(m1)
         if not ok {
-            t.common.errorf("got %T, want *image.Gray", m1)
+            t.errorf("got %T, want *image.Gray", m1)
         }
     }
     let want = (2 << 8) as int64
     {
         let got = average_delta(m0, m1)
         if got > want {
-            t.common.errorf("average delta too high; got %d, want <= %d", got, want)
+            t.errorf("average delta too high; got %d, want <= %d", got, want)
         }
     }
 }
@@ -247,7 +235,7 @@ export function test_encode_y_cb_cr(mutable t: &testing::T) {
     encode(&buf_rgba, img_rgba, nil)
     encode(&buf_y_cb_cr, img_y_cb_cr, nil)
     if not bytes::equal(buf_rgba.bytes(), buf_y_cb_cr.bytes()) {
-        t.common.errorf("RGBA and YCbCr encoded bytes differ")
+        t.errorf("RGBA and YCbCr encoded bytes differ")
     }
 }
 

@@ -341,13 +341,13 @@ struct AtofSimpleTest {
     s: string,
 }
 
-let mutable atof_once = sync::Once {}
+let mutable atof_once: sync::Once
 
-let mutable atof_random_tests: [AtofSimpleTest] = nil
+let mutable atof_random_tests: [AtofSimpleTest]
 
-let mutable benchmarks_random_bits: [string; 1024] = ([string; 1024])::zero()
+let mutable benchmarks_random_bits: [string; 1024]
 
-let mutable benchmarks_random_normal: [string; 1024] = ([string; 1024])::zero()
+let mutable benchmarks_random_normal: [string; 1024]
 
 function init_atof() {
     atof_once.do(init_atof_once)
@@ -360,13 +360,13 @@ function init_atof_once() {
         atof_random_tests = ([AtofSimpleTest])::with_length(10000)
     }
     for i in 0..<atof_random_tests.length() {
-        let n = ((rand::uint32() as uint64) << 32) | (rand::uint32() as uint64)
+        let n = ((rand::uint32_val() as uint64) << 32) | (rand::uint32_val() as uint64)
         let x = math::float64frombits(n)
         let s = format_float(x, 'g', -1, 64)
         atof_random_tests[i] = AtofSimpleTest { x: x, s: s }
     }
     for i in 0..<benchmarks_random_bits.length() {
-        let bits = ((rand::uint32() as uint64) << 32) | (rand::uint32() as uint64)
+        let bits = ((rand::uint32_val() as uint64) << 32) | (rand::uint32_val() as uint64)
         let x = math::float64frombits(bits)
         benchmarks_random_bits[i] = format_float(x, 'g', -1, 64)
     }
@@ -386,10 +386,10 @@ export function test_parse_float_prefix(mutable t: &testing::T) {
             let in = test.in + suffix
             let (_, n, err) = parse_float_prefix(in, 64)
             if err != nil {
-                t.common.errorf("ParseFloatPrefix(%q, 64): err = %v; want no error", in, err)
+                t.errorf("ParseFloatPrefix(%q, 64): err = %v; want no error", in, err)
             }
             if n != test.in.length() {
-                t.common.errorf("ParseFloatPrefix(%q, 64): n = %d; want %d", in, n, test.in.length())
+                t.errorf("ParseFloatPrefix(%q, 64): n = %d; want %d", in, n, test.in.length())
             }
         }
     }
@@ -405,19 +405,19 @@ function test_atof_inner(mutable t: &testing::T, opt: boolean) {
             let (out, err) = parse_float(test.in, 64)
             let outs = format_float(out, 'g', -1, 64)
             if outs != test.out or not reflect::deep_equal(err, test.err) {
-                t.common.errorf("ParseFloat(%v, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
+                t.errorf("ParseFloat(%v, 64) = %v, %v want %v, %v", test.in, out, err, test.out, test.err)
             }
             if out as float32 as float == out {
                 let (out, err) = parse_float(test.in, 32)
                 let out32 = out as float32
                 if out32 as float != out {
-                    t.common.errorf("ParseFloat(%v, 32) = %v, not a float32 (closest is %v)", test.in, out, out32 as float)
+                    t.errorf("ParseFloat(%v, 32) = %v, not a float32 (closest is %v)", test.in, out, out32 as float)
                     i += 1
                     continue
                 }
                 let outs = format_float(out32 as float, 'g', -1, 32)
                 if outs != test.out or not reflect::deep_equal(err, test.err) {
-                    t.common.errorf("ParseFloat(%v, 32) = %v, %v want %v, %v  # %v", test.in, out32, err, test.out, test.err, out)
+                    t.errorf("ParseFloat(%v, 32) = %v, %v want %v, %v  # %v", test.in, out32, err, test.out, test.err, out)
                 }
             }
             i += 1
@@ -427,12 +427,12 @@ function test_atof_inner(mutable t: &testing::T, opt: boolean) {
         let (out, err) = parse_float(test.in, 32)
         let out32 = out as float32
         if out32 as float != out {
-            t.common.errorf("ParseFloat(%v, 32) = %v, not a float32 (closest is %v)", test.in, out, out32 as float)
+            t.errorf("ParseFloat(%v, 32) = %v, not a float32 (closest is %v)", test.in, out, out32 as float)
             continue
         }
         let outs = format_float(out32 as float, 'g', -1, 32)
         if outs != test.out or not reflect::deep_equal(err, test.err) {
-            t.common.errorf("ParseFloat(%v, 32) = %v, %v want %v, %v  # %v", test.in, out32, err, test.out, test.err, out)
+            t.errorf("ParseFloat(%v, 32) = %v, %v want %v, %v  # %v", test.in, out32, err, test.out, test.err, out)
         }
     }
     set_optimize(oldopt)
@@ -456,11 +456,11 @@ export function test_atof_random(mutable t: &testing::T) {
             math::is_nan(test.x) and math::is_nan(x) => {
             }
             _ => {
-                t.common.errorf("number %s badly parsed as %b (expected %b)", test.s, x, test.x)
+                t.errorf("number %s badly parsed as %b (expected %b)", test.s, x, test.x)
             }
         }
     }
-    t.common.logf("tested %d random numbers", atof_random_tests.length())
+    t.logf("tested %d random numbers", atof_random_tests.length())
 }
 
 let round_trip_cases: [struct { f: float, s: string }] = [struct { f: float, s: string } { f: 8865794286000691 << 39, s: "4.87402195346389e+27" }, struct { f: float, s: string } { f: 8865794286000692 << 39, s: "4.8740219534638903e+27" }]
@@ -470,20 +470,20 @@ export function test_round_trip(mutable t: &testing::T) {
         let old = set_optimize(false)
         let mutable s = format_float(tt.f, 'g', -1, 64)
         if s != tt.s {
-            t.common.errorf("no-opt FormatFloat(%b) = %s, want %s", tt.f, s, tt.s)
+            t.errorf("no-opt FormatFloat(%b) = %s, want %s", tt.f, s, tt.s)
         }
         let (mutable f, mutable err) = parse_float(tt.s, 64)
         if f != tt.f or err != nil {
-            t.common.errorf("no-opt ParseFloat(%s) = %b, %v want %b, nil", tt.s, f, err, tt.f)
+            t.errorf("no-opt ParseFloat(%s) = %b, %v want %b, nil", tt.s, f, err, tt.f)
         }
         set_optimize(true)
         s = format_float(tt.f, 'g', -1, 64)
         if s != tt.s {
-            t.common.errorf("opt FormatFloat(%b) = %s, want %s", tt.f, s, tt.s)
+            t.errorf("opt FormatFloat(%b) = %s, want %s", tt.f, s, tt.s)
         }
         (f, err) = parse_float(tt.s, 64)
         if f != tt.f or err != nil {
-            t.common.errorf("opt ParseFloat(%s) = %b, %v want %b, nil", tt.s, f, err, tt.f)
+            t.errorf("opt ParseFloat(%s) = %b, %v want %b, nil", tt.s, f, err, tt.f)
         }
         set_optimize(old)
     }
@@ -508,20 +508,20 @@ export function test_round_trip32(mutable t: &testing::T) {
             let parsed32 = parsed as float32
             when {
                 err != nil => {
-                    t.common.errorf("ParseFloat(%q, 32) gave error %s", s, err)
+                    t.errorf("ParseFloat(%q, 32) gave error %s", s, err)
                 }
                 parsed32 as float != parsed => {
-                    t.common.errorf("ParseFloat(%q, 32) = %v, not a float32 (nearest is %v)", s, parsed, parsed32)
+                    t.errorf("ParseFloat(%q, 32) = %v, not a float32 (nearest is %v)", s, parsed, parsed32)
                 }
                 parsed32 != f => {
-                    t.common.errorf("ParseFloat(%q, 32) = %b (expected %b)", s, parsed32, f)
+                    t.errorf("ParseFloat(%q, 32) = %b (expected %b)", s, parsed32, f)
                 }
             }
             count += 1
             i += step
         }
     }
-    t.common.logf("tested %d float32's", count)
+    t.logf("tested %d float32's", count)
 }
 
 // Issue 42297: a lot of code in the wild accidentally calls ParseFloat(s, 10)
@@ -532,10 +532,10 @@ export function test_parse_float_incorrect_bit_size(mutable t: &testing::T) {
     for bit_size in [0, 10, 100, 128] {
         let (f, err) = parse_float(S, bit_size)
         if err != nil {
-            t.common.fatalf("ParseFloat(%q, %d) gave error %s", S, bit_size, err)
+            t.fatalf("ParseFloat(%q, %d) gave error %s", S, bit_size, err)
         }
         if f != WANT {
-            t.common.fatalf("ParseFloat(%q, %d) = %g (expected %g)", S, bit_size, f, WANT)
+            t.fatalf("ParseFloat(%q, %d) = %g (expected %g)", S, bit_size, f, WANT)
         }
     }
 }

@@ -10,14 +10,17 @@ import internal.cpu
 import unsafe
 
 // TODO implement lock striping
-let mutable lock = struct { state: uint32, pad: [byte; 28] } {}
+let mutable lock: struct { state: uint32, pad: [byte; cpu::CACHE_LINE_PAD_SIZE - 4] }
 
+//go:linkname spin_lock internal/runtime/atomic.spinLock
 //go:noescape
 extern function spin_lock(state: &uint32)
 
+//go:linkname spin_unlock internal/runtime/atomic.spinUnlock
 //go:noescape
 extern function spin_unlock(state: &uint32)
 
+//go:linkname lock_and_check internal/runtime/atomic.lockAndCheck
 //go:nosplit
 function lock_and_check(addr: &uint64) {
     if (addr as unsafe::Pointer as uintptr) & 7 != 0 {
@@ -112,6 +115,7 @@ export extern function xadduintptr(ptr: &uintptr, delta: uintptr) -> uintptr
 //go:noescape
 export extern function xchg(ptr: &uint32, new: uint32) -> uint32
 
+//go:linkname xchg8 internal/runtime/atomic.Xchg8
 //go:noescape
 export extern function xchg8(ptr: &uint8, new: uint8) -> uint8
 
@@ -121,27 +125,34 @@ export extern function xchguintptr(ptr: &uintptr, new: uintptr) -> uintptr
 //go:noescape
 export extern function load(ptr: &uint32) -> uint32
 
+//go:linkname load8 internal/runtime/atomic.Load8
 //go:noescape
 export extern function load8(ptr: &uint8) -> uint8
 
 // NO go:noescape annotation; *ptr escapes if result escapes (#31525)
 export extern function loadp(ptr: unsafe::Pointer) -> unsafe::Pointer
 
+//go:linkname load_acq internal/runtime/atomic.LoadAcq
 //go:noescape
 export extern function load_acq(ptr: &uint32) -> uint32
 
+//go:linkname load_acquintptr internal/runtime/atomic.LoadAcquintptr
 //go:noescape
 export extern function load_acquintptr(ptr: &uintptr) -> uintptr
 
+//go:linkname and8 internal/runtime/atomic.And8
 //go:noescape
 export extern function and8(ptr: &uint8, val: uint8)
 
+//go:linkname or8 internal/runtime/atomic.Or8
 //go:noescape
 export extern function or8(ptr: &uint8, val: uint8)
 
+//go:linkname and_also internal/runtime/atomic.And
 //go:noescape
 export extern function and_also(ptr: &uint32, val: uint32)
 
+//go:linkname or_else internal/runtime/atomic.Or
 //go:noescape
 export extern function or_else(ptr: &uint32, val: uint32)
 
@@ -160,17 +171,22 @@ export extern function oruintptr(ptr: &uintptr, val: uintptr) -> uintptr
 //go:noescape
 export extern function store(ptr: &uint32, val: uint32)
 
+//go:linkname store8 internal/runtime/atomic.Store8
 //go:noescape
 export extern function store8(ptr: &uint8, val: uint8)
 
+//go:linkname storep_no_wb internal/runtime/atomic.StorepNoWB
 // NO go:noescape annotation; see atomic_pointer.go.
 export extern function storep_no_wb(ptr: unsafe::Pointer, val: unsafe::Pointer)
 
+//go:linkname store_rel internal/runtime/atomic.StoreRel
 //go:noescape
 export extern function store_rel(ptr: &uint32, val: uint32)
 
+//go:linkname store_reluintptr internal/runtime/atomic.StoreReluintptr
 //go:noescape
 export extern function store_reluintptr(ptr: &uintptr, val: uintptr)
 
+//go:linkname cas_rel internal/runtime/atomic.CasRel
 //go:noescape
 export extern function cas_rel(addr: &uint32, old: uint32, new: uint32) -> boolean

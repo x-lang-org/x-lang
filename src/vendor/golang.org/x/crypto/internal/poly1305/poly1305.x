@@ -19,10 +19,12 @@
 module poly1305
 
 import crypto.subtle
+import unsafe as _
 
 // TAG_SIZE is the size, in bytes, of a poly1305 authenticator.
 export const TAG_SIZE = 16
 
+//go:linkname sum golang.org/x/crypto/internal/poly1305.Sum
 // sum generates an authenticator for msg using a one-time key and puts the
 // 16-byte result into out. Authenticating two different messages with the same
 // key allows an attacker to forge messages at will.
@@ -32,6 +34,7 @@ export function sum(out: &[byte; 16], m: [byte], key: &[byte; 32]) {
     h.sum(out[..<0])
 }
 
+//go:linkname verify golang.org/x/crypto/internal/poly1305.Verify
 // verify returns true if mac is a valid authenticator for m with the given key.
 export function verify(mac: &[byte; 16], m: [byte], key: &[byte; 32]) -> boolean {
     let mutable tmp: [byte; 16] = ([byte; 16])::zero()
@@ -39,6 +42,7 @@ export function verify(mac: &[byte; 16], m: [byte], key: &[byte; 32]) -> boolean
     return subtle::constant_time_compare(tmp[..], mac[..]) == 1
 }
 
+//go:linkname new golang.org/x/crypto/internal/poly1305.New
 // new returns a new MAC computing an authentication
 // tag of all data written to it with the given key.
 // This allows writing the message progressively instead
@@ -82,7 +86,7 @@ export function (mutable h: &MAC).write(p: [byte]) -> (integer, Error) {
 // MAC.sum computes the authenticator of all data written to the
 // message authentication code.
 export function (mutable h: &MAC).sum(b: [byte]) -> [byte] {
-    let mutable mac: [byte; 16] = ([byte; 16])::zero()
+    let mutable mac: [byte; TAG_SIZE] = ([byte; 16])::zero()
     h.mac.sum(&mac)
     h.finalized = true
     return b.extend(mac[..])
@@ -91,7 +95,7 @@ export function (mutable h: &MAC).sum(b: [byte]) -> [byte] {
 // MAC.verify returns whether the authenticator of all data written to
 // the message authentication code matches the expected value.
 export function (mutable h: &MAC).verify(expected: [byte]) -> boolean {
-    let mutable mac: [byte; 16] = ([byte; 16])::zero()
+    let mutable mac: [byte; TAG_SIZE] = ([byte; 16])::zero()
     h.mac.sum(&mac)
     h.finalized = true
     return subtle::constant_time_compare(expected, mac[..]) == 1

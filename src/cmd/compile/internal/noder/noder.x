@@ -21,6 +21,7 @@ import cmd.compile.internal.syntax
 import cmd.compile.internal.typecheck
 import cmd.compile.internal.types
 import cmd.internal.objabi
+import unsafe as _
 
 export function load_package(filenames: [string]) {
     base::timer.start("fe", "parse")
@@ -99,16 +100,9 @@ struct Linkname {
     remote: string,
 }
 
-let un_ops: [ir::Op; 21] = [
-    0, 0, ir::ONOT, ir::ORECV, 0, 0, 0, 0, 0, 0, 0, 0, 0, ir::OPLUS, ir::ONEG, 0, ir::OBITNOT,
-    ir::ODEREF, 0, 0, ir::OADDR
-]
+let un_ops = ([ir::Op; 21]) { 0, 0, ir::ONOT, ir::ORECV, 0, 0, 0, 0, 0, 0, 0, 0, 0, ir::OPLUS, ir::ONEG, 0, ir::OBITNOT, ir::ODEREF, 0, 0, ir::OADDR }
 
-let bin_ops: [ir::Op; 24] = [
-    0, 0, 0, 0, 0, ir::OOROR, ir::OANDAND, ir::OEQ, ir::ONE, ir::OLT, ir::OLE, ir::OGT,
-    ir::OGE, ir::OADD, ir::OSUB, ir::OOR, ir::OXOR, ir::OMUL, ir::ODIV, ir::OMOD, ir::OAND,
-    ir::OANDNOT, ir::OLSH, ir::ORSH
-]
+let bin_ops = ([ir::Op; 24]) { 0, 0, 0, 0, 0, ir::OOROR, ir::OANDAND, ir::OEQ, ir::ONE, ir::OLT, ir::OLE, ir::OGT, ir::OGE, ir::OADD, ir::OSUB, ir::OOR, ir::OXOR, ir::OMUL, ir::ODIV, ir::OMOD, ir::OAND, ir::OANDNOT, ir::OLSH, ir::ORSH }
 
 // Noder.error is called concurrently if files are parsed concurrently.
 function (p: &Noder).error(err: Error) {
@@ -457,7 +451,7 @@ function parse_go_embed(mutable args: string) -> ([string], Error) {
 // It is called by the initialization before main is run.
 // To make it unique within a package and also uncallable,
 // the name, normally "pkg.init", is altered to "pkg.init.0".
-let mutable renameinitgen: integer = 0
+let mutable renameinitgen: integer
 
 export function renameinit() -> &types::Sym {
     let s = typecheck::lookup_num("init.", renameinitgen)

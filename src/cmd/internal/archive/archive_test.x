@@ -21,7 +21,7 @@ import sync
 import testing
 import unicode.utf8
 
-let mutable build_dir: string = ""
+let mutable build_dir: string
 
 export function test_main(mutable m: &testing::M) {
     if not testenv::has_go_build() {
@@ -79,11 +79,11 @@ function copy_file(dst: string, src: string) -> Error {
     return nil
 }
 
-let mutable build_once = sync::Once {}
+let mutable build_once: sync::Once
 
-let mutable built_goobjs = GoobjPaths {}
+let mutable built_goobjs: GoobjPaths
 
-let mutable build_err: Error = nil
+let mutable build_err: Error
 
 struct GoobjPaths {
     go1obj: string,
@@ -149,8 +149,8 @@ function build_goobj(mutable t: &testing::T) -> GoobjPaths {
         }()
     })
     if build_err != nil {
-        t.common.helper()
-        t.common.fatal(build_err)
+        t.helper()
+        t.fatal(build_err)
     }
     return built_goobjs
 }
@@ -159,26 +159,26 @@ export function test_parse_goobj(mutable t: &testing::T) {
     let path = build_goobj(t).go1obj
     let (mutable f, mutable err) = os::open(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable a: &Archive = nil
     (a, err) = parse(f, false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if a.entries.length() != 2 {
-        t.common.errorf("expect 2 entry, found %d", a.entries.length())
+        t.errorf("expect 2 entry, found %d", a.entries.length())
     }
     for e in a.entries {
         if e.type == ENTRY_PKG_DEF {
             continue
         }
         if e.type != ENTRY_GO_OBJ {
-            t.common.errorf("wrong type of object: want EntryGoObj, got %v", e.type)
+            t.errorf("wrong type of object: want EntryGoObj, got %v", e.type)
         }
         if not bytes::contains(e.obj.text_header, runtime::GOARCH as [byte]) {
-            t.common.errorf("text header does not contain GOARCH %s: %q", runtime::GOARCH, e.obj.text_header)
+            t.errorf("text header does not contain GOARCH %s: %q", runtime::GOARCH, e.obj.text_header)
         }
     }
 }
@@ -187,16 +187,16 @@ export function test_parse_archive(mutable t: &testing::T) {
     let path = build_goobj(t).goarchive
     let (mutable f, mutable err) = os::open(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable a: &Archive = nil
     (a, err) = parse(f, false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if a.entries.length() != 3 {
-        t.common.errorf("expect 3 entry, found %d", a.entries.length())
+        t.errorf("expect 3 entry, found %d", a.entries.length())
     }
     let mutable found1: boolean = false
     let mutable found2: boolean = false
@@ -205,10 +205,10 @@ export function test_parse_archive(mutable t: &testing::T) {
             continue
         }
         if e.type != ENTRY_GO_OBJ {
-            t.common.errorf("wrong type of object: want EntryGoObj, got %v", e.type)
+            t.errorf("wrong type of object: want EntryGoObj, got %v", e.type)
         }
         if not bytes::contains(e.obj.text_header, runtime::GOARCH as [byte]) {
-            t.common.errorf("text header does not contain GOARCH %s: %q", runtime::GOARCH, e.obj.text_header)
+            t.errorf("text header does not contain GOARCH %s: %q", runtime::GOARCH, e.obj.text_header)
         }
         if e.name == "go1.o" {
             found1 = true
@@ -218,10 +218,10 @@ export function test_parse_archive(mutable t: &testing::T) {
         }
     }
     if not found1 {
-        t.common.errorf("object \"go1.o\" not found")
+        t.errorf("object \"go1.o\" not found")
     }
     if not found2 {
-        t.common.errorf("object \"go2.o\" not found")
+        t.errorf("object \"go2.o\" not found")
     }
 }
 
@@ -230,13 +230,13 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
     let path = build_goobj(t).cgoarchive
     let (mutable f, mutable err) = os::open(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable a: &Archive = nil
     (a, err) = parse(f, false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c1 = "c1"
     let mutable c2 = "c2"
@@ -267,14 +267,14 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
             ENTRY_GO_OBJ => {
                 foundgo = true
                 if not bytes::contains(e.obj.text_header, runtime::GOARCH as [byte]) {
-                    t.common.errorf("text header does not contain GOARCH %s: %q", runtime::GOARCH, e.obj.text_header)
+                    t.errorf("text header does not contain GOARCH %s: %q", runtime::GOARCH, e.obj.text_header)
                 }
                 continue
             }
             ENTRY_NATIVE_OBJ => {
             }
             _ => {
-                t.common.errorf("unknown object type")
+                t.errorf("unknown object type")
             }
         }
         let obj = io::new_section_reader(f, e.data.offset, e.data.size)
@@ -282,7 +282,7 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
             "darwin" | "ios" => {
                 let (mf, err) = macho::new_file(obj)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if mf.symtab == nil {
                     continue
@@ -301,7 +301,7 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
             "windows" => {
                 let (pf, err) = pe::new_file(obj)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 for s in pf.symbols {
                     when s.name is {
@@ -317,7 +317,7 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
             "aix" => {
                 let (xf, err) = xcoff::new_file(obj)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 for s in xf.symbols {
                     when s.name is {
@@ -333,12 +333,12 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
             _ => {
                 let (mutable ef, mutable err) = elf::new_file(obj)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let mutable syms: [elf::Symbol] = nil
                 (syms, err) = ef.symbols()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 for s in syms {
                     when s.name is {
@@ -354,13 +354,13 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
         }
     }
     if not foundgo {
-        t.common.errorf("go object not found")
+        t.errorf("go object not found")
     }
     if not found1 {
-        t.common.errorf("symbol %q not found", c1)
+        t.errorf("symbol %q not found", c1)
     }
     if not found2 {
-        t.common.errorf("symbol %q not found", c2)
+        t.errorf("symbol %q not found", c2)
     }
 }
 
@@ -375,15 +375,15 @@ export function test_exactly16_bytes(mutable t: &testing::T) {
     for str in tests {
         let got = exactly16_bytes(str)
         if got.length() != 16 {
-            t.common.errorf("exactly16Bytes(%q) is %q, length %d", str, got, got.length())
+            t.errorf("exactly16Bytes(%q) is %q, length %d", str, got, got.length())
         }
         for c in got {
             if c == utf8::RUNE_ERROR {
-                t.common.errorf("exactly16Bytes(%q) is %q, has partial rune", str, got)
+                t.errorf("exactly16Bytes(%q) is %q, has partial rune", str, got)
             }
         }
         if strings::has_suffix(str, ".syso") and not strings::has_suffix(strings::trim_right(got, " "), ".syso") {
-            t.common.errorf("exactly16Bytes(%q) is %q, did not preserve .syso suffix", str, got)
+            t.errorf("exactly16Bytes(%q) is %q, did not preserve .syso suffix", str, got)
         }
     }
 }

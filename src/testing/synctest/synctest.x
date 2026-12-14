@@ -271,6 +271,7 @@ import testing
 import time
 import unsafe as _
 
+//go:linkname test testing/synctest.Test
 // test executes f in a new bubble.
 // Test waits for all tasks in the bubble to exit before returning.
 // If the tasks in the bubble become deadlocked, the test fails.
@@ -287,13 +288,14 @@ export function test(mutable t: &testing::T, f: (&testing::T) -> unit) {
         ok = testing_synctest_test(t, f)
     })
     if not ok {
-        t.common.fail_now()
+        t.fail_now()
     }
 }
 
-//go:linkname testingSynctestTest testing/synctest.testingSynctestTest
+//go:linkname testing_synctest_test testing/synctest.testingSynctestTest
 extern function testing_synctest_test(t: &testing::T, f: (&testing::T) -> unit) -> boolean
 
+//go:linkname wait testing/synctest.Wait
 // wait blocks until every task within the current bubble,
 // other than the current task, is durably blocked.
 // Wait must not be called from outside a bubble.
@@ -303,6 +305,7 @@ export function wait() {
     synctest::wait()
 }
 
+//go:linkname sleep testing/synctest.Sleep
 // sleep blocks until the current bubble's clock has advanced
 // by the duration of d and every task within the current bubble,
 // other than the current task, is durably blocked.

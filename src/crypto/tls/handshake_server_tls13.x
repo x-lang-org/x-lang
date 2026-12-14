@@ -143,7 +143,7 @@ function (mutable hs: &ServerHandshakeStateTLS13).process_client_hello() -> Erro
     }
     hs.hello.random = ([byte])::with_length(32)
     {
-        let (_, err) = io::read_full(c.config.rand(), hs.hello.random)
+        let (_, err) = io::read_full(c.config.rand_inner(), hs.hello.random)
         if err != nil {
             c.send_alert(ALERT_INTERNAL_ERROR)
             return err
@@ -184,7 +184,7 @@ function (mutable hs: &ServerHandshakeStateTLS13).process_client_hello() -> Erro
     c.cipher_suite = hs.suite.id
     hs.hello.cipher_suite = hs.suite.id
     hs.transcript = hs.suite.hash.new()
-    let mutable preferred_groups = c.config.curve_preferences(c.vers)
+    let mutable preferred_groups = c.config.curve_preferences_inner(c.vers)
     preferred_groups = slices::delete_func(preferred_groups, function(group: CurveID) -> boolean {
         return not slices::contains(hs.client_hello.supported_curves, group)
     })
@@ -227,7 +227,7 @@ function (mutable hs: &ServerHandshakeStateTLS13).process_client_hello() -> Erro
         c.send_alert(ALERT_INTERNAL_ERROR)
         return errors::new("tls: internal error: supportsCurve accepted unimplemented curve")
     }
-    (hs.shared_key, hs.hello.server_share, err) = ke.server_shared_secret(c.config.rand(), client_key_share.data)
+    (hs.shared_key, hs.hello.server_share, err) = ke.server_shared_secret(c.config.rand_inner(), client_key_share.data)
     if err != nil {
         c.send_alert(ALERT_ILLEGAL_PARAMETER)
         return errors::new("tls: invalid client key share")
@@ -312,7 +312,7 @@ function (mutable hs: &ServerHandshakeStateTLS13).check_for_resumption() -> Erro
             continue
         }
         let created_at = time::unix(session_state.created_at as int64, 0)
-        if c.config.time().sub(created_at) > MAX_SESSION_TICKET_LIFETIME {
+        if c.config.time_inner().sub(created_at) > MAX_SESSION_TICKET_LIFETIME {
             continue
         }
         let psk_suite = cipher_suite_tls13_by_id(session_state.cipher_suite)
@@ -327,14 +327,14 @@ function (mutable hs: &ServerHandshakeStateTLS13).check_for_resumption() -> Erro
         if session_has_client_certs and c.config.client_auth == NO_CLIENT_CERT {
             continue
         }
-        if session_has_client_certs and c.config.time().after(session_state.peer_certificates[0].not_after) {
+        if session_has_client_certs and c.config.time_inner().after(session_state.peer_certificates[0].not_after) {
             continue
         }
         session_state = auth_policy_session(session_state)
         if session_state == nil {
             continue
         }
-        let opts = x509::VerifyOptions { current_time: c.config.time(), roots: c.config.client_c_as, key_usages: [x509::EXT_KEY_USAGE_CLIENT_AUTH] }
+        let opts = x509::VerifyOptions { current_time: c.config.time_inner(), roots: c.config.client_c_as, key_usages: [x509::EXT_KEY_USAGE_CLIENT_AUTH] }
         if session_has_client_certs and c.config.client_auth >= VERIFY_CLIENT_CERT_IF_GIVEN and not any_valid_verified_chain(session_state.verified_chains, opts) {
             continue
         }
@@ -447,7 +447,7 @@ function (mutable hs: &ServerHandshakeStateTLS13).pick_certificate() -> Error {
     if hs.client_hello.supported_signature_algorithms.length() == 0 {
         return c.send_alert(ALERT_MISSING_EXTENSION)
     }
-    let (certificate, mutable err) = c.config.get_certificate(client_hello_info(hs.ctx, c, hs.client_hello))
+    let (certificate, mutable err) = c.config.get_certificate_inner(client_hello_info(hs.ctx, c, hs.client_hello))
     if err != nil {
         if err == err_no_certificates {
             c.send_alert(ALERT_UNRECOGNIZED_NAME)
@@ -797,7 +797,7 @@ function (mutable hs: &ServerHandshakeStateTLS13).send_server_certificate() -> E
         sign_opts = &rsa::PSSOptions { salt_length: rsa::PSS_SALT_LENGTH_EQUALS_HASH, hash: sig_hash }
     }
     let mutable sig: [byte] = nil
-    (sig, err) = crypto::sign_message(assert_as<crypto::Signer>(hs.cert.private_key), c.config.rand(), signed, sign_opts)
+    (sig, err) = crypto::sign_message(assert_as<crypto::Signer>(hs.cert.private_key), c.config.rand_inner(), signed, sign_opts)
     if err != nil {
         let public = (assert_as<crypto::Signer>(hs.cert.private_key)).public()
         {
@@ -916,7 +916,7 @@ function (mutable c: &Conn).send_session_ticket(early_data: boolean, extra: [[by
     m.lifetime = (MAX_SESSION_TICKET_LIFETIME / time::SECOND) as uint32
     let age_add = ([byte])::with_length(4)
     {
-        let (_, err) = c.config.rand().read(age_add)
+        let (_, err) = c.config.rand_inner().read(age_add)
         if err != nil {
             return err
         }

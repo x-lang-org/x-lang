@@ -17,7 +17,7 @@ function _() {
 
 const RELOC_TYPE_GENERIC_NAME = "GENERIC_RELOC_VANILLAGENERIC_RELOC_PAIRGENERIC_RELOC_SECTDIFFGENERIC_RELOC_PB_LA_PTRGENERIC_RELOC_LOCAL_SECTDIFFGENERIC_RELOC_TLV"
 
-let reloc_type_generic_index: [byte; 7] = [0, 21, 39, 61, 84, 112, 129]
+let reloc_type_generic_index = ([byte; 7]) { 0, 21, 39, 61, 84, 112, 129 }
 
 export function (i: RelocTypeGeneric).string() -> string {
     let idx = (i as integer) - 0
@@ -43,7 +43,7 @@ function _() {
 
 const RELOC_TYPE_X86_64_NAME = "X86_64_RELOC_UNSIGNEDX86_64_RELOC_SIGNEDX86_64_RELOC_BRANCHX86_64_RELOC_GOT_LOADX86_64_RELOC_GOTX86_64_RELOC_SUBTRACTORX86_64_RELOC_SIGNED_1X86_64_RELOC_SIGNED_2X86_64_RELOC_SIGNED_4X86_64_RELOC_TLV"
 
-let reloc_type_x86_64_index: [byte; 11] = [0, 21, 40, 59, 80, 96, 119, 140, 161, 182, 198]
+let reloc_type_x86_64_index = ([byte; 11]) { 0, 21, 40, 59, 80, 96, 119, 140, 161, 182, 198 }
 
 export function (i: RelocTypeX86_64).string() -> string {
     let idx = (i as integer) - 0
@@ -69,7 +69,7 @@ function _() {
 
 const RELOC_TYPE_ARM_NAME = "ARM_RELOC_VANILLAARM_RELOC_PAIRARM_RELOC_SECTDIFFARM_RELOC_LOCAL_SECTDIFFARM_RELOC_PB_LA_PTRARM_RELOC_BR24ARM_THUMB_RELOC_BR22ARM_THUMB_32BIT_BRANCHARM_RELOC_HALFARM_RELOC_HALF_SECTDIFF"
 
-let reloc_type_arm_index: [byte; 11] = [0, 17, 31, 49, 73, 92, 106, 126, 148, 162, 185]
+let reloc_type_arm_index = ([byte; 11]) { 0, 17, 31, 49, 73, 92, 106, 126, 148, 162, 185 }
 
 export function (i: RelocTypeARM).string() -> string {
     let idx = (i as integer) - 0
@@ -96,7 +96,7 @@ function _() {
 
 const RELOC_TYPE_ARM64_NAME = "ARM64_RELOC_UNSIGNEDARM64_RELOC_SUBTRACTORARM64_RELOC_BRANCH26ARM64_RELOC_PAGE21ARM64_RELOC_PAGEOFF12ARM64_RELOC_GOT_LOAD_PAGE21ARM64_RELOC_GOT_LOAD_PAGEOFF12ARM64_RELOC_POINTER_TO_GOTARM64_RELOC_TLVP_LOAD_PAGE21ARM64_RELOC_TLVP_LOAD_PAGEOFF12ARM64_RELOC_ADDEND"
 
-let reloc_type_arm64_index: [uint16; 12] = [0, 20, 42, 62, 80, 101, 128, 158, 184, 212, 243, 261]
+let reloc_type_arm64_index = ([uint16; 12]) { 0, 20, 42, 62, 80, 101, 128, 158, 184, 212, 243, 261 }
 
 export function (i: RelocTypeARM64).string() -> string {
     let idx = (i as integer) - 0

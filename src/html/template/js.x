@@ -167,11 +167,11 @@ function js_val_escaper(mutable args: [any]...) -> string {
     {
         let mutable i = 0
         while i < b.length() {
-            let (rune, n) = utf8::decode_rune(b[i..])
+            let (rune_val, n) = utf8::decode_rune(b[i..])
             let mutable repl = ""
-            if rune == 0x2028 {
+            if rune_val == 0x2028 {
                 repl = "\\u2028"
-            } else if rune == 0x2029 {
+            } else if rune_val == 0x2029 {
                 repl = "\\u2029"
             }
             if repl != "" {

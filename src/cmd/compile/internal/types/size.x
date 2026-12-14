@@ -12,21 +12,21 @@ import cmd.internal.src
 import internal.buildcfg
 import internal.types.errors
 
-export let mutable ptr_size: integer = 0
+export let mutable ptr_size: integer
 
-export let mutable reg_size: integer = 0
+export let mutable reg_size: integer
 
-export let mutable slice_ptr_offset: int64 = 0
+export let mutable slice_ptr_offset: int64
 
-export let mutable slice_len_offset: int64 = 0
+export let mutable slice_len_offset: int64
 
-export let mutable slice_cap_offset: int64 = 0
+export let mutable slice_cap_offset: int64
 
-export let mutable slice_size: int64 = 0
+export let mutable slice_size: int64
 
-export let mutable string_size: int64 = 0
+export let mutable string_size: int64
 
-export let mutable skip_size_for_tracing: boolean = false
+export let mutable skip_size_for_tracing: boolean
 
 // type_pos returns the position associated with t.
 // This is where t was declared or where it appeared as a type expression.
@@ -42,15 +42,15 @@ function type_pos(mutable t: &Type) -> src::XPos {
 }
 
 // max_width is the maximum size of a value on the target architecture.
-export let mutable max_width: int64 = 0
+export let mutable max_width: int64
 
 // calc_size_disabled indicates whether it is safe
 // to calculate Types' widths and alignments. See CalcSize.
-export let mutable calc_size_disabled: boolean = false
+export let mutable calc_size_disabled: boolean
 
 // machine size and rounding alignment is dictated around
 // the size of a pointer, set in gc.Main (see ../gc/main.go).
-let mutable defercalc: integer = 0
+let mutable defercalc: integer
 
 // round_up rounds o to a multiple of r, r is a power of 2.
 export function round_up(o: int64, r: int64) -> int64 {
@@ -575,7 +575,7 @@ function (t: &Type).width_calculated() -> boolean {
     return t.align > 0
 }
 
-let mutable deferred_type_stack: [&Type] = nil
+let mutable deferred_type_stack: [&Type]
 
 export function check_size(mutable t: &Type) {
     if t == nil {

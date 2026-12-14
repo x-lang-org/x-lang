@@ -68,38 +68,38 @@ export function test_pkcs8(mutable t: &testing::T) {
         key_hex: pkcs8_p521_private_key_hex,
         key_type: reflect::type_of(&ecdsa::PrivateKey {}),
         curve: elliptic::p521(),
-    }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "Ed25519 private key", key_hex: pkcs8_ed25519_private_key_hex, key_type: reflect::type_of([]) }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "X25519 private key", key_hex: pkcs8_x25519_private_key_hex, key_type: reflect::type_of(&ecdh::PrivateKey {}) }]
+    }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "Ed25519 private key", key_hex: pkcs8_ed25519_private_key_hex, key_type: reflect::type_of(nil as ed25519::PrivateKey) }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "X25519 private key", key_hex: pkcs8_x25519_private_key_hex, key_type: reflect::type_of(&ecdh::PrivateKey {}) }]
     for test in tests {
         let (der_bytes, mutable err) = hex::decode_string(test.key_hex)
         if err != nil {
-            t.common.errorf("%s: failed to decode hex: %s", test.name, err)
+            t.errorf("%s: failed to decode hex: %s", test.name, err)
             continue
         }
         let mutable priv_key: any = nil
         (priv_key, err) = parse_pkcs8_private_key(der_bytes)
         if err != nil {
-            t.common.errorf("%s: failed to decode PKCS#8: %s", test.name, err)
+            t.errorf("%s: failed to decode PKCS#8: %s", test.name, err)
             continue
         }
         if reflect::type_of(priv_key) != test.key_type {
-            t.common.errorf("%s: decoded PKCS#8 returned unexpected key type: %T", test.name, priv_key)
+            t.errorf("%s: decoded PKCS#8 returned unexpected key type: %T", test.name, priv_key)
             continue
         }
         {
             let (ec_key, is_ec) = try_as<&ecdsa::PrivateKey>(priv_key)
             if is_ec and ec_key.public_key.curve != test.curve {
-                t.common.errorf("%s: decoded PKCS#8 returned unexpected curve %#v", test.name, ec_key.public_key.curve)
+                t.errorf("%s: decoded PKCS#8 returned unexpected curve %#v", test.name, ec_key.public_key.curve)
                 continue
             }
         }
         let mutable reserialised: [byte] = nil
         (reserialised, err) = marshal_pkcs8_private_key(priv_key)
         if err != nil {
-            t.common.errorf("%s: failed to marshal into PKCS#8: %s", test.name, err)
+            t.errorf("%s: failed to marshal into PKCS#8: %s", test.name, err)
             continue
         }
         if not bytes::equal(der_bytes, reserialised) {
-            t.common.errorf("%s: marshaled PKCS#8 didn't match original: got %x, want %x", test.name, reserialised, der_bytes)
+            t.errorf("%s: marshaled PKCS#8 didn't match original: got %x, want %x", test.name, reserialised, der_bytes)
             continue
         }
         {
@@ -108,18 +108,18 @@ export function test_pkcs8(mutable t: &testing::T) {
                 let (ecdh_key, mutable err) = ec_key.ecdh()
                 if err != nil {
                     if ec_key.public_key.curve != elliptic::p224() {
-                        t.common.errorf("%s: failed to convert to ecdh: %s", test.name, err)
+                        t.errorf("%s: failed to convert to ecdh: %s", test.name, err)
                     }
                     continue
                 }
                 let mutable reserialised: [byte] = nil
                 (reserialised, err) = marshal_pkcs8_private_key(ecdh_key)
                 if err != nil {
-                    t.common.errorf("%s: failed to marshal into PKCS#8: %s", test.name, err)
+                    t.errorf("%s: failed to marshal into PKCS#8: %s", test.name, err)
                     continue
                 }
                 if not bytes::equal(der_bytes, reserialised) {
-                    t.common.errorf("%s: marshaled PKCS#8 didn't match original: got %x, want %x", test.name, reserialised, der_bytes)
+                    t.errorf("%s: marshaled PKCS#8 didn't match original: got %x, want %x", test.name, reserialised, der_bytes)
                     continue
                 }
             }
@@ -138,7 +138,7 @@ export function test_pkcs8_mismatch_key_format(mutable t: &testing::T) {
         let (der_bytes, _) = hex::decode_string(test.hex_key)
         let (_, err) = parse_pkcs8_private_key(der_bytes)
         if not strings::contains(err.error(), test.error_contains) {
-            t.common.errorf("#%d: expected error containing %q, got %s", i, test.error_contains, err)
+            t.errorf("#%d: expected error containing %q, got %s", i, test.error_contains, err)
         }
     }
 }

@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/logb.go
 module math
 
+import unsafe as _
+
+//go:linkname logb math.Logb
 // logb returns the binary exponent of x.
 // Special cases are:
 // Logb(±Inf) = +Inf
@@ -25,6 +28,7 @@ export function logb(x: float) -> float {
     return ilogb_inner(x) as float
 }
 
+//go:linkname ilogb math.Ilogb
 // ilogb returns the binary exponent of x as an integer.
 // Special cases are:
 // Ilogb(±Inf) = MaxInt32
@@ -45,6 +49,7 @@ export function ilogb(x: float) -> integer {
     return ilogb_inner(x)
 }
 
+//go:linkname ilogb_inner math.ilogb
 // ilogb_inner returns the binary exponent of x. It assumes x is finite and
 // non-zero.
 function ilogb_inner(mutable x: float) -> integer {

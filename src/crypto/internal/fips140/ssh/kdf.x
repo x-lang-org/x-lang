@@ -16,9 +16,9 @@ export struct Direction {
     mac_key_tag: [byte],
 }
 
-export let mutable server_keys = Direction {}
+export let mutable server_keys: Direction
 
-export let mutable client_keys = Direction {}
+export let mutable client_keys: Direction
 
 function init() {
     server_keys = Direction { iv_tag: ['B'], key_tag: ['D'], mac_key_tag: ['F'] }

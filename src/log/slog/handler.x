@@ -13,7 +13,7 @@ import reflect
 import slices
 import strconv
 import sync
-import time
+import time as time_pkg
 
 // A Handler handles log records produced by a Logger.
 // A typical handler may print log records to standard error,
@@ -76,7 +76,7 @@ export struct HandlerOptions {
 }
 
 // TIME_KEY is the key used by the built-in handlers for the time
-// when the log method is called. The associated Value is a `time::Time`.
+// when the log method is called. The associated Value is a `time_pkg::Time`.
 export const TIME_KEY = "time"
 
 // LEVEL_KEY is the key used by the built-in handlers for the level
@@ -201,7 +201,7 @@ function (mutable h: &CommonHandler).handle(r: Record) -> Error {
         state.append_key(key)
         state.append_string(msg)
     } else {
-        state.append_attr(string(key, msg))
+        state.append_attr(string_val(key, msg))
     }
     state.groups = state_groups
     state.append_non_built_ins(r)
@@ -488,7 +488,7 @@ function (mutable s: &HandleState).append_value(v: Value) {
     }
 }
 
-function (mutable s: &HandleState).append_time(t: time::Time) {
+function (mutable s: &HandleState).append_time(t: time_pkg::Time) {
     if s.h.json {
         append_json_time(s, t)
     } else {
@@ -496,15 +496,15 @@ function (mutable s: &HandleState).append_time(t: time::Time) {
     }
 }
 
-function append_rfc3339_millis(mutable b: [byte], mutable t: time::Time) -> [byte] {
+function append_rfc3339_millis(mutable b: [byte], mutable t: time_pkg::Time) -> [byte] {
     // Format according to time.RFC3339Nano since it is highly optimized,
     // but truncate it to use millisecond resolution.
     // Unfortunately, that format trims trailing 0s, so add 1/10 millisecond
     // to guarantee that there are exactly 4 digits after the period.
     const PREFIX_LEN = "2006-01-02T15:04:05.000".length()
     let n = b.length()
-    t = t.truncate(time::MILLISECOND).add(time::MILLISECOND / 10)
-    b = t.append_format(b, time::RFC3339_NANO)
+    t = t.truncate(time_pkg::MILLISECOND).add(time_pkg::MILLISECOND / 10)
+    b = t.append_format(b, time_pkg::RFC3339_NANO)
     b = b[..<n + PREFIX_LEN].extend(b[n + PREFIX_LEN + 1..])
     return b
 }

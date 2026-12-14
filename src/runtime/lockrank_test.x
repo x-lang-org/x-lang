@@ -10,7 +10,9 @@ import internal.testenv
 import os
 import os.exec
 import testing
+import unsafe as _
 
+//go:linkname test_lock_rank_generated runtime.TestLockRankGenerated
 // Test that the generated code for the lock rank graph is up-to-date.
 export function test_lock_rank_generated(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
@@ -20,17 +22,17 @@ export function test_lock_rank_generated(mutable t: &testing::T) {
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
             if ok and ee.stderr.length() > 0 {
-                t.common.fatalf("%v: %v\n%s", cmd, err, ee.stderr)
+                t.fatalf("%v: %v\n%s", cmd, err, ee.stderr)
             }
         }
-        t.common.fatalf("%v: %v", cmd, err)
+        t.fatalf("%v: %v", cmd, err)
     }
     let mutable got: [byte] = nil
     (got, err) = os::read_file("lockrank.go")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(want, got) {
-        t.common.fatalf("lockrank.go is out of date. Please run go generate.")
+        t.fatalf("lockrank.go is out of date. Please run go generate.")
     }
 }

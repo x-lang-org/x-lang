@@ -10,7 +10,7 @@ import internal.poll
 import io
 import syscall
 
-let mutable test_hook_supports_sendfile: () -> boolean = nil
+let mutable test_hook_supports_sendfile: () -> boolean
 
 // send_file copies the contents of r to c using the sendfile
 // system call to minimize copies.

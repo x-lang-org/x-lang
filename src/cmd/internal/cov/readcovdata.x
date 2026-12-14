@@ -181,7 +181,7 @@ function (mutable r: &CovDataReader).visit_pod(p: pods::Pod) -> Error {
     }
     r.vis.end_counters()
     let np = mfr.num_packages() as uint32
-    let mutable payload = []
+    let mutable payload: [byte] = []
     {
         let mutable pk_idx = 0 as uint32
         while pk_idx < np {

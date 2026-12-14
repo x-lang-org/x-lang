@@ -14,7 +14,7 @@ import go.format
 import os
 import testing
 
-let debug = flag::bool("debug", false, "write .src files containing formatting input; for debugging")
+let debug = flag::bool_val("debug", false, "write .src files containing formatting input; for debugging")
 
 // array1 generates an array literal with n elements of the form:
 // var _ = [...]byte{
@@ -64,7 +64,7 @@ export function benchmark_format(mutable b: &testing::B) {
             let filename = t.name + ".src"
             let err = os::write_file(filename, data, 0o660)
             if err != nil {
-                b.common.fatalf("couldn't write %s: %v", filename, err)
+                b.fatalf("couldn't write %s: %v", filename, err)
             }
         }
         b.run(fmt::sprintf("%s-%d", t.name, t.n), function(mutable b: &testing::B) {
@@ -77,7 +77,7 @@ export function benchmark_format(mutable b: &testing::B) {
                     let mutable err: Error = nil
                     (sink, err) = format::source(data)
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
                     i += 1
                 }
@@ -86,4 +86,4 @@ export function benchmark_format(mutable b: &testing::B) {
     }
 }
 
-let mutable sink: [byte] = nil
+let mutable sink: [byte]

@@ -10,4 +10,4 @@ module internal
 // output function.
 // It allows slog.defaultHandler to call into an unexported function of
 // the log package.
-export let mutable default_output: (uintptr, [byte]) -> Error = nil
+export let mutable default_output: (uintptr, [byte]) -> Error

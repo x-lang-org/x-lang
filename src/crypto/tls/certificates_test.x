@@ -6,7 +6,6 @@ module tls
 
 import crypto.ecdsa
 import crypto.ed25519
-import crypto.mldsa
 import crypto.rsa
 import crypto.x509
 import encoding.pem

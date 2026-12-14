@@ -22,7 +22,7 @@ export function benchmark_common_parent_cancel(mutable b: &testing::B) {
         while pb.next() {
             let (ctx, cancel) = with_cancel(shared)
             if assert_as<string>(ctx.value("key")) != "value" {
-                b.common.fatal("should not be reached")
+                b.fatal("should not be reached")
             }
             {
                 let mutable i = 0
@@ -243,7 +243,7 @@ export function benchmark_err_ok(mutable b: &testing::B) {
         {
             let err = ctx.err()
             if err != nil {
-                b.common.fatalf("ctx.Err() = %v", err)
+                b.fatalf("ctx.Err() = %v", err)
             }
         }
     }
@@ -256,7 +256,7 @@ export function benchmark_err_canceled(mutable b: &testing::B) {
         {
             let err = ctx.err()
             if err == nil {
-                b.common.fatalf("ctx.Err() = %v", err)
+                b.fatalf("ctx.Err() = %v", err)
             }
         }
     }

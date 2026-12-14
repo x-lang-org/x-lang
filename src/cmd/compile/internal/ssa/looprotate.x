@@ -6,7 +6,9 @@
 module ssa
 
 import slices
+import unsafe as _
 
+//go:linkname loop_rotate cmd/compile/internal/ssa.loopRotate
 // loop_rotate converts loops with a check-loop-condition-at-beginning
 // to loops with a check-loop-condition-at-end.
 // This helps loops avoid extra unnecessary jumps.

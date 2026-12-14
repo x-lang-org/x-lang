@@ -137,57 +137,60 @@ function compute_term_set_internal(t: types::Type, mutable seen: {types::Type: &
         tset.complete = true
     }()
     seen[t] = tset
-    when t.underlying() is {
-        &types::Interface as u => {
-            tset.terms = all_termlist
-            for embedded in u.embedded_types() {
-                {
-                    let (_, ok) = try_as<&types::TypeParam>(embedded.underlying())
-                    if ok {
-                        return (nil, fmt::errorf("invalid embedded type %T", embedded))
-                    }
-                }
-                let (tset2, err) = compute_term_set_internal(embedded, seen, depth + 1)
-                if err != nil {
-                    return (nil, err)
-                }
-                tset.terms = tset.terms.intersect(tset2.terms)
-            }
-        }
-        &types::Union as u => {
-            tset.terms = nil
-            for t in u.terms() {
-                let mutable terms: Termlist = nil
-                when t.type().underlying() is {
-                    &types::Interface => {
-                        let (tset2, err) = compute_term_set_internal(t.type(), seen, depth + 1)
-                        if err != nil {
-                            return (nil, err)
+    {
+        let u = t.underlying()
+        when u is {
+            &types::Interface as u => {
+                tset.terms = all_termlist
+                for embedded in u.embedded_types() {
+                    {
+                        let (_, ok) = try_as<&types::TypeParam>(embedded.underlying())
+                        if ok {
+                            return (nil, fmt::errorf("invalid embedded type %T", embedded))
                         }
-                        terms = tset2.terms
                     }
-                    &types::TypeParam | &types::Union => {
-                        return (nil, fmt::errorf("invalid union term %T", t))
+                    let (tset2, err) = compute_term_set_internal(embedded, seen, depth + 1)
+                    if err != nil {
+                        return (nil, err)
                     }
-                    _ => {
-                        if t.type() == types::typ[types::INVALID] {
-                            continue
-                        }
-                        terms = [&Term { t.tilde(), t.type() }]
-                    }
-                }
-                tset.terms = tset.terms.union(terms)
-                if tset.terms.length() > MAX_TERM_COUNT {
-                    return (nil, fmt::errorf("exceeded max term count %d", MAX_TERM_COUNT))
+                    tset.terms = tset.terms.intersect(tset2.terms)
                 }
             }
-        }
-        &types::TypeParam => {
-            panic("unreachable")
-        }
-        _ => {
-            if u != types::typ[types::INVALID] {
-                tset.terms = [&Term { false, t }]
+            &types::Union as u => {
+                tset.terms = nil
+                for t in u.terms() {
+                    let mutable terms: Termlist = nil
+                    when t.type().underlying() is {
+                        &types::Interface => {
+                            let (tset2, err) = compute_term_set_internal(t.type(), seen, depth + 1)
+                            if err != nil {
+                                return (nil, err)
+                            }
+                            terms = tset2.terms
+                        }
+                        &types::TypeParam | &types::Union => {
+                            return (nil, fmt::errorf("invalid union term %T", t))
+                        }
+                        _ => {
+                            if t.type() == types::typ[types::INVALID] {
+                                continue
+                            }
+                            terms = [&Term { tilde: t.tilde(), typ: t.type() }]
+                        }
+                    }
+                    tset.terms = tset.terms.union(terms)
+                    if tset.terms.length() > MAX_TERM_COUNT {
+                        return (nil, fmt::errorf("exceeded max term count %d", MAX_TERM_COUNT))
+                    }
+                }
+            }
+            &types::TypeParam => {
+                panic("unreachable")
+            }
+            _ => {
+                if u != types::typ[types::INVALID] {
+                    tset.terms = [&Term { tilde: false, typ: t }]
+                }
             }
         }
     }

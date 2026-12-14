@@ -14,6 +14,7 @@ import sync
 import sync.atomic
 import testing
 import testing.quick
+import unsafe as _
 
 type MapOp = string
 
@@ -35,10 +36,8 @@ const OP_COMPARE_AND_DELETE = "CompareAndDelete" as MapOp
 
 const OP_CLEAR = "Clear" as MapOp
 
-let map_ops: [MapOp; 9] = [
-    OP_LOAD, OP_STORE, OP_LOAD_OR_STORE, OP_LOAD_AND_DELETE, OP_DELETE, OP_SWAP,
-    OP_COMPARE_AND_SWAP, OP_COMPARE_AND_DELETE, OP_CLEAR
-]
+//go:linkname map_ops sync.mapOps
+let map_ops = ([MapOp; 9]) { OP_LOAD, OP_STORE, OP_LOAD_OR_STORE, OP_LOAD_AND_DELETE, OP_DELETE, OP_SWAP, OP_COMPARE_AND_SWAP, OP_COMPARE_AND_DELETE, OP_CLEAR }
 
 // MapCall is a quick.Generator for calls on mapInterface.
 struct MapCall {
@@ -70,7 +69,7 @@ function (c: MapCall).apply(m: MapInterface) -> (any, boolean) {
             return m.swap(c.k, c.v)
         }
         OP_COMPARE_AND_SWAP => {
-            if m.compare_and_swap(c.k, c.v, rand::int()) {
+            if m.compare_and_swap(c.k, c.v, rand::int_val()) {
                 m.delete(c.k)
                 return (c.v, true)
             }
@@ -102,6 +101,7 @@ struct MapResult {
     ok: boolean,
 }
 
+//go:linkname rand_value sync.randValue
 function rand_value(mutable r: &rand::Rand) -> any {
     let mutable b = ([byte])::with_length(r.intn(4))
     for i in 0..<b.length() {
@@ -120,6 +120,7 @@ export function (MapCall).generate(r: &rand::Rand, size: integer) -> reflect::Va
     return reflect::value_of(c)
 }
 
+//go:linkname apply_calls sync.applyCalls
 function apply_calls(m: MapInterface, calls: [MapCall]) -> ([MapResult], {any: any}) {
     let mutable results: [MapResult] = nil
     let mutable final: {any: any} = nil
@@ -135,49 +136,57 @@ function apply_calls(m: MapInterface, calls: [MapCall]) -> ([MapResult], {any: a
     return (results, final)
 }
 
+//go:linkname apply_map sync.applyMap
 function apply_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&sync::Map {}, calls)
 }
 
+//go:linkname apply_rw_mutex_map sync.applyRWMutexMap
 function apply_rw_mutex_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&RWMutexMap {}, calls)
 }
 
+//go:linkname apply_deep_copy_map sync.applyDeepCopyMap
 function apply_deep_copy_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&DeepCopyMap {}, calls)
 }
 
+//go:linkname apply_hash_trie_map sync.applyHashTrieMap
 function apply_hash_trie_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&isync::HashTrieMap<any, any> {}, calls)
 }
 
+//go:linkname test_map_matches_rw_mutex sync.TestMapMatchesRWMutex
 export function test_map_matches_rw_mutex(mutable t: &testing::T) {
     {
         let err = quick::check_equal(apply_map, apply_rw_mutex_map, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname test_map_matches_deep_copy sync.TestMapMatchesDeepCopy
 export function test_map_matches_deep_copy(mutable t: &testing::T) {
     {
         let err = quick::check_equal(apply_map, apply_deep_copy_map, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname test_map_matches_hash_trie_map sync.TestMapMatchesHashTrieMap
 export function test_map_matches_hash_trie_map(mutable t: &testing::T) {
     {
         let err = quick::check_equal(apply_map, apply_hash_trie_map, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
 
+//go:linkname test_concurrent_range sync.TestConcurrentRange
 export function test_concurrent_range(mutable t: &testing::T) {
     const MAP_SIZE = 1 << 10
     let mutable m = &sync::Map {}
@@ -241,22 +250,23 @@ export function test_concurrent_range(mutable t: &testing::T) {
                 let k = assert_as<int64>(ki)
                 let v = assert_as<int64>(vi)
                 if v % k != 0 {
-                    t.common.fatalf("while Storing multiples of %v, Range saw value %v", k, v)
+                    t.fatalf("while Storing multiples of %v, Range saw value %v", k, v)
                 }
                 if seen[k] {
-                    t.common.fatalf("Range visited key %v twice", k)
+                    t.fatalf("Range visited key %v twice", k)
                 }
                 seen[k] = true
                 return true
             })
             if seen.length() != MAP_SIZE {
-                t.common.fatalf("Range visited %v elements of %v-element Map", seen.length(), MAP_SIZE)
+                t.fatalf("Range visited %v elements of %v-element Map", seen.length(), MAP_SIZE)
             }
             n -= 1
         }
     }
 }
 
+//go:linkname test_issue40999 sync.TestIssue40999
 export function test_issue40999(t: &testing::T) {
     let mutable m = sync::Map {}
     m.store(nil, struct {})
@@ -272,9 +282,10 @@ export function test_issue40999(t: &testing::T) {
     }
 }
 
+//go:linkname test_map_range_nested_call sync.TestMapRangeNestedCall
 export function test_map_range_nested_call(mutable t: &testing::T) {
     let mutable m = sync::Map {}
-    for (i, v) in ["hello", "world", "Go"] {
+    for (i, v) in ([string; 3]) { "hello", "world", "Go" } {
         m.store(i, v)
     }
     m.range(function(key: any, value: any) -> boolean {
@@ -282,13 +293,13 @@ export function test_map_range_nested_call(mutable t: &testing::T) {
             {
                 let (v, ok) = m.load(key)
                 if not ok or not reflect::deep_equal(v, value) {
-                    t.common.fatalf("Nested Range loads unexpected value, got %+v want %+v", v, value)
+                    t.fatalf("Nested Range loads unexpected value, got %+v want %+v", v, value)
                 }
             }
             {
                 let (_, loaded) = m.load_or_store(42, "dummy")
                 if loaded {
-                    t.common.fatalf("Nested Range loads unexpected value, want store a new value")
+                    t.fatalf("Nested Range loads unexpected value, want store a new value")
                 }
             }
             let val = "sync.Map"
@@ -296,7 +307,7 @@ export function test_map_range_nested_call(mutable t: &testing::T) {
             {
                 let (v, loaded) = m.load_and_delete(42)
                 if not loaded or not reflect::deep_equal(v, val) {
-                    t.common.fatalf("Nested Range loads unexpected value, got %v, want %v", v, val)
+                    t.fatalf("Nested Range loads unexpected value, got %v, want %v", v, val)
                 }
             }
             return true
@@ -310,17 +321,19 @@ export function test_map_range_nested_call(mutable t: &testing::T) {
         return true
     })
     if length != 0 {
-        t.common.fatalf("Unexpected sync.Map size, got %v want %v", length, 0)
+        t.fatalf("Unexpected sync.Map size, got %v want %v", length, 0)
     }
 }
 
+//go:linkname test_compare_and_swap_non_existing_key sync.TestCompareAndSwap_NonExistingKey
 export function test_compare_and_swap_non_existing_key(mutable t: &testing::T) {
     let mutable m = &sync::Map {}
     if m.compare_and_swap(m, nil, 42) {
-        t.common.fatalf("CompareAndSwap on a non-existing key succeeded")
+        t.fatalf("CompareAndSwap on a non-existing key succeeded")
     }
 }
 
+//go:linkname test_map_range_no_allocations sync.TestMapRangeNoAllocations
 export function test_map_range_no_allocations(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let mutable m = sync::Map {}
@@ -330,10 +343,11 @@ export function test_map_range_no_allocations(mutable t: &testing::T) {
         })
     })
     if allocs > 0 {
-        t.common.errorf("AllocsPerRun of m.Range = %v; want 0", allocs)
+        t.errorf("AllocsPerRun of m.Range = %v; want 0", allocs)
     }
 }
 
+//go:linkname test_concurrent_clear sync.TestConcurrentClear
 // test_concurrent_clear tests concurrent behavior of sync.Map properties to ensure no data races.
 // Checks for proper synchronization between Clear, Store, Load operations.
 export function test_concurrent_clear(mutable t: &testing::T) {
@@ -358,9 +372,9 @@ export function test_concurrent_clear(mutable t: &testing::T) {
                 {
                     let (value, ok) = m.load(k)
                     if ok {
-                        t.common.logf("Key: %v, Value: %v\n", k, value)
+                        t.logf("Key: %v, Value: %v\n", k, value)
                     } else {
-                        t.common.logf("Key: %v not found\n", k)
+                        t.logf("Key: %v not found\n", k)
                     }
                 }
             }(i) }
@@ -380,11 +394,12 @@ export function test_concurrent_clear(mutable t: &testing::T) {
     wg.wait()
     m.clear()
     m.range(function(k: any, v: any) -> boolean {
-        t.common.errorf("after Clear, Map contains (%v, %v); expected to be empty", k, v)
+        t.errorf("after Clear, Map contains (%v, %v); expected to be empty", k, v)
         return true
     })
 }
 
+//go:linkname test_map_clear_one_allocation sync.TestMapClearOneAllocation
 export function test_map_clear_one_allocation(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let mutable m = sync::Map {}
@@ -392,6 +407,6 @@ export function test_map_clear_one_allocation(mutable t: &testing::T) {
         m.clear()
     })
     if allocs > 1 {
-        t.common.errorf("AllocsPerRun of m.Clear = %v; want 1", allocs)
+        t.errorf("AllocsPerRun of m.Clear = %v; want 1", allocs)
     }
 }

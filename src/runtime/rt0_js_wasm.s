@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 // _rt0_wasm_js is not used itself. It only exists to mark the exported functions as alive.

@@ -8,11 +8,15 @@ module os
 import internal.strconv
 import syscall
 import time
+import unsafe as _
 
+//go:linkname interrupt os.Interrupt
 export let interrupt: Signal = "interrupt" as syscall::Note
 
+//go:linkname kill os.Kill
 export let kill: Signal = "kill" as syscall::Note
 
+//go:linkname start_process_inner os.startProcess
 function start_process_inner(name: string, argv: [string], attr: &ProcAttr) -> (&Process, Error) {
     let mutable sysattr = &syscall::ProcAttr { dir: attr.dir, env: attr.env, sys: attr.sys }
     sysattr.files = ([uintptr])::with_capacity(attr.files.length())
@@ -80,6 +84,7 @@ function (p: &Process).with_handle_inner(_: (uintptr) -> unit) -> Error {
     return err_no_handle
 }
 
+//go:linkname find_process_inner os.findProcess
 function find_process_inner(pid: integer) -> (&Process, Error) {
     return (new_pid_process(pid), nil)
 }

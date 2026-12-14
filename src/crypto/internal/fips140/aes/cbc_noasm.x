@@ -6,10 +6,14 @@
 // Translated from go1.27.5 src/crypto/internal/fips140/aes/cbc_noasm.go
 module aes
 
-function crypt_blocks_enc(b: &Block, civ: &[byte; 16], dst: [byte], src: [byte]) {
+import unsafe as _
+
+//go:linkname crypt_blocks_enc crypto/internal/fips140/aes.cryptBlocksEnc
+function crypt_blocks_enc(b: &Block, civ: &[byte; BLOCK_SIZE], dst: [byte], src: [byte]) {
     crypt_blocks_enc_generic(b, civ, dst, src)
 }
 
-function crypt_blocks_dec(b: &Block, civ: &[byte; 16], dst: [byte], src: [byte]) {
+//go:linkname crypt_blocks_dec crypto/internal/fips140/aes.cryptBlocksDec
+function crypt_blocks_dec(b: &Block, civ: &[byte; BLOCK_SIZE], dst: [byte], src: [byte]) {
     crypt_blocks_dec_generic(b, civ, dst, src)
 }

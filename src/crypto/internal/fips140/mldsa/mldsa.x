@@ -65,11 +65,11 @@ const MAX_PUB_KEY_SIZE = PUBLIC_KEY_SIZE87
 export struct PrivateKey {
     seed: [byte; 32],
     pub: PublicKey,
-    a: [NttElement; 56],
-    t1: [NttElement; 8],
-    s1: [NttElement; 7],
-    s2: [NttElement; 8],
-    t0: [NttElement; 8],
+    a: [NttElement; MAX_K * MAX_L],
+    t1: [NttElement; MAX_K],
+    s1: [NttElement; MAX_L],
+    s2: [NttElement; MAX_K],
+    t0: [NttElement; MAX_K],
     k: [byte; 32],
 }
 
@@ -87,7 +87,7 @@ export function (mutable priv: &PrivateKey).public_key() -> &PublicKey {
 }
 
 export struct PublicKey {
-    raw: [byte; 2592],
+    raw: [byte; MAX_PUB_KEY_SIZE],
     p: Parameters,
     tr: [byte; 64],
 }
@@ -212,7 +212,7 @@ function new_private_key(seed: &[byte; 32], p: Parameters) -> &PrivateKey {
     for i in 0..<t_hat.length() {
         t[i] = inverse_ntt(t_hat[i])
     }
-    let mutable t1 = ([[uint16; 256]])::with_length_and_capacity(k, MAX_K)
+    let mutable t1 = ([[uint16; N]])::with_length_and_capacity(k, MAX_K)
     let mutable t0 = priv.t0[..<k]
     for i in 0..<t.length() {
         let mutable w: RingElement = RingElement::zero()
@@ -245,7 +245,7 @@ function compute_public_key_hash(pk: [byte]) -> [byte; 64] {
     return tr
 }
 
-function compute_t1_hat(mutable t1_hat: [NttElement], t1: [[uint16; 256]]) {
+function compute_t1_hat(mutable t1_hat: [NttElement], t1: [[uint16; N]]) {
     for i in 0..<t1.length() {
         let mutable w: RingElement = RingElement::zero()
         for j in 0..<t1[i].length() {
@@ -256,7 +256,7 @@ function compute_t1_hat(mutable t1_hat: [NttElement], t1: [[uint16; 256]]) {
     }
 }
 
-function pk_encode(buf: [byte], ρ: [byte], t1: [[uint16; 256]], p: Parameters) -> [byte] {
+function pk_encode(buf: [byte], ρ: [byte], t1: [[uint16; N]], p: Parameters) -> [byte] {
     let mutable pk = buf.extend(ρ)
     for w in t1[..<p.k] {
         {
@@ -279,7 +279,7 @@ function pk_encode(buf: [byte], ρ: [byte], t1: [[uint16; 256]], p: Parameters) 
     return pk
 }
 
-function pk_decode(mutable pk: [byte], mutable t1: [[uint16; 256]], p: Parameters) -> ([byte], Error) {
+function pk_decode(mutable pk: [byte], mutable t1: [[uint16; N]], p: Parameters) -> ([byte], Error) {
     let mutable ρ: [byte] = nil
     if pk.length() != pub_key_size(p) {
         return (nil, err_invalid_public_key_length)
@@ -512,7 +512,7 @@ function sign_internal(priv: &PrivateKey, μ: &[byte; 64], random: &[byte; 32]) 
             }
         }
         let mutable count1s = 0
-        let mutable h = ([[byte; 256]])::with_length_and_capacity(k, MAX_K)
+        let mutable h = ([[byte; N]])::with_length_and_capacity(k, MAX_K)
         for i in 0..<w.length() {
             let mutable count: integer = 0
             (h[i], count) = make_hint(ct0[i], w[i], cs2[i], p)
@@ -531,10 +531,10 @@ function sign_internal(priv: &PrivateKey, μ: &[byte; 64], random: &[byte; 32]) 
 // testing_only_rejection_reason is set in tests, to ensure that all rejection
 // paths are covered. If not nil, it is called with a string describing the
 // reason for rejection: "z", "r0", "ct0", or "h".
-let mutable testing_only_rejection_reason: (string) -> unit = nil
+let mutable testing_only_rejection_reason: (string) -> unit
 
 // w1_encode implements w1Encode from FIPS 204, writing directly into H.
-function w1_encode(mutable h: &sha3::SHAKE, w: [byte; 256], p: Parameters) {
+function w1_encode(mutable h: &sha3::SHAKE, w: [byte; N], p: Parameters) {
     when p.γ2 is {
         32 => {
             let mutable buf = ([byte])::with_length(4 * N / 8)
@@ -644,7 +644,7 @@ function verify_internal(pub: &PublicKey, μ: &[byte; 64], sig: [byte]) -> Error
     let β = p.τ * p.η
     let γ1 = (1 << p.γ1) as uint32
     let γ1β = γ1 - (β as uint32)
-    let t1 = ([[uint16; 256]])::with_length_and_capacity(k, MAX_K)
+    let t1 = ([[uint16; N]])::with_length_and_capacity(k, MAX_K)
     let (ρ, mutable err) = pk_decode(pub.raw[..<pub_key_size(pub.p)], t1, p)
     if err != nil {
         return err
@@ -654,7 +654,7 @@ function verify_internal(pub: &PublicKey, μ: &[byte; 64], sig: [byte]) -> Error
     let t1_hat = ([NttElement])::with_length_and_capacity(k, MAX_K)
     compute_t1_hat(t1_hat, t1)
     let z = ([RingElement])::with_length_and_capacity(l, MAX_L)
-    let h = ([[byte; 256]])::with_length_and_capacity(k, MAX_K)
+    let h = ([[byte; N]])::with_length_and_capacity(k, MAX_K)
     let mutable ch: [byte] = nil
     (ch, err) = sig_decode(sig, z, h, p)
     if err != nil {
@@ -674,7 +674,7 @@ function verify_internal(pub: &PublicKey, μ: &[byte; 64], sig: [byte]) -> Error
         w_hat = poly_sub(w_hat, ntt_mul(c, t1_hat[i]))
         w[i] = inverse_ntt(w_hat)
     }
-    let mutable w1 = ([[byte; 256]])::with_length_and_capacity(k, MAX_K)
+    let mutable w1 = ([[byte; N]])::with_length_and_capacity(k, MAX_K)
     for i in 0..<w.length() {
         w1[i] = use_hint(w[i], h[i], p)
     }
@@ -696,7 +696,7 @@ function verify_internal(pub: &PublicKey, μ: &[byte; 64], sig: [byte]) -> Error
     return nil
 }
 
-function sig_encode(ch: [byte], z: [RingElement], h: [[byte; 256]], p: Parameters) -> [byte] {
+function sig_encode(ch: [byte], z: [RingElement], h: [[byte; N]], p: Parameters) -> [byte] {
     let mutable sig = ([byte])::with_capacity(sig_size(p))
     sig = sig.extend(ch)
     for i in 0..<z.length() {
@@ -706,7 +706,7 @@ function sig_encode(ch: [byte], z: [RingElement], h: [[byte; 256]], p: Parameter
     return sig
 }
 
-function sig_decode(mutable sig: [byte], mutable z: [RingElement], h: [[byte; 256]], p: Parameters) -> ([byte], Error) {
+function sig_decode(mutable sig: [byte], mutable z: [RingElement], h: [[byte; N]], p: Parameters) -> ([byte], Error) {
     let mutable ch: [byte] = nil
     if sig.length() != sig_size(p) {
         return (nil, err_invalid_signature_length)
@@ -726,7 +726,7 @@ function sig_decode(mutable sig: [byte], mutable z: [RingElement], h: [[byte; 25
     return (ch, nil)
 }
 
-function hint_encode(buf: [byte], h: [[byte; 256]], p: Parameters) -> [byte] {
+function hint_encode(buf: [byte], h: [[byte; N]], p: Parameters) -> [byte] {
     let ω = p.ω
     let k = p.k
     let (out, mutable y) = slice_for_append(buf, ω + k)
@@ -743,7 +743,7 @@ function hint_encode(buf: [byte], h: [[byte; 256]], p: Parameters) -> [byte] {
     return out
 }
 
-function hint_decode(y: [byte], mutable h: [[byte; 256]], p: Parameters) -> Error {
+function hint_decode(y: [byte], mutable h: [[byte; N]], p: Parameters) -> Error {
     let ω = p.ω
     let k = p.k
     if y.length() != ω + k {

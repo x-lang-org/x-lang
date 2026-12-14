@@ -15,22 +15,27 @@ const SYS_FACCESSAT2 = 439
 
 const SYS_FCHMODAT2 = 452
 
+//go:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec as int32, nsec: nsec as int32 }
 }
 
+//go:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec as int32, usec: usec as int32 }
 }
 
+//go:linkname stat syscall.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, 0)
 }
 
+//go:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW)
 }
 
+//go:linkname lstat syscall.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, AT_SYMLINK_NOFOLLOW)
 }
@@ -46,9 +51,10 @@ function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flags: intege
 // Underlying system call writes to newoffset via pointer.
 // Implemented in assembly to avoid allocation.
 // Accessed via assembly in x/sys/unix.
-//go:linkname seek
+//go:linkname seek_inner syscall.seek
 extern function seek_inner(fd: integer, offset: int64, whence: integer) -> (int64, Errno)
 
+//go:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable errno: Errno = 0
@@ -101,12 +107,13 @@ const RECVMMSG = 19
 const SENDMMSG = 20
 
 // socketcall and rawsocketcall are accessed via assembly in x/sys/unix and x/net.
-//go:linkname socketcall
+//go:linkname socketcall syscall.socketcall
 extern function socketcall(call: integer, a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> (integer, Errno)
 
-//go:linkname rawsocketcall
+//go:linkname rawsocketcall syscall.rawsocketcall
 extern function rawsocketcall(call: integer, a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> (integer, Errno)
 
+//go:linkname accept4_inner syscall.accept4
 function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -118,6 +125,7 @@ function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flag
     return (fd, err)
 }
 
+//go:linkname getsockname_inner syscall.getsockname
 function getsockname_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = rawsocketcall(GETSOCKNAME, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -127,6 +135,7 @@ function getsockname_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) 
     return err
 }
 
+//go:linkname getpeername_inner syscall.getpeername
 function getpeername_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = rawsocketcall(GETPEERNAME, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -136,6 +145,7 @@ function getpeername_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) 
     return err
 }
 
+//go:linkname socketpair_inner syscall.socketpair
 function socketpair_inner(domain: integer, typ: integer, flags: integer, fd: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (_, e) = rawsocketcall(SOCKETPAIR, domain as uintptr, typ as uintptr, flags as uintptr, fd as unsafe::Pointer as uintptr, 0, 0)
@@ -145,6 +155,7 @@ function socketpair_inner(domain: integer, typ: integer, flags: integer, fd: &[i
     return err
 }
 
+//go:linkname bind_inner syscall.bind
 function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(BIND, s as uintptr, addr as uintptr, addrlen as uintptr, 0, 0, 0)
@@ -154,6 +165,7 @@ function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Erro
     return err
 }
 
+//go:linkname connect_inner syscall.connect
 function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(CONNECT, s as uintptr, addr as uintptr, addrlen as uintptr, 0, 0, 0)
@@ -163,6 +175,7 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
     return err
 }
 
+//go:linkname socket_inner syscall.socket
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -192,6 +205,7 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
+//go:linkname recvfrom_inner syscall.recvfrom
 function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &RawSockaddrAny, fromlen: &Socklen) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -207,6 +221,7 @@ function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &Ra
     return (n, err)
 }
 
+//go:linkname sendto_inner syscall.sendto
 function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let mutable base: uintptr = 0
@@ -220,6 +235,7 @@ function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe:
     return err
 }
 
+//go:linkname recvmsg_inner syscall.recvmsg
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -231,6 +247,7 @@ function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
+//go:linkname sendmsg_inner syscall.sendmsg
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -242,6 +259,7 @@ function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
+//go:linkname listen syscall.Listen
 export function listen(s: integer, n: integer) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(LISTEN, s as uintptr, n as uintptr, 0, 0, 0, 0)
@@ -251,6 +269,7 @@ export function listen(s: integer, n: integer) -> Error {
     return err
 }
 
+//go:linkname shutdown syscall.Shutdown
 export function shutdown(s: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(SHUTDOWN, s as uintptr, how as uintptr, 0, 0, 0, 0)
@@ -260,6 +279,7 @@ export function shutdown(s: integer, how: integer) -> Error {
     return err
 }
 
+//go:linkname fstatfs syscall.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e) = syscall(SYS_FSTATFS64, fd as uintptr, unsafe::sizeof(*buf), buf as unsafe::Pointer as uintptr)
@@ -269,6 +289,7 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     return err
 }
 
+//go:linkname statfs syscall.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let mutable pathp: &byte = nil

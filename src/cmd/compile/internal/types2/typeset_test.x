@@ -11,7 +11,7 @@ import testing
 
 export function test_invalid_type_set(mutable t: &testing::T) {
     if not invalid_type_set.is_empty() {
-        t.common.error("invalidTypeSet is not empty")
+        t.error("invalidTypeSet is not empty")
     }
 }
 
@@ -44,25 +44,25 @@ export function test_type_set_string(mutable t: &testing::T) {
         let src = "package p; type T interface" + body
         let (file, mutable err) = syntax::parse(nil, strings::new_reader(src), errh, nil, 0)
         if err != nil {
-            t.common.fatalf("%s: %v (invalid test case)", body, err)
+            t.fatalf("%s: %v (invalid test case)", body, err)
         }
         let mutable conf = Config {}
         let mutable pkg: &Package = nil
         (pkg, err) = conf.check(file.pkg_name.value, [file], nil)
         if err != nil {
-            t.common.fatalf("%s: %v (invalid test case)", body, err)
+            t.fatalf("%s: %v (invalid test case)", body, err)
         }
         let obj = pkg.scope_field.lookup("T")
         if obj == nil {
-            t.common.fatalf("%s: T not found (invalid test case)", body)
+            t.fatalf("%s: T not found (invalid test case)", body)
         }
         let (mutable t_1, ok) = try_as<&Interface>(obj.type().underlying())
         if not ok {
-            t.common.fatalf("%s: %v is not an interface (invalid test case)", body, obj)
+            t.fatalf("%s: %v is not an interface (invalid test case)", body, obj)
         }
         let got = t_1.type_set().string()
         if got != want {
-            t.common.errorf("%s: got %s; want %s", body, got, want)
+            t.errorf("%s: got %s; want %s", body, got, want)
         }
     }
 }

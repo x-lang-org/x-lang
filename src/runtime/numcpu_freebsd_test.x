@@ -6,11 +6,13 @@
 module runtime_test
 
 import testing
+import unsafe as _
 
+//go:linkname test_free_bsd_num_cpu runtime.TestFreeBSDNumCPU
 export function test_free_bsd_num_cpu(mutable t: &testing::T) {
     let got = run_test_prog(t, "testprog", "FreeBSDNumCPU")
     let want = "OK\n"
     if got != want {
-        t.common.fatalf("expected %q, but got:\n%s", want, got)
+        t.fatalf("expected %q, but got:\n%s", want, got)
     }
 }

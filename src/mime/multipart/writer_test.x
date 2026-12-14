@@ -19,75 +19,75 @@ export function test_writer(mutable t: &testing::T) {
     {
         let (part, mutable err) = w.create_form_file("myfile", "my-file.txt")
         if err != nil {
-            t.common.fatalf("CreateFormFile: %v", err)
+            t.fatalf("CreateFormFile: %v", err)
         }
         part.write(file_contents)
         err = w.write_field("key", "val")
         if err != nil {
-            t.common.fatalf("WriteField: %v", err)
+            t.fatalf("WriteField: %v", err)
         }
         part.write("val" as [byte])
         err = w.close()
         if err != nil {
-            t.common.fatalf("Close: %v", err)
+            t.fatalf("Close: %v", err)
         }
         let s = b.string()
         if s.length() == 0 {
-            t.common.fatal("String: unexpected empty result")
+            t.fatal("String: unexpected empty result")
         }
         if s[0] == '\r' or s[0] == '\n' {
-            t.common.fatal("String: unexpected newline")
+            t.fatal("String: unexpected newline")
         }
     }
     let mutable r = new_reader(&b, w.boundary())
     let (mutable part, mutable err) = r.next_part()
     if err != nil {
-        t.common.fatalf("part 1: %v", err)
+        t.fatalf("part 1: %v", err)
     }
     {
         let g = part.form_name()
         let e = "myfile"
         if g != e {
-            t.common.errorf("part 1: want form name %q, got %q", e, g)
+            t.errorf("part 1: want form name %q, got %q", e, g)
         }
     }
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(part)
     if err != nil {
-        t.common.fatalf("part 1: ReadAll: %v", err)
+        t.fatalf("part 1: ReadAll: %v", err)
     }
     {
         let e = file_contents as string
         let g = slurp as string
         if e != g {
-            t.common.errorf("part 1: want contents %q, got %q", e, g)
+            t.errorf("part 1: want contents %q, got %q", e, g)
         }
     }
     (part, err) = r.next_part()
     if err != nil {
-        t.common.fatalf("part 2: %v", err)
+        t.fatalf("part 2: %v", err)
     }
     {
         let g = part.form_name()
         let e = "key"
         if g != e {
-            t.common.errorf("part 2: want form name %q, got %q", e, g)
+            t.errorf("part 2: want form name %q, got %q", e, g)
         }
     }
     (slurp, err) = io::read_all(part)
     if err != nil {
-        t.common.fatalf("part 2: ReadAll: %v", err)
+        t.fatalf("part 2: ReadAll: %v", err)
     }
     {
         let e = "val"
         let g = slurp as string
         if e != g {
-            t.common.errorf("part 2: want contents %q, got %q", e, g)
+            t.errorf("part 2: want contents %q, got %q", e, g)
         }
     }
     (part, err) = r.next_part()
     if part != nil or err == nil {
-        t.common.fatalf("expected end of parts; got %v, %v", part, err)
+        t.fatalf("expected end of parts; got %v, %v", part, err)
     }
 }
 
@@ -111,23 +111,23 @@ export function test_writer_set_boundary(mutable t: &testing::T) {
         let err = w.set_boundary(tt.b)
         let got = err == nil
         if got != tt.ok {
-            t.common.errorf("%d. boundary %q = %v (%v); want %v", i, tt.b, got, err, tt.ok)
+            t.errorf("%d. boundary %q = %v (%v); want %v", i, tt.b, got, err, tt.ok)
         } else if tt.ok {
             let got = w.boundary()
             if got != tt.b {
-                t.common.errorf("boundary = %q; want %q", got, tt.b)
+                t.errorf("boundary = %q; want %q", got, tt.b)
             }
             let ct = w.form_data_content_type()
             let (mt, params, err) = mime::parse_media_type(ct)
             if err != nil {
-                t.common.errorf("could not parse Content-Type %q: %v", ct, err)
+                t.errorf("could not parse Content-Type %q: %v", ct, err)
             } else if mt != "multipart/form-data" {
-                t.common.errorf("unexpected media type %q; want %q", mt, "multipart/form-data")
+                t.errorf("unexpected media type %q; want %q", mt, "multipart/form-data")
             } else {
                 {
                     let b = params["boundary"]
                     if b != tt.b {
-                        t.common.errorf("unexpected boundary parameter %q; want %q", b, tt.b)
+                        t.errorf("unexpected boundary parameter %q; want %q", b, tt.b)
                     }
                 }
             }
@@ -136,7 +136,7 @@ export function test_writer_set_boundary(mutable t: &testing::T) {
             {
                 let got = b.string()
                 if not strings::contains(got, want_sub) {
-                    t.common.errorf("expected %q in output. got: %q", want_sub, got)
+                    t.errorf("expected %q in output. got: %q", want_sub, got)
                 }
             }
         }
@@ -160,19 +160,19 @@ export function test_sorted_header(mutable t: &testing::T) {
     {
         let err = w.set_boundary("MIMEBOUNDARY")
         if err != nil {
-            t.common.fatalf("Error setting mime boundary: %v", err)
+            t.fatalf("Error setting mime boundary: %v", err)
         }
     }
     let header = { "A": ["2"], "B": ["5", "7", "6"], "C": ["4"], "M": ["3"], "Z": ["1"] }
     let (part, err) = w.create_part(header)
     if err != nil {
-        t.common.fatalf("Unable to create part: %v", err)
+        t.fatalf("Unable to create part: %v", err)
     }
     part.write("foo" as [byte])
     w.close()
     let want = "--MIMEBOUNDARY\r\nA: 2\r\nB: 5\r\nB: 7\r\nB: 6\r\nC: 4\r\nM: 3\r\nZ: 1\r\n\r\nfoo\r\n--MIMEBOUNDARY--\r\n"
     if want != buf.string() {
-        t.common.fatalf("\n got: %q\nwant: %q\n", buf.string(), want)
+        t.fatalf("\n got: %q\nwant: %q\n", buf.string(), want)
     }
 }
 
@@ -189,7 +189,7 @@ export function test_file_content_disposition(mutable t: &testing::T) {
         {
             let found = file_content_disposition(tt.fieldname, tt.filename)
             if found != tt.want {
-                t.common.errorf("%d. found: \"%s\"; want: \"%s\"", i, found, tt.want)
+                t.errorf("%d. found: \"%s\"; want: \"%s\"", i, found, tt.want)
             }
         }
     }

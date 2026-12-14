@@ -4330,7 +4330,7 @@ export const ARM_MAGIC_TRAMP_NUMBER = 0x5c000003
 
 // ELF32 File header.
 export struct Header32 {
-    export ident: [byte; 16],
+    export ident: [byte; EI_NIDENT],
     export type: uint16,
     export machine: uint16,
     export version: uint32,
@@ -4440,7 +4440,7 @@ export function st_visibility(other: uint8) -> SymVis {
 
 // ELF64 file header.
 export struct Header64 {
-    export ident: [byte; 16],
+    export ident: [byte; EI_NIDENT],
     export type: uint16,
     export machine: uint16,
     export version: uint32,

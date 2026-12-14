@@ -21,13 +21,13 @@ let data = ["test a reasonable sized string that can be compressed"]
 function test_file_level_dict(mutable t: &testing::T, fn: string, level: integer, d: string) {
     let (mutable golden, err) = os::open(fn)
     if err != nil {
-        t.common.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
+        t.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
         return
     }
     defer golden.close()
     let (b0, err0) = io::read_all(golden)
     if err0 != nil {
-        t.common.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err0)
+        t.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err0)
         return
     }
     test_level_dict(t, fn, b0, level, d)
@@ -44,36 +44,36 @@ function test_level_dict(mutable t: &testing::T, fn: string, b0: [byte], level: 
         defer pipew.close()
         let (mutable zlibw, mutable err) = new_writer_level_dict(pipew, level, dict)
         if err != nil {
-            t.common.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
+            t.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
             return
         }
         defer zlibw.close()
         (_, err) = zlibw.write(b0)
         if err != nil {
-            t.common.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
+            t.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
             return
         }
     }() }
     let (zlibr, err) = new_reader_dict(piper, dict)
     if err != nil {
-        t.common.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
+        t.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err)
         return
     }
     defer zlibr.close()
     let (b1, err1) = io::read_all(zlibr)
     if err1 != nil {
-        t.common.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err1)
+        t.errorf("%s (level=%d, dict=%q): %v", fn, level, d, err1)
         return
     }
     if b0.length() != b1.length() {
-        t.common.errorf("%s (level=%d, dict=%q): length mismatch %d versus %d", fn, level, d, b0.length(), b1.length())
+        t.errorf("%s (level=%d, dict=%q): length mismatch %d versus %d", fn, level, d, b0.length(), b1.length())
         return
     }
     {
         let mutable i = 0
         while i < b0.length() {
             if b0[i] != b1[i] {
-                t.common.errorf("%s (level=%d, dict=%q): mismatch at %d, 0x%02x versus 0x%02x\n", fn, level, d, i, b0[i], b1[i])
+                t.errorf("%s (level=%d, dict=%q): mismatch at %d, 0x%02x versus 0x%02x\n", fn, level, d, i, b0[i], b1[i])
                 return
             }
             i += 1
@@ -87,7 +87,7 @@ function test_file_level_dict_reset(mutable t: &testing::T, fn: string, level: i
     if fn != "" {
         (b0, err) = os::read_file(fn)
         if err != nil {
-            t.common.errorf("%s (level=%d): %v", fn, level, err)
+            t.errorf("%s (level=%d): %v", fn, level, err)
             return
         }
     }
@@ -105,7 +105,7 @@ function test_file_level_dict_reset(mutable t: &testing::T, fn: string, level: i
         err = zlibw.close()
     }
     if err != nil {
-        t.common.errorf("%s (level=%d): %v", fn, level, err)
+        t.errorf("%s (level=%d): %v", fn, level, err)
         return
     }
     let out = buf.string()
@@ -116,12 +116,12 @@ function test_file_level_dict_reset(mutable t: &testing::T, fn: string, level: i
         err = zlibw.close()
     }
     if err != nil {
-        t.common.errorf("%s (level=%d): %v", fn, level, err)
+        t.errorf("%s (level=%d): %v", fn, level, err)
         return
     }
     let out2 = buf2.string()
     if out2 != out {
-        t.common.errorf("%s (level=%d): different output after reset (got %d bytes, expected %d", fn, level, out2.length(), out.length())
+        t.errorf("%s (level=%d): different output after reset (got %d bytes, expected %d", fn, level, out2.length(), out.length())
     }
 }
 
@@ -212,7 +212,7 @@ export function test_writer_dict_is_used(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let (mutable compressor, err) = new_writer_level_dict(&buf, BEST_COMPRESSION, input)
     if err != nil {
-        t.common.errorf("error in NewWriterLevelDict: %s", err)
+        t.errorf("error in NewWriterLevelDict: %s", err)
         return
     }
     compressor.write(input)
@@ -220,6 +220,6 @@ export function test_writer_dict_is_used(mutable t: &testing::T) {
     const EXPECTED_MAX_SIZE = 25
     let output = buf.bytes()
     if output.length() > EXPECTED_MAX_SIZE {
-        t.common.errorf("result too large (got %d, want <= %d bytes). Is the dictionary being used?", output.length(), EXPECTED_MAX_SIZE)
+        t.errorf("result too large (got %d, want <= %d bytes). Is the dictionary being used?", output.length(), EXPECTED_MAX_SIZE)
     }
 }

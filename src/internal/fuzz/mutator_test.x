@@ -99,6 +99,6 @@ export function test_string_immutability(mutable t: &testing::T) {
         }
     }
     if not bytes::equal(original as [byte], original_copy) {
-        t.common.fatalf("string was mutated: got %x, want %x", original as [byte], original_copy)
+        t.fatalf("string was mutated: got %x, want %x", original as [byte], original_copy)
     }
 }

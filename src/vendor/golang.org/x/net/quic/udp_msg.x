@@ -19,7 +19,7 @@ struct NetUDPConn {
 }
 
 function new_net_udp_conn(mutable uc: &net::UDPConn) -> (&NetUDPConn, Error) {
-    let (mutable a, _) = try_as<&net::UDPAddr>(uc.conn.local_addr())
+    let (mutable a, _) = try_as<&net::UDPAddr>(uc.local_addr())
     let mutable local_addr = a.addr_port()
     if local_addr.addr().is_unspecified() {
         local_addr = netip::addr_port_from(netip::Addr {}, local_addr.port())
@@ -40,11 +40,11 @@ function new_net_udp_conn(mutable uc: &net::UDPConn) -> (&NetUDPConn, Error) {
 }
 
 export function (mutable c: &NetUDPConn).close() -> Error {
-    return c.c.conn.close()
+    return c.c.close()
 }
 
 export function (mutable c: &NetUDPConn).local_addr() -> netip::AddrPort {
-    let (mutable a, _) = try_as<&net::UDPAddr>(c.c.conn.local_addr())
+    let (mutable a, _) = try_as<&net::UDPAddr>(c.c.local_addr())
     return a.addr_port()
 }
 
@@ -156,13 +156,13 @@ function parse_i_pv6_tclass(b: [byte]) -> (EcnBits, boolean) {
     if b.length() != 4 {
         return (0, false)
     }
-    return ((binary::native_endian.little_endian.uint32(b) & ECN_MASK) as EcnBits, true)
+    return ((binary::native_endian.uint32(b) & ECN_MASK) as EcnBits, true)
 }
 
 function append_cmsg_ec_nv6(mutable b: [byte], ecn: EcnBits) -> [byte] {
     let mutable data: [byte] = nil
     (b, data) = append_cmsg(b, syscall::IPPROTO_IPV6, syscall::IPV6_TCLASS, 4)
-    binary::native_endian.little_endian.put_uint32(data, ecn as uint32)
+    binary::native_endian.put_uint32(data, ecn as uint32)
     return b
 }
 

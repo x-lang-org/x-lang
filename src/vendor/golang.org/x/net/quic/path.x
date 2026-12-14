@@ -13,7 +13,7 @@ struct PathState {
 }
 
 // PathChallengeData is data carried in a PATH_CHALLENGE or PATH_RESPONSE frame.
-type PathChallengeData = [byte; 8]
+type PathChallengeData = [byte; 64 / 8]
 
 type PathResponseType = uint8
 

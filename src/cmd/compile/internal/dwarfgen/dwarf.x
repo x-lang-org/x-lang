@@ -41,7 +41,7 @@ export function info(ctxt: &obj::Link, mutable fnsym: &obj::LSym, mutable infosy
     let mutable apdecls: [&ir::Name] = nil
     if is_odclfunc {
         for n in fn.dcl {
-            if n.mini_expr.mini_node.op() != ir::ONAME {
+            if n.op() != ir::ONAME {
                 continue
             }
             when n.class is {
@@ -63,10 +63,10 @@ export function info(ctxt: &obj::Link, mutable fnsym: &obj::LSym, mutable infosy
                 continue
             }
             apdecls = apdecls.appending(n)
-            if n.mini_expr.type().kind() == types::TSSA {
+            if n.type().kind() == types::TSSA {
                 continue
             }
-            fnsym.func().record_auto_type(reflectdata::type_linksym(n.mini_expr.type()))
+            fnsym.func().record_auto_type(reflectdata::type_linksym(n.type()))
         }
     }
     let mutable closure_vars: {&ir::Name: int64} = nil
@@ -85,7 +85,7 @@ export function info(ctxt: &obj::Link, mutable fnsym: &obj::LSym, mutable infosy
         }
     }
     let (decls, dwarf_vars) = create_dwarf_vars(fnsym, is_odclfunc, fn, apdecls, closure_vars)
-    let mutable typesyms = []
+    let mutable typesyms: [&obj::LSym] = []
     for t in fnsym.func().autot.keys() {
         typesyms = typesyms.appending(t)
     }
@@ -119,7 +119,7 @@ export function info(ctxt: &obj::Link, mutable fnsym: &obj::LSym, mutable infosy
 }
 
 function decl_pos(mutable decl: &ir::Name) -> src::XPos {
-    return decl.canonical().mini_expr.mini_node.pos()
+    return decl.canonical().pos()
 }
 
 // create_dwarf_vars process fn, returning a list of DWARF variables and the
@@ -196,12 +196,12 @@ function create_dwarf_vars(mutable fnsym: &obj::LSym, complex_ok: boolean, fn: &
             if n.class != ir::PAUTO {
                 continue
             }
-            types::calc_size(n.mini_expr.type())
-            if n.mini_expr.type().size() == 0 {
+            types::calc_size(n.type())
+            if n.type().size() == 0 {
                 decls = decls.appending(n)
                 vars = vars.appending(create_simple_var(fnsym, n, closure_vars))
                 vars[vars.length() - 1].stack_offset = 0
-                fnsym.func().record_auto_type(reflectdata::type_linksym(n.mini_expr.type()))
+                fnsym.func().record_auto_type(reflectdata::type_linksym(n.type()))
                 seen[n] = true
             }
         }
@@ -243,7 +243,7 @@ function create_dwarf_vars(mutable fnsym: &obj::LSym, complex_ok: boolean, fn: &
                 }
             }
         }
-        if n.class == ir::PPARAM and not ssa::can_ssa(n.mini_expr.type()) {
+        if n.class == ir::PPARAM and not ssa::can_ssa(n.type()) {
             decls = decls.appending(n)
             vars = vars.appending(create_simple_var(fnsym, n, closure_vars))
             continue
@@ -263,7 +263,7 @@ function create_dwarf_vars(mutable fnsym: &obj::LSym, complex_ok: boolean, fn: &
 // For heap-escaped variables, a location list is created that describes
 // dereferencing the pointer at the stack offset.
 function create_conservative_var(mutable fnsym: &obj::LSym, fn: &ir::Func, mutable n: &ir::Name, closure_vars: {&ir::Name: int64}) -> &dwarf::Var {
-    let typename = dwarf::INFO_PREFIX + types::type_sym_name(n.mini_expr.type())
+    let typename = dwarf::INFO_PREFIX + types::type_sym_name(n.type())
     let mutable tag = dwarf::DW_TAG_VARIABLE
     let is_return_value = n.class == ir::PPARAMOUT
     if n.class == ir::PPARAM or n.class == ir::PPARAMOUT {
@@ -272,13 +272,13 @@ function create_conservative_var(mutable fnsym: &obj::LSym, fn: &ir::Func, mutab
     let mutable inl_index = 0
     if base::flag.gen_dwarf_inl > 1 {
         if n.inl_formal() or n.inl_local() {
-            inl_index = pos_inl_index(n.mini_expr.mini_node.pos()) + 1
+            inl_index = pos_inl_index(n.pos()) + 1
             if n.inl_formal() {
                 tag = dwarf::DW_TAG_FORMAL_PARAMETER
             }
         }
     }
-    let declpos = base::ctxt.innermost_pos(n.mini_expr.mini_node.pos())
+    let declpos = base::ctxt.innermost_pos(n.pos())
     let mutable dvar = &dwarf::Var {
         name: n.sym().name,
         is_return_value: is_return_value,
@@ -294,14 +294,14 @@ function create_conservative_var(mutable fnsym: &obj::LSym, fn: &ir::Func, mutab
         dict_index: n.dict_index,
         closure_offset: closure_offset(n, closure_vars),
     }
-    if n.mini_expr.mini_node.esc() == ir::ESC_HEAP and n.heapaddr != nil {
+    if n.esc() == ir::ESC_HEAP and n.heapaddr != nil {
         let mutable debug = assert_as<&ssa::FuncDebug>(fn.debug_info)
         let list = create_heap_deref_location_list(n, debug.entry_id)
         dvar.put_location_list = function(list_sym: dwarf::Sym, start_pc: dwarf::Sym) {
             debug.put_location_list(list, base::ctxt, assert_as<&obj::LSym>(list_sym), assert_as<&obj::LSym>(start_pc))
         }
     }
-    fnsym.func().record_auto_type(reflectdata::type_linksym(n.mini_expr.type()))
+    fnsym.func().record_auto_type(reflectdata::type_linksym(n.type()))
     return dvar
 }
 
@@ -405,12 +405,12 @@ function create_simple_var(mutable fnsym: &obj::LSym, mutable n: &ir::Name, clos
             base::fatalf("createSimpleVar unexpected class %v for node %v", n.class, n)
         }
     }
-    let typename = dwarf::INFO_PREFIX + types::type_sym_name(n.mini_expr.type())
-    fnsym.func().autot.remove(reflectdata::type_linksym(n.mini_expr.type()))
+    let typename = dwarf::INFO_PREFIX + types::type_sym_name(n.type())
+    fnsym.func().autot.remove(reflectdata::type_linksym(n.type()))
     let mutable inl_index = 0
     if base::flag.gen_dwarf_inl > 1 {
         if n.inl_formal() or n.inl_local() {
-            inl_index = pos_inl_index(n.mini_expr.mini_node.pos()) + 1
+            inl_index = pos_inl_index(n.pos()) + 1
             if n.inl_formal() {
                 tag = dwarf::DW_TAG_FORMAL_PARAMETER
             }
@@ -450,19 +450,19 @@ function create_complex_var(mutable fnsym: &obj::LSym, fn: &ir::Func, var_id: ss
             return nil
         }
     }
-    let gotype = reflectdata::type_linksym(n.mini_expr.type())
+    let gotype = reflectdata::type_linksym(n.type())
     fnsym.func().autot.remove(gotype)
     let typename = dwarf::INFO_PREFIX + gotype.name["type:".length()..]
     let mutable inl_index = 0
     if base::flag.gen_dwarf_inl > 1 {
         if n.inl_formal() or n.inl_local() {
-            inl_index = pos_inl_index(n.mini_expr.mini_node.pos()) + 1
+            inl_index = pos_inl_index(n.pos()) + 1
             if n.inl_formal() {
                 tag = dwarf::DW_TAG_FORMAL_PARAMETER
             }
         }
     }
-    let declpos = base::ctxt.innermost_pos(n.mini_expr.mini_node.pos())
+    let declpos = base::ctxt.innermost_pos(n.pos())
     let mutable dvar = &dwarf::Var {
         name: n.sym().name,
         is_return_value: n.class == ir::PPARAMOUT,
@@ -600,7 +600,7 @@ function should_emit_dwarf_var_safe(mutable n: &ir::Name) -> boolean {
     if n.sym().name == "_" {
         return false
     }
-    if n.mini_expr.type().is_untyped() {
+    if n.type().is_untyped() {
         return false
     }
     return true

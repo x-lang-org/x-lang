@@ -8,24 +8,9 @@ module types
 import cmd.compile.internal.base
 import cmd.internal.src
 
-let mutable basic_types: [struct { name: string, etype: Kind }; 14] = [
-    struct { name: string, etype: Kind } { name: "int8", etype: TINT8 },
-    struct { name: string, etype: Kind } { name: "int16", etype: TINT16 },
-    struct { name: string, etype: Kind } { name: "int32", etype: TINT32 },
-    struct { name: string, etype: Kind } { name: "int64", etype: TINT64 },
-    struct { name: string, etype: Kind } { name: "uint8", etype: TUINT8 },
-    struct { name: string, etype: Kind } { name: "uint16", etype: TUINT16 },
-    struct { name: string, etype: Kind } { name: "uint32", etype: TUINT32 },
-    struct { name: string, etype: Kind } { name: "uint64", etype: TUINT64 },
-    struct { name: string, etype: Kind } { name: "float32", etype: TFLOAT32 },
-    struct { name: string, etype: Kind } { name: "float64", etype: TFLOAT64 },
-    struct { name: string, etype: Kind } { name: "complex64", etype: TCOMPLEX64 },
-    struct { name: string, etype: Kind } { name: "complex128", etype: TCOMPLEX128 },
-    struct { name: string, etype: Kind } { name: "bool", etype: TBOOL },
-    struct { name: string, etype: Kind } { name: "string", etype: TSTRING }
-]
+let mutable basic_types = ([struct { name: string, etype: Kind }; 14]) { struct { name: string, etype: Kind } { name: "int8", etype: TINT8 }, struct { name: string, etype: Kind } { name: "int16", etype: TINT16 }, struct { name: string, etype: Kind } { name: "int32", etype: TINT32 }, struct { name: string, etype: Kind } { name: "int64", etype: TINT64 }, struct { name: string, etype: Kind } { name: "uint8", etype: TUINT8 }, struct { name: string, etype: Kind } { name: "uint16", etype: TUINT16 }, struct { name: string, etype: Kind } { name: "uint32", etype: TUINT32 }, struct { name: string, etype: Kind } { name: "uint64", etype: TUINT64 }, struct { name: string, etype: Kind } { name: "float32", etype: TFLOAT32 }, struct { name: string, etype: Kind } { name: "float64", etype: TFLOAT64 }, struct { name: string, etype: Kind } { name: "complex64", etype: TCOMPLEX64 }, struct { name: string, etype: Kind } { name: "complex128", etype: TCOMPLEX128 }, struct { name: string, etype: Kind } { name: "bool", etype: TBOOL }, struct { name: string, etype: Kind } { name: "string", etype: TSTRING } }
 
-let mutable typedefs: [struct { name: string, etype: Kind, sameas32: Kind, sameas64: Kind }; 3] = [struct { name: string, etype: Kind, sameas32: Kind, sameas64: Kind } {
+let mutable typedefs = ([struct { name: string, etype: Kind, sameas32: Kind, sameas64: Kind }; 3]) { struct { name: string, etype: Kind, sameas32: Kind, sameas64: Kind } {
     name: "int",
     etype: TINT,
     sameas32: TINT32,
@@ -40,7 +25,7 @@ let mutable typedefs: [struct { name: string, etype: Kind, sameas32: Kind, samea
     etype: TUINTPTR,
     sameas32: TUINT32,
     sameas64: TUINT64,
-}]
+} }
 
 export function init_types(def_type_name: (&Sym, &Type) -> Object) {
     if ptr_size == 0 {

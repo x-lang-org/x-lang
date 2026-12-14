@@ -17,13 +17,13 @@ import testing
 export function test_copy_from_tty(mutable t: &testing::T) {
     let (mutable pty, tty_name, mutable err) = testpty::open()
     if err != nil {
-        t.common.skipf("skipping test because pty open failed: %v", err)
+        t.skipf("skipping test because pty open failed: %v", err)
     }
     defer pty.close()
     let mutable tty_fd: integer = 0
     (tty_fd, err) = syscall::open(tty_name, syscall::O_RDWR, 0)
     if err != nil {
-        t.common.skipf("skipping test because tty open failed: %v", err)
+        t.skipf("skipping test because tty open failed: %v", err)
     }
     defer syscall::close(tty_fd)
     let mutable tty = os::new_file(tty_fd as uintptr, "tty")
@@ -39,7 +39,7 @@ export function test_copy_from_tty(mutable t: &testing::T) {
         defer wg.done()
         let (conn, err) = ln.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer conn.close()
@@ -47,7 +47,7 @@ export function test_copy_from_tty(mutable t: &testing::T) {
         {
             let (_, err) = io::read_full(conn, buf)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         ch.send(true)
@@ -55,7 +55,7 @@ export function test_copy_from_tty(mutable t: &testing::T) {
     let mutable conn: Conn = nil
     (conn, err) = dial("tcp", ln.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer conn.close()
     wg.add(1)
@@ -64,14 +64,14 @@ export function test_copy_from_tty(mutable t: &testing::T) {
         {
             let (_, err) = pty.write(DATA as [byte])
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         ch.receive()
         {
             let err = pty.close()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }() }
@@ -79,7 +79,7 @@ export function test_copy_from_tty(mutable t: &testing::T) {
     {
         let (_, err) = io::copy(conn, lr)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }

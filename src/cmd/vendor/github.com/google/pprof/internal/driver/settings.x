@@ -15,7 +15,7 @@ struct Settings {
 // NamedConfig associates a name with a config.
 struct NamedConfig {
     export name: string,
-    config: Config,
+    export config: Config,
 }
 
 function (self_recv: &NamedConfig).apply_url(params: url::Values) -> Error {

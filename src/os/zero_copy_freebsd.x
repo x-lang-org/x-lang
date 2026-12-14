@@ -7,7 +7,9 @@ module os
 
 import internal.poll
 import io
+import unsafe as _
 
+//go:linkname poll_copy_file_range os.pollCopyFileRange
 let poll_copy_file_range = poll::copy_file_range
 
 function (f: &File).write_to_inner(w: io::Writer) -> (int64, boolean, Error) {

@@ -14,17 +14,17 @@ import testing
 export function fuzz_roundtrip(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, in: [byte]) {
         let mutable buf = &bytes::Buffer {}
-        t.common.logf("input = %q", in)
+        t.logf("input = %q", in)
         for tt in [
             Reader { comma: ',' }, Reader { comma: ';' }, Reader { comma: '\t' },
             Reader { comma: ',', lazy_quotes: true }, Reader { comma: ',', trim_leading_space: true },
             Reader { comma: ',', comment: '#' }, Reader { comma: ',', comment: ';' }
         ] {
-            t.common.logf("With options:")
-            t.common.logf("  Comma            = %q", tt.comma)
-            t.common.logf("  LazyQuotes       = %t", tt.lazy_quotes)
-            t.common.logf("  TrimLeadingSpace = %t", tt.trim_leading_space)
-            t.common.logf("  Comment          = %q", tt.comment)
+            t.logf("With options:")
+            t.logf("  Comma            = %q", tt.comma)
+            t.logf("  LazyQuotes       = %t", tt.lazy_quotes)
+            t.logf("  TrimLeadingSpace = %t", tt.trim_leading_space)
+            t.logf("  Comment          = %q", tt.comment)
             let mutable r = new_reader(bytes::new_reader(in))
             r.comma = tt.comma
             r.comment = tt.comment
@@ -34,20 +34,20 @@ export function fuzz_roundtrip(mutable f: &testing::F) {
             if err != nil {
                 continue
             }
-            t.common.logf("first records = %#v", records)
+            t.logf("first records = %#v", records)
             buf.reset()
             let mutable w = new_writer(buf)
             w.comma = tt.comma
             err = w.write_all(records)
             if err != nil {
-                t.common.logf("writer  = %#v\n", w)
-                t.common.logf("records = %v\n", records)
-                t.common.fatal(err)
+                t.logf("writer  = %#v\n", w)
+                t.logf("records = %v\n", records)
+                t.fatal(err)
             }
             if tt.comment != 0 {
                 continue
             }
-            t.common.logf("second input = %q", buf.bytes())
+            t.logf("second input = %q", buf.bytes())
             r = new_reader(buf)
             r.comma = tt.comma
             r.comment = tt.comment
@@ -56,9 +56,9 @@ export function fuzz_roundtrip(mutable f: &testing::F) {
             let mutable result: [[string]] = nil
             (result, err) = r.read_all()
             if err != nil {
-                t.common.logf("reader  = %#v\n", r)
-                t.common.logf("records = %v\n", records)
-                t.common.fatal(err)
+                t.logf("reader  = %#v\n", r)
+                t.logf("records = %v\n", records)
+                t.fatal(err)
             }
             for record in records {
                 for (i, s) in record {
@@ -72,7 +72,7 @@ export function fuzz_roundtrip(mutable f: &testing::F) {
                 records = nil
             }
             if not reflect::deep_equal(records, result) {
-                t.common.fatalf("first read got %#v, second got %#v", records, result)
+                t.fatalf("first read got %#v, second got %#v", records, result)
             }
         }
     })

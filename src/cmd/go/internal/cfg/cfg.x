@@ -34,7 +34,7 @@ export let mutable exe_suffix = exe_suffix_inner()
 // modules_enabled specifies whether the go command is running
 // in module-aware mode (as opposed to GOPATH mode).
 // It is equal to modload.Enabled, but not all packages can import modload.
-export let mutable modules_enabled: boolean = false
+export let mutable modules_enabled: boolean
 
 function exe_suffix_inner() -> string {
     if goos == "windows" {
@@ -43,9 +43,9 @@ function exe_suffix_inner() -> string {
     return ""
 }
 
-let mutable installed_goos: string = ""
+let mutable installed_goos: string
 
-let mutable installed_goarch: string = ""
+let mutable installed_goarch: string
 
 // tool_exe_suffix returns the suffix for executables installed
 // in build.ToolDir.
@@ -56,81 +56,81 @@ export function tool_exe_suffix() -> string {
     return ""
 }
 
-export let mutable build_a: boolean = false
+export let mutable build_a: boolean
 
-export let mutable build_buildmode: string = ""
+export let mutable build_buildmode: string
 
 export let build_buildvcs = "auto"
 
 export let mutable build_context = default_context()
 
-export let mutable build_mod: string = ""
+export let mutable build_mod: string
 
-export let mutable build_mod_explicit: boolean = false
+export let mutable build_mod_explicit: boolean
 
-export let mutable build_mod_reason: string = ""
+export let mutable build_mod_reason: string
 
-export let mutable build_linkshared: boolean = false
+export let mutable build_linkshared: boolean
 
-export let mutable build_m_san: boolean = false
+export let mutable build_m_san: boolean
 
-export let mutable build_a_san: boolean = false
+export let mutable build_a_san: boolean
 
-export let mutable build_cover: boolean = false
+export let mutable build_cover: boolean
 
-export let mutable build_cover_mode: string = ""
+export let mutable build_cover_mode: string
 
-export let mutable build_cover_pkg: [string] = nil
+export let mutable build_cover_pkg: [string]
 
-export let mutable build_json: boolean = false
+export let mutable build_json: boolean
 
-export let mutable build_n: boolean = false
+export let mutable build_n: boolean
 
-export let mutable build_o: string = ""
+export let mutable build_o: string
 
 export let build_p = runtime::gomaxprocs(0)
 
-export let mutable build_pgo: string = ""
+export let mutable build_pgo: string
 
-export let mutable build_pkgdir: string = ""
+export let mutable build_pkgdir: string
 
-export let mutable build_race: boolean = false
+export let mutable build_race: boolean
 
-export let mutable build_toolexec: [string] = nil
+export let mutable build_toolexec: [string]
 
-export let mutable build_toolchain_name: string = ""
+export let mutable build_toolchain_name: string
 
-export let mutable build_toolchain_compiler: () -> string = nil
+export let mutable build_toolchain_compiler: () -> string
 
-export let mutable build_toolchain_linker: () -> string = nil
+export let mutable build_toolchain_linker: () -> string
 
-export let mutable build_trimpath: boolean = false
+export let mutable build_trimpath: boolean
 
-export let mutable build_v: boolean = false
+export let mutable build_v: boolean
 
-export let mutable build_work: boolean = false
+export let mutable build_work: boolean
 
-export let mutable build_x: boolean = false
+export let mutable build_x: boolean
 
-export let mutable mod_cache_rw: boolean = false
+export let mutable mod_cache_rw: boolean
 
-export let mutable mod_file: string = ""
+export let mutable mod_file: string
 
-export let mutable cmd_name: string = ""
+export let mutable cmd_name: string
 
-export let mutable debug_actiongraph: string = ""
+export let mutable debug_actiongraph: string
 
-export let mutable debug_trace: string = ""
+export let mutable debug_trace: string
 
-export let mutable debug_runtime_trace: string = ""
+export let mutable debug_runtime_trace: string
 
 // go_path_error is set when GOPATH is not set. it contains an
 // explanation why GOPATH is unset.
-export let mutable go_path_error: string = ""
+export let mutable go_path_error: string
 
-export let mutable gopath_changed: boolean = false
+export let mutable gopath_changed: boolean
 
-export let mutable cgo_changed: boolean = false
+export let mutable cgo_changed: boolean
 
 function default_context() -> build::Context {
     let mutable ctxt = build::default
@@ -218,17 +218,17 @@ export function force_host() {
 // If isTestGo is true, build.ToolDir is set based on the TESTGO_GOHOSTOS and
 // TESTGO_GOHOSTARCH environment variables instead of runtime.GOOS and
 // runtime.GOARCH.
-export function set_goroot(goroot: string, is_test_go: boolean) {
-    build_context.goroot = goroot
-    goroot = goroot
-    if goroot == "" {
+export function set_goroot(goroot_1: string, is_test_go: boolean) {
+    build_context.goroot = goroot_1
+    goroot = goroot_1
+    if goroot_1 == "" {
         goroo_tbin = ""
         goroo_tpkg = ""
         goroo_tsrc = ""
     } else {
-        goroo_tbin = filepath::join(goroot, "bin")
-        goroo_tpkg = filepath::join(goroot, "pkg")
-        goroo_tsrc = filepath::join(goroot, "src")
+        goroo_tbin = filepath::join(goroot_1, "bin")
+        goroo_tpkg = filepath::join(goroot_1, "pkg")
+        goroo_tsrc = filepath::join(goroot_1, "src")
     }
     installed_goos = runtime::GOOS
     installed_goarch = runtime::GOARCH
@@ -247,7 +247,7 @@ export function set_goroot(goroot: string, is_test_go: boolean) {
         }
     }
     if runtime::COMPILER != "gccgo" {
-        if goroot == "" {
+        if goroot_1 == "" {
             build::tool_dir = ""
         } else {
             build::tool_dir = filepath::join(goroo_tpkg, "tool", installed_goos + "_" + installed_goarch)
@@ -262,9 +262,9 @@ export let raw_goexperiment = env_or("GOEXPERIMENT", buildcfg::DEFAULT_GOEXPERIM
 // experiments enabled by RawGOEXPERIMENT.
 export let mutable clean_goexperiment = raw_goexperiment
 
-export let mutable experiment: &buildcfg::ExperimentFlags = nil
+export let mutable experiment: &buildcfg::ExperimentFlags
 
-export let mutable experiment_err: Error = nil
+export let mutable experiment_err: Error
 
 function init() {
     compute_experiment()
@@ -292,14 +292,14 @@ export struct EnvVar {
 }
 
 // orig_env is the original environment of the program at startup.
-export let mutable orig_env: [string] = nil
+export let mutable orig_env: [string]
 
 // cmd_env is the new environment for running go tool commands.
 // User binaries (during go test or go run) are run with OrigEnv,
 // not CmdEnv.
-export let mutable cmd_env: [EnvVar] = nil
+export let mutable cmd_env: [EnvVar]
 
-let mutable env_cache = struct { once: sync::Once, m: {string: string}, goroot: {string: string} } {}
+let mutable env_cache: struct { once: sync::Once, m: {string: string}, goroot: {string: string} }
 
 // env_file returns the name of the Go environment configuration file,
 // and reports whether the effective value differs from the default.
@@ -411,14 +411,14 @@ export function can_getenv(key: string) -> boolean {
     return strings::contains(cfg::KNOWN_ENV, "\t" + key + "\n")
 }
 
-export let mutable goroot: string = ""
+export let mutable goroot: string
 
 // Either empty or produced by filepath.Join(GOROOT, …).
-export let mutable goroo_tbin: string = ""
+export let mutable goroo_tbin: string
 
-export let mutable goroo_tpkg: string = ""
+export let mutable goroo_tpkg: string
 
-export let mutable goroo_tsrc: string = ""
+export let mutable goroo_tsrc: string
 
 export let mutable gobin
 

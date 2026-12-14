@@ -16,12 +16,12 @@ import os
 import slices
 
 interface RawFile {
-    function symbols() -> ([Sym], Error)
-    function pcln() -> (uint64, [byte], Error)
-    function text() -> (uint64, [byte], Error)
-    function goarch() -> string
-    function load_address() -> (uint64, Error)
-    function dwarf() -> (&dwarf::Data, Error)
+    private function symbols() -> ([Sym], Error)
+    private function pcln() -> (uint64, [byte], Error)
+    private function text() -> (uint64, [byte], Error)
+    private function goarch() -> string
+    private function load_address() -> (uint64, Error)
+    private function dwarf() -> (&dwarf::Data, Error)
 }
 
 // A File is an opened executable file.
@@ -81,7 +81,7 @@ export function open(name: string) -> (&File, Error) {
         {
             let (raw, err) = try(r)
             if err == nil {
-                return (&File { r: r, entries_field: [&Entry { raw }] }, nil)
+                return (&File { r: r, entries_field: [&Entry { raw: raw }] }, nil)
             }
         }
     }

@@ -115,7 +115,7 @@ const BUF_LEN = 1024
 // A Scanner implements reading of Unicode characters and tokens from an `io::Reader`.
 export struct Scanner {
     src: io::Reader,
-    src_buf: [byte; 1025],
+    src_buf: [byte; BUF_LEN + 1],
     src_pos: integer,
     src_end: integer,
     src_buf_offset: integer,
@@ -188,7 +188,7 @@ function (mutable s: &Scanner).next_inner() -> character {
             s.src_buf[s.src_end] = utf8::RUNE_SELF
             if err != nil {
                 if err != io::eof {
-                    s.error(err.error())
+                    s.error_inner(err.error())
                 }
                 if s.src_end == 0 {
                     if s.last_char_len > 0 {
@@ -207,7 +207,7 @@ function (mutable s: &Scanner).next_inner() -> character {
                 s.src_pos += width
                 s.last_char_len = width
                 s.column += 1
-                s.error("invalid UTF-8 encoding")
+                s.error_inner("invalid UTF-8 encoding")
                 return ch
             }
         }
@@ -217,7 +217,7 @@ function (mutable s: &Scanner).next_inner() -> character {
     s.column += 1
     when ch is {
         0 => {
-            s.error("invalid character NUL")
+            s.error_inner("invalid character NUL")
         }
         '\n' => {
             s.line += 1
@@ -257,7 +257,7 @@ export function (mutable s: &Scanner).peek() -> character {
     return s.ch
 }
 
-function (mutable s: &Scanner).error(msg: string) {
+function (mutable s: &Scanner).error_inner(msg: string) {
     s.tok_end = s.src_pos - s.last_char_len
     s.error_count += 1
     if s.error != nil {
@@ -272,10 +272,10 @@ function (mutable s: &Scanner).error(msg: string) {
 }
 
 function (mutable s: &Scanner).errorf(format: string, args: [any]...) {
-    s.error(fmt::sprintf(format, args...))
+    s.error_inner(fmt::sprintf(format, args...))
 }
 
-function (s: &Scanner).is_ident_rune(ch: character, i: integer) -> boolean {
+function (s: &Scanner).is_ident_rune_inner(ch: character, i: integer) -> boolean {
     if s.is_ident_rune != nil {
         return ch != EOF and s.is_ident_rune(ch, i)
     }
@@ -286,7 +286,7 @@ function (mutable s: &Scanner).scan_identifier() -> character {
     let mutable ch = s.next_inner()
     {
         let mutable i = 1
-        while s.is_ident_rune(ch, i) {
+        while s.is_ident_rune_inner(ch, i) {
             ch = s.next_inner()
             i += 1
         }
@@ -381,13 +381,13 @@ function (mutable s: &Scanner).scan_number(mutable ch: character, mutable seen_d
     if seen_dot {
         tok = FLOAT
         if prefix == 'o' or prefix == 'b' {
-            s.error("invalid radix point in " + litname(prefix))
+            s.error_inner("invalid radix point in " + litname(prefix))
         }
         (ch, ds) = s.digits(ch, base, &invalid)
         digsep |= ds
     }
     if digsep & 1 == 0 {
-        s.error(litname(prefix) + " has no digits")
+        s.error_inner(litname(prefix) + " has no digits")
     }
     {
         let e = lower(ch)
@@ -408,10 +408,10 @@ function (mutable s: &Scanner).scan_number(mutable ch: character, mutable seen_d
             (ch, ds) = s.digits(ch, 10, nil)
             digsep |= ds
             if ds & 1 == 0 {
-                s.error("exponent has no digits")
+                s.error_inner("exponent has no digits")
             }
         } else if prefix == 'x' and tok == FLOAT {
-            s.error("hexadecimal mantissa requires a 'p' exponent")
+            s.error_inner("hexadecimal mantissa requires a 'p' exponent")
         }
     }
     if tok == INT and invalid != 0 {
@@ -422,7 +422,7 @@ function (mutable s: &Scanner).scan_number(mutable ch: character, mutable seen_d
         {
             let i = invalid_sep(s.token_text())
             if i >= 0 {
-                s.error("'_' must separate successive digits")
+                s.error_inner("'_' must separate successive digits")
             }
         }
     }
@@ -503,7 +503,7 @@ function (mutable s: &Scanner).scan_digits(mutable ch: character, base: integer,
         n -= 1
     }
     if n > 0 {
-        s.error("invalid char escape")
+        s.error_inner("invalid char escape")
     }
     return ch
 }
@@ -527,7 +527,7 @@ function (mutable s: &Scanner).scan_escape(quote: character) -> character {
             ch = s.scan_digits(s.next_inner(), 16, 8)
         }
         _ => {
-            s.error("invalid char escape")
+            s.error_inner("invalid char escape")
         }
     }
     return ch
@@ -538,7 +538,7 @@ function (mutable s: &Scanner).scan_string(quote: character) -> integer {
     let mutable ch = s.next_inner()
     while ch != quote {
         if ch == '\n' or ch < 0 {
-            s.error("literal not terminated")
+            s.error_inner("literal not terminated")
             return n
         }
         if ch == '\\' {
@@ -555,7 +555,7 @@ function (mutable s: &Scanner).scan_raw_string() {
     let mutable ch = s.next_inner()
     while ch != '`' {
         if ch < 0 {
-            s.error("literal not terminated")
+            s.error_inner("literal not terminated")
             return
         }
         ch = s.next_inner()
@@ -564,7 +564,7 @@ function (mutable s: &Scanner).scan_raw_string() {
 
 function (mutable s: &Scanner).scan_char() {
     if s.scan_string('\'') != 1 {
-        s.error("invalid char literal")
+        s.error_inner("invalid char literal")
     }
 }
 
@@ -579,7 +579,7 @@ function (mutable s: &Scanner).scan_comment(mutable ch: character) -> character 
     ch = s.next_inner()
     loop {
         if ch < 0 {
-            s.error("comment not terminated")
+            s.error_inner("comment not terminated")
             break
         }
         let ch0 = ch
@@ -617,7 +617,7 @@ export function (mutable s: &Scanner).scan() -> character {
     }
     let mutable tok = ch
     when {
-        s.is_ident_rune(ch, 0) => {
+        s.is_ident_rune_inner(ch, 0) => {
             if s.mode & SCAN_IDENTS != 0 {
                 tok = IDENT
                 ch = s.scan_identifier()

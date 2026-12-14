@@ -72,11 +72,13 @@ export function (e: InvalidHostError).error() -> string {
     return "invalid character " + strconv::quote(e as string) + " in host name"
 }
 
+//go:linkname should_escape net/url.shouldEscape
 // See the reference implementation in gen_encoding_table.go.
 function should_escape(c: byte, mode: Encoding) -> boolean {
     return table[c] & mode == 0
 }
 
+//go:linkname query_unescape net/url.QueryUnescape
 // query_unescape does the inverse transformation of `query_escape`,
 // converting each 3-byte encoded substring of the form "%AB" into the
 // hex-decoded byte 0xAB.
@@ -86,6 +88,7 @@ export function query_unescape(s: string) -> (string, Error) {
     return unescape(s, ENCODE_QUERY_COMPONENT)
 }
 
+//go:linkname path_unescape net/url.PathUnescape
 // path_unescape does the inverse transformation of `path_escape`,
 // converting each 3-byte encoded substring of the form "%AB" into the
 // hex-decoded byte 0xAB. It returns an error if any % is not followed
@@ -173,12 +176,14 @@ function unescape(mutable s: string, mode: Encoding) -> (string, Error) {
     return (t.string(), nil)
 }
 
+//go:linkname query_escape net/url.QueryEscape
 // query_escape escapes the string so it can be safely placed
 // inside a `URL` query.
 export function query_escape(s: string) -> string {
     return escape(s, ENCODE_QUERY_COMPONENT)
 }
 
+//go:linkname path_escape net/url.PathEscape
 // path_escape escapes the string so it can be safely placed inside a `URL` path segment,
 // replacing special characters (including /) with %XX sequences as needed.
 export function path_escape(s: string) -> string {
@@ -275,12 +280,14 @@ export struct URL {
     export omit_host: boolean,
 }
 
+//go:linkname user net/url.User
 // user returns a `Userinfo` containing the provided username
 // and no password set.
 export function user(username: string) -> &Userinfo {
     return &Userinfo { username_field: username, password_field: "", password_set: false }
 }
 
+//go:linkname user_password net/url.UserPassword
 // user_password returns a `Userinfo` containing the provided username
 // and password.
 // This functionality should only be used with legacy web sites.
@@ -331,6 +338,7 @@ export function (u: &Userinfo).string() -> string {
     return s
 }
 
+//go:linkname get_scheme net/url.getScheme
 // Maybe rawURL is of the form scheme:path.
 // (Scheme must be [a-zA-Z][a-zA-Z0-9+.-]*)
 // If so, return scheme, path; else return "", rawURL.
@@ -363,6 +371,7 @@ function get_scheme(raw_url: string) -> (string, string, Error) {
     return ("", raw_url, nil)
 }
 
+//go:linkname parse net/url.Parse
 // parse parses a raw url into a `URL` structure.
 // The url may be relative (a path, without a host) or absolute
 // (starting with a scheme). Trying to parse a hostname and path
@@ -386,6 +395,7 @@ export function parse(raw_url: string) -> (&URL, Error) {
     return (url, nil)
 }
 
+//go:linkname parse_request_uri net/url.ParseRequestURI
 // parse_request_uri parses a raw url into a `URL` structure. It assumes that
 // url was received in an HTTP request, so the url is interpreted
 // only as an absolute URI or an absolute path.
@@ -399,6 +409,7 @@ export function parse_request_uri(raw_url: string) -> (&URL, Error) {
     return (url, nil)
 }
 
+//go:linkname parse_inner net/url.parse
 // parse_inner parses a URL from a string in one of two contexts. If
 // viaRequest is true, the URL is assumed to have arrived via an HTTP request,
 // in which case only absolute URLs or path-absolute relative URLs are allowed.
@@ -470,8 +481,9 @@ function parse_inner(raw_url: string, via_request: boolean) -> (&URL, Error) {
     return (url, nil)
 }
 
+//go:linkname parse_authority net/url.parseAuthority
 function parse_authority(scheme: string, authority: string) -> (&Userinfo, string, Error) {
-    let mutable user: &Userinfo = nil
+    let mutable user_1: &Userinfo = nil
     let mutable host: string = ""
     let mutable err: Error = nil
     let i = strings::last_index(authority, "@")
@@ -497,7 +509,7 @@ function parse_authority(scheme: string, authority: string) -> (&Userinfo, strin
                 return (nil, "", err)
             }
         }
-        user = user(userinfo)
+        user_1 = user(userinfo)
     } else {
         let (mutable username, mutable password, _) = strings::cut(userinfo, ":")
         {
@@ -512,11 +524,12 @@ function parse_authority(scheme: string, authority: string) -> (&Userinfo, strin
                 return (nil, "", err)
             }
         }
-        user = user_password(username, password)
+        user_1 = user_password(username, password)
     }
-    return (user, host, nil)
+    return (user_1, host, nil)
 }
 
+//go:linkname parse_host net/url.parseHost
 // parse_host parses host as an authority without user
 // information. That is, as host[:port].
 function parse_host(scheme: string, mutable host: string) -> (string, Error) {
@@ -614,7 +627,7 @@ function parse_host(scheme: string, mutable host: string) -> (string, Error) {
 // - github.com/sagernet/sing
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname badSetPath net/url.(*URL).setPath
+//go:linkname bad_set_path net/url.(*URL).setPath
 function (mutable u: &URL).set_path(p: string) -> Error {
     let (path, err) = unescape(p, ENCODE_PATH)
     if err != nil {
@@ -657,6 +670,7 @@ export function (u: &URL).escaped_path() -> string {
     return escape(u.path, ENCODE_PATH)
 }
 
+//go:linkname valid_encoded net/url.validEncoded
 // valid_encoded reports whether s is a valid encoded path or fragment,
 // according to mode.
 // It must not contain any bytes that require escaping during encoding.
@@ -719,6 +733,7 @@ export function (u: &URL).escaped_fragment() -> string {
     return escape(u.fragment, ENCODE_FRAGMENT)
 }
 
+//go:linkname valid_optional_port net/url.validOptionalPort
 // valid_optional_port reports whether port is either an empty string
 // or matches /^:\d*$/
 function valid_optional_port(port: string) -> boolean {
@@ -896,6 +911,7 @@ export function (vs: Values).clone() -> Values {
     return new_vals
 }
 
+//go:linkname parse_query net/url.ParseQuery
 // parse_query parses the URL-encoded query string and returns
 // a map listing the values specified for each key.
 // ParseQuery always returns a non-nil map containing all the
@@ -916,6 +932,7 @@ let mutable urlmaxqueryparams = godebug::new("urlmaxqueryparams")
 // Keep this in sync with net/http/httputil.
 const DEFAULT_MAX_PARAMS = 10000
 
+//go:linkname url_params_within_max net/url.urlParamsWithinMax
 function url_params_within_max(params: integer) -> boolean {
     let within_default_max = params <= DEFAULT_MAX_PARAMS
     if urlmaxqueryparams.value() == "" {
@@ -932,6 +949,7 @@ function url_params_within_max(params: integer) -> boolean {
     return within_custom_max
 }
 
+//go:linkname parse_query_inner net/url.parseQuery
 function parse_query_inner(mutable m: Values, mutable query: string) -> Error {
     let mutable err: Error = nil
     if not url_params_within_max(strings::count(query, "&") + 1) {
@@ -998,6 +1016,7 @@ export function (v: Values).encode() -> string {
     return buf.string()
 }
 
+//go:linkname resolve_path net/url.resolvePath
 // resolve_path applies special path segments from refs and applies
 // them to base, per RFC 3986.
 function resolve_path(base: string, ref: string) -> string {
@@ -1156,6 +1175,7 @@ export function (u: &URL).port() -> string {
     return port
 }
 
+//go:linkname split_host_port net/url.splitHostPort
 // split_host_port separates host and port. If the port is not valid, it returns
 // the entire input as host, and it doesn't check the validity of the host.
 // Unlike net.SplitHostPort, but per RFC 3986, it requires ports to be numeric.
@@ -1216,6 +1236,7 @@ function (mutable u: &URL).join_path_inner(mutable elem: [string]...) -> (&URL, 
     return (&url, err)
 }
 
+//go:linkname valid_userinfo net/url.validUserinfo
 // valid_userinfo reports whether s is a valid userinfo string per RFC 3986
 // Section 3.2.1:
 // userinfo    = *( unreserved / pct-encoded / sub-delims / ":" )
@@ -1249,6 +1270,7 @@ function valid_userinfo(s: string) -> boolean {
     return true
 }
 
+//go:linkname string_contains_ctl_byte net/url.stringContainsCTLByte
 // string_contains_ctl_byte reports whether s contains any ASCII control character.
 function string_contains_ctl_byte(s: string) -> boolean {
     {
@@ -1264,6 +1286,7 @@ function string_contains_ctl_byte(s: string) -> boolean {
     return false
 }
 
+//go:linkname join_path net/url.JoinPath
 // join_path returns a `URL` string with the provided path elements joined to
 // the existing path of base and the resulting path cleaned of any ./ or ../ elements.
 // Path elements must already be in escaped form, as produced by `path_escape`.

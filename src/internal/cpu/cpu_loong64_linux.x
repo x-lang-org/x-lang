@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_loong64_linux.go
 module cpu
 
+import unsafe as _
+
+//go:linkname os_init internal/cpu.osInit
 function os_init() {
     hwcap_init()
 }

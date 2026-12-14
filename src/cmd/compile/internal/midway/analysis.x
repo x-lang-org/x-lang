@@ -141,15 +141,15 @@ function (mutable a: &Analyzer).mark_if_dependent(obj: types2::Object) -> boolea
     let mutable is_dep_meth = false
     when obj is {
         &types2::Var as obj => {
-            if obj.object.pkg() == a.pkg and obj.object.parent() == a.pkg.scope() {
-                is_dep = a.is_dependent_type(obj.object.type())
+            if obj.pkg() == a.pkg and obj.parent() == a.pkg.scope() {
+                is_dep = a.is_dependent_type(obj.type())
             }
         }
         &types2::TypeName as obj => {
-            is_dep = a.is_dependent_type(obj.object.type())
+            is_dep = a.is_dependent_type(obj.type())
         }
         &types2::Func as obj => {
-            let mutable sig = assert_as<&types2::Signature>(obj.object.type())
+            let mutable sig = assert_as<&types2::Signature>(obj.type())
             if a.has_dependent_signature(sig) {
                 {
                     let mutable rcv = sig.recv()
@@ -157,10 +157,10 @@ function (mutable a: &Analyzer).mark_if_dependent(obj: types2::Object) -> boolea
                         is_dep = true
                     } else {
                         {
-                            let (named, ok) = try_as<&types2::Named>(rcv.object.type())
+                            let (named, ok) = try_as<&types2::Named>(rcv.type())
                             if not ok or not is_base_simd_type(named) {
                                 is_dep = true
-                                let t = rcv.object.type()
+                                let t = rcv.type()
                                 if not a.is_dependent_type(t) {
                                     a.mark_has_method(t)
                                 }
@@ -246,7 +246,7 @@ function (mutable a: &Analyzer).check_type_recursive(t: types2::Type) -> boolean
             {
                 let mutable i = 0
                 while i < t.num_fields() {
-                    if a.check_type_recursive(t.field(i).object.type()) {
+                    if a.check_type_recursive(t.field(i).type()) {
                         return memo(true)
                     }
                     i += 1
@@ -260,7 +260,7 @@ function (mutable a: &Analyzer).check_type_recursive(t: types2::Type) -> boolean
             {
                 let mutable i = 0
                 while i < t.len() {
-                    if a.check_type_recursive(t.at(i).object.type()) {
+                    if a.check_type_recursive(t.at(i).type()) {
                         return memo(true)
                     }
                     i += 1
@@ -311,5 +311,5 @@ function is_base_simd_type_obj(obj: types2::Object) -> boolean {
 }
 
 export function (mutable a: &Analyzer).has_dependent_signature(mutable sig: &types2::Signature) -> boolean {
-    return a.is_dependent_type(sig.params()) or a.is_dependent_type(sig.results()) or (sig.recv() != nil and a.is_dependent_type(sig.recv().object.type()))
+    return a.is_dependent_type(sig.params()) or a.is_dependent_type(sig.results()) or (sig.recv() != nil and a.is_dependent_type(sig.recv().type()))
 }

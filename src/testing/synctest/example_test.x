@@ -21,10 +21,10 @@ export function test_time(t: &testing::T) {
         let start = time::now()
         concurrently { function() {
             time::sleep(1 * time::NANOSECOND)
-            t.common.log(time::since(start))
+            t.log(time::since(start))
         }() }
         time::sleep(2 * time::NANOSECOND)
-        t.common.log(time::since(start))
+        t.log(time::since(start))
     })
 }
 
@@ -35,25 +35,25 @@ export function test_wait(t: &testing::T) {
             done = true
         }() }
         synctest::wait()
-        t.common.log(done)
+        t.log(done)
     })
 }
 
 export function test_context_after_func(t: &testing::T) {
     synctest::test(t, function(mutable t: &testing::T) {
-        let (ctx, cancel) = context::with_cancel(t.common.context())
+        let (ctx, cancel) = context::with_cancel(t.context())
         let mutable after_func_called = false
         context::after_func(ctx, function() {
             after_func_called = true
         })
         synctest::wait()
         if after_func_called {
-            t.common.fatalf("before context is canceled: AfterFunc called")
+            t.fatalf("before context is canceled: AfterFunc called")
         }
         cancel()
         synctest::wait()
         if not after_func_called {
-            t.common.fatalf("after context is canceled: AfterFunc not called")
+            t.fatalf("after context is canceled: AfterFunc not called")
         }
     })
 }
@@ -62,14 +62,14 @@ export function test_context_with_timeout(t: &testing::T) {
     synctest::test(t, function(mutable t: &testing::T) {
         // Create a context.Context which is canceled after a timeout.
         const TIMEOUT = 5 * time::SECOND
-        let (ctx, cancel) = context::with_timeout(t.common.context(), TIMEOUT)
+        let (ctx, cancel) = context::with_timeout(t.context(), TIMEOUT)
         defer cancel()
         time::sleep(TIMEOUT - time::NANOSECOND)
         synctest::wait()
         {
             let err = ctx.err()
             if err != nil {
-                t.common.fatalf("before timeout: ctx.Err() = %v, want nil\n", err)
+                t.fatalf("before timeout: ctx.Err() = %v, want nil\n", err)
             }
         }
         time::sleep(time::NANOSECOND)
@@ -77,7 +77,7 @@ export function test_context_with_timeout(t: &testing::T) {
         {
             let err = ctx.err()
             if err != context::deadline_exceeded {
-                t.common.fatalf("after timeout: ctx.Err() = %v, want DeadlineExceeded\n", err)
+                t.fatalf("after timeout: ctx.Err() = %v, want DeadlineExceeded\n", err)
             }
         }
     })
@@ -97,14 +97,14 @@ export function test_http_transport100_continue(mutable t: &testing::T) {
             req.header.set("Expect", "100-continue")
             let (resp, err) = tr.round_trip(req)
             if err != nil {
-                t.common.errorf("RoundTrip: unexpected error %v\n", err)
+                t.errorf("RoundTrip: unexpected error %v\n", err)
             } else {
                 resp.body.close()
             }
         }() }
         let (req, err) = http::read_request(bufio::new_reader(srv_conn))
         if err != nil {
-            t.common.fatalf("ReadRequest: %v\n", err)
+            t.fatalf("ReadRequest: %v\n", err)
         }
         let mutable got_body = bytes::Buffer {}
         concurrently { io::copy(&got_body, req.body) }
@@ -113,7 +113,7 @@ export function test_http_transport100_continue(mutable t: &testing::T) {
             let got = got_body.string()
             let want = ""
             if got != want {
-                t.common.fatalf("before sending 100 Continue, read body: %q, want %q\n", got, want)
+                t.fatalf("before sending 100 Continue, read body: %q, want %q\n", got, want)
             }
         }
         srv_conn.write("HTTP/1.1 100 Continue\r\n\r\n" as [byte])
@@ -122,7 +122,7 @@ export function test_http_transport100_continue(mutable t: &testing::T) {
             let got = got_body.string()
             let want = body
             if got != want {
-                t.common.fatalf("after sending 100 Continue, read body: %q, want %q\n", got, want)
+                t.fatalf("after sending 100 Continue, read body: %q, want %q\n", got, want)
             }
         }
         srv_conn.write("HTTP/1.1 200 OK\r\n\r\n" as [byte])

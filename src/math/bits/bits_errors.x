@@ -8,8 +8,8 @@ module bits
 
 import unsafe as _
 
-//go:linkname overflowError runtime.overflowError
-let mutable overflow_error: Error = nil
+//go:linkname overflow_error runtime.overflowError
+let mutable overflow_error: Error
 
-//go:linkname divideError runtime.divideError
-let mutable divide_error: Error = nil
+//go:linkname divide_error runtime.divideError
+let mutable divide_error: Error

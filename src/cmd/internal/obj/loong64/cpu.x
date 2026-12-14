@@ -5,8 +5,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/loong64/cpu.go
 module loong64
 
-import cmd.internal.obj
-
 export const NSNAME = 8
 
 export const NSYM = 50

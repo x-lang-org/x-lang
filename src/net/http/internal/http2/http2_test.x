@@ -14,11 +14,11 @@ import strings
 import testing
 import time
 
-let known_failing = flag::bool("known_failing", false, "Run known-failing tests.")
+let known_failing = flag::bool_val("known_failing", false, "Run known-failing tests.")
 
 function cond_skip_failing_test(mutable t: &testing::T) {
     if not (*known_failing) {
-        t.common.skip("Skipping known-failing test without --known_failing")
+        t.skip("Skipping known-failing test without --known_failing")
     }
 }
 
@@ -32,7 +32,7 @@ export function test_setting_string(mutable t: &testing::T) {
     for (i, tt) in tests {
         let got = fmt::sprint(tt.s)
         if got != tt.want {
-            t.common.errorf("%d. for %#v, string = %q; want %q", i, tt.s, got, tt.want)
+            t.errorf("%d. for %#v, string = %q; want %q", i, tt.s, got, tt.want)
         }
     }
 }
@@ -43,11 +43,11 @@ export function test_sorter_pool_allocs(mutable t: &testing::T) {
     {
         let allocs = testing::allocs_per_run(5, function() {
             if sorter.keys(h).length() != 3 {
-                t.common.fatal("wrong result")
+                t.fatal("wrong result")
             }
         })
         if allocs > 0 {
-            t.common.logf("Keys allocs = %v; want <1", allocs)
+            t.logf("Keys allocs = %v; want <1", allocs)
         }
     }
 }
@@ -113,7 +113,7 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
     {
         let err = filepath::walk(".", function(path: string, info: os::FileInfo, mutable err: Error) -> Error {
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if path == "h2i" or path == "h2c" {
                 return filepath::skip_dir
@@ -124,20 +124,20 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
             let mutable contents: [byte] = nil
             (contents, err) = os::read_file(path)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for (line_num, line) in strings::split(contents as string, "\n") {
                 for match in re.find_all_string_submatch(line, -1) {
                     if not forbidden_strings_functions[match[2]] {
                         continue
                     }
-                    t.common.errorf("disallowed call to %s at %s:%d", match[0], path, line_num + 1)
+                    t.errorf("disallowed call to %s at %s:%d", match[0], path, line_num + 1)
                 }
             }
             return nil
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }

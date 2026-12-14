@@ -12,21 +12,23 @@ import path.filepath
 import runtime
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_root_chown os.TestRootChown
 export function test_root_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Chown not supported on " + runtime::GOOS)
+        t.skip("Chown not supported on " + runtime::GOOS)
     }
     let mutable f = new_file(t)
     let (dir, mutable err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
     let mutable groups: [integer] = nil
     (groups, err) = os::getgroups()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     groups = groups.appending(os::getgid())
     for test in root_test_cases {
@@ -35,7 +37,7 @@ export function test_root_chown(mutable t: &testing::T) {
                 {
                     let err = os::write_file(target, nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -50,20 +52,21 @@ export function test_root_chown(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_root_lchown os.TestRootLchown
 export function test_root_lchown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Lchown not supported on " + runtime::GOOS)
+        t.skip("Lchown not supported on " + runtime::GOOS)
     }
     let mutable f = new_file(t)
     let (dir, mutable err) = f.stat()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
     let mutable groups: [integer] = nil
     (groups, err) = os::getgroups()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     groups = groups.appending(os::getgid())
     for test in root_test_cases {
@@ -75,7 +78,7 @@ export function test_root_lchown(mutable t: &testing::T) {
                 {
                     let err = os::write_file(target, nil, 0o666)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             }
@@ -90,13 +93,14 @@ export function test_root_lchown(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_chown os.TestRootConsistencyChown
 export function test_root_consistency_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Chown not supported on " + runtime::GOOS)
+        t.skip("Chown not supported on " + runtime::GOOS)
     }
     let (groups, err) = os::getgroups()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable gid: integer = 0
     if groups.length() == 0 {
@@ -127,13 +131,14 @@ export function test_root_consistency_chown(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_root_consistency_lchown os.TestRootConsistencyLchown
 export function test_root_consistency_lchown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("Lchown not supported on " + runtime::GOOS)
+        t.skip("Lchown not supported on " + runtime::GOOS)
     }
     let (groups, err) = os::getgroups()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable gid: integer = 0
     if groups.length() == 0 {

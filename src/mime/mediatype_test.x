@@ -15,7 +15,7 @@ struct MediaTypeTest {
     p: {string: string},
 }
 
-let mutable parse_media_type_tests: [MediaTypeTest] = nil
+let mutable parse_media_type_tests: [MediaTypeTest]
 
 function init() {
     let m = function(s: [string]...) -> {string: string} {
@@ -122,7 +122,7 @@ export function test_parse_media_type(mutable t: &testing::T) {
         let (mt, params, err) = parse_media_type(test.in)
         if err != nil {
             if test.t != "" {
-                t.common.errorf("for input %#q, unexpected error: %v", test.in, err)
+                t.errorf("for input %#q, unexpected error: %v", test.in, err)
                 continue
             }
             continue
@@ -131,7 +131,7 @@ export function test_parse_media_type(mutable t: &testing::T) {
             let g = mt
             let e = test.t
             if g != e {
-                t.common.errorf("for input %#q, expected type %q, got %q", test.in, e, g)
+                t.errorf("for input %#q, expected type %q, got %q", test.in, e, g)
                 continue
             }
         }
@@ -139,7 +139,7 @@ export function test_parse_media_type(mutable t: &testing::T) {
             continue
         }
         if not maps::equal(params, test.p) {
-            t.common.errorf("for input %#q, wrong params.\n" + "expected: %#v\n" + "     got: %#v", test.in, test.p, params)
+            t.errorf("for input %#q, wrong params.\n" + "expected: %#v\n" + "     got: %#v", test.in, test.p, params)
         }
     }
 }
@@ -178,20 +178,20 @@ export function test_parse_media_type_bogus(mutable t: &testing::T) {
     for tt in bad_media_type_tests {
         let (mt, params, err) = parse_media_type(tt.in)
         if err == nil {
-            t.common.errorf("ParseMediaType(%q) = nil error; want parse error", tt.in)
+            t.errorf("ParseMediaType(%q) = nil error; want parse error", tt.in)
             continue
         }
         if err.error() != tt.err {
-            t.common.errorf("ParseMediaType(%q) = err %q; want %q", tt.in, err.error(), tt.err)
+            t.errorf("ParseMediaType(%q) = err %q; want %q", tt.in, err.error(), tt.err)
         }
         if params != nil {
-            t.common.errorf("ParseMediaType(%q): got non-nil params on error", tt.in)
+            t.errorf("ParseMediaType(%q): got non-nil params on error", tt.in)
         }
         if err != err_invalid_media_parameter and mt != "" {
-            t.common.errorf("ParseMediaType(%q): got unexpected non-empty media type string", tt.in)
+            t.errorf("ParseMediaType(%q): got unexpected non-empty media type string", tt.in)
         }
         if err == err_invalid_media_parameter and mt != tt.mt {
-            t.common.errorf("ParseMediaType(%q): in case of invalid parameters: expected type %q, got %q", tt.in, tt.mt, mt)
+            t.errorf("ParseMediaType(%q): in case of invalid parameters: expected type %q, got %q", tt.in, tt.mt, mt)
         }
     }
 }
@@ -236,22 +236,22 @@ export function test_format_media_type(mutable t: &testing::T) {
     for (i, tt) in format_tests {
         let got = format_media_type(tt.typ, tt.params)
         if got != tt.want {
-            t.common.errorf("%d. FormatMediaType(%q, %v) = %q; want %q", i, tt.typ, tt.params, got, tt.want)
+            t.errorf("%d. FormatMediaType(%q, %v) = %q; want %q", i, tt.typ, tt.params, got, tt.want)
         }
         if got == "" {
             continue
         }
         let (typ, params, err) = parse_media_type(got)
         if err != nil {
-            t.common.errorf("%d. ParseMediaType(%q) err: %v", i, got, err)
+            t.errorf("%d. ParseMediaType(%q) err: %v", i, got, err)
         }
         if typ != strings::to_lower(tt.typ) {
-            t.common.errorf("%d. ParseMediaType(%q) typ = %q; want %q", i, got, typ, tt.typ)
+            t.errorf("%d. ParseMediaType(%q) typ = %q; want %q", i, got, typ, tt.typ)
         }
         for (k, v) in tt.params {
             k = strings::to_lower(k)
             if params[k] != v {
-                t.common.errorf("%d. ParseMediaType(%q) params[%s] = %q; want %q", i, got, k, params[k], v)
+                t.errorf("%d. ParseMediaType(%q) params[%s] = %q; want %q", i, got, k, params[k], v)
             }
         }
     }

@@ -8,11 +8,11 @@ module windows
 import syscall
 import unsafe as _
 
-//go:linkname WSASendtoInet4 syscall.wsaSendtoInet4
+//go:linkname wsa_sendto_inet4 syscall.wsaSendtoInet4
 //go:noescape
 export extern function wsa_sendto_inet4(s: syscall::Handle, bufs: &syscall::WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, to: &syscall::SockaddrInet4, overlapped: &syscall::Overlapped, croutine: &byte) -> Error
 
-//go:linkname WSASendtoInet6 syscall.wsaSendtoInet6
+//go:linkname wsa_sendto_inet6 syscall.wsaSendtoInet6
 //go:noescape
 export extern function wsa_sendto_inet6(s: syscall::Handle, bufs: &syscall::WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, to: &syscall::SockaddrInet6, overlapped: &syscall::Overlapped, croutine: &byte) -> Error
 

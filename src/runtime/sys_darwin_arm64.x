@@ -34,7 +34,7 @@ extern function pthread_setspecific_trampoline()
 // not split stack (transitively). g is expected to be nil, so things
 // (e.g. asmcgocall) will skip saving or reading g.
 //go:nosplit
-function tlsinit(mutable tlsg: &uintptr, tlsbase: &[uintptr; 512]) {
+function tlsinit(mutable tlsg: &uintptr, tlsbase: &[uintptr; PTHREAD_KEYS_MAX]) {
     let mutable k: Pthreadkey = 0
     let mutable err = g0_pthread_key_create(&k, 0)
     if err != 0 {
@@ -54,3 +54,6 @@ function tlsinit(mutable tlsg: &uintptr, tlsbase: &[uintptr; 512]) {
     }
     abort()
 }
+
+//go:cgo_import_dynamic libc_pthread_key_create pthread_key_create "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_pthread_setspecific pthread_setspecific "/usr/lib/libSystem.B.dylib"

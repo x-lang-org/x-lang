@@ -23,6 +23,7 @@ import log
 import math
 import os
 import strconv
+import unsafe as _
 
 function usage() {
     fmt::fprintf(os::stderr, "usage: go run calibrate_graph.go file.csv >file.svg\n")
@@ -46,9 +47,11 @@ export struct Graph {
     export max: Point,
 }
 
-let y_max = flag::float64("ymax", 1.2, "maximum y axis value")
+//go:linkname y_max math/big.yMax
+let y_max = flag::float64_val("ymax", 1.2, "maximum y axis value")
 
-let alpha_norm = flag::float64("alphanorm", 0.1, "alpha for a single norm line")
+//go:linkname alpha_norm math/big.alphaNorm
+let alpha_norm = flag::float64_val("alphanorm", 0.1, "alpha for a single norm line")
 
 function main() {
     flag::usage = usage
@@ -131,6 +134,7 @@ function main() {
     os::stdout.write(g.svg())
 }
 
+//go:linkname parse_floats math/big.parseFloats
 // parse_floats parses rec[1:] as floating point values.
 // If a field is the empty string, it is represented as +Inf.
 function parse_floats(rec: [string]) -> [float] {
@@ -149,6 +153,7 @@ function parse_floats(rec: [string]) -> [float] {
     return floats
 }
 
+//go:linkname floats_to_line math/big.floatsToLine
 // floats_to_line converts a sequence of floats into a line, ignoring missing (infinite) values.
 function floats_to_line(x: [float], y: [float]) -> [Point] {
     let mutable line: [Point] = nil

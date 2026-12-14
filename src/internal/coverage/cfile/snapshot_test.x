@@ -8,7 +8,7 @@ module cfile
 
 import testing
 
-let mutable func_invoked: boolean = false
+let mutable func_invoked: boolean
 
 //go:noinline
 function this_function_only_called_from_snapshot_test(n: integer) -> integer {
@@ -46,8 +46,8 @@ export function test_coverage_snapshot_impl(mutable t: &testing::T) {
         cond = "C1 >= C2"
         val = c1 >= c2
     }
-    t.common.logf("%f %f\n", c1, c2)
+    t.logf("%f %f\n", c1, c2)
     if val {
-        t.common.errorf("erroneous snapshots, %s = true C1=%f C2=%f", cond, c1, c2)
+        t.errorf("erroneous snapshots, %s = true C1=%f C2=%f", cond, c1, c2)
     }
 }

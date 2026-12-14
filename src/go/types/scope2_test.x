@@ -25,7 +25,7 @@ export function test_scope_lookup_parent(mutable t: &testing::T) {
         let mutable err: Error = nil
         (imports[path], err) = conf.check(path, fset, files, &info)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     make_pkg("lib", must_parse(fset, "package lib; var X int"))
@@ -39,14 +39,14 @@ export function test_scope_lookup_parent(mutable t: &testing::T) {
         for comment in group.list {
             let m = rx.find_string_submatch(comment.text)
             if m == nil {
-                t.common.errorf("%s: bad comment: %s", fset.position(comment.pos()), comment.text)
+                t.errorf("%s: bad comment: %s", fset.position(comment.pos()), comment.text)
                 continue
             }
             let name = m[1]
             let want = m[2]
             let mutable inner = main_scope.innermost(comment.pos())
             if inner == nil {
-                t.common.errorf("%s: at %s: can't find innermost scope", fset.position(comment.pos()), comment.text)
+                t.errorf("%s: at %s: can't find innermost scope", fset.position(comment.pos()), comment.text)
                 continue
             }
             let mutable got = "undef"
@@ -58,14 +58,14 @@ export function test_scope_lookup_parent(mutable t: &testing::T) {
                 }
             }
             if got != want {
-                t.common.errorf("%s: at %s: %s resolved to %s, want %s", fset.position(comment.pos()), comment.text, name, got, want)
+                t.errorf("%s: at %s: %s resolved to %s, want %s", fset.position(comment.pos()), comment.text, name, got, want)
             }
         }
     }
     for (id, want_obj) in info.uses {
         let mutable inner = main_scope.innermost(id.pos())
         if inner == nil {
-            t.common.errorf("%s: can't find innermost scope enclosing %q", fset.position(id.pos()), id.name)
+            t.errorf("%s: can't find innermost scope enclosing %q", fset.position(id.pos()), id.name)
             continue
         }
         if id.name == "X" {
@@ -75,13 +75,13 @@ export function test_scope_lookup_parent(mutable t: &testing::T) {
         if got_obj != want_obj {
             let mutable print_scope_tree: (string, &Scope) -> unit = nil
             print_scope_tree = function(indent: string, mutable s: &Scope) {
-                t.common.logf("%sscope %s %v-%v = %v", indent, scope_comment(s), s.pos(), s.end(), s.names())
+                t.logf("%sscope %s %v-%v = %v", indent, scope_comment(s), s.pos(), s.end(), s.names())
                 for i in 0..<s.num_children() {
                     print_scope_tree(indent + "  ", s.child(i))
                 }
             }
             print_scope_tree("", main_scope)
-            t.common.errorf("%s: Scope(%s).LookupParent(%s@%v) got %v, want %v [scopePos=%v]", fset.position(id.pos()), scope_comment(inner), id.name, id.pos(), got_obj, want_obj, object_scope_pos(want_obj))
+            t.errorf("%s: Scope(%s).LookupParent(%s@%v) got %v, want %v [scopePos=%v]", fset.position(id.pos()), scope_comment(inner), id.name, id.pos(), got_obj, want_obj, object_scope_pos(want_obj))
             continue
         }
     }

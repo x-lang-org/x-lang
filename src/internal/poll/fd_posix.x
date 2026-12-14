@@ -8,6 +8,7 @@ module poll
 
 import io
 import syscall
+import unsafe as _
 
 // FD.eof_error returns io.EOF when fd is available for reading end of
 // file.
@@ -72,6 +73,7 @@ export function (mutable fd: &FD).raw_control(f: (uintptr) -> unit) -> Error {
     return nil
 }
 
+//go:linkname ignoring_eintr internal/poll.ignoringEINTR
 // ignoring_eintr makes a function call and repeats it if it returns
 // an EINTR error. This appears to be required even though we install all
 // signal handlers with SA_RESTART: see #22838, #38033, #38836, #40846.

@@ -7,9 +7,12 @@
 module time
 
 import syscall
+import unsafe as _
 
-let mutable platform_zone_sources: [string] = nil
+//go:linkname platform_zone_sources time.platformZoneSources
+let mutable platform_zone_sources: [string]
 
+//go:linkname goroot_zone_source time.gorootZoneSource
 function goroot_zone_source(goroot: string) -> (string, boolean) {
     let mutable roots: [string] = nil
     if goroot != "" {
@@ -36,6 +39,7 @@ function goroot_zone_source(goroot: string) -> (string, boolean) {
     return ("", false)
 }
 
+//go:linkname init_local time.initLocal
 function init_local() {
     local_loc = *utc
 }

@@ -87,52 +87,25 @@ function marshal_public_key(pub: any) -> ([byte], pkix::AlgorithmIdentifier, Err
     let mutable public_key_bytes: [byte] = nil
     let mutable public_key_algorithm = pkix::AlgorithmIdentifier {}
     let mutable err: Error = nil
-    when pub is {
-        &rsa::PublicKey as pub => {
-            (public_key_bytes, err) = asn1::marshal(Pkcs1PublicKey { n: pub.n, e: pub.e })
-            if err != nil {
-                return (nil, pkix::AlgorithmIdentifier {}, err)
+    {
+        let pub = pub
+        when pub is {
+            &rsa::PublicKey as pub => {
+                (public_key_bytes, err) = asn1::marshal(Pkcs1PublicKey { n: pub.n, e: pub.e })
+                if err != nil {
+                    return (nil, pkix::AlgorithmIdentifier {}, err)
+                }
+                public_key_algorithm.algorithm = oid_public_key_rsa
+                public_key_algorithm.parameters = asn1::null_raw_value
             }
-            public_key_algorithm.algorithm = oid_public_key_rsa
-            public_key_algorithm.parameters = asn1::null_raw_value
-        }
-        &ecdsa::PublicKey as pub => {
-            let (oid, ok) = oid_from_named_curve(pub.curve)
-            if not ok {
-                return (nil, pkix::AlgorithmIdentifier {}, errors::new("x509: unsupported elliptic curve"))
-            }
-            (public_key_bytes, err) = pub.bytes()
-            if err != nil {
-                return (nil, pkix::AlgorithmIdentifier {}, err)
-            }
-            public_key_algorithm.algorithm = oid_public_key_ecdsa
-            let mutable param_bytes: [byte] = nil
-            (param_bytes, err) = asn1::marshal(oid)
-            if err != nil {
-                return (public_key_bytes, public_key_algorithm, err)
-            }
-            public_key_algorithm.parameters.full_bytes = param_bytes
-        }
-        ed25519::PublicKey as pub => {
-            public_key_bytes = pub
-            public_key_algorithm.algorithm = oid_public_key_ed25519
-        }
-        &mldsa::PublicKey as pub => {
-            let (oid, ok) = oid_from_mldsa_parameters(pub.parameters())
-            if not ok {
-                return (nil, pkix::AlgorithmIdentifier {}, errors::new("x509: unsupported ML-DSA parameters"))
-            }
-            public_key_bytes = pub.bytes()
-            public_key_algorithm.algorithm = oid
-        }
-        &ecdh::PublicKey as pub => {
-            public_key_bytes = pub.bytes()
-            if pub.curve() == ecdh::x25519() {
-                public_key_algorithm.algorithm = oid_public_key_x25519
-            } else {
-                let (oid, ok) = oid_from_ecdh_curve(pub.curve())
+            &ecdsa::PublicKey as pub => {
+                let (oid, ok) = oid_from_named_curve(pub.curve)
                 if not ok {
                     return (nil, pkix::AlgorithmIdentifier {}, errors::new("x509: unsupported elliptic curve"))
+                }
+                (public_key_bytes, err) = pub.bytes()
+                if err != nil {
+                    return (nil, pkix::AlgorithmIdentifier {}, err)
                 }
                 public_key_algorithm.algorithm = oid_public_key_ecdsa
                 let mutable param_bytes: [byte] = nil
@@ -142,9 +115,39 @@ function marshal_public_key(pub: any) -> ([byte], pkix::AlgorithmIdentifier, Err
                 }
                 public_key_algorithm.parameters.full_bytes = param_bytes
             }
-        }
-        _ => {
-            return (nil, pkix::AlgorithmIdentifier {}, fmt::errorf("x509: unsupported public key type: %T", pub))
+            ed25519::PublicKey as pub => {
+                public_key_bytes = pub
+                public_key_algorithm.algorithm = oid_public_key_ed25519
+            }
+            &mldsa::PublicKey as pub => {
+                let (oid, ok) = oid_from_mldsa_parameters(pub.parameters())
+                if not ok {
+                    return (nil, pkix::AlgorithmIdentifier {}, errors::new("x509: unsupported ML-DSA parameters"))
+                }
+                public_key_bytes = pub.bytes()
+                public_key_algorithm.algorithm = oid
+            }
+            &ecdh::PublicKey as pub => {
+                public_key_bytes = pub.bytes()
+                if pub.curve() == ecdh::x25519() {
+                    public_key_algorithm.algorithm = oid_public_key_x25519
+                } else {
+                    let (oid, ok) = oid_from_ecdh_curve(pub.curve())
+                    if not ok {
+                        return (nil, pkix::AlgorithmIdentifier {}, errors::new("x509: unsupported elliptic curve"))
+                    }
+                    public_key_algorithm.algorithm = oid_public_key_ecdsa
+                    let mutable param_bytes: [byte] = nil
+                    (param_bytes, err) = asn1::marshal(oid)
+                    if err != nil {
+                        return (public_key_bytes, public_key_algorithm, err)
+                    }
+                    public_key_algorithm.parameters.full_bytes = param_bytes
+                }
+            }
+            _ => {
+                return (nil, pkix::AlgorithmIdentifier {}, fmt::errorf("x509: unsupported public key type: %T", pub))
+            }
         }
     }
     return (public_key_bytes, public_key_algorithm, nil)
@@ -297,7 +300,7 @@ export const ED25519: PublicKeyAlgorithm = 4
 
 export const MLDSA: PublicKeyAlgorithm = 5
 
-let public_key_algo_name: [string; 6] = ["", "RSA", "DSA", "ECDSA", "Ed25519", "ML-DSA"]
+let public_key_algo_name = ([string; 6]) { "", "RSA", "DSA", "ECDSA", "Ed25519", "ML-DSA" }
 
 export function (algo: PublicKeyAlgorithm).string() -> string {
     if 0 < algo and algo as integer < public_key_algo_name.length() {

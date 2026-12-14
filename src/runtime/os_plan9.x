@@ -126,6 +126,7 @@ function sigpanic() {
     }
 }
 
+//go:linkname index_no_float runtime.indexNoFloat
 // index_no_float is bytealg.IndexString but safe to use in a note
 // handler.
 function index_no_float(s: string, t: string) -> integer {
@@ -209,6 +210,7 @@ function sigsave(p: &Sigset) {
 function msigrestore(sigmask: Sigset) {
 }
 
+//go:linkname clear_signal_handlers runtime.clearSignalHandlers
 //go:nosplit
 //go:nowritebarrierrec
 function clear_signal_handlers() {
@@ -239,6 +241,7 @@ function mdestroy(mp: &M) {
 
 let mutable sysstat = "/dev/sysstat\x00" as [byte]
 
+//go:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let mutable buf: [byte; 2048] = ([byte; 2048])::zero()
     let fd = open(&sysstat[0], OREAD | OCEXEC, 0)
@@ -272,6 +275,7 @@ let mutable devswap = "/dev/swap\x00" as [byte]
 
 let pagesize = " pagesize\n" as [byte]
 
+//go:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
     let mutable buf: [byte; 2048] = ([byte; 2048])::zero()
     let mutable pos: integer = 0
@@ -300,6 +304,7 @@ function get_page_size() -> uintptr {
     return MIN_PHYS_PAGE_SIZE
 }
 
+//go:linkname bytes_has_prefix runtime.bytesHasPrefix
 function bytes_has_prefix(s: [byte], prefix: [byte]) -> boolean {
     if s.length() < prefix.length() {
         return false
@@ -328,10 +333,13 @@ function getpid() -> uint64 {
     return atoi(c) as uint64
 }
 
+//go:linkname bintime_fd runtime.bintimeFD
 let mutable bintime_fd: int32 = -1
 
+//go:linkname bintime_dev runtime.bintimeDev
 let mutable bintime_dev = "/dev/bintime\x00" as [byte]
 
+//go:linkname random_dev runtime.randomDev
 let random_dev = "/dev/random\x00" as [byte]
 
 function osinit() {
@@ -359,6 +367,7 @@ function crash() {
     *(nil as &integer) = 0
 }
 
+//go:linkname read_random runtime.readRandom
 // Don't read from /dev/random, since this device can only
 // return a few hundred bits a second and would slow creation
 // of Go processes down significantly.
@@ -401,10 +410,10 @@ let goexits = "go: exit " as [byte]
 
 let mutable emptystatus = "\x00" as [byte]
 
-let mutable exiting: uint32 = 0
+let mutable exiting: uint32
 
 function goexitsall(status: &byte) {
-    let buf: [byte; 128] = ([byte; 128])::zero()
+    let buf: [byte; ERRMAX] = ([byte; 128])::zero()
     if not atomic::cas(&exiting, 0, 1) {
         return
     }
@@ -476,6 +485,7 @@ function newosproc(mutable mp: &M) {
     }
 }
 
+//go:linkname exit_thread runtime.exitThread
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
@@ -518,6 +528,7 @@ function write1(fd: uintptr, buf: unsafe::Pointer, n: int32) -> int32 {
     return pwrite(fd as int32, buf, n, -1)
 }
 
+//go:linkname badsignal runtime._badsignal
 let mutable badsignal = "runtime: signal received on thread not created by Go.\n" as [byte]
 
 // This runs on a foreign stack, without an m or a g. No stack split.
@@ -531,6 +542,7 @@ function raisebadsignal(sig: uint32) {
     badsignal2()
 }
 
+//go:linkname atoi runtime._atoi
 function atoi(mutable b: [byte]) -> integer {
     let mutable n = 0
     while b.length() > 0 and '0' <= b[0] and b[0] <= '9' {
@@ -549,6 +561,7 @@ function signame(sig: uint32) -> string {
 
 const PREEMPT_M_SUPPORTED = false
 
+//go:linkname preempt_m runtime.preemptM
 function preempt_m(mp: &M) {
 }
 

@@ -137,7 +137,7 @@ export function test_recorder(mutable t: &testing::T) {
             return nil
         }
     }
-    for tt in [struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "200 default", h: function(w: http::ResponseWriter, r: &http::Request) {
+    for tt in ([struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] }; 15]) { struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "200 default", h: function(w: http::ResponseWriter, r: &http::Request) {
     }, checks: check(has_status(200), has_contents("")) }, struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "first code only", h: function(w: http::ResponseWriter, r: &http::Request) {
         w.write_header(201)
         w.write_header(202)
@@ -194,7 +194,7 @@ export function test_recorder(mutable t: &testing::T) {
     }, checks: check(has_status(200), has_contents("Some body"), has_content_length(9)) }, struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "nil ResponseRecorder.Body", h: function(w: http::ResponseWriter, r: &http::Request) {
         (assert_as<&ResponseRecorder>(w)).body = nil
         io::write_string(w, "hi")
-    }, checks: check(has_result_contents("")) }] {
+    }, checks: check(has_result_contents("")) } } {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (r, _) = http::new_request("GET", "http://foo.com/", nil)
             let h = tt.h as http::HandlerFunc
@@ -204,7 +204,7 @@ export function test_recorder(mutable t: &testing::T) {
                 {
                     let err = check(rec)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
             }
@@ -218,17 +218,17 @@ export function test_body_not_allowed(mutable t: &testing::T) {
     rw.write_header(204)
     let (_, mutable err) = rw.write("hello " as [byte])
     if not errors::is(err, http::err_body_not_allowed) {
-        t.common.errorf("expected BodyNotAllowed for Write after 204, got: %v", err)
+        t.errorf("expected BodyNotAllowed for Write after 204, got: %v", err)
     }
     (_, err) = rw.write_string("world")
     if not errors::is(err, http::err_body_not_allowed) {
-        t.common.errorf("expected BodyNotAllowed for WriteString after 204, got: %v", err)
+        t.errorf("expected BodyNotAllowed for WriteString after 204, got: %v", err)
     }
     {
         let got = rw.body.string()
         let want = "hello world"
         if got != want {
-            t.common.errorf("got Body=%q, want %q", got, want)
+            t.errorf("got Body=%q, want %q", got, want)
         }
     }
 }
@@ -246,7 +246,7 @@ export function test_parse_content_length(mutable t: &testing::T) {
         {
             let got = parse_content_length(tt.cl)
             if got != tt.want {
-                t.common.errorf("%q:\n\tgot=%d\n\twant=%d", tt.cl, got, tt.want)
+                t.errorf("%q:\n\tgot=%d\n\twant=%d", tt.cl, got, tt.want)
             }
         }
     }
@@ -262,7 +262,7 @@ export function test_recorder_panics_on_non_xxx_status_code(mutable t: &testing:
                 {
                     let r = recover()
                     if r == nil {
-                        t.common.fatal("Expected a panic")
+                        t.fatal("Expected a panic")
                     }
                 }
             }()

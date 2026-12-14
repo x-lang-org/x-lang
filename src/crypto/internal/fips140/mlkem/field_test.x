@@ -19,7 +19,7 @@ export function test_field_reduce(mutable t: &testing::T) {
             let got = field_reduce(a)
             let exp = (a % Q) as FieldElement
             if got != exp {
-                t.common.fatalf("reduce(%d) = %d, expected %d", a, got, exp)
+                t.fatalf("reduce(%d) = %d, expected %d", a, got, exp)
             }
             a += 1
         }
@@ -36,7 +36,7 @@ export function test_field_add(mutable t: &testing::T) {
                     let got = field_add(a, b)
                     let exp = (a + b) % Q
                     if got != exp {
-                        t.common.fatalf("%d + %d = %d, expected %d", a, b, got, exp)
+                        t.fatalf("%d + %d = %d, expected %d", a, b, got, exp)
                     }
                     b += 1
                 }
@@ -56,7 +56,7 @@ export function test_field_sub(mutable t: &testing::T) {
                     let got = field_sub(a, b)
                     let exp = (a - b + Q) % Q
                     if got != exp {
-                        t.common.fatalf("%d - %d = %d, expected %d", a, b, got, exp)
+                        t.fatalf("%d - %d = %d, expected %d", a, b, got, exp)
                     }
                     b += 1
                 }
@@ -76,7 +76,7 @@ export function test_field_mul(mutable t: &testing::T) {
                     let got = field_mul(a, b)
                     let exp = ((a as uint32) * (b as uint32) % Q) as FieldElement
                     if got != exp {
-                        t.common.fatalf("%d * %d = %d, expected %d", a, b, got, exp)
+                        t.fatalf("%d * %d = %d, expected %d", a, b, got, exp)
                     }
                     b += 1
                 }
@@ -93,11 +93,11 @@ export function test_decompress_compress(mutable t: &testing::T) {
             while a < 1 << bits {
                 let f = decompress(a, bits)
                 if f >= Q {
-                    t.common.fatalf("decompress(%d, %d) = %d >= q", a, bits, f)
+                    t.fatalf("decompress(%d, %d) = %d >= q", a, bits, f)
                 }
                 let got = compress(f, bits)
                 if got != a {
-                    t.common.fatalf("compress(decompress(%d, %d), %d) = %d", a, bits, bits, got)
+                    t.fatalf("compress(decompress(%d, %d), %d) = %d", a, bits, bits, got)
                 }
                 a += 1
             }
@@ -107,13 +107,13 @@ export function test_decompress_compress(mutable t: &testing::T) {
             while a < Q {
                 let c = compress(a, bits)
                 if c >= 1 << bits {
-                    t.common.fatalf("compress(%d, %d) = %d >= 2^bits", a, bits, c)
+                    t.fatalf("compress(%d, %d) = %d >= 2^bits", a, bits, c)
                 }
                 let got = decompress(c, bits)
                 let diff = min(a - got, got - a, a - got + Q, got - a + Q)
                 let ceil = Q / (1 << bits)
                 if diff > ceil as FieldElement {
-                    t.common.fatalf("decompress(compress(%d, %d), %d) = %d (diff %d, max diff %d)", a, bits, bits, got, diff, ceil)
+                    t.fatalf("decompress(compress(%d, %d), %d) = %d (diff %d, max diff %d)", a, bits, bits, got, diff, ceil)
                 }
                 a += 1
             }
@@ -146,7 +146,7 @@ export function test_compress(mutable t: &testing::T) {
                     let expected = compress_rat(n as FieldElement, d as uint8)
                     let result = compress(n as FieldElement, d as uint8)
                     if result != expected {
-                        t.common.errorf("compress(%d, %d): got %d, expected %d", n, d, result, expected)
+                        t.errorf("compress(%d, %d): got %d, expected %d", n, d, result, expected)
                     }
                     n += 1
                 }
@@ -181,7 +181,7 @@ export function test_decompress(mutable t: &testing::T) {
                     let expected = decompress_rat(n as uint16, d as uint8)
                     let result = decompress(n as uint16, d as uint8)
                     if result != expected {
-                        t.common.errorf("decompress(%d, %d): got %d, expected %d", n, d, result, expected)
+                        t.errorf("decompress(%d, %d): got %d, expected %d", n, d, result, expected)
                     }
                     n += 1
                 }
@@ -206,32 +206,32 @@ export function test_encode_decode(mutable t: &testing::T) {
     let mutable e1 = ring_compress_and_encode(nil, f, 10)
     let mutable e2 = ring_compress_and_encode10(nil, f)
     if not bytes::equal(e1, e2) {
-        t.common.errorf("ringCompressAndEncode = %x, ringCompressAndEncode10 = %x", e1, e2)
+        t.errorf("ringCompressAndEncode = %x, ringCompressAndEncode10 = %x", e1, e2)
     }
     e1 = ring_compress_and_encode(nil, f, 4)
     e2 = ring_compress_and_encode4(nil, f)
     if not bytes::equal(e1, e2) {
-        t.common.errorf("ringCompressAndEncode = %x, ringCompressAndEncode4 = %x", e1, e2)
+        t.errorf("ringCompressAndEncode = %x, ringCompressAndEncode4 = %x", e1, e2)
     }
     e1 = ring_compress_and_encode(nil, f, 1)
     e2 = ring_compress_and_encode1(nil, f)
     if not bytes::equal(e1, e2) {
-        t.common.errorf("ringCompressAndEncode = %x, ringCompressAndEncode1 = %x", e1, e2)
+        t.errorf("ringCompressAndEncode = %x, ringCompressAndEncode1 = %x", e1, e2)
     }
     let mutable g1 = ring_decode_and_decompress(b[..<ENCODING_SIZE10], 10)
-    let mutable g2 = ring_decode_and_decompress10(b as &[byte; 320])
+    let mutable g2 = ring_decode_and_decompress10(b as &[byte; ENCODING_SIZE10])
     if g1 != g2 {
-        t.common.errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress10 = %v", g1, g2)
+        t.errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress10 = %v", g1, g2)
     }
     g1 = ring_decode_and_decompress(b[..<ENCODING_SIZE4], 4)
-    g2 = ring_decode_and_decompress4(b as &[byte; 128])
+    g2 = ring_decode_and_decompress4(b as &[byte; ENCODING_SIZE4])
     if g1 != g2 {
-        t.common.errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress4 = %v", g1, g2)
+        t.errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress4 = %v", g1, g2)
     }
     g1 = ring_decode_and_decompress(b[..<ENCODING_SIZE1], 1)
-    g2 = ring_decode_and_decompress1(b as &[byte; 32])
+    g2 = ring_decode_and_decompress1(b as &[byte; ENCODING_SIZE1])
     if g1 != g2 {
-        t.common.errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress1 = %v", g1, g2)
+        t.errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress1 = %v", g1, g2)
     }
     {
         let mutable d = 1
@@ -240,25 +240,25 @@ export function test_encode_decode(mutable t: &testing::T) {
             let g = ring_decode_and_decompress(b[..<encoding_size], d as uint8)
             let out = ring_compress_and_encode(nil, g, d as uint8)
             if not bytes::equal(out, b[..<encoding_size]) {
-                t.common.errorf("roundtrip failed for d = %d", d)
+                t.errorf("roundtrip failed for d = %d", d)
             }
             d += 1
         }
     }
-    let mutable g = ring_decode_and_decompress10(b as &[byte; 320])
+    let mutable g = ring_decode_and_decompress10(b as &[byte; ENCODING_SIZE10])
     let mutable out = ring_compress_and_encode10(nil, g)
     if not bytes::equal(out, b[..<ENCODING_SIZE10]) {
-        t.common.errorf("roundtrip failed for specialized 10")
+        t.errorf("roundtrip failed for specialized 10")
     }
-    g = ring_decode_and_decompress4(b as &[byte; 128])
+    g = ring_decode_and_decompress4(b as &[byte; ENCODING_SIZE4])
     out = ring_compress_and_encode4(nil, g)
     if not bytes::equal(out, b[..<ENCODING_SIZE4]) {
-        t.common.errorf("roundtrip failed for specialized 4")
+        t.errorf("roundtrip failed for specialized 4")
     }
-    g = ring_decode_and_decompress1(b as &[byte; 32])
+    g = ring_decode_and_decompress1(b as &[byte; ENCODING_SIZE1])
     out = ring_compress_and_encode1(nil, g)
     if not bytes::equal(out, b[..<ENCODING_SIZE1]) {
-        t.common.errorf("roundtrip failed for specialized 1")
+        t.errorf("roundtrip failed for specialized 1")
     }
 }
 
@@ -283,7 +283,7 @@ export function test_zetas(mutable t: &testing::T) {
     for (k, zeta) in zetas {
         let exp = (&big::Int {}).exp(ζ, big::new_int(bit_rev7(k as uint8) as int64), q)
         if big::new_int(zeta as int64).cmp(exp) != 0 {
-            t.common.errorf("zetas[%d] = %v, expected %v", k, zeta, exp)
+            t.errorf("zetas[%d] = %v, expected %v", k, zeta, exp)
         }
     }
 }
@@ -294,7 +294,7 @@ export function test_gammas(mutable t: &testing::T) {
     for (k, gamma) in gammas {
         let exp = (&big::Int {}).exp(ζ, big::new_int((bit_rev7(k as uint8) as int64) * 2 + 1), q)
         if big::new_int(gamma as int64).cmp(exp) != 0 {
-            t.common.errorf("gammas[%d] = %v, expected %v", k, gamma, exp)
+            t.errorf("gammas[%d] = %v, expected %v", k, gamma, exp)
         }
     }
 }

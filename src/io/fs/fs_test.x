@@ -38,7 +38,7 @@ export function test_valid_path(mutable t: &testing::T) {
     for tt in is_valid_path_tests {
         let ok = valid_path(tt.name)
         if ok != tt.ok {
-            t.common.errorf("ValidPath(%q) = %v, want %v", tt.name, ok, tt.ok)
+            t.errorf("ValidPath(%q) = %v, want %v", tt.name, ok, tt.ok)
         }
     }
 }

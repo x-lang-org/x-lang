@@ -52,7 +52,7 @@ export function (t: &Target).can_use_plugins() -> boolean {
     return t.can_use_plugins_field
 }
 
-export function (mutable t: &Target).is_elf() -> boolean {
+export function (mutable t: &Target).is_elf_inner() -> boolean {
     t.must_set_head_type()
     return t.is_elf
 }

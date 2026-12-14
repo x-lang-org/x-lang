@@ -6,7 +6,9 @@
 module unix
 
 import syscall
+import unsafe as _
 
+//go:linkname kernel_version internal/syscall/unix.KernelVersion
 // kernel_version returns major and minor kernel version numbers
 // parsed from the syscall.Uname's Release field, or (0, 0) if
 // the version can't be obtained or parsed.

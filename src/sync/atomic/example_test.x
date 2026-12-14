@@ -8,7 +8,9 @@ module atomic_test
 import sync
 import sync.atomic
 import time
+import unsafe as _
 
+//go:linkname load_config sync/atomic.loadConfig
 function load_config() -> {string: string} {
     return ({string: string})::new()
 }
@@ -17,6 +19,7 @@ function requests() -> Channel<integer> {
     return Channel<integer>::new()
 }
 
+//go:linkname example_value_config sync/atomic.ExampleValue_config
 // The following example shows how to use Value for periodic program config updates
 // and propagation of the changes to worker tasks.
 export function example_value_config() {
@@ -42,6 +45,7 @@ export function example_value_config() {
     }
 }
 
+//go:linkname example_value_read_mostly sync/atomic.ExampleValue_readMostly
 // The following example shows how to maintain a scalable frequently read,
 // but infrequently updated data structure using copy-on-write idiom.
 export function example_value_read_mostly() {

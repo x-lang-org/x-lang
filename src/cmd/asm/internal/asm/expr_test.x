@@ -55,13 +55,13 @@ export function test_expr(mutable t: &testing::T) {
         p.start(lex::tokenize(test.input))
         let result = p.expr() as int64
         if result != test.output {
-            t.common.errorf("%d: %q evaluated to %d; expected %d", i, test.input, result, test.output)
+            t.errorf("%d: %q evaluated to %d; expected %d", i, test.input, result, test.output)
         }
         let tok = p.next()
         if test.at_eof and tok.scan_token != scanner::EOF {
-            t.common.errorf("%d: %q: at EOF got %s", i, test.input, tok)
+            t.errorf("%d: %q: at EOF got %s", i, test.input, tok)
         } else if not test.at_eof and tok.scan_token == scanner::EOF {
-            t.common.errorf("%d: %q: expected not EOF but at EOF", i, test.input)
+            t.errorf("%d: %q: expected not EOF but at EOF", i, test.input)
         }
     }
 }
@@ -94,12 +94,12 @@ export function test_bad_expr(mutable t: &testing::T) {
         let err = run_bad_test(i, test, t)
         if err == nil {
             if test.error != "" {
-                t.common.errorf("#%d: %q: expected error %q; got none", i, test.input, test.error)
+                t.errorf("#%d: %q: expected error %q; got none", i, test.input, test.error)
             }
             continue
         }
         if not strings::contains(err.error(), test.error) {
-            t.common.errorf("#%d: expected error %q; got %q", i, test.error, err)
+            t.errorf("#%d: expected error %q; got %q", i, test.error, err)
             continue
         }
     }

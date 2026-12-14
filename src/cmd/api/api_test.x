@@ -16,7 +16,7 @@ import strings
 import sync
 import testing
 
-let flag_check = flag::bool("check", false, "run API checks")
+let flag_check = flag::bool_val("check", false, "run API checks")
 
 export function test_main(mutable m: &testing::M) {
     flag::parse()
@@ -27,21 +27,21 @@ export function test_main(mutable m: &testing::M) {
     os::exit(m.run())
 }
 
-let update_golden = flag::bool("updategolden", false, "update golden files")
+let update_golden = flag::bool_val("updategolden", false, "update golden files")
 
 export function test_golden(mutable t: &testing::T) {
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     testenv::must_have_go_build(t)
     let (mutable td, mutable err) = os::open("testdata/src/pkg")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fis: [os::FileInfo] = nil
     (fis, err) = td.readdir(0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for fi in fis {
         if not fi.is_dir() {
@@ -51,14 +51,14 @@ export function test_golden(mutable t: &testing::T) {
         let mutable w = new_walker(nil, "testdata/src/pkg")
         let (pkg, mutable err) = w.import_(fi.name())
         if err != nil {
-            t.common.fatalf("import %s: %v", fi.name(), err)
+            t.fatalf("import %s: %v", fi.name(), err)
         }
         w.export(pkg)
         if *update_golden {
             os::remove(golden_file)
             let (mutable f, err) = os::create(golden_file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for feat in w.features() {
                 fmt::fprintf(f, "%s\n", feat)
@@ -68,7 +68,7 @@ export function test_golden(mutable t: &testing::T) {
         let mutable bs: [byte] = nil
         (bs, err) = os::read_file(golden_file)
         if err != nil {
-            t.common.fatalf("opening golden.txt for package %q: %v", fi.name(), err)
+            t.fatalf("opening golden.txt for package %q: %v", fi.name(), err)
         }
         let wanted = strings::split(bs as string, "\n")
         slices::sort(wanted)
@@ -78,19 +78,19 @@ export function test_golden(mutable t: &testing::T) {
             }
             let (_, ok) = w.features_field[feature]
             if not ok {
-                t.common.errorf("package %s: missing feature %q", fi.name(), feature)
+                t.errorf("package %s: missing feature %q", fi.name(), feature)
             }
             w.features_field.remove(feature)
         }
         for feature in w.features() {
-            t.common.errorf("package %s: extra feature not in golden file: %q", fi.name(), feature)
+            t.errorf("package %s: extra feature not in golden file: %q", fi.name(), feature)
         }
     }
 }
 
 export function test_compare_api(mutable t: &testing::T) {
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     let tests: [struct { name: string, features: [string], required: [string], exception: [string], ok: boolean, out: string }] = [struct { name: string, features: [string], required: [string], exception: [string], ok: boolean, out: string } {
         name: "equal",
@@ -134,12 +134,12 @@ export function test_compare_api(mutable t: &testing::T) {
         let mutable buf = &strings::Builder {}
         let got_ok = compare_api(buf, tt.features, tt.required, tt.exception)
         if got_ok != tt.ok {
-            t.common.errorf("%s: ok = %v; want %v", tt.name, got_ok, tt.ok)
+            t.errorf("%s: ok = %v; want %v", tt.name, got_ok, tt.ok)
         }
         {
             let got = buf.string()
             if got != tt.out {
-                t.common.errorf("%s: output differs\nGOT:\n%s\nWANT:\n%s", tt.name, got, tt.out)
+                t.errorf("%s: output differs\nGOT:\n%s\nWANT:\n%s", tt.name, got, tt.out)
             }
         }
     }
@@ -147,7 +147,7 @@ export function test_compare_api(mutable t: &testing::T) {
 
 export function test_skip_internal(mutable t: &testing::T) {
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     let tests: [struct { pkg: string, want: boolean }] = [
         struct { pkg: string, want: boolean } { pkg: "net/http", want: true },
@@ -160,7 +160,7 @@ export function test_skip_internal(mutable t: &testing::T) {
     for tt in tests {
         let got = not internal_pkg.match_string(tt.pkg)
         if got != tt.want {
-            t.common.errorf("%s is internal = %v; want %v", tt.pkg, got, tt.want)
+            t.errorf("%s is internal = %v; want %v", tt.pkg, got, tt.want)
         }
     }
 }
@@ -180,7 +180,7 @@ export function benchmark_all(mutable b: &testing::B) {
                         }
                     }
                     if err != nil {
-                        b.common.fatalf("import %s (%s-%s): %v", name, context.goos, context.goarch, err)
+                        b.fatalf("import %s (%s-%s): %v", name, context.goos, context.goarch, err)
                     }
                     w.export(pkg)
                 }
@@ -205,10 +205,10 @@ let warmup_cache = sync::once_func(function() {
 
 export function test_issue21181(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping with -short")
+        t.skip("skipping with -short")
     }
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     testenv::must_have_go_build(t)
     warmup_cache()
@@ -216,7 +216,7 @@ export function test_issue21181(mutable t: &testing::T) {
         let mutable w = new_walker(context, "testdata/src/issue21181")
         let (pkg, err) = w.import_("p")
         if err != nil {
-            t.common.fatalf("import %s (%s-%s): %v", "p", context.goos, context.goarch, err)
+            t.fatalf("import %s (%s-%s): %v", "p", context.goos, context.goarch, err)
         }
         w.export(pkg)
     }
@@ -224,10 +224,10 @@ export function test_issue21181(mutable t: &testing::T) {
 
 export function test_issue29837(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping with -short")
+        t.skip("skipping with -short")
     }
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     testenv::must_have_go_build(t)
     warmup_cache()
@@ -237,7 +237,7 @@ export function test_issue29837(mutable t: &testing::T) {
         {
             let (_, nogo) = try_as<&build::NoGoError>(err)
             if not nogo {
-                t.common.errorf("expected *build.NoGoError, got %T", err)
+                t.errorf("expected *build.NoGoError, got %T", err)
             }
         }
     }
@@ -245,7 +245,7 @@ export function test_issue29837(mutable t: &testing::T) {
 
 export function test_issue41358(mutable t: &testing::T) {
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     testenv::must_have_go_build(t)
     let mutable context = &build::Context {}
@@ -254,24 +254,24 @@ export function test_issue41358(mutable t: &testing::T) {
     let w = new_walker(context, context.dir)
     for pkg in w.std_packages {
         if strings::has_prefix(pkg, "vendor/") or strings::has_prefix(pkg, "golang.org/x/") {
-            t.common.fatalf("stdPackages contains unexpected package %s", pkg)
+            t.fatalf("stdPackages contains unexpected package %s", pkg)
         }
     }
 }
 
 export function test_issue64958(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping with -short")
+        t.skip("skipping with -short")
     }
     if *flag_check {
-        t.common.skip("skipping with -check set")
+        t.skip("skipping with -check set")
     }
     testenv::must_have_go_build(t)
     defer function() {
         {
             let x = recover()
             if x != nil {
-                t.common.errorf("expected no panic; recovered %v", x)
+                t.errorf("expected no panic; recovered %v", x)
             }
         }
     }()
@@ -279,7 +279,7 @@ export function test_issue64958(mutable t: &testing::T) {
         let mutable w = new_walker(context, "testdata/src/issue64958")
         let (pkg, err) = w.import_from_inner("p", "", 0)
         if err != nil {
-            t.common.errorf("expected no error importing; got %T", err)
+            t.errorf("expected no error importing; got %T", err)
         }
         w.export(pkg)
     }
@@ -287,7 +287,7 @@ export function test_issue64958(mutable t: &testing::T) {
 
 export function test_check(mutable t: &testing::T) {
     if not (*flag_check) {
-        t.common.skip("-check not specified")
+        t.skip("-check not specified")
     }
     testenv::must_have_go_build(t)
     check(t)

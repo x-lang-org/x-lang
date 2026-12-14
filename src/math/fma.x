@@ -6,6 +6,7 @@
 module math
 
 import math.bits
+import unsafe as _
 
 function zero(x: uint64) -> uint64 {
     if x == 0 {
@@ -95,6 +96,7 @@ function split(b: uint64) -> (uint32, int32, uint64) {
     return (sign, exp, mantissa)
 }
 
+//go:linkname fma math.FMA
 // fma returns x * y + z, computed with only one rounding.
 // (That is, FMA returns the fused multiply-add of x, y, and z.)
 export function fma(x: float, y: float, z: float) -> float {

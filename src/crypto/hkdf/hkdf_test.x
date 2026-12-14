@@ -209,26 +209,26 @@ export function test_hkdf(mutable t: &testing::T) {
     for (i, tt) in hkdf_tests {
         let (prk, mutable err) = extract(tt.hash, tt.master, tt.salt)
         if err != nil {
-            t.common.errorf("test %d: PRK extraction failed: %v", i, err)
+            t.errorf("test %d: PRK extraction failed: %v", i, err)
         }
         if not bytes::equal(prk, tt.prk) {
-            t.common.errorf("test %d: incorrect PRK: have %v, need %v.", i, prk, tt.prk)
+            t.errorf("test %d: incorrect PRK: have %v, need %v.", i, prk, tt.prk)
         }
-        let mutable key: [byte] = nil
+        let mutable key_1: [byte] = nil
         (key, err) = key(tt.hash, tt.master, tt.salt, tt.info as string, tt.out.length())
         if err != nil {
-            t.common.errorf("test %d: key derivation failed: %v", i, err)
+            t.errorf("test %d: key derivation failed: %v", i, err)
         }
-        if not bytes::equal(key, tt.out) {
-            t.common.errorf("test %d: incorrect output: have %v, need %v.", i, key, tt.out)
+        if not bytes::equal(key_1, tt.out) {
+            t.errorf("test %d: incorrect output: have %v, need %v.", i, key_1, tt.out)
         }
         let mutable expanded: [byte] = nil
         (expanded, err) = expand(tt.hash, prk, tt.info as string, tt.out.length())
         if err != nil {
-            t.common.errorf("test %d: key expansion failed: %v", i, err)
+            t.errorf("test %d: key expansion failed: %v", i, err)
         }
         if not bytes::equal(expanded, tt.out) {
-            t.common.errorf("test %d: incorrect output from Expand: have %v, need %v.", i, expanded, tt.out)
+            t.errorf("test %d: incorrect output from Expand: have %v, need %v.", i, expanded, tt.out)
         }
     }
 }
@@ -240,11 +240,11 @@ export function test_hkdf_limit(mutable t: &testing::T) {
     let limit = hash().size() * 255
     let (out, mutable err) = key(hash, master, nil, info, limit)
     if err != nil or out.length() != limit {
-        t.common.errorf("key derivation failed: %v", err)
+        t.errorf("key derivation failed: %v", err)
     }
     (_, err) = key(hash, master, nil, info, limit + 1)
     if err == nil {
-        t.common.error("expected key derivation to fail, but it succeeded")
+        t.error("expected key derivation to fail, but it succeeded")
     }
 }
 
@@ -275,7 +275,7 @@ function benchmark_hkdf(hasher: () -> hash::Hash, block: integer, mutable b: &te
         while i < b.n {
             let (_, err) = key(hasher, master, salt, info, hasher().size())
             if err != nil {
-                b.common.errorf("failed to derive key: %v", err)
+                b.errorf("failed to derive key: %v", err)
             }
             i += 1
         }
@@ -284,7 +284,7 @@ function benchmark_hkdf(hasher: () -> hash::Hash, block: integer, mutable b: &te
 
 export function test_fips_service_indicator(mutable t: &testing::T) {
     if boring::ENABLED {
-        t.common.skip("in BoringCrypto mode HMAC is not from the Go FIPS module")
+        t.skip("in BoringCrypto mode HMAC is not from the Go FIPS module")
     }
     fips140::reset_service_indicator()
     let (_, mutable err) = key(sha256::new, "YELLOW SUBMARINE" as [byte], nil, "", 32)
@@ -292,7 +292,7 @@ export function test_fips_service_indicator(mutable t: &testing::T) {
         panic(err)
     }
     if not fips140::service_indicator() {
-        t.common.error("FIPS service indicator should be set")
+        t.error("FIPS service indicator should be set")
     }
     fips140::reset_service_indicator()
     (_, err) = key(sha256::new, "key" as [byte], nil, "", 32)
@@ -300,7 +300,7 @@ export function test_fips_service_indicator(mutable t: &testing::T) {
         panic(err)
     }
     if fips140::service_indicator() {
-        t.common.error("FIPS service indicator should not be set")
+        t.error("FIPS service indicator should not be set")
     }
     fips140::reset_service_indicator()
     (_, err) = key(sha256::new, "YELLOW SUBMARINE" as [byte], "salt" as [byte], "info", 32)
@@ -308,6 +308,6 @@ export function test_fips_service_indicator(mutable t: &testing::T) {
         panic(err)
     }
     if not fips140::service_indicator() {
-        t.common.error("FIPS service indicator should be set")
+        t.error("FIPS service indicator should be set")
     }
 }

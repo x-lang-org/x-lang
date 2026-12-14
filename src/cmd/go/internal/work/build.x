@@ -36,17 +36,17 @@ function init() {
     add_cover_flags(cmd_install, nil)
 }
 
-let mutable forced_asmflags: [string] = nil
+let mutable forced_asmflags: [string]
 
-let mutable forced_gcflags: [string] = nil
+let mutable forced_gcflags: [string]
 
-let mutable forced_ldflags: [string] = nil
+let mutable forced_ldflags: [string]
 
-let mutable forced_gccgoflags: [string] = nil
+let mutable forced_gccgoflags: [string]
 
 export let mutable build_toolchain: Toolchain = NoToolchain {}
 
-let mutable ld_buildmode: string = ""
+let mutable ld_buildmode: string
 
 // BuildCompiler implements flag.Var.
 // It implements Set by updating both
@@ -159,7 +159,7 @@ export function (mutable v: &TagsFlag).set(s: string) -> Error {
     if strings::contains(s, " ") or strings::contains(s, "'") {
         return (v as &base::StringsFlag).set(s)
     }
-    *v = []
+    *v = nil as [string]
     for s in strings::split_seq(s, ",") {
         if s != "" {
             *v = (*v).appending(s)
@@ -551,7 +551,7 @@ function install_outside_module(mutable ld: &modload::Loader, ctx: context::Cont
 // simulator, it is typically go_GOOS_GOARCH_exec, with
 // the target GOOS and GOARCH substituted.
 // The -exec flag overrides these defaults.
-export let mutable exec_cmd: [string] = nil
+export let mutable exec_cmd: [string]
 
 // find_exec_cmd derives the value of ExecCmd to use.
 // It returns that value and leaves ExecCmd set for direct use.

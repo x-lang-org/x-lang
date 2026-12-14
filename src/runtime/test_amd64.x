@@ -5,4 +5,7 @@
 // Translated from go1.27.5 src/runtime/test_amd64.go
 module runtime
 
+import unsafe as _
+
+//go:linkname test_sp_write runtime.testSPWrite
 extern function test_sp_write()

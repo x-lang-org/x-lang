@@ -22,7 +22,7 @@ export function test_mud(mutable t: &testing::T) {
             if rnd.intn(10) == 0 {
                 r = l
             }
-            t.common.log(l, r, area)
+            t.log(l, r, area)
             mud.add(l, r, area)
             mass += area
             let mutable hmass = 0.0
@@ -30,7 +30,7 @@ export function test_mud(mutable t: &testing::T) {
                 hmass += val
             }
             if not aeq(mass, hmass) {
-                t.common.fatalf("want mass %g, got %g", mass, hmass)
+                t.fatalf("want mass %g, got %g", mass, hmass)
             }
             {
                 let mutable j = 0.0
@@ -39,10 +39,10 @@ export function test_mud(mutable t: &testing::T) {
                     let (l, u, ok) = mud.approx_inv_cumulative_sum()
                     let (inv, ok2) = mud.inv_cumulative_sum(j)
                     if not ok or not ok2 {
-                        t.common.fatalf("inverse cumulative sum failed: approx %v, exact %v", ok, ok2)
+                        t.fatalf("inverse cumulative sum failed: approx %v, exact %v", ok, ok2)
                     }
                     if not (l <= inv and inv < u) {
-                        t.common.fatalf("inverse(%g) = %g, not ∈ [%g, %g)", j, inv, l, u)
+                        t.fatalf("inverse(%g) = %g, not ∈ [%g, %g)", j, inv, l, u)
                     }
                     j += mass * 0.099
                 }
@@ -75,20 +75,20 @@ export function test_mud_tracking(mutable t: &testing::T) {
                     let (inv, ok2) = mud.inv_cumulative_sum(track_mass)
                     if mass < track_mass {
                         if ok {
-                            t.common.errorf("approx(%g) = [%g, %g), but mass = %g", track_mass, l, u, mass)
+                            t.errorf("approx(%g) = [%g, %g), but mass = %g", track_mass, l, u, mass)
                         }
                         if ok2 {
-                            t.common.errorf("exact(%g) = %g, but mass = %g", track_mass, inv, mass)
+                            t.errorf("exact(%g) = %g, but mass = %g", track_mass, inv, mass)
                         }
                     } else {
                         if not ok {
-                            t.common.errorf("approx(%g) failed, but mass = %g", track_mass, mass)
+                            t.errorf("approx(%g) failed, but mass = %g", track_mass, mass)
                         }
                         if not ok2 {
-                            t.common.errorf("exact(%g) failed, but mass = %g", track_mass, mass)
+                            t.errorf("exact(%g) failed, but mass = %g", track_mass, mass)
                         }
                         if ok and ok2 and not (l <= inv and inv < u) {
-                            t.common.errorf("inverse(%g) = %g, not ∈ [%g, %g)", track_mass, inv, l, u)
+                            t.errorf("inverse(%g) = %g, not ∈ [%g, %g)", track_mass, inv, l, u)
                         }
                     }
                     i += 1

@@ -8,9 +8,12 @@ module time
 
 import internal.strconv
 import syscall.js
+import unsafe as _
 
+//go:linkname platform_zone_sources time.platformZoneSources
 let platform_zone_sources = ["/usr/share/zoneinfo/", "/usr/share/lib/zoneinfo/", "/usr/lib/locale/TZ/"]
 
+//go:linkname init_local time.initLocal
 function init_local() {
     local_loc.name = "Local"
     let mutable z = Zone {}

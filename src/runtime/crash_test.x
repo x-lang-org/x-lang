@@ -28,11 +28,14 @@ import strings
 import sync
 import testing
 import time
+import unsafe as _
 
-let mutable to_remove: [string] = nil
+//go:linkname to_remove runtime.toRemove
+let mutable to_remove: [string]
 
 const ENTRYPOINT_VAR = "RUNTIME_TEST_ENTRYPOINT"
 
+//go:linkname test_main runtime.TestMain
 export function test_main(mutable m: &testing::M) {
     {
         let entrypoint = os::getenv(ENTRYPOINT_VAR)
@@ -67,7 +70,7 @@ export function test_main(mutable m: &testing::M) {
     os::exit(status)
 }
 
-let mutable testprog = struct { export mutex: sync::Mutex, dir: string, target: {string: &Buildexe} } {}
+let mutable testprog: struct { export mutex: sync::Mutex, dir: string, target: {string: &Buildexe} }
 
 struct Buildexe {
     once: sync::Once,
@@ -75,29 +78,32 @@ struct Buildexe {
     err: Error,
 }
 
+//go:linkname run_test_prog runtime.runTestProg
 function run_test_prog(mutable t: &testing::T, binary: string, name: string, env: [string]...) -> string {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     testenv::must_have_go_build(t)
-    t.common.helper()
+    t.helper()
     let (exe, err) = build_test_prog(t, binary)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return run_built_test_prog(t, exe, name, env...)
 }
 
+//go:linkname run_built_test_prog runtime.runBuiltTestProg
 function run_built_test_prog(mutable t: &testing::T, exe: string, name: string, env: [string]...) -> string {
-    t.common.helper()
+    t.helper()
     let (out, _) = run_built_test_prog_err(t, exe, name, env...)
     return out
 }
 
+//go:linkname run_built_test_prog_err runtime.runBuiltTestProgErr
 function run_built_test_prog_err(mutable t: &testing::T, exe: string, name: string, env: [string]...) -> (string, Error) {
-    t.common.helper()
+    t.helper()
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     let start = time::now()
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, exe, name))
@@ -107,34 +113,36 @@ function run_built_test_prog_err(mutable t: &testing::T, exe: string, name: stri
     }
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.logf("%v (%v): ok", cmd, time::since(start))
+        t.logf("%v (%v): ok", cmd, time::since(start))
     } else {
         {
             let (_, ok) = try_as<&exec::ExitError>(err)
             if ok {
-                t.common.logf("%v: %v", cmd, err)
+                t.logf("%v: %v", cmd, err)
             } else if errors::is(err, exec::err_wait_delay) {
-                t.common.fatalf("%v: %v: output pipes not closed after waiting %v", cmd, err, cmd.wait_delay)
+                t.fatalf("%v: %v: output pipes not closed after waiting %v", cmd, err, cmd.wait_delay)
             } else {
-                t.common.fatalf("%v failed to start: %v", cmd, err)
+                t.fatalf("%v failed to start: %v", cmd, err)
             }
         }
     }
     return (out as string, err)
 }
 
+//go:linkname serialize_build runtime.serializeBuild
 let serialize_build = Channel<boolean>::new(2)
 
+//go:linkname build_test_prog runtime.buildTestProg
 function build_test_prog(mutable t: &testing::T, binary: string, mutable flags: [string]...) -> (string, Error) {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     testenv::must_have_go_build(t)
     testprog.mutex.lock()
     if testprog.dir == "" {
         let (dir, err) = os::mkdir_temp("", "go-build")
         if err != nil {
-            t.common.fatalf("failed to create temp directory: %v", err)
+            t.fatalf("failed to create temp directory: %v", err)
         }
         testprog.dir = dir
         to_remove = to_remove.appending(dir)
@@ -171,14 +179,14 @@ function build_test_prog(mutable t: &testing::T, binary: string, mutable flags: 
         let exe = filepath::join(dir, name + ".exe")
         let start = time::now()
         let mutable cmd = exec::command(testenv::go_tool_path(t), ["build", "-o", exe].extend(flags)...)
-        t.common.logf("running %v", cmd)
+        t.logf("running %v", cmd)
         cmd.dir = "testdata/" + binary
         cmd = testenv::clean_cmd_env(cmd)
         let (out, err) = cmd.combined_output()
         if err != nil {
             target.err = fmt::errorf("building %s %v: %v\n%s", binary, flags, err, out)
         } else {
-            t.common.logf("built %v in %v", name, time::since(start))
+            t.logf("built %v in %v", name, time::since(start))
             target.exe = exe
             target.err = nil
         }
@@ -186,15 +194,17 @@ function build_test_prog(mutable t: &testing::T, binary: string, mutable flags: 
     return (target.exe, target.err)
 }
 
+//go:linkname test_vdso runtime.TestVDSO
 export function test_vdso(mutable t: &testing::T) {
     t.parallel()
     let output = run_test_prog(t, "testprog", "SignalInVDSO")
     let want = "success\n"
     if output != want {
-        t.common.fatalf("output:\n%s\n\nwanted:\n%s", output, want)
+        t.fatalf("output:\n%s\n\nwanted:\n%s", output, want)
     }
 }
 
+//go:linkname test_crash_handler_inner runtime.testCrashHandler
 function test_crash_handler_inner(mutable t: &testing::T, cgo: boolean) {
     struct CrashTest {
         export cgo: boolean,
@@ -202,7 +212,7 @@ function test_crash_handler_inner(mutable t: &testing::T, cgo: boolean) {
     let mutable output: string = ""
     if cgo {
         if runtime::GOOS == "freebsd" and race::ENABLED {
-            t.common.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
+            t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
         }
         output = run_test_prog(t, "testprogcgo", "Crash")
     } else {
@@ -210,162 +220,183 @@ function test_crash_handler_inner(mutable t: &testing::T, cgo: boolean) {
     }
     let want = "main: recovered done\nnew-thread: recovered done\nsecond-new-thread: recovered done\nmain-again: recovered done\n"
     if output != want {
-        t.common.fatalf("output:\n%s\n\nwanted:\n%s", output, want)
+        t.fatalf("output:\n%s\n\nwanted:\n%s", output, want)
     }
 }
 
+//go:linkname test_crash_handler runtime.TestCrashHandler
 export function test_crash_handler(t: &testing::T) {
     test_crash_handler_inner(t, false)
 }
 
+//go:linkname deadlock_build_types runtime.deadlockBuildTypes
 let deadlock_build_types = testenv::SpecialBuildTypes { cgo: false, asan: asan::ENABLED, msan: msan::ENABLED, race: race::ENABLED }
 
+//go:linkname test_deadlock runtime.testDeadlock
 function test_deadlock(mutable t: &testing::T, name: string) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", name)
     let want = "fatal error: all goroutines are asleep - deadlock!\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_simple_deadlock runtime.TestSimpleDeadlock
 export function test_simple_deadlock(t: &testing::T) {
     test_deadlock(t, "SimpleDeadlock")
 }
 
+//go:linkname test_init_deadlock runtime.TestInitDeadlock
 export function test_init_deadlock(t: &testing::T) {
     test_deadlock(t, "InitDeadlock")
 }
 
+//go:linkname test_locked_deadlock runtime.TestLockedDeadlock
 export function test_locked_deadlock(t: &testing::T) {
     test_deadlock(t, "LockedDeadlock")
 }
 
+//go:linkname test_locked_deadlock2 runtime.TestLockedDeadlock2
 export function test_locked_deadlock2(t: &testing::T) {
     test_deadlock(t, "LockedDeadlock2")
 }
 
+//go:linkname test_goexit_deadlock runtime.TestGoexitDeadlock
 export function test_goexit_deadlock(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "GoexitDeadlock")
     let want = "no goroutines (main called runtime.Goexit) - deadlock!"
     if not strings::contains(output, want) {
-        t.common.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
+        t.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
     }
 }
 
+//go:linkname test_stack_overflow runtime.TestStackOverflow
 export function test_stack_overflow(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "StackOverflow")
     let want = ["runtime: goroutine stack exceeds 1474560-byte limit\n", "fatal error: stack overflow", "runtime: sp=", "stack=["]
     if not strings::has_prefix(output, want[0]) {
-        t.common.errorf("output does not start with %q", want[0])
+        t.errorf("output does not start with %q", want[0])
     }
     for s in want[1..] {
         if not strings::contains(output, s) {
-            t.common.errorf("output does not contain %q", s)
+            t.errorf("output does not contain %q", s)
         }
     }
-    if t.common.failed() {
-        t.common.logf("output:\n%s", output)
+    if t.failed() {
+        t.logf("output:\n%s", output)
     }
 }
 
+//go:linkname test_thread_exhaustion runtime.TestThreadExhaustion
 export function test_thread_exhaustion(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "ThreadExhaustion")
     let want = "runtime: program exceeds 10-thread limit\nfatal error: thread exhaustion"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recursive_panic runtime.TestRecursivePanic
 export function test_recursive_panic(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic")
     let want = "wrap: bad\npanic: again\n\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recursive_panic2 runtime.TestRecursivePanic2
 export function test_recursive_panic2(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic2")
     let want = "first panic\nsecond panic\npanic: third panic\n\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recursive_panic3 runtime.TestRecursivePanic3
 export function test_recursive_panic3(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic3")
     let want = "panic: first panic\n\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recursive_panic4 runtime.TestRecursivePanic4
 export function test_recursive_panic4(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic4")
     let want = "panic: first panic [recovered]\n\tpanic: second panic\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recursive_panic5 runtime.TestRecursivePanic5
 export function test_recursive_panic5(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic5")
     let want = "first panic\nsecond panic\npanic: third panic\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_repanicked_panic runtime.TestRepanickedPanic
 export function test_repanicked_panic(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RepanickedPanic")
     let want = "panic: message [recovered, repanicked]\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_repanicked_middle_panic runtime.TestRepanickedMiddlePanic
 export function test_repanicked_middle_panic(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RepanickedMiddlePanic")
     let want = "panic: inner [recovered]\n\tpanic: middle [recovered, repanicked]\n\tpanic: outer\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_repanicked_panic_sandwich runtime.TestRepanickedPanicSandwich
 export function test_repanicked_panic_sandwich(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RepanickedPanicSandwich")
     let want = "panic: outer [recovered]\n\tpanic: inner [recovered]\n\tpanic: outer\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_double_panic_with_same_value runtime.TestDoublePanicWithSameValue
 export function test_double_panic_with_same_value(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "DoublePanicWithSameValue")
     let want = "panic: message\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_goexit_crash runtime.TestGoexitCrash
 export function test_goexit_crash(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "GoexitExit")
     let want = "no goroutines (main called runtime.Goexit) - deadlock!"
     if not strings::contains(output, want) {
-        t.common.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
+        t.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
     }
 }
 
+//go:linkname test_goexit_defer runtime.TestGoexitDefer
 export function test_goexit_defer(mutable t: &testing::T) {
     let c = Channel<struct {}>::new()
     concurrently { function() {
         defer function() {
             let r = recover()
             if r != nil {
-                t.common.errorf("non-nil recover during Goexit")
+                t.errorf("non-nil recover during Goexit")
             }
             c.send(struct {})
         }()
@@ -374,50 +405,56 @@ export function test_goexit_defer(mutable t: &testing::T) {
     c.receive()
 }
 
+//go:linkname test_go_nil runtime.TestGoNil
 export function test_go_nil(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "GoNil")
     let want = "go of nil func value"
     if not strings::contains(output, want) {
-        t.common.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
+        t.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
     }
 }
 
+//go:linkname test_main_goroutine_id runtime.TestMainGoroutineID
 export function test_main_goroutine_id(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "MainGoroutineID")
     let want = "panic: test\n\ngoroutine 1 [running]:\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_no_helper_goroutines runtime.TestNoHelperGoroutines
 export function test_no_helper_goroutines(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "NoHelperGoroutines")
     let matches = regexp::must_compile("goroutine [0-9]+ \\[").find_all_string_submatch(output, -1)
     if matches.length() != 1 or matches[0][0] != "goroutine 1 [" {
-        t.common.fatalf("want to see only goroutine 1, see:\n%s", output)
+        t.fatalf("want to see only goroutine 1, see:\n%s", output)
     }
 }
 
+//go:linkname test_breakpoint runtime.TestBreakpoint
 export function test_breakpoint(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "Breakpoint")
     let want = "runtime.Breakpoint("
     if not strings::contains(output, want) {
-        t.common.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
+        t.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
     }
 }
 
+//go:linkname test_goexit_in_panic runtime.TestGoexitInPanic
 export function test_goexit_in_panic(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "GoexitInPanic")
     let want = "fatal error: no goroutines (main called runtime.Goexit) - deadlock!"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_runtime_panic_with_runtime_error runtime.TestRuntimePanicWithRuntimeError
 // Issue 14965: Runtime panics should be of type runtime.Error
 export function test_runtime_panic_with_runtime_error(mutable t: &testing::T) {
-    let test_cases: [() -> unit; 6] = [function() {
+    let test_cases = ([() -> unit; 6]) { function() {
         let mutable m: {uint64: boolean} = nil
         m[1234] = true
     }, function() {
@@ -436,18 +473,19 @@ export function test_runtime_panic_with_runtime_error(mutable t: &testing::T) {
         _ = Channel<boolean>::new(n)
     }, function() {
         (nil as Channel<boolean>).close()
-    }]
+    } }
     for (i, fn) in test_cases {
         let got = panic_value(fn)
         {
             let (_, ok) = try_as<runtime::ErrorValue>(got)
             if not ok {
-                t.common.errorf("test #%d: recovered value %v(type %T) does not implement runtime.Error", i, got, got)
+                t.errorf("test #%d: recovered value %v(type %T) does not implement runtime.Error", i, got, got)
             }
         }
     }
 }
 
+//go:linkname panic_value runtime.panicValue
 function panic_value(fn: () -> unit) -> any {
     let mutable recovered: any = nil
     defer function() {
@@ -457,105 +495,116 @@ function panic_value(fn: () -> unit) -> any {
     return recovered
 }
 
+//go:linkname test_panic_after_goexit runtime.TestPanicAfterGoexit
 export function test_panic_after_goexit(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "PanicAfterGoexit")
     let want = "panic: hello"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recovered_panic_after_goexit runtime.TestRecoveredPanicAfterGoexit
 export function test_recovered_panic_after_goexit(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "RecoveredPanicAfterGoexit")
     let want = "fatal error: no goroutines (main called runtime.Goexit) - deadlock!"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recover_before_panic_after_goexit runtime.TestRecoverBeforePanicAfterGoexit
 export function test_recover_before_panic_after_goexit(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     t.parallel()
     let output = run_test_prog(t, "testprog", "RecoverBeforePanicAfterGoexit")
     let want = "fatal error: no goroutines (main called runtime.Goexit) - deadlock!"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_recover_before_panic_after_goexit2 runtime.TestRecoverBeforePanicAfterGoexit2
 export function test_recover_before_panic_after_goexit2(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     t.parallel()
     let output = run_test_prog(t, "testprog", "RecoverBeforePanicAfterGoexit2")
     let want = "fatal error: no goroutines (main called runtime.Goexit) - deadlock!"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_netpoll_deadlock runtime.TestNetpollDeadlock
 export function test_netpoll_deadlock(mutable t: &testing::T) {
     t.parallel()
     let output = run_test_prog(t, "testprognet", "NetpollDeadlock")
     let want = "done\n"
     if not strings::has_suffix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_panic_traceback runtime.TestPanicTraceback
 export function test_panic_traceback(mutable t: &testing::T) {
     t.parallel()
     let mutable output = run_test_prog(t, "testprog", "PanicTraceback")
     let want = "panic: hello\n\tpanic: panic pt2\n\tpanic: panic pt1\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
     let fns = ["main.pt1.func1", "panic", "main.pt2.func1", "panic", "main.pt2", "main.pt1"]
     for fn in fns {
         let mutable re = regexp::must_compile("(?m)^" + regexp::quote_meta(fn) + "\\(.*\\n")
         let idx = re.find_string_index(output)
         if idx == nil {
-            t.common.fatalf("expected %q function in traceback:\n%s", fn, output)
+            t.fatalf("expected %q function in traceback:\n%s", fn, output)
         }
         output = output[idx[1]..]
     }
 }
 
+//go:linkname test_panic_deadlock runtime.testPanicDeadlock
 function test_panic_deadlock(mutable t: &testing::T, name: string, want: string) {
     let output = run_test_prog(t, "testprog", name)
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_panic_deadlock_gosched runtime.TestPanicDeadlockGosched
 export function test_panic_deadlock_gosched(t: &testing::T) {
     test_panic_deadlock(t, "GoschedInPanic", "panic: errorThatGosched\n\n")
 }
 
+//go:linkname test_panic_deadlock_syscall runtime.TestPanicDeadlockSyscall
 export function test_panic_deadlock_syscall(t: &testing::T) {
     test_panic_deadlock(t, "SyscallInPanic", "1\n2\npanic: 3\n\n")
 }
 
+//go:linkname test_panic_loop runtime.TestPanicLoop
 export function test_panic_loop(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "PanicLoop")
     {
         let want = "panic while printing panic value"
         if not strings::contains(output, want) {
-            t.common.errorf("output does not contain %q:\n%s", want, output)
+            t.errorf("output does not contain %q:\n%s", want, output)
         }
     }
 }
 
+//go:linkname test_mem_pprof runtime.TestMemPprof
 export function test_mem_pprof(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     let (exe, mutable err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable got: [byte] = nil
     (got, err) = testenv::clean_cmd_env(exec::command(exe, "MemProf")).combined_output()
     if err != nil {
-        t.common.fatalf("testprog failed: %s, output:\n%s", err, got)
+        t.fatalf("testprog failed: %s, output:\n%s", err, got)
     }
     let fn = strings::trim_space(got as string)
     defer os::remove(fn)
@@ -580,72 +629,77 @@ export function test_mem_pprof(mutable t: &testing::T) {
                 cmd.env = cmd.env.appending("PPROF_TMPDIR=" + os::temp_dir())
             }
             let (top, err) = cmd.combined_output()
-            t.common.logf("%s:\n%s", cmd.args, top)
+            t.logf("%s:\n%s", cmd.args, top)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             } else if not bytes::contains(top, "MemProf" as [byte]) {
-                t.common.error("missing MemProf in pprof output")
+                t.error("missing MemProf in pprof output")
             }
             try += 1
         }
     }
 }
 
-let concurrent_map_test = flag::bool("run_concurrent_map_tests", false, "also run flaky concurrent map tests")
+//go:linkname concurrent_map_test runtime.concurrentMapTest
+let concurrent_map_test = flag::bool_val("run_concurrent_map_tests", false, "also run flaky concurrent map tests")
 
+//go:linkname test_concurrent_map_writes runtime.TestConcurrentMapWrites
 export function test_concurrent_map_writes(mutable t: &testing::T) {
     if not (*concurrent_map_test) {
-        t.common.skip("skipping without -run_concurrent_map_tests")
+        t.skip("skipping without -run_concurrent_map_tests")
     }
     if race::ENABLED {
-        t.common.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
+        t.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
     }
     testenv::must_have_go_run(t)
     let output = run_test_prog(t, "testprog", "concurrentMapWrites")
     let want = "fatal error: concurrent map writes\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_concurrent_map_read_write runtime.TestConcurrentMapReadWrite
 export function test_concurrent_map_read_write(mutable t: &testing::T) {
     if not (*concurrent_map_test) {
-        t.common.skip("skipping without -run_concurrent_map_tests")
+        t.skip("skipping without -run_concurrent_map_tests")
     }
     if race::ENABLED {
-        t.common.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
+        t.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
     }
     testenv::must_have_go_run(t)
     let output = run_test_prog(t, "testprog", "concurrentMapReadWrite")
     let want = "fatal error: concurrent map read and map write\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_concurrent_map_iterate_write runtime.TestConcurrentMapIterateWrite
 export function test_concurrent_map_iterate_write(mutable t: &testing::T) {
     if not (*concurrent_map_test) {
-        t.common.skip("skipping without -run_concurrent_map_tests")
+        t.skip("skipping without -run_concurrent_map_tests")
     }
     if race::ENABLED {
-        t.common.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
+        t.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
     }
     testenv::must_have_go_run(t)
     let output = run_test_prog(t, "testprog", "concurrentMapIterateWrite")
     let want = "fatal error: concurrent map iteration and map write\n"
     if not strings::has_prefix(output, want) {
-        t.common.fatalf("output does not start with %q:\n%s", want, output)
+        t.fatalf("output does not start with %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_concurrent_map_writes_issue69447 runtime.TestConcurrentMapWritesIssue69447
 export function test_concurrent_map_writes_issue69447(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     if race::ENABLED {
-        t.common.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
+        t.skip("skipping test: -race will catch the race, this test is for the built-in race detection")
     }
     let (exe, err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let mutable i = 0
@@ -657,7 +711,7 @@ export function test_concurrent_map_writes_issue69447(mutable t: &testing::T) {
             }
             let want = "fatal error: concurrent map writes\n"
             if not strings::has_prefix(output, want) {
-                t.common.fatalf("output does not start with %q:\n%s", want, output)
+                t.fatalf("output does not start with %q:\n%s", want, output)
             }
             i += 1
         }
@@ -674,31 +728,33 @@ function (mutable p: &Point).negate() {
     *p.y = *p.y * -1
 }
 
+//go:linkname test_panic_inlined runtime.TestPanicInlined
 // Test for issue #10152.
 export function test_panic_inlined(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r == nil {
-            t.common.fatalf("recover failed")
+            t.fatalf("recover failed")
         }
         let mutable buf = ([byte])::with_length(2048)
         let n = runtime::stack(buf, false)
         buf = buf[..<n]
         if not bytes::contains(buf, "(*point).negate(" as [byte]) {
-            t.common.fatalf("expecting stack trace to contain call to (*point).negate()")
+            t.fatalf("expecting stack trace to contain call to (*point).negate()")
         }
     }()
     let mutable pt = &Point {}
     pt.negate()
 }
 
+//go:linkname test_panic_race runtime.TestPanicRace
 // Test for issues #3934 and #20018.
 // We want to delay exiting until a panic print is complete.
 export function test_panic_race(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     let (exe, err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     // The test is intentionally racy, and in my testing does not
     // produce the expected output about 0.05% of the time.
@@ -710,47 +766,50 @@ export function test_panic_race(mutable t: &testing::T) {
     while i < TRIES {
         let (got, err) = testenv::clean_cmd_env(exec::command(exe, "PanicRace")).combined_output()
         if err == nil {
-            t.common.logf("try %d: program exited successfully, should have failed", i + 1)
+            t.logf("try %d: program exited successfully, should have failed", i + 1)
             i += 1
             continue
         }
         if i > 0 {
-            t.common.logf("try %d:\n", i + 1)
+            t.logf("try %d:\n", i + 1)
         }
-        t.common.logf("%s\n", got)
+        t.logf("%s\n", got)
         let wants = ["panic: crash", "PanicRace", "created by "]
         for want in wants {
             if not bytes::contains(got, want as [byte]) {
-                t.common.logf("did not find expected string %q", want)
+                t.logf("did not find expected string %q", want)
+                i += 1
                 continue 'retry
             }
         }
         return
         i += 1
     }
-    t.common.errorf("test ran %d times without producing expected output", TRIES)
+    t.errorf("test ran %d times without producing expected output", TRIES)
 }
 
+//go:linkname test_bad_traceback runtime.TestBadTraceback
 export function test_bad_traceback(mutable t: &testing::T) {
     if asan::ENABLED or msan::ENABLED or race::ENABLED {
-        t.common.skip("skipped test: checkptr mode catches the corruption")
+        t.skip("skipped test: checkptr mode catches the corruption")
     }
     let output = run_test_prog(t, "testprog", "BadTraceback")
     for want in ["unexpected return pc", "called from 0xbad", "00000bad", "<main.badLR"] {
         if not strings::contains(output, want) {
-            t.common.errorf("output does not contain %q:\n%s", want, output)
+            t.errorf("output does not contain %q:\n%s", want, output)
         }
     }
 }
 
+//go:linkname test_time_pprof runtime.TestTimePprof
 export function test_time_pprof(mutable t: &testing::T) {
     when runtime::GOOS is {
         "aix" | "darwin" | "illumos" | "openbsd" | "solaris" => {
-            t.common.skipf("skipping on %s because nanotime calls libc", runtime::GOOS)
+            t.skipf("skipping on %s because nanotime calls libc", runtime::GOOS)
         }
     }
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping on sanitizers because the sanitizer runtime is external code")
+        t.skip("skipping on sanitizers because the sanitizer runtime is external code")
     }
     let mutable fn = run_test_prog(t, "testprog", "TimeProf", "GOTRACEBACK=crash")
     fn = strings::trim_space(fn)
@@ -758,25 +817,26 @@ export function test_time_pprof(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::go_tool_path(t), "tool", "pprof", "-top", "-nodecount=1", fn))
     cmd.env = cmd.env.appending("PPROF_TMPDIR=" + os::temp_dir())
     let (top, err) = cmd.combined_output()
-    t.common.logf("%s", top)
+    t.logf("%s", top)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else if bytes::contains(top, "ExternalCode" as [byte]) {
-        t.common.error("profiler refers to ExternalCode")
+        t.error("profiler refers to ExternalCode")
     }
 }
 
+//go:linkname test_abort runtime.TestAbort
 // Test that runtime.abort does so.
 export function test_abort(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "Abort", "GOTRACEBACK=system")
     {
         let want = "runtime.abort"
         if not strings::contains(output, want) {
-            t.common.errorf("output does not contain %q:\n%s", want, output)
+            t.errorf("output does not contain %q:\n%s", want, output)
         }
     }
     if strings::contains(output, "BAD") {
-        t.common.errorf("output contains BAD:\n%s", output)
+        t.errorf("output contains BAD:\n%s", output)
     }
     let mutable want = "PC="
     when runtime::GOARCH is {
@@ -795,7 +855,7 @@ export function test_abort(mutable t: &testing::T) {
         }
     }
     if not strings::contains(output, want) {
-        t.common.errorf("output does not contain %q:\n%s", want, output)
+        t.errorf("output does not contain %q:\n%s", want, output)
     }
 }
 
@@ -825,57 +885,61 @@ function init() {
     }
 }
 
+//go:linkname test_runtime_panic runtime.TestRuntimePanic
 export function test_runtime_panic(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestRuntimePanic$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_PANIC=1")
     let (out, err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err == nil {
-        t.common.error("child process did not fail")
+        t.error("child process did not fail")
     } else {
         {
             let want = "runtime.unexportedPanicForTesting"
             if not bytes::contains(out, want as [byte]) {
-                t.common.errorf("output did not contain expected string %q", want)
+                t.errorf("output did not contain expected string %q", want)
             }
         }
     }
 }
 
+//go:linkname test_traceback_runtime_function runtime.TestTracebackRuntimeFunction
 export function test_traceback_runtime_function(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestTracebackRuntimeFunction$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_NPE_READMEMSTATS=1")
     let (out, err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err == nil {
-        t.common.error("child process did not fail")
+        t.error("child process did not fail")
     } else {
         {
             let want = "runtime.ReadMemStats"
             if not bytes::contains(out, want as [byte]) {
-                t.common.errorf("output did not contain expected string %q", want)
+                t.errorf("output did not contain expected string %q", want)
             }
         }
     }
 }
 
+//go:linkname test_traceback_runtime_method runtime.TestTracebackRuntimeMethod
 export function test_traceback_runtime_method(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestTracebackRuntimeMethod$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_NPE_FUNCMETHOD=1")
     let (out, err) = cmd.combined_output()
-    t.common.logf("%s", out)
+    t.logf("%s", out)
     if err == nil {
-        t.common.error("child process did not fail")
+        t.error("child process did not fail")
     } else {
         {
             let want = "runtime.(*Func).Entry"
             if not bytes::contains(out, want as [byte]) {
-                t.common.errorf("output did not contain expected string %q", want)
+                t.errorf("output did not contain expected string %q", want)
             }
         }
     }
 }
 
+//go:linkname test_g0_stack_overflow runtime.TestG0StackOverflow
 // Test that g0 stack overflows are handled gracefully.
 export function test_g0_stack_overflow(mutable t: &testing::T) {
     if runtime::GOOS == "ios" {
@@ -885,11 +949,11 @@ export function test_g0_stack_overflow(mutable t: &testing::T) {
         let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestG0StackOverflow$", "-test.v"))
         cmd.env = cmd.env.appending("TEST_G0_STACK_OVERFLOW=1")
         let (out, err) = cmd.combined_output()
-        t.common.logf("output:\n%s", out)
+        t.logf("output:\n%s", out)
         {
             let n = strings::count(out as string, "morestack on g0\n")
             if n != 1 {
-                t.common.fatalf("%s\n(exit status %v)", out, err)
+                t.fatalf("%s\n(exit status %v)", out, err)
             }
         }
         if runtime::crash_stack_implemented {
@@ -897,7 +961,7 @@ export function test_g0_stack_overflow(mutable t: &testing::T) {
             {
                 let n = strings::count(out as string, want)
                 if n < 5 {
-                    t.common.errorf("output does not contain %q at least 5 times:\n%s", want, out)
+                    t.errorf("output does not contain %q at least 5 times:\n%s", want, out)
                 }
             }
             return
@@ -906,7 +970,7 @@ export function test_g0_stack_overflow(mutable t: &testing::T) {
             {
                 let want = "PC="
                 if not strings::contains(out as string, want) {
-                    t.common.errorf("output does not contain %q:\n%s", want, out)
+                    t.errorf("output does not contain %q:\n%s", want, out)
                 }
             }
         }
@@ -925,6 +989,7 @@ function init() {
     }
 }
 
+//go:linkname test_crash_while_tracing runtime.TestCrashWhileTracing
 export function test_crash_while_tracing(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t)))
@@ -935,13 +1000,13 @@ export function test_crash_while_tracing(mutable t: &testing::T) {
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatalf("could not start subprocess: %v", err)
+            t.fatalf("could not start subprocess: %v", err)
         }
     }
     let mutable r: &traceparse::Reader = nil
     (r, err) = traceparse::new_reader(std_out)
     if err != nil {
-        t.common.fatalf("could not create trace.NewReader: %v", err)
+        t.fatalf("could not create trace.NewReader: %v", err)
     }
     let mutable seen: boolean = false
     let mutable n_sync = 0
@@ -951,7 +1016,7 @@ export function test_crash_while_tracing(mutable t: &testing::T) {
         let (ev, err) = r.read_event()
         if err != nil {
             if err != io::eof {
-                t.common.logf("error at event %d: %v", i, err)
+                t.logf("error at event %d: %v", i, err)
             }
             break 'loop
         }
@@ -971,25 +1036,26 @@ export function test_crash_while_tracing(mutable t: &testing::T) {
     {
         let err = cmd.wait()
         if err == nil {
-            t.common.error("the process should have panicked")
+            t.error("the process should have panicked")
         }
     }
     if n_sync <= 1 {
-        t.common.errorf("expected at least one full generation to have been emitted before the trace was considered broken")
+        t.errorf("expected at least one full generation to have been emitted before the trace was considered broken")
     }
     if not seen {
-        t.common.errorf("expected one matching log event matching, but none of the %d received trace events match", i)
+        t.errorf("expected one matching log event matching, but none of the %d received trace events match", i)
     }
-    t.common.logf("stderr output:\n%s", err_out.string())
+    t.logf("stderr output:\n%s", err_out.string())
     let needle = "yzzyx\n"
     {
         let n = strings::count(err_out.string(), needle)
         if n != 1 {
-            t.common.fatalf("did not find expected panic message %q\n(exit status %v)", needle, err)
+            t.fatalf("did not find expected panic message %q\n(exit status %v)", needle, err)
         }
     }
 }
 
+//go:linkname test_double_panic runtime.TestDoublePanic
 // Test that panic message is not clobbered.
 // See issue 30150.
 export function test_double_panic(mutable t: &testing::T) {
@@ -997,11 +1063,12 @@ export function test_double_panic(mutable t: &testing::T) {
     let wants = ["panic: XXX", "panic: YYY"]
     for want in wants {
         if not strings::contains(output, want) {
-            t.common.errorf("output:\n%s\n\nwant output containing: %s", output, want)
+            t.errorf("output:\n%s\n\nwant output containing: %s", output, want)
         }
     }
 }
 
+//go:linkname test_panic_while_panicking runtime.TestPanicWhilePanicking
 // Test that panic while panicking discards error message
 // See issue 52257
 export function test_panic_while_panicking(mutable t: &testing::T) {
@@ -1017,28 +1084,31 @@ export function test_panic_while_panicking(mutable t: &testing::T) {
     for x in tests {
         let output = run_test_prog(t, "testprog", x.func)
         if not strings::contains(output, x.want) {
-            t.common.errorf("output does not contain %q:\n%s", x.want, output)
+            t.errorf("output does not contain %q:\n%s", x.want, output)
         }
     }
 }
 
+//go:linkname test_panic_on_unsafe_slice runtime.TestPanicOnUnsafeSlice
 export function test_panic_on_unsafe_slice(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "panicOnNilAndEleSizeIsZero")
     let want = "unsafe.Slice: ptr is nil and len is not zero"
     if not strings::contains(output, want) {
-        t.common.errorf("output does not contain %q:\n%s", want, output)
+        t.errorf("output does not contain %q:\n%s", want, output)
     }
 }
 
+//go:linkname test_netpoll_waiters runtime.TestNetpollWaiters
 export function test_netpoll_waiters(mutable t: &testing::T) {
     t.parallel()
     let output = run_test_prog(t, "testprognet", "NetpollWaiters")
     let want = "OK\n"
     if output != want {
-        t.common.fatalf("output is not %q\n%s", want, output)
+        t.fatalf("output is not %q\n%s", want, output)
     }
 }
 
+//go:linkname test_finalizer_or_cleanup_deadlock runtime.TestFinalizerOrCleanupDeadlock
 export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
     t.parallel()
     for use_cleanup in [false, true] {
@@ -1054,7 +1124,7 @@ export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
                 let output = run_test_prog(t, "testprog", prog_name + "Deadlock", "GOTRACEBACK=all", "GO_TEST_FINALIZER_DEADLOCK=panic")
                 let want = want + "()"
                 if not strings::contains(output, want) {
-                    t.common.errorf("output does not contain %q:\n%s", want, output)
+                    t.errorf("output does not contain %q:\n%s", want, output)
                 }
             })
             t.run("Stack", function(mutable t: &testing::T) {
@@ -1062,7 +1132,7 @@ export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
                 let output = run_test_prog(t, "testprog", prog_name + "Deadlock", "GO_TEST_FINALIZER_DEADLOCK=stack")
                 let want = want + "()"
                 if not strings::contains(output, want) {
-                    t.common.errorf("output does not contain %q:\n%s", want, output)
+                    t.errorf("output does not contain %q:\n%s", want, output)
                 }
             })
             t.run("PprofProto", function(mutable t: &testing::T) {
@@ -1070,8 +1140,8 @@ export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
                 let output = run_test_prog(t, "testprog", prog_name + "Deadlock", "GO_TEST_FINALIZER_DEADLOCK=pprof_proto")
                 let (p, err) = profile::parse(strings::new_reader(output))
                 if err != nil {
-                    t.common.logf("Output: %s", output)
-                    t.common.fatalf("Error parsing proto output: %v", err)
+                    t.logf("Output: %s", output)
+                    t.fatalf("Error parsing proto output: %v", err)
                 }
                 for s in p.sample {
                     for loc in s.location {
@@ -1082,14 +1152,14 @@ export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
                         }
                     }
                 }
-                t.common.errorf("Profile does not contain %q:\n%s", want, p)
+                t.errorf("Profile does not contain %q:\n%s", want, p)
             })
             t.run("PprofDebug1", function(mutable t: &testing::T) {
                 t.parallel()
                 let output = run_test_prog(t, "testprog", prog_name + "Deadlock", "GO_TEST_FINALIZER_DEADLOCK=pprof_debug1")
                 let want = want + "+"
                 if not strings::contains(output, want) {
-                    t.common.errorf("output does not contain %q:\n%s", want, output)
+                    t.errorf("output does not contain %q:\n%s", want, output)
                 }
             })
             t.run("PprofDebug2", function(mutable t: &testing::T) {
@@ -1097,20 +1167,21 @@ export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
                 let output = run_test_prog(t, "testprog", prog_name + "Deadlock", "GO_TEST_FINALIZER_DEADLOCK=pprof_debug2")
                 let want = want + "()"
                 if not strings::contains(output, want) {
-                    t.common.errorf("output does not contain %q:\n%s", want, output)
+                    t.errorf("output does not contain %q:\n%s", want, output)
                 }
             })
         })
     }
 }
 
+//go:linkname test_synctest_cond_signal_from_no_bubble runtime.TestSynctestCondSignalFromNoBubble
 export function test_synctest_cond_signal_from_no_bubble(mutable t: &testing::T) {
     for test in ["SynctestCond/signal/no_bubble", "SynctestCond/broadcast/no_bubble", "SynctestCond/signal/other_bubble", "SynctestCond/broadcast/other_bubble"] {
         t.run(test, function(mutable t: &testing::T) {
             let output = run_test_prog(t, "testprog", test)
             let want = "fatal error: semaphore wake of synctest goroutine from outside bubble"
             if not strings::contains(output, want) {
-                t.common.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
+                t.fatalf("output:\n%s\n\nwant output containing: %s", output, want)
             }
         })
     }

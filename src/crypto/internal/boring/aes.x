@@ -38,7 +38,7 @@ interface ExtraModes {
 
 export function new_aes_cipher(key: [byte]) -> (cipher::Block, Error) {
     let mutable c = &AesCipher { key: bytes::clone(key) }
-    if c::goboringcrypto_aes_set_decrypt_key((*c::uint8_t)((&c.key[0]) as unsafe::Pointer), c::uint(8 * c.key.length()), &c.dec) != 0 or c::goboringcrypto_aes_set_encrypt_key((*c::uint8_t)((&c.key[0]) as unsafe::Pointer), c::uint(8 * c.key.length()), &c.enc) != 0 {
+    if c::goboringcrypto_aes_set_decrypt_key((*c::uint8_t)((&c.key[0]) as unsafe::Pointer), c::uint_val(8 * c.key.length()), &c.dec) != 0 or c::goboringcrypto_aes_set_encrypt_key((*c::uint8_t)((&c.key[0]) as unsafe::Pointer), c::uint_val(8 * c.key.length()), &c.enc) != 0 {
         return (nil, key.length() as AesKeySizeError)
     }
     return (c, nil)
@@ -77,7 +77,7 @@ export function (mutable c: &AesCipher).decrypt(mutable dst: [byte], mutable src
 struct AesCBC {
     key: &c::GO_AES_KEY,
     mode: c::Int,
-    iv: [byte; 16],
+    iv: [byte; AES_BLOCK_SIZE],
 }
 
 export function (x: &AesCBC).block_size() -> integer {
@@ -120,7 +120,7 @@ export function (mutable c: &AesCipher).new_cbc_decrypter(iv: [byte]) -> cipher:
 
 struct AesCTR {
     key: &c::GO_AES_KEY,
-    iv: [byte; 16],
+    iv: [byte; AES_BLOCK_SIZE],
     num: c::Uint,
     ecount_buf: [c::Uint8_t; 16],
 }
@@ -239,7 +239,7 @@ function (mutable c: &AesCipher).new_gcm_inner(tls_version: uint16) -> (cipher::
     if c::goboringcrypto_evp_aead_ctx_init(&g.ctx, aead, (*c::uint8_t)((&c.key[0]) as unsafe::Pointer), c::size_t(c.key.length()), c::go_evp_aead_default_tag_length, nil) == 0 {
         return (nil, fail("EVP_AEAD_CTX_init"))
     }
-    runtime::set_finalizer(g, &AesGCM::finalize)
+    runtime::set_finalizer(g, (&AesGCM)::finalize)
     if g.nonce_size() != GCM_STANDARD_NONCE_SIZE {
         panic("boringcrypto: internal confusion about nonce size")
     }

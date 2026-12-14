@@ -10,7 +10,9 @@ import slices
 import strings
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_panic_with_directly_printable_custom_types runtime.TestPanicWithDirectlyPrintableCustomTypes
 // Test that panics print out the underlying value
 // when the underlying kind is directly printable.
 // Issue: https://golang.org/issues/37531
@@ -41,14 +43,15 @@ export function test_panic_with_directly_printable_custom_types(t: &testing::T) 
         t.run(tt.name, function(mutable t: &testing::T) {
             let output = run_test_prog(t, "testprog", tt.name)
             if not strings::has_prefix(output, tt.want_panic_prefix) {
-                t.common.fatalf("%q\nis not present in\n%s", tt.want_panic_prefix, output)
+                t.fatalf("%q\nis not present in\n%s", tt.want_panic_prefix, output)
             }
         })
     }
 }
 
+//go:linkname test_panic_recover_speed runtime.TestPanicRecoverSpeed
 export function test_panic_recover_speed(mutable t: &testing::T) {
-    t.common.skip("This test is too flaky at the moment. But it does normally pass. Suggestions for making it less flaky are welcome.")
+    t.skip("This test is too flaky at the moment. But it does normally pass. Suggestions for making it less flaky are welcome.")
     let mutable f: (integer) -> unit = nil
     f = function(n: integer) {
         if n == 0 {
@@ -88,12 +91,13 @@ export function test_panic_recover_speed(mutable t: &testing::T) {
         f(2048)
     })
     let m = b.seconds() / a.seconds()
-    t.common.logf("a: %v, b: %v, m: %v", a, b, m)
+    t.logf("a: %v, b: %v, m: %v", a, b, m)
     if m > 3.5 {
-        t.common.errorf("more than 2x time increase: %v", m)
+        t.errorf("more than 2x time increase: %v", m)
     }
 }
 
+//go:linkname test_panic_nil_error_prefix runtime.TestPanicNilErrorPrefix
 // Test that panics with nil arguments produce the prefix
 // "runtime error:" per https://golang.org/issues/63813.
 export function test_panic_nil_error_prefix(mutable t: &testing::T) {
@@ -112,14 +116,14 @@ export function test_panic_nil_error_prefix(mutable t: &testing::T) {
             defer function() {
                 let r = recover()
                 if r == nil {
-                    t.common.fatal("expected a panic")
+                    t.fatal("expected a panic")
                 }
                 let (re, ok) = try_as<runtime::ErrorValue>(r)
                 if not ok {
-                    t.common.fatalf("wrong panic type: got %T, want runtime.Error", r)
+                    t.fatalf("wrong panic type: got %T, want runtime.Error", r)
                 }
                 if not strings::contains(re.error(), "runtime error: panic called with nil argument") {
-                    t.common.fatalf("mismatched message, missing `runtime error: panic with nil`, : got:\n%s", re.error())
+                    t.fatalf("mismatched message, missing `runtime error: panic with nil`, : got:\n%s", re.error())
                 }
             }()
             tt.fn()
@@ -130,7 +134,7 @@ export function test_panic_nil_error_prefix(mutable t: &testing::T) {
 // Issue 81959: nil-pointer panic in a promoted-method wrapper should not cause
 // "traceback did not unwind completely" when an intervening frame has a linked defer.
 interface WrapperTestI {
-    function m() -> WrapperTestI
+    private function m() -> WrapperTestI
 }
 
 struct WrapperTestT {
@@ -149,6 +153,7 @@ function (self_recv: &WrapperTestW).m() -> WrapperTestI {
     return self_recv.wrapper_test_t.m()
 }
 
+//go:linkname test_wrapper_panic_linked runtime.testWrapperPanicLinked
 //go:noinline
 function test_wrapper_panic_linked(i: WrapperTestI) -> WrapperTestI {
     for _ in 0..<1 {
@@ -158,6 +163,7 @@ function test_wrapper_panic_linked(i: WrapperTestI) -> WrapperTestI {
     return i.m()
 }
 
+//go:linkname test_wrapper_panic_open runtime.testWrapperPanicOpen
 //go:noinline
 function test_wrapper_panic_open(i: WrapperTestI) -> WrapperTestI {
     defer function() {
@@ -165,12 +171,13 @@ function test_wrapper_panic_open(i: WrapperTestI) -> WrapperTestI {
     return i.m()
 }
 
+//go:linkname test_wrapper_panic_unwind runtime.TestWrapperPanicUnwind
 export function test_wrapper_panic_unwind(mutable t: &testing::T) {
     t.run("OpenCoded", function(mutable t: &testing::T) {
         defer function() {
             let r = recover()
             if r == nil {
-                t.common.fatal("expected panic, got nil")
+                t.fatal("expected panic, got nil")
             }
         }()
         test_wrapper_panic_open(nil as &WrapperTestW)
@@ -179,7 +186,7 @@ export function test_wrapper_panic_unwind(mutable t: &testing::T) {
         defer function() {
             let r = recover()
             if r == nil {
-                t.common.fatal("expected panic, got nil")
+                t.fatal("expected panic, got nil")
             }
         }()
         test_wrapper_panic_linked(nil as &WrapperTestW)

@@ -18,7 +18,7 @@ export function test_bit_len64(mutable t: &testing::T) {
                 want = 0
             }
             if got != want {
-                t.common.errorf("Len64(1<<%d) = %d, want %d", i, got, want)
+                t.errorf("Len64(1<<%d) = %d, want %d", i, got, want)
             }
             i += 1
         }
@@ -35,7 +35,7 @@ export function test_bit_len32(mutable t: &testing::T) {
                 want = 0
             }
             if got != want {
-                t.common.errorf("Len32(1<<%d) = %d, want %d", i, got, want)
+                t.errorf("Len32(1<<%d) = %d, want %d", i, got, want)
             }
             i += 1
         }
@@ -52,7 +52,7 @@ export function test_bit_len16(mutable t: &testing::T) {
                 want = 0
             }
             if got != want {
-                t.common.errorf("Len16(1<<%d) = %d, want %d", i, got, want)
+                t.errorf("Len16(1<<%d) = %d, want %d", i, got, want)
             }
             i += 1
         }
@@ -69,7 +69,7 @@ export function test_bit_len8(mutable t: &testing::T) {
                 want = 0
             }
             if got != want {
-                t.common.errorf("Len8(1<<%d) = %d, want %d", i, got, want)
+                t.errorf("Len8(1<<%d) = %d, want %d", i, got, want)
             }
             i += 1
         }

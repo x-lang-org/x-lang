@@ -54,13 +54,13 @@ function (m: &Map).get_without_key_small_fast_str(typ: &abi::MapType, key: strin
     } else {
         hash = mem_hash_fallback(unsafe::string_data(key) as unsafe::Pointer, m.seed, key.length() as uintptr)
     }
-    let h2 = h2(hash) as uint8
+    let h2_1 = h2(hash) as uint8
     ctrls = *g.ctrls()
     slot_key = g.key(typ, 0)
     {
         let mutable i: uintptr = 0
         while i < abi::MAP_GROUP_SLOTS as uintptr {
-            if ctrls as uint8 == h2 and key == *(slot_key as &string) {
+            if ctrls as uint8 == h2_1 and key == *(slot_key as &string) {
                 if goexperiment::MAP_SPLIT_GROUP {
                     return g.elem(typ, i)
                 } else {
@@ -75,6 +75,7 @@ function (m: &Map).get_without_key_small_fast_str(typ: &abi::MapType, key: strin
     return nil
 }
 
+//go:linkname long_string_quick_equality_test internal/runtime/maps.longStringQuickEqualityTest
 // Returns true if a and b might be equal.
 // Returns false if a and b are definitely not equal.
 // Requires a.length()>=8.

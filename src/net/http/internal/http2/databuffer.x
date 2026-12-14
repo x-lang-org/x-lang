@@ -18,34 +18,34 @@ import sync
 // TODO: Benchmark to determine if the pools are necessary. The GC may have
 // improved enough that we can instead allocate chunks like this:
 // make([byte], max(16<<10, expectedBytesRemaining))
-let mutable data_chunk_pools: [sync::Pool; 5] = [sync::Pool { new: function() -> any {
-    return &([byte; 1024])::zero()
+let mutable data_chunk_pools = ([sync::Pool; 5]) { sync::Pool { new: function() -> any {
+    return &([byte; 1 << 10])::zero()
 } }, sync::Pool { new: function() -> any {
-    return &([byte; 2048])::zero()
+    return &([byte; 2 << 10])::zero()
 } }, sync::Pool { new: function() -> any {
-    return &([byte; 4096])::zero()
+    return &([byte; 4 << 10])::zero()
 } }, sync::Pool { new: function() -> any {
-    return &([byte; 8192])::zero()
+    return &([byte; 8 << 10])::zero()
 } }, sync::Pool { new: function() -> any {
-    return &([byte; 16384])::zero()
-} }]
+    return &([byte; 16 << 10])::zero()
+} } }
 
 function get_data_buffer_chunk(size: int64) -> [byte] {
     when {
         size <= 1 << 10 => {
-            return assert_as<&[byte; 1024]>(data_chunk_pools[0].get())[..]
+            return assert_as<&[byte; 1 << 10]>(data_chunk_pools[0].get())[..]
         }
         size <= 2 << 10 => {
-            return assert_as<&[byte; 2048]>(data_chunk_pools[1].get())[..]
+            return assert_as<&[byte; 2 << 10]>(data_chunk_pools[1].get())[..]
         }
         size <= 4 << 10 => {
-            return assert_as<&[byte; 4096]>(data_chunk_pools[2].get())[..]
+            return assert_as<&[byte; 4 << 10]>(data_chunk_pools[2].get())[..]
         }
         size <= 8 << 10 => {
-            return assert_as<&[byte; 8192]>(data_chunk_pools[3].get())[..]
+            return assert_as<&[byte; 8 << 10]>(data_chunk_pools[3].get())[..]
         }
         _ => {
-            return assert_as<&[byte; 16384]>(data_chunk_pools[4].get())[..]
+            return assert_as<&[byte; 16 << 10]>(data_chunk_pools[4].get())[..]
         }
     }
 }
@@ -53,19 +53,19 @@ function get_data_buffer_chunk(size: int64) -> [byte] {
 function put_data_buffer_chunk(p: [byte]) {
     when p.length() is {
         1 << 10 => {
-            data_chunk_pools[0].put(p as &[byte; 1024])
+            data_chunk_pools[0].put(p as &[byte; 1 << 10])
         }
         2 << 10 => {
-            data_chunk_pools[1].put(p as &[byte; 2048])
+            data_chunk_pools[1].put(p as &[byte; 2 << 10])
         }
         4 << 10 => {
-            data_chunk_pools[2].put(p as &[byte; 4096])
+            data_chunk_pools[2].put(p as &[byte; 4 << 10])
         }
         8 << 10 => {
-            data_chunk_pools[3].put(p as &[byte; 8192])
+            data_chunk_pools[3].put(p as &[byte; 8 << 10])
         }
         16 << 10 => {
-            data_chunk_pools[4].put(p as &[byte; 16384])
+            data_chunk_pools[4].put(p as &[byte; 16 << 10])
         }
         _ => {
             panic(fmt::sprintf("unexpected buffer len=%v", p.length()))

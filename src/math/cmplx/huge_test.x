@@ -15,7 +15,7 @@ export function test_tan_huge(mutable t: &testing::T) {
         {
             let f = tan(x)
             if not c_soclose(tan_huge[i], f, 3e-15) {
-                t.common.errorf("Tan(%g) = %g, want %g", x, f, tan_huge[i])
+                t.errorf("Tan(%g) = %g, want %g", x, f, tan_huge[i])
             }
         }
     }

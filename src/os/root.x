@@ -13,7 +13,9 @@ import io.fs
 import runtime
 import slices
 import time
+import unsafe as _
 
+//go:linkname open_in_root os.OpenInRoot
 // open_in_root opens the file name in the directory dir.
 // It is equivalent to OpenRoot(dir) followed by opening the file in the root.
 // OpenInRoot returns an error if any component of the name
@@ -64,6 +66,7 @@ export struct Root {
 // and a common limit.
 const ROOT_MAX_SYMLINKS = 8
 
+//go:linkname open_root os.OpenRoot
 // open_root opens the named directory.
 // It follows symbolic links in the directory name.
 // If there is an error, it will be of type `&PathError`.
@@ -274,6 +277,7 @@ function (mutable r: &Root).log_stat(name: string) {
     }
 }
 
+//go:linkname split_path_in_root os.splitPathInRoot
 // split_path_in_root splits a path into components
 // and joins it with the given prefix and suffix.
 // The path is relative to a Root, and must not be
@@ -404,6 +408,7 @@ export function (rfs: &RootFS).lstat(name: string) -> (FileInfo, Error) {
     return r.lstat(name)
 }
 
+//go:linkname is_valid_root_fs_path os.isValidRootFSPath
 // is_valid_root_fs_path reports whether name is a valid filename to pass a Root.FS method.
 function is_valid_root_fs_path(name: string) -> boolean {
     if not fs::valid_path(name) {

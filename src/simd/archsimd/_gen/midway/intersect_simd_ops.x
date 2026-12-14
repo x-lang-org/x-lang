@@ -22,7 +22,6 @@ import sort
 import strings
 import unicode
 import unicode.utf8
-import "gopkg.in/yaml.v3"
 
 export type MethodSet = {string: &ast::FuncDecl}
 
@@ -34,9 +33,9 @@ export struct Comments {
     export methods: {string: {string: string}},
 }
 
-let go_root = flag::string("goroot", "../../../../..", "Go root")
+let go_root = flag::string_val("goroot", "../../../../..", "Go root")
 
-let verbose = flag::bool("v", false, "Be much chattier about processing")
+let verbose = flag::bool_val("v", false, "Be much chattier about processing")
 
 export struct ArchAndFiles {
     arch: string,
@@ -372,38 +371,41 @@ function main() {
     }
     let mutable xlate_type: (ast::Expr) -> string = nil
     xlate_type = function(e: ast::Expr) -> string {
-        when e is {
-            &ast::Ident as t => {
-                {
-                    let (mapped, ok) = known_receivers[t.name]
-                    if ok {
-                        return mapped
+        {
+            let t = e
+            when t is {
+                &ast::Ident as t => {
+                    {
+                        let (mapped, ok) = known_receivers[t.name]
+                        if ok {
+                            return mapped
+                        }
                     }
+                    return t.name
                 }
-                return t.name
-            }
-            &ast::StarExpr as t => {
-                return "*" + xlate_type(t.x)
-            }
-            &ast::ArrayType as t => {
-                let mutable len_str = ""
-                if t.len != nil {
+                &ast::StarExpr as t => {
+                    return "*" + xlate_type(t.x)
+                }
+                &ast::ArrayType as t => {
+                    let mutable len_str = ""
+                    if t.len != nil {
+                        let mutable buf = strings::Builder {}
+                        format::node(&buf, token::new_file_set(), t.len)
+                        len_str = buf.string()
+                    }
+                    return "[" + len_str + "]" + xlate_type(t.elt)
+                }
+                &ast::SelectorExpr as t => {
+                    return xlate_type(t.x) + "." + t.sel.name
+                }
+                &ast::Ellipsis as t => {
+                    return "..." + xlate_type(t.elt)
+                }
+                _ => {
                     let mutable buf = strings::Builder {}
-                    format::node(&buf, token::new_file_set(), t.len)
-                    len_str = buf.string()
+                    format::node(&buf, token::new_file_set(), t)
+                    return buf.string()
                 }
-                return "[" + len_str + "]" + xlate_type(t.elt)
-            }
-            &ast::SelectorExpr as t => {
-                return xlate_type(t.x) + "." + t.sel.name
-            }
-            &ast::Ellipsis as t => {
-                return "..." + xlate_type(t.elt)
-            }
-            _ => {
-                let mutable buf = strings::Builder {}
-                format::node(&buf, token::new_file_set(), t)
-                return buf.string()
             }
         }
     }

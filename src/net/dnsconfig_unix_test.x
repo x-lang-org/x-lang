@@ -82,11 +82,11 @@ export function test_dns_read_config(mutable t: &testing::T) {
         }
         let mutable conf = dns_read_config(tt.name)
         if conf.err != nil {
-            t.common.fatal(conf.err)
+            t.fatal(conf.err)
         }
         conf.mtime = time::Time {}
         if not reflect::deep_equal(conf, &want) {
-            t.common.errorf("%s:\ngot: %+v\nwant: %+v", tt.name, conf, want)
+            t.errorf("%s:\ngot: %+v\nwant: %+v", tt.name, conf, want)
         }
     }
 }
@@ -101,12 +101,12 @@ export function test_dns_read_missing_file(mutable t: &testing::T) {
     }
     let mutable conf = dns_read_config("a-nonexistent-file")
     if not os::is_not_exist(conf.err) {
-        t.common.errorf("missing resolv.conf:\ngot: %v\nwant: %v", conf.err, fs::err_not_exist)
+        t.errorf("missing resolv.conf:\ngot: %v\nwant: %v", conf.err, fs::err_not_exist)
     }
     conf.err = nil
     let want = &DnsConfig { servers: default_ns, ndots: 1, timeout: 5 * time::SECOND, attempts: 2, search: ["domain.local."] }
     if not reflect::deep_equal(conf, want) {
-        t.common.errorf("missing resolv.conf:\ngot: %+v\nwant: %+v", conf, want)
+        t.errorf("missing resolv.conf:\ngot: %+v\nwant: %+v", conf, want)
     }
 }
 
@@ -129,7 +129,7 @@ export function test_dns_default_search(mutable t: &testing::T) {
         }
         let got = dns_default_search()
         if not slices::equal(got, tt.want) {
-            t.common.errorf("dnsDefaultSearch with hostname %q and error %+v = %q, wanted %q", tt.name, tt.err, got, tt.want)
+            t.errorf("dnsDefaultSearch with hostname %q and error %+v = %q, wanted %q", tt.name, tt.err, got, tt.want)
         }
     }
 }
@@ -154,7 +154,7 @@ export function test_dns_name_length(mutable t: &testing::T) {
     for tt in dns_read_config_tests {
         let mutable conf = dns_read_config(tt.name)
         if conf.err != nil {
-            t.common.fatal(conf.err)
+            t.fatal(conf.err)
         }
         let mutable suffix_list = tt.want.search
         if suffix_list.length() == 0 {
@@ -172,18 +172,18 @@ export function test_dns_name_length(mutable t: &testing::T) {
         }
         for fqdn in conf.name_list(long_name) {
             if fqdn.length() > 254 {
-                t.common.errorf("got %d; want less than or equal to 254", fqdn.length())
+                t.errorf("got %d; want less than or equal to 254", fqdn.length())
             }
         }
         let unsuffixable = "a." + long_name[1..]
         let unsuffixable_results = conf.name_list(unsuffixable)
         if unsuffixable_results.length() != 1 {
-            t.common.errorf("suffixed names %v; want []", unsuffixable_results[1..])
+            t.errorf("suffixed names %v; want []", unsuffixable_results[1..])
         }
         let too_long = "a." + long_domain
         let too_long_results = conf.name_list(too_long)
         if too_long_results != nil {
-            t.common.errorf("suffixed names %v; want nil", too_long_results)
+            t.errorf("suffixed names %v; want nil", too_long_results)
         }
     }
 }

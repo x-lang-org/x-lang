@@ -11,7 +11,7 @@ import unsafe
 // faketime is the simulated time in nanoseconds since 1970 for the
 // playground.
 // Zero means not to use faketime.
-let mutable faketime: int64 = 0
+let mutable faketime: int64
 
 // Exported via linkname for use by time and internal/poll.
 // Many external packages also linkname nanotime for a fast monotonic time.
@@ -21,7 +21,7 @@ let mutable faketime: int64 = 0
 // However, all the code linknaming nanotime is never going to go away.
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname nanotime
+//go:linkname nanotime runtime.nanotime
 //go:nosplit
 function nanotime() -> int64 {
     return nanotime1()
@@ -35,8 +35,8 @@ function nanotime() -> int64 {
 // - golang.zx2c4.com/wireguard/windows
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname overrideWrite
-let mutable override_write: (uintptr, unsafe::Pointer, int32) -> int32 = nil
+//go:linkname override_write runtime.overrideWrite
+let mutable override_write: (uintptr, unsafe::Pointer, int32) -> int32
 
 // write must be nosplit on Windows (see write1)
 //go:nosplit

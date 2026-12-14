@@ -58,6 +58,7 @@ export type PragmaHandler = (Pos, boolean, string, Pragma) -> Pragma
 // If pragh != nil, it is called with each pragma encountered.
 export function parse(mutable base: &PosBase, src: io::Reader, errh: ErrorHandler, pragh: PragmaHandler, mode: Mode) -> (&File, Error) {
     let mutable first: Error = nil
+    _ = first
     defer function() {
         {
             let p = recover()

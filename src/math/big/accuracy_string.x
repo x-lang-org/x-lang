@@ -4,6 +4,7 @@
 module big
 
 import strconv
+import unsafe as _
 
 function _() {
     let x: [struct {}; 1] = ([struct {}; 1])::zero()
@@ -14,7 +15,8 @@ function _() {
 
 const ACCURACY_NAME = "BelowExactAbove"
 
-let accuracy_index: [byte; 4] = [0, 5, 10, 15]
+//go:linkname accuracy_index math/big._Accuracy_index
+let accuracy_index = ([byte; 4]) { 0, 5, 10, 15 }
 
 export function (i: Accuracy).string() -> string {
     let idx = (i as integer) - -1

@@ -91,6 +91,7 @@ function osinit() {
     phys_page_size = sysconf(SC_PAGE_SIZE)
 }
 
+//go:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     return sysconf(SC_NPROCESSORS_ONLN) as int32
 }
@@ -178,10 +179,11 @@ function mdestroy(mp: &M) {
 }
 
 // tstart is a function descriptor to _tstart defined in assembly.
-let mutable tstart = FuncDescriptor {}
+let mutable tstart: FuncDescriptor
 
+//go:linkname rt0_lib_go_desc runtime.rt0LibGoDesc
 // rt0_lib_go_desc is a function descriptor to rt0_lib_go defined in assembly.
-let mutable rt0_lib_go_desc = FuncDescriptor {}
+let mutable rt0_lib_go_desc: FuncDescriptor
 
 function newosproc(mp: &M) {
     let mutable attr: Pthread_attr = nil
@@ -210,12 +212,14 @@ function newosproc(mp: &M) {
     }
 }
 
+//go:linkname exit_thread runtime.exitThread
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
+//go:linkname read_random runtime.readRandom
 //go:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
@@ -231,7 +235,7 @@ function goenvs() {
 const NSIG = 256
 
 // sigtramp is a function descriptor to _sigtramp defined in assembly
-let mutable sigtramp = FuncDescriptor {}
+let mutable sigtramp: FuncDescriptor
 
 //go:nosplit
 //go:nowritebarrierrec
@@ -266,6 +270,7 @@ function getsig(i: uint32) -> uintptr {
     return sa.sa_handler
 }
 
+//go:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
 //go:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
@@ -291,14 +296,17 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
     (*mask)[(i - 1) / 64] &= ~(1 << (((i as uint32) - 1) & 63))
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
+//go:linkname valid_sigprof runtime.validSIGPROF
 //go:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
@@ -331,6 +339,7 @@ function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     return (r as int32, errno as int32)
 }
 
+//go:linkname set_nonblock runtime.setNonblock
 //go:nosplit
 function set_nonblock(fd: int32) {
     let (flags, _) = fcntl(fd, F_GETFL, 0)
@@ -343,6 +352,7 @@ function set_nonblock(fd: int32) {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
+//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
 //go:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")

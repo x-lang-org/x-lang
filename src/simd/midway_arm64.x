@@ -7,9 +7,11 @@
 module simd
 
 import internal.cpu
+import unsafe as _
 
 const ARCH_HAS_HW_CLMUL = true
 
+//go:linkname arch_max_vector_size simd.archMaxVectorSize
 function arch_max_vector_size() -> (integer, integer) {
     let mutable size: integer = 0
     let mutable all_feature_size: integer = 0

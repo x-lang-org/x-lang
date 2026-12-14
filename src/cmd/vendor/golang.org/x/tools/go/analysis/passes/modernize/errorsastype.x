@@ -81,12 +81,12 @@ function errorsastype(mutable pass: &analysis::Pass) -> (any, Error) {
             }
         }
         let qual = typesinternal::file_qualifier(file, pass.pkg)
-        let errtype = types::type_string(v.object.type(), qual)
+        let errtype = types::type_string(v.type(), qual)
         let if_scope = info.scopes[assert_as<&ast::IfStmt>(cur_if_stmt.node())]
         let negated = cur_call.parent_edge_kind() == edge::UNARY_EXPR_X
-        let ok_name = fresh_name(info, index, if_scope, v.object.pos(), cur_call, cur_if_stmt, token::NO_POS, "ok")
+        let ok_name = fresh_name(info, index, if_scope, v.pos(), cur_call, cur_if_stmt, token::NO_POS, "ok")
         let uses_v = moreiters::len(index.uses(v)) > 1
-        let mutable edits = refactor::delete_stmt(pass.fset.file(call.fun.pos()), cur_decl_stmt).appending_all([analysis::TextEdit { pos: call.pos(), end: call.pos(), new_text: fmt::appendf(nil, "%s, %s := ", cond(uses_v, v.object.name(), "_"), ok_name) }, analysis::TextEdit { pos: as_ident.pos(), end: as_ident.end(), new_text: fmt::appendf(nil, "AsType[%s]", errtype) }, analysis::TextEdit { pos: call.args[0].end(), end: call.args[1].end() }, analysis::TextEdit { pos: call.end(), end: call.end(), new_text: fmt::appendf(nil, "; %s%s", cond(negated, "!", ""), ok_name) }])
+        let mutable edits = refactor::delete_stmt(pass.fset.file(call.fun.pos()), cur_decl_stmt).appending_all([analysis::TextEdit { pos: call.pos(), end: call.pos(), new_text: fmt::appendf(nil, "%s, %s := ", cond(uses_v, v.name(), "_"), ok_name) }, analysis::TextEdit { pos: as_ident.pos(), end: as_ident.end(), new_text: fmt::appendf(nil, "AsType[%s]", errtype) }, analysis::TextEdit { pos: call.args[0].end(), end: call.args[1].end() }, analysis::TextEdit { pos: call.end(), end: call.end(), new_text: fmt::appendf(nil, "; %s%s", cond(negated, "!", ""), ok_name) }])
         if negated {
             let unary_expr = assert_as<&ast::UnaryExpr>(cur_call.parent().node())
             edits = edits.appending(analysis::TextEdit { pos: unary_expr.op_pos, end: unary_expr.x.pos() })
@@ -151,7 +151,7 @@ function can_use_errors_as_type(info: &types::Info, mutable index: &typeindex::I
     if spec.names.length() != 1 or spec.values.length() != 0 or (assert_as<&ast::GenDecl>(cur_decl.node())).specs.length() != 1 {
         return (nil, cur_decl_stmt, cur_if_stmt)
     }
-    if not types::assignable_to(v.object.type(), error_type) {
+    if not types::assignable_to(v.type(), error_type) {
         return (nil, cur_decl_stmt, cur_if_stmt)
     }
     return (v, cur_decl.parent(), cur_if_stmt)

@@ -191,7 +191,7 @@ export function example_serve_http() {
         {
             let err = json::unmarshal_read(r.body, &val)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_BAD_REQUEST)
+                http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
                 return
             }
         }
@@ -199,7 +199,7 @@ export function example_serve_http() {
         {
             let err = json::marshal_write(w, &val)
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
         }
@@ -241,7 +241,7 @@ export function example_proto_json() {
 export function example_with_marshalers_errors() {
     let mutable response: [struct { export result: string, export error: Error }] = [struct { export result: string, export error: Error } { result: "Oranges are a good source of Vitamin C." }, struct { export result: string, export error: Error } { error: &strconv::NumError { func: "ParseUint", num: "-1234", err: strconv::err_syntax } }, struct { export result: string, export error: Error } { error: &os::PathError { op: "ReadFile", path: "/path/to/secret/file", err: os::err_permission } }]
     let (b, err) = json::marshal(&response, json::with_marshalers(json::join_marshalers(json::marshal_to_func(function(mutable enc: &jsontext::Encoder, mutable err: &strconv::NumError) -> Error {
-        return enc.write_token(jsontext::string(err.error()))
+        return enc.write_token(jsontext::string_val(err.error()))
     }), json::marshal_func(function(_: Error) -> ([byte], Error) {
         return ("\"internal server error\"" as [byte], nil)
     }))), jsontext::multiline(true))

@@ -15,7 +15,7 @@ import encoding.json.jsontext
 
 struct Unexported {}
 
-export function test_make_struct_fields(mutable t: &testing::T) {
+export function test_make_struct_fields(mutable t_1: &testing::T) {
     struct Embed {
         export foo: string,
     }
@@ -167,7 +167,7 @@ export function test_make_struct_fields(mutable t: &testing::T) {
         want_err: errors::new("embedded Go struct field A of type *struct {} must be a Go struct, Go map of string key, or jsontext.Value"),
     }, struct { name: jsontest::CaseName, in: any, want: StructFields, want_err: Error } { name: jsontest::name("DuplicateEmbed"), in: struct { export a: {string: any}, export b: jsontext::Value } {}, want_err: errors::new("embedded Go struct fields A and B cannot both be a Go map or jsontext.Value") }, struct { name: jsontest::CaseName, in: any, want: StructFields, want_err: Error } { name: jsontest::name("DuplicateEmbedEmbed"), in: struct { export a: MapStringAny, export b: jsontext::Value } {}, want_err: errors::new("embedded Go struct fields A and B cannot both be a Go map or jsontext.Value") }]
     for tt in tests {
-        t.run(tt.name.name, function(mutable t: &testing::T) {
+        t_1.run(tt.name.name, function(mutable t: &testing::T) {
             let (mutable got, err) = make_struct_fields(reflect::type_of(tt.in))
             let mutable pointers = ({&StructField: boolean})::new()
             for i in 0..<got.flattened.length() {
@@ -175,13 +175,13 @@ export function test_make_struct_fields(mutable t: &testing::T) {
             }
             for f in got.by_actual_name.values() {
                 if not pointers[f] {
-                    t.common.errorf("%s: byActualName pointer not in flattened", tt.name.where)
+                    t.errorf("%s: byActualName pointer not in flattened", tt.name.where)
                 }
             }
             for fs in got.by_folded_name.values() {
                 for f in fs {
                     if not pointers[f] {
-                        t.common.errorf("%s: byFoldedName pointer not in flattened", tt.name.where)
+                        t.errorf("%s: byFoldedName pointer not in flattened", tt.name.where)
                     }
                 }
             }
@@ -209,7 +209,7 @@ export function test_make_struct_fields(mutable t: &testing::T) {
             }
             tt.want.reindex()
             if not reflect::deep_equal(got, tt.want) or not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("%s: makeStructFields(%T):\n\tgot  (%v, %v)\n\twant (%v, %v)", tt.name.where, tt.in, got, got_err, tt.want, tt.want_err)
+                t.errorf("%s: makeStructFields(%T):\n\tgot  (%v, %v)\n\twant (%v, %v)", tt.name.where, tt.in, got, got_err, tt.want, tt.want_err)
             }
         })
     }
@@ -306,7 +306,7 @@ export function test_parse_tag_options(mutable t: &testing::T) {
             let fs = reflect::type_of(tt.in).field(0)
             let (got_opts, got_ignored, got_err) = parse_field_options(fs)
             if not reflect::deep_equal(got_opts, tt.want_opts) or got_ignored != tt.want_ignored or not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("%s: parseFieldOptions(%T) = (\n\t%v,\n\t%v,\n\t%v\n), want (\n\t%v,\n\t%v,\n\t%v\n)", tt.name.where, tt.in, got_opts, got_ignored, got_err, tt.want_opts, tt.want_ignored, tt.want_err)
+                t.errorf("%s: parseFieldOptions(%T) = (\n\t%v,\n\t%v,\n\t%v\n), want (\n\t%v,\n\t%v,\n\t%v\n)", tt.name.where, tt.in, got_opts, got_ignored, got_err, tt.want_opts, tt.want_ignored, tt.want_err)
             }
         })
     }

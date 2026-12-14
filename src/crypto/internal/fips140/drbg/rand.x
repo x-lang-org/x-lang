@@ -19,7 +19,7 @@ import sync.atomic
 // We keep both a persistent DRBG instance and a pool of additional instances.
 // Occasional uses will use drbgInstance, even if the pool was emptied since the
 // last use. Frequent concurrent uses will fill the pool and use it.
-let mutable drbg_instance = atomic::Pointer<Counter> {}
+let mutable drbg_instance: atomic::Pointer<Counter>
 
 let mutable drbg_pool = sync::Pool { new: function() -> any {
     return new_counter(get_entropy())
@@ -40,7 +40,7 @@ export function read(mutable b: [byte]) {
         sysrand::read(b)
         return
     }
-    let mutable additional_input = &([byte; 48])::zero()
+    let mutable additional_input = &([byte; SEED_SIZE])::zero()
     sysrand::read(additional_input[..<16])
     let mutable drbg = drbg_instance.swap(nil)
     if drbg == nil {
@@ -65,7 +65,7 @@ export function read(mutable b: [byte]) {
     }
 }
 
-let mutable testing_reader: io::Reader = nil
+let mutable testing_reader: io::Reader
 
 // set_testing_reader sets a global, deterministic cryptographic randomness source
 // for testing purposes. Its Read method must never return an error, it must
@@ -87,7 +87,7 @@ function (d: DefaultReader).default_reader() {
 
 // is_default_reader reports whether the r embeds the `DefaultReader` type.
 export function is_default_reader(r: io::Reader) -> boolean {
-    let (_, ok) = try_as<interface { function default_reader() }>(r)
+    let (_, ok) = try_as<interface { private function default_reader() }>(r)
     return ok
 }
 

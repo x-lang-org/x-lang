@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_zos.go
 module cpu
 
+import unsafe as _
+
+//go:linkname arch_init golang.org/x/sys/cpu.archInit
 function arch_init() {
     doinit()
     initialized = true

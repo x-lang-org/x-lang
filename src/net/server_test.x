@@ -147,17 +147,17 @@ export function test_tcp_server(mutable t: &testing::T) {
     for (i, tt) in tcp_server_tests {
         t.run(tt.snet + " " + tt.saddr + "<-" + tt.taddr, function(mutable t: &testing::T) {
             if not testable_listen_args(tt.snet, tt.saddr, tt.taddr) {
-                t.common.skip("not testable")
+                t.skip("not testable")
             }
             let (ln, err) = listen(tt.snet, tt.saddr)
             if err != nil {
                 {
                     let perr = parse_dial_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable lss: [&LocalServer] = nil
             let mutable tpchs: [Channel<Error>] = nil
@@ -185,7 +185,7 @@ export function test_tcp_server(mutable t: &testing::T) {
                     {
                         let err = lss[i].buildup(handler)
                         if err != nil {
-                            t.common.fatal(err)
+                            t.fatal(err)
                         }
                     }
                     i += 1
@@ -197,7 +197,7 @@ export function test_tcp_server(mutable t: &testing::T) {
                 while i < N {
                     let (_, port, mutable err) = split_host_port(lss[i].listener.addr().string())
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     let mutable d = Dialer { timeout: SOME_TIMEOUT }
                     let mutable c: Conn = nil
@@ -206,10 +206,10 @@ export function test_tcp_server(mutable t: &testing::T) {
                         {
                             let perr = parse_dial_error(err)
                             if perr != nil {
-                                t.common.error(perr)
+                                t.error(perr)
                             }
                         }
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     defer c.close()
                     trchs = trchs.appending(Channel<Error>::new(1))
@@ -219,12 +219,12 @@ export function test_tcp_server(mutable t: &testing::T) {
             }
             for ch in trchs {
                 for err in ch {
-                    t.common.errorf("#%d: %v", i, err)
+                    t.errorf("#%d: %v", i, err)
                 }
             }
             for ch in tpchs {
                 for err in ch {
-                    t.common.errorf("#%d: %v", i, err)
+                    t.errorf("#%d: %v", i, err)
                 }
             }
         })
@@ -238,7 +238,7 @@ export function test_unix_and_unixpacket_server(mutable t: &testing::T) {
     const N = 3
     for (i, tt) in unix_and_unixpacket_server_tests {
         if not testable_listen_args(tt.network, tt.address, "") {
-            t.common.logf("skipping %s test", tt.network + " " + tt.address)
+            t.logf("skipping %s test", tt.network + " " + tt.address)
             continue
         }
         let (ln, err) = listen(tt.network, tt.address)
@@ -246,10 +246,10 @@ export function test_unix_and_unixpacket_server(mutable t: &testing::T) {
             {
                 let perr = parse_dial_error(err)
                 if perr != nil {
-                    t.common.error(perr)
+                    t.error(perr)
                 }
             }
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable lss: [&LocalServer] = nil
         let mutable tpchs: [Channel<Error>] = nil
@@ -277,7 +277,7 @@ export function test_unix_and_unixpacket_server(mutable t: &testing::T) {
                 {
                     let err = lss[i].buildup(handler)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 i += 1
@@ -293,15 +293,15 @@ export function test_unix_and_unixpacket_server(mutable t: &testing::T) {
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 {
                     let addr = c.local_addr()
                     if addr != nil {
-                        t.common.logf("connected %s->%s", addr, lss[i].listener.addr())
+                        t.logf("connected %s->%s", addr, lss[i].listener.addr())
                     }
                 }
                 defer c.close()
@@ -312,12 +312,12 @@ export function test_unix_and_unixpacket_server(mutable t: &testing::T) {
         }
         for ch in trchs {
             for err in ch {
-                t.common.errorf("#%d: %v", i, err)
+                t.errorf("#%d: %v", i, err)
             }
         }
         for ch in tpchs {
             for err in ch {
-                t.common.errorf("#%d: %v", i, err)
+                t.errorf("#%d: %v", i, err)
             }
         }
     }
@@ -471,18 +471,18 @@ export function test_udp_server(mutable t: &testing::T) {
     for (i, tt) in udp_server_tests {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             if not testable_listen_args(tt.snet, tt.saddr, tt.taddr) {
-                t.common.skipf("skipping %s %s<-%s test", tt.snet, tt.saddr, tt.taddr)
+                t.skipf("skipping %s %s<-%s test", tt.snet, tt.saddr, tt.taddr)
             }
-            t.common.logf("%s %s<-%s", tt.snet, tt.saddr, tt.taddr)
+            t.logf("%s %s<-%s", tt.snet, tt.saddr, tt.taddr)
             let (c1, mutable err) = listen_packet(tt.snet, tt.saddr)
             if err != nil {
                 {
                     let perr = parse_dial_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable ls = (&PacketListener { packet_conn: c1 }).new_local_server()
             defer ls.teardown()
@@ -493,14 +493,14 @@ export function test_udp_server(mutable t: &testing::T) {
             {
                 let err = ls.buildup(handler)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable trch = Channel<Error>::new(1)
             let mutable port: string = ""
             (_, port, err) = split_host_port(ls.packet_conn.local_addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if tt.dial {
                 let mutable d = Dialer { timeout: SOME_TIMEOUT }
@@ -509,10 +509,10 @@ export function test_udp_server(mutable t: &testing::T) {
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 defer c2.close()
                 concurrently { transceiver(c2, "UDP SERVER TEST" as [byte], trch) }
@@ -522,16 +522,16 @@ export function test_udp_server(mutable t: &testing::T) {
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 defer c2.close()
                 let mutable dst: &UDPAddr = nil
                 (dst, err) = resolve_udp_addr(tt.tnet, join_host_port(tt.taddr, port))
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 concurrently { packet_transceiver(c2, "UDP SERVER TEST" as [byte], dst, trch) }
             }
@@ -542,7 +542,7 @@ export function test_udp_server(mutable t: &testing::T) {
                             trch = nil
                         }
                         if err != nil {
-                            t.common.errorf("client: %v", err)
+                            t.errorf("client: %v", err)
                         }
                     }
                     let (err, ok) = tpch.receive() => {
@@ -550,7 +550,7 @@ export function test_udp_server(mutable t: &testing::T) {
                             tpch = nil
                         }
                         if err != nil {
-                            t.common.errorf("server: %v", err)
+                            t.errorf("server: %v", err)
                         }
                     }
                 }
@@ -564,18 +564,18 @@ export function test_unixgram_server(mutable t: &testing::T) {
     for (i, tt) in unixgram_server_tests {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
             if not testable_listen_args("unixgram", tt.saddr, "") {
-                t.common.skipf("skipping unixgram %s<-%s test", tt.saddr, tt.caddr)
+                t.skipf("skipping unixgram %s<-%s test", tt.saddr, tt.caddr)
             }
-            t.common.logf("unixgram %s<-%s", tt.saddr, tt.caddr)
+            t.logf("unixgram %s<-%s", tt.saddr, tt.caddr)
             let (c1, err) = listen_packet("unixgram", tt.saddr)
             if err != nil {
                 {
                     let perr = parse_dial_error(err)
                     if perr != nil {
-                        t.common.error(perr)
+                        t.error(perr)
                     }
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable ls = (&PacketListener { packet_conn: c1 }).new_local_server()
             defer ls.teardown()
@@ -586,7 +586,7 @@ export function test_unixgram_server(mutable t: &testing::T) {
             {
                 let err = ls.buildup(handler)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let mutable trch = Channel<Error>::new(1)
@@ -597,10 +597,10 @@ export function test_unixgram_server(mutable t: &testing::T) {
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 defer os::remove(c2.local_addr().string())
                 defer c2.close()
@@ -611,10 +611,10 @@ export function test_unixgram_server(mutable t: &testing::T) {
                     {
                         let perr = parse_dial_error(err)
                         if perr != nil {
-                            t.common.error(perr)
+                            t.error(perr)
                         }
                     }
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 defer os::remove(c2.local_addr().string())
                 defer c2.close()
@@ -627,7 +627,7 @@ export function test_unixgram_server(mutable t: &testing::T) {
                             trch = nil
                         }
                         if err != nil {
-                            t.common.errorf("client: %v", err)
+                            t.errorf("client: %v", err)
                         }
                     }
                     let (err, ok) = tpch.receive() => {
@@ -635,7 +635,7 @@ export function test_unixgram_server(mutable t: &testing::T) {
                             tpch = nil
                         }
                         if err != nil {
-                            t.common.errorf("server: %v", err)
+                            t.errorf("server: %v", err)
                         }
                     }
                 }

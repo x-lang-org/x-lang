@@ -19,10 +19,10 @@ import slices
 // A keyAgreement implements the client and server side of a TLS 1.0–1.2 key
 // agreement protocol by generating and processing key exchange messages.
 interface KeyAgreement {
-    function generate_server_key_exchange(_: &Config, _: &Certificate, _: &ClientHelloMsg, _: &ServerHelloMsg) -> (&ServerKeyExchangeMsg, Error)
-    function process_client_key_exchange(_: &Config, _: &Certificate, _: &ClientKeyExchangeMsg, _: uint16) -> ([byte], Error)
-    function process_server_key_exchange(_: &Config, _: &ClientHelloMsg, _: &ServerHelloMsg, _: &x509::Certificate, _: &ServerKeyExchangeMsg) -> Error
-    function generate_client_key_exchange(_: &Config, _: &ClientHelloMsg, _: &x509::Certificate) -> ([byte], &ClientKeyExchangeMsg, Error)
+    private function generate_server_key_exchange(_: &Config, _: &Certificate, _: &ClientHelloMsg, _: &ServerHelloMsg) -> (&ServerKeyExchangeMsg, Error)
+    private function process_client_key_exchange(_: &Config, _: &Certificate, _: &ClientKeyExchangeMsg, _: uint16) -> ([byte], Error)
+    private function process_server_key_exchange(_: &Config, _: &ClientHelloMsg, _: &ServerHelloMsg, _: &x509::Certificate, _: &ServerKeyExchangeMsg) -> Error
+    private function generate_client_key_exchange(_: &Config, _: &ClientHelloMsg, _: &x509::Certificate) -> ([byte], &ClientKeyExchangeMsg, Error)
 }
 
 let err_client_key_exchange = errors::new("tls: invalid ClientKeyExchange message")
@@ -50,7 +50,7 @@ function (ka: RsaKeyAgreement).process_client_key_exchange(mutable config: &Conf
     if not ok {
         return (nil, errors::new("tls: certificate private key does not implement crypto.Decrypter"))
     }
-    let (pre_master_secret, err) = priv.decrypt(config.rand(), ciphertext, &rsa::PKCS1v15DecryptOptions { session_key_len: 48 })
+    let (pre_master_secret, err) = priv.decrypt(config.rand_inner(), ciphertext, &rsa::PKCS1v15DecryptOptions { session_key_len: 48 })
     if err != nil {
         return (nil, err)
     }
@@ -65,7 +65,7 @@ function (ka: RsaKeyAgreement).generate_client_key_exchange(mutable config: &Con
     let mutable pre_master_secret = ([byte])::with_length(48)
     pre_master_secret[0] = (client_hello.vers >> 8) as byte
     pre_master_secret[1] = client_hello.vers as byte
-    let (_, mutable err) = io::read_full(config.rand(), pre_master_secret[2..])
+    let (_, mutable err) = io::read_full(config.rand_inner(), pre_master_secret[2..])
     if err != nil {
         return (nil, nil, err)
     }
@@ -74,7 +74,7 @@ function (ka: RsaKeyAgreement).generate_client_key_exchange(mutable config: &Con
         return (nil, nil, errors::new("tls: server certificate contains incorrect key type for selected ciphersuite"))
     }
     let mutable encrypted: [byte] = nil
-    (encrypted, err) = rsa::encrypt_pkcs1v15(config.rand(), rsa_key, pre_master_secret)
+    (encrypted, err) = rsa::encrypt_pkcs1v15(config.rand_inner(), rsa_key, pre_master_secret)
     if err != nil {
         return (nil, nil, err)
     }
@@ -147,7 +147,7 @@ function (mutable ka: &EcdheKeyAgreement).generate_server_key_exchange(mutable c
             return (nil, errors::new("tls: internal error: supportsCurve accepted unimplemented curve"))
         }
     }
-    let (mutable key, mutable err) = generate_ecdhe_key(config.rand(), ka.curve_id)
+    let (mutable key, mutable err) = generate_ecdhe_key(config.rand_inner(), ka.curve_id)
     if err != nil {
         return (nil, err)
     }
@@ -185,7 +185,7 @@ function (mutable ka: &EcdheKeyAgreement).generate_server_key_exchange(mutable c
         if sig_type == SIGNATURE_RSAPSS {
             sign_opts = &rsa::PSSOptions { salt_length: rsa::PSS_SALT_LENGTH_EQUALS_HASH, hash: sig_hash }
         }
-        (sig, err) = crypto::sign_message(priv, config.rand(), signed, sign_opts)
+        (sig, err) = crypto::sign_message(priv, config.rand_inner(), signed, sign_opts)
         if err != nil {
             return (nil, errors::new("tls: failed to sign ECDHE parameters: " + err.error()))
         }
@@ -201,7 +201,7 @@ function (mutable ka: &EcdheKeyAgreement).generate_server_key_exchange(mutable c
         if (sig_type == SIGNATURE_PKCS1V15) != ka.is_rsa {
             return (nil, errors::new("tls: certificate cannot be used with the selected cipher suite"))
         }
-        (sig, err) = priv.sign(config.rand(), signed, sig_hash)
+        (sig, err) = priv.sign(config.rand_inner(), signed, sig_hash)
         if err != nil {
             return (nil, errors::new("tls: failed to sign ECDHE parameters: " + err.error()))
         }
@@ -285,7 +285,7 @@ function (mutable ka: &EcdheKeyAgreement).process_server_key_exchange(mutable co
             return errors::new("tls: server selected unsupported curve")
         }
     }
-    let (mutable key, mutable err) = generate_ecdhe_key(config.rand(), ka.curve_id)
+    let (mutable key, mutable err) = generate_ecdhe_key(config.rand_inner(), ka.curve_id)
     if err != nil {
         return err
     }

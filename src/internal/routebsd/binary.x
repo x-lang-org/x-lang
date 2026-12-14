@@ -8,9 +8,9 @@ module routebsd
 
 import internal.byteorder
 
-let mutable little_endian = BinaryLittleEndian {}
+let mutable little_endian: BinaryLittleEndian
 
-let mutable big_endian = BinaryBigEndian {}
+let mutable big_endian: BinaryBigEndian
 
 interface BinaryByteOrder {
     function uint16(_: [byte]) -> uint16

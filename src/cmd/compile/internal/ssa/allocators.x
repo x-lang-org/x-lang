@@ -8,7 +8,8 @@ import math.bits
 import sync
 import unsafe
 
-let mutable pool_free_value_slice: [sync::Pool; 27] = ([sync::Pool; 27])::zero()
+//go:linkname pool_free_value_slice cmd/compile/internal/ssa.poolFreeValueSlice
+let mutable pool_free_value_slice: [sync::Pool; 27]
 
 function (mutable c: &Cache).alloc_value_slice(n: integer) -> [&Value] {
     let mutable s: [&Value] = nil
@@ -45,7 +46,8 @@ function (mutable c: &Cache).free_value_slice(s: [&Value]) {
     pool_free_value_slice[b - 5].put(sp)
 }
 
-let mutable pool_free_limit_slice: [sync::Pool; 27] = ([sync::Pool; 27])::zero()
+//go:linkname pool_free_limit_slice cmd/compile/internal/ssa.poolFreeLimitSlice
+let mutable pool_free_limit_slice: [sync::Pool; 27]
 
 function (mutable c: &Cache).alloc_limit_slice(n: integer) -> [Limit] {
     let mutable s: [Limit] = nil
@@ -82,7 +84,8 @@ function (mutable c: &Cache).free_limit_slice(s: [Limit]) {
     pool_free_limit_slice[b - 3].put(sp)
 }
 
-let mutable pool_free_sparse_set: [sync::Pool; 27] = ([sync::Pool; 27])::zero()
+//go:linkname pool_free_sparse_set cmd/compile/internal/ssa.poolFreeSparseSet
+let mutable pool_free_sparse_set: [sync::Pool; 27]
 
 function (c: &Cache).alloc_sparse_set(n: integer) -> &SparseSet {
     let mutable s: &SparseSet = nil
@@ -106,7 +109,8 @@ function (c: &Cache).free_sparse_set(mutable s: &SparseSet) {
     pool_free_sparse_set[b - 5].put(s)
 }
 
-let mutable pool_free_sparse_map: [sync::Pool; 27] = ([sync::Pool; 27])::zero()
+//go:linkname pool_free_sparse_map cmd/compile/internal/ssa.poolFreeSparseMap
+let mutable pool_free_sparse_map: [sync::Pool; 27]
 
 function (c: &Cache).alloc_sparse_map(n: integer) -> &SparseMap {
     let mutable s: &SparseMap = nil
@@ -130,7 +134,8 @@ function (c: &Cache).free_sparse_map(mutable s: &SparseMap) {
     pool_free_sparse_map[b - 5].put(s)
 }
 
-let mutable pool_free_sparse_map_pos: [sync::Pool; 27] = ([sync::Pool; 27])::zero()
+//go:linkname pool_free_sparse_map_pos cmd/compile/internal/ssa.poolFreeSparseMapPos
+let mutable pool_free_sparse_map_pos: [sync::Pool; 27]
 
 function (c: &Cache).alloc_sparse_map_pos(n: integer) -> &SparseMapPos {
     let mutable s: &SparseMapPos = nil

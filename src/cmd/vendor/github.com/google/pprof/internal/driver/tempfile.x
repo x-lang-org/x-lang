@@ -42,7 +42,7 @@ function new_temp_file(dir: string, prefix: string, suffix: string) -> (&os::Fil
     return (nil, fmt::errorf("could not create file of the form %s%03d%s", prefix, 1, suffix))
 }
 
-let mutable temp_files: [string] = nil
+let mutable temp_files: [string]
 
 let mutable temp_files_mu = sync::Mutex {}
 

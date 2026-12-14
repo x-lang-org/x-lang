@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/export_pipe2_test.go
 module runtime
 
+import unsafe as _
+
+//go:linkname pipe runtime.Pipe
 export function pipe() -> (int32, int32, int32) {
     return pipe2(0)
 }

@@ -31,8 +31,8 @@ let p256_mult_tests: [ScalarMultTest] = [ScalarMultTest {
 }]
 
 export function test_p256_base_mult(mutable t: &testing::T) {
-    let p256 = p256()
-    let mutable p256_generic = generic_params_for_curve(p256)
+    let p256_1 = p256()
+    let mutable p256_generic = generic_params_for_curve(p256_1)
     let mutable scalars = ([&big::Int])::with_capacity(p224_base_mult_tests.length() + 1)
     for e in p224_base_mult_tests {
         let (k, _) = (&big::Int {}).set_string(e.k, 10)
@@ -42,10 +42,10 @@ export function test_p256_base_mult(mutable t: &testing::T) {
     k.lsh(k, 500)
     scalars = scalars.appending(k)
     for (i, k) in scalars {
-        let (mutable x, mutable y) = p256.scalar_base_mult(k.bytes())
+        let (mutable x, mutable y) = p256_1.scalar_base_mult(k.bytes())
         let (x2, y2) = p256_generic.scalar_base_mult(k.bytes())
         if x.cmp(x2) != 0 or y.cmp(y2) != 0 {
-            t.common.errorf("#%d: got (%x, %x), want (%x, %x)", i, x, y, x2, y2)
+            t.errorf("#%d: got (%x, %x), want (%x, %x)", i, x, y, x2, y2)
         }
         if testing::short() and i > 5 {
             break
@@ -54,16 +54,16 @@ export function test_p256_base_mult(mutable t: &testing::T) {
 }
 
 export function test_p256_mult(mutable t: &testing::T) {
-    let p256 = p256()
+    let p256_1 = p256()
     for (i, e) in p256_mult_tests {
         let (x, _) = (&big::Int {}).set_string(e.x_in, 16)
         let (y, _) = (&big::Int {}).set_string(e.y_in, 16)
         let (mutable k, _) = (&big::Int {}).set_string(e.k, 16)
         let (expected_x, _) = (&big::Int {}).set_string(e.x_out, 16)
         let (expected_y, _) = (&big::Int {}).set_string(e.y_out, 16)
-        let (mutable xx, mutable yy) = p256.scalar_mult(x, y, k.bytes())
+        let (mutable xx, mutable yy) = p256_1.scalar_mult(x, y, k.bytes())
         if xx.cmp(expected_x) != 0 or yy.cmp(expected_y) != 0 {
-            t.common.errorf("#%d: got (%x, %x), want (%x, %x)", i, xx, yy, expected_x, expected_y)
+            t.errorf("#%d: got (%x, %x), want (%x, %x)", i, xx, yy, expected_x, expected_y)
         }
     }
 }
@@ -75,10 +75,10 @@ export function test_issue52075(mutable t: &testing::T) {
     scalar[32] = 1
     let (mutable x, mutable y) = p256().scalar_base_mult(scalar)
     if x.cmp(gx) != 0 or y.cmp(gy) != 0 {
-        t.common.errorf("unexpected output (%v,%v)", x, y)
+        t.errorf("unexpected output (%v,%v)", x, y)
     }
     (x, y) = p256().scalar_mult(gx, gy, scalar)
     if x.cmp(gx) != 0 or y.cmp(gy) != 0 {
-        t.common.errorf("unexpected output (%v,%v)", x, y)
+        t.errorf("unexpected output (%v,%v)", x, y)
     }
 }

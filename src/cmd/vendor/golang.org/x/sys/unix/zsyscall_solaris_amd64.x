@@ -5,305 +5,306 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/zsyscall_solaris_amd64.go
 module unix
 
-import syscall
+import syscall as syscall_pkg
 import unsafe
 
-let mutable procpipe: SyscallFunc = 0
+let mutable procpipe: SyscallFunc
 
-let mutable procpipe2: SyscallFunc = 0
+let mutable procpipe2: SyscallFunc
 
-let mutable procgetsockname: SyscallFunc = 0
+let mutable procgetsockname: SyscallFunc
 
-let mutable proc_getcwd: SyscallFunc = 0
+let mutable proc_getcwd: SyscallFunc
 
-let mutable procgetgroups: SyscallFunc = 0
+let mutable procgetgroups: SyscallFunc
 
-let mutable procsetgroups: SyscallFunc = 0
+let mutable procsetgroups: SyscallFunc
 
-let mutable procwait4: SyscallFunc = 0
+let mutable procwait4: SyscallFunc
 
-let mutable procgethostname: SyscallFunc = 0
+let mutable procgethostname: SyscallFunc
 
-let mutable procutimes: SyscallFunc = 0
+let mutable procutimes: SyscallFunc
 
-let mutable procutimensat: SyscallFunc = 0
+let mutable procutimensat: SyscallFunc
 
-let mutable procfcntl: SyscallFunc = 0
+let mutable procfcntl: SyscallFunc
 
-let mutable procfutimesat: SyscallFunc = 0
+let mutable procfutimesat: SyscallFunc
 
-let mutable procaccept: SyscallFunc = 0
+let mutable procaccept: SyscallFunc
 
-let mutable proc_xnet_recvmsg: SyscallFunc = 0
+let mutable proc_xnet_recvmsg: SyscallFunc
 
-let mutable proc_xnet_sendmsg: SyscallFunc = 0
+let mutable proc_xnet_sendmsg: SyscallFunc
 
-let mutable procacct: SyscallFunc = 0
+let mutable procacct: SyscallFunc
 
-let mutable proc_makedev: SyscallFunc = 0
+let mutable proc_makedev: SyscallFunc
 
-let mutable proc_major: SyscallFunc = 0
+let mutable proc_major: SyscallFunc
 
-let mutable proc_minor: SyscallFunc = 0
+let mutable proc_minor: SyscallFunc
 
-let mutable procioctl: SyscallFunc = 0
+let mutable procioctl: SyscallFunc
 
-let mutable procpoll: SyscallFunc = 0
+let mutable procpoll: SyscallFunc
 
-let mutable proc_access: SyscallFunc = 0
+let mutable proc_access: SyscallFunc
 
-let mutable proc_adjtime: SyscallFunc = 0
+let mutable proc_adjtime: SyscallFunc
 
-let mutable proc_chdir: SyscallFunc = 0
+let mutable proc_chdir: SyscallFunc
 
-let mutable proc_chmod: SyscallFunc = 0
+let mutable proc_chmod: SyscallFunc
 
-let mutable proc_chown: SyscallFunc = 0
+let mutable proc_chown: SyscallFunc
 
-let mutable proc_chroot: SyscallFunc = 0
+let mutable proc_chroot: SyscallFunc
 
-let mutable proc_clock_gettime: SyscallFunc = 0
+let mutable proc_clock_gettime: SyscallFunc
 
-let mutable proc_close: SyscallFunc = 0
+let mutable proc_close: SyscallFunc
 
-let mutable proc_creat: SyscallFunc = 0
+let mutable proc_creat: SyscallFunc
 
-let mutable proc_dup: SyscallFunc = 0
+let mutable proc_dup: SyscallFunc
 
-let mutable proc_dup2: SyscallFunc = 0
+let mutable proc_dup2: SyscallFunc
 
-let mutable proc_exit: SyscallFunc = 0
+let mutable proc_exit: SyscallFunc
 
-let mutable proc_faccessat: SyscallFunc = 0
+let mutable proc_faccessat: SyscallFunc
 
-let mutable proc_fchdir: SyscallFunc = 0
+let mutable proc_fchdir: SyscallFunc
 
-let mutable proc_fchmod: SyscallFunc = 0
+let mutable proc_fchmod: SyscallFunc
 
-let mutable proc_fchmodat: SyscallFunc = 0
+let mutable proc_fchmodat: SyscallFunc
 
-let mutable proc_fchown: SyscallFunc = 0
+let mutable proc_fchown: SyscallFunc
 
-let mutable proc_fchownat: SyscallFunc = 0
+let mutable proc_fchownat: SyscallFunc
 
-let mutable proc_fdatasync: SyscallFunc = 0
+let mutable proc_fdatasync: SyscallFunc
 
-let mutable proc_flock: SyscallFunc = 0
+let mutable proc_flock: SyscallFunc
 
-let mutable proc_fpathconf: SyscallFunc = 0
+let mutable proc_fpathconf: SyscallFunc
 
-let mutable proc_fstat: SyscallFunc = 0
+let mutable proc_fstat: SyscallFunc
 
-let mutable proc_fstatat: SyscallFunc = 0
+let mutable proc_fstatat: SyscallFunc
 
-let mutable proc_fstatvfs: SyscallFunc = 0
+let mutable proc_fstatvfs: SyscallFunc
 
-let mutable proc_getdents: SyscallFunc = 0
+let mutable proc_getdents: SyscallFunc
 
-let mutable proc_getgid: SyscallFunc = 0
+let mutable proc_getgid: SyscallFunc
 
-let mutable proc_getpid: SyscallFunc = 0
+let mutable proc_getpid: SyscallFunc
 
-let mutable proc_getpgid: SyscallFunc = 0
+let mutable proc_getpgid: SyscallFunc
 
-let mutable proc_getpgrp: SyscallFunc = 0
+let mutable proc_getpgrp: SyscallFunc
 
-let mutable proc_geteuid: SyscallFunc = 0
+let mutable proc_geteuid: SyscallFunc
 
-let mutable proc_getegid: SyscallFunc = 0
+let mutable proc_getegid: SyscallFunc
 
-let mutable proc_getppid: SyscallFunc = 0
+let mutable proc_getppid: SyscallFunc
 
-let mutable proc_getpriority: SyscallFunc = 0
+let mutable proc_getpriority: SyscallFunc
 
-let mutable proc_getrlimit: SyscallFunc = 0
+let mutable proc_getrlimit: SyscallFunc
 
-let mutable proc_getrusage: SyscallFunc = 0
+let mutable proc_getrusage: SyscallFunc
 
-let mutable proc_getsid: SyscallFunc = 0
+let mutable proc_getsid: SyscallFunc
 
-let mutable proc_gettimeofday: SyscallFunc = 0
+let mutable proc_gettimeofday: SyscallFunc
 
-let mutable proc_getuid: SyscallFunc = 0
+let mutable proc_getuid: SyscallFunc
 
-let mutable proc_kill: SyscallFunc = 0
+let mutable proc_kill: SyscallFunc
 
-let mutable proc_lchown: SyscallFunc = 0
+let mutable proc_lchown: SyscallFunc
 
-let mutable proc_link: SyscallFunc = 0
+let mutable proc_link: SyscallFunc
 
-let mutable proc_xnet_listen: SyscallFunc = 0
+let mutable proc_xnet_listen: SyscallFunc
 
-let mutable proc_lstat: SyscallFunc = 0
+let mutable proc_lstat: SyscallFunc
 
-let mutable proc_madvise: SyscallFunc = 0
+let mutable proc_madvise: SyscallFunc
 
-let mutable proc_mkdir: SyscallFunc = 0
+let mutable proc_mkdir: SyscallFunc
 
-let mutable proc_mkdirat: SyscallFunc = 0
+let mutable proc_mkdirat: SyscallFunc
 
-let mutable proc_mkfifo: SyscallFunc = 0
+let mutable proc_mkfifo: SyscallFunc
 
-let mutable proc_mkfifoat: SyscallFunc = 0
+let mutable proc_mkfifoat: SyscallFunc
 
-let mutable proc_mknod: SyscallFunc = 0
+let mutable proc_mknod: SyscallFunc
 
-let mutable proc_mknodat: SyscallFunc = 0
+let mutable proc_mknodat: SyscallFunc
 
-let mutable proc_mlock: SyscallFunc = 0
+let mutable proc_mlock: SyscallFunc
 
-let mutable proc_mlockall: SyscallFunc = 0
+let mutable proc_mlockall: SyscallFunc
 
-let mutable proc_mprotect: SyscallFunc = 0
+let mutable proc_mprotect: SyscallFunc
 
-let mutable proc_msync: SyscallFunc = 0
+let mutable proc_msync: SyscallFunc
 
-let mutable proc_munlock: SyscallFunc = 0
+let mutable proc_munlock: SyscallFunc
 
-let mutable proc_munlockall: SyscallFunc = 0
+let mutable proc_munlockall: SyscallFunc
 
-let mutable proc_nanosleep: SyscallFunc = 0
+let mutable proc_nanosleep: SyscallFunc
 
-let mutable proc_open: SyscallFunc = 0
+let mutable proc_open: SyscallFunc
 
-let mutable proc_openat: SyscallFunc = 0
+let mutable proc_openat: SyscallFunc
 
-let mutable proc_pathconf: SyscallFunc = 0
+let mutable proc_pathconf: SyscallFunc
 
-let mutable proc_pause: SyscallFunc = 0
+let mutable proc_pause: SyscallFunc
 
-let mutable procpread: SyscallFunc = 0
+let mutable procpread: SyscallFunc
 
-let mutable procpwrite: SyscallFunc = 0
+let mutable procpwrite: SyscallFunc
 
-let mutable procread: SyscallFunc = 0
+let mutable procread: SyscallFunc
 
-let mutable proc_readlink: SyscallFunc = 0
+let mutable proc_readlink: SyscallFunc
 
-let mutable proc_rename: SyscallFunc = 0
+let mutable proc_rename: SyscallFunc
 
-let mutable proc_renameat: SyscallFunc = 0
+let mutable proc_renameat: SyscallFunc
 
-let mutable proc_rmdir: SyscallFunc = 0
+let mutable proc_rmdir: SyscallFunc
 
-let mutable proclseek: SyscallFunc = 0
+let mutable proclseek: SyscallFunc
 
-let mutable proc_select: SyscallFunc = 0
+let mutable proc_select: SyscallFunc
 
-let mutable proc_setegid: SyscallFunc = 0
+let mutable proc_setegid: SyscallFunc
 
-let mutable proc_seteuid: SyscallFunc = 0
+let mutable proc_seteuid: SyscallFunc
 
-let mutable proc_setgid: SyscallFunc = 0
+let mutable proc_setgid: SyscallFunc
 
-let mutable proc_sethostname: SyscallFunc = 0
+let mutable proc_sethostname: SyscallFunc
 
-let mutable proc_setpgid: SyscallFunc = 0
+let mutable proc_setpgid: SyscallFunc
 
-let mutable proc_setpriority: SyscallFunc = 0
+let mutable proc_setpriority: SyscallFunc
 
-let mutable proc_setregid: SyscallFunc = 0
+let mutable proc_setregid: SyscallFunc
 
-let mutable proc_setreuid: SyscallFunc = 0
+let mutable proc_setreuid: SyscallFunc
 
-let mutable proc_setsid: SyscallFunc = 0
+let mutable proc_setsid: SyscallFunc
 
-let mutable proc_setuid: SyscallFunc = 0
+let mutable proc_setuid: SyscallFunc
 
-let mutable procshutdown: SyscallFunc = 0
+let mutable procshutdown: SyscallFunc
 
-let mutable proc_stat: SyscallFunc = 0
+let mutable proc_stat: SyscallFunc
 
-let mutable proc_statvfs: SyscallFunc = 0
+let mutable proc_statvfs: SyscallFunc
 
-let mutable proc_symlink: SyscallFunc = 0
+let mutable proc_symlink: SyscallFunc
 
-let mutable proc_sync: SyscallFunc = 0
+let mutable proc_sync: SyscallFunc
 
-let mutable proc_sysconf: SyscallFunc = 0
+let mutable proc_sysconf: SyscallFunc
 
-let mutable proc_times: SyscallFunc = 0
+let mutable proc_times: SyscallFunc
 
-let mutable proc_truncate: SyscallFunc = 0
+let mutable proc_truncate: SyscallFunc
 
-let mutable proc_fsync: SyscallFunc = 0
+let mutable proc_fsync: SyscallFunc
 
-let mutable proc_ftruncate: SyscallFunc = 0
+let mutable proc_ftruncate: SyscallFunc
 
-let mutable proc_umask: SyscallFunc = 0
+let mutable proc_umask: SyscallFunc
 
-let mutable proc_uname: SyscallFunc = 0
+let mutable proc_uname: SyscallFunc
 
-let mutable procumount: SyscallFunc = 0
+let mutable procumount: SyscallFunc
 
-let mutable proc_unlink: SyscallFunc = 0
+let mutable proc_unlink: SyscallFunc
 
-let mutable proc_unlinkat: SyscallFunc = 0
+let mutable proc_unlinkat: SyscallFunc
 
-let mutable proc_ustat: SyscallFunc = 0
+let mutable proc_ustat: SyscallFunc
 
-let mutable proc_utime: SyscallFunc = 0
+let mutable proc_utime: SyscallFunc
 
-let mutable proc_xnet_bind: SyscallFunc = 0
+let mutable proc_xnet_bind: SyscallFunc
 
-let mutable proc_xnet_connect: SyscallFunc = 0
+let mutable proc_xnet_connect: SyscallFunc
 
-let mutable procmmap: SyscallFunc = 0
+let mutable procmmap: SyscallFunc
 
-let mutable procmunmap: SyscallFunc = 0
+let mutable procmunmap: SyscallFunc
 
-let mutable procsendfile: SyscallFunc = 0
+let mutable procsendfile: SyscallFunc
 
-let mutable proc_xnet_sendto: SyscallFunc = 0
+let mutable proc_xnet_sendto: SyscallFunc
 
-let mutable proc_xnet_socket: SyscallFunc = 0
+let mutable proc_xnet_socket: SyscallFunc
 
-let mutable proc_xnet_socketpair: SyscallFunc = 0
+let mutable proc_xnet_socketpair: SyscallFunc
 
-let mutable procwrite: SyscallFunc = 0
+let mutable procwrite: SyscallFunc
 
-let mutable proc_xnet_getsockopt: SyscallFunc = 0
+let mutable proc_xnet_getsockopt: SyscallFunc
 
-let mutable procgetpeername: SyscallFunc = 0
+let mutable procgetpeername: SyscallFunc
 
-let mutable procsetsockopt: SyscallFunc = 0
+let mutable procsetsockopt: SyscallFunc
 
-let mutable procrecvfrom: SyscallFunc = 0
+let mutable procrecvfrom: SyscallFunc
 
-let mutable procgetpeerucred: SyscallFunc = 0
+let mutable procgetpeerucred: SyscallFunc
 
-let mutable procucred_get: SyscallFunc = 0
+let mutable procucred_get: SyscallFunc
 
-let mutable procucred_geteuid: SyscallFunc = 0
+let mutable procucred_geteuid: SyscallFunc
 
-let mutable procucred_getegid: SyscallFunc = 0
+let mutable procucred_getegid: SyscallFunc
 
-let mutable procucred_getruid: SyscallFunc = 0
+let mutable procucred_getruid: SyscallFunc
 
-let mutable procucred_getrgid: SyscallFunc = 0
+let mutable procucred_getrgid: SyscallFunc
 
-let mutable procucred_getsuid: SyscallFunc = 0
+let mutable procucred_getsuid: SyscallFunc
 
-let mutable procucred_getsgid: SyscallFunc = 0
+let mutable procucred_getsgid: SyscallFunc
 
-let mutable procucred_getpid: SyscallFunc = 0
+let mutable procucred_getpid: SyscallFunc
 
-let mutable procucred_free: SyscallFunc = 0
+let mutable procucred_free: SyscallFunc
 
-let mutable procport_create: SyscallFunc = 0
+let mutable procport_create: SyscallFunc
 
-let mutable procport_associate: SyscallFunc = 0
+let mutable procport_associate: SyscallFunc
 
-let mutable procport_dissociate: SyscallFunc = 0
+let mutable procport_dissociate: SyscallFunc
 
-let mutable procport_get: SyscallFunc = 0
+let mutable procport_get: SyscallFunc
 
-let mutable procport_getn: SyscallFunc = 0
+let mutable procport_getn: SyscallFunc
 
-let mutable procputmsg: SyscallFunc = 0
+let mutable procputmsg: SyscallFunc
 
-let mutable procgetmsg: SyscallFunc = 0
+let mutable procgetmsg: SyscallFunc
 
+//go:linkname pipe_inner golang.org/x/sys/unix.pipe
 function pipe_inner(p: &[C_int; 2]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -315,6 +316,7 @@ function pipe_inner(p: &[C_int; 2]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname pipe2_inner golang.org/x/sys/unix.pipe2
 function pipe2_inner(p: &[C_int; 2], flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&procpipe2) as unsafe::Pointer as uintptr, 2, p as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0, 0)
@@ -324,6 +326,7 @@ function pipe2_inner(p: &[C_int; 2], flags: integer) -> Error {
     return err
 }
 
+//go:linkname getsockname_inner golang.org/x/sys/unix.getsockname
 function getsockname_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procgetsockname) as unsafe::Pointer as uintptr, 3, fd as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -333,6 +336,7 @@ function getsockname_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen)
     return err
 }
 
+//go:linkname getcwd golang.org/x/sys/unix.Getcwd
 export function getcwd(mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -348,6 +352,7 @@ export function getcwd(mutable buf: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname getgroups_inner golang.org/x/sys/unix.getgroups
 function getgroups_inner(ngid: integer, gid: &Gid_t) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -359,6 +364,7 @@ function getgroups_inner(ngid: integer, gid: &Gid_t) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname setgroups_inner golang.org/x/sys/unix.setgroups
 function setgroups_inner(ngid: integer, gid: &Gid_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&procsetgroups) as unsafe::Pointer as uintptr, 2, ngid as uintptr, gid as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -368,6 +374,7 @@ function setgroups_inner(ngid: integer, gid: &Gid_t) -> Error {
     return err
 }
 
+//go:linkname wait4_inner golang.org/x/sys/unix.wait4
 function wait4_inner(pid: int32, statusp: &C_int, options: integer, rusage: &Rusage) -> (int32, Error) {
     let mutable wpid: int32 = 0
     let mutable err: Error = nil
@@ -379,6 +386,7 @@ function wait4_inner(pid: int32, statusp: &C_int, options: integer, rusage: &Rus
     return (wpid, err)
 }
 
+//go:linkname gethostname_inner golang.org/x/sys/unix.gethostname
 function gethostname_inner(mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -394,6 +402,7 @@ function gethostname_inner(mutable buf: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname utimes_inner golang.org/x/sys/unix.utimes
 function utimes_inner(path: string, times: &[Timeval; 2]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -433,6 +442,7 @@ function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname futimesat_inner golang.org/x/sys/unix.futimesat
 function futimesat_inner(fildes: integer, path: &byte, times: &[Timeval; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procfutimesat) as unsafe::Pointer as uintptr, 3, fildes as uintptr, path as unsafe::Pointer as uintptr, times as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -442,6 +452,7 @@ function futimesat_inner(fildes: integer, path: &byte, times: &[Timeval; 2]) -> 
     return err
 }
 
+//go:linkname accept_inner golang.org/x/sys/unix.accept
 function accept_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -453,6 +464,7 @@ function accept_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> (i
     return (fd, err)
 }
 
+//go:linkname recvmsg_inner golang.org/x/sys/unix.recvmsg
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -464,6 +476,7 @@ function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
+//go:linkname sendmsg_inner golang.org/x/sys/unix.sendmsg
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -475,6 +488,7 @@ function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n, err)
 }
 
+//go:linkname acct_inner golang.org/x/sys/unix.acct
 function acct_inner(path: &byte) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procacct) as unsafe::Pointer as uintptr, 1, path as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0)
@@ -484,6 +498,7 @@ function acct_inner(path: &byte) -> Error {
     return err
 }
 
+//go:linkname makedev golang.org/x/sys/unix.__makedev
 function makedev(version: integer, major: uint, minor: uint) -> uint64 {
     let mutable val: uint64 = 0
     let (r0, _, _) = sysvicall6((&proc_makedev) as unsafe::Pointer as uintptr, 3, version as uintptr, major as uintptr, minor as uintptr, 0, 0, 0)
@@ -491,6 +506,7 @@ function makedev(version: integer, major: uint, minor: uint) -> uint64 {
     return val
 }
 
+//go:linkname major_inner golang.org/x/sys/unix.__major
 function major_inner(version: integer, dev: uint64) -> uint {
     let mutable val: uint = 0
     let (r0, _, _) = sysvicall6((&proc_major) as unsafe::Pointer as uintptr, 2, version as uintptr, dev as uintptr, 0, 0, 0, 0)
@@ -498,6 +514,7 @@ function major_inner(version: integer, dev: uint64) -> uint {
     return val
 }
 
+//go:linkname minor_inner golang.org/x/sys/unix.__minor
 function minor_inner(version: integer, dev: uint64) -> uint {
     let mutable val: uint = 0
     let (r0, _, _) = sysvicall6((&proc_minor) as unsafe::Pointer as uintptr, 2, version as uintptr, dev as uintptr, 0, 0, 0, 0)
@@ -505,6 +522,7 @@ function minor_inner(version: integer, dev: uint64) -> uint {
     return val
 }
 
+//go:linkname ioctl_ret golang.org/x/sys/unix.ioctlRet
 function ioctl_ret(fd: integer, req: integer, arg: uintptr) -> (integer, Error) {
     let mutable ret: integer = 0
     let mutable err: Error = nil
@@ -516,6 +534,7 @@ function ioctl_ret(fd: integer, req: integer, arg: uintptr) -> (integer, Error) 
     return (ret, err)
 }
 
+//go:linkname ioctl_ptr_ret golang.org/x/sys/unix.ioctlPtrRet
 function ioctl_ptr_ret(fd: integer, req: integer, arg: unsafe::Pointer) -> (integer, Error) {
     let mutable ret: integer = 0
     let mutable err: Error = nil
@@ -527,6 +546,7 @@ function ioctl_ptr_ret(fd: integer, req: integer, arg: unsafe::Pointer) -> (inte
     return (ret, err)
 }
 
+//go:linkname poll_inner golang.org/x/sys/unix.poll
 function poll_inner(fds: &PollFd, nfds: integer, timeout: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -538,6 +558,7 @@ function poll_inner(fds: &PollFd, nfds: integer, timeout: integer) -> (integer, 
     return (n, err)
 }
 
+//go:linkname access golang.org/x/sys/unix.Access
 export function access(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -552,6 +573,7 @@ export function access(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname adjtime golang.org/x/sys/unix.Adjtime
 export function adjtime(delta: &Timeval, olddelta: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_adjtime) as unsafe::Pointer as uintptr, 2, delta as unsafe::Pointer as uintptr, olddelta as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -561,6 +583,7 @@ export function adjtime(delta: &Timeval, olddelta: &Timeval) -> Error {
     return err
 }
 
+//go:linkname chdir golang.org/x/sys/unix.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -575,6 +598,7 @@ export function chdir(path: string) -> Error {
     return err
 }
 
+//go:linkname chmod golang.org/x/sys/unix.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -589,6 +613,7 @@ export function chmod(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname chown golang.org/x/sys/unix.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -603,6 +628,7 @@ export function chown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname chroot golang.org/x/sys/unix.Chroot
 export function chroot(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -617,6 +643,7 @@ export function chroot(path: string) -> Error {
     return err
 }
 
+//go:linkname clock_gettime golang.org/x/sys/unix.ClockGettime
 export function clock_gettime(clockid: int32, time: &Timespec) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_clock_gettime) as unsafe::Pointer as uintptr, 2, clockid as uintptr, time as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -626,6 +653,7 @@ export function clock_gettime(clockid: int32, time: &Timespec) -> Error {
     return err
 }
 
+//go:linkname close golang.org/x/sys/unix.Close
 export function close(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_close) as unsafe::Pointer as uintptr, 1, fd as uintptr, 0, 0, 0, 0, 0)
@@ -635,6 +663,7 @@ export function close(fd: integer) -> Error {
     return err
 }
 
+//go:linkname creat golang.org/x/sys/unix.Creat
 export function creat(path: string, mode: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -651,6 +680,7 @@ export function creat(path: string, mode: uint32) -> (integer, Error) {
     return (fd, err)
 }
 
+//go:linkname dup golang.org/x/sys/unix.Dup
 export function dup(fd: integer) -> (integer, Error) {
     let mutable nfd: integer = 0
     let mutable err: Error = nil
@@ -662,6 +692,7 @@ export function dup(fd: integer) -> (integer, Error) {
     return (nfd, err)
 }
 
+//go:linkname dup2 golang.org/x/sys/unix.Dup2
 export function dup2(oldfd: integer, newfd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_dup2) as unsafe::Pointer as uintptr, 2, oldfd as uintptr, newfd as uintptr, 0, 0, 0, 0)
@@ -671,11 +702,13 @@ export function dup2(oldfd: integer, newfd: integer) -> Error {
     return err
 }
 
+//go:linkname exit golang.org/x/sys/unix.Exit
 export function exit(code: integer) {
     sysvicall6((&proc_exit) as unsafe::Pointer as uintptr, 1, code as uintptr, 0, 0, 0, 0, 0)
     return
 }
 
+//go:linkname faccessat golang.org/x/sys/unix.Faccessat
 export function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -690,6 +723,7 @@ export function faccessat(dirfd: integer, path: string, mode: uint32, flags: int
     return err
 }
 
+//go:linkname fchdir golang.org/x/sys/unix.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fchdir) as unsafe::Pointer as uintptr, 1, fd as uintptr, 0, 0, 0, 0, 0)
@@ -699,6 +733,7 @@ export function fchdir(fd: integer) -> Error {
     return err
 }
 
+//go:linkname fchmod golang.org/x/sys/unix.Fchmod
 export function fchmod(fd: integer, mode: uint32) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fchmod) as unsafe::Pointer as uintptr, 2, fd as uintptr, mode as uintptr, 0, 0, 0, 0)
@@ -708,6 +743,7 @@ export function fchmod(fd: integer, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname fchmodat golang.org/x/sys/unix.Fchmodat
 export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -722,6 +758,7 @@ export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: inte
     return err
 }
 
+//go:linkname fchown golang.org/x/sys/unix.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fchown) as unsafe::Pointer as uintptr, 3, fd as uintptr, uid as uintptr, gid as uintptr, 0, 0, 0)
@@ -731,6 +768,7 @@ export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname fchownat golang.org/x/sys/unix.Fchownat
 export function fchownat(dirfd: integer, path: string, uid: integer, gid: integer, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -745,6 +783,7 @@ export function fchownat(dirfd: integer, path: string, uid: integer, gid: intege
     return err
 }
 
+//go:linkname fdatasync golang.org/x/sys/unix.Fdatasync
 export function fdatasync(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fdatasync) as unsafe::Pointer as uintptr, 1, fd as uintptr, 0, 0, 0, 0, 0)
@@ -754,6 +793,7 @@ export function fdatasync(fd: integer) -> Error {
     return err
 }
 
+//go:linkname flock golang.org/x/sys/unix.Flock
 export function flock(fd: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_flock) as unsafe::Pointer as uintptr, 2, fd as uintptr, how as uintptr, 0, 0, 0, 0)
@@ -763,6 +803,7 @@ export function flock(fd: integer, how: integer) -> Error {
     return err
 }
 
+//go:linkname fpathconf golang.org/x/sys/unix.Fpathconf
 export function fpathconf(fd: integer, name: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -774,6 +815,7 @@ export function fpathconf(fd: integer, name: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname fstat golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fstat) as unsafe::Pointer as uintptr, 2, fd as uintptr, stat as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -783,6 +825,7 @@ export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname fstatat golang.org/x/sys/unix.Fstatat
 export function fstatat(fd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -797,6 +840,7 @@ export function fstatat(fd: integer, path: string, stat: &Stat_t, flags: integer
     return err
 }
 
+//go:linkname fstatvfs golang.org/x/sys/unix.Fstatvfs
 export function fstatvfs(fd: integer, vfsstat: &Statvfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fstatvfs) as unsafe::Pointer as uintptr, 2, fd as uintptr, vfsstat as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -806,6 +850,7 @@ export function fstatvfs(fd: integer, vfsstat: &Statvfs_t) -> Error {
     return err
 }
 
+//go:linkname getdents golang.org/x/sys/unix.Getdents
 export function getdents(fd: integer, mutable buf: [byte], basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -821,6 +866,7 @@ export function getdents(fd: integer, mutable buf: [byte], basep: &uintptr) -> (
     return (n, err)
 }
 
+//go:linkname getgid golang.org/x/sys/unix.Getgid
 export function getgid() -> integer {
     let mutable gid: integer = 0
     let (r0, _, _) = raw_sysvicall6((&proc_getgid) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -828,6 +874,7 @@ export function getgid() -> integer {
     return gid
 }
 
+//go:linkname getpid golang.org/x/sys/unix.Getpid
 export function getpid() -> integer {
     let mutable pid: integer = 0
     let (r0, _, _) = raw_sysvicall6((&proc_getpid) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -835,6 +882,7 @@ export function getpid() -> integer {
     return pid
 }
 
+//go:linkname getpgid golang.org/x/sys/unix.Getpgid
 export function getpgid(pid: integer) -> (integer, Error) {
     let mutable pgid: integer = 0
     let mutable err: Error = nil
@@ -846,6 +894,7 @@ export function getpgid(pid: integer) -> (integer, Error) {
     return (pgid, err)
 }
 
+//go:linkname getpgrp golang.org/x/sys/unix.Getpgrp
 export function getpgrp() -> (integer, Error) {
     let mutable pgid: integer = 0
     let mutable err: Error = nil
@@ -857,6 +906,7 @@ export function getpgrp() -> (integer, Error) {
     return (pgid, err)
 }
 
+//go:linkname geteuid golang.org/x/sys/unix.Geteuid
 export function geteuid() -> integer {
     let mutable euid: integer = 0
     let (r0, _, _) = sysvicall6((&proc_geteuid) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -864,6 +914,7 @@ export function geteuid() -> integer {
     return euid
 }
 
+//go:linkname getegid golang.org/x/sys/unix.Getegid
 export function getegid() -> integer {
     let mutable egid: integer = 0
     let (r0, _, _) = sysvicall6((&proc_getegid) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -871,6 +922,7 @@ export function getegid() -> integer {
     return egid
 }
 
+//go:linkname getppid golang.org/x/sys/unix.Getppid
 export function getppid() -> integer {
     let mutable ppid: integer = 0
     let (r0, _, _) = sysvicall6((&proc_getppid) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -878,6 +930,7 @@ export function getppid() -> integer {
     return ppid
 }
 
+//go:linkname getpriority golang.org/x/sys/unix.Getpriority
 export function getpriority(which: integer, who: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -889,6 +942,7 @@ export function getpriority(which: integer, who: integer) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname getrlimit golang.org/x/sys/unix.Getrlimit
 export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_getrlimit) as unsafe::Pointer as uintptr, 2, which as uintptr, lim as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -898,6 +952,7 @@ export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     return err
 }
 
+//go:linkname getrusage golang.org/x/sys/unix.Getrusage
 export function getrusage(who: integer, rusage: &Rusage) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_getrusage) as unsafe::Pointer as uintptr, 2, who as uintptr, rusage as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -907,6 +962,7 @@ export function getrusage(who: integer, rusage: &Rusage) -> Error {
     return err
 }
 
+//go:linkname getsid golang.org/x/sys/unix.Getsid
 export function getsid(pid: integer) -> (integer, Error) {
     let mutable sid: integer = 0
     let mutable err: Error = nil
@@ -918,6 +974,7 @@ export function getsid(pid: integer) -> (integer, Error) {
     return (sid, err)
 }
 
+//go:linkname gettimeofday golang.org/x/sys/unix.Gettimeofday
 export function gettimeofday(tv: &Timeval) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_gettimeofday) as unsafe::Pointer as uintptr, 1, tv as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0)
@@ -927,6 +984,7 @@ export function gettimeofday(tv: &Timeval) -> Error {
     return err
 }
 
+//go:linkname getuid golang.org/x/sys/unix.Getuid
 export function getuid() -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = raw_sysvicall6((&proc_getuid) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -934,7 +992,8 @@ export function getuid() -> integer {
     return uid
 }
 
-export function kill(pid: integer, signum: syscall::Signal) -> Error {
+//go:linkname kill golang.org/x/sys/unix.Kill
+export function kill(pid: integer, signum: syscall_pkg::Signal) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_kill) as unsafe::Pointer as uintptr, 2, pid as uintptr, signum as uintptr, 0, 0, 0, 0)
     if e1 != 0 {
@@ -943,6 +1002,7 @@ export function kill(pid: integer, signum: syscall::Signal) -> Error {
     return err
 }
 
+//go:linkname lchown golang.org/x/sys/unix.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -957,6 +1017,7 @@ export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return err
 }
 
+//go:linkname link golang.org/x/sys/unix.Link
 export function link(path: string, link: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -976,6 +1037,7 @@ export function link(path: string, link: string) -> Error {
     return err
 }
 
+//go:linkname listen golang.org/x/sys/unix.Listen
 export function listen(s: integer, backlog: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_xnet_listen) as unsafe::Pointer as uintptr, 2, s as uintptr, backlog as uintptr, 0, 0, 0, 0)
@@ -985,6 +1047,7 @@ export function listen(s: integer, backlog: integer) -> Error {
     return err
 }
 
+//go:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -999,6 +1062,7 @@ export function lstat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname madvise golang.org/x/sys/unix.Madvise
 export function madvise(mutable b: [byte], advice: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1012,6 +1076,7 @@ export function madvise(mutable b: [byte], advice: integer) -> Error {
     return err
 }
 
+//go:linkname mkdir golang.org/x/sys/unix.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1026,6 +1091,7 @@ export function mkdir(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname mkdirat golang.org/x/sys/unix.Mkdirat
 export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1040,6 +1106,7 @@ export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname mkfifo golang.org/x/sys/unix.Mkfifo
 export function mkfifo(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1054,6 +1121,7 @@ export function mkfifo(path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname mkfifoat golang.org/x/sys/unix.Mkfifoat
 export function mkfifoat(dirfd: integer, path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1068,6 +1136,7 @@ export function mkfifoat(dirfd: integer, path: string, mode: uint32) -> Error {
     return err
 }
 
+//go:linkname mknod golang.org/x/sys/unix.Mknod
 export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1082,6 +1151,7 @@ export function mknod(path: string, mode: uint32, dev: integer) -> Error {
     return err
 }
 
+//go:linkname mknodat golang.org/x/sys/unix.Mknodat
 export function mknodat(dirfd: integer, path: string, mode: uint32, dev: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1096,6 +1166,7 @@ export function mknodat(dirfd: integer, path: string, mode: uint32, dev: integer
     return err
 }
 
+//go:linkname mlock golang.org/x/sys/unix.Mlock
 export function mlock(mutable b: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1109,6 +1180,7 @@ export function mlock(mutable b: [byte]) -> Error {
     return err
 }
 
+//go:linkname mlockall golang.org/x/sys/unix.Mlockall
 export function mlockall(flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_mlockall) as unsafe::Pointer as uintptr, 1, flags as uintptr, 0, 0, 0, 0, 0)
@@ -1118,6 +1190,7 @@ export function mlockall(flags: integer) -> Error {
     return err
 }
 
+//go:linkname mprotect golang.org/x/sys/unix.Mprotect
 export function mprotect(mutable b: [byte], prot: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1131,6 +1204,7 @@ export function mprotect(mutable b: [byte], prot: integer) -> Error {
     return err
 }
 
+//go:linkname msync golang.org/x/sys/unix.Msync
 export function msync(mutable b: [byte], flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1144,6 +1218,7 @@ export function msync(mutable b: [byte], flags: integer) -> Error {
     return err
 }
 
+//go:linkname munlock golang.org/x/sys/unix.Munlock
 export function munlock(mutable b: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1157,6 +1232,7 @@ export function munlock(mutable b: [byte]) -> Error {
     return err
 }
 
+//go:linkname munlockall golang.org/x/sys/unix.Munlockall
 export function munlockall() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_munlockall) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -1166,6 +1242,7 @@ export function munlockall() -> Error {
     return err
 }
 
+//go:linkname nanosleep golang.org/x/sys/unix.Nanosleep
 export function nanosleep(time: &Timespec, leftover: &Timespec) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_nanosleep) as unsafe::Pointer as uintptr, 2, time as unsafe::Pointer as uintptr, leftover as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -1175,6 +1252,7 @@ export function nanosleep(time: &Timespec, leftover: &Timespec) -> Error {
     return err
 }
 
+//go:linkname open golang.org/x/sys/unix.Open
 export function open(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -1191,6 +1269,7 @@ export function open(path: string, mode: integer, perm: uint32) -> (integer, Err
     return (fd, err)
 }
 
+//go:linkname openat golang.org/x/sys/unix.Openat
 export function openat(dirfd: integer, path: string, flags: integer, mode: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -1207,6 +1286,7 @@ export function openat(dirfd: integer, path: string, flags: integer, mode: uint3
     return (fd, err)
 }
 
+//go:linkname pathconf golang.org/x/sys/unix.Pathconf
 export function pathconf(path: string, name: integer) -> (integer, Error) {
     let mutable val: integer = 0
     let mutable err: Error = nil
@@ -1223,6 +1303,7 @@ export function pathconf(path: string, name: integer) -> (integer, Error) {
     return (val, err)
 }
 
+//go:linkname pause golang.org/x/sys/unix.Pause
 export function pause() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_pause) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -1232,6 +1313,7 @@ export function pause() -> Error {
     return err
 }
 
+//go:linkname pread_inner golang.org/x/sys/unix.pread
 function pread_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1247,6 +1329,7 @@ function pread_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer,
     return (n, err)
 }
 
+//go:linkname pwrite_inner golang.org/x/sys/unix.pwrite
 function pwrite_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1262,6 +1345,7 @@ function pwrite_inner(fd: integer, mutable p: [byte], offset: int64) -> (integer
     return (n, err)
 }
 
+//go:linkname read_inner golang.org/x/sys/unix.read
 function read_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1277,6 +1361,7 @@ function read_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname readlink golang.org/x/sys/unix.Readlink
 export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1297,6 +1382,7 @@ export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) 
     return (n, err)
 }
 
+//go:linkname rename golang.org/x/sys/unix.Rename
 export function rename(from: string, to: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1316,6 +1402,7 @@ export function rename(from: string, to: string) -> Error {
     return err
 }
 
+//go:linkname renameat golang.org/x/sys/unix.Renameat
 export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1335,6 +1422,7 @@ export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, 
     return err
 }
 
+//go:linkname rmdir golang.org/x/sys/unix.Rmdir
 export function rmdir(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1349,6 +1437,7 @@ export function rmdir(path: string) -> Error {
     return err
 }
 
+//go:linkname seek golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
@@ -1360,6 +1449,7 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (newoffset, err)
 }
 
+//go:linkname select golang.org/x/sys/unix.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1371,6 +1461,7 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return (n, err)
 }
 
+//go:linkname setegid golang.org/x/sys/unix.Setegid
 export function setegid(egid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_setegid) as unsafe::Pointer as uintptr, 1, egid as uintptr, 0, 0, 0, 0, 0)
@@ -1380,6 +1471,7 @@ export function setegid(egid: integer) -> Error {
     return err
 }
 
+//go:linkname seteuid golang.org/x/sys/unix.Seteuid
 export function seteuid(euid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_seteuid) as unsafe::Pointer as uintptr, 1, euid as uintptr, 0, 0, 0, 0, 0)
@@ -1389,6 +1481,7 @@ export function seteuid(euid: integer) -> Error {
     return err
 }
 
+//go:linkname setgid golang.org/x/sys/unix.Setgid
 export function setgid(gid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_setgid) as unsafe::Pointer as uintptr, 1, gid as uintptr, 0, 0, 0, 0, 0)
@@ -1398,6 +1491,7 @@ export function setgid(gid: integer) -> Error {
     return err
 }
 
+//go:linkname sethostname golang.org/x/sys/unix.Sethostname
 export function sethostname(mutable p: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1411,6 +1505,7 @@ export function sethostname(mutable p: [byte]) -> Error {
     return err
 }
 
+//go:linkname setpgid golang.org/x/sys/unix.Setpgid
 export function setpgid(pid: integer, pgid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_setpgid) as unsafe::Pointer as uintptr, 2, pid as uintptr, pgid as uintptr, 0, 0, 0, 0)
@@ -1420,6 +1515,7 @@ export function setpgid(pid: integer, pgid: integer) -> Error {
     return err
 }
 
+//go:linkname setpriority golang.org/x/sys/unix.Setpriority
 export function setpriority(which: integer, who: integer, prio: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_setpriority) as unsafe::Pointer as uintptr, 3, which as uintptr, who as uintptr, prio as uintptr, 0, 0, 0)
@@ -1429,6 +1525,7 @@ export function setpriority(which: integer, who: integer, prio: integer) -> Erro
     return err
 }
 
+//go:linkname setregid golang.org/x/sys/unix.Setregid
 export function setregid(rgid: integer, egid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_setregid) as unsafe::Pointer as uintptr, 2, rgid as uintptr, egid as uintptr, 0, 0, 0, 0)
@@ -1438,6 +1535,7 @@ export function setregid(rgid: integer, egid: integer) -> Error {
     return err
 }
 
+//go:linkname setreuid golang.org/x/sys/unix.Setreuid
 export function setreuid(ruid: integer, euid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_setreuid) as unsafe::Pointer as uintptr, 2, ruid as uintptr, euid as uintptr, 0, 0, 0, 0)
@@ -1447,6 +1545,7 @@ export function setreuid(ruid: integer, euid: integer) -> Error {
     return err
 }
 
+//go:linkname setsid golang.org/x/sys/unix.Setsid
 export function setsid() -> (integer, Error) {
     let mutable pid: integer = 0
     let mutable err: Error = nil
@@ -1458,6 +1557,7 @@ export function setsid() -> (integer, Error) {
     return (pid, err)
 }
 
+//go:linkname setuid golang.org/x/sys/unix.Setuid
 export function setuid(uid: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_setuid) as unsafe::Pointer as uintptr, 1, uid as uintptr, 0, 0, 0, 0, 0)
@@ -1467,6 +1567,7 @@ export function setuid(uid: integer) -> Error {
     return err
 }
 
+//go:linkname shutdown golang.org/x/sys/unix.Shutdown
 export function shutdown(s: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procshutdown) as unsafe::Pointer as uintptr, 2, s as uintptr, how as uintptr, 0, 0, 0, 0)
@@ -1476,6 +1577,7 @@ export function shutdown(s: integer, how: integer) -> Error {
     return err
 }
 
+//go:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1490,6 +1592,7 @@ export function stat(path: string, stat: &Stat_t) -> Error {
     return err
 }
 
+//go:linkname statvfs golang.org/x/sys/unix.Statvfs
 export function statvfs(path: string, vfsstat: &Statvfs_t) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1504,6 +1607,7 @@ export function statvfs(path: string, vfsstat: &Statvfs_t) -> Error {
     return err
 }
 
+//go:linkname symlink golang.org/x/sys/unix.Symlink
 export function symlink(path: string, link: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1523,6 +1627,7 @@ export function symlink(path: string, link: string) -> Error {
     return err
 }
 
+//go:linkname sync golang.org/x/sys/unix.Sync
 export function sync() -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_sync) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -1532,6 +1637,7 @@ export function sync() -> Error {
     return err
 }
 
+//go:linkname sysconf golang.org/x/sys/unix.Sysconf
 export function sysconf(which: integer) -> (int64, Error) {
     let mutable n: int64 = 0
     let mutable err: Error = nil
@@ -1543,6 +1649,7 @@ export function sysconf(which: integer) -> (int64, Error) {
     return (n, err)
 }
 
+//go:linkname times golang.org/x/sys/unix.Times
 export function times(tms: &Tms) -> (uintptr, Error) {
     let mutable ticks: uintptr = 0
     let mutable err: Error = nil
@@ -1554,6 +1661,7 @@ export function times(tms: &Tms) -> (uintptr, Error) {
     return (ticks, err)
 }
 
+//go:linkname truncate golang.org/x/sys/unix.Truncate
 export function truncate(path: string, length: int64) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1568,6 +1676,7 @@ export function truncate(path: string, length: int64) -> Error {
     return err
 }
 
+//go:linkname fsync golang.org/x/sys/unix.Fsync
 export function fsync(fd: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_fsync) as unsafe::Pointer as uintptr, 1, fd as uintptr, 0, 0, 0, 0, 0)
@@ -1577,6 +1686,7 @@ export function fsync(fd: integer) -> Error {
     return err
 }
 
+//go:linkname ftruncate golang.org/x/sys/unix.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_ftruncate) as unsafe::Pointer as uintptr, 2, fd as uintptr, length as uintptr, 0, 0, 0, 0)
@@ -1586,6 +1696,7 @@ export function ftruncate(fd: integer, length: int64) -> Error {
     return err
 }
 
+//go:linkname umask golang.org/x/sys/unix.Umask
 export function umask(mask: integer) -> integer {
     let mutable oldmask: integer = 0
     let (r0, _, _) = sysvicall6((&proc_umask) as unsafe::Pointer as uintptr, 1, mask as uintptr, 0, 0, 0, 0, 0)
@@ -1593,6 +1704,7 @@ export function umask(mask: integer) -> integer {
     return oldmask
 }
 
+//go:linkname uname golang.org/x/sys/unix.Uname
 export function uname(buf: &Utsname) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_uname) as unsafe::Pointer as uintptr, 1, buf as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0)
@@ -1602,6 +1714,7 @@ export function uname(buf: &Utsname) -> Error {
     return err
 }
 
+//go:linkname unmount golang.org/x/sys/unix.Unmount
 export function unmount(target: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1616,6 +1729,7 @@ export function unmount(target: string, flags: integer) -> Error {
     return err
 }
 
+//go:linkname unlink golang.org/x/sys/unix.Unlink
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1630,6 +1744,7 @@ export function unlink(path: string) -> Error {
     return err
 }
 
+//go:linkname unlinkat golang.org/x/sys/unix.Unlinkat
 export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1644,6 +1759,7 @@ export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error 
     return err
 }
 
+//go:linkname ustat golang.org/x/sys/unix.Ustat
 export function ustat(dev: integer, ubuf: &Ustat_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_ustat) as unsafe::Pointer as uintptr, 2, dev as uintptr, ubuf as unsafe::Pointer as uintptr, 0, 0, 0, 0)
@@ -1653,6 +1769,7 @@ export function ustat(dev: integer, ubuf: &Ustat_t) -> Error {
     return err
 }
 
+//go:linkname utime golang.org/x/sys/unix.Utime
 export function utime(path: string, buf: &Utimbuf) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1667,6 +1784,7 @@ export function utime(path: string, buf: &Utimbuf) -> Error {
     return err
 }
 
+//go:linkname bind_inner golang.org/x/sys/unix.bind
 function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_xnet_bind) as unsafe::Pointer as uintptr, 3, s as uintptr, addr as uintptr, addrlen as uintptr, 0, 0, 0)
@@ -1676,6 +1794,7 @@ function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Erro
     return err
 }
 
+//go:linkname connect_inner golang.org/x/sys/unix.connect
 function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&proc_xnet_connect) as unsafe::Pointer as uintptr, 3, s as uintptr, addr as uintptr, addrlen as uintptr, 0, 0, 0)
@@ -1685,6 +1804,7 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
     return err
 }
 
+//go:linkname mmap_inner golang.org/x/sys/unix.mmap
 function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flag: integer, fd: integer, pos: int64) -> (uintptr, Error) {
     let mutable ret: uintptr = 0
     let mutable err: Error = nil
@@ -1696,6 +1816,7 @@ function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flag: integer
     return (ret, err)
 }
 
+//go:linkname munmap_inner golang.org/x/sys/unix.munmap
 function munmap_inner(addr: uintptr, length: uintptr) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procmunmap) as unsafe::Pointer as uintptr, 2, addr as uintptr, length as uintptr, 0, 0, 0, 0)
@@ -1705,6 +1826,7 @@ function munmap_inner(addr: uintptr, length: uintptr) -> Error {
     return err
 }
 
+//go:linkname sendfile_inner golang.org/x/sys/unix.sendfile
 function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     let mutable written: integer = 0
     let mutable err: Error = nil
@@ -1716,6 +1838,7 @@ function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: in
     return (written, err)
 }
 
+//go:linkname sendto_inner golang.org/x/sys/unix.sendto
 function sendto_inner(s: integer, mutable buf: [byte], flags: integer, to: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -1729,6 +1852,7 @@ function sendto_inner(s: integer, mutable buf: [byte], flags: integer, to: unsaf
     return err
 }
 
+//go:linkname socket_inner golang.org/x/sys/unix.socket
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -1740,6 +1864,7 @@ function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer
     return (fd, err)
 }
 
+//go:linkname socketpair_inner golang.org/x/sys/unix.socketpair
 function socketpair_inner(domain: integer, typ: integer, proto: integer, fd: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&proc_xnet_socketpair) as unsafe::Pointer as uintptr, 4, domain as uintptr, typ as uintptr, proto as uintptr, fd as unsafe::Pointer as uintptr, 0, 0)
@@ -1749,6 +1874,7 @@ function socketpair_inner(domain: integer, typ: integer, proto: integer, fd: &[i
     return err
 }
 
+//go:linkname write_inner golang.org/x/sys/unix.write
 function write_inner(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1773,6 +1899,7 @@ function getsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
+//go:linkname getpeername_inner golang.org/x/sys/unix.getpeername
 function getpeername_inner(fd: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = raw_sysvicall6((&procgetpeername) as unsafe::Pointer as uintptr, 3, fd as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -1791,6 +1918,7 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
+//go:linkname recvfrom_inner golang.org/x/sys/unix.recvfrom
 function recvfrom_inner(fd: integer, mutable p: [byte], flags: integer, from: &RawSockaddrAny, fromlen: &Socklen) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -1815,6 +1943,7 @@ function getpeerucred(fd: uintptr, ucred: &uintptr) -> Error {
     return err
 }
 
+//go:linkname ucred_get_inner golang.org/x/sys/unix.ucredGet
 function ucred_get_inner(pid: integer) -> (uintptr, Error) {
     let mutable ucred: uintptr = 0
     let mutable err: Error = nil
@@ -1826,6 +1955,7 @@ function ucred_get_inner(pid: integer) -> (uintptr, Error) {
     return (ucred, err)
 }
 
+//go:linkname ucred_geteuid golang.org/x/sys/unix.ucredGeteuid
 function ucred_geteuid(ucred: uintptr) -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_geteuid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1833,6 +1963,7 @@ function ucred_geteuid(ucred: uintptr) -> integer {
     return uid
 }
 
+//go:linkname ucred_getegid golang.org/x/sys/unix.ucredGetegid
 function ucred_getegid(ucred: uintptr) -> integer {
     let mutable gid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_getegid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1840,6 +1971,7 @@ function ucred_getegid(ucred: uintptr) -> integer {
     return gid
 }
 
+//go:linkname ucred_getruid golang.org/x/sys/unix.ucredGetruid
 function ucred_getruid(ucred: uintptr) -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_getruid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1847,6 +1979,7 @@ function ucred_getruid(ucred: uintptr) -> integer {
     return uid
 }
 
+//go:linkname ucred_getrgid golang.org/x/sys/unix.ucredGetrgid
 function ucred_getrgid(ucred: uintptr) -> integer {
     let mutable gid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_getrgid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1854,6 +1987,7 @@ function ucred_getrgid(ucred: uintptr) -> integer {
     return gid
 }
 
+//go:linkname ucred_getsuid golang.org/x/sys/unix.ucredGetsuid
 function ucred_getsuid(ucred: uintptr) -> integer {
     let mutable uid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_getsuid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1861,6 +1995,7 @@ function ucred_getsuid(ucred: uintptr) -> integer {
     return uid
 }
 
+//go:linkname ucred_getsgid golang.org/x/sys/unix.ucredGetsgid
 function ucred_getsgid(ucred: uintptr) -> integer {
     let mutable gid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_getsgid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1868,6 +2003,7 @@ function ucred_getsgid(ucred: uintptr) -> integer {
     return gid
 }
 
+//go:linkname ucred_getpid golang.org/x/sys/unix.ucredGetpid
 function ucred_getpid(ucred: uintptr) -> integer {
     let mutable pid: integer = 0
     let (r0, _, _) = sysvicall6((&procucred_getpid) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
@@ -1875,6 +2011,7 @@ function ucred_getpid(ucred: uintptr) -> integer {
     return pid
 }
 
+//go:linkname ucred_free golang.org/x/sys/unix.ucredFree
 function ucred_free(ucred: uintptr) {
     sysvicall6((&procucred_free) as unsafe::Pointer as uintptr, 1, ucred as uintptr, 0, 0, 0, 0, 0)
     return
@@ -1935,6 +2072,7 @@ function port_getn(port: integer, pe: &PortEvent_inner, max: uint32, nget: &uint
     return (n, err)
 }
 
+//go:linkname putmsg_inner golang.org/x/sys/unix.putmsg
 function putmsg_inner(fd: integer, clptr: &Strbuf, dataptr: &Strbuf, flags: integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procputmsg) as unsafe::Pointer as uintptr, 4, fd as uintptr, clptr as unsafe::Pointer as uintptr, dataptr as unsafe::Pointer as uintptr, flags as uintptr, 0, 0)
@@ -1944,6 +2082,7 @@ function putmsg_inner(fd: integer, clptr: &Strbuf, dataptr: &Strbuf, flags: inte
     return err
 }
 
+//go:linkname getmsg_inner golang.org/x/sys/unix.getmsg
 function getmsg_inner(fd: integer, clptr: &Strbuf, dataptr: &Strbuf, flags: &integer) -> Error {
     let mutable err: Error = nil
     let (_, _, e1) = sysvicall6((&procgetmsg) as unsafe::Pointer as uintptr, 4, fd as uintptr, clptr as unsafe::Pointer as uintptr, dataptr as unsafe::Pointer as uintptr, flags as unsafe::Pointer as uintptr, 0, 0)
@@ -1952,3 +2091,300 @@ function getmsg_inner(fd: integer, clptr: &Strbuf, dataptr: &Strbuf, flags: &int
     }
     return err
 }
+
+//go:cgo_import_dynamic libc_pipe pipe "libc.so"
+//go:cgo_import_dynamic libc_pipe2 pipe2 "libc.so"
+//go:cgo_import_dynamic libc_getsockname getsockname "libsocket.so"
+//go:cgo_import_dynamic libc_getcwd getcwd "libc.so"
+//go:cgo_import_dynamic libc_getgroups getgroups "libc.so"
+//go:cgo_import_dynamic libc_setgroups setgroups "libc.so"
+//go:cgo_import_dynamic libc_wait4 wait4 "libc.so"
+//go:cgo_import_dynamic libc_gethostname gethostname "libc.so"
+//go:cgo_import_dynamic libc_utimes utimes "libc.so"
+//go:cgo_import_dynamic libc_utimensat utimensat "libc.so"
+//go:cgo_import_dynamic libc_fcntl fcntl "libc.so"
+//go:cgo_import_dynamic libc_futimesat futimesat "libc.so"
+//go:cgo_import_dynamic libc_accept accept "libsocket.so"
+//go:cgo_import_dynamic libc___xnet_recvmsg __xnet_recvmsg "libsocket.so"
+//go:cgo_import_dynamic libc___xnet_sendmsg __xnet_sendmsg "libsocket.so"
+//go:cgo_import_dynamic libc_acct acct "libc.so"
+//go:cgo_import_dynamic libc___makedev __makedev "libc.so"
+//go:cgo_import_dynamic libc___major __major "libc.so"
+//go:cgo_import_dynamic libc___minor __minor "libc.so"
+//go:cgo_import_dynamic libc_ioctl ioctl "libc.so"
+//go:cgo_import_dynamic libc_poll poll "libc.so"
+//go:cgo_import_dynamic libc_access access "libc.so"
+//go:cgo_import_dynamic libc_adjtime adjtime "libc.so"
+//go:cgo_import_dynamic libc_chdir chdir "libc.so"
+//go:cgo_import_dynamic libc_chmod chmod "libc.so"
+//go:cgo_import_dynamic libc_chown chown "libc.so"
+//go:cgo_import_dynamic libc_chroot chroot "libc.so"
+//go:cgo_import_dynamic libc_clockgettime clockgettime "libc.so"
+//go:cgo_import_dynamic libc_close close "libc.so"
+//go:cgo_import_dynamic libc_creat creat "libc.so"
+//go:cgo_import_dynamic libc_dup dup "libc.so"
+//go:cgo_import_dynamic libc_dup2 dup2 "libc.so"
+//go:cgo_import_dynamic libc_exit exit "libc.so"
+//go:cgo_import_dynamic libc_faccessat faccessat "libc.so"
+//go:cgo_import_dynamic libc_fchdir fchdir "libc.so"
+//go:cgo_import_dynamic libc_fchmod fchmod "libc.so"
+//go:cgo_import_dynamic libc_fchmodat fchmodat "libc.so"
+//go:cgo_import_dynamic libc_fchown fchown "libc.so"
+//go:cgo_import_dynamic libc_fchownat fchownat "libc.so"
+//go:cgo_import_dynamic libc_fdatasync fdatasync "libc.so"
+//go:cgo_import_dynamic libc_flock flock "libc.so"
+//go:cgo_import_dynamic libc_fpathconf fpathconf "libc.so"
+//go:cgo_import_dynamic libc_fstat fstat "libc.so"
+//go:cgo_import_dynamic libc_fstatat fstatat "libc.so"
+//go:cgo_import_dynamic libc_fstatvfs fstatvfs "libc.so"
+//go:cgo_import_dynamic libc_getdents getdents "libc.so"
+//go:cgo_import_dynamic libc_getgid getgid "libc.so"
+//go:cgo_import_dynamic libc_getpid getpid "libc.so"
+//go:cgo_import_dynamic libc_getpgid getpgid "libc.so"
+//go:cgo_import_dynamic libc_getpgrp getpgrp "libc.so"
+//go:cgo_import_dynamic libc_geteuid geteuid "libc.so"
+//go:cgo_import_dynamic libc_getegid getegid "libc.so"
+//go:cgo_import_dynamic libc_getppid getppid "libc.so"
+//go:cgo_import_dynamic libc_getpriority getpriority "libc.so"
+//go:cgo_import_dynamic libc_getrlimit getrlimit "libc.so"
+//go:cgo_import_dynamic libc_getrusage getrusage "libc.so"
+//go:cgo_import_dynamic libc_getsid getsid "libc.so"
+//go:cgo_import_dynamic libc_gettimeofday gettimeofday "libc.so"
+//go:cgo_import_dynamic libc_getuid getuid "libc.so"
+//go:cgo_import_dynamic libc_kill kill "libc.so"
+//go:cgo_import_dynamic libc_lchown lchown "libc.so"
+//go:cgo_import_dynamic libc_link link "libc.so"
+//go:cgo_import_dynamic libc___xnet_listen __xnet_listen "libsocket.so"
+//go:cgo_import_dynamic libc_lstat lstat "libc.so"
+//go:cgo_import_dynamic libc_madvise madvise "libc.so"
+//go:cgo_import_dynamic libc_mkdir mkdir "libc.so"
+//go:cgo_import_dynamic libc_mkdirat mkdirat "libc.so"
+//go:cgo_import_dynamic libc_mkfifo mkfifo "libc.so"
+//go:cgo_import_dynamic libc_mkfifoat mkfifoat "libc.so"
+//go:cgo_import_dynamic libc_mknod mknod "libc.so"
+//go:cgo_import_dynamic libc_mknodat mknodat "libc.so"
+//go:cgo_import_dynamic libc_mlock mlock "libc.so"
+//go:cgo_import_dynamic libc_mlockall mlockall "libc.so"
+//go:cgo_import_dynamic libc_mprotect mprotect "libc.so"
+//go:cgo_import_dynamic libc_msync msync "libc.so"
+//go:cgo_import_dynamic libc_munlock munlock "libc.so"
+//go:cgo_import_dynamic libc_munlockall munlockall "libc.so"
+//go:cgo_import_dynamic libc_nanosleep nanosleep "libc.so"
+//go:cgo_import_dynamic libc_open open "libc.so"
+//go:cgo_import_dynamic libc_openat openat "libc.so"
+//go:cgo_import_dynamic libc_pathconf pathconf "libc.so"
+//go:cgo_import_dynamic libc_pause pause "libc.so"
+//go:cgo_import_dynamic libc_pread pread "libc.so"
+//go:cgo_import_dynamic libc_pwrite pwrite "libc.so"
+//go:cgo_import_dynamic libc_read read "libc.so"
+//go:cgo_import_dynamic libc_readlink readlink "libc.so"
+//go:cgo_import_dynamic libc_rename rename "libc.so"
+//go:cgo_import_dynamic libc_renameat renameat "libc.so"
+//go:cgo_import_dynamic libc_rmdir rmdir "libc.so"
+//go:cgo_import_dynamic libc_lseek lseek "libc.so"
+//go:cgo_import_dynamic libc_select select "libc.so"
+//go:cgo_import_dynamic libc_setegid setegid "libc.so"
+//go:cgo_import_dynamic libc_seteuid seteuid "libc.so"
+//go:cgo_import_dynamic libc_setgid setgid "libc.so"
+//go:cgo_import_dynamic libc_sethostname sethostname "libc.so"
+//go:cgo_import_dynamic libc_setpgid setpgid "libc.so"
+//go:cgo_import_dynamic libc_setpriority setpriority "libc.so"
+//go:cgo_import_dynamic libc_setregid setregid "libc.so"
+//go:cgo_import_dynamic libc_setreuid setreuid "libc.so"
+//go:cgo_import_dynamic libc_setsid setsid "libc.so"
+//go:cgo_import_dynamic libc_setuid setuid "libc.so"
+//go:cgo_import_dynamic libc_shutdown shutdown "libsocket.so"
+//go:cgo_import_dynamic libc_stat stat "libc.so"
+//go:cgo_import_dynamic libc_statvfs statvfs "libc.so"
+//go:cgo_import_dynamic libc_symlink symlink "libc.so"
+//go:cgo_import_dynamic libc_sync sync "libc.so"
+//go:cgo_import_dynamic libc_sysconf sysconf "libc.so"
+//go:cgo_import_dynamic libc_times times "libc.so"
+//go:cgo_import_dynamic libc_truncate truncate "libc.so"
+//go:cgo_import_dynamic libc_fsync fsync "libc.so"
+//go:cgo_import_dynamic libc_ftruncate ftruncate "libc.so"
+//go:cgo_import_dynamic libc_umask umask "libc.so"
+//go:cgo_import_dynamic libc_uname uname "libc.so"
+//go:cgo_import_dynamic libc_umount umount "libc.so"
+//go:cgo_import_dynamic libc_unlink unlink "libc.so"
+//go:cgo_import_dynamic libc_unlinkat unlinkat "libc.so"
+//go:cgo_import_dynamic libc_ustat ustat "libc.so"
+//go:cgo_import_dynamic libc_utime utime "libc.so"
+//go:cgo_import_dynamic libc___xnet_bind __xnet_bind "libsocket.so"
+//go:cgo_import_dynamic libc___xnet_connect __xnet_connect "libsocket.so"
+//go:cgo_import_dynamic libc_mmap mmap "libc.so"
+//go:cgo_import_dynamic libc_munmap munmap "libc.so"
+//go:cgo_import_dynamic libc_sendfile sendfile "libsendfile.so"
+//go:cgo_import_dynamic libc___xnet_sendto __xnet_sendto "libsocket.so"
+//go:cgo_import_dynamic libc___xnet_socket __xnet_socket "libsocket.so"
+//go:cgo_import_dynamic libc___xnet_socketpair __xnet_socketpair "libsocket.so"
+//go:cgo_import_dynamic libc_write write "libc.so"
+//go:cgo_import_dynamic libc___xnet_getsockopt __xnet_getsockopt "libsocket.so"
+//go:cgo_import_dynamic libc_getpeername getpeername "libsocket.so"
+//go:cgo_import_dynamic libc_setsockopt setsockopt "libsocket.so"
+//go:cgo_import_dynamic libc_recvfrom recvfrom "libsocket.so"
+//go:cgo_import_dynamic libc_getpeerucred getpeerucred "libc.so"
+//go:cgo_import_dynamic libc_ucred_get ucred_get "libc.so"
+//go:cgo_import_dynamic libc_ucred_geteuid ucred_geteuid "libc.so"
+//go:cgo_import_dynamic libc_ucred_getegid ucred_getegid "libc.so"
+//go:cgo_import_dynamic libc_ucred_getruid ucred_getruid "libc.so"
+//go:cgo_import_dynamic libc_ucred_getrgid ucred_getrgid "libc.so"
+//go:cgo_import_dynamic libc_ucred_getsuid ucred_getsuid "libc.so"
+//go:cgo_import_dynamic libc_ucred_getsgid ucred_getsgid "libc.so"
+//go:cgo_import_dynamic libc_ucred_getpid ucred_getpid "libc.so"
+//go:cgo_import_dynamic libc_ucred_free ucred_free "libc.so"
+//go:cgo_import_dynamic libc_port_create port_create "libc.so"
+//go:cgo_import_dynamic libc_port_associate port_associate "libc.so"
+//go:cgo_import_dynamic libc_port_dissociate port_dissociate "libc.so"
+//go:cgo_import_dynamic libc_port_get port_get "libc.so"
+//go:cgo_import_dynamic libc_port_getn port_getn "libc.so"
+//go:cgo_import_dynamic libc_putmsg putmsg "libc.so"
+//go:cgo_import_dynamic libc_getmsg getmsg "libc.so"
+//go:linkname procpipe libc_pipe
+//go:linkname procpipe2 libc_pipe2
+//go:linkname procgetsockname libc_getsockname
+//go:linkname proc_getcwd libc_getcwd
+//go:linkname procgetgroups libc_getgroups
+//go:linkname procsetgroups libc_setgroups
+//go:linkname procwait4 libc_wait4
+//go:linkname procgethostname libc_gethostname
+//go:linkname procutimes libc_utimes
+//go:linkname procutimensat libc_utimensat
+//go:linkname procfcntl libc_fcntl
+//go:linkname procfutimesat libc_futimesat
+//go:linkname procaccept libc_accept
+//go:linkname proc_xnet_recvmsg libc___xnet_recvmsg
+//go:linkname proc_xnet_sendmsg libc___xnet_sendmsg
+//go:linkname procacct libc_acct
+//go:linkname proc_makedev libc___makedev
+//go:linkname proc_major libc___major
+//go:linkname proc_minor libc___minor
+//go:linkname procioctl libc_ioctl
+//go:linkname procpoll libc_poll
+//go:linkname proc_access libc_access
+//go:linkname proc_adjtime libc_adjtime
+//go:linkname proc_chdir libc_chdir
+//go:linkname proc_chmod libc_chmod
+//go:linkname proc_chown libc_chown
+//go:linkname proc_chroot libc_chroot
+//go:linkname proc_clock_gettime libc_clockgettime
+//go:linkname proc_close libc_close
+//go:linkname proc_creat libc_creat
+//go:linkname proc_dup libc_dup
+//go:linkname proc_dup2 libc_dup2
+//go:linkname proc_exit libc_exit
+//go:linkname proc_faccessat libc_faccessat
+//go:linkname proc_fchdir libc_fchdir
+//go:linkname proc_fchmod libc_fchmod
+//go:linkname proc_fchmodat libc_fchmodat
+//go:linkname proc_fchown libc_fchown
+//go:linkname proc_fchownat libc_fchownat
+//go:linkname proc_fdatasync libc_fdatasync
+//go:linkname proc_flock libc_flock
+//go:linkname proc_fpathconf libc_fpathconf
+//go:linkname proc_fstat libc_fstat
+//go:linkname proc_fstatat libc_fstatat
+//go:linkname proc_fstatvfs libc_fstatvfs
+//go:linkname proc_getdents libc_getdents
+//go:linkname proc_getgid libc_getgid
+//go:linkname proc_getpid libc_getpid
+//go:linkname proc_getpgid libc_getpgid
+//go:linkname proc_getpgrp libc_getpgrp
+//go:linkname proc_geteuid libc_geteuid
+//go:linkname proc_getegid libc_getegid
+//go:linkname proc_getppid libc_getppid
+//go:linkname proc_getpriority libc_getpriority
+//go:linkname proc_getrlimit libc_getrlimit
+//go:linkname proc_getrusage libc_getrusage
+//go:linkname proc_getsid libc_getsid
+//go:linkname proc_gettimeofday libc_gettimeofday
+//go:linkname proc_getuid libc_getuid
+//go:linkname proc_kill libc_kill
+//go:linkname proc_lchown libc_lchown
+//go:linkname proc_link libc_link
+//go:linkname proc_xnet_listen libc___xnet_listen
+//go:linkname proc_lstat libc_lstat
+//go:linkname proc_madvise libc_madvise
+//go:linkname proc_mkdir libc_mkdir
+//go:linkname proc_mkdirat libc_mkdirat
+//go:linkname proc_mkfifo libc_mkfifo
+//go:linkname proc_mkfifoat libc_mkfifoat
+//go:linkname proc_mknod libc_mknod
+//go:linkname proc_mknodat libc_mknodat
+//go:linkname proc_mlock libc_mlock
+//go:linkname proc_mlockall libc_mlockall
+//go:linkname proc_mprotect libc_mprotect
+//go:linkname proc_msync libc_msync
+//go:linkname proc_munlock libc_munlock
+//go:linkname proc_munlockall libc_munlockall
+//go:linkname proc_nanosleep libc_nanosleep
+//go:linkname proc_open libc_open
+//go:linkname proc_openat libc_openat
+//go:linkname proc_pathconf libc_pathconf
+//go:linkname proc_pause libc_pause
+//go:linkname procpread libc_pread
+//go:linkname procpwrite libc_pwrite
+//go:linkname procread libc_read
+//go:linkname proc_readlink libc_readlink
+//go:linkname proc_rename libc_rename
+//go:linkname proc_renameat libc_renameat
+//go:linkname proc_rmdir libc_rmdir
+//go:linkname proclseek libc_lseek
+//go:linkname proc_select libc_select
+//go:linkname proc_setegid libc_setegid
+//go:linkname proc_seteuid libc_seteuid
+//go:linkname proc_setgid libc_setgid
+//go:linkname proc_sethostname libc_sethostname
+//go:linkname proc_setpgid libc_setpgid
+//go:linkname proc_setpriority libc_setpriority
+//go:linkname proc_setregid libc_setregid
+//go:linkname proc_setreuid libc_setreuid
+//go:linkname proc_setsid libc_setsid
+//go:linkname proc_setuid libc_setuid
+//go:linkname procshutdown libc_shutdown
+//go:linkname proc_stat libc_stat
+//go:linkname proc_statvfs libc_statvfs
+//go:linkname proc_symlink libc_symlink
+//go:linkname proc_sync libc_sync
+//go:linkname proc_sysconf libc_sysconf
+//go:linkname proc_times libc_times
+//go:linkname proc_truncate libc_truncate
+//go:linkname proc_fsync libc_fsync
+//go:linkname proc_ftruncate libc_ftruncate
+//go:linkname proc_umask libc_umask
+//go:linkname proc_uname libc_uname
+//go:linkname procumount libc_umount
+//go:linkname proc_unlink libc_unlink
+//go:linkname proc_unlinkat libc_unlinkat
+//go:linkname proc_ustat libc_ustat
+//go:linkname proc_utime libc_utime
+//go:linkname proc_xnet_bind libc___xnet_bind
+//go:linkname proc_xnet_connect libc___xnet_connect
+//go:linkname procmmap libc_mmap
+//go:linkname procmunmap libc_munmap
+//go:linkname procsendfile libc_sendfile
+//go:linkname proc_xnet_sendto libc___xnet_sendto
+//go:linkname proc_xnet_socket libc___xnet_socket
+//go:linkname proc_xnet_socketpair libc___xnet_socketpair
+//go:linkname procwrite libc_write
+//go:linkname proc_xnet_getsockopt libc___xnet_getsockopt
+//go:linkname procgetpeername libc_getpeername
+//go:linkname procsetsockopt libc_setsockopt
+//go:linkname procrecvfrom libc_recvfrom
+//go:linkname procgetpeerucred libc_getpeerucred
+//go:linkname procucred_get libc_ucred_get
+//go:linkname procucred_geteuid libc_ucred_geteuid
+//go:linkname procucred_getegid libc_ucred_getegid
+//go:linkname procucred_getruid libc_ucred_getruid
+//go:linkname procucred_getrgid libc_ucred_getrgid
+//go:linkname procucred_getsuid libc_ucred_getsuid
+//go:linkname procucred_getsgid libc_ucred_getsgid
+//go:linkname procucred_getpid libc_ucred_getpid
+//go:linkname procucred_free libc_ucred_free
+//go:linkname procport_create libc_port_create
+//go:linkname procport_associate libc_port_associate
+//go:linkname procport_dissociate libc_port_dissociate
+//go:linkname procport_get libc_port_get
+//go:linkname procport_getn libc_port_getn
+//go:linkname procputmsg libc_putmsg
+//go:linkname procgetmsg libc_getmsg

@@ -19,7 +19,7 @@ import "golang.org/x/tools/internal/typeparams"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "stringintconv",
@@ -67,7 +67,7 @@ function type_name(t: types::Type) -> string {
     {
         let mutable tname = typesinternal::type_name_for(t)
         if tname != nil {
-            return tname.object.name()
+            return tname.name()
         }
     }
     return ""
@@ -102,7 +102,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         if tname == nil {
             return
         }
-        let t_1 = tname.object.type()
+        let t_1 = tname.type()
         let (ttypes, mutable err) = structural_types(t_1)
         if err != nil {
             return
@@ -147,7 +147,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
                 break
             }
         }
-        let target = describe(t0, t_1, tname.object.name())
+        let target = describe(t0, t_1, tname.name())
         let source = describe(v0, v, type_name(v))
         if target == "" or source == "" {
             return

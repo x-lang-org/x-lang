@@ -37,7 +37,7 @@ export interface Valuer {
     function value() -> (Value, Error)
 }
 
-// bool is a `ValueConverter` that converts input values to bool.
+// bool_val is a `ValueConverter` that converts input values to bool.
 // The conversion rules are:
 // - booleans are returned unchanged
 // - for integer types,
@@ -46,7 +46,7 @@ export interface Valuer {
 // other integers are an error
 // - for strings and [byte], same rules as `strconv::parse_bool`
 // - all other types are an error
-export let mutable bool = BoolType {}
+export let mutable bool_val: BoolType
 
 struct BoolType {}
 
@@ -94,9 +94,9 @@ export function (BoolType).convert_value(src: any) -> (Value, Error) {
     return (nil, fmt::errorf("sql/driver: couldn't convert %v (%T) into type bool", src, src))
 }
 
-// int32 is a `ValueConverter` that converts input values to int64,
+// int32_val is a `ValueConverter` that converts input values to int64,
 // respecting the limits of an int32 value.
-export let mutable int32 = Int32Type {}
+export let mutable int32_val: Int32Type
 
 struct Int32Type {}
 
@@ -128,11 +128,11 @@ export function (Int32Type).convert_value(v: any) -> (Value, Error) {
     return (nil, fmt::errorf("sql/driver: unsupported value %v (type %T) converting to int32", v, v))
 }
 
-// string is a `ValueConverter` that converts its input to a string.
+// string_val is a `ValueConverter` that converts its input to a string.
 // If the value is already a string or [byte], it's unchanged.
 // If the value is of another type, conversion to string is done
 // with fmt.Sprintf("%v", v).
-export let mutable string = StringType {}
+export let mutable string_val: StringType
 
 struct StringType {}
 
@@ -206,7 +206,7 @@ export function is_scan_value(v: any) -> boolean {
 // If the argument is a non-nil pointer, it is dereferenced and
 // defaultConverter.ConvertValue is called recursively. Other types
 // are an error.
-export let mutable default_parameter_converter = DefaultConverter {}
+export let mutable default_parameter_converter: DefaultConverter
 
 struct DefaultConverter {}
 

@@ -23,7 +23,7 @@ function dumpasmhdr() {
         if n.sym().is_blank() {
             continue
         }
-        when n.mini_expr.mini_node.op() is {
+        when n.op() is {
             ir::OLITERAL => {
                 let t = n.val().kind()
                 if t == constant::FLOAT or t == constant::COMPLEX {
@@ -32,7 +32,7 @@ function dumpasmhdr() {
                 fmt::fprintf(b, "#define const_%s %v\n", n.sym().name, n.val().exact_string())
             }
             ir::OTYPE => {
-                let mutable t = n.mini_expr.type()
+                let mutable t = n.type()
                 if not t.is_struct() or t.struct_type().map != nil or t.is_func_arg_struct() {
                     break
                 }

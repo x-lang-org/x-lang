@@ -60,7 +60,7 @@ export const ELF32_SYMSIZE = 16
 
 export const ELF32_RELSIZE = 8
 
-let mutable elfstrdat: [byte] = nil
+let mutable elfstrdat: [byte]
 
 // ELFRESERVE is the total amount of space to reserve at the
 // start of the file for Header, PHeaders, SHeaders, and interp.
@@ -70,21 +70,21 @@ export const ELFRESERVE = 4096
 
 export let mutable nelfsym = 1
 
-let mutable elf64: boolean = false
+let mutable elf64: boolean
 
 // Either ".rel" or ".rela" depending on which type of relocation the
 // target platform uses.
-let mutable elf_rel_type: string = ""
+let mutable elf_rel_type: string
 
-let mutable ehdr = ElfEhdr {}
+let mutable ehdr: ElfEhdr
 
 let mutable phdr = ([&ElfPhdr])::with_capacity(8)
 
 let mutable shdr = ([&ElfShdr])::with_capacity(64)
 
-let mutable shdr_sorted: boolean = false
+let mutable shdr_sorted: boolean
 
-let mutable interp: string = ""
+let mutable interp: string
 
 // ELFArch includes target-specific hooks for ELF targets.
 // This is initialized by the target-specific Init function
@@ -104,7 +104,7 @@ export struct ELFArch {
     export dynamic_read_only: boolean,
 }
 
-let mutable buildinfo: [byte] = nil
+let mutable buildinfo: [byte]
 
 // elfinit initializes the global ehdr variable that holds the ELF header.
 // It will be updated as write section and program headers.
@@ -861,7 +861,7 @@ export const ELF_NOTE_GOBUILDID_TAG = 4
 
 export let elf_note_go_name = "Go\x00\x00" as [byte]
 
-let mutable elfverneed: integer = 0
+let mutable elfverneed: integer
 
 export struct Elfaux {
     next: &Elfaux,

@@ -66,7 +66,7 @@ struct LinknameIter {
 // - github.com/wI2L/jettison
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapiterinit
+//go:linkname mapiterinit runtime.mapiterinit
 function mapiterinit(t: &abi::MapType, m: &maps::Map, mutable it: &LinknameIter) {
     if RACEENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -110,7 +110,7 @@ function reflect_mapiterinit(t: &abi::MapType, m: &maps::Map, it: &LinknameIter)
 // - gonum.org/v1/gonum
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapiternext
+//go:linkname mapiternext runtime.mapiternext
 function mapiternext(mutable it: &LinknameIter) {
     if RACEENABLED {
         let callerpc = sys::get_caller_pc()

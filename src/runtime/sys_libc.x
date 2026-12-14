@@ -9,6 +9,7 @@ module runtime
 import internal.runtime.sys
 import unsafe
 
+//go:linkname libc_call runtime.libcCall
 // Call fn with arg as its argument. Return what fn returns.
 // fn is the raw pc value of the entry point of the desired function.
 // Switches to the system stack, if not already there.

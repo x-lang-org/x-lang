@@ -20,7 +20,7 @@ let test_inline_inner = os::getenv("TEST_INLINE") != ""
 
 export function test_inline(mutable t: &testing::T) {
     if not test_inline_inner {
-        t.common.skip_now()
+        t.skip_now()
     }
     let pkgs = {
         ".": { "hash64": true, "foldName": true },
@@ -83,7 +83,7 @@ export function test_inline(mutable t: &testing::T) {
         let mutable cmd = exec::command("go", "build", "-gcflags=-m", pkg)
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("exec.Command error: %v\n\n%s", err, b)
+            t.fatalf("exec.Command error: %v\n\n%s", err, b)
         }
         for line in strings::split(b as string, "\n") {
             const PHRASE = ": can inline "
@@ -99,7 +99,7 @@ export function test_inline(mutable t: &testing::T) {
             }
         }
         for fnc in fncs.keys() {
-            t.common.errorf("%v is not inlinable, expected it to be", fnc)
+            t.errorf("%v is not inlinable, expected it to be", fnc)
         }
     }
 }

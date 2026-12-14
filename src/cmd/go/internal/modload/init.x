@@ -40,10 +40,10 @@ import "golang.org/x/mod/module" as module_val
 // can be written (for example, 'go mod download' must download modules before
 // adding sums to go.sum). Packages that set this are responsible for calling
 // WriteGoMod explicitly.
-export let mutable explicit_write_go_mod: boolean = false
+export let mutable explicit_write_go_mod: boolean
 
 // Variables set in Init.
-let mutable gopath: string = ""
+let mutable gopath: string
 
 // enter_module resets MainModules and requirements to refer to just this one module.
 export function enter_module(mutable ld: &Loader, ctx: context::Context, enter_modroot: string) {
@@ -1006,11 +1006,11 @@ export function create_mod_file(mutable ld: &Loader, ctx: context::Context, muta
     let mod_root = base::cwd()
     ld.mod_roots = [mod_root]
     init(ld)
-    let mod_file_path = mod_file_path(mod_root)
+    let mod_file_path_1 = mod_file_path(mod_root)
     {
-        let (_, err) = fsys::stat(mod_file_path)
+        let (_, err) = fsys::stat(mod_file_path_1)
         if err == nil {
-            base::fatalf("go: %s already exists", mod_file_path)
+            base::fatalf("go: %s already exists", mod_file_path_1)
         }
     }
     if mod_path == "" {
@@ -1022,7 +1022,7 @@ export function create_mod_file(mutable ld: &Loader, ctx: context::Context, muta
     }
     check_module_path(mod_path)
     if cfg::mod_file != "" {
-        fmt::fprintf(os::stderr, "go: creating new go.mod (using -modfile path %s): module %s\n", base::short_path(mod_file_path), mod_path)
+        fmt::fprintf(os::stderr, "go: creating new go.mod (using -modfile path %s): module %s\n", base::short_path(mod_file_path_1), mod_path)
     } else {
         fmt::fprintf(os::stderr, "go: creating new go.mod: module %s\n", mod_path)
     }
@@ -1795,8 +1795,8 @@ function commit_requirements(mutable ld: &Loader, ctx: context::Context, opts: W
         return nil
     }
     let main_module = ld.main_modules.must_get_single_main_module(ld)
-    let mod_file_path = mod_file_path(ld.main_modules.mod_root(main_module))
-    if fsys::replaced(mod_file_path) {
+    let mod_file_path_1 = mod_file_path(ld.main_modules.mod_root(main_module))
+    if fsys::replaced(mod_file_path_1) {
         if dirty {
             return errors::new("updates to go.mod needed, but go.mod is part of the overlay specified with -overlay")
         }
@@ -1816,7 +1816,7 @@ function commit_requirements(mutable ld: &Loader, ctx: context::Context, opts: W
             defer unlock()
         }
     }
-    err = lockedfile::transform(mod_file_path, function(old: [byte]) -> ([byte], Error) {
+    err = lockedfile::transform(mod_file_path_1, function(old: [byte]) -> ([byte], Error) {
         if bytes::equal(old, updated_go_mod) {
             return (nil, err_no_change)
         }

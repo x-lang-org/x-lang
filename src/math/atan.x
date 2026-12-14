@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/math/atan.go
 module math
 
+import unsafe as _
+
 // xatan evaluates a series valid in the range [0, 0.66].
 function xatan(x: float) -> float {
     const P0 = -8.750608600031904122785e-01
@@ -37,6 +39,7 @@ function satan(x: float) -> float {
     return PI / 4 + xatan((x - 1) / (x + 1)) + 0.5 * MOREBITS
 }
 
+//go:linkname atan math.Atan
 // atan returns the arctangent, in radians, of x.
 // Special cases are:
 // Atan(±0) = ±0
@@ -48,6 +51,7 @@ export function atan(x: float) -> float {
     return atan_inner(x)
 }
 
+//go:linkname atan_inner math.atan
 function atan_inner(x: float) -> float {
     if x == 0 {
         return x

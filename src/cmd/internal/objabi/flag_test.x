@@ -41,7 +41,7 @@ export function test_parse_args(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let got = parse_args(tt.input as [byte])
             if not slices::equal(got, tt.want) {
-                t.common.errorf("parseArgs(%q) = %q, want %q", tt.input, got, tt.want)
+                t.errorf("parseArgs(%q) = %q, want %q", tt.input, got, tt.want)
             }
         })
     }

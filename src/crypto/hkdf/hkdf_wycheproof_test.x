@@ -35,17 +35,17 @@ export function test_hkdf_wycheproof(mutable t: &testing::T) {
                     let (okm, err) = hkdf::key(h, ikm, salt, info, tv.size)
                     if not want_pass {
                         if err == nil {
-                            t.common.errorf("Key succeeded for invalid vector")
+                            t.errorf("Key succeeded for invalid vector")
                         }
                         return
                     }
                     if err != nil {
-                        t.common.fatalf("Key: %v", err)
+                        t.fatalf("Key: %v", err)
                     }
                     {
                         let expected_okm = wycheproof::must_decode_hex(tv.okm)
                         if not bytes::equal(okm, expected_okm) {
-                            t.common.errorf("output key mismatch: got %x, want %x", okm, expected_okm)
+                            t.errorf("output key mismatch: got %x, want %x", okm, expected_okm)
                         }
                     }
                 })

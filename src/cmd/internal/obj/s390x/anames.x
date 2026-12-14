@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/s390x/anames.go
 module s390x
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "ADD", "ADDC", "ADDE", "ADDW",
     "DIVW", "DIVWU", "DIVD", "DIVDU", "MODW", "MODWU", "MODD", "MODDU", "MULLW", "MULLD",

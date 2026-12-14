@@ -31,100 +31,103 @@ export function (mutable w: &Free).has(typ: types::Type) -> boolean {
     defer function() {
         w.seen[typ] = res
     }()
-    when typ is {
-        nil | &types::Basic => {
-            break
-        }
-        &types::Alias as t => {
-            if t.type_params().len() > t.type_args().len() {
+    {
+        let t = typ
+        when t is {
+            nil | &types::Basic => {
+                break
+            }
+            &types::Alias as t => {
+                if t.type_params().len() > t.type_args().len() {
+                    return true
+                }
+                return w.has(types::unalias(t))
+            }
+            &types::Array as t => {
+                return w.has(t.elem())
+            }
+            &types::Slice as t => {
+                return w.has(t.elem())
+            }
+            &types::Struct as t => {
+                {
+                    let mutable i = 0
+                    let n = t.num_fields()
+                    while i < n {
+                        if w.has(t.field(i).type()) {
+                            return true
+                        }
+                        i += 1
+                    }
+                }
+            }
+            &types::Pointer as t => {
+                return w.has(t.elem())
+            }
+            &types::Tuple as t => {
+                let n = t.len()
+                for i in 0..<n {
+                    if w.has(t.at(i).type()) {
+                        return true
+                    }
+                }
+            }
+            &types::Signature as t => {
+                return w.has(t.params()) or w.has(t.results())
+            }
+            &types::Interface as t => {
+                {
+                    let mutable i = 0
+                    let n = t.num_methods()
+                    while i < n {
+                        if w.has(t.method(i).type()) {
+                            return true
+                        }
+                        i += 1
+                    }
+                }
+                let (terms, err) = interface_term_set(t)
+                if err != nil {
+                    return false
+                }
+                for term in terms {
+                    if w.has(term.type()) {
+                        return true
+                    }
+                }
+            }
+            &types::Map as t => {
+                return w.has(t.key()) or w.has(t.elem())
+            }
+            &types::Chan as t => {
+                return w.has(t.elem())
+            }
+            &types::Named as t => {
+                let mutable args = t.type_args()
+                {
+                    let mutable params = t.type_params()
+                    if params.len() > args.len() {
+                        return true
+                    }
+                }
+                {
+                    let mutable i = 0
+                    let n = args.len()
+                    while i < n {
+                        if w.has(args.at(i)) {
+                            return true
+                        }
+                        i += 1
+                    }
+                }
+                return w.has(t.underlying())
+            }
+            &types::TypeParam => {
                 return true
             }
-            return w.has(types::unalias(t))
-        }
-        &types::Array as t => {
-            return w.has(t.elem())
-        }
-        &types::Slice as t => {
-            return w.has(t.elem())
-        }
-        &types::Struct as t => {
-            {
-                let mutable i = 0
-                let n = t.num_fields()
-                while i < n {
-                    if w.has(t.field(i).object.type()) {
-                        return true
-                    }
-                    i += 1
-                }
+            _ => {
+                panic(t)
             }
-        }
-        &types::Pointer as t => {
-            return w.has(t.elem())
-        }
-        &types::Tuple as t => {
-            let n = t.len()
-            for i in 0..<n {
-                if w.has(t.at(i).object.type()) {
-                    return true
-                }
-            }
-        }
-        &types::Signature as t => {
-            return w.has(t.params()) or w.has(t.results())
-        }
-        &types::Interface as t => {
-            {
-                let mutable i = 0
-                let n = t.num_methods()
-                while i < n {
-                    if w.has(t.method(i).object.type()) {
-                        return true
-                    }
-                    i += 1
-                }
-            }
-            let (terms, err) = interface_term_set(t)
-            if err != nil {
-                return false
-            }
-            for term in terms {
-                if w.has(term.type()) {
-                    return true
-                }
-            }
-        }
-        &types::Map as t => {
-            return w.has(t.key()) or w.has(t.elem())
-        }
-        &types::Chan as t => {
-            return w.has(t.elem())
-        }
-        &types::Named as t => {
-            let mutable args = t.type_args()
-            {
-                let mutable params = t.type_params()
-                if params.len() > args.len() {
-                    return true
-                }
-            }
-            {
-                let mutable i = 0
-                let n = args.len()
-                while i < n {
-                    if w.has(args.at(i)) {
-                        return true
-                    }
-                    i += 1
-                }
-            }
-            return w.has(t.underlying())
-        }
-        &types::TypeParam => {
-            return true
-        }
-        _ => {
-            panic(t)
         }
     }
     return false

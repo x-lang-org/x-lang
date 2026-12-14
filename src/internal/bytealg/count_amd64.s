@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "asm_amd64.h"
 #include "textflag.h"
 

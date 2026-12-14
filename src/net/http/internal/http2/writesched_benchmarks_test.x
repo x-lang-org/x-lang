@@ -35,7 +35,7 @@ function benchmark_throughput(mutable b: &testing::B, ws_func: () -> WriteSchedu
                 break
             }
             if wr.data_size() != MAX_FRAME_SIZE {
-                b.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+                b.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
             }
         }
     }
@@ -73,7 +73,7 @@ function benchmark_stream_lifetime(mutable b: &testing::B, ws_func: () -> WriteS
                 break
             }
             if wr.data_size() != MAX_FRAME_SIZE {
-                b.common.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
+                b.fatalf("wr.Pop() = %v data bytes, want %v", wr.data_size(), MAX_FRAME_SIZE)
             }
         }
         for i in 0..<streams.length() {

@@ -7,3 +7,5 @@
 module runtime
 
 import unsafe as _
+
+//go:linkname vdso_clockgettime_sym runtime.vdsoClockgettimeSym

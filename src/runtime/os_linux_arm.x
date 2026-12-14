@@ -12,6 +12,7 @@ const HWCAP_VFP = 1 << 6
 
 const HWCAP_VF_PV3 = 1 << 13
 
+//go:linkname vdso_call runtime.vdsoCall
 extern function vdso_call()
 
 function checkgoarm() {

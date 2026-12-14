@@ -11,6 +11,6 @@ import testing
 // Since it is a helper, the log prefix should contain
 // the caller's file, not helper_test.go.
 function helper_log(mutable t: &testing::T, s: string) {
-    t.common.helper()
-    t.common.log(s)
+    t.helper()
+    t.log(s)
 }

@@ -65,10 +65,10 @@ export function test_conn(mutable t: &testing::T, mp: MakePipe) {
 type ConnTester = (&testing::T, net::Conn, net::Conn) -> unit
 
 function timeout_wrapper(mutable t: &testing::T, mp: MakePipe, f: ConnTester) {
-    t.common.helper()
+    t.helper()
     let (c1, c2, stop, err) = mp()
     if err != nil {
-        t.common.fatalf("unable to make pipe: %v", err)
+        t.fatalf("unable to make pipe: %v", err)
     }
     let mutable once = sync::Once {}
     defer once.do(function() {
@@ -76,7 +76,7 @@ function timeout_wrapper(mutable t: &testing::T, mp: MakePipe, f: ConnTester) {
     })
     let mutable timer = time::after_func(time::MINUTE, function() {
         once.do(function() {
-            t.common.error("test timed out; terminating pipe")
+            t.error("test timed out; terminating pipe")
             stop()
         })
     })
@@ -94,13 +94,13 @@ function test_basic_io(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
         {
             let err = chunked_copy(c1, rd)
             if err != nil {
-                t.common.errorf("unexpected c1.Write error: %v", err)
+                t.errorf("unexpected c1.Write error: %v", err)
             }
         }
         {
             let err = c1.close()
             if err != nil {
-                t.common.errorf("unexpected c1.Close error: %v", err)
+                t.errorf("unexpected c1.Close error: %v", err)
             }
         }
     }() }
@@ -109,13 +109,13 @@ function test_basic_io(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
         {
             let err = chunked_copy(wr, c2)
             if err != nil {
-                t.common.errorf("unexpected c2.Read error: %v", err)
+                t.errorf("unexpected c2.Read error: %v", err)
             }
         }
         {
             let err = c2.close()
             if err != nil {
-                t.common.errorf("unexpected c2.Close error: %v", err)
+                t.errorf("unexpected c2.Close error: %v", err)
             }
         }
         data_ch.send(wr.bytes())
@@ -123,7 +123,7 @@ function test_basic_io(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
     {
         let got = data_ch.receive()
         if not bytes::equal(got, want) {
-            t.common.error("transmitted data differs")
+            t.error("transmitted data differs")
         }
     }
 }
@@ -144,13 +144,13 @@ function test_ping_pong(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
                     if err == io::eof {
                         break
                     }
-                    t.common.errorf("unexpected Read error: %v", err)
+                    t.errorf("unexpected Read error: %v", err)
                 }
             }
             let v = binary::little_endian.uint64(buf)
             binary::little_endian.put_uint64(buf, v + 1)
             if prev != 0 and prev + 2 != v {
-                t.common.errorf("mismatching value: got %d, want %d", v, prev + 2)
+                t.errorf("mismatching value: got %d, want %d", v, prev + 2)
             }
             prev = v
             if v == 1000 {
@@ -159,7 +159,7 @@ function test_ping_pong(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
             {
                 let (_, err) = c.write(buf)
                 if err != nil {
-                    t.common.errorf("unexpected Write error: %v", err)
+                    t.errorf("unexpected Write error: %v", err)
                     break
                 }
             }
@@ -167,7 +167,7 @@ function test_ping_pong(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
         {
             let err = c.close()
             if err != nil {
-                t.common.errorf("unexpected Close error: %v", err)
+                t.errorf("unexpected Close error: %v", err)
             }
         }
     }
@@ -177,7 +177,7 @@ function test_ping_pong(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
     {
         let (_, err) = c1.write(([byte])::with_length(8))
         if err != nil {
-            t.common.errorf("unexpected c1.Write error: %v", err)
+            t.errorf("unexpected c1.Write error: %v", err)
         }
     }
 }
@@ -257,7 +257,7 @@ function test_read_timeout(mutable t: &testing::T, c1: net::Conn, c2: net::Conn)
     {
         let (_, err) = c1.write(([byte])::with_length(1024))
         if err != nil {
-            t.common.errorf("unexpected Write error: %v", err)
+            t.errorf("unexpected Write error: %v", err)
         }
     }
 }
@@ -271,7 +271,7 @@ function test_write_timeout(mutable t: &testing::T, c1: net::Conn, c2: net::Conn
     {
         let (_, err) = c1.read(([byte])::with_length(1024))
         if err != nil {
-            t.common.errorf("unexpected Read error: %v", err)
+            t.errorf("unexpected Read error: %v", err)
         }
     }
 }
@@ -284,12 +284,12 @@ function test_past_timeout(mutable t: &testing::T, c1: net::Conn, c2: net::Conn)
     c1.set_deadline(a_long_time_ago)
     let (mutable n, mutable err) = c1.write(([byte])::with_length(1024))
     if n != 0 {
-        t.common.errorf("unexpected Write count: got %d, want 0", n)
+        t.errorf("unexpected Write count: got %d, want 0", n)
     }
     check_for_timeout_error(t, err)
     (n, err) = c1.read(([byte])::with_length(1024))
     if n != 0 {
-        t.common.errorf("unexpected Read count: got %d, want 0", n)
+        t.errorf("unexpected Read count: got %d, want 0", n)
     }
     check_for_timeout_error(t, err)
     test_roundtrip(t, c1)
@@ -313,11 +313,11 @@ function test_present_timeout(mutable t: &testing::T, c1: net::Conn, c2: net::Co
         defer wg.done()
         let (n, err) = c1.read(([byte])::with_length(1024))
         if n != 0 {
-            t.common.errorf("unexpected Read count: got %d, want 0", n)
+            t.errorf("unexpected Read count: got %d, want 0", n)
         }
         check_for_timeout_error(t, err)
         if deadline_set.length() == 0 {
-            t.common.error("Read timed out before deadline is set")
+            t.error("Read timed out before deadline is set")
         }
     }() }
     concurrently { function() {
@@ -328,7 +328,7 @@ function test_present_timeout(mutable t: &testing::T, c1: net::Conn, c2: net::Co
         }
         check_for_timeout_error(t, err)
         if deadline_set.length() == 0 {
-            t.common.error("Write timed out before deadline is set")
+            t.error("Write timed out before deadline is set")
         }
     }() }
 }
@@ -393,7 +393,7 @@ function test_close_timeout(t: &testing::T, c1: net::Conn, c2: net::Conn) {
 // be called concurrently.
 function test_concurrent_methods(mutable t: &testing::T, c1: net::Conn, c2: net::Conn) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("skipping on plan9; see https://golang.org/issue/20489")
+        t.skip("skipping on plan9; see https://golang.org/issue/20489")
     }
     concurrently { chunked_copy(c2, c2) }
     let mutable wg = sync::WaitGroup {}
@@ -440,19 +440,19 @@ function test_concurrent_methods(mutable t: &testing::T, c1: net::Conn, c2: net:
 // check_for_timeout_error checks that the error satisfies the Error interface
 // and that Timeout returns true.
 function check_for_timeout_error(mutable t: &testing::T, err: Error) {
-    t.common.helper()
+    t.helper()
     {
         let (nerr, ok) = try_as<net::ErrorValue>(err)
         if ok {
             if not nerr.timeout() {
-                if runtime::GOOS == "windows" and runtime::GOARCH == "arm64" and t.common.name() == "TestTestConn/TCP/RacyRead" {
-                    t.common.logf("ignoring known failure mode on windows/arm64; see https://go.dev/issue/52893")
+                if runtime::GOOS == "windows" and runtime::GOARCH == "arm64" and t.name() == "TestTestConn/TCP/RacyRead" {
+                    t.logf("ignoring known failure mode on windows/arm64; see https://go.dev/issue/52893")
                 } else {
-                    t.common.errorf("got error: %v, want err.Timeout() = true", nerr)
+                    t.errorf("got error: %v, want err.Timeout() = true", nerr)
                 }
             }
         } else {
-            t.common.errorf("got %T: %v, want net.Error", err, err)
+            t.errorf("got %T: %v, want net.Error", err, err)
         }
     }
 }
@@ -460,11 +460,11 @@ function check_for_timeout_error(mutable t: &testing::T, err: Error) {
 // test_roundtrip writes something into c and reads it back.
 // It assumes that everything written into c is echoed back to itself.
 function test_roundtrip(mutable t: &testing::T, c: net::Conn) {
-    t.common.helper()
+    t.helper()
     {
         let err = c.set_deadline(never_timeout)
         if err != nil {
-            t.common.errorf("roundtrip SetDeadline error: %v", err)
+            t.errorf("roundtrip SetDeadline error: %v", err)
         }
     }
     const S = "Hello, world!"
@@ -472,17 +472,17 @@ function test_roundtrip(mutable t: &testing::T, c: net::Conn) {
     {
         let (_, err) = c.write(buf)
         if err != nil {
-            t.common.errorf("roundtrip Write error: %v", err)
+            t.errorf("roundtrip Write error: %v", err)
         }
     }
     {
         let (_, err) = io::read_full(c, buf)
         if err != nil {
-            t.common.errorf("roundtrip Read error: %v", err)
+            t.errorf("roundtrip Read error: %v", err)
         }
     }
     if buf as string != S {
-        t.common.errorf("roundtrip data mismatch: got %q, want %q", buf, S)
+        t.errorf("roundtrip data mismatch: got %q, want %q", buf, S)
     }
 }
 
@@ -490,7 +490,7 @@ function test_roundtrip(mutable t: &testing::T, c: net::Conn) {
 // It assumes that everything written into c is echoed back to itself.
 // It assumes that 0xff is not currently on the wire or in the read buffer.
 function resync_conn(mutable t: &testing::T, c: net::Conn) {
-    t.common.helper()
+    t.helper()
     c.set_deadline(never_timeout)
     let err_ch = Channel<Error>::new()
     concurrently { function() {
@@ -504,14 +504,14 @@ function resync_conn(mutable t: &testing::T, c: net::Conn) {
             break
         }
         if err != nil {
-            t.common.errorf("unexpected Read error: %v", err)
+            t.errorf("unexpected Read error: %v", err)
             break
         }
     }
     {
         let err = err_ch.receive()
         if err != nil {
-            t.common.errorf("unexpected Write error: %v", err)
+            t.errorf("unexpected Write error: %v", err)
         }
     }
 }
@@ -522,6 +522,22 @@ function resync_conn(mutable t: &testing::T, c: net::Conn) {
 // We assume that the maximum packet size is at least 1024.
 function chunked_copy(w: io::Writer, r: io::Reader) -> Error {
     let b = ([byte])::with_length(1024)
-    let (_, err) = io::copy_buffer(struct { export writer: io::Writer } { writer: w }, struct { export reader: io::Reader } { reader: r }, b)
+    let (_, err) = io::copy_buffer(Anon_conntest_0 { writer: w }, Anon_conntest_1 { reader: r }, b)
     return err
+}
+
+struct Anon_conntest_0 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_conntest_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}
+
+struct Anon_conntest_1 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_conntest_1).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

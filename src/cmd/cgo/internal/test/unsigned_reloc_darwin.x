@@ -18,6 +18,6 @@ import testing
 function unsigned_reloc_dynimport(mutable t: &testing::T) {
     let got = c::cgo_call_dynref()
     if got < 0 {
-        t.common.fatal("C function pointer to puts not resolved")
+        t.fatal("C function pointer to puts not resolved")
     }
 }

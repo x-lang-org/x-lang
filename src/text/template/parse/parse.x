@@ -287,36 +287,39 @@ function (mutable t: &Tree).add() {
 
 // is_empty_tree reports whether this tree (node) is empty of everything but space or comments.
 export function is_empty_tree(n: Node) -> boolean {
-    when n is {
-        nil => {
-            return true
-        }
-        &ActionNode => {
-        }
-        &CommentNode => {
-            return true
-        }
-        &IfNode => {
-        }
-        &ListNode as n => {
-            for node in n.nodes {
-                if not is_empty_tree(node) {
-                    return false
-                }
+    {
+        let n = n
+        when n is {
+            nil => {
+                return true
             }
-            return true
-        }
-        &RangeNode => {
-        }
-        &TemplateNode => {
-        }
-        &TextNode as n => {
-            return bytes::trim_space(n.text).length() == 0
-        }
-        &WithNode => {
-        }
-        _ => {
-            panic("unknown node: " + n.string())
+            &ActionNode => {
+            }
+            &CommentNode => {
+                return true
+            }
+            &IfNode => {
+            }
+            &ListNode as n => {
+                for node in n.nodes {
+                    if not is_empty_tree(node) {
+                        return false
+                    }
+                }
+                return true
+            }
+            &RangeNode => {
+            }
+            &TemplateNode => {
+            }
+            &TextNode as n => {
+                return bytes::trim_space(n.text).length() == 0
+            }
+            &WithNode => {
+            }
+            _ => {
+                panic("unknown node: " + n.string())
+            }
         }
     }
     return false

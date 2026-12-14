@@ -72,7 +72,7 @@ const TIME_HIST_TOTAL_BUCKETS = TIME_HIST_NUM_BUCKETS * TIME_HIST_NUM_SUB_BUCKET
 // buckets and linearly distributed sub-buckets.
 // The histogram is safe for concurrent reads and writes.
 struct TimeHistogram {
-    counts: [atomic::Uint64; 160],
+    counts: [atomic::Uint64; TIME_HIST_NUM_BUCKETS * TIME_HIST_NUM_SUB_BUCKETS],
     underflow: atomic::Uint64,
     overflow: atomic::Uint64,
 }
@@ -120,16 +120,19 @@ const F_INF = 0x7FF0000000000000
 
 const F_NEG_INF = 0xFFF0000000000000
 
+//go:linkname float64_inf runtime.float64Inf
 function float64_inf() -> float {
     let mutable inf = F_INF as uint64
     return *((&inf) as unsafe::Pointer as &float)
 }
 
+//go:linkname float64_neg_inf runtime.float64NegInf
 function float64_neg_inf() -> float {
     let mutable inf = F_NEG_INF as uint64
     return *((&inf) as unsafe::Pointer as &float)
 }
 
+//go:linkname time_histogram_metrics_buckets runtime.timeHistogramMetricsBuckets
 // time_histogram_metrics_buckets generates a slice of boundaries for
 // the timeHistogram. These boundaries are represented in seconds,
 // not nanoseconds like the timeHistogram represents durations.

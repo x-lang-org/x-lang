@@ -75,29 +75,29 @@ function p256_mov_cond() {
     pshufd(imm(0), x12, x12)
     pcmpeql(x13, x12)
     movou(x12, x0)
-    movou(Mem { x_ptr }.offset(16 * 0), x6)
+    movou(Mem { base: x_ptr }.offset(16 * 0), x6)
     pandn(x6, x0)
     movou(x12, x1)
-    movou(Mem { x_ptr }.offset(16 * 1), x7)
+    movou(Mem { base: x_ptr }.offset(16 * 1), x7)
     pandn(x7, x1)
     movou(x12, x2)
-    movou(Mem { x_ptr }.offset(16 * 2), x8)
+    movou(Mem { base: x_ptr }.offset(16 * 2), x8)
     pandn(x8, x2)
     movou(x12, x3)
-    movou(Mem { x_ptr }.offset(16 * 3), x9)
+    movou(Mem { base: x_ptr }.offset(16 * 3), x9)
     pandn(x9, x3)
     movou(x12, x4)
-    movou(Mem { x_ptr }.offset(16 * 4), x10)
+    movou(Mem { base: x_ptr }.offset(16 * 4), x10)
     pandn(x10, x4)
     movou(x12, x5)
-    movou(Mem { x_ptr }.offset(16 * 5), x11)
+    movou(Mem { base: x_ptr }.offset(16 * 5), x11)
     pandn(x11, x5)
-    movou(Mem { y_ptr }.offset(16 * 0), x6)
-    movou(Mem { y_ptr }.offset(16 * 1), x7)
-    movou(Mem { y_ptr }.offset(16 * 2), x8)
-    movou(Mem { y_ptr }.offset(16 * 3), x9)
-    movou(Mem { y_ptr }.offset(16 * 4), x10)
-    movou(Mem { y_ptr }.offset(16 * 5), x11)
+    movou(Mem { base: y_ptr }.offset(16 * 0), x6)
+    movou(Mem { base: y_ptr }.offset(16 * 1), x7)
+    movou(Mem { base: y_ptr }.offset(16 * 2), x8)
+    movou(Mem { base: y_ptr }.offset(16 * 3), x9)
+    movou(Mem { base: y_ptr }.offset(16 * 4), x10)
+    movou(Mem { base: y_ptr }.offset(16 * 5), x11)
     pand(x12, x6)
     pand(x12, x7)
     pand(x12, x8)
@@ -110,12 +110,12 @@ function p256_mov_cond() {
     pxor(x9, x3)
     pxor(x10, x4)
     pxor(x11, x5)
-    movou(x0, Mem { res_ptr }.offset(16 * 0))
-    movou(x1, Mem { res_ptr }.offset(16 * 1))
-    movou(x2, Mem { res_ptr }.offset(16 * 2))
-    movou(x3, Mem { res_ptr }.offset(16 * 3))
-    movou(x4, Mem { res_ptr }.offset(16 * 4))
-    movou(x5, Mem { res_ptr }.offset(16 * 5))
+    movou(x0, Mem { base: res_ptr }.offset(16 * 0))
+    movou(x1, Mem { base: res_ptr }.offset(16 * 1))
+    movou(x2, Mem { base: res_ptr }.offset(16 * 2))
+    movou(x3, Mem { base: res_ptr }.offset(16 * 3))
+    movou(x4, Mem { base: res_ptr }.offset(16 * 4))
+    movou(x5, Mem { base: res_ptr }.offset(16 * 5))
     ret()
 }
 
@@ -134,10 +134,10 @@ function p256_neg_cond() {
     let p256const1 = p256const1_data()
     movq(p256const1, acc3_v1)
     comment("Load the original value")
-    movq(Mem { res_ptr }.offset(8 * 0), acc5_v1)
-    movq(Mem { res_ptr }.offset(8 * 1), x_ptr)
-    movq(Mem { res_ptr }.offset(8 * 2), y_ptr)
-    movq(Mem { res_ptr }.offset(8 * 3), t1_v1)
+    movq(Mem { base: res_ptr }.offset(8 * 0), acc5_v1)
+    movq(Mem { base: res_ptr }.offset(8 * 1), x_ptr)
+    movq(Mem { base: res_ptr }.offset(8 * 2), y_ptr)
+    movq(Mem { base: res_ptr }.offset(8 * 3), t1_v1)
     comment("Speculatively subtract")
     subq(acc5_v1, acc0_v1)
     sbbq(x_ptr, acc1_v1)
@@ -150,10 +150,10 @@ function p256_neg_cond() {
     cmovqeq(y_ptr, acc2_v1)
     cmovqeq(t1_v1, acc3_v1)
     comment("Store result")
-    movq(acc0_v1, Mem { res_ptr }.offset(8 * 0))
-    movq(acc1_v1, Mem { res_ptr }.offset(8 * 1))
-    movq(acc2_v1, Mem { res_ptr }.offset(8 * 2))
-    movq(acc3_v1, Mem { res_ptr }.offset(8 * 3))
+    movq(acc0_v1, Mem { base: res_ptr }.offset(8 * 0))
+    movq(acc1_v1, Mem { base: res_ptr }.offset(8 * 1))
+    movq(acc2_v1, Mem { base: res_ptr }.offset(8 * 2))
+    movq(acc3_v1, Mem { base: res_ptr }.offset(8 * 3))
     ret()
 }
 
@@ -167,29 +167,29 @@ function p256_sqr() {
     load(param("n"), rbx)
     label("sqrLoop")
     comment("y[1:] * y[0]")
-    movq(Mem { x_ptr }.offset(8 * 0), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 0), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 1), rax)
     mulq(t0_v1)
     movq(rax, acc1_v1)
     movq(rdx, acc2_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(t0_v1)
     addq(rax, acc2_v1)
     adcq(imm(0), rdx)
     movq(rdx, acc3_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(rax, acc3_v1)
     adcq(imm(0), rdx)
     movq(rdx, acc4_v1)
     comment("y[2:] * y[1]")
-    movq(Mem { x_ptr }.offset(8 * 1), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 1), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(t0_v1)
     addq(rax, acc3_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(t1_v1, acc4_v1)
     adcq(imm(0), rdx)
@@ -197,8 +197,8 @@ function p256_sqr() {
     adcq(imm(0), rdx)
     movq(rdx, acc5_v1)
     comment("y[3] * y[2]")
-    movq(Mem { x_ptr }.offset(8 * 2), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(rax, acc5_v1)
     adcq(imm(0), rdx)
@@ -213,23 +213,23 @@ function p256_sqr() {
     adcq(y_ptr, y_ptr)
     adcq(imm(0), t1_v1)
     comment("Missing products")
-    movq(Mem { x_ptr }.offset(8 * 0), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 0), rax)
     mulq(rax)
     movq(rax, acc0_v1)
     movq(rdx, t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 1), rax)
     mulq(rax)
     addq(t0_v1, acc1_v1)
     adcq(rax, acc2_v1)
     adcq(imm(0), rdx)
     movq(rdx, t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(rax)
     addq(t0_v1, acc3_v1)
     adcq(rax, acc4_v1)
     adcq(imm(0), rdx)
     movq(rdx, t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(rax)
     addq(t0_v1, acc5_v1)
     adcq(rax, y_ptr)
@@ -302,10 +302,10 @@ function p256_sqr() {
     cmovqcs(acc5_v1, acc1_v1)
     cmovqcs(y_ptr, acc2_v1)
     cmovqcs(t1_v1, acc3_v1)
-    movq(acc0_v1, Mem { res_ptr }.offset(8 * 0))
-    movq(acc1_v1, Mem { res_ptr }.offset(8 * 1))
-    movq(acc2_v1, Mem { res_ptr }.offset(8 * 2))
-    movq(acc3_v1, Mem { res_ptr }.offset(8 * 3))
+    movq(acc0_v1, Mem { base: res_ptr }.offset(8 * 0))
+    movq(acc1_v1, Mem { base: res_ptr }.offset(8 * 1))
+    movq(acc2_v1, Mem { base: res_ptr }.offset(8 * 2))
+    movq(acc3_v1, Mem { base: res_ptr }.offset(8 * 3))
     movq(res_ptr, x_ptr)
     decq(rbx)
     jne(label_ref("sqrLoop"))
@@ -321,22 +321,22 @@ function p256_mul() {
     load(param("in1"), x_ptr)
     load(param("in2"), y_ptr)
     comment("x * y[0]")
-    movq(Mem { y_ptr }.offset(8 * 0), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 0), rax)
+    movq(Mem { base: y_ptr }.offset(8 * 0), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 0), rax)
     mulq(t0_v1)
     movq(rax, acc0_v1)
     movq(rdx, acc1_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 1), rax)
     mulq(t0_v1)
     addq(rax, acc1_v1)
     adcq(imm(0), rdx)
     movq(rdx, acc2_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(t0_v1)
     addq(rax, acc2_v1)
     adcq(imm(0), rdx)
     movq(rdx, acc3_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(rax, acc3_v1)
     adcq(imm(0), rdx)
@@ -356,27 +356,27 @@ function p256_mul() {
     adcq(imm(0), acc5_v1)
     xorq(acc0_v1, acc0_v1)
     comment("x * y[1]")
-    movq(Mem { y_ptr }.offset(8 * 1), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 0), rax)
+    movq(Mem { base: y_ptr }.offset(8 * 1), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 0), rax)
     mulq(t0_v1)
     addq(rax, acc1_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 1), rax)
     mulq(t0_v1)
     addq(t1_v1, acc2_v1)
     adcq(imm(0), rdx)
     addq(rax, acc2_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(t0_v1)
     addq(t1_v1, acc3_v1)
     adcq(imm(0), rdx)
     addq(rax, acc3_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(t1_v1, acc4_v1)
     adcq(imm(0), rdx)
@@ -396,27 +396,27 @@ function p256_mul() {
     adcq(imm(0), acc0_v1)
     xorq(acc1_v1, acc1_v1)
     comment("x * y[2]")
-    movq(Mem { y_ptr }.offset(8 * 2), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 0), rax)
+    movq(Mem { base: y_ptr }.offset(8 * 2), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 0), rax)
     mulq(t0_v1)
     addq(rax, acc2_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 1), rax)
     mulq(t0_v1)
     addq(t1_v1, acc3_v1)
     adcq(imm(0), rdx)
     addq(rax, acc3_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(t0_v1)
     addq(t1_v1, acc4_v1)
     adcq(imm(0), rdx)
     addq(rax, acc4_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(t1_v1, acc5_v1)
     adcq(imm(0), rdx)
@@ -436,27 +436,27 @@ function p256_mul() {
     adcq(imm(0), acc1_v1)
     xorq(acc2_v1, acc2_v1)
     comment("x * y[3]")
-    movq(Mem { y_ptr }.offset(8 * 3), t0_v1)
-    movq(Mem { x_ptr }.offset(8 * 0), rax)
+    movq(Mem { base: y_ptr }.offset(8 * 3), t0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 0), rax)
     mulq(t0_v1)
     addq(rax, acc3_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 1), rax)
     mulq(t0_v1)
     addq(t1_v1, acc4_v1)
     adcq(imm(0), rdx)
     addq(rax, acc4_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 2), rax)
     mulq(t0_v1)
     addq(t1_v1, acc5_v1)
     adcq(imm(0), rdx)
     addq(rax, acc5_v1)
     adcq(imm(0), rdx)
     movq(rdx, t1_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), rax)
+    movq(Mem { base: x_ptr }.offset(8 * 3), rax)
     mulq(t0_v1)
     addq(t1_v1, acc0_v1)
     adcq(imm(0), rdx)
@@ -490,10 +490,10 @@ function p256_mul() {
     cmovqcs(acc3_v1, acc5_v1)
     cmovqcs(t0_v1, acc0_v1)
     cmovqcs(t1_v1, acc1_v1)
-    movq(acc4_v1, Mem { res_ptr }.offset(8 * 0))
-    movq(acc5_v1, Mem { res_ptr }.offset(8 * 1))
-    movq(acc0_v1, Mem { res_ptr }.offset(8 * 2))
-    movq(acc1_v1, Mem { res_ptr }.offset(8 * 3))
+    movq(acc4_v1, Mem { base: res_ptr }.offset(8 * 0))
+    movq(acc5_v1, Mem { base: res_ptr }.offset(8 * 1))
+    movq(acc0_v1, Mem { base: res_ptr }.offset(8 * 2))
+    movq(acc1_v1, Mem { base: res_ptr }.offset(8 * 3))
     ret()
 }
 
@@ -504,10 +504,10 @@ function p256_from_mont() {
     attributes(nosplit)
     load(param("res"), res_ptr)
     load(param("in"), x_ptr)
-    movq(Mem { x_ptr }.offset(8 * 0), acc0_v1)
-    movq(Mem { x_ptr }.offset(8 * 1), acc1_v1)
-    movq(Mem { x_ptr }.offset(8 * 2), acc2_v1)
-    movq(Mem { x_ptr }.offset(8 * 3), acc3_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 0), acc0_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 1), acc1_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 2), acc2_v1)
+    movq(Mem { base: x_ptr }.offset(8 * 3), acc3_v1)
     xorq(acc4_v1, acc4_v1)
     comment("Only reduce, no multiplications are needed")
     comment("First stage")
@@ -567,10 +567,10 @@ function p256_from_mont() {
     cmovqcs(acc3_v1, acc5_v1)
     cmovqcs(t0_v1, acc0_v1)
     cmovqcs(t1_v1, acc1_v1)
-    movq(acc4_v1, Mem { res_ptr }.offset(8 * 0))
-    movq(acc5_v1, Mem { res_ptr }.offset(8 * 1))
-    movq(acc0_v1, Mem { res_ptr }.offset(8 * 2))
-    movq(acc1_v1, Mem { res_ptr }.offset(8 * 3))
+    movq(acc4_v1, Mem { base: res_ptr }.offset(8 * 0))
+    movq(acc5_v1, Mem { base: res_ptr }.offset(8 * 1))
+    movq(acc0_v1, Mem { base: res_ptr }.offset(8 * 2))
+    movq(acc1_v1, Mem { base: res_ptr }.offset(8 * 3))
     ret()
 }
 
@@ -585,7 +585,7 @@ function p256_select() {
     pxor(x15, x15)
     pcmpeql(x14, x14)
     psubl(x14, x15)
-    instruction(&ir::Instruction { "MOVL", [eax, x14] })
+    instruction(&ir::Instruction { opcode: "MOVL", operands: [eax, x14] })
     pshufd(imm(0), x14, x14)
     pxor(x0, x0)
     pxor(x1, x1)
@@ -599,12 +599,12 @@ function p256_select() {
     movou(x13, x12)
     paddl(x15, x13)
     pcmpeql(x14, x12)
-    movou(Mem { di }.offset(16 * 0), x6)
-    movou(Mem { di }.offset(16 * 1), x7)
-    movou(Mem { di }.offset(16 * 2), x8)
-    movou(Mem { di }.offset(16 * 3), x9)
-    movou(Mem { di }.offset(16 * 4), x10)
-    movou(Mem { di }.offset(16 * 5), x11)
+    movou(Mem { base: di }.offset(16 * 0), x6)
+    movou(Mem { base: di }.offset(16 * 1), x7)
+    movou(Mem { base: di }.offset(16 * 2), x8)
+    movou(Mem { base: di }.offset(16 * 3), x9)
+    movou(Mem { base: di }.offset(16 * 4), x10)
+    movou(Mem { base: di }.offset(16 * 5), x11)
     addq(u8(16 * 6), rdi)
     pand(x12, x6)
     pand(x12, x7)
@@ -620,12 +620,12 @@ function p256_select() {
     pxor(x11, x5)
     decq(rax)
     jne(label_ref("loop_select"))
-    movou(x0, Mem { dx }.offset(16 * 0))
-    movou(x1, Mem { dx }.offset(16 * 1))
-    movou(x2, Mem { dx }.offset(16 * 2))
-    movou(x3, Mem { dx }.offset(16 * 3))
-    movou(x4, Mem { dx }.offset(16 * 4))
-    movou(x5, Mem { dx }.offset(16 * 5))
+    movou(x0, Mem { base: dx }.offset(16 * 0))
+    movou(x1, Mem { base: dx }.offset(16 * 1))
+    movou(x2, Mem { base: dx }.offset(16 * 2))
+    movou(x3, Mem { base: dx }.offset(16 * 3))
+    movou(x4, Mem { base: dx }.offset(16 * 4))
+    movou(x5, Mem { base: dx }.offset(16 * 5))
     ret()
 }
 
@@ -640,7 +640,7 @@ function p256_select_affine() {
     pxor(x15, x15)
     pcmpeql(x14, x14)
     psubl(x14, x15)
-    instruction(&ir::Instruction { "MOVL", [rax, x14] })
+    instruction(&ir::Instruction { opcode: "MOVL", operands: [rax, x14] })
     pshufd(imm(0), x14, x14)
     pxor(x0, x0)
     pxor(x1, x1)
@@ -652,14 +652,14 @@ function p256_select_affine() {
     movou(x13, x12)
     paddl(x15, x13)
     pcmpeql(x14, x12)
-    movou(Mem { di }.offset(16 * 0), x4)
-    movou(Mem { di }.offset(16 * 1), x5)
-    movou(Mem { di }.offset(16 * 2), x6)
-    movou(Mem { di }.offset(16 * 3), x7)
-    movou(Mem { di }.offset(16 * 4), x8)
-    movou(Mem { di }.offset(16 * 5), x9)
-    movou(Mem { di }.offset(16 * 6), x10)
-    movou(Mem { di }.offset(16 * 7), x11)
+    movou(Mem { base: di }.offset(16 * 0), x4)
+    movou(Mem { base: di }.offset(16 * 1), x5)
+    movou(Mem { base: di }.offset(16 * 2), x6)
+    movou(Mem { base: di }.offset(16 * 3), x7)
+    movou(Mem { base: di }.offset(16 * 4), x8)
+    movou(Mem { base: di }.offset(16 * 5), x9)
+    movou(Mem { base: di }.offset(16 * 6), x10)
+    movou(Mem { base: di }.offset(16 * 7), x11)
     addq(imm(16 * 8), rdi)
     pand(x12, x4)
     pand(x12, x5)
@@ -682,10 +682,10 @@ function p256_select_affine() {
     pxor(x11, x3)
     decq(rax)
     jne(label_ref("loop_select_base"))
-    movou(x0, Mem { dx }.offset(16 * 0))
-    movou(x1, Mem { dx }.offset(16 * 1))
-    movou(x2, Mem { dx }.offset(16 * 2))
-    movou(x3, Mem { dx }.offset(16 * 3))
+    movou(x0, Mem { base: dx }.offset(16 * 0))
+    movou(x1, Mem { base: dx }.offset(16 * 1))
+    movou(x2, Mem { base: dx }.offset(16 * 2))
+    movou(x3, Mem { base: dx }.offset(16 * 3))
     ret()
 }
 
@@ -1148,70 +1148,70 @@ function t2acc() {
 }
 
 function x1in_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 0 + off)
+    return Mem { base: sp }.offset(32 * 0 + off)
 }
 
 function y1in_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 1 + off)
+    return Mem { base: sp }.offset(32 * 1 + off)
 }
 
 function z1in_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 2 + off)
+    return Mem { base: sp }.offset(32 * 2 + off)
 }
 
 function x2in_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 3 + off)
+    return Mem { base: sp }.offset(32 * 3 + off)
 }
 
 function y2in_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 4 + off)
+    return Mem { base: sp }.offset(32 * 4 + off)
 }
 
 function xout_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 5 + off)
+    return Mem { base: sp }.offset(32 * 5 + off)
 }
 
 function yout_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 6 + off)
+    return Mem { base: sp }.offset(32 * 6 + off)
 }
 
 function zout_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 7 + off)
+    return Mem { base: sp }.offset(32 * 7 + off)
 }
 
 function s2_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 8 + off)
+    return Mem { base: sp }.offset(32 * 8 + off)
 }
 
 function z1sqr_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 9 + off)
+    return Mem { base: sp }.offset(32 * 9 + off)
 }
 
 function h_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 10 + off)
+    return Mem { base: sp }.offset(32 * 10 + off)
 }
 
 function r_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 11 + off)
+    return Mem { base: sp }.offset(32 * 11 + off)
 }
 
 function hsqr_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 12 + off)
+    return Mem { base: sp }.offset(32 * 12 + off)
 }
 
 function rsqr_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 13 + off)
+    return Mem { base: sp }.offset(32 * 13 + off)
 }
 
 function hcub_v1(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 14 + off)
+    return Mem { base: sp }.offset(32 * 14 + off)
 }
 
-let rptr_v1: Mem = Mem { sp }.offset(32 * 15 + 0)
+let rptr_v1: Mem = Mem { base: sp }.offset(32 * 15 + 0)
 
-let sel_save_v1 = Mem { sp }.offset(32 * 15 + 8)
+let sel_save_v1 = Mem { base: sp }.offset(32 * 15 + 8)
 
-let zero_save_v1 = Mem { sp }.offset(32 * 15 + 8 + 4)
+let zero_save_v1 = Mem { base: sp }.offset(32 * 15 + 8 + 4)
 
 // Implements:
 // func p256PointAddAffineAsm(res, in1 *P256Point, in2 *p256AffinePoint, sign, sel, zero int)
@@ -1224,31 +1224,31 @@ function p256_point_add_affine_asm() {
     load(param("sign"), rdx)
     load(param("sel"), t1_v2)
     load(param("zero"), t2_v2)
-    movou(Mem { bx }.offset(16 * 0), x0)
-    movou(Mem { bx }.offset(16 * 1), x1)
-    movou(Mem { bx }.offset(16 * 2), x2)
-    movou(Mem { bx }.offset(16 * 3), x3)
-    movou(Mem { bx }.offset(16 * 4), x4)
-    movou(Mem { bx }.offset(16 * 5), x5)
+    movou(Mem { base: bx }.offset(16 * 0), x0)
+    movou(Mem { base: bx }.offset(16 * 1), x1)
+    movou(Mem { base: bx }.offset(16 * 2), x2)
+    movou(Mem { base: bx }.offset(16 * 3), x3)
+    movou(Mem { base: bx }.offset(16 * 4), x4)
+    movou(Mem { base: bx }.offset(16 * 5), x5)
     movou(x0, x1in_v1(16 * 0))
     movou(x1, x1in_v1(16 * 1))
     movou(x2, y1in_v1(16 * 0))
     movou(x3, y1in_v1(16 * 1))
     movou(x4, z1in_v1(16 * 0))
     movou(x5, z1in_v1(16 * 1))
-    movou(Mem { cx }.offset(16 * 0), x0)
-    movou(Mem { cx }.offset(16 * 1), x1)
+    movou(Mem { base: cx }.offset(16 * 0), x0)
+    movou(Mem { base: cx }.offset(16 * 1), x1)
     movou(x0, x2in_v1(16 * 0))
     movou(x1, x2in_v1(16 * 1))
     comment("Store pointer to result")
     movq(mul0_v2, rptr_v1)
-    instruction(&ir::Instruction { "MOVL", [t1_v2, sel_save_v1] })
-    instruction(&ir::Instruction { "MOVL", [t2_v2, zero_save_v1] })
+    instruction(&ir::Instruction { opcode: "MOVL", operands: [t1_v2, sel_save_v1] })
+    instruction(&ir::Instruction { opcode: "MOVL", operands: [t2_v2, zero_save_v1] })
     comment("Negate y2in based on sign")
-    movq(Mem { cx }.offset(16 * 2 + 8 * 0), acc4_v2)
-    movq(Mem { cx }.offset(16 * 2 + 8 * 1), acc5_v2)
-    movq(Mem { cx }.offset(16 * 2 + 8 * 2), acc6_v2)
-    movq(Mem { cx }.offset(16 * 2 + 8 * 3), acc7_v2)
+    movq(Mem { base: cx }.offset(16 * 2 + 8 * 0), acc4_v2)
+    movq(Mem { base: cx }.offset(16 * 2 + 8 * 1), acc5_v2)
+    movq(Mem { base: cx }.offset(16 * 2 + 8 * 2), acc6_v2)
+    movq(Mem { base: cx }.offset(16 * 2 + 8 * 3), acc7_v2)
     movq(i32(-1), acc0_v2)
     let p256const0 = p256const0_data()
     movq(p256const0, acc1_v2)
@@ -1350,8 +1350,8 @@ function p256_point_add_affine_asm() {
     movou(yout_v1(16 * 1), x3)
     movou(zout_v1(16 * 0), x4)
     movou(zout_v1(16 * 1), x5)
-    instruction(&ir::Instruction { "MOVL", [ebx, x6] })
-    instruction(&ir::Instruction { "MOVL", [ecx, x7] })
+    instruction(&ir::Instruction { opcode: "MOVL", operands: [ebx, x6] })
+    instruction(&ir::Instruction { opcode: "MOVL", operands: [ecx, x7] })
     pxor(x8, x8)
     pcmpeql(x9, x9)
     pshufd(imm(0), x6, x6)
@@ -1414,12 +1414,12 @@ function p256_point_add_affine_asm() {
     pxor(x13, x4)
     pxor(x14, x5)
     comment("Finally output the result")
-    movou(x0, Mem { ax }.offset(16 * 0))
-    movou(x1, Mem { ax }.offset(16 * 1))
-    movou(x2, Mem { ax }.offset(16 * 2))
-    movou(x3, Mem { ax }.offset(16 * 3))
-    movou(x4, Mem { ax }.offset(16 * 4))
-    movou(x5, Mem { ax }.offset(16 * 5))
+    movou(x0, Mem { base: ax }.offset(16 * 0))
+    movou(x1, Mem { base: ax }.offset(16 * 1))
+    movou(x2, Mem { base: ax }.offset(16 * 2))
+    movou(x3, Mem { base: ax }.offset(16 * 3))
+    movou(x4, Mem { base: ax }.offset(16 * 4))
+    movou(x5, Mem { base: ax }.offset(16 * 5))
     movq(u32(0), rptr_v1)
     ret()
 }
@@ -1455,88 +1455,88 @@ function p256_is_zero() {
 }
 
 function x1in_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 0 + off)
+    return Mem { base: sp }.offset(32 * 0 + off)
 }
 
 function y1in_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 1 + off)
+    return Mem { base: sp }.offset(32 * 1 + off)
 }
 
 function z1in_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 2 + off)
+    return Mem { base: sp }.offset(32 * 2 + off)
 }
 
 function x2in_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 3 + off)
+    return Mem { base: sp }.offset(32 * 3 + off)
 }
 
 function y2in_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 4 + off)
+    return Mem { base: sp }.offset(32 * 4 + off)
 }
 
 function z2in_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 5 + off)
+    return Mem { base: sp }.offset(32 * 5 + off)
 }
 
 function xout_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 6 + off)
+    return Mem { base: sp }.offset(32 * 6 + off)
 }
 
 function yout_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 7 + off)
+    return Mem { base: sp }.offset(32 * 7 + off)
 }
 
 function zout_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 8 + off)
+    return Mem { base: sp }.offset(32 * 8 + off)
 }
 
 function u1_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 9 + off)
+    return Mem { base: sp }.offset(32 * 9 + off)
 }
 
 function u2_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 10 + off)
+    return Mem { base: sp }.offset(32 * 10 + off)
 }
 
 function s1_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 11 + off)
+    return Mem { base: sp }.offset(32 * 11 + off)
 }
 
 function s2_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 12 + off)
+    return Mem { base: sp }.offset(32 * 12 + off)
 }
 
 function z1sqr_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 13 + off)
+    return Mem { base: sp }.offset(32 * 13 + off)
 }
 
 function z2sqr_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 14 + off)
+    return Mem { base: sp }.offset(32 * 14 + off)
 }
 
 function h_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 15 + off)
+    return Mem { base: sp }.offset(32 * 15 + off)
 }
 
 function r_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 16 + off)
+    return Mem { base: sp }.offset(32 * 16 + off)
 }
 
 function hsqr_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 17 + off)
+    return Mem { base: sp }.offset(32 * 17 + off)
 }
 
 function rsqr_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 18 + off)
+    return Mem { base: sp }.offset(32 * 18 + off)
 }
 
 function hcub_v2(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 19 + off)
+    return Mem { base: sp }.offset(32 * 19 + off)
 }
 
-let rptr_v2: Mem = Mem { sp }.offset(32 * 20)
+let rptr_v2: Mem = Mem { base: sp }.offset(32 * 20)
 
-let points_eq_v2 = Mem { sp }.offset(32 * 20 + 8)
+let points_eq_v2 = Mem { base: sp }.offset(32 * 20 + 8)
 
 // Implements:
 // func p256PointAddAsm(res, in1, in2 *P256Point) int
@@ -1548,24 +1548,24 @@ function p256_point_add_asm() {
     load(param("res"), rax)
     load(param("in1"), rbx)
     load(param("in2"), rcx)
-    movou(Mem { bx }.offset(16 * 0), x0)
-    movou(Mem { bx }.offset(16 * 1), x1)
-    movou(Mem { bx }.offset(16 * 2), x2)
-    movou(Mem { bx }.offset(16 * 3), x3)
-    movou(Mem { bx }.offset(16 * 4), x4)
-    movou(Mem { bx }.offset(16 * 5), x5)
+    movou(Mem { base: bx }.offset(16 * 0), x0)
+    movou(Mem { base: bx }.offset(16 * 1), x1)
+    movou(Mem { base: bx }.offset(16 * 2), x2)
+    movou(Mem { base: bx }.offset(16 * 3), x3)
+    movou(Mem { base: bx }.offset(16 * 4), x4)
+    movou(Mem { base: bx }.offset(16 * 5), x5)
     movou(x0, x1in_v2(16 * 0))
     movou(x1, x1in_v2(16 * 1))
     movou(x2, y1in_v2(16 * 0))
     movou(x3, y1in_v2(16 * 1))
     movou(x4, z1in_v2(16 * 0))
     movou(x5, z1in_v2(16 * 1))
-    movou(Mem { cx }.offset(16 * 0), x0)
-    movou(Mem { cx }.offset(16 * 1), x1)
-    movou(Mem { cx }.offset(16 * 2), x2)
-    movou(Mem { cx }.offset(16 * 3), x3)
-    movou(Mem { cx }.offset(16 * 4), x4)
-    movou(Mem { cx }.offset(16 * 5), x5)
+    movou(Mem { base: cx }.offset(16 * 0), x0)
+    movou(Mem { base: cx }.offset(16 * 1), x1)
+    movou(Mem { base: cx }.offset(16 * 2), x2)
+    movou(Mem { base: cx }.offset(16 * 3), x3)
+    movou(Mem { base: cx }.offset(16 * 4), x4)
+    movou(Mem { base: cx }.offset(16 * 5), x5)
     movou(x0, x2in_v2(16 * 0))
     movou(x1, x2in_v2(16 * 1))
     movou(x2, y2in_v2(16 * 0))
@@ -1658,12 +1658,12 @@ function p256_point_add_asm() {
     comment("Finally output the result")
     movq(rptr_v2, rax)
     movq(u32(0), rptr_v2)
-    movou(x0, Mem { ax }.offset(16 * 0))
-    movou(x1, Mem { ax }.offset(16 * 1))
-    movou(x2, Mem { ax }.offset(16 * 2))
-    movou(x3, Mem { ax }.offset(16 * 3))
-    movou(x4, Mem { ax }.offset(16 * 4))
-    movou(x5, Mem { ax }.offset(16 * 5))
+    movou(x0, Mem { base: ax }.offset(16 * 0))
+    movou(x1, Mem { base: ax }.offset(16 * 1))
+    movou(x2, Mem { base: ax }.offset(16 * 2))
+    movou(x3, Mem { base: ax }.offset(16 * 3))
+    movou(x4, Mem { base: ax }.offset(16 * 4))
+    movou(x5, Mem { base: ax }.offset(16 * 5))
     movq(points_eq_v2, rax)
     let ret = new_param_addr("ret", 24)
     movq(rax, ret)
@@ -1671,34 +1671,34 @@ function p256_point_add_asm() {
 }
 
 function x(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 0 + off)
+    return Mem { base: sp }.offset(32 * 0 + off)
 }
 
 function y(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 1 + off)
+    return Mem { base: sp }.offset(32 * 1 + off)
 }
 
 function z(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 2 + off)
+    return Mem { base: sp }.offset(32 * 2 + off)
 }
 
 function s(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 3 + off)
+    return Mem { base: sp }.offset(32 * 3 + off)
 }
 
 function m(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 4 + off)
+    return Mem { base: sp }.offset(32 * 4 + off)
 }
 
 function zsqr(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 5 + off)
+    return Mem { base: sp }.offset(32 * 5 + off)
 }
 
 function tmp(off: integer) -> Mem {
-    return Mem { sp }.offset(32 * 6 + off)
+    return Mem { base: sp }.offset(32 * 6 + off)
 }
 
-let rptr_v3 = Mem { sp }.offset(32 * 7)
+let rptr_v3 = Mem { base: sp }.offset(32 * 7)
 
 // Implements:
 // func p256PointDoubleAsm(res, in *P256Point)
@@ -1708,12 +1708,12 @@ function p256_point_double_asm() {
     alloc_local(256)
     load(param("res"), rax)
     load(param("in"), rbx)
-    movou(Mem { bx }.offset(16 * 0), x0)
-    movou(Mem { bx }.offset(16 * 1), x1)
-    movou(Mem { bx }.offset(16 * 2), x2)
-    movou(Mem { bx }.offset(16 * 3), x3)
-    movou(Mem { bx }.offset(16 * 4), x4)
-    movou(Mem { bx }.offset(16 * 5), x5)
+    movou(Mem { base: bx }.offset(16 * 0), x0)
+    movou(Mem { base: bx }.offset(16 * 1), x1)
+    movou(Mem { base: bx }.offset(16 * 2), x2)
+    movou(Mem { base: bx }.offset(16 * 3), x3)
+    movou(Mem { base: bx }.offset(16 * 4), x4)
+    movou(Mem { base: bx }.offset(16 * 5), x5)
     movou(x0, x(16 * 0))
     movou(x1, x(16 * 1))
     movou(x2, y(16 * 0))
@@ -1735,10 +1735,10 @@ function p256_point_double_asm() {
     p256_mul_by2_inline()
     movq(rptr_v3, rax)
     comment("Store z")
-    movq(t0_v2, Mem { ax }.offset(16 * 4 + 8 * 0))
-    movq(t1_v2, Mem { ax }.offset(16 * 4 + 8 * 1))
-    movq(t2_v2, Mem { ax }.offset(16 * 4 + 8 * 2))
-    movq(t3_v2, Mem { ax }.offset(16 * 4 + 8 * 3))
+    movq(t0_v2, Mem { base: ax }.offset(16 * 4 + 8 * 0))
+    movq(t1_v2, Mem { base: ax }.offset(16 * 4 + 8 * 1))
+    movq(t2_v2, Mem { base: ax }.offset(16 * 4 + 8 * 2))
+    movq(t3_v2, Mem { base: ax }.offset(16 * 4 + 8 * 3))
     l_dacc(x)
     l_dt(zsqr)
     call(label_ref("p256SubInternal(SB)"))
@@ -1794,10 +1794,10 @@ function p256_point_double_asm() {
     call(label_ref("p256SubInternal(SB)"))
     movq(rptr_v3, rax)
     comment("Store x")
-    movq(acc4_v2, Mem { ax }.offset(16 * 0 + 8 * 0))
-    movq(acc5_v2, Mem { ax }.offset(16 * 0 + 8 * 1))
-    movq(acc6_v2, Mem { ax }.offset(16 * 0 + 8 * 2))
-    movq(acc7_v2, Mem { ax }.offset(16 * 0 + 8 * 3))
+    movq(acc4_v2, Mem { base: ax }.offset(16 * 0 + 8 * 0))
+    movq(acc5_v2, Mem { base: ax }.offset(16 * 0 + 8 * 1))
+    movq(acc6_v2, Mem { base: ax }.offset(16 * 0 + 8 * 2))
+    movq(acc7_v2, Mem { base: ax }.offset(16 * 0 + 8 * 3))
     acc2t()
     l_dacc(s)
     call(label_ref("p256SubInternal(SB)"))
@@ -1807,21 +1807,21 @@ function p256_point_double_asm() {
     call(label_ref("p256SubInternal(SB)"))
     movq(rptr_v3, rax)
     comment("Store y")
-    movq(acc4_v2, Mem { ax }.offset(16 * 2 + 8 * 0))
-    movq(acc5_v2, Mem { ax }.offset(16 * 2 + 8 * 1))
-    movq(acc6_v2, Mem { ax }.offset(16 * 2 + 8 * 2))
-    movq(acc7_v2, Mem { ax }.offset(16 * 2 + 8 * 3))
+    movq(acc4_v2, Mem { base: ax }.offset(16 * 2 + 8 * 0))
+    movq(acc5_v2, Mem { base: ax }.offset(16 * 2 + 8 * 1))
+    movq(acc6_v2, Mem { base: ax }.offset(16 * 2 + 8 * 2))
+    movq(acc7_v2, Mem { base: ax }.offset(16 * 2 + 8 * 3))
     comment("///////////////////////")
     movq(u32(0), rptr_v3)
     ret()
 }
 
 // Pointers for memoizing Data section symbols
-let mutable p256const0_ptr: &Mem = any::zero()
+let mutable p256const0_ptr: &Mem
 
-let mutable p256const1_ptr: &Mem = any::zero()
+let mutable p256const1_ptr: &Mem
 
-let mutable p256one_ptr: &Mem = any::zero()
+let mutable p256one_ptr: &Mem
 
 function p256const0_data() -> Mem {
     if p256const0_ptr != nil {
@@ -1843,7 +1843,7 @@ function p256const1_data() -> Mem {
     return p256const1
 }
 
-let p256one_constants: [uint64; 4] = [0x0000000000000001, 0xffffffff00000000, 0xffffffffffffffff, 0x00000000fffffffe]
+let p256one_constants = ([uint64; 4]) { 0x0000000000000001, 0xffffffff00000000, 0xffffffffffffffff, 0x00000000fffffffe }
 
 function p256one_data() -> Mem {
     if p256one_ptr != nil {

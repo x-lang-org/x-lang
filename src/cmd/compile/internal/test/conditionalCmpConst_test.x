@@ -5501,7 +5501,7 @@ function generate_test_cases<T: IntegerConstraint>() -> [TestCase<T>] {
 export function test_int8_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<int8>()
     let base = (1 << 6) as int8
-    let values: [int8; 3] = [base - 1, base, base + 1]
+    let values = ([int8; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5510,7 +5510,7 @@ export function test_int8_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5520,7 +5520,7 @@ export function test_int8_conditional_cmp_const(mutable t: &testing::T) {
 export function test_uint8_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<uint8>()
     let base = (1 << 6) as uint8
-    let values: [uint8; 3] = [base - 1, base, base + 1]
+    let values = ([uint8; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5529,7 +5529,7 @@ export function test_uint8_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5539,7 +5539,7 @@ export function test_uint8_conditional_cmp_const(mutable t: &testing::T) {
 export function test_int16_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<int16>()
     let base = (1 << 14) as int16
-    let values: [int16; 3] = [base - 1, base, base + 1]
+    let values = ([int16; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5548,7 +5548,7 @@ export function test_int16_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5558,7 +5558,7 @@ export function test_int16_conditional_cmp_const(mutable t: &testing::T) {
 export function test_uint16_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<uint16>()
     let base = (1 << 14) as uint16
-    let values: [uint16; 3] = [base - 1, base, base + 1]
+    let values = ([uint16; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5567,7 +5567,7 @@ export function test_uint16_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5577,7 +5577,7 @@ export function test_uint16_conditional_cmp_const(mutable t: &testing::T) {
 export function test_int32_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<int32>()
     let base = (1 << 30) as int32
-    let values: [int32; 3] = [base - 1, base, base + 1]
+    let values = ([int32; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5586,7 +5586,7 @@ export function test_int32_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5596,7 +5596,7 @@ export function test_int32_conditional_cmp_const(mutable t: &testing::T) {
 export function test_uint32_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<uint32>()
     let base = (1 << 30) as uint32
-    let values: [uint32; 3] = [base - 1, base, base + 1]
+    let values = ([uint32; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5605,7 +5605,7 @@ export function test_uint32_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5615,7 +5615,7 @@ export function test_uint32_conditional_cmp_const(mutable t: &testing::T) {
 export function test_int_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<integer>()
     let base = (1 << 30) as integer
-    let values: [integer; 3] = [base - 1, base, base + 1]
+    let values = ([integer; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5624,7 +5624,7 @@ export function test_int_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5634,7 +5634,7 @@ export function test_int_conditional_cmp_const(mutable t: &testing::T) {
 export function test_uint_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<uint>()
     let base = (1 << 30) as uint
-    let values: [uint; 3] = [base - 1, base, base + 1]
+    let values = ([uint; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5643,7 +5643,7 @@ export function test_uint_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5653,7 +5653,7 @@ export function test_uint_conditional_cmp_const(mutable t: &testing::T) {
 export function test_int64_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<int64>()
     let base = (1 << 62) as int64
-    let values: [int64; 3] = [base - 1, base, base + 1]
+    let values = ([int64; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5662,7 +5662,7 @@ export function test_int64_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }
@@ -5672,7 +5672,7 @@ export function test_int64_conditional_cmp_const(mutable t: &testing::T) {
 export function test_uint64_conditional_cmp_const(mutable t: &testing::T) {
     let test_cases = generate_test_cases<uint64>()
     let base = (1 << 62) as uint64
-    let values: [uint64; 3] = [base - 1, base, base + 1]
+    let values = ([uint64; 3]) { base - 1, base, base + 1 }
     for tc in test_cases {
         let a = base
         let c = base
@@ -5681,7 +5681,7 @@ export function test_uint64_conditional_cmp_const(mutable t: &testing::T) {
                 let expected = tc.combine(tc.cmp1(a, b), tc.cmp2(c, d))
                 let actual = tc.target_func(a, b, c, d)
                 if actual != expected {
-                    t.common.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
+                    t.errorf("conditional comparison failed:\n" + "  type: %T\n" + "  condition: %s\n" + "  values: a=%v, b=%v, c=%v, d=%v\n" + "  cmp1(a,b)=%v (%s)\n" + "  cmp2(c,d)=%v (%s)\n" + "  expected: combine(%v, %v)=%v\n" + "  actual: %v\n" + "  logical expression: %s", a, tc.logical_expr, a, b, c, d, tc.cmp1(a, b), tc.cmp1_expr, tc.cmp2(c, d), tc.cmp2_expr, tc.cmp1(a, b), tc.cmp2(c, d), expected, actual, tc.logical_expr)
                 }
             }
         }

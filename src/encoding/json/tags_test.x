@@ -11,11 +11,11 @@ import testing
 export function test_tag_parsing(mutable t: &testing::T) {
     let (name, opts) = parse_tag("field,foobar,foo")
     if name != "field" {
-        t.common.fatalf("name = %q, want field", name)
+        t.fatalf("name = %q, want field", name)
     }
     for tt in [struct { opt: string, want: boolean } { opt: "foobar", want: true }, struct { opt: string, want: boolean } { opt: "foo", want: true }, struct { opt: string, want: boolean } { opt: "bar", want: false }] {
         if opts.contains(tt.opt) != tt.want {
-            t.common.errorf("Contains(%q) = %v, want %v", tt.opt, not tt.want, tt.want)
+            t.errorf("Contains(%q) = %v, want %v", tt.opt, not tt.want, tt.want)
         }
     }
 }

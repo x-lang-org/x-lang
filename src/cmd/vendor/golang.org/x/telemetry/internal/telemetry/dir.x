@@ -22,7 +22,7 @@ import time
 // outside of tests.
 // TODO(rfindley): it would be nice to completely eliminate this global state,
 // or at least push it in the golang.org/x/telemetry package
-export let mutable default = Dir {}
+export let mutable default: Dir
 
 // A Dir holds paths to telemetry data inside a directory.
 export struct Dir {

@@ -12,7 +12,7 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.src
 
-let mutable func_stack: [&ir::Func] = nil
+let mutable func_stack: [&ir::Func]
 
 // decl_func declares the parameters for fn and adds it to
 // Target.Funcs.
@@ -56,15 +56,15 @@ export function temp_at(pos: src::XPos, mutable curfn: &ir::Func, mutable typ: &
     types::calc_size(typ)
     let sym = &types::Sym { name: autotmpname(curfn.dcl.length()), pkg: types::local_pkg }
     let mutable name = curfn.new_local(pos, sym, typ)
-    name.mini_expr.mini_node.set_esc(ir::ESC_NEVER)
+    name.set_esc(ir::ESC_NEVER)
     name.set_used(true)
     name.set_auto_temp(true)
     return name
 }
 
-let mutable autotmpnamesmu = sync::Mutex {}
+let mutable autotmpnamesmu: sync::Mutex
 
-let mutable autotmpnames: [string] = nil
+let mutable autotmpnames: [string]
 
 // autotmpname returns the name for an autotmp variable numbered n.
 function autotmpname(n: integer) -> string {

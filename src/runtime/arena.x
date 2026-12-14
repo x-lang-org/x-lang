@@ -90,7 +90,7 @@ import internal.runtime.sys
 import unsafe
 
 // arena_new_arena is a wrapper around newUserArena.
-//go:linkname arena_newArena arena.runtime_arena_newArena
+//go:linkname arena_new_arena arena.runtime_arena_newArena
 function arena_new_arena() -> unsafe::Pointer {
     return new_user_arena() as unsafe::Pointer
 }
@@ -99,7 +99,7 @@ function arena_new_arena() -> unsafe::Pointer {
 // is an any (must be a *_type, still) and typ must be a type descriptor
 // for a pointer to the type to actually be allocated, i.e. pass a *T
 // to allocate a T. This is necessary because this function returns a *T.
-//go:linkname arena_arena_New arena.runtime_arena_arena_New
+//go:linkname arena_arena_new arena.runtime_arena_arena_New
 function arena_arena_new(arena: unsafe::Pointer, mutable typ: any) -> any {
     let mutable t = eface_of(&typ).data as &Type
     if t.kind() != abi::POINTER {
@@ -115,13 +115,13 @@ function arena_arena_new(arena: unsafe::Pointer, mutable typ: any) -> any {
 }
 
 // arena_arena_slice is a wrapper around (*userArena).slice.
-//go:linkname arena_arena_Slice arena.runtime_arena_arena_Slice
+//go:linkname arena_arena_slice arena.runtime_arena_arena_Slice
 function arena_arena_slice(arena: unsafe::Pointer, slice: any, cap: integer) {
     (arena as &UserArena).slice(slice, cap)
 }
 
 // arena_arena_free is a wrapper around (*userArena).free.
-//go:linkname arena_arena_Free arena.runtime_arena_arena_Free
+//go:linkname arena_arena_free arena.runtime_arena_arena_Free
 function arena_arena_free(arena: unsafe::Pointer) {
     (arena as &UserArena).free()
 }
@@ -213,6 +213,7 @@ function init() {
     lock_init(&user_arena_state.lock, LOCK_RANK_USER_ARENA_STATE)
 }
 
+//go:linkname user_arena_chunk_reserve_bytes runtime.userArenaChunkReserveBytes
 // user_arena_chunk_reserve_bytes returns the amount of additional bytes to reserve for
 // heap metadata.
 function user_arena_chunk_reserve_bytes() -> uintptr {
@@ -226,6 +227,7 @@ struct UserArena {
     defunct: atomic::Bool,
 }
 
+//go:linkname new_user_arena runtime.newUserArena
 // new_user_arena creates a new userArena ready to be used.
 function new_user_arena() -> &UserArena {
     let mutable a = &UserArena {}
@@ -411,14 +413,6 @@ function (self_recv: LiveUserArenaChunk).init_heap_bits() {
     self_recv.mspan.init_heap_bits()
 }
 
-function (self_recv: LiveUserArenaChunk).init_inline_mark_bits() {
-    self_recv.mspan.init_inline_mark_bits()
-}
-
-function (self_recv: LiveUserArenaChunk).inline_mark_bits() -> &SpanInlineMarkBits {
-    return self_recv.mspan.inline_mark_bits()
-}
-
 function (self_recv: LiveUserArenaChunk).is_free(index: uintptr) -> boolean {
     return self_recv.mspan.is_free(index)
 }
@@ -429,18 +423,6 @@ function (self_recv: LiveUserArenaChunk).is_free_or_newly_allocated(index: uintp
 
 function (self_recv: LiveUserArenaChunk).is_unused_user_arena_chunk() -> boolean {
     return self_recv.mspan.is_unused_user_arena_chunk()
-}
-
-function (self_recv: LiveUserArenaChunk).mark_bits_for_base() -> MarkBits {
-    return self_recv.mspan.mark_bits_for_base()
-}
-
-function (self_recv: LiveUserArenaChunk).mark_bits_for_index(obj_index: uintptr) -> MarkBits {
-    return self_recv.mspan.mark_bits_for_index(obj_index)
-}
-
-function (self_recv: LiveUserArenaChunk).move_inline_marks(dst: &GcBits) {
-    self_recv.mspan.move_inline_marks(dst)
 }
 
 function (self_recv: LiveUserArenaChunk).new_pinner_bits() -> &PinnerBits {
@@ -473,10 +455,6 @@ function (self_recv: LiveUserArenaChunk).refresh_pinner_bits() {
 
 function (self_recv: LiveUserArenaChunk).report_zombies() {
     self_recv.mspan.report_zombies()
-}
-
-function (self_recv: LiveUserArenaChunk).scanned_bits_for_index(obj_index: uintptr) -> MarkBits {
-    return self_recv.mspan.scanned_bits_for_index(obj_index)
 }
 
 function (self_recv: LiveUserArenaChunk).set_pinner_bits(p: &PinnerBits) {
@@ -515,7 +493,8 @@ function (self_recv: LiveUserArenaChunk).write_user_arena_heap_bits(addr: uintpt
     return self_recv.mspan.write_user_arena_heap_bits(addr)
 }
 
-let mutable user_arena_state = struct { lock: Mutex, reuse: [LiveUserArenaChunk], fault: [LiveUserArenaChunk] } {}
+//go:linkname user_arena_state runtime.userArenaState
+let mutable user_arena_state: struct { lock: Mutex, reuse: [LiveUserArenaChunk], fault: [LiveUserArenaChunk] }
 
 // Mspan.user_arena_next_free reserves space in the user arena for an item of the specified
 // type. If cap is not -1, this is for an array of cap elements of type t.
@@ -586,6 +565,7 @@ function (mutable s: &Mspan).user_arena_next_free(mutable typ: &Type, cap: integ
     return ptr
 }
 
+//go:linkname user_arena_heap_bits_set_slice_type runtime.userArenaHeapBitsSetSliceType
 // user_arena_heap_bits_set_slice_type is the equivalent of heapBitsSetType but for
 // Go slice backing store values allocated in a user arena chunk. It sets up the
 // heap bitmap for n consecutive values with type typ allocated at address ptr.
@@ -603,6 +583,7 @@ function user_arena_heap_bits_set_slice_type(typ: &Type, n: integer, ptr: unsafe
     }
 }
 
+//go:linkname user_arena_heap_bits_set_type runtime.userArenaHeapBitsSetType
 // user_arena_heap_bits_set_type is the equivalent of heapSetType but for
 // non-slice-backing-store Go values allocated in a user arena chunk. It
 // sets up the type metadata for the value with type typ allocated at address ptr.
@@ -723,6 +704,7 @@ function (mutable h: WriteUserArenaHeapBits).flush(mutable s: &Mspan, addr: uint
     }
 }
 
+//go:linkname bswap_if_big_endian runtime.bswapIfBigEndian
 // bswap_if_big_endian swaps the byte order of the uintptr on goarch.BigEndian platforms,
 // and leaves it alone elsewhere.
 function bswap_if_big_endian(x: uintptr) -> uintptr {
@@ -735,6 +717,7 @@ function bswap_if_big_endian(x: uintptr) -> uintptr {
     return x
 }
 
+//go:linkname new_user_arena_chunk runtime.newUserArenaChunk
 // new_user_arena_chunk allocates a user arena chunk, which maps to a single
 // heap arena and single span. Returns a pointer to the base of the chunk
 // (this is really important: we need to keep the chunk alive) and the span.
@@ -852,6 +835,7 @@ function (mutable s: &Mspan).set_user_arena_chunk_to_fault() {
     })
 }
 
+//go:linkname in_user_arena_chunk runtime.inUserArenaChunk
 // in_user_arena_chunk returns true if p points to a user arena chunk.
 function in_user_arena_chunk(p: uintptr) -> boolean {
     let s = span_of(p)
@@ -861,6 +845,7 @@ function in_user_arena_chunk(p: uintptr) -> boolean {
     return s.is_user_arena_chunk
 }
 
+//go:linkname free_user_arena_chunk runtime.freeUserArenaChunk
 // free_user_arena_chunk releases the user arena represented by s back to the runtime.
 // x must be a live pointer within s.
 // The runtime will set the user arena to fault once it's safe (the GC is no longer running)

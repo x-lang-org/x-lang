@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/atan2.go
 module math
 
+import unsafe as _
+
+//go:linkname atan2 math.Atan2
 // atan2 returns the arc tangent of y/x, using
 // the signs of the two to determine the quadrant
 // of the return value.
@@ -33,6 +36,7 @@ export function atan2(y: float, x: float) -> float {
     return atan2_inner(y, x)
 }
 
+//go:linkname atan2_inner math.atan2
 function atan2_inner(y: float, x: float) -> float {
     when {
         is_nan(y) or is_nan(x) => {

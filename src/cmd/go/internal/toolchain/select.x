@@ -215,7 +215,7 @@ let mutable counter_select_exec = counter::new("go/toolchain/select-exec")
 // "switch" - simulate version switches by reinvoking the test go binary with a different TESTGO_VERSION.
 // "mismatch" - like "switch" but forget to set TESTGO_VERSION, so it looks like we invoked a mismatched toolchain
 // "loop" - like "mismatch" but forget the target check, causing a toolchain switching loop
-export let mutable test_version_switch: string = ""
+export let mutable test_version_switch: string
 
 // exec invokes the specified Go toolchain or else prints an error and exits the process.
 // If $GOTOOLCHAIN is set to path or min+path, Exec only considers the PATH
@@ -358,7 +358,7 @@ function size(path: string) -> int64 {
     return info.size()
 }
 
-let mutable write_bits: fs::FileMode = 0
+let mutable write_bits: fs::FileMode
 
 // race_safe_copy copies the file old to the file new, being careful to ensure
 // that if multiple go commands call raceSafeCopy(old, new) at the same time,
@@ -462,7 +462,7 @@ function maybe_switch_for_go_install_version(mutable ld: &modload::Loader, min_v
     if modcacherw_flag == nil {
         base::fatalf("internal error: modcacherw flag not registered for command")
     }
-    let (modcacherw_val, ok) = try_as<interface { function is_bool_flag() -> boolean }>(modcacherw_flag.value)
+    let (modcacherw_val, ok) = try_as<interface { flag::Value; function is_bool_flag() -> boolean }>(modcacherw_flag.value)
     if not ok or not modcacherw_val.is_bool_flag() {
         base::fatalf("internal error: modcacherw is not a boolean flag")
     }

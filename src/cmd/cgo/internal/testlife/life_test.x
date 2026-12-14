@@ -56,14 +56,14 @@ export function test_test_run(mutable t: &testing::T) {
     let mutable cmd = exec::command(testenv::go_tool_path(t), "run", "main.go")
     let (got, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%v: %s\n%s", cmd, err, got)
+        t.fatalf("%v: %s\n%s", cmd, err, got)
     }
     let mutable want: [byte] = nil
     (want, err) = os::read_file("main.out")
     if err != nil {
-        t.common.fatal("reading golden output:", err)
+        t.fatal("reading golden output:", err)
     }
     if not bytes::equal(got, want) {
-        t.common.errorf("'%v' output does not match expected in main.out. Instead saw:\n%s", cmd, got)
+        t.errorf("'%v' output does not match expected in main.out. Instead saw:\n%s", cmd, got)
     }
 }

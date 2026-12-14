@@ -10,59 +10,34 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.src
 
-let mutable okfor: [[boolean]; 150] = ([[boolean]; 150])::zero()
+let mutable okfor: [[boolean]; ir::OEND]
 
-let mutable okforeq: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforeq: [boolean; types::NTYPE]
 
-let mutable okforadd: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforadd: [boolean; types::NTYPE]
 
-let mutable okforand: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforand: [boolean; types::NTYPE]
 
-let mutable okfornone: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okfornone: [boolean; types::NTYPE]
 
-let mutable okforbool: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforbool: [boolean; types::NTYPE]
 
-let mutable okforcap: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforcap: [boolean; types::NTYPE]
 
-let mutable okforlen: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforlen: [boolean; types::NTYPE]
 
-let mutable okforarith: [boolean; 37] = ([boolean; 37])::zero()
+let mutable okforarith: [boolean; types::NTYPE]
 
-let mutable builtin_funcs: [struct { name: string, op: ir::Op }; 18] = [
-    struct { name: string, op: ir::Op } { name: "append", op: ir::OAPPEND },
-    struct { name: string, op: ir::Op } { name: "cap", op: ir::OCAP },
-    struct { name: string, op: ir::Op } { name: "clear", op: ir::OCLEAR },
-    struct { name: string, op: ir::Op } { name: "close", op: ir::OCLOSE },
-    struct { name: string, op: ir::Op } { name: "complex", op: ir::OCOMPLEX },
-    struct { name: string, op: ir::Op } { name: "copy", op: ir::OCOPY },
-    struct { name: string, op: ir::Op } { name: "delete", op: ir::ODELETE },
-    struct { name: string, op: ir::Op } { name: "imag", op: ir::OIMAG },
-    struct { name: string, op: ir::Op } { name: "len", op: ir::OLEN },
-    struct { name: string, op: ir::Op } { name: "make", op: ir::OMAKE },
-    struct { name: string, op: ir::Op } { name: "max", op: ir::OMAX },
-    struct { name: string, op: ir::Op } { name: "min", op: ir::OMIN },
-    struct { name: string, op: ir::Op } { name: "new", op: ir::ONEW },
-    struct { name: string, op: ir::Op } { name: "panic", op: ir::OPANIC },
-    struct { name: string, op: ir::Op } { name: "print", op: ir::OPRINT },
-    struct { name: string, op: ir::Op } { name: "println", op: ir::OPRINTLN },
-    struct { name: string, op: ir::Op } { name: "real", op: ir::OREAL },
-    struct { name: string, op: ir::Op } { name: "recover", op: ir::ORECOVER }
-]
+let mutable builtin_funcs = ([struct { name: string, op: ir::Op }; 18]) { struct { name: string, op: ir::Op } { name: "append", op: ir::OAPPEND }, struct { name: string, op: ir::Op } { name: "cap", op: ir::OCAP }, struct { name: string, op: ir::Op } { name: "clear", op: ir::OCLEAR }, struct { name: string, op: ir::Op } { name: "close", op: ir::OCLOSE }, struct { name: string, op: ir::Op } { name: "complex", op: ir::OCOMPLEX }, struct { name: string, op: ir::Op } { name: "copy", op: ir::OCOPY }, struct { name: string, op: ir::Op } { name: "delete", op: ir::ODELETE }, struct { name: string, op: ir::Op } { name: "imag", op: ir::OIMAG }, struct { name: string, op: ir::Op } { name: "len", op: ir::OLEN }, struct { name: string, op: ir::Op } { name: "make", op: ir::OMAKE }, struct { name: string, op: ir::Op } { name: "max", op: ir::OMAX }, struct { name: string, op: ir::Op } { name: "min", op: ir::OMIN }, struct { name: string, op: ir::Op } { name: "new", op: ir::ONEW }, struct { name: string, op: ir::Op } { name: "panic", op: ir::OPANIC }, struct { name: string, op: ir::Op } { name: "print", op: ir::OPRINT }, struct { name: string, op: ir::Op } { name: "println", op: ir::OPRINTLN }, struct { name: string, op: ir::Op } { name: "real", op: ir::OREAL }, struct { name: string, op: ir::Op } { name: "recover", op: ir::ORECOVER } }
 
-let mutable unsafe_funcs: [struct { name: string, op: ir::Op }; 5] = [
-    struct { name: string, op: ir::Op } { name: "Add", op: ir::OUNSAFEADD },
-    struct { name: string, op: ir::Op } { name: "Slice", op: ir::OUNSAFESLICE },
-    struct { name: string, op: ir::Op } { name: "SliceData", op: ir::OUNSAFESLICEDATA },
-    struct { name: string, op: ir::Op } { name: "String", op: ir::OUNSAFESTRING },
-    struct { name: string, op: ir::Op } { name: "StringData", op: ir::OUNSAFESTRINGDATA }
-]
+let mutable unsafe_funcs = ([struct { name: string, op: ir::Op }; 5]) { struct { name: string, op: ir::Op } { name: "Add", op: ir::OUNSAFEADD }, struct { name: string, op: ir::Op } { name: "Slice", op: ir::OUNSAFESLICE }, struct { name: string, op: ir::Op } { name: "SliceData", op: ir::OUNSAFESLICEDATA }, struct { name: string, op: ir::Op } { name: "String", op: ir::OUNSAFESTRING }, struct { name: string, op: ir::Op } { name: "StringData", op: ir::OUNSAFESTRINGDATA } }
 
 // init_universe initializes the universe block.
 export function init_universe() {
     types::init_types(function(mutable sym: &types::Sym, typ: &types::Type) -> types::Object {
         let mutable n = ir::new_decl_name_at(src::no_x_pos, ir::OTYPE, sym)
-        n.mini_expr.set_type(typ)
-        n.mini_expr.mini_node.set_typecheck(1)
+        n.set_type(typ)
+        n.set_typecheck(1)
         sym.def = n
         return n
     })

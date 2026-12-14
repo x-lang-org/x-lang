@@ -6,14 +6,16 @@
 // Translated from go1.27.5 src/syscall/netlink_linux.go
 module syscall
 
-import sync
+import sync as sync_pkg
 import unsafe
 
+//go:linkname nlm_align_of syscall.nlmAlignOf
 // Round the length of a netlink message up to align it properly.
 function nlm_align_of(msglen: integer) -> integer {
     return (msglen + NLMSG_ALIGNTO - 1) & ~(NLMSG_ALIGNTO - 1)
 }
 
+//go:linkname rta_align_of syscall.rtaAlignOf
 // Round the length of a netlink route attribute up to align it
 // properly.
 function rta_align_of(attrlen: integer) -> integer {
@@ -38,6 +40,7 @@ function (rr: &NetlinkRouteRequest).to_wire_format() -> [byte] {
     return b
 }
 
+//go:linkname new_netlink_route_request syscall.newNetlinkRouteRequest
 function new_netlink_route_request(proto: integer, seq: integer, family: integer) -> [byte] {
     let mutable rr = &NetlinkRouteRequest {}
     rr.header.len = (NLMSG_HDRLEN + SIZEOF_RT_GENMSG) as uint32
@@ -48,11 +51,13 @@ function new_netlink_route_request(proto: integer, seq: integer, family: integer
     return rr.to_wire_format()
 }
 
-let mutable page_buf_pool = &sync::Pool { new: function() -> any {
+//go:linkname page_buf_pool syscall.pageBufPool
+let mutable page_buf_pool = &sync_pkg::Pool { new: function() -> any {
     let mutable b = ([byte])::with_length(getpagesize())
     return &b
 } }
 
+//go:linkname netlink_rib syscall.NetlinkRIB
 // netlink_rib returns routing information base, as known as RIB, which
 // consists of network facility information, states and parameters.
 export function netlink_rib(proto: integer, family: integer) -> ([byte], Error) {
@@ -125,6 +130,7 @@ export struct NetlinkMessage {
     export data: [byte],
 }
 
+//go:linkname parse_netlink_message syscall.ParseNetlinkMessage
 // parse_netlink_message parses b as an array of netlink messages and
 // returns the slice containing the NetlinkMessage structures.
 export function parse_netlink_message(mutable b: [byte]) -> ([NetlinkMessage], Error) {
@@ -141,6 +147,7 @@ export function parse_netlink_message(mutable b: [byte]) -> ([NetlinkMessage], E
     return (msgs, nil)
 }
 
+//go:linkname netlink_message_header_and_data syscall.netlinkMessageHeaderAndData
 function netlink_message_header_and_data(mutable b: [byte]) -> (&NlMsghdr, [byte], integer, Error) {
     let h = (&b[0]) as unsafe::Pointer as &NlMsghdr
     let l = nlm_align_of(h.len as integer)
@@ -156,6 +163,7 @@ export struct NetlinkRouteAttr {
     export value: [byte],
 }
 
+//go:linkname parse_netlink_route_attr syscall.ParseNetlinkRouteAttr
 // parse_netlink_route_attr parses m's payload as an array of netlink
 // route attributes and returns the slice containing the
 // NetlinkRouteAttr structures.
@@ -188,6 +196,7 @@ export function parse_netlink_route_attr(m: &NetlinkMessage) -> ([NetlinkRouteAt
     return (attrs, nil)
 }
 
+//go:linkname netlink_route_attr_and_value syscall.netlinkRouteAttrAndValue
 function netlink_route_attr_and_value(mutable b: [byte]) -> (&RtAttr, [byte], integer, Error) {
     let a = (&b[0]) as unsafe::Pointer as &RtAttr
     if a.len as integer < SIZEOF_RT_ATTR or a.len as integer > b.length() {

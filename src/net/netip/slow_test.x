@@ -155,7 +155,7 @@ function parse_i_pv4_slow(s: string) -> (Addr, Error) {
         }
         ret[i] = val as uint8
     }
-    return (addr_from4([ret[0], ret[1], ret[2], ret[3]]), nil)
+    return (addr_from4(([byte; 4]) { ret[0], ret[1], ret[2], ret[3] }), nil)
 }
 
 // parse_word converts a 16-bit hex string into its corresponding

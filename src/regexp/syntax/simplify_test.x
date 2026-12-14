@@ -113,12 +113,12 @@ export function test_simplify(mutable t: &testing::T) {
     for tt in simplify_tests {
         let (mutable re, err) = parse(tt.regexp, MATCH_NL | (PERL & ~(ONE_LINE as Flags)))
         if err != nil {
-            t.common.errorf("Parse(%#q) = error %v", tt.regexp, err)
+            t.errorf("Parse(%#q) = error %v", tt.regexp, err)
             continue
         }
         let s = re.simplify().string()
         if s != tt.simple {
-            t.common.errorf("Simplify(%#q) = %#q, want %#q", tt.regexp, s, tt.simple)
+            t.errorf("Simplify(%#q) = %#q, want %#q", tt.regexp, s, tt.simple)
         }
     }
 }

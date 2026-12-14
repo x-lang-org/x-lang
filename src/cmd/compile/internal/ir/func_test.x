@@ -24,10 +24,10 @@ export function test_split_pkg(mutable t: &testing::T) {
         t.run(tc.in, function(mutable t: &testing::T) {
             let (pkg, sym) = split_pkg(tc.in)
             if pkg != tc.pkg {
-                t.common.errorf("splitPkg(%q) got pkg %q want %q", tc.in, pkg, tc.pkg)
+                t.errorf("splitPkg(%q) got pkg %q want %q", tc.in, pkg, tc.pkg)
             }
             if sym != tc.sym {
-                t.common.errorf("splitPkg(%q) got sym %q want %q", tc.in, sym, tc.sym)
+                t.errorf("splitPkg(%q) got sym %q want %q", tc.in, sym, tc.sym)
             }
         })
     }

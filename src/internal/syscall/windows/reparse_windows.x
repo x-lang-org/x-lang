@@ -45,7 +45,7 @@ export struct SymbolicLinkReparseBuffer {
 export function (mutable rb: &SymbolicLinkReparseBuffer).path() -> string {
     let n1 = rb.substitute_name_offset / 2
     let n2 = (rb.substitute_name_offset + rb.substitute_name_length) / 2
-    return syscall::utf16_to_string(((&rb.path_buffer[0]) as unsafe::Pointer as &[uint16; 65535])[n1..<n2].clip())
+    return syscall::utf16_to_string(((&rb.path_buffer[0]) as unsafe::Pointer as &[uint16; 0xffff])[n1..<n2].clip())
 }
 
 export struct MountPointReparseBuffer {
@@ -60,5 +60,5 @@ export struct MountPointReparseBuffer {
 export function (mutable rb: &MountPointReparseBuffer).path() -> string {
     let n1 = rb.substitute_name_offset / 2
     let n2 = (rb.substitute_name_offset + rb.substitute_name_length) / 2
-    return syscall::utf16_to_string(((&rb.path_buffer[0]) as unsafe::Pointer as &[uint16; 65535])[n1..<n2].clip())
+    return syscall::utf16_to_string(((&rb.path_buffer[0]) as unsafe::Pointer as &[uint16; 0xffff])[n1..<n2].clip())
 }

@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/os/root_nonwindows.go
 module os
 
+import unsafe as _
+
+//go:linkname root_clean_path os.rootCleanPath
 function root_clean_path(s: string, prefix: [string], suffix: [string]) -> (string, Error) {
     return (s, nil)
 }

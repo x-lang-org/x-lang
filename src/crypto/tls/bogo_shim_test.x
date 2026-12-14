@@ -35,73 +35,73 @@ import "golang.org/x/crypto/cryptobyte"
 // go mod download -json boringssl.googlesource.com/boringssl.git@latest
 const BORINGSSL_MOD_VER = "v0.0.0-20260209204302-2a7ca5404e13"
 
-let port = flag::string("port", "", "")
+let port = flag::string_val("port", "", "")
 
-let server_inner = flag::bool("server", false, "")
+let server_inner = flag::bool_val("server", false, "")
 
-let is_handshaker_supported = flag::bool("is-handshaker-supported", false, "")
+let is_handshaker_supported = flag::bool_val("is-handshaker-supported", false, "")
 
-let keyfile = flag::string("key-file", "", "")
+let keyfile = flag::string_val("key-file", "", "")
 
-let certfile = flag::string("cert-file", "", "")
+let certfile = flag::string_val("cert-file", "", "")
 
 let ocsp_response = flag_base64("ocsp-response", "")
 
 let signing_prefs = flag_int_slice("signing-prefs", "")
 
-let trust_cert = flag::string("trust-cert", "", "")
+let trust_cert = flag::string_val("trust-cert", "", "")
 
-let min_version = flag::int("min-version", VERSION_SSL30, "")
+let min_version = flag::int_val("min-version", VERSION_SSL30, "")
 
-let max_version = flag::int("max-version", VERSION_TLS13, "")
+let max_version = flag::int_val("max-version", VERSION_TLS13, "")
 
-let expect_version = flag::int("expect-version", 0, "")
+let expect_version = flag::int_val("expect-version", 0, "")
 
-let no_tls1 = flag::bool("no-tls1", false, "")
+let no_tls1 = flag::bool_val("no-tls1", false, "")
 
-let no_tls11 = flag::bool("no-tls11", false, "")
+let no_tls11 = flag::bool_val("no-tls11", false, "")
 
-let no_tls12 = flag::bool("no-tls12", false, "")
+let no_tls12 = flag::bool_val("no-tls12", false, "")
 
-let no_tls13 = flag::bool("no-tls13", false, "")
+let no_tls13 = flag::bool_val("no-tls13", false, "")
 
-let require_any_client_certificate = flag::bool("require-any-client-certificate", false, "")
+let require_any_client_certificate = flag::bool_val("require-any-client-certificate", false, "")
 
-let shim_writes_first = flag::bool("shim-writes-first", false, "")
+let shim_writes_first = flag::bool_val("shim-writes-first", false, "")
 
-let resume_count = flag::int("resume-count", 0, "")
+let resume_count = flag::int_val("resume-count", 0, "")
 
 let curves = flag_int_slice("curves", "")
 
-let expected_curve = flag::string("expect-curve-id", "", "")
+let expected_curve = flag::string_val("expect-curve-id", "", "")
 
 let verify_prefs = flag_int_slice("verify-prefs", "")
 
-let expected_sig_alg = flag::string("expect-peer-signature-algorithm", "", "")
+let expected_sig_alg = flag::string_val("expect-peer-signature-algorithm", "", "")
 
 let expected_peer_sig_alg = flag_int_slice("expect-peer-verify-pref", "")
 
-let shim_id = flag::uint64("shim-id", 0, "")
+let shim_id = flag::uint64_val("shim-id", 0, "")
 
 let ech_config_list = flag_base64("ech-config-list", "")
 
-let expect_ech_accepted = flag::bool("expect-ech-accept", false, "")
+let expect_ech_accepted = flag::bool_val("expect-ech-accept", false, "")
 
-let expect_hrr = flag::bool("expect-hrr", false, "")
+let expect_hrr = flag::bool_val("expect-hrr", false, "")
 
-let expect_no_hrr = flag::bool("expect-no-hrr", false, "")
+let expect_no_hrr = flag::bool_val("expect-no-hrr", false, "")
 
-let expected_ech_retry_configs = flag::string("expect-ech-retry-configs", "", "")
+let expected_ech_retry_configs = flag::string_val("expect-ech-retry-configs", "", "")
 
-let expect_no_ech_retry_configs = flag::bool("expect-no-ech-retry-configs", false, "")
+let expect_no_ech_retry_configs = flag::bool_val("expect-no-ech-retry-configs", false, "")
 
-let on_initial_expect_ech_accepted = flag::bool("on-initial-expect-ech-accept", false, "")
+let on_initial_expect_ech_accepted = flag::bool_val("on-initial-expect-ech-accept", false, "")
 
 let on_resume_ech_config_list = flag_base64("on-resume-ech-config-list", "")
 
-let on_resume_expect_ech_accepted = flag::bool("on-resume-expect-ech-accept", false, "")
+let on_resume_expect_ech_accepted = flag::bool_val("on-resume-expect-ech-accept", false, "")
 
-let expected_server_name = flag::string("expect-server-name", "", "")
+let expected_server_name = flag::string_val("expect-server-name", "", "")
 
 let ech_server_config = flag_string_slice("ech-server-config", "")
 
@@ -109,25 +109,25 @@ let ech_server_key = flag_string_slice("ech-server-key", "")
 
 let ech_server_retry_config = flag_string_slice("ech-is-retry-config", "")
 
-let expect_session_miss = flag::bool("expect-session-miss", false, "")
+let expect_session_miss = flag::bool_val("expect-session-miss", false, "")
 
-let advertise_alpn = flag::string("advertise-alpn", "", "")
+let advertise_alpn = flag::string_val("advertise-alpn", "", "")
 
-let expect_alpn = flag::string("expect-alpn", "", "")
+let expect_alpn = flag::string_val("expect-alpn", "", "")
 
-let reject_alpn = flag::bool("reject-alpn", false, "")
+let reject_alpn = flag::bool_val("reject-alpn", false, "")
 
-let decline_alpn = flag::bool("decline-alpn", false, "")
+let decline_alpn = flag::bool_val("decline-alpn", false, "")
 
-let expect_advertised_alpn = flag::string("expect-advertised-alpn", "", "")
+let expect_advertised_alpn = flag::string_val("expect-advertised-alpn", "", "")
 
-let select_alpn = flag::string("select-alpn", "", "")
+let select_alpn = flag::string_val("select-alpn", "", "")
 
-let host_name = flag::string("host-name", "", "")
+let host_name = flag::string_val("host-name", "", "")
 
-let verify_peer = flag::bool("verify-peer", false, "")
+let verify_peer = flag::bool_val("verify-peer", false, "")
 
-let wait_for_debugger = flag::bool("wait-for-debugger", false, "")
+let wait_for_debugger = flag::bool_val("wait-for-debugger", false, "")
 
 type StringSlice = [string]
 
@@ -502,7 +502,7 @@ function orderly_shutdown(mutable tls_conn: &Conn) {
     tcp_conn.close_write()
     let buf = ([byte])::with_length(MAX_PLAINTEXT)
     loop {
-        let (n, err) = tcp_conn.conn.read(buf)
+        let (n, err) = tcp_conn.read(buf)
         if n == 0 or err != nil {
             break
         }
@@ -512,16 +512,16 @@ function orderly_shutdown(mutable tls_conn: &Conn) {
 
 export function test_bogo_suite(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     if testenv::builder() != "" and runtime::GOOS == "windows" {
-        t.common.skip("#66913: windows network connections are flakey on builders")
+        t.skip("#66913: windows network connections are flakey on builders")
     }
     skip_fips(t)
     {
         let (_, err) = os::stat("bogo_config.json")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable bogo_dir: string = ""
@@ -533,9 +533,9 @@ export function test_bogo_suite(mutable t: &testing::T) {
     }
     let (cwd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let results_file = filepath::join(t.common.temp_dir(), "results.json")
+    let results_file = filepath::join(t.temp_dir(), "results.json")
     let mutable args = [
         "test", ".", fmt::sprintf("-shim-config=%s", filepath::join(cwd, "bogo_config.json")),
         fmt::sprintf("-shim-path=%s", testenv::executable(t)), "-shim-extra-flags=-bogo-mode",
@@ -551,22 +551,22 @@ export function test_bogo_suite(mutable t: &testing::T) {
     let (results_json, json_err) = os::read_file(results_file)
     if json_err != nil {
         if err != nil {
-            t.common.fatalf("bogo failed: %s\n%s", err, out)
+            t.fatalf("bogo failed: %s\n%s", err, out)
         }
-        t.common.fatalf("failed to read results JSON file: %s", json_err)
+        t.fatalf("failed to read results JSON file: %s", json_err)
     }
     let mutable results = BogoResults {}
     {
         let err = json::unmarshal(results_json, &results)
         if err != nil {
-            t.common.fatalf("failed to parse results JSON: %s", err)
+            t.fatalf("failed to parse results JSON: %s", err)
         }
     }
     if *bogo_report != "" {
         {
             let err = generate_report(results, *bogo_report)
             if err != nil {
-                t.common.fatalf("failed to generate report: %v", err)
+                t.fatalf("failed to generate report: %v", err)
             }
         }
     }
@@ -589,27 +589,27 @@ export function test_bogo_suite(mutable t: &testing::T) {
     for (name, result) in results.tests {
         t.run(name, function(mutable t: &testing::T) {
             if result.actual == "FAIL" and result.is_unexpected {
-                t.common.fail()
+                t.fail()
             }
             if result.error != "" {
-                t.common.log(result.error)
+                t.log(result.error)
             }
             {
                 let (exp, ok) = assert_results[name]
                 if ok and exp != result.actual {
-                    t.common.errorf("unexpected result: got %s, want %s", result.actual, exp)
+                    t.errorf("unexpected result: got %s, want %s", result.actual, exp)
                 }
             }
             assert_results.remove(name)
             if result.actual == "SKIP" {
-                t.common.skip_now()
+                t.skip_now()
             }
         })
     }
     if *bogo_filter == "" {
         for (name, expected_result) in assert_results {
             t.run(name, function(mutable t: &testing::T) {
-                t.common.fatalf("expected test to run with result %s, but it was not present in the test results", expected_result)
+                t.fatalf("expected test to run with result %s, but it was not present in the test results", expected_result)
             })
         }
     }
@@ -620,31 +620,31 @@ export function test_bogo_suite(mutable t: &testing::T) {
 // If localBogoDir does exist, ensureLocalBogo fails the test if it isn't
 // a directory.
 function ensure_local_bogo(mutable t: &testing::T, local_bogo_dir: string) {
-    t.common.helper()
+    t.helper()
     {
         let (stat, err) = os::stat(local_bogo_dir)
         if err == nil {
             if not stat.is_dir() {
-                t.common.fatalf("local bogo dir (%q) exists but is not a directory", local_bogo_dir)
+                t.fatalf("local bogo dir (%q) exists but is not a directory", local_bogo_dir)
             }
-            t.common.logf("using local bogo checkout from %q", local_bogo_dir)
+            t.logf("using local bogo checkout from %q", local_bogo_dir)
             return
         } else if not errors::is(err, os::err_not_exist) {
-            t.common.fatalf("failed to stat local bogo dir (%q): %v", local_bogo_dir, err)
+            t.fatalf("failed to stat local bogo dir (%q): %v", local_bogo_dir, err)
         }
     }
     testenv::must_have_exec_path(t, "git")
     let idx = strings::last_index(BORINGSSL_MOD_VER, "-")
     if idx == -1 or idx == BORINGSSL_MOD_VER.length() - 1 {
-        t.common.fatalf("invalid boringsslModVer format: %q", BORINGSSL_MOD_VER)
+        t.fatalf("invalid boringsslModVer format: %q", BORINGSSL_MOD_VER)
     }
     let commit_sha = BORINGSSL_MOD_VER[idx + 1..]
-    t.common.logf("cloning boringssl@%s to %q", commit_sha, local_bogo_dir)
+    t.logf("cloning boringssl@%s to %q", commit_sha, local_bogo_dir)
     let mutable clone_cmd = testenv::command(t, "git", "clone", "--no-checkout", "https://boringssl.googlesource.com/boringssl", local_bogo_dir)
     {
         let err = clone_cmd.run()
         if err != nil {
-            t.common.fatalf("git clone failed: %v", err)
+            t.fatalf("git clone failed: %v", err)
         }
     }
     let mutable checkout_cmd = testenv::command(t, "git", "checkout", commit_sha)
@@ -652,10 +652,10 @@ function ensure_local_bogo(mutable t: &testing::T, local_bogo_dir: string) {
     {
         let err = checkout_cmd.run()
         if err != nil {
-            t.common.fatalf("git checkout failed: %v", err)
+            t.fatalf("git checkout failed: %v", err)
         }
     }
-    t.common.logf("using fresh local bogo checkout from %q", local_bogo_dir)
+    t.logf("using fresh local bogo checkout from %q", local_bogo_dir)
 }
 
 function generate_report(results: BogoResults, out_path: string) -> Error {

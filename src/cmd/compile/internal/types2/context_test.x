@@ -9,7 +9,7 @@ import testing
 
 export function test_context_hash_collisions(mutable t: &testing::T) {
     if DEBUG {
-        t.common.skip("hash collisions are expected, and would fail debug assertions")
+        t.skip("hash collisions are expected, and would fail debug assertions")
     }
     let mutable nullary_p: Type = nil
     let mutable nullary_q: Type = nil
@@ -32,25 +32,25 @@ export function test_context_hash_collisions(mutable t: &testing::T) {
     {
         let got = ctxt.update("", nullary_p, [typ[INT]], inst)
         if got != inst {
-            t.common.error("bad")
+            t.error("bad")
         }
     }
     {
         let got = ctxt.lookup("", unary_p, [typ[INT]])
         if got != nil {
-            t.common.error("bad")
+            t.error("bad")
         }
     }
     {
         let got = ctxt.lookup("", nullary_q, [typ[INT]])
         if got != inst {
-            t.common.error("bad")
+            t.error("bad")
         }
     }
     {
         let got = ctxt.lookup("", nullary_q, [typ[STRING]])
         if got != nil {
-            t.common.error("bad")
+            t.error("bad")
         }
     }
 }

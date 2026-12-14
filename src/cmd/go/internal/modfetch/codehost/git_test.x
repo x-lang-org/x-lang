@@ -36,13 +36,13 @@ export function test_main(m: &testing::M) {
     }
 }
 
-let mutable gitrepo1: string = ""
+let mutable gitrepo1: string
 
-let mutable gitsha256repo: string = ""
+let mutable gitsha256repo: string
 
-let mutable hgrepo1: string = ""
+let mutable hgrepo1: string
 
-let mutable vgotest1: string = ""
+let mutable vgotest1: string
 
 let alt_repos = function() -> [string] {
     return ["localGitRepo", hgrepo1]
@@ -52,7 +52,7 @@ let alt_repos = function() -> [string] {
 // (although that doesn't really matter after CL 120041),
 // and has a file:// URL instead of http:// or https://
 // (which might still matter).
-let mutable local_git_repo: string = ""
+let mutable local_git_repo: string
 
 // local_git_url initializes the repo in localGitRepo and returns its URL.
 function local_git_url(t: testing::TB) -> string {
@@ -78,9 +78,9 @@ function local_git_url(t: testing::TB) -> string {
     }
 }
 
-let mutable local_git_url_once = sync::Once {}
+let mutable local_git_url_once: sync::Once
 
-let mutable local_git_url_err: Error = nil
+let mutable local_git_url_err: Error
 
 function test_main_inner(mutable m: &testing::M) -> Error {
     let mutable err: Error = nil
@@ -178,7 +178,7 @@ function test_repo(ctx: context::Context, mutable t: &testing::T, remote: string
         }
     }
     if testing::short() and vcs_name == "hg" {
-        t.common.skipf("skipping hg test in short mode: hg is slow")
+        t.skipf("skipping hg test in short mode: hg is slow")
     }
     testenv::must_have_exec_path(t, vcs_name)
     if runtime::GOOS == "android" and strings::has_suffix(testenv::builder(), "-corellium") {
@@ -201,10 +201,10 @@ export function test_extract_git_version(mutable t: &testing::T) {
         t.run(tbl.exp, function(mutable t: &testing::T) {
             let (out, extr_err) = extract_git_version(tbl.in as [byte])
             if extr_err != nil {
-                t.common.errorf("failed to extract git version from %q: %s", tbl.in, extr_err)
+                t.errorf("failed to extract git version from %q: %s", tbl.in, extr_err)
             }
             if out != tbl.exp {
-                t.common.errorf("unexpected git version extractGitVersion(%q) = %q; want %q", tbl.in, out, tbl.exp)
+                t.errorf("unexpected git version extractGitVersion(%q) = %q; want %q", tbl.in, out, tbl.exp)
             }
         })
     }
@@ -213,7 +213,7 @@ export function test_extract_git_version(mutable t: &testing::T) {
 export function test_tags(mutable t: &testing::T) {
     let (git_vers, git_vers_err) = git_version()
     if git_vers_err != nil {
-        t.common.logf("git version check failed: %s", git_vers_err)
+        t.logf("git version check failed: %s", git_vers_err)
     }
     struct TagsTest {
         repo: string,
@@ -224,7 +224,7 @@ export function test_tags(mutable t: &testing::T) {
     let run_test = function(tt: TagsTest) -> (&testing::T) -> unit {
         return function(mutable t: &testing::T) {
             if tt.repo == gitsha256repo and semver::compare(git_vers, MIN_GIT_SHA256_VERS) < 0 {
-                t.common.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
+                t.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
             }
             let ctx = test_context(t)
             if tt.def_git_hash != "" {
@@ -232,15 +232,15 @@ export function test_tags(mutable t: &testing::T) {
             }
             let (r, mutable err) = test_repo(ctx, t, tt.repo)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable tags: &Tags = nil
             (tags, err) = r.tags(ctx, tt.prefix)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if tags == nil or not reflect::deep_equal(tags.list, tt.tags) {
-                t.common.errorf("Tags(%q): incorrect tags\nhave %v\nwant %v", tt.prefix, tags, tt.tags)
+                t.errorf("Tags(%q): incorrect tags\nhave %v\nwant %v", tt.prefix, tags, tt.tags)
             }
         }
     }
@@ -323,12 +323,13 @@ export function test_tags(mutable t: &testing::T) {
     }, TagsTest { repo: gitsha256repo, prefix: "2", tags: [], def_git_hash: "" }] {
         t.run(path::base(tt.repo) + "/" + tt.prefix, run_test(tt))
         if tt.repo == gitrepo1 {
-            let mutable clear_tags = []
+            let mutable clear_tags: [Tag] = []
             for tag in tt.tags {
                 clear_tags = clear_tags.appending(Tag { name: tag.name, hash: "" })
             }
             let tags = tt.tags
-            for _ in 0..<alt_repos().length() {
+            for _range_v in alt_repos() {
+                tt.repo = _range_v
                 if strings::contains(tt.repo, "Git") {
                     tt.tags = tags
                 } else {
@@ -344,7 +345,7 @@ export function test_latest(mutable t: &testing::T) {
     t.parallel()
     let (git_vers, git_vers_err) = git_version()
     if git_vers_err != nil {
-        t.common.logf("git version check failed: %s", git_vers_err)
+        t.logf("git version check failed: %s", git_vers_err)
     }
     struct LatestTest {
         repo: string,
@@ -355,19 +356,19 @@ export function test_latest(mutable t: &testing::T) {
             t.parallel()
             let ctx = test_context(t)
             if tt.repo == gitsha256repo and semver::compare(git_vers, MIN_GIT_SHA256_VERS) < 0 {
-                t.common.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
+                t.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
             }
             let (r, mutable err) = test_repo(ctx, t, tt.repo)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable info: &RevInfo = nil
             (info, err) = r.latest(ctx)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not reflect::deep_equal(info, tt.info) {
-                t.common.errorf("Latest: incorrect info\nhave %+v (origin %+v)\nwant %+v (origin %+v)", info, info.origin, tt.info, tt.info.origin)
+                t.errorf("Latest: incorrect info\nhave %+v (origin %+v)\nwant %+v (origin %+v)", info, info.origin, tt.info, tt.info.origin)
             }
         }
     }
@@ -414,7 +415,7 @@ export function test_read_file(mutable t: &testing::T) {
     t.parallel()
     let (git_vers, git_vers_err) = git_version()
     if git_vers_err != nil {
-        t.common.logf("git version check failed: %s", git_vers_err)
+        t.logf("git version check failed: %s", git_vers_err)
     }
     struct ReadFileTest {
         repo: string,
@@ -428,31 +429,31 @@ export function test_read_file(mutable t: &testing::T) {
             t.parallel()
             let ctx = test_context(t)
             if tt.repo == gitsha256repo and semver::compare(git_vers, MIN_GIT_SHA256_VERS) < 0 {
-                t.common.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
+                t.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
             }
             let (r, mutable err) = test_repo(ctx, t, tt.repo)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable data: [byte] = nil
             (data, err) = r.read_file(ctx, tt.rev, tt.file, 100)
             if err != nil {
                 if tt.err == "" {
-                    t.common.fatalf("ReadFile: unexpected error %v", err)
+                    t.fatalf("ReadFile: unexpected error %v", err)
                 }
                 if not strings::contains(err.error(), tt.err) {
-                    t.common.fatalf("ReadFile: wrong error %q, want %q", err, tt.err)
+                    t.fatalf("ReadFile: wrong error %q, want %q", err, tt.err)
                 }
                 if data.length() != 0 {
-                    t.common.errorf("ReadFile: non-empty data %q with error %v", data, err)
+                    t.errorf("ReadFile: non-empty data %q with error %v", data, err)
                 }
                 return
             }
             if tt.err != "" {
-                t.common.fatalf("ReadFile: no error, wanted %v", tt.err)
+                t.fatalf("ReadFile: no error, wanted %v", tt.err)
             }
             if data as string != tt.data {
-                t.common.errorf("ReadFile: incorrect data\nhave %q\nwant %q", data, tt.data)
+                t.errorf("ReadFile: incorrect data\nhave %q\nwant %q", data, tt.data)
             }
         }
     }
@@ -466,7 +467,8 @@ export function test_read_file(mutable t: &testing::T) {
     ] {
         t.run(path::base(tt.repo) + "/" + tt.rev + "/" + tt.file, run_test(tt))
         if tt.repo == gitrepo1 {
-            for _ in 0..<alt_repos().length() {
+            for _range_v in alt_repos() {
+                tt.repo = _range_v
                 t.run(path::base(tt.repo) + "/" + tt.rev + "/" + tt.file, run_test(tt))
             }
         }
@@ -482,7 +484,7 @@ export function test_read_zip(mutable t: &testing::T) {
     t.parallel()
     let (git_vers, git_vers_err) = git_version()
     if git_vers_err != nil {
-        t.common.logf("git version check failed: %s", git_vers_err)
+        t.logf("git version check failed: %s", git_vers_err)
     }
     struct ReadZipTest {
         repo: string,
@@ -496,55 +498,55 @@ export function test_read_zip(mutable t: &testing::T) {
             t.parallel()
             let ctx = test_context(t)
             if tt.repo == gitsha256repo and semver::compare(git_vers, MIN_GIT_SHA256_VERS) < 0 {
-                t.common.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
+                t.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
             }
             let (r, mutable err) = test_repo(ctx, t, tt.repo)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable rc: io::ReadCloser = nil
             (rc, err) = r.read_zip(ctx, tt.rev, tt.subdir, 100000)
             if err != nil {
                 if tt.err == "" {
-                    t.common.fatalf("ReadZip: unexpected error %v", err)
+                    t.fatalf("ReadZip: unexpected error %v", err)
                 }
                 if not strings::contains(err.error(), tt.err) {
-                    t.common.fatalf("ReadZip: wrong error %q, want %q", err, tt.err)
+                    t.fatalf("ReadZip: wrong error %q, want %q", err, tt.err)
                 }
                 if rc != nil {
-                    t.common.errorf("ReadZip: non-nil io.ReadCloser with error %v", err)
+                    t.errorf("ReadZip: non-nil io.ReadCloser with error %v", err)
                 }
                 return
             }
             defer rc.close()
             if tt.err != "" {
-                t.common.fatalf("ReadZip: no error, wanted %v", tt.err)
+                t.fatalf("ReadZip: no error, wanted %v", tt.err)
             }
             let mutable zipdata: [byte] = nil
             (zipdata, err) = io::read_all(rc)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable z: &zip::Reader = nil
             (z, err) = zip::new_reader(bytes::new_reader(zipdata), zipdata.length() as int64)
             if err != nil {
-                t.common.fatalf("ReadZip: cannot read zip file: %v", err)
+                t.fatalf("ReadZip: cannot read zip file: %v", err)
             }
             let mutable have = ({string: boolean})::new()
             for f in z.file {
                 let (size, ok) = tt.files[f.file_header.name]
                 if not ok {
-                    t.common.errorf("ReadZip: unexpected file %s", f.file_header.name)
+                    t.errorf("ReadZip: unexpected file %s", f.file_header.name)
                     continue
                 }
                 have[f.file_header.name] = true
                 if size != ~(0 as uint64) and f.file_header.uncompressed_size64 != size {
-                    t.common.errorf("ReadZip: file %s has unexpected size %d != %d", f.file_header.name, f.file_header.uncompressed_size64, size)
+                    t.errorf("ReadZip: file %s has unexpected size %d != %d", f.file_header.name, f.file_header.uncompressed_size64, size)
                 }
             }
             for name in tt.files.keys() {
                 if not have[name] {
-                    t.common.errorf("ReadZip: missing file %s", name)
+                    t.errorf("ReadZip: missing file %s", name)
                 }
             }
         }
@@ -685,7 +687,7 @@ export function test_stat(mutable t: &testing::T) {
     t.parallel()
     let (git_vers, git_vers_err) = git_version()
     if git_vers_err != nil {
-        t.common.logf("git version check failed: %s", git_vers_err)
+        t.logf("git version check failed: %s", git_vers_err)
     }
     struct StatTest {
         repo: string,
@@ -698,29 +700,29 @@ export function test_stat(mutable t: &testing::T) {
             t.parallel()
             let ctx = test_context(t)
             if tt.repo == gitsha256repo and semver::compare(git_vers, MIN_GIT_SHA256_VERS) < 0 {
-                t.common.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
+                t.skipf("git version is too old (%+v); skipping git sha256 test", git_vers)
             }
             let (r, mutable err) = test_repo(ctx, t, tt.repo)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable info: &RevInfo = nil
             (info, err) = r.stat(ctx, tt.rev)
             if err != nil {
                 if tt.err == "" {
-                    t.common.fatalf("Stat: unexpected error %v", err)
+                    t.fatalf("Stat: unexpected error %v", err)
                 }
                 if not strings::contains(err.error(), tt.err) {
-                    t.common.fatalf("Stat: wrong error %q, want %q", err, tt.err)
+                    t.fatalf("Stat: wrong error %q, want %q", err, tt.err)
                 }
                 if info != nil and info.origin == nil {
-                    t.common.errorf("Stat: non-nil info with nil Origin with error %q", err)
+                    t.errorf("Stat: non-nil info with nil Origin with error %q", err)
                 }
                 return
             }
             info.origin = nil
             if not reflect::deep_equal(info, tt.info) {
-                t.common.errorf("Stat: incorrect info\nhave %+v\nwant %+v", *info, *tt.info)
+                t.errorf("Stat: incorrect info\nhave %+v\nwant %+v", *info, *tt.info)
             }
         }
     }
@@ -821,7 +823,8 @@ export function test_stat(mutable t: &testing::T) {
     } }, StatTest { repo: gitsha256repo, rev: "aaaaaaaaab", err: "unknown revision" }] {
         t.run(path::base(tt.repo) + "/" + tt.rev, run_test(tt))
         if tt.repo == gitrepo1 {
-            for _ in 0..<alt_repos().length() {
+            for _range_v in alt_repos() {
+                tt.repo = _range_v
                 let old = tt
                 let mutable m: {string: string} = nil
                 if tt.repo == hgrepo1 {

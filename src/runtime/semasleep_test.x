@@ -11,35 +11,37 @@ import os.exec
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_spurious_wakeups_never_hang_semasleep runtime.TestSpuriousWakeupsNeverHangSemasleep
 // Issue #27250. Spurious wakeups to pthread_cond_timedwait_relative_np
 // shouldn't cause semasleep to retry with the same timeout which would
 // cause indefinite spinning.
 export function test_spurious_wakeups_never_hang_semasleep(mutable t: &testing::T) {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     t.parallel()
     let (exe, mutable err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = exec::command(exe, "After1")
     let mutable stdout: io::ReadCloser = nil
     (stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatalf("StdoutPipe: %v", err)
+        t.fatalf("StdoutPipe: %v", err)
     }
     let before_start = time::now()
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatalf("Failed to start command: %v", err)
+            t.fatalf("Failed to start command: %v", err)
         }
     }
     let mutable waiting = false
     let done_ch = Channel<Error>::new(1)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         cmd.process.kill()
         if waiting {
             done_ch.receive()
@@ -50,10 +52,10 @@ export function test_spurious_wakeups_never_hang_semasleep(mutable t: &testing::
     let mutable b: [byte] = nil
     (b, err) = io::read_all(stdout)
     if b.length() > 0 {
-        t.common.logf("read from testprog stdout: %s", b)
+        t.logf("read from testprog stdout: %s", b)
     }
     if err != nil {
-        t.common.fatalf("error reading from testprog: %v", err)
+        t.fatalf("error reading from testprog: %v", err)
     }
     waiting = true
     concurrently { function() {
@@ -65,16 +67,16 @@ export function test_spurious_wakeups_never_hang_semasleep(mutable t: &testing::
     defer ticker.stop()
     let check_done_err = function(err: Error) {
         if err != nil {
-            t.common.fatalf("The program returned but unfortunately with an error: %v", err)
+            t.fatalf("The program returned but unfortunately with an error: %v", err)
         }
         if time::since(before_start) < 1 * time::SECOND {
-            t.common.fatalf("The program stopped too quickly.")
+            t.fatalf("The program stopped too quickly.")
         }
     }
     let mutable signaled = 0
     loop {
         wait race {
-            t.common.context().done().receive() => {
+            t.context().done().receive() => {
                 wait race {
                     let err = done_ch.receive() => {
                         check_done_err(err)
@@ -92,11 +94,11 @@ export function test_spurious_wakeups_never_hang_semasleep(mutable t: &testing::
                 {
                     let dur = time::now().sub(ready)
                     if dur > MIN_TIME {
-                        t.common.logf("signaled program %d times", signaled)
-                        t.common.logf("time waited: %v", dur)
-                        t.common.error("program failed to return on time and has to be killed, issue #27520 still exists")
+                        t.logf("signaled program %d times", signaled)
+                        t.logf("time waited: %v", dur)
+                        t.error("program failed to return on time and has to be killed, issue #27520 still exists")
                     } else {
-                        t.common.skipf("test context deadline ended, but test ran for %s<%s, cutting it short", dur, MIN_TIME)
+                        t.skipf("test context deadline ended, but test ran for %s<%s, cutting it short", dur, MIN_TIME)
                     }
                 }
                 return

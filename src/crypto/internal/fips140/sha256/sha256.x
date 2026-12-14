@@ -11,6 +11,7 @@ import crypto.internal.fips140
 import crypto.internal.fips140deps.byteorder
 import errors
 import hash
+import unsafe as _
 
 // The size of a SHA-256 checksum in bytes.
 const SIZE = 32
@@ -64,7 +65,7 @@ const INIT7_224 = 0xBEFA4FA4
 // Digest is a SHA-224 or SHA-256 `hash::Hash` implementation.
 export struct Digest {
     h: [uint32; 8],
-    x: [byte; 64],
+    x: [byte; CHUNK],
     nx: integer,
     len: uint64,
     is224: boolean,
@@ -122,10 +123,12 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
+//go:linkname consume_uint64 crypto/internal/fips140/sha256.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b))
 }
 
+//go:linkname consume_uint32 crypto/internal/fips140/sha256.consumeUint32
 function consume_uint32(b: [byte]) -> ([byte], uint32) {
     return (b[4..], byteorder::be_uint32(b))
 }
@@ -159,6 +162,7 @@ export function (mutable d: &Digest).reset() {
     d.len = 0
 }
 
+//go:linkname new crypto/internal/fips140/sha256.New
 // new returns a new Digest computing the SHA-256 hash.
 export function new() -> &Digest {
     let mutable d = &Digest {}
@@ -166,6 +170,7 @@ export function new() -> &Digest {
     return d
 }
 
+//go:linkname new224 crypto/internal/fips140/sha256.New224
 // new224 returns a new Digest computing the SHA-224 hash.
 export function new224() -> &Digest {
     let mutable d = &Digest {}
@@ -225,9 +230,9 @@ export function (d: &Digest).sum(in: [byte]) -> [byte] {
     return in.extend(hash[..])
 }
 
-function (mutable d: &Digest).check_sum() -> [byte; 32] {
+function (mutable d: &Digest).check_sum() -> [byte; SIZE] {
     let mutable len = d.len
-    let mutable tmp: [byte; 72] = ([byte; 72])::zero()
+    let mutable tmp: [byte; 64 + 8] = ([byte; 72])::zero()
     tmp[0] = 0x80
     let mutable t: uint64 = 0
     if len % 64 < 56 {
@@ -242,7 +247,7 @@ function (mutable d: &Digest).check_sum() -> [byte; 32] {
     if d.nx != 0 {
         panic("d.nx != 0")
     }
-    let digest: [byte; 32] = ([byte; 32])::zero()
+    let digest: [byte; SIZE] = ([byte; 32])::zero()
     byteorder::be_put_uint32(digest[0..], d.h[0])
     byteorder::be_put_uint32(digest[4..], d.h[1])
     byteorder::be_put_uint32(digest[8..], d.h[2])

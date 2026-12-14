@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/sccp.go
 module ssa
 
+import unsafe as _
+
 const TOP: int8 = 0
 
 const CONSTANT: int8 = 1
@@ -104,6 +106,7 @@ function equals(a: Lattice, b: Lattice) -> boolean {
     return true
 }
 
+//go:linkname possible_const cmd/compile/internal/ssa.possibleConst
 // possible_const checks if Value can be folded to const. For those Values that can
 // never become constants(e.g. StaticCall), we don't make futile efforts.
 function possible_const(val: &Value) -> boolean {
@@ -140,6 +143,7 @@ function (t: &Worklist).get_lattice_cell(val: &Value) -> Lattice {
     return lt
 }
 
+//go:linkname is_const cmd/compile/internal/ssa.isConst
 function is_const(val: &Value) -> boolean {
     when val.op is {
         OP_CONST64 | OP_CONST32 | OP_CONST16 | OP_CONST8 | OP_CONST_BOOL | OP_CONST32_F | OP_CONST64_F => {
@@ -231,6 +235,7 @@ function (mutable t: &Worklist).meet(val: &Value) -> Lattice {
     return optimistic_lt
 }
 
+//go:linkname compute_lattice cmd/compile/internal/ssa.computeLattice
 function compute_lattice(mutable f: &Func, val: &Value, args: [&Value]...) -> Lattice {
     let mutable const_value = f.new_value(val.op, val.type, f.entry, val.pos)
     const_value.add_args(args...)
@@ -338,6 +343,7 @@ function (mutable t: &Worklist).propagate(mutable block: &Block) {
     }
 }
 
+//go:linkname rewire_successor cmd/compile/internal/ssa.rewireSuccessor
 // rewire_successor rewires corresponding successors according to constant value
 // discovered by previous analysis. As the result, some successors become unreachable
 // and thus can be removed in further deadcode phase

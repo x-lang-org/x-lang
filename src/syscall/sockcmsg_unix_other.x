@@ -7,7 +7,9 @@
 module syscall
 
 import runtime
+import unsafe as _
 
+//go:linkname cmsg_align_of syscall.cmsgAlignOf
 // Round the length of a raw sockaddr up to align it properly.
 function cmsg_align_of(salen: integer) -> integer {
     let mutable salign = SIZEOF_PTR

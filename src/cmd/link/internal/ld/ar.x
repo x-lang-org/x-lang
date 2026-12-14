@@ -109,7 +109,7 @@ function host_archive(mutable ctxt: &Link, name: string) {
         exitf("cannot open file %s: %v", name, err)
     }
     defer f.close()
-    let magbuf: [byte; 8] = ([byte; 8])::zero()
+    let magbuf: [byte; ARMAG.length()] = ([byte; 8])::zero()
     {
         let (_, err) = io::read_full(f, magbuf[..])
         if err != nil {

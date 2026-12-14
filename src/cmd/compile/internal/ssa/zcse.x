@@ -6,6 +6,7 @@
 module ssa
 
 import cmd.compile.internal.types
+import unsafe as _
 
 // zcse does an initial pass of common-subexpression elimination on the
 // function for values with zero arguments to allow the more expensive cse
@@ -63,6 +64,7 @@ struct Vkey {
     t: &types::Type,
 }
 
+//go:linkname key_for cmd/compile/internal/ssa.keyFor
 // key_for returns the AuxInt portion of a  key structure uniquely identifying a
 // zero arg value for the supported ops.
 function key_for(v: &Value) -> int64 {

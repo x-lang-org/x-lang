@@ -14,9 +14,9 @@ import "golang.org/x/crypto/chacha20poly1305"
 // symmetric encryption.
 export interface AEAD {
     function id() -> uint16
-    function key_size() -> integer
-    function nonce_size() -> integer
-    function aead(key: [byte]) -> (cipher::AEAD, Error)
+    private function key_size() -> integer
+    private function nonce_size() -> integer
+    private function aead(key: [byte]) -> (cipher::AEAD, Error)
 }
 
 // new_aead returns the AEAD implementation for the given AEAD ID.

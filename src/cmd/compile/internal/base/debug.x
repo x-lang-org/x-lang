@@ -7,7 +7,7 @@
 module base
 
 // debug holds the parsed debugging configuration values.
-export let mutable debug = DebugFlags {}
+export let mutable debug: DebugFlags
 
 // DebugFlags defines the debugging configuration values (see var Debug).
 // Each struct field is a different value, named for the lower-case of the field name.
@@ -95,4 +95,4 @@ export struct DebugFlags {
 // debug_ssa is called to set a -d ssa/... option.
 // If nil, those options are reported as invalid options.
 // If DebugSSA returns a non-empty string, that text is reported as a compiler error.
-export let mutable debug_ssa: (string, string, integer, string) -> string = nil
+export let mutable debug_ssa: (string, string, integer, string) -> string

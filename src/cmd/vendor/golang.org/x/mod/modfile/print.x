@@ -194,13 +194,16 @@ function (mutable p: &Printer).file(f: &FileSyntax) {
         p.newline()
     }
     for (i, stmt) in f.stmt {
-        when stmt is {
-            &CommentBlock as x => {
-                p.expr(x)
-            }
-            _ => {
-                p.expr(x)
-                p.newline()
+        {
+            let x = stmt
+            when x is {
+                &CommentBlock as x => {
+                    p.expr(x)
+                }
+                _ => {
+                    p.expr(x)
+                    p.newline()
+                }
             }
         }
         for com in stmt.comment().after {
@@ -234,33 +237,36 @@ function (mutable p: &Printer).expr(x: Expr) {
             }
         }
     }
-    when x is {
-        _ => {
-            panic(fmt::errorf("printer: unexpected type %T", x))
-        }
-        &CommentBlock => {
-        }
-        &LParen => {
-            p.printf("(")
-        }
-        &RParen => {
-            p.printf(")")
-        }
-        &Line as x => {
-            p.tokens(x.token)
-        }
-        &LineBlock as x => {
-            p.tokens(x.token)
-            p.printf(" ")
-            p.expr(&x.l_paren)
-            p.margin += 1
-            for l in x.line {
-                p.newline()
-                p.expr(l)
+    {
+        let x = x
+        when x is {
+            _ => {
+                panic(fmt::errorf("printer: unexpected type %T", x))
             }
-            p.margin -= 1
-            p.newline()
-            p.expr(&x.r_paren)
+            &CommentBlock => {
+            }
+            &LParen => {
+                p.printf("(")
+            }
+            &RParen => {
+                p.printf(")")
+            }
+            &Line as x => {
+                p.tokens(x.token)
+            }
+            &LineBlock as x => {
+                p.tokens(x.token)
+                p.printf(" ")
+                p.expr(&x.l_paren)
+                p.margin += 1
+                for l in x.line {
+                    p.newline()
+                    p.expr(l)
+                }
+                p.margin -= 1
+                p.newline()
+                p.expr(&x.r_paren)
+            }
         }
     }
     p.comment = p.comment.extend(x.comment().suffix)

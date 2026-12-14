@@ -272,19 +272,19 @@ export const BIND_SUBOPCODE_THREADED_APPLY = 0x01
 
 const MACHO_HEADER_SIZE64 = 8 * 4
 
-let mutable machohdr = MachoHdr {}
+let mutable machohdr: MachoHdr
 
-let mutable load: [MachoLoad] = nil
+let mutable load: [MachoLoad]
 
-let mutable macho_platform: MachoPlatform = 0
+let mutable macho_platform: MachoPlatform
 
-let mutable seg: [MachoSeg; 16] = ([MachoSeg; 16])::zero()
+let mutable seg: [MachoSeg; 16]
 
-let mutable nseg: integer = 0
+let mutable nseg: integer
 
-let mutable ndebug: integer = 0
+let mutable ndebug: integer
 
-let mutable nsect: integer = 0
+let mutable nsect: integer
 
 export const SYM_KIND_LOCAL = 0
 
@@ -294,11 +294,11 @@ export const SYM_KIND_UNDEF = 2
 
 export const NUM_SYM_KIND = 3
 
-let mutable nkind: [integer; 3] = ([integer; 3])::zero()
+let mutable nkind: [integer; NUM_SYM_KIND]
 
-let mutable sortsym: [loader::Sym] = nil
+let mutable sortsym: [loader::Sym]
 
-let mutable nsortsym: integer = 0
+let mutable nsortsym: integer
 
 // Amount of space left for adding load commands
 // that refer to dynamic libraries. Because these have
@@ -349,9 +349,9 @@ function new_macho_sect(mutable seg: &MachoSeg, name: string, segname: string) -
     return s
 }
 
-let mutable dylib: [string] = nil
+let mutable dylib: [string]
 
-let mutable linkoff: int64 = 0
+let mutable linkoff: int64
 
 function machowrite(mutable ctxt: &Link, arch: &sys::Arch, mutable out: &OutBuf, linkmode: LinkMode) -> integer {
     let o1 = out.offset()
@@ -508,22 +508,22 @@ function (f: &MacVersionFlag).version() -> uint32 {
 // go.dev/issue/30488
 // go.dev/issue/56784
 // go.dev/issue/77917
-let mutable mac_os: MacVersionFlag = [13, 0, 0]
+let mutable mac_os = MacVersionFlag { 13, 0, 0 }
 
-let mutable mac_sdk: MacVersionFlag = [26, 2, 0]
+let mutable mac_sdk = MacVersionFlag { 26, 2, 0 }
 
 function (mutable ctxt: &Link).domacho() {
     if *flag_d {
         return
     }
     for h in hostobj {
-        let (load, err) = hostobj_macho_platform(&h)
+        let (load_1, err) = hostobj_macho_platform(&h)
         if err != nil {
             exitf("%v", err)
         }
-        if load != nil and load.platform != PLATFORM_MACOS {
-            let ml = new_macho_load(ctxt.target.arch, load.cmd.type_, load.cmd.data.length() as uint32)
-            ml.data.copy_from(load.cmd.data)
+        if load_1 != nil and load_1.platform != PLATFORM_MACOS {
+            let ml = new_macho_load(ctxt.target.arch, load_1.cmd.type_, load_1.cmd.data.length() as uint32)
+            ml.data.copy_from(load_1.cmd.data)
             break
         }
     }
@@ -1111,7 +1111,7 @@ function do_macho_link(mutable ctxt: &Link) -> int64 {
     if size % 16 != 0 {
         let n = 16 - size % 16
         let mutable s6b = ldr.make_symbol_updater(s6)
-        s6b.ext_sym_payload.grow(s6b.size() + n)
+        s6b.grow(s6b.size() + n)
         s6b.set_size(s6b.size() + n)
         size += n
     }
@@ -1287,7 +1287,7 @@ struct MachoRebaseRecord {
     off: int64,
 }
 
-let mutable machorebase: [MachoRebaseRecord] = nil
+let mutable machorebase: [MachoRebaseRecord]
 
 export function macho_add_rebase(s: loader::Sym, off: int64) {
     machorebase = machorebase.appending(MachoRebaseRecord { sym: s, off: off })
@@ -1307,7 +1307,7 @@ struct MachoBindRecord {
     targ: loader::Sym,
 }
 
-let mutable machobind: [MachoBindRecord] = nil
+let mutable machobind: [MachoBindRecord]
 
 export function macho_add_bind(sym: loader::Sym, off: int64, targ: loader::Sym) {
     machobind = machobind.appending(MachoBindRecord { sym: sym, off: off, targ: targ })
@@ -1359,7 +1359,7 @@ function macho_dyld_info(mutable ctxt: &Link) {
     }
     rebase.add_uint8(REBASE_OPCODE_DONE)
     let mutable sz = rnd(rebase.size(), 8)
-    rebase.ext_sym_payload.grow(sz)
+    rebase.grow(sz)
     rebase.set_size(sz)
     bind.add_uint8(BIND_OPCODE_SET_TYPE_IMM | BIND_TYPE_POINTER)
     for r in machobind {
@@ -1387,7 +1387,7 @@ function macho_dyld_info(mutable ctxt: &Link) {
     }
     bind.add_uint8(BIND_OPCODE_DONE)
     sz = rnd(bind.size(), 16)
-    bind.ext_sym_payload.grow(sz)
+    bind.grow(sz)
     bind.set_size(sz)
 }
 
@@ -1401,7 +1401,7 @@ function macho_code_sig_sym(mutable ctxt: &Link, code_size: int64) -> loader::Sy
         return cs.sym()
     }
     let sz = codesign::size(code_size, "a.out")
-    cs.ext_sym_payload.grow(sz)
+    cs.grow(sz)
     cs.set_size(sz)
     return cs.sym()
 }

@@ -59,7 +59,7 @@ export function (mutable v: &Visitor).visit(node: ast::Node) -> ast::Visitor {
                         expected_positions[case_index].visited = true
                     }
                     if not got_match {
-                        v.t.common.error(error_message.string())
+                        v.t.error(error_message.string())
                     }
                 }
             }
@@ -73,26 +73,26 @@ export function test_arguments_positions(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let (testdata, mutable err) = filepath::abs("testdata")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let tmp_path = t.common.temp_dir()
+    let tmp_path = t.temp_dir()
     let dir = filepath::join(tmp_path, "src", "testpositions")
     {
         let err = os::mkdir_all(dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "cgo", "-srcdir", testdata, "-objdir", dir, "issue42580.go")
     cmd.stderr = &bytes::Buffer {}
     err = cmd.run()
     if err != nil {
-        t.common.fatalf("%s: %v\n%s", cmd, err, cmd.stderr)
+        t.fatalf("%s: %v\n%s", cmd, err, cmd.stderr)
     }
     let mutable main_processed: [byte] = nil
     (main_processed, err) = os::read_file(filepath::join(dir, "issue42580.cgo1.go"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let fset = token::new_file_set()
     let mutable f: &ast::File = nil
@@ -117,7 +117,7 @@ export function test_arguments_positions(mutable t: &testing::T) {
     for (ident, positions) in expectation {
         for position in positions {
             if not position.visited {
-                t.common.errorf("Position %d:%d missed for %s ident", position.line, position.column, ident)
+                t.errorf("Position %d:%d missed for %s ident", position.line, position.column, ident)
             }
         }
     }

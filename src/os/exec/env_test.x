@@ -22,7 +22,7 @@ export function test_dedup_env(mutable t: &testing::T) {
     for tt in tests {
         let (got, err) = dedup_env_case(tt.no_case, tt.nul_ok, tt.in)
         if not slices::equal(got, tt.want) or (err != nil) != tt.want_err {
-            t.common.errorf("Dedup(%v, %q) = %q, %v; want %q, error:%v", tt.no_case, tt.in, got, err, tt.want, tt.want_err)
+            t.errorf("Dedup(%v, %q) = %q, %v; want %q, error:%v", tt.no_case, tt.in, got, err, tt.want, tt.want_err)
         }
     }
 }

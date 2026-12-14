@@ -41,6 +41,7 @@ export struct Map {
 // 32-bit hash (see runtime/hash32.go).
 export const USE64_BIT_HASH = goarch::PTR_SIZE == 8 and goarch::IS_WASM == 0
 
+//go:linkname depth_to_shift internal/runtime/maps.depthToShift
 function depth_to_shift(depth: uint8) -> uint8 {
     if not USE64_BIT_HASH {
         return 32 - depth
@@ -48,6 +49,7 @@ function depth_to_shift(depth: uint8) -> uint8 {
     return 64 - depth
 }
 
+//go:linkname new_map internal/runtime/maps.NewMap
 // If m is non-nil, it should be used rather than allocating.
 // maxAlloc should be runtime.maxAlloc.
 // TODO(prattmic): Put maxAlloc somewhere accessible.
@@ -90,6 +92,7 @@ export function new_map(mt: &abi::MapType, hint: uintptr, mutable m: &Map, max_a
     return m
 }
 
+//go:linkname new_empty_map internal/runtime/maps.NewEmptyMap
 export function new_empty_map() -> &Map {
     let mutable m = &Map {}
     m.seed = rand() as uintptr
@@ -464,6 +467,7 @@ export function (mutable m: &Map).clone(typ: &abi::MapType) -> &Map {
     return m
 }
 
+//go:linkname map_key_error internal/runtime/maps.mapKeyError
 function map_key_error(mutable t: &abi::MapType, p: unsafe::Pointer) -> Error {
     if not t.hash_might_panic() {
         return nil
@@ -471,6 +475,7 @@ function map_key_error(mutable t: &abi::MapType, p: unsafe::Pointer) -> Error {
     return map_key_error2(t.key, p)
 }
 
+//go:linkname map_key_error2 internal/runtime/maps.mapKeyError2
 function map_key_error2(mutable t: &abi::Type, p: unsafe::Pointer) -> Error {
     if t.t_flag & abi::T_FLAG_REGULAR_MEMORY != 0 {
         return nil
@@ -556,5 +561,5 @@ export function (e: UnhashableTypeError).error() -> string {
 }
 
 // Pushed from runtime
-//go:linkname typeString
+//go:linkname type_string internal/runtime/maps.typeString
 extern function type_string(typ: &abi::Type) -> string

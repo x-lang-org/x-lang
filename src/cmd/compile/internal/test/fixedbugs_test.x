@@ -24,16 +24,16 @@ function make_t() -> T {
     return T {}
 }
 
-let mutable g = T {}
+let mutable g: T
 
-let mutable sink: any = nil
+let mutable sink: any
 
 export function test_issue15854(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < 10000 {
             if g.x[0] != 0 {
-                t.common.fatalf("g.x[0] clobbered with %x\n", g.x[0])
+                t.fatalf("g.x[0] clobbered with %x\n", g.x[0])
             }
             g = make_t()
             sink = ([byte])::with_length(1000)
@@ -55,7 +55,7 @@ export function test_issue15854b(mutable t: &testing::T) {
     }
     for (i, v) in a {
         if v.x[0] != 0 {
-            t.common.fatalf("a[%d].x[0] clobbered with %x\n", i, v.x[0])
+            t.fatalf("a[%d].x[0] clobbered with %x\n", i, v.x[0])
         }
     }
 }
@@ -63,20 +63,20 @@ export function test_issue15854b(mutable t: &testing::T) {
 // Test that the generated assembly has line numbers (Issue #16214).
 export function test_issue16214(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let src = filepath::join(dir, "x.go")
     let mutable err = os::write_file(src, issue16214src as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("could not write file: %v", err)
+        t.fatalf("could not write file: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-p=main", "-S", "-o", filepath::join(dir, "out.o"), src)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("go tool compile: %v\n%s", err, out)
+        t.fatalf("go tool compile: %v\n%s", err, out)
     }
     if strings::contains(out as string, "unknown line number") {
-        t.common.errorf("line number missing in assembly:\n%s", out)
+        t.errorf("line number missing in assembly:\n%s", out)
     }
 }
 
@@ -89,16 +89,16 @@ let issue16214src = "\npackage main\n\nfunc Mod32(x uint32) uint32 {\n\treturn x
 // other packages with optimizations disabled.
 export function test_issue77597(mutable t: &testing::T) {
     if not platform::race_detector_supported(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("race detector not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("race detector not supported on %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     testenv::must_have_go_build(t)
     testenv::must_have_go_run(t)
     testenv::must_have_cgo(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let src = filepath::join(dir, "main.go")
     let mutable err = os::write_file(src, issue77597src as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("could not write file: %v", err)
+        t.fatalf("could not write file: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "run", "-race", "-gcflags=all=-N -l", src)
     let mutable out: [byte] = nil
@@ -106,9 +106,9 @@ export function test_issue77597(mutable t: &testing::T) {
     if err != nil {
         let unsupported_vma = "unsupported VMA range" as [byte]
         if bytes::contains(out, unsupported_vma) {
-            t.common.skipf("skipped due to unsupported VMA on %s/%s", runtime::GOOS, runtime::GOARCH)
+            t.skipf("skipped due to unsupported VMA on %s/%s", runtime::GOOS, runtime::GOARCH)
         } else {
-            t.common.fatalf("program failed: %v\n%s", err, out)
+            t.fatalf("program failed: %v\n%s", err, out)
         }
     }
 }

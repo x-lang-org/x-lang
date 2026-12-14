@@ -9,113 +9,113 @@ module bridge
 import simd.archsimd
 
 export function (x: Float32x16).to_arch() -> any {
-    return archsimd::float32x16(x)
+    return x as archsimd::Float32x16
 }
 
 export function (x: Float32x8).to_arch() -> any {
-    return archsimd::float32x8(x)
+    return x as archsimd::Float32x8
 }
 
 export function (x: Float64x4).to_arch() -> any {
-    return archsimd::float64x4(x)
+    return x as archsimd::Float64x4
 }
 
 export function (x: Float64x8).to_arch() -> any {
-    return archsimd::float64x8(x)
+    return x as archsimd::Float64x8
 }
 
 export function (x: Int16x16).to_arch() -> any {
-    return archsimd::int16x16(x)
+    return x as archsimd::Int16x16
 }
 
 export function (x: Int16x32).to_arch() -> any {
-    return archsimd::int16x32(x)
+    return x as archsimd::Int16x32
 }
 
 export function (x: Int32x16).to_arch() -> any {
-    return archsimd::int32x16(x)
+    return x as archsimd::Int32x16
 }
 
 export function (x: Int32x8).to_arch() -> any {
-    return archsimd::int32x8(x)
+    return x as archsimd::Int32x8
 }
 
 export function (x: Int64x4).to_arch() -> any {
-    return archsimd::int64x4(x)
+    return x as archsimd::Int64x4
 }
 
 export function (x: Int64x8).to_arch() -> any {
-    return archsimd::int64x8(x)
+    return x as archsimd::Int64x8
 }
 
 export function (x: Int8x32).to_arch() -> any {
-    return archsimd::int8x32(x)
+    return x as archsimd::Int8x32
 }
 
 export function (x: Int8x64).to_arch() -> any {
-    return archsimd::int8x64(x)
+    return x as archsimd::Int8x64
 }
 
 export function (x: Mask16x16).to_arch() -> any {
-    return archsimd::mask16x16(x)
+    return x as archsimd::Mask16x16
 }
 
 export function (x: Mask16x32).to_arch() -> any {
-    return archsimd::mask16x32(x)
+    return x as archsimd::Mask16x32
 }
 
 export function (x: Mask32x16).to_arch() -> any {
-    return archsimd::mask32x16(x)
+    return x as archsimd::Mask32x16
 }
 
 export function (x: Mask32x8).to_arch() -> any {
-    return archsimd::mask32x8(x)
+    return x as archsimd::Mask32x8
 }
 
 export function (x: Mask64x4).to_arch() -> any {
-    return archsimd::mask64x4(x)
+    return x as archsimd::Mask64x4
 }
 
 export function (x: Mask64x8).to_arch() -> any {
-    return archsimd::mask64x8(x)
+    return x as archsimd::Mask64x8
 }
 
 export function (x: Mask8x32).to_arch() -> any {
-    return archsimd::mask8x32(x)
+    return x as archsimd::Mask8x32
 }
 
 export function (x: Mask8x64).to_arch() -> any {
-    return archsimd::mask8x64(x)
+    return x as archsimd::Mask8x64
 }
 
 export function (x: Uint16x16).to_arch() -> any {
-    return archsimd::uint16x16(x)
+    return x as archsimd::Uint16x16
 }
 
 export function (x: Uint16x32).to_arch() -> any {
-    return archsimd::uint16x32(x)
+    return x as archsimd::Uint16x32
 }
 
 export function (x: Uint32x16).to_arch() -> any {
-    return archsimd::uint32x16(x)
+    return x as archsimd::Uint32x16
 }
 
 export function (x: Uint32x8).to_arch() -> any {
-    return archsimd::uint32x8(x)
+    return x as archsimd::Uint32x8
 }
 
 export function (x: Uint64x4).to_arch() -> any {
-    return archsimd::uint64x4(x)
+    return x as archsimd::Uint64x4
 }
 
 export function (x: Uint64x8).to_arch() -> any {
-    return archsimd::uint64x8(x)
+    return x as archsimd::Uint64x8
 }
 
 export function (x: Uint8x32).to_arch() -> any {
-    return archsimd::uint8x32(x)
+    return x as archsimd::Uint8x32
 }
 
 export function (x: Uint8x64).to_arch() -> any {
-    return archsimd::uint8x64(x)
+    return x as archsimd::Uint8x64
 }

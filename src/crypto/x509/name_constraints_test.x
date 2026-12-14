@@ -895,7 +895,7 @@ export function test_constraint_cases(mutable t: &testing::T) {
             for root in test.roots {
                 let (root_cert, err) = make_constraints_ca_cert(root, root_name, root_key, nil, root_key)
                 if err != nil {
-                    t.common.fatalf("failed to create root: %s", err)
+                    t.fatalf("failed to create root: %s", err)
                 }
                 parent = root_cert
                 root_pool.add_cert(root_cert)
@@ -909,7 +909,7 @@ export function test_constraint_cases(mutable t: &testing::T) {
                 for intermediate in intermediates {
                     let (ca_cert, err) = make_constraints_ca_cert(intermediate, level_name, level_key, parent, parent_key)
                     if err != nil {
-                        t.common.fatalf("failed to create %q: %s", level_name, err)
+                        t.fatalf("failed to create %q: %s", level_name, err)
                     }
                     last = ca_cert
                     intermediate_pool.add_cert(ca_cert)
@@ -921,12 +921,12 @@ export function test_constraint_cases(mutable t: &testing::T) {
             keys = keys.appending(leaf_key)
             let (mutable leaf_cert, mutable err) = make_constraints_leaf_cert(test.leaf, leaf_key, parent, parent_key)
             if err != nil {
-                t.common.fatalf("cannot create leaf: %s", err)
+                t.fatalf("cannot create leaf: %s", err)
             }
             if not test.no_open_ssl and TEST_NAME_CONSTRAINTS_AGAINST_OPEN_SSL and test.leaf.cn == "" {
                 let (output, err) = test_chain_against_open_ssl(t, leaf_cert, intermediate_pool, root_pool)
                 if err == nil and test.expected_error.length() > 0 {
-                    t.common.error("unexpectedly succeeded against OpenSSL")
+                    t.error("unexpectedly succeeded against OpenSSL")
                     if DEBUG_OPEN_SSL_FAILURE {
                         return
                     }
@@ -935,9 +935,9 @@ export function test_constraint_cases(mutable t: &testing::T) {
                     {
                         let (_, ok) = try_as<&exec::ExitError>(err)
                         if not ok {
-                            t.common.errorf("OpenSSL failed to run: %s", err)
+                            t.errorf("OpenSSL failed to run: %s", err)
                         } else if test.expected_error.length() == 0 {
-                            t.common.errorf("OpenSSL unexpectedly failed: %v", output)
+                            t.errorf("OpenSSL unexpectedly failed: %v", output)
                             if DEBUG_OPEN_SSL_FAILURE {
                                 return
                             }
@@ -955,15 +955,15 @@ export function test_constraint_cases(mutable t: &testing::T) {
             let mutable log_info = false
             if test.expected_error.length() == 0 {
                 if err != nil {
-                    t.common.errorf("unexpected failure: %s", err)
+                    t.errorf("unexpected failure: %s", err)
                 } else {
                     log_info = false
                 }
             } else {
                 if err == nil {
-                    t.common.error("unexpected success")
+                    t.error("unexpected success")
                 } else if not strings::contains(err.error(), test.expected_error) {
-                    t.common.errorf("expected error containing %q, but got: %s", test.expected_error, err)
+                    t.errorf("expected error containing %q, but got: %s", test.expected_error, err)
                 } else {
                     log_info = false
                 }
@@ -974,16 +974,16 @@ export function test_constraint_cases(mutable t: &testing::T) {
                     pem::encode(&buf, &pem::Block { type: "CERTIFICATE", bytes: cert.raw })
                     return buf.string()
                 }
-                t.common.errorf("root:\n%s", cert_as_pem(root_pool.must_cert(t, 0)))
+                t.errorf("root:\n%s", cert_as_pem(root_pool.must_cert(t, 0)))
                 {
                     let intermediates = all_certs(t, intermediate_pool)
                     if intermediates.length() > 0 {
                         for (ii, intermediate) in intermediates {
-                            t.common.errorf("intermediate %d:\n%s", ii, cert_as_pem(intermediate))
+                            t.errorf("intermediate %d:\n%s", ii, cert_as_pem(intermediate))
                         }
                     }
                 }
-                t.common.errorf("leaf:\n%s", cert_as_pem(leaf_cert))
+                t.errorf("leaf:\n%s", cert_as_pem(leaf_cert))
             }
             for key in keys {
                 private_keys.put(key)
@@ -995,12 +995,12 @@ export function test_constraint_cases(mutable t: &testing::T) {
 export function test_name_constraint_ip_non_zero_host_bits(mutable t: &testing::T) {
     let (mutable root_key, mutable err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable leaf_key: &ecdsa::PrivateKey = nil
     (leaf_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let subtree = function(b: [byte]...) -> [byte] {
         let gn = [0x87, b.length() as byte].extend(b)
@@ -1026,35 +1026,35 @@ export function test_name_constraint_ip_non_zero_host_bits(mutable t: &testing::
     let mutable root_der: [byte] = nil
     (root_der, err) = create_certificate(rand::reader, root_tmpl, root_tmpl, &root_key.public_key, root_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable root: &Certificate = nil
     (root, err) = parse_certificate(root_der)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if root.excluded_ip_ranges.length() != 2 {
-        t.common.fatalf("got %d excluded IP ranges, want 2", root.excluded_ip_ranges.length())
+        t.fatalf("got %d excluded IP ranges, want 2", root.excluded_ip_ranges.length())
     }
     {
         let got = root.excluded_ip_ranges[1].ip
         if not got.equal([10, 10, 10, 10]) {
-            t.common.errorf("excluded range IP = %v, want 10.10.10.10", got)
+            t.errorf("excluded range IP = %v, want 10.10.10.10", got)
         }
     }
     let mutable leaf: &Certificate = nil
     (leaf, err) = make_constraints_leaf_cert(LeafSpec { sans: ["ip:10.10.0.1"] }, leaf_key, root, root_key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable roots = new_cert_pool()
     roots.add_cert(root)
     {
         let (_, err) = leaf.verify(VerifyOptions { roots: roots, current_time: time::unix(1500, 0) })
         if err == nil {
-            t.common.error("leaf with IP SAN inside excluded range was accepted")
+            t.error("leaf with IP SAN inside excluded range was accepted")
         } else if not strings::contains(err.error(), "excluded by constraint") {
-            t.common.errorf("got error %q, want excluded-by-constraint", err)
+            t.errorf("got error %q, want excluded-by-constraint", err)
         }
     }
 }
@@ -1131,18 +1131,18 @@ export function test_rfc2821_parsing(mutable t: &testing::T) {
         let (mailbox, ok) = parse_rfc2821_mailbox(test.in)
         let expected_failure = test.local_part.length() == 0 and test.domain.length() == 0
         if ok and expected_failure {
-            t.common.errorf("#%d: %q unexpectedly parsed as (%q, %q)", i, test.in, mailbox.local, mailbox.domain)
+            t.errorf("#%d: %q unexpectedly parsed as (%q, %q)", i, test.in, mailbox.local, mailbox.domain)
             continue
         }
         if not ok and not expected_failure {
-            t.common.errorf("#%d: unexpected failure for %q", i, test.in)
+            t.errorf("#%d: unexpected failure for %q", i, test.in)
             continue
         }
         if not ok {
             continue
         }
         if mailbox.local != test.local_part or mailbox.domain != test.domain {
-            t.common.errorf("#%d: %q parsed as (%q, %q), but wanted (%q, %q)", i, test.in, mailbox.local, mailbox.domain, test.local_part, test.domain)
+            t.errorf("#%d: %q parsed as (%q, %q), but wanted (%q, %q)", i, test.in, mailbox.local, mailbox.domain, test.local_part, test.domain)
         }
     }
 }
@@ -1173,11 +1173,11 @@ export function test_bad_names_in_constraints(mutable t: &testing::T) {
     for test in bad_names {
         let (_, err) = make_constraints_ca_cert(ConstraintsSpec { ok: [test.name] }, "TestAbsoluteNamesInConstraints", priv, nil, priv)
         if err == nil {
-            t.common.errorf("bad name %q unexpectedly accepted in name constraint", test.name)
+            t.errorf("bad name %q unexpectedly accepted in name constraint", test.name)
             continue
         } else {
             if not test.matcher(err) {
-                t.common.errorf("bad name %q triggered unrecognised error: %s", test.name, err)
+                t.errorf("bad name %q triggered unrecognised error: %s", test.name, err)
             }
         }
     }
@@ -1192,13 +1192,13 @@ export function test_bad_names_in_sa_ns(mutable t: &testing::T) {
     for bad_name in bad_names {
         let (_, err) = make_constraints_leaf_cert(LeafSpec { sans: [bad_name] }, priv, nil, priv)
         if err == nil {
-            t.common.errorf("bad name %q unexpectedly accepted in SAN", bad_name)
+            t.errorf("bad name %q unexpectedly accepted in SAN", bad_name)
             continue
         }
         {
             let str = err.error()
             if not strings::contains(str, "cannot parse ") {
-                t.common.errorf("bad name %q triggered unrecognised error: %s", bad_name, str)
+                t.errorf("bad name %q triggered unrecognised error: %s", bad_name, str)
             }
         }
     }

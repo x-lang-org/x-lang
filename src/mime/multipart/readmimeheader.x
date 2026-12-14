@@ -9,5 +9,5 @@ import net.textproto
 import unsafe as _
 
 // read_mime_header is defined in package [net/textproto].
-//go:linkname readMIMEHeader net/textproto.readMIMEHeader
+//go:linkname read_mime_header net/textproto.readMIMEHeader
 extern function read_mime_header(r: &textproto::Reader, max_memory: int64, max_headers: int64) -> (textproto::MIMEHeader, Error)

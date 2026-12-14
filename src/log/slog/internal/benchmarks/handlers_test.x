@@ -21,12 +21,12 @@ export function test_handlers(mutable t: &testing::T) {
         {
             let err = h.handle(ctx, r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let got = b.string()
         if got != WANT_TEXT {
-            t.common.errorf("\ngot  %q\nwant %q", got, WANT_TEXT)
+            t.errorf("\ngot  %q\nwant %q", got, WANT_TEXT)
         }
     })
     t.run("async", function(mutable t: &testing::T) {
@@ -34,12 +34,12 @@ export function test_handlers(mutable t: &testing::T) {
         {
             let err = h.handle(ctx, r)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let got = h.ring_buffer[0]
         if not got.time.equal(r.time) or not slices::equal_func(attr_slice(got), attr_slice(r), slog::Attr::equal) {
-            t.common.errorf("got %+v, want %+v", got, r)
+            t.errorf("got %+v, want %+v", got, r)
         }
     })
 }

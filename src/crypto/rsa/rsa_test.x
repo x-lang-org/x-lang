@@ -41,18 +41,18 @@ export function test_key_generation(mutable t: &testing::T) {
             if size < 1024 {
                 let (_, err) = generate_key(rand::reader, size)
                 if err == nil {
-                    t.common.errorf("GenerateKey(%d) succeeded without GODEBUG", size)
+                    t.errorf("GenerateKey(%d) succeeded without GODEBUG", size)
                 }
                 t.setenv("GODEBUG", "rsa1024min=0")
             }
             let (mutable priv, err) = generate_key(rand::reader, size)
             if err != nil {
-                t.common.errorf("GenerateKey(%d): %v", size, err)
+                t.errorf("GenerateKey(%d): %v", size, err)
             }
             {
                 let bits = priv.public_key.n.bit_len()
                 if bits != size {
-                    t.common.errorf("key too short (%d vs %d)", bits, size)
+                    t.errorf("key too short (%d vs %d)", bits, size)
                 }
             }
             test_key_basics(t, priv)
@@ -68,7 +68,7 @@ export function test3_prime_key_generation(mutable t: &testing::T) {
     }
     let (priv, err) = generate_multi_prime_key(rand::reader, 3, size)
     if err != nil {
-        t.common.errorf("failed to generate key")
+        t.errorf("failed to generate key")
     }
     test_key_basics(t, priv)
 }
@@ -81,7 +81,7 @@ export function test4_prime_key_generation(mutable t: &testing::T) {
     }
     let (priv, err) = generate_multi_prime_key(rand::reader, 4, size)
     if err != nil {
-        t.common.errorf("failed to generate key")
+        t.errorf("failed to generate key")
     }
     test_key_basics(t, priv)
 }
@@ -101,7 +101,7 @@ export function test_n_prime_key_generation(mutable t: &testing::T) {
             if err == nil {
                 test_key_basics(t, priv)
             } else {
-                t.common.errorf("failed to generate %d-prime key", n)
+                t.errorf("failed to generate %d-prime key", n)
             }
             n += 1
         }
@@ -124,18 +124,18 @@ export function test_impossible_key_generation(mutable t: &testing::T) {
 
 export function test_tiny_key_generation(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     t.setenv("GODEBUG", "rsa1024min=0")
     for _ in 0..<10000 {
         let (mutable k, err) = generate_key(rand::reader, 32)
         if err != nil {
-            t.common.fatalf("GenerateKey(32): %v", err)
+            t.fatalf("GenerateKey(32): %v", err)
         }
         {
             let err = k.validate()
             if err != nil {
-                t.common.fatalf("Validate(32): %v", err)
+                t.fatalf("Validate(32): %v", err)
             }
         }
     }
@@ -149,13 +149,13 @@ export function test_key_generation_vectors(mutable t: &testing::T) {
     let mutable vectors: [struct { export bits: integer, export seed: [byte], export pkcs8: [byte] }] = nil
     let (mutable f, err) = os::open("testdata/det-keygen.json")
     if err != nil {
-        t.common.fatalf("failed to open det-keygen.json: %v", err)
+        t.fatalf("failed to open det-keygen.json: %v", err)
     }
     defer f.close()
     {
         let err = json::new_decoder(f).decode(&vectors)
         if err != nil {
-            t.common.fatalf("failed to decode keygen.json: %v", err)
+            t.fatalf("failed to decode keygen.json: %v", err)
         }
     }
     for (i, v) in vectors {
@@ -170,16 +170,16 @@ export function test_key_generation_vectors(mutable t: &testing::T) {
             } }
             let (priv, mutable err) = generate_key(rng, v.bits)
             if err != nil {
-                t.common.fatalf("GenerateKey: %v", err)
+                t.fatalf("GenerateKey: %v", err)
             }
             test_key_basics(t, priv)
             let mutable der: [byte] = nil
             (der, err) = x509::marshal_pkcs8_private_key(priv)
             if err != nil {
-                t.common.fatalf("MarshalPKCS8PrivateKey: %v", err)
+                t.fatalf("MarshalPKCS8PrivateKey: %v", err)
             }
             if not bytes::equal(der, v.pkcs8) {
-                t.common.errorf("PKCS8 mismatch:\n%s\nvs\n\n%s", hex::dump(der), hex::dump(v.pkcs8))
+                t.errorf("PKCS8 mismatch:\n%s\nvs\n\n%s", hex::dump(der), hex::dump(v.pkcs8))
             }
         })
     }
@@ -210,33 +210,33 @@ export function test_gnu_tls_key(mutable t: &testing::T) {
 
 function test_key_basics(mutable t: &testing::T, mutable priv: &PrivateKey) {
     defer function() {
-        if t.common.failed() {
-            t.common.logf("failed key: %#v", priv)
+        if t.failed() {
+            t.logf("failed key: %#v", priv)
         }
     }()
     {
         let err = priv.validate()
         if err != nil {
-            t.common.errorf("Validate() failed: %s", err)
+            t.errorf("Validate() failed: %s", err)
         }
     }
     if priv.d.cmp(priv.public_key.n) > 0 {
-        t.common.errorf("private exponent too large")
+        t.errorf("private exponent too large")
     }
     let msg = "hi!" as [byte]
     let (enc, mutable err) = encrypt_pkcs1v15(rand::reader, &priv.public_key, msg)
     if err != nil {
-        t.common.errorf("EncryptPKCS1v15: %v", err)
+        t.errorf("EncryptPKCS1v15: %v", err)
         return
     }
     let mutable dec: [byte] = nil
     (dec, err) = decrypt_pkcs1v15(nil, priv, enc)
     if err != nil {
-        t.common.errorf("DecryptPKCS1v15: %v", err)
+        t.errorf("DecryptPKCS1v15: %v", err)
         return
     }
     if not bytes::equal(dec, msg) {
-        t.common.errorf("got:%x want:%x (%+v)", dec, msg, priv)
+        t.errorf("got:%x want:%x (%+v)", dec, msg, priv)
     }
 }
 
@@ -245,25 +245,25 @@ export function test_allocations(mutable t: &testing::T) {
     let m = "Hello Gophers" as [byte]
     let (c, err) = encrypt_pkcs1v15(rand::reader, &test2048_key.public_key, m)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let allocs = testing::allocs_per_run(100, function() {
             let (p, err) = decrypt_pkcs1v15(nil, test2048_key, c)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not bytes::equal(p, m) {
-                t.common.fatalf("unexpected output: %q", p)
+                t.fatalf("unexpected output: %q", p)
             }
         })
         if allocs > 10 {
-            t.common.errorf("expected less than 10 allocations, got %0.1f", allocs)
+            t.errorf("expected less than 10 allocations, got %0.1f", allocs)
         }
     }
 }
 
-let all_flag = flag::bool("all", false, "test all key sizes up to 2048")
+let all_flag = flag::bool_val("all", false, "test all key sizes up to 2048")
 
 export function test_everything(mutable t: &testing::T) {
     if testing::short() {
@@ -288,12 +288,12 @@ export function test_everything(mutable t: &testing::T) {
                 t.parallel()
                 let (mutable priv, err) = generate_key(rand::reader, size)
                 if err != nil {
-                    t.common.fatalf("GenerateKey(%d): %v", size, err)
+                    t.fatalf("GenerateKey(%d): %v", size, err)
                 }
                 {
                     let bits = priv.public_key.n.bit_len()
                     if bits != size {
-                        t.common.errorf("key too short (%d vs %d)", bits, size)
+                        t.errorf("key too short (%d vs %d)", bits, size)
                     }
                 }
                 test_everything_inner(t, priv)
@@ -306,184 +306,184 @@ export function test_everything(mutable t: &testing::T) {
 function test_everything_inner(mutable t: &testing::T, mutable priv: &PrivateKey) {
     let validate_err = priv.validate()
     if validate_err != nil and priv.primes.length() >= 2 {
-        t.common.errorf("Validate() failed: %s", validate_err)
+        t.errorf("Validate() failed: %s", validate_err)
     }
     let msg = "test" as [byte]
     let (mutable enc, mutable err) = encrypt_pkcs1v15(rand::reader, &priv.public_key, msg)
     if err == err_message_too_long {
-        t.common.log("key too small for EncryptPKCS1v15")
+        t.log("key too small for EncryptPKCS1v15")
     } else if err != nil {
-        t.common.errorf("EncryptPKCS1v15: %v", err)
+        t.errorf("EncryptPKCS1v15: %v", err)
     }
     if err == nil {
         let (dec, mutable err) = decrypt_pkcs1v15(nil, priv, enc)
         if err != nil {
-            t.common.errorf("DecryptPKCS1v15: %v", err)
+            t.errorf("DecryptPKCS1v15: %v", err)
         }
         err = decrypt_pkcs1v15_session_key(nil, priv, enc, ([byte])::with_length(4))
         if err != nil {
-            t.common.errorf("DecryptPKCS1v15SessionKey: %v", err)
+            t.errorf("DecryptPKCS1v15SessionKey: %v", err)
         }
         if not bytes::equal(dec, msg) {
-            t.common.errorf("got:%x want:%x (%+v)", dec, msg, priv)
+            t.errorf("got:%x want:%x (%+v)", dec, msg, priv)
         }
     }
     let label = "label" as [byte]
     (enc, err) = encrypt_oaep(sha256::new(), rand::reader, &priv.public_key, msg, label)
     if err == err_message_too_long {
-        t.common.log("key too small for EncryptOAEP")
+        t.log("key too small for EncryptOAEP")
     } else if err != nil {
-        t.common.errorf("EncryptOAEP: %v", err)
+        t.errorf("EncryptOAEP: %v", err)
     }
     if err == nil {
         let (dec, err) = decrypt_oaep(sha256::new(), nil, priv, enc, label)
         if err != nil {
-            t.common.errorf("DecryptOAEP: %v", err)
+            t.errorf("DecryptOAEP: %v", err)
         }
         if not bytes::equal(dec, msg) {
-            t.common.errorf("got:%x want:%x (%+v)", dec, msg, priv)
+            t.errorf("got:%x want:%x (%+v)", dec, msg, priv)
         }
     }
     const HASH_MSG = "crypto/rsa: input must be hashed message"
     let mutable sig: [byte] = nil
     (sig, err) = sign_pkcs1v15(nil, priv, crypto::SHA256, msg)
     if err == nil or err.error() != HASH_MSG {
-        t.common.errorf("SignPKCS1v15 with bad hash: err = %q, want %q", err, HASH_MSG)
+        t.errorf("SignPKCS1v15 with bad hash: err = %q, want %q", err, HASH_MSG)
     }
     let mutable hash = sha256::sum256(msg)
     (sig, err) = sign_pkcs1v15(nil, priv, crypto::SHA256, hash[..])
     if err == err_message_too_long {
-        t.common.log("key too small for SignPKCS1v15")
+        t.log("key too small for SignPKCS1v15")
     } else if err != nil {
-        t.common.errorf("SignPKCS1v15: %v", err)
+        t.errorf("SignPKCS1v15: %v", err)
     }
     if err == nil {
         err = verify_pkcs1v15(&priv.public_key, crypto::SHA256, hash[..], sig)
         if err != nil {
-            t.common.errorf("VerifyPKCS1v15: %v", err)
+            t.errorf("VerifyPKCS1v15: %v", err)
         }
         sig[1] ^= 0x80
         err = verify_pkcs1v15(&priv.public_key, crypto::SHA256, hash[..], sig)
         if err == nil {
-            t.common.errorf("VerifyPKCS1v15 success for tampered signature")
+            t.errorf("VerifyPKCS1v15 success for tampered signature")
         }
         sig[1] ^= 0x80
         hash[1] ^= 0x80
         err = verify_pkcs1v15(&priv.public_key, crypto::SHA256, hash[..], sig)
         if err == nil {
-            t.common.errorf("VerifyPKCS1v15 success for tampered message")
+            t.errorf("VerifyPKCS1v15 success for tampered message")
         }
         hash[1] ^= 0x80
     }
     let mutable opts = &PSSOptions { salt_length: PSS_SALT_LENGTH_AUTO }
     (sig, err) = sign_pss(rand::reader, priv, crypto::SHA256, hash[..], opts)
     if err == err_message_too_long {
-        t.common.log("key too small for SignPSS with PSSSaltLengthAuto")
+        t.log("key too small for SignPSS with PSSSaltLengthAuto")
     } else if err != nil {
-        t.common.errorf("SignPSS: %v", err)
+        t.errorf("SignPSS: %v", err)
     }
     if err == nil {
         err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], sig, opts)
         if err != nil {
-            t.common.errorf("VerifyPSS: %v", err)
+            t.errorf("VerifyPSS: %v", err)
         }
         sig[1] ^= 0x80
         err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], sig, opts)
         if err == nil {
-            t.common.errorf("VerifyPSS success for tampered signature")
+            t.errorf("VerifyPSS success for tampered signature")
         }
         sig[1] ^= 0x80
         hash[1] ^= 0x80
         err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], sig, opts)
         if err == nil {
-            t.common.errorf("VerifyPSS success for tampered message")
+            t.errorf("VerifyPSS success for tampered message")
         }
         hash[1] ^= 0x80
     }
     opts.salt_length = PSS_SALT_LENGTH_EQUALS_HASH
     (sig, err) = sign_pss(rand::reader, priv, crypto::SHA256, hash[..], opts)
     if err == err_message_too_long {
-        t.common.log("key too small for SignPSS with PSSSaltLengthEqualsHash")
+        t.log("key too small for SignPSS with PSSSaltLengthEqualsHash")
     } else if err != nil {
-        t.common.errorf("SignPSS: %v", err)
+        t.errorf("SignPSS: %v", err)
     }
     if err == nil {
         err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], sig, opts)
         if err != nil {
-            t.common.errorf("VerifyPSS: %v", err)
+            t.errorf("VerifyPSS: %v", err)
         }
         sig[1] ^= 0x80
         err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], sig, opts)
         if err == nil {
-            t.common.errorf("VerifyPSS success for tampered signature")
+            t.errorf("VerifyPSS success for tampered signature")
         }
         sig[1] ^= 0x80
         hash[1] ^= 0x80
         err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], sig, opts)
         if err == nil {
-            t.common.errorf("VerifyPSS success for tampered message")
+            t.errorf("VerifyPSS success for tampered message")
         }
         hash[1] ^= 0x80
     }
     let mutable c = bytes::repeat([0xff], priv.public_key.size())
     err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], c, opts)
     if err == nil {
-        t.common.errorf("VerifyPSS accepted a large signature")
+        t.errorf("VerifyPSS accepted a large signature")
     }
     (_, err) = decrypt_pkcs1v15(nil, priv, c)
     if err == nil {
-        t.common.errorf("DecryptPKCS1v15 accepted a large ciphertext")
+        t.errorf("DecryptPKCS1v15 accepted a large ciphertext")
     }
     c = c.appending(0xff)
     err = verify_pss(&priv.public_key, crypto::SHA256, hash[..], c, opts)
     if err == nil {
-        t.common.errorf("VerifyPSS accepted a long signature")
+        t.errorf("VerifyPSS accepted a long signature")
     }
     (_, err) = decrypt_pkcs1v15(nil, priv, c)
     if err == nil {
-        t.common.errorf("DecryptPKCS1v15 accepted a long ciphertext")
+        t.errorf("DecryptPKCS1v15 accepted a long ciphertext")
     }
     if validate_err == nil {
         let (der, mutable err) = x509::marshal_pkcs8_private_key(priv)
         if err != nil {
-            t.common.errorf("MarshalPKCS8PrivateKey: %v", err)
+            t.errorf("MarshalPKCS8PrivateKey: %v", err)
         }
         let mutable key: any = nil
         (key, err) = x509::parse_pkcs8_private_key(der)
         if err != nil {
-            t.common.errorf("ParsePKCS8PrivateKey: %v", err)
+            t.errorf("ParsePKCS8PrivateKey: %v", err)
         }
         if not (assert_as<&PrivateKey>(key)).equal(priv) {
-            t.common.errorf("private key mismatch")
+            t.errorf("private key mismatch")
         }
     }
     let mutable der: [byte] = nil
     (der, err) = x509::marshal_pkix_public_key(&priv.public_key)
     if err != nil {
-        t.common.errorf("MarshalPKIXPublicKey: %v", err)
+        t.errorf("MarshalPKIXPublicKey: %v", err)
     }
     let mutable pub: any = nil
     (pub, err) = x509::parse_pkix_public_key(der)
     if err != nil {
-        t.common.errorf("ParsePKIXPublicKey: %v", err)
+        t.errorf("ParsePKIXPublicKey: %v", err)
     }
     if not (assert_as<&PublicKey>(pub)).equal(&priv.public_key) {
-        t.common.errorf("public key mismatch")
+        t.errorf("public key mismatch")
     }
 }
 
 export function test_key_too_small(mutable t: &testing::T) {
     let check_err = function(err: Error) {
-        t.common.helper()
+        t.helper()
         if err == nil {
-            t.common.error("expected error")
+            t.error("expected error")
         }
         if not strings::contains(err.error(), "insecure") {
-            t.common.errorf("unexpected error: %v", err)
+            t.errorf("unexpected error: %v", err)
         }
     }
     let check_err2 = function(_: [byte], err: Error) {
-        t.common.helper()
+        t.helper()
         check_err(err)
     }
     let buf = ([byte])::with_length(512 / 8)
@@ -568,7 +568,7 @@ function benchmark_decrypt_pkcs1v15_inner(mutable b: &testing::B, mutable k: &Pr
     let m = "Hello Gophers" as [byte]
     let (c, err) = encrypt_pkcs1v15(r, &k.public_key, m)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     b.reset_timer()
     let mutable sink: byte = 0
@@ -577,10 +577,10 @@ function benchmark_decrypt_pkcs1v15_inner(mutable b: &testing::B, mutable k: &Pr
         while i < b.n {
             let (p, err) = decrypt_pkcs1v15(r, k, c)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             if not bytes::equal(p, m) {
-                b.common.fatalf("unexpected output: %q", p)
+                b.fatalf("unexpected output: %q", p)
             }
             sink ^= p[0]
             i += 1
@@ -598,7 +598,7 @@ export function benchmark_encrypt_pkcs1v15(mutable b: &testing::B) {
             while i < b.n {
                 let (c, err) = encrypt_pkcs1v15(r, &test2048_key.public_key, m)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 sink ^= c[0]
                 i += 1
@@ -613,7 +613,7 @@ export function benchmark_decrypt_oaep(mutable b: &testing::B) {
         let m = "Hello Gophers" as [byte]
         let (c, err) = encrypt_oaep(sha256::new(), r, &test2048_key.public_key, m, nil)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         b.reset_timer()
         let mutable sink: byte = 0
@@ -622,10 +622,10 @@ export function benchmark_decrypt_oaep(mutable b: &testing::B) {
             while i < b.n {
                 let (p, err) = decrypt_oaep(sha256::new(), r, test2048_key, c, nil)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 if not bytes::equal(p, m) {
-                    b.common.fatalf("unexpected output: %q", p)
+                    b.fatalf("unexpected output: %q", p)
                 }
                 sink ^= p[0]
                 i += 1
@@ -644,7 +644,7 @@ export function benchmark_encrypt_oaep(mutable b: &testing::B) {
             while i < b.n {
                 let (c, err) = encrypt_oaep(sha256::new(), r, &test2048_key.public_key, m, nil)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 sink ^= c[0]
                 i += 1
@@ -677,7 +677,7 @@ function benchmark_sign_pkcs1v15_inner(mutable b: &testing::B, k: &PrivateKey) {
         while i < b.n {
             let (s, err) = sign_pkcs1v15(rand::reader, k, crypto::SHA256, hashed[..])
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             sink ^= s[0]
             i += 1
@@ -690,7 +690,7 @@ export function benchmark_verify_pkcs1v15(mutable b: &testing::B) {
         let hashed = sha256::sum256("testing" as [byte])
         let (s, err) = sign_pkcs1v15(rand::reader, test2048_key, crypto::SHA256, hashed[..])
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         b.reset_timer()
         {
@@ -698,7 +698,7 @@ export function benchmark_verify_pkcs1v15(mutable b: &testing::B) {
             while i < b.n {
                 let err = verify_pkcs1v15(&test2048_key.public_key, crypto::SHA256, hashed[..], s)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 i += 1
             }
@@ -716,7 +716,7 @@ export function benchmark_sign_pss(mutable b: &testing::B) {
             while i < b.n {
                 let (s, err) = sign_pss(rand::reader, test2048_key, crypto::SHA256, hashed[..], nil)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 sink ^= s[0]
                 i += 1
@@ -730,7 +730,7 @@ export function benchmark_verify_pss(mutable b: &testing::B) {
         let hashed = sha256::sum256("testing" as [byte])
         let (s, err) = sign_pss(rand::reader, test2048_key, crypto::SHA256, hashed[..], nil)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         b.reset_timer()
         {
@@ -738,7 +738,7 @@ export function benchmark_verify_pss(mutable b: &testing::B) {
             while i < b.n {
                 let err = verify_pss(&test2048_key.public_key, crypto::SHA256, hashed[..], s, nil)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 i += 1
             }
@@ -756,7 +756,7 @@ export function benchmark_parse_pkcs8_private_key(mutable b: &testing::B) {
                 {
                     let (_, err) = x509::parse_pkcs8_private_key(p.bytes)
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
                 }
                 i += 1
@@ -768,49 +768,49 @@ export function benchmark_parse_pkcs8_private_key(mutable b: &testing::B) {
 export function benchmark_generate_key(mutable b: &testing::B) {
     cryptotest::must_minimum_fips140_module_version(b, "v1.28.0")
     b.run("2048", function(mutable b: &testing::B) {
-        b.common.setenv("GODEBUG", "cryptocustomrand=1")
+        b.setenv("GODEBUG", "cryptocustomrand=1")
         let (primes, err) = os::read_file("testdata/keygen2048.txt")
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         while b.loop() {
             let r = benchmark_prime_reader(primes as string)
             {
                 let (_, err) = generate_key(r, 2048)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
         }
     })
     b.run("3072", function(mutable b: &testing::B) {
-        b.common.setenv("GODEBUG", "cryptocustomrand=1")
+        b.setenv("GODEBUG", "cryptocustomrand=1")
         let (primes, err) = os::read_file("testdata/keygen3072.txt")
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         while b.loop() {
             let r = benchmark_prime_reader(primes as string)
             {
                 let (_, err) = generate_key(r, 3072)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
         }
     })
     b.run("4096", function(mutable b: &testing::B) {
-        b.common.setenv("GODEBUG", "cryptocustomrand=1")
+        b.setenv("GODEBUG", "cryptocustomrand=1")
         let (primes, err) = os::read_file("testdata/keygen4096.txt")
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         while b.loop() {
             let r = benchmark_prime_reader(primes as string)
             {
                 let (_, err) = generate_key(r, 4096)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
         }
@@ -864,10 +864,10 @@ export function test_encrypt_oaep(mutable t: &testing::T) {
             let random_source = bytes::new_reader(message.seed)
             let (out, err) = encrypt_oaep(sha1, random_source, &public, message.in, nil)
             if err != nil {
-                t.common.errorf("#%d,%d error: %s", i, j, err)
+                t.errorf("#%d,%d error: %s", i, j, err)
             }
             if not bytes::equal(out, message.out) {
-                t.common.errorf("#%d,%d bad result: %x (want %x)", i, j, out, message.out)
+                t.errorf("#%d,%d bad result: %x (want %x)", i, j, out, message.out)
             }
         }
     }
@@ -887,15 +887,15 @@ export function test_decrypt_oaep(mutable t: &testing::T) {
         for (j, message) in test.msgs {
             let (mutable out, mutable err) = decrypt_oaep(sha1, nil, private, message.out, nil)
             if err != nil {
-                t.common.errorf("#%d,%d error: %s", i, j, err)
+                t.errorf("#%d,%d error: %s", i, j, err)
             } else if not bytes::equal(out, message.in) {
-                t.common.errorf("#%d,%d bad result: %#v (want %#v)", i, j, out, message.in)
+                t.errorf("#%d,%d bad result: %#v (want %#v)", i, j, out, message.in)
             }
             (out, err) = decrypt_oaep(sha1, random, private, message.out, nil)
             if err != nil {
-                t.common.errorf("#%d,%d (blind) error: %s", i, j, err)
+                t.errorf("#%d,%d (blind) error: %s", i, j, err)
             } else if not bytes::equal(out, message.in) {
-                t.common.errorf("#%d,%d (blind) bad result: %#v (want %#v)", i, j, out, message.in)
+                t.errorf("#%d,%d (blind) bad result: %#v (want %#v)", i, j, out, message.in)
             }
         }
         if testing::short() {
@@ -932,9 +932,9 @@ export function test2_decrypt_oaep(mutable t: &testing::T) {
     let sha256 = crypto::SHA256
     let (out, err) = priv.decrypt(random, in, &OAEPOptions { mgf_hash: sha1, hash: sha256 })
     if err != nil {
-        t.common.errorf("error: %s", err)
+        t.errorf("error: %s", err)
     } else if not bytes::equal(out, msg) {
-        t.common.errorf("bad result %#v (want %#v)", out, msg)
+        t.errorf("bad result %#v (want %#v)", out, msg)
     }
 }
 
@@ -952,43 +952,43 @@ export function test_encrypt_decrypt_oaep(mutable t: &testing::T) {
             let label = fmt::sprintf("hi#%d", j) as [byte]
             let (mutable enc, mutable err) = encrypt_oaep(sha256, rand::reader, &priv.public_key, message.in, label)
             if err != nil {
-                t.common.errorf("#%d,%d: EncryptOAEP: %v", i, j, err)
+                t.errorf("#%d,%d: EncryptOAEP: %v", i, j, err)
                 continue
             }
             let mutable dec: [byte] = nil
             (dec, err) = decrypt_oaep(sha256, rand::reader, priv, enc, label)
             if err != nil {
-                t.common.errorf("#%d,%d: DecryptOAEP: %v", i, j, err)
+                t.errorf("#%d,%d: DecryptOAEP: %v", i, j, err)
                 continue
             }
             if not bytes::equal(dec, message.in) {
-                t.common.errorf("#%d,%d: round trip %q -> %q", i, j, message.in, dec)
+                t.errorf("#%d,%d: round trip %q -> %q", i, j, message.in, dec)
             }
             (enc, err) = encrypt_oaep_with_options(rand::reader, &priv.public_key, message.in, &OAEPOptions { hash: crypto::SHA256, mgf_hash: crypto::SHA1, label: label })
             if err != nil {
-                t.common.errorf("#%d,%d: EncryptOAEP with different MGFHash: %v", i, j, err)
+                t.errorf("#%d,%d: EncryptOAEP with different MGFHash: %v", i, j, err)
                 continue
             }
             (dec, err) = priv.decrypt(rand::reader, enc, &OAEPOptions { hash: crypto::SHA256, mgf_hash: crypto::SHA1, label: label })
             if err != nil {
-                t.common.errorf("#%d,%d: DecryptOAEP with different MGFHash: %v", i, j, err)
+                t.errorf("#%d,%d: DecryptOAEP with different MGFHash: %v", i, j, err)
                 continue
             }
             if not bytes::equal(dec, message.in) {
-                t.common.errorf("#%d,%d: round trip with different MGFHash %q -> %q", i, j, message.in, dec)
+                t.errorf("#%d,%d: round trip with different MGFHash %q -> %q", i, j, message.in, dec)
             }
             (enc, err) = encrypt_oaep_with_options(rand::reader, &priv.public_key, message.in, &OAEPOptions { hash: crypto::SHA256, label: label })
             if err != nil {
-                t.common.errorf("#%d,%d: EncryptOAEP with zero MGFHash: %v", i, j, err)
+                t.errorf("#%d,%d: EncryptOAEP with zero MGFHash: %v", i, j, err)
                 continue
             }
             (dec, err) = decrypt_oaep(sha256, rand::reader, priv, enc, label)
             if err != nil {
-                t.common.errorf("#%d,%d: DecryptOAEP with zero MGFHash: %v", i, j, err)
+                t.errorf("#%d,%d: DecryptOAEP with zero MGFHash: %v", i, j, err)
                 continue
             }
             if not bytes::equal(dec, message.in) {
-                t.common.errorf("#%d,%d: round trip with zero MGFHash %q -> %q", i, j, message.in, dec)
+                t.errorf("#%d,%d: round trip with zero MGFHash %q -> %q", i, j, message.in, dec)
             }
         }
     }
@@ -1086,7 +1086,7 @@ export function test_p_smaller_than_q(mutable t: &testing::T) {
     let k = parse_key(testing_key("-----BEGIN RSA TESTING KEY-----\nMIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu\nKUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm\no3qGy0t6z09AIJtH+5OeRV1be+N4cDYJKffGzDa88vQENZiRm0GRq6a+HPGQMd2k\nTQIhAKMSvzIBnni7ot/OSie2TmJLY4SwTQAevXysE2RbFDYdAiEBCUEaRQnMnbp7\n9mxDXDf6AU0cN/RPBjb9qSHDcWZHGzUCIG2Es59z8ugGrDY+pxLQnwfotadxd+Uy\nv/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs\n/5OiPgoTdSy7bcF9IGpSE8ZgGKzgYQVZeN97YE00\n-----END RSA TESTING KEY-----"))
     t.setenv("GODEBUG", "rsa1024min=0")
     if boring::ENABLED {
-        t.common.skip("BoringCrypto mode returns the wrong error from SignPSS")
+        t.skip("BoringCrypto mode returns the wrong error from SignPSS")
     }
     test_everything_inner(t, k)
 }
@@ -1095,7 +1095,7 @@ export function test_large_size_difference(mutable t: &testing::T) {
     let k1 = parse_key(testing_key("-----BEGIN TESTING KEY-----\nMIICmAIBADANBgkqhkiG9w0BAQEFAASCAoIwggJ+AgEAAoGBAOB/V7qbbMLHZSHS\nrU3FLNQJe88wQr5asy813wqlWsCeYUn7Imxv23vDXthpkH/54+CplWDvVri24zhU\n4tHfONSEBWWKTRfQKCW+vrzf+d02rB95lVBrBDSKAUR6w1Xcx9/6ib+kQRDnMl2l\nWZzDgv8jrNPrLGipYBOLcI9/Oh3HAgMBAAECgYBr85AiAX8JIoy0+POxA/GMfIr2\nlERj+IVVXFhGbED5gjUBUn8kz/gOrClZAqgxJKVbdTcxn4KGOM64z427Y24H52zQ\nsCq7RFJ9KDd4s1hAPQImBRUYu2blqDoqxNBQBxLHVUN7vwFp2MGsHzTz7mcx7QNG\nteRbyLhCanUd3UOb4QJhAP5dyjIK1WzKBZ/jSAmjJL64bks4wEEl5eG6e2cTscCH\nRE/OSpHi57dyrxgnBkczt56hOksJFzwmgk4wEM8n/JDOXwIzvAH4w4JWhu169gCW\n8LgxCzJ71xv8+wUUouUTLwIhAOHwcdEAKyLo3K7X1nlYcUOX61yQ1GXRgIROGrsh\nNNjpAmEAuW1nu4k4QmEXLpJB7nyWic3q4T0SsatN5HrMAL1To/U3sDHDHIxbvNiG\nmcXBBuDFp4cC9rY+0OOFtDfH2SveKzW1/uX11T4iT/6Bx9cORCnEe5GNBxVOH6IQ\n34hGo1WTAiEAyCYALW1AyUQPerOpQwWeEIrb7Lw/65KTjqDB/VOFRUECYQCPcc07\nD19OB593kGklAtk1XwGt1W8OmfGIKhGMKzlYhb9MezjaX/3zpO19msSUmSNKszMX\nRpZX4LYz9Ity0nxQ3qZYN6XYNwvr7dCV0E5eS+mgbGWRrf3utdbUkZUNwYE=\n-----END TESTING KEY-----"))
     let k2 = parse_key(testing_key("-----BEGIN TESTING KEY-----\nMIICVwIBADANBgkqhkiG9w0BAQEFAASCAkEwggI9AgEAAoGBAObSD1Q4cfUURAuY\nRCCTDxv3TxK/VPJH/ees4eVkJHBkgErTXJsVb7df3Pyz8J5yVU7Y68osp1uRgJu1\nE/v61L388oUQbpDlhpCzkpx2ZBfwx891JJBNgrRu/ZEDaWfXA4fx3iUDcA83NfY+\nWWBlwwjhZG2jTQAgB0kz6fIhxODRAgMBAAECgYAJcO3i1WC25C5w1Xhy5yT68TuN\nIiGWu+JbLa97NySE6tOHRvQk0QSTUGw8thsEoo3BAthlQtKHWLmvwPl1YNtEGE14\n9gMlzoveiB10tMAJqmIaPoUWgQ2Wmzz+akYgr3zEloN+2ptVRYmboOWXGOHK4LJd\nn5h7UvQNSqZyUvqogQIhAPOfMCgE3hvt4wA9cNUg3uQgUNnjr0ITiptNmgmoaaFB\nAmEA8oxdQm/Uo1B5J2ebPj/e6mCi/wv3Ewq0CNE4Q1SiLmK1EKwyYj1pNBfrT2Vs\nO5XsuFPC5V07iSjjfbaE8Q4zuKSmhVFe9aoAn8lwuuVBufGLFW7FD8PnhDZcqWsE\nksuRAiEA7sRa5y32Hbtlmquc9VV0/nJpq1NKRmFunE1PJh4IAMECYH0Q1ZHJWkqv\n1xjzeoA5rPcLx2BdyhP+g+C8CRfmzw2+BgFH2V8ArXuYDdTNxmZfI0XUov1j+qv5\n8nvDHn+xxAekltzNnXptI49A7qjgR+jaXM47ZM+BQ6LP6S3OqfgLkQIhAKbHdb9l\ncHPGX1uUDRAU1xxtpVQ0OqXyEgqwz6y6hYRw\n-----END TESTING KEY-----"))
     if boring::ENABLED {
-        t.common.skip("BoringCrypto mode returns the wrong error from SignPSS")
+        t.skip("BoringCrypto mode returns the wrong error from SignPSS")
     }
     test_everything_inner(t, k1)
     test_everything_inner(t, k2)
@@ -1113,7 +1113,7 @@ export function test_not_precomputed(mutable t: &testing::T) {
         let mutable k = *test2048_key_without_precomputed
         k.precompute()
         if k.precomputed.dp == nil or k.precomputed.dq == nil or k.precomputed.qinv == nil {
-            t.common.error("Precomputed values should not be nil after Precompute()")
+            t.error("Precomputed values should not be nil after Precompute()")
         }
         test_everything_inner(t, &k)
     })
@@ -1122,7 +1122,7 @@ export function test_not_precomputed(mutable t: &testing::T) {
         let mutable k = *test2048_key_without_precomputed
         k.precompute()
         if k.precomputed.dp == nil or k.precomputed.dq == nil or k.precomputed.qinv == nil {
-            t.common.error("Precomputed values should not be nil after Precompute()")
+            t.error("Precomputed values should not be nil after Precompute()")
         }
         test_everything_inner(t, &k)
     })
@@ -1130,7 +1130,7 @@ export function test_not_precomputed(mutable t: &testing::T) {
 
 export function test_modified_private_key(mutable t: &testing::T) {
     if test512_key.validate() != nil {
-        t.common.fatal("test512Key should be valid")
+        t.fatal("test512Key should be valid")
     }
     t.run("PublicKey mismatch", function(t: &testing::T) {
         test_modified_private_key_inner(t, function(mutable k: &PrivateKey) {
@@ -1144,7 +1144,7 @@ export function test_modified_private_key(mutable t: &testing::T) {
     })
     t.run("D+2", function(mutable t: &testing::T) {
         if fips140::version() == "v1.0.0" {
-            t.common.skip("This was fixed after v1.0.0")
+            t.skip("This was fixed after v1.0.0")
         }
         test_modified_private_key_inner(t, function(mutable k: &PrivateKey) {
             k.d = (&big::Int {}).add(k.d, big::new_int(2))
@@ -1225,14 +1225,14 @@ function test_modified_private_key_inner(mutable t: &testing::T, f: (&PrivateKey
     {
         let err = k.validate()
         if err == nil {
-            t.common.error("Validate should have failed")
+            t.error("Validate should have failed")
         }
     }
     k.precompute()
     {
         let err = k.validate()
         if err == nil {
-            t.common.error("Validate should have failed after Precompute()")
+            t.error("Validate should have failed after Precompute()")
         }
     }
 }

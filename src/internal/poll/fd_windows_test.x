@@ -19,18 +19,19 @@ function init() {
     poll::init_wsa()
 }
 
+//go:linkname test_wsa_socket_conflict internal/poll.TestWSASocketConflict
 export function test_wsa_socket_conflict(mutable t: &testing::T) {
     t.parallel()
     let (s, mutable err) = windows::wsa_socket(syscall::AF_INET, syscall::SOCK_STREAM, syscall::IPPROTO_TCP, nil, 0, windows::WSA_FLAG_OVERLAPPED)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable fd = poll::FD { sysfd: s, is_stream: true, zero_read_is_eof: true }
     {
         err = fd.init("tcp", true)
         if err != nil {
             syscall::close_handle(s)
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer fd.close()
@@ -41,20 +42,20 @@ export function test_wsa_socket_conflict(mutable t: &testing::T) {
     let mutable ov = syscall::Overlapped {}
     (ov.h_event, _) = windows::create_event(nil, 0, 0, nil)
     if ov.h_event == 0 {
-        t.common.fatalf("could not create the event!")
+        t.fatalf("could not create the event!")
     }
     defer syscall::close_handle(ov.h_event)
     {
         err = fd.wsa_ioctl(SIO_TCP_INFO, (&inbuf) as unsafe::Pointer as &byte, unsafe::sizeof(inbuf) as uint32, (&outbuf) as unsafe::Pointer as &byte, unsafe::sizeof(outbuf) as uint32, &cbbr, &ov, 0)
         if err != nil and not errors::is(err, syscall::ERROR_IO_PENDING) {
-            t.common.fatalf("could not perform the WSAIoctl: %v", err)
+            t.fatalf("could not perform the WSAIoctl: %v", err)
         }
     }
     if err != nil and errors::is(err, syscall::ERROR_IO_PENDING) {
         {
             let (res, err) = syscall::wait_for_single_object(ov.h_event, syscall::INFINITE)
             if res != 0 {
-                t.common.fatalf("waiting for the completion of the overlapped IO failed: %v", err)
+                t.fatalf("waiting for the completion of the overlapped IO failed: %v", err)
             }
         }
     }
@@ -82,6 +83,7 @@ struct TCP_INFO_v0 {
     export syn_retrans: uint8,
 }
 
+//go:linkname new_fd internal/poll.newFD
 function new_fd(t: testing::TB, h: syscall::Handle, kind: string, overlapped: boolean) -> &poll::FD {
     let mutable fd = poll::FD { sysfd: h, is_stream: true, zero_read_is_eof: true }
     let err = fd.init(kind, overlapped)
@@ -95,6 +97,7 @@ function new_fd(t: testing::TB, h: syscall::Handle, kind: string, overlapped: bo
     return &fd
 }
 
+//go:linkname new_file internal/poll.newFile
 function new_file(t: testing::TB, name: string, overlapped: boolean) -> &poll::FD {
     let (namep, mutable err) = syscall::utf16_ptr_from_string(name)
     if err != nil {
@@ -122,52 +125,57 @@ function new_file(t: testing::TB, name: string, overlapped: boolean) -> &poll::F
     return new_fd(t, h, kind, overlapped)
 }
 
+//go:linkname test_file_skips_completion_port_on_success internal/poll.TestFileSkipsCompletionPortOnSuccess
 export function test_file_skips_completion_port_on_success(mutable t: &testing::T) {
     t.parallel()
-    let fd = new_file(t, filepath::join(t.common.temp_dir(), "foo"), true)
+    let fd = new_file(t, filepath::join(t.temp_dir(), "foo"), true)
     if not poll::skips_completion_port_on_success(fd) {
-        t.common.fatal("expected file handles to skip completion port on success")
+        t.fatal("expected file handles to skip completion port on success")
     }
 }
 
+//go:linkname test_socket_skips_completion_port_on_success internal/poll.TestSocketSkipsCompletionPortOnSuccess
 export function test_socket_skips_completion_port_on_success(mutable t: &testing::T) {
     t.parallel()
     let (s, err) = windows::wsa_socket(syscall::AF_INET, syscall::SOCK_STREAM, syscall::IPPROTO_TCP, nil, 0, windows::WSA_FLAG_OVERLAPPED)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let fd = new_fd(t, s, "tcp", true)
     if not poll::skips_completion_port_on_success(fd) {
-        t.common.fatal("expected socket handles to skip completion port on success")
+        t.fatal("expected socket handles to skip completion port on success")
     }
 }
 
+//go:linkname benchmark_read_overlapped internal/poll.BenchmarkReadOverlapped
 export function benchmark_read_overlapped(b: &testing::B) {
     benchmark_read(b, true)
 }
 
+//go:linkname benchmark_read_sync internal/poll.BenchmarkReadSync
 export function benchmark_read_sync(b: &testing::B) {
     benchmark_read(b, false)
 }
 
+//go:linkname benchmark_read internal/poll.benchmarkRead
 function benchmark_read(mutable b: &testing::B, overlapped: boolean) {
-    let name = filepath::join(b.common.temp_dir(), "foo")
+    let name = filepath::join(b.temp_dir(), "foo")
     const CONTENT = "hello world"
     let err = os::write_file(name, CONTENT as [byte], 0o644)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable file = new_file(b, name, overlapped)
-    let buf: [byte; 11] = ([byte; 11])::zero()
+    let buf: [byte; CONTENT.length()] = ([byte; 11])::zero()
     while b.loop() {
         let (_, err) = io::read_full(file, buf[..])
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         {
             let (_, err) = file.seek(0, io::SEEK_START)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
         }
     }

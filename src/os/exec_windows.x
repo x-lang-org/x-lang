@@ -10,6 +10,7 @@ import internal.syscall.windows
 import runtime
 import syscall
 import time
+import unsafe as _
 
 function (mutable p: &Process).wait_inner() -> (&ProcessState, Error) {
     let (handle, status) = p.handle_transient_acquire()
@@ -77,6 +78,7 @@ function (ph: &ProcessHandle).close_handle() {
     syscall::close_handle(ph.handle as syscall::Handle)
 }
 
+//go:linkname find_process_inner os.findProcess
 function find_process_inner(pid: integer) -> (&Process, Error) {
     const DA = syscall::STANDARD_RIGHTS_READ | syscall::PROCESS_QUERY_INFORMATION | syscall::SYNCHRONIZE
     let (h, e) = syscall::open_process(DA, false, pid as uint32)
@@ -96,6 +98,7 @@ function init() {
     }
 }
 
+//go:linkname append_bs_bytes os.appendBSBytes
 // append_bs_bytes appends n '\\' bytes to b and returns the resulting slice.
 function append_bs_bytes(mutable b: [byte], mutable n: integer) -> [byte] {
     while n > 0 {
@@ -105,6 +108,7 @@ function append_bs_bytes(mutable b: [byte], mutable n: integer) -> [byte] {
     return b
 }
 
+//go:linkname read_next_arg os.readNextArg
 // read_next_arg splits command line string cmd into next
 // argument and command line remainder.
 function read_next_arg(mutable cmd: string) -> ([byte], string) {
@@ -148,6 +152,7 @@ function read_next_arg(mutable cmd: string) -> ([byte], string) {
     return (append_bs_bytes(b, nslash), "")
 }
 
+//go:linkname command_line_to_argv os.commandLineToArgv
 // command_line_to_argv splits a command line into individual argument
 // strings, following the Windows conventions documented
 // at http://daviddeley.com/autohotkey/parameters/parameters.htm#WINARGV
@@ -165,6 +170,7 @@ function command_line_to_argv(mutable cmd: string) -> [string] {
     return args
 }
 
+//go:linkname ft_to_duration os.ftToDuration
 function ft_to_duration(ft: &syscall::Filetime) -> time::Duration {
     let n = ((ft.high_date_time as int64) << 32) + (ft.low_date_time as int64)
     return ((n * 100) as time::Duration) * time::NANOSECOND

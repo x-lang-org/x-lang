@@ -23,7 +23,7 @@ struct LossState {
     rtt: RttState,
     pacer: PacerState,
     cc: &CcReno,
-    spaces: [struct { sent_packet_list: SentPacketList, max_acked: PacketNumber, last_ack_eliciting: PacketNumber }; 3],
+    spaces: [struct { sent_packet_list: SentPacketList, max_acked: PacketNumber, last_ack_eliciting: PacketNumber }; NUMBER_SPACE_COUNT],
     ack_frame_rtt: time::Duration,
     ack_frame_contains_ack_eliciting: boolean,
 }
@@ -249,9 +249,9 @@ function (mutable c: &LossState).receive_ack_end(now: time::Time, mutable log: &
     if log_enabled(log, Q_LOG_LEVEL_PACKET) {
         let mutable ssthresh = slog::Attr {}
         if c.cc.slow_start_threshold != math::MAX_INT {
-            ssthresh = slog::int("ssthresh", c.cc.slow_start_threshold)
+            ssthresh = slog::int_val("ssthresh", c.cc.slow_start_threshold)
         }
-        log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:metrics_updated", slog::duration("min_rtt", c.rtt.min_rtt), slog::duration("smoothed_rtt", c.rtt.smoothed_rtt), slog::duration("latest_rtt", c.rtt.latest_rtt), slog::duration("rtt_variance", c.rtt.rttvar), slog::int("congestion_window", c.cc.congestion_window), slog::int("bytes_in_flight", c.cc.bytes_in_flight), ssthresh)
+        log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:metrics_updated", slog::duration("min_rtt", c.rtt.min_rtt), slog::duration("smoothed_rtt", c.rtt.smoothed_rtt), slog::duration("latest_rtt", c.rtt.latest_rtt), slog::duration("rtt_variance", c.rtt.rttvar), slog::int_val("congestion_window", c.cc.congestion_window), slog::int_val("bytes_in_flight", c.cc.bytes_in_flight), ssthresh)
     }
 }
 
@@ -433,5 +433,5 @@ function (c: &LossState).pto_base_period() -> time::Duration {
 }
 
 function log_bytes_in_flight(mutable log: &slog::Logger, bytes_in_flight: integer) {
-    log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:metrics_updated", slog::int("bytes_in_flight", bytes_in_flight))
+    log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:metrics_updated", slog::int_val("bytes_in_flight", bytes_in_flight))
 }

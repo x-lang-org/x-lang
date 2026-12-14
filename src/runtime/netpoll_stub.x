@@ -7,22 +7,30 @@
 module runtime
 
 import internal.runtime.atomic
+import unsafe as _
 
-let mutable netpoll_inited = atomic::Uint32 {}
+//go:linkname netpoll_inited runtime.netpollInited
+let mutable netpoll_inited: atomic::Uint32
 
-let mutable netpoll_stub_lock = Mutex {}
+//go:linkname netpoll_stub_lock runtime.netpollStubLock
+let mutable netpoll_stub_lock: Mutex
 
-let mutable netpoll_note = Note {}
+//go:linkname netpoll_note runtime.netpollNote
+let mutable netpoll_note: Note
 
+//go:linkname netpoll_broken_lock runtime.netpollBrokenLock
 // netpollBroken, protected by netpollBrokenLock, avoids a double notewakeup.
-let mutable netpoll_broken_lock = Mutex {}
+let mutable netpoll_broken_lock: Mutex
 
-let mutable netpoll_broken: boolean = false
+//go:linkname netpoll_broken runtime.netpollBroken
+let mutable netpoll_broken: boolean
 
+//go:linkname netpoll_generic_init runtime.netpollGenericInit
 function netpoll_generic_init() {
     netpoll_inited.store(1)
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 function netpoll_break() {
     lock(&netpoll_broken_lock)
     let broken = netpoll_broken
@@ -55,9 +63,11 @@ function netpollinited() -> boolean {
     return netpoll_inited.load() != 0
 }
 
+//go:linkname netpoll_any_waiters runtime.netpollAnyWaiters
 function netpoll_any_waiters() -> boolean {
     return false
 }
 
+//go:linkname netpoll_adjust_waiters runtime.netpollAdjustWaiters
 function netpoll_adjust_waiters(delta: int32) {
 }

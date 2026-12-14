@@ -28,7 +28,7 @@ struct MoveLoadBenchS {
     h: MoveLoadBenchHandle<MoveLoadBenchBig>,
 }
 
-let mutable move_load_bench_sink: int8 = 0
+let mutable move_load_bench_sink: int8
 
 function move_load_bench_typ_via_value(s: MoveLoadBenchS) -> int8 {
     return s.h.value().typ

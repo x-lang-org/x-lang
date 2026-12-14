@@ -54,11 +54,11 @@ function test(mutable t: &testing::T, name: string, cipher_text: [byte], xor: ([
     defer function() {
         let err = recover()
         if err == nil {
-            t.common.errorf("%v XORKeyStream expected to panic on len(dst) < len(src), but didn't", name)
+            t.errorf("%v XORKeyStream expected to panic on len(dst) < len(src), but didn't", name)
         }
         const PLAIN = "0123456789"
         if plain_text[shorter_len] == PLAIN[shorter_len] {
-            t.common.errorf("%v XORKeyStream did out of bounds write, want %v, got %v", name, want, plain_text as string)
+            t.errorf("%v XORKeyStream did out of bounds write, want %v, got %v", name, want, plain_text as string)
         }
     }()
     xor(plain_text[..<shorter_len], cipher_text)

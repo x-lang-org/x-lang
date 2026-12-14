@@ -155,12 +155,12 @@ function (mutable l: &Linker).reloc_obj(mutable pr: &PkgReader, mutable idx: Ind
         l.reloc_common(pr, wext, pkgbits::SECTION_OBJ_EXT, idx)
     }
     if obj != nil {
-        if obj.mini_expr.mini_node.op() == ir::ONAME and obj.class == ir::PFUNC {
+        if obj.op() == ir::ONAME and obj.class == ir::PFUNC {
             l.export_body(obj, local)
         }
-        if obj.mini_expr.mini_node.op() == ir::OTYPE and not obj.alias() {
+        if obj.op() == ir::OTYPE and not obj.alias() {
             {
-                let mutable typ = obj.mini_expr.type()
+                let mutable typ = obj.type()
                 if not typ.is_interface() {
                     for method in typ.methods() {
                         l.export_body(assert_as<&ir::Name>(method.nname), local)
@@ -178,7 +178,7 @@ function (mutable l: &Linker).reloc_obj(mutable pr: &PkgReader, mutable idx: Ind
 // type aliases, a method may be imported, but still available on a
 // locally declared type.)
 function (mutable l: &Linker).export_body(mutable obj: &ir::Name, local: boolean) {
-    assert(obj.mini_expr.mini_node.op() == ir::ONAME and obj.class == ir::PFUNC)
+    assert(obj.op() == ir::ONAME and obj.class == ir::PFUNC)
     let fn = obj.func
     if fn.inl == nil {
         return
@@ -191,7 +191,7 @@ function (mutable l: &Linker).export_body(mutable obj: &ir::Name, local: boolean
     {
         let (_, ok) = l.bodies[sym]
         if ok {
-            base::assertf_at(obj.mini_expr.type().recv() != nil, obj.mini_expr.mini_node.pos(), "expected method: %v", obj)
+            base::assertf_at(obj.type().recv() != nil, obj.pos(), "expected method: %v", obj)
             return
         }
     }
@@ -234,7 +234,7 @@ function (mutable l: &Linker).reloc_func_ext(mutable w: &pkgbits::Encoder, mutab
     }
     w.bool(true)
     w.uint64(name.func.abi as uint64)
-    for f in name.mini_expr.type().recv_params() {
+    for f in name.type().recv_params() {
         w.string(f.note)
     }
     {
@@ -252,7 +252,7 @@ function (mutable l: &Linker).reloc_func_ext(mutable w: &pkgbits::Encoder, mutab
 
 function (mutable l: &Linker).reloc_type_ext(mutable w: &pkgbits::Encoder, mutable name: &ir::Name) {
     w.sync(pkgbits::SYNC_TYPE_EXT)
-    let mutable typ = name.mini_expr.type()
+    let mutable typ = name.type()
     l.pragma_flag(w, name.pragma())
     l.lsym_idx(w, "", reflectdata::type_linksym(typ))
     l.lsym_idx(w, "", reflectdata::type_linksym(typ.ptr_to()))

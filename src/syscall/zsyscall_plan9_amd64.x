@@ -7,6 +7,7 @@ module syscall
 
 import unsafe
 
+//go:linkname fd2path_inner syscall.fd2path
 function fd2path_inner(fd: integer, mutable buf: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -22,6 +23,7 @@ function fd2path_inner(fd: integer, mutable buf: [byte]) -> Error {
     return err
 }
 
+//go:linkname pipe_inner syscall.pipe
 function pipe_inner(p: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (r0, _, e1) = syscall(SYS_PIPE, p as unsafe::Pointer as uintptr, 0, 0)
@@ -31,6 +33,7 @@ function pipe_inner(p: &[int32; 2]) -> Error {
     return err
 }
 
+//go:linkname await_val_inner syscall.await
 function await_val_inner(mutable s: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -48,6 +51,7 @@ function await_val_inner(mutable s: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname open_inner syscall.open
 function open_inner(path: string, mode: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -64,6 +68,7 @@ function open_inner(path: string, mode: integer) -> (integer, Error) {
     return (fd, err)
 }
 
+//go:linkname create_inner syscall.create
 function create_inner(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -80,6 +85,7 @@ function create_inner(path: string, mode: integer, perm: uint32) -> (integer, Er
     return (fd, err)
 }
 
+//go:linkname remove_inner syscall.remove
 function remove_inner(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -94,6 +100,7 @@ function remove_inner(path: string) -> Error {
     return err
 }
 
+//go:linkname stat_inner syscall.stat
 function stat_inner(path: string, mutable edir: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -116,6 +123,7 @@ function stat_inner(path: string, mutable edir: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname bind_inner syscall.bind
 function bind_inner(name: string, old: string, flag: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -135,6 +143,7 @@ function bind_inner(name: string, old: string, flag: integer) -> Error {
     return err
 }
 
+//go:linkname mount_inner syscall.mount
 function mount_inner(fd: integer, afd: integer, old: string, flag: integer, aname: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -154,6 +163,7 @@ function mount_inner(fd: integer, afd: integer, old: string, flag: integer, anam
     return err
 }
 
+//go:linkname wstat_inner syscall.wstat
 function wstat_inner(path: string, mutable edir: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -174,6 +184,7 @@ function wstat_inner(path: string, mutable edir: [byte]) -> Error {
     return err
 }
 
+//go:linkname chdir_inner syscall.chdir
 function chdir_inner(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -188,6 +199,7 @@ function chdir_inner(path: string) -> Error {
     return err
 }
 
+//go:linkname dup syscall.Dup
 export function dup(oldfd: integer, newfd: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -199,6 +211,7 @@ export function dup(oldfd: integer, newfd: integer) -> (integer, Error) {
     return (fd, err)
 }
 
+//go:linkname pread syscall.Pread
 export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -216,6 +229,7 @@ export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer
     return (n, err)
 }
 
+//go:linkname pwrite syscall.Pwrite
 export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -233,6 +247,7 @@ export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (intege
     return (n, err)
 }
 
+//go:linkname close syscall.Close
 export function close(fd: integer) -> Error {
     let mutable err: Error = nil
     let (r0, _, e1) = syscall(SYS_CLOSE, fd as uintptr, 0, 0)
@@ -242,6 +257,7 @@ export function close(fd: integer) -> Error {
     return err
 }
 
+//go:linkname fstat syscall.Fstat
 export function fstat(fd: integer, mutable edir: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -259,6 +275,7 @@ export function fstat(fd: integer, mutable edir: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname fwstat syscall.Fwstat
 export function fwstat(fd: integer, mutable edir: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil

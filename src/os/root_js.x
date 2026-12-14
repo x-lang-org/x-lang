@@ -9,7 +9,9 @@ module os
 import errors
 import slices
 import syscall
+import unsafe as _
 
+//go:linkname check_path_escapes os.checkPathEscapes
 // check_path_escapes reports whether name escapes the root.
 // Due to the lack of openat, checkPathEscapes is subject to TOCTOU races
 // when symlinks change during the resolution process.
@@ -17,6 +19,7 @@ function check_path_escapes(r: &Root, name: string) -> Error {
     return check_path_escapes_internal(r, name, false)
 }
 
+//go:linkname check_path_escapes_lstat os.checkPathEscapesLstat
 // check_path_escapes_lstat reports whether name escapes the root.
 // It does not resolve symlinks in the final path component.
 // Due to the lack of openat, checkPathEscapes is subject to TOCTOU races
@@ -25,7 +28,8 @@ function check_path_escapes_lstat(r: &Root, name: string) -> Error {
     return check_path_escapes_internal(r, name, true)
 }
 
-function check_path_escapes_internal(mutable r: &Root, name: string, lstat: boolean) -> Error {
+//go:linkname check_path_escapes_internal os.checkPathEscapesInternal
+function check_path_escapes_internal(mutable r: &Root, name: string, lstat_1: boolean) -> Error {
     if r.root.closed.load() {
         return err_closed
     }
@@ -56,7 +60,7 @@ function check_path_escapes_internal(mutable r: &Root, name: string, lstat: bool
         }
         let part = parts[i]
         if i == parts.length() - 1 {
-            if lstat and not ends_in_slash {
+            if lstat_1 and not ends_in_slash {
                 break
             }
         }

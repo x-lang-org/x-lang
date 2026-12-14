@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/field/fe_amd64_noasm.go
 module field
 
+import unsafe as _
+
+//go:linkname fe_mul crypto/internal/fips140/edwards25519/field.feMul
 function fe_mul(v: &Element, x: &Element, y: &Element) {
     fe_mul_generic(v, x, y)
 }

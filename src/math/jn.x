@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/jn.go
 module math
 
+import unsafe as _
+
+//go:linkname jn math.Jn
 // jn returns the order-n Bessel function of the first kind.
 // Special cases are:
 // Jn(n, ±Inf) = 0
@@ -149,6 +152,7 @@ export function jn(mutable n: integer, mutable x: float) -> float {
     return b
 }
 
+//go:linkname yn math.Yn
 // yn returns the order-n Bessel function of the second kind.
 // Special cases are:
 // Yn(n, +Inf) = 0

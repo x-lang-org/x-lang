@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/atanh.go
 module math
 
+import unsafe as _
+
+//go:linkname atanh math.Atanh
 // atanh returns the inverse hyperbolic tangent of x.
 // Special cases are:
 // Atanh(1) = +Inf
@@ -19,6 +22,7 @@ export function atanh(x: float) -> float {
     return atanh_inner(x)
 }
 
+//go:linkname atanh_inner math.atanh
 function atanh_inner(mutable x: float) -> float {
     const NEAR_ZERO = 1.0 / (1 << 28)
     when {

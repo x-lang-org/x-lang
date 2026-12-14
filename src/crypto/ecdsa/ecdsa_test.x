@@ -69,10 +69,10 @@ export function test_key_generation(t: &testing::T) {
 function test_key_generation_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let (priv, err) = generate_key(c, rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not c.is_on_curve(priv.public_key.x, priv.public_key.y) {
-        t.common.errorf("public key invalid: %s", err)
+        t.errorf("public key invalid: %s", err)
     }
 }
 
@@ -85,15 +85,15 @@ function test_sign_and_verify_inner(mutable t: &testing::T, c: elliptic::Curve) 
     let mutable hashed = "testing" as [byte]
     let (r, s, err) = sign(rand::reader, priv, hashed)
     if err != nil {
-        t.common.errorf("error signing: %s", err)
+        t.errorf("error signing: %s", err)
         return
     }
     if not verify(&priv.public_key, hashed, r, s) {
-        t.common.errorf("Verify failed")
+        t.errorf("Verify failed")
     }
     hashed[0] ^= 0xff
     if verify(&priv.public_key, hashed, r, s) {
-        t.common.errorf("Verify always works!")
+        t.errorf("Verify always works!")
     }
 }
 
@@ -108,51 +108,51 @@ export function test_empty_hash_rejection(t: &testing::T) {
 function test_empty_hash_rejection_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let (mutable priv, err) = generate_key(c, rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t.run("SignASN1", function(mutable t: &testing::T) {
         let (_, mutable err) = sign_asn1(rand::reader, priv, nil)
         if err == nil {
-            t.common.fatal("SignASN1 with nil hash should fail")
+            t.fatal("SignASN1 with nil hash should fail")
         }
         if not strings::contains(err.error(), "cannot be empty") {
-            t.common.errorf("unexpected error: %v", err)
+            t.errorf("unexpected error: %v", err)
         }
         (_, err) = sign_asn1(rand::reader, priv, [])
         if err == nil {
-            t.common.fatal("SignASN1 with empty hash should fail")
+            t.fatal("SignASN1 with empty hash should fail")
         }
         if not strings::contains(err.error(), "cannot be empty") {
-            t.common.errorf("unexpected error: %v", err)
+            t.errorf("unexpected error: %v", err)
         }
     })
     t.run("Sign", function(mutable t: &testing::T) {
         let (_, mutable err) = priv.sign(rand::reader, nil, nil)
         if err == nil {
-            t.common.fatal("Sign with nil hash should fail")
+            t.fatal("Sign with nil hash should fail")
         }
         if not strings::contains(err.error(), "cannot be empty") {
-            t.common.errorf("unexpected error: %v", err)
+            t.errorf("unexpected error: %v", err)
         }
         (_, err) = priv.sign(rand::reader, [], nil)
         if err == nil {
-            t.common.fatal("Sign with empty hash should fail")
+            t.fatal("Sign with empty hash should fail")
         }
         if not strings::contains(err.error(), "cannot be empty") {
-            t.common.errorf("unexpected error: %v", err)
+            t.errorf("unexpected error: %v", err)
         }
     })
     t.run("SignDeterministic", function(mutable t: &testing::T) {
         {
             let (_, err) = priv.sign(nil, nil, nil)
             if err == nil {
-                t.common.error("deterministic Sign with nil hash should fail")
+                t.error("deterministic Sign with nil hash should fail")
             }
         }
         {
             let (_, err) = priv.sign(nil, [], nil)
             if err == nil {
-                t.common.error("deterministic Sign with empty hash should fail")
+                t.error("deterministic Sign with empty hash should fail")
             }
         }
     })
@@ -160,13 +160,13 @@ function test_empty_hash_rejection_inner(mutable t: &testing::T, c: elliptic::Cu
         let hash = "test hash" as [byte]
         let (sig, err) = sign_asn1(rand::reader, priv, hash)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if verify_asn1(&priv.public_key, nil, sig) {
-            t.common.error("VerifyASN1 with nil hash should return false")
+            t.error("VerifyASN1 with nil hash should return false")
         }
         if verify_asn1(&priv.public_key, [], sig) {
-            t.common.error("VerifyASN1 with empty hash should return false")
+            t.error("VerifyASN1 with empty hash should return false")
         }
     })
 }
@@ -176,15 +176,15 @@ function test_sign_and_verify_asn1_inner(mutable t: &testing::T, c: elliptic::Cu
     let mutable hashed = "testing" as [byte]
     let (sig, err) = sign_asn1(rand::reader, priv, hashed)
     if err != nil {
-        t.common.errorf("error signing: %s", err)
+        t.errorf("error signing: %s", err)
         return
     }
     if not verify_asn1(&priv.public_key, hashed, sig) {
-        t.common.errorf("VerifyASN1 failed")
+        t.errorf("VerifyASN1 failed")
     }
     hashed[0] ^= 0xff
     if verify_asn1(&priv.public_key, hashed, sig) {
-        t.common.errorf("VerifyASN1 always works!")
+        t.errorf("VerifyASN1 always works!")
     }
 }
 
@@ -195,43 +195,43 @@ export function test_sign_hash_length(t: &testing::T) {
 function test_sign_hash_length_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let (mutable priv, err) = generate_key(c, rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let digest = sha256::sum256("message" as [byte])
     {
         let (_, err) = priv.sign(rand::reader, digest[..], nil)
         if err != nil {
-            t.common.errorf("Sign with nil opts: %v", err)
+            t.errorf("Sign with nil opts: %v", err)
         }
     }
     {
         let (_, err) = priv.sign(rand::reader, digest[..], crypto::SHA256)
         if err != nil {
-            t.common.errorf("Sign with matching hash: %v", err)
+            t.errorf("Sign with matching hash: %v", err)
         }
     }
     {
         let (_, err) = priv.sign(rand::reader, digest[..], crypto::SHA384)
         if err == nil {
-            t.common.error("Sign with mismatched hash length should fail")
+            t.error("Sign with mismatched hash length should fail")
         }
     }
     {
         let (_, err) = priv.sign(rand::reader, digest[..<digest.length() - 1], crypto::SHA256)
         if err == nil {
-            t.common.error("Sign with short digest should fail")
+            t.error("Sign with short digest should fail")
         }
     }
     {
         let (_, err) = priv.sign(rand::reader, nil, crypto::SHA256)
         if err == nil {
-            t.common.error("Sign with empty digest should fail")
+            t.error("Sign with empty digest should fail")
         }
     }
     {
         let (_, err) = priv.sign(rand::reader, digest[..], 0 as crypto::Hash)
         if err == nil {
-            t.common.error("Sign with crypto.Hash(0) should fail")
+            t.error("Sign with crypto.Hash(0) should fail")
         }
     }
 }
@@ -245,7 +245,7 @@ function test_nonce_safety_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let mutable hashed = "testing" as [byte]
     let (mutable r0, mutable s0, mutable err) = sign(zero_reader, priv, hashed)
     if err != nil {
-        t.common.errorf("error signing: %s", err)
+        t.errorf("error signing: %s", err)
         return
     }
     hashed = "testing..." as [byte]
@@ -253,14 +253,14 @@ function test_nonce_safety_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let mutable s1: &big::Int = nil
     (r1, s1, err) = sign(zero_reader, priv, hashed)
     if err != nil {
-        t.common.errorf("error signing: %s", err)
+        t.errorf("error signing: %s", err)
         return
     }
     if s0.cmp(s1) == 0 {
-        t.common.errorf("the signatures on two different messages were the same")
+        t.errorf("the signatures on two different messages were the same")
     }
     if r0.cmp(r1) == 0 {
-        t.common.errorf("the nonce used for two different messages was the same")
+        t.errorf("the nonce used for two different messages was the same")
     }
 }
 
@@ -284,21 +284,21 @@ function test_indcca_inner(mutable t: &testing::T, c: elliptic::Curve) {
     let hashed = "testing" as [byte]
     let (mutable r0, mutable s0, mutable err) = sign(rand::reader, priv, hashed)
     if err != nil {
-        t.common.errorf("error signing: %s", err)
+        t.errorf("error signing: %s", err)
         return
     }
     let mutable r1: &big::Int = nil
     let mutable s1: &big::Int = nil
     (r1, s1, err) = sign(rand::reader, priv, hashed)
     if err != nil {
-        t.common.errorf("error signing: %s", err)
+        t.errorf("error signing: %s", err)
         return
     }
     if s0.cmp(s1) == 0 {
-        t.common.errorf("two signatures of the same message produced the same result")
+        t.errorf("two signatures of the same message produced the same result")
     }
     if r0.cmp(r1) == 0 {
-        t.common.errorf("two signatures of the same message produced the same nonce")
+        t.errorf("two signatures of the same message produced the same nonce")
     }
 }
 
@@ -320,7 +320,7 @@ function test_vectors_inner(mutable t: &testing::T) {
     }
     let (f, err) = os::open("testdata/SigVer.rsp.bz2")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = bufio::new_reader(bzip2::new_reader(f))
     let mutable line_no = 1
@@ -336,11 +336,11 @@ function test_vectors_inner(mutable t: &testing::T) {
             if err == io::eof {
                 break
             }
-            t.common.fatalf("error reading from input: %s", err)
+            t.fatalf("error reading from input: %s", err)
         }
         line_no += 1
         if not strings::has_suffix(line, "\r\n") {
-            t.common.fatalf("bad line ending (expected \\r\\n) on line %d", line_no)
+            t.fatalf("bad line ending (expected \\r\\n) on line %d", line_no)
         }
         line = line[..<line.length() - 2]
         if line.length() == 0 or line[0] == '#' {
@@ -396,7 +396,7 @@ function test_vectors_inner(mutable t: &testing::T) {
                 {
                     (msg, err) = hex::decode_string(line[6..])
                     if err != nil {
-                        t.common.fatalf("failed to decode message on line %d: %s", line_no, err)
+                        t.fatalf("failed to decode message on line %d: %s", line_no, err)
                     }
                 }
             }
@@ -418,11 +418,11 @@ function test_vectors_inner(mutable t: &testing::T) {
                 h.write(msg)
                 let hashed = h.sum(hashed[..<0])
                 if verify(pub, hashed, r, s) != expected {
-                    t.common.fatalf("incorrect result on line %d", line_no)
+                    t.fatalf("incorrect result on line %d", line_no)
                 }
             }
             _ => {
-                t.common.fatalf("unknown variable on line %d: %s", line_no, line)
+                t.fatalf("unknown variable on line %d: %s", line_no, line)
             }
         }
     }
@@ -435,14 +435,14 @@ export function test_negative_inputs(t: &testing::T) {
 function test_negative_inputs_inner(mutable t: &testing::T, curve: elliptic::Curve) {
     let (mutable key, err) = generate_key(curve, rand::reader)
     if err != nil {
-        t.common.errorf("failed to generate key")
+        t.errorf("failed to generate key")
     }
     let hash: [byte; 32] = ([byte; 32])::zero()
     let mutable r = (&big::Int {}).set_int64(1)
     r.lsh(r, 550)
     r.neg(r)
     if verify(&key.public_key, hash[..], r, r) {
-        t.common.errorf("bogus signature accepted")
+        t.errorf("bogus signature accepted")
     }
 }
 
@@ -463,7 +463,7 @@ function test_zero_hash_signature_inner(mutable t: &testing::T, curve: elliptic:
         panic(err)
     }
     if not verify(&priv_key.public_key, zero_hash, r, s) {
-        t.common.errorf("zero hash signature verify failed for %T", curve)
+        t.errorf("zero hash signature verify failed for %T", curve)
     }
 }
 
@@ -477,7 +477,7 @@ function test_zero_signature_inner(mutable t: &testing::T, curve: elliptic::Curv
         panic(err)
     }
     if verify(&priv_key.public_key, ([byte])::with_length(64), big::new_int(0), big::new_int(0)) {
-        t.common.errorf("Verify with r,s=0 succeeded: %T", curve)
+        t.errorf("Verify with r,s=0 succeeded: %T", curve)
     }
 }
 
@@ -499,7 +499,7 @@ function test_negative_signature_inner(mutable t: &testing::T, curve: elliptic::
     }
     r = r.neg(r)
     if verify(&priv_key.public_key, zero_hash, r, s) {
-        t.common.errorf("Verify with r=-r succeeded: %T", curve)
+        t.errorf("Verify with r=-r succeeded: %T", curve)
     }
 }
 
@@ -521,7 +521,7 @@ function test_r_plus_n_signature_inner(mutable t: &testing::T, curve: elliptic::
     }
     r = r.add(r, curve.params().n)
     if verify(&priv_key.public_key, zero_hash, r, s) {
-        t.common.errorf("Verify with r=r+n succeeded: %T", curve)
+        t.errorf("Verify with r=r+n succeeded: %T", curve)
     }
 }
 
@@ -543,7 +543,7 @@ function test_r_minus_n_signature_inner(mutable t: &testing::T, curve: elliptic:
     }
     r = r.sub(r, curve.params().n)
     if verify(&priv_key.public_key, zero_hash, r, s) {
-        t.common.errorf("Verify with r=r-n succeeded: %T", curve)
+        t.errorf("Verify with r=r-n succeeded: %T", curve)
     }
 }
 
@@ -572,15 +572,15 @@ function test_rfc6979_inner(mutable t: &testing::T, curve: elliptic::Curve, d: s
     let h = sha256::sum256(msg as [byte])
     let (sig, mutable err) = priv.sign(nil, h[..], crypto::SHA256)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable expected: [byte] = nil
     (expected, err) = encode_signature(from_hex(r).bytes(), from_hex(s).bytes())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(sig, expected) {
-        t.common.errorf("signature mismatch:\n got: %x\nwant: %x", sig, expected)
+        t.errorf("signature mismatch:\n got: %x\nwant: %x", sig, expected)
     }
 }
 
@@ -610,64 +610,64 @@ export function test_parse_and_bytes_round_trip(t: &testing::T) {
 }
 
 function test_parse_and_bytes_round_trip_inner(mutable t: &testing::T, curve: elliptic::Curve) {
-    if strings::has_suffix(t.common.name(), "/Generic") {
-        t.common.skip("these methods don't support generic curves")
+    if strings::has_suffix(t.name(), "/Generic") {
+        t.skip("these methods don't support generic curves")
     }
     let (mutable priv, _) = generate_key(curve, rand::reader)
     let (b, mutable err) = priv.public_key.bytes()
     if err != nil {
-        t.common.fatalf("failed to serialize private key's public key: %v", err)
+        t.fatalf("failed to serialize private key's public key: %v", err)
     }
     if b[0] != 4 {
-        t.common.fatalf("public key bytes doesn't start with 0x04 (uncompressed format)")
+        t.fatalf("public key bytes doesn't start with 0x04 (uncompressed format)")
     }
-    let mutable p: &ecdsa::PublicKey = nil
+    let mutable p: &ecdsa_pkg::PublicKey = nil
     (p, err) = parse_uncompressed_public_key(curve, b)
     if err != nil {
-        t.common.fatalf("failed to parse private key's public key: %v", err)
+        t.fatalf("failed to parse private key's public key: %v", err)
     }
     if not priv.public_key.equal(p) {
-        t.common.errorf("parsed private key's public key doesn't match original")
+        t.errorf("parsed private key's public key doesn't match original")
     }
     let mutable bk: [byte] = nil
     (bk, err) = priv.bytes()
     if err != nil {
-        t.common.fatalf("failed to serialize private key: %v", err)
+        t.fatalf("failed to serialize private key: %v", err)
     }
-    let mutable k: &ecdsa::PrivateKey = nil
+    let mutable k: &ecdsa_pkg::PrivateKey = nil
     (k, err) = parse_raw_private_key(curve, bk)
     if err != nil {
-        t.common.fatalf("failed to parse private key: %v", err)
+        t.fatalf("failed to parse private key: %v", err)
     }
     if not priv.equal(k) {
-        t.common.errorf("parsed private key doesn't match original")
+        t.errorf("parsed private key doesn't match original")
     }
     if curve != elliptic::p224() {
         let (mutable priv_ecdh, mutable err) = priv.ecdh()
         if err != nil {
-            t.common.fatalf("failed to convert private key to ECDH: %v", err)
+            t.fatalf("failed to convert private key to ECDH: %v", err)
         }
         let mutable pp: &ecdh::PublicKey = nil
         (pp, err) = priv_ecdh.curve().new_public_key(b)
         if err != nil {
-            t.common.fatalf("failed to parse with ECDH: %v", err)
+            t.fatalf("failed to parse with ECDH: %v", err)
         }
         if not priv_ecdh.public_key().equal(pp) {
-            t.common.errorf("parsed ECDH public key doesn't match original")
+            t.errorf("parsed ECDH public key doesn't match original")
         }
         if not bytes::equal(b, pp.bytes()) {
-            t.common.errorf("encoded ECDH public key doesn't match Bytes")
+            t.errorf("encoded ECDH public key doesn't match Bytes")
         }
         let mutable kk: &ecdh::PrivateKey = nil
         (kk, err) = priv_ecdh.curve().new_private_key(bk)
         if err != nil {
-            t.common.fatalf("failed to parse with ECDH: %v", err)
+            t.fatalf("failed to parse with ECDH: %v", err)
         }
         if not priv_ecdh.equal(kk) {
-            t.common.errorf("parsed ECDH private key doesn't match original")
+            t.errorf("parsed ECDH private key doesn't match original")
         }
         if not bytes::equal(bk, kk.bytes()) {
-            t.common.errorf("encoded ECDH private key doesn't match Bytes")
+            t.errorf("encoded ECDH private key doesn't match Bytes")
         }
     }
 }
@@ -682,14 +682,14 @@ function test_invalid_public_keys_inner(mutable t: &testing::T, curve: elliptic:
         {
             let (_, err) = k.bytes()
             if err == nil {
-                t.common.errorf("PublicKey.Bytes accepted infinity")
+                t.errorf("PublicKey.Bytes accepted infinity")
             }
         }
         let mutable b: [byte] = [0]
         {
             let (_, err) = parse_uncompressed_public_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseUncompressedPublicKey accepted infinity")
+                t.errorf("ParseUncompressedPublicKey accepted infinity")
             }
         }
         b = ([byte])::with_length(1 + 2 * (curve.params().bit_size + 7) / 8)
@@ -697,7 +697,7 @@ function test_invalid_public_keys_inner(mutable t: &testing::T, curve: elliptic:
         {
             let (_, err) = parse_uncompressed_public_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseUncompressedPublicKey accepted infinity")
+                t.errorf("ParseUncompressedPublicKey accepted infinity")
             }
         }
     })
@@ -707,7 +707,7 @@ function test_invalid_public_keys_inner(mutable t: &testing::T, curve: elliptic:
         {
             let (_, err) = k.bytes()
             if err == nil {
-                t.common.errorf("PublicKey.Bytes accepted not on curve")
+                t.errorf("PublicKey.Bytes accepted not on curve")
             }
         }
         let mutable b = ([byte])::with_length(1 + 2 * (curve.params().bit_size + 7) / 8)
@@ -717,7 +717,7 @@ function test_invalid_public_keys_inner(mutable t: &testing::T, curve: elliptic:
         {
             let (_, err) = parse_uncompressed_public_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseUncompressedPublicKey accepted not on curve")
+                t.errorf("ParseUncompressedPublicKey accepted not on curve")
             }
         }
     })
@@ -727,7 +727,7 @@ function test_invalid_public_keys_inner(mutable t: &testing::T, curve: elliptic:
         {
             let (_, err) = parse_uncompressed_public_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseUncompressedPublicKey accepted compressed key")
+                t.errorf("ParseUncompressedPublicKey accepted compressed key")
             }
         }
     })
@@ -743,14 +743,14 @@ function test_invalid_private_keys_inner(mutable t: &testing::T, curve: elliptic
         {
             let (_, err) = k.bytes()
             if err == nil {
-                t.common.errorf("PrivateKey.Bytes accepted zero key")
+                t.errorf("PrivateKey.Bytes accepted zero key")
             }
         }
         let b = ([byte])::with_length((curve.params().bit_size + 7) / 8)
         {
             let (_, err) = parse_raw_private_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseRawPrivateKey accepted zero key")
+                t.errorf("ParseRawPrivateKey accepted zero key")
             }
         }
     })
@@ -761,7 +761,7 @@ function test_invalid_private_keys_inner(mutable t: &testing::T, curve: elliptic
         {
             let (_, err) = k.bytes()
             if err == nil {
-                t.common.errorf("PrivateKey.Bytes accepted overflow key")
+                t.errorf("PrivateKey.Bytes accepted overflow key")
             }
         }
         let b = ([byte])::with_length((curve.params().bit_size + 7) / 8)
@@ -769,7 +769,7 @@ function test_invalid_private_keys_inner(mutable t: &testing::T, curve: elliptic
         {
             let (_, err) = parse_raw_private_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseRawPrivateKey accepted overflow key")
+                t.errorf("ParseRawPrivateKey accepted overflow key")
             }
         }
     })
@@ -778,7 +778,7 @@ function test_invalid_private_keys_inner(mutable t: &testing::T, curve: elliptic
         {
             let (_, err) = parse_raw_private_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseRawPrivateKey accepted short key")
+                t.errorf("ParseRawPrivateKey accepted short key")
             }
         }
         b = ([byte])::with_length((curve.params().bit_size + 7) / 8)
@@ -786,7 +786,7 @@ function test_invalid_private_keys_inner(mutable t: &testing::T, curve: elliptic
         {
             let (_, err) = parse_raw_private_key(curve, b)
             if err == nil {
-                t.common.errorf("ParseRawPrivateKey accepted long key")
+                t.errorf("ParseRawPrivateKey accepted long key")
             }
         }
     })
@@ -799,13 +799,13 @@ export function test_key_generation_vectors(mutable t: &testing::T) {
     let mutable vectors: [struct { export curve: string, export seed: [byte], export pkcs8: [byte] }] = nil
     let (mutable f, err) = os::open("testdata/det-keygen.json")
     if err != nil {
-        t.common.fatalf("failed to open det-keygen.json: %v", err)
+        t.fatalf("failed to open det-keygen.json: %v", err)
     }
     defer f.close()
     {
         let err = json::new_decoder(f).decode(&vectors)
         if err != nil {
-            t.common.fatalf("failed to decode keygen.json: %v", err)
+            t.fatalf("failed to decode keygen.json: %v", err)
         }
     }
     for (i, v) in vectors {
@@ -831,7 +831,7 @@ export function test_key_generation_vectors(mutable t: &testing::T) {
                     pers = "det ECDSA key gen P-521" as [byte]
                 }
                 _ => {
-                    t.common.fatalf("unknown curve: %q", v.curve)
+                    t.fatalf("unknown curve: %q", v.curve)
                 }
             }
             let mutable drbg = ecdsa::testing_only_new_drbg(sha256::new, v.seed, nil, pers)
@@ -841,15 +841,15 @@ export function test_key_generation_vectors(mutable t: &testing::T) {
             } }
             let (priv, mutable err) = generate_key(curve, rng)
             if err != nil {
-                t.common.fatalf("GenerateKey: %v", err)
+                t.fatalf("GenerateKey: %v", err)
             }
             let mutable der: [byte] = nil
             (der, err) = x509::marshal_pkcs8_private_key(priv)
             if err != nil {
-                t.common.fatalf("MarshalPKCS8PrivateKey: %v", err)
+                t.fatalf("MarshalPKCS8PrivateKey: %v", err)
             }
             if not bytes::equal(der, v.pkcs8) {
-                t.common.errorf("PKCS8 mismatch:\n%s\nvs\n\n%s", hex::dump(der), hex::dump(v.pkcs8))
+                t.errorf("PKCS8 mismatch:\n%s\nvs\n\n%s", hex::dump(der), hex::dump(v.pkcs8))
             }
         })
     }
@@ -887,7 +887,7 @@ export function benchmark_sign(b: &testing::B) {
         let r = bufio::new_reader_size(rand::reader, 1 << 15)
         let (priv, err) = generate_key(curve, r)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         let mutable hashed = "testing" as [byte]
         b.report_allocs()
@@ -897,7 +897,7 @@ export function benchmark_sign(b: &testing::B) {
             while i < b.n {
                 let (sig, err) = sign_asn1(r, priv, hashed)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
                 hashed[0] = sig[0]
                 i += 1
@@ -911,13 +911,13 @@ export function benchmark_verify(b: &testing::B) {
         let r = bufio::new_reader_size(rand::reader, 1 << 15)
         let (mutable priv, mutable err) = generate_key(curve, r)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         let hashed = "testing" as [byte]
         let mutable sig: [byte] = nil
         (sig, err) = sign_asn1(r, priv, hashed)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         b.report_allocs()
         b.reset_timer()
@@ -925,7 +925,7 @@ export function benchmark_verify(b: &testing::B) {
             let mutable i = 0
             while i < b.n {
                 if not verify_asn1(&priv.public_key, hashed, sig) {
-                    b.common.fatal("verify failed")
+                    b.fatal("verify failed")
                 }
                 i += 1
             }
@@ -944,7 +944,7 @@ export function benchmark_generate_key(b: &testing::B) {
                 {
                     let (_, err) = generate_key(curve, r)
                     if err != nil {
-                        b.common.fatal(err)
+                        b.fatal(err)
                     }
                 }
                 i += 1

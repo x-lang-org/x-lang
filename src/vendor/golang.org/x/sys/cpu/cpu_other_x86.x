@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_other_x86.go
 module cpu
 
+import unsafe as _
+
+//go:linkname darwin_supports_avx512 golang.org/x/sys/cpu.darwinSupportsAVX512
 function darwin_supports_avx512() -> boolean {
     panic("only implemented for gc && amd64 && darwin")
 }

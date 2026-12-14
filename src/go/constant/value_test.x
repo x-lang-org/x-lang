@@ -47,7 +47,7 @@ function test_numbers_inner(mutable t: &testing::T, kind: token::Token, tests: [
     for test in tests {
         let a = strings::split(test, " = ")
         if a.length() != 2 {
-            t.common.errorf("invalid test case: %s", test)
+            t.errorf("invalid test case: %s", test)
             continue
         }
         let x = make_from_literal(a[0], kind, 0)
@@ -72,14 +72,14 @@ function test_numbers_inner(mutable t: &testing::T, kind: token::Token, tests: [
         let xk = x.kind()
         let yk = y.kind()
         if xk != yk {
-            t.common.errorf("%s: got kind %d != %d", test, xk, yk)
+            t.errorf("%s: got kind %d != %d", test, xk, yk)
             continue
         }
         if yk == UNKNOWN {
             continue
         }
         if not compare(x, token::EQL, y) {
-            t.common.errorf("%s: %s != %s", test, x, y)
+            t.errorf("%s: %s != %s", test, x, y)
         }
     }
 }
@@ -134,7 +134,7 @@ export function test_ops(mutable t: &testing::T) {
                 i = 1
             }
             _ => {
-                t.common.errorf("invalid test case: %s", test)
+                t.errorf("invalid test case: %s", test)
                 continue
             }
         }
@@ -147,15 +147,15 @@ export function test_ops(mutable t: &testing::T) {
         let got = do_op(x, op, y)
         let want = val_inner(a[i + 3])
         if not eql(got, want) {
-            t.common.errorf("%s: got %s; want %s", test, got, want)
+            t.errorf("%s: got %s; want %s", test, got, want)
             continue
         }
         if x0 != nil and not eql(x, x0) {
-            t.common.errorf("%s: x changed to %s", test, x)
+            t.errorf("%s: x changed to %s", test, x)
             continue
         }
         if not eql(y, y0) {
-            t.common.errorf("%s: y changed to %s", test, y)
+            t.errorf("%s: y changed to %s", test, y)
             continue
         }
     }
@@ -216,13 +216,13 @@ export function test_string(mutable t: &testing::T) {
         {
             let got = x.string()
             if got != test.short {
-                t.common.errorf("%s: got %q; want %q as short string", test.input, got, test.short)
+                t.errorf("%s: got %q; want %q as short string", test.input, got, test.short)
             }
         }
         {
             let got = x.exact_string()
             if got != test.exact {
-                t.common.errorf("%s: got %q; want %q as exact string", test.input, got, test.exact)
+                t.errorf("%s: got %q; want %q as exact string", test.input, got, test.exact)
             }
         }
     }
@@ -242,7 +242,7 @@ export function test_string_len(mutable t: &testing::T) {
         {
             let got = string_len(test.x)
             if got != test.want {
-                t.common.errorf("StringLen(%v): got %d; want %d", test.x, got, test.want)
+                t.errorf("StringLen(%v): got %d; want %d", test.x, got, test.want)
             }
         }
     }
@@ -318,17 +318,20 @@ let optab = {
 }
 
 function panic_handler(mutable v: &Value) {
-    when recover() is {
-        nil => {
-        }
-        string as p => {
-            *v = make_string(p)
-        }
-        Error as p => {
-            *v = make_string(p.error())
-        }
-        _ => {
-            panic(p)
+    {
+        let p = recover()
+        when p is {
+            nil => {
+            }
+            string as p => {
+                *v = make_string(p)
+            }
+            Error as p => {
+                *v = make_string(p.error())
+            }
+            _ => {
+                panic(p)
+            }
         }
     }
 }
@@ -362,7 +365,7 @@ export function test_fractions(mutable t: &testing::T) {
         let got = q.string()
         let want = x.string()
         if got != want {
-            t.common.errorf("%s: got quotient %s, want %s", x, got, want)
+            t.errorf("%s: got quotient %s, want %s", x, got, want)
         }
     }
 }
@@ -372,20 +375,20 @@ let bytes_tests = ["0", "1", "123456789", "1234567890123456789012345678901234567
 export function test_bytes(mutable t: &testing::T) {
     for test in bytes_tests {
         let x = val_inner(test)
-        let bytes = bytes(x)
-        if sign(x) == 0 and bytes.length() != 0 {
-            t.common.errorf("%s: got %v; want empty byte slice", test, bytes)
+        let bytes_1 = bytes(x)
+        if sign(x) == 0 and bytes_1.length() != 0 {
+            t.errorf("%s: got %v; want empty byte slice", test, bytes_1)
         }
         {
-            let n = bytes.length()
-            if n > 0 and bytes[n - 1] == 0 {
-                t.common.errorf("%s: got %v; want no leading 0 byte", test, bytes)
+            let n = bytes_1.length()
+            if n > 0 and bytes_1[n - 1] == 0 {
+                t.errorf("%s: got %v; want no leading 0 byte", test, bytes_1)
             }
         }
         {
-            let got = make_from_bytes(bytes)
+            let got = make_from_bytes(bytes_1)
             if not eql(got, x) {
-                t.common.errorf("%s: got %s; want %s (bytes = %v)", test, got, x, bytes)
+                t.errorf("%s: got %s; want %s (bytes = %v)", test, got, x, bytes_1)
             }
         }
     }
@@ -409,19 +412,19 @@ export function test_unknown(mutable t: &testing::T) {
             {
                 let got = binary_op(x, token::ADD, y)
                 if got.kind() != UNKNOWN {
-                    t.common.errorf("%s + %s: got %s; want %s", x, y, got, u)
+                    t.errorf("%s + %s: got %s; want %s", x, y, got, u)
                 }
             }
             {
                 let got = compare(x, token::EQL, y)
                 if got {
-                    t.common.errorf("%s == %s: got true; want false", x, y)
+                    t.errorf("%s == %s: got true; want false", x, y)
                 }
             }
             {
                 let got = compare(x, token::NEQ, y)
                 if got {
-                    t.common.errorf("%s != %s: got true; want false", x, y)
+                    t.errorf("%s != %s: got true; want false", x, y)
                 }
             }
         }
@@ -433,18 +436,18 @@ export function test_make_float64(mutable t: &testing::T) {
     for arg in [-math::MAX_FLOAT32, -10, -0.5, -zero, zero, 1, 10, 123456789.87654321e-23, 1e10, math::MAX_FLOAT64] {
         let val = make_float64(arg)
         if val.kind() != FLOAT {
-            t.common.errorf("%v: got kind = %d; want %d", arg, val.kind(), FLOAT)
+            t.errorf("%v: got kind = %d; want %d", arg, val.kind(), FLOAT)
         }
         let (got, exact) = float64_val(val)
         if not exact or math::float64bits(got) != math::float64bits(arg + 0) {
-            t.common.errorf("%v: got %v (exact = %v)", arg, got, exact)
+            t.errorf("%v: got %v (exact = %v)", arg, got, exact)
         }
     }
     for sign in 0..<[-1, 1].length() {
         let arg = math::inf(sign)
         let val = make_float64(arg)
         if val.kind() != UNKNOWN {
-            t.common.errorf("%v: got kind = %d; want %d", arg, val.kind(), UNKNOWN)
+            t.errorf("%v: got kind = %d; want %d", arg, val.kind(), UNKNOWN)
         }
     }
 }
@@ -470,10 +473,10 @@ export function test_make(mutable t: &testing::T) {
         MakeTestCase { kind: FLOAT, arg: big::new_float(0), want: float_val0.val },
         dup(FLOAT, big::new_float(2.0)), dup(FLOAT, big::new_rat(1, 3))
     ] {
-        let val = make(test.arg)
-        let got = val(val)
-        if val.kind() != test.kind or got != test.want {
-            t.common.errorf("got %v (%T, kind = %d); want %v (%T, kind = %d)", got, got, val.kind(), test.want, test.want, test.kind)
+        let val_1 = make(test.arg)
+        let got = val(val_1)
+        if val_1.kind() != test.kind or got != test.want {
+            t.errorf("got %v (%T, kind = %d); want %v (%T, kind = %d)", got, got, val_1.kind(), test.want, test.want, test.kind)
         }
     }
 }
@@ -502,7 +505,7 @@ export function benchmark_string_add(mutable b: &testing::B) {
                     }
                 }
                 if n != (b.n as int64) * (size as int64) * 100 {
-                    b.common.fatalf("bad string %d != %d", n, (b.n as int64) * (size as int64) * 100)
+                    b.fatalf("bad string %d != %d", n, (b.n as int64) * (size as int64) * 100)
                 }
             })
             size *= 4
@@ -525,7 +528,7 @@ export function test_bit_len(mutable t: &testing::T) {
         {
             let got = bit_len(make_int64(test.val))
             if got != test.want {
-                t.common.errorf("%v: got %v, want %v", test.val, got, test.want)
+                t.errorf("%v: got %v, want %v", test.val, got, test.want)
             }
         }
     }

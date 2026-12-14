@@ -8,23 +8,29 @@ module aes
 
 import crypto.internal.fips140.subtle
 import crypto.internal.fips140deps.byteorder
+import unsafe as _
 
-function ctr_blocks1(b: &Block, dst: &[byte; 16], src: &[byte; 16], ivlo: uint64, ivhi: uint64) {
+//go:linkname ctr_blocks1 crypto/internal/fips140/aes.ctrBlocks1
+function ctr_blocks1(b: &Block, dst: &[byte; BLOCK_SIZE], src: &[byte; BLOCK_SIZE], ivlo: uint64, ivhi: uint64) {
     ctr_blocks_s390x(b, dst[..], src[..], ivlo, ivhi)
 }
 
-function ctr_blocks2(b: &Block, dst: &[byte; 32], src: &[byte; 32], ivlo: uint64, ivhi: uint64) {
+//go:linkname ctr_blocks2 crypto/internal/fips140/aes.ctrBlocks2
+function ctr_blocks2(b: &Block, dst: &[byte; 2 * BLOCK_SIZE], src: &[byte; 2 * BLOCK_SIZE], ivlo: uint64, ivhi: uint64) {
     ctr_blocks_s390x(b, dst[..], src[..], ivlo, ivhi)
 }
 
-function ctr_blocks4(b: &Block, dst: &[byte; 64], src: &[byte; 64], ivlo: uint64, ivhi: uint64) {
+//go:linkname ctr_blocks4 crypto/internal/fips140/aes.ctrBlocks4
+function ctr_blocks4(b: &Block, dst: &[byte; 4 * BLOCK_SIZE], src: &[byte; 4 * BLOCK_SIZE], ivlo: uint64, ivhi: uint64) {
     ctr_blocks_s390x(b, dst[..], src[..], ivlo, ivhi)
 }
 
-function ctr_blocks8(b: &Block, dst: &[byte; 128], src: &[byte; 128], ivlo: uint64, ivhi: uint64) {
+//go:linkname ctr_blocks8 crypto/internal/fips140/aes.ctrBlocks8
+function ctr_blocks8(b: &Block, dst: &[byte; 8 * BLOCK_SIZE], src: &[byte; 8 * BLOCK_SIZE], ivlo: uint64, ivhi: uint64) {
     ctr_blocks_s390x(b, dst[..], src[..], ivlo, ivhi)
 }
 
+//go:linkname ctr_blocks_s390x crypto/internal/fips140/aes.ctrBlocksS390x
 function ctr_blocks_s390x(mutable b: &Block, dst: [byte], src: [byte], mutable ivlo: uint64, mutable ivhi: uint64) {
     if b.block.fallback != nil {
         ctr_blocks(b, dst, src, ivlo, ivhi)

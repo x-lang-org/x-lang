@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/loong64/anames.go
 module loong64
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "ABSD", "ABSF", "ADD", "ADDD",
     "ADDF", "ADDW", "AND", "BEQ", "BGEZ", "BLEZ", "BGTZ", "BLTZ", "BFPF", "BFPT", "BNE",

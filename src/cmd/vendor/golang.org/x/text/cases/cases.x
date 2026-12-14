@@ -28,7 +28,7 @@ export function (c: Caser).bytes(mutable b: [byte]) -> [byte] {
 // Caser.string returns a string with the result of transforming s to the case form
 // implemented by c.
 export function (c: Caser).string(mutable s: string) -> string {
-    (s, _, _) = transform::string(c.t, s)
+    (s, _, _) = transform::string_val(c.t, s)
     return s
 }
 

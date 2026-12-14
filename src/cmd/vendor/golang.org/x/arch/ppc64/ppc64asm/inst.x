@@ -514,7 +514,7 @@ export function (c: CondReg).string() -> string {
             return fmt::sprintf("CR%d", (c - CR0) as integer)
         }
         c >= COND0_LT and c < CR0 => {
-            return fmt::sprintf("Cond%d%s", ((c - COND0_LT) / 4) as integer, ["LT", "GT", "EQ", "SO"][(c - COND0_LT) % 4])
+            return fmt::sprintf("Cond%d%s", ((c - COND0_LT) / 4) as integer, ([string; 4]) { "LT", "GT", "EQ", "SO" }[(c - COND0_LT) % 4])
         }
         _ => {
             return fmt::sprintf("CondReg(%d)", c as integer)

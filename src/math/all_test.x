@@ -17,12 +17,13 @@ let vf = [
     -8.6859247685756013e+00
 ]
 
+//go:linkname acos_local math.acos
 // The expected results below were computed by the high precision calculators
 // at https://keisan.casio.com/.  More exact input values (array vf[], above)
 // were obtained by printing them with "%.26f".  The answers were calculated
 // to 26 digits (by using the "Digit number" drop-down control of each
 // calculator).
-let acos = [
+let acos_local = [
     1.0496193546107222142571536e+00, 6.8584012813664425171660692e-01,
     1.5984878714577160325521819e+00, 2.0956199361475859327461799e+00,
     2.7053008467824138592616927e-01, 1.2738121680361776018155625e+00,
@@ -30,7 +31,8 @@ let acos = [
     1.3872364345374451433846657e+00, 2.6231510803970463967294145e+00
 ]
 
-let acosh = [
+//go:linkname acosh_local math.acosh
+let acosh_local = [
     2.4743347004159012494457618e+00, 2.8576385344292769649802701e+00,
     7.2796961502981066190593175e-01, 2.4796794418831451156471977e+00,
     3.0552020742306061857212962e+00, 2.044238592688586588942468e+00,
@@ -38,7 +40,8 @@ let acosh = [
     1.6988625798424034227205445e+00, 2.9611454842470387925531875e+00
 ]
 
-let asin = [
+//go:linkname asin_local math.asin
+let asin_local = [
     5.2117697218417440497416805e-01, 8.8495619865825236751471477e-01,
     -02.769154466281941332086016e-02, -5.2482360935268931351485822e-01,
     1.3002662421166552333051524e+00, 2.9698415875871901741575922e-01,
@@ -46,7 +49,8 @@ let asin = [
     1.83559892257451475846656e-01, -1.0523547536021497774980928e+00
 ]
 
-let asinh = [
+//go:linkname asinh_local math.asinh
+let asinh_local = [
     2.3083139124923523427628243e+00, 2.743551594301593620039021e+00,
     -2.7345908534880091229413487e-01, -2.3145157644718338650499085e+00,
     2.9613652154015058521951083e+00, 1.7949041616585821933067568e+00,
@@ -54,7 +58,8 @@ let asinh = [
     1.3626658083714826013073193e+00, -2.8581483626513914445234004e+00
 ]
 
-let atan = [
+//go:linkname atan_local math.atan
+let atan_local = [
     1.372590262129621651920085e+00, 1.442290609645298083020664e+00,
     -2.7011324359471758245192595e-01, -1.3738077684543379452781531e+00,
     1.4673921193587666049154681e+00, 1.2415173565870168649117764e+00,
@@ -62,7 +67,8 @@ let atan = [
     1.0696031952318783760193244e+00, -1.4561721938838084990898679e+00
 ]
 
-let atanh = [
+//go:linkname atanh_local math.atanh
+let atanh_local = [
     5.4651163712251938116878204e-01, 1.0299474112843111224914709e+00,
     -2.7695084420740135145234906e-02, -5.5072096119207195480202529e-01,
     1.9943940993171843235906642e+00, 3.01448604578089708203017e-01,
@@ -70,7 +76,8 @@ let atanh = [
     1.8459947964298794318714228e-01, -1.3273186910532645867272502e+00
 ]
 
-let atan2 = [
+//go:linkname atan2_local math.atan2
+let atan2_local = [
     1.1088291730037004444527075e+00, 9.1218183188715804018797795e-01,
     1.5984772603216203736068915e+00, 2.0352918654092086637227327e+00,
     8.0391819139044720267356014e-01, 1.2861075249894661588866752e+00,
@@ -78,7 +85,8 @@ let atan2 = [
     1.3902530903455392306872261e+00, 2.2859857424479142655411058e+00
 ]
 
-let cbrt = [
+//go:linkname cbrt_local math.cbrt
+let cbrt_local = [
     1.7075799841925094446722675e+00, 1.9779982212970353936691498e+00,
     -6.5177429017779910853339447e-01, -1.7111838886544019873338113e+00,
     2.1279920909827937423960472e+00, 1.4303536770460741452312367e+00,
@@ -86,20 +94,23 @@ let cbrt = [
     1.2221149580905388454977636e+00, -2.0556003730500069110343596e+00
 ]
 
-let ceil = [
+//go:linkname ceil_local math.ceil
+let ceil_local = [
     5.0000000000000000e+00, 8.0000000000000000e+00, copysign(0, -1), -5.0000000000000000e+00,
     1.0000000000000000e+01, 3.0000000000000000e+00, 6.0000000000000000e+00,
     3.0000000000000000e+00, 2.0000000000000000e+00, -8.0000000000000000e+00
 ]
 
-let copysign = [
+//go:linkname copysign_local math.copysign
+let copysign_local = [
     -4.9790119248836735e+00, -7.7388724745781045e+00, -2.7688005719200159e-01,
     -5.0106036182710749e+00, -9.6362937071984173e+00, -2.9263772392439646e+00,
     -5.2290834314593066e+00, -2.7279399104360102e+00, -1.8253080916808550e+00,
     -8.6859247685756013e+00
 ]
 
-let cos = [
+//go:linkname cos_local math.cos
+let cos_local = [
     2.634752140995199110787593e-01, 1.148551260848219865642039e-01,
     9.6191297325640768154550453e-01, 2.938141150061714816890637e-01,
     -9.777138189897924126294461e-01, -9.7693041344303219127199518e-01,
@@ -107,6 +118,7 @@ let cos = [
     -2.517729313893103197176091e-01, -7.39241351595676573201918e-01
 ]
 
+//go:linkname cos_large math.cosLarge
 // Results for 100000 * Pi + vf[i]
 let cos_large = [
     2.634752141185559426744e-01, 1.14855126055543100712e-01, 9.61912973266488928113e-01,
@@ -115,7 +127,8 @@ let cos_large = [
     -7.3924135157173099849e-01
 ]
 
-let cosh = [
+//go:linkname cosh_local math.cosh
+let cosh_local = [
     7.2668796942212842775517446e+01, 1.1479413465659254502011135e+03,
     1.0385767908766418550935495e+00, 7.5000957789658051428857788e+01,
     7.655246669605357888468613e+03, 9.3567491758321272072888257e+00,
@@ -123,7 +136,8 @@ let cosh = [
     3.1829371625150718153881164e+00, 2.9595059261916188501640911e+03
 ]
 
-let erf = [
+//go:linkname erf_local math.erf
+let erf_local = [
     5.1865354817738701906913566e-01, 7.2623875834137295116929844e-01,
     -3.123458688281309990629839e-02, -5.2143121110253302920437013e-01,
     8.2704742671312902508629582e-01, 3.2101767558376376743993945e-01,
@@ -131,7 +145,8 @@ let erf = [
     2.0369924417882241241559589e-01, -7.8069386968009226729944677e-01
 ]
 
-let erfc = [
+//go:linkname erfc_local math.erfc
+let erfc_local = [
     4.8134645182261298093086434e-01, 2.7376124165862704883070156e-01,
     1.0312345868828130999062984e+00, 1.5214312111025330292043701e+00,
     1.7295257328687097491370418e-01, 6.7898232441623623256006055e-01,
@@ -139,7 +154,8 @@ let erfc = [
     7.9630075582117758758440411e-01, 1.7806938696800922672994468e+00
 ]
 
-let erfinv = [
+//go:linkname erfinv_local math.erfinv
+let erfinv_local = [
     4.746037673358033586786350696e-01, 8.559054432692110956388764172e-01,
     -2.45427830571707336251331946e-02, -4.78116683518973366268905506e-01,
     1.479804430319470983648120853e+00, 2.654485787128896161882650211e-01,
@@ -147,7 +163,8 @@ let erfinv = [
     1.632011465103005426240343116e-01, -1.06672334642196900710000389e+00
 ]
 
-let exp = [
+//go:linkname exp_local math.exp
+let exp_local = [
     1.4533071302642137507696589e+02, 2.2958822575694449002537581e+03,
     7.5814542574851666582042306e-01, 6.6668778421791005061482264e-03,
     1.5310493273896033740861206e+04, 1.8659907517999328638667732e+01,
@@ -155,7 +172,8 @@ let exp = [
     6.2047063430646876349125085e+00, 1.6894712385826521111610438e-04
 ]
 
-let expm1 = [
+//go:linkname expm1_local math.expm1
+let expm1_local = [
     5.105047796122957327384770212e-02, 8.046199708567344080562675439e-02,
     -2.764970978891639815187418703e-03, -4.8871434888875355394330300273e-02,
     1.0115864277221467777117227494e-01, 2.969616407795910726014621657e-02,
@@ -163,13 +181,15 @@ let expm1 = [
     1.842068661871398836913874273e-02, -8.3193870863553801814961137573e-02
 ]
 
+//go:linkname expm1_large math.expm1Large
 let expm1_large = [
     4.2031418113550844e+21, 4.0690789717473863e+33, -0.9372627915981363e+00, -1.0,
     7.077694784145933e+41, 5.117936223839153e+12, 5.124137759001189e+22, 7.03546003972584e+11,
     8.456921800389698e+07, -1.0
 ]
 
-let exp2 = [
+//go:linkname exp2_local math.exp2
+let exp2_local = [
     3.1537839463286288034313104e+01, 2.1361549283756232296144849e+02,
     8.2537402562185562902577219e-01, 3.1021158628740294833424229e-02,
     7.9581744110252191462569661e+02, 7.6019905892596359262696423e+00,
@@ -191,7 +211,8 @@ let fdim = [
     0.0000000000000000e+00
 ]
 
-let floor = [
+//go:linkname floor_local math.floor
+let floor_local = [
     4.0000000000000000e+00, 7.0000000000000000e+00, -1.0000000000000000e+00,
     -6.0000000000000000e+00, 9.0000000000000000e+00, 2.0000000000000000e+00,
     5.0000000000000000e+00, 2.0000000000000000e+00, 1.0000000000000000e+00,
@@ -211,7 +232,8 @@ struct Fi {
     i: integer,
 }
 
-let frexp: [Fi] = [
+//go:linkname frexp_local math.frexp
+let frexp_local: [Fi] = [
     Fi { f: 6.2237649061045918750e-01, i: 3 }, Fi { f: 9.6735905932226306250e-01, i: 3 },
     Fi { f: -5.5376011438400318000e-01, i: -1 }, Fi { f: -6.2632545228388436250e-01, i: 3 },
     Fi { f: 6.02268356699901081250e-01, i: 4 }, Fi { f: 7.3159430981099115000e-01, i: 2 },
@@ -219,7 +241,8 @@ let frexp: [Fi] = [
     Fi { f: 9.1265404584042750000e-01, i: 1 }, Fi { f: -5.4287029803597508250e-01, i: 4 }
 ]
 
-let gamma = [
+//go:linkname gamma_local math.gamma
+let gamma_local = [
     2.3254348370739963835386613898e+01, 2.991153837155317076427529816e+03,
     -4.561154336726758060575129109e+00, 7.719403468842639065959210984e-01,
     1.6111876618855418534325755566e+05, 1.8706575145216421164173224946e+00,
@@ -227,7 +250,8 @@ let gamma = [
     9.3834586598354592860187267089e-01, -2.093995902923148389186189429e-05
 ]
 
-let j0 = [
+//go:linkname j0_local math.j0
+let j0_local = [
     -1.8444682230601672018219338e-01, 2.27353668906331975435892e-01,
     9.809259936157051116270273e-01, -1.741170131426226587841181e-01,
     -2.1389448451144143352039069e-01, -2.340905848928038763337414e-01,
@@ -235,7 +259,8 @@ let j0 = [
     3.252650187653420388714693e-01, -8.72218484409407250005360235e-03
 ]
 
-let j1 = [
+//go:linkname j1_local math.j1
+let j1_local = [
     -3.251526395295203422162967e-01, 1.893581711430515718062564e-01,
     -1.3711761352467242914491514e-01, 3.287486536269617297529617e-01,
     1.3133899188830978473849215e-01, 3.660243417832986825301766e-01,
@@ -251,6 +276,7 @@ let j2 = [
     3.122312022520957042957497e-01, 7.096213118930231185707277e-02
 ]
 
+//go:linkname j_m3 math.jM3
 let j_m3 = [
     -3.684042080996403091021151e-01, 2.8157665936340887268092661e-01,
     4.401005480841948348343589e-04, 3.629926999056814081597135e-01,
@@ -259,7 +285,8 @@ let j_m3 = [
     -1.0241334641061485092351251e-01, -2.3762660886100206491674503e-01
 ]
 
-let lgamma: [Fi] = [
+//go:linkname lgamma_local math.lgamma
+let lgamma_local: [Fi] = [
     Fi { f: 3.146492141244545774319734e+00, i: 1 },
     Fi { f: 8.003414490659126375852113e+00, i: 1 },
     Fi { f: 1.517575735509779707488106e+00, i: -1 },
@@ -272,7 +299,8 @@ let lgamma: [Fi] = [
     Fi { f: -1.077385130910300066425564e+01, i: -1 }
 ]
 
-let log = [
+//go:linkname log_local math.log
+let log_local = [
     1.605231462693062999102599e+00, 2.0462560018708770653153909e+00,
     -1.2841708730962657801275038e+00, 1.6115563905281545116286206e+00,
     2.2655365644872016636317461e+00, 1.0737652208918379856272735e+00,
@@ -280,14 +308,16 @@ let log = [
     6.0174879014578057187016475e-01, 2.161703872847352815363655e+00
 ]
 
-let logb = [
+//go:linkname logb_local math.logb
+let logb_local = [
     2.0000000000000000e+00, 2.0000000000000000e+00, -2.0000000000000000e+00,
     2.0000000000000000e+00, 3.0000000000000000e+00, 1.0000000000000000e+00,
     2.0000000000000000e+00, 1.0000000000000000e+00, 0.0000000000000000e+00,
     3.0000000000000000e+00
 ]
 
-let log10 = [
+//go:linkname log10_local math.log10
+let log10_local = [
     6.9714316642508290997617083e-01, 8.886776901739320576279124e-01,
     -5.5770832400658929815908236e-01, 6.998900476822994346229723e-01,
     9.8391002850684232013281033e-01, 4.6633031029295153334285302e-01,
@@ -295,7 +325,8 @@ let log10 = [
     2.6133617905227038228626834e-01, 9.3881606348649405716214241e-01
 ]
 
-let log1p = [
+//go:linkname log1p_local math.log1p
+let log1p_local = [
     4.8590257759797794104158205e-02, 7.4540265965225865330849141e-02,
     -2.7726407903942672823234024e-03, -5.1404917651627649094953380e-02,
     9.1998280672258624681335010e-02, 2.8843762576593352865894824e-02,
@@ -303,7 +334,8 @@ let log1p = [
     1.8088493239630770262045333e-02, -9.0865245631588989681559268e-02
 ]
 
-let log2 = [
+//go:linkname log2_local math.log2
+let log2_local = [
     2.3158594707062190618898251e+00, 2.9521233862883917703341018e+00,
     -1.8526669502700329984917062e+00, 2.3249844127278861543568029e+00,
     3.268478366538305087466309e+00, 1.5491157592596970278166492e+00,
@@ -311,20 +343,22 @@ let log2 = [
     8.6813999540425116282815557e-01, 3.118679457227342224364709e+00
 ]
 
-let modf: [[float; 2]] = [
-    [4.0000000000000000e+00, 9.7901192488367350108546816e-01],
-    [7.0000000000000000e+00, 7.3887247457810456552351752e-01],
-    [copysign(0, -1), -2.7688005719200159404635997e-01],
-    [-5.0000000000000000e+00, -1.060361827107492160848778e-02],
-    [9.0000000000000000e+00, 6.3629370719841737980004837e-01],
-    [2.0000000000000000e+00, 9.2637723924396464525443662e-01],
-    [5.0000000000000000e+00, 2.2908343145930665230025625e-01],
-    [2.0000000000000000e+00, 7.2793991043601025126008608e-01],
-    [1.0000000000000000e+00, 8.2530809168085506044576505e-01],
-    [-8.0000000000000000e+00, -6.8592476857560136238589621e-01]
+//go:linkname modf_local math.modf
+let modf_local: [[float; 2]] = [
+    ([float; 2]) { 4.0000000000000000e+00, 9.7901192488367350108546816e-01 },
+    ([float; 2]) { 7.0000000000000000e+00, 7.3887247457810456552351752e-01 },
+    ([float; 2]) { copysign(0, -1), -2.7688005719200159404635997e-01 },
+    ([float; 2]) { -5.0000000000000000e+00, -1.060361827107492160848778e-02 },
+    ([float; 2]) { 9.0000000000000000e+00, 6.3629370719841737980004837e-01 },
+    ([float; 2]) { 2.0000000000000000e+00, 9.2637723924396464525443662e-01 },
+    ([float; 2]) { 5.0000000000000000e+00, 2.2908343145930665230025625e-01 },
+    ([float; 2]) { 2.0000000000000000e+00, 7.2793991043601025126008608e-01 },
+    ([float; 2]) { 1.0000000000000000e+00, 8.2530809168085506044576505e-01 },
+    ([float; 2]) { -8.0000000000000000e+00, -6.8592476857560136238589621e-01 }
 ]
 
-let nextafter32: [float32] = [
+//go:linkname nextafter32_local math.nextafter32
+let nextafter32_local: [float32] = [
     4.979012489318848e+00, 7.738873004913330e+00, -2.768800258636475e-01,
     -5.010602951049805e+00, 9.636294364929199e+00, 2.926377534866333e+00,
     5.229084014892578e+00, 2.727940082550049e+00, 1.825308203697205e+00, -8.685923576354980e+00
@@ -338,7 +372,8 @@ let nextafter64 = [
     1.82530809168085528249036997e+00, -8.68592476857559958602905681e+00
 ]
 
-let pow = [
+//go:linkname pow_local math.pow
+let pow_local = [
     9.5282232631648411840742957e+04, 5.4811599352999901232411871e+07,
     5.2859121715894396531132279e-01, 9.7587991957286474464259698e-06,
     4.328064329346044846740467e+09, 8.4406761805034547437659092e+02,
@@ -346,7 +381,8 @@ let pow = [
     6.688182138451414936380374e+01, 2.0609869004248742886827439e-09
 ]
 
-let remainder = [
+//go:linkname remainder_local math.remainder
+let remainder_local = [
     4.197615023265299782906368e-02, 2.261127525421895434476482e+00,
     3.231794108794261433104108e-02, -2.120723654214984321697556e-02,
     3.637062928015826201999516e-01, 1.220868282268106064236690e+00,
@@ -354,11 +390,14 @@ let remainder = [
     8.734595415957246977711748e-01, 1.314075231424398637614104e+00
 ]
 
-let round = [5, 8, copysign(0, -1), -5, 10, 3, 5, 3, 2, -9]
+//go:linkname round_local math.round
+let round_local = [5, 8, copysign(0, -1), -5, 10, 3, 5, 3, 2, -9]
 
-let signbit = [false, false, true, true, false, false, false, false, false, true]
+//go:linkname signbit_local math.signbit
+let signbit_local = [false, false, true, true, false, false, false, false, false, true]
 
-let sin = [
+//go:linkname sin_local math.sin
+let sin_local = [
     -9.6466616586009283766724726e-01, 9.9338225271646545763467022e-01,
     -2.7335587039794393342449301e-01, 9.5586257685042792878173752e-01,
     -2.099421066779969164496634e-01, 2.135578780799860532750616e-01,
@@ -366,6 +405,7 @@ let sin = [
     9.6778633541687993721617774e-01, -6.734405869050344734943028e-01
 ]
 
+//go:linkname sin_large math.sinLarge
 // Results for 100000 * Pi + vf[i]
 let sin_large = [
     -9.646661658548936063912e-01, 9.933822527198506903752e-01, -2.7335587036246899796e-01,
@@ -374,7 +414,8 @@ let sin_large = [
     -6.7344058693131973066e-01
 ]
 
-let sinh = [
+//go:linkname sinh_local math.sinh
+let sinh_local = [
     7.2661916084208532301448439e+01, 1.1479409110035194500526446e+03,
     -2.8043136512812518927312641e-01, -7.499429091181587232835164e+01,
     7.6552466042906758523925934e+03, 9.3031583421672014313789064e+00,
@@ -382,7 +423,8 @@ let sinh = [
     3.021769180549615819524392e+00, -2.95950575724449499189888e+03
 ]
 
-let sqrt = [
+//go:linkname sqrt_local math.sqrt
+let sqrt_local = [
     2.2313699659365484748756904e+00, 2.7818829009464263511285458e+00,
     5.2619393496314796848143251e-01, 2.2384377628763938724244104e+00,
     3.1042380236055381099288487e+00, 1.7106657298385224403917771e+00,
@@ -390,7 +432,8 @@ let sqrt = [
     1.3510396336454586262419247e+00, 2.9471892997524949215723329e+00
 ]
 
-let tan = [
+//go:linkname tan_local math.tan
+let tan_local = [
     -3.661316565040227801781974e+00, 8.64900232648597589369854e+00,
     -2.8417941955033612725238097e-01, 3.253290185974728640827156e+00,
     2.147275640380293804770778e-01, -2.18600910711067004921551e-01,
@@ -398,6 +441,7 @@ let tan = [
     -3.843885560201130679995041e+00, 9.10988793377685105753416e-01
 ]
 
+//go:linkname tan_large math.tanLarge
 // Results for 100000 * Pi + vf[i]
 let tan_large = [
     -3.66131656475596512705e+00, 8.6490023287202547927e+00, -2.841794195104782406e-01,
@@ -406,7 +450,8 @@ let tan_large = [
     9.1098879344275101051e-01
 ]
 
-let tanh = [
+//go:linkname tanh_local math.tanh
+let tanh_local = [
     9.9990531206936338549262119e-01, 9.9999962057085294197613294e-01,
     -2.7001505097318677233756845e-01, -9.9991110943061718603541401e-01,
     9.9999999146798465745022007e-01, 9.9427249436125236705001048e-01,
@@ -414,13 +459,15 @@ let tanh = [
     9.4936501296239685514466577e-01, -9.9999994291374030946055701e-01
 ]
 
-let trunc = [
+//go:linkname trunc_local math.trunc
+let trunc_local = [
     4.0000000000000000e+00, 7.0000000000000000e+00, copysign(0, -1), -5.0000000000000000e+00,
     9.0000000000000000e+00, 2.0000000000000000e+00, 5.0000000000000000e+00,
     2.0000000000000000e+00, 1.0000000000000000e+00, -8.0000000000000000e+00
 ]
 
-let y0 = [
+//go:linkname y0_local math.y0
+let y0_local = [
     -3.053399153780788357534855e-01, 1.7437227649515231515503649e-01,
     -8.6221781263678836910392572e-01, -3.100664880987498407872839e-01,
     1.422200649300982280645377e-01, 4.000004067997901144239363e-01,
@@ -428,7 +475,8 @@ let y0 = [
     4.8290004112497761007536522e-01, 2.7036697826604756229601611e-01
 ]
 
-let y1 = [
+//go:linkname y1_local math.y1
+let y1_local = [
     0.15494213737457922210218611, -0.2165955142081145245075746, -2.4644949631241895201032829,
     0.1442740489541836405154505, 0.2215379960518984777080163, 0.3038800915160754150565448,
     0.0691107642452362383808547, 0.2380116417809914424860165, -0.20849492979459761009678934,
@@ -442,6 +490,7 @@ let y2 = [
     -0.2647831587821263302087457
 ]
 
+//go:linkname y_m3 math.yM3
 let y_m3 = [
     -0.14035984421094849100895341, -0.097535139617792072703973, 242.25775994555580176377379,
     -0.1492267014802818619511046, 0.26148702629155918694500469, 0.56675383593895176530394248,
@@ -449,42 +498,64 @@ let y_m3 = [
     0.1461869756579956803341844
 ]
 
+//go:linkname vfacos_sc math.vfacosSC
 // arguments and expected results for special cases
 let vfacos_sc = [-PI, 1, PI, nan()]
 
+//go:linkname acos_sc math.acosSC
 let acos_sc = [nan(), 0, nan(), nan()]
 
+//go:linkname vfacosh_sc math.vfacoshSC
 let vfacosh_sc = [inf(-1), 0.5, 1, inf(1), nan()]
 
+//go:linkname acosh_sc math.acoshSC
 let acosh_sc = [nan(), nan(), 0, inf(1), nan()]
 
+//go:linkname vfasin_sc math.vfasinSC
 let vfasin_sc = [-PI, copysign(0, -1), 0, PI, nan()]
 
+//go:linkname asin_sc math.asinSC
 let asin_sc = [nan(), copysign(0, -1), 0, nan(), nan()]
 
+//go:linkname vfasinh_sc math.vfasinhSC
 let vfasinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname asinh_sc math.asinhSC
 let asinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname vfatan_sc math.vfatanSC
 let vfatan_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname atan_sc math.atanSC
 let atan_sc = [-PI / 2, copysign(0, -1), 0, PI / 2, nan()]
 
+//go:linkname vfatanh_sc math.vfatanhSC
 let vfatanh_sc = [inf(-1), -PI, -1, copysign(0, -1), 0, 1, PI, inf(1), nan()]
 
+//go:linkname atanh_sc math.atanhSC
 let atanh_sc = [nan(), nan(), inf(-1), copysign(0, -1), 0, inf(1), nan(), nan(), nan()]
 
+//go:linkname vfatan2_sc math.vfatan2SC
 let vfatan2_sc: [[float; 2]] = [
-    [inf(-1), inf(-1)], [inf(-1), -PI], [inf(-1), 0], [inf(-1), +PI], [inf(-1), inf(1)],
-    [inf(-1), nan()], [-PI, inf(-1)], [-PI, 0], [-PI, inf(1)], [-PI, nan()],
-    [copysign(0, -1), inf(-1)], [copysign(0, -1), -PI], [copysign(0, -1), copysign(0, -1)],
-    [copysign(0, -1), 0], [copysign(0, -1), +PI], [copysign(0, -1), inf(1)],
-    [copysign(0, -1), nan()], [0, inf(-1)], [0, -PI], [0, copysign(0, -1)], [0, 0], [0, +PI],
-    [0, inf(1)], [0, nan()], [+PI, inf(-1)], [+PI, 0], [+PI, inf(1)], [1.0, inf(1)],
-    [-1.0, inf(1)], [+PI, nan()], [inf(1), inf(-1)], [inf(1), -PI], [inf(1), 0], [inf(1), +PI],
-    [inf(1), inf(1)], [inf(1), nan()], [nan(), nan()]
+    ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), -PI },
+    ([float; 2]) { inf(-1), 0 }, ([float; 2]) { inf(-1), +PI },
+    ([float; 2]) { inf(-1), inf(1) }, ([float; 2]) { inf(-1), nan() },
+    ([float; 2]) { -PI, inf(-1) }, ([float; 2]) { -PI, 0 }, ([float; 2]) { -PI, inf(1) },
+    ([float; 2]) { -PI, nan() }, ([float; 2]) { copysign(0, -1), inf(-1) },
+    ([float; 2]) { copysign(0, -1), -PI }, ([float; 2]) { copysign(0, -1), copysign(0, -1) },
+    ([float; 2]) { copysign(0, -1), 0 }, ([float; 2]) { copysign(0, -1), +PI },
+    ([float; 2]) { copysign(0, -1), inf(1) }, ([float; 2]) { copysign(0, -1), nan() },
+    ([float; 2]) { 0, inf(-1) }, ([float; 2]) { 0, -PI }, ([float; 2]) { 0, copysign(0, -1) },
+    ([float; 2]) { 0, 0 }, ([float; 2]) { 0, +PI }, ([float; 2]) { 0, inf(1) },
+    ([float; 2]) { 0, nan() }, ([float; 2]) { +PI, inf(-1) }, ([float; 2]) { +PI, 0 },
+    ([float; 2]) { +PI, inf(1) }, ([float; 2]) { 1.0, inf(1) }, ([float; 2]) { -1.0, inf(1) },
+    ([float; 2]) { +PI, nan() }, ([float; 2]) { inf(1), inf(-1) },
+    ([float; 2]) { inf(1), -PI }, ([float; 2]) { inf(1), 0 }, ([float; 2]) { inf(1), +PI },
+    ([float; 2]) { inf(1), inf(1) }, ([float; 2]) { inf(1), nan() },
+    ([float; 2]) { nan(), nan() }
 ]
 
+//go:linkname atan2_sc math.atan2SC
 let atan2_sc = [
     -3 * PI / 4, -PI / 2, -PI / 2, -PI / 2, -PI / 4, nan(), -PI, -PI / 2, copysign(0, -1),
     nan(), -PI, -PI, -PI, copysign(0, -1), copysign(0, -1), copysign(0, -1), nan(), PI, PI, PI,
@@ -492,176 +563,258 @@ let atan2_sc = [
     PI / 2, PI / 4, nan(), nan()
 ]
 
+//go:linkname vfcbrt_sc math.vfcbrtSC
 let vfcbrt_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname cbrt_sc math.cbrtSC
 let cbrt_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname vfceil_sc math.vfceilSC
 let vfceil_sc = [
     inf(-1), copysign(0, -1), 0, inf(1), nan(), (1 << 52) - 1, (1 << 52) - 0.5, 1 << 52,
     -1 << 52, (-1 << 52) + 0.5, (-1 << 52) + 1, 1 << 53, -1 << 53
 ]
 
+//go:linkname ceil_base_sc math.ceilBaseSC
 let ceil_base_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname ceil_sc math.ceilSC
 let ceil_sc = ceil_base_sc.appending_all([(1 << 52) - 1, 1 << 52, 1 << 52, -1 << 52, (-1 << 52) + 1, (-1 << 52) + 1, 1 << 53, -1 << 53])
 
+//go:linkname floor_sc math.floorSC
 let floor_sc = ceil_base_sc.appending_all([(1 << 52) - 1, (1 << 52) - 1, 1 << 52, -1 << 52, -1 << 52, (-1 << 52) + 1, 1 << 53, -1 << 53])
 
+//go:linkname trunc_sc math.truncSC
 let trunc_sc = ceil_base_sc.appending_all([(1 << 52) - 1, (1 << 52) - 1, 1 << 52, -1 << 52, (-1 << 52) + 1, (-1 << 52) + 1, 1 << 53, -1 << 53])
 
+//go:linkname vfcopysign_sc math.vfcopysignSC
 let vfcopysign_sc = [inf(-1), inf(1), nan()]
 
+//go:linkname copysign_sc math.copysignSC
 let copysign_sc = [inf(-1), inf(-1), nan()]
 
+//go:linkname vfcos_sc math.vfcosSC
 let vfcos_sc = [inf(-1), inf(1), nan()]
 
+//go:linkname cos_sc math.cosSC
 let cos_sc = [nan(), nan(), nan()]
 
+//go:linkname vfcosh_sc math.vfcoshSC
 let vfcosh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname cosh_sc math.coshSC
 let cosh_sc = [inf(1), 1, 1, inf(1), nan()]
 
+//go:linkname vferf_sc math.vferfSC
 let vferf_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan(), -1000, 1000]
 
+//go:linkname erf_sc math.erfSC
 let erf_sc = [-1, copysign(0, -1), 0, 1, nan(), -1, 1]
 
+//go:linkname vferfc_sc math.vferfcSC
 let vferfc_sc = [inf(-1), inf(1), nan(), -1000, 1000]
 
+//go:linkname erfc_sc math.erfcSC
 let erfc_sc = [2, 0, nan(), 2, 0]
 
+//go:linkname vferfinv_sc math.vferfinvSC
 let vferfinv_sc = [1, -1, 0, inf(-1), inf(1), nan()]
 
+//go:linkname erfinv_sc math.erfinvSC
 let erfinv_sc = [inf(+1), inf(-1), 0, nan(), nan(), nan()]
 
+//go:linkname vferfcinv_sc math.vferfcinvSC
 let vferfcinv_sc = [0, 2, 1, inf(1), inf(-1), nan()]
 
+//go:linkname erfcinv_sc math.erfcinvSC
 let erfcinv_sc = [inf(+1), inf(-1), 0, nan(), nan(), nan()]
 
+//go:linkname vfexp_sc math.vfexpSC
 let vfexp_sc = [
     inf(-1), -2000, 2000, inf(1), nan(), 7.097827128933841e+02, 1.48852223e+09, 1.4885222e+09,
     1, 3.725290298461915e-09, -740
 ]
 
+//go:linkname exp_sc math.expSC
 let exp_sc = [
     0, 0, inf(1), inf(1), nan(), inf(1), inf(1), inf(1), 2.718281828459045, 1.0000000037252903,
     4.2e-322
 ]
 
+//go:linkname vfexp2_sc math.vfexp2SC
 let vfexp2_sc = [inf(-1), -2000, 2000, inf(1), nan(), 1024, -1.07399999999999e+03, 3.725290298461915e-09]
 
+//go:linkname exp2_sc math.exp2SC
 let exp2_sc = [0, 0, inf(1), inf(1), nan(), inf(1), 5e-324, 1.0000000025821745]
 
+//go:linkname vfexpm1_sc math.vfexpm1SC
 let vfexpm1_sc = [inf(-1), -710, copysign(0, -1), 0, 710, inf(1), nan()]
 
+//go:linkname expm1_sc math.expm1SC
 let expm1_sc = [-1, -1, copysign(0, -1), 0, inf(1), inf(1), nan()]
 
+//go:linkname vffabs_sc math.vffabsSC
 let vffabs_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname fabs_sc math.fabsSC
 let fabs_sc = [inf(1), 0, 0, inf(1), nan()]
 
+//go:linkname vffdim_sc math.vffdimSC
 let vffdim_sc: [[float; 2]] = [
-    [inf(-1), inf(-1)], [inf(-1), inf(1)], [inf(-1), nan()],
-    [copysign(0, -1), copysign(0, -1)], [copysign(0, -1), 0], [0, copysign(0, -1)], [0, 0],
-    [inf(1), inf(-1)], [inf(1), inf(1)], [inf(1), nan()], [nan(), inf(-1)],
-    [nan(), copysign(0, -1)], [nan(), 0], [nan(), inf(1)], [nan(), nan()]
+    ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), inf(1) },
+    ([float; 2]) { inf(-1), nan() }, ([float; 2]) { copysign(0, -1), copysign(0, -1) },
+    ([float; 2]) { copysign(0, -1), 0 }, ([float; 2]) { 0, copysign(0, -1) },
+    ([float; 2]) { 0, 0 }, ([float; 2]) { inf(1), inf(-1) }, ([float; 2]) { inf(1), inf(1) },
+    ([float; 2]) { inf(1), nan() }, ([float; 2]) { nan(), inf(-1) },
+    ([float; 2]) { nan(), copysign(0, -1) }, ([float; 2]) { nan(), 0 },
+    ([float; 2]) { nan(), inf(1) }, ([float; 2]) { nan(), nan() }
 ]
 
-let nan = float64frombits(0xFFF8000000000000)
+//go:linkname nan_local math.nan
+let nan_local = float64frombits(0xFFF8000000000000)
 
+//go:linkname vffdim2_sc math.vffdim2SC
 let vffdim2_sc: [[float; 2]] = [
-    [inf(-1), inf(-1)], [inf(-1), inf(1)], [inf(-1), nan], [copysign(0, -1), copysign(0, -1)],
-    [copysign(0, -1), 0], [0, copysign(0, -1)], [0, 0], [inf(1), inf(-1)], [inf(1), inf(1)],
-    [inf(1), nan], [nan, inf(-1)], [nan, copysign(0, -1)], [nan, 0], [nan, inf(1)], [nan, nan]
+    ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), inf(1) },
+    ([float; 2]) { inf(-1), nan_local }, ([float; 2]) { copysign(0, -1), copysign(0, -1) },
+    ([float; 2]) { copysign(0, -1), 0 }, ([float; 2]) { 0, copysign(0, -1) },
+    ([float; 2]) { 0, 0 }, ([float; 2]) { inf(1), inf(-1) }, ([float; 2]) { inf(1), inf(1) },
+    ([float; 2]) { inf(1), nan_local }, ([float; 2]) { nan_local, inf(-1) },
+    ([float; 2]) { nan_local, copysign(0, -1) }, ([float; 2]) { nan_local, 0 },
+    ([float; 2]) { nan_local, inf(1) }, ([float; 2]) { nan_local, nan_local }
 ]
 
+//go:linkname fdim_sc math.fdimSC
 let fdim_sc = [nan(), 0, nan(), 0, 0, 0, 0, inf(1), nan(), nan(), nan(), nan(), nan(), nan(), nan()]
 
+//go:linkname fmax_sc math.fmaxSC
 let fmax_sc = [
     inf(-1), inf(1), nan(), copysign(0, -1), 0, 0, 0, inf(1), inf(1), inf(1), nan(), nan(),
     nan(), inf(1), nan()
 ]
 
+//go:linkname fmin_sc math.fminSC
 let fmin_sc = [
     inf(-1), inf(-1), inf(-1), copysign(0, -1), copysign(0, -1), copysign(0, -1), 0, inf(-1),
     inf(1), nan(), inf(-1), nan(), nan(), nan(), nan()
 ]
 
+//go:linkname vffmod_sc math.vffmodSC
 let vffmod_sc: [[float; 2]] = [
-    [inf(-1), inf(-1)], [inf(-1), -PI], [inf(-1), 0], [inf(-1), PI], [inf(-1), inf(1)],
-    [inf(-1), nan()], [-PI, inf(-1)], [-PI, 0], [-PI, inf(1)], [-PI, nan()],
-    [copysign(0, -1), inf(-1)], [copysign(0, -1), 0], [copysign(0, -1), inf(1)],
-    [copysign(0, -1), nan()], [0, inf(-1)], [0, 0], [0, inf(1)], [0, nan()], [PI, inf(-1)],
-    [PI, 0], [PI, inf(1)], [PI, nan()], [inf(1), inf(-1)], [inf(1), -PI], [inf(1), 0],
-    [inf(1), PI], [inf(1), inf(1)], [inf(1), nan()], [nan(), inf(-1)], [nan(), -PI],
-    [nan(), 0], [nan(), PI], [nan(), inf(1)], [nan(), nan()]
+    ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), -PI },
+    ([float; 2]) { inf(-1), 0 }, ([float; 2]) { inf(-1), PI },
+    ([float; 2]) { inf(-1), inf(1) }, ([float; 2]) { inf(-1), nan() },
+    ([float; 2]) { -PI, inf(-1) }, ([float; 2]) { -PI, 0 }, ([float; 2]) { -PI, inf(1) },
+    ([float; 2]) { -PI, nan() }, ([float; 2]) { copysign(0, -1), inf(-1) },
+    ([float; 2]) { copysign(0, -1), 0 }, ([float; 2]) { copysign(0, -1), inf(1) },
+    ([float; 2]) { copysign(0, -1), nan() }, ([float; 2]) { 0, inf(-1) },
+    ([float; 2]) { 0, 0 }, ([float; 2]) { 0, inf(1) }, ([float; 2]) { 0, nan() },
+    ([float; 2]) { PI, inf(-1) }, ([float; 2]) { PI, 0 }, ([float; 2]) { PI, inf(1) },
+    ([float; 2]) { PI, nan() }, ([float; 2]) { inf(1), inf(-1) }, ([float; 2]) { inf(1), -PI },
+    ([float; 2]) { inf(1), 0 }, ([float; 2]) { inf(1), PI }, ([float; 2]) { inf(1), inf(1) },
+    ([float; 2]) { inf(1), nan() }, ([float; 2]) { nan(), inf(-1) },
+    ([float; 2]) { nan(), -PI }, ([float; 2]) { nan(), 0 }, ([float; 2]) { nan(), PI },
+    ([float; 2]) { nan(), inf(1) }, ([float; 2]) { nan(), nan() }
 ]
 
+//go:linkname fmod_sc math.fmodSC
 let fmod_sc = [
     nan(), nan(), nan(), nan(), nan(), nan(), -PI, nan(), -PI, nan(), copysign(0, -1), nan(),
     copysign(0, -1), nan(), 0, nan(), 0, nan(), PI, nan(), PI, nan(), nan(), nan(), nan(),
     nan(), nan(), nan(), nan(), nan(), nan(), nan(), nan(), nan()
 ]
 
+//go:linkname vffrexp_sc math.vffrexpSC
 let vffrexp_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname frexp_sc math.frexpSC
 let frexp_sc: [Fi] = [
     Fi { f: inf(-1), i: 0 }, Fi { f: copysign(0, -1), i: 0 }, Fi { f: 0, i: 0 },
     Fi { f: inf(1), i: 0 }, Fi { f: nan(), i: 0 }
 ]
 
 let vfgamma: [[float; 2]] = [
-    [inf(1), inf(1)], [inf(-1), nan()], [0, inf(1)], [copysign(0, -1), inf(-1)],
-    [nan(), nan()], [-1, nan()], [-2, nan()], [-3, nan()], [-1e16, nan()], [-1e300, nan()],
-    [1.7e308, inf(1)], [0.5, 1.772453850905516], [1.5, 0.886226925452758],
-    [2.5, 1.329340388179137], [3.5, 3.3233509704478426], [-0.5, -3.544907701811032],
-    [-1.5, 2.363271801207355], [-2.5, -0.9453087204829419], [-3.5, 0.2700882058522691],
-    [0.1, 9.51350769866873], [0.01, 99.4325851191506], [1e-08, 9.999999942278434e+07],
-    [1e-16, 1e+16], [0.001, 999.4237724845955], [1e-16, 1e+16], [1e-308, 1e+308],
-    [5.6e-309, 1.7857142857142864e+308], [5.5e-309, inf(1)], [1e-309, inf(1)],
-    [1e-323, inf(1)], [5e-324, inf(1)], [-0.1, -10.686287021193193],
-    [-0.01, -100.58719796441078], [-1e-08, -1.0000000057721567e+08], [-1e-16, -1e+16],
-    [-0.001, -1000.5782056293586], [-1e-16, -1e+16], [-1e-308, -1e+308],
-    [-5.6e-309, -1.7857142857142864e+308], [-5.5e-309, inf(-1)], [-1e-309, inf(-1)],
-    [-1e-323, inf(-1)], [-5e-324, inf(-1)], [-0.9999999999999999, -9.007199254740992e+15],
-    [-1.0000000000000002, 4.5035996273704955e+15],
-    [-1.9999999999999998, 2.2517998136852485e+15],
-    [-2.0000000000000004, -1.1258999068426235e+15],
-    [-100.00000000000001, -7.540083334883109e-145],
-    [-99.99999999999999, 7.540083334884096e-145], [17, 2.0922789888e+13],
-    [171, 7.257415615307999e+306], [171.6, 1.5858969096672565e+308],
-    [171.624, 1.7942117599248104e+308], [171.625, inf(1)], [172, inf(1)], [2000, inf(1)],
-    [-100.5, -3.3536908198076787e-159], [-160.5, -5.255546447007829e-286],
-    [-170.5, -3.3127395215386074e-308], [-171.5, 1.9316265431712e-310], [-176.5, -1.196e-321],
-    [-177.5, 5e-324], [-178.5, copysign(0, -1)], [-179.5, 0], [-201.0001, 0],
-    [-202.9999, copysign(0, -1)], [-1000.5, copysign(0, -1)],
-    [-1.0000000003e+09, copysign(0, -1)], [-4.5035996273704955e+15, 0],
-    [-63.349078729022985, 4.177797167776188e-88], [-127.45117632943295, 1.183111089623681e-214]
+    ([float; 2]) { inf(1), inf(1) }, ([float; 2]) { inf(-1), nan() },
+    ([float; 2]) { 0, inf(1) }, ([float; 2]) { copysign(0, -1), inf(-1) },
+    ([float; 2]) { nan(), nan() }, ([float; 2]) { -1, nan() }, ([float; 2]) { -2, nan() },
+    ([float; 2]) { -3, nan() }, ([float; 2]) { -1e16, nan() }, ([float; 2]) { -1e300, nan() },
+    ([float; 2]) { 1.7e308, inf(1) }, ([float; 2]) { 0.5, 1.772453850905516 },
+    ([float; 2]) { 1.5, 0.886226925452758 }, ([float; 2]) { 2.5, 1.329340388179137 },
+    ([float; 2]) { 3.5, 3.3233509704478426 }, ([float; 2]) { -0.5, -3.544907701811032 },
+    ([float; 2]) { -1.5, 2.363271801207355 }, ([float; 2]) { -2.5, -0.9453087204829419 },
+    ([float; 2]) { -3.5, 0.2700882058522691 }, ([float; 2]) { 0.1, 9.51350769866873 },
+    ([float; 2]) { 0.01, 99.4325851191506 }, ([float; 2]) { 1e-08, 9.999999942278434e+07 },
+    ([float; 2]) { 1e-16, 1e+16 }, ([float; 2]) { 0.001, 999.4237724845955 },
+    ([float; 2]) { 1e-16, 1e+16 }, ([float; 2]) { 1e-308, 1e+308 },
+    ([float; 2]) { 5.6e-309, 1.7857142857142864e+308 }, ([float; 2]) { 5.5e-309, inf(1) },
+    ([float; 2]) { 1e-309, inf(1) }, ([float; 2]) { 1e-323, inf(1) },
+    ([float; 2]) { 5e-324, inf(1) }, ([float; 2]) { -0.1, -10.686287021193193 },
+    ([float; 2]) { -0.01, -100.58719796441078 },
+    ([float; 2]) { -1e-08, -1.0000000057721567e+08 }, ([float; 2]) { -1e-16, -1e+16 },
+    ([float; 2]) { -0.001, -1000.5782056293586 }, ([float; 2]) { -1e-16, -1e+16 },
+    ([float; 2]) { -1e-308, -1e+308 }, ([float; 2]) { -5.6e-309, -1.7857142857142864e+308 },
+    ([float; 2]) { -5.5e-309, inf(-1) }, ([float; 2]) { -1e-309, inf(-1) },
+    ([float; 2]) { -1e-323, inf(-1) }, ([float; 2]) { -5e-324, inf(-1) },
+    ([float; 2]) { -0.9999999999999999, -9.007199254740992e+15 },
+    ([float; 2]) { -1.0000000000000002, 4.5035996273704955e+15 },
+    ([float; 2]) { -1.9999999999999998, 2.2517998136852485e+15 },
+    ([float; 2]) { -2.0000000000000004, -1.1258999068426235e+15 },
+    ([float; 2]) { -100.00000000000001, -7.540083334883109e-145 },
+    ([float; 2]) { -99.99999999999999, 7.540083334884096e-145 },
+    ([float; 2]) { 17, 2.0922789888e+13 }, ([float; 2]) { 171, 7.257415615307999e+306 },
+    ([float; 2]) { 171.6, 1.5858969096672565e+308 },
+    ([float; 2]) { 171.624, 1.7942117599248104e+308 }, ([float; 2]) { 171.625, inf(1) },
+    ([float; 2]) { 172, inf(1) }, ([float; 2]) { 2000, inf(1) },
+    ([float; 2]) { -100.5, -3.3536908198076787e-159 },
+    ([float; 2]) { -160.5, -5.255546447007829e-286 },
+    ([float; 2]) { -170.5, -3.3127395215386074e-308 },
+    ([float; 2]) { -171.5, 1.9316265431712e-310 }, ([float; 2]) { -176.5, -1.196e-321 },
+    ([float; 2]) { -177.5, 5e-324 }, ([float; 2]) { -178.5, copysign(0, -1) },
+    ([float; 2]) { -179.5, 0 }, ([float; 2]) { -201.0001, 0 },
+    ([float; 2]) { -202.9999, copysign(0, -1) }, ([float; 2]) { -1000.5, copysign(0, -1) },
+    ([float; 2]) { -1.0000000003e+09, copysign(0, -1) },
+    ([float; 2]) { -4.5035996273704955e+15, 0 },
+    ([float; 2]) { -63.349078729022985, 4.177797167776188e-88 },
+    ([float; 2]) { -127.45117632943295, 1.183111089623681e-214 }
 ]
 
+//go:linkname vfhypot_sc math.vfhypotSC
 let vfhypot_sc: [[float; 2]] = [
-    [inf(-1), inf(-1)], [inf(-1), 0], [inf(-1), inf(1)], [inf(-1), nan()],
-    [copysign(0, -1), copysign(0, -1)], [copysign(0, -1), 0], [0, copysign(0, -1)], [0, 0],
-    [0, inf(-1)], [0, inf(1)], [0, nan()], [inf(1), inf(-1)], [inf(1), 0], [inf(1), inf(1)],
-    [inf(1), nan()], [nan(), inf(-1)], [nan(), 0], [nan(), inf(1)], [nan(), nan()]
+    ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), 0 },
+    ([float; 2]) { inf(-1), inf(1) }, ([float; 2]) { inf(-1), nan() },
+    ([float; 2]) { copysign(0, -1), copysign(0, -1) }, ([float; 2]) { copysign(0, -1), 0 },
+    ([float; 2]) { 0, copysign(0, -1) }, ([float; 2]) { 0, 0 }, ([float; 2]) { 0, inf(-1) },
+    ([float; 2]) { 0, inf(1) }, ([float; 2]) { 0, nan() }, ([float; 2]) { inf(1), inf(-1) },
+    ([float; 2]) { inf(1), 0 }, ([float; 2]) { inf(1), inf(1) },
+    ([float; 2]) { inf(1), nan() }, ([float; 2]) { nan(), inf(-1) }, ([float; 2]) { nan(), 0 },
+    ([float; 2]) { nan(), inf(1) }, ([float; 2]) { nan(), nan() }
 ]
 
+//go:linkname hypot_sc math.hypotSC
 let hypot_sc = [
     inf(1), inf(1), inf(1), inf(1), 0, 0, 0, 0, inf(1), inf(1), nan(), inf(1), inf(1), inf(1),
     inf(1), inf(1), nan(), inf(1), nan()
 ]
 
+//go:linkname ilogb_sc math.ilogbSC
 let ilogb_sc = [MAX_INT32, MIN_INT32, MAX_INT32, MAX_INT32]
 
+//go:linkname vfj0_sc math.vfj0SC
 let vfj0_sc = [inf(-1), 0, inf(1), nan()]
 
+//go:linkname j0_sc math.j0SC
 let j0_sc = [0, 1, 0, nan()]
 
+//go:linkname j1_sc math.j1SC
 let j1_sc = [0, 0, 0, nan()]
 
+//go:linkname j2_sc math.j2SC
 let j2_sc = [0, 0, 0, nan()]
 
+//go:linkname j_m3_sc math.jM3SC
 let j_m3_sc = [0, 0, 0, nan()]
 
+//go:linkname vfldexp_sc math.vfldexpSC
 let vfldexp_sc: [Fi] = [
     Fi { f: 0, i: 0 }, Fi { f: 0, i: -1075 }, Fi { f: 0, i: 1024 },
     Fi { f: copysign(0, -1), i: 0 }, Fi { f: copysign(0, -1), i: -1075 },
@@ -671,77 +824,116 @@ let vfldexp_sc: [Fi] = [
     Fi { f: 10, i: -((1 as integer) << (((unsafe::sizeof(0) - 1) as uint64) * 8)) }
 ]
 
+//go:linkname ldexp_sc math.ldexpSC
 let ldexp_sc = [
     0, 0, 0, copysign(0, -1), copysign(0, -1), copysign(0, -1), inf(1), inf(1), inf(-1),
     inf(-1), nan(), inf(1), 0
 ]
 
+//go:linkname vflgamma_sc math.vflgammaSC
 let vflgamma_sc = [inf(-1), -3, 0, 1, 2, inf(1), nan()]
 
+//go:linkname lgamma_sc math.lgammaSC
 let lgamma_sc: [Fi] = [
     Fi { f: inf(-1), i: 1 }, Fi { f: inf(1), i: 1 }, Fi { f: inf(1), i: 1 }, Fi { f: 0, i: 1 },
     Fi { f: 0, i: 1 }, Fi { f: inf(1), i: 1 }, Fi { f: nan(), i: 1 }
 ]
 
+//go:linkname vflog_sc math.vflogSC
 let vflog_sc = [inf(-1), -PI, copysign(0, -1), 0, 1, inf(1), nan()]
 
+//go:linkname log_sc math.logSC
 let log_sc = [nan(), nan(), inf(-1), inf(-1), 0, inf(1), nan()]
 
+//go:linkname vflogb_sc math.vflogbSC
 let vflogb_sc = [inf(-1), 0, inf(1), nan()]
 
+//go:linkname logb_sc math.logbSC
 let logb_sc = [inf(1), inf(-1), inf(1), nan()]
 
+//go:linkname vflog1p_sc math.vflog1pSC
 let vflog1p_sc = [inf(-1), -PI, -1, copysign(0, -1), 0, inf(1), nan(), 4503599627370496.5]
 
+//go:linkname log1p_sc math.log1pSC
 let log1p_sc = [nan(), nan(), inf(-1), copysign(0, -1), 0, inf(1), nan(), 36.04365338911715]
 
+//go:linkname vfmodf_sc math.vfmodfSC
 let vfmodf_sc = [inf(-1), copysign(0, -1), inf(1), nan()]
 
-let modf_sc: [[float; 2]] = [[inf(-1), nan()], [copysign(0, -1), copysign(0, -1)], [inf(1), nan()], [nan(), nan()]]
+//go:linkname modf_sc math.modfSC
+let modf_sc: [[float; 2]] = [([float; 2]) { inf(-1), nan() }, ([float; 2]) { copysign(0, -1), copysign(0, -1) }, ([float; 2]) { inf(1), nan() }, ([float; 2]) { nan(), nan() }]
 
+//go:linkname vfnextafter32_sc math.vfnextafter32SC
 let vfnextafter32_sc: [[float32; 2]] = [
-    [0, 0], [0, copysign(0, -1) as float32], [0, -1], [0, nan() as float32],
-    [copysign(0, -1) as float32, 1], [copysign(0, -1) as float32, 0],
-    [copysign(0, -1) as float32, copysign(0, -1) as float32], [copysign(0, -1) as float32, -1],
-    [nan() as float32, 0], [nan() as float32, nan() as float32]
+    ([float32; 2]) { 0, 0 }, ([float32; 2]) { 0, copysign(0, -1) as float32 },
+    ([float32; 2]) { 0, -1 }, ([float32; 2]) { 0, nan() as float32 },
+    ([float32; 2]) { copysign(0, -1) as float32, 1 },
+    ([float32; 2]) { copysign(0, -1) as float32, 0 },
+    ([float32; 2]) { copysign(0, -1) as float32, copysign(0, -1) as float32 },
+    ([float32; 2]) { copysign(0, -1) as float32, -1 }, ([float32; 2]) { nan() as float32, 0 },
+    ([float32; 2]) { nan() as float32, nan() as float32 }
 ]
 
+//go:linkname nextafter32_sc math.nextafter32SC
 let nextafter32_sc: [float32] = [
     0, 0, -1.401298464e-45, nan() as float32, 1.401298464e-45, copysign(0, -1) as float32,
     copysign(0, -1) as float32, -1.401298464e-45, nan() as float32, nan() as float32
 ]
 
+//go:linkname vfnextafter64_sc math.vfnextafter64SC
 let vfnextafter64_sc: [[float; 2]] = [
-    [0, 0], [0, copysign(0, -1)], [0, -1], [0, nan()], [copysign(0, -1), 1],
-    [copysign(0, -1), 0], [copysign(0, -1), copysign(0, -1)], [copysign(0, -1), -1],
-    [nan(), 0], [nan(), nan()]
+    ([float; 2]) { 0, 0 }, ([float; 2]) { 0, copysign(0, -1) }, ([float; 2]) { 0, -1 },
+    ([float; 2]) { 0, nan() }, ([float; 2]) { copysign(0, -1), 1 },
+    ([float; 2]) { copysign(0, -1), 0 }, ([float; 2]) { copysign(0, -1), copysign(0, -1) },
+    ([float; 2]) { copysign(0, -1), -1 }, ([float; 2]) { nan(), 0 },
+    ([float; 2]) { nan(), nan() }
 ]
 
+//go:linkname nextafter64_sc math.nextafter64SC
 let nextafter64_sc = [
     0, 0, -4.9406564584124654418e-324, nan(), 4.9406564584124654418e-324, copysign(0, -1),
     copysign(0, -1), -4.9406564584124654418e-324, nan(), nan()
 ]
 
+//go:linkname vfpow_sc math.vfpowSC
 let vfpow_sc: [[float; 2]] = [
-    [inf(-1), -PI], [inf(-1), -3], [inf(-1), copysign(0, -1)], [inf(-1), 0], [inf(-1), 1],
-    [inf(-1), 3], [inf(-1), PI], [inf(-1), 0.5], [inf(-1), nan()], [-PI, inf(-1)], [-PI, -PI],
-    [-PI, copysign(0, -1)], [-PI, 0], [-PI, 1], [-PI, PI], [-PI, inf(1)], [-PI, nan()],
-    [-1, inf(-1)], [-1, inf(1)], [-1, nan()], [-0.5, inf(-1)], [-0.5, inf(1)],
-    [copysign(0, -1), inf(-1)], [copysign(0, -1), -PI], [copysign(0, -1), -0.5],
-    [copysign(0, -1), -3], [copysign(0, -1), 3], [copysign(0, -1), PI], [copysign(0, -1), 0.5],
-    [copysign(0, -1), inf(1)], [0, inf(-1)], [0, -PI], [0, -3], [0, copysign(0, -1)], [0, 0],
-    [0, 3], [0, PI], [0, inf(1)], [0, nan()], [0.5, inf(-1)], [0.5, inf(1)], [1, inf(-1)],
-    [1, inf(1)], [1, nan()], [PI, inf(-1)], [PI, copysign(0, -1)], [PI, 0], [PI, 1],
-    [PI, inf(1)], [PI, nan()], [inf(1), -PI], [inf(1), copysign(0, -1)], [inf(1), 0],
-    [inf(1), 1], [inf(1), PI], [inf(1), nan()], [nan(), -PI], [nan(), copysign(0, -1)],
-    [nan(), 0], [nan(), 1], [nan(), PI], [nan(), nan()], [2, (1 << 32) as float],
-    [2, -((1 << 32) as float)], [-2, ((1 << 32) + 1) as float], [0.5, (1 << 45) as float],
-    [0.5, -((1 << 45) as float)], [nextafter(1, 2), (1 << 63) as float],
-    [nextafter(1, -2), (1 << 63) as float], [nextafter(-1, 2), (1 << 63) as float],
-    [nextafter(-1, -2), (1 << 63) as float], [copysign(0, -1), 1e19], [copysign(0, -1), -1e19],
-    [copysign(0, -1), (1 << 53) - 1], [copysign(0, -1), -((1 << 53) - 1)]
+    ([float; 2]) { inf(-1), -PI }, ([float; 2]) { inf(-1), -3 },
+    ([float; 2]) { inf(-1), copysign(0, -1) }, ([float; 2]) { inf(-1), 0 },
+    ([float; 2]) { inf(-1), 1 }, ([float; 2]) { inf(-1), 3 }, ([float; 2]) { inf(-1), PI },
+    ([float; 2]) { inf(-1), 0.5 }, ([float; 2]) { inf(-1), nan() },
+    ([float; 2]) { -PI, inf(-1) }, ([float; 2]) { -PI, -PI },
+    ([float; 2]) { -PI, copysign(0, -1) }, ([float; 2]) { -PI, 0 }, ([float; 2]) { -PI, 1 },
+    ([float; 2]) { -PI, PI }, ([float; 2]) { -PI, inf(1) }, ([float; 2]) { -PI, nan() },
+    ([float; 2]) { -1, inf(-1) }, ([float; 2]) { -1, inf(1) }, ([float; 2]) { -1, nan() },
+    ([float; 2]) { -0.5, inf(-1) }, ([float; 2]) { -0.5, inf(1) },
+    ([float; 2]) { copysign(0, -1), inf(-1) }, ([float; 2]) { copysign(0, -1), -PI },
+    ([float; 2]) { copysign(0, -1), -0.5 }, ([float; 2]) { copysign(0, -1), -3 },
+    ([float; 2]) { copysign(0, -1), 3 }, ([float; 2]) { copysign(0, -1), PI },
+    ([float; 2]) { copysign(0, -1), 0.5 }, ([float; 2]) { copysign(0, -1), inf(1) },
+    ([float; 2]) { 0, inf(-1) }, ([float; 2]) { 0, -PI }, ([float; 2]) { 0, -3 },
+    ([float; 2]) { 0, copysign(0, -1) }, ([float; 2]) { 0, 0 }, ([float; 2]) { 0, 3 },
+    ([float; 2]) { 0, PI }, ([float; 2]) { 0, inf(1) }, ([float; 2]) { 0, nan() },
+    ([float; 2]) { 0.5, inf(-1) }, ([float; 2]) { 0.5, inf(1) }, ([float; 2]) { 1, inf(-1) },
+    ([float; 2]) { 1, inf(1) }, ([float; 2]) { 1, nan() }, ([float; 2]) { PI, inf(-1) },
+    ([float; 2]) { PI, copysign(0, -1) }, ([float; 2]) { PI, 0 }, ([float; 2]) { PI, 1 },
+    ([float; 2]) { PI, inf(1) }, ([float; 2]) { PI, nan() }, ([float; 2]) { inf(1), -PI },
+    ([float; 2]) { inf(1), copysign(0, -1) }, ([float; 2]) { inf(1), 0 },
+    ([float; 2]) { inf(1), 1 }, ([float; 2]) { inf(1), PI }, ([float; 2]) { inf(1), nan() },
+    ([float; 2]) { nan(), -PI }, ([float; 2]) { nan(), copysign(0, -1) },
+    ([float; 2]) { nan(), 0 }, ([float; 2]) { nan(), 1 }, ([float; 2]) { nan(), PI },
+    ([float; 2]) { nan(), nan() }, ([float; 2]) { 2, (1 << 32) as float },
+    ([float; 2]) { 2, -((1 << 32) as float) }, ([float; 2]) { -2, ((1 << 32) + 1) as float },
+    ([float; 2]) { 0.5, (1 << 45) as float }, ([float; 2]) { 0.5, -((1 << 45) as float) },
+    ([float; 2]) { nextafter(1, 2), (1 << 63) as float },
+    ([float; 2]) { nextafter(1, -2), (1 << 63) as float },
+    ([float; 2]) { nextafter(-1, 2), (1 << 63) as float },
+    ([float; 2]) { nextafter(-1, -2), (1 << 63) as float },
+    ([float; 2]) { copysign(0, -1), 1e19 }, ([float; 2]) { copysign(0, -1), -1e19 },
+    ([float; 2]) { copysign(0, -1), (1 << 53) - 1 },
+    ([float; 2]) { copysign(0, -1), -((1 << 53) - 1) }
 ]
 
+//go:linkname pow_sc math.powSC
 let pow_sc = [
     0, copysign(0, -1), 1, 1, inf(-1), inf(-1), inf(1), inf(1), nan(), 0, nan(), 1, 1, -PI,
     nan(), inf(1), nan(), 1, 1, nan(), inf(1), 0, inf(1), inf(1), inf(1), inf(-1),
@@ -751,67 +943,96 @@ let pow_sc = [
     inf(-1)
 ]
 
+//go:linkname vfpow10_sc math.vfpow10SC
 let vfpow10_sc = [MIN_INT32, -324, -323, -50, -22, -1, 0, 1, 22, 50, 100, 200, 308, 309, MAX_INT32]
 
+//go:linkname pow10_sc math.pow10SC
 let pow10_sc = [
     0, 0, 1.0e-323, 1.0e-50, 1.0e-22, 1.0e-1, 1.0e0, 1.0e1, 1.0e22, 1.0e50, 1.0e100, 1.0e200,
     1.0e308, inf(1), inf(1)
 ]
 
+//go:linkname vfround_sc math.vfroundSC
 let vfround_sc: [[float; 2]] = [
-    [0, 0], [1.390671161567e-309, 0], [0.49999999999999994, 0], [0.5, 1],
-    [0.5000000000000001, 1], [-1.5, -2], [-2.5, -3], [nan(), nan()], [inf(1), inf(1)],
-    [2251799813685249.5, 2251799813685250], [2251799813685250.5, 2251799813685251],
-    [4503599627370495.5, 4503599627370496], [4503599627370497, 4503599627370497]
+    ([float; 2]) { 0, 0 }, ([float; 2]) { 1.390671161567e-309, 0 },
+    ([float; 2]) { 0.49999999999999994, 0 }, ([float; 2]) { 0.5, 1 },
+    ([float; 2]) { 0.5000000000000001, 1 }, ([float; 2]) { -1.5, -2 },
+    ([float; 2]) { -2.5, -3 }, ([float; 2]) { nan(), nan() }, ([float; 2]) { inf(1), inf(1) },
+    ([float; 2]) { 2251799813685249.5, 2251799813685250 },
+    ([float; 2]) { 2251799813685250.5, 2251799813685251 },
+    ([float; 2]) { 4503599627370495.5, 4503599627370496 },
+    ([float; 2]) { 4503599627370497, 4503599627370497 }
 ]
 
+//go:linkname vfround_even_sc math.vfroundEvenSC
 let vfround_even_sc: [[float; 2]] = [
-    [0, 0], [1.390671161567e-309, 0], [0.49999999999999994, 0], [0.5, 0],
-    [0.5000000000000001, 1], [-1.5, -2], [-2.5, -2], [nan(), nan()], [inf(1), inf(1)],
-    [2251799813685249.5, 2251799813685250], [2251799813685250.5, 2251799813685250],
-    [4503599627370495.5, 4503599627370496], [4503599627370497, 4503599627370497]
+    ([float; 2]) { 0, 0 }, ([float; 2]) { 1.390671161567e-309, 0 },
+    ([float; 2]) { 0.49999999999999994, 0 }, ([float; 2]) { 0.5, 0 },
+    ([float; 2]) { 0.5000000000000001, 1 }, ([float; 2]) { -1.5, -2 },
+    ([float; 2]) { -2.5, -2 }, ([float; 2]) { nan(), nan() }, ([float; 2]) { inf(1), inf(1) },
+    ([float; 2]) { 2251799813685249.5, 2251799813685250 },
+    ([float; 2]) { 2251799813685250.5, 2251799813685250 },
+    ([float; 2]) { 4503599627370495.5, 4503599627370496 },
+    ([float; 2]) { 4503599627370497, 4503599627370497 }
 ]
 
+//go:linkname vfsignbit_sc math.vfsignbitSC
 let vfsignbit_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname signbit_sc math.signbitSC
 let signbit_sc = [true, true, false, false, false]
 
+//go:linkname vfsin_sc math.vfsinSC
 let vfsin_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname sin_sc math.sinSC
 let sin_sc = [nan(), copysign(0, -1), 0, nan(), nan()]
 
+//go:linkname vfsinh_sc math.vfsinhSC
 let vfsinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname sinh_sc math.sinhSC
 let sinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname vfsqrt_sc math.vfsqrtSC
 let vfsqrt_sc = [inf(-1), -PI, copysign(0, -1), 0, inf(1), nan(), float64frombits(2)]
 
+//go:linkname sqrt_sc math.sqrtSC
 let sqrt_sc = [nan(), nan(), copysign(0, -1), 0, inf(1), nan(), 3.1434555694052576e-162]
 
+//go:linkname vftanh_sc math.vftanhSC
 let vftanh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
+//go:linkname tanh_sc math.tanhSC
 let tanh_sc = [-1, copysign(0, -1), 0, 1, nan()]
 
+//go:linkname vfy0_sc math.vfy0SC
 let vfy0_sc = [inf(-1), 0, inf(1), nan(), -1]
 
+//go:linkname y0_sc math.y0SC
 let y0_sc = [nan(), inf(-1), 0, nan(), nan()]
 
+//go:linkname y1_sc math.y1SC
 let y1_sc = [nan(), inf(-1), 0, nan(), nan()]
 
+//go:linkname y2_sc math.y2SC
 let y2_sc = [nan(), inf(-1), 0, nan(), nan()]
 
+//go:linkname y_m3_sc math.yM3SC
 let y_m3_sc = [nan(), inf(1), 0, nan(), nan()]
 
 export const SMALLEST_NORMAL_FLOAT64 = 2.2250738585072014e-308
 
 export const LARGEST_SUBNORMAL_FLOAT64 = SMALLEST_NORMAL_FLOAT64 - SMALLEST_NONZERO_FLOAT64
 
+//go:linkname vffrexp_bc math.vffrexpBC
 let vffrexp_bc = [
     SMALLEST_NORMAL_FLOAT64, LARGEST_SUBNORMAL_FLOAT64, SMALLEST_NONZERO_FLOAT64, MAX_FLOAT64,
     -SMALLEST_NORMAL_FLOAT64, -LARGEST_SUBNORMAL_FLOAT64, -SMALLEST_NONZERO_FLOAT64,
     -MAX_FLOAT64
 ]
 
+//go:linkname frexp_bc math.frexpBC
 let frexp_bc: [Fi] = [
     Fi { f: 0.5, i: -1021 }, Fi { f: 0.99999999999999978, i: -1022 }, Fi { f: 0.5, i: -1073 },
     Fi { f: 0.99999999999999989, i: 1024 }, Fi { f: -0.5, i: -1021 },
@@ -819,6 +1040,7 @@ let frexp_bc: [Fi] = [
     Fi { f: -0.99999999999999989, i: 1024 }
 ]
 
+//go:linkname vfldexp_bc math.vfldexpBC
 let vfldexp_bc: [Fi] = [
     Fi { f: SMALLEST_NORMAL_FLOAT64, i: -52 }, Fi { f: LARGEST_SUBNORMAL_FLOAT64, i: -51 },
     Fi { f: SMALLEST_NONZERO_FLOAT64, i: 1074 }, Fi { f: MAX_FLOAT64, i: -(1023 + 1074) },
@@ -826,13 +1048,16 @@ let vfldexp_bc: [Fi] = [
     Fi { f: 1.0000000000000002, i: -1075 }, Fi { f: 1, i: -1075 }
 ]
 
+//go:linkname ldexp_bc math.ldexpBC
 let ldexp_bc = [
     SMALLEST_NONZERO_FLOAT64, 1e-323, 1, 1e-323, 0, copysign(0, -1), inf(1), inf(-1),
     SMALLEST_NONZERO_FLOAT64, 0
 ]
 
+//go:linkname logb_bc math.logbBC
 let logb_bc = [-1022, -1023, -1074, 1023, -1022, -1023, -1074, 1023]
 
+//go:linkname fma_c math.fmaC
 // Test cases were generated with Berkeley TestFloat-3e/testfloat_gen.
 // http://www.jhauser.us/arithmetic/TestFloat.html.
 // The default rounding mode is selected (nearest/even), and exception flags are ignored.
@@ -1065,17 +1290,19 @@ function alike(a: float, b: float) -> boolean {
     return false
 }
 
+//go:linkname test_nan math.TestNaN
 export function test_nan(mutable t: &testing::T) {
     let f64 = nan()
     if f64 == f64 {
-        t.common.fatalf("NaN() returns %g, expected NaN", f64)
+        t.fatalf("NaN() returns %g, expected NaN", f64)
     }
     let f32 = f64 as float32
     if f32 == f32 {
-        t.common.fatalf("float32(NaN()) is %g, expected NaN", f32)
+        t.fatalf("float32(NaN()) is %g, expected NaN", f32)
     }
 }
 
+//go:linkname test_acos math.TestAcos
 export function test_acos(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1083,8 +1310,8 @@ export function test_acos(mutable t: &testing::T) {
             let a = vf[i] / 10
             {
                 let f = acos(a)
-                if not close(acos[i], f) {
-                    t.common.errorf("Acos(%g) = %g, want %g", a, f, acos[i])
+                if not close(acos_local[i], f) {
+                    t.errorf("Acos(%g) = %g, want %g", a, f, acos_local[i])
                 }
             }
             i += 1
@@ -1096,7 +1323,7 @@ export function test_acos(mutable t: &testing::T) {
             {
                 let f = acos(vfacos_sc[i])
                 if not alike(acos_sc[i], f) {
-                    t.common.errorf("Acos(%g) = %g, want %g", vfacos_sc[i], f, acos_sc[i])
+                    t.errorf("Acos(%g) = %g, want %g", vfacos_sc[i], f, acos_sc[i])
                 }
             }
             i += 1
@@ -1104,6 +1331,7 @@ export function test_acos(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_acosh math.TestAcosh
 export function test_acosh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1111,8 +1339,8 @@ export function test_acosh(mutable t: &testing::T) {
             let a = 1 + abs(vf[i])
             {
                 let f = acosh(a)
-                if not veryclose(acosh[i], f) {
-                    t.common.errorf("Acosh(%g) = %g, want %g", a, f, acosh[i])
+                if not veryclose(acosh_local[i], f) {
+                    t.errorf("Acosh(%g) = %g, want %g", a, f, acosh_local[i])
                 }
             }
             i += 1
@@ -1124,7 +1352,7 @@ export function test_acosh(mutable t: &testing::T) {
             {
                 let f = acosh(vfacosh_sc[i])
                 if not alike(acosh_sc[i], f) {
-                    t.common.errorf("Acosh(%g) = %g, want %g", vfacosh_sc[i], f, acosh_sc[i])
+                    t.errorf("Acosh(%g) = %g, want %g", vfacosh_sc[i], f, acosh_sc[i])
                 }
             }
             i += 1
@@ -1132,6 +1360,7 @@ export function test_acosh(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_asin math.TestAsin
 export function test_asin(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1139,8 +1368,8 @@ export function test_asin(mutable t: &testing::T) {
             let a = vf[i] / 10
             {
                 let f = asin(a)
-                if not veryclose(asin[i], f) {
-                    t.common.errorf("Asin(%g) = %g, want %g", a, f, asin[i])
+                if not veryclose(asin_local[i], f) {
+                    t.errorf("Asin(%g) = %g, want %g", a, f, asin_local[i])
                 }
             }
             i += 1
@@ -1152,7 +1381,7 @@ export function test_asin(mutable t: &testing::T) {
             {
                 let f = asin(vfasin_sc[i])
                 if not alike(asin_sc[i], f) {
-                    t.common.errorf("Asin(%g) = %g, want %g", vfasin_sc[i], f, asin_sc[i])
+                    t.errorf("Asin(%g) = %g, want %g", vfasin_sc[i], f, asin_sc[i])
                 }
             }
             i += 1
@@ -1160,14 +1389,15 @@ export function test_asin(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_asinh math.TestAsinh
 export function test_asinh(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = asinh(vf[i])
-                if not veryclose(asinh[i], f) {
-                    t.common.errorf("Asinh(%g) = %g, want %g", vf[i], f, asinh[i])
+                if not veryclose(asinh_local[i], f) {
+                    t.errorf("Asinh(%g) = %g, want %g", vf[i], f, asinh_local[i])
                 }
             }
             i += 1
@@ -1179,7 +1409,7 @@ export function test_asinh(mutable t: &testing::T) {
             {
                 let f = asinh(vfasinh_sc[i])
                 if not alike(asinh_sc[i], f) {
-                    t.common.errorf("Asinh(%g) = %g, want %g", vfasinh_sc[i], f, asinh_sc[i])
+                    t.errorf("Asinh(%g) = %g, want %g", vfasinh_sc[i], f, asinh_sc[i])
                 }
             }
             i += 1
@@ -1187,14 +1417,15 @@ export function test_asinh(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_atan math.TestAtan
 export function test_atan(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = atan(vf[i])
-                if not veryclose(atan[i], f) {
-                    t.common.errorf("Atan(%g) = %g, want %g", vf[i], f, atan[i])
+                if not veryclose(atan_local[i], f) {
+                    t.errorf("Atan(%g) = %g, want %g", vf[i], f, atan_local[i])
                 }
             }
             i += 1
@@ -1206,7 +1437,7 @@ export function test_atan(mutable t: &testing::T) {
             {
                 let f = atan(vfatan_sc[i])
                 if not alike(atan_sc[i], f) {
-                    t.common.errorf("Atan(%g) = %g, want %g", vfatan_sc[i], f, atan_sc[i])
+                    t.errorf("Atan(%g) = %g, want %g", vfatan_sc[i], f, atan_sc[i])
                 }
             }
             i += 1
@@ -1214,6 +1445,7 @@ export function test_atan(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_atanh math.TestAtanh
 export function test_atanh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1221,8 +1453,8 @@ export function test_atanh(mutable t: &testing::T) {
             let a = vf[i] / 10
             {
                 let f = atanh(a)
-                if not veryclose(atanh[i], f) {
-                    t.common.errorf("Atanh(%g) = %g, want %g", a, f, atanh[i])
+                if not veryclose(atanh_local[i], f) {
+                    t.errorf("Atanh(%g) = %g, want %g", a, f, atanh_local[i])
                 }
             }
             i += 1
@@ -1234,7 +1466,7 @@ export function test_atanh(mutable t: &testing::T) {
             {
                 let f = atanh(vfatanh_sc[i])
                 if not alike(atanh_sc[i], f) {
-                    t.common.errorf("Atanh(%g) = %g, want %g", vfatanh_sc[i], f, atanh_sc[i])
+                    t.errorf("Atanh(%g) = %g, want %g", vfatanh_sc[i], f, atanh_sc[i])
                 }
             }
             i += 1
@@ -1242,14 +1474,15 @@ export function test_atanh(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_atan2 math.TestAtan2
 export function test_atan2(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = atan2(10, vf[i])
-                if not veryclose(atan2[i], f) {
-                    t.common.errorf("Atan2(10, %g) = %g, want %g", vf[i], f, atan2[i])
+                if not veryclose(atan2_local[i], f) {
+                    t.errorf("Atan2(10, %g) = %g, want %g", vf[i], f, atan2_local[i])
                 }
             }
             i += 1
@@ -1261,7 +1494,7 @@ export function test_atan2(mutable t: &testing::T) {
             {
                 let f = atan2(vfatan2_sc[i][0], vfatan2_sc[i][1])
                 if not alike(atan2_sc[i], f) {
-                    t.common.errorf("Atan2(%g, %g) = %g, want %g", vfatan2_sc[i][0], vfatan2_sc[i][1], f, atan2_sc[i])
+                    t.errorf("Atan2(%g, %g) = %g, want %g", vfatan2_sc[i][0], vfatan2_sc[i][1], f, atan2_sc[i])
                 }
             }
             i += 1
@@ -1269,14 +1502,15 @@ export function test_atan2(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_cbrt math.TestCbrt
 export function test_cbrt(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = cbrt(vf[i])
-                if not veryclose(cbrt[i], f) {
-                    t.common.errorf("Cbrt(%g) = %g, want %g", vf[i], f, cbrt[i])
+                if not veryclose(cbrt_local[i], f) {
+                    t.errorf("Cbrt(%g) = %g, want %g", vf[i], f, cbrt_local[i])
                 }
             }
             i += 1
@@ -1288,7 +1522,7 @@ export function test_cbrt(mutable t: &testing::T) {
             {
                 let f = cbrt(vfcbrt_sc[i])
                 if not alike(cbrt_sc[i], f) {
-                    t.common.errorf("Cbrt(%g) = %g, want %g", vfcbrt_sc[i], f, cbrt_sc[i])
+                    t.errorf("Cbrt(%g) = %g, want %g", vfcbrt_sc[i], f, cbrt_sc[i])
                 }
             }
             i += 1
@@ -1296,14 +1530,15 @@ export function test_cbrt(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_ceil math.TestCeil
 export function test_ceil(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = ceil(vf[i])
-                if not alike(ceil[i], f) {
-                    t.common.errorf("Ceil(%g) = %g, want %g", vf[i], f, ceil[i])
+                if not alike(ceil_local[i], f) {
+                    t.errorf("Ceil(%g) = %g, want %g", vf[i], f, ceil_local[i])
                 }
             }
             i += 1
@@ -1315,7 +1550,7 @@ export function test_ceil(mutable t: &testing::T) {
             {
                 let f = ceil(vfceil_sc[i])
                 if not alike(ceil_sc[i], f) {
-                    t.common.errorf("Ceil(%g) = %g, want %g", vfceil_sc[i], f, ceil_sc[i])
+                    t.errorf("Ceil(%g) = %g, want %g", vfceil_sc[i], f, ceil_sc[i])
                 }
             }
             i += 1
@@ -1323,14 +1558,15 @@ export function test_ceil(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_copysign math.TestCopysign
 export function test_copysign(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = copysign(vf[i], -1)
-                if copysign[i] != f {
-                    t.common.errorf("Copysign(%g, -1) = %g, want %g", vf[i], f, copysign[i])
+                if copysign_local[i] != f {
+                    t.errorf("Copysign(%g, -1) = %g, want %g", vf[i], f, copysign_local[i])
                 }
             }
             i += 1
@@ -1341,8 +1577,8 @@ export function test_copysign(mutable t: &testing::T) {
         while i < vf.length() {
             {
                 let f = copysign(vf[i], 1)
-                if -copysign[i] != f {
-                    t.common.errorf("Copysign(%g, 1) = %g, want %g", vf[i], f, -copysign[i])
+                if -copysign_local[i] != f {
+                    t.errorf("Copysign(%g, 1) = %g, want %g", vf[i], f, -copysign_local[i])
                 }
             }
             i += 1
@@ -1354,7 +1590,7 @@ export function test_copysign(mutable t: &testing::T) {
             {
                 let f = copysign(vfcopysign_sc[i], -1)
                 if not alike(copysign_sc[i], f) {
-                    t.common.errorf("Copysign(%g, -1) = %g, want %g", vfcopysign_sc[i], f, copysign_sc[i])
+                    t.errorf("Copysign(%g, -1) = %g, want %g", vfcopysign_sc[i], f, copysign_sc[i])
                 }
             }
             i += 1
@@ -1362,14 +1598,15 @@ export function test_copysign(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_cos math.TestCos
 export function test_cos(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = cos(vf[i])
-                if not veryclose(cos[i], f) {
-                    t.common.errorf("Cos(%g) = %g, want %g", vf[i], f, cos[i])
+                if not veryclose(cos_local[i], f) {
+                    t.errorf("Cos(%g) = %g, want %g", vf[i], f, cos_local[i])
                 }
             }
             i += 1
@@ -1381,7 +1618,7 @@ export function test_cos(mutable t: &testing::T) {
             {
                 let f = cos(vfcos_sc[i])
                 if not alike(cos_sc[i], f) {
-                    t.common.errorf("Cos(%g) = %g, want %g", vfcos_sc[i], f, cos_sc[i])
+                    t.errorf("Cos(%g) = %g, want %g", vfcos_sc[i], f, cos_sc[i])
                 }
             }
             i += 1
@@ -1389,14 +1626,15 @@ export function test_cos(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_cosh math.TestCosh
 export function test_cosh(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = cosh(vf[i])
-                if not close(cosh[i], f) {
-                    t.common.errorf("Cosh(%g) = %g, want %g", vf[i], f, cosh[i])
+                if not close(cosh_local[i], f) {
+                    t.errorf("Cosh(%g) = %g, want %g", vf[i], f, cosh_local[i])
                 }
             }
             i += 1
@@ -1408,7 +1646,7 @@ export function test_cosh(mutable t: &testing::T) {
             {
                 let f = cosh(vfcosh_sc[i])
                 if not alike(cosh_sc[i], f) {
-                    t.common.errorf("Cosh(%g) = %g, want %g", vfcosh_sc[i], f, cosh_sc[i])
+                    t.errorf("Cosh(%g) = %g, want %g", vfcosh_sc[i], f, cosh_sc[i])
                 }
             }
             i += 1
@@ -1416,6 +1654,7 @@ export function test_cosh(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_erf math.TestErf
 export function test_erf(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1423,8 +1662,8 @@ export function test_erf(mutable t: &testing::T) {
             let a = vf[i] / 10
             {
                 let f = erf(a)
-                if not veryclose(erf[i], f) {
-                    t.common.errorf("Erf(%g) = %g, want %g", a, f, erf[i])
+                if not veryclose(erf_local[i], f) {
+                    t.errorf("Erf(%g) = %g, want %g", a, f, erf_local[i])
                 }
             }
             i += 1
@@ -1436,7 +1675,7 @@ export function test_erf(mutable t: &testing::T) {
             {
                 let f = erf(vferf_sc[i])
                 if not alike(erf_sc[i], f) {
-                    t.common.errorf("Erf(%g) = %g, want %g", vferf_sc[i], f, erf_sc[i])
+                    t.errorf("Erf(%g) = %g, want %g", vferf_sc[i], f, erf_sc[i])
                 }
             }
             i += 1
@@ -1444,6 +1683,7 @@ export function test_erf(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_erfc math.TestErfc
 export function test_erfc(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1451,8 +1691,8 @@ export function test_erfc(mutable t: &testing::T) {
             let a = vf[i] / 10
             {
                 let f = erfc(a)
-                if not veryclose(erfc[i], f) {
-                    t.common.errorf("Erfc(%g) = %g, want %g", a, f, erfc[i])
+                if not veryclose(erfc_local[i], f) {
+                    t.errorf("Erfc(%g) = %g, want %g", a, f, erfc_local[i])
                 }
             }
             i += 1
@@ -1464,7 +1704,7 @@ export function test_erfc(mutable t: &testing::T) {
             {
                 let f = erfc(vferfc_sc[i])
                 if not alike(erfc_sc[i], f) {
-                    t.common.errorf("Erfc(%g) = %g, want %g", vferfc_sc[i], f, erfc_sc[i])
+                    t.errorf("Erfc(%g) = %g, want %g", vferfc_sc[i], f, erfc_sc[i])
                 }
             }
             i += 1
@@ -1472,6 +1712,7 @@ export function test_erfc(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_erfinv math.TestErfinv
 export function test_erfinv(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1479,8 +1720,8 @@ export function test_erfinv(mutable t: &testing::T) {
             let a = vf[i] / 10
             {
                 let f = erfinv(a)
-                if not veryclose(erfinv[i], f) {
-                    t.common.errorf("Erfinv(%g) = %g, want %g", a, f, erfinv[i])
+                if not veryclose(erfinv_local[i], f) {
+                    t.errorf("Erfinv(%g) = %g, want %g", a, f, erfinv_local[i])
                 }
             }
             i += 1
@@ -1492,7 +1733,7 @@ export function test_erfinv(mutable t: &testing::T) {
             {
                 let f = erfinv(vferfinv_sc[i])
                 if not alike(erfinv_sc[i], f) {
-                    t.common.errorf("Erfinv(%g) = %g, want %g", vferfinv_sc[i], f, erfinv_sc[i])
+                    t.errorf("Erfinv(%g) = %g, want %g", vferfinv_sc[i], f, erfinv_sc[i])
                 }
             }
             i += 1
@@ -1504,7 +1745,7 @@ export function test_erfinv(mutable t: &testing::T) {
             {
                 let f = erf(erfinv(x))
                 if not close(x, f) {
-                    t.common.errorf("Erf(Erfinv(%g)) = %g, want %g", x, f, x)
+                    t.errorf("Erf(Erfinv(%g)) = %g, want %g", x, f, x)
                 }
             }
             x += 1e-2
@@ -1516,7 +1757,7 @@ export function test_erfinv(mutable t: &testing::T) {
             {
                 let f = erfinv(erf(x))
                 if not close(x, f) {
-                    t.common.errorf("Erfinv(Erf(%g)) = %g, want %g", x, f, x)
+                    t.errorf("Erfinv(Erf(%g)) = %g, want %g", x, f, x)
                 }
             }
             x += 1e-2
@@ -1524,6 +1765,7 @@ export function test_erfinv(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_erfcinv math.TestErfcinv
 export function test_erfcinv(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1531,8 +1773,8 @@ export function test_erfcinv(mutable t: &testing::T) {
             let a = 1.0 - vf[i] / 10
             {
                 let f = erfcinv(a)
-                if not veryclose(erfinv[i], f) {
-                    t.common.errorf("Erfcinv(%g) = %g, want %g", a, f, erfinv[i])
+                if not veryclose(erfinv_local[i], f) {
+                    t.errorf("Erfcinv(%g) = %g, want %g", a, f, erfinv_local[i])
                 }
             }
             i += 1
@@ -1544,7 +1786,7 @@ export function test_erfcinv(mutable t: &testing::T) {
             {
                 let f = erfcinv(vferfcinv_sc[i])
                 if not alike(erfcinv_sc[i], f) {
-                    t.common.errorf("Erfcinv(%g) = %g, want %g", vferfcinv_sc[i], f, erfcinv_sc[i])
+                    t.errorf("Erfcinv(%g) = %g, want %g", vferfcinv_sc[i], f, erfcinv_sc[i])
                 }
             }
             i += 1
@@ -1556,7 +1798,7 @@ export function test_erfcinv(mutable t: &testing::T) {
             {
                 let f = erfc(erfcinv(x))
                 if not close(x, f) {
-                    t.common.errorf("Erfc(Erfcinv(%g)) = %g, want %g", x, f, x)
+                    t.errorf("Erfc(Erfcinv(%g)) = %g, want %g", x, f, x)
                 }
             }
             x += 1e-2
@@ -1568,7 +1810,7 @@ export function test_erfcinv(mutable t: &testing::T) {
             {
                 let f = erfcinv(erfc(x))
                 if not close(x, f) {
-                    t.common.errorf("Erfcinv(Erfc(%g)) = %g, want %g", x, f, x)
+                    t.errorf("Erfcinv(Erfc(%g)) = %g, want %g", x, f, x)
                 }
             }
             x += 1e-2
@@ -1576,19 +1818,21 @@ export function test_erfcinv(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_exp math.TestExp
 export function test_exp(t: &testing::T) {
     test_exp_inner(t, exp, "Exp")
     test_exp_inner(t, exp_go, "ExpGo")
 }
 
+//go:linkname test_exp_inner math.testExp
 function test_exp_inner(mutable t: &testing::T, exp: (float) -> float, name: string) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = exp(vf[i])
-                if not veryclose(exp[i], f) {
-                    t.common.errorf("%s(%g) = %g, want %g", name, vf[i], f, exp[i])
+                if not veryclose(exp_local[i], f) {
+                    t.errorf("%s(%g) = %g, want %g", name, vf[i], f, exp_local[i])
                 }
             }
             i += 1
@@ -1600,7 +1844,7 @@ function test_exp_inner(mutable t: &testing::T, exp: (float) -> float, name: str
             {
                 let f = exp(vfexp_sc[i])
                 if not alike(exp_sc[i], f) {
-                    t.common.errorf("%s(%g) = %g, want %g", name, vfexp_sc[i], f, exp_sc[i])
+                    t.errorf("%s(%g) = %g, want %g", name, vfexp_sc[i], f, exp_sc[i])
                 }
             }
             i += 1
@@ -1608,6 +1852,7 @@ function test_exp_inner(mutable t: &testing::T, exp: (float) -> float, name: str
     }
 }
 
+//go:linkname test_expm1 math.TestExpm1
 export function test_expm1(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1615,8 +1860,8 @@ export function test_expm1(mutable t: &testing::T) {
             let a = vf[i] / 100
             {
                 let f = expm1(a)
-                if not veryclose(expm1[i], f) {
-                    t.common.errorf("Expm1(%g) = %g, want %g", a, f, expm1[i])
+                if not veryclose(expm1_local[i], f) {
+                    t.errorf("Expm1(%g) = %g, want %g", a, f, expm1_local[i])
                 }
             }
             i += 1
@@ -1629,7 +1874,7 @@ export function test_expm1(mutable t: &testing::T) {
             {
                 let f = expm1(a)
                 if not close(expm1_large[i], f) {
-                    t.common.errorf("Expm1(%g) = %g, want %g", a, f, expm1_large[i])
+                    t.errorf("Expm1(%g) = %g, want %g", a, f, expm1_large[i])
                 }
             }
             i += 1
@@ -1641,7 +1886,7 @@ export function test_expm1(mutable t: &testing::T) {
             {
                 let f = expm1(vfexpm1_sc[i])
                 if not alike(expm1_sc[i], f) {
-                    t.common.errorf("Expm1(%g) = %g, want %g", vfexpm1_sc[i], f, expm1_sc[i])
+                    t.errorf("Expm1(%g) = %g, want %g", vfexpm1_sc[i], f, expm1_sc[i])
                 }
             }
             i += 1
@@ -1649,19 +1894,21 @@ export function test_expm1(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_exp2 math.TestExp2
 export function test_exp2(t: &testing::T) {
     test_exp2_inner(t, exp2, "Exp2")
     test_exp2_inner(t, exp2_go, "Exp2Go")
 }
 
+//go:linkname test_exp2_inner math.testExp2
 function test_exp2_inner(mutable t: &testing::T, exp2: (float) -> float, name: string) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = exp2(vf[i])
-                if not close(exp2[i], f) {
-                    t.common.errorf("%s(%g) = %g, want %g", name, vf[i], f, exp2[i])
+                if not close(exp2_local[i], f) {
+                    t.errorf("%s(%g) = %g, want %g", name, vf[i], f, exp2_local[i])
                 }
             }
             i += 1
@@ -1673,7 +1920,7 @@ function test_exp2_inner(mutable t: &testing::T, exp2: (float) -> float, name: s
             {
                 let f = exp2(vfexp2_sc[i])
                 if not alike(exp2_sc[i], f) {
-                    t.common.errorf("%s(%g) = %g, want %g", name, vfexp2_sc[i], f, exp2_sc[i])
+                    t.errorf("%s(%g) = %g, want %g", name, vfexp2_sc[i], f, exp2_sc[i])
                 }
             }
             i += 1
@@ -1683,15 +1930,16 @@ function test_exp2_inner(mutable t: &testing::T, exp2: (float) -> float, name: s
         let mutable n = -1074
         while n < 1024 {
             let f = exp2(n as float)
-            let vf = ldexp(1, n)
-            if f != vf {
-                t.common.errorf("%s(%d) = %g, want %g", name, n, f, vf)
+            let vf_1 = ldexp(1, n)
+            if f != vf_1 {
+                t.errorf("%s(%d) = %g, want %g", name, n, f, vf_1)
             }
             n += 1
         }
     }
 }
 
+//go:linkname test_abs math.TestAbs
 export function test_abs(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1699,7 +1947,7 @@ export function test_abs(mutable t: &testing::T) {
             {
                 let f = abs(vf[i])
                 if fabs[i] != f {
-                    t.common.errorf("Abs(%g) = %g, want %g", vf[i], f, fabs[i])
+                    t.errorf("Abs(%g) = %g, want %g", vf[i], f, fabs[i])
                 }
             }
             i += 1
@@ -1711,7 +1959,7 @@ export function test_abs(mutable t: &testing::T) {
             {
                 let f = abs(vffabs_sc[i])
                 if not alike(fabs_sc[i], f) {
-                    t.common.errorf("Abs(%g) = %g, want %g", vffabs_sc[i], f, fabs_sc[i])
+                    t.errorf("Abs(%g) = %g, want %g", vffabs_sc[i], f, fabs_sc[i])
                 }
             }
             i += 1
@@ -1719,6 +1967,7 @@ export function test_abs(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_dim math.TestDim
 export function test_dim(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1726,7 +1975,7 @@ export function test_dim(mutable t: &testing::T) {
             {
                 let f = dim(vf[i], 0)
                 if fdim[i] != f {
-                    t.common.errorf("Dim(%g, %g) = %g, want %g", vf[i], 0.0, f, fdim[i])
+                    t.errorf("Dim(%g, %g) = %g, want %g", vf[i], 0.0, f, fdim[i])
                 }
             }
             i += 1
@@ -1738,7 +1987,7 @@ export function test_dim(mutable t: &testing::T) {
             {
                 let f = dim(vffdim_sc[i][0], vffdim_sc[i][1])
                 if not alike(fdim_sc[i], f) {
-                    t.common.errorf("Dim(%g, %g) = %g, want %g", vffdim_sc[i][0], vffdim_sc[i][1], f, fdim_sc[i])
+                    t.errorf("Dim(%g, %g) = %g, want %g", vffdim_sc[i][0], vffdim_sc[i][1], f, fdim_sc[i])
                 }
             }
             i += 1
@@ -1750,7 +1999,7 @@ export function test_dim(mutable t: &testing::T) {
             {
                 let f = dim(vffdim2_sc[i][0], vffdim2_sc[i][1])
                 if not alike(fdim_sc[i], f) {
-                    t.common.errorf("Dim(%g, %g) = %g, want %g", vffdim2_sc[i][0], vffdim2_sc[i][1], f, fdim_sc[i])
+                    t.errorf("Dim(%g, %g) = %g, want %g", vffdim2_sc[i][0], vffdim2_sc[i][1], f, fdim_sc[i])
                 }
             }
             i += 1
@@ -1758,14 +2007,15 @@ export function test_dim(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_floor math.TestFloor
 export function test_floor(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = floor(vf[i])
-                if not alike(floor[i], f) {
-                    t.common.errorf("Floor(%g) = %g, want %g", vf[i], f, floor[i])
+                if not alike(floor_local[i], f) {
+                    t.errorf("Floor(%g) = %g, want %g", vf[i], f, floor_local[i])
                 }
             }
             i += 1
@@ -1777,7 +2027,7 @@ export function test_floor(mutable t: &testing::T) {
             {
                 let f = floor(vfceil_sc[i])
                 if not alike(floor_sc[i], f) {
-                    t.common.errorf("Floor(%g) = %g, want %g", vfceil_sc[i], f, floor_sc[i])
+                    t.errorf("Floor(%g) = %g, want %g", vfceil_sc[i], f, floor_sc[i])
                 }
             }
             i += 1
@@ -1785,14 +2035,15 @@ export function test_floor(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_max math.TestMax
 export function test_max(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
-                let f = max(vf[i], ceil[i])
-                if ceil[i] != f {
-                    t.common.errorf("Max(%g, %g) = %g, want %g", vf[i], ceil[i], f, ceil[i])
+                let f = max(vf[i], ceil_local[i])
+                if ceil_local[i] != f {
+                    t.errorf("Max(%g, %g) = %g, want %g", vf[i], ceil_local[i], f, ceil_local[i])
                 }
             }
             i += 1
@@ -1804,7 +2055,7 @@ export function test_max(mutable t: &testing::T) {
             {
                 let f = max(vffdim_sc[i][0], vffdim_sc[i][1])
                 if not alike(fmax_sc[i], f) {
-                    t.common.errorf("Max(%g, %g) = %g, want %g", vffdim_sc[i][0], vffdim_sc[i][1], f, fmax_sc[i])
+                    t.errorf("Max(%g, %g) = %g, want %g", vffdim_sc[i][0], vffdim_sc[i][1], f, fmax_sc[i])
                 }
             }
             i += 1
@@ -1816,7 +2067,7 @@ export function test_max(mutable t: &testing::T) {
             {
                 let f = max(vffdim2_sc[i][0], vffdim2_sc[i][1])
                 if not alike(fmax_sc[i], f) {
-                    t.common.errorf("Max(%g, %g) = %g, want %g", vffdim2_sc[i][0], vffdim2_sc[i][1], f, fmax_sc[i])
+                    t.errorf("Max(%g, %g) = %g, want %g", vffdim2_sc[i][0], vffdim2_sc[i][1], f, fmax_sc[i])
                 }
             }
             i += 1
@@ -1824,14 +2075,15 @@ export function test_max(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_min math.TestMin
 export function test_min(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
-                let f = min(vf[i], floor[i])
-                if floor[i] != f {
-                    t.common.errorf("Min(%g, %g) = %g, want %g", vf[i], floor[i], f, floor[i])
+                let f = min(vf[i], floor_local[i])
+                if floor_local[i] != f {
+                    t.errorf("Min(%g, %g) = %g, want %g", vf[i], floor_local[i], f, floor_local[i])
                 }
             }
             i += 1
@@ -1843,7 +2095,7 @@ export function test_min(mutable t: &testing::T) {
             {
                 let f = min(vffdim_sc[i][0], vffdim_sc[i][1])
                 if not alike(fmin_sc[i], f) {
-                    t.common.errorf("Min(%g, %g) = %g, want %g", vffdim_sc[i][0], vffdim_sc[i][1], f, fmin_sc[i])
+                    t.errorf("Min(%g, %g) = %g, want %g", vffdim_sc[i][0], vffdim_sc[i][1], f, fmin_sc[i])
                 }
             }
             i += 1
@@ -1855,7 +2107,7 @@ export function test_min(mutable t: &testing::T) {
             {
                 let f = min(vffdim2_sc[i][0], vffdim2_sc[i][1])
                 if not alike(fmin_sc[i], f) {
-                    t.common.errorf("Min(%g, %g) = %g, want %g", vffdim2_sc[i][0], vffdim2_sc[i][1], f, fmin_sc[i])
+                    t.errorf("Min(%g, %g) = %g, want %g", vffdim2_sc[i][0], vffdim2_sc[i][1], f, fmin_sc[i])
                 }
             }
             i += 1
@@ -1863,6 +2115,7 @@ export function test_min(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_mod math.TestMod
 export function test_mod(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1870,7 +2123,7 @@ export function test_mod(mutable t: &testing::T) {
             {
                 let f = mod(10, vf[i])
                 if fmod[i] != f {
-                    t.common.errorf("Mod(10, %g) = %g, want %g", vf[i], f, fmod[i])
+                    t.errorf("Mod(10, %g) = %g, want %g", vf[i], f, fmod[i])
                 }
             }
             i += 1
@@ -1882,7 +2135,7 @@ export function test_mod(mutable t: &testing::T) {
             {
                 let f = mod(vffmod_sc[i][0], vffmod_sc[i][1])
                 if not alike(fmod_sc[i], f) {
-                    t.common.errorf("Mod(%g, %g) = %g, want %g", vffmod_sc[i][0], vffmod_sc[i][1], f, fmod_sc[i])
+                    t.errorf("Mod(%g, %g) = %g, want %g", vffmod_sc[i][0], vffmod_sc[i][1], f, fmod_sc[i])
                 }
             }
             i += 1
@@ -1891,19 +2144,20 @@ export function test_mod(mutable t: &testing::T) {
     {
         let f = mod(5.9790119248836734e+200, 1.1258465975523544)
         if 0.6447968302508578 != f {
-            t.common.errorf("Remainder(5.9790119248836734e+200, 1.1258465975523544) = %g, want 0.6447968302508578", f)
+            t.errorf("Remainder(5.9790119248836734e+200, 1.1258465975523544) = %g, want 0.6447968302508578", f)
         }
     }
 }
 
+//go:linkname test_frexp math.TestFrexp
 export function test_frexp(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let (f, j) = frexp(vf[i])
-                if not veryclose(frexp[i].f, f) or frexp[i].i != j {
-                    t.common.errorf("Frexp(%g) = %g, %d, want %g, %d", vf[i], f, j, frexp[i].f, frexp[i].i)
+                if not veryclose(frexp_local[i].f, f) or frexp_local[i].i != j {
+                    t.errorf("Frexp(%g) = %g, %d, want %g, %d", vf[i], f, j, frexp_local[i].f, frexp_local[i].i)
                 }
             }
             i += 1
@@ -1915,7 +2169,7 @@ export function test_frexp(mutable t: &testing::T) {
             {
                 let (f, j) = frexp(vffrexp_sc[i])
                 if not alike(frexp_sc[i].f, f) or frexp_sc[i].i != j {
-                    t.common.errorf("Frexp(%g) = %g, %d, want %g, %d", vffrexp_sc[i], f, j, frexp_sc[i].f, frexp_sc[i].i)
+                    t.errorf("Frexp(%g) = %g, %d, want %g, %d", vffrexp_sc[i], f, j, frexp_sc[i].f, frexp_sc[i].i)
                 }
             }
             i += 1
@@ -1927,7 +2181,7 @@ export function test_frexp(mutable t: &testing::T) {
             {
                 let (f, j) = frexp(vffrexp_bc[i])
                 if not alike(frexp_bc[i].f, f) or frexp_bc[i].i != j {
-                    t.common.errorf("Frexp(%g) = %g, %d, want %g, %d", vffrexp_bc[i], f, j, frexp_bc[i].f, frexp_bc[i].i)
+                    t.errorf("Frexp(%g) = %g, %d, want %g, %d", vffrexp_bc[i], f, j, frexp_bc[i].f, frexp_bc[i].i)
                 }
             }
             i += 1
@@ -1935,14 +2189,15 @@ export function test_frexp(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_gamma math.TestGamma
 export function test_gamma(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = gamma(vf[i])
-                if not close(gamma[i], f) {
-                    t.common.errorf("Gamma(%g) = %g, want %g", vf[i], f, gamma[i])
+                if not close(gamma_local[i], f) {
+                    t.errorf("Gamma(%g) = %g, want %g", vf[i], f, gamma_local[i])
                 }
             }
             i += 1
@@ -1959,20 +2214,21 @@ export function test_gamma(mutable t: &testing::T) {
             ok = close(g[1], f)
         }
         if not ok {
-            t.common.errorf("Gamma(%g) = %g, want %g", g[0], f, g[1])
+            t.errorf("Gamma(%g) = %g, want %g", g[0], f, g[1])
         }
     }
 }
 
+//go:linkname test_hypot math.TestHypot
 export function test_hypot(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
-            let a = abs(1e200 * tanh[i] * sqrt(2))
+            let a = abs(1e200 * tanh_local[i] * sqrt(2))
             {
-                let f = hypot(1e200 * tanh[i], 1e200 * tanh[i])
+                let f = hypot(1e200 * tanh_local[i], 1e200 * tanh_local[i])
                 if not veryclose(a, f) {
-                    t.common.errorf("Hypot(%g, %g) = %g, want %g", 1e200 * tanh[i], 1e200 * tanh[i], f, a)
+                    t.errorf("Hypot(%g, %g) = %g, want %g", 1e200 * tanh_local[i], 1e200 * tanh_local[i], f, a)
                 }
             }
             i += 1
@@ -1984,7 +2240,7 @@ export function test_hypot(mutable t: &testing::T) {
             {
                 let f = hypot(vfhypot_sc[i][0], vfhypot_sc[i][1])
                 if not alike(hypot_sc[i], f) {
-                    t.common.errorf("Hypot(%g, %g) = %g, want %g", vfhypot_sc[i][0], vfhypot_sc[i][1], f, hypot_sc[i])
+                    t.errorf("Hypot(%g, %g) = %g, want %g", vfhypot_sc[i][0], vfhypot_sc[i][1], f, hypot_sc[i])
                 }
             }
             i += 1
@@ -1992,15 +2248,16 @@ export function test_hypot(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_hypot_go math.TestHypotGo
 export function test_hypot_go(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
-            let a = abs(1e200 * tanh[i] * sqrt(2))
+            let a = abs(1e200 * tanh_local[i] * sqrt(2))
             {
-                let f = hypot_go(1e200 * tanh[i], 1e200 * tanh[i])
+                let f = hypot_go(1e200 * tanh_local[i], 1e200 * tanh_local[i])
                 if not veryclose(a, f) {
-                    t.common.errorf("HypotGo(%g, %g) = %g, want %g", 1e200 * tanh[i], 1e200 * tanh[i], f, a)
+                    t.errorf("HypotGo(%g, %g) = %g, want %g", 1e200 * tanh_local[i], 1e200 * tanh_local[i], f, a)
                 }
             }
             i += 1
@@ -2012,7 +2269,7 @@ export function test_hypot_go(mutable t: &testing::T) {
             {
                 let f = hypot_go(vfhypot_sc[i][0], vfhypot_sc[i][1])
                 if not alike(hypot_sc[i], f) {
-                    t.common.errorf("HypotGo(%g, %g) = %g, want %g", vfhypot_sc[i][0], vfhypot_sc[i][1], f, hypot_sc[i])
+                    t.errorf("HypotGo(%g, %g) = %g, want %g", vfhypot_sc[i][0], vfhypot_sc[i][1], f, hypot_sc[i])
                 }
             }
             i += 1
@@ -2020,15 +2277,16 @@ export function test_hypot_go(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_ilogb math.TestIlogb
 export function test_ilogb(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
-            let a = frexp[i].i - 1
+            let a = frexp_local[i].i - 1
             {
                 let e = ilogb(vf[i])
                 if a != e {
-                    t.common.errorf("Ilogb(%g) = %d, want %d", vf[i], e, a)
+                    t.errorf("Ilogb(%g) = %d, want %d", vf[i], e, a)
                 }
             }
             i += 1
@@ -2040,7 +2298,7 @@ export function test_ilogb(mutable t: &testing::T) {
             {
                 let e = ilogb(vflogb_sc[i])
                 if ilogb_sc[i] != e {
-                    t.common.errorf("Ilogb(%g) = %d, want %d", vflogb_sc[i], e, ilogb_sc[i])
+                    t.errorf("Ilogb(%g) = %d, want %d", vflogb_sc[i], e, ilogb_sc[i])
                 }
             }
             i += 1
@@ -2052,7 +2310,7 @@ export function test_ilogb(mutable t: &testing::T) {
             {
                 let e = ilogb(vffrexp_bc[i])
                 if logb_bc[i] as integer != e {
-                    t.common.errorf("Ilogb(%g) = %d, want %d", vffrexp_bc[i], e, logb_bc[i] as integer)
+                    t.errorf("Ilogb(%g) = %d, want %d", vffrexp_bc[i], e, logb_bc[i] as integer)
                 }
             }
             i += 1
@@ -2060,14 +2318,15 @@ export function test_ilogb(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_j0 math.TestJ0
 export function test_j0(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = j0(vf[i])
-                if not soclose(j0[i], f, 4e-14) {
-                    t.common.errorf("J0(%g) = %g, want %g", vf[i], f, j0[i])
+                if not soclose(j0_local[i], f, 4e-14) {
+                    t.errorf("J0(%g) = %g, want %g", vf[i], f, j0_local[i])
                 }
             }
             i += 1
@@ -2079,7 +2338,7 @@ export function test_j0(mutable t: &testing::T) {
             {
                 let f = j0(vfj0_sc[i])
                 if not alike(j0_sc[i], f) {
-                    t.common.errorf("J0(%g) = %g, want %g", vfj0_sc[i], f, j0_sc[i])
+                    t.errorf("J0(%g) = %g, want %g", vfj0_sc[i], f, j0_sc[i])
                 }
             }
             i += 1
@@ -2087,14 +2346,15 @@ export function test_j0(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_j1 math.TestJ1
 export function test_j1(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = j1(vf[i])
-                if not close(j1[i], f) {
-                    t.common.errorf("J1(%g) = %g, want %g", vf[i], f, j1[i])
+                if not close(j1_local[i], f) {
+                    t.errorf("J1(%g) = %g, want %g", vf[i], f, j1_local[i])
                 }
             }
             i += 1
@@ -2106,7 +2366,7 @@ export function test_j1(mutable t: &testing::T) {
             {
                 let f = j1(vfj0_sc[i])
                 if not alike(j1_sc[i], f) {
-                    t.common.errorf("J1(%g) = %g, want %g", vfj0_sc[i], f, j1_sc[i])
+                    t.errorf("J1(%g) = %g, want %g", vfj0_sc[i], f, j1_sc[i])
                 }
             }
             i += 1
@@ -2114,6 +2374,7 @@ export function test_j1(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_jn math.TestJn
 export function test_jn(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2121,13 +2382,13 @@ export function test_jn(mutable t: &testing::T) {
             {
                 let f = jn(2, vf[i])
                 if not close(j2[i], f) {
-                    t.common.errorf("Jn(2, %g) = %g, want %g", vf[i], f, j2[i])
+                    t.errorf("Jn(2, %g) = %g, want %g", vf[i], f, j2[i])
                 }
             }
             {
                 let f = jn(-3, vf[i])
                 if not close(j_m3[i], f) {
-                    t.common.errorf("Jn(-3, %g) = %g, want %g", vf[i], f, j_m3[i])
+                    t.errorf("Jn(-3, %g) = %g, want %g", vf[i], f, j_m3[i])
                 }
             }
             i += 1
@@ -2139,13 +2400,13 @@ export function test_jn(mutable t: &testing::T) {
             {
                 let f = jn(2, vfj0_sc[i])
                 if not alike(j2_sc[i], f) {
-                    t.common.errorf("Jn(2, %g) = %g, want %g", vfj0_sc[i], f, j2_sc[i])
+                    t.errorf("Jn(2, %g) = %g, want %g", vfj0_sc[i], f, j2_sc[i])
                 }
             }
             {
                 let f = jn(-3, vfj0_sc[i])
                 if not alike(j_m3_sc[i], f) {
-                    t.common.errorf("Jn(-3, %g) = %g, want %g", vfj0_sc[i], f, j_m3_sc[i])
+                    t.errorf("Jn(-3, %g) = %g, want %g", vfj0_sc[i], f, j_m3_sc[i])
                 }
             }
             i += 1
@@ -2153,14 +2414,15 @@ export function test_jn(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_ldexp math.TestLdexp
 export function test_ldexp(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
-                let f = ldexp(frexp[i].f, frexp[i].i)
+                let f = ldexp(frexp_local[i].f, frexp_local[i].i)
                 if not veryclose(vf[i], f) {
-                    t.common.errorf("Ldexp(%g, %d) = %g, want %g", frexp[i].f, frexp[i].i, f, vf[i])
+                    t.errorf("Ldexp(%g, %d) = %g, want %g", frexp_local[i].f, frexp_local[i].i, f, vf[i])
                 }
             }
             i += 1
@@ -2172,7 +2434,7 @@ export function test_ldexp(mutable t: &testing::T) {
             {
                 let f = ldexp(frexp_sc[i].f, frexp_sc[i].i)
                 if not alike(vffrexp_sc[i], f) {
-                    t.common.errorf("Ldexp(%g, %d) = %g, want %g", frexp_sc[i].f, frexp_sc[i].i, f, vffrexp_sc[i])
+                    t.errorf("Ldexp(%g, %d) = %g, want %g", frexp_sc[i].f, frexp_sc[i].i, f, vffrexp_sc[i])
                 }
             }
             i += 1
@@ -2184,7 +2446,7 @@ export function test_ldexp(mutable t: &testing::T) {
             {
                 let f = ldexp(vfldexp_sc[i].f, vfldexp_sc[i].i)
                 if not alike(ldexp_sc[i], f) {
-                    t.common.errorf("Ldexp(%g, %d) = %g, want %g", vfldexp_sc[i].f, vfldexp_sc[i].i, f, ldexp_sc[i])
+                    t.errorf("Ldexp(%g, %d) = %g, want %g", vfldexp_sc[i].f, vfldexp_sc[i].i, f, ldexp_sc[i])
                 }
             }
             i += 1
@@ -2196,7 +2458,7 @@ export function test_ldexp(mutable t: &testing::T) {
             {
                 let f = ldexp(frexp_bc[i].f, frexp_bc[i].i)
                 if not alike(vffrexp_bc[i], f) {
-                    t.common.errorf("Ldexp(%g, %d) = %g, want %g", frexp_bc[i].f, frexp_bc[i].i, f, vffrexp_bc[i])
+                    t.errorf("Ldexp(%g, %d) = %g, want %g", frexp_bc[i].f, frexp_bc[i].i, f, vffrexp_bc[i])
                 }
             }
             i += 1
@@ -2208,7 +2470,7 @@ export function test_ldexp(mutable t: &testing::T) {
             {
                 let f = ldexp(vfldexp_bc[i].f, vfldexp_bc[i].i)
                 if not alike(ldexp_bc[i], f) {
-                    t.common.errorf("Ldexp(%g, %d) = %g, want %g", vfldexp_bc[i].f, vfldexp_bc[i].i, f, ldexp_bc[i])
+                    t.errorf("Ldexp(%g, %d) = %g, want %g", vfldexp_bc[i].f, vfldexp_bc[i].i, f, ldexp_bc[i])
                 }
             }
             i += 1
@@ -2216,14 +2478,15 @@ export function test_ldexp(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_lgamma math.TestLgamma
 export function test_lgamma(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let (f, s) = lgamma(vf[i])
-                if not close(lgamma[i].f, f) or lgamma[i].i != s {
-                    t.common.errorf("Lgamma(%g) = %g, %d, want %g, %d", vf[i], f, s, lgamma[i].f, lgamma[i].i)
+                if not close(lgamma_local[i].f, f) or lgamma_local[i].i != s {
+                    t.errorf("Lgamma(%g) = %g, %d, want %g, %d", vf[i], f, s, lgamma_local[i].f, lgamma_local[i].i)
                 }
             }
             i += 1
@@ -2235,7 +2498,7 @@ export function test_lgamma(mutable t: &testing::T) {
             {
                 let (f, s) = lgamma(vflgamma_sc[i])
                 if not alike(lgamma_sc[i].f, f) or lgamma_sc[i].i != s {
-                    t.common.errorf("Lgamma(%g) = %g, %d, want %g, %d", vflgamma_sc[i], f, s, lgamma_sc[i].f, lgamma_sc[i].i)
+                    t.errorf("Lgamma(%g) = %g, %d, want %g, %d", vflgamma_sc[i], f, s, lgamma_sc[i].f, lgamma_sc[i].i)
                 }
             }
             i += 1
@@ -2243,6 +2506,7 @@ export function test_lgamma(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_log math.TestLog
 export function test_log(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2250,8 +2514,8 @@ export function test_log(mutable t: &testing::T) {
             let a = abs(vf[i])
             {
                 let f = log(a)
-                if log[i] != f {
-                    t.common.errorf("Log(%g) = %g, want %g", a, f, log[i])
+                if log_local[i] != f {
+                    t.errorf("Log(%g) = %g, want %g", a, f, log_local[i])
                 }
             }
             i += 1
@@ -2260,7 +2524,7 @@ export function test_log(mutable t: &testing::T) {
     {
         let f = log(10)
         if f != LN10 {
-            t.common.errorf("Log(%g) = %g, want %g", 10.0, f, LN10)
+            t.errorf("Log(%g) = %g, want %g", 10.0, f, LN10)
         }
     }
     {
@@ -2269,7 +2533,7 @@ export function test_log(mutable t: &testing::T) {
             {
                 let f = log(vflog_sc[i])
                 if not alike(log_sc[i], f) {
-                    t.common.errorf("Log(%g) = %g, want %g", vflog_sc[i], f, log_sc[i])
+                    t.errorf("Log(%g) = %g, want %g", vflog_sc[i], f, log_sc[i])
                 }
             }
             i += 1
@@ -2277,14 +2541,15 @@ export function test_log(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_logb math.TestLogb
 export function test_logb(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = logb(vf[i])
-                if logb[i] != f {
-                    t.common.errorf("Logb(%g) = %g, want %g", vf[i], f, logb[i])
+                if logb_local[i] != f {
+                    t.errorf("Logb(%g) = %g, want %g", vf[i], f, logb_local[i])
                 }
             }
             i += 1
@@ -2296,7 +2561,7 @@ export function test_logb(mutable t: &testing::T) {
             {
                 let f = logb(vflogb_sc[i])
                 if not alike(logb_sc[i], f) {
-                    t.common.errorf("Logb(%g) = %g, want %g", vflogb_sc[i], f, logb_sc[i])
+                    t.errorf("Logb(%g) = %g, want %g", vflogb_sc[i], f, logb_sc[i])
                 }
             }
             i += 1
@@ -2308,7 +2573,7 @@ export function test_logb(mutable t: &testing::T) {
             {
                 let f = logb(vffrexp_bc[i])
                 if not alike(logb_bc[i], f) {
-                    t.common.errorf("Logb(%g) = %g, want %g", vffrexp_bc[i], f, logb_bc[i])
+                    t.errorf("Logb(%g) = %g, want %g", vffrexp_bc[i], f, logb_bc[i])
                 }
             }
             i += 1
@@ -2316,6 +2581,7 @@ export function test_logb(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_log10 math.TestLog10
 export function test_log10(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2323,8 +2589,8 @@ export function test_log10(mutable t: &testing::T) {
             let a = abs(vf[i])
             {
                 let f = log10(a)
-                if not veryclose(log10[i], f) {
-                    t.common.errorf("Log10(%g) = %g, want %g", a, f, log10[i])
+                if not veryclose(log10_local[i], f) {
+                    t.errorf("Log10(%g) = %g, want %g", a, f, log10_local[i])
                 }
             }
             i += 1
@@ -2333,7 +2599,7 @@ export function test_log10(mutable t: &testing::T) {
     {
         let f = log10(E)
         if f != LOG10_E {
-            t.common.errorf("Log10(%g) = %g, want %g", E, f, LOG10_E)
+            t.errorf("Log10(%g) = %g, want %g", E, f, LOG10_E)
         }
     }
     {
@@ -2342,7 +2608,7 @@ export function test_log10(mutable t: &testing::T) {
             {
                 let f = log10(vflog_sc[i])
                 if not alike(log_sc[i], f) {
-                    t.common.errorf("Log10(%g) = %g, want %g", vflog_sc[i], f, log_sc[i])
+                    t.errorf("Log10(%g) = %g, want %g", vflog_sc[i], f, log_sc[i])
                 }
             }
             i += 1
@@ -2350,6 +2616,7 @@ export function test_log10(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_log1p math.TestLog1p
 export function test_log1p(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2357,8 +2624,8 @@ export function test_log1p(mutable t: &testing::T) {
             let a = vf[i] / 100
             {
                 let f = log1p(a)
-                if not veryclose(log1p[i], f) {
-                    t.common.errorf("Log1p(%g) = %g, want %g", a, f, log1p[i])
+                if not veryclose(log1p_local[i], f) {
+                    t.errorf("Log1p(%g) = %g, want %g", a, f, log1p_local[i])
                 }
             }
             i += 1
@@ -2368,7 +2635,7 @@ export function test_log1p(mutable t: &testing::T) {
     {
         let f = log1p(a)
         if f != LN10 {
-            t.common.errorf("Log1p(%g) = %g, want %g", a, f, LN10)
+            t.errorf("Log1p(%g) = %g, want %g", a, f, LN10)
         }
     }
     {
@@ -2377,7 +2644,7 @@ export function test_log1p(mutable t: &testing::T) {
             {
                 let f = log1p(vflog1p_sc[i])
                 if not alike(log1p_sc[i], f) {
-                    t.common.errorf("Log1p(%g) = %g, want %g", vflog1p_sc[i], f, log1p_sc[i])
+                    t.errorf("Log1p(%g) = %g, want %g", vflog1p_sc[i], f, log1p_sc[i])
                 }
             }
             i += 1
@@ -2385,6 +2652,7 @@ export function test_log1p(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_log2 math.TestLog2
 export function test_log2(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2392,8 +2660,8 @@ export function test_log2(mutable t: &testing::T) {
             let a = abs(vf[i])
             {
                 let f = log2(a)
-                if not veryclose(log2[i], f) {
-                    t.common.errorf("Log2(%g) = %g, want %g", a, f, log2[i])
+                if not veryclose(log2_local[i], f) {
+                    t.errorf("Log2(%g) = %g, want %g", a, f, log2_local[i])
                 }
             }
             i += 1
@@ -2402,7 +2670,7 @@ export function test_log2(mutable t: &testing::T) {
     {
         let f = log2(E)
         if f != LOG2_E {
-            t.common.errorf("Log2(%g) = %g, want %g", E, f, LOG2_E)
+            t.errorf("Log2(%g) = %g, want %g", E, f, LOG2_E)
         }
     }
     {
@@ -2411,7 +2679,7 @@ export function test_log2(mutable t: &testing::T) {
             {
                 let f = log2(vflog_sc[i])
                 if not alike(log_sc[i], f) {
-                    t.common.errorf("Log2(%g) = %g, want %g", vflog_sc[i], f, log_sc[i])
+                    t.errorf("Log2(%g) = %g, want %g", vflog_sc[i], f, log_sc[i])
                 }
             }
             i += 1
@@ -2423,21 +2691,22 @@ export function test_log2(mutable t: &testing::T) {
             let f = ldexp(1, i)
             let l = log2(f)
             if l != i as float {
-                t.common.errorf("Log2(2**%d) = %g, want %d", i, l, i)
+                t.errorf("Log2(2**%d) = %g, want %d", i, l, i)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_modf math.TestModf
 export function test_modf(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let (f, g) = modf(vf[i])
-                if not veryclose(modf[i][0], f) or not veryclose(modf[i][1], g) {
-                    t.common.errorf("Modf(%g) = %g, %g, want %g, %g", vf[i], f, g, modf[i][0], modf[i][1])
+                if not veryclose(modf_local[i][0], f) or not veryclose(modf_local[i][1], g) {
+                    t.errorf("Modf(%g) = %g, %g, want %g, %g", vf[i], f, g, modf_local[i][0], modf_local[i][1])
                 }
             }
             i += 1
@@ -2449,7 +2718,7 @@ export function test_modf(mutable t: &testing::T) {
             {
                 let (f, g) = modf(vfmodf_sc[i])
                 if not alike(modf_sc[i][0], f) or not alike(modf_sc[i][1], g) {
-                    t.common.errorf("Modf(%g) = %g, %g, want %g, %g", vfmodf_sc[i], f, g, modf_sc[i][0], modf_sc[i][1])
+                    t.errorf("Modf(%g) = %g, %g, want %g, %g", vfmodf_sc[i], f, g, modf_sc[i][0], modf_sc[i][1])
                 }
             }
             i += 1
@@ -2457,6 +2726,7 @@ export function test_modf(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_nextafter32 math.TestNextafter32
 export function test_nextafter32(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2464,8 +2734,8 @@ export function test_nextafter32(mutable t: &testing::T) {
             let vfi = vf[i] as float32
             {
                 let f = nextafter32(vfi, 10)
-                if nextafter32[i] != f {
-                    t.common.errorf("Nextafter32(%g, %g) = %g want %g", vfi, 10.0, f, nextafter32[i])
+                if nextafter32_local[i] != f {
+                    t.errorf("Nextafter32(%g, %g) = %g want %g", vfi, 10.0, f, nextafter32_local[i])
                 }
             }
             i += 1
@@ -2477,7 +2747,7 @@ export function test_nextafter32(mutable t: &testing::T) {
             {
                 let f = nextafter32(vfnextafter32_sc[i][0], vfnextafter32_sc[i][1])
                 if not alike(nextafter32_sc[i] as float, f as float) {
-                    t.common.errorf("Nextafter32(%g, %g) = %g want %g", vfnextafter32_sc[i][0], vfnextafter32_sc[i][1], f, nextafter32_sc[i])
+                    t.errorf("Nextafter32(%g, %g) = %g want %g", vfnextafter32_sc[i][0], vfnextafter32_sc[i][1], f, nextafter32_sc[i])
                 }
             }
             i += 1
@@ -2485,6 +2755,7 @@ export function test_nextafter32(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_nextafter64 math.TestNextafter64
 export function test_nextafter64(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2492,7 +2763,7 @@ export function test_nextafter64(mutable t: &testing::T) {
             {
                 let f = nextafter(vf[i], 10)
                 if nextafter64[i] != f {
-                    t.common.errorf("Nextafter64(%g, %g) = %g want %g", vf[i], 10.0, f, nextafter64[i])
+                    t.errorf("Nextafter64(%g, %g) = %g want %g", vf[i], 10.0, f, nextafter64[i])
                 }
             }
             i += 1
@@ -2504,7 +2775,7 @@ export function test_nextafter64(mutable t: &testing::T) {
             {
                 let f = nextafter(vfnextafter64_sc[i][0], vfnextafter64_sc[i][1])
                 if not alike(nextafter64_sc[i], f) {
-                    t.common.errorf("Nextafter64(%g, %g) = %g want %g", vfnextafter64_sc[i][0], vfnextafter64_sc[i][1], f, nextafter64_sc[i])
+                    t.errorf("Nextafter64(%g, %g) = %g want %g", vfnextafter64_sc[i][0], vfnextafter64_sc[i][1], f, nextafter64_sc[i])
                 }
             }
             i += 1
@@ -2512,14 +2783,15 @@ export function test_nextafter64(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_pow math.TestPow
 export function test_pow(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = pow(10, vf[i])
-                if not close(pow[i], f) {
-                    t.common.errorf("Pow(10, %g) = %g, want %g", vf[i], f, pow[i])
+                if not close(pow_local[i], f) {
+                    t.errorf("Pow(10, %g) = %g, want %g", vf[i], f, pow_local[i])
                 }
             }
             i += 1
@@ -2531,7 +2803,7 @@ export function test_pow(mutable t: &testing::T) {
             {
                 let f = pow(vfpow_sc[i][0], vfpow_sc[i][1])
                 if not alike(pow_sc[i], f) {
-                    t.common.errorf("Pow(%g, %g) = %g, want %g", vfpow_sc[i][0], vfpow_sc[i][1], f, pow_sc[i])
+                    t.errorf("Pow(%g, %g) = %g, want %g", vfpow_sc[i][0], vfpow_sc[i][1], f, pow_sc[i])
                 }
             }
             i += 1
@@ -2539,6 +2811,7 @@ export function test_pow(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_pow10 math.TestPow10
 export function test_pow10(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2546,7 +2819,7 @@ export function test_pow10(mutable t: &testing::T) {
             {
                 let f = pow10(vfpow10_sc[i])
                 if not alike(pow10_sc[i], f) {
-                    t.common.errorf("Pow10(%d) = %g, want %g", vfpow10_sc[i], f, pow10_sc[i])
+                    t.errorf("Pow10(%d) = %g, want %g", vfpow10_sc[i], f, pow10_sc[i])
                 }
             }
             i += 1
@@ -2554,14 +2827,15 @@ export function test_pow10(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_remainder math.TestRemainder
 export function test_remainder(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = remainder(10, vf[i])
-                if remainder[i] != f {
-                    t.common.errorf("Remainder(10, %g) = %g, want %g", vf[i], f, remainder[i])
+                if remainder_local[i] != f {
+                    t.errorf("Remainder(10, %g) = %g, want %g", vf[i], f, remainder_local[i])
                 }
             }
             i += 1
@@ -2573,7 +2847,7 @@ export function test_remainder(mutable t: &testing::T) {
             {
                 let f = remainder(vffmod_sc[i][0], vffmod_sc[i][1])
                 if not alike(fmod_sc[i], f) {
-                    t.common.errorf("Remainder(%g, %g) = %g, want %g", vffmod_sc[i][0], vffmod_sc[i][1], f, fmod_sc[i])
+                    t.errorf("Remainder(%g, %g) = %g, want %g", vffmod_sc[i][0], vffmod_sc[i][1], f, fmod_sc[i])
                 }
             }
             i += 1
@@ -2582,14 +2856,14 @@ export function test_remainder(mutable t: &testing::T) {
     {
         let f = remainder(5.9790119248836734e+200, 1.1258465975523544)
         if -0.4810497673014966 != f {
-            t.common.errorf("Remainder(5.9790119248836734e+200, 1.1258465975523544) = %g, want -0.4810497673014966", f)
+            t.errorf("Remainder(5.9790119248836734e+200, 1.1258465975523544) = %g, want -0.4810497673014966", f)
         }
     }
     let test = function(x: float, y: float) {
         {
             let r = remainder(x, y)
             if r == 0 and signbit(r) != signbit(x) {
-                t.common.errorf("Remainder(x=%f, y=%f) = %f, sign of (zero) result should agree with sign of x", x, y, r)
+                t.errorf("Remainder(x=%f, y=%f) = %f, sign of (zero) result should agree with sign of x", x, y, r)
             }
         }
     }
@@ -2611,14 +2885,15 @@ export function test_remainder(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_round math.TestRound
 export function test_round(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = round(vf[i])
-                if not alike(round[i], f) {
-                    t.common.errorf("Round(%g) = %g, want %g", vf[i], f, round[i])
+                if not alike(round_local[i], f) {
+                    t.errorf("Round(%g) = %g, want %g", vf[i], f, round_local[i])
                 }
             }
             i += 1
@@ -2630,7 +2905,7 @@ export function test_round(mutable t: &testing::T) {
             {
                 let f = round(vfround_sc[i][0])
                 if not alike(vfround_sc[i][1], f) {
-                    t.common.errorf("Round(%g) = %g, want %g", vfround_sc[i][0], f, vfround_sc[i][1])
+                    t.errorf("Round(%g) = %g, want %g", vfround_sc[i][0], f, vfround_sc[i][1])
                 }
             }
             i += 1
@@ -2638,14 +2913,15 @@ export function test_round(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_round_to_even math.TestRoundToEven
 export function test_round_to_even(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = round_to_even(vf[i])
-                if not alike(round[i], f) {
-                    t.common.errorf("RoundToEven(%g) = %g, want %g", vf[i], f, round[i])
+                if not alike(round_local[i], f) {
+                    t.errorf("RoundToEven(%g) = %g, want %g", vf[i], f, round_local[i])
                 }
             }
             i += 1
@@ -2657,7 +2933,7 @@ export function test_round_to_even(mutable t: &testing::T) {
             {
                 let f = round_to_even(vfround_even_sc[i][0])
                 if not alike(vfround_even_sc[i][1], f) {
-                    t.common.errorf("RoundToEven(%g) = %g, want %g", vfround_even_sc[i][0], f, vfround_even_sc[i][1])
+                    t.errorf("RoundToEven(%g) = %g, want %g", vfround_even_sc[i][0], f, vfround_even_sc[i][1])
                 }
             }
             i += 1
@@ -2665,14 +2941,15 @@ export function test_round_to_even(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_signbit math.TestSignbit
 export function test_signbit(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = signbit(vf[i])
-                if signbit[i] != f {
-                    t.common.errorf("Signbit(%g) = %t, want %t", vf[i], f, signbit[i])
+                if signbit_local[i] != f {
+                    t.errorf("Signbit(%g) = %t, want %t", vf[i], f, signbit_local[i])
                 }
             }
             i += 1
@@ -2684,7 +2961,7 @@ export function test_signbit(mutable t: &testing::T) {
             {
                 let f = signbit(vfsignbit_sc[i])
                 if signbit_sc[i] != f {
-                    t.common.errorf("Signbit(%g) = %t, want %t", vfsignbit_sc[i], f, signbit_sc[i])
+                    t.errorf("Signbit(%g) = %t, want %t", vfsignbit_sc[i], f, signbit_sc[i])
                 }
             }
             i += 1
@@ -2692,14 +2969,15 @@ export function test_signbit(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_sin math.TestSin
 export function test_sin(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = sin(vf[i])
-                if not veryclose(sin[i], f) {
-                    t.common.errorf("Sin(%g) = %g, want %g", vf[i], f, sin[i])
+                if not veryclose(sin_local[i], f) {
+                    t.errorf("Sin(%g) = %g, want %g", vf[i], f, sin_local[i])
                 }
             }
             i += 1
@@ -2711,7 +2989,7 @@ export function test_sin(mutable t: &testing::T) {
             {
                 let f = sin(vfsin_sc[i])
                 if not alike(sin_sc[i], f) {
-                    t.common.errorf("Sin(%g) = %g, want %g", vfsin_sc[i], f, sin_sc[i])
+                    t.errorf("Sin(%g) = %g, want %g", vfsin_sc[i], f, sin_sc[i])
                 }
             }
             i += 1
@@ -2719,14 +2997,15 @@ export function test_sin(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_sincos math.TestSincos
 export function test_sincos(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let (s, c) = sincos(vf[i])
-                if not veryclose(sin[i], s) or not veryclose(cos[i], c) {
-                    t.common.errorf("Sincos(%g) = %g, %g want %g, %g", vf[i], s, c, sin[i], cos[i])
+                if not veryclose(sin_local[i], s) or not veryclose(cos_local[i], c) {
+                    t.errorf("Sincos(%g) = %g, %g want %g, %g", vf[i], s, c, sin_local[i], cos_local[i])
                 }
             }
             i += 1
@@ -2734,14 +3013,15 @@ export function test_sincos(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_sinh math.TestSinh
 export function test_sinh(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = sinh(vf[i])
-                if not close(sinh[i], f) {
-                    t.common.errorf("Sinh(%g) = %g, want %g", vf[i], f, sinh[i])
+                if not close(sinh_local[i], f) {
+                    t.errorf("Sinh(%g) = %g, want %g", vf[i], f, sinh_local[i])
                 }
             }
             i += 1
@@ -2753,7 +3033,7 @@ export function test_sinh(mutable t: &testing::T) {
             {
                 let f = sinh(vfsinh_sc[i])
                 if not alike(sinh_sc[i], f) {
-                    t.common.errorf("Sinh(%g) = %g, want %g", vfsinh_sc[i], f, sinh_sc[i])
+                    t.errorf("Sinh(%g) = %g, want %g", vfsinh_sc[i], f, sinh_sc[i])
                 }
             }
             i += 1
@@ -2761,6 +3041,7 @@ export function test_sinh(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_sqrt math.TestSqrt
 export function test_sqrt(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2768,15 +3049,15 @@ export function test_sqrt(mutable t: &testing::T) {
             let mutable a = abs(vf[i])
             {
                 let f = sqrt_go(a)
-                if sqrt[i] != f {
-                    t.common.errorf("SqrtGo(%g) = %g, want %g", a, f, sqrt[i])
+                if sqrt_local[i] != f {
+                    t.errorf("SqrtGo(%g) = %g, want %g", a, f, sqrt_local[i])
                 }
             }
             a = abs(vf[i])
             {
                 let f = sqrt(a)
-                if sqrt[i] != f {
-                    t.common.errorf("Sqrt(%g) = %g, want %g", a, f, sqrt[i])
+                if sqrt_local[i] != f {
+                    t.errorf("Sqrt(%g) = %g, want %g", a, f, sqrt_local[i])
                 }
             }
             i += 1
@@ -2788,13 +3069,13 @@ export function test_sqrt(mutable t: &testing::T) {
             {
                 let f = sqrt_go(vfsqrt_sc[i])
                 if not alike(sqrt_sc[i], f) {
-                    t.common.errorf("SqrtGo(%g) = %g, want %g", vfsqrt_sc[i], f, sqrt_sc[i])
+                    t.errorf("SqrtGo(%g) = %g, want %g", vfsqrt_sc[i], f, sqrt_sc[i])
                 }
             }
             {
                 let f = sqrt(vfsqrt_sc[i])
                 if not alike(sqrt_sc[i], f) {
-                    t.common.errorf("Sqrt(%g) = %g, want %g", vfsqrt_sc[i], f, sqrt_sc[i])
+                    t.errorf("Sqrt(%g) = %g, want %g", vfsqrt_sc[i], f, sqrt_sc[i])
                 }
             }
             i += 1
@@ -2802,14 +3083,15 @@ export function test_sqrt(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_tan math.TestTan
 export function test_tan(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = tan(vf[i])
-                if not veryclose(tan[i], f) {
-                    t.common.errorf("Tan(%g) = %g, want %g", vf[i], f, tan[i])
+                if not veryclose(tan_local[i], f) {
+                    t.errorf("Tan(%g) = %g, want %g", vf[i], f, tan_local[i])
                 }
             }
             i += 1
@@ -2821,7 +3103,7 @@ export function test_tan(mutable t: &testing::T) {
             {
                 let f = tan(vfsin_sc[i])
                 if not alike(sin_sc[i], f) {
-                    t.common.errorf("Tan(%g) = %g, want %g", vfsin_sc[i], f, sin_sc[i])
+                    t.errorf("Tan(%g) = %g, want %g", vfsin_sc[i], f, sin_sc[i])
                 }
             }
             i += 1
@@ -2829,14 +3111,15 @@ export function test_tan(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_tanh math.TestTanh
 export function test_tanh(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = tanh(vf[i])
-                if not veryclose(tanh[i], f) {
-                    t.common.errorf("Tanh(%g) = %g, want %g", vf[i], f, tanh[i])
+                if not veryclose(tanh_local[i], f) {
+                    t.errorf("Tanh(%g) = %g, want %g", vf[i], f, tanh_local[i])
                 }
             }
             i += 1
@@ -2848,7 +3131,7 @@ export function test_tanh(mutable t: &testing::T) {
             {
                 let f = tanh(vftanh_sc[i])
                 if not alike(tanh_sc[i], f) {
-                    t.common.errorf("Tanh(%g) = %g, want %g", vftanh_sc[i], f, tanh_sc[i])
+                    t.errorf("Tanh(%g) = %g, want %g", vftanh_sc[i], f, tanh_sc[i])
                 }
             }
             i += 1
@@ -2856,14 +3139,15 @@ export function test_tanh(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_trunc math.TestTrunc
 export function test_trunc(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < vf.length() {
             {
                 let f = trunc(vf[i])
-                if not alike(trunc[i], f) {
-                    t.common.errorf("Trunc(%g) = %g, want %g", vf[i], f, trunc[i])
+                if not alike(trunc_local[i], f) {
+                    t.errorf("Trunc(%g) = %g, want %g", vf[i], f, trunc_local[i])
                 }
             }
             i += 1
@@ -2875,7 +3159,7 @@ export function test_trunc(mutable t: &testing::T) {
             {
                 let f = trunc(vfceil_sc[i])
                 if not alike(trunc_sc[i], f) {
-                    t.common.errorf("Trunc(%g) = %g, want %g", vfceil_sc[i], f, trunc_sc[i])
+                    t.errorf("Trunc(%g) = %g, want %g", vfceil_sc[i], f, trunc_sc[i])
                 }
             }
             i += 1
@@ -2883,6 +3167,7 @@ export function test_trunc(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_y0 math.TestY0
 export function test_y0(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2890,8 +3175,8 @@ export function test_y0(mutable t: &testing::T) {
             let a = abs(vf[i])
             {
                 let f = y0(a)
-                if not close(y0[i], f) {
-                    t.common.errorf("Y0(%g) = %g, want %g", a, f, y0[i])
+                if not close(y0_local[i], f) {
+                    t.errorf("Y0(%g) = %g, want %g", a, f, y0_local[i])
                 }
             }
             i += 1
@@ -2903,7 +3188,7 @@ export function test_y0(mutable t: &testing::T) {
             {
                 let f = y0(vfy0_sc[i])
                 if not alike(y0_sc[i], f) {
-                    t.common.errorf("Y0(%g) = %g, want %g", vfy0_sc[i], f, y0_sc[i])
+                    t.errorf("Y0(%g) = %g, want %g", vfy0_sc[i], f, y0_sc[i])
                 }
             }
             i += 1
@@ -2911,6 +3196,7 @@ export function test_y0(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_y1 math.TestY1
 export function test_y1(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2918,8 +3204,8 @@ export function test_y1(mutable t: &testing::T) {
             let a = abs(vf[i])
             {
                 let f = y1(a)
-                if not soclose(y1[i], f, 2e-14) {
-                    t.common.errorf("Y1(%g) = %g, want %g", a, f, y1[i])
+                if not soclose(y1_local[i], f, 2e-14) {
+                    t.errorf("Y1(%g) = %g, want %g", a, f, y1_local[i])
                 }
             }
             i += 1
@@ -2931,7 +3217,7 @@ export function test_y1(mutable t: &testing::T) {
             {
                 let f = y1(vfy0_sc[i])
                 if not alike(y1_sc[i], f) {
-                    t.common.errorf("Y1(%g) = %g, want %g", vfy0_sc[i], f, y1_sc[i])
+                    t.errorf("Y1(%g) = %g, want %g", vfy0_sc[i], f, y1_sc[i])
                 }
             }
             i += 1
@@ -2939,6 +3225,7 @@ export function test_y1(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_yn math.TestYn
 export function test_yn(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2947,13 +3234,13 @@ export function test_yn(mutable t: &testing::T) {
             {
                 let f = yn(2, a)
                 if not close(y2[i], f) {
-                    t.common.errorf("Yn(2, %g) = %g, want %g", a, f, y2[i])
+                    t.errorf("Yn(2, %g) = %g, want %g", a, f, y2[i])
                 }
             }
             {
                 let f = yn(-3, a)
                 if not close(y_m3[i], f) {
-                    t.common.errorf("Yn(-3, %g) = %g, want %g", a, f, y_m3[i])
+                    t.errorf("Yn(-3, %g) = %g, want %g", a, f, y_m3[i])
                 }
             }
             i += 1
@@ -2965,13 +3252,13 @@ export function test_yn(mutable t: &testing::T) {
             {
                 let f = yn(2, vfy0_sc[i])
                 if not alike(y2_sc[i], f) {
-                    t.common.errorf("Yn(2, %g) = %g, want %g", vfy0_sc[i], f, y2_sc[i])
+                    t.errorf("Yn(2, %g) = %g, want %g", vfy0_sc[i], f, y2_sc[i])
                 }
             }
             {
                 let f = yn(-3, vfy0_sc[i])
                 if not alike(y_m3_sc[i], f) {
-                    t.common.errorf("Yn(-3, %g) = %g, want %g", vfy0_sc[i], f, y_m3_sc[i])
+                    t.errorf("Yn(-3, %g) = %g, want %g", vfy0_sc[i], f, y_m3_sc[i])
                 }
             }
             i += 1
@@ -2980,22 +3267,24 @@ export function test_yn(mutable t: &testing::T) {
     {
         let f = yn(0, 0)
         if not alike(inf(-1), f) {
-            t.common.errorf("Yn(0, 0) = %g, want %g", f, inf(-1))
+            t.errorf("Yn(0, 0) = %g, want %g", f, inf(-1))
         }
     }
 }
 
+//go:linkname portable_fma math.PortableFMA
 export let portable_fma = fma
 
+//go:linkname test_fma math.TestFMA
 export function test_fma(mutable t: &testing::T) {
     for c in fma_c {
         let mutable got = fma(c.x, c.y, c.z)
         if not alike(got, c.want) {
-            t.common.errorf("FMA(%g,%g,%g) == %g; want %g", c.x, c.y, c.z, got, c.want)
+            t.errorf("FMA(%g,%g,%g) == %g; want %g", c.x, c.y, c.z, got, c.want)
         }
         got = portable_fma(c.x, c.y, c.z)
         if not alike(got, c.want) {
-            t.common.errorf("PortableFMA(%g,%g,%g) == %g; want %g", c.x, c.y, c.z, got, c.want)
+            t.errorf("PortableFMA(%g,%g,%g) == %g; want %g", c.x, c.y, c.z, got, c.want)
         }
     }
 }
@@ -3015,26 +3304,28 @@ function fnmadd(x: float, y: float, z: float) -> float {
     return fma(-x, y, -z)
 }
 
+//go:linkname test_fma_negative_args math.TestFMANegativeArgs
 export function test_fma_negative_args(mutable t: &testing::T) {
     for c in fma_c {
         let mutable want = portable_fma(c.x, c.y, -c.z)
         let mutable got = fmsub(c.x, c.y, c.z)
         if not alike(got, want) {
-            t.common.errorf("FMA(%g, %g, -(%g)) == %g, want %g", c.x, c.y, c.z, got, want)
+            t.errorf("FMA(%g, %g, -(%g)) == %g, want %g", c.x, c.y, c.z, got, want)
         }
         want = portable_fma(-c.x, c.y, c.z)
         got = fnmsub(c.x, c.y, c.z)
         if not alike(got, want) {
-            t.common.errorf("FMA(-(%g), %g, %g) == %g, want %g", c.x, c.y, c.z, got, want)
+            t.errorf("FMA(-(%g), %g, %g) == %g, want %g", c.x, c.y, c.z, got, want)
         }
         want = portable_fma(-c.x, c.y, -c.z)
         got = fnmadd(c.x, c.y, c.z)
         if not alike(got, want) {
-            t.common.errorf("FMA(-(%g), %g, -(%g)) == %g, want %g", c.x, c.y, c.z, got, want)
+            t.errorf("FMA(-(%g), %g, -(%g)) == %g, want %g", c.x, c.y, c.z, got, want)
         }
     }
 }
 
+//go:linkname test_large_cos math.TestLargeCos
 // Check that math functions of high angle values
 // return accurate results. [Since (vf[i] + large) - large != vf[i],
 // testing for Trig(vf[i] + large) == Trig(vf[i]), where large is
@@ -3047,13 +3338,14 @@ export function test_large_cos(mutable t: &testing::T) {
             let f1 = cos_large[i]
             let f2 = cos(vf[i] + large)
             if not close(f1, f2) {
-                t.common.errorf("Cos(%g) = %g, want %g", vf[i] + large, f2, f1)
+                t.errorf("Cos(%g) = %g, want %g", vf[i] + large, f2, f1)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_large_sin math.TestLargeSin
 export function test_large_sin(mutable t: &testing::T) {
     let large = (100000 * PI) as float
     {
@@ -3062,13 +3354,14 @@ export function test_large_sin(mutable t: &testing::T) {
             let f1 = sin_large[i]
             let f2 = sin(vf[i] + large)
             if not close(f1, f2) {
-                t.common.errorf("Sin(%g) = %g, want %g", vf[i] + large, f2, f1)
+                t.errorf("Sin(%g) = %g, want %g", vf[i] + large, f2, f1)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_large_sincos math.TestLargeSincos
 export function test_large_sincos(mutable t: &testing::T) {
     let large = (100000 * PI) as float
     {
@@ -3078,13 +3371,14 @@ export function test_large_sincos(mutable t: &testing::T) {
             let g1 = cos_large[i]
             let (f2, g2) = sincos(vf[i] + large)
             if not close(f1, f2) or not close(g1, g2) {
-                t.common.errorf("Sincos(%g) = %g, %g, want %g, %g", vf[i] + large, f2, g2, f1, g1)
+                t.errorf("Sincos(%g) = %g, %g, want %g, %g", vf[i] + large, f2, g2, f1, g1)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_large_tan math.TestLargeTan
 export function test_large_tan(mutable t: &testing::T) {
     let large = (100000 * PI) as float
     {
@@ -3093,13 +3387,14 @@ export function test_large_tan(mutable t: &testing::T) {
             let f1 = tan_large[i]
             let f2 = tan(vf[i] + large)
             if not close(f1, f2) {
-                t.common.errorf("Tan(%g) = %g, want %g", vf[i] + large, f2, f1)
+                t.errorf("Tan(%g) = %g, want %g", vf[i] + large, f2, f1)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_trig_reduce math.TestTrigReduce
 // Check that trigReduce matches the standard reduction results for input values
 // below reduceThreshold.
 export function test_trig_reduce(mutable t: &testing::T) {
@@ -3117,27 +3412,27 @@ export function test_trig_reduce(mutable t: &testing::T) {
             let f = sin(x)
             let fred = sin(xred)
             if not close(f, fred) {
-                t.common.errorf("Sin(trigReduce(%g)) != Sin(%g), got %g, want %g", x, x, fred, f)
+                t.errorf("Sin(trigReduce(%g)) != Sin(%g), got %g, want %g", x, x, fred, f)
             }
         }
         {
             let f = cos(x)
             let fred = cos(xred)
             if not close(f, fred) {
-                t.common.errorf("Cos(trigReduce(%g)) != Cos(%g), got %g, want %g", x, x, fred, f)
+                t.errorf("Cos(trigReduce(%g)) != Cos(%g), got %g, want %g", x, x, fred, f)
             }
         }
         {
             let f = tan(x)
             let fred = tan(xred)
             if not close(f, fred) {
-                t.common.errorf(" Tan(trigReduce(%g)) != Tan(%g), got %g, want %g", x, x, fred, f)
+                t.errorf(" Tan(trigReduce(%g)) != Tan(%g), got %g, want %g", x, x, fred, f)
             }
         }
         let (f, g) = sincos(x)
         let (fred, gred) = sincos(xred)
         if not close(f, fred) or not close(g, gred) {
-            t.common.errorf(" Sincos(trigReduce(%g)) != Sincos(%g), got %g, %g, want %g, %g", x, x, fred, gred, f, g)
+            t.errorf(" Sincos(trigReduce(%g)) != Sincos(%g), got %g, %g, want %g, %g", x, x, fred, gred, f, g)
         }
     }
 }
@@ -3148,34 +3443,39 @@ struct FloatTest {
     str: string,
 }
 
+//go:linkname float_tests math.floatTests
 let float_tests: [FloatTest] = [FloatTest { val: MAX_FLOAT64 as float, name: "MaxFloat64", str: "1.7976931348623157e+308" }, FloatTest { val: SMALLEST_NONZERO_FLOAT64 as float, name: "SmallestNonzeroFloat64", str: "5e-324" }, FloatTest { val: MAX_FLOAT32 as float32, name: "MaxFloat32", str: "3.4028235e+38" }, FloatTest { val: SMALLEST_NONZERO_FLOAT32 as float32, name: "SmallestNonzeroFloat32", str: "1e-45" }]
 
+//go:linkname test_float_min_max math.TestFloatMinMax
 export function test_float_min_max(mutable t: &testing::T) {
     for tt in float_tests {
         let s = fmt::sprint(tt.val)
         if s != tt.str {
-            t.common.errorf("Sprint(%v) = %s, want %s", tt.name, s, tt.str)
+            t.errorf("Sprint(%v) = %s, want %s", tt.name, s, tt.str)
         }
     }
 }
 
+//go:linkname test_float_minima math.TestFloatMinima
 export function test_float_minima(mutable t: &testing::T) {
     {
         let q = (SMALLEST_NONZERO_FLOAT32 / 2) as float32
         if q != 0 {
-            t.common.errorf("float32(SmallestNonzeroFloat32 / 2) = %g, want 0", q)
+            t.errorf("float32(SmallestNonzeroFloat32 / 2) = %g, want 0", q)
         }
     }
     {
         let q = (SMALLEST_NONZERO_FLOAT64 / 2) as float
         if q != 0 {
-            t.common.errorf("float64(SmallestNonzeroFloat64 / 2) = %g, want 0", q)
+            t.errorf("float64(SmallestNonzeroFloat64 / 2) = %g, want 0", q)
         }
     }
 }
 
+//go:linkname indirect_sqrt math.indirectSqrt
 let indirect_sqrt = sqrt
 
+//go:linkname test_float32_sqrt math.TestFloat32Sqrt
 // test_float32_sqrt checks the correctness of the float32 square root optimization result.
 export function test_float32_sqrt(mutable t: &testing::T) {
     for v in sqrt32 {
@@ -3183,24 +3483,29 @@ export function test_float32_sqrt(mutable t: &testing::T) {
         let got = sqrt(v as float) as float32
         if is_nan(want as float) {
             if not is_nan(got as float) {
-                t.common.errorf("got=%#v want=NaN, v=%#v", got, v)
+                t.errorf("got=%#v want=NaN, v=%#v", got, v)
             }
             continue
         }
         if got != want {
-            t.common.errorf("got=%#v want=%#v, v=%#v", got, want, v)
+            t.errorf("got=%#v want=%#v, v=%#v", got, want, v)
         }
     }
 }
 
-export let mutable global_i: integer = 0
+//go:linkname global_i math.GlobalI
+export let mutable global_i: integer
 
-export let mutable global_b: boolean = false
+//go:linkname global_b math.GlobalB
+export let mutable global_b: boolean
 
-export let mutable global_f: float = 0.0
+//go:linkname global_f math.GlobalF
+export let mutable global_f: float
 
-export let mutable global_f32: float32 = 0.0
+//go:linkname global_f32 math.GlobalF32
+export let mutable global_f32: float32
 
+//go:linkname benchmark_acos math.BenchmarkAcos
 export function benchmark_acos(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3213,6 +3518,7 @@ export function benchmark_acos(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_acosh math.BenchmarkAcosh
 export function benchmark_acosh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3225,6 +3531,7 @@ export function benchmark_acosh(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_asin math.BenchmarkAsin
 export function benchmark_asin(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3237,6 +3544,7 @@ export function benchmark_asin(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_asinh math.BenchmarkAsinh
 export function benchmark_asinh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3249,6 +3557,7 @@ export function benchmark_asinh(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_atan math.BenchmarkAtan
 export function benchmark_atan(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3261,6 +3570,7 @@ export function benchmark_atan(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_atanh math.BenchmarkAtanh
 export function benchmark_atanh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3273,6 +3583,7 @@ export function benchmark_atanh(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_atan2 math.BenchmarkAtan2
 export function benchmark_atan2(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3285,6 +3596,7 @@ export function benchmark_atan2(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_cbrt math.BenchmarkCbrt
 export function benchmark_cbrt(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3297,6 +3609,7 @@ export function benchmark_cbrt(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_ceil math.BenchmarkCeil
 export function benchmark_ceil(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3309,6 +3622,7 @@ export function benchmark_ceil(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_ceil32 math.BenchmarkCeil32
 export function benchmark_ceil32(b: &testing::B) {
     let mutable x: float32 = 0.0
     let src: float32 = 0.5
@@ -3322,8 +3636,10 @@ export function benchmark_ceil32(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname copysign_neg math.copysignNeg
 let copysign_neg = -1.0
 
+//go:linkname benchmark_copysign math.BenchmarkCopysign
 export function benchmark_copysign(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3336,6 +3652,7 @@ export function benchmark_copysign(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_cos math.BenchmarkCos
 export function benchmark_cos(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3348,6 +3665,7 @@ export function benchmark_cos(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_cosh math.BenchmarkCosh
 export function benchmark_cosh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3360,6 +3678,7 @@ export function benchmark_cosh(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_erf math.BenchmarkErf
 export function benchmark_erf(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3372,6 +3691,7 @@ export function benchmark_erf(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_erfc math.BenchmarkErfc
 export function benchmark_erfc(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3384,6 +3704,7 @@ export function benchmark_erfc(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_erfinv math.BenchmarkErfinv
 export function benchmark_erfinv(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3396,6 +3717,7 @@ export function benchmark_erfinv(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_erfcinv math.BenchmarkErfcinv
 export function benchmark_erfcinv(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3408,6 +3730,7 @@ export function benchmark_erfcinv(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_exp math.BenchmarkExp
 export function benchmark_exp(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3420,6 +3743,7 @@ export function benchmark_exp(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_exp_go math.BenchmarkExpGo
 export function benchmark_exp_go(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3432,6 +3756,7 @@ export function benchmark_exp_go(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_expm1 math.BenchmarkExpm1
 export function benchmark_expm1(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3444,6 +3769,7 @@ export function benchmark_expm1(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_exp2 math.BenchmarkExp2
 export function benchmark_exp2(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3456,6 +3782,7 @@ export function benchmark_exp2(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_exp2_go math.BenchmarkExp2Go
 export function benchmark_exp2_go(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3468,10 +3795,13 @@ export function benchmark_exp2_go(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname abs_pos math.absPos
 let abs_pos = .5
 
+//go:linkname abs_pos32 math.absPos32
 let abs_pos32: float32 = .5
 
+//go:linkname benchmark_abs math.BenchmarkAbs
 export function benchmark_abs(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3484,6 +3814,7 @@ export function benchmark_abs(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_abs32 math.BenchmarkAbs32
 export function benchmark_abs32(b: &testing::B) {
     let mutable x: float32 = 0.0
     {
@@ -3496,6 +3827,7 @@ export function benchmark_abs32(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname benchmark_dim math.BenchmarkDim
 export function benchmark_dim(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3508,6 +3840,7 @@ export function benchmark_dim(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_floor math.BenchmarkFloor
 export function benchmark_floor(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3520,6 +3853,7 @@ export function benchmark_floor(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_floor32 math.BenchmarkFloor32
 export function benchmark_floor32(b: &testing::B) {
     let mutable x: float32 = 0.0
     let src: float32 = .5
@@ -3533,6 +3867,7 @@ export function benchmark_floor32(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname benchmark_max math.BenchmarkMax
 export function benchmark_max(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3545,6 +3880,7 @@ export function benchmark_max(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_min math.BenchmarkMin
 export function benchmark_min(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3557,6 +3893,7 @@ export function benchmark_min(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_mod math.BenchmarkMod
 export function benchmark_mod(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3569,6 +3906,7 @@ export function benchmark_mod(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_frexp math.BenchmarkFrexp
 export function benchmark_frexp(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0
@@ -3583,6 +3921,7 @@ export function benchmark_frexp(b: &testing::B) {
     global_i = y
 }
 
+//go:linkname benchmark_gamma math.BenchmarkGamma
 export function benchmark_gamma(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3595,6 +3934,7 @@ export function benchmark_gamma(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_hypot math.BenchmarkHypot
 export function benchmark_hypot(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3607,6 +3947,7 @@ export function benchmark_hypot(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_hypot_go math.BenchmarkHypotGo
 export function benchmark_hypot_go(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3619,6 +3960,7 @@ export function benchmark_hypot_go(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_ilogb math.BenchmarkIlogb
 export function benchmark_ilogb(b: &testing::B) {
     let mutable x = 0
     {
@@ -3631,6 +3973,7 @@ export function benchmark_ilogb(b: &testing::B) {
     global_i = x
 }
 
+//go:linkname benchmark_j0 math.BenchmarkJ0
 export function benchmark_j0(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3643,6 +3986,7 @@ export function benchmark_j0(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_j1 math.BenchmarkJ1
 export function benchmark_j1(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3655,6 +3999,7 @@ export function benchmark_j1(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_jn math.BenchmarkJn
 export function benchmark_jn(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3667,6 +4012,7 @@ export function benchmark_jn(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_ldexp math.BenchmarkLdexp
 export function benchmark_ldexp(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3679,6 +4025,7 @@ export function benchmark_ldexp(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_lgamma math.BenchmarkLgamma
 export function benchmark_lgamma(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0
@@ -3693,6 +4040,7 @@ export function benchmark_lgamma(b: &testing::B) {
     global_i = y
 }
 
+//go:linkname benchmark_log math.BenchmarkLog
 export function benchmark_log(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3705,6 +4053,7 @@ export function benchmark_log(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_logb math.BenchmarkLogb
 export function benchmark_logb(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3717,6 +4066,7 @@ export function benchmark_logb(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_log1p math.BenchmarkLog1p
 export function benchmark_log1p(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3729,6 +4079,7 @@ export function benchmark_log1p(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_log10 math.BenchmarkLog10
 export function benchmark_log10(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3741,6 +4092,7 @@ export function benchmark_log10(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_log2 math.BenchmarkLog2
 export function benchmark_log2(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3753,6 +4105,7 @@ export function benchmark_log2(b: &testing::B) {
     global_f += x
 }
 
+//go:linkname benchmark_modf math.BenchmarkModf
 export function benchmark_modf(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0.0
@@ -3767,6 +4120,7 @@ export function benchmark_modf(b: &testing::B) {
     global_f += y
 }
 
+//go:linkname benchmark_nextafter32 math.BenchmarkNextafter32
 export function benchmark_nextafter32(b: &testing::B) {
     let mutable x = 0.0 as float32
     {
@@ -3779,6 +4133,7 @@ export function benchmark_nextafter32(b: &testing::B) {
     global_f = x as float
 }
 
+//go:linkname benchmark_nextafter64 math.BenchmarkNextafter64
 export function benchmark_nextafter64(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3791,6 +4146,7 @@ export function benchmark_nextafter64(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_pow_int math.BenchmarkPowInt
 export function benchmark_pow_int(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3803,6 +4159,7 @@ export function benchmark_pow_int(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_pow_frac math.BenchmarkPowFrac
 export function benchmark_pow_frac(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3817,6 +4174,7 @@ export function benchmark_pow_frac(b: &testing::B) {
 
 let pow10pos = 300 as integer
 
+//go:linkname benchmark_pow10_pos math.BenchmarkPow10Pos
 export function benchmark_pow10_pos(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3831,6 +4189,7 @@ export function benchmark_pow10_pos(b: &testing::B) {
 
 let pow10neg = (-300) as integer
 
+//go:linkname benchmark_pow10_neg math.BenchmarkPow10Neg
 export function benchmark_pow10_neg(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3843,10 +4202,13 @@ export function benchmark_pow10_neg(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname round_neg math.roundNeg
 let round_neg = (-2.5) as float
 
+//go:linkname round_neg32 math.roundNeg32
 let round_neg32: float32 = -2.5
 
+//go:linkname benchmark_round math.BenchmarkRound
 export function benchmark_round(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3859,6 +4221,7 @@ export function benchmark_round(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_round32 math.BenchmarkRound32
 export function benchmark_round32(b: &testing::B) {
     let mutable x: float32 = 0.0
     {
@@ -3871,6 +4234,7 @@ export function benchmark_round32(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname benchmark_round_to_even math.BenchmarkRoundToEven
 export function benchmark_round_to_even(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3883,6 +4247,7 @@ export function benchmark_round_to_even(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_round_to_even32 math.BenchmarkRoundToEven32
 export function benchmark_round_to_even32(b: &testing::B) {
     let mutable x: float32 = 0.0
     {
@@ -3895,6 +4260,7 @@ export function benchmark_round_to_even32(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname benchmark_remainder math.BenchmarkRemainder
 export function benchmark_remainder(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3907,8 +4273,10 @@ export function benchmark_remainder(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname signbit_pos math.signbitPos
 let signbit_pos = 2.5
 
+//go:linkname benchmark_signbit math.BenchmarkSignbit
 export function benchmark_signbit(b: &testing::B) {
     let mutable x = false
     {
@@ -3921,6 +4289,7 @@ export function benchmark_signbit(b: &testing::B) {
     global_b = x
 }
 
+//go:linkname benchmark_sin math.BenchmarkSin
 export function benchmark_sin(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3933,6 +4302,7 @@ export function benchmark_sin(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_sincos math.BenchmarkSincos
 export function benchmark_sincos(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0.0
@@ -3947,6 +4317,7 @@ export function benchmark_sincos(b: &testing::B) {
     global_f += y
 }
 
+//go:linkname benchmark_sinh math.BenchmarkSinh
 export function benchmark_sinh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3959,6 +4330,7 @@ export function benchmark_sinh(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_sqrt_indirect math.BenchmarkSqrtIndirect
 export function benchmark_sqrt_indirect(b: &testing::B) {
     let mutable x = 0.0
     let y = 10.0
@@ -3973,6 +4345,7 @@ export function benchmark_sqrt_indirect(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_sqrt_latency math.BenchmarkSqrtLatency
 export function benchmark_sqrt_latency(b: &testing::B) {
     let mutable x = 10.0
     {
@@ -3985,6 +4358,7 @@ export function benchmark_sqrt_latency(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_sqrt32_latency math.BenchmarkSqrt32Latency
 export function benchmark_sqrt32_latency(b: &testing::B) {
     let mutable x: float32 = 10.0
     {
@@ -3997,6 +4371,7 @@ export function benchmark_sqrt32_latency(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname benchmark_sqrt_indirect_latency math.BenchmarkSqrtIndirectLatency
 export function benchmark_sqrt_indirect_latency(b: &testing::B) {
     let mutable x = 10.0
     let f = sqrt
@@ -4010,6 +4385,7 @@ export function benchmark_sqrt_indirect_latency(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_sqrt_go_latency math.BenchmarkSqrtGoLatency
 export function benchmark_sqrt_go_latency(b: &testing::B) {
     let mutable x = 10.0
     {
@@ -4022,6 +4398,7 @@ export function benchmark_sqrt_go_latency(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname is_prime math.isPrime
 function is_prime(i: integer) -> boolean {
     {
         let mutable j = 2
@@ -4035,6 +4412,7 @@ function is_prime(i: integer) -> boolean {
     return true
 }
 
+//go:linkname benchmark_sqrt_prime math.BenchmarkSqrtPrime
 export function benchmark_sqrt_prime(b: &testing::B) {
     let mutable x = false
     {
@@ -4047,6 +4425,7 @@ export function benchmark_sqrt_prime(b: &testing::B) {
     global_b = x
 }
 
+//go:linkname benchmark_tan math.BenchmarkTan
 export function benchmark_tan(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4059,6 +4438,7 @@ export function benchmark_tan(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_tanh math.BenchmarkTanh
 export function benchmark_tanh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4071,6 +4451,7 @@ export function benchmark_tanh(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_trunc math.BenchmarkTrunc
 export function benchmark_trunc(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4083,6 +4464,7 @@ export function benchmark_trunc(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_trunc32 math.BenchmarkTrunc32
 export function benchmark_trunc32(b: &testing::B) {
     let mutable x: float32 = 0.0
     let src: float32 = .5
@@ -4096,6 +4478,7 @@ export function benchmark_trunc32(b: &testing::B) {
     global_f32 = x
 }
 
+//go:linkname benchmark_y0 math.BenchmarkY0
 export function benchmark_y0(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4108,6 +4491,7 @@ export function benchmark_y0(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_y1 math.BenchmarkY1
 export function benchmark_y1(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4120,6 +4504,7 @@ export function benchmark_y1(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_yn math.BenchmarkYn
 export function benchmark_yn(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4132,6 +4517,7 @@ export function benchmark_yn(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname benchmark_float64bits math.BenchmarkFloat64bits
 export function benchmark_float64bits(b: &testing::B) {
     let mutable y = 0 as uint64
     {
@@ -4144,8 +4530,10 @@ export function benchmark_float64bits(b: &testing::B) {
     global_i = y as integer
 }
 
+//go:linkname round_uint64 math.roundUint64
 let round_uint64 = 5 as uint64
 
+//go:linkname benchmark_float64frombits math.BenchmarkFloat64frombits
 export function benchmark_float64frombits(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4158,8 +4546,10 @@ export function benchmark_float64frombits(b: &testing::B) {
     global_f = x
 }
 
+//go:linkname round_float32 math.roundFloat32
 let round_float32 = (-2.5) as float32
 
+//go:linkname benchmark_float32bits math.BenchmarkFloat32bits
 export function benchmark_float32bits(b: &testing::B) {
     let mutable y = 0 as uint32
     {
@@ -4172,8 +4562,10 @@ export function benchmark_float32bits(b: &testing::B) {
     global_i = y as integer
 }
 
+//go:linkname round_uint32 math.roundUint32
 let round_uint32 = 5 as uint32
 
+//go:linkname benchmark_float32frombits math.BenchmarkFloat32frombits
 export function benchmark_float32frombits(b: &testing::B) {
     let mutable x = 0.0 as float32
     {
@@ -4186,6 +4578,7 @@ export function benchmark_float32frombits(b: &testing::B) {
     global_f = x as float
 }
 
+//go:linkname benchmark_fma math.BenchmarkFMA
 export function benchmark_fma(b: &testing::B) {
     let mutable x = 0.0
     {

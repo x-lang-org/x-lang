@@ -19,7 +19,7 @@ export function test_conn_and_listener(mutable t: &testing::T) {
     for (i, network) in ["tcp", "unix", "unixpacket"] {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
-                t.common.skipf("skipping %s test", network)
+                t.skipf("skipping %s test", network)
             }
             let mutable ls = new_local_server(t, network)
             defer ls.teardown()
@@ -30,19 +30,19 @@ export function test_conn_and_listener(mutable t: &testing::T) {
             {
                 let err = ls.buildup(handler)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             if ls.listener.addr().network() != network {
-                t.common.fatalf("got %s; want %s", ls.listener.addr().network(), network)
+                t.fatalf("got %s; want %s", ls.listener.addr().network(), network)
             }
             let (c, err) = dial(ls.listener.addr().network(), ls.listener.addr().string())
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer c.close()
             if c.local_addr().network() != network or c.remote_addr().network() != network {
-                t.common.fatalf("got %s->%s; want %s->%s", c.local_addr().network(), c.remote_addr().network(), network, network)
+                t.fatalf("got %s->%s; want %s->%s", c.local_addr().network(), c.remote_addr().network(), network, network)
             }
             c.set_deadline(time::now().add(SOME_TIMEOUT))
             c.set_read_deadline(time::now().add(SOME_TIMEOUT))
@@ -50,18 +50,18 @@ export function test_conn_and_listener(mutable t: &testing::T) {
             {
                 let (_, err) = c.write("CONN AND LISTENER TEST" as [byte])
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             let rb = ([byte])::with_length(128)
             {
                 let (_, err) = c.read(rb)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             for err in ch {
-                t.common.errorf("#%d: %v", i, err)
+                t.errorf("#%d: %v", i, err)
             }
         })
     }

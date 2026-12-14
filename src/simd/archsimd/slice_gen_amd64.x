@@ -6,6 +6,7 @@ module archsimd
 
 import unsafe
 
+//go:linkname load_int8x16 simd/archsimd.LoadInt8x16
 // load_int8x16 loads an Int8x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_int8x16(s: [int8]) -> Int8x16 {
@@ -18,6 +19,7 @@ export function (x: Int8x16).store(s: [int8]) {
     x.store_array(s as &[int8; 16])
 }
 
+//go:linkname load_int16x8 simd/archsimd.LoadInt16x8
 // load_int16x8 loads an Int16x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_int16x8(s: [int16]) -> Int16x8 {
@@ -30,6 +32,7 @@ export function (x: Int16x8).store(s: [int16]) {
     x.store_array(s as &[int16; 8])
 }
 
+//go:linkname load_int32x4 simd/archsimd.LoadInt32x4
 // load_int32x4 loads an Int32x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_int32x4(s: [int32]) -> Int32x4 {
@@ -42,6 +45,7 @@ export function (x: Int32x4).store(s: [int32]) {
     x.store_array(s as &[int32; 4])
 }
 
+//go:linkname load_int64x2 simd/archsimd.LoadInt64x2
 // load_int64x2 loads an Int64x2 from a slice of elements.
 // If s does not have at least 2 elements, it panics.
 export function load_int64x2(s: [int64]) -> Int64x2 {
@@ -54,6 +58,7 @@ export function (x: Int64x2).store(s: [int64]) {
     x.store_array(s as &[int64; 2])
 }
 
+//go:linkname load_uint8x16 simd/archsimd.LoadUint8x16
 // load_uint8x16 loads an Uint8x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_uint8x16(s: [uint8]) -> Uint8x16 {
@@ -66,6 +71,7 @@ export function (x: Uint8x16).store(s: [uint8]) {
     x.store_array(s as &[uint8; 16])
 }
 
+//go:linkname load_uint16x8 simd/archsimd.LoadUint16x8
 // load_uint16x8 loads an Uint16x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_uint16x8(s: [uint16]) -> Uint16x8 {
@@ -78,6 +84,7 @@ export function (x: Uint16x8).store(s: [uint16]) {
     x.store_array(s as &[uint16; 8])
 }
 
+//go:linkname load_uint32x4 simd/archsimd.LoadUint32x4
 // load_uint32x4 loads an Uint32x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_uint32x4(s: [uint32]) -> Uint32x4 {
@@ -90,6 +97,7 @@ export function (x: Uint32x4).store(s: [uint32]) {
     x.store_array(s as &[uint32; 4])
 }
 
+//go:linkname load_uint64x2 simd/archsimd.LoadUint64x2
 // load_uint64x2 loads an Uint64x2 from a slice of elements.
 // If s does not have at least 2 elements, it panics.
 export function load_uint64x2(s: [uint64]) -> Uint64x2 {
@@ -102,6 +110,7 @@ export function (x: Uint64x2).store(s: [uint64]) {
     x.store_array(s as &[uint64; 2])
 }
 
+//go:linkname load_float32x4 simd/archsimd.LoadFloat32x4
 // load_float32x4 loads a Float32x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_float32x4(s: [float32]) -> Float32x4 {
@@ -114,6 +123,7 @@ export function (x: Float32x4).store(s: [float32]) {
     x.store_array(s as &[float32; 4])
 }
 
+//go:linkname load_float64x2 simd/archsimd.LoadFloat64x2
 // load_float64x2 loads a Float64x2 from a slice of elements.
 // If s does not have at least 2 elements, it panics.
 export function load_float64x2(s: [float]) -> Float64x2 {
@@ -126,6 +136,7 @@ export function (x: Float64x2).store(s: [float]) {
     x.store_array(s as &[float; 2])
 }
 
+//go:linkname load_int8x32 simd/archsimd.LoadInt8x32
 // load_int8x32 loads an Int8x32 from a slice of elements.
 // If s does not have at least 32 elements, it panics.
 export function load_int8x32(s: [int8]) -> Int8x32 {
@@ -138,6 +149,7 @@ export function (x: Int8x32).store(s: [int8]) {
     x.store_array(s as &[int8; 32])
 }
 
+//go:linkname load_int16x16 simd/archsimd.LoadInt16x16
 // load_int16x16 loads an Int16x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_int16x16(s: [int16]) -> Int16x16 {
@@ -150,6 +162,7 @@ export function (x: Int16x16).store(s: [int16]) {
     x.store_array(s as &[int16; 16])
 }
 
+//go:linkname load_int32x8 simd/archsimd.LoadInt32x8
 // load_int32x8 loads an Int32x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_int32x8(s: [int32]) -> Int32x8 {
@@ -162,6 +175,7 @@ export function (x: Int32x8).store(s: [int32]) {
     x.store_array(s as &[int32; 8])
 }
 
+//go:linkname load_int64x4 simd/archsimd.LoadInt64x4
 // load_int64x4 loads an Int64x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_int64x4(s: [int64]) -> Int64x4 {
@@ -174,6 +188,7 @@ export function (x: Int64x4).store(s: [int64]) {
     x.store_array(s as &[int64; 4])
 }
 
+//go:linkname load_uint8x32 simd/archsimd.LoadUint8x32
 // load_uint8x32 loads an Uint8x32 from a slice of elements.
 // If s does not have at least 32 elements, it panics.
 export function load_uint8x32(s: [uint8]) -> Uint8x32 {
@@ -186,6 +201,7 @@ export function (x: Uint8x32).store(s: [uint8]) {
     x.store_array(s as &[uint8; 32])
 }
 
+//go:linkname load_uint16x16 simd/archsimd.LoadUint16x16
 // load_uint16x16 loads an Uint16x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_uint16x16(s: [uint16]) -> Uint16x16 {
@@ -198,6 +214,7 @@ export function (x: Uint16x16).store(s: [uint16]) {
     x.store_array(s as &[uint16; 16])
 }
 
+//go:linkname load_uint32x8 simd/archsimd.LoadUint32x8
 // load_uint32x8 loads an Uint32x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_uint32x8(s: [uint32]) -> Uint32x8 {
@@ -210,6 +227,7 @@ export function (x: Uint32x8).store(s: [uint32]) {
     x.store_array(s as &[uint32; 8])
 }
 
+//go:linkname load_uint64x4 simd/archsimd.LoadUint64x4
 // load_uint64x4 loads an Uint64x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_uint64x4(s: [uint64]) -> Uint64x4 {
@@ -222,6 +240,7 @@ export function (x: Uint64x4).store(s: [uint64]) {
     x.store_array(s as &[uint64; 4])
 }
 
+//go:linkname load_float32x8 simd/archsimd.LoadFloat32x8
 // load_float32x8 loads a Float32x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_float32x8(s: [float32]) -> Float32x8 {
@@ -234,6 +253,7 @@ export function (x: Float32x8).store(s: [float32]) {
     x.store_array(s as &[float32; 8])
 }
 
+//go:linkname load_float64x4 simd/archsimd.LoadFloat64x4
 // load_float64x4 loads a Float64x4 from a slice of elements.
 // If s does not have at least 4 elements, it panics.
 export function load_float64x4(s: [float]) -> Float64x4 {
@@ -246,6 +266,7 @@ export function (x: Float64x4).store(s: [float]) {
     x.store_array(s as &[float; 4])
 }
 
+//go:linkname load_int8x64 simd/archsimd.LoadInt8x64
 // load_int8x64 loads an Int8x64 from a slice of elements.
 // If s does not have at least 64 elements, it panics.
 export function load_int8x64(s: [int8]) -> Int8x64 {
@@ -258,6 +279,7 @@ export function (x: Int8x64).store(s: [int8]) {
     x.store_array(s as &[int8; 64])
 }
 
+//go:linkname load_int16x32 simd/archsimd.LoadInt16x32
 // load_int16x32 loads an Int16x32 from a slice of elements.
 // If s does not have at least 32 elements, it panics.
 export function load_int16x32(s: [int16]) -> Int16x32 {
@@ -270,6 +292,7 @@ export function (x: Int16x32).store(s: [int16]) {
     x.store_array(s as &[int16; 32])
 }
 
+//go:linkname load_int32x16 simd/archsimd.LoadInt32x16
 // load_int32x16 loads an Int32x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_int32x16(s: [int32]) -> Int32x16 {
@@ -282,6 +305,7 @@ export function (x: Int32x16).store(s: [int32]) {
     x.store_array(s as &[int32; 16])
 }
 
+//go:linkname load_int64x8 simd/archsimd.LoadInt64x8
 // load_int64x8 loads an Int64x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_int64x8(s: [int64]) -> Int64x8 {
@@ -294,6 +318,7 @@ export function (x: Int64x8).store(s: [int64]) {
     x.store_array(s as &[int64; 8])
 }
 
+//go:linkname load_uint8x64 simd/archsimd.LoadUint8x64
 // load_uint8x64 loads an Uint8x64 from a slice of elements.
 // If s does not have at least 64 elements, it panics.
 export function load_uint8x64(s: [uint8]) -> Uint8x64 {
@@ -306,6 +331,7 @@ export function (x: Uint8x64).store(s: [uint8]) {
     x.store_array(s as &[uint8; 64])
 }
 
+//go:linkname load_uint16x32 simd/archsimd.LoadUint16x32
 // load_uint16x32 loads an Uint16x32 from a slice of elements.
 // If s does not have at least 32 elements, it panics.
 export function load_uint16x32(s: [uint16]) -> Uint16x32 {
@@ -318,6 +344,7 @@ export function (x: Uint16x32).store(s: [uint16]) {
     x.store_array(s as &[uint16; 32])
 }
 
+//go:linkname load_uint32x16 simd/archsimd.LoadUint32x16
 // load_uint32x16 loads an Uint32x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_uint32x16(s: [uint32]) -> Uint32x16 {
@@ -330,6 +357,7 @@ export function (x: Uint32x16).store(s: [uint32]) {
     x.store_array(s as &[uint32; 16])
 }
 
+//go:linkname load_uint64x8 simd/archsimd.LoadUint64x8
 // load_uint64x8 loads an Uint64x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_uint64x8(s: [uint64]) -> Uint64x8 {
@@ -342,6 +370,7 @@ export function (x: Uint64x8).store(s: [uint64]) {
     x.store_array(s as &[uint64; 8])
 }
 
+//go:linkname load_float32x16 simd/archsimd.LoadFloat32x16
 // load_float32x16 loads a Float32x16 from a slice of elements.
 // If s does not have at least 16 elements, it panics.
 export function load_float32x16(s: [float32]) -> Float32x16 {
@@ -354,6 +383,7 @@ export function (x: Float32x16).store(s: [float32]) {
     x.store_array(s as &[float32; 16])
 }
 
+//go:linkname load_float64x8 simd/archsimd.LoadFloat64x8
 // load_float64x8 loads a Float64x8 from a slice of elements.
 // If s does not have at least 8 elements, it panics.
 export function load_float64x8(s: [float]) -> Float64x8 {
@@ -366,6 +396,7 @@ export function (x: Float64x8).store(s: [float]) {
     x.store_array(s as &[float; 8])
 }
 
+//go:linkname load_int8x64_part simd/archsimd.LoadInt8x64Part
 // load_int8x64_part loads a Int8x64 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 64 elements, the remaining elements of the vector are filled with zeroes.
@@ -376,7 +407,7 @@ export function load_int8x64_part(s: [int8]) -> (Int8x64, integer) {
         return (load_int8x64(s), 64)
     }
     if l == 0 {
-        let x: Int8x64 = any::zero()
+        let x = Int8x64 {}
         return (x, 0)
     }
     let mask = mask8x64_from_bits(0xffffffffffffffff >> (64 - l))
@@ -400,6 +431,7 @@ export function (x: Int8x64).store_part(s: [int8]) -> integer {
     return l
 }
 
+//go:linkname load_int16x32_part simd/archsimd.LoadInt16x32Part
 // load_int16x32_part loads a Int16x32 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 32 elements, the remaining elements of the vector are filled with zeroes.
@@ -410,7 +442,7 @@ export function load_int16x32_part(s: [int16]) -> (Int16x32, integer) {
         return (load_int16x32(s), 32)
     }
     if l == 0 {
-        let x: Int16x32 = any::zero()
+        let x = Int16x32 {}
         return (x, 0)
     }
     let mask = mask16x32_from_bits(0xffffffff >> (32 - l))
@@ -434,6 +466,7 @@ export function (x: Int16x32).store_part(s: [int16]) -> integer {
     return l
 }
 
+//go:linkname load_int32x16_part simd/archsimd.LoadInt32x16Part
 // load_int32x16_part loads a Int32x16 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 16 elements, the remaining elements of the vector are filled with zeroes.
@@ -444,7 +477,7 @@ export function load_int32x16_part(s: [int32]) -> (Int32x16, integer) {
         return (load_int32x16(s), 16)
     }
     if l == 0 {
-        let x: Int32x16 = any::zero()
+        let x = Int32x16 {}
         return (x, 0)
     }
     let mask = mask32x16_from_bits(0xffff >> (16 - l))
@@ -468,6 +501,7 @@ export function (x: Int32x16).store_part(s: [int32]) -> integer {
     return l
 }
 
+//go:linkname load_int64x8_part simd/archsimd.LoadInt64x8Part
 // load_int64x8_part loads a Int64x8 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 8 elements, the remaining elements of the vector are filled with zeroes.
@@ -478,7 +512,7 @@ export function load_int64x8_part(s: [int64]) -> (Int64x8, integer) {
         return (load_int64x8(s), 8)
     }
     if l == 0 {
-        let x: Int64x8 = any::zero()
+        let x = Int64x8 {}
         return (x, 0)
     }
     let mask = mask64x8_from_bits(0xff >> (8 - l))
@@ -502,6 +536,7 @@ export function (x: Int64x8).store_part(s: [int64]) -> integer {
     return l
 }
 
+//go:linkname load_uint8x64_part simd/archsimd.LoadUint8x64Part
 // load_uint8x64_part loads a Uint8x64 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 64 elements, the remaining elements of the vector are filled with zeroes.
@@ -512,7 +547,7 @@ export function load_uint8x64_part(s: [uint8]) -> (Uint8x64, integer) {
         return (load_uint8x64(s), 64)
     }
     if l == 0 {
-        let x: Uint8x64 = any::zero()
+        let x = Uint8x64 {}
         return (x, 0)
     }
     let mask = mask8x64_from_bits(0xffffffffffffffff >> (64 - l))
@@ -536,6 +571,7 @@ export function (x: Uint8x64).store_part(s: [uint8]) -> integer {
     return l
 }
 
+//go:linkname load_uint16x32_part simd/archsimd.LoadUint16x32Part
 // load_uint16x32_part loads a Uint16x32 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 32 elements, the remaining elements of the vector are filled with zeroes.
@@ -546,7 +582,7 @@ export function load_uint16x32_part(s: [uint16]) -> (Uint16x32, integer) {
         return (load_uint16x32(s), 32)
     }
     if l == 0 {
-        let x: Uint16x32 = any::zero()
+        let x = Uint16x32 {}
         return (x, 0)
     }
     let mask = mask16x32_from_bits(0xffffffff >> (32 - l))
@@ -570,6 +606,7 @@ export function (x: Uint16x32).store_part(s: [uint16]) -> integer {
     return l
 }
 
+//go:linkname load_uint32x16_part simd/archsimd.LoadUint32x16Part
 // load_uint32x16_part loads a Uint32x16 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 16 elements, the remaining elements of the vector are filled with zeroes.
@@ -580,7 +617,7 @@ export function load_uint32x16_part(s: [uint32]) -> (Uint32x16, integer) {
         return (load_uint32x16(s), 16)
     }
     if l == 0 {
-        let x: Uint32x16 = any::zero()
+        let x = Uint32x16 {}
         return (x, 0)
     }
     let mask = mask32x16_from_bits(0xffff >> (16 - l))
@@ -604,6 +641,7 @@ export function (x: Uint32x16).store_part(s: [uint32]) -> integer {
     return l
 }
 
+//go:linkname load_uint64x8_part simd/archsimd.LoadUint64x8Part
 // load_uint64x8_part loads a Uint64x8 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 8 elements, the remaining elements of the vector are filled with zeroes.
@@ -614,7 +652,7 @@ export function load_uint64x8_part(s: [uint64]) -> (Uint64x8, integer) {
         return (load_uint64x8(s), 8)
     }
     if l == 0 {
-        let x: Uint64x8 = any::zero()
+        let x = Uint64x8 {}
         return (x, 0)
     }
     let mask = mask64x8_from_bits(0xff >> (8 - l))
@@ -638,6 +676,7 @@ export function (x: Uint64x8).store_part(s: [uint64]) -> integer {
     return l
 }
 
+//go:linkname load_float32x16_part simd/archsimd.LoadFloat32x16Part
 // load_float32x16_part loads a Float32x16 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 16 elements, the remaining elements of the vector are filled with zeroes.
@@ -648,7 +687,7 @@ export function load_float32x16_part(s: [float32]) -> (Float32x16, integer) {
         return (load_float32x16(s), 16)
     }
     if l == 0 {
-        let x: Float32x16 = any::zero()
+        let x = Float32x16 {}
         return (x, 0)
     }
     let mask = mask32x16_from_bits(0xffff >> (16 - l))
@@ -672,6 +711,7 @@ export function (x: Float32x16).store_part(s: [float32]) -> integer {
     return l
 }
 
+//go:linkname load_float64x8_part simd/archsimd.LoadFloat64x8Part
 // load_float64x8_part loads a Float64x8 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 8 elements, the remaining elements of the vector are filled with zeroes.
@@ -682,7 +722,7 @@ export function load_float64x8_part(s: [float]) -> (Float64x8, integer) {
         return (load_float64x8(s), 8)
     }
     if l == 0 {
-        let x: Float64x8 = any::zero()
+        let x = Float64x8 {}
         return (x, 0)
     }
     let mask = mask64x8_from_bits(0xff >> (8 - l))
@@ -706,6 +746,7 @@ export function (x: Float64x8).store_part(s: [float]) -> integer {
     return l
 }
 
+//go:linkname load_int32x4_part simd/archsimd.LoadInt32x4Part
 // load_int32x4_part loads a Int32x4 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
@@ -716,7 +757,7 @@ export function load_int32x4_part(s: [int32]) -> (Int32x4, integer) {
         return (load_int32x4(s), 4)
     }
     if l == 0 {
-        let x: Int32x4 = any::zero()
+        let x = Int32x4 {}
         return (x, 0)
     }
     let mask = vec_mask32[vec_mask32.length() / 2 - l..]
@@ -740,6 +781,7 @@ export function (x: Int32x4).store_part(s: [int32]) -> integer {
     return l
 }
 
+//go:linkname load_int64x2_part simd/archsimd.LoadInt64x2Part
 // load_int64x2_part loads a Int64x2 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
@@ -750,7 +792,7 @@ export function load_int64x2_part(s: [int64]) -> (Int64x2, integer) {
         return (load_int64x2(s), 2)
     }
     if l == 0 {
-        let x: Int64x2 = any::zero()
+        let x = Int64x2 {}
         return (x, 0)
     }
     let mask = vec_mask64[vec_mask64.length() / 2 - l..]
@@ -774,6 +816,7 @@ export function (x: Int64x2).store_part(s: [int64]) -> integer {
     return l
 }
 
+//go:linkname load_uint32x4_part simd/archsimd.LoadUint32x4Part
 // load_uint32x4_part loads a Uint32x4 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
@@ -784,7 +827,7 @@ export function load_uint32x4_part(s: [uint32]) -> (Uint32x4, integer) {
         return (load_uint32x4(s), 4)
     }
     if l == 0 {
-        let x: Uint32x4 = any::zero()
+        let x = Uint32x4 {}
         return (x, 0)
     }
     let mask = vec_mask32[vec_mask32.length() / 2 - l..]
@@ -808,6 +851,7 @@ export function (x: Uint32x4).store_part(s: [uint32]) -> integer {
     return l
 }
 
+//go:linkname load_uint64x2_part simd/archsimd.LoadUint64x2Part
 // load_uint64x2_part loads a Uint64x2 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
@@ -818,7 +862,7 @@ export function load_uint64x2_part(s: [uint64]) -> (Uint64x2, integer) {
         return (load_uint64x2(s), 2)
     }
     if l == 0 {
-        let x: Uint64x2 = any::zero()
+        let x = Uint64x2 {}
         return (x, 0)
     }
     let mask = vec_mask64[vec_mask64.length() / 2 - l..]
@@ -842,6 +886,7 @@ export function (x: Uint64x2).store_part(s: [uint64]) -> integer {
     return l
 }
 
+//go:linkname load_float32x4_part simd/archsimd.LoadFloat32x4Part
 // load_float32x4_part loads a Float32x4 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
@@ -852,7 +897,7 @@ export function load_float32x4_part(s: [float32]) -> (Float32x4, integer) {
         return (load_float32x4(s), 4)
     }
     if l == 0 {
-        let x: Float32x4 = any::zero()
+        let x = Float32x4 {}
         return (x, 0)
     }
     let mask = vec_mask32[vec_mask32.length() / 2 - l..]
@@ -876,6 +921,7 @@ export function (x: Float32x4).store_part(s: [float32]) -> integer {
     return l
 }
 
+//go:linkname load_float64x2_part simd/archsimd.LoadFloat64x2Part
 // load_float64x2_part loads a Float64x2 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
@@ -886,7 +932,7 @@ export function load_float64x2_part(s: [float]) -> (Float64x2, integer) {
         return (load_float64x2(s), 2)
     }
     if l == 0 {
-        let x: Float64x2 = any::zero()
+        let x = Float64x2 {}
         return (x, 0)
     }
     let mask = vec_mask64[vec_mask64.length() / 2 - l..]
@@ -910,6 +956,7 @@ export function (x: Float64x2).store_part(s: [float]) -> integer {
     return l
 }
 
+//go:linkname load_int32x8_part simd/archsimd.LoadInt32x8Part
 // load_int32x8_part loads a Int32x8 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 8 elements, the remaining elements of the vector are filled with zeroes.
@@ -920,7 +967,7 @@ export function load_int32x8_part(s: [int32]) -> (Int32x8, integer) {
         return (load_int32x8(s), 8)
     }
     if l == 0 {
-        let x: Int32x8 = any::zero()
+        let x = Int32x8 {}
         return (x, 0)
     }
     let mask = vec_mask32[vec_mask32.length() / 2 - l..]
@@ -944,6 +991,7 @@ export function (x: Int32x8).store_part(s: [int32]) -> integer {
     return l
 }
 
+//go:linkname load_int64x4_part simd/archsimd.LoadInt64x4Part
 // load_int64x4_part loads a Int64x4 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
@@ -954,7 +1002,7 @@ export function load_int64x4_part(s: [int64]) -> (Int64x4, integer) {
         return (load_int64x4(s), 4)
     }
     if l == 0 {
-        let x: Int64x4 = any::zero()
+        let x = Int64x4 {}
         return (x, 0)
     }
     let mask = vec_mask64[vec_mask64.length() / 2 - l..]
@@ -978,6 +1026,7 @@ export function (x: Int64x4).store_part(s: [int64]) -> integer {
     return l
 }
 
+//go:linkname load_uint32x8_part simd/archsimd.LoadUint32x8Part
 // load_uint32x8_part loads a Uint32x8 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 8 elements, the remaining elements of the vector are filled with zeroes.
@@ -988,7 +1037,7 @@ export function load_uint32x8_part(s: [uint32]) -> (Uint32x8, integer) {
         return (load_uint32x8(s), 8)
     }
     if l == 0 {
-        let x: Uint32x8 = any::zero()
+        let x = Uint32x8 {}
         return (x, 0)
     }
     let mask = vec_mask32[vec_mask32.length() / 2 - l..]
@@ -1012,6 +1061,7 @@ export function (x: Uint32x8).store_part(s: [uint32]) -> integer {
     return l
 }
 
+//go:linkname load_uint64x4_part simd/archsimd.LoadUint64x4Part
 // load_uint64x4_part loads a Uint64x4 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
@@ -1022,7 +1072,7 @@ export function load_uint64x4_part(s: [uint64]) -> (Uint64x4, integer) {
         return (load_uint64x4(s), 4)
     }
     if l == 0 {
-        let x: Uint64x4 = any::zero()
+        let x = Uint64x4 {}
         return (x, 0)
     }
     let mask = vec_mask64[vec_mask64.length() / 2 - l..]
@@ -1046,6 +1096,7 @@ export function (x: Uint64x4).store_part(s: [uint64]) -> integer {
     return l
 }
 
+//go:linkname load_float32x8_part simd/archsimd.LoadFloat32x8Part
 // load_float32x8_part loads a Float32x8 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 8 elements, the remaining elements of the vector are filled with zeroes.
@@ -1056,7 +1107,7 @@ export function load_float32x8_part(s: [float32]) -> (Float32x8, integer) {
         return (load_float32x8(s), 8)
     }
     if l == 0 {
-        let x: Float32x8 = any::zero()
+        let x = Float32x8 {}
         return (x, 0)
     }
     let mask = vec_mask32[vec_mask32.length() / 2 - l..]
@@ -1080,6 +1131,7 @@ export function (x: Float32x8).store_part(s: [float32]) -> integer {
     return l
 }
 
+//go:linkname load_float64x4_part simd/archsimd.LoadFloat64x4Part
 // load_float64x4_part loads a Float64x4 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
@@ -1090,7 +1142,7 @@ export function load_float64x4_part(s: [float]) -> (Float64x4, integer) {
         return (load_float64x4(s), 4)
     }
     if l == 0 {
-        let x: Float64x4 = any::zero()
+        let x = Float64x4 {}
         return (x, 0)
     }
     let mask = vec_mask64[vec_mask64.length() / 2 - l..]
@@ -1114,13 +1166,14 @@ export function (x: Float64x4).store_part(s: [float]) -> integer {
     return l
 }
 
+//go:linkname load_uint8x32_part simd/archsimd.LoadUint8x32Part
 // load_uint8x32_part loads a Uint8x32 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 32 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 32 or more elements, the function is equivalent to LoadUint8x32.
 export function load_uint8x32_part(mutable s: [uint8]) -> (Uint8x32, integer) {
     if s.length() == 0 {
-        let zero: Uint8x32 = any::zero()
+        let zero = Uint8x32 {}
         return (zero, 0)
     }
     let t = unsafe::slice((&s[0]) as unsafe::Pointer as &int8, s.length())
@@ -1139,13 +1192,14 @@ export function (x: Uint8x32).store_part(mutable s: [uint8]) -> integer {
     return x.as_int8x32().store_part(t)
 }
 
+//go:linkname load_uint16x16_part simd/archsimd.LoadUint16x16Part
 // load_uint16x16_part loads a Uint16x16 from the slice s, it returns the loaded vector and the
 // number of elements loaded.
 // If s has fewer than 16 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 16 or more elements, the function is equivalent to LoadUint16x16.
 export function load_uint16x16_part(mutable s: [uint16]) -> (Uint16x16, integer) {
     if s.length() == 0 {
-        let zero: Uint16x16 = any::zero()
+        let zero = Uint16x16 {}
         return (zero, 0)
     }
     let t = unsafe::slice((&s[0]) as unsafe::Pointer as &int16, s.length())

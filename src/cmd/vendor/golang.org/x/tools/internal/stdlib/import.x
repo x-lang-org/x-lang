@@ -51,7 +51,7 @@ export function dependencies(pkgs: [string]...) -> iter::Seq<string> {
             {
                 let (i, ok) = find(pkg)
                 if ok {
-                    let mutable seen: [byte; 48] = ([byte; 48])::zero()
+                    let mutable seen: [byte; 1 + deps.length() / 8] = ([byte; 48])::zero()
                     let mutable visit: (integer) -> boolean = nil
                     visit = function(i: integer) -> boolean {
                         let bit = (1 as byte) << (i % 8)

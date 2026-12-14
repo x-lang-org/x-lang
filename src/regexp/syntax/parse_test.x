@@ -65,7 +65,7 @@ function test_parse_dump(mutable t: &testing::T, tests: [ParseTest], flags: Flag
     for tt in tests {
         let (re, err) = parse(tt.regexp, flags)
         if err != nil {
-            t.common.errorf("Parse(%#q): %v", tt.regexp, err)
+            t.errorf("Parse(%#q): %v", tt.regexp, err)
             continue
         }
         if tt.dump == "" {
@@ -73,7 +73,7 @@ function test_parse_dump(mutable t: &testing::T, tests: [ParseTest], flags: Flag
         }
         let d = dump(re)
         if d != tt.dump {
-            t.common.errorf("Parse(%#q).Dump() = %#q want %#q", tt.regexp, d, tt.dump)
+            t.errorf("Parse(%#q).Dump() = %#q want %#q", tt.regexp, d, tt.dump)
         }
     }
 }
@@ -227,14 +227,14 @@ export function test_fold_constants(mutable t: &testing::T) {
                 continue
             }
             if last == -1 and MIN_FOLD != i {
-                t.common.errorf("minFold=%#U should be %#U", MIN_FOLD, i)
+                t.errorf("minFold=%#U should be %#U", MIN_FOLD, i)
             }
             last = i
             i += 1
         }
     }
     if MAX_FOLD != last {
-        t.common.errorf("maxFold=%#U should be %#U", MAX_FOLD, last)
+        t.errorf("maxFold=%#U should be %#U", MAX_FOLD, last)
     }
 }
 
@@ -249,7 +249,7 @@ export function test_append_range_collapse(mutable t: &testing::T) {
         }
     }
     if r as string != "AZaz" {
-        t.common.errorf("appendRange interlaced A-Z a-z = %s, want AZaz", r as string)
+        t.errorf("appendRange interlaced A-Z a-z = %s, want AZaz", r as string)
     }
 }
 
@@ -278,13 +278,13 @@ export function test_parse_invalid_regexps(mutable t: &testing::T) {
         {
             let (re, err) = parse(regexp, PERL)
             if err == nil {
-                t.common.errorf("Parse(%#q, Perl) = %s, should have failed", regexp, dump(re))
+                t.errorf("Parse(%#q, Perl) = %s, should have failed", regexp, dump(re))
             }
         }
         {
             let (re, err) = parse(regexp, POSIX)
             if err == nil {
-                t.common.errorf("Parse(%#q, POSIX) = %s, should have failed", regexp, dump(re))
+                t.errorf("Parse(%#q, POSIX) = %s, should have failed", regexp, dump(re))
             }
         }
     }
@@ -292,13 +292,13 @@ export function test_parse_invalid_regexps(mutable t: &testing::T) {
         {
             let (_, err) = parse(regexp, PERL)
             if err != nil {
-                t.common.errorf("Parse(%#q, Perl): %v", regexp, err)
+                t.errorf("Parse(%#q, Perl): %v", regexp, err)
             }
         }
         {
             let (re, err) = parse(regexp, POSIX)
             if err == nil {
-                t.common.errorf("Parse(%#q, POSIX) = %s, should have failed", regexp, dump(re))
+                t.errorf("Parse(%#q, POSIX) = %s, should have failed", regexp, dump(re))
             }
         }
     }
@@ -306,13 +306,13 @@ export function test_parse_invalid_regexps(mutable t: &testing::T) {
         {
             let (re, err) = parse(regexp, PERL)
             if err == nil {
-                t.common.errorf("Parse(%#q, Perl) = %s, should have failed", regexp, dump(re))
+                t.errorf("Parse(%#q, Perl) = %s, should have failed", regexp, dump(re))
             }
         }
         {
             let (_, err) = parse(regexp, POSIX)
             if err != nil {
-                t.common.errorf("Parse(%#q, POSIX): %v", regexp, err)
+                t.errorf("Parse(%#q, POSIX): %v", regexp, err)
             }
         }
     }
@@ -322,7 +322,7 @@ export function test_to_string_equivalent_parse(mutable t: &testing::T) {
     for tt in parse_tests {
         let (mutable re, err) = parse(tt.regexp, TEST_FLAGS)
         if err != nil {
-            t.common.errorf("Parse(%#q): %v", tt.regexp, err)
+            t.errorf("Parse(%#q): %v", tt.regexp, err)
             continue
         }
         if tt.dump == "" {
@@ -330,23 +330,23 @@ export function test_to_string_equivalent_parse(mutable t: &testing::T) {
         }
         let d = dump(re)
         if d != tt.dump {
-            t.common.errorf("Parse(%#q).Dump() = %#q want %#q", tt.regexp, d, tt.dump)
+            t.errorf("Parse(%#q).Dump() = %#q want %#q", tt.regexp, d, tt.dump)
             continue
         }
         let s = re.string()
         if s != tt.regexp {
             let (mutable nre, err) = parse(s, TEST_FLAGS)
             if err != nil {
-                t.common.errorf("Parse(%#q.String() = %#q): %v", tt.regexp, s, err)
+                t.errorf("Parse(%#q.String() = %#q): %v", tt.regexp, s, err)
                 continue
             }
             let nd = dump(nre)
             if d != nd {
-                t.common.errorf("Parse(%#q) -> %#q; %#q vs %#q", tt.regexp, s, d, nd)
+                t.errorf("Parse(%#q) -> %#q; %#q vs %#q", tt.regexp, s, d, nd)
             }
             let ns = nre.string()
             if s != ns {
-                t.common.errorf("Parse(%#q) -> %#q -> %#q", tt.regexp, s, ns)
+                t.errorf("Parse(%#q) -> %#q -> %#q", tt.regexp, s, ns)
             }
         }
     }
@@ -375,12 +375,12 @@ export function test_string(mutable t: &testing::T) {
     for tt in string_tests {
         let (mutable re, err) = parse(tt.re, PERL)
         if err != nil {
-            t.common.errorf("Parse(%#q): %v", tt.re, err)
+            t.errorf("Parse(%#q): %v", tt.re, err)
             continue
         }
         let out = re.string()
         if out != tt.out {
-            t.common.errorf("Parse(%#q).String() = %#q, want %#q", tt.re, out, tt.out)
+            t.errorf("Parse(%#q).String() = %#q, want %#q", tt.re, out, tt.out)
         }
     }
 }

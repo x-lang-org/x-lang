@@ -7,3 +7,5 @@
 module syscall
 
 import unsafe as _
+
+//go:linkname mmap_inner syscall.mmap

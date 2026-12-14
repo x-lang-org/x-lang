@@ -27,22 +27,22 @@ function (mutable check: &Checker).valid_type(typ: &Named) {
 // of) F in S, leading to the nest S->F. If a type appears in its own nest
 // (say S->F->S) we have an invalid recursive type. The path list is the full
 // path of named types in a cycle, it is only needed for error reporting.
-function (mutable check: &Checker).valid_type0(mutable pos: token::Pos, mutable typ: Type, mutable nest: [&Named], path: [&Named]) -> boolean {
-    typ = unalias(typ)
+function (mutable check: &Checker).valid_type0(mutable pos: token::Pos, mutable typ_1: Type, mutable nest: [&Named], path: [&Named]) -> boolean {
+    typ_1 = unalias(typ_1)
     if check.conf.trace {
         {
-            let (t, _) = try_as<&Named>(typ)
+            let (t, _) = try_as<&Named>(typ_1)
             if t != nil and t.obj_field != nil {
                 pos = t.obj_field.object.pos_field
             }
         }
         check.indent += 1
-        check.trace(pos, "validType(%s) nest %v, path %v", typ, path_string(make_obj_list(nest)), path_string(make_obj_list(path)))
+        check.trace(pos, "validType(%s) nest %v, path %v", typ_1, path_string(make_obj_list(nest)), path_string(make_obj_list(path)))
         defer function() {
             check.indent -= 1
         }()
     }
-    when typ is {
+    when typ_1 is {
         nil => {
             if DEBUG {
                 panic("validType0(nil)")

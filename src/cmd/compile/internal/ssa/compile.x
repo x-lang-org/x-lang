@@ -19,7 +19,9 @@ import runtime
 import sort
 import strings
 import time
+import unsafe as _
 
+//go:linkname compile cmd/compile/internal/ssa.Compile
 // compile is the main entry point for this package.
 // Compile modifies f so that on return:
 // - all Values in f map to 0 or 1 assembly instructions of the target architecture
@@ -206,25 +208,35 @@ export function (p: &Pass).string() -> string {
     return p.name
 }
 
+//go:linkname check_enabled cmd/compile/internal/ssa.checkEnabled
 let mutable check_enabled = false
 
+//go:linkname check_rand_seed cmd/compile/internal/ssa.checkRandSeed
 let mutable check_rand_seed = 0
 
+//go:linkname intrinsics_debug cmd/compile/internal/ssa.IntrinsicsDebug
 // Debug output
-export let mutable intrinsics_debug: integer = 0
+export let mutable intrinsics_debug: integer
 
-export let mutable intrinsics_disable: boolean = false
+//go:linkname intrinsics_disable cmd/compile/internal/ssa.IntrinsicsDisable
+export let mutable intrinsics_disable: boolean
 
-export let mutable build_debug: integer = 0
+//go:linkname build_debug cmd/compile/internal/ssa.BuildDebug
+export let mutable build_debug: integer
 
-export let mutable build_test: integer = 0
+//go:linkname build_test cmd/compile/internal/ssa.BuildTest
+export let mutable build_test: integer
 
-export let mutable build_stats: integer = 0
+//go:linkname build_stats cmd/compile/internal/ssa.BuildStats
+export let mutable build_stats: integer
 
+//go:linkname build_dump cmd/compile/internal/ssa.BuildDump
 export let mutable build_dump: {string: boolean} = ({string: boolean})::new()
 
+//go:linkname genssa_dump cmd/compile/internal/ssa.GenssaDump
 export let mutable genssa_dump: {string: boolean} = ({string: boolean})::new()
 
+//go:linkname phase_option cmd/compile/internal/ssa.PhaseOption
 // phase_option sets the specified flag in the specified ssa phase,
 // returning empty string if this was successful or a string explaining
 // the error if it was not.
@@ -410,12 +422,12 @@ export function phase_option(phase: string, flag: string, val: integer, val_stri
 }
 
 // list of passes for the compiler
-let mutable passes: [Pass; 59] = [Pass { name: "number lines", fn: number_lines, required: true }, Pass { name: "early phielim and copyelim", fn: copyelim }, Pass { name: "early deadcode", fn: deadcode }, Pass { name: "short circuit", fn: shortcircuit }, Pass { name: "decompose user", fn: decompose_user, required: true }, Pass { name: "pre-opt deadcode", fn: deadcode }, Pass { name: "opt", fn: opt, required: true }, Pass { name: "zero arg cse", fn: zcse, required: true }, Pass { name: "opt deadcode", fn: deadcode, required: true }, Pass { name: "generic cse", fn: cse }, Pass { name: "phiopt", fn: phiopt }, Pass { name: "gcse deadcode", fn: deadcode, required: true }, Pass { name: "nilcheckelim", fn: nilcheckelim }, Pass { name: "prove", fn: prove }, Pass { name: "divisible", fn: divisible, required: true }, Pass { name: "divmod", fn: divmod, required: true }, Pass { name: "middle opt", fn: opt, required: true }, Pass { name: "known bits", fn: known_bits }, Pass { name: "early fuse", fn: fuse_early }, Pass { name: "expand calls", fn: expand_calls, required: true }, Pass { name: "decompose builtin", fn: post_expand_calls_decompose, required: true }, Pass { name: "softfloat", fn: softfloat, required: true }, Pass { name: "branchelim", fn: branchelim }, Pass { name: "late opt", fn: opt, required: true }, Pass { name: "dead auto elim", fn: elim_dead_autos_generic }, Pass { name: "sccp", fn: sccp }, Pass { name: "generic deadcode", fn: deadcode, required: true }, Pass { name: "late fuse", fn: fuse_late }, Pass { name: "check bce", fn: checkbce }, Pass { name: "dse", fn: dse }, Pass { name: "memcombine", fn: memcombine }, Pass { name: "writebarrier", fn: writebarrier, required: true }, Pass { name: "insert resched checks", fn: insert_loop_resched_checks, disabled: not buildcfg::experiment.flags.preemptible_loops }, Pass {
+let mutable passes = ([Pass; 59]) { Pass { name: "number lines", fn: number_lines, required: true }, Pass { name: "early phielim and copyelim", fn: copyelim }, Pass { name: "early deadcode", fn: deadcode }, Pass { name: "short circuit", fn: shortcircuit }, Pass { name: "decompose user", fn: decompose_user, required: true }, Pass { name: "pre-opt deadcode", fn: deadcode }, Pass { name: "opt", fn: opt, required: true }, Pass { name: "zero arg cse", fn: zcse, required: true }, Pass { name: "opt deadcode", fn: deadcode, required: true }, Pass { name: "generic cse", fn: cse }, Pass { name: "phiopt", fn: phiopt }, Pass { name: "gcse deadcode", fn: deadcode, required: true }, Pass { name: "nilcheckelim", fn: nilcheckelim }, Pass { name: "prove", fn: prove }, Pass { name: "divisible", fn: divisible, required: true }, Pass { name: "divmod", fn: divmod, required: true }, Pass { name: "middle opt", fn: opt, required: true }, Pass { name: "known bits", fn: known_bits }, Pass { name: "early fuse", fn: fuse_early }, Pass { name: "expand calls", fn: expand_calls, required: true }, Pass { name: "decompose builtin", fn: post_expand_calls_decompose, required: true }, Pass { name: "softfloat", fn: softfloat, required: true }, Pass { name: "branchelim", fn: branchelim }, Pass { name: "late opt", fn: opt, required: true }, Pass { name: "dead auto elim", fn: elim_dead_autos_generic }, Pass { name: "sccp", fn: sccp }, Pass { name: "generic deadcode", fn: deadcode, required: true }, Pass { name: "late fuse", fn: fuse_late }, Pass { name: "check bce", fn: checkbce }, Pass { name: "dse", fn: dse }, Pass { name: "memcombine", fn: memcombine }, Pass { name: "writebarrier", fn: writebarrier, required: true }, Pass { name: "insert resched checks", fn: insert_loop_resched_checks, disabled: not buildcfg::experiment.flags.preemptible_loops }, Pass {
     name: "cpufeatures",
     fn: cpufeatures,
     required: buildcfg::experiment.flags.simd,
     disabled: not buildcfg::experiment.flags.simd,
-}, Pass { name: "rewrite tern", fn: rewrite_tern, required: false, disabled: not buildcfg::experiment.flags.simd }, Pass { name: "lower", fn: lower, required: true }, Pass { name: "addressing modes", fn: addressing_modes, required: false }, Pass { name: "late lower", fn: late_lower, required: true }, Pass { name: "pair", fn: pair }, Pass { name: "lowered deadcode for cse", fn: deadcode }, Pass { name: "lowered cse", fn: cse }, Pass { name: "elim unread autos", fn: elim_unread_autos }, Pass { name: "tighten tuple selectors", fn: tighten_tuple_selectors, required: true }, Pass { name: "lowered deadcode", fn: deadcode, required: true }, Pass { name: "checkLower", fn: check_lower, required: true }, Pass { name: "loop invariant", fn: licm }, Pass { name: "late phielim and copyelim", fn: copyelim }, Pass { name: "tighten", fn: tighten, required: true }, Pass { name: "late deadcode", fn: deadcode }, Pass { name: "critical", fn: critical, required: true }, Pass { name: "phi tighten", fn: phi_tighten }, Pass { name: "likelyadjust", fn: likelyadjust }, Pass { name: "layout", fn: layout, required: true }, Pass { name: "schedule", fn: schedule, required: true }, Pass { name: "late nilcheck", fn: nilcheckelim2 }, Pass { name: "flagalloc", fn: flagalloc, required: true }, Pass { name: "regalloc", fn: regalloc, required: true }, Pass { name: "loop rotate", fn: loop_rotate }, Pass { name: "trim", fn: trim }]
+}, Pass { name: "rewrite tern", fn: rewrite_tern, required: false, disabled: not buildcfg::experiment.flags.simd }, Pass { name: "lower", fn: lower, required: true }, Pass { name: "addressing modes", fn: addressing_modes, required: false }, Pass { name: "late lower", fn: late_lower, required: true }, Pass { name: "pair", fn: pair }, Pass { name: "lowered deadcode for cse", fn: deadcode }, Pass { name: "lowered cse", fn: cse }, Pass { name: "elim unread autos", fn: elim_unread_autos }, Pass { name: "tighten tuple selectors", fn: tighten_tuple_selectors, required: true }, Pass { name: "lowered deadcode", fn: deadcode, required: true }, Pass { name: "checkLower", fn: check_lower, required: true }, Pass { name: "loop invariant", fn: licm }, Pass { name: "late phielim and copyelim", fn: copyelim }, Pass { name: "tighten", fn: tighten, required: true }, Pass { name: "late deadcode", fn: deadcode }, Pass { name: "critical", fn: critical, required: true }, Pass { name: "phi tighten", fn: phi_tighten }, Pass { name: "likelyadjust", fn: likelyadjust }, Pass { name: "layout", fn: layout, required: true }, Pass { name: "schedule", fn: schedule, required: true }, Pass { name: "late nilcheck", fn: nilcheckelim2 }, Pass { name: "flagalloc", fn: flagalloc, required: true }, Pass { name: "regalloc", fn: regalloc, required: true }, Pass { name: "loop rotate", fn: loop_rotate }, Pass { name: "trim", fn: trim } }
 
 // Double-check phase ordering constraints.
 // This code is intended to document the ordering requirements
@@ -426,41 +438,8 @@ struct Constraint {
     b: string,
 }
 
-let pass_order: [Constraint; 42] = [
-    Constraint { a: "dse", b: "insert resched checks" },
-    Constraint { a: "insert resched checks", b: "lower" },
-    Constraint { a: "insert resched checks", b: "tighten" },
-    Constraint { a: "generic cse", b: "prove" },
-    Constraint { a: "prove", b: "generic deadcode" },
-    Constraint { a: "prove", b: "divisible" }, Constraint { a: "divisible", b: "divmod" },
-    Constraint { a: "divmod", b: "decompose builtin" },
-    Constraint { a: "generic cse", b: "dse" },
-    Constraint { a: "generic cse", b: "nilcheckelim" },
-    Constraint { a: "nilcheckelim", b: "generic deadcode" },
-    Constraint { a: "nilcheckelim", b: "late fuse" },
-    Constraint { a: "opt", b: "nilcheckelim" },
-    Constraint { a: "generic deadcode", b: "tighten" },
-    Constraint { a: "generic cse", b: "tighten" },
-    Constraint { a: "generic deadcode", b: "check bce" },
-    Constraint { a: "expand calls", b: "decompose builtin" },
-    Constraint { a: "decompose builtin", b: "late opt" },
-    Constraint { a: "decompose builtin", b: "softfloat" },
-    Constraint { a: "tighten tuple selectors", b: "schedule" },
-    Constraint { a: "critical", b: "phi tighten" }, Constraint { a: "critical", b: "layout" },
-    Constraint { a: "critical", b: "regalloc" }, Constraint { a: "schedule", b: "regalloc" },
-    Constraint { a: "lower", b: "late lower" },
-    Constraint { a: "late lower", b: "lowered cse" },
-    Constraint { a: "lower", b: "checkLower" },
-    Constraint { a: "lowered deadcode", b: "checkLower" },
-    Constraint { a: "late lower", b: "checkLower" },
-    Constraint { a: "schedule", b: "late nilcheck" },
-    Constraint { a: "schedule", b: "flagalloc" }, Constraint { a: "flagalloc", b: "regalloc" },
-    Constraint { a: "regalloc", b: "loop rotate" }, Constraint { a: "regalloc", b: "trim" },
-    Constraint { a: "late fuse", b: "memcombine" }, Constraint { a: "memcombine", b: "lower" },
-    Constraint { a: "branchelim", b: "late opt" }, Constraint { a: "branchelim", b: "lower" },
-    Constraint { a: "cpufeatures", b: "lower" }, Constraint { a: "known bits", b: "lower" },
-    Constraint { a: "known bits", b: "late opt" }, Constraint { a: "prove", b: "known bits" }
-]
+//go:linkname pass_order cmd/compile/internal/ssa.passOrder
+let pass_order = ([Constraint; 42]) { Constraint { a: "dse", b: "insert resched checks" }, Constraint { a: "insert resched checks", b: "lower" }, Constraint { a: "insert resched checks", b: "tighten" }, Constraint { a: "generic cse", b: "prove" }, Constraint { a: "prove", b: "generic deadcode" }, Constraint { a: "prove", b: "divisible" }, Constraint { a: "divisible", b: "divmod" }, Constraint { a: "divmod", b: "decompose builtin" }, Constraint { a: "generic cse", b: "dse" }, Constraint { a: "generic cse", b: "nilcheckelim" }, Constraint { a: "nilcheckelim", b: "generic deadcode" }, Constraint { a: "nilcheckelim", b: "late fuse" }, Constraint { a: "opt", b: "nilcheckelim" }, Constraint { a: "generic deadcode", b: "tighten" }, Constraint { a: "generic cse", b: "tighten" }, Constraint { a: "generic deadcode", b: "check bce" }, Constraint { a: "expand calls", b: "decompose builtin" }, Constraint { a: "decompose builtin", b: "late opt" }, Constraint { a: "decompose builtin", b: "softfloat" }, Constraint { a: "tighten tuple selectors", b: "schedule" }, Constraint { a: "critical", b: "phi tighten" }, Constraint { a: "critical", b: "layout" }, Constraint { a: "critical", b: "regalloc" }, Constraint { a: "schedule", b: "regalloc" }, Constraint { a: "lower", b: "late lower" }, Constraint { a: "late lower", b: "lowered cse" }, Constraint { a: "lower", b: "checkLower" }, Constraint { a: "lowered deadcode", b: "checkLower" }, Constraint { a: "late lower", b: "checkLower" }, Constraint { a: "schedule", b: "late nilcheck" }, Constraint { a: "schedule", b: "flagalloc" }, Constraint { a: "flagalloc", b: "regalloc" }, Constraint { a: "regalloc", b: "loop rotate" }, Constraint { a: "regalloc", b: "trim" }, Constraint { a: "late fuse", b: "memcombine" }, Constraint { a: "memcombine", b: "lower" }, Constraint { a: "branchelim", b: "late opt" }, Constraint { a: "branchelim", b: "lower" }, Constraint { a: "cpufeatures", b: "lower" }, Constraint { a: "known bits", b: "lower" }, Constraint { a: "known bits", b: "late opt" }, Constraint { a: "prove", b: "known bits" } }
 
 function init() {
     for c in pass_order {

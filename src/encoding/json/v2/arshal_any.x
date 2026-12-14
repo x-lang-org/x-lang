@@ -27,16 +27,16 @@ function marshal_value_any(mutable enc: &jsontext::Encoder, val: any, mo: &jsono
             return enc.write_token(jsontext::null)
         }
         boolean as val => {
-            return enc.write_token(jsontext::bool(val))
+            return enc.write_token(jsontext::bool_val(val))
         }
         string as val => {
-            return enc.write_token(jsontext::string(val))
+            return enc.write_token(jsontext::string_val(val))
         }
         float as val => {
             if math::is_nan(val) or math::is_inf(val, 0) {
                 break
             }
-            return enc.write_token(jsontext::float(val))
+            return enc.write_token(jsontext::float_val(val))
         }
         {string: any} as val => {
             return marshal_object_any(enc, val, mo)
@@ -150,7 +150,7 @@ function marshal_object_any(mutable enc: &jsontext::Encoder, obj: {string: any},
     if not mo.flags.get(jsonflags::DETERMINISTIC) or obj.length() <= 1 {
         for (name, val) in obj {
             {
-                let err = enc.write_token(jsontext::string(name))
+                let err = enc.write_token(jsontext::string_val(name))
                 if err != nil {
                     return err
                 }
@@ -172,7 +172,7 @@ function marshal_object_any(mutable enc: &jsontext::Encoder, obj: {string: any},
         slices::sort(*names)
         for name in *names {
             {
-                let err = enc.write_token(jsontext::string(name))
+                let err = enc.write_token(jsontext::string_val(name))
                 if err != nil {
                     return err
                 }
@@ -223,7 +223,7 @@ function unmarshal_object_any(mutable dec: &jsontext::Decoder, uo: &jsonopts::St
         {
             let (_, ok) = obj[name]
             if ok {
-                let name = export_item.decoder(dec).decode_buffer.previous_token_or_value()
+                let name = export_item.decoder(dec).previous_token_or_value()
                 let err = new_duplicate_name_error(dec.stack_pointer(), nil, dec.input_offset() - len64(name))
                 return (obj, err)
             }
@@ -311,7 +311,7 @@ function unmarshal_array_any(mutable dec: &jsontext::Decoder, uo: &jsonopts::Str
             }
         }
     }
-    let mutable arr = []
+    let mutable arr: [any] = []
     let mutable err_unmarshal: Error = nil
     while dec.peek_kind() != ']' {
         let (val, err) = unmarshal_value_any(dec, uo)

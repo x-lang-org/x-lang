@@ -67,7 +67,7 @@ export function test_reader(mutable t: &testing::T) {
                 order = MSB
             }
             _ => {
-                t.common.errorf("%s: bad order %q", tt.desc, d[1])
+                t.errorf("%s: bad order %q", tt.desc, d[1])
             }
         }
         let (lit_width, _) = strconv::atoi(d[2])
@@ -78,17 +78,17 @@ export function test_reader(mutable t: &testing::T) {
         let s = b.string()
         if err != nil {
             if err != tt.err {
-                t.common.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
+                t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
             }
             if err == io::err_unexpected_eof {
                 if n == 0 or not strings::has_prefix(tt.raw, s) {
-                    t.common.errorf("got %d bytes (%q), want a non-empty prefix of %q", n, s, tt.raw)
+                    t.errorf("got %d bytes (%q), want a non-empty prefix of %q", n, s, tt.raw)
                 }
             }
             continue
         }
         if s != tt.raw {
-            t.common.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
+            t.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
         }
     }
 }
@@ -106,7 +106,7 @@ export function test_reader_reset(mutable t: &testing::T) {
                 order = MSB
             }
             _ => {
-                t.common.errorf("%s: bad order %q", tt.desc, d[1])
+                t.errorf("%s: bad order %q", tt.desc, d[1])
             }
         }
         let (lit_width, _) = strconv::atoi(d[2])
@@ -117,11 +117,11 @@ export function test_reader_reset(mutable t: &testing::T) {
         let b1 = b.bytes()
         if err != nil {
             if err != tt.err {
-                t.common.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
+                t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
             }
             if err == io::err_unexpected_eof {
                 if n == 0 or not strings::has_prefix(tt.raw, b.string()) {
-                    t.common.errorf("got %d bytes (%q), want a non-empty prefix of %q", n, b.string(), tt.raw)
+                    t.errorf("got %d bytes (%q), want a non-empty prefix of %q", n, b.string(), tt.raw)
                 }
             }
             continue
@@ -131,11 +131,11 @@ export function test_reader_reset(mutable t: &testing::T) {
         (n, err) = io::copy(&b, rc)
         let b2 = b.bytes()
         if err != nil {
-            t.common.errorf("%s: io.Copy: %v want %v", tt.desc, err, nil)
+            t.errorf("%s: io.Copy: %v want %v", tt.desc, err, nil)
             continue
         }
         if not bytes::equal(b1, b2) {
-            t.common.errorf("bytes read were not the same")
+            t.errorf("bytes read were not the same")
         }
     }
 }
@@ -158,11 +158,11 @@ export function test_hi_code_does_not_overflow(mutable t: &testing::T) {
             {
                 let (_, err) = io::read_full(r, buf)
                 if err != nil {
-                    t.common.fatalf("i=%d: %v", i, err)
+                    t.fatalf("i=%d: %v", i, err)
                 }
             }
             if d.hi < old_hi {
-                t.common.fatalf("i=%d: hi=%d decreased from previous value %d", i, d.hi, old_hi)
+                t.fatalf("i=%d: hi=%d decreased from previous value %d", i, d.hi, old_hi)
             }
             old_hi = d.hi
             i += 1
@@ -183,30 +183,30 @@ export function test_no_longer_saving_prior_expansions(mutable t: &testing::T) {
         n_bits += e.n * e.width
     }
     if n_codes != 3839 {
-        t.common.fatalf("nCodes: got %v, want %v", n_codes, 3839)
+        t.fatalf("nCodes: got %v, want %v", n_codes, 3839)
     }
     if n_bits != 43255 {
-        t.common.fatalf("nBits: got %v, want %v", n_bits, 43255)
+        t.fatalf("nBits: got %v, want %v", n_bits, 43255)
     }
     let mutable in = ([byte])::with_length(5406)
     in = in.appending_all([0x80, 0xff, 0x0f, 0x08])
     let r = new_reader(bytes::new_reader(in), LSB, 8)
     let (n_decoded, err) = io::copy(io::discard, r)
     if err != nil {
-        t.common.fatalf("Copy: %v", err)
+        t.fatalf("Copy: %v", err)
     }
     if n_decoded != (n_codes + 2) as int64 {
-        t.common.fatalf("nDecoded: got %v, want %v", n_decoded, n_codes + 2)
+        t.fatalf("nDecoded: got %v, want %v", n_decoded, n_codes + 2)
     }
 }
 
 export function benchmark_decoder(mutable b: &testing::B) {
     let (buf, err) = os::read_file("../testdata/e.txt")
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     if buf.length() == 0 {
-        b.common.fatalf("test file has no data")
+        b.fatalf("test file has no data")
     }
     let get_input_buf = function(mutable buf: [byte], n: integer) -> [byte] {
         let mutable compressed = &bytes::Buffer {}

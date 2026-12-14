@@ -712,13 +712,13 @@ const STATE_AFTER: JoinState = 4
 
 const STATE_FAIL: JoinState = 5
 
-let join_states: [[JoinState; 8]] = [
-    [0, STATE_BEFORE, STATE_BEFORE, 0, 0, STATE_FAIL, STATE_FAIL, STATE_VIRAMA],
-    [0, STATE_BEFORE, STATE_BEFORE, 0, 0, 0, 0, 0],
-    [0, STATE_BEFORE, STATE_BEFORE, STATE_BEFORE, 0, STATE_FAIL, STATE_AFTER, STATE_BEFORE_VIRAMA],
-    [0, STATE_BEFORE, STATE_BEFORE, STATE_BEFORE, 0, 0, 0, 0],
-    [0, STATE_FAIL, STATE_BEFORE, STATE_AFTER, STATE_START, STATE_FAIL, STATE_FAIL, STATE_AFTER],
-    [STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL]
+let join_states: [[JoinState; NUM_JOIN_TYPES]] = [
+    ([JoinState; 8]) { 0, STATE_BEFORE, STATE_BEFORE, 0, 0, STATE_FAIL, STATE_FAIL, STATE_VIRAMA },
+    ([JoinState; 8]) { 0, STATE_BEFORE, STATE_BEFORE, 0, 0, 0, 0, 0 },
+    ([JoinState; 8]) { 0, STATE_BEFORE, STATE_BEFORE, STATE_BEFORE, 0, STATE_FAIL, STATE_AFTER, STATE_BEFORE_VIRAMA },
+    ([JoinState; 8]) { 0, STATE_BEFORE, STATE_BEFORE, STATE_BEFORE, 0, 0, 0, 0 },
+    ([JoinState; 8]) { 0, STATE_FAIL, STATE_BEFORE, STATE_AFTER, STATE_START, STATE_FAIL, STATE_FAIL, STATE_AFTER },
+    ([JoinState; 8]) { STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL, STATE_FAIL }
 ]
 
 // allowed_std3 reports whether r is a character that can appear in a domain name
@@ -771,8 +771,8 @@ function (mutable p: &Profile).validate_label(s: string, label_code: string) -> 
     if not p.options.check_joiners {
         return nil
     }
-    let mutable trie = p.options.trie
-    let (mutable v, mutable sz) = trie.lookup_string(s)
+    let mutable trie_1 = p.options.trie
+    let (mutable v, mutable sz) = trie_1.lookup_string(s)
     let mutable x = v as Info
     if x.is_modifier() {
         return LabelError { label: s, code_: code16("V5", "V6") }
@@ -800,7 +800,7 @@ function (mutable p: &Profile).validate_label(s: string, label_code: string) -> 
                     break
                 }
             }
-            (v, sz) = trie.lookup_string(s[i..])
+            (v, sz) = trie_1.lookup_string(s[i..])
             x = v as Info
         }
     }

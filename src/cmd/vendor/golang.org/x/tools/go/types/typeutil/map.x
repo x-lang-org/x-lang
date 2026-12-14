@@ -45,8 +45,8 @@ export function (m: &Map).set_hasher(_: Hasher) {
 // It returns true if the entry was found.
 export function (mutable m: &Map).delete(key: types::Type) -> boolean {
     if m != nil and m.table != nil {
-        let hash = hash(key)
-        let mutable bucket = m.table[hash]
+        let hash_1 = hash(key)
+        let mutable bucket = m.table[hash_1]
         for (i, e) in bucket {
             if e.key != nil and types::identical(key, e.key) {
                 bucket[i] = Entry {}
@@ -76,8 +76,8 @@ export function (m: &Map).at(key: types::Type) -> any {
 export function (mutable m: &Map).set(key: types::Type, value: any) -> any {
     let mutable prev: any = nil
     if m.table != nil {
-        let hash = hash(key)
-        let mutable bucket = m.table[hash]
+        let hash_1 = hash(key)
+        let mutable bucket = m.table[hash_1]
         let mutable hole: &Entry = nil
         for (i, e) in bucket {
             if e.key == nil {
@@ -91,11 +91,11 @@ export function (mutable m: &Map).set(key: types::Type, value: any) -> any {
         if hole != nil {
             *hole = Entry { key: key, value: value }
         } else {
-            m.table[hash] = bucket.appending(Entry { key: key, value: value })
+            m.table[hash_1] = bucket.appending(Entry { key: key, value: value })
         }
     } else {
-        let hash = hash(key)
-        m.table = { hash: [Entry { key: key, value: value }] }
+        let hash_1 = hash(key)
+        m.table = { hash_1: [Entry { key: key, value: value }] }
     }
     m.length += 1
     return prev
@@ -179,7 +179,7 @@ function hash(t: types::Type) -> uint32 {
 // Hashers are stateless, and all are equivalent.
 export struct Hasher {}
 
-let mutable the_hasher = Hasher {}
+let mutable the_hasher: Hasher
 
 // make_hasher returns Hasher{}.
 // Hashers are stateless; all are equivalent.
@@ -240,8 +240,8 @@ function (mutable h: Hasher_inner).hash(t: types::Type) -> uint32 {
                         hash += 8861
                     }
                     hash += hash_string(t.tag(i))
-                    hash += hash_string(f.object.name())
-                    hash += h.hash(f.object.type())
+                    hash += hash_string(f.name())
+                    hash += h.hash(f.type())
                     i += 1
                 }
             }
@@ -278,7 +278,7 @@ function (mutable h: Hasher_inner).hash(t: types::Type) -> uint32 {
                 let n = t.num_methods()
                 while i < n {
                     let mutable m = t.method(i)
-                    hash += 3 * hash_string(m.object.name()) + 5 * h.shallow_hash(m.object.type())
+                    hash += 3 * hash_string(m.name()) + 5 * h.shallow_hash(m.type())
                     i += 1
                 }
             }
@@ -316,7 +316,7 @@ function (h: Hasher_inner).hash_tuple(mutable tuple: &types::Tuple) -> uint32 {
     let n = tuple.len()
     let mutable hash = 9137 + 2 * (n as uint32)
     for i in 0..<n {
-        hash += 3 * h.hash(tuple.at(i).object.type())
+        hash += 3 * h.hash(tuple.at(i).type())
     }
     return hash
 }
@@ -353,7 +353,7 @@ let the_seed = maphash::make_seed()
 
 // Hasher.hash_type_name hashes the pointer of tname.
 function (Hasher_inner).hash_type_name(tname: &types::TypeName) -> uint32 {
-    let hash = maphash::comparable(the_seed, tname)
+    let hash = maphash::comparable_val(the_seed, tname)
     return (hash ^ (hash >> 32)) as uint32
 }
 
@@ -384,7 +384,7 @@ function (h: Hasher_inner).shallow_hash(t: types::Type) -> uint32 {
             let n = t.len()
             let mutable hash = 9137 + 2 * (n as uint32)
             for i in 0..<n {
-                hash += 53471161 * h.shallow_hash(t.at(i).object.type())
+                hash += 53471161 * h.shallow_hash(t.at(i).type())
             }
             return hash
         }

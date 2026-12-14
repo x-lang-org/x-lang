@@ -228,7 +228,9 @@ function global_c_dtor_name(name: string, options: [Option]...) -> (AST, Error) 
 // The doDemangle function is the entry point into the demangler proper.
 function do_demangle(name: string, options: [Option]...) -> (AST, Error) {
     let mutable ret: AST = nil
+    _ = ret
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let r = recover()
@@ -2228,32 +2230,35 @@ function (mutable st: &State).template_param() -> AST {
 function (mutable st: &State).set_template(a: AST, tmpl: &Template) {
     let mutable seen = ({AST: boolean})::new()
     a.traverse(function(a: AST) -> boolean {
-        when a is {
-            &TemplateParam as a => {
-                if a.template != nil {
-                    if tmpl != nil {
-                        st.fail("duplicate template parameters")
+        {
+            let a = a
+            when a is {
+                &TemplateParam as a => {
+                    if a.template != nil {
+                        if tmpl != nil {
+                            st.fail("duplicate template parameters")
+                        }
+                        return false
                     }
+                    if tmpl == nil {
+                        st.fail("cast template parameter not in scope of template")
+                    }
+                    if a.index >= tmpl.args.length() {
+                        st.fail(fmt::sprintf("cast template index out of range (%d >= %d)", a.index, tmpl.args.length()))
+                    }
+                    a.template = tmpl
                     return false
                 }
-                if tmpl == nil {
-                    st.fail("cast template parameter not in scope of template")
-                }
-                if a.index >= tmpl.args.length() {
-                    st.fail(fmt::sprintf("cast template index out of range (%d >= %d)", a.index, tmpl.args.length()))
-                }
-                a.template = tmpl
-                return false
-            }
-            &Closure => {
-                return false
-            }
-            _ => {
-                if seen[a] {
+                &Closure => {
                     return false
                 }
-                seen[a] = true
-                return true
+                _ => {
+                    if seen[a] {
+                        return false
+                    }
+                    seen[a] = true
+                    return true
+                }
             }
         }
     })

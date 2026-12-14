@@ -187,7 +187,7 @@ export function (mutable pk: &HybridPublicKey).bytes() -> [byte] {
     return pk.pq.bytes().extend(pk.t.bytes())
 }
 
-let mutable testing_only_encapsulate: () -> ([byte], [byte]) = nil
+let mutable testing_only_encapsulate: () -> ([byte], [byte])
 
 function (mutable pk: &HybridPublicKey).encap() -> ([byte], [byte], Error) {
     let mutable err: Error = nil

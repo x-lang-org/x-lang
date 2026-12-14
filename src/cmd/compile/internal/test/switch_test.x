@@ -210,7 +210,7 @@ export function benchmark_switch_interface_type_unpredictable(b: &testing::B) {
 }
 
 export interface SI0 {
-    function si0()
+    private function si0()
 }
 
 export struct ST0 {}
@@ -219,7 +219,7 @@ function (ST0).si0() {
 }
 
 export interface SI1 {
-    function si1()
+    private function si1()
 }
 
 export struct ST1 {}
@@ -228,7 +228,7 @@ function (ST1).si1() {
 }
 
 export interface SI2 {
-    function si2()
+    private function si2()
 }
 
 export struct ST2 {}
@@ -237,7 +237,7 @@ function (ST2).si2() {
 }
 
 export interface SI3 {
-    function si3()
+    private function si3()
 }
 
 export struct ST3 {}
@@ -246,7 +246,7 @@ function (ST3).si3() {
 }
 
 export interface SI4 {
-    function si4()
+    private function si4()
 }
 
 export struct ST4 {}
@@ -255,7 +255,7 @@ function (ST4).si4() {
 }
 
 export interface SI5 {
-    function si5()
+    private function si5()
 }
 
 export struct ST5 {}
@@ -264,7 +264,7 @@ function (ST5).si5() {
 }
 
 export interface SI6 {
-    function si6()
+    private function si6()
 }
 
 export struct ST6 {}
@@ -273,7 +273,7 @@ function (ST6).si6() {
 }
 
 export interface SI7 {
-    function si7()
+    private function si7()
 }
 
 export struct ST7 {}

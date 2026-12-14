@@ -72,7 +72,7 @@ function (mutable p: &Protocols).set_http3(ok: boolean) {
     p.set_bit(PROTO_HTTP3, ok)
 }
 
-//go:linkname protocolSetHTTP3 golang.org/x/net/internal/http3_test.protocolSetHTTP3
+//go:linkname protocol_set_http3 golang.org/x/net/internal/http3_test.protocolSetHTTP3
 function protocol_set_http3(mutable p: &Protocols) {
     p.set_http3(true)
 }
@@ -116,14 +116,16 @@ type Incomparable = [() -> unit; 0]
 // Transport's byte-limiting readers.
 const MAX_INT64 = (1 << 63) - 1
 
+//go:linkname a_long_time_ago net/http.aLongTimeAgo
 // a_long_time_ago is a non-zero time, far in the past, used for
 // immediate cancellation of network operations.
 let a_long_time_ago = time::unix(1, 0)
 
+//go:linkname omit_bundled_http2 net/http.omitBundledHTTP2
 // omit_bundled_http2 is set by omithttp2.go when the nethttpomithttp2
 // build tag is set. That means h2_bundle.go isn't compiled in and we
 // shouldn't try to use it.
-let mutable omit_bundled_http2: boolean = false
+let mutable omit_bundled_http2: boolean
 
 // ContextKey is a value for use with context.WithValue. It's used as
 // a pointer so it fits in an interface{} without allocation.
@@ -135,6 +137,7 @@ export function (k: &ContextKey).string() -> string {
     return "net/http context value " + k.name
 }
 
+//go:linkname remove_port net/http.removePort
 // remove_port strips the port while correctly handling IPv6.
 function remove_port(host: string) -> string {
     {
@@ -154,11 +157,13 @@ function remove_port(host: string) -> string {
     return host
 }
 
+//go:linkname is_token net/http.isToken
 // is_token reports whether v is a valid token (https://www.rfc-editor.org/rfc/rfc2616#section-2.2).
 function is_token(v: string) -> boolean {
     return httpguts::valid_header_field_name(v)
 }
 
+//go:linkname string_contains_ctl_byte net/http.stringContainsCTLByte
 // string_contains_ctl_byte reports whether s contains any ASCII control character.
 function string_contains_ctl_byte(s: string) -> boolean {
     {
@@ -174,6 +179,7 @@ function string_contains_ctl_byte(s: string) -> boolean {
     return false
 }
 
+//go:linkname hex_escape_non_ascii net/http.hexEscapeNonASCII
 function hex_escape_non_ascii(s: string) -> string {
     let mutable new_len = 0
     {
@@ -212,6 +218,7 @@ function hex_escape_non_ascii(s: string) -> string {
     return b as string
 }
 
+//go:linkname no_body net/http.NoBody
 // no_body is an `io::ReadCloser` with no bytes. Read always returns EOF
 // and Close always returns nil. It can be used in an outgoing client
 // request to explicitly signal that a request has zero bytes.

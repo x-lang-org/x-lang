@@ -603,7 +603,7 @@ function parse_duration_iso8601(b: [byte]) -> (time::Duration, Error) {
         }
         return (b, nil, false)
     }
-    let may_parse_unit = function(b: [byte], des_hi: byte, des_lo: byte, unit: time::Duration) -> [byte] {
+    let may_parse_unit = function(b: [byte], des_hi: byte, des_lo: byte, unit_val: time::Duration) -> [byte] {
         let (number, suffix, mutable ok) = cut_bytes(b, des_hi, des_lo)
         if not ok or saw_frac {
             return b
@@ -613,14 +613,14 @@ function parse_duration_iso8601(b: [byte]) -> (time::Duration, Error) {
         (whole, frac, ok) = cut_bytes(number, '.', ',')
         if ok {
             saw_frac = true
-            invalid = invalid or frac.length() == "".length() or unit > time::HOUR
-            if unit == time::SECOND {
+            invalid = invalid or frac.length() == "".length() or unit_val > time::HOUR
+            if unit_val == time::SECOND {
                 (n, ok) = parse_padded_base10(frac, time::SECOND as uint64)
                 invalid = invalid or not ok
             } else {
                 let (f, err) = strconv::parse_float("0." + (frac as string), 64)
                 invalid = invalid or err != nil or bytes::trim(frac[".".length()..], "0123456789").length() > 0
-                n = math::round(f * (unit as float)) as uint64
+                n = math::round(f * (unit_val as float)) as uint64
             }
             (sum_nanos, co) = bits::add64(sum_nanos, n, 0)
             overflow = overflow or co > 0
@@ -630,11 +630,11 @@ function parse_duration_iso8601(b: [byte]) -> (time::Duration, Error) {
         }
         let mutable n: uint64 = 0
         (n, ok) = jsonwire::parse_uint(whole)
-        let (hi, lo) = bits::mul64(n, unit as uint64)
+        let (hi, lo) = bits::mul64(n, unit_val as uint64)
         (sum_nanos, co) = bits::add64(sum_nanos, lo, 0)
         invalid = invalid or (not ok and n != math::MAX_UINT64)
         overflow = overflow or (not ok and n == math::MAX_UINT64) or hi > 0 or co > 0
-        inaccurate = inaccurate or unit > time::HOUR
+        inaccurate = inaccurate or unit_val > time::HOUR
         return suffix
     }
     let (mutable suffix, neg) = consume_sign(b, true)

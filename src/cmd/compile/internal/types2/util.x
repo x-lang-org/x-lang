@@ -47,7 +47,7 @@ function arg_err_pos(call: &syntax::CallExpr) -> &syntax::CallExpr {
 
 // expr_string returns a string representation of x.
 export function expr_string(x: syntax::Node) -> string {
-    return syntax::string(x)
+    return syntax::string_val(x)
 }
 
 // start_pos returns the start position of node n.
@@ -70,4 +70,4 @@ function make_from_literal(lit: string, kind: syntax::LitKind) -> constant::Valu
     return constant::make_from_literal(lit, kind2tok[kind], 0)
 }
 
-let kind2tok: [token::Token; 5] = [token::INT, token::FLOAT, token::IMAG, token::CHAR, token::STRING]
+let kind2tok = ([token::Token; 5]) { token::INT, token::FLOAT, token::IMAG, token::CHAR, token::STRING }

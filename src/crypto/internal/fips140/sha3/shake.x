@@ -10,12 +10,14 @@ import crypto.internal.fips140
 import crypto.internal.fips140deps.byteorder
 import errors
 import math.bits
+import unsafe as _
 
 export struct SHAKE {
     d: Digest,
     init_block: [byte],
 }
 
+//go:linkname bytepad_write crypto/internal/fips140/sha3.bytepadWrite
 function bytepad_write(mutable c: &SHAKE, data: [byte], rate: integer) {
     let rate_enc = left_encode(rate as uint64)
     c.write(rate_enc)
@@ -29,6 +31,7 @@ function bytepad_write(mutable c: &SHAKE, data: [byte], rate: integer) {
     }
 }
 
+//go:linkname left_encode crypto/internal/fips140/sha3.leftEncode
 function left_encode(x: uint64) -> [byte] {
     let mutable n = (bits::len64(x) + 7) / 8
     if n == 0 {
@@ -41,6 +44,7 @@ function left_encode(x: uint64) -> [byte] {
     return b
 }
 
+//go:linkname new_c_shake crypto/internal/fips140/sha3.newCShake
 function new_c_shake(mutable c: &SHAKE, n: [byte], s: [byte], rate: integer, output_len: integer, dsbyte: byte) -> &SHAKE {
     c.d = Digest { rate: rate, output_len: output_len, dsbyte: dsbyte }
     c.init_block = ([byte])::with_capacity(9 + n.length() + 9 + s.length())
@@ -121,16 +125,19 @@ export function (mutable s: &SHAKE).unmarshal_binary(b: [byte]) -> Error {
     return nil
 }
 
+//go:linkname new_shake128 crypto/internal/fips140/sha3.NewShake128
 // new_shake128 creates a new SHAKE128 XOF.
 export function new_shake128() -> &SHAKE {
     return &SHAKE { d: Digest { rate: RATE_K256, output_len: 32, dsbyte: DSBYTE_SHAKE } }
 }
 
+//go:linkname new_shake256 crypto/internal/fips140/sha3.NewShake256
 // new_shake256 creates a new SHAKE256 XOF.
 export function new_shake256() -> &SHAKE {
     return &SHAKE { d: Digest { rate: RATE_K512, output_len: 64, dsbyte: DSBYTE_SHAKE } }
 }
 
+//go:linkname new_c_shake128 crypto/internal/fips140/sha3.NewCShake128
 // new_c_shake128 creates a new cSHAKE128 XOF.
 // N is used to define functions based on cSHAKE, it can be empty when plain
 // cSHAKE is desired. S is a customization byte string used for domain
@@ -140,6 +147,7 @@ export function new_c_shake128(n: [byte], s: [byte]) -> &SHAKE {
     return new_c_shake128_inner(c, n, s)
 }
 
+//go:linkname new_c_shake128_inner crypto/internal/fips140/sha3.newCShake128
 function new_c_shake128_inner(mutable c: &SHAKE, n: [byte], s: [byte]) -> &SHAKE {
     if n.length() == 0 and s.length() == 0 {
         *c = *new_shake128()
@@ -148,6 +156,7 @@ function new_c_shake128_inner(mutable c: &SHAKE, n: [byte], s: [byte]) -> &SHAKE
     return new_c_shake(c, n, s, RATE_K256, 32, DSBYTE_C_SHAKE)
 }
 
+//go:linkname new_c_shake256 crypto/internal/fips140/sha3.NewCShake256
 // new_c_shake256 creates a new cSHAKE256 XOF.
 // N is used to define functions based on cSHAKE, it can be empty when plain
 // cSHAKE is desired. S is a customization byte string used for domain
@@ -157,6 +166,7 @@ export function new_c_shake256(n: [byte], s: [byte]) -> &SHAKE {
     return new_c_shake256_inner(c, n, s)
 }
 
+//go:linkname new_c_shake256_inner crypto/internal/fips140/sha3.newCShake256
 function new_c_shake256_inner(mutable c: &SHAKE, n: [byte], s: [byte]) -> &SHAKE {
     if n.length() == 0 and s.length() == 0 {
         *c = *new_shake256()

@@ -45,38 +45,38 @@ export function test_image(mutable t: &testing::T) {
     for tc in test_images {
         let mutable m = tc.image()
         if not rect(0, 0, 10, 10).eq(m.bounds()) {
-            t.common.errorf("%T: want bounds %v, got %v", m, rect(0, 0, 10, 10), m.bounds())
+            t.errorf("%T: want bounds %v, got %v", m, rect(0, 0, 10, 10), m.bounds())
             continue
         }
         if not cmp(m.color_model(), transparent, m.at(6, 3)) {
-            t.common.errorf("%T: at (6, 3), want a zero color, got %v", m, m.at(6, 3))
+            t.errorf("%T: at (6, 3), want a zero color, got %v", m, m.at(6, 3))
             continue
         }
         m.set(6, 3, opaque)
         if not cmp(m.color_model(), opaque, m.at(6, 3)) {
-            t.common.errorf("%T: at (6, 3), want a non-zero color, got %v", m, m.at(6, 3))
+            t.errorf("%T: at (6, 3), want a non-zero color, got %v", m, m.at(6, 3))
             continue
         }
         if not (assert_as<Image_inner>(m.sub_image(rect(6, 3, 7, 4)))).opaque() {
-            t.common.errorf("%T: at (6, 3) was not opaque", m)
+            t.errorf("%T: at (6, 3) was not opaque", m)
             continue
         }
         m = assert_as<Image_inner>(m.sub_image(rect(3, 2, 9, 8)))
         if not rect(3, 2, 9, 8).eq(m.bounds()) {
-            t.common.errorf("%T: sub-image want bounds %v, got %v", m, rect(3, 2, 9, 8), m.bounds())
+            t.errorf("%T: sub-image want bounds %v, got %v", m, rect(3, 2, 9, 8), m.bounds())
             continue
         }
         if not cmp(m.color_model(), opaque, m.at(6, 3)) {
-            t.common.errorf("%T: sub-image at (6, 3), want a non-zero color, got %v", m, m.at(6, 3))
+            t.errorf("%T: sub-image at (6, 3), want a non-zero color, got %v", m, m.at(6, 3))
             continue
         }
         if not cmp(m.color_model(), transparent, m.at(3, 3)) {
-            t.common.errorf("%T: sub-image at (3, 3), want a zero color, got %v", m, m.at(3, 3))
+            t.errorf("%T: sub-image at (3, 3), want a zero color, got %v", m, m.at(3, 3))
             continue
         }
         m.set(3, 3, opaque)
         if not cmp(m.color_model(), opaque, m.at(3, 3)) {
-            t.common.errorf("%T: sub-image at (3, 3), want a non-zero color, got %v", m, m.at(3, 3))
+            t.errorf("%T: sub-image at (3, 3), want a non-zero color, got %v", m, m.at(3, 3))
             continue
         }
         m.sub_image(rect(0, 0, 0, 0))
@@ -135,7 +135,7 @@ export function test_new_xxx_bad_rectangle(mutable t: &testing::T) {
                 let got = call(tc.f, r)
                 let want = not neg_dx and not neg_dy
                 if got != want {
-                    t.common.errorf("New%s: negDx=%t, negDy=%t: got %t, want %t", tc.name, neg_dx, neg_dy, got, want)
+                    t.errorf("New%s: negDx=%t, negDy=%t: got %t, want %t", tc.name, neg_dx, neg_dy, got, want)
                 }
             }
         }
@@ -145,7 +145,7 @@ export function test_new_xxx_bad_rectangle(mutable t: &testing::T) {
             let max_int = (max_uint / 2) as integer
             let got = call(tc.f, Rectangle { min: Point { x: 0, y: 0 }, max: Point { x: max_int, y: max_int } })
             if got {
-                t.common.errorf("New%s: overflow: got ok, want !ok", tc.name)
+                t.errorf("New%s: overflow: got ok, want !ok", tc.name)
             }
         }
     }
@@ -157,7 +157,7 @@ export function test16_bits_per_color_channel(mutable t: &testing::T) {
         let c = cm.convert(color::RGBA64 { r: 0x1234, g: 0x1234, b: 0x1234, a: 0x1234 })
         let (r, _, _, _) = c.rgba()
         if r != 0x1234 {
-            t.common.errorf("%T: want red value 0x%04x got 0x%04x", c, 0x1234, r)
+            t.errorf("%T: want red value 0x%04x got 0x%04x", c, 0x1234, r)
             continue
         }
     }
@@ -166,7 +166,7 @@ export function test16_bits_per_color_channel(mutable t: &testing::T) {
         m.set(1, 2, color::NRGBA64 { r: 0xffff, g: 0xffff, b: 0xffff, a: 0x1357 })
         let (r, _, _, _) = m.at(1, 2).rgba()
         if r != 0x1357 {
-            t.common.errorf("%T: want red value 0x%04x got 0x%04x", m, 0x1357, r)
+            t.errorf("%T: want red value 0x%04x got 0x%04x", m, 0x1357, r)
             continue
         }
     }
@@ -186,40 +186,43 @@ export function test_rgba64_image(mutable t: &testing::T) {
         new_y_cb_cr(r, Y_CB_CR_SUBSAMPLE_RATIO444), r
     ]
     for tc in test_cases {
-        when tc is {
-            interface { function set_rgba64(x: integer, y: integer, c: color::RGBA64) } as tc => {
-                tc.set_rgba64(1, 1, color::RGBA64 { r: 0x7FFF, g: 0x3FFF, b: 0x0000, a: 0x7FFF })
-            }
-            &NYCbCrA as tc => {
-                memset(tc.y_cb_cr.y, 0x77)
-                memset(tc.y_cb_cr.cb, 0x88)
-                memset(tc.y_cb_cr.cr, 0x99)
-                memset(tc.a, 0xAA)
-            }
-            &Uniform as tc => {
-                tc.c = color::RGBA64 { r: 0x7FFF, g: 0x3FFF, b: 0x0000, a: 0x7FFF }
-            }
-            &YCbCr as tc => {
-                memset(tc.y, 0x77)
-                memset(tc.cb, 0x88)
-                memset(tc.cr, 0x99)
-            }
-            Rectangle => {
-            }
-            _ => {
-                t.common.errorf("could not initialize pixels for %T", tc)
-                continue
+        {
+            let tc = tc
+            when tc is {
+                interface { function set_rgba64(x: integer, y: integer, c: color::RGBA64) } as tc => {
+                    tc.set_rgba64(1, 1, color::RGBA64 { r: 0x7FFF, g: 0x3FFF, b: 0x0000, a: 0x7FFF })
+                }
+                &NYCbCrA as tc => {
+                    memset(tc.y_cb_cr.y, 0x77)
+                    memset(tc.y_cb_cr.cb, 0x88)
+                    memset(tc.y_cb_cr.cr, 0x99)
+                    memset(tc.a, 0xAA)
+                }
+                &Uniform as tc => {
+                    tc.c = color::RGBA64 { r: 0x7FFF, g: 0x3FFF, b: 0x0000, a: 0x7FFF }
+                }
+                &YCbCr as tc => {
+                    memset(tc.y, 0x77)
+                    memset(tc.cb, 0x88)
+                    memset(tc.cr, 0x99)
+                }
+                Rectangle => {
+                }
+                _ => {
+                    t.errorf("could not initialize pixels for %T", tc)
+                    continue
+                }
             }
         }
         let (rgba64_image, ok) = try_as<RGBA64Image>(tc)
         if not ok {
-            t.common.errorf("%T is not an RGBA64Image", tc)
+            t.errorf("%T is not an RGBA64Image", tc)
             continue
         }
         let got = rgba64_image.rgba64_at(1, 1)
         let (want_r, want_g, want_b, want_a) = tc.at(1, 1).rgba()
         if got.r as uint32 != want_r or got.g as uint32 != want_g or got.b as uint32 != want_b or got.a as uint32 != want_a {
-            t.common.errorf("%T:\ngot  (0x%04X, 0x%04X, 0x%04X, 0x%04X)\n" + "want (0x%04X, 0x%04X, 0x%04X, 0x%04X)", tc, got.r, got.g, got.b, got.a, want_r, want_g, want_b, want_a)
+            t.errorf("%T:\ngot  (0x%04X, 0x%04X, 0x%04X, 0x%04X)\n" + "want (0x%04X, 0x%04X, 0x%04X, 0x%04X)", tc, got.r, got.g, got.b, got.a, want_r, want_g, want_b, want_a)
             continue
         }
     }

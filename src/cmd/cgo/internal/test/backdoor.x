@@ -7,6 +7,6 @@ module cgotest
 
 import unsafe as _
 
-//go:linkname lockedOSThread runtime.lockedOSThread
+//go:linkname locked_os_thread runtime.lockedOSThread
 // extern runtime_lockedOSThread
 extern function locked_os_thread() -> boolean

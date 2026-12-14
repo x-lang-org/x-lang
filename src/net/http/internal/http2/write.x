@@ -15,8 +15,8 @@ import "golang.org/x/net/http2/hpack"
 
 // WriteFramer is implemented by any type that is used to write frames.
 interface WriteFramer {
-    function write_frame(_: WriteContext) -> Error
-    function stays_within_buffer(size: integer) -> boolean
+    private function write_frame(_: WriteContext) -> Error
+    private function stays_within_buffer(size: integer) -> boolean
 }
 
 // WriteContext is the interface needed by the various frame writer

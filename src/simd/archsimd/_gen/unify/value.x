@@ -43,7 +43,7 @@ function new_value_from(d: Domain, p: &Value) -> &Value {
 }
 
 function unified(d: Domain, p1: &Value, p2: &Value) -> &Value {
-    return &Value { domain: d, parents: &[p1, p2] }
+    return &Value { domain: d, parents: &([&Value; 2]) { p1, p2 } }
 }
 
 export function (v: &Value).pos() -> Pos {

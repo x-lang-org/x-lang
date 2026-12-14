@@ -10,6 +10,7 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.src
 import fmt
+import unsafe as _
 
 struct StackAllocState {
     f: &Func,
@@ -25,6 +26,7 @@ struct StackAllocState {
     n_self_interfere: int32,
 }
 
+//go:linkname new_stack_alloc_state cmd/compile/internal/ssa.newStackAllocState
 function new_stack_alloc_state(f: &Func) -> &StackAllocState {
     let s = f.cache.stack_alloc_state
     if s == nil {
@@ -36,6 +38,7 @@ function new_stack_alloc_state(f: &Func) -> &StackAllocState {
     return s
 }
 
+//go:linkname put_stack_alloc_state cmd/compile/internal/ssa.putStackAllocState
 function put_stack_alloc_state(mutable s: &StackAllocState) {
     s.values.clear()
     s.interfere.clear()
@@ -394,6 +397,7 @@ function (mutable s: &StackAllocState).build_interference_graph() {
     }
 }
 
+//go:linkname has_any_arg_op cmd/compile/internal/ssa.hasAnyArgOp
 function has_any_arg_op(v: &Value) -> boolean {
     return v.op == OP_ARG or v.op == OP_ARG_INT_REG or v.op == OP_ARG_FLOAT_REG
 }

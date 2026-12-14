@@ -25,9 +25,9 @@ import strings
 import testing
 import time
 
-let flag_entropy_samples = flag::string("entropy-samples", "", "store entropy samples with the provided `suffix`")
+let flag_entropy_samples = flag::string_val("entropy-samples", "", "store entropy samples with the provided `suffix`")
 
-let flag_nistsp80090_b = flag::bool("nist-sp800-90b", false, "run NIST SP 800-90B tests (requires docker)")
+let flag_nistsp80090_b = flag::bool_val("nist-sp800-90b", false, "run NIST SP 800-90B tests (requires docker)")
 
 export function test_entropy_samples(mutable t: &testing::T) {
     cryptotest::must_support_fips140(t)
@@ -43,10 +43,10 @@ export function test_entropy_samples(mutable t: &testing::T) {
         {
             let err = os::write_file(seq_samples_name, seq_samples, 0o644)
             if err != nil {
-                t.common.fatalf("failed to write samples to %q: %v", seq_samples_name, err)
+                t.fatalf("failed to write samples to %q: %v", seq_samples_name, err)
             }
         }
-        t.common.logf("wrote %s", seq_samples_name)
+        t.logf("wrote %s", seq_samples_name)
     }
     let restart_samples: [[uint8; 1000]; 1000] = ([[byte; 1000]; 1000])::zero()
     for i in 0..<restart_samples.length() {
@@ -58,87 +58,87 @@ export function test_entropy_samples(mutable t: &testing::T) {
     if *flag_entropy_samples != "" {
         let (mutable f, err) = os::create(restart_samples_name)
         if err != nil {
-            t.common.fatalf("failed to create %q: %v", restart_samples_name, err)
+            t.fatalf("failed to create %q: %v", restart_samples_name, err)
         }
         for i in 0..<restart_samples.length() {
             {
                 let (_, err) = f.write(restart_samples[i][..])
                 if err != nil {
-                    t.common.fatalf("failed to write samples to %q: %v", restart_samples_name, err)
+                    t.fatalf("failed to write samples to %q: %v", restart_samples_name, err)
                 }
             }
         }
         {
             let err = f.close()
             if err != nil {
-                t.common.fatalf("failed to close %q: %v", restart_samples_name, err)
+                t.fatalf("failed to close %q: %v", restart_samples_name, err)
             }
         }
-        t.common.logf("wrote %s", restart_samples_name)
+        t.logf("wrote %s", restart_samples_name)
     }
     if *flag_nistsp80090_b {
         if *flag_entropy_samples == "" {
-            t.common.fatalf("-nist-sp800-90b requires -entropy-samples to be set too")
+            t.fatalf("-nist-sp800-90b requires -entropy-samples to be set too")
         }
         {
             let err = testenv::command(t, "docker", "image", "inspect", "nist-sp800-90b").run()
             if err != nil {
-                t.common.logf("building nist-sp800-90b docker image")
-                let dockerfile = filepath::join(t.common.temp_dir(), "Dockerfile.SP800-90B_EntropyAssessment")
+                t.logf("building nist-sp800-90b docker image")
+                let dockerfile = filepath::join(t.temp_dir(), "Dockerfile.SP800-90B_EntropyAssessment")
                 {
                     let err = os::write_file(dockerfile, nistsp80090_b_dockerfile as [byte], 0o644)
                     if err != nil {
-                        t.common.fatalf("failed to write Dockerfile: %v", err)
+                        t.fatalf("failed to write Dockerfile: %v", err)
                     }
                 }
                 let (out, err) = testenv::command(t, "docker", "build", "-t", "nist-sp800-90b", "-f", dockerfile, "/var/empty").combined_output()
                 if err != nil {
-                    t.common.fatalf("failed to build nist-sp800-90b docker image: %v\n%s", err, out)
+                    t.fatalf("failed to build nist-sp800-90b docker image: %v\n%s", err, out)
                 }
             }
         }
         let (pwd, mutable err) = os::getwd()
         if err != nil {
-            t.common.fatalf("failed to get current working directory: %v", err)
+            t.fatalf("failed to get current working directory: %v", err)
         }
-        t.common.logf("running ea_non_iid analysis")
+        t.logf("running ea_non_iid analysis")
         let mutable out: [byte] = nil
         (out, err) = testenv::command(t, "docker", "run", "--rm", "-v", fmt::sprintf("%s:%s", pwd, pwd), "-w", pwd, "nist-sp800-90b", "ea_non_iid", seq_samples_name, "8").combined_output()
         if err != nil {
-            t.common.fatalf("ea_non_iid failed: %v\n%s", err, out)
+            t.fatalf("ea_non_iid failed: %v\n%s", err, out)
         }
-        t.common.logf("\n%s", out)
+        t.logf("\n%s", out)
         let mutable h_i = out as string
         h_i = strings::trim_space(h_i[strings::last_index_byte(h_i, ' ') + 1..])
-        t.common.logf("running ea_restart analysis with H_I = %s", h_i)
+        t.logf("running ea_restart analysis with H_I = %s", h_i)
         (out, err) = testenv::command(t, "docker", "run", "--rm", "-v", fmt::sprintf("%s:%s", pwd, pwd), "-w", pwd, "nist-sp800-90b", "ea_restart", restart_samples_name, "8", h_i).combined_output()
         if err != nil {
-            t.common.fatalf("ea_restart failed: %v\n%s", err, out)
+            t.fatalf("ea_restart failed: %v\n%s", err, out)
         }
-        t.common.logf("\n%s", out)
+        t.logf("\n%s", out)
     }
 }
 
 export let nistsp80090_b_dockerfile = "\nFROM ubuntu:24.04\nRUN apt-get update && apt-get install -y build-essential git \\\n    libbz2-dev libdivsufsort-dev libjsoncpp-dev libgmp-dev libmpfr-dev libssl-dev \\\n    && rm -rf /var/lib/apt/lists/*\nRUN git clone --depth 1 https://github.com/usnistgov/SP800-90B_EntropyAssessment.git\nRUN cd SP800-90B_EntropyAssessment && git checkout 8924f158c97e7b805e0f95247403ad4c44b9cd6f\nWORKDIR ./SP800-90B_EntropyAssessment/cpp/\nRUN make all\nRUN cd selftest && ./selftest\nRUN cp ea_non_iid ea_restart /usr/local/bin/\n"
 
-let mutable memory: entropy::ScratchBuffer = entropy::ScratchBuffer::zero()
+let mutable memory: entropy::ScratchBuffer
 
 // samples_or_try_again calls entropy.Samples up to 10 times until it succeeds.
 // Samples has a non-negligible chance of failing the health tests, as required
 // by SP 800-90B.
 function samples_or_try_again(mutable t: &testing::T, samples: [uint8]) {
-    t.common.helper()
+    t.helper()
     for _ in 0..<10 {
         {
             let err = entropy::samples(samples, &memory)
             if err != nil {
-                t.common.logf("entropy.Samples() failed: %v", err)
+                t.logf("entropy.Samples() failed: %v", err)
                 continue
             }
         }
         return
     }
-    t.common.fatal("entropy.Samples() failed 10 times in a row")
+    t.fatal("entropy.Samples() failed 10 times in a row")
 }
 
 export function test_entropy_sha384(mutable t: &testing::T) {
@@ -149,7 +149,7 @@ export function test_entropy_sha384(mutable t: &testing::T) {
     let want = sha512::sum384(input[..])
     let got = entropy::sha384(&input)
     if got != want {
-        t.common.errorf("SHA384() = %x, want %x", got, want)
+        t.errorf("SHA384() = %x, want %x", got, want)
     }
     for l in 0..<1024 * 3 + 1 {
         let input = ([byte])::with_length(l)
@@ -157,7 +157,7 @@ export function test_entropy_sha384(mutable t: &testing::T) {
         let want = sha512::sum384(input)
         let got = entropy::testing_only_sha384(input)
         if got != want {
-            t.common.errorf("TestingOnlySHA384(%d bytes) = %x, want %x", l, got, want)
+            t.errorf("TestingOnlySHA384(%d bytes) = %x, want %x", l, got, want)
         }
     }
 }
@@ -167,7 +167,7 @@ export function test_entropy_repetition_count_test(mutable t: &testing::T) {
     {
         let err = entropy::repetition_count_test(good)
         if err != nil {
-            t.common.errorf("RepetitionCountTest(good) = %v, want nil", err)
+            t.errorf("RepetitionCountTest(good) = %v, want nil", err)
         }
     }
     let mutable bad = bytes::repeat([0], 40)
@@ -177,14 +177,14 @@ export function test_entropy_repetition_count_test(mutable t: &testing::T) {
     {
         let err = entropy::repetition_count_test(bad)
         if err == nil {
-            t.common.error("RepetitionCountTest(bad) = nil, want error")
+            t.error("RepetitionCountTest(bad) = nil, want error")
         }
     }
     bad = bytes::repeat([42], 41)
     {
         let err = entropy::repetition_count_test(bad)
         if err == nil {
-            t.common.error("RepetitionCountTest(bad) = nil, want error")
+            t.error("RepetitionCountTest(bad) = nil, want error")
         }
     }
 }
@@ -196,7 +196,7 @@ export function test_entropy_adaptive_proportion_test(mutable t: &testing::T) {
     {
         let err = entropy::adaptive_proportion_test(good)
         if err != nil {
-            t.common.errorf("AdaptiveProportionTest(good) = %v, want nil", err)
+            t.errorf("AdaptiveProportionTest(good) = %v, want nil", err)
         }
     }
     let mutable bad = bytes::repeat([1], 100)
@@ -205,13 +205,13 @@ export function test_entropy_adaptive_proportion_test(mutable t: &testing::T) {
     {
         let err = entropy::adaptive_proportion_test(bad[..<bad.length() - 1])
         if err != nil {
-            t.common.errorf("AdaptiveProportionTest(bad[:len(bad)-1]) = %v, want nil", err)
+            t.errorf("AdaptiveProportionTest(bad[:len(bad)-1]) = %v, want nil", err)
         }
     }
     {
         let err = entropy::adaptive_proportion_test(bad)
         if err == nil {
-            t.common.error("AdaptiveProportionTest(bad) = nil, want error")
+            t.error("AdaptiveProportionTest(bad) = nil, want error")
         }
     }
 }
@@ -233,20 +233,20 @@ export function test_entropy_unchanged(mutable t: &testing::T) {
             if err != nil {
                 return err
             }
-            t.common.logf("Hashing %s (%d bytes)", path, data.length())
+            t.logf("Hashing %s (%d bytes)", path, data.length())
             fmt::fprintf(h, "%s %d\n", path, data.length())
             h.write(data)
             return nil
         })
         if err != nil {
-            t.common.fatalf("WalkDir: %v", err)
+            t.fatalf("WalkDir: %v", err)
         }
     }
     let exp = "2541273241ae8aafe55026328354ed3799df1e2fb308b2097833203a42911b53"
     {
         let got = hex::encode_to_string(h.sum(nil))
         if got != exp {
-            t.common.errorf("hash of crypto/internal/entropy/v1.0.0 = %s, want %s", got, exp)
+            t.errorf("hash of crypto/internal/entropy/v1.0.0 = %s, want %s", got, exp)
         }
     }
 }
@@ -265,13 +265,13 @@ export function test_entropy_race(t: &testing::T) {
     }
 }
 
-let mutable sink: byte = 0
+let mutable sink: byte
 
 export function benchmark_entropy_seed(mutable b: &testing::B) {
     while b.loop() {
         let (seed, err) = entropy::seed(&memory)
         if err != nil {
-            b.common.fatalf("entropy.Seed() failed: %v", err)
+            b.fatalf("entropy.Seed() failed: %v", err)
         }
         sink ^= seed[0]
     }

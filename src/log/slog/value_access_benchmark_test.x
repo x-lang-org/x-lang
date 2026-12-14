@@ -7,7 +7,7 @@
 module slog
 
 import testing
-import time
+import time as time_pkg
 
 // The "As" form is the slowest.
 // The switch-panic and visitor times are almost the same.
@@ -17,13 +17,13 @@ import time
 export function benchmark_dispatch(mutable b: &testing::B) {
     let vs: [Value] = [
         int64_value(32768), uint64_value(0xfacecafe), string_value("anything"), bool_value(true),
-        float64_value(1.2345), duration_value(time::SECOND), any_value(b)
+        float64_value(1.2345), duration_value(time_pkg::SECOND), any_value(b)
     ]
     let mutable ii: int64 = 0
     let mutable s: string = ""
     let mutable bb: boolean = false
     let mutable u: uint64 = 0
-    let mutable d: time::Duration = 0
+    let mutable d: time_pkg::Duration = 0
     let mutable f: float = 0.0
     let mutable a: any = nil
     b.run("switch-checked", function(b: &testing::B) {
@@ -151,7 +151,7 @@ struct SetVisitor {
     s: string,
     b: boolean,
     u: uint64,
-    d: time::Duration,
+    d: time_pkg::Duration,
     f: float,
     a: any,
 }
@@ -176,7 +176,7 @@ export function (mutable v: &SetVisitor).bool(x: boolean) {
     v.b = x
 }
 
-export function (mutable v: &SetVisitor).duration(x: time::Duration) {
+export function (mutable v: &SetVisitor).duration(x: time_pkg::Duration) {
     v.d = x
 }
 
@@ -219,7 +219,7 @@ export function (a: Value).as_bool() -> (boolean, boolean) {
     return (false, false)
 }
 
-export function (a: Value).as_duration() -> (time::Duration, boolean) {
+export function (a: Value).as_duration() -> (time_pkg::Duration, boolean) {
     if a.kind() == KIND_DURATION {
         return (a.duration_inner(), true)
     }
@@ -242,7 +242,7 @@ export interface Visitor {
     function uint64(_: uint64)
     function float64(_: float)
     function bool(_: boolean)
-    function duration(_: time::Duration)
+    function duration(_: time_pkg::Duration)
     function any(_: any)
 }
 

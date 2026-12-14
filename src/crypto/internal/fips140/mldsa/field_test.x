@@ -38,15 +38,15 @@ export function test_to_from_montgomery(mutable t: &testing::T) {
         while a < Q as uint32 {
             let (m, err) = field_to_montgomery(a)
             if err != nil {
-                t.common.fatalf("fieldToMontgomery(%d) returned error: %v", a, err)
+                t.fatalf("fieldToMontgomery(%d) returned error: %v", a, err)
             }
             let exp = ((a as uint64) * R % Q) as FieldElement
             if m != exp {
-                t.common.fatalf("fieldToMontgomery(%d) = %d, expected %d", a, m, exp)
+                t.fatalf("fieldToMontgomery(%d) = %d, expected %d", a, m, exp)
             }
             let got = field_from_montgomery(m)
             if got != a {
-                t.common.fatalf("fieldFromMontgomery(fieldToMontgomery(%d)) = %d, expected %d", a, got, a)
+                t.fatalf("fieldFromMontgomery(fieldToMontgomery(%d)) = %d, expected %d", a, got, a)
             }
             a += 1
         }
@@ -62,7 +62,7 @@ export function test_field_add(mutable t: &testing::T) {
                 let got = field_add(a.m, b)
                 let exp = (a.m + b) % Q
                 if got != exp {
-                    t.common.fatalf("%d + %d = %d, expected %d", a, b, got, exp)
+                    t.fatalf("%d + %d = %d, expected %d", a, b, got, exp)
                 }
                 b += 1
             }
@@ -79,7 +79,7 @@ export function test_field_sub(mutable t: &testing::T) {
                 let got = field_sub(a.m, b)
                 let exp = (a.m + Q - b) % Q
                 if got != exp {
-                    t.common.fatalf("%d - %d = %d, expected %d", a, b, got, exp)
+                    t.fatalf("%d - %d = %d, expected %d", a, b, got, exp)
                 }
                 b += 1
             }
@@ -97,7 +97,7 @@ export function test_field_sub_to_montgomery(mutable t: &testing::T) {
                 let diff = (a.v + Q - b) % Q
                 let exp = ((diff as uint64) * R % Q) as FieldElement
                 if got != exp {
-                    t.common.fatalf("fieldSubToMontgomery(%d, %d) = %d, expected %d", a.v, b, got, exp)
+                    t.fatalf("fieldSubToMontgomery(%d, %d) = %d, expected %d", a.v, b, got, exp)
                 }
                 b += 1
             }
@@ -118,7 +118,7 @@ export function test_field_reduce_once(mutable t: &testing::T) {
                 exp = a - Q
             }
             if got as uint32 != exp {
-                t.common.fatalf("fieldReduceOnce(%d) = %d, expected %d", a, got, exp)
+                t.fatalf("fieldReduceOnce(%d) = %d, expected %d", a, got, exp)
             }
             a += 1
         }
@@ -134,7 +134,7 @@ export function test_field_mul(mutable t: &testing::T) {
                 let got = field_from_montgomery(field_montgomery_mul(a.m, b))
                 let exp = ((a.v as uint64) * (field_from_montgomery(b) as uint64) % Q) as uint32
                 if got != exp {
-                    t.common.fatalf("%d * %d = %d, expected %d", a, b, got, exp)
+                    t.fatalf("%d * %d = %d, expected %d", a, b, got, exp)
                 }
                 b += 1
             }
@@ -148,7 +148,7 @@ export function test_field_to_montgomery_overflow(mutable t: &testing::T) {
         {
             let (_, err) = field_to_montgomery(in)
             if err == nil {
-                t.common.fatalf("fieldToMontgomery(%d) did not return an error", in)
+                t.fatalf("fieldToMontgomery(%d) did not return an error", in)
             }
         }
     }
@@ -161,7 +161,7 @@ export function test_field_mul_sub(mutable t: &testing::T) {
                 let got = field_from_montgomery(field_montgomery_mul_sub(a.m, b.m, c.m))
                 let exp = ((a.v as uint64) * ((b.v as uint64) + Q - (c.v as uint64)) % Q) as uint32
                 if got != exp {
-                    t.common.fatalf("%d * (%d - %d) = %d, expected %d", a.v, b.v, c.v, got, exp)
+                    t.fatalf("%d * (%d - %d) = %d, expected %d", a.v, b.v, c.v, got, exp)
                 }
             }
         }
@@ -176,7 +176,7 @@ export function test_field_add_mul(mutable t: &testing::T) {
                     let got = field_from_montgomery(field_montgomery_add_mul(a.m, b.m, c.m, d.m))
                     let exp = (((a.v as uint64) * (b.v as uint64) + (c.v as uint64) * (d.v as uint64)) % Q) as uint32
                     if got != exp {
-                        t.common.fatalf("%d + %d * %d = %d, expected %d", a.v, b.v, c.v, got, exp)
+                        t.fatalf("%d + %d * %d = %d, expected %d", a.v, b.v, c.v, got, exp)
                     }
                 }
             }
@@ -219,7 +219,7 @@ export function test_centered_mod(mutable t: &testing::T) {
         while x < (Q * 2) as uint32 {
             let got = centered_mod(x as uint32, Q)
             if reduce_mod_q(got) != x % Q {
-                t.common.fatalf("CenteredMod(%d) = %d, which is not congruent to %d mod %d", x, got, x, Q)
+                t.fatalf("CenteredMod(%d) = %d, which is not congruent to %d mod %d", x, got, x, Q)
             }
             x += 1
         }
@@ -231,7 +231,7 @@ export function test_centered_mod(mutable t: &testing::T) {
             let got = field_centered_mod(r)
             let exp = centered_mod(x, Q)
             if got != exp {
-                t.common.fatalf("fieldCenteredMod(%d) = %d, expected %d", x, got, exp)
+                t.fatalf("fieldCenteredMod(%d) = %d, expected %d", x, got, exp)
             }
             x += 1
         }
@@ -249,7 +249,7 @@ export function test_infinity_norm(mutable t: &testing::T) {
                 exp = -exp
             }
             if got != exp as uint32 {
-                t.common.fatalf("fieldInfinityNorm(%d) = %d, expected %d", x, got, exp)
+                t.fatalf("fieldInfinityNorm(%d) = %d, expected %d", x, got, exp)
             }
             x += 1
         }
@@ -258,34 +258,34 @@ export function test_infinity_norm(mutable t: &testing::T) {
 
 export function test_constants(mutable t: &testing::T) {
     if field_from_montgomery(ONE) != 1 {
-        t.common.errorf("one constant incorrect")
+        t.errorf("one constant incorrect")
     }
     if field_from_montgomery(MINUS_ONE) != Q - 1 {
-        t.common.errorf("minusOne constant incorrect")
+        t.errorf("minusOne constant incorrect")
     }
     if field_infinity_norm(ONE) != 1 {
-        t.common.errorf("one infinity norm incorrect")
+        t.errorf("one infinity norm incorrect")
     }
     if field_infinity_norm(MINUS_ONE) != 1 {
-        t.common.errorf("minusOne infinity norm incorrect")
+        t.errorf("minusOne infinity norm incorrect")
     }
     if PUBLIC_KEY_SIZE44 != pub_key_size(params44) {
-        t.common.errorf("PublicKeySize44 constant incorrect")
+        t.errorf("PublicKeySize44 constant incorrect")
     }
     if PUBLIC_KEY_SIZE65 != pub_key_size(params65) {
-        t.common.errorf("PublicKeySize65 constant incorrect")
+        t.errorf("PublicKeySize65 constant incorrect")
     }
     if PUBLIC_KEY_SIZE87 != pub_key_size(params87) {
-        t.common.errorf("PublicKeySize87 constant incorrect")
+        t.errorf("PublicKeySize87 constant incorrect")
     }
     if SIGNATURE_SIZE44 != sig_size(params44) {
-        t.common.errorf("SignatureSize44 constant incorrect")
+        t.errorf("SignatureSize44 constant incorrect")
     }
     if SIGNATURE_SIZE65 != sig_size(params65) {
-        t.common.errorf("SignatureSize65 constant incorrect")
+        t.errorf("SignatureSize65 constant incorrect")
     }
     if SIGNATURE_SIZE87 != sig_size(params87) {
-        t.common.errorf("SignatureSize87 constant incorrect")
+        t.errorf("SignatureSize87 constant incorrect")
     }
 }
 
@@ -298,12 +298,12 @@ export function test_power2_round(mutable t: &testing::T) {
             let (t1, t0) = power2_round(rr)
             let (hi, err) = field_to_montgomery((t1 as uint32) << 13)
             if err != nil {
-                t.common.fatalf("power2Round(%d): failed to convert high part to Montgomery: %v", x, err)
+                t.fatalf("power2Round(%d): failed to convert high part to Montgomery: %v", x, err)
             }
             {
                 let r = field_from_montgomery(field_add(hi, t0))
                 if r != x {
-                    t.common.fatalf("power2Round(%d) = (%d, %d), which reconstructs to %d, expected %d", x, t1, t0, r, x)
+                    t.fatalf("power2Round(%d) = (%d, %d), which reconstructs to %d, expected %d", x, t1, t0, r, x)
                 }
             }
             x += 1
@@ -350,7 +350,7 @@ function test_decompose_inner(mutable t: &testing::T, p: Parameters) {
             let γ2 = (Q - 1) / (p.γ2 as uint32)
             let reconstructed = reduce_mod_q(((r1 * 2 * γ2) as int32) + r0)
             if reconstructed != x {
-                t.common.fatalf("SpecDecompose(%d) = (%d, %d), which reconstructs to %d, expected %d", x, r1, r0, reconstructed, x)
+                t.fatalf("SpecDecompose(%d) = (%d, %d), which reconstructs to %d, expected %d", x, r1, r0, reconstructed, x)
             }
             let mutable got_r1: byte = 0
             let mutable got_r0: int32 = 0
@@ -358,24 +358,24 @@ function test_decompose_inner(mutable t: &testing::T, p: Parameters) {
                 88 => {
                     (got_r1, got_r0) = decompose88(rr)
                     if got_r1 > 43 {
-                        t.common.fatalf("decompose88(%d) returned r1 = %d, which is out of range", x, got_r1)
+                        t.fatalf("decompose88(%d) returned r1 = %d, which is out of range", x, got_r1)
                     }
                 }
                 32 => {
                     (got_r1, got_r0) = decompose32(rr)
                     if got_r1 > 15 {
-                        t.common.fatalf("decompose32(%d) returned r1 = %d, which is out of range", x, got_r1)
+                        t.fatalf("decompose32(%d) returned r1 = %d, which is out of range", x, got_r1)
                     }
                 }
                 _ => {
-                    t.common.fatalf("unsupported denγ2: %d", p.γ2)
+                    t.fatalf("unsupported denγ2: %d", p.γ2)
                 }
             }
             if got_r1 as uint32 != r1 {
-                t.common.fatalf("highBits(%d) = %d, expected %d", x, got_r1, r1)
+                t.fatalf("highBits(%d) = %d, expected %d", x, got_r1, r1)
             }
             if got_r0 != r0 {
-                t.common.fatalf("lowBits(%d) = %d, expected %d", x, got_r0, r0)
+                t.fatalf("lowBits(%d) = %d, expected %d", x, got_r0, r0)
             }
             x += 1
         }
@@ -389,7 +389,7 @@ export function test_zetas(mutable t: &testing::T) {
         let exp = (&big::Int {}).exp(ζ, big::new_int(bit_rev8(k as uint8) as int64), q)
         let got = field_from_montgomery(zeta)
         if big::new_int(got as int64).cmp(exp) != 0 {
-            t.common.errorf("zetas[%d] = %v, expected %v", k, got, exp)
+            t.errorf("zetas[%d] = %v, expected %v", k, got, exp)
         }
     }
 }
@@ -413,7 +413,7 @@ export function test_zetas(mutable t: &testing::T) {
 // Note that HighBits(r), LowBits(r) = Decompose(r).
 export function test_accumulated(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping accumulated test in short mode")
+        t.skip("skipping accumulated test in short mode")
     }
     let mutable o = sha3::new_shake128()
     {
@@ -429,13 +429,13 @@ export function test_accumulated(mutable t: &testing::T) {
             {
                 let r1x = high_bits88(field_from_montgomery(r))
                 if r1x != r1 {
-                    t.common.fatalf("highBits88(%d) = %d, expected %d", x, r1x, r1)
+                    t.fatalf("highBits88(%d) = %d, expected %d", x, r1x, r1)
                 }
             }
             {
                 let r1h0 = use_hint88(r, 0)
                 if r1h0 != r1 {
-                    t.common.fatalf("useHint88(%d, 0) = %d, expected %d", x, r1h0, r1)
+                    t.fatalf("useHint88(%d, 0) = %d, expected %d", x, r1h0, r1)
                 }
             }
             fmt::fprintf(o, "%d\n", r1)
@@ -446,13 +446,13 @@ export function test_accumulated(mutable t: &testing::T) {
             {
                 let r1x = high_bits32(field_from_montgomery(r))
                 if r1x != r1 {
-                    t.common.fatalf("highBits32(%d) = %d, expected %d", x, r1x, r1)
+                    t.fatalf("highBits32(%d) = %d, expected %d", x, r1x, r1)
                 }
             }
             {
                 let r1h0 = use_hint32(r, 0)
                 if r1h0 != r1 {
-                    t.common.fatalf("useHint32(%d, 0) = %d, expected %d", x, r1h0, r1)
+                    t.fatalf("useHint32(%d, 0) = %d, expected %d", x, r1h0, r1)
                 }
             }
             fmt::fprintf(o, "%d\n", r1)
@@ -466,7 +466,7 @@ export function test_accumulated(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(o.sum(nil))
         if got != expected {
-            t.common.errorf("got %s, expected %s", got, expected)
+            t.errorf("got %s, expected %s", got, expected)
         }
     }
 }

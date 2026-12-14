@@ -8,10 +8,12 @@ module runtime_test
 import os.exec
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_exit_hooks runtime.TestExitHooks
 export function test_exit_hooks(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping due to -short")
+        t.skip("skipping due to -short")
     }
     let scenarios: [struct { mode: string, expected: string, musthave: [string] }] = [
         struct { mode: string, expected: string, musthave: [string] } { mode: "simple", expected: "bar foo" },
@@ -23,7 +25,7 @@ export function test_exit_hooks(mutable t: &testing::T) {
     ]
     let (exe, err) = build_test_prog(t, "testexithooks")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for s in scenarios {
         let mutable cmd = exec::command(exe, ["-mode", s.mode]...)
@@ -31,15 +33,15 @@ export function test_exit_hooks(mutable t: &testing::T) {
         let mutable outs = strings::replace_all(out as string, "\n", " ")
         outs = strings::trim_space(outs)
         if s.expected != "" and s.expected != outs {
-            t.common.fatalf("failed %s: wanted %q\noutput:\n%s", s.mode, s.expected, outs)
+            t.fatalf("failed %s: wanted %q\noutput:\n%s", s.mode, s.expected, outs)
         }
         for need in s.musthave {
             if not strings::contains(outs, need) {
-                t.common.fatalf("failed mode %s: output does not contain %q\noutput:\n%s", s.mode, need, outs)
+                t.fatalf("failed mode %s: output does not contain %q\noutput:\n%s", s.mode, need, outs)
             }
         }
         if s.expected == "" and s.musthave == nil and outs != "" {
-            t.common.errorf("failed mode %s: wanted no output\noutput:\n%s", s.mode, outs)
+            t.errorf("failed mode %s: wanted no output\noutput:\n%s", s.mode, outs)
         }
     }
 }

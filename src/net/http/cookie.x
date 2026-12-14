@@ -308,7 +308,7 @@ export function (c: &Cookie).string() -> string {
             log::printf("net/http: invalid Cookie.Domain %q; dropping domain attribute", c.domain)
         }
     }
-    let buf: [byte; 29] = ([byte; 29])::zero()
+    let buf: [byte; TIME_FORMAT.length()] = ([byte; 29])::zero()
     if valid_cookie_expires(c.expires) {
         b.write_string("; Expires=")
         b.write(c.expires.utc().append_format(buf[..<0], TIME_FORMAT))

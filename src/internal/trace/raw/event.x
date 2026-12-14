@@ -62,7 +62,7 @@ export function (e: &Event).string() -> string {
 // Event.encoded_size returns the canonical encoded size of an event.
 export function (e: &Event).encoded_size() -> integer {
     let mutable size = 1
-    let buf: [byte; 10] = ([byte; 10])::zero()
+    let buf: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     for arg in e.args {
         size += binary::put_uvarint(buf[..], arg)
     }

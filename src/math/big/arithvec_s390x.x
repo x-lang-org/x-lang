@@ -7,9 +7,13 @@
 module big
 
 import internal.cpu
+import unsafe as _
 
+//go:linkname has_vx math/big.hasVX
 let has_vx = cpu::s390_x.has_vx
 
+//go:linkname add_v_vvec math/big.addVVvec
 extern function add_v_vvec(z: [Word], x: [Word], y: [Word]) -> Word
 
+//go:linkname sub_v_vvec math/big.subVVvec
 extern function sub_v_vvec(z: [Word], x: [Word], y: [Word]) -> Word

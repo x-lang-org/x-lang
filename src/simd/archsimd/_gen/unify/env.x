@@ -352,7 +352,7 @@ struct Ident {
     name: string,
 }
 
-let mutable ident_counter = atomic::Uint64 {}
+let mutable ident_counter: atomic::Uint64
 
 function new_ident(name: string) -> &Ident {
     let c = ident_counter.add(1)

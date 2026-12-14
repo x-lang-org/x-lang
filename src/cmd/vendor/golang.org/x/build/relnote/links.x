@@ -27,35 +27,38 @@ function add_symbol_links_blocks(bs: [md::Block], default_package: string) {
 }
 
 function add_symbol_links_block(b: md::Block, default_package: string) {
-    when b is {
-        &md::Heading as b => {
-            add_symbol_links_block(b.text, default_package)
-        }
-        &md::Text as b => {
-            b.inline = add_symbol_links_inlines(b.inline, default_package)
-        }
-        &md::List as b => {
-            add_symbol_links_blocks(b.items, default_package)
-        }
-        &md::Item as b => {
-            add_symbol_links_blocks(b.blocks, default_package)
-        }
-        &md::Paragraph as b => {
-            add_symbol_links_block(b.text, default_package)
-        }
-        &md::Quote as b => {
-            add_symbol_links_blocks(b.blocks, default_package)
-        }
-        &md::CodeBlock => {
-        }
-        &md::HTMLBlock => {
-        }
-        &md::Empty => {
-        }
-        &md::ThematicBreak => {
-        }
-        _ => {
-            panic(fmt::sprintf("unknown block type %T", b))
+    {
+        let b = b
+        when b is {
+            &md::Heading as b => {
+                add_symbol_links_block(b.text, default_package)
+            }
+            &md::Text as b => {
+                b.inline = add_symbol_links_inlines(b.inline, default_package)
+            }
+            &md::List as b => {
+                add_symbol_links_blocks(b.items, default_package)
+            }
+            &md::Item as b => {
+                add_symbol_links_blocks(b.blocks, default_package)
+            }
+            &md::Paragraph as b => {
+                add_symbol_links_block(b.text, default_package)
+            }
+            &md::Quote as b => {
+                add_symbol_links_blocks(b.blocks, default_package)
+            }
+            &md::CodeBlock => {
+            }
+            &md::HTMLBlock => {
+            }
+            &md::Empty => {
+            }
+            &md::ThematicBreak => {
+            }
+            _ => {
+                panic(fmt::sprintf("unknown block type %T", b))
+            }
         }
     }
 }
@@ -80,18 +83,21 @@ function add_symbol_links_inlines(mutable ins: [md::Inline], default_package: st
                     }
                 }
             }
-            when ins[i] is {
-                &md::Strong as in => {
-                    res = res.appending(&md::Strong { marker: in.marker, inner: add_symbol_links_inlines(in.inner, default_package) })
-                }
-                &md::Emph as in => {
-                    res = res.appending(&md::Emph { marker: in.marker, inner: add_symbol_links_inlines(in.inner, default_package) })
-                }
-                &md::Del as in => {
-                    res = res.appending(&md::Del { marker: in.marker, inner: add_symbol_links_inlines(in.inner, default_package) })
-                }
-                _ => {
-                    res = res.appending(in)
+            {
+                let in = ins[i]
+                when in is {
+                    &md::Strong as in => {
+                        res = res.appending(&md::Strong { marker: in.marker, inner: add_symbol_links_inlines(in.inner, default_package) })
+                    }
+                    &md::Emph as in => {
+                        res = res.appending(&md::Emph { marker: in.marker, inner: add_symbol_links_inlines(in.inner, default_package) })
+                    }
+                    &md::Del as in => {
+                        res = res.appending(&md::Del { marker: in.marker, inner: add_symbol_links_inlines(in.inner, default_package) })
+                    }
+                    _ => {
+                        res = res.appending(in)
+                    }
                 }
             }
             i += 1

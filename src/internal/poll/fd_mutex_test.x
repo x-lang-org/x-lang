@@ -11,48 +11,52 @@ import runtime
 import strings
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_mutex_lock internal/poll.TestMutexLock
 export function test_mutex_lock(mutable t: &testing::T) {
     let mu: XFDMutex = any::zero()
     if not mu.incref() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.decref() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if not mu.rw_lock(true) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.rw_unlock(true) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if not mu.rw_lock(false) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.rw_unlock(false) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
 }
 
+//go:linkname test_mutex_close internal/poll.TestMutexClose
 export function test_mutex_close(mutable t: &testing::T) {
     let mu: XFDMutex = any::zero()
     if not mu.incref_and_close() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.incref() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.rw_lock(true) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.rw_lock(false) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if mu.incref_and_close() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
 }
 
+//go:linkname test_mutex_close_unblock internal/poll.TestMutexCloseUnblock
 export function test_mutex_close_unblock(mutable t: &testing::T) {
     let c = Channel<boolean>::new(4)
     let mu: XFDMutex = any::zero()
@@ -62,7 +66,7 @@ export function test_mutex_close_unblock(mutable t: &testing::T) {
         while i < 4 {
             concurrently { function() {
                 if mu.rw_lock(true) {
-                    t.common.error("broken")
+                    t.error("broken")
                     return
                 }
                 c.send(true)
@@ -73,7 +77,7 @@ export function test_mutex_close_unblock(mutable t: &testing::T) {
     time::sleep(time::MILLISECOND)
     wait race {
         c.receive() => {
-            t.common.fatal("broken")
+            t.fatal("broken")
         }
         _ => {
         }
@@ -86,25 +90,26 @@ export function test_mutex_close_unblock(mutable t: &testing::T) {
                 c.receive() => {
                 }
                 time::after(10 * time::SECOND).receive() => {
-                    t.common.fatal("broken")
+                    t.fatal("broken")
                 }
             }
             i += 1
         }
     }
     if mu.decref() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if not mu.rw_unlock(true) {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
 }
 
+//go:linkname test_mutex_panic internal/poll.TestMutexPanic
 export function test_mutex_panic(mutable t: &testing::T) {
     let ensure_panics = function(f: () -> unit) {
         defer function() {
             if recover() == nil {
-                t.common.fatal("does not panic")
+                t.fatal("does not panic")
             }
         }()
         f()
@@ -142,18 +147,19 @@ export function test_mutex_panic(mutable t: &testing::T) {
     mu.rw_unlock(false)
 }
 
+//go:linkname test_mutex_overflow_panic internal/poll.TestMutexOverflowPanic
 export function test_mutex_overflow_panic(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         let (msg, ok) = try_as<string>(r)
         if not ok {
-            t.common.fatalf("unexpected panic type %T", r)
+            t.fatalf("unexpected panic type %T", r)
         }
         if not strings::contains(msg, "too many") or strings::contains(msg, "inconsistent") {
-            t.common.fatalf("wrong panic message %q", msg)
+            t.fatalf("wrong panic message %q", msg)
         }
     }()
     let mu1: XFDMutex = any::zero()
@@ -166,6 +172,7 @@ export function test_mutex_overflow_panic(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_mutex_stress internal/poll.TestMutexStress
 export function test_mutex_stress(mutable t: &testing::T) {
     let mutable p_1 = 8
     let mutable n = 1e6 as integer
@@ -183,7 +190,7 @@ export function test_mutex_stress(mutable t: &testing::T) {
         while p < p_1 {
             concurrently { function() {
                 defer function() {
-                    done.send(not t.common.failed())
+                    done.send(not t.failed())
                 }()
                 let mutable r = rand::new(rand::new_source(rand::int63()))
                 {
@@ -192,43 +199,43 @@ export function test_mutex_stress(mutable t: &testing::T) {
                         when r.intn(3) is {
                             0 => {
                                 if not mu.incref() {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                                 if mu.decref() {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                             }
                             1 => {
                                 if not mu.rw_lock(true) {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                                 if read_state[0] != read_state[1] {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                                 read_state[0] += 1
                                 read_state[1] += 1
                                 if mu.rw_unlock(true) {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                             }
                             2 => {
                                 if not mu.rw_lock(false) {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                                 if write_state[0] != write_state[1] {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                                 write_state[0] += 1
                                 write_state[1] += 1
                                 if mu.rw_unlock(false) {
-                                    t.common.error("broken")
+                                    t.error("broken")
                                     return
                                 }
                             }
@@ -244,15 +251,15 @@ export function test_mutex_stress(mutable t: &testing::T) {
         let mutable p = 0
         while p < p_1 {
             if not (done.receive()) {
-                t.common.fail_now()
+                t.fail_now()
             }
             p += 1
         }
     }
     if not mu.incref_and_close() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
     if not mu.decref() {
-        t.common.fatal("broken")
+        t.fatal("broken")
     }
 }

@@ -7,18 +7,20 @@ module pprof
 
 import context
 import fmt
-import internal.runtime.pprof.label
+import internal.runtime.pprof.label as label_pkg
 import slices
 import strings
+import unsafe as _
 
 // LabelSet is a set of labels.
 export struct LabelSet {
-    list: [label::Label],
+    list: [label_pkg::Label],
 }
 
 // LabelContextKey is the type of contextKeys used for profiler labels.
 struct LabelContextKey {}
 
+//go:linkname label_value runtime/pprof.labelValue
 function label_value(ctx: context::Context) -> LabelMap {
     let (labels, _) = try_as<&LabelMap>(ctx.value(LabelContextKey {}))
     if labels == nil {
@@ -31,7 +33,7 @@ function label_value(ctx: context::Context) -> LabelMap {
 // This is an initial implementation, but it will be replaced with something
 // that admits incremental immutable modification more efficiently.
 struct LabelMap {
-    export set: label::Set,
+    export set: label_pkg::Set,
 }
 
 // LabelMap.string satisfies Stringer and returns key, value pairs in a consistent
@@ -48,6 +50,7 @@ export function (l: &LabelMap).string() -> string {
     return "{" + strings::join(key_vals, ", ") + "}"
 }
 
+//go:linkname with_labels runtime/pprof.WithLabels
 // with_labels returns a new `context::Context` with the given labels added.
 // A label overwrites a prior label with the same key.
 export function with_labels(ctx: context::Context, labels: LabelSet) -> context::Context {
@@ -55,9 +58,10 @@ export function with_labels(ctx: context::Context, labels: LabelSet) -> context:
     return context::with_value(ctx, LabelContextKey {}, &LabelMap { set: merge_label_sets(parent_labels.set, labels) })
 }
 
-function merge_label_sets(left: label::Set, right: LabelSet) -> label::Set {
+//go:linkname merge_label_sets runtime/pprof.mergeLabelSets
+function merge_label_sets(left: label_pkg::Set, right: LabelSet) -> label_pkg::Set {
     if left.list.length() == 0 {
-        return label::new_set(right.list)
+        return label_pkg::new_set(right.list)
     } else if right.list.length() == 0 {
         return left
     }
@@ -65,7 +69,7 @@ function merge_label_sets(left: label::Set, right: LabelSet) -> label::Set {
     let r_list = right.list
     let mutable l = 0
     let mutable r = 0
-    let mutable result = ([label::Label])::with_capacity(r_list.length())
+    let mutable result = ([label_pkg::Label])::with_capacity(r_list.length())
     while l < l_list.length() and r < r_list.length() {
         when strings::compare(l_list[l].key, r_list[r].key) is {
             -1 => {
@@ -85,9 +89,10 @@ function merge_label_sets(left: label::Set, right: LabelSet) -> label::Set {
     }
     result = result.extend(l_list[l..])
     result = result.extend(r_list[r..])
-    return label::new_set(result)
+    return label_pkg::new_set(result)
 }
 
+//go:linkname labels runtime/pprof.Labels
 // labels takes an even number of strings representing key-value pairs
 // and makes a `LabelSet` containing them.
 // A label overwrites a prior label with the same key.
@@ -98,21 +103,21 @@ export function labels(args: [string]...) -> LabelSet {
     if args.length() % 2 != 0 {
         panic("uneven number of arguments to pprof.Labels")
     }
-    let mutable list = ([label::Label])::with_capacity(args.length() / 2)
+    let mutable list = ([label_pkg::Label])::with_capacity(args.length() / 2)
     let mutable sorted_no_dupes = true
     {
         let mutable i = 0
         while i + 1 < args.length() {
-            list = list.appending(label::Label { key: args[i], value: args[i + 1] })
+            list = list.appending(label_pkg::Label { key: args[i], value: args[i + 1] })
             sorted_no_dupes = sorted_no_dupes and (i < 2 or args[i] > args[i - 2])
             i += 2
         }
     }
     if not sorted_no_dupes {
-        slices::sort_stable_func(list, function(a: label::Label, b: label::Label) -> integer {
+        slices::sort_stable_func(list, function(a: label_pkg::Label, b: label_pkg::Label) -> integer {
             return strings::compare(a.key, b.key)
         })
-        let mutable deduped = ([label::Label])::with_capacity(list.length())
+        let mutable deduped = ([label_pkg::Label])::with_capacity(list.length())
         for (i, lbl) in list {
             if i == 0 or lbl.key != list[i - 1].key {
                 deduped = deduped.appending(lbl)
@@ -125,6 +130,7 @@ export function labels(args: [string]...) -> LabelSet {
     return LabelSet { list: list }
 }
 
+//go:linkname label runtime/pprof.Label
 // label returns the value of the label with the given key on ctx, and a boolean indicating
 // whether that label exists.
 export function label(ctx: context::Context, key: string) -> (string, boolean) {
@@ -137,6 +143,7 @@ export function label(ctx: context::Context, key: string) -> (string, boolean) {
     return ("", false)
 }
 
+//go:linkname for_labels runtime/pprof.ForLabels
 // for_labels invokes f with each label set on the context.
 // The function f should return true to continue iteration or false to stop iteration early.
 export function for_labels(ctx: context::Context, f: (string, string) -> boolean) {

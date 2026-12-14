@@ -7,4 +7,4 @@ module issue26743
 
 import "C" as c
 
-export let mutable v2: c::Uint = any::zero()
+export let mutable v2: c::Uint

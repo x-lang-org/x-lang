@@ -55,7 +55,7 @@ let fix_fix_flag = cmd_fix.flag.string("fix", "", "obsolete; no effect")
 
 function run(mutable ctx: context::Context, mutable cmd: &base::Command, args: [string]) {
     let mutable module_loader = modload::new_loader()
-    let (mutable tool_flags, pkg_args) = tool_flags(cmd, args)
+    let (mutable tool_flags_1, pkg_args) = tool_flags(cmd, args)
     module_loader.init_workfile()
     if cfg::debug_trace != "" {
         let mutable close: () -> Error = nil
@@ -77,7 +77,7 @@ function run(mutable ctx: context::Context, mutable cmd: &base::Command, args: [
     (ctx, span) = trace::start_span(ctx, fmt::sprint("Running ", cmd.name(), " command"))
     defer span.done()
     work::build_init(module_loader)
-    work::vet_explicit = tool_flags.length() > 0
+    work::vet_explicit = tool_flags_1.length() > 0
     let mutable apply_fixes = false
     if cmd.name() == "fix" or *vet_fix_flag {
         if json_flag {
@@ -85,9 +85,9 @@ function run(mutable ctx: context::Context, mutable cmd: &base::Command, args: [
                 base::fatalf("-json and -diff cannot be used together")
             }
         } else {
-            tool_flags = tool_flags.appending("-fix")
+            tool_flags_1 = tool_flags_1.appending("-fix")
             if diff_flag {
-                tool_flags = tool_flags.appending("-diff")
+                tool_flags_1 = tool_flags_1.appending("-diff")
                 work::vet_handle_stdout = copy_and_detect_diff
             } else {
                 apply_fixes = true
@@ -98,7 +98,7 @@ function run(mutable ctx: context::Context, mutable cmd: &base::Command, args: [
         }
     } else {
         if not json_flag {
-            tool_flags = tool_flags.appending("-json")
+            tool_flags_1 = tool_flags_1.appending("-json")
             work::vet_handle_stdout = print_json_diagnostics
         }
         if diff_flag {
@@ -111,7 +111,7 @@ function run(mutable ctx: context::Context, mutable cmd: &base::Command, args: [
             fmt::fprintf(os::stderr, "go %s: to enable the buildtag check, use -buildtag\n", cmd.name())
         }
     }
-    work::vet_flags = tool_flags
+    work::vet_flags = tool_flags_1
     let pkg_opts = load::PackageOpts { mod_resolve_tests: true }
     let pkgs = load::packages_and_errors(module_loader, ctx, pkg_opts, pkg_args)
     load::check_package_errors(pkgs)
@@ -274,7 +274,7 @@ function print_json_diagnostics(r: io::Reader) -> Error {
     return nil
 }
 
-let mutable stdouterr_mu = sync::Mutex {}
+let mutable stdouterr_mu: sync::Mutex
 
 function print_json_diagnostic(analyzer: string, diag: JsonDiagnostic) {
     stdouterr_mu.lock()

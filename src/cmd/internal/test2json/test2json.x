@@ -132,13 +132,13 @@ export function (mutable c: &Converter).set_failed_build(pkg_id: string) {
     c.failed_build = pkg_id
 }
 
-const MARK_FRAMING: byte = 'V' & ~('@' as character)
+const MARK_FRAMING: byte = 'V' & ~'@'
 
-const MARK_ERR_BEGIN: byte = 'O' & ~('@' as character)
+const MARK_ERR_BEGIN: byte = 'O' & ~'@'
 
-const MARK_ERR_END: byte = 'N' & ~('@' as character)
+const MARK_ERR_END: byte = 'N' & ~'@'
 
-const MARK_ESCAPE: byte = '[' & ~('@' as character)
+const MARK_ESCAPE: byte = '[' & ~'@'
 
 // printed by test on successful run.
 let big_pass = "PASS" as [byte]

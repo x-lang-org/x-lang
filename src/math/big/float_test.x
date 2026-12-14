@@ -11,6 +11,7 @@ import math
 import strconv
 import strings
 import testing
+import unsafe as _
 
 function (mutable x: &FloatValue).uint64_inner() -> uint64 {
     let (u, acc) = x.uint64()
@@ -28,18 +29,19 @@ function (mutable x: &FloatValue).int64_inner() -> int64 {
     return i
 }
 
+//go:linkname test_float_zero_value math/big.TestFloatZeroValue
 export function test_float_zero_value(mutable t: &testing::T) {
     let mutable x = FloatValue {}
     {
         let s = x.text('f', 1)
         if s != "0.0" {
-            t.common.errorf("zero value = %s; want 0.0", s)
+            t.errorf("zero value = %s; want 0.0", s)
         }
     }
     {
         let prec = x.prec()
         if prec != 0 {
-            t.common.errorf("prec = %d; want 0", prec)
+            t.errorf("prec = %d; want 0", prec)
         }
     }
     let make = function(x: integer) -> &FloatValue {
@@ -55,105 +57,105 @@ export function test_float_zero_value(mutable t: &testing::T) {
         y: 0,
         want: 0,
         opname: '+',
-        op: &FloatValue::add,
+        op: (&FloatValue)::add,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 1,
         y: 2,
         want: 3,
         opname: '+',
-        op: &FloatValue::add,
+        op: (&FloatValue)::add,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 1,
         x: 2,
         y: 0,
         want: 2,
         opname: '+',
-        op: &FloatValue::add,
+        op: (&FloatValue)::add,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 2,
         x: 0,
         y: 1,
         want: 1,
         opname: '+',
-        op: &FloatValue::add,
+        op: (&FloatValue)::add,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 0,
         y: 0,
         want: 0,
         opname: '-',
-        op: &FloatValue::sub,
+        op: (&FloatValue)::sub,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 1,
         y: 2,
         want: -1,
         opname: '-',
-        op: &FloatValue::sub,
+        op: (&FloatValue)::sub,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 1,
         x: 2,
         y: 0,
         want: 2,
         opname: '-',
-        op: &FloatValue::sub,
+        op: (&FloatValue)::sub,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 2,
         x: 0,
         y: 1,
         want: -1,
         opname: '-',
-        op: &FloatValue::sub,
+        op: (&FloatValue)::sub,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 0,
         y: 0,
         want: 0,
         opname: '*',
-        op: &FloatValue::mul,
+        op: (&FloatValue)::mul,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 1,
         y: 2,
         want: 2,
         opname: '*',
-        op: &FloatValue::mul,
+        op: (&FloatValue)::mul,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 1,
         x: 2,
         y: 0,
         want: 0,
         opname: '*',
-        op: &FloatValue::mul,
+        op: (&FloatValue)::mul,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 2,
         x: 0,
         y: 1,
         want: 0,
         opname: '*',
-        op: &FloatValue::mul,
+        op: (&FloatValue)::mul,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 2,
         y: 1,
         want: 2,
         opname: '/',
-        op: &FloatValue::quo,
+        op: (&FloatValue)::quo,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 1,
         x: 2,
         y: 0,
         want: 0,
         opname: '/',
-        op: &FloatValue::quo,
+        op: (&FloatValue)::quo,
     }, struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 2,
         x: 0,
         y: 1,
         want: 0,
         opname: '/',
-        op: &FloatValue::quo,
+        op: (&FloatValue)::quo,
     }] {
         let mutable z = make(test.z)
         test.op(z, make(test.x), make(test.y))
@@ -162,11 +164,12 @@ export function test_float_zero_value(mutable t: &testing::T) {
             got = z.int64_inner() as integer
         }
         if got != test.want {
-            t.common.errorf("%d %c %d = %d; want %d", test.x, test.opname, test.y, got, test.want)
+            t.errorf("%d %c %d = %d; want %d", test.x, test.opname, test.y, got, test.want)
         }
     }
 }
 
+//go:linkname make_float math/big.makeFloat
 function make_float(s: string) -> &FloatValue {
     let (x, _, err) = parse_float(s, 0, 1000, TO_NEAREST_EVEN)
     if err != nil {
@@ -175,6 +178,7 @@ function make_float(s: string) -> &FloatValue {
     return x
 }
 
+//go:linkname test_float_set_prec math/big.TestFloatSetPrec
 export function test_float_set_prec(mutable t: &testing::T) {
     for test in [
         struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "0", prec: 0, want: "0", acc: EXACT },
@@ -200,19 +204,20 @@ export function test_float_set_prec(mutable t: &testing::T) {
         {
             let got = x.prec()
             if got != prec {
-                t.common.errorf("%s.SetPrec(%d).Prec() == %d; want %d", test.x, test.prec, got, prec)
+                t.errorf("%s.SetPrec(%d).Prec() == %d; want %d", test.x, test.prec, got, prec)
             }
         }
         {
             let got = x.string()
             let acc = x.acc()
             if got != test.want or acc != test.acc {
-                t.common.errorf("%s.SetPrec(%d) = %s (%s); want %s (%s)", test.x, test.prec, got, acc, test.want, test.acc)
+                t.errorf("%s.SetPrec(%d) = %s (%s); want %s (%s)", test.x, test.prec, got, acc, test.want, test.acc)
             }
         }
     }
 }
 
+//go:linkname test_float_min_prec math/big.TestFloatMinPrec
 export function test_float_min_prec(mutable t: &testing::T) {
     const MAX = 100
     for test in [
@@ -232,12 +237,13 @@ export function test_float_min_prec(mutable t: &testing::T) {
         {
             let got = x.min_prec()
             if got != test.want {
-                t.common.errorf("%s.MinPrec() = %d; want %d", test.x, got, test.want)
+                t.errorf("%s.MinPrec() = %d; want %d", test.x, got, test.want)
             }
         }
     }
 }
 
+//go:linkname test_float_sign math/big.TestFloatSign
 export function test_float_sign(mutable t: &testing::T) {
     for test in [
         struct { x: string, s: integer } { x: "-Inf", s: -1 },
@@ -250,7 +256,7 @@ export function test_float_sign(mutable t: &testing::T) {
         let mutable x = make_float(test.x)
         let s = x.sign()
         if s != test.s {
-            t.common.errorf("%s.Sign() = %d; want %d", test.x, s, test.s)
+            t.errorf("%s.Sign() = %d; want %d", test.x, s, test.s)
         }
     }
 }
@@ -268,6 +274,7 @@ function alike64(x: float, y: float) -> boolean {
     return x == y and math::signbit(x) == math::signbit(y)
 }
 
+//go:linkname test_float_mant_exp math/big.TestFloatMantExp
 export function test_float_mant_exp(mutable t: &testing::T) {
     for test in [
         struct { x: string, mant: string, exp: integer } { x: "0", mant: "0", exp: 0 },
@@ -285,27 +292,29 @@ export function test_float_mant_exp(mutable t: &testing::T) {
         let mutable m = &FloatValue {}
         let e = x.mant_exp(m)
         if not alike(m, mant) or e != test.exp {
-            t.common.errorf("%s.MantExp() = %s, %d; want %s, %d", test.x, m.text('g', 10), e, test.mant, test.exp)
+            t.errorf("%s.MantExp() = %s, %d; want %s, %d", test.x, m.text('g', 10), e, test.mant, test.exp)
         }
     }
 }
 
+//go:linkname test_float_mant_exp_aliasing math/big.TestFloatMantExpAliasing
 export function test_float_mant_exp_aliasing(mutable t: &testing::T) {
     let mutable x = make_float("0.5p10")
     {
         let e = x.mant_exp(x)
         if e != 10 {
-            t.common.fatalf("Float.MantExp aliasing error: got %d; want 10", e)
+            t.fatalf("Float.MantExp aliasing error: got %d; want 10", e)
         }
     }
     {
         let mutable want = make_float("0.5")
         if not alike(x, want) {
-            t.common.fatalf("Float.MantExp aliasing error: got %s; want %s", x.text('g', 10), want.text('g', 10))
+            t.fatalf("Float.MantExp aliasing error: got %s; want %s", x.text('g', 10), want.text('g', 10))
         }
     }
 }
 
+//go:linkname test_float_set_mant_exp math/big.TestFloatSetMantExp
 export function test_float_set_mant_exp(mutable t: &testing::T) {
     for test in [
         struct { frac: string, exp: integer, z: string } { frac: "0", exp: 0, z: "0" },
@@ -330,15 +339,16 @@ export function test_float_set_mant_exp(mutable t: &testing::T) {
         let mutable z = FloatValue {}
         z.set_mant_exp(frac, test.exp)
         if not alike(&z, want) {
-            t.common.errorf("SetMantExp(%s, %d) = %s; want %s", test.frac, test.exp, z.text('g', 10), test.z)
+            t.errorf("SetMantExp(%s, %d) = %s; want %s", test.frac, test.exp, z.text('g', 10), test.z)
         }
         let mant = &FloatValue {}
         if z.set_mant_exp(mant, want.mant_exp(mant)).cmp(want) != 0 {
-            t.common.errorf("Inverse property not satisfied: got %s; want %s", z.text('g', 10), test.z)
+            t.errorf("Inverse property not satisfied: got %s; want %s", z.text('g', 10), test.z)
         }
     }
 }
 
+//go:linkname test_float_predicates math/big.TestFloatPredicates
 export function test_float_predicates(mutable t: &testing::T) {
     for test in [
         struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-Inf", sign: -1, signbit: true, inf: true },
@@ -352,24 +362,25 @@ export function test_float_predicates(mutable t: &testing::T) {
         {
             let got = x.signbit()
             if got != test.signbit {
-                t.common.errorf("(%s).Signbit() = %v; want %v", test.x, got, test.signbit)
+                t.errorf("(%s).Signbit() = %v; want %v", test.x, got, test.signbit)
             }
         }
         {
             let got = x.sign()
             if got != test.sign {
-                t.common.errorf("(%s).Sign() = %d; want %d", test.x, got, test.sign)
+                t.errorf("(%s).Sign() = %d; want %d", test.x, got, test.sign)
             }
         }
         {
             let got = x.is_inf()
             if got != test.inf {
-                t.common.errorf("(%s).IsInf() = %v; want %v", test.x, got, test.inf)
+                t.errorf("(%s).IsInf() = %v; want %v", test.x, got, test.inf)
             }
         }
     }
 }
 
+//go:linkname test_float_is_int math/big.TestFloatIsInt
 export function test_float_is_int(mutable t: &testing::T) {
     for test in [
         "0 int", "-0 int", "1 int", "-1 int", "0.5", "1.23", "1.23e1", "1.23e2 int",
@@ -380,12 +391,13 @@ export function test_float_is_int(mutable t: &testing::T) {
         {
             let got = make_float(s).is_int()
             if got != want {
-                t.common.errorf("%s.IsInt() == %t", s, got)
+                t.errorf("%s.IsInt() == %t", s, got)
             }
         }
     }
 }
 
+//go:linkname from_binary math/big.fromBinary
 function from_binary(s: string) -> int64 {
     let (x, err) = strconv::parse_int(s, 2, 64)
     if err != nil {
@@ -394,10 +406,12 @@ function from_binary(s: string) -> int64 {
     return x
 }
 
+//go:linkname to_binary math/big.toBinary
 function to_binary(x: int64) -> string {
     return strconv::format_int(x, 2)
 }
 
+//go:linkname test_float_round_inner math/big.testFloatRound
 function test_float_round_inner(mutable t: &testing::T, x: int64, r: int64, prec: uint, mode: RoundingMode) {
     let mutable ok: boolean = false
     when mode is {
@@ -429,7 +443,7 @@ function test_float_round_inner(mutable t: &testing::T, x: int64, r: int64, prec
         }
     }
     if not ok {
-        t.common.fatalf("incorrect test data for prec = %d, %s: x = %s, r = %s", prec, mode, to_binary(x), to_binary(r))
+        t.fatalf("incorrect test data for prec = %d, %s: x = %s, r = %s", prec, mode, to_binary(x), to_binary(r))
     }
     let mutable a = EXACT
     when {
@@ -445,21 +459,22 @@ function test_float_round_inner(mutable t: &testing::T, x: int64, r: int64, prec
     let p1 = f.prec()
     let a1 = f.acc()
     if r1 != r or p1 != prec or a1 != a {
-        t.common.errorf("round %s (%d bits, %s) incorrect: got %s (%d bits, %s); want %s (%d bits, %s)", to_binary(x), prec, mode, to_binary(r1), p1, a1, to_binary(r), prec, a)
+        t.errorf("round %s (%d bits, %s) incorrect: got %s (%d bits, %s); want %s (%d bits, %s)", to_binary(x), prec, mode, to_binary(r1), p1, a1, to_binary(r), prec, a)
         return
     }
     let mutable g = (&FloatValue {}).set_mode(mode).set_prec(prec).set_int64(x)
     if not alike(g, f) {
-        t.common.errorf("round %s (%d bits, %s) not symmetric: got %s and %s; want %s", to_binary(x), prec, mode, to_binary(g.int64_inner()), to_binary(r1), to_binary(r))
+        t.errorf("round %s (%d bits, %s) not symmetric: got %s and %s; want %s", to_binary(x), prec, mode, to_binary(g.int64_inner()), to_binary(r1), to_binary(r))
         return
     }
     let mutable h = (&FloatValue {}).set_mode(mode).set_prec(prec).set(f)
     if not alike(h, f) {
-        t.common.errorf("round %s (%d bits, %s) not idempotent: got %s and %s; want %s", to_binary(x), prec, mode, to_binary(h.int64_inner()), to_binary(r1), to_binary(r))
+        t.errorf("round %s (%d bits, %s) not idempotent: got %s and %s; want %s", to_binary(x), prec, mode, to_binary(h.int64_inner()), to_binary(r1), to_binary(r))
         return
     }
 }
 
+//go:linkname test_float_round math/big.TestFloatRound
 // test_float_round tests basic rounding.
 export function test_float_round(t: &testing::T) {
     for test in [struct { prec: uint, x: string, zero: string, neven: string, naway: string, away: string } {
@@ -928,6 +943,7 @@ export function test_float_round(t: &testing::T) {
     }
 }
 
+//go:linkname test_float_round24 math/big.TestFloatRound24
 // test_float_round24 tests that rounding a float64 to 24 bits
 // matches IEEE 754 rounding to nearest when converting a
 // float64 to a float32 (excluding denormal numbers).
@@ -941,13 +957,14 @@ export function test_float_round24(mutable t: &testing::T) {
             let (got, _) = f.float32()
             let want = x as float32
             if got != want {
-                t.common.errorf("Round(%g, 24) = %g; want %g", x, got, want)
+                t.errorf("Round(%g, 24) = %g; want %g", x, got, want)
             }
             d += 1
         }
     }
 }
 
+//go:linkname test_float_set_uint64 math/big.TestFloatSetUint64
 export function test_float_set_uint64(mutable t: &testing::T) {
     for want in [0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 64) - 1] {
         let mutable f = FloatValue {}
@@ -955,7 +972,7 @@ export function test_float_set_uint64(mutable t: &testing::T) {
         {
             let got = f.uint64_inner()
             if got != want {
-                t.common.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
+                t.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
             }
         }
     }
@@ -968,13 +985,14 @@ export function test_float_set_uint64(mutable t: &testing::T) {
             let got = f.uint64_inner()
             let want = X & ~((1 << (64 - prec)) - 1)
             if got != want {
-                t.common.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
+                t.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
             }
             prec += 1
         }
     }
 }
 
+//go:linkname test_float_set_int64 math/big.TestFloatSetInt64
 export function test_float_set_int64(mutable t: &testing::T) {
     for want in [0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 63) - 1] {
         for i in 0..<([integer; 2])::zero().length() {
@@ -986,7 +1004,7 @@ export function test_float_set_int64(mutable t: &testing::T) {
             {
                 let got = f.int64_inner()
                 if got != want {
-                    t.common.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
+                    t.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
                 }
             }
         }
@@ -1000,13 +1018,14 @@ export function test_float_set_int64(mutable t: &testing::T) {
             let got = f.int64_inner()
             let want = X & ~((1 << (63 - prec)) - 1)
             if got != want {
-                t.common.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
+                t.errorf("got %#x (%s); want %#x", got, f.text('p', 0), want)
             }
             prec += 1
         }
     }
 }
 
+//go:linkname test_float_set_float64 math/big.TestFloatSetFloat64
 export function test_float_set_float64(mutable t: &testing::T) {
     for want in [
         0, 1, 2, 12345, 1e10, 1e100, 3.14159265e10, 2.718281828e-123, 1.0 / 3, math::MAX_FLOAT32,
@@ -1022,7 +1041,7 @@ export function test_float_set_float64(mutable t: &testing::T) {
             {
                 let (got, acc) = f.float64()
                 if got != want or acc != EXACT {
-                    t.common.errorf("got %g (%s, %s); want %g (Exact)", got, f.text('p', 0), acc, want)
+                    t.errorf("got %g (%s, %s); want %g (Exact)", got, f.text('p', 0), acc, want)
                 }
             }
         }
@@ -1036,7 +1055,7 @@ export function test_float_set_float64(mutable t: &testing::T) {
             let (got, _) = f.float64()
             let want = (X & ~((1 << (52 - prec)) - 1)) as float
             if got != want {
-                t.common.errorf("got %g (%s); want %g", got, f.text('p', 0), want)
+                t.errorf("got %g (%s); want %g", got, f.text('p', 0), want)
             }
             prec += 1
         }
@@ -1045,15 +1064,16 @@ export function test_float_set_float64(mutable t: &testing::T) {
         {
             let (p, ok) = try_as<ErrNaN>(recover())
             if not ok {
-                t.common.errorf("got %v; want ErrNaN panic", p)
+                t.errorf("got %v; want ErrNaN panic", p)
             }
         }
     }()
     let mutable f = FloatValue {}
     f.set_float64(math::nan())
-    t.common.errorf("got %s; want ErrNaN panic", f.text('p', 0))
+    t.errorf("got %s; want ErrNaN panic", f.text('p', 0))
 }
 
+//go:linkname test_float_set_int math/big.TestFloatSetInt
 export function test_float_set_int(mutable t: &testing::T) {
     for want in [
         "0", "1", "-1", "1234567890", "123456789012345678901234567890",
@@ -1062,7 +1082,7 @@ export function test_float_set_int(mutable t: &testing::T) {
         let mutable x = Int {}
         let (_, ok) = x.set_string(want, 0)
         if not ok {
-            t.common.errorf("invalid integer %s", want)
+            t.errorf("invalid integer %s", want)
             continue
         }
         let mutable n = x.bit_len()
@@ -1074,16 +1094,17 @@ export function test_float_set_int(mutable t: &testing::T) {
         {
             let prec = f.prec()
             if prec != n as uint {
-                t.common.errorf("got prec = %d; want %d", prec, n)
+                t.errorf("got prec = %d; want %d", prec, n)
             }
         }
         let got = f.text('g', 100)
         if got != want {
-            t.common.errorf("got %s (%s); want %s", got, f.text('p', 0), want)
+            t.errorf("got %s (%s); want %s", got, f.text('p', 0), want)
         }
     }
 }
 
+//go:linkname test_float_set_rat math/big.TestFloatSetRat
 export function test_float_set_rat(mutable t: &testing::T) {
     for want in [
         "0", "1", "-1", "1234567890", "123456789012345678901234567890",
@@ -1093,7 +1114,7 @@ export function test_float_set_rat(mutable t: &testing::T) {
         let mutable x = Rat {}
         let (_, ok) = x.set_string(want)
         if not ok {
-            t.common.errorf("invalid fraction %s", want)
+            t.errorf("invalid fraction %s", want)
             continue
         }
         let mutable n = max(x.num().bit_len(), x.denom().bit_len())
@@ -1108,16 +1129,17 @@ export function test_float_set_rat(mutable t: &testing::T) {
         {
             let prec = f1.prec()
             if prec != n as uint {
-                t.common.errorf("got prec = %d; want %d", prec, n)
+                t.errorf("got prec = %d; want %d", prec, n)
             }
         }
         let got = f2.text('g', 100)
         if got != want {
-            t.common.errorf("got %s (%s); want %s", got, f2.text('p', 0), want)
+            t.errorf("got %s (%s); want %s", got, f2.text('p', 0), want)
         }
     }
 }
 
+//go:linkname test_float_set_inf math/big.TestFloatSetInf
 export function test_float_set_inf(mutable t: &testing::T) {
     let mutable f = FloatValue {}
     for test in [struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 0, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 0, want: "-Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 10, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 30, want: "-Inf" }] {
@@ -1125,12 +1147,13 @@ export function test_float_set_inf(mutable t: &testing::T) {
         {
             let got = x.string()
             if got != test.want or x.prec() != test.prec {
-                t.common.errorf("SetInf(%v) = %s (prec = %d); want %s (prec = %d)", test.signbit, got, x.prec(), test.want, test.prec)
+                t.errorf("SetInf(%v) = %s (prec = %d); want %s (prec = %d)", test.signbit, got, x.prec(), test.want, test.prec)
             }
         }
     }
 }
 
+//go:linkname test_float_uint64 math/big.TestFloatUint64
 export function test_float_uint64(mutable t: &testing::T) {
     for test in [
         struct { x: string, out: uint64, acc: Accuracy } { x: "-Inf", out: 0, acc: ABOVE },
@@ -1152,11 +1175,12 @@ export function test_float_uint64(mutable t: &testing::T) {
         let mutable x = make_float(test.x)
         let (out, acc) = x.uint64()
         if out != test.out or acc != test.acc {
-            t.common.errorf("%s: got %d (%s); want %d (%s)", test.x, out, acc, test.out, test.acc)
+            t.errorf("%s: got %d (%s); want %d (%s)", test.x, out, acc, test.out, test.acc)
         }
     }
 }
 
+//go:linkname test_float_int64 math/big.TestFloatInt64
 export function test_float_int64(mutable t: &testing::T) {
     for test in [
         struct { x: string, out: int64, acc: Accuracy } { x: "-Inf", out: math::MIN_INT64, acc: ABOVE },
@@ -1188,11 +1212,12 @@ export function test_float_int64(mutable t: &testing::T) {
         let mutable x = make_float(test.x)
         let (out, acc) = x.int64()
         if out != test.out or acc != test.acc {
-            t.common.errorf("%s: got %d (%s); want %d (%s)", test.x, out, acc, test.out, test.acc)
+            t.errorf("%s: got %d (%s); want %d (%s)", test.x, out, acc, test.out, test.acc)
         }
     }
 }
 
+//go:linkname test_float_float32 math/big.TestFloatFloat32
 export function test_float_float32(mutable t: &testing::T) {
     for test in [
         struct { x: string, out: float32, acc: Accuracy } { x: "0", out: 0, acc: EXACT },
@@ -1266,18 +1291,18 @@ export function test_float_float32(mutable t: &testing::T) {
                 {
                     let (f, err) = strconv::parse_float(tx, 32)
                     if err == nil and not alike32(f as float32, tout) {
-                        t.common.errorf("%s: got %g; want %g (incorrect test data)", tx, f, tout)
+                        t.errorf("%s: got %g; want %g (incorrect test data)", tx, f, tout)
                     }
                 }
                 let mutable x = make_float(tx)
                 let (out, acc) = x.float32()
                 if not alike32(out, tout) or acc != tacc {
-                    t.common.errorf("%s: got %g (%#08x, %s); want %g (%#08x, %s)", tx, out, math::float32bits(out), acc, test.out, math::float32bits(test.out), tacc)
+                    t.errorf("%s: got %g (%#08x, %s); want %g (%#08x, %s)", tx, out, math::float32bits(out), acc, test.out, math::float32bits(test.out), tacc)
                 }
                 let mutable x2 = FloatValue {}
                 let (out2, acc2) = x2.set_float64(out as float).float32()
                 if not alike32(out2, out) or acc2 != EXACT {
-                    t.common.errorf("idempotency test: got %g (%s); want %g (Exact)", out2, acc2, out)
+                    t.errorf("idempotency test: got %g (%s); want %g (Exact)", out2, acc2, out)
                 }
                 i += 1
             }
@@ -1285,6 +1310,7 @@ export function test_float_float32(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_float64 math/big.TestFloatFloat64
 export function test_float_float64(mutable t: &testing::T) {
     const SMALLEST_NORMAL_FLOAT64 = 2.2250738585072014e-308
     for test in [
@@ -1352,18 +1378,18 @@ export function test_float_float64(mutable t: &testing::T) {
                 {
                     let (f, err) = strconv::parse_float(tx, 64)
                     if err == nil and not alike64(f, tout) {
-                        t.common.errorf("%s: got %g; want %g (incorrect test data)", tx, f, tout)
+                        t.errorf("%s: got %g; want %g (incorrect test data)", tx, f, tout)
                     }
                 }
                 let mutable x = make_float(tx)
                 let (out, acc) = x.float64()
                 if not alike64(out, tout) or acc != tacc {
-                    t.common.errorf("%s: got %g (%#016x, %s); want %g (%#016x, %s)", tx, out, math::float64bits(out), acc, test.out, math::float64bits(test.out), tacc)
+                    t.errorf("%s: got %g (%#016x, %s); want %g (%#016x, %s)", tx, out, math::float64bits(out), acc, test.out, math::float64bits(test.out), tacc)
                 }
                 let mutable x2 = FloatValue {}
                 let (out2, acc2) = x2.set_float64(out).float64()
                 if not alike64(out2, out) or acc2 != EXACT {
-                    t.common.errorf("idempotency test: got %g (%s); want %g (Exact)", out2, acc2, out)
+                    t.errorf("idempotency test: got %g (%s); want %g (Exact)", out2, acc2, out)
                 }
                 i += 1
             }
@@ -1371,6 +1397,7 @@ export function test_float_float64(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_int math/big.TestFloatInt
 export function test_float_int(mutable t: &testing::T) {
     for test in [
         struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0", acc: EXACT },
@@ -1398,7 +1425,7 @@ export function test_float_int(mutable t: &testing::T) {
             got = res.string()
         }
         if got != test.want or acc != test.acc {
-            t.common.errorf("%s: got %s (%s); want %s (%s)", test.x, got, acc, test.want, test.acc)
+            t.errorf("%s: got %s (%s); want %s (%s)", test.x, got, acc, test.want, test.acc)
         }
     }
     for f in ["0", "1", "-1", "1234"] {
@@ -1407,12 +1434,13 @@ export function test_float_int(mutable t: &testing::T) {
         {
             let (res, _) = x.int(i)
             if res != i {
-                t.common.errorf("(%s).Int is not using supplied *Int", f)
+                t.errorf("(%s).Int is not using supplied *Int", f)
             }
         }
     }
 }
 
+//go:linkname test_float_rat math/big.TestFloatRat
 export function test_float_rat(mutable t: &testing::T) {
     for test in [
         struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0/1", acc: EXACT },
@@ -1437,17 +1465,17 @@ export function test_float_rat(mutable t: &testing::T) {
             got = res.string()
         }
         if got != test.want {
-            t.common.errorf("%s: got %s; want %s", test.x, got, test.want)
+            t.errorf("%s: got %s; want %s", test.x, got, test.want)
             continue
         }
         if acc != test.acc {
-            t.common.errorf("%s: got %s; want %s", test.x, acc, test.acc)
+            t.errorf("%s: got %s; want %s", test.x, acc, test.acc)
             continue
         }
         if res != nil {
             let mutable got = (&FloatValue {}).set_prec(64).set_rat(res)
             if got.cmp(x) != 0 {
-                t.common.errorf("%s: got %s; want %s", test.x, got, x)
+                t.errorf("%s: got %s; want %s", test.x, got, x)
             }
         }
     }
@@ -1457,27 +1485,29 @@ export function test_float_rat(mutable t: &testing::T) {
         {
             let (res, _) = x.rat(r)
             if res != r {
-                t.common.errorf("(%s).Rat is not using supplied *Rat", f)
+                t.errorf("(%s).Rat is not using supplied *Rat", f)
             }
         }
     }
 }
 
+//go:linkname test_float_abs math/big.TestFloatAbs
 export function test_float_abs(mutable t: &testing::T) {
     for test in ["0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf"] {
         let p = make_float(test)
         let mutable a = (&FloatValue {}).abs(p)
         if not alike(a, p) {
-            t.common.errorf("%s: got %s; want %s", test, a.text('g', 10), test)
+            t.errorf("%s: got %s; want %s", test, a.text('g', 10), test)
         }
         let n = make_float("-" + test)
         a.abs(n)
         if not alike(a, p) {
-            t.common.errorf("-%s: got %s; want %s", test, a.text('g', 10), test)
+            t.errorf("-%s: got %s; want %s", test, a.text('g', 10), test)
         }
     }
 }
 
+//go:linkname test_float_neg math/big.TestFloatNeg
 export function test_float_neg(mutable t: &testing::T) {
     for test in ["0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf"] {
         let mutable p1 = make_float(test)
@@ -1485,14 +1515,15 @@ export function test_float_neg(mutable t: &testing::T) {
         let mutable n2 = (&FloatValue {}).neg(p1)
         let mutable p2 = (&FloatValue {}).neg(n2)
         if not alike(n2, n1) {
-            t.common.errorf("%s: got %s; want %s", test, n2.text('g', 10), n1.text('g', 10))
+            t.errorf("%s: got %s; want %s", test, n2.text('g', 10), n1.text('g', 10))
         }
         if not alike(p2, p1) {
-            t.common.errorf("%s: got %s; want %s", test, p2.text('g', 10), p1.text('g', 10))
+            t.errorf("%s: got %s; want %s", test, p2.text('g', 10), p1.text('g', 10))
         }
     }
 }
 
+//go:linkname test_float_inc math/big.TestFloatInc
 export function test_float_inc(mutable t: &testing::T) {
     const N = 10
     for prec in prec_list {
@@ -1511,18 +1542,21 @@ export function test_float_inc(mutable t: &testing::T) {
             }
         }
         if x.cmp((&FloatValue {}).set_int64(N)) != 0 {
-            t.common.errorf("prec = %d: got %s; want %d", prec, &x, N)
+            t.errorf("prec = %d: got %s; want %d", prec, &x, N)
         }
     }
 }
 
+//go:linkname prec_list math/big.precList
 // Selected precisions with which to run various tests.
-let prec_list: [uint; 20] = [1, 2, 5, 8, 10, 16, 23, 24, 32, 50, 53, 64, 100, 128, 500, 511, 512, 513, 1000, 10000]
+let prec_list = ([uint; 20]) { 1, 2, 5, 8, 10, 16, 23, 24, 32, 50, 53, 64, 100, 128, 500, 511, 512, 513, 1000, 10000 }
 
+//go:linkname bits_list math/big.bitsList
 // Selected bits with which to run various tests.
 // Each entry is a list of bits representing a floating-point number (see fromBits).
-let bits_list: [Bits; 8] = [[], [0], [1], [-1], [10], [-10], [100, 10, 1], [0, -1, -2, -10]]
+let bits_list = ([Bits; 8]) { [], [0], [1], [-1], [10], [-10], [100, 10, 1], [0, -1, -2, -10] }
 
+//go:linkname test_float_add math/big.TestFloatAdd
 // test_float_add tests Float.Add/Sub by comparing the result of a "manual"
 // addition/subtraction of arguments represented by Bits values with the
 // respective Float addition/subtraction for a variety of precisions
@@ -1534,18 +1568,18 @@ export function test_float_add(mutable t: &testing::T) {
             let y = ybits.float()
             let zbits = xbits.add(ybits)
             let z = zbits.float()
-            for (i, mode) in [TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO] {
+            for (i, mode) in ([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO } {
                 for prec in prec_list {
                     let mutable got = (&FloatValue {}).set_prec(prec).set_mode(mode)
                     got.add(x, y)
                     let mutable want = zbits.round(prec, mode)
                     if got.cmp(want) != 0 {
-                        t.common.errorf("i = %d, prec = %d, %s:\n\t     %s %v\n\t+    %s %v\n\t=    %s\n\twant %s", i, prec, mode, x, xbits, y, ybits, got, want)
+                        t.errorf("i = %d, prec = %d, %s:\n\t     %s %v\n\t+    %s %v\n\t=    %s\n\twant %s", i, prec, mode, x, xbits, y, ybits, got, want)
                     }
                     got.sub(z, x)
                     want = ybits.round(prec, mode)
                     if got.cmp(want) != 0 {
-                        t.common.errorf("i = %d, prec = %d, %s:\n\t     %s %v\n\t-    %s %v\n\t=    %s\n\twant %s", i, prec, mode, z, zbits, x, xbits, got, want)
+                        t.errorf("i = %d, prec = %d, %s:\n\t     %s %v\n\t-    %s %v\n\t=    %s\n\twant %s", i, prec, mode, z, zbits, x, xbits, got, want)
                     }
                 }
             }
@@ -1553,11 +1587,12 @@ export function test_float_add(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_add_round_zero math/big.TestFloatAddRoundZero
 // test_float_add_round_zero tests Float.Add/Sub rounding when the result is exactly zero.
 // x + (-x) or x - x for non-zero x should be +0 in all cases except when
 // the rounding mode is ToNegativeInf in which case it should be -0.
 export function test_float_add_round_zero(mutable t: &testing::T) {
-    for mode in [TO_NEAREST_EVEN, TO_NEAREST_AWAY, TO_ZERO, AWAY_FROM_ZERO, TO_POSITIVE_INF, TO_NEGATIVE_INF] {
+    for mode in ([RoundingMode; 6]) { TO_NEAREST_EVEN, TO_NEAREST_AWAY, TO_ZERO, AWAY_FROM_ZERO, TO_POSITIVE_INF, TO_NEGATIVE_INF } {
         let x = new_float(5.0)
         let y = (&FloatValue {}).neg(x)
         let mutable want = new_float(0.0)
@@ -1567,15 +1602,16 @@ export function test_float_add_round_zero(mutable t: &testing::T) {
         let mutable got = (&FloatValue {}).set_mode(mode)
         got.add(x, y)
         if got.cmp(want) != 0 or got.neg_field != (mode == TO_NEGATIVE_INF) {
-            t.common.errorf("%s:\n\t     %v\n\t+    %v\n\t=    %v\n\twant %v", mode, x, y, got, want)
+            t.errorf("%s:\n\t     %v\n\t+    %v\n\t=    %v\n\twant %v", mode, x, y, got, want)
         }
         got.sub(x, x)
         if got.cmp(want) != 0 or got.neg_field != (mode == TO_NEGATIVE_INF) {
-            t.common.errorf("%v:\n\t     %v\n\t-    %v\n\t=    %v\n\twant %v", mode, x, x, got, want)
+            t.errorf("%v:\n\t     %v\n\t-    %v\n\t=    %v\n\twant %v", mode, x, x, got, want)
         }
     }
 }
 
+//go:linkname test_float_add32 math/big.TestFloatAdd32
 // test_float_add32 tests that Float.Add/Sub of numbers with
 // 24bit mantissa behaves like float32 addition/subtraction
 // (excluding denormal numbers).
@@ -1598,13 +1634,13 @@ export function test_float_add32(mutable t: &testing::T) {
                 let (mutable got, mutable acc) = z.float32()
                 let mutable want = (y0 as float32) + (x0 as float32)
                 if got != want or acc != EXACT {
-                    t.common.errorf("d = %d: %g + %g = %g (%s); want %g (Exact)", d, x0, y0, got, acc, want)
+                    t.errorf("d = %d: %g + %g = %g (%s); want %g (Exact)", d, x0, y0, got, acc, want)
                 }
                 z.sub(z, y)
                 (got, acc) = z.float32()
                 want = (want as float32) - (y0 as float32)
                 if got != want or acc != EXACT {
-                    t.common.errorf("d = %d: %g - %g = %g (%s); want %g (Exact)", d, x0 + y0, y0, got, acc, want)
+                    t.errorf("d = %d: %g - %g = %g (%s); want %g (Exact)", d, x0 + y0, y0, got, acc, want)
                 }
             }
             d += 1
@@ -1612,6 +1648,7 @@ export function test_float_add32(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_add64 math/big.TestFloatAdd64
 // test_float_add64 tests that Float.Add/Sub of numbers with
 // 53bit mantissa behaves like float64 addition/subtraction.
 export function test_float_add64(mutable t: &testing::T) {
@@ -1633,13 +1670,13 @@ export function test_float_add64(mutable t: &testing::T) {
                 let (mutable got, mutable acc) = z.float64()
                 let mutable want = x0 + y0
                 if got != want or acc != EXACT {
-                    t.common.errorf("d = %d: %g + %g = %g (%s); want %g (Exact)", d, x0, y0, got, acc, want)
+                    t.errorf("d = %d: %g + %g = %g (%s); want %g (Exact)", d, x0, y0, got, acc, want)
                 }
                 z.sub(z, y)
                 (got, acc) = z.float64()
                 want -= y0
                 if got != want or acc != EXACT {
-                    t.common.errorf("d = %d: %g - %g = %g (%s); want %g (Exact)", d, x0 + y0, y0, got, acc, want)
+                    t.errorf("d = %d: %g - %g = %g (%s); want %g (Exact)", d, x0 + y0, y0, got, acc, want)
                 }
             }
             d += 1
@@ -1647,6 +1684,7 @@ export function test_float_add64(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_issue20490 math/big.TestIssue20490
 export function test_issue20490(mutable t: &testing::T) {
     let tests: [struct { a: float, b: float }] = [struct { a: float, b: float } { a: 4, b: 1 }, struct { a: float, b: float } { a: -4, b: 1 }, struct { a: float, b: float } { a: 4, b: -1 }, struct { a: float, b: float } { a: -4, b: -1 }]
     for test in tests {
@@ -1655,17 +1693,18 @@ export function test_issue20490(mutable t: &testing::T) {
         let diff = (&FloatValue {}).sub(a, b)
         b.sub(a, b)
         if b.cmp(diff) != 0 {
-            t.common.errorf("got %g - %g = %g; want %g\n", a, new_float(test.b), b, diff)
+            t.errorf("got %g - %g = %g; want %g\n", a, new_float(test.b), b, diff)
         }
         b = new_float(test.b)
         let sum = (&FloatValue {}).add(a, b)
         b.add(a, b)
         if b.cmp(sum) != 0 {
-            t.common.errorf("got %g + %g = %g; want %g\n", a, new_float(test.b), b, sum)
+            t.errorf("got %g + %g = %g; want %g\n", a, new_float(test.b), b, sum)
         }
     }
 }
 
+//go:linkname test_float_mul math/big.TestFloatMul
 // test_float_mul tests Float.Mul/Quo by comparing the result of a "manual"
 // multiplication/division of arguments represented by Bits values with the
 // respective Float multiplication/division for a variety of precisions
@@ -1677,13 +1716,13 @@ export function test_float_mul(mutable t: &testing::T) {
             let y = ybits.float()
             let zbits = xbits.mul(ybits)
             let z = zbits.float()
-            for (i, mode) in [TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO] {
+            for (i, mode) in ([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO } {
                 for prec in prec_list {
                     let mutable got = (&FloatValue {}).set_prec(prec).set_mode(mode)
                     got.mul(x, y)
                     let mutable want = zbits.round(prec, mode)
                     if got.cmp(want) != 0 {
-                        t.common.errorf("i = %d, prec = %d, %s:\n\t     %v %v\n\t*    %v %v\n\t=    %v\n\twant %v", i, prec, mode, x, xbits, y, ybits, got, want)
+                        t.errorf("i = %d, prec = %d, %s:\n\t     %v %v\n\t*    %v %v\n\t=    %v\n\twant %v", i, prec, mode, x, xbits, y, ybits, got, want)
                     }
                     if x.sign() == 0 {
                         continue
@@ -1691,7 +1730,7 @@ export function test_float_mul(mutable t: &testing::T) {
                     got.quo(z, x)
                     want = ybits.round(prec, mode)
                     if got.cmp(want) != 0 {
-                        t.common.errorf("i = %d, prec = %d, %s:\n\t     %v %v\n\t/    %v %v\n\t=    %v\n\twant %v", i, prec, mode, z, zbits, x, xbits, got, want)
+                        t.errorf("i = %d, prec = %d, %s:\n\t     %v %v\n\t/    %v %v\n\t=    %v\n\twant %v", i, prec, mode, z, zbits, x, xbits, got, want)
                     }
                 }
             }
@@ -1699,6 +1738,7 @@ export function test_float_mul(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_mul64 math/big.TestFloatMul64
 // test_float_mul64 tests that Float.Mul/Quo of numbers with
 // 53bit mantissa behaves like float64 multiplication/division.
 export function test_float_mul64(mutable t: &testing::T) {
@@ -1730,7 +1770,7 @@ export function test_float_mul64(mutable t: &testing::T) {
             let (mutable got, _) = z.float64()
             let mutable want = x0 * y0
             if got != want {
-                t.common.errorf("%g * %g = %g; want %g", x0, y0, got, want)
+                t.errorf("%g * %g = %g; want %g", x0, y0, got, want)
             }
             if y0 == 0 {
                 continue
@@ -1739,12 +1779,13 @@ export function test_float_mul64(mutable t: &testing::T) {
             (got, _) = z.float64()
             want /= y0
             if got != want {
-                t.common.errorf("%g / %g = %g; want %g", x0 * y0, y0, got, want)
+                t.errorf("%g / %g = %g; want %g", x0 * y0, y0, got, want)
             }
         }
     }
 }
 
+//go:linkname test_issue6866 math/big.TestIssue6866
 export function test_issue6866(mutable t: &testing::T) {
     for prec in prec_list {
         let two = (&FloatValue {}).set_prec(prec).set_int64(2)
@@ -1762,17 +1803,18 @@ export function test_issue6866(mutable t: &testing::T) {
         p.mul(p, psix)
         z2.sub(two, p)
         if z1.cmp(z2) != 0 {
-            t.common.fatalf("prec %d: got z1 = %v != z2 = %v; want z1 == z2\n", prec, z1, z2)
+            t.fatalf("prec %d: got z1 = %v != z2 = %v; want z1 == z2\n", prec, z1, z2)
         }
         if z1.sign() != 0 {
-            t.common.errorf("prec %d: got z1 = %v; want 0", prec, z1)
+            t.errorf("prec %d: got z1 = %v; want 0", prec, z1)
         }
         if z2.sign() != 0 {
-            t.common.errorf("prec %d: got z2 = %v; want 0", prec, z2)
+            t.errorf("prec %d: got z2 = %v; want 0", prec, z2)
         }
     }
 }
 
+//go:linkname test_float_quo math/big.TestFloatQuo
 export function test_float_quo(mutable t: &testing::T) {
     let preci = 200
     let precf = 20
@@ -1796,10 +1838,10 @@ export function test_float_quo(mutable t: &testing::T) {
             {
                 let got = x.acc()
                 if got != EXACT {
-                    t.common.errorf("got acc = %s; want exact", got)
+                    t.errorf("got acc = %s; want exact", got)
                 }
             }
-            for mode in [TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO] {
+            for mode in ([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO } {
                 {
                     let mutable d = -5
                     while d < 5 {
@@ -1807,7 +1849,7 @@ export function test_float_quo(mutable t: &testing::T) {
                         let mutable got = (&FloatValue {}).set_prec(prec).set_mode(mode).quo(x, y)
                         let want = bits.round(prec, mode)
                         if got.cmp(want) != 0 {
-                            t.common.errorf("i = %d, prec = %d, %s:\n\t     %s\n\t/    %s\n\t=    %s\n\twant %s", i, prec, mode, x, y, got, want)
+                            t.errorf("i = %d, prec = %d, %s:\n\t     %s\n\t/    %s\n\t=    %s\n\twant %s", i, prec, mode, x, y, got, want)
                         }
                         d += 1
                     }
@@ -1818,8 +1860,9 @@ export function test_float_quo(mutable t: &testing::T) {
     }
 }
 
-let long = flag::bool("long", false, "run very long tests")
+let long = flag::bool_val("long", false, "run very long tests")
 
+//go:linkname test_float_quo_smoke math/big.TestFloatQuoSmoke
 // test_float_quo_smoke tests all divisions x/y for values x, y in the range [-n, +n];
 // it serves as a smoke test for basic correctness of division.
 export function test_float_quo_smoke(mutable t: &testing::T) {
@@ -1853,12 +1896,12 @@ export function test_float_quo_smoke(mutable t: &testing::T) {
                                     let mutable c_1 = (&FloatValue {}).set_prec(53).quo(a_1, b_1)
                                     let (cc, acc) = c_1.float64()
                                     if cc != c {
-                                        t.common.errorf("%g/%g = %s; want %.5g\n", a, b, c_1.text('g', 5), c)
+                                        t.errorf("%g/%g = %s; want %.5g\n", a, b, c_1.text('g', 5), c)
                                         bd += 1
                                         continue
                                     }
                                     if acc != EXACT {
-                                        t.common.errorf("%g/%g got %s result; want exact result", a, b, acc)
+                                        t.errorf("%g/%g got %s result; want exact result", a, b, acc)
                                     }
                                     bd += 1
                                 }
@@ -1874,6 +1917,7 @@ export function test_float_quo_smoke(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_arithmetic_special_values math/big.TestFloatArithmeticSpecialValues
 // test_float_arithmetic_special_values tests that Float operations produce the
 // correct results for combinations of zero (±0), finite (±1 and ±2.71828),
 // and infinite (±Inf) operands.
@@ -1892,7 +1936,7 @@ export function test_float_arithmetic_special_values(mutable t: &testing::T) {
                 {
                     let (got, acc) = xx.float64()
                     if got != x or acc != EXACT {
-                        t.common.errorf("Float(%g) == %g (%s)", x, got, acc)
+                        t.errorf("Float(%g) == %g (%s)", x, got, acc)
                     }
                 }
                 for y in args {
@@ -1904,22 +1948,22 @@ export function test_float_arithmetic_special_values(mutable t: &testing::T) {
                         0 => {
                             op = "+"
                             z = x + y
-                            f = &FloatValue::add
+                            f = (&FloatValue)::add
                         }
                         1 => {
                             op = "-"
                             z = x - y
-                            f = &FloatValue::sub
+                            f = (&FloatValue)::sub
                         }
                         2 => {
                             op = "*"
                             z = x * y
-                            f = &FloatValue::mul
+                            f = (&FloatValue)::mul
                         }
                         3 => {
                             op = "/"
                             z = x / y
-                            f = &FloatValue::quo
+                            f = (&FloatValue)::quo
                         }
                         _ => {
                             panic("unreachable")
@@ -1940,17 +1984,17 @@ export function test_float_arithmetic_special_values(mutable t: &testing::T) {
                     }()
                     if math::is_nan(z) {
                         if not errnan {
-                            t.common.errorf("%5g %s %5g = %5s; want ErrNaN panic", x, op, y, got)
+                            t.errorf("%5g %s %5g = %5s; want ErrNaN panic", x, op, y, got)
                         }
                         continue
                     }
                     if errnan {
-                        t.common.errorf("%5g %s %5g panicked with ErrNan; want %5s", x, op, y, want)
+                        t.errorf("%5g %s %5g panicked with ErrNan; want %5s", x, op, y, want)
                         continue
                     }
                     want.set_float64(z)
                     if not alike(got, want) {
-                        t.common.errorf("%5g %s %5g = %5s; want %5s", x, op, y, got, want)
+                        t.errorf("%5g %s %5g = %5s; want %5s", x, op, y, got, want)
                     }
                 }
             }
@@ -1959,6 +2003,7 @@ export function test_float_arithmetic_special_values(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_arithmetic_overflow math/big.TestFloatArithmeticOverflow
 export function test_float_arithmetic_overflow(mutable t: &testing::T) {
     for test in [struct { prec: uint, mode: RoundingMode, op: byte, x: string, y: string, want: string, acc: Accuracy } {
         prec: 4,
@@ -2168,12 +2213,13 @@ export function test_float_arithmetic_overflow(mutable t: &testing::T) {
         {
             let got = z.text('p', 0)
             if got != test.want or z.acc() != test.acc {
-                t.common.errorf("prec = %d (%s): %s %c %s = %s (%s); want %s (%s)", test.prec, test.mode, x.text('p', 0), test.op, y.text('p', 0), got, z.acc(), test.want, test.acc)
+                t.errorf("prec = %d (%s): %s %c %s = %s (%s); want %s (%s)", test.prec, test.mode, x.text('p', 0), test.op, y.text('p', 0), got, z.acc(), test.want, test.acc)
             }
         }
     }
 }
 
+//go:linkname test_float_arithmetic_rounding math/big.TestFloatArithmeticRounding
 // For rounding modes ToNegativeInf and ToPositiveInf, rounding is affected
 // by the sign of the value to be rounded. Test that rounding happens after
 // the sign of a result has been set.
@@ -2291,12 +2337,13 @@ export function test_float_arithmetic_rounding(mutable t: &testing::T) {
         {
             let (got, acc) = z.int64()
             if got != test.want or acc != EXACT {
-                t.common.errorf("%s, %d bits: %d %c %d = %d (%s); want %d (Exact)", test.mode, test.prec, test.x, test.op, test.y, got, acc, test.want)
+                t.errorf("%s, %d bits: %d %c %d = %d (%s); want %d (Exact)", test.mode, test.prec, test.x, test.op, test.y, got, acc, test.want)
             }
         }
     }
 }
 
+//go:linkname test_float_cmp_special_values math/big.TestFloatCmpSpecialValues
 // test_float_cmp_special_values tests that Cmp produces the correct results for
 // combinations of zero (±0), finite (±1 and ±2.71828), and infinite (±Inf)
 // operands.
@@ -2313,7 +2360,7 @@ export function test_float_cmp_special_values(mutable t: &testing::T) {
                 {
                     let (got, acc) = xx.float64()
                     if got != x or acc != EXACT {
-                        t.common.errorf("Float(%g) == %g (%s)", x, got, acc)
+                        t.errorf("Float(%g) == %g (%s)", x, got, acc)
                     }
                 }
                 for y in args {
@@ -2329,7 +2376,7 @@ export function test_float_cmp_special_values(mutable t: &testing::T) {
                         }
                     }
                     if got != want {
-                        t.common.errorf("(%g).Cmp(%g) = %v; want %v", x, y, got, want)
+                        t.errorf("(%g).Cmp(%g) = %v; want %v", x, y, got, want)
                     }
                 }
             }
@@ -2338,6 +2385,7 @@ export function test_float_cmp_special_values(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_float_add math/big.BenchmarkFloatAdd
 export function benchmark_float_add(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     let mutable y = &FloatValue {}
@@ -2359,6 +2407,7 @@ export function benchmark_float_add(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_float_sub math/big.BenchmarkFloatSub
 export function benchmark_float_sub(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     let mutable y = &FloatValue {}

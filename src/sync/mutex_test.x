@@ -15,7 +15,9 @@ import strings
 import sync as .
 import testing
 import time
+import unsafe as _
 
+//go:linkname hammer_semaphore sync.HammerSemaphore
 export function hammer_semaphore(s: &uint32, loops: integer, cdone: Channel<boolean>) {
     {
         let mutable i = 0
@@ -28,6 +30,7 @@ export function hammer_semaphore(s: &uint32, loops: integer, cdone: Channel<bool
     cdone.send(true)
 }
 
+//go:linkname test_semaphore sync.TestSemaphore
 export function test_semaphore(t: &testing::T) {
     let mutable s = &uint32::zero()
     *s = 1
@@ -48,12 +51,14 @@ export function test_semaphore(t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_uncontended_semaphore sync.BenchmarkUncontendedSemaphore
 export function benchmark_uncontended_semaphore(b: &testing::B) {
     let mutable s = &uint32::zero()
     *s = 1
     hammer_semaphore(s, b.n, Channel<boolean>::new(2))
 }
 
+//go:linkname benchmark_contended_semaphore sync.BenchmarkContendedSemaphore
 export function benchmark_contended_semaphore(mutable b: &testing::B) {
     b.stop_timer()
     let mutable s = &uint32::zero()
@@ -67,6 +72,7 @@ export function benchmark_contended_semaphore(mutable b: &testing::B) {
     c.receive()
 }
 
+//go:linkname hammer_mutex sync.HammerMutex
 export function hammer_mutex(mutable m: &Mutex, loops: integer, cdone: Channel<boolean>) {
     {
         let mutable i = 0
@@ -86,22 +92,23 @@ export function hammer_mutex(mutable m: &Mutex, loops: integer, cdone: Channel<b
     cdone.send(true)
 }
 
+//go:linkname test_mutex sync.TestMutex
 export function test_mutex(mutable t: &testing::T) {
     {
         let n = runtime::set_mutex_profile_fraction(1)
         if n != 0 {
-            t.common.logf("got mutexrate %d expected 0", n)
+            t.logf("got mutexrate %d expected 0", n)
         }
     }
     defer runtime::set_mutex_profile_fraction(0)
     let mutable m = &Mutex {}
     m.lock()
     if m.try_lock() {
-        t.common.fatalf("TryLock succeeded with mutex locked")
+        t.fatalf("TryLock succeeded with mutex locked")
     }
     m.unlock()
     if not m.try_lock() {
-        t.common.fatalf("TryLock failed with mutex unlocked")
+        t.fatalf("TryLock failed with mutex unlocked")
     }
     m.unlock()
     let c = Channel<boolean>::new()
@@ -121,6 +128,7 @@ export function test_mutex(mutable t: &testing::T) {
     }
 }
 
+//go:linkname misuse_tests sync.misuseTests
 let misuse_tests: [struct { name: string, f: () -> unit }] = [struct { name: string, f: () -> unit } { name: "Mutex.Unlock", f: function() {
     let mutable mu: Mutex = sync::Mutex {}
     mu.unlock()
@@ -174,15 +182,17 @@ function init() {
     }
 }
 
+//go:linkname test_mutex_misuse sync.TestMutexMisuse
 export function test_mutex_misuse(mutable t: &testing::T) {
     for test in misuse_tests {
         let (out, err) = exec::command(testenv::executable(t), "TESTMISUSE", test.name).combined_output()
         if err == nil or not strings::contains(out as string, "unlocked") {
-            t.common.errorf("%s: did not find failure with message about unlocked lock: %s\n%s\n", test.name, err, out)
+            t.errorf("%s: did not find failure with message about unlocked lock: %s\n%s\n", test.name, err, out)
         }
     }
 }
 
+//go:linkname test_mutex_fairness sync.TestMutexFairness
 export function test_mutex_fairness(mutable t: &testing::T) {
     let mutable mu: Mutex = sync::Mutex {}
     let stop = Channel<boolean>::new()
@@ -218,11 +228,12 @@ export function test_mutex_fairness(mutable t: &testing::T) {
         done.receive() => {
         }
         time::after(10 * time::SECOND).receive() => {
-            t.common.fatalf("can't acquire Mutex in 10 seconds")
+            t.fatalf("can't acquire Mutex in 10 seconds")
         }
     }
 }
 
+//go:linkname benchmark_mutex_uncontended sync.BenchmarkMutexUncontended
 export function benchmark_mutex_uncontended(mutable b: &testing::B) {
     struct PaddedMutex {
         export mutex: Mutex,
@@ -237,6 +248,7 @@ export function benchmark_mutex_uncontended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mutex_inner sync.benchmarkMutex
 function benchmark_mutex_inner(mutable b: &testing::B, slack: boolean, work: boolean) {
     let mutable mu: Mutex = sync::Mutex {}
     if slack {
@@ -262,22 +274,27 @@ function benchmark_mutex_inner(mutable b: &testing::B, slack: boolean, work: boo
     })
 }
 
+//go:linkname benchmark_mutex sync.BenchmarkMutex
 export function benchmark_mutex(b: &testing::B) {
     benchmark_mutex_inner(b, false, false)
 }
 
+//go:linkname benchmark_mutex_slack sync.BenchmarkMutexSlack
 export function benchmark_mutex_slack(b: &testing::B) {
     benchmark_mutex_inner(b, true, false)
 }
 
+//go:linkname benchmark_mutex_work sync.BenchmarkMutexWork
 export function benchmark_mutex_work(b: &testing::B) {
     benchmark_mutex_inner(b, false, true)
 }
 
+//go:linkname benchmark_mutex_work_slack sync.BenchmarkMutexWorkSlack
 export function benchmark_mutex_work_slack(b: &testing::B) {
     benchmark_mutex_inner(b, true, true)
 }
 
+//go:linkname benchmark_mutex_no_spin sync.BenchmarkMutexNoSpin
 export function benchmark_mutex_no_spin(mutable b: &testing::B) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable acc0: uint64 = 0
@@ -285,7 +302,7 @@ export function benchmark_mutex_no_spin(mutable b: &testing::B) {
     b.set_parallelism(4)
     b.run_parallel(function(mutable pb: &testing::PB) {
         let c = Channel<boolean>::new()
-        let mutable data: [uint64; 4096] = ([uint64; 4096])::zero()
+        let mutable data: [uint64; 4 << 10] = ([uint64; 4096])::zero()
         {
             let mutable i = 0
             while pb.next() {
@@ -313,12 +330,13 @@ export function benchmark_mutex_no_spin(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_mutex_spin sync.BenchmarkMutexSpin
 export function benchmark_mutex_spin(mutable b: &testing::B) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable acc0: uint64 = 0
     let mutable acc1: uint64 = 0
     b.run_parallel(function(mutable pb: &testing::PB) {
-        let mutable data: [uint64; 16384] = ([uint64; 16384])::zero()
+        let mutable data: [uint64; 16 << 10] = ([uint64; 16384])::zero()
         {
             let mutable i = 0
             while pb.next() {

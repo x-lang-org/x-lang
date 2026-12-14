@@ -150,9 +150,11 @@ function notetsleepg(n: &Note, ns: int64) -> boolean {
     return ok
 }
 
+//go:linkname before_idle runtime.beforeIdle
 function before_idle(_: int64, _: int64) -> (&G, boolean) {
     return (nil, false)
 }
 
+//go:linkname check_timeouts runtime.checkTimeouts
 function check_timeouts() {
 }

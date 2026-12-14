@@ -28,13 +28,13 @@ export function test_routing_first_segment(mutable t: &testing::T) {
             got = got.appending(seg)
         }
         if not slices::equal(got, test.want) {
-            t.common.errorf("%q: got %v, want %v", test.in, got, test.want)
+            t.errorf("%q: got %v, want %v", test.in, got, test.want)
         }
     }
 }
 
 // TODO: test host and method
-let mutable test_tree: &RoutingNode = nil
+let mutable test_tree: &RoutingNode
 
 function get_test_tree() -> &RoutingNode {
     if test_tree == nil {
@@ -61,7 +61,7 @@ export function test_routing_add_pattern(mutable t: &testing::T) {
     get_test_tree().print(&b, 0)
     let got = b.string()
     if got != want {
-        t.common.errorf("got\n%s\nwant\n%s", got, want)
+        t.errorf("got\n%s\nwant\n%s", got, want)
     }
 }
 
@@ -75,7 +75,7 @@ struct TestCase {
 
 export function test_routing_node_match(mutable t: &testing::T) {
     let test = function(mutable tree: &RoutingNode, tests: [TestCase]) {
-        t.common.helper()
+        t.helper()
         for test in tests {
             let (mutable got_node, got_matches) = tree.match(test.host, test.method, test.path)
             let mutable got = ""
@@ -83,10 +83,10 @@ export function test_routing_node_match(mutable t: &testing::T) {
                 got = got_node.pattern.string()
             }
             if got != test.want_pat {
-                t.common.errorf("%s, %s, %s: got %q, want %q", test.host, test.method, test.path, got, test.want_pat)
+                t.errorf("%s, %s, %s: got %q, want %q", test.host, test.method, test.path, got, test.want_pat)
             }
             if not slices::equal(got_matches, test.want_matches) {
-                t.common.errorf("%s, %s, %s: got matches %v, want %v", test.host, test.method, test.path, got_matches, test.want_matches)
+                t.errorf("%s, %s, %s: got matches %v, want %v", test.host, test.method, test.path, got_matches, test.want_matches)
             }
         }
     }
@@ -168,7 +168,7 @@ export function test_matching_methods(mutable t: &testing::T) {
             test.tree.matching_methods(test.host, test.path, ms)
             let got = strings::join(slices::sorted(maps::keys(ms)), ",")
             if got != test.want {
-                t.common.errorf("got %s, want %s", got, test.want)
+                t.errorf("got %s, want %s", got, test.want)
             }
         })
     }

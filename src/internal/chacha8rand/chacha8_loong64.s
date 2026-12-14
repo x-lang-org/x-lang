@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 DATA	·chachaConst+0x00(SB)/4, $0x61707865

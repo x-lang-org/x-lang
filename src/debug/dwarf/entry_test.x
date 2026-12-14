@@ -17,10 +17,10 @@ export function test_split(mutable t: &testing::T) {
     let mutable r = d.reader()
     let (mutable e, err) = r.next()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if e.tag != TAG_COMPILE_UNIT {
-        t.common.fatalf("bad tag: have %s, want %s", e.tag, TAG_COMPILE_UNIT)
+        t.fatalf("bad tag: have %s, want %s", e.tag, TAG_COMPILE_UNIT)
     }
     // Check that we were able to parse the unknown section offset
     // field, even if we can't figure out its DWARF class.
@@ -29,11 +29,11 @@ export function test_split(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<int64>(f.val)
         if not ok {
-            t.common.fatalf("bad attribute value type: have %T, want int64", f.val)
+            t.fatalf("bad attribute value type: have %T, want int64", f.val)
         }
     }
     if f.class != CLASS_UNKNOWN {
-        t.common.fatalf("bad class: have %s, want %s", f.class, CLASS_UNKNOWN)
+        t.fatalf("bad class: have %s, want %s", f.class, CLASS_UNKNOWN)
     }
 }
 
@@ -46,27 +46,27 @@ struct WantRange {
 
 export function test_reader_seek(t: &testing::T) {
     let mutable want: [WantRange] = [
-        WantRange { pc: 0x40059d, ranges: [[0x40059d, 0x400601]] },
-        WantRange { pc: 0x400600, ranges: [[0x40059d, 0x400601]] },
-        WantRange { pc: 0x400601, ranges: [[0x400601, 0x400611]] },
-        WantRange { pc: 0x4005f0, ranges: [[0x40059d, 0x400601]] },
+        WantRange { pc: 0x40059d, ranges: [([uint64; 2]) { 0x40059d, 0x400601 }] },
+        WantRange { pc: 0x400600, ranges: [([uint64; 2]) { 0x40059d, 0x400601 }] },
+        WantRange { pc: 0x400601, ranges: [([uint64; 2]) { 0x400601, 0x400611 }] },
+        WantRange { pc: 0x4005f0, ranges: [([uint64; 2]) { 0x40059d, 0x400601 }] },
         WantRange { pc: 0x10, ranges: nil }, WantRange { pc: 0x400611, ranges: nil }
     ]
     test_ranges(t, "testdata/line-gcc.elf", want)
-    want = [WantRange { pc: 0x401122, ranges: [[0x401122, 0x401166]] }, WantRange { pc: 0x401165, ranges: [[0x401122, 0x401166]] }, WantRange { pc: 0x401166, ranges: [[0x401166, 0x401179]] }]
+    want = [WantRange { pc: 0x401122, ranges: [([uint64; 2]) { 0x401122, 0x401166 }] }, WantRange { pc: 0x401165, ranges: [([uint64; 2]) { 0x401122, 0x401166 }] }, WantRange { pc: 0x401166, ranges: [([uint64; 2]) { 0x401166, 0x401179 }] }]
     test_ranges(t, "testdata/line-gcc-dwarf5.elf", want)
-    want = [WantRange { pc: 0x401130, ranges: [[0x401130, 0x40117e]] }, WantRange { pc: 0x40117d, ranges: [[0x401130, 0x40117e]] }, WantRange { pc: 0x40117e, ranges: nil }]
+    want = [WantRange { pc: 0x401130, ranges: [([uint64; 2]) { 0x401130, 0x40117e }] }, WantRange { pc: 0x40117d, ranges: [([uint64; 2]) { 0x401130, 0x40117e }] }, WantRange { pc: 0x40117e, ranges: nil }]
     test_ranges(t, "testdata/line-clang-dwarf5.elf", want)
-    want = [WantRange { pc: 0x401126, ranges: [[0x401126, 0x40116a]] }, WantRange { pc: 0x40116a, ranges: [[0x40116a, 0x401180]] }]
+    want = [WantRange { pc: 0x401126, ranges: [([uint64; 2]) { 0x401126, 0x40116a }] }, WantRange { pc: 0x40116a, ranges: [([uint64; 2]) { 0x40116a, 0x401180 }] }]
     test_ranges(t, "testdata/line-gcc-zstd.elf", want)
 }
 
 export function test_ranges_section(t: &testing::T) {
     let want: [WantRange] = [
-        WantRange { pc: 0x400500, ranges: [[0x400500, 0x400549], [0x400400, 0x400408]] },
-        WantRange { pc: 0x400400, ranges: [[0x400500, 0x400549], [0x400400, 0x400408]] },
-        WantRange { pc: 0x400548, ranges: [[0x400500, 0x400549], [0x400400, 0x400408]] },
-        WantRange { pc: 0x400407, ranges: [[0x400500, 0x400549], [0x400400, 0x400408]] },
+        WantRange { pc: 0x400500, ranges: [([uint64; 2]) { 0x400500, 0x400549 }, ([uint64; 2]) { 0x400400, 0x400408 }] },
+        WantRange { pc: 0x400400, ranges: [([uint64; 2]) { 0x400500, 0x400549 }, ([uint64; 2]) { 0x400400, 0x400408 }] },
+        WantRange { pc: 0x400548, ranges: [([uint64; 2]) { 0x400500, 0x400549 }, ([uint64; 2]) { 0x400400, 0x400408 }] },
+        WantRange { pc: 0x400407, ranges: [([uint64; 2]) { 0x400500, 0x400549 }, ([uint64; 2]) { 0x400400, 0x400408 }] },
         WantRange { pc: 0x400408, ranges: nil }, WantRange { pc: 0x400449, ranges: nil },
         WantRange { pc: 0x4003ff, ranges: nil }
     ]
@@ -75,11 +75,11 @@ export function test_ranges_section(t: &testing::T) {
 
 export function test_ranges_rnglistx(t: &testing::T) {
     let want: [WantRange] = [
-        WantRange { pc: 0x401000, ranges: [[0x401020, 0x40102c], [0x401000, 0x40101d]] },
-        WantRange { pc: 0x40101c, ranges: [[0x401020, 0x40102c], [0x401000, 0x40101d]] },
+        WantRange { pc: 0x401000, ranges: [([uint64; 2]) { 0x401020, 0x40102c }, ([uint64; 2]) { 0x401000, 0x40101d }] },
+        WantRange { pc: 0x40101c, ranges: [([uint64; 2]) { 0x401020, 0x40102c }, ([uint64; 2]) { 0x401000, 0x40101d }] },
         WantRange { pc: 0x40101d, ranges: nil }, WantRange { pc: 0x40101f, ranges: nil },
-        WantRange { pc: 0x401020, ranges: [[0x401020, 0x40102c], [0x401000, 0x40101d]] },
-        WantRange { pc: 0x40102b, ranges: [[0x401020, 0x40102c], [0x401000, 0x40101d]] },
+        WantRange { pc: 0x401020, ranges: [([uint64; 2]) { 0x401020, 0x40102c }, ([uint64; 2]) { 0x401000, 0x40101d }] },
+        WantRange { pc: 0x40102b, ranges: [([uint64; 2]) { 0x401020, 0x40102c }, ([uint64; 2]) { 0x401000, 0x40101d }] },
         WantRange { pc: 0x40102c, ranges: nil }
     ]
     test_ranges(t, "testdata/rnglistx.elf", want)
@@ -92,28 +92,28 @@ function test_ranges(mutable t: &testing::T, name: string, want: [WantRange]) {
         let (entry, mutable err) = r.seek_pc(w.pc)
         if err != nil {
             if w.ranges != nil {
-                t.common.errorf("%s: missing Entry for %#x", name, w.pc)
+                t.errorf("%s: missing Entry for %#x", name, w.pc)
             }
             if err != err_unknown_pc {
-                t.common.errorf("%s: expected ErrUnknownPC for %#x, got %v", name, w.pc, err)
+                t.errorf("%s: expected ErrUnknownPC for %#x, got %v", name, w.pc, err)
             }
             continue
         }
         let mutable ranges: [[uint64; 2]] = nil
         (ranges, err) = d.ranges(entry)
         if err != nil {
-            t.common.errorf("%s: %v", name, err)
+            t.errorf("%s: %v", name, err)
             continue
         }
         if not reflect::deep_equal(ranges, w.ranges) {
-            t.common.errorf("%s: for %#x got %x, expected %x", name, w.pc, ranges, w.ranges)
+            t.errorf("%s: for %#x got %x, expected %x", name, w.pc, ranges, w.ranges)
         }
     }
 }
 
 export function test_reader_ranges(mutable t: &testing::T) {
     type Subprograms = [struct { name: string, ranges: [[uint64; 2]] }]
-    let tests: [struct { filename: string, subprograms: Subprograms }] = [struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [[0x40059d, 0x4005e7]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [[0x4005e7, 0x400601]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [[0x400601, 0x400611]] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-dwarf5.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [[0x401147, 0x401166]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [[0x401122, 0x401147]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [[0x401166, 0x401179]] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-clang-dwarf5.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [[0x401130, 0x401144]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [[0x401150, 0x40117e]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [[0x401180, 0x401197]] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-zstd.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: nil }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [[0x40114b, 0x40116a]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [[0x401126, 0x40114b]] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [[0x40116a, 0x401180]] }] }]
+    let tests: [struct { filename: string, subprograms: Subprograms }] = [struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x40059d, 0x4005e7 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x4005e7, 0x400601 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x400601, 0x400611 }] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-dwarf5.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x401147, 0x401166 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401122, 0x401147 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x401166, 0x401179 }] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-clang-dwarf5.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x401130, 0x401144 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401150, 0x40117e }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x401180, 0x401197 }] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-zstd.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: nil }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x40114b, 0x40116a }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401126, 0x40114b }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x40116a, 0x401180 }] }] }]
     for test in tests {
         let mutable d = elf_data(t, test.filename)
         let subprograms = test.subprograms
@@ -127,29 +127,29 @@ export function test_reader_ranges(mutable t: &testing::T) {
                     continue
                 }
                 if i > subprograms.length() {
-                    t.common.fatalf("%s: too many subprograms (expected at most %d)", test.filename, i)
+                    t.fatalf("%s: too many subprograms (expected at most %d)", test.filename, i)
                 }
                 {
                     let got = assert_as<string>(entry.val(ATTR_NAME))
                     if got != subprograms[i].name {
-                        t.common.errorf("%s: subprogram %d name is %s, expected %s", test.filename, i, got, subprograms[i].name)
+                        t.errorf("%s: subprogram %d name is %s, expected %s", test.filename, i, got, subprograms[i].name)
                     }
                 }
                 let (ranges, err) = d.ranges(entry)
                 if err != nil {
-                    t.common.errorf("%s: subprogram %d: %v", test.filename, i, err)
+                    t.errorf("%s: subprogram %d: %v", test.filename, i, err)
                     (entry, err) = r.next()
                     continue
                 }
                 if not reflect::deep_equal(ranges, subprograms[i].ranges) {
-                    t.common.errorf("%s: subprogram %d ranges are %x, expected %x", test.filename, i, ranges, subprograms[i].ranges)
+                    t.errorf("%s: subprogram %d ranges are %x, expected %x", test.filename, i, ranges, subprograms[i].ranges)
                 }
                 i += 1
                 (entry, err) = r.next()
             }
         }
         if i < subprograms.length() {
-            t.common.errorf("%s: saw only %d subprograms, expected %d", test.filename, i, subprograms.length())
+            t.errorf("%s: saw only %d subprograms, expected %d", test.filename, i, subprograms.length())
         }
     }
 }
@@ -185,15 +185,15 @@ export function test64_bit(mutable t: &testing::T) {
     for test in tests {
         let (mutable data, err) = new([0], nil, nil, test.info, nil, nil, nil, nil)
         if err != nil {
-            t.common.errorf("%s: %v", test.name, err)
+            t.errorf("%s: %v", test.name, err)
             continue
         }
         let mutable r = data.reader()
         if r.address_size() != test.addr_size {
-            t.common.errorf("%s: got address size %d, want %d", test.name, r.address_size(), test.addr_size)
+            t.errorf("%s: got address size %d, want %d", test.name, r.address_size(), test.addr_size)
         }
         if r.byte_order() != test.byte_order {
-            t.common.errorf("%s: got byte order %s, want %s", test.name, r.byte_order(), test.byte_order)
+            t.errorf("%s: got byte order %s, want %s", test.name, r.byte_order(), test.byte_order)
         }
     }
 }
@@ -201,7 +201,7 @@ export function test64_bit(mutable t: &testing::T) {
 export function test_unit_iteration(mutable t: &testing::T) {
     let (files, err) = filepath::glob(filepath::join("testdata", "*.elf"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for file in files {
         t.run(file, function(mutable t: &testing::T) {
@@ -213,7 +213,7 @@ export function test_unit_iteration(mutable t: &testing::T) {
                     loop {
                         let (mutable ent, err) = r.next()
                         if err != nil {
-                            t.common.fatal(err)
+                            t.fatal(err)
                         }
                         if ent == nil {
                             break
@@ -223,17 +223,17 @@ export function test_unit_iteration(mutable t: &testing::T) {
                         }
                         if method == 0 {
                             if ent.tag != TAG_COMPILE_UNIT {
-                                t.common.fatalf("found unexpected tag %v on top level", ent.tag)
+                                t.fatalf("found unexpected tag %v on top level", ent.tag)
                             }
                             r.skip_children()
                         }
                     }
                 }
             }
-            t.common.logf("skipping CUs:     %v", units[0])
-            t.common.logf("not-skipping CUs: %v", units[1])
+            t.logf("skipping CUs:     %v", units[0])
+            t.logf("not-skipping CUs: %v", units[1])
             if not reflect::deep_equal(units[0], units[1]) {
-                t.common.fatal("set of CUs differ")
+                t.fatal("set of CUs differ")
             }
         })
     }
@@ -313,7 +313,7 @@ export function test_issue51758(mutable t: &testing::T) {
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
     ]
     let aranges: [byte] = [0x2c]
-    let frame = []
+    let frame: [byte] = []
     let info: [byte] = [0x5, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x2d, 0x0, 0x5, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x2d, 0x0]
     {
         let mutable i = 0
@@ -321,10 +321,10 @@ export function test_issue51758(mutable t: &testing::T) {
             let truncated = info[..<i]
             let (dw, err) = new(abbrev, aranges, frame, truncated, nil, nil, nil, nil)
             if err == nil {
-                t.common.errorf("expected error")
+                t.errorf("expected error")
             } else {
                 if dw != nil {
-                    t.common.errorf("got non-nil dw, wanted nil")
+                    t.errorf("got non-nil dw, wanted nil")
                 }
             }
             i += 1
@@ -343,32 +343,32 @@ export function test_issue52045(mutable t: &testing::T) {
     let info: [byte] = [0x7, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0]
     let (mutable data0, err) = new(abbrev, aranges, frame, info, line, pubnames, ranges, str)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable reader0 = data0.reader()
     let (entry0, _) = reader0.seek_pc(0x0)
     if entry0 != nil {
-        t.common.errorf("got non-nil entry0, wanted nil")
+        t.errorf("got non-nil entry0, wanted nil")
     }
 }
 
 export function test_issue57046(mutable t: &testing::T) {
     let (mutable f, mutable err) = elf::open("testdata/issue57046-clang.elf5")
     if err != nil {
-        t.common.fatalf("elf.Open returns err: %v", err)
+        t.fatalf("elf.Open returns err: %v", err)
     }
     let mutable d: &dwarf::Data = nil
     (d, err) = f.dwarf()
     if err != nil {
-        t.common.fatalf("f.DWARF returns err: %v", err)
+        t.fatalf("f.DWARF returns err: %v", err)
     }
-    let mutable spdies = []
-    let mutable lopcs = []
+    let mutable spdies: [Offset] = []
+    let mutable lopcs: [uint64] = []
     let mutable r = d.reader()
     loop {
         let (mutable e, err) = r.next()
         if err != nil {
-            t.common.fatalf("r.Next() returns err: %v", err)
+            t.fatalf("r.Next() returns err: %v", err)
         }
         if e == nil {
             break
@@ -401,13 +401,13 @@ export function test_issue57046(mutable t: &testing::T) {
     let mutable e: &dwarf::Entry = nil
     (e, err) = r2.next()
     if err != nil {
-        t.common.fatalf("r2.Next() returns err: %v", err)
+        t.fatalf("r2.Next() returns err: %v", err)
     }
     if e == nil {
-        t.common.fatalf("r2.Next() returned nil")
+        t.fatalf("r2.Next() returned nil")
     }
     let got = assert_as<uint64>(e.val(ATTR_LOWPC))
     if got != lopcs[1] {
-        t.common.errorf("bad lopc for fn2 following seek: want %x got %x\n", lopcs[1], got)
+        t.errorf("bad lopc for fn2 following seek: want %x got %x\n", lopcs[1], got)
     }
 }

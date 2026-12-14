@@ -72,15 +72,15 @@ let p224_base_mult_tests: [BaseMultTest] = [
 ]
 
 export function test_p224_base_mult(mutable t: &testing::T) {
-    let p224 = p224()
+    let p224_1 = p224()
     for (i, e) in p224_base_mult_tests {
         let (mutable k, ok) = (&big::Int {}).set_string(e.k, 10)
         if not ok {
-            t.common.errorf("%d: bad value for k: %s", i, e.k)
+            t.errorf("%d: bad value for k: %s", i, e.k)
         }
-        let (x, y) = p224.scalar_base_mult(k.bytes())
+        let (x, y) = p224_1.scalar_base_mult(k.bytes())
         if fmt::sprintf("%x", x) != e.x or fmt::sprintf("%x", y) != e.y {
-            t.common.errorf("%d: bad output for k=%s: got (%x, %x), want (%s, %s)", i, e.k, x, y, e.x, e.y)
+            t.errorf("%d: bad output for k=%s: got (%x, %x), want (%s, %s)", i, e.k, x, y, e.x, e.y)
         }
         if testing::short() and i > 5 {
             break
@@ -89,15 +89,15 @@ export function test_p224_base_mult(mutable t: &testing::T) {
 }
 
 export function test_p224_generic_base_mult(mutable t: &testing::T) {
-    let mutable p224 = generic_params_for_curve(p224())
+    let mutable p224_1 = generic_params_for_curve(p224())
     for (i, e) in p224_base_mult_tests {
         let (mutable k, ok) = (&big::Int {}).set_string(e.k, 10)
         if not ok {
-            t.common.errorf("%d: bad value for k: %s", i, e.k)
+            t.errorf("%d: bad value for k: %s", i, e.k)
         }
-        let (x, y) = p224.scalar_base_mult(k.bytes())
+        let (x, y) = p224_1.scalar_base_mult(k.bytes())
         if fmt::sprintf("%x", x) != e.x or fmt::sprintf("%x", y) != e.y {
-            t.common.errorf("%d: bad output for k=%s: got (%x, %x), want (%s, %s)", i, e.k, x, y, e.x, e.y)
+            t.errorf("%d: bad output for k=%s: got (%x, %x), want (%s, %s)", i, e.k, x, y, e.x, e.y)
         }
         if testing::short() and i > 5 {
             break
@@ -106,10 +106,10 @@ export function test_p224_generic_base_mult(mutable t: &testing::T) {
 }
 
 export function test_p224_overflow(mutable t: &testing::T) {
-    let p224 = p224()
+    let p224_1 = p224()
     let (point_data, _) = hex::decode_string("049B535B45FB0A2072398A6831834624C7E32CCFD5A4B933BCEAF77F1DD945E08BBE5178F5EDF5E733388F196D2A631D2E075BB16CBFEEA15B")
-    let (x, y) = unmarshal(p224, point_data)
-    if not p224.is_on_curve(x, y) {
-        t.common.error("P224 failed to validate a correct point")
+    let (x, y) = unmarshal(p224_1, point_data)
+    if not p224_1.is_on_curve(x, y) {
+        t.error("P224 failed to validate a correct point")
     }
 }

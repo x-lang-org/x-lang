@@ -310,7 +310,7 @@ function textsectionmap(mutable ctxt: &Link) -> (loader::Sym, uint32) {
             break
         }
     }
-    t.ext_sym_payload.grow(3 * nsections * (ctxt.target.arch.ptr_size as int64))
+    t.grow(3 * nsections * (ctxt.target.arch.ptr_size as int64))
     let mutable off = 0 as int64
     let mutable n = 0
     let textbase = segtext.sections[0].vaddr
@@ -616,9 +616,9 @@ function (mutable ctxt: &Link).symtab(pcln: &Pclntab) -> [sym::SymKind] {
     } else {
         moduledata.add_uint8(0)
     }
-    let moduledatatype = ldr.lookup("type:runtime.moduledata", 0)
+    let moduledatatype = lookup_type_sym_compat(ldr, "type:runtime.moduledata")
     moduledata.set_size(decodetype_size(ctxt.target.arch, ldr.data(moduledatatype)))
-    moduledata.ext_sym_payload.grow(moduledata.size())
+    moduledata.grow(moduledata.size())
     let mutable lastmoduledatap = ldr.create_sym_for_update("runtime.lastmoduledatap", 0)
     if lastmoduledatap.type() != sym::SDYNIMPORT {
         lastmoduledatap.set_type(sym::SNOPTRDATA)
@@ -630,7 +630,7 @@ function (mutable ctxt: &Link).symtab(pcln: &Pclntab) -> [sym::SymKind] {
 }
 
 // carrier_sym_by_type tracks carrier symbols and their sizes.
-export let mutable carrier_sym_by_type: [struct { export sym: loader::Sym, export size: int64 }; 51] = ([struct { export sym: loader::Sym, export size: int64 }; 51])::zero()
+export let mutable carrier_sym_by_type: [struct { export sym: loader::Sym, export size: int64 }; sym::S_FIRST_UNALLOCATED]
 
 function set_carrier_sym(typ: sym::SymKind, s: loader::Sym) {
     if carrier_sym_by_type[typ].sym != 0 {

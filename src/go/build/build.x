@@ -55,8 +55,8 @@ export struct Context {
     export open_file: (string) -> (io::ReadCloser, Error),
 }
 
-// Context.join_path calls ctxt.JoinPath (if not nil) or else filepath.Join.
-function (ctxt: &Context).join_path(elem: [string]...) -> string {
+// Context.join_path_inner calls ctxt.JoinPath (if not nil) or else filepath.Join.
+function (ctxt: &Context).join_path_inner(elem: [string]...) -> string {
     {
         let f = ctxt.join_path
         if f != nil {
@@ -66,8 +66,8 @@ function (ctxt: &Context).join_path(elem: [string]...) -> string {
     return filepath::join(elem...)
 }
 
-// Context.split_path_list calls ctxt.SplitPathList (if not nil) or else filepath.SplitList.
-function (ctxt: &Context).split_path_list(s: string) -> [string] {
+// Context.split_path_list_inner calls ctxt.SplitPathList (if not nil) or else filepath.SplitList.
+function (ctxt: &Context).split_path_list_inner(s: string) -> [string] {
     {
         let f = ctxt.split_path_list
         if f != nil {
@@ -77,8 +77,8 @@ function (ctxt: &Context).split_path_list(s: string) -> [string] {
     return filepath::split_list(s)
 }
 
-// Context.is_abs_path calls ctxt.IsAbsPath (if not nil) or else filepath.IsAbs.
-function (ctxt: &Context).is_abs_path(path: string) -> boolean {
+// Context.is_abs_path_inner calls ctxt.IsAbsPath (if not nil) or else filepath.IsAbs.
+function (ctxt: &Context).is_abs_path_inner(path: string) -> boolean {
     {
         let f = ctxt.is_abs_path
         if f != nil {
@@ -88,8 +88,8 @@ function (ctxt: &Context).is_abs_path(path: string) -> boolean {
     return filepath::is_abs(path)
 }
 
-// Context.is_dir calls ctxt.IsDir (if not nil) or else uses os.Stat.
-function (ctxt: &Context).is_dir(path: string) -> boolean {
+// Context.is_dir_inner calls ctxt.IsDir (if not nil) or else uses os.Stat.
+function (ctxt: &Context).is_dir_inner(path: string) -> boolean {
     {
         let f = ctxt.is_dir
         if f != nil {
@@ -100,9 +100,9 @@ function (ctxt: &Context).is_dir(path: string) -> boolean {
     return err == nil and fi.is_dir()
 }
 
-// Context.has_subdir calls ctxt.HasSubdir (if not nil) or else uses
+// Context.has_subdir_inner calls ctxt.HasSubdir (if not nil) or else uses
 // the local file system to answer the question.
-function (ctxt: &Context).has_subdir(root: string, dir: string) -> (string, boolean) {
+function (ctxt: &Context).has_subdir_inner(root: string, dir: string) -> (string, boolean) {
     let mutable rel: string = ""
     let mutable ok: boolean = false
     {
@@ -134,6 +134,7 @@ function (ctxt: &Context).has_subdir(root: string, dir: string) -> (string, bool
     return has_subdir(root_sym, dir_sym)
 }
 
+//go:linkname has_subdir go/build.hasSubdir
 // has_subdir reports if dir is within root by performing lexical analysis only.
 function has_subdir(mutable root: string, mutable dir: string) -> (string, boolean) {
     const SEP = filepath::SEPARATOR as string
@@ -149,8 +150,8 @@ function has_subdir(mutable root: string, mutable dir: string) -> (string, boole
     return (filepath::to_slash(after), true)
 }
 
-// Context.read_dir calls ctxt.ReadDir (if not nil) or else os.ReadDir.
-function (ctxt: &Context).read_dir(path: string) -> ([fs::DirEntry], Error) {
+// Context.read_dir_inner calls ctxt.ReadDir (if not nil) or else os.ReadDir.
+function (ctxt: &Context).read_dir_inner(path: string) -> ([fs::DirEntry], Error) {
     {
         let f = ctxt.read_dir
         if f != nil {
@@ -168,8 +169,8 @@ function (ctxt: &Context).read_dir(path: string) -> ([fs::DirEntry], Error) {
     return os::read_dir(path)
 }
 
-// Context.open_file calls ctxt.OpenFile (if not nil) or else os.Open.
-function (ctxt: &Context).open_file(path: string) -> (io::ReadCloser, Error) {
+// Context.open_file_inner calls ctxt.OpenFile (if not nil) or else os.Open.
+function (ctxt: &Context).open_file_inner(path: string) -> (io::ReadCloser, Error) {
     {
         let fn = ctxt.open_file
         if fn != nil {
@@ -187,7 +188,7 @@ function (ctxt: &Context).open_file(path: string) -> (io::ReadCloser, Error) {
 // It reuses openFile instead of adding another function to the
 // list in Context.
 function (mutable ctxt: &Context).is_file(path: string) -> boolean {
-    let (f, err) = ctxt.open_file(path)
+    let (f, err) = ctxt.open_file_inner(path)
     if err != nil {
         return false
     }
@@ -195,10 +196,10 @@ function (mutable ctxt: &Context).is_file(path: string) -> boolean {
     return true
 }
 
-// Context.gopath returns the list of Go path directories.
-function (mutable ctxt: &Context).gopath() -> [string] {
+// Context.gopath_inner returns the list of Go path directories.
+function (mutable ctxt: &Context).gopath_inner() -> [string] {
     let mutable all: [string] = nil
-    for p in ctxt.split_path_list(ctxt.gopath) {
+    for p in ctxt.split_path_list_inner(ctxt.gopath) {
         if p == "" or p == ctxt.goroot {
             continue
         }
@@ -216,25 +217,27 @@ function (mutable ctxt: &Context).gopath() -> [string] {
 export function (mutable ctxt: &Context).src_dirs() -> [string] {
     let mutable all: [string] = nil
     if ctxt.goroot != "" and ctxt.compiler != "gccgo" {
-        let dir = ctxt.join_path(ctxt.goroot, "src")
-        if ctxt.is_dir(dir) {
+        let dir = ctxt.join_path_inner(ctxt.goroot, "src")
+        if ctxt.is_dir_inner(dir) {
             all = all.appending(dir)
         }
     }
-    for p in ctxt.gopath() {
-        let dir = ctxt.join_path(p, "src")
-        if ctxt.is_dir(dir) {
+    for p in ctxt.gopath_inner() {
+        let dir = ctxt.join_path_inner(p, "src")
+        if ctxt.is_dir_inner(dir) {
             all = all.appending(dir)
         }
     }
     return all
 }
 
+//go:linkname default go/build.Default
 // default is the default Context for builds.
 // It uses the GOARCH, GOOS, GOROOT, and GOPATH environment variables
 // if set, or else the compiled code's GOARCH, GOOS, and GOROOT.
 export let mutable default: Context = default_context()
 
+//go:linkname default_gopath go/build.defaultGOPATH
 // Keep consistent with cmd/go/internal/cfg.defaultGOPATH.
 function default_gopath() -> string {
     let mutable env = "HOME"
@@ -262,8 +265,8 @@ function default_gopath() -> string {
 // - github.com/gopherjs/gopherjs
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname defaultToolTags
-let mutable default_tool_tags: [string] = nil
+//go:linkname default_tool_tags go/build.defaultToolTags
+let mutable default_tool_tags: [string]
 
 // default_release_tags should be an internal detail,
 // but widely used packages access it using linkname.
@@ -271,9 +274,10 @@ let mutable default_tool_tags: [string] = nil
 // - github.com/gopherjs/gopherjs
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname defaultReleaseTags
-let mutable default_release_tags: [string] = nil
+//go:linkname default_release_tags go/build.defaultReleaseTags
+let mutable default_release_tags: [string]
 
+//go:linkname default_context go/build.defaultContext
 function default_context() -> Context {
     let mutable c = Context {}
     c.goarch = buildcfg::goarch
@@ -287,7 +291,7 @@ function default_context() -> Context {
     c.gopath = env_or("GOPATH", default_gopath())
     c.compiler = runtime::COMPILER
     c.tool_tags = c.tool_tags.extend(buildcfg::tool_tags)
-    default_tool_tags = ([string])::with_length(0).extend(c.tool_tags)
+    default_tool_tags = (nil as [string]).extend(c.tool_tags)
     {
         let mutable i = 1
         while i <= goversion::VERSION {
@@ -295,7 +299,7 @@ function default_context() -> Context {
             i += 1
         }
     }
-    default_release_tags = ([string])::with_length(0).extend(c.release_tags)
+    default_release_tags = (nil as [string]).extend(c.release_tags)
     let mutable env = os::getenv("CGO_ENABLED")
     if env == "" {
         env = buildcfg::DEFAULT_CGO_ENABLED
@@ -318,6 +322,7 @@ function default_context() -> Context {
     return c
 }
 
+//go:linkname env_or go/build.envOr
 function env_or(name: string, def: string) -> string {
     let s = os::getenv(name)
     if s == "" {
@@ -466,6 +471,7 @@ export function (e: &MultiplePackageError).error() -> string {
     return fmt::sprintf("found packages %s (%s) and %s (%s) in %s", e.packages[0], e.files[0], e.packages[1], e.files[1], e.dir)
 }
 
+//go:linkname name_ext go/build.nameExt
 function name_ext(name: string) -> string {
     let i = strings::last_index(name, ".")
     if i < 0 {
@@ -529,16 +535,16 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
         if src_dir == "" {
             return (p, fmt::errorf("import %q: import relative to unknown directory", path))
         }
-        if not ctxt.is_abs_path(path) {
-            p.dir = ctxt.join_path(src_dir, path)
+        if not ctxt.is_abs_path_inner(path) {
+            p.dir = ctxt.join_path_inner(src_dir, path)
         }
         let in_testdata = function(sub: string) -> boolean {
             return strings::contains(sub, "/testdata/") or strings::has_suffix(sub, "/testdata") or strings::has_prefix(sub, "testdata/") or sub == "testdata"
         }
         if ctxt.goroot != "" {
-            let root = ctxt.join_path(ctxt.goroot, "src")
+            let root = ctxt.join_path_inner(ctxt.goroot, "src")
             {
-                let (sub, ok) = ctxt.has_subdir(root, p.dir)
+                let (sub, ok) = ctxt.has_subdir_inner(root, p.dir)
                 if ok and not in_testdata(sub) {
                     p.goroot = true
                     p.import_path = sub
@@ -548,16 +554,16 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
                 }
             }
         }
-        let all = ctxt.gopath()
+        let all = ctxt.gopath_inner()
         for (i, root) in all {
-            let rootsrc = ctxt.join_path(root, "src")
+            let rootsrc = ctxt.join_path_inner(root, "src")
             {
-                let (sub, ok) = ctxt.has_subdir(rootsrc, p.dir)
+                let (sub, ok) = ctxt.has_subdir_inner(rootsrc, p.dir)
                 if ok and not in_testdata(sub) {
                     if ctxt.goroot != "" and ctxt.compiler != "gccgo" {
                         {
-                            let dir = ctxt.join_path(ctxt.goroot, "src", sub)
-                            if ctxt.is_dir(dir) {
+                            let dir = ctxt.join_path_inner(ctxt.goroot, "src", sub)
+                            if ctxt.is_dir_inner(dir) {
                                 p.conflict_dir = dir
                                 jump 'found
                             }
@@ -565,8 +571,8 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
                     }
                     for early_root in all[..<i] {
                         {
-                            let dir = ctxt.join_path(early_root, "src", sub)
-                            if ctxt.is_dir(dir) {
+                            let dir = ctxt.join_path_inner(early_root, "src", sub)
+                            if ctxt.is_dir_inner(dir) {
                                 p.conflict_dir = dir
                                 jump 'found
                             }
@@ -591,19 +597,19 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
                 return (p, err)
             }
         }
-        let gopath = ctxt.gopath()
+        let gopath = ctxt.gopath_inner()
         let mutable tried = struct { vendor: [string], goroot: string, gopath: [string] } {}
         if mode & IGNORE_VENDOR == 0 and src_dir != "" {
             let search_vendor = function(root: string, is_goroot: boolean) -> boolean {
-                let (mutable sub, ok) = ctxt.has_subdir(root, src_dir)
+                let (mutable sub, ok) = ctxt.has_subdir_inner(root, src_dir)
                 if not ok or not strings::has_prefix(sub, "src/") or strings::contains(sub, "/testdata/") {
                     return false
                 }
                 loop {
-                    let vendor = ctxt.join_path(root, sub, "vendor")
-                    if ctxt.is_dir(vendor) {
-                        let dir = ctxt.join_path(vendor, path)
-                        if ctxt.is_dir(dir) and has_go_files(ctxt, dir) {
+                    let vendor = ctxt.join_path_inner(root, sub, "vendor")
+                    if ctxt.is_dir_inner(vendor) {
+                        let dir = ctxt.join_path_inner(vendor, path)
+                        if ctxt.is_dir_inner(dir) and has_go_files(ctxt, dir) {
                             p.dir = dir
                             p.import_path = strings::trim_prefix(pathpkg::join(sub, "vendor", path), "src/")
                             p.goroot = is_goroot
@@ -633,13 +639,13 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
         if ctxt.goroot != "" {
             let mutable goroot_first = src_dir == "" or not strings::has_prefix(path, "vendor/")
             if not goroot_first {
-                (_, goroot_first) = ctxt.has_subdir(ctxt.goroot, src_dir)
+                (_, goroot_first) = ctxt.has_subdir_inner(ctxt.goroot, src_dir)
             }
             if goroot_first {
-                let dir = ctxt.join_path(ctxt.goroot, "src", path)
+                let dir = ctxt.join_path_inner(ctxt.goroot, "src", path)
                 if ctxt.compiler != "gccgo" {
-                    let is_dir = ctxt.is_dir(dir)
-                    binary_only = not is_dir and mode & ALLOW_BINARY != 0 and pkga != "" and ctxt.is_file(ctxt.join_path(ctxt.goroot, pkga))
+                    let is_dir = ctxt.is_dir_inner(dir)
+                    binary_only = not is_dir and mode & ALLOW_BINARY != 0 and pkga != "" and ctxt.is_file(ctxt.join_path_inner(ctxt.goroot, pkga))
                     if is_dir or binary_only {
                         p.dir = dir
                         p.goroot = true
@@ -650,16 +656,16 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
                 tried.goroot = dir
             }
             if ctxt.compiler == "gccgo" and goroot::is_standard_package(os::read_dir, ctxt.goroot, ctxt.compiler, path) {
-                p.dir = ctxt.join_path(ctxt.goroot, "src", path)
+                p.dir = ctxt.join_path_inner(ctxt.goroot, "src", path)
                 p.goroot = true
                 p.root = ctxt.goroot
                 jump 'found
             }
         }
         for root in gopath {
-            let dir = ctxt.join_path(root, "src", path)
-            let is_dir = ctxt.is_dir(dir)
-            binary_only = not is_dir and mode & ALLOW_BINARY != 0 and pkga != "" and ctxt.is_file(ctxt.join_path(root, pkga))
+            let dir = ctxt.join_path_inner(root, "src", path)
+            let is_dir = ctxt.is_dir_inner(dir)
+            binary_only = not is_dir and mode & ALLOW_BINARY != 0 and pkga != "" and ctxt.is_file(ctxt.join_path_inner(root, pkga))
             if is_dir or binary_only {
                 p.dir = dir
                 p.root = root
@@ -668,10 +674,10 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
             tried.gopath = tried.gopath.appending(dir)
         }
         if ctxt.goroot != "" and tried.goroot == "" {
-            let dir = ctxt.join_path(ctxt.goroot, "src", path)
+            let dir = ctxt.join_path_inner(ctxt.goroot, "src", path)
             if ctxt.compiler != "gccgo" {
-                let is_dir = ctxt.is_dir(dir)
-                binary_only = not is_dir and mode & ALLOW_BINARY != 0 and pkga != "" and ctxt.is_file(ctxt.join_path(ctxt.goroot, pkga))
+                let is_dir = ctxt.is_dir_inner(dir)
+                binary_only = not is_dir and mode & ALLOW_BINARY != 0 and pkga != "" and ctxt.is_file(ctxt.join_path_inner(ctxt.goroot, pkga))
                 if is_dir or binary_only {
                     p.dir = dir
                     p.goroot = true
@@ -704,20 +710,20 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
     }
     label 'found:
     if p.root != "" {
-        p.src_root = ctxt.join_path(p.root, "src")
-        p.pkg_root = ctxt.join_path(p.root, "pkg")
-        p.bin_dir = ctxt.join_path(p.root, "bin")
+        p.src_root = ctxt.join_path_inner(p.root, "src")
+        p.pkg_root = ctxt.join_path_inner(p.root, "pkg")
+        p.bin_dir = ctxt.join_path_inner(p.root, "bin")
         if pkga != "" {
-            p.pkg_target_root = ctxt.join_path(p.root, pkgtargetroot)
+            p.pkg_target_root = ctxt.join_path_inner(p.root, pkgtargetroot)
             if not p.goroot or (installgoroot.value() == "all" and p.import_path != "unsafe" and p.import_path != "builtin") {
                 if p.goroot {
                     installgoroot.inc_non_default()
                 }
-                p.pkg_obj = ctxt.join_path(p.root, pkga)
+                p.pkg_obj = ctxt.join_path_inner(p.root, pkga)
             }
         }
     }
-    if is_local_import(path) and not ctxt.is_dir(p.dir) {
+    if is_local_import(path) and not ctxt.is_dir_inner(p.dir) {
         if ctxt.compiler == "gccgo" and p.goroot {
             return (p, nil)
         }
@@ -732,7 +738,7 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
     if ctxt.compiler == "gccgo" and p.goroot {
         return (p, nil)
     }
-    let (dirs, err) = ctxt.read_dir(p.dir)
+    let (dirs, err) = ctxt.read_dir_inner(p.dir)
     if err != nil {
         return (p, err)
     }
@@ -763,7 +769,7 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
             continue
         }
         if d.type() == fs::MODE_SYMLINK {
-            if ctxt.is_dir(ctxt.join_path(p.dir, d.name())) {
+            if ctxt.is_dir_inner(ctxt.join_path_inner(p.dir, d.name())) {
                 continue
             }
         }
@@ -936,6 +942,7 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
     return (p, pkgerr)
 }
 
+//go:linkname file_list_for_ext go/build.fileListForExt
 function file_list_for_ext(mutable p: &Package, ext: string) -> &[string] {
     when ext is {
         ".c" => {
@@ -985,6 +992,7 @@ function uniq(list: [string]) -> [string] {
     return uniq
 }
 
+//go:linkname err_no_modules go/build.errNoModules
 let err_no_modules = errors::new("not using modules")
 
 // Context.import_go checks whether it can use the go command to find the directory for path.
@@ -1026,15 +1034,15 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
             }
         }
         {
-            let (_, ok) = ctxt.has_subdir(filepath::join(ctxt.goroot, "src"), abs_src_dir)
+            let (_, ok) = ctxt.has_subdir_inner(filepath::join(ctxt.goroot, "src"), abs_src_dir)
             if ok {
                 return err_no_modules
             }
         }
     }
     {
-        let dir = ctxt.join_path(ctxt.goroot, "src", path)
-        if ctxt.is_dir(dir) {
+        let dir = ctxt.join_path_inner(ctxt.goroot, "src", path)
+        if ctxt.is_dir_inner(dir) {
             return err_no_modules
         }
     }
@@ -1054,7 +1062,7 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
         }
         loop {
             {
-                let (f, err) = ctxt.open_file(ctxt.join_path(parent, "go.mod"))
+                let (f, err) = ctxt.open_file_inner(ctxt.join_path_inner(parent, "go.mod"))
                 if err == nil {
                     let buf = ([byte])::with_length(100)
                     let (_, err) = f.read(buf)
@@ -1110,12 +1118,13 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
     return nil
 }
 
+//go:linkname has_go_files go/build.hasGoFiles
 // has_go_files reports whether dir contains any files with names ending in .go.
 // For a vendor check we must exclude directories that contain no .go files.
 // Otherwise it is not possible to vendor just a/b/c and still import the
 // non-vendored a/b. See golang.org/issue/13832.
 function has_go_files(mutable ctxt: &Context, dir: string) -> boolean {
-    let (ents, _) = ctxt.read_dir(dir)
+    let (ents, _) = ctxt.read_dir_inner(dir)
     for ent in ents {
         if not ent.is_dir() and (strings::has_suffix(ent.name(), ".go") or strings::has_suffix(ent.name(), ".x")) {
             return true
@@ -1124,6 +1133,7 @@ function has_go_files(mutable ctxt: &Context, dir: string) -> boolean {
     return false
 }
 
+//go:linkname find_import_comment go/build.findImportComment
 function find_import_comment(mutable data: [byte]) -> (string, integer) {
     let mutable line: integer = 0
     let mutable word: [byte] = nil
@@ -1161,14 +1171,18 @@ function find_import_comment(mutable data: [byte]) -> (string, integer) {
     return (strings::trim_space(arg as string), line)
 }
 
+//go:linkname slash_slash go/build.slashSlash
 let slash_slash = "//" as [byte]
 
+//go:linkname slash_star go/build.slashStar
 let slash_star = "/*" as [byte]
 
+//go:linkname star_slash go/build.starSlash
 let star_slash = "*/" as [byte]
 
 let newline = "\n" as [byte]
 
+//go:linkname skip_space_or_comment go/build.skipSpaceOrComment
 // skip_space_or_comment returns data with any leading spaces or comments removed.
 function skip_space_or_comment(mutable data: [byte]) -> [byte] {
     while data.length() > 0 {
@@ -1202,6 +1216,7 @@ function skip_space_or_comment(mutable data: [byte]) -> [byte] {
     return data
 }
 
+//go:linkname parse_word go/build.parseWord
 // parse_word skips any leading spaces or comments in data
 // and then parses the beginning of data as an identifier or keyword,
 // returning that word and what remains after the word.
@@ -1237,7 +1252,8 @@ export function (mutable ctxt: &Context).match_file(dir: string, name: string) -
     return (info != nil, err)
 }
 
-let mutable dummy_pkg = Package {}
+//go:linkname dummy_pkg go/build.dummyPkg
+let mutable dummy_pkg: Package
 
 // FileInfo records information learned about a file included in a build.
 struct FileInfo {
@@ -1287,11 +1303,11 @@ function (mutable ctxt: &Context).match_file_inner(dir: string, name: string, al
     if not ctxt.good_os_arch_file(name, all_tags) and not ctxt.use_all_files {
         return (nil, nil)
     }
-    let mutable info = &FileInfo { name: ctxt.join_path(dir, name), fset: fset }
+    let mutable info = &FileInfo { name: ctxt.join_path_inner(dir, name), fset: fset }
     if ext == ".syso" {
         return (info, nil)
     }
-    let (f, mutable err) = ctxt.open_file(info.name)
+    let (f, mutable err) = ctxt.open_file_inner(info.name)
     if err != nil {
         return (nil, err)
     }
@@ -1323,6 +1339,7 @@ function (mutable ctxt: &Context).match_file_inner(dir: string, name: string, al
     return (info, nil)
 }
 
+//go:linkname clean_decls go/build.cleanDecls
 function clean_decls(m: {string: [token::Position]}) -> ([string], {string: [token::Position]}) {
     let mutable all = ([string])::with_capacity(m.length())
     for path in m.keys() {
@@ -1332,22 +1349,28 @@ function clean_decls(m: {string: [token::Position]}) -> ([string], {string: [tok
     return (all, m)
 }
 
+//go:linkname import_item go/build.Import
 // import_item is shorthand for Default.Import.
 export function import_item(path: string, src_dir: string, mode: ImportMode) -> (&Package, Error) {
     return default.import(path, src_dir, mode)
 }
 
+//go:linkname import_dir go/build.ImportDir
 // import_dir is shorthand for Default.ImportDir.
 export function import_dir(dir: string, mode: ImportMode) -> (&Package, Error) {
     return default.import_dir(dir, mode)
 }
 
+//go:linkname plus_build go/build.plusBuild
 let plus_build = "+build" as [byte]
 
+//go:linkname go_build_comment go/build.goBuildComment
 let go_build_comment = "//go:build" as [byte]
 
+//go:linkname err_multiple_go_build go/build.errMultipleGoBuild
 let err_multiple_go_build = errors::new("multiple //go:build comments")
 
+//go:linkname is_go_build_comment go/build.isGoBuildComment
 function is_go_build_comment(mutable line: [byte]) -> boolean {
     if not bytes::has_prefix(line, go_build_comment) {
         return false
@@ -1357,6 +1380,7 @@ function is_go_build_comment(mutable line: [byte]) -> boolean {
     return rest.length() == 0 or bytes::trim_space(rest).length() < rest.length()
 }
 
+//go:linkname binary_only_comment go/build.binaryOnlyComment
 // Special comment denoting a binary-only package.
 // See https://golang.org/design/2775-binary-only-packages
 // for more about the design of binary-only packages.
@@ -1432,7 +1456,7 @@ function (mutable ctxt: &Context).should_build(mutable content: [byte], all_tags
 // - github.com/bazelbuild/bazel-gazelle
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname parseFileHeader
+//go:linkname parse_file_header go/build.parseFileHeader
 function parse_file_header(content: [byte]) -> ([byte], [byte], boolean, Error) {
     let mutable go_build: [byte] = nil
     let mutable saw_binary_only: boolean = false
@@ -1579,6 +1603,7 @@ function (mutable ctxt: &Context).save_cgo(filename: string, mutable di: &Packag
     return nil
 }
 
+//go:linkname expand_src_dir go/build.expandSrcDir
 // expand_src_dir expands any occurrence of ${SRCDIR}, making sure
 // the result is safe for the shell.
 function expand_src_dir(str: string, mutable srcdir: string) -> (string, boolean) {
@@ -1635,6 +1660,7 @@ function (ctxt: &Context).make_paths_absolute(mutable args: [string], src_dir: s
 // The ~ and ^ are for sr.ht. See golang.org/issue/32260.
 const SAFE_STRING = "+-.,/0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz:$@%! ~^"
 
+//go:linkname safe_cgo_name go/build.safeCgoName
 function safe_cgo_name(s: string) -> boolean {
     if s == "" {
         return false
@@ -1654,6 +1680,7 @@ function safe_cgo_name(s: string) -> boolean {
     return true
 }
 
+//go:linkname split_quoted go/build.splitQuoted
 // split_quoted splits the string s around each instance of one or more consecutive
 // white space characters while taking into account quotes and escaping, and
 // returns an array of substrings of s or an empty list if s contains only white space.
@@ -1673,27 +1700,27 @@ function split_quoted(s: string) -> ([string], Error) {
     let mutable quoted = false
     let mutable quote = '\x00'
     let mutable i = 0
-    for rune in s {
+    for rune_val in s {
         when {
             escaped => {
                 escaped = false
             }
-            rune == '\\' => {
+            rune_val == '\\' => {
                 escaped = true
                 continue
             }
             quote != '\x00' => {
-                if rune == quote {
+                if rune_val == quote {
                     quote = '\x00'
                     continue
                 }
             }
-            rune == '"' or rune == '\'' => {
+            rune_val == '"' or rune_val == '\'' => {
                 quoted = true
-                quote = rune
+                quote = rune_val
                 continue
             }
-            unicode::is_space(rune) => {
+            unicode::is_space(rune_val) => {
                 if quoted or i > 0 {
                     quoted = false
                     args = args.appending(arg[..<i] as string)
@@ -1702,7 +1729,7 @@ function split_quoted(s: string) -> ([string], Error) {
                 continue
             }
         }
-        arg[i] = rune
+        arg[i] = rune_val
         i += 1
     }
     if quoted or i > 0 {
@@ -1819,15 +1846,18 @@ function (mutable ctxt: &Context).good_os_arch_file(mutable name: string, mutabl
     return true
 }
 
+//go:linkname tool_dir go/build.ToolDir
 // tool_dir is the directory containing build tools.
 export let tool_dir = get_tool_dir()
 
+//go:linkname is_local_import go/build.IsLocalImport
 // is_local_import reports whether the import path is
 // a local import path, like ".", "..", "./foo", or "../foo".
 export function is_local_import(path: string) -> boolean {
     return path == "." or path == ".." or strings::has_prefix(path, "./") or strings::has_prefix(path, "../")
 }
 
+//go:linkname arch_char go/build.ArchChar
 // arch_char returns "?" and an error.
 // In earlier versions of Go, the returned string was used to derive
 // the compiler and linker tool names, the default object file suffix,

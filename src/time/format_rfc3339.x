@@ -6,6 +6,7 @@
 module time
 
 import errors
+import unsafe as _
 
 function (t: Time).append_format_rfc3339(mutable b: [byte], nanos: boolean) -> [byte] {
     let (_, offset, abs) = t.locabs()
@@ -128,6 +129,7 @@ function parse_rfc3339<Bytes: [byte] | string>(mutable s: Bytes, mutable local: 
     return (t, true)
 }
 
+//go:linkname parse_strict_rfc3339 time.parseStrictRFC3339
 function parse_strict_rfc3339(b: [byte]) -> (Time, Error) {
     let (t, ok) = parse_rfc3339(b, local)
     if not ok {

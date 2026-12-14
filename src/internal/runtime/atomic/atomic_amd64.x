@@ -25,18 +25,21 @@ export function load64(ptr: &uint64) -> uint64 {
     return *ptr
 }
 
+//go:linkname load_acq internal/runtime/atomic.LoadAcq
 //go:nosplit
 //go:noinline
 export function load_acq(ptr: &uint32) -> uint32 {
     return *ptr
 }
 
+//go:linkname load_acq64 internal/runtime/atomic.LoadAcq64
 //go:nosplit
 //go:noinline
 export function load_acq64(ptr: &uint64) -> uint64 {
     return *ptr
 }
 
+//go:linkname load_acquintptr internal/runtime/atomic.LoadAcquintptr
 //go:nosplit
 //go:noinline
 export function load_acquintptr(ptr: &uintptr) -> uintptr {
@@ -52,6 +55,7 @@ export extern function xadd64(ptr: &uint64, delta: int64) -> uint64
 //go:noescape
 export extern function xadduintptr(ptr: &uintptr, delta: uintptr) -> uintptr
 
+//go:linkname xchg8 internal/runtime/atomic.Xchg8
 //go:noescape
 export extern function xchg8(ptr: &uint8, new: uint8) -> uint8
 
@@ -64,21 +68,26 @@ export extern function xchg64(ptr: &uint64, new: uint64) -> uint64
 //go:noescape
 export extern function xchguintptr(ptr: &uintptr, new: uintptr) -> uintptr
 
+//go:linkname load8 internal/runtime/atomic.Load8
 //go:nosplit
 //go:noinline
 export function load8(ptr: &uint8) -> uint8 {
     return *ptr
 }
 
+//go:linkname and8 internal/runtime/atomic.And8
 //go:noescape
 export extern function and8(ptr: &uint8, val: uint8)
 
+//go:linkname or8 internal/runtime/atomic.Or8
 //go:noescape
 export extern function or8(ptr: &uint8, val: uint8)
 
+//go:linkname and_also internal/runtime/atomic.And
 //go:noescape
 export extern function and_also(ptr: &uint32, val: uint32)
 
+//go:linkname or_else internal/runtime/atomic.Or
 //go:noescape
 export extern function or_else(ptr: &uint32, val: uint32)
 
@@ -103,27 +112,33 @@ export extern function oruintptr(ptr: &uintptr, val: uintptr) -> uintptr
 //go:noescape
 export extern function cas64(ptr: &uint64, old: uint64, new: uint64) -> boolean
 
+//go:linkname cas_rel internal/runtime/atomic.CasRel
 //go:noescape
 export extern function cas_rel(ptr: &uint32, old: uint32, new: uint32) -> boolean
 
 //go:noescape
 export extern function store(ptr: &uint32, val: uint32)
 
+//go:linkname store8 internal/runtime/atomic.Store8
 //go:noescape
 export extern function store8(ptr: &uint8, val: uint8)
 
 //go:noescape
 export extern function store64(ptr: &uint64, val: uint64)
 
+//go:linkname store_rel internal/runtime/atomic.StoreRel
 //go:noescape
 export extern function store_rel(ptr: &uint32, val: uint32)
 
+//go:linkname store_rel64 internal/runtime/atomic.StoreRel64
 //go:noescape
 export extern function store_rel64(ptr: &uint64, val: uint64)
 
+//go:linkname store_reluintptr internal/runtime/atomic.StoreReluintptr
 //go:noescape
 export extern function store_reluintptr(ptr: &uintptr, val: uintptr)
 
+//go:linkname storep_no_wb internal/runtime/atomic.StorepNoWB
 // storep_no_wb performs *ptr = val atomically and without a write
 // barrier.
 // NO go:noescape annotation; see atomic_pointer.go.

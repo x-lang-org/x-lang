@@ -11,7 +11,9 @@ import runtime
 import sync as .
 import sync.atomic
 import testing
+import unsafe as _
 
+//go:linkname parallel_reader sync.parallelReader
 function parallel_reader(mutable m: &RWMutex, clocked: Channel<boolean>, cunlock: Channel<boolean>, cdone: Channel<boolean>) {
     m.r_lock()
     clocked.send(true)
@@ -20,6 +22,7 @@ function parallel_reader(mutable m: &RWMutex, clocked: Channel<boolean>, cunlock
     cdone.send(true)
 }
 
+//go:linkname do_test_parallel_readers sync.doTestParallelReaders
 function do_test_parallel_readers(num_readers: integer, gomaxprocs: integer) {
     runtime::gomaxprocs(gomaxprocs)
     let mutable m: RWMutex = sync::RWMutex {}
@@ -56,6 +59,7 @@ function do_test_parallel_readers(num_readers: integer, gomaxprocs: integer) {
     }
 }
 
+//go:linkname test_parallel_readers sync.TestParallelReaders
 export function test_parallel_readers(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(-1))
     do_test_parallel_readers(1, 4)
@@ -111,6 +115,7 @@ function writer(mutable rwm: &RWMutex, num_iterations: integer, activity: &int32
     cdone.send(true)
 }
 
+//go:linkname hammer_rw_mutex sync.HammerRWMutex
 export function hammer_rw_mutex(gomaxprocs: integer, num_readers: integer, num_iterations: integer) {
     runtime::gomaxprocs(gomaxprocs)
     let mutable activity: int32 = 0
@@ -139,28 +144,29 @@ export function hammer_rw_mutex(gomaxprocs: integer, num_readers: integer, num_i
     }
 }
 
+//go:linkname test_rw_mutex sync.TestRWMutex
 export function test_rw_mutex(mutable t: &testing::T) {
     let mutable m: RWMutex = sync::RWMutex {}
     m.lock()
     if m.try_lock() {
-        t.common.fatalf("TryLock succeeded with mutex locked")
+        t.fatalf("TryLock succeeded with mutex locked")
     }
     if m.try_r_lock() {
-        t.common.fatalf("TryRLock succeeded with mutex locked")
+        t.fatalf("TryRLock succeeded with mutex locked")
     }
     m.unlock()
     if not m.try_lock() {
-        t.common.fatalf("TryLock failed with mutex unlocked")
+        t.fatalf("TryLock failed with mutex unlocked")
     }
     m.unlock()
     if not m.try_r_lock() {
-        t.common.fatalf("TryRLock failed with mutex unlocked")
+        t.fatalf("TryRLock failed with mutex unlocked")
     }
     if not m.try_r_lock() {
-        t.common.fatalf("TryRLock failed with mutex rlocked")
+        t.fatalf("TryRLock failed with mutex rlocked")
     }
     if m.try_lock() {
-        t.common.fatalf("TryLock succeeded with mutex rlocked")
+        t.fatalf("TryLock succeeded with mutex rlocked")
     }
     m.r_unlock()
     m.r_unlock()
@@ -181,6 +187,7 @@ export function test_rw_mutex(mutable t: &testing::T) {
     hammer_rw_mutex(10, 5, n)
 }
 
+//go:linkname test_r_locker sync.TestRLocker
 export function test_r_locker(mutable t: &testing::T) {
     let mutable wl: RWMutex = sync::RWMutex {}
     let mutable rl: Locker = nil
@@ -208,7 +215,7 @@ export function test_r_locker(mutable t: &testing::T) {
             rl.unlock()
             wait race {
                 wlocked.receive() => {
-                    t.common.fatal("RLocker() didn't read-lock it")
+                    t.fatal("RLocker() didn't read-lock it")
                 }
                 _ => {
                 }
@@ -217,7 +224,7 @@ export function test_r_locker(mutable t: &testing::T) {
             wlocked.receive()
             wait race {
                 rlocked.receive() => {
-                    t.common.fatal("RLocker() didn't respect the write lock")
+                    t.fatal("RLocker() didn't respect the write lock")
                 }
                 _ => {
                 }
@@ -228,6 +235,7 @@ export function test_r_locker(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_rw_mutex_uncontended sync.BenchmarkRWMutexUncontended
 export function benchmark_rw_mutex_uncontended(mutable b: &testing::B) {
     struct PaddedRWMutex {
         export rw_mutex: RWMutex,
@@ -246,6 +254,7 @@ export function benchmark_rw_mutex_uncontended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_rw_mutex sync.benchmarkRWMutex
 function benchmark_rw_mutex(mutable b: &testing::B, local_work: integer, write_ratio: integer) {
     let mutable rwm: RWMutex = sync::RWMutex {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -272,18 +281,22 @@ function benchmark_rw_mutex(mutable b: &testing::B, local_work: integer, write_r
     })
 }
 
+//go:linkname benchmark_rw_mutex_write100 sync.BenchmarkRWMutexWrite100
 export function benchmark_rw_mutex_write100(b: &testing::B) {
     benchmark_rw_mutex(b, 0, 100)
 }
 
+//go:linkname benchmark_rw_mutex_write10 sync.BenchmarkRWMutexWrite10
 export function benchmark_rw_mutex_write10(b: &testing::B) {
     benchmark_rw_mutex(b, 0, 10)
 }
 
+//go:linkname benchmark_rw_mutex_work_write100 sync.BenchmarkRWMutexWorkWrite100
 export function benchmark_rw_mutex_work_write100(b: &testing::B) {
     benchmark_rw_mutex(b, 100, 100)
 }
 
+//go:linkname benchmark_rw_mutex_work_write10 sync.BenchmarkRWMutexWorkWrite10
 export function benchmark_rw_mutex_work_write10(b: &testing::B) {
     benchmark_rw_mutex(b, 100, 10)
 }

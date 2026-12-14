@@ -20,14 +20,14 @@ import testing
 
 export function test_script(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip()
+        t.skip()
     }
     testenv::must_have_go_build(t)
     testenv::skip_if_short_and_slow(t)
     let (mutable engine, mutable env) = scripttest::new_engine(t, nil)
-    let modcache = filepath::join(t.common.temp_dir(), "modcache")
+    let modcache = filepath::join(t.temp_dir(), "modcache")
     env = env.appending("GOMODCACHE=" + modcache)
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         filepath::walk_dir(modcache, function(path: string, info: fs::DirEntry, err: Error) -> Error {
             os::chmod(path, 0o777)
             return nil
@@ -38,20 +38,20 @@ export function test_script(mutable t: &testing::T) {
     env = env.appending("TESTGO_404_PROXY_ADDR=" + go404proxy_addr)
     engine.conds["net"] = script::prefix_condition("can connect to external network host <suffix>", has_net)
     engine.conds["git"] = script::once_condition("the 'git' executable exists and provides the standard CLI", has_working_git)
-    scripttest::run_tests(t, t.common.context(), engine, env, "testdata/script/*.txt")
+    scripttest::run_tests(t, t.context(), engine, env, "testdata/script/*.txt")
 }
 
 function start404_proxy(mutable t: &testing::T) -> string {
     let addr = "localhost:0"
     let (l, err) = net::listen("tcp", addr)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         {
             let err = l.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     })

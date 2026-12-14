@@ -8,21 +8,23 @@ module runtime_test
 import internal.testenv
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_syscall_args runtime.TestSyscallArgs
 export function test_syscall_args(mutable t: &testing::T) {
     if runtime::GOOS != "darwin" {
-        t.common.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
+        t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
     }
     testenv::must_have_cgo(t)
     let (exe, err) = build_test_prog(t, "testsyscall")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, exe)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("test program failed: %v\n%s", err, out)
+            t.fatalf("test program failed: %v\n%s", err, out)
         }
     }
 }

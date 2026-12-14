@@ -8,13 +8,16 @@ module sha512
 
 import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
+import unsafe as _
 
+//go:linkname use_avx2 crypto/internal/fips140/sha512.useAVX2
 let mutable use_avx2 = cpu::x86_has_avx and cpu::x86_has_avx2 and cpu::x86_has_bmi2
 
 function init() {
     impl::register("sha512", "AVX2", &use_avx2)
 }
 
+//go:linkname block_avx2 crypto/internal/fips140/sha512.blockAVX2
 //go:noescape
 extern function block_avx2(dig: &Digest, p: [byte])
 

@@ -41,9 +41,10 @@ type LargeScalar = [byte; user_arena_chunk_bytes + 1]
 
 type LargePointer = [&SmallPointer; user_arena_chunk_bytes / unsafe::sizeof(&SmallPointer {}) + 1]
 
+//go:linkname test_user_arena runtime.TestUserArena
 export function test_user_arena(mutable t: &testing::T) {
     if clobberfree() {
-        t.common.skip("triggers SEGV with GODEBUG=clobberfree=1")
+        t.skip("triggers SEGV with GODEBUG=clobberfree=1")
     }
     defer gomaxprocs(gomaxprocs(2))
     t.run("Alloc", function(mutable t: &testing::T) {
@@ -51,7 +52,7 @@ export function test_user_arena(mutable t: &testing::T) {
         run_sub_test_user_arena_new(t, ss, true)
         let sp = &SmallPointer { x: &SmallPointer {} }
         run_sub_test_user_arena_new(t, sp, true)
-        let spm = &SmallPointerMix { a: sp, b: 5, c: nil, d: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
+        let spm = &SmallPointerMix { a: sp, b: 5, c: nil, d: ([byte; 11]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } }
         run_sub_test_user_arena_new(t, spm, true)
         let mutable mse = &MediumScalarEven::zero()
         for i in 0..<mse.length() {
@@ -106,7 +107,7 @@ export function test_user_arena(mutable t: &testing::T) {
             {
                 let v = assert_as<&struct {}>(x) as unsafe::Pointer
                 if v != zero_base {
-                    t.common.errorf("expected zero-sized type to be allocated as zerobase: got %x, want %x", v, zero_base)
+                    t.errorf("expected zero-sized type to be allocated as zerobase: got %x, want %x", v, zero_base)
                 }
             }
             arena.free()
@@ -118,7 +119,7 @@ export function test_user_arena(mutable t: &testing::T) {
             {
                 let v = (&sl[0]) as unsafe::Pointer
                 if v != zero_base {
-                    t.common.errorf("expected zero-sized type to be allocated as zerobase: got %x, want %x", v, zero_base)
+                    t.errorf("expected zero-sized type to be allocated as zerobase: got %x, want %x", v, zero_base)
                 }
             }
             arena.free()
@@ -128,7 +129,7 @@ export function test_user_arena(mutable t: &testing::T) {
             let mutable sl: [integer] = nil
             arena.slice(&sl, 0)
             if sl.length() != 0 {
-                t.common.errorf("expected requested zero-sized slice to still have zero length: got %x, want 0", sl.length())
+                t.errorf("expected requested zero-sized slice to still have zero length: got %x, want 0", sl.length())
             }
             arena.free()
         })
@@ -137,7 +138,7 @@ export function test_user_arena(mutable t: &testing::T) {
     {
         let n = global_waiting_arena_chunks()
         if n != 0 {
-            t.common.errorf("expected zero waiting arena chunks, found %d", n)
+            t.errorf("expected zero waiting arena chunks, found %d", n)
         }
     }
 }
@@ -167,7 +168,7 @@ function run_sub_test_user_arena_new<S: Comparable>(mutable t: &testing::T, valu
         }
         for s in arena_values {
             if *s != *value {
-                t.common.errorf("failed integrity check: got %#v, want %#v", *s, *value)
+                t.errorf("failed integrity check: got %#v, want %#v", *s, *value)
             }
         }
         arena.free()
@@ -200,7 +201,7 @@ function run_sub_test_user_arena_slice<S: Comparable>(mutable t: &testing::T, va
                 let got = sl[i]
                 let want = value[i]
                 if got != want {
-                    t.common.errorf("failed integrity check: got %#v, want %#v at index %d", got, want, i)
+                    t.errorf("failed integrity check: got %#v, want %#v at index %d", got, want, i)
                 }
             }
         }
@@ -208,9 +209,10 @@ function run_sub_test_user_arena_slice<S: Comparable>(mutable t: &testing::T, va
     })
 }
 
+//go:linkname test_user_arena_liveness runtime.TestUserArenaLiveness
 export function test_user_arena_liveness(mutable t: &testing::T) {
     if clobberfree() {
-        t.common.skip("triggers SEGV with GODEBUG=clobberfree=1")
+        t.skip("triggers SEGV with GODEBUG=clobberfree=1")
     }
     t.run("Free", function(t: &testing::T) {
         test_user_arena_liveness_inner(t, false)
@@ -220,6 +222,7 @@ export function test_user_arena_liveness(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_user_arena_liveness_inner runtime.testUserArenaLiveness
 function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finalizer: boolean) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     gc()
@@ -243,7 +246,7 @@ function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finali
     v.c = &SmallPointer {}
     set_finalizer(v.c, function(_: &SmallPointer) {
         if not safe_to_finalize.load() {
-            t.common.error("finalized arena-referenced object unexpectedly")
+            t.error("finalized arena-referenced object unexpectedly")
         }
         finalized.store(true)
     })
@@ -267,7 +270,7 @@ function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finali
         gc()
         gc()
         if not block_until_empty_finalizer_queue((2 * time::SECOND) as int64) {
-            t.common.fatal("finalizer queue was never emptied")
+            t.fatal("finalizer queue was never emptied")
         }
     } else {
         arena.free()
@@ -275,21 +278,22 @@ function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finali
     gc()
     gc()
     if not block_until_empty_finalizer_queue((2 * time::SECOND) as int64) {
-        t.common.fatal("finalizer queue was never emptied")
+        t.fatal("finalizer queue was never emptied")
     }
     if not finalized.load() {
-        t.common.error("expected arena-referenced object to be finalized")
+        t.error("expected arena-referenced object to be finalized")
     }
 }
 
+//go:linkname test_user_arena_clears_pointer_bits runtime.TestUserArenaClearsPointerBits
 export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     if clobberfree() {
-        t.common.skip("triggers SEGV with GODEBUG=clobberfree=1")
+        t.skip("triggers SEGV with GODEBUG=clobberfree=1")
     }
-    let mutable x = &([byte; 8388608])::zero()
+    let mutable x = &([byte; 8 << 20])::zero()
     let xp = (&x[124]) as unsafe::Pointer as uintptr
     let mutable finalized = atomic::Bool {}
-    set_finalizer(x, function(_: &[byte; 8388608]) {
+    set_finalizer(x, function(_: &[byte; 8 << 20]) {
         finalized.store(true)
     })
     let mutable a = new_user_arena()
@@ -322,16 +326,17 @@ export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     gc()
     gc()
     if not block_until_empty_finalizer_queue((2 * time::SECOND) as int64) {
-        t.common.fatal("finalizer queue was never emptied")
+        t.fatal("finalizer queue was never emptied")
     }
     if not finalized.load() {
-        t.common.fatal("heap allocation kept alive through non-pointer reference")
+        t.fatal("heap allocation kept alive through non-pointer reference")
     }
     a.free()
     gc()
     gc()
 }
 
+//go:linkname test_user_arena_clone_string runtime.TestUserArenaCloneString
 export function test_user_arena_clone_string(mutable t: &testing::T) {
     let a = new_user_arena()
     let s = "abcdefghij"
@@ -341,40 +346,41 @@ export function test_user_arena_clone_string(mutable t: &testing::T) {
     let as = unsafe::string(&b[0], b.length())
     let as_copy = user_arena_clone(as)
     if unsafe::string_data(as) == unsafe::string_data(as_copy) {
-        t.common.error("Clone did not make a copy")
+        t.error("Clone did not make a copy")
     }
     let sub_as = as[1..<3]
     let sub_as_copy = user_arena_clone(sub_as)
     if unsafe::string_data(sub_as) == unsafe::string_data(sub_as_copy) {
-        t.common.error("Clone did not make a copy")
+        t.error("Clone did not make a copy")
     }
     if sub_as.length() != sub_as_copy.length() {
-        t.common.errorf("Clone made an incorrect copy (bad length): %d -> %d", sub_as.length(), sub_as_copy.length())
+        t.errorf("Clone made an incorrect copy (bad length): %d -> %d", sub_as.length(), sub_as_copy.length())
     } else {
         for (i, _) in sub_as {
             if sub_as[i] != sub_as_copy[i] {
-                t.common.errorf("Clone made an incorrect copy (data at index %d): %d -> %d", i, sub_as[i], sub_as[i])
+                t.errorf("Clone made an incorrect copy (data at index %d): %d -> %d", i, sub_as[i], sub_as[i])
             }
         }
     }
     let double_as = as + as
     let double_as_copy = user_arena_clone(double_as)
     if unsafe::string_data(double_as) != unsafe::string_data(double_as_copy) {
-        t.common.error("Clone should not have made a copy")
+        t.error("Clone should not have made a copy")
     }
     let s_copy = user_arena_clone(s)
     if unsafe::string_data(s) != unsafe::string_data(s_copy) {
-        t.common.error("Clone should not have made a copy")
+        t.error("Clone should not have made a copy")
     }
     a.free()
 }
 
+//go:linkname test_user_arena_clone_pointer runtime.TestUserArenaClonePointer
 export function test_user_arena_clone_pointer(mutable t: &testing::T) {
     let a = new_user_arena()
     let x = escape(&SmallScalar {})
     let x_copy = user_arena_clone(x)
     if x as unsafe::Pointer != x_copy as unsafe::Pointer {
-        t.common.errorf("Clone should not have made a copy: %#v -> %#v", x, x_copy)
+        t.errorf("Clone should not have made a copy: %#v -> %#v", x, x_copy)
     }
     let mutable i: any = nil
     i = nil as &SmallScalar
@@ -382,14 +388,15 @@ export function test_user_arena_clone_pointer(mutable t: &testing::T) {
     let x_arena = assert_as<&SmallScalar>(i)
     let x_arena_copy = user_arena_clone(x_arena)
     if x_arena as unsafe::Pointer == x_arena_copy as unsafe::Pointer {
-        t.common.errorf("Clone should have made a copy: %#v -> %#v", x_arena, x_arena_copy)
+        t.errorf("Clone should have made a copy: %#v -> %#v", x_arena, x_arena_copy)
     }
     if *x_arena != *x_arena_copy {
-        t.common.errorf("Clone made an incorrect copy copy: %#v -> %#v", *x_arena, *x_arena_copy)
+        t.errorf("Clone made an incorrect copy copy: %#v -> %#v", *x_arena, *x_arena_copy)
     }
     a.free()
 }
 
+//go:linkname test_user_arena_clone_slice runtime.TestUserArenaCloneSlice
 export function test_user_arena_clone_slice(mutable t: &testing::T) {
     let a = new_user_arena()
     let s = "klmnopqrstuv"
@@ -398,28 +405,28 @@ export function test_user_arena_clone_slice(mutable t: &testing::T) {
     b.copy_from(s)
     let mutable b_copy = user_arena_clone(b)
     if (&b[0]) as unsafe::Pointer == (&b_copy[0]) as unsafe::Pointer {
-        t.common.errorf("Clone did not make a copy: %#v -> %#v", b, b_copy)
+        t.errorf("Clone did not make a copy: %#v -> %#v", b, b_copy)
     }
     if b.length() != b_copy.length() {
-        t.common.errorf("Clone made an incorrect copy (bad length): %d -> %d", b.length(), b_copy.length())
+        t.errorf("Clone made an incorrect copy (bad length): %d -> %d", b.length(), b_copy.length())
     } else {
         for i in 0..<b.length() {
             if b[i] != b_copy[i] {
-                t.common.errorf("Clone made an incorrect copy (data at index %d): %d -> %d", i, b[i], b_copy[i])
+                t.errorf("Clone made an incorrect copy (data at index %d): %d -> %d", i, b[i], b_copy[i])
             }
         }
     }
     let mutable b_sub = b[1..<3]
     let mutable b_sub_copy = user_arena_clone(b_sub)
     if (&b_sub[0]) as unsafe::Pointer == (&b_sub_copy[0]) as unsafe::Pointer {
-        t.common.errorf("Clone did not make a copy: %#v -> %#v", b_sub, b_sub_copy)
+        t.errorf("Clone did not make a copy: %#v -> %#v", b_sub, b_sub_copy)
     }
     if b_sub.length() != b_sub_copy.length() {
-        t.common.errorf("Clone made an incorrect copy (bad length): %d -> %d", b_sub.length(), b_sub_copy.length())
+        t.errorf("Clone made an incorrect copy (bad length): %d -> %d", b_sub.length(), b_sub_copy.length())
     } else {
         for i in 0..<b_sub.length() {
             if b_sub[i] != b_sub_copy[i] {
-                t.common.errorf("Clone made an incorrect copy (data at index %d): %d -> %d", i, b_sub[i], b_sub_copy[i])
+                t.errorf("Clone made an incorrect copy (data at index %d): %d -> %d", i, b_sub[i], b_sub_copy[i])
             }
         }
     }
@@ -427,11 +434,12 @@ export function test_user_arena_clone_slice(mutable t: &testing::T) {
     b_not_arena.copy_from(s)
     let mutable b_not_arena_copy = user_arena_clone(b_not_arena)
     if (&b_not_arena[0]) as unsafe::Pointer != (&b_not_arena_copy[0]) as unsafe::Pointer {
-        t.common.error("Clone should not have made a copy")
+        t.error("Clone should not have made a copy")
     }
     a.free()
 }
 
+//go:linkname test_user_arena_clone_panic runtime.TestUserArenaClonePanic
 export function test_user_arena_clone_panic(mutable t: &testing::T) {
     let mutable s: string = ""
     function() {
@@ -447,6 +455,6 @@ export function test_user_arena_clone_panic(mutable t: &testing::T) {
         user_arena_clone(x)
     }()
     if s == "" {
-        t.common.errorf("expected panic from Clone")
+        t.errorf("expected panic from Clone")
     }
 }

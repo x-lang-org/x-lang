@@ -8,9 +8,11 @@ module bytealg
 
 import unsafe as _
 
+//go:linkname compare internal/bytealg.Compare
 //go:noescape
 export extern function compare(a: [byte], b: [byte]) -> integer
 
+//go:linkname compare_string internal/bytealg.CompareString
 export function compare_string(a: string, b: string) -> integer {
     return abigen_runtime_cmpstring(a, b)
 }

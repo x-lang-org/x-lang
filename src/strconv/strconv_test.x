@@ -10,7 +10,7 @@ import strconv as .
 import strings
 import testing
 
-let mutable global_buf: [byte; 64] = ([byte; 64])::zero()
+let mutable global_buf: [byte; 64]
 
 let next_to_one = "1.00000000000000011102230246251565404236316680908203125" + strings::repeat("0", 10000) + "1"
 
@@ -36,14 +36,14 @@ let malloc_test: [struct { count: integer, desc: string, fn: () -> unit }] = [st
     parse_float(next_to_one, 64)
 } }]
 
-let mutable one_mb: [byte] = nil
+let mutable one_mb: [byte]
 
 export function test_count_mallocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     one_mb = ([byte])::with_length(1e6)
     for i in 0..<one_mb.length() {
@@ -54,14 +54,14 @@ export function test_count_mallocs(mutable t: &testing::T) {
         {
             let max = mt.count as float
             if allocs > max {
-                t.common.errorf("%s: %v allocs, want <=%v", mt.desc, allocs, max)
+                t.errorf("%s: %v allocs, want <=%v", mt.desc, allocs, max)
             }
         }
     }
 }
 
 // sink makes sure the compiler cannot optimize away the benchmarks.
-export let mutable sink = struct { export bool: boolean, export int: integer, export int64: int64, export uint64: uint64, export float64: float, export complex128: complex64, export error: Error, export bytes: [byte] } {}
+export let mutable sink: struct { export bool: boolean, export int: integer, export int64: int64, export uint64: uint64, export float64: float, export complex128: complex64, export error: Error, export bytes: [byte] }
 
 export function test_allocations_from_bytes(mutable t: &testing::T) {
     const RUNS_PER_TEST = 100
@@ -73,11 +73,11 @@ export function test_allocations_from_bytes(mutable t: &testing::T) {
     }
     let check_no_allocs = function(f: () -> unit) -> (&testing::T) -> unit {
         return function(mutable t: &testing::T) {
-            t.common.helper()
+            t.helper()
             {
                 let allocs = testing::allocs_per_run(RUNS_PER_TEST, f)
                 if allocs != 0 {
-                    t.common.errorf("got %v allocs, want 0 allocs", allocs)
+                    t.errorf("got %v allocs, want 0 allocs", allocs)
                 }
             }
         }
@@ -130,13 +130,13 @@ export function test_error_prefixes(mutable t: &testing::T) {
     for v in vectors {
         let (nerr, ok) = try_as<&NumError>(v.err)
         if not ok {
-            t.common.errorf("test %s, error was not a *NumError", v.want)
+            t.errorf("test %s, error was not a *NumError", v.want)
             continue
         }
         {
             let got = nerr.func
             if got != v.want {
-                t.common.errorf("mismatching Func: got %s, want %s", got, v.want)
+                t.errorf("mismatching Func: got %s, want %s", got, v.want)
             }
         }
     }

@@ -8,12 +8,15 @@ module secret
 
 import unsafe
 
+//go:linkname load_registers runtime/secret.loadRegisters
 function load_registers(p: unsafe::Pointer) {
 }
 
+//go:linkname spill_registers runtime/secret.spillRegisters
 function spill_registers(p: unsafe::Pointer) -> uintptr {
     return 0
 }
 
+//go:linkname use_secret runtime/secret.useSecret
 function use_secret(secret: [byte]) {
 }

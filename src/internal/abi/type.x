@@ -153,12 +153,14 @@ export function (k: Kind).string() -> string {
     return kind_names[0]
 }
 
+//go:linkname kind_names internal/abi.kindNames
 let kind_names = [
     "invalid", "bool", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16",
     "uint32", "uint64", "uintptr", "float32", "float64", "complex64", "complex128", "array",
     "chan", "func", "interface", "map", "ptr", "slice", "string", "struct", "unsafe.Pointer"
 ]
 
+//go:linkname type_of internal/abi.TypeOf
 // type_of returns the abi.Type of some value.
 export function type_of(mutable a: any) -> &Type {
     let eface = *((&a) as unsafe::Pointer as &EmptyInterface)
@@ -219,16 +221,17 @@ export function (t: &UncommonType).methods() -> [Method] {
     if t.mcount == 0 {
         return nil
     }
-    return (add_checked(t as unsafe::Pointer, t.moff as uintptr, "t.mcount > 0") as &[Method; 65536])[..<t.mcount].clip()
+    return (add_checked(t as unsafe::Pointer, t.moff as uintptr, "t.mcount > 0") as &[Method; 1 << 16])[..<t.mcount].clip()
 }
 
 export function (t: &UncommonType).exported_methods() -> [Method] {
     if t.xcount == 0 {
         return nil
     }
-    return (add_checked(t as unsafe::Pointer, t.moff as uintptr, "t.xcount > 0") as &[Method; 65536])[..<t.xcount].clip()
+    return (add_checked(t as unsafe::Pointer, t.moff as uintptr, "t.xcount > 0") as &[Method; 1 << 16])[..<t.xcount].clip()
 }
 
+//go:linkname add_checked internal/abi.addChecked
 // add_checked returns p+x.
 // The whySafe string is ignored, so that the function still inlines
 // as efficiently as p+x, but all call sites should use the string to
@@ -1127,7 +1130,7 @@ export function (t: &FuncType).in_slice() -> [&Type] {
     if t.in_count == 0 {
         return nil
     }
-    return (add_checked(t as unsafe::Pointer, uadd, "t.inCount > 0") as &[&Type; 65536])[..<t.in_count].clip()
+    return (add_checked(t as unsafe::Pointer, uadd, "t.inCount > 0") as &[&Type; 1 << 16])[..<t.in_count].clip()
 }
 
 export function (mutable t: &FuncType).out_slice() -> [&Type] {
@@ -1139,7 +1142,7 @@ export function (mutable t: &FuncType).out_slice() -> [&Type] {
     if t.type.t_flag & T_FLAG_UNCOMMON != 0 {
         uadd += unsafe::sizeof(UncommonType {})
     }
-    return (add_checked(t as unsafe::Pointer, uadd, "outCount > 0") as &[&Type; 131072])[t.in_count..<t.in_count + out_count].clip()
+    return (add_checked(t as unsafe::Pointer, uadd, "outCount > 0") as &[&Type; 1 << 17])[t.in_count..<t.in_count + out_count].clip()
 }
 
 export function (t: &FuncType).is_variadic() -> boolean {
@@ -1420,6 +1423,7 @@ export function (n: Name).is_blank() -> boolean {
     return l == 1 and *n.data(2) == '_'
 }
 
+//go:linkname write_varint internal/abi.writeVarint
 // write_varint writes n to buf in varint form. Returns the
 // number of bytes written. n must be nonnegative.
 // Writes at most 10 bytes.
@@ -1458,6 +1462,7 @@ export function (n: Name).tag() -> string {
     return unsafe::string(n.data_checked(1 + i + l + i2, "non-empty string"), l2)
 }
 
+//go:linkname new_name internal/abi.NewName
 export function new_name(n: string, tag: string, exported: boolean, embedded: boolean) -> Name {
     if n.length() >= 1 << 29 {
         panic("abi.NewName: name too long: " + n[..<1024] + "...")

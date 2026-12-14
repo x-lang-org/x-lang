@@ -105,7 +105,7 @@ export function (c: &Command).runnable() -> boolean {
     return c.run != nil
 }
 
-let mutable at_exit_funcs: [() -> unit] = nil
+let mutable at_exit_funcs: [() -> unit]
 
 export function at_exit(f: () -> unit) {
     at_exit_funcs = at_exit_funcs.appending(f)
@@ -134,10 +134,10 @@ export function exit_if_errors() {
     }
 }
 
-export function error(err: Error) {
+export function error_val(err: Error) {
     if err != nil and reflect::type_of(err).string() == "*errors.joinError" {
         for e in (assert_as<interface { function unwrap() -> [Error] }>(err)).unwrap() {
-            error(e)
+            error_val(e)
         }
         return
     }
@@ -145,13 +145,13 @@ export function error(err: Error) {
 }
 
 export function fatal(err: Error) {
-    error(err)
+    error_val(err)
     exit()
 }
 
 let mutable exit_status = 0
 
-let mutable exit_mu = sync::Mutex {}
+let mutable exit_mu: sync::Mutex
 
 // set_exit_status sets exit status to n if
 // n is higher than the current exit status.
@@ -223,4 +223,4 @@ export function run_stdin(cmdline: [string]) {
 
 // usage is the usage-reporting function, filled in by package main
 // but here for reference by other packages.
-export let mutable usage: () -> unit = nil
+export let mutable usage: () -> unit

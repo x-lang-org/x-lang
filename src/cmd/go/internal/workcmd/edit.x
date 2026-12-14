@@ -30,7 +30,7 @@ let edit_json = cmd_edit.flag.bool("json", false, "")
 
 let edit_print = cmd_edit.flag.bool("print", false, "")
 
-let mutable workedits: [(&modfile::WorkFile) -> unit] = nil
+let mutable workedits: [(&modfile::WorkFile) -> unit]
 
 type FlagFunc = (string) -> unit
 

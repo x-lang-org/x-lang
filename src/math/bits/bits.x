@@ -14,31 +14,38 @@
 // Translated from go1.27.5 src/math/bits/bits.go
 module bits
 
+import unsafe as _
+
 const UINT_SIZE_inner = 32 << (~(0 as uint) >> 63)
 
 // UINT_SIZE is the size of a uint in bits.
 export const UINT_SIZE = UINT_SIZE_inner
 
+//go:linkname leading_zeros math/bits.LeadingZeros
 // leading_zeros returns the number of leading zero bits in x; the result is `UINT_SIZE` for x == 0.
 export function leading_zeros(x: uint) -> integer {
     return UINT_SIZE - len(x)
 }
 
+//go:linkname leading_zeros8 math/bits.LeadingZeros8
 // leading_zeros8 returns the number of leading zero bits in x; the result is 8 for x == 0.
 export function leading_zeros8(x: uint8) -> integer {
     return 8 - len8(x)
 }
 
+//go:linkname leading_zeros16 math/bits.LeadingZeros16
 // leading_zeros16 returns the number of leading zero bits in x; the result is 16 for x == 0.
 export function leading_zeros16(x: uint16) -> integer {
     return 16 - len16(x)
 }
 
+//go:linkname leading_zeros32 math/bits.LeadingZeros32
 // leading_zeros32 returns the number of leading zero bits in x; the result is 32 for x == 0.
 export function leading_zeros32(x: uint32) -> integer {
     return 32 - len32(x)
 }
 
+//go:linkname leading_zeros64 math/bits.LeadingZeros64
 // leading_zeros64 returns the number of leading zero bits in x; the result is 64 for x == 0.
 export function leading_zeros64(x: uint64) -> integer {
     return 64 - len64(x)
@@ -47,19 +54,15 @@ export function leading_zeros64(x: uint64) -> integer {
 // See http://keithandkatie.com/keith/papers/debruijn.html
 const DE_BRUIJN32 = 0x077CB531
 
-let de_bruijn32tab: [byte; 32] = [
-    0, 1, 28, 2, 29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4, 8, 31, 27, 13, 23, 21, 19, 16, 7,
-    26, 12, 18, 6, 11, 5, 10, 9
-]
+//go:linkname de_bruijn32tab math/bits.deBruijn32tab
+let de_bruijn32tab = ([byte; 32]) { 0, 1, 28, 2, 29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4, 8, 31, 27, 13, 23, 21, 19, 16, 7, 26, 12, 18, 6, 11, 5, 10, 9 }
 
 const DE_BRUIJN64 = 0x03f79d71b4ca8b09
 
-let de_bruijn64tab: [byte; 64] = [
-    0, 1, 56, 2, 57, 49, 28, 3, 61, 58, 42, 50, 38, 29, 17, 4, 62, 47, 59, 36, 45, 43, 51, 22,
-    53, 39, 33, 30, 24, 18, 12, 5, 63, 55, 48, 27, 60, 41, 37, 16, 46, 35, 44, 21, 52, 32, 23,
-    11, 54, 26, 40, 15, 34, 20, 31, 10, 25, 14, 19, 9, 13, 8, 7, 6
-]
+//go:linkname de_bruijn64tab math/bits.deBruijn64tab
+let de_bruijn64tab = ([byte; 64]) { 0, 1, 56, 2, 57, 49, 28, 3, 61, 58, 42, 50, 38, 29, 17, 4, 62, 47, 59, 36, 45, 43, 51, 22, 53, 39, 33, 30, 24, 18, 12, 5, 63, 55, 48, 27, 60, 41, 37, 16, 46, 35, 44, 21, 52, 32, 23, 11, 54, 26, 40, 15, 34, 20, 31, 10, 25, 14, 19, 9, 13, 8, 7, 6 }
 
+//go:linkname trailing_zeros math/bits.TrailingZeros
 // trailing_zeros returns the number of trailing zero bits in x; the result is `UINT_SIZE` for x == 0.
 export function trailing_zeros(x: uint) -> integer {
     if UINT_SIZE == 32 {
@@ -68,11 +71,13 @@ export function trailing_zeros(x: uint) -> integer {
     return trailing_zeros64(x as uint64)
 }
 
+//go:linkname trailing_zeros8 math/bits.TrailingZeros8
 // trailing_zeros8 returns the number of trailing zero bits in x; the result is 8 for x == 0.
 export function trailing_zeros8(x: uint8) -> integer {
     return NTZ8TAB[x] as integer
 }
 
+//go:linkname trailing_zeros16 math/bits.TrailingZeros16
 // trailing_zeros16 returns the number of trailing zero bits in x; the result is 16 for x == 0.
 export function trailing_zeros16(x: uint16) -> integer {
     if x == 0 {
@@ -81,6 +86,7 @@ export function trailing_zeros16(x: uint16) -> integer {
     return de_bruijn32tab[(((x & -x) as uint32) * DE_BRUIJN32) >> (32 - 5)] as integer
 }
 
+//go:linkname trailing_zeros32 math/bits.TrailingZeros32
 // trailing_zeros32 returns the number of trailing zero bits in x; the result is 32 for x == 0.
 export function trailing_zeros32(x: uint32) -> integer {
     if x == 0 {
@@ -89,6 +95,7 @@ export function trailing_zeros32(x: uint32) -> integer {
     return de_bruijn32tab[((x & -x) * DE_BRUIJN32) >> (32 - 5)] as integer
 }
 
+//go:linkname trailing_zeros64 math/bits.TrailingZeros64
 // trailing_zeros64 returns the number of trailing zero bits in x; the result is 64 for x == 0.
 export function trailing_zeros64(x: uint64) -> integer {
     if x == 0 {
@@ -107,6 +114,7 @@ const M3 = 0x00ff00ff00ff00ff
 
 const M4 = 0x0000ffff0000ffff
 
+//go:linkname ones_count math/bits.OnesCount
 // ones_count returns the number of one bits ("population count") in x.
 export function ones_count(x: uint) -> integer {
     if UINT_SIZE == 32 {
@@ -115,21 +123,25 @@ export function ones_count(x: uint) -> integer {
     return ones_count64(x as uint64)
 }
 
+//go:linkname ones_count8 math/bits.OnesCount8
 // ones_count8 returns the number of one bits ("population count") in x.
 export function ones_count8(x: uint8) -> integer {
     return POP8TAB[x] as integer
 }
 
+//go:linkname ones_count16 math/bits.OnesCount16
 // ones_count16 returns the number of one bits ("population count") in x.
 export function ones_count16(x: uint16) -> integer {
     return (POP8TAB[x >> 8] + POP8TAB[x & 0xff]) as integer
 }
 
+//go:linkname ones_count32 math/bits.OnesCount32
 // ones_count32 returns the number of one bits ("population count") in x.
 export function ones_count32(x: uint32) -> integer {
     return (POP8TAB[x >> 24] + POP8TAB[(x >> 16) & 0xff] + POP8TAB[(x >> 8) & 0xff] + POP8TAB[x & 0xff]) as integer
 }
 
+//go:linkname ones_count64 math/bits.OnesCount64
 // ones_count64 returns the number of one bits ("population count") in x.
 export function ones_count64(mutable x: uint64) -> integer {
     // Implementation: Parallel summing of adjacent bits.
@@ -159,6 +171,7 @@ export function ones_count64(mutable x: uint64) -> integer {
     return (x as integer) & ((1 << 7) - 1)
 }
 
+//go:linkname rotate_left math/bits.RotateLeft
 // rotate_left returns the value of x rotated left by (k mod `UINT_SIZE`) bits.
 // To rotate x right by k bits, call RotateLeft(x, -k).
 // This function's execution time does not depend on the inputs.
@@ -169,6 +182,7 @@ export function rotate_left(x: uint, k: integer) -> uint {
     return rotate_left64(x as uint64, k) as uint
 }
 
+//go:linkname rotate_left8 math/bits.RotateLeft8
 // rotate_left8 returns the value of x rotated left by (k mod 8) bits.
 // To rotate x right by k bits, call RotateLeft8(x, -k).
 // This function's execution time does not depend on the inputs.
@@ -178,6 +192,7 @@ export function rotate_left8(x: uint8, k: integer) -> uint8 {
     return (x << s) | (x >> (N - s))
 }
 
+//go:linkname rotate_left16 math/bits.RotateLeft16
 // rotate_left16 returns the value of x rotated left by (k mod 16) bits.
 // To rotate x right by k bits, call RotateLeft16(x, -k).
 // This function's execution time does not depend on the inputs.
@@ -187,6 +202,7 @@ export function rotate_left16(x: uint16, k: integer) -> uint16 {
     return (x << s) | (x >> (N - s))
 }
 
+//go:linkname rotate_left32 math/bits.RotateLeft32
 // rotate_left32 returns the value of x rotated left by (k mod 32) bits.
 // To rotate x right by k bits, call RotateLeft32(x, -k).
 // This function's execution time does not depend on the inputs.
@@ -196,6 +212,7 @@ export function rotate_left32(x: uint32, k: integer) -> uint32 {
     return (x << s) | (x >> (N - s))
 }
 
+//go:linkname rotate_left64 math/bits.RotateLeft64
 // rotate_left64 returns the value of x rotated left by (k mod 64) bits.
 // To rotate x right by k bits, call RotateLeft64(x, -k).
 // This function's execution time does not depend on the inputs.
@@ -205,6 +222,7 @@ export function rotate_left64(x: uint64, k: integer) -> uint64 {
     return (x << s) | (x >> (N - s))
 }
 
+//go:linkname reverse math/bits.Reverse
 // reverse returns the value of x with its bits in reversed order.
 export function reverse(x: uint) -> uint {
     if UINT_SIZE == 32 {
@@ -213,16 +231,19 @@ export function reverse(x: uint) -> uint {
     return reverse64(x as uint64) as uint
 }
 
+//go:linkname reverse8 math/bits.Reverse8
 // reverse8 returns the value of x with its bits in reversed order.
 export function reverse8(x: uint8) -> uint8 {
     return REV8TAB[x]
 }
 
+//go:linkname reverse16 math/bits.Reverse16
 // reverse16 returns the value of x with its bits in reversed order.
 export function reverse16(x: uint16) -> uint16 {
     return (REV8TAB[x >> 8] as uint16) | ((REV8TAB[x & 0xff] as uint16) << 8)
 }
 
+//go:linkname reverse32 math/bits.Reverse32
 // reverse32 returns the value of x with its bits in reversed order.
 export function reverse32(mutable x: uint32) -> uint32 {
     const M = (1 << 32) - 1
@@ -232,6 +253,7 @@ export function reverse32(mutable x: uint32) -> uint32 {
     return reverse_bytes32(x)
 }
 
+//go:linkname reverse64 math/bits.Reverse64
 // reverse64 returns the value of x with its bits in reversed order.
 export function reverse64(mutable x: uint64) -> uint64 {
     const M = (1 << 64) - 1
@@ -241,6 +263,7 @@ export function reverse64(mutable x: uint64) -> uint64 {
     return reverse_bytes64(x)
 }
 
+//go:linkname reverse_bytes math/bits.ReverseBytes
 // reverse_bytes returns the value of x with its bytes in reversed order.
 // This function's execution time does not depend on the inputs.
 export function reverse_bytes(x: uint) -> uint {
@@ -250,12 +273,14 @@ export function reverse_bytes(x: uint) -> uint {
     return reverse_bytes64(x as uint64) as uint
 }
 
+//go:linkname reverse_bytes16 math/bits.ReverseBytes16
 // reverse_bytes16 returns the value of x with its bytes in reversed order.
 // This function's execution time does not depend on the inputs.
 export function reverse_bytes16(x: uint16) -> uint16 {
     return (x >> 8) | (x << 8)
 }
 
+//go:linkname reverse_bytes32 math/bits.ReverseBytes32
 // reverse_bytes32 returns the value of x with its bytes in reversed order.
 // This function's execution time does not depend on the inputs.
 export function reverse_bytes32(mutable x: uint32) -> uint32 {
@@ -264,6 +289,7 @@ export function reverse_bytes32(mutable x: uint32) -> uint32 {
     return (x >> 16) | (x << 16)
 }
 
+//go:linkname reverse_bytes64 math/bits.ReverseBytes64
 // reverse_bytes64 returns the value of x with its bytes in reversed order.
 // This function's execution time does not depend on the inputs.
 export function reverse_bytes64(mutable x: uint64) -> uint64 {
@@ -273,6 +299,7 @@ export function reverse_bytes64(mutable x: uint64) -> uint64 {
     return (x >> 32) | (x << 32)
 }
 
+//go:linkname len math/bits.Len
 // len returns the minimum number of bits required to represent x; the result is 0 for x == 0.
 export function len(x: uint) -> integer {
     if UINT_SIZE == 32 {
@@ -281,11 +308,13 @@ export function len(x: uint) -> integer {
     return len64(x as uint64)
 }
 
+//go:linkname len8 math/bits.Len8
 // len8 returns the minimum number of bits required to represent x; the result is 0 for x == 0.
 export function len8(x: uint8) -> integer {
     return LEN8TAB[x] as integer
 }
 
+//go:linkname len16 math/bits.Len16
 // len16 returns the minimum number of bits required to represent x; the result is 0 for x == 0.
 export function len16(mutable x: uint16) -> integer {
     let mutable n: integer = 0
@@ -296,6 +325,7 @@ export function len16(mutable x: uint16) -> integer {
     return n + (LEN8TAB[x as uint8] as integer)
 }
 
+//go:linkname len32 math/bits.Len32
 // len32 returns the minimum number of bits required to represent x; the result is 0 for x == 0.
 export function len32(mutable x: uint32) -> integer {
     let mutable n: integer = 0
@@ -310,6 +340,7 @@ export function len32(mutable x: uint32) -> integer {
     return n + (LEN8TAB[x as uint8] as integer)
 }
 
+//go:linkname len64 math/bits.Len64
 // len64 returns the minimum number of bits required to represent x; the result is 0 for x == 0.
 export function len64(mutable x: uint64) -> integer {
     let mutable n: integer = 0
@@ -328,6 +359,7 @@ export function len64(mutable x: uint64) -> integer {
     return n + (LEN8TAB[x as uint8] as integer)
 }
 
+//go:linkname add math/bits.Add
 // add returns the sum with carry of x, y and carry: sum = x + y + carry.
 // The carry input must be 0 or 1; otherwise the behavior is undefined.
 // The carryOut output is guaranteed to be 0 or 1.
@@ -341,6 +373,7 @@ export function add(x: uint, y: uint, carry: uint) -> (uint, uint) {
     return (s64 as uint, c64 as uint)
 }
 
+//go:linkname add32 math/bits.Add32
 // add32 returns the sum with carry of x, y and carry: sum = x + y + carry.
 // The carry input must be 0 or 1; otherwise the behavior is undefined.
 // The carryOut output is guaranteed to be 0 or 1.
@@ -354,6 +387,7 @@ export function add32(x: uint32, y: uint32, carry: uint32) -> (uint32, uint32) {
     return (sum, carry_out)
 }
 
+//go:linkname add64 math/bits.Add64
 // add64 returns the sum with carry of x, y and carry: sum = x + y + carry.
 // The carry input must be 0 or 1; otherwise the behavior is undefined.
 // The carryOut output is guaranteed to be 0 or 1.
@@ -366,6 +400,7 @@ export function add64(x: uint64, y: uint64, carry: uint64) -> (uint64, uint64) {
     return (sum, carry_out)
 }
 
+//go:linkname sub math/bits.Sub
 // sub returns the difference of x, y and borrow: diff = x - y - borrow.
 // The borrow input must be 0 or 1; otherwise the behavior is undefined.
 // The borrowOut output is guaranteed to be 0 or 1.
@@ -379,6 +414,7 @@ export function sub(x: uint, y: uint, borrow: uint) -> (uint, uint) {
     return (d64 as uint, b64 as uint)
 }
 
+//go:linkname sub32 math/bits.Sub32
 // sub32 returns the difference of x, y and borrow, diff = x - y - borrow.
 // The borrow input must be 0 or 1; otherwise the behavior is undefined.
 // The borrowOut output is guaranteed to be 0 or 1.
@@ -391,6 +427,7 @@ export function sub32(x: uint32, y: uint32, borrow: uint32) -> (uint32, uint32) 
     return (diff, borrow_out)
 }
 
+//go:linkname sub64 math/bits.Sub64
 // sub64 returns the difference of x, y and borrow: diff = x - y - borrow.
 // The borrow input must be 0 or 1; otherwise the behavior is undefined.
 // The borrowOut output is guaranteed to be 0 or 1.
@@ -403,6 +440,7 @@ export function sub64(x: uint64, y: uint64, borrow: uint64) -> (uint64, uint64) 
     return (diff, borrow_out)
 }
 
+//go:linkname mul math/bits.Mul
 // mul returns the full-width product of x and y: (hi, lo) = x * y
 // with the product bits' upper half returned in hi and the lower
 // half returned in lo.
@@ -416,6 +454,7 @@ export function mul(x: uint, y: uint) -> (uint, uint) {
     return (h as uint, l as uint)
 }
 
+//go:linkname mul32 math/bits.Mul32
 // mul32 returns the 64-bit product of x and y: (hi, lo) = x * y
 // with the product bits' upper half returned in hi and the lower
 // half returned in lo.
@@ -428,6 +467,7 @@ export function mul32(x: uint32, y: uint32) -> (uint32, uint32) {
     return (hi, lo)
 }
 
+//go:linkname mul64 math/bits.Mul64
 // mul64 returns the 128-bit product of x and y: (hi, lo) = x * y
 // with the product bits' upper half returned in hi and the lower
 // half returned in lo.
@@ -450,6 +490,7 @@ export function mul64(x: uint64, y: uint64) -> (uint64, uint64) {
     return (hi, lo)
 }
 
+//go:linkname div math/bits.Div
 // div returns the quotient and remainder of (hi, lo) divided by y:
 // quo = (hi, lo)/y, rem = (hi, lo)%y with the dividend bits' upper
 // half in parameter hi and the lower half in parameter lo.
@@ -463,6 +504,7 @@ export function div(hi: uint, lo: uint, y: uint) -> (uint, uint) {
     return (q as uint, r as uint)
 }
 
+//go:linkname div32 math/bits.Div32
 // div32 returns the quotient and remainder of (hi, lo) divided by y:
 // quo = (hi, lo)/y, rem = (hi, lo)%y with the dividend bits' upper
 // half in parameter hi and the lower half in parameter lo.
@@ -478,6 +520,7 @@ export function div32(hi: uint32, lo: uint32, y: uint32) -> (uint32, uint32) {
     return (quo, rem)
 }
 
+//go:linkname div64 math/bits.Div64
 // div64 returns the quotient and remainder of (hi, lo) divided by y:
 // quo = (hi, lo)/y, rem = (hi, lo)%y with the dividend bits' upper
 // half in parameter hi and the lower half in parameter lo.
@@ -524,6 +567,7 @@ export function div64(hi: uint64, lo: uint64, mutable y: uint64) -> (uint64, uin
     return (q1 * TWO32 + q0, (un21 * TWO32 + un0 - q0 * y) >> s)
 }
 
+//go:linkname rem math/bits.Rem
 // rem returns the remainder of (hi, lo) divided by y. Rem panics for
 // y == 0 (division by zero) but, unlike Div, it doesn't panic on a
 // quotient overflow.
@@ -534,6 +578,7 @@ export function rem(hi: uint, lo: uint, y: uint) -> uint {
     return rem64(hi as uint64, lo as uint64, y as uint64) as uint
 }
 
+//go:linkname rem32 math/bits.Rem32
 // rem32 returns the remainder of (hi, lo) divided by y. Rem32 panics
 // for y == 0 (division by zero) but, unlike `div32`, it doesn't panic
 // on a quotient overflow.
@@ -541,6 +586,7 @@ export function rem32(hi: uint32, lo: uint32, y: uint32) -> uint32 {
     return ((((hi as uint64) << 32) | (lo as uint64)) % (y as uint64)) as uint32
 }
 
+//go:linkname rem64 math/bits.Rem64
 // rem64 returns the remainder of (hi, lo) divided by y. Rem64 panics
 // for y == 0 (division by zero) but, unlike `div64`, it doesn't panic
 // on a quotient overflow.

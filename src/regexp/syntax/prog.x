@@ -136,8 +136,8 @@ function (mutable p: &Prog).skip_nop(pc: uint32) -> &Inst {
     return i
 }
 
-// Inst.op returns i.Op but merges all the Rune special cases into InstRune
-function (i: &Inst).op() -> InstOp {
+// Inst.op_inner returns i.Op but merges all the Rune special cases into InstRune
+function (i: &Inst).op_inner() -> InstOp {
     let mutable op = i.op
     when op is {
         INST_RUNE1 | INST_RUNE_ANY | INST_RUNE_ANY_NOT_NL => {
@@ -152,11 +152,11 @@ function (i: &Inst).op() -> InstOp {
 // is the entire match.
 export function (mutable p: &Prog).prefix() -> (string, boolean) {
     let mutable i = p.skip_nop(p.start as uint32)
-    if i.op() != INST_RUNE or i.rune.length() != 1 {
+    if i.op_inner() != INST_RUNE or i.rune.length() != 1 {
         return ("", i.op == INST_MATCH)
     }
     let mutable buf = strings::Builder {}
-    while i.op() == INST_RUNE and i.rune.length() == 1 and (i.arg as Flags) & FOLD_CASE == 0 and i.rune[0] != utf8::RUNE_ERROR {
+    while i.op_inner() == INST_RUNE and i.rune.length() == 1 and (i.arg as Flags) & FOLD_CASE == 0 and i.rune[0] != utf8::RUNE_ERROR {
         buf.write_rune(i.rune[0])
         i = p.skip_nop(i.out)
     }
@@ -204,13 +204,13 @@ export function (mutable i: &Inst).match_rune(r: character) -> boolean {
 // If not, MatchRunePos returns -1.
 // MatchRunePos should only be called when i.Op == `INST_RUNE`.
 export function (i: &Inst).match_rune_pos(r: character) -> integer {
-    let rune = i.rune
-    when rune.length() is {
+    let rune_val = i.rune
+    when rune_val.length() is {
         0 => {
             return NO_MATCH
         }
         1 => {
-            let r0 = rune[0]
+            let r0 = rune_val[0]
             if r == r0 {
                 return 0
             }
@@ -228,7 +228,7 @@ export function (i: &Inst).match_rune_pos(r: character) -> integer {
             return NO_MATCH
         }
         2 => {
-            if r >= rune[0] and r <= rune[1] {
+            if r >= rune_val[0] and r <= rune_val[1] {
                 return 0
             }
             return NO_MATCH
@@ -236,11 +236,11 @@ export function (i: &Inst).match_rune_pos(r: character) -> integer {
         4 | 6 | 8 => {
             {
                 let mutable j = 0
-                while j < rune.length() {
-                    if r < rune[j] {
+                while j < rune_val.length() {
+                    if r < rune_val[j] {
                         return NO_MATCH
                     }
-                    if r <= rune[j + 1] {
+                    if r <= rune_val[j + 1] {
                         return j / 2
                     }
                     j += 2
@@ -250,13 +250,13 @@ export function (i: &Inst).match_rune_pos(r: character) -> integer {
         }
     }
     let mutable lo = 0
-    let mutable hi = rune.length() / 2
+    let mutable hi = rune_val.length() / 2
     while lo < hi {
         let m = (((lo + hi) as uint) >> 1) as integer
         {
-            let c = rune[2 * m]
+            let c = rune_val[2 * m]
             if c <= r {
-                if r <= rune[2 * m + 1] {
+                if r <= rune_val[2 * m + 1] {
                     return m
                 }
                 lo = m + 1

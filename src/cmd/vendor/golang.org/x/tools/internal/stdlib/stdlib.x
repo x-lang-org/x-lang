@@ -38,7 +38,7 @@ export const FIELD: Kind = 5
 export const METHOD: Kind = 6
 
 export function (kind: Kind).string() -> string {
-    return ["invalid", "type", "func", "var", "const", "field", "method"][kind]
+    return ([string; 7]) { "invalid", "type", "func", "var", "const", "field", "method" }[kind]
 }
 
 // A Version represents a version of Go of the form "go1.%d".
@@ -49,7 +49,7 @@ export function (v: Version).string() -> string {
     return versions[v]
 }
 
-let mutable versions: [string; 30] = ([string; 30])::zero()
+let mutable versions: [string; 30]
 
 function init() {
     for i in 0..<versions.length() {

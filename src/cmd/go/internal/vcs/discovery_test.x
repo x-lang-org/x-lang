@@ -20,11 +20,11 @@ export function test_parse_meta_go_imports(mutable t: &testing::T) {
     for (i, tt) in parse_meta_go_imports_tests {
         let (out, err) = parse_meta_go_imports(strings::new_reader(tt.in), tt.mod)
         if err != nil {
-            t.common.errorf("test#%d: %v", i, err)
+            t.errorf("test#%d: %v", i, err)
             continue
         }
         if not reflect::deep_equal(out, tt.out) {
-            t.common.errorf("test#%d:\n\thave %q\n\twant %q", i, out, tt.out)
+            t.errorf("test#%d:\n\thave %q\n\twant %q", i, out, tt.out)
         }
     }
 }

@@ -6,6 +6,7 @@
 module abi
 
 import internal.goarch
+import unsafe as _
 
 export struct InterfaceSwitch {
     export cache: &InterfaceSwitchCache,
@@ -24,6 +25,7 @@ export struct InterfaceSwitchCacheEntry {
     export itab: uintptr,
 }
 
+//go:linkname use_interface_switch_cache internal/abi.UseInterfaceSwitchCache
 export function use_interface_switch_cache(arch: goarch::ArchFamilyType) -> boolean {
     when arch is {
         goarch::AMD64 | goarch::ARM64 | goarch::LOONG64 | goarch::MIPS | goarch::MIPS64 | goarch::PPC64 | goarch::RISCV64 | goarch::S390_X => {

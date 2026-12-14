@@ -7,9 +7,11 @@ module runtime
 
 import unsafe as _
 
+//go:linkname init_secure_mode runtime.initSecureMode
 function init_secure_mode() {
 }
 
+//go:linkname is_secure_mode runtime.isSecureMode
 function is_secure_mode() -> boolean {
     return secure_mode
 }

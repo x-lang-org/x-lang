@@ -48,7 +48,7 @@ function run(pass: &analysis::Pass) -> (any, Error) {
                                         let (v, ok) = try_as<&types::Var>(info.uses[id])
                                         if ok {
                                             let mutable sig = fn.signature()
-                                            if sig.results().len() == 1 and is<&types::Pointer>(sig.results().at(0).object.type()) and sig.params().len() == 1 and sig.params().at(0) == v {
+                                            if sig.results().len() == 1 and is<&types::Pointer>(sig.results().at(0).type()) and sig.params().len() == 1 and sig.params().at(0) == v {
                                                 pass.export_object_fact(fn, &NewLike {})
                                                 let file = astutil::enclosing_file(cur_func_decl)
                                                 if not analyzerutil::file_uses_go_version(pass, file, versions::GO1_26) {
@@ -118,8 +118,8 @@ function run(pass: &analysis::Pass) -> (any, Error) {
                 pass.report(analysis::Diagnostic {
                     pos: call.pos(),
                     end: call.end(),
-                    message: fmt::sprintf("call of %s(x) can be simplified to new(x)", fn.object.name()),
-                    suggested_fixes: [analysis::SuggestedFix { message: fmt::sprintf("Simplify %s(x) to new(x)", fn.object.name()), text_edits: [analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: "new" as [byte] }] }],
+                    message: fmt::sprintf("call of %s(x) can be simplified to new(x)", fn.name()),
+                    suggested_fixes: [analysis::SuggestedFix { message: fmt::sprintf("Simplify %s(x) to new(x)", fn.name()), text_edits: [analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: "new" as [byte] }] }],
                 })
             }
         }

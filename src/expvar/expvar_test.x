@@ -33,7 +33,7 @@ export function test_nil(mutable t: &testing::T) {
     remove_all()
     let val = get("missing")
     if val != nil {
-        t.common.errorf("got %v, want nil", val)
+        t.errorf("got %v, want nil", val)
     }
 }
 
@@ -43,31 +43,31 @@ export function test_int(mutable t: &testing::T) {
     {
         let i = reqs.value()
         if i != 0 {
-            t.common.errorf("reqs.Value() = %v, want 0", i)
+            t.errorf("reqs.Value() = %v, want 0", i)
         }
     }
     if reqs != assert_as<&Int>(get("requests")) {
-        t.common.errorf("Get() failed.")
+        t.errorf("Get() failed.")
     }
     reqs.add(1)
     reqs.add(3)
     {
         let i = reqs.value()
         if i != 4 {
-            t.common.errorf("reqs.Value() = %v, want 4", i)
+            t.errorf("reqs.Value() = %v, want 4", i)
         }
     }
     {
         let s = reqs.string()
         if s != "4" {
-            t.common.errorf("reqs.String() = %q, want \"4\"", s)
+            t.errorf("reqs.String() = %q, want \"4\"", s)
         }
     }
     reqs.set(-2)
     {
         let i = reqs.value()
         if i != -2 {
-            t.common.errorf("reqs.Value() = %v, want -2", i)
+            t.errorf("reqs.Value() = %v, want -2", i)
         }
     }
 }
@@ -94,30 +94,30 @@ export function test_float(mutable t: &testing::T) {
     remove_all()
     let mutable reqs = new_float("requests-float")
     if reqs.f.load() != 0.0 {
-        t.common.errorf("reqs.f = %v, want 0", reqs.f.load())
+        t.errorf("reqs.f = %v, want 0", reqs.f.load())
     }
     if reqs != assert_as<&FloatValue>(get("requests-float")) {
-        t.common.errorf("Get() failed.")
+        t.errorf("Get() failed.")
     }
     reqs.add(1.5)
     reqs.add(1.25)
     {
         let v = reqs.value()
         if v != 2.75 {
-            t.common.errorf("reqs.Value() = %v, want 2.75", v)
+            t.errorf("reqs.Value() = %v, want 2.75", v)
         }
     }
     {
         let s = reqs.string()
         if s != "2.75" {
-            t.common.errorf("reqs.String() = %q, want \"4.64\"", s)
+            t.errorf("reqs.String() = %q, want \"4.64\"", s)
         }
     }
     reqs.add(-2)
     {
         let v = reqs.value()
         if v != 0.75 {
-            t.common.errorf("reqs.Value() = %v, want 0.75", v)
+            t.errorf("reqs.Value() = %v, want 0.75", v)
         }
     }
 }
@@ -146,7 +146,7 @@ export function test_string(mutable t: &testing::T) {
     {
         let s = name.value()
         if s != "" {
-            t.common.errorf("NewString(\"my-name\").Value() = %q, want \"\"", s)
+            t.errorf("NewString(\"my-name\").Value() = %q, want \"\"", s)
         }
     }
     name.set("Mike")
@@ -154,14 +154,14 @@ export function test_string(mutable t: &testing::T) {
         let s = name.string()
         let want = "\"Mike\""
         if s != want {
-            t.common.errorf("after name.Set(\"Mike\"), name.String() = %q, want %q", s, want)
+            t.errorf("after name.Set(\"Mike\"), name.String() = %q, want %q", s, want)
         }
     }
     {
         let s = name.value()
         let want = "Mike"
         if s != want {
-            t.common.errorf("after name.Set(\"Mike\"), name.Value() = %q, want %q", s, want)
+            t.errorf("after name.Set(\"Mike\"), name.Value() = %q, want %q", s, want)
         }
     }
     name.set("<")
@@ -169,7 +169,7 @@ export function test_string(mutable t: &testing::T) {
         let s = name.string()
         let want = "\"\\u003c\""
         if s != want {
-            t.common.errorf("after name.Set(\"<\"), name.String() = %q, want %q", s, want)
+            t.errorf("after name.Set(\"<\"), name.String() = %q, want %q", s, want)
         }
     }
 }
@@ -194,7 +194,7 @@ export function test_map_init(mutable t: &testing::T) {
         n += 1
     })
     if n != 3 {
-        t.common.errorf("after three Add calls with distinct keys, Do should invoke f 3 times; got %v", n)
+        t.errorf("after three Add calls with distinct keys, Do should invoke f 3 times; got %v", n)
     }
     colors.init()
     n = 0
@@ -202,7 +202,7 @@ export function test_map_init(mutable t: &testing::T) {
         n += 1
     })
     if n != 0 {
-        t.common.errorf("after Init, Do should invoke f 0 times; got %v", n)
+        t.errorf("after Init, Do should invoke f 0 times; got %v", n)
     }
 }
 
@@ -217,13 +217,13 @@ export function test_map_delete(mutable t: &testing::T) {
         n += 1
     })
     if n != 2 {
-        t.common.errorf("after two Add calls with distinct keys, Do should invoke f 2 times; got %v", n)
+        t.errorf("after two Add calls with distinct keys, Do should invoke f 2 times; got %v", n)
     }
     colors.delete("red")
     {
         let v = colors.get("red")
         if v != nil {
-            t.common.errorf("removed red, Get should return nil; got %v", v)
+            t.errorf("removed red, Get should return nil; got %v", v)
         }
     }
     n = 0
@@ -231,7 +231,7 @@ export function test_map_delete(mutable t: &testing::T) {
         n += 1
     })
     if n != 1 {
-        t.common.errorf("removed red, Do should invoke f 1 times; got %v", n)
+        t.errorf("removed red, Do should invoke f 1 times; got %v", n)
     }
     colors.delete("notfound")
     n = 0
@@ -239,14 +239,14 @@ export function test_map_delete(mutable t: &testing::T) {
         n += 1
     })
     if n != 1 {
-        t.common.errorf("attempted to remove notfound, Do should invoke f 1 times; got %v", n)
+        t.errorf("attempted to remove notfound, Do should invoke f 1 times; got %v", n)
     }
     colors.delete("blue")
     colors.delete("blue")
     {
         let v = colors.get("blue")
         if v != nil {
-            t.common.errorf("removed blue, Get should return nil; got %v", v)
+            t.errorf("removed blue, Get should return nil; got %v", v)
         }
     }
     n = 0
@@ -254,7 +254,7 @@ export function test_map_delete(mutable t: &testing::T) {
         n += 1
     })
     if n != 0 {
-        t.common.errorf("all keys removed, Do should invoke f 0 times; got %v", n)
+        t.errorf("all keys removed, Do should invoke f 0 times; got %v", n)
     }
 }
 
@@ -268,39 +268,39 @@ export function test_map_counter(mutable t: &testing::T) {
     {
         let x = (assert_as<&Int>(colors.get("red"))).value()
         if x != 3 {
-            t.common.errorf("colors.m[\"red\"] = %v, want 3", x)
+            t.errorf("colors.m[\"red\"] = %v, want 3", x)
         }
     }
     {
         let x = (assert_as<&Int>(colors.get("blue"))).value()
         if x != 4 {
-            t.common.errorf("colors.m[\"blue\"] = %v, want 4", x)
+            t.errorf("colors.m[\"blue\"] = %v, want 4", x)
         }
     }
     {
         let x = (assert_as<&FloatValue>(colors.get("green \"midori\""))).value()
         if x != 4.125 {
-            t.common.errorf("colors.m[`green \"midori\"] = %v, want 4.125", x)
+            t.errorf("colors.m[`green \"midori\"] = %v, want 4.125", x)
         }
     }
     let s = colors.string()
     let mutable j: any = nil
     let err = json::unmarshal(s as [byte], &j)
     if err != nil {
-        t.common.errorf("colors.String() isn't valid JSON: %v", err)
+        t.errorf("colors.String() isn't valid JSON: %v", err)
     }
     let (m, mutable ok) = try_as<{string: any}>(j)
     if not ok {
-        t.common.error("colors.String() didn't produce a map.")
+        t.error("colors.String() didn't produce a map.")
     }
     let red = m["red"]
     let mutable x: float = 0.0
     (x, ok) = try_as<float>(red)
     if not ok {
-        t.common.error("red.Kind() is not a number.")
+        t.error("red.Kind() is not a number.")
     }
     if x != 3 {
-        t.common.errorf("red = %v, want 3", x)
+        t.errorf("red = %v, want 3", x)
     }
 }
 
@@ -314,20 +314,20 @@ export function test_map_nil(mutable t: &testing::T) {
     {
         let err = json::unmarshal(s as [byte], &j)
         if err != nil {
-            t.common.fatalf("m.String() == %q isn't valid JSON: %v", s, err)
+            t.fatalf("m.String() == %q isn't valid JSON: %v", s, err)
         }
     }
     let (m2, mutable ok) = try_as<{string: any}>(j)
     if not ok {
-        t.common.fatalf("m.String() produced %T, wanted a map", j)
+        t.fatalf("m.String() produced %T, wanted a map", j)
     }
     let mutable v: any = nil
     (v, ok) = m2[KEY]
     if not ok {
-        t.common.fatalf("missing %q in %v", KEY, m2)
+        t.fatalf("missing %q in %v", KEY, m2)
     }
     if v != nil {
-        t.common.fatalf("m[%q] = %v, want nil", KEY, v)
+        t.fatalf("m[%q] = %v, want nil", KEY, v)
     }
 }
 
@@ -488,7 +488,7 @@ export function benchmark_map_add_different_steady_state(mutable b: &testing::B)
 
 export function test_func(mutable t: &testing::T) {
     remove_all()
-    let mutable x: any = ["a", "b"]
+    let mutable x: any = ([string]) { "a", "b" }
     let f = function() -> any {
         return x
     } as Func
@@ -496,13 +496,13 @@ export function test_func(mutable t: &testing::T) {
         let s = f.string()
         let exp = "[\"a\",\"b\"]"
         if s != exp {
-            t.common.errorf("f.String() = %q, want %q", s, exp)
+            t.errorf("f.String() = %q, want %q", s, exp)
         }
     }
     {
         let v = f.value()
         if not reflect::deep_equal(v, x) {
-            t.common.errorf("f.Value() = %q, want %q", v, x)
+            t.errorf("f.Value() = %q, want %q", v, x)
         }
     }
     x = 17
@@ -510,7 +510,7 @@ export function test_func(mutable t: &testing::T) {
         let s = f.string()
         let exp = "17"
         if s != exp {
-            t.common.errorf("f.String() = %q, want %q", s, exp)
+            t.errorf("f.String() = %q, want %q", s, exp)
         }
     }
 }
@@ -535,7 +535,7 @@ export function test_handler(mutable t: &testing::T) {
     {
         let got = rr.body.string()
         if got != want {
-            t.common.errorf("HTTP handler wrote:\n%s\nWant:\n%s", got, want)
+            t.errorf("HTTP handler wrote:\n%s\nWant:\n%s", got, want)
         }
     }
 }
@@ -583,7 +583,7 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
     let mutable servers = ([net::Conn])::with_length(p_1)
     let (ln, err) = net::listen("tcp", "127.0.0.1:0")
     if err != nil {
-        b.common.fatalf("Listen failed: %v", err)
+        b.fatalf("Listen failed: %v", err)
     }
     defer ln.close()
     let done = Channel<boolean>::new(1)
@@ -593,7 +593,7 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
             while p < p_1 {
                 let (s, err) = ln.accept()
                 if err != nil {
-                    b.common.errorf("Accept failed: %v", err)
+                    b.errorf("Accept failed: %v", err)
                     done.send(false)
                     return
                 }
@@ -609,14 +609,14 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
             let (c, err) = net::dial("tcp", ln.addr().string())
             if err != nil {
                 done.receive()
-                b.common.fatalf("Dial failed: %v", err)
+                b.fatalf("Dial failed: %v", err)
             }
             clients[p] = c
             p += 1
         }
     }
     if not (done.receive()) {
-        b.common.fail_now()
+        b.fail_now()
     }
     b.start_timer()
     let mutable wg = sync::WaitGroup {}
@@ -641,7 +641,7 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
                         buf[0] = v
                         let (n, err) = c.write(buf[..])
                         if err != nil {
-                            b.common.errorf("Write failed: %v", err)
+                            b.errorf("Write failed: %v", err)
                             return
                         }
                         bytes_sent.add(n as int64)
@@ -658,7 +658,7 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
                     while i < n_1 {
                         let (n, err) = s.read(buf[..])
                         if err != nil {
-                            b.common.errorf("Read failed: %v", err)
+                            b.errorf("Read failed: %v", err)
                             return
                         }
                         bytes_read.add(n as int64)
@@ -684,7 +684,7 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
                         buf[0] = v
                         let (n, err) = s.write(buf[..])
                         if err != nil {
-                            b.common.errorf("Write failed: %v", err)
+                            b.errorf("Write failed: %v", err)
                             return
                         }
                         bytes_sent.add(n as int64)
@@ -701,7 +701,7 @@ export function benchmark_realworld_expvar_usage(mutable b: &testing::B) {
                     while i < n_1 {
                         let (n, err) = c.read(buf[..])
                         if err != nil {
-                            b.common.errorf("Read failed: %v", err)
+                            b.errorf("Read failed: %v", err)
                             return
                         }
                         bytes_read.add(n as int64)
@@ -729,6 +729,6 @@ export function test_append_json_quote(mutable t: &testing::T) {
     let got = append_json_quote(nil, b[..] as string) as string
     let want = "\"" + "\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\u0008\\t\\n\\u000b\\u000c\\r\\u000e\\u000f" + "\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f" + " !\\\"#$%\\u0026'()*+,-./0123456789:;\\u003c=\\u003e?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_" + "`" + "abcdefghijklmnopqrstuvwxyz{|}~" + "\x7f" + "\\u2028\\u2029\""
     if got != want {
-        t.common.errorf("appendJSONQuote mismatch:\ngot  %v\nwant %v", got, want)
+        t.errorf("appendJSONQuote mismatch:\ngot  %v\nwant %v", got, want)
     }
 }

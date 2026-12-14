@@ -13,7 +13,9 @@
 module crc32
 
 import internal.byteorder
+import unsafe as _
 
+//go:linkname simple_make_table hash/crc32.simpleMakeTable
 // simple_make_table allocates and constructs a Table for the specified
 // polynomial. The table is suitable for use with the simple algorithm
 // (simpleUpdate).
@@ -23,6 +25,7 @@ function simple_make_table(poly: uint32) -> &Table {
     return t
 }
 
+//go:linkname simple_populate_table hash/crc32.simplePopulateTable
 // simple_populate_table constructs a Table for the specified polynomial, suitable
 // for use with simpleUpdate.
 function simple_populate_table(poly: uint32, mutable t: &Table) {
@@ -47,6 +50,7 @@ function simple_populate_table(poly: uint32, mutable t: &Table) {
     }
 }
 
+//go:linkname simple_update hash/crc32.simpleUpdate
 // simple_update uses the simple algorithm to update the CRC, given a table that
 // was previously computed using simpleMakeTable.
 function simple_update(mutable crc: uint32, tab: &Table, p: [byte]) -> uint32 {
@@ -63,6 +67,7 @@ const SLICING8_CUTOFF = 16
 // Slicing8Table is array of 8 Tables, used by the slicing-by-8 algorithm.
 type Slicing8Table = [Table; 8]
 
+//go:linkname slicing_make_table hash/crc32.slicingMakeTable
 // slicing_make_table constructs a slicing8Table for the specified polynomial. The
 // table is suitable for use with the slicing-by-8 algorithm (slicingUpdate).
 function slicing_make_table(poly: uint32) -> &Slicing8Table {
@@ -86,6 +91,7 @@ function slicing_make_table(poly: uint32) -> &Slicing8Table {
     return t
 }
 
+//go:linkname slicing_update hash/crc32.slicingUpdate
 // slicing_update uses the slicing-by-8 algorithm to update the CRC, given a
 // table that was previously computed using slicingMakeTable.
 function slicing_update(mutable crc: uint32, mutable tab: &Slicing8Table, mutable p: [byte]) -> uint32 {

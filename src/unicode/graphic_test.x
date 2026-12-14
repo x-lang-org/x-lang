@@ -23,7 +23,7 @@ export function test_is_control_latin1(mutable t: &testing::T) {
                 }
             }
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -37,7 +37,7 @@ export function test_is_letter_latin1(mutable t: &testing::T) {
             let got = is_letter(i)
             let want = is(letter, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -51,7 +51,7 @@ export function test_is_upper_latin1(mutable t: &testing::T) {
             let got = is_upper(i)
             let want = is(upper, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -65,7 +65,7 @@ export function test_is_lower_latin1(mutable t: &testing::T) {
             let got = is_lower(i)
             let want = is(lower, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -79,7 +79,7 @@ export function test_number_latin1(mutable t: &testing::T) {
             let got = is_number(i)
             let want = is(number, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -96,7 +96,7 @@ export function test_is_print_latin1(mutable t: &testing::T) {
                 want = true
             }
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -110,7 +110,7 @@ export function test_is_graphic_latin1(mutable t: &testing::T) {
             let got = is_graphic(i)
             let want = in(i, graphic_ranges...)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -124,7 +124,7 @@ export function test_is_punct_latin1(mutable t: &testing::T) {
             let got = is_punct(i)
             let want = is(punct, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -138,7 +138,7 @@ export function test_is_space_latin1(mutable t: &testing::T) {
             let got = is_space(i)
             let want = is(white_space, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }
@@ -152,7 +152,7 @@ export function test_is_symbol_latin1(mutable t: &testing::T) {
             let got = is_symbol(i)
             let want = is(symbol, i)
             if got != want {
-                t.common.errorf("%U incorrect: got %t; want %t", i, got, want)
+                t.errorf("%U incorrect: got %t; want %t", i, got, want)
             }
             i += 1
         }

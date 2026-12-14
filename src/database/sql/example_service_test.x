@@ -38,7 +38,7 @@ export function (mutable s: &Service).serve_http(w: http::ResponseWriter, mutabl
             defer cancel()
             let err = s.db.ping_context(ctx)
             if err != nil {
-                http::error(w, fmt::sprintf("db down: %v", err), http::STATUS_FAILED_DEPENDENCY)
+                http::error_val(w, fmt::sprintf("db down: %v", err), http::STATUS_FAILED_DEPENDENCY)
                 return
             }
             w.write_header(http::STATUS_OK)
@@ -53,10 +53,10 @@ export function (mutable s: &Service).serve_http(w: http::ResponseWriter, mutabl
             let err = db.query_row_context(ctx, "\nselect\n\tp.name\nfrom\n\tpeople as p\n\tjoin organization as o on p.organization = o.id\nwhere\n\tp.id = :id\n\tand o.id = :org\n;", sql::named("id", id), sql::named("org", org)).scan(&name)
             if err != nil {
                 if err == sql::err_no_rows {
-                    http::error(w, "not found", http::STATUS_NOT_FOUND)
+                    http::error_val(w, "not found", http::STATUS_NOT_FOUND)
                     return
                 }
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             io::write_string(w, name)
@@ -68,7 +68,7 @@ export function (mutable s: &Service).serve_http(w: http::ResponseWriter, mutabl
             let mutable names: [string] = nil
             let (mutable rows, mutable err) = db.query_context(ctx, "select p.name from people as p where p.active = true;")
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             while rows.next() {
@@ -82,18 +82,18 @@ export function (mutable s: &Service).serve_http(w: http::ResponseWriter, mutabl
             {
                 let close_err = rows.close()
                 if close_err != nil {
-                    http::error(w, close_err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                    http::error_val(w, close_err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                     return
                 }
             }
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             {
                 err = rows.err()
                 if err != nil {
-                    http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                    http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                     return
                 }
             }
@@ -106,25 +106,25 @@ export function (mutable s: &Service).serve_http(w: http::ResponseWriter, mutabl
             let order_ref = "ABC123"
             let (mutable tx, mutable err) = db.begin_tx(ctx, &sql::TxOptions { isolation: sql::LEVEL_SERIALIZABLE })
             if err != nil {
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             (_, err) = tx.exec_context(ctx, "stored_proc_name", order_ref)
             if err != nil {
                 tx.rollback()
-                http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             err = tx.commit()
             if err != nil {
-                http::error(w, "action in unknown state, check state before attempting again", http::STATUS_INTERNAL_SERVER_ERROR)
+                http::error_val(w, "action in unknown state, check state before attempting again", http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
             w.write_header(http::STATUS_OK)
             return
         }
         _ => {
-            http::error(w, "not found", http::STATUS_NOT_FOUND)
+            http::error_val(w, "not found", http::STATUS_NOT_FOUND)
             return
         }
     }

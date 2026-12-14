@@ -27,7 +27,7 @@ let assign_ops = {
 export function test_zero_tok(mutable t: &testing::T) {
     let zero: token::Token = 0
     if token::ILLEGAL != zero {
-        t.common.errorf("%s == %d; want 0", token::ILLEGAL, zero)
+        t.errorf("%s == %d; want 0", token::ILLEGAL, zero)
     }
 }
 
@@ -39,7 +39,7 @@ export function test_assign_op(mutable t: &testing::T) {
             let got = assign_op(tok)
             let want = assign_ops[tok]
             if got != want {
-                t.common.errorf("for assignOp(%s): got %s; want %s", tok, got, want)
+                t.errorf("for assignOp(%s): got %s; want %s", tok, got, want)
             }
             i += 1
         }

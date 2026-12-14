@@ -6,8 +6,11 @@
 // Translated from go1.27.5 src/math/hypot_noasm.go
 module math
 
+import unsafe as _
+
 const HAVE_ARCH_HYPOT = false
 
+//go:linkname arch_hypot math.archHypot
 function arch_hypot(p: float, q: float) -> float {
     panic("not implemented")
 }

@@ -189,7 +189,7 @@ function create_ir_graph_edge(fn: &ir::Func, callernode: &IRNode, name: string, 
 // node_line_offset returns the line offset of n in fn.
 export function node_line_offset(n: ir::Node, mutable fn: &ir::Func) -> integer {
     let line = base::ctxt.innermost_pos(n.pos()).rel_line() as integer
-    let start_line = base::ctxt.innermost_pos(fn.mini_node.pos()).rel_line() as integer
+    let start_line = base::ctxt.innermost_pos(fn.pos()).rel_line() as integer
     return line - start_line
 }
 
@@ -373,7 +373,7 @@ export function direct_callee(mutable fn: ir::Node) -> &ir::Func {
         ir::OMETHEXPR => {
             let fn = assert_as<&ir::SelectorExpr>(fn)
             let mutable n = ir::method_expr_name(fn)
-            if n == nil or not types::identical(n.mini_expr.type().recv().type, fn.x.type()) {
+            if n == nil or not types::identical(n.type().recv().type, fn.x.type()) {
                 return nil
             }
             return n.func

@@ -63,19 +63,19 @@ export function test_add_got_sym(mutable t: &testing::T) {
         if iself {
             let rel = ctxt.loader.lookup(test.rel, 0)
             if rel == 0 {
-                t.common.fatalf("[%d] could not find symbol: %q", i, test.rel)
+                t.fatalf("[%d] could not find symbol: %q", i, test.rel)
             }
             {
                 let s = ctxt.loader.sym_size(rel)
                 if s != test.relsize as int64 {
-                    t.common.fatalf("[%d] expected ldr.Size(%q) == %v, got %v", i, test.rel, test.relsize, s)
+                    t.fatalf("[%d] expected ldr.Size(%q) == %v, got %v", i, test.rel, test.relsize, s)
                 }
             }
         }
         {
             let s = ctxt.loader.sym_size(ctxt.loader.lookup(".got", 0))
             if s != test.gotsize as int64 {
-                t.common.fatalf("[%d] expected ldr.Size(\".got\") == %v, got %v", i, test.gotsize, s)
+                t.fatalf("[%d] expected ldr.Size(\".got\") == %v, got %v", i, test.gotsize, s)
             }
         }
     }
@@ -96,7 +96,7 @@ export function test_write_u_leb_fixed_length(mutable t: &testing::T) {
             }
             let err = write_uleb128_fixed_length(tmp, i as uint64, leb128len)
             if err != nil {
-                t.common.errorf("unexpected err %v on val %d flav %s leb128len %d", err, i, rt.string(), leb128len)
+                t.errorf("unexpected err %v on val %d flav %s leb128len %d", err, i, rt.string(), leb128len)
                 continue
             }
         }

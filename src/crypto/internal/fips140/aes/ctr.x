@@ -10,6 +10,7 @@ import crypto.internal.fips140.alias
 import crypto.internal.fips140.subtle
 import crypto.internal.fips140deps.byteorder
 import math.bits
+import unsafe as _
 
 export struct CTR {
     b: Block,
@@ -18,11 +19,13 @@ export struct CTR {
     offset: uint64,
 }
 
+//go:linkname new_ctr crypto/internal/fips140/aes.NewCTR
 export function new_ctr(b: &Block, iv: [byte]) -> &CTR {
     let mutable c = new_ctr_inner(b, iv)
     return &c
 }
 
+//go:linkname new_ctr_inner crypto/internal/fips140/aes.newCTR
 function new_ctr_inner(b: &Block, iv: [byte]) -> CTR {
     if iv.length() != BLOCK_SIZE {
         panic("bad IV length")
@@ -39,6 +42,7 @@ export function (mutable c: &CTR).xor_key_stream(dst: [byte], src: [byte]) {
     }
 }
 
+//go:linkname round_to_block crypto/internal/fips140/aes.RoundToBlock
 // round_to_block is used by CTR_DRBG, which discards the rightmost unused bits at
 // each request. It rounds the offset up to the next block boundary.
 export function round_to_block(mutable c: &CTR) {
@@ -71,8 +75,8 @@ export function (mutable c: &CTR).xor_key_stream_at(mutable dst: [byte], mutable
     {
         let block_offset = offset % BLOCK_SIZE
         if block_offset != 0 {
-            let mutable in: [byte; 16] = ([byte; 16])::zero()
-            let mutable out: [byte; 16] = ([byte; 16])::zero()
+            let mutable in: [byte; BLOCK_SIZE] = ([byte; 16])::zero()
+            let mutable out: [byte; BLOCK_SIZE] = ([byte; 16])::zero()
             in[block_offset..].copy_from(src)
             ctr_blocks1(&c.b, &out, &in, ivlo, ivhi)
             let n = dst.copy_from(out[block_offset..])
@@ -82,38 +86,39 @@ export function (mutable c: &CTR).xor_key_stream_at(mutable dst: [byte], mutable
         }
     }
     while src.length() >= 8 * BLOCK_SIZE {
-        ctr_blocks8(&c.b, dst as &[byte; 128], src as &[byte; 128], ivlo, ivhi)
+        ctr_blocks8(&c.b, dst as &[byte; 8 * BLOCK_SIZE], src as &[byte; 8 * BLOCK_SIZE], ivlo, ivhi)
         src = src[8 * BLOCK_SIZE..]
         dst = dst[8 * BLOCK_SIZE..]
         (ivlo, ivhi) = add128(ivlo, ivhi, 8)
     }
     if src.length() >= 4 * BLOCK_SIZE {
-        ctr_blocks4(&c.b, dst as &[byte; 64], src as &[byte; 64], ivlo, ivhi)
+        ctr_blocks4(&c.b, dst as &[byte; 4 * BLOCK_SIZE], src as &[byte; 4 * BLOCK_SIZE], ivlo, ivhi)
         src = src[4 * BLOCK_SIZE..]
         dst = dst[4 * BLOCK_SIZE..]
         (ivlo, ivhi) = add128(ivlo, ivhi, 4)
     }
     if src.length() >= 2 * BLOCK_SIZE {
-        ctr_blocks2(&c.b, dst as &[byte; 32], src as &[byte; 32], ivlo, ivhi)
+        ctr_blocks2(&c.b, dst as &[byte; 2 * BLOCK_SIZE], src as &[byte; 2 * BLOCK_SIZE], ivlo, ivhi)
         src = src[2 * BLOCK_SIZE..]
         dst = dst[2 * BLOCK_SIZE..]
         (ivlo, ivhi) = add128(ivlo, ivhi, 2)
     }
     if src.length() >= 1 * BLOCK_SIZE {
-        ctr_blocks1(&c.b, dst as &[byte; 16], src as &[byte; 16], ivlo, ivhi)
+        ctr_blocks1(&c.b, dst as &[byte; 1 * BLOCK_SIZE], src as &[byte; 1 * BLOCK_SIZE], ivlo, ivhi)
         src = src[1 * BLOCK_SIZE..]
         dst = dst[1 * BLOCK_SIZE..]
         (ivlo, ivhi) = add128(ivlo, ivhi, 1)
     }
     if src.length() != 0 {
-        let mutable in: [byte; 16] = ([byte; 16])::zero()
-        let mutable out: [byte; 16] = ([byte; 16])::zero()
+        let mutable in: [byte; BLOCK_SIZE] = ([byte; 16])::zero()
+        let mutable out: [byte; BLOCK_SIZE] = ([byte; 16])::zero()
         in[..].copy_from(src)
         ctr_blocks1(&c.b, &out, &in, ivlo, ivhi)
         dst.copy_from(out[..])
     }
 }
 
+//go:linkname ctr_blocks crypto/internal/fips140/aes.ctrBlocks
 function ctr_blocks(b: &Block, dst: [byte], src: [byte], mutable ivlo: uint64, mutable ivhi: uint64) {
     let buf = ([byte])::with_length_and_capacity(src.length(), 8 * BLOCK_SIZE)
     {

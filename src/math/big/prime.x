@@ -97,6 +97,7 @@ function (n: Nat).probably_prime_miller_rabin(stk: &Stack, reps: integer, force2
                 y = y.sqr(stk, y)
                 (quotient, y) = quotient.div(stk, y, y, n)
                 if y.cmp(nm1) == 0 {
+                    i += 1
                     continue 'next_random
                 }
                 if y.cmp(nat_one) == 0 {

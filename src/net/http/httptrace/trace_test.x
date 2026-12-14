@@ -28,7 +28,7 @@ export function test_with_client_trace(mutable t: &testing::T) {
         let got = buf.string()
         let want = "NO"
         if got != want {
-            t.common.errorf("got %q; want %q", got, want)
+            t.errorf("got %q; want %q", got, want)
         }
     }
 }
@@ -39,12 +39,12 @@ export function test_compose(mutable t: &testing::T) {
     let connect_start = function(b: byte) -> (string, string) -> unit {
         return function(network: string, addr: string) {
             if addr != "addr" {
-                t.common.errorf("%d. args for %q case = %q, %q; want addr of \"addr\"", test_num, b, network, addr)
+                t.errorf("%d. args for %q case = %q, %q; want addr of \"addr\"", test_num, b, network, addr)
             }
             buf.write_byte(b)
         }
     }
-    let tests: [struct { trace: &ClientTrace, old: &ClientTrace, want: string }; 3] = [struct { trace: &ClientTrace, old: &ClientTrace, want: string } { want: "T", trace: &ClientTrace { connect_start: connect_start('T') } }, struct { trace: &ClientTrace, old: &ClientTrace, want: string } { want: "TO", trace: &ClientTrace { connect_start: connect_start('T') }, old: &ClientTrace { connect_start: connect_start('O') } }, struct { trace: &ClientTrace, old: &ClientTrace, want: string } { want: "O", trace: &ClientTrace {}, old: &ClientTrace { connect_start: connect_start('O') } }]
+    let tests = ([struct { trace: &ClientTrace, old: &ClientTrace, want: string }; 3]) { struct { trace: &ClientTrace, old: &ClientTrace, want: string } { want: "T", trace: &ClientTrace { connect_start: connect_start('T') } }, struct { trace: &ClientTrace, old: &ClientTrace, want: string } { want: "TO", trace: &ClientTrace { connect_start: connect_start('T') }, old: &ClientTrace { connect_start: connect_start('O') } }, struct { trace: &ClientTrace, old: &ClientTrace, want: string } { want: "O", trace: &ClientTrace {}, old: &ClientTrace { connect_start: connect_start('O') } } }
     for (i, tt) in tests {
         test_num = i
         buf.reset()
@@ -56,7 +56,7 @@ export function test_compose(mutable t: &testing::T) {
         {
             let got = buf.string()
             if got != tt.want {
-                t.common.errorf("%d. got = %q; want %q", i, got, tt.want)
+                t.errorf("%d. got = %q; want %q", i, got, tt.want)
             }
         }
     }

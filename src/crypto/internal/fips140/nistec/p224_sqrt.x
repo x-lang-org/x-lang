@@ -7,11 +7,15 @@ module nistec
 
 import crypto.internal.fips140.nistec.fiat
 import sync
+import unsafe as _
 
-let mutable p224_gg: &[fiat::P224Element; 96] = nil
+//go:linkname p224_gg crypto/internal/fips140/nistec.p224GG
+let mutable p224_gg: &[fiat::P224Element; 96]
 
-let mutable p224_gg_once = sync::Once {}
+//go:linkname p224_gg_once crypto/internal/fips140/nistec.p224GGOnce
+let mutable p224_gg_once: sync::Once
 
+//go:linkname p224_sqrt_candidate crypto/internal/fips140/nistec.p224SqrtCandidate
 // p224_sqrt_candidate sets r to a square root candidate for x. r and x must not overlap.
 function p224_sqrt_candidate(mutable r: &fiat::P224Element, x: &fiat::P224Element) {
     p224_gg_once.do(function() {

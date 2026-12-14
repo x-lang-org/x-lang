@@ -7,3 +7,6 @@
 module syscall
 
 import unsafe as _
+
+//go:linkname getsockopt syscall.getsockopt
+//go:linkname setsockopt syscall.setsockopt

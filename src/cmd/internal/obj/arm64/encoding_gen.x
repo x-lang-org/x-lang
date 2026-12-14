@@ -4,7 +4,9 @@
 module arm64
 
 import cmd.internal.obj
+import unsafe as _
 
+//go:linkname strip_raw_z cmd/internal/obj/arm64.stripRawZ
 // strip_raw_z first checks if v is a raw register number(0 to 31).
 // If v is not a raw Z register, it will check if it's a Z register in the ARM64 range:
 // - if within the range, it returns true, and set v to be the raw Z register.
@@ -20,6 +22,7 @@ function strip_raw_z(mutable v: &uint32) -> boolean {
     return true
 }
 
+//go:linkname check_is_r cmd/internal/obj/arm64.checkIsR
 // check_is_r checks if v is a scalar register:
 // - if v is a raw register number or is within the ARM64 scalar register range,
 // it returns true.
@@ -151,24 +154,28 @@ const ENC_VL: Component = 58
 
 const ENC_XS: Component = 59
 
+//go:linkname encode_no_mod_check cmd/internal/obj/arm64.encodeNoModCheck
 // encode_no_mod_check is the implementation of the following encoding logic:
 // Check that there is no modifier (UXTW, SXTW, LSL)
 function encode_no_mod_check(v: uint32) -> (uint32, boolean) {
     return (0, v == 0)
 }
 
+//go:linkname encode_no_amt_check cmd/internal/obj/arm64.encodeNoAmtCheck
 // encode_no_amt_check is the implementation of the following encoding logic:
 // Check that there is no modifier amount
 function encode_no_amt_check(v: uint32) -> (uint32, boolean) {
     return (0, v == 0)
 }
 
+//go:linkname encode_x_check cmd/internal/obj/arm64.encodeXCheck
 // encode_x_check is the implementation of the following encoding logic:
 // Check this is a 64-bit scalar register
 function encode_x_check(v: uint32) -> (uint32, boolean) {
     return (0, true)
 }
 
+//go:linkname encode_arng_b_check cmd/internal/obj/arm64.encodeArngBCheck
 // encode_arng_b_check is the implementation of the following encoding logic:
 // Check this is a B arrangement
 function encode_arng_b_check(v: uint32) -> (uint32, boolean) {
@@ -178,6 +185,7 @@ function encode_arng_b_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_arng_d_check cmd/internal/obj/arm64.encodeArngDCheck
 // encode_arng_d_check is the implementation of the following encoding logic:
 // Check this is a D arrangement
 function encode_arng_d_check(v: uint32) -> (uint32, boolean) {
@@ -187,6 +195,7 @@ function encode_arng_d_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_arng_h_check cmd/internal/obj/arm64.encodeArngHCheck
 // encode_arng_h_check is the implementation of the following encoding logic:
 // Check this is a H arrangement
 function encode_arng_h_check(v: uint32) -> (uint32, boolean) {
@@ -196,6 +205,7 @@ function encode_arng_h_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_arng_q_check cmd/internal/obj/arm64.encodeArngQCheck
 // encode_arng_q_check is the implementation of the following encoding logic:
 // Check this is a Q arrangement
 function encode_arng_q_check(v: uint32) -> (uint32, boolean) {
@@ -205,6 +215,7 @@ function encode_arng_q_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_arng_s_check cmd/internal/obj/arm64.encodeArngSCheck
 // encode_arng_s_check is the implementation of the following encoding logic:
 // Check this is a S arrangement
 function encode_arng_s_check(v: uint32) -> (uint32, boolean) {
@@ -214,6 +225,7 @@ function encode_arng_s_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_merge_pred_check cmd/internal/obj/arm64.encodeMergePredCheck
 // encode_merge_pred_check is the implementation of the following encoding logic:
 // Check this is a merging predication
 function encode_merge_pred_check(v: uint32) -> (uint32, boolean) {
@@ -223,6 +235,7 @@ function encode_merge_pred_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zero_pred_check cmd/internal/obj/arm64.encodeZeroPredCheck
 // encode_zero_pred_check is the implementation of the following encoding logic:
 // Check this is a zeroing predication
 function encode_zero_pred_check(v: uint32) -> (uint32, boolean) {
@@ -232,6 +245,7 @@ function encode_zero_pred_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_fimm0_0_56 cmd/internal/obj/arm64.encodeFimm0_0_56
 // encode_fimm0_0_56 is the implementation of the following encoding logic:
 // Check this is immediate 0.0
 function encode_fimm0_0_56(v: uint32) -> (uint32, boolean) {
@@ -241,6 +255,7 @@ function encode_fimm0_0_56(v: uint32) -> (uint32, boolean) {
     return (0, true)
 }
 
+//go:linkname encode_mod_amt1_check cmd/internal/obj/arm64.encodeModAmt1Check
 // encode_mod_amt1_check is the implementation of the following encoding logic:
 // Check this is mod amount and is 1
 function encode_mod_amt1_check(v: uint32) -> (uint32, boolean) {
@@ -250,6 +265,7 @@ function encode_mod_amt1_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_mod_amt2_check cmd/internal/obj/arm64.encodeModAmt2Check
 // encode_mod_amt2_check is the implementation of the following encoding logic:
 // Check this is mod amount and is 2
 function encode_mod_amt2_check(v: uint32) -> (uint32, boolean) {
@@ -259,6 +275,7 @@ function encode_mod_amt2_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_mod_amt3_check cmd/internal/obj/arm64.encodeModAmt3Check
 // encode_mod_amt3_check is the implementation of the following encoding logic:
 // Check this is mod amount and is 3
 function encode_mod_amt3_check(v: uint32) -> (uint32, boolean) {
@@ -268,6 +285,7 @@ function encode_mod_amt3_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_mod_amt4_check cmd/internal/obj/arm64.encodeModAmt4Check
 // encode_mod_amt4_check is the implementation of the following encoding logic:
 // Check this is mod amount and is 4
 function encode_mod_amt4_check(v: uint32) -> (uint32, boolean) {
@@ -277,6 +295,7 @@ function encode_mod_amt4_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_mod_lsl_check cmd/internal/obj/arm64.encodeModLSLCheck
 // encode_mod_lsl_check is the implementation of the following encoding logic:
 // Check this is mod and is LSL
 function encode_mod_lsl_check(v: uint32) -> (uint32, boolean) {
@@ -286,6 +305,7 @@ function encode_mod_lsl_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_mod_sxtw_check cmd/internal/obj/arm64.encodeModSXTWCheck
 // encode_mod_sxtw_check is the implementation of the following encoding logic:
 // Check this is mod and is SXTW
 function encode_mod_sxtw_check(v: uint32) -> (uint32, boolean) {
@@ -295,6 +315,7 @@ function encode_mod_sxtw_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_mod_uxtw_check cmd/internal/obj/arm64.encodeModUXTWCheck
 // encode_mod_uxtw_check is the implementation of the following encoding logic:
 // Check this is mod and is UXTW
 function encode_mod_uxtw_check(v: uint32) -> (uint32, boolean) {
@@ -304,6 +325,7 @@ function encode_mod_uxtw_check(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i2_1921_16_to32_bit cmd/internal/obj/arm64.encodeI2_1921_16To32Bit
 // encode_i2_1921_16_to32_bit is the implementation of the following encoding logic:
 // For the "16-bit to 32-bit" variant: is the immediate index of a pair of 16-bit elements within each 128-bit vector segment, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -315,6 +337,7 @@ function encode_i2_1921_16_to32_bit(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_i1_2021_16_to64_bit cmd/internal/obj/arm64.encodeI1_2021_16To64Bit
 // encode_i1_2021_16_to64_bit is the implementation of the following encoding logic:
 // For the "16-bit to 64-bit" variant: is the immediate index of a 64-bit group of four 16-bit values within each 128-bit vector segment, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -326,6 +349,7 @@ function encode_i1_2021_16_to64_bit(v: uint32) -> (uint32, boolean) {
     return (v << 20, true)
 }
 
+//go:linkname encode_zm1620_16_to64_bit cmd/internal/obj/arm64.encodeZm1620_16To64Bit
 // encode_zm1620_16_to64_bit is the implementation of the following encoding logic:
 // For the "16-bit to 64-bit" variant: is the name of the second source scalable vector register Z0-Z15, encoded in the "Zm" field.
 // bit range mappings:
@@ -340,6 +364,7 @@ function encode_zm1620_16_to64_bit(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_zm1619_16_bit32_bit cmd/internal/obj/arm64.encodeZm1619_16Bit32Bit
 // encode_zm1619_16_bit32_bit is the implementation of the following encoding logic:
 // For the "16-bit" and "32-bit" variants: is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -354,6 +379,7 @@ function encode_zm1619_16_bit32_bit(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_i2_1921_16bit cmd/internal/obj/arm64.encodeI2_1921_16bit
 // encode_i2_1921_16bit is the implementation of the following encoding logic:
 // For the "16-bit" variant: is the element index, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -365,6 +391,7 @@ function encode_i2_1921_16bit(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_i3h_i3l_1923_16_bit cmd/internal/obj/arm64.encodeI3hI3l_1923_16Bit
 // encode_i3h_i3l_1923_16_bit is the implementation of the following encoding logic:
 // For the "16-bit" variant: is the element index, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -377,6 +404,7 @@ function encode_i3h_i3l_1923_16_bit(v: uint32) -> (uint32, boolean) {
     return (((v & 3) << 19) | ((v >> 2) << 22), true)
 }
 
+//go:linkname encode_imm41620_v7 cmd/internal/obj/arm64.encodeImm41620V7
 // encode_imm41620_v7 is the implementation of the following encoding logic:
 // For the "16-bit" variant: is the immediate shift amount, in the range 1 to 16, encoded in the "imm4" field.
 // bit range mappings:
@@ -388,6 +416,7 @@ function encode_imm41620_v7(v: uint32) -> (uint32, boolean) {
     return ((16 - v) << 16, true)
 }
 
+//go:linkname encode_zm_1619_range0_7_v1 cmd/internal/obj/arm64.encodeZm_1619_Range0_7V1
 // encode_zm_1619_range0_7_v1 is the implementation of the following encoding logic:
 // For the "16-bit" variant: is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -402,6 +431,7 @@ function encode_zm_1619_range0_7_v1(mutable v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i1_2021_32bit cmd/internal/obj/arm64.encodeI1_2021_32bit
 // encode_i1_2021_32bit is the implementation of the following encoding logic:
 // For the "32-bit" variant: is the element index, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -413,6 +443,7 @@ function encode_i1_2021_32bit(v: uint32) -> (uint32, boolean) {
     return (v << 20, true)
 }
 
+//go:linkname encode_i2_1921_32_bit cmd/internal/obj/arm64.encodeI2_1921_32Bit
 // encode_i2_1921_32_bit is the implementation of the following encoding logic:
 // For the "32-bit" variant: is the element index, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -424,6 +455,7 @@ function encode_i2_1921_32_bit(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_i3h_i3l_1119_32_bit cmd/internal/obj/arm64.encodeI3hI3l_1119_32Bit
 // encode_i3h_i3l_1119_32_bit is the implementation of the following encoding logic:
 // For the "32-bit" variant: is the element index, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -436,6 +468,7 @@ function encode_i3h_i3l_1119_32_bit(v: uint32) -> (uint32, boolean) {
     return (((v & 1) << 11) | ((v >> 1) << 19), true)
 }
 
+//go:linkname encode_zm_1620_range0_15 cmd/internal/obj/arm64.encodeZm_1620_Range0_15
 // encode_zm_1620_range0_15 is the implementation of the following encoding logic:
 // For the "32-bit" variant: is the name of the second source scalable vector register Z0-Z15, encoded in the "Zm" field.
 // bit range mappings:
@@ -450,6 +483,7 @@ function encode_zm_1620_range0_15(mutable v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zm1619_32_bit cmd/internal/obj/arm64.encodeZm1619_32Bit
 // encode_zm1619_32_bit is the implementation of the following encoding logic:
 // For the "32-bit" variant: is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -464,6 +498,7 @@ function encode_zm1619_32_bit(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_i1_2021_64_bit cmd/internal/obj/arm64.encodeI1_2021_64Bit
 // encode_i1_2021_64_bit is the implementation of the following encoding logic:
 // For the "64-bit" variant: is the element index, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -475,6 +510,7 @@ function encode_i1_2021_64_bit(v: uint32) -> (uint32, boolean) {
     return (v << 20, true)
 }
 
+//go:linkname encode_i2h_i2l_1120_64_bit cmd/internal/obj/arm64.encodeI2hI2l_1120_64Bit
 // encode_i2h_i2l_1120_64_bit is the implementation of the following encoding logic:
 // For the "64-bit" variant: is the element index, in the range 0 to 3, encoded in the "i2h:i2l" fields.
 // bit range mappings:
@@ -487,6 +523,7 @@ function encode_i2h_i2l_1120_64_bit(v: uint32) -> (uint32, boolean) {
     return (((v & 1) << 11) | ((v >> 1) << 20), true)
 }
 
+//go:linkname encode_zm1620_64_bit cmd/internal/obj/arm64.encodeZm1620_64Bit
 // encode_zm1620_64_bit is the implementation of the following encoding logic:
 // For the "64-bit" variant: is the name of the second source scalable vector register Z0-Z15, encoded in the "Zm" field.
 // bit range mappings:
@@ -501,6 +538,7 @@ function encode_zm1620_64_bit(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_i3h_i3l_1923_8_to16_bit cmd/internal/obj/arm64.encodeI3hI3l_1923_8To16Bit
 // encode_i3h_i3l_1923_8_to16_bit is the implementation of the following encoding logic:
 // For the "8-bit to 16-bit" variant: is the immediate index of a pair of 8-bit elements within each 128-bit vector segment, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -513,6 +551,7 @@ function encode_i3h_i3l_1923_8_to16_bit(v: uint32) -> (uint32, boolean) {
     return (((v & 3) << 19) | ((v >> 2) << 22), true)
 }
 
+//go:linkname encode_i2_1921_8_to32_bit cmd/internal/obj/arm64.encodeI2_1921_8To32Bit
 // encode_i2_1921_8_to32_bit is the implementation of the following encoding logic:
 // For the "8-bit to 32-bit" variant: is the immediate index of a 32-bit group of four 8-bit values within each 128-bit vector segment, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -524,6 +563,7 @@ function encode_i2_1921_8_to32_bit(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_zm1619_8_to32_bit cmd/internal/obj/arm64.encodeZm1619_8To32Bit
 // encode_zm1619_8_to32_bit is the implementation of the following encoding logic:
 // For the "8-bit to 32-bit" variant: is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -538,6 +578,7 @@ function encode_zm1619_8_to32_bit(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_imm31619 cmd/internal/obj/arm64.encodeImm31619
 // encode_imm31619 is the implementation of the following encoding logic:
 // For the "8-bit" variant: is the immediate shift amount, in the range 1 to 8, encoded in the "imm3" field.
 // bit range mappings:
@@ -549,6 +590,7 @@ function encode_imm31619(v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_sz_byte_halfword cmd/internal/obj/arm64.encodeSzByteHalfword
 // encode_sz_byte_halfword is the implementation of the following encoding logic:
 // For the "Byte and halfword" variant: is the size specifier,
 // sz	<T>
@@ -568,6 +610,7 @@ function encode_sz_byte_halfword(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i22224 cmd/internal/obj/arm64.encodeI22224
 // encode_i22224 is the implementation of the following encoding logic:
 // For the "Byte" variant: is the vector segment index, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -579,6 +622,7 @@ function encode_i22224(v: uint32) -> (uint32, boolean) {
     return (v << 22, true)
 }
 
+//go:linkname encode_size_byte_merge_zero cmd/internal/obj/arm64.encodeSizeByteMergeZero
 // encode_size_byte_merge_zero is the implementation of the following encoding logic:
 // For the "Byte, merging" and "Byte, zeroing" variants: is the size specifier,
 // size	<T>
@@ -603,6 +647,7 @@ function encode_size_byte_merge_zero(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i12324_b cmd/internal/obj/arm64.encodeI12324B
 // encode_i12324_b is the implementation of the following encoding logic:
 // For the "Byte, single register table" variant: is the vector segment index, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -614,6 +659,7 @@ function encode_i12324_b(v: uint32) -> (uint32, boolean) {
     return (v << 23, true)
 }
 
+//go:linkname encode_i1_2021_double_precision cmd/internal/obj/arm64.encodeI1_2021_DoublePrecision
 // encode_i1_2021_double_precision is the implementation of the following encoding logic:
 // For the "Double-precision" variant: is the immediate index, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -625,6 +671,7 @@ function encode_i1_2021_double_precision(v: uint32) -> (uint32, boolean) {
     return (v << 20, true)
 }
 
+//go:linkname encode_zm1620_double_precision cmd/internal/obj/arm64.encodeZm1620_DoublePrecision
 // encode_zm1620_double_precision is the implementation of the following encoding logic:
 // For the "Double-precision" variant: is the name of the second source scalable vector register Z0-Z15, encoded in the "Zm" field.
 // bit range mappings:
@@ -639,6 +686,7 @@ function encode_zm1620_double_precision(mutable v: uint32) -> (uint32, boolean) 
     return (v << 16, true)
 }
 
+//go:linkname encode_i3h_i3l_1722_doubleword cmd/internal/obj/arm64.encodeI3hI3l_1722_Doubleword
 // encode_i3h_i3l_1722_doubleword is the implementation of the following encoding logic:
 // For the "Doubleword" variant: is the optional portion index, in the range 0 to 7, defaulting to 0, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -651,6 +699,7 @@ function encode_i3h_i3l_1722_doubleword(v: uint32) -> (uint32, boolean) {
     return (((v & 3) << 17) | ((v >> 2) << 22), true)
 }
 
+//go:linkname encode_imm5_signed_1621_v2 cmd/internal/obj/arm64.encodeImm5Signed_1621V2
 // encode_imm5_signed_1621_v2 is the implementation of the following encoding logic:
 // For the "Equal", "Greater than or equal", "Greater than", "Less than or equal", "Less than", and "Not equal" variants: is the signed immediate operand, in the range -16 to 15, encoded in the "imm5" field.
 // bit range mappings:
@@ -662,6 +711,7 @@ function encode_imm5_signed_1621_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zdn25_v1 cmd/internal/obj/arm64.encodeZdn25V1
 // encode_zdn25_v1 is the implementation of the following encoding logic:
 // For the "Four registers" variant: is the name of the first scalable vector register of the destination and first source multi-vector group, encoded as "Zdn" times 4.
 // bit range mappings:
@@ -676,6 +726,7 @@ function encode_zdn25_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 4) << 2, true)
 }
 
+//go:linkname encode_zt25_v1 cmd/internal/obj/arm64.encodeZt25V1
 // encode_zt25_v1 is the implementation of the following encoding logic:
 // For the "Four registers" variant: is the name of the first scalable vector register to be transferred, encoded as "Zt" times 4.
 // bit range mappings:
@@ -690,6 +741,7 @@ function encode_zt25_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 4) << 2, true)
 }
 
+//go:linkname encode_imm41620_v8 cmd/internal/obj/arm64.encodeImm41620V8
 // encode_imm41620_v8 is the implementation of the following encoding logic:
 // For the "Four registers" variant: is the optional signed immediate vector offset, a multiple of 4 in the range -32 to 28, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -703,6 +755,7 @@ function encode_imm41620_v8(v: uint32) -> (uint32, boolean) {
     return (encoded << 16, true)
 }
 
+//go:linkname encode_zm1619_half_single_precision cmd/internal/obj/arm64.encodeZm1619_HalfSinglePrecision
 // encode_zm1619_half_single_precision is the implementation of the following encoding logic:
 // For the "Half-precision" and "Single-precision" variants: is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -717,6 +770,7 @@ function encode_zm1619_half_single_precision(mutable v: uint32) -> (uint32, bool
     return (v << 16, true)
 }
 
+//go:linkname encode_i3h_i3l_1923_half_precision cmd/internal/obj/arm64.encodeI3hI3l_1923_HalfPrecision
 // encode_i3h_i3l_1923_half_precision is the implementation of the following encoding logic:
 // For the "Half-precision" variant: is the immediate index, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -729,6 +783,7 @@ function encode_i3h_i3l_1923_half_precision(v: uint32) -> (uint32, boolean) {
     return (((v & 3) << 19) | ((v >> 2) << 22), true)
 }
 
+//go:linkname encode_i2_1921_half cmd/internal/obj/arm64.encodeI2_1921_Half
 // encode_i2_1921_half is the implementation of the following encoding logic:
 // For the "Half-precision" variant: is the index of a Real and Imaginary pair, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -740,6 +795,7 @@ function encode_i2_1921_half(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_zm_1619_half cmd/internal/obj/arm64.encodeZm_1619_Half
 // encode_zm_1619_half is the implementation of the following encoding logic:
 // For the "Half-precision" variant: is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -754,6 +810,7 @@ function encode_zm_1619_half(mutable v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i1_1718_halfword cmd/internal/obj/arm64.encodeI1_1718_Halfword
 // encode_i1_1718_halfword is the implementation of the following encoding logic:
 // For the "Halfword" variant: is the optional portion index, in the range 0 to 1, defaulting to 0, encoded in the "i1" field.
 // bit range mappings:
@@ -765,6 +822,7 @@ function encode_i1_1718_halfword(v: uint32) -> (uint32, boolean) {
     return (v << 17, true)
 }
 
+//go:linkname encode_i3224_i31213 cmd/internal/obj/arm64.encodeI3224I31213
 // encode_i3224_i31213 is the implementation of the following encoding logic:
 // For the "Halfword" variant: is the vector segment index, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -777,6 +835,7 @@ function encode_i3224_i31213(v: uint32) -> (uint32, boolean) {
     return (((v & 1) << 12) | ((v >> 1) << 22), true)
 }
 
+//go:linkname encode_size0_halfword_merge_zero cmd/internal/obj/arm64.encodeSize0HalfwordMergeZero
 // encode_size0_halfword_merge_zero is the implementation of the following encoding logic:
 // For the "Halfword, merging" and "Halfword, zeroing" variants: is the size specifier,
 // size[0]	<T>
@@ -796,6 +855,7 @@ function encode_size0_halfword_merge_zero(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i22224_hw cmd/internal/obj/arm64.encodeI22224HW
 // encode_i22224_hw is the implementation of the following encoding logic:
 // For the "Halfword, single register table" and "Halfword, two register table" variants: is the vector segment index, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -807,6 +867,7 @@ function encode_i22224_hw(v: uint32) -> (uint32, boolean) {
     return (v << 22, true)
 }
 
+//go:linkname encode_imm7_unsigned_1421 cmd/internal/obj/arm64.encodeImm7Unsigned_1421
 // encode_imm7_unsigned_1421 is the implementation of the following encoding logic:
 // For the "Higher or same", "Higher", "Lower or same", and "Lower" variants: is the unsigned immediate operand, in the range 0 to 127, encoded in the "imm7" field.
 // bit range mappings:
@@ -818,6 +879,7 @@ function encode_imm7_unsigned_1421(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i2_1921_single_precision cmd/internal/obj/arm64.encodeI2_1921_SinglePrecision
 // encode_i2_1921_single_precision is the implementation of the following encoding logic:
 // For the "Single-precision" variant: is the immediate index, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -829,6 +891,7 @@ function encode_i2_1921_single_precision(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_i1_2021_single cmd/internal/obj/arm64.encodeI1_2021_Single
 // encode_i1_2021_single is the implementation of the following encoding logic:
 // For the "Single-precision" variant: is the index of a Real and Imaginary pair, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -840,6 +903,7 @@ function encode_i1_2021_single(v: uint32) -> (uint32, boolean) {
     return (v << 20, true)
 }
 
+//go:linkname encode_zm_1620_single cmd/internal/obj/arm64.encodeZm_1620_Single
 // encode_zm_1620_single is the implementation of the following encoding logic:
 // For the "Single-precision" variant: is the name of the second source scalable vector register Z0-Z15, encoded in the "Zm" field.
 // bit range mappings:
@@ -854,6 +918,7 @@ function encode_zm_1620_single(mutable v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zdn15_v1 cmd/internal/obj/arm64.encodeZdn15V1
 // encode_zdn15_v1 is the implementation of the following encoding logic:
 // For the "Two registers" variant: is the name of the first scalable vector register of the destination and first source multi-vector group, encoded as "Zdn" times 2.
 // bit range mappings:
@@ -868,6 +933,7 @@ function encode_zdn15_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 2) << 1, true)
 }
 
+//go:linkname encode_zt15_v1 cmd/internal/obj/arm64.encodeZt15V1
 // encode_zt15_v1 is the implementation of the following encoding logic:
 // For the "Two registers" variant: is the name of the first scalable vector register to be transferred, encoded as "Zt" times 2.
 // bit range mappings:
@@ -882,6 +948,7 @@ function encode_zt15_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 2) << 1, true)
 }
 
+//go:linkname encode_imm41620_v9 cmd/internal/obj/arm64.encodeImm41620V9
 // encode_imm41620_v9 is the implementation of the following encoding logic:
 // For the "Two registers" variant: is the optional signed immediate vector offset, a multiple of 2 in the range -16 to 14, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -895,6 +962,7 @@ function encode_imm41620_v9(v: uint32) -> (uint32, boolean) {
     return (encoded, true)
 }
 
+//go:linkname encode_sz_word_doubleword cmd/internal/obj/arm64.encodeSzWordDoubleword
 // encode_sz_word_doubleword is the implementation of the following encoding logic:
 // For the "Word and doubleword" variant: is the size specifier,
 // sz	<T>
@@ -914,6 +982,7 @@ function encode_sz_word_doubleword(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i2_1719_word cmd/internal/obj/arm64.encodeI2_1719_Word
 // encode_i2_1719_word is the implementation of the following encoding logic:
 // For the "Word" variant: is the optional portion index, in the range 0 to 3, defaulting to 0, encoded in the "i2" field.
 // bit range mappings:
@@ -925,6 +994,7 @@ function encode_i2_1719_word(v: uint32) -> (uint32, boolean) {
     return (v << 17, true)
 }
 
+//go:linkname encode_imm13_518 cmd/internal/obj/arm64.encodeImm13_518
 // encode_imm13_518 is the implementation of the following encoding logic:
 // Is a 64, 32, 16 or 8-bit bitmask consisting of replicated 2, 4, 8, 16, 32 or 64 bit fields, each field containing a rotated run of non-zero bits, encoded in the "imm13" field.
 // bit range mappings:
@@ -933,6 +1003,7 @@ function encode_imm13_518(v: uint32) -> (uint32, boolean) {
     return (code_logical_imm_arr_encoding, false)
 }
 
+//go:linkname encode_imm8_513_fimm cmd/internal/obj/arm64.encodeImm8_513_Fimm
 // encode_imm8_513_fimm is the implementation of the following encoding logic:
 // Is a floating-point immediate value expressible as ±n÷16×2^r, where n and r are integers such that 16 ≤ n ≤ 31 and -3 ≤ r ≤ 4, i.e. a normalized binary floating-point encoding with 1 sign bit, 3-bit exponent, and 4-bit fractional part, encoded in the "imm8" field.
 // bit range mappings:
@@ -944,6 +1015,7 @@ function encode_imm8_513_fimm(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm8_signed_lsl8 cmd/internal/obj/arm64.encodeImm8SignedLsl8
 // encode_imm8_signed_lsl8 is the implementation of the following encoding logic:
 // Is a signed immediate in the range -128 to 127, encoded in the "imm8" field.
 // bit range mappings:
@@ -970,6 +1042,7 @@ function encode_imm8_signed_lsl8(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size16_b8_h4_s2_d cmd/internal/obj/arm64.encodeSize16B8H4S2D
 // encode_size16_b8_h4_s2_d is the implementation of the following encoding logic:
 // Is an arrangement specifier,
 // size	<T>
@@ -997,6 +1070,7 @@ function encode_size16_b8_h4_s2_d(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size8_h4_s2_d cmd/internal/obj/arm64.encodeSize8H4S2D
 // encode_size8_h4_s2_d is the implementation of the following encoding logic:
 // Is an arrangement specifier,
 // size	<T>
@@ -1021,6 +1095,7 @@ function encode_size8_h4_s2_d(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm8_unsigned_lsl8 cmd/internal/obj/arm64.encodeImm8UnsignedLsl8
 // encode_imm8_unsigned_lsl8 is the implementation of the following encoding logic:
 // Is an unsigned immediate in the range 0 to 255, encoded in the "imm8" field.
 // bit range mappings:
@@ -1044,6 +1119,7 @@ function encode_imm8_unsigned_lsl8(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_wdn05 cmd/internal/obj/arm64.encodeWdn05
 // encode_wdn05 is the implementation of the following encoding logic:
 // Is the 32-bit name of the source and destination general-purpose register, encoded in the "Rdn" field.
 // bit range mappings:
@@ -1058,6 +1134,7 @@ function encode_wdn05(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_vd0564 cmd/internal/obj/arm64.encodeVd0564
 // encode_vd0564 is the implementation of the following encoding logic:
 // Is the 64-bit name of the destination SIMD&FP register, encoded in the "Vd" field.
 // bit range mappings:
@@ -1066,6 +1143,7 @@ function encode_vd0564(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rd05_sp_allowed cmd/internal/obj/arm64.encodeRd05_SPAllowed
 // encode_rd05_sp_allowed is the implementation of the following encoding logic:
 // Is the 64-bit name of the destination general-purpose register or stack pointer, encoded in the "Rd" field.
 // bit range mappings:
@@ -1083,6 +1161,7 @@ function encode_rd05_sp_allowed(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rd05 cmd/internal/obj/arm64.encodeRd05
 // encode_rd05 is the implementation of the following encoding logic:
 // Is the 64-bit name of the destination general-purpose register, encoded in the "Rd" field.
 // bit range mappings:
@@ -1097,6 +1176,7 @@ function encode_rd05(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rn510 cmd/internal/obj/arm64.encodeRn510
 // encode_rn510 is the implementation of the following encoding logic:
 // Is the 64-bit name of the first source general-purpose register, encoded in the "Rn" field.
 // bit range mappings:
@@ -1111,6 +1191,7 @@ function encode_rn510(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_rn510_spv2 cmd/internal/obj/arm64.encodeRn510SPV2
 // encode_rn510_spv2 is the implementation of the following encoding logic:
 // Is the 64-bit name of the general-purpose base register or stack pointer, encoded in the "Rn" field.
 // bit range mappings:
@@ -1128,6 +1209,7 @@ function encode_rn510_spv2(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_rm1621_v2 cmd/internal/obj/arm64.encodeRm1621V2
 // encode_rm1621_v2 is the implementation of the following encoding logic:
 // Is the 64-bit name of the general-purpose offset register, encoded in the "Rm" field.
 // bit range mappings:
@@ -1142,6 +1224,7 @@ function encode_rm1621_v2(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 16, true)
 }
 
+//go:linkname encode_rm1621_v1 cmd/internal/obj/arm64.encodeRm1621V1
 // encode_rm1621_v1 is the implementation of the following encoding logic:
 // Is the 64-bit name of the second source general-purpose register, encoded in the "Rm" field.
 // bit range mappings:
@@ -1156,6 +1239,7 @@ function encode_rm1621_v1(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 16, true)
 }
 
+//go:linkname encode_xdn05 cmd/internal/obj/arm64.encodeXdn05
 // encode_xdn05 is the implementation of the following encoding logic:
 // Is the 64-bit name of the source and destination general-purpose register, encoded in the "Rdn" field.
 // bit range mappings:
@@ -1170,6 +1254,7 @@ function encode_xdn05(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rn1621_sp_allowed cmd/internal/obj/arm64.encodeRn1621_SPAllowed
 // encode_rn1621_sp_allowed is the implementation of the following encoding logic:
 // Is the 64-bit name of the source general-purpose register or stack pointer, encoded in the "Rn" field.
 // bit range mappings:
@@ -1187,6 +1272,7 @@ function encode_rn1621_sp_allowed(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 16, true)
 }
 
+//go:linkname encode_rot90_270_1011 cmd/internal/obj/arm64.encodeRot90_270_1011
 // encode_rot90_270_1011 is the implementation of the following encoding logic:
 // Is the const specifier,
 // rot	<const>
@@ -1206,6 +1292,7 @@ function encode_rot90_270_1011(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_rot90_270_1617 cmd/internal/obj/arm64.encodeRot90_270_1617
 // encode_rot90_270_1617 is the implementation of the following encoding logic:
 // Is the const specifier,
 // rot	<const>
@@ -1225,6 +1312,7 @@ function encode_rot90_270_1617(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_rot0_90_180_270_1012 cmd/internal/obj/arm64.encodeRot0_90_180_270_1012
 // encode_rot0_90_180_270_1012 is the implementation of the following encoding logic:
 // Is the const specifier,
 // rot	<const>
@@ -1252,6 +1340,7 @@ function encode_rot0_90_180_270_1012(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_rot0_90_180_270_1315 cmd/internal/obj/arm64.encodeRot0_90_180_270_1315
 // encode_rot0_90_180_270_1315 is the implementation of the following encoding logic:
 // Is the const specifier,
 // rot	<const>
@@ -1279,6 +1368,7 @@ function encode_rot0_90_180_270_1315(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm5_signed_510 cmd/internal/obj/arm64.encodeImm5Signed_510
 // encode_imm5_signed_510 is the implementation of the following encoding logic:
 // Is the first signed immediate operand, in the range -16 to 15, encoded in the "imm5" field.
 // bit range mappings:
@@ -1290,6 +1380,7 @@ function encode_imm5_signed_510(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_fimm0_0_1_0_56 cmd/internal/obj/arm64.encodeFimm0_0_1_0_56
 // encode_fimm0_0_1_0_56 is the implementation of the following encoding logic:
 // Is the floating-point immediate value,
 // i1	<const>
@@ -1309,6 +1400,7 @@ function encode_fimm0_0_1_0_56(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_fimm0_5_1_0_56 cmd/internal/obj/arm64.encodeFimm0_5_1_0_56
 // encode_fimm0_5_1_0_56 is the implementation of the following encoding logic:
 // Is the floating-point immediate value,
 // i1	<const>
@@ -1328,6 +1420,7 @@ function encode_fimm0_5_1_0_56(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_fimm0_5_2_0_56 cmd/internal/obj/arm64.encodeFimm0_5_2_0_56
 // encode_fimm0_5_2_0_56 is the implementation of the following encoding logic:
 // Is the floating-point immediate value,
 // i1	<const>
@@ -1347,6 +1440,7 @@ function encode_fimm0_5_2_0_56(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i2_1921_8_bit_group cmd/internal/obj/arm64.encodeI2_1921_8BitGroup
 // encode_i2_1921_8_bit_group is the implementation of the following encoding logic:
 // Is the immediate index of a 32-bit group of four 8-bit values within each 128-bit vector segment, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -1358,6 +1452,7 @@ function encode_i2_1921_8_bit_group(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_i2_1921_pair16_bit cmd/internal/obj/arm64.encodeI2_1921_Pair16Bit
 // encode_i2_1921_pair16_bit is the implementation of the following encoding logic:
 // Is the immediate index of a pair of 16-bit elements within each 128-bit vector segment, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -1369,6 +1464,7 @@ function encode_i2_1921_pair16_bit(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_i3h_i3l_1119_pair8_bit cmd/internal/obj/arm64.encodeI3hI3l_1119_Pair8Bit
 // encode_i3h_i3l_1119_pair8_bit is the implementation of the following encoding logic:
 // Is the immediate index of a pair of 8-bit elements within each 128-bit vector segment, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -1381,6 +1477,7 @@ function encode_i3h_i3l_1119_pair8_bit(v: uint32) -> (uint32, boolean) {
     return (((v & 1) << 11) | ((v >> 1) << 19), true)
 }
 
+//go:linkname encode_i4h_i4l_1019 cmd/internal/obj/arm64.encodeI4hI4l_1019
 // encode_i4h_i4l_1019 is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to 15, encoded in the "i4h:i4l" fields.
 // bit range mappings:
@@ -1393,6 +1490,7 @@ function encode_i4h_i4l_1019(v: uint32) -> (uint32, boolean) {
     return (((v & 3) << 10) | ((v >> 2) << 19), true)
 }
 
+//go:linkname encode_i3h_i3l_1119 cmd/internal/obj/arm64.encodeI3hI3l_1119
 // encode_i3h_i3l_1119 is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -1405,6 +1503,7 @@ function encode_i3h_i3l_1119(v: uint32) -> (uint32, boolean) {
     return (((v & 1) << 11) | ((v >> 1) << 19), true)
 }
 
+//go:linkname encode_i3h_i3l_1922 cmd/internal/obj/arm64.encodeI3hI3l_1922
 // encode_i3h_i3l_1922 is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to 7, encoded in the "i3h:i3l" fields.
 // bit range mappings:
@@ -1417,6 +1516,7 @@ function encode_i3h_i3l_1922(v: uint32) -> (uint32, boolean) {
     return (((v & 3) << 19) | ((v >> 2) << 22), true)
 }
 
+//go:linkname encode_i1_tsz_delegate cmd/internal/obj/arm64.encodeI1Tsz_Delegate
 // encode_i1_tsz_delegate is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to one less than the number of elements in 128 bits, encoded in "i1:tsz".
 // bit range mappings:
@@ -1426,6 +1526,7 @@ function encode_i1_tsz_delegate(v: uint32) -> (uint32, boolean) {
     return (code_i1_tsz, false)
 }
 
+//go:linkname encode_imm2_tsz_delegate cmd/internal/obj/arm64.encodeImm2Tsz_Delegate
 // encode_imm2_tsz_delegate is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to one less than the number of elements in 512 bits, encoded in "imm2:tsz".
 // bit range mappings:
@@ -1435,6 +1536,7 @@ function encode_imm2_tsz_delegate(v: uint32) -> (uint32, boolean) {
     return (code_imm2_tsz, false)
 }
 
+//go:linkname encode_shift_tsz1619_range0_v1 cmd/internal/obj/arm64.encodeShiftTsz1619Range0V1
 // encode_shift_tsz1619_range0_v1 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 0 to number of bits per element minus 1, encoded in "tszh:tszl:imm3".
 // bit range mappings:
@@ -1445,6 +1547,7 @@ function encode_shift_tsz1619_range0_v1(v: uint32) -> (uint32, boolean) {
     return (code_shift161919212223, false)
 }
 
+//go:linkname encode_shift_tsz1619_range0_v2 cmd/internal/obj/arm64.encodeShiftTsz1619Range0V2
 // encode_shift_tsz1619_range0_v2 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 0 to number of bits per element minus 1, encoded in "tszh:tszl:imm3".
 // bit range mappings:
@@ -1455,6 +1558,7 @@ function encode_shift_tsz1619_range0_v2(v: uint32) -> (uint32, boolean) {
     return (code_shift161919212224, false)
 }
 
+//go:linkname encode_shift_tsz58_range0 cmd/internal/obj/arm64.encodeShiftTsz58Range0
 // encode_shift_tsz58_range0 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 0 to number of bits per element minus 1, encoded in "tszh:tszl:imm3".
 // bit range mappings:
@@ -1465,6 +1569,7 @@ function encode_shift_tsz58_range0(v: uint32) -> (uint32, boolean) {
     return (code_shift588102224, false)
 }
 
+//go:linkname encode_imm3_tsize1621_stub cmd/internal/obj/arm64.encodeImm3Tsize1621Stub
 // encode_imm3_tsize1621_stub is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 1 to number of bits per element, encoded in "tsize:imm3".
 // bit range mappings:
@@ -1474,6 +1579,7 @@ function encode_imm3_tsize1621_stub(v: uint32) -> (uint32, boolean) {
     return (code_imm3_tsize1621, false)
 }
 
+//go:linkname encode_shift_tsz1619_range1_v1 cmd/internal/obj/arm64.encodeShiftTsz1619Range1V1
 // encode_shift_tsz1619_range1_v1 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 1 to number of bits per element, encoded in "tszh:tszl:imm3".
 // bit range mappings:
@@ -1484,6 +1590,7 @@ function encode_shift_tsz1619_range1_v1(v: uint32) -> (uint32, boolean) {
     return (code_shift161919212223, false)
 }
 
+//go:linkname encode_shift_tsz1619_range1_v2 cmd/internal/obj/arm64.encodeShiftTsz1619Range1V2
 // encode_shift_tsz1619_range1_v2 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 1 to number of bits per element, encoded in "tszh:tszl:imm3".
 // bit range mappings:
@@ -1494,6 +1601,7 @@ function encode_shift_tsz1619_range1_v2(v: uint32) -> (uint32, boolean) {
     return (code_shift161919212224, false)
 }
 
+//go:linkname encode_shift_tsz58_range1 cmd/internal/obj/arm64.encodeShiftTsz58Range1
 // encode_shift_tsz58_range1 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 1 to number of bits per element, encoded in "tszh:tszl:imm3".
 // bit range mappings:
@@ -1504,6 +1612,7 @@ function encode_shift_tsz58_range1(v: uint32) -> (uint32, boolean) {
     return (code_shift588102224, false)
 }
 
+//go:linkname encode_msz1012 cmd/internal/obj/arm64.encodeMsz1012
 // encode_msz1012 is the implementation of the following encoding logic:
 // Is the index extend and shift specifier,
 // msz	<mod>
@@ -1519,6 +1628,7 @@ function encode_msz1012(v: uint32) -> (uint32, boolean) {
     return (code_no_op, false)
 }
 
+//go:linkname encode_xs1415 cmd/internal/obj/arm64.encodeXs1415
 // encode_xs1415 is the implementation of the following encoding logic:
 // Is the index extend and shift specifier,
 // xs	<mod>
@@ -1535,6 +1645,7 @@ function encode_xs1415(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_xs2223 cmd/internal/obj/arm64.encodeXs2223
 // encode_xs2223 is the implementation of the following encoding logic:
 // Is the index extend and shift specifier,
 // xs	<mod>
@@ -1551,6 +1662,7 @@ function encode_xs2223(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_msz1012_amount cmd/internal/obj/arm64.encodeMsz1012Amount
 // encode_msz1012_amount is the implementation of the following encoding logic:
 // Is the index shift amount,
 // msz	<amount>
@@ -1567,6 +1679,7 @@ function encode_msz1012_amount(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zn510_v2 cmd/internal/obj/arm64.encodeZn510V2
 // encode_zn510_v2 is the implementation of the following encoding logic:
 // Is the name of the base scalable vector register, encoded in the "Zn" field.
 // bit range mappings:
@@ -1578,6 +1691,7 @@ function encode_zn510_v2(mutable v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_vd cmd/internal/obj/arm64.encodeVd
 // encode_vd is the implementation of the following encoding logic:
 // Is the name of the destination SIMD&FP register, encoded in the "Vd" field.
 // bit range mappings:
@@ -1586,6 +1700,7 @@ function encode_vd(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_p_nd cmd/internal/obj/arm64.encodePNd
 // encode_p_nd is the implementation of the following encoding logic:
 // Is the name of the destination scalable predicate register PN8-PN15, with predicate-as-counter encoding, encoded in the "PNd" field.
 // bit range mappings:
@@ -1597,6 +1712,7 @@ function encode_p_nd(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_pd cmd/internal/obj/arm64.encodePd
 // encode_pd is the implementation of the following encoding logic:
 // Is the name of the destination scalable predicate register, encoded in the "Pd" field.
 // bit range mappings:
@@ -1605,6 +1721,7 @@ function encode_pd(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pt04_v1 cmd/internal/obj/arm64.encodePt04V1
 // encode_pt04_v1 is the implementation of the following encoding logic:
 // Is the name of the destination scalable predicate register, encoded in the "Pt" field.
 // bit range mappings:
@@ -1616,6 +1733,7 @@ function encode_pt04_v1(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_zd cmd/internal/obj/arm64.encodeZd
 // encode_zd is the implementation of the following encoding logic:
 // Is the name of the destination scalable vector register, encoded in the "Zd" field.
 // bit range mappings:
@@ -1627,6 +1745,7 @@ function encode_zd(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pd14 cmd/internal/obj/arm64.encodePd14
 // encode_pd14 is the implementation of the following encoding logic:
 // Is the name of the first destination scalable predicate register, encoded as "Pd" times 2.
 // bit range mappings:
@@ -1641,6 +1760,7 @@ function encode_pd14(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pd04 cmd/internal/obj/arm64.encodePd04
 // encode_pd04 is the implementation of the following encoding logic:
 // Is the name of the first destination scalable predicate register, encoded in the "Pd" field.
 // bit range mappings:
@@ -1649,6 +1769,7 @@ function encode_pd04(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_zd15_v1 cmd/internal/obj/arm64.encodeZd15V1
 // encode_zd15_v1 is the implementation of the following encoding logic:
 // Is the name of the first scalable vector register of the destination multi-vector group, encoded as "Zd" times 2.
 // bit range mappings:
@@ -1663,6 +1784,7 @@ function encode_zd15_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 2) << 1, true)
 }
 
+//go:linkname encode_zda15_v1 cmd/internal/obj/arm64.encodeZda15V1
 // encode_zda15_v1 is the implementation of the following encoding logic:
 // Is the name of the first scalable vector register of the destination multi-vector group, encoded as "Zda" times 2.
 // bit range mappings:
@@ -1677,6 +1799,7 @@ function encode_zda15_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 2) << 1, true)
 }
 
+//go:linkname encode_gen_zn510_v1 cmd/internal/obj/arm64.encodeGenZn510V1
 // encode_gen_zn510_v1 is the implementation of the following encoding logic:
 // Is the name of the first scalable vector register of the first source multi-vector group, encoded in the "Zn" field.
 // bit range mappings:
@@ -1688,6 +1811,7 @@ function encode_gen_zn510_v1(mutable v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zn610_v1 cmd/internal/obj/arm64.encodeZn610V1
 // encode_zn610_v1 is the implementation of the following encoding logic:
 // Is the name of the first scalable vector register of the source multi-vector group, encoded as "Zn" times 2.
 // bit range mappings:
@@ -1702,6 +1826,7 @@ function encode_zn610_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v / 2) << 6, true)
 }
 
+//go:linkname encode_zn510_multi_src1 cmd/internal/obj/arm64.encodeZn510MultiSrc1
 // encode_zn510_multi_src1 is the implementation of the following encoding logic:
 // Is the name of the first scalable vector register of the source multi-vector group, encoded in the "Zn" field.
 // bit range mappings:
@@ -1713,6 +1838,7 @@ function encode_zn510_multi_src1(mutable v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zt051 cmd/internal/obj/arm64.encodeZt051
 // encode_zt051 is the implementation of the following encoding logic:
 // Is the name of the first scalable vector register to be transferred, encoded in the "Zt" field.
 // bit range mappings:
@@ -1724,6 +1850,7 @@ function encode_zt051(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pdn_dest cmd/internal/obj/arm64.encodePdnDest
 // encode_pdn_dest is the implementation of the following encoding logic:
 // Is the name of the first source and destination scalable predicate register, encoded in the "Pdn" field.
 // bit range mappings:
@@ -1732,6 +1859,7 @@ function encode_pdn_dest(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_zdn_dest cmd/internal/obj/arm64.encodeZdnDest
 // encode_zdn_dest is the implementation of the following encoding logic:
 // Is the name of the first source and destination scalable vector register, encoded in the "Zdn" field.
 // bit range mappings:
@@ -1743,6 +1871,7 @@ function encode_zdn_dest(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pn_n_58 cmd/internal/obj/arm64.encodePnN_58
 // encode_pn_n_58 is the implementation of the following encoding logic:
 // Is the name of the first source scalable predicate register PN8-PN15, with predicate-as-counter encoding, encoded in the "PNn" field.
 // bit range mappings:
@@ -1754,6 +1883,7 @@ function encode_pn_n_58(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_pn59 cmd/internal/obj/arm64.encodePn59
 // encode_pn59 is the implementation of the following encoding logic:
 // Is the name of the first source scalable predicate register, encoded in the "Pn" field.
 // bit range mappings:
@@ -1762,6 +1892,7 @@ function encode_pn59(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zn510_v1 cmd/internal/obj/arm64.encodeZn510V1
 // encode_zn510_v1 is the implementation of the following encoding logic:
 // Is the name of the first source scalable vector register, encoded in the "Zn" field.
 // bit range mappings:
@@ -1773,6 +1904,7 @@ function encode_zn510_v1(mutable v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zn510_table1 cmd/internal/obj/arm64.encodeZn510Table1
 // encode_zn510_table1 is the implementation of the following encoding logic:
 // Is the name of the first table vector register, encoded as "Zn".
 // bit range mappings:
@@ -1781,6 +1913,7 @@ function encode_zn510_table1(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zdn25_v2 cmd/internal/obj/arm64.encodeZdn25V2
 // encode_zdn25_v2 is the implementation of the following encoding logic:
 // Is the name of the fourth scalable vector register of the destination and first source multi-vector group, encoded as "Zdn" times 4 plus 3.
 // bit range mappings:
@@ -1795,6 +1928,7 @@ function encode_zdn25_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 3) / 4) << 2, true)
 }
 
+//go:linkname encode_zt054 cmd/internal/obj/arm64.encodeZt054
 // encode_zt054 is the implementation of the following encoding logic:
 // Is the name of the fourth scalable vector register to be transferred, encoded as "Zt" plus 3 modulo 32.
 // bit range mappings:
@@ -1806,6 +1940,7 @@ function encode_zt054(mutable v: uint32) -> (uint32, boolean) {
     return ((v - 3) % 32, true)
 }
 
+//go:linkname encode_zt25_v2 cmd/internal/obj/arm64.encodeZt25V2
 // encode_zt25_v2 is the implementation of the following encoding logic:
 // Is the name of the fourth scalable vector register to be transferred, encoded as "Zt" times 4 plus 3.
 // bit range mappings:
@@ -1820,6 +1955,7 @@ function encode_zt25_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 3) / 4) << 2, true)
 }
 
+//go:linkname encode_pg1013 cmd/internal/obj/arm64.encodePg1013
 // encode_pg1013 is the implementation of the following encoding logic:
 // Is the name of the governing scalable predicate register P0-P7, encoded in the "Pg" field.
 // bit range mappings:
@@ -1831,6 +1967,7 @@ function encode_pg1013(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_p_ng1013 cmd/internal/obj/arm64.encodePNg1013
 // encode_p_ng1013 is the implementation of the following encoding logic:
 // Is the name of the governing scalable predicate register PN8-PN15, with predicate-as-counter encoding, encoded in the "PNg" field.
 // bit range mappings:
@@ -1842,6 +1979,7 @@ function encode_p_ng1013(v: uint32) -> (uint32, boolean) {
     return ((v - 24) << 10, true)
 }
 
+//go:linkname encode_pg1014 cmd/internal/obj/arm64.encodePg1014
 // encode_pg1014 is the implementation of the following encoding logic:
 // Is the name of the governing scalable predicate register, encoded in the "Pg" field.
 // bit range mappings:
@@ -1850,6 +1988,7 @@ function encode_pg1014(v: uint32) -> (uint32, boolean) {
     return (v << 10, true)
 }
 
+//go:linkname encode_pg1620 cmd/internal/obj/arm64.encodePg1620
 // encode_pg1620 is the implementation of the following encoding logic:
 // Is the name of the governing scalable predicate register, encoded in the "Pg" field.
 // bit range mappings:
@@ -1858,6 +1997,7 @@ function encode_pg1620(v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_pg59 cmd/internal/obj/arm64.encodePg59
 // encode_pg59 is the implementation of the following encoding logic:
 // Is the name of the governing scalable predicate register, encoded in the "Pg" field.
 // bit range mappings:
@@ -1866,6 +2006,7 @@ function encode_pg59(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zm1621_v3 cmd/internal/obj/arm64.encodeZm1621V3
 // encode_zm1621_v3 is the implementation of the following encoding logic:
 // Is the name of the offset scalable vector register, encoded in the "Zm" field.
 // bit range mappings:
@@ -1877,6 +2018,7 @@ function encode_zm1621_v3(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_pt04_v2 cmd/internal/obj/arm64.encodePt04V2
 // encode_pt04_v2 is the implementation of the following encoding logic:
 // Is the name of the scalable predicate transfer register, encoded in the "Pt" field.
 // bit range mappings:
@@ -1888,6 +2030,7 @@ function encode_pt04_v2(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_zt05 cmd/internal/obj/arm64.encodeZt05
 // encode_zt05 is the implementation of the following encoding logic:
 // Is the name of the scalable vector register to be transferred, encoded in the "Zt" field.
 // bit range mappings:
@@ -1899,6 +2042,7 @@ function encode_zt05(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pd14_plus1 cmd/internal/obj/arm64.encodePd14Plus1
 // encode_pd14_plus1 is the implementation of the following encoding logic:
 // Is the name of the second destination scalable predicate register, encoded as "Pd" times 2 plus 1.
 // bit range mappings:
@@ -1910,6 +2054,7 @@ function encode_pd14_plus1(v: uint32) -> (uint32, boolean) {
     return (v - 1, true)
 }
 
+//go:linkname encode_pd04_plus1 cmd/internal/obj/arm64.encodePd04Plus1
 // encode_pd04_plus1 is the implementation of the following encoding logic:
 // Is the name of the second destination scalable predicate register, encoded in the "Pd" field.
 // bit range mappings:
@@ -1918,6 +2063,7 @@ function encode_pd04_plus1(v: uint32) -> (uint32, boolean) {
     return (v - 1, true)
 }
 
+//go:linkname encode_zdn15_v2 cmd/internal/obj/arm64.encodeZdn15V2
 // encode_zdn15_v2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register of the destination and first source multi-vector group, encoded as "Zdn" times 2 plus 1.
 // bit range mappings:
@@ -1932,6 +2078,7 @@ function encode_zdn15_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 1) / 2) << 1, true)
 }
 
+//go:linkname encode_zd15_v2 cmd/internal/obj/arm64.encodeZd15V2
 // encode_zd15_v2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register of the destination multi-vector group, encoded as "Zd" times 2 plus 1.
 // bit range mappings:
@@ -1946,6 +2093,7 @@ function encode_zd15_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 1) / 2) << 1, true)
 }
 
+//go:linkname encode_zda15_v2 cmd/internal/obj/arm64.encodeZda15V2
 // encode_zda15_v2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register of the destination multi-vector group, encoded as "Zda" times 2 plus 1.
 // bit range mappings:
@@ -1960,6 +2108,7 @@ function encode_zda15_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 1) / 2) << 1, true)
 }
 
+//go:linkname encode_gen_zn510_v2 cmd/internal/obj/arm64.encodeGenZn510V2
 // encode_gen_zn510_v2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register of the first source multi-vector group, encoded in the "Zn" field.
 // bit range mappings:
@@ -1971,6 +2120,7 @@ function encode_gen_zn510_v2(mutable v: uint32) -> (uint32, boolean) {
     return ((v - 1) << 5, true)
 }
 
+//go:linkname encode_zn610_v2 cmd/internal/obj/arm64.encodeZn610V2
 // encode_zn610_v2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register of the source multi-vector group, encoded as "Zn" times 2 plus 1.
 // bit range mappings:
@@ -1985,6 +2135,7 @@ function encode_zn610_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 1) / 2) << 6, true)
 }
 
+//go:linkname encode_zn510_multi_src2 cmd/internal/obj/arm64.encodeZn510MultiSrc2
 // encode_zn510_multi_src2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register of the source multi-vector group, encoded in the "Zn" field.
 // bit range mappings:
@@ -1996,6 +2147,7 @@ function encode_zn510_multi_src2(mutable v: uint32) -> (uint32, boolean) {
     return ((v - 1) << 5, true)
 }
 
+//go:linkname encode_zt052 cmd/internal/obj/arm64.encodeZt052
 // encode_zt052 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register to be transferred, encoded as "Zt" plus 1 modulo 32.
 // bit range mappings:
@@ -2007,6 +2159,7 @@ function encode_zt052(mutable v: uint32) -> (uint32, boolean) {
     return ((v - 1) % 32, true)
 }
 
+//go:linkname encode_zt15_v2 cmd/internal/obj/arm64.encodeZt15V2
 // encode_zt15_v2 is the implementation of the following encoding logic:
 // Is the name of the second scalable vector register to be transferred, encoded as "Zt" times 2 plus 1.
 // bit range mappings:
@@ -2021,6 +2174,7 @@ function encode_zt15_v2(mutable v: uint32) -> (uint32, boolean) {
     return (((v - 1) / 2) << 1, true)
 }
 
+//go:linkname encode_pdm_dest cmd/internal/obj/arm64.encodePdmDest
 // encode_pdm_dest is the implementation of the following encoding logic:
 // Is the name of the second source and destination scalable predicate register, encoded in the "Pdm" field.
 // bit range mappings:
@@ -2029,6 +2183,7 @@ function encode_pdm_dest(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_zda_dest cmd/internal/obj/arm64.encodeZdaDest
 // encode_zda_dest is the implementation of the following encoding logic:
 // Is the name of the second source and destination scalable vector register, encoded in the "Zda" field.
 // bit range mappings:
@@ -2040,6 +2195,7 @@ function encode_zda_dest(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pm1620 cmd/internal/obj/arm64.encodePm1620
 // encode_pm1620 is the implementation of the following encoding logic:
 // Is the name of the second source scalable predicate register, encoded in the "Pm" field.
 // bit range mappings:
@@ -2048,6 +2204,7 @@ function encode_pm1620(v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_zm_1619_range0_7_v2 cmd/internal/obj/arm64.encodeZm_1619_Range0_7V2
 // encode_zm_1619_range0_7_v2 is the implementation of the following encoding logic:
 // Is the name of the second source scalable vector register Z0-Z7, encoded in the "Zm" field.
 // bit range mappings:
@@ -2059,6 +2216,7 @@ function encode_zm_1619_range0_7_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zm1621_v2 cmd/internal/obj/arm64.encodeZm1621V2
 // encode_zm1621_v2 is the implementation of the following encoding logic:
 // Is the name of the second source scalable vector register, encoded in the "Zm" field.
 // bit range mappings:
@@ -2070,6 +2228,7 @@ function encode_zm1621_v2(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_zm510_v1 cmd/internal/obj/arm64.encodeZm510V1
 // encode_zm510_v1 is the implementation of the following encoding logic:
 // Is the name of the second source scalable vector register, encoded in the "Zm" field.
 // bit range mappings:
@@ -2081,6 +2240,7 @@ function encode_zm510_v1(mutable v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_zn510_table2 cmd/internal/obj/arm64.encodeZn510Table2
 // encode_zn510_table2 is the implementation of the following encoding logic:
 // Is the name of the second table vector register, encoded as "Zn" plus 1 modulo 32.
 // bit range mappings:
@@ -2089,6 +2249,7 @@ function encode_zn510_table2(v: uint32) -> (uint32, boolean) {
     return (((v - 1) & 0x1f) << 5, true)
 }
 
+//go:linkname encode_pdn_src_dst cmd/internal/obj/arm64.encodePdnSrcDst
 // encode_pdn_src_dst is the implementation of the following encoding logic:
 // Is the name of the source and destination scalable predicate register, encoded in the "Pdn" field.
 // bit range mappings:
@@ -2097,6 +2258,7 @@ function encode_pdn_src_dst(v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_zdn_src_dst cmd/internal/obj/arm64.encodeZdnSrcDst
 // encode_zdn_src_dst is the implementation of the following encoding logic:
 // Is the name of the source and destination scalable vector register, encoded in the "Zdn" field.
 // bit range mappings:
@@ -2108,6 +2270,7 @@ function encode_zdn_src_dst(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_pm59_v1 cmd/internal/obj/arm64.encodePm59V1
 // encode_pm59_v1 is the implementation of the following encoding logic:
 // Is the name of the source scalable predicate register, encoded in the "Pm" field.
 // bit range mappings:
@@ -2116,6 +2279,7 @@ function encode_pm59_v1(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_pn59_v2 cmd/internal/obj/arm64.encodePn59V2
 // encode_pn59_v2 is the implementation of the following encoding logic:
 // Is the name of the source scalable predicate register, encoded in the "Pn" field.
 // bit range mappings:
@@ -2124,6 +2288,7 @@ function encode_pn59_v2(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_p_nn59 cmd/internal/obj/arm64.encodePNn59
 // encode_p_nn59 is the implementation of the following encoding logic:
 // Is the name of the source scalable predicate register, with predicate-as-counter encoding, encoded in the "PNn" field.
 // bit range mappings:
@@ -2135,6 +2300,7 @@ function encode_p_nn59(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_zm1621_v1 cmd/internal/obj/arm64.encodeZm1621V1
 // encode_zm1621_v1 is the implementation of the following encoding logic:
 // Is the name of the source scalable vector register, encoded in the "Zm" field.
 // bit range mappings:
@@ -2146,6 +2312,7 @@ function encode_zm1621_v1(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_zm510_v2 cmd/internal/obj/arm64.encodeZm510V2
 // encode_zm510_v2 is the implementation of the following encoding logic:
 // Is the name of the source scalable vector register, encoded in the "Zm" field.
 // bit range mappings:
@@ -2157,6 +2324,7 @@ function encode_zm510_v2(mutable v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_zn510_src cmd/internal/obj/arm64.encodeZn510Src
 // encode_zn510_src is the implementation of the following encoding logic:
 // Is the name of the source scalable vector register, encoded in the "Zn" field.
 // bit range mappings:
@@ -2168,6 +2336,7 @@ function encode_zn510_src(mutable v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_zn510_table3 cmd/internal/obj/arm64.encodeZn510Table3
 // encode_zn510_table3 is the implementation of the following encoding logic:
 // Is the name of the table vector register, encoded in the "Zn" field.
 // bit range mappings:
@@ -2176,6 +2345,7 @@ function encode_zn510_table3(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zt053 cmd/internal/obj/arm64.encodeZt053
 // encode_zt053 is the implementation of the following encoding logic:
 // Is the name of the third scalable vector register to be transferred, encoded as "Zt" plus 2 modulo 32.
 // bit range mappings:
@@ -2187,6 +2357,7 @@ function encode_zt053(mutable v: uint32) -> (uint32, boolean) {
     return ((v - 2) % 32, true)
 }
 
+//go:linkname encode_zda3_rd_src_dst cmd/internal/obj/arm64.encodeZda3RdSrcDst
 // encode_zda3_rd_src_dst is the implementation of the following encoding logic:
 // Is the name of the third source and destination scalable vector register, encoded in the "Zda" field.
 // bit range mappings:
@@ -2198,6 +2369,7 @@ function encode_zda3_rd_src_dst(mutable v: uint32) -> (uint32, boolean) {
     return (v, true)
 }
 
+//go:linkname encode_za16213_rd cmd/internal/obj/arm64.encodeZa16213Rd
 // encode_za16213_rd is the implementation of the following encoding logic:
 // Is the name of the third source scalable vector register, encoded in the "Za" field.
 // bit range mappings:
@@ -2209,6 +2381,7 @@ function encode_za16213_rd(mutable v: uint32) -> (uint32, boolean) {
     return (v << 16, true)
 }
 
+//go:linkname encode_za5103_rd cmd/internal/obj/arm64.encodeZa5103Rd
 // encode_za5103_rd is the implementation of the following encoding logic:
 // Is the name of the third source scalable vector register, encoded in the "Za" field.
 // bit range mappings:
@@ -2220,6 +2393,7 @@ function encode_za5103_rd(mutable v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_zk5103_rd cmd/internal/obj/arm64.encodeZk5103Rd
 // encode_zk5103_rd is the implementation of the following encoding logic:
 // Is the name of the third source scalable vector register, encoded in the "Zk" field.
 // bit range mappings:
@@ -2231,6 +2405,7 @@ function encode_zk5103_rd(mutable v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_pv1013 cmd/internal/obj/arm64.encodePv1013
 // encode_pv1013 is the implementation of the following encoding logic:
 // Is the name of the vector select predicate register P0-P7, encoded in the "Pv" field.
 // bit range mappings:
@@ -2239,6 +2414,7 @@ function encode_pv1013(v: uint32) -> (uint32, boolean) {
     return (v << 10, true)
 }
 
+//go:linkname encode_pv1014 cmd/internal/obj/arm64.encodePv1014
 // encode_pv1014 is the implementation of the following encoding logic:
 // Is the name of the vector select predicate register, encoded in the "Pv" field.
 // bit range mappings:
@@ -2247,6 +2423,7 @@ function encode_pv1014(v: uint32) -> (uint32, boolean) {
     return (v << 10, true)
 }
 
+//go:linkname encode_pv59 cmd/internal/obj/arm64.encodePv59
 // encode_pv59 is the implementation of the following encoding logic:
 // Is the name of the vector select predicate register, encoded in the "Pv" field.
 // bit range mappings:
@@ -2255,6 +2432,7 @@ function encode_pv59(v: uint32) -> (uint32, boolean) {
     return (v << 5, true)
 }
 
+//go:linkname encode_rd05_zr cmd/internal/obj/arm64.encodeRd05ZR
 // encode_rd05_zr is the implementation of the following encoding logic:
 // Is the number [0-30] of the destination general-purpose register or the name ZR (31), encoded in the "Rd" field.
 // bit range mappings:
@@ -2269,6 +2447,7 @@ function encode_rd05_zr(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rn510_spv1 cmd/internal/obj/arm64.encodeRn510SPV1
 // encode_rn510_spv1 is the implementation of the following encoding logic:
 // Is the number [0-30] of the general-purpose source register or the name SP (31), encoded in the "Rn" field.
 // bit range mappings:
@@ -2286,6 +2465,7 @@ function encode_rn510_spv1(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_rdn05_zr cmd/internal/obj/arm64.encodeRdn05ZR
 // encode_rdn05_zr is the implementation of the following encoding logic:
 // Is the number [0-30] of the source and destination general-purpose register or the name ZR (31), encoded in the "Rdn" field.
 // bit range mappings:
@@ -2300,6 +2480,7 @@ function encode_rdn05_zr(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rm1621_zr cmd/internal/obj/arm64.encodeRm1621ZR
 // encode_rm1621_zr is the implementation of the following encoding logic:
 // Is the number [0-30] of the source general-purpose register or the name ZR (31), encoded in the "Rm" field.
 // bit range mappings:
@@ -2314,6 +2495,7 @@ function encode_rm1621_zr(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 16, true)
 }
 
+//go:linkname encode_rm510_zr cmd/internal/obj/arm64.encodeRm510ZR
 // encode_rm510_zr is the implementation of the following encoding logic:
 // Is the number [0-30] of the source general-purpose register or the name ZR (31), encoded in the "Rm" field.
 // bit range mappings:
@@ -2328,6 +2510,7 @@ function encode_rm510_zr(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_rn510_zr cmd/internal/obj/arm64.encodeRn510ZR
 // encode_rn510_zr is the implementation of the following encoding logic:
 // Is the number [0-30] of the source general-purpose register or the name ZR (31), encoded in the "Rn" field.
 // bit range mappings:
@@ -2342,6 +2525,7 @@ function encode_rn510_zr(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_vd05 cmd/internal/obj/arm64.encodeVd05
 // encode_vd05 is the implementation of the following encoding logic:
 // Is the number [0-31] of the destination SIMD&FP register, encoded in the "Vd" field.
 // bit range mappings:
@@ -2350,6 +2534,7 @@ function encode_vd05(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_vm510 cmd/internal/obj/arm64.encodeVm510
 // encode_vm510 is the implementation of the following encoding logic:
 // Is the number [0-31] of the source SIMD&FP register, encoded in the "Vm" field.
 // bit range mappings:
@@ -2358,6 +2543,7 @@ function encode_vm510(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_vn510 cmd/internal/obj/arm64.encodeVn510
 // encode_vn510 is the implementation of the following encoding logic:
 // Is the number [0-31] of the source SIMD&FP register, encoded in the "Vn" field.
 // bit range mappings:
@@ -2366,6 +2552,7 @@ function encode_vn510(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 5, true)
 }
 
+//go:linkname encode_vdn05 cmd/internal/obj/arm64.encodeVdn05
 // encode_vdn05 is the implementation of the following encoding logic:
 // Is the number [0-31] of the source and destination SIMD&FP register, encoded in the "Vdn" field.
 // bit range mappings:
@@ -2374,6 +2561,7 @@ function encode_vdn05(v: uint32) -> (uint32, boolean) {
     return (v & 31, true)
 }
 
+//go:linkname encode_rm1621_xzr cmd/internal/obj/arm64.encodeRm1621XZR
 // encode_rm1621_xzr is the implementation of the following encoding logic:
 // Is the optional 64-bit name of the general-purpose offset register, defaulting to XZR, encoded in the "Rm" field.
 // bit range mappings:
@@ -2388,6 +2576,7 @@ function encode_rm1621_xzr(v: uint32) -> (uint32, boolean) {
     return ((v & 31) << 16, true)
 }
 
+//go:linkname encode_imm41620_v1 cmd/internal/obj/arm64.encodeImm41620V1
 // encode_imm41620_v1 is the implementation of the following encoding logic:
 // Is the optional signed immediate byte offset, a multiple of 16 in the range -128 to 112, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -2400,6 +2589,7 @@ function encode_imm41620_v1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm41620_v2 cmd/internal/obj/arm64.encodeImm41620V2
 // encode_imm41620_v2 is the implementation of the following encoding logic:
 // Is the optional signed immediate byte offset, a multiple of 32 in the range -256 to 224, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -2412,6 +2602,7 @@ function encode_imm41620_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm41620_v6 cmd/internal/obj/arm64.encodeImm41620V6
 // encode_imm41620_v6 is the implementation of the following encoding logic:
 // Is the optional signed immediate vector offset, a multiple of 2 in the range -16 to 14, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -2427,6 +2618,7 @@ function encode_imm41620_v6(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm41620_v3 cmd/internal/obj/arm64.encodeImm41620V3
 // encode_imm41620_v3 is the implementation of the following encoding logic:
 // Is the optional signed immediate vector offset, a multiple of 3 in the range -24 to 21, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -2439,6 +2631,7 @@ function encode_imm41620_v3(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm41620_v4 cmd/internal/obj/arm64.encodeImm41620V4
 // encode_imm41620_v4 is the implementation of the following encoding logic:
 // Is the optional signed immediate vector offset, a multiple of 4 in the range -32 to 28, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -2451,6 +2644,7 @@ function encode_imm41620_v4(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm9h1622_l1013 cmd/internal/obj/arm64.encodeImm9h1622L1013
 // encode_imm9h1622_l1013 is the implementation of the following encoding logic:
 // Is the optional signed immediate vector offset, in the range -256 to 255, defaulting to 0, encoded in the "imm9h:imm9l" fields.
 // bit range mappings:
@@ -2465,6 +2659,7 @@ function encode_imm9h1622_l1013(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm61622_v5 cmd/internal/obj/arm64.encodeImm61622V5
 // encode_imm61622_v5 is the implementation of the following encoding logic:
 // Is the optional signed immediate vector offset, in the range -32 to 31, defaulting to 0, encoded in the "imm6" field.
 // bit range mappings:
@@ -2477,6 +2672,7 @@ function encode_imm61622_v5(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm41620_v5 cmd/internal/obj/arm64.encodeImm41620V5
 // encode_imm41620_v5 is the implementation of the following encoding logic:
 // Is the optional signed immediate vector offset, in the range -8 to 7, defaulting to 0, encoded in the "imm4" field.
 // bit range mappings:
@@ -2489,6 +2685,7 @@ function encode_imm41620_v5(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm61622_v1 cmd/internal/obj/arm64.encodeImm61622V1
 // encode_imm61622_v1 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, a multiple of 2 in the range 0 to 126, defaulting to 0, encoded in the "imm6" field.
 // bit range mappings:
@@ -2500,6 +2697,7 @@ function encode_imm61622_v1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm51621_v1 cmd/internal/obj/arm64.encodeImm51621V1
 // encode_imm51621_v1 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, a multiple of 2 in the range 0 to 62, defaulting to 0, encoded in the "imm5" field.
 // bit range mappings:
@@ -2511,6 +2709,7 @@ function encode_imm51621_v1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm51621_v2 cmd/internal/obj/arm64.encodeImm51621V2
 // encode_imm51621_v2 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, a multiple of 4 in the range 0 to 124, defaulting to 0, encoded in the "imm5" field.
 // bit range mappings:
@@ -2522,6 +2721,7 @@ function encode_imm51621_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm61622_v2 cmd/internal/obj/arm64.encodeImm61622V2
 // encode_imm61622_v2 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, a multiple of 4 in the range 0 to 252, defaulting to 0, encoded in the "imm6" field.
 // bit range mappings:
@@ -2533,6 +2733,7 @@ function encode_imm61622_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm51621_v3 cmd/internal/obj/arm64.encodeImm51621V3
 // encode_imm51621_v3 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, a multiple of 8 in the range 0 to 248, defaulting to 0, encoded in the "imm5" field.
 // bit range mappings:
@@ -2544,6 +2745,7 @@ function encode_imm51621_v3(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm61622_v3 cmd/internal/obj/arm64.encodeImm61622V3
 // encode_imm61622_v3 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, a multiple of 8 in the range 0 to 504, defaulting to 0, encoded in the "imm6" field.
 // bit range mappings:
@@ -2555,6 +2757,7 @@ function encode_imm61622_v3(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm51621_v4 cmd/internal/obj/arm64.encodeImm51621V4
 // encode_imm51621_v4 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, in the range 0 to 31, defaulting to 0, encoded in the "imm5" field.
 // bit range mappings:
@@ -2566,6 +2769,7 @@ function encode_imm51621_v4(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm61622_v4 cmd/internal/obj/arm64.encodeImm61622V4
 // encode_imm61622_v4 is the implementation of the following encoding logic:
 // Is the optional unsigned immediate byte offset, in the range 0 to 63, defaulting to 0, encoded in the "imm6" field.
 // bit range mappings:
@@ -2577,6 +2781,7 @@ function encode_imm61622_v4(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i189 cmd/internal/obj/arm64.encodeI189
 // encode_i189 is the implementation of the following encoding logic:
 // Is the portion index, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -2588,6 +2793,7 @@ function encode_i189(v: uint32) -> (uint32, boolean) {
     return (v << 8, true)
 }
 
+//go:linkname encode_imm2_810 cmd/internal/obj/arm64.encodeImm2_810
 // encode_imm2_810 is the implementation of the following encoding logic:
 // Is the portion index, in the range 0 to 3, encoded in the "imm2" field.
 // bit range mappings:
@@ -2599,6 +2805,7 @@ function encode_imm2_810(v: uint32) -> (uint32, boolean) {
     return (v << 8, true)
 }
 
+//go:linkname encode_pred_qual_m1617 cmd/internal/obj/arm64.encodePredQualM1617
 // encode_pred_qual_m1617 is the implementation of the following encoding logic:
 // Is the predication qualifier,
 // M	<ZM>
@@ -2618,6 +2825,7 @@ function encode_pred_qual_m1617(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_pred_qual_m45 cmd/internal/obj/arm64.encodePredQualM45
 // encode_pred_qual_m45 is the implementation of the following encoding logic:
 // Is the predication qualifier,
 // M	<ZM>
@@ -2637,6 +2845,7 @@ function encode_pred_qual_m45(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_prfop04 cmd/internal/obj/arm64.encodePrfop04
 // encode_prfop04 is the implementation of the following encoding logic:
 // Is the prefetch operation specifier,
 // prfop	<prfop>
@@ -2699,6 +2908,7 @@ function encode_prfop04(v: uint32) -> (uint32, boolean) {
     }
 }
 
+//go:linkname encode_i21921 cmd/internal/obj/arm64.encodeI21921
 // encode_i21921 is the implementation of the following encoding logic:
 // Is the round key index, in the range 0 to 3, encoded in the "i2" field.
 // bit range mappings:
@@ -2710,6 +2920,7 @@ function encode_i21921(v: uint32) -> (uint32, boolean) {
     return (v << 19, true)
 }
 
+//go:linkname encode_imm5b_signed_1621 cmd/internal/obj/arm64.encodeImm5bSigned_1621
 // encode_imm5b_signed_1621 is the implementation of the following encoding logic:
 // Is the second signed immediate operand, in the range -16 to 15, encoded in the "imm5b" field.
 // bit range mappings:
@@ -2721,6 +2932,7 @@ function encode_imm5b_signed_1621(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm8_signed_513 cmd/internal/obj/arm64.encodeImm8Signed_513
 // encode_imm8_signed_513 is the implementation of the following encoding logic:
 // Is the signed immediate operand, in the range -128 to 127, encoded in the "imm8" field.
 // bit range mappings:
@@ -2732,6 +2944,7 @@ function encode_imm8_signed_513(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm5_signed_1621_v1 cmd/internal/obj/arm64.encodeImm5Signed_1621V1
 // encode_imm5_signed_1621_v1 is the implementation of the following encoding logic:
 // Is the signed immediate operand, in the range -16 to 15, encoded in the "imm5" field.
 // bit range mappings:
@@ -2743,6 +2956,7 @@ function encode_imm5_signed_1621_v1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm5_signed510_unique cmd/internal/obj/arm64.encodeImm5Signed510Unique
 // encode_imm5_signed510_unique is the implementation of the following encoding logic:
 // Is the signed immediate operand, in the range -16 to 15, encoded in the "imm5" field.
 // bit range mappings:
@@ -2754,6 +2968,7 @@ function encode_imm5_signed510_unique(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm6_signed_511 cmd/internal/obj/arm64.encodeImm6Signed_511
 // encode_imm6_signed_511 is the implementation of the following encoding logic:
 // Is the signed immediate operand, in the range -32 to 31, encoded in the "imm6" field.
 // bit range mappings:
@@ -2765,6 +2980,7 @@ function encode_imm6_signed_511(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_imm13_no_op cmd/internal/obj/arm64.encodeSizeImm13NoOp
 // encode_size_imm13_no_op is the implementation of the following encoding logic:
 // Is the size specifier,
 // imm13	<T>
@@ -2781,6 +2997,7 @@ function encode_size_imm13_no_op(v: uint32) -> (uint32, boolean) {
     return (code_no_op, false)
 }
 
+//go:linkname encode_size2123_v1 cmd/internal/obj/arm64.encodeSize2123V1
 // encode_size2123_v1 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2810,6 +3027,7 @@ function encode_size2123_v1(v: uint32) -> (uint32, boolean) {
     }
 }
 
+//go:linkname encode_size_bhsd2224 cmd/internal/obj/arm64.encodeSizeBHSD2224
 // encode_size_bhsd2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2837,6 +3055,7 @@ function encode_size_bhsd2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_bhs2224 cmd/internal/obj/arm64.encodeSizeBHS2224
 // encode_size_bhs2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2861,6 +3080,7 @@ function encode_size_bhs2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_bhs2224_offset1 cmd/internal/obj/arm64.encodeSizeBHS2224Offset1
 // encode_size_bhs2224_offset1 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2885,6 +3105,7 @@ function encode_size_bhs2224_offset1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hsd1315 cmd/internal/obj/arm64.encodeSizeHSD1315
 // encode_size_hsd1315 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2909,6 +3130,7 @@ function encode_size_hsd1315(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hsd1719 cmd/internal/obj/arm64.encodeSizeHSD1719
 // encode_size_hsd1719 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2933,6 +3155,7 @@ function encode_size_hsd1719(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size2123_v2 cmd/internal/obj/arm64.encodeSize2123V2
 // encode_size2123_v2 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2957,6 +3180,7 @@ function encode_size2123_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hsd2224 cmd/internal/obj/arm64.encodeSizeHSD2224
 // encode_size_hsd2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -2981,6 +3205,7 @@ function encode_size_hsd2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hsd2224_no00 cmd/internal/obj/arm64.encodeSizeHSD2224No00
 // encode_size_hsd2224_no00 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -3004,6 +3229,7 @@ function encode_size_hsd2224_no00(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hd2224 cmd/internal/obj/arm64.encodeSizeHD2224
 // encode_size_hd2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<T>
@@ -3023,6 +3249,7 @@ function encode_size_hd2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_tb_bhsd2224 cmd/internal/obj/arm64.encodeSizeTbBHSD2224
 // encode_size_tb_bhsd2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<Tb>
@@ -3050,6 +3277,7 @@ function encode_size_tb_bhsd2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_tb_bhs2224 cmd/internal/obj/arm64.encodeSizeTbBHS2224
 // encode_size_tb_bhs2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<Tb>
@@ -3074,6 +3302,7 @@ function encode_size_tb_bhs2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_tb_hsd2224_offset1 cmd/internal/obj/arm64.encodeSizeTbHSD2224Offset1
 // encode_size_tb_hsd2224_offset1 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<Tb>
@@ -3098,6 +3327,7 @@ function encode_size_tb_hsd2224_offset1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_tb_bs2224 cmd/internal/obj/arm64.encodeSizeTbBS2224
 // encode_size_tb_bs2224 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size	<Tb>
@@ -3117,6 +3347,7 @@ function encode_size_tb_bs2224(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size0_bh2223 cmd/internal/obj/arm64.encodeSize0BH2223
 // encode_size0_bh2223 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size[0]	<T>
@@ -3136,6 +3367,7 @@ function encode_size0_bh2223(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size0_sd2223 cmd/internal/obj/arm64.encodeSize0SD2223
 // encode_size0_sd2223 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size[0]	<T>
@@ -3155,6 +3387,7 @@ function encode_size0_sd2223(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size0_tb_bh2223 cmd/internal/obj/arm64.encodeSize0TbBH2223
 // encode_size0_tb_bh2223 is the implementation of the following encoding logic:
 // Is the size specifier,
 // size[0]	<Tb>
@@ -3174,6 +3407,7 @@ function encode_size0_tb_bh2223(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_sz_sd1415 cmd/internal/obj/arm64.encodeSzSD1415
 // encode_sz_sd1415 is the implementation of the following encoding logic:
 // Is the size specifier,
 // sz	<T>
@@ -3193,6 +3427,7 @@ function encode_sz_sd1415(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_sz_sd1718 cmd/internal/obj/arm64.encodeSzSD1718
 // encode_sz_sd1718 is the implementation of the following encoding logic:
 // Is the size specifier,
 // sz	<T>
@@ -3212,6 +3447,7 @@ function encode_sz_sd1718(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_sz2122 cmd/internal/obj/arm64.encodeSz2122
 // encode_sz2122 is the implementation of the following encoding logic:
 // Is the size specifier,
 // sz	<T>
@@ -3231,6 +3467,7 @@ function encode_sz2122(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_sz_sd2223 cmd/internal/obj/arm64.encodeSzSD2223
 // encode_sz_sd2223 is the implementation of the following encoding logic:
 // Is the size specifier,
 // sz	<T>
@@ -3250,6 +3487,7 @@ function encode_sz_sd2223(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_tsize1921_v1 cmd/internal/obj/arm64.encodeTsize1921V1
 // encode_tsize1921_v1 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tsize	<T>
@@ -3268,6 +3506,7 @@ function encode_tsize1921_v1(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_tsize1921_v2 cmd/internal/obj/arm64.encodeTsize1921V2
 // encode_tsize1921_v2 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tsize	<Tb>
@@ -3286,6 +3525,7 @@ function encode_tsize1921_v2(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_tsz_1620_size_specifier4 cmd/internal/obj/arm64.encodeTsz_1620_SizeSpecifier4
 // encode_tsz_1620_size_specifier4 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tsz	<T>
@@ -3314,6 +3554,7 @@ function encode_tsz_1620_size_specifier4(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_tsz_1621_size_specifier5 cmd/internal/obj/arm64.encodeTsz_1621_SizeSpecifier5
 // encode_tsz_1621_size_specifier5 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tsz	<T>
@@ -3346,6 +3587,7 @@ function encode_tsz_1621_size_specifier5(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_tszh_tszl_bhs cmd/internal/obj/arm64.encodeTszhTszlBHS
 // encode_tszh_tszl_bhs is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<T>
@@ -3374,6 +3616,7 @@ function encode_tszh_tszl_bhs(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_bhs_tsz1921 cmd/internal/obj/arm64.encodeSizeBhsTsz1921
 // encode_size_bhs_tsz1921 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<T>
@@ -3399,6 +3642,7 @@ function encode_size_bhs_tsz1921(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hsd_tsz1921 cmd/internal/obj/arm64.encodeSizeHsdTsz1921
 // encode_size_hsd_tsz1921 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<T>
@@ -3424,6 +3668,7 @@ function encode_size_hsd_tsz1921(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_bhsd_tsz1921 cmd/internal/obj/arm64.encodeSizeBhsdTsz1921
 // encode_size_bhsd_tsz1921 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<T>
@@ -3453,6 +3698,7 @@ function encode_size_bhsd_tsz1921(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_bhsd_tsz810 cmd/internal/obj/arm64.encodeSizeBhsdTsz810
 // encode_size_bhsd_tsz810 is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<T>
@@ -3482,6 +3728,7 @@ function encode_size_bhsd_tsz810(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_bhs_tsz1921_unique cmd/internal/obj/arm64.encodeSizeBhsTsz1921Unique
 // encode_size_bhs_tsz1921_unique is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<Tb>
@@ -3507,6 +3754,7 @@ function encode_size_bhs_tsz1921_unique(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_tszh_tszl_tb_hsd cmd/internal/obj/arm64.encodeTszhTszlTbHSD
 // encode_tszh_tszl_tb_hsd is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<Tb>
@@ -3535,6 +3783,7 @@ function encode_tszh_tszl_tb_hsd(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_size_hsd_tsz1921_unique cmd/internal/obj/arm64.encodeSizeHsdTsz1921Unique
 // encode_size_hsd_tsz1921_unique is the implementation of the following encoding logic:
 // Is the size specifier,
 // tszh	tszl	<Tb>
@@ -3560,6 +3809,7 @@ function encode_size_hsd_tsz1921_unique(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm4_unsigned_1620 cmd/internal/obj/arm64.encodeImm4Unsigned_1620
 // encode_imm4_unsigned_1620 is the implementation of the following encoding logic:
 // Is the unsigned immediate operand, in the range 0 to 15, encoded in the "imm4" field.
 // bit range mappings:
@@ -3571,6 +3821,7 @@ function encode_imm4_unsigned_1620(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm8_unsigned_513 cmd/internal/obj/arm64.encodeImm8Unsigned_513
 // encode_imm8_unsigned_513 is the implementation of the following encoding logic:
 // Is the unsigned immediate operand, in the range 0 to 255, encoded in the "imm8" field.
 // bit range mappings:
@@ -3582,6 +3833,7 @@ function encode_imm8_unsigned_513(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm8h_imm8l_unsigned cmd/internal/obj/arm64.encodeImm8hImm8l_Unsigned
 // encode_imm8h_imm8l_unsigned is the implementation of the following encoding logic:
 // Is the unsigned immediate operand, in the range 0 to 255, encoded in the "imm8h:imm8l" fields.
 // bit range mappings:
@@ -3596,6 +3848,7 @@ function encode_imm8h_imm8l_unsigned(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_imm3_unsigned_1619 cmd/internal/obj/arm64.encodeImm3Unsigned_1619
 // encode_imm3_unsigned_1619 is the implementation of the following encoding logic:
 // Is the unsigned immediate operand, in the range 0 to 7, encoded in the "imm3" field.
 // bit range mappings:
@@ -3607,6 +3860,7 @@ function encode_imm3_unsigned_1619(v: uint32) -> (uint32, boolean) {
     return (0, false)
 }
 
+//go:linkname encode_i12324 cmd/internal/obj/arm64.encodeI12324
 // encode_i12324 is the implementation of the following encoding logic:
 // Is the vector segment index, in the range 0 to 1, encoded in the "i1" field.
 // bit range mappings:
@@ -3618,6 +3872,7 @@ function encode_i12324(v: uint32) -> (uint32, boolean) {
     return (v << 23, true)
 }
 
+//go:linkname encode_vl1011 cmd/internal/obj/arm64.encodeVl1011
 // encode_vl1011 is the implementation of the following encoding logic:
 // Is the vl specifier,
 // vl	<vl>
@@ -3639,6 +3894,7 @@ function encode_vl1011(v: uint32) -> (uint32, boolean) {
     }
 }
 
+//go:linkname encode_vl1314 cmd/internal/obj/arm64.encodeVl1314
 // encode_vl1314 is the implementation of the following encoding logic:
 // Is the vl specifier,
 // vl	<vl>
@@ -3660,6 +3916,7 @@ function encode_vl1314(v: uint32) -> (uint32, boolean) {
     }
 }
 
+//go:linkname encode_noop cmd/internal/obj/arm64.encodeNoop
 // encode_noop is the implementation of the following encoding logic:
 // No-op check, returns true
 function encode_noop(v: uint32) -> (uint32, boolean) {

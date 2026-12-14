@@ -9,7 +9,7 @@ import internal.abi
 import internal.runtime.atomic
 import unsafe
 
-let mutable ticks = TicksType {}
+let mutable ticks: TicksType
 
 struct TicksType {
     lock: Mutex,
@@ -42,6 +42,7 @@ function (mutable t: &TicksType).init() {
 // use this for timestamps, as it'll make those timestamps much less likely to line up.
 const MIN_TIME_FOR_TICKS_PER_SECOND = 5_000_000 * (1 - OS_HAS_LOW_RES_CLOCK_INT) + 100_000_000 * OS_HAS_LOW_RES_CLOCK_INT
 
+//go:linkname ticks_per_second runtime.ticksPerSecond
 // ticks_per_second returns a conversion rate between the cputicks clock and the nanotime clock.
 // Note: Clocks are hard. Using this as an actual conversion rate for timestamps is ill-advised
 // and should be avoided when possible. Use only for durations, where a tiny error term isn't going
@@ -88,40 +89,44 @@ function ticks_per_second() -> int64 {
     return r
 }
 
-let mutable envs: [string] = nil
+let mutable envs: [string]
 
-let mutable argslice: [string] = nil
+let mutable argslice: [string]
 
 //go:linkname syscall_runtime_envs syscall.runtime_envs
 function syscall_runtime_envs() -> [string] {
-    return ([string])::with_length(0).extend(envs)
+    return (nil as [string]).extend(envs)
 }
 
-//go:linkname syscall_Getpagesize syscall.Getpagesize
+//go:linkname syscall_getpagesize syscall.Getpagesize
 function syscall_getpagesize() -> integer {
     return phys_page_size as integer
 }
 
 //go:linkname os_runtime_args os.runtime_args
 function os_runtime_args() -> [string] {
-    return ([string])::with_length(0).extend(argslice)
+    return (nil as [string]).extend(argslice)
 }
 
-//go:linkname syscall_Exit syscall.Exit
+//go:linkname syscall_exit syscall.Exit
 //go:nosplit
 function syscall_exit(code: integer) {
     exit(code as int32)
 }
 
-let mutable godebug_default: string = ""
+//go:linkname godebug_default runtime.godebugDefault
+let mutable godebug_default: string
 
-let mutable godebug_update = atomic::Pointer<(string, string) -> unit> {}
+//go:linkname godebug_update runtime.godebugUpdate
+let mutable godebug_update: atomic::Pointer<(string, string) -> unit>
 
-let mutable godebug_env = atomic::Pointer<string> {}
+//go:linkname godebug_env runtime.godebugEnv
+let mutable godebug_env: atomic::Pointer<string>
 
-let mutable godebug_new_inc_non_default = atomic::Pointer<(string) -> () -> unit> {}
+//go:linkname godebug_new_inc_non_default runtime.godebugNewIncNonDefault
+let mutable godebug_new_inc_non_default: atomic::Pointer<(string) -> () -> unit>
 
-//go:linkname godebug_setUpdate internal/godebug.setUpdate
+//go:linkname godebug_set_update internal/godebug.setUpdate
 function godebug_set_update(update: (string, string) -> unit) {
     let mutable p = &((string, string) -> unit)::zero()
     *p = update
@@ -129,7 +134,7 @@ function godebug_set_update(update: (string, string) -> unit) {
     godebug_notify(false)
 }
 
-//go:linkname godebug_setNewIncNonDefault internal/godebug.setNewIncNonDefault
+//go:linkname godebug_set_new_inc_non_default internal/godebug.setNewIncNonDefault
 function godebug_set_new_inc_non_default(new_inc_non_default: (string) -> () -> unit) {
     let mutable p = &((string) -> () -> unit)::zero()
     *p = new_inc_non_default
@@ -167,6 +172,7 @@ export function (mutable g: &GodebugInc).inc_non_default() {
     (*inc)()
 }
 
+//go:linkname godebug_notify runtime.godebugNotify
 function godebug_notify(env_changed: boolean) {
     let update = godebug_update.load()
     let mutable env: string = ""
@@ -184,7 +190,7 @@ function godebug_notify(env_changed: boolean) {
     }
 }
 
-//go:linkname syscall_runtimeSetenv syscall.runtimeSetenv
+//go:linkname syscall_runtime_setenv syscall.runtimeSetenv
 function syscall_runtime_setenv(key: string, value: string) {
     setenv_c(key, value)
     if key == "GODEBUG" {
@@ -195,7 +201,7 @@ function syscall_runtime_setenv(key: string, value: string) {
     }
 }
 
-//go:linkname syscall_runtimeUnsetenv syscall.runtimeUnsetenv
+//go:linkname syscall_runtime_unsetenv syscall.runtimeUnsetenv
 function syscall_runtime_unsetenv(key: string) {
     unsetenv_c(key)
     if key == "GODEBUG" {
@@ -204,6 +210,7 @@ function syscall_runtime_unsetenv(key: string) {
     }
 }
 
+//go:linkname write_err_str runtime.writeErrStr
 // write_err_str writes a string to descriptor 2.
 // If SetCrashOutput(f) was called, it also writes to f.
 //go:nosplit
@@ -211,6 +218,7 @@ function write_err_str(s: string) {
     write_err_data(unsafe::string_data(s), s.length() as int32)
 }
 
+//go:linkname write_err_data runtime.writeErrData
 // write_err_data is the common parts of writeErr{,Str}.
 //go:nosplit
 function write_err_data(data: &byte, n: int32) {
@@ -226,14 +234,15 @@ function write_err_data(data: &byte, n: int32) {
     }
 }
 
+//go:linkname crash_fd runtime.crashFD
 // crash_fd is an optional file descriptor to use for fatal panics, as
 // set by debug.SetCrashOutput (see #42888). If it is a valid fd (not
 // all ones), writeErr and related functions write to it in addition
 // to standard error.
 // Initialized to -1 in schedinit.
-let mutable crash_fd = atomic::Uintptr {}
+let mutable crash_fd: atomic::Uintptr
 
-//go:linkname setCrashFD
+//go:linkname set_crash_fd runtime.setCrashFD
 function set_crash_fd(fd: uintptr) -> uintptr {
     if panicking.load() > 0 {
         return ~(0 as uintptr)
@@ -249,12 +258,12 @@ function set_crash_fd(fd: uintptr) -> uintptr {
 // so x/sys/cpu and x/sys/unix can assume the getAuxv symbol exists without
 // keeping its list of auxv-using GOOS build tags in sync.
 // It contains an even number of elements, (tag, value) pairs.
-let mutable auxv: [uintptr] = nil
+let mutable auxv: [uintptr]
 
 // golang.org/x/sys/cpu and golang.org/x/sys/unix use getAuxv via linkname.
 // Do not remove or change the type signature.
 // See go.dev/issue/57336 and go.dev/issue/67401.
-//go:linkname getAuxv
+//go:linkname get_auxv runtime.getAuxv
 function get_auxv() -> [uintptr] {
     return auxv
 }
@@ -266,5 +275,5 @@ function get_auxv() -> [uintptr] {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname zeroVal
-let mutable zero_val: [byte; 1024] = ([byte; 1024])::zero()
+//go:linkname zero_val runtime.zeroVal
+let mutable zero_val: [byte; abi::ZERO_VAL_SIZE]

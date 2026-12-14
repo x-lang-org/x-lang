@@ -251,40 +251,40 @@ export function test_decompressor(mutable t: &testing::T) {
         let mutable in = bytes::new_reader(tt.gzip)
         let (mutable r2, mutable err) = new_reader(in)
         if err != nil {
-            t.common.errorf("%s: NewReader: %s", tt.desc, err)
+            t.errorf("%s: NewReader: %s", tt.desc, err)
             continue
         }
         defer r2.close()
         if tt.name != r2.header.name {
-            t.common.errorf("%s: got name %s", tt.desc, r2.header.name)
+            t.errorf("%s: got name %s", tt.desc, r2.header.name)
         }
         b.reset()
         let mutable n: int64 = 0
         (n, err) = io::copy(b, r2)
         if err != tt.err {
-            t.common.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
+            t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
         }
         let mutable s = b.string()
         if s != tt.raw {
-            t.common.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
+            t.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
         }
         in = bytes::new_reader(tt.gzip)
         err = r1.reset(in)
         if err != nil {
-            t.common.errorf("%s: Reset: %s", tt.desc, err)
+            t.errorf("%s: Reset: %s", tt.desc, err)
             continue
         }
         if tt.name != r1.header.name {
-            t.common.errorf("%s: got name %s", tt.desc, r1.header.name)
+            t.errorf("%s: got name %s", tt.desc, r1.header.name)
         }
         b.reset()
         (n, err) = io::copy(b, r1)
         if err != tt.err {
-            t.common.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
+            t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
         }
         s = b.string()
         if s != tt.raw {
-            t.common.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
+            t.errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, tt.raw.length(), tt.raw)
         }
     }
 }
@@ -292,27 +292,27 @@ export function test_decompressor(mutable t: &testing::T) {
 export function test_issue6550(mutable t: &testing::T) {
     let (f, mutable err) = os::open("testdata/issue6550.gz.base64")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable gzip: &Reader = nil
     (gzip, err) = new_reader(base64::new_decoder(base64::std_encoding, f))
     if err != nil {
-        t.common.fatalf("NewReader(testdata/issue6550.gz): %v", err)
+        t.fatalf("NewReader(testdata/issue6550.gz): %v", err)
     }
     defer gzip.close()
     let done = Channel<boolean>::new(1)
     concurrently { function() {
         let (_, err) = io::copy(io::discard, gzip)
         if err == nil {
-            t.common.errorf("Copy succeeded")
+            t.errorf("Copy succeeded")
         } else {
-            t.common.logf("Copy failed (correctly): %v", err)
+            t.logf("Copy failed (correctly): %v", err)
         }
         done.send(true)
     }() }
     wait race {
         time::after(1 * time::SECOND).receive() => {
-            t.common.errorf("Copy hung")
+            t.errorf("Copy hung")
         }
         done.receive() => {
         }
@@ -320,20 +320,21 @@ export function test_issue6550(mutable t: &testing::T) {
 }
 
 export function test_multistream_false(mutable t: &testing::T) {
-    let tt = GunzipTest {}
-    for tt in gunzip_tests {
+    let mutable tt = GunzipTest {}
+    for _range_v in gunzip_tests {
+        tt = _range_v
         if strings::has_suffix(tt.desc, " x2") {
             jump 'found
         }
     }
-    t.common.fatal("cannot find hello.txt x2 in gunzip tests")
+    t.fatal("cannot find hello.txt x2 in gunzip tests")
     label 'found:
     let br = bytes::new_reader(tt.gzip)
     let mutable r = Reader {}
     {
         let err = r.reset(br)
         if err != nil {
-            t.common.fatalf("first reset: %v", err)
+            t.fatalf("first reset: %v", err)
         }
     }
     // Expect two streams with "hello world\n", then real EOF.
@@ -341,23 +342,23 @@ export function test_multistream_false(mutable t: &testing::T) {
     r.multistream(false)
     let (mutable data, mutable err) = io::read_all(&r)
     if data as string != HELLO or err != nil {
-        t.common.fatalf("first stream = %q, %v, want %q, %v", data as string, err, HELLO, nil)
+        t.fatalf("first stream = %q, %v, want %q, %v", data as string, err, HELLO, nil)
     }
     {
         let err = r.reset(br)
         if err != nil {
-            t.common.fatalf("second reset: %v", err)
+            t.fatalf("second reset: %v", err)
         }
     }
     r.multistream(false)
     (data, err) = io::read_all(&r)
     if data as string != HELLO or err != nil {
-        t.common.fatalf("second stream = %q, %v, want %q, %v", data as string, err, HELLO, nil)
+        t.fatalf("second stream = %q, %v, want %q, %v", data as string, err, HELLO, nil)
     }
     {
         let err = r.reset(br)
         if err != io::eof {
-            t.common.fatalf("third reset: err=%v, want io.EOF", err)
+            t.fatalf("third reset: err=%v, want io.EOF", err)
         }
     }
 }
@@ -365,7 +366,7 @@ export function test_multistream_false(mutable t: &testing::T) {
 export function test_nil_stream(mutable t: &testing::T) {
     let (_, err) = new_reader(bytes::new_reader(nil))
     if err != io::eof {
-        t.common.fatalf("NewReader(nil) on empty stream: got %v, want io.EOF", err)
+        t.fatalf("NewReader(nil) on empty stream: got %v, want io.EOF", err)
     }
 }
 
@@ -378,7 +379,7 @@ export function test_truncated_streams(mutable t: &testing::T) {
                 let (r, mutable err) = new_reader(strings::new_reader(tc.data[..<i] as string))
                 if err != nil {
                     if err != io::err_unexpected_eof {
-                        t.common.errorf("NewReader(%s-%d) on truncated stream: got %v, want %v", tc.name, i, err, io::err_unexpected_eof)
+                        t.errorf("NewReader(%s-%d) on truncated stream: got %v, want %v", tc.name, i, err, io::err_unexpected_eof)
                     }
                     i += 1
                     continue
@@ -391,7 +392,7 @@ export function test_truncated_streams(mutable t: &testing::T) {
                     }
                 }
                 if err != io::err_unexpected_eof {
-                    t.common.errorf("io.Copy(%s-%d) on truncated stream: got %v, want %v", tc.name, i, err, io::err_unexpected_eof)
+                    t.errorf("io.Copy(%s-%d) on truncated stream: got %v, want %v", tc.name, i, err, io::err_unexpected_eof)
                 }
                 i += 1
             }
@@ -407,10 +408,10 @@ export function test_cve202230631(mutable t: &testing::T) {
     let r = bytes::new_reader(bytes::repeat(empty, 4e6))
     let (mutable z, mutable err) = new_reader(r)
     if err != nil {
-        t.common.fatalf("NewReader: got %v, want nil", err)
+        t.fatalf("NewReader: got %v, want nil", err)
     }
     (_, err) = z.read(([byte])::with_length(10))
     if err != io::eof {
-        t.common.errorf("Reader.Read: got %v, want %v", err, io::eof)
+        t.errorf("Reader.Read: got %v, want %v", err, io::eof)
     }
 }

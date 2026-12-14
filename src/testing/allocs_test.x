@@ -7,7 +7,7 @@ module testing_test
 
 import testing
 
-let mutable global: any = nil
+let mutable global: any
 
 let allocs_per_run_tests: [struct { name: string, fn: () -> unit, allocs: float }] = [struct { name: string, fn: () -> unit, allocs: float } { name: "alloc *byte", fn: function() {
     global = &(&byte)::zero()
@@ -26,7 +26,7 @@ export function test_allocs_per_run(mutable t: &testing::T) {
         {
             let allocs = testing::allocs_per_run(100, tt.fn)
             if allocs != tt.allocs {
-                t.common.errorf("AllocsPerRun(100, %s) = %v, want %v", tt.name, allocs, tt.allocs)
+                t.errorf("AllocsPerRun(100, %s) = %v, want %v", tt.name, allocs, tt.allocs)
             }
         }
     }

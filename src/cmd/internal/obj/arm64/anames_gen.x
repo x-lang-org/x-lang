@@ -3,6 +3,9 @@
 // Translated from go1.27.5 src/cmd/internal/obj/arm64/anames_gen.go
 module arm64
 
+import unsafe as _
+
+//go:linkname sve_anames cmd/internal/obj/arm64.sveAnames
 let sve_anames = [
     "SVESTART", "ADDPL", "ADDVL", "CTERMEQ", "CTERMEQW", "CTERMNE", "CTERMNEW", "PAND",
     "PANDS", "PBIC", "PBICS", "PBRKA", "PBRKAS", "PBRKB", "PBRKBS", "PBRKN", "PBRKNS",

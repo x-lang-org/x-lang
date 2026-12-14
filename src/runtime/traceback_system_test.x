@@ -17,7 +17,9 @@ import runtime.debug
 import strconv
 import strings
 import testing
+import unsafe as _
 
+//go:linkname crash_via_panic runtime.crashViaPanic
 // This is the entrypoint of the child process used by
 // TestTracebackSystem/panic. It prints a crash report to stdout.
 function crash_via_panic() {
@@ -31,6 +33,7 @@ function crash_via_panic() {
     }
 }
 
+//go:linkname crash_via_trap runtime.crashViaTrap
 // This is the entrypoint of the child process used by
 // TestTracebackSystem/trap. It prints a crash report to stdout.
 function crash_via_trap() {
@@ -93,7 +96,8 @@ function trap1() {
     trap2()
 }
 
-let mutable sink_ptr: &integer = nil
+//go:linkname sink_ptr runtime.sinkPtr
+let mutable sink_ptr: &integer
 
 function trap2() {
     trap3(sink_ptr)
@@ -103,6 +107,7 @@ function trap3(mutable i: &integer) {
     *i = 42
 }
 
+//go:linkname test_traceback_system runtime.TestTracebackSystem
 // test_traceback_system tests that the syntax of crash reports produced
 // by GOTRACEBACK=system (see traceback2) contains a complete,
 // parseable list of program counters for the running task that
@@ -114,14 +119,14 @@ function trap3(mutable i: &integer) {
 export function test_traceback_system(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     if runtime::GOOS == "android" {
-        t.common.skip("Can't read source code for this file on Android")
+        t.skip("Can't read source code for this file on Android")
     }
     let tests: [struct { name: string, want: string }] = [struct { name: string, want: string } { name: "panic", want: "redacted.go:0: runtime.gopanic\ntraceback_system_test.go:100: runtime_test.child7: \tpanic(\"oops\")\ntraceback_system_test.go:83: runtime_test.child6: \tchild7() // appears in stack trace\ntraceback_system_test.go:74: runtime_test.child5: \tchild6() // appears in stack trace\ntraceback_system_test.go:68: runtime_test.child4: \tchild5()\ntraceback_system_test.go:64: runtime_test.child3: \tchild4()\ntraceback_system_test.go:60: runtime_test.child2: \tchild3()\ntraceback_system_test.go:56: runtime_test.child1: \tchild2()\ntraceback_system_test.go:35: runtime_test.crashViaPanic.func1: \t\tchild1()\nredacted.go:0: runtime.goexit\n" }, struct { name: string, want: string } { name: "trap", want: "redacted.go:0: runtime.gopanic\nredacted.go:0: runtime.panicmem\nredacted.go:0: runtime.sigpanic\ntraceback_system_test.go:114: runtime_test.trap3: \t*i = 42\ntraceback_system_test.go:110: runtime_test.trap2: \ttrap3(sinkPtr)\ntraceback_system_test.go:104: runtime_test.trap1: \ttrap2()\ntraceback_system_test.go:50: runtime_test.crashViaTrap.func1: \t\ttrap1()\nredacted.go:0: runtime.goexit\n" }]
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (exe, mutable err) = os::executable()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable cmd = testenv::command(t, exe)
             cmd.env = cmd.environ().appending(ENTRYPOINT_VAR + "=" + tc.name)
@@ -130,24 +135,25 @@ export function test_traceback_system(mutable t: &testing::T) {
             cmd.stdout = &stdout
             cmd.stderr = &stderr
             cmd.run()
-            t.common.logf("stderr:\n%s\nstdout: %s\n", stderr.bytes(), stdout.bytes())
+            t.logf("stderr:\n%s\nstdout: %s\n", stderr.bytes(), stdout.bytes())
             let crash = stdout.string()
             if strings::count(crash, "\n") < 2 {
-                t.common.fatalf("child process did not produce a crash report")
+                t.fatalf("child process did not produce a crash report")
             }
             let mutable pcs: [uintptr] = nil
             (pcs, err) = parse_stack_p_cs(crash)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let got = format_stack(pcs)
             if strings::trim_space(got) != strings::trim_space(tc.want) {
-                t.common.errorf("got:\n%swant:\n%s", got, tc.want)
+                t.errorf("got:\n%swant:\n%s", got, tc.want)
             }
         })
     }
 }
 
+//go:linkname parse_stack_p_cs runtime.parseStackPCs
 // parse_stack_p_cs parses the parent process's program counters for the
 // first running task out of a GOTRACEBACK=system traceback,
 // adjusting them so that they are valid for the child process's text
@@ -254,10 +260,12 @@ function sentinel() -> uint64 {
     return reflect::value_of(sentinel).pointer() as uint64
 }
 
+//go:linkname write_sentinel runtime.writeSentinel
 function write_sentinel(out: io::Writer) {
     fmt::fprintf(out, "sentinel %x\n", sentinel())
 }
 
+//go:linkname format_stack runtime.formatStack
 // format_stack formats a stack of PC values using the symbol table,
 // redacting information that cannot be relied upon in the test.
 function format_stack(pcs: [uintptr]) -> string {

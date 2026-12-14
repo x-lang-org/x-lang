@@ -15,16 +15,16 @@ export function fuzz_reader(mutable f: &testing::F) {
     let inp = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum." as [byte]
     let mutable err = w.write_header(&Header { name: "lorem.txt", mode: 0o600, size: inp.length() as int64 })
     if err != nil {
-        f.common.fatalf("failed to create writer: %s", err)
+        f.fatalf("failed to create writer: %s", err)
     }
     (_, err) = w.write(inp)
     if err != nil {
-        f.common.fatalf("failed to write file to archive: %s", err)
+        f.fatalf("failed to write file to archive: %s", err)
     }
     {
         let err = w.close()
         if err != nil {
-            f.common.fatalf("failed to write archive: %s", err)
+            f.fatalf("failed to write archive: %s", err)
         }
     }
     f.add(b.bytes())
@@ -34,7 +34,7 @@ export function fuzz_reader(mutable f: &testing::F) {
             header: &Header,
             content: [byte],
         }
-        let mutable files = []
+        let mutable files: [File] = []
         loop {
             let (hdr, err) = r.next()
             if err == io::eof {
@@ -61,20 +61,20 @@ export function fuzz_reader(mutable f: &testing::F) {
             {
                 let err = w.write_header(f.header)
                 if err != nil {
-                    t.common.fatalf("unable to write previously parsed header: %s", err)
+                    t.fatalf("unable to write previously parsed header: %s", err)
                 }
             }
             {
                 let (_, err) = w.write(f.content)
                 if err != nil {
-                    t.common.fatalf("unable to write previously parsed content: %s", err)
+                    t.fatalf("unable to write previously parsed content: %s", err)
                 }
             }
         }
         {
             let err = w.close()
             if err != nil {
-                t.common.fatalf("Unable to write archive: %s", err)
+                t.fatalf("Unable to write archive: %s", err)
             }
         }
     })

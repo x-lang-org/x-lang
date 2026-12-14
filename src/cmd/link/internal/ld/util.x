@@ -10,7 +10,7 @@ import encoding.binary
 import fmt
 import os
 
-let mutable at_exit_funcs: [() -> unit] = nil
+let mutable at_exit_funcs: [() -> unit]
 
 export function at_exit(f: () -> unit) {
     at_exit_funcs = at_exit_funcs.appending(f)

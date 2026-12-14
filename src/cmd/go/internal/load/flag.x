@@ -11,13 +11,13 @@ import cmd.internal.quoted
 import fmt
 import strings
 
-export let mutable build_asmflags = PerPackageFlag {}
+export let mutable build_asmflags: PerPackageFlag
 
-export let mutable build_gcflags = PerPackageFlag {}
+export let mutable build_gcflags: PerPackageFlag
 
-export let mutable build_ldflags = PerPackageFlag {}
+export let mutable build_ldflags: PerPackageFlag
 
-export let mutable build_gccgoflags = PerPackageFlag {}
+export let mutable build_gccgoflags: PerPackageFlag
 
 // A PerPackageFlag is a command-line flag implementation (a flag.Value)
 // that allows specifying different effective flags for different packages.
@@ -90,7 +90,7 @@ export function (f: &PerPackageFlag).present() -> boolean {
 // The module loader state is used by the matcher to know if certain
 // patterns match packages within the state's MainModules.
 export function (f: &PerPackageFlag).for(s: &modload::Loader, p: &Package) -> [string] {
-    let mutable flags = []
+    let mutable flags: [string] = []
     for v in f.values {
         if v.match(s, p) {
             flags = v.flags

@@ -10,7 +10,9 @@ import io
 import math
 import runtime
 import strings
+import unsafe as _
 
+//go:linkname write_heap_proto runtime/pprof.writeHeapProto
 // write_heap_proto writes the current heap profile in protobuf format to w.
 function write_heap_proto(w: io::Writer, p: [profilerecord::MemProfileRecord], rate: int64, default_sample_type: string) -> Error {
     let mutable b = new_profile_builder(w)
@@ -60,6 +62,7 @@ function write_heap_proto(w: io::Writer, p: [profilerecord::MemProfileRecord], r
     return b.build()
 }
 
+//go:linkname scale_heap_sample runtime/pprof.scaleHeapSample
 // scale_heap_sample adjusts the data from a heap Sample to
 // account for its probability of appearing in the collected
 // data. heap profiles are a sampling of the memory allocations

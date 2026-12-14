@@ -10,7 +10,9 @@ import fmt
 import io
 import log
 import os
+import unsafe as _
 
+//go:linkname example_new crypto/sha1.ExampleNew
 export function example_new() {
     let h = sha1::new()
     io::write_string(h, "His money is twice tainted:")
@@ -18,11 +20,13 @@ export function example_new() {
     fmt::printf("% x", h.sum(nil))
 }
 
+//go:linkname example_sum crypto/sha1.ExampleSum
 export function example_sum() {
     let data = "This page intentionally left blank." as [byte]
     fmt::printf("% x", sha1::sum(data))
 }
 
+//go:linkname example_new_file crypto/sha1.ExampleNew_file
 export function example_new_file() {
     let (mutable f, err) = os::open("file.txt")
     if err != nil {

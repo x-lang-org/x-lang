@@ -85,7 +85,7 @@ export function read_unified(mutable r: &bufio::Reader) -> ([byte], Error) {
     if err != nil {
         return (data, err)
     }
-    let suffix: [byte; 4] = ([byte; 4])::zero()
+    let suffix: [byte; MARKER.length()] = ([byte; 4])::zero()
     (_, err) = io::read_full(r, suffix[..])
     if err != nil {
         return (data, err)
@@ -277,9 +277,9 @@ export function find_pkg(path: string, mutable src_dir: string) -> (string, stri
     return ("", path, fmt::errorf("can't find import: %q: %w", path, err))
 }
 
-let pkg_exts: [string; 2] = [".a", ".o"]
+let pkg_exts = ([string; 2]) { ".a", ".o" }
 
-let mutable export_map = sync::Map {}
+let mutable export_map: sync::Map
 
 // lookup_goroot_export returns the location of the export data
 // (normally found in the build cache, but located in GOROOT/pkg

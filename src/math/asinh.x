@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/asinh.go
 module math
 
+import unsafe as _
+
+//go:linkname asinh math.Asinh
 // asinh returns the inverse hyperbolic sine of x.
 // Special cases are:
 // Asinh(±0) = ±0
@@ -17,6 +20,7 @@ export function asinh(x: float) -> float {
     return asinh_inner(x)
 }
 
+//go:linkname asinh_inner math.asinh
 function asinh_inner(mutable x: float) -> float {
     const LN2 = 6.93147180559945286227e-01
     const NEAR_ZERO = 1.0 / (1 << 28)

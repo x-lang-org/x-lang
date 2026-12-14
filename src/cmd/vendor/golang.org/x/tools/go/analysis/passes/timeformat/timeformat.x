@@ -25,7 +25,7 @@ const BAD_FORMAT = "2006-02-01"
 const GOOD_FORMAT = "2006-01-02"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "timeformat",

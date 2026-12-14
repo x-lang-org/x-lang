@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_darwin_x86.go
 module cpu
 
+import unsafe as _
+
+//go:linkname darwin_supports_avx512 golang.org/x/sys/cpu.darwinSupportsAVX512
 // darwin_supports_avx512 checks Darwin kernel for AVX512 support via sysctl
 // call (see issue 43089). It also restricts AVX512 support for Darwin to
 // kernel version 21.3.0 (MacOS 12.2.0) or later (see issue 49233).
@@ -26,6 +29,7 @@ function darwin_supports_avx512() -> boolean {
     return darwin_sysctl_enabled("hw.optional.avx512f\x00" as [byte]) and darwin_kernel_version_check(21, 3, 0)
 }
 
+//go:linkname darwin_kernel_version_check golang.org/x/sys/cpu.darwinKernelVersionCheck
 // Ensure Darwin kernel version is at least major.minor.patch, avoiding dependencies
 function darwin_kernel_version_check(major: integer, minor: integer, patch: integer) -> boolean {
     let mutable release: [byte; 256] = ([byte; 256])::zero()

@@ -7,7 +7,9 @@
 module poly1305
 
 import "golang.org/x/sys/cpu"
+import unsafe as _
 
+//go:linkname update_vx golang.org/x/crypto/internal/poly1305.updateVX
 // update_vx is an assembly implementation of Poly1305 that uses vector
 // instructions. It must only be called if the vector facility (vx) is
 // available.
@@ -22,7 +24,7 @@ extern function update_vx(state: &MacState, msg: [byte])
 // implementation.
 struct Mac {
     mac_state: MacState,
-    buffer: [byte; 256],
+    buffer: [byte; 16 * TAG_SIZE],
     offset: integer,
 }
 
@@ -55,7 +57,7 @@ export function (mutable h: &Mac).write(mutable p: [byte]) -> (integer, Error) {
     return (nn, nil)
 }
 
-export function (h: &Mac).sum(out: &[byte; 16]) {
+export function (h: &Mac).sum(out: &[byte; TAG_SIZE]) {
     let mutable state = h.mac_state
     let remainder = h.buffer[..<h.offset]
     if cpu::s390_x.has_vx and remainder.length() > 2 * TAG_SIZE {

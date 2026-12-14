@@ -12,7 +12,7 @@ import testing
 // it is a very expensive test and takes too long.
 export function test_re2_exhaustive(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping TestRE2Exhaustive during short test")
+        t.skip("skipping TestRE2Exhaustive during short test")
     }
     test_re2(t, "testdata/re2-exhaustive.txt.bz2")
 }

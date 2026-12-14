@@ -19,8 +19,10 @@ import unicode.utf8
 import unsafe as _
 import uuid
 
+//go:linkname err_nil_ptr database/sql.errNilPtr
 let err_nil_ptr = errors::new("destination pointer is nil")
 
+//go:linkname describe_named_value database/sql.describeNamedValue
 function describe_named_value(nv: &driver::NamedValue) -> string {
     if nv.name.length() == 0 {
         return fmt::sprintf("$%d", nv.ordinal)
@@ -28,6 +30,7 @@ function describe_named_value(nv: &driver::NamedValue) -> string {
     return fmt::sprintf("with name %q", nv.name)
 }
 
+//go:linkname validate_named_value_name database/sql.validateNamedValueName
 function validate_named_value_name(name: string) -> Error {
     if name.length() == 0 {
         return nil
@@ -80,6 +83,7 @@ export function (c: CcChecker).check_named_value(mutable nv: &driver::NamedValue
     return nil
 }
 
+//go:linkname default_check_named_value database/sql.defaultCheckNamedValue
 // default_check_named_value wraps the default ColumnConverter to have the same
 // function signature as the CheckNamedValue in the driver.NamedValueChecker
 // interface.
@@ -89,6 +93,7 @@ function default_check_named_value(mutable nv: &driver::NamedValue) -> Error {
     return err
 }
 
+//go:linkname driver_args_conn_locked database/sql.driverArgsConnLocked
 // driver_args_conn_locked converts arguments from callers of Stmt.Exec and
 // Stmt.Query into driver Values.
 // The statement ds may be nil, if no statement is available.
@@ -181,11 +186,12 @@ function driver_args_conn_locked(ci: driver::Conn, ds: &DriverStmt, args: [any])
 // - ariga.io/entcache
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname convertAssign
+//go:linkname convert_assign_inner database/sql.convertAssign
 function convert_assign_inner(dest: any, src: any) -> Error {
     return convert_assign_rows(dest, src, nil)
 }
 
+//go:linkname convert_assign database/sql.ConvertAssign
 // convert_assign copies the value in src to the value pointed at by dest.
 // See the documentation on `Rows.scan` for details on conversions.
 // dest must be a pointer or must implement `Scanner`.
@@ -199,6 +205,7 @@ export function convert_assign(scan_ctx: driver::ScanContext, dest: any, src: dr
     return convert_assign_rows(dest, src, rows)
 }
 
+//go:linkname convert_assign_rows database/sql.convertAssignRows
 // convert_assign_rows copies to dest the value in src, converting it if possible.
 // An error is returned if the copy would result in loss of information.
 // dest should be a pointer type. If rows is passed in, the rows will
@@ -402,7 +409,7 @@ function convert_assign_rows(dest: any, src: any, mutable rows: &Rows) -> Error 
             }
         }
         &boolean as d => {
-            let (bv, err) = driver::bool.convert_value(src)
+            let (bv, err) = driver::bool_val.convert_value(src)
             if err == nil {
                 *d = assert_as<boolean>(bv)
             }
@@ -512,6 +519,7 @@ function convert_assign_rows(dest: any, src: any, mutable rows: &Rows) -> Error 
     return fmt::errorf("unsupported Scan, storing driver.Value type %T into type %T", src, dest)
 }
 
+//go:linkname strconv_err database/sql.strconvErr
 function strconv_err(err: Error) -> Error {
     {
         let (ne, ok) = try_as<&strconv::NumError>(err)
@@ -522,6 +530,7 @@ function strconv_err(err: Error) -> Error {
     return err
 }
 
+//go:linkname as_string database/sql.asString
 function as_string(src: any) -> string {
     when src is {
         string as v => {
@@ -552,6 +561,7 @@ function as_string(src: any) -> string {
     return fmt::sprintf("%v", src)
 }
 
+//go:linkname as_bytes database/sql.asBytes
 function as_bytes(buf: [byte], rv: reflect::Value) -> ([byte], boolean) {
     let b: [byte] = nil
     let ok: boolean = false
@@ -579,8 +589,10 @@ function as_bytes(buf: [byte], rv: reflect::Value) -> ([byte], boolean) {
     return (b, ok)
 }
 
+//go:linkname valuer_reflect_type database/sql.valuerReflectType
 let valuer_reflect_type = reflect::type_for<driver::Valuer>()
 
+//go:linkname call_valuer_value database/sql.callValuerValue
 // call_valuer_value returns vr.Value(), with one exception:
 // If vr.Value is an auto-generated method on a pointer type and the
 // pointer is nil, it would panic at runtime in the panicwrap

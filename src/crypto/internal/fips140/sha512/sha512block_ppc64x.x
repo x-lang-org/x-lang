@@ -8,6 +8,7 @@ module sha512
 
 import crypto.internal.fips140deps.godebug
 import crypto.internal.impl
+import unsafe as _
 
 // The POWER architecture doesn't have a way to turn off SHA-512 support at
 // runtime with GODEBUG=cpu.something=off, so introduce a new GODEBUG knob for
@@ -19,6 +20,7 @@ function init() {
     impl::register("sha512", "POWER8", &ppc64sha512)
 }
 
+//go:linkname block_power crypto/internal/fips140/sha512.blockPOWER
 //go:noescape
 extern function block_power(dig: &Digest, p: [byte])
 

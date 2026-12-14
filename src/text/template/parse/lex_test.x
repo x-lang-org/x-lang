@@ -183,10 +183,10 @@ export function test_lex(mutable t: &testing::T) {
     for test in lex_tests {
         let items = collect(&test, "", "")
         if not equal(items, test.items, false) {
-            t.common.errorf("%s: got\n\t%+v\nexpected\n\t%v", test.name, items, test.items)
+            t.errorf("%s: got\n\t%+v\nexpected\n\t%v", test.name, items, test.items)
             return
         }
-        t.common.log(test.name, "OK")
+        t.log(test.name, "OK")
     }
 }
 
@@ -205,7 +205,7 @@ export function test_delims(mutable t: &testing::T) {
     for test in lex_delim_tests {
         let items = collect(&test, "$$", "@@")
         if not equal(items, test.items, false) {
-            t.common.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
+            t.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
         }
     }
 }
@@ -217,7 +217,7 @@ export function test_delims_alpha_numeric(mutable t: &testing::T) {
     ] }
     let items = collect(&test, "{{hub", "hub}}")
     if not equal(items, test.items, false) {
-        t.common.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
+        t.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
     }
 }
 
@@ -229,7 +229,7 @@ export function test_delims_and_markers(mutable t: &testing::T) {
     ] }
     let items = collect(&test, "{{- ", " -}}")
     if not equal(items, test.items, false) {
-        t.common.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
+        t.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
     }
 }
 
@@ -281,13 +281,13 @@ export function test_pos(mutable t: &testing::T) {
     for test in lex_pos_tests {
         let items = collect(&test, "", "")
         if not equal(items, test.items, true) {
-            t.common.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
+            t.errorf("%s: got\n\t%v\nexpected\n\t%v", test.name, items, test.items)
             if items.length() == test.items.length() {
                 for i in 0..<items.length() {
                     if not equal(items[i..<i + 1], test.items[i..<i + 1], true) {
                         let i1 = items[i]
                         let i2 = test.items[i]
-                        t.common.errorf("\t#%d: got {%v %d %q %d} expected {%v %d %q %d}", i, i1.typ, i1.pos, i1.val, i1.line, i2.typ, i2.pos, i2.val, i2.line)
+                        t.errorf("\t#%d: got {%v %d %q %d} expected {%v %d %q %d}", i, i1.typ, i1.pos, i1.val, i1.line, i2.typ, i2.pos, i2.val, i2.line)
                     }
                 }
             }

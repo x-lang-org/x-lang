@@ -199,7 +199,7 @@ function children_of(n: ast::Node) -> [ast::Node] {
                 ast::SEND => {
                     children = children.appending(tok(n.begin, "chan<-".length()))
                 }
-                ast::RECV | ast::SEND => {
+                (ast::RECV | ast::SEND) => {
                     children = children.appending(tok(n.begin, "chan".length()))
                 }
             }

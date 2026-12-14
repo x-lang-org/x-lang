@@ -28,7 +28,7 @@ export function test_consume_whitespace(mutable t: &testing::T) {
             {
                 let got = consume_whitespace(tt.in as [byte])
                 if got != tt.want {
-                    t.common.errorf("ConsumeWhitespace(%q) = %v, want %v", tt.in, got, tt.want)
+                    t.errorf("ConsumeWhitespace(%q) = %v, want %v", tt.in, got, tt.want)
                 }
             }
         })
@@ -176,21 +176,21 @@ export function test_consume_literal(mutable t: &testing::T) {
                     got = consume_true(tt.in as [byte])
                 }
                 _ => {
-                    t.common.errorf("invalid literal: %v", tt.literal)
+                    t.errorf("invalid literal: %v", tt.literal)
                 }
             }
             when {
                 tt.want_err == nil and got != tt.want => {
-                    t.common.errorf("Consume%v(%q) = %v, want %v", strings::title(tt.literal), tt.in, got, tt.want)
+                    t.errorf("Consume%v(%q) = %v, want %v", strings::title(tt.literal), tt.in, got, tt.want)
                 }
                 tt.want_err != nil and got != 0 => {
-                    t.common.errorf("Consume%v(%q) = %v, want %v", strings::title(tt.literal), tt.in, got, 0)
+                    t.errorf("Consume%v(%q) = %v, want %v", strings::title(tt.literal), tt.in, got, 0)
                 }
             }
             let mutable got_err: Error = nil
             (got, got_err) = consume_literal(tt.in as [byte], tt.literal)
             if got != tt.want or not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("ConsumeLiteral(%q, %q) = (%v, %v), want (%v, %v)", tt.in, tt.literal, got, got_err, tt.want, tt.want_err)
+                t.errorf("ConsumeLiteral(%q, %q) = (%v, %v), want (%v, %v)", tt.in, tt.literal, got, got_err, tt.want, tt.want_err)
             }
         })
     }
@@ -871,29 +871,29 @@ export function test_consume_string(mutable t: &testing::T) {
                 let got = consume_simple_string(tt.in as [byte])
                 when {
                     tt.simple and got != tt.want => {
-                        t.common.errorf("consumeSimpleString(%q) = %v, want %v", tt.in, got, tt.want)
+                        t.errorf("consumeSimpleString(%q) = %v, want %v", tt.in, got, tt.want)
                     }
                     not tt.simple and got != 0 => {
-                        t.common.errorf("consumeSimpleString(%q) = %v, want %v", tt.in, got, 0)
+                        t.errorf("consumeSimpleString(%q) = %v, want %v", tt.in, got, 0)
                     }
                 }
             }
             let mutable got_flags: ValueFlags = 0
             let (mutable got, mutable got_err) = consume_string(&got_flags, tt.in as [byte], false)
             if got_flags != tt.want_flags {
-                t.common.errorf("consumeString(%q, false) flags = %v, want %v", tt.in, got_flags, tt.want_flags)
+                t.errorf("consumeString(%q, false) flags = %v, want %v", tt.in, got_flags, tt.want_flags)
             }
             if got != tt.want or not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("consumeString(%q, false) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want, tt.want_err)
+                t.errorf("consumeString(%q, false) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want, tt.want_err)
             }
             (got, got_err) = consume_string(&got_flags, tt.in as [byte], true)
             if got != tt.want_utf8 or not reflect::deep_equal(got_err, tt.want_err_utf8) {
-                t.common.errorf("consumeString(%q, false) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want_utf8, tt.want_err_utf8)
+                t.errorf("consumeString(%q, false) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want_utf8, tt.want_err_utf8)
             }
             let mutable got_unquote: [byte] = nil
             (got_unquote, got_err) = append_unquote(nil, tt.in as [byte])
             if got_unquote as string != tt.want_unquote or not reflect::deep_equal(got_err, tt.want_err_unquote) {
-                t.common.errorf("AppendUnquote(nil, %q) = (%q, %v), want (%q, %v)", tt.in[..<got], got_unquote, got_err, tt.want_unquote, tt.want_err_unquote)
+                t.errorf("AppendUnquote(nil, %q) = (%q, %v), want (%q, %v)", tt.in[..<got], got_unquote, got_err, tt.want_unquote, tt.want_err_unquote)
             }
         })
     }
@@ -1232,16 +1232,16 @@ export function test_consume_number(mutable t: &testing::T) {
                 let got = consume_simple_number(tt.in as [byte])
                 when {
                     tt.simple and got != tt.want => {
-                        t.common.errorf("ConsumeSimpleNumber(%q) = %v, want %v", tt.in, got, tt.want)
+                        t.errorf("ConsumeSimpleNumber(%q) = %v, want %v", tt.in, got, tt.want)
                     }
                     not tt.simple and got != 0 => {
-                        t.common.errorf("ConsumeSimpleNumber(%q) = %v, want %v", tt.in, got, 0)
+                        t.errorf("ConsumeSimpleNumber(%q) = %v, want %v", tt.in, got, 0)
                     }
                 }
             }
             let (got, got_err) = consume_number(tt.in as [byte])
             if got != tt.want or not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("ConsumeNumber(%q) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want, tt.want_err)
+                t.errorf("ConsumeNumber(%q) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want, tt.want_err)
             }
         })
     }
@@ -1264,7 +1264,7 @@ export function test_parse_hex_uint16(mutable t: &testing::T) {
         t.run("", function(mutable t: &testing::T) {
             let (got, got_ok) = parse_hex_uint16(tt.in as [byte])
             if got != tt.want or got_ok != tt.want_ok {
-                t.common.errorf("parseHexUint16(%q) = (0x%04x, %v), want (0x%04x, %v)", tt.in, got, got_ok, tt.want, tt.want_ok)
+                t.errorf("parseHexUint16(%q) = (0x%04x, %v), want (0x%04x, %v)", tt.in, got, got_ok, tt.want, tt.want_ok)
             }
         })
     }
@@ -1315,7 +1315,7 @@ export function test_parse_uint(mutable t: &testing::T) {
         t.run("", function(mutable t: &testing::T) {
             let (got, got_ok) = parse_uint(tt.in as [byte])
             if got != tt.want or got_ok != tt.want_ok {
-                t.common.errorf("ParseUint(%q) = (%v, %v), want (%v, %v)", tt.in, got, got_ok, tt.want, tt.want_ok)
+                t.errorf("ParseUint(%q) = (%v, %v), want (%v, %v)", tt.in, got, got_ok, tt.want, tt.want_ok)
             }
         })
     }

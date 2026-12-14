@@ -69,9 +69,9 @@ function main() {
     }
 }
 
-let mutable op: character = '\0'
+let mutable op: character
 
-let mutable verbose: boolean = false
+let mutable verbose: boolean
 
 // set_op parses the operation string (first argument).
 function set_op(mutable arg: string) {

@@ -23,15 +23,15 @@ export function (SubOnly).open(name: string) -> (File, Error) {
 
 export function test_sub(mutable t: &testing::T) {
     let check = function(desc: string, sub: FS, mutable err: Error) {
-        t.common.helper()
+        t.helper()
         if err != nil {
-            t.common.errorf("Sub(sub): %v", err)
+            t.errorf("Sub(sub): %v", err)
             return
         }
         let mutable data: [byte] = nil
         (data, err) = read_file(sub, "goodbye.txt")
         if data as string != "goodbye, world" or err != nil {
-            t.common.errorf("ReadFile(%s, \"goodbye.txt\" = %q, %v, want %q, nil", desc, data as string, err, "goodbye, world")
+            t.errorf("ReadFile(%s, \"goodbye.txt\" = %q, %v, want %q, nil", desc, data as string, err, "goodbye, world")
         }
         let mutable dirs: [fs::DirEntry] = nil
         (dirs, err) = read_dir(sub, ".")
@@ -40,7 +40,7 @@ export function test_sub(mutable t: &testing::T) {
             for d in dirs {
                 names = names.appending(d.name())
             }
-            t.common.errorf("ReadDir(%s, \".\") = %v, %v, want %v, nil", desc, names, err, ["goodbye.txt"])
+            t.errorf("ReadDir(%s, \".\") = %v, %v, want %v, nil", desc, names, err, ([string]) { "goodbye.txt" })
         }
     }
     let (mutable sub, mutable err) = sub(SubOnly { sub_fs: test_fsys }, "sub")
@@ -49,17 +49,17 @@ export function test_sub(mutable t: &testing::T) {
     check("openOnly", sub, err)
     (_, err) = sub.open("nonexist")
     if err == nil {
-        t.common.fatal("Open(nonexist): succeeded")
+        t.fatal("Open(nonexist): succeeded")
     }
     let (pe, ok) = try_as<&PathError>(err)
     if not ok {
-        t.common.fatalf("Open(nonexist): error is %T, want *PathError", err)
+        t.fatalf("Open(nonexist): error is %T, want *PathError", err)
     }
     if pe.path != "nonexist" {
-        t.common.fatalf("Open(nonexist): err.Path = %q, want %q", pe.path, "nonexist")
+        t.fatalf("Open(nonexist): err.Path = %q, want %q", pe.path, "nonexist")
     }
     (_, err) = sub.open("./")
     if not errors::is(err, err_invalid) {
-        t.common.fatalf("Open(./): error is %v, want %v", err, err_invalid)
+        t.fatalf("Open(./): error is %v, want %v", err, err_invalid)
     }
 }

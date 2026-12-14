@@ -7,7 +7,9 @@
 module os
 
 import syscall
+import unsafe as _
 
+//go:linkname is_no_follow_err os.isNoFollowErr
 // is_no_follow_err reports whether err may result from O_NOFOLLOW blocking an open operation.
 function is_no_follow_err(err: Error) -> boolean {
     when err is {

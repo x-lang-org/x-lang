@@ -117,7 +117,7 @@ let marshal_tests: [MarshalTest] = [
     MarshalTest { in: BigIntStruct { a: big::new_int(0x123456) }, out: "30050203123456" },
     MarshalTest { in: TwoIntStruct { a: 64, b: 65 }, out: "3006020140020141" },
     MarshalTest { in: NestedStruct { a: IntStruct { a: 127 } }, out: "3005300302017f" },
-    MarshalTest { in: [1, 2, 3], out: "0403010203" },
+    MarshalTest { in: ([byte]) { 1, 2, 3 }, out: "0403010203" },
     MarshalTest { in: ImplicitTagTest { a: 64 }, out: "3003850140" },
     MarshalTest { in: ExplicitTagTest { a: 64 }, out: "3005a503020140" },
     MarshalTest { in: FlagTest { a: true }, out: "30028000" },
@@ -161,11 +161,11 @@ export function test_marshal(mutable t: &testing::T) {
     for (i, test) in marshal_tests {
         let (data, err) = marshal(test.in)
         if err != nil {
-            t.common.errorf("#%d failed: %s", i, err)
+            t.errorf("#%d failed: %s", i, err)
         }
         let (out, _) = hex::decode_string(test.out)
         if not bytes::equal(out, data) {
-            t.common.errorf("#%d got: %x want %x\n\t%q\n\t%q", i, data, out, data, out)
+            t.errorf("#%d got: %x want %x\n\t%q\n\t%q", i, data, out, data, out)
         }
     }
 }
@@ -182,11 +182,11 @@ export function test_marshal_with_params(mutable t: &testing::T) {
     for (i, test) in marshal_with_params_tests {
         let (data, err) = marshal_with_params(test.in, test.params)
         if err != nil {
-            t.common.errorf("#%d failed: %s", i, err)
+            t.errorf("#%d failed: %s", i, err)
         }
         let (out, _) = hex::decode_string(test.out)
         if not bytes::equal(out, data) {
-            t.common.errorf("#%d got: %x want %x\n\t%q\n\t%q", i, data, out, data, out)
+            t.errorf("#%d got: %x want %x\n\t%q\n\t%q", i, data, out, data, out)
         }
     }
 }
@@ -202,11 +202,11 @@ export function test_marshal_error(mutable t: &testing::T) {
     for (i, test) in marshal_err_tests {
         let (_, err) = marshal(test.in)
         if err == nil {
-            t.common.errorf("#%d should fail, but success", i)
+            t.errorf("#%d should fail, but success", i)
             continue
         }
         if not strings::contains(err.error(), test.err) {
-            t.common.errorf("#%d got: %v want %v", i, err, test.err)
+            t.errorf("#%d got: %v want %v", i, err, test.err)
         }
     }
 }
@@ -214,7 +214,7 @@ export function test_marshal_error(mutable t: &testing::T) {
 export function test_invalid_utf8(mutable t: &testing::T) {
     let (_, err) = marshal([0xff, 0xff] as string)
     if err == nil {
-        t.common.errorf("invalid UTF8 string was accepted")
+        t.errorf("invalid UTF8 string was accepted")
     }
 }
 
@@ -223,11 +223,11 @@ export function test_marshal_oid(mutable t: &testing::T) {
     for (i, test) in marshal_tests_oid {
         let (data, err) = marshal(test.in)
         if err != nil {
-            t.common.errorf("#%d failed: %s", i, err)
+            t.errorf("#%d failed: %s", i, err)
         }
         let (out, _) = hex::decode_string(test.out)
         if not bytes::equal(out, data) {
-            t.common.errorf("#%d got: %x want %x\n\t%q\n\t%q", i, data, out, data, out)
+            t.errorf("#%d got: %x want %x\n\t%q\n\t%q", i, data, out, data, out)
         }
     }
 }
@@ -237,31 +237,31 @@ export function test_issue11130(mutable t: &testing::T) {
     let mutable v: any = nil
     let (_, mutable err) = unmarshal(data, &v)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
         return
     }
-    if reflect::type_of(v).string() != reflect::type_of([]).string() {
-        t.common.errorf("marshal OID returned an invalid type")
+    if reflect::type_of(v).string() != reflect::type_of(nil as ObjectIdentifier).string() {
+        t.errorf("marshal OID returned an invalid type")
         return
     }
     let mutable data1: [byte] = nil
     (data1, err) = marshal(v)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
         return
     }
     if not bytes::equal(data, data1) {
-        t.common.errorf("got: %q, want: %q \n", data1, data)
+        t.errorf("got: %q, want: %q \n", data1, data)
         return
     }
     let mutable v1: any = nil
     (_, err) = unmarshal(data1, &v1)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
         return
     }
     if not reflect::deep_equal(v, v1) {
-        t.common.errorf("got: %#v data=%q, want : %#v data=%q\n ", v1, data1, v, data)
+        t.errorf("got: %#v data=%q, want : %#v data=%q\n ", v1, data1, v, data)
     }
 }
 
@@ -269,17 +269,17 @@ export function test_issue68241(mutable t: &testing::T) {
     for (i, want) in [false, true] {
         let (data, mutable err) = marshal(want)
         if err != nil {
-            t.common.errorf("cannot Marshal: %v", err)
+            t.errorf("cannot Marshal: %v", err)
             return
         }
         let mutable got: any = nil
         (_, err) = unmarshal(data, &got)
         if err != nil {
-            t.common.errorf("cannot Unmarshal: %v", err)
+            t.errorf("cannot Unmarshal: %v", err)
             return
         }
         if not reflect::deep_equal(got, want) {
-            t.common.errorf("#%d Unmarshal, got: %v, want: %v", i, got, want)
+            t.errorf("#%d Unmarshal, got: %v, want: %v", i, got, want)
         }
     }
 }
@@ -301,20 +301,20 @@ export function test_set_encoder(mutable t: &testing::T) {
     let test_struct = struct { export strings: [string] } { strings: ["a", "aa", "b", "bb", "c", "cc"] }
     let (output, mutable err) = marshal(test_struct)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
     }
     let expected_order = ["a", "b", "c", "aa", "bb", "cc"]
     let mutable result_struct = struct { export strings: [string] } {}
     let mutable rest: [byte] = nil
     (rest, err) = unmarshal(output, &result_struct)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
     }
     if rest.length() != 0 {
-        t.common.error("Unmarshal returned extra garbage")
+        t.error("Unmarshal returned extra garbage")
     }
     if not slices::equal(expected_order, result_struct.strings) {
-        t.common.errorf("Unexpected SET content. got: %s, want: %s", result_struct.strings, expected_order)
+        t.errorf("Unexpected SET content. got: %s, want: %s", result_struct.strings, expected_order)
     }
 }
 
@@ -323,20 +323,20 @@ export function test_set_encoder_set_slice_suffix(mutable t: &testing::T) {
     let test_set = ["a", "aa", "b", "bb", "c", "cc"]
     let (output, mutable err) = marshal(test_set)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
     }
     let expected_order = ["a", "b", "c", "aa", "bb", "cc"]
     let mutable result_set: TestSetSET = nil
     let mutable rest: [byte] = nil
     (rest, err) = unmarshal(output, &result_set)
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
     }
     if rest.length() != 0 {
-        t.common.error("Unmarshal returned extra garbage")
+        t.error("Unmarshal returned extra garbage")
     }
     if not reflect::deep_equal(expected_order, result_set) {
-        t.common.errorf("Unexpected SET content. got: %s, want: %s", result_set, expected_order)
+        t.errorf("Unexpected SET content. got: %s, want: %s", result_set, expected_order)
     }
 }
 

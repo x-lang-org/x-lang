@@ -85,12 +85,12 @@ export function test_case_sensitivity(mutable t: &testing::T) {
                     {
                         let err = json.unmarshal(in as [byte], &s)
                         if err != nil {
-                            t.common.fatalf("json.Unmarshal error: %v", err)
+                            t.fatalf("json.Unmarshal error: %v", err)
                         }
                     }
                     let got_match = reflect::value_of(s).field_by_name(go_field_name).bool()
                     if got_match != want_match {
-                        t.common.fatalf("%T.%s = %v, want %v", s, go_field_name, got_match, want_match)
+                        t.fatalf("%T.%s = %v, want %v", s, go_field_name, got_match, want_match)
                     }
                 }
             }
@@ -172,7 +172,7 @@ export function test_omit_empty_option(mutable t: &testing::T) {
                 slice_a: nil,
                 slice_b: [],
                 slice_c: [something],
-                array: [something],
+                array: ([string; 1]) { something },
                 pointer_a: nil,
                 pointer_b: &string::zero(),
                 pointer_c: &something,
@@ -183,13 +183,13 @@ export function test_omit_empty_option(mutable t: &testing::T) {
             }
             let (b, err) = json.marshal(in)
             if err != nil {
-                t.common.fatalf("json.Marshal error: %v", err)
+                t.fatalf("json.Marshal error: %v", err)
             }
             let mutable out: {string: any} = nil
             {
                 let err = json.unmarshal(b, &out)
                 if err != nil {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
             }
             let only_v1 = json.version == "v1"
@@ -223,7 +223,7 @@ export function test_omit_empty_option(mutable t: &testing::T) {
             for (field, want) in want_present {
                 let (_, got) = out[field]
                 if got != want {
-                    t.common.fatalf("%T.%s = %v, want %v", in, field, got, want)
+                    t.fatalf("%T.%s = %v, want %v", in, field, got, want)
                 }
             }
         })
@@ -301,7 +301,7 @@ export function test_string_option(mutable t: &testing::T) {
                 map: { "Name": 1 },
                 struct: struct { export field: integer } { field: 1 },
                 slice: [1],
-                array: [1],
+                array: ([integer; 1]) { 1 },
                 pointer_a: nil,
                 pointer_b: addr(1),
                 pointer_c: addr(addr(1)),
@@ -340,10 +340,10 @@ export function test_string_option(mutable t: &testing::T) {
                 (got, err) = json.marshal(in)
             }
             if err != nil {
-                t.common.fatalf("json.Marshal error: %v", err)
+                t.fatalf("json.Marshal error: %v", err)
             }
             if got as string != want {
-                t.common.fatalf("json.Marshal = %s, want %s", got, want)
+                t.fatalf("json.Marshal = %s, want %s", got, want)
             }
         })
     }
@@ -353,13 +353,13 @@ export function test_string_option(mutable t: &testing::T) {
             let err = json.unmarshal("{\n\t\t\t\t\"Bool\":     \"null\",\n\t\t\t\t\"Int\":      \"null\",\n\t\t\t\t\"PointerA\": \"null\"\n\t\t\t}" as [byte], &got)
             when {
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Unmarshal error is nil, want non-nil")
+                    t.fatal("json.Unmarshal error is nil, want non-nil")
                 }
                 not reflect::deep_equal(got, AllTypes {}) => {
-                    t.common.fatalf("json.Unmarshal = %+v, want %+v", got, AllTypes {})
+                    t.fatalf("json.Unmarshal = %+v, want %+v", got, AllTypes {})
                 }
             }
         })
@@ -369,13 +369,13 @@ export function test_string_option(mutable t: &testing::T) {
             let err = json.unmarshal("{\"Bool\": \"true\"}" as [byte], &got)
             when {
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Unmarshal error is nil, want non-nil")
+                    t.fatal("json.Unmarshal error is nil, want non-nil")
                 }
                 not reflect::deep_equal(got, want) => {
-                    t.common.fatalf("json.Unmarshal = %v, want %v", got, want)
+                    t.fatalf("json.Unmarshal = %v, want %v", got, want)
                 }
             }
         })
@@ -385,10 +385,10 @@ export function test_string_option(mutable t: &testing::T) {
             let err = json.unmarshal("{\n\t\t\t\t\"Int\":      \"1\",\n\t\t\t\t\"PointerA\": \"1\"\n\t\t\t}" as [byte], &got)
             when {
                 err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 not reflect::deep_equal(got, want) => {
-                    t.common.fatalf("json.Unmarshal =\n%+v, want\n%+v", got, want)
+                    t.fatalf("json.Unmarshal =\n%+v, want\n%+v", got, want)
                 }
             }
         })
@@ -423,10 +423,10 @@ export function test_nil_slices_and_maps(mutable t: &testing::T) {
             let want = { "v1": "[{\"B\":null,\"S\":null,\"M\":null},{\"B\":\"\",\"S\":[],\"M\":{}}]", "v2": "[{\"B\":\"\",\"S\":[],\"M\":{}},{\"B\":\"\",\"S\":[],\"M\":{}}]" }[json.version]
             let (got, err) = json.marshal(in)
             if err != nil {
-                t.common.fatalf("json.Marshal error: %v", err)
+                t.fatalf("json.Marshal error: %v", err)
             }
             if got as string != want {
-                t.common.fatalf("json.Marshal = %s, want %s", got, want)
+                t.fatalf("json.Marshal = %s, want %s", got, want)
             }
         })
     }
@@ -444,14 +444,14 @@ export function test_arrays(mutable t: &testing::T) {
             let mutable got: [integer; 2] = ([integer; 2])::zero()
             let err = json.unmarshal("[1]" as [byte], &got)
             when {
-                got != [1, 0] => {
-                    t.common.fatalf("json.Unmarshal = %v, want [1 0]", got)
+                got != ([integer; 2]) { 1, 0 } => {
+                    t.fatalf("json.Unmarshal = %v, want [1 0]", got)
                 }
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Unmarshal error is nil, want non-nil")
+                    t.fatal("json.Unmarshal error is nil, want non-nil")
                 }
             }
         })
@@ -461,14 +461,14 @@ export function test_arrays(mutable t: &testing::T) {
             let mutable got: [integer; 2] = ([integer; 2])::zero()
             let err = json.unmarshal("[1,2,3]" as [byte], &got)
             when {
-                got != [1, 2] => {
-                    t.common.fatalf("json.Unmarshal = %v, want [1 2]", got)
+                got != ([integer; 2]) { 1, 2 } => {
+                    t.fatalf("json.Unmarshal = %v, want [1 2]", got)
                 }
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Unmarshal error is nil, want non-nil")
+                    t.fatal("json.Unmarshal error is nil, want non-nil")
                 }
             }
         })
@@ -483,14 +483,14 @@ export function test_arrays(mutable t: &testing::T) {
 export function test_byte_arrays(mutable t: &testing::T) {
     for json in json_packages {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
-            let in: [byte; 4] = [1, 2, 3, 4]
+            let in = ([byte; 4]) { 1, 2, 3, 4 }
             let (got, err) = json.marshal(in)
             if err != nil {
-                t.common.fatalf("json.Marshal error: %v", err)
+                t.fatalf("json.Marshal error: %v", err)
             }
             let want = { "v1": "[1,2,3,4]", "v2": "\"AQIDBA==\"" }[json.version]
             if got as string != want {
-                t.common.fatalf("json.Marshal = %s, want %s", got, want)
+                t.fatalf("json.Marshal = %s, want %s", got, want)
             }
         })
     }
@@ -501,10 +501,10 @@ export function test_byte_arrays(mutable t: &testing::T) {
             let err = json.unmarshal(in as [byte], &got)
             when {
                 err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
-                got != [1, 2, 3, 4] => {
-                    t.common.fatalf("json.Unmarshal = %v, want [1 2 3 4]", got)
+                got != ([byte; 4]) { 1, 2, 3, 4 } => {
+                    t.fatalf("json.Unmarshal = %v, want [1 2 3 4]", got)
                 }
             }
         })
@@ -549,14 +549,14 @@ export function test_pointer_receiver(mutable t: &testing::T) {
     for json in json_packages {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
             let cc: CallCheck = ""
-            let in = Values { s: [cc], a: [cc], m: { "": cc }, v: cc, i: cc }
+            let in = Values { s: [cc], a: ([CallCheck; 1]) { cc }, m: { "": cc }, v: cc, i: cc }
             let want = { "v1": "{\"S\":[\"CALLED\"],\"A\":[\"\"],\"M\":{\"\":\"\"},\"V\":\"\",\"I\":\"\"}", "v2": "{\"S\":[\"CALLED\"],\"A\":[\"CALLED\"],\"M\":{\"\":\"CALLED\"},\"V\":\"CALLED\",\"I\":\"CALLED\"}" }[json.version]
             let (got, err) = json.marshal(in)
             if err != nil {
-                t.common.fatalf("json.Marshal error: %v", err)
+                t.fatalf("json.Marshal error: %v", err)
             }
             if got as string != want {
-                t.common.fatalf("json.Marshal = %s, want %s", got, want)
+                t.fatalf("json.Marshal = %s, want %s", got, want)
             }
         })
     }
@@ -564,9 +564,9 @@ export function test_pointer_receiver(mutable t: &testing::T) {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
             let in = "{\"S\":[\"\"],\"A\":[\"\"],\"M\":{\"\":\"\"},\"V\":\"\",\"I\":\"\"}"
             let called = "CALLED" as CallCheck
-            let want = { "v1": Values { s: [called], a: [called], m: { "": called }, v: called, i: "" }, "v2": Values { s: [called], a: [called], m: { "": called }, v: called, i: called } }[json.version]
+            let want = { "v1": Values { s: [called], a: ([CallCheck; 1]) { called }, m: { "": called }, v: called, i: "" }, "v2": Values { s: [called], a: ([CallCheck; 1]) { called }, m: { "": called }, v: called, i: called } }[json.version]
             let mutable got = Values {
-                a: ["" as CallCheck],
+                a: ([CallCheck; 1]) { "" as CallCheck },
                 s: ["" as CallCheck],
                 m: { "": "" as CallCheck },
                 v: "" as CallCheck,
@@ -575,11 +575,11 @@ export function test_pointer_receiver(mutable t: &testing::T) {
             {
                 let err = json.unmarshal(in as [byte], &got)
                 if err != nil {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
             }
             if not reflect::deep_equal(got, want) {
-                t.common.fatalf("json.Unmarshal = %v, want %v", got, want)
+                t.fatalf("json.Unmarshal = %v, want %v", got, want)
             }
         })
     }
@@ -603,16 +603,16 @@ export function test_map_determinism(mutable t: &testing::T) {
             for _ in 0..<ITERATIONS {
                 let (b, err) = json.marshal(in)
                 if err != nil {
-                    t.common.fatalf("json.Marshal error: %v", err)
+                    t.fatalf("json.Marshal error: %v", err)
                 }
                 outs[b as string] = true
             }
             when {
                 json.version == "v1" and outs.length() != 1 => {
-                    t.common.fatalf("json.Marshal encoded to %d unique forms, expected 1", outs.length())
+                    t.fatalf("json.Marshal encoded to %d unique forms, expected 1", outs.length())
                 }
                 json.version == "v2" and outs.length() == 1 => {
-                    t.common.logf("json.Marshal encoded to 1 unique form by chance; are you feeling lucky?")
+                    t.logf("json.Marshal encoded to 1 unique form by chance; are you feeling lucky?")
                 }
             }
         })
@@ -634,11 +634,11 @@ export function test_escape_html(mutable t: &testing::T) {
             const IN = "<script> console.log(\"Hello, world!\"); </script>"
             let (got, err) = json.marshal(IN)
             if err != nil {
-                t.common.fatalf("json.Marshal error: %v", err)
+                t.fatalf("json.Marshal error: %v", err)
             }
             let want = { "v1": "\"\\u003cscript\\u003e console.log(\\\"Hello, world!\\\"); \\u003c/script\\u003e\"", "v2": "\"<script> console.log(\\\"Hello, world!\\\"); </script>\"" }[json.version]
             if got as string != want {
-                t.common.fatalf("json.Marshal = %s, want %s", got, want)
+                t.fatalf("json.Marshal = %s, want %s", got, want)
             }
         })
     }
@@ -663,13 +663,13 @@ export function test_invalid_utf8(mutable t: &testing::T) {
             let (got, err) = json.marshal("\xff")
             when {
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Marshal error: %v", err)
+                    t.fatalf("json.Marshal error: %v", err)
                 }
                 json.version == "v1" and got as string != "\"\ufffd\"" => {
-                    t.common.fatalf("json.Marshal = %s, want %q", got, "\ufffd")
+                    t.fatalf("json.Marshal = %s, want %q", got, "\ufffd")
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Marshal error is nil, want non-nil")
+                    t.fatal("json.Marshal error is nil, want non-nil")
                 }
             }
         })
@@ -681,13 +681,13 @@ export function test_invalid_utf8(mutable t: &testing::T) {
             let err = json.unmarshal(IN as [byte], &got)
             when {
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 json.version == "v1" and got != "\ufffd" => {
-                    t.common.fatalf("json.Unmarshal = %q, want \"\\ufffd\"", got)
+                    t.fatalf("json.Unmarshal = %q, want \"\\ufffd\"", got)
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Unmarshal error is nil, want non-nil")
+                    t.fatal("json.Unmarshal error is nil, want non-nil")
                 }
             }
         })
@@ -724,13 +724,13 @@ export function test_duplicate_names(mutable t: &testing::T) {
             let err = json.unmarshal(IN as [byte], &got)
             when {
                 json.version == "v1" and err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 json.version == "v1" and got != struct { export name: integer } { name: 2 } => {
-                    t.common.fatalf("json.Unmarshal = %v, want {2}", got)
+                    t.fatalf("json.Unmarshal = %v, want {2}", got)
                 }
                 json.version == "v2" and err == nil => {
-                    t.common.fatal("json.Unmarshal error is nil, want non-nil")
+                    t.fatal("json.Unmarshal error is nil, want non-nil")
                 }
             }
         })
@@ -770,19 +770,25 @@ export function test_merge_null(mutable t: &testing::T) {
                 map: { "old": "old" },
                 struct: struct { export field: string } { field: "old" },
                 slice: ["old"],
-                array: ["old"],
+                array: ([string; 1]) { "old" },
                 pointer: &string::zero(),
                 interface: "old",
             }
             {
                 let err = json.unmarshal("{\n\t\t\t\t\"Bool\":      null,\n\t\t\t\t\"String\":    null,\n\t\t\t\t\"Bytes\":     null,\n\t\t\t\t\"Int\":       null,\n\t\t\t\t\"Map\":       null,\n\t\t\t\t\"Struct\":    null,\n\t\t\t\t\"Slice\":     null,\n\t\t\t\t\"Array\":     null,\n\t\t\t\t\"Pointer\":   null,\n\t\t\t\t\"Interface\": null\n\t\t\t}" as [byte], &in)
                 if err != nil {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
             }
-            let want = { "v1": Types { bool: true, string: "old", int: 1234, struct: struct { export field: string } { field: "old" }, array: ["old"] }, "v2": Types {} }[json.version]
+            let want = { "v1": Types {
+                bool: true,
+                string: "old",
+                int: 1234,
+                struct: struct { export field: string } { field: "old" },
+                array: ([string; 1]) { "old" },
+            }, "v2": Types {} }[json.version]
             if not reflect::deep_equal(in, want) {
-                t.common.fatalf("json.Unmarshal = %+v, want %+v", in, want)
+                t.fatalf("json.Unmarshal = %+v, want %+v", in, want)
             }
         })
     }
@@ -821,9 +827,9 @@ export function test_merge_composite(mutable t: &testing::T) {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
             let mutable in = Composites {
                 slice: [Tuple { old: true }, Tuple { old: true }][..<1],
-                array: [Tuple { old: true }],
+                array: ([Tuple; 1]) { Tuple { old: true } },
                 map: { "Tuple": Tuple { old: true } },
-                map_pointer: { "Tuple": &Tuple { true } },
+                map_pointer: { "Tuple": &Tuple { old: true } },
                 struct: struct { export tuple: Tuple } { tuple: Tuple { old: true } },
                 struct_pointer: &struct { export tuple: Tuple } { tuple: Tuple { old: true } },
                 interface: Tuple { old: true },
@@ -832,14 +838,14 @@ export function test_merge_composite(mutable t: &testing::T) {
             {
                 let err = json.unmarshal("{\n\t\t\t\t\"Slice\":            [{\"New\":true}, {\"New\":true}],\n\t\t\t\t\"Array\":            [{\"New\":true}],\n\t\t\t\t\"Map\":              {\"Tuple\": {\"New\":true}},\n\t\t\t\t\"MapPointer\":       {\"Tuple\": {\"New\":true}},\n\t\t\t\t\"Struct\":           {\"Tuple\": {\"New\":true}},\n\t\t\t\t\"StructPointer\":    {\"Tuple\": {\"New\":true}},\n\t\t\t\t\"Interface\":        {\"New\":true},\n\t\t\t\t\"InterfacePointer\": {\"New\":true}\n\t\t\t}" as [byte], &in)
                 if err != nil {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
             }
             let mutable merged = Tuple { old: true, new: true }
             let mutable replaced = Tuple { old: false, new: true }
             let want = { "v1": Composites {
                 slice: [merged, merged],
-                array: [merged],
+                array: ([Tuple; 1]) { merged },
                 map: { "Tuple": replaced },
                 map_pointer: { "Tuple": &replaced },
                 struct: struct { export tuple: Tuple } { tuple: merged },
@@ -848,7 +854,7 @@ export function test_merge_composite(mutable t: &testing::T) {
                 interface_pointer: &merged,
             }, "v2": Composites {
                 slice: [replaced, replaced],
-                array: [replaced],
+                array: ([Tuple; 1]) { replaced },
                 map: { "Tuple": merged },
                 map_pointer: { "Tuple": &merged },
                 struct: struct { export tuple: Tuple } { tuple: merged },
@@ -857,7 +863,7 @@ export function test_merge_composite(mutable t: &testing::T) {
                 interface_pointer: &merged,
             } }[json.version]
             if not reflect::deep_equal(in, want) {
-                t.common.fatalf("json.Unmarshal = %+v, want %+v", in, want)
+                t.fatalf("json.Unmarshal = %+v, want %+v", in, want)
             }
         })
     }
@@ -872,19 +878,19 @@ export function test_merge_composite(mutable t: &testing::T) {
 // Related issue:
 // https://go.dev/issue/10275
 export function test_time_durations(mutable t: &testing::T) {
-    t.common.skip_now()
+    t.skip_now()
     for json in json_packages {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
             let (got, err) = json.marshal(time::MINUTE)
             when {
                 err != nil => {
-                    t.common.fatalf("json.Marshal error: %v", err)
+                    t.fatalf("json.Marshal error: %v", err)
                 }
                 json.version == "v1" and got as string != "60000000000" => {
-                    t.common.fatalf("json.Marshal = %s, want 60000000000", got)
+                    t.fatalf("json.Marshal = %s, want 60000000000", got)
                 }
                 json.version == "v2" and got as string != "\"1m0s\"" => {
-                    t.common.fatalf("json.Marshal = %s, want \"1m0s\"", got)
+                    t.fatalf("json.Marshal = %s, want \"1m0s\"", got)
                 }
             }
         })
@@ -896,10 +902,10 @@ export function test_time_durations(mutable t: &testing::T) {
             let err = json.unmarshal(in as [byte], &got)
             when {
                 err != nil => {
-                    t.common.fatalf("json.Unmarshal error: %v", err)
+                    t.fatalf("json.Unmarshal error: %v", err)
                 }
                 got != time::MINUTE => {
-                    t.common.fatalf("json.Unmarshal = %v, want 1m0s", got)
+                    t.fatalf("json.Unmarshal = %v, want 1m0s", got)
                 }
             }
         })
@@ -915,13 +921,13 @@ export function test_time_durations(mutable t: &testing::T) {
 // Rejecting unserializable structs in v2 is intended to be a clear signal
 // that the type is not supposed to be serialized.
 export function test_empty_structs(mutable t: &testing::T) {
-    let never = function(_: string) -> boolean {
+    let never_val = function(_: string) -> boolean {
         return false
     }
     let only_v2 = function(v: string) -> boolean {
         return v == "v2"
     }
-    let values: [struct { in: any, want_error: (string) -> boolean }] = [struct { in: any, want_error: (string) -> boolean } { in: addr(struct {}), want_error: never }, struct { in: any, want_error: (string) -> boolean } { in: errors::new("error"), want_error: only_v2 }, struct { in: any, want_error: (string) -> boolean } { in: addr(struct { export exported: integer, unexported: integer } {}), want_error: never }]
+    let values: [struct { in: any, want_error: (string) -> boolean }] = [struct { in: any, want_error: (string) -> boolean } { in: addr(struct {}), want_error: never_val }, struct { in: any, want_error: (string) -> boolean } { in: errors::new("error"), want_error: only_v2 }, struct { in: any, want_error: (string) -> boolean } { in: addr(struct { export exported: integer, unexported: integer } {}), want_error: never_val }]
     for json in json_packages {
         t.run("Marshal", function(mutable t: &testing::T) {
             for value in values {
@@ -929,10 +935,10 @@ export function test_empty_structs(mutable t: &testing::T) {
                 let (_, err) = json.marshal(value.in)
                 when {
                     err == nil and want_error => {
-                        t.common.fatalf("json.Marshal error is nil, want non-nil")
+                        t.fatalf("json.Marshal error is nil, want non-nil")
                     }
                     err != nil and not want_error => {
-                        t.common.fatalf("json.Marshal error: %v", err)
+                        t.fatalf("json.Marshal error: %v", err)
                     }
                 }
             }
@@ -946,10 +952,10 @@ export function test_empty_structs(mutable t: &testing::T) {
                 let err = json.unmarshal("{}" as [byte], out)
                 when {
                     err == nil and want_error => {
-                        t.common.fatalf("json.Unmarshal error is nil, want non-nil")
+                        t.fatalf("json.Unmarshal error is nil, want non-nil")
                     }
                     err != nil and not want_error => {
-                        t.common.fatalf("json.Unmarshal error: %v", err)
+                        t.fatalf("json.Unmarshal error: %v", err)
                     }
                 }
             }

@@ -37,7 +37,7 @@ function (fd: &NetFD).name() -> string {
 function (mutable fd: &NetFD).set_addr(laddr: Addr, raddr: Addr) {
     fd.laddr = laddr
     fd.raddr = raddr
-    runtime::set_finalizer(fd, &NetFD::close)
+    runtime::set_finalizer(fd, (&NetFD)::close)
 }
 
 export function (mutable fd: &NetFD).close() -> Error {

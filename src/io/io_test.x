@@ -116,7 +116,7 @@ export function test_copy(mutable t: &testing::T) {
     rb.buffer.write_string("hello, world.")
     copy(wb, rb)
     if wb.buffer.string() != "hello, world." {
-        t.common.errorf("Copy did not work properly")
+        t.errorf("Copy did not work properly")
     }
 }
 
@@ -126,11 +126,11 @@ export function test_copy_negative(mutable t: &testing::T) {
     rb.buffer.write_string("hello")
     copy(wb, &LimitedReader { r: rb, n: -1 })
     if wb.buffer.string() != "" {
-        t.common.errorf("Copy on LimitedReader with N<0 copied data")
+        t.errorf("Copy on LimitedReader with N<0 copied data")
     }
     copy_n(wb, rb, -1)
     if wb.buffer.string() != "" {
-        t.common.errorf("CopyN with N<0 copied data")
+        t.errorf("CopyN with N<0 copied data")
     }
 }
 
@@ -140,7 +140,7 @@ export function test_copy_buffer(mutable t: &testing::T) {
     rb.buffer.write_string("hello, world.")
     copy_buffer(wb, rb, ([byte])::with_length(1))
     if wb.buffer.string() != "hello, world." {
-        t.common.errorf("CopyBuffer did not work properly")
+        t.errorf("CopyBuffer did not work properly")
     }
 }
 
@@ -150,7 +150,7 @@ export function test_copy_buffer_nil(mutable t: &testing::T) {
     rb.buffer.write_string("hello, world.")
     copy_buffer(wb, rb, nil)
     if wb.buffer.string() != "hello, world." {
-        t.common.errorf("CopyBuffer did not work properly")
+        t.errorf("CopyBuffer did not work properly")
     }
 }
 
@@ -160,7 +160,7 @@ export function test_copy_read_from(mutable t: &testing::T) {
     rb.buffer.write_string("hello, world.")
     copy(wb, rb)
     if wb.string() != "hello, world." {
-        t.common.errorf("Copy did not work properly")
+        t.errorf("Copy did not work properly")
     }
 }
 
@@ -170,7 +170,7 @@ export function test_copy_write_to(mutable t: &testing::T) {
     rb.write_string("hello, world.")
     copy(wb, rb)
     if wb.buffer.string() != "hello, world." {
-        t.common.errorf("Copy did not work properly")
+        t.errorf("Copy did not work properly")
     }
 }
 
@@ -286,9 +286,9 @@ export function test_copy_priority(mutable t: &testing::T) {
     rb.buffer.write_string("hello, world.")
     copy(wb, rb)
     if wb.string() != "hello, world." {
-        t.common.errorf("Copy did not work properly")
+        t.errorf("Copy did not work properly")
     } else if not rb.write_to_called {
-        t.common.errorf("WriteTo was not prioritized over ReadFrom")
+        t.errorf("WriteTo was not prioritized over ReadFrom")
     }
 }
 
@@ -318,7 +318,7 @@ export function test_copy_read_err_write_err(mutable t: &testing::T) {
     let w = ErrWriter { err: ew }
     let (n, err) = copy(w, r)
     if n != 0 or err != ew {
-        t.common.errorf("Copy(zeroErrReader, errWriter) = %d, %v; want 0, writeError", n, err)
+        t.errorf("Copy(zeroErrReader, errWriter) = %d, %v; want 0, writeError", n, err)
     }
 }
 
@@ -328,7 +328,7 @@ export function test_copy_n(mutable t: &testing::T) {
     rb.buffer.write_string("hello, world.")
     copy_n(wb, rb, 5)
     if wb.buffer.string() != "hello" {
-        t.common.errorf("CopyN did not work properly")
+        t.errorf("CopyN did not work properly")
     }
 }
 
@@ -338,7 +338,7 @@ export function test_copy_n_read_from(mutable t: &testing::T) {
     rb.buffer.write_string("hello")
     copy_n(wb, rb, 5)
     if wb.string() != "hello" {
-        t.common.errorf("CopyN did not work properly")
+        t.errorf("CopyN did not work properly")
     }
 }
 
@@ -348,7 +348,7 @@ export function test_copy_n_write_to(mutable t: &testing::T) {
     rb.write_string("hello, world.")
     copy_n(wb, rb, 5)
     if wb.buffer.string() != "hello" {
-        t.common.errorf("CopyN did not work properly")
+        t.errorf("CopyN did not work properly")
     }
 }
 
@@ -400,27 +400,27 @@ export function test_copy_neof(mutable t: &testing::T) {
     let b = &bytes::Buffer {}
     let (mutable n, mutable err) = copy_n(&NoReadFrom { w: b }, strings::new_reader("foo"), 3)
     if n != 3 or err != nil {
-        t.common.errorf("CopyN(noReadFrom, foo, 3) = %d, %v; want 3, nil", n, err)
+        t.errorf("CopyN(noReadFrom, foo, 3) = %d, %v; want 3, nil", n, err)
     }
     (n, err) = copy_n(&NoReadFrom { w: b }, strings::new_reader("foo"), 4)
     if n != 3 or err != eof {
-        t.common.errorf("CopyN(noReadFrom, foo, 4) = %d, %v; want 3, EOF", n, err)
+        t.errorf("CopyN(noReadFrom, foo, 4) = %d, %v; want 3, EOF", n, err)
     }
     (n, err) = copy_n(b, strings::new_reader("foo"), 3)
     if n != 3 or err != nil {
-        t.common.errorf("CopyN(bytes.Buffer, foo, 3) = %d, %v; want 3, nil", n, err)
+        t.errorf("CopyN(bytes.Buffer, foo, 3) = %d, %v; want 3, nil", n, err)
     }
     (n, err) = copy_n(b, strings::new_reader("foo"), 4)
     if n != 3 or err != eof {
-        t.common.errorf("CopyN(bytes.Buffer, foo, 4) = %d, %v; want 3, EOF", n, err)
+        t.errorf("CopyN(bytes.Buffer, foo, 4) = %d, %v; want 3, EOF", n, err)
     }
     (n, err) = copy_n(b, WantedAndErrReader {}, 5)
     if n != 5 or err != nil {
-        t.common.errorf("CopyN(bytes.Buffer, wantedAndErrReader, 5) = %d, %v; want 5, nil", n, err)
+        t.errorf("CopyN(bytes.Buffer, wantedAndErrReader, 5) = %d, %v; want 5, nil", n, err)
     }
     (n, err) = copy_n(&NoReadFrom { w: b }, WantedAndErrReader {}, 5)
     if n != 5 or err != nil {
-        t.common.errorf("CopyN(noReadFrom, wantedAndErrReader, 5) = %d, %v; want 5, nil", n, err)
+        t.errorf("CopyN(noReadFrom, wantedAndErrReader, 5) = %d, %v; want 5, nil", n, err)
     }
 }
 
@@ -555,31 +555,31 @@ function test_read_at_least_inner(mutable t: &testing::T, rb: ReadWriter) {
     let buf = ([byte])::with_length(2)
     let (mutable n, mutable err) = read_at_least(rb, buf, 2)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if n != 2 {
-        t.common.errorf("expected to have read 2 bytes, got %v", n)
+        t.errorf("expected to have read 2 bytes, got %v", n)
     }
     (n, err) = read_at_least(rb, buf, 4)
     if err != err_short_buffer {
-        t.common.errorf("expected ErrShortBuffer got %v", err)
+        t.errorf("expected ErrShortBuffer got %v", err)
     }
     if n != 0 {
-        t.common.errorf("expected to have read 0 bytes, got %v", n)
+        t.errorf("expected to have read 0 bytes, got %v", n)
     }
     (n, err) = read_at_least(rb, buf, 1)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if n != 2 {
-        t.common.errorf("expected to have read 2 bytes, got %v", n)
+        t.errorf("expected to have read 2 bytes, got %v", n)
     }
     (n, err) = read_at_least(rb, buf, 2)
     if err != eof {
-        t.common.errorf("expected EOF, got %v", err)
+        t.errorf("expected EOF, got %v", err)
     }
     if n != 0 {
-        t.common.errorf("expected to have read 0 bytes, got %v", n)
+        t.errorf("expected to have read 0 bytes, got %v", n)
     }
     rb.write("4" as [byte])
     (n, err) = read_at_least(rb, buf, 2)
@@ -591,10 +591,10 @@ function test_read_at_least_inner(mutable t: &testing::T, rb: ReadWriter) {
         }
     }
     if err != want {
-        t.common.errorf("expected %v, got %v", want, err)
+        t.errorf("expected %v, got %v", want, err)
     }
     if n != 1 {
-        t.common.errorf("expected to have read 1 bytes, got %v", n)
+        t.errorf("expected to have read 1 bytes, got %v", n)
     }
 }
 
@@ -607,19 +607,19 @@ export function test_tee_reader(mutable t: &testing::T) {
     {
         let (n, err) = read_full(r, dst)
         if err != nil or n != src.length() {
-            t.common.fatalf("ReadFull(r, dst) = %d, %v; want %d, nil", n, err, src.length())
+            t.fatalf("ReadFull(r, dst) = %d, %v; want %d, nil", n, err, src.length())
         }
     }
     if not bytes::equal(dst, src) {
-        t.common.errorf("bytes read = %q want %q", dst, src)
+        t.errorf("bytes read = %q want %q", dst, src)
     }
     if not bytes::equal(wb.bytes(), src) {
-        t.common.errorf("bytes written = %q want %q", wb.bytes(), src)
+        t.errorf("bytes written = %q want %q", wb.bytes(), src)
     }
     {
         let (n, err) = r.read(dst)
         if n != 0 or err != eof {
-            t.common.errorf("r.Read at EOF = %d, %v want 0, EOF", n, err)
+            t.errorf("r.Read at EOF = %d, %v want 0, EOF", n, err)
         }
     }
     rb = bytes::new_buffer(src)
@@ -629,7 +629,7 @@ export function test_tee_reader(mutable t: &testing::T) {
     {
         let (n, err) = read_full(r, dst)
         if n != 0 or err != err_closed_pipe {
-            t.common.errorf("closed tee: ReadFull(r, dst) = %d, %v; want 0, EPIPE", n, err)
+            t.errorf("closed tee: ReadFull(r, dst) = %d, %v; want 0, EPIPE", n, err)
         }
     }
 }
@@ -740,13 +740,13 @@ export function test_section_reader_read_at(mutable t: &testing::T) {
         {
             let (n, err) = s.read_at(buf, tt.at as int64)
             if n != tt.exp.length() or buf[..<n] as string != tt.exp or err != tt.err {
-                t.common.fatalf("%d: ReadAt(%d) = %q, %v; expected %q, %v", i, tt.at, buf[..<n], err, tt.exp, tt.err)
+                t.fatalf("%d: ReadAt(%d) = %q, %v; expected %q, %v", i, tt.at, buf[..<n], err, tt.exp, tt.err)
             }
         }
         {
             let (r_1, off, n) = s.outer()
             if r_1 != r or off != tt.off as int64 or n != tt.n as int64 {
-                t.common.fatalf("%d: Outer() = %v, %d, %d; expected %v, %d, %d", i, r_1, off, n, r, tt.off, tt.n)
+                t.fatalf("%d: Outer() = %v, %d, %d; expected %v, %d, %d", i, r_1, off, n, r, tt.off, tt.n)
             }
         }
     }
@@ -762,7 +762,7 @@ export function test_section_reader_seek(mutable t: &testing::T) {
                 let (br_off, br_err) = br.seek(offset, whence)
                 let (sr_off, sr_err) = sr.seek(offset, whence)
                 if (br_err != nil) != (sr_err != nil) or br_off != sr_off {
-                    t.common.errorf("For whence %d, offset %d: bytes.Reader.Seek = (%v, %v) != SectionReader.Seek = (%v, %v)", whence, offset, br_off, br_err, sr_err, sr_off)
+                    t.errorf("For whence %d, offset %d: bytes.Reader.Seek = (%v, %v) != SectionReader.Seek = (%v, %v)", whence, offset, br_off, br_err, sr_err, sr_off)
                 }
                 offset += 1
             }
@@ -770,12 +770,12 @@ export function test_section_reader_seek(mutable t: &testing::T) {
     }
     let (got, mutable err) = sr.seek(100, SEEK_START)
     if err != nil or got != 100 {
-        t.common.errorf("Seek = %v, %v; want 100, nil", got, err)
+        t.errorf("Seek = %v, %v; want 100, nil", got, err)
     }
     let mutable n: integer = 0
     (n, err) = sr.read(([byte])::with_length(10))
     if n != 0 or err != eof {
-        t.common.errorf("Read = %v, %v; want 0, EOF", n, err)
+        t.errorf("Read = %v, %v; want 0, EOF", n, err)
     }
 }
 
@@ -787,7 +787,7 @@ export function test_section_reader_size(mutable t: &testing::T) {
         {
             let got = sr.size()
             if got != tt.want {
-                t.common.errorf("Size = %v; want %v", got, tt.want)
+                t.errorf("Size = %v; want %v", got, tt.want)
             }
         }
     }
@@ -799,16 +799,16 @@ export function test_section_reader_max(mutable t: &testing::T) {
     let mutable sr = new_section_reader(r, 3, MAXINT64)
     let (mutable n, mutable err) = sr.read(([byte])::with_length(3))
     if n != 3 or err != nil {
-        t.common.errorf("Read = %v %v, want 3, nil", n, err)
+        t.errorf("Read = %v %v, want 3, nil", n, err)
     }
     (n, err) = sr.read(([byte])::with_length(3))
     if n != 0 or err != eof {
-        t.common.errorf("Read = %v, %v, want 0, EOF", n, err)
+        t.errorf("Read = %v, %v, want 0, EOF", n, err)
     }
     {
         let (r_1, off, n) = sr.outer()
         if r_1 != r or off != 3 or n != MAXINT64 {
-            t.common.fatalf("Outer = %v, %d, %d; expected %v, %d, %d", r_1, off, n, r, 3, MAXINT64 as int64)
+            t.fatalf("Outer = %v, %d, %d; expected %v, %d, %d", r_1, off, n, r, 3, MAXINT64 as int64)
         }
     }
 }
@@ -831,7 +831,7 @@ export function test_copy_large_writer(mutable t: &testing::T) {
     {
         let (_, err) = copy(wb, rb)
         if err != want {
-            t.common.errorf("Copy error: got %v, want %v", err, want)
+            t.errorf("Copy error: got %v, want %v", err, want)
         }
     }
     want = errors::new("largeWriterError")
@@ -841,27 +841,27 @@ export function test_copy_large_writer(mutable t: &testing::T) {
     {
         let (_, err) = copy(wb, rb)
         if err != want {
-            t.common.errorf("Copy error: got %v, want %v", err, want)
+            t.errorf("Copy error: got %v, want %v", err, want)
         }
     }
 }
 
 export function test_nop_closer_writer_to_forwarding(mutable t: &testing::T) {
-    for tc in [struct { export name: string, r: io::Reader } { name: "not a WriterTo", r: nil as Reader }, struct { export name: string, r: io::Reader } { name: "a WriterTo", r: struct { export reader: Reader, export writer_to: WriterTo } {} }] {
+    for tc in ([struct { export name: string, r: io::Reader }; 2]) { struct { export name: string, r: io::Reader } { name: "not a WriterTo", r: nil as Reader }, struct { export name: string, r: io::Reader } { name: "a WriterTo", r: Anon_io_test_0 {} } } {
         let nc = nop_closer(tc.r)
         let (_, expected) = try_as<WriterTo>(tc.r)
         let (_, got) = try_as<WriterTo>(nc)
         if expected != got {
-            t.common.errorf("NopCloser incorrectly forwards WriterTo for %s, got %t want %t", tc.name, got, expected)
+            t.errorf("NopCloser incorrectly forwards WriterTo for %s, got %t want %t", tc.name, got, expected)
         }
     }
 }
 
 export function test_offset_writer_seek(mutable t: &testing::T) {
     let tmpfilename = "TestOffsetWriter_Seek"
-    let (mutable tmpfile, err) = os::create_temp(t.common.temp_dir(), tmpfilename)
+    let (mutable tmpfile, err) = os::create_temp(t.temp_dir(), tmpfilename)
     if err != nil {
-        t.common.fatalf("CreateTemp(%s) failed: %v", tmpfilename, err)
+        t.fatalf("CreateTemp(%s) failed: %v", tmpfilename, err)
     }
     defer tmpfile.close()
     let mutable w = new_offset_writer(tmpfile, 0)
@@ -870,7 +870,7 @@ export function test_offset_writer_seek(mutable t: &testing::T) {
             let offset: int64 = 0
             let (got_off, got_err) = w.seek(offset, whence)
             if got_off != 0 or got_err != err_whence {
-                t.common.errorf("For whence %d, offset %d, OffsetWriter.Seek got: (%d, %v), want: (%d, %v)", whence, offset, got_off, got_err, 0, err_whence)
+                t.errorf("For whence %d, offset %d, OffsetWriter.Seek got: (%d, %v), want: (%d, %v)", whence, offset, got_off, got_err, 0, err_whence)
             }
         }
     })
@@ -881,7 +881,7 @@ export function test_offset_writer_seek(mutable t: &testing::T) {
                 while offset < 0 {
                     let (got_off, got_err) = w.seek(offset, whence)
                     if got_off != 0 or got_err != err_offset {
-                        t.common.errorf("For whence %d, offset %d, OffsetWriter.Seek got: (%d, %v), want: (%d, %v)", whence, offset, got_off, got_err, 0, err_offset)
+                        t.errorf("For whence %d, offset %d, OffsetWriter.Seek got: (%d, %v), want: (%d, %v)", whence, offset, got_off, got_err, 0, err_offset)
                     }
                     offset += 1
                 }
@@ -900,7 +900,7 @@ export function test_offset_writer_seek(mutable t: &testing::T) {
         for (idx, tt) in tests {
             let (got_off, got_err) = w.seek(tt.offset, tt.whence)
             if got_off != tt.return_off or got_err != nil {
-                t.common.errorf("%d:: For whence %d, offset %d, OffsetWriter.Seek got: (%d, %v), want: (%d, <nil>)", idx + 1, tt.whence, tt.offset, got_off, got_err, tt.return_off)
+                t.errorf("%d:: For whence %d, offset %d, OffsetWriter.Seek got: (%d, %v), want: (%d, <nil>)", idx + 1, tt.whence, tt.offset, got_off, got_err, tt.return_off)
             }
         }
     })
@@ -909,12 +909,12 @@ export function test_offset_writer_seek(mutable t: &testing::T) {
 export function test_offset_writer_write_at(mutable t: &testing::T) {
     const CONTENT = "0123456789ABCDEF"
     let content_size = CONTENT.length() as int64
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let work = function(off: int64, at: int64) {
         let position = fmt::sprintf("off_%d_at_%d", off, at)
         let (mutable tmpfile, mutable err) = os::create_temp(tmpdir, position)
         if err != nil {
-            t.common.fatalf("CreateTemp(%s) failed: %v", position, err)
+            t.fatalf("CreateTemp(%s) failed: %v", position, err)
         }
         defer tmpfile.close()
         let mutable write_n: int64 = 0
@@ -926,7 +926,7 @@ export function test_offset_writer_write_at(mutable t: &testing::T) {
                 let mutable w = new_offset_writer(tmpfile, off)
                 let (n, e) = w.write_at([value], at + (step as int64))
                 if e != nil {
-                    t.common.errorf("WriteAt failed. off: %d, at: %d, step: %d\n error: %v", off, at, step, e)
+                    t.errorf("WriteAt failed. off: %d, at: %d, step: %d\n error: %v", off, at, step, e)
                 }
                 atomic::add_int64(&write_n, n as int64)
             }(&wg, tmpfile, value, off, at, step) }
@@ -936,11 +936,11 @@ export function test_offset_writer_write_at(mutable t: &testing::T) {
         let mutable read_n: integer = 0
         (read_n, err) = tmpfile.read_at(buf, off + at)
         if err != eof {
-            t.common.fatalf("ReadAt failed: %v", err)
+            t.fatalf("ReadAt failed: %v", err)
         }
         let read_content = buf[..<content_size] as string
         if write_n != read_n as int64 or write_n != content_size or read_content != CONTENT {
-            t.common.fatalf("%s:: WriteAt(%s, %d) error. \ngot n: %v, content: %s \nexpected n: %v, content: %v", position, CONTENT, at, read_n, read_content, content_size, CONTENT)
+            t.fatalf("%s:: WriteAt(%s, %d) error. \ngot n: %v, content: %s \nexpected n: %v, content: %v", position, CONTENT, at, read_n, read_content, content_size, CONTENT)
         }
     }
     {
@@ -959,11 +959,11 @@ export function test_offset_writer_write_at(mutable t: &testing::T) {
 }
 
 export function test_write_at_position_prior_to_base(mutable t: &testing::T) {
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let tmpfilename = "TestOffsetWriter_WriteAt"
     let (mutable tmpfile, err) = os::create_temp(tmpdir, tmpfilename)
     if err != nil {
-        t.common.fatalf("CreateTemp(%s) failed: %v", tmpfilename, err)
+        t.fatalf("CreateTemp(%s) failed: %v", tmpfilename, err)
     }
     defer tmpfile.close()
     let offset = 10 as int64
@@ -971,19 +971,19 @@ export function test_write_at_position_prior_to_base(mutable t: &testing::T) {
     let mutable w = new_offset_writer(tmpfile, offset)
     let (_, e) = w.write_at("hello" as [byte], at)
     if e == nil {
-        t.common.errorf("error expected to be not nil")
+        t.errorf("error expected to be not nil")
     }
 }
 
 export function test_offset_writer_write(mutable t: &testing::T) {
     const CONTENT = "0123456789ABCDEF"
     let content_size = CONTENT.length()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let make_offset_writer = function(name: string) -> (&OffsetWriter, &os::File) {
         let tmpfilename = "TestOffsetWriter_Write_" + name
         let (tmpfile, err) = os::create_temp(tmpdir, tmpfilename)
         if err != nil {
-            t.common.fatalf("CreateTemp(%s) failed: %v", tmpfilename, err)
+            t.fatalf("CreateTemp(%s) failed: %v", tmpfilename, err)
         }
         return (new_offset_writer(tmpfile, 0), tmpfile)
     }
@@ -991,11 +991,11 @@ export function test_offset_writer_write(mutable t: &testing::T) {
         let buf = ([byte])::with_length(content_size + 1)
         let (read_n, err) = f.read_at(buf, 0)
         if err != eof {
-            t.common.fatalf("ReadAt failed, err: %v", err)
+            t.fatalf("ReadAt failed, err: %v", err)
         }
         let read_content = buf[..<content_size] as string
         if read_n != content_size or read_content != CONTENT {
-            t.common.fatalf("%s error. \ngot n: %v, content: %s \nexpected n: %v, content: %v", name, read_n, read_content, content_size, CONTENT)
+            t.fatalf("%s error. \ngot n: %v, content: %s \nexpected n: %v, content: %v", name, read_n, read_content, content_size, CONTENT)
         }
     }
     let mutable name: string = ""
@@ -1006,7 +1006,7 @@ export function test_offset_writer_write(mutable t: &testing::T) {
         for value in CONTENT as [byte] {
             let (n, err) = w.write([value])
             if err != nil {
-                t.common.fatalf("Write failed, n: %d, err: %v", n, err)
+                t.fatalf("Write failed, n: %d, err: %v", n, err)
             }
         }
         check_content(name, f)
@@ -1023,4 +1023,17 @@ export function test_offset_writer_write(mutable t: &testing::T) {
         copy(w, strings::new_reader(CONTENT))
         check_content(name, f)
     })
+}
+
+struct Anon_io_test_0 {
+    export reader: Reader,
+    export writer_to: WriterTo,
+}
+
+export function (self_recv: Anon_io_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+export function (self_recv: Anon_io_test_0).write_to(w: io::Writer) -> (int64, Error) {
+    return self_recv.writer_to.write_to(w)
 }

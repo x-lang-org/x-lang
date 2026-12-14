@@ -20,14 +20,14 @@ export function test_unreachable(mutable t: &testing::T) {
             {
                 let err = recover()
                 if err == nil {
-                    t.common.fatal("expected Unreachable to panic")
+                    t.fatal("expected Unreachable to panic")
                 }
             }
         } else {
             {
                 let err = recover()
                 if err != nil {
-                    t.common.fatalf("expected Unreachable to be a no-op")
+                    t.fatalf("expected Unreachable to be a no-op")
                 }
             }
         }

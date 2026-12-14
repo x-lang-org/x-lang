@@ -32,16 +32,16 @@ export function (self_recv: TextPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
-function (self_recv: TextPrinter).doc_link_url(link: &DocLink) -> string {
-    return self_recv.printer.doc_link_url(link)
+function (self_recv: TextPrinter).doc_link_url_inner(link: &DocLink) -> string {
+    return self_recv.printer.doc_link_url_inner(link)
 }
 
-function (self_recv: TextPrinter).heading_id(h: &Heading) -> string {
-    return self_recv.printer.heading_id(h)
+function (self_recv: TextPrinter).heading_id_inner(h: &Heading) -> string {
+    return self_recv.printer.heading_id_inner(h)
 }
 
-function (self_recv: TextPrinter).heading_level() -> integer {
-    return self_recv.printer.heading_level()
+function (self_recv: TextPrinter).heading_level_inner() -> integer {
+    return self_recv.printer.heading_level_inner()
 }
 
 // Printer.text returns a textual formatting of the `Doc`.
@@ -96,54 +96,57 @@ function write_nl(mutable out: &bytes::Buffer) {
 
 // TextPrinter.block prints the block x to out.
 function (mutable p: &TextPrinter).block(mutable out: &bytes::Buffer, x: Block) {
-    when x is {
-        _ => {
-            fmt::fprintf(out, "?%T\n", x)
-        }
-        &Paragraph as x => {
-            out.write_string(p.prefix)
-            p.text(out, "", x.text)
-        }
-        &Heading as x => {
-            out.write_string(p.prefix)
-            out.write_string("# ")
-            p.text(out, "", x.text)
-        }
-        &Code as x => {
-            let mutable text = x.text
-            while text != "" {
-                let mutable line: string = ""
-                (line, text, _) = strings::cut(text, "\n")
-                if line != "" {
-                    out.write_string(p.code_prefix)
-                    out.write_string(line)
-                }
-                write_nl(out)
+    {
+        let x = x
+        when x is {
+            _ => {
+                fmt::fprintf(out, "?%T\n", x)
             }
-        }
-        &List as x => {
-            let loose = x.blank_between()
-            for (i, item) in x.items {
-                if i > 0 and loose {
-                    out.write_string(p.prefix)
+            &Paragraph as x => {
+                out.write_string(p.prefix)
+                p.text(out, "", x.text)
+            }
+            &Heading as x => {
+                out.write_string(p.prefix)
+                out.write_string("# ")
+                p.text(out, "", x.text)
+            }
+            &Code as x => {
+                let mutable text = x.text
+                while text != "" {
+                    let mutable line: string = ""
+                    (line, text, _) = strings::cut(text, "\n")
+                    if line != "" {
+                        out.write_string(p.code_prefix)
+                        out.write_string(line)
+                    }
                     write_nl(out)
                 }
-                out.write_string(p.prefix)
-                out.write_string(" ")
-                if item.number == "" {
-                    out.write_string(" - ")
-                } else {
-                    out.write_string(item.number)
-                    out.write_string(". ")
-                }
-                for (i, blk) in item.content {
-                    const FOUR_SPACE = "    "
-                    if i > 0 {
-                        write_nl(out)
+            }
+            &List as x => {
+                let loose = x.blank_between()
+                for (i, item) in x.items {
+                    if i > 0 and loose {
                         out.write_string(p.prefix)
-                        out.write_string(FOUR_SPACE)
+                        write_nl(out)
                     }
-                    p.text(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
+                    out.write_string(p.prefix)
+                    out.write_string(" ")
+                    if item.number == "" {
+                        out.write_string(" - ")
+                    } else {
+                        out.write_string(item.number)
+                        out.write_string(". ")
+                    }
+                    for (i, blk) in item.content {
+                        const FOUR_SPACE = "    "
+                        if i > 0 {
+                            write_nl(out)
+                            out.write_string(p.prefix)
+                            out.write_string(FOUR_SPACE)
+                        }
+                        p.text(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
+                    }
                 }
             }
         }

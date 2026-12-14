@@ -18,7 +18,7 @@ struct ArchiveTest {
 let mutable arch_test: [ArchiveTest] = [ArchiveTest {
     file: "testdata/bigar-ppc64",
     hdr: ArchiveHeader { magic: AIAMAGBIG },
-    members: [&MemberHeader { "printbye.o", 836 }, &MemberHeader { "printhello.o", 860 }],
+    members: [&MemberHeader { name: "printbye.o", size: 836 }, &MemberHeader { name: "printhello.o", size: 860 }],
     members_file_header: [FileHeader { target_machine: U64_TOCMAGIC }, FileHeader { target_machine: U64_TOCMAGIC }],
 }, ArchiveTest {
     file: "testdata/bigar-empty",
@@ -32,11 +32,11 @@ export function test_open_archive(mutable t: &testing::T) {
         let tt = &arch_test[i]
         let (mutable arch, err) = open_archive(tt.file)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if not reflect::deep_equal(arch.archive_header, tt.hdr) {
-            t.common.errorf("open archive %s:\n\thave %#v\n\twant %#v\n", tt.file, arch.archive_header, tt.hdr)
+            t.errorf("open archive %s:\n\thave %#v\n\twant %#v\n", tt.file, arch.archive_header, tt.hdr)
             continue
         }
         for (i, mem) in arch.members {
@@ -46,21 +46,21 @@ export function test_open_archive(mutable t: &testing::T) {
             let have = &mem.member_header
             let want = tt.members[i]
             if not reflect::deep_equal(have, want) {
-                t.common.errorf("open %s, member %d:\n\thave %#v\n\twant %#v\n", tt.file, i, have, want)
+                t.errorf("open %s, member %d:\n\thave %#v\n\twant %#v\n", tt.file, i, have, want)
             }
             let (f, err) = arch.get_file(mem.member_header.name)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
             if not reflect::deep_equal(f.file_header, tt.members_file_header[i]) {
-                t.common.errorf("open %s, member file header %d:\n\thave %#v\n\twant %#v\n", tt.file, i, f.file_header, tt.members_file_header[i])
+                t.errorf("open %s, member file header %d:\n\thave %#v\n\twant %#v\n", tt.file, i, f.file_header, tt.members_file_header[i])
             }
         }
         let tn = tt.members.length()
         let an = arch.members.length()
         if tn != an {
-            t.common.errorf("open %s: len(Members) = %d, want %d", tt.file, an, tn)
+            t.errorf("open %s: len(Members) = %d, want %d", tt.file, an, tn)
         }
     }
 }

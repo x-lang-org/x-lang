@@ -19,42 +19,48 @@ import internal.stringslite
 import unsafe
 
 // set using cmd/go/internal/modload.ModInfoProg
-let mutable modinfo: string = ""
+let mutable modinfo: string
 
-let mutable m0 = M {}
+let mutable m0: M
 
-let mutable g0 = G {}
+let mutable g0: G
 
-let mutable mcache0: &Mcache = nil
+let mutable mcache0: &Mcache
 
-let mutable raceprocctx0: uintptr = 0
+let mutable raceprocctx0: uintptr
 
-let mutable race_fini_lock = Mutex {}
+//go:linkname race_fini_lock runtime.raceFiniLock
+let mutable race_fini_lock: Mutex
 
 // This slice records the initializing tasks that need to be
 // done to start up the runtime. It is built by the linker.
-let mutable runtime_inittasks: [&InitTask] = nil
+let mutable runtime_inittasks: [&InitTask]
 
+//go:linkname main_init_done runtime.mainInitDone
 // main_init_done is a signal used by cgocallbackg that initialization
 // has been completed. If this is false, wait on mainInitDoneChan.
-let mutable main_init_done = atomic::Bool {}
+let mutable main_init_done: atomic::Bool
 
+//go:linkname main_init_done_chan runtime.mainInitDoneChan
 // main_init_done_chan is closed after initialization has been completed.
 // It is made before _cgo_notify_runtime_init_done, so all cgo
 // calls can rely on it existing.
-let mutable main_init_done_chan: Channel<boolean> = nil
+let mutable main_init_done_chan: Channel<boolean>
 
 //go:linkname main_main main.main
 extern function main_main()
 
+//go:linkname main_started runtime.mainStarted
 // main_started indicates that the main M has started.
-let mutable main_started: boolean = false
+let mutable main_started: boolean
 
+//go:linkname runtime_init_time runtime.runtimeInitTime
 // runtime_init_time is the nanotime() at which the runtime started.
-let mutable runtime_init_time: int64 = 0
+let mutable runtime_init_time: int64
 
+//go:linkname init_sigmask runtime.initSigmask
 // Value to use for signal mask for newly created M's.
-let mutable init_sigmask: Sigset = Sigset::zero()
+let mutable init_sigmask: Sigset
 
 // The main task.
 function main() {
@@ -187,7 +193,7 @@ function main() {
 }
 
 // os_before_exit is called from os.Exit(0).
-//go:linkname os_beforeExit os.runtime_beforeExit
+//go:linkname os_before_exit os.runtime_beforeExit
 function os_before_exit(exit_code: integer) {
     run_exit_hooks(exit_code)
     if exit_code == 0 and RACEENABLED {
@@ -206,6 +212,7 @@ function init() {
     exithook::throw = throw
 }
 
+//go:linkname run_exit_hooks runtime.runExitHooks
 function run_exit_hooks(code: integer) {
     exithook::run(code)
 }
@@ -232,6 +239,7 @@ function forcegchelper() {
     }
 }
 
+//go:linkname gosched runtime.Gosched
 // gosched yields the processor, allowing other tasks to run. It does not
 // suspend the current task, so execution resumes automatically.
 //go:nosplit
@@ -247,6 +255,7 @@ function goschedguarded() {
     mcall(goschedguarded_m)
 }
 
+//go:linkname gosched_if_busy runtime.goschedIfBusy
 // gosched_if_busy yields the processor like gosched, but only does so if
 // there are no idle Ps or if we're on the only P and there's nothing in
 // the run queue. In both cases, there is freely available idle time.
@@ -279,7 +288,7 @@ function gosched_if_busy() {
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname gopark
+//go:linkname gopark runtime.gopark
 function gopark(unlockf: (&G, unsafe::Pointer) -> boolean, lock: unsafe::Pointer, reason: WaitReason, trace_reason: TraceBlockReason, traceskip: integer) {
     if reason != WAIT_REASON_SLEEP {
         check_timeouts()
@@ -312,13 +321,14 @@ function goparkunlock(lock: &Mutex, reason: WaitReason, trace_reason: TraceBlock
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname goready
+//go:linkname goready runtime.goready
 function goready(gp: &G, traceskip: integer) {
     systemstack(function() {
         ready(gp, traceskip, true)
     })
 }
 
+//go:linkname acquire_sudog runtime.acquireSudog
 //go:nosplit
 function acquire_sudog() -> &Sudog {
     let mp = acquirem()
@@ -347,6 +357,7 @@ function acquire_sudog() -> &Sudog {
     return s
 }
 
+//go:linkname release_sudog runtime.releaseSudog
 //go:nosplit
 function release_sudog(mutable s: &Sudog) {
     if s.elem.get() != nil {
@@ -440,10 +451,12 @@ function badctxt() {
 
 // gcrash is a fake g that can be used when crashing due to bad
 // stack conditions.
-let mutable gcrash = G {}
+let mutable gcrash: G
 
-let mutable crashing_g = atomic::Pointer<G> {}
+//go:linkname crashing_g runtime.crashingG
+let mutable crashing_g: atomic::Pointer<G>
 
+//go:linkname switch_to_crash_stack runtime.switchToCrashStack
 // Switch to crashstack and call fn, with special handling of
 // concurrent and recursive cases.
 // Nosplit as it is called in a bad stack condition (we know
@@ -470,6 +483,7 @@ function switch_to_crash_stack(fn: () -> unit) {
 // hangs the process (see issue 63938).
 const CRASH_STACK_IMPLEMENTED = GOOS != "windows"
 
+//go:linkname switch_to_crash_stack0 runtime.switchToCrashStack0
 //go:noescape
 extern function switch_to_crash_stack0(fn: () -> unit)
 
@@ -483,9 +497,9 @@ function locked_os_thread() -> boolean {
 // Access via the slice is protected by allglock or stop-the-world.
 // Readers that cannot take the lock may (carefully!) use the atomic
 // variables below.
-let mutable allglock = Mutex {}
+let mutable allglock: Mutex
 
-let mutable allgs: [&G] = nil
+let mutable allgs: [&G]
 
 // allglen and allgptr are atomic variables that contain allgs.length() and
 // &allgs[0] respectively. Proper ordering depends on totally-ordered
@@ -497,9 +511,9 @@ let mutable allgs: [&G] = nil
 // allgptr copies should always be stored as a concrete type or
 // unsafe.Pointer, not uintptr, to ensure that GC can still reach it
 // even if it points to a stale array.
-let mutable allglen: uintptr = 0
+let mutable allglen: uintptr
 
-let mutable allgptr: &&G = nil
+let mutable allgptr: &&G
 
 function allgadd(gp: &G) {
     if readgstatus(gp) == GIDLE {
@@ -514,6 +528,7 @@ function allgadd(gp: &G) {
     unlock(&allglock)
 }
 
+//go:linkname all_gs_snapshot runtime.allGsSnapshot
 // all_gs_snapshot returns a snapshot of the slice of all Gs.
 // The world must be stopped or allglock must be held.
 function all_gs_snapshot() -> [&G] {
@@ -521,6 +536,7 @@ function all_gs_snapshot() -> [&G] {
     return allgs[..<allgs.length()].clip()
 }
 
+//go:linkname atomic_all_g runtime.atomicAllG
 // atomic_all_g returns &allgs[0] and allgs.length() for use with atomicAllGIndex.
 function atomic_all_g() -> (&&G, uintptr) {
     let length = atomic::loaduintptr(&allglen)
@@ -528,11 +544,13 @@ function atomic_all_g() -> (&&G, uintptr) {
     return (ptr, length)
 }
 
+//go:linkname atomic_all_g_index runtime.atomicAllGIndex
 // atomic_all_g_index returns ptr[i] with the allgptr returned from atomicAllG.
 function atomic_all_g_index(ptr: &&G, i: uintptr) -> &G {
     return *(add(ptr as unsafe::Pointer, i * goarch::PTR_SIZE) as &&G)
 }
 
+//go:linkname for_each_g runtime.forEachG
 // for_each_g calls fn on every G from allgs.
 // forEachG takes a lock to exclude concurrent addition of new Gs.
 function for_each_g(fn: (&G) -> unit) {
@@ -543,6 +561,7 @@ function for_each_g(fn: (&G) -> unit) {
     unlock(&allglock)
 }
 
+//go:linkname for_each_g_race runtime.forEachGRace
 // for_each_g_race calls fn on every G from allgs.
 // forEachGRace avoids locking, but does not exclude addition of new Gs during
 // execution, which may be missed.
@@ -592,6 +611,7 @@ function cpuinit(env: string) {
     }
 }
 
+//go:linkname get_godebug_early runtime.getGodebugEarly
 // get_godebug_early extracts the environment variable GODEBUG from the environment on
 // Unix-like operating systems and returns it. This function exists to extract GODEBUG
 // early before much of the runtime is initialized.
@@ -734,6 +754,7 @@ function checkmcount() {
     }
 }
 
+//go:linkname m_reserve_id runtime.mReserveID
 // m_reserve_id returns the next ID to use for a new m. This new m is immediately
 // considered 'running' by checkdead.
 // sched.lock must be held.
@@ -775,6 +796,7 @@ function mcommoninit(mutable mp: &M, id: int64) {
     m_prof_stack_init(mp)
 }
 
+//go:linkname m_prof_stack_init runtime.mProfStackInit
 // m_prof_stack_init is used to eagerly initialize stack trace buffers for
 // profiling. Lazy allocation would have to deal with reentrancy issues in
 // malloc and runtime locks for mLockProfile.
@@ -787,6 +809,7 @@ function m_prof_stack_init(mutable mp: &M) {
     mp.m_lock_profile.stack = make_prof_stack_fp()
 }
 
+//go:linkname make_prof_stack_fp runtime.makeProfStackFP
 // make_prof_stack_fp creates a buffer large enough to hold a maximum-sized stack
 // trace as well as any additional frames needed for frame pointer unwinding
 // with delayed inline expansion.
@@ -794,13 +817,14 @@ function make_prof_stack_fp() -> [uintptr] {
     return ([uintptr])::with_length(1 + MAX_SKIP + debug.profstackdepth)
 }
 
+//go:linkname make_prof_stack runtime.makeProfStack
 // make_prof_stack returns a buffer large enough to hold a maximum-sized stack
 // trace.
 function make_prof_stack() -> [uintptr] {
     return ([uintptr])::with_length(debug.profstackdepth)
 }
 
-//go:linkname pprof_makeProfStack
+//go:linkname pprof_make_prof_stack runtime.pprof_makeProfStack
 function pprof_make_prof_stack() -> [uintptr] {
     return make_prof_stack()
 }
@@ -870,7 +894,7 @@ const FREEZE_STOP_WAIT = 0x7fffffff
 
 // freezing is set to non-zero if the runtime is trying to freeze the
 // world.
-let mutable freezing = atomic::Bool {}
+let mutable freezing: atomic::Bool
 
 // Similar to stopTheWorld but best-effort and can be called several times.
 // There is no reverse operation, used during crashing.
@@ -905,6 +929,7 @@ function readgstatus(mutable gp: &G) -> uint32 {
     return gp.atomicstatus.load()
 }
 
+//go:linkname casfrom_gscanstatus runtime.casfrom_Gscanstatus
 // The Gscanstatuses are acting like locks and this releases them.
 // If it proves to be a performance hit we should be able to make these
 // simple atomic stores but for now we are going to throw if
@@ -950,6 +975,7 @@ function castogscanstatus(mutable gp: &G, oldval: uint32, newval: uint32) -> boo
     return false
 }
 
+//go:linkname casgstatus_always_track runtime.casgstatusAlwaysTrack
 // casgstatus_always_track is a debug flag that causes casgstatus to always track
 // various latencies on every transition instead of sampling them.
 let casgstatus_always_track = false
@@ -1045,6 +1071,7 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
     }
 }
 
+//go:linkname cas_g_to_waiting runtime.casGToWaiting
 // cas_g_to_waiting transitions gp from old to _Gwaiting, and sets the wait reason.
 // Use this over casgstatus when possible to ensure that a waitreason is set.
 function cas_g_to_waiting(mutable gp: &G, old: uint32, reason: WaitReason) {
@@ -1052,6 +1079,7 @@ function cas_g_to_waiting(mutable gp: &G, old: uint32, reason: WaitReason) {
     casgstatus(gp, old, GWAITING)
 }
 
+//go:linkname cas_g_to_waiting_for_suspend_g runtime.casGToWaitingForSuspendG
 // cas_g_to_waiting_for_suspend_g transitions gp from old to _Gwaiting, and sets the wait reason.
 // The wait reason must be a valid isWaitingForSuspendG wait reason.
 // While a task is in this state, it's stack is effectively pinned.
@@ -1064,6 +1092,7 @@ function cas_g_to_waiting_for_suspend_g(gp: &G, old: uint32, reason: WaitReason)
     cas_g_to_waiting(gp, old, reason)
 }
 
+//go:linkname cas_g_to_preempt_scan runtime.casGToPreemptScan
 // cas_g_to_preempt_scan transitions gp from _Grunning to _Gscan|_Gpreempted.
 // TODO(austin): This is the only status operation that both changes
 // the status and locks the _Gscan bit. Rethink this.
@@ -1076,6 +1105,7 @@ function cas_g_to_preempt_scan(mutable gp: &G, old: uint32, new: uint32) {
     }
 }
 
+//go:linkname cas_g_from_preempted runtime.casGFromPreempted
 // cas_g_from_preempted attempts to transition gp from _Gpreempted to
 // _Gwaiting. If successful, the caller is responsible for
 // re-scheduling gp.
@@ -1141,16 +1171,11 @@ function (r: StwReason).is_gc() -> boolean {
     return r == STW_GC_MARK_TERM or r == STW_GC_SWEEP_TERM
 }
 
+//go:linkname stw_reason_strings runtime.stwReasonStrings
 // If you add to this list, also add it to src/internal/trace/parser.go.
 // If you change the values of any of the stw* constants, bump the trace
 // version number and make a copy of this.
-let stw_reason_strings: [string; 17] = [
-    "unknown", "GC mark termination", "GC sweep termination", "write heap dump",
-    "goroutine profile", "goroutine profile cleanup", "all goroutines stack trace",
-    "read mem stats", "AllThreadsSyscall", "GOMAXPROCS", "start trace", "stop trace",
-    "CountPagesInUse (test)", "ReadMetricsSlow (test)", "ReadMemStatsSlow (test)",
-    "PageCachePagesLeaked (test)", "ResetDebugLog (test)"
-]
+let stw_reason_strings = ([string; 17]) { "unknown", "GC mark termination", "GC sweep termination", "write heap dump", "goroutine profile", "goroutine profile cleanup", "all goroutines stack trace", "read mem stats", "AllThreadsSyscall", "GOMAXPROCS", "start trace", "stop trace", "CountPagesInUse (test)", "ReadMetricsSlow (test)", "ReadMemStatsSlow (test)", "PageCachePagesLeaked (test)", "ResetDebugLog (test)" }
 
 // WorldStop provides context from the stop-the-world required by the
 // start-the-world.
@@ -1161,10 +1186,12 @@ struct WorldStop {
     stopping_cpu_time: int64,
 }
 
+//go:linkname stop_the_world_context runtime.stopTheWorldContext
 // Temporary variable for stopTheWorld, when it can't write to the stack.
 // Protected by worldsema.
-let mutable stop_the_world_context = WorldStop {}
+let mutable stop_the_world_context: WorldStop
 
+//go:linkname stop_the_world runtime.stopTheWorld
 // stop_the_world stops all P's from executing tasks, interrupting
 // all tasks at GC safe points and records reason as the reason
 // for the stop. On return, only the current task's P is running.
@@ -1189,6 +1216,7 @@ function stop_the_world(reason: StwReason) -> WorldStop {
     return stop_the_world_context
 }
 
+//go:linkname start_the_world runtime.startTheWorld
 // start_the_world undoes the effects of stopTheWorld.
 // w must be the worldStop returned by stopTheWorld.
 function start_the_world(w: WorldStop) {
@@ -1201,6 +1229,7 @@ function start_the_world(w: WorldStop) {
     releasem(mp)
 }
 
+//go:linkname stop_the_world_gc runtime.stopTheWorldGC
 // stop_the_world_gc has the same effect as stopTheWorld, but blocks
 // until the GC is not running. It also blocks a GC from starting
 // until startTheWorldGC is called.
@@ -1209,6 +1238,7 @@ function stop_the_world_gc(reason: StwReason) -> WorldStop {
     return stop_the_world(reason)
 }
 
+//go:linkname start_the_world_gc runtime.startTheWorldGC
 // start_the_world_gc undoes the effects of stopTheWorldGC.
 // w must be the worldStop returned by stopTheWorld.
 function start_the_world_gc(w: WorldStop) {
@@ -1226,6 +1256,7 @@ let mutable worldsema: uint32 = 1
 // being changed/enabled during a GC, remove this.
 let mutable gcsema: uint32 = 1
 
+//go:linkname stop_the_world_with_sema runtime.stopTheWorldWithSema
 // stop_the_world_with_sema is the core implementation of stopTheWorld.
 // The caller is responsible for acquiring worldsema and disabling
 // preemption first and then should stopTheWorldWithSema on the system
@@ -1336,6 +1367,7 @@ function stop_the_world_with_sema(reason: StwReason) -> WorldStop {
     return WorldStop { reason: reason, started_stopping: start, finished_stopping: finish, stopping_cpu_time: stopping_cpu_time }
 }
 
+//go:linkname start_the_world_with_sema runtime.startTheWorldWithSema
 // reason is the same STW reason passed to stopTheWorld. start is the start
 // time returned by stopTheWorld.
 // now is the current time; prefer to pass 0 to capture a fresh timestamp.
@@ -1396,6 +1428,7 @@ function start_the_world_with_sema(mutable now: int64, w: WorldStop) -> int64 {
     return now
 }
 
+//go:linkname uses_libcall runtime.usesLibcall
 // uses_libcall indicates whether this runtime performs system calls
 // via libcall.
 function uses_libcall() -> boolean {
@@ -1407,6 +1440,7 @@ function uses_libcall() -> boolean {
     return false
 }
 
+//go:linkname m_stack_is_system_allocated runtime.mStackIsSystemAllocated
 // m_stack_is_system_allocated indicates whether this runtime starts on a
 // system-allocated stack.
 function m_stack_is_system_allocated() -> boolean {
@@ -1493,6 +1527,7 @@ function mstartm0() {
     initsig(false)
 }
 
+//go:linkname m_park runtime.mPark
 // m_park causes a thread to park itself, returning once woken.
 //go:nosplit
 function m_park() {
@@ -1571,6 +1606,7 @@ function mexit(os_stack: boolean) {
     exit_thread(&mp.free_wait)
 }
 
+//go:linkname for_each_p runtime.forEachP
 // for_each_p calls fn(p) for every P p when p reaches a GC safe point.
 // If a P is currently executing code, this will bring the P to a GC
 // safe point and execute fn on that P. If the P is not executing code
@@ -1589,6 +1625,7 @@ function for_each_p(reason: WaitReason, fn: (&P) -> unit) {
     })
 }
 
+//go:linkname for_each_p_internal runtime.forEachPInternal
 // for_each_p_internal calls fn(p) for every P p when p reaches a GC safe point.
 // It is the internal implementation of forEachP.
 // The caller must hold worldsema and either must ensure that a GC is not
@@ -1660,6 +1697,7 @@ function for_each_p_internal(fn: (&P) -> unit) {
     releasem(mp)
 }
 
+//go:linkname run_safe_point_fn runtime.runSafePointFn
 // run_safe_point_fn runs the safe point function, if any, for this P.
 // This should be called like
 // if getg().m.p.runSafePointFn != 0 {
@@ -1683,10 +1721,11 @@ function run_safe_point_fn() {
     unlock(&sched.lock)
 }
 
+//go:linkname cgo_thread_start_inner runtime.cgoThreadStart
 // When running with cgo, we call _cgo_thread_start
 // to start threads for us so that we can play nicely with
 // foreign code.
-let mutable cgo_thread_start_inner: unsafe::Pointer = nil
+let mutable cgo_thread_start_inner: unsafe::Pointer
 
 struct Cgothreadstart {
     g: Guintptr,
@@ -1824,6 +1863,7 @@ function needm(signal: boolean) {
     mp.is_extra_in_sig = signal
 }
 
+//go:linkname need_and_bind_m runtime.needAndBindM
 // Acquire an extra m and bind it to the C thread when a pthread key has been created.
 //go:nosplit
 function need_and_bind_m() {
@@ -1851,6 +1891,7 @@ function newextram() {
     }
 }
 
+//go:linkname one_new_extra_m runtime.oneNewExtraM
 // one_new_extra_m allocates an m and puts it on the extra list.
 function one_new_extra_m() {
     let mutable mp = allocm(nil, nil, -1)
@@ -1945,6 +1986,7 @@ function dropm() {
     msigrestore(sigmask)
 }
 
+//go:linkname cgo_bind_m runtime.cgoBindM
 // bindm store the g0 of the current m into a thread-specific value.
 // We allocate a pthread per-thread variable using pthread_key_create,
 // to register a thread-exit-time destructor.
@@ -1979,26 +2021,29 @@ function cgo_bind_m() {
 // - fortio.org/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname getm
+//go:linkname getm runtime.getm
 function getm() -> uintptr {
     return getg().m as unsafe::Pointer as uintptr
 }
 
+//go:linkname extra_m runtime.extraM
 // Locking linked list of extra M's, via mp.schedlink. Must be accessed
 // only via lockextra/unlockextra.
 // Can't be atomic.Pointer`M` because we use an invalid pointer as a
 // "locked" sentinel value. M's on this list remain visible to the GC
 // because their mp.curg is on allgs.
-let mutable extra_m = atomic::Uintptr {}
+let mutable extra_m: atomic::Uintptr
 
+//go:linkname extra_m_length runtime.extraMLength
 // Number of M's in the extraM list.
-let mutable extra_m_length = atomic::Uint32 {}
+let mutable extra_m_length: atomic::Uint32
 
+//go:linkname extra_m_waiters runtime.extraMWaiters
 // Number of waiters in lockextra.
-let mutable extra_m_waiters = atomic::Uint32 {}
+let mutable extra_m_waiters: atomic::Uint32
 
 // Number of extra M's in use by threads.
-let mutable extra_m_in_use = atomic::Uint32 {}
+let mutable extra_m_in_use: atomic::Uint32
 
 // lockextra locks the extra list and returns the list head.
 // The caller must unlock the list by storing a new list head
@@ -2037,6 +2082,7 @@ function unlockextra(mp: &M, delta: int32) {
     extra_m.store(mp as unsafe::Pointer as uintptr)
 }
 
+//go:linkname get_extra_m runtime.getExtraM
 // Return an M from the extra M list. Returns last == true if the list becomes
 // empty because of this call.
 // Spins waiting for an extra M, so caller must ensure that the list always
@@ -2050,6 +2096,7 @@ function get_extra_m() -> (&M, boolean) {
     return (mp, mp.schedlink.ptr() == nil)
 }
 
+//go:linkname put_extra_m runtime.putExtraM
 // Returns an extra M back to the list. mp must be from getExtraM. Newly
 // allocated M's should use addExtraM.
 //go:nosplit
@@ -2058,6 +2105,7 @@ function put_extra_m(mp: &M) {
     add_extra_m(mp)
 }
 
+//go:linkname add_extra_m runtime.addExtraM
 // Adds a newly allocated M to the extra M list.
 //go:nosplit
 function add_extra_m(mutable mp: &M) {
@@ -2066,24 +2114,27 @@ function add_extra_m(mutable mp: &M) {
     unlockextra(mp, 1)
 }
 
+//go:linkname allocm_lock runtime.allocmLock
 // allocm_lock is locked for read when creating new Ms in allocm and their
 // addition to allm. Thus acquiring this lock for write blocks the
 // creation of new Ms.
-let mutable allocm_lock = Rwmutex {}
+let mutable allocm_lock: Rwmutex
 
+//go:linkname exec_lock runtime.execLock
 // exec_lock serializes exec and clone to avoid bugs or unspecified
 // behaviour around exec'ing while creating/destroying threads. See
 // issue #19546.
-let mutable exec_lock = Rwmutex {}
+let mutable exec_lock: Rwmutex
 
 const FAILTHREADCREATE = "runtime: failed to create new OS thread\n"
 
 const FAILALLOCATESTACK = "runtime: failed to allocate stack for the new OS thread\n"
 
+//go:linkname newm_handoff runtime.newmHandoff
 // newm_handoff contains a list of m structures that need new OS threads.
 // This is used by newm in situations where newm itself can't safely
 // start an OS thread.
-let mutable newm_handoff = struct { lock: Mutex, newm: Muintptr, waiting: boolean, wake: Note, have_template_thread: uint32 } {}
+let mutable newm_handoff: struct { lock: Mutex, newm: Muintptr, waiting: boolean, wake: Note, have_template_thread: uint32 }
 
 // Create a new m. It will start off with a call to fn, or else the scheduler.
 // fn needs to be static and not a heap allocated closure.
@@ -2139,6 +2190,7 @@ function newm1(mutable mp: &M) {
     exec_lock.runlock()
 }
 
+//go:linkname start_template_thread runtime.startTemplateThread
 // start_template_thread starts the template thread if it is not already
 // running.
 // The calling thread must itself be in a known-good state.
@@ -2155,6 +2207,7 @@ function start_template_thread() {
     releasem(mp)
 }
 
+//go:linkname template_thread runtime.templateThread
 // template_thread is a thread in a known-good state that exists solely
 // to start new threads in known-good states when the calling thread
 // may not be in a good state.
@@ -2345,7 +2398,7 @@ function handoffp(mutable pp: &P) {
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname wakep
+//go:linkname wakep runtime.wakep
 function wakep() {
     if sched.nmspinning.load() != 0 or not sched.nmspinning.compare_and_swap(0, 1) {
         return
@@ -2476,6 +2529,7 @@ function execute(mutable gp: &G, inherit_time: boolean) {
     gogo(&gp.sched)
 }
 
+//go:linkname find_runnable runtime.findRunnable
 // Finds a runnable task to execute.
 // Tries to steal from other P's, get g from local or global queue, poll network.
 // tryWakeP indicates that the returned task is not normal (GC worker, trace
@@ -2761,6 +2815,7 @@ function find_runnable() -> (&G, boolean, boolean) {
     jump 'top
 }
 
+//go:linkname poll_work runtime.pollWork
 // poll_work reports whether there is non-background work this P could
 // be doing. This is a fairly lightweight check to be used for
 // background work loops, like idle GC. It checks a subset of the
@@ -2786,6 +2841,7 @@ function poll_work() -> boolean {
     return false
 }
 
+//go:linkname steal_work runtime.stealWork
 // steal_work attempts to steal a runnable task or timer from any P.
 // If newWork is true, new work may have been readied.
 // If now is not 0 it is the current time. stealWork returns the passed time or
@@ -2843,6 +2899,7 @@ function steal_work(mutable now: int64) -> (&G, boolean, int64, int64, boolean) 
     return (nil, false, now, poll_until, ran_timer)
 }
 
+//go:linkname check_runqs_no_p runtime.checkRunqsNoP
 // Check all Ps for a runnable G to steal.
 // On entry we have no P. If a G is available to steal and a P is available,
 // the P is returned which the caller should acquire and attempt to steal the
@@ -2863,6 +2920,7 @@ function check_runqs_no_p(allp_snapshot: [&P], idlep_mask_snapshot: PMask) -> &P
     return nil
 }
 
+//go:linkname check_timers_no_p runtime.checkTimersNoP
 // Check all Ps for a timer expiring sooner than pollUntil.
 // Returns updated pollUntil value.
 function check_timers_no_p(allp_snapshot: [&P], timerp_mask_snapshot: PMask, mutable poll_until: int64) -> int64 {
@@ -2877,6 +2935,7 @@ function check_timers_no_p(allp_snapshot: [&P], timerp_mask_snapshot: PMask, mut
     return poll_until
 }
 
+//go:linkname check_idle_gc_no_p runtime.checkIdleGCNoP
 // Check for idle-priority GC, without a P on entry.
 // If some GC work, a P, and a worker G are all available, the P and G will be
 // returned. The returned P has not been wired yet.
@@ -2909,6 +2968,7 @@ function check_idle_gc_no_p() -> (&P, &G) {
     return (pp, node.gp.ptr())
 }
 
+//go:linkname wake_net_poller runtime.wakeNetPoller
 // wake_net_poller wakes up the thread sleeping in the network poller if it isn't
 // going to wake up before the when argument; or it wakes an idle P to service
 // timers and the network poller if there isn't one already.
@@ -3129,6 +3189,7 @@ function park_m(gp: &G) {
     schedule()
 }
 
+//go:linkname gosched_impl runtime.goschedImpl
 function gosched_impl(gp: &G, preempted: boolean) {
     let pp = gp.m.p.ptr()
     let trace = trace_acquire()
@@ -3179,6 +3240,7 @@ function gopreempt_m(gp: &G) {
     gosched_impl(gp, true)
 }
 
+//go:linkname preempt_park runtime.preemptPark
 // preempt_park parks gp and puts it in _Gpreempted.
 //go:systemstack
 function preempt_park(gp: &G) {
@@ -3192,7 +3254,7 @@ function preempt_park(gp: &G) {
         if not f.valid() {
             throw("preempt at unknown pc")
         }
-        if f.func.flag & abi::FUNC_FLAG_SP_WRITE != 0 {
+        if f.func_field.flag & abi::FUNC_FLAG_SP_WRITE != 0 {
             println("runtime: unexpected SPWRITE function", funcname(f), "in async preempt")
             throw("preempt SPWRITE")
         }
@@ -3220,7 +3282,7 @@ function preempt_park(gp: &G) {
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname goyield
+//go:linkname goyield runtime.goyield
 function goyield() {
     check_timeouts()
     mcall(goyield_m)
@@ -3434,12 +3496,13 @@ const DEBUG_EXTEND_GRUNNING_NO_P = false
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
 //go:nosplit
-//go:linkname entersyscall
+//go:linkname entersyscall runtime.entersyscall
 function entersyscall() {
     let fp = getcallerfp()
     reentersyscall(sys::get_caller_pc(), sys::get_caller_sp(), fp)
 }
 
+//go:linkname entersyscall_wake_sysmon runtime.entersyscallWakeSysmon
 function entersyscall_wake_sysmon() {
     lock(&sched.lock)
     if sched.sysmonwait.load() {
@@ -3449,6 +3512,7 @@ function entersyscall_wake_sysmon() {
     unlock(&sched.lock)
 }
 
+//go:linkname entersyscall_handle_gc_wait runtime.entersyscallHandleGCWait
 function entersyscall_handle_gc_wait(trace: TraceLocker) {
     let mutable gp = getg()
     lock(&sched.lock)
@@ -3479,7 +3543,7 @@ function entersyscall_handle_gc_wait(trace: TraceLocker) {
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname entersyscallblock
+//go:linkname entersyscallblock runtime.entersyscallblock
 //go:nosplit
 function entersyscallblock() {
     let mutable gp = getg()
@@ -3551,7 +3615,7 @@ function entersyscallblock() {
 // See go.dev/issue/67401.
 //go:nosplit
 //go:nowritebarrierrec
-//go:linkname exitsyscall
+//go:linkname exitsyscall runtime.exitsyscall
 function exitsyscall() {
     let mutable gp = getg()
     gp.m.locks += 1
@@ -3638,6 +3702,7 @@ function exitsyscall() {
     gp.throwsplit = false
 }
 
+//go:linkname exitsyscall_try_get_p runtime.exitsyscallTryGetP
 // exitsyscall's attempt to try to get any P, if it's missing one.
 // Returns true on success.
 // Must execute on the systemstack because exitsyscall is nosplit.
@@ -3670,6 +3735,7 @@ function exitsyscall_try_get_p(oldp: &P) -> &P {
     return nil
 }
 
+//go:linkname exitsyscall_no_p runtime.exitsyscallNoP
 // exitsyscall slow path on g0.
 // Failed to acquire P, enqueue gp as runnable.
 // Called via mcall, so gp is the calling g from this M.
@@ -3711,6 +3777,7 @@ function exitsyscall_no_p(gp: &G) {
     schedule()
 }
 
+//go:linkname add_g_syscall_no_p runtime.addGSyscallNoP
 // add_g_syscall_no_p must be called when a task in a syscall loses its P.
 // This function updates all relevant accounting.
 // nosplit because it's called on the syscall paths.
@@ -3721,6 +3788,7 @@ function add_g_syscall_no_p(mp: &M) {
     }
 }
 
+//go:linkname dec_g_syscall_no_p runtime.decGSyscallNoP
 // decGSsyscallNoP must be called whenever a task in a syscall without
 // a P exits the system call. This function updates all relevant accounting.
 // nosplit because it's called from dropm.
@@ -3738,7 +3806,7 @@ function dec_g_syscall_no_p(mp: &M) {
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname syscall_runtime_BeforeFork syscall.runtime_BeforeFork
+//go:linkname syscall_runtime_before_fork syscall.runtime_BeforeFork
 //go:nosplit
 function syscall_runtime_before_fork() {
     let mutable gp = getg().m.curg
@@ -3755,7 +3823,7 @@ function syscall_runtime_before_fork() {
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname syscall_runtime_AfterFork syscall.runtime_AfterFork
+//go:linkname syscall_runtime_after_fork syscall.runtime_AfterFork
 //go:nosplit
 function syscall_runtime_after_fork() {
     let mutable gp = getg().m.curg
@@ -3764,9 +3832,10 @@ function syscall_runtime_after_fork() {
     gp.m.locks -= 1
 }
 
+//go:linkname in_forked_child runtime.inForkedChild
 // in_forked_child is true while manipulating signals in the child process.
 // This is used to avoid calling libc functions in case we are using vfork.
-let mutable in_forked_child: boolean = false
+let mutable in_forked_child: boolean
 
 // Called from syscall package after fork in child.
 // It resets non-sigignored signals to the default handler, and
@@ -3780,7 +3849,7 @@ let mutable in_forked_child: boolean = false
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname syscall_runtime_AfterForkInChild syscall.runtime_AfterForkInChild
+//go:linkname syscall_runtime_after_fork_in_child syscall.runtime_AfterForkInChild
 //go:nosplit
 //go:nowritebarrierrec
 function syscall_runtime_after_fork_in_child() {
@@ -3790,13 +3859,14 @@ function syscall_runtime_after_fork_in_child() {
     in_forked_child = false
 }
 
+//go:linkname pending_preempt_signals runtime.pendingPreemptSignals
 // pending_preempt_signals is the number of preemption signals
 // that have been sent but not received. This is only used on Darwin.
 // For #41702.
-let mutable pending_preempt_signals = atomic::Int32 {}
+let mutable pending_preempt_signals: atomic::Int32
 
 // Called from syscall package before Exec.
-//go:linkname syscall_runtime_BeforeExec syscall.runtime_BeforeExec
+//go:linkname syscall_runtime_before_exec syscall.runtime_BeforeExec
 function syscall_runtime_before_exec() {
     exec_lock.lock()
     if GOOS == "darwin" or GOOS == "ios" {
@@ -3807,7 +3877,7 @@ function syscall_runtime_before_exec() {
 }
 
 // Called from syscall package after Exec.
-//go:linkname syscall_runtime_AfterExec syscall.runtime_AfterExec
+//go:linkname syscall_runtime_after_exec syscall.runtime_AfterExec
 function syscall_runtime_after_exec() {
     exec_lock.unlock()
 }
@@ -3940,6 +4010,7 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
     return newg
 }
 
+//go:linkname save_ancestors runtime.saveAncestors
 // save_ancestors copies previous ancestors of the given caller g and
 // includes info for the current caller into a new set of tracebacks for
 // a g being created.
@@ -3957,7 +4028,7 @@ function save_ancestors(callergp: &G) -> &[AncestorInfo] {
     }
     let mutable ancestors = ([AncestorInfo])::with_length(n)
     ancestors[1..].copy_from(caller_ancestors)
-    let pcs: [uintptr; 50] = ([uintptr; 50])::zero()
+    let pcs: [uintptr; TRACEBACK_INNER_FRAMES] = ([uintptr; 50])::zero()
     let npcs = gcallers(callergp, 0, pcs[..])
     let ipcs = ([uintptr])::with_length(npcs)
     ipcs.copy_from(pcs[..])
@@ -4078,11 +4149,13 @@ function gfpurge(mutable pp: &P) {
     unlock(&sched.g_free.lock)
 }
 
+//go:linkname breakpoint runtime.Breakpoint
 // breakpoint executes a breakpoint trap.
 export function breakpoint() {
     breakpoint_inner()
 }
 
+//go:linkname dolock_os_thread runtime.dolockOSThread
 // dolock_os_thread is called by LockOSThread and lockOSThread below
 // after they modify m.locked. Do not allow preemption during this call,
 // or else the m might be different in this function than in the caller.
@@ -4096,6 +4169,7 @@ function dolock_os_thread() {
     gp.lockedm.set(gp.m)
 }
 
+//go:linkname lock_os_thread runtime.LockOSThread
 // lock_os_thread wires the calling task to its current operating system thread.
 // The calling task will always execute in that thread,
 // and no other task will execute in it,
@@ -4122,12 +4196,14 @@ export function lock_os_thread() {
     dolock_os_thread()
 }
 
+//go:linkname lock_os_thread_inner runtime.lockOSThread
 //go:nosplit
 function lock_os_thread_inner() {
     getg().m.locked_int += 1
     dolock_os_thread()
 }
 
+//go:linkname dounlock_os_thread runtime.dounlockOSThread
 // dounlock_os_thread is called by UnlockOSThread and unlockOSThread below
 // after they update m->locked. Do not allow preemption during this call,
 // or else the m might be in different in this function than in the caller.
@@ -4144,6 +4220,7 @@ function dounlock_os_thread() {
     gp.lockedm = 0
 }
 
+//go:linkname unlock_os_thread runtime.UnlockOSThread
 // unlock_os_thread undoes an earlier call to LockOSThread.
 // If this drops the number of active LockOSThread calls on the
 // calling task to zero, it unwires the calling task from
@@ -4165,6 +4242,7 @@ export function unlock_os_thread() {
     dounlock_os_thread()
 }
 
+//go:linkname unlock_os_thread_inner runtime.unlockOSThread
 //go:nosplit
 function unlock_os_thread_inner() {
     let mutable gp = getg()
@@ -4204,32 +4282,39 @@ function mcount() -> int32 {
     return (sched.mnext - sched.nmfreed) as int32
 }
 
-let mutable prof = struct { signal_lock: atomic::Uint32, hz: atomic::Int32 } {}
+let mutable prof: struct { signal_lock: atomic::Uint32, hz: atomic::Int32 }
 
+//go:linkname system runtime._System
 function system() {
     system()
 }
 
+//go:linkname external_code runtime._ExternalCode
 function external_code() {
     external_code()
 }
 
+//go:linkname lost_external_code runtime._LostExternalCode
 function lost_external_code() {
     lost_external_code()
 }
 
+//go:linkname gc_inner runtime._GC
 function gc_inner() {
     gc_inner()
 }
 
+//go:linkname lost_sigprof_during_atomic64 runtime._LostSIGPROFDuringAtomic64
 function lost_sigprof_during_atomic64() {
     lost_sigprof_during_atomic64()
 }
 
+//go:linkname lost_contended_runtime_lock runtime._LostContendedRuntimeLock
 function lost_contended_runtime_lock() {
     lost_contended_runtime_lock()
 }
 
+//go:linkname vdso runtime._VDSO
 function vdso() {
     vdso()
 }
@@ -4261,7 +4346,7 @@ function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G, 
     }
     getg().m.mallocing += 1
     let mutable u = Unwinder {}
-    let mutable stk: [uintptr; 64] = ([uintptr; 64])::zero()
+    let mutable stk: [uintptr; MAX_CPU_PROF_STACK] = ([uintptr; 64])::zero()
     let mutable n = 0
     if mp.ncgo > 0 and mp.curg != nil and mp.curg.syscallpc != 0 and mp.curg.syscallsp != 0 {
         let mutable cgo_off = 0
@@ -4616,6 +4701,7 @@ function acquirep(pp: &P) {
     }
 }
 
+//go:linkname acquirep_no_trace runtime.acquirepNoTrace
 // Internals of acquirep, just skipping the trace events.
 //go:yeswritebarrierrec
 function acquirep_no_trace(mutable pp: &P) {
@@ -4661,6 +4747,7 @@ function releasep() -> &P {
     return releasep_no_trace()
 }
 
+//go:linkname releasep_no_trace runtime.releasepNoTrace
 // Disassociate p and the current m without tracing an event.
 function releasep_no_trace() -> &P {
     let mutable gp = getg()
@@ -4949,6 +5036,7 @@ struct SyscallingThread {
     status: uint32,
 }
 
+//go:linkname set_block_on_exit_syscall runtime.setBlockOnExitSyscall
 // set_block_on_exit_syscall prevents pp's thread from advancing out of
 // exitsyscall. On success, returns the g/m/p state of the thread
 // and true. At that point, the caller owns the g/m/p links referenced,
@@ -5076,7 +5164,7 @@ function preemptone(mutable pp: &P) -> boolean {
     return true
 }
 
-let mutable starttime: int64 = 0
+let mutable starttime: int64
 
 function schedtrace(detailed: boolean) {
     let now = nanotime()
@@ -5184,10 +5272,12 @@ struct UpdateMaxProcsGState {
 // GOMAXPROCS updates actually change the value of GOMAXPROCS.
 let mutable updatemaxprocs = &GodebugInc { name: "updatemaxprocs" }
 
+//go:linkname update_max_procs_g runtime.updateMaxProcsG
 // Synchronization and state between updateMaxProcsGoroutine and
 // sysmon.
-let mutable update_max_procs_g = UpdateMaxProcsGState {}
+let mutable update_max_procs_g: UpdateMaxProcsGState
 
+//go:linkname compute_max_procs_lock runtime.computeMaxProcsLock
 // Synchronization between GOMAXPROCS and sysmon.
 // Setting GOMAXPROCS via a call to GOMAXPROCS disables automatic
 // GOMAXPROCS updates.
@@ -5225,8 +5315,9 @@ let mutable update_max_procs_g = UpdateMaxProcsGState {}
 // N.B. computeMaxProcsLock could simply be sched.lock, but we want to
 // avoid holding that lock during the potentially slow
 // defaultGOMAXPROCS.
-let mutable compute_max_procs_lock = Mutex {}
+let mutable compute_max_procs_lock: Mutex
 
+//go:linkname default_gomaxprocs_update_enable runtime.defaultGOMAXPROCSUpdateEnable
 // Start GOMAXPROCS update helper task.
 // This is based on forcegchelper.
 function default_gomaxprocs_update_enable() {
@@ -5237,6 +5328,7 @@ function default_gomaxprocs_update_enable() {
     concurrently { update_max_procs_goroutine() }
 }
 
+//go:linkname update_max_procs_goroutine runtime.updateMaxProcsGoroutine
 function update_max_procs_goroutine() {
     update_max_procs_g.g = getg()
     lock_init(&update_max_procs_g.lock, LOCK_RANK_UPDATE_MAX_PROCS_G)
@@ -5263,6 +5355,7 @@ function update_max_procs_goroutine() {
     }
 }
 
+//go:linkname sysmon_update_gomaxprocs runtime.sysmonUpdateGOMAXPROCS
 function sysmon_update_gomaxprocs() {
     lock(&compute_max_procs_lock)
     lock(&sched.lock)
@@ -5289,6 +5382,7 @@ function sysmon_update_gomaxprocs() {
     }
 }
 
+//go:linkname sched_enable_user runtime.schedEnableUser
 // sched_enable_user enables or disables the scheduling of user
 // tasks.
 // This does not stop already running user tasks, so the caller
@@ -5313,6 +5407,7 @@ function sched_enable_user(enable: boolean) {
     }
 }
 
+//go:linkname sched_enabled runtime.schedEnabled
 // sched_enabled reports whether gp should be scheduled. It returns
 // false is scheduling of gp is disabled.
 // sched.lock must be held.
@@ -5348,6 +5443,7 @@ function mget() -> &M {
     return mp
 }
 
+//go:linkname mget_specific runtime.mgetSpecific
 // Try to get a specific m from midle list. Returns nil if it isn't on the
 // midle list.
 // sched.lock must be held.
@@ -5517,6 +5613,7 @@ function pidleget(mutable now: int64) -> (&P, int64) {
     return (pp, now)
 }
 
+//go:linkname pidleget_spinning runtime.pidlegetSpinning
 // pidleget_spinning tries to get a p from the _Pidle list, acquiring ownership.
 // This is called by spinning Ms (or callers than need a spinning M) that have
 // found work. If no P is available, this must synchronized with non-spinning
@@ -5599,7 +5696,7 @@ function runqput(mutable pp: &P, mutable gp: &G, mutable next: boolean) {
 // Put g and a batch of work from local runnable queue on global queue.
 // Executed only by the owner P.
 function runqputslow(mutable pp: &P, gp: &G, h: uint32, t: uint32) -> boolean {
-    let mutable batch: [&G; 129] = ([&G; 129])::zero()
+    let mutable batch: [&G; pp.runq.length() / 2 + 1] = ([&G; 129])::zero()
     let mutable n = t - h
     n = n / 2
     if n != (pp.runq.length() / 2) as uint32 {
@@ -5918,7 +6015,7 @@ function (mutable l: &GList).pop() -> &G {
     return gp
 }
 
-//go:linkname setMaxThreads runtime/debug.setMaxThreads
+//go:linkname set_max_threads runtime/debug.setMaxThreads
 function set_max_threads(in: integer) -> integer {
     let mutable out: integer = 0
     lock(&sched.lock)
@@ -5941,7 +6038,7 @@ function set_max_threads(in: integer) -> integer {
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname procPin
+//go:linkname proc_pin runtime.procPin
 //go:nosplit
 function proc_pin() -> integer {
     let gp = getg()
@@ -5958,39 +6055,39 @@ function proc_pin() -> integer {
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname procUnpin
+//go:linkname proc_unpin runtime.procUnpin
 //go:nosplit
 function proc_unpin() {
     let mutable gp = getg()
     gp.m.locks -= 1
 }
 
-//go:linkname sync_runtime_procPin sync.runtime_procPin
+//go:linkname sync_runtime_proc_pin sync.runtime_procPin
 //go:nosplit
 function sync_runtime_proc_pin() -> integer {
     return proc_pin()
 }
 
-//go:linkname sync_runtime_procUnpin sync.runtime_procUnpin
+//go:linkname sync_runtime_proc_unpin sync.runtime_procUnpin
 //go:nosplit
 function sync_runtime_proc_unpin() {
     proc_unpin()
 }
 
-//go:linkname sync_atomic_runtime_procPin sync/atomic.runtime_procPin
+//go:linkname sync_atomic_runtime_proc_pin sync/atomic.runtime_procPin
 //go:nosplit
 function sync_atomic_runtime_proc_pin() -> integer {
     return proc_pin()
 }
 
-//go:linkname sync_atomic_runtime_procUnpin sync/atomic.runtime_procUnpin
+//go:linkname sync_atomic_runtime_proc_unpin sync/atomic.runtime_procUnpin
 //go:nosplit
 function sync_atomic_runtime_proc_unpin() {
     proc_unpin()
 }
 
 // Active spinning for sync.Mutex.
-//go:linkname internal_sync_runtime_canSpin internal/sync.runtime_canSpin
+//go:linkname internal_sync_runtime_can_spin internal/sync.runtime_canSpin
 //go:nosplit
 function internal_sync_runtime_can_spin(i: integer) -> boolean {
     if i >= ACTIVE_SPIN or num_cpu_startup <= 1 or gomaxprocs_inner <= sched.npidle.load() + sched.nmspinning.load() + 1 {
@@ -6005,7 +6102,7 @@ function internal_sync_runtime_can_spin(i: integer) -> boolean {
     return true
 }
 
-//go:linkname internal_sync_runtime_doSpin internal/sync.runtime_doSpin
+//go:linkname internal_sync_runtime_do_spin internal/sync.runtime_doSpin
 //go:nosplit
 function internal_sync_runtime_do_spin() {
     procyield(ACTIVE_SPIN_CNT)
@@ -6020,7 +6117,7 @@ function internal_sync_runtime_do_spin() {
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname sync_runtime_canSpin sync.runtime_canSpin
+//go:linkname sync_runtime_can_spin sync.runtime_canSpin
 //go:nosplit
 function sync_runtime_can_spin(i: integer) -> boolean {
     return internal_sync_runtime_can_spin(i)
@@ -6034,13 +6131,14 @@ function sync_runtime_can_spin(i: integer) -> boolean {
 // - gvisor.dev/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname sync_runtime_doSpin sync.runtime_doSpin
+//go:linkname sync_runtime_do_spin sync.runtime_doSpin
 //go:nosplit
 function sync_runtime_do_spin() {
     internal_sync_runtime_do_spin()
 }
 
-let mutable steal_order = RandomOrder {}
+//go:linkname steal_order runtime.stealOrder
+let mutable steal_order: RandomOrder
 
 // randomOrder/randomEnum are helper types for randomized work stealing.
 // They allow to enumerate all Ps in different pseudo-random orders without repetitions.
@@ -6105,7 +6203,7 @@ struct InitTask {
 
 // inittrace stores statistics for init functions which are
 // updated by malloc and newproc when active is true.
-let mutable inittrace = Tracestat {}
+let mutable inittrace: Tracestat
 
 struct Tracestat {
     active: boolean,
@@ -6120,6 +6218,7 @@ function do_init(ts: [&InitTask]) {
     }
 }
 
+//go:linkname do_init1 runtime.doInit1
 function do_init1(mutable t: &InitTask) {
     when t.state is {
         2 => {

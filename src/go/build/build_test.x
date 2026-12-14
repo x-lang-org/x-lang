@@ -26,23 +26,23 @@ export function test_match(mutable t: &testing::T) {
     let mutable ctxt = default
     let mutable what = "default"
     let match = function(tag: string, want: {string: boolean}) {
-        t.common.helper()
+        t.helper()
         let m = ({string: boolean})::new()
         if not ctxt.match_auto(tag, m) {
-            t.common.errorf("%s context should match %s, does not", what, tag)
+            t.errorf("%s context should match %s, does not", what, tag)
         }
         if not maps::equal(m, want) {
-            t.common.errorf("%s tags = %v, want %v", tag, m, want)
+            t.errorf("%s tags = %v, want %v", tag, m, want)
         }
     }
     let nomatch = function(tag: string, want: {string: boolean}) {
-        t.common.helper()
+        t.helper()
         let m = ({string: boolean})::new()
         if ctxt.match_auto(tag, m) {
-            t.common.errorf("%s context should NOT match %s, does", what, tag)
+            t.errorf("%s context should NOT match %s, does", what, tag)
         }
         if not maps::equal(m, want) {
-            t.common.errorf("%s tags = %v, want %v", tag, m, want)
+            t.errorf("%s tags = %v, want %v", tag, m, want)
         }
     }
     match(runtime::GOOS + "," + runtime::GOARCH, { runtime::GOOS: true, runtime::GOARCH: true })
@@ -60,35 +60,35 @@ export function test_match(mutable t: &testing::T) {
 export function test_dot_slash_import(mutable t: &testing::T) {
     let (p, mutable err) = import_dir("testdata/other", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if p.imports.length() != 1 or p.imports[0] != "./file" {
-        t.common.fatalf("testdata/other: Imports=%v, want [./file]", p.imports)
+        t.fatalf("testdata/other: Imports=%v, want [./file]", p.imports)
     }
     let mutable p1: &Package = nil
     (p1, err) = import_item("./file", "testdata/other", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if p1.name != "file" {
-        t.common.fatalf("./file: Name=%q, want %q", p1.name, "file")
+        t.fatalf("./file: Name=%q, want %q", p1.name, "file")
     }
     let dir = filepath::clean("testdata/other/file")
     if p1.dir != dir {
-        t.common.fatalf("./file: Dir=%q, want %q", p1.name, dir)
+        t.fatalf("./file: Dir=%q, want %q", p1.name, dir)
     }
 }
 
 export function test_empty_import(mutable t: &testing::T) {
     let (p, err) = import_item("", testenv::goroot(t), FIND_ONLY)
     if err == nil {
-        t.common.fatal("Import(\"\") returned nil error.")
+        t.fatal("Import(\"\") returned nil error.")
     }
     if p == nil {
-        t.common.fatal("Import(\"\") returned nil package.")
+        t.fatal("Import(\"\") returned nil package.")
     }
     if p.import_path != "" {
-        t.common.fatalf("ImportPath=%q, want %q.", p.import_path, "")
+        t.fatalf("ImportPath=%q, want %q.", p.import_path, "")
     }
 }
 
@@ -97,7 +97,7 @@ export function test_empty_folder_import(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<&NoGoError>(err)
         if not ok {
-            t.common.fatal("Import(\"testdata/empty\") did not return NoGoError.")
+            t.fatal("Import(\"testdata/empty\") did not return NoGoError.")
         }
     }
 }
@@ -106,47 +106,47 @@ export function test_multiple_package_import(mutable t: &testing::T) {
     let (pkg, err) = import_item(".", "testdata/multi", 0)
     let (mpe, ok) = try_as<&MultiplePackageError>(err)
     if not ok {
-        t.common.fatal("Import(\"testdata/multi\") did not return MultiplePackageError.")
+        t.fatal("Import(\"testdata/multi\") did not return MultiplePackageError.")
     }
     let want = &MultiplePackageError { dir: filepath::from_slash("testdata/multi"), packages: ["main", "test_package"], files: ["file.go", "file_appengine.go"] }
     if not reflect::deep_equal(mpe, want) {
-        t.common.errorf("err = %#v; want %#v", mpe, want)
+        t.errorf("err = %#v; want %#v", mpe, want)
     }
     {
         let want_name = "main"
         if pkg.name != want_name {
-            t.common.errorf("pkg.Name = %q; want %q", pkg.name, want_name)
+            t.errorf("pkg.Name = %q; want %q", pkg.name, want_name)
         }
     }
     {
         let want_go_files = ["file.go", "file_appengine.go"]
         if not slices::equal(pkg.go_files, want_go_files) {
-            t.common.errorf("pkg.GoFiles = %q; want %q", pkg.go_files, want_go_files)
+            t.errorf("pkg.GoFiles = %q; want %q", pkg.go_files, want_go_files)
         }
     }
     {
         let want_invalid_files = ["file_appengine.go"]
         if not slices::equal(pkg.invalid_go_files, want_invalid_files) {
-            t.common.errorf("pkg.InvalidGoFiles = %q; want %q", pkg.invalid_go_files, want_invalid_files)
+            t.errorf("pkg.InvalidGoFiles = %q; want %q", pkg.invalid_go_files, want_invalid_files)
         }
     }
 }
 
 export function test_local_directory(mutable t: &testing::T) {
     if runtime::GOOS == "ios" {
-        t.common.skipf("skipping on %s/%s, no valid GOROOT", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s, no valid GOROOT", runtime::GOOS, runtime::GOARCH)
     }
     let (cwd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable p: &Package = nil
     (p, err) = import_dir(cwd, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if p.import_path != "go/build" {
-        t.common.fatalf("ImportPath=%q, want %q", p.import_path, "go/build")
+        t.fatalf("ImportPath=%q, want %q", p.import_path, "go/build")
     }
 }
 
@@ -271,7 +271,7 @@ export function test_should_build(mutable t: &testing::T) {
             let tags = ({string: boolean})::new()
             let (should_build, binary_only, err) = ctx.should_build(tt.content as [byte], tags)
             if should_build != tt.should_build or binary_only != tt.binary_only or not maps::equal(tags, tt.tags) or err != tt.err {
-                t.common.errorf("mismatch:\n" + "have shouldBuild=%v, binaryOnly=%v, tags=%v, err=%v\n" + "want shouldBuild=%v, binaryOnly=%v, tags=%v, err=%v", should_build, binary_only, tags, err, tt.should_build, tt.binary_only, tt.tags, tt.err)
+                t.errorf("mismatch:\n" + "have shouldBuild=%v, binaryOnly=%v, tags=%v, err=%v\n" + "want shouldBuild=%v, binaryOnly=%v, tags=%v, err=%v", should_build, binary_only, tags, err, tt.should_build, tt.binary_only, tt.tags, tt.err)
             }
         })
     }
@@ -282,10 +282,10 @@ export function test_good_os_arch_file(mutable t: &testing::T) {
     let m = ({string: boolean})::new()
     let want = { "linux": true }
     if not ctx.good_os_arch_file("hello_linux.go", m) {
-        t.common.errorf("goodOSArchFile(hello_linux.go) = false, want true")
+        t.errorf("goodOSArchFile(hello_linux.go) = false, want true")
     }
     if not maps::equal(m, want) {
-        t.common.errorf("goodOSArchFile(hello_linux.go) tags = %v, want %v", m, want)
+        t.errorf("goodOSArchFile(hello_linux.go) tags = %v, want %v", m, want)
     }
 }
 
@@ -382,7 +382,7 @@ export function test_match_file(mutable t: &testing::T) {
         let mutable ctxt = tt.ctxt
         ctxt.open_file = function(path: string) -> (io::ReadCloser, Error) {
             if path != "x+" + tt.name {
-                t.common.fatalf("OpenFile asked for %q, expected %q", path, "x+" + tt.name)
+                t.fatalf("OpenFile asked for %q, expected %q", path, "x+" + tt.name)
             }
             return (&ReadNopCloser { reader: strings::new_reader(tt.data) }, nil)
         }
@@ -391,21 +391,21 @@ export function test_match_file(mutable t: &testing::T) {
         }
         let (match, err) = ctxt.match_file("x", tt.name)
         if match != tt.match or err != nil {
-            t.common.fatalf("MatchFile(%q) = %v, %v, want %v, nil", tt.name, match, err, tt.match)
+            t.fatalf("MatchFile(%q) = %v, %v, want %v, nil", tt.name, match, err, tt.match)
         }
     }
 }
 
 export function test_import_cmd(mutable t: &testing::T) {
     if runtime::GOOS == "ios" {
-        t.common.skipf("skipping on %s/%s, no valid GOROOT", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s, no valid GOROOT", runtime::GOOS, runtime::GOARCH)
     }
     let (p, err) = import_item("cmd/internal/objfile", "", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not strings::has_suffix(filepath::to_slash(p.dir), "src/cmd/internal/objfile") {
-        t.common.fatalf("Import cmd/internal/objfile returned Dir=%q, want %q", filepath::to_slash(p.dir), ".../src/cmd/internal/objfile")
+        t.fatalf("Import cmd/internal/objfile returned Dir=%q, want %q", filepath::to_slash(p.dir), ".../src/cmd/internal/objfile")
     }
 }
 
@@ -428,9 +428,9 @@ export function test_expand_src_dir(mutable t: &testing::T) {
     for test in expand_src_dir_tests {
         let (output, _) = expand_src_dir(test.input, expand_src_dir_path)
         if output != test.expected {
-            t.common.errorf("%q expands to %q with SRCDIR=%q when %q is expected", test.input, output, expand_src_dir_path, test.expected)
+            t.errorf("%q expands to %q with SRCDIR=%q when %q is expected", test.input, output, expand_src_dir_path, test.expected)
         } else {
-            t.common.logf("%q expands to %q with SRCDIR=%q", test.input, output, expand_src_dir_path)
+            t.logf("%q expands to %q with SRCDIR=%q", test.input, output, expand_src_dir_path)
         }
     }
 }
@@ -480,10 +480,10 @@ export function test_shell_safety(mutable t: &testing::T) {
     for test in tests {
         let (output, ok) = expand_src_dir(test.input, test.srcdir)
         if ok != test.result {
-            t.common.errorf("Expected %t while %q expands to %q with SRCDIR=%q; got %t", test.result, test.input, output, test.srcdir, ok)
+            t.errorf("Expected %t while %q expands to %q with SRCDIR=%q; got %t", test.result, test.input, output, test.srcdir, ok)
         }
         if output != test.expected {
-            t.common.errorf("Expected %q while %q expands with SRCDIR=%q; got %q", test.expected, test.input, test.srcdir, output)
+            t.errorf("Expected %q while %q expands with SRCDIR=%q; got %q", test.expected, test.input, test.srcdir, output)
         }
     }
 }
@@ -493,7 +493,7 @@ export function test_shell_safety(mutable t: &testing::T) {
 export function test_import_dir_not_exist(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let mutable ctxt = default
-    let empty_dir = t.common.temp_dir()
+    let empty_dir = t.temp_dir()
     ctxt.gopath = empty_dir
     ctxt.dir = empty_dir
     let tests: [struct { label: string, path: string, src_dir: string, mode: ImportMode }] = [struct { label: string, path: string, src_dir: string, mode: ImportMode } {
@@ -532,13 +532,13 @@ export function test_import_dir_not_exist(mutable t: &testing::T) {
                     want_err = "\"cannot find package\" or \"is not in std\" error"
                 }
                 if not err_ok {
-                    t.common.errorf("%s got error: %q, want %s", test.label, err, want_err)
+                    t.errorf("%s got error: %q, want %s", test.label, err, want_err)
                 }
                 if p == nil {
-                    t.common.fatalf("%s got nil p, want non-nil *Package", test.label)
+                    t.fatalf("%s got nil p, want non-nil *Package", test.label)
                 }
                 if p.import_path != "go/build/doesnotexist" {
-                    t.common.errorf("%s got p.ImportPath: %q, want \"go/build/doesnotexist\"", test.label, p.import_path)
+                    t.errorf("%s got p.ImportPath: %q, want \"go/build/doesnotexist\"", test.label, p.import_path)
                 }
             }
         })
@@ -551,27 +551,27 @@ export function test_import_vendor(mutable t: &testing::T) {
     let mutable ctxt = default
     let (wd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
     let mutable p: &Package = nil
     (p, err) = ctxt.import("c/d", filepath::join(ctxt.gopath, "src/a/b"), 0)
     if err != nil {
-        t.common.fatalf("cannot find vendored c/d from testdata src/a/b directory: %v", err)
+        t.fatalf("cannot find vendored c/d from testdata src/a/b directory: %v", err)
     }
     let want = "a/vendor/c/d"
     if p.import_path != want {
-        t.common.fatalf("Import succeeded but found %q, want %q", p.import_path, want)
+        t.fatalf("Import succeeded but found %q, want %q", p.import_path, want)
     }
 }
 
 export function benchmark_import_vendor(mutable b: &testing::B) {
     testenv::must_have_source(b)
-    b.common.setenv("GO111MODULE", "off")
+    b.setenv("GO111MODULE", "off")
     let mutable ctxt = default
     let (wd, err) = os::getwd()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
     let dir = filepath::join(ctxt.gopath, "src/a/b")
@@ -581,7 +581,7 @@ export function benchmark_import_vendor(mutable b: &testing::B) {
         while i < b.n {
             let (_, err) = ctxt.import("c/d", dir, 0)
             if err != nil {
-                b.common.fatalf("cannot find vendored c/d from testdata src/a/b directory: %v", err)
+                b.fatalf("cannot find vendored c/d from testdata src/a/b directory: %v", err)
             }
             i += 1
         }
@@ -594,17 +594,17 @@ export function test_import_vendor_failure(mutable t: &testing::T) {
     let mutable ctxt = default
     let (wd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
     let mutable p: &Package = nil
     (p, err) = ctxt.import("x.com/y/z", filepath::join(ctxt.gopath, "src/a/b"), 0)
     if err == nil {
-        t.common.fatalf("found made-up package x.com/y/z in %s", p.dir)
+        t.fatalf("found made-up package x.com/y/z in %s", p.dir)
     }
     let e = err.error()
     if not strings::contains(e, " (vendor tree)") {
-        t.common.fatalf("error on failed import does not mention GOROOT/src/vendor directory:\n%s", e)
+        t.fatalf("error on failed import does not mention GOROOT/src/vendor directory:\n%s", e)
     }
 }
 
@@ -614,20 +614,20 @@ export function test_import_vendor_parent_failure(mutable t: &testing::T) {
     let mutable ctxt = default
     let (wd, mutable err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
     let mutable p: &Package = nil
     (p, err) = ctxt.import("c", filepath::join(ctxt.gopath, "src/a/b"), 0)
     if err == nil {
-        t.common.fatalf("found empty parent in %s", p.dir)
+        t.fatalf("found empty parent in %s", p.dir)
     }
     if p != nil and p.dir != "" {
-        t.common.fatalf("decided to use %s", p.dir)
+        t.fatalf("decided to use %s", p.dir)
     }
     let e = err.error()
     if not strings::contains(e, " (vendor tree)") {
-        t.common.fatalf("error on failed import does not mention GOROOT/src/vendor directory:\n%s", e)
+        t.fatalf("error on failed import does not mention GOROOT/src/vendor directory:\n%s", e)
     }
 }
 
@@ -637,17 +637,17 @@ export function test_import_vendor_parent_failure(mutable t: &testing::T) {
 export function test_import_package_outside_module(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.setenv("GOPROXY", "off")
-    let gopath = t.common.temp_dir()
+    let gopath = t.temp_dir()
     {
         let err = os::mkdir_all(filepath::join(gopath, "src/example.com/p"), 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::write_file(filepath::join(gopath, "src/example.com/p/p.go"), "package p" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     t.setenv("GO111MODULE", "on")
@@ -659,14 +659,14 @@ export function test_import_package_outside_module(mutable t: &testing::T) {
     {
         let (_, err) = ctxt.import("example.com/p", gopath, FIND_ONLY)
         if err == nil {
-            t.common.fatal("importing package when no go.mod is present succeeded unexpectedly")
+            t.fatal("importing package when no go.mod is present succeeded unexpectedly")
         } else {
             {
                 let err_str = err.error()
                 if not strings::contains(err_str, want) {
-                    t.common.fatalf("error when importing package when no go.mod is present: got %q; want %q", err_str, want)
+                    t.fatalf("error when importing package when no go.mod is present: got %q; want %q", err_str, want)
                 } else {
-                    t.common.logf("ctxt.Import(\"example.com/p\", _, FindOnly): %v", err)
+                    t.logf("ctxt.Import(\"example.com/p\", _, FindOnly): %v", err)
                 }
             }
         }
@@ -678,10 +678,10 @@ export function test_import_package_outside_module(mutable t: &testing::T) {
 export function test_issue23594(mutable t: &testing::T) {
     let (p, err) = import_dir("testdata/doc", 0)
     if err != nil {
-        t.common.fatalf("could not import testdata: %v", err)
+        t.fatalf("could not import testdata: %v", err)
     }
     if p.doc != "Correct" {
-        t.common.fatalf("incorrectly set .Doc to %q", p.doc)
+        t.fatalf("incorrectly set .Doc to %q", p.doc)
     }
 }
 
@@ -690,10 +690,10 @@ export function test_issue23594(mutable t: &testing::T) {
 export function test_issue56509(mutable t: &testing::T) {
     let (p, err) = import_dir("testdata/bads", 0)
     if err == nil {
-        t.common.fatalf("could not import testdata/bads: %v", err)
+        t.fatalf("could not import testdata/bads: %v", err)
     }
     if p.invalid_go_files.length() != 0 {
-        t.common.fatalf("incorrectly added non-go file to InvalidGoFiles")
+        t.fatalf("incorrectly added non-go file to InvalidGoFiles")
     }
 }
 
@@ -702,11 +702,11 @@ export function test_issue56509(mutable t: &testing::T) {
 // Verifies golang.org/issue/34752.
 export function test_missing_import_error_repetition(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     {
         let err = os::write_file(filepath::join(tmp, "go.mod"), "module m" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     t.setenv("GO111MODULE", "on")
@@ -717,14 +717,14 @@ export function test_missing_import_error_repetition(mutable t: &testing::T) {
     let pkg_path = "example.com/hello"
     let (_, err) = ctxt.import(pkg_path, tmp, FIND_ONLY)
     if err == nil {
-        t.common.fatal("unexpected success")
+        t.fatal("unexpected success")
     }
     let mutable err_str = strings::replace_all(err.error(), "://" + pkg_path + "?go-get=1", "://...?go-get=1")
     (err_str, _, _) = strings::cut(err_str, ";")
     {
         let n = strings::count(err_str, pkg_path)
         if n != 1 {
-            t.common.fatalf("package path %q appears in error %d times; should appear once\nerror: %v", pkg_path, n, err)
+            t.fatalf("package path %q appears in error %d times; should appear once\nerror: %v", pkg_path, n, err)
         }
     }
 }
@@ -737,11 +737,11 @@ export function test_cgo_imports_ignored(mutable t: &testing::T) {
     ctxt.cgo_enabled = false
     let (p, err) = ctxt.import_dir("testdata/cgo_disabled", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for path in p.imports {
         if path == "should/be/ignored" {
-            t.common.errorf("found import %q in ignored cgo file", path)
+            t.errorf("found import %q in ignored cgo file", path)
         }
     }
 }
@@ -756,54 +756,54 @@ export function test_all_tags(mutable t: &testing::T) {
     ctxt.goos = "netbsd"
     let (mutable p, mutable err) = ctxt.import_dir("testdata/alltags", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = ["arm", "netbsd"]
     if not slices::equal(p.all_tags, want) {
-        t.common.errorf("AllTags = %v, want %v", p.all_tags, want)
+        t.errorf("AllTags = %v, want %v", p.all_tags, want)
     }
     let mutable want_files = ["alltags.go", "x_netbsd_arm.go"]
     if not slices::equal(p.go_files, want_files) {
-        t.common.errorf("GoFiles = %v, want %v", p.go_files, want_files)
+        t.errorf("GoFiles = %v, want %v", p.go_files, want_files)
     }
     ctxt.goarch = "amd64"
     ctxt.goos = "linux"
     (p, err) = ctxt.import_dir("testdata/alltags", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not slices::equal(p.all_tags, want) {
-        t.common.errorf("AllTags = %v, want %v", p.all_tags, want)
+        t.errorf("AllTags = %v, want %v", p.all_tags, want)
     }
     want_files = ["alltags.go"]
     if not slices::equal(p.go_files, want_files) {
-        t.common.errorf("GoFiles = %v, want %v", p.go_files, want_files)
+        t.errorf("GoFiles = %v, want %v", p.go_files, want_files)
     }
 }
 
 export function test_all_tags_non_source_file(mutable t: &testing::T) {
     let (p, err) = default.import_dir("testdata/non_source_tags", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if p.all_tags.length() > 0 {
-        t.common.errorf("AllTags = %v, want empty", p.all_tags)
+        t.errorf("AllTags = %v, want empty", p.all_tags)
     }
 }
 
 export function test_directives(mutable t: &testing::T) {
     let (p, err) = import_dir("testdata/directives", 0)
     if err != nil {
-        t.common.fatalf("could not import testdata: %v", err)
+        t.fatalf("could not import testdata: %v", err)
     }
     let check = function(name: string, list: [Directive], mutable want: string) {
         if runtime::GOOS == "windows" {
             want = strings::replace_all(want, "testdata/directives/", "testdata\\\\directives\\\\")
         }
-        t.common.helper()
+        t.helper()
         let s = fmt::sprintf("%q", list)
         if s != want {
-            t.common.errorf("%s = %s, want %s", name, s, want)
+            t.errorf("%s = %s, want %s", name, s, want)
         }
     }
     check("Directives", p.directives, "[{\"//go:main1\" \"testdata/directives/a.go:1:1\"} {\"//go:plant\" \"testdata/directives/eve.go:1:1\"}]")
@@ -818,6 +818,6 @@ export function test_context_import_go_with_use_all_files(mutable t: &testing::T
     let p = &Package {}
     let got = ctxt.import_go(p, "some/package", ".", 0)
     if got != err_no_modules {
-        t.common.fatalf("Error mismatch:\n\tGot:  %v\n\tWant: %v", got, err_no_modules)
+        t.fatalf("Error mismatch:\n\tGot:  %v\n\tWant: %v", got, err_no_modules)
     }
 }

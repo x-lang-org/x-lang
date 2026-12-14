@@ -6,6 +6,7 @@
 module cpu
 
 import runtime
+import unsafe as _
 
 // ByteOrder is a subset of encoding/binary.ByteOrder.
 interface ByteOrder {
@@ -37,6 +38,7 @@ export function (BigEndian).uint64(b: [byte]) -> uint64 {
     return (b[7] as uint64) | ((b[6] as uint64) << 8) | ((b[5] as uint64) << 16) | ((b[4] as uint64) << 24) | ((b[3] as uint64) << 32) | ((b[2] as uint64) << 40) | ((b[1] as uint64) << 48) | ((b[0] as uint64) << 56)
 }
 
+//go:linkname host_byte_order golang.org/x/sys/cpu.hostByteOrder
 // host_byte_order returns littleEndian on little-endian machines and
 // bigEndian on big-endian machines.
 function host_byte_order() -> ByteOrder {

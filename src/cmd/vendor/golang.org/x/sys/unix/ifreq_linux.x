@@ -20,6 +20,7 @@ export struct Ifreq {
     raw: Ifreq_inner,
 }
 
+//go:linkname new_ifreq golang.org/x/sys/unix.NewIfreq
 // new_ifreq creates an Ifreq with the input network interface name after
 // validating the name does not exceed IFNAMSIZ-1 (trailing NULL required)
 // bytes.
@@ -93,9 +94,9 @@ function (ifr: &Ifreq).clear() {
 // An ifreqData is an Ifreq which carries pointer data. To produce an ifreqData,
 // use the Ifreq.withData method.
 struct IfreqData {
-    name: [byte; 16],
+    name: [byte; IFNAMSIZ],
     data: unsafe::Pointer,
-    _pad0: [byte; 16],
+    _pad0: [byte; Ifreq_inner {}.ifru.length() - SIZEOF_PTR],
 }
 
 // Ifreq.with_data produces an ifreqData with the pointer p set for ioctls which require

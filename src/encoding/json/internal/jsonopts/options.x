@@ -65,47 +65,50 @@ export function get_option<T>(opts: Options, setter: (T) -> Options) -> (T, bool
         struct_opts = &struct_opts2
     }
     let zero: T = T::zero()
-    when setter(zero) is {
-        jsonflags::Bools as opt => {
-            let v = struct_opts.flags.get(opt)
-            let ok = struct_opts.flags.has(opt)
-            if not ok and opt == jsonflags::STRINGIFY_NUMBERS and struct_opts.flags.get(jsonflags::STRING_TAG) {
-                return (assert_as<T>(true as any), true)
+    {
+        let opt = setter(zero)
+        when opt is {
+            jsonflags::Bools as opt => {
+                let v = struct_opts.flags.get(opt)
+                let ok = struct_opts.flags.has(opt)
+                if not ok and opt == jsonflags::STRINGIFY_NUMBERS and struct_opts.flags.get(jsonflags::STRING_TAG) {
+                    return (assert_as<T>(true as any), true)
+                }
+                return (assert_as<T>(v as any), ok)
             }
-            return (assert_as<T>(v as any), ok)
-        }
-        ExperimentalFormatTagSupporter => {
-            let v = struct_opts.flags.get(jsonflags::FORMAT_TAG_SUPPORTED)
-            let ok = struct_opts.flags.has(jsonflags::FORMAT_TAG_SUPPORTED)
-            return (assert_as<T>(v as any), ok)
-        }
-        Indent => {
-            if not struct_opts.flags.has(jsonflags::INDENT) {
-                return (zero, false)
+            ExperimentalFormatTagSupporter => {
+                let v = struct_opts.flags.get(jsonflags::FORMAT_TAG_SUPPORTED)
+                let ok = struct_opts.flags.has(jsonflags::FORMAT_TAG_SUPPORTED)
+                return (assert_as<T>(v as any), ok)
             }
-            return (assert_as<T>(struct_opts.coder_values.indent as any), true)
-        }
-        IndentPrefix => {
-            if not struct_opts.flags.has(jsonflags::INDENT_PREFIX) {
-                return (zero, false)
+            Indent => {
+                if not struct_opts.flags.has(jsonflags::INDENT) {
+                    return (zero, false)
+                }
+                return (assert_as<T>(struct_opts.coder_values.indent as any), true)
             }
-            return (assert_as<T>(struct_opts.coder_values.indent_prefix as any), true)
-        }
-        ByteLimit => {
-            if not struct_opts.flags.has(jsonflags::BYTE_LIMIT) {
-                return (zero, false)
+            IndentPrefix => {
+                if not struct_opts.flags.has(jsonflags::INDENT_PREFIX) {
+                    return (zero, false)
+                }
+                return (assert_as<T>(struct_opts.coder_values.indent_prefix as any), true)
             }
-            return (assert_as<T>(struct_opts.coder_values.byte_limit as any), true)
-        }
-        DepthLimit => {
-            if not struct_opts.flags.has(jsonflags::DEPTH_LIMIT) {
-                return (zero, false)
+            ByteLimit => {
+                if not struct_opts.flags.has(jsonflags::BYTE_LIMIT) {
+                    return (zero, false)
+                }
+                return (assert_as<T>(struct_opts.coder_values.byte_limit as any), true)
             }
-            return (assert_as<T>(struct_opts.coder_values.depth_limit as any), true)
-        }
-        _ => {
-            let (v, ok) = get_unknown_option(*struct_opts, opt)
-            return (assert_as<T>(v), ok)
+            DepthLimit => {
+                if not struct_opts.flags.has(jsonflags::DEPTH_LIMIT) {
+                    return (zero, false)
+                }
+                return (assert_as<T>(struct_opts.coder_values.depth_limit as any), true)
+            }
+            _ => {
+                let (v, ok) = get_unknown_option(*struct_opts, opt)
+                return (assert_as<T>(v), ok)
+            }
         }
     }
 }
@@ -118,64 +121,67 @@ export let join_unknown_option = function(_: Struct, _: Options) -> Struct {
 
 export function (mutable dst: &Struct).join(srcs: [Options]...) {
     for src in srcs {
-        when src is {
-            nil => {
-                continue
-            }
-            jsonflags::Bools as src => {
-                dst.flags.set(src)
-            }
-            ExperimentalFormatTagSupporter as src => {
-                if src.experimental_support_format_tag() {
-                    dst.flags.set(jsonflags::FORMAT_TAG_SUPPORTED | 1)
-                } else {
-                    dst.flags.set(jsonflags::FORMAT_TAG_SUPPORTED | 0)
+        {
+            let src = src
+            when src is {
+                nil => {
+                    continue
                 }
-            }
-            Indent as src => {
-                dst.flags.set(jsonflags::MULTILINE | jsonflags::INDENT | 1)
-                dst.coder_values.indent = src as string
-            }
-            IndentPrefix as src => {
-                dst.flags.set(jsonflags::MULTILINE | jsonflags::INDENT_PREFIX | 1)
-                dst.coder_values.indent_prefix = src as string
-            }
-            ByteLimit as src => {
-                dst.flags.set(jsonflags::BYTE_LIMIT | 1)
-                dst.coder_values.byte_limit = src as int64
-            }
-            DepthLimit as src => {
-                dst.flags.set(jsonflags::DEPTH_LIMIT | 1)
-                dst.coder_values.depth_limit = src as integer
-            }
-            &Struct as src => {
-                dst.flags.join(src.flags)
-                if src.flags.has(jsonflags::NON_BOOLEAN_FLAGS) {
-                    if src.flags.has(jsonflags::INDENT) {
-                        dst.coder_values.indent = src.coder_values.indent
-                    }
-                    if src.flags.has(jsonflags::INDENT_PREFIX) {
-                        dst.coder_values.indent_prefix = src.coder_values.indent_prefix
-                    }
-                    if src.flags.has(jsonflags::BYTE_LIMIT) {
-                        dst.coder_values.byte_limit = src.coder_values.byte_limit
-                    }
-                    if src.flags.has(jsonflags::DEPTH_LIMIT) {
-                        dst.coder_values.depth_limit = src.coder_values.depth_limit
-                    }
-                    if src.flags.has(jsonflags::MARSHALERS) {
-                        dst.arshal_values.marshalers = src.arshal_values.marshalers
-                    }
-                    if src.flags.has(jsonflags::UNMARSHALERS) {
-                        dst.arshal_values.unmarshalers = src.arshal_values.unmarshalers
-                    }
-                    if src.flags.has(jsonflags::FORMAT_TAG) {
-                        dst.arshal_values.format = src.arshal_values.format
+                jsonflags::Bools as src => {
+                    dst.flags.set(src)
+                }
+                ExperimentalFormatTagSupporter as src => {
+                    if src.experimental_support_format_tag() {
+                        dst.flags.set(jsonflags::FORMAT_TAG_SUPPORTED | 1)
+                    } else {
+                        dst.flags.set(jsonflags::FORMAT_TAG_SUPPORTED | 0)
                     }
                 }
-            }
-            _ => {
-                *dst = join_unknown_option(*dst, src)
+                Indent as src => {
+                    dst.flags.set(jsonflags::MULTILINE | jsonflags::INDENT | 1)
+                    dst.coder_values.indent = src as string
+                }
+                IndentPrefix as src => {
+                    dst.flags.set(jsonflags::MULTILINE | jsonflags::INDENT_PREFIX | 1)
+                    dst.coder_values.indent_prefix = src as string
+                }
+                ByteLimit as src => {
+                    dst.flags.set(jsonflags::BYTE_LIMIT | 1)
+                    dst.coder_values.byte_limit = src as int64
+                }
+                DepthLimit as src => {
+                    dst.flags.set(jsonflags::DEPTH_LIMIT | 1)
+                    dst.coder_values.depth_limit = src as integer
+                }
+                &Struct as src => {
+                    dst.flags.join(src.flags)
+                    if src.flags.has(jsonflags::NON_BOOLEAN_FLAGS) {
+                        if src.flags.has(jsonflags::INDENT) {
+                            dst.coder_values.indent = src.coder_values.indent
+                        }
+                        if src.flags.has(jsonflags::INDENT_PREFIX) {
+                            dst.coder_values.indent_prefix = src.coder_values.indent_prefix
+                        }
+                        if src.flags.has(jsonflags::BYTE_LIMIT) {
+                            dst.coder_values.byte_limit = src.coder_values.byte_limit
+                        }
+                        if src.flags.has(jsonflags::DEPTH_LIMIT) {
+                            dst.coder_values.depth_limit = src.coder_values.depth_limit
+                        }
+                        if src.flags.has(jsonflags::MARSHALERS) {
+                            dst.arshal_values.marshalers = src.arshal_values.marshalers
+                        }
+                        if src.flags.has(jsonflags::UNMARSHALERS) {
+                            dst.arshal_values.unmarshalers = src.arshal_values.unmarshalers
+                        }
+                        if src.flags.has(jsonflags::FORMAT_TAG) {
+                            dst.arshal_values.format = src.arshal_values.format
+                        }
+                    }
+                }
+                _ => {
+                    *dst = join_unknown_option(*dst, src)
+                }
             }
         }
     }

@@ -30,7 +30,7 @@ export function make_task() {
         if not ok {
             continue
         }
-        if n.mini_expr.mini_node.op() != ir::ONAME or n.class != ir::PEXTERN {
+        if n.op() != ir::ONAME or n.class != ir::PEXTERN {
             base::fatalf("bad inittask: %v", n)
         }
         deps = deps.appending(n.linksym())
@@ -63,7 +63,7 @@ export function make_task() {
         }
     }
     for fn in typecheck::target.inits {
-        if fn.sym().name == "init" {
+        if fn.is_package_init() {
             let mutable s = staticinit::Schedule { plans: ({ir::Node: &staticinit::Plan})::new(), temps: ({ir::Node: &ir::Name})::new() }
             for n in fn.body {
                 s.static_init(n)
@@ -95,8 +95,8 @@ export function make_task() {
     sym.def = task
     let mutable lsym = task.linksym()
     let mutable ot = 0
-    ot = objw::uint32(lsym, ot, 0)
-    ot = objw::uint32(lsym, ot, fns.length() as uint32)
+    ot = objw::uint32_val(lsym, ot, 0)
+    ot = objw::uint32_val(lsym, ot, fns.length() as uint32)
     for f in fns {
         ot = objw::sym_ptr(lsym, ot, f, 0)
     }

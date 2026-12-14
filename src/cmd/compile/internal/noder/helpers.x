@@ -114,7 +114,7 @@ function is_not_in_heap(mutable typ: types2::Type) -> boolean {
         if ok {
             {
                 let mutable obj = named.obj()
-                if obj.object.name() == "nih" and obj.object.pkg().path() == "internal/runtime/sys" {
+                if (obj.name() == "nih" or obj.name() == "Nih") and obj.pkg().path() == "internal/runtime/sys" {
                     return true
                 }
             }
@@ -129,7 +129,7 @@ function is_not_in_heap(mutable typ: types2::Type) -> boolean {
             {
                 let mutable i = 0
                 while i < typ.num_fields() {
-                    if is_not_in_heap(typ.field(i).object.type()) {
+                    if is_not_in_heap(typ.field(i).type()) {
                         return true
                     }
                     i += 1

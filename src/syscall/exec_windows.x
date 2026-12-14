@@ -13,9 +13,11 @@ import sync
 import unicode.utf16
 import unsafe
 
+//go:linkname fork_lock syscall.ForkLock
 // fork_lock is not used on Windows.
-export let mutable fork_lock = sync::RWMutex {}
+export let mutable fork_lock: sync::RWMutex
 
+//go:linkname escape_arg syscall.EscapeArg
 // escape_arg rewrites command line argument s as prescribed
 // in https://msdn.microsoft.com/en-us/library/ms880421.
 // This function returns "" (2 double quotes) if s is empty.
@@ -45,6 +47,7 @@ export function escape_arg(s: string) -> string {
     return s
 }
 
+//go:linkname append_escape_arg syscall.appendEscapeArg
 // append_escape_arg escapes the string s, as per escapeArg,
 // appends the result to b, and returns the updated slice.
 function append_escape_arg(mutable b: [byte], s: string) -> [byte] {
@@ -112,6 +115,7 @@ function append_escape_arg(mutable b: [byte], s: string) -> [byte] {
     return b
 }
 
+//go:linkname make_cmd_line syscall.makeCmdLine
 // make_cmd_line builds a command line out of args by escaping "special"
 // characters and joining the arguments with spaces.
 function make_cmd_line(args: [string]) -> string {
@@ -125,6 +129,7 @@ function make_cmd_line(args: [string]) -> string {
     return b as string
 }
 
+//go:linkname env_sorted syscall.envSorted
 function env_sorted(mutable envv: [string]) -> [string] {
     if envv.length() < 2 {
         return envv
@@ -158,6 +163,7 @@ function env_sorted(mutable envv: [string]) -> [string] {
     return envv
 }
 
+//go:linkname create_env_block syscall.createEnvBlock
 // create_env_block converts an array of environment strings into
 // the representation required by CreateProcess: a sequence of NUL
 // terminated strings followed by a nil.
@@ -187,14 +193,17 @@ function create_env_block(mutable envv: [string]) -> ([uint16], Error) {
     return (b, nil)
 }
 
+//go:linkname close_on_exec syscall.CloseOnExec
 export function close_on_exec(fd: Handle) {
     set_handle_information(fd as Handle, HANDLE_FLAG_INHERIT, 0)
 }
 
+//go:linkname set_nonblock syscall.SetNonblock
 export function set_nonblock(fd: Handle, nonblocking: boolean) -> Error {
     return nil
 }
 
+//go:linkname full_path syscall.FullPath
 // full_path retrieves the full path of the specified file.
 export function full_path(name: string) -> (string, Error) {
     let mutable err: Error = nil
@@ -216,10 +225,12 @@ export function full_path(name: string) -> (string, Error) {
     }
 }
 
+//go:linkname is_slash syscall.isSlash
 function is_slash(c: uint8) -> boolean {
     return c == '\\' or c == '/'
 }
 
+//go:linkname normalize_dir syscall.normalizeDir
 function normalize_dir(dir: string) -> (string, Error) {
     let mutable err: Error = nil
     let mutable ndir: string = ""
@@ -233,6 +244,7 @@ function normalize_dir(dir: string) -> (string, Error) {
     return (ndir, nil)
 }
 
+//go:linkname vol_to_upper syscall.volToUpper
 function vol_to_upper(mutable ch: integer) -> integer {
     if 'a' <= ch and ch <= 'z' {
         ch += 'A' - 'a'
@@ -240,6 +252,7 @@ function vol_to_upper(mutable ch: integer) -> integer {
     return ch
 }
 
+//go:linkname join_exe_dir_and_f_name syscall.joinExeDirAndFName
 function join_exe_dir_and_f_name(dir: string, p: string) -> (string, Error) {
     if p.length() == 0 {
         return ("", EINVAL)
@@ -296,10 +309,13 @@ export struct SysProcAttr {
     export parent_process: Handle,
 }
 
-let mutable zero_proc_attr = ProcAttr {}
+//go:linkname zero_proc_attr syscall.zeroProcAttr
+let mutable zero_proc_attr: ProcAttr
 
-let mutable zero_sys_proc_attr = SysProcAttr {}
+//go:linkname zero_sys_proc_attr syscall.zeroSysProcAttr
+let mutable zero_sys_proc_attr: SysProcAttr
 
+//go:linkname start_process syscall.StartProcess
 export function start_process(mutable argv0: string, argv: [string], mutable attr: &ProcAttr) -> (integer, uintptr, Error) {
     let mutable err: Error = nil
     if argv0.length() == 0 {
@@ -425,6 +441,7 @@ export function start_process(mutable argv0: string, argv: [string], mutable att
     return (pi.process_id as integer, pi.process as uintptr, nil)
 }
 
+//go:linkname exec syscall.Exec
 export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
     return EWINDOWS
 }

@@ -47,42 +47,45 @@ export function check_fragment(data: string) -> Error {
 
 // text returns all the text in a block, without any formatting.
 function text(b: md::Block) -> string {
-    when b is {
-        &md::Document as b => {
-            return blocks_text(b.blocks)
-        }
-        &md::Heading as b => {
-            return text(b.text)
-        }
-        &md::Text as b => {
-            return inline_text(b.inline)
-        }
-        &md::CodeBlock as b => {
-            return strings::join(b.text, "\n")
-        }
-        &md::HTMLBlock as b => {
-            return strings::join(b.text, "\n")
-        }
-        &md::List as b => {
-            return blocks_text(b.items)
-        }
-        &md::Item as b => {
-            return blocks_text(b.blocks)
-        }
-        &md::Empty => {
-            return ""
-        }
-        &md::Paragraph as b => {
-            return text(b.text)
-        }
-        &md::Quote as b => {
-            return blocks_text(b.blocks)
-        }
-        &md::ThematicBreak => {
-            return "---"
-        }
-        _ => {
-            panic(fmt::sprintf("unknown block type %T", b))
+    {
+        let b = b
+        when b is {
+            &md::Document as b => {
+                return blocks_text(b.blocks)
+            }
+            &md::Heading as b => {
+                return text(b.text)
+            }
+            &md::Text as b => {
+                return inline_text(b.inline)
+            }
+            &md::CodeBlock as b => {
+                return strings::join(b.text, "\n")
+            }
+            &md::HTMLBlock as b => {
+                return strings::join(b.text, "\n")
+            }
+            &md::List as b => {
+                return blocks_text(b.items)
+            }
+            &md::Item as b => {
+                return blocks_text(b.blocks)
+            }
+            &md::Empty => {
+                return ""
+            }
+            &md::Paragraph as b => {
+                return text(b.text)
+            }
+            &md::Quote as b => {
+                return blocks_text(b.blocks)
+            }
+            &md::ThematicBreak => {
+                return "---"
+            }
+            _ => {
+                panic(fmt::sprintf("unknown block type %T", b))
+            }
         }
     }
 }
@@ -266,39 +269,42 @@ function add_lines(b: md::Block, n: integer) {
 }
 
 function position(b: md::Block) -> &md::Position {
-    when b is {
-        &md::Heading as b => {
-            return &b.position
-        }
-        &md::Text as b => {
-            return &b.position
-        }
-        &md::CodeBlock as b => {
-            return &b.position
-        }
-        &md::HTMLBlock as b => {
-            return &b.position
-        }
-        &md::List as b => {
-            return &b.position
-        }
-        &md::Item as b => {
-            return &b.position
-        }
-        &md::Empty as b => {
-            return &b.position
-        }
-        &md::Paragraph as b => {
-            return &b.position
-        }
-        &md::Quote as b => {
-            return &b.position
-        }
-        &md::ThematicBreak as b => {
-            return &b.position
-        }
-        _ => {
-            panic(fmt::sprintf("unknown block type %T", b))
+    {
+        let b = b
+        when b is {
+            &md::Heading as b => {
+                return &b.position
+            }
+            &md::Text as b => {
+                return &b.position
+            }
+            &md::CodeBlock as b => {
+                return &b.position
+            }
+            &md::HTMLBlock as b => {
+                return &b.position
+            }
+            &md::List as b => {
+                return &b.position
+            }
+            &md::Item as b => {
+                return &b.position
+            }
+            &md::Empty as b => {
+                return &b.position
+            }
+            &md::Paragraph as b => {
+                return &b.position
+            }
+            &md::Quote as b => {
+                return &b.position
+            }
+            &md::ThematicBreak as b => {
+                return &b.position
+            }
+            _ => {
+                panic(fmt::sprintf("unknown block type %T", b))
+            }
         }
     }
 }

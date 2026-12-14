@@ -25,7 +25,7 @@ export function test_listener_new_conn(t: &testing::T) {
                 defer conn.close()
                 let (n, err) = conn.write(want[i] as [byte])
                 if n != want[i].length() or err != nil {
-                    t.common.errorf("conn%v.Write() = %v, %v; want %v, nil", i, n, err, want[i].length())
+                    t.errorf("conn%v.Write() = %v, %v; want %v, nil", i, n, err, want[i].length())
                 }
             }() }
         }
@@ -34,12 +34,12 @@ export function test_listener_new_conn(t: &testing::T) {
             concurrently { function() {
                 let (conn, mutable err) = li.accept()
                 if err != nil {
-                    t.common.errorf("li.Accept() = %v", err)
+                    t.errorf("li.Accept() = %v", err)
                 }
                 let mutable b: [byte] = nil
                 (b, err) = io::read_all(conn)
                 if err != nil {
-                    t.common.errorf("io.ReadAll(conn%v) = %v", i, err)
+                    t.errorf("io.ReadAll(conn%v) = %v", i, err)
                 }
                 got[i] = b as string
             }() }
@@ -48,7 +48,7 @@ export function test_listener_new_conn(t: &testing::T) {
         slices::sort(got)
         slices::sort(want)
         if not slices::equal(got, want) {
-            t.common.errorf("connections read %v; want %q", got, want)
+            t.errorf("connections read %v; want %q", got, want)
         }
     })
 }
@@ -62,12 +62,12 @@ export function test_listener_interrupt_accept(t: &testing::T) {
         }() }
         synctest::wait()
         if accept_err != nil {
-            t.common.fatalf("li.Accept() = %v, want still running before close", accept_err)
+            t.fatalf("li.Accept() = %v, want still running before close", accept_err)
         }
         li.close()
         synctest::wait()
         if not errors::is(accept_err, net::err_closed) {
-            t.common.fatalf("li.Accept() = %v, want ErrClosed", accept_err)
+            t.fatalf("li.Accept() = %v, want ErrClosed", accept_err)
         }
     })
 }
@@ -83,7 +83,7 @@ export function test_listener_addresses(t: &testing::T) {
             let got = (assert_as<&net::TCPAddr>(li.addr())).addr_port()
             let want = srvaddr
             if got != want {
-                t.common.errorf("li.Addr() = %v, want %v", got, want)
+                t.errorf("li.Addr() = %v, want %v", got, want)
             }
         }
         let mutable cli = li.new_conn_config(function(mutable conn: &nettest::Conn) {
@@ -91,62 +91,62 @@ export function test_listener_addresses(t: &testing::T) {
         })
         let (srvc, err) = li.accept()
         if err != nil {
-            t.common.fatalf("li.Accept() = %v", err)
+            t.fatalf("li.Accept() = %v", err)
         }
         let mutable srv = assert_as<&nettest::Conn>(srvc)
         if cli.peer() != srv {
-            t.common.errorf("cli.Peer() != srv; should be the same")
+            t.errorf("cli.Peer() != srv; should be the same")
         }
         if srv.peer() != cli {
-            t.common.errorf("cli.Peer() != srv; should be the same")
+            t.errorf("cli.Peer() != srv; should be the same")
         }
         {
             let got = (assert_as<&net::TCPAddr>(cli.local_addr())).addr_port()
             let want = cliaddr
             if got != want {
-                t.common.errorf("cli.LocalAddr() = %v, want %v", got, want)
+                t.errorf("cli.LocalAddr() = %v, want %v", got, want)
             }
         }
         {
             let got = (assert_as<&net::TCPAddr>(cli.remote_addr())).addr_port()
             let want = srvaddr
             if got != want {
-                t.common.errorf("cli.LocalAddr() = %v, want %v", got, want)
+                t.errorf("cli.LocalAddr() = %v, want %v", got, want)
             }
         }
         {
             let got = (assert_as<&net::TCPAddr>(srv.local_addr())).addr_port()
             let want = srvaddr
             if got != want {
-                t.common.errorf("srv.LocalAddr() = %v, want %v", got, want)
+                t.errorf("srv.LocalAddr() = %v, want %v", got, want)
             }
         }
         {
             let got = (assert_as<&net::TCPAddr>(srv.remote_addr())).addr_port()
             let want = cliaddr
             if got != want {
-                t.common.errorf("cli.LocalAddr() = %v, want %v", got, want)
+                t.errorf("cli.LocalAddr() = %v, want %v", got, want)
             }
         }
     })
 }
 
 function want_listener_accept(mutable t: &testing::T, mutable li: &nettest::Listener, want: &nettest::Conn) {
-    t.common.helper()
+    t.helper()
     let (got, err) = li.accept()
     if err != nil {
-        t.common.fatalf("li.Accept() = %v, want conn", err)
+        t.fatalf("li.Accept() = %v, want conn", err)
     }
     if got != want {
-        t.common.fatalf("li.Accept() returned unexpected conn")
+        t.fatalf("li.Accept() returned unexpected conn")
     }
 }
 
 function want_listener_accept_err(mutable t: &testing::T, mutable li: &nettest::Listener, want: Error) {
-    t.common.helper()
+    t.helper()
     let (got, err) = li.accept()
     if got != nil or not is_op_error(err, want) {
-        t.common.fatalf("li.Accept() = %p, %v; want nil, OpError{Err: %q}", got, err, want)
+        t.fatalf("li.Accept() = %p, %v; want nil, OpError{Err: %q}", got, err, want)
     }
 }
 
@@ -156,19 +156,19 @@ function want_listener_accept_blocked(mutable t: &testing::T, mutable li: &nette
     concurrently { function() {
         let (got, err) = li.accept()
         if got != nil or not errors::is(err, cancel_err) {
-            t.common.errorf("li.Accept = %p, %v; want nil, cancelErr", got, err)
+            t.errorf("li.Accept = %p, %v; want nil, cancelErr", got, err)
         }
         done = true
     }() }
     synctest::wait()
     if done {
-        t.common.fatalf("Accept unexpectedly returned before canceling")
+        t.fatalf("Accept unexpectedly returned before canceling")
     }
     li.set_accept_error(cancel_err)
     synctest::wait()
     li.set_accept_error(nil)
     if not done {
-        t.common.fatalf("Accept unexpectedly did not return after canceling")
+        t.fatalf("Accept unexpectedly did not return after canceling")
     }
 }
 
@@ -200,13 +200,13 @@ export function test_listener_set_close_error(t: &testing::T) {
         {
             let err = li.close()
             if not is_op_error(err, close_err) {
-                t.common.fatalf("li.Close() = %v; want OpError wrapping accept error", err)
+                t.fatalf("li.Close() = %v; want OpError wrapping accept error", err)
             }
         }
         {
             let err = li.close()
             if not is_op_error(err, net::err_closed) {
-                t.common.fatalf("li.Close() = %v; want OpError wrapping net.ErrClosed", err)
+                t.fatalf("li.Close() = %v; want OpError wrapping net.ErrClosed", err)
             }
         }
     })

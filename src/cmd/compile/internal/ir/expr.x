@@ -16,7 +16,7 @@ import go.token
 
 // An Expr is a Node that can appear as an expression.
 export interface Expr extends Node {
-    function is_expr()
+    private function is_expr()
 }
 
 // A miniExpr is a miniNode with extra fields common to expressions.

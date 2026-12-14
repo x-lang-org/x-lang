@@ -156,8 +156,8 @@ export function scale(value: int64, from_unit: string, to_unit: string) -> (floa
 }
 
 // label returns the label used to describe a certain measurement.
-export function label(value: int64, unit: string) -> string {
-    return scaled_label(value, unit, "auto")
+export function label(value: int64, unit_val: string) -> string {
+    return scaled_label(value, unit_val, "auto")
 }
 
 // scaled_label scales the passed-in measurement (if necessary) and
@@ -220,12 +220,12 @@ function (ut: UnitType_inner).find_by_alias(alias: string) -> &UnitType {
 
 // UnitType.sniff_unit simplifies the input alias and returns the unit associated with the
 // specified alias. It returns nil if the unit with such alias is not found.
-function (ut: UnitType_inner).sniff_unit(mutable unit: string) -> &UnitType {
-    unit = strings::to_lower(unit)
-    if unit.length() > 2 {
-        unit = strings::trim_suffix(unit, "s")
+function (ut: UnitType_inner).sniff_unit(mutable unit_val: string) -> &UnitType {
+    unit_val = strings::to_lower(unit_val)
+    if unit_val.length() > 2 {
+        unit_val = strings::trim_suffix(unit_val, "s")
     }
-    return ut.find_by_alias(unit)
+    return ut.find_by_alias(unit_val)
 }
 
 // UnitType.auto_scale takes in the value with units of the base unit and returns
@@ -233,17 +233,17 @@ function (ut: UnitType_inner).sniff_unit(mutable unit: string) -> &UnitType {
 // found.
 function (ut: UnitType_inner).auto_scale(value: float) -> (float, string, boolean) {
     let mutable f: float = 0.0
-    let mutable unit: string = ""
+    let mutable unit_val: string = ""
     for u in ut.units {
         if u.factor >= f and value / u.factor >= 1.0 {
             f = u.factor
-            unit = u.canonical_name
+            unit_val = u.canonical_name
         }
     }
     if f == 0 {
         return (0, "", false)
     }
-    return (value / f, unit, true)
+    return (value / f, unit_val, true)
 }
 
 // UnitType.convert_unit converts a value from the fromUnit to the toUnit, autoscaling

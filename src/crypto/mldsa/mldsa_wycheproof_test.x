@@ -30,12 +30,12 @@ export function test_verify_wycheproof(mutable t: &testing::T) {
                     let (mutable pub, mutable err) = mldsa::new_public_key(params, public_key)
                     if err != nil {
                         if should_pass {
-                            t.common.fatalf("NewPublicKey: %v", err)
+                            t.fatalf("NewPublicKey: %v", err)
                         }
                         return
                     }
                     if not bytes::equal(pub.bytes(), public_key) {
-                        t.common.errorf("public key roundtrip mismatch")
+                        t.errorf("public key roundtrip mismatch")
                     }
                     let msg = wycheproof::must_decode_hex(tv.msg)
                     let sig = wycheproof::must_decode_hex(tv.sig)
@@ -45,10 +45,10 @@ export function test_verify_wycheproof(mutable t: &testing::T) {
                     }
                     err = mldsa::verify(pub, msg, sig, opts)
                     if should_pass and err != nil {
-                        t.common.errorf("Verify: %v", err)
+                        t.errorf("Verify: %v", err)
                     }
                     if not should_pass and err == nil {
-                        t.common.errorf("Verify should have failed")
+                        t.errorf("Verify should have failed")
                     }
                 })
             }
@@ -80,15 +80,15 @@ export function test_sign_seed_wycheproof(mutable t: &testing::T) {
                     let (mutable priv, err) = mldsa::new_private_key(params, seed)
                     if err != nil {
                         if should_pass {
-                            t.common.fatalf("NewPrivateKey: %v", err)
+                            t.fatalf("NewPrivateKey: %v", err)
                         }
                         return
                     }
                     if expected_public_key != nil and not bytes::equal(priv.public_key().bytes(), expected_public_key) {
-                        t.common.fatalf("public key mismatch")
+                        t.fatalf("public key mismatch")
                     }
                     if slices::contains(tv.flags, "Randomized") {
-                        t.common.skipf("randomized signatures not supported with public API")
+                        t.skipf("randomized signatures not supported with public API")
                     }
                     run_sign_test(t, priv, tv, should_pass)
                 })
@@ -98,7 +98,7 @@ export function test_sign_seed_wycheproof(mutable t: &testing::T) {
 }
 
 function run_sign_test(mutable t: &testing::T, mutable priv: &mldsa::PrivateKey, tv: wycheproof::MlDsaSignTestVector, should_pass: boolean) {
-    t.common.helper()
+    t.helper()
     let mutable msg: [byte] = nil
     let mutable μ: [byte] = nil
     let mutable opts = &mldsa::Options {}
@@ -112,7 +112,7 @@ function run_sign_test(mutable t: &testing::T, mutable priv: &mldsa::PrivateKey,
         μ = wycheproof::must_decode_hex(*tv.mu)
     }
     if msg == nil and μ == nil {
-        t.common.fatalf("test vector has neither msg nor mu")
+        t.fatalf("test vector has neither msg nor mu")
     }
     let mutable sig_msg: [byte] = nil
     let mutable sig_mu: [byte] = nil
@@ -127,13 +127,13 @@ function run_sign_test(mutable t: &testing::T, mutable priv: &mldsa::PrivateKey,
     for e in [err_msg, err_mu] {
         if e != nil {
             if should_pass {
-                t.common.fatalf("Sign: %v", e)
+                t.fatalf("Sign: %v", e)
             }
             return
         }
     }
     if not should_pass {
-        t.common.errorf("Sign unexpectedly succeeded")
+        t.errorf("Sign unexpectedly succeeded")
         return
     }
     let expected_sig = wycheproof::must_decode_hex(tv.sig)
@@ -142,17 +142,17 @@ function run_sign_test(mutable t: &testing::T, mutable priv: &mldsa::PrivateKey,
         sig = sig_mu
     }
     if sig_msg != nil and sig_mu != nil and not bytes::equal(sig_msg, sig_mu) {
-        t.common.errorf("Sign(msg, ctx) and SignExternalMu(mu) disagree")
+        t.errorf("Sign(msg, ctx) and SignExternalMu(mu) disagree")
     }
     if not bytes::equal(sig, expected_sig) {
-        t.common.errorf("signature mismatch")
+        t.errorf("signature mismatch")
     }
     let pub = priv.public_key()
     if msg != nil {
         {
             let err = mldsa::verify(pub, msg, sig, opts)
             if err != nil {
-                t.common.errorf("Verify of own signature failed: %v", err)
+                t.errorf("Verify of own signature failed: %v", err)
             }
         }
     }
@@ -182,12 +182,12 @@ export function test_mldsa_sign_seed_randomized_wycheproof(mutable t: &testing::
                     let (mutable priv, err) = new_priv(seed)
                     if err != nil {
                         if should_pass {
-                            t.common.fatalf("NewPrivateKey: %v", err)
+                            t.fatalf("NewPrivateKey: %v", err)
                         }
                         return
                     }
                     if expected_public_key != nil and not bytes::equal(priv.public_key().bytes(), expected_public_key) {
-                        t.common.fatalf("public key mismatch")
+                        t.fatalf("public key mismatch")
                     }
                     run_randomized_sign_test(t, priv, tv, should_pass)
                 })
@@ -197,7 +197,7 @@ export function test_mldsa_sign_seed_randomized_wycheproof(mutable t: &testing::
 }
 
 function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &internalmldsa::PrivateKey, tv: wycheproof::MlDsaSignTestVector, should_pass: boolean) {
-    t.common.helper()
+    t.helper()
     let mutable msg: [byte] = nil
     let mutable μ: [byte] = nil
     let mutable ctx: string = ""
@@ -215,7 +215,7 @@ function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &interna
         rnd = wycheproof::must_decode_hex(*tv.rnd)
     }
     if msg == nil and μ == nil {
-        t.common.fatalf("test vector has neither msg nor mu")
+        t.fatalf("test vector has neither msg nor mu")
     }
     let mutable sig_msg: [byte] = nil
     let mutable sig_mu: [byte] = nil
@@ -230,13 +230,13 @@ function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &interna
     for e in [err_msg, err_mu] {
         if e != nil {
             if should_pass {
-                t.common.fatalf("Sign: %v", e)
+                t.fatalf("Sign: %v", e)
             }
             return
         }
     }
     if not should_pass {
-        t.common.errorf("Sign unexpectedly succeeded")
+        t.errorf("Sign unexpectedly succeeded")
         return
     }
     let expected_sig = wycheproof::must_decode_hex(tv.sig)
@@ -245,17 +245,17 @@ function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &interna
         sig = sig_mu
     }
     if sig_msg != nil and sig_mu != nil and not bytes::equal(sig_msg, sig_mu) {
-        t.common.errorf("Sign(msg, ctx) and SignExternalMu(mu) disagree")
+        t.errorf("Sign(msg, ctx) and SignExternalMu(mu) disagree")
     }
     if not bytes::equal(sig, expected_sig) {
-        t.common.errorf("signature mismatch")
+        t.errorf("signature mismatch")
     }
     let pub = priv.public_key()
     if msg != nil {
         {
             let err = internalmldsa::verify(pub, msg, sig, ctx)
             if err != nil {
-                t.common.errorf("Verify of own signature failed: %v", err)
+                t.errorf("Verify of own signature failed: %v", err)
             }
         }
     }
@@ -263,7 +263,7 @@ function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &interna
         {
             let err = internalmldsa::verify_external_mu(pub, μ, sig)
             if err != nil {
-                t.common.errorf("VerifyExternalMu of own signature failed: %v", err)
+                t.errorf("VerifyExternalMu of own signature failed: %v", err)
             }
         }
     }
@@ -293,12 +293,12 @@ export function test_mldsa_no_seed_wycheproof(mutable t: &testing::T) {
                     let (mutable priv, err) = internalmldsa::testing_only_new_private_key_from_semi_expanded(private_key)
                     if err != nil {
                         if should_pass {
-                            t.common.fatalf("TestingOnlyNewPrivateKeyFromSemiExpanded: %v", err)
+                            t.fatalf("TestingOnlyNewPrivateKeyFromSemiExpanded: %v", err)
                         }
                         return
                     }
                     if expected_public_key != nil and not bytes::equal(priv.public_key().bytes(), expected_public_key) {
-                        t.common.fatalf("public key mismatch")
+                        t.fatalf("public key mismatch")
                     }
                 })
             }
@@ -333,6 +333,6 @@ function new_private_key_from_seed_fn(mutable t: &testing::T, algorithm: string)
             return internalmldsa::new_private_key87
         }
     }
-    t.common.fatalf("unknown algorithm: %s", algorithm)
+    t.fatalf("unknown algorithm: %s", algorithm)
     return nil
 }

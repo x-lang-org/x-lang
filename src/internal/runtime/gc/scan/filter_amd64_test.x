@@ -8,10 +8,12 @@ module scan_test
 
 import internal.runtime.gc.scan
 import testing
+import unsafe as _
 
+//go:linkname test_filter_nil_avx512 internal/runtime/gc/scan.TestFilterNilAVX512
 export function test_filter_nil_avx512(mutable t: &testing::T) {
     if not scan::can_avx512() {
-        t.common.skip("AVX512 is required for TestFilterNilAVX512")
+        t.skip("AVX512 is required for TestFilterNilAVX512")
     }
     run_test_filter_nil(t, scan::filter_nil_avx512)
 }

@@ -125,29 +125,29 @@ export function test_split_shift_const(mutable t: &testing::T) {
                 let got = c
                 let want = test.want_imm
                 if got != want {
-                    t.common.errorf("Got immediate %d, want %d", got, want)
+                    t.errorf("Got immediate %d, want %d", got, want)
                 }
             }
             {
                 let got = l
                 let want = test.want_lsh
                 if got != want {
-                    t.common.errorf("Got left shift %d, want %d", got, want)
+                    t.errorf("Got left shift %d, want %d", got, want)
                 }
             }
             {
                 let got = r
                 let want = test.want_rsh
                 if got != want {
-                    t.common.errorf("Got right shift %d, want %d", got, want)
+                    t.errorf("Got right shift %d, want %d", got, want)
                 }
             }
             when {
                 not ok and test.want_ok => {
-                    t.common.error("Failed to split shift constant, want success")
+                    t.error("Failed to split shift constant, want success")
                 }
                 ok and not test.want_ok => {
-                    t.common.error("Successfully split shift constant, want failure")
+                    t.error("Successfully split shift constant, want failure")
                 }
             }
             if not ok or ok != test.want_ok {
@@ -159,7 +159,7 @@ export function test_split_shift_const(mutable t: &testing::T) {
                 v = (((test.want_imm as int32 as uint64) << l) >> r) as int64
             }
             if v != test.v {
-                t.common.errorf("Got v = %d (%x), want v = %d (%x)", v, v, test.v, test.v)
+                t.errorf("Got v = %d (%x), want v = %d (%x)", v, v, test.v, test.v)
             }
         })
     }

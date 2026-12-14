@@ -20,14 +20,14 @@ export function test_inl_score_adj_flag_parse(mutable t: &testing::T) {
     ]
     for scenario in scenarios {
         let err = parse_score_adj(scenario.value)
-        t.common.logf("for value=%q err is %v\n", scenario.value, err)
+        t.logf("for value=%q err is %v\n", scenario.value, err)
         if scenario.expok {
             if err != nil {
-                t.common.errorf("expected parseScoreAdj(%s) ok, got err %v", scenario.value, err)
+                t.errorf("expected parseScoreAdj(%s) ok, got err %v", scenario.value, err)
             }
         } else {
             if err == nil {
-                t.common.errorf("expected parseScoreAdj(%s) failure, got success", scenario.value)
+                t.errorf("expected parseScoreAdj(%s) failure, got success", scenario.value)
             }
         }
     }

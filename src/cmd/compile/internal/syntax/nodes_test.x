@@ -224,26 +224,26 @@ function test_pos_inner(mutable t: &testing::T, list: [Test], prefix: string, su
     for test in list {
         let (src, index) = strip_at(prefix + test.snippet + suffix)
         if index < 0 {
-            t.common.errorf("missing @: %s (%s)", src, test.nodetyp)
+            t.errorf("missing @: %s (%s)", src, test.nodetyp)
             continue
         }
         let (file, err) = parse(nil, strings::new_reader(src), nil, nil, 0)
         if err != nil {
-            t.common.errorf("parse error: %s: %v (%s)", src, err, test.nodetyp)
+            t.errorf("parse error: %s: %v (%s)", src, err, test.nodetyp)
             continue
         }
         let node = extract(file)
         {
             let typ = type_of(node)
             if typ != test.nodetyp {
-                t.common.errorf("type error: %s: type = %s, want %s", src, typ, test.nodetyp)
+                t.errorf("type error: %s: type = %s, want %s", src, typ, test.nodetyp)
                 continue
             }
         }
         {
             let pos = node.pos().col() as integer
             if pos != index + COLBASE {
-                t.common.errorf("pos error: %s: pos = %d, want %d (%s)", src, pos, index + COLBASE, test.nodetyp)
+                t.errorf("pos error: %s: pos = %d, want %d (%s)", src, pos, index + COLBASE, test.nodetyp)
                 continue
             }
         }

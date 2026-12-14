@@ -3,8 +3,9 @@
 // Translated from go1.27.5 src/cmd/internal/obj/arm64/anames.go
 module arm64
 
-import cmd.internal.obj
+import unsafe as _
 
+//go:linkname anames cmd/internal/obj/arm64.Anames
 export let mutable anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "ADC", "ADCS", "ADCSW", "ADCW",
     "ADD", "ADDS", "ADDSW", "ADDW", "ADR", "ADRP", "AESD", "AESE", "AESIMC", "AESMC", "AND",

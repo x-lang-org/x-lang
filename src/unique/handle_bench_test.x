@@ -43,9 +43,9 @@ function benchmark_make_inner(mutable b: &testing::B, test_data: [string]) {
     runtime::gc()
 }
 
-let mutable test_data: [string; 128] = ([string; 128])::zero()
+let mutable test_data: [string; 128]
 
-let mutable test_data_large: [string; 131072] = ([string; 131072])::zero()
+let mutable test_data_large: [string; 128 << 10]
 
 function init() {
     for i in 0..<test_data.length() {

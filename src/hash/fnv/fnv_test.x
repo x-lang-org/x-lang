@@ -85,17 +85,17 @@ export function test_golden128a(t: &testing::T) {
 function test_golden(mutable t: &testing::T, hash: hash::Hash, gold: [Golden]) {
     for g in gold {
         hash.reset()
-        let (done, error) = hash.write(g.in as [byte])
-        if error != nil {
-            t.common.fatalf("write error: %s", error)
+        let (done, error_val) = hash.write(g.in as [byte])
+        if error_val != nil {
+            t.fatalf("write error: %s", error_val)
         }
         if done != g.in.length() {
-            t.common.fatalf("wrote only %d out of %d bytes", done, g.in.length())
+            t.fatalf("wrote only %d out of %d bytes", done, g.in.length())
         }
         {
             let actual = hash.sum(nil)
             if not bytes::equal(g.out, actual) {
-                t.common.errorf("hash(%q) = 0x%x want 0x%x", g.in, actual, g.out)
+                t.errorf("hash(%q) = 0x%x want 0x%x", g.in, actual, g.out)
             }
         }
     }
@@ -123,28 +123,28 @@ export function test_golden_marshal(mutable t: &testing::T) {
                 io::write_string(h, g.in[..<g.in.length() / 2])
                 let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
                 if err != nil {
-                    t.common.errorf("could not marshal: %v", err)
+                    t.errorf("could not marshal: %v", err)
                     continue
                 }
                 let mutable state_append: [byte] = nil
                 (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
                 if err != nil {
-                    t.common.errorf("could not marshal: %v", err)
+                    t.errorf("could not marshal: %v", err)
                     continue
                 }
                 state_append = state_append[4..]
                 if state as string != g.half_state {
-                    t.common.errorf("checksum(%q) state = %q, want %q", g.in, state, g.half_state)
+                    t.errorf("checksum(%q) state = %q, want %q", g.in, state, g.half_state)
                     continue
                 }
                 if state_append as string != g.half_state {
-                    t.common.errorf("checksum(%q) state = %q, want %q", g.in, state_append, g.half_state)
+                    t.errorf("checksum(%q) state = %q, want %q", g.in, state_append, g.half_state)
                     continue
                 }
                 {
                     let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                     if err != nil {
-                        t.common.errorf("could not unmarshal: %v", err)
+                        t.errorf("could not unmarshal: %v", err)
                         continue
                     }
                 }
@@ -154,7 +154,7 @@ export function test_golden_marshal(mutable t: &testing::T) {
                     let actual = h.sum(nil)
                     let actual2 = h2.sum(nil)
                     if not bytes::equal(actual, actual2) {
-                        t.common.errorf("hash(%q) = 0x%x != marshaled 0x%x", g.in, actual, actual2)
+                        t.errorf("hash(%q) = 0x%x != marshaled 0x%x", g.in, actual, actual2)
                     }
                 }
             }
@@ -193,13 +193,13 @@ function test_integrity(mutable t: &testing::T, h: hash::Hash) {
     {
         let size = h.size()
         if size != sum.length() {
-            t.common.fatalf("Size()=%d but len(Sum())=%d", size, sum.length())
+            t.fatalf("Size()=%d but len(Sum())=%d", size, sum.length())
         }
     }
     {
         let a = h.sum(nil)
         if not bytes::equal(sum, a) {
-            t.common.fatalf("first Sum()=0x%x, second Sum()=0x%x", sum, a)
+            t.fatalf("first Sum()=0x%x, second Sum()=0x%x", sum, a)
         }
     }
     h.reset()
@@ -207,7 +207,7 @@ function test_integrity(mutable t: &testing::T, h: hash::Hash) {
     {
         let a = h.sum(nil)
         if not bytes::equal(sum, a) {
-            t.common.fatalf("Sum()=0x%x, but after Reset() Sum()=0x%x", sum, a)
+            t.fatalf("Sum()=0x%x, but after Reset() Sum()=0x%x", sum, a)
         }
     }
     h.reset()
@@ -216,20 +216,20 @@ function test_integrity(mutable t: &testing::T, h: hash::Hash) {
     {
         let a = h.sum(nil)
         if not bytes::equal(sum, a) {
-            t.common.fatalf("Sum()=0x%x, but with partial writes, Sum()=0x%x", sum, a)
+            t.fatalf("Sum()=0x%x, but with partial writes, Sum()=0x%x", sum, a)
         }
     }
     when h.size() is {
         4 => {
             let sum32 = (assert_as<hash::Hash32>(h)).sum32()
             if sum32 != binary::big_endian.uint32(sum) {
-                t.common.fatalf("Sum()=0x%x, but Sum32()=0x%x", sum, sum32)
+                t.fatalf("Sum()=0x%x, but Sum32()=0x%x", sum, sum32)
             }
         }
         8 => {
             let sum64 = (assert_as<hash::Hash64>(h)).sum64()
             if sum64 != binary::big_endian.uint64(sum) {
-                t.common.fatalf("Sum()=0x%x, but Sum64()=0x%x", sum, sum64)
+                t.fatalf("Sum()=0x%x, but Sum64()=0x%x", sum, sum64)
             }
         }
         16 => {

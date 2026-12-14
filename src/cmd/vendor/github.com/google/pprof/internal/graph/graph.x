@@ -702,10 +702,10 @@ function default_label_format(v: int64, key: string) -> string {
     return strconv::format_int(v, 10)
 }
 
-function (mutable m: TagMap).find_or_add_tag(label: string, unit: string, value: int64) -> &Tag {
+function (mutable m: TagMap).find_or_add_tag(label: string, unit_val: string, value: int64) -> &Tag {
     let mutable l = m[label]
     if l == nil {
-        l = &Tag { name: label, unit: unit, value: value }
+        l = &Tag { name: label, unit: unit_val, value: value }
         m[label] = l
     }
     return l

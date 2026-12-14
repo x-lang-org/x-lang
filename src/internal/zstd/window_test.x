@@ -70,7 +70,7 @@ function test_window_inner(mutable t: &testing::T, size: integer, a: [byte], b: 
         tail = tail[tail.length() - size..]
     }
     if w.len() != tail.length() as uint32 {
-        t.common.errorf("wrong data length: got: %d, want: %d", w.len(), tail.length())
+        t.errorf("wrong data length: got: %d, want: %d", w.len(), tail.length())
     }
     let mutable from: uint32 = 0
     let mutable to: uint32 = 0
@@ -83,7 +83,7 @@ function test_window_inner(mutable t: &testing::T, size: integer, a: [byte], b: 
                     let got = w.append_to(nil, from, to)
                     let want = tail[from..<to]
                     if not bytes::equal(got, want) {
-                        t.common.errorf("wrong data at [%d:%d]: got %q, want %q", from, to, got, want)
+                        t.errorf("wrong data at [%d:%d]: got %q, want %q", from, to, got, want)
                     }
                     to += 1
                 }

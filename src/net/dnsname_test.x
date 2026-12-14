@@ -55,7 +55,7 @@ export function test_dns_name(mutable t: &testing::T) {
     concurrently { emit_dns_name_test(ch) }
     for tc in ch {
         if is_domain_name(tc.name) != tc.result {
-            t.common.errorf("isDomainName(%q) = %v; want %v", tc.name, not tc.result, tc.result)
+            t.errorf("isDomainName(%q) = %v; want %v", tc.name, not tc.result, tc.result)
         }
     }
 }
@@ -68,7 +68,7 @@ export function benchmark_dns_name(mutable b: &testing::B) {
         while n < b.n {
             for tc in benchmarks {
                 if is_domain_name(tc.name) != tc.result {
-                    b.common.errorf("isDomainName(%q) = %v; want %v", tc.name, not tc.result, tc.result)
+                    b.errorf("isDomainName(%q) = %v; want %v", tc.name, not tc.result, tc.result)
                 }
             }
             n += 1

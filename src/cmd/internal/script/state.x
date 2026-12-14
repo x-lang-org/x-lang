@@ -12,7 +12,7 @@ import internal.txtar
 import io
 import io.fs
 import os
-import os.exec
+import os.exec as exec_pkg
 import path.filepath
 import regexp
 import strings
@@ -74,8 +74,8 @@ export function new_state(mutable ctx: context::Context, workdir: string, initia
 // Close returns a non-nil error.
 export function (mutable s: &State).close_and_wait(log: io::Writer) -> Error {
     s.cancel()
-    let (wait, mutable err) = wait().run(s)
-    if wait != nil {
+    let (wait_1, mutable err) = wait().run(s)
+    if wait_1 != nil {
         panic("script: internal error: Wait unexpectedly returns its own WaitFunc")
     }
     {
@@ -214,7 +214,7 @@ export function (s: &State).stderr() -> string {
 // later values and any required system variables defined.
 // If env is nil, cleanEnv copies the environment from os.Environ().
 function clean_env(env: [string], pwd: string) -> [string] {
-    let mutable cmd = &exec::Cmd { env: env }
+    let mutable cmd = &exec_pkg::Cmd { env: env }
     cmd.dir = pwd
     return cmd.environ()
 }

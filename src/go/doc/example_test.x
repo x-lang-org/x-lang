@@ -23,20 +23,20 @@ export function test_examples(mutable t: &testing::T) {
     let dir = filepath::join("testdata", "examples")
     let (filenames, err) = filepath::glob(filepath::join(dir, "*.go"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for filename in filenames {
         t.run(strings::trim_suffix(filepath::base(filename), ".go"), function(mutable t: &testing::T) {
             let fset = token::new_file_set()
             let (ast_file, mutable err) = parser::parse_file(fset, filename, nil, parser::PARSE_COMMENTS)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let golden_filename = strings::trim_suffix(filename, ".go") + ".golden"
             let mutable archive: &txtar::Archive = nil
             (archive, err) = txtar::parse_file(golden_filename)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable golden = ({string: string})::new()
             for f in archive.files {
@@ -58,11 +58,11 @@ export function test_examples(mutable t: &testing::T) {
             for (section_name, want) in golden {
                 let (name, kind, found) = strings::cut(section_name, ".")
                 if not found {
-                    t.common.fatalf("bad section name %q, want EXAMPLE_NAME.KIND", section_name)
+                    t.fatalf("bad section name %q, want EXAMPLE_NAME.KIND", section_name)
                 }
                 let ex = examples[name]
                 if ex == nil {
-                    t.common.fatalf("no example named %q", name)
+                    t.fatalf("no example named %q", name)
                 }
                 let mutable got: string = ""
                 when kind is {
@@ -73,11 +73,11 @@ export function test_examples(mutable t: &testing::T) {
                         got = strings::trim_space(ex.output)
                     }
                     _ => {
-                        t.common.fatalf("bad section kind %q", kind)
+                        t.fatalf("bad section kind %q", kind)
                     }
                 }
                 if got != want {
-                    t.common.errorf("%s mismatch:\n%s", section_name, diff::diff("want", want as [byte], "got", got as [byte]))
+                    t.errorf("%s mismatch:\n%s", section_name, diff::diff("want", want as [byte], "got", got as [byte]))
                 }
             }
         })
@@ -85,7 +85,7 @@ export function test_examples(mutable t: &testing::T) {
 }
 
 function format_file(mutable t: &testing::T, fset: &token::FileSet, n: &ast::File) -> string {
-    t.common.helper()
+    t.helper()
     if n == nil {
         return "<nil>"
     }
@@ -93,7 +93,7 @@ function format_file(mutable t: &testing::T, fset: &token::FileSet, n: &ast::Fil
     {
         let err = format::node(&buf, fset, n)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     return buf.string()
@@ -124,7 +124,7 @@ export function test_classify_examples(mutable t: &testing::T) {
     let files: [&ast::File] = [must_parse(fset, "src.go", SRC), must_parse(fset, "src_test.go", TEST)]
     let (p, err) = doc::new_from_files(fset, files, "example.com/p")
     if err != nil {
-        t.common.fatalf("doc.NewFromFiles: %v", err)
+        t.fatalf("doc.NewFromFiles: %v", err)
     }
     let mutable got = ({string: [string]})::new()
     got[""] = example_names(p.examples)
@@ -159,12 +159,12 @@ export function test_classify_examples(mutable t: &testing::T) {
     }
     for id in got.keys() {
         if not reflect::deep_equal(got[id], want[id]) {
-            t.common.errorf("classification mismatch for %q:\ngot  %q\nwant %q", id, got[id], want[id])
+            t.errorf("classification mismatch for %q:\ngot  %q\nwant %q", id, got[id], want[id])
         }
         want.remove(id)
     }
     if want.length() > 0 {
-        t.common.errorf("did not find:\n%q", want)
+        t.errorf("did not find:\n%q", want)
     }
 }
 

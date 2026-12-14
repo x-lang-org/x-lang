@@ -6,6 +6,7 @@ module archsimd
 
 import unsafe
 
+//go:linkname pa_int8x16 simd/archsimd.paInt8x16
 // pa_int8x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -14,6 +15,7 @@ function pa_int8x16(mutable s: [int8]) -> &[int8; 16] {
     return (&s[0]) as unsafe::Pointer as &[int8; 16]
 }
 
+//go:linkname pa_int16x8 simd/archsimd.paInt16x8
 // pa_int16x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -22,6 +24,7 @@ function pa_int16x8(mutable s: [int16]) -> &[int16; 8] {
     return (&s[0]) as unsafe::Pointer as &[int16; 8]
 }
 
+//go:linkname pa_int32x4 simd/archsimd.paInt32x4
 // pa_int32x4 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -30,6 +33,7 @@ function pa_int32x4(mutable s: [int32]) -> &[int32; 4] {
     return (&s[0]) as unsafe::Pointer as &[int32; 4]
 }
 
+//go:linkname pa_int64x2 simd/archsimd.paInt64x2
 // pa_int64x2 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -38,6 +42,7 @@ function pa_int64x2(mutable s: [int64]) -> &[int64; 2] {
     return (&s[0]) as unsafe::Pointer as &[int64; 2]
 }
 
+//go:linkname pa_uint8x16 simd/archsimd.paUint8x16
 // pa_uint8x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -46,6 +51,7 @@ function pa_uint8x16(mutable s: [uint8]) -> &[uint8; 16] {
     return (&s[0]) as unsafe::Pointer as &[uint8; 16]
 }
 
+//go:linkname pa_uint16x8 simd/archsimd.paUint16x8
 // pa_uint16x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -54,6 +60,7 @@ function pa_uint16x8(mutable s: [uint16]) -> &[uint16; 8] {
     return (&s[0]) as unsafe::Pointer as &[uint16; 8]
 }
 
+//go:linkname pa_uint32x4 simd/archsimd.paUint32x4
 // pa_uint32x4 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -62,6 +69,7 @@ function pa_uint32x4(mutable s: [uint32]) -> &[uint32; 4] {
     return (&s[0]) as unsafe::Pointer as &[uint32; 4]
 }
 
+//go:linkname pa_uint64x2 simd/archsimd.paUint64x2
 // pa_uint64x2 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -70,6 +78,7 @@ function pa_uint64x2(mutable s: [uint64]) -> &[uint64; 2] {
     return (&s[0]) as unsafe::Pointer as &[uint64; 2]
 }
 
+//go:linkname pa_float32x4 simd/archsimd.paFloat32x4
 // pa_float32x4 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -78,6 +87,7 @@ function pa_float32x4(mutable s: [float32]) -> &[float32; 4] {
     return (&s[0]) as unsafe::Pointer as &[float32; 4]
 }
 
+//go:linkname pa_float64x2 simd/archsimd.paFloat64x2
 // pa_float64x2 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -86,6 +96,7 @@ function pa_float64x2(mutable s: [float]) -> &[float; 2] {
     return (&s[0]) as unsafe::Pointer as &[float; 2]
 }
 
+//go:linkname pa_int8x32 simd/archsimd.paInt8x32
 // pa_int8x32 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -94,6 +105,7 @@ function pa_int8x32(mutable s: [int8]) -> &[int8; 32] {
     return (&s[0]) as unsafe::Pointer as &[int8; 32]
 }
 
+//go:linkname pa_int16x16 simd/archsimd.paInt16x16
 // pa_int16x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -102,6 +114,7 @@ function pa_int16x16(mutable s: [int16]) -> &[int16; 16] {
     return (&s[0]) as unsafe::Pointer as &[int16; 16]
 }
 
+//go:linkname pa_int32x8 simd/archsimd.paInt32x8
 // pa_int32x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -110,6 +123,7 @@ function pa_int32x8(mutable s: [int32]) -> &[int32; 8] {
     return (&s[0]) as unsafe::Pointer as &[int32; 8]
 }
 
+//go:linkname pa_int64x4 simd/archsimd.paInt64x4
 // pa_int64x4 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -118,6 +132,7 @@ function pa_int64x4(mutable s: [int64]) -> &[int64; 4] {
     return (&s[0]) as unsafe::Pointer as &[int64; 4]
 }
 
+//go:linkname pa_uint8x32 simd/archsimd.paUint8x32
 // pa_uint8x32 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -126,6 +141,7 @@ function pa_uint8x32(mutable s: [uint8]) -> &[uint8; 32] {
     return (&s[0]) as unsafe::Pointer as &[uint8; 32]
 }
 
+//go:linkname pa_uint16x16 simd/archsimd.paUint16x16
 // pa_uint16x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -134,6 +150,7 @@ function pa_uint16x16(mutable s: [uint16]) -> &[uint16; 16] {
     return (&s[0]) as unsafe::Pointer as &[uint16; 16]
 }
 
+//go:linkname pa_uint32x8 simd/archsimd.paUint32x8
 // pa_uint32x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -142,6 +159,7 @@ function pa_uint32x8(mutable s: [uint32]) -> &[uint32; 8] {
     return (&s[0]) as unsafe::Pointer as &[uint32; 8]
 }
 
+//go:linkname pa_uint64x4 simd/archsimd.paUint64x4
 // pa_uint64x4 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -150,6 +168,7 @@ function pa_uint64x4(mutable s: [uint64]) -> &[uint64; 4] {
     return (&s[0]) as unsafe::Pointer as &[uint64; 4]
 }
 
+//go:linkname pa_float32x8 simd/archsimd.paFloat32x8
 // pa_float32x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -158,6 +177,7 @@ function pa_float32x8(mutable s: [float32]) -> &[float32; 8] {
     return (&s[0]) as unsafe::Pointer as &[float32; 8]
 }
 
+//go:linkname pa_float64x4 simd/archsimd.paFloat64x4
 // pa_float64x4 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -166,6 +186,7 @@ function pa_float64x4(mutable s: [float]) -> &[float; 4] {
     return (&s[0]) as unsafe::Pointer as &[float; 4]
 }
 
+//go:linkname pa_int8x64 simd/archsimd.paInt8x64
 // pa_int8x64 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -174,6 +195,7 @@ function pa_int8x64(mutable s: [int8]) -> &[int8; 64] {
     return (&s[0]) as unsafe::Pointer as &[int8; 64]
 }
 
+//go:linkname pa_int16x32 simd/archsimd.paInt16x32
 // pa_int16x32 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -182,6 +204,7 @@ function pa_int16x32(mutable s: [int16]) -> &[int16; 32] {
     return (&s[0]) as unsafe::Pointer as &[int16; 32]
 }
 
+//go:linkname pa_int32x16 simd/archsimd.paInt32x16
 // pa_int32x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -190,6 +213,7 @@ function pa_int32x16(mutable s: [int32]) -> &[int32; 16] {
     return (&s[0]) as unsafe::Pointer as &[int32; 16]
 }
 
+//go:linkname pa_int64x8 simd/archsimd.paInt64x8
 // pa_int64x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -198,6 +222,7 @@ function pa_int64x8(mutable s: [int64]) -> &[int64; 8] {
     return (&s[0]) as unsafe::Pointer as &[int64; 8]
 }
 
+//go:linkname pa_uint8x64 simd/archsimd.paUint8x64
 // pa_uint8x64 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -206,6 +231,7 @@ function pa_uint8x64(mutable s: [uint8]) -> &[uint8; 64] {
     return (&s[0]) as unsafe::Pointer as &[uint8; 64]
 }
 
+//go:linkname pa_uint16x32 simd/archsimd.paUint16x32
 // pa_uint16x32 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -214,6 +240,7 @@ function pa_uint16x32(mutable s: [uint16]) -> &[uint16; 32] {
     return (&s[0]) as unsafe::Pointer as &[uint16; 32]
 }
 
+//go:linkname pa_uint32x16 simd/archsimd.paUint32x16
 // pa_uint32x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -222,6 +249,7 @@ function pa_uint32x16(mutable s: [uint32]) -> &[uint32; 16] {
     return (&s[0]) as unsafe::Pointer as &[uint32; 16]
 }
 
+//go:linkname pa_uint64x8 simd/archsimd.paUint64x8
 // pa_uint64x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -230,6 +258,7 @@ function pa_uint64x8(mutable s: [uint64]) -> &[uint64; 8] {
     return (&s[0]) as unsafe::Pointer as &[uint64; 8]
 }
 
+//go:linkname pa_float32x16 simd/archsimd.paFloat32x16
 // pa_float32x16 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.
@@ -238,6 +267,7 @@ function pa_float32x16(mutable s: [float32]) -> &[float32; 16] {
     return (&s[0]) as unsafe::Pointer as &[float32; 16]
 }
 
+//go:linkname pa_float64x8 simd/archsimd.paFloat64x8
 // pa_float64x8 returns a type-unsafe pointer to array that can
 // only be used with partial load/store operations that only
 // access the known-safe portions of the array.

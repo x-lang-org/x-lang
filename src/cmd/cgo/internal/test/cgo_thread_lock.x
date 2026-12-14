@@ -38,7 +38,7 @@ function test_thread_lock(mutable t: &testing::T) {
         let mutable i = 0
         while i < 1000 {
             if not c::ctid() {
-                t.common.fatalf("cgo has not locked OS thread")
+                t.fatalf("cgo has not locked OS thread")
             }
             i += 1
         }

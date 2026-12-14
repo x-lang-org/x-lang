@@ -5,10 +5,15 @@
 // Translated from go1.27.5 src/math/tanh.go
 module math
 
-let tanh_p: [float; 3] = [-9.64399179425052238628e-1, -9.92877231001918586564e1, -1.61468768441708447952e3]
+import unsafe as _
 
-let tanh_q: [float; 3] = [1.12811678491632931402e2, 2.23548839060100448583e3, 4.84406305325125486048e3]
+//go:linkname tanh_p math.tanhP
+let tanh_p = ([float; 3]) { -9.64399179425052238628e-1, -9.92877231001918586564e1, -1.61468768441708447952e3 }
 
+//go:linkname tanh_q math.tanhQ
+let tanh_q = ([float; 3]) { 1.12811678491632931402e2, 2.23548839060100448583e3, 4.84406305325125486048e3 }
+
+//go:linkname tanh math.Tanh
 // tanh returns the hyperbolic tangent of x.
 // Special cases are:
 // Tanh(±0) = ±0
@@ -21,6 +26,7 @@ export function tanh(x: float) -> float {
     return tanh_inner(x)
 }
 
+//go:linkname tanh_inner math.tanh
 function tanh_inner(x: float) -> float {
     const MAXLOG = 8.8029691931113054295988e+01
     let mutable z = abs(x)

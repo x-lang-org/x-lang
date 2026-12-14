@@ -414,7 +414,7 @@ export function (mutable u: &UnsafePointer).store(value: unsafe::Pointer) {
 }
 
 // provided by runtime
-//go:linkname storePointer
+//go:linkname store_pointer internal/runtime/atomic.storePointer
 extern function store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer)
 
 // UnsafePointer.compare_and_swap_no_wb atomically (with respect to other methods)
@@ -438,6 +438,7 @@ export function (mutable u: &UnsafePointer).compare_and_swap(old: unsafe::Pointe
     return cas_pointer(&u.value, old, new)
 }
 
+//go:linkname cas_pointer internal/runtime/atomic.casPointer
 extern function cas_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: unsafe::Pointer) -> boolean
 
 // Pointer is an atomic pointer of type *T.

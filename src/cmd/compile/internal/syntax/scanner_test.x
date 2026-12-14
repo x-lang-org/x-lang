@@ -28,7 +28,7 @@ export function test_smoke(mutable t: &testing::T) {
     for want in tokens {
         got.next()
         if got.tok != want {
-            t.common.errorf("%d:%d: got %s; want %s", got.line, got.col, got.tok, want)
+            t.errorf("%d:%d: got %s; want %s", got.line, got.col, got.tok, want)
             continue
         }
     }
@@ -39,27 +39,27 @@ export function test_tokens(mutable t: &testing::T) {
     let mutable got = Scanner {}
     for want in sample_tokens {
         got.init(strings::new_reader(want.src), function(line: uint, col: uint, msg: string) {
-            t.common.errorf("%s:%d:%d: %s", want.src, line, col, msg)
+            t.errorf("%s:%d:%d: %s", want.src, line, col, msg)
         }, 0)
         got.next()
         if got.tok != want.tok {
-            t.common.errorf("%s: got %s; want %s", want.src, got.tok, want.tok)
+            t.errorf("%s: got %s; want %s", want.src, got.tok, want.tok)
             continue
         }
         if (got.tok == NAME or got.tok == LITERAL) and got.lit != want.src {
-            t.common.errorf("%s: got %q; want %q", want.src, got.lit, want.src)
+            t.errorf("%s: got %q; want %q", want.src, got.lit, want.src)
         }
     }
 }
 
 export function test_scanner(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     let filename = *src_
     let (mutable src, err) = os::open(filename)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer src.close()
     let mutable s = Scanner {}
@@ -97,39 +97,39 @@ export function test_embedded_tokens(mutable t: &testing::T) {
     let mutable got = Scanner {}
     let mutable src: string = ""
     got.init(&buf, function(line: uint, col: uint, msg: string) {
-        t.common.fatalf("%s:%d:%d: %s", src, line, col, msg)
+        t.fatalf("%s:%d:%d: %s", src, line, col, msg)
     }, 0)
     got.next()
     for (i, want) in sample_tokens {
         src = want.src
         let mutable nlsemi = false
         if got.line - LINEBASE != i as uint {
-            t.common.errorf("%s: got line %d; want %d", src, got.line - LINEBASE, i)
+            t.errorf("%s: got line %d; want %d", src, got.line - LINEBASE, i)
         }
         if got.tok != want.tok {
-            t.common.errorf("%s: got tok %s; want %s", src, got.tok, want.tok)
+            t.errorf("%s: got tok %s; want %s", src, got.tok, want.tok)
             continue
         }
         when want.tok is {
             SEMI => {
                 if got.lit != "semicolon" {
-                    t.common.errorf("%s: got %s; want semicolon", src, got.lit)
+                    t.errorf("%s: got %s; want semicolon", src, got.lit)
                 }
             }
             NAME | LITERAL => {
                 if got.lit != want.src {
-                    t.common.errorf("%s: got lit %q; want %q", src, got.lit, want.src)
+                    t.errorf("%s: got lit %q; want %q", src, got.lit, want.src)
                     continue
                 }
                 nlsemi = true
             }
             OPERATOR | ASSIGN_OP | INC_OP => {
                 if got.op != want.op {
-                    t.common.errorf("%s: got op %s; want %s", src, got.op, want.op)
+                    t.errorf("%s: got op %s; want %s", src, got.op, want.op)
                     continue
                 }
                 if got.prec != want.prec {
-                    t.common.errorf("%s: got prec %d; want %d", src, got.prec, want.prec)
+                    t.errorf("%s: got prec %d; want %d", src, got.prec, want.prec)
                     continue
                 }
                 nlsemi = want.tok == INC_OP
@@ -141,21 +141,21 @@ export function test_embedded_tokens(mutable t: &testing::T) {
         if nlsemi {
             got.next()
             if got.tok != SEMI {
-                t.common.errorf("%s: got tok %s; want ;", src, got.tok)
+                t.errorf("%s: got tok %s; want ;", src, got.tok)
                 continue
             }
             if got.lit != "newline" {
-                t.common.errorf("%s: got %s; want newline", src, got.lit)
+                t.errorf("%s: got %s; want newline", src, got.lit)
             }
         }
         got.next()
     }
     if got.tok != EOF {
-        t.common.errorf("got %q; want _EOF", got.tok)
+        t.errorf("got %q; want _EOF", got.tok)
     }
 }
 
-let sample_tokens: [struct { tok: Token_inner, src: string, op: Operator, prec: integer }; 133] = [struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "x", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "X123", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "foo", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "Foo123", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "foo_bar", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "_", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "_foobar", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "a۰۱۸", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "foo६४", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } {
+let sample_tokens = ([struct { tok: Token_inner, src: string, op: Operator, prec: integer }; 133]) { struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "x", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "X123", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "foo", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "Foo123", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "foo_bar", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "_", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "_foobar", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "a۰۱۸", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: NAME, src: "foo६४", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } {
     tok: NAME,
     src: "bar９８７６",
     op: 0,
@@ -405,7 +405,7 @@ let sample_tokens: [struct { tok: Token_inner, src: string, op: Operator, prec: 
     src: "interface",
     op: 0,
     prec: 0,
-}, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: MAP, src: "map", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: PACKAGE, src: "package", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: RANGE, src: "range", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: RETURN, src: "return", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: SELECT, src: "select", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: STRUCT, src: "struct", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: SWITCH, src: "switch", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: TYPE, src: "type", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: VAR, src: "var", op: 0, prec: 0 }]
+}, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: MAP, src: "map", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: PACKAGE, src: "package", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: RANGE, src: "range", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: RETURN, src: "return", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: SELECT, src: "select", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: STRUCT, src: "struct", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: SWITCH, src: "switch", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: TYPE, src: "type", op: 0, prec: 0 }, struct { tok: Token_inner, src: string, op: Operator, prec: integer } { tok: VAR, src: "var", op: 0, prec: 0 } }
 
 export function test_comments(mutable t: &testing::T) {
     struct Comment {
@@ -433,7 +433,7 @@ export function test_comments(mutable t: &testing::T) {
         s.init(strings::new_reader(test.src), function(line: uint, col: uint, msg: string) {
             if msg[0] != '/' {
                 if msg != "comment not terminated" {
-                    t.common.errorf("%q: %s", test.src, msg)
+                    t.errorf("%q: %s", test.src, msg)
                 }
                 return
             }
@@ -447,10 +447,10 @@ export function test_comments(mutable t: &testing::T) {
         }
         let want = test.want
         if got.line != want.line or got.col != want.col {
-            t.common.errorf("%q: got position %d:%d; want %d:%d", test.src, got.line, got.col, want.line, want.col)
+            t.errorf("%q: got position %d:%d; want %d:%d", test.src, got.line, got.col, want.line, want.col)
         }
         if got.text != want.text {
-            t.common.errorf("%q: got %q; want %q", test.src, got.text, want.text)
+            t.errorf("%q: got %q; want %q", test.src, got.text, want.text)
         }
     }
 }
@@ -978,7 +978,7 @@ export function test_numbers(mutable t: &testing::T) {
             err = ""
             s.next()
             if err != "" and not s.bad {
-                t.common.errorf("%q: got error but bad not set", test.src)
+                t.errorf("%q: got error but bad not set", test.src)
             }
             let mutable lit: string = ""
             when s.tok is {
@@ -991,14 +991,14 @@ export function test_numbers(mutable t: &testing::T) {
             }
             if i == 0 {
                 if s.tok != LITERAL or s.kind != test.kind {
-                    t.common.errorf("%q: got token %s (kind = %d); want literal (kind = %d)", test.src, s.tok, s.kind, test.kind)
+                    t.errorf("%q: got token %s (kind = %d); want literal (kind = %d)", test.src, s.tok, s.kind, test.kind)
                 }
                 if err != test.err {
-                    t.common.errorf("%q: got error %q; want %q", test.src, err, test.err)
+                    t.errorf("%q: got error %q; want %q", test.src, err, test.err)
                 }
             }
             if lit != want {
-                t.common.errorf("%q: got literal %q (%s); want %s", test.src, lit, s.tok, want)
+                t.errorf("%q: got literal %q (%s); want %s", test.src, lit, s.tok, want)
             }
         }
         s.next()
@@ -1006,7 +1006,7 @@ export function test_numbers(mutable t: &testing::T) {
             s.next()
         }
         if s.tok != EOF {
-            t.common.errorf("%q: got %s; want EOF", test.src, s.tok)
+            t.errorf("%q: got %s; want EOF", test.src, s.tok)
         }
     }
 }
@@ -1276,16 +1276,16 @@ export function test_scan_errors(mutable t: &testing::T) {
         }
         if err != "" {
             if err != test.err {
-                t.common.errorf("%q: got err = %q; want %q", test.src, err, test.err)
+                t.errorf("%q: got err = %q; want %q", test.src, err, test.err)
             }
             if line != test.line {
-                t.common.errorf("%q: got line = %d; want %d", test.src, line, test.line)
+                t.errorf("%q: got line = %d; want %d", test.src, line, test.line)
             }
             if col != test.col {
-                t.common.errorf("%q: got col = %d; want %d", test.src, col, test.col)
+                t.errorf("%q: got col = %d; want %d", test.src, col, test.col)
             }
         } else {
-            t.common.errorf("%q: got no error; want %q", test.src, test.err)
+            t.errorf("%q: got no error; want %q", test.src, test.err)
         }
     }
 }
@@ -1299,21 +1299,21 @@ export function test_directives(mutable t: &testing::T) {
         let mutable s = Scanner {}
         s.init(strings::new_reader(src), function(_: uint, col: uint, msg: string) {
             if col != COLBASE {
-                t.common.errorf("%s: got col = %d; want %d", src, col, COLBASE)
+                t.errorf("%s: got col = %d; want %d", src, col, COLBASE)
             }
             if msg == "" {
-                t.common.errorf("%s: handler called with empty msg", src)
+                t.errorf("%s: handler called with empty msg", src)
             }
             got = msg
         }, DIRECTIVES)
         s.next()
         if strings::has_prefix(src, "//line ") or strings::has_prefix(src, "//go:") {
             if got != src {
-                t.common.errorf("got %s; want %s", got, src)
+                t.errorf("got %s; want %s", got, src)
             }
         } else {
             if got != "" {
-                t.common.errorf("got %s for %s", got, src)
+                t.errorf("got %s for %s", got, src)
             }
         }
     }
@@ -1325,7 +1325,7 @@ export function test_issue21938(mutable t: &testing::T) {
     got.init(strings::new_reader(s), errh, 0)
     got.next()
     if got.tok != LITERAL or got.lit != ".5" {
-        t.common.errorf("got %s %q; want %s %q", got.tok, got.lit, LITERAL, ".5")
+        t.errorf("got %s %q; want %s %q", got.tok, got.lit, LITERAL, ".5")
     }
 }
 
@@ -1339,11 +1339,11 @@ export function test_issue33961(mutable t: &testing::T) {
         }, 0)
         got.next()
         if n != 1 {
-            t.common.errorf("%q: got %d errors; want 1", lit, n)
+            t.errorf("%q: got %d errors; want 1", lit, n)
             continue
         }
         if not got.bad {
-            t.common.errorf("%q: got error but bad not set", lit)
+            t.errorf("%q: got error but bad not set", lit)
         }
     }
 }

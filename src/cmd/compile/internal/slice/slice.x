@@ -39,13 +39,13 @@ function analyze(fn: &ir::Func) {
     let max_stack_size = base::debug.variable_make_threshold as int64
     let mutable named_rets: [&ir::Name] = nil
     for s in fn.dcl {
-        if not s.mini_expr.type().is_slice() {
+        if not s.type().is_slice() {
             continue
         }
-        if s.mini_expr.type().elem().size() > max_stack_size {
+        if s.type().elem().size() > max_stack_size {
             continue
         }
-        if not base::variable_make_hash.match_pos(s.mini_expr.mini_node.pos(), nil) {
+        if not base::variable_make_hash.match_pos(s.pos(), nil) {
             continue
         }
         s.opt = &SliceInfo { s: s }
@@ -285,13 +285,13 @@ function analyze(fn: &ir::Func) {
             move.preserve_capacity = true
         }
         move.r_type = reflectdata::append_elem_r_type(i.transition.pos(), i.appends[0])
-        move.mini_expr.set_type(i.s.mini_expr.type())
-        move.mini_expr.mini_node.set_typecheck(1)
+        move.set_type(i.s.type())
+        move.set_typecheck(1)
         let mutable as = ir::new_assign_stmt(i.transition.pos(), i.s, move)
-        as.mini_stmt.mini_node.set_typecheck(1)
+        as.set_typecheck(1)
         i.transition.ptr_init().prepend(as)
         for a in i.appends {
-            a.mini_expr.mini_node.set_esc(ir::ESC_NONE)
+            a.set_esc(ir::ESC_NONE)
             if i.cap_used {
                 a.use_buf = true
             }
@@ -303,14 +303,14 @@ function analyze(fn: &ir::Func) {
 // (to the heap, another argument, return value, etc.)
 // If unknown returns true.
 function arg_leak(mutable n: &ir::CallExpr, mutable idx: integer) -> boolean {
-    if n.mini_expr.mini_node.op() != ir::OCALLFUNC {
+    if n.op() != ir::OCALLFUNC {
         return true
     }
     let mutable fn = ir::static_callee_name(ir::static_value(n.fun))
     if fn == nil {
         return true
     }
-    let mutable fntype = fn.mini_expr.type()
+    let mutable fntype = fn.type()
     {
         let recv = fntype.recv()
         if recv != nil {

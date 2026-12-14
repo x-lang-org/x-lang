@@ -6,7 +6,6 @@
 // Translated from go1.27.5 src/crypto/mldsa/mldsa_fips140v1.0_test.go
 module mldsa_test
 
-import crypto
 import crypto.mldsa as .
 import testing
 
@@ -16,25 +15,25 @@ export function test_unavailable(mutable t: &testing::T) {
             {
                 let (_, err) = generate_key(params)
                 if err == nil {
-                    t.common.errorf("GenerateKey: want error, got nil")
+                    t.errorf("GenerateKey: want error, got nil")
                 }
             }
             {
                 let (_, err) = new_private_key(params, ([byte])::with_length(PRIVATE_KEY_SIZE))
                 if err == nil {
-                    t.common.errorf("NewPrivateKey: want error, got nil")
+                    t.errorf("NewPrivateKey: want error, got nil")
                 }
             }
             {
                 let (_, err) = new_public_key(params, ([byte])::with_length(params.public_key_size()))
                 if err == nil {
-                    t.common.errorf("NewPublicKey: want error, got nil")
+                    t.errorf("NewPublicKey: want error, got nil")
                 }
             }
             {
                 let err = verify(&PublicKey {}, nil, nil, nil)
                 if err == nil {
-                    t.common.errorf("Verify: want error, got nil")
+                    t.errorf("Verify: want error, got nil")
                 }
             }
         })
@@ -69,7 +68,7 @@ export function test_methods_panic(mutable t: &testing::T) {
                 {
                     let r = recover()
                     if r == nil {
-                        t.common.errorf("%s: did not panic", tc.name)
+                        t.errorf("%s: did not panic", tc.name)
                     }
                 }
             }()
@@ -99,19 +98,19 @@ export function test_parameters_available(mutable t: &testing::T) {
         {
             let got = tc.params.string()
             if got != tc.name {
-                t.common.errorf("String() = %q, want %q", got, tc.name)
+                t.errorf("String() = %q, want %q", got, tc.name)
             }
         }
         {
             let got = tc.params.public_key_size()
             if got != tc.pk_size {
-                t.common.errorf("%s PublicKeySize() = %d, want %d", tc.name, got, tc.pk_size)
+                t.errorf("%s PublicKeySize() = %d, want %d", tc.name, got, tc.pk_size)
             }
         }
         {
             let got = tc.params.signature_size()
             if got != tc.sig_size {
-                t.common.errorf("%s SignatureSize() = %d, want %d", tc.name, got, tc.sig_size)
+                t.errorf("%s SignatureSize() = %d, want %d", tc.name, got, tc.sig_size)
             }
         }
     }

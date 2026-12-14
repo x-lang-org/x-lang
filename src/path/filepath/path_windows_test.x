@@ -21,7 +21,7 @@ import testing
 export function test_win_split_list_tests_are_valid(mutable t: &testing::T) {
     let comspec = os::getenv("ComSpec")
     if comspec == "" {
-        t.common.fatal("%ComSpec% must be set")
+        t.fatal("%ComSpec% must be set")
     }
     for (ti, tt) in winsplitlisttests {
         test_win_split_list_test_is_valid(t, ti, tt, comspec)
@@ -31,7 +31,7 @@ export function test_win_split_list_tests_are_valid(mutable t: &testing::T) {
 function test_win_split_list_test_is_valid(mutable t: &testing::T, ti: integer, tt: SplitListTest, comspec: string) {
     const CMDFILE = "printdir.cmd"
     const PERM: fs::FileMode = 0o700
-    let tmp = t.common.temp_dir()
+    let tmp = t.temp_dir()
     for (i, d) in tt.result {
         if d == "" {
             continue
@@ -39,7 +39,7 @@ function test_win_split_list_test_is_valid(mutable t: &testing::T, ti: integer, 
         {
             let cd = filepath::clean(d)
             if filepath::volume_name(cd) != "" or cd[0] == '\\' or cd == ".." or (cd.length() >= 3 and cd[0..<3] == "..\\") {
-                t.common.errorf("%d,%d: %#q refers outside working directory", ti, i, d)
+                t.errorf("%d,%d: %#q refers outside working directory", ti, i, d)
                 return
             }
         }
@@ -47,14 +47,14 @@ function test_win_split_list_test_is_valid(mutable t: &testing::T, ti: integer, 
         {
             let (_, err) = os::stat(dd)
             if err == nil {
-                t.common.errorf("%d,%d: %#q already exists", ti, i, d)
+                t.errorf("%d,%d: %#q already exists", ti, i, d)
                 return
             }
         }
         {
             let err = os::mkdir_all(dd, PERM)
             if err != nil {
-                t.common.errorf("%d,%d: MkdirAll(%#q) failed: %v", ti, i, dd, err)
+                t.errorf("%d,%d: MkdirAll(%#q) failed: %v", ti, i, dd, err)
                 return
             }
         }
@@ -63,7 +63,7 @@ function test_win_split_list_test_is_valid(mutable t: &testing::T, ti: integer, 
         {
             let err = os::write_file(fn, data, PERM)
             if err != nil {
-                t.common.errorf("%d,%d: WriteFile(%#q) failed: %v", ti, i, fn, err)
+                t.errorf("%d,%d: WriteFile(%#q) failed: %v", ti, i, fn, err)
                 return
             }
         }
@@ -83,17 +83,17 @@ function test_win_split_list_test_is_valid(mutable t: &testing::T, ti: integer, 
         let (out, mutable err) = cmd.combined_output()
         when {
             err != nil => {
-                t.common.errorf("%d,%d: execution error %v\n%q", ti, i, err, out)
+                t.errorf("%d,%d: execution error %v\n%q", ti, i, err, out)
                 return
             }
             not slices::equal(out, exp) => {
-                t.common.errorf("%d,%d: expected %#q, got %#q", ti, i, exp, out)
+                t.errorf("%d,%d: expected %#q, got %#q", ti, i, exp, out)
                 return
             }
             _ => {
                 err = os::remove(filepath::join(tmp, d, CMDFILE))
                 if err != nil {
-                    t.common.fatalf("Remove test command failed: %v", err)
+                    t.fatalf("Remove test command failed: %v", err)
                 }
             }
         }
@@ -104,10 +104,10 @@ export function test_windows_eval_symlinks(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let tmp_dir = temp_dir_canonical(t)
     if tmp_dir.length() < 3 {
-        t.common.fatalf("tmpDir path %q is too short", tmp_dir)
+        t.fatalf("tmpDir path %q is too short", tmp_dir)
     }
     if tmp_dir[1] != ':' {
-        t.common.fatalf("tmpDir path %q must have drive letter in it", tmp_dir)
+        t.fatalf("tmpDir path %q must have drive letter in it", tmp_dir)
     }
     let test = EvalSymlinksTest { path: "test/linkabswin", dest: tmp_dir[..<3] }
     let testdirs = eval_symlinks_test_dirs.appending(test)
@@ -120,7 +120,7 @@ export function test_windows_eval_symlinks(mutable t: &testing::T) {
             err = os::symlink(d.dest, path)
         }
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let path = simple_join(tmp_dir, test.path)
@@ -140,37 +140,37 @@ export function test_eval_symlinks_canonical_names(mutable t: &testing::T) {
         let dir = filepath::join(ctmp, d)
         let mutable err = os::mkdir(dir, 0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable cname: string = ""
         (cname, err) = filepath::eval_symlinks(dir)
         if err != nil {
-            t.common.errorf("EvalSymlinks(%q) error: %v", dir, err)
+            t.errorf("EvalSymlinks(%q) error: %v", dir, err)
             continue
         }
         if dir != cname {
-            t.common.errorf("EvalSymlinks(%q) returns %q, but should return %q", dir, cname, dir)
+            t.errorf("EvalSymlinks(%q) returns %q, but should return %q", dir, cname, dir)
             continue
         }
         let mutable test = strings::to_upper(dir)
         let mutable p: string = ""
         (p, err) = filepath::eval_symlinks(test)
         if err != nil {
-            t.common.errorf("EvalSymlinks(%q) error: %v", test, err)
+            t.errorf("EvalSymlinks(%q) error: %v", test, err)
             continue
         }
         if p != cname {
-            t.common.errorf("EvalSymlinks(%q) returns %q, but should return %q", test, p, cname)
+            t.errorf("EvalSymlinks(%q) returns %q, but should return %q", test, p, cname)
             continue
         }
         test = strings::to_lower(dir)
         (p, err) = filepath::eval_symlinks(test)
         if err != nil {
-            t.common.errorf("EvalSymlinks(%q) error: %v", test, err)
+            t.errorf("EvalSymlinks(%q) error: %v", test, err)
             continue
         }
         if p != cname {
-            t.common.errorf("EvalSymlinks(%q) returns %q, but should return %q", test, p, cname)
+            t.errorf("EvalSymlinks(%q) returns %q, but should return %q", test, p, cname)
             continue
         }
     }
@@ -233,39 +233,39 @@ function set_volume8dot3_setting(vol: string, enabled: boolean) -> Error {
     return nil
 }
 
-let run_fs_modify_tests = flag::bool("run_fs_modify_tests", false, "run tests which modify filesystem parameters")
+let run_fs_modify_tests = flag::bool_val("run_fs_modify_tests", false, "run tests which modify filesystem parameters")
 
 // This test assumes registry state of NtfsDisable8dot3NameCreation is 2,
 // the default (Volume level setting).
 export function test_eval_symlinks_canonical_names_with8dot3_disabled(mutable t: &testing::T) {
     if not (*run_fs_modify_tests) {
-        t.common.skip("skipping test that modifies file system setting; enable with -run_fs_modify_tests")
+        t.skip("skipping test that modifies file system setting; enable with -run_fs_modify_tests")
     }
     let temp_vol = filepath::volume_name(os::temp_dir())
     if temp_vol.length() != 2 {
-        t.common.fatalf("unexpected temp volume name %q", temp_vol)
+        t.fatalf("unexpected temp volume name %q", temp_vol)
     }
     let mutable err = check_volume8dot3_setting(temp_vol, true)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = set_volume8dot3_setting(temp_vol, false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         let mutable err = set_volume8dot3_setting(temp_vol, true)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         err = check_volume8dot3_setting(temp_vol, true)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }()
     err = check_volume8dot3_setting(temp_vol, false)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     test_eval_symlinks_canonical_names(t)
 }
@@ -313,9 +313,9 @@ export function test_to_norm(mutable t: &testing::T) {
         }
         let (got, err) = filepath::to_norm(path, stub_base)
         if err != nil {
-            t.common.errorf("toNorm(%s) failed: %v\n", test.arg, err)
+            t.errorf("toNorm(%s) failed: %v\n", test.arg, err)
         } else if got != test.want {
-            t.common.errorf("toNorm(%s) returns %s, but %s expected\n", test.arg, got, test.want)
+            t.errorf("toNorm(%s) returns %s, but %s expected\n", test.arg, got, test.want)
         }
     }
     let test_path = "{{tmp}}\\test\\foo\\bar"
@@ -346,17 +346,17 @@ export function test_to_norm(mutable t: &testing::T) {
     {
         let err = os::mkdir_all(strings::replace_all(test_path, "{{tmp}}", ctmp), 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (cwd, err) = os::getwd()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     t.chdir(".")
     let tmp_vol = filepath::volume_name(ctmp)
     if tmp_vol.length() != 2 {
-        t.common.fatalf("unexpected temp volume name %q", tmp_vol)
+        t.fatalf("unexpected temp volume name %q", tmp_vol)
     }
     let tmp_no_vol = ctmp[tmp_vol.length()..]
     let mutable replacer = strings::new_replacer("{{tmp}}", ctmp, "{{tmpvol}}", tmp_vol, "{{tmpnovol}}", tmp_no_vol)
@@ -367,13 +367,13 @@ export function test_to_norm(mutable t: &testing::T) {
         if test.wd == "." {
             let err = os::chdir(cwd)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
         } else {
             let err = os::chdir(wd)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 continue
             }
         }
@@ -382,9 +382,9 @@ export function test_to_norm(mutable t: &testing::T) {
         }
         let (got, err) = filepath::to_norm(arg, filepath::norm_base)
         if err != nil {
-            t.common.errorf("toNorm(%s) failed: %v (wd=%s)\n", arg, err, wd)
+            t.errorf("toNorm(%s) failed: %v (wd=%s)\n", arg, err, wd)
         } else if got != want {
-            t.common.errorf("toNorm(%s) returns %s, but %s expected (wd=%s)\n", arg, got, want, wd)
+            t.errorf("toNorm(%s) returns %s, but %s expected (wd=%s)\n", arg, got, want, wd)
         }
     }
 }
@@ -397,7 +397,7 @@ export function test_unc(t: &testing::T) {
 function test_walk_mklink(mutable t: &testing::T, linktype: string) {
     let (output, _) = exec::command("cmd", "/c", "mklink", "/?").output()
     if not strings::contains(output as string, fmt::sprintf(" /%s ", linktype)) {
-        t.common.skipf("skipping test; mklink does not supports /%s parameter", linktype)
+        t.skipf("skipping test; mklink does not supports /%s parameter", linktype)
     }
     test_walk_symlink_inner(t, function(target: string, link: string) -> Error {
         let (output, err) = exec::command("cmd", "/c", "mklink", "/" + linktype, link, target).combined_output()
@@ -420,18 +420,18 @@ export function test_walk_directory_symlink(t: &testing::T) {
 
 function create_mount_partition(mutable t: &testing::T, vhd: string, args: string) -> [byte] {
     testenv::must_have_exec_path(t, "powershell")
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         let mutable cmd = testenv::command(t, "powershell", "-Command", fmt::sprintf("Dismount-VHD %q", vhd))
         let (out, err) = cmd.combined_output()
         if err != nil {
-            if t.common.skipped() {
-                t.common.logf("%v: %v (skipped)\n%s", cmd, err, out)
+            if t.skipped() {
+                t.logf("%v: %v (skipped)\n%s", cmd, err, out)
             } else {
-                t.common.errorf("%v: %v\n%s", cmd, err, out)
+                t.errorf("%v: %v\n%s", cmd, err, out)
             }
         }
     })
-    let script = filepath::join(t.common.temp_dir(), "test.ps1")
+    let script = filepath::join(t.temp_dir(), "test.ps1")
     let cmd = strings::join([
         "$ErrorActionPreference = \"Stop\"",
         fmt::sprintf("$vhd = New-VHD -Path %q -SizeBytes 3MB -Fixed", vhd), "$vhd | Mount-VHD",
@@ -442,12 +442,12 @@ function create_mount_partition(mutable t: &testing::T, vhd: string, args: strin
     ], "\n")
     let mutable err = os::write_file(script, cmd as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable output: [byte] = nil
     (output, err) = testenv::command(t, "powershell", "-File", script).combined_output()
     if err != nil {
-        t.common.skip("skipping test because failed to create VHD: ", err, output as string)
+        t.skip("skipping test because failed to create VHD: ", err, output as string)
     }
     return output
 }
@@ -458,12 +458,12 @@ let mutable winreadlinkvolume = godebug::new("winreadlinkvolume")
 
 export function test_eval_symlinks_junction_to_volume_id(mutable t: &testing::T) {
     if winsymlink.value() == "0" {
-        t.common.skip("skipping test because winsymlink is not enabled")
+        t.skip("skipping test because winsymlink is not enabled")
     }
     t.parallel()
     let (mutable output, _) = exec::command("cmd", "/c", "mklink", "/?").output()
     if not strings::contains(output as string, " /J ") {
-        t.common.skip("skipping test because mklink command does not support junctions")
+        t.skip("skipping test because mklink command does not support junctions")
     }
     let tmpdir = temp_dir_canonical(t)
     let vhd = filepath::join(tmpdir, "Test.vhdx")
@@ -473,63 +473,63 @@ export function test_eval_symlinks_junction_to_volume_id(mutable t: &testing::T)
     let mutable err: Error = nil
     (output, err) = testenv::command(t, "cmd", "/c", "mklink", "/J", dirlink, vol).combined_output()
     if err != nil {
-        t.common.fatalf("failed to run mklink %v %v: %v %q", dirlink, vol, err, output)
+        t.fatalf("failed to run mklink %v %v: %v %q", dirlink, vol, err, output)
     }
     let mutable got: string = ""
     (got, err) = filepath::eval_symlinks(dirlink)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got != dirlink {
-        t.common.errorf("EvalSymlinks(%q): got %q, want %q", dirlink, got, dirlink)
+        t.errorf("EvalSymlinks(%q): got %q, want %q", dirlink, got, dirlink)
     }
 }
 
 export function test_eval_symlinks_mount_point_recursion(mutable t: &testing::T) {
     if winsymlink.value() == "0" {
-        t.common.skip("skipping test because winsymlink is not enabled")
+        t.skip("skipping test because winsymlink is not enabled")
     }
     t.parallel()
     let tmpdir = temp_dir_canonical(t)
     let dirlink = filepath::join(tmpdir, "dirlink")
     let mutable err = os::mkdir(dirlink, 0o755)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let vhd = filepath::join(tmpdir, "Test.vhdx")
     create_mount_partition(t, vhd, fmt::sprintf("$part | Add-PartitionAccessPath -AccessPath %q\n", dirlink))
     let mutable got: string = ""
     (got, err) = filepath::eval_symlinks(dirlink)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if got != dirlink {
-        t.common.errorf("EvalSymlinks(%q): got %q, want %q", dirlink, got, dirlink)
+        t.errorf("EvalSymlinks(%q): got %q, want %q", dirlink, got, dirlink)
     }
 }
 
 export function test_nt_namespace_symlink(mutable t: &testing::T) {
     let (mutable output, _) = exec::command("cmd", "/c", "mklink", "/?").output()
     if not strings::contains(output as string, " /J ") {
-        t.common.skip("skipping test because mklink command does not support junctions")
+        t.skip("skipping test because mklink command does not support junctions")
     }
     let tmpdir = temp_dir_canonical(t)
     let vol = filepath::volume_name(tmpdir)
     let mutable err: Error = nil
     (output, err) = exec::command("cmd", "/c", "mountvol", vol, "/L").combined_output()
     if err != nil {
-        t.common.fatalf("failed to run mountvol %v /L: %v %q", vol, err, output)
+        t.fatalf("failed to run mountvol %v /L: %v %q", vol, err, output)
     }
     let mutable target = strings::trim(output as string, " \n\r")
     let dirlink = filepath::join(tmpdir, "dirlink")
     (output, err) = exec::command("cmd", "/c", "mklink", "/J", dirlink, target).combined_output()
     if err != nil {
-        t.common.fatalf("failed to run mklink %v %v: %v %q", dirlink, target, err, output)
+        t.fatalf("failed to run mklink %v %v: %v %q", dirlink, target, err, output)
     }
     let mutable got: string = ""
     (got, err) = filepath::eval_symlinks(dirlink)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable want: string = ""
     if winsymlink.value() == "0" {
@@ -542,23 +542,23 @@ export function test_nt_namespace_symlink(mutable t: &testing::T) {
         want = dirlink
     }
     if got != want {
-        t.common.errorf("EvalSymlinks(%q): got %q, want %q", dirlink, got, want)
+        t.errorf("EvalSymlinks(%q): got %q, want %q", dirlink, got, want)
     }
     testenv::must_have_symlink(t)
     let file = filepath::join(tmpdir, "file")
     err = os::write_file(file, "" as [byte], 0o666)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     target = filepath::join(target, file[filepath::volume_name(file).length()..])
     let filelink = filepath::join(tmpdir, "filelink")
     (output, err) = exec::command("cmd", "/c", "mklink", filelink, target).combined_output()
     if err != nil {
-        t.common.fatalf("failed to run mklink %v %v: %v %q", filelink, target, err, output)
+        t.fatalf("failed to run mklink %v %v: %v %q", filelink, target, err, output)
     }
     (got, err) = filepath::eval_symlinks(filelink)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if winreadlinkvolume.value() == "0" {
         want = file
@@ -566,7 +566,7 @@ export function test_nt_namespace_symlink(mutable t: &testing::T) {
         want = target
     }
     if got != want {
-        t.common.errorf("EvalSymlinks(%q): got %q, want %q", filelink, got, want)
+        t.errorf("EvalSymlinks(%q): got %q, want %q", filelink, got, want)
     }
 }
 
@@ -587,7 +587,7 @@ export function test_issue52476(mutable t: &testing::T) {
     for test in tests {
         let got = filepath::join(test.lhs, test.rhs)
         if got != test.want {
-            t.common.errorf("Join(%q, %q): got %q, want %q", test.lhs, test.rhs, got, test.want)
+            t.errorf("Join(%q, %q): got %q, want %q", test.lhs, test.rhs, got, test.want)
         }
     }
 }
@@ -604,7 +604,7 @@ export function test_abs_windows(mutable t: &testing::T) {
     ] {
         let (got, err) = filepath::abs(test.path)
         if err != nil or got != test.want {
-            t.common.errorf("Abs(%q) = %q, %v; want %q, nil", test.path, got, err, test.want)
+            t.errorf("Abs(%q) = %q, %v; want %q, nil", test.path, got, err, test.want)
         }
     }
 }

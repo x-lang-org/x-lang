@@ -3,7010 +3,4022 @@
 // Translated from go1.27.5 src/cmd/internal/obj/x86/avx_optabs.go
 module x86
 
-let yandnl: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YML, YRL, YRL] }]
+let yandnl: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YML, YRL, YRL } }]
 
-let ybextrl: [Ytab] = [Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YRL, YML, YRL] }]
+let ybextrl: [Ytab] = [Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YRL, YML, YRL } }]
 
-let yblsil: [Ytab] = [Ytab { zcase: ZVEX_RM_R_VO, zoffset: 3, args: [YML, YRL] }]
+let yblsil: [Ytab] = [Ytab { zcase: ZVEX_RM_R_VO, zoffset: 3, args: ArgList { YML, YRL } }]
 
-let ykaddb: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YK, YK, YK] }]
+let ykaddb: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YK, YK, YK } }]
 
-let ykmovb: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YK, YM] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YK, YRL] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YKM, YK] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YRL, YK] }]
+let ykmovb: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YK, YM } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YK, YRL } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YKM, YK } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YRL, YK } }]
 
-let yknotb: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YK, YK] }]
+let yknotb: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YK, YK } }]
 
-let ykshiftlb: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YU8, YK, YK] }]
+let ykshiftlb: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YU8, YK, YK } }]
 
-let yrorxl: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YML, YRL] }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YML, YRL] }]
+let yrorxl: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YML, YRL } }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YML, YRL } }]
 
-let yv4fmaddps: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YM, YZR_MULTI4, YZR] }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YM, YZR_MULTI4, YKNOT0, YZR] }]
+let yv4fmaddps: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YM, YZR_MULTI4, YZR } }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YM, YZR_MULTI4, YKNOT0, YZR } }]
 
-let yv4fmaddss: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YM, YXR_EVEX_MULTI4, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YM, YXR_EVEX_MULTI4, YKNOT0, YXR_EVEX] }]
+let yv4fmaddss: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YM, YXR_EVEX_MULTI4, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YM, YXR_EVEX_MULTI4, YKNOT0, YXR_EVEX } }]
 
 let yvaddpd: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
-let yvaddsd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] }]
+let yvaddsd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } }]
 
-let yvaddsubpd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] }]
+let yvaddsubpd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } }]
 
 let yvaesdec: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YZM, YZR, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YZM, YZR, YZR } }
 ]
 
-let yvaesimc: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] }]
+let yvaesimc: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } }]
 
-let yvaeskeygenassist: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YXM, YXR] }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YXM, YXR] }]
+let yvaeskeygenassist: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM, YXR } }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YXM, YXR } }]
 
 let yvalignd: [Ytab] = [
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YKNOT0, YZR } }
 ]
 
 let yvandnpd: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } }
 ]
 
 let yvblendmpd: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } }
 ]
 
-let yvblendpd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] }, Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YYM, YYR, YYR] }]
+let yvblendpd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } }, Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YYM, YYR, YYR } }]
 
-let yvblendvpd: [Ytab] = [Ytab { zcase: ZVEX_HR_RM_V_R, zoffset: 2, args: [YXR, YXM, YXR, YXR] }, Ytab { zcase: ZVEX_HR_RM_V_R, zoffset: 2, args: [YYR, YYM, YYR, YYR] }]
+let yvblendvpd: [Ytab] = [Ytab { zcase: ZVEX_HR_RM_V_R, zoffset: 2, args: ArgList { YXR, YXM, YXR, YXR } }, Ytab { zcase: ZVEX_HR_RM_V_R, zoffset: 2, args: ArgList { YYR, YYM, YYR, YYR } }]
 
-let yvbroadcastf128: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YYR] }]
+let yvbroadcastf128: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YYR } }]
 
-let yvbroadcastf32x2: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YZR] }]
+let yvbroadcastf32x2: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YZR } }]
 
-let yvbroadcastf32x4: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YM, YYR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YM, YKNOT0, YYR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YM, YZR] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YM, YKNOT0, YZR] }]
+let yvbroadcastf32x4: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YM, YYR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YM, YKNOT0, YYR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YM, YZR } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YM, YKNOT0, YZR } }]
 
-let yvbroadcastf32x8: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YM, YZR] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YM, YKNOT0, YZR] }]
+let yvbroadcastf32x8: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YM, YZR } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YM, YKNOT0, YZR } }]
 
 let yvbroadcasti32x2: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YZR } }
 ]
 
 let yvbroadcastsd: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YZR } }
 ]
 
 let yvbroadcastss: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YZR } }
 ]
 
 let yvcmppd: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YZM, YZR, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YZM, YZR, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YK] }
+    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YZM, YZR, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YK } }
 ]
 
-let yvcmpsd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YK] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YK] }]
+let yvcmpsd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YK } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YK } }]
 
-let yvcomisd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX] }]
+let yvcomisd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX } }]
 
 let yvcompresspd: [Ytab] = [
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YYR_EVEX, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YZR, YZM] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YZM] }
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YYR_EVEX, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YZR, YZM } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YZM } }
 ]
 
 let yvcvtdq2pd: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YZR } }
 ]
 
 let yvcvtdq2ps: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
-let yvcvtpd2dq: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YYR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YYR_EVEX] }]
+let yvcvtpd2dq: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YYR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YYR_EVEX } }]
 
-let yvcvtpd2dqx: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] }]
+let yvcvtpd2dqx: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } }]
 
-let yvcvtpd2dqy: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YXR] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YXR_EVEX] }]
+let yvcvtpd2dqy: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YXR } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YXR_EVEX } }]
 
 let yvcvtpd2qq: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
-let yvcvtpd2udqx: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] }]
+let yvcvtpd2udqx: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } }]
 
-let yvcvtpd2udqy: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YXR_EVEX] }]
+let yvcvtpd2udqy: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YXR_EVEX } }]
 
 let yvcvtph2ps: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
 let yvcvtps2ph: [Ytab] = [
-    Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: [YU8, YXR, YXM] },
-    Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: [YI8, YXR, YXM] },
-    Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: [YU8, YYR, YXM] },
-    Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: [YI8, YYR, YXM] },
-    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: [YU8, YZR, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: [YU8, YZR, YKNOT0, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: [YU8, YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: [YU8, YXR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: [YU8, YYR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: [YU8, YYR_EVEX, YKNOT0, YXM_EVEX] }
+    Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YXR, YXM } },
+    Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: ArgList { YI8, YXR, YXM } },
+    Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YYR, YXM } },
+    Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: ArgList { YI8, YYR, YXM } },
+    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YZR, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: ArgList { YU8, YZR, YKNOT0, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: ArgList { YU8, YXR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YYR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: ArgList { YU8, YYR_EVEX, YKNOT0, YXM_EVEX } }
 ]
 
 let yvcvtps2qq: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
-let yvcvtsd2si: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YRL] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXM_EVEX, YRL] }]
+let yvcvtsd2si: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YRL } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXM_EVEX, YRL } }]
 
-let yvcvtsd2usil: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXM_EVEX, YRL] }]
+let yvcvtsd2usil: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXM_EVEX, YRL } }]
 
-let yvcvtsi2sdl: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YML, YXR, YXR] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YML, YXR_EVEX, YXR_EVEX] }]
+let yvcvtsi2sdl: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YML, YXR, YXR } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YML, YXR_EVEX, YXR_EVEX } }]
 
 let yvcvtudq2pd: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YZR } }
 ]
 
-let yvcvtusi2sdl: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YML, YXR_EVEX, YXR_EVEX] }]
+let yvcvtusi2sdl: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YML, YXR_EVEX, YXR_EVEX } }]
 
-let yvdppd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] }]
+let yvdppd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } }]
 
-let yvexp2pd: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] }]
+let yvexp2pd: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } }, Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } }]
 
 let yvexpandpd: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } }
 ]
 
-let yvextractf128: [Ytab] = [Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: [YU8, YYR, YXM] }, Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: [YI8, YYR, YXM] }]
+let yvextractf128: [Ytab] = [Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YYR, YXM } }, Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: ArgList { YI8, YYR, YXM } }]
 
-let yvextractf32x4: [Ytab] = [Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: [YU8, YYR_EVEX, YXM_EVEX] }, Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: [YU8, YYR_EVEX, YKNOT0, YXM_EVEX] }, Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: [YU8, YZR, YXM_EVEX] }, Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: [YU8, YZR, YKNOT0, YXM_EVEX] }]
+let yvextractf32x4: [Ytab] = [Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YYR_EVEX, YXM_EVEX } }, Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: ArgList { YU8, YYR_EVEX, YKNOT0, YXM_EVEX } }, Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YZR, YXM_EVEX } }, Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: ArgList { YU8, YZR, YKNOT0, YXM_EVEX } }]
 
-let yvextractf32x8: [Ytab] = [Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: [YU8, YZR, YYM_EVEX] }, Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: [YU8, YZR, YKNOT0, YYM_EVEX] }]
+let yvextractf32x8: [Ytab] = [Ytab { zcase: ZEVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YZR, YYM_EVEX } }, Ytab { zcase: ZEVEX_I_R_K_RM, zoffset: 3, args: ArgList { YU8, YZR, YKNOT0, YYM_EVEX } }]
 
-let yvextractps: [Ytab] = [Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: [YU8, YXR, YML] }, Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: [YI8, YXR, YML] }, Ytab { zcase: ZEVEX_I_R_RM, zoffset: 3, args: [YU8, YXR_EVEX, YML] }]
+let yvextractps: [Ytab] = [Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YXR, YML } }, Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: ArgList { YI8, YXR, YML } }, Ytab { zcase: ZEVEX_I_R_RM, zoffset: 3, args: ArgList { YU8, YXR_EVEX, YML } }]
 
 let yvfixupimmpd: [Ytab] = [
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YZM, YZR, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
-let yvfixupimmsd: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] }]
+let yvfixupimmsd: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } }]
 
-let yvfpclasspdx: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YXM_EVEX, YK] }, Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YKNOT0, YK] }]
+let yvfpclasspdx: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YK } }, Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YKNOT0, YK } }]
 
-let yvfpclasspdy: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YYM_EVEX, YK] }, Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YKNOT0, YK] }]
+let yvfpclasspdy: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YK } }, Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YKNOT0, YK } }]
 
-let yvfpclasspdz: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YZM, YK] }, Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YZM, YKNOT0, YK] }]
+let yvfpclasspdz: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YZM, YK } }, Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YZM, YKNOT0, YK } }]
 
 let yvgatherdpd: [Ytab] = [
-    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YXR, YXVM, YXR] },
-    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YYR, YXVM, YYR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXVM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXVM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYVM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YXR, YXVM, YXR } },
+    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YYR, YXVM, YYR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXVM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXVM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYVM_EVEX, YKNOT0, YZR } }
 ]
 
 let yvgatherdps: [Ytab] = [
-    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YXR, YXVM, YXR] },
-    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YYR, YYVM, YYR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXVM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYVM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZVM, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YXR, YXVM, YXR } },
+    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YYR, YYVM, YYR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXVM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYVM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZVM, YKNOT0, YZR } }
 ]
 
-let yvgatherpf0dpd: [Ytab] = [Ytab { zcase: ZEVEX_K_RMO, zoffset: 4, args: [YKNOT0, YYVM_EVEX] }]
+let yvgatherpf0dpd: [Ytab] = [Ytab { zcase: ZEVEX_K_RMO, zoffset: 4, args: ArgList { YKNOT0, YYVM_EVEX } }]
 
-let yvgatherpf0dps: [Ytab] = [Ytab { zcase: ZEVEX_K_RMO, zoffset: 4, args: [YKNOT0, YZVM] }]
+let yvgatherpf0dps: [Ytab] = [Ytab { zcase: ZEVEX_K_RMO, zoffset: 4, args: ArgList { YKNOT0, YZVM } }]
 
 let yvgatherqps: [Ytab] = [
-    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YXR, YXVM, YXR] },
-    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: [YXR, YYVM, YXR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXVM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYVM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZVM, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YXR, YXVM, YXR } },
+    Ytab { zcase: ZVEX_V_RM_R, zoffset: 2, args: ArgList { YXR, YYVM, YXR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXVM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYVM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZVM, YKNOT0, YYR_EVEX } }
 ]
 
-let yvgetexpsd: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] }]
+let yvgetexpsd: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } }]
 
 let yvgetmantpd: [Ytab] = [
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
 let yvgf2p8affineinvqb: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YKNOT0, YZR } }
 ]
 
-let yvinsertf128: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YYR, YYR] }]
+let yvinsertf128: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YYR, YYR } }]
 
-let yvinsertf32x4: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YYR_EVEX, YYR_EVEX] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YZR, YZR] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YZR, YKNOT0, YZR] }]
+let yvinsertf32x4: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YYR_EVEX, YYR_EVEX } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YZR, YZR } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YZR, YKNOT0, YZR } }]
 
-let yvinsertf32x8: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YZR, YZR] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YZR, YKNOT0, YZR] }]
+let yvinsertf32x8: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YZR, YZR } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YZR, YKNOT0, YZR } }]
 
-let yvinsertps: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX] }]
+let yvinsertps: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX } }]
 
-let yvlddqu: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YXR] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YYR] }]
+let yvlddqu: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YXR } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YYR } }]
 
-let yvldmxcsr: [Ytab] = [Ytab { zcase: ZVEX_RM_V_RO, zoffset: 3, args: [YM] }]
+let yvldmxcsr: [Ytab] = [Ytab { zcase: ZVEX_RM_V_RO, zoffset: 3, args: ArgList { YM } }]
 
-let yvmaskmovdqu: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXR, YXR] }]
+let yvmaskmovdqu: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXR, YXR } }]
 
-let yvmaskmovpd: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YXR, YM] }, Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YYR, YYR, YM] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YXR, YXR] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YYR, YYR] }]
+let yvmaskmovpd: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YXR, YM } }, Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YYR, YYR, YM } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YXR, YXR } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YYR, YYR } }]
 
 let yvmovapd: [Ytab] = [
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YXM] },
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YYR, YYM] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YYR_EVEX, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YZR, YZM] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YZM] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YXM } },
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YYR, YYM } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YYR_EVEX, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YZR, YZM } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YZM } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } }
 ]
 
-let yvmovd: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YML] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YML, YXR] }, Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YXR_EVEX, YML] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YML, YXR_EVEX] }]
+let yvmovd: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YML } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YML, YXR } }, Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YXR_EVEX, YML } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YML, YXR_EVEX } }]
 
 let yvmovddup: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } }
 ]
 
-let yvmovdqa: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YXM] }, Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YYR, YYM] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR] }]
+let yvmovdqa: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YXM } }, Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YYR, YYM } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR } }]
 
 let yvmovdqa32: [Ytab] = [
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YYR_EVEX, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YZR, YZM] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YZM] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YZM, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YYR_EVEX, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YZR, YZM } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YZM } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YZM, YKNOT0, YZR } }
 ]
 
-let yvmovhlps: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXR, YXR, YXR] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXR_EVEX, YXR_EVEX, YXR_EVEX] }]
+let yvmovhlps: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXR, YXR, YXR } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXR_EVEX, YXR_EVEX, YXR_EVEX } }]
 
-let yvmovhpd: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YM] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YXR, YXR] }, Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YXR_EVEX, YM] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YM, YXR_EVEX, YXR_EVEX] }]
+let yvmovhpd: [Ytab] = [Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YM } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YXR, YXR } }, Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YXR_EVEX, YM } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YM, YXR_EVEX, YXR_EVEX } }]
 
-let yvmovmskpd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXR, YRL] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYR, YRL] }]
+let yvmovmskpd: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXR, YRL } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYR, YRL } }]
 
 let yvmovntdq: [Ytab] = [
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YM] },
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YYR, YM] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YXR_EVEX, YM] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YYR_EVEX, YM] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YZR, YM] }
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YM } },
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YYR, YM } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YXR_EVEX, YM } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YYR_EVEX, YM } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YZR, YM } }
 ]
 
 let yvmovntdqa: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YM, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YM, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YM, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YM, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YM, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YM, YZR } }
 ]
 
 let yvmovq: [Ytab] = [
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YML] },
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YXM] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YML, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YXR_EVEX, YML] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: [YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YML, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX] }
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YML } },
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YXM } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YML, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YXR_EVEX, YML } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 3, args: ArgList { YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YML, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX } }
 ]
 
 let yvmovsd: [Ytab] = [
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YXR, YXR] },
-    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: [YXR, YM] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXR, YXR, YXR] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_K_RM, zoffset: 3, args: [YXR_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YM] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YM] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YM, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YM, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXR_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXR_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] }
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YXR, YXR } },
+    Ytab { zcase: ZVEX_R_V_RM, zoffset: 2, args: ArgList { YXR, YM } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXR, YXR, YXR } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YM } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YM } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YM, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YM, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXR_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXR_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } }
 ]
 
 let yvpbroadcastb: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YRL, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YRL, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YRL, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YRL, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YRL, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YRL, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR] },
-    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: [YXM_EVEX, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YRL, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YRL, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YRL, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YRL, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YRL, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YRL, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR } },
+    Ytab { zcase: ZEVEX_RM_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YKNOT0, YZR } }
 ]
 
-let yvpbroadcastmb2q: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YK, YXR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YK, YYR_EVEX] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YK, YZR] }]
+let yvpbroadcastmb2q: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YK, YXR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YK, YYR_EVEX } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YK, YZR } }]
 
 let yvpclmulqdq: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: [YU8, YZM, YZR, YZR] }
+    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YZR } }
 ]
 
 let yvpcmpb: [Ytab] = [
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YZM, YZR, YK] },
-    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YZM, YZR, YKNOT0, YK] }
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YXR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YZM, YZR, YK } },
+    Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YKNOT0, YK } }
 ]
 
 let yvpcmpeqb: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YK] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YK] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YK } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YK } }
 ]
 
-let yvperm2f128: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YYM, YYR, YYR] }]
+let yvperm2f128: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YYM, YYR, YYR } }]
 
 let yvpermd: [Ytab] = [
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } }
 ]
 
 let yvpermilpd: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YXM, YXR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YXM, YXR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YYM, YYR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YYM, YYR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM, YXR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YXM, YXR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM, YYR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YYM, YYR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } }
 ]
 
 let yvpermpd: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YU8, YYM, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YU8, YYM, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } }
 ]
 
 let yvpermq: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YYM, YYR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YYM, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM, YYR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YYM, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } }
 ]
 
 let yvpextrw: [Ytab] = [
-    Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: [YU8, YXR, YML] },
-    Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: [YI8, YXR, YML] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YXR, YRL] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YXR, YRL] },
-    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 3, args: [YU8, YXR_EVEX, YML] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 3, args: [YU8, YXR_EVEX, YRL] }
+    Ytab { zcase: ZVEX_I_R_RM, zoffset: 0, args: ArgList { YU8, YXR, YML } },
+    Ytab { zcase: ZVEX_I_R_RM, zoffset: 2, args: ArgList { YI8, YXR, YML } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXR, YRL } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YXR, YRL } },
+    Ytab { zcase: ZEVEX_I_R_RM, zoffset: 3, args: ArgList { YU8, YXR_EVEX, YML } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 3, args: ArgList { YU8, YXR_EVEX, YRL } }
 ]
 
-let yvpinsrb: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: [YU8, YML, YXR, YXR] }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: [YU8, YML, YXR_EVEX, YXR_EVEX] }]
+let yvpinsrb: [Ytab] = [Ytab { zcase: ZVEX_I_RM_V_R, zoffset: 2, args: ArgList { YU8, YML, YXR, YXR } }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 3, args: ArgList { YU8, YML, YXR_EVEX, YXR_EVEX } }]
 
-let yvpmovb2m: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YXR_EVEX, YK] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YYR_EVEX, YK] }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: [YZR, YK] }]
+let yvpmovb2m: [Ytab] = [Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YXR_EVEX, YK } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YYR_EVEX, YK } }, Ytab { zcase: ZEVEX_RM_V_R, zoffset: 3, args: ArgList { YZR, YK } }]
 
 let yvpmovdb: [Ytab] = [
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YYR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YZR, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YXM_EVEX] }
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YYR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YZR, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YXM_EVEX } }
 ]
 
 let yvpmovdw: [Ytab] = [
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YXR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YYR_EVEX, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YXM_EVEX] },
-    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: [YZR, YYM_EVEX] },
-    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YYM_EVEX] }
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YXR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YYR_EVEX, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YXM_EVEX } },
+    Ytab { zcase: ZEVEX_R_V_RM, zoffset: 0, args: ArgList { YZR, YYM_EVEX } },
+    Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YYM_EVEX } }
 ]
 
 let yvprold: [Ytab] = [
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YZM, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YZM, YKNOT0, YZR } }
 ]
 
-let yvpscatterdd: [Ytab] = [Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXVM_EVEX] }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YYVM_EVEX] }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YZVM] }]
+let yvpscatterdd: [Ytab] = [Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXVM_EVEX } }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YYVM_EVEX } }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YZVM } }]
 
-let yvpscatterdq: [Ytab] = [Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXVM_EVEX] }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YXVM_EVEX] }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YZR, YKNOT0, YYVM_EVEX] }]
+let yvpscatterdq: [Ytab] = [Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXVM_EVEX } }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YXVM_EVEX } }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YZR, YKNOT0, YYVM_EVEX } }]
 
-let yvpscatterqd: [Ytab] = [Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YXVM_EVEX] }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YXR_EVEX, YKNOT0, YYVM_EVEX] }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: [YYR_EVEX, YKNOT0, YZVM] }]
+let yvpscatterqd: [Ytab] = [Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YXVM_EVEX } }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YXR_EVEX, YKNOT0, YYVM_EVEX } }, Ytab { zcase: ZEVEX_R_K_RM, zoffset: 3, args: ArgList { YYR_EVEX, YKNOT0, YZVM } }]
 
 let yvpshufbitqmb: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YK] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YK] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YK] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YK] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YK } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YK } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YK } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YK } }
 ]
 
 let yvpshufd: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YXM, YXR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YXM, YXR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YYM, YYR] },
-    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YYM, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: [YU8, YZM, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM, YXR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YXM, YXR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM, YYR } },
+    Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YYM, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_R, zoffset: 3, args: ArgList { YU8, YZM, YKNOT0, YZR } }
 ]
 
 let yvpslld: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: [YU8, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: [YI8, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: [YU8, YYR, YYR] },
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: [YI8, YYR, YYR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] },
-    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YYR, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: ArgList { YI8, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YYR, YYR } },
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: ArgList { YI8, YYR, YYR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } },
+    Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YYR, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YZR, YKNOT0, YZR } }
 ]
 
 let yvpslldq: [Ytab] = [
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: [YU8, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: [YI8, YXR, YXR] },
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: [YU8, YYR, YYR] },
-    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: [YI8, YYR, YYR] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 4, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 4, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 4, args: [YU8, YZM, YZR] }
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: ArgList { YI8, YXR, YXR } },
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YYR, YYR } },
+    Ytab { zcase: ZVEX_I_RM_VO, zoffset: 3, args: ArgList { YI8, YYR, YYR } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 4, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 4, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 4, args: ArgList { YU8, YZM, YZR } }
 ]
 
 let yvpsraq: [Ytab] = [
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YXM_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YXM_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YYM_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: [YU8, YZM, YZR] },
-    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: [YU8, YZM, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YZR, YKNOT0, YZR] }
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YXM_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YXM_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YYM_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_I_RM_VO, zoffset: 0, args: ArgList { YU8, YZM, YZR } },
+    Ytab { zcase: ZEVEX_I_RM_K_VO, zoffset: 4, args: ArgList { YU8, YZM, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YZR, YKNOT0, YZR } }
 ]
 
-let yvptest: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR] }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YYM, YYR] }]
+let yvptest: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR } }, Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YYM, YYR } }]
 
-let yvrcpss: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: [YXM, YXR, YXR] }]
+let yvrcpss: [Ytab] = [Ytab { zcase: ZVEX_RM_V_R, zoffset: 2, args: ArgList { YXM, YXR, YXR } }]
 
-let yvroundpd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YXM, YXR] }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YXM, YXR] }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: [YU8, YYM, YYR] }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: [YI8, YYM, YYR] }]
+let yvroundpd: [Ytab] = [Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YXM, YXR } }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YXM, YXR } }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 0, args: ArgList { YU8, YYM, YYR } }, Ytab { zcase: ZVEX_I_RM_R, zoffset: 2, args: ArgList { YI8, YYM, YYR } }]
 
 let yvscalefpd: [Ytab] = [
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YZM, YZR, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YZM, YZR, YKNOT0, YZR] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YXM_EVEX, YXR_EVEX, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: [YYM_EVEX, YYR_EVEX, YYR_EVEX] },
-    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: [YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] }
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YZM, YZR, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YZM, YZR, YKNOT0, YZR } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YXM_EVEX, YXR_EVEX, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YXM_EVEX, YXR_EVEX, YKNOT0, YXR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_R, zoffset: 0, args: ArgList { YYM_EVEX, YYR_EVEX, YYR_EVEX } },
+    Ytab { zcase: ZEVEX_RM_V_K_R, zoffset: 3, args: ArgList { YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } }
 ]
 
-let yvshuff32x4: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX] }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: [YU8, YZM, YZR, YZR] }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: [YU8, YZM, YZR, YKNOT0, YZR] }]
+let yvshuff32x4: [Ytab] = [Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YYR_EVEX } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YYM_EVEX, YYR_EVEX, YKNOT0, YYR_EVEX } }, Ytab { zcase: ZEVEX_I_RM_V_R, zoffset: 0, args: ArgList { YU8, YZM, YZR, YZR } }, Ytab { zcase: ZEVEX_I_RM_V_K_R, zoffset: 3, args: ArgList { YU8, YZM, YZR, YKNOT0, YZR } }]
 
 let yvzeroall: [Ytab] = [Ytab { zcase: ZVEX, zoffset: 2, args: ArgList::zero() }]
 
-let mutable avx_optab: [Optab; 735] = [Optab { as: AANDNL, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF2] }, Optab { as: AANDNQ, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF2] }, Optab { as: ABEXTRL, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF7] }, Optab { as: ABEXTRQ, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF7] }, Optab { as: ABLSIL, ytab: yblsil, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF3, 0o3] }, Optab { as: ABLSIQ, ytab: yblsil, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF3, 0o3] }, Optab { as: ABLSMSKL, ytab: yblsil, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF3, 0o2] }, Optab { as: ABLSMSKQ, ytab: yblsil, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF3, 0o2] }, Optab { as: ABLSRL, ytab: yblsil, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF3, 0o1] }, Optab { as: ABLSRQ, ytab: yblsil, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF3, 0o1] }, Optab { as: ABZHIL, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF5] }, Optab { as: ABZHIQ, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF5] }, Optab { as: AKADDB, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x4A] }, Optab { as: AKADDD, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x4A] }, Optab { as: AKADDQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x4A] }, Optab { as: AKADDW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x4A] }, Optab { as: AKANDB, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x41] }, Optab { as: AKANDD, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x41] }, Optab { as: AKANDNB, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x42] }, Optab { as: AKANDND, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x42] }, Optab { as: AKANDNQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x42] }, Optab { as: AKANDNW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x42] }, Optab { as: AKANDQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x41] }, Optab { as: AKANDW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x41] }, Optab {
+let mutable avx_optab = ([Optab; 735]) { Optab { as: AANDNL, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF2 } }, Optab { as: AANDNQ, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF2 } }, Optab { as: ABEXTRL, ytab: ybextrl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF7 } }, Optab { as: ABEXTRQ, ytab: ybextrl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF7 } }, Optab { as: ABLSIL, ytab: yblsil, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF3, 0o3 } }, Optab { as: ABLSIQ, ytab: yblsil, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF3, 0o3 } }, Optab { as: ABLSMSKL, ytab: yblsil, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF3, 0o2 } }, Optab { as: ABLSMSKQ, ytab: yblsil, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF3, 0o2 } }, Optab { as: ABLSRL, ytab: yblsil, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF3, 0o1 } }, Optab { as: ABLSRQ, ytab: yblsil, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF3, 0o1 } }, Optab { as: ABZHIL, ytab: ybextrl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W0, 0xF5 } }, Optab { as: ABZHIQ, ytab: ybextrl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F38 | VEX_W1, 0xF5 } }, Optab { as: AKADDB, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x4A } }, Optab { as: AKADDD, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x4A } }, Optab { as: AKADDQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x4A } }, Optab { as: AKADDW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x4A } }, Optab { as: AKANDB, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x41 } }, Optab { as: AKANDD, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x41 } }, Optab { as: AKANDNB, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x42 } }, Optab { as: AKANDND, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x42 } }, Optab { as: AKANDNQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x42 } }, Optab { as: AKANDNW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x42 } }, Optab { as: AKANDQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x41 } }, Optab { as: AKANDW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x41 } }, Optab {
     as: AKMOVB,
     ytab: ykmovb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x91,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x93,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x90,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x92
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x91, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x93, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x90, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x92 },
 }, Optab {
     as: AKMOVD,
     ytab: ykmovb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x91,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x93,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x90,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x92
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x91, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x93, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x90, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x92 },
 }, Optab {
     as: AKMOVQ,
     ytab: ykmovb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x91,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x93,
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x90,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x92
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x91, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x93, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x90, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x92 },
 }, Optab {
     as: AKMOVW,
     ytab: ykmovb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x91, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x93,
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x90, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x92
-    ],
-}, Optab { as: AKNOTB, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x44] }, Optab { as: AKNOTD, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x44] }, Optab { as: AKNOTQ, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x44] }, Optab { as: AKNOTW, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x44] }, Optab { as: AKORB, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x45] }, Optab { as: AKORD, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x45] }, Optab { as: AKORQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x45] }, Optab { as: AKORTESTB, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x98] }, Optab { as: AKORTESTD, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x98] }, Optab { as: AKORTESTQ, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x98] }, Optab { as: AKORTESTW, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x98] }, Optab { as: AKORW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x45] }, Optab { as: AKSHIFTLB, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x32] }, Optab { as: AKSHIFTLD, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x33] }, Optab { as: AKSHIFTLQ, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x33] }, Optab { as: AKSHIFTLW, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x32] }, Optab { as: AKSHIFTRB, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x30] }, Optab { as: AKSHIFTRD, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x31] }, Optab { as: AKSHIFTRQ, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x31] }, Optab { as: AKSHIFTRW, ytab: ykshiftlb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x30] }, Optab { as: AKTESTB, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x99] }, Optab { as: AKTESTD, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x99] }, Optab { as: AKTESTQ, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x99] }, Optab { as: AKTESTW, ytab: yknotb, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x99] }, Optab { as: AKUNPCKBW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x4B] }, Optab { as: AKUNPCKDQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x4B] }, Optab { as: AKUNPCKWD, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x4B] }, Optab { as: AKXNORB, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x46] }, Optab { as: AKXNORD, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x46] }, Optab { as: AKXNORQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x46] }, Optab { as: AKXNORW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x46] }, Optab { as: AKXORB, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x47] }, Optab { as: AKXORD, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x47] }, Optab { as: AKXORQ, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x47] }, Optab { as: AKXORW, ytab: ykaddb, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x47] }, Optab { as: AMULXL, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W0, 0xF6] }, Optab { as: AMULXQ, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W1, 0xF6] }, Optab { as: APDEPL, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W0, 0xF5] }, Optab { as: APDEPQ, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W1, 0xF5] }, Optab { as: APEXTL, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W0, 0xF5] }, Optab { as: APEXTQ, ytab: yandnl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W1, 0xF5] }, Optab { as: ARORXL, ytab: yrorxl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F3_A | VEX_W0, 0xF0] }, Optab { as: ARORXQ, ytab: yrorxl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F3_A | VEX_W1, 0xF0] }, Optab { as: ASARXL, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W0, 0xF7] }, Optab { as: ASARXQ, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W1, 0xF7] }, Optab { as: ASHLXL, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xF7] }, Optab { as: ASHLXQ, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xF7] }, Optab { as: ASHRXL, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W0, 0xF7] }, Optab { as: ASHRXQ, ytab: ybextrl, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W1, 0xF7] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x91, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x93, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x90, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x92 },
+}, Optab { as: AKNOTB, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x44 } }, Optab { as: AKNOTD, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x44 } }, Optab { as: AKNOTQ, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x44 } }, Optab { as: AKNOTW, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x44 } }, Optab { as: AKORB, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x45 } }, Optab { as: AKORD, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x45 } }, Optab { as: AKORQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x45 } }, Optab { as: AKORTESTB, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x98 } }, Optab { as: AKORTESTD, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x98 } }, Optab { as: AKORTESTQ, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x98 } }, Optab { as: AKORTESTW, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x98 } }, Optab { as: AKORW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x45 } }, Optab {
+    as: AKSHIFTLB,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x32 },
+}, Optab {
+    as: AKSHIFTLD,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x33 },
+}, Optab {
+    as: AKSHIFTLQ,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x33 },
+}, Optab {
+    as: AKSHIFTLW,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x32 },
+}, Optab {
+    as: AKSHIFTRB,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x30 },
+}, Optab {
+    as: AKSHIFTRD,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x31 },
+}, Optab {
+    as: AKSHIFTRQ,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x31 },
+}, Optab {
+    as: AKSHIFTRW,
+    ytab: ykshiftlb,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x30 },
+}, Optab { as: AKTESTB, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x99 } }, Optab { as: AKTESTD, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x99 } }, Optab { as: AKTESTQ, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W1, 0x99 } }, Optab { as: AKTESTW, ytab: yknotb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x99 } }, Optab { as: AKUNPCKBW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x4B } }, Optab { as: AKUNPCKDQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x4B } }, Optab { as: AKUNPCKWD, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x4B } }, Optab { as: AKXNORB, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x46 } }, Optab { as: AKXNORD, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x46 } }, Optab { as: AKXNORQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x46 } }, Optab { as: AKXNORW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x46 } }, Optab { as: AKXORB, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x47 } }, Optab { as: AKXORD, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W1, 0x47 } }, Optab { as: AKXORQ, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W1, 0x47 } }, Optab { as: AKXORW, ytab: ykaddb, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x47 } }, Optab { as: AMULXL, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W0, 0xF6 } }, Optab { as: AMULXQ, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W1, 0xF6 } }, Optab { as: APDEPL, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W0, 0xF5 } }, Optab { as: APDEPQ, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W1, 0xF5 } }, Optab { as: APEXTL, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W0, 0xF5 } }, Optab { as: APEXTQ, ytab: yandnl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W1, 0xF5 } }, Optab {
+    as: ARORXL,
+    ytab: yrorxl,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F3_A | VEX_W0, 0xF0 },
+}, Optab {
+    as: ARORXQ,
+    ytab: yrorxl,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F3_A | VEX_W1, 0xF0 },
+}, Optab {
+    as: ASARXL,
+    ytab: ybextrl,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W0, 0xF7 },
+}, Optab {
+    as: ASARXQ,
+    ytab: ybextrl,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F38 | VEX_W1, 0xF7 },
+}, Optab { as: ASHLXL, ytab: ybextrl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xF7 } }, Optab { as: ASHLXQ, ytab: ybextrl, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xF7 } }, Optab {
+    as: ASHRXL,
+    ytab: ybextrl,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W0, 0xF7 },
+}, Optab {
+    as: ASHRXQ,
+    ytab: ybextrl,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F38 | VEX_W1, 0xF7 },
+}, Optab {
     as: AV4_FMADDPS,
     ytab: yv4fmaddps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x9A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x9A },
 }, Optab {
     as: AV4_FMADDSS,
     ytab: yv4fmaddss,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x9B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x9B },
 }, Optab {
     as: AV4_FNMADDPS,
     ytab: yv4fmaddps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xAA],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xAA },
 }, Optab {
     as: AV4_FNMADDSS,
     ytab: yv4fmaddss,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xAB],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xAB },
 }, Optab {
     as: AVADDPD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x58,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x58,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x58,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x58
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x58, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x58 },
 }, Optab {
     as: AVADDPS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x58,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x58, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x58
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x58, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x58 },
 }, Optab {
     as: AVADDSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x58,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58 },
 }, Optab {
     as: AVADDSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x58,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x58, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x58 },
 }, Optab {
     as: AVADDSUBPD,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD0, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD0],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD0, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD0 },
 }, Optab {
     as: AVADDSUBPS,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xD0, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0xD0],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xD0, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0xD0 },
 }, Optab {
     as: AVAESDEC,
     ytab: yvaesdec,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDE },
 }, Optab {
     as: AVAESDECLAST,
     ytab: yvaesdec,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDF,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDF },
 }, Optab {
     as: AVAESENC,
     ytab: yvaesdec,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDC },
 }, Optab {
     as: AVAESENCLAST,
     ytab: yvaesdec,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDD,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDD,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDD,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDD
-    ],
-}, Optab { as: AVAESIMC, ytab: yvaesimc, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDB] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDD, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xDD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0xDD, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0xDD, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0xDD },
+}, Optab {
+    as: AVAESIMC,
+    ytab: yvaesimc,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xDB },
+}, Optab {
     as: AVAESKEYGENASSIST,
     ytab: yvaeskeygenassist,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0xDF],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0xDF },
 }, Optab {
     as: AVALIGND,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x03,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x03,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x03
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x03, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x03, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x03 },
 }, Optab {
     as: AVALIGNQ,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x03,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x03,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x03
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x03, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x03, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x03 },
 }, Optab {
     as: AVANDNPD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x55,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x55,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x55, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x55, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55 },
 }, Optab {
     as: AVANDNPS,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x55, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x55,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x55, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x55
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x55, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x55, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55 },
 }, Optab {
     as: AVANDPD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x54,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x54,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x54, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x54, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54 },
 }, Optab {
     as: AVANDPS,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x54, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x54,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x54, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x54
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x54, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x54, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54 },
 }, Optab {
     as: AVBLENDMPD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x65,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x65,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x65
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x65, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x65, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x65 },
 }, Optab {
     as: AVBLENDMPS,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x65,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x65,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x65
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x65, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x65, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x65 },
 }, Optab {
     as: AVBLENDPD,
     ytab: yvblendpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0D],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0D },
 }, Optab {
     as: AVBLENDPS,
     ytab: yvblendpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0C],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0C },
 }, Optab {
     as: AVBLENDVPD,
     ytab: yvblendvpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x4B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x4B],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x4B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x4B },
 }, Optab {
     as: AVBLENDVPS,
     ytab: yvblendvpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x4A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x4A],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x4A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x4A },
 }, Optab {
     as: AVBROADCASTF128,
     ytab: yvbroadcastf128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1A],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1A },
 }, Optab {
     as: AVBROADCASTF32_X2,
     ytab: yvbroadcastf32x2,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19 },
 }, Optab {
     as: AVBROADCASTF32_X4,
     ytab: yvbroadcastf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A },
 }, Optab {
     as: AVBROADCASTF32_X8,
     ytab: yvbroadcastf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B },
 }, Optab {
     as: AVBROADCASTF64_X2,
     ytab: yvbroadcastf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1A },
 }, Optab {
     as: AVBROADCASTF64_X4,
     ytab: yvbroadcastf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B },
 }, Optab {
     as: AVBROADCASTI128,
     ytab: yvbroadcastf128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x5A],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x5A },
 }, Optab {
     as: AVBROADCASTI32_X2,
     ytab: yvbroadcasti32x2,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59 },
 }, Optab {
     as: AVBROADCASTI32_X4,
     ytab: yvbroadcastf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVBROADCASTI32_X8,
     ytab: yvbroadcastf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x5B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVBROADCASTI64_X2,
     ytab: yvbroadcastf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVBROADCASTI64_X4,
     ytab: yvbroadcastf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x5B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVBROADCASTSD,
     ytab: yvbroadcastsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x19,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x19, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x19 },
 }, Optab {
     as: AVBROADCASTSS,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x18,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x18,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x18,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x18,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x18
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x18, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x18, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x18, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x18, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x18 },
 }, Optab {
     as: AVCMPPD,
     ytab: yvcmppd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xC2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED, 0xC2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0xC2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0xC2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED, 0xC2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0xC2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0xC2 },
 }, Optab {
     as: AVCMPPS,
     ytab: yvcmppd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0xC2,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED, 0xC2,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0xC2,
-        AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0xC2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED, 0xC2, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0xC2, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0xC2 },
 }, Optab {
     as: AVCMPSD,
     ytab: yvcmpsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xC2,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0xC2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0xC2 },
 }, Optab {
     as: AVCMPSS,
     ytab: yvcmpsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0xC2,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0xC2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0xC2, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0xC2 },
 }, Optab {
     as: AVCOMISD,
     ytab: yvcomisd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x2F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x2F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x2F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x2F },
 }, Optab {
     as: AVCOMISS,
     ytab: yvcomisd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x2F, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_SAE_ENABLED, 0x2F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x2F, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0x2F },
 }, Optab {
     as: AVCOMPRESSPD,
     ytab: yvcompresspd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8A },
 }, Optab {
     as: AVCOMPRESSPS,
     ytab: yvcompresspd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8A },
 }, Optab {
     as: AVCVTDQ2_PD,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0xE6,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0xE6,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xE6,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xE6,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xE6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0xE6, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0xE6, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xE6, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xE6, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTDQ2_PS,
     ytab: yvcvtdq2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5B,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5B,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x5B, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5B, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVCVTPD2_DQ,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xE6],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTPD2_DQX,
     ytab: yvcvtpd2dqx,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xE6,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xE6, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTPD2_DQY,
     ytab: yvcvtpd2dqy,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0xE6,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0xE6, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTPD2_PS,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVCVTPD2_PSX,
     ytab: yvcvtpd2dqx,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVCVTPD2_PSY,
     ytab: yvcvtpd2dqy,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVCVTPD2_QQ,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7B
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7B },
 }, Optab {
     as: AVCVTPD2_UDQ,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTPD2_UDQX,
     ytab: yvcvtpd2udqx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTPD2_UDQY,
     ytab: yvcvtpd2udqy,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTPD2_UQQ,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTPH2_PS,
     ytab: yvcvtph2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x13,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x13,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x13,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x13,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x13
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x13, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x13, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x13, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x13, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x13 },
 }, Optab {
     as: AVCVTPS2_DQ,
     ytab: yvcvtdq2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5B,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVCVTPS2_PD,
     ytab: yvcvtph2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5A,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5A,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x5A, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5A, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5A, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVCVTPS2_PH,
     ytab: yvcvtps2ph,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x1D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x1D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x1D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x1D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x1D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x1D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x1D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x1D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1D },
 }, Optab {
     as: AVCVTPS2_QQ,
     ytab: yvcvtps2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7B
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7B },
 }, Optab {
     as: AVCVTPS2_UDQ,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x79, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTPS2_UQQ,
     ytab: yvcvtps2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTQQ2_PD,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xE6,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xE6, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTQQ2_PS,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVCVTQQ2_PSX,
     ytab: yvcvtpd2udqx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVCVTQQ2_PSY,
     ytab: yvcvtpd2udqy,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5B],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVCVTSD2_SI,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x2D,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x2D, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2D },
 }, Optab {
     as: AVCVTSD2_SIQ,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x2D,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x2D, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2D },
 }, Optab {
     as: AVCVTSD2_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5A,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVCVTSD2_USIL,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTSD2_USIQ,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTSI2_SDL,
     ytab: yvcvtsi2sdl,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x2A,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N4, 0x2A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x2A, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N4, 0x2A },
 }, Optab {
     as: AVCVTSI2_SDQ,
     ytab: yvcvtsi2sdl,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x2A,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x2A, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2A },
 }, Optab {
     as: AVCVTSI2_SSL,
     ytab: yvcvtsi2sdl,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x2A,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x2A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x2A, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x2A },
 }, Optab {
     as: AVCVTSI2_SSQ,
     ytab: yvcvtsi2sdl,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W1, 0x2A,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W1, 0x2A, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x2A },
 }, Optab {
     as: AVCVTSS2_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5A,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5A, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5A },
 }, Optab {
     as: AVCVTSS2_SI,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x2D,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x2D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x2D, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x2D },
 }, Optab {
     as: AVCVTSS2_SIQ,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W1, 0x2D,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x2D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W1, 0x2D, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x2D },
 }, Optab {
     as: AVCVTSS2_USIL,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTSS2_USIQ,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x79],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x79 },
 }, Optab {
     as: AVCVTTPD2_DQ,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xE6],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTTPD2_DQX,
     ytab: yvcvtpd2dqx,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTTPD2_DQY,
     ytab: yvcvtpd2dqy,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xE6 },
 }, Optab {
     as: AVCVTTPD2_QQ,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTTPD2_UDQ,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTPD2_UDQX,
     ytab: yvcvtpd2udqx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTPD2_UDQY,
     ytab: yvcvtpd2udqy,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTPD2_UQQ,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTPS2_DQ,
     ytab: yvcvtdq2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5B,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x5B,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5B,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x5B, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5B, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5B },
 }, Optab {
     as: AVCVTTPS2_QQ,
     ytab: yvcvtps2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTTPS2_UDQ,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x78, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTPS2_UQQ,
     ytab: yvcvtps2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTSD2_SI,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x2C,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_SAE_ENABLED, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x2C, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_SAE_ENABLED, 0x2C },
 }, Optab {
     as: AVCVTTSD2_SIQ,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x2C,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W1, 0x2C, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x2C },
 }, Optab {
     as: AVCVTTSD2_USIL,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_SAE_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_SAE_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTSD2_USIQ,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTSS2_SI,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x2C,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x2C, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0x2C },
 }, Optab {
     as: AVCVTTSS2_SIQ,
     ytab: yvcvtsd2si,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W1, 0x2C,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_SAE_ENABLED, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W1, 0x2C, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_SAE_ENABLED, 0x2C },
 }, Optab {
     as: AVCVTTSS2_USIL,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTTSS2_USIQ,
     ytab: yvcvtsd2usil,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_SAE_ENABLED, 0x78],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N4 | EVEX_SAE_ENABLED, 0x78 },
 }, Optab {
     as: AVCVTUDQ2_PD,
     ytab: yvcvtudq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N8 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTUDQ2_PS,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTUQQ2_PD,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTUQQ2_PS,
     ytab: yvcvtpd2dq,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTUQQ2_PSX,
     ytab: yvcvtpd2udqx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTUQQ2_PSY,
     ytab: yvcvtpd2udqy,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7A },
 }, Optab {
     as: AVCVTUSI2_SDL,
     ytab: yvcvtusi2sdl,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N4, 0x7B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N4, 0x7B },
 }, Optab {
     as: AVCVTUSI2_SDQ,
     ytab: yvcvtusi2sdl,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x7B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x7B },
 }, Optab {
     as: AVCVTUSI2_SSL,
     ytab: yvcvtusi2sdl,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x7B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED, 0x7B },
 }, Optab {
     as: AVCVTUSI2_SSQ,
     ytab: yvcvtusi2sdl,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x7B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED, 0x7B },
 }, Optab {
     as: AVDBPSADBW,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x42, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x42,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x42
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x42, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x42, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x42 },
 }, Optab {
     as: AVDIVPD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5E },
 }, Optab {
     as: AVDIVPS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5E,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x5E, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5E, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5E },
 }, Optab {
     as: AVDIVSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5E,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E },
 }, Optab {
     as: AVDIVSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5E,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E
-    ],
-}, Optab { as: AVDPPD, ytab: yvdppd, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x41] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5E, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5E },
+}, Optab { as: AVDPPD, ytab: yvdppd, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x41 } }, Optab {
     as: AVDPPS,
     ytab: yvblendpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x40, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x40],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x40, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x40 },
 }, Optab {
     as: AVEXP2_PD,
     ytab: yvexp2pd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xC8],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xC8 },
 }, Optab {
     as: AVEXP2_PS,
     ytab: yvexp2pd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xC8],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xC8 },
 }, Optab {
     as: AVEXPANDPD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x88,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x88,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x88
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x88, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x88, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x88 },
 }, Optab {
     as: AVEXPANDPS,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x88,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x88,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x88
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x88, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x88, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x88 },
 }, Optab {
     as: AVEXTRACTF128,
     ytab: yvextractf128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x19],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x19 },
 }, Optab {
     as: AVEXTRACTF32_X4,
     ytab: yvextractf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x19, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x19
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x19, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x19 },
 }, Optab {
     as: AVEXTRACTF32_X8,
     ytab: yvextractf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B },
 }, Optab {
     as: AVEXTRACTF64_X2,
     ytab: yvextractf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x19, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x19
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x19, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x19 },
 }, Optab {
     as: AVEXTRACTF64_X4,
     ytab: yvextractf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1B },
 }, Optab {
     as: AVEXTRACTI128,
     ytab: yvextractf128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x39],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x39 },
 }, Optab {
     as: AVEXTRACTI32_X4,
     ytab: yvextractf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x39, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x39
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x39, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x39 },
 }, Optab {
     as: AVEXTRACTI32_X8,
     ytab: yvextractf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3B },
 }, Optab {
     as: AVEXTRACTI64_X2,
     ytab: yvextractf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x39, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x39
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x39, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x39 },
 }, Optab {
     as: AVEXTRACTI64_X4,
     ytab: yvextractf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3B],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3B },
 }, Optab {
     as: AVEXTRACTPS,
     ytab: yvextractps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x17,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x17
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x17, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x17 },
 }, Optab {
     as: AVFIXUPIMMPD,
     ytab: yvfixupimmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x54 },
 }, Optab {
     as: AVFIXUPIMMPS,
     ytab: yvfixupimmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x54 },
 }, Optab {
     as: AVFIXUPIMMSD,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x55],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x55 },
 }, Optab {
     as: AVFIXUPIMMSS,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x55],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x55 },
 }, Optab {
     as: AVFMADD132_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x98,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x98,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x98,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x98,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x98
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x98, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x98, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x98, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x98, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x98 },
 }, Optab {
     as: AVFMADD132_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x98,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x98,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x98,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x98,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x98
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x98, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x98, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x98, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x98, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x98 },
 }, Optab {
     as: AVFMADD132_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x99,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x99
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x99, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x99 },
 }, Optab {
     as: AVFMADD132_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x99,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x99
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x99, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x99 },
 }, Optab {
     as: AVFMADD213_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xA8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xA8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA8 },
 }, Optab {
     as: AVFMADD213_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xA8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xA8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA8 },
 }, Optab {
     as: AVFMADD213_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA9 },
 }, Optab {
     as: AVFMADD213_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA9 },
 }, Optab {
     as: AVFMADD231_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xB8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xB8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB8 },
 }, Optab {
     as: AVFMADD231_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xB8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xB8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB8 },
 }, Optab {
     as: AVFMADD231_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB9 },
 }, Optab {
     as: AVFMADD231_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB9 },
 }, Optab {
     as: AVFMADDSUB132_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x96,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x96,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x96,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x96,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x96
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x96, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x96, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x96, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x96, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x96 },
 }, Optab {
     as: AVFMADDSUB132_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x96,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x96,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x96,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x96,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x96
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x96, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x96, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x96, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x96, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x96 },
 }, Optab {
     as: AVFMADDSUB213_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xA6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xA6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA6 },
 }, Optab {
     as: AVFMADDSUB213_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xA6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xA6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA6 },
 }, Optab {
     as: AVFMADDSUB231_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xB6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xB6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB6 },
 }, Optab {
     as: AVFMADDSUB231_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xB6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xB6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB6 },
 }, Optab {
     as: AVFMSUB132_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9A,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x9A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x9A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9A },
 }, Optab {
     as: AVFMSUB132_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9A,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x9A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x9A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9A },
 }, Optab {
     as: AVFMSUB132_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9B },
 }, Optab {
     as: AVFMSUB132_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9B },
 }, Optab {
     as: AVFMSUB213_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xAA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xAA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAA },
 }, Optab {
     as: AVFMSUB213_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xAA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xAA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAA },
 }, Optab {
     as: AVFMSUB213_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAB,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAB
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAB, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAB },
 }, Optab {
     as: AVFMSUB213_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAB,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAB
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAB, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAB },
 }, Optab {
     as: AVFMSUB231_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xBA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xBA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBA },
 }, Optab {
     as: AVFMSUB231_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xBA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xBA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBA },
 }, Optab {
     as: AVFMSUB231_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBB,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBB
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBB, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBB },
 }, Optab {
     as: AVFMSUB231_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBB,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBB
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBB, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBB },
 }, Optab {
     as: AVFMSUBADD132_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x97,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x97,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x97,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x97,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x97
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x97, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x97, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x97, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x97, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x97 },
 }, Optab {
     as: AVFMSUBADD132_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x97,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x97,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x97,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x97,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x97
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x97, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x97, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x97, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x97, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x97 },
 }, Optab {
     as: AVFMSUBADD213_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA7,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xA7,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA7,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA7,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA7
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xA7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xA7, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA7, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA7, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xA7 },
 }, Optab {
     as: AVFMSUBADD213_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA7,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xA7,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA7,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA7,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA7
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xA7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xA7, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xA7, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA7, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xA7 },
 }, Optab {
     as: AVFMSUBADD231_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB7,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xB7,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB7,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB7,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB7
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xB7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xB7, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB7, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB7, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB7 },
 }, Optab {
     as: AVFMSUBADD231_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB7,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xB7,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB7,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB7,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB7
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xB7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xB7, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xB7, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB7, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xB7 },
 }, Optab {
     as: AVFNMADD132_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x9C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x9C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9C },
 }, Optab {
     as: AVFNMADD132_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x9C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x9C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9C },
 }, Optab {
     as: AVFNMADD132_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9D },
 }, Optab {
     as: AVFNMADD132_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9D },
 }, Optab {
     as: AVFNMADD213_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xAC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xAC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAC },
 }, Optab {
     as: AVFNMADD213_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xAC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xAC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAC },
 }, Optab {
     as: AVFNMADD213_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAD
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAD },
 }, Optab {
     as: AVFNMADD213_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAD
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAD },
 }, Optab {
     as: AVFNMADD231_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xBC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xBC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBC },
 }, Optab {
     as: AVFNMADD231_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xBC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xBC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBC },
 }, Optab {
     as: AVFNMADD231_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBD
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBD },
 }, Optab {
     as: AVFNMADD231_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBD
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBD },
 }, Optab {
     as: AVFNMSUB132_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x9E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x9E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x9E },
 }, Optab {
     as: AVFNMSUB132_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x9E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x9E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x9E },
 }, Optab {
     as: AVFNMSUB132_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x9F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9F },
 }, Optab {
     as: AVFNMSUB132_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x9F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x9F },
 }, Optab {
     as: AVFNMSUB213_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xAE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xAE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xAE },
 }, Optab {
     as: AVFNMSUB213_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xAE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xAE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xAE },
 }, Optab {
     as: AVFNMSUB213_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xAF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAF },
 }, Optab {
     as: AVFNMSUB213_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xAF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xAF },
 }, Optab {
     as: AVFNMSUB231_PD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xBE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0xBE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xBE },
 }, Optab {
     as: AVFNMSUB231_PS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xBE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xBE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xBE },
 }, Optab {
     as: AVFNMSUB231_SD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0xBF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBF },
 }, Optab {
     as: AVFNMSUB231_SS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xBF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0xBF },
 }, Optab {
     as: AVFPCLASSPDX,
     ytab: yvfpclasspdx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x66],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x66 },
 }, Optab {
     as: AVFPCLASSPDY,
     ytab: yvfpclasspdy,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x66],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x66 },
 }, Optab {
     as: AVFPCLASSPDZ,
     ytab: yvfpclasspdz,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x66],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x66 },
 }, Optab {
     as: AVFPCLASSPSX,
     ytab: yvfpclasspdx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x66],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x66 },
 }, Optab {
     as: AVFPCLASSPSY,
     ytab: yvfpclasspdy,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x66],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x66 },
 }, Optab {
     as: AVFPCLASSPSZ,
     ytab: yvfpclasspdz,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x66],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x66 },
 }, Optab {
     as: AVFPCLASSSD,
     ytab: yvfpclasspdx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8, 0x67],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8, 0x67 },
 }, Optab {
     as: AVFPCLASSSS,
     ytab: yvfpclasspdx,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x67],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x67 },
 }, Optab {
     as: AVGATHERDPD,
     ytab: yvgatherdpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x92,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x92,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x92,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x92,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x92
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x92, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x92, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x92, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x92, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x92 },
 }, Optab {
     as: AVGATHERDPS,
     ytab: yvgatherdps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x92,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x92,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x92,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x92,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x92
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x92, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x92, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x92, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x92, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x92 },
 }, Optab {
     as: AVGATHERPF0_DPD,
     ytab: yvgatherpf0dpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o1],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o1 },
 }, Optab {
     as: AVGATHERPF0_DPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o1],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o1 },
 }, Optab {
     as: AVGATHERPF0_QPD,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o1],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o1 },
 }, Optab {
     as: AVGATHERPF0_QPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o1],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o1 },
 }, Optab {
     as: AVGATHERPF1_DPD,
     ytab: yvgatherpf0dpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o2],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o2 },
 }, Optab {
     as: AVGATHERPF1_DPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o2],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o2 },
 }, Optab {
     as: AVGATHERPF1_QPD,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o2],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o2 },
 }, Optab {
     as: AVGATHERPF1_QPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o2],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o2 },
 }, Optab {
     as: AVGATHERQPD,
     ytab: yvgatherdps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x93,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x93,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x93,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x93,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x93
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x93, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x93, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x93, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x93, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x93 },
 }, Optab {
     as: AVGATHERQPS,
     ytab: yvgatherqps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x93,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x93,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x93,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x93,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x93
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x93, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x93, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x93, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x93, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x93 },
 }, Optab {
     as: AVGETEXPPD,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x42,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x42,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x42
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x42, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x42, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x42 },
 }, Optab {
     as: AVGETEXPPS,
     ytab: yvcvtpd2qq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x42,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x42,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x42
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x42, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x42, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x42 },
 }, Optab {
     as: AVGETEXPSD,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x43],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x43 },
 }, Optab {
     as: AVGETEXPSS,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x43],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x43 },
 }, Optab {
     as: AVGETMANTPD,
     ytab: yvgetmantpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x26,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x26,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x26
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x26, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x26, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x26 },
 }, Optab {
     as: AVGETMANTPS,
     ytab: yvgetmantpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x26,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x26,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x26
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x26, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x26, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x26 },
 }, Optab {
     as: AVGETMANTSD,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x27],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x27 },
 }, Optab {
     as: AVGETMANTSS,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x27],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x27 },
 }, Optab {
     as: AVGF2_P8_AFFINEINVQB,
     ytab: yvgf2p8affineinvqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0xCF,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0xCF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0xCF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0xCF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCF },
 }, Optab {
     as: AVGF2_P8_AFFINEQB,
     ytab: yvgf2p8affineinvqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0xCE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0xCE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0xCE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0xCE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xCE },
 }, Optab {
     as: AVGF2_P8_MULB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xCF,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xCF,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xCF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xCF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xCF
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0xCF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0xCF, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xCF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xCF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xCF },
 }, Optab {
     as: AVHADDPD,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x7C],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x7C },
 }, Optab {
     as: AVHADDPS,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x7C, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x7C],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x7C, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x7C },
 }, Optab {
     as: AVHSUBPD,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x7D],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x7D },
 }, Optab {
     as: AVHSUBPS,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x7D, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x7D],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x7D, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x7D },
 }, Optab {
     as: AVINSERTF128,
     ytab: yvinsertf128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x18],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x18 },
 }, Optab {
     as: AVINSERTF32_X4,
     ytab: yvinsertf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x18, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x18
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x18, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x18 },
 }, Optab {
     as: AVINSERTF32_X8,
     ytab: yvinsertf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1A },
 }, Optab {
     as: AVINSERTF64_X2,
     ytab: yvinsertf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x18, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x18
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x18, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x18 },
 }, Optab {
     as: AVINSERTF64_X4,
     ytab: yvinsertf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1A },
 }, Optab {
     as: AVINSERTI128,
     ytab: yvinsertf128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x38],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x38 },
 }, Optab {
     as: AVINSERTI32_X4,
     ytab: yvinsertf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x38, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38 },
 }, Optab {
     as: AVINSERTI32_X8,
     ytab: yvinsertf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3A },
 }, Optab {
     as: AVINSERTI64_X2,
     ytab: yvinsertf32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x38, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38 },
 }, Optab {
     as: AVINSERTI64_X4,
     ytab: yvinsertf32x8,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3A],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3A },
 }, Optab {
     as: AVINSERTPS,
     ytab: yvinsertps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x21,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x21
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x21, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x21 },
 }, Optab {
     as: AVLDDQU,
     ytab: yvlddqu,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xF0, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0xF0],
-}, Optab { as: AVLDMXCSR, ytab: yvldmxcsr, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xAE, 0o2] }, Optab { as: AVMASKMOVDQU, ytab: yvmaskmovdqu, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF7] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0xF0, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0xF0 },
+}, Optab { as: AVLDMXCSR, ytab: yvldmxcsr, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xAE, 0o2 } }, Optab {
+    as: AVMASKMOVDQU,
+    ytab: yvmaskmovdqu,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF7 },
+}, Optab {
     as: AVMASKMOVPD,
     ytab: yvmaskmovpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2F,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2F,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2F, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2D },
 }, Optab {
     as: AVMASKMOVPS,
     ytab: yvmaskmovpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2E,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2E, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2C },
 }, Optab {
     as: AVMAXPD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5F,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5F },
 }, Optab {
     as: AVMAXPS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5F,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x5F, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5F, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5F },
 }, Optab {
     as: AVMAXSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5F,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F },
 }, Optab {
     as: AVMAXSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5F,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5F, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5F },
 }, Optab {
     as: AVMINPD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5D },
 }, Optab {
     as: AVMINPS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5D,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x5D, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5D, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5D },
 }, Optab {
     as: AVMINSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5D,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D },
 }, Optab {
     as: AVMINSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5D,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5D, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x5D },
 }, Optab {
     as: AVMOVAPD,
     ytab: yvmovapd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x29,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x29,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x28,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x28,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x29,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x29,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x29,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x28,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x28,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x28
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x29, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x29, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x28, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x28, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x29, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x29, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x29, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x28, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x28, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x28 },
 }, Optab {
     as: AVMOVAPS,
     ytab: yvmovapd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x29, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x29,
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x28, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x28,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x29,
-        AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x29,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x29,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x28,
-        AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x28,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x28
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x29, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x29, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x28, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x28, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x29, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x29, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x29, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x28, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x28, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x28 },
 }, Optab {
     as: AVMOVD,
     ytab: yvmovd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7E,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N4, 0x7E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N4, 0x6E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7E, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N4, 0x7E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N4, 0x6E },
 }, Optab {
     as: AVMOVDDUP,
     ytab: yvmovddup,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x12,
-        AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x12,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x12
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x12 },
 }, Optab {
     as: AVMOVDQA,
     ytab: yvmovdqa,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7F,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x7F,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6F,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x7F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x7F, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6F },
 }, Optab {
     as: AVMOVDQA32,
     ytab: yvmovdqa32,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F },
 }, Optab {
     as: AVMOVDQA64,
     ytab: yvmovdqa32,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F },
 }, Optab {
     as: AVMOVDQU,
     ytab: yvmovdqa,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x7F,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x7F,
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x6F,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x7F, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x7F, AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x6F, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x6F },
 }, Optab {
     as: AVMOVDQU16,
     ytab: yvmovdqa32,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F },
 }, Optab {
     as: AVMOVDQU32,
     ytab: yvmovdqa32,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F },
 }, Optab {
     as: AVMOVDQU64,
     ytab: yvmovdqa32,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F },
 }, Optab {
     as: AVMOVDQU8,
     ytab: yvmovdqa32,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F,
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x6F, AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x6F },
 }, Optab {
     as: AVMOVHLPS,
     ytab: yvmovhlps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, 0, 0x12],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, 0, 0x12 },
 }, Optab {
     as: AVMOVHPD,
     ytab: yvmovhpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x17,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x16,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x17,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x17, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x16, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x17, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x16 },
 }, Optab {
     as: AVMOVHPS,
     ytab: yvmovhpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x17, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x16,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x17,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x17, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x16, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x17, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x16 },
 }, Optab {
     as: AVMOVLHPS,
     ytab: yvmovhlps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x16, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, 0, 0x16],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x16, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, 0, 0x16 },
 }, Optab {
     as: AVMOVLPD,
     ytab: yvmovhpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x13,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x12,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x13,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x12
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x13, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x13, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x12 },
 }, Optab {
     as: AVMOVLPS,
     ytab: yvmovhpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x13, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x12,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x13,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x12
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x13, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x13, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N8, 0x12 },
 }, Optab {
     as: AVMOVMSKPD,
     ytab: yvmovmskpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x50, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x50],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x50, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x50 },
 }, Optab {
     as: AVMOVMSKPS,
     ytab: yvmovmskpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x50, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x50],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x50, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x50 },
 }, Optab {
     as: AVMOVNTDQ,
     ytab: yvmovntdq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE7,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE7,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0xE7,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0xE7,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0xE7
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE7, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0xE7, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0xE7, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0xE7 },
 }, Optab {
     as: AVMOVNTDQA,
     ytab: yvmovntdqa,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2A,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x2A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x2A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x2A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x2A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x2A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x2A },
 }, Optab {
     as: AVMOVNTPD,
     ytab: yvmovntdq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x2B,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x2B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16, 0x2B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32, 0x2B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64, 0x2B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x2B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x2B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16, 0x2B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32, 0x2B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64, 0x2B },
 }, Optab {
     as: AVMOVNTPS,
     ytab: yvmovntdq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x2B, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x2B,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16, 0x2B,
-        AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32, 0x2B,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64, 0x2B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x2B, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x2B, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16, 0x2B, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32, 0x2B, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64, 0x2B },
 }, Optab {
     as: AVMOVQ,
     ytab: yvmovq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x7E,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD6,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x6E,
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x7E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x7E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0xD6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x6E,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N8, 0x7E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x7E, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD6, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W1, 0x6E, AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x7E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x7E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0xD6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8, 0x6E, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W1, EVEX_N8, 0x7E },
 }, Optab {
     as: AVMOVSD,
     ytab: yvmovsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8, 0x11,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_ZEROING_ENABLED, 0x10
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8, 0x11, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_ZEROING_ENABLED, 0x10 },
 }, Optab {
     as: AVMOVSHDUP,
     ytab: yvmovddup,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x16,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x16,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x16,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x16,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x16, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x16, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x16, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x16, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x16 },
 }, Optab {
     as: AVMOVSLDUP,
     ytab: yvmovddup,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x12,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x12,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x12
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x12, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x12 },
 }, Optab {
     as: AVMOVSS,
     ytab: yvmovsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4, 0x11,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_ZEROING_ENABLED, 0x10
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4, 0x11, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_ZEROING_ENABLED, 0x10 },
 }, Optab {
     as: AVMOVUPD,
     ytab: yvmovapd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x10
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x10 },
 }, Optab {
     as: AVMOVUPS,
     ytab: yvmovapd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x11,
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x10,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x10
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x11, AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x10, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x10 },
 }, Optab {
     as: AVMPSADBW,
     ytab: yvblendpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x42, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x42],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x42, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x42 },
 }, Optab {
     as: AVMULPD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x59,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x59,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x59
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x59 },
 }, Optab {
     as: AVMULPS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x59,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x59, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x59
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x59 },
 }, Optab {
     as: AVMULSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x59,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59 },
 }, Optab {
     as: AVMULSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x59,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x59, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x59 },
 }, Optab {
     as: AVORPD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x56,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x56,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x56, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x56, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56 },
 }, Optab {
     as: AVORPS,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x56, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x56,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x56, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x56
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x56, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x56, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56 },
 }, Optab {
     as: AVP4_DPWSSD,
     ytab: yv4fmaddps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x52],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x52 },
 }, Optab {
     as: AVP4_DPWSSDS,
     ytab: yv4fmaddps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x53],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x53 },
 }, Optab {
     as: AVPABSB,
     ytab: yvmovddup,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x1C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x1C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x1C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x1C },
 }, Optab {
     as: AVPABSD,
     ytab: yvmovddup,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x1E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x1E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x1E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x1E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x1E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x1E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x1E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x1E },
 }, Optab {
     as: AVPABSQ,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x1F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x1F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x1F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x1F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x1F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x1F },
 }, Optab {
     as: AVPABSW,
     ytab: yvmovddup,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x1D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x1D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x1D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x1D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x1D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x1D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x1D },
 }, Optab {
     as: AVPACKSSDW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6B,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6B },
 }, Optab {
     as: AVPACKSSWB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x63,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x63,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x63,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x63,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x63
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x63, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x63, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x63, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x63, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x63 },
 }, Optab {
     as: AVPACKUSDW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2B,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x2B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x2B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2B },
 }, Optab {
     as: AVPACKUSWB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x67,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x67,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x67,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x67,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x67
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x67, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x67, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x67, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x67, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x67 },
 }, Optab {
     as: AVPADDB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xFC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xFC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xFC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xFC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xFC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xFC },
 }, Optab {
     as: AVPADDD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFE },
 }, Optab {
     as: AVPADDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD4,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xD4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xD4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xD4
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD4, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xD4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xD4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xD4 },
 }, Optab {
     as: AVPADDSB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xEC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xEC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xEC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xEC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xEC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xEC },
 }, Optab {
     as: AVPADDSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xED,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xED,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xED,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xED,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xED
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xED, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xED, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xED, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xED, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xED },
 }, Optab {
     as: AVPADDUSB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDC,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDC,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDC,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDC,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDC
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDC, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDC, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDC, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDC, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDC },
 }, Optab {
     as: AVPADDUSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDD,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDD,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDD,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDD
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDD, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDD, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDD, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDD },
 }, Optab {
     as: AVPADDW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFD,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFD,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xFD,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xFD,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xFD
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFD, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFD, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xFD, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xFD, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xFD },
 }, Optab {
     as: AVPALIGNR,
     ytab: yvgf2p8affineinvqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0F,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x0F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x0F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x0F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x0F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x0F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x0F },
 }, Optab {
     as: AVPAND,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDB, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDB],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDB, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDB },
 }, Optab {
     as: AVPANDD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDB,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDB,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDB
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDB, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDB, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDB },
 }, Optab {
     as: AVPANDN,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDF],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDF },
 }, Optab {
     as: AVPANDND,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDF
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xDF },
 }, Optab {
     as: AVPANDNQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDF
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDF },
 }, Optab {
     as: AVPANDQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDB,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDB,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDB
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDB, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDB, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xDB },
 }, Optab {
     as: AVPAVGB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE0,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE0,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE0,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE0,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE0
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE0, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE0, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE0, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE0, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE0 },
 }, Optab {
     as: AVPAVGW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE3,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE3,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE3,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE3,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE3
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE3, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE3, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE3, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE3, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE3 },
 }, Optab {
     as: AVPBLENDD,
     ytab: yvblendpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x02, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x02],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x02, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x02 },
 }, Optab {
     as: AVPBLENDMB,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x66,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x66,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x66
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x66, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x66, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x66 },
 }, Optab {
     as: AVPBLENDMD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x64,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x64,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x64
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x64, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x64, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x64 },
 }, Optab {
     as: AVPBLENDMQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x64,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x64,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x64
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x64, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x64, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x64 },
 }, Optab {
     as: AVPBLENDMW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x66,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x66,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x66
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x66, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x66, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x66 },
 }, Optab {
     as: AVPBLENDVB,
     ytab: yvblendvpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x4C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x4C],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x4C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x4C },
 }, Optab {
     as: AVPBLENDW,
     ytab: yvblendpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0E],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x0E },
 }, Optab {
     as: AVPBROADCASTB,
     ytab: yvpbroadcastb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x78,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x78,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x78,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x78
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x78, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x78, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x78, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x78 },
 }, Optab {
     as: AVPBROADCASTD,
     ytab: yvpbroadcastb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x58,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x58,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x58,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x58,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x58
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x58, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x58, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x58, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x58, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x58 },
 }, Optab {
     as: AVPBROADCASTMB2_Q,
     ytab: yvpbroadcastmb2q,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x2A,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x2A,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x2A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x2A, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x2A, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x2A },
 }, Optab {
     as: AVPBROADCASTMW2_D,
     ytab: yvpbroadcastmb2q,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x3A,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x3A,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x3A
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x3A, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x3A, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x3A },
 }, Optab {
     as: AVPBROADCASTQ,
     ytab: yvpbroadcastb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x59,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x59,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_ZEROING_ENABLED, 0x7C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_ZEROING_ENABLED, 0x7C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_ZEROING_ENABLED, 0x7C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x59, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x59, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_ZEROING_ENABLED, 0x7C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_ZEROING_ENABLED, 0x7C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_ZEROING_ENABLED, 0x7C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x59 },
 }, Optab {
     as: AVPBROADCASTW,
     ytab: yvpbroadcastb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x79,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x79,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x79,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x79
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x79, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x79, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_ZEROING_ENABLED, 0x7B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x79, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x79 },
 }, Optab {
     as: AVPCLMULQDQ,
     ytab: yvpclmulqdq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x44,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x44,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16, 0x44,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32, 0x44,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64, 0x44
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x44, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x44, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16, 0x44, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32, 0x44, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64, 0x44 },
 }, Optab {
     as: AVPCMPB,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16, 0x3F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32, 0x3F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64, 0x3F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16, 0x3F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32, 0x3F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64, 0x3F },
 }, Optab {
     as: AVPCMPD,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x1F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x1F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x1F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x1F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x1F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x1F },
 }, Optab {
     as: AVPCMPEQB,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x74,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x74,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x74,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x74,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x74
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x74, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x74, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x74, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x74, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x74 },
 }, Optab {
     as: AVPCMPEQD,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x76,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x76,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x76,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x76,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x76
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x76, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x76, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x76, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x76, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x76 },
 }, Optab {
     as: AVPCMPEQQ,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x29,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x29,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x29,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x29,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x29
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x29, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x29, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x29, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x29, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x29 },
 }, Optab {
     as: AVPCMPEQW,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x75,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x75,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x75,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x75,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x75
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x75, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x75, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x75, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x75, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x75 },
 }, Optab {
     as: AVPCMPESTRI,
     ytab: yvaeskeygenassist,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_WIG, 0x61],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_WIG, 0x61 },
 }, Optab {
     as: AVPCMPESTRM,
     ytab: yvaeskeygenassist,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_WIG, 0x60],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_WIG, 0x60 },
 }, Optab {
     as: AVPCMPGTB,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x64,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x64,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x64,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x64,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x64
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x64, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x64, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x64, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x64, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x64 },
 }, Optab {
     as: AVPCMPGTD,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x66,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x66,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x66,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x66,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x66
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x66, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x66, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x66, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x66, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x66 },
 }, Optab {
     as: AVPCMPGTQ,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x37,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x37,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x37,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x37,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x37
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x37, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x37, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x37, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x37, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x37 },
 }, Optab {
     as: AVPCMPGTW,
     ytab: yvpcmpeqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x65,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x65,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x65,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x65,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x65
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x65, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x65, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x65, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x65, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x65 },
 }, Optab {
     as: AVPCMPISTRI,
     ytab: yvaeskeygenassist,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_WIG, 0x63],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_WIG, 0x63 },
 }, Optab {
     as: AVPCMPISTRM,
     ytab: yvaeskeygenassist,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x62],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x62 },
 }, Optab {
     as: AVPCMPQ,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x1F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x1F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x1F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x1F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x1F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x1F },
 }, Optab {
     as: AVPCMPUB,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16, 0x3E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32, 0x3E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64, 0x3E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16, 0x3E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32, 0x3E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64, 0x3E },
 }, Optab {
     as: AVPCMPUD,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x1E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x1E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x1E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x1E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x1E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x1E },
 }, Optab {
     as: AVPCMPUQ,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x1E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x1E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x1E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x1E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x1E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x1E },
 }, Optab {
     as: AVPCMPUW,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16, 0x3E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32, 0x3E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64, 0x3E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16, 0x3E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32, 0x3E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64, 0x3E },
 }, Optab {
     as: AVPCMPW,
     ytab: yvpcmpb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16, 0x3F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32, 0x3F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64, 0x3F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16, 0x3F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32, 0x3F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64, 0x3F },
 }, Optab {
     as: AVPCOMPRESSB,
     ytab: yvcompresspd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x63,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x63,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x63
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x63, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x63, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x63 },
 }, Optab {
     as: AVPCOMPRESSD,
     ytab: yvcompresspd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8B
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x8B },
 }, Optab {
     as: AVPCOMPRESSQ,
     ytab: yvcompresspd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8B
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x8B },
 }, Optab {
     as: AVPCOMPRESSW,
     ytab: yvcompresspd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x63,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x63,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x63
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x63, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x63, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x63 },
 }, Optab {
     as: AVPCONFLICTD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC4
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC4 },
 }, Optab {
     as: AVPCONFLICTQ,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC4
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC4 },
 }, Optab {
     as: AVPDPBUSD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50 },
 }, Optab {
     as: AVPDPBUSDS,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51 },
 }, Optab {
     as: AVPDPWSSD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x52,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x52,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x52
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x52, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x52, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x52 },
 }, Optab {
     as: AVPDPWSSDS,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x53,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x53,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x53
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x53, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x53, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x53 },
 }, Optab {
     as: AVPERM2_F128,
     ytab: yvperm2f128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x06],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x06 },
 }, Optab {
     as: AVPERM2_I128,
     ytab: yvperm2f128,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x46],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x46 },
 }, Optab {
     as: AVPERMB,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x8D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x8D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x8D
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x8D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x8D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x8D },
 }, Optab {
     as: AVPERMD,
     ytab: yvpermd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x36,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x36,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x36
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x36, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x36, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x36 },
 }, Optab {
     as: AVPERMI2_B,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x75,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x75,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x75
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x75, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x75, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x75 },
 }, Optab {
     as: AVPERMI2_D,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x76,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x76,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x76
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x76, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x76, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x76 },
 }, Optab {
     as: AVPERMI2_PD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x77,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x77,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x77
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x77, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x77, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x77 },
 }, Optab {
     as: AVPERMI2_PS,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x77,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x77,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x77
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x77, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x77, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x77 },
 }, Optab {
     as: AVPERMI2_Q,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x76,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x76,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x76
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x76, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x76, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x76 },
 }, Optab {
     as: AVPERMI2_W,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x75,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x75,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x75
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x75, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x75, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x75 },
 }, Optab {
     as: AVPERMILPD,
     ytab: yvpermilpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x05,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x05,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x05,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x05,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x05,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x0D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x0D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x0D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x05, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x05, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x05, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x05, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x05, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x0D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x0D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x0D },
 }, Optab {
     as: AVPERMILPS,
     ytab: yvpermilpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x04,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x04,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x04,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x04,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x04,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x0C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x0C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x0C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x04, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x04, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x04, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x04, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x04, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x0C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x0C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x0C },
 }, Optab {
     as: AVPERMPD,
     ytab: yvpermq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0x01,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x01,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x01,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x16,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0x01, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x01, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x01, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x16, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x16 },
 }, Optab {
     as: AVPERMPS,
     ytab: yvpermd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x16,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x16,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x16, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x16, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x16 },
 }, Optab {
     as: AVPERMQ,
     ytab: yvpermq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0x00,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x00,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x00,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x36,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x36
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W1, 0x00, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x00, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x00, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x36, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x36 },
 }, Optab {
     as: AVPERMT2_B,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7D
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7D },
 }, Optab {
     as: AVPERMT2_D,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7E },
 }, Optab {
     as: AVPERMT2_PD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7F },
 }, Optab {
     as: AVPERMT2_PS,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x7F },
 }, Optab {
     as: AVPERMT2_Q,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x7E },
 }, Optab {
     as: AVPERMT2_W,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7D
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x7D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x7D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x7D },
 }, Optab {
     as: AVPERMW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x8D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x8D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x8D
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x8D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x8D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x8D },
 }, Optab {
     as: AVPEXPANDB,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x62,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x62,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x62
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x62, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x62, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N1 | EVEX_ZEROING_ENABLED, 0x62 },
 }, Optab {
     as: AVPEXPANDD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x89,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x89,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x89
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x89, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x89, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x89 },
 }, Optab {
     as: AVPEXPANDQ,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x89,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x89,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x89
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x89, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x89, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x89 },
 }, Optab {
     as: AVPEXPANDW,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x62,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x62,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x62
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x62, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x62, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x62 },
 }, Optab {
     as: AVPEXTRB,
     ytab: yvextractps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x14,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N1, 0x14
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x14, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N1, 0x14 },
 }, Optab {
     as: AVPEXTRD,
     ytab: yvextractps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x16,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x16, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x16 },
 }, Optab {
     as: AVPEXTRQ,
     ytab: yvextractps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x16,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8, 0x16
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x16, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8, 0x16 },
 }, Optab {
     as: AVPEXTRW,
     ytab: yvpextrw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x15,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC5,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N2, 0x15,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, 0, 0xC5
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x15, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC5, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N2, 0x15, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, 0, 0xC5 },
 }, Optab {
     as: AVPGATHERDD,
     ytab: yvgatherdps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x90,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x90,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x90,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x90,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x90
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x90, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x90, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x90, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x90, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x90 },
 }, Optab {
     as: AVPGATHERDQ,
     ytab: yvgatherdpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x90,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x90,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x90,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x90,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x90
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x90, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x90, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x90, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x90, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x90 },
 }, Optab {
     as: AVPGATHERQD,
     ytab: yvgatherqps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x91,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x91,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x91,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x91,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x91
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x91, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x91, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x91, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x91, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0x91 },
 }, Optab {
     as: AVPGATHERQQ,
     ytab: yvgatherdps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x91,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x91,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x91,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x91,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x91
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x91, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x91, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x91, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x91, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0x91 },
 }, Optab {
     as: AVPHADDD,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x02, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x02],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x02, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x02 },
 }, Optab {
     as: AVPHADDSW,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x03, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x03],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x03, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x03 },
 }, Optab {
     as: AVPHADDW,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x01, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x01],
-}, Optab { as: AVPHMINPOSUW, ytab: yvaesimc, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x41] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x01, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x01 },
+}, Optab {
+    as: AVPHMINPOSUW,
+    ytab: yvaesimc,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x41 },
+}, Optab {
     as: AVPHSUBD,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x06, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x06],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x06, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x06 },
 }, Optab {
     as: AVPHSUBSW,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x07, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x07],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x07, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x07 },
 }, Optab {
     as: AVPHSUBW,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x05, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x05],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x05, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x05 },
 }, Optab {
     as: AVPINSRB,
     ytab: yvpinsrb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x20,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N1, 0x20
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x20, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N1, 0x20 },
 }, Optab {
     as: AVPINSRD,
     ytab: yvpinsrb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x22,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x22
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x22, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4, 0x22 },
 }, Optab {
     as: AVPINSRQ,
     ytab: yvpinsrb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x22,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8, 0x22
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W1, 0x22, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8, 0x22 },
 }, Optab {
     as: AVPINSRW,
     ytab: yvpinsrb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N2, 0xC4
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N2, 0xC4 },
 }, Optab {
     as: AVPLZCNTD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x44,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x44,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x44
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x44, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x44, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x44 },
 }, Optab {
     as: AVPLZCNTQ,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x44,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x44,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x44
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x44, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x44, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x44 },
 }, Optab {
     as: AVPMADD52_HUQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB5,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB5,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB5
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB5, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB5, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB5 },
 }, Optab {
     as: AVPMADD52_LUQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB4
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xB4 },
 }, Optab {
     as: AVPMADDUBSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x04,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x04,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x04,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x04,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x04
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x04, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x04, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x04, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x04, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x04 },
 }, Optab {
     as: AVPMADDWD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF5,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF5,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF5,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xF5,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xF5
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF5, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF5, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF5, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xF5, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xF5 },
 }, Optab {
     as: AVPMASKMOVD,
     ytab: yvmaskmovpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x8E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x8E,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x8C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x8C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x8E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x8E, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x8C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x8C },
 }, Optab {
     as: AVPMASKMOVQ,
     ytab: yvmaskmovpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x8E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x8E,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x8C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x8C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x8E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x8E, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x8C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x8C },
 }, Optab {
     as: AVPMAXSB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x3C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x3C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x3C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x3C },
 }, Optab {
     as: AVPMAXSD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3D },
 }, Optab {
     as: AVPMAXSQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3D
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3D },
 }, Optab {
     as: AVPMAXSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xEE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xEE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xEE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xEE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xEE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xEE },
 }, Optab {
     as: AVPMAXUB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDE,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDE,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDE,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDE,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDE
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDE, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDE, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDE, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDE, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDE },
 }, Optab {
     as: AVPMAXUD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3F,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3F,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3F
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3F, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3F },
 }, Optab {
     as: AVPMAXUQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3F },
 }, Optab {
     as: AVPMAXUW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3E,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x3E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x3E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x3E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x3E },
 }, Optab {
     as: AVPMINSB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x38,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x38,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x38,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x38
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x38, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x38, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x38, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x38, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x38 },
 }, Optab {
     as: AVPMINSD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x39,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x39,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x39,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x39,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x39
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x39, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x39, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x39, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x39, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x39 },
 }, Optab {
     as: AVPMINSQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x39,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x39,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x39
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x39, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x39, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x39 },
 }, Optab {
     as: AVPMINSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xEA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xEA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xEA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xEA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xEA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xEA },
 }, Optab {
     as: AVPMINUB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xDA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xDA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xDA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xDA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xDA },
 }, Optab {
     as: AVPMINUD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3B,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x3B },
 }, Optab {
     as: AVPMINUQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3B
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x3B },
 }, Optab {
     as: AVPMINUW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3A,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x3A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x3A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x3A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x3A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x3A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x3A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x3A },
 }, Optab {
     as: AVPMOVB2_M,
     ytab: yvpmovb2m,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x29,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x29,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x29
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x29, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x29, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x29 },
 }, Optab {
     as: AVPMOVD2_M,
     ytab: yvpmovb2m,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x39,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x39,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x39
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x39, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x39, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x39 },
 }, Optab {
     as: AVPMOVDB,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x31,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x31,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x31
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x31, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x31, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x31 },
 }, Optab {
     as: AVPMOVDW,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x33,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x33, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x33
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x33, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x33, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x33 },
 }, Optab {
     as: AVPMOVM2_B,
     ytab: yvpbroadcastmb2q,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x28,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x28,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x28
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x28, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x28, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x28 },
 }, Optab {
     as: AVPMOVM2_D,
     ytab: yvpbroadcastmb2q,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x38,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x38,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x38
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x38, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x38, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, 0, 0x38 },
 }, Optab {
     as: AVPMOVM2_Q,
     ytab: yvpbroadcastmb2q,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x38,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x38,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x38
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x38, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x38, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x38 },
 }, Optab {
     as: AVPMOVM2_W,
     ytab: yvpbroadcastmb2q,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x28,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x28,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x28
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x28, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x28, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x28 },
 }, Optab {
     as: AVPMOVMSKB,
     ytab: yvmovmskpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD7],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD7 },
 }, Optab {
     as: AVPMOVQ2_M,
     ytab: yvpmovb2m,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x39,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x39,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x39
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x39, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x39, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x39 },
 }, Optab {
     as: AVPMOVQB,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x32,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x32,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x32
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x32, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x32, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x32 },
 }, Optab {
     as: AVPMOVQD,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x35,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x35, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x35
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x35, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x35, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x35 },
 }, Optab {
     as: AVPMOVQW,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x34,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x34,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x34
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x34, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x34, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x34 },
 }, Optab {
     as: AVPMOVSDB,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x21,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x21,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x21
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x21, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x21, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x21 },
 }, Optab {
     as: AVPMOVSDW,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x23,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x23, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x23
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x23, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x23, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x23 },
 }, Optab {
     as: AVPMOVSQB,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x22,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x22,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x22
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x22, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x22, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x22 },
 }, Optab {
     as: AVPMOVSQD,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x25, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x25
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x25 },
 }, Optab {
     as: AVPMOVSQW,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x24,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x24,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x24
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x24, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x24, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x24 },
 }, Optab {
     as: AVPMOVSWB,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x20,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x20, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x20
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x20, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x20, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x20 },
 }, Optab {
     as: AVPMOVSXBD,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x21,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x21,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x21,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x21,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x21
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x21, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x21, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x21, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x21, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x21 },
 }, Optab {
     as: AVPMOVSXBQ,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x22,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x22,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x22,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x22,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x22
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x22, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x22, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x22, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x22, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x22 },
 }, Optab {
     as: AVPMOVSXBW,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x20,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x20,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x20,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x20,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x20
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x20, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x20, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x20, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x20, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x20 },
 }, Optab {
     as: AVPMOVSXDQ,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x25,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x25,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x25
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x25, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x25, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x25 },
 }, Optab {
     as: AVPMOVSXWD,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x23,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x23,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x23,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x23,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x23
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x23, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x23, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x23, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x23, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x23 },
 }, Optab {
     as: AVPMOVSXWQ,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x24,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x24,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x24,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x24,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x24
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x24, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x24, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x24, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x24, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x24 },
 }, Optab {
     as: AVPMOVUSDB,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11 },
 }, Optab {
     as: AVPMOVUSDW,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x13,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x13, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x13
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x13, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x13, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x13 },
 }, Optab {
     as: AVPMOVUSQB,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x12
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x12 },
 }, Optab {
     as: AVPMOVUSQD,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x15, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x15
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x15 },
 }, Optab {
     as: AVPMOVUSQW,
     ytab: yvpmovdb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x14
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x14 },
 }, Optab {
     as: AVPMOVUSWB,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x10, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10 },
 }, Optab {
     as: AVPMOVW2_M,
     ytab: yvpmovb2m,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x29,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x29,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x29
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x29, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x29, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, 0, 0x29 },
 }, Optab {
     as: AVPMOVWB,
     ytab: yvpmovdw,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x30,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x30, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x30
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x30, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x30, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x30 },
 }, Optab {
     as: AVPMOVZXBD,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x31,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x31,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x31,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x31,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x31
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x31, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x31, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x31, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x31, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x31 },
 }, Optab {
     as: AVPMOVZXBQ,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x32,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x32,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x32,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x32,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x32
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x32, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x32, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N2 | EVEX_ZEROING_ENABLED, 0x32, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x32, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x32 },
 }, Optab {
     as: AVPMOVZXBW,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x30,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x30,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x30,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x30,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x30
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x30, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x30, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x30, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x30, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x30 },
 }, Optab {
     as: AVPMOVZXDQ,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x35,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x35,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x35,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x35,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x35
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x35, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x35, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x35, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x35, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x35 },
 }, Optab {
     as: AVPMOVZXWD,
     ytab: yvcvtdq2pd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x33,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x33,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x33,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x33,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x33
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x33, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x33, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x33, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x33, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x33 },
 }, Optab {
     as: AVPMOVZXWQ,
     ytab: yvbroadcastss,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x34,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x34,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x34,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x34,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x34
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x34, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x34, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x34, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x34, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x34 },
 }, Optab {
     as: AVPMULDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x28,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x28,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x28,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x28,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x28
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x28, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x28, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x28, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x28, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x28 },
 }, Optab {
     as: AVPMULHRSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0B,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0B,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x0B,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x0B,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x0B
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0B, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0B, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x0B, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x0B, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x0B },
 }, Optab {
     as: AVPMULHUW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE4,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE4
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE4, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE4 },
 }, Optab {
     as: AVPMULHW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE5,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE5,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE5,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE5,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE5
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE5, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE5, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE5, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE5, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE5 },
 }, Optab {
     as: AVPMULLD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x40,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x40,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x40,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x40,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x40
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x40, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x40, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x40, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x40, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x40 },
 }, Optab {
     as: AVPMULLQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x40,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x40,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x40
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x40, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x40, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x40 },
 }, Optab {
     as: AVPMULLW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD5,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD5,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD5,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xD5,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xD5
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD5, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD5, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD5, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xD5, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xD5 },
 }, Optab {
     as: AVPMULTISHIFTQB,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x83,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x83,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x83
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x83, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x83, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x83 },
 }, Optab {
     as: AVPMULUDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF4,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xF4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xF4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xF4
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF4, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xF4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xF4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xF4 },
 }, Optab {
     as: AVPOPCNTB,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x54
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x54 },
 }, Optab {
     as: AVPOPCNTD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x55 },
 }, Optab {
     as: AVPOPCNTQ,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x55 },
 }, Optab {
     as: AVPOPCNTW,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x54,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x54
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x54, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x54 },
 }, Optab {
     as: AVPOR,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEB, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEB],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEB, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEB },
 }, Optab {
     as: AVPORD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEB,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEB,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEB
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEB, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEB, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEB },
 }, Optab {
     as: AVPORQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEB,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEB,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEB
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEB, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEB, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEB },
 }, Optab {
     as: AVPROLD,
     ytab: yvprold,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o1
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o1 },
 }, Optab {
     as: AVPROLQ,
     ytab: yvprold,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o1
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o1 },
 }, Optab {
     as: AVPROLVD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15 },
 }, Optab {
     as: AVPROLVQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15 },
 }, Optab {
     as: AVPRORD,
     ytab: yvprold,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o0,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o0,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o0
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o0, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o0, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o0 },
 }, Optab {
     as: AVPRORQ,
     ytab: yvprold,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o0,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o0,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o0
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o0, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o0, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o0 },
 }, Optab {
     as: AVPRORVD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14 },
 }, Optab {
     as: AVPRORVQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14 },
 }, Optab {
     as: AVPSADBW,
     ytab: yvaesdec,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0xF6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0xF6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0xF6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0xF6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0xF6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0xF6 },
 }, Optab {
     as: AVPSCATTERDD,
     ytab: yvpscatterdd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA0,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA0,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA0
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA0, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA0, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA0 },
 }, Optab {
     as: AVPSCATTERDQ,
     ytab: yvpscatterdq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA0,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA0,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA0
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA0, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA0, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA0 },
 }, Optab {
     as: AVPSCATTERQD,
     ytab: yvpscatterqd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA1
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA1 },
 }, Optab {
     as: AVPSCATTERQQ,
     ytab: yvpscatterdd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA1
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA1 },
 }, Optab {
     as: AVPSHLDD,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71 },
 }, Optab {
     as: AVPSHLDQ,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71 },
 }, Optab {
     as: AVPSHLDVD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x71 },
 }, Optab {
     as: AVPSHLDVQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x71 },
 }, Optab {
     as: AVPSHLDVW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70 },
 }, Optab {
     as: AVPSHLDW,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x70, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70 },
 }, Optab {
     as: AVPSHRDD,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73 },
 }, Optab {
     as: AVPSHRDQ,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73 },
 }, Optab {
     as: AVPSHRDVD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x73 },
 }, Optab {
     as: AVPSHRDVQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73 },
 }, Optab {
     as: AVPSHRDVW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x72,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x72,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x72
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x72, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x72, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x72 },
 }, Optab {
     as: AVPSHRDW,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED,
-        0x72, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_ZEROING_ENABLED, 0x72,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x72
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x72, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x72, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x72 },
 }, Optab {
     as: AVPSHUFB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x00,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x00,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x00,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x00,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x00
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x00, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x00, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x00, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x00, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x00 },
 }, Optab {
     as: AVPSHUFBITQMB,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x8F,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x8F,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x8F
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x8F, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x8F, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x8F },
 }, Optab {
     as: AVPSHUFD,
     ytab: yvpshufd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x70,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x70,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x70
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x70, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x70, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x70 },
 }, Optab {
     as: AVPSHUFHW,
     ytab: yvpshufd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x70,
-        AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x70,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x70, AVX_ESCAPE | VEX256 | VEX_F3 | VEX0_F | VEX_W0, 0x70, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70 },
 }, Optab {
     as: AVPSHUFLW,
     ytab: yvpshufd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x70,
-        AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x70,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70,
-        AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x70, AVX_ESCAPE | VEX256 | VEX_F2 | VEX0_F | VEX_W0, 0x70, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX256 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x70, AVX_ESCAPE | EVEX512 | EVEX_F2 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x70 },
 }, Optab {
     as: AVPSIGNB,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x08, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x08],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x08, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x08 },
 }, Optab {
     as: AVPSIGND,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0A],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0A },
 }, Optab {
     as: AVPSIGNW,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x09, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x09],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x09, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x09 },
 }, Optab {
     as: AVPSLLD,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o6,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o6, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF2 },
 }, Optab {
     as: AVPSLLDQ,
     ytab: yvpslldq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o7,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o7,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x73, 0o7,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x73, 0o7,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x73, 0o7
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o7, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o7, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x73, 0o7, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x73, 0o7, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x73, 0o7 },
 }, Optab {
     as: AVPSLLQ,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o6,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF3,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF3,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF3,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF3,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF3
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o6, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF3, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF3, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF3, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF3, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF3 },
 }, Optab {
     as: AVPSLLVD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x47,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x47,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x47,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x47,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x47
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x47, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x47, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x47, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x47, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x47 },
 }, Optab {
     as: AVPSLLVQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x47,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x47,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x47,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x47,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x47
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x47, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x47, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x47, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x47, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x47 },
 }, Optab {
     as: AVPSLLVW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x12,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x12
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x12, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x12 },
 }, Optab {
     as: AVPSLLW,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o6,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF1,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF1,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x71,
-        0o6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED,
-        0x71, 0o6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_ZEROING_ENABLED, 0x71, 0o6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF1
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o6, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF1, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF1, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x71, 0o6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x71, 0o6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x71, 0o6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF1 },
 }, Optab {
     as: AVPSRAD,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o4,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o4,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o4, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o4, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2 },
 }, Optab {
     as: AVPSRAQ,
     ytab: yvpsraq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o4,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o4,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x72, 0o4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE2 },
 }, Optab {
     as: AVPSRAVD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x46,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x46,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x46,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x46,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x46
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x46, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x46, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x46, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x46, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x46 },
 }, Optab {
     as: AVPSRAVQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x46,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x46,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x46
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x46, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x46, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x46 },
 }, Optab {
     as: AVPSRAVW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x11,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x11
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x11, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x11 },
 }, Optab {
     as: AVPSRAW,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o4,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o4,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE1,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE1,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x71,
-        0o4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED,
-        0x71, 0o4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_ZEROING_ENABLED, 0x71, 0o4,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE1
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o4, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o4, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE1, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE1, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x71, 0o4, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x71, 0o4, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x71, 0o4, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE1 },
 }, Optab {
     as: AVPSRLD,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o2,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD2
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x72, 0o2, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x72, 0o2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD2 },
 }, Optab {
     as: AVPSRLDQ,
     ytab: yvpslldq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o3,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o3,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x73, 0o3,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x73, 0o3,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x73, 0o3
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o3, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o3, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16, 0x73, 0o3, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32, 0x73, 0o3, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64, 0x73, 0o3 },
 }, Optab {
     as: AVPSRLQ,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o2,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD3,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD3,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD3,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD3,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD3
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x73, 0o2, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD3, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD3, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x73, 0o2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD3, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD3, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD3 },
 }, Optab {
     as: AVPSRLVD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x45,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x45,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x45,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x45,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x45
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x45, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x45, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x45, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x45, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x45 },
 }, Optab {
     as: AVPSRLVQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x45,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x45,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x45,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x45,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x45
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W1, 0x45, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W1, 0x45, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x45, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x45, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x45 },
 }, Optab {
     as: AVPSRLVW,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x10
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x10, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x10 },
 }, Optab {
     as: AVPSRLW,
     ytab: yvpslld,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o2,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o2,
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD1,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD1,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x71,
-        0o2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED,
-        0x71, 0o2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_ZEROING_ENABLED, 0x71, 0o2,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD1,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD1,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD1
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o2, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x71, 0o2, AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD1, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD1, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x71, 0o2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x71, 0o2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x71, 0o2, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD1, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD1, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD1 },
 }, Optab {
     as: AVPSUBB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xF8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xF8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xF8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xF8 },
 }, Optab {
     as: AVPSUBD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFA,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFA,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFA,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFA,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFA
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFA, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFA, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFA, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFA, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xFA },
 }, Optab {
     as: AVPSUBQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFB,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFB,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xFB,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xFB,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xFB
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xFB, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xFB, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xFB, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xFB, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xFB },
 }, Optab {
     as: AVPSUBSB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE8 },
 }, Optab {
     as: AVPSUBSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE9,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE9,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE9,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xE9, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xE9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xE9, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xE9, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xE9 },
 }, Optab {
     as: AVPSUBUSB,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD8,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD8,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD8,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xD8,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xD8
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD8, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD8, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD8, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xD8, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xD8 },
 }, Optab {
     as: AVPSUBUSW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD9,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD9,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xD9,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xD9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xD9, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xD9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xD9, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xD9, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xD9 },
 }, Optab {
     as: AVPSUBW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF9,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF9,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF9,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xF9,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xF9
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xF9, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xF9, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0xF9, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0xF9, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0xF9 },
 }, Optab {
     as: AVPTERNLOGD,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x25
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x25 },
 }, Optab {
     as: AVPTERNLOGQ,
     ytab: yvalignd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x25,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x25
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x25, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x25 },
 }, Optab {
     as: AVPTEST,
     ytab: yvptest,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x17, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x17],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x17, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x17 },
 }, Optab {
     as: AVPTESTMB,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x26,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x26,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x26
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x26, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x26, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x26 },
 }, Optab {
     as: AVPTESTMD,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x27,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x27,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x27
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x27, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x27, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x27 },
 }, Optab {
     as: AVPTESTMQ,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x27,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x27,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x27
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x27, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x27, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x27 },
 }, Optab {
     as: AVPTESTMW,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16, 0x26,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32, 0x26,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64, 0x26
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16, 0x26, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32, 0x26, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64, 0x26 },
 }, Optab {
     as: AVPTESTNMB,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x26,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x26,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x26
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16, 0x26, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32, 0x26, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N64, 0x26 },
 }, Optab {
     as: AVPTESTNMD,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x27,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x27,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x27
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4, 0x27, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4, 0x27, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4, 0x27 },
 }, Optab {
     as: AVPTESTNMQ,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x27,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x27,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x27
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8, 0x27, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8, 0x27, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8, 0x27 },
 }, Optab {
     as: AVPTESTNMW,
     ytab: yvpshufbitqmb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N16, 0x26,
-        AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N32, 0x26,
-        AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N64, 0x26
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N16, 0x26, AVX_ESCAPE | EVEX256 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N32, 0x26, AVX_ESCAPE | EVEX512 | EVEX_F3 | EVEX0_F38 | EVEX_W1, EVEX_N64, 0x26 },
 }, Optab {
     as: AVPUNPCKHBW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x68,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x68,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x68,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x68,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x68
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x68, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x68, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x68, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x68, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x68 },
 }, Optab {
     as: AVPUNPCKHDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6A,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6A,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6A,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6A,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6A
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6A, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6A, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6A, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6A, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x6A },
 }, Optab {
     as: AVPUNPCKHQDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6D,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6D,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6D,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6D,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6D
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6D, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6D, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6D, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6D, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6D },
 }, Optab {
     as: AVPUNPCKHWD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x69,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x69,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x69,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x69,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x69
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x69, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x69, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x69, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x69, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x69 },
 }, Optab {
     as: AVPUNPCKLBW,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x60,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x60,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x60,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x60,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x60
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x60, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x60, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x60, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x60, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x60 },
 }, Optab {
     as: AVPUNPCKLDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x62,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x62,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x62,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x62,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x62
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x62, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x62, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x62, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x62, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x62 },
 }, Optab {
     as: AVPUNPCKLQDQ,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x6C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x6C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x6C },
 }, Optab {
     as: AVPUNPCKLWD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x61,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x61,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x61,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x61,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x61
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x61, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x61, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_ZEROING_ENABLED, 0x61, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_ZEROING_ENABLED, 0x61, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_ZEROING_ENABLED, 0x61 },
 }, Optab {
     as: AVPXOR,
     ytab: yvaddsubpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEF],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xEF, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xEF },
 }, Optab {
     as: AVPXORD,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEF
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xEF },
 }, Optab {
     as: AVPXORQ,
     ytab: yvblendmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEF,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEF,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEF
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEF, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEF, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xEF },
 }, Optab {
     as: AVRANGEPD,
     ytab: yvfixupimmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x50,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x50,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x50
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x50, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x50, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x50 },
 }, Optab {
     as: AVRANGEPS,
     ytab: yvfixupimmpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x50,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x50, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x50 },
 }, Optab {
     as: AVRANGESD,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x51],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x51 },
 }, Optab {
     as: AVRANGESS,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x51],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x51 },
 }, Optab {
     as: AVRCP14_PD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4C
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4C },
 }, Optab {
     as: AVRCP14_PS,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4C
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4C },
 }, Optab {
     as: AVRCP14_SD,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x4D],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x4D },
 }, Optab {
     as: AVRCP14_SS,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x4D],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x4D },
 }, Optab {
     as: AVRCP28_PD,
     ytab: yvexp2pd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCA],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCA },
 }, Optab {
     as: AVRCP28_PS,
     ytab: yvexp2pd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCA],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCA },
 }, Optab {
     as: AVRCP28_SD,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCB],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCB },
 }, Optab {
     as: AVRCP28_SS,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCB],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCB },
 }, Optab {
     as: AVRCPPS,
     ytab: yvptest,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x53, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x53],
-}, Optab { as: AVRCPSS, ytab: yvrcpss, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x53] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x53, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x53 },
+}, Optab { as: AVRCPSS, ytab: yvrcpss, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x53 } }, Optab {
     as: AVREDUCEPD,
     ytab: yvgetmantpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x56 },
 }, Optab {
     as: AVREDUCEPS,
     ytab: yvgetmantpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x56 },
 }, Optab {
     as: AVREDUCESD,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x57],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x57 },
 }, Optab {
     as: AVREDUCESS,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x57],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x57 },
 }, Optab {
     as: AVRNDSCALEPD,
     ytab: yvgetmantpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x09,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x09,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x09
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x09, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x09, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x09 },
 }, Optab {
     as: AVRNDSCALEPS,
     ytab: yvgetmantpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x08,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x08,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x08
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x08, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x08, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x08 },
 }, Optab {
     as: AVRNDSCALESD,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x0B],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x0B },
 }, Optab {
     as: AVRNDSCALESS,
     ytab: yvfixupimmsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x0A],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0x0A },
 }, Optab {
     as: AVROUNDPD,
     ytab: yvroundpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x09, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x09],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x09, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x09 },
 }, Optab {
     as: AVROUNDPS,
     ytab: yvroundpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x08, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x08],
-}, Optab { as: AVROUNDSD, ytab: yvdppd, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0B] }, Optab { as: AVROUNDSS, ytab: yvdppd, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0A] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x08, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F3_A | VEX_W0, 0x08 },
+}, Optab {
+    as: AVROUNDSD,
+    ytab: yvdppd,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0B },
+}, Optab {
+    as: AVROUNDSS,
+    ytab: yvdppd,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F3_A | VEX_W0, 0x0A },
+}, Optab {
     as: AVRSQRT14_PD,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x4E },
 }, Optab {
     as: AVRSQRT14_PS,
     ytab: yvexpandpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4E,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4E,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4E
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4E, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4E, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x4E },
 }, Optab {
     as: AVRSQRT14_SD,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x4F],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ZEROING_ENABLED, 0x4F },
 }, Optab {
     as: AVRSQRT14_SS,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x4F],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ZEROING_ENABLED, 0x4F },
 }, Optab {
     as: AVRSQRT28_PD,
     ytab: yvexp2pd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCC],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCC },
 }, Optab {
     as: AVRSQRT28_PS,
     ytab: yvexp2pd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCC],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCC },
 }, Optab {
     as: AVRSQRT28_SD,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCD],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCD },
 }, Optab {
     as: AVRSQRT28_SS,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCD],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED | EVEX_ZEROING_ENABLED, 0xCD },
 }, Optab {
     as: AVRSQRTPS,
     ytab: yvptest,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x52, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x52],
-}, Optab { as: AVRSQRTSS, ytab: yvrcpss, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x52] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x52, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x52 },
+}, Optab {
+    as: AVRSQRTSS,
+    ytab: yvrcpss,
+    prefix: PAVX,
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x52 },
+}, Optab {
     as: AVSCALEFPD,
     ytab: yvscalefpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x2C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x2C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x2C },
 }, Optab {
     as: AVSCALEFPS,
     ytab: yvscalefpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2C
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x2C },
 }, Optab {
     as: AVSCALEFSD,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2D],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2D },
 }, Optab {
     as: AVSCALEFSS,
     ytab: yvgetexpsd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2D],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x2D },
 }, Optab {
     as: AVSCATTERDPD,
     ytab: yvpscatterdq,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA2
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA2 },
 }, Optab {
     as: AVSCATTERDPS,
     ytab: yvpscatterdd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA2,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA2,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA2
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA2, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA2, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA2 },
 }, Optab {
     as: AVSCATTERPF0_DPD,
     ytab: yvgatherpf0dpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o5],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o5 },
 }, Optab {
     as: AVSCATTERPF0_DPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o5],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o5 },
 }, Optab {
     as: AVSCATTERPF0_QPD,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o5],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o5 },
 }, Optab {
     as: AVSCATTERPF0_QPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o5],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o5 },
 }, Optab {
     as: AVSCATTERPF1_DPD,
     ytab: yvgatherpf0dpd,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o6],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC6, 0o6 },
 }, Optab {
     as: AVSCATTERPF1_DPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o6],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC6, 0o6 },
 }, Optab {
     as: AVSCATTERPF1_QPD,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o6],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xC7, 0o6 },
 }, Optab {
     as: AVSCATTERPF1_QPS,
     ytab: yvgatherpf0dps,
     prefix: PAVX,
-    op: [AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o6],
+    op: OpBytes { AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xC7, 0o6 },
 }, Optab {
     as: AVSCATTERQPD,
     ytab: yvpscatterdd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA3,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA3,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA3
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA3, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA3, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W1, EVEX_N8, 0xA3 },
 }, Optab {
     as: AVSCATTERQPS,
     ytab: yvpscatterqd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA3,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA3,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA3
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA3, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA3, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F38 | EVEX_W0, EVEX_N4, 0xA3 },
 }, Optab {
     as: AVSHUFF32_X4,
     ytab: yvshuff32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x23,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x23
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x23, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x23 },
 }, Optab {
     as: AVSHUFF64_X2,
     ytab: yvshuff32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x23,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x23
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x23, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x23 },
 }, Optab {
     as: AVSHUFI32_X4,
     ytab: yvshuff32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x43,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x43
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x43, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x43 },
 }, Optab {
     as: AVSHUFI64_X2,
     ytab: yvshuff32x4,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x43,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x43
-    ],
+    op: OpBytes { AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x43, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F3_A | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x43 },
 }, Optab {
     as: AVSHUFPD,
     ytab: yvgf2p8affineinvqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC6,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xC6,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC6,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC6,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0xC6, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0xC6, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC6, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC6, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0xC6 },
 }, Optab {
     as: AVSHUFPS,
     ytab: yvgf2p8affineinvqb,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xC6, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0xC6,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0xC6, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC6,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0xC6
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xC6, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0xC6, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC6, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC6, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0xC6 },
 }, Optab {
     as: AVSQRTPD,
     ytab: yvcvtdq2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x51,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x51,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x51,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x51
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x51, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x51 },
 }, Optab {
     as: AVSQRTPS,
     ytab: yvcvtdq2ps,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x51,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x51, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x51 },
 }, Optab {
     as: AVSQRTSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x51,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51 },
 }, Optab {
     as: AVSQRTSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x51,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51
-    ],
-}, Optab { as: AVSTMXCSR, ytab: yvldmxcsr, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xAE, 0o3] }, Optab {
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x51, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x51 },
+}, Optab { as: AVSTMXCSR, ytab: yvldmxcsr, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0xAE, 0o3 } }, Optab {
     as: AVSUBPD,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5C,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5C,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5C,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5C, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x5C },
 }, Optab {
     as: AVSUBPS,
     ytab: yvaddpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5C,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0,
-        EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x5C, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5C, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x5C },
 }, Optab {
     as: AVSUBSD,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5C,
-        AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1,
-        EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F2 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | EVEX128 | EVEX_F2 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C },
 }, Optab {
     as: AVSUBSS,
     ytab: yvaddsd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5C,
-        AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX_F3 | VEX0_F | VEX_W0, 0x5C, AVX_ESCAPE | EVEX128 | EVEX_F3 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_ROUNDING_ENABLED | EVEX_ZEROING_ENABLED, 0x5C },
 }, Optab {
     as: AVTESTPD,
     ytab: yvptest,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0F],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0F, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0F },
 }, Optab {
     as: AVTESTPS,
     ytab: yvptest,
     prefix: PAVX,
-    op: [AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0E],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F38 | VEX_W0, 0x0E, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F38 | VEX_W0, 0x0E },
 }, Optab {
     as: AVUCOMISD,
     ytab: yvcomisd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x2E,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x2E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x2E, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N8 | EVEX_SAE_ENABLED, 0x2E },
 }, Optab {
     as: AVUCOMISS,
     ytab: yvcomisd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x2E, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0,
-        EVEX_N4 | EVEX_SAE_ENABLED, 0x2E
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x2E, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N4 | EVEX_SAE_ENABLED, 0x2E },
 }, Optab {
     as: AVUNPCKHPD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x15,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x15,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x15, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x15, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x15 },
 }, Optab {
     as: AVUNPCKHPS,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x15, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x15,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x15, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x15
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x15, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x15, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x15 },
 }, Optab {
     as: AVUNPCKLPD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x14,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x14,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x14, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x14, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x14 },
 }, Optab {
     as: AVUNPCKLPS,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x14, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x14,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x14, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x14
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x14, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x14, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x14 },
 }, Optab {
     as: AVXORPD,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x57,
-        AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x57,
-        AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x57,
-        AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x57,
-        AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1,
-        EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x57
-    ],
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX66 | VEX0_F | VEX_W0, 0x57, AVX_ESCAPE | VEX256 | VEX66 | VEX0_F | VEX_W0, 0x57, AVX_ESCAPE | EVEX128 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N16 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x57, AVX_ESCAPE | EVEX256 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N32 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x57, AVX_ESCAPE | EVEX512 | EVEX66 | EVEX0_F | EVEX_W1, EVEX_N64 | EVEX_BCST_N8 | EVEX_ZEROING_ENABLED, 0x57 },
 }, Optab {
     as: AVXORPS,
     ytab: yvandnpd,
     prefix: PAVX,
-    op: [
-        AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x57, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x57,
-        AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x57, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0,
-        EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x57,
-        AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED,
-        0x57
-    ],
-}, Optab { as: AVZEROALL, ytab: yvzeroall, prefix: PAVX, op: [AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x77] }, Optab { as: AVZEROUPPER, ytab: yvzeroall, prefix: PAVX, op: [AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x77] }]
+    op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x57, AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x57, AVX_ESCAPE | EVEX128 | EVEX0_F | EVEX_W0, EVEX_N16 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x57, AVX_ESCAPE | EVEX256 | EVEX0_F | EVEX_W0, EVEX_N32 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x57, AVX_ESCAPE | EVEX512 | EVEX0_F | EVEX_W0, EVEX_N64 | EVEX_BCST_N4 | EVEX_ZEROING_ENABLED, 0x57 },
+}, Optab { as: AVZEROALL, ytab: yvzeroall, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX256 | VEX0_F | VEX_W0, 0x77 } }, Optab { as: AVZEROUPPER, ytab: yvzeroall, prefix: PAVX, op: OpBytes { AVX_ESCAPE | VEX128 | VEX0_F | VEX_W0, 0x77 } } }

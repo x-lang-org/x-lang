@@ -52,9 +52,9 @@ import strings
 import testing
 import go.types as .
 
-let halt_on_error = flag::bool("halt", false, "halt on error")
+let halt_on_error = flag::bool_val("halt", false, "halt on error")
 
-let verify_errors = flag::bool("verify", false, "verify errors (rather than list them) in TestManual")
+let verify_errors = flag::bool_val("verify", false, "verify errors (rather than list them) in TestManual")
 
 let mutable fset = token::new_file_set()
 
@@ -64,7 +64,7 @@ function parse_files(mutable t: &testing::T, filenames: [string], srcs: [[byte]]
     for (i, filename) in filenames {
         let (file, err) = parser::parse_file(fset, filename, srcs[i], mode)
         if file == nil {
-            t.common.fatalf("%s: %s", filename, err)
+            t.fatalf("%s: %s", filename, err)
         }
         files = files.appending(file)
         if err != nil {
@@ -136,7 +136,7 @@ function parse_flags(mutable src: [byte], mutable flags: &flag::FlagSet) -> Erro
 // If provided, opts may be used to mutate the Config before type-checking.
 function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[byte]], manual: boolean, opts: [(&Config) -> unit]...) {
     if filenames.length() == 0 {
-        t.common.fatal("no source files")
+        t.fatal("no source files")
     }
     let (files, mutable errlist) = parse_files(t, filenames, srcs, parser::ALL_ERRORS | parser::SKIP_OBJECT_RESOLUTION)
     let mutable pkg_name = "<no package>"
@@ -145,9 +145,9 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
     }
     let list_errors = manual and not (*verify_errors)
     if list_errors and errlist.length() > 0 {
-        t.common.errorf("--- %s:", pkg_name)
+        t.errorf("--- %s:", pkg_name)
         for err in errlist {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let mutable conf: Config = types::Config {}
@@ -158,7 +158,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
             defer panic(err)
         }
         if list_errors {
-            t.common.error(err)
+            t.error(err)
             return
         }
         if not strings::contains(err.error(), ": \t") {
@@ -176,7 +176,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
     {
         let err = parse_flags(srcs[0], flags)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if goexperiment != "" {
@@ -228,7 +228,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
             }
             let (unquoted, err) = strconv::unquote(strings::trim_space(pattern))
             if err != nil {
-                t.common.errorf("%s:%d:%d: invalid ERROR pattern (cannot unquote %s)", filename, line, want.col, pattern)
+                t.errorf("%s:%d:%d: invalid ERROR pattern (cannot unquote %s)", filename, line, want.col, pattern)
                 continue
             }
             if substr {
@@ -238,7 +238,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
             } else {
                 let (mutable rx, err) = regexp::compile(unquoted)
                 if err != nil {
-                    t.common.errorf("%s:%d:%d: %v", filename, line, want.col, err)
+                    t.errorf("%s:%d:%d: %v", filename, line, want.col, err)
                     continue
                 }
                 if not rx.match_string(got_msg) {
@@ -248,7 +248,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
             indices = indices.appending(i)
         }
         if indices.length() == 0 {
-            t.common.errorf("%s: no error expected: %q", got_pos, got_msg)
+            t.errorf("%s: no error expected: %q", got_pos, got_msg)
             continue
         }
         let mutable index = -1
@@ -264,7 +264,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
         // The closest column position must be within expected colDelta.
         const COL_DELTA = 0
         if delta > COL_DELTA {
-            t.common.errorf("%s: got col = %d; want %d", got_pos, got_pos.column, err_list[index].col)
+            t.errorf("%s: got col = %d; want %d", got_pos, got_pos.column, err_list[index].col)
         }
         {
             let n = err_list.length() - 1
@@ -280,11 +280,11 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
         }
     }
     if errmap.length() > 0 {
-        t.common.errorf("--- %s: unreported errors:", pkg_name)
+        t.errorf("--- %s: unreported errors:", pkg_name)
         for (filename, filemap) in errmap {
             for (line, err_list) in filemap {
                 for err in err_list {
-                    t.common.errorf("%s:%d:%d: %s", filename, line, err.col, err.text)
+                    t.errorf("%s:%d:%d: %s", filename, line, err.col, err.text)
                 }
             }
         }
@@ -346,12 +346,12 @@ export function test_manual(mutable t: &testing::T) {
     }
     let (info, err) = os::stat(filenames[0])
     if err != nil {
-        t.common.fatalf("TestManual: %v", err)
+        t.fatalf("TestManual: %v", err)
     }
     def_predeclared_test_funcs()
     if info.is_dir() {
         if filenames.length() > 1 {
-            t.common.fatal("TestManual: must have only one directory argument")
+            t.fatal("TestManual: must have only one directory argument")
         }
         test_dir(t, filenames[0], true)
     } else {
@@ -412,7 +412,7 @@ function test_dir_files(mutable t: &testing::T, mutable dir: string, manual: boo
     dir = filepath::from_slash(dir)
     let (fis, err) = os::read_dir(dir)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     for fi in fis {
@@ -431,7 +431,7 @@ function test_dir(mutable t: &testing::T, dir: string, manual: boolean) {
     testenv::must_have_go_build(t)
     let (fis, err) = os::read_dir(dir)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable filenames: [string] = nil
@@ -449,7 +449,7 @@ function test_pkg(mutable t: &testing::T, filenames: [string], manual: boolean) 
     for filename in filenames {
         let (src, err) = os::read_file(filename)
         if err != nil {
-            t.common.fatalf("could not read %s: %v", filename, err)
+            t.fatalf("could not read %s: %v", filename, err)
         }
         if not should_test(src) {
             continue
@@ -458,7 +458,7 @@ function test_pkg(mutable t: &testing::T, filenames: [string], manual: boolean) 
         srcs = srcs.appending(src)
     }
     if fs.length() == 0 {
-        t.common.skip("all files skipped by build tags")
+        t.skip("all files skipped by build tags")
     }
     test_files_inner(t, fs, srcs, manual)
 }

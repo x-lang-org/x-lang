@@ -7,7 +7,9 @@ module runtime_test
 
 import runtime as .
 import testing
+import unsafe as _
 
+//go:linkname benchmark_blocksampled runtime.BenchmarkBlocksampled
 export function benchmark_blocksampled(mutable b: &testing::B) {
     while b.loop() {
         blocksampled(42, 1337)

@@ -77,32 +77,32 @@ function read_wasm_import(mutable ldr: &loader::Loader, s: loader::Sym) -> obj::
 }
 
 let wasm_func_types = {
-    "_rt0_wasm_js": &WasmFuncType { [] },
-    "_rt0_wasm_wasip1": &WasmFuncType { [] },
-    "_rt0_wasm_wasip1_lib": &WasmFuncType { [] },
+    "_rt0_wasm_js": &WasmFuncType { params: [] },
+    "_rt0_wasm_wasip1": &WasmFuncType { params: [] },
+    "_rt0_wasm_wasip1_lib": &WasmFuncType { params: [] },
     "wasm_export__start": &WasmFuncType {},
-    "wasm_export_run": &WasmFuncType { [I32, I32] },
-    "wasm_export_resume": &WasmFuncType { [] },
-    "wasm_export_getsp": &WasmFuncType { [I32] },
-    "wasm_pc_f_loop": &WasmFuncType { [] },
-    "wasm_pc_f_loop_export": &WasmFuncType { [I32] },
-    "runtime.wasmDiv": &WasmFuncType { [I64, I64], [I64] },
-    "runtime.wasmTruncS": &WasmFuncType { [F64], [I64] },
-    "runtime.wasmTruncU": &WasmFuncType { [F64], [I64] },
-    "gcWriteBarrier": &WasmFuncType { [I64], [I64] },
-    "runtime.gcWriteBarrier1": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier2": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier3": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier4": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier5": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier6": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier7": &WasmFuncType { [I64] },
-    "runtime.gcWriteBarrier8": &WasmFuncType { [I64] },
+    "wasm_export_run": &WasmFuncType { params: [I32, I32] },
+    "wasm_export_resume": &WasmFuncType { params: [] },
+    "wasm_export_getsp": &WasmFuncType { results: [I32] },
+    "wasm_pc_f_loop": &WasmFuncType { params: [] },
+    "wasm_pc_f_loop_export": &WasmFuncType { params: [I32] },
+    "runtime.wasmDiv": &WasmFuncType { params: [I64, I64], results: [I64] },
+    "runtime.wasmTruncS": &WasmFuncType { params: [F64], results: [I64] },
+    "runtime.wasmTruncU": &WasmFuncType { params: [F64], results: [I64] },
+    "gcWriteBarrier": &WasmFuncType { params: [I64], results: [I64] },
+    "runtime.gcWriteBarrier1": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier2": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier3": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier4": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier5": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier6": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier7": &WasmFuncType { results: [I64] },
+    "runtime.gcWriteBarrier8": &WasmFuncType { results: [I64] },
     "runtime.notInitialized": &WasmFuncType {},
-    "cmpbody": &WasmFuncType { [I64, I64, I64, I64], [I64] },
-    "memeqbody": &WasmFuncType { [I64, I64, I64], [I64] },
-    "memcmp": &WasmFuncType { [I32, I32, I32], [I32] },
-    "memchr": &WasmFuncType { [I32, I32, I32], [I32] },
+    "cmpbody": &WasmFuncType { params: [I64, I64, I64, I64], results: [I64] },
+    "memeqbody": &WasmFuncType { params: [I64, I64, I64], results: [I64] },
+    "memcmp": &WasmFuncType { params: [I32, I32, I32], results: [I32] },
+    "memchr": &WasmFuncType { params: [I32, I32, I32], results: [I32] },
 }
 
 function assign_address(mutable ldr: &loader::Loader, sect: &sym::Section, n: integer, s: loader::Sym, mutable va: uint64, is_tramp: boolean) -> (&sym::Section, integer, uint64) {
@@ -117,7 +117,7 @@ struct WasmDataSect {
     data: [byte],
 }
 
-let mutable data_sects: [WasmDataSect] = nil
+let mutable data_sects: [WasmDataSect]
 
 function asmb(ctxt: &ld::Link, mutable ldr: &loader::Loader) {
     let sections: [&sym::Section] = [
@@ -138,7 +138,7 @@ function asmb(ctxt: &ld::Link, mutable ldr: &loader::Loader) {
 // asmb writes the final WebAssembly module binary.
 // Spec: https://webassembly.github.io/spec/core/binary/modules.html
 function asmb2(mutable ctxt: &ld::Link, mutable ldr: &loader::Loader) {
-    let mutable types: [&WasmFuncType] = [&WasmFuncType { [I32], [I32] }]
+    let mutable types: [&WasmFuncType] = [&WasmFuncType { params: [I32], results: [I32] }]
     let mutable host_imports: [&WasmFunc] = nil
     let mutable host_import_map = ({loader::Sym: int64})::new()
     for fn in ctxt.textp {

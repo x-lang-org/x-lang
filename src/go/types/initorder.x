@@ -146,7 +146,7 @@ function (mutable check: &Checker).report_cycle(cycle: [Object]) {
 // Constants are here because constant expression cycles are reported during
 // initialization order computation.
 interface Dependency extends Object {
-    function is_dependency()
+    private function is_dependency()
 }
 
 // A graphNode represents a node in the object dependency graph.

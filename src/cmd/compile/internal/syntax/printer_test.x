@@ -13,10 +13,10 @@ import testing
 
 export function test_print(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     let (ast, _) = parse_file(*src_, function(err: Error) {
-        t.common.error(err)
+        t.error(err)
     }, nil, 0)
     if ast != nil {
         fprint(test_out(), ast, LINE_FORM)
@@ -43,12 +43,12 @@ export function test_print_error(mutable t: &testing::T) {
     const SRC = "package p; var x int"
     let (ast, mutable err) = parse(nil, strings::new_reader(SRC), nil, nil, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = ShortBuffer {}
     (_, err) = fprint(&buf, ast, 0)
     if err == nil or err != io::err_short_buffer {
-        t.common.errorf("got err = %s, want %s", err, io::err_short_buffer)
+        t.errorf("got err = %s, want %s", err, io::err_short_buffer)
     }
 }
 
@@ -60,13 +60,13 @@ let string_tests: [[string; 2]] = [
     dup("package p; type _[T any, A, B, C interface{m()}, X, Y, Z interface{~int}] struct{}"),
     dup("package p; type _[P *struct{}] struct{}"), dup("package p; type _[P *T,] struct{}"),
     dup("package p; type _[P *T, _ any] struct{}"),
-    ["package p; type _[P (*T),] struct{}", "package p; type _[P *T,] struct{}"],
-    ["package p; type _[P (*T), _ any] struct{}", "package p; type _[P *T, _ any] struct{}"],
-    ["package p; type _[P (T),] struct{}", "package p; type _[P T] struct{}"],
-    ["package p; type _[P (T), _ any] struct{}", "package p; type _[P T, _ any] struct{}"],
-    ["package p; type _[P (*struct{})] struct{}", "package p; type _[P *struct{}] struct{}"],
-    ["package p; type _[P ([]int)] struct{}", "package p; type _[P []int] struct{}"],
-    ["package p; type _[P ([]int) | int] struct{}", "package p; type _[P []int | int] struct{}"],
+    ([string; 2]) { "package p; type _[P (*T),] struct{}", "package p; type _[P *T,] struct{}" },
+    ([string; 2]) { "package p; type _[P (*T), _ any] struct{}", "package p; type _[P *T, _ any] struct{}" },
+    ([string; 2]) { "package p; type _[P (T),] struct{}", "package p; type _[P T] struct{}" },
+    ([string; 2]) { "package p; type _[P (T), _ any] struct{}", "package p; type _[P T, _ any] struct{}" },
+    ([string; 2]) { "package p; type _[P (*struct{})] struct{}", "package p; type _[P *struct{}] struct{}" },
+    ([string; 2]) { "package p; type _[P ([]int)] struct{}", "package p; type _[P []int] struct{}" },
+    ([string; 2]) { "package p; type _[P ([]int) | int] struct{}", "package p; type _[P []int | int] struct{}" },
     dup("package p; type _[P *[]int] struct{}"), dup("package p; type _[P T | T] struct{}"),
     dup("package p; type _[P T | T | T | T] struct{}"),
     dup("package p; type _[P *T | T, Q T] struct{}"),
@@ -96,22 +96,22 @@ let string_tests: [[string; 2]] = [
     dup("package p; type _ <-chan <-chan int"), dup("package p; type _ <-chan chan<- int"),
     dup("package p; type _ chan<- chan int"), dup("package p; type _ chan<- <-chan int"),
     dup("package p; type _ chan<- chan<- int"), dup("package p; type _[P C] int"),
-    ["package p; type _[P (C),] int", "package p; type _[P C] int"],
-    ["package p; type _[P ((C)),] int", "package p; type _[P C] int"],
-    ["package p; type _[P, Q ((C))] int", "package p; type _[P, Q C] int"]
+    ([string; 2]) { "package p; type _[P (C),] int", "package p; type _[P C] int" },
+    ([string; 2]) { "package p; type _[P ((C)),] int", "package p; type _[P C] int" },
+    ([string; 2]) { "package p; type _[P, Q ((C))] int", "package p; type _[P, Q C] int" }
 ]
 
 export function test_print_string(mutable t: &testing::T) {
     for test in string_tests {
         let (ast, err) = parse(nil, strings::new_reader(test[0]), nil, nil, 0)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         {
-            let got = string(ast)
+            let got = string_val(ast)
             if got != test[1] {
-                t.common.errorf("%q: got %q", test[1], got)
+                t.errorf("%q: got %q", test[1], got)
             }
         }
     }
@@ -125,15 +125,15 @@ function test_out() -> io::Writer {
 }
 
 function dup(s: string) -> [string; 2] {
-    return [s, s]
+    return ([string; 2]) { s, s }
 }
 
 let expr_tests: [[string; 2]] = [
     dup("x"), dup("true"), dup("42"), dup("3.1415"), dup("2.71828i"), dup("'a'"),
     dup("\"foo\""), dup("`bar`"), dup("any"), dup("func() {}"), dup("[]int{}"),
-    ["func(x int) complex128 { return 0 }", "func(x int) complex128 {…}"],
-    ["[]int{1, 2, 3}", "[]int{…}"], dup("[1 << 10]byte"), dup("[]int"), dup("*int"),
-    dup("struct{x int}"), dup("func()"), dup("func(int, float32) string"),
+    ([string; 2]) { "func(x int) complex128 { return 0 }", "func(x int) complex128 {…}" },
+    ([string; 2]) { "[]int{1, 2, 3}", "[]int{…}" }, dup("[1 << 10]byte"), dup("[]int"),
+    dup("*int"), dup("struct{x int}"), dup("func()"), dup("func(int, float32) string"),
     dup("interface{m()}"), dup("interface{m() string; n(x int)}"), dup("interface{~int}"),
     dup("interface{~int | ~float64 | ~string}"), dup("interface{~int; m()}"),
     dup("interface{~int | ~float64 | ~string; m() string; n(x int)}"), dup("map[string]int"),
@@ -160,14 +160,14 @@ export function test_short_string(mutable t: &testing::T) {
         let src = "package p; var _ = " + test[0]
         let (ast, err) = parse(nil, strings::new_reader(src), nil, nil, 0)
         if err != nil {
-            t.common.errorf("%s: %s", test[0], err)
+            t.errorf("%s: %s", test[0], err)
             continue
         }
         let x = (assert_as<&VarDecl>(ast.decl_list[0])).values
         {
-            let got = string(x)
+            let got = string_val(x)
             if got != test[1] {
-                t.common.errorf("%s: got %s, want %s", test[0], got, test[1])
+                t.errorf("%s: got %s, want %s", test[0], got, test[1])
             }
         }
     }

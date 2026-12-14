@@ -58,7 +58,7 @@ export function calls_pure_builtin(mutable info: &types::Info, call: &ast::CallE
             {
                 let (mutable b, ok) = try_as<&types::Builtin>(info.object_of(id))
                 if ok {
-                    when b.object.name() is {
+                    when b.name() is {
                         "len" | "cap" | "complex" | "imag" | "real" | "make" | "new" | "max" | "min" => {
                             return true
                         }

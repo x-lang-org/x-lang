@@ -65,9 +65,9 @@ export function acquire_net() -> (() -> unit, Error) {
     }, nil)
 }
 
-let mutable net_limit_once = sync::Once {}
+let mutable net_limit_once: sync::Once
 
-let mutable net_limit_sem: Channel<struct {}> = nil
+let mutable net_limit_sem: Channel<struct {}>
 
 struct NetTokenChecker {
     released: boolean,

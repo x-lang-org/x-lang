@@ -17,7 +17,7 @@ import testing
 
 export function test_xaes_allocations(mutable t: &testing::T) {
     if runtime::GOARCH == "ppc64" or runtime::GOARCH == "ppc64le" {
-        t.common.skip("Test reports non-zero allocation count. See issue #70448")
+        t.skip("Test reports non-zero allocation count. See issue #70448")
     }
     cryptotest::skip_test_allocations(t)
     {
@@ -31,12 +31,12 @@ export function test_xaes_allocations(mutable t: &testing::T) {
             {
                 let (_, err) = xaes_open(plaintext[..<0], key, nonce, ciphertext, aad)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         })
         if allocs > 0 {
-            t.common.errorf("expected zero allocations, got %0.1f", allocs)
+            t.errorf("expected zero allocations, got %0.1f", allocs)
         }
     }
 }
@@ -55,10 +55,10 @@ export function test_xaes(mutable t: &testing::T) {
     gcm::seal_with_random_nonce(g, nonce[12..], ciphertext, plaintext, additional_data)
     let (got, err) = xaes_open(nil, key, nonce, ciphertext, additional_data)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(plaintext, got) {
-        t.common.errorf("plaintext and got are not equal")
+        t.errorf("plaintext and got are not equal")
     }
 }
 
@@ -89,15 +89,15 @@ export function test_xaes_vectors(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(ciphertext)
         if got != expected {
-            t.common.errorf("got: %s", got)
+            t.errorf("got: %s", got)
         }
     }
     {
         let (decrypted, err) = xaes_open(nil, key, nonce, ciphertext, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if not bytes::equal(plaintext, decrypted) {
-            t.common.errorf("plaintext and decrypted are not equal")
+            t.errorf("plaintext and decrypted are not equal")
         }
     }
     key = bytes::repeat([0x03], 32)
@@ -107,15 +107,15 @@ export function test_xaes_vectors(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(ciphertext)
         if got != expected {
-            t.common.errorf("got: %s", got)
+            t.errorf("got: %s", got)
         }
     }
     {
         let (decrypted, err) = xaes_open(nil, key, nonce, ciphertext, aad)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if not bytes::equal(plaintext, decrypted) {
-            t.common.errorf("plaintext and decrypted are not equal")
+            t.errorf("plaintext and decrypted are not equal")
         }
     }
 }
@@ -142,10 +142,10 @@ export function test_xaes_accumulated(mutable t: &testing::T) {
             let ciphertext = xaes_seal(nil, key, nonce, plaintext, aad)
             let (decrypted, err) = xaes_open(nil, key, nonce, ciphertext, aad)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if not bytes::equal(plaintext, decrypted) {
-                t.common.errorf("plaintext and decrypted are not equal")
+                t.errorf("plaintext and decrypted are not equal")
             }
             d.write(ciphertext)
             i += 1
@@ -154,7 +154,7 @@ export function test_xaes_accumulated(mutable t: &testing::T) {
     {
         let got = hex::encode_to_string(d.sum(nil))
         if got != expected {
-            t.common.errorf("got: %s", got)
+            t.errorf("got: %s", got)
         }
     }
 }

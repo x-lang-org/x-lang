@@ -6,7 +6,9 @@
 module pprof
 
 import os
+import unsafe as _
 
+//go:linkname pe_build_id runtime/pprof.peBuildID
 // pe_build_id returns a best effort unique ID for the named executable.
 // It would be wasteful to calculate the hash of the whole file,
 // instead use the binary name and the last modified time for the buildid.

@@ -15,26 +15,26 @@ import time
 import internal.trace
 import internal.trace.testtrace
 
-let log_events = flag::bool("log-events", false, "whether to log high-level events; significantly slows down tests")
+let log_events = flag::bool_val("log-events", false, "whether to log high-level events; significantly slows down tests")
 
-let dump_traces = flag::bool("dump-traces", false, "dump traces even on success")
+let dump_traces = flag::bool_val("dump-traces", false, "dump traces even on success")
 
-let alloc_free = flag::bool("alloc-free", false, "run alloc/free trace experiment tests")
+let alloc_free = flag::bool_val("alloc-free", false, "run alloc/free trace experiment tests")
 
 export function test_reader_golden(mutable t: &testing::T) {
     let (matches, err) = filepath::glob("./testdata/tests/*.test")
     if err != nil {
-        t.common.fatalf("failed to glob for tests: %v", err)
+        t.fatalf("failed to glob for tests: %v", err)
     }
     for test_path in matches {
         let (test_name, err) = filepath::rel("./testdata", test_path)
         if err != nil {
-            t.common.fatalf("failed to relativize testdata path: %v", err)
+            t.fatalf("failed to relativize testdata path: %v", err)
         }
         t.run(test_name, function(mutable t: &testing::T) {
             let (tr, ver, exp, err) = testtrace::parse_file(test_path)
             if err != nil {
-                t.common.fatalf("failed to parse test file at %s: %v", test_path, err)
+                t.fatalf("failed to parse test file at %s: %v", test_path, err)
             }
             let mutable v = testtrace::new_validator()
             v.go_version = ver
@@ -104,7 +104,7 @@ function test_reader(mutable t: &testing::T, tr: io::Reader, mutable v: &testtra
         {
             let err = exp.check(err)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         return
@@ -122,25 +122,25 @@ function test_reader(mutable t: &testing::T, tr: io::Reader, mutable v: &testtra
             {
                 let err = exp.check(err)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             return
         }
         if *log_events {
-            t.common.log(ev.string())
+            t.log(ev.string())
         }
         {
             let err = v.event(ev)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     }
     {
         let err = exp.check(nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -155,12 +155,12 @@ export function test_trace_gen_sync(mutable t: &testing::T) {
             let test_path = "testdata/tests/" + test_name
             let (r, _, _, mutable err) = testtrace::parse_file(test_path)
             if err != nil {
-                t.common.fatalf("malformed test %s: bad trace file: %v", test_path, err)
+                t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
             }
             let mutable tr: &trace::Reader = nil
             (tr, err) = trace::new_reader(r)
             if err != nil {
-                t.common.fatalf("malformed test %s: bad trace file: %v", test_path, err)
+                t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
             }
             let mutable sync_events: [trace::Event] = nil
             loop {
@@ -169,7 +169,7 @@ export function test_trace_gen_sync(mutable t: &testing::T) {
                     break
                 }
                 if err != nil {
-                    t.common.fatalf("malformed test %s: bad trace file: %v", test_path, err)
+                    t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
                 }
                 if ev.kind() == trace::EVENT_SYNC {
                     sync_events = sync_events.appending(ev)
@@ -179,26 +179,26 @@ export function test_trace_gen_sync(mutable t: &testing::T) {
                 let got = sync_events.length()
                 let want = want_syncs.length()
                 if got != want {
-                    t.common.errorf("got %d sync events, want %d", got, want)
+                    t.errorf("got %d sync events, want %d", got, want)
                 }
             }
             for (i, want) in want_syncs {
                 let got = sync_events[i]
                 let got_sync = sync_events[i].sync()
                 if got.time() != want.time {
-                    t.common.errorf("sync=%d got time %d, want %d", i + 1, got.time(), want.time)
+                    t.errorf("sync=%d got time %d, want %d", i + 1, got.time(), want.time)
                 }
                 if got_sync.clock_snapshot == nil and want.clock_snapshot == nil {
                     continue
                 }
                 if got_sync.clock_snapshot.trace != want.clock_snapshot.trace {
-                    t.common.errorf("sync=%d got trace time %d, want %d", i + 1, got_sync.clock_snapshot.trace, want.clock_snapshot.trace)
+                    t.errorf("sync=%d got trace time %d, want %d", i + 1, got_sync.clock_snapshot.trace, want.clock_snapshot.trace)
                 }
                 if not got_sync.clock_snapshot.wall.equal(want.clock_snapshot.wall) {
-                    t.common.errorf("sync=%d got wall time %s, want %s", i + 1, got_sync.clock_snapshot.wall, want.clock_snapshot.wall)
+                    t.errorf("sync=%d got wall time %s, want %s", i + 1, got_sync.clock_snapshot.wall, want.clock_snapshot.wall)
                 }
                 if got_sync.clock_snapshot.mono != want.clock_snapshot.mono {
-                    t.common.errorf("sync=%d got mono time %d, want %d", i + 1, got_sync.clock_snapshot.mono, want.clock_snapshot.mono)
+                    t.errorf("sync=%d got mono time %d, want %d", i + 1, got_sync.clock_snapshot.mono, want.clock_snapshot.mono)
                 }
             }
         })

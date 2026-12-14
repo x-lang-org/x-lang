@@ -104,7 +104,7 @@ const STACK_TRACE_DEBUG = false
 struct StackWorkBuf {
     _not_in_heap: sys::NotInHeap,
     stack_work_buf_hdr: StackWorkBufHdr,
-    obj: [uintptr; 252],
+    obj: [uintptr; (WORKBUF_SIZE - unsafe::sizeof(StackWorkBufHdr {})) / goarch::PTR_SIZE],
 }
 
 // Header declaration must come after the buf declaration above, because of issue #14620.
@@ -119,7 +119,7 @@ struct StackWorkBufHdr {
 struct StackObjectBuf {
     _not_in_heap: sys::NotInHeap,
     stack_object_buf_hdr: StackObjectBufHdr,
-    obj: [StackObject; 63],
+    obj: [StackObject; (WORKBUF_SIZE - unsafe::sizeof(StackObjectBufHdr {})) / unsafe::sizeof(StackObject {})],
 }
 
 struct StackObjectBufHdr {
@@ -264,6 +264,7 @@ function (mutable s: &StackScanState).build_index() {
     (s.root, _, _) = binary_search_tree(s.head, 0, s.nobjs)
 }
 
+//go:linkname binary_search_tree runtime.binarySearchTree
 // Build a binary search tree with the n objects in the list
 // x.obj[idx], x.obj[idx+1], ..., x.next.obj[0], ...
 // Returns the root of that tree, and the buf+idx of the nth object after x.obj[idx].

@@ -7,38 +7,38 @@ module runtime
 
 import unsafe
 
-let mutable libc_chdir: LibFunc = 0
+let mutable libc_chdir: LibFunc
 
-let mutable libc_chroot: LibFunc = 0
+let mutable libc_chroot: LibFunc
 
-let mutable libc_dup2: LibFunc = 0
+let mutable libc_dup2: LibFunc
 
-let mutable libc_execve: LibFunc = 0
+let mutable libc_execve: LibFunc
 
-let mutable libc_fcntl: LibFunc = 0
+let mutable libc_fcntl: LibFunc
 
-let mutable libc_fork: LibFunc = 0
+let mutable libc_fork: LibFunc
 
-let mutable libc_ioctl: LibFunc = 0
+let mutable libc_ioctl: LibFunc
 
-let mutable libc_setgid: LibFunc = 0
+let mutable libc_setgid: LibFunc
 
-let mutable libc_setgroups: LibFunc = 0
+let mutable libc_setgroups: LibFunc
 
-let mutable libc_setrlimit: LibFunc = 0
+let mutable libc_setrlimit: LibFunc
 
-let mutable libc_setsid: LibFunc = 0
+let mutable libc_setsid: LibFunc
 
-let mutable libc_setuid: LibFunc = 0
+let mutable libc_setuid: LibFunc
 
-let mutable libc_setpgid: LibFunc = 0
+let mutable libc_setpgid: LibFunc
 
 // Syscall is needed because some packages (like net) need it too.
 // The best way is to return EINVAL and let Golang handles its failure
 // If the syscall can't fail, this function can redirect it to a real syscall.
 // This is exported via linkname to assembly in the syscall package.
 //go:nosplit
-//go:linkname syscall_Syscall
+//go:linkname syscall_syscall runtime.syscall_Syscall
 function syscall_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, uintptr) {
     return (0, 0, EINVAL)
 }
@@ -46,7 +46,7 @@ function syscall_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> 
 // This is syscall.RawSyscall, it exists to satisfy some build dependency,
 // but it doesn't work.
 // This is exported via linkname to assembly in the syscall package.
-//go:linkname syscall_RawSyscall
+//go:linkname syscall_raw_syscall runtime.syscall_RawSyscall
 function syscall_raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, uintptr) {
     panic("RawSyscall not available on AIX")
 }
@@ -54,7 +54,7 @@ function syscall_raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintpt
 // This is exported via linkname to assembly in the syscall package.
 //go:nosplit
 //go:cgo_unsafe_args
-//go:linkname syscall_syscall6
+//go:linkname syscall_syscall6 runtime.syscall_syscall6
 function syscall_syscall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable c = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
     entersyscallblock()
@@ -66,7 +66,7 @@ function syscall_syscall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: 
 // This is exported via linkname to assembly in the syscall package.
 //go:nosplit
 //go:cgo_unsafe_args
-//go:linkname syscall_rawSyscall6
+//go:linkname syscall_raw_syscall6 runtime.syscall_rawSyscall6
 function syscall_raw_syscall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable c = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
     asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
@@ -90,7 +90,7 @@ function syscall_chroot1(path: uintptr) -> uintptr {
 }
 
 // like close, but must not split stack, for fork.
-//go:linkname syscall_closeFD syscall.closeFD
+//go:linkname syscall_close_fd syscall.closeFD
 //go:nosplit
 function syscall_close_fd(fd: int32) -> int32 {
     let (_, err) = syscall1(&libc_close, fd as uintptr)
@@ -115,7 +115,7 @@ function syscall_execve(path: uintptr, argv: uintptr, envp: uintptr) -> uintptr 
 }
 
 // like exit, but must not split stack, for fork.
-//go:linkname syscall_exit syscall.exit
+//go:linkname syscall_exit_inner syscall.exit
 //go:nosplit
 function syscall_exit_inner(code: uintptr) {
     syscall1(&libc_exit, code)
@@ -213,3 +213,30 @@ function syscall_write1(fd: uintptr, buf: uintptr, nbyte: uintptr) -> (uintptr, 
     (n, err) = syscall3(&libc_write, fd, buf, nbyte)
     return (n, err)
 }
+
+//go:cgo_import_dynamic libc_chdir chdir "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_chroot chroot "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_dup2 dup2 "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_execve execve "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_fcntl fcntl "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_fork fork "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_ioctl ioctl "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setgid setgid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setgroups setgroups "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setrlimit setrlimit "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setsid setsid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setuid setuid "libc.a/shr_64.o"
+//go:cgo_import_dynamic libc_setpgid setpgid "libc.a/shr_64.o"
+//go:linkname libc_chdir libc_chdir
+//go:linkname libc_chroot libc_chroot
+//go:linkname libc_dup2 libc_dup2
+//go:linkname libc_execve libc_execve
+//go:linkname libc_fcntl libc_fcntl
+//go:linkname libc_fork libc_fork
+//go:linkname libc_ioctl libc_ioctl
+//go:linkname libc_setgid libc_setgid
+//go:linkname libc_setgroups libc_setgroups
+//go:linkname libc_setrlimit libc_setrlimit
+//go:linkname libc_setsid libc_setsid
+//go:linkname libc_setuid libc_setuid
+//go:linkname libc_setpgid libc_setpgid

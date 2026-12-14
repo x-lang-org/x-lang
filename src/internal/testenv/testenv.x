@@ -330,7 +330,7 @@ export struct SpecialBuildTypes {
 }
 
 // no_special_build_types indicates a standard, no cgo go build.
-export let mutable no_special_build_types = SpecialBuildTypes {}
+export let mutable no_special_build_types: SpecialBuildTypes
 
 // must_internal_link checks that the current system can link programs with internal
 // linking.
@@ -398,7 +398,7 @@ export function must_have_link(t: testing::TB) {
     }
 }
 
-let flaky = flag::bool("flaky", false, "run known-flaky tests too")
+let flaky = flag::bool_val("flaky", false, "run known-flaky tests too")
 
 export function skip_flaky(t: testing::TB, issue: integer) {
     if not (*flaky) {

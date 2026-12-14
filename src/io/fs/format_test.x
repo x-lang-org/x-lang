@@ -81,7 +81,7 @@ export function test_format_file_info(mutable t: &testing::T) {
     for (i, test) in format_tests {
         let got = format_file_info(&test.input)
         if got != test.want_file_info {
-            t.common.errorf("%d: FormatFileInfo(%#v) = %q, want %q", i, test.input, got, test.want_file_info)
+            t.errorf("%d: FormatFileInfo(%#v) = %q, want %q", i, test.input, got, test.want_file_info)
         }
     }
 }
@@ -90,7 +90,7 @@ export function test_format_dir_entry(mutable t: &testing::T) {
     for (i, test) in format_tests {
         let got = format_dir_entry(&test.input)
         if got != test.want_dir_entry {
-            t.common.errorf("%d: FormatDirEntry(%#v) = %q, want %q", i, test.input, got, test.want_dir_entry)
+            t.errorf("%d: FormatDirEntry(%#v) = %q, want %q", i, test.input, got, test.want_dir_entry)
         }
     }
 }

@@ -65,13 +65,13 @@ function atomic_fn() {
     atomic::store_int64(&y, 7)
 }
 
-let mutable sink64: &int64 = nil
+let mutable sink64: &int64
 
-let mutable sink32: &int32 = nil
+let mutable sink32: &int32
 
-let mutable sink16: &int16 = nil
+let mutable sink16: &int16
 
-let mutable sink8: &int8 = nil
+let mutable sink8: &int8
 
 export function test_local_allocations(mutable t: &testing::T) {
     struct Test {
@@ -88,7 +88,7 @@ export function test_local_allocations(mutable t: &testing::T) {
     }, want: 2 }, Test { name: "atomic", f: atomic_fn, want: 1 }] {
         let allocs = testing::allocs_per_run(100, tst.f)
         if allocs != tst.want as float {
-            t.common.errorf("test %s uses %v allocs, want %d", tst.name, allocs, tst.want)
+            t.errorf("test %s uses %v allocs, want %d", tst.name, allocs, tst.want)
         }
     }
 }

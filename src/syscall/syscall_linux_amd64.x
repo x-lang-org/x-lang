@@ -15,23 +15,27 @@ const SYS_FACCESSAT2 = 439
 
 const SYS_FCHMODAT2 = 452
 
+//go:linkname stat syscall.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, 0)
 }
 
+//go:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW)
 }
 
+//go:linkname lstat syscall.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, AT_SYMLINK_NOFOLLOW)
 }
 
 // Accessed via assembly in x/sys/unix.
 //go:noescape
-//go:linkname gettimeofday
+//go:linkname gettimeofday_inner syscall.gettimeofday
 extern function gettimeofday_inner(tv: &Timeval) -> Errno
 
+//go:linkname gettimeofday syscall.Gettimeofday
 export function gettimeofday(tv: &Timeval) -> Error {
     let errno = gettimeofday_inner(tv)
     if errno != 0 {
@@ -40,6 +44,7 @@ export function gettimeofday(tv: &Timeval) -> Error {
     return nil
 }
 
+//go:linkname time syscall.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable tv = Timeval {}
     let errno = gettimeofday_inner(&tv)
@@ -52,10 +57,12 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (tv.sec as Time_t, nil)
 }
 
+//go:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
+//go:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }

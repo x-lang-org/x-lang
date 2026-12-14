@@ -11,6 +11,7 @@ module big
 import bytes
 import fmt
 import strconv
+import unsafe as _
 
 // FloatValue.text converts the floating-point number x to a string according
 // to the given format and precision prec. The format is one of:
@@ -145,6 +146,7 @@ export function (mutable x: &FloatValue).append(mutable buf: [byte], fmt: byte, 
     return buf.appending_all(['%', fmt])
 }
 
+//go:linkname round_shortest math/big.roundShortest
 function round_shortest(mutable d: &Decimal, x: &FloatValue) {
     if d.mant.length() == 0 {
         return
@@ -189,6 +191,7 @@ function round_shortest(mutable d: &Decimal, x: &FloatValue) {
     }
 }
 
+//go:linkname fmt_e math/big.fmtE
 // %e: d.ddddde±dd
 function fmt_e(mutable buf: [byte], fmt: byte, prec: integer, d: Decimal) -> [byte] {
     let mutable ch = '0' as byte
@@ -227,6 +230,7 @@ function fmt_e(mutable buf: [byte], fmt: byte, prec: integer, d: Decimal) -> [by
     return strconv::append_int(buf, exp, 10)
 }
 
+//go:linkname fmt_f math/big.fmtF
 // %f: ddddddd.ddddd
 function fmt_f(mutable buf: [byte], prec: integer, mutable d: Decimal) -> [byte] {
     if d.exp > 0 {

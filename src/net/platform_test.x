@@ -156,18 +156,18 @@ function testable_listen_args(network: string, address: string, client: string) 
 }
 
 function cond_fatalf(mutable t: &testing::T, network: string, format: string, args: [any]...) {
-    t.common.helper()
+    t.helper()
     when runtime::GOOS is {
         "windows" | "js" | "wasip1" => {
             if network == "file+net" {
-                t.common.logf(format, args...)
+                t.logf(format, args...)
                 return
             }
         }
         "plan9" => {
-            t.common.logf(format, args...)
+            t.logf(format, args...)
             return
         }
     }
-    t.common.fatalf(format, args...)
+    t.fatalf(format, args...)
 }

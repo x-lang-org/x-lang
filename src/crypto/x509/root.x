@@ -14,17 +14,17 @@ import strings
 import sync
 import unsafe as _
 
-let mutable once = sync::Once {}
+let mutable once: sync::Once
 
-let mutable system_roots_mu = sync::RWMutex {}
+let mutable system_roots_mu: sync::RWMutex
 
-let mutable system_roots: &CertPool = nil
+let mutable system_roots: &CertPool
 
-let mutable system_roots_err: Error = nil
+let mutable system_roots_err: Error
 
-let mutable fallbacks_set: boolean = false
+let mutable fallbacks_set: boolean
 
-let mutable use_fallback_roots: boolean = false
+let mutable use_fallback_roots: boolean
 
 function system_roots_pool() -> &CertPool {
     once.do(init_system_roots)

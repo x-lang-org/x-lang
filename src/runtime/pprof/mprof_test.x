@@ -16,8 +16,10 @@ import runtime
 import testing
 import unsafe
 
-let mutable mem_sink: any = nil
+//go:linkname mem_sink runtime/pprof.memSink
+let mutable mem_sink: any
 
+//go:linkname allocate_transient1_m runtime/pprof.allocateTransient1M
 function allocate_transient1_m() {
     {
         let mutable i = 0
@@ -28,22 +30,26 @@ function allocate_transient1_m() {
     }
 }
 
+//go:linkname allocate_transient2_m runtime/pprof.allocateTransient2M
 //go:noinline
 function allocate_transient2_m() {
     mem_sink = ([byte])::with_length(2 << 20)
 }
 
+//go:linkname allocate_transient2_m_inline runtime/pprof.allocateTransient2MInline
 function allocate_transient2_m_inline() {
     mem_sink = ([byte])::with_length(2 << 20)
 }
 
 export struct Obj32 {
     link: &Obj32,
-    pad: [byte; 24],
+    pad: [byte; 32 - unsafe::sizeof(0 as uintptr)],
 }
 
-let mutable persistent_mem_sink: &Obj32 = nil
+//go:linkname persistent_mem_sink runtime/pprof.persistentMemSink
+let mutable persistent_mem_sink: &Obj32
 
+//go:linkname allocate_persistent1_k runtime/pprof.allocatePersistent1K
 function allocate_persistent1_k() {
     {
         let mutable i = 0
@@ -55,20 +61,24 @@ function allocate_persistent1_k() {
     }
 }
 
+//go:linkname allocate_reflect_transient runtime/pprof.allocateReflectTransient
 function allocate_reflect_transient() {
     mem_sink = ([byte])::with_length(2 << 20)
 }
 
+//go:linkname allocate_reflect runtime/pprof.allocateReflect
 function allocate_reflect() {
     let rv = reflect::value_of(allocate_reflect_transient)
     rv.call(nil)
 }
 
+//go:linkname memory_profiler_run runtime/pprof.memoryProfilerRun
 let mutable memory_profiler_run = 0
 
+//go:linkname test_memory_profiler runtime/pprof.TestMemoryProfiler
 export function test_memory_profiler(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("extra allocations with -asan throw off the test; see #70079")
+        t.skip("extra allocations with -asan throw off the test; see #70079")
     }
     let old_rate = runtime::mem_profile_rate
     runtime::mem_profile_rate = 1
@@ -102,12 +112,12 @@ export function test_memory_profiler(mutable t: &testing::T) {
         {
             let err = lookup("heap").write_to(&buf, 1)
             if err != nil {
-                t.common.fatalf("failed to write heap profile: %v", err)
+                t.fatalf("failed to write heap profile: %v", err)
             }
         }
         for test in tests {
             if not regexp::must_compile(test.legacy).match(buf.bytes()) {
-                t.common.fatalf("The entry did not match:\n%v\n\nProfile:\n%v\n", test.legacy, buf.string())
+                t.fatalf("The entry did not match:\n%v\n\nProfile:\n%v\n", test.legacy, buf.string())
             }
         }
     })
@@ -116,22 +126,22 @@ export function test_memory_profiler(mutable t: &testing::T) {
         {
             let err = lookup("heap").write_to(&buf, 0)
             if err != nil {
-                t.common.fatalf("failed to write heap profile: %v", err)
+                t.fatalf("failed to write heap profile: %v", err)
             }
         }
         let (p, err) = profile::parse(&buf)
         if err != nil {
-            t.common.fatalf("failed to parse heap profile: %v", err)
+            t.fatalf("failed to parse heap profile: %v", err)
         }
-        t.common.logf("Profile = %v", p)
+        t.logf("Profile = %v", p)
         let stks = profile_stacks(p)
         for test in tests {
             if not contains_stack(stks, test.stk) {
-                t.common.fatalf("No matching stack entry for %q\n\nProfile:\n%v\n", test.stk, p)
+                t.fatalf("No matching stack entry for %q\n\nProfile:\n%v\n", test.stk, p)
             }
         }
         if not contains_inlined_call(test_memory_profiler, 4 << 10) {
-            t.common.logf("Can't determine whether allocateTransient2MInline was inlined into TestMemoryProfiler.")
+            t.logf("Can't determine whether allocateTransient2MInline was inlined into TestMemoryProfiler.")
             return
         }
         for loc in p.location {
@@ -146,7 +156,7 @@ export function test_memory_profiler(mutable t: &testing::T) {
                 }
             }
             if inlined_callee != inlined_caller {
-                t.common.errorf("want allocateTransient2MInline after TestMemoryProfiler in one location, got separate location entries:\n%v", loc)
+                t.errorf("want allocateTransient2MInline after TestMemoryProfiler in one location, got separate location entries:\n%v", loc)
             }
         }
     })

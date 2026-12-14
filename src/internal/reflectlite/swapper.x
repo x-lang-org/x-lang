@@ -9,6 +9,7 @@ import internal.goarch
 import internal.unsafeheader
 import unsafe
 
+//go:linkname swapper internal/reflectlite.Swapper
 // swapper returns a function that swaps the elements in the provided
 // slice.
 // Swapper panics if the provided interface is not a slice.

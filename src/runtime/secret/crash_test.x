@@ -21,27 +21,29 @@ import runtime
 import strings
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname can_generate_core runtime/secret.canGenerateCore
 // Copied from runtime/runtime-gdb_unix_test.go
 function can_generate_core(mutable t: &testing::T) -> boolean {
     let mutable lim = syscall::Rlimit {}
     let mutable err = syscall::getrlimit(syscall::RLIMIT_CORE, &lim)
     if err != nil {
-        t.common.fatalf("error getting rlimit: %v", err)
+        t.fatalf("error getting rlimit: %v", err)
     }
     // Minimum RLIMIT_CORE max to allow. This is a conservative estimate.
     // Most systems allow infinity.
     const MIN_RLIMIT_CORE = 100 << 20
     if lim.max < MIN_RLIMIT_CORE {
-        t.common.skipf("RLIMIT_CORE max too low: %#+v", lim)
+        t.skipf("RLIMIT_CORE max too low: %#+v", lim)
     }
     let mutable b: [byte] = nil
     (b, err) = os::read_file("/proc/sys/kernel/core_pattern")
     if err != nil {
-        t.common.fatalf("error reading core_pattern: %v", err)
+        t.fatalf("error reading core_pattern: %v", err)
     }
     if b as string != "core\n" {
-        t.common.skipf("Unexpected core pattern %q", b as string)
+        t.skipf("Unexpected core pattern %q", b as string)
     }
     let mutable core_uses_pid = false
     (b, err) = os::read_file("/proc/sys/kernel/core_uses_pid")
@@ -53,56 +55,57 @@ function can_generate_core(mutable t: &testing::T) -> boolean {
                 core_uses_pid = true
             }
             _ => {
-                t.common.skipf("unexpected core_uses_pid value %q", b as string)
+                t.skipf("unexpected core_uses_pid value %q", b as string)
             }
         }
     }
     return core_uses_pid
 }
 
+//go:linkname test_core runtime/secret.TestCore
 export function test_core(mutable t: &testing::T) {
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skip("unsupported arch")
+            t.skip("unsupported arch")
         }
     }
     let core_uses_pid = can_generate_core(t)
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let mutable err = copy_to_dir("./testdata/crash.go", tmp_dir, nil)
     if err != nil {
-        t.common.fatalf("error copying directory %v", err)
+        t.fatalf("error copying directory %v", err)
     }
     err = copy_to_dir("./asm_amd64.s", tmp_dir, function(s: string) -> string {
         return strings::replace_all(s, "runtime∕secret·", "main·")
     })
     if err != nil {
-        t.common.fatalf("error copying file %v", err)
+        t.fatalf("error copying file %v", err)
     }
     err = copy_to_dir("./asm_arm64.s", tmp_dir, function(s: string) -> string {
         return strings::replace_all(s, "runtime∕secret·", "main·")
     })
     if err != nil {
-        t.common.fatalf("error copying file %v", err)
+        t.fatalf("error copying file %v", err)
     }
     err = copy_to_dir("./stubs.go", tmp_dir, function(s: string) -> string {
         return strings::replace(s, "package secret", "package main", 1)
     })
     if err != nil {
-        t.common.fatalf("error copying file %v", err)
+        t.fatalf("error copying file %v", err)
     }
     let offsets = "\n\tpackage main\n\tconst (\n\t\toffsetX86HasAVX    = %v\n\t\toffsetX86HasAVX512 = %v\n\t)\n\t"
-    err = os::write_file(filepath::join(tmp_dir, "offsets.go"), fmt::sprintf(offsets, offset_x86_has_avx, offset_x86_has_avx512) as [byte], 0o666)
+    err = os::write_file(filepath::join(tmp_dir, "offsets.go"), fmt::sprintf(offsets, OFFSET_X86_HAS_AVX, OFFSET_X86_HAS_AVX512) as [byte], 0o666)
     if err != nil {
-        t.common.fatalf("error writing offset file %v", err)
+        t.fatalf("error writing offset file %v", err)
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "mod", "init", "crashtest")
     cmd.dir = tmp_dir
     let mutable out: [byte] = nil
     (out, err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
-        t.common.fatalf("error initing module %v\n%s", err, out)
+        t.fatalf("error initing module %v\n%s", err, out)
     }
     let mutable args = ["build", "-o", filepath::join(tmp_dir, "a.exe")]
     if msan::ENABLED {
@@ -118,28 +121,29 @@ export function test_core(mutable t: &testing::T) {
     cmd.dir = tmp_dir
     (out, err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
-        t.common.fatalf("error building source %v\n%s", err, out)
+        t.fatalf("error building source %v\n%s", err, out)
     }
-    cmd = testenv::command_context(t, t.common.context(), "./a.exe")
+    cmd = testenv::command_context(t, t.context(), "./a.exe")
     cmd.dir = tmp_dir
     let mutable stdout = strings::Builder {}
     cmd.stdout = &stdout
     cmd.stderr = &stdout
     err = cmd.run()
-    t.common.logf("\n\n\n--- START SUBPROCESS ---\n\n\n%s\n\n--- END SUBPROCESS ---\n\n\n", stdout.string())
+    t.logf("\n\n\n--- START SUBPROCESS ---\n\n\n%s\n\n--- END SUBPROCESS ---\n\n\n", stdout.string())
     if err == nil {
-        t.common.fatalf("test binary did not crash")
+        t.fatalf("test binary did not crash")
     }
     let (mutable e_err, ok) = try_as<&exec::ExitError>(err)
     if not ok {
-        t.common.fatalf("error is not exit error: %v", err)
+        t.fatalf("error is not exit error: %v", err)
     }
     if e_err.process_state.exited() {
-        t.common.fatalf("process exited instead of being terminated: %v", e_err)
+        t.fatalf("process exited instead of being terminated: %v", e_err)
     }
     rummage(t, tmp_dir, e_err.process_state.pid(), core_uses_pid)
 }
 
+//go:linkname copy_to_dir runtime/secret.copyToDir
 function copy_to_dir(name: string, dir: string, replace: (string) -> string) -> Error {
     let (mutable f, err) = os::read_file(name)
     if err != nil {
@@ -156,13 +160,14 @@ struct Violation {
     off: uint64,
 }
 
+//go:linkname secret_store runtime/secret.secretStore
 // A secret value that should never appear in a core dump,
 // except for this global variable itself.
 // The first byte of the secret is variable, to track
 // different instances of it.
 // If this value is changed, update ./internal/crashsecret/main.go
 // TODO: this is little-endian specific.
-let secret_store: [byte; 8] = [0x00, 0x81, 0xa0, 0xc6, 0xb3, 0x01, 0x66, 0x53]
+let secret_store = ([byte; 8]) { 0x00, 0x81, 0xa0, 0xc6, 0xb3, 0x01, 0x66, 0x53 }
 
 function rummage(mutable t: &testing::T, tmp_dir: string, pid: integer, core_uses_pid: boolean) {
     let mutable core_file_name = "core"
@@ -171,17 +176,17 @@ function rummage(mutable t: &testing::T, tmp_dir: string, pid: integer, core_use
     }
     let (core, mutable err) = os::open(filepath::join(tmp_dir, core_file_name))
     if err != nil {
-        t.common.fatalf("core file not found: %v", err)
+        t.fatalf("core file not found: %v", err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(core)
     if err != nil {
-        t.common.fatalf("can't read core file: %v", err)
+        t.fatalf("can't read core file: %v", err)
     }
     let mutable core_elf: &elf::File = nil
     (core_elf, err) = elf::new_file(core)
     if err != nil {
-        t.common.fatalf("can't parse core file: %v", err)
+        t.fatalf("can't parse core file: %v", err)
     }
     let mutable violations: [Violation] = nil
     let mutable i = 0
@@ -192,7 +197,7 @@ function rummage(mutable t: &testing::T, tmp_dir: string, pid: integer, core_use
         }
         j -= 1
         i += j
-        t.common.errorf("secret %d found at offset %x in core file", b[i], i)
+        t.errorf("secret %d found at offset %x in core file", b[i], i)
         violations = violations.appending(Violation { id: b[i], off: i as uint64 })
         i += secret_store.length()
     }
@@ -204,7 +209,7 @@ function rummage(mutable t: &testing::T, tmp_dir: string, pid: integer, core_use
                 if r.addr_min != 0 {
                     addr = fmt::sprintf(" addr=%x", r.addr_min + v.off - r.min)
                 }
-                t.common.logf("additional info: secret %d at offset %x in %s%s", v.id, v.off - r.min, r.name, addr)
+                t.logf("additional info: secret %d at offset %x in %s%s", v.id, v.off - r.min, r.name, addr)
             }
         }
     }
@@ -218,6 +223,7 @@ struct ElfRegion {
     addr_max: uint64,
 }
 
+//go:linkname elf_regions runtime/secret.elfRegions
 function elf_regions(mutable t: &testing::T, core: &os::File, core_elf: &elf::File) -> [ElfRegion] {
     let mutable regions: [ElfRegion] = nil
     for p in core_elf.progs {
@@ -240,12 +246,13 @@ function elf_regions(mutable t: &testing::T, core: &os::File, core_elf: &elf::Fi
             if r1.max <= r2.min or r2.max <= r1.min {
                 continue
             }
-            t.common.fatalf("overlapping regions %v %v", r1, r2)
+            t.fatalf("overlapping regions %v %v", r1, r2)
         }
     }
     return regions
 }
 
+//go:linkname thread_regions runtime/secret.threadRegions
 function thread_regions(mutable t: &testing::T, mutable core: &os::File, core_elf: &elf::File) -> [ElfRegion] {
     let mutable regions: [ElfRegion] = nil
     for prog in core_elf.progs {
@@ -255,7 +262,7 @@ function thread_regions(mutable t: &testing::T, mutable core: &os::File, core_el
         let mutable b = ([byte])::with_length(prog.prog_header.filesz)
         let (_, err) = core.read_at(b, prog.prog_header.off as int64)
         if err != nil {
-            t.common.fatalf("can't read core file %v", err)
+            t.fatalf("can't read core file %v", err)
         }
         let mutable prefix = "unk"
         let b0 = b
@@ -321,7 +328,7 @@ function thread_regions(mutable t: &testing::T, mutable core: &os::File, core_el
                 }
             }
             if off != end {
-                t.common.fatalf("note section incomplete")
+                t.fatalf("note section incomplete")
             }
         }
     }

@@ -16,7 +16,7 @@ export function benchmark_exec_go_env(mutable b: &testing::B) {
     testenv::must_have_exec(b)
     let (gotool, err) = testenv::go_tool()
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable n: int64 = 0
     let mutable user_time: int64 = 0
@@ -28,7 +28,7 @@ export function benchmark_exec_go_env(mutable b: &testing::B) {
             {
                 let err = cmd.run()
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             atomic::add_int64(&n, 1)

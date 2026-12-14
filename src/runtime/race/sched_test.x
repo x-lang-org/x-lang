@@ -11,7 +11,9 @@ import runtime
 import slices
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_random_scheduling runtime/race.TestRandomScheduling
 export function test_random_scheduling(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     const N = 10
@@ -58,5 +60,5 @@ export function test_random_scheduling(mutable t: &testing::T) {
             i += 1
         }
     }
-    t.common.fatalf("consistent goroutine execution order:\n%v", buf.string())
+    t.fatalf("consistent goroutine execution order:\n%v", buf.string())
 }

@@ -243,7 +243,7 @@ let err_short = fmt::errorf("truncated instruction")
 
 let err_unknown = fmt::errorf("unknown instruction")
 
-let mutable decoder_cover: [boolean] = nil
+let mutable decoder_cover: [boolean]
 
 // decode decodes the leading bytes in src as a single instruction using
 // byte order ord.

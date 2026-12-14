@@ -6,4 +6,7 @@
 // Translated from go1.27.5 src/runtime/export_pipe_test.go
 module runtime
 
+import unsafe as _
+
+//go:linkname pipe runtime.Pipe
 export let pipe = pipe_inner

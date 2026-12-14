@@ -74,13 +74,13 @@ export function test_align_equal(mutable t: &testing::T) {
     m1[T1 {}] = true
     m1[T1 {}] = false
     if m1.length() != 1 {
-        t.common.fatalf("len(m1)=%d, want 1", m1.length())
+        t.fatalf("len(m1)=%d, want 1", m1.length())
     }
     let mutable m2 = ({T2: boolean})::new()
     m2[T2 {}] = true
     m2[T2 {}] = false
     if m2.length() != 1 {
-        t.common.fatalf("len(m2)=%d, want 1", m2.length())
+        t.fatalf("len(m2)=%d, want 1", m2.length())
     }
     struct X2 {
         y: byte,

@@ -9,14 +9,14 @@ import testing
 
 function test_match(mutable t: &testing::T, pkg_name: string, fn_name: string, to_match: string, match: boolean) {
     if match_pkg_fn(pkg_name, fn_name, to_match) != match {
-        t.common.errorf("%v != matchPkgFn(%s, %s, %s)", match, pkg_name, fn_name, to_match)
+        t.errorf("%v != matchPkgFn(%s, %s, %s)", match, pkg_name, fn_name, to_match)
     }
 }
 
 export function test_match_pkg_fn(mutable t: &testing::T) {
     let match = function(pkg_name: string, fn_name: string, to_match: string) {
         if not match_pkg_fn(pkg_name, fn_name, to_match) {
-            t.common.errorf("matchPkgFn(%s, %s, %s) did not match", pkg_name, fn_name, to_match)
+            t.errorf("matchPkgFn(%s, %s, %s) did not match", pkg_name, fn_name, to_match)
         }
     }
     match("aPkg", "AFunc", "AFunc")
@@ -26,7 +26,7 @@ export function test_match_pkg_fn(mutable t: &testing::T) {
     match("aPkg/sPkg", "AFunc", "sPkg.AFunc")
     let notmatch = function(pkg_name: string, fn_name: string, to_match: string) {
         if match_pkg_fn(pkg_name, fn_name, to_match) {
-            t.common.errorf("matchPkgFn(%s, %s, %s) should not match", pkg_name, fn_name, to_match)
+            t.errorf("matchPkgFn(%s, %s, %s) should not match", pkg_name, fn_name, to_match)
         }
     }
     notmatch("aPkg", "AFunc", "BFunc")

@@ -40,7 +40,7 @@ export function test_comment_text(mutable t: &testing::T) {
         }
         let text = (&CommentGroup { list: list }).text()
         if text != c.text {
-            t.common.errorf("case %d: got %q; expected %q", i, text, c.text)
+            t.errorf("case %d: got %q; expected %q", i, text, c.text)
         }
     }
 }
@@ -68,7 +68,7 @@ export function test_is_directive(mutable t: &testing::T) {
         {
             let ok = is_directive(tt.in)
             if ok != tt.ok {
-                t.common.errorf("isDirective(%q) = %v, want %v", tt.in, ok, tt.ok)
+                t.errorf("isDirective(%q) = %v, want %v", tt.in, ok, tt.ok)
             }
         }
     }

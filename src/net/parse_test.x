@@ -13,20 +13,20 @@ import testing
 export function test_read_line(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" | "plan9" | "windows" | "wasip1" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let filename = "/etc/services"
     let (mutable fd, mutable err) = os::open(filename)
     if err != nil {
-        t.common.skipf("skipping because failed to open /etc/services: %v", err)
+        t.skipf("skipping because failed to open /etc/services: %v", err)
     }
     defer fd.close()
     let mutable br = bufio::new_reader(fd)
     let mutable file: &File = nil
     (file, err) = open(filename)
     if file == nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer file.close()
     let mutable lineno = 1
@@ -41,7 +41,7 @@ export function test_read_line(mutable t: &testing::T) {
         }
         let (line, ok) = file.read_line()
         if (berr != nil) != not ok or bline != line {
-            t.common.fatalf("%s:%d (#%d)\nbufio => %q, %v\nnet => %q, %v", filename, lineno, byteno, bline, berr, line, ok)
+            t.fatalf("%s:%d (#%d)\nbufio => %q, %v\nnet => %q, %v", filename, lineno, byteno, bline, berr, line, ok)
         }
         if not ok {
             break
@@ -62,7 +62,7 @@ export function test_dtoi(mutable t: &testing::T) {
     ] {
         let (n, i, ok) = dtoi(tt.in)
         if n != tt.out or i != tt.off or ok != tt.ok {
-            t.common.errorf("got %d, %d, %v; want %d, %d, %v", n, i, ok, tt.out, tt.off, tt.ok)
+            t.errorf("got %d, %d, %v; want %d, %d, %v", n, i, ok, tt.out, tt.off, tt.ok)
         }
     }
 }

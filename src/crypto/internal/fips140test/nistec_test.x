@@ -28,19 +28,19 @@ export function test_nistec_allocations(mutable t: &testing::T) {
                 {
                     let (_, err) = nistec::new_p224_point().set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 out = p.bytes_compressed()
                 {
                     let (_, err) = p.set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -56,19 +56,19 @@ export function test_nistec_allocations(mutable t: &testing::T) {
                 {
                     let (_, err) = nistec::new_p256_point().set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 out = p.bytes_compressed()
                 {
                     let (_, err) = p.set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -84,19 +84,19 @@ export function test_nistec_allocations(mutable t: &testing::T) {
                 {
                     let (_, err) = nistec::new_p384_point().set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 out = p.bytes_compressed()
                 {
                     let (_, err) = p.set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -112,19 +112,19 @@ export function test_nistec_allocations(mutable t: &testing::T) {
                 {
                     let (_, err) = nistec::new_p521_point().set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
                 out = p.bytes_compressed()
                 {
                     let (_, err) = p.set_bytes(out)
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                 }
             })
             if allocs > 0 {
-                t.common.errorf("expected zero allocations, got %0.1f", allocs)
+                t.errorf("expected zero allocations, got %0.1f", allocs)
             }
         }
     })
@@ -176,19 +176,19 @@ function test_equivalents_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
     (p6, err) = new_point().scalar_base_mult(n_plus_two)
     fatal_if_err(t, err)
     if not bytes::equal(p1.bytes(), p2.bytes()) {
-        t.common.error("P+P != 2*P")
+        t.error("P+P != 2*P")
     }
     if not bytes::equal(p1.bytes(), p3.bytes()) {
-        t.common.error("P+P != [2]P")
+        t.error("P+P != [2]P")
     }
     if not bytes::equal(p1.bytes(), p4.bytes()) {
-        t.common.error("G+G != [2]G")
+        t.error("G+G != [2]G")
     }
     if not bytes::equal(p1.bytes(), p5.bytes()) {
-        t.common.error("P+P != [N+2]P")
+        t.error("P+P != [N+2]P")
     }
     if not bytes::equal(p1.bytes(), p6.bytes()) {
-        t.common.error("G+G != [N+2]G")
+        t.error("G+G != [N+2]G")
     }
 }
 
@@ -216,22 +216,22 @@ function test_scalar_mult_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
         (p2, err) = new_point().scalar_mult(g, scalar)
         fatal_if_err(t, err)
         if not bytes::equal(p1.bytes(), p2.bytes()) {
-            t.common.error("[k]G != ScalarBaseMult(k)")
+            t.error("[k]G != ScalarBaseMult(k)")
         }
         let expect_infinity = (&big::Int {}).mod((&big::Int {}).set_bytes(scalar), c.params().n).sign() == 0
         if expect_infinity {
             if not bytes::equal(p1.bytes(), new_point().bytes()) {
-                t.common.error("ScalarBaseMult(k) != ∞")
+                t.error("ScalarBaseMult(k) != ∞")
             }
             if not bytes::equal(p2.bytes(), new_point().bytes()) {
-                t.common.error("[k]G != ∞")
+                t.error("[k]G != ∞")
             }
         } else {
             if bytes::equal(p1.bytes(), new_point().bytes()) {
-                t.common.error("ScalarBaseMult(k) == ∞")
+                t.error("ScalarBaseMult(k) == ∞")
             }
             if bytes::equal(p2.bytes(), new_point().bytes()) {
-                t.common.error("[k]G == ∞")
+                t.error("[k]G == ∞")
             }
         }
         let mutable d = (&big::Int {}).set_bytes(scalar)
@@ -242,7 +242,7 @@ function test_scalar_mult_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
         fatal_if_err(t, err)
         g1.add(g1, p1)
         if not bytes::equal(g1.bytes(), new_point().bytes()) {
-            t.common.error("[N - k]G + [k]G != ∞")
+            t.error("[N - k]G + [k]G != ∞")
         }
     }
     let byte_len = c.params().n.bytes().length()

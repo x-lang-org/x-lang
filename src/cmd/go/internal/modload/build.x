@@ -6,7 +6,6 @@
 module modload
 
 import context
-import encoding.hex
 import errors
 import fmt
 import io.fs

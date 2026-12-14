@@ -209,10 +209,6 @@ function (self_recv: &UDPConn).ok() -> boolean {
     return self_recv.conn.ok()
 }
 
-function (self_recv: &UDPConn).write_buffers(v: &Buffers) -> (int64, Error) {
-    return self_recv.conn.write_buffers(v)
-}
-
 // UDPConn.syscall_conn returns a raw network connection.
 // This implements the `syscall::Conn` interface.
 export function (mutable c: &UDPConn).syscall_conn() -> (syscall::RawConn, Error) {

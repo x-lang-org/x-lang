@@ -21,7 +21,9 @@ import sync
 import testing
 import testing.quick
 import time as .
+import unsafe as _
 
+//go:linkname test_internal time.TestInternal
 export function test_internal(mutable t: &testing::T) {
     for (_, tt) in internal_tests {
         t.run(tt.name, function(t: &testing::T) {
@@ -30,6 +32,7 @@ export function test_internal(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_zero_time time.TestZeroTime
 export function test_zero_time(mutable t: &testing::T) {
     let zero: Time = time::Time {}
     let (year, month, day) = zero.date()
@@ -38,10 +41,11 @@ export function test_zero_time(mutable t: &testing::T) {
     let yday = zero.year_day()
     let wday = zero.weekday()
     if year != 1 or month != JANUARY or day != 1 or hour != 0 or min != 0 or sec != 0 or nsec != 0 or yday != 1 or wday != MONDAY {
-        t.common.errorf("zero time = %v %v %v year %v %02d:%02d:%02d.%09d yday %d want Monday Jan 1 year 1 00:00:00.000000000 yday 1", wday, month, day, year, hour, min, sec, nsec, yday)
+        t.errorf("zero time = %v %v %v year %v %02d:%02d:%02d.%09d yday %d want Monday Jan 1 year 1 00:00:00.000000000 yday 1", wday, month, day, year, hour, min, sec, nsec, yday)
     }
 }
 
+//go:linkname test_zone_data time.TestZoneData
 // We should be in PST/PDT, but if the time zone files are missing we
 // won't be. The purpose of this test is to at least explain why some of
 // the subsequent tests fail.
@@ -50,8 +54,8 @@ export function test_zone_data(mutable t: &testing::T) {
     {
         let (name, off) = lt.zone()
         if off != -8 * 60 * 60 and off != -7 * 60 * 60 {
-            t.common.errorf("Unable to find US Pacific time zone data for testing; time zone is %q offset %d", name, off)
-            t.common.error("Likely problem: the time zone files have not been installed.")
+            t.errorf("Unable to find US Pacific time zone data for testing; time zone is %q offset %d", name, off)
+            t.error("Likely problem: the time zone files have not been installed.")
         }
     }
 }
@@ -302,6 +306,7 @@ function same(t: Time, u: &ParsedTime) -> boolean {
     return t.year() == u.year and t.month() == u.month and t.day() == u.day and t.hour() == u.hour and t.minute() == u.minute and t.second() == u.second and t.nanosecond() == u.nanosecond and t.weekday() == u.weekday
 }
 
+//go:linkname test_unix_utc time.TestUnixUTC
 export function test_unix_utc(mutable t: &testing::T) {
     for test in utctests {
         let sec = test.seconds
@@ -309,16 +314,17 @@ export function test_unix_utc(mutable t: &testing::T) {
         let tm = unix(sec, 0).utc()
         let newsec = tm.unix()
         if newsec != sec {
-            t.common.errorf("Unix(%d, 0).Unix() = %d", sec, newsec)
+            t.errorf("Unix(%d, 0).Unix() = %d", sec, newsec)
         }
         if not same(tm, golden) {
-            t.common.errorf("Unix(%d, 0):  // %#v", sec, tm)
-            t.common.errorf("  want=%+v", *golden)
-            t.common.errorf("  have=%v", tm.format(RFC3339 + " MST"))
+            t.errorf("Unix(%d, 0):  // %#v", sec, tm)
+            t.errorf("  want=%+v", *golden)
+            t.errorf("  have=%v", tm.format(RFC3339 + " MST"))
         }
     }
 }
 
+//go:linkname test_unix_nano_utc time.TestUnixNanoUTC
 export function test_unix_nano_utc(mutable t: &testing::T) {
     for test in nanoutctests {
         let golden = &test.golden
@@ -326,16 +332,17 @@ export function test_unix_nano_utc(mutable t: &testing::T) {
         let tm = unix(0, nsec).utc()
         let newnsec = tm.unix() * 1e9 + (tm.nanosecond() as int64)
         if newnsec != nsec {
-            t.common.errorf("Unix(0, %d).Nanoseconds() = %d", nsec, newnsec)
+            t.errorf("Unix(0, %d).Nanoseconds() = %d", nsec, newnsec)
         }
         if not same(tm, golden) {
-            t.common.errorf("Unix(0, %d):", nsec)
-            t.common.errorf("  want=%+v", *golden)
-            t.common.errorf("  have=%+v", tm.format(RFC3339 + " MST"))
+            t.errorf("Unix(0, %d):", nsec)
+            t.errorf("  want=%+v", *golden)
+            t.errorf("  have=%+v", tm.format(RFC3339 + " MST"))
         }
     }
 }
 
+//go:linkname test_unix time.TestUnix
 export function test_unix(mutable t: &testing::T) {
     for test in localtests {
         let sec = test.seconds
@@ -343,16 +350,17 @@ export function test_unix(mutable t: &testing::T) {
         let tm = unix(sec, 0)
         let newsec = tm.unix()
         if newsec != sec {
-            t.common.errorf("Unix(%d, 0).Seconds() = %d", sec, newsec)
+            t.errorf("Unix(%d, 0).Seconds() = %d", sec, newsec)
         }
         if not same(tm, golden) {
-            t.common.errorf("Unix(%d, 0):", sec)
-            t.common.errorf("  want=%+v", *golden)
-            t.common.errorf("  have=%+v", tm.format(RFC3339 + " MST"))
+            t.errorf("Unix(%d, 0):", sec)
+            t.errorf("  want=%+v", *golden)
+            t.errorf("  have=%+v", tm.format(RFC3339 + " MST"))
         }
     }
 }
 
+//go:linkname test_unix_nano time.TestUnixNano
 export function test_unix_nano(mutable t: &testing::T) {
     for test in nanolocaltests {
         let golden = &test.golden
@@ -360,16 +368,17 @@ export function test_unix_nano(mutable t: &testing::T) {
         let tm = unix(0, nsec)
         let newnsec = tm.unix() * 1e9 + (tm.nanosecond() as int64)
         if newnsec != nsec {
-            t.common.errorf("Unix(0, %d).Seconds() = %d", nsec, newnsec)
+            t.errorf("Unix(0, %d).Seconds() = %d", nsec, newnsec)
         }
         if not same(tm, golden) {
-            t.common.errorf("Unix(0, %d):", nsec)
-            t.common.errorf("  want=%+v", *golden)
-            t.common.errorf("  have=%+v", tm.format(RFC3339 + " MST"))
+            t.errorf("Unix(0, %d):", nsec)
+            t.errorf("  want=%+v", *golden)
+            t.errorf("  have=%+v", tm.format(RFC3339 + " MST"))
         }
     }
 }
 
+//go:linkname test_unix_utc_and_back time.TestUnixUTCAndBack
 export function test_unix_utc_and_back(mutable t: &testing::T) {
     let f = function(sec: int64) -> boolean {
         return unix(sec, 0).utc().unix() == sec
@@ -381,17 +390,18 @@ export function test_unix_utc_and_back(mutable t: &testing::T) {
     {
         let err = quick::check(f32, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = quick::check(f, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_unix_nano_utc_and_back time.TestUnixNanoUTCAndBack
 export function test_unix_nano_utc_and_back(mutable t: &testing::T) {
     let f = function(nsec: int64) -> boolean {
         let t = unix(0, nsec).utc()
@@ -405,17 +415,18 @@ export function test_unix_nano_utc_and_back(mutable t: &testing::T) {
     {
         let err = quick::check(f32, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = quick::check(f, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_unix_milli time.TestUnixMilli
 export function test_unix_milli(mutable t: &testing::T) {
     let f = function(msec: int64) -> boolean {
         let t = unix_milli(msec)
@@ -425,11 +436,12 @@ export function test_unix_milli(mutable t: &testing::T) {
     {
         let err = quick::check(f, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_unix_micro time.TestUnixMicro
 export function test_unix_micro(mutable t: &testing::T) {
     let f = function(usec: int64) -> boolean {
         let t = unix_micro(usec)
@@ -439,7 +451,7 @@ export function test_unix_micro(mutable t: &testing::T) {
     {
         let err = quick::check(f, cfg)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -460,6 +472,7 @@ function abs(t: Time) -> (int64, int64) {
     return (unix + UNIX_TO_ZERO, nano as int64)
 }
 
+//go:linkname abs_string time.absString
 // abs_string returns abs as a decimal string.
 function abs_string(t: Time) -> string {
     let (mutable sec, mutable nsec) = abs(t)
@@ -475,6 +488,7 @@ function abs_string(t: Time) -> string {
     return fmt::sprintf("%d%09d", sec, nsec)
 }
 
+//go:linkname truncate_round_tests time.truncateRoundTests
 let truncate_round_tests: [struct { t: Time, d: Duration }] = [
     struct { t: time::Time, d: time::Duration } { t: date(-1, JANUARY, 1, 12, 15, 30, 5e8, utc), d: 3 },
     struct { t: time::Time, d: time::Duration } { t: date(-1, JANUARY, 1, 12, 15, 31, 5e8, utc), d: 3 },
@@ -483,6 +497,7 @@ let truncate_round_tests: [struct { t: Time, d: Duration }] = [
     struct { t: time::Time, d: time::Duration } { t: unix(-19012425939, 649146258), d: 7435029458905025217 }
 ]
 
+//go:linkname test_truncate_round time.TestTruncateRound
 export function test_truncate_round(mutable t: &testing::T) {
     let mutable bsec = &big::Int {}
     let mutable bnsec = &big::Int {}
@@ -493,7 +508,7 @@ export function test_truncate_round(mutable t: &testing::T) {
     let mutable b1e9 = &big::Int {}
     b1e9.set_int64(1e9)
     let test_one = function(ti: int64, tns: int64, di: int64) -> boolean {
-        t.common.helper()
+        t.helper()
         let t0 = unix(ti, tns).utc()
         let mutable d = di as Duration
         if d < 0 {
@@ -514,7 +529,7 @@ export function test_truncate_round(mutable t: &testing::T) {
         {
             let trunc = t0.truncate(d)
             if trunc != t1 {
-                t.common.errorf("Time.Truncate(%s, %s) = %s, want %s\n" + "%v trunc %v =\n%v want\n%v", t0.format(RFC3339_NANO), d, trunc, t1.format(RFC3339_NANO), abs_string(t0), d as int64, abs_string(trunc), abs_string(t1))
+                t.errorf("Time.Truncate(%s, %s) = %s, want %s\n" + "%v trunc %v =\n%v want\n%v", t0.format(RFC3339_NANO), d, trunc, t1.format(RFC3339_NANO), abs_string(t0), d as int64, abs_string(trunc), abs_string(t1))
                 return false
             }
         }
@@ -524,7 +539,7 @@ export function test_truncate_round(mutable t: &testing::T) {
         {
             let rnd = t0.round(d)
             if rnd != t1 {
-                t.common.errorf("Time.Round(%s, %s) = %s, want %s\n" + "%v round %v =\n%v want\n%v", t0.format(RFC3339_NANO), d, rnd, t1.format(RFC3339_NANO), abs_string(t0), d as int64, abs_string(rnd), abs_string(t1))
+                t.errorf("Time.Round(%s, %s) = %s, want %s\n" + "%v round %v =\n%v want\n%v", t0.format(RFC3339_NANO), d, rnd, t1.format(RFC3339_NANO), abs_string(t0), d as int64, abs_string(rnd), abs_string(t1))
                 return false
             }
         }
@@ -541,7 +556,7 @@ export function test_truncate_round(mutable t: &testing::T) {
                 while j < 100 {
                     test_one(UNIX_TO_ZERO, i as int64, j as int64)
                     test_one(UNIX_TO_ZERO, -(i as int64), j as int64)
-                    if t.common.failed() {
+                    if t.failed() {
                         return
                     }
                     j += 1
@@ -550,7 +565,7 @@ export function test_truncate_round(mutable t: &testing::T) {
             i += 1
         }
     }
-    if t.common.failed() {
+    if t.failed() {
         return
     }
     let mutable cfg = &quick::Config { max_count: 100000 }
@@ -611,6 +626,7 @@ export struct ISOWeekTest {
     wex: integer,
 }
 
+//go:linkname iso_week_tests time.isoWeekTests
 let iso_week_tests: [ISOWeekTest] = [
     ISOWeekTest { year: 1981, month: 1, day: 1, yex: 1981, wex: 1 },
     ISOWeekTest { year: 1982, month: 1, day: 1, yex: 1981, wex: 53 },
@@ -712,12 +728,13 @@ let iso_week_tests: [ISOWeekTest] = [
     ISOWeekTest { year: 2040, month: 1, day: 1, yex: 2039, wex: 52 }
 ]
 
+//go:linkname test_iso_week time.TestISOWeek
 export function test_iso_week(mutable t: &testing::T) {
     for wt in iso_week_tests {
         let dt = date(wt.year, wt.month as Month, wt.day, 0, 0, 0, 0, utc)
         let (y, w) = dt.iso_week()
         if w != wt.wex or y != wt.yex {
-            t.common.errorf("got %d/%d; expected %d/%d for %d-%02d-%02d", y, w, wt.yex, wt.wex, wt.year, wt.month, wt.day)
+            t.errorf("got %d/%d; expected %d/%d for %d-%02d-%02d", y, w, wt.yex, wt.wex, wt.year, wt.month, wt.day)
         }
     }
     {
@@ -726,7 +743,7 @@ export function test_iso_week(mutable t: &testing::T) {
             {
                 let (y, w) = date(year, JANUARY, 4, 0, 0, 0, 0, utc).iso_week()
                 if y != year or w != 1 {
-                    t.common.errorf("got %d/%d; expected %d/1 for Jan 04", y, w, year)
+                    t.errorf("got %d/%d; expected %d/1 for Jan 04", y, w, year)
                 }
             }
             year += 1
@@ -741,6 +758,7 @@ export struct YearDayTest {
     yday: integer,
 }
 
+//go:linkname year_day_tests time.yearDayTests
 // Test YearDay in several different scenarios
 // and corner cases
 let year_day_tests: [YearDayTest] = [
@@ -796,19 +814,21 @@ let year_day_tests: [YearDayTest] = [
     YearDayTest { year: 1582, month: 10, day: 15, yday: 288 }
 ]
 
+//go:linkname year_day_locations time.yearDayLocations
 // Check to see if YearDay is location sensitive
 let year_day_locations: [&Location] = [
     fixed_zone("UTC-8", -8 * 60 * 60), fixed_zone("UTC-4", -4 * 60 * 60), utc,
     fixed_zone("UTC+4", 4 * 60 * 60), fixed_zone("UTC+8", 8 * 60 * 60)
 ]
 
+//go:linkname test_year_day time.TestYearDay
 export function test_year_day(mutable t: &testing::T) {
     for (i, loc) in year_day_locations {
         for ydt in year_day_tests {
             let dt = date(ydt.year, ydt.month as Month, ydt.day, 0, 0, 0, 0, loc)
             let yday = dt.year_day()
             if yday != ydt.yday {
-                t.common.errorf("Date(%d-%02d-%02d in %v).YearDay() = %d, want %d", ydt.year, ydt.month, ydt.day, loc, yday, ydt.yday)
+                t.errorf("Date(%d-%02d-%02d in %v).YearDay() = %d, want %d", ydt.year, ydt.month, ydt.day, loc, yday, ydt.yday)
                 continue
             }
             if ydt.year < 0 or ydt.year > 9999 {
@@ -817,16 +837,17 @@ export function test_year_day(mutable t: &testing::T) {
             let f = fmt::sprintf("%04d-%02d-%02d %03d %+.2d00", ydt.year, ydt.month, ydt.day, ydt.yday, (i - 2) * 4)
             let (dt1, err) = parse("2006-01-02 002 -0700", f)
             if err != nil {
-                t.common.errorf("Parse(\"2006-01-02 002 -0700\", %q): %v", f, err)
+                t.errorf("Parse(\"2006-01-02 002 -0700\", %q): %v", f, err)
                 continue
             }
             if not dt1.equal(dt) {
-                t.common.errorf("Parse(\"2006-01-02 002 -0700\", %q) = %v, want %v", f, dt1, dt)
+                t.errorf("Parse(\"2006-01-02 002 -0700\", %q) = %v, want %v", f, dt1, dt)
             }
         }
     }
 }
 
+//go:linkname duration_tests time.durationTests
 let duration_tests: [struct { str: string, d: Duration }] = [
     struct { str: string, d: time::Duration } { str: "0s", d: 0 },
     struct { str: string, d: time::Duration } { str: "1ns", d: 1 * NANOSECOND },
@@ -841,25 +862,27 @@ let duration_tests: [struct { str: string, d: Duration }] = [
     struct { str: string, d: time::Duration } { str: "-2562047h47m16.854775808s", d: -1 << 63 }
 ]
 
+//go:linkname test_duration_string time.TestDurationString
 export function test_duration_string(mutable t: &testing::T) {
     for tt in duration_tests {
         {
             let str = tt.d.string()
             if str != tt.str {
-                t.common.errorf("Duration(%d).String() = %s, want %s", tt.d as int64, str, tt.str)
+                t.errorf("Duration(%d).String() = %s, want %s", tt.d as int64, str, tt.str)
             }
         }
         if tt.d > 0 {
             {
                 let str = (-tt.d).string()
                 if str != "-" + tt.str {
-                    t.common.errorf("Duration(%d).String() = %s, want %s", (-tt.d) as int64, str, "-" + tt.str)
+                    t.errorf("Duration(%d).String() = %s, want %s", (-tt.d) as int64, str, "-" + tt.str)
                 }
             }
         }
     }
 }
 
+//go:linkname date_tests time.dateTests
 let date_tests: [struct { year: integer, month: integer, day: integer, hour: integer, min: integer, sec: integer, nsec: integer, z: &Location, unix: int64 }] = [struct { year: integer, month: integer, day: integer, hour: integer, min: integer, sec: integer, nsec: integer, z: &time::Location, unix: int64 } {
     year: 2011,
     month: 11,
@@ -1072,39 +1095,43 @@ let date_tests: [struct { year: integer, month: integer, day: integer, hour: int
     unix: -2203948800,
 }]
 
+//go:linkname test_date time.TestDate
 export function test_date(mutable t: &testing::T) {
     for tt in date_tests {
         let time = date(tt.year, tt.month as Month, tt.day, tt.hour, tt.min, tt.sec, tt.nsec, tt.z)
         let want = unix(tt.unix, 0)
         if not time.equal(want) {
-            t.common.errorf("Date(%d, %d, %d, %d, %d, %d, %d, %s) = %v, want %v", tt.year, tt.month, tt.day, tt.hour, tt.min, tt.sec, tt.nsec, tt.z, time, want)
+            t.errorf("Date(%d, %d, %d, %d, %d, %d, %d, %s) = %v, want %v", tt.year, tt.month, tt.day, tt.hour, tt.min, tt.sec, tt.nsec, tt.z, time, want)
         }
     }
 }
 
+//go:linkname add_date_tests time.addDateTests
 // Several ways of getting from
 // Fri Nov 18 7:56:35 PST 2011
 // to
 // Thu Mar 19 7:56:35 PST 2016
 let add_date_tests: [struct { years: integer, months: integer, days: integer }] = [struct { years: integer, months: integer, days: integer } { years: 4, months: 4, days: 1 }, struct { years: integer, months: integer, days: integer } { years: 3, months: 16, days: 1 }, struct { years: integer, months: integer, days: integer } { years: 3, months: 15, days: 30 }, struct { years: integer, months: integer, days: integer } { years: 5, months: -6, days: -18 - 30 - 12 }]
 
+//go:linkname test_add_date time.TestAddDate
 export function test_add_date(mutable t: &testing::T) {
     let t0 = date(2011, 11, 18, 7, 56, 35, 0, utc)
     let t1 = date(2016, 3, 19, 7, 56, 35, 0, utc)
     for at in add_date_tests {
         let time = t0.add_date(at.years, at.months, at.days)
         if not time.equal(t1) {
-            t.common.errorf("AddDate(%d, %d, %d) = %v, want %v", at.years, at.months, at.days, time, t1)
+            t.errorf("AddDate(%d, %d, %d) = %v, want %v", at.years, at.months, at.days, time, t1)
         }
     }
     let t2 = date(1899, 12, 31, 0, 0, 0, 0, utc)
     let days = t2.unix() / (24 * 60 * 60)
     let t3 = unix(0, 0).add_date(0, 0, days as integer)
     if not t2.equal(t3) {
-        t.common.errorf("Adddate(0, 0, %d) = %v, want %v", days, t3, t2)
+        t.errorf("Adddate(0, 0, %d) = %v, want %v", days, t3, t2)
     }
 }
 
+//go:linkname days_in_tests time.daysInTests
 let days_in_tests: [struct { year: integer, month: integer, di: integer }] = [
     struct { year: integer, month: integer, di: integer } { year: 2011, month: 1, di: 31 },
     struct { year: integer, month: integer, di: integer } { year: 2011, month: 2, di: 28 },
@@ -1113,30 +1140,34 @@ let days_in_tests: [struct { year: integer, month: integer, di: integer }] = [
     struct { year: integer, month: integer, di: integer } { year: 2011, month: 12, di: 31 }
 ]
 
+//go:linkname test_days_in time.TestDaysIn
 export function test_days_in(mutable t: &testing::T) {
     for tt in days_in_tests {
         let di = days_in(tt.month as Month, tt.year)
         if di != tt.di {
-            t.common.errorf("got %d; expected %d for %d-%02d", di, tt.di, tt.year, tt.month)
+            t.errorf("got %d; expected %d for %d-%02d", di, tt.di, tt.year, tt.month)
         }
     }
 }
 
+//go:linkname test_add_to_exact_second time.TestAddToExactSecond
 export function test_add_to_exact_second(mutable t: &testing::T) {
     let t1 = now()
     let t2 = t1.add(SECOND - (t1.nanosecond() as Duration))
     let sec = (t1.second() + 1) % 60
     if t2.second() != sec or t2.nanosecond() != 0 {
-        t.common.errorf("sec = %d, nsec = %d, want sec = %d, nsec = 0", t2.second(), t2.nanosecond(), sec)
+        t.errorf("sec = %d, nsec = %d, want sec = %d, nsec = 0", t2.second(), t2.nanosecond(), sec)
     }
 }
 
+//go:linkname equal_time_and_zone time.equalTimeAndZone
 function equal_time_and_zone(a: Time, b: Time) -> boolean {
     let (aname, aoffset) = a.zone()
     let (bname, boffset) = b.zone()
     return a.equal(b) and aoffset == boffset and aname == bname
 }
 
+//go:linkname gob_tests time.gobTests
 let gob_tests: [Time] = [
     date(0, 1, 2, 3, 4, 5, 6, utc), date(7, 8, 9, 10, 11, 12, 13, fixed_zone("", 0)),
     unix(81985467080890095, 0x76543210), time::Time {},
@@ -1144,6 +1175,7 @@ let gob_tests: [Time] = [
     date(1, 2, 3, 4, 5, 6, 7, fixed_zone("", -32768 * 60))
 ]
 
+//go:linkname test_time_gob time.TestTimeGob
 export function test_time_gob(mutable t: &testing::T) {
     let mutable b = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&b)
@@ -1153,14 +1185,14 @@ export function test_time_gob(mutable t: &testing::T) {
         {
             let err = enc.encode(&tt)
             if err != nil {
-                t.common.errorf("%v gob Encode error = %q, want nil", tt, err)
+                t.errorf("%v gob Encode error = %q, want nil", tt, err)
             } else {
                 {
                     let err = dec.decode(&gobtt)
                     if err != nil {
-                        t.common.errorf("%v gob Decode error = %q, want nil", tt, err)
+                        t.errorf("%v gob Decode error = %q, want nil", tt, err)
                     } else if not equal_time_and_zone(gobtt, tt) {
-                        t.common.errorf("Decoded time = %v, want %v", gobtt, tt)
+                        t.errorf("Decoded time = %v, want %v", gobtt, tt)
                     }
                 }
             }
@@ -1169,55 +1201,61 @@ export function test_time_gob(mutable t: &testing::T) {
     }
 }
 
+//go:linkname invalid_encoding_tests time.invalidEncodingTests
 let invalid_encoding_tests: [struct { bytes: [byte], want: string }] = [struct { bytes: [byte], want: string } { bytes: [], want: "Time.UnmarshalBinary: no data" }, struct { bytes: [byte], want: string } { bytes: [0, 2, 3], want: "Time.UnmarshalBinary: unsupported version" }, struct { bytes: [byte], want: string } { bytes: [1, 2, 3], want: "Time.UnmarshalBinary: invalid length" }]
 
+//go:linkname test_invalid_time_gob time.TestInvalidTimeGob
 export function test_invalid_time_gob(mutable t: &testing::T) {
     for tt in invalid_encoding_tests {
         let mutable ignored: Time = time::Time {}
         let mutable err = ignored.gob_decode(tt.bytes)
         if err == nil or err.error() != tt.want {
-            t.common.errorf("time.GobDecode(%#v) error = %v, want %v", tt.bytes, err, tt.want)
+            t.errorf("time.GobDecode(%#v) error = %v, want %v", tt.bytes, err, tt.want)
         }
         err = ignored.unmarshal_binary(tt.bytes)
         if err == nil or err.error() != tt.want {
-            t.common.errorf("time.UnmarshalBinary(%#v) error = %v, want %v", tt.bytes, err, tt.want)
+            t.errorf("time.UnmarshalBinary(%#v) error = %v, want %v", tt.bytes, err, tt.want)
         }
     }
 }
 
+//go:linkname not_encodable_times time.notEncodableTimes
 let not_encodable_times: [struct { time: Time, want: string }] = [struct { time: time::Time, want: string } { time: date(0, 1, 2, 3, 4, 5, 6, fixed_zone("", -1 * 60)), want: "Time.MarshalBinary: unexpected zone offset" }, struct { time: time::Time, want: string } { time: date(0, 1, 2, 3, 4, 5, 6, fixed_zone("", -32769 * 60)), want: "Time.MarshalBinary: unexpected zone offset" }, struct { time: time::Time, want: string } { time: date(0, 1, 2, 3, 4, 5, 6, fixed_zone("", 32768 * 60)), want: "Time.MarshalBinary: unexpected zone offset" }]
 
+//go:linkname test_not_gob_encodable_time time.TestNotGobEncodableTime
 export function test_not_gob_encodable_time(mutable t: &testing::T) {
     for tt in not_encodable_times {
         let (_, mutable err) = tt.time.gob_encode()
         if err == nil or err.error() != tt.want {
-            t.common.errorf("%v GobEncode error = %v, want %v", tt.time, err, tt.want)
+            t.errorf("%v GobEncode error = %v, want %v", tt.time, err, tt.want)
         }
         (_, err) = tt.time.marshal_binary()
         if err == nil or err.error() != tt.want {
-            t.common.errorf("%v MarshalBinary error = %v, want %v", tt.time, err, tt.want)
+            t.errorf("%v MarshalBinary error = %v, want %v", tt.time, err, tt.want)
         }
     }
 }
 
+//go:linkname json_tests time.jsonTests
 let json_tests: [struct { time: Time, json: string }] = [struct { time: time::Time, json: string } { time: date(9999, 4, 12, 23, 20, 50, 520 * 1e6, utc), json: "\"9999-04-12T23:20:50.52Z\"" }, struct { time: time::Time, json: string } { time: date(1996, 12, 19, 16, 39, 57, 0, local), json: "\"1996-12-19T16:39:57-08:00\"" }, struct { time: time::Time, json: string } { time: date(0, 1, 1, 0, 0, 0, 1, fixed_zone("", 1 * 60)), json: "\"0000-01-01T00:00:00.000000001+00:01\"" }, struct { time: time::Time, json: string } { time: date(2020, 1, 1, 0, 0, 0, 0, fixed_zone("", 23 * 60 * 60 + 59 * 60)), json: "\"2020-01-01T00:00:00+23:59\"" }]
 
+//go:linkname test_time_json time.TestTimeJSON
 export function test_time_json(mutable t: &testing::T) {
     for tt in json_tests {
         let mutable json_time: Time = time::Time {}
         {
             let (json_bytes, mutable err) = json::marshal(tt.time)
             if err != nil {
-                t.common.errorf("%v json.Marshal error = %v, want nil", tt.time, err)
+                t.errorf("%v json.Marshal error = %v, want nil", tt.time, err)
             } else if json_bytes as string != tt.json {
-                t.common.errorf("%v JSON = %#q, want %#q", tt.time, json_bytes as string, tt.json)
+                t.errorf("%v JSON = %#q, want %#q", tt.time, json_bytes as string, tt.json)
             } else {
                 {
                     err = json::unmarshal(json_bytes, &json_time)
                     if err != nil {
-                        t.common.errorf("%v json.Unmarshal error = %v, want nil", tt.time, err)
+                        t.errorf("%v json.Unmarshal error = %v, want nil", tt.time, err)
                     } else if not equal_time_and_zone(json_time, tt.time) {
-                        t.common.errorf("Unmarshaled time = %v, want %v", json_time, tt.time)
+                        t.errorf("Unmarshaled time = %v, want %v", json_time, tt.time)
                     }
                 }
             }
@@ -1225,6 +1263,7 @@ export function test_time_json(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_unmarshal_invalid_times time.TestUnmarshalInvalidTimes
 export function test_unmarshal_invalid_times(mutable t: &testing::T) {
     let tests: [struct { in: string, want: string }] = [struct { in: string, want: string } { in: "{}", want: function() -> string {
         if goexperiment::JSO_NV2 {
@@ -1244,17 +1283,18 @@ export function test_unmarshal_invalid_times(mutable t: &testing::T) {
         let want = tt.want
         let mutable err = json::unmarshal(tt.in as [byte], &ts)
         if fmt::sprint(err) != want {
-            t.common.errorf("Time.UnmarshalJSON(%s) = %v, want %v", tt.in, err, want)
+            t.errorf("Time.UnmarshalJSON(%s) = %v, want %v", tt.in, err, want)
         }
         if strings::has_prefix(tt.in, "\"") and strings::has_suffix(tt.in, "\"") {
             err = ts.unmarshal_text(strings::trim(tt.in, "\"") as [byte])
             if fmt::sprint(err) != want {
-                t.common.errorf("Time.UnmarshalText(%s) = %v, want %v", tt.in, err, want)
+                t.errorf("Time.UnmarshalText(%s) = %v, want %v", tt.in, err, want)
             }
         }
     }
 }
 
+//go:linkname test_marshal_invalid_times time.TestMarshalInvalidTimes
 export function test_marshal_invalid_times(mutable t: &testing::T) {
     let tests: [struct { time: Time, want: string }] = [
         struct { time: time::Time, want: string } { time: date(10000, 1, 1, 0, 0, 0, 0, utc), want: "Time.MarshalJSON: year outside of range [0,9999]" },
@@ -1268,20 +1308,20 @@ export function test_marshal_invalid_times(mutable t: &testing::T) {
         let (mutable b, mutable err) = tt.time.marshal_json()
         when {
             b != nil => {
-                t.common.errorf("(%v).MarshalText() = %q, want nil", tt.time, b)
+                t.errorf("(%v).MarshalText() = %q, want nil", tt.time, b)
             }
             err == nil or err.error() != want => {
-                t.common.errorf("(%v).MarshalJSON() error = %v, want %v", tt.time, err, want)
+                t.errorf("(%v).MarshalJSON() error = %v, want %v", tt.time, err, want)
             }
         }
         want = strings::replace_all(tt.want, "JSON", "Text")
         (b, err) = tt.time.marshal_text()
         when {
             b != nil => {
-                t.common.errorf("(%v).MarshalText() = %q, want nil", tt.time, b)
+                t.errorf("(%v).MarshalText() = %q, want nil", tt.time, b)
             }
             err == nil or err.error() != want => {
-                t.common.errorf("(%v).MarshalText() error = %v, want %v", tt.time, err, want)
+                t.errorf("(%v).MarshalText() error = %v, want %v", tt.time, err, want)
             }
         }
         let buf = ([byte])::with_capacity(64)
@@ -1289,15 +1329,16 @@ export function test_marshal_invalid_times(mutable t: &testing::T) {
         (b, err) = tt.time.append_text(buf)
         when {
             b != nil => {
-                t.common.errorf("(%v).AppendText() = %q, want nil", tt.time, b)
+                t.errorf("(%v).AppendText() = %q, want nil", tt.time, b)
             }
             err == nil or err.error() != want => {
-                t.common.errorf("(%v).AppendText() error = %v, want %v", tt.time, err, want)
+                t.errorf("(%v).AppendText() error = %v, want %v", tt.time, err, want)
             }
         }
     }
 }
 
+//go:linkname parse_duration_tests time.parseDurationTests
 let parse_duration_tests: [struct { in: string, want: Duration }] = [
     struct { in: string, want: time::Duration } { in: "0", want: 0 },
     struct { in: string, want: time::Duration } { in: "5s", want: 5 * SECOND },
@@ -1344,15 +1385,17 @@ let parse_duration_tests: [struct { in: string, want: Duration }] = [
     struct { in: string, want: time::Duration } { in: "0.830103483285477580700h", want: 49 * MINUTE + 48 * SECOND + 372539827 * NANOSECOND }
 ]
 
+//go:linkname test_parse_duration time.TestParseDuration
 export function test_parse_duration(mutable t: &testing::T) {
     for tc in parse_duration_tests {
         let (d, err) = parse_duration(tc.in)
         if err != nil or d != tc.want {
-            t.common.errorf("ParseDuration(%q) = %v, %v, want %v, nil", tc.in, d, err, tc.want)
+            t.errorf("ParseDuration(%q) = %v, %v, want %v, nil", tc.in, d, err, tc.want)
         }
     }
 }
 
+//go:linkname parse_duration_error_tests time.parseDurationErrorTests
 let parse_duration_error_tests: [struct { in: string, expect: string }] = [
     struct { in: string, expect: string } { in: "", expect: "\"\"" },
     struct { in: string, expect: string } { in: "3", expect: "\"3\"" },
@@ -1377,28 +1420,30 @@ let parse_duration_error_tests: [struct { in: string, expect: string }] = [
     struct { in: string, expect: string } { in: "9223372036854ms775us808ns", expect: "\"9223372036854ms775us808ns\"" }
 ]
 
+//go:linkname test_parse_duration_errors time.TestParseDurationErrors
 export function test_parse_duration_errors(mutable t: &testing::T) {
     for tc in parse_duration_error_tests {
         let (_, err) = parse_duration(tc.in)
         if err == nil {
-            t.common.errorf("ParseDuration(%q) = _, nil, want _, non-nil", tc.in)
+            t.errorf("ParseDuration(%q) = _, nil, want _, non-nil", tc.in)
         } else if not strings::contains(err.error(), tc.expect) {
-            t.common.errorf("ParseDuration(%q) = _, %q, error does not contain %q", tc.in, err, tc.expect)
+            t.errorf("ParseDuration(%q) = _, %q, error does not contain %q", tc.in, err, tc.expect)
         }
     }
 }
 
+//go:linkname test_parse_duration_round_trip time.TestParseDurationRoundTrip
 export function test_parse_duration_round_trip(mutable t: &testing::T) {
     let max0 = math::MAX_INT64 as Duration
     let (max1, mutable err) = parse_duration(max0.string())
     if err != nil or max0 != max1 {
-        t.common.errorf("round-trip failed: %d => %q => %d, %v", max0, max0.string(), max1, err)
+        t.errorf("round-trip failed: %d => %q => %d, %v", max0, max0.string(), max1, err)
     }
     let min0 = math::MIN_INT64 as Duration
     let mutable min1: time::Duration = 0
     (min1, err) = parse_duration(min0.string())
     if err != nil or min0 != min1 {
-        t.common.errorf("round-trip failed: %d => %q => %d, %v", min0, min0.string(), min1, err)
+        t.errorf("round-trip failed: %d => %q => %d, %v", min0, min0.string(), min1, err)
     }
     {
         let mutable i = 0
@@ -1407,13 +1452,14 @@ export function test_parse_duration_round_trip(mutable t: &testing::T) {
             let s = d0.string()
             let (d1, err) = parse_duration(s)
             if err != nil or d0 != d1 {
-                t.common.errorf("round-trip failed: %d => %q => %d, %v", d0, s, d1, err)
+                t.errorf("round-trip failed: %d => %q => %d, %v", d0, s, d1, err)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_location_race time.TestLocationRace
 // golang.org/issue/4622
 export function test_location_race(t: &testing::T) {
     reset_local_once_for_test()
@@ -1427,10 +1473,11 @@ export function test_location_race(t: &testing::T) {
     force_us_pacific_for_testing()
 }
 
-let mutable t: Time = time::Time {}
+let mutable t: Time
 
-let mutable u: int64 = 0
+let mutable u: int64
 
+//go:linkname malloc_test time.mallocTest
 let malloc_test: [struct { count: integer, desc: string, fn: () -> unit }] = [struct { count: integer, desc: string, fn: () -> unit } { count: 0, desc: "time.Now()", fn: function() {
     t = now()
 } }, struct { count: integer, desc: string, fn: () -> unit } { count: 0, desc: "time.Now().UnixNano()", fn: function() {
@@ -1441,25 +1488,27 @@ let malloc_test: [struct { count: integer, desc: string, fn: () -> unit }] = [st
     u = now().unix_micro()
 } }]
 
+//go:linkname test_count_mallocs time.TestCountMallocs
 export function test_count_mallocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     for mt in malloc_test {
         let allocs = testing::allocs_per_run(100, mt.fn) as integer
         if allocs > mt.count {
-            t.common.errorf("%s: %d allocs, want %d", mt.desc, allocs, mt.count)
+            t.errorf("%s: %d allocs, want %d", mt.desc, allocs, mt.count)
         }
     }
 }
 
+//go:linkname test_load_fixed time.TestLoadFixed
 export function test_load_fixed(mutable t: &testing::T) {
     let (loc, err) = load_location("Etc/GMT+1")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (name, offset) = now().in(loc).zone()
     let mutable want_name = ["GMT+1", "-01"]
@@ -1467,7 +1516,7 @@ export function test_load_fixed(mutable t: &testing::T) {
         want_name = want_name.appending("+01")
     }
     if not slices::contains(want_name, name) or offset != -1 * 60 * 60 {
-        t.common.errorf("Now().In(loc).Zone() = %q, %d, want %q (one of), %d", name, offset, want_name, -1 * 60 * 60)
+        t.errorf("Now().In(loc).Zone() = %q, %d, want %q (one of), %d", name, offset, want_name, -1 * 60 * 60)
     }
 }
 
@@ -1475,6 +1524,7 @@ const MIN_DURATION: Duration = -1 << 63
 
 const MAX_DURATION: Duration = (1 << 63) - 1
 
+//go:linkname sub_tests time.subTests
 let sub_tests: [struct { t: Time, u: Time, d: Duration }] = [
     struct { t: time::Time, u: time::Time, d: time::Duration } { t: Time {}, u: Time {}, d: 0 as Duration },
     struct { t: time::Time, u: time::Time, d: time::Duration } { t: date(2009, 11, 23, 0, 0, 0, 1, utc), u: date(2009, 11, 23, 0, 0, 0, 0, utc), d: 1 as Duration },
@@ -1494,67 +1544,77 @@ let sub_tests: [struct { t: Time, u: Time, d: Duration }] = [
     struct { t: time::Time, u: time::Time, d: time::Duration } { t: max_mono_time, u: min_mono_time, d: MAX_DURATION }
 ]
 
+//go:linkname test_sub time.TestSub
 export function test_sub(mutable t: &testing::T) {
     for (i, st) in sub_tests {
         let got = st.t.sub(st.u)
         if got != st.d {
-            t.common.errorf("#%d: Sub(%v, %v): got %v; want %v", i, st.t, st.u, got, st.d)
+            t.errorf("#%d: Sub(%v, %v): got %v; want %v", i, st.t, st.u, got, st.d)
         }
     }
 }
 
+//go:linkname ns_duration_tests time.nsDurationTests
 let ns_duration_tests: [struct { d: Duration, want: int64 }] = [struct { d: time::Duration, want: int64 } { d: (-1000) as Duration, want: -1000 }, struct { d: time::Duration, want: int64 } { d: (-1) as Duration, want: -1 }, struct { d: time::Duration, want: int64 } { d: 1 as Duration, want: 1 }, struct { d: time::Duration, want: int64 } { d: 1000 as Duration, want: 1000 }]
 
+//go:linkname test_duration_nanoseconds time.TestDurationNanoseconds
 export function test_duration_nanoseconds(mutable t: &testing::T) {
     for tt in ns_duration_tests {
         {
             let got = tt.d.nanoseconds()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Nanoseconds() = %d; want: %d", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Nanoseconds() = %d; want: %d", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname us_duration_tests time.usDurationTests
 let us_duration_tests: [struct { d: Duration, want: int64 }] = [struct { d: time::Duration, want: int64 } { d: (-1000) as Duration, want: -1 }, struct { d: time::Duration, want: int64 } { d: 1000 as Duration, want: 1 }]
 
+//go:linkname test_duration_microseconds time.TestDurationMicroseconds
 export function test_duration_microseconds(mutable t: &testing::T) {
     for tt in us_duration_tests {
         {
             let got = tt.d.microseconds()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Microseconds() = %d; want: %d", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Microseconds() = %d; want: %d", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname ms_duration_tests time.msDurationTests
 let ms_duration_tests: [struct { d: Duration, want: int64 }] = [struct { d: time::Duration, want: int64 } { d: (-1000000) as Duration, want: -1 }, struct { d: time::Duration, want: int64 } { d: 1000000 as Duration, want: 1 }]
 
+//go:linkname test_duration_milliseconds time.TestDurationMilliseconds
 export function test_duration_milliseconds(mutable t: &testing::T) {
     for tt in ms_duration_tests {
         {
             let got = tt.d.milliseconds()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Milliseconds() = %d; want: %d", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Milliseconds() = %d; want: %d", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname sec_duration_tests time.secDurationTests
 let sec_duration_tests: [struct { d: Duration, want: float }] = [struct { d: time::Duration, want: float } { d: 300000000 as Duration, want: 0.3 }]
 
+//go:linkname test_duration_seconds time.TestDurationSeconds
 export function test_duration_seconds(mutable t: &testing::T) {
     for tt in sec_duration_tests {
         {
             let got = tt.d.seconds()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Seconds() = %g; want: %g", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Seconds() = %g; want: %g", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname min_duration_tests time.minDurationTests
 let min_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: (-60000000000) as Duration, want: -1 },
     struct { d: time::Duration, want: float } { d: (-1) as Duration, want: -1 / 60e9 },
@@ -1563,17 +1623,19 @@ let min_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: 3000 as Duration, want: 5e-8 }
 ]
 
+//go:linkname test_duration_minutes time.TestDurationMinutes
 export function test_duration_minutes(mutable t: &testing::T) {
     for tt in min_duration_tests {
         {
             let got = tt.d.minutes()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Minutes() = %g; want: %g", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Minutes() = %g; want: %g", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname hour_duration_tests time.hourDurationTests
 let hour_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: (-3600000000000) as Duration, want: -1 },
     struct { d: time::Duration, want: float } { d: (-1) as Duration, want: -1 / 3600e9 },
@@ -1582,17 +1644,19 @@ let hour_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: 36 as Duration, want: 1e-11 }
 ]
 
+//go:linkname test_duration_hours time.TestDurationHours
 export function test_duration_hours(mutable t: &testing::T) {
     for tt in hour_duration_tests {
         {
             let got = tt.d.hours()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Hours() = %g; want: %g", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Hours() = %g; want: %g", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname duration_truncate_tests time.durationTruncateTests
 let duration_truncate_tests: [struct { d: Duration, m: Duration, want: Duration }] = [
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: 0, m: SECOND, want: 0 },
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: MINUTE, m: -7 * SECOND, want: MINUTE },
@@ -1608,17 +1672,19 @@ let duration_truncate_tests: [struct { d: Duration, m: Duration, want: Duration 
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: -10 * MINUTE, m: HOUR, want: 0 }
 ]
 
+//go:linkname test_duration_truncate time.TestDurationTruncate
 export function test_duration_truncate(mutable t: &testing::T) {
     for tt in duration_truncate_tests {
         {
             let got = tt.d.truncate(tt.m)
             if got != tt.want {
-                t.common.errorf("Duration(%s).Truncate(%s) = %s; want: %s", tt.d, tt.m, got, tt.want)
+                t.errorf("Duration(%s).Truncate(%s) = %s; want: %s", tt.d, tt.m, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname duration_round_tests time.durationRoundTests
 let duration_round_tests: [struct { d: Duration, m: Duration, want: Duration }] = [
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: 0, m: SECOND, want: 0 },
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: MINUTE, m: -11 * SECOND, want: MINUTE },
@@ -1640,17 +1706,19 @@ let duration_round_tests: [struct { d: Duration, m: Duration, want: Duration }] 
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: (3 << 61) - 1, m: 3 << 61, want: 3 << 61 }
 ]
 
+//go:linkname test_duration_round time.TestDurationRound
 export function test_duration_round(mutable t: &testing::T) {
     for tt in duration_round_tests {
         {
             let got = tt.d.round(tt.m)
             if got != tt.want {
-                t.common.errorf("Duration(%s).Round(%s) = %s; want: %s", tt.d, tt.m, got, tt.want)
+                t.errorf("Duration(%s).Round(%s) = %s; want: %s", tt.d, tt.m, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname duration_abs_tests time.durationAbsTests
 let duration_abs_tests: [struct { d: Duration, want: Duration }] = [
     struct { d: time::Duration, want: time::Duration } { d: 0, want: 0 },
     struct { d: time::Duration, want: time::Duration } { d: 1, want: 1 },
@@ -1664,17 +1732,19 @@ let duration_abs_tests: [struct { d: Duration, want: Duration }] = [
     struct { d: time::Duration, want: time::Duration } { d: MAX_DURATION - 1, want: MAX_DURATION - 1 }
 ]
 
+//go:linkname test_duration_abs time.TestDurationAbs
 export function test_duration_abs(mutable t: &testing::T) {
     for tt in duration_abs_tests {
         {
             let got = tt.d.abs()
             if got != tt.want {
-                t.common.errorf("Duration(%s).Abs() = %s; want: %s", tt.d, got, tt.want)
+                t.errorf("Duration(%s).Abs() = %s; want: %s", tt.d, got, tt.want)
             }
         }
     }
 }
 
+//go:linkname default_loc_tests time.defaultLocTests
 let default_loc_tests: [struct { name: string, f: (Time, Time) -> boolean }] = [struct { name: string, f: (time::Time, time::Time) -> boolean } { name: "After", f: function(t1: Time, t2: Time) -> boolean {
     return t1.after(t2) == t2.after(t1)
 } }, struct { name: string, f: (time::Time, time::Time) -> boolean } { name: "Before", f: function(t1: Time, t2: Time) -> boolean {
@@ -1778,16 +1848,18 @@ let default_loc_tests: [struct { name: string, f: (Time, Time) -> boolean }] = [
     return (t1 == Time {}) == (t2 == Time {})
 } }]
 
+//go:linkname test_default_loc time.TestDefaultLoc
 export function test_default_loc(mutable t: &testing::T) {
     for tt in default_loc_tests {
         let t1 = Time {}
         let t2 = Time {}.utc()
         if not tt.f(t1, t2) {
-            t.common.errorf("Time{} and Time{}.UTC() behave differently for %s", tt.name)
+            t.errorf("Time{} and Time{}.UTC() behave differently for %s", tt.name)
         }
     }
 }
 
+//go:linkname benchmark_now time.BenchmarkNow
 export function benchmark_now(b: &testing::B) {
     {
         let mutable i = 0
@@ -1798,6 +1870,7 @@ export function benchmark_now(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_now_unix_nano time.BenchmarkNowUnixNano
 export function benchmark_now_unix_nano(b: &testing::B) {
     {
         let mutable i = 0
@@ -1808,6 +1881,7 @@ export function benchmark_now_unix_nano(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_now_unix_milli time.BenchmarkNowUnixMilli
 export function benchmark_now_unix_milli(b: &testing::B) {
     {
         let mutable i = 0
@@ -1818,6 +1892,7 @@ export function benchmark_now_unix_milli(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_now_unix_micro time.BenchmarkNowUnixMicro
 export function benchmark_now_unix_micro(b: &testing::B) {
     {
         let mutable i = 0
@@ -1828,6 +1903,7 @@ export function benchmark_now_unix_micro(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_since time.BenchmarkSince
 export function benchmark_since(mutable b: &testing::B) {
     let start = now()
     while b.loop() {
@@ -1835,6 +1911,7 @@ export function benchmark_since(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_until time.BenchmarkUntil
 export function benchmark_until(mutable b: &testing::B) {
     let end = now().add(1 * HOUR)
     while b.loop() {
@@ -1842,6 +1919,7 @@ export function benchmark_until(mutable b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_format time.BenchmarkFormat
 export function benchmark_format(b: &testing::B) {
     let t = unix(1265346057, 0)
     {
@@ -1853,6 +1931,7 @@ export function benchmark_format(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_format_rfc3339 time.BenchmarkFormatRFC3339
 export function benchmark_format_rfc3339(b: &testing::B) {
     let t = unix(1265346057, 0)
     {
@@ -1864,6 +1943,7 @@ export function benchmark_format_rfc3339(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_format_rfc3339_nano time.BenchmarkFormatRFC3339Nano
 export function benchmark_format_rfc3339_nano(b: &testing::B) {
     let t = unix(1265346057, 0)
     {
@@ -1875,6 +1955,7 @@ export function benchmark_format_rfc3339_nano(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_format_now time.BenchmarkFormatNow
 export function benchmark_format_now(b: &testing::B) {
     let t = now()
     {
@@ -1886,6 +1967,7 @@ export function benchmark_format_now(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_marshal_json time.BenchmarkMarshalJSON
 export function benchmark_marshal_json(b: &testing::B) {
     let t = now()
     {
@@ -1897,6 +1979,7 @@ export function benchmark_marshal_json(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_marshal_text time.BenchmarkMarshalText
 export function benchmark_marshal_text(b: &testing::B) {
     let t = now()
     {
@@ -1908,6 +1991,7 @@ export function benchmark_marshal_text(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_marshal_binary time.BenchmarkMarshalBinary
 export function benchmark_marshal_binary(b: &testing::B) {
     let t = now()
     {
@@ -1919,6 +2003,7 @@ export function benchmark_marshal_binary(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_parse time.BenchmarkParse
 export function benchmark_parse(b: &testing::B) {
     {
         let mutable i = 0
@@ -1931,6 +2016,7 @@ export function benchmark_parse(b: &testing::B) {
 
 const TESTDATA_RFC3339_UTC = "2020-08-22T11:27:43.123456789Z"
 
+//go:linkname benchmark_parse_rfc3339_utc time.BenchmarkParseRFC3339UTC
 export function benchmark_parse_rfc3339_utc(b: &testing::B) {
     {
         let mutable i = 0
@@ -1941,8 +2027,10 @@ export function benchmark_parse_rfc3339_utc(b: &testing::B) {
     }
 }
 
+//go:linkname testdata_rfc3339_utc_bytes time.testdataRFC3339UTCBytes
 let testdata_rfc3339_utc_bytes = TESTDATA_RFC3339_UTC as [byte]
 
+//go:linkname benchmark_parse_rfc3339_utc_bytes time.BenchmarkParseRFC3339UTCBytes
 export function benchmark_parse_rfc3339_utc_bytes(b: &testing::B) {
     {
         let mutable i = 0
@@ -1955,6 +2043,7 @@ export function benchmark_parse_rfc3339_utc_bytes(b: &testing::B) {
 
 const TESTDATA_RFC3339_TZ = "2020-08-22T11:27:43.123456789-02:00"
 
+//go:linkname benchmark_parse_rfc3339_tz time.BenchmarkParseRFC3339TZ
 export function benchmark_parse_rfc3339_tz(b: &testing::B) {
     {
         let mutable i = 0
@@ -1965,8 +2054,10 @@ export function benchmark_parse_rfc3339_tz(b: &testing::B) {
     }
 }
 
+//go:linkname testdata_rfc3339_tz_bytes time.testdataRFC3339TZBytes
 let testdata_rfc3339_tz_bytes = TESTDATA_RFC3339_TZ as [byte]
 
+//go:linkname benchmark_parse_rfc3339_tz_bytes time.BenchmarkParseRFC3339TZBytes
 export function benchmark_parse_rfc3339_tz_bytes(b: &testing::B) {
     {
         let mutable i = 0
@@ -1977,6 +2068,7 @@ export function benchmark_parse_rfc3339_tz_bytes(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_parse_duration time.BenchmarkParseDuration
 export function benchmark_parse_duration(b: &testing::B) {
     {
         let mutable i = 0
@@ -1988,6 +2080,7 @@ export function benchmark_parse_duration(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_parse_duration_error time.BenchmarkParseDurationError
 export function benchmark_parse_duration_error(b: &testing::B) {
     {
         let mutable i = 0
@@ -1999,6 +2092,7 @@ export function benchmark_parse_duration_error(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_hour time.BenchmarkHour
 export function benchmark_hour(b: &testing::B) {
     let t = now()
     {
@@ -2010,6 +2104,7 @@ export function benchmark_hour(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_second time.BenchmarkSecond
 export function benchmark_second(b: &testing::B) {
     let t = now()
     {
@@ -2021,6 +2116,7 @@ export function benchmark_second(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_date time.BenchmarkDate
 export function benchmark_date(b: &testing::B) {
     let t = now()
     {
@@ -2032,6 +2128,7 @@ export function benchmark_date(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_year time.BenchmarkYear
 export function benchmark_year(b: &testing::B) {
     let t = now()
     {
@@ -2043,6 +2140,7 @@ export function benchmark_year(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_year_day time.BenchmarkYearDay
 export function benchmark_year_day(b: &testing::B) {
     let t = now()
     {
@@ -2054,6 +2152,7 @@ export function benchmark_year_day(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_month time.BenchmarkMonth
 export function benchmark_month(b: &testing::B) {
     let t = now()
     {
@@ -2065,6 +2164,7 @@ export function benchmark_month(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_day time.BenchmarkDay
 export function benchmark_day(b: &testing::B) {
     let t = now()
     {
@@ -2076,6 +2176,7 @@ export function benchmark_day(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_iso_week time.BenchmarkISOWeek
 export function benchmark_iso_week(b: &testing::B) {
     let t = now()
     {
@@ -2087,6 +2188,7 @@ export function benchmark_iso_week(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_go_string time.BenchmarkGoString
 export function benchmark_go_string(b: &testing::B) {
     let t = now()
     {
@@ -2098,6 +2200,7 @@ export function benchmark_go_string(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_date_func time.BenchmarkDateFunc
 export function benchmark_date_func(b: &testing::B) {
     let mutable t: Time = time::Time {}
     for _ in 0..<b.n {
@@ -2106,6 +2209,7 @@ export function benchmark_date_func(b: &testing::B) {
     _ = t
 }
 
+//go:linkname benchmark_unmarshal_text time.BenchmarkUnmarshalText
 export function benchmark_unmarshal_text(b: &testing::B) {
     let mutable t: Time = time::Time {}
     let in = "2020-08-22T11:27:43.123456789-02:00" as [byte]
@@ -2118,75 +2222,79 @@ export function benchmark_unmarshal_text(b: &testing::B) {
     }
 }
 
+//go:linkname test_marshal_binary_zero_time time.TestMarshalBinaryZeroTime
 export function test_marshal_binary_zero_time(mutable t: &testing::T) {
     let t0 = Time {}
     let (enc, err) = t0.marshal_binary()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable t1 = now()
     {
         let err = t1.unmarshal_binary(enc)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if t1 != t0 {
-        t.common.errorf("t0=%#v\nt1=%#v\nwant identical structures", t0, t1)
+        t.errorf("t0=%#v\nt1=%#v\nwant identical structures", t0, t1)
     }
 }
 
+//go:linkname test_marshal_binary_version2 time.TestMarshalBinaryVersion2
 export function test_marshal_binary_version2(mutable t: &testing::T) {
     let (t0, mutable err) = parse(RFC3339, "1880-01-01T00:00:00Z")
     if err != nil {
-        t.common.errorf("Failed to parse time, error = %v", err)
+        t.errorf("Failed to parse time, error = %v", err)
     }
     let mutable loc: &time::Location = nil
     (loc, err) = load_location("US/Eastern")
     if err != nil {
-        t.common.errorf("Failed to load location, error = %v", err)
+        t.errorf("Failed to load location, error = %v", err)
     }
     let t1 = t0.in(loc)
     let mutable b: [byte] = nil
     (b, err) = t1.marshal_binary()
     if err != nil {
-        t.common.errorf("Failed to Marshal, error = %v", err)
+        t.errorf("Failed to Marshal, error = %v", err)
     }
     let mutable t2 = Time {}
     err = t2.unmarshal_binary(b)
     if err != nil {
-        t.common.errorf("Failed to Unmarshal, error = %v", err)
+        t.errorf("Failed to Unmarshal, error = %v", err)
     }
     if not (t0.equal(t1) and t1.equal(t2)) {
         if not t0.equal(t1) {
-            t.common.errorf("The result t1: %+v after Marshal is not matched original t0: %+v", t1, t0)
+            t.errorf("The result t1: %+v after Marshal is not matched original t0: %+v", t1, t0)
         }
         if not t1.equal(t2) {
-            t.common.errorf("The result t2: %+v after Unmarshal is not matched original t1: %+v", t2, t1)
+            t.errorf("The result t2: %+v after Unmarshal is not matched original t1: %+v", t2, t1)
         }
     }
 }
 
+//go:linkname test_marshal_binary_version2_bugfix time.TestMarshalBinaryVersion2Bugfix
 export function test_marshal_binary_version2_bugfix(mutable t: &testing::T) {
     let offset_sec = -5 * 3600 - 30 * 60 - 45
     let loc = fixed_zone("LMT", offset_sec)
     let t1 = date(2024, 6, 15, 12, 0, 0, 0, loc)
     let (b, mutable err) = t1.marshal_binary()
     if err != nil {
-        t.common.errorf("Failed to Marshal, error = %v", err)
+        t.errorf("Failed to Marshal, error = %v", err)
     }
     let mutable t2 = Time {}
     err = t2.unmarshal_binary(b)
     if err != nil {
-        t.common.errorf("Failed to Unmarshal, error = %v", err)
+        t.errorf("Failed to Unmarshal, error = %v", err)
     }
     let (_, t1_origin_offset) = t1.zone()
     let (_, t2_origin_offset) = t2.zone()
     if t1_origin_offset != t2_origin_offset {
-        t.common.errorf("The result offsetSec: %d after Unmarshal is not matched original offsetSec: %d", t2_origin_offset, t1_origin_offset)
+        t.errorf("The result offsetSec: %d after Unmarshal is not matched original offsetSec: %d", t2_origin_offset, t1_origin_offset)
     }
 }
 
+//go:linkname test_unmarshal_text_allocations time.TestUnmarshalTextAllocations
 export function test_unmarshal_text_allocations(mutable t: &testing::T) {
     let in = TESTDATA_RFC3339_UTC as [byte]
     {
@@ -2195,54 +2303,58 @@ export function test_unmarshal_text_allocations(mutable t: &testing::T) {
             t.unmarshal_text(in)
         })
         if allocs != 0 {
-            t.common.errorf("got %v allocs, want 0 allocs", allocs)
+            t.errorf("got %v allocs, want 0 allocs", allocs)
         }
     }
 }
 
+//go:linkname test_zero_month_string time.TestZeroMonthString
 // Issue 17720: Zero value of time.Month fails to print
 export function test_zero_month_string(mutable t: &testing::T) {
     {
         let got = (0 as Month).string()
         let want = "%!Month(0)"
         if got != want {
-            t.common.errorf("zero month = %q; want %q", got, want)
+            t.errorf("zero month = %q; want %q", got, want)
         }
     }
 }
 
+//go:linkname test_weekday_string time.TestWeekdayString
 // Issue 24692: Out of range weekday panics
 export function test_weekday_string(mutable t: &testing::T) {
     {
         let got = TUESDAY.string()
         let want = "Tuesday"
         if got != want {
-            t.common.errorf("Tuesday weekday = %q; want %q", got, want)
+            t.errorf("Tuesday weekday = %q; want %q", got, want)
         }
     }
     {
         let got = (14 as Weekday).string()
         let want = "%!Weekday(14)"
         if got != want {
-            t.common.errorf("14th weekday = %q; want %q", got, want)
+            t.errorf("14th weekday = %q; want %q", got, want)
         }
     }
 }
 
+//go:linkname test_read_file_limit time.TestReadFileLimit
 export function test_read_file_limit(mutable t: &testing::T) {
     const ZERO = "/dev/zero"
     {
         let (_, err) = os::stat(ZERO)
         if err != nil {
-            t.common.skip("skipping test without a /dev/zero")
+            t.skip("skipping test without a /dev/zero")
         }
     }
     let (_, err) = read_file(ZERO)
     if err == nil or not strings::contains(err.error(), "is too large") {
-        t.common.errorf("readFile(%q) error = %v; want error containing 'is too large'", ZERO, err)
+        t.errorf("readFile(%q) error = %v; want error containing 'is too large'", ZERO, err)
     }
 }
 
+//go:linkname test_concurrent_timer_reset time.TestConcurrentTimerReset
 // Issue 25686: hard crash on concurrent timer access.
 // Issue 37400: panic with "racy use of timers"
 // This test deliberately invokes a race condition.
@@ -2273,6 +2385,7 @@ export function test_concurrent_timer_reset(t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname test_concurrent_timer_reset_stop time.TestConcurrentTimerResetStop
 // Issue 37400: panic with "racy use of timers".
 export function test_concurrent_timer_reset_stop(t: &testing::T) {
     const GOROUTINES = 8
@@ -2303,37 +2416,30 @@ export function test_concurrent_timer_reset_stop(t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname test_time_is_dst time.TestTimeIsDST
 export function test_time_is_dst(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()
     let (tz_with_dst, mutable err) = load_location("Australia/Sydney")
     if err != nil {
-        t.common.fatalf("could not load tz 'Australia/Sydney': %v", err)
+        t.fatalf("could not load tz 'Australia/Sydney': %v", err)
     }
     let mutable tz_without_dst: &time::Location = nil
     (tz_without_dst, err) = load_location("Australia/Brisbane")
     if err != nil {
-        t.common.fatalf("could not load tz 'Australia/Brisbane': %v", err)
+        t.fatalf("could not load tz 'Australia/Brisbane': %v", err)
     }
     let tz_fixed = fixed_zone("FIXED_TIME", 12345)
-    let tests: [struct { time: time::Time, want: boolean }; 8] = [
-        struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, utc), want: false },
-        struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, utc), want: false },
-        struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, tz_with_dst), want: true },
-        struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, tz_with_dst), want: false },
-        struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, tz_without_dst), want: false },
-        struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, tz_without_dst), want: false },
-        struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, tz_fixed), want: false },
-        struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, tz_fixed), want: false }
-    ]
+    let tests = ([struct { time: time::Time, want: boolean }; 8]) { struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, utc), want: false }, struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, utc), want: false }, struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, tz_with_dst), want: true }, struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, tz_with_dst), want: false }, struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, tz_without_dst), want: false }, struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, tz_without_dst), want: false }, struct { time: time::Time, want: boolean } { time: date(2009, 1, 1, 12, 0, 0, 0, tz_fixed), want: false }, struct { time: time::Time, want: boolean } { time: date(2009, 6, 1, 12, 0, 0, 0, tz_fixed), want: false } }
     for (i, tt) in tests {
         let got = tt.time.is_dst()
         if got != tt.want {
-            t.common.errorf("#%d:: (%#v).IsDST()=%t, want %t", i, tt.time.format(RFC3339), got, tt.want)
+            t.errorf("#%d:: (%#v).IsDST()=%t, want %t", i, tt.time.format(RFC3339), got, tt.want)
         }
     }
 }
 
+//go:linkname test_time_add_sec_overflow time.TestTimeAddSecOverflow
 export function test_time_add_sec_overflow(mutable t: &testing::T) {
     let mutable max_int64: int64 = (1 << 63) - 1
     let time_ext = max_int64 - unix_to_internal - 50
@@ -2346,7 +2452,7 @@ export function test_time_add_sec_overflow(mutable t: &testing::T) {
             {
                 let new_sec = not_mono_time.unix()
                 if new_sec != sec + i and new_sec + unix_to_internal != max_int64 {
-                    t.common.fatalf("time ext: %d overflows with positive delta, overflow threshold: %d", new_sec, max_int64)
+                    t.fatalf("time ext: %d overflows with positive delta, overflow threshold: %d", new_sec, max_int64)
                 }
             }
             i += 1
@@ -2362,7 +2468,7 @@ export function test_time_add_sec_overflow(mutable t: &testing::T) {
             {
                 let new_sec = not_mono_time.unix()
                 if new_sec != sec + i and new_sec + unix_to_internal != max_int64 {
-                    t.common.fatalf("time ext: %d overflows with positive delta, overflow threshold: %d", new_sec, max_int64)
+                    t.fatalf("time ext: %d overflows with positive delta, overflow threshold: %d", new_sec, max_int64)
                 }
             }
             i -= 1
@@ -2370,37 +2476,30 @@ export function test_time_add_sec_overflow(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_time_with_zone_transition time.TestTimeWithZoneTransition
 // Issue 49284: time: ParseInLocation incorrectly because of Daylight Saving Time
 export function test_time_with_zone_transition(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()
     let (loc, err) = load_location("Asia/Shanghai")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let tests: [struct { give: time::Time, want: time::Time }; 8] = [
-        struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 13, 17, 50, 0, 0, loc), want: date(1991, APRIL, 13, 9, 50, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 13, 18, 0, 0, 0, loc), want: date(1991, APRIL, 13, 10, 0, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 14, 1, 50, 0, 0, loc), want: date(1991, APRIL, 13, 17, 50, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 14, 3, 0, 0, 0, loc), want: date(1991, APRIL, 13, 18, 0, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 14, 16, 50, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 7, 50, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 14, 17, 0, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 8, 0, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 15, 0, 50, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 15, 50, 0, 0, utc) },
-        struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 15, 2, 0o0, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 18, 0o0, 0, 0, utc) }
-    ]
+    let tests = ([struct { give: time::Time, want: time::Time }; 8]) { struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 13, 17, 50, 0, 0, loc), want: date(1991, APRIL, 13, 9, 50, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 13, 18, 0, 0, 0, loc), want: date(1991, APRIL, 13, 10, 0, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 14, 1, 50, 0, 0, loc), want: date(1991, APRIL, 13, 17, 50, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, APRIL, 14, 3, 0, 0, 0, loc), want: date(1991, APRIL, 13, 18, 0, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 14, 16, 50, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 7, 50, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 14, 17, 0, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 8, 0, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 15, 0, 50, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 15, 50, 0, 0, utc) }, struct { give: time::Time, want: time::Time } { give: date(1991, SEPTEMBER, 15, 2, 0o0, 0, 0, loc), want: date(1991, SEPTEMBER, 14, 18, 0o0, 0, 0, utc) } }
     for (i, tt) in tests {
         if not tt.give.equal(tt.want) {
-            t.common.errorf("#%d:: %#v is not equal to %#v", i, tt.give.format(RFC3339), tt.want.format(RFC3339))
+            t.errorf("#%d:: %#v is not equal to %#v", i, tt.give.format(RFC3339), tt.want.format(RFC3339))
         }
     }
 }
 
+//go:linkname test_zone_bounds time.TestZoneBounds
 export function test_zone_bounds(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()
     let (loc, err) = load_location("Asia/Shanghai")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for test in utctests {
         let sec = test.seconds
@@ -2408,18 +2507,18 @@ export function test_zone_bounds(mutable t: &testing::T) {
         let tm = unix(sec, 0).utc()
         let (start, end) = tm.zone_bounds()
         if not (start.is_zero() and end.is_zero()) {
-            t.common.errorf("ZoneBounds of %+v expects two zero Time, got:\n  start=%v\n  end=%v", *golden, start, end)
+            t.errorf("ZoneBounds of %+v expects two zero Time, got:\n  start=%v\n  end=%v", *golden, start, end)
         }
     }
     let begin_time = date(math::MIN_INT32, JANUARY, 1, 0, 0, 0, 0, loc)
     let (mutable start, mutable end) = begin_time.zone_bounds()
     if not start.is_zero() or end.is_zero() {
-        t.common.errorf("ZoneBounds of %v expects start is zero Time, got:\n  start=%v\n  end=%v", begin_time, start, end)
+        t.errorf("ZoneBounds of %v expects start is zero Time, got:\n  start=%v\n  end=%v", begin_time, start, end)
     }
     let forever_time = date(math::MAX_INT32, JANUARY, 1, 0, 0, 0, 0, loc)
     (start, end) = forever_time.zone_bounds()
     if start.is_zero() or not end.is_zero() {
-        t.common.errorf("ZoneBounds of %v expects end is zero Time, got:\n  start=%v\n  end=%v", forever_time, start, end)
+        t.errorf("ZoneBounds of %v expects end is zero Time, got:\n  start=%v\n  end=%v", forever_time, start, end)
     }
     let bound_one = date(1990, SEPTEMBER, 16, 1, 0, 0, 0, loc)
     let bound_two = date(1991, APRIL, 14, 3, 0, 0, 0, loc)
@@ -2427,36 +2526,11 @@ export function test_zone_bounds(mutable t: &testing::T) {
     let make_local_time = function(sec: int64) -> Time {
         return unix(sec, 0)
     }
-    let real_tests: [struct { give_time: time::Time, want_start: time::Time, want_end: time::Time }; 24] = [
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, APRIL, 13, 17, 50, 0, 0, loc), want_start: bound_one, want_end: bound_two },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, APRIL, 13, 18, 0, 0, 0, loc), want_start: bound_one, want_end: bound_two },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, APRIL, 14, 1, 50, 0, 0, loc), want_start: bound_one, want_end: bound_two },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: bound_two, want_start: bound_two, want_end: bound_three },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, SEPTEMBER, 14, 16, 50, 0, 0, loc), want_start: bound_two, want_end: bound_three },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, SEPTEMBER, 14, 17, 0, 0, 0, loc), want_start: bound_two, want_end: bound_three },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, SEPTEMBER, 15, 0, 50, 0, 0, loc), want_start: bound_two, want_end: bound_three },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: bound_three, want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, DECEMBER, 15, 1, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, APRIL, 13, 17, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, APRIL, 13, 18, 0, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, APRIL, 14, 1, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, SEPTEMBER, 14, 16, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, SEPTEMBER, 14, 17, 0, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, SEPTEMBER, 15, 0, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(0), want_start: make_local_time(-5756400), want_end: make_local_time(9972000) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(1221681866), want_start: make_local_time(1205056800), want_end: make_local_time(1225616400) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2152173599), want_start: make_local_time(2145916800), want_end: make_local_time(2152173600) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2152173600), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2152173601), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2159200800), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2172733199), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2172733200), want_start: make_local_time(2172733200), want_end: make_local_time(2177452800) },
-        struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2240568000), want_start: make_local_time(2235632400), want_end: make_local_time(2240611200) }
-    ]
+    let real_tests = ([struct { give_time: time::Time, want_start: time::Time, want_end: time::Time }; 24]) { struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, APRIL, 13, 17, 50, 0, 0, loc), want_start: bound_one, want_end: bound_two }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, APRIL, 13, 18, 0, 0, 0, loc), want_start: bound_one, want_end: bound_two }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, APRIL, 14, 1, 50, 0, 0, loc), want_start: bound_one, want_end: bound_two }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: bound_two, want_start: bound_two, want_end: bound_three }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, SEPTEMBER, 14, 16, 50, 0, 0, loc), want_start: bound_two, want_end: bound_three }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, SEPTEMBER, 14, 17, 0, 0, 0, loc), want_start: bound_two, want_end: bound_three }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, SEPTEMBER, 15, 0, 50, 0, 0, loc), want_start: bound_two, want_end: bound_three }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: bound_three, want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1991, DECEMBER, 15, 1, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, APRIL, 13, 17, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, APRIL, 13, 18, 0, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, APRIL, 14, 1, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, SEPTEMBER, 14, 16, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, SEPTEMBER, 14, 17, 0, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: date(1992, SEPTEMBER, 15, 0, 50, 0, 0, loc), want_start: bound_three, want_end: Time {} }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(0), want_start: make_local_time(-5756400), want_end: make_local_time(9972000) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(1221681866), want_start: make_local_time(1205056800), want_end: make_local_time(1225616400) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2152173599), want_start: make_local_time(2145916800), want_end: make_local_time(2152173600) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2152173600), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2152173601), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2159200800), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2172733199), want_start: make_local_time(2152173600), want_end: make_local_time(2172733200) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2172733200), want_start: make_local_time(2172733200), want_end: make_local_time(2177452800) }, struct { give_time: time::Time, want_start: time::Time, want_end: time::Time } { give_time: make_local_time(2240568000), want_start: make_local_time(2235632400), want_end: make_local_time(2240611200) } }
     for (i, tt) in real_tests {
         let (start, end) = tt.give_time.zone_bounds()
         if not start.equal(tt.want_start) or not end.equal(tt.want_end) {
-            t.common.errorf("#%d:: ZoneBounds of %v expects right bounds:\n  got start=%v\n  want start=%v\n  got end=%v\n  want end=%v", i, tt.give_time, start, tt.want_start, end, tt.want_end)
+            t.errorf("#%d:: ZoneBounds of %v expects right bounds:\n  got start=%v\n  want start=%v\n  got end=%v\n  want end=%v", i, tt.give_time, start, tt.want_start, end, tt.want_end)
         }
     }
 }

@@ -8,11 +8,13 @@ module runtime_test
 import bytes
 import runtime
 import testing
+import unsafe as _
 
 const TYPE_SCALAR = 0
 
 const TYPE_POINTER = 1
 
+//go:linkname test_gc_info runtime.TestGCInfo
 // test_gc_info tests that various objects in heap, data and bss receive correct GC pointer type info.
 export function test_gc_info(t: &testing::T) {
     verify_gc_info(t, "bss Ptr", &bss_ptr, info_ptr)
@@ -88,14 +90,16 @@ export function test_gc_info(t: &testing::T) {
     }
 }
 
+//go:linkname verify_gc_info runtime.verifyGCInfo
 function verify_gc_info(mutable t: &testing::T, name: string, p: any, mask0: [byte]) {
     let mask = runtime::pointer_mask(p)
     if bytes::has_prefix(mask, mask0) {
         return
     }
-    t.common.errorf("bad GC program for %v:\nwant %+v\ngot  %+v", name, mask0, mask)
+    t.errorf("bad GC program for %v:\nwant %+v\ngot  %+v", name, mask0, mask)
 }
 
+//go:linkname trim_dead runtime.trimDead
 function trim_dead(mutable mask: [byte]) -> [byte] {
     while mask.length() > 0 and mask[mask.length() - 1] == TYPE_SCALAR {
         mask = mask[..<mask.length() - 1]
@@ -103,12 +107,14 @@ function trim_dead(mutable mask: [byte]) -> [byte] {
     return mask
 }
 
+//go:linkname info_ptr runtime.infoPtr
 let info_ptr: [byte] = [TYPE_POINTER]
 
 export struct Ptr {
     byte: &byte,
 }
 
+//go:linkname info_ptr10 runtime.infoPtr10
 let info_ptr10: [byte] = [
     TYPE_POINTER, TYPE_POINTER, TYPE_POINTER, TYPE_POINTER, TYPE_POINTER, TYPE_POINTER,
     TYPE_POINTER, TYPE_POINTER, TYPE_POINTER, TYPE_POINTER
@@ -123,8 +129,10 @@ export struct ScalarPtr {
     y: &integer,
 }
 
+//go:linkname info_scalar_ptr runtime.infoScalarPtr
 let info_scalar_ptr: [byte] = [TYPE_SCALAR, TYPE_POINTER, TYPE_SCALAR, TYPE_POINTER, TYPE_SCALAR, TYPE_POINTER]
 
+//go:linkname info_scalar_ptr4 runtime.infoScalarPtr4
 let info_scalar_ptr4 = (nil as [byte]).extend(info_scalar_ptr).extend(info_scalar_ptr).extend(info_scalar_ptr).extend(info_scalar_ptr)
 
 export struct PtrScalar {
@@ -136,6 +144,7 @@ export struct PtrScalar {
     y: integer,
 }
 
+//go:linkname info_ptr_scalar runtime.infoPtrScalar
 let info_ptr_scalar: [byte] = [TYPE_POINTER, TYPE_SCALAR, TYPE_POINTER, TYPE_SCALAR, TYPE_POINTER, TYPE_SCALAR]
 
 export struct BigStruct {
@@ -149,6 +158,7 @@ export struct BigStruct {
     i: string,
 }
 
+//go:linkname info_big_struct runtime.infoBigStruct
 function info_big_struct() -> [byte] {
     when runtime::GOARCH is {
         "386" | "arm" | "mips" | "mipsle" => {
@@ -171,7 +181,7 @@ function info_big_struct() -> [byte] {
 }
 
 export interface Iface {
-    function f()
+    private function f()
 }
 
 export type IfaceImpl = integer
@@ -179,44 +189,64 @@ export type IfaceImpl = integer
 function (IfaceImpl).f() {
 }
 
+//go:linkname bss_ptr runtime.bssPtr
 // BSS
-let mutable bss_ptr = Ptr {}
+let mutable bss_ptr: Ptr
 
-let mutable bss_scalar_ptr = ScalarPtr {}
+//go:linkname bss_scalar_ptr runtime.bssScalarPtr
+let mutable bss_scalar_ptr: ScalarPtr
 
-let mutable bss_ptr_scalar = PtrScalar {}
+//go:linkname bss_ptr_scalar runtime.bssPtrScalar
+let mutable bss_ptr_scalar: PtrScalar
 
-let mutable bss_big_struct = BigStruct {}
+//go:linkname bss_big_struct runtime.bssBigStruct
+let mutable bss_big_struct: BigStruct
 
-let mutable bss_string: string = ""
+//go:linkname bss_string runtime.bssString
+let mutable bss_string: string
 
-let mutable bss_slice: [string] = nil
+//go:linkname bss_slice runtime.bssSlice
+let mutable bss_slice: [string]
 
-let mutable bss_eface: any = nil
+//go:linkname bss_eface runtime.bssEface
+let mutable bss_eface: any
 
-let mutable bss_iface: Iface = nil
+//go:linkname bss_iface runtime.bssIface
+let mutable bss_iface: Iface
 
+//go:linkname data_ptr runtime.dataPtr
 // DATA
 let mutable data_ptr = Ptr { byte: &byte::zero() }
 
+//go:linkname data_scalar_ptr runtime.dataScalarPtr
 let mutable data_scalar_ptr = ScalarPtr { q: 1 }
 
+//go:linkname data_ptr_scalar runtime.dataPtrScalar
 let mutable data_ptr_scalar = PtrScalar { w: 1 }
 
+//go:linkname data_big_struct runtime.dataBigStruct
 let mutable data_big_struct = BigStruct { w: 1 }
 
+//go:linkname data_string runtime.dataString
 let mutable data_string = "foo"
 
+//go:linkname data_slice runtime.dataSlice
 let mutable data_slice = ["foo"]
 
+//go:linkname data_eface runtime.dataEface
 let mutable data_eface: any = 42
 
+//go:linkname data_iface runtime.dataIface
 let mutable data_iface: Iface = 42 as IfaceImpl
 
+//go:linkname info_string runtime.infoString
 let info_string: [byte] = [TYPE_POINTER, TYPE_SCALAR]
 
+//go:linkname info_slice runtime.infoSlice
 let info_slice: [byte] = [TYPE_POINTER, TYPE_SCALAR, TYPE_SCALAR]
 
+//go:linkname info_eface runtime.infoEface
 let info_eface: [byte] = [TYPE_SCALAR, TYPE_POINTER]
 
+//go:linkname info_iface runtime.infoIface
 let info_iface: [byte] = [TYPE_SCALAR, TYPE_POINTER]

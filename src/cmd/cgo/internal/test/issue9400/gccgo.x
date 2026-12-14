@@ -8,9 +8,12 @@ module issue9400
 
 import runtime
 import sync.atomic
+import unsafe as _
 
-export let mutable baton: int32 = 0
+//go:linkname baton cmd/cgo/internal/test/issue9400.Baton
+export let mutable baton: int32
 
+//go:linkname rewind_and_setgid cmd/cgo/internal/test/issue9400.RewindAndSetgid
 export function rewind_and_setgid() {
     atomic::store_int32(&baton, 1)
     while atomic::load_int32(&baton) != 0 {

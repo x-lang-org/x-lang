@@ -5,3 +5,7 @@
 
 // Translated from go1.27.5 src/runtime/cgo_ppc64x.go
 module runtime
+
+import unsafe as _
+
+//go:cgo_export_static _cgo_reginit

@@ -16,7 +16,7 @@ export const MAX_SEGMENT_SIZE = MAX_BYTE_BUFFER_SIZE
 // to a given Form.
 export struct Iter {
     rb: ReorderBuffer,
-    buf: [byte; 128],
+    buf: [byte; MAX_BYTE_BUFFER_SIZE],
     info: Properties,
     next_field: IterFunc,
     ascii_f: IterFunc,

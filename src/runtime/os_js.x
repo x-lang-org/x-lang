@@ -18,6 +18,7 @@ function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     return n
 }
 
+//go:linkname wasm_write runtime.wasmWrite
 //go:wasmimport gojs runtime.wasmWrite
 //go:noescape
 extern function wasm_write(fd: uintptr, p: unsafe::Pointer, n: int32)
@@ -25,10 +26,12 @@ extern function wasm_write(fd: uintptr, p: unsafe::Pointer, n: int32)
 function usleep(usec: uint32) {
 }
 
+//go:linkname get_random_data runtime.getRandomData
 //go:wasmimport gojs runtime.getRandomData
 //go:noescape
 extern function get_random_data(r: [byte])
 
+//go:linkname read_random runtime.readRandom
 function read_random(r: [byte]) -> integer {
     get_random_data(r)
     return r.length()

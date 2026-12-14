@@ -38,7 +38,9 @@ import cmd.internal.src
 import fmt
 import reflect
 import testing
+import unsafe as _
 
+//go:linkname equiv cmd/compile/internal/ssa.Equiv
 // Compare two Funcs for equivalence. Their CFGs must be isomorphic,
 // and their values must correspond.
 // Requires that values and predecessors are in the same order, even
@@ -121,8 +123,10 @@ struct Fun {
     values: {string: &Value},
 }
 
+//go:linkname empty_pass cmd/compile/internal/ssa.emptyPass
 let mutable empty_pass = Pass { name: "empty pass" }
 
+//go:linkname aux_call_l_sym cmd/compile/internal/ssa.AuxCallLSym
 // aux_call_l_sym returns an AuxCall initialized with an LSym that should pass "check"
 // as the Aux of a static call.
 export function aux_call_l_sym(name: string) -> &AuxCall {
@@ -180,6 +184,7 @@ export function (mutable c: &Conf).fun(entry: string, blocs: [Bloc]...) -> Fun {
     return Fun { f: f, blocks: blocks, values: values }
 }
 
+//go:linkname bloc cmd/compile/internal/ssa.Bloc
 // bloc defines a block for Fun. The bloc name should be unique
 // across the containing Fun. entries should consist of calls to valu,
 // as well as one call to Goto, If, or Exit to specify the block kind.
@@ -207,37 +212,44 @@ export function bloc(name: string, entries: [any]...) -> Bloc {
     return b
 }
 
+//go:linkname valu cmd/compile/internal/ssa.Valu
 // valu defines a value in a block.
 export function valu(name: string, op: Op, t: &types::Type, auxint: int64, aux: Aux, args: [string]...) -> Valu {
     return Valu { name: name, op: op, t: t, auxint: auxint, aux: aux, args: args }
 }
 
+//go:linkname goto cmd/compile/internal/ssa.Goto
 // goto specifies that this is a BlockPlain and names the single successor.
 // TODO(matloob): choose a better name.
 export function goto(succ: string) -> Ctrl {
     return Ctrl { kind: BLOCK_PLAIN, control: "", succs: [succ] }
 }
 
+//go:linkname if_cond cmd/compile/internal/ssa.If
 // if_cond specifies a BlockIf.
 export function if_cond(cond: string, sub: string, alt: string) -> Ctrl {
     return Ctrl { kind: BLOCK_IF, control: cond, succs: [sub, alt] }
 }
 
+//go:linkname exit cmd/compile/internal/ssa.Exit
 // exit specifies a BlockExit.
 export function exit(arg: string) -> Ctrl {
     return Ctrl { kind: BLOCK_EXIT, control: arg, succs: [] }
 }
 
+//go:linkname ret cmd/compile/internal/ssa.Ret
 // ret specifies a BlockRet.
 export function ret(arg: string) -> Ctrl {
     return Ctrl { kind: BLOCK_RET, control: arg, succs: [] }
 }
 
+//go:linkname eq cmd/compile/internal/ssa.Eq
 // eq specifies a BlockAMD64EQ.
 export function eq(cond: string, sub: string, alt: string) -> Ctrl {
     return Ctrl { kind: BLOCK_AMD64_EQ, control: cond, succs: [sub, alt] }
 }
 
+//go:linkname lt cmd/compile/internal/ssa.Lt
 // lt specifies a BlockAMD64LT.
 export function lt(cond: string, yes: string, no: string) -> Ctrl {
     return Ctrl { kind: BLOCK_AMD64_LT, control: cond, succs: [yes, no] }
@@ -264,25 +276,27 @@ struct Valu {
     args: [string],
 }
 
+//go:linkname test_args cmd/compile/internal/ssa.TestArgs
 export function test_args(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("a", OP_CONST64, c.config.types.int64, 14, nil), valu("b", OP_CONST64, c.config.types.int64, 26, nil), valu("sum", OP_ADD64, c.config.types.int64, 0, nil, "a", "b"), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("exit")), bloc("exit", exit("mem")))
     let sum = fun.values["sum"]
     for (i, name) in ["a", "b"] {
         if sum.args[i] != fun.values[name] {
-            t.common.errorf("arg %d for sum is incorrect: want %s, got %s", i, sum.args[i], fun.values[name])
+            t.errorf("arg %d for sum is incorrect: want %s, got %s", i, sum.args[i], fun.values[name])
         }
     }
 }
 
+//go:linkname test_equiv cmd/compile/internal/ssa.TestEquiv
 export function test_equiv(mutable t: &testing::T) {
     let mutable cfg = test_config(t)
     let equivalent_cases: [struct { f: Fun, g: Fun }] = [struct { f: Fun, g: Fun } { f: cfg.fun("entry", bloc("entry", valu("a", OP_CONST64, cfg.config.types.int64, 14, nil), valu("b", OP_CONST64, cfg.config.types.int64, 26, nil), valu("sum", OP_ADD64, cfg.config.types.int64, 0, nil, "a", "b"), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("exit")), bloc("exit", exit("mem"))), g: cfg.fun("entry", bloc("entry", valu("a", OP_CONST64, cfg.config.types.int64, 14, nil), valu("b", OP_CONST64, cfg.config.types.int64, 26, nil), valu("sum", OP_ADD64, cfg.config.types.int64, 0, nil, "a", "b"), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("exit")), bloc("exit", exit("mem"))) }, struct { f: Fun, g: Fun } { f: cfg.fun("entry", bloc("entry", valu("a", OP_CONST64, cfg.config.types.int64, 14, nil), valu("b", OP_CONST64, cfg.config.types.int64, 26, nil), valu("sum", OP_ADD64, cfg.config.types.int64, 0, nil, "a", "b"), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("exit")), bloc("exit", exit("mem"))), g: cfg.fun("entry", bloc("exit", exit("mem")), bloc("entry", valu("a", OP_CONST64, cfg.config.types.int64, 14, nil), valu("b", OP_CONST64, cfg.config.types.int64, 26, nil), valu("sum", OP_ADD64, cfg.config.types.int64, 0, nil, "a", "b"), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("exit"))) }]
     for c in equivalent_cases {
         if not equiv(c.f.f, c.g.f) {
-            t.common.error("expected equivalence. Func definitions:")
-            t.common.error(c.f.f)
-            t.common.error(c.g.f)
+            t.error("expected equivalence. Func definitions:")
+            t.error(c.f.f)
+            t.error(c.g.f)
         }
     }
     let different_cases: [struct { f: Fun, g: Fun }] = [
@@ -294,13 +308,14 @@ export function test_equiv(mutable t: &testing::T) {
     ]
     for c in different_cases {
         if equiv(c.f.f, c.g.f) {
-            t.common.error("expected difference. Func definitions:")
-            t.common.error(c.f.f)
-            t.common.error(c.g.f)
+            t.error("expected difference. Func definitions:")
+            t.error(c.f.f)
+            t.error(c.g.f)
         }
     }
 }
 
+//go:linkname test_const_cache cmd/compile/internal/ssa.TestConstCache
 // test_const_cache ensures that the cache will not return
 // reused free'd values with a non-matching AuxInt
 export function test_const_cache(mutable t: &testing::T) {
@@ -313,13 +328,14 @@ export function test_const_cache(mutable t: &testing::T) {
     let mutable v3 = f.f.const_bool(c.config.types.bool, false)
     let mutable v4 = f.f.const_bool(c.config.types.bool, true)
     if v3.aux_int != 0 {
-        t.common.errorf("expected %s to have auxint of 0\n", v3.long_string())
+        t.errorf("expected %s to have auxint of 0\n", v3.long_string())
     }
     if v4.aux_int != 1 {
-        t.common.errorf("expected %s to have auxint of 1\n", v4.long_string())
+        t.errorf("expected %s to have auxint of 1\n", v4.long_string())
     }
 }
 
+//go:linkname opcode_map cmd/compile/internal/ssa.opcodeMap
 // opcode_map returns a map from opcode to the number of times that opcode
 // appears in the function.
 function opcode_map(f: &Func) -> {Op: integer} {
@@ -332,13 +348,14 @@ function opcode_map(f: &Func) -> {Op: integer} {
     return m
 }
 
+//go:linkname check_opcode_counts cmd/compile/internal/ssa.checkOpcodeCounts
 // check_opcode_counts checks that the number of opcodes listed in m agree with the
 // number of opcodes that appear in the function.
 function check_opcode_counts(mutable t: &testing::T, f: &Func, m: {Op: integer}) {
     let n = opcode_map(f)
     for (op, cnt) in m {
         if n[op] != cnt {
-            t.common.errorf("%s appears %d times, want %d times", op, n[op], cnt)
+            t.errorf("%s appears %d times, want %d times", op, n[op], cnt)
         }
     }
 }

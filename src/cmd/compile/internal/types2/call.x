@@ -28,7 +28,7 @@ function (mutable check: &Checker).func_inst(t: &Target, pos: syntax::Pos, mutab
     assert(t != nil or inst != nil)
     let mutable inst_err_pos: Poser = nil
     if inst != nil {
-        inst_err_pos = inst.expr.node.pos()
+        inst_err_pos = inst.pos()
         x.expr = inst
     } else {
         inst_err_pos = pos
@@ -71,7 +71,7 @@ function (mutable check: &Checker).func_inst(t: &Target, pos: syntax::Pos, mutab
             let gsig = new_signature_type(nil, nil, nil, sig.params_field, sig.results_field, sig.variadic_field)
             params = [new_param(x.pos(), check.pkg, "", gsig)]
             let expr = syntax::new_name(x.pos(), t.desc)
-            args = [&Operand { VALUE, expr, t.sig }]
+            args = [&Operand { mode_: VALUE, expr: expr, typ_: t.sig }]
             reverse = true
         }
         let (tparams, params2) = check.rename_t_params(pos, sig.type_params().list(), new_tuple(params...))
@@ -254,7 +254,7 @@ function (mutable check: &Checker).call_expr(mutable x: &Operand, call: &syntax:
         }
         if got == want and want > 0 {
             check.verify_versionf(inst, go1_18, "function instantiation")
-            sig = check.instantiate_signature(inst.expr.node.pos(), inst, sig, targs, xlist)
+            sig = check.instantiate_signature(inst.pos(), inst, sig, targs, xlist)
             targs = nil
             xlist = nil
         }
@@ -486,7 +486,7 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
             }
         }
         let mutable tmp: Type = nil
-        (tparams, tmp) = check.rename_t_params(call.expr.node.pos(), sig.type_params().list(), sig_params)
+        (tparams, tmp) = check.rename_t_params(call.pos(), sig.type_params().list(), sig_params)
         sig_params = assert_as<&Tuple>(tmp)
         while targs.length() < tparams.length() {
             targs = targs.appending(nil)
@@ -500,7 +500,7 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
                 let (mutable asig, _) = try_as<&Signature>(arg.typ())
                 if asig != nil and asig.type_params().len() > 0 {
                     asig = clone(asig)
-                    let (atparams, tmp) = check.rename_t_params(call.expr.node.pos(), asig.type_params().list(), asig)
+                    let (atparams, tmp) = check.rename_t_params(call.pos(), asig.type_params().list(), asig)
                     asig = assert_as<&Signature>(tmp)
                     asig.tparams = &TypeParamList { tparams: atparams }
                     arg.typ_ = asig
@@ -520,7 +520,7 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
     _ = generic_args.length() > 0 and check.verify_versionf(args[generic_args[0]], go1_21, "implicitly instantiated function as argument")
     if tparams.length() > 0 {
         let mutable err = check.new_error(CANNOT_INFER_TYPE_ARGS)
-        targs = check.infer(call.expr.node.pos(), tparams, targs, sig_params, args, false, err)
+        targs = check.infer(call.pos(), tparams, targs, sig_params, args, false, err)
         if targs == nil {
             if not err.empty() {
                 check.errorf(err.pos(), CANNOT_INFER_TYPE_ARGS, "in call to %s, %s", call.fun, err.msg())
@@ -528,9 +528,9 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
             return rsig
         }
         if n > 0 {
-            rsig = check.instantiate_signature(call.expr.node.pos(), call.fun, sig, targs[..<n], xlist)
+            rsig = check.instantiate_signature(call.pos(), call.fun, sig, targs[..<n], xlist)
             if adjusted {
-                sig_params = assert_as<&Tuple>(check.subst(call.expr.node.pos(), sig_params, make_subst_map(tparams[..<n], targs[..<n]), nil, check.context()))
+                sig_params = assert_as<&Tuple>(check.subst(call.pos(), sig_params, make_subst_map(tparams[..<n], targs[..<n]), nil, check.context()))
             } else {
                 sig_params = rsig.params_field
             }
@@ -540,7 +540,7 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
             let mutable arg = args[i]
             let mutable asig = assert_as<&Signature>(arg.typ())
             let k = j + asig.type_params().len()
-            arg.typ_ = check.instantiate_signature(call.expr.node.pos(), arg.expr, asig, targs[j..<k], nil)
+            arg.typ_ = check.instantiate_signature(call.pos(), arg.expr, asig, targs[j..<k], nil)
             check.record(arg)
             j = k
         }
@@ -554,7 +554,7 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
     return rsig
 }
 
-let cgo_prefixes: [string; 8] = ["_Ciconst_", "_Cfconst_", "_Csconst_", "_Ctype_", "_Cvar_", "_Cfpvar_fp_", "_Cfunc_", "_Cmacro_"]
+let cgo_prefixes = ([string; 8]) { "_Ciconst_", "_Cfconst_", "_Csconst_", "_Ctype_", "_Cvar_", "_Cfpvar_fp_", "_Cfunc_", "_Cmacro_" }
 
 function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &syntax::SelectorExpr, want_type: boolean) {
     let mutable obj: Object = nil
@@ -611,40 +611,43 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &syn
                         }
                     }
                     check.record_use(e.sel, exp)
-                    when exp is {
-                        &Const as exp => {
-                            assert(exp.val() != nil)
-                            x.mode_ = CONSTANT_
-                            x.typ_ = exp.object.typ
-                            x.val = exp.val_field
-                        }
-                        &TypeName as exp => {
-                            x.mode_ = TYPEXPR
-                            x.typ_ = exp.object.typ
-                        }
-                        &Var as exp => {
-                            x.mode_ = VARIABLE
-                            x.typ_ = exp.object.typ
-                            if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cvar_") {
-                                x.typ_ = (assert_as<&Pointer>(x.typ())).base
+                    {
+                        let exp = exp
+                        when exp is {
+                            &Const as exp => {
+                                assert(exp.val() != nil)
+                                x.mode_ = CONSTANT_
+                                x.typ_ = exp.object.typ
+                                x.val = exp.val_field
                             }
-                        }
-                        &Func as exp => {
-                            x.mode_ = func_mode
-                            x.typ_ = exp.object.typ
-                            if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cmacro_") {
-                                x.mode_ = VALUE
-                                x.typ_ = (assert_as<&Signature>(x.typ())).results_field.vars[0].object.typ
+                            &TypeName as exp => {
+                                x.mode_ = TYPEXPR
+                                x.typ_ = exp.object.typ
                             }
-                        }
-                        &Builtin as exp => {
-                            x.mode_ = BUILTIN
-                            x.typ_ = exp.object.typ
-                            x.id = exp.id_field
-                        }
-                        _ => {
-                            check.dump("%v: unexpected object %v", at_pos(e.sel), exp)
-                            panic("unreachable")
+                            &Var as exp => {
+                                x.mode_ = VARIABLE
+                                x.typ_ = exp.object.typ
+                                if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cvar_") {
+                                    x.typ_ = (assert_as<&Pointer>(x.typ())).base
+                                }
+                            }
+                            &Func as exp => {
+                                x.mode_ = func_mode
+                                x.typ_ = exp.object.typ
+                                if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cmacro_") {
+                                    x.mode_ = VALUE
+                                    x.typ_ = (assert_as<&Signature>(x.typ())).results_field.vars[0].object.typ
+                                }
+                            }
+                            &Builtin as exp => {
+                                x.mode_ = BUILTIN
+                                x.typ_ = exp.object.typ
+                                x.id = exp.id_field
+                            }
+                            _ => {
+                                check.dump("%v: unexpected object %v", at_pos(e.sel), exp)
+                                panic("unreachable")
+                            }
                         }
                     }
                     x.expr = e
@@ -656,7 +659,7 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &syn
     check.expr_or_type(x, e.x, false)
     when x.mode() is {
         BUILTIN => {
-            check.errorf(e.expr.node.pos(), UNCALLED_BUILTIN, "invalid use of %s in selector expression", x)
+            check.errorf(e.pos(), UNCALLED_BUILTIN, "invalid use of %s in selector expression", x)
             jump 'error
         }
         INVALID_inner => {

@@ -71,7 +71,7 @@ interface VcsHandler {
 // A scriptResult describes the cached result of executing a vcweb script.
 struct ScriptResult {
     mu: sync::RWMutex,
-    hash: [byte; 32],
+    hash: [byte; sha256::SIZE],
     hash_time: time::Time,
     handler: http::Handler,
     err: Error,
@@ -217,7 +217,7 @@ export function (mutable s: &Server).serve_http(w: http::ResponseWriter, req: &h
             let (_, err) = os::stat(dir)
             if err != nil {
                 if not os::is_not_exist(err) {
-                    http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                    http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                     return
                 }
                 break
@@ -238,9 +238,9 @@ export function (mutable s: &Server).serve_http(w: http::ResponseWriter, req: &h
                 {
                     let (_, ok) = errors::as_type<ServerNotInstalledError>(err)
                     if ok or errors::is(err, exec::err_not_found) {
-                        http::error(w, err.error(), http::STATUS_NOT_IMPLEMENTED)
+                        http::error_val(w, err.error(), http::STATUS_NOT_IMPLEMENTED)
                     } else {
-                        http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+                        http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                     }
                 }
             }
@@ -394,13 +394,13 @@ function (mutable s: &Server).overview(w: http::ResponseWriter, r: &http::Reques
 function (mutable s: &Server).help(w: http::ResponseWriter, mutable req: &http::Request) {
     let (st, mutable err) = s.new_state(req.context(), s.work_dir)
     if err != nil {
-        http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+        http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
         return
     }
     let mutable script_log = &strings::Builder {}
     err = s.engine.execute(st, "help", bufio::new_reader(strings::new_reader("help")), script_log)
     if err != nil {
-        http::error(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
+        http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
         return
     }
     w.header().set("Content-Type", "text/plain; charset=UTF-8")

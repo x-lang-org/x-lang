@@ -19,19 +19,19 @@ import sync.atomic
 import testing
 import time
 
-let mutable new_server_inner: &Server = nil
+let mutable new_server_inner: &Server
 
-let mutable server_addr: string = ""
+let mutable server_addr: string
 
-let mutable new_server_addr: string = ""
+let mutable new_server_addr: string
 
-let mutable http_server_addr: string = ""
+let mutable http_server_addr: string
 
-let mutable once = sync::Once {}
+let mutable once: sync::Once
 
-let mutable new_once = sync::Once {}
+let mutable new_once: sync::Once
 
-let mutable http_once = sync::Once {}
+let mutable http_once: sync::Once
 
 const NEW_HTTP_PATH = "/foo"
 
@@ -169,42 +169,42 @@ export function test_rpc(t: &testing::T) {
 function test_rpc_inner(mutable t: &testing::T, addr: string) {
     let (mutable client, mutable err) = dial("tcp", addr)
     if err != nil {
-        t.common.fatal("dialing", err)
+        t.fatal("dialing", err)
     }
     defer client.close()
     let mutable args = &Args { a: 7, b: 8 }
     let mutable reply = &Reply {}
     err = client.call("Arith.Add", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
     }
     args = &Args { a: 7, b: 0 }
     reply = &Reply {}
     err = client.call("Embed.Exported", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
     }
     args = &Args { a: 7, b: 0 }
     reply = &Reply {}
     err = client.call("Arith.BadOperation", args, reply)
     if err == nil {
-        t.common.error("BadOperation: expected error")
+        t.error("BadOperation: expected error")
     } else if not strings::has_prefix(err.error(), "rpc: can't find method ") {
-        t.common.errorf("BadOperation: expected can't find method error; got %q", err)
+        t.errorf("BadOperation: expected can't find method error; got %q", err)
     }
     args = &Args { a: 7, b: 8 }
     reply = &Reply {}
     err = client.call("Arith.Unknown", args, reply)
     if err == nil {
-        t.common.error("expected error calling unknown service")
+        t.error("expected error calling unknown service")
     } else if not strings::contains(err.error(), "method") {
-        t.common.error("expected error about method; got", err)
+        t.error("expected error about method; got", err)
     }
     args = &Args { a: 7, b: 8 }
     let mul_reply = &Reply {}
@@ -213,32 +213,32 @@ function test_rpc_inner(mutable t: &testing::T, addr: string) {
     let mutable add_call = client.go("Arith.Add", args, add_reply, nil)
     add_call = add_call.done.receive()
     if add_call.error != nil {
-        t.common.errorf("Add: expected no error but got string %q", add_call.error.error())
+        t.errorf("Add: expected no error but got string %q", add_call.error.error())
     }
     if add_reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", add_reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", add_reply.c, args.a + args.b)
     }
     mul_call = mul_call.done.receive()
     if mul_call.error != nil {
-        t.common.errorf("Mul: expected no error but got string %q", mul_call.error.error())
+        t.errorf("Mul: expected no error but got string %q", mul_call.error.error())
     }
     if mul_reply.c != args.a * args.b {
-        t.common.errorf("Mul: expected %d got %d", mul_reply.c, args.a * args.b)
+        t.errorf("Mul: expected %d got %d", mul_reply.c, args.a * args.b)
     }
     args = &Args { a: 7, b: 0 }
     reply = &Reply {}
     err = client.call("Arith.Div", args, reply)
     if err == nil {
-        t.common.error("Div: expected error")
+        t.error("Div: expected error")
     } else if err.error() != "divide by zero" {
-        t.common.error("Div: expected divide by zero error; got", err)
+        t.error("Div: expected divide by zero error; got", err)
     }
     reply = &Reply {}
     err = client.call("Arith.Add", reply, reply)
     if err == nil {
-        t.common.error("expected error calling Arith.Add with wrong arg type")
+        t.error("expected error calling Arith.Add with wrong arg type")
     } else if not strings::contains(err.error(), "type") {
-        t.common.error("expected error about type; got", err)
+        t.error("expected error about type; got", err)
     }
     // Non-struct argument
     const VAL = 12345
@@ -246,54 +246,54 @@ function test_rpc_inner(mutable t: &testing::T, addr: string) {
     reply = &Reply {}
     err = client.call("Arith.Scan", &str, reply)
     if err != nil {
-        t.common.errorf("Scan: expected no error but got string %q", err.error())
+        t.errorf("Scan: expected no error but got string %q", err.error())
     } else if reply.c != VAL {
-        t.common.errorf("Scan: expected %d got %d", VAL, reply.c)
+        t.errorf("Scan: expected %d got %d", VAL, reply.c)
     }
     args = &Args { a: 27, b: 35 }
     str = ""
     err = client.call("Arith.String", args, &str)
     if err != nil {
-        t.common.errorf("String: expected no error but got string %q", err.error())
+        t.errorf("String: expected no error but got string %q", err.error())
     }
     let expect = fmt::sprintf("%d+%d=%d", args.a, args.b, args.a + args.b)
     if str != expect {
-        t.common.errorf("String: expected %s got %s", expect, str)
+        t.errorf("String: expected %s got %s", expect, str)
     }
     args = &Args { a: 7, b: 8 }
     reply = &Reply {}
     err = client.call("Arith.Mul", args, reply)
     if err != nil {
-        t.common.errorf("Mul: expected no error but got string %q", err.error())
+        t.errorf("Mul: expected no error but got string %q", err.error())
     }
     if reply.c != args.a * args.b {
-        t.common.errorf("Mul: expected %d got %d", reply.c, args.a * args.b)
+        t.errorf("Mul: expected %d got %d", reply.c, args.a * args.b)
     }
     args = &Args { a: 7, b: 8 }
     reply = &Reply {}
     err = client.call("net.rpc.Arith.Add", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
     }
 }
 
 function test_new_server_rpc(mutable t: &testing::T, addr: string) {
     let (mutable client, mutable err) = dial("tcp", addr)
     if err != nil {
-        t.common.fatal("dialing", err)
+        t.fatal("dialing", err)
     }
     defer client.close()
     let args = &Args { a: 7, b: 8 }
     let reply = &Reply {}
     err = client.call("newServer.Arith.Add", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
     }
 }
 
@@ -313,17 +313,17 @@ function test_httprpc(mutable t: &testing::T, path: string) {
         (client, err) = dial_http_path("tcp", http_server_addr, path)
     }
     if err != nil {
-        t.common.fatal("dialing", err)
+        t.fatal("dialing", err)
     }
     defer client.close()
     let args = &Args { a: 7, b: 8 }
     let reply = &Reply {}
     err = client.call("Arith.Add", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
     }
 }
 
@@ -331,40 +331,40 @@ export function test_builtin_types(mutable t: &testing::T) {
     once.do(start_server)
     let (mutable client, mutable err) = dial_http("tcp", http_server_addr)
     if err != nil {
-        t.common.fatal("dialing", err)
+        t.fatal("dialing", err)
     }
     defer client.close()
     let mutable args = &Args { a: 7, b: 8 }
     let mutable reply_map = ({integer: integer})::new()
     err = client.call("BuiltinTypes.Map", args, &reply_map)
     if err != nil {
-        t.common.errorf("Map: expected no error but got string %q", err.error())
+        t.errorf("Map: expected no error but got string %q", err.error())
     }
     if reply_map[args.a] != args.b {
-        t.common.errorf("Map: expected %d got %d", args.b, reply_map[args.a])
+        t.errorf("Map: expected %d got %d", args.b, reply_map[args.a])
     }
     args = &Args { a: 7, b: 8 }
-    let mutable reply_slice = []
+    let mutable reply_slice: [integer] = []
     err = client.call("BuiltinTypes.Slice", args, &reply_slice)
     if err != nil {
-        t.common.errorf("Slice: expected no error but got string %q", err.error())
+        t.errorf("Slice: expected no error but got string %q", err.error())
     }
     {
         let e = [args.a, args.b]
         if not reflect::deep_equal(reply_slice, e) {
-            t.common.errorf("Slice: expected %v got %v", e, reply_slice)
+            t.errorf("Slice: expected %v got %v", e, reply_slice)
         }
     }
     args = &Args { a: 7, b: 8 }
     let mutable reply_array = ([integer; 2])::zero()
     err = client.call("BuiltinTypes.Array", args, &reply_array)
     if err != nil {
-        t.common.errorf("Array: expected no error but got string %q", err.error())
+        t.errorf("Array: expected no error but got string %q", err.error())
     }
     {
-        let e: [integer; 2] = [args.a, args.b]
+        let e = ([integer; 2]) { args.a, args.b }
         if not reflect::deep_equal(reply_array, e) {
-            t.common.errorf("Array: expected %v got %v", e, reply_array)
+            t.errorf("Array: expected %v got %v", e, reply_array)
         }
     }
 }
@@ -437,14 +437,14 @@ function test_serve_request_inner(mutable t: &testing::T, server: &Server) {
     let reply = &Reply {}
     let mutable err = client.call("Arith.Add", args, reply)
     if err != nil {
-        t.common.errorf("Add: expected no error but got string %q", err.error())
+        t.errorf("Add: expected no error but got string %q", err.error())
     }
     if reply.c != args.a + args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
     }
     err = client.call("Arith.Add", nil, reply)
     if err == nil {
-        t.common.errorf("expected error calling Arith.Add with nil arg")
+        t.errorf("expected error calling Arith.Add with nil arg")
     }
 }
 
@@ -478,21 +478,21 @@ export function (t: &NeedsPtrType).needs_ptr_type(args: &Args, reply: &Reply) ->
 export function test_registration_error(mutable t: &testing::T) {
     let mutable err = register(&ReplyNotPointer::zero())
     if err == nil {
-        t.common.error("expected error registering ReplyNotPointer")
+        t.error("expected error registering ReplyNotPointer")
     }
     err = register(&ArgNotPublic::zero())
     if err == nil {
-        t.common.error("expected error registering ArgNotPublic")
+        t.error("expected error registering ArgNotPublic")
     }
     err = register(&ReplyNotPublic::zero())
     if err == nil {
-        t.common.error("expected error registering ReplyNotPublic")
+        t.error("expected error registering ReplyNotPublic")
     }
     err = register(0 as NeedsPtrType)
     if err == nil {
-        t.common.error("expected error registering NeedsPtrType")
+        t.error("expected error registering NeedsPtrType")
     } else if not strings::contains(err.error(), "pointer") {
-        t.common.error("expected hint when registering NeedsPtrType")
+        t.error("expected hint when registering NeedsPtrType")
     }
 }
 
@@ -530,7 +530,7 @@ export function test_send_deadlock(mutable t: &testing::T) {
             return
         }
         time::after(5 * time::SECOND).receive() => {
-            t.common.fatal("deadlock")
+            t.fatal("deadlock")
         }
     }
 }
@@ -556,7 +556,7 @@ function count_mallocs(dial: () -> (&Client, Error), mutable t: &testing::T) -> 
     once.do(start_server)
     let (mutable client, err) = dial()
     if err != nil {
-        t.common.fatal("error dialing", err)
+        t.fatal("error dialing", err)
     }
     defer client.close()
     let args = &Args { a: 7, b: 8 }
@@ -564,30 +564,30 @@ function count_mallocs(dial: () -> (&Client, Error), mutable t: &testing::T) -> 
     return testing::allocs_per_run(100, function() {
         let err = client.call("Arith.Add", args, reply)
         if err != nil {
-            t.common.errorf("Add: expected no error but got string %q", err.error())
+            t.errorf("Add: expected no error but got string %q", err.error())
         }
         if reply.c != args.a + args.b {
-            t.common.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
+            t.errorf("Add: expected %d got %d", reply.c, args.a + args.b)
         }
     })
 }
 
 export function test_count_mallocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     fmt::printf("mallocs per rpc round trip: %v\n", count_mallocs(dial_direct, t))
 }
 
 export function test_count_mallocs_over_http(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping malloc count in short mode")
+        t.skip("skipping malloc count in short mode")
     }
     if runtime::gomaxprocs(0) > 1 {
-        t.common.skip("skipping; GOMAXPROCS>1")
+        t.skip("skipping; GOMAXPROCS>1")
     }
     fmt::printf("mallocs per HTTP rpc round trip: %v\n", count_mallocs(dial_http_inner, t))
 }
@@ -616,10 +616,10 @@ export function test_client_write_error(mutable t: &testing::T) {
     let mutable res = false
     let err = c.call("foo", 1, &res)
     if err == nil {
-        t.common.fatal("expected error")
+        t.fatal("expected error")
     }
     if err.error() != "fake write failure" {
-        t.common.error("unexpected value of error:", err)
+        t.error("unexpected value of error:", err)
     }
     w.done.send(true)
 }
@@ -628,18 +628,18 @@ export function test_tcp_close(mutable t: &testing::T) {
     once.do(start_server)
     let (mutable client, mutable err) = dial_http_inner()
     if err != nil {
-        t.common.fatalf("dialing: %v", err)
+        t.fatalf("dialing: %v", err)
     }
     defer client.close()
     let args = Args { a: 17, b: 8 }
     let mutable reply = Reply {}
     err = client.call("Arith.Mul", args, &reply)
     if err != nil {
-        t.common.fatal("arith error:", err)
+        t.fatal("arith error:", err)
     }
-    t.common.logf("Arith: %d*%d=%d\n", args.a, args.b, reply)
+    t.logf("Arith: %d*%d=%d\n", args.a, args.b, reply)
     if reply.c != args.a * args.b {
-        t.common.errorf("Add: expected %d got %d", reply.c, args.a * args.b)
+        t.errorf("Add: expected %d got %d", reply.c, args.a * args.b)
     }
 }
 
@@ -647,28 +647,28 @@ export function test_error_after_client_close(mutable t: &testing::T) {
     once.do(start_server)
     let (mutable client, mutable err) = dial_http_inner()
     if err != nil {
-        t.common.fatalf("dialing: %v", err)
+        t.fatalf("dialing: %v", err)
     }
     err = client.close()
     if err != nil {
-        t.common.fatal("close error:", err)
+        t.fatal("close error:", err)
     }
     err = client.call("Arith.Add", &Args { a: 7, b: 9 }, &Reply {})
     if err != err_shutdown {
-        t.common.errorf("Forever: expected ErrShutdown got %v", err)
+        t.errorf("Forever: expected ErrShutdown got %v", err)
     }
 }
 
 // Tests the fix to issue 11221. Without the fix, this loops forever or crashes.
 export function test_accept_exit_after_listener_close(t: &testing::T) {
-    let mutable new_server = new_server()
-    new_server.register(&Arith::zero())
-    new_server.register_name("net.rpc.Arith", &Arith::zero())
-    new_server.register_name("newServer.Arith", &Arith::zero())
+    let mutable new_server_1 = new_server()
+    new_server_1.register(&Arith::zero())
+    new_server_1.register_name("net.rpc.Arith", &Arith::zero())
+    new_server_1.register_name("newServer.Arith", &Arith::zero())
     let mutable l: net::Listener = nil
     (l, _) = listen_tcp()
     l.close()
-    new_server.accept(l)
+    new_server_1.accept(l)
 }
 
 export function test_shutdown(mutable t: &testing::T) {
@@ -679,27 +679,27 @@ export function test_shutdown(mutable t: &testing::T) {
         defer l.close()
         let (c, err) = l.accept()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         ch.send(c)
     }() }
     let (c, mutable err) = net::dial("tcp", l.addr().string())
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let c1 = ch.receive()
     if c1 == nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let mutable new_server = new_server()
-    new_server.register(&Arith::zero())
-    concurrently { new_server.serve_conn(c1) }
+    let mutable new_server_1 = new_server()
+    new_server_1.register(&Arith::zero())
+    concurrently { new_server_1.serve_conn(c1) }
     let mutable args = &Args { a: 7, b: 8 }
     let reply = &Reply {}
     let mutable client = new_client(c)
     err = client.call("Arith.Add", args, reply)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     args.a = 10
     let done = Channel<&Call>::new(1)
@@ -707,7 +707,7 @@ export function test_shutdown(mutable t: &testing::T) {
     (assert_as<&net::TCPConn>(c)).close_write()
     done.receive()
     if call.error != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -715,7 +715,7 @@ function benchmark_end_to_end_inner(dial: () -> (&Client, Error), mutable b: &te
     once.do(start_server)
     let (mutable client, err) = dial()
     if err != nil {
-        b.common.fatal("error dialing:", err)
+        b.fatal("error dialing:", err)
     }
     defer client.close()
     let args = &Args { a: 7, b: 8 }
@@ -725,10 +725,10 @@ function benchmark_end_to_end_inner(dial: () -> (&Client, Error), mutable b: &te
         while pb.next() {
             let err = client.call("Arith.Add", args, reply)
             if err != nil {
-                b.common.fatalf("rpc error: Add: expected no error but got string %q", err.error())
+                b.fatalf("rpc error: Add: expected no error but got string %q", err.error())
             }
             if reply.c != args.a + args.b {
-                b.common.fatalf("rpc error: Add: expected %d got %d", reply.c, args.a + args.b)
+                b.fatalf("rpc error: Add: expected %d got %d", reply.c, args.a + args.b)
             }
         }
     })
@@ -742,7 +742,7 @@ function benchmark_end_to_end_async_inner(dial: () -> (&Client, Error), mutable 
     once.do(start_server)
     let (mutable client, err) = dial()
     if err != nil {
-        b.common.fatal("error dialing:", err)
+        b.fatal("error dialing:", err)
     }
     defer client.close()
     let args = &Args { a: 7, b: 8 }
@@ -770,7 +770,7 @@ function benchmark_end_to_end_async_inner(dial: () -> (&Client, Error), mutable 
                     let b_1 = (assert_as<&Args>(call.args)).b
                     let c = (assert_as<&Reply>(call.reply)).c
                     if a + b_1 != c {
-                        b.common.errorf("incorrect reply: Add: expected %d got %d", a + b_1, c)
+                        b.errorf("incorrect reply: Add: expected %d got %d", a + b_1, c)
                         return
                     }
                     gate.receive()

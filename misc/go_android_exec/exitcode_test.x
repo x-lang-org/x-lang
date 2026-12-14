@@ -20,7 +20,7 @@ export function test_exit_code_filter(mutable t: &testing::T) {
         while i < text.length() {
             let (_, err) = f.write([text[i]])
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             i += 1
         }
@@ -29,24 +29,24 @@ export function test_exit_code_filter(mutable t: &testing::T) {
         let want = pre
         let got = out.string()
         if want != got {
-            t.common.errorf("filter should have already flushed %q, but flushed %q", want, got)
+            t.errorf("filter should have already flushed %q, but flushed %q", want, got)
         }
     }
     let (code, err) = f.finish()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let want = pre
         let got = out.string()
         if want != got {
-            t.common.errorf("want output %q, got %q", want, got)
+            t.errorf("want output %q, got %q", want, got)
         }
     }
     {
         let want = 1
         if want != code {
-            t.common.errorf("want exit code %d, got %d", want, code)
+            t.errorf("want exit code %d, got %d", want, code)
         }
     }
 }
@@ -54,24 +54,24 @@ export function test_exit_code_filter(mutable t: &testing::T) {
 export function test_exit_code_missing(mutable t: &testing::T) {
     let mutable want_err: &regexp::Regexp = nil
     let check = function(text: string) {
-        t.common.helper()
+        t.helper()
         let mutable out = strings::Builder {}
         let (mutable f, exit_str) = new_exit_code_filter(&out)
         {
             let want = "exitcode="
             if want != exit_str {
-                t.common.fatalf("test assumes exitStr will be %q, but got %q", want, exit_str)
+                t.fatalf("test assumes exitStr will be %q, but got %q", want, exit_str)
             }
         }
         f.write(text as [byte])
         let (_, err) = f.finish()
         if err == nil or not want_err.match_string(err.error()) {
-            t.common.errorf("want error matching %s, got %s", want_err, err)
+            t.errorf("want error matching %s, got %s", want_err, err)
         }
         {
             let got = out.string()
             if text != got {
-                t.common.errorf("want full output %q, got %q", text, got)
+                t.errorf("want full output %q, got %q", text, got)
             }
         }
     }

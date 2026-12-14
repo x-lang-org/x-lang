@@ -13,7 +13,7 @@
 module runtime
 
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 
 // Central list of free objects of a given size.
@@ -59,7 +59,7 @@ function (mutable c: &Mcentral).full_swept(sweepgen: uint32) -> &SpanSet {
 
 // Allocate a span to use in an mcache.
 function (mutable c: &Mcentral).cache_span() -> &Mspan {
-    let span_bytes = (gc::size_class_to_n_pages[c.spanclass.sizeclass()] as uintptr) * PAGE_SIZE_inner
+    let span_bytes = (gc_pkg::size_class_to_n_pages[c.spanclass.sizeclass()] as uintptr) * PAGE_SIZE_inner
     deduct_sweep_credit(span_bytes, 0)
     let mutable trace_done = false
     let mutable trace = trace_acquire()
@@ -173,7 +173,7 @@ function (mutable c: &Mcentral).uncache_span(mutable s: &Mspan) {
 
 // Mcentral.grow allocates a new empty span from the heap and initializes it for c's size class.
 function (c: &Mcentral).grow() -> &Mspan {
-    let npages = gc::size_class_to_n_pages[c.spanclass.sizeclass()] as uintptr
+    let npages = gc_pkg::size_class_to_n_pages[c.spanclass.sizeclass()] as uintptr
     let mutable s = mheap_.alloc(npages, c.spanclass)
     if s == nil {
         return nil

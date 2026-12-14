@@ -235,24 +235,24 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
             let seed = from_hex(tc.seed)
             let (mutable priv, mutable err) = tc.new_private_key(seed)
             if err != nil {
-                t.common.fatalf("NewPrivateKey: %v", err)
+                t.fatalf("NewPrivateKey: %v", err)
             }
-            if strings::contains(t.common.name(), "/Path/") {
+            if strings::contains(t.name(), "/Path/") {
                 let mutable reached = { "z": false, "r0": false, "ct0": false, "h": false }
                 if priv.public_key().parameters() != "ML-DSA-44" {
                     reached.remove("ct0")
                 }
                 testing_only_rejection_reason = function(reason: string) {
-                    t.common.log(reason, "rejection")
+                    t.log(reason, "rejection")
                     reached[reason] = true
                 }
-                t.common.cleanup(function() {
+                t.cleanup(function() {
                     testing_only_rejection_reason = nil
                 })
                 defer function() {
                     for (reason, hit) in reached {
                         if not hit {
-                            t.common.errorf("Rejection path %q not hit", reason)
+                            t.errorf("Rejection path %q not hit", reason)
                         }
                     }
                 }()
@@ -262,18 +262,18 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
             let key_hash_got = sha256::sum256(pk.extend(sk))
             let key_hash_want = from_hex(tc.key_hash)
             if not bytes::equal(key_hash_got[..], key_hash_want) {
-                t.common.errorf("Key hash mismatch:\n  got:  %X\n  want: %X", key_hash_got, key_hash_want)
+                t.errorf("Key hash mismatch:\n  got:  %X\n  want: %X", key_hash_got, key_hash_want)
             }
             let mutable pub: &PublicKey = nil
             (pub, err) = tc.new_public_key(pk)
             if err != nil {
-                t.common.fatalf("NewPublicKey: %v", err)
+                t.fatalf("NewPublicKey: %v", err)
             }
             if not pub.equal(priv.public_key()) {
-                t.common.errorf("Parsed public key not equal to original")
+                t.errorf("Parsed public key not equal to original")
             }
             if *pub != *priv.public_key() {
-                t.common.errorf("Parsed public key not identical to original")
+                t.errorf("Parsed public key not identical to original")
             }
             let m = from_hex(tc.msg)
             let mutable h = sha3::new_shake256()
@@ -282,28 +282,28 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
             h.write(m)
             let μ = ([byte])::with_length(64)
             h.read(μ)
-            t.common.logf("Computed μ: %x", μ)
+            t.logf("Computed μ: %x", μ)
             let mutable sig: [byte] = nil
             (sig, err) = sign_external_mu_deterministic(priv, μ)
             if err != nil {
-                t.common.fatalf("SignExternalMuDeterministic: %v", err)
+                t.fatalf("SignExternalMuDeterministic: %v", err)
             }
             let sig_hash_got = sha256::sum256(sig)
             let sig_hash_want = from_hex(tc.sig_hash)
             if not bytes::equal(sig_hash_got[..], sig_hash_want) {
-                t.common.errorf("Signature hash mismatch:\n  got:  %X\n  want: %X", sig_hash_got, sig_hash_want)
+                t.errorf("Signature hash mismatch:\n  got:  %X\n  want: %X", sig_hash_got, sig_hash_want)
             }
             {
                 let err = verify_external_mu(priv.public_key(), μ, sig)
                 if err != nil {
-                    t.common.errorf("Verify: %v", err)
+                    t.errorf("Verify: %v", err)
                 }
             }
             let wrong = ([byte])::with_length(μ.length())
             {
                 let err = verify_external_mu(priv.public_key(), wrong, sig)
                 if err == nil {
-                    t.common.errorf("Verify passed on wrong message")
+                    t.errorf("Verify passed on wrong message")
                 }
             }
         })
@@ -313,21 +313,21 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
 export function test_cast_rejection_paths(mutable t: &testing::T) {
     let mutable reached = { "z": false, "r0": false, "ct0": false, "h": false }
     testing_only_rejection_reason = function(reason: string) {
-        t.common.log(reason, "rejection")
+        t.log(reason, "rejection")
         reached[reason] = true
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         testing_only_rejection_reason = nil
     })
     {
         let err = fips140_cast()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     for (reason, hit) in reached {
         if not hit {
-            t.common.errorf("Rejection path %q not hit", reason)
+            t.errorf("Rejection path %q not hit", reason)
         }
     }
 }
@@ -341,24 +341,24 @@ export function benchmark_cast(mutable b: &testing::B) {
         while b.loop() {
             let (mutable priv, mutable err) = new_private_key44(seed)
             if err != nil {
-                b.common.fatalf("NewPrivateKey: %v", err)
+                b.fatalf("NewPrivateKey: %v", err)
             }
             let sk = testing_only_private_key_semi_expanded_bytes(priv)
             if sha256::sum256(sk) != sk_hash as [byte; 32] {
-                b.common.fatalf("sk hash mismatch, got %x", sha256::sum256(sk))
+                b.fatalf("sk hash mismatch, got %x", sha256::sum256(sk))
             }
             let mutable sig: [byte] = nil
             (sig, err) = sign_external_mu_deterministic(priv, μ)
             if err != nil {
-                b.common.fatalf("SignExternalMuDeterministic: %v", err)
+                b.fatalf("SignExternalMuDeterministic: %v", err)
             }
             if sha256::sum256(sig) != sig_hash as [byte; 32] {
-                b.common.fatalf("sig hash mismatch, got %x", sha256::sum256(sig))
+                b.fatalf("sig hash mismatch, got %x", sha256::sum256(sig))
             }
             {
                 let err = verify_external_mu(priv.public_key(), μ, sig)
                 if err != nil {
-                    b.common.fatalf("Verify: %v", err)
+                    b.fatalf("Verify: %v", err)
                 }
             }
         }
@@ -371,24 +371,24 @@ export function benchmark_cast(mutable b: &testing::B) {
         while b.loop() {
             let (mutable priv, mutable err) = new_private_key65(seed)
             if err != nil {
-                b.common.fatalf("NewPrivateKey: %v", err)
+                b.fatalf("NewPrivateKey: %v", err)
             }
             let sk = testing_only_private_key_semi_expanded_bytes(priv)
             if sha256::sum256(sk) != sk_hash as [byte; 32] {
-                b.common.fatalf("sk hash mismatch, got %x", sha256::sum256(sk))
+                b.fatalf("sk hash mismatch, got %x", sha256::sum256(sk))
             }
             let mutable sig: [byte] = nil
             (sig, err) = sign_external_mu_deterministic(priv, μ)
             if err != nil {
-                b.common.fatalf("SignExternalMuDeterministic: %v", err)
+                b.fatalf("SignExternalMuDeterministic: %v", err)
             }
             if sha256::sum256(sig) != sig_hash as [byte; 32] {
-                b.common.fatalf("sig hash mismatch, got %x", sha256::sum256(sig))
+                b.fatalf("sig hash mismatch, got %x", sha256::sum256(sig))
             }
             {
                 let err = verify_external_mu(priv.public_key(), μ, sig)
                 if err != nil {
-                    b.common.fatalf("Verify: %v", err)
+                    b.fatalf("Verify: %v", err)
                 }
             }
         }

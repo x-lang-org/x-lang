@@ -16,6 +16,6 @@ export function test_max_ack_backlog(mutable t: &testing::T) {
         expected = n
     }
     if backlog != expected {
-        t.common.fatalf("sk_max_ack_backlog mismatch, got %d, want %d", backlog, expected)
+        t.fatalf("sk_max_ack_backlog mismatch, got %d, want %d", backlog, expected)
     }
 }

@@ -280,15 +280,15 @@ export function (self_recv: StructUnexportedEmbeddedMethodTag).zone() -> string 
 }
 
 struct StructUnexportedEmbeddedStruct {
-    struct_omit_zero_all: StructOmitZeroAll,
+    export struct_omit_zero_all: StructOmitZeroAll,
     export fizz_buzz: integer,
-    struct_nested_addr: StructNestedAddr,
+    export struct_nested_addr: StructNestedAddr,
 }
 
 struct StructUnexportedEmbeddedStructPointer {
-    struct_omit_zero_all: &StructOmitZeroAll,
+    export struct_omit_zero_all: &StructOmitZeroAll,
     export fizz_buzz: integer,
-    struct_nested_addr: &StructNestedAddr,
+    export struct_nested_addr: &StructNestedAddr,
 }
 
 struct StructNestedAddr {
@@ -968,7 +968,7 @@ export function (mutable s: &UnsupportedMethodJSONv2).unmarshal_json_from(dec: &
 }
 
 export function (s: StructMethodJSONv2).marshal_json_to(mutable enc: &jsontext::Encoder) -> Error {
-    return enc.write_token(jsontext::string(s.value))
+    return enc.write_token(jsontext::string_val(s.value))
 }
 
 export function (mutable s: &StructMethodJSONv2).unmarshal_json_from(mutable dec: &jsontext::Decoder) -> Error {
@@ -1121,11 +1121,11 @@ function must_parse_time(layout: string, value: string) -> time::Time {
 // the Format field should be ignored.
 let invalid_format_option = &jsonopts::Struct { arshal_values: jsonopts::ArshalValues { format: "invalid" } }
 
-export function test_marshal(mutable t: &testing::T) {
-    let tests: [struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean }] = [struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Nil"), in: nil, want: "null" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bools"), in: [false, true], want: "[false,true]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bools/Named"), in: [false, true], want: "[false,true]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+export function test_marshal(mutable t_1: &testing::T) {
+    let tests: [struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean }] = [struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Nil"), in: nil, want: "null" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bools"), in: ([boolean]) { false, true }, want: "[false,true]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bools/Named"), in: ([NamedBool]) { false, true }, want: "[false,true]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Bools/NotStringified"),
         opts: [stringify_numbers(true)],
-        in: [false, true],
+        in: ([boolean]) { false, true },
         want: "[false,true]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Bools/StringifiedBool/False"),
@@ -1142,7 +1142,7 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [invalid_format_option],
         in: true,
         want: "true",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Strings"), in: ["", "hello", "世界"], want: "[\"\",\"hello\",\"世界\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Strings/Named"), in: ["", "hello", "世界"], want: "[\"\",\"hello\",\"世界\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Strings"), in: ([string]) { "", "hello", "世界" }, want: "[\"\",\"hello\",\"世界\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Strings/Named"), in: ([NamedString_inner]) { "", "hello", "世界" }, want: "[\"\",\"hello\",\"世界\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Strings/StringifiedString"),
         opts: [jsonflags::STRING_TAG | jsonflags::STRINGIFY_WITH_LEGACY_SEMANTICS | 1],
         in: "hello",
@@ -1152,57 +1152,45 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [invalid_format_option],
         in: "string",
         want: "\"string\"",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes"), in: [nil, [], [1], [1, 2], [1, 2, 3]], want: "[\"\",\"\",\"AQ==\",\"AQI=\",\"AQID\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes"), in: ([[byte]]) { nil, [], [1], [1, 2], [1, 2, 3] }, want: "[\"\",\"\",\"AQ==\",\"AQI=\",\"AQID\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Bytes/FormatNilSliceAsNull"),
         opts: [format_nil_slice_as_null(true)],
-        in: [nil, []],
+        in: ([[byte]]) { nil, [] },
         want: "[null,\"\"]",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/Large"), in: "the quick brown fox jumped over the lazy dog and ate the homework that I spent so much time on." as [byte], want: "\"dGhlIHF1aWNrIGJyb3duIGZveCBqdW1wZWQgb3ZlciB0aGUgbGF6eSBkb2cgYW5kIGF0ZSB0aGUgaG9tZXdvcmsgdGhhdCBJIHNwZW50IHNvIG11Y2ggdGltZSBvbi4=\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/Named"), in: [nil, [], [1], [1, 2], [1, 2, 3]], want: "[\"\",\"\",\"AQ==\",\"AQI=\",\"AQID\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/Large"), in: "the quick brown fox jumped over the lazy dog and ate the homework that I spent so much time on." as [byte], want: "\"dGhlIHF1aWNrIGJyb3duIGZveCBqdW1wZWQgb3ZlciB0aGUgbGF6eSBkb2cgYW5kIGF0ZSB0aGUgaG9tZXdvcmsgdGhhdCBJIHNwZW50IHNvIG11Y2ggdGltZSBvbi4=\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/Named"), in: ([NamedBytes]) { nil, [], [1], [1, 2], [1, 2, 3] }, want: "[\"\",\"\",\"AQ==\",\"AQI=\",\"AQID\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Bytes/NotStringified"),
         opts: [stringify_numbers(true)],
-        in: [nil, [], [1], [1, 2], [1, 2, 3]],
+        in: ([[byte]]) { nil, [], [1], [1, 2], [1, 2, 3] },
         want: "[\"\",\"\",\"AQ==\",\"AQI=\",\"AQID\"]",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/Invariant"), in: [nil, [], [1], [1, 2], [1, 2, 3]], want: "[[],[],[1],[1,2],[1,2,3]]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/ByteArray"), in: ['h', 'e', 'l', 'l', 'o'], want: "\"aGVsbG8=\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/NamedByteArray"), in: ['h', 'e', 'l', 'l', 'o'], want: "[104,101,108,108,111]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/Invariant"), in: ([[NamedByte]]) { nil, [], [1], [1, 2], [1, 2, 3] }, want: "[[],[],[1],[1,2],[1,2,3]]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/ByteArray"), in: ([byte; 5]) { 'h', 'e', 'l', 'l', 'o' }, want: "\"aGVsbG8=\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Bytes/NamedByteArray"), in: ([NamedByte; 5]) { 'h', 'e', 'l', 'l', 'o' }, want: "[104,101,108,108,111]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Bytes/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
         in: "hello" as [byte],
         want: "\"aGVsbG8=\"",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Ints"), in: [
-        0 as integer, math::MIN_INT8 as int8, math::MIN_INT16 as int16, math::MIN_INT32 as int32,
-        math::MIN_INT64 as int64, (-6464) as NamedInt64
-    ], want: "[0,-128,-32768,-2147483648,-9223372036854775808,-6464]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Ints"), in: ([any]) { 0 as integer, math::MIN_INT8 as int8, math::MIN_INT16 as int16, math::MIN_INT32 as int32, math::MIN_INT64 as int64, (-6464) as NamedInt64 }, want: "[0,-128,-32768,-2147483648,-9223372036854775808,-6464]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Ints/Stringified"),
         opts: [stringify_numbers(true)],
-        in: [
-            0 as integer, math::MIN_INT8 as int8, math::MIN_INT16 as int16, math::MIN_INT32 as int32,
-            math::MIN_INT64 as int64, (-6464) as NamedInt64
-        ],
+        in: ([any]) { 0 as integer, math::MIN_INT8 as int8, math::MIN_INT16 as int16, math::MIN_INT32 as int32, math::MIN_INT64 as int64, (-6464) as NamedInt64 },
         want: "[\"0\",\"-128\",\"-32768\",\"-2147483648\",\"-9223372036854775808\",\"-6464\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Ints/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
         in: 0 as integer,
         want: "0",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Uints"), in: [
-        0 as uint, math::MAX_UINT8 as uint8, math::MAX_UINT16 as uint16,
-        math::MAX_UINT32 as uint32, math::MAX_UINT64 as uint64, 6464 as NamedUint64, 1234 as uintptr
-    ], want: "[0,255,65535,4294967295,18446744073709551615,6464,1234]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Uints"), in: ([any]) { 0 as uint, math::MAX_UINT8 as uint8, math::MAX_UINT16 as uint16, math::MAX_UINT32 as uint32, math::MAX_UINT64 as uint64, 6464 as NamedUint64, 1234 as uintptr }, want: "[0,255,65535,4294967295,18446744073709551615,6464,1234]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Uints/Stringified"),
         opts: [stringify_numbers(true)],
-        in: [
-            0 as uint, math::MAX_UINT8 as uint8, math::MAX_UINT16 as uint16,
-            math::MAX_UINT32 as uint32, math::MAX_UINT64 as uint64, 6464 as NamedUint64
-        ],
+        in: ([any]) { 0 as uint, math::MAX_UINT8 as uint8, math::MAX_UINT16 as uint16, math::MAX_UINT32 as uint32, math::MAX_UINT64 as uint64, 6464 as NamedUint64 },
         want: "[\"0\",\"255\",\"65535\",\"4294967295\",\"18446744073709551615\",\"6464\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Uints/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
         in: 0 as uint,
         want: "0",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Floats"), in: [math::MAX_FLOAT32 as float32, math::MAX_FLOAT64 as float, 64.64 as NamedFloat64], want: "[3.4028235e+38,1.7976931348623157e+308,64.64]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Floats"), in: ([any]) { math::MAX_FLOAT32 as float32, math::MAX_FLOAT64 as float, 64.64 as NamedFloat64 }, want: "[3.4028235e+38,1.7976931348623157e+308,64.64]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Floats/Stringified"),
         opts: [stringify_numbers(true)],
-        in: [math::MAX_FLOAT32 as float32, math::MAX_FLOAT64 as float, 64.64 as NamedFloat64],
+        in: ([any]) { math::MAX_FLOAT32 as float32, math::MAX_FLOAT64 as float, 64.64 as NamedFloat64 },
         want: "[\"3.4028235e+38\",\"1.7976931348623157e+308\",\"64.64\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Floats/Invalid/NaN"),
@@ -1226,7 +1214,7 @@ export function test_marshal(mutable t: &testing::T) {
         want_err: em(new_non_string_name_error(len64("{"), "")).with_pos("{", "").with_type(0, t<NamedBool>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Maps/InvalidKey/Array"),
-        in: { ["key"]: "value" },
+        in: { ([string; 1]) { "key" }: "value" },
         want: "{",
         want_err: em(new_non_string_name_error(len64("{"), "")).with_pos("{", "").with_type(0, t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
@@ -1344,10 +1332,10 @@ export function test_marshal(mutable t: &testing::T) {
             }
             when v is {
                 "a" => {
-                    return enc.write_token(jsontext::string("b"))
+                    return enc.write_token(jsontext::string_val("b"))
                 }
                 "b" => {
-                    return enc.write_token(jsontext::string("a"))
+                    return enc.write_token(jsontext::string_val("a"))
                 }
                 _ => {
                     return fmt::errorf("invalid value: %q", v)
@@ -1367,7 +1355,7 @@ export function test_marshal(mutable t: &testing::T) {
             }
             when v is {
                 "a" | "b" => {
-                    return enc.write_token(jsontext::string("x"))
+                    return enc.write_token(jsontext::string_val("x"))
                 }
                 _ => {
                     return fmt::errorf("invalid value: %q", v)
@@ -1388,7 +1376,7 @@ export function test_marshal(mutable t: &testing::T) {
             }
             when v is {
                 "a" | "b" => {
-                    return enc.write_token(jsontext::string("x"))
+                    return enc.write_token(jsontext::string_val("x"))
                 }
                 _ => {
                     return fmt::errorf("invalid value: %q", v)
@@ -1455,7 +1443,7 @@ export function test_marshal(mutable t: &testing::T) {
                 slice_float: [3.14159],
             },
             slice: ["fizz", "buzz"],
-            array: ["goodbye"],
+            array: ([string; 1]) { "goodbye" },
             pointer: &StructAll {},
             interface: nil as &StructAll,
         },
@@ -1696,7 +1684,7 @@ export function test_marshal(mutable t: &testing::T) {
             struct_slices: StructSlices { ignored: true },
             struct_maps: StructMaps { map_bool: ({string: boolean})::new() },
             slice: [],
-            array: [" "],
+            array: ([string; 1]) { " " },
             pointer: &StructOmitZeroAll {},
             interface: nil as &StructOmitZeroAll,
         },
@@ -1716,7 +1704,7 @@ export function test_marshal(mutable t: &testing::T) {
             struct_slices: StructSlices { ignored: true },
             struct_maps: StructMaps { map_bool: ({string: boolean})::new() },
             slice: [],
-            array: [" "],
+            array: ([string; 1]) { " " },
             pointer: &StructAll {},
             interface: nil as &StructAll,
         },
@@ -1802,7 +1790,7 @@ export function test_marshal(mutable t: &testing::T) {
             pointer_slice_empty: addr([]),
             pointer_slice_non_empty: addr([]),
             pointer: &StructOmitZeroEmptyAll {},
-            interface: [],
+            interface: nil as [string],
         },
         want: "{\n\t\"Bool\": false,\n\t\"StringNonEmpty\": \"value\",\n\t\"PointerStringNonEmpty\": \"value\",\n\t\"BytesNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerBytesNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"Float\": 0,\n\t\"MapNonEmpty\": {\n\t\t\"key\": \"value\"\n\t},\n\t\"PointerMapNonEmpty\": {\n\t\t\"key\": \"value\"\n\t},\n\t\"SliceNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerSliceNonEmpty\": [\n\t\t\"value\"\n\t]\n}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
@@ -1838,7 +1826,7 @@ export function test_marshal(mutable t: &testing::T) {
             pointer_slice_empty: addr(["value"]),
             pointer_slice_non_empty: addr(["value"]),
             pointer: &StructOmitZeroEmptyAll { float: math::SMALLEST_NONZERO_FLOAT64 },
-            interface: [""],
+            interface: ([string]) { "" },
         },
         want: "{\n\t\"Bool\": true,\n\t\"PointerBool\": true,\n\t\"String\": \"value\",\n\t\"StringNonEmpty\": \"value\",\n\t\"PointerString\": \"value\",\n\t\"PointerStringNonEmpty\": \"value\",\n\t\"Bytes\": \"dmFsdWU=\",\n\t\"BytesNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerBytes\": \"dmFsdWU=\",\n\t\"PointerBytesNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"Float\": -0,\n\t\"PointerFloat\": -0,\n\t\"Map\": {\n\t\t\"\": \"\"\n\t},\n\t\"MapNonEmpty\": {\n\t\t\"key\": \"value\"\n\t},\n\t\"PointerMap\": {\n\t\t\"\": \"\"\n\t},\n\t\"PointerMapNonEmpty\": {\n\t\t\"key\": \"value\"\n\t},\n\t\"Slice\": [\n\t\t\"\"\n\t],\n\t\"SliceNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerSlice\": [\n\t\t\"\"\n\t],\n\t\"PointerSliceNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"Pointer\": {\n\t\t\"Float\": 5e-324\n\t},\n\t\"Interface\": [\n\t\t\"\"\n\t]\n}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
@@ -1879,7 +1867,7 @@ export function test_marshal(mutable t: &testing::T) {
             pointer_slice_empty: addr(["value"]),
             pointer_slice_non_empty: addr(["value"]),
             pointer: &StructOmitZeroEmptyAll { float: math::copysign(0, -1) },
-            interface: [""],
+            interface: ([string]) { "" },
         },
         want: "{\n\t\"Bool\": true,\n\t\"PointerBool\": true,\n\t\"String\": \"value\",\n\t\"StringEmpty\": \"\",\n\t\"StringNonEmpty\": \"value\",\n\t\"PointerString\": \"value\",\n\t\"PointerStringEmpty\": \"\",\n\t\"PointerStringNonEmpty\": \"value\",\n\t\"Bytes\": \"dmFsdWU=\",\n\t\"BytesEmpty\": [],\n\t\"BytesNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerBytes\": \"dmFsdWU=\",\n\t\"PointerBytesEmpty\": [],\n\t\"PointerBytesNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerFloat\": -0,\n\t\"Map\": {\n\t\t\"\": \"\"\n\t},\n\t\"MapEmpty\": {},\n\t\"MapNonEmpty\": {\n\t\t\"key\": \"value\"\n\t},\n\t\"PointerMap\": {\n\t\t\"\": \"\"\n\t},\n\t\"PointerMapEmpty\": {},\n\t\"PointerMapNonEmpty\": {\n\t\t\"key\": \"value\"\n\t},\n\t\"Slice\": [\n\t\t\"\"\n\t],\n\t\"SliceEmpty\": [],\n\t\"SliceNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"PointerSlice\": [\n\t\t\"\"\n\t],\n\t\"PointerSliceEmpty\": [],\n\t\"PointerSliceNonEmpty\": [\n\t\t\"value\"\n\t],\n\t\"Pointer\": {},\n\t\"Interface\": [\n\t\t\"\"\n\t]\n}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/OmitEmpty/NonEmptyString"), in: struct { export x: string } { x: "\"" }, want: "{\"X\":\"\\\"\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/OmitZeroEmpty/Zero"), in: StructOmitZeroEmptyAll {}, want: "{}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/OmitZeroEmpty/Empty"), in: StructOmitZeroEmptyAll {
@@ -1887,7 +1875,7 @@ export function test_marshal(mutable t: &testing::T) {
         map: ({string: string})::new(),
         slice: [],
         pointer: &StructOmitZeroEmptyAll {},
-        interface: [],
+        interface: nil as [string],
     }, want: "{}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/OmitEmpty/PathologicalDepth"),
         in: function() -> any {
@@ -1939,7 +1927,7 @@ export function test_marshal(mutable t: &testing::T) {
         map: { "": "" },
         slice: [""],
         pointer: &StructOmitZeroEmptyAll { bool: true },
-        interface: [""],
+        interface: ([string]) { "" },
     }, want: "{\"Bytes\":\"dmFsdWU=\",\"Map\":{\"\":\"\"},\"Slice\":[\"\"],\"Pointer\":{\"Bool\":true},\"Interface\":[\"\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Bytes/Unsupported"),
         opts: [jsontext::multiline(true)],
@@ -1961,26 +1949,26 @@ export function test_marshal(mutable t: &testing::T) {
         name: jsontest::name("Structs/Format/ArrayBytes"),
         opts: [jsonopts::experimental_support_format_tag(true), jsontext::multiline(true)],
         in: StructFormatArrayBytes {
-            base16: [1, 2, 3, 4],
-            base32: [1, 2, 3, 4],
-            base32_hex: [1, 2, 3, 4],
-            base64: [1, 2, 3, 4],
-            base64_url: [1, 2, 3, 4],
-            array: [1, 2, 3, 4],
-            default: [1, 2, 3, 4],
+            base16: ([byte; 4]) { 1, 2, 3, 4 },
+            base32: ([byte; 4]) { 1, 2, 3, 4 },
+            base32_hex: ([byte; 4]) { 1, 2, 3, 4 },
+            base64: ([byte; 4]) { 1, 2, 3, 4 },
+            base64_url: ([byte; 4]) { 1, 2, 3, 4 },
+            array: ([byte; 4]) { 1, 2, 3, 4 },
+            default: ([byte; 4]) { 1, 2, 3, 4 },
         },
         want: "{\n\t\"Base16\": \"01020304\",\n\t\"Base32\": \"AEBAGBA=\",\n\t\"Base32Hex\": \"0410610=\",\n\t\"Base64\": \"AQIDBA==\",\n\t\"Base64URL\": \"AQIDBA==\",\n\t\"Array\": [\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4\n\t],\n\t\"Default\": \"AQIDBA==\"\n}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/ArrayBytes/Legacy"),
         opts: [jsonopts::experimental_support_format_tag(true), jsontext::multiline(true), jsonflags::FORMAT_BYTE_ARRAY_AS_ARRAY | jsonflags::FORMAT_BYTES_WITH_LEGACY_SEMANTICS | 1],
         in: StructFormatArrayBytes {
-            base16: [1, 2, 3, 4],
-            base32: [1, 2, 3, 4],
-            base32_hex: [1, 2, 3, 4],
-            base64: [1, 2, 3, 4],
-            base64_url: [1, 2, 3, 4],
-            array: [1, 2, 3, 4],
-            default: [1, 2, 3, 4],
+            base16: ([byte; 4]) { 1, 2, 3, 4 },
+            base32: ([byte; 4]) { 1, 2, 3, 4 },
+            base32_hex: ([byte; 4]) { 1, 2, 3, 4 },
+            base64: ([byte; 4]) { 1, 2, 3, 4 },
+            base64_url: ([byte; 4]) { 1, 2, 3, 4 },
+            array: ([byte; 4]) { 1, 2, 3, 4 },
+            default: ([byte; 4]) { 1, 2, 3, 4 },
         },
         want: "{\n\t\"Base16\": \"01020304\",\n\t\"Base32\": \"AEBAGBA=\",\n\t\"Base32Hex\": \"0410610=\",\n\t\"Base64\": \"AQIDBA==\",\n\t\"Base64URL\": \"AQIDBA==\",\n\t\"Array\": [\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4\n\t],\n\t\"Default\": [\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4\n\t]\n}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
@@ -1997,12 +1985,12 @@ export function test_marshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Floats"),
         opts: [jsonopts::experimental_support_format_tag(true), jsontext::multiline(true)],
-        in: [StructFormatFloats { non_finite: math::PI, pointer_non_finite: addr(math::PI) }, StructFormatFloats { non_finite: math::nan(), pointer_non_finite: addr(math::nan()) }, StructFormatFloats { non_finite: math::inf(-1), pointer_non_finite: addr(math::inf(-1)) }, StructFormatFloats { non_finite: math::inf(+1), pointer_non_finite: addr(math::inf(+1)) }],
+        in: ([StructFormatFloats]) { StructFormatFloats { non_finite: math::PI, pointer_non_finite: addr(math::PI) }, StructFormatFloats { non_finite: math::nan(), pointer_non_finite: addr(math::nan()) }, StructFormatFloats { non_finite: math::inf(-1), pointer_non_finite: addr(math::inf(-1)) }, StructFormatFloats { non_finite: math::inf(+1), pointer_non_finite: addr(math::inf(+1)) } },
         want: "[\n\t{\n\t\t\"NonFinite\": 3.141592653589793,\n\t\t\"PointerNonFinite\": 3.141592653589793\n\t},\n\t{\n\t\t\"NonFinite\": \"NaN\",\n\t\t\"PointerNonFinite\": \"NaN\"\n\t},\n\t{\n\t\t\"NonFinite\": \"-Infinity\",\n\t\t\"PointerNonFinite\": \"-Infinity\"\n\t},\n\t{\n\t\t\"NonFinite\": \"Infinity\",\n\t\t\"PointerNonFinite\": \"Infinity\"\n\t}\n]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Maps"),
         opts: [jsonopts::experimental_support_format_tag(true), jsontext::multiline(true)],
-        in: [StructFormatMaps {
+        in: ([StructFormatMaps]) { StructFormatMaps {
             emit_null: nil as {string: string},
             pointer_emit_null: addr(nil as {string: string}),
             emit_empty: nil as {string: string},
@@ -2023,12 +2011,12 @@ export function test_marshal(mutable t: &testing::T) {
             pointer_emit_empty: addr({ "k": "v" }),
             emit_default: { "k": "v" },
             pointer_emit_default: addr({ "k": "v" }),
-        }],
+        } },
         want: "[\n\t{\n\t\t\"EmitNull\": null,\n\t\t\"PointerEmitNull\": null,\n\t\t\"EmitEmpty\": {},\n\t\t\"PointerEmitEmpty\": {},\n\t\t\"EmitDefault\": {},\n\t\t\"PointerEmitDefault\": {}\n\t},\n\t{\n\t\t\"EmitNull\": {},\n\t\t\"PointerEmitNull\": {},\n\t\t\"EmitEmpty\": {},\n\t\t\"PointerEmitEmpty\": {},\n\t\t\"EmitDefault\": {},\n\t\t\"PointerEmitDefault\": {}\n\t},\n\t{\n\t\t\"EmitNull\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"PointerEmitNull\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"EmitEmpty\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"PointerEmitEmpty\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"EmitDefault\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"PointerEmitDefault\": {\n\t\t\t\"k\": \"v\"\n\t\t}\n\t}\n]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Maps/FormatNilMapAsNull"),
         opts: [jsonopts::experimental_support_format_tag(true), format_nil_map_as_null(true), jsontext::multiline(true)],
-        in: [StructFormatMaps {
+        in: ([StructFormatMaps]) { StructFormatMaps {
             emit_null: nil as {string: string},
             pointer_emit_null: addr(nil as {string: string}),
             emit_empty: nil as {string: string},
@@ -2049,12 +2037,12 @@ export function test_marshal(mutable t: &testing::T) {
             pointer_emit_empty: addr({ "k": "v" }),
             emit_default: { "k": "v" },
             pointer_emit_default: addr({ "k": "v" }),
-        }],
+        } },
         want: "[\n\t{\n\t\t\"EmitNull\": null,\n\t\t\"PointerEmitNull\": null,\n\t\t\"EmitEmpty\": {},\n\t\t\"PointerEmitEmpty\": {},\n\t\t\"EmitDefault\": null,\n\t\t\"PointerEmitDefault\": null\n\t},\n\t{\n\t\t\"EmitNull\": {},\n\t\t\"PointerEmitNull\": {},\n\t\t\"EmitEmpty\": {},\n\t\t\"PointerEmitEmpty\": {},\n\t\t\"EmitDefault\": {},\n\t\t\"PointerEmitDefault\": {}\n\t},\n\t{\n\t\t\"EmitNull\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"PointerEmitNull\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"EmitEmpty\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"PointerEmitEmpty\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"EmitDefault\": {\n\t\t\t\"k\": \"v\"\n\t\t},\n\t\t\"PointerEmitDefault\": {\n\t\t\t\"k\": \"v\"\n\t\t}\n\t}\n]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Slices"),
         opts: [jsonopts::experimental_support_format_tag(true), jsontext::multiline(true)],
-        in: [StructFormatSlices {
+        in: ([StructFormatSlices]) { StructFormatSlices {
             emit_null: nil as [string],
             pointer_emit_null: addr(nil as [string]),
             emit_empty: nil as [string],
@@ -2075,7 +2063,7 @@ export function test_marshal(mutable t: &testing::T) {
             pointer_emit_empty: addr(["v"]),
             emit_default: ["v"],
             pointer_emit_default: addr(["v"]),
-        }],
+        } },
         want: "[\n\t{\n\t\t\"EmitNull\": null,\n\t\t\"PointerEmitNull\": null,\n\t\t\"EmitEmpty\": [],\n\t\t\"PointerEmitEmpty\": [],\n\t\t\"EmitDefault\": [],\n\t\t\"PointerEmitDefault\": []\n\t},\n\t{\n\t\t\"EmitNull\": [],\n\t\t\"PointerEmitNull\": [],\n\t\t\"EmitEmpty\": [],\n\t\t\"PointerEmitEmpty\": [],\n\t\t\"EmitDefault\": [],\n\t\t\"PointerEmitDefault\": []\n\t},\n\t{\n\t\t\"EmitNull\": [\n\t\t\t\"v\"\n\t\t],\n\t\t\"PointerEmitNull\": [\n\t\t\t\"v\"\n\t\t],\n\t\t\"EmitEmpty\": [\n\t\t\t\"v\"\n\t\t],\n\t\t\"PointerEmitEmpty\": [\n\t\t\t\"v\"\n\t\t],\n\t\t\"EmitDefault\": [\n\t\t\t\"v\"\n\t\t],\n\t\t\"PointerEmitDefault\": [\n\t\t\t\"v\"\n\t\t]\n\t}\n]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Invalid/Bool"),
@@ -2134,7 +2122,7 @@ export function test_marshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/Format/Invalid/Array"),
         opts: [jsonopts::experimental_support_format_tag(true)],
-        in: StructFormatInvalid { array: ["string"] },
+        in: StructFormatInvalid { array: ([string; 1]) { "string" } },
         want: "{\"Array\"",
         want_err: em(err_invalid_format_flag).with_pos("{\"Array\":", "/Array").with_type(0, t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
@@ -2421,20 +2409,17 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [jsonflags::REPORT_ERRORS_WITH_LEGACY_SEMANTICS | 1],
         in: StructUnexportedEmbeddedMethodTag {},
         want: "{}",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStruct/Zero"), in: StructUnexportedEmbeddedStruct {}, want: "{\"FizzBuzz\":0,\"Addr\":\"\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStruct/NonZero"), in: StructUnexportedEmbeddedStruct { struct_omit_zero_all: StructOmitZeroAll { bool: true }, fizz_buzz: 5, struct_nested_addr: StructNestedAddr { addr: netip::addr_from4([192, 168, 0, 1]) } }, want: "{\"Bool\":true,\"FizzBuzz\":5,\"Addr\":\"192.168.0.1\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/Nil"), in: StructUnexportedEmbeddedStructPointer {}, want: "{\"FizzBuzz\":0}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/Zero"), in: StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll {}, fizz_buzz: 0, struct_nested_addr: &StructNestedAddr {} }, want: "{\"FizzBuzz\":0,\"Addr\":\"\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/NonZero"), in: StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll { bool: true }, fizz_buzz: 5, struct_nested_addr: &StructNestedAddr { addr: netip::addr_from4([192, 168, 0, 1]) } }, want: "{\"Bool\":true,\"FizzBuzz\":5,\"Addr\":\"192.168.0.1\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStruct/Zero"), in: StructUnexportedEmbeddedStruct {}, want: "{\"FizzBuzz\":0,\"Addr\":\"\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStruct/NonZero"), in: StructUnexportedEmbeddedStruct { struct_omit_zero_all: StructOmitZeroAll { bool: true }, fizz_buzz: 5, struct_nested_addr: StructNestedAddr { addr: netip::addr_from4(([byte; 4]) { 192, 168, 0, 1 }) } }, want: "{\"Bool\":true,\"FizzBuzz\":5,\"Addr\":\"192.168.0.1\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/Nil"), in: StructUnexportedEmbeddedStructPointer {}, want: "{\"FizzBuzz\":0}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/Zero"), in: StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll {}, fizz_buzz: 0, struct_nested_addr: &StructNestedAddr {} }, want: "{\"FizzBuzz\":0,\"Addr\":\"\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/NonZero"), in: StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll { bool: true }, fizz_buzz: 5, struct_nested_addr: &StructNestedAddr { addr: netip::addr_from4(([byte; 4]) { 192, 168, 0, 1 }) } }, want: "{\"Bool\":true,\"FizzBuzz\":5,\"Addr\":\"192.168.0.1\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Structs/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
         in: struct {},
         want: "{}",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Slices/Interface"), in: [
-        false, true, "hello", "world" as [byte], (-32) as int32, (-64) as NamedInt64,
-        (+32) as uint32, (+64) as NamedUint64, 32.32 as float32, 64.64 as NamedFloat64
-    ], want: "[false,true,\"hello\",\"d29ybGQ=\",-32,-64,32,64,32.32,64.64]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Slices/Interface"), in: ([any]) { false, true, "hello", "world" as [byte], (-32) as int32, (-64) as NamedInt64, (+32) as uint32, (+64) as NamedUint64, 32.32 as float32, 64.64 as NamedFloat64 }, want: "[false,true,\"hello\",\"d29ybGQ=\",-32,-64,32,64,32.32,64.64]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Slices/Invalid/Channel"),
-        in: [nil],
+        in: ([Channel<string>]) { nil },
         want: "[",
         want_err: em(nil).with_pos("[", "/0").with_type(0, t<Channel<string>>()),
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Slices/RecursiveSlice"), in: [nil, [], [nil], [nil, []]], want: "[[],[],[[]],[[],[]]]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Slices/RecursiveSlice"), in: RecursiveSlice { nil, [], [nil], [nil, []] }, want: "[[],[],[[]],[[],[]]]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Slices/CyclicSlice"),
         in: function() -> RecursiveSlice {
             let mutable s: RecursiveSlice = [[]]
@@ -2457,9 +2442,9 @@ export function test_marshal(mutable t: &testing::T) {
     }(), want: strings::repeat("[", START_DETECTING_CYCLES_AFTER) + "[null,[null]]" + strings::repeat("]", START_DETECTING_CYCLES_AFTER) }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Slices/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
-        in: ["hello", "goodbye"],
+        in: ([string]) { "hello", "goodbye" },
         want: "[\"hello\",\"goodbye\"]",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Empty"), in: ([struct {}; 0])::zero(), want: "[]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Bool"), in: [false, true], want: "[false,true]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/String"), in: ["hello", "goodbye"], want: "[\"hello\",\"goodbye\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Bytes"), in: ["hello" as [byte], "goodbye" as [byte]], want: "[\"aGVsbG8=\",\"Z29vZGJ5ZQ==\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Int"), in: [math::MIN_INT64, math::MAX_INT64], want: "[-9223372036854775808,9223372036854775807]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Uint"), in: [0, math::MAX_UINT64], want: "[0,18446744073709551615]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Float"), in: [-math::MAX_FLOAT64, +math::MAX_FLOAT64], want: "[-1.7976931348623157e+308,1.7976931348623157e+308]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Empty"), in: ([struct {}; 0])::zero(), want: "[]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Bool"), in: ([boolean; 2]) { false, true }, want: "[false,true]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/String"), in: ([string; 2]) { "hello", "goodbye" }, want: "[\"hello\",\"goodbye\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Bytes"), in: ([[byte]; 2]) { "hello" as [byte], "goodbye" as [byte] }, want: "[\"aGVsbG8=\",\"Z29vZGJ5ZQ==\"]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Int"), in: ([int64; 2]) { math::MIN_INT64, math::MAX_INT64 }, want: "[-9223372036854775808,9223372036854775807]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Uint"), in: ([uint64; 2]) { 0, math::MAX_UINT64 }, want: "[0,18446744073709551615]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Arrays/Float"), in: ([float; 2]) { -math::MAX_FLOAT64, +math::MAX_FLOAT64 }, want: "[-1.7976931348623157e+308,1.7976931348623157e+308]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Arrays/Invalid/Channel"),
         in: &([Channel<string>; 1])::zero(),
         want: "[",
@@ -2467,7 +2452,7 @@ export function test_marshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Arrays/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
-        in: ["hello", "goodbye"],
+        in: ([string; 2]) { "hello", "goodbye" },
         want: "[\"hello\",\"goodbye\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/NilL0"), in: nil as &integer, want: "null" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/NilL1"), in: &(&integer)::zero(), want: "null" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/Bool"), in: addr(addr(true as boolean)), want: "true" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/String"), in: addr(addr("string" as string)), want: "\"string\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/Bytes"), in: addr(addr("bytes" as [byte])), want: "\"Ynl0ZXM=\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/Int"), in: addr(addr((-100) as integer)), want: "-100" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/Uint"), in: addr(addr(100 as uint)), want: "100" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Pointers/Float"), in: addr(addr(3.14159 as float)), want: "3.14159" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Pointers/CyclicPointer"),
@@ -2483,12 +2468,12 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [invalid_format_option],
         in: addr(addr(true as boolean)),
         want: "true",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Nil/Empty"), in: [nil], want: "[null]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Nil/NonEmpty"), in: [nil], want: "[null]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Nil/Empty"), in: ([any; 1]) { nil }, want: "[null]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Nil/NonEmpty"), in: ([io::Reader; 1]) { nil }, want: "[null]" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
-        in: [nil],
+        in: ([io::Reader; 1]) { nil },
         want: "[null]",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any"), in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), [], ([byte; 8])::zero()] }, want: "{\"X\":[null,false,\"\",0,{},[],\"AAAAAAAAAAA=\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any/Named"), in: struct { export x: NamedAny } { x: [nil, false, "", 0.0, ({string: NamedAny})::new(), [], ([byte; 8])::zero()] }, want: "{\"X\":[null,false,\"\",0,{},[],\"AAAAAAAAAAA=\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any"), in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any], ([byte; 8])::zero() } }, want: "{\"X\":[null,false,\"\",0,{},[],\"AAAAAAAAAAA=\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any/Named"), in: struct { export x: NamedAny } { x: ([NamedAny]) { nil, false, "", 0.0, ({string: NamedAny})::new(), nil as [NamedAny], ([byte; 8])::zero() } }, want: "{\"X\":[null,false,\"\",0,{},[],\"AAAAAAAAAAA=\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/Stringified"),
         opts: [stringify_numbers(true)],
         in: struct { export x: any } { x: 0.0 },
@@ -2498,42 +2483,42 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [with_marshalers(marshal_func(function(v: any) -> ([byte], Error) {
             return ("\"called\"" as [byte], nil)
         }))],
-        in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), []] },
+        in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any] } },
         want: "\"called\"",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/MarshalFunc/Bool"),
         opts: [with_marshalers(marshal_func(function(v: boolean) -> ([byte], Error) {
             return ("\"called\"" as [byte], nil)
         }))],
-        in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), []] },
+        in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any] } },
         want: "{\"X\":[null,\"called\",\"\",0,{},[]]}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/MarshalFunc/String"),
         opts: [with_marshalers(marshal_func(function(v: string) -> ([byte], Error) {
             return ("\"called\"" as [byte], nil)
         }))],
-        in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), []] },
+        in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any] } },
         want: "{\"X\":[null,false,\"called\",0,{},[]]}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/MarshalFunc/Float64"),
         opts: [with_marshalers(marshal_func(function(v: float) -> ([byte], Error) {
             return ("\"called\"" as [byte], nil)
         }))],
-        in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), []] },
+        in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any] } },
         want: "{\"X\":[null,false,\"\",\"called\",{},[]]}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/MarshalFunc/MapStringAny"),
         opts: [with_marshalers(marshal_func(function(v: {string: any}) -> ([byte], Error) {
             return ("\"called\"" as [byte], nil)
         }))],
-        in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), []] },
+        in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any] } },
         want: "{\"X\":[null,false,\"\",0,\"called\",[]]}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/MarshalFunc/SliceAny"),
         opts: [with_marshalers(marshal_func(function(v: [any]) -> ([byte], Error) {
             return ("\"called\"" as [byte], nil)
         }))],
-        in: struct { export x: any } { x: [nil, false, "", 0.0, ({string: any})::new(), []] },
+        in: struct { export x: any } { x: ([any]) { nil, false, "", 0.0, ({string: any})::new(), nil as [any] } },
         want: "{\"X\":\"called\"}",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/MarshalFunc/Bytes"),
@@ -2603,12 +2588,12 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [format_nil_slice_as_null(true)],
         in: struct { export x: any } { x: nil as [any] },
         want: "{\"X\":null}",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any/Slices/Empty"), in: struct { export x: any } { x: [] }, want: "{\"X\":[]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any/Slices/Empty"), in: struct { export x: any } { x: nil as [any] }, want: "{\"X\":[]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/Slices/Empty/Multiline"),
         opts: [jsontext::multiline(true), jsontext::with_indent("")],
-        in: struct { export x: any } { x: [] },
+        in: struct { export x: any } { x: nil as [any] },
         want: "{\n\"X\": []\n}",
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any/Slices/NonEmpty"), in: struct { export x: any } { x: ["fizz", "buzz"] }, want: "{\"X\":[\"fizz\",\"buzz\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Interfaces/Any/Slices/NonEmpty"), in: struct { export x: any } { x: ([any]) { "fizz", "buzz" } }, want: "{\"X\":[\"fizz\",\"buzz\"]}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Interfaces/Any/Slices/Cyclic"),
         in: function() -> any {
             let mutable s = ([any])::with_length(1)
@@ -2617,7 +2602,7 @@ export function test_marshal(mutable t: &testing::T) {
         }(),
         want: "{\"X\":" + strings::repeat("[", START_DETECTING_CYCLES_AFTER),
         want_err: em(internal::err_cycle).with_pos("{\"X\":" + strings::repeat("[", START_DETECTING_CYCLES_AFTER), "/X" + (strings::repeat("/0", START_DETECTING_CYCLES_AFTER) as jsontext::Pointer)).with_type(0, t<[any]>()),
-    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/NilPointer"), in: struct { export x: &AllMethods } { x: nil as &AllMethods }, want: "{\"X\":null}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/NilInterface"), in: struct { export x: MarshalerTo } { x: nil as &AllMethods }, want: "{\"X\":null}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethods"), in: struct { export x: &AllMethods } { x: &AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethodsExceptJSONv2"), in: struct { export x: &AllMethodsExceptJSONv2 } { x: &AllMethodsExceptJSONv2 { all_methods: AllMethods { method: "MarshalJSON", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethodsExceptJSONv1"), in: struct { export x: &AllMethodsExceptJSONv1 } { x: &AllMethodsExceptJSONv1 { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethodsExceptText"), in: struct { export x: &AllMethodsExceptText } { x: &AllMethodsExceptText { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/OnlyMethodJSONv2"), in: struct { export x: &OnlyMethodJSONv2 } { x: &OnlyMethodJSONv2 { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/OnlyMethodJSONv1"), in: struct { export x: &OnlyMethodJSONv1 } { x: &OnlyMethodJSONv1 { all_methods: AllMethods { method: "MarshalJSON", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/OnlyMethodText"), in: struct { export x: &OnlyMethodText } { x: &OnlyMethodText { all_methods: AllMethods { method: "MarshalText", value: "hello" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/IP"), in: net::i_pv4(192, 168, 0, 100), want: "\"192.168.0.100\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/NetIP"), in: struct { export addr: netip::Addr, export addr_port: netip::AddrPort, export prefix: netip::Prefix } { addr: netip::addr_from4([1, 2, 3, 4]), addr_port: netip::addr_port_from(netip::addr_from4([1, 2, 3, 4]), 1234), prefix: netip::prefix_from(netip::addr_from4([1, 2, 3, 4]), 24) }, want: "{\"Addr\":\"1.2.3.4\",\"AddrPort\":\"1.2.3.4:1234\",\"Prefix\":\"1.2.3.4/24\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/Anonymous"), in: struct { export x: struct { all_methods: AllMethods } } { x: struct { all_methods: AllMethods } { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/Addressable"), in: struct { export v: AllMethods, export m: {string: AllMethods}, export i: any } { v: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] }, m: { "K": AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } }, i: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } }, want: "{\"V\":\"hello\",\"M\":{\"K\":\"hello\"},\"I\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
+    }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/NilPointer"), in: struct { export x: &AllMethods } { x: nil as &AllMethods }, want: "{\"X\":null}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/NilInterface"), in: struct { export x: MarshalerTo } { x: nil as &AllMethods }, want: "{\"X\":null}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethods"), in: struct { export x: &AllMethods } { x: &AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethodsExceptJSONv2"), in: struct { export x: &AllMethodsExceptJSONv2 } { x: &AllMethodsExceptJSONv2 { all_methods: AllMethods { method: "MarshalJSON", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethodsExceptJSONv1"), in: struct { export x: &AllMethodsExceptJSONv1 } { x: &AllMethodsExceptJSONv1 { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/AllMethodsExceptText"), in: struct { export x: &AllMethodsExceptText } { x: &AllMethodsExceptText { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/OnlyMethodJSONv2"), in: struct { export x: &OnlyMethodJSONv2 } { x: &OnlyMethodJSONv2 { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/OnlyMethodJSONv1"), in: struct { export x: &OnlyMethodJSONv1 } { x: &OnlyMethodJSONv1 { all_methods: AllMethods { method: "MarshalJSON", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/OnlyMethodText"), in: struct { export x: &OnlyMethodText } { x: &OnlyMethodText { all_methods: AllMethods { method: "MarshalText", value: "hello" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/IP"), in: net::i_pv4(192, 168, 0, 100), want: "\"192.168.0.100\"" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/NetIP"), in: struct { export addr: netip::Addr, export addr_port: netip::AddrPort, export prefix: netip::Prefix } { addr: netip::addr_from4(([byte; 4]) { 1, 2, 3, 4 }), addr_port: netip::addr_port_from(netip::addr_from4(([byte; 4]) { 1, 2, 3, 4 }), 1234), prefix: netip::prefix_from(netip::addr_from4(([byte; 4]) { 1, 2, 3, 4 }), 24) }, want: "{\"Addr\":\"1.2.3.4\",\"AddrPort\":\"1.2.3.4:1234\",\"Prefix\":\"1.2.3.4/24\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/Anonymous"), in: struct { export x: struct { all_methods: AllMethods } } { x: struct { all_methods: AllMethods } { all_methods: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } } }, want: "{\"X\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } { name: jsontest::name("Methods/Addressable"), in: struct { export v: AllMethods, export m: {string: AllMethods}, export i: any } { v: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] }, m: { "K": AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } }, i: AllMethods { method: "MarshalJSONTo", value: "\"hello\"" as [byte] } }, want: "{\"V\":\"hello\",\"M\":{\"K\":\"hello\"},\"I\":\"hello\"}" }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Methods/MapKey/JSONv2"),
         in: { StructMethodJSONv2 { value: "k1" }: "v1", StructMethodJSONv2 { value: "k2" }: "v2" },
         want: "{\"k1\":\"v1\",\"k2\":\"v2\"}",
@@ -2737,7 +2722,7 @@ export function test_marshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Functions/Bool/V2"),
         opts: [with_marshalers(marshal_to_func(function(mutable enc: &jsontext::Encoder, v: boolean) -> Error {
-            return enc.write_token(jsontext::string("called"))
+            return enc.write_token(jsontext::string_val("called"))
         }))],
         in: true,
         want: "\"called\"",
@@ -2751,7 +2736,7 @@ export function test_marshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Functions/NamedBool/V2/Match"),
         opts: [with_marshalers(marshal_to_func(function(mutable enc: &jsontext::Encoder, v: NamedBool) -> Error {
-            return enc.write_token(jsontext::string("called"))
+            return enc.write_token(jsontext::string_val("called"))
         }))],
         in: true as NamedBool,
         want: "\"called\"",
@@ -2759,7 +2744,7 @@ export function test_marshal(mutable t: &testing::T) {
         name: jsontest::name("Functions/PointerBool/V2/Match"),
         opts: [with_marshalers(marshal_to_func(function(mutable enc: &jsontext::Encoder, v: &boolean) -> Error {
             _ = *v
-            return enc.write_token(jsontext::string("called"))
+            return enc.write_token(jsontext::string_val("called"))
         }))],
         in: true,
         want: "\"called\"",
@@ -3034,14 +3019,14 @@ export function test_marshal(mutable t: &testing::T) {
         opts: [with_marshalers(marshal_func(function(v: boolean) -> ([byte], Error) {
             return (("\"" + strconv::format_bool(v) + "\"") as [byte], nil)
         }))],
-        in: [true, false],
+        in: ([boolean]) { true, false },
         want: "[\"true\",\"false\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Functions/Array/Elem"),
         opts: [with_marshalers(marshal_to_func(function(mutable enc: &jsontext::Encoder, v: &boolean) -> Error {
             return enc.write_value(("\"" + strconv::format_bool(*v) + "\"") as [byte])
         }))],
-        in: [true, false],
+        in: ([boolean; 2]) { true, false },
         want: "[\"true\",\"false\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Functions/Pointer/Nil"),
@@ -3236,13 +3221,7 @@ export function test_marshal(mutable t: &testing::T) {
             })
             return join_marshalers(any_marshaler, pointer_any_marshaler, named_any_marshaler, pointer_named_any_marshaler, stringer_marshaler, pointer_stringer_marshaler, value_value_stringer_marshaler, pointer_value_stringer_marshaler, value_pointer_stringer_marshaler, pointer_pointer_stringer_marshaler, last_marshaler)
         }())],
-        in: [
-            nil, ValueStringer {}, nil as &ValueStringer, addr(ValueStringer {}),
-            nil as &&ValueStringer, addr(nil as &ValueStringer), addr(addr(ValueStringer {})),
-            PointerStringer {}, nil as &PointerStringer, addr(PointerStringer {}),
-            nil as &&PointerStringer, addr(nil as &PointerStringer), addr(addr(PointerStringer {})),
-            "LAST"
-        ],
+        in: ([any]) { nil, ValueStringer {}, nil as &ValueStringer, addr(ValueStringer {}), nil as &&ValueStringer, addr(nil as &ValueStringer), addr(addr(ValueStringer {})), PointerStringer {}, nil as &PointerStringer, addr(PointerStringer {}), nil as &&PointerStringer, addr(nil as &PointerStringer), addr(addr(PointerStringer {})), "LAST" },
         want: "[null,{},null,{},null,null,{},{},null,{},null,null,{},\"LAST\"]",
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Functions/Precedence/V1First"),
@@ -3256,7 +3235,7 @@ export function test_marshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in: any, want: string, want_err: Error, canonicalize: boolean, use_writer: boolean } {
         name: jsontest::name("Functions/Precedence/V2First"),
         opts: [with_marshalers(join_marshalers(marshal_to_func(function(mutable enc: &jsontext::Encoder, v: boolean) -> Error {
-            return enc.write_token(jsontext::string("called"))
+            return enc.write_token(jsontext::string_val("called"))
         }), marshal_func(function(_: boolean) -> ([byte], Error) {
             panic("should not be called")
         })))],
@@ -3427,7 +3406,7 @@ export function test_marshal(mutable t: &testing::T) {
         want: "\"2000-01-01T00:00:00Z\"",
     }]
     for tt in tests {
-        t.run(tt.name.name, function(mutable t: &testing::T) {
+        t_1.run(tt.name.name, function(mutable t: &testing::T) {
             let mutable got: [byte] = nil
             let mutable got_err: Error = nil
             if tt.use_writer {
@@ -3441,16 +3420,16 @@ export function test_marshal(mutable t: &testing::T) {
                 ((&got) as &jsontext::Value).canonicalize()
             }
             if got as string != tt.want {
-                t.common.errorf("%s: Marshal output mismatch:\ngot  %s\nwant %s", tt.name.where, got, tt.want)
+                t.errorf("%s: Marshal output mismatch:\ngot  %s\nwant %s", tt.name.where, got, tt.want)
             }
             if not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("%s: Marshal error mismatch:\ngot  %v\nwant %v", tt.name.where, got_err, tt.want_err)
+                t.errorf("%s: Marshal error mismatch:\ngot  %v\nwant %v", tt.name.where, got_err, tt.want_err)
             }
         })
     }
 }
 
-export function test_unmarshal(mutable t: &testing::T) {
+export function test_unmarshal(mutable t_1: &testing::T) {
     let tests: [struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean }] = [struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } { name: jsontest::name("Nil"), in_buf: "null", want_err: eu(internal::err_non_nil_reference) }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("NilPointer"),
         in_buf: "null",
@@ -3669,7 +3648,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Bytes/ByteArray"),
         in_buf: "\"aGVsbG8=\"",
         in_val: &([byte; 5])::zero(),
-        want: addr(['h', 'e', 'l', 'l', 'o']),
+        want: addr(([byte; 5]) { 'h', 'e', 'l', 'l', 'o' }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray0/Valid"),
         in_buf: "\"\"",
@@ -3694,7 +3673,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Bytes/ByteArray1/Valid"),
         in_buf: "\"AQ==\"",
         in_val: &([byte; 1])::zero(),
-        want: addr([1]),
+        want: addr(([byte; 1]) { 1 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray1/Invalid"),
         in_buf: "\"$$==\"",
@@ -3714,13 +3693,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Bytes/ByteArray1/Overflow"),
         in_buf: "\"AQI=\"",
         in_val: &([byte; 1])::zero(),
-        want: addr([1]),
+        want: addr(([byte; 1]) { 1 }),
         want_err: eu(errors::new("decoded length of 2 mismatches array length of 1")).with_type('"', t<[byte; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray2/Valid"),
         in_buf: "\"AQI=\"",
         in_val: &([byte; 2])::zero(),
-        want: addr([1, 2]),
+        want: addr(([byte; 2]) { 1, 2 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray2/Invalid"),
         in_buf: "\"$$$=\"",
@@ -3734,31 +3713,31 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Bytes/ByteArray2/Underflow"),
         in_buf: "\"AQ==\"",
         in_val: &([byte; 2])::zero(),
-        want: addr([1, 0]),
+        want: addr(([byte; 2]) { 1, 0 }),
         want_err: eu(errors::new("decoded length of 1 mismatches array length of 2")).with_type('"', t<[byte; 2]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray2/Underflow/Allowed"),
         opts: [jsonflags::UNMARSHAL_ARRAY_FROM_ANY_LENGTH | 1],
         in_buf: "\"AQ==\"",
         in_val: &([byte; 2])::zero(),
-        want: addr([1, 0]),
+        want: addr(([byte; 2]) { 1, 0 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray2/Overflow"),
         in_buf: "\"AQID\"",
         in_val: &([byte; 2])::zero(),
-        want: addr([1, 2]),
+        want: addr(([byte; 2]) { 1, 2 }),
         want_err: eu(errors::new("decoded length of 3 mismatches array length of 2")).with_type('"', t<[byte; 2]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray2/Overflow/Allowed"),
         opts: [jsonflags::UNMARSHAL_ARRAY_FROM_ANY_LENGTH | 1],
         in_buf: "\"AQID\"",
         in_val: &([byte; 2])::zero(),
-        want: addr([1, 2]),
+        want: addr(([byte; 2]) { 1, 2 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray3/Valid"),
         in_buf: "\"AQID\"",
         in_val: &([byte; 3])::zero(),
-        want: addr([1, 2, 3]),
+        want: addr(([byte; 3]) { 1, 2, 3 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray3/Invalid"),
         in_buf: "\"$$$$\"",
@@ -3771,20 +3750,20 @@ export function test_unmarshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray3/Underflow"),
         in_buf: "\"AQI=\"",
-        in_val: addr([0xff, 0xff, 0xff]),
-        want: addr([1, 2, 0]),
+        in_val: addr(([byte; 3]) { 0xff, 0xff, 0xff }),
+        want: addr(([byte; 3]) { 1, 2, 0 }),
         want_err: eu(errors::new("decoded length of 2 mismatches array length of 3")).with_type('"', t<[byte; 3]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray3/Overflow"),
         in_buf: "\"AQIDAQ==\"",
         in_val: &([byte; 3])::zero(),
-        want: addr([1, 2, 3]),
+        want: addr(([byte; 3]) { 1, 2, 3 }),
         want_err: eu(errors::new("decoded length of 4 mismatches array length of 3")).with_type('"', t<[byte; 3]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray4/Valid"),
         in_buf: "\"AQIDBA==\"",
         in_val: &([byte; 4])::zero(),
-        want: addr([1, 2, 3, 4]),
+        want: addr(([byte; 4]) { 1, 2, 3, 4 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray4/Invalid"),
         in_buf: "\"$$$$$$==\"",
@@ -3798,19 +3777,19 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Bytes/ByteArray4/Underflow"),
         in_buf: "\"AQID\"",
         in_val: &([byte; 4])::zero(),
-        want: addr([1, 2, 3, 0]),
+        want: addr(([byte; 4]) { 1, 2, 3, 0 }),
         want_err: eu(errors::new("decoded length of 3 mismatches array length of 4")).with_type('"', t<[byte; 4]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/ByteArray4/Overflow"),
         in_buf: "\"AQIDBAU=\"",
         in_val: &([byte; 4])::zero(),
-        want: addr([1, 2, 3, 4]),
+        want: addr(([byte; 4]) { 1, 2, 3, 4 }),
         want_err: eu(errors::new("decoded length of 5 mismatches array length of 4")).with_type('"', t<[byte; 4]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/NamedByteArray"),
         in_buf: "[104,101,108,108,111]",
         in_val: &([NamedByte; 5])::zero(),
-        want: addr(['h', 'e', 'l', 'l', 'o']),
+        want: addr(([NamedByte; 5]) { 'h', 'e', 'l', 'l', 'o' }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Bytes/Valid/Denormalized"),
         in_buf: "\"AR==\"",
@@ -4623,7 +4602,7 @@ export function test_unmarshal(mutable t: &testing::T) {
                 slice_float: [3.14159],
             },
             slice: ["fizz", "buzz"],
-            array: ["goodbye"],
+            array: ([string; 1]) { "goodbye" },
             pointer: &StructAll {},
         }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
@@ -4646,7 +4625,7 @@ export function test_unmarshal(mutable t: &testing::T) {
                 slice_float: [3.14159],
             },
             slice: ["buzz", "fizz", "gizz"],
-            array: ["hello"],
+            array: ([string; 1]) { "hello" },
             pointer: &StructAll {},
             interface: { "k1": "v1" },
         }),
@@ -4676,7 +4655,7 @@ export function test_unmarshal(mutable t: &testing::T) {
                 slice_float: [3.14159],
             },
             slice: ["fizz", "buzz"],
-            array: ["goodbye"],
+            array: ([string; 1]) { "goodbye" },
             pointer: &StructAll {},
             interface: { "k1": "v1", "k2": "v2" },
         }),
@@ -4975,13 +4954,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         in_buf: "{\n\t\"Base16\": \"01020304\",\n\t\"Base32\": \"AEBAGBA=\",\n\t\"Base32Hex\": \"0410610=\",\n\t\"Base64\": \"AQIDBA==\",\n\t\"Base64URL\": \"AQIDBA==\",\n\t\"Array\": [1, 2, 3, 4],\n\t\"Default\": \"AQIDBA==\"\n}",
         in_val: &StructFormatArrayBytes {},
         want: addr(StructFormatArrayBytes {
-            base16: [1, 2, 3, 4],
-            base32: [1, 2, 3, 4],
-            base32_hex: [1, 2, 3, 4],
-            base64: [1, 2, 3, 4],
-            base64_url: [1, 2, 3, 4],
-            array: [1, 2, 3, 4],
-            default: [1, 2, 3, 4],
+            base16: ([byte; 4]) { 1, 2, 3, 4 },
+            base32: ([byte; 4]) { 1, 2, 3, 4 },
+            base32_hex: ([byte; 4]) { 1, 2, 3, 4 },
+            base64: ([byte; 4]) { 1, 2, 3, 4 },
+            base64_url: ([byte; 4]) { 1, 2, 3, 4 },
+            array: ([byte; 4]) { 1, 2, 3, 4 },
+            default: ([byte; 4]) { 1, 2, 3, 4 },
         }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/Format/ArrayBytes/Legacy"),
@@ -4989,13 +4968,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         in_buf: "{\n\t\"Base16\": \"01020304\",\n\t\"Base32\": \"AEBAGBA=\",\n\t\"Base32Hex\": \"0410610=\",\n\t\"Base64\": \"AQIDBA==\",\n\t\"Base64URL\": \"AQIDBA==\",\n\t\"Array\": [1, 2, 3, 4],\n\t\"Default\": [1, 2, 3, 4]\n}",
         in_val: &StructFormatArrayBytes {},
         want: addr(StructFormatArrayBytes {
-            base16: [1, 2, 3, 4],
-            base32: [1, 2, 3, 4],
-            base32_hex: [1, 2, 3, 4],
-            base64: [1, 2, 3, 4],
-            base64_url: [1, 2, 3, 4],
-            array: [1, 2, 3, 4],
-            default: [1, 2, 3, 4],
+            base16: ([byte; 4]) { 1, 2, 3, 4 },
+            base32: ([byte; 4]) { 1, 2, 3, 4 },
+            base32_hex: ([byte; 4]) { 1, 2, 3, 4 },
+            base64: ([byte; 4]) { 1, 2, 3, 4 },
+            base64_url: ([byte; 4]) { 1, 2, 3, 4 },
+            array: ([byte; 4]) { 1, 2, 3, 4 },
+            default: ([byte; 4]) { 1, 2, 3, 4 },
         }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/Format/Bytes/Array"),
@@ -5462,7 +5441,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Structs/EmbeddedFallback/MapStringAny/MergeN2/ObjectN1"),
         in_buf: "{\"A\":1,\"fizz\":\"buzz\",\"B\":2,\"foo\": [ 1 , 2 , 3 ]}",
         in_val: addr(StructEmbedMapStringAny { x: { "fizz": "wuzz" } }),
-        want: addr(StructEmbedMapStringAny { a: 1, x: { "fizz": "buzz", "foo": [1.0, 2.0, 3.0] }, b: 2 }),
+        want: addr(StructEmbedMapStringAny { a: 1, x: { "fizz": "buzz", "foo": JsonArray { 1.0, 2.0, 3.0 } }, b: 2 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/EmbeddedFallback/MapStringAny/MergeInvalidValue"),
         in_buf: "{\"A\":1,\"fizz\":nil,\"B\":2}",
@@ -5633,7 +5612,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Structs/EmbeddedFallback/MapNamedStringAny/MergeN2/ObjectN1"),
         in_buf: "{\"A\":1,\"fizz\":\"buzz\",\"B\":2,\"foo\": [ 1 , 2 , 3 ]}",
         in_val: addr(StructEmbedMapNamedStringAny { x: { "fizz": "wuzz" } }),
-        want: addr(StructEmbedMapNamedStringAny { a: 1, x: { "fizz": "buzz", "foo": [1.0, 2.0, 3.0] }, b: 2 }),
+        want: addr(StructEmbedMapNamedStringAny { a: 1, x: { "fizz": "buzz", "foo": JsonArray { 1.0, 2.0, 3.0 } }, b: 2 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/EmbeddedFallback/MapNamedStringAny/MergeInvalidValue"),
         in_buf: "{\"A\":1,\"fizz\":nil,\"B\":2}",
@@ -5859,7 +5838,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Structs/UnexportedEmbeddedStruct"),
         in_buf: "{\"Bool\":true,\"FizzBuzz\":5,\"Addr\":\"192.168.0.1\"}",
         in_val: addr(StructUnexportedEmbeddedStruct {}),
-        want: addr(StructUnexportedEmbeddedStruct { struct_omit_zero_all: StructOmitZeroAll { bool: true }, fizz_buzz: 5, struct_nested_addr: StructNestedAddr { addr: netip::addr_from4([192, 168, 0, 1]) } }),
+        want: addr(StructUnexportedEmbeddedStruct { struct_omit_zero_all: StructOmitZeroAll { bool: true }, fizz_buzz: 5, struct_nested_addr: StructNestedAddr { addr: netip::addr_from4(([byte; 4]) { 192, 168, 0, 1 }) } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/Nil"),
         in_buf: "{\"Bool\":true,\"FizzBuzz\":5}",
@@ -5873,8 +5852,8 @@ export function test_unmarshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/UnexportedEmbeddedStructPointer/Nil"),
         in_buf: "{\"Bool\":true,\"FizzBuzz\":10,\"Addr\":\"192.168.0.1\"}",
-        in_val: addr(StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll { int: 5 }, fizz_buzz: 5, struct_nested_addr: &StructNestedAddr { addr: netip::addr_from4([127, 0, 0, 1]) } }),
-        want: addr(StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll { bool: true, int: 5 }, fizz_buzz: 10, struct_nested_addr: &StructNestedAddr { addr: netip::addr_from4([192, 168, 0, 1]) } }),
+        in_val: addr(StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll { int: 5 }, fizz_buzz: 5, struct_nested_addr: &StructNestedAddr { addr: netip::addr_from4(([byte; 4]) { 127, 0, 0, 1 }) } }),
+        want: addr(StructUnexportedEmbeddedStructPointer { struct_omit_zero_all: &StructOmitZeroAll { bool: true, int: 5 }, fizz_buzz: 10, struct_nested_addr: &StructNestedAddr { addr: netip::addr_from4(([byte; 4]) { 192, 168, 0, 1 }) } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Structs/Unknown"),
         in_buf: "{\n\t\"object0\": {},\n\t\"object1\": {\"key1\": \"value\"},\n\t\"object2\": {\"key1\": \"value\", \"key2\": \"value\"},\n\t\"objects\": {\"\":{\"\":{\"\":{}}}},\n\t\"array0\": [],\n\t\"array1\": [\"value1\"],\n\t\"array2\": [\"value1\", \"value2\"],\n\t\"array\": [[[]]],\n\t\"scalars\": [null, false, true, \"string\", 12.345]\n}",
@@ -5970,43 +5949,43 @@ export function test_unmarshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Null"),
         in_buf: "null",
-        in_val: addr(["something"]),
+        in_val: addr(([string; 1]) { "something" }),
         want: addr(([string; 1])::zero()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Bool"),
         in_buf: "[true,false]",
         in_val: &([boolean; 2])::zero(),
-        want: addr([true, false]),
+        want: addr(([boolean; 2]) { true, false }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/String"),
         in_buf: "[\"hello\",\"goodbye\"]",
         in_val: &([string; 2])::zero(),
-        want: addr(["hello", "goodbye"]),
+        want: addr(([string; 2]) { "hello", "goodbye" }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Bytes"),
         in_buf: "[\"aGVsbG8=\",\"Z29vZGJ5ZQ==\"]",
         in_val: &([[byte]; 2])::zero(),
-        want: addr(["hello" as [byte], "goodbye" as [byte]]),
+        want: addr(([[byte]; 2]) { "hello" as [byte], "goodbye" as [byte] }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Int"),
         in_buf: "[-2,-1,0,1,2]",
         in_val: &([integer; 5])::zero(),
-        want: addr([-2, -1, 0, 1, 2]),
+        want: addr(([integer; 5]) { -2, -1, 0, 1, 2 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Uint"),
         in_buf: "[0,1,2,3,4]",
         in_val: &([uint; 5])::zero(),
-        want: addr([0, 1, 2, 3, 4]),
+        want: addr(([uint; 5]) { 0, 1, 2, 3, 4 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Float"),
         in_buf: "[3.14159,12.34]",
         in_val: &([float; 2])::zero(),
-        want: addr([3.14159, 12.34]),
+        want: addr(([float; 2]) { 3.14159, 12.34 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Merge"),
         in_buf: "[{\"k3\":\"v3\"},{\"k4\":\"v4\"}]",
-        in_val: addr([{ "k1": "v1" }, { "k2": "v2" }]),
-        want: addr([{ "k3": "v3" }, { "k4": "v4" }]),
+        in_val: addr(([{string: string}; 2]) { { "k1": "v1" }, { "k2": "v2" } }),
+        want: addr(([{string: string}; 2]) { { "k3": "v3" }, { "k4": "v4" } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/Channel"),
         in_buf: "[\"hello\"]",
@@ -6023,50 +6002,50 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Arrays/Invalid/Underflow/UnmarshalArrayFromAnyLength"),
         opts: [jsonflags::UNMARSHAL_ARRAY_FROM_ANY_LENGTH | 1],
         in_buf: "[-1,-2]",
-        in_val: addr([1, 2, 3, 4]),
-        want: addr([-1, -2, 0, 0]),
+        in_val: addr(([integer; 4]) { 1, 2, 3, 4 }),
+        want: addr(([integer; 4]) { -1, -2, 0, 0 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/Overflow"),
         in_buf: "[\"1\",\"2\"]",
         in_val: &([string; 1])::zero(),
-        want: addr(["1"]),
+        want: addr(([string; 1]) { "1" }),
         want_err: eu(err_array_overflow).with_pos("[\"1\",\"2\"", "").with_type(']', t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/Overflow/UnmarshalArrayFromAnyLength"),
         opts: [jsonflags::UNMARSHAL_ARRAY_FROM_ANY_LENGTH | 1],
         in_buf: "[-1,-2,-3,-4,-5,-6]",
-        in_val: addr([1, 2, 3, 4]),
-        want: addr([-1, -2, -3, -4]),
+        in_val: addr(([integer; 4]) { 1, 2, 3, 4 }),
+        want: addr(([integer; 4]) { -1, -2, -3, -4 }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/Bool"),
         in_buf: "true",
-        in_val: addr(["nochange"]),
-        want: addr(["nochange"]),
+        in_val: addr(([string; 1]) { "nochange" }),
+        want: addr(([string; 1]) { "nochange" }),
         want_err: eu(nil).with_type('t', t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/String"),
         in_buf: "\"\"",
-        in_val: addr(["nochange"]),
-        want: addr(["nochange"]),
+        in_val: addr(([string; 1]) { "nochange" }),
+        want: addr(([string; 1]) { "nochange" }),
         want_err: eu(nil).with_type('"', t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/Number"),
         in_buf: "0",
-        in_val: addr(["nochange"]),
-        want: addr(["nochange"]),
+        in_val: addr(([string; 1]) { "nochange" }),
+        want: addr(([string; 1]) { "nochange" }),
         want_err: eu(nil).with_type('0', t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/Invalid/Object"),
         in_buf: "{}",
-        in_val: addr(["nochange"]),
-        want: addr(["nochange"]),
+        in_val: addr(([string; 1]) { "nochange" }),
+        want: addr(([string; 1]) { "nochange" }),
         want_err: eu(nil).with_type('{', t<[string; 1]>()),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Arrays/IgnoreInvalidFormat"),
         opts: [invalid_format_option],
         in_buf: "[false,true]",
-        in_val: addr([true, false]),
-        want: addr([false, true]),
+        in_val: addr(([boolean; 2]) { true, false }),
+        want: addr(([boolean; 2]) { false, true }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Pointers/NullL0"),
         in_buf: "null",
@@ -6179,7 +6158,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         in_buf: "[\"v\"]",
         in_val: &any::zero(),
         want: function() -> any {
-            let mutable vi: any = ["v"]
+            let mutable vi: any = ([any]) { "v" }
             return &vi
         }(),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
@@ -6215,7 +6194,7 @@ export function test_unmarshal(mutable t: &testing::T) {
             return &vi
         }(),
         want: function() -> any {
-            let mutable vi: any = StructAll { string: "hello", array: ["goodbye"] }
+            let mutable vi: any = StructAll { string: "hello", array: ([string; 1]) { "goodbye" } }
             return &vi
         }(),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
@@ -6242,12 +6221,12 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Interfaces/Any"),
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: [nil, false, true, "", 0.0, ({string: any})::new(), []] }),
+        want: addr(struct { export x: any } { x: ([any]) { nil, false, true, "", 0.0, ({string: any})::new(), nil as [any] } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/Named"),
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: NamedAny } {},
-        want: addr(struct { export x: NamedAny } { x: [nil, false, true, "", 0.0, ({string: any})::new(), []] }),
+        want: addr(struct { export x: NamedAny } { x: ([any]) { nil, false, true, "", 0.0, ({string: any})::new(), nil as [any] } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/Stringified"),
         opts: [stringify_numbers(true)],
@@ -6271,7 +6250,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         }))],
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: [nil, true, false, "", 0.0, ({string: any})::new(), []] }),
+        want: addr(struct { export x: any } { x: ([any]) { nil, true, false, "", 0.0, ({string: any})::new(), nil as [any] } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/UnmarshalFunc/String"),
         opts: [with_unmarshalers(unmarshal_func(function(b: [byte], mutable v: &string) -> Error {
@@ -6280,7 +6259,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         }))],
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: [nil, false, true, "called", 0.0, ({string: any})::new(), []] }),
+        want: addr(struct { export x: any } { x: ([any]) { nil, false, true, "called", 0.0, ({string: any})::new(), nil as [any] } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/UnmarshalFunc/Float64"),
         opts: [with_unmarshalers(unmarshal_func(function(b: [byte], mutable v: &float) -> Error {
@@ -6289,7 +6268,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         }))],
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: [nil, false, true, "", 3.14159, ({string: any})::new(), []] }),
+        want: addr(struct { export x: any } { x: ([any]) { nil, false, true, "", 3.14159, ({string: any})::new(), nil as [any] } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/UnmarshalFunc/MapStringAny"),
         opts: [with_unmarshalers(unmarshal_func(function(b: [byte], mutable v: &{string: any}) -> Error {
@@ -6298,7 +6277,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         }))],
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: [nil, false, true, "", 0.0, { "called": nil }, []] }),
+        want: addr(struct { export x: any } { x: ([any]) { nil, false, true, "", 0.0, { "called": nil }, nil as [any] } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/UnmarshalFunc/SliceAny"),
         opts: [with_unmarshalers(unmarshal_func(function(b: [byte], mutable v: &[any]) -> Error {
@@ -6307,7 +6286,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         }))],
         in_buf: "{\"X\":[null,false,true,\"\",0,{},[]]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: ["called"] }),
+        want: addr(struct { export x: any } { x: ([any]) { "called" } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Interfaces/Any/Maps/NonEmpty"),
         in_buf: "{\"X\":{\"fizz\":\"buzz\"}}",
@@ -6330,7 +6309,7 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Interfaces/Any/Slices/NonEmpty"),
         in_buf: "{\"X\":[\"fizz\",\"buzz\"]}",
         in_val: &struct { export x: any } {},
-        want: addr(struct { export x: any } { x: ["fizz", "buzz"] }),
+        want: addr(struct { export x: any } { x: ([any]) { "fizz", "buzz" } }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Methods/NilPointer/Null"),
         in_buf: "{\"X\":null}",
@@ -6575,13 +6554,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Functions/NamedString/V2/Match"),
         opts: [with_unmarshalers(unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &NamedString_inner) -> Error {
             {
-                let (t, err) = dec.read_token()
+                let (t_1, err) = dec.read_token()
                 when {
                     err != nil => {
                         return err
                     }
-                    t.string() != "" => {
-                        return fmt::errorf("got %q, want %q", t, "")
+                    t_1.string() != "" => {
+                        return fmt::errorf("got %q, want %q", t_1, "")
                     }
                 }
             }
@@ -6719,13 +6698,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Functions/Map/Key/NoCaseString/V2"),
         opts: [with_unmarshalers(unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &NocaseString) -> Error {
             {
-                let (t, err) = dec.read_token()
+                let (t_1, err) = dec.read_token()
                 when {
                     err != nil => {
                         return err
                     }
-                    t.string() != "hello" => {
-                        return fmt::errorf("got %q, want %q", t, "hello")
+                    t_1.string() != "hello" => {
+                        return fmt::errorf("got %q, want %q", t_1, "hello")
                     }
                 }
             }
@@ -6800,13 +6779,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Functions/Map/Value/NoCaseString/V2"),
         opts: [with_unmarshalers(unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &NocaseString) -> Error {
             {
-                let (t, err) = dec.read_token()
+                let (t_1, err) = dec.read_token()
                 when {
                     err != nil => {
                         return err
                     }
-                    t.string() != "world" => {
-                        return fmt::errorf("got %q, want %q", t, "world")
+                    t_1.string() != "world" => {
+                        return fmt::errorf("got %q, want %q", t_1, "world")
                     }
                 }
             }
@@ -6852,13 +6831,13 @@ export function test_unmarshal(mutable t: &testing::T) {
             return nil
         }), unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &[byte]) -> Error {
             {
-                let (t, err) = dec.read_token()
+                let (t_1, err) = dec.read_token()
                 when {
                     err != nil => {
                         return err
                     }
-                    t.string() != "called3" => {
-                        return fmt::errorf("got %q, want %q", t, "called3")
+                    t_1.string() != "called3" => {
+                        return fmt::errorf("got %q, want %q", t_1, "called3")
                     }
                 }
             }
@@ -6909,12 +6888,12 @@ export function test_unmarshal(mutable t: &testing::T) {
         }))],
         in_buf: "[\"hello\",\"World\"]",
         in_val: addr(([string; 2])::zero()),
-        want: addr(["HELLO", "WORLD"]),
+        want: addr(([string; 2]) { "HELLO", "WORLD" }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Functions/Pointer/Nil"),
         opts: [with_unmarshalers(unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &string) -> Error {
-            let (t, err) = dec.read_token()
-            *v = strings::to_upper(t.string())
+            let (t_1, err) = dec.read_token()
+            *v = strings::to_upper(t_1.string())
             return err
         }))],
         in_buf: "{\"X\":\"hello\"}",
@@ -6923,8 +6902,8 @@ export function test_unmarshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Functions/Pointer/NonNil"),
         opts: [with_unmarshalers(unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &string) -> Error {
-            let (t, err) = dec.read_token()
-            *v = strings::to_upper(t.string())
+            let (t_1, err) = dec.read_token()
+            *v = strings::to_upper(t_1.string())
             return err
         }))],
         in_buf: "{\"X\":\"hello\"}",
@@ -6942,7 +6921,7 @@ export function test_unmarshal(mutable t: &testing::T) {
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Functions/Interface/NetIP"),
         opts: [with_unmarshalers(unmarshal_from_func(function(dec: &jsontext::Decoder, mutable v: &fmt::Stringer) -> Error {
-            *v = []
+            *v = nil as net::IP
             return errors::err_unsupported
         }))],
         in_buf: "{\"X\":\"1.1.1.1\"}",
@@ -7188,13 +7167,7 @@ export function test_unmarshal(mutable t: &testing::T) {
             }), any_unmarshaler, pointer_any_unmarshaler, named_any_unmarshaler, pointer_named_any_unmarshaler, stringer_unmarshaler, pointer_stringer_unmarshaler, pointer_value_stringer_unmarshaler, pointer_pointer_stringer_unmarshaler, last_unmarshaler)
         }())],
         in_buf: "[null,{},{},{},{},{},{},{},{},{},{},{},{},\"LAST\"]",
-        in_val: addr([
-            nil, ValueStringer {}, nil as &ValueStringer, addr(ValueStringer {}),
-            nil as &&ValueStringer, addr(nil as &ValueStringer), addr(addr(ValueStringer {})),
-            PointerStringer {}, nil as &PointerStringer, addr(PointerStringer {}),
-            nil as &&PointerStringer, addr(nil as &PointerStringer), addr(addr(PointerStringer {})),
-            "LAST"
-        ]),
+        in_val: addr(([any; 14]) { nil, ValueStringer {}, nil as &ValueStringer, addr(ValueStringer {}), nil as &&ValueStringer, addr(nil as &ValueStringer), addr(addr(ValueStringer {})), PointerStringer {}, nil as &PointerStringer, addr(PointerStringer {}), nil as &&PointerStringer, addr(nil as &PointerStringer), addr(addr(PointerStringer {})), "LAST" }),
     }, struct { name: jsontest::CaseName, opts: [Options], in_buf: string, in_val: any, want: any, want_err: Error, skip: boolean } {
         name: jsontest::name("Functions/Precedence/V1First"),
         opts: [with_unmarshalers(join_unmarshalers(unmarshal_func(function(b: [byte], mutable v: &string) -> Error {
@@ -7213,13 +7186,13 @@ export function test_unmarshal(mutable t: &testing::T) {
         name: jsontest::name("Functions/Precedence/V2First"),
         opts: [with_unmarshalers(join_unmarshalers(unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable v: &string) -> Error {
             {
-                let (t, err) = dec.read_token()
+                let (t_1, err) = dec.read_token()
                 when {
                     err != nil => {
                         return err
                     }
-                    t.string() != "called" => {
-                        return fmt::errorf("got %q, want %q", t, "called")
+                    t_1.string() != "called" => {
+                        return fmt::errorf("got %q, want %q", t_1, "called")
                     }
                 }
             }
@@ -7572,14 +7545,14 @@ export function test_unmarshal(mutable t: &testing::T) {
         if tt.skip {
             continue
         }
-        t.run(tt.name.name, function(mutable t: &testing::T) {
+        t_1.run(tt.name.name, function(mutable t: &testing::T) {
             let got = tt.in_val
             let got_err = unmarshal(tt.in_buf as [byte], got, tt.opts...)
             if not reflect::deep_equal(got, tt.want) and tt.want != nil {
-                t.common.errorf("%s: Unmarshal output mismatch:\ngot  %v\nwant %v", tt.name.where, got, tt.want)
+                t.errorf("%s: Unmarshal output mismatch:\ngot  %v\nwant %v", tt.name.where, got, tt.want)
             }
             if not reflect::deep_equal(got_err, tt.want_err) {
-                t.common.errorf("%s: Unmarshal error mismatch:\ngot  %v\nwant %v", tt.name.where, got_err, tt.want_err)
+                t.errorf("%s: Unmarshal error mismatch:\ngot  %v\nwant %v", tt.name.where, got_err, tt.want_err)
             }
         })
     }
@@ -7593,17 +7566,17 @@ export function test_marshal_invalid_namespace(mutable t: &testing::T) {
             {
                 let err = marshal_encode(enc, tt.val)
                 if err == nil {
-                    t.common.fatalf("%s: MarshalEncode error is nil, want non-nil", tt.name.where)
+                    t.fatalf("%s: MarshalEncode error is nil, want non-nil", tt.name.where)
                 }
             }
             for tok in [
-                jsontext::null, jsontext::string(""), jsontext::int(0), jsontext::begin_object,
+                jsontext::null, jsontext::string_val(""), jsontext::int_val(0), jsontext::begin_object,
                 jsontext::end_object, jsontext::begin_array, jsontext::end_array
             ] {
                 {
                     let err = enc.write_token(tok)
                     if err == nil {
-                        t.common.fatalf("%s: WriteToken error is nil, want non-nil", tt.name.where)
+                        t.fatalf("%s: WriteToken error is nil, want non-nil", tt.name.where)
                     }
                 }
             }
@@ -7611,7 +7584,7 @@ export function test_marshal_invalid_namespace(mutable t: &testing::T) {
                 {
                     let err = enc.write_value(val as [byte])
                     if err == nil {
-                        t.common.fatalf("%s: WriteToken error is nil, want non-nil", tt.name.where)
+                        t.fatalf("%s: WriteToken error is nil, want non-nil", tt.name.where)
                     }
                 }
             }
@@ -7627,14 +7600,14 @@ export function test_marshal_encode_invalid_namespace_at_name(mutable t: &testin
     {
         let err = marshal_encode(enc, { "\xde\xad\xbe\xef": 0 })
         if err == nil {
-            t.common.fatal("MarshalEncode error is nil, want non-nil")
+            t.fatal("MarshalEncode error is nil, want non-nil")
         }
     }
     let mutable serr: &jsontext::SyntacticError = nil
     {
         let err = marshal_encode(enc, 0)
         if not errors::as(err, &serr) or serr.err == nil {
-            t.common.fatalf("MarshalEncode error = %v, want *jsontext.SyntacticError wrapping a non-nil error", err)
+            t.fatalf("MarshalEncode error = %v, want *jsontext.SyntacticError wrapping a non-nil error", err)
         }
     }
 }
@@ -7647,19 +7620,19 @@ export function test_unmarshal_invalid_namespace(mutable t: &testing::T) {
             {
                 let err = unmarshal_decode(dec, tt.val)
                 if err == nil {
-                    t.common.fatalf("%s: UnmarshalDecode error is nil, want non-nil", tt.name.where)
+                    t.fatalf("%s: UnmarshalDecode error is nil, want non-nil", tt.name.where)
                 }
             }
             {
                 let (_, err) = dec.read_token()
                 if err == nil {
-                    t.common.fatalf("%s: ReadToken error is nil, want non-nil", tt.name.where)
+                    t.fatalf("%s: ReadToken error is nil, want non-nil", tt.name.where)
                 }
             }
             {
                 let (_, err) = dec.read_value()
                 if err == nil {
-                    t.common.fatalf("%s: ReadValue error is nil, want non-nil", tt.name.where)
+                    t.fatalf("%s: ReadValue error is nil, want non-nil", tt.name.where)
                 }
             }
         })
@@ -7673,12 +7646,12 @@ export function test_unmarshal_reuse(mutable t: &testing::T) {
         {
             let err = unmarshal("\"AQID\"" as [byte], &in)
             if err != nil {
-                t.common.fatalf("Unmarshal error: %v", err)
+                t.fatalf("Unmarshal error: %v", err)
             }
         }
         let got = &in[0]
         if got != want {
-            t.common.errorf("input buffer was not reused")
+            t.errorf("input buffer was not reused")
         }
     })
     t.run("Slices", function(mutable t: &testing::T) {
@@ -7687,12 +7660,12 @@ export function test_unmarshal_reuse(mutable t: &testing::T) {
         {
             let err = unmarshal("[0,1,2]" as [byte], &in)
             if err != nil {
-                t.common.fatalf("Unmarshal error: %v", err)
+                t.fatalf("Unmarshal error: %v", err)
             }
         }
         let got = &in[0]
         if got != want {
-            t.common.errorf("input slice was not reused")
+            t.errorf("input slice was not reused")
         }
     })
     t.run("Maps", function(mutable t: &testing::T) {
@@ -7701,12 +7674,12 @@ export function test_unmarshal_reuse(mutable t: &testing::T) {
         {
             let err = unmarshal("{\"key\":\"value\"}" as [byte], &in)
             if err != nil {
-                t.common.fatalf("Unmarshal error: %v", err)
+                t.fatalf("Unmarshal error: %v", err)
             }
         }
         let got = reflect::value_of(in).pointer()
         if got != want {
-            t.common.errorf("input map was not reused")
+            t.errorf("input map was not reused")
         }
     })
     t.run("Pointers", function(mutable t: &testing::T) {
@@ -7715,12 +7688,12 @@ export function test_unmarshal_reuse(mutable t: &testing::T) {
         {
             let err = unmarshal("\"goodbye\"" as [byte], &in)
             if err != nil {
-                t.common.fatalf("Unmarshal error: %v", err)
+                t.fatalf("Unmarshal error: %v", err)
             }
         }
         let got = **in
         if got != want {
-            t.common.errorf("input pointer was not reused")
+            t.errorf("input pointer was not reused")
         }
     })
 }
@@ -7751,23 +7724,23 @@ export function test_unmarshal_eof(mutable t: &testing::T) {
             {
                 let got_err = unmarshal(in as [byte], new_out(), opts)
                 if not errors::is(got_err, want_err) {
-                    t.common.errorf("Unmarshal = %v, want %v", got_err, want_err)
+                    t.errorf("Unmarshal = %v, want %v", got_err, want_err)
                 }
             }
             {
                 let got_err = unmarshal_read(strings::new_reader(in), new_out(), opts)
                 if not errors::is(got_err, want_err) {
-                    t.common.errorf("Unmarshal = %v, want %v", got_err, want_err)
+                    t.errorf("Unmarshal = %v, want %v", got_err, want_err)
                 }
             }
             {
                 let got_err = unmarshal_decode(jsontext::new_decoder(strings::new_reader(in)), new_out(), opts)
                 when {
                     in != "" and not errors::is(got_err, want_err) => {
-                        t.common.errorf("Unmarshal = %v, want %v", got_err, want_err)
+                        t.errorf("Unmarshal = %v, want %v", got_err, want_err)
                     }
                     in == "" and got_err != io::eof => {
-                        t.common.errorf("Unmarshal = %v, want %v", got_err, io::eof)
+                        t.errorf("Unmarshal = %v, want %v", got_err, io::eof)
                     }
                 }
             }
@@ -7789,7 +7762,7 @@ export function (f: WriterFunc).write(b: [byte]) -> (integer, Error) {
 
 export function test_coder_buffer_growth(mutable t: &testing::T) {
     let check_growth = function(ns: [integer]) {
-        t.common.helper()
+        t.helper()
         let mutable sum_bytes: float = 0.0
         let mutable sum_rates: float = 0.0
         let mutable num_grows: float = 0.0
@@ -7804,7 +7777,7 @@ export function test_coder_buffer_growth(mutable t: &testing::T) {
                     prev = n
                 }
                 if n > 1 << 20 {
-                    t.common.fatalf("single Read/Write too large: %d", n)
+                    t.fatalf("single Read/Write too large: %d", n)
                 }
                 sum_bytes += n as float
                 i += 1
@@ -7813,17 +7786,17 @@ export function test_coder_buffer_growth(mutable t: &testing::T) {
         {
             let mean = sum_bytes / (ns.length() as float)
             if mean < 1 << 10 {
-                t.common.fatalf("average Read/Write too small: %0.1f", mean)
+                t.fatalf("average Read/Write too small: %0.1f", mean)
             }
         }
         {
             let mean = sum_rates / num_grows
             when {
                 mean < 1.25 => {
-                    t.common.fatalf("average growth rate too slow: %0.3f", mean)
+                    t.fatalf("average growth rate too slow: %0.3f", mean)
                 }
                 mean > 2.00 => {
-                    t.common.fatalf("average growth rate too fast: %0.3f", mean)
+                    t.fatalf("average growth rate too fast: %0.3f", mean)
                 }
             }
         }
@@ -7837,7 +7810,7 @@ export function test_coder_buffer_growth(mutable t: &testing::T) {
             return (n, err)
         } as WriterFunc, ([struct {}])::with_length(1e6))
         if err != nil {
-            t.common.fatalf("MarshalWrite error: %v", err)
+            t.fatalf("MarshalWrite error: %v", err)
         }
     }
     check_growth(write_sizes)
@@ -7849,7 +7822,7 @@ export function test_coder_buffer_growth(mutable t: &testing::T) {
             return (n, err)
         } as ReaderFunc, &([struct {}])::zero())
         if err != nil {
-            t.common.fatalf("UnmarshalRead error: %v", err)
+            t.fatalf("UnmarshalRead error: %v", err)
         }
     }
     check_growth(read_sizes)
@@ -7876,25 +7849,28 @@ export function test_uint_set(mutable t: &testing::T) {
     ]
     let mutable us = UintSet {}
     for (i, op) in ops {
-        when op is {
-            Has as op => {
-                {
-                    let got = us.has(op.in)
-                    if got != op.want {
-                        t.common.fatalf("%d: uintSet.has(%v) = %v, want %v", i, op.in, got, op.want)
+        {
+            let op = op
+            when op is {
+                Has as op => {
+                    {
+                        let got = us.has(op.in)
+                        if got != op.want {
+                            t.fatalf("%d: uintSet.has(%v) = %v, want %v", i, op.in, got, op.want)
+                        }
                     }
                 }
-            }
-            Insert as op => {
-                {
-                    let got = us.insert(op.in)
-                    if got != op.want {
-                        t.common.fatalf("%d: uintSet.insert(%v) = %v, want %v", i, op.in, got, op.want)
+                Insert as op => {
+                    {
+                        let got = us.insert(op.in)
+                        if got != op.want {
+                            t.fatalf("%d: uintSet.insert(%v) = %v, want %v", i, op.in, got, op.want)
+                        }
                     }
                 }
-            }
-            _ => {
-                panic(fmt::sprintf("unknown operation: %T", op))
+                _ => {
+                    panic(fmt::sprintf("unknown operation: %T", op))
+                }
             }
         }
     }
@@ -7909,7 +7885,7 @@ export function test_unmarshal_decode_options(mutable t: &testing::T) {
         {
             let (v, _) = get_option(opts, jsontext::allow_invalid_utf8)
             if not v {
-                t.common.errorf("nested Options.AllowInvalidUTF8 = false, want true")
+                t.errorf("nested Options.AllowInvalidUTF8 = false, want true")
             }
         }
         called_funcs += 1
@@ -7919,44 +7895,44 @@ export function test_unmarshal_decode_options(mutable t: &testing::T) {
     {
         let err = unmarshal_decode(dec, &string::zero())
         if err != nil {
-            t.common.fatalf("UnmarshalDecode: %v", err)
+            t.fatalf("UnmarshalDecode: %v", err)
         }
     }
     if called_funcs != 1 {
-        t.common.fatalf("calledFuncs = %d, want 1", called_funcs)
+        t.fatalf("calledFuncs = %d, want 1", called_funcs)
     }
     {
         let err = unmarshal_decode(dec, &string::zero(), called_options)
         if err != nil {
-            t.common.fatalf("UnmarshalDecode: %v", err)
+            t.fatalf("UnmarshalDecode: %v", err)
         }
     }
     if called_funcs != 2 {
-        t.common.fatalf("calledFuncs = %d, want 2", called_funcs)
+        t.fatalf("calledFuncs = %d, want 2", called_funcs)
     }
     {
         let err = unmarshal_decode(dec, &string::zero(), jsontext::allow_invalid_utf8(false), with_unmarshalers(nil))
         if not errors::is(err, jsonwire::err_invalid_utf8) {
-            t.common.fatalf("UnmarshalDecode = %v, want %v", err, jsonwire::err_invalid_utf8)
+            t.fatalf("UnmarshalDecode = %v, want %v", err, jsonwire::err_invalid_utf8)
         }
     }
     {
         let err = unmarshal_decode(dec, &string::zero(), with_unmarshalers(nil))
         if err != nil {
-            t.common.fatalf("UnmarshalDecode: %v", err)
+            t.fatalf("UnmarshalDecode: %v", err)
         }
     }
     if called_funcs != 2 {
-        t.common.fatalf("calledFuncs = %d, want 2", called_funcs)
+        t.fatalf("calledFuncs = %d, want 2", called_funcs)
     }
     {
         let err = unmarshal_decode(dec, &string::zero())
         if err != nil {
-            t.common.fatalf("UnmarshalDecode: %v", err)
+            t.fatalf("UnmarshalDecode: %v", err)
         }
     }
     if called_funcs != 3 {
-        t.common.fatalf("calledFuncs = %d, want 3", called_funcs)
+        t.fatalf("calledFuncs = %d, want 3", called_funcs)
     }
     {
         let err = unmarshal_decode(dec, &string::zero(), join_options(with_unmarshalers(unmarshal_from_func(function(_: &jsontext::Decoder, _: any) -> Error {
@@ -7964,25 +7940,25 @@ export function test_unmarshal_decode_options(mutable t: &testing::T) {
             {
                 let (v, _) = get_option(opts, jsontext::allow_invalid_utf8)
                 if not v {
-                    t.common.errorf("nested Options.AllowInvalidUTF8 = false, want true")
+                    t.errorf("nested Options.AllowInvalidUTF8 = false, want true")
                 }
             }
             called_funcs = math::MAX_INT
             return errors::err_unsupported
         }))))
         if err != nil {
-            t.common.fatalf("UnmarshalDecode: %v", err)
+            t.fatalf("UnmarshalDecode: %v", err)
         }
     }
     if called_funcs != math::MAX_INT {
-        t.common.fatalf("calledFuncs = %d, want %d", called_funcs, math::MAX_INT)
+        t.fatalf("calledFuncs = %d, want %d", called_funcs, math::MAX_INT)
     }
     let opts = dec.options()
     dec.reset(in, jsontext::allow_invalid_utf8(false), opts)
     {
         let (v, _) = get_option(dec.options(), jsontext::allow_invalid_utf8)
         if v == false {
-            t.common.errorf("Options.AllowInvalidUTF8 = false, want true")
+            t.errorf("Options.AllowInvalidUTF8 = false, want true")
         }
     }
     {
@@ -7990,40 +7966,40 @@ export function test_unmarshal_decode_options(mutable t: &testing::T) {
         {
             let (tok, err) = dec2.read_token()
             if tok.kind() != '{' or err != nil {
-                t.common.fatalf("ReadToken = (%v, %v), want ('{', nil)", tok.kind(), err)
+                t.fatalf("ReadToken = (%v, %v), want ('{', nil)", tok.kind(), err)
             }
         }
         let mutable name: string = ""
         {
             let err = unmarshal_decode(dec2, &name, jsontext::allow_duplicate_names(true))
             if not errors::is(err, err_changing_duplicate_names) {
-                t.common.errorf("UnmarshalDecode(name) = %v, want %v", err, err_changing_duplicate_names)
+                t.errorf("UnmarshalDecode(name) = %v, want %v", err, err_changing_duplicate_names)
             }
         }
         {
             let err = unmarshal_decode(dec2, &name, jsontext::allow_invalid_utf8(true))
             if not errors::is(err, err_changing_invalid_utf8) {
-                t.common.errorf("UnmarshalDecode(name) = %v, want %v", err, err_changing_invalid_utf8)
+                t.errorf("UnmarshalDecode(name) = %v, want %v", err, err_changing_invalid_utf8)
             }
         }
         {
             let err = unmarshal_decode(dec2, &name, jsontext::allow_duplicate_names(false))
             if err != nil {
-                t.common.errorf("UnmarshalDecode(name) = %v, want nil", err)
+                t.errorf("UnmarshalDecode(name) = %v, want nil", err)
             } else if name != "name" {
-                t.common.errorf("UnmarshalDecode(name) = %q, want %q", name, "name")
+                t.errorf("UnmarshalDecode(name) = %q, want %q", name, "name")
             }
         }
         let mutable value: jsontext::Value = nil
         {
             let err = unmarshal_decode(dec2, &value, jsontext::allow_duplicate_names(true))
             if err != nil {
-                t.common.errorf("UnmarshalDecode(value) = %v, want nil", err)
+                t.errorf("UnmarshalDecode(value) = %v, want nil", err)
             }
         }
         const WANT = "{\"dupe\":\"value\",\"dupe\":\"value\"}"
         if value as string != WANT as string {
-            t.common.errorf("UnmarshalDecode(value) = %s, want %s", value, WANT)
+            t.errorf("UnmarshalDecode(value) = %s, want %s", value, WANT)
         }
     }
 }
@@ -8048,7 +8024,7 @@ export function test_unmarshal_decode_stream(mutable t: &testing::T) {
         struct { in: string, want: [any], err: Error } { in: "nul", err: &jsontext::SyntacticError { byte_offset: len64("nul"), err: io::err_unexpected_eof } },
         struct { in: string, want: [any], err: Error } { in: "fal ", err: &jsontext::SyntacticError { byte_offset: len64("fal"), err: jsonwire::new_invalid_character_error(" ", "in literal false (expecting 's')") } },
         struct { in: string, want: [any], err: Error } { in: "false", want: [false], err: io::eof },
-        struct { in: string, want: [any], err: Error } { in: "false0.0[]null", want: [false, 0.0, [], nil], err: io::eof }
+        struct { in: string, want: [any], err: Error } { in: "false0.0[]null", want: [false, 0.0, nil as [any], nil], err: io::eof }
     ]
     for tt in tests {
         let d = jsontext::new_decoder(strings::new_reader(tt.in))
@@ -8059,7 +8035,7 @@ export function test_unmarshal_decode_stream(mutable t: &testing::T) {
                 let err = unmarshal_decode(d, &v)
                 if err != nil {
                     if not reflect::deep_equal(err, tt.err) {
-                        t.common.errorf("`%s`: UnmarshalDecode error = %v, want %v", tt.in, err, tt.err)
+                        t.errorf("`%s`: UnmarshalDecode error = %v, want %v", tt.in, err, tt.err)
                     }
                     break
                 }
@@ -8067,7 +8043,7 @@ export function test_unmarshal_decode_stream(mutable t: &testing::T) {
             got = got.appending(v)
         }
         if not reflect::deep_equal(got, tt.want) {
-            t.common.errorf("`%s`: UnmarshalDecode = %v, want %v", tt.in, got, tt.want)
+            t.errorf("`%s`: UnmarshalDecode = %v, want %v", tt.in, got, tt.want)
         }
     }
 }
@@ -8104,7 +8080,7 @@ export function test_marshal_encode_options(mutable t: &testing::T) {
         {
             let (v, _) = get_option(opts, jsontext::allow_invalid_utf8)
             if not v {
-                t.common.errorf("nested Options.AllowInvalidUTF8 = false, want true")
+                t.errorf("nested Options.AllowInvalidUTF8 = false, want true")
             }
         }
         called_funcs += 1
@@ -8114,44 +8090,44 @@ export function test_marshal_encode_options(mutable t: &testing::T) {
     {
         let err = marshal_encode(enc, "\xde\xad\xbe\xef")
         if err != nil {
-            t.common.fatalf("MarshalEncode: %v", err)
+            t.fatalf("MarshalEncode: %v", err)
         }
     }
     if called_funcs != 1 {
-        t.common.fatalf("calledFuncs = %d, want 1", called_funcs)
+        t.fatalf("calledFuncs = %d, want 1", called_funcs)
     }
     {
         let err = marshal_encode(enc, "\xde\xad\xbe\xef", called_options)
         if err != nil {
-            t.common.fatalf("MarshalEncode: %v", err)
+            t.fatalf("MarshalEncode: %v", err)
         }
     }
     if called_funcs != 2 {
-        t.common.fatalf("calledFuncs = %d, want 2", called_funcs)
+        t.fatalf("calledFuncs = %d, want 2", called_funcs)
     }
     {
         let err = marshal_encode(enc, "\xde\xad\xbe\xef", jsontext::allow_invalid_utf8(false), with_marshalers(nil))
         if not errors::is(err, jsonwire::err_invalid_utf8) {
-            t.common.fatalf("MarshalEncode = %v, want %v", err, jsonwire::err_invalid_utf8)
+            t.fatalf("MarshalEncode = %v, want %v", err, jsonwire::err_invalid_utf8)
         }
     }
     {
         let err = marshal_encode(enc, "\xde\xad\xbe\xef", with_marshalers(nil))
         if err != nil {
-            t.common.fatalf("MarshalEncode: %v", err)
+            t.fatalf("MarshalEncode: %v", err)
         }
     }
     if called_funcs != 2 {
-        t.common.fatalf("calledFuncs = %d, want 2", called_funcs)
+        t.fatalf("calledFuncs = %d, want 2", called_funcs)
     }
     {
         let err = marshal_encode(enc, "\xde\xad\xbe\xef")
         if err != nil {
-            t.common.fatalf("MarshalEncode: %v", err)
+            t.fatalf("MarshalEncode: %v", err)
         }
     }
     if called_funcs != 3 {
-        t.common.fatalf("calledFuncs = %d, want 3", called_funcs)
+        t.fatalf("calledFuncs = %d, want 3", called_funcs)
     }
     {
         let err = marshal_encode(enc, "\xde\xad\xbe\xef", join_options(with_marshalers(marshal_to_func(function(mutable enc: &jsontext::Encoder, _: any) -> Error {
@@ -8159,28 +8135,28 @@ export function test_marshal_encode_options(mutable t: &testing::T) {
             {
                 let (v, _) = get_option(opts, jsontext::allow_invalid_utf8)
                 if not v {
-                    t.common.errorf("nested Options.AllowInvalidUTF8 = false, want true")
+                    t.errorf("nested Options.AllowInvalidUTF8 = false, want true")
                 }
             }
             called_funcs = math::MAX_INT
             return errors::err_unsupported
         }))))
         if err != nil {
-            t.common.fatalf("MarshalEncode: %v", err)
+            t.fatalf("MarshalEncode: %v", err)
         }
     }
     if called_funcs != math::MAX_INT {
-        t.common.fatalf("calledFuncs = %d, want %d", called_funcs, math::MAX_INT)
+        t.fatalf("calledFuncs = %d, want %d", called_funcs, math::MAX_INT)
     }
     if out.string() != strings::repeat("\"\xde\xad\ufffd\ufffd\"\n", 5) {
-        t.common.fatalf("output mismatch:\n\tgot:  %s\n\twant: %s", out.string(), strings::repeat("\"\xde\xad\xbe\xef\"\n", 5))
+        t.fatalf("output mismatch:\n\tgot:  %s\n\twant: %s", out.string(), strings::repeat("\"\xde\xad\xbe\xef\"\n", 5))
     }
     let opts = enc.options()
     enc.reset(out, jsontext::allow_invalid_utf8(false), opts)
     {
         let (v, _) = get_option(enc.options(), jsontext::allow_invalid_utf8)
         if v == false {
-            t.common.errorf("Options.AllowInvalidUTF8 = false, want true")
+            t.errorf("Options.AllowInvalidUTF8 = false, want true")
         }
     }
     {
@@ -8189,55 +8165,55 @@ export function test_marshal_encode_options(mutable t: &testing::T) {
         {
             let err = enc2.write_token(jsontext::begin_object)
             if err != nil {
-                t.common.fatalf("WriteToken(BeginObject) = %v, want nil", err)
+                t.fatalf("WriteToken(BeginObject) = %v, want nil", err)
             }
         }
         {
             let err = marshal_encode(enc2, "name", jsontext::allow_duplicate_names(true))
             if not errors::is(err, err_changing_duplicate_names) {
-                t.common.errorf("MarshalEncode(name) = %v, want %v", err, err_changing_duplicate_names)
+                t.errorf("MarshalEncode(name) = %v, want %v", err, err_changing_duplicate_names)
             }
         }
         {
             let err = marshal_encode(enc2, "name", jsontext::allow_invalid_utf8(true))
             if not errors::is(err, err_changing_invalid_utf8) {
-                t.common.errorf("MarshalEncode(name) = %v, want %v", err, err_changing_invalid_utf8)
+                t.errorf("MarshalEncode(name) = %v, want %v", err, err_changing_invalid_utf8)
             }
         }
         {
             let err = marshal_encode(enc2, "name", jsontext::allow_duplicate_names(false))
             if err != nil {
-                t.common.errorf("MarshalEncode(name) = %v, want nil", err)
+                t.errorf("MarshalEncode(name) = %v, want nil", err)
             }
         }
         {
             let err = marshal_encode(enc2, "{\"dupe\":\"value\",\"dupe\":\"value\"}" as jsontext::Value, jsontext::allow_duplicate_names(true))
             if err != nil {
-                t.common.errorf("MarshalEncode(value) = %v, want nil", err)
+                t.errorf("MarshalEncode(value) = %v, want nil", err)
             }
         }
         {
             let err = marshal_encode(enc2, "name2")
             if err != nil {
-                t.common.errorf("MarshalEncode(name) = %v, want nil", err)
+                t.errorf("MarshalEncode(name) = %v, want nil", err)
             }
         }
         {
             let err = marshal_encode(enc2, "value\xde\xad\xbe\xef")
             if not errors::is(err, jsonwire::err_invalid_utf8) {
-                t.common.errorf("MarshalEncode(value) = %v, want %v", err, jsonwire::err_invalid_utf8)
+                t.errorf("MarshalEncode(value) = %v, want %v", err, jsonwire::err_invalid_utf8)
             }
         }
         {
             let err = marshal_encode(enc2, "value\xde\xad\xbe\xef", jsontext::allow_invalid_utf8(true))
             if err != nil {
-                t.common.errorf("MarshalEncode(value) = %v, want nil", err)
+                t.errorf("MarshalEncode(value) = %v, want nil", err)
             }
         }
         {
             let err = enc2.write_token(jsontext::end_object)
             if err != nil {
-                t.common.errorf("WriteToken(EndObject) = %v, want nil", err)
+                t.errorf("WriteToken(EndObject) = %v, want nil", err)
             }
         }
     }
@@ -8247,19 +8223,19 @@ export function test_marshal_encode_options(mutable t: &testing::T) {
         {
             let err = marshal_encode(enc3, "value", jsontext::multiline(false))
             if not errors::is(err, err_changing_whitespace) {
-                t.common.errorf("MarshalEncode = %v, want %v", err, err_changing_whitespace)
+                t.errorf("MarshalEncode = %v, want %v", err, err_changing_whitespace)
             }
         }
         {
             let err = marshal_encode(enc3, "value", jsontext::with_indent("  "))
             if not errors::is(err, err_changing_whitespace) {
-                t.common.errorf("MarshalEncode = %v, want %v", err, err_changing_whitespace)
+                t.errorf("MarshalEncode = %v, want %v", err, err_changing_whitespace)
             }
         }
         {
             let err = marshal_encode(enc3, "value", enc3.options())
             if err != nil {
-                t.common.errorf("MarshalEncode = %v, want nil", err)
+                t.errorf("MarshalEncode = %v, want nil", err)
             }
         }
     }

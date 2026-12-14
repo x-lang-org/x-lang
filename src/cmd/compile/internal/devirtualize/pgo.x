@@ -96,7 +96,7 @@ export function profile_guided(fn: &ir::Func, p: &pgoir::Profile) {
                 }()
             }
         }
-        let op = call.mini_expr.mini_node.op()
+        let op = call.op()
         if op != ir::OCALLFUNC and op != ir::OCALLINTER {
             return n
         }
@@ -153,7 +153,7 @@ function maybe_devirtualize_interface_call(p: &pgoir::Profile, fn: &ir::Func, mu
     if not should_pgo_devirt(callee) {
         return (nil, nil, 0)
     }
-    if not base::pgo_hash.match_pos_with_info(call.mini_expr.mini_node.pos(), "devirt", nil) {
+    if not base::pgo_hash.match_pos_with_info(call.pos(), "devirt", nil) {
         return (nil, nil, 0)
     }
     return (rewrite_interface_call(call, fn, callee, ctyp), callee, weight)
@@ -196,7 +196,7 @@ function maybe_devirtualize_function_call(p: &pgoir::Profile, fn: &ir::Func, mut
     if not should_pgo_devirt(callee) {
         return (nil, nil, 0)
     }
-    if not base::pgo_hash.match_pos_with_info(call.mini_expr.mini_node.pos(), "devirt", nil) {
+    if not base::pgo_hash.match_pos_with_info(call.pos(), "devirt", nil) {
         return (nil, nil, 0)
     }
     return (rewrite_function_call(call, fn, callee), callee, weight)
@@ -215,7 +215,7 @@ function should_pgo_devirt(mutable fn: &ir::Func) -> boolean {
                     fmt::printf("%v: should not PGO devirtualize %v: %s\n", ir::line(fn), ir::func_name(fn), reason)
                 }
                 if logopt::enabled() {
-                    logopt::log_opt(fn.mini_node.pos(), ": should not PGO devirtualize function", "pgoir-devirtualize", ir::func_name(fn), reason)
+                    logopt::log_opt(fn.pos(), ": should not PGO devirtualize function", "pgoir-devirtualize", ir::func_name(fn), reason)
                 }
             }
         }()
@@ -231,7 +231,7 @@ function should_pgo_devirt(mutable fn: &ir::Func) -> boolean {
 // logging. If the call is devirtualized, the devirtualization fields should be
 // updated.
 function construct_call_stat(p: &pgoir::Profile, fn: &ir::Func, name: string, mutable call: &ir::CallExpr) -> &CallStat {
-    when call.mini_expr.mini_node.op() is {
+    when call.op() is {
         ir::OCALLFUNC | ir::OCALLINTER | ir::OCALLMETH => {
         }
         _ => {
@@ -263,7 +263,7 @@ function construct_call_stat(p: &pgoir::Profile, fn: &ir::Func, name: string, mu
             stat.hottest = edge.dst.name()
         }
     }
-    when call.mini_expr.mini_node.op() is {
+    when call.op() is {
         ir::OCALLFUNC => {
             stat.interface = false
             let callee = pgoir::direct_callee(call.fun)
@@ -281,7 +281,7 @@ function construct_call_stat(p: &pgoir::Profile, fn: &ir::Func, name: string, mu
             stat.interface = true
         }
         ir::OCALLMETH => {
-            base::fatalf_at(call.mini_expr.mini_node.pos(), "OCALLMETH missed by typecheck")
+            base::fatalf_at(call.pos(), "OCALLMETH missed by typecheck")
         }
     }
     return &stat
@@ -337,12 +337,12 @@ function cond_call(curfn: &ir::Func, pos: src::XPos, cond: ir::Node, mutable the
         else_block.append(typecheck::stmt(else_as_list))
     }
     let mutable nif = ir::new_if_stmt(pos, cond, then_block, else_block)
-    nif.mini_stmt.set_init(init)
+    nif.set_init(init)
     nif.likely = true
     let body: [ir::Node] = [typecheck::stmt(nif)]
     let mutable res = ir::new_inlined_call_expr(pos, body, retvars)
-    res.mini_expr.set_type(then_call.mini_expr.type())
-    res.mini_expr.mini_node.set_typecheck(1)
+    res.set_type(then_call.type())
+    res.set_typecheck(1)
     res.reshape = then_call.reshape
     return res
 }
@@ -355,7 +355,7 @@ function rewrite_interface_call(mutable call: &ir::CallExpr, curfn: &ir::Func, c
     }
     let sel = assert_as<&ir::SelectorExpr>(call.fun)
     let method = sel.sel
-    let pos = call.mini_expr.mini_node.pos()
+    let pos = call.pos()
     let mutable init = ir::take_init(call)
     let (recv, args) = copy_inputs(curfn, pos, sel.x, call.args.take(), &init)
     let mutable argvars = (nil as [ir::Node]).extend(args)
@@ -381,7 +381,7 @@ function rewrite_function_call(mutable call: &ir::CallExpr, curfn: &ir::Func, ca
     if base::flag.lower_m != 0 {
         fmt::printf("%v: PGO devirtualizing function call %v to %v\n", ir::line(call), call.fun, callee)
     }
-    let pos = call.mini_expr.mini_node.pos()
+    let pos = call.pos()
     let mutable init = ir::take_init(call)
     let (fn, args) = copy_inputs(curfn, pos, call.fun, call.args.take(), &init)
     let mutable argvars = (nil as [ir::Node]).extend(args)
@@ -406,7 +406,7 @@ function rewrite_function_call(mutable call: &ir::CallExpr, curfn: &ir::Func, ca
 // method_recv_type returns the type containing method fn. Returns nil if fn
 // is not a method.
 function method_recv_type(mutable fn: &ir::Func) -> &types::Type {
-    let recv = fn.nname.mini_expr.type().recv()
+    let recv = fn.nname.type().recv()
     if recv == nil {
         return nil
     }
@@ -416,7 +416,7 @@ function method_recv_type(mutable fn: &ir::Func) -> &types::Type {
 // interface_call_recv_type_and_method returns the type and the method of the interface
 // used in an interface call.
 function interface_call_recv_type_and_method(mutable call: &ir::CallExpr) -> (&types::Type, &types::Sym) {
-    if call.mini_expr.mini_node.op() != ir::OCALLINTER {
+    if call.op() != ir::OCALLINTER {
         base::fatalf("Call isn't OCALLINTER: %+v", call)
     }
     let (sel, ok) = try_as<&ir::SelectorExpr>(call.fun)

@@ -26,10 +26,10 @@ let tests: [HandshakeMessage] = [
 ]
 
 function must_marshal(mutable t: &testing::T, msg: HandshakeMessage) -> [byte] {
-    t.common.helper()
+    t.helper()
     let (b, err) = msg.marshal()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return b
 }
@@ -48,20 +48,20 @@ export function test_marshal_unmarshal(mutable t: &testing::T) {
                 while j < n {
                     let (v, ok) = quick::value(ty, rand)
                     if not ok {
-                        t.common.errorf("#%d: failed to create value", i)
+                        t.errorf("#%d: failed to create value", i)
                         break
                     }
                     let m1 = assert_as<HandshakeMessage>(v.interface())
                     let marshaled = must_marshal(t, m1)
                     if not m.unmarshal(marshaled) {
-                        t.common.errorf("#%d failed to unmarshal %#v %x", i, m1, marshaled)
+                        t.errorf("#%d failed to unmarshal %#v %x", i, m1, marshaled)
                         break
                     }
                     {
                         let (mutable ch, ok) = try_as<&ClientHelloMsg>(m)
                         if ok {
                             if ch.extensions.length() == 0 {
-                                t.common.errorf("expected ch.extensions to be populated on unmarshal")
+                                t.errorf("expected ch.extensions to be populated on unmarshal")
                             }
                             ch.extensions = nil
                         }
@@ -75,7 +75,7 @@ export function test_marshal_unmarshal(mutable t: &testing::T) {
                         }
                     }
                     if not reflect::deep_equal(m1, m) {
-                        t.common.errorf("#%d got:%#v want:%#v %x", i, m, m1, marshaled)
+                        t.errorf("#%d got:%#v want:%#v %x", i, m, m1, marshaled)
                         break
                     }
                     if i >= 3 {
@@ -83,7 +83,7 @@ export function test_marshal_unmarshal(mutable t: &testing::T) {
                             let mutable j = 0
                             while j < marshaled.length() {
                                 if m.unmarshal(marshaled[0..<j]) {
-                                    t.common.errorf("#%d unmarshaled a prefix of length %d of %#v", i, j, m1)
+                                    t.errorf("#%d unmarshaled a prefix of length %d of %#v", i, j, m1)
                                     break
                                 }
                                 j += 1
@@ -370,7 +370,7 @@ export function (&NewSessionTicketMsg).generate(mutable rand: &rand::Rand, size:
     return reflect::value_of(m)
 }
 
-let mutable session_test_certs: [&x509::Certificate] = nil
+let mutable session_test_certs: [&x509::Certificate]
 
 function init() {
     session_test_certs = session_test_certs.appending(test_rsa2048_cert.leaf)
@@ -545,11 +545,11 @@ export function test_reject_empty_sct_list(mutable t: &testing::T) {
     let server_hello_bytes = must_marshal(t, server_hello)
     let mutable server_hello_copy = ServerHelloMsg {}
     if not server_hello_copy.unmarshal(server_hello_bytes) {
-        t.common.fatal("Failed to unmarshal initial message")
+        t.fatal("Failed to unmarshal initial message")
     }
     let i = bytes::index(server_hello_bytes, sct)
     if i < 0 {
-        t.common.fatal("Cannot find SCT in ServerHello")
+        t.fatal("Cannot find SCT in ServerHello")
     }
     let mutable server_hello_empty_sct: [byte] = nil
     server_hello_empty_sct = server_hello_empty_sct.extend(server_hello_bytes[..<i - 6])
@@ -561,7 +561,7 @@ export function test_reject_empty_sct_list(mutable t: &testing::T) {
     server_hello_empty_sct[42] = ((server_hello_empty_sct.length() - 44) >> 8) as byte
     server_hello_empty_sct[43] = (server_hello_empty_sct.length() - 44) as byte
     if server_hello_copy.unmarshal(server_hello_empty_sct) {
-        t.common.fatal("Unmarshaled ServerHello with empty SCT list")
+        t.fatal("Unmarshaled ServerHello with empty SCT list")
     }
 }
 
@@ -571,27 +571,27 @@ export function test_reject_empty_sct(mutable t: &testing::T) {
     let server_hello_bytes = must_marshal(t, server_hello)
     let mutable server_hello_copy = ServerHelloMsg {}
     if server_hello_copy.unmarshal(server_hello_bytes) {
-        t.common.fatal("Unmarshaled ServerHello with zero-length SCT")
+        t.fatal("Unmarshaled ServerHello with zero-length SCT")
     }
 }
 
 export function test_reject_duplicate_extensions(mutable t: &testing::T) {
     let (client_hello_bytes, mutable err) = hex::decode_string("010000440303000000000000000000000000000000000000000000000000000000000000000000000000001c0000000a000800000568656c6c6f0000000a000800000568656c6c6f")
     if err != nil {
-        t.common.fatalf("failed to decode test ClientHello: %s", err)
+        t.fatalf("failed to decode test ClientHello: %s", err)
     }
     let mutable client_hello_copy = ClientHelloMsg {}
     if client_hello_copy.unmarshal(client_hello_bytes) {
-        t.common.error("Unmarshaled ClientHello with duplicate extensions")
+        t.error("Unmarshaled ClientHello with duplicate extensions")
     }
     let mutable server_hello_bytes: [byte] = nil
     (server_hello_bytes, err) = hex::decode_string("02000030030300000000000000000000000000000000000000000000000000000000000000000000000000080005000000050000")
     if err != nil {
-        t.common.fatalf("failed to decode test ServerHello: %s", err)
+        t.fatalf("failed to decode test ServerHello: %s", err)
     }
     let mutable server_hello_copy = ServerHelloMsg {}
     if server_hello_copy.unmarshal(server_hello_bytes) {
-        t.common.fatal("Unmarshaled ServerHello with duplicate extensions")
+        t.fatal("Unmarshaled ServerHello with duplicate extensions")
     }
 }
 
@@ -625,25 +625,25 @@ export function test_ech_remove_outer_psk(mutable t: &testing::T) {
             ch.encrypted_client_hello = tc.ech_ext
             let (b, err) = ch.marshal_msg(tc.ech_inner)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable rch = ClientHelloMsg {}
             if not rch.unmarshal(b) {
-                t.common.fatal("Failed to unmarshal ClientHello")
+                t.fatal("Failed to unmarshal ClientHello")
             }
             if tc.expect_removed {
                 if rch.psk_identities != nil {
-                    t.common.error("expected PSK identities to be removed")
+                    t.error("expected PSK identities to be removed")
                 }
                 if rch.psk_binders != nil {
-                    t.common.error("expected PSK binders to be removed")
+                    t.error("expected PSK binders to be removed")
                 }
             } else {
                 if rch.psk_identities == nil {
-                    t.common.error("expected PSK identities to be present")
+                    t.error("expected PSK identities to be present")
                 }
                 if rch.psk_binders == nil {
-                    t.common.error("expected PSK binders to be present")
+                    t.error("expected PSK binders to be present")
                 }
             }
         })

@@ -6,5 +6,8 @@
 // Translated from go1.27.5 src/crypto/internal/fips140/subtle/xor_asm.go
 module subtle
 
+import unsafe as _
+
+//go:linkname xor_bytes_inner crypto/internal/fips140/subtle.xorBytes
 //go:noescape
 extern function xor_bytes_inner(dst: &byte, a: &byte, b: &byte, n: integer)

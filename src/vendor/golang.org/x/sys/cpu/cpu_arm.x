@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_arm.go
 module cpu
 
+import unsafe as _
+
 const CACHE_LINE_SIZE = 32
 
 const HWCAP_SWP = 1 << 0
@@ -61,6 +63,7 @@ const HWCAP2_SHA2 = 1 << 3
 
 const HWCAP2_CRC32 = 1 << 4
 
+//go:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "pmull", feature: &arm.has_pmull },

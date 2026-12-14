@@ -9,5 +9,5 @@ module cgotlstest
 import testing
 
 function test_tls(mutable t: &testing::T) {
-    t.common.skip("cgo not supported")
+    t.skip("cgo not supported")
 }

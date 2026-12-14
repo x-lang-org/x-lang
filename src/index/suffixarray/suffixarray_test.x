@@ -54,24 +54,24 @@ function test_lookup(mutable t: &testing::T, tc: &TestCase, mutable x: &Index, s
     let res = x.lookup(s as [byte], n)
     let exp = find(tc.source, s, n)
     if res.length() != exp.length() {
-        t.common.errorf("test %q, lookup %q (n = %d): expected %d results; got %d", tc.name, s, n, exp.length(), res.length())
+        t.errorf("test %q, lookup %q (n = %d): expected %d results; got %d", tc.name, s, n, exp.length(), res.length())
     }
     slices::sort(res)
     for (i, r) in res {
         if r < 0 or tc.source.length() <= r {
-            t.common.errorf("test %q, lookup %q, result %d (n = %d): index %d out of range [0, %d[", tc.name, s, i, n, r, tc.source.length())
+            t.errorf("test %q, lookup %q, result %d (n = %d): index %d out of range [0, %d[", tc.name, s, i, n, r, tc.source.length())
         } else if not strings::has_prefix(tc.source[r..], s) {
-            t.common.errorf("test %q, lookup %q, result %d (n = %d): index %d not a match", tc.name, s, i, n, r)
+            t.errorf("test %q, lookup %q, result %d (n = %d): index %d not a match", tc.name, s, i, n, r)
         }
         if i > 0 and res[i - 1] == r {
-            t.common.errorf("test %q, lookup %q, result %d (n = %d): found duplicate index %d", tc.name, s, i, n, r)
+            t.errorf("test %q, lookup %q, result %d (n = %d): found duplicate index %d", tc.name, s, i, n, r)
         }
     }
     if n < 0 {
         for (i, r) in res {
             let e = exp[i]
             if r != e {
-                t.common.errorf("test %q, lookup %q, result %d: expected index %d; got %d", tc.name, s, i, e, r)
+                t.errorf("test %q, lookup %q, result %d: expected index %d; got %d", tc.name, s, i, e, r)
             }
         }
     }
@@ -81,20 +81,20 @@ function test_find_all_index(mutable t: &testing::T, tc: &TestCase, mutable x: &
     let res = x.find_all_index(rx, n)
     let exp = rx.find_all_string_index(tc.source, n)
     if res.length() != exp.length() {
-        t.common.errorf("test %q, FindAllIndex %q (n = %d): expected %d results; got %d", tc.name, rx, n, exp.length(), res.length())
+        t.errorf("test %q, FindAllIndex %q (n = %d): expected %d results; got %d", tc.name, rx, n, exp.length(), res.length())
     }
     for (i, r) in res {
         if r[0] < 0 or r[0] > r[1] or tc.source.length() < r[1] {
-            t.common.errorf("test %q, FindAllIndex %q, result %d (n == %d): illegal match [%d, %d]", tc.name, rx, i, n, r[0], r[1])
+            t.errorf("test %q, FindAllIndex %q, result %d (n == %d): illegal match [%d, %d]", tc.name, rx, i, n, r[0], r[1])
         } else if not rx.match_string(tc.source[r[0]..<r[1]]) {
-            t.common.errorf("test %q, FindAllIndex %q, result %d (n = %d): [%d, %d] not a match", tc.name, rx, i, n, r[0], r[1])
+            t.errorf("test %q, FindAllIndex %q, result %d (n = %d): [%d, %d] not a match", tc.name, rx, i, n, r[0], r[1])
         }
     }
     if n < 0 {
         for (i, r) in res {
             let e = exp[i]
             if r[0] != e[0] or r[1] != e[1] {
-                t.common.errorf("test %q, FindAllIndex %q, result %d: expected match [%d, %d]; got [%d, %d]", tc.name, rx, i, e[0], e[1], r[0], r[1])
+                t.errorf("test %q, FindAllIndex %q, result %d: expected match [%d, %d]; got [%d, %d]", tc.name, rx, i, e[0], e[1], r[0], r[1])
             }
         }
     }
@@ -137,7 +137,7 @@ function (mutable x: &Index_inner).at(i: integer) -> [byte] {
 
 function test_construction(mutable t: &testing::T, tc: &TestCase, x: &Index) {
     if not sort::is_sorted(x as &Index_inner) {
-        t.common.errorf("failed testConstruction %s", tc.name)
+        t.errorf("failed testConstruction %s", tc.name)
     }
 }
 
@@ -343,8 +343,8 @@ function test_rec(mutable t: &testing::T, mutable x: [byte], i: integer, max: in
     if not test_sa(t, x, build) {
         *num_fail += 1
         if *num_fail >= 10 {
-            t.common.errorf("stopping after %d failures", *num_fail)
-            t.common.fail_now()
+            t.errorf("stopping after %d failures", *num_fail)
+            t.fail_now()
         }
     }
 }
@@ -356,25 +356,25 @@ function test_sa(mutable t: &testing::T, x: [byte], build: ([byte]) -> [integer]
         {
             let e = recover()
             if e != nil {
-                t.common.logf("build %v", x)
+                t.logf("build %v", x)
                 panic(e)
             }
         }
     }()
     let sa = build(x)
     if sa.length() != x.length() {
-        t.common.errorf("build %v: len(sa) = %d, want %d", x, sa.length(), x.length())
+        t.errorf("build %v: len(sa) = %d, want %d", x, sa.length(), x.length())
         return false
     }
     {
         let mutable i = 0
         while i + 1 < sa.length() {
             if sa[i] < 0 or sa[i] >= x.length() or sa[i + 1] < 0 or sa[i + 1] >= x.length() {
-                t.common.errorf("build %s: sa out of range: %v\n", x, sa)
+                t.errorf("build %s: sa out of range: %v\n", x, sa)
                 return false
             }
             if bytes::compare(x[sa[i]..], x[sa[i + 1]..]) >= 0 {
-                t.common.errorf("build %v -> %v\nsa[%d:] = %d,%d out of order", x, sa, i, sa[i], sa[i + 1])
+                t.errorf("build %v -> %v\nsa[%d:] = %d,%d out of order", x, sa, i, sa[i], sa[i + 1])
                 return false
             }
             i += 1
@@ -467,7 +467,7 @@ export function benchmark_new(mutable b: &testing::B) {
         b.run("text=" + text, function(mutable b: &testing::B) {
             let (mutable data, err) = make_text(text)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             if testing::short() and data.length() > 5e6 {
                 data = data[..<5e6]
@@ -534,14 +534,14 @@ export function benchmark_save_restore(mutable b: &testing::B) {
                     {
                         let err = x.write(buf)
                         if err != nil {
-                            b.common.fatal(err)
+                            b.fatal(err)
                         }
                     }
                     let mutable y = Index {}
                     {
                         let err = y.read(buf)
                         if err != nil {
-                            b.common.fatal(err)
+                            b.fatal(err)
                         }
                     }
                     i += 1
@@ -558,7 +558,7 @@ export function test_issue53352(mutable t: &testing::T) {
     {
         let err = index.write(&buf)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let n = data.length()
@@ -566,20 +566,20 @@ export function test_issue53352(mutable t: &testing::T) {
     {
         let got = encoding[0] as integer
         if got != 2 * n {
-            t.common.fatalf("got n = %d; want %d", got, 2 * n)
+            t.fatalf("got n = %d; want %d", got, 2 * n)
         }
     }
     let mutable s = 10 + 1
     {
         let got = encoding[10 + n] as integer
         if got != 2 * s {
-            t.common.fatalf("got s = %d; want %d", got, 2 * s)
+            t.fatalf("got s = %d; want %d", got, 2 * s)
         }
     }
     {
         let err = index.read(bytes::new_buffer(encoding))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     s += 1
@@ -588,7 +588,7 @@ export function test_issue53352(mutable t: &testing::T) {
     {
         let err = index.read(bytes::new_buffer(encoding))
         if err != err_corrupted {
-            t.common.fatalf("got %v; want %v", err, err_corrupted)
+            t.fatalf("got %v; want %v", err, err_corrupted)
         }
     }
 }
@@ -600,14 +600,14 @@ export function test_index_corruption(mutable t: &testing::T) {
     {
         let err = index.write(&buf)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     buf.bytes()[buf.len() - 1] = data.length() as byte
     {
         let err = index.read(&buf)
         if err != err_corrupted {
-            t.common.fatalf("got %v; want %v", err, err_corrupted)
+            t.fatalf("got %v; want %v", err, err_corrupted)
         }
     }
 }

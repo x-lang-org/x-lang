@@ -42,11 +42,7 @@ const COMMAERR: OperandMode = 10
 
 const CGOFUNC: OperandMode = 11
 
-let operand_mode_string: [string; 12] = [
-    "invalid operand", "no value", "built-in", "type", "constant", "variable",
-    "map index expression", "value", "nil", "comma, ok expression", "comma, error expression",
-    "cgo function"
-]
+let operand_mode_string = ([string; 12]) { "invalid operand", "no value", "built-in", "type", "constant", "variable", "map index expression", "value", "nil", "comma, ok expression", "comma, error expression", "cgo function" }
 
 // An operand represents an intermediate value during type checking.
 // Operands have an (addressing) mode, the expression evaluating to

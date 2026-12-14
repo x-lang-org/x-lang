@@ -39,66 +39,69 @@ export function for_each_element(mutable rtypes: &typeutil::Map, mutable msets: 
             visit(sig.params(), true)
             visit(sig.results(), true)
         }
-        when t is {
-            &types::Alias as t => {
-                visit(types::unalias(t), skip)
-            }
-            &types::Basic => {
-            }
-            &types::Interface => {
-            }
-            &types::Pointer as t => {
-                visit(t.elem(), false)
-            }
-            &types::Slice as t => {
-                visit(t.elem(), false)
-            }
-            &types::Chan as t => {
-                visit(t.elem(), false)
-            }
-            &types::Map as t => {
-                visit(t.key(), false)
-                visit(t.elem(), false)
-            }
-            &types::Signature as t => {
-                if t.recv() != nil {
-                    panic(fmt::sprintf("Signature %s has Recv %s", t, t.recv()))
+        {
+            let t = t
+            when t is {
+                &types::Alias as t => {
+                    visit(types::unalias(t), skip)
                 }
-                visit(t.params(), true)
-                visit(t.results(), true)
-            }
-            &types::Named as t => {
-                visit(types::new_pointer(t), false)
-                visit(t.underlying(), true)
-            }
-            &types::Array as t => {
-                visit(t.elem(), false)
-            }
-            &types::Struct as t => {
-                {
-                    let mutable i = 0
-                    let n = t.num_fields()
-                    while i < n {
-                        visit(t.field(i).object.type(), false)
-                        i += 1
+                &types::Basic => {
+                }
+                &types::Interface => {
+                }
+                &types::Pointer as t => {
+                    visit(t.elem(), false)
+                }
+                &types::Slice as t => {
+                    visit(t.elem(), false)
+                }
+                &types::Chan as t => {
+                    visit(t.elem(), false)
+                }
+                &types::Map as t => {
+                    visit(t.key(), false)
+                    visit(t.elem(), false)
+                }
+                &types::Signature as t => {
+                    if t.recv() != nil {
+                        panic(fmt::sprintf("Signature %s has Recv %s", t, t.recv()))
+                    }
+                    visit(t.params(), true)
+                    visit(t.results(), true)
+                }
+                &types::Named as t => {
+                    visit(types::new_pointer(t), false)
+                    visit(t.underlying(), true)
+                }
+                &types::Array as t => {
+                    visit(t.elem(), false)
+                }
+                &types::Struct as t => {
+                    {
+                        let mutable i = 0
+                        let n = t.num_fields()
+                        while i < n {
+                            visit(t.field(i).type(), false)
+                            i += 1
+                        }
                     }
                 }
-            }
-            &types::Tuple as t => {
-                {
-                    let mutable i = 0
-                    let n = t.len()
-                    while i < n {
-                        visit(t.at(i).object.type(), false)
-                        i += 1
+                &types::Tuple as t => {
+                    {
+                        let mutable i = 0
+                        let n = t.len()
+                        while i < n {
+                            visit(t.at(i).type(), false)
+                            i += 1
+                        }
                     }
                 }
-            }
-            &types::TypeParam | &types::Union as t => {
-                panic(fmt::sprintf("ForEachElement called on type containing %T", t))
-            }
-            _ => {
-                panic(fmt::sprintf("ForEachElement called on unexpected type %T", t))
+                &types::TypeParam | &types::Union as t => {
+                    panic(fmt::sprintf("ForEachElement called on type containing %T", t))
+                }
+                _ => {
+                    panic(fmt::sprintf("ForEachElement called on unexpected type %T", t))
+                }
             }
         }
     }

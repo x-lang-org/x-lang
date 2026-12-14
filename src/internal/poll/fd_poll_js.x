@@ -8,6 +8,7 @@ module poll
 
 import syscall
 import time
+import unsafe as _
 
 struct PollDesc {
     fd: &FD,
@@ -84,6 +85,7 @@ export function (fd: &FD).set_write_deadline(t: time::Time) -> Error {
     return set_deadline_impl(fd, t, 'w')
 }
 
+//go:linkname set_deadline_impl internal/poll.setDeadlineImpl
 function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Error {
     let mutable d = t.unix_nano()
     if t.is_zero() {
@@ -111,6 +113,7 @@ function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Err
     return nil
 }
 
+//go:linkname is_poll_descriptor internal/poll.IsPollDescriptor
 // is_poll_descriptor reports whether fd is the descriptor being used by the poller.
 // This is only used for testing.
 export function is_poll_descriptor(fd: uintptr) -> boolean {

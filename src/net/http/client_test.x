@@ -60,7 +60,7 @@ function pedantic_read_all(r: io::Reader) -> ([byte], Error) {
 }
 
 export function test_client(t: &testing::T) {
-    run(t, test_client_inner, [HTTP1_MODE, HTTPS1_MODE, HTTP2_UNENCRYPTED_MODE, HTTP2_MODE])
+    run(t, test_client_inner, ([TestMode]) { HTTP1_MODE, HTTPS1_MODE, HTTP2_UNENCRYPTED_MODE, HTTP2_MODE })
 }
 
 function test_client_inner(mutable t: &testing::T, mode: TestMode) {
@@ -73,12 +73,12 @@ function test_client_inner(mutable t: &testing::T, mode: TestMode) {
         r.body.close()
     }
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     } else {
         {
             let s = b as string
             if not strings::has_prefix(s, "User-agent:") {
-                t.common.errorf("Incorrect page body (did not begin with User-agent): %q", s)
+                t.errorf("Incorrect page body (did not begin with User-agent): %q", s)
             }
         }
     }
@@ -92,12 +92,12 @@ function test_client_head_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, robots_txt_handler)
     let (r, err) = cst.c.head(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, ok) = r.header["Last-Modified"]
         if not ok {
-            t.common.error("Last-Modified header not found.")
+            t.error("Last-Modified header not found.")
         }
     }
 }
@@ -119,13 +119,13 @@ export function test_get_request_format(mutable t: &testing::T) {
     let url = "http://dummy.faketld/"
     client.get(url)
     if tr.req.method != "GET" {
-        t.common.errorf("expected method %q; got %q", "GET", tr.req.method)
+        t.errorf("expected method %q; got %q", "GET", tr.req.method)
     }
     if tr.req.url.string() != url {
-        t.common.errorf("expected URL %q; got %q", url, tr.req.url.string())
+        t.errorf("expected URL %q; got %q", url, tr.req.url.string())
     }
     if tr.req.header == nil {
-        t.common.errorf("expected non-nil request Header")
+        t.errorf("expected non-nil request Header")
     }
 }
 
@@ -138,22 +138,22 @@ export function test_post_request_format(mutable t: &testing::T) {
     let b = strings::new_reader(json)
     client.post(url, "application/json", b)
     if tr.req.method != "POST" {
-        t.common.errorf("got method %q, want %q", tr.req.method, "POST")
+        t.errorf("got method %q, want %q", tr.req.method, "POST")
     }
     if tr.req.url.string() != url {
-        t.common.errorf("got URL %q, want %q", tr.req.url.string(), url)
+        t.errorf("got URL %q, want %q", tr.req.url.string(), url)
     }
     if tr.req.header == nil {
-        t.common.fatalf("expected non-nil request Header")
+        t.fatalf("expected non-nil request Header")
     }
     if tr.req.close {
-        t.common.error("got Close true, want false")
+        t.error("got Close true, want false")
     }
     {
         let g = tr.req.content_length
         let e = json.length() as int64
         if g != e {
-            t.common.errorf("got ContentLength %d, want %d", g, e)
+            t.errorf("got ContentLength %d, want %d", g, e)
         }
     }
 }
@@ -169,23 +169,23 @@ export function test_post_form_request_format(mutable t: &testing::T) {
     form.set("bar", "baz")
     client.post_form(url_str, form)
     if tr.req.method != "POST" {
-        t.common.errorf("got method %q, want %q", tr.req.method, "POST")
+        t.errorf("got method %q, want %q", tr.req.method, "POST")
     }
     if tr.req.url.string() != url_str {
-        t.common.errorf("got URL %q, want %q", tr.req.url.string(), url_str)
+        t.errorf("got URL %q, want %q", tr.req.url.string(), url_str)
     }
     if tr.req.header == nil {
-        t.common.fatalf("expected non-nil request Header")
+        t.fatalf("expected non-nil request Header")
     }
     {
         let g = tr.req.header.get("Content-Type")
         let e = "application/x-www-form-urlencoded"
         if g != e {
-            t.common.errorf("got Content-Type %q, want %q", g, e)
+            t.errorf("got Content-Type %q, want %q", g, e)
         }
     }
     if tr.req.close {
-        t.common.error("got Close true, want false")
+        t.error("got Close true, want false")
     }
     let expected_body = "foo=bar&foo=bar2&bar=baz"
     let expected_body1 = "bar=baz&foo=bar&foo=bar2"
@@ -193,17 +193,17 @@ export function test_post_form_request_format(mutable t: &testing::T) {
         let g = tr.req.content_length
         let e = expected_body.length() as int64
         if g != e {
-            t.common.errorf("got ContentLength %d, want %d", g, e)
+            t.errorf("got ContentLength %d, want %d", g, e)
         }
     }
     let (bodyb, err) = io::read_all(tr.req.body)
     if err != nil {
-        t.common.fatalf("ReadAll on req.Body: %v", err)
+        t.fatalf("ReadAll on req.Body: %v", err)
     }
     {
         let g = bodyb as string
         if g != expected_body and g != expected_body1 {
-            t.common.errorf("got body %q, want %q or %q", g, expected_body, expected_body1)
+            t.errorf("got body %q, want %q or %q", g, expected_body, expected_body1)
         }
     }
 }
@@ -221,7 +221,7 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
                 let g = r.referer()
                 let e = ts.url + "/?n=6"
                 if e != g {
-                    t.common.errorf("on request ?n=7, expected referer of %q; got %q", e, g)
+                    t.errorf("on request ?n=7, expected referer of %q; got %q", e, g)
                 }
             }
         }
@@ -237,7 +237,7 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
         let e = "Get \"/?n=10\": stopped after 10 redirects"
         let g = fmt::sprintf("%v", err)
         if e != g {
-            t.common.errorf("with default client Get, expected error %q, got %q", e, g)
+            t.errorf("with default client Get, expected error %q, got %q", e, g)
         }
     }
     (_, err) = c.head(ts.url)
@@ -245,7 +245,7 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
         let e = "Head \"/?n=10\": stopped after 10 redirects"
         let g = fmt::sprintf("%v", err)
         if e != g {
-            t.common.errorf("with default client Head, expected error %q, got %q", e, g)
+            t.errorf("with default client Head, expected error %q, got %q", e, g)
         }
     }
     let (mutable greq, _) = new_request("GET", ts.url, nil)
@@ -254,7 +254,7 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
         let e = "Get \"/?n=10\": stopped after 10 redirects"
         let g = fmt::sprintf("%v", err)
         if e != g {
-            t.common.errorf("with default client Do, expected error %q, got %q", e, g)
+            t.errorf("with default client Do, expected error %q, got %q", e, g)
         }
     }
     greq.method = ""
@@ -263,7 +263,7 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
         let e = "Get \"/?n=10\": stopped after 10 redirects"
         let g = fmt::sprintf("%v", err)
         if e != g {
-            t.common.errorf("with default client Do and empty Method, expected error %q, got %q", e, g)
+            t.errorf("with default client Do and empty Method, expected error %q, got %q", e, g)
         }
     }
     let mutable check_err: Error = nil
@@ -277,7 +277,7 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable res: &http::Response = nil
     (res, err) = c.get(ts.url)
     if err != nil {
-        t.common.fatalf("Get error: %v", err)
+        t.fatalf("Get error: %v", err)
     }
     res.body.close()
     let final_url = res.request.url.string()
@@ -285,17 +285,17 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
         let e = "<nil>"
         let g = fmt::sprintf("%v", err)
         if e != g {
-            t.common.errorf("with custom client, expected error %q, got %q", e, g)
+            t.errorf("with custom client, expected error %q, got %q", e, g)
         }
     }
     if not strings::has_suffix(final_url, "/?n=15") {
-        t.common.errorf("expected final url to end in /?n=15; got url %q", final_url)
+        t.errorf("expected final url to end in /?n=15; got url %q", final_url)
     }
     {
         let e = 15
         let g = last_via.length()
         if e != g {
-            t.common.errorf("expected lastVia to have contained %d elements; got %d", e, g)
+            t.errorf("expected lastVia to have contained %d elements; got %d", e, g)
         }
     }
     let (mutable creq, _) = new_request("HEAD", ts.url, nil)
@@ -304,29 +304,29 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
     {
         let (_, err) = c.do(creq)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if last_req == nil {
-        t.common.fatal("didn't see redirect")
+        t.fatal("didn't see redirect")
     }
     if last_req.cancel != cancel {
-        t.common.errorf("expected lastReq to have the cancel channel set on the initial req")
+        t.errorf("expected lastReq to have the cancel channel set on the initial req")
     }
     check_err = errors::new("no redirects allowed")
     (res, err) = c.get(ts.url)
     {
         let (url_error, ok) = try_as<&url::ErrorValue>(err)
         if not ok or url_error.err != check_err {
-            t.common.errorf("with redirects forbidden, expected a *url.Error with our 'no redirects allowed' error inside; got %#v (%q)", err, err)
+            t.errorf("with redirects forbidden, expected a *url.Error with our 'no redirects allowed' error inside; got %#v (%q)", err, err)
         }
     }
     if res == nil {
-        t.common.fatalf("Expected a non-nil Response on CheckRedirect failure (https://golang.org/issue/3795)")
+        t.fatalf("Expected a non-nil Response on CheckRedirect failure (https://golang.org/issue/3795)")
     }
     res.body.close()
     if res.header.get("Location") == "" {
-        t.common.errorf("no Location header in Response")
+        t.errorf("no Location header in Response")
     }
 }
 
@@ -356,10 +356,10 @@ function test_client_redirects_context_inner(mutable t: &testing::T, mode: TestM
     let (_, err) = c.do(req)
     let (ue, ok) = try_as<&url::ErrorValue>(err)
     if not ok {
-        t.common.fatalf("got error %T; want *url.Error", err)
+        t.fatalf("got error %T; want *url.Error", err)
     }
     if ue.err != context::canceled {
-        t.common.errorf("url.Error.Err = %v; want %v", ue.err, context::canceled)
+        t.errorf("url.Error.Err = %v; want %v", ue.err, context::canceled)
     }
 }
 
@@ -471,10 +471,10 @@ function test_redirects_by_method(mutable t: &testing::T, mode: TestMode, method
         }
         let (res, err) = c.do(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if res.status_code != tt.want {
-            t.common.errorf("POST %s: status code = %d; want %d", tt.suffix, res.status_code, tt.want)
+            t.errorf("POST %s: status code = %d; want %d", tt.suffix, res.status_code, tt.want)
         }
     }
     log.mutex.lock()
@@ -484,7 +484,7 @@ function test_redirects_by_method(mutable t: &testing::T, mode: TestMode, method
     want = strings::trim_space(want)
     if got != want {
         let (got, want, lines) = remove_common_lines(got, want)
-        t.common.errorf("Log differs after %d common lines.\n\nGot:\n%s\n\nWant:\n%s\n", lines, got, want)
+        t.errorf("Log differs after %d common lines.\n\nGot:\n%s\n\nWant:\n%s\n", lines, got, want)
     }
 }
 
@@ -528,25 +528,25 @@ function test_client_redirect_use_response_inner(mutable t: &testing::T, mode: T
     let mutable c = ts.client()
     c.check_redirect = function(req: &Request, via: [&Request]) -> Error {
         if req.response == nil {
-            t.common.error("expected non-nil Request.Response")
+            t.error("expected non-nil Request.Response")
         }
         return err_use_last_response
     }
     let (res, mutable err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != STATUS_FOUND {
-        t.common.errorf("status = %d; want %d", res.status_code, STATUS_FOUND)
+        t.errorf("status = %d; want %d", res.status_code, STATUS_FOUND)
     }
     defer res.body.close()
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if slurp as string != BODY {
-        t.common.errorf("body = %q; want %q", slurp, BODY)
+        t.errorf("body = %q; want %q", slurp, BODY)
     }
 }
 
@@ -566,16 +566,16 @@ function test_client_redirect_no_location_inner(mutable t: &testing::T, mode: Te
             } as HandlerFunc)
             let (res, err) = cst.c.get(cst.ts.url)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             res.body.close()
             if res.status_code != code {
-                t.common.errorf("status = %d; want %d", res.status_code, code)
+                t.errorf("status = %d; want %d", res.status_code, code)
             }
             {
                 let got = res.header.get("Foo")
                 if got != "Bar" {
-                    t.common.errorf("Foo header = %q; want Bar", got)
+                    t.errorf("Foo header = %q; want Bar", got)
                 }
             }
         })
@@ -595,28 +595,28 @@ function test_client_redirect308_no_get_body_inner(mutable t: &testing::T, mode:
     } as HandlerFunc).ts
     let (mutable req, mutable err) = new_request("POST", ts.url, strings::new_reader("some body"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable c = ts.client()
     req.get_body = nil
     let mutable res: &http::Response = nil
     (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     if res.status_code != 308 {
-        t.common.errorf("status = %d; want %d", res.status_code, 308)
+        t.errorf("status = %d; want %d", res.status_code, 308)
     }
     {
         let got = res.header.get("Location")
         if got != FAKE_URL {
-            t.common.errorf("Location header = %q; want %q", got, FAKE_URL)
+            t.errorf("Location header = %q; want %q", got, FAKE_URL)
         }
     }
 }
 
-let expected_cookies: [&Cookie] = [&http::Cookie { "ChocolateChip", "tasty" }, &http::Cookie { "First", "Hit" }, &http::Cookie { "Second", "Hit" }]
+let expected_cookies: [&Cookie] = [&http::Cookie { name: "ChocolateChip", value: "tasty" }, &http::Cookie { name: "First", value: "Hit" }, &http::Cookie { name: "Second", value: "Hit" }]
 
 let echo_cookies_redirect_handler = function(w: ResponseWriter, mutable r: &Request) {
     for cookie in r.cookies() {
@@ -647,17 +647,17 @@ function test_host_mismatch_cookies_inner(mutable t: &testing::T, mode: TestMode
     host_url.host = "cookies.example.com"
     let mutable c = ts.client()
     c.jar = &TestJar {}
-    c.jar.set_cookies(req_url, [&http::Cookie { "First", "SetOnClient" }])
-    c.jar.set_cookies(&host_url, [&http::Cookie { "Second", "SetOnClient" }])
+    c.jar.set_cookies(req_url, [&http::Cookie { name: "First", value: "SetOnClient" }])
+    c.jar.set_cookies(&host_url, [&http::Cookie { name: "Second", value: "SetOnClient" }])
     let (mutable req, _) = new_request("GET", ts.url, no_body)
     req.host = host_url.host
     let (resp, err) = c.do(req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     resp.body.close()
-    match_returned_cookies(t, [&http::Cookie { "First", "SetOnClient" }], c.jar.cookies(req_url))
-    match_returned_cookies(t, [&http::Cookie { "Second", "SetOnServer" }], c.jar.cookies(&host_url))
+    match_returned_cookies(t, [&http::Cookie { name: "First", value: "SetOnClient" }], c.jar.cookies(req_url))
+    match_returned_cookies(t, [&http::Cookie { name: "Second", value: "SetOnServer" }], c.jar.cookies(&host_url))
 }
 
 export function test_client_sends_cookie_from_jar(t: &testing::T) {
@@ -719,7 +719,7 @@ function test_redirect_cookies_jar_inner(mutable t: &testing::T, mode: TestMode)
     c.jar.set_cookies(u, [expected_cookies[0]])
     let (mutable resp, err) = c.get(ts.url)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     resp.body.close()
     match_returned_cookies(t, expected_cookies, resp.cookies())
@@ -727,8 +727,8 @@ function test_redirect_cookies_jar_inner(mutable t: &testing::T, mode: TestMode)
 
 function match_returned_cookies(mutable t: &testing::T, expected: [&Cookie], given: [&Cookie]) {
     if given.length() != expected.length() {
-        t.common.logf("Received cookies: %v", given)
-        t.common.errorf("Expected %d cookies, got %d", expected.length(), given.length())
+        t.logf("Received cookies: %v", given)
+        t.errorf("Expected %d cookies, got %d", expected.length(), given.length())
     }
     for ec in expected {
         let mutable found_c = false
@@ -739,13 +739,13 @@ function match_returned_cookies(mutable t: &testing::T, expected: [&Cookie], giv
             }
         }
         if not found_c {
-            t.common.errorf("Missing cookie %v", ec)
+            t.errorf("Missing cookie %v", ec)
         }
     }
 }
 
 export function test_jar_calls(t: &testing::T) {
-    run(t, test_jar_calls_inner, [HTTP1_MODE])
+    run(t, test_jar_calls_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_jar_calls_inner(mutable t: &testing::T, mode: TestMode) {
@@ -767,16 +767,16 @@ function test_jar_calls_inner(mutable t: &testing::T, mode: TestMode) {
     }
     let (_, mutable err) = c.get("http://firsthost.fake/")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = c.get("http://firsthost.fake/nosetcookie")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let got = jar.log.string()
     let want = "Cookies(\"http://firsthost.fake/\")\nSetCookie(\"http://firsthost.fake/\", [name=val])\nCookies(\"http://secondhost.fake/secondpath\")\nSetCookie(\"http://secondhost.fake/secondpath\", [namesecondpath=valsecondpath])\nCookies(\"http://firsthost.fake/nosetcookie\")\n"
     if got != want {
-        t.common.errorf("Got Jar calls:\n%s\nWant:\n%s", got, want)
+        t.errorf("Got Jar calls:\n%s\nWant:\n%s", got, want)
     }
 }
 
@@ -818,27 +818,27 @@ function test_streaming_get_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable c = cst.c
     let (res, mutable err) = c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let buf: [byte; 10] = ([byte; 10])::zero()
     for str in ["i", "am", "also", "known", "as", "comet"] {
         say.send(str)
         let (n, err) = io::read_full(res.body, buf[..<str.length()])
         if err != nil {
-            t.common.fatalf("ReadFull on %q: %v", str, err)
+            t.fatalf("ReadFull on %q: %v", str, err)
         }
         if n != str.length() {
-            t.common.fatalf("Receiving %q, only read %d bytes", str, n)
+            t.fatalf("Receiving %q, only read %d bytes", str, n)
         }
         let got = buf[0..<n] as string
         if got != str {
-            t.common.fatalf("Expected %q, got %q", str, got)
+            t.fatalf("Expected %q, got %q", str, got)
         }
     }
     say.close()
     (_, err) = io::read_full(res.body, buf[0..<1])
     if err != io::eof {
-        t.common.fatalf("at end expected EOF, got %v", err)
+        t.fatalf("at end expected EOF, got %v", err)
     }
 }
 
@@ -883,7 +883,7 @@ export function (mutable c: &WriteCountingConn).write(p: [byte]) -> (integer, Er
 // test_client_writes verifies that client requests are buffered and we
 // don't send a TCP packet per line of the http request + body.
 export function test_client_writes(t: &testing::T) {
-    run(t, test_client_writes_inner, [HTTP1_MODE])
+    run(t, test_client_writes_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_client_writes_inner(mutable t: &testing::T, mode: TestMode) {
@@ -901,23 +901,23 @@ function test_client_writes_inner(mutable t: &testing::T, mode: TestMode) {
     (assert_as<&Transport>(c.transport)).dial = dialer
     let (_, mutable err) = c.get(ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if writes != 1 {
-        t.common.errorf("Get request did %d Write calls, want 1", writes)
+        t.errorf("Get request did %d Write calls, want 1", writes)
     }
     writes = 0
     (_, err) = c.post_form(ts.url, { "foo": ["bar"] })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if writes != 1 {
-        t.common.errorf("Post request did %d Write calls, want 1", writes)
+        t.errorf("Post request did %d Write calls, want 1", writes)
     }
 }
 
 export function test_client_insecure_transport(t: &testing::T) {
-    run(t, test_client_insecure_transport_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_client_insecure_transport_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_client_insecure_transport_inner(mutable t: &testing::T, mode: TestMode) {
@@ -934,7 +934,7 @@ function test_client_insecure_transport_inner(mutable t: &testing::T, mode: Test
         req.header.set("Connection", "close")
         let (res, err) = c.do(req)
         if (err == nil) != insecure {
-            t.common.errorf("insecure=%v: got unexpected err=%v", insecure, err)
+            t.errorf("insecure=%v: got unexpected err=%v", insecure, err)
         }
         if res != nil {
             res.body.close()
@@ -942,7 +942,7 @@ function test_client_insecure_transport_inner(mutable t: &testing::T, mode: Test
     }
     cst.close()
     if not strings::contains(err_log.string(), "TLS handshake error") {
-        t.common.errorf("expected an error log message containing 'TLS handshake error'; got %q", err_log)
+        t.errorf("expected an error log message containing 'TLS handshake error'; got %q", err_log)
     }
 }
 
@@ -952,22 +952,22 @@ export function test_client_error_with_request_uri(mutable t: &testing::T) {
     req.request_uri = "/this/field/is/illegal/and/should/error/"
     let (_, err) = default_client.do(req)
     if err == nil {
-        t.common.fatalf("expected an error")
+        t.fatalf("expected an error")
     }
     if not strings::contains(err.error(), "RequestURI") {
-        t.common.errorf("wanted error mentioning RequestURI; got error: %v", err)
+        t.errorf("wanted error mentioning RequestURI; got error: %v", err)
     }
 }
 
 export function test_client_with_correct_tls_server_name(t: &testing::T) {
-    run(t, test_client_with_correct_tls_server_name_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_client_with_correct_tls_server_name_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_client_with_correct_tls_server_name_inner(mutable t: &testing::T, mode: TestMode) {
     const SERVER_NAME = "example.com"
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         if r.tls.server_name != SERVER_NAME {
-            t.common.errorf("expected client to set ServerName %q, got: %q", SERVER_NAME, r.tls.server_name)
+            t.errorf("expected client to set ServerName %q, got: %q", SERVER_NAME, r.tls.server_name)
         }
     } as HandlerFunc).ts
     let mutable c = ts.client()
@@ -975,13 +975,13 @@ function test_client_with_correct_tls_server_name_inner(mutable t: &testing::T, 
     {
         let (_, err) = c.get(ts.url)
         if err != nil {
-            t.common.fatalf("expected successful TLS connection, got error: %v", err)
+            t.fatalf("expected successful TLS connection, got error: %v", err)
         }
     }
 }
 
 export function test_client_with_incorrect_tls_server_name(t: &testing::T) {
-    run(t, test_client_with_incorrect_tls_server_name_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_client_with_incorrect_tls_server_name_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_client_with_incorrect_tls_server_name_inner(mutable t: &testing::T, mode: TestMode) {
@@ -994,14 +994,14 @@ function test_client_with_incorrect_tls_server_name_inner(mutable t: &testing::T
     (assert_as<&Transport>(c.transport)).tls_client_config.server_name = "badserver"
     let (_, err) = c.get(ts.url)
     if err == nil {
-        t.common.fatalf("expected an error")
+        t.fatalf("expected an error")
     }
     if not strings::contains(err.error(), "127.0.0.1") or not strings::contains(err.error(), "badserver") {
-        t.common.errorf("wanted error mentioning 127.0.0.1 and badserver; got error: %v", err)
+        t.errorf("wanted error mentioning 127.0.0.1 and badserver; got error: %v", err)
     }
     cst.close()
     if not strings::contains(err_log.string(), "TLS handshake error") {
-        t.common.errorf("expected an error log message containing 'TLS handshake error'; got %q", err_log)
+        t.errorf("expected an error log message containing 'TLS handshake error'; got %q", err_log)
     }
 }
 
@@ -1013,7 +1013,7 @@ function test_client_with_incorrect_tls_server_name_inner(mutable t: &testing::T
 // "some-other-host.tld", though, because of the Transport.Dial hook.
 // The httptest.Server has a cert with "example.com" as its name.
 export function test_transport_uses_tls_config_server_name(t: &testing::T) {
-    run(t, test_transport_uses_tls_config_server_name_inner, [HTTPS1_MODE, HTTP2_MODE])
+    run(t, test_transport_uses_tls_config_server_name_inner, ([TestMode]) { HTTPS1_MODE, HTTP2_MODE })
 }
 
 function test_transport_uses_tls_config_server_name_inner(mutable t: &testing::T, mode: TestMode) {
@@ -1028,13 +1028,13 @@ function test_transport_uses_tls_config_server_name_inner(mutable t: &testing::T
     }
     let (res, err) = c.get("https://some-other-host.tld/")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
 }
 
 export function test_response_sets_tls_connection_state(t: &testing::T) {
-    run(t, test_response_sets_tls_connection_state_inner, [HTTPS1_MODE])
+    run(t, test_response_sets_tls_connection_state_inner, ([TestMode]) { HTTPS1_MODE })
 }
 
 function test_response_sets_tls_connection_state_inner(mutable t: &testing::T, mode: TestMode) {
@@ -1050,17 +1050,17 @@ function test_response_sets_tls_connection_state_inner(mutable t: &testing::T, m
     }
     let (res, err) = c.get("https://example.com/")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.tls == nil {
-        t.common.fatal("Response didn't set TLS Connection State.")
+        t.fatal("Response didn't set TLS Connection State.")
     }
     {
         let got = res.tls.cipher_suite
         let want = tls::TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
         if got != want {
-            t.common.errorf("TLS Cipher Suite = %d; want %d", got, want)
+            t.errorf("TLS Cipher Suite = %d; want %d", got, want)
         }
     }
 }
@@ -1069,7 +1069,7 @@ function test_response_sets_tls_connection_state_inner(mutable t: &testing::T, m
 // to determine that the server is speaking HTTP.
 // See golang.org/issue/11111.
 export function test_https_client_detects_http_server(t: &testing::T) {
-    run(t, test_https_client_detects_http_server_inner, [HTTP1_MODE])
+    run(t, test_https_client_detects_http_server_inner, ([TestMode]) { HTTP1_MODE })
 }
 
 function test_https_client_detects_http_server_inner(mutable t: &testing::T, mode: TestMode) {
@@ -1080,7 +1080,7 @@ function test_https_client_detects_http_server_inner(mutable t: &testing::T, mod
     {
         let got = err.error()
         if not strings::contains(got, "HTTP response to HTTPS client") {
-            t.common.fatalf("error = %q; want error indicating HTTP response to HTTPS request", got)
+            t.fatalf("error = %q; want error indicating HTTP response to HTTPS request", got)
         }
     }
 }
@@ -1104,18 +1104,18 @@ function test_client_head_content_length_inner(mutable t: &testing::T, mode: Tes
         let (req, _) = new_request("HEAD", cst.ts.url + tt.suffix, nil)
         let (res, mutable err) = cst.c.do(req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if res.content_length != tt.want {
-            t.common.errorf("Content-Length = %d; want %d", res.content_length, tt.want)
+            t.errorf("Content-Length = %d; want %d", res.content_length, tt.want)
         }
         let mutable bs: [byte] = nil
         (bs, err) = io::read_all(res.body)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if bs.length() != 0 {
-            t.common.errorf("Unexpected content: %q", bs)
+            t.errorf("Unexpected content: %q", bs)
         }
     }
 }
@@ -1132,28 +1132,28 @@ function test_empty_password_auth_inner(mutable t: &testing::T, mode: TestMode) 
             let encoded = auth[6..]
             let (decoded, err) = base64::std_encoding.decode_string(encoded)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let expected = gopher + ":"
             let s = decoded as string
             if expected != s {
-                t.common.errorf("Invalid Authorization header. Got %q, wanted %q", s, expected)
+                t.errorf("Invalid Authorization header. Got %q, wanted %q", s, expected)
             }
         } else {
-            t.common.errorf("Invalid auth %q", auth)
+            t.errorf("Invalid auth %q", auth)
         }
     } as HandlerFunc).ts
     defer ts.close()
     let (mutable req, mutable err) = new_request("GET", ts.url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.url.user = url::user(gopher)
     let mutable c = ts.client()
     let mutable resp: &http::Response = nil
     (resp, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer resp.body.close()
 }
@@ -1166,27 +1166,27 @@ export function test_basic_auth(mutable t: &testing::T) {
     let expected = "My User:My Pass"
     client.get(url)
     if tr.req.method != "GET" {
-        t.common.errorf("got method %q, want %q", tr.req.method, "GET")
+        t.errorf("got method %q, want %q", tr.req.method, "GET")
     }
     if tr.req.url.string() != url {
-        t.common.errorf("got URL %q, want %q", tr.req.url.string(), url)
+        t.errorf("got URL %q, want %q", tr.req.url.string(), url)
     }
     if tr.req.header == nil {
-        t.common.fatalf("expected non-nil request Header")
+        t.fatalf("expected non-nil request Header")
     }
     let auth = tr.req.header.get("Authorization")
     if strings::has_prefix(auth, "Basic ") {
         let encoded = auth[6..]
         let (decoded, err) = base64::std_encoding.decode_string(encoded)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let s = decoded as string
         if expected != s {
-            t.common.errorf("Invalid Authorization header. Got %q, wanted %q", s, expected)
+            t.errorf("Invalid Authorization header. Got %q, wanted %q", s, expected)
         }
     } else {
-        t.common.errorf("Invalid auth %q", auth)
+        t.errorf("Invalid auth %q", auth)
     }
 }
 
@@ -1197,33 +1197,33 @@ export function test_basic_auth_headers_preserved(mutable t: &testing::T) {
     let url = "http://My%20User@dummy.faketld/"
     let (mutable req, err) = new_request("GET", url, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req.set_basic_auth("My User", "My Pass")
     let expected = "My User:My Pass"
     client.do(req)
     if tr.req.method != "GET" {
-        t.common.errorf("got method %q, want %q", tr.req.method, "GET")
+        t.errorf("got method %q, want %q", tr.req.method, "GET")
     }
     if tr.req.url.string() != url {
-        t.common.errorf("got URL %q, want %q", tr.req.url.string(), url)
+        t.errorf("got URL %q, want %q", tr.req.url.string(), url)
     }
     if tr.req.header == nil {
-        t.common.fatalf("expected non-nil request Header")
+        t.fatalf("expected non-nil request Header")
     }
     let auth = tr.req.header.get("Authorization")
     if strings::has_prefix(auth, "Basic ") {
         let encoded = auth[6..]
         let (decoded, err) = base64::std_encoding.decode_string(encoded)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let s = decoded as string
         if expected != s {
-            t.common.errorf("Invalid Authorization header. Got %q, wanted %q", s, expected)
+            t.errorf("Invalid Authorization header. Got %q, wanted %q", s, expected)
         }
     } else {
-        t.common.errorf("Invalid auth %q", auth)
+        t.errorf("Invalid auth %q", auth)
     }
 }
 
@@ -1234,7 +1234,7 @@ export function test_strip_password_from_error(mutable t: &testing::T) {
         t.run(t_c.desc, function(mutable t: &testing::T) {
             let (_, err) = client.get(t_c.in)
             if err.error() != t_c.out {
-                t.common.errorf("Unexpected output for %q: expected %q, actual %q", t_c.in, t_c.out, err.error())
+                t.errorf("Unexpected output for %q: expected %q, actual %q", t_c.in, t_c.out, err.error())
             }
         })
     }
@@ -1259,7 +1259,7 @@ function test_client_timeout_inner(mutable t: &testing::T, mode: TestMode) {
             if r.form.get("nonce") == nonce {
                 saw_slow_nonce = true
             } else {
-                t.common.logf("mismatched nonce: received %s, want %s", r.form.get("nonce"), nonce)
+                t.logf("mismatched nonce: received %s, want %s", r.form.get("nonce"), nonce)
             }
             mu.unlock()
             w.write("Hello" as [byte])
@@ -1272,15 +1272,15 @@ function test_client_timeout_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable next_nonce = 0
     loop {
         if timeout <= 0 {
-            t.common.fatalf("timeout overflow")
+            t.fatalf("timeout overflow")
         }
         {
             let (deadline, ok) = t.deadline()
             if ok and not time::now().add(timeout).before(deadline) {
-                t.common.fatalf("failed to produce expected timeout before test deadline")
+                t.fatalf("failed to produce expected timeout before test deadline")
             }
         }
-        t.common.logf("attempting test with timeout %v", timeout)
+        t.logf("attempting test with timeout %v", timeout)
         cst.c.timeout = timeout
         mu.lock()
         nonce = fmt::sprint(next_nonce)
@@ -1290,35 +1290,35 @@ function test_client_timeout_inner(mutable t: &testing::T, mode: TestMode) {
         let (res, mutable err) = cst.c.get(cst.ts.url + "/?nonce=" + nonce)
         if err != nil {
             if strings::contains(err.error(), "Client.Timeout") {
-                t.common.logf("timeout before response received")
+                t.logf("timeout before response received")
                 timeout *= 2
                 continue
             }
             if runtime::GOOS == "windows" and runtime::GOARCH == "arm64" {
                 testenv::skip_flaky(t, 43120)
             }
-            t.common.fatal(err)
+            t.fatal(err)
         }
         mu.lock()
         let mutable ok = saw_slow_nonce
         mu.unlock()
         if not ok {
-            t.common.fatal("handler never got /slow request, but client returned response")
+            t.fatal("handler never got /slow request, but client returned response")
         }
         (_, err) = io::read_all(res.body)
         res.body.close()
         if err == nil {
-            t.common.fatal("expected error from ReadAll")
+            t.fatal("expected error from ReadAll")
         }
         let mutable ne: net::ErrorValue = nil
         (ne, ok) = try_as<net::ErrorValue>(err)
         if not ok {
-            t.common.errorf("error value from ReadAll was %T; expected some net.Error", err)
+            t.errorf("error value from ReadAll was %T; expected some net.Error", err)
         } else if not ne.timeout() {
-            t.common.errorf("net.Error.Timeout = false; want true")
+            t.errorf("net.Error.Timeout = false; want true")
         }
         if not errors::is(err, context::deadline_exceeded) {
-            t.common.errorf("ReadAll error = %q; expected some context.DeadlineExceeded", err)
+            t.errorf("ReadAll error = %q; expected some context.DeadlineExceeded", err)
         }
         {
             let got = ne.error()
@@ -1326,7 +1326,7 @@ function test_client_timeout_inner(mutable t: &testing::T, mode: TestMode) {
                 if runtime::GOOS == "windows" and runtime::GOARCH == "arm64" {
                     testenv::skip_flaky(t, 43120)
                 }
-                t.common.errorf("error string = %q; missing timeout substring", got)
+                t.errorf("error string = %q; missing timeout substring", got)
             }
         }
         break
@@ -1351,23 +1351,23 @@ function test_client_timeout_headers_inner(mutable t: &testing::T, mode: TestMod
     let (res, err) = cst.c.get(cst.ts.url)
     if err == nil {
         res.body.close()
-        t.common.fatal("got response from Get; expected error")
+        t.fatal("got response from Get; expected error")
     }
     {
         let (_, ok) = try_as<&url::ErrorValue>(err)
         if not ok {
-            t.common.fatalf("Got error of type %T; want *url.Error", err)
+            t.fatalf("Got error of type %T; want *url.Error", err)
         }
     }
     let (ne, ok) = try_as<net::ErrorValue>(err)
     if not ok {
-        t.common.fatalf("Got error of type %T; want some net.Error", err)
+        t.fatalf("Got error of type %T; want some net.Error", err)
     }
     if not ne.timeout() {
-        t.common.error("net.Error.Timeout = false; want true")
+        t.error("net.Error.Timeout = false; want true")
     }
     if not errors::is(err, context::deadline_exceeded) {
-        t.common.errorf("ReadAll error = %q; expected some context.DeadlineExceeded", err)
+        t.errorf("ReadAll error = %q; expected some context.DeadlineExceeded", err)
     }
     {
         let got = ne.error()
@@ -1375,7 +1375,7 @@ function test_client_timeout_headers_inner(mutable t: &testing::T, mode: TestMod
             if runtime::GOOS == "windows" and runtime::GOARCH == "arm64" {
                 testenv::skip_flaky(t, 43120)
             }
-            t.common.errorf("error string = %q; missing timeout substring", got)
+            t.errorf("error string = %q; missing timeout substring", got)
         }
     }
 }
@@ -1399,12 +1399,12 @@ function test_client_timeout_cancel_inner(mutable t: &testing::T, mode: TestMode
     req.cancel = ctx.done()
     let (res, mutable err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     cancel()
     (_, err) = io::copy(io::discard, res.body)
     if err != export_err_request_canceled {
-        t.common.fatalf("error = %v; want errRequestCanceled", err)
+        t.fatalf("error = %v; want errRequestCanceled", err)
     }
 }
 
@@ -1421,18 +1421,18 @@ function test_client_timeout_does_not_expire_inner(mutable t: &testing::T, mode:
     let (req, _) = new_request("GET", cst.ts.url, nil)
     let (res, mutable err) = cst.c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         (_, err) = io::copy(io::discard, res.body)
         if err != nil {
-            t.common.fatalf("io.Copy(io.Discard, res.Body) = %v, want nil", err)
+            t.fatalf("io.Copy(io.Discard, res.Body) = %v, want nil", err)
         }
     }
     {
         err = res.body.close()
         if err != nil {
-            t.common.fatalf("res.Body.Close() = %v, want nil", err)
+            t.fatalf("res.Body.Close() = %v, want nil", err)
         }
     }
 }
@@ -1451,19 +1451,19 @@ function test_client_redirect_eats_body(mutable t: &testing::T, mode: TestMode) 
     } as HandlerFunc)
     let (res, mutable err) = cst.c.get(cst.ts.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = io::read_all(res.body)
     res.body.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable first: string = ""
     wait race {
         first = saw.receive() => {
         }
         _ => {
-            t.common.fatal("server didn't see a request")
+            t.fatal("server didn't see a request")
         }
     }
     let mutable second: string = ""
@@ -1471,11 +1471,11 @@ function test_client_redirect_eats_body(mutable t: &testing::T, mode: TestMode) 
         second = saw.receive() => {
         }
         _ => {
-            t.common.fatal("server didn't see a second request")
+            t.fatal("server didn't see a second request")
         }
     }
     if first != second {
-        t.common.fatal("server saw different client ports before & after the redirect")
+        t.fatal("server saw different client ports before & after the redirect")
     }
 }
 
@@ -1512,16 +1512,16 @@ export function test_referer(mutable t: &testing::T) {
     for tt in tests {
         let (l, mutable err) = url::parse(tt.last_req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable n: &url::URL = nil
         (n, err) = url::parse(tt.new_req)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let r = export_referer_for_url(l, n, tt.explicit_ref)
         if r != tt.want {
-            t.common.errorf("refererForURL(%q, %q) = %q; want %q", tt.last_req, tt.new_req, r, tt.want)
+            t.errorf("refererForURL(%q, %q) = %q; want %q", tt.last_req, tt.new_req, r, tt.want)
         }
     }
 }
@@ -1565,9 +1565,9 @@ function test_client_copy_headers_on_redirect_inner(mutable t: &testing::T, mode
             "Authorization": ["secretpassword"],
         }
         if not reflect::deep_equal(r.header, want) {
-            t.common.errorf("Request.Header = %#v; want %#v", r.header, want)
+            t.errorf("Request.Header = %#v; want %#v", r.header, want)
         }
-        if t.common.failed() {
+        if t.failed() {
             w.header().set("Result", "got errors")
         } else {
             w.header().set("Result", "ok")
@@ -1587,7 +1587,7 @@ function test_client_copy_headers_on_redirect_inner(mutable t: &testing::T, mode
             "Authorization": ["secretpassword"],
         }
         if not reflect::deep_equal(r.header, want) {
-            t.common.errorf("CheckRedirect Request.Header = %#v; want %#v", r.header, want)
+            t.errorf("CheckRedirect Request.Header = %#v; want %#v", r.header, want)
         }
         return nil
     }
@@ -1598,16 +1598,16 @@ function test_client_copy_headers_on_redirect_inner(mutable t: &testing::T, mode
     req.header.add("Authorization", "secretpassword")
     let (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code != 200 {
-        t.common.fatal(res.status)
+        t.fatal(res.status)
     }
     {
         let got = res.header.get("Result")
         if got != "ok" {
-            t.common.errorf("result = %q; want ok", got)
+            t.errorf("result = %q; want ok", got)
         }
     }
 }
@@ -1625,12 +1625,12 @@ function test_client_strip_headers_on_repeated_redirect_inner(mutable t: &testin
             {
                 let h = r.header.get("Authorization")
                 if h != "" {
-                    t.common.errorf("on request to %v%v, Authorization=%q, want no header", r.host, r.url.path, h)
+                    t.errorf("on request to %v%v, Authorization=%q, want no header", r.host, r.url.path, h)
                 } else {
                     {
                         let h = r.header.get("Proxy-Authorization")
                         if h != "" {
-                            t.common.errorf("on request to %v%v, Proxy-Authorization=%q, want no header", r.host, r.url.path, h)
+                            t.errorf("on request to %v%v, Proxy-Authorization=%q, want no header", r.host, r.url.path, h)
                         }
                     }
                 }
@@ -1650,7 +1650,7 @@ function test_client_strip_headers_on_repeated_redirect_inner(mutable t: &testin
                 w.header().set("X-Done", "true")
             }
             _ => {
-                t.common.errorf("unexpected request to %v", r.url)
+                t.errorf("unexpected request to %v", r.url)
             }
         }
     } as HandlerFunc).ts
@@ -1665,11 +1665,11 @@ function test_client_strip_headers_on_repeated_redirect_inner(mutable t: &testin
     req.header.add("Proxy-Authorization", "secretpassword")
     let (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.header.get("X-Done") != "true" {
-        t.common.fatalf("response missing expected header: X-Done=true")
+        t.fatalf("response missing expected header: X-Done=true")
     }
 }
 
@@ -1683,12 +1683,12 @@ function test_client_strip_headers_on_post_to_get_redirect_inner(mutable t: &tes
             redirect(w, r, "/redirected", STATUS_FOUND)
             return
         } else if r.method != "GET" {
-            t.common.errorf("unexpected request method: %v", r.method)
+            t.errorf("unexpected request method: %v", r.method)
             return
         }
         for (key, val) in r.header {
             if strings::has_prefix(key, "Content-") {
-                t.common.errorf("unexpected request body header after redirect: %v: %v", key, val)
+                t.errorf("unexpected request body header after redirect: %v: %v", key, val)
             }
         }
     } as HandlerFunc).ts
@@ -1700,7 +1700,7 @@ function test_client_strip_headers_on_post_to_get_redirect_inner(mutable t: &tes
     req.header.set("Content-Type", "d")
     let (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
 }
@@ -1712,14 +1712,14 @@ export function test_client_copy_host_on_redirect(t: &testing::T) {
 
 function test_client_copy_host_on_redirect_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable virtual = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
-        t.common.errorf("Virtual host received request %v", r.url)
+        t.errorf("Virtual host received request %v", r.url)
         w.write_header(403)
         io::write_string(w, "should not see this response")
     } as HandlerFunc).ts
     defer virtual.close()
     let mutable virtual_host = strings::trim_prefix(virtual.url, "http://")
     virtual_host = strings::trim_prefix(virtual_host, "https://")
-    t.common.logf("Virtual host is %v", virtual_host)
+    t.logf("Virtual host is %v", virtual_host)
     // Actual hostname: should not receive any request.
     const WANT_BODY = "response body"
     let mutable ts_url: string = ""
@@ -1728,7 +1728,7 @@ function test_client_copy_host_on_redirect_inner(mutable t: &testing::T, mode: T
         when r.url.path is {
             "/" => {
                 if r.host != virtual_host {
-                    t.common.errorf("Serving /: Request.Host = %#v; want %#v", r.host, virtual_host)
+                    t.errorf("Serving /: Request.Host = %#v; want %#v", r.host, virtual_host)
                     w.write_header(404)
                     return
                 }
@@ -1737,7 +1737,7 @@ function test_client_copy_host_on_redirect_inner(mutable t: &testing::T, mode: T
             }
             "/hop" => {
                 if r.host != virtual_host {
-                    t.common.errorf("Serving /hop: Request.Host = %#v; want %#v", r.host, virtual_host)
+                    t.errorf("Serving /hop: Request.Host = %#v; want %#v", r.host, virtual_host)
                     w.write_header(404)
                     return
                 }
@@ -1746,7 +1746,7 @@ function test_client_copy_host_on_redirect_inner(mutable t: &testing::T, mode: T
             }
             "/final" => {
                 if r.host != ts_host {
-                    t.common.errorf("Serving /final: Request.Host = %#v; want %#v", r.host, ts_host)
+                    t.errorf("Serving /final: Request.Host = %#v; want %#v", r.host, ts_host)
                     w.write_header(404)
                     return
                 }
@@ -1754,7 +1754,7 @@ function test_client_copy_host_on_redirect_inner(mutable t: &testing::T, mode: T
                 io::write_string(w, WANT_BODY)
             }
             _ => {
-                t.common.errorf("Serving unexpected path %q", r.url.path)
+                t.errorf("Serving unexpected path %q", r.url.path)
                 w.write_header(404)
             }
         }
@@ -1762,22 +1762,22 @@ function test_client_copy_host_on_redirect_inner(mutable t: &testing::T, mode: T
     ts_url = ts.url
     ts_host = strings::trim_prefix(ts.url, "http://")
     ts_host = strings::trim_prefix(ts_host, "https://")
-    t.common.logf("Server host is %v", ts_host)
+    t.logf("Server host is %v", ts_host)
     let mutable c = ts.client()
     let (mutable req, _) = new_request("GET", ts.url, nil)
     req.host = virtual_host
     let (resp, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer resp.body.close()
     if resp.status_code != 200 {
-        t.common.fatal(resp.status)
+        t.fatal(resp.status)
     }
     {
         let (got, err) = io::read_all(resp.body)
         if err != nil or got as string != WANT_BODY {
-            t.common.errorf("body = %q; want %q", got, WANT_BODY)
+            t.errorf("body = %q; want %q", got, WANT_BODY)
         }
     }
 }
@@ -1845,12 +1845,12 @@ function test_client_alters_cookies_on_redirect_inner(mutable t: &testing::T, mo
                 }
             }
             _ => {
-                t.common.errorf("unexpected redirect cycle")
+                t.errorf("unexpected redirect cycle")
                 return
             }
         }
         if not reflect::deep_equal(got, want) {
-            t.common.errorf("redirect %s, Cookie = %v, want %v", c.value, got, want)
+            t.errorf("redirect %s, Cookie = %v, want %v", c.value, got, want)
         }
     } as HandlerFunc).ts
     let (mutable jar, _) = cookiejar::new(nil)
@@ -1863,15 +1863,15 @@ function test_client_alters_cookies_on_redirect_inner(mutable t: &testing::T, mo
     req.add_cookie(&Cookie { name: "Cookie2", value: "OldValue2" })
     req.add_cookie(&Cookie { name: "Cookie3", value: "OldValue3a" })
     req.add_cookie(&Cookie { name: "Cookie3", value: "OldValue3b" })
-    jar.set_cookies(u, [&http::Cookie { "Cookie4", "OldValue4", "/" }])
-    jar.set_cookies(u, [&http::Cookie { "Cycle", "0", "/" }])
+    jar.set_cookies(u, [&http::Cookie { name: "Cookie4", value: "OldValue4", path: "/" }])
+    jar.set_cookies(u, [&http::Cookie { name: "Cycle", value: "0", path: "/" }])
     let (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code != 200 {
-        t.common.fatal(res.status)
+        t.fatal(res.status)
     }
 }
 
@@ -1911,18 +1911,18 @@ export function test_should_copy_header_on_redirect(mutable t: &testing::T) {
     for (i, tt) in tests {
         let (u0, mutable err) = url::parse(tt.initial_url)
         if err != nil {
-            t.common.errorf("%d. initial URL %q parse error: %v", i, tt.initial_url, err)
+            t.errorf("%d. initial URL %q parse error: %v", i, tt.initial_url, err)
             continue
         }
         let mutable u1: &url::URL = nil
         (u1, err) = url::parse(tt.dest_url)
         if err != nil {
-            t.common.errorf("%d. dest URL %q parse error: %v", i, tt.dest_url, err)
+            t.errorf("%d. dest URL %q parse error: %v", i, tt.dest_url, err)
             continue
         }
         let got = export_should_copy_header_on_redirect(u0, u1)
         if got != tt.want {
-            t.common.errorf("%d. shouldCopyHeaderOnRedirect(%q => %q) = %v; want %v", i, tt.initial_url, tt.dest_url, got, tt.want)
+            t.errorf("%d. shouldCopyHeaderOnRedirect(%q => %q) = %v; want %v", i, tt.initial_url, tt.dest_url, got, tt.want)
         }
     }
 }
@@ -1932,38 +1932,7 @@ export function test_client_redirect_types(t: &testing::T) {
 }
 
 function test_client_redirect_types_inner(mutable t: &testing::T, mode: TestMode) {
-    let tests: [struct { method: string, server_status: integer, want_method: string }; 30] = [
-        struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 301, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 302, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 303, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 307, want_method: "POST" },
-        struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 308, want_method: "POST" },
-        struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 301, want_method: "HEAD" },
-        struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 302, want_method: "HEAD" },
-        struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 303, want_method: "HEAD" },
-        struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 307, want_method: "HEAD" },
-        struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 308, want_method: "HEAD" },
-        struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 301, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 302, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 303, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 307, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 308, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 301, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 302, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 303, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 307, want_method: "DELETE" },
-        struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 308, want_method: "DELETE" },
-        struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 301, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 302, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 303, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 307, want_method: "PUT" },
-        struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 308, want_method: "PUT" },
-        struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 301, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 302, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 303, want_method: "GET" },
-        struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 307, want_method: "MADEUPMETHOD" },
-        struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 308, want_method: "MADEUPMETHOD" }
-    ]
+    let tests = ([struct { method: string, server_status: integer, want_method: string }; 30]) { struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 301, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 302, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 303, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 307, want_method: "POST" }, struct { method: string, server_status: integer, want_method: string } { method: "POST", server_status: 308, want_method: "POST" }, struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 301, want_method: "HEAD" }, struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 302, want_method: "HEAD" }, struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 303, want_method: "HEAD" }, struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 307, want_method: "HEAD" }, struct { method: string, server_status: integer, want_method: string } { method: "HEAD", server_status: 308, want_method: "HEAD" }, struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 301, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 302, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 303, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 307, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "GET", server_status: 308, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 301, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 302, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 303, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 307, want_method: "DELETE" }, struct { method: string, server_status: integer, want_method: string } { method: "DELETE", server_status: 308, want_method: "DELETE" }, struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 301, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 302, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 303, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 307, want_method: "PUT" }, struct { method: string, server_status: integer, want_method: string } { method: "PUT", server_status: 308, want_method: "PUT" }, struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 301, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 302, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 303, want_method: "GET" }, struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 307, want_method: "MADEUPMETHOD" }, struct { method: string, server_status: integer, want_method: string } { method: "MADEUPMETHOD", server_status: 308, want_method: "MADEUPMETHOD" } }
     let handlerc = Channel<HandlerFunc>::new(1)
     let mutable ts = new_client_server_test(t, mode, function(rw: ResponseWriter, req: &Request) {
         let h = handlerc.receive()
@@ -1977,7 +1946,7 @@ function test_client_redirect_types_inner(mutable t: &testing::T, mode: TestMode
         })
         let (req, mutable err) = new_request(tt.method, ts.url, nil)
         if err != nil {
-            t.common.errorf("#%d: NewRequest: %v", i, err)
+            t.errorf("#%d: NewRequest: %v", i, err)
             continue
         }
         c.check_redirect = function(req: &Request, via: [&Request]) -> Error {
@@ -1995,7 +1964,7 @@ function test_client_redirect_types_inner(mutable t: &testing::T, mode: TestMode
         let mutable res: &http::Response = nil
         (res, err) = c.do(req)
         if err != nil {
-            t.common.errorf("#%d: Response: %v", i, err)
+            t.errorf("#%d: Response: %v", i, err)
             continue
         }
         res.body.close()
@@ -2040,7 +2009,7 @@ function test_transport_body_read_error_inner(mutable t: &testing::T, mode: Test
     let mutable tr = assert_as<&Transport>(c.transport)
     let (res, mutable err) = c.get(ts.url + "/ping")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     let mutable read_calls_atomic: int32 = 0
@@ -2050,20 +2019,20 @@ function test_transport_body_read_error_inner(mutable t: &testing::T, mode: Test
     let mutable req: &http::Request = nil
     (req, err) = new_request("POST", ts.url, body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     req = req.with_t(t)
     (_, err) = tr.round_trip(req)
     if err != some_err {
-        t.common.errorf("Got error: %v; want Request.Body read error: %v", err, some_err)
+        t.errorf("Got error: %v; want Request.Body read error: %v", err, some_err)
     }
     let read_calls = atomic::load_int32(&read_calls_atomic)
     let close_calls = atomic::load_int32(&close_calls_atomic)
     if read_calls != 1 {
-        t.common.errorf("read calls = %d; want 1", read_calls)
+        t.errorf("read calls = %d; want 1", read_calls)
     }
     if close_calls != 1 {
-        t.common.errorf("close calls = %d; want 1", close_calls)
+        t.errorf("close calls = %d; want 1", close_calls)
     }
 }
 
@@ -2076,18 +2045,18 @@ function test_redirect_get_body_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (b, mutable err) = io::read_all(r.body)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         {
             err = r.body.close()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         {
             let s = b as string
             if s != "hello" {
-                t.common.errorf("expected hello, got %s", s)
+                t.errorf("expected hello, got %s", s)
             }
         }
         if r.url.path == "/first" {
@@ -2100,28 +2069,28 @@ function test_redirect_get_body_inner(mutable t: &testing::T, mode: TestMode) {
     c.transport = &RoundTripperGetBody { transport: c.transport, t: t }
     let (req, mutable err) = new_request("POST", ts.url + "/first", strings::new_reader("hello"))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable res: &http::Response = nil
     (res, err) = c.do(req.with_t(t))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b: [byte] = nil
     (b, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = res.body.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let s = b as string
         if s != "world" {
-            t.common.fatalf("expected world, got %s", s)
+            t.fatalf("expected world, got %s", s)
         }
     }
 }
@@ -2133,7 +2102,7 @@ struct RoundTripperGetBody {
 
 export function (mutable r: &RoundTripperGetBody).round_trip(req: &Request) -> (&Response, Error) {
     if req.get_body == nil {
-        r.t.common.error("missing Request.GetBody")
+        r.t.error("missing Request.GetBody")
     }
     return r.transport.round_trip(req)
 }
@@ -2164,7 +2133,7 @@ export function test_client_close_idle_connections(mutable t: &testing::T) {
     c = &Client { transport: tr }
     c.close_idle_connections()
     if not closed {
-        t.common.error("not closed")
+        t.error("not closed")
     }
 }
 
@@ -2179,9 +2148,9 @@ export function test_client_propagates_timeout_to_context(mutable t: &testing::T
         let ctx = req.context()
         let (deadline, ok) = ctx.deadline()
         if not ok {
-            t.common.error("no deadline")
+            t.error("no deadline")
         } else {
-            t.common.logf("deadline in %v", deadline.sub(time::now()).round(time::SECOND / 10))
+            t.logf("deadline in %v", deadline.sub(time::now()).round(time::SECOND / 10))
         }
         return (nil, errors::new("not actually making a request"))
     } as TestRoundTripper }
@@ -2213,7 +2182,7 @@ function test_client_do_canceled_vs_timeout_inner(mutable t: &testing::T, mode: 
             let (req, _) = new_request_with_context(ctx, "GET", cst.ts.url, nil)
             let (_, err) = cst.c.do(req)
             if err == nil {
-                t.common.fatal("Unexpectedly got a nil error")
+                t.fatal("Unexpectedly got a nil error")
             }
             let mutable ue = assert_as<&url::ErrorValue>(err)
             let mutable want_is_timeout: boolean = false
@@ -2226,20 +2195,20 @@ function test_client_do_canceled_vs_timeout_inner(mutable t: &testing::T, mode: 
                 let g = ue.timeout()
                 let w = want_is_timeout
                 if g != w {
-                    t.common.fatalf("url.Timeout() = %t, want %t", g, w)
+                    t.fatalf("url.Timeout() = %t, want %t", g, w)
                 }
             }
             {
                 let g = ue.err
                 let w = want_err
                 if g != w {
-                    t.common.errorf("url.Error.Err = %v; want %v", g, w)
+                    t.errorf("url.Error.Err = %v; want %v", g, w)
                 }
             }
             {
                 let got = errors::is(err, context::deadline_exceeded)
                 if got != want_is_timeout {
-                    t.common.errorf("errors.Is(err, context.DeadlineExceeded) = %v, want %v", got, want_is_timeout)
+                    t.errorf("errors.Is(err, context.DeadlineExceeded) = %v, want %v", got, want_is_timeout)
                 }
             }
         })
@@ -2256,25 +2225,25 @@ export function test_client_populates_nil_response_body(mutable t: &testing::T) 
     let mutable c = &Client { transport: NilBodyRoundTripper {} }
     let (resp, err) = c.get("http://localhost/anything")
     if err != nil {
-        t.common.fatalf("Client.Get rejected Response with nil Body: %v", err)
+        t.fatalf("Client.Get rejected Response with nil Body: %v", err)
     }
     if resp.body == nil {
-        t.common.fatalf("Client failed to provide a non-nil Body as documented")
+        t.fatalf("Client failed to provide a non-nil Body as documented")
     }
     defer function() {
         {
             let err = resp.body.close()
             if err != nil {
-                t.common.fatalf("error from Close on substitute Response.Body: %v", err)
+                t.fatalf("error from Close on substitute Response.Body: %v", err)
             }
         }
     }()
     {
         let (b, err) = io::read_all(resp.body)
         if err != nil {
-            t.common.errorf("read error from substitute Response.Body: %v", err)
+            t.errorf("read error from substitute Response.Body: %v", err)
         } else if b.length() != 0 {
-            t.common.errorf("substitute Response.Body was unexpectedly non-empty: %q", b)
+            t.errorf("substitute Response.Body was unexpectedly non-empty: %q", b)
         }
     }
 }
@@ -2290,16 +2259,16 @@ function test_client_calls_close_only_once_inner(mutable t: &testing::T, mode: T
     } as HandlerFunc)
     {
         let mutable i = 0
-        while i < 50 and not t.common.failed() {
+        while i < 50 and not t.failed() {
             let body = &Issue40382Body { t: t, n: 256 << 10 }
             let (req, mutable err) = new_request(METHOD_POST, cst.ts.url, body)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable resp: &http::Response = nil
             (resp, err) = cst.tr.round_trip(req)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             resp.body.close()
             i += 1
@@ -2343,7 +2312,7 @@ export function (mutable b: &Issue40382Body).read(mutable p: [byte]) -> (integer
 
 export function (mutable b: &Issue40382Body).close() -> Error {
     if atomic::add_int32(&b.close_calls_atomic, 1) == 2 {
-        b.t.common.error("Body closed more than once")
+        b.t.error("Body closed more than once")
     }
     return nil
 }
@@ -2359,7 +2328,7 @@ function test_probe_zero_length_body_inner(mutable t: &testing::T, mode: TestMod
         {
             let (_, err) = io::copy(w, r.body)
             if err != nil {
-                t.common.errorf("error copying request body: %v", err)
+                t.errorf("error copying request body: %v", err)
             }
         }
     } as HandlerFunc)
@@ -2372,14 +2341,14 @@ function test_probe_zero_length_body_inner(mutable t: &testing::T, mode: TestMod
         let (req, _) = new_request("GET", cst.ts.url, bodyr)
         let (res, mutable err) = cst.c.do(req)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer res.body.close()
         let mutable b: [byte] = nil
         (b, err) = io::read_all(res.body)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         got_body = b as string
     }() }
@@ -2387,7 +2356,7 @@ function test_probe_zero_length_body_inner(mutable t: &testing::T, mode: TestMod
         reqc.receive() => {
         }
         time::after(60 * time::SECOND).receive() => {
-            t.common.errorf("request not sent after 60s")
+            t.errorf("request not sent after 60s")
         }
     }
     // Write the request body and wait for the request to complete.
@@ -2396,6 +2365,6 @@ function test_probe_zero_length_body_inner(mutable t: &testing::T, mode: TestMod
     bodyw.close()
     wg.wait()
     if got_body != CONTENT {
-        t.common.fatalf("server got body %q, want %q", got_body, CONTENT)
+        t.fatalf("server got body %q, want %q", got_body, CONTENT)
     }
 }

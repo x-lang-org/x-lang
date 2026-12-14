@@ -32,7 +32,7 @@ export function builtin_idx(name: string, abi: integer) -> integer {
     return i
 }
 
-let mutable builtin_map: {string: integer} = nil
+let mutable builtin_map: {string: integer}
 
 function init() {
     builtin_map = ({string: integer})::with_capacity(builtins.length())

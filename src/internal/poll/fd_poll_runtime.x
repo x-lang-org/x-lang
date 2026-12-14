@@ -13,32 +13,42 @@ import time
 import unsafe as _
 
 // runtime_nano returns the current value of the runtime clock in nanoseconds.
-//go:linkname runtimeNano runtime.nanotime
+//go:linkname runtime_nano runtime.nanotime
 extern function runtime_nano() -> int64
 
+//go:linkname runtime_poll_server_init internal/poll.runtime_pollServerInit
 extern function runtime_poll_server_init()
 
+//go:linkname runtime_poll_open internal/poll.runtime_pollOpen
 extern function runtime_poll_open(fd: uintptr) -> (uintptr, integer)
 
+//go:linkname runtime_poll_close internal/poll.runtime_pollClose
 extern function runtime_poll_close(ctx: uintptr)
 
+//go:linkname runtime_poll_wait internal/poll.runtime_pollWait
 extern function runtime_poll_wait(ctx: uintptr, mode: integer) -> integer
 
+//go:linkname runtime_poll_wait_canceled internal/poll.runtime_pollWaitCanceled
 extern function runtime_poll_wait_canceled(ctx: uintptr, mode: integer)
 
+//go:linkname runtime_poll_reset internal/poll.runtime_pollReset
 extern function runtime_poll_reset(ctx: uintptr, mode: integer) -> integer
 
+//go:linkname runtime_poll_set_deadline internal/poll.runtime_pollSetDeadline
 extern function runtime_poll_set_deadline(ctx: uintptr, d: int64, mode: integer)
 
+//go:linkname runtime_poll_unblock internal/poll.runtime_pollUnblock
 extern function runtime_poll_unblock(ctx: uintptr)
 
+//go:linkname runtime_is_poll_server_descriptor internal/poll.runtime_isPollServerDescriptor
 extern function runtime_is_poll_server_descriptor(fd: uintptr) -> boolean
 
 struct PollDesc {
     runtime_ctx: uintptr,
 }
 
-let mutable server_init = sync::Once {}
+//go:linkname server_init internal/poll.serverInit
+let mutable server_init: sync::Once
 
 function (mutable pd: &PollDesc).init(fd: &FD) -> Error {
     server_init.do(runtime_poll_server_init)
@@ -117,6 +127,7 @@ const POLL_ERR_TIMEOUT = 2
 
 const POLL_ERR_NOT_POLLABLE = 3
 
+//go:linkname convert_err internal/poll.convertErr
 function convert_err(res: integer, is_file: boolean) -> Error {
     when res is {
         POLL_NO_ERROR => {
@@ -151,6 +162,7 @@ export function (fd: &FD).set_write_deadline(t: time::Time) -> Error {
     return set_deadline_impl(fd, t, 'w')
 }
 
+//go:linkname set_deadline_impl internal/poll.setDeadlineImpl
 function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Error {
     let mutable d: int64 = 0
     if not t.is_zero() {
@@ -181,7 +193,7 @@ function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Err
 // - github.com/opencontainers/runc
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname IsPollDescriptor
+//go:linkname is_poll_descriptor internal/poll.IsPollDescriptor
 export function is_poll_descriptor(fd: uintptr) -> boolean {
     return runtime_is_poll_server_descriptor(fd)
 }

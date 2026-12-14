@@ -12,13 +12,17 @@ import sync
 import sync.atomic
 import syscall
 import time
+import unsafe as _
 
+//go:linkname err_process_done os.ErrProcessDone
 // err_process_done indicates a `Process` has finished.
 export let err_process_done = errors::new("os: process already finished")
 
+//go:linkname err_process_released os.errProcessReleased
 // err_process_released indicates a `Process` has been released.
 let err_process_released = errors::new("os: process already released")
 
+//go:linkname err_no_handle os.ErrNoHandle
 // err_no_handle indicates a `Process` does not have a handle.
 export let err_no_handle = errors::new("os: process handle unavailable")
 
@@ -90,21 +94,24 @@ function (mutable ph: &ProcessHandle).release() {
     }
 }
 
+//go:linkname new_pid_process os.newPIDProcess
 // new_pid_process returns a `Process` for the given PID.
 function new_pid_process(pid: integer) -> &Process {
     let p = &Process { pid: pid }
     return p
 }
 
+//go:linkname new_handle_process os.newHandleProcess
 // new_handle_process returns a `Process` with the given PID and handle.
 function new_handle_process(pid: integer, handle: uintptr) -> &Process {
     let mutable ph = &ProcessHandle { handle: handle }
     ph.refs.store(1)
     let mutable p = &Process { pid: pid, handle: ph }
-    p.cleanup = runtime::add_cleanup(p, &ProcessHandle::release, ph)
+    p.cleanup = runtime::add_cleanup(p, (&ProcessHandle)::release, ph)
     return p
 }
 
+//go:linkname new_done_process os.newDoneProcess
 // new_done_process returns a `Process` for the given PID
 // that is already marked as done. This is used on Unix systems
 // if the process is known to not exist.
@@ -168,16 +175,19 @@ export interface Signal {
     function signal()
 }
 
+//go:linkname getpid os.Getpid
 // getpid returns the process id of the caller.
 export function getpid() -> integer {
     return syscall::getpid()
 }
 
+//go:linkname getppid os.Getppid
 // getppid returns the process id of the caller's parent.
 export function getppid() -> integer {
     return syscall::getppid()
 }
 
+//go:linkname find_process os.FindProcess
 // find_process looks for a running process by its pid.
 // The `Process` it returns can be used to obtain information
 // about the underlying operating system process.
@@ -189,6 +199,7 @@ export function find_process(pid: integer) -> (&Process, Error) {
     return find_process_inner(pid)
 }
 
+//go:linkname start_process os.StartProcess
 // start_process starts a new process with the program, arguments and attributes
 // specified by name, argv and attr. The argv slice will become [os.Args] in the
 // new process, so it normally starts with the program name.

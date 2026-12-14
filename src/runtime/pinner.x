@@ -83,11 +83,11 @@ export function (mutable p: &Pinner).unpin() {
 
 const PINNER_SIZE = 64
 
-const PINNER_REF_STORE_SIZE = (PINNER_SIZE - unsafe::sizeof([])) / unsafe::sizeof(nil as unsafe::Pointer)
+const PINNER_REF_STORE_SIZE = (PINNER_SIZE - unsafe::sizeof(nil as [unsafe::Pointer])) / unsafe::sizeof(nil as unsafe::Pointer)
 
 struct Pinner_inner {
     refs: [unsafe::Pointer],
-    ref_store: [unsafe::Pointer; 5],
+    ref_store: [unsafe::Pointer; PINNER_REF_STORE_SIZE],
 }
 
 function (mutable p: &Pinner_inner).unpin() {
@@ -97,10 +97,11 @@ function (mutable p: &Pinner_inner).unpin() {
     for i in 0..<p.refs.length() {
         set_pinned(p.refs[i], false)
     }
-    p.ref_store = ([unsafe::Pointer; 5])::zero()
+    p.ref_store = ([unsafe::Pointer; PINNER_REF_STORE_SIZE])::zero()
     p.refs = p.ref_store[..<0]
 }
 
+//go:linkname pinner_get_ptr runtime.pinnerGetPtr
 function pinner_get_ptr(i: &any) -> unsafe::Pointer {
     let e = eface_of(i)
     let mutable etyp = e.type
@@ -119,6 +120,7 @@ function pinner_get_ptr(i: &any) -> unsafe::Pointer {
     return e.data
 }
 
+//go:linkname is_pinned runtime.isPinned
 // is_pinned checks if a Go pointer is pinned.
 // nosplit, because it's called from nosplit code in cgocheck.
 //go:nosplit
@@ -137,6 +139,7 @@ function is_pinned(ptr: unsafe::Pointer) -> boolean {
     return pin_state.is_pinned()
 }
 
+//go:linkname set_pinned runtime.setPinned
 // set_pinned marks or unmarks a Go pointer as pinned, when the ptr is a Go pointer.
 // It will be ignored while trying to pin a non-Go pointer.
 // It will panic while trying to unpin a non-Go pointer,
@@ -331,6 +334,7 @@ function (mutable span: &Mspan).dec_pin_counter(offset: uintptr) -> boolean {
     return true
 }
 
+//go:linkname pinner_get_pin_counter runtime.pinnerGetPinCounter
 // only for tests
 function pinner_get_pin_counter(addr: unsafe::Pointer) -> &uintptr {
     let (_, mutable span, obj_index) = find_object(addr as uintptr, 0, 0)
@@ -343,6 +347,7 @@ function pinner_get_pin_counter(addr: unsafe::Pointer) -> &uintptr {
     return &counter.counter
 }
 
+//go:linkname pinner_leak_panic runtime.pinnerLeakPanic
 // to be able to test that the GC panics when a pinned pointer is leaking, this
 // panic function is a variable, that can be overwritten by a test.
 let pinner_leak_panic = function() {

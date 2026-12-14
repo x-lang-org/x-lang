@@ -37,7 +37,8 @@ export function (v: &Value).load() -> any {
     return val
 }
 
-let mutable first_store_in_progress: byte = 0
+//go:linkname first_store_in_progress sync/atomic.firstStoreInProgress
+let mutable first_store_in_progress: byte
 
 // Value.store sets the value of the `Value` v to val.
 // All calls to Store for a given Value must use values of the same concrete type.
@@ -155,7 +156,9 @@ export function (v: &Value).compare_and_swap(mutable old: any, mutable new: any)
     }
 }
 
+//go:linkname runtime_proc_pin sync/atomic.runtime_procPin
 // Disable/enable preemption, implemented in runtime.
 extern function runtime_proc_pin() -> integer
 
+//go:linkname runtime_proc_unpin sync/atomic.runtime_procUnpin
 extern function runtime_proc_unpin()

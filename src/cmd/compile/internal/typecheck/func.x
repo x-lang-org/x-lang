@@ -38,7 +38,7 @@ export function fix_variadic_call(mutable call: &ir::CallExpr) {
     let vt = fntype.param(vi).type
     let args = call.args
     let mutable extra = args[vi..]
-    let slice = make_dot_args(call.mini_expr.mini_node.pos(), vt, extra)
+    let slice = make_dot_args(call.pos(), vt, extra)
     for i in 0..<extra.length() {
         extra[i] = nil
     }
@@ -52,7 +52,7 @@ export function fix_method_call(mutable call: &ir::CallExpr) {
         return
     }
     let mutable dot = assert_as<&ir::SelectorExpr>(call.fun)
-    let fn = new_method_expr(dot.mini_expr.mini_node.pos(), dot.x.type(), dot.selection.sym)
+    let fn = new_method_expr(dot.pos(), dot.x.type(), dot.selection.sym)
     let mutable args = ([ir::Node])::with_length(1 + call.args.length())
     args[0] = dot.x
     args[1..].copy_from(call.args)
@@ -63,10 +63,10 @@ export function fix_method_call(mutable call: &ir::CallExpr) {
 
 export function assert_fixed_call(mutable call: &ir::CallExpr) {
     if call.fun.type().is_variadic() and not call.is_ddd {
-        base::fatalf_at(call.mini_expr.mini_node.pos(), "missed FixVariadicCall")
+        base::fatalf_at(call.pos(), "missed FixVariadicCall")
     }
-    if call.mini_expr.mini_node.op() == ir::OCALLMETH {
-        base::fatalf_at(call.mini_expr.mini_node.pos(), "missed FixMethodCall")
+    if call.op() == ir::OCALLMETH {
+        base::fatalf_at(call.pos(), "missed FixMethodCall")
     }
 }
 
@@ -109,16 +109,16 @@ function tc_func(mutable n: &ir::Func) {
     }
     {
         let mutable name = n.nname
-        if name.mini_expr.mini_node.typecheck() == 0 {
-            base::assertf_at(name.mini_expr.type() != nil, n.mini_node.pos(), "missing type: %v", name)
-            name.mini_expr.mini_node.set_typecheck(1)
+        if name.typecheck() == 0 {
+            base::assertf_at(name.type() != nil, n.pos(), "missing type: %v", name)
+            name.set_typecheck(1)
         }
     }
 }
 
 // tc_call typechecks an OCALL node.
 function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
-    stmts(n.mini_expr.init())
+    stmts(n.init())
     n.fun = typecheck(n.fun, CTX_EXPR | CTX_TYPE | CTX_CALLEE)
     let mutable l = n.fun
     if l.op() == ir::ONAME and (assert_as<&ir::Name>(l)).builtin_op != 0 {
@@ -130,39 +130,39 @@ function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
             ir::OAPPEND | ir::ODELETE | ir::OMAKE | ir::OMAX | ir::OMIN | ir::OPRINT | ir::OPRINTLN | ir::ORECOVER => {
                 n.set_op(l.builtin_op)
                 n.fun = nil
-                n.mini_expr.mini_node.set_typecheck(0)
+                n.set_typecheck(0)
                 return typecheck(n, top)
             }
             ir::OCAP | ir::OCLEAR | ir::OCLOSE | ir::OIMAG | ir::OLEN | ir::OPANIC | ir::OREAL | ir::OUNSAFESTRINGDATA | ir::OUNSAFESLICEDATA => {
                 typecheckargs(n)
                 {
-                    let (arg, ok) = need_one_arg(n, "%v", n.mini_expr.mini_node.op())
+                    let (arg, ok) = need_one_arg(n, "%v", n.op())
                     if not ok {
-                        n.mini_expr.set_type(nil)
+                        n.set_type(nil)
                         return n
                     }
-                    let u = ir::new_unary_expr(n.mini_expr.mini_node.pos(), l.builtin_op, arg)
-                    return typecheck(ir::init_expr(n.mini_expr.init(), u), top)
+                    let u = ir::new_unary_expr(n.pos(), l.builtin_op, arg)
+                    return typecheck(ir::init_expr(n.init(), u), top)
                 }
             }
             ir::ONEW => {
-                let (arg, ok) = need_one_arg(n, "%v", n.mini_expr.mini_node.op())
+                let (arg, ok) = need_one_arg(n, "%v", n.op())
                 if not ok {
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
-                let u = ir::new_unary_expr(n.mini_expr.mini_node.pos(), l.builtin_op, arg)
-                return typecheck(ir::init_expr(n.mini_expr.init(), u), top)
+                let u = ir::new_unary_expr(n.pos(), l.builtin_op, arg)
+                return typecheck(ir::init_expr(n.init(), u), top)
             }
             ir::OCOMPLEX | ir::OCOPY | ir::OUNSAFEADD | ir::OUNSAFESLICE | ir::OUNSAFESTRING => {
                 typecheckargs(n)
                 let (arg1, arg2, ok) = need_two_args(n)
                 if not ok {
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
-                let b = ir::new_binary_expr(n.mini_expr.mini_node.pos(), l.builtin_op, arg1, arg2)
-                return typecheck(ir::init_expr(n.mini_expr.init(), b), top)
+                let b = ir::new_binary_expr(n.pos(), l.builtin_op, arg1, arg2)
+                return typecheck(ir::init_expr(n.init(), b), top)
             }
             _ => {
                 base::fatalf("unknown builtin %v", l)
@@ -178,18 +178,18 @@ function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
         }
         let (arg, ok) = need_one_arg(n, "conversion to %v", l.type())
         if not ok {
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
-        let mutable n = ir::new_conv_expr(n.mini_expr.mini_node.pos(), ir::OCONV, nil, arg)
-        n.mini_expr.set_type(l.type())
+        let mutable n = ir::new_conv_expr(n.pos(), ir::OCONV, nil, arg)
+        n.set_type(l.type())
         return tc_conv(n)
     }
     rewrite_non_name_call(n)
     typecheckargs(n)
     let mutable t = l.type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     types::check_size(t)
@@ -211,12 +211,12 @@ function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
                 {
                     let o = l
                     if o.name() != nil and types::builtin_pkg.lookup(o.sym().name).def != nil {
-                        base::errorf("cannot call non-function %L, declared at %s", l, base::fmt_pos(o.name().mini_expr.mini_node.pos()))
+                        base::errorf("cannot call non-function %L, declared at %s", l, base::fmt_pos(o.name().pos()))
                     } else {
                         base::errorf("cannot call non-function %L", l)
                     }
                 }
-                n.mini_expr.set_type(nil)
+                n.set_type(nil)
                 return n
             }
         }
@@ -230,8 +230,8 @@ function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
         return n
     }
     if t.num_results() == 1 {
-        n.mini_expr.set_type(l.type().result(0).type)
-        if n.mini_expr.mini_node.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME {
+        n.set_type(l.type().result(0).type)
+        if n.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME {
             {
                 let sym = (assert_as<&ir::Name>(n.fun)).sym()
                 if types::runtime_sym_name(sym) == "getg" {
@@ -245,7 +245,7 @@ function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
         base::errorf("multiple-value %v() in single-value context", l)
         return n
     }
-    n.mini_expr.set_type(l.type().results_tuple())
+    n.set_type(l.type().results_tuple())
     return n
 }
 
@@ -255,34 +255,34 @@ function tc_append(mutable n: &ir::CallExpr) -> ir::Node {
     let args = n.args
     if args.length() == 0 {
         base::errorf("missing arguments to append")
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     let mutable t = args[0].type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
-    n.mini_expr.set_type(t)
+    n.set_type(t)
     if not t.is_slice() {
         if ir::is_nil(args[0]) {
             base::errorf("first argument to append must be typed slice; have untyped nil")
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
         base::errorf("first argument to append must be slice; have %L", t)
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if n.is_ddd {
         if args.length() == 1 {
             base::errorf("cannot use ... on first argument to append")
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
         if args.length() != 2 {
             base::errorf("too many arguments to append")
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
         return n
@@ -305,7 +305,7 @@ function tc_clear(mutable n: &ir::UnaryExpr) -> ir::Node {
     let l = n.x
     let mutable t = l.type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     when {
@@ -313,7 +313,7 @@ function tc_clear(mutable n: &ir::UnaryExpr) -> ir::Node {
         }
         _ => {
             base::errorf("invalid operation: %v (argument must be a map or slice)", n)
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
     }
@@ -327,17 +327,17 @@ function tc_close(mutable n: &ir::UnaryExpr) -> ir::Node {
     let l = n.x
     let mutable t = l.type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if not t.is_chan() {
         base::errorf("invalid operation: %v (non-chan type %v)", n, t)
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if not t.chan_dir().can_send() {
         base::errorf("invalid operation: %v (cannot close receive-only channel)", n)
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     return n
@@ -348,19 +348,19 @@ function tc_complex(mutable n: &ir::BinaryExpr) -> ir::Node {
     let mutable l = expr(n.x)
     let mutable r = expr(n.y)
     if l.type() == nil or r.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     (l, r) = defaultlit2(l, r, false)
     if l.type() == nil or r.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     n.x = l
     n.y = r
     if not types::identical(l.type(), r.type()) {
         base::errorf("invalid operation: %v (mismatched types %v and %v)", n, l.type(), r.type())
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     let mutable t: &types::Type = nil
@@ -376,23 +376,23 @@ function tc_complex(mutable n: &ir::BinaryExpr) -> ir::Node {
         }
         _ => {
             base::errorf("invalid operation: %v (arguments have type %v, expected floating-point)", n, l.type())
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
     }
-    n.mini_expr.set_type(t)
+    n.set_type(t)
     return n
 }
 
 // tc_copy typechecks an OCOPY node.
 function tc_copy(mutable n: &ir::BinaryExpr) -> ir::Node {
-    n.mini_expr.set_type(types::types[types::TINT])
+    n.set_type(types::types[types::TINT])
     n.x = expr(n.x)
     n.x = default_lit(n.x, nil)
     n.y = expr(n.y)
     n.y = default_lit(n.y, nil)
     if n.x.type() == nil or n.y.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if n.x.type().is_slice() and n.y.type().is_string() {
@@ -400,7 +400,7 @@ function tc_copy(mutable n: &ir::BinaryExpr) -> ir::Node {
             return n
         }
         base::errorf("arguments to copy have different element types: %L and string", n.x.type())
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if not n.x.type().is_slice() or not n.y.type().is_slice() {
@@ -411,12 +411,12 @@ function tc_copy(mutable n: &ir::BinaryExpr) -> ir::Node {
         } else {
             base::errorf("second argument to copy should be slice or string; have %L", n.y.type())
         }
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if not types::identical(n.x.type().elem(), n.y.type().elem()) {
         base::errorf("arguments to copy have different element types: %L and %L", n.x.type(), n.y.type())
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     return n
@@ -428,24 +428,24 @@ function tc_delete(mutable n: &ir::CallExpr) -> ir::Node {
     let mutable args = n.args
     if args.length() == 0 {
         base::errorf("missing arguments to delete")
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if args.length() == 1 {
         base::errorf("missing second (key) argument to delete")
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if args.length() != 2 {
         base::errorf("too many arguments to delete")
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     let l = args[0]
     let r = args[1]
     if l.type() != nil and not l.type().is_map() {
         base::errorf("first argument to delete must be map; have %L", l.type())
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     args[1] = assign_conv(r, l.type().key(), "delete")
@@ -457,7 +457,7 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
     let args = n.args
     if args.length() == 0 {
         base::errorf("missing argument to make")
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     n.args = nil
@@ -465,7 +465,7 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
     l = typecheck(l, CTX_TYPE)
     let mutable t = l.type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     let mutable i = 1
@@ -474,7 +474,7 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
         types::TSLICE => {
             if i >= args.length() {
                 base::errorf("missing len argument to make(%v)", t)
-                n.mini_expr.set_type(nil)
+                n.set_type(nil)
                 return n
             }
             l = args[i]
@@ -487,14 +487,14 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
                 r = expr(r)
             }
             if l.type() == nil or (r != nil and r.type() == nil) {
-                n.mini_expr.set_type(nil)
+                n.set_type(nil)
                 return n
             }
             if not checkmake(t, "len", &l) or (r != nil and not checkmake(t, "cap", &r)) {
-                n.mini_expr.set_type(nil)
+                n.set_type(nil)
                 return n
             }
-            nn = ir::new_make_expr(n.mini_expr.mini_node.pos(), ir::OMAKESLICE, l, r)
+            nn = ir::new_make_expr(n.pos(), ir::OMAKESLICE, l, r)
         }
         types::TMAP => {
             if i < args.length() {
@@ -503,18 +503,18 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
                 l = expr(l)
                 l = default_lit(l, types::types[types::TINT])
                 if l.type() == nil {
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
                 if not checkmake(t, "size", &l) {
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
             } else {
                 l = ir::new_int(base::pos, 0)
             }
-            nn = ir::new_make_expr(n.mini_expr.mini_node.pos(), ir::OMAKEMAP, l, nil)
-            nn.set_esc(n.mini_expr.mini_node.esc())
+            nn = ir::new_make_expr(n.pos(), ir::OMAKEMAP, l, nil)
+            nn.set_esc(n.esc())
         }
         types::TCHAN => {
             l = nil
@@ -524,27 +524,27 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
                 l = expr(l)
                 l = default_lit(l, types::types[types::TINT])
                 if l.type() == nil {
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
                 if not checkmake(t, "buffer", &l) {
-                    n.mini_expr.set_type(nil)
+                    n.set_type(nil)
                     return n
                 }
             } else {
                 l = ir::new_int(base::pos, 0)
             }
-            nn = ir::new_make_expr(n.mini_expr.mini_node.pos(), ir::OMAKECHAN, l, nil)
+            nn = ir::new_make_expr(n.pos(), ir::OMAKECHAN, l, nil)
         }
         _ => {
             base::errorf("cannot make type %v", t)
-            n.mini_expr.set_type(nil)
+            n.set_type(nil)
             return n
         }
     }
     if i < args.length() {
         base::errorf("too many arguments to make(%v)", t)
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     nn.set_type(t)
@@ -553,12 +553,12 @@ function tc_make(mutable n: &ir::CallExpr) -> ir::Node {
 
 // tc_make_slice_copy typechecks an OMAKESLICECOPY node.
 function tc_make_slice_copy(mutable n: &ir::MakeExpr) -> ir::Node {
-    let mutable t = n.mini_expr.type()
+    let mutable t = n.type()
     if t == nil {
         base::fatalf("no type specified for OMAKESLICECOPY")
     }
     if not t.is_slice() {
-        base::fatalf("invalid type %v for OMAKESLICECOPY", n.mini_expr.type())
+        base::fatalf("invalid type %v for OMAKESLICECOPY", n.type())
     }
     if n.len == nil {
         base::fatalf("missing len argument for OMAKESLICECOPY")
@@ -569,7 +569,7 @@ function tc_make_slice_copy(mutable n: &ir::MakeExpr) -> ir::Node {
     n.len = expr(n.len)
     n.cap = expr(n.cap)
     n.len = default_lit(n.len, types::types[types::TINT])
-    if not n.len.type().is_integer() and n.mini_expr.type().kind() != types::TIDEAL {
+    if not n.len.type().is_integer() and n.type().kind() != types::TIDEAL {
         base::errorf("non-integer len argument in OMAKESLICECOPY")
     }
     return n
@@ -584,11 +584,11 @@ function tc_new(mutable n: &ir::UnaryExpr) -> ir::Node {
     l = typecheck(l, CTX_TYPE)
     let t = l.type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     n.x = l
-    n.mini_expr.set_type(types::new_ptr(t))
+    n.set_type(types::new_ptr(t))
     return n
 }
 
@@ -597,7 +597,7 @@ function tc_panic(mutable n: &ir::UnaryExpr) -> ir::Node {
     n.x = expr(n.x)
     n.x = assign_conv(n.x, types::types[types::TINTER], "argument to panic")
     if n.x.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     return n
@@ -623,10 +623,10 @@ function tc_min_max(mutable n: &ir::CallExpr) -> ir::Node {
     let arg0 = n.args[0]
     for arg in n.args[1..] {
         if not types::identical(arg.type(), arg0.type()) {
-            base::fatalf_at(n.mini_expr.mini_node.pos(), "mismatched arguments: %L and %L", arg0, arg)
+            base::fatalf_at(n.pos(), "mismatched arguments: %L and %L", arg0, arg)
         }
     }
-    n.mini_expr.set_type(arg0.type())
+    n.set_type(arg0.type())
     return n
 }
 
@@ -636,22 +636,22 @@ function tc_real_imag(mutable n: &ir::UnaryExpr) -> ir::Node {
     let l = n.x
     let mutable t = l.type()
     if t == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     when t.kind() is {
         types::TIDEAL => {
-            n.mini_expr.set_type(types::untyped_float)
+            n.set_type(types::untyped_float)
         }
         types::TCOMPLEX64 => {
-            n.mini_expr.set_type(types::types[types::TFLOAT32])
+            n.set_type(types::types[types::TFLOAT32])
         }
         types::TCOMPLEX128 => {
-            n.mini_expr.set_type(types::types[types::TFLOAT64])
+            n.set_type(types::types[types::TFLOAT64])
         }
         _ => {
-            base::errorf("invalid argument %L for %v", l, n.mini_expr.mini_node.op())
-            n.mini_expr.set_type(nil)
+            base::errorf("invalid argument %L for %v", l, n.op())
+            n.set_type(nil)
             return n
         }
     }
@@ -662,10 +662,10 @@ function tc_real_imag(mutable n: &ir::UnaryExpr) -> ir::Node {
 function tc_recover(mutable n: &ir::CallExpr) -> ir::Node {
     if n.args.length() != 0 {
         base::errorf("too many arguments to recover")
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
-    n.mini_expr.set_type(types::types[types::TINTER])
+    n.set_type(types::types[types::TINTER])
     return n
 }
 
@@ -674,14 +674,14 @@ function tc_unsafe_add(mutable n: &ir::BinaryExpr) -> &ir::BinaryExpr {
     n.x = assign_conv(expr(n.x), types::types[types::TUNSAFEPTR], "argument to unsafe.Add")
     n.y = default_lit(expr(n.y), types::types[types::TINT])
     if n.x.type() == nil or n.y.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     if not n.y.type().is_integer() {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
-    n.mini_expr.set_type(n.x.type())
+    n.set_type(n.x.type())
     return n
 }
 
@@ -690,7 +690,7 @@ function tc_unsafe_slice(mutable n: &ir::BinaryExpr) -> &ir::BinaryExpr {
     n.x = expr(n.x)
     n.y = expr(n.y)
     if n.x.type() == nil or n.y.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     let mutable t = n.x.type()
@@ -699,11 +699,11 @@ function tc_unsafe_slice(mutable n: &ir::BinaryExpr) -> &ir::BinaryExpr {
     } else if t.elem().not_in_heap() {
         base::errorf("unsafe.Slice of incomplete (or unallocatable) type not allowed")
     }
-    if not checkunsafesliceorstring(n.mini_expr.mini_node.op(), &n.y) {
-        n.mini_expr.set_type(nil)
+    if not checkunsafesliceorstring(n.op(), &n.y) {
+        n.set_type(nil)
         return n
     }
-    n.mini_expr.set_type(types::new_slice(t.elem()))
+    n.set_type(types::new_slice(t.elem()))
     return n
 }
 
@@ -712,18 +712,18 @@ function tc_unsafe_string(mutable n: &ir::BinaryExpr) -> &ir::BinaryExpr {
     n.x = expr(n.x)
     n.y = expr(n.y)
     if n.x.type() == nil or n.y.type() == nil {
-        n.mini_expr.set_type(nil)
+        n.set_type(nil)
         return n
     }
     let mutable t = n.x.type()
     if not t.is_ptr() or not types::identical(t.elem(), types::types[types::TUINT8]) {
         base::errorf("first argument to unsafe.String must be *byte; have %L", t)
     }
-    if not checkunsafesliceorstring(n.mini_expr.mini_node.op(), &n.y) {
-        n.mini_expr.set_type(nil)
+    if not checkunsafesliceorstring(n.op(), &n.y) {
+        n.set_type(nil)
         return n
     }
-    n.mini_expr.set_type(types::types[types::TSTRING])
+    n.set_type(types::types[types::TSTRING])
     return n
 }
 
@@ -750,7 +750,7 @@ export function (mutable iter: &ClosureStructIter).next() -> (&ir::Name, &types:
         return (nil, nil, 0)
     }
     n = iter.closure_vars[iter.next_field]
-    typ = n.mini_expr.type()
+    typ = n.type()
     if not n.byval() {
         typ = types::new_ptr(typ)
     }

@@ -264,8 +264,11 @@ export function (mutable s: &Ss).token(skip_space: boolean, mutable f: (characte
 // space is a copy of the unicode.White_Space ranges,
 // to avoid depending on package unicode.
 let space: [[uint16; 2]] = [
-    [0x0009, 0x000d], [0x0020, 0x0020], [0x0085, 0x0085], [0x00a0, 0x00a0], [0x1680, 0x1680],
-    [0x2000, 0x200a], [0x2028, 0x2029], [0x202f, 0x202f], [0x205f, 0x205f], [0x3000, 0x3000]
+    ([uint16; 2]) { 0x0009, 0x000d }, ([uint16; 2]) { 0x0020, 0x0020 },
+    ([uint16; 2]) { 0x0085, 0x0085 }, ([uint16; 2]) { 0x00a0, 0x00a0 },
+    ([uint16; 2]) { 0x1680, 0x1680 }, ([uint16; 2]) { 0x2000, 0x200a },
+    ([uint16; 2]) { 0x2028, 0x2029 }, ([uint16; 2]) { 0x202f, 0x202f },
+    ([uint16; 2]) { 0x205f, 0x205f }, ([uint16; 2]) { 0x3000, 0x3000 }
 ]
 
 function is_space(r: character) -> boolean {
@@ -294,9 +297,9 @@ function not_space(r: character) -> boolean {
 // not already implement io.RuneScanner.
 struct ReadRune {
     reader: io::Reader,
-    buf: [byte; 4],
+    buf: [byte; utf8::UTF_MAX],
     pending: integer,
-    pend_buf: [byte; 4],
+    pend_buf: [byte; utf8::UTF_MAX],
     peek_rune: character,
 }
 
@@ -988,116 +991,119 @@ function (mutable s: &Ss).scan_one(verb: character, arg: any) {
             return
         }
     }
-    when arg is {
-        &boolean as v => {
-            *v = s.scan_bool(verb)
-        }
-        &complex32 as v => {
-            *v = s.scan_complex(verb, 64) as complex32
-        }
-        &complex64 as v => {
-            *v = s.scan_complex(verb, 128)
-        }
-        &integer as v => {
-            *v = s.scan_int(verb, INT_BITS) as integer
-        }
-        &int8 as v => {
-            *v = s.scan_int(verb, 8) as int8
-        }
-        &int16 as v => {
-            *v = s.scan_int(verb, 16) as int16
-        }
-        &int32 as v => {
-            *v = s.scan_int(verb, 32) as int32
-        }
-        &int64 as v => {
-            *v = s.scan_int(verb, 64)
-        }
-        &uint as v => {
-            *v = s.scan_uint(verb, INT_BITS) as uint
-        }
-        &uint8 as v => {
-            *v = s.scan_uint(verb, 8) as uint8
-        }
-        &uint16 as v => {
-            *v = s.scan_uint(verb, 16) as uint16
-        }
-        &uint32 as v => {
-            *v = s.scan_uint(verb, 32) as uint32
-        }
-        &uint64 as v => {
-            *v = s.scan_uint(verb, 64)
-        }
-        &uintptr as v => {
-            *v = s.scan_uint(verb, UINTPTR_BITS) as uintptr
-        }
-        &float32 as v => {
-            if s.ok_verb(verb, FLOAT_VERBS, "float32") {
-                s.skip_space()
-                s.not_eof()
-                *v = s.convert_float(s.float_token(), 32) as float32
+    {
+        let v = arg
+        when v is {
+            &boolean as v => {
+                *v = s.scan_bool(verb)
             }
-        }
-        &float as v => {
-            if s.ok_verb(verb, FLOAT_VERBS, "float64") {
-                s.skip_space()
-                s.not_eof()
-                *v = s.convert_float(s.float_token(), 64)
+            &complex32 as v => {
+                *v = s.scan_complex(verb, 64) as complex32
             }
-        }
-        &string as v => {
-            *v = s.convert_string(verb)
-        }
-        &[byte] as v => {
-            *v = s.convert_string(verb) as [byte]
-        }
-        _ => {
-            let val = reflect::value_of(v)
-            let ptr = val
-            if ptr.kind() != reflect::POINTER {
-                s.error_string("type not a pointer: " + val.type().string())
-                return
+            &complex64 as v => {
+                *v = s.scan_complex(verb, 128)
             }
-            {
-                let v = ptr.elem()
-                when v.kind() is {
-                    reflect::BOOL => {
-                        v.set_bool(s.scan_bool(verb))
-                    }
-                    reflect::INT | reflect::INT8 | reflect::INT16 | reflect::INT32 | reflect::INT64 => {
-                        v.set_int(s.scan_int(verb, v.type().bits()))
-                    }
-                    reflect::UINT | reflect::UINT8 | reflect::UINT16 | reflect::UINT32 | reflect::UINT64 | reflect::UINTPTR => {
-                        v.set_uint(s.scan_uint(verb, v.type().bits()))
-                    }
-                    reflect::STRING => {
-                        v.set_string(s.convert_string(verb))
-                    }
-                    reflect::SLICE => {
-                        let typ = v.type()
-                        if typ.elem().kind() != reflect::UINT8 {
-                            s.error_string("can't scan type: " + val.type().string())
+            &integer as v => {
+                *v = s.scan_int(verb, INT_BITS) as integer
+            }
+            &int8 as v => {
+                *v = s.scan_int(verb, 8) as int8
+            }
+            &int16 as v => {
+                *v = s.scan_int(verb, 16) as int16
+            }
+            &int32 as v => {
+                *v = s.scan_int(verb, 32) as int32
+            }
+            &int64 as v => {
+                *v = s.scan_int(verb, 64)
+            }
+            &uint as v => {
+                *v = s.scan_uint(verb, INT_BITS) as uint
+            }
+            &uint8 as v => {
+                *v = s.scan_uint(verb, 8) as uint8
+            }
+            &uint16 as v => {
+                *v = s.scan_uint(verb, 16) as uint16
+            }
+            &uint32 as v => {
+                *v = s.scan_uint(verb, 32) as uint32
+            }
+            &uint64 as v => {
+                *v = s.scan_uint(verb, 64)
+            }
+            &uintptr as v => {
+                *v = s.scan_uint(verb, UINTPTR_BITS) as uintptr
+            }
+            &float32 as v => {
+                if s.ok_verb(verb, FLOAT_VERBS, "float32") {
+                    s.skip_space()
+                    s.not_eof()
+                    *v = s.convert_float(s.float_token(), 32) as float32
+                }
+            }
+            &float as v => {
+                if s.ok_verb(verb, FLOAT_VERBS, "float64") {
+                    s.skip_space()
+                    s.not_eof()
+                    *v = s.convert_float(s.float_token(), 64)
+                }
+            }
+            &string as v => {
+                *v = s.convert_string(verb)
+            }
+            &[byte] as v => {
+                *v = s.convert_string(verb) as [byte]
+            }
+            _ => {
+                let val = reflect::value_of(v)
+                let ptr = val
+                if ptr.kind() != reflect::POINTER {
+                    s.error_string("type not a pointer: " + val.type().string())
+                    return
+                }
+                {
+                    let v = ptr.elem()
+                    when v.kind() is {
+                        reflect::BOOL => {
+                            v.set_bool(s.scan_bool(verb))
                         }
-                        let str = s.convert_string(verb)
-                        v.set(reflect::make_slice(typ, str.length(), str.length()))
-                        {
-                            let mutable i = 0
-                            while i < str.length() {
-                                v.index(i).set_uint(str[i] as uint64)
-                                i += 1
+                        reflect::INT | reflect::INT8 | reflect::INT16 | reflect::INT32 | reflect::INT64 => {
+                            v.set_int(s.scan_int(verb, v.type().bits()))
+                        }
+                        reflect::UINT | reflect::UINT8 | reflect::UINT16 | reflect::UINT32 | reflect::UINT64 | reflect::UINTPTR => {
+                            v.set_uint(s.scan_uint(verb, v.type().bits()))
+                        }
+                        reflect::STRING => {
+                            v.set_string(s.convert_string(verb))
+                        }
+                        reflect::SLICE => {
+                            let typ = v.type()
+                            if typ.elem().kind() != reflect::UINT8 {
+                                s.error_string("can't scan type: " + val.type().string())
+                            }
+                            let str = s.convert_string(verb)
+                            v.set(reflect::make_slice(typ, str.length(), str.length()))
+                            {
+                                let mutable i = 0
+                                while i < str.length() {
+                                    v.index(i).set_uint(str[i] as uint64)
+                                    i += 1
+                                }
                             }
                         }
-                    }
-                    reflect::FLOAT32 | reflect::FLOAT64 => {
-                        s.skip_space()
-                        s.not_eof()
-                        v.set_float(s.convert_float(s.float_token(), v.type().bits()))
-                    }
-                    reflect::COMPLEX64 | reflect::COMPLEX128 => {
-                        v.set_complex(s.scan_complex(verb, v.type().bits()))
-                    }
-                    _ => {
-                        s.error_string("can't scan type: " + val.type().string())
+                        reflect::FLOAT32 | reflect::FLOAT64 => {
+                            s.skip_space()
+                            s.not_eof()
+                            v.set_float(s.convert_float(s.float_token(), v.type().bits()))
+                        }
+                        reflect::COMPLEX64 | reflect::COMPLEX128 => {
+                            v.set_complex(s.scan_complex(verb, v.type().bits()))
+                        }
+                        _ => {
+                            s.error_string("can't scan type: " + val.type().string())
+                        }
                     }
                 }
             }

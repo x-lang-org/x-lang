@@ -28,7 +28,7 @@ export struct Conn {
     msgc: Channel<any>,
     donec: Channel<struct {}>,
     w: PacketWriter,
-    acks: [AckState; 3],
+    acks: [AckState; NUMBER_SPACE_COUNT],
     lifetime: LifetimeState,
     idle: IdleState,
     conn_id_state: ConnIDState,
@@ -39,7 +39,7 @@ export struct Conn {
     keys_initial: FixedKeyPair,
     keys_handshake: FixedKeyPair,
     keys_app_data: UpdatingKeyPair,
-    crypto: [CryptoStream; 3],
+    crypto: [CryptoStream; NUMBER_SPACE_COUNT],
     tls: &tls::QUICConn,
     retry_token: [byte],
     handshake_confirmed: SentVal,
@@ -51,9 +51,9 @@ export struct Conn {
 
 // ConnTestHooks override conn behavior in tests.
 interface ConnTestHooks {
-    function init(first: boolean)
-    function handle_tls_event(_: tls::QUICEvent)
-    function new_conn_id(seq: int64) -> ([byte], Error)
+    private function init(first: boolean)
+    private function handle_tls_event(_: tls::QUICEvent)
+    private function new_conn_id(seq: int64) -> ([byte], Error)
 }
 
 // NewServerConnIDs is connection IDs associated with a new server connection.
@@ -128,10 +128,10 @@ function new_conn(now: time::Time, side: ConnSide, cids: NewServerConnIDs, peer_
             max_udp_payload_size: MAX_UDP_PAYLOAD_SIZE,
             max_ack_delay: MAX_ACK_DELAY,
             disable_active_migration: true,
-            initial_max_data: config.max_conn_read_buffer_size(),
-            initial_max_stream_data_bidi_local: config.max_stream_read_buffer_size(),
-            initial_max_stream_data_bidi_remote: config.max_stream_read_buffer_size(),
-            initial_max_stream_data_uni: config.max_stream_read_buffer_size(),
+            initial_max_data: config.max_conn_read_buffer_size_inner(),
+            initial_max_stream_data_bidi_local: config.max_stream_read_buffer_size_inner(),
+            initial_max_stream_data_bidi_remote: config.max_stream_read_buffer_size_inner(),
+            initial_max_stream_data_uni: config.max_stream_read_buffer_size_inner(),
             initial_max_streams_bidi: c.streams.remote_limit[BIDI_STREAM].max,
             initial_max_streams_uni: c.streams.remote_limit[UNI_STREAM].max,
             active_conn_id_limit: ACTIVE_CONN_ID_LIMIT,
@@ -281,35 +281,38 @@ function (mutable c: &Conn).loop(mutable now: time::Time) {
             m = c.msgc.receive()
             now = time::now()
         }
-        when m is {
-            &Datagram as m => {
-                if not c.handle_datagram(now, m) {
-                    if c.log_enabled(Q_LOG_LEVEL_PACKET) {
-                        c.log_packet_dropped(m)
+        {
+            let m = m
+            when m is {
+                &Datagram as m => {
+                    if not c.handle_datagram(now, m) {
+                        if c.log_enabled(Q_LOG_LEVEL_PACKET) {
+                            c.log_packet_dropped(m)
+                        }
+                    }
+                    m.recycle()
+                }
+                TimerEvent => {
+                    if c.idle_advance(now) {
+                        c.abort_immediately(now, err_idle_timeout)
+                        return
+                    }
+                    c.loss.advance(now, c.handle_ack_or_loss)
+                    if c.lifetime_advance(now) {
+                        return
                     }
                 }
-                m.recycle()
-            }
-            TimerEvent => {
-                if c.idle_advance(now) {
-                    c.abort_immediately(now, err_idle_timeout)
-                    return
+                WakeEvent => {
                 }
-                c.loss.advance(now, c.handle_ack_or_loss)
-                if c.lifetime_advance(now) {
-                    return
+                (time::Time, &Conn) -> unit as m => {
+                    m(now, c)
                 }
-            }
-            WakeEvent => {
-            }
-            (time::Time, &Conn) -> unit as m => {
-                m(now, c)
-            }
-            (time::Time, time::Time, &Conn) -> unit as m => {
-                m(now, next_timeout, c)
-            }
-            _ => {
-                panic(fmt::sprintf("quic: unrecognized conn message %T", m))
+                (time::Time, time::Time, &Conn) -> unit as m => {
+                    m(now, next_timeout, c)
+                }
+                _ => {
+                    panic(fmt::sprintf("quic: unrecognized conn message %T", m))
+                }
             }
         }
     }

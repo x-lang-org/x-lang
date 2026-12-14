@@ -14,10 +14,10 @@ import unicode.utf8 as .
 // Validate the constants redefined from unicode.
 export function test_constants(mutable t: &testing::T) {
     if MAX_RUNE != unicode::MAX_RUNE {
-        t.common.errorf("utf8.MaxRune is wrong: %x should be %x", MAX_RUNE, unicode::MAX_RUNE)
+        t.errorf("utf8.MaxRune is wrong: %x should be %x", MAX_RUNE, unicode::MAX_RUNE)
     }
     if RUNE_ERROR != unicode::REPLACEMENT_CHAR {
-        t.common.errorf("utf8.RuneError is wrong: %x should be %x", RUNE_ERROR, unicode::REPLACEMENT_CHAR)
+        t.errorf("utf8.RuneError is wrong: %x should be %x", RUNE_ERROR, unicode::REPLACEMENT_CHAR)
     }
 }
 
@@ -59,28 +59,28 @@ export function test_full_rune(mutable t: &testing::T) {
     for m in utf8map {
         let b = m.str as [byte]
         if not full_rune(b) {
-            t.common.errorf("FullRune(%q) (%U) = false, want true", b, m.r)
+            t.errorf("FullRune(%q) (%U) = false, want true", b, m.r)
         }
         let s = m.str
         if not full_rune_in_string(s) {
-            t.common.errorf("FullRuneInString(%q) (%U) = false, want true", s, m.r)
+            t.errorf("FullRuneInString(%q) (%U) = false, want true", s, m.r)
         }
         let b1 = b[0..<b.length() - 1]
         if full_rune(b1) {
-            t.common.errorf("FullRune(%q) = true, want false", b1)
+            t.errorf("FullRune(%q) = true, want false", b1)
         }
         let s1 = b1 as string
         if full_rune_in_string(s1) {
-            t.common.errorf("FullRune(%q) = true, want false", s1)
+            t.errorf("FullRune(%q) = true, want false", s1)
         }
     }
     for s in ["\xc0", "\xc1"] {
         let b = s as [byte]
         if not full_rune(b) {
-            t.common.errorf("FullRune(%q) = false, want true", s)
+            t.errorf("FullRune(%q) = false, want true", s)
         }
         if not full_rune_in_string(s) {
-            t.common.errorf("FullRuneInString(%q) = false, want true", s)
+            t.errorf("FullRuneInString(%q) = false, want true", s)
         }
     }
 }
@@ -92,7 +92,7 @@ export function test_encode_rune(mutable t: &testing::T) {
         let n = encode_rune(buf[0..], m.r)
         let b1 = buf[0..<n]
         if not bytes::equal(b, b1) {
-            t.common.errorf("EncodeRune(%#04x) = %q want %q", m.r, b1, b)
+            t.errorf("EncodeRune(%#04x) = %q want %q", m.r, b1, b)
         }
     }
 }
@@ -102,13 +102,13 @@ export function test_append_rune(mutable t: &testing::T) {
         {
             let buf = append_rune(nil, m.r)
             if buf as string != m.str {
-                t.common.errorf("AppendRune(nil, %#04x) = %s, want %s", m.r, buf, m.str)
+                t.errorf("AppendRune(nil, %#04x) = %s, want %s", m.r, buf, m.str)
             }
         }
         {
             let buf = append_rune("init" as [byte], m.r)
             if buf as string != "init" + m.str {
-                t.common.errorf("AppendRune(init, %#04x) = %s, want %s", m.r, buf, "init" + m.str)
+                t.errorf("AppendRune(init, %#04x) = %s, want %s", m.r, buf, "init" + m.str)
             }
         }
     }
@@ -119,21 +119,21 @@ export function test_decode_rune(mutable t: &testing::T) {
         let mutable b = m.str as [byte]
         let (mutable r, mutable size) = decode_rune(b)
         if r != m.r or size != b.length() {
-            t.common.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b, r, size, m.r, b.length())
+            t.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b, r, size, m.r, b.length())
         }
         let mutable s = m.str
         (r, size) = decode_rune_in_string(s)
         if r != m.r or size != b.length() {
-            t.common.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, m.r, b.length())
+            t.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, m.r, b.length())
         }
         (r, size) = decode_rune(b[0..<b.capacity()])
         if r != m.r or size != b.length() {
-            t.common.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b, r, size, m.r, b.length())
+            t.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b, r, size, m.r, b.length())
         }
         s = m.str + "\x00"
         (r, size) = decode_rune_in_string(s)
         if r != m.r or size != b.length() {
-            t.common.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, m.r, b.length())
+            t.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, m.r, b.length())
         }
         let mutable wantsize = 1
         if wantsize >= b.length() {
@@ -141,12 +141,12 @@ export function test_decode_rune(mutable t: &testing::T) {
         }
         (r, size) = decode_rune(b[0..<b.length() - 1])
         if r != RUNE_ERROR or size != wantsize {
-            t.common.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b[..<b.length() - 1], r, size, RUNE_ERROR, wantsize)
+            t.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b[..<b.length() - 1], r, size, RUNE_ERROR, wantsize)
         }
         s = m.str[0..<m.str.length() - 1]
         (r, size) = decode_rune_in_string(s)
         if r != RUNE_ERROR or size != wantsize {
-            t.common.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, RUNE_ERROR, wantsize)
+            t.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, RUNE_ERROR, wantsize)
         }
         if b.length() == 1 {
             b[0] = 0x80
@@ -155,12 +155,12 @@ export function test_decode_rune(mutable t: &testing::T) {
         }
         (r, size) = decode_rune(b)
         if r != RUNE_ERROR or size != 1 {
-            t.common.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b, r, size, RUNE_ERROR, 1)
+            t.errorf("DecodeRune(%q) = %#04x, %d want %#04x, %d", b, r, size, RUNE_ERROR, 1)
         }
         s = b as string
         (r, size) = decode_rune_in_string(s)
         if r != RUNE_ERROR or size != 1 {
-            t.common.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, RUNE_ERROR, 1)
+            t.errorf("DecodeRuneInString(%q) = %#04x, %d want %#04x, %d", s, r, size, RUNE_ERROR, 1)
         }
     }
 }
@@ -170,12 +170,12 @@ export function test_decode_surrogate_rune(mutable t: &testing::T) {
         let b = m.str as [byte]
         let (mutable r, mutable size) = decode_rune(b)
         if r != RUNE_ERROR or size != 1 {
-            t.common.errorf("DecodeRune(%q) = %x, %d want %x, %d", b, r, size, RUNE_ERROR, 1)
+            t.errorf("DecodeRune(%q) = %x, %d want %x, %d", b, r, size, RUNE_ERROR, 1)
         }
         let s = m.str
         (r, size) = decode_rune_in_string(s)
         if r != RUNE_ERROR or size != 1 {
-            t.common.errorf("DecodeRuneInString(%q) = %x, %d want %x, %d", b, r, size, RUNE_ERROR, 1)
+            t.errorf("DecodeRuneInString(%q) = %x, %d want %x, %d", b, r, size, RUNE_ERROR, 1)
         }
     }
 }
@@ -206,7 +206,7 @@ export function test_runtime_conversion(mutable t: &testing::T) {
         {
             let n = runtime_rune_count(ts)
             if n != count {
-                t.common.errorf("%q: len([]rune()) counted %d runes; got %d from RuneCountInString", ts, n, count)
+                t.errorf("%q: len([]rune()) counted %d runes; got %d from RuneCountInString", ts, n, count)
                 break
             }
         }
@@ -214,14 +214,14 @@ export function test_runtime_conversion(mutable t: &testing::T) {
         {
             let n = runes.length()
             if n != count {
-                t.common.errorf("%q: []rune() has length %d; got %d from RuneCountInString", ts, n, count)
+                t.errorf("%q: []rune() has length %d; got %d from RuneCountInString", ts, n, count)
                 break
             }
         }
         let mutable i = 0
         for r in ts {
             if r != runes[i] {
-                t.common.errorf("%q[%d]: expected %c (%U); got %c (%U)", ts, i, runes[i], runes[i], r, r)
+                t.errorf("%q[%d]: expected %c (%U); got %c (%U)", ts, i, runes[i], runes[i], r, r)
             }
             i += 1
         }
@@ -254,7 +254,7 @@ export function test_decode_invalid_sequence(mutable t: &testing::T) {
         {
             let want = RUNE_ERROR
             if r1 != want {
-                t.common.errorf("DecodeRune(%#x) = %#04x, want %#04x", s, r1, want)
+                t.errorf("DecodeRune(%#x) = %#04x, want %#04x", s, r1, want)
                 return
             }
         }
@@ -262,17 +262,17 @@ export function test_decode_invalid_sequence(mutable t: &testing::T) {
         {
             let want = RUNE_ERROR
             if r2 != want {
-                t.common.errorf("DecodeRuneInString(%q) = %#04x, want %#04x", s, r2, want)
+                t.errorf("DecodeRuneInString(%q) = %#04x, want %#04x", s, r2, want)
                 return
             }
         }
         if r1 != r2 {
-            t.common.errorf("DecodeRune(%#x) = %#04x mismatch with DecodeRuneInString(%q) = %#04x", s, r1, s, r2)
+            t.errorf("DecodeRune(%#x) = %#04x mismatch with DecodeRuneInString(%q) = %#04x", s, r1, s, r2)
             return
         }
         let r3 = runtime_decode_rune(s)
         if r2 != r3 {
-            t.common.errorf("DecodeRuneInString(%q) = %#04x mismatch with runtime.decoderune(%q) = %#04x", s, r2, s, r3)
+            t.errorf("DecodeRuneInString(%q) = %#04x mismatch with runtime.decoderune(%q) = %#04x", s, r2, s, r3)
             return
         }
     }
@@ -289,23 +289,23 @@ function test_sequence(mutable t: &testing::T, s: string) {
     let mutable j = 0
     for (i, r) in s {
         if si != i {
-            t.common.errorf("Sequence(%q) mismatched index %d, want %d", s, si, i)
+            t.errorf("Sequence(%q) mismatched index %d, want %d", s, si, i)
             return
         }
         index[j] = Info { index: i, r: r }
         j += 1
         let (r1, size1) = decode_rune(b[i..])
         if r != r1 {
-            t.common.errorf("DecodeRune(%q) = %#04x, want %#04x", s[i..], r1, r)
+            t.errorf("DecodeRune(%q) = %#04x, want %#04x", s[i..], r1, r)
             return
         }
         let (r2, size2) = decode_rune_in_string(s[i..])
         if r != r2 {
-            t.common.errorf("DecodeRuneInString(%q) = %#04x, want %#04x", s[i..], r2, r)
+            t.errorf("DecodeRuneInString(%q) = %#04x, want %#04x", s[i..], r2, r)
             return
         }
         if size1 != size2 {
-            t.common.errorf("DecodeRune/DecodeRuneInString(%q) size mismatch %d/%d", s[i..], size1, size2)
+            t.errorf("DecodeRune/DecodeRuneInString(%q) size mismatch %d/%d", s[i..], size1, size2)
             return
         }
         si += size1
@@ -317,27 +317,27 @@ function test_sequence(mutable t: &testing::T, s: string) {
             let (r1, size1) = decode_last_rune(b[0..<si])
             let (r2, size2) = decode_last_rune_in_string(s[0..<si])
             if size1 != size2 {
-                t.common.errorf("DecodeLastRune/DecodeLastRuneInString(%q, %d) size mismatch %d/%d", s, si, size1, size2)
+                t.errorf("DecodeLastRune/DecodeLastRuneInString(%q, %d) size mismatch %d/%d", s, si, size1, size2)
                 return
             }
             if r1 != index[j].r {
-                t.common.errorf("DecodeLastRune(%q, %d) = %#04x, want %#04x", s, si, r1, index[j].r)
+                t.errorf("DecodeLastRune(%q, %d) = %#04x, want %#04x", s, si, r1, index[j].r)
                 return
             }
             if r2 != index[j].r {
-                t.common.errorf("DecodeLastRuneInString(%q, %d) = %#04x, want %#04x", s, si, r2, index[j].r)
+                t.errorf("DecodeLastRuneInString(%q, %d) = %#04x, want %#04x", s, si, r2, index[j].r)
                 return
             }
             si -= size1
             if si != index[j].index {
-                t.common.errorf("DecodeLastRune(%q) index mismatch at %d, want %d", s, si, index[j].index)
+                t.errorf("DecodeLastRune(%q) index mismatch at %d, want %d", s, si, index[j].index)
                 return
             }
             j -= 1
         }
     }
     if si != 0 {
-        t.common.errorf("DecodeLastRune(%q) finished at %d, not 0", s, si)
+        t.errorf("DecodeLastRune(%q) finished at %d, not 0", s, si)
     }
 }
 
@@ -348,7 +348,7 @@ export function test_negative_rune(mutable t: &testing::T) {
     let mutable buf = ([byte])::with_length(UTF_MAX)
     buf = buf[0..<encode_rune(buf, -1)]
     if not bytes::equal(buf, errorbuf) {
-        t.common.errorf("incorrect encoding [% x] for -1; expected [% x]", buf, errorbuf)
+        t.errorf("incorrect encoding [% x] for -1; expected [% x]", buf, errorbuf)
     }
 }
 
@@ -368,13 +368,13 @@ export function test_rune_count(mutable t: &testing::T) {
         {
             let out = rune_count_in_string(tt.in)
             if out != tt.out {
-                t.common.errorf("RuneCountInString(%q) = %d, want %d", tt.in, out, tt.out)
+                t.errorf("RuneCountInString(%q) = %d, want %d", tt.in, out, tt.out)
             }
         }
         {
             let out = rune_count(tt.in as [byte])
             if out != tt.out {
-                t.common.errorf("RuneCount(%q) = %d, want %d", tt.in, out, tt.out)
+                t.errorf("RuneCount(%q) = %d, want %d", tt.in, out, tt.out)
             }
         }
     }
@@ -387,7 +387,7 @@ export function test_rune_count_non_ascii_allocation(mutable t: &testing::T) {
             _ = rune_count(s)
         })
         if n > 0 {
-            t.common.errorf("unexpected RuneCount allocation, got %v, want 0", n)
+            t.errorf("unexpected RuneCount allocation, got %v, want 0", n)
         }
     }
 }
@@ -410,7 +410,7 @@ export function test_rune_len(mutable t: &testing::T) {
         {
             let size = rune_len(tt.r)
             if size != tt.size {
-                t.common.errorf("RuneLen(%#U) = %d, want %d", tt.r, size, tt.size)
+                t.errorf("RuneLen(%#U) = %d, want %d", tt.r, size, tt.size)
             }
         }
     }
@@ -451,10 +451,10 @@ function init() {
 export function test_valid(mutable t: &testing::T) {
     for tt in valid_tests {
         if valid(tt.in as [byte]) != tt.out {
-            t.common.errorf("Valid(%q) = %v; want %v", tt.in, not tt.out, tt.out)
+            t.errorf("Valid(%q) = %v; want %v", tt.in, not tt.out, tt.out)
         }
         if valid_string(tt.in) != tt.out {
-            t.common.errorf("ValidString(%q) = %v; want %v", tt.in, not tt.out, tt.out)
+            t.errorf("ValidString(%q) = %v; want %v", tt.in, not tt.out, tt.out)
         }
     }
 }
@@ -478,7 +478,7 @@ export function test_valid_rune(mutable t: &testing::T) {
         {
             let ok = valid_rune(tt.r)
             if ok != tt.ok {
-                t.common.errorf("ValidRune(%#U) = %t, want %t", tt.r, ok, tt.ok)
+                t.errorf("ValidRune(%#U) = %t, want %t", tt.r, ok, tt.ok)
             }
         }
     }
@@ -633,9 +633,9 @@ export function benchmark_valid_string_long_japanese(b: &testing::B) {
     }
 }
 
-let mutable long_string_mostly_ascii: string = ""
+let mutable long_string_mostly_ascii: string
 
-let mutable long_string_japanese: string = ""
+let mutable long_string_japanese: string
 
 function init() {
     const JAPANESE = "日本語日本語日本語日"
@@ -837,13 +837,13 @@ export function benchmark_decode_japanese_rune_in_string(b: &testing::B) {
     }
 }
 
-let mutable rune_sink: character = '\0'
+let mutable rune_sink: character
 
-let mutable size_sink: integer = 0
+let mutable size_sink: integer
 
 // bool_sink is used to reference the return value of benchmarked
 // functions to avoid dead code elimination.
-let mutable bool_sink: boolean = false
+let mutable bool_sink: boolean
 
 export function benchmark_full_rune(mutable b: &testing::B) {
     let benchmarks: [struct { name: string, data: [byte] }] = [struct { name: string, data: [byte] } { name: "ASCII", data: "a" as [byte] }, struct { name: string, data: [byte] } { name: "Incomplete", data: "\xf0\x90\x80" as [byte] }, struct { name: string, data: [byte] } { name: "Japanese", data: "本" as [byte] }]

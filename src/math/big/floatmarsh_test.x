@@ -11,7 +11,9 @@ import encoding.json
 import io
 import strings
 import testing
+import unsafe as _
 
+//go:linkname float_vals math/big.floatVals
 let float_vals = [
     "0", "1", "0.1", "2.71828", "1234567890", "3.14e1234", "3.14e-1234",
     "0.738957395793475734757349579759957975985497e100",
@@ -19,6 +21,7 @@ let float_vals = [
     "inf", "Inf"
 ]
 
+//go:linkname test_float_gob_encoding math/big.TestFloatGobEncoding
 export function test_float_gob_encoding(mutable t: &testing::T) {
     let mutable medium = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&medium)
@@ -32,7 +35,7 @@ export function test_float_gob_encoding(mutable t: &testing::T) {
                     let mutable tx = FloatValue {}
                     let (_, _, err) = tx.set_prec(prec).set_mode(mode).parse(x, 0)
                     if err != nil {
-                        t.common.errorf("parsing of %s (%dbits, %v) failed (invalid test case): %v", x, prec, mode, err)
+                        t.errorf("parsing of %s (%dbits, %v) failed (invalid test case): %v", x, prec, mode, err)
                         continue
                     }
                     if prec == 0 {
@@ -41,7 +44,7 @@ export function test_float_gob_encoding(mutable t: &testing::T) {
                     {
                         let err = enc.encode(&tx)
                         if err != nil {
-                            t.common.errorf("encoding of %v (%dbits, %v) failed: %v", &tx, prec, mode, err)
+                            t.errorf("encoding of %v (%dbits, %v) failed: %v", &tx, prec, mode, err)
                             continue
                         }
                     }
@@ -49,22 +52,22 @@ export function test_float_gob_encoding(mutable t: &testing::T) {
                     {
                         let err = dec.decode(&rx)
                         if err != nil {
-                            t.common.errorf("decoding of %v (%dbits, %v) failed: %v", &tx, prec, mode, err)
+                            t.errorf("decoding of %v (%dbits, %v) failed: %v", &tx, prec, mode, err)
                             continue
                         }
                     }
                     if rx.cmp(&tx) != 0 {
-                        t.common.errorf("transmission of %s failed: got %s want %s", x, rx.string(), tx.string())
+                        t.errorf("transmission of %s failed: got %s want %s", x, rx.string(), tx.string())
                         continue
                     }
                     if rx.prec() != prec {
-                        t.common.errorf("transmission of %s's prec failed: got %d want %d", x, rx.prec(), prec)
+                        t.errorf("transmission of %s's prec failed: got %d want %d", x, rx.prec(), prec)
                     }
                     if rx.mode() != mode {
-                        t.common.errorf("transmission of %s's mode failed: got %s want %s", x, rx.mode(), mode)
+                        t.errorf("transmission of %s's mode failed: got %s want %s", x, rx.mode(), mode)
                     }
                     if rx.acc() != tx.acc() {
-                        t.common.errorf("transmission of %s's accuracy failed: got %s want %s", x, rx.acc(), tx.acc())
+                        t.errorf("transmission of %s's accuracy failed: got %s want %s", x, rx.acc(), tx.acc())
                     }
                 }
             }
@@ -72,13 +75,14 @@ export function test_float_gob_encoding(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_float_corrupt_gob math/big.TestFloatCorruptGob
 export function test_float_corrupt_gob(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let tx = new_float(4 / 3).set_prec(1000).set_mode(TO_POSITIVE_INF)
     {
         let err = gob::new_encoder(&buf).encode(tx)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable b = buf.bytes()
@@ -86,24 +90,25 @@ export function test_float_corrupt_gob(mutable t: &testing::T) {
     {
         let err = gob::new_decoder(bytes::new_reader(b)).decode(&rx)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = gob::new_decoder(bytes::new_reader(b[..<10])).decode(&rx)
         if err != io::err_unexpected_eof {
-            t.common.errorf("got %v want EOF", err)
+            t.errorf("got %v want EOF", err)
         }
     }
     b[1] = 0
     {
         let err = gob::new_decoder(bytes::new_reader(b)).decode(&rx)
         if err == nil {
-            t.common.fatal("got nil want version error")
+            t.fatal("got nil want version error")
         }
     }
 }
 
+//go:linkname test_float_json_encoding math/big.TestFloatJSONEncoding
 export function test_float_json_encoding(mutable t: &testing::T) {
     for test in float_vals {
         for sign in ["", "+", "-"] {
@@ -115,13 +120,13 @@ export function test_float_json_encoding(mutable t: &testing::T) {
                 let mutable tx = FloatValue {}
                 let (_, _, mutable err) = tx.set_prec(prec).parse(x, 0)
                 if err != nil {
-                    t.common.errorf("parsing of %s (prec = %d) failed (invalid test case): %v", x, prec, err)
+                    t.errorf("parsing of %s (prec = %d) failed (invalid test case): %v", x, prec, err)
                     continue
                 }
                 let mutable b: [byte] = nil
                 (b, err) = json::marshal(&tx)
                 if err != nil {
-                    t.common.errorf("marshaling of %v (prec = %d) failed: %v", &tx, prec, err)
+                    t.errorf("marshaling of %v (prec = %d) failed: %v", &tx, prec, err)
                     continue
                 }
                 let mutable rx = FloatValue {}
@@ -129,27 +134,29 @@ export function test_float_json_encoding(mutable t: &testing::T) {
                 {
                     let err = json::unmarshal(b, &rx)
                     if err != nil {
-                        t.common.errorf("unmarshaling of %v (prec = %d) failed: %v", &tx, prec, err)
+                        t.errorf("unmarshaling of %v (prec = %d) failed: %v", &tx, prec, err)
                         continue
                     }
                 }
                 if rx.cmp(&tx) != 0 {
-                    t.common.errorf("JSON encoding of %v (prec = %d) failed: got %v want %v", &tx, prec, &rx, &tx)
+                    t.errorf("JSON encoding of %v (prec = %d) failed: got %v want %v", &tx, prec, &rx, &tx)
                 }
             }
         }
     }
 }
 
+//go:linkname test_float_gob_decode_short_buffer math/big.TestFloatGobDecodeShortBuffer
 export function test_float_gob_decode_short_buffer(mutable t: &testing::T) {
     for tc in [[0x1, 0x0, 0x0, 0x0], [0x1, 0xfa, 0x0, 0x0, 0x0, 0x0]] {
         let err = new_float(0).gob_decode(tc)
         if err == nil {
-            t.common.error("expected GobDecode to return error for malformed input")
+            t.error("expected GobDecode to return error for malformed input")
         }
     }
 }
 
+//go:linkname test_float_gob_decode_invalid math/big.TestFloatGobDecodeInvalid
 export function test_float_gob_decode_invalid(mutable t: &testing::T) {
     for tc in [struct { buf: [byte], msg: string } { buf: [
         0x1, 0x2a, 0x20, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x20, 0x20, 0x0,
@@ -157,11 +164,12 @@ export function test_float_gob_decode_invalid(mutable t: &testing::T) {
     ], msg: "Float.GobDecode: msb not set in last word" }, struct { buf: [byte], msg: string } { buf: [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], msg: "Float.GobDecode: nonzero finite number with empty mantissa" }] {
         let err = new_float(0).gob_decode(tc.buf)
         if err == nil or not strings::has_prefix(err.error(), tc.msg) {
-            t.common.errorf("expected GobDecode error prefix: %s, got: %v", tc.msg, err)
+            t.errorf("expected GobDecode error prefix: %s, got: %v", tc.msg, err)
         }
     }
 }
 
+//go:linkname test_float_append_text math/big.TestFloatAppendText
 export function test_float_append_text(mutable t: &testing::T) {
     for test in float_vals {
         for sign in ["", "+", "-"] {
@@ -173,14 +181,14 @@ export function test_float_append_text(mutable t: &testing::T) {
                 let mutable tx = FloatValue {}
                 let (_, _, mutable err) = tx.set_prec(prec).parse(x, 0)
                 if err != nil {
-                    t.common.errorf("parsing of %s (prec = %d) failed (invalid test case): %v", x, prec, err)
+                    t.errorf("parsing of %s (prec = %d) failed (invalid test case): %v", x, prec, err)
                     continue
                 }
                 let buf = ([byte])::with_length_and_capacity(4, 32)
                 let mutable b: [byte] = nil
                 (b, err) = tx.append_text(buf)
                 if err != nil {
-                    t.common.errorf("marshaling of %v (prec = %d) failed: %v", &tx, prec, err)
+                    t.errorf("marshaling of %v (prec = %d) failed: %v", &tx, prec, err)
                     continue
                 }
                 let mutable rx = FloatValue {}
@@ -188,23 +196,24 @@ export function test_float_append_text(mutable t: &testing::T) {
                 {
                     let err = rx.unmarshal_text(b[4..])
                     if err != nil {
-                        t.common.errorf("unmarshaling of %v (prec = %d) failed: %v", &tx, prec, err)
+                        t.errorf("unmarshaling of %v (prec = %d) failed: %v", &tx, prec, err)
                         continue
                     }
                 }
                 if rx.cmp(&tx) != 0 {
-                    t.common.errorf("AppendText of %v (prec = %d) failed: got %v want %v", &tx, prec, &rx, &tx)
+                    t.errorf("AppendText of %v (prec = %d) failed: got %v want %v", &tx, prec, &rx, &tx)
                 }
             }
         }
     }
 }
 
+//go:linkname test_float_append_text_nil math/big.TestFloatAppendTextNil
 export function test_float_append_text_nil(mutable t: &testing::T) {
     let mutable x: &FloatValue = nil
     let buf = ([byte])::with_length_and_capacity(4, 16)
     let (data, _) = x.append_text(buf)
     if data[4..] as string != "<nil>" {
-        t.common.errorf("got %q, want <nil>", data[4..])
+        t.errorf("got %q, want <nil>", data[4..])
     }
 }

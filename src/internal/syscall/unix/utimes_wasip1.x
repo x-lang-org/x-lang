@@ -13,6 +13,7 @@ import unsafe
 //go:noescape
 extern function path_filestat_set_times(fd: int32, flags: uint32, path: &byte, path_len: Size, atim: uint64, mtim: uint64, fstflags: uint32) -> syscall::Errno
 
+//go:linkname utimensat internal/syscall/unix.Utimensat
 export function utimensat(dirfd: integer, path: string, times: &[syscall::Timespec; 2], flag: integer) -> Error {
     if path == "" {
         return syscall::EINVAL

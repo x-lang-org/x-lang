@@ -52,7 +52,7 @@ function (mutable o: &OrderState).new_temp(mutable t: &types::Type, clear: boole
         let a = o.free[key]
         if a.length() > 0 {
             v = a[a.length() - 1]
-            if not types::identical(t, v.mini_expr.type()) {
+            if not types::identical(t, v.type()) {
                 base::fatalf("expected %L to have type %v", v, t)
             }
             o.free[key] = a[..<a.length() - 1]
@@ -237,8 +237,8 @@ function (mutable o: &OrderState).addr_temp(mutable n: ir::Node) -> ir::Node {
     if ir::is_addressable(n) {
         {
             let (mutable name, ok) = try_as<&ir::Name>(ir::outer_value(n))
-            if ok and name.mini_expr.mini_node.op() == ir::ONAME {
-                if name.class == ir::PAUTO and not name.addrtaken() and ssa::can_ssa(name.mini_expr.type()) {
+            if ok and name.op() == ir::ONAME {
+                if name.class == ir::PAUTO and not name.addrtaken() and ssa::can_ssa(name.type()) {
                     jump 'copy
                 }
             }
@@ -367,7 +367,7 @@ function (o: &OrderState).mark_temp() -> Ordermarker {
 // which must have been returned by markTemp.
 function (mutable o: &OrderState).pop_temp(mark: Ordermarker) {
     for n in o.temp[mark..] {
-        let key = n.mini_expr.type().link_string()
+        let key = n.type().link_string()
         o.free[key] = o.free[key].appending(n)
     }
     o.temp = o.temp[..<mark]
@@ -399,12 +399,12 @@ function order_make_slice_copy(mutable s: [ir::Node]) {
         return
     }
     let mutable mk = assert_as<&ir::MakeExpr>(as.y)
-    if mk.mini_expr.mini_node.esc() == ir::ESC_NONE or mk.len == nil or mk.cap != nil {
+    if mk.esc() == ir::ESC_NONE or mk.len == nil or mk.cap != nil {
         return
     }
     mk.set_op(ir::OMAKESLICECOPY)
     mk.cap = cp.y
-    mk.mini_expr.set_bounded(mk.len.op() == ir::OLEN and ir::same_safe_expr((assert_as<&ir::UnaryExpr>(mk.len)).x, cp.y))
+    mk.set_bounded(mk.len.op() == ir::OLEN and ir::same_safe_expr((assert_as<&ir::UnaryExpr>(mk.len)).x, cp.y))
     as.y = typecheck::expr(mk)
     s[1] = nil
 }
@@ -484,26 +484,29 @@ function (mutable o: &OrderState).call(nn: ir::Node) {
         base::fatalf_at(nn.pos(), "OCALLMETH missed by typecheck")
     }
     if nn.op() != ir::OCALLFUNC and nn.op() != ir::OCALLINTER {
-        when nn is {
-            _ => {
-                base::fatalf("unexpected call: %+v", n)
-            }
-            &ir::UnaryExpr as n => {
-                n.x = o.expr(n.x, nil)
-            }
-            &ir::ConvExpr as n => {
-                n.x = o.expr(n.x, nil)
-            }
-            &ir::BinaryExpr as n => {
-                n.x = o.expr(n.x, nil)
-                n.y = o.expr(n.y, nil)
-            }
-            &ir::MakeExpr as n => {
-                n.len = o.expr(n.len, nil)
-                n.cap = o.expr(n.cap, nil)
-            }
-            &ir::CallExpr as n => {
-                o.expr_list(n.args)
+        {
+            let n = nn
+            when n is {
+                _ => {
+                    base::fatalf("unexpected call: %+v", n)
+                }
+                &ir::UnaryExpr as n => {
+                    n.x = o.expr(n.x, nil)
+                }
+                &ir::ConvExpr as n => {
+                    n.x = o.expr(n.x, nil)
+                }
+                &ir::BinaryExpr as n => {
+                    n.x = o.expr(n.x, nil)
+                    n.y = o.expr(n.y, nil)
+                }
+                &ir::MakeExpr as n => {
+                    n.len = o.expr(n.len, nil)
+                    n.cap = o.expr(n.cap, nil)
+                }
+                &ir::CallExpr as n => {
+                    o.expr_list(n.args)
+                }
             }
         }
         return
@@ -600,8 +603,8 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
                     l2.assigned = false
                 }
                 l2 = o.copy_expr(l2)
-                let r = o.expr(typecheck::expr(ir::new_binary_expr(n.mini_stmt.mini_node.pos(), n.as_op, l2, n.y)), nil)
-                let as = typecheck::stmt(ir::new_assign_stmt(n.mini_stmt.mini_node.pos(), l1, r))
+                let r = o.expr(typecheck::expr(ir::new_binary_expr(n.pos(), n.as_op, l2, n.y)), nil)
+                let as = typecheck::stmt(ir::new_assign_stmt(n.pos(), l1, r))
                 o.map_assign(as)
                 o.pop_temp(t)
                 return
@@ -664,7 +667,7 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
                         r.x = o.expr(r.x, nil)
                         r.index = o.expr(r.index, nil)
                         _ = map_key_replace_str_conv(r.index)
-                        r.index = o.map_key_temp(r.mini_expr.mini_node.pos(), r.x.type(), r.index)
+                        r.index = o.map_key_temp(r.pos(), r.x.type(), r.index)
                     }
                     _ => {
                         base::fatalf("order.stmt: %v", r.op())
@@ -732,7 +735,7 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
             let t = o.mark_temp()
             n.args[0] = o.expr(n.args[0], nil)
             n.args[1] = o.expr(n.args[1], nil)
-            n.args[1] = o.map_key_temp(n.mini_expr.mini_node.pos(), n.args[0].type(), n.args[1])
+            n.args[1] = o.map_key_temp(n.pos(), n.args[0].type(), n.args[1])
             o.out = o.out.appending(n)
             o.pop_temp(t)
         }
@@ -759,15 +762,15 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
             {
                 let (mutable x, ok) = try_as<&ir::ConvExpr>(n.x)
                 if ok {
-                    when x.mini_expr.mini_node.op() is {
+                    when x.op() is {
                         ir::OSTR2_BYTES => {
                             x.set_op(ir::OSTR2_BYTESTMP)
                             {
-                                x.mini_expr.mark_non_nil()
+                                x.mark_non_nil()
                             }
                         }
                         ir::OSTR2_BYTESTMP => {
-                            x.mini_expr.mark_non_nil()
+                            x.mark_non_nil()
                         }
                     }
                 }
@@ -814,7 +817,7 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
                         n.prealloc = o.new_temp(reflectdata::map_iter_type(), true)
                     }
                     _ => {
-                        base::fatalf("order.stmt range %v", n.mini_stmt.mini_node.type())
+                        base::fatalf("order.stmt range %v", n.type())
                     }
                 }
             }
@@ -837,7 +840,7 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
             for ncas in n.cases {
                 let r = ncas.comm
                 ir::set_pos(ncas)
-                if ncas.mini_stmt.init().length() != 0 {
+                if ncas.init().length() != 0 {
                     base::fatalf("order select ninit")
                 }
                 if r == nil {
@@ -866,11 +869,11 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
                                     }
                                 }
                                 let dcl = typecheck::stmt(ir::new_decl(base::pos, ir::ODCL, assert_as<&ir::Name>(n)))
-                                ncas.mini_stmt.ptr_init().append(dcl)
+                                ncas.ptr_init().append(dcl)
                             }
                             let tmp = o.new_temp(t, t.has_pointers())
                             let as = typecheck::stmt(ir::new_assign_stmt(base::pos, n, typecheck::conv(tmp, n.type())))
-                            ncas.mini_stmt.ptr_init().append(as)
+                            ncas.ptr_init().append(as)
                             r.lhs[i] = tmp
                         }
                         do(0, recv.x.type().elem())
@@ -879,12 +882,12 @@ function (mutable o: &OrderState).stmt(n: ir::Node) {
                             ir::dump_list("ninit", init)
                             base::fatalf("ninit on select recv")
                         }
-                        order_block(ncas.mini_stmt.ptr_init(), o.free)
+                        order_block(ncas.ptr_init(), o.free)
                     }
                     ir::OSEND => {
                         let mutable r = assert_as<&ir::SendStmt>(r)
-                        if r.mini_stmt.init().length() != 0 {
-                            ir::dump_list("ninit", r.mini_stmt.init())
+                        if r.init().length() != 0 {
+                            ir::dump_list("ninit", r.init())
                             base::fatalf("ninit on select send")
                         }
                         r.chan = o.expr(r.chan, nil)
@@ -1027,7 +1030,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
                     need_copy = true
                 }
             }
-            n.index = o.map_key_temp(n.mini_expr.mini_node.pos(), n.x.type(), n.index)
+            n.index = o.map_key_temp(n.pos(), n.x.type(), n.index)
             if need_copy {
                 return o.copy_expr(n)
             }
@@ -1052,7 +1055,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
             if n.x.op() == ir::OCALLMETH {
                 base::fatalf_at(n.x.pos(), "OCALLMETH missed by typecheck")
             }
-            if n.mini_expr.type().is_kind(types::TUNSAFEPTR) and n.x.type().is_kind(types::TUINTPTR) and (n.x.op() == ir::OCALLFUNC or n.x.op() == ir::OCALLINTER) {
+            if n.type().is_kind(types::TUNSAFEPTR) and n.x.type().is_kind(types::TUINTPTR) and (n.x.op() == ir::OCALLFUNC or n.x.op() == ir::OCALLINTER) {
                 let call = assert_as<&ir::CallExpr>(n.x)
                 o.init(call)
                 o.call(call)
@@ -1066,7 +1069,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
         }
         ir::OANDAND | ir::OOROR => {
             let mutable n = assert_as<&ir::LogicalExpr>(n)
-            let r = o.new_temp(n.mini_expr.type(), false)
+            let r = o.new_temp(n.type(), false)
             let lhs = o.expr(n.x, nil)
             o.out = o.out.appending(typecheck::stmt(ir::new_assign_stmt(base::pos, r, lhs)))
             let saveout = o.out
@@ -1079,7 +1082,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
             let gen = o.out
             o.out = saveout
             let mutable nif = ir::new_if_stmt(base::pos, r, nil, nil)
-            if n.mini_expr.mini_node.op() == ir::OANDAND {
+            if n.op() == ir::OANDAND {
                 nif.body = gen
             } else {
                 nif.else = gen
@@ -1135,7 +1138,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
         }
         ir::OCLOSURE => {
             let mutable n = assert_as<&ir::ClosureExpr>(n)
-            if n.mini_expr.transient() and n.func.closure_vars.length() > 0 {
+            if n.transient() and n.func.closure_vars.length() > 0 {
                 n.prealloc = o.new_temp(typecheck::closure_type(n), false)
             }
             return n
@@ -1143,7 +1146,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
         ir::OMETHVALUE => {
             let mutable n = assert_as<&ir::SelectorExpr>(n)
             n.x = o.expr(n.x, nil)
-            if n.mini_expr.transient() {
+            if n.transient() {
                 let t = typecheck::method_value_type(n)
                 n.prealloc = o.new_temp(t, false)
             }
@@ -1152,8 +1155,8 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
         ir::OSLICELIT => {
             let mutable n = assert_as<&ir::CompLitExpr>(n)
             o.expr_list(n.list)
-            if n.mini_expr.transient() {
-                let t = types::new_array(n.mini_expr.type().elem(), n.len)
+            if n.transient() {
+                let t = types::new_array(n.type().elem(), n.len)
                 n.prealloc = o.new_temp(t, false)
             }
             return n
@@ -1161,7 +1164,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
         ir::ODOTTYPE | ir::ODOTTYPE2 => {
             let mutable n = assert_as<&ir::TypeAssertExpr>(n)
             n.x = o.expr(n.x, nil)
-            if not types::is_direct_iface(n.mini_expr.type()) or base::flag.cfg.instrumenting {
+            if not types::is_direct_iface(n.type()) or base::flag.cfg.instrumenting {
                 return o.copy_expr_clear(n)
             }
             return n
@@ -1214,13 +1217,13 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
             if dynamics.length() == 0 {
                 return n
             }
-            let m = o.new_temp(n.mini_expr.type(), false)
+            let m = o.new_temp(n.type(), false)
             let as = ir::new_assign_stmt(base::pos, m, n)
             typecheck::stmt(as)
             o.stmt(as)
             for r in dynamics {
                 let mutable lhs = assert_as<&ir::IndexExpr>(typecheck::assign_expr(ir::new_index_expr(base::pos, m, r.key)))
-                base::assertf_at(lhs.mini_expr.mini_node.op() == ir::OINDEXMAP, lhs.mini_expr.mini_node.pos(), "want OINDEXMAP, have %+v", lhs)
+                base::assertf_at(lhs.op() == ir::OINDEXMAP, lhs.pos(), "want OINDEXMAP, have %+v", lhs)
                 lhs.r_type = n.r_type
                 let as = ir::new_assign_stmt(base::pos, lhs, r.value)
                 typecheck::stmt(as)
@@ -1249,7 +1252,7 @@ function (mutable o: &OrderState).expr1(n: ir::Node, lhs: ir::Node) -> ir::Node 
 // This is necessary to ensure left to right assignment order.
 function (mutable o: &OrderState).as2func(mutable n: &ir::AssignListStmt) {
     let mutable results = n.rhs[0].type()
-    let mutable as = ir::new_assign_list_stmt(n.mini_stmt.mini_node.pos(), ir::OAS2, nil, nil)
+    let mutable as = ir::new_assign_list_stmt(n.pos(), ir::OAS2, nil, nil)
     for (i, nl) in n.lhs {
         if not ir::is_blank(nl) {
             let mutable typ = results.field(i).type
@@ -1266,7 +1269,7 @@ function (mutable o: &OrderState).as2func(mutable n: &ir::AssignListStmt) {
 // OrderState.as2ok orders OAS2XXX with ok.
 // Just like as2func, this also adds temporaries to ensure left-to-right assignment.
 function (mutable o: &OrderState).as2ok(mutable n: &ir::AssignListStmt) {
-    let mutable as = ir::new_assign_list_stmt(n.mini_stmt.mini_node.pos(), ir::OAS2, nil, nil)
+    let mutable as = ir::new_assign_list_stmt(n.pos(), ir::OAS2, nil, nil)
     let do = function(i: integer, mutable typ: &types::Type) {
         {
             let nl = n.lhs[i]

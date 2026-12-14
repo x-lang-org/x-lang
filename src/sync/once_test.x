@@ -7,6 +7,7 @@ module sync_test
 
 import sync as .
 import testing
+import unsafe as _
 
 type One = integer
 
@@ -21,12 +22,13 @@ function run(mutable t: &testing::T, mutable once: &Once, mutable o: &One, c: Ch
     {
         let v = *o
         if v != 1 {
-            t.common.errorf("once failed inside run: %d is not 1", v)
+            t.errorf("once failed inside run: %d is not 1", v)
         }
     }
     c.send(true)
 }
 
+//go:linkname test_once sync.TestOnce
 export function test_once(mutable t: &testing::T) {
     let o = &One::zero()
     let once = &Once {}
@@ -47,10 +49,11 @@ export function test_once(mutable t: &testing::T) {
         }
     }
     if *o != 1 {
-        t.common.errorf("once failed outside run: %d is not 1", *o)
+        t.errorf("once failed outside run: %d is not 1", *o)
     }
 }
 
+//go:linkname test_once_panic sync.TestOncePanic
 export function test_once_panic(mutable t: &testing::T) {
     let mutable once: Once = sync::Once {}
     function() {
@@ -58,7 +61,7 @@ export function test_once_panic(mutable t: &testing::T) {
             {
                 let r = recover()
                 if r == nil {
-                    t.common.fatalf("Once.Do did not panic")
+                    t.fatalf("Once.Do did not panic")
                 }
             }
         }()
@@ -67,10 +70,11 @@ export function test_once_panic(mutable t: &testing::T) {
         })
     }()
     once.do(function() {
-        t.common.fatalf("Once.Do called twice")
+        t.fatalf("Once.Do called twice")
     })
 }
 
+//go:linkname benchmark_once sync.BenchmarkOnce
 export function benchmark_once(mutable b: &testing::B) {
     let mutable once: Once = sync::Once {}
     let f = function() {

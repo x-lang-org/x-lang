@@ -22,9 +22,9 @@ let orig_accept = poll::accept_func
 
 let orig_getsockopt_int = getsockopt_int_func
 
-let mutable extra_test_hook_installers: [() -> unit] = nil
+let mutable extra_test_hook_installers: [() -> unit]
 
-let mutable extra_test_hook_uninstallers: [() -> unit] = nil
+let mutable extra_test_hook_uninstallers: [() -> unit]
 
 function install_test_hooks() {
     socket_func = sw.socket

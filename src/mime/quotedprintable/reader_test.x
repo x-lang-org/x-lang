@@ -57,26 +57,26 @@ export function test_reader(mutable t: &testing::T) {
         {
             let got = buf.string()
             if got != tt.want {
-                t.common.errorf("for %q, got %q; want %q", tt.in, got, tt.want)
+                t.errorf("for %q, got %q; want %q", tt.in, got, tt.want)
             }
         }
         when tt.err is {
             nil => {
                 if err != nil {
-                    t.common.errorf("for %q, got unexpected error: %v", tt.in, err)
+                    t.errorf("for %q, got unexpected error: %v", tt.in, err)
                 }
             }
             string as verr => {
                 {
                     let got = fmt::sprint(err)
                     if got != verr {
-                        t.common.errorf("for %q, got error %q; want %q", tt.in, got, verr)
+                        t.errorf("for %q, got error %q; want %q", tt.in, got, verr)
                     }
                 }
             }
             Error as verr => {
                 if err != verr {
-                    t.common.errorf("for %q, got error %q; want %q", tt.in, err, verr)
+                    t.errorf("for %q, got error %q; want %q", tt.in, err, verr)
                 }
             }
         }
@@ -97,7 +97,7 @@ function every_sequence(base: string, alpha: string, length: integer, fn: (strin
     }
 }
 
-let use_qprint = flag::bool("qprint", false, "Compare against the 'qprint' program.")
+let use_qprint = flag::bool_val("qprint", false, "Compare against the 'qprint' program.")
 
 let mutable bad_soft_rx = regexp::must_compile("=([^\\r\\n]+?\\n)|([^\\r\\n]+$)|(\\r$)|(\\r[^\\n]+\\n)|( \\r\\n)")
 
@@ -105,7 +105,7 @@ export function test_exhaustive(mutable t: &testing::T) {
     if *use_qprint {
         let (_, err) = exec::look_path("qprint")
         if err != nil {
-            t.common.fatalf("Error looking for qprint: %v", err)
+            t.fatalf("Error looking for qprint: %v", err)
         }
     }
     let mutable buf = strings::Builder {}
@@ -143,7 +143,7 @@ export function test_exhaustive(mutable t: &testing::T) {
             if err_str == "invalid bytes after =" and bad_soft_rx.match_string(s) {
                 return
             }
-            t.common.errorf("decode(%q) = %v", s, err)
+            t.errorf("decode(%q) = %v", s, err)
             return
         }
         if *use_qprint {
@@ -176,15 +176,15 @@ export function test_exhaustive(mutable t: &testing::T) {
                         let (want, ok) = try_as<[byte]>(got)
                         if ok {
                             if want as string != buf.string() {
-                                t.common.errorf("go decode(%q) = %q; qprint = %q", s, want, buf.string())
+                                t.errorf("go decode(%q) = %q; qprint = %q", s, want, buf.string())
                             }
                         } else {
-                            t.common.logf("qprint -d(%q) = %v", s, got)
+                            t.logf("qprint -d(%q) = %v", s, got)
                         }
                     }
                 }
                 time::after(5 * time::SECOND).receive() => {
-                    t.common.logf("qprint timeout on %q", s)
+                    t.logf("qprint timeout on %q", s)
                 }
             }
         }
@@ -201,6 +201,6 @@ export function test_exhaustive(mutable t: &testing::T) {
         want = "OK: 935\ninvalid bytes after =: 61\nquotedprintable: invalid hex byte 0x0d: 26\nunexpected EOF: 3"
     }
     if got != want {
-        t.common.errorf("Got:\n%s\nWant:\n%s", got, want)
+        t.errorf("Got:\n%s\nWant:\n%s", got, want)
     }
 }

@@ -23,6 +23,7 @@ export extern function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: 
 
 export extern function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
+//go:linkname dup_trampoline syscall.dupTrampoline
 let dup_trampoline = abi::func_pcabi0(libc_dup2_trampoline)
 
 export struct SockaddrDatalink {
@@ -42,7 +43,7 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mib: [C_int] = nil
     let mutable err: Error = nil
     const SIZ = unsafe::sizeof(mib[0])
-    let mutable buf: [C_int; 14] = ([C_int; 14])::zero()
+    let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 14])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
     let mutable bytes: [byte] = nil
@@ -59,26 +60,32 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (buf[0..<n / SIZ], nil)
 }
 
+//go:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.ino), unsafe::sizeof(Dirent {}.ino))
 }
 
+//go:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
+//go:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
+//go:linkname ptrace_attach syscall.PtraceAttach
 export function ptrace_attach(pid: integer) -> Error {
     return ptrace(PT_ATTACH, pid, 0, 0)
 }
 
+//go:linkname ptrace_detach syscall.PtraceDetach
 export function ptrace_detach(pid: integer) -> Error {
     return ptrace(PT_DETACH, pid, 0, 0)
 }
 
+//go:linkname pipe syscall.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -93,6 +100,7 @@ export function pipe(mutable p: [integer]) -> Error {
     return err
 }
 
+//go:linkname getfsstat syscall.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -112,6 +120,7 @@ export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, 
 
 extern function libc_getfsstat_trampoline()
 
+//go:linkname kill syscall.Kill
 export function kill(pid: integer, signum: Signal) -> Error {
     return kill_inner(pid, signum as integer, 1)
 }
@@ -144,6 +153,7 @@ function readlen(fd: integer, buf: &byte, nbuf: integer) -> (integer, Error) {
     return (n, err)
 }
 
+//go:linkname getdirentries syscall.Getdirentries
 export function getdirentries(fd: integer, mutable buf: [byte], basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -206,6 +216,7 @@ function errno(r: uintptr, e: Errno) -> Errno {
     return 0
 }
 
+//go:linkname errno_x syscall.errnoX
 // errno_x return e if r is -1, else it returns 0.
 //go:nosplit
 //go:norace
@@ -216,6 +227,7 @@ function errno_x(r: uintptr, e: Errno) -> Errno {
     return 0
 }
 
+//go:linkname errno_ptr syscall.errnoPtr
 // errno_ptr return e if r is 0, else it returns 0.
 //go:nosplit
 //go:norace
@@ -226,7 +238,7 @@ function errno_ptr(r: uintptr, e: Errno) -> Errno {
     return 0
 }
 
-//go:linkname syscall
+//go:linkname syscall_inner syscall.syscall
 //go:nosplit
 //go:uintptrkeepalive
 function syscall_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
@@ -237,7 +249,7 @@ function syscall_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (u
     return (r1, r2, errno(r1, err))
 }
 
-//go:linkname syscallX
+//go:linkname syscall_x syscall.syscallX
 //go:nosplit
 //go:uintptrkeepalive
 function syscall_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
@@ -253,7 +265,7 @@ function syscall_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintp
 // Notable members of the hall of shame include:
 // - github.com/tetratelabs/wazero
 // See go.dev/issue/67401.
-//go:linkname syscall6
+//go:linkname syscall6_inner syscall.syscall6
 //go:nosplit
 //go:uintptrkeepalive
 function syscall6_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
@@ -264,7 +276,7 @@ function syscall6_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: 
     return (r1, r2, errno(r1, err))
 }
 
-//go:linkname syscall6X
+//go:linkname syscall6_x syscall.syscall6X
 //go:nosplit
 //go:uintptrkeepalive
 function syscall6_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
@@ -276,7 +288,7 @@ function syscall6_x(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uint
 }
 
 // syscall9_inner is used in [internal/syscall/unix].
-//go:linkname syscall9
+//go:linkname syscall9_inner syscall.syscall9
 //go:nosplit
 //go:uintptrkeepalive
 function syscall9_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, Errno) {
@@ -287,7 +299,7 @@ function syscall9_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: 
     return (r1, r2, errno(r1, err))
 }
 
-//go:linkname rawSyscall
+//go:linkname raw_syscall_inner syscall.rawSyscall
 //go:nosplit
 //go:norace
 //go:uintptrkeepalive
@@ -299,7 +311,7 @@ function raw_syscall_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -
     return (r1, r2, errno(r1, err))
 }
 
-//go:linkname rawSyscall6
+//go:linkname raw_syscall6_inner syscall.rawSyscall6
 //go:nosplit
 //go:norace
 //go:uintptrkeepalive
@@ -311,7 +323,7 @@ function raw_syscall6_inner(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, 
     return (r1, r2, errno(r1, err))
 }
 
-//go:linkname rawSyscall9
+//go:linkname raw_syscall9 syscall.rawSyscall9
 //go:nosplit
 //go:norace
 //go:uintptrkeepalive
@@ -323,7 +335,7 @@ function raw_syscall9(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: ui
     return (r1, r2, errno(r1, err))
 }
 
-//go:linkname syscallPtr
+//go:linkname syscall_ptr syscall.syscallPtr
 //go:nosplit
 //go:uintptrkeepalive
 function syscall_ptr(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
@@ -339,3 +351,8 @@ extern function syscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr, 
 
 //go:noescape
 extern function rawsyscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr, Errno)
+
+//go:cgo_import_dynamic libc_getfsstat getfsstat "/usr/lib/libSystem.B.dylib"
+//go:linkname utimensat syscall.utimensat
+//go:cgo_import_dynamic libc_fdopendir fdopendir "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_error __error "/usr/lib/libSystem.B.dylib"

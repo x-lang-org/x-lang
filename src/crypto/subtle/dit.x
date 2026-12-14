@@ -8,6 +8,7 @@ module subtle
 import internal.runtime.sys
 import unsafe as _
 
+//go:linkname with_data_independent_timing crypto/subtle.WithDataIndependentTiming
 // with_data_independent_timing enables architecture specific features which ensure
 // that the timing of specific instructions is independent of their inputs
 // before executing f. On f returning it disables these features.
@@ -42,8 +43,8 @@ export function with_data_independent_timing(f: () -> unit) {
     f()
 }
 
-//go:linkname setDITEnabled
+//go:linkname set_dit_enabled crypto/subtle.setDITEnabled
 extern function set_dit_enabled() -> boolean
 
-//go:linkname setDITDisabled
+//go:linkname set_dit_disabled crypto/subtle.setDITDisabled
 extern function set_dit_disabled()

@@ -15,15 +15,15 @@ export function test_decode_ech_config_lists(mutable t: &testing::T) {
     for tc in [struct { list: string, num_configs: integer } { list: "0045fe0d0041590020002092a01233db2218518ccbbbbc24df20686af417b37388de6460e94011974777090004000100010012636c6f7564666c6172652d6563682e636f6d0000", num_configs: 1 }, struct { list: string, num_configs: integer } { list: "0105badd00050504030201fe0d0066000010004104e62b69e2bf659f97be2f1e0d948a4cd5976bb7a91e0d46fbdda9a91e9ddcba5a01e7d697a80a18f9c3c4a31e56e27c8348db161a1cf51d7ef1942d4bcf7222c1000c000100010001000200010003400e7075626c69632e6578616d706c650000fe0d003d00002000207d661615730214aeee70533366f36a609ead65c0c208e62322346ab5bcd8de1c000411112222400e7075626c69632e6578616d706c650000fe0d004d000020002085bd6a03277c25427b52e269e0c77a8eb524ba1eb3d2f132662d4b0ac6cb7357000c000100010001000200010003400e7075626c69632e6578616d706c650008aaaa000474657374", num_configs: 3 }] {
         let (b, mutable err) = hex::decode_string(tc.list)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable configs: [EchConfig] = nil
         (configs, err) = parse_ech_config_list(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if configs.length() != tc.num_configs {
-            t.common.fatalf("unexpected number of configs parsed: got %d want %d", configs.length(), tc.num_configs)
+            t.fatalf("unexpected number of configs parsed: got %d want %d", configs.length(), tc.num_configs)
         }
     }
 }
@@ -31,34 +31,34 @@ export function test_decode_ech_config_lists(mutable t: &testing::T) {
 export function test_skip_bad_configs(mutable t: &testing::T) {
     let (b, mutable err) = hex::decode_string("00c8badd00050504030201fe0d0029006666000401020304000c000100010001000200010003400e7075626c69632e6578616d706c650000fe0d003d000020002072e8a23b7aef67832bcc89d652e3870a60f88ca684ec65d6eace6b61f136064c000411112222400e7075626c69632e6578616d706c650000fe0d004d00002000200ce95810a81d8023f41e83679bc92701b2acd46c75869f95c72bc61c6b12297c000c000100010001000200010003400e7075626c69632e6578616d706c650008aaaa000474657374")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable configs: [EchConfig] = nil
     (configs, err) = parse_ech_config_list(b)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (config, _, _, _) = pick_ech_config(configs)
     if config != nil {
-        t.common.fatal("pickECHConfig picked an invalid config")
+        t.fatal("pickECHConfig picked an invalid config")
     }
 }
 
 export function test_pick_ech_config_with_invalid_aeadid(mutable t: &testing::T) {
     let (b, mutable err) = hex::decode_string("0045fe0d0041590020002092a01233db2218518ccbbbbc24df20686af417b37388de6460e94011974777090004000100010012636c6f7564666c6172652d6563682e636f6d0000")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let buf = bytes::replace(b, [0x00, 0x01, 0x00, 0x01], [0x00, 0x01, 0xFF, 0xFF], 1)
     let mutable configs: [EchConfig] = nil
     (configs, err) = parse_ech_config_list(buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (config, _, _, _) = pick_ech_config(configs)
         if config != nil {
-            t.common.fatalf("got %v, want nil", config)
+            t.fatalf("got %v, want nil", config)
         }
     }
 }
@@ -77,10 +77,10 @@ export function test_ech_padding(mutable t: &testing::T) {
             }
             let (encoded, err) = encode_inner_client_hello(inner, MAX_NAME_LENGTH)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if encoded.length() % 32 != 0 {
-                t.common.errorf("got %d, want multiple of 32", encoded.length())
+                t.errorf("got %d, want multiple of 32", encoded.length())
             }
         })
     }
@@ -99,14 +99,14 @@ export function test_ech_padding(mutable t: &testing::T) {
                 }
                 let (encoded, err) = encode_inner_client_hello(inner, MAX_NAME_LENGTH)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 sizes[encoded.length()] = struct {}
                 sni_len += 1
             }
         }
         if sizes.length() > 4 {
-            t.common.errorf("got %d distinct encoded sizes for SNI lengths 1..%d, want <= 4", sizes.length(), MAX_NAME_LENGTH)
+            t.errorf("got %d distinct encoded sizes for SNI lengths 1..%d, want <= 4", sizes.length(), MAX_NAME_LENGTH)
         }
     })
 }
@@ -187,10 +187,10 @@ export function test_decode_inner_client_hello_outer_extensions(mutable t: &test
             let (_, err) = decode_inner_client_hello(outer, encoded)
             if tc.want_err == "" {
                 if err != nil {
-                    t.common.fatalf("decodeInnerClientHello returned %v, want nil", err)
+                    t.fatalf("decodeInnerClientHello returned %v, want nil", err)
                 }
             } else if err == nil or err.error() != tc.want_err {
-                t.common.fatalf("decodeInnerClientHello returned %v, want %q", err, tc.want_err)
+                t.fatalf("decodeInnerClientHello returned %v, want %q", err, tc.want_err)
             }
         })
     }

@@ -15,9 +15,9 @@ import testing
 import go.types as .
 import io
 
-export let h = flag::int("H", 5, "Hilbert matrix size")
+export let h = flag::int_val("H", 5, "Hilbert matrix size")
 
-let out = flag::string("out", "", "write generated program to out")
+let out = flag::string_val("out", "", "write generated program to out")
 
 export function test_hilbert(t: &testing::T) {
     let src = program(*h, *out)

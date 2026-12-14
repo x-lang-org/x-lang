@@ -33,14 +33,14 @@ import testing
 // byte offsets that depend on LFH/data-descriptor layout).
 export function test_zip64_writer_cd_goldens(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode; each golden replays a multi-GiB write")
+        t.skip("skipping in short mode; each golden replays a multi-GiB write")
     }
     let (matches, err) = filepath::glob("testdata/zip64/*.zsparse")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if matches.length() == 0 {
-        t.common.fatal("missing Zip64 goldens in testdata/zip64")
+        t.fatal("missing Zip64 goldens in testdata/zip64")
     }
     // Tail materialized for parseCD. Goldens have ≤ 2 entries; their CD
     // plus EOCD records fits in well under 1 MiB.
@@ -65,13 +65,13 @@ export function test_zip64_writer_cd_goldens(mutable t: &testing::T) {
             t.parallel()
             let (mutable golden_sf, mutable err) = read_sparse_file(path)
             if err != nil {
-                t.common.fatalf("read golden: %v", err)
+                t.fatalf("read golden: %v", err)
             }
             let (golden_data, golden_base) = golden_sf.materialize_tail(TAIL_KEEP)
             let mutable golden: &CdSnapshot = nil
             (golden, err) = parse_cd(golden_data, golden_base)
             if err != nil {
-                t.common.fatalf("parse golden CD: %v", err)
+                t.fatalf("parse golden CD: %v", err)
             }
             check_reader_matches_snapshot(t, "golden", golden_sf, golden)
             let mutable ours_sf = reproduce_cd(t, golden)
@@ -79,16 +79,16 @@ export function test_zip64_writer_cd_goldens(mutable t: &testing::T) {
             let mutable got: &CdSnapshot = nil
             (got, err) = parse_cd(ours_data, ours_base)
             if err != nil {
-                t.common.fatalf("parse reproduced CD: %v\nbytes:\n%s", err, hex_dump(ours_data))
+                t.fatalf("parse reproduced CD: %v\nbytes:\n%s", err, hex_dump(ours_data))
             }
             check_reader_matches_snapshot(t, "reproduced", ours_sf, got)
             if expected_diff[name] {
                 let mutable cap = CaptureReporter {}
                 compare_cd_snapshots(&cap, golden, got)
                 if not cap.failed {
-                    t.common.errorf("expected this golden to fail equivalence, but it passed")
+                    t.errorf("expected this golden to fail equivalence, but it passed")
                 } else {
-                    t.common.logf("expected mismatch:\n%s", indent(cap.msg.string(), "  "))
+                    t.logf("expected mismatch:\n%s", indent(cap.msg.string(), "  "))
                 }
                 return
             }
@@ -123,29 +123,29 @@ export function (c: &CaptureReporter).helper() {
 // returns matches the `CdSnapshot` (entry count, names, resolved 64-bit
 // sizes).
 function check_reader_matches_snapshot(mutable t: &testing::T, label: string, f: &SparseFile, mutable snap: &CdSnapshot) {
-    t.common.helper()
+    t.helper()
     let (zr, err) = new_reader(f, f.size)
     if err != nil {
-        t.common.fatalf("%s: NewReader: %v", label, err)
+        t.fatalf("%s: NewReader: %v", label, err)
     }
     {
         let g = zr.file.length()
         let w = snap.entries.length()
         if g != w {
-            t.common.errorf("%s: NewReader returned %d files, parseCD found %d", label, g, w)
+            t.errorf("%s: NewReader returned %d files, parseCD found %d", label, g, w)
             return
         }
     }
     for (i, f) in zr.file {
         let want = &snap.entries[i]
         if f.file_header.name != want.name {
-            t.common.errorf("%s entry %d: Name = %q, want %q", label, i, f.file_header.name, want.name)
+            t.errorf("%s entry %d: Name = %q, want %q", label, i, f.file_header.name, want.name)
         }
         if f.file_header.uncompressed_size64 != want.u_size64 {
-            t.common.errorf("%s entry %d %q: UncompressedSize64 = %d, want %d", label, i, want.name, f.file_header.uncompressed_size64, want.u_size64)
+            t.errorf("%s entry %d %q: UncompressedSize64 = %d, want %d", label, i, want.name, f.file_header.uncompressed_size64, want.u_size64)
         }
         if f.file_header.compressed_size64 != want.c_size64 {
-            t.common.errorf("%s entry %d %q: CompressedSize64 = %d, want %d", label, i, want.name, f.file_header.compressed_size64, want.c_size64)
+            t.errorf("%s entry %d %q: CompressedSize64 = %d, want %d", label, i, want.name, f.file_header.compressed_size64, want.c_size64)
         }
     }
 }
@@ -176,7 +176,7 @@ function indent(s: string, prefix: string) -> string {
 // so we fall back to `Writer.create_raw` and declare the sizes directly.
 // The Central Directory output is identical either way.
 function reproduce_cd(mutable t: &testing::T, golden: &CdSnapshot) -> &SparseFile {
-    t.common.helper()
+    t.helper()
     let mutable sb = &SparseBuffer {}
     let mutable w = new_writer(sb)
     for (i, e) in golden.entries {
@@ -184,13 +184,13 @@ function reproduce_cd(mutable t: &testing::T, golden: &CdSnapshot) -> &SparseFil
             let fh = &FileHeader { name: e.name, method: e.method }
             let (fw, err) = w.create_header(fh)
             if err != nil {
-                t.common.fatalf("CreateHeader[%d %q]: %v", i, e.name, err)
+                t.fatalf("CreateHeader[%d %q]: %v", i, e.name, err)
             }
             (assert_as<&FileWriter>(fw)).crc32 = FakeHash32 {}
             {
                 let (_, err) = io::copy_n(fw, Zeros {}, e.u_size64 as int64)
                 if err != nil {
-                    t.common.fatalf("CopyN[%d %q]: %v", i, e.name, err)
+                    t.fatalf("CopyN[%d %q]: %v", i, e.name, err)
                 }
             }
             continue
@@ -198,19 +198,19 @@ function reproduce_cd(mutable t: &testing::T, golden: &CdSnapshot) -> &SparseFil
         let fh = &FileHeader { name: e.name, method: e.method, compressed_size64: e.c_size64, uncompressed_size64: e.u_size64 }
         let (fw, err) = w.create_raw(fh)
         if err != nil {
-            t.common.fatalf("CreateRaw[%d %q]: %v", i, e.name, err)
+            t.fatalf("CreateRaw[%d %q]: %v", i, e.name, err)
         }
         {
             let (_, err) = io::copy_n(fw, Zeros {}, e.c_size64 as int64)
             if err != nil {
-                t.common.fatalf("CopyN[%d %q]: %v", i, e.name, err)
+                t.fatalf("CopyN[%d %q]: %v", i, e.name, err)
             }
         }
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatalf("Close: %v", err)
+            t.fatalf("Close: %v", err)
         }
     }
     return &sb.f
@@ -517,37 +517,37 @@ export function test_zip64_lfh_both_placeholders(mutable t: &testing::T) {
     let fh = &FileHeader { name: "x", method: DEFLATE, compressed_size64: 1024, uncompressed_size64: 5 << 30 }
     let (fw, err) = w.create_raw(fh)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, err) = io::copy_n(fw, Zeros {}, fh.compressed_size64 as int64)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let b = buf.bytes()
     {
         let got = le.uint32(b[14..<18])
         if got != fh.crc32 {
-            t.common.errorf("LFH CRC32 = %#x, want %#x", got, fh.crc32)
+            t.errorf("LFH CRC32 = %#x, want %#x", got, fh.crc32)
         }
     }
     {
         let got = le.uint32(b[18..<22])
         if got != UINT32MAX {
-            t.common.errorf("LFH CompressedSize = %#x, want %#x (placeholder)", got, UINT32MAX as uint32)
+            t.errorf("LFH CompressedSize = %#x, want %#x (placeholder)", got, UINT32MAX as uint32)
         }
     }
     {
         let got = le.uint32(b[22..<26])
         if got != UINT32MAX {
-            t.common.errorf("LFH UncompressedSize = %#x, want %#x (placeholder)", got, UINT32MAX as uint32)
+            t.errorf("LFH UncompressedSize = %#x, want %#x (placeholder)", got, UINT32MAX as uint32)
         }
     }
     let name_len = le.uint16(b[26..<28]) as uint64
@@ -555,32 +555,32 @@ export function test_zip64_lfh_both_placeholders(mutable t: &testing::T) {
     {
         let want = 20 as uint64
         if extra_len != want {
-            t.common.fatalf("LFH extra length = %d, want %d", extra_len, want)
+            t.fatalf("LFH extra length = %d, want %d", extra_len, want)
         }
     }
     let extra = b[30 + name_len..<30 + name_len + extra_len]
     {
         let tag = le.uint16(extra[..<2])
         if tag != ZIP64_EXTRA_ID {
-            t.common.errorf("Zip64 extra tag = %#x, want %#x", tag, ZIP64_EXTRA_ID)
+            t.errorf("Zip64 extra tag = %#x, want %#x", tag, ZIP64_EXTRA_ID)
         }
     }
     {
         let data_len = le.uint16(extra[2..<4])
         if data_len != 16 {
-            t.common.errorf("Zip64 extra data length = %d, want 16", data_len)
+            t.errorf("Zip64 extra data length = %d, want 16", data_len)
         }
     }
     {
         let got = le.uint64(extra[4..<12])
         if got != fh.uncompressed_size64 {
-            t.common.errorf("Zip64 USize64 = %d, want %d", got, fh.uncompressed_size64)
+            t.errorf("Zip64 USize64 = %d, want %d", got, fh.uncompressed_size64)
         }
     }
     {
         let got = le.uint64(extra[12..<20])
         if got != fh.compressed_size64 {
-            t.common.errorf("Zip64 CSize64 = %d, want %d", got, fh.compressed_size64)
+            t.errorf("Zip64 CSize64 = %d, want %d", got, fh.compressed_size64)
         }
     }
 }

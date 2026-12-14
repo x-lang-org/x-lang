@@ -32,7 +32,7 @@ export function test_all_dependencies(mutable t: &testing::T) {
     let go_bin = testenv::go_tool_path(t)
     for m in find_goroot_modules(t) {
         t.run(m.path + "(quick)", function(mutable t: &testing::T) {
-            t.common.logf("module %s in directory %s", m.path, m.dir)
+            t.logf("module %s in directory %s", m.path, m.dir)
             if m.has_vendor {
                 let mutable cmd = testenv::command(t, go_bin, "list", "-mod=vendor", "-deps", "./...")
                 cmd.dir = m.dir
@@ -40,8 +40,8 @@ export function test_all_dependencies(mutable t: &testing::T) {
                 cmd.stderr = &strings::Builder {}
                 let (_, err) = cmd.output()
                 if err != nil {
-                    t.common.errorf("%#q: %v\n%s", cmd, err, cmd.stderr)
-                    t.common.logf("(Run 'go mod vendor' in %s to ensure that dependencies have been vendored.)", m.dir)
+                    t.errorf("%#q: %v\n%s", cmd, err, cmd.stderr)
+                    t.logf("(Run 'go mod vendor' in %s to ensure that dependencies have been vendored.)", m.dir)
                 }
                 return
             }
@@ -51,11 +51,11 @@ export function test_all_dependencies(mutable t: &testing::T) {
             cmd.stderr = &strings::Builder {}
             let (out, err) = cmd.output()
             if err != nil {
-                t.common.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
+                t.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
             }
             if strings::trim_space(out as string) != m.path {
-                t.common.errorf("%#q reported active modules other than %s:\n%s", cmd, m.path, out)
-                t.common.logf("(Run 'go mod tidy' in %s to ensure that no extraneous dependencies were added, or 'go mod vendor' to copy in imported packages.)", m.dir)
+                t.errorf("%#q reported active modules other than %s:\n%s", cmd, m.path, out)
+                t.logf("(Run 'go mod tidy' in %s to ensure that no extraneous dependencies were added, or 'go mod vendor' to copy in imported packages.)", m.dir)
             }
         })
     }
@@ -76,14 +76,14 @@ export function test_all_dependencies(mutable t: &testing::T) {
             return true
         }()
         if not have_diff {
-            t.common.skip("skipping because a diff command with support for --recursive and --unified flags is unavailable")
+            t.skip("skipping because a diff command with support for --recursive and --unified flags is unavailable")
         }
     }
     let mutable modcache_env: [string] = nil
     {
         let (out, err) = testenv::command(t, go_bin, "env", "GOMODCACHE").output()
         if err != nil {
-            t.common.fatalf("%s env GOMODCACHE: %v", go_bin, err)
+            t.fatalf("%s env GOMODCACHE: %v", go_bin, err)
         }
         let mutable modcache_ok = false
         {
@@ -98,10 +98,10 @@ export function test_all_dependencies(mutable t: &testing::T) {
             }
         }
         if not modcache_ok {
-            modcache_env = ["GOMODCACHE=" + t.common.temp_dir(), "GOFLAGS=" + os::getenv("GOFLAGS") + " -modcacherw"]
+            modcache_env = ["GOMODCACHE=" + t.temp_dir(), "GOFLAGS=" + os::getenv("GOFLAGS") + " -modcacherw"]
         }
     }
-    let bundle_dir = t.common.temp_dir()
+    let bundle_dir = t.temp_dir()
     let r = Runner { dir: filepath::join(testenv::goroot(t), "src/cmd"), env: os::environ().extend(modcache_env) }
     r.run(t, go_bin, "build", "-mod=readonly", "-o", bundle_dir, "golang.org/x/tools/cmd/bundle")
     let mutable goroot_copy_dir: string = ""
@@ -110,15 +110,15 @@ export function test_all_dependencies(mutable t: &testing::T) {
             goroot_copy_dir = make_goroot_copy(t)
         }
         t.run(m.path + "(thorough)", function(mutable t: &testing::T) {
-            t.common.logf("module %s in directory %s", m.path, m.dir)
+            t.logf("module %s in directory %s", m.path, m.dir)
             defer function() {
-                if t.common.failed() {
+                if t.failed() {
                     goroot_copy_dir = ""
                 }
             }()
             let (rel, mutable err) = filepath::rel(testenv::goroot(t), m.dir)
             if err != nil {
-                t.common.fatalf("filepath.Rel(%q, %q): %v", testenv::goroot(t), m.dir, err)
+                t.fatalf("filepath.Rel(%q, %q): %v", testenv::goroot(t), m.dir, err)
             }
             let r = Runner { dir: filepath::join(goroot_copy_dir, rel), env: os::environ().extend(modcache_env).appending_all(["GOROOT=" + goroot_copy_dir, "PATH=" + filepath::join(goroot_copy_dir, "bin") + (filepath::LIST_SEPARATOR as string) + bundle_dir + (filepath::LIST_SEPARATOR as string) + os::getenv("PATH"), "GOWORK=off"]) }
             let go_bin_copy = filepath::join(goroot_copy_dir, "bin", "go")
@@ -135,7 +135,7 @@ export function test_all_dependencies(mutable t: &testing::T) {
             let mutable diff: [byte] = nil
             (diff, err) = testenv::command(t, "diff", "--recursive", "--unified", r.dir, m.dir).combined_output()
             if err != nil or diff.length() != 0 {
-                t.common.errorf("Module %s in %s is not tidy (-want +got):\n\n%s\nTo fix it, run:\n\n%s\n(If module %[1]s is definitely tidy, this could mean\nthere's a problem in the go or bundle command.)", m.path, m.dir, diff, advice)
+                t.errorf("Module %s in %s is not tidy (-want +got):\n\n%s\nTo fix it, run:\n\n%s\n(If module %[1]s is definitely tidy, this could mean\nthere's a problem in the go or bundle command.)", m.path, m.dir, diff, advice)
             }
         })
     }
@@ -159,8 +159,8 @@ function package_pattern(module_path: string) -> string {
 // functional without being in a Git repository, and bin and pkg are
 // deemed safe to share for the purpose of the TestAllDependencies test.
 function make_goroot_copy(mutable t: &testing::T) -> string {
-    t.common.helper()
-    let goroot_copy_dir = t.common.temp_dir()
+    t.helper()
+    let goroot_copy_dir = t.temp_dir()
     let err = filepath::walk(testenv::goroot(t), function(src: string, mutable info: os::FileInfo, mutable err: Error) -> Error {
         if err != nil {
             return err
@@ -212,9 +212,9 @@ function make_goroot_copy(mutable t: &testing::T) -> string {
         return d.close()
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.logf("copied GOROOT from %s to %s", testenv::goroot(t), goroot_copy_dir)
+    t.logf("copied GOROOT from %s to %s", testenv::goroot(t), goroot_copy_dir)
     return goroot_copy_dir
 }
 
@@ -225,7 +225,7 @@ struct Runner {
 
 // Runner.run runs the command and requires that it succeeds.
 function (r: Runner).run(mutable t: &testing::T, args: [string]...) {
-    t.common.helper()
+    t.helper()
     let mutable cmd = testenv::command(t, args[0], args[1..]...)
     cmd.dir = r.dir
     cmd.env = slices::clip(r.env)
@@ -234,8 +234,8 @@ function (r: Runner).run(mutable t: &testing::T, args: [string]...) {
     }
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.logf("> %s\n", strings::join(args, " "))
-        t.common.fatalf("command failed: %s\n%s", err, out)
+        t.logf("> %s\n", strings::join(args, " "))
+        t.fatalf("command failed: %s\n%s", err, out)
     }
 }
 
@@ -259,7 +259,7 @@ export function test_dependency_versions_consistent(mutable t: &testing::T) {
         }
         let (vendor, err) = os::read_file(filepath::join(m.dir, "vendor", "modules.txt"))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         for line in strings::split(strings::trim_space(vendor as string), "\n") {
@@ -273,7 +273,7 @@ export function test_dependency_versions_consistent(mutable t: &testing::T) {
             if parts.length() >= 5 and parts[3] == "=>" {
                 r.replacement.path = parts[4]
                 if module_val::check_path(r.replacement.path) != nil {
-                    t.common.errorf("cannot check consistency for filesystem-local replacement in module %s (%s):\n%s", m.path, m.dir, line)
+                    t.errorf("cannot check consistency for filesystem-local replacement in module %s (%s):\n%s", m.path, m.dir, line)
                 }
                 if parts.length() >= 6 {
                     r.replacement.version = parts[5]
@@ -287,7 +287,7 @@ export function test_dependency_versions_consistent(mutable t: &testing::T) {
     }
     for (path, versions) in seen {
         if versions.length() > 1 {
-            t.common.errorf("Modules within GOROOT require different versions of %s.", path)
+            t.errorf("Modules within GOROOT require different versions of %s.", path)
             for (r, mods) in versions {
                 let mutable desc = &strings::Builder {}
                 desc.write_string(r.required.version)
@@ -298,7 +298,7 @@ export function test_dependency_versions_consistent(mutable t: &testing::T) {
                     }
                 }
                 for m in mods {
-                    t.common.logf("%s\trequires %v", m.path, desc)
+                    t.logf("%s\trequires %v", m.path, desc)
                 }
             }
         }
@@ -313,7 +313,7 @@ struct GorootModule {
 
 // find_goroot_modules returns the list of modules found in the GOROOT source tree.
 function find_goroot_modules(mutable t: &testing::T) -> [GorootModule] {
-    t.common.helper()
+    t.helper()
     let go_bin = testenv::go_tool_path(t)
     goroot.once.do(function() {
         let mutable root = testenv::goroot(t)
@@ -368,7 +368,7 @@ function find_goroot_modules(mutable t: &testing::T) -> [GorootModule] {
         if goroot.err != nil {
             return
         }
-        let known_goroot_modules: [string; 2] = ["std", "cmd"]
+        let known_goroot_modules = ([string; 2]) { "std", "cmd" }
         let mutable seen = ({string: boolean})::new()
         for m in goroot.modules {
             seen[m.path] = true
@@ -384,10 +384,10 @@ function find_goroot_modules(mutable t: &testing::T) -> [GorootModule] {
         })
     })
     if goroot.err != nil {
-        t.common.fatal(goroot.err)
+        t.fatal(goroot.err)
     }
     return goroot.modules
 }
 
 // goroot caches the list of modules found in the GOROOT source tree.
-let mutable goroot = struct { once: sync::Once, modules: [GorootModule], err: Error } {}
+let mutable goroot: struct { once: sync::Once, modules: [GorootModule], err: Error }

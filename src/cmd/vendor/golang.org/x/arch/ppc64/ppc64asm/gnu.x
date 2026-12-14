@@ -10,7 +10,7 @@ import fmt
 import strings
 
 // bit 3 of index is a negated check.
-let cond_bit: [string; 8] = ["lt", "gt", "eq", "so", "ge", "le", "ne", "ns"]
+let cond_bit = ([string; 8]) { "lt", "gt", "eq", "so", "ge", "le", "ne", "ns" }
 
 // gnu_syntax returns the GNU assembler syntax for the instruction, as defined by GNU binutils.
 // This form typically matches the syntax defined in the Power ISA Reference Manual.
@@ -31,8 +31,8 @@ export function gnu_syntax(mutable inst: Inst, pc: uint64) -> string {
             let mutable sfx = inst.op.string()[2..]
             let bo = assert_as<Imm>(inst.args[0]) as integer
             let bi = assert_as<CondReg>(inst.args[1])
-            let atsfx: [string; 4] = ["", "?", "-", "+"]
-            let decsfx: [string; 2] = ["dnz", "dz"]
+            let atsfx = ([string; 4]) { "", "?", "-", "+" }
+            let decsfx = ([string; 2]) { "dnz", "dz" }
             let mutable at = 0
             let mutable form = 1
             let cr = (bi - COND0_LT) / 4

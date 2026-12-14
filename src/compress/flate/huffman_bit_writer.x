@@ -38,29 +38,19 @@ const LENGTH_EXTRA_BITS_MIN_CODE = 8
 
 // lengthExtraBits[i] is the number of extra bits needed by
 // length code i + lengthCodesStart.
-let length_extra_bits: [uint8; 32] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0]
+let length_extra_bits = ([uint8; 32]) { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 }
 
 // lengthBase[i] is the length indicated by length code i + lengthCodesStart.
-let length_base: [uint8; 32] = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112,
-    128, 160, 192, 224, 255
-]
+let length_base = ([uint8; 32]) { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 255 }
 
 // OFFSET_EXTRA_BITS_MIN_CODE is the minimum offset code that emits extra bits.
 const OFFSET_EXTRA_BITS_MIN_CODE = 4
 
 // offsetExtraBits[i] is the number of extra bits for offset code i.
-let offset_extra_bits: [int8; 32] = [
-    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12,
-    13, 13, 14, 14
-]
+let offset_extra_bits = ([int8; 32]) { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14 }
 
 // offset_combined combines offset lookup of extra bits and offset code in a single table.
-let offset_combined: [uint32; 32] = [
-    0x0, 0x0, 0x0, 0x0, 0x401, 0x601, 0x802, 0xc02, 0x1003, 0x1803, 0x2004, 0x3004, 0x4005,
-    0x6005, 0x8006, 0xc006, 0x10007, 0x18007, 0x20008, 0x30008, 0x40009, 0x60009, 0x8000a,
-    0xc000a, 0x10000b, 0x18000b, 0x20000c, 0x30000c, 0x40000d, 0x60000d, 0x0, 0x0
-]
+let offset_combined = ([uint32; 32]) { 0x0, 0x0, 0x0, 0x0, 0x401, 0x601, 0x802, 0xc02, 0x1003, 0x1803, 0x2004, 0x3004, 0x4005, 0x6005, 0x8006, 0xc006, 0x10007, 0x18007, 0x20008, 0x30008, 0x40009, 0x60009, 0x8000a, 0xc000a, 0x10000b, 0x18000b, 0x20000c, 0x30000c, 0x40000d, 0x60000d, 0x0, 0x0 }
 
 // codegen_order is the order in which codegen code sizes are written.
 let codegen_order: [uint32] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
@@ -85,11 +75,11 @@ struct HuffmanBitWriter {
     err: Error,
     prev_header: integer,
     log_new_table_penalty: uint,
-    bytes: [byte; 264],
-    literal_freq: [uint16; 289],
+    bytes: [byte; 256 + 8],
+    literal_freq: [uint16; LENGTH_CODES_START + 32],
     offset_freq: [uint16; 32],
-    codegen_freq: [uint16; 19],
-    codegen: [uint8; 317],
+    codegen_freq: [uint16; CODEGEN_CODE_COUNT],
+    codegen: [uint8; LITERAL_COUNT + OFFSET_CODE_COUNT + 1],
 }
 
 // new_huffman_bit_writer creates a new huffmanBitWriter that will write to w.

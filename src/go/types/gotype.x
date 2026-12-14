@@ -95,24 +95,24 @@ import sync
 import time
 
 // main operation modes
-let test_files = flag::bool("t", false, "include in-package test files in a directory")
+let test_files = flag::bool_val("t", false, "include in-package test files in a directory")
 
-let xtest_files = flag::bool("x", false, "consider only external test files in a directory")
+let xtest_files = flag::bool_val("x", false, "consider only external test files in a directory")
 
-let all_errors = flag::bool("e", false, "report all errors, not just the first 10")
+let all_errors = flag::bool_val("e", false, "report all errors, not just the first 10")
 
-let verbose = flag::bool("v", false, "verbose mode")
+let verbose = flag::bool_val("v", false, "verbose mode")
 
-let compiler = flag::string("c", "source", "compiler used for installed packages (gc, gccgo, or source)")
+let compiler = flag::string_val("c", "source", "compiler used for installed packages (gc, gccgo, or source)")
 
 // additional output control
-let print_ast = flag::bool("ast", false, "print AST")
+let print_ast = flag::bool_val("ast", false, "print AST")
 
-let print_trace = flag::bool("trace", false, "print parse trace")
+let print_trace = flag::bool_val("trace", false, "print parse trace")
 
-let parse_comments = flag::bool("comments", false, "parse comments (ignored unless -ast or -trace is provided)")
+let parse_comments = flag::bool_val("comments", false, "parse comments (ignored unless -ast or -trace is provided)")
 
-let panic_on_error = flag::bool("panic", false, "panic on first error")
+let panic_on_error = flag::bool_val("panic", false, "panic on first error")
 
 let fset = token::new_file_set()
 
@@ -120,7 +120,7 @@ let error_count = 0
 
 let sequential = false
 
-let mutable parser_mode: parser::Mode = 0
+let mutable parser_mode: parser::Mode
 
 function init_parser_mode() {
     parser_mode = parser::SKIP_OBJECT_RESOLUTION
@@ -257,18 +257,26 @@ function get_pkg_files(args: [string]) -> ([&ast::File], Error) {
 
 function check_pkg_files(files: [&ast::File]) {
     struct Bailout {}
-    let conf = types::Config { true, function(err: Error) {
-        if not (*all_errors) and error_count >= 10 {
-            panic(Bailout {})
-        }
-        report(err)
-    }, importer::for_compiler(fset, *compiler, nil), types::sizes_for(build::default.compiler, build::default.goarch) }
-    defer function() {
-        when recover() is {
-            nil | Bailout => {
+    let conf = types::Config {
+        fake_import_c: true,
+        error: function(err: Error) {
+            if not (*all_errors) and error_count >= 10 {
+                panic(Bailout {})
             }
-            _ => {
-                panic(p)
+            report(err)
+        },
+        importer: importer::for_compiler(fset, *compiler, nil),
+        sizes: types::sizes_for(build::default.compiler, build::default.goarch),
+    }
+    defer function() {
+        {
+            let p = recover()
+            when p is {
+                nil | Bailout => {
+                }
+                _ => {
+                    panic(p)
+                }
             }
         }
     }()

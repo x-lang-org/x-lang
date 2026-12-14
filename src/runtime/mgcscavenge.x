@@ -138,11 +138,13 @@ const SCAV_CHUNK_HI_OCC_FRAC = 0.96875
 
 const SCAV_CHUNK_HI_OCC_PAGES = (SCAV_CHUNK_HI_OCC_FRAC * PALLOC_CHUNK_PAGES) as uint16
 
+//go:linkname heap_retained runtime.heapRetained
 // heap_retained returns an estimate of the current heap RSS.
 function heap_retained() -> uint64 {
     return gc_controller.heap_in_use.load() + gc_controller.heap_free.load()
 }
 
+//go:linkname gc_pace_scavenger runtime.gcPaceScavenger
 // gc_pace_scavenger updates the scavenger's pacing, particularly
 // its rate and RSS goal. For this, it requires the current heapGoal,
 // and the heapGoal for the previous GC cycle.
@@ -177,7 +179,7 @@ function gc_pace_scavenger(memory_limit: int64, heap_goal: uint64, last_heap_goa
     }
 }
 
-let mutable scavenge = struct { gc_percent_goal: atomic::Uint64, memory_limit_goal: atomic::Uint64, assist_time: atomic::Int64, background_time: atomic::Int64 } {}
+let mutable scavenge: struct { gc_percent_goal: atomic::Uint64, memory_limit_goal: atomic::Uint64, assist_time: atomic::Int64, background_time: atomic::Int64 }
 
 // It doesn't really matter what value we start at, but we can't be zero, because
 // that'll cause divide-by-zero issues. Pick something conservative which we'll
@@ -190,7 +192,7 @@ const STARTING_SCAV_SLEEP_RATIO = 0.001
 const MIN_SCAV_WORK_TIME = 1e6
 
 // Sleep/wait state of the background scavenger.
-let mutable scavenger = ScavengerState {}
+let mutable scavenger: ScavengerState
 
 struct ScavengerState {
     lock: Mutex,
@@ -430,6 +432,7 @@ function (mutable p: &PageAlloc).scavenge(nbytes: uintptr, should_stop: () -> bo
     return released
 }
 
+//go:linkname print_scav_trace runtime.printScavTrace
 // print_scav_trace prints a scavenge trace line to standard error.
 // released should be the amount of memory released since the last time this
 // was called, and forced indicates whether the scavenge was forced by the
@@ -504,6 +507,7 @@ function (mutable p: &PageAlloc).scavenge_one(ci: ChunkIdx, search_idx: uint, ma
     return 0
 }
 
+//go:linkname fill_aligned runtime.fillAligned
 // fill_aligned returns x but with all zeroes in m-aligned
 // groups of m bits set to 1 if any bit in the group is non-zero.
 // For example, fillAligned(0x0100a3, 8) == 0xff00ff.
@@ -786,6 +790,7 @@ function (self_recv: &ScavChunkData).set_non_empty() {
     self_recv.scav_chunk_flags.set_non_empty()
 }
 
+//go:linkname unpack_scav_chunk_data runtime.unpackScavChunkData
 // unpack_scav_chunk_data unpacks a scavChunkData from a uint64.
 function unpack_scav_chunk_data(sc: uint64) -> ScavChunkData {
     return ScavChunkData {

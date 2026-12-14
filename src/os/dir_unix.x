@@ -25,6 +25,7 @@ struct DirInfo {
 // More than 5760 to work around https://golang.org/issue/24015.
 const BLOCK_SIZE = 8192
 
+//go:linkname dir_buf_pool os.dirBufPool
 let mutable dir_buf_pool = sync::Pool { new: function() -> any {
     let mutable buf = ([byte])::with_length(BLOCK_SIZE)
     return &buf
@@ -138,6 +139,7 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
     return (names, dirents, infos, nil)
 }
 
+//go:linkname read_int os.readInt
 // read_int returns the size-bytes unsigned integer in native byte order at offset off.
 function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     if b.length() < (off + size) as integer {
@@ -149,6 +151,7 @@ function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     return (read_int_le(b[off..], size), true)
 }
 
+//go:linkname read_int_be os.readIntBE
 function read_int_be(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {
@@ -169,6 +172,7 @@ function read_int_be(b: [byte], size: uintptr) -> uint64 {
     }
 }
 
+//go:linkname read_int_le os.readIntLE
 function read_int_le(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {

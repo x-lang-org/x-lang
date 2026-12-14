@@ -533,8 +533,8 @@ export struct QueryResult {
 export function query_packages(ld: &Loader, ctx: context::Context, pattern: string, query: string, current: (string) -> string, allowed: AllowedFunc) -> ([QueryResult], Error) {
     let (pkg_mods, mod_only, err) = query_pattern(ld, ctx, pattern, query, current, allowed)
     if pkg_mods.length() == 0 and err == nil {
-        let replacement = replacement(ld, mod_only.mod)
-        return (nil, &PackageNotInModuleError { mod: mod_only.mod, replacement: replacement, query: query, pattern: pattern })
+        let replacement_1 = replacement(ld, mod_only.mod)
+        return (nil, &PackageNotInModuleError { mod: mod_only.mod, replacement: replacement_1, query: query, pattern: pattern })
     }
     return (pkg_mods, err)
 }
@@ -682,8 +682,8 @@ export function query_pattern(mutable ld: &Loader, mutable ctx: context::Context
                         return (r, err)
                     }
                 }
-                let replacement = replacement(ld, r.mod)
-                return (r, &PackageNotInModuleError { mod: r.mod, replacement: replacement, query: query, pattern: pattern })
+                let replacement_1 = replacement(ld, r.mod)
+                return (r, &PackageNotInModuleError { mod: r.mod, replacement: replacement_1, query: query, pattern: pattern })
             }
             return (r, nil)
         }
@@ -765,46 +765,49 @@ function query_prefix_modules(mutable ld: &Loader, mutable ctx: context::Context
     let mutable invalid_version: Error = nil
     let mutable not_exist_err: Error = nil
     for r in results {
-        when r.err is {
-            nil => {
-                found = found.appending(r.query_result)
-            }
-            &PackageNotInModuleError as r_err => {
-                if no_package == nil or ld.main_modules.contains(no_package.mod.path) {
-                    no_package = r_err
+        {
+            let r_err = r.err
+            when r_err is {
+                nil => {
+                    found = found.appending(r.query_result)
                 }
-            }
-            &NoMatchingVersionError as r_err => {
-                if no_version == nil {
-                    no_version = r_err
-                }
-            }
-            &NoPatchBaseError as r_err => {
-                if no_patch_base == nil {
-                    no_patch_base = r_err
-                }
-            }
-            &module_val::InvalidPathError as r_err => {
-                if invalid_path == nil {
-                    invalid_path = r_err
-                }
-            }
-            _ => {
-                if errors::is(r_err, fs::err_not_exist) {
-                    if not_exist_err == nil {
-                        not_exist_err = r_err
+                &PackageNotInModuleError as r_err => {
+                    if no_package == nil or ld.main_modules.contains(no_package.mod.path) {
+                        no_package = r_err
                     }
-                } else {
-                    {
-                        let (_, ok) = errors::as_type<&module_val::InvalidVersionError>(r_err)
-                        if ok {
-                            if invalid_version == nil {
-                                invalid_version = r_err
-                            }
-                        } else if err == nil {
-                            if found.length() > 0 or no_package != nil {
-                            } else {
-                                err = r.err
+                }
+                &NoMatchingVersionError as r_err => {
+                    if no_version == nil {
+                        no_version = r_err
+                    }
+                }
+                &NoPatchBaseError as r_err => {
+                    if no_patch_base == nil {
+                        no_patch_base = r_err
+                    }
+                }
+                &module_val::InvalidPathError as r_err => {
+                    if invalid_path == nil {
+                        invalid_path = r_err
+                    }
+                }
+                _ => {
+                    if errors::is(r_err, fs::err_not_exist) {
+                        if not_exist_err == nil {
+                            not_exist_err = r_err
+                        }
+                    } else {
+                        {
+                            let (_, ok) = errors::as_type<&module_val::InvalidVersionError>(r_err)
+                            if ok {
+                                if invalid_version == nil {
+                                    invalid_version = r_err
+                                }
+                            } else if err == nil {
+                                if found.length() > 0 or no_package != nil {
+                                } else {
+                                    err = r.err
+                                }
                             }
                         }
                     }

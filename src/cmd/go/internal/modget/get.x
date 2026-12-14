@@ -33,7 +33,7 @@ export let mutable cmd_get = &base::Command { usage_line: "go get [-t] [-u] [-to
 
 export let help_vcs = &base::Command { usage_line: "vcs", short: "controlling version control with GOVCS", long: "\nThe go command can run version control commands like git\nto download imported code. This functionality is critical to the decentralized\nGo package ecosystem, in which code can be imported from any server,\nbut it is also a potential security problem, if a malicious server finds a\nway to cause the invoked version control command to run unintended code.\n\nTo balance the functionality and security concerns, the go command\nby default will only use git and hg to download code from public servers.\nBut it will use any known version control system (fossil, git, hg, svn)\nto download code from private servers, defined as those hosting packages\nmatching the GOPRIVATE variable (see 'go help private'). The rationale behind\nallowing only Git and Mercurial is that these two systems have had the most\nattention to issues of being run as clients of untrusted servers. In contrast,\nBazaar, Fossil, and Subversion have primarily been used in trusted,\nauthenticated environments and are not as well scrutinized as attack surfaces.\n\nThe version control command restrictions only apply when using direct version\ncontrol access to download code. When downloading modules from a proxy,\nthe go command uses the proxy protocol instead, which is always permitted.\nBy default, the go command uses the Go module mirror (proxy.golang.org)\nfor public packages and only falls back to version control for private\npackages or when the mirror refuses to serve a public package (typically for\nlegal reasons). Therefore, clients can still access public code served from\nBazaar, Fossil, or Subversion repositories by default, because those downloads\nuse the Go module mirror, which takes on the security risk of running the\nversion control commands using a custom sandbox.\n\nThe GOVCS variable can be used to change the allowed version control systems\nfor specific packages (identified by a module or import path).\nThe GOVCS variable applies when building package in both module-aware mode\nand GOPATH mode. When using modules, the patterns match against the module path.\nWhen using GOPATH, the patterns match against the import path corresponding to\nthe root of the version control repository.\n\nThe general form of the GOVCS setting is a comma-separated list of\npattern:vcslist rules. The pattern is a glob pattern that must match\none or more leading elements of the module or import path. The vcslist\nis a pipe-separated list of allowed version control commands, or \"all\"\nto allow use of any known command, or \"off\" to disallow all commands.\nNote that if a module matches a pattern with vcslist \"off\", it may still be\ndownloaded if the origin server uses the \"mod\" scheme, which instructs the\ngo command to download the module using the GOPROXY protocol.\nThe earliest matching pattern in the list applies, even if later patterns\nmight also match.\n\nFor example, consider:\n\n\tGOVCS=github.com:git,evil.com:off,*:git|hg\n\nWith this setting, code with a module or import path beginning with\ngithub.com/ can only use git; paths on evil.com cannot use any version\ncontrol command, and all other paths (* matches everything) can use\nonly git or hg.\n\nThe special patterns \"public\" and \"private\" match public and private\nmodule or import paths. A path is private if it matches the GOPRIVATE\nvariable; otherwise it is public.\n\nIf no rules in the GOVCS variable match a particular module or import path,\nthe 'go get' command applies its default rule, which can now be summarized\nin GOVCS notation as 'public:git|hg,private:all'.\n\nTo allow unfettered use of any version control system for any package, use:\n\n\tGOVCS=*:all\n\nTo disable all use of version control, use:\n\n\tGOVCS=*:off\n\nThe 'go env -w' command (see 'go help env') can be used to set the GOVCS\nvariable for future go command invocations.\n" }
 
-let mutable get_d = DFlag {}
+let mutable get_d: DFlag
 
 let get_f = cmd_get.flag.bool("f", false, "")
 
@@ -43,7 +43,7 @@ let get_m = cmd_get.flag.bool("m", false, "")
 
 let get_t = cmd_get.flag.bool("t", false, "")
 
-let mutable get_u = UpgradeFlag {}
+let mutable get_u: UpgradeFlag
 
 let get_tool = cmd_get.flag.bool("tool", false, "")
 
@@ -220,7 +220,7 @@ function update_tools(ld: &modload::Loader, ctx: context::Context, mutable r: &R
         allow_errors: true,
         silence_no_go_errors: true,
     }
-    let mutable patterns = []
+    let mutable patterns: [string] = []
     for q in queries {
         if search::is_meta_package(q.pattern) or q.pattern == "toolchain" {
             base::fatalf("go: go get -tool does not work with \"%s\".", q.pattern)
@@ -256,7 +256,7 @@ function parse_args(ld: &modload::Loader, ctx: context::Context, raw_args: [stri
     for arg in search::clean_patterns(raw_args) {
         let (mutable q, err) = new_query(ld, arg)
         if err != nil {
-            base::error(err)
+            base::error_val(err)
             continue
         }
         if q.version == "none" {
@@ -1347,7 +1347,7 @@ function (mutable r: &Resolver).check_package_problems(mutable ld: &modload::Loa
     }
     for err in sum_errs {
         if err != nil {
-            base::error(err)
+            base::error_val(err)
         }
     }
 }

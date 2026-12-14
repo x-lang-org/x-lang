@@ -25,7 +25,7 @@ export function test_so_var(t: &testing::T) {
 
 function test_so_inner(mutable t: &testing::T, dir: string) {
     if runtime::GOOS == "ios" {
-        t.common.skip("iOS disallows dynamic loading of user libraries")
+        t.skip("iOS disallows dynamic loading of user libraries")
     }
     testenv::must_have_go_build(t)
     testenv::must_have_exec(t)
@@ -55,15 +55,15 @@ function test_so_inner(mutable t: &testing::T, dir: string) {
     let mutable out: [byte] = nil
     (out, err) = cmd.output()
     if err != nil {
-        t.common.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
+        t.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
     }
     let lines = strings::split(out as string, "\n")
     if lines.length() != 3 or lines[2] != "" {
-        t.common.fatalf("Unexpected output from %q:\n%s", cmd, lines)
+        t.fatalf("Unexpected output from %q:\n%s", cmd, lines)
     }
     let cc = lines[0]
     if cc == "" {
-        t.common.fatal("CC environment variable (go env CC) cannot be empty")
+        t.fatal("CC environment variable (go env CC) cannot be empty")
     }
     let gogccflags = strings::split(lines[1], " ")
     let mutable ext = "so"
@@ -89,15 +89,15 @@ function test_so_inner(mutable t: &testing::T, dir: string) {
     cmd.env = os::environ().appending("GOPATH=" + gopath)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%#q: %s\n%s", cmd, err, out)
+        t.fatalf("%#q: %s\n%s", cmd, err, out)
     }
-    t.common.logf("%#q:\n%s", cmd, out)
+    t.logf("%#q:\n%s", cmd, out)
     if runtime::GOOS == "aix" {
         cmd = exec::command("ar", "-X64", "-q", "libcgosotest.a", "libcgosotest.so.1")
         cmd.dir = mod_root
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("%#q: %s\n%s", cmd, err, out)
+            t.fatalf("%#q: %s\n%s", cmd, err, out)
         }
     }
     cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "main.exe", "main.go")
@@ -105,9 +105,9 @@ function test_so_inner(mutable t: &testing::T, dir: string) {
     cmd.env = os::environ().appending("GOPATH=" + gopath)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%#q: %s\n%s", cmd, err, out)
+        t.fatalf("%#q: %s\n%s", cmd, err, out)
     }
-    t.common.logf("%#q:\n%s", cmd, out)
+    t.logf("%#q:\n%s", cmd, out)
     cmd = exec::command("./main.exe")
     cmd.dir = mod_root
     cmd.env = os::environ().appending("GOPATH=" + gopath)
@@ -123,7 +123,7 @@ function test_so_inner(mutable t: &testing::T, dir: string) {
     }
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%#q: %s\n%s", cmd, err, out)
+        t.fatalf("%#q: %s\n%s", cmd, err, out)
     }
-    t.common.logf("%#q:\n%s", cmd, out)
+    t.logf("%#q:\n%s", cmd, out)
 }

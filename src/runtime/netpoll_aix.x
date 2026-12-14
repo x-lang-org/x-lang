@@ -8,7 +8,7 @@ module runtime
 import internal.runtime.atomic
 import unsafe
 
-let mutable libc_poll: LibFunc = 0
+let mutable libc_poll: LibFunc
 
 //go:nosplit
 function poll(pfds: &Pollfd, npfds: uintptr, timeout: uintptr) -> (int32, int32) {
@@ -31,21 +31,23 @@ const POLLHUP = 0x2000
 
 const POLLERR = 0x4000
 
-let mutable pfds: [Pollfd] = nil
+let mutable pfds: [Pollfd]
 
-let mutable pds: [&PollDesc] = nil
+let mutable pds: [&PollDesc]
 
-let mutable mtxpoll = Mutex {}
+let mutable mtxpoll: Mutex
 
-let mutable mtxset = Mutex {}
+let mutable mtxset: Mutex
 
-let mutable rdwake: int32 = 0
+let mutable rdwake: int32
 
-let mutable wrwake: int32 = 0
+let mutable wrwake: int32
 
-let mutable pending_updates: int32 = 0
+//go:linkname pending_updates runtime.pendingUpdates
+let mutable pending_updates: int32
 
-let mutable netpoll_wake_sig = atomic::Uint32 {}
+//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+let mutable netpoll_wake_sig: atomic::Uint32
 
 function netpollinit() {
     let (r, w, errno) = nonblocking_pipe()
@@ -61,6 +63,7 @@ function netpollinit() {
     pds[0] = nil
 }
 
+//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == rdwake as uintptr or fd == wrwake as uintptr
 }
@@ -69,7 +72,7 @@ function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
 function netpollwakeup() {
     if pending_updates == 0 {
         pending_updates = 1
-        let mutable b: [byte; 1] = [0]
+        let mutable b = ([byte; 1]) { 0 }
         write(wrwake as uintptr, (&b[0]) as unsafe::Pointer, 1)
     }
 }
@@ -125,12 +128,13 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     unlock(&mtxset)
 }
 
+//go:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts a poll.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
         return
     }
-    let mutable b: [byte; 1] = [0]
+    let mutable b = ([byte; 1]) { 0 }
     write(wrwake as uintptr, (&b[0]) as unsafe::Pointer, 1)
 }
 
@@ -207,3 +211,6 @@ function netpoll(delay: int64) -> (GList, int32) {
     unlock(&mtxset)
     return (to_run, delta)
 }
+
+//go:cgo_import_dynamic libc_poll poll "libc.a/shr_64.o"
+//go:linkname libc_poll libc_poll

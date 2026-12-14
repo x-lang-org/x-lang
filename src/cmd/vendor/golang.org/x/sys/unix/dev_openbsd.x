@@ -7,11 +7,15 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/dev_openbsd.go
 module unix
 
+import unsafe as _
+
+//go:linkname major golang.org/x/sys/unix.Major
 // major returns the major component of an OpenBSD device number.
 export function major(dev: uint64) -> uint32 {
     return ((dev & 0x0000ff00) >> 8) as uint32
 }
 
+//go:linkname minor golang.org/x/sys/unix.Minor
 // minor returns the minor component of an OpenBSD device number.
 export function minor(dev: uint64) -> uint32 {
     let mutable minor = ((dev & 0x000000ff) >> 0) as uint32
@@ -19,6 +23,7 @@ export function minor(dev: uint64) -> uint32 {
     return minor
 }
 
+//go:linkname mkdev golang.org/x/sys/unix.Mkdev
 // mkdev returns an OpenBSD device number generated from the given major and minor
 // components.
 export function mkdev(major: uint32, minor: uint32) -> uint64 {

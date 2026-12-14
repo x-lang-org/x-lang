@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/runtime/proc_runtime_test.go
 module runtime
 
+import unsafe as _
+
+//go:linkname run_steal_order_test runtime.RunStealOrderTest
 export function run_steal_order_test() {
     let mutable ord = RandomOrder {}
     {

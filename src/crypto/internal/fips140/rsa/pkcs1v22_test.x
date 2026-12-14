@@ -40,15 +40,15 @@ export function test_emsapss(mutable t: &testing::T) {
     let hashed = hash.sum(nil)
     let (encoded, mutable err) = emsa_pss_encode(hashed, 1023, salt, sha1::new())
     if err != nil {
-        t.common.errorf("Error from emsaPSSEncode: %s\n", err)
+        t.errorf("Error from emsaPSSEncode: %s\n", err)
     }
     if not bytes::equal(encoded, expected) {
-        t.common.errorf("Bad encoding. got %x, want %x", encoded, expected)
+        t.errorf("Bad encoding. got %x, want %x", encoded, expected)
     }
     {
         err = emsa_pss_verify(hashed, encoded, 1023, salt.length(), sha1::new())
         if err != nil {
-            t.common.errorf("Bad verification: %s", err)
+            t.errorf("Bad verification: %s", err)
         }
     }
 }

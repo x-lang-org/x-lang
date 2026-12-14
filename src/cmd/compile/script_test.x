@@ -12,9 +12,9 @@ import os
 import runtime
 import testing
 
-let fix_readme = flag::bool("fixreadme", false, "if true, update README for script tests")
+let fix_readme = flag::bool_val("fixreadme", false, "if true, update README for script tests")
 
-let mutable test_compiler: string = ""
+let mutable test_compiler: string
 
 // test_main allows this test binary to run as the compiler
 // itself, which is helpful for running script tests.
@@ -43,10 +43,10 @@ export function test_script(mutable t: &testing::T) {
             do_replacement = false
         }
     }
-    let mutable repls = []
+    let mutable repls: [scripttest::ToolReplacement] = []
     if do_replacement {
         if test_compiler == "" {
-            t.common.fatalf("testCompiler not set, can't replace")
+            t.fatalf("testCompiler not set, can't replace")
         }
         repls = [scripttest::ToolReplacement { tool_name: "compile", replacement_path: test_compiler, env_var: "COMPILE_TEST_EXEC_COMPILE=1" }]
     }

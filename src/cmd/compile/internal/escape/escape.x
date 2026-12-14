@@ -5,7 +5,7 @@
 // Translated from go1.27.5 src/cmd/compile/internal/escape/escape.go
 module escape
 
-import fmt
+import fmt as fmt_pkg
 import go.constant
 import go.token
 import internal.goexperiment
@@ -149,7 +149,7 @@ export function batch(fns: [&ir::Func], reassign_oracles: {&ir::Func: &ir::Reass
     b.reassign_oracles = reassign_oracles
     for fn in fns {
         if base::flag.w > 1 {
-            let s = fmt::sprintf("\nbefore escape %v", fn)
+            let s = fmt_pkg::sprintf("\nbefore escape %v", fn)
             ir::dump(s, fn)
         }
         b.init_func(fn)
@@ -182,10 +182,10 @@ function (b: &Batch).with(fn: &ir::Func) -> &Escape {
 
 function (mutable b: &Batch).init_func(mutable fn: &ir::Func) {
     let mutable e = b.with(fn)
-    if fn.mini_node.esc() != ESC_FUNC_UNKNOWN {
+    if fn.esc() != ESC_FUNC_UNKNOWN {
         base::fatalf("unexpected node: %v", fn)
     }
-    fn.mini_node.set_esc(ESC_FUNC_PLANNED)
+    fn.set_esc(ESC_FUNC_PLANNED)
     if base::flag.lower_m > 3 {
         ir::dump("escAnalyze", fn)
     }
@@ -204,7 +204,7 @@ function (mutable b: &Batch).init_func(mutable fn: &ir::Func) {
 
 function (mutable b: &Batch).walk_func(mutable fn: &ir::Func) {
     let mutable e = b.with(fn)
-    fn.mini_node.set_esc(ESC_FUNC_STARTED)
+    fn.set_esc(ESC_FUNC_STARTED)
     ir::visit(fn, function(n: ir::Node) {
         when n.op() is {
             ir::OLABEL => {
@@ -227,7 +227,7 @@ function (mutable b: &Batch).walk_func(mutable fn: &ir::Func) {
     })
     e.block(fn.body)
     if e.labels.length() != 0 {
-        base::fatalf_at(fn.mini_node.pos(), "leftover labels after walkFunc")
+        base::fatalf_at(fn.pos(), "leftover labels after walkFunc")
     }
 }
 
@@ -236,13 +236,13 @@ function (mutable b: &Batch).flow_closure(k: Hole, clo: &ir::ClosureExpr) {
         let mutable n = cv.canonical()
         let loc = b.old_loc(cv)
         if not loc.captured {
-            base::fatalf_at(cv.mini_expr.mini_node.pos(), "closure variable never captured: %v", cv)
+            base::fatalf_at(cv.pos(), "closure variable never captured: %v", cv)
         }
-        n.set_byval(not loc.addrtaken and not loc.reassigned and n.mini_expr.type().size() <= 128)
+        n.set_byval(not loc.addrtaken and not loc.reassigned and n.type().size() <= 128)
         if not n.byval() {
             n.set_addrtaken(true)
             if n.sym().name == typecheck::LOCAL_DICT_NAME {
-                base::fatalf_at(n.mini_expr.mini_node.pos(), "dictionary variable not captured by value")
+                base::fatalf_at(n.pos(), "dictionary variable not captured by value")
             }
         }
         if base::flag.lower_m > 1 {
@@ -250,7 +250,7 @@ function (mutable b: &Batch).flow_closure(k: Hole, clo: &ir::ClosureExpr) {
             if n.byval() {
                 how = "value"
             }
-            base::warnf_at(n.mini_expr.mini_node.pos(), "%v capturing by %s: %v (addr=%v assign=%v width=%d)", n.curfn, how, n, loc.addrtaken, loc.reassigned, n.mini_expr.type().size())
+            base::warnf_at(n.pos(), "%v capturing by %s: %v (addr=%v assign=%v width=%d)", n.curfn, how, n, loc.addrtaken, loc.reassigned, n.type().size())
         }
         let mutable k = k
         if not cv.byval() {
@@ -262,7 +262,7 @@ function (mutable b: &Batch).flow_closure(k: Hole, clo: &ir::ClosureExpr) {
 
 function (mutable b: &Batch).finish(fns: [&ir::Func]) {
     for fn in fns {
-        fn.mini_node.set_esc(ESC_FUNC_TAGGED)
+        fn.set_esc(ESC_FUNC_TAGGED)
         for (i, param) in fn.type().recv_params() {
             param.note = b.param_tag(fn, 1 + i, param)
         }
@@ -312,15 +312,15 @@ function (mutable b: &Batch).finish(fns: [&ir::Func]) {
                 when n.op() is {
                     ir::OCLOSURE => {
                         let mutable n = assert_as<&ir::ClosureExpr>(n)
-                        n.mini_expr.set_transient(true)
+                        n.set_transient(true)
                     }
                     ir::OMETHVALUE => {
                         let mutable n = assert_as<&ir::SelectorExpr>(n)
-                        n.mini_expr.set_transient(true)
+                        n.set_transient(true)
                     }
                     ir::OSLICELIT => {
                         let mutable n = assert_as<&ir::CompLitExpr>(n)
-                        n.mini_expr.set_transient(true)
+                        n.set_transient(true)
                     }
                 }
             }
@@ -328,9 +328,9 @@ function (mutable b: &Batch).finish(fns: [&ir::Func]) {
         if base::debug.zero_copy != 0 {
             {
                 let (mutable n, ok) = try_as<&ir::ConvExpr>(n)
-                if ok and n.mini_expr.mini_node.op() == ir::OSTR2_BYTES and not loc.has_attr(ATTR_MUTATES) {
+                if ok and n.op() == ir::OSTR2_BYTES and not loc.has_attr(ATTR_MUTATES) {
                     if base::flag.lower_m >= 1 {
-                        base::warnf_at(n.mini_expr.mini_node.pos(), "zero-copy string->[]byte conversion")
+                        base::warnf_at(n.pos(), "zero-copy string->[]byte conversion")
                     }
                     n.set_op(ir::OSTR2_BYTESTMP)
                 }
@@ -358,7 +358,7 @@ function (mutable b: &Batch).finish(fns: [&ir::Func]) {
 function (b: &Batch).in_mutual_batch(mutable fn: &ir::Name) -> boolean {
     if fn.defn != nil and fn.defn.esc() < ESC_FUNC_TAGGED {
         if fn.defn.esc() == ESC_FUNC_UNKNOWN {
-            base::fatalf_at(fn.mini_expr.mini_node.pos(), "graph inconsistency: %v", fn)
+            base::fatalf_at(fn.pos(), "graph inconsistency: %v", fn)
         }
         return true
     }
@@ -385,7 +385,7 @@ function (mutable b: &Batch).param_tag(mutable fn: &ir::Func, narg: integer, mut
         if f.nname != nil {
             return f.nname.sym().name
         }
-        return fmt::sprintf("arg#%d", narg)
+        return fmt_pkg::sprintf("arg#%d", narg)
     }
     let diagnose = base::flag.lower_m != 0 and not (fn.wrapper() or fn.dupok())
     if fn.body.length() == 0 {
@@ -528,19 +528,19 @@ function (mutable b: &Batch).rewrite_with_literals(n: ir::Node, fn: &ir::Func) {
                             base::fatalf("unexpected BasicLit Kind")
                         }
                         if constant::compare(lit.val(), token::GEQ, constant::make_int64(0)) {
-                            if not base::literal_alloc_hash.match_pos(n.mini_expr.mini_node.pos(), nil) {
+                            if not base::literal_alloc_hash.match_pos(n.pos(), nil) {
                                 return
                             }
-                            assign_temp(n.mini_expr.mini_node.pos(), *r, n.mini_expr.ptr_init())
-                            *r = ir::new_basic_lit(n.mini_expr.mini_node.pos(), (*r).type(), lit.val())
+                            assign_temp(n.pos(), *r, n.ptr_init())
+                            *r = ir::new_basic_lit(n.pos(), (*r).type(), lit.val())
                         }
                     }
                     ir::OLEN => {
                         let x = ro.static_value((assert_as<&ir::UnaryExpr>(s)).x)
                         if x.op() == ir::OSLICELIT {
                             let x = assert_as<&ir::CompLitExpr>(x)
-                            assign_temp(n.mini_expr.mini_node.pos(), *r, n.mini_expr.ptr_init())
-                            *r = ir::new_basic_lit(n.mini_expr.mini_node.pos(), types::types[types::TINT], constant::make_int64(x.len))
+                            assign_temp(n.pos(), *r, n.ptr_init())
+                            *r = ir::new_basic_lit(n.pos(), types::types[types::TINT], constant::make_int64(x.len))
                         }
                     }
                 }
@@ -561,9 +561,9 @@ function (mutable b: &Batch).rewrite_with_literals(n: ir::Node, fn: &ir::Func) {
                     if base::debug.escape_debug >= 3 {
                         base::warnf_at(n.pos(), "rewriting OCONVIFACE value from %v (%v) to %v (%v)", conv.x, conv.x.type(), v, v.type())
                     }
-                    assign_temp(conv.mini_expr.mini_node.pos(), conv.x, conv.mini_expr.ptr_init())
+                    assign_temp(conv.pos(), conv.x, conv.ptr_init())
                     let mutable v = assert_as<&ir::BasicLit>(v)
-                    conv.x = ir::new_basic_lit(conv.mini_expr.mini_node.pos(), conv.x.type(), v.val())
+                    conv.x = ir::new_basic_lit(conv.pos(), conv.x.type(), v.val())
                     typecheck::expr(conv)
                 }
             }

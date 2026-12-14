@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_linux_arm.go
 module cpu
 
+import unsafe as _
+
 function doinit() {
     arm.has_swp = is_set(hw_cap, HWCAP_SWP)
     arm.has_half = is_set(hw_cap, HWCAP_HALF)
@@ -35,6 +37,7 @@ function doinit() {
     arm.has_crc32 = is_set(hw_cap2, HWCAP2_CRC32)
 }
 
+//go:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

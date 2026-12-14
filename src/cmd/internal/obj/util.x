@@ -507,7 +507,7 @@ struct OpSuffixSet {
     cconv: (uint8) -> string,
 }
 
-let mutable op_suffix_space: [OpSuffixSet] = nil
+let mutable op_suffix_space: [OpSuffixSet]
 
 // register_op_suffix assigns cconv function for formatting opcode suffixes
 // when compiling for GOARCH=arch.
@@ -524,7 +524,7 @@ struct RegSet {
 
 // Few enough architectures that a linear scan is fastest.
 // Not even worth sorting.
-let mutable reg_space: [RegSet] = nil
+let mutable reg_space: [RegSet]
 
 // Because of masking operations in the encodings, each register
 // space should start at 0 modulo some power of 2.
@@ -574,7 +574,7 @@ struct RegListSet {
     export r_lconv: (int64) -> string,
 }
 
-let mutable reg_list_space: [RegListSet] = nil
+let mutable reg_list_space: [RegListSet]
 
 export const REG_LIST_ARM_LO = 0
 
@@ -614,7 +614,7 @@ struct SpcSet {
     export sp_cconv: (int64) -> string,
 }
 
-let mutable spc_space: [SpcSet] = nil
+let mutable spc_space: [SpcSet]
 
 export const SPECIAL_OPERAND_ARM64_BASE = 0 << 16
 
@@ -644,7 +644,7 @@ struct OpSet {
 }
 
 // Not even worth sorting
-let mutable a_space: [OpSet] = nil
+let mutable a_space: [OpSet]
 
 // register_opcode binds a list of instruction names
 // to a given instruction number range.

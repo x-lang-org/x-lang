@@ -196,7 +196,7 @@ function (mutable mm: &MetaMerge).end_pod(pcombine: boolean) {
 function (mutable mm: &MetaMerge).emit_meta(outdir: string, pcombine: boolean) -> [byte; 16] {
     let fh = fnv::new128a()
     let fh_sum = fnv::new128a()
-    let mutable blobs = []
+    let mutable blobs: [[byte]] = []
     let mutable tlen = unsafe::sizeof(coverage::MetaFileHeader {}) as uint64
     for p in mm.pkgs {
         let mutable blob: [byte] = nil

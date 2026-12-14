@@ -84,7 +84,7 @@ function test_transport_pool_conn_http2_no_strict_max_concurrent_requests(t: &te
 // and StrictMaxConcurrentRequests = true,
 // a new request waits for a slot on the existing connection.
 export function test_transport_pool_conn_http2_strict_max_concurrent_requests(mutable t: &testing::T) {
-    t.common.skip("skipped until h2_bundle.go includes support for StrictMaxConcurrentRequests")
+    t.skip("skipped until h2_bundle.go includes support for StrictMaxConcurrentRequests")
     synctest::test(t, function(t: &testing::T) {
         let mutable dt = new_transport_dial_tester(t, HTTP2_MODE, function(mutable srv: &http::Server) {
             srv.http2.max_concurrent_streams = 2
@@ -250,7 +250,7 @@ export function test_transport_pool_closes_conns_past_max_idle_conns_per_host(t:
 // MaxIdleConnsPerHost doesn't apply to HTTP/2 connections.
 export function test_transport_pool_max_idle_conns_per_host_http2(t: &testing::T) {
     synctest::test(t, function(mutable t: &testing::T) {
-        t.common.skip("skipped until h2_bundle.go includes support for MaxConcurrentStreams")
+        t.skip("skipped until h2_bundle.go includes support for MaxConcurrentStreams")
         let mutable dt = new_transport_dial_tester(t, HTTP2_MODE, function(mutable srv: &http::Server) {
             srv.http2 = &http::HTTP2Config { max_concurrent_streams: 1 }
         }, function(mutable tr: &http::Transport) {
@@ -348,7 +348,7 @@ export function (self_recv: TransportDialTesterConn).write(b: [byte]) -> (intege
 }
 
 function new_transport_dial_tester(mutable t: &testing::T, mode: TestMode, opts: [any]...) -> &TransportDialTester {
-    t.common.helper()
+    t.helper()
     let mutable dt = &TransportDialTester { t: t }
     let dial_context = function(_: context::Context, network: string, address: string) -> (&TransportDialTesterConn, Error) {
         let mutable c = &TransportDialTesterConn { t: t, ready: Channel<Error>::new(), closed: Channel<struct {}>::new() }
@@ -361,13 +361,13 @@ function new_transport_dial_tester(mutable t: &testing::T, mode: TestMode, opts:
                     return (nil, err)
                 }
             }
-            t.common.context().done().receive() => {
-                t.common.errorf("test finished with dial in progress")
+            t.context().done().receive() => {
+                t.errorf("test finished with dial in progress")
                 return (nil, errors::new("test finished"))
             }
         }
         c.fake_net_conn = dt.cst.li.connect()
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             c.fake_net_conn.close()
         })
         return (c, nil)
@@ -406,15 +406,18 @@ function new_transport_dial_tester(mutable t: &testing::T, mode: TestMode, opts:
 // TransportDialTester.round_trip starts a RoundTrip.
 // It returns immediately, without waiting for the RoundTrip call to complete.
 function (mutable dt: &TransportDialTester).round_trip(opts: [any]...) -> &TransportDialTesterRoundTrip {
-    dt.t.common.helper()
+    dt.t.helper()
     let mutable host = "fake.tld"
     for o in opts {
-        when o is {
-            string as o => {
-                host = o
-            }
-            _ => {
-                dt.t.common.fatalf("unknown option type %T", o)
+        {
+            let o = o
+            when o is {
+                string as o => {
+                    host = o
+                }
+                _ => {
+                    dt.t.fatalf("unknown option type %T", o)
+                }
             }
         }
     }
@@ -422,8 +425,8 @@ function (mutable dt: &TransportDialTester).round_trip(opts: [any]...) -> &Trans
     let (pr, pw) = io::pipe()
     dt.round_trip_count += 1
     let mutable rt = &TransportDialTesterRoundTrip { t: dt.t, round_trip_id: dt.round_trip_count, req_body: pw, cancel: cancel }
-    dt.t.common.logf("RoundTrip %v: started", rt.round_trip_id)
-    dt.t.common.cleanup(function() {
+    dt.t.logf("RoundTrip %v: started", rt.round_trip_id)
+    dt.t.cleanup(function() {
         rt.cancel()
         rt.finish()
     })
@@ -442,7 +445,7 @@ function (mutable dt: &TransportDialTester).round_trip(opts: [any]...) -> &Trans
         let (req, _) = http::new_request_with_context(ctx, "POST", proto + "://" + host, pr)
         req.header.set("Content-Type", "text/plain")
         (rt.res, rt.err) = dt.cst.tr.round_trip(req)
-        dt.t.common.logf("RoundTrip %v: done (err:%v)", rt.round_trip_id, rt.err)
+        dt.t.logf("RoundTrip %v: done (err:%v)", rt.round_trip_id, rt.err)
         rt.returned = true
     }() }
     return rt
@@ -450,52 +453,52 @@ function (mutable dt: &TransportDialTester).round_trip(opts: [any]...) -> &Trans
 
 // TransportDialTesterRoundTrip.want_done indicates that a RoundTrip should have returned.
 function (mutable rt: &TransportDialTesterRoundTrip).want_done(c: &TransportDialTesterConn, want_proto: string) {
-    rt.t.common.helper()
+    rt.t.helper()
     synctest::wait()
     if not rt.returned {
-        rt.t.common.fatalf("RoundTrip %v: still running, want to have returned", rt.round_trip_id)
+        rt.t.fatalf("RoundTrip %v: still running, want to have returned", rt.round_trip_id)
     }
     if rt.err != nil {
-        rt.t.common.fatalf("RoundTrip %v: want success, got err %v", rt.round_trip_id, rt.err)
+        rt.t.fatalf("RoundTrip %v: want success, got err %v", rt.round_trip_id, rt.err)
     }
     if rt.conn != c {
-        rt.t.common.fatalf("RoundTrip %v: want on conn %v, got conn %v", rt.round_trip_id, c.conn_id, rt.conn.conn_id)
+        rt.t.fatalf("RoundTrip %v: want on conn %v, got conn %v", rt.round_trip_id, c.conn_id, rt.conn.conn_id)
     }
     {
         let got = rt.conn
         let want = c
         if got != want {
-            rt.t.common.fatalf("RoundTrip %v: sent on conn %v, want conn %v", rt.round_trip_id, got.conn_id, want.conn_id)
+            rt.t.fatalf("RoundTrip %v: sent on conn %v, want conn %v", rt.round_trip_id, got.conn_id, want.conn_id)
         }
     }
     {
         let got = rt.res.proto
         let want = want_proto
         if got != want {
-            rt.t.common.fatalf("RoundTrip %v: got protocol %q, want %q", rt.round_trip_id, got, want)
+            rt.t.fatalf("RoundTrip %v: got protocol %q, want %q", rt.round_trip_id, got, want)
         }
     }
 }
 
 // TransportDialTesterRoundTrip.want_error indicates that a RoundTrip should have returned with an error.
 function (mutable rt: &TransportDialTesterRoundTrip).want_error() {
-    rt.t.common.helper()
+    rt.t.helper()
     synctest::wait()
     if not rt.returned {
-        rt.t.common.fatalf("RoundTrip %v: still running, want to have returned", rt.round_trip_id)
+        rt.t.fatalf("RoundTrip %v: still running, want to have returned", rt.round_trip_id)
     }
     if rt.err == nil {
-        rt.t.common.fatalf("RoundTrip %v: success, want error", rt.round_trip_id)
+        rt.t.fatalf("RoundTrip %v: success, want error", rt.round_trip_id)
     }
 }
 
 // TransportDialTesterRoundTrip.finish completes a RoundTrip by sending the request body, consuming the response body,
 // and closing the response body.
 function (mutable rt: &TransportDialTesterRoundTrip).finish() {
-    rt.t.common.helper()
+    rt.t.helper()
     synctest::wait()
     if not rt.returned {
-        rt.t.common.fatalf("RoundTrip %v: still running, want to have returned", rt.round_trip_id)
+        rt.t.fatalf("RoundTrip %v: still running, want to have returned", rt.round_trip_id)
     }
     if rt.err != nil {
         return
@@ -507,36 +510,36 @@ function (mutable rt: &TransportDialTesterRoundTrip).finish() {
     rt.req_body.close()
     io::read_all(rt.res.body)
     rt.res.body.close()
-    rt.t.common.logf("RoundTrip %v: closed request body", rt.round_trip_id)
+    rt.t.logf("RoundTrip %v: closed request body", rt.round_trip_id)
 }
 
 // TransportDialTester.want_dial waits for the Transport to start a Dial.
 function (mutable dt: &TransportDialTester).want_dial() -> &TransportDialTesterConn {
-    dt.t.common.helper()
+    dt.t.helper()
     synctest::wait()
     dt.dials_mu.lock()
     defer dt.dials_mu.unlock()
     if dt.dials.length() == 0 {
-        dt.t.common.fatalf("no dial started, want one")
+        dt.t.fatalf("no dial started, want one")
     }
     let mutable c = dt.dials[0]
     dt.dials = dt.dials[1..]
     dt.dial_count += 1
     c.conn_id = dt.dial_count
-    dt.t.common.logf("Dial %v: started", c.conn_id)
+    dt.t.logf("Dial %v: started", c.conn_id)
     return c
 }
 
 // TransportDialTesterConn.finish completes a Dial.
 function (mutable c: &TransportDialTesterConn).finish(err: Error) {
-    c.t.common.helper()
-    c.t.common.logf("Dial %v: finished (err:%v)", c.conn_id, err)
+    c.t.helper()
+    c.t.logf("Dial %v: finished (err:%v)", c.conn_id, err)
     c.ready.send(err)
     c.ready.close()
 }
 
 function (mutable c: &TransportDialTesterConn).want_closed() {
-    c.t.common.helper()
+    c.t.helper()
     c.closed.receive()
 }
 
@@ -545,7 +548,7 @@ export function (mutable c: &TransportDialTesterConn).close() -> Error {
         c.closed.receive() => {
         }
         _ => {
-            c.t.common.logf("Conn %v: closed", c.conn_id)
+            c.t.logf("Conn %v: closed", c.conn_id)
             c.closed.close()
         }
     }

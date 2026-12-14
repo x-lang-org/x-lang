@@ -35,11 +35,11 @@ function escaped_file_name(fn: &syntax::FuncDecl, suffix: string) -> string {
     return ir::escaped_file_name(base::ctxt.pkgpath + "." + fn.name.value, suffix)
 }
 
-let mutable mu = sync::Mutex {}
+let mutable mu: sync::Mutex
 
 let mutable html_writers = ({&syntax::FuncDecl: &HTMLWriter})::new()
 
-let mutable ordered_funcs = []
+let mutable ordered_funcs: [&syntax::FuncDecl] = []
 
 // dump_node_html dumps the node n to the HTML writer for fn.
 export function dump_node_html(pkg: &types2::Package, file: &syntax::File, info: &types2::Info, fn: &syntax::FuncDecl, why: string, n: syntax::Node) {

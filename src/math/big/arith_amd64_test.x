@@ -7,7 +7,9 @@
 module big
 
 import testing
+import unsafe as _
 
+//go:linkname test_add_mul_vvww_no_adx math/big.TestAddMulVVWWNoADX
 export function test_add_mul_vvww_no_adx(t: &testing::T) {
     set_during_test(t, &has_adx, false)
     test_add_mul_vvww(t)

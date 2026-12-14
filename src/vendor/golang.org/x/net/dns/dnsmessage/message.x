@@ -553,8 +553,8 @@ export function (mutable r: &Resource).go_string() -> string {
 
 // A ResourceBody is a DNS resource record minus the header.
 export interface ResourceBody {
-    function pack(msg: [byte], compression: {string: uint16}, compression_off: integer) -> ([byte], Error)
-    function real_type() -> Type
+    private function pack(msg: [byte], compression: {string: uint16}, compression_off: integer) -> ([byte], Error)
+    private function real_type() -> Type
     function go_string() -> string
 }
 
@@ -736,7 +736,7 @@ export function (mutable p: &Parser).question() -> (Question, Error) {
 
 // Parser.all_questions parses all Questions.
 export function (mutable p: &Parser).all_questions() -> ([Question], Error) {
-    let mutable qs = []
+    let mutable qs: [Question] = []
     loop {
         let (q, err) = p.question()
         if err == err_section_done {
@@ -1298,7 +1298,7 @@ export function new_builder(mutable buf: [byte], mutable h: Header) -> Builder {
     }
     let mutable b = Builder { msg: buf, start: buf.length() }
     (b.header.id, b.header.bits) = h.pack()
-    let hb: [byte; 12] = ([byte; 12])::zero()
+    let hb: [byte; HEADER_LEN] = ([byte; 12])::zero()
     b.msg = b.msg.extend(hb[..])
     b.section = SECTION_HEADER
     return b
@@ -1937,7 +1937,7 @@ const EDNS0_DNSSECOK_MASK = 0x00ff8000
 // ResourceHeader.set_edns0 configures h for EDNS(0).
 // The provided extRCode must be an extended RCode.
 export function (mutable h: &ResourceHeader).set_edns0(udp_payload_len: integer, ext_r_code: RCode, dnssec_ok: boolean) -> Error {
-    h.name = Name { data: ['.'], length: 1 }
+    h.name = Name { data: ([byte; 255]) { '.' }, length: 1 }
     h.type = TYPE_OPT
     h.class = udp_payload_len as Class
     h.ttl = ((ext_r_code as uint32) >> 4) << 24

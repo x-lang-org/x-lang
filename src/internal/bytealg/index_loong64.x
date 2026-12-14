@@ -6,6 +6,7 @@
 module bytealg
 
 import internal.cpu
+import unsafe as _
 
 // Empirical data shows that using Index can get better
 // performance when s.length() <= 16.
@@ -19,6 +20,7 @@ function init() {
     }
 }
 
+//go:linkname cutover internal/bytealg.Cutover
 // cutover reports the number of failures of IndexByte we should tolerate
 // before switching over to Index.
 // n is the number of bytes processed so far.

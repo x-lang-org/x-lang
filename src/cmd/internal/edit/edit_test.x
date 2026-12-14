@@ -19,10 +19,10 @@ export function test_edit(mutable t: &testing::T) {
     let want = "012three,3.14,π,3.15,4567,7½,8the-end!"
     let s = b.string()
     if s != want {
-        t.common.errorf("b.String() = %q, want %q", s, want)
+        t.errorf("b.String() = %q, want %q", s, want)
     }
     let sb = b.bytes()
     if sb as string != want {
-        t.common.errorf("b.Bytes() = %q, want %q", sb, want)
+        t.errorf("b.Bytes() = %q, want %q", sb, want)
     }
 }

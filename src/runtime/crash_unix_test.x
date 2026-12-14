@@ -26,11 +26,12 @@ function init() {
     }
 }
 
+//go:linkname test_bad_open runtime.TestBadOpen
 export function test_bad_open(mutable t: &testing::T) {
     let mutable nonfile = "/notreallyafile" as [byte]
     let fd = runtime::open(&nonfile[0], 0, 0)
     if fd != -1 {
-        t.common.errorf("open(%q)=%d, want -1", nonfile, fd)
+        t.errorf("open(%q)=%d, want -1", nonfile, fd)
     }
     let mutable buf: [byte; 32] = ([byte; 32])::zero()
     let r = runtime::read(-1, (&buf[0]) as unsafe::Pointer, buf.length() as int32)
@@ -38,7 +39,7 @@ export function test_bad_open(mutable t: &testing::T) {
         let got = r
         let want = -(syscall::EBADF as int32)
         if got != want {
-            t.common.errorf("read()=%d, want %d", got, want)
+            t.errorf("read()=%d, want %d", got, want)
         }
     }
     let w = runtime::write(~(0 as uintptr), (&buf[0]) as unsafe::Pointer, buf.length() as int32)
@@ -46,31 +47,32 @@ export function test_bad_open(mutable t: &testing::T) {
         let got = w
         let want = -(syscall::EBADF as int32)
         if got != want {
-            t.common.errorf("write()=%d, want %d", got, want)
+            t.errorf("write()=%d, want %d", got, want)
         }
     }
     let c = runtime::close(-1)
     if c != -1 {
-        t.common.errorf("close()=%d, want -1", c)
+        t.errorf("close()=%d, want -1", c)
     }
 }
 
+//go:linkname test_crash_dumps_all_threads runtime.TestCrashDumpsAllThreads
 export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     when runtime::GOOS is {
         "darwin" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" | "illumos" | "solaris" => {
         }
         _ => {
-            t.common.skipf("skipping; not supported on %v", runtime::GOOS)
+            t.skipf("skipping; not supported on %v", runtime::GOOS)
         }
     }
     if runtime::GOOS == "openbsd" and (runtime::GOARCH == "arm" or runtime::GOARCH == "ppc64") {
-        t.common.skipf("skipping; test fails on %s/%s - see issue #42464", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping; test fails on %s/%s - see issue #42464", runtime::GOOS, runtime::GOARCH)
     }
     if runtime::sigisblocked(syscall::SIGQUIT as integer) {
-        t.common.skip("skipping; SIGQUIT is blocked, see golang.org/issue/19196")
+        t.skip("skipping; SIGQUIT is blocked, see golang.org/issue/19196")
     }
     testenv::must_have_go_build(t)
     if strings::contains(os::getenv("GOFLAGS"), "mayMoreStackPreempt") {
@@ -78,11 +80,11 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     }
     let (exe, mutable err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, exe, "CrashDumpsAllThreads")
     cmd = testenv::clean_cmd_env(cmd)
-    cmd.dir = t.common.temp_dir()
+    cmd.dir = t.temp_dir()
     cmd.env = cmd.env.appending_all(["GOTRACEBACK=crash", "GOGC=off", "GODEBUG=asyncpreemptoff=1"])
     let mutable outbuf = bytes::Buffer {}
     cmd.stdout = &outbuf
@@ -91,7 +93,7 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     let mutable wp: &os::File = nil
     (rp, wp, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer rp.close()
     cmd.extra_files = [wp]
@@ -99,57 +101,58 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
         let err = cmd.start()
         if err != nil {
             wp.close()
-            t.common.fatalf("starting program: %v", err)
+            t.fatalf("starting program: %v", err)
         }
     }
     {
         let err = wp.close()
         if err != nil {
-            t.common.logf("closing write pipe: %v", err)
+            t.logf("closing write pipe: %v", err)
         }
     }
     {
         let (_, err) = rp.read(([byte])::with_length(1))
         if err != nil {
-            t.common.fatalf("reading from pipe: %v", err)
+            t.fatalf("reading from pipe: %v", err)
         }
     }
     {
         let err = cmd.process.signal(syscall::SIGQUIT)
         if err != nil {
-            t.common.fatalf("signal: %v", err)
+            t.fatalf("signal: %v", err)
         }
     }
     cmd.wait()
     let out = outbuf.bytes()
     let n = bytes::count(out, "main.crashDumpsAllThreadsLoop(" as [byte])
     if n != 4 {
-        t.common.errorf("found %d instances of main.crashDumpsAllThreadsLoop; expected 4", n)
-        t.common.logf("%s", out)
+        t.errorf("found %d instances of main.crashDumpsAllThreadsLoop; expected 4", n)
+        t.logf("%s", out)
     }
 }
 
+//go:linkname test_panic_systemstack runtime.TestPanicSystemstack
 export function test_panic_systemstack(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping in short mode (GOTRACEBACK=crash is slow)")
+        t.skip("Skipping in short mode (GOTRACEBACK=crash is slow)")
     }
     if runtime::sigisblocked(syscall::SIGQUIT as integer) {
-        t.common.skip("skipping; SIGQUIT is blocked, see golang.org/issue/19196")
+        t.skip("skipping; SIGQUIT is blocked, see golang.org/issue/19196")
     }
     t.parallel()
     let mutable cmd = exec::command(testenv::executable(t), "testPanicSystemstackInternal")
     cmd = testenv::clean_cmd_env(cmd)
-    cmd.dir = t.common.temp_dir()
+    cmd.dir = t.temp_dir()
     cmd.env = cmd.env.appending("GOTRACEBACK=crash")
     let (mutable pr, mutable pw, mutable err) = os::pipe()
     if err != nil {
-        t.common.fatal("creating pipe: ", err)
+        t.fatal("creating pipe: ", err)
     }
     cmd.stderr = pw
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal("starting command: ", err)
+            t.fatal("starting command: ", err)
         }
     }
     defer cmd.process.wait()
@@ -157,36 +160,36 @@ export function test_panic_systemstack(mutable t: &testing::T) {
     {
         let err = pw.close()
         if err != nil {
-            t.common.log("closing write pipe: ", err)
+            t.log("closing write pipe: ", err)
         }
     }
     defer pr.close()
     let buf = ([byte])::with_length(4)
     (_, err) = io::read_full(pr, buf)
     if err != nil or buf as string != "x\nx\n" {
-        t.common.fatal("subprocess failed; output:\n", buf as string)
+        t.fatal("subprocess failed; output:\n", buf as string)
     }
     time::sleep(100 * time::MILLISECOND)
     {
         let err = cmd.process.signal(syscall::SIGQUIT)
         if err != nil {
-            t.common.fatal("signaling subprocess: ", err)
+            t.fatal("signaling subprocess: ", err)
         }
     }
     let mutable tb: [byte] = nil
     (tb, err) = io::read_all(pr)
     if err != nil {
-        t.common.fatal("reading traceback from pipe: ", err)
+        t.fatal("reading traceback from pipe: ", err)
     }
     let user_func = "testPanicSystemstackInternal"
     let sys_func = "blockOnSystemStackInternal"
     let n_user = bytes::count(tb, user_func as [byte])
     let n_sys = bytes::count(tb, sys_func as [byte])
     if n_user != 2 or n_sys != 2 {
-        t.common.fatalf("want %d user stack frames in %s and %d system stack frames in %s, got %d and %d:\n%s", 2, user_func, 2, sys_func, n_user, n_sys, tb as string)
+        t.fatalf("want %d user stack frames in %s and %d system stack frames in %s, got %d and %d:\n%s", 2, user_func, 2, sys_func, n_user, n_sys, tb as string)
     }
     if bytes::contains(tb, "unexpected SPWRITE" as [byte]) {
-        t.common.errorf("unexpected \"unexpected SPWRITE\" in traceback:\n%s", tb)
+        t.errorf("unexpected \"unexpected SPWRITE\" in traceback:\n%s", tb)
     }
 }
 
@@ -200,32 +203,34 @@ function init() {
     }
 }
 
+//go:linkname test_panic_systemstack_internal runtime.testPanicSystemstackInternal
 function test_panic_systemstack_internal() {
     runtime::block_on_system_stack()
     os::exit(1)
 }
 
+//go:linkname test_signal_exit_status runtime.TestSignalExitStatus
 export function test_signal_exit_status(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (exe, mutable err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = testenv::clean_cmd_env(exec::command(exe, "SignalExitStatus")).run()
     if err == nil {
-        t.common.error("test program succeeded unexpectedly")
+        t.error("test program succeeded unexpectedly")
     } else {
         {
             let (mutable ee, ok) = try_as<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("error (%v) has type %T; expected exec.ExitError", err, err)
+                t.errorf("error (%v) has type %T; expected exec.ExitError", err, err)
             } else {
                 {
                     let (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
                     if not ok {
-                        t.common.errorf("error.Sys (%v) has type %T; expected syscall.WaitStatus", ee.process_state.sys(), ee.process_state.sys())
+                        t.errorf("error.Sys (%v) has type %T; expected syscall.WaitStatus", ee.process_state.sys(), ee.process_state.sys())
                     } else if not ws.signaled() or ws.signal() != syscall::SIGTERM {
-                        t.common.errorf("got %v; expected SIGTERM", ee)
+                        t.errorf("got %v; expected SIGTERM", ee)
                     }
                 }
             }
@@ -233,6 +238,7 @@ export function test_signal_exit_status(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_signal_ignore_sigtrap runtime.TestSignalIgnoreSIGTRAP
 export function test_signal_ignore_sigtrap(mutable t: &testing::T) {
     if runtime::GOOS == "openbsd" {
         testenv::skip_flaky(t, 49725)
@@ -240,29 +246,31 @@ export function test_signal_ignore_sigtrap(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprognet", "SignalIgnoreSIGTRAP")
     let want = "OK\n"
     if output != want {
-        t.common.fatalf("want %s, got %s\n", want, output)
+        t.fatalf("want %s, got %s\n", want, output)
     }
 }
 
+//go:linkname test_signal_during_exec runtime.TestSignalDuringExec
 export function test_signal_during_exec(mutable t: &testing::T) {
     when runtime::GOOS is {
         "darwin" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" => {
         }
         _ => {
-            t.common.skipf("skipping test on %s", runtime::GOOS)
+            t.skipf("skipping test on %s", runtime::GOOS)
         }
     }
     let output = run_test_prog(t, "testprognet", "SignalDuringExec")
     let want = "OK\n"
     if output != want {
-        t.common.fatalf("want %s, got %s\n", want, output)
+        t.fatalf("want %s, got %s\n", want, output)
     }
 }
 
+//go:linkname test_signal_m runtime.TestSignalM
 export function test_signal_m(mutable t: &testing::T) {
     let (r, w, errno) = runtime::pipe()
     if errno != 0 {
-        t.common.fatal(errno as syscall::Errno)
+        t.fatal(errno as syscall::Errno)
     }
     defer function() {
         runtime::close(r)
@@ -290,15 +298,15 @@ export function test_signal_m(mutable t: &testing::T) {
         {
             let n = runtime::write(w as uintptr, (&bw) as unsafe::Pointer, 1)
             if n != 1 {
-                t.common.errorf("pipe write failed: %d", n)
+                t.errorf("pipe write failed: %d", n)
             }
         }
     })
     defer timer.stop()
     wg.wait()
     if got == -1 {
-        t.common.fatal("signalM signal not received")
+        t.fatal("signalM signal not received")
     } else if want != got {
-        t.common.fatalf("signal sent to M %d, but received on M %d", want, got)
+        t.fatalf("signal sent to M %d, but received on M %d", want, got)
     }
 }

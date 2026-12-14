@@ -13,7 +13,7 @@ import sync
 
 let mutable httpmuxgo121 = godebug::new("httpmuxgo121")
 
-let mutable use121: boolean = false
+let mutable use121: boolean
 
 // Read httpmuxgo121 once at startup, since dealing with changes to it during
 // program execution is too complex and error-prone.

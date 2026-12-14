@@ -16,13 +16,13 @@ import log
 import os
 import testing
 
-let mutable file_node: &ast::File = nil
+let mutable file_node: &ast::File
 
-let mutable file_size: int64 = 0
+let mutable file_size: int64
 
-let mutable decl_node: ast::Decl = nil
+let mutable decl_node: ast::Decl
 
-let mutable decl_size: int64 = 0
+let mutable decl_size: int64
 
 function testprint(out: io::Writer, node: ast::Node) {
     {

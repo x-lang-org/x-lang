@@ -148,33 +148,14 @@ export function test_byte_slice_mutators(mutable t: &testing::T) {
             let m = &Mutator { r: r }
             let b = tc.mutator(m, tc.input)
             if not bytes::equal(b, tc.expected) {
-                t.common.errorf("got %x, want %x", b, tc.expected)
+                t.errorf("got %x, want %x", b, tc.expected)
             }
         })
     }
 }
 
 export function benchmark_byte_slice_mutators(mutable b: &testing::B) {
-    let tests: [struct { name: string, mutator: (&Mutator, [byte]) -> [byte] }; 18] = [
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "RemoveBytes", mutator: byte_slice_remove_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "InsertRandomBytes", mutator: byte_slice_insert_random_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "DuplicateBytes", mutator: byte_slice_duplicate_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteBytes", mutator: byte_slice_overwrite_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "BitFlip", mutator: byte_slice_bit_flip },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "XORByte", mutator: byte_slice_xor_byte },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "SwapByte", mutator: byte_slice_swap_byte },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint8", mutator: byte_slice_arithmetic_uint8 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint16", mutator: byte_slice_arithmetic_uint16 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint32", mutator: byte_slice_arithmetic_uint32 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint64", mutator: byte_slice_arithmetic_uint64 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteInterestingUint8", mutator: byte_slice_overwrite_interesting_uint8 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteInterestingUint16", mutator: byte_slice_overwrite_interesting_uint16 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteInterestingUint32", mutator: byte_slice_overwrite_interesting_uint32 },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "InsertConstantBytes", mutator: byte_slice_insert_constant_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteConstantBytes", mutator: byte_slice_overwrite_constant_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ShuffleBytes", mutator: byte_slice_shuffle_bytes },
-        struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "SwapBytes", mutator: byte_slice_swap_bytes }
-    ]
+    let tests = ([struct { name: string, mutator: (&Mutator, [byte]) -> [byte] }; 18]) { struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "RemoveBytes", mutator: byte_slice_remove_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "InsertRandomBytes", mutator: byte_slice_insert_random_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "DuplicateBytes", mutator: byte_slice_duplicate_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteBytes", mutator: byte_slice_overwrite_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "BitFlip", mutator: byte_slice_bit_flip }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "XORByte", mutator: byte_slice_xor_byte }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "SwapByte", mutator: byte_slice_swap_byte }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint8", mutator: byte_slice_arithmetic_uint8 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint16", mutator: byte_slice_arithmetic_uint16 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint32", mutator: byte_slice_arithmetic_uint32 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ArithmeticUint64", mutator: byte_slice_arithmetic_uint64 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteInterestingUint8", mutator: byte_slice_overwrite_interesting_uint8 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteInterestingUint16", mutator: byte_slice_overwrite_interesting_uint16 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteInterestingUint32", mutator: byte_slice_overwrite_interesting_uint32 }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "InsertConstantBytes", mutator: byte_slice_insert_constant_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "OverwriteConstantBytes", mutator: byte_slice_overwrite_constant_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "ShuffleBytes", mutator: byte_slice_shuffle_bytes }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte] } { name: "SwapBytes", mutator: byte_slice_swap_bytes } }
     for tc in tests {
         b.run(tc.name, function(mutable b: &testing::B) {
             {

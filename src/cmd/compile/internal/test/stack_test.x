@@ -36,7 +36,7 @@ export function test_stack_allocation(mutable t: &testing::T) {
                 tc.f(max)
             })
             if n != 0 {
-                t.common.fatalf("unexpected allocation: %f", n)
+                t.fatalf("unexpected allocation: %f", n)
             }
         }
         {
@@ -44,7 +44,7 @@ export function test_stack_allocation(mutable t: &testing::T) {
                 tc.f(max + 1)
             })
             if n != 1 {
-                t.common.fatalf("unexpected allocation: %f", n)
+                t.fatalf("unexpected allocation: %f", n)
             }
         }
     }

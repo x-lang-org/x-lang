@@ -32,9 +32,9 @@ import unicode
 import unicode.utf8
 import cmd.internal.quoted
 
-let debug_define = flag::bool("debug-define", false, "print relevant #defines")
+let debug_define = flag::bool_val("debug-define", false, "print relevant #defines")
 
-let debug_gcc = flag::bool("debug-gcc", false, "print gcc invocations")
+let debug_gcc = flag::bool_val("debug-gcc", false, "print gcc invocations")
 
 let name_to_c = {
     "schar": "signed char",
@@ -419,19 +419,19 @@ function (mutable p: &Package).guess_kinds(f: &File) -> [&Name] {
     }
     for (i, n) in names {
         when sniff[i] is {
-            NOT_STR_LITERAL | NOT_TYPE => {
+            (NOT_STR_LITERAL | NOT_TYPE) => {
                 n.kind = "iconst"
             }
-            NOT_INT_CONST | NOT_STR_LITERAL | NOT_TYPE => {
+            ((NOT_INT_CONST | NOT_STR_LITERAL) | NOT_TYPE) => {
                 n.kind = "fconst"
             }
-            NOT_INT_CONST | NOT_NUM_CONST | NOT_TYPE => {
+            ((NOT_INT_CONST | NOT_NUM_CONST) | NOT_TYPE) => {
                 n.kind = "sconst"
             }
-            NOT_INT_CONST | NOT_NUM_CONST | NOT_STR_LITERAL => {
+            ((NOT_INT_CONST | NOT_NUM_CONST) | NOT_STR_LITERAL) => {
                 n.kind = "type"
             }
-            NOT_INT_CONST | NOT_NUM_CONST | NOT_STR_LITERAL | NOT_TYPE => {
+            (((NOT_INT_CONST | NOT_NUM_CONST) | NOT_STR_LITERAL) | NOT_TYPE) => {
                 n.kind = "not-type"
             }
             _ => {
@@ -674,7 +674,7 @@ function (mutable p: &Package).prepare_names(f: &File) {
                 n.kind = "var"
             } else {
                 n.kind = "macro"
-                n.func_type = &FuncType { result: n.type, go: &ast::FuncType { results: &ast::FieldList { list: [&ast::Field { n.type.go }] } } }
+                n.func_type = &FuncType { result: n.type, go: &ast::FuncType { results: &ast::FieldList { list: [&ast::Field { type: n.type.go }] } } }
             }
         }
         p.mangle_name(n)
@@ -880,88 +880,91 @@ function (mutable p: &Package).needs_pointer_check(f: &File, t: ast::Expr, arg: 
 // If top is false it reports whether t is or contains a pointer.
 // f may be nil.
 function (mutable p: &Package).has_pointer(f: &File, t: ast::Expr, top: boolean) -> boolean {
-    when t is {
-        &ast::ArrayType as t => {
-            if t.len == nil {
+    {
+        let t = t
+        when t is {
+            &ast::ArrayType as t => {
+                if t.len == nil {
+                    if not top {
+                        return true
+                    }
+                    return p.has_pointer(f, t.elt, false)
+                }
+                return p.has_pointer(f, t.elt, top)
+            }
+            &ast::StructType as t => {
+                return slices::contains_func(t.fields.list, function(field: &ast::Field) -> boolean {
+                    return p.has_pointer(f, field.type, top)
+                })
+            }
+            &ast::StarExpr as t => {
                 if not top {
                     return true
                 }
-                return p.has_pointer(f, t.elt, false)
-            }
-            return p.has_pointer(f, t.elt, top)
-        }
-        &ast::StructType as t => {
-            return slices::contains_func(t.fields.list, function(field: &ast::Field) -> boolean {
-                return p.has_pointer(f, field.type, top)
-            })
-        }
-        &ast::StarExpr as t => {
-            if not top {
-                return true
-            }
-            if union_with_pointer[t.x] {
-                return true
-            }
-            return p.has_pointer(f, t.x, false)
-        }
-        &ast::FuncType | &ast::InterfaceType | &ast::MapType | &ast::ChanType => {
-            return true
-        }
-        &ast::Ident as t => {
-            for d in p.decl {
-                let (gd, ok) = try_as<&ast::GenDecl>(d)
-                if not ok or gd.tok != token::TYPE {
-                    continue
-                }
-                for spec in gd.specs {
-                    let (ts, ok) = try_as<&ast::TypeSpec>(spec)
-                    if not ok {
-                        continue
-                    }
-                    if ts.name.name == t.name {
-                        return p.has_pointer(f, ts.type, top)
-                    }
-                }
-            }
-            {
-                let def = typedef[t.name]
-                if def != nil {
-                    return p.has_pointer(f, def.go, top)
-                }
-            }
-            if t.name == "string" {
-                return not top
-            }
-            if t.name == "error" {
-                return true
-            }
-            if t.name == "any" {
-                return true
-            }
-            if go_types[t.name] != nil {
-                return false
-            }
-            return true
-        }
-        &ast::SelectorExpr as t => {
-            {
-                let (l, ok) = try_as<&ast::Ident>(t.x)
-                if not ok or l.name != "C" {
+                if union_with_pointer[t.x] {
                     return true
                 }
+                return p.has_pointer(f, t.x, false)
             }
-            if f == nil {
+            &ast::FuncType | &ast::InterfaceType | &ast::MapType | &ast::ChanType => {
                 return true
             }
-            let name = f.name[t.sel.name]
-            if name != nil and name.kind == "type" and name.type != nil and name.type.go != nil {
-                return p.has_pointer(f, name.type.go, top)
+            &ast::Ident as t => {
+                for d in p.decl {
+                    let (gd, ok) = try_as<&ast::GenDecl>(d)
+                    if not ok or gd.tok != token::TYPE {
+                        continue
+                    }
+                    for spec in gd.specs {
+                        let (ts, ok) = try_as<&ast::TypeSpec>(spec)
+                        if not ok {
+                            continue
+                        }
+                        if ts.name.name == t.name {
+                            return p.has_pointer(f, ts.type, top)
+                        }
+                    }
+                }
+                {
+                    let def = typedef[t.name]
+                    if def != nil {
+                        return p.has_pointer(f, def.go, top)
+                    }
+                }
+                if t.name == "string" {
+                    return not top
+                }
+                if t.name == "error" {
+                    return true
+                }
+                if t.name == "any" {
+                    return true
+                }
+                if go_types[t.name] != nil {
+                    return false
+                }
+                return true
             }
-            return true
-        }
-        _ => {
-            error_(t.pos(), "could not understand type %s", gofmt(t))
-            return true
+            &ast::SelectorExpr as t => {
+                {
+                    let (l, ok) = try_as<&ast::Ident>(t.x)
+                    if not ok or l.name != "C" {
+                        return true
+                    }
+                }
+                if f == nil {
+                    return true
+                }
+                let name = f.name[t.sel.name]
+                if name != nil and name.kind == "type" and name.type != nil and name.type.go != nil {
+                    return p.has_pointer(f, name.type.go, top)
+                }
+                return true
+            }
+            _ => {
+                error_(t.pos(), "could not understand type %s", gofmt(t))
+                return true
+            }
         }
     }
 }
@@ -1562,7 +1565,7 @@ function gcc_machine() -> [string] {
     return nil
 }
 
-let mutable n = atomic::Int64 {}
+let mutable n: atomic::Int64
 
 function gcc_tmp() -> string {
     let c = strconv::itoa(n.add(1) as integer)
@@ -2194,7 +2197,7 @@ struct TypeConv {
     int_size: int64,
 }
 
-let mutable tag_gen: integer = 0
+let mutable tag_gen: integer
 
 let mutable typedef = ({string: &Type})::new()
 
@@ -2886,10 +2889,10 @@ export function (mutable c: &TypeConv).func_type(dtype: &dwarf::FuncType, pos: t
     {
         let (_, ok) = try_as<&dwarf::VoidType>(base(dtype.return_type))
         if ok {
-            gr = [&ast::Field { c.go_void }]
+            gr = [&ast::Field { type: c.go_void }]
         } else if dtype.return_type != nil {
             r = c.type(unqual(dtype.return_type), pos)
-            gr = [&ast::Field { r.go }]
+            gr = [&ast::Field { type: r.go }]
         }
     }
     return &FuncType { params: p, result: r, go: &ast::FuncType { params: &ast::FieldList { list: gp }, results: &ast::FieldList { list: gr } } }
@@ -3028,33 +3031,36 @@ export function (mutable c: &TypeConv).struct(dt: &dwarf::StructType, pos: token
 
 // TypeConv.dwarf_has_pointer reports whether the DWARF type dt contains a pointer.
 function (mutable c: &TypeConv).dwarf_has_pointer(dt: dwarf::Type, pos: token::Pos) -> boolean {
-    when dt is {
-        _ => {
-            fatalf("%s: unexpected type: %s", lineno(pos), dt)
-            return false
-        }
-        &dwarf::AddrType | &dwarf::BoolType | &dwarf::CharType | &dwarf::EnumType | &dwarf::FloatType | &dwarf::ComplexType | &dwarf::FuncType | &dwarf::IntType | &dwarf::UcharType | &dwarf::UintType | &dwarf::VoidType => {
-            return false
-        }
-        &dwarf::ArrayType as dt => {
-            return c.dwarf_has_pointer(dt.type, pos)
-        }
-        &dwarf::PtrType => {
-            return true
-        }
-        &dwarf::QualType as dt => {
-            return c.dwarf_has_pointer(dt.type, pos)
-        }
-        &dwarf::StructType as dt => {
-            return slices::contains_func(dt.field, function(f: &dwarf::StructField) -> boolean {
-                return c.dwarf_has_pointer(f.type, pos)
-            })
-        }
-        &dwarf::TypedefType as dt => {
-            if dt.common_type.name == "_GoString_" or dt.common_type.name == "_GoBytes_" {
+    {
+        let dt = dt
+        when dt is {
+            _ => {
+                fatalf("%s: unexpected type: %s", lineno(pos), dt)
+                return false
+            }
+            &dwarf::AddrType | &dwarf::BoolType | &dwarf::CharType | &dwarf::EnumType | &dwarf::FloatType | &dwarf::ComplexType | &dwarf::FuncType | &dwarf::IntType | &dwarf::UcharType | &dwarf::UintType | &dwarf::VoidType => {
+                return false
+            }
+            &dwarf::ArrayType as dt => {
+                return c.dwarf_has_pointer(dt.type, pos)
+            }
+            &dwarf::PtrType => {
                 return true
             }
-            return c.dwarf_has_pointer(dt.type, pos)
+            &dwarf::QualType as dt => {
+                return c.dwarf_has_pointer(dt.type, pos)
+            }
+            &dwarf::StructType as dt => {
+                return slices::contains_func(dt.field, function(f: &dwarf::StructField) -> boolean {
+                    return c.dwarf_has_pointer(f.type, pos)
+                })
+            }
+            &dwarf::TypedefType as dt => {
+                if dt.common_type.name == "_GoString_" or dt.common_type.name == "_GoBytes_" {
+                    return true
+                }
+                return c.dwarf_has_pointer(dt.type, pos)
+            }
         }
     }
 }

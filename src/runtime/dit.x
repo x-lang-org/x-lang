@@ -8,7 +8,7 @@ module runtime
 import internal.runtime.sys
 import unsafe as _
 
-//go:linkname dit_setEnabled crypto/subtle.setDITEnabled
+//go:linkname dit_set_enabled crypto/subtle.setDITEnabled
 function dit_set_enabled() -> boolean {
     let mutable g = getg()
     g.dit_wanted = true
@@ -16,7 +16,7 @@ function dit_set_enabled() -> boolean {
     return sys::enable_dit()
 }
 
-//go:linkname dit_setDisabled crypto/subtle.setDITDisabled
+//go:linkname dit_set_disabled crypto/subtle.setDITDisabled
 function dit_set_disabled() {
     let mutable g = getg()
     g.dit_wanted = false

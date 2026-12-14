@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/arm/anames.go
 module arm
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "AND", "EOR", "SUB", "RSB",
     "ADD", "ADC", "SBC", "RSC", "TST", "TEQ", "CMP", "CMN", "ORR", "BIC", "MVN", "BEQ", "BNE",

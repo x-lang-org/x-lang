@@ -11,10 +11,11 @@ import os
 import runtime
 import strings
 import testing
+import unsafe as _
 
 function common(mutable t: &testing::T, dir: string, what: string, fail_with: string, more_env: [string]...) {
-    t.common.helper()
-    t.common.logf("subprocess test in testdata")
+    t.helper()
+    t.logf("subprocess test in testdata")
     testenv::must_have_go_run(t)
     let mutable args = ["test", "-C", dir]
     if testing::verbose() {
@@ -37,7 +38,7 @@ function common(mutable t: &testing::T, dir: string, what: string, fail_with: st
         {
             let err = cmd.run()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     } else {
@@ -45,33 +46,38 @@ function common(mutable t: &testing::T, dir: string, what: string, fail_with: st
         let combined_string = combined as string
         let saw_failure = strings::contains(combined_string, fail_with)
         if err == nil and not saw_failure {
-            t.common.errorf("Saw no error and did not see expected failure string '%s' in '%s'", fail_with, combined_string)
+            t.errorf("Saw no error and did not see expected failure string '%s' in '%s'", fail_with, combined_string)
         } else if err == nil and saw_failure {
-            t.common.errorf("Saw no error but did see expected failure string '%s'", fail_with)
+            t.errorf("Saw no error but did see expected failure string '%s'", fail_with)
         } else if err != nil and not saw_failure {
-            t.common.errorf("Saw error %v but did see expected failure string '%s' in '%s'", err, fail_with, combined_string)
+            t.errorf("Saw error %v but did see expected failure string '%s' in '%s'", err, fail_with, combined_string)
         } else {
-            t.common.logf("Saw error %v and expected failure string '%s'", err, fail_with)
+            t.logf("Saw error %v and expected failure string '%s'", err, fail_with)
         }
     }
 }
 
+//go:linkname test_i_face simd.TestIFace
 export function test_i_face(t: &testing::T) {
     common(t, "testdata", "iface_test.go", "")
 }
 
+//go:linkname test_sizeof simd.TestSizeof
 export function test_sizeof(t: &testing::T) {
     common(t, "testdata", "sizeof_test.go", "")
 }
 
+//go:linkname test_compile_ok simd.TestCompileOk
 export function test_compile_ok(t: &testing::T) {
     common(t, "testdata", "compiles_test.go", "")
 }
 
+//go:linkname test_compile_error simd.TestCompileError
 export function test_compile_error(t: &testing::T) {
     common(t, "testdata", "errors_test.go", "array length unsafe.Sizeof(v_from_simd) (value of type uintptr) must be constant")
 }
 
+//go:linkname test_to_string simd.TestToString
 export function test_to_string(t: &testing::T) {
     common(t, "testdata", "tostring_test.go", "")
     if runtime::GOARCH == "amd64" or runtime::GOARCH == "arm64" {

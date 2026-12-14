@@ -36,12 +36,15 @@ export const RESOURCE_REQUIREMENTS_LIST = 10
 
 export const QWORD = 11
 
+//go:linkname err_short_buffer internal/syscall/windows/registry.ErrShortBuffer
 // err_short_buffer is returned when the buffer was too short for the operation.
 export let err_short_buffer = syscall::ERROR_MORE_DATA
 
+//go:linkname err_not_exist internal/syscall/windows/registry.ErrNotExist
 // err_not_exist is returned when a registry key or value does not exist.
 export let err_not_exist = syscall::ERROR_FILE_NOT_FOUND
 
+//go:linkname err_unexpected_type internal/syscall/windows/registry.ErrUnexpectedType
 // err_unexpected_type is returned by Get*Value when the value's type was unexpected.
 export let err_unexpected_type = errors::new("unexpected key value type")
 
@@ -118,7 +121,7 @@ export function (k: Key).get_string_value(name: string) -> (string, uint32, Erro
     if data.length() == 0 {
         return ("", typ, nil)
     }
-    let u = ((&data[0]) as unsafe::Pointer as &[uint16; 536870912])[..<data.length() / 2].clip()
+    let u = ((&data[0]) as unsafe::Pointer as &[uint16; 1 << 29])[..<data.length() / 2].clip()
     return (syscall::utf16_to_string(u), typ, nil)
 }
 
@@ -160,6 +163,7 @@ export function (k: Key).get_mui_string_value(name: string) -> (string, Error) {
     return (syscall::utf16_to_string(buf), nil)
 }
 
+//go:linkname expand_string internal/syscall/windows/registry.ExpandString
 // expand_string expands environment-variable strings and replaces
 // them with the values defined for the current user.
 // Use ExpandString to expand EXPAND_SZ strings.
@@ -201,7 +205,7 @@ export function (k: Key).get_strings_value(name: string) -> ([string], uint32, E
     if data.length() == 0 {
         return (nil, typ, nil)
     }
-    let mutable p = ((&data[0]) as unsafe::Pointer as &[uint16; 536870912])[..<data.length() / 2].clip()
+    let mutable p = ((&data[0]) as unsafe::Pointer as &[uint16; 1 << 29])[..<data.length() / 2].clip()
     if p.length() == 0 {
         return (nil, typ, nil)
     }
@@ -292,7 +296,7 @@ function (k: Key).set_string_value_inner(name: string, valtype: uint32, value: s
     if err != nil {
         return err
     }
-    let buf = ((&v[0]) as unsafe::Pointer as &[byte; 536870912])[..<v.length() * 2].clip()
+    let buf = ((&v[0]) as unsafe::Pointer as &[byte; 1 << 29])[..<v.length() * 2].clip()
     return k.set_value(name, valtype, buf)
 }
 
@@ -326,7 +330,7 @@ export function (k: Key).set_strings_value(name: string, value: [string]) -> Err
         ss += s + "\x00"
     }
     let mutable v = utf16::encode((ss + "\x00") as [character])
-    let buf = ((&v[0]) as unsafe::Pointer as &[byte; 536870912])[..<v.length() * 2].clip()
+    let buf = ((&v[0]) as unsafe::Pointer as &[byte; 1 << 29])[..<v.length() * 2].clip()
     return k.set_value(name, MULTI_SZ, buf)
 }
 

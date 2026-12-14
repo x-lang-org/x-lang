@@ -15,6 +15,7 @@ import syscall
 import testing
 import unsafe
 
+//go:linkname test_run_at_low_integrity internal/syscall/windows.TestRunAtLowIntegrity
 export function test_run_at_low_integrity(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (wil, err) = get_process_integrity_level()
@@ -31,22 +32,23 @@ export function test_run_at_low_integrity(mutable t: &testing::T) {
     cmd.env = ["GO_WANT_HELPER_PROCESS=1"]
     let (token, mutable err) = get_integrity_level_token(SID_WIL_LOW)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer token.close()
     cmd.sys_proc_attr = &syscall::SysProcAttr { token: token }
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if out as string != SID_WIL_LOW {
-        t.common.fatalf("Child process did not run as low integrity level: %s", out as string)
+        t.fatalf("Child process did not run as low integrity level: %s", out as string)
     }
 }
 
 const SID_WIL_LOW = "S-1-16-4096"
 
+//go:linkname get_process_integrity_level internal/syscall/windows.getProcessIntegrityLevel
 function get_process_integrity_level() -> (string, Error) {
     let (proc_token, mutable err) = syscall::open_current_process_token()
     if err != nil {
@@ -63,6 +65,7 @@ function get_process_integrity_level() -> (string, Error) {
     return sid.string()
 }
 
+//go:linkname token_get_info internal/syscall/windows.tokenGetInfo
 function token_get_info(t: syscall::Token, class_val: uint32, init_size: integer) -> (unsafe::Pointer, Error) {
     let mutable n = init_size as uint32
     loop {
@@ -80,6 +83,7 @@ function token_get_info(t: syscall::Token, class_val: uint32, init_size: integer
     }
 }
 
+//go:linkname get_integrity_level_token internal/syscall/windows.getIntegrityLevelToken
 function get_integrity_level_token(wns: string) -> (syscall::Token, Error) {
     let mutable proc_token: syscall::Token = 0
     let mutable token: syscall::Token = 0

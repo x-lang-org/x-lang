@@ -406,7 +406,7 @@ function (mutable r: &Resolver).lookup_txt_inner(ctx: context::Context, name: st
     for p in valid_recs(rec, syscall::DNS_TYPE_TEXT, name) {
         let mutable d = (&p.data[0]) as unsafe::Pointer as &syscall::DNSTXTData
         let mutable s = ""
-        for v in ((&d.string_array[0]) as unsafe::Pointer as &[&uint16; 1024])[..<d.string_count].clip() {
+        for v in ((&d.string_array[0]) as unsafe::Pointer as &[&uint16; 1 << 10])[..<d.string_count].clip() {
             s += windows::utf16_ptr_to_string(v)
         }
         txts = txts.appending(s)
@@ -501,6 +501,7 @@ function resolve_cname(mutable name: &uint16, r: &syscall::DNSRecord) -> &uint16
                     continue
                 }
                 name = ((&p.data[0]) as unsafe::Pointer as &syscall::DNSPTRData).host
+                cnameloop += 1
                 continue 'cname
                 p = p.next
             }

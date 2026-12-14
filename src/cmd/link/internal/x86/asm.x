@@ -56,15 +56,7 @@ function gentext(mutable ctxt: &ld::Link, mutable ldr: &loader::Loader) {
         }
     }
     let mutable thunks = ([loader::Sym])::with_capacity(7 + ctxt.textp.length())
-    for r in [
-        struct { name: string, num: byte } { name: "ax", num: 0 },
-        struct { name: string, num: byte } { name: "cx", num: 1 },
-        struct { name: string, num: byte } { name: "dx", num: 2 },
-        struct { name: string, num: byte } { name: "bx", num: 3 },
-        struct { name: string, num: byte } { name: "bp", num: 5 },
-        struct { name: string, num: byte } { name: "si", num: 6 },
-        struct { name: string, num: byte } { name: "di", num: 7 }
-    ] {
+    for r in ([struct { name: string, num: byte }; 7]) { struct { name: string, num: byte } { name: "ax", num: 0 }, struct { name: string, num: byte } { name: "cx", num: 1 }, struct { name: string, num: byte } { name: "dx", num: 2 }, struct { name: string, num: byte } { name: "bx", num: 3 }, struct { name: string, num: byte } { name: "bp", num: 5 }, struct { name: string, num: byte } { name: "si", num: 6 }, struct { name: string, num: byte } { name: "di", num: 7 } } {
         let mutable thunkfunc = ldr.create_sym_for_update("__x86.get_pc_thunk." + r.name, 0)
         {
             let t = thunkfunc.type()
@@ -212,7 +204,7 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             if not ldr.sym_type(s).is_data() {
                 break
             }
-            if target.is_elf() {
+            if target.is_elf_inner() {
                 ld::adddynsym(ldr, target, syms, targ)
                 let mutable rel = ldr.make_symbol_updater(syms.rel)
                 rel.add_addr_plus(target.arch, s, r.reloc.off() as int64)
@@ -355,7 +347,7 @@ function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
         return
     }
     ld::adddynsym(ldr, target, syms, s)
-    if target.is_elf() {
+    if target.is_elf_inner() {
         let mutable plt = ldr.make_symbol_updater(syms.plt)
         let mutable got = ldr.make_symbol_updater(syms.gotplt)
         let mutable rel = ldr.make_symbol_updater(syms.rel_plt)

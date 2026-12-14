@@ -47,40 +47,40 @@ export function test_reverse_proxy(mutable t: &testing::T) {
             return
         }
         if r.transfer_encoding.length() > 0 {
-            t.common.errorf("backend got unexpected TransferEncoding: %v", r.transfer_encoding)
+            t.errorf("backend got unexpected TransferEncoding: %v", r.transfer_encoding)
         }
         if r.header.get("X-Forwarded-For") == "" {
-            t.common.errorf("didn't get X-Forwarded-For header")
+            t.errorf("didn't get X-Forwarded-For header")
         }
         {
             let c = r.header.get("Connection")
             if c != "" {
-                t.common.errorf("handler got Connection header value %q", c)
+                t.errorf("handler got Connection header value %q", c)
             }
         }
         {
             let c = r.header.get("Te")
             if c != "trailers" {
-                t.common.errorf("handler got Te header value %q; want 'trailers'", c)
+                t.errorf("handler got Te header value %q; want 'trailers'", c)
             }
         }
         {
             let c = r.header.get("Upgrade")
             if c != "" {
-                t.common.errorf("handler got Upgrade header value %q", c)
+                t.errorf("handler got Upgrade header value %q", c)
             }
         }
         {
             let c = r.header.get("Proxy-Connection")
             if c != "" {
-                t.common.errorf("handler got Proxy-Connection header value %q", c)
+                t.errorf("handler got Proxy-Connection header value %q", c)
             }
         }
         {
             let g = r.host
             let e = "some-name"
             if g != e {
-                t.common.errorf("backend got Host header %q, want %q", g, e)
+                t.errorf("backend got Host header %q, want %q", g, e)
             }
         }
         w.header().set("Trailers", "not a special header field name")
@@ -99,7 +99,7 @@ export function test_reverse_proxy(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -117,60 +117,60 @@ export function test_reverse_proxy(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend_client.do(get_req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     {
         let g = res.status_code
         let e = BACKEND_STATUS
         if g != e {
-            t.common.errorf("got res.StatusCode %d; expected %d", g, e)
+            t.errorf("got res.StatusCode %d; expected %d", g, e)
         }
     }
     {
         let g = res.header.get("X-Foo")
         let e = "bar"
         if g != e {
-            t.common.errorf("got X-Foo %q; expected %q", g, e)
+            t.errorf("got X-Foo %q; expected %q", g, e)
         }
     }
     {
         let c = res.header.get(FAKE_HOP_HEADER)
         if c != "" {
-            t.common.errorf("got %s header value %q", FAKE_HOP_HEADER, c)
+            t.errorf("got %s header value %q", FAKE_HOP_HEADER, c)
         }
     }
     {
         let g = res.header.get("Trailers")
         let e = "not a special header field name"
         if g != e {
-            t.common.errorf("header Trailers = %q; want %q", g, e)
+            t.errorf("header Trailers = %q; want %q", g, e)
         }
     }
     {
         let g = res.header["X-Multi-Value"].length()
         let e = 2
         if g != e {
-            t.common.errorf("got %d X-Multi-Value header values; expected %d", g, e)
+            t.errorf("got %d X-Multi-Value header values; expected %d", g, e)
         }
     }
     {
         let g = res.header["Set-Cookie"].length()
         let e = 1
         if g != e {
-            t.common.fatalf("got %d SetCookies, want %d", g, e)
+            t.fatalf("got %d SetCookies, want %d", g, e)
         }
     }
     {
         let g = res.trailer
         let e = { "X-Trailer": nil }
         if not reflect::deep_equal(g, e) {
-            t.common.errorf("before reading body, Trailer = %#v; want %#v", g, e)
+            t.errorf("before reading body, Trailer = %#v; want %#v", g, e)
         }
     }
     {
         let cookie = res.cookies()[0]
         if cookie.name != "flavor" {
-            t.common.errorf("unexpected cookie %q", cookie.name)
+            t.errorf("unexpected cookie %q", cookie.name)
         }
     }
     let (body_bytes, _) = io::read_all(res.body)
@@ -178,21 +178,21 @@ export function test_reverse_proxy(mutable t: &testing::T) {
         let g = body_bytes as string
         let e = BACKEND_RESPONSE
         if g != e {
-            t.common.errorf("got body %q; expected %q", g, e)
+            t.errorf("got body %q; expected %q", g, e)
         }
     }
     {
         let g = res.trailer.get("X-Trailer")
         let e = "trailer_value"
         if g != e {
-            t.common.errorf("Trailer(X-Trailer) = %q ; want %q", g, e)
+            t.errorf("Trailer(X-Trailer) = %q ; want %q", g, e)
         }
     }
     {
         let g = res.trailer.get("X-Unannounced-Trailer")
         let e = "unannounced_trailer_value"
         if g != e {
-            t.common.errorf("Trailer(X-Unannounced-Trailer) = %q ; want %q", g, e)
+            t.errorf("Trailer(X-Unannounced-Trailer) = %q ; want %q", g, e)
         }
     }
     res.body.close()
@@ -200,11 +200,11 @@ export function test_reverse_proxy(mutable t: &testing::T) {
     get_req.close = true
     (res, err) = frontend_client.do(get_req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     res.body.close()
     if res.status_code != http::STATUS_BAD_GATEWAY {
-        t.common.errorf("request to bad proxy = %v; want 502 StatusBadGateway", res.status)
+        t.errorf("request to bad proxy = %v; want 502 StatusBadGateway", res.status)
     }
 }
 
@@ -220,19 +220,19 @@ export function test_reverse_proxy_strip_headers_present_in_connection(mutable t
         {
             let c = r.header.get("Connection")
             if c != "" {
-                t.common.errorf("handler got header %q = %q; want empty", "Connection", c)
+                t.errorf("handler got header %q = %q; want empty", "Connection", c)
             }
         }
         {
             let c = r.header.get(FAKE_CONNECTION_TOKEN)
             if c != "" {
-                t.common.errorf("handler got header %q = %q; want empty", FAKE_CONNECTION_TOKEN, c)
+                t.errorf("handler got header %q = %q; want empty", FAKE_CONNECTION_TOKEN, c)
             }
         }
         {
             let c = r.header.get(SOME_CONN_HEADER)
             if c != "" {
-                t.common.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
+                t.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
             }
         }
         w.header().add("Connection", "Upgrade, " + FAKE_CONNECTION_TOKEN)
@@ -244,7 +244,7 @@ export function test_reverse_proxy_strip_headers_present_in_connection(mutable t
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     let mutable frontend = httptest::new_server(function(w: http::ResponseWriter, r: &http::Request) {
@@ -252,13 +252,13 @@ export function test_reverse_proxy_strip_headers_present_in_connection(mutable t
         {
             let c = r.header.get(SOME_CONN_HEADER)
             if c != "should be deleted" {
-                t.common.errorf("handler modified header %q = %q; want %q", SOME_CONN_HEADER, c, "should be deleted")
+                t.errorf("handler modified header %q = %q; want %q", SOME_CONN_HEADER, c, "should be deleted")
             }
         }
         {
             let c = r.header.get(FAKE_CONNECTION_TOKEN)
             if c != "should be deleted" {
-                t.common.errorf("handler modified header %q = %q; want %q", FAKE_CONNECTION_TOKEN, c, "should be deleted")
+                t.errorf("handler modified header %q = %q; want %q", FAKE_CONNECTION_TOKEN, c, "should be deleted")
             }
         }
         let c = r.header["Connection"]
@@ -277,7 +277,7 @@ export function test_reverse_proxy_strip_headers_present_in_connection(mutable t
         let expected_values = ["Upgrade", SOME_CONN_HEADER, FAKE_CONNECTION_TOKEN]
         slices::sort(expected_values)
         if not slices::equal(cf, expected_values) {
-            t.common.errorf("handler modified header %q = %q; want %q", "Connection", cf, expected_values)
+            t.errorf("handler modified header %q = %q; want %q", "Connection", cf, expected_values)
         }
     } as http::HandlerFunc)
     defer frontend.close()
@@ -289,37 +289,37 @@ export function test_reverse_proxy_strip_headers_present_in_connection(mutable t
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(get_req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     let mutable body_bytes: [byte] = nil
     (body_bytes, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatalf("reading body: %v", err)
+        t.fatalf("reading body: %v", err)
     }
     {
         let got = body_bytes as string
         let want = BACKEND_RESPONSE
         if got != want {
-            t.common.errorf("got body %q; want %q", got, want)
+            t.errorf("got body %q; want %q", got, want)
         }
     }
     {
         let c = res.header.get("Connection")
         if c != "" {
-            t.common.errorf("handler got header %q = %q; want empty", "Connection", c)
+            t.errorf("handler got header %q = %q; want empty", "Connection", c)
         }
     }
     {
         let c = res.header.get(SOME_CONN_HEADER)
         if c != "" {
-            t.common.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
+            t.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
         }
     }
     {
         let c = res.header.get(FAKE_CONNECTION_TOKEN)
         if c != "" {
-            t.common.errorf("handler got header %q = %q; want empty", FAKE_CONNECTION_TOKEN, c)
+            t.errorf("handler got header %q = %q; want empty", FAKE_CONNECTION_TOKEN, c)
         }
     }
 }
@@ -334,13 +334,13 @@ export function test_reverse_proxy_strip_empty_connection(mutable t: &testing::T
         {
             let c = r.header.values("Connection")
             if c.length() != 0 {
-                t.common.errorf("handler got header %q = %v; want empty", "Connection", c)
+                t.errorf("handler got header %q = %v; want empty", "Connection", c)
             }
         }
         {
             let c = r.header.get(SOME_CONN_HEADER)
             if c != "" {
-                t.common.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
+                t.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
             }
         }
         w.header().add("Connection", "")
@@ -351,7 +351,7 @@ export function test_reverse_proxy_strip_empty_connection(mutable t: &testing::T
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     let mutable frontend = httptest::new_server(function(w: http::ResponseWriter, r: &http::Request) {
@@ -359,7 +359,7 @@ export function test_reverse_proxy_strip_empty_connection(mutable t: &testing::T
         {
             let c = r.header.get(SOME_CONN_HEADER)
             if c != "should be deleted" {
-                t.common.errorf("handler modified header %q = %q; want %q", SOME_CONN_HEADER, c, "should be deleted")
+                t.errorf("handler modified header %q = %q; want %q", SOME_CONN_HEADER, c, "should be deleted")
             }
         }
     } as http::HandlerFunc)
@@ -371,31 +371,31 @@ export function test_reverse_proxy_strip_empty_connection(mutable t: &testing::T
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(get_req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     let mutable body_bytes: [byte] = nil
     (body_bytes, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatalf("reading body: %v", err)
+        t.fatalf("reading body: %v", err)
     }
     {
         let got = body_bytes as string
         let want = BACKEND_RESPONSE
         if got != want {
-            t.common.errorf("got body %q; want %q", got, want)
+            t.errorf("got body %q; want %q", got, want)
         }
     }
     {
         let c = res.header.get("Connection")
         if c != "" {
-            t.common.errorf("handler got header %q = %q; want empty", "Connection", c)
+            t.errorf("handler got header %q = %q; want empty", "Connection", c)
         }
     }
     {
         let c = res.header.get(SOME_CONN_HEADER)
         if c != "" {
-            t.common.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
+            t.errorf("handler got header %q = %q; want empty", SOME_CONN_HEADER, c)
         }
     }
 }
@@ -406,10 +406,10 @@ export function test_x_forwarded_for(mutable t: &testing::T) {
     const BACKEND_STATUS = 404
     let mutable backend = httptest::new_server(function(w: http::ResponseWriter, r: &http::Request) {
         if r.header.get("X-Forwarded-For") == "" {
-            t.common.errorf("didn't get X-Forwarded-For header")
+            t.errorf("didn't get X-Forwarded-For header")
         }
         if not strings::contains(r.header.get("X-Forwarded-For"), PREV_FORWARDED_FOR) {
-            t.common.errorf("X-Forwarded-For didn't contain prior data")
+            t.errorf("X-Forwarded-For didn't contain prior data")
         }
         w.write_header(BACKEND_STATUS)
         w.write(BACKEND_RESPONSE as [byte])
@@ -417,7 +417,7 @@ export function test_x_forwarded_for(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let proxy_handler = new_single_host_reverse_proxy(backend_url)
     let mutable frontend = httptest::new_server(proxy_handler)
@@ -429,14 +429,14 @@ export function test_x_forwarded_for(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(get_req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     {
         let g = res.status_code
         let e = BACKEND_STATUS
         if g != e {
-            t.common.errorf("got res.StatusCode %d; expected %d", g, e)
+            t.errorf("got res.StatusCode %d; expected %d", g, e)
         }
     }
     let (body_bytes, _) = io::read_all(res.body)
@@ -444,7 +444,7 @@ export function test_x_forwarded_for(mutable t: &testing::T) {
         let g = body_bytes as string
         let e = BACKEND_RESPONSE
         if g != e {
-            t.common.errorf("got body %q; expected %q", g, e)
+            t.errorf("got body %q; expected %q", g, e)
         }
     }
 }
@@ -455,7 +455,7 @@ export function test_x_forwarded_for_omit(mutable t: &testing::T) {
         {
             let v = r.header.get("X-Forwarded-For")
             if v != "" {
-                t.common.errorf("got X-Forwarded-For header: %q", v)
+                t.errorf("got X-Forwarded-For header: %q", v)
             }
         }
         w.write("hi" as [byte])
@@ -463,7 +463,7 @@ export function test_x_forwarded_for_omit(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     let mutable frontend = httptest::new_server(proxy_handler)
@@ -479,7 +479,7 @@ export function test_x_forwarded_for_omit(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(get_req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     res.body.close()
 }
@@ -491,7 +491,7 @@ export function test_reverse_proxy_rewrite_strips_forwarded(mutable t: &testing:
             {
                 let v = r.header.get(h)
                 if v != "" {
-                    t.common.errorf("got %v header: %q", h, v)
+                    t.errorf("got %v header: %q", h, v)
                 }
             }
         }
@@ -499,7 +499,7 @@ export function test_reverse_proxy_rewrite_strips_forwarded(mutable t: &testing:
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let proxy_handler = &ReverseProxy { rewrite: function(mutable r: &ProxyRequest) {
         r.set_url(backend_url)
@@ -515,7 +515,7 @@ export function test_reverse_proxy_rewrite_strips_forwarded(mutable t: &testing:
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(get_req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     res.body.close()
 }
@@ -531,7 +531,7 @@ export function test_reverse_proxy_query(mutable t: &testing::T) {
     for (i, tt) in proxy_query_tests {
         let (backend_url, mutable err) = url::parse(backend.url + tt.base_suffix)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable frontend = httptest::new_server(new_single_host_reverse_proxy(backend_url))
         let (mutable req, _) = http::new_request("GET", frontend.url + tt.req_suffix, nil)
@@ -539,13 +539,13 @@ export function test_reverse_proxy_query(mutable t: &testing::T) {
         let mutable res: &http::Response = nil
         (res, err) = frontend.client().do(req)
         if err != nil {
-            t.common.fatalf("%d. Get: %v", i, err)
+            t.fatalf("%d. Get: %v", i, err)
         }
         {
             let g = res.header.get("X-Got-Query")
             let e = tt.want
             if g != e {
-                t.common.errorf("%d. got query %q; expected %q", i, g, e)
+                t.errorf("%d. got query %q; expected %q", i, g, e)
             }
         }
         res.body.close()
@@ -561,7 +561,7 @@ export function test_reverse_proxy_flush_interval(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.flush_interval = time::MICROSECOND
@@ -572,13 +572,13 @@ export function test_reverse_proxy_flush_interval(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     {
         let (body_bytes, _) = io::read_all(res.body)
         if body_bytes as string != EXPECTED {
-            t.common.errorf("got body %q; expected %q", body_bytes, EXPECTED)
+            t.errorf("got body %q; expected %q", body_bytes, EXPECTED)
         }
     }
 }
@@ -632,7 +632,7 @@ export function test_reverse_proxy_response_controller_flush_interval(mutable t:
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable mf = &MockFlusher {}
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
@@ -649,17 +649,17 @@ export function test_reverse_proxy_response_controller_flush_interval(mutable t:
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     {
         let (body_bytes, _) = io::read_all(res.body)
         if body_bytes as string != EXPECTED {
-            t.common.errorf("got body %q; expected %q", body_bytes, EXPECTED)
+            t.errorf("got body %q; expected %q", body_bytes, EXPECTED)
         }
     }
     if not mf.flushed {
-        t.common.errorf("response writer was not flushed")
+        t.errorf("response writer was not flushed")
     }
 }
 
@@ -676,7 +676,7 @@ export function test_reverse_proxy_flush_interval_headers(mutable t: &testing::T
     defer stop_ch.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.flush_interval = time::MICROSECOND
@@ -690,11 +690,11 @@ export function test_reverse_proxy_flush_interval_headers(mutable t: &testing::T
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     if res.header.get("MyHeader") != EXPECTED {
-        t.common.errorf("got header %q; expected %q", res.header.get("MyHeader"), EXPECTED)
+        t.errorf("got header %q; expected %q", res.header.get("MyHeader"), EXPECTED)
     }
 }
 
@@ -705,7 +705,7 @@ export function test_reverse_proxy_cancellation(mutable t: &testing::T) {
         req_in_flight.close()
         wait race {
             time::after(10 * time::SECOND).receive() => {
-                t.common.error("Handler never saw CloseNotify")
+                t.error("Handler never saw CloseNotify")
                 return
             }
             (assert_as<http::CloseNotifier>(w)).close_notify().receive() => {
@@ -718,7 +718,7 @@ export function test_reverse_proxy_cancellation(mutable t: &testing::T) {
     backend.config.error_log = log::new(io::discard, "", 0)
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -733,17 +733,17 @@ export function test_reverse_proxy_cancellation(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend_client.do(get_req)
     if res != nil {
-        t.common.errorf("got response %v; want nil", res.status)
+        t.errorf("got response %v; want nil", res.status)
     }
     if err == nil {
-        t.common.error("Server.Client().Do() returned nil error; want non-nil error")
+        t.error("Server.Client().Do() returned nil error; want non-nil error")
     }
 }
 
 function req(mutable t: &testing::T, v: string) -> &http::Request {
     let (req, err) = http::read_request(bufio::new_reader(strings::new_reader(v)))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return req
 }
@@ -764,16 +764,16 @@ export function test_nil_body(mutable t: &testing::T) {
     defer frontend.close()
     let (res, mutable err) = http::get(frontend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if slurp as string != "hi" {
-        t.common.errorf("Got %q; want %q", slurp, "hi")
+        t.errorf("Got %q; want %q", slurp, "hi")
     }
 }
 
@@ -786,7 +786,7 @@ export function test_user_agent_header(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = &ReverseProxy {}
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -802,14 +802,14 @@ export function test_user_agent_header(mutable t: &testing::T) {
         get_req.close = true
         let (res, err) = frontend_client.do(get_req)
         if err != nil {
-            t.common.fatalf("Get: %v", err)
+            t.fatalf("Get: %v", err)
         }
         res.body.close()
         {
             let got = got_ua
             let want = sent_ua
             if got != want {
-                t.common.errorf("got forwarded User-Agent %q, want %q", got, want)
+                t.errorf("got forwarded User-Agent %q, want %q", got, want)
             }
         }
     }
@@ -836,7 +836,7 @@ export function test_reverse_proxy_get_put_buffer(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable mu = sync::Mutex {}
     let mutable log: [string] = nil
@@ -860,22 +860,22 @@ export function test_reverse_proxy_get_put_buffer(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     let mutable slurp: [byte] = nil
     (slurp, err) = io::read_all(res.body)
     res.body.close()
     if err != nil {
-        t.common.fatalf("reading body: %v", err)
+        t.fatalf("reading body: %v", err)
     }
     if slurp as string != MSG {
-        t.common.errorf("msg = %q; want %q", slurp, MSG)
+        t.errorf("msg = %q; want %q", slurp, MSG)
     }
     let want_log = ["getBuf", "putBuf-" + strconv::itoa(SIZE)]
     mu.lock()
     defer mu.unlock()
     if not slices::equal(log, want_log) {
-        t.common.errorf("Log events = %q; want %q", log, want_log)
+        t.errorf("Log events = %q; want %q", log, want_log)
     }
 }
 
@@ -886,20 +886,20 @@ export function test_reverse_proxy_post(mutable t: &testing::T) {
     let mutable backend = httptest::new_server(function(w: http::ResponseWriter, r: &http::Request) {
         let (slurp, err) = io::read_all(r.body)
         if err != nil {
-            t.common.errorf("Backend body read = %v", err)
+            t.errorf("Backend body read = %v", err)
         }
         if slurp.length() != request_body.length() {
-            t.common.errorf("Backend read %d request body bytes; want %d", slurp.length(), request_body.length())
+            t.errorf("Backend read %d request body bytes; want %d", slurp.length(), request_body.length())
         }
         if not bytes::equal(slurp, request_body) {
-            t.common.error("Backend read wrong request body.")
+            t.error("Backend read wrong request body.")
         }
         w.write(BACKEND_RESPONSE as [byte])
     } as http::HandlerFunc)
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let proxy_handler = new_single_host_reverse_proxy(backend_url)
     let mutable frontend = httptest::new_server(proxy_handler)
@@ -908,14 +908,14 @@ export function test_reverse_proxy_post(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().do(post_req)
     if err != nil {
-        t.common.fatalf("Do: %v", err)
+        t.fatalf("Do: %v", err)
     }
     defer res.body.close()
     {
         let g = res.status_code
         let e = BACKEND_STATUS
         if g != e {
-            t.common.errorf("got res.StatusCode %d; expected %d", g, e)
+            t.errorf("got res.StatusCode %d; expected %d", g, e)
         }
     }
     let (body_bytes, _) = io::read_all(res.body)
@@ -923,7 +923,7 @@ export function test_reverse_proxy_post(mutable t: &testing::T) {
         let g = body_bytes as string
         let e = BACKEND_RESPONSE
         if g != e {
-            t.common.errorf("got body %q; expected %q", g, e)
+            t.errorf("got body %q; expected %q", g, e)
         }
     }
 }
@@ -941,7 +941,7 @@ export function test_reverse_proxy_nil_body(mutable t: &testing::T) {
     proxy_handler.error_log = log::new(io::discard, "", 0)
     proxy_handler.transport = function(req: &http::Request) -> (&http::Response, Error) {
         if req.body != nil {
-            t.common.error("Body != nil; want a nil Body")
+            t.error("Body != nil; want a nil Body")
         }
         return (nil, errors::new("done testing the interesting part; so force a 502 Gateway error"))
     } as RoundTripperFunc
@@ -949,11 +949,11 @@ export function test_reverse_proxy_nil_body(mutable t: &testing::T) {
     defer frontend.close()
     let (res, err) = frontend.client().get(frontend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer res.body.close()
     if res.status_code != 502 {
-        t.common.errorf("status code = %v; want 502 (Gateway Error)", res.status)
+        t.errorf("status code = %v; want 502 (Gateway Error)", res.status)
     }
 }
 
@@ -965,7 +965,7 @@ export function test_reverse_proxy_allocated_header(mutable t: &testing::T) {
     }
     proxy_handler.transport = function(req: &http::Request) -> (&http::Response, Error) {
         if req.header == nil {
-            t.common.error("Header == nil; want a non-nil Header")
+            t.error("Header == nil; want a non-nil Header")
         }
         return (nil, errors::new("done testing the interesting part; so force a 502 Gateway error"))
     } as RoundTripperFunc
@@ -999,13 +999,13 @@ export function test_reverse_proxy_modify_response(mutable t: &testing::T) {
     for (i, tt) in tests {
         let (resp, err) = http::get(tt.url)
         if err != nil {
-            t.common.fatalf("failed to reach proxy: %v", err)
+            t.fatalf("failed to reach proxy: %v", err)
         }
         {
             let g = resp.status_code
             let e = tt.want_code
             if g != e {
-                t.common.errorf("#%d: got res.StatusCode %d; expected %d", i, g, e)
+                t.errorf("#%d: got res.StatusCode %d; expected %d", i, g, e)
             }
         }
         resp.body.close()
@@ -1069,13 +1069,13 @@ export function test_reverse_proxy_error_handler(mutable t: &testing::T) {
             defer frontend_proxy.close()
             let (resp, err) = http::get(frontend_proxy.url + "/test")
             if err != nil {
-                t.common.fatalf("failed to reach proxy: %v", err)
+                t.fatalf("failed to reach proxy: %v", err)
             }
             {
                 let g = resp.status_code
                 let e = tt.want_code
                 if g != e {
-                    t.common.errorf("got res.StatusCode %d; expected %d", g, e)
+                    t.errorf("got res.StatusCode %d; expected %d", g, e)
                 }
             }
             resp.body.close()
@@ -1093,7 +1093,7 @@ export function test_reverse_proxy_copy_buffer(mutable t: &testing::T) {
     defer backend_server.close()
     let (rp_url, mutable err) = url::parse(backend_server.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_log = bytes::Buffer {}
     let mutable rproxy = new_single_host_reverse_proxy(rp_url)
@@ -1109,14 +1109,14 @@ export function test_reverse_proxy_copy_buffer(mutable t: &testing::T) {
     {
         (_, err) = frontend_proxy.client().get(frontend_proxy.url)
         if err == nil {
-            t.common.fatalf("want non-nil error")
+            t.fatalf("want non-nil error")
         }
     }
     donec.receive()
     let expected = ["EOF", "read"]
     for phrase in expected {
         if not bytes::contains(proxy_log.bytes(), phrase as [byte]) {
-            t.common.errorf("expected log to contain phrase %q", phrase)
+            t.errorf("expected log to contain phrase %q", phrase)
         }
     }
 }
@@ -1152,7 +1152,7 @@ export function test_serve_http_deep_copy(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     struct Result {
         before: string,
@@ -1171,12 +1171,12 @@ export function test_serve_http_deep_copy(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend.client().get(frontend.url)
     if err != nil {
-        t.common.fatalf("Do: %v", err)
+        t.fatalf("Do: %v", err)
     }
     res.body.close()
     let got = result_chan.receive()
     if got != want {
-        t.common.errorf("got = %+v; want = %+v", got, want)
+        t.errorf("got = %+v; want = %+v", got, want)
     }
 }
 
@@ -1193,7 +1193,7 @@ export function test_clones_request_headers(mutable t: &testing::T) {
         {
             let v = req.header.get("From-Director")
             if v != "1" {
-                t.common.errorf("From-Directory value = %q; want 1", v)
+                t.errorf("From-Directory value = %q; want 1", v)
             }
         }
         return (nil, io::eof)
@@ -1201,7 +1201,7 @@ export function test_clones_request_headers(mutable t: &testing::T) {
     rp.serve_http(httptest::new_recorder(), req)
     for h in ["From-Director", "X-Forwarded-For"] {
         if req.header.get(h) != "" {
-            t.common.errorf("%v header mutation modified caller's request", h)
+            t.errorf("%v header mutation modified caller's request", h)
         }
     }
 }
@@ -1234,17 +1234,17 @@ export function test_modify_response_closes_body(mutable t: &testing::T) {
         let g = res.status_code
         let e = http::STATUS_BAD_GATEWAY
         if g != e {
-            t.common.errorf("got res.StatusCode %d; expected %d", g, e)
+            t.errorf("got res.StatusCode %d; expected %d", g, e)
         }
     }
     if not close_check.closed {
-        t.common.errorf("body should have been closed")
+        t.errorf("body should have been closed")
     }
     {
         let g = log_buf.string()
         let e = out_err.error()
         if not strings::contains(g, e) {
-            t.common.errorf("ErrorLog %q does not contain %q", g, e)
+            t.errorf("ErrorLog %q does not contain %q", g, e)
         }
     }
 }
@@ -1274,16 +1274,16 @@ export function test_reverse_proxy_panic_body_error(mutable t: &testing::T) {
     defer backend_server.close()
     let (rp_url, err) = url::parse(backend_server.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable rproxy = new_single_host_reverse_proxy(rp_url)
     defer function() {
         let err = recover()
         if err == nil {
-            t.common.fatal("handler should have panicked")
+            t.fatal("handler should have panicked")
         }
         if err != http::err_abort_handler {
-            t.common.fatal("expected ErrAbortHandler, got", err)
+            t.fatal("expected ErrAbortHandler, got", err)
         }
     }()
     let (req, _) = http::new_request("GET", "http://foo.tld/", nil)
@@ -1300,7 +1300,7 @@ export function test_reverse_proxy_panic_closes_incoming_body(mutable t: &testin
     defer backend.close()
     let (backend_url, err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -1374,9 +1374,9 @@ export function test_select_flush_interval(mutable t: &testing::T) {
     }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
-            let got = tt.p.flush_interval(tt.res)
+            let got = tt.p.flush_interval_inner(tt.res)
             if got != tt.want {
-                t.common.errorf("flushLatency = %v; want %v", got, tt.want)
+                t.errorf("flushLatency = %v; want %v", got, tt.want)
             }
         })
     }
@@ -1385,20 +1385,20 @@ export function test_select_flush_interval(mutable t: &testing::T) {
 export function test_reverse_proxy_web_socket(mutable t: &testing::T) {
     let mutable backend_server = httptest::new_server(function(w: http::ResponseWriter, r: &http::Request) {
         if upgrade_type(r.header) != "websocket" {
-            t.common.error("unexpected backend request")
-            http::error(w, "unexpected request", 400)
+            t.error("unexpected backend request")
+            http::error_val(w, "unexpected request", 400)
             return
         }
         let (c, _, err) = (assert_as<http::Hijacker>(w)).hijack()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer c.close()
         io::write_string(c, "HTTP/1.1 101 Switching Protocols\r\nConnection: upgrade\r\nUpgrade: WebSocket\r\n\r\n")
         let mutable bs = bufio::new_scanner(c)
         if not bs.scan() {
-            t.common.errorf("backend failed to read line from client: %v", bs.err())
+            t.errorf("backend failed to read line from client: %v", bs.err())
             return
         }
         fmt::fprintf(c, "backend got %q\n", bs.text())
@@ -1418,7 +1418,7 @@ export function test_reverse_proxy_web_socket(mutable t: &testing::T) {
             let got = rw.header().get("X-Modified")
             let want = "true"
             if got != want {
-                t.common.errorf("response writer X-Modified header = %q; want %q", got, want)
+                t.errorf("response writer X-Modified header = %q; want %q", got, want)
             }
         }
     } as http::HandlerFunc
@@ -1430,40 +1430,40 @@ export function test_reverse_proxy_web_socket(mutable t: &testing::T) {
     let mutable c = frontend_proxy.client()
     let (res, err) = c.do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if res.status_code != 101 {
-        t.common.fatalf("status = %v; want 101", res.status)
+        t.fatalf("status = %v; want 101", res.status)
     }
     let mutable got = res.header.get("X-Header")
     let mutable want = "X-Value"
     if got != want {
-        t.common.errorf("Header(XHeader) = %q; want %q", got, want)
+        t.errorf("Header(XHeader) = %q; want %q", got, want)
     }
     if not ascii::equal_fold(upgrade_type(res.header), "websocket") {
-        t.common.fatalf("not websocket upgrade; got %#v", res.header)
+        t.fatalf("not websocket upgrade; got %#v", res.header)
     }
     let (rwc, ok) = try_as<io::ReadWriteCloser>(res.body)
     if not ok {
-        t.common.fatalf("response body is of type %T; does not implement ReadWriteCloser", res.body)
+        t.fatalf("response body is of type %T; does not implement ReadWriteCloser", res.body)
     }
     defer rwc.close()
     {
         let got = res.header.get("X-Modified")
         let want = "true"
         if got != want {
-            t.common.errorf("response X-Modified header = %q; want %q", got, want)
+            t.errorf("response X-Modified header = %q; want %q", got, want)
         }
     }
     io::write_string(rwc, "Hello\n")
     let mutable bs = bufio::new_scanner(rwc)
     if not bs.scan() {
-        t.common.fatalf("Scan: %v", bs.err())
+        t.fatalf("Scan: %v", bs.err())
     }
     got = bs.text()
     want = "backend got \"Hello\""
     if got != want {
-        t.common.errorf("got %#q, want %#q", got, want)
+        t.errorf("got %#q, want %#q", got, want)
     }
 }
 
@@ -1479,14 +1479,14 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
             let g = upgrade_type(r.header)
             let ws = "websocket"
             if g != ws {
-                t.common.errorf("Unexpected upgrade type %q, want %q", g, ws)
-                http::error(w, "Unexpected request", 400)
+                t.errorf("Unexpected upgrade type %q, want %q", g, ws)
+                http::error_val(w, "Unexpected request", 400)
                 return
             }
         }
         let (conn, mutable bufrw, err) = (assert_as<http::Hijacker>(w)).hijack()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer conn.close()
@@ -1494,14 +1494,14 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
         {
             let (_, err) = io::write_string(conn, upgrade_msg)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
         }
         {
             let (_, _, err) = bufrw.reader.read_line()
             if err != nil {
-                t.common.errorf("Failed to read line from client: %v", err)
+                t.errorf("Failed to read line from client: %v", err)
                 return
             }
         }
@@ -1515,7 +1515,7 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
                             trigger_cancel_ch.receive() => {
                             }
                             _ => {
-                                t.common.errorf("Writing response #%d failed: %v", i, err)
+                                t.errorf("Writing response #%d failed: %v", i, err)
                             }
                         }
                         return
@@ -1533,7 +1533,7 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
                     trigger_cancel_ch.receive() => {
                     }
                     _ => {
-                        t.common.errorf("Failed to write terminal message: %v", err)
+                        t.errorf("Failed to write terminal message: %v", err)
                     }
                 }
             }
@@ -1564,45 +1564,45 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
     req.header.set("Upgrade", "websocket")
     let (res, err) = frontend_proxy.client().do(req)
     if err != nil {
-        t.common.fatalf("Dialing to frontend proxy: %v", err)
+        t.fatalf("Dialing to frontend proxy: %v", err)
     }
     defer res.body.close()
     {
         let g = res.status_code
         let w = 101
         if g != w {
-            t.common.fatalf("Switching protocols failed, got: %d, want: %d", g, w)
+            t.fatalf("Switching protocols failed, got: %d, want: %d", g, w)
         }
     }
     {
         let g = res.header.get("X-Header")
         let w = "X-Value"
         if g != w {
-            t.common.errorf("X-Header mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.errorf("X-Header mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
     {
         let g = upgrade_type(res.header)
         let w = "websocket"
         if not ascii::equal_fold(g, w) {
-            t.common.fatalf("Upgrade header mismatch\n\tgot:  %q\n\twant: %q", g, w)
+            t.fatalf("Upgrade header mismatch\n\tgot:  %q\n\twant: %q", g, w)
         }
     }
     let (rwc, ok) = try_as<io::ReadWriteCloser>(res.body)
     if not ok {
-        t.common.fatalf("Response body type mismatch, got %T, want io.ReadWriteCloser", res.body)
+        t.fatalf("Response body type mismatch, got %T, want io.ReadWriteCloser", res.body)
     }
     {
         let got = res.header.get("X-Modified")
         let want = "true"
         if got != want {
-            t.common.errorf("response X-Modified header = %q; want %q", got, want)
+            t.errorf("response X-Modified header = %q; want %q", got, want)
         }
     }
     {
         let (_, err) = io::write_string(rwc, "Hello\n")
         if err != nil {
-            t.common.fatalf("Failed to write first message: %v", err)
+            t.fatalf("Failed to write first message: %v", err)
         }
     }
     let mutable br = bufio::new_reader(rwc)
@@ -1610,13 +1610,13 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
         let (line, err) = br.read_string('\n')
         when {
             line == terminal_msg => {
-                t.common.fatalf("The websocket request was not canceled, unfortunately!")
+                t.fatalf("The websocket request was not canceled, unfortunately!")
             }
             err == io::eof => {
                 return
             }
             err != nil => {
-                t.common.fatalf("Unexpected error: %v", err)
+                t.fatalf("Unexpected error: %v", err)
             }
             line == nth_response(0) => {
                 trigger_cancel_ch.close()
@@ -1628,39 +1628,39 @@ export function test_reverse_proxy_web_socket_cancellation(mutable t: &testing::
 export function test_reverse_proxy_web_socket_half_tcp(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" => {
-            t.common.skipf("not supported on %s", runtime::GOOS)
+            t.skipf("not supported on %s", runtime::GOOS)
         }
     }
     let must_read = function(mutable t: &testing::T, mutable conn: &net::TCPConn, msg: string) {
         let b = ([byte])::with_length(msg.length())
         {
-            let (_, err) = conn.conn.read(b)
+            let (_, err) = conn.read(b)
             if err != nil {
-                t.common.errorf("failed to read: %v", err)
+                t.errorf("failed to read: %v", err)
             }
         }
         {
             let got = b as string
             let want = msg
             if got != want {
-                t.common.errorf("got %#q, want %#q", got, want)
+                t.errorf("got %#q, want %#q", got, want)
             }
         }
     }
     let must_read_error = function(mutable t: &testing::T, mutable conn: &net::TCPConn, e: Error) {
         let b = ([byte])::with_length(1)
         {
-            let (_, err) = conn.conn.read(b)
+            let (_, err) = conn.read(b)
             if not errors::is(err, e) {
-                t.common.errorf("failed to read error: %v", err)
+                t.errorf("failed to read error: %v", err)
             }
         }
     }
     let must_write = function(mutable t: &testing::T, mutable conn: &net::TCPConn, msg: string) {
         {
-            let (_, err) = conn.conn.write(msg as [byte])
+            let (_, err) = conn.write(msg as [byte])
             if err != nil {
-                t.common.errorf("failed to write: %v", err)
+                t.errorf("failed to write: %v", err)
             }
         }
     }
@@ -1668,7 +1668,7 @@ export function test_reverse_proxy_web_socket_half_tcp(mutable t: &testing::T) {
         {
             let err = conn.close_read()
             if err != nil {
-                t.common.errorf("failed to CloseRead: %v", err)
+                t.errorf("failed to CloseRead: %v", err)
             }
         }
     }
@@ -1676,7 +1676,7 @@ export function test_reverse_proxy_web_socket_half_tcp(mutable t: &testing::T) {
         {
             let err = conn.close_write()
             if err != nil {
-                t.common.errorf("failed to CloseWrite: %v", err)
+                t.errorf("failed to CloseWrite: %v", err)
             }
         }
     }
@@ -1712,28 +1712,28 @@ export function test_reverse_proxy_web_socket_half_tcp(mutable t: &testing::T) {
                     let g = upgrade_type(r.header)
                     let ws = "websocket"
                     if g != ws {
-                        t.common.fatalf("Unexpected upgrade type %q, want %q", g, ws)
+                        t.fatalf("Unexpected upgrade type %q, want %q", g, ws)
                     }
                 }
                 let (conn, _, err) = (assert_as<http::Hijacker>(w)).hijack()
                 if err != nil {
                     conn.close()
-                    t.common.fatalf("hijack failed: %v", err)
+                    t.fatalf("hijack failed: %v", err)
                 }
                 let mutable ok: boolean = false
                 {
                     (srv, ok) = try_as<&net::TCPConn>(conn)
                     if not ok {
                         conn.close()
-                        t.common.fatal("conn is not a TCPConn")
+                        t.fatal("conn is not a TCPConn")
                     }
                 }
                 let upgrade_msg = "HTTP/1.1 101 Switching Protocols\r\nConnection: upgrade\r\nUpgrade: WebSocket\r\n\r\n"
                 {
                     let (_, err) = io::write_string(srv, upgrade_msg)
                     if err != nil {
-                        srv.conn.close()
-                        t.common.fatalf("backend upgrade failed: %v", err)
+                        srv.close()
+                        t.fatalf("backend upgrade failed: %v", err)
                     }
                 }
             } as http::HandlerFunc)
@@ -1748,36 +1748,36 @@ export function test_reverse_proxy_web_socket_half_tcp(mutable t: &testing::T) {
             let (frontend_url, _) = url::parse(frontend_proxy.url)
             let (addr, mutable err) = net::resolve_tcp_addr("tcp", frontend_url.host)
             if err != nil {
-                t.common.fatalf("failed to resolve TCP address: %v", err)
+                t.fatalf("failed to resolve TCP address: %v", err)
             }
             let mutable cli: &net::TCPConn = nil
             (cli, err) = net::dial_tcp("tcp", nil, addr)
             if err != nil {
-                t.common.fatalf("failed to dial TCP address: %v", err)
+                t.fatalf("failed to dial TCP address: %v", err)
             }
-            defer cli.conn.close()
+            defer cli.close()
             let (mutable req, _) = http::new_request("GET", frontend_proxy.url, nil)
             req.header.set("Connection", "Upgrade")
             req.header.set("Upgrade", "websocket")
             {
                 let err = req.write(cli)
                 if err != nil {
-                    t.common.fatalf("failed to write request: %v", err)
+                    t.fatalf("failed to write request: %v", err)
                 }
             }
             let br = bufio::new_reader(cli)
             let mutable resp: &http::Response = nil
             (resp, err) = http::read_response(br, &http::Request { method: "GET" })
             if err != nil {
-                t.common.fatalf("failed to read response: %v", err)
+                t.fatalf("failed to read response: %v", err)
             }
             if resp.status_code != 101 {
-                t.common.fatalf("status code not 101: %v", resp.status_code)
+                t.fatalf("status code not 101: %v", resp.status_code)
             }
             if strings::to_lower(resp.header.get("Upgrade")) != "websocket" or strings::to_lower(resp.header.get("Connection")) != "upgrade" {
-                t.common.fatalf("frontend upgrade failed")
+                t.fatalf("frontend upgrade failed")
             }
-            defer srv.conn.close()
+            defer srv.close()
             test(t, cli, srv)
         })
     }
@@ -1791,14 +1791,14 @@ export function test_reverse_proxy_upgrade_no_close_write(mutable t: &testing::T
         w.write_header(101)
         let (conn, _, err) = http::new_response_controller(w).hijack()
         if err != nil {
-            t.common.errorf("Hijack: %v", err)
+            t.errorf("Hijack: %v", err)
         }
         io::copy(io::discard, conn)
         backend_done.close()
     } as http::HandlerFunc)
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.modify_response = function(mutable resp: &http::Response) -> Error {
@@ -1816,7 +1816,7 @@ export function test_reverse_proxy_upgrade_no_close_write(mutable t: &testing::T
     let mutable resp: &http::Response = nil
     (resp, err) = frontend.client().do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     resp.body.close()
     backend_done.receive()
@@ -1831,7 +1831,7 @@ export function test_unannounced_trailer(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -1841,7 +1841,7 @@ export function test_unannounced_trailer(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend_client.get(frontend.url)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     io::read_all(res.body)
     res.body.close()
@@ -1849,7 +1849,7 @@ export function test_unannounced_trailer(mutable t: &testing::T) {
         let g = res.trailer.get("X-Unannounced-Trailer")
         let w = "unannounced_trailer_value"
         if g != w {
-            t.common.errorf("Trailer(X-Unannounced-Trailer) = %q; want %q", g, w)
+            t.errorf("Trailer(X-Unannounced-Trailer) = %q; want %q", g, w)
         }
     }
 }
@@ -1861,7 +1861,7 @@ export function test_set_url(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let proxy_handler = &ReverseProxy { rewrite: function(mutable r: &ProxyRequest) {
         r.set_url(backend_url)
@@ -1872,19 +1872,19 @@ export function test_set_url(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend_client.get(frontend.url)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     let mutable body: [byte] = nil
     (body, err) = io::read_all(res.body)
     if err != nil {
-        t.common.fatalf("Reading body: %v", err)
+        t.fatalf("Reading body: %v", err)
     }
     {
         let got = body as string
         let want = backend_url.host
         if got != want {
-            t.common.errorf("backend got Host %q, want %q", got, want)
+            t.errorf("backend got Host %q, want %q", got, want)
         }
     }
 }
@@ -1901,7 +1901,7 @@ export function test_single_join_slash(mutable t: &testing::T) {
         {
             let got = single_joining_slash(tt.slasha, tt.slashb)
             if got != tt.expected {
-                t.common.errorf("singleJoiningSlash(%q,%q) want %q got %q", tt.slasha, tt.slashb, tt.expected, got)
+                t.errorf("singleJoiningSlash(%q,%q) want %q got %q", tt.slasha, tt.slashb, tt.expected, got)
             }
         }
     }
@@ -1942,7 +1942,7 @@ export function test_join_url_path(mutable t: &testing::T) {
     for tt in tests {
         let (p, rp) = join_url_path(tt.a, tt.b)
         if p != tt.want_path or rp != tt.want_raw {
-            t.common.errorf("joinURLPath(URL(%q,%q),URL(%q,%q)) want (%q,%q) got (%q,%q)", tt.a.path, tt.a.raw_path, tt.b.path, tt.b.raw_path, tt.want_path, tt.want_raw, p, rp)
+            t.errorf("joinURLPath(URL(%q,%q),URL(%q,%q)) want (%q,%q) got (%q,%q)", tt.a.path, tt.a.raw_path, tt.b.path, tt.b.raw_path, tt.want_path, tt.want_raw, p, rp)
         }
     }
 }
@@ -1960,7 +1960,7 @@ export function test_reverse_proxy_rewrite_replaces_out(mutable t: &testing::T) 
     defer frontend.close()
     let (res, err) = frontend.client().get(frontend.url)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     let (body, _) = io::read_all(res.body)
@@ -1968,7 +1968,7 @@ export function test_reverse_proxy_rewrite_replaces_out(mutable t: &testing::T) 
         let got = body as string
         let want = CONTENT
         if got != want {
-            t.common.errorf("got response %q, want %q", got, want)
+            t.errorf("got response %q, want %q", got, want)
         }
     }
 }
@@ -1986,7 +1986,7 @@ export function test1xx_headers_not_modified_after_round_trip(mutable t: &testin
     defer backend.close()
     let (backend_url, err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -2018,7 +2018,7 @@ export function test1xx_responses(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, mutable err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = new_single_host_reverse_proxy(backend_url)
     proxy_handler.error_log = log::new(io::discard, "", 0)
@@ -2026,17 +2026,17 @@ export function test1xx_responses(mutable t: &testing::T) {
     defer frontend.close()
     let mutable frontend_client = frontend.client()
     let check_link_headers = function(mutable t: &testing::T, expected: [string], got: [string]) {
-        t.common.helper()
+        t.helper()
         if expected.length() != got.length() {
-            t.common.errorf("Expected %d link headers; got %d", expected.length(), got.length())
+            t.errorf("Expected %d link headers; got %d", expected.length(), got.length())
         }
         for i in 0..<expected.length() {
             if i >= got.length() {
-                t.common.errorf("Expected %q link header; got nothing", expected[i])
+                t.errorf("Expected %q link header; got nothing", expected[i])
                 continue
             }
             if expected[i] != got[i] {
-                t.common.errorf("Expected %q link header; got %q", expected[i], got[i])
+                t.errorf("Expected %q link header; got %q", expected[i], got[i])
             }
         }
     }
@@ -2050,7 +2050,7 @@ export function test1xx_responses(mutable t: &testing::T) {
                 check_link_headers(t, ["</style.css>; rel=preload; as=style", "</script.js>; rel=preload; as=script", "</foo.js>; rel=preload; as=script"], header["Link"])
             }
             _ => {
-                t.common.error("Unexpected 1xx response")
+                t.error("Unexpected 1xx response")
             }
         }
         resp_counter += 1
@@ -2060,16 +2060,16 @@ export function test1xx_responses(mutable t: &testing::T) {
     let mutable res: &http::Response = nil
     (res, err) = frontend_client.do(req)
     if err != nil {
-        t.common.fatalf("Get: %v", err)
+        t.fatalf("Get: %v", err)
     }
     defer res.body.close()
     if resp_counter != 2 {
-        t.common.errorf("Expected 2 1xx responses; got %d", resp_counter)
+        t.errorf("Expected 2 1xx responses; got %d", resp_counter)
     }
     check_link_headers(t, ["</style.css>; rel=preload; as=style", "</script.js>; rel=preload; as=script", "</foo.js>; rel=preload; as=script"], res.header["Link"])
     let (body, _) = io::read_all(res.body)
     if body as string != "Hello" {
-        t.common.errorf("Read body %q; want Hello", body)
+        t.errorf("Read body %q; want Hello", body)
     }
 }
 
@@ -2125,7 +2125,7 @@ function test_reverse_proxy_query_parameter_smuggling(mutable t: &testing::T, wa
     defer backend.close()
     let (backend_url, err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let proxy_handler = new_proxy(backend_url)
     let mutable frontend = httptest::new_server(proxy_handler)
@@ -2135,7 +2135,7 @@ function test_reverse_proxy_query_parameter_smuggling(mutable t: &testing::T, wa
     for test in [struct { raw_query: string, clean_query: string } { raw_query: "a=1&a=2;b=3", clean_query: "a=1" }, struct { raw_query: string, clean_query: string } { raw_query: "a=1&a=%zz&b=3", clean_query: "a=1&b=3" }, struct { raw_query: string, clean_query: string } { raw_query: "a=%zz", clean_query: "" }, struct { raw_query: string, clean_query: string } { raw_query: strings::repeat("a=1&", 10000) + "a=1", clean_query: "" }] {
         let (res, err) = frontend.client().get(frontend.url + "?" + test.raw_query)
         if err != nil {
-            t.common.fatalf("Get: %v", err)
+            t.fatalf("Get: %v", err)
         }
         defer res.body.close()
         let (body, _) = io::read_all(res.body)
@@ -2147,7 +2147,7 @@ function test_reverse_proxy_query_parameter_smuggling(mutable t: &testing::T, wa
             let got = body as string
             let want = want_query
             if got != want {
-                t.common.errorf("proxy forwarded raw query %q as %q, want %q", test.raw_query, got, want)
+                t.errorf("proxy forwarded raw query %q as %q, want %q", test.raw_query, got, want)
             }
         }
     }
@@ -2163,7 +2163,7 @@ export function test_reverse_proxy_hijack_copy_error(mutable t: &testing::T) {
     defer backend.close()
     let (backend_url, err) = url::parse(backend.url)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable proxy_handler = &ReverseProxy { rewrite: function(mutable r: &ProxyRequest) {
         r.set_url(backend_url)
@@ -2176,7 +2176,7 @@ export function test_reverse_proxy_hijack_copy_error(mutable t: &testing::T) {
     let mutable hijacked = false
     let rw = &TestResponseWriter { write_header_field: function(status_code: integer) {
         if hijacked {
-            t.common.errorf("WriteHeader(%v) called after Hijack", status_code)
+            t.errorf("WriteHeader(%v) called after Hijack", status_code)
         }
     }, hijack_field: function() -> (net::Conn, &bufio::ReadWriter, Error) {
         hijacked = true
@@ -2260,14 +2260,14 @@ export function test_reverse_proxy_connect(mutable t: &testing::T) {
     let (req, _) = http::new_request("CONNECT", frontend.url, strings::new_reader("body"))
     let (resp, err) = frontend.client().do(req)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer resp.body.close()
     {
         let got = resp.status_code
         let want = http::STATUS_METHOD_NOT_ALLOWED
         if got != want {
-            t.common.errorf("on response to CONNECT: got status %v, want %v", got, want)
+            t.errorf("on response to CONNECT: got status %v, want %v", got, want)
         }
     }
 }

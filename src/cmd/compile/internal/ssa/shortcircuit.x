@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/shortcircuit.go
 module ssa
 
+import unsafe as _
+
 // shortcircuit finds situations where branch directions
 // are always correlated and rewrites the CFG to take
 // advantage of that fact.
@@ -46,6 +48,7 @@ function shortcircuit(mutable f: &Func) {
     fuse(f, FUSE_TYPE_PLAIN | FUSE_TYPE_SHORT_CIRCUIT)
 }
 
+//go:linkname shortcircuit_block cmd/compile/internal/ssa.shortcircuitBlock
 // shortcircuit_block checks for a CFG in which an If block
 // has as its control value a Phi that has a ConstBool arg.
 // In some such cases, we can rewrite the CFG into a flatter form.
@@ -206,6 +209,7 @@ function shortcircuit_block(mutable b: &Block) -> boolean {
     return true
 }
 
+//go:linkname shortcircuit_phi_plan cmd/compile/internal/ssa.shortcircuitPhiPlan
 // shortcircuit_phi_plan returns a function to handle non-ctl phi values in b,
 // where b is as described in shortcircuitBlock.
 // The returned function accepts a value v

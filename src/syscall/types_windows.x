@@ -116,11 +116,7 @@ export const SIGALRM = 0xe as Signal
 
 export const SIGTERM = 0xf as Signal
 
-let signals: [string; 16] = [
-    "", "hangup", "interrupt", "quit", "illegal instruction", "trace/breakpoint trap",
-    "aborted", "bus error", "floating point exception", "killed", "user defined signal 1",
-    "segmentation fault", "user defined signal 2", "broken pipe", "alarm clock", "terminated"
-]
+let signals = ([string; 16]) { "", "hangup", "interrupt", "quit", "illegal instruction", "trace/breakpoint trap", "aborted", "bus error", "floating point exception", "killed", "user defined signal 1", "segmentation fault", "user defined signal 2", "broken pipe", "alarm clock", "terminated" }
 
 const FILE_FLAGS_MASK = 0xFFF00000
 
@@ -476,10 +472,13 @@ export const AUTHTYPE_CLIENT = 1
 
 export const AUTHTYPE_SERVER = 2
 
+//go:linkname oid_pkix_kp_server_auth syscall.OID_PKIX_KP_SERVER_AUTH
 export let oid_pkix_kp_server_auth = "1.3.6.1.5.5.7.3.1\x00" as [byte]
 
+//go:linkname oid_server_gated_crypto syscall.OID_SERVER_GATED_CRYPTO
 export let oid_server_gated_crypto = "1.3.6.1.4.1.311.10.3.3\x00" as [byte]
 
+//go:linkname oid_sgc_netscape syscall.OID_SGC_NETSCAPE
 export let oid_sgc_netscape = "2.16.840.1.113730.4.1\x00" as [byte]
 
 // Pointer represents a pointer to an arbitrary Windows type.
@@ -499,6 +498,7 @@ export function (tv: &Timeval).nanoseconds() -> int64 {
     return ((tv.sec as int64) * 1e6 + (tv.usec as int64)) * 1e3
 }
 
+//go:linkname nsec_to_timeval syscall.NsecToTimeval
 export function nsec_to_timeval(nsec: int64) -> Timeval {
     let mutable tv = Timeval {}
     tv.sec = (nsec / 1e9) as int32
@@ -541,6 +541,7 @@ export function (ft: &Filetime).nanoseconds() -> int64 {
     return nsec
 }
 
+//go:linkname nsec_to_filetime syscall.NsecToFiletime
 export function nsec_to_filetime(mutable nsec: int64) -> Filetime {
     let mutable ft = Filetime {}
     nsec /= 100
@@ -559,7 +560,7 @@ export struct Win32finddata {
     export file_size_low: uint32,
     export reserved0: uint32,
     export reserved1: uint32,
-    export file_name: [uint16; 259],
+    export file_name: [uint16; MAX_PATH - 1],
     export alternate_file_name: [uint16; 13],
 }
 
@@ -574,10 +575,11 @@ struct Win32finddata1 {
     export file_size_low: uint32,
     export reserved0: uint32,
     export reserved1: uint32,
-    export file_name: [uint16; 260],
+    export file_name: [uint16; MAX_PATH],
     export alternate_file_name: [uint16; 14],
 }
 
+//go:linkname copy_find_data syscall.copyFindData
 function copy_find_data(mutable dst: &Win32finddata, src: &Win32finddata1) {
     dst.file_attributes = src.file_attributes
     dst.creation_time = src.creation_time
@@ -705,7 +707,7 @@ export struct ProcessEntry32 {
     export parent_process_id: uint32,
     export pri_class_base: int32,
     export flags: uint32,
-    export exe_file: [uint16; 260],
+    export exe_file: [uint16; MAX_PATH],
 }
 
 export struct Systemtime {
@@ -1123,10 +1125,10 @@ export const MAX_ADAPTER_ADDRESS_LENGTH = 8
 export struct IpAdapterInfo {
     export next: &IpAdapterInfo,
     export combo_index: uint32,
-    export adapter_name: [byte; 260],
-    export description: [byte; 132],
+    export adapter_name: [byte; MAX_ADAPTER_NAME_LENGTH + 4],
+    export description: [byte; MAX_ADAPTER_DESCRIPTION_LENGTH + 4],
     export address_length: uint32,
-    export address: [byte; 8],
+    export address: [byte; MAX_ADAPTER_ADDRESS_LENGTH],
     export index: uint32,
     export type: uint32,
     export dhcp_enabled: uint32,
@@ -1148,13 +1150,13 @@ export const MAX_INTERFACE_NAME_LEN = 256
 export const MAXLEN_IFDESCR = 256
 
 export struct MibIfRow {
-    export name: [uint16; 256],
+    export name: [uint16; MAX_INTERFACE_NAME_LEN],
     export index: uint32,
     export type: uint32,
     export mtu: uint32,
     export speed: uint32,
     export phys_addr_len: uint32,
-    export phys_addr: [byte; 8],
+    export phys_addr: [byte; MAXLEN_PHYSADDR],
     export admin_status: uint32,
     export oper_status: uint32,
     export last_change: uint32,
@@ -1171,7 +1173,7 @@ export struct MibIfRow {
     export out_errors: uint32,
     export out_q_len: uint32,
     export descr_len: uint32,
-    export descr: [byte; 256],
+    export descr: [byte; MAXLEN_IFDESCR],
 }
 
 export struct CertInfo {}
@@ -1367,7 +1369,13 @@ export struct GUID {
     export data4: [byte; 8],
 }
 
-export let mutable wsaid_connectex = GUID { data1: 0x25a207b9, data2: 0xddf3, data3: 0x4660, data4: [0x8e, 0xe9, 0x76, 0xe5, 0x8c, 0x74, 0x06, 0x3e] }
+//go:linkname wsaid_connectex syscall.WSAID_CONNECTEX
+export let mutable wsaid_connectex = GUID {
+    data1: 0x25a207b9,
+    data2: 0xddf3,
+    data3: 0x4660,
+    data4: ([byte; 8]) { 0x8e, 0xe9, 0x76, 0xe5, 0x8c, 0x74, 0x06, 0x3e },
+}
 
 export const FILE_SKIP_COMPLETION_PORT_ON_SUCCESS = 1
 
@@ -1449,12 +1457,12 @@ export struct WSAProtocolInfo {
     export security_scheme: int32,
     export message_size: uint32,
     export provider_reserved: uint32,
-    export protocol_name: [uint16; 256],
+    export protocol_name: [uint16; WSAPROTOCOL_LEN + 1],
 }
 
 export struct WSAProtocolChain {
     export chain_len: int32,
-    export chain_entries: [uint32; 7],
+    export chain_entries: [uint32; MAX_PROTOCOL_CHAIN],
 }
 
 export struct TCPKeepalive {

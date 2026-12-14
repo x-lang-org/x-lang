@@ -8,7 +8,8 @@ module runtime
 
 import unsafe
 
-let mutable cgo_clearenv: unsafe::Pointer = nil
+//go:linkname cgo_clearenv runtime._cgo_clearenv
+let mutable cgo_clearenv: unsafe::Pointer
 
 // Clear the C environment if cgo is loaded.
 function clearenv_c() {
@@ -18,7 +19,7 @@ function clearenv_c() {
     asmcgocall(cgo_clearenv, nil)
 }
 
-//go:linkname syscall_runtimeClearenv syscall.runtimeClearenv
+//go:linkname syscall_runtime_clearenv syscall.runtimeClearenv
 function syscall_runtime_clearenv(env: {string: integer}) {
     clearenv_c()
     {

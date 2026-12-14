@@ -20,7 +20,7 @@ import os
 import path.filepath
 import strings
 
-let stdout = flag::bool("stdout", false, "write to stdout instead of builtinlist.go")
+let stdout = flag::bool_val("stdout", false, "write to stdout instead of builtinlist.go")
 
 function main() {
     flag::parse()
@@ -54,39 +54,42 @@ function mkbuiltin(w: io::Writer) {
     let mutable decls = ({string: boolean})::new()
     fmt::fprintf(w, "var builtins = [...]struct{ name string; abi int }{\n")
     for decl in f.decls {
-        when decl is {
-            &ast::FuncDecl as decl => {
-                if decl.recv != nil {
-                    log::fatal("methods unsupported")
-                }
-                if decl.body != nil {
-                    log::fatal("unexpected function body")
-                }
-                let decl_name = PKG + "." + decl.name.name
-                decls[decl_name] = true
-                fmt::fprintf(w, "{%q, 1},\n", decl_name)
-            }
-            &ast::GenDecl as decl => {
-                if decl.tok == token::IMPORT {
-                    continue
-                }
-                if decl.tok != token::VAR {
-                    log::fatal("unhandled declaration kind: ", decl.tok)
-                }
-                for spec in decl.specs {
-                    let spec = assert_as<&ast::ValueSpec>(spec)
-                    if spec.values.length() != 0 {
-                        log::fatal("unexpected values")
+        {
+            let decl = decl
+            when decl is {
+                &ast::FuncDecl as decl => {
+                    if decl.recv != nil {
+                        log::fatal("methods unsupported")
                     }
-                    for name in spec.names {
-                        let decl_name = PKG + "." + name.name
-                        decls[decl_name] = true
-                        fmt::fprintf(w, "{%q, 0},\n", decl_name)
+                    if decl.body != nil {
+                        log::fatal("unexpected function body")
+                    }
+                    let decl_name = PKG + "." + decl.name.name
+                    decls[decl_name] = true
+                    fmt::fprintf(w, "{%q, 1},\n", decl_name)
+                }
+                &ast::GenDecl as decl => {
+                    if decl.tok == token::IMPORT {
+                        continue
+                    }
+                    if decl.tok != token::VAR {
+                        log::fatal("unhandled declaration kind: ", decl.tok)
+                    }
+                    for spec in decl.specs {
+                        let spec = assert_as<&ast::ValueSpec>(spec)
+                        if spec.values.length() != 0 {
+                            log::fatal("unexpected values")
+                        }
+                        for name in spec.names {
+                            let decl_name = PKG + "." + name.name
+                            decls[decl_name] = true
+                            fmt::fprintf(w, "{%q, 0},\n", decl_name)
+                        }
                     }
                 }
-            }
-            _ => {
-                log::fatal("unhandled decl type: ", decl)
+                _ => {
+                    log::fatal("unhandled decl type: ", decl)
+                }
             }
         }
     }
@@ -110,12 +113,8 @@ function mkbuiltin(w: io::Writer) {
 // Needs to be kept in sync with reflect.go:WriteBasicTypes() and
 // reflect.go:writeType() in the compiler.
 function enumerate_basic_types() -> [Extra] {
-    let names: [string; 18] = [
-        "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "float32",
-        "float64", "complex64", "complex128", "unsafe.Pointer", "uintptr", "bool", "string",
-        "error", "func(error) string"
-    ]
-    let mutable result = []
+    let names = ([string; 18]) { "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "float32", "float64", "complex64", "complex128", "unsafe.Pointer", "uintptr", "bool", "string", "error", "func(error) string" }
+    let mutable result: [Extra] = []
     for n in names {
         result = result.appending(Extra { name: "type:" + n, abi: 0 })
         result = result.appending(Extra { name: "type:*" + n, abi: 0 })
@@ -128,23 +127,4 @@ struct Extra {
     abi: integer,
 }
 
-let fextras: [Extra; 35] = [
-    Extra { name: "deferproc", abi: 1 }, Extra { name: "deferprocStack", abi: 1 },
-    Extra { name: "deferreturn", abi: 1 }, Extra { name: "newproc", abi: 1 },
-    Extra { name: "panicoverflow", abi: 1 }, Extra { name: "sigpanic", abi: 1 },
-    Extra { name: "gcWriteBarrier1", abi: 1 }, Extra { name: "gcWriteBarrier2", abi: 1 },
-    Extra { name: "gcWriteBarrier3", abi: 1 }, Extra { name: "gcWriteBarrier4", abi: 1 },
-    Extra { name: "gcWriteBarrier5", abi: 1 }, Extra { name: "gcWriteBarrier6", abi: 1 },
-    Extra { name: "gcWriteBarrier7", abi: 1 }, Extra { name: "gcWriteBarrier8", abi: 1 },
-    Extra { name: "duffzero", abi: 1 }, Extra { name: "duffcopy", abi: 1 },
-    Extra { name: "morestack", abi: 0 }, Extra { name: "morestackc", abi: 0 },
-    Extra { name: "morestack_noctxt", abi: 0 }, Extra { name: "retpolineAX", abi: 0 },
-    Extra { name: "retpolineCX", abi: 0 }, Extra { name: "retpolineDX", abi: 0 },
-    Extra { name: "retpolineBX", abi: 0 }, Extra { name: "retpolineBP", abi: 0 },
-    Extra { name: "retpolineSI", abi: 0 }, Extra { name: "retpolineDI", abi: 0 },
-    Extra { name: "retpolineR8", abi: 0 }, Extra { name: "retpolineR9", abi: 0 },
-    Extra { name: "retpolineR10", abi: 0 }, Extra { name: "retpolineR11", abi: 0 },
-    Extra { name: "retpolineR12", abi: 0 }, Extra { name: "retpolineR13", abi: 0 },
-    Extra { name: "retpolineR14", abi: 0 }, Extra { name: "retpolineR15", abi: 0 },
-    Extra { name: "tls_g", abi: 0 }
-]
+let fextras = ([Extra; 35]) { Extra { name: "deferproc", abi: 1 }, Extra { name: "deferprocStack", abi: 1 }, Extra { name: "deferreturn", abi: 1 }, Extra { name: "newproc", abi: 1 }, Extra { name: "panicoverflow", abi: 1 }, Extra { name: "sigpanic", abi: 1 }, Extra { name: "gcWriteBarrier1", abi: 1 }, Extra { name: "gcWriteBarrier2", abi: 1 }, Extra { name: "gcWriteBarrier3", abi: 1 }, Extra { name: "gcWriteBarrier4", abi: 1 }, Extra { name: "gcWriteBarrier5", abi: 1 }, Extra { name: "gcWriteBarrier6", abi: 1 }, Extra { name: "gcWriteBarrier7", abi: 1 }, Extra { name: "gcWriteBarrier8", abi: 1 }, Extra { name: "duffzero", abi: 1 }, Extra { name: "duffcopy", abi: 1 }, Extra { name: "morestack", abi: 0 }, Extra { name: "morestackc", abi: 0 }, Extra { name: "morestack_noctxt", abi: 0 }, Extra { name: "retpolineAX", abi: 0 }, Extra { name: "retpolineCX", abi: 0 }, Extra { name: "retpolineDX", abi: 0 }, Extra { name: "retpolineBX", abi: 0 }, Extra { name: "retpolineBP", abi: 0 }, Extra { name: "retpolineSI", abi: 0 }, Extra { name: "retpolineDI", abi: 0 }, Extra { name: "retpolineR8", abi: 0 }, Extra { name: "retpolineR9", abi: 0 }, Extra { name: "retpolineR10", abi: 0 }, Extra { name: "retpolineR11", abi: 0 }, Extra { name: "retpolineR12", abi: 0 }, Extra { name: "retpolineR13", abi: 0 }, Extra { name: "retpolineR14", abi: 0 }, Extra { name: "retpolineR15", abi: 0 }, Extra { name: "tls_g", abi: 0 } }

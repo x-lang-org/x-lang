@@ -74,12 +74,12 @@ export function test_flags(mutable t: &testing::T) {
                 let got = fs.get(call.in)
                 let got_ok = fs.has(call.in)
                 if got != call.want or got_ok != call.want_ok {
-                    t.common.fatalf("%d: GetOk = (%v, %v), want (%v, %v)", i, got, got_ok, call.want, call.want_ok)
+                    t.fatalf("%d: GetOk = (%v, %v), want (%v, %v)", i, got, got_ok, call.want, call.want_ok)
                 }
             }
             Check as call => {
                 if fs != call.want {
-                    t.common.fatalf("%d: got %x, want %x", i, fs, call.want)
+                    t.fatalf("%d: got %x, want %x", i, fs, call.want)
                 }
             }
         }

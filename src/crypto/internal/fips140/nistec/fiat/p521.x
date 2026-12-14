@@ -47,11 +47,11 @@ export function (mutable e: &P521Element).set(t: &P521Element) -> &P521Element {
 
 // P521Element.bytes returns the 66-byte big-endian encoding of e.
 export function (mutable e: &P521Element).bytes() -> [byte] {
-    let mutable out: [byte; 66] = ([byte; 66])::zero()
+    let mutable out: [byte; P521_ELEMENT_LEN] = ([byte; 66])::zero()
     return e.bytes_inner(&out)
 }
 
-function (mutable e: &P521Element).bytes_inner(out: &[byte; 66]) -> [byte] {
+function (mutable e: &P521Element).bytes_inner(out: &[byte; P521_ELEMENT_LEN]) -> [byte] {
     let mutable tmp: P521NonMontgomeryDomainFieldElement = P521NonMontgomeryDomainFieldElement::zero()
     p521_from_montgomery(&tmp, &e.x)
     p521_to_bytes(out, (&tmp) as &P521UntypedFieldElement)
@@ -70,7 +70,7 @@ export function (mutable e: &P521Element).set_bytes(v: [byte]) -> (&P521Element,
     if subtle::constant_time_less_or_eq_bytes(v, minus_one_encoding) == 0 {
         return (nil, errors::new("invalid P521Element encoding"))
     }
-    let mutable in: [byte; 66] = ([byte; 66])::zero()
+    let mutable in: [byte; P521_ELEMENT_LEN] = ([byte; 66])::zero()
     in[..].copy_from(v)
     p521_invert_endianness(in[..])
     let mutable tmp: P521NonMontgomeryDomainFieldElement = P521NonMontgomeryDomainFieldElement::zero()

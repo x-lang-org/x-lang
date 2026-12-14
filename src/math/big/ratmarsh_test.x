@@ -10,7 +10,9 @@ import encoding.gob
 import encoding.json
 import encoding.xml
 import testing
+import unsafe as _
 
+//go:linkname test_rat_gob_encoding math/big.TestRatGobEncoding
 export function test_rat_gob_encoding(mutable t: &testing::T) {
     let mutable medium = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&medium)
@@ -22,7 +24,7 @@ export function test_rat_gob_encoding(mutable t: &testing::T) {
         {
             let err = enc.encode(&tx)
             if err != nil {
-                t.common.errorf("encoding of %s failed: %s", &tx, err)
+                t.errorf("encoding of %s failed: %s", &tx, err)
                 continue
             }
         }
@@ -30,16 +32,17 @@ export function test_rat_gob_encoding(mutable t: &testing::T) {
         {
             let err = dec.decode(&rx)
             if err != nil {
-                t.common.errorf("decoding of %s failed: %s", &tx, err)
+                t.errorf("decoding of %s failed: %s", &tx, err)
                 continue
             }
         }
         if rx.cmp(&tx) != 0 {
-            t.common.errorf("transmission of %s failed: got %s want %s", &tx, &rx, &tx)
+            t.errorf("transmission of %s failed: got %s want %s", &tx, &rx, &tx)
         }
     }
 }
 
+//go:linkname test_gob_encoding_nil_rat_in_slice math/big.TestGobEncodingNilRatInSlice
 // Sending a nil Rat pointer (inside a slice) on a round trip through gob should yield a zero.
 // TODO: top-level nils.
 export function test_gob_encoding_nil_rat_in_slice(mutable t: &testing::T) {
@@ -49,22 +52,23 @@ export function test_gob_encoding_nil_rat_in_slice(mutable t: &testing::T) {
     let mutable in = ([&Rat])::with_length(1)
     let mutable err = enc.encode(&in)
     if err != nil {
-        t.common.errorf("gob encode failed: %q", err)
+        t.errorf("gob encode failed: %q", err)
     }
     let mutable out: [&Rat] = nil
     err = dec.decode(&out)
     if err != nil {
-        t.common.fatalf("gob decode failed: %q", err)
+        t.fatalf("gob decode failed: %q", err)
     }
     if out.length() != 1 {
-        t.common.fatalf("wrong len; want 1 got %d", out.length())
+        t.fatalf("wrong len; want 1 got %d", out.length())
     }
     let mutable zero = Rat {}
     if out[0].cmp(&zero) != 0 {
-        t.common.fatalf("transmission of (*Int)(nil) failed: got %s want 0", out)
+        t.fatalf("transmission of (*Int)(nil) failed: got %s want 0", out)
     }
 }
 
+//go:linkname rat_nums math/big.ratNums
 let rat_nums = [
     "-141592653589793238462643383279502884197169399375105820974944592307816406286",
     "-1415926535897932384626433832795028841971", "-141592653589793", "-1", "0", "1",
@@ -72,8 +76,10 @@ let rat_nums = [
     "141592653589793238462643383279502884197169399375105820974944592307816406286"
 ]
 
+//go:linkname rat_denoms math/big.ratDenoms
 let rat_denoms = ["1", "718281828459045", "7182818284590452353602874713526624977572", "718281828459045235360287471352662497757247093699959574966967627724076630353"]
 
+//go:linkname test_rat_json_encoding math/big.TestRatJSONEncoding
 export function test_rat_json_encoding(mutable t: &testing::T) {
     for num in rat_nums {
         for denom in rat_denoms {
@@ -81,24 +87,25 @@ export function test_rat_json_encoding(mutable t: &testing::T) {
             tx.set_string(num + "/" + denom)
             let (b, err) = json::marshal(&tx)
             if err != nil {
-                t.common.errorf("marshaling of %s failed: %s", &tx, err)
+                t.errorf("marshaling of %s failed: %s", &tx, err)
                 continue
             }
             let mutable rx = Rat {}
             {
                 let err = json::unmarshal(b, &rx)
                 if err != nil {
-                    t.common.errorf("unmarshaling of %s failed: %s", &tx, err)
+                    t.errorf("unmarshaling of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("JSON encoding of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("JSON encoding of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }
 }
 
+//go:linkname test_rat_xml_encoding math/big.TestRatXMLEncoding
 export function test_rat_xml_encoding(mutable t: &testing::T) {
     for num in rat_nums {
         for denom in rat_denoms {
@@ -106,33 +113,35 @@ export function test_rat_xml_encoding(mutable t: &testing::T) {
             tx.set_string(num + "/" + denom)
             let (b, err) = xml::marshal(&tx)
             if err != nil {
-                t.common.errorf("marshaling of %s failed: %s", &tx, err)
+                t.errorf("marshaling of %s failed: %s", &tx, err)
                 continue
             }
             let mutable rx = Rat {}
             {
                 let err = xml::unmarshal(b, &rx)
                 if err != nil {
-                    t.common.errorf("unmarshaling of %s failed: %s", &tx, err)
+                    t.errorf("unmarshaling of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("XML encoding of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("XML encoding of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }
 }
 
+//go:linkname test_rat_gob_decode_short_buffer math/big.TestRatGobDecodeShortBuffer
 export function test_rat_gob_decode_short_buffer(mutable t: &testing::T) {
     for tc in [[0x2], [0x2, 0x0, 0x0, 0x0, 0xff], [0x2, 0xff, 0xff, 0xff, 0xff]] {
         let err = new_rat(1, 2).gob_decode(tc)
         if err == nil {
-            t.common.error("expected GobDecode to return error for malformed input")
+            t.error("expected GobDecode to return error for malformed input")
         }
     }
 }
 
+//go:linkname test_rat_append_text math/big.TestRatAppendText
 export function test_rat_append_text(mutable t: &testing::T) {
     for num in rat_nums {
         for denom in rat_denoms {
@@ -141,19 +150,19 @@ export function test_rat_append_text(mutable t: &testing::T) {
             let buf = ([byte])::with_length_and_capacity(4, 32)
             let (b, err) = tx.append_text(buf)
             if err != nil {
-                t.common.errorf("marshaling of %s failed: %s", &tx, err)
+                t.errorf("marshaling of %s failed: %s", &tx, err)
                 continue
             }
             let mutable rx = Rat {}
             {
                 let err = rx.unmarshal_text(b[4..])
                 if err != nil {
-                    t.common.errorf("unmarshaling of %s failed: %s", &tx, err)
+                    t.errorf("unmarshaling of %s failed: %s", &tx, err)
                     continue
                 }
             }
             if rx.cmp(&tx) != 0 {
-                t.common.errorf("AppendText of %s failed: got %s want %s", &tx, &rx, &tx)
+                t.errorf("AppendText of %s failed: got %s want %s", &tx, &rx, &tx)
             }
         }
     }

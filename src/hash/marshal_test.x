@@ -72,24 +72,24 @@ export function test_marshal_hash(mutable t: &testing::T) {
             }
             let (h2m, mutable ok) = try_as<encoding::BinaryMarshaler>(h2)
             if not ok {
-                t.common.fatalf("Hash does not implement MarshalBinary")
+                t.fatalf("Hash does not implement MarshalBinary")
             }
             let (enc, err) = h2m.marshal_binary()
             if err != nil {
-                t.common.fatalf("MarshalBinary: %v", err)
+                t.fatalf("MarshalBinary: %v", err)
             }
             if not bytes::equal(enc, tt.golden) {
-                t.common.errorf("MarshalBinary = %x, want %x", enc, tt.golden)
+                t.errorf("MarshalBinary = %x, want %x", enc, tt.golden)
             }
             let mutable h3u: encoding::BinaryUnmarshaler = nil
             (h3u, ok) = try_as<encoding::BinaryUnmarshaler>(h3)
             if not ok {
-                t.common.fatalf("Hash does not implement UnmarshalBinary")
+                t.fatalf("Hash does not implement UnmarshalBinary")
             }
             {
                 let err = h3u.unmarshal_binary(enc)
                 if err != nil {
-                    t.common.fatalf("UnmarshalBinary: %v", err)
+                    t.fatalf("UnmarshalBinary: %v", err)
                 }
             }
             h2.write(buf[SPLIT..])
@@ -97,10 +97,10 @@ export function test_marshal_hash(mutable t: &testing::T) {
             let sum2 = h2.sum(nil)
             let sum3 = h3.sum(nil)
             if not bytes::equal(sum2, sum) {
-                t.common.fatalf("Sum after MarshalBinary = %x, want %x", sum2, sum)
+                t.fatalf("Sum after MarshalBinary = %x, want %x", sum2, sum)
             }
             if not bytes::equal(sum3, sum) {
-                t.common.fatalf("Sum after UnmarshalBinary = %x, want %x", sum3, sum)
+                t.fatalf("Sum after UnmarshalBinary = %x, want %x", sum3, sum)
             }
         })
     }

@@ -6,6 +6,7 @@
 module ssa
 
 import cmd.compile.internal.base
+import unsafe as _
 
 // tighten moves Values closer to the Blocks in which they are used.
 // This can reduce the amount of register spilling required,
@@ -141,6 +142,7 @@ function tighten(mutable f: &Func) {
     }
 }
 
+//go:linkname phi_tighten cmd/compile/internal/ssa.phiTighten
 // phi_tighten moves constants closer to phi users.
 // This pass avoids having lots of constants live for lots of the program.
 // See issue 16407.
@@ -163,6 +165,7 @@ function phi_tighten(f: &Func) {
     }
 }
 
+//go:linkname mem_state cmd/compile/internal/ssa.memState
 // mem_state computes the memory state at the beginning and end of each block of
 // the function. The memory state is represented by a value of mem type.
 // The returned result is stored in startMem and endMem, and endMem is nil for

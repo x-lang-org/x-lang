@@ -106,7 +106,7 @@ export function (v: TS).string() -> string {
 
 function check(mutable t: &testing::T, got: string, want: string) {
     if got != want {
-        t.common.error(got, "!=", want)
+        t.error(got, "!=", want)
     }
 }
 

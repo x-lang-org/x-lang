@@ -13,7 +13,7 @@ export function test_auto(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < 10 {
-            out = out.appending(int64())
+            out = out.appending(int64_val())
             i += 1
         }
     }
@@ -26,7 +26,7 @@ export function test_auto(mutable t: &testing::T) {
             if x == out[found] {
                 found += 1
                 if found == out.length() {
-                    t.common.fatalf("found unseeded output in Seed(1) output")
+                    t.fatalf("found unseeded output in Seed(1) output")
                 }
             }
             i += 1

@@ -58,249 +58,252 @@ function (mutable w: Walker).node(n: Node) {
     if w.v == nil {
         return
     }
-    when n is {
-        &File as n => {
-            w.node(n.pkg_name)
-            w.decl_list(n.decl_list)
-        }
-        &ImportDecl as n => {
-            if n.local_pkg_name != nil {
-                w.node(n.local_pkg_name)
+    {
+        let n = n
+        when n is {
+            &File as n => {
+                w.node(n.pkg_name)
+                w.decl_list(n.decl_list)
             }
-            w.node(n.path)
-        }
-        &ConstDecl as n => {
-            w.name_list(n.name_list)
-            if n.type != nil {
+            &ImportDecl as n => {
+                if n.local_pkg_name != nil {
+                    w.node(n.local_pkg_name)
+                }
+                w.node(n.path)
+            }
+            &ConstDecl as n => {
+                w.name_list(n.name_list)
+                if n.type != nil {
+                    w.node(n.type)
+                }
+                if n.values != nil {
+                    w.node(n.values)
+                }
+            }
+            &TypeDecl as n => {
+                w.node(n.name)
+                w.field_list(n.t_param_list)
                 w.node(n.type)
             }
-            if n.values != nil {
-                w.node(n.values)
+            &VarDecl as n => {
+                w.name_list(n.name_list)
+                if n.type != nil {
+                    w.node(n.type)
+                }
+                if n.values != nil {
+                    w.node(n.values)
+                }
             }
-        }
-        &TypeDecl as n => {
-            w.node(n.name)
-            w.field_list(n.t_param_list)
-            w.node(n.type)
-        }
-        &VarDecl as n => {
-            w.name_list(n.name_list)
-            if n.type != nil {
+            &FuncDecl as n => {
+                if n.recv != nil {
+                    w.node(n.recv)
+                }
+                w.node(n.name)
+                w.field_list(n.t_param_list)
                 w.node(n.type)
+                if n.body != nil {
+                    w.node(n.body)
+                }
             }
-            if n.values != nil {
-                w.node(n.values)
+            &BadExpr => {
             }
-        }
-        &FuncDecl as n => {
-            if n.recv != nil {
-                w.node(n.recv)
+            &Name => {
             }
-            w.node(n.name)
-            w.field_list(n.t_param_list)
-            w.node(n.type)
-            if n.body != nil {
+            &BasicLit => {
+            }
+            &CompositeLit as n => {
+                if n.type != nil {
+                    w.node(n.type)
+                }
+                w.expr_list(n.elem_list)
+            }
+            &KeyValueExpr as n => {
+                w.node(n.key)
+                w.node(n.value)
+            }
+            &FuncLit as n => {
+                w.node(n.type)
                 w.node(n.body)
             }
-        }
-        &BadExpr => {
-        }
-        &Name => {
-        }
-        &BasicLit => {
-        }
-        &CompositeLit as n => {
-            if n.type != nil {
+            &ParenExpr as n => {
+                w.node(n.x)
+            }
+            &SelectorExpr as n => {
+                w.node(n.x)
+                w.node(n.sel)
+            }
+            &IndexExpr as n => {
+                w.node(n.x)
+                w.node(n.index)
+            }
+            &SliceExpr as n => {
+                w.node(n.x)
+                for x in n.index {
+                    if x != nil {
+                        w.node(x)
+                    }
+                }
+            }
+            &AssertExpr as n => {
+                w.node(n.x)
                 w.node(n.type)
             }
-            w.expr_list(n.elem_list)
-        }
-        &KeyValueExpr as n => {
-            w.node(n.key)
-            w.node(n.value)
-        }
-        &FuncLit as n => {
-            w.node(n.type)
-            w.node(n.body)
-        }
-        &ParenExpr as n => {
-            w.node(n.x)
-        }
-        &SelectorExpr as n => {
-            w.node(n.x)
-            w.node(n.sel)
-        }
-        &IndexExpr as n => {
-            w.node(n.x)
-            w.node(n.index)
-        }
-        &SliceExpr as n => {
-            w.node(n.x)
-            for x in n.index {
-                if x != nil {
-                    w.node(x)
+            &TypeSwitchGuard as n => {
+                if n.lhs != nil {
+                    w.node(n.lhs)
+                }
+                w.node(n.x)
+            }
+            &Operation as n => {
+                w.node(n.x)
+                if n.y != nil {
+                    w.node(n.y)
                 }
             }
-        }
-        &AssertExpr as n => {
-            w.node(n.x)
-            w.node(n.type)
-        }
-        &TypeSwitchGuard as n => {
-            if n.lhs != nil {
-                w.node(n.lhs)
+            &CallExpr as n => {
+                w.node(n.fun)
+                w.expr_list(n.arg_list)
             }
-            w.node(n.x)
-        }
-        &Operation as n => {
-            w.node(n.x)
-            if n.y != nil {
-                w.node(n.y)
+            &ListExpr as n => {
+                w.expr_list(n.elem_list)
             }
-        }
-        &CallExpr as n => {
-            w.node(n.fun)
-            w.expr_list(n.arg_list)
-        }
-        &ListExpr as n => {
-            w.expr_list(n.elem_list)
-        }
-        &ArrayType as n => {
-            if n.len != nil {
-                w.node(n.len)
+            &ArrayType as n => {
+                if n.len != nil {
+                    w.node(n.len)
+                }
+                w.node(n.elem)
             }
-            w.node(n.elem)
-        }
-        &SliceType as n => {
-            w.node(n.elem)
-        }
-        &DotsType as n => {
-            w.node(n.elem)
-        }
-        &StructType as n => {
-            w.field_list(n.field_list)
-            for t in n.tag_list {
-                if t != nil {
-                    w.node(t)
+            &SliceType as n => {
+                w.node(n.elem)
+            }
+            &DotsType as n => {
+                w.node(n.elem)
+            }
+            &StructType as n => {
+                w.field_list(n.field_list)
+                for t in n.tag_list {
+                    if t != nil {
+                        w.node(t)
+                    }
                 }
             }
-        }
-        &Field as n => {
-            if n.name != nil {
-                w.node(n.name)
+            &Field as n => {
+                if n.name != nil {
+                    w.node(n.name)
+                }
+                w.node(n.type)
             }
-            w.node(n.type)
-        }
-        &InterfaceType as n => {
-            w.field_list(n.method_list)
-        }
-        &FuncType as n => {
-            w.field_list(n.param_list)
-            w.field_list(n.result_list)
-        }
-        &MapType as n => {
-            w.node(n.key)
-            w.node(n.value)
-        }
-        &ChanType as n => {
-            w.node(n.elem)
-        }
-        &EmptyStmt => {
-        }
-        &LabeledStmt as n => {
-            w.node(n.label)
-            w.node(n.stmt)
-        }
-        &BlockStmt as n => {
-            w.stmt_list(n.list)
-        }
-        &ExprStmt as n => {
-            w.node(n.x)
-        }
-        &SendStmt as n => {
-            w.node(n.chan)
-            w.node(n.value)
-        }
-        &DeclStmt as n => {
-            w.decl_list(n.decl_list)
-        }
-        &AssignStmt as n => {
-            w.node(n.lhs)
-            if n.rhs != nil {
-                w.node(n.rhs)
+            &InterfaceType as n => {
+                w.field_list(n.method_list)
             }
-        }
-        &BranchStmt as n => {
-            if n.label != nil {
+            &FuncType as n => {
+                w.field_list(n.param_list)
+                w.field_list(n.result_list)
+            }
+            &MapType as n => {
+                w.node(n.key)
+                w.node(n.value)
+            }
+            &ChanType as n => {
+                w.node(n.elem)
+            }
+            &EmptyStmt => {
+            }
+            &LabeledStmt as n => {
                 w.node(n.label)
+                w.node(n.stmt)
             }
-        }
-        &CallStmt as n => {
-            w.node(n.call)
-        }
-        &ReturnStmt as n => {
-            if n.results != nil {
-                w.node(n.results)
+            &BlockStmt as n => {
+                w.stmt_list(n.list)
             }
-        }
-        &IfStmt as n => {
-            if n.init != nil {
-                w.node(n.init)
+            &ExprStmt as n => {
+                w.node(n.x)
             }
-            w.node(n.cond)
-            w.node(n.then)
-            if n.else != nil {
-                w.node(n.else)
+            &SendStmt as n => {
+                w.node(n.chan)
+                w.node(n.value)
             }
-        }
-        &ForStmt as n => {
-            if n.init != nil {
-                w.node(n.init)
+            &DeclStmt as n => {
+                w.decl_list(n.decl_list)
             }
-            if n.cond != nil {
-                w.node(n.cond)
-            }
-            if n.post != nil {
-                w.node(n.post)
-            }
-            w.node(n.body)
-        }
-        &SwitchStmt as n => {
-            if n.init != nil {
-                w.node(n.init)
-            }
-            if n.tag != nil {
-                w.node(n.tag)
-            }
-            for s in n.body {
-                w.node(s)
-            }
-        }
-        &SelectStmt as n => {
-            for s in n.body {
-                w.node(s)
-            }
-        }
-        &RangeClause as n => {
-            if n.lhs != nil {
+            &AssignStmt as n => {
                 w.node(n.lhs)
+                if n.rhs != nil {
+                    w.node(n.rhs)
+                }
             }
-            w.node(n.x)
-        }
-        &CaseClause as n => {
-            if n.cases != nil {
-                w.node(n.cases)
+            &BranchStmt as n => {
+                if n.label != nil {
+                    w.node(n.label)
+                }
             }
-            w.stmt_list(n.body)
-        }
-        &CommClause as n => {
-            if n.comm != nil {
-                w.node(n.comm)
+            &CallStmt as n => {
+                w.node(n.call)
             }
-            w.stmt_list(n.body)
-        }
-        _ => {
-            panic(fmt::sprintf("internal error: unknown node type %T", n))
+            &ReturnStmt as n => {
+                if n.results != nil {
+                    w.node(n.results)
+                }
+            }
+            &IfStmt as n => {
+                if n.init != nil {
+                    w.node(n.init)
+                }
+                w.node(n.cond)
+                w.node(n.then)
+                if n.else != nil {
+                    w.node(n.else)
+                }
+            }
+            &ForStmt as n => {
+                if n.init != nil {
+                    w.node(n.init)
+                }
+                if n.cond != nil {
+                    w.node(n.cond)
+                }
+                if n.post != nil {
+                    w.node(n.post)
+                }
+                w.node(n.body)
+            }
+            &SwitchStmt as n => {
+                if n.init != nil {
+                    w.node(n.init)
+                }
+                if n.tag != nil {
+                    w.node(n.tag)
+                }
+                for s in n.body {
+                    w.node(s)
+                }
+            }
+            &SelectStmt as n => {
+                for s in n.body {
+                    w.node(s)
+                }
+            }
+            &RangeClause as n => {
+                if n.lhs != nil {
+                    w.node(n.lhs)
+                }
+                w.node(n.x)
+            }
+            &CaseClause as n => {
+                if n.cases != nil {
+                    w.node(n.cases)
+                }
+                w.stmt_list(n.body)
+            }
+            &CommClause as n => {
+                if n.comm != nil {
+                    w.node(n.comm)
+                }
+                w.stmt_list(n.body)
+            }
+            _ => {
+                panic(fmt::sprintf("internal error: unknown node type %T", n))
+            }
         }
     }
     w.v.visit(nil)

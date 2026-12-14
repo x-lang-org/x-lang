@@ -276,7 +276,7 @@ function is_ascii(s: string) -> boolean {
 
 // Matcher represents the matching rule for a given value in the NO_PROXY list
 interface Matcher {
-    function match(host: string, port: string, ip: net::IP) -> boolean
+    private function match(host: string, port: string, ip: net::IP) -> boolean
 }
 
 // AllMatch matches on all possible inputs

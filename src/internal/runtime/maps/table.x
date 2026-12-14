@@ -32,6 +32,7 @@ struct Table {
     groups: GroupsReference,
 }
 
+//go:linkname new_table internal/runtime/maps.newTable
 function new_table(typ: &abi::MapType, mutable capacity: uint64, index: integer, local_depth: uint8) -> &Table {
     if capacity < abi::MAP_GROUP_SLOTS {
         capacity = abi::MAP_GROUP_SLOTS
@@ -390,7 +391,7 @@ function (mutable t: &Table).prune_tombstones(mutable typ: &abi::MapType, m: &Ma
     if t.tombstones() * 10 < t.capacity {
         return
     }
-    let mutable needed: [uint32; 4] = ([uint32; 4])::zero()
+    let mutable needed: [uint32; (MAX_TABLE_CAPACITY / abi::MAP_GROUP_SLOTS + 31) / 32] = ([uint32; 4])::zero()
     {
         let mutable i = 0 as uint64
         while i <= t.groups.length_mask {
@@ -799,6 +800,7 @@ function (mutable t: &Table).rehash(typ: &abi::MapType, m: &Map) {
     t.split(typ, m)
 }
 
+//go:linkname local_depth_mask internal/runtime/maps.localDepthMask
 // Bitmask for the last selection bit at this depth.
 function local_depth_mask(local_depth: uint8) -> uintptr {
     if not USE64_BIT_HASH {
@@ -834,13 +836,13 @@ function (mutable t: &Table).split(mutable typ: &abi::MapType, mutable m: &Map) 
                         elem = *(elem as &unsafe::Pointer)
                     }
                     let hash = typ.hasher(key, m.seed)
-                    let mutable new_table: &Table = nil
+                    let mutable new_table_1: &Table = nil
                     if hash & mask == 0 {
-                        new_table = left
+                        new_table_1 = left
                     } else {
-                        new_table = right
+                        new_table_1 = right
                     }
-                    new_table.unchecked_put_slot(typ, hash, key, elem)
+                    new_table_1.unchecked_put_slot(typ, hash, key, elem)
                     j += 1
                 }
             }
@@ -856,7 +858,7 @@ function (mutable t: &Table).split(mutable typ: &abi::MapType, mutable m: &Map) 
 // that no insertion here will Put an already-present value), and discard the
 // old table.
 function (mutable t: &Table).grow(mutable typ: &abi::MapType, mutable m: &Map, new_capacity: uint16) {
-    let mutable new_table = new_table(typ, new_capacity as uint64, t.index, t.local_depth)
+    let mutable new_table_1 = new_table(typ, new_capacity as uint64, t.index, t.local_depth)
     if t.capacity > 0 {
         {
             let mutable i = 0 as uint64
@@ -878,7 +880,7 @@ function (mutable t: &Table).grow(mutable typ: &abi::MapType, mutable m: &Map, n
                             elem = *(elem as &unsafe::Pointer)
                         }
                         let hash = typ.hasher(key, m.seed)
-                        new_table.unchecked_put_slot(typ, hash, key, elem)
+                        new_table_1.unchecked_put_slot(typ, hash, key, elem)
                         j += 1
                     }
                 }
@@ -886,8 +888,8 @@ function (mutable t: &Table).grow(mutable typ: &abi::MapType, mutable m: &Map, n
             }
         }
     }
-    new_table.check_invariants(typ, m)
-    m.replace_table(new_table)
+    new_table_1.check_invariants(typ, m)
+    m.replace_table(new_table_1)
     t.index = -1
 }
 
@@ -907,6 +909,7 @@ struct ProbeSeq {
     index: uint64,
 }
 
+//go:linkname make_probe_seq internal/runtime/maps.makeProbeSeq
 function make_probe_seq(hash: uintptr, mask: uint64) -> ProbeSeq {
     return ProbeSeq { mask: mask, offset: (hash as uint64) & mask, index: 0 }
 }
@@ -922,16 +925,16 @@ function (mutable t: &Table).clone(typ: &abi::MapType) -> &Table {
     *t2 = *t
     t = t2
     let mutable old_groups = t.groups
-    let mutable new_groups = new_groups(typ, old_groups.length_mask + 1)
+    let mutable new_groups_1 = new_groups(typ, old_groups.length_mask + 1)
     {
         let mutable i = 0 as uint64
         while i <= old_groups.length_mask {
             let old_group = old_groups.group(typ, i)
-            let new_group = new_groups.group(typ, i)
+            let new_group = new_groups_1.group(typ, i)
             clone_group(typ, new_group, old_group)
             i += 1
         }
     }
-    t.groups = new_groups
+    t.groups = new_groups_1
     return t
 }

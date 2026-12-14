@@ -25,7 +25,7 @@ export function set_base_type_index(mutable t: &types::Type, i: int64, pi: int64
         base::fatalf("SetBaseTypeIndex on non-defined type %v", t)
     }
     if i != -1 and pi != -1 {
-        type_sym_idx[t] = [i, pi]
+        type_sym_idx[t] = ([int64; 2]) { i, pi }
     }
 }
 

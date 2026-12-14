@@ -7,7 +7,9 @@ module scan
 
 import internal.goarch
 import internal.runtime.gc
+import unsafe as _
 
+//go:linkname expand_reference internal/runtime/gc/scan.ExpandReference
 // expand_reference is a reference implementation of an expander function
 // that translates object mark bits into a bitmap of one bit per word of
 // marked object, assuming the object is of the provided size class.

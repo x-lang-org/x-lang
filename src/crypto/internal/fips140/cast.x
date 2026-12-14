@@ -19,6 +19,7 @@ extern function fatal(_: string)
 // of the target CAST or PCT.
 let failfipscast = godebug::value("#failfipscast")
 
+//go:linkname cast crypto/internal/fips140.CAST
 // cast runs the named Cryptographic Algorithm Self-Test (if operated in FIPS
 // mode) and aborts the program (stopping the module input/output and entering
 // the "error state") if the self-test fails.
@@ -49,6 +50,7 @@ export function cast(name: string, f: () -> Error) {
     }
 }
 
+//go:linkname pct crypto/internal/fips140.PCT
 // pct runs the named Pairwise Consistency Test (if operated in FIPS mode) and
 // aborts the program (stopping the module input/output and entering the "error
 // state") if the test fails.

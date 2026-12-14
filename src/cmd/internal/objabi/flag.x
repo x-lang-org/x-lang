@@ -195,7 +195,7 @@ export function add_version_flag() {
     flag::var(VersionFlag {}, "V", "print version and exit")
 }
 
-let mutable build_id: string = ""
+let mutable build_id: string
 
 struct VersionFlag {}
 
@@ -364,7 +364,7 @@ export function (mutable f: &DebugFlag).set(debugstr: string) -> Error {
         if name == "help" {
             fmt::print(DEBUG_HELP_HEADER)
             let mutable max_len = 0
-            let mutable names = []
+            let mutable names: [string] = []
             if f.debug_ssa != nil {
                 max_len = "ssa/help".length()
             }

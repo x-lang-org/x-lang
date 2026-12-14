@@ -9,19 +9,22 @@ import internal.goos
 import math.rand
 import runtime as .
 import testing
+import unsafe as _
 
+//go:linkname check_page_cache runtime.checkPageCache
 function check_page_cache(mutable t: &testing::T, got: PageCache, want: PageCache) {
     if got.base() != want.base() {
-        t.common.errorf("bad pageCache base: got 0x%x, want 0x%x", got.base(), want.base())
+        t.errorf("bad pageCache base: got 0x%x, want 0x%x", got.base(), want.base())
     }
     if got.cache() != want.cache() {
-        t.common.errorf("bad pageCache bits: got %016x, want %016x", got.base(), want.base())
+        t.errorf("bad pageCache bits: got %016x, want %016x", got.base(), want.base())
     }
     if got.scav() != want.scav() {
-        t.common.errorf("bad pageCache scav: got %016x, want %016x", got.scav(), want.scav())
+        t.errorf("bad pageCache scav: got %016x, want %016x", got.scav(), want.scav())
     }
 }
 
+//go:linkname test_page_cache_alloc runtime.TestPageCacheAlloc
 export function test_page_cache_alloc(mutable t: &testing::T) {
     let base = page_base(base_chunk_idx, 0)
     struct Hit {
@@ -92,19 +95,20 @@ export function test_page_cache_alloc(mutable t: &testing::T) {
             for (i, h) in test.hits {
                 let (b, s) = c.alloc(h.npages)
                 if b != h.base {
-                    t.common.fatalf("bad alloc base #%d: got 0x%x, want 0x%x", i, b, h.base)
+                    t.fatalf("bad alloc base #%d: got 0x%x, want 0x%x", i, b, h.base)
                 }
                 if s != h.scav {
-                    t.common.fatalf("bad alloc scav #%d: got %d, want %d", i, s, h.scav)
+                    t.fatalf("bad alloc scav #%d: got %d, want %d", i, s, h.scav)
                 }
             }
         })
     }
 }
 
+//go:linkname test_page_cache_flush runtime.TestPageCacheFlush
 export function test_page_cache_flush(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     let bits64_to_bit_ranges = function(bits: uint64, base: uint) -> [BitRange] {
         let mutable ranges: [BitRange] = nil
@@ -140,7 +144,7 @@ export function test_page_cache_flush(mutable t: &testing::T) {
         let c = new_page_cache(page_base(base_chunk_idx, base), cache, scav)
         c.flush(b)
         if not c.empty() {
-            t.common.errorf("pageCache flush did not clear cache")
+            t.errorf("pageCache flush did not clear cache")
         }
         let after_alloc = { base_chunk_idx: bits64_to_bit_ranges(~cache, base) }
         let after_scav = { base_chunk_idx: bits64_to_bit_ranges(scav, base) }
@@ -154,17 +158,18 @@ export function test_page_cache_flush(mutable t: &testing::T) {
         let mutable i = 0
         while i < 100 {
             let base = (rand::intn(palloc_chunk_pages / 64) as uint) * 64
-            let cache = rand::uint64()
-            let scav = rand::uint64() & cache
+            let cache = rand::uint64_val()
+            let scav = rand::uint64_val() & cache
             run_test(t, base, cache, scav)
             i += 1
         }
     }
 }
 
+//go:linkname test_page_alloc_alloc_to_cache runtime.TestPageAllocAllocToCache
 export function test_page_alloc_alloc_to_cache(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     struct Test {
         before_alloc: {ChunkIdx: [BitRange]},
@@ -239,7 +244,7 @@ export function test_page_alloc_alloc_to_cache(mutable t: &testing::T) {
             defer free_page_alloc(b)
             for expect in v.hits {
                 check_page_cache(t, b.alloc_to_cache(), expect)
-                if t.common.failed() {
+                if t.failed() {
                     return
                 }
             }

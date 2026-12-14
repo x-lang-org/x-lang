@@ -339,7 +339,7 @@ function file_mode_to_unix_mode(mode: fs::FileMode) -> uint32 {
         fs::MODE_DEVICE => {
             m = S_IFBLK
         }
-        fs::MODE_DEVICE | fs::MODE_CHAR_DEVICE => {
+        (fs::MODE_DEVICE | fs::MODE_CHAR_DEVICE) => {
             m = S_IFCHR
         }
         _ => {

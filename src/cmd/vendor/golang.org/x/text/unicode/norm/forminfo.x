@@ -36,7 +36,7 @@ struct FormInfo {
     next_main: IterFunc,
 }
 
-let mutable form_table: [&FormInfo] = [&FormInfo { NFC, true, false, lookup_info_nfc, next_composed }, &FormInfo { NFD, false, false, lookup_info_nfc, next_decomposed }, &FormInfo { NFKC, true, true, lookup_info_nfkc, next_composed }, &FormInfo { NFKD, false, true, lookup_info_nfkc, next_decomposed }]
+let mutable form_table: [&FormInfo] = [&FormInfo { form: NFC, composing: true, compatibility: false, info: lookup_info_nfc, next_main: next_composed }, &FormInfo { form: NFD, composing: false, compatibility: false, info: lookup_info_nfc, next_main: next_decomposed }, &FormInfo { form: NFKC, composing: true, compatibility: true, info: lookup_info_nfkc, next_main: next_composed }, &FormInfo { form: NFKD, composing: false, compatibility: true, info: lookup_info_nfkc, next_main: next_decomposed }]
 
 // Properties.boundary_before returns true if this character starts a new segment and
 // cannot combine with any character on the left.

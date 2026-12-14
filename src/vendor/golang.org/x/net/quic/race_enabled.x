@@ -14,7 +14,7 @@ import unsafe
 // example, reads and writes to different QUIC streams.
 // However, this is consistent with our synchronization for net/http, and
 // mostly only matters for testing.
-let mutable quic_sync: uint64 = 0
+let mutable quic_sync: uint64
 
 function race_acquire() {
     runtime::race_acquire((&quic_sync) as unsafe::Pointer)

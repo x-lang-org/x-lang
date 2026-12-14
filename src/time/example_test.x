@@ -8,10 +8,13 @@ module time_test
 import fmt
 import math
 import time
+import unsafe as _
 
+//go:linkname expensive_call time.expensiveCall
 function expensive_call() {
 }
 
+//go:linkname example_duration time.ExampleDuration
 export function example_duration() {
     let t0 = time::now()
     expensive_call()
@@ -19,6 +22,7 @@ export function example_duration() {
     fmt::printf("The call took %v to run.\n", t1.sub(t0))
 }
 
+//go:linkname example_duration_round time.ExampleDuration_Round
 export function example_duration_round() {
     let (d, err) = time::parse_duration("1h15m30.918273645s")
     if err != nil {
@@ -33,11 +37,13 @@ export function example_duration_round() {
     }
 }
 
+//go:linkname example_duration_string time.ExampleDuration_String
 export function example_duration_string() {
     fmt::println(1 * time::HOUR + 2 * time::MINUTE + 300 * time::MILLISECOND)
     fmt::println(300 * time::MILLISECOND)
 }
 
+//go:linkname example_duration_truncate time.ExampleDuration_Truncate
 export function example_duration_truncate() {
     let (d, err) = time::parse_duration("1h15m30.918273645s")
     if err != nil {
@@ -52,6 +58,7 @@ export function example_duration_truncate() {
     }
 }
 
+//go:linkname example_parse_duration time.ExampleParseDuration
 export function example_parse_duration() {
     let (hours, _) = time::parse_duration("10h")
     let (complex, _) = time::parse_duration("1h10m10s")
@@ -64,6 +71,7 @@ export function example_parse_duration() {
     fmt::printf("There are %6.2e seconds in %v.\n", micro2.seconds(), micro2)
 }
 
+//go:linkname example_since time.ExampleSince
 export function example_since() {
     let start = time::now()
     expensive_call()
@@ -71,12 +79,14 @@ export function example_since() {
     fmt::printf("The call took %v to run.\n", elapsed)
 }
 
+//go:linkname example_until time.ExampleUntil
 export function example_until() {
     let future_time = time::now().add(5 * time::SECOND)
     let duration_until = time::until(future_time)
     fmt::printf("Duration until future time: %.0f seconds", math::ceil(duration_until.seconds()))
 }
 
+//go:linkname example_duration_abs time.ExampleDuration_Abs
 export function example_duration_abs() {
     let positive_duration = 5 * time::SECOND
     let negative_duration = -3 * time::SECOND
@@ -89,41 +99,48 @@ export function example_duration_abs() {
     fmt::printf("Absolute value of MinInt64 equal to MaxInt64: %t\n", abs_special)
 }
 
+//go:linkname example_duration_hours time.ExampleDuration_Hours
 export function example_duration_hours() {
     let (h, _) = time::parse_duration("4h30m")
     fmt::printf("I've got %.1f hours of work left.", h.hours())
 }
 
+//go:linkname example_duration_microseconds time.ExampleDuration_Microseconds
 export function example_duration_microseconds() {
     let (u, _) = time::parse_duration("1s")
     fmt::printf("One second is %d microseconds.\n", u.microseconds())
 }
 
+//go:linkname example_duration_milliseconds time.ExampleDuration_Milliseconds
 export function example_duration_milliseconds() {
     let (u, _) = time::parse_duration("1s")
     fmt::printf("One second is %d milliseconds.\n", u.milliseconds())
 }
 
+//go:linkname example_duration_minutes time.ExampleDuration_Minutes
 export function example_duration_minutes() {
     let (m, _) = time::parse_duration("1h30m")
     fmt::printf("The movie is %.0f minutes long.", m.minutes())
 }
 
+//go:linkname example_duration_nanoseconds time.ExampleDuration_Nanoseconds
 export function example_duration_nanoseconds() {
     let (u, _) = time::parse_duration("1µs")
     fmt::printf("One microsecond is %d nanoseconds.\n", u.nanoseconds())
 }
 
+//go:linkname example_duration_seconds time.ExampleDuration_Seconds
 export function example_duration_seconds() {
     let (m, _) = time::parse_duration("1m30s")
     fmt::printf("Take off in t-%.0f seconds.", m.seconds())
 }
 
-let mutable c: Channel<integer> = nil
+let mutable c: Channel<integer>
 
 function handle(_: integer) {
 }
 
+//go:linkname example_after time.ExampleAfter
 export function example_after() {
     wait race {
         let m = c.receive() => {
@@ -135,14 +152,17 @@ export function example_after() {
     }
 }
 
+//go:linkname example_sleep time.ExampleSleep
 export function example_sleep() {
     time::sleep(100 * time::MILLISECOND)
 }
 
+//go:linkname status_update time.statusUpdate
 function status_update() -> string {
     return ""
 }
 
+//go:linkname example_tick time.ExampleTick
 export function example_tick() {
     let c = time::tick(5 * time::SECOND)
     for next in c {
@@ -150,6 +170,7 @@ export function example_tick() {
     }
 }
 
+//go:linkname example_month time.ExampleMonth
 export function example_month() {
     let (_, month, day) = time::now().date()
     if month == time::NOVEMBER and day == 10 {
@@ -157,11 +178,13 @@ export function example_month() {
     }
 }
 
+//go:linkname example_date time.ExampleDate
 export function example_date() {
     let t = time::date(2009, time::NOVEMBER, 10, 23, 0, 0, 0, time::utc)
     fmt::printf("Go launched at %s\n", t.local())
 }
 
+//go:linkname example_new_ticker time.ExampleNewTicker
 export function example_new_ticker() {
     let mutable ticker = time::new_ticker(time::SECOND)
     defer ticker.stop()
@@ -183,6 +206,7 @@ export function example_new_ticker() {
     }
 }
 
+//go:linkname example_time_format time.ExampleTime_Format
 export function example_time_format() {
     let (mutable t, mutable err) = time::parse(time::UNIX_DATE, "Wed Feb 25 11:06:39 PST 2015")
     if err != nil {
@@ -219,6 +243,7 @@ export function example_time_format() {
     do("9s for fraction", "15:04:05.99999999", "11:06:39.1234")
 }
 
+//go:linkname example_time_format_pad time.ExampleTime_Format_pad
 export function example_time_format_pad() {
     let (t, err) = time::parse(time::UNIX_DATE, "Sat Mar 7 11:06:39 PST 2015")
     if err != nil {
@@ -239,6 +264,7 @@ export function example_time_format_pad() {
     do("Suppressed pad", "04:05", "06:39")
 }
 
+//go:linkname example_time_go_string time.ExampleTime_GoString
 export function example_time_go_string() {
     let mutable t = time::date(2009, time::NOVEMBER, 10, 23, 0, 0, 0, time::utc)
     fmt::println(t.go_string())
@@ -250,6 +276,7 @@ export function example_time_go_string() {
     fmt::println(t.go_string())
 }
 
+//go:linkname example_parse time.ExampleParse
 export function example_parse() {
     // LONG_FORM shows by example how the reference time would be represented in
     // the desired layout.
@@ -270,6 +297,7 @@ export function example_parse() {
     fmt::println("error", err)
 }
 
+//go:linkname example_parse_in_location time.ExampleParseInLocation
 export function example_parse_in_location() {
     let (loc, _) = time::load_location("Europe/Berlin")
     // This will look for the name CEST in the Europe/Berlin time zone.
@@ -282,6 +310,7 @@ export function example_parse_in_location() {
     fmt::println(t)
 }
 
+//go:linkname example_unix time.ExampleUnix
 export function example_unix() {
     let unix_time = time::date(2009, time::NOVEMBER, 10, 23, 0, 0, 0, time::utc)
     fmt::println(unix_time.unix())
@@ -289,6 +318,7 @@ export function example_unix() {
     fmt::println(t)
 }
 
+//go:linkname example_unix_micro time.ExampleUnixMicro
 export function example_unix_micro() {
     let umt = time::date(2009, time::NOVEMBER, 10, 23, 0, 0, 0, time::utc)
     fmt::println(umt.unix_micro())
@@ -296,6 +326,7 @@ export function example_unix_micro() {
     fmt::println(t)
 }
 
+//go:linkname example_unix_milli time.ExampleUnixMilli
 export function example_unix_milli() {
     let umt = time::date(2009, time::NOVEMBER, 10, 23, 0, 0, 0, time::utc)
     fmt::println(umt.unix_milli())
@@ -303,6 +334,7 @@ export function example_unix_milli() {
     fmt::println(t)
 }
 
+//go:linkname example_time_unix time.ExampleTime_Unix
 export function example_time_unix() {
     fmt::println(time::unix(1e9, 0).utc())
     fmt::println(time::unix(0, 1e18).utc())
@@ -312,6 +344,7 @@ export function example_time_unix() {
     fmt::println(t.unix_nano())
 }
 
+//go:linkname example_time_round time.ExampleTime_Round
 export function example_time_round() {
     let t = time::date(0, 0, 0, 12, 15, 30, 918273645, time::utc)
     let round: [time::Duration] = [
@@ -323,6 +356,7 @@ export function example_time_round() {
     }
 }
 
+//go:linkname example_time_truncate time.ExampleTime_Truncate
 export function example_time_truncate() {
     let (t, _) = time::parse("2006 Jan 02 15:04:05", "2012 Dec 07 12:15:30.918273645")
     let trunc: [time::Duration] = [
@@ -336,6 +370,7 @@ export function example_time_truncate() {
     _ = midnight
 }
 
+//go:linkname example_load_location time.ExampleLoadLocation
 export function example_load_location() {
     let (location, err) = time::load_location("America/Los_Angeles")
     if err != nil {
@@ -345,6 +380,7 @@ export function example_load_location() {
     fmt::println(time_in_utc.in(location))
 }
 
+//go:linkname example_location time.ExampleLocation
 export function example_location() {
     let seconds_east_of_utc = (8 * time::HOUR).seconds() as integer
     let beijing = time::fixed_zone("Beijing Time", seconds_east_of_utc)
@@ -354,6 +390,7 @@ export function example_location() {
     fmt::println(times_are_equal)
 }
 
+//go:linkname example_time_add time.ExampleTime_Add
 export function example_time_add() {
     let start = time::date(2009, 1, 1, 12, 0, 0, 0, time::utc)
     let after_ten_seconds = start.add(time::SECOND * 10)
@@ -367,6 +404,7 @@ export function example_time_add() {
     fmt::printf("start.Add(time.Hour * 24 * 10) = %v\n", after_ten_days)
 }
 
+//go:linkname example_time_add_date time.ExampleTime_AddDate
 export function example_time_add_date() {
     let start = time::date(2023, 0o3, 25, 12, 0, 0, 0, time::utc)
     let one_day_later = start.add_date(0, 0, 1)
@@ -387,6 +425,7 @@ export function example_time_add_date() {
     fmt::printf("Day duration in UTC: %v | Day duration in Zürich: %v\n", day_duration, day_duration_zurich)
 }
 
+//go:linkname example_time_after time.ExampleTime_After
 export function example_time_after() {
     let year2000 = time::date(2000, 1, 1, 0, 0, 0, 0, time::utc)
     let year3000 = time::date(3000, 1, 1, 0, 0, 0, 0, time::utc)
@@ -396,6 +435,7 @@ export function example_time_after() {
     fmt::printf("year2000.After(year3000) = %v\n", is_year2000_after_year3000)
 }
 
+//go:linkname example_time_before time.ExampleTime_Before
 export function example_time_before() {
     let year2000 = time::date(2000, 1, 1, 0, 0, 0, 0, time::utc)
     let year3000 = time::date(3000, 1, 1, 0, 0, 0, 0, time::utc)
@@ -405,6 +445,7 @@ export function example_time_before() {
     fmt::printf("year3000.Before(year2000) = %v\n", is_year3000_before_year2000)
 }
 
+//go:linkname example_time_date time.ExampleTime_Date
 export function example_time_date() {
     let d = time::date(2000, 2, 1, 12, 30, 0, 0, time::utc)
     let (year, month, day) = d.date()
@@ -413,12 +454,14 @@ export function example_time_date() {
     fmt::printf("day = %v\n", day)
 }
 
+//go:linkname example_time_day time.ExampleTime_Day
 export function example_time_day() {
     let d = time::date(2000, 2, 1, 12, 30, 0, 0, time::utc)
     let day = d.day()
     fmt::printf("day = %v\n", day)
 }
 
+//go:linkname example_time_equal time.ExampleTime_Equal
 export function example_time_equal() {
     let seconds_east_of_utc = (8 * time::HOUR).seconds() as integer
     let beijing = time::fixed_zone("Beijing Time", seconds_east_of_utc)
@@ -430,6 +473,7 @@ export function example_time_equal() {
     fmt::printf("datesEqualUsingFunction = %v\n", dates_equal_using_function)
 }
 
+//go:linkname example_time_string time.ExampleTime_String
 export function example_time_string() {
     let time_with_nanoseconds = time::date(2000, 2, 1, 12, 13, 14, 15, time::utc)
     let with_nanoseconds = time_with_nanoseconds.string()
@@ -439,6 +483,7 @@ export function example_time_string() {
     fmt::printf("withoutNanoseconds = %v\n", without_nanoseconds)
 }
 
+//go:linkname example_time_sub time.ExampleTime_Sub
 export function example_time_sub() {
     let start = time::date(2000, 1, 1, 0, 0, 0, 0, time::utc)
     let end = time::date(2000, 1, 1, 12, 0, 0, 0, time::utc)
@@ -446,6 +491,7 @@ export function example_time_sub() {
     fmt::printf("difference = %v\n", difference)
 }
 
+//go:linkname example_time_append_binary time.ExampleTime_AppendBinary
 export function example_time_append_binary() {
     let t = time::date(2025, 4, 1, 15, 30, 45, 123456789, time::utc)
     let mutable buffer: [byte] = nil
@@ -464,6 +510,7 @@ export function example_time_append_binary() {
     fmt::printf("equal: %v\n", parse_time.equal(t))
 }
 
+//go:linkname example_time_append_format time.ExampleTime_AppendFormat
 export function example_time_append_format() {
     let t = time::date(2017, time::NOVEMBER, 4, 11, 0, 0, 0, time::utc)
     let mutable text = "Time: " as [byte]
@@ -471,6 +518,7 @@ export function example_time_append_format() {
     fmt::println(text as string)
 }
 
+//go:linkname example_time_append_text time.ExampleTime_AppendText
 export function example_time_append_text() {
     let t = time::date(2025, 4, 1, 15, 30, 45, 123456789, time::utc)
     let mutable buffer = "t: " as [byte]
@@ -482,6 +530,7 @@ export function example_time_append_text() {
     fmt::printf("%s\n", buffer)
 }
 
+//go:linkname example_fixed_zone time.ExampleFixedZone
 export function example_fixed_zone() {
     let loc = time::fixed_zone("UTC-8", -8 * 60 * 60)
     let t = time::date(2009, time::NOVEMBER, 10, 23, 0, 0, 0, loc)

@@ -15,7 +15,7 @@ function _() {
 
 const URL_PART_NAME = "urlPartNoneurlPartPreQueryurlPartQueryOrFragurlPartUnknown"
 
-let url_part_index: [byte; 5] = [0, 11, 26, 44, 58]
+let url_part_index = ([byte; 5]) { 0, 11, 26, 44, 58 }
 
 export function (i: UrlPart).string() -> string {
     let idx = (i as integer) - 0

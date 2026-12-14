@@ -26,7 +26,7 @@ import "golang.org/x/tools/internal/stdlib"
 import "golang.org/x/tools/internal/typesinternal"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 // suite lists all modernize analyzers.
 export let suite: [&analysis::Analyzer] = [

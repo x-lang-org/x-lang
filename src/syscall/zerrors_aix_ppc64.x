@@ -2277,67 +2277,7 @@ export const SIGXCPU = 0x18 as Signal
 export const SIGXFSZ = 0x19 as Signal
 
 // Error table
-let errors: [string; 128] = [
-    "", "not owner", "no such file or directory", "no such process", "interrupted system call",
-    "I/O error", "no such device or address", "arg list too long", "exec format error",
-    "bad file number", "no child processes", "resource temporarily unavailable",
-    "not enough space", "permission denied", "bad address", "block device required",
-    "device busy", "file exists", "cross-device link", "no such device", "not a directory",
-    "is a directory", "invalid argument", "file table overflow", "too many open files",
-    "not a typewriter", "text file busy", "file too large", "no space left on device",
-    "illegal seek", "read-only file system", "too many links", "broken pipe",
-    "argument out of domain", "result too large", "no message of desired type",
-    "identifier removed", "channel number out of range", "level 2 not synchronized",
-    "level 3 halted", "level 3 reset", "link number out of range",
-    "protocol driver not attached", "no CSI structure available", "level 2 halted",
-    "deadlock condition if locked", "device not ready", "write-protected media",
-    "unformatted or incompatible media", "no locks available", "cannot Establish Connection",
-    "", "missing file or filesystem", "requests blocked by Administrator", "",
-    "operation now in progress", "operation already in progress",
-    "socket operation on non-socket", "destination address required", "message too long",
-    "protocol wrong type for socket", "protocol not available", "protocol not supported",
-    "socket type not supported", "operation not supported on socket",
-    "protocol family not supported", "addr family not supported by protocol",
-    "address already in use", "can't assign requested address", "network is down",
-    "network is unreachable", "network dropped connection on reset",
-    "software caused connection abort", "connection reset by peer",
-    "no buffer space available", "socket is already connected", "socket is not connected",
-    "can't send after socket shutdown", "connection timed out", "connection refused",
-    "host is down", "no route to host", "restart the system call", "too many processes",
-    "too many users", "too many levels of symbolic links", "file name too long", "",
-    "disk quota exceeded", "invalid file system control data detected", "for future use ", "",
-    "", "item is not local to host", "state not recoverable ", "previous owner died ", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "function not implemented",
-    "media surface error", "I/O completed, but needs relocation", "no attribute found",
-    "security Authentication Denied", "not a Trusted Program",
-    "too many references: can't splice", "invalid wide character",
-    "asynchronous I/O cancelled", "out of STREAMS resources", "system call timed out",
-    "next message has wrong type", "error in protocol", "no message on stream head read q",
-    "fd not associated with a stream", "unsupported attribute value",
-    "multihop is not allowed", "the server link has been severed",
-    "value too large to be stored in data type"
-]
+let errors = ([string; 128]) { "", "not owner", "no such file or directory", "no such process", "interrupted system call", "I/O error", "no such device or address", "arg list too long", "exec format error", "bad file number", "no child processes", "resource temporarily unavailable", "not enough space", "permission denied", "bad address", "block device required", "device busy", "file exists", "cross-device link", "no such device", "not a directory", "is a directory", "invalid argument", "file table overflow", "too many open files", "not a typewriter", "text file busy", "file too large", "no space left on device", "illegal seek", "read-only file system", "too many links", "broken pipe", "argument out of domain", "result too large", "no message of desired type", "identifier removed", "channel number out of range", "level 2 not synchronized", "level 3 halted", "level 3 reset", "link number out of range", "protocol driver not attached", "no CSI structure available", "level 2 halted", "deadlock condition if locked", "device not ready", "write-protected media", "unformatted or incompatible media", "no locks available", "cannot Establish Connection", "", "missing file or filesystem", "requests blocked by Administrator", "", "operation now in progress", "operation already in progress", "socket operation on non-socket", "destination address required", "message too long", "protocol wrong type for socket", "protocol not available", "protocol not supported", "socket type not supported", "operation not supported on socket", "protocol family not supported", "addr family not supported by protocol", "address already in use", "can't assign requested address", "network is down", "network is unreachable", "network dropped connection on reset", "software caused connection abort", "connection reset by peer", "no buffer space available", "socket is already connected", "socket is not connected", "can't send after socket shutdown", "connection timed out", "connection refused", "host is down", "no route to host", "restart the system call", "too many processes", "too many users", "too many levels of symbolic links", "file name too long", "", "disk quota exceeded", "invalid file system control data detected", "for future use ", "", "", "item is not local to host", "state not recoverable ", "previous owner died ", "", "", "", "", "", "", "", "", "", "", "", "", "", "function not implemented", "media surface error", "I/O completed, but needs relocation", "no attribute found", "security Authentication Denied", "not a Trusted Program", "too many references: can't splice", "invalid wide character", "asynchronous I/O cancelled", "out of STREAMS resources", "system call timed out", "next message has wrong type", "error in protocol", "no message on stream head read q", "fd not associated with a stream", "unsupported attribute value", "multihop is not allowed", "the server link has been severed", "value too large to be stored in data type" }
 
 // Signal table
-let signals: [string; 256] = [
-    "", "hangup", "interrupt", "quit", "illegal instruction", "trace/BPT trap",
-    "IOT/Abort trap", "EMT trap", "floating point exception", "killed", "bus error",
-    "segmentation fault", "bad system call", "broken pipe", "alarm clock", "terminated",
-    "urgent I/O condition", "stopped (signal)", "stopped", "continued", "child exited",
-    "stopped (tty input)", "stopped (tty output)", "I/O possible/complete",
-    "cputime limit exceeded", "filesize limit exceeded", "", "input device data",
-    "window size changes", "power-failure", "user defined signal 1", "user defined signal 2",
-    "profiling timer expired", "paging space low", "virtual timer expired", "signal 35",
-    "signal 36", "signal 37", "signal 38", "signal 39", "", "", "", "", "", "", "", "",
-    "signal 48", "signal 49", "", "", "", "", "", "", "", "", "signal 58",
-    "CPU Failure Predicted", "monitor mode granted", "monitor mode retracted",
-    "sound completed", "secure attention", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "signal 255"
-]
+let signals = ([string; 256]) { "", "hangup", "interrupt", "quit", "illegal instruction", "trace/BPT trap", "IOT/Abort trap", "EMT trap", "floating point exception", "killed", "bus error", "segmentation fault", "bad system call", "broken pipe", "alarm clock", "terminated", "urgent I/O condition", "stopped (signal)", "stopped", "continued", "child exited", "stopped (tty input)", "stopped (tty output)", "I/O possible/complete", "cputime limit exceeded", "filesize limit exceeded", "", "input device data", "window size changes", "power-failure", "user defined signal 1", "user defined signal 2", "profiling timer expired", "paging space low", "virtual timer expired", "signal 35", "signal 36", "signal 37", "signal 38", "signal 39", "", "", "", "", "", "", "", "", "signal 48", "signal 49", "", "", "", "", "", "", "", "", "signal 58", "CPU Failure Predicted", "monitor mode granted", "monitor mode retracted", "sound completed", "secure attention", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "signal 255" }

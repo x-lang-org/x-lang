@@ -20,9 +20,10 @@ function sehf1() -> integer {
 function sehf2() {
 }
 
+//go:linkname test_seh_lookup_function_entry runtime.TestSehLookupFunctionEntry
 export function test_seh_lookup_function_entry(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        t.common.skip("skipping amd64-only test")
+        t.skip("skipping amd64-only test")
     }
     let sehf1pc = abi::func_pcabi_internal(sehf1)
     let mutable fnwithframe: () -> unit = nil
@@ -45,16 +46,17 @@ export function test_seh_lookup_function_entry(mutable t: &testing::T) {
         let fn = windows::rtl_lookup_function_entry(tt.pc, &base, nil)
         if not tt.hasframe {
             if fn != nil {
-                t.common.errorf("%s: unexpected frame", tt.name)
+                t.errorf("%s: unexpected frame", tt.name)
             }
             continue
         }
         if fn == nil {
-            t.common.errorf("%s: missing frame", tt.name)
+            t.errorf("%s: missing frame", tt.name)
         }
     }
 }
 
+//go:linkname new_ctx runtime.newCtx
 //go:noinline
 function new_ctx() -> &windows::Context {
     let mutable ctx = windows::Context {}
@@ -64,6 +66,7 @@ function new_ctx() -> &windows::Context {
     return &ctx
 }
 
+//go:linkname seh_callers runtime.sehCallers
 function seh_callers() -> [uintptr] {
     let mutable ctx = new_ctx()
     let mutable pcs = ([uintptr])::with_length(15)
@@ -102,8 +105,9 @@ function sehf4(pan: boolean) -> [uintptr] {
     return pcs
 }
 
+//go:linkname test_seh_callers_equal runtime.testSehCallersEqual
 function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [string]) {
-    t.common.helper()
+    t.helper()
     let mutable got = ([string])::with_capacity(want.length())
     for pc in pcs {
         let mutable fn = runtime::func_for_pc(pc)
@@ -122,21 +126,23 @@ function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [s
         got = got.appending(name)
     }
     if not slices::equal(want, got) {
-        t.common.fatalf("wanted %v, got %v", want, got)
+        t.fatalf("wanted %v, got %v", want, got)
     }
 }
 
+//go:linkname test_seh_unwind runtime.TestSehUnwind
 export function test_seh_unwind(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        t.common.skip("skipping amd64-only test")
+        t.skip("skipping amd64-only test")
     }
     let pcs = sehf3(false)
     test_seh_callers_equal(t, pcs, ["runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwind"])
 }
 
+//go:linkname test_seh_unwind_panic runtime.TestSehUnwindPanic
 export function test_seh_unwind_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        t.common.skip("skipping amd64-only test")
+        t.skip("skipping amd64-only test")
     }
     let want = [
         "runtime_test.TestSehUnwindPanic.func1", "runtime.gopanic", "runtime_test.sehf4",
@@ -146,7 +152,7 @@ export function test_seh_unwind_panic(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let pcs = seh_callers()
@@ -155,9 +161,10 @@ export function test_seh_unwind_panic(mutable t: &testing::T) {
     sehf3(true)
 }
 
+//go:linkname test_seh_unwind_double_panic runtime.TestSehUnwindDoublePanic
 export function test_seh_unwind_double_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        t.common.skip("skipping amd64-only test")
+        t.skip("skipping amd64-only test")
     }
     let want = [
         "runtime_test.TestSehUnwindDoublePanic.func1.1", "runtime.gopanic",
@@ -167,29 +174,30 @@ export function test_seh_unwind_double_panic(mutable t: &testing::T) {
     defer function() {
         defer function() {
             if recover() == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
             let pcs = seh_callers()
             test_seh_callers_equal(t, pcs, want)
         }()
         if recover() == nil {
-            t.common.fatal("did not panic")
+            t.fatal("did not panic")
         }
         panic(2)
     }()
     panic(1)
 }
 
+//go:linkname test_seh_unwind_nil_pointer_panic runtime.TestSehUnwindNilPointerPanic
 export function test_seh_unwind_nil_pointer_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
-        t.common.skip("skipping amd64-only test")
+        t.skip("skipping amd64-only test")
     }
     let want = ["runtime_test.TestSehUnwindNilPointerPanic.func1", "runtime.gopanic", "runtime.sigpanic", "runtime_test.TestSehUnwindNilPointerPanic"]
     defer function() {
         {
             let r = recover()
             if r == nil {
-                t.common.fatal("did not panic")
+                t.fatal("did not panic")
             }
         }
         let pcs = seh_callers()
@@ -197,6 +205,6 @@ export function test_seh_unwind_nil_pointer_panic(mutable t: &testing::T) {
     }()
     let p: &integer = nil
     if *p == 3 {
-        t.common.fatal("did not see nil pointer panic")
+        t.fatal("did not see nil pointer panic")
     }
 }

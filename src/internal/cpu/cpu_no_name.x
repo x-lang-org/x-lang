@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_no_name.go
 module cpu
 
+import unsafe as _
+
+//go:linkname name internal/cpu.Name
 // name returns the CPU name given by the vendor
 // if it can be read directly from memory or by CPU instructions.
 // If the CPU name can not be determined an empty string is returned.

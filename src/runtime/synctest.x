@@ -129,9 +129,10 @@ function (bubble: &SynctestBubble).raceaddr() -> unsafe::Pointer {
     return bubble as unsafe::Pointer
 }
 
-let mutable bubble_gen = atomic::Uint64 {}
+//go:linkname bubble_gen runtime.bubbleGen
+let mutable bubble_gen: atomic::Uint64
 
-//go:linkname synctestRun internal/synctest.Run
+//go:linkname synctest_run internal/synctest.Run
 function synctest_run(mutable f: () -> unit) {
     let mutable gp = getg()
     if gp.bubble != nil {
@@ -221,7 +222,7 @@ function synctestidle_c(mutable gp: &G, _: unsafe::Pointer) -> boolean {
     return can_idle
 }
 
-//go:linkname synctestWait internal/synctest.Wait
+//go:linkname synctest_wait internal/synctest.Wait
 function synctest_wait() {
     let mutable gp = getg()
     if gp.bubble == nil {
@@ -258,7 +259,7 @@ function synctestwait_c(mutable gp: &G, _: unsafe::Pointer) -> boolean {
     return true
 }
 
-//go:linkname synctest_isInBubble internal/synctest.IsInBubble
+//go:linkname synctest_is_in_bubble internal/synctest.IsInBubble
 function synctest_is_in_bubble() -> boolean {
     return getg().bubble != nil
 }
@@ -280,7 +281,7 @@ function synctest_release(bubble: any) {
     (assert_as<&SynctestBubble>(bubble)).dec_active()
 }
 
-//go:linkname synctest_inBubble internal/synctest.inBubble
+//go:linkname synctest_in_bubble internal/synctest.inBubble
 function synctest_in_bubble(bubble: any, f: () -> unit) {
     let mutable gp = getg()
     if gp.bubble != nil {
@@ -306,6 +307,7 @@ const BUBBLE_ASSOC_CURRENT_BUBBLE = 1
 
 const BUBBLE_ASSOC_OTHER_BUBBLE = 2
 
+//go:linkname get_or_set_bubble_special runtime.getOrSetBubbleSpecial
 // get_or_set_bubble_special checks the special record for p's bubble membership.
 // If add is true and p is not associated with any bubble,
 // it adds a special record for p associating it with bubbleid.
@@ -363,7 +365,7 @@ function synctest_disassociate(p: unsafe::Pointer) {
 }
 
 // synctest_is_associated reports whether p is associated with the current bubble.
-//go:linkname synctest_isAssociated internal/synctest.isAssociated
+//go:linkname synctest_is_associated internal/synctest.isAssociated
 function synctest_is_associated(p: unsafe::Pointer) -> boolean {
     return get_or_set_bubble_special(p, getg().bubble.id, false) == BUBBLE_ASSOC_CURRENT_BUBBLE
 }

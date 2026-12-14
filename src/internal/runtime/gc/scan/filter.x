@@ -7,6 +7,7 @@ module scan
 
 import unsafe
 
+//go:linkname filter_nil internal/runtime/gc/scan.FilterNil
 // filter_nil packs non-nil (non-zero) values in bufp together
 // at the beginning of bufp, returning the length of the
 // packed buffer. It treats bufp as an array of size n.

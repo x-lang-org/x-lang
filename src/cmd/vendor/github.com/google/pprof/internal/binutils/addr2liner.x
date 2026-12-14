@@ -43,9 +43,9 @@ struct Addr2Liner {
 // process. It writes a line of input to the job, and reads its output
 // one line at a time.
 interface LineReaderWriter {
-    function write(_: string) -> Error
-    function read_line() -> (string, Error)
-    function close()
+    private function write(_: string) -> Error
+    private function read_line() -> (string, Error)
+    private function close()
 }
 
 struct Addr2LinerJob {

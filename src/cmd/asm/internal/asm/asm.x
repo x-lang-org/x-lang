@@ -20,7 +20,7 @@ import cmd.internal.obj.riscv
 import cmd.internal.obj.x86
 import cmd.internal.sys
 
-let mutable test_out: &strings::Builder = nil
+let mutable test_out: &strings::Builder
 
 // Parser.append adds the Prog to the end of the program-thus-far.
 // If doLabel is set, it also defines the labels collect for this Prog.
@@ -913,7 +913,7 @@ function symbol_name(addr: &obj::Addr) -> string {
     return "<erroneous symbol>"
 }
 
-let mutable empty_prog = obj::Prog {}
+let mutable empty_prog: obj::Prog
 
 // Parser.get_constant_pseudo checks that addr represents a plain constant and returns its value.
 function (mutable p: &Parser).get_constant_pseudo(pseudo: string, addr: &obj::Addr) -> int64 {

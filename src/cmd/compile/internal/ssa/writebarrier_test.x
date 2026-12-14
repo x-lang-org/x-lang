@@ -7,7 +7,9 @@ module ssa
 
 import cmd.compile.internal.types
 import testing
+import unsafe as _
 
+//go:linkname test_write_barrier_store_order cmd/compile/internal/ssa.TestWriteBarrierStoreOrder
 export function test_write_barrier_store_order(t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -17,6 +19,7 @@ export function test_write_barrier_store_order(t: &testing::T) {
     check_func(fun.f)
 }
 
+//go:linkname test_write_barrier_phi cmd/compile/internal/ssa.TestWriteBarrierPhi
 export function test_write_barrier_phi(t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr

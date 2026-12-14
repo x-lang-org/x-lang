@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/time/abs_test.go
 module time
 
+import unsafe as _
+
 interface TestingT {
     function error(args: [any]...)
     function errorf(format: string, args: [any]...)
@@ -21,6 +23,7 @@ interface TestingT {
     function skipf(format: string, args: [any]...)
 }
 
+//go:linkname internal_tests time.InternalTests
 export let internal_tests: [struct { export name: string, export test: (TestingT) -> unit }] = [
     struct { export name: string, export test: (TestingT) -> unit } { name: "AbsDaysSplit", test: test_abs_days_split },
     struct { export name: string, export test: (TestingT) -> unit } { name: "AbsYdaySplit", test: test_abs_yday_split },
@@ -30,6 +33,7 @@ export let internal_tests: [struct { export name: string, export test: (TestingT
     struct { export name: string, export test: (TestingT) -> unit } { name: "DaysBefore", test: test_days_before }
 ]
 
+//go:linkname test_abs_days_split time.testAbsDaysSplit
 function test_abs_days_split(t: TestingT) {
     let is_leap = function(year: uint64) -> boolean {
         return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
@@ -66,6 +70,7 @@ function test_abs_days_split(t: TestingT) {
     }
 }
 
+//go:linkname test_abs_yday_split time.testAbsYdaySplit
 function test_abs_yday_split(t: TestingT) {
     let ends = [31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31, 29]
     let mutable bad = 0
@@ -96,6 +101,7 @@ function test_abs_yday_split(t: TestingT) {
     }
 }
 
+//go:linkname test_abs_date time.testAbsDate
 function test_abs_date(t: TestingT) {
     let ends = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     let is_leap = function(year: integer) -> boolean {
@@ -153,6 +159,7 @@ function test_abs_date(t: TestingT) {
     }
 }
 
+//go:linkname test_date_to_abs_days time.testDateToAbsDays
 function test_date_to_abs_days(t: TestingT) {
     let is_leap = function(year: int64) -> boolean {
         return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
@@ -181,6 +188,7 @@ function test_date_to_abs_days(t: TestingT) {
     }
 }
 
+//go:linkname test_days_in time.testDaysIn
 function test_days_in(t: TestingT) {
     let is_leap = function(year: integer) -> boolean {
         return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
@@ -215,6 +223,7 @@ function test_days_in(t: TestingT) {
     }
 }
 
+//go:linkname test_days_before time.testDaysBefore
 function test_days_before(t: TestingT) {
     for (m, want) in [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365] {
         let d = days_before((m + 1) as Month)

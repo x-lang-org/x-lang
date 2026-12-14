@@ -15,7 +15,7 @@ import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typeparams"
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {
     name: "ifaceassert",
@@ -83,7 +83,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
             {
                 let mutable f = assertable_to(&free, v, t)
                 if f != nil {
-                    pass.reportf(target.pos(), "impossible type assertion: no type can implement both %v and %v (conflicting types for %v method)", v, t, f.object.name())
+                    pass.reportf(target.pos(), "impossible type assertion: no type can implement both %v and %v (conflicting types for %v method)", v, t, f.name())
                 }
             }
         }

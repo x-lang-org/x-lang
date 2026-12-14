@@ -49,74 +49,14 @@ function new_test_jar() -> &Jar {
     return jar
 }
 
-let has_dot_suffix_tests: [struct { s: string, suffix: string }; 59] = [
-    struct { s: string, suffix: string } { s: "", suffix: "" },
-    struct { s: string, suffix: string } { s: "", suffix: "." },
-    struct { s: string, suffix: string } { s: "", suffix: "x" },
-    struct { s: string, suffix: string } { s: ".", suffix: "" },
-    struct { s: string, suffix: string } { s: ".", suffix: "." },
-    struct { s: string, suffix: string } { s: ".", suffix: ".." },
-    struct { s: string, suffix: string } { s: ".", suffix: "x" },
-    struct { s: string, suffix: string } { s: ".", suffix: "x." },
-    struct { s: string, suffix: string } { s: ".", suffix: ".x" },
-    struct { s: string, suffix: string } { s: ".", suffix: ".x." },
-    struct { s: string, suffix: string } { s: "x", suffix: "" },
-    struct { s: string, suffix: string } { s: "x", suffix: "." },
-    struct { s: string, suffix: string } { s: "x", suffix: ".." },
-    struct { s: string, suffix: string } { s: "x", suffix: "x" },
-    struct { s: string, suffix: string } { s: "x", suffix: "x." },
-    struct { s: string, suffix: string } { s: "x", suffix: ".x" },
-    struct { s: string, suffix: string } { s: "x", suffix: ".x." },
-    struct { s: string, suffix: string } { s: ".x", suffix: "" },
-    struct { s: string, suffix: string } { s: ".x", suffix: "." },
-    struct { s: string, suffix: string } { s: ".x", suffix: ".." },
-    struct { s: string, suffix: string } { s: ".x", suffix: "x" },
-    struct { s: string, suffix: string } { s: ".x", suffix: "x." },
-    struct { s: string, suffix: string } { s: ".x", suffix: ".x" },
-    struct { s: string, suffix: string } { s: ".x", suffix: ".x." },
-    struct { s: string, suffix: string } { s: "x.", suffix: "" },
-    struct { s: string, suffix: string } { s: "x.", suffix: "." },
-    struct { s: string, suffix: string } { s: "x.", suffix: ".." },
-    struct { s: string, suffix: string } { s: "x.", suffix: "x" },
-    struct { s: string, suffix: string } { s: "x.", suffix: "x." },
-    struct { s: string, suffix: string } { s: "x.", suffix: ".x" },
-    struct { s: string, suffix: string } { s: "x.", suffix: ".x." },
-    struct { s: string, suffix: string } { s: "com", suffix: "" },
-    struct { s: string, suffix: string } { s: "com", suffix: "m" },
-    struct { s: string, suffix: string } { s: "com", suffix: "om" },
-    struct { s: string, suffix: string } { s: "com", suffix: "com" },
-    struct { s: string, suffix: string } { s: "com", suffix: ".com" },
-    struct { s: string, suffix: string } { s: "com", suffix: "x.com" },
-    struct { s: string, suffix: string } { s: "com", suffix: "xcom" },
-    struct { s: string, suffix: string } { s: "com", suffix: "xorg" },
-    struct { s: string, suffix: string } { s: "com", suffix: "org" },
-    struct { s: string, suffix: string } { s: "com", suffix: "rg" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "m" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "om" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: ".com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "o.com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "oo.com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "foo.com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: ".foo.com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "x.foo.com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "xfoo.com" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "xfoo.org" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "foo.org" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "oo.org" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "o.org" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: ".org" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "org" },
-    struct { s: string, suffix: string } { s: "foo.com", suffix: "rg" }
-]
+let has_dot_suffix_tests = ([struct { s: string, suffix: string }; 59]) { struct { s: string, suffix: string } { s: "", suffix: "" }, struct { s: string, suffix: string } { s: "", suffix: "." }, struct { s: string, suffix: string } { s: "", suffix: "x" }, struct { s: string, suffix: string } { s: ".", suffix: "" }, struct { s: string, suffix: string } { s: ".", suffix: "." }, struct { s: string, suffix: string } { s: ".", suffix: ".." }, struct { s: string, suffix: string } { s: ".", suffix: "x" }, struct { s: string, suffix: string } { s: ".", suffix: "x." }, struct { s: string, suffix: string } { s: ".", suffix: ".x" }, struct { s: string, suffix: string } { s: ".", suffix: ".x." }, struct { s: string, suffix: string } { s: "x", suffix: "" }, struct { s: string, suffix: string } { s: "x", suffix: "." }, struct { s: string, suffix: string } { s: "x", suffix: ".." }, struct { s: string, suffix: string } { s: "x", suffix: "x" }, struct { s: string, suffix: string } { s: "x", suffix: "x." }, struct { s: string, suffix: string } { s: "x", suffix: ".x" }, struct { s: string, suffix: string } { s: "x", suffix: ".x." }, struct { s: string, suffix: string } { s: ".x", suffix: "" }, struct { s: string, suffix: string } { s: ".x", suffix: "." }, struct { s: string, suffix: string } { s: ".x", suffix: ".." }, struct { s: string, suffix: string } { s: ".x", suffix: "x" }, struct { s: string, suffix: string } { s: ".x", suffix: "x." }, struct { s: string, suffix: string } { s: ".x", suffix: ".x" }, struct { s: string, suffix: string } { s: ".x", suffix: ".x." }, struct { s: string, suffix: string } { s: "x.", suffix: "" }, struct { s: string, suffix: string } { s: "x.", suffix: "." }, struct { s: string, suffix: string } { s: "x.", suffix: ".." }, struct { s: string, suffix: string } { s: "x.", suffix: "x" }, struct { s: string, suffix: string } { s: "x.", suffix: "x." }, struct { s: string, suffix: string } { s: "x.", suffix: ".x" }, struct { s: string, suffix: string } { s: "x.", suffix: ".x." }, struct { s: string, suffix: string } { s: "com", suffix: "" }, struct { s: string, suffix: string } { s: "com", suffix: "m" }, struct { s: string, suffix: string } { s: "com", suffix: "om" }, struct { s: string, suffix: string } { s: "com", suffix: "com" }, struct { s: string, suffix: string } { s: "com", suffix: ".com" }, struct { s: string, suffix: string } { s: "com", suffix: "x.com" }, struct { s: string, suffix: string } { s: "com", suffix: "xcom" }, struct { s: string, suffix: string } { s: "com", suffix: "xorg" }, struct { s: string, suffix: string } { s: "com", suffix: "org" }, struct { s: string, suffix: string } { s: "com", suffix: "rg" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "m" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "om" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: ".com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "o.com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "oo.com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "foo.com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: ".foo.com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "x.foo.com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "xfoo.com" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "xfoo.org" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "foo.org" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "oo.org" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "o.org" }, struct { s: string, suffix: string } { s: "foo.com", suffix: ".org" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "org" }, struct { s: string, suffix: string } { s: "foo.com", suffix: "rg" } }
 
 export function test_has_dot_suffix(mutable t: &testing::T) {
     for tc in has_dot_suffix_tests {
         let got = has_dot_suffix(tc.s, tc.suffix)
         let want = strings::has_suffix(tc.s, "." + tc.suffix)
         if got != want {
-            t.common.errorf("s=%q, suffix=%q: got %v, want %v", tc.s, tc.suffix, got, want)
+            t.errorf("s=%q, suffix=%q: got %v, want %v", tc.s, tc.suffix, got, want)
         }
     }
 }
@@ -148,16 +88,16 @@ export function test_canonical_host(mutable t: &testing::T) {
         let (got, err) = canonical_host(h)
         if want == "error" {
             if err == nil {
-                t.common.errorf("%q: got %q and nil error, want non-nil", h, got)
+                t.errorf("%q: got %q and nil error, want non-nil", h, got)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("%q: %v", h, err)
+            t.errorf("%q: %v", h, err)
             continue
         }
         if got != want {
-            t.common.errorf("%q: got %q, want %q", h, got, want)
+            t.errorf("%q: got %q, want %q", h, got, want)
             continue
         }
     }
@@ -177,7 +117,7 @@ export function test_has_port(mutable t: &testing::T) {
         {
             let got = has_port(host)
             if got != want {
-                t.common.errorf("%q: got %t, want %t", host, got, want)
+                t.errorf("%q: got %t, want %t", host, got, want)
             }
         }
     }
@@ -210,7 +150,7 @@ export function test_jar_key(mutable t: &testing::T) {
         {
             let got = jar_key(host, TestPSL {})
             if got != want {
-                t.common.errorf("%q: got %q, want %q", host, got, want)
+                t.errorf("%q: got %q, want %q", host, got, want)
             }
         }
     }
@@ -241,7 +181,7 @@ export function test_jar_key_nil_psl(mutable t: &testing::T) {
         {
             let got = jar_key(host, nil)
             if got != want {
-                t.common.errorf("%q: got %q, want %q", host, got, want)
+                t.errorf("%q: got %q, want %q", host, got, want)
             }
         }
     }
@@ -263,7 +203,7 @@ export function test_is_ip(mutable t: &testing::T) {
         {
             let got = is_ip(host)
             if got != want {
-                t.common.errorf("%q: got %t, want %t", host, got, want)
+                t.errorf("%q: got %t, want %t", host, got, want)
             }
         }
     }
@@ -289,13 +229,13 @@ export function test_default_path(mutable t: &testing::T) {
         {
             let got = default_path(path)
             if got != want {
-                t.common.errorf("%q: got %q, want %q", path, got, want)
+                t.errorf("%q: got %q, want %q", path, got, want)
             }
         }
     }
 }
 
-let domain_and_type_tests: [struct { host: string, domain: string, want_domain: string, want_host_only: boolean, want_err: Error }; 25] = [struct { host: string, domain: string, want_domain: string, want_host_only: boolean, want_err: Error } {
+let domain_and_type_tests = ([struct { host: string, domain: string, want_domain: string, want_host_only: boolean, want_err: Error }; 25]) { struct { host: string, domain: string, want_domain: string, want_host_only: boolean, want_err: Error } {
     host: "www.example.com",
     domain: "",
     want_domain: "www.example.com",
@@ -445,21 +385,21 @@ let domain_and_type_tests: [struct { host: string, domain: string, want_domain: 
     want_domain: "co.uk",
     want_host_only: true,
     want_err: nil,
-}]
+} }
 
 export function test_domain_and_type(mutable t: &testing::T) {
     let mutable jar = new_test_jar()
     for tc in domain_and_type_tests {
         let (domain, host_only, err) = jar.domain_and_type(tc.host, tc.domain)
         if err != tc.want_err {
-            t.common.errorf("%q/%q: got %q error, want %v", tc.host, tc.domain, err, tc.want_err)
+            t.errorf("%q/%q: got %q error, want %v", tc.host, tc.domain, err, tc.want_err)
             continue
         }
         if err != nil {
             continue
         }
         if domain != tc.want_domain or host_only != tc.want_host_only {
-            t.common.errorf("%q/%q: got %q/%t want %q/%t", tc.host, tc.domain, domain, host_only, tc.want_domain, tc.want_host_only)
+            t.errorf("%q/%q: got %q/%t want %q/%t", tc.host, tc.domain, domain, host_only, tc.want_domain, tc.want_host_only)
         }
     }
 }
@@ -530,7 +470,7 @@ function (test: JarTest).run(mutable t: &testing::T, mutable jar: &Jar) {
     slices::sort(cs)
     let got = strings::join(cs, " ")
     if got != test.content {
-        t.common.errorf("Test %q Content\ngot  %q\nwant %q", test.description, got, test.content)
+        t.errorf("Test %q Content\ngot  %q\nwant %q", test.description, got, test.content)
     }
     for (i, query) in test.queries {
         now = now.add(1001 * time::MILLISECOND)
@@ -541,7 +481,7 @@ function (test: JarTest).run(mutable t: &testing::T, mutable jar: &Jar) {
         {
             let got = strings::join(s, " ")
             if got != query.want {
-                t.common.errorf("Test %q #%d\ngot  %q\nwant %q", test.description, i, got, query.want)
+                t.errorf("Test %q #%d\ngot  %q\nwant %q", test.description, i, got, query.want)
             }
         }
     }
@@ -549,7 +489,7 @@ function (test: JarTest).run(mutable t: &testing::T, mutable jar: &Jar) {
 
 // basics_tests contains fundamental tests. Each jarTest has to be performed on
 // a fresh, empty Jar.
-let basics_tests: [JarTest; 20] = [JarTest {
+let basics_tests = ([JarTest; 20]) { JarTest {
     description: "Retrieval of a plain host cookie.",
     from_url: "http://www.host.test/",
     set_cookies: ["A=a"],
@@ -752,7 +692,7 @@ let basics_tests: [JarTest; 20] = [JarTest {
     set_cookies: ["cookie-1=\"quoted\"", "cookie-2=\"quoted with spaces\"", "cookie-3=\"quoted,with,commas\"", "cookie-4= ,"],
     content: "cookie-1=\"quoted\" cookie-2=\"quoted with spaces\" cookie-3=\"quoted,with,commas\" cookie-4=\" ,\"",
     queries: [Query { to_url: "http://www.host.test", want: "cookie-1=\"quoted\" cookie-2=\"quoted with spaces\" cookie-3=\"quoted,with,commas\" cookie-4=\" ,\"" }],
-}]
+} }
 
 export function test_basics(t: &testing::T) {
     for test in basics_tests {
@@ -763,7 +703,7 @@ export function test_basics(t: &testing::T) {
 
 // update_and_delete_tests contains jarTests which must be performed on the same
 // Jar.
-let update_and_delete_tests: [JarTest; 12] = [JarTest {
+let update_and_delete_tests = ([JarTest; 12]) { JarTest {
     description: "Set initial cookies.",
     from_url: "http://www.host.test",
     set_cookies: ["a=1", "b=2; secure", "c=3; httponly", "d=4; secure; httponly"],
@@ -835,7 +775,7 @@ let update_and_delete_tests: [JarTest; 12] = [JarTest {
     set_cookies: ["A=; domain=google.com; max-age=-1", "A=; path=/foo; domain=google.com; max-age=-1"],
     content: "A=1 A=2",
     queries: [Query { to_url: "http://www.host.test/foo", want: "A=2 A=1" }, Query { to_url: "http://www.google.com/foo", want: "" }],
-}]
+} }
 
 export function test_update_and_delete(t: &testing::T) {
     let jar = new_test_jar()
@@ -866,7 +806,7 @@ export function test_expiration(t: &testing::T) {
 
 // chromium_basics_tests contains fundamental tests. Each jarTest has to be
 // performed on a fresh, empty Jar.
-let chromium_basics_tests: [JarTest; 18] = [JarTest {
+let chromium_basics_tests = ([JarTest; 18]) { JarTest {
     description: "DomainWithTrailingDotTest.",
     from_url: "http://www.google.com/",
     set_cookies: ["a=1; domain=.www.google.com.", "b=2; domain=.www.google.com.."],
@@ -991,7 +931,7 @@ let chromium_basics_tests: [JarTest; 18] = [JarTest {
         Query { to_url: "http://www.google.izzle/weehee", want: "" },
         Query { to_url: "http://www.google.izzle/", want: "" }
     ],
-}]
+} }
 
 export function test_chromium_basics(t: &testing::T) {
     for test in chromium_basics_tests {
@@ -1002,7 +942,7 @@ export function test_chromium_basics(t: &testing::T) {
 
 // chromium_domain_tests contains jarTests which must be executed all on the
 // same Jar.
-let chromium_domain_tests: [JarTest; 7] = [JarTest {
+let chromium_domain_tests = ([JarTest; 7]) { JarTest {
     description: "Fill #1.",
     from_url: "http://www.google.izzle",
     set_cookies: ["A=B"],
@@ -1044,7 +984,7 @@ let chromium_domain_tests: [JarTest; 7] = [JarTest {
     set_cookies: [],
     content: "A=B C=D E=F G=H",
     queries: [Query { to_url: "http://www.google.izzle", want: "A=B C=D E=F G=H" }],
-}]
+} }
 
 export function test_chromium_domain(t: &testing::T) {
     let jar = new_test_jar()
@@ -1054,7 +994,7 @@ export function test_chromium_domain(t: &testing::T) {
 }
 
 // chromium_deletion_tests must be performed all on the same Jar.
-let chromium_deletion_tests: [JarTest; 8] = [JarTest {
+let chromium_deletion_tests = ([JarTest; 8]) { JarTest {
     description: "Create session cookie a1.",
     from_url: "http://www.google.com",
     set_cookies: ["a=1"],
@@ -1102,7 +1042,7 @@ let chromium_deletion_tests: [JarTest; 8] = [JarTest {
     set_cookies: ["d=4; " + expires_in(-10)],
     content: "",
     queries: [Query { to_url: "http://www.google.com", want: "" }],
-}]
+} }
 
 export function test_chromium_deletion(t: &testing::T) {
     let jar = new_test_jar()
@@ -1113,7 +1053,7 @@ export function test_chromium_deletion(t: &testing::T) {
 
 // domain_handling_tests tests and documents the rules for domain handling.
 // Each test must be performed on an empty new Jar.
-let domain_handling_tests: [JarTest; 11] = [JarTest {
+let domain_handling_tests = ([JarTest; 11]) { JarTest {
     description: "Host cookie",
     from_url: "http://www.host.test",
     set_cookies: ["a=1"],
@@ -1247,7 +1187,7 @@ let domain_handling_tests: [JarTest; 11] = [JarTest {
         Query { to_url: "http://foo.some.co.uk", want: "" },
         Query { to_url: "http://any.uk", want: "" }
     ],
-}]
+} }
 
 export function test_domain_handling(t: &testing::T) {
     for test in domain_handling_tests {
@@ -1257,21 +1197,21 @@ export function test_domain_handling(t: &testing::T) {
 }
 
 export function test_issue19384(mutable t: &testing::T) {
-    let cookies: [&http::Cookie] = [&http::Cookie { "name", "value" }]
+    let cookies: [&http::Cookie] = [&http::Cookie { name: "name", value: "value" }]
     for host in ["", ".", "..", "..."] {
         let (mutable jar, _) = new(nil)
         let u = &url::URL { scheme: "http", host: host, path: "/" }
         {
             let got = jar.cookies(u)
             if got.length() != 0 {
-                t.common.errorf("host %q, got %v", host, got)
+                t.errorf("host %q, got %v", host, got)
             }
         }
         jar.set_cookies(u, cookies)
         {
             let got = jar.cookies(u)
             if got.length() != 1 or got[0].value != "value" {
-                t.common.errorf("host %q, got %v", host, got)
+                t.errorf("host %q, got %v", host, got)
             }
         }
     }

@@ -13,7 +13,7 @@ import sync
 import sync.atomic
 import unsafe as _
 
-let mutable tracing = TraceMultiplexer {}
+let mutable tracing: TraceMultiplexer
 
 struct TraceMultiplexer {
     export mutex: sync::Mutex,

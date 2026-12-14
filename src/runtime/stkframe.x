@@ -32,8 +32,8 @@ struct ReflectMethodValue {
 
 // Stkframe.arg_bytes returns the argument frame size for a call to frame.fn.
 function (mutable frame: &Stkframe).arg_bytes() -> uintptr {
-    if frame.fn.func.args != abi::ARGS_SIZE_UNKNOWN {
-        return frame.fn.func.args as uintptr
+    if frame.fn.func_field.args != abi::ARGS_SIZE_UNKNOWN {
+        return frame.fn.func_field.args as uintptr
     }
     let (arg_map, _) = frame.arg_map_internal()
     return (arg_map.n as uintptr) * goarch::PTR_SIZE
@@ -52,8 +52,8 @@ function (frame: &Stkframe).arg_map_internal() -> (Bitvector, boolean) {
     let mutable arg_map = Bitvector {}
     let mutable has_reflect_stack_obj: boolean = false
     let f = frame.fn
-    if f.func.args != abi::ARGS_SIZE_UNKNOWN {
-        arg_map.n = f.func.args / goarch::PTR_SIZE
+    if f.func_field.args != abi::ARGS_SIZE_UNKNOWN {
+        arg_map.n = f.func_field.args / goarch::PTR_SIZE
         return (arg_map, has_reflect_stack_obj)
     }
     when funcname(f) is {
@@ -170,7 +170,8 @@ function (mutable frame: &Stkframe).get_stack_map(debug: boolean) -> (Bitvector,
     return (locals, args, objs)
 }
 
-let mutable method_value_call_frame_objs: [StackObjectRecord; 1] = ([StackObjectRecord; 1])::zero()
+//go:linkname method_value_call_frame_objs runtime.methodValueCallFrameObjs
+let mutable method_value_call_frame_objs: [StackObjectRecord; 1]
 
 function stkobjinit() {
     let mutable abi_reg_args_eface: any = abi::RegArgs {}

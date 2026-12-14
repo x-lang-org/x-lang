@@ -35,7 +35,7 @@ let mutable objdump_output_function_llvm = regexp::must_compile("^([[:xdigit:]]+
 
 function find_symbols(syms: [byte], file: string, r: &regexp::Regexp, address: uint64) -> ([&plugin::Sym], Error) {
     let mutable symbols: [&plugin::Sym] = nil
-    let mutable names = []
+    let mutable names: [string] = []
     let mutable start = 0 as uint64
     let buf = bytes::new_buffer(syms)
     loop {

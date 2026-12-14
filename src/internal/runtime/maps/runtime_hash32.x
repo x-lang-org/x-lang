@@ -10,6 +10,7 @@ module maps
 
 import unsafe
 
+//go:linkname mem_hash32_fallback internal/runtime/maps.memHash32Fallback
 function mem_hash32_fallback(k: uint32, seed: uintptr) -> uintptr {
     let (mutable a, mutable b) = mix32(seed as uint32, (4 ^ hashkey[0]) as uint32)
     a ^= k
@@ -19,6 +20,7 @@ function mem_hash32_fallback(k: uint32, seed: uintptr) -> uintptr {
     return (a ^ b) as uintptr
 }
 
+//go:linkname mem_hash64_fallback internal/runtime/maps.memHash64Fallback
 function mem_hash64_fallback(k: uint64, seed: uintptr) -> uintptr {
     let (mutable a, mutable b) = mix32(seed as uint32, (8 ^ hashkey[0]) as uint32)
     a ^= k as uint32
@@ -28,6 +30,7 @@ function mem_hash64_fallback(k: uint64, seed: uintptr) -> uintptr {
     return (a ^ b) as uintptr
 }
 
+//go:linkname mem_hash_fallback internal/runtime/maps.memHashFallback
 function mem_hash_fallback(mutable p: unsafe::Pointer, seed: uintptr, mutable s: uintptr) -> uintptr {
     let (mutable a, mutable b) = mix32(seed as uint32, (s ^ hashkey[0]) as uint32)
     if s == 0 {

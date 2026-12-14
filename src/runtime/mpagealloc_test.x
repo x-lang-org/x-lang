@@ -9,15 +9,17 @@ import fmt
 import internal.goos
 import runtime as .
 import testing
+import unsafe as _
 
+//go:linkname check_page_alloc runtime.checkPageAlloc
 function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAlloc) {
     let (want_start, want_end) = want.bounds()
     let (got_start, got_end) = got.bounds()
     if got_start != want_start {
-        t.common.fatalf("start values not equal: got %d, want %d", got_start, want_start)
+        t.fatalf("start values not equal: got %d, want %d", got_start, want_start)
     }
     if got_end != want_end {
-        t.common.fatalf("end values not equal: got %d, want %d", got_end, want_end)
+        t.fatalf("end values not equal: got %d, want %d", got_end, want_end)
     }
     {
         let mutable i = got_start
@@ -29,22 +31,23 @@ function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAl
                 continue
             }
             if (gb == nil and wb != nil) or (gb != nil and wb == nil) {
-                t.common.errorf("chunk %d nilness mismatch", i)
+                t.errorf("chunk %d nilness mismatch", i)
             }
             if not check_palloc_bits(t, gb.palloc_bits(), wb.palloc_bits()) {
-                t.common.logf("in chunk %d (mallocBits)", i)
+                t.logf("in chunk %d (mallocBits)", i)
             }
             if not check_palloc_bits(t, gb.scavenged(), wb.scavenged()) {
-                t.common.logf("in chunk %d (scavenged)", i)
+                t.logf("in chunk %d (scavenged)", i)
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_page_alloc_grow runtime.TestPageAllocGrow
 export function test_page_alloc_grow(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     struct Test {
         chunks: [ChunkIdx],
@@ -117,33 +120,34 @@ export function test_page_alloc_grow(mutable t: &testing::T) {
             let got = b.in_use()
             let want = v.in_use
             if got.length() != want.length() {
-                t.common.fail()
+                t.fail()
             } else {
                 for i in 0..<want.length() {
                     if not want[i].equals(got[i]) {
-                        t.common.fail()
+                        t.fail()
                         break
                     }
                 }
             }
-            if t.common.failed() {
-                t.common.logf("found inUse mismatch")
-                t.common.logf("got:")
+            if t.failed() {
+                t.logf("found inUse mismatch")
+                t.logf("got:")
                 for (i, r) in got {
-                    t.common.logf("\t#%d [0x%x, 0x%x)", i, r.base(), r.limit())
+                    t.logf("\t#%d [0x%x, 0x%x)", i, r.base(), r.limit())
                 }
-                t.common.logf("want:")
+                t.logf("want:")
                 for (i, r) in want {
-                    t.common.logf("\t#%d [0x%x, 0x%x)", i, r.base(), r.limit())
+                    t.logf("\t#%d [0x%x, 0x%x)", i, r.base(), r.limit())
                 }
             }
         })
     }
 }
 
+//go:linkname test_page_alloc_alloc runtime.TestPageAllocAlloc
 export function test_page_alloc_alloc(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     struct Hit {
         npages: uintptr,
@@ -410,10 +414,10 @@ export function test_page_alloc_alloc(mutable t: &testing::T) {
             for (iter, i) in v.hits {
                 let (a, s) = b.alloc(i.npages)
                 if a != i.base {
-                    t.common.fatalf("bad alloc #%d: want base 0x%x, got 0x%x", iter + 1, i.base, a)
+                    t.fatalf("bad alloc #%d: want base 0x%x, got 0x%x", iter + 1, i.base, a)
                 }
                 if s != i.scav {
-                    t.common.fatalf("bad alloc #%d: want scav %d, got %d", iter + 1, i.scav, s)
+                    t.fatalf("bad alloc #%d: want scav %d, got %d", iter + 1, i.scav, s)
                 }
             }
             let want = new_page_alloc(v.after, v.scav)
@@ -423,9 +427,10 @@ export function test_page_alloc_alloc(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_page_alloc_exhaust runtime.TestPageAllocExhaust
 export function test_page_alloc_exhaust(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     for npages in [1, 2, 3, 4, 5, 8, 16, 64, 1024, 1025, 2048, 2049] {
         t.run(fmt::sprintf("%d", npages), function(mutable t: &testing::T) {
@@ -447,7 +452,7 @@ export function test_page_alloc_exhaust(mutable t: &testing::T) {
                     {
                         let (a, _) = b.alloc(npages)
                         if a != addr {
-                            t.common.fatalf("bad alloc #%d: want 0x%x, got 0x%x", i + 1, addr, a)
+                            t.fatalf("bad alloc #%d: want 0x%x, got 0x%x", i + 1, addr, a)
                         }
                     }
                     i += 1
@@ -456,7 +461,7 @@ export function test_page_alloc_exhaust(mutable t: &testing::T) {
             {
                 let (a, _) = b.alloc(npages)
                 if a != 0 {
-                    t.common.fatalf("bad alloc #%d: want 0, got 0x%x", n_alloc, a)
+                    t.fatalf("bad alloc #%d: want 0, got 0x%x", n_alloc, a)
                 }
             }
             let mutable alloc_pages = n_alloc * (npages as integer)
@@ -483,9 +488,10 @@ export function test_page_alloc_exhaust(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_page_alloc_free runtime.TestPageAllocFree
 export function test_page_alloc_free(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     struct Test {
         before: {ChunkIdx: [BitRange]},
@@ -633,9 +639,10 @@ export function test_page_alloc_free(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_page_alloc_alloc_and_free runtime.TestPageAllocAllocAndFree
 export function test_page_alloc_alloc_and_free(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
-        t.common.skip("skipping because virtual memory is limited; see #36210")
+        t.skip("skipping because virtual memory is limited; see #36210")
     }
     struct Hit {
         alloc: boolean,
@@ -671,7 +678,7 @@ export function test_page_alloc_alloc_and_free(mutable t: &testing::T) {
                     {
                         let (a, _) = b.alloc(i.npages)
                         if a != i.base {
-                            t.common.fatalf("bad alloc #%d: want 0x%x, got 0x%x", iter + 1, i.base, a)
+                            t.fatalf("bad alloc #%d: want 0x%x, got 0x%x", iter + 1, i.base, a)
                         }
                     }
                 } else {

@@ -366,7 +366,7 @@ export function (r: &ChecksumReader).close() -> Error {
 // File.find_body_offset does the minimum work to verify the file has a header
 // and returns the file body offset.
 function (f: &File).find_body_offset() -> (int64, Error) {
-    let buf: [byte; 30] = ([byte; 30])::zero()
+    let buf: [byte; FILE_HEADER_LEN] = ([byte; 30])::zero()
     {
         let (_, err) = f.zipr.read_at(buf[..], f.header_offset)
         if err != nil {
@@ -390,7 +390,7 @@ function (f: &File).find_body_offset() -> (int64, Error) {
 // It returns io.ErrUnexpectedEOF if it cannot read a complete header,
 // and ErrFormat if it doesn't find a valid header signature.
 function read_directory_header(mutable f: &File, r: io::Reader) -> Error {
-    let buf: [byte; 46] = ([byte; 46])::zero()
+    let buf: [byte; DIRECTORY_HEADER_LEN] = ([byte; 46])::zero()
     {
         let (_, err) = io::read_full(r, buf[..])
         if err != nil {
@@ -527,7 +527,7 @@ function read_directory_header(mutable f: &File, r: io::Reader) -> Error {
 }
 
 function read_data_descriptor(r: io::Reader, f: &File) -> Error {
-    let buf: [byte; 16] = ([byte; 16])::zero()
+    let buf: [byte; DATA_DESCRIPTOR_LEN] = ([byte; 16])::zero()
     {
         let (_, err) = io::read_full(r, buf[..<4])
         if err != nil {

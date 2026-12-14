@@ -29,7 +29,7 @@ const UIR_VERSION = pkgbits::V6
 // local_pkg_reader holds the package reader used for reading the local
 // package. It exists so the unified IR linker can refer back to it
 // later.
-let mutable local_pkg_reader: &PkgReader = nil
+let mutable local_pkg_reader: &PkgReader
 
 // lookup_func returns the ir.Func for an arbitrary full symbol name if
 // that function exists in the set of available export data.
@@ -82,7 +82,7 @@ function lookup_function(mutable pkg: &types::Pkg, sym_name: string) -> (&ir::Fu
         return (nil, fmt::errorf("func sym %v lookup error: %w", sym, err))
     }
     let mutable name = assert_as<&ir::Name>(node)
-    if name.mini_expr.mini_node.op() != ir::ONAME or name.class != ir::PFUNC {
+    if name.op() != ir::ONAME or name.class != ir::PFUNC {
         return (nil, fmt::errorf("func sym %v refers to non-function name: %v", sym, name))
     }
     return (name.func, nil)
@@ -103,16 +103,16 @@ function lookup_method(pkg: &types::Pkg, sym_name: string) -> (&ir::Func, Error)
         return (nil, fmt::errorf("func sym %v lookup error: %w", typ, err))
     }
     let mutable name = assert_as<&ir::Name>(node)
-    if name.mini_expr.mini_node.op() != ir::OTYPE {
+    if name.op() != ir::OTYPE {
         return (nil, fmt::errorf("type sym %v refers to non-type name: %v", typ, name))
     }
     if name.alias() {
         return (nil, fmt::errorf("type sym %v refers to alias", typ))
     }
-    if name.mini_expr.type().is_interface() {
+    if name.type().is_interface() {
         return (nil, fmt::errorf("type sym %v refers to interface type", typ))
     }
-    for m in name.mini_expr.type().methods() {
+    for m in name.type().methods() {
         if m.sym == meth {
             let fn = (assert_as<&ir::Name>(m.nname)).func
             return (fn, nil)
@@ -162,8 +162,8 @@ function unified(m: PosMap, noders: [&Noder]) {
     r.pkg_init(types::local_pkg, target)
     read_bodies(target, false, nil)
     for fn in target.funcs {
-        if fn.mini_node.typecheck() == 0 {
-            base::fatalf_at(fn.mini_node.pos(), "missed typecheck: %v", fn)
+        if fn.typecheck() == 0 {
+            base::fatalf_at(fn.pos(), "missed typecheck: %v", fn)
         }
         if fn.body.length() != 0 {
             {

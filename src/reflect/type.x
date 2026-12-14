@@ -75,8 +75,8 @@ export interface Type {
     function overflow_uint(x: uint64) -> boolean
     function can_seq() -> boolean
     function can_seq2() -> boolean
-    function common() -> &abi::Type
-    function uncommon() -> &UncommonType
+    private function common() -> &abi::Type
+    private function uncommon() -> &UncommonType
 }
 
 // A Kind represents the specific kind of type that a `Type` represents.
@@ -394,10 +394,12 @@ function (mutable t: &InterfaceType).name_off(off: ANameOff) -> abi::Name {
     return to_r_type(&t.interface_type.type).name_off(off)
 }
 
+//go:linkname name_off_for reflect.nameOffFor
 function name_off_for(t: &abi::Type, off: ANameOff) -> abi::Name {
     return to_r_type(t).name_off(off)
 }
 
+//go:linkname type_off_for reflect.typeOffFor
 function type_off_for(t: &abi::Type, off: ATypeOff) -> &abi::Type {
     return to_r_type(t).type_off(off)
 }
@@ -716,6 +718,7 @@ export function (self_recv: &StructType).uncommon() -> &abi::UncommonType {
     return self_recv.struct_type.type.uncommon()
 }
 
+//go:linkname pkg_path reflect.pkgPath
 function pkg_path(n: abi::Name) -> string {
     if n.bytes == nil or *n.data_checked(0, "name flag field") & (1 << 2) == 0 {
         return ""
@@ -732,6 +735,7 @@ function pkg_path(n: abi::Name) -> string {
     return pkg_path_name.name()
 }
 
+//go:linkname new_name reflect.newName
 function new_name(n: string, tag: string, exported: boolean, embedded: boolean) -> abi::Name {
     return abi::new_name(n, tag, exported, embedded)
 }
@@ -758,24 +762,28 @@ export function (k: Kind).string() -> string {
     return "kind" + strconv::itoa(k as integer)
 }
 
+//go:linkname kind_names reflect.kindNames
 let kind_names = [
     "invalid", "bool", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16",
     "uint32", "uint64", "uintptr", "float32", "float64", "complex64", "complex128", "array",
     "chan", "func", "interface", "map", "ptr", "slice", "string", "struct", "unsafe.Pointer"
 ]
 
+//go:linkname resolve_name_off reflect.resolveNameOff
 // resolve_name_off resolves a name offset from a base pointer.
 // The (*rtype).nameOff method is a convenience wrapper for this function.
 // Implemented in the runtime package.
 //go:noescape
 extern function resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) -> unsafe::Pointer
 
+//go:linkname resolve_type_off reflect.resolveTypeOff
 // resolve_type_off resolves an *rtype offset from a base type.
 // The (*rtype).typeOff method is a convenience wrapper for this function.
 // Implemented in the runtime package.
 //go:noescape
 extern function resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer
 
+//go:linkname resolve_text_off reflect.resolveTextOff
 // resolve_text_off resolves a function pointer offset from a base type.
 // The (*rtype).textOff method is a convenience wrapper for this function.
 // Implemented in the runtime package.
@@ -791,22 +799,25 @@ extern function resolve_text_off(rtype: unsafe::Pointer, off: int32) -> unsafe::
 // - github.com/goplus/reflectx
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname addReflectOff
+//go:linkname add_reflect_off reflect.addReflectOff
 //go:noescape
 extern function add_reflect_off(ptr: unsafe::Pointer) -> int32
 
+//go:linkname resolve_reflect_name reflect.resolveReflectName
 // resolve_reflect_name adds a name to the reflection lookup map in the runtime.
 // It returns a new nameOff that can be used to refer to the pointer.
 function resolve_reflect_name(n: abi::Name) -> ANameOff {
     return add_reflect_off(n.bytes as unsafe::Pointer) as ANameOff
 }
 
+//go:linkname resolve_reflect_type reflect.resolveReflectType
 // resolve_reflect_type adds a *rtype to the reflection lookup map in the runtime.
 // It returns a new typeOff that can be used to refer to the pointer.
 function resolve_reflect_type(t: &abi::Type) -> ATypeOff {
     return add_reflect_off(t as unsafe::Pointer) as ATypeOff
 }
 
+//go:linkname resolve_reflect_text reflect.resolveReflectText
 // resolve_reflect_text adds a function pointer to the reflection lookup map in
 // the runtime. It returns a new textOff that can be used to refer to the
 // pointer.
@@ -826,6 +837,7 @@ function (t: &Rtype).text_off(off: ATextOff) -> unsafe::Pointer {
     return resolve_text_off(t as unsafe::Pointer, off as int32)
 }
 
+//go:linkname text_off_for reflect.textOffFor
 function text_off_for(t: &abi::Type, off: ATextOff) -> unsafe::Pointer {
     return to_r_type(t).text_off(off)
 }
@@ -952,6 +964,7 @@ export function (mutable t: &Rtype).pkg_path() -> string {
     return t.name_off(ut.pkg_path).name()
 }
 
+//go:linkname pkg_path_for reflect.pkgPathFor
 function pkg_path_for(t: &abi::Type) -> string {
     return to_r_type(t).pkg_path()
 }
@@ -977,6 +990,7 @@ export function (mutable t: &Rtype).name() -> string {
     return s[i + 1..]
 }
 
+//go:linkname name_for reflect.nameFor
 function name_for(t: &abi::Type) -> string {
     return to_r_type(t).name()
 }
@@ -989,6 +1003,7 @@ export function (mutable t: &Rtype).chan_dir() -> ChanDir {
     return tt.dir as ChanDir
 }
 
+//go:linkname to_r_type reflect.toRType
 function to_r_type(t: &abi::Type) -> &Rtype {
     return t as unsafe::Pointer as &Rtype
 }
@@ -1173,6 +1188,7 @@ export function (mutable t: &Rtype).can_seq2() -> boolean {
     return false
 }
 
+//go:linkname can_range_func reflect.canRangeFunc
 function can_range_func(mutable t: &abi::Type, seq: uint16) -> boolean {
     if t.kind() != abi::FUNC {
         return false
@@ -1251,7 +1267,7 @@ export function (mutable t: &Rtype).outs() -> iter::Seq<Type> {
 // - github.com/vmware/govmomi
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname add
+//go:linkname add reflect.add
 function add(p: unsafe::Pointer, x: uintptr, why_safe: string) -> unsafe::Pointer {
     return ((p as uintptr) + x) as unsafe::Pointer
 }
@@ -1432,7 +1448,7 @@ export function (mutable t: &StructType).field(i: integer) -> StructField {
 // get_staticuint64s returns a pointer to an array of 256 uint64 values,
 // defined in the runtime package in read-only memory.
 // staticuint64s[0] == 0, staticuint64s[1] == 1, and so forth.
-//go:linkname getStaticuint64s runtime.getStaticuint64s
+//go:linkname get_staticuint64s runtime.getStaticuint64s
 extern function get_staticuint64s() -> &[uint64; 256]
 
 // StructType.field_by_index returns the nested field corresponding to index.
@@ -1463,7 +1479,7 @@ struct FieldScan {
 export function (t: &StructType).field_by_name_func(match: (string) -> boolean) -> (StructField, boolean) {
     let mutable result = StructField {}
     let mutable ok: boolean = false
-    let mutable current = []
+    let mutable current: [FieldScan] = []
     let mutable next: [FieldScan] = [FieldScan { typ: t }]
     let mutable next_count: {&StructType: integer} = nil
     let mutable visited = ({&StructType: boolean})::new()
@@ -1551,6 +1567,7 @@ export function (mutable t: &StructType).field_by_name(name: string) -> (StructF
     })
 }
 
+//go:linkname type_of reflect.TypeOf
 // type_of returns the reflection `Type` that represents the dynamic type of i.
 // If i is a nil interface value, TypeOf returns nil.
 export function type_of(i: any) -> Type {
@@ -1562,14 +1579,17 @@ export function type_for<T>() -> Type {
     return to_r_type(abi::type_for<T>())
 }
 
+//go:linkname rtype_of reflect.rtypeOf
 // rtype_of directly extracts the *rtype of the provided value.
 function rtype_of(i: any) -> &abi::Type {
     return abi::type_of(i)
 }
 
+//go:linkname ptr_map reflect.ptrMap
 // ptr_map is the cache for PointerTo.
-let mutable ptr_map = sync::Map {}
+let mutable ptr_map: sync::Map
 
+//go:linkname ptr_to reflect.PtrTo
 // ptr_to returns the pointer type with element t.
 // For example, if t represents type Foo, PtrTo(t) represents *Foo.
 // PtrTo is the old spelling of `pointer_to`.
@@ -1580,6 +1600,7 @@ export function ptr_to(t: Type) -> Type {
     return pointer_to(t)
 }
 
+//go:linkname pointer_to reflect.PointerTo
 // pointer_to returns the pointer type with element t.
 // For example, if t represents type Foo, PointerTo(t) represents *Foo.
 export function pointer_to(t: Type) -> Type {
@@ -1617,6 +1638,7 @@ function (mutable t: &Rtype).ptr_to() -> &abi::Type {
     return &(assert_as<&PtrType>(pi)).ptr_type.type
 }
 
+//go:linkname ptr_to_inner reflect.ptrTo
 function ptr_to_inner(t: &abi::Type) -> &abi::Type {
     return to_r_type(t).ptr_to()
 }
@@ -1745,6 +1767,7 @@ function implements(mutable t_1: &abi::Type, mutable v_1: &abi::Type) -> boolean
     return false
 }
 
+//go:linkname special_channel_assignability reflect.specialChannelAssignability
 // special_channel_assignability reports whether a value x of channel type V
 // can be directly assigned (using memmove) to another channel type T.
 // https://golang.org/doc/go_spec.html#Assignability
@@ -1753,6 +1776,7 @@ function special_channel_assignability(mutable t: &abi::Type, mutable v: &abi::T
     return v.chan_dir() == abi::BOTH_DIR and (name_for(t) == "" or name_for(v) == "") and have_identical_type(t.elem(), v.elem(), true)
 }
 
+//go:linkname directly_assignable reflect.directlyAssignable
 // directly_assignable reports whether a value x of type V can be directly
 // assigned (using memmove) to a value of type T.
 // https://golang.org/doc/go_spec.html#Assignability
@@ -1771,6 +1795,7 @@ function directly_assignable(mutable t: &abi::Type, mutable v: &abi::Type) -> bo
     return have_identical_underlying_type(t, v, true)
 }
 
+//go:linkname have_identical_type reflect.haveIdenticalType
 function have_identical_type(mutable t: &abi::Type, mutable v: &abi::Type, cmp_tags: boolean) -> boolean {
     if cmp_tags {
         return t == v
@@ -1781,6 +1806,7 @@ function have_identical_type(mutable t: &abi::Type, mutable v: &abi::Type, cmp_t
     return have_identical_underlying_type(t, v, false)
 }
 
+//go:linkname have_identical_underlying_type reflect.haveIdenticalUnderlyingType
 function have_identical_underlying_type(mutable t_1: &abi::Type, mutable v_1: &abi::Type, cmp_tags: boolean) -> boolean {
     if t_1 == v_1 {
         return true
@@ -1881,7 +1907,7 @@ function have_identical_underlying_type(mutable t_1: &abi::Type, mutable v_1: &a
 // there can be more than one with a given string.
 // Only types we might want to look up are included:
 // pointers, channels, maps, slices, and arrays.
-//go:linknamestd compiledTypelinks
+//go:linknamestd compiled_typelinks reflect.compiledTypelinks
 extern function compiled_typelinks() -> ([&abi::Type], [[&abi::Type]])
 
 // rtype_off should be an internal detail,
@@ -1890,7 +1916,7 @@ extern function compiled_typelinks() -> ([&abi::Type], [[&abi::Type]])
 // - github.com/goccy/go-json
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname rtypeOff
+//go:linkname rtype_off reflect.rtypeOff
 function rtype_off(section: unsafe::Pointer, off: int32) -> &abi::Type {
     return add(section, off as uintptr, "sizeof(rtype) > 0") as &abi::Type
 }
@@ -1906,7 +1932,7 @@ function rtype_off(section: unsafe::Pointer, off: int32) -> &abi::Type {
 // - fortio.org/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname typesByString
+//go:linkname types_by_string reflect.typesByString
 function types_by_string(s: string) -> [&abi::Type] {
     let (first, rest) = compiled_typelinks()
     let mutable ret: [&abi::Type] = nil
@@ -1940,8 +1966,9 @@ function types_by_string(s: string) -> [&abi::Type] {
     return ret
 }
 
+//go:linkname lookup_cache reflect.lookupCache
 // The lookupCache caches ArrayOf, ChanOf, MapOf and SliceOf lookups.
-let mutable lookup_cache = sync::Map {}
+let mutable lookup_cache: sync::Map
 
 // A cacheKey is the key for use in the lookupCache.
 // Four values describe any of the types we are looking for:
@@ -1953,11 +1980,13 @@ struct CacheKey {
     extra: uintptr,
 }
 
+//go:linkname func_lookup_cache reflect.funcLookupCache
 // The funcLookupCache caches FuncOf lookups.
 // FuncOf does not share the common lookupCache since cacheKey is not
 // sufficient to represent functions unambiguously.
-let mutable func_lookup_cache = struct { export mutex: sync::Mutex, m: sync::Map } {}
+let mutable func_lookup_cache: struct { export mutex: sync::Mutex, m: sync::Map }
 
+//go:linkname chan_of reflect.ChanOf
 // chan_of returns the channel type with the given direction and element type.
 // For example, if t represents int, ChanOf(RecvDir, t) represents <-chan int.
 // The gc runtime imposes a limit of 64 kB on channel element types.
@@ -2014,10 +2043,13 @@ export function chan_of(dir: ChanDir, mutable t: Type) -> Type {
     return assert_as<Type>(ti)
 }
 
-let mutable func_types: [Type] = nil
+//go:linkname func_types reflect.funcTypes
+let mutable func_types: [Type]
 
-let mutable func_types_mutex = sync::Mutex {}
+//go:linkname func_types_mutex reflect.funcTypesMutex
+let mutable func_types_mutex: sync::Mutex
 
+//go:linkname init_func_types reflect.initFuncTypes
 function init_func_types(n: integer) -> Type {
     func_types_mutex.lock()
     defer func_types_mutex.unlock()
@@ -2033,6 +2065,7 @@ function init_func_types(n: integer) -> Type {
     return func_types[n]
 }
 
+//go:linkname func_of reflect.FuncOf
 // func_of returns the function type with the given argument and result types.
 // For example if k represents int and e represents string,
 // FuncOf([]Type{k}, []Type{e}, false) represents func(int) string.
@@ -2119,10 +2152,12 @@ export function func_of(in: [Type], out: [Type], variadic: boolean) -> Type {
     return add_to_cache(&ft.type)
 }
 
+//go:linkname string_for reflect.stringFor
 function string_for(t: &abi::Type) -> string {
     return to_r_type(t).string()
 }
 
+//go:linkname func_str reflect.funcStr
 // func_str builds a string representation of a funcType.
 function func_str(mutable ft: &FuncType) -> string {
     let mutable repr = ([byte])::with_capacity(64)
@@ -2157,6 +2192,7 @@ function func_str(mutable ft: &FuncType) -> string {
     return repr as string
 }
 
+//go:linkname is_reflexive reflect.isReflexive
 // is_reflexive reports whether the == operation on the type is reflexive.
 // That is, x == x for all values x of type t.
 function is_reflexive(mutable t: &abi::Type) -> boolean {
@@ -2186,6 +2222,7 @@ function is_reflexive(mutable t: &abi::Type) -> boolean {
     }
 }
 
+//go:linkname need_key_update reflect.needKeyUpdate
 // need_key_update reports whether map overwrites require the key to be copied.
 function need_key_update(mutable t: &abi::Type) -> boolean {
     when t.kind() as Kind is {
@@ -2214,6 +2251,7 @@ function need_key_update(mutable t: &abi::Type) -> boolean {
     }
 }
 
+//go:linkname hash_might_panic reflect.hashMightPanic
 // hash_might_panic reports whether the hash of a map key of type t might panic.
 function hash_might_panic(mutable t: &abi::Type) -> boolean {
     when t.kind() as Kind is {
@@ -2239,6 +2277,7 @@ function hash_might_panic(mutable t: &abi::Type) -> boolean {
     }
 }
 
+//go:linkname emit_gc_mask reflect.emitGCMask
 // emit_gc_mask writes the GC mask for [n]typ into out, starting at bit
 // offset base.
 function emit_gc_mask(mutable out: [byte], base: uintptr, mutable typ: &abi::Type, n: uintptr) {
@@ -2263,6 +2302,7 @@ function emit_gc_mask(mutable out: [byte], base: uintptr, mutable typ: &abi::Typ
     }
 }
 
+//go:linkname slice_of reflect.SliceOf
 // slice_of returns the slice type with element type t.
 // For example, if t represents int, SliceOf(t) represents []int.
 export function slice_of(mutable t: Type) -> Type {
@@ -2295,13 +2335,14 @@ export function slice_of(mutable t: Type) -> Type {
     return assert_as<Type>(ti)
 }
 
+//go:linkname struct_lookup_cache reflect.structLookupCache
 // The structLookupCache caches StructOf lookups.
 // StructOf does not share the common lookupCache since we need to pin
 // the memory associated with *structTypeFixedN.
-let mutable struct_lookup_cache = struct { export mutex: sync::Mutex, m: sync::Map } {}
+let mutable struct_lookup_cache: struct { export mutex: sync::Mutex, m: sync::Map }
 
 struct StructTypeUncommon {
-    struct_type: StructType,
+    export struct_type: StructType,
     u: UncommonType,
 }
 
@@ -2417,11 +2458,13 @@ export function (self_recv: &StructTypeUncommon).uncommon() -> &abi::UncommonTyp
     return self_recv.struct_type.struct_type.type.uncommon()
 }
 
+//go:linkname is_letter reflect.isLetter
 // is_letter reports whether a given 'character' is classified as a Letter.
 function is_letter(ch: character) -> boolean {
     return ('a' <= ch and ch <= 'z') or ('A' <= ch and ch <= 'Z') or ch == '_' or (ch >= utf8::RUNE_SELF and unicode::is_letter(ch))
 }
 
+//go:linkname is_valid_field_name reflect.isValidFieldName
 // is_valid_field_name checks if a string is a valid (struct) field name or not.
 // According to the language spec, a field name should be an identifier.
 // identifier = letter { letter | unicode_digit } .
@@ -2438,6 +2481,7 @@ function is_valid_field_name(field_name: string) -> boolean {
     return field_name.length() > 0
 }
 
+//go:linkname is_regular_memory reflect.isRegularMemory
 // This must match cmd/compile/internal/compare.IsRegularMemory
 function is_regular_memory(t: Type) -> boolean {
     when t.kind() is {
@@ -2479,6 +2523,7 @@ function is_regular_memory(t: Type) -> boolean {
     return false
 }
 
+//go:linkname is_padded_field reflect.isPaddedField
 // is_padded_field reports whether the i'th field of struct type t is followed
 // by padding.
 function is_padded_field(t: Type, i: integer) -> boolean {
@@ -2489,6 +2534,7 @@ function is_padded_field(t: Type, i: integer) -> boolean {
     return field.offset + field.type.size() != t.size()
 }
 
+//go:linkname struct_of reflect.StructOf
 // struct_of returns the struct type containing fields.
 // The Offset and Index fields are ignored and computed as they would be
 // by the compiler.
@@ -2498,7 +2544,7 @@ export function struct_of(fields: [StructField]) -> Type {
     let mutable hash = fnv1(0, "struct {" as [byte]...)
     let mutable size: uintptr = 0
     let mutable typalign: uint8 = 0
-    let mutable comparable = true
+    let mutable comparable_val = true
     let mutable methods: [abi::Method] = nil
     let mutable fs = ([StructField_inner])::with_length(fields.length())
     let mutable repr = ([byte])::with_capacity(64)
@@ -2641,7 +2687,7 @@ export function struct_of(fields: [StructField]) -> Type {
         if i < fields.length() - 1 {
             repr = repr.appending(';')
         }
-        comparable = comparable and ft.equal != nil
+        comparable_val = comparable_val and ft.equal != nil
         let offset = align(size, ft.align_ as uintptr)
         if offset < size {
             panic("reflect.StructOf: struct size would exceed virtual address space")
@@ -2767,7 +2813,7 @@ export function struct_of(fields: [StructField]) -> Type {
         }
     }
     typ.struct_type.type.equal = nil
-    if comparable {
+    if comparable_val {
         typ.struct_type.type.equal = function(p: unsafe::Pointer, q: unsafe::Pointer) -> boolean {
             for ft in typ.struct_type.fields {
                 let pi = add(p, ft.offset, "&x.field safe")
@@ -2790,10 +2836,12 @@ export function struct_of(fields: [StructField]) -> Type {
     return add_to_cache(to_type(&typ.struct_type.type))
 }
 
+//go:linkname embedded_iface_meth_stub reflect.embeddedIfaceMethStub
 function embedded_iface_meth_stub() {
     panic("reflect: StructOf does not support methods of embedded interfaces")
 }
 
+//go:linkname runtime_struct_field reflect.runtimeStructField
 // runtime_struct_field takes a StructField value passed to StructOf and
 // returns both the corresponding internal representation, of type
 // structField, and the pkgpath value to use for this field.
@@ -2838,6 +2886,7 @@ function typeptrdata(mutable t: &abi::Type) -> uintptr {
     }
 }
 
+//go:linkname array_of reflect.ArrayOf
 // array_of returns the array type with the given length and element type.
 // For example, if t represents int, ArrayOf(5, t) represents [5]int.
 // If the resulting type would be larger than the available address space,
@@ -2952,6 +3001,7 @@ export function array_of(length: integer, mutable elem: Type) -> Type {
     return assert_as<Type>(ti)
 }
 
+//go:linkname adjust_aixgc_data reflect.adjustAIXGCData
 // adjust_aixgc_data adjusts the GCData field pointer for AIX.
 // See runtime.getGCMaskOnDemand.
 function adjust_aixgc_data(addr: &byte) -> &byte {
@@ -2966,19 +3016,22 @@ function adjust_aixgc_data(addr: &byte) -> &byte {
 
 // adjust_aixgc_data_for_runtime adjusts the GCData field pointer
 // as the runtime requires for AIX. See runtime.getGCMaskOnDemand.
-//go:linknamestd adjustAIXGCDataForRuntime
+//go:linknamestd adjust_aixgc_data_for_runtime reflect.adjustAIXGCDataForRuntime
 //go:noescape
 extern function adjust_aixgc_data_for_runtime(_: &byte) -> &byte
 
+//go:linkname pin_aixgc_data_mu reflect.pinAIXGCDataMu
 // pin_aixgc_data_mu proects pinAIXGCData.
-let mutable pin_aixgc_data_mu = sync::Mutex {}
+let mutable pin_aixgc_data_mu: sync::Mutex
 
+//go:linkname pin_aixgc_data reflect.pinAIXGCData
 // pin_aixgc_data keeps the actual GCData pointer alive on AIX.
 // On AIX we need to use adjustAIXGCData to convert the GC pointer
 // to the value that the runtime expects. That means that the rtype
 // no longer refers to the original pointer. This slice keeps it alive.
-let mutable pin_aixgc_data: [&byte] = nil
+let mutable pin_aixgc_data: [&byte]
 
+//go:linkname append_varint reflect.appendVarint
 function append_varint(mutable x: [byte], mutable v: uintptr) -> [byte] {
     while v >= 0x80 {
         x = x.appending((v | 0x80) as byte)
@@ -3002,7 +3055,7 @@ function append_varint(mutable x: [byte], mutable v: uintptr) -> [byte] {
 // - github.com/sohaha/zlsgo
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname toType
+//go:linkname to_type reflect.toType
 function to_type(t: &abi::Type) -> Type {
     if t == nil {
         return nil
@@ -3021,8 +3074,10 @@ struct LayoutType {
     abid: AbiDesc,
 }
 
-let mutable layout_cache = sync::Map {}
+//go:linkname layout_cache reflect.layoutCache
+let mutable layout_cache: sync::Map
 
+//go:linkname func_layout reflect.funcLayout
 // func_layout computes a struct type representing the layout of the
 // stack-assigned function arguments and return values for the function
 // type t.
@@ -3088,6 +3143,7 @@ function (mutable bv: &BitVector).append(bit: uint8) {
     bv.n += 1
 }
 
+//go:linkname add_type_bits reflect.addTypeBits
 function add_type_bits(mutable bv: &BitVector, offset: uintptr, mutable t: &abi::Type) {
     if not t.pointers() {
         return

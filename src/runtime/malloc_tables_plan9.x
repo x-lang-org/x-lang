@@ -8,6 +8,8 @@ module runtime
 
 import unsafe
 
-let mutable malloc_scan_table: [(uintptr, &Type, boolean) -> unsafe::Pointer] = nil
+//go:linkname malloc_scan_table runtime.mallocScanTable
+let mutable malloc_scan_table: [(uintptr, &Type, boolean) -> unsafe::Pointer]
 
-let mutable malloc_no_scan_table: [(uintptr, &Type, boolean) -> unsafe::Pointer] = nil
+//go:linkname malloc_no_scan_table runtime.mallocNoScanTable
+let mutable malloc_no_scan_table: [(uintptr, &Type, boolean) -> unsafe::Pointer]

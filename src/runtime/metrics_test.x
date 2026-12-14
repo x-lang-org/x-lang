@@ -26,6 +26,7 @@ import testing
 import time
 import unsafe
 
+//go:linkname prepare_all_metrics_samples runtime.prepareAllMetricsSamples
 function prepare_all_metrics_samples() -> ({string: metrics::Description}, [metrics::Sample]) {
     let all = metrics::all()
     let mutable samples = ([metrics::Sample])::with_length(all.length())
@@ -37,6 +38,7 @@ function prepare_all_metrics_samples() -> ({string: metrics::Description}, [metr
     return (descs, samples)
 }
 
+//go:linkname test_read_metrics runtime.TestReadMetrics
 export function test_read_metrics(mutable t: &testing::T) {
     runtime::gc()
     let limit = (512 * 1024 * 1024) as int64
@@ -49,9 +51,9 @@ export function test_read_metrics(mutable t: &testing::T) {
     let (_, mutable samples) = prepare_all_metrics_samples()
     runtime::read_metrics_slow(&mstats, (&samples[0]) as unsafe::Pointer, samples.length(), samples.capacity())
     let check_uint64 = function(mutable t: &testing::T, m: string, got: uint64, want: uint64) {
-        t.common.helper()
+        t.helper()
         if got != want {
-            t.common.errorf("metric %q: got %d, want %d", m, got, want)
+            t.errorf("metric %q: got %d, want %d", m, got, want)
         }
     }
     let mutable allocs_by_size: &metrics::Float64Histogram = nil
@@ -116,7 +118,7 @@ export function test_read_metrics(mutable t: &testing::T) {
                             let b = hist.buckets[i + 1]
                             let s = (sc.size + 1) as float
                             if b != s {
-                                t.common.errorf("bucket does not match size class: got %f, want %f", b, s)
+                                t.errorf("bucket does not match size class: got %f, want %f", b, s)
                                 continue
                             }
                         }
@@ -124,7 +126,7 @@ export function test_read_metrics(mutable t: &testing::T) {
                             let c = hist.counts[i]
                             let m = sc.mallocs
                             if c != m {
-                                t.common.errorf("histogram counts do not much BySize for class %d: got %d, want %d", i, c, m)
+                                t.errorf("histogram counts do not much BySize for class %d: got %d, want %d", i, c, m)
                             }
                         }
                     }
@@ -140,7 +142,7 @@ export function test_read_metrics(mutable t: &testing::T) {
                             let b = hist.buckets[i + 1]
                             let s = (sc.size + 1) as float
                             if b != s {
-                                t.common.errorf("bucket does not match size class: got %f, want %f", b, s)
+                                t.errorf("bucket does not match size class: got %f, want %f", b, s)
                                 continue
                             }
                         }
@@ -148,7 +150,7 @@ export function test_read_metrics(mutable t: &testing::T) {
                             let c = hist.counts[i]
                             let f = sc.frees
                             if c != f {
-                                t.common.errorf("histogram counts do not match BySize for class %d: got %d, want %d", i, c, f)
+                                t.errorf("histogram counts do not match BySize for class %d: got %d, want %d", i, c, f)
                             }
                         }
                     }
@@ -169,9 +171,9 @@ export function test_read_metrics(mutable t: &testing::T) {
                     {
                         let live = samples[i].value.uint64()
                         if live > mstats.heap_sys {
-                            t.common.errorf("live bytes: %d > heap sys: %d", live, mstats.heap_sys)
+                            t.errorf("live bytes: %d > heap sys: %d", live, mstats.heap_sys)
                         } else if live == 0 {
-                            t.common.error("live bytes is 0")
+                            t.error("live bytes is 0")
                         }
                     }
                 }
@@ -213,13 +215,14 @@ export function test_read_metrics(mutable t: &testing::T) {
     check_uint64(t, "/gc/heap/allocs:objects", mallocs, mstats.mallocs - tiny_allocs)
     check_uint64(t, "/gc/heap/frees:objects", frees, mstats.frees - tiny_allocs)
     if not slices::equal(gc_pauses.buckets, sched_pauses_total_gc.buckets) {
-        t.common.errorf("/gc/pauses:seconds buckets %v do not match /sched/pauses/total/gc:seconds buckets %v", gc_pauses.buckets, sched_pauses_total_gc.counts)
+        t.errorf("/gc/pauses:seconds buckets %v do not match /sched/pauses/total/gc:seconds buckets %v", gc_pauses.buckets, sched_pauses_total_gc.counts)
     }
     if not slices::equal(gc_pauses.counts, sched_pauses_total_gc.counts) {
-        t.common.errorf("/gc/pauses:seconds counts %v do not match /sched/pauses/total/gc:seconds counts %v", gc_pauses.counts, sched_pauses_total_gc.counts)
+        t.errorf("/gc/pauses:seconds counts %v do not match /sched/pauses/total/gc:seconds counts %v", gc_pauses.counts, sched_pauses_total_gc.counts)
     }
 }
 
+//go:linkname test_read_metrics_consistency runtime.TestReadMetricsConsistency
 export function test_read_metrics_consistency(mutable t: &testing::T) {
     runtime::gc()
     runtime::gc()
@@ -239,7 +242,7 @@ export function test_read_metrics_consistency(mutable t: &testing::T) {
         {
             let want = descs[samples[i].name].kind
             if kind != want {
-                t.common.errorf("supported metric %q has unexpected kind: got %d, want %d", samples[i].name, kind, want)
+                t.errorf("supported metric %q has unexpected kind: got %d, want %d", samples[i].name, kind, want)
                 continue
             }
         }
@@ -247,7 +250,7 @@ export function test_read_metrics_consistency(mutable t: &testing::T) {
             let v = samples[i].value.uint64()
             total_virtual.want += v
             if v as int64 < 0 {
-                t.common.errorf("%q has high/negative value: %d", samples[i].name, v)
+                t.errorf("%q has high/negative value: %d", samples[i].name, v)
             }
         }
         when samples[i].name is {
@@ -338,102 +341,102 @@ export function test_read_metrics_consistency(mutable t: &testing::T) {
                     let got = samples[i].value.uint64()
                     let want = runtime::gomaxprocs(-1) as uint64
                     if got != want {
-                        t.common.errorf("gomaxprocs doesn't match runtime.GOMAXPROCS: got %d, want %d", got, want)
+                        t.errorf("gomaxprocs doesn't match runtime.GOMAXPROCS: got %d, want %d", got, want)
                     }
                 }
             }
             "/sched/goroutines:goroutines" => {
                 if samples[i].value.uint64() < 1 {
-                    t.common.error("number of goroutines is less than one")
+                    t.error("number of goroutines is less than one")
                 }
             }
         }
     }
     if runtime::GOOS == "linux" {
         if cpu.gc_dedicated <= 0 and cpu.gc_assist <= 0 and cpu.gc_idle <= 0 {
-            t.common.errorf("found no time spent on GC work: %#v", cpu)
+            t.errorf("found no time spent on GC work: %#v", cpu)
         }
         if cpu.gc_pause <= 0 {
-            t.common.errorf("found no GC pauses: %f", cpu.gc_pause)
+            t.errorf("found no GC pauses: %f", cpu.gc_pause)
         }
         if cpu.idle <= 0 {
-            t.common.errorf("found no idle time: %f", cpu.idle)
+            t.errorf("found no idle time: %f", cpu.idle)
         }
         {
             let total = cpu.gc_dedicated + cpu.gc_assist + cpu.gc_idle + cpu.gc_pause
             if not within_epsilon(cpu.gc_total, total, 0.001) {
-                t.common.errorf("calculated total GC CPU time not within %%0.1 of total: %f vs. %f", total, cpu.gc_total)
+                t.errorf("calculated total GC CPU time not within %%0.1 of total: %f vs. %f", total, cpu.gc_total)
             }
         }
         {
             let total = cpu.scavenge_assist + cpu.scavenge_bg
             if not within_epsilon(cpu.scavenge_total, total, 0.001) {
-                t.common.errorf("calculated total scavenge CPU not within %%0.1 of total: %f vs. %f", total, cpu.scavenge_total)
+                t.errorf("calculated total scavenge CPU not within %%0.1 of total: %f vs. %f", total, cpu.scavenge_total)
             }
         }
         if cpu.total <= 0 {
-            t.common.errorf("found no total CPU time passed")
+            t.errorf("found no total CPU time passed")
         }
         if cpu.user <= 0 {
-            t.common.errorf("found no user time passed")
+            t.errorf("found no user time passed")
         }
         {
             let total = cpu.gc_total + cpu.scavenge_total + cpu.user + cpu.idle
             if not within_epsilon(cpu.total, total, 0.001) {
-                t.common.errorf("calculated total CPU not within %%0.1 of total: %f vs. %f", total, cpu.total)
+                t.errorf("calculated total CPU not within %%0.1 of total: %f vs. %f", total, cpu.total)
             }
         }
     }
     if total_virtual.got != total_virtual.want {
-        t.common.errorf("\"/memory/classes/total:bytes\" does not match sum of /memory/classes/**: got %d, want %d", total_virtual.got, total_virtual.want)
+        t.errorf("\"/memory/classes/total:bytes\" does not match sum of /memory/classes/**: got %d, want %d", total_virtual.got, total_virtual.want)
     }
     {
         let got = objects.allocs - objects.frees
         let want = objects.total
         if got != want {
-            t.common.errorf("mismatch between object alloc/free tallies and total: got %d, want %d", got, want)
+            t.errorf("mismatch between object alloc/free tallies and total: got %d, want %d", got, want)
         }
     }
     {
         let got = objects.allocd_bytes - objects.freed_bytes
         let want = objects.total_bytes
         if got != want {
-            t.common.errorf("mismatch between object alloc/free tallies and total: got %d, want %d", got, want)
+            t.errorf("mismatch between object alloc/free tallies and total: got %d, want %d", got, want)
         }
     }
     {
         let b = objects.alloc.buckets.length()
         let c = objects.alloc.counts.length()
         if b != c + 1 {
-            t.common.errorf("allocs-by-size has wrong bucket or counts length: %d buckets, %d counts", b, c)
+            t.errorf("allocs-by-size has wrong bucket or counts length: %d buckets, %d counts", b, c)
         }
     }
     {
         let b = objects.free.buckets.length()
         let c = objects.free.counts.length()
         if b != c + 1 {
-            t.common.errorf("frees-by-size has wrong bucket or counts length: %d buckets, %d counts", b, c)
+            t.errorf("frees-by-size has wrong bucket or counts length: %d buckets, %d counts", b, c)
         }
     }
     if objects.alloc.buckets.length() != objects.free.buckets.length() {
-        t.common.error("allocs-by-size and frees-by-size buckets don't match in length")
+        t.error("allocs-by-size and frees-by-size buckets don't match in length")
     } else if objects.alloc.counts.length() != objects.free.counts.length() {
-        t.common.error("allocs-by-size and frees-by-size counts don't match in length")
+        t.error("allocs-by-size and frees-by-size counts don't match in length")
     } else {
         for i in 0..<objects.alloc.buckets.length() {
             let ba = objects.alloc.buckets[i]
             let bf = objects.free.buckets[i]
             if ba != bf {
-                t.common.errorf("bucket %d is different for alloc and free hists: %f != %f", i, ba, bf)
+                t.errorf("bucket %d is different for alloc and free hists: %f != %f", i, ba, bf)
             }
         }
-        if not t.common.failed() {
+        if not t.failed() {
             let mutable got_alloc: uint64 = 0
             let mutable got_free: uint64 = 0
             let want = objects.total
             for i in 0..<objects.alloc.counts.length() {
                 if objects.alloc.counts[i] < objects.free.counts[i] {
-                    t.common.errorf("found more allocs than frees in object dist bucket %d", i)
+                    t.errorf("found more allocs than frees in object dist bucket %d", i)
                     continue
                 }
                 got_alloc += objects.alloc.counts[i]
@@ -442,28 +445,29 @@ export function test_read_metrics_consistency(mutable t: &testing::T) {
             {
                 let got = got_alloc - got_free
                 if got != want {
-                    t.common.errorf("object distribution counts don't match count of live objects: got %d, want %d", got, want)
+                    t.errorf("object distribution counts don't match count of live objects: got %d, want %d", got, want)
                 }
             }
             if got_alloc != objects.allocs {
-                t.common.errorf("object distribution counts don't match total allocs: got %d, want %d", got_alloc, objects.allocs)
+                t.errorf("object distribution counts don't match total allocs: got %d, want %d", got_alloc, objects.allocs)
             }
             if got_free != objects.frees {
-                t.common.errorf("object distribution counts don't match total allocs: got %d, want %d", got_free, objects.frees)
+                t.errorf("object distribution counts don't match total allocs: got %d, want %d", got_free, objects.frees)
             }
         }
     }
     if gc.pauses < gc.num_gc * 2 {
-        t.common.errorf("fewer pauses than expected: got %d, want at least %d", gc.pauses, gc.num_gc * 2)
+        t.errorf("fewer pauses than expected: got %d, want at least %d", gc.pauses, gc.num_gc * 2)
     }
     if total_scan.got <= 0 {
-        t.common.errorf("scannable GC space is empty: %d", total_scan.got)
+        t.errorf("scannable GC space is empty: %d", total_scan.got)
     }
     if total_scan.got != total_scan.want {
-        t.common.errorf("/gc/scan/total:bytes doesn't line up with sum of /gc/scan*: total %d vs. sum %d", total_scan.got, total_scan.want)
+        t.errorf("/gc/scan/total:bytes doesn't line up with sum of /gc/scan*: total %d vs. sum %d", total_scan.got, total_scan.want)
     }
 }
 
+//go:linkname benchmark_read_metrics_latency runtime.BenchmarkReadMetricsLatency
 export function benchmark_read_metrics_latency(mutable b: &testing::B) {
     let stop = apply_gc_load(b)
     let mutable latencies = ([time::Duration])::with_capacity(1024)
@@ -491,8 +495,10 @@ export function benchmark_read_metrics_latency(mutable b: &testing::B) {
     b.report_metric(latencies[latencies.length() * 99 / 100] as float, "p99-ns")
 }
 
-let mutable read_metrics_sink: [any; 1024] = ([any; 1024])::zero()
+//go:linkname read_metrics_sink runtime.readMetricsSink
+let mutable read_metrics_sink: [any; 1024]
 
+//go:linkname test_read_metrics_cumulative runtime.TestReadMetricsCumulative
 export function test_read_metrics_cumulative(mutable t: &testing::T) {
     let descs = metrics::all()
     let mutable samples: [[metrics::Sample]; 2] = ([[metrics::Sample]; 2])::zero()
@@ -563,21 +569,21 @@ export function test_read_metrics_cumulative(mutable t: &testing::T) {
                         let new = v_new.uint64()
                         let old = v_old.uint64()
                         if new < old {
-                            t.common.errorf("%s decreased: %d < %d", name, new, old)
+                            t.errorf("%s decreased: %d < %d", name, new, old)
                         }
                     }
                     metrics::KIND_FLOAT64 => {
                         let new = v_new.float64()
                         let old = v_old.float64()
                         if new < old {
-                            t.common.errorf("%s decreased: %f < %f", name, new, old)
+                            t.errorf("%s decreased: %f < %f", name, new, old)
                         }
                     }
                     metrics::KIND_FLOAT64_HISTOGRAM => {
                         let new = sum(v_new.float64_histogram().counts)
                         let old = sum(v_old.float64_histogram().counts)
                         if new < old {
-                            t.common.errorf("%s counts decreased: %d < %d", name, new, old)
+                            t.errorf("%s counts decreased: %d < %d", name, new, old)
                         }
                     }
                 }
@@ -589,10 +595,12 @@ export function test_read_metrics_cumulative(mutable t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname within_epsilon runtime.withinEpsilon
 function within_epsilon(v1: float, v2: float, e: float) -> boolean {
     return v2 - v2 * e <= v1 and v1 <= v2 + v2 * e
 }
 
+//go:linkname test_mutex_wait_time_metric runtime.TestMutexWaitTimeMetric
 export function test_mutex_wait_time_metric(mutable t: &testing::T) {
     let mutable sample: [metrics::Sample; 1] = ([metrics::Sample; 1])::zero()
     sample[0].name = "/sync/mutex/wait/total:seconds"
@@ -607,7 +615,7 @@ export function test_mutex_wait_time_metric(mutable t: &testing::T) {
             {
                 let wt = after - before
                 if wt < min_mutex_wait_time {
-                    t.common.errorf("too little mutex wait time: got %s, want %s", wt, min_mutex_wait_time)
+                    t.errorf("too little mutex wait time: got %s, want %s", wt, min_mutex_wait_time)
                 }
             }
         })
@@ -705,6 +713,7 @@ export function (mutable m: &RwmutexWriteRead).unlock2() {
     m.mu.r_unlock()
 }
 
+//go:linkname generate_mutex_wait_time runtime.generateMutexWaitTime
 // generate_mutex_wait_time causes a couple of tasks
 // to block a whole bunch of times on a sync.Mutex, returning
 // the minimum amount of time that should be visible in the
@@ -741,10 +750,11 @@ function generate_mutex_wait_time(mu: Locker2) -> time::Duration {
     return BLOCK_TIME
 }
 
+//go:linkname test_cpu_metrics_sleep runtime.TestCPUMetricsSleep
 // See issue #60276.
 export function test_cpu_metrics_sleep(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("wasip1 currently busy-waits in idle time; test not applicable")
+        t.skip("wasip1 currently busy-waits in idle time; test not applicable")
     }
     let names = [
         "/cpu/classes/idle:cpu-seconds", "/cpu/classes/gc/mark/assist:cpu-seconds",
@@ -787,18 +797,19 @@ export function test_cpu_metrics_sleep(mutable t: &testing::T) {
         }
     }
     for (i, dt) in failure_idle_times {
-        t.common.logf("try %2d: idle time = %.5fs\n", i + 1, dt)
+        t.logf("try %2d: idle time = %.5fs\n", i + 1, dt)
     }
-    t.common.logf("try %d breakdown:\n", failure_idle_times.length())
+    t.logf("try %d breakdown:\n", failure_idle_times.length())
     for i in 0..<names.length() {
         if m1[i].value.kind() == metrics::KIND_BAD {
             continue
         }
-        t.common.logf("\t%s %0.3f\n", names[i], m2[i].value.float64() - m1[i].value.float64())
+        t.logf("\t%s %0.3f\n", names[i], m2[i].value.float64() - m1[i].value.float64())
     }
-    t.common.errorf("time.Sleep did not contribute enough to \"idle\" class: minimum idle time = %.5fs", min_idle_cpu_seconds)
+    t.errorf("time.Sleep did not contribute enough to \"idle\" class: minimum idle time = %.5fs", min_idle_cpu_seconds)
 }
 
+//go:linkname test_sched_pause_metrics_inner runtime.testSchedPauseMetrics
 // Call f() and verify that the correct STW metrics increment. If isGC is true,
 // fn triggers a GC STW. If isOther is true, fn triggers an other STW. If both
 // are false, fn does not trigger any STW.
@@ -827,26 +838,26 @@ function test_sched_pause_metrics_inner(mutable t: &testing::T, fn: (&testing::T
         {
             let got = sample_count(stopping_gc)
             if got <= baseline_start_gc {
-                t.common.errorf("/sched/pauses/stopping/gc:seconds sample count %d did not increase from baseline of %d", got, baseline_start_gc)
+                t.errorf("/sched/pauses/stopping/gc:seconds sample count %d did not increase from baseline of %d", got, baseline_start_gc)
             }
         }
         {
             let got = sample_count(total_gc)
             if got <= baseline_total_gc {
-                t.common.errorf("/sched/pauses/total/gc:seconds sample count %d did not increase from baseline of %d", got, baseline_total_gc)
+                t.errorf("/sched/pauses/total/gc:seconds sample count %d did not increase from baseline of %d", got, baseline_total_gc)
             }
         }
     } else {
         {
             let got = sample_count(stopping_gc)
             if got != baseline_start_gc {
-                t.common.errorf("/sched/pauses/stopping/gc:seconds sample count %d changed from baseline of %d", got, baseline_start_gc)
+                t.errorf("/sched/pauses/stopping/gc:seconds sample count %d changed from baseline of %d", got, baseline_start_gc)
             }
         }
         {
             let got = sample_count(total_gc)
             if got != baseline_total_gc {
-                t.common.errorf("/sched/pauses/total/gc:seconds sample count %d changed from baseline of %d", got, baseline_total_gc)
+                t.errorf("/sched/pauses/total/gc:seconds sample count %d changed from baseline of %d", got, baseline_total_gc)
             }
         }
     }
@@ -854,31 +865,32 @@ function test_sched_pause_metrics_inner(mutable t: &testing::T, fn: (&testing::T
         {
             let got = sample_count(stopping_other)
             if got <= baseline_start_other {
-                t.common.errorf("/sched/pauses/stopping/other:seconds sample count %d did not increase from baseline of %d", got, baseline_start_other)
+                t.errorf("/sched/pauses/stopping/other:seconds sample count %d did not increase from baseline of %d", got, baseline_start_other)
             }
         }
         {
             let got = sample_count(total_other)
             if got <= baseline_total_other {
-                t.common.errorf("/sched/pauses/total/other:seconds sample count %d did not increase from baseline of %d", got, baseline_total_other)
+                t.errorf("/sched/pauses/total/other:seconds sample count %d did not increase from baseline of %d", got, baseline_total_other)
             }
         }
     } else {
         {
             let got = sample_count(stopping_other)
             if got != baseline_start_other {
-                t.common.errorf("/sched/pauses/stopping/other:seconds sample count %d changed from baseline of %d", got, baseline_start_other)
+                t.errorf("/sched/pauses/stopping/other:seconds sample count %d changed from baseline of %d", got, baseline_start_other)
             }
         }
         {
             let got = sample_count(total_other)
             if got != baseline_total_other {
-                t.common.errorf("/sched/pauses/total/other:seconds sample count %d changed from baseline of %d", got, baseline_total_other)
+                t.errorf("/sched/pauses/total/other:seconds sample count %d changed from baseline of %d", got, baseline_total_other)
             }
         }
     }
 }
 
+//go:linkname test_sched_pause_metrics runtime.TestSchedPauseMetrics
 export function test_sched_pause_metrics(mutable t: &testing::T) {
     let tests: [struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit }] = [struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit } { name: "runtime/metrics.Read", is_none: true, fn: function(t: &testing::T) {
         let descs = metrics::all()
@@ -891,7 +903,7 @@ export function test_sched_pause_metrics(mutable t: &testing::T) {
         runtime::gc()
     } }, struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit } { name: "runtime.GOMAXPROCS", fn: function(mutable t: &testing::T) {
         if runtime::GOARCH == "wasm" {
-            t.common.skip("GOMAXPROCS >1 not supported on wasm")
+            t.skip("GOMAXPROCS >1 not supported on wasm")
         }
         let n = runtime::gomaxprocs(0)
         defer runtime::gomaxprocs(n)
@@ -907,24 +919,24 @@ export function test_sched_pause_metrics(mutable t: &testing::T) {
         runtime::stack(b[..], true)
     } }, struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit } { name: "runtime/debug.WriteHeapDump", fn: function(mutable t: &testing::T) {
         if runtime::GOOS == "js" {
-            t.common.skip("WriteHeapDump not supported on js")
+            t.skip("WriteHeapDump not supported on js")
         }
-        let (mutable f, err) = os::create_temp(t.common.temp_dir(), "heapdumptest")
+        let (mutable f, err) = os::create_temp(t.temp_dir(), "heapdumptest")
         if err != nil {
-            t.common.fatalf("os.CreateTemp failed: %v", err)
+            t.fatalf("os.CreateTemp failed: %v", err)
         }
         defer os::remove(f.name())
         defer f.close()
         debug::write_heap_dump(f.fd())
     } }, struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit } { name: "runtime/trace.Start", fn: function(mutable t: &testing::T) {
         if trace::is_enabled() {
-            t.common.skip("tracing already enabled")
+            t.skip("tracing already enabled")
         }
         let mutable buf = bytes::Buffer {}
         {
             let err = trace::start(&buf)
             if err != nil {
-                t.common.errorf("trace.Start err got %v want nil", err)
+                t.errorf("trace.Start err got %v want nil", err)
             }
         }
         trace::stop()
@@ -939,18 +951,19 @@ export function test_sched_pause_metrics(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_runtime_lock_metrics_and_profile runtime.TestRuntimeLockMetricsAndProfile
 export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
     let old = runtime::set_mutex_profile_fraction(0)
     defer runtime::set_mutex_profile_fraction(old)
     if old != 0 {
-        t.common.fatalf("need MutexProfileRate 0, got %d", old)
+        t.fatalf("need MutexProfileRate 0, got %d", old)
     }
-    t.common.logf("NumCPU %d", runtime::num_cpu())
-    t.common.logf("GOMAXPROCS %d", runtime::gomaxprocs(0))
+    t.logf("NumCPU %d", runtime::num_cpu())
+    t.logf("GOMAXPROCS %d", runtime::gomaxprocs(0))
     {
         let min_cpu = 2
         if runtime::num_cpu() < min_cpu {
-            t.common.skipf("creating and observing contention on runtime-internal locks requires NumCPU >= %d", min_cpu)
+            t.skipf("creating and observing contention on runtime-internal locks requires NumCPU >= %d", min_cpu)
         }
     }
     let load_profile = function(mutable t: &testing::T) -> &profile::Profile {
@@ -958,12 +971,12 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
         pprof::lookup("mutex").write_to(&w, 0)
         let (mutable p, err) = profile::parse(&w)
         if err != nil {
-            t.common.fatalf("failed to parse profile: %v", err)
+            t.fatalf("failed to parse profile: %v", err)
         }
         {
             let err = p.check_valid()
             if err != nil {
-                t.common.fatalf("invalid profile: %v", err)
+                t.fatalf("invalid profile: %v", err)
             }
         }
         return p
@@ -992,7 +1005,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
         if before_profile.sample.length() > 0 {
             let err = p.merge(before_profile, -1)
             if err != nil {
-                t.common.fatalf("Merge profiles: %v", err)
+                t.fatalf("Merge profiles: %v", err)
             }
         }
         return (metric_growth, profile_growth, p)
@@ -1026,13 +1039,13 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 stopped.wait()
             })
             if total_profile_growth == 0 {
-                t.common.errorf("no increase in mutex profile")
+                t.errorf("no increase in mutex profile")
             }
             if metric_growth == 0 and strict_timing {
-                t.common.errorf("no increase in /sync/mutex/wait/total:seconds metric")
+                t.errorf("no increase in /sync/mutex/wait/total:seconds metric")
             }
-            t.common.logf("lock contention growth in runtime/pprof's view  (%fs)", total_profile_growth)
-            t.common.logf("lock contention growth in runtime/metrics' view (%fs)", metric_growth)
+            t.logf("lock contention growth in runtime/pprof's view  (%fs)", total_profile_growth)
+            t.logf("lock contention growth in runtime/metrics' view (%fs)", metric_growth)
             accept_stacks = (nil as [[string]]).extend(accept_stacks)
             for (i, stk) in accept_stacks {
                 if goexperiment::STATIC_LOCK_RANKING {
@@ -1074,23 +1087,23 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 n += values[i][0]
                 value += values[i][1]
                 profile_growth[i] = values[i][1]
-                t.common.logf("stack %v has samples totaling n=%d value=%d", stk, values[i][0], values[i][1])
+                t.logf("stack %v has samples totaling n=%d value=%d", stk, values[i][0], values[i][1])
             }
             if n == 0 and value == 0 {
-                t.common.logf("profile:\n%s", p)
+                t.logf("profile:\n%s", p)
                 for have in stks {
-                    t.common.logf("have stack %v", have)
+                    t.logf("have stack %v", have)
                 }
                 for stk in accept_stacks {
-                    t.common.errorf("want stack %v", stk)
+                    t.errorf("want stack %v", stk)
                 }
             }
             return (metric_growth, profile_growth, n, value, function() {
-                t.common.logf("profile:\n%s", p)
+                t.logf("profile:\n%s", p)
             })
         }
     }
-    let name = t.common.name()
+    let name = t.name()
     t.run("runtime.lock", function(mutable t: &testing::T) {
         defer debug::set_gc_percent(debug::set_gc_percent(-1))
         let mutable mus = ([runtime::Mutex])::with_length(200)
@@ -1102,7 +1115,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
         const SLOW_ROLE = 1
         const WORKER_COUNT = 2
         if runtime::gomaxprocs(0) < WORKER_COUNT {
-            t.common.skipf("contention on runtime-internal locks requires GOMAXPROCS >= %d", WORKER_COUNT)
+            t.skipf("contention on runtime-internal locks requires GOMAXPROCS >= %d", WORKER_COUNT)
         }
         let mutable min_ticks = ([[int64]])::with_length(WORKER_COUNT)
         let mutable max_ticks = ([[int64]])::with_length(WORKER_COUNT)
@@ -1165,7 +1178,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
             need_contention.store((mus.length() - 1) as int64)
             let (metric_growth, profile_growth, n, _, explain) = testcase(true, stks, WORKER_COUNT, fn)(t)
             defer function() {
-                if t.common.failed() {
+                if t.failed() {
                     explain()
                 }
             }()
@@ -1175,7 +1188,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                     let have = metric_growth
                     let want = base_delay.seconds() * (mus.length() as float)
                     if have < want {
-                        t.common.errorf("runtime/metrics reported less than the known minimum contention duration (%fs < %fs)", have, want)
+                        t.errorf("runtime/metrics reported less than the known minimum contention duration (%fs < %fs)", have, want)
                     }
                 }
             })
@@ -1183,7 +1196,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 let have = n
                 let want = mus.length() as int64
                 if have != want {
-                    t.common.errorf("mutex profile reported contention count different from the known true count (%d != %d)", have, want)
+                    t.errorf("mutex profile reported contention count different from the known true count (%d != %d)", have, want)
                 }
             }
             let mutable slow_min_ticks: int64 = 0
@@ -1220,14 +1233,14 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 min_time: ((fast_min_ticks as float) / cpu_g_hz) as int64,
                 max_time: ((slow_max_ticks as float) / cpu_g_hz) as int64,
             }] {
-                t.common.logf("profile's view of delays due to %q critical section:                 %dns", set.name, set.prof_time)
-                t.common.logf("test's view of known-contended time within %q critical section:      %dns", set.name, set.min_time)
-                t.common.logf("test's view of lock duration before critical sections other than %q: %dns", set.name, set.max_time)
+                t.logf("profile's view of delays due to %q critical section:                 %dns", set.name, set.prof_time)
+                t.logf("test's view of known-contended time within %q critical section:      %dns", set.name, set.min_time)
+                t.logf("test's view of lock duration before critical sections other than %q: %dns", set.name, set.max_time)
                 if set.prof_time < set.min_time {
-                    t.common.errorf("profile undercounted %q critical section", set.name)
+                    t.errorf("profile undercounted %q critical section", set.name)
                 }
                 if set.prof_time > set.max_time {
-                    t.common.errorf("profile overcounted %q critical section", set.name)
+                    t.errorf("profile overcounted %q critical section", set.name)
                 }
             }
             let mutable total_profile_growth: float = 0.0
@@ -1238,7 +1251,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
             t.run("compare timers", function(mutable t: &testing::T) {
                 testenv::skip_flaky(t, 64253)
                 if total_profile_growth > SLOP * metric_growth or metric_growth > SLOP * total_profile_growth {
-                    t.common.errorf("views differ by more than %fx", SLOP)
+                    t.errorf("views differ by more than %fx", SLOP)
                 }
             })
         })
@@ -1249,7 +1262,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
             need_contention.store((mus.length() - 1) as int64)
             let (metric_growth, profile_growth, n, _, explain) = testcase(true, stks, WORKER_COUNT, fn)(t)
             defer function() {
-                if t.common.failed() {
+                if t.failed() {
                     explain()
                 }
             }()
@@ -1262,14 +1275,14 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 let have = metric_growth
                 let want = base_delay.seconds() * (mus.length() as float)
                 if SAMPLING_SLOP * have < want {
-                    t.common.errorf("runtime/metrics reported less than the known minimum contention duration (%f * %fs < %fs)", SAMPLING_SLOP, have, want)
+                    t.errorf("runtime/metrics reported less than the known minimum contention duration (%f * %fs < %fs)", SAMPLING_SLOP, have, want)
                 }
             }
             {
                 let have = n
                 let want = mus.length() as int64
                 if have as float > (want as float) * SAMPLING_SLOP or want as float > (have as float) * SAMPLING_SLOP {
-                    t.common.errorf("mutex profile reported contention count too different from the expected count (%d far from %d)", have, want)
+                    t.errorf("mutex profile reported contention count too different from the expected count (%d far from %d)", have, want)
                 }
             }
             let mutable total_profile_growth: float = 0.0
@@ -1278,7 +1291,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
             }
             const TIMER_SLOP = 1.5 * SAMPLING_SLOP
             if total_profile_growth > TIMER_SLOP * metric_growth or metric_growth > TIMER_SLOP * total_profile_growth {
-                t.common.errorf("views differ by more than %fx", TIMER_SLOP)
+                t.errorf("views differ by more than %fx", TIMER_SLOP)
             }
         })
     })
@@ -1288,7 +1301,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
         defer runtime::set_mutex_profile_fraction(old)
         const WORKERS = 3
         if runtime::gomaxprocs(0) < WORKERS {
-            t.common.skipf("creating and observing contention on runtime-internal semaphores requires GOMAXPROCS >= %d", WORKERS)
+            t.skipf("creating and observing contention on runtime-internal semaphores requires GOMAXPROCS >= %d", WORKERS)
         }
         let mutable sem: uint32 = 1
         let mutable tries = atomic::Int32 {}
@@ -1318,16 +1331,18 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
         {
             let remaining = tries.load()
             if remaining >= 0 {
-                t.common.logf("finished test early (%d tries remaining)", remaining)
+                t.logf("finished test early (%d tries remaining)", remaining)
             }
         }
     })
 }
 
+//go:linkname slow_marker_frame runtime.slowMarkerFrame
 function slow_marker_frame(fn: () -> unit) {
     fn()
 }
 
+//go:linkname fast_marker_frame runtime.fastMarkerFrame
 function fast_marker_frame(fn: () -> unit) {
     fn()
 }
@@ -1346,6 +1361,7 @@ function (w: &ContentionWorker).run() {
     }
 }
 
+//go:linkname test_cpu_stats runtime.TestCPUStats
 export function test_cpu_stats(mutable t: &testing::T) {
     runtime::gc()
     runtime::gc()
@@ -1356,27 +1372,28 @@ export function test_cpu_stats(mutable t: &testing::T) {
     let stats = runtime::read_cpu_stats()
     let gc_total = stats.gc_assist_time + stats.gc_dedicated_time + stats.gc_idle_time + stats.gc_pause_time
     if gc_total != stats.gc_total_time {
-        t.common.errorf("manually computed total does not match GCTotalTime: %d cpu-ns vs. %d cpu-ns", gc_total, stats.gc_total_time)
+        t.errorf("manually computed total does not match GCTotalTime: %d cpu-ns vs. %d cpu-ns", gc_total, stats.gc_total_time)
     }
     let scav_total = stats.scavenge_assist_time + stats.scavenge_bg_time
     if scav_total != stats.scavenge_total_time {
-        t.common.errorf("manually computed total does not match ScavengeTotalTime: %d cpu-ns vs. %d cpu-ns", scav_total, stats.scavenge_total_time)
+        t.errorf("manually computed total does not match ScavengeTotalTime: %d cpu-ns vs. %d cpu-ns", scav_total, stats.scavenge_total_time)
     }
     let total = gc_total + scav_total + stats.idle_time + stats.user_time
     if total != stats.total_time {
-        t.common.errorf("manually computed overall total does not match TotalTime: %d cpu-ns vs. %d cpu-ns", total, stats.total_time)
+        t.errorf("manually computed overall total does not match TotalTime: %d cpu-ns vs. %d cpu-ns", total, stats.total_time)
     }
     if total == 0 {
-        t.common.error("total time is zero")
+        t.error("total time is zero")
     }
     if gc_total == 0 {
-        t.common.error("GC total time is zero")
+        t.error("GC total time is zero")
     }
     if stats.idle_time == 0 {
-        t.common.error("idle time is zero")
+        t.error("idle time is zero")
     }
 }
 
+//go:linkname test_metric_heap_unused_large_object_overflow runtime.TestMetricHeapUnusedLargeObjectOverflow
 export function test_metric_heap_unused_large_object_overflow(mutable t: &testing::T) {
     let done = Channel<struct {}>::new()
     let mutable wg = sync::WaitGroup {}
@@ -1401,7 +1418,7 @@ export function test_metric_heap_unused_large_object_overflow(mutable t: &testin
     for _ in 0..<1000 {
         metrics::read(s)
         if s[0].value.uint64() > 1 << 40 {
-            t.common.errorf("overflow")
+            t.errorf("overflow")
             break
         }
     }
@@ -1409,6 +1426,7 @@ export function test_metric_heap_unused_large_object_overflow(mutable t: &testin
     wg.wait()
 }
 
+//go:linkname test_read_metrics_cleanups runtime.TestReadMetricsCleanups
 export function test_read_metrics_cleanups(mutable t: &testing::T) {
     runtime::gc()
     runtime::block_until_empty_cleanup_queue((1 * time::SECOND) as int64)
@@ -1433,18 +1451,19 @@ export function test_read_metrics_cleanups(mutable t: &testing::T) {
         let v0 = before[0].value.uint64()
         let v1 = after[0].value.uint64()
         if v0 + N != v1 {
-            t.common.errorf("expected %s difference to be exactly %d, got %d -> %d", before[0].name, N, v0, v1)
+            t.errorf("expected %s difference to be exactly %d, got %d -> %d", before[0].name, N, v0, v1)
         }
     }
     {
         let v0 = before[1].value.uint64()
         let v1 = after[1].value.uint64()
         if v0 + N != v1 {
-            t.common.errorf("expected %s difference to be exactly %d, got %d -> %d", before[1].name, N, v0, v1)
+            t.errorf("expected %s difference to be exactly %d, got %d -> %d", before[1].name, N, v0, v1)
         }
     }
 }
 
+//go:linkname test_read_metrics_finalizers runtime.TestReadMetricsFinalizers
 export function test_read_metrics_finalizers(mutable t: &testing::T) {
     runtime::gc()
     runtime::block_until_empty_finalizer_queue((1 * time::SECOND) as int64)
@@ -1470,22 +1489,23 @@ export function test_read_metrics_finalizers(mutable t: &testing::T) {
         let v0 = before[0].value.uint64()
         let v1 = after[0].value.uint64()
         if v0 + N != v1 {
-            t.common.errorf("expected %s difference to be exactly %d, got %d -> %d", before[0].name, N, v0, v1)
+            t.errorf("expected %s difference to be exactly %d, got %d -> %d", before[0].name, N, v0, v1)
         }
     }
     {
         let v0 = before[1].value.uint64()
         let v1 = after[1].value.uint64()
         if v0 + N != v1 {
-            t.common.errorf("expected %s difference to be exactly %d, got %d -> %d", before[1].name, N, v0, v1)
+            t.errorf("expected %s difference to be exactly %d, got %d -> %d", before[1].name, N, v0, v1)
         }
     }
 }
 
+//go:linkname test_read_metrics_sched runtime.TestReadMetricsSched
 export function test_read_metrics_sched(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "SchedMetrics")
     let want = "OK\n"
     if output != want {
-        t.common.fatalf("output:\n%s\n\nwanted:\n%s", output, want)
+        t.fatalf("output:\n%s\n\nwanted:\n%s", output, want)
     }
 }

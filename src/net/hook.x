@@ -8,7 +8,7 @@ module net
 import context
 
 // if non-nil, overrides dialTCP.
-let mutable test_hook_dial_tcp: (context::Context, string, &TCPAddr, &TCPAddr) -> (&TCPConn, Error) = nil
+let mutable test_hook_dial_tcp: (context::Context, string, &TCPAddr, &TCPAddr) -> (&TCPConn, Error)
 
 let test_hook_lookup_ip = function(ctx: context::Context, fn: (context::Context, string, string) -> ([IPAddr], Error), network: string, host: string) -> ([IPAddr], Error) {
     return fn(ctx, network, host)

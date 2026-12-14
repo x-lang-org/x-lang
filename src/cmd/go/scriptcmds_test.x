@@ -70,7 +70,7 @@ function script_cc(cmd_exec: script::Cmd) -> script::Cmd {
     })
 }
 
-let mutable script_go_invoked = sync::Map {}
+let mutable script_go_invoked: sync::Map
 
 // script_go runs the go command.
 function script_go(cancel: (&exec::Cmd) -> Error, wait_delay: time::Duration) -> script::Cmd {

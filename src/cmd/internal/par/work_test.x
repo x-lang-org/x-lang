@@ -24,7 +24,7 @@ export function test_work(mutable t: &testing::T) {
         w.add((i >> 1) ^ 1)
     })
     if n != N + 1 {
-        t.common.fatalf("ran %d items, expected %d", n, N + 1)
+        t.fatalf("ran %d items, expected %d", n, N + 1)
     }
 }
 
@@ -48,7 +48,7 @@ export function test_work_parallel(mutable t: &testing::T) {
                 atomic::add_int32(&n, +1)
             })
             if n != N {
-                t.common.fatalf("par.Work.Do did not do all the work")
+                t.fatalf("par.Work.Do did not do all the work")
             }
             if time::since(start) < N / 2 * time::MILLISECOND {
                 return
@@ -56,7 +56,7 @@ export function test_work_parallel(mutable t: &testing::T) {
             tries += 1
         }
     }
-    t.common.fatalf("par.Work.Do does not seem to be parallel")
+    t.fatalf("par.Work.Do does not seem to be parallel")
 }
 
 export function test_cache(mutable t: &testing::T) {
@@ -67,27 +67,27 @@ export function test_cache(mutable t: &testing::T) {
         return n
     })
     if v != 2 {
-        t.common.fatalf("cache.Do(1) did not run f")
+        t.fatalf("cache.Do(1) did not run f")
     }
     v = cache.do(1, function() -> integer {
         n += 1
         return n
     })
     if v != 2 {
-        t.common.fatalf("cache.Do(1) ran f again!")
+        t.fatalf("cache.Do(1) ran f again!")
     }
     v = cache.do(2, function() -> integer {
         n += 1
         return n
     })
     if v != 3 {
-        t.common.fatalf("cache.Do(2) did not run f")
+        t.fatalf("cache.Do(2) did not run f")
     }
     v = cache.do(1, function() -> integer {
         n += 1
         return n
     })
     if v != 2 {
-        t.common.fatalf("cache.Do(1) did not returned saved value from original cache.Do(1)")
+        t.fatalf("cache.Do(1) did not returned saved value from original cache.Do(1)")
     }
 }

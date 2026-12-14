@@ -12,6 +12,7 @@ export alias CtrlGroup = CtrlGroup_inner
 
 export const DEBUG_LOG = DEBUG_LOG_inner
 
+//go:linkname align_up_pow2 internal/runtime/maps.AlignUpPow2
 export let align_up_pow2 = align_up_pow2_inner
 
 export const MAX_TABLE_CAPACITY = MAX_TABLE_CAPACITY_inner

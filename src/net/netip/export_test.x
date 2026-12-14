@@ -30,7 +30,7 @@ export function mk_addr(u: Uint128, z: unique::Handle<AddrDetail>) -> Addr {
 }
 
 export function i_pv4(a: uint8, b: uint8, c: uint8, d: uint8) -> Addr {
-    return addr_from4([a, b, c, d])
+    return addr_from4(([byte; 4]) { a, b, c, d })
 }
 
 export let test_append_to_marshal = test_append_to_marshal_inner

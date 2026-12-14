@@ -194,7 +194,7 @@ export function (mutable d: &Dialer).dial(network: string, addr: string) -> (net
     return d.dial_context(context::background(), network, addr)
 }
 
-function (d: &Dialer).net_dialer() -> &net::Dialer {
+function (d: &Dialer).net_dialer_inner() -> &net::Dialer {
     if d.net_dialer != nil {
         return d.net_dialer
     }
@@ -209,7 +209,7 @@ function (d: &Dialer).net_dialer() -> &net::Dialer {
 // connection.
 // The returned `Conn`, if any, will always be of type *`Conn`.
 export function (mutable d: &Dialer).dial_context(ctx: context::Context, network: string, addr: string) -> (net::Conn, Error) {
-    let (c, err) = dial_inner(ctx, d.net_dialer(), network, addr, d.config)
+    let (c, err) = dial_inner(ctx, d.net_dialer_inner(), network, addr, d.config)
     if err != nil {
         return (nil, err)
     }

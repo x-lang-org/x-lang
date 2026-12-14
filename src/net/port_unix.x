@@ -10,7 +10,7 @@ module net
 import internal.bytealg
 import sync
 
-let mutable once_read_services = sync::Once {}
+let mutable once_read_services: sync::Once
 
 function read_services() {
     let (mutable file, err) = open("/etc/services")

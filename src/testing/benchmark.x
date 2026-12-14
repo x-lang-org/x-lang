@@ -22,14 +22,14 @@ import time
 import unicode
 
 function init_benchmark_flags() {
-    match_benchmarks = flag::string("test.bench", "", "run only benchmarks matching `regexp`")
-    benchmark_memory = flag::bool("test.benchmem", false, "print memory allocations for benchmarks")
+    match_benchmarks = flag::string_val("test.bench", "", "run only benchmarks matching `regexp`")
+    benchmark_memory = flag::bool_val("test.benchmem", false, "print memory allocations for benchmarks")
     flag::var(&bench_time, "test.benchtime", "run each benchmark for duration `d` or N times if `d` is of the form Nx")
 }
 
-let mutable match_benchmarks: &string = nil
+let mutable match_benchmarks: &string
 
-let mutable benchmark_memory: &boolean = nil
+let mutable benchmark_memory: &boolean
 
 let mutable bench_time = DurationOrCountFlag { d: 1 * time::SECOND }
 
@@ -64,10 +64,10 @@ export function (mutable f: &DurationOrCountFlag).set(s: string) -> Error {
 }
 
 // Global lock to ensure only one benchmark runs at a time.
-let mutable benchmark_lock = sync::Mutex {}
+let mutable benchmark_lock: sync::Mutex
 
 // Used for every benchmark for measuring memory.
-let mutable mem_stats = runtime::MemStats {}
+let mutable mem_stats: runtime::MemStats
 
 // InternalBenchmark is an internal type but exported because it is cross-package;
 // it is part of the implementation of the "go test" command.
@@ -397,7 +397,7 @@ function (mutable b: &B).run1() -> boolean {
     return true
 }
 
-let mutable labels_once = sync::Once {}
+let mutable labels_once: sync::Once
 
 // B.run_inner executes the benchmark in a separate task, including all of its
 // subbenchmarks. b must not have subbenchmarks.
@@ -500,14 +500,14 @@ export function (b: &B).elapsed() -> time::Duration {
 // If unit is a unit normally reported by the benchmark framework itself
 // (such as "allocs/op"), ReportMetric will override that metric.
 // Setting "ns/op" to 0 will suppress that built-in metric.
-export function (mutable b: &B).report_metric(n: float, unit: string) {
-    if unit == "" {
+export function (mutable b: &B).report_metric(n: float, unit_val: string) {
+    if unit_val == "" {
         panic("metric unit must not be empty")
     }
-    if strings::index_func(unit, unicode::is_space) >= 0 {
+    if strings::index_func(unit_val, unicode::is_space) >= 0 {
         panic("metric unit must not contain whitespace")
     }
-    b.extra[unit] = n
+    b.extra[unit_val] = n
 }
 
 function (mutable b: &B).stop_or_scale_b_loop() -> boolean {
@@ -714,7 +714,7 @@ export function (r: BenchmarkResult).string() -> string {
     return buf.string()
 }
 
-function pretty_print(w: io::Writer, x: float, unit: string) {
+function pretty_print(w: io::Writer, x: float, unit_val: string) {
     let mutable format: string = ""
     {
         let y = math::abs(x)
@@ -745,7 +745,7 @@ function pretty_print(w: io::Writer, x: float, unit: string) {
             }
         }
     }
-    fmt::fprintf(w, format, x, unit)
+    fmt::fprintf(w, format, x, unit_val)
 }
 
 // BenchmarkResult.mem_string returns r.AllocedBytesPerOp and r.AllocsPerOp in the same format as 'go test'.
@@ -895,7 +895,7 @@ export function (mutable b: &B).run(name: string, f: (&B) -> unit) -> boolean {
     if not ok {
         return true
     }
-    let pc: [uintptr; 50] = ([uintptr; 50])::zero()
+    let pc: [uintptr; MAX_STACK_LEN] = ([uintptr; 50])::zero()
     let n = runtime::callers(2, pc[..])
     let mutable sub = &B {
         common: Common {

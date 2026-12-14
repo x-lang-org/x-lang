@@ -6,6 +6,9 @@
 // Translated from go1.27.5 src/simd/archsimd/extra_amd64.go
 module archsimd
 
+import unsafe as _
+
+//go:linkname clear_avx_upper_bits simd/archsimd.ClearAVXUpperBits
 // clear_avx_upper_bits clears the high bits of Y0-Y15 and Z0-Z15 registers.
 // It is intended for transitioning from AVX to SSE, eliminating the
 // performance penalties caused by false dependencies.

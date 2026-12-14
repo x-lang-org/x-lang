@@ -31,7 +31,7 @@ function collect(mutable t: &testing::T, seq: iter::Seq<[byte]>) -> [[byte]] {
     let out = slices::collect(seq)
     let out1 = slices::collect(seq)
     if not slices::equal(slice_of_string(out), slice_of_string(out1)) {
-        t.common.fatalf("inconsistent seq:\n%s\n%s", out, out1)
+        t.fatalf("inconsistent seq:\n%s\n%s", out, out1)
     }
     return out
 }
@@ -52,7 +52,7 @@ export function test_lines(mutable t: &testing::T) {
     for s in lines_tests {
         let result = slice_of_string(slices::collect(lines(s.a as [byte])))
         if not slices::equal(result, s.b) {
-            t.common.errorf("slices.Collect(Lines(%q)) = %q; want %q", s.a, result, s.b)
+            t.errorf("slices.Collect(Lines(%q)) = %q; want %q", s.a, result, s.b)
         }
     }
 }
@@ -76,12 +76,12 @@ export function test_equal(mutable t: &testing::T) {
         for tt in compare_tests {
             let eql = equal(tt.a, tt.b)
             if eql != (tt.i == 0) {
-                t.common.errorf("Equal(%q, %q) = %v", tt.a, tt.b, eql)
+                t.errorf("Equal(%q, %q) = %v", tt.a, tt.b, eql)
             }
         }
     })
     if allocs > 0 {
-        t.common.errorf("Equal allocated %v times", allocs)
+        t.errorf("Equal allocated %v times", allocs)
     }
 }
 
@@ -113,7 +113,7 @@ export function test_equal_exhaustive(mutable t: &testing::T) {
                             b.copy_from(b_init)
                             b[y..<y + len].copy_from(a[x..<x + len])
                             if not equal(a[x..<x + len], b[y..<y + len]) or not equal(b[y..<y + len], a[x..<x + len]) {
-                                t.common.errorf("Equal(%d, %d, %d) = false", len, x, y)
+                                t.errorf("Equal(%d, %d, %d) = false", len, x, y)
                             }
                             y += 1
                         }
@@ -149,7 +149,7 @@ export function test_not_equal(mutable t: &testing::T) {
                                 while diffpos < x + len {
                                     a[diffpos] = 1
                                     if equal(a[x..<x + len], b[y..<y + len]) or equal(b[y..<y + len], a[x..<x + len]) {
-                                        t.common.errorf("NotEqual(%d, %d, %d, %d) = true", len, x, y, diffpos)
+                                        t.errorf("NotEqual(%d, %d, %d, %d) = true", len, x, y, diffpos)
                                     }
                                     a[diffpos] = 0
                                     diffpos += 1
@@ -267,7 +267,7 @@ function run_index_tests(mutable t: &testing::T, f: ([byte], [byte]) -> integer,
         let b = test.b as [byte]
         let actual = f(a, b)
         if actual != test.i {
-            t.common.errorf("%s(%q,%q) = %v; want %v", func_name, a, b, actual, test.i)
+            t.errorf("%s(%q,%q) = %v; want %v", func_name, a, b, actual, test.i)
         }
     }
     let alloc_tests: [struct { a: [byte], b: [byte], i: integer }] = [struct { a: [byte], b: [byte], i: integer } { a: "000000000000000000000000000000000000000000000000000000000000000000000001" as [byte], b: "0000000000000000000000000000000000000000000000000000000000000000001" as [byte], i: 5 }, struct { a: [byte], b: [byte], i: integer } { a: "000000000000000000000000000000000000000000000000000000000000000010000" as [byte], b: "00000000000000000000000000000000000000000000000000000000000001" as [byte], i: 3 }]
@@ -275,18 +275,18 @@ function run_index_tests(mutable t: &testing::T, f: ([byte], [byte]) -> integer,
         {
             let i = index(alloc_tests[1].a, alloc_tests[1].b)
             if i != alloc_tests[1].i {
-                t.common.errorf("Index([]byte(%q), []byte(%q)) = %v; want %v", alloc_tests[1].a, alloc_tests[1].b, i, alloc_tests[1].i)
+                t.errorf("Index([]byte(%q), []byte(%q)) = %v; want %v", alloc_tests[1].a, alloc_tests[1].b, i, alloc_tests[1].i)
             }
         }
         {
             let i = last_index(alloc_tests[0].a, alloc_tests[0].b)
             if i != alloc_tests[0].i {
-                t.common.errorf("LastIndex([]byte(%q), []byte(%q)) = %v; want %v", alloc_tests[0].a, alloc_tests[0].b, i, alloc_tests[0].i)
+                t.errorf("LastIndex([]byte(%q), []byte(%q)) = %v; want %v", alloc_tests[0].a, alloc_tests[0].b, i, alloc_tests[0].i)
             }
         }
     })
     if allocs != 0 {
-        t.common.errorf("expected no allocations, got %f", allocs)
+        t.errorf("expected no allocations, got %f", allocs)
     }
 }
 
@@ -295,7 +295,7 @@ function run_index_any_tests(mutable t: &testing::T, f: ([byte], string) -> inte
         let a = test.a as [byte]
         let actual = f(a, test.b)
         if actual != test.i {
-            t.common.errorf("%s(%q,%q) = %v; want %v", func_name, a, test.b, actual, test.i)
+            t.errorf("%s(%q,%q) = %v; want %v", func_name, a, test.b, actual, test.i)
         }
     }
 }
@@ -325,7 +325,7 @@ export function test_index_byte(mutable t: &testing::T) {
         let b = tt.b[0]
         let pos = index_byte(a, b)
         if pos != tt.i {
-            t.common.errorf("IndexByte(%q, '%c') = %v", tt.a, b, pos)
+            t.errorf("IndexByte(%q, '%c') = %v", tt.a, b, pos)
         }
     }
 }
@@ -341,7 +341,7 @@ export function test_last_index_byte(mutable t: &testing::T) {
     for test in test_cases {
         let actual = last_index_byte(test.a as [byte], test.b[0])
         if actual != test.i {
-            t.common.errorf("LastIndexByte(%q,%c) = %v; want %v", test.a, test.b[0], actual, test.i)
+            t.errorf("LastIndexByte(%q,%c) = %v; want %v", test.a, test.b[0], actual, test.i)
         }
     }
 }
@@ -363,12 +363,12 @@ export function test_index_byte_big(mutable t: &testing::T) {
                     b1[j] = 'x'
                     let mutable pos = index_byte(b1, 'x')
                     if pos != j {
-                        t.common.errorf("IndexByte(%q, 'x') = %v", b1, pos)
+                        t.errorf("IndexByte(%q, 'x') = %v", b1, pos)
                     }
                     b1[j] = 0
                     pos = index_byte(b1, 'x')
                     if pos != -1 {
-                        t.common.errorf("IndexByte(%q, 'x') = %v", b1, pos)
+                        t.errorf("IndexByte(%q, 'x') = %v", b1, pos)
                     }
                     j += 1
                 }
@@ -380,12 +380,12 @@ export function test_index_byte_big(mutable t: &testing::T) {
                     b1[j] = 'x'
                     let mutable pos = index_byte(b1, 'x')
                     if pos != j {
-                        t.common.errorf("IndexByte(%q, 'x') = %v", b1, pos)
+                        t.errorf("IndexByte(%q, 'x') = %v", b1, pos)
                     }
                     b1[j] = 0
                     pos = index_byte(b1, 'x')
                     if pos != -1 {
-                        t.common.errorf("IndexByte(%q, 'x') = %v", b1, pos)
+                        t.errorf("IndexByte(%q, 'x') = %v", b1, pos)
                     }
                     j += 1
                 }
@@ -397,12 +397,12 @@ export function test_index_byte_big(mutable t: &testing::T) {
                     b1[j] = 'x'
                     let mutable pos = index_byte(b1, 'x')
                     if pos != j {
-                        t.common.errorf("IndexByte(%q, 'x') = %v", b1, pos)
+                        t.errorf("IndexByte(%q, 'x') = %v", b1, pos)
                     }
                     b1[j] = 0
                     pos = index_byte(b1, 'x')
                     if pos != -1 {
-                        t.common.errorf("IndexByte(%q, 'x') = %v", b1, pos)
+                        t.errorf("IndexByte(%q, 'x') = %v", b1, pos)
                     }
                     j += 1
                 }
@@ -430,7 +430,7 @@ export function test_index_byte_small(mutable t: &testing::T) {
                 while j < 15 {
                     let p = index_byte(b[i..<i + 15], (100 + j) as byte)
                     if p != j {
-                        t.common.errorf("IndexByte(%q, %d) = %d", b[i..<i + 15], 100 + j, p)
+                        t.errorf("IndexByte(%q, %d) = %d", b[i..<i + 15], 100 + j, p)
                     }
                     j += 1
                 }
@@ -460,7 +460,7 @@ export function test_index_byte_small(mutable t: &testing::T) {
                 while j < 15 {
                     let p = index_byte(b[i..<i + 15], 0 as byte)
                     if p != -1 {
-                        t.common.errorf("IndexByte(%q, %d) = %d", b[i..<i + 15], 0, p)
+                        t.errorf("IndexByte(%q, %d) = %d", b[i..<i + 15], 0, p)
                     }
                     j += 1
                 }
@@ -526,7 +526,7 @@ export function test_index_rune(mutable t: &testing::T) {
         {
             let got = index_rune(tt.in as [byte], tt.rune)
             if got != tt.want {
-                t.common.errorf("IndexRune(%q, %d) = %v; want %v", tt.in, tt.rune, got, tt.want)
+                t.errorf("IndexRune(%q, %d) = %v; want %v", tt.in, tt.rune, got, tt.want)
             }
         }
     }
@@ -535,18 +535,18 @@ export function test_index_rune(mutable t: &testing::T) {
         {
             let i = index_rune(haystack, 's')
             if i != 2 {
-                t.common.fatalf("'s' at %d; want 2", i)
+                t.fatalf("'s' at %d; want 2", i)
             }
         }
         {
             let i = index_rune(haystack, '世')
             if i != 4 {
-                t.common.fatalf("'世' at %d; want 4", i)
+                t.fatalf("'世' at %d; want 4", i)
             }
         }
     })
     if allocs != 0 {
-        t.common.errorf("expected no allocations, got %f", allocs)
+        t.errorf("expected no allocations, got %f", allocs)
     }
 }
 
@@ -561,7 +561,7 @@ export function test_count_byte(mutable t: &testing::T) {
                 b[i + j] = 100 as byte
                 let p = count(b[i..<i + window], [100])
                 if p != j + 1 {
-                    t.common.errorf("TestCountByte.Count(%q, 100) = %d", b[i..<i + window], p)
+                    t.errorf("TestCountByte.Count(%q, 100) = %d", b[i..<i + window], p)
                 }
                 j += 1
             }
@@ -628,7 +628,7 @@ export function test_count_byte_no_match(mutable t: &testing::T) {
                 }
                 let p = count(b[i..<i + window], [0])
                 if p != 0 {
-                    t.common.errorf("TestCountByteNoMatch(%q, 0) = %d", b[i..<i + window], p)
+                    t.errorf("TestCountByteNoMatch(%q, 0) = %d", b[i..<i + window], p)
                 }
                 {
                     let mutable j = 0
@@ -643,7 +643,7 @@ export function test_count_byte_no_match(mutable t: &testing::T) {
     }
 }
 
-let mutable bmbuf: [byte] = nil
+let mutable bmbuf: [byte]
 
 function val_name(x: integer) -> string {
     {
@@ -707,7 +707,7 @@ function bm_index_byte(index: ([byte], byte) -> integer) -> (&testing::B, intege
             while i < b.n {
                 let j = index(buf, 'x')
                 if j != n - 1 {
-                    b.common.fatal("bad index", j)
+                    b.fatal("bad index", j)
                 }
                 i += 1
             }
@@ -745,7 +745,7 @@ function bm_index_rune_ascii(index: ([byte], character) -> integer) -> (&testing
             while i < b.n {
                 let j = index(buf, 'x')
                 if j != n - 1 {
-                    b.common.fatal("bad index", j)
+                    b.fatal("bad index", j)
                 }
                 i += 1
             }
@@ -763,7 +763,7 @@ function bm_index_rune(index: ([byte], character) -> integer) -> (&testing::B, i
             while i < b.n {
                 let j = index(buf, '世')
                 if j != n - 3 {
-                    b.common.fatal("bad index", j)
+                    b.fatal("bad index", j)
                 }
                 i += 1
             }
@@ -826,7 +826,7 @@ function bm_index_rune_unicode(rt: &unicode::RangeTable, needle: character) -> (
             while i < b.n {
                 let j = index_rune(buf, needle)
                 if j != n {
-                    b.common.fatal("bad index", j)
+                    b.fatal("bad index", j)
                 }
                 i += 1
             }
@@ -847,7 +847,7 @@ export function benchmark_equal(mutable b: &testing::B) {
             while i < b.n {
                 let eq = equal(buf1, buf2)
                 if not eq {
-                    b.common.fatal("bad equal")
+                    b.fatal("bad equal")
                 }
                 i += 1
             }
@@ -876,7 +876,7 @@ function bm_equal(equal: ([byte], [byte]) -> boolean) -> (&testing::B, integer) 
             while i < b.n {
                 let eq = equal(buf1, buf2)
                 if not eq {
-                    b.common.fatal("bad equal")
+                    b.fatal("bad equal")
                 }
                 i += 1
             }
@@ -909,7 +909,7 @@ export function benchmark_equal_both_unaligned(mutable b: &testing::B) {
                     while i < b.n {
                         let eq = equal(buf1, buf2)
                         if not eq {
-                            b.common.fatal("bad equal")
+                            b.fatal("bad equal")
                         }
                         i += 1
                     }
@@ -930,7 +930,7 @@ export function benchmark_index(b: &testing::B) {
             while i < b.n {
                 let j = index(buf, buf[n - 7..])
                 if j != n - 7 {
-                    b.common.fatal("bad index", j)
+                    b.fatal("bad index", j)
                 }
                 i += 1
             }
@@ -949,7 +949,7 @@ export function benchmark_index_easy(b: &testing::B) {
             while i < b.n {
                 let j = index(buf, buf[n - 7..])
                 if j != n - 7 {
-                    b.common.fatal("bad index", j)
+                    b.fatal("bad index", j)
                 }
                 i += 1
             }
@@ -968,7 +968,7 @@ export function benchmark_count(b: &testing::B) {
             while i < b.n {
                 let j = count(buf, buf[n - 7..])
                 if j != 1 {
-                    b.common.fatal("bad count", j)
+                    b.fatal("bad count", j)
                 }
                 i += 1
             }
@@ -987,7 +987,7 @@ export function benchmark_count_easy(b: &testing::B) {
             while i < b.n {
                 let j = count(buf, buf[n - 7..])
                 if j != 1 {
-                    b.common.fatal("bad count", j)
+                    b.fatal("bad count", j)
                 }
                 i += 1
             }
@@ -1014,7 +1014,7 @@ export function benchmark_count_single(b: &testing::B) {
             while i < b.n {
                 let j = count(buf, [1])
                 if j != expect {
-                    b.common.fatal("bad count", j, expect)
+                    b.fatal("bad count", j, expect)
                 }
                 i += 1
             }
@@ -1059,13 +1059,13 @@ export function test_split(mutable t: &testing::T) {
         }
         let result = slice_of_string(a)
         if not slices::equal(result, tt.a) {
-            t.common.errorf("Split(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, result, tt.a)
+            t.errorf("Split(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, result, tt.a)
             continue
         }
         if tt.n < 0 {
             let b = slice_of_string(slices::collect(split_seq(tt.s as [byte], tt.sep as [byte])))
             if not slices::equal(b, tt.a) {
-                t.common.errorf("collect(SplitSeq(%q, %q)) = %v; want %v", tt.s, tt.sep, b, tt.a)
+                t.errorf("collect(SplitSeq(%q, %q)) = %v; want %v", tt.s, tt.sep, b, tt.a)
             }
         }
         if tt.n == 0 or a.length() == 0 {
@@ -1074,24 +1074,24 @@ export function test_split(mutable t: &testing::T) {
         {
             let want = tt.a[tt.a.length() - 1] + "z"
             if x as string != want {
-                t.common.errorf("last appended result was %s; want %s", x, want)
+                t.errorf("last appended result was %s; want %s", x, want)
             }
         }
         let s = join(a, tt.sep as [byte])
         if s as string != tt.s {
-            t.common.errorf("Join(Split(%q, %q, %d), %q) = %q", tt.s, tt.sep, tt.n, tt.sep, s)
+            t.errorf("Join(Split(%q, %q, %d), %q) = %q", tt.s, tt.sep, tt.n, tt.sep, s)
         }
         if tt.n < 0 {
             let b = slice_of_string(split(tt.s as [byte], tt.sep as [byte]))
             if not slices::equal(result, b) {
-                t.common.errorf("Split disagrees with SplitN(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, b, a)
+                t.errorf("Split disagrees with SplitN(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, b, a)
             }
         }
         if a.length() > 0 {
             let mutable in = a[0]
             let mutable out = s
             if in.capacity() == out.capacity() and &in[..<1][0] == &out[..<1][0] {
-                t.common.errorf("Join(%#v, %q) didn't copy", a, tt.sep)
+                t.errorf("Join(%#v, %q) didn't copy", a, tt.sep)
             }
         }
     }
@@ -1122,29 +1122,29 @@ export function test_split_after(mutable t: &testing::T) {
         }
         let result = slice_of_string(a)
         if not slices::equal(result, tt.a) {
-            t.common.errorf("Split(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, result, tt.a)
+            t.errorf("Split(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, result, tt.a)
             continue
         }
         if tt.n < 0 {
             let b = slice_of_string(slices::collect(split_after_seq(tt.s as [byte], tt.sep as [byte])))
             if not slices::equal(b, tt.a) {
-                t.common.errorf("collect(SplitAfterSeq(%q, %q)) = %v; want %v", tt.s, tt.sep, b, tt.a)
+                t.errorf("collect(SplitAfterSeq(%q, %q)) = %v; want %v", tt.s, tt.sep, b, tt.a)
             }
         }
         {
             let want = tt.a[tt.a.length() - 1] + "z"
             if x as string != want {
-                t.common.errorf("last appended result was %s; want %s", x, want)
+                t.errorf("last appended result was %s; want %s", x, want)
             }
         }
         let s = join(a, nil)
         if s as string != tt.s {
-            t.common.errorf("Join(Split(%q, %q, %d), %q) = %q", tt.s, tt.sep, tt.n, tt.sep, s)
+            t.errorf("Join(Split(%q, %q, %d), %q) = %q", tt.s, tt.sep, tt.n, tt.sep, s)
         }
         if tt.n < 0 {
             let b = slice_of_string(split_after(tt.s as [byte], tt.sep as [byte]))
             if not slices::equal(result, b) {
-                t.common.errorf("SplitAfter disagrees with SplitAfterN(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, b, a)
+                t.errorf("SplitAfter disagrees with SplitAfterN(%q, %q, %d) = %v; want %v", tt.s, tt.sep, tt.n, b, a)
             }
         }
     }
@@ -1176,21 +1176,21 @@ export function test_fields(mutable t: &testing::T) {
         }
         let result = slice_of_string(a)
         if not slices::equal(result, tt.a) {
-            t.common.errorf("Fields(%q) = %v; want %v", tt.s, a, tt.a)
+            t.errorf("Fields(%q) = %v; want %v", tt.s, a, tt.a)
             continue
         }
         let result2 = slice_of_string(collect(t, fields_seq(tt.s as [byte])))
         if not slices::equal(result2, tt.a) {
-            t.common.errorf("collect(FieldsSeq(%q)) = %v; want %v", tt.s, result2, tt.a)
+            t.errorf("collect(FieldsSeq(%q)) = %v; want %v", tt.s, result2, tt.a)
         }
         if b as string != tt.s {
-            t.common.errorf("slice changed to %s; want %s", b as string, tt.s)
+            t.errorf("slice changed to %s; want %s", b as string, tt.s)
         }
         if tt.a.length() > 0 {
             {
                 let want = tt.a[tt.a.length() - 1] + "z"
                 if x as string != want {
-                    t.common.errorf("last appended result was %s; want %s", x, want)
+                    t.errorf("last appended result was %s; want %s", x, want)
                 }
             }
         }
@@ -1202,7 +1202,7 @@ export function test_fields_func(mutable t: &testing::T) {
         let a = fields_func(tt.s as [byte], unicode::is_space)
         let result = slice_of_string(a)
         if not slices::equal(result, tt.a) {
-            t.common.errorf("FieldsFunc(%q, unicode.IsSpace) = %v; want %v", tt.s, a, tt.a)
+            t.errorf("FieldsFunc(%q, unicode.IsSpace) = %v; want %v", tt.s, a, tt.a)
             continue
         }
     }
@@ -1219,20 +1219,20 @@ export function test_fields_func(mutable t: &testing::T) {
         }
         let result = slice_of_string(a)
         if not slices::equal(result, tt.a) {
-            t.common.errorf("FieldsFunc(%q) = %v, want %v", tt.s, a, tt.a)
+            t.errorf("FieldsFunc(%q) = %v, want %v", tt.s, a, tt.a)
         }
         let result2 = slice_of_string(collect(t, fields_func_seq(tt.s as [byte], pred)))
         if not slices::equal(result2, tt.a) {
-            t.common.errorf("collect(FieldsFuncSeq(%q)) = %v; want %v", tt.s, result2, tt.a)
+            t.errorf("collect(FieldsFuncSeq(%q)) = %v; want %v", tt.s, result2, tt.a)
         }
         if b as string != tt.s {
-            t.common.errorf("slice changed to %s; want %s", b, tt.s)
+            t.errorf("slice changed to %s; want %s", b, tt.s)
         }
         if tt.a.length() > 0 {
             {
                 let want = tt.a[tt.a.length() - 1] + "z"
                 if x as string != want {
-                    t.common.errorf("last appended result was %s; want %s", x, want)
+                    t.errorf("last appended result was %s; want %s", x, want)
                 }
             }
         }
@@ -1297,13 +1297,13 @@ function run_string_tests(mutable t: &testing::T, f: ([byte]) -> [byte], func_na
     for tc in test_cases {
         let actual = f(tc.in as [byte])
         if actual == nil and tc.out != nil {
-            t.common.errorf("%s(%q) = nil; want %q", func_name, tc.in, tc.out)
+            t.errorf("%s(%q) = nil; want %q", func_name, tc.in, tc.out)
         }
         if actual != nil and tc.out == nil {
-            t.common.errorf("%s(%q) = %q; want nil", func_name, tc.in, actual)
+            t.errorf("%s(%q) = %q; want nil", func_name, tc.in, actual)
         }
         if not equal(actual, tc.out) {
-            t.common.errorf("%s(%q) = %q; want %q", func_name, tc.in, actual, tc.out)
+            t.errorf("%s(%q) = %q; want %q", func_name, tc.in, actual, tc.out)
         }
     }
 }
@@ -1336,7 +1336,7 @@ export function test_map(mutable t: &testing::T) {
     let mutable m = map(max_rune, a as [byte])
     let mutable expect = ten_runes(unicode::MAX_RUNE)
     if m as string != expect {
-        t.common.errorf("growing: expected %q got %q", expect, m)
+        t.errorf("growing: expected %q got %q", expect, m)
     }
     let min_rune = function(r: character) -> character {
         return 'a'
@@ -1344,17 +1344,17 @@ export function test_map(mutable t: &testing::T) {
     m = map(min_rune, ten_runes(unicode::MAX_RUNE) as [byte])
     expect = a
     if m as string != expect {
-        t.common.errorf("shrinking: expected %q got %q", expect, m)
+        t.errorf("shrinking: expected %q got %q", expect, m)
     }
     m = map(rot13, "a to zed" as [byte])
     expect = "n gb mrq"
     if m as string != expect {
-        t.common.errorf("rot13: expected %q got %q", expect, m)
+        t.errorf("rot13: expected %q got %q", expect, m)
     }
     m = map(rot13, map(rot13, "a to zed" as [byte]))
     expect = "a to zed"
     if m as string != expect {
-        t.common.errorf("rot13: expected %q got %q", expect, m)
+        t.errorf("rot13: expected %q got %q", expect, m)
     }
     let drop_not_latin = function(r: character) -> character {
         if unicode::is(unicode::latin, r) {
@@ -1365,7 +1365,7 @@ export function test_map(mutable t: &testing::T) {
     m = map(drop_not_latin, "Hello, 세계" as [byte])
     expect = "Hello"
     if m as string != expect {
-        t.common.errorf("drop: expected %q got %q", expect, m)
+        t.errorf("drop: expected %q got %q", expect, m)
     }
     let invalid_rune = function(r: character) -> character {
         return utf8::MAX_RUNE + 1
@@ -1373,7 +1373,7 @@ export function test_map(mutable t: &testing::T) {
     m = map(invalid_rune, "x" as [byte])
     expect = "\uFFFD"
     if m as string != expect {
-        t.common.errorf("invalidRune: expected %q got %q", expect, m)
+        t.errorf("invalidRune: expected %q got %q", expect, m)
     }
 }
 
@@ -1394,7 +1394,7 @@ export function benchmark_to_upper(mutable b: &testing::B) {
                 while i < b.n {
                     let actual = to_upper(tin)
                     if not equal(actual, tc.out) {
-                        b.common.errorf("ToUpper(%q) = %q; want %q", tc.in, actual, tc.out)
+                        b.errorf("ToUpper(%q) = %q; want %q", tc.in, actual, tc.out)
                     }
                     i += 1
                 }
@@ -1412,7 +1412,7 @@ export function benchmark_to_lower(mutable b: &testing::B) {
                 while i < b.n {
                     let actual = to_lower(tin)
                     if not equal(actual, tc.out) {
-                        b.common.errorf("ToLower(%q) = %q; want %q", tc.in, actual, tc.out)
+                        b.errorf("ToLower(%q) = %q; want %q", tc.in, actual, tc.out)
                     }
                     i += 1
                 }
@@ -1442,7 +1442,7 @@ export function test_to_valid_utf8(mutable t: &testing::T) {
     for tc in to_valid_utf8_tests {
         let got = to_valid_utf8(tc.in as [byte], tc.repl as [byte])
         if not equal(got, tc.out as [byte]) {
-            t.common.errorf("ToValidUTF8(%q, %q) = %q; want %q", tc.in, tc.repl, got, tc.out)
+            t.errorf("ToValidUTF8(%q, %q) = %q; want %q", tc.in, tc.repl, got, tc.out)
         }
     }
 }
@@ -1475,24 +1475,27 @@ export function test_repeat(mutable t: &testing::T) {
         let tout = tt.out as [byte]
         let a = repeat(tin, tt.count)
         if not equal(a, tout) {
-            t.common.errorf("Repeat(%q, %d) = %q; want %q", tin, tt.count, a, tout)
+            t.errorf("Repeat(%q, %d) = %q; want %q", tin, tt.count, a, tout)
             continue
         }
     }
 }
 
-function repeat(b: [byte], count: integer) -> Error {
+function repeat_local(b: [byte], count: integer) -> Error {
     let mutable err: Error = nil
     defer function() {
         {
             let r = recover()
             if r != nil {
-                when r is {
-                    Error as v => {
-                        err = v
-                    }
-                    _ => {
-                        err = fmt::errorf("%s", v)
+                {
+                    let v = r
+                    when v is {
+                        Error as v => {
+                            err = v
+                        }
+                        _ => {
+                            err = fmt::errorf("%s", v)
+                        }
                     }
                 }
             }
@@ -1511,15 +1514,15 @@ export function test_repeat_catches_overflow(mutable t: &testing::T) {
     }
     let run_test_cases = function(prefix: string, tests: [TestCase]) {
         for (i, tt) in tests {
-            let err = repeat(tt.s as [byte], tt.count)
+            let err = repeat_local(tt.s as [byte], tt.count)
             if tt.err_str == "" {
                 if err != nil {
-                    t.common.errorf("#%d panicked %v", i, err)
+                    t.errorf("#%d panicked %v", i, err)
                 }
                 continue
             }
             if err == nil or not strings::contains(err.error(), tt.err_str) {
-                t.common.errorf("%s#%d got %q want %q", prefix, i, err, tt.err_str)
+                t.errorf("%s#%d got %q want %q", prefix, i, err, tt.err_str)
             }
         }
     }
@@ -1561,13 +1564,13 @@ export function test_runes(mutable t: &testing::T) {
         let tin = tt.in as [byte]
         let a = runes(tin)
         if not slices::equal(a, tt.out) {
-            t.common.errorf("Runes(%q) = %v; want %v", tin, a, tt.out)
+            t.errorf("Runes(%q) = %v; want %v", tin, a, tt.out)
             continue
         }
         if not tt.lossy {
             let s = a as string
             if s != tt.in {
-                t.common.errorf("string(Runes(%q)) = %x; want %x", tin, s, tin)
+                t.errorf("string(Runes(%q)) = %x; want %x", tin, s, tin)
             }
         }
     }
@@ -1670,7 +1673,7 @@ export function test_trim(mutable t: &testing::T) {
                 return (nil, trim_suffix)
             }
             _ => {
-                t.common.errorf("Undefined trim function %s", name)
+                t.errorf("Undefined trim function %s", name)
                 return (nil, nil)
             }
         }
@@ -1688,7 +1691,7 @@ export function test_trim(mutable t: &testing::T) {
             actual = fb(tc.in as [byte], tc.arg as [byte]) as string
         }
         if actual != tc.out {
-            t.common.errorf("%s(%q, %q) = %q; want %q", name, tc.in, tc.arg, actual, tc.out)
+            t.errorf("%s(%q, %q) = %q; want %q", name, tc.in, tc.arg, actual, tc.out)
         }
     }
     for tc in trim_nil_tests {
@@ -1711,12 +1714,12 @@ export function test_trim(mutable t: &testing::T) {
             }
         }
         if actual.length() != 0 {
-            t.common.errorf("%s(%s, %q) returned non-empty value", name, report(tc.in), tc.arg)
+            t.errorf("%s(%s, %q) returned non-empty value", name, report(tc.in), tc.arg)
         } else {
             let actual_nil = actual == nil
             let out_nil = tc.out == nil
             if actual_nil != out_nil {
-                t.common.errorf("%s(%s, %q) got nil %t; want nil %t", name, report(tc.in), tc.arg, actual_nil, out_nil)
+                t.errorf("%s(%s, %q) got nil %t; want nil %t", name, report(tc.in), tc.arg, actual_nil, out_nil)
             }
         }
     }
@@ -1801,13 +1804,13 @@ export function test_trim_func(mutable t: &testing::T) {
         for trimmer in trimmers {
             let actual = trimmer.trim(tc.in as [byte], tc.f.f)
             if actual == nil and trimmer.out != nil {
-                t.common.errorf("%s(%q, %q) = nil; want %q", trimmer.name, tc.in, tc.f.name, trimmer.out)
+                t.errorf("%s(%q, %q) = nil; want %q", trimmer.name, tc.in, tc.f.name, trimmer.out)
             }
             if actual != nil and trimmer.out == nil {
-                t.common.errorf("%s(%q, %q) = %q; want nil", trimmer.name, tc.in, tc.f.name, actual)
+                t.errorf("%s(%q, %q) = %q; want nil", trimmer.name, tc.in, tc.f.name, actual)
             }
             if not equal(actual, trimmer.out) {
-                t.common.errorf("%s(%q, %q) = %q; want %q", trimmer.name, tc.in, tc.f.name, actual, trimmer.out)
+                t.errorf("%s(%q, %q) = %q; want %q", trimmer.name, tc.in, tc.f.name, actual, trimmer.out)
             }
         }
     }
@@ -1843,11 +1846,11 @@ export function test_index_func(mutable t: &testing::T) {
     for tc in index_func_tests {
         let first = index_func(tc.in as [byte], tc.f.f)
         if first != tc.first {
-            t.common.errorf("IndexFunc(%q, %s) = %d; want %d", tc.in, tc.f.name, first, tc.first)
+            t.errorf("IndexFunc(%q, %s) = %d; want %d", tc.in, tc.f.name, first, tc.first)
         }
         let last = last_index_func(tc.in as [byte], tc.f.f)
         if last != tc.last {
-            t.common.errorf("LastIndexFunc(%q, %s) = %d; want %d", tc.in, tc.f.name, last, tc.last)
+            t.errorf("LastIndexFunc(%q, %s) = %d; want %d", tc.in, tc.f.name, last, tc.last)
         }
     }
 }
@@ -1892,7 +1895,7 @@ export function test_replace(mutable t: &testing::T) {
                 replace(in, old, new, tt.n)
             })
             if allocs > 1 {
-                t.common.errorf("Replace(%q, %q, %q, %d) allocates %.2f objects", tt.in, tt.old, tt.new, tt.n, allocs)
+                t.errorf("Replace(%q, %q, %q, %d) allocates %.2f objects", tt.in, tt.old, tt.new, tt.n, allocs)
             }
         }
         in = in.extend("<spare>")
@@ -1901,18 +1904,18 @@ export function test_replace(mutable t: &testing::T) {
         {
             let s = out as string
             if s != tt.out {
-                t.common.errorf("Replace(%q, %q, %q, %d) = %q, want %q", tt.in, tt.old, tt.new, tt.n, s, tt.out)
+                t.errorf("Replace(%q, %q, %q, %d) = %q, want %q", tt.in, tt.old, tt.new, tt.n, s, tt.out)
             }
         }
         if in.capacity() == out.capacity() and &in[..<1][0] == &out[..<1][0] {
-            t.common.errorf("Replace(%q, %q, %q, %d) didn't copy", tt.in, tt.old, tt.new, tt.n)
+            t.errorf("Replace(%q, %q, %q, %d) didn't copy", tt.in, tt.old, tt.new, tt.n)
         }
         if tt.n == -1 {
             let out = replace_all(in, old, new)
             {
                 let s = out as string
                 if s != tt.out {
-                    t.common.errorf("ReplaceAll(%q, %q, %q) = %q, want %q", tt.in, tt.old, tt.new, s, tt.out)
+                    t.errorf("ReplaceAll(%q, %q, %q) = %q, want %q", tt.in, tt.old, tt.new, s, tt.out)
                 }
             }
         }
@@ -1966,7 +1969,7 @@ export function fuzz_replace(mutable f: &testing::F) {
             let simple = different_impl(in, old, new, n)
             let replace = replace(in, old, new, n)
             if not slices::equal(simple, replace) {
-                t.common.errorf("The two implementations do not match %q != %q for Replace(%q, %q, %q, %d)", simple, replace, in, old, new, n)
+                t.errorf("The two implementations do not match %q != %q for Replace(%q, %q, %q, %d)", simple, replace, in, old, new, n)
             }
         }
     })
@@ -2008,7 +2011,7 @@ export function test_title(mutable t: &testing::T) {
         {
             let s = title(tt.in as [byte]) as string
             if s != tt.out {
-                t.common.errorf("Title(%q) = %q, want %q", tt.in, s, tt.out)
+                t.errorf("Title(%q) = %q, want %q", tt.in, s, tt.out)
             }
         }
     }
@@ -2028,7 +2031,7 @@ export function test_to_title(mutable t: &testing::T) {
         {
             let s = to_title(tt.in as [byte]) as string
             if s != tt.out {
-                t.common.errorf("ToTitle(%q) = %q, want %q", tt.in, s, tt.out)
+                t.errorf("ToTitle(%q) = %q, want %q", tt.in, s, tt.out)
             }
         }
     }
@@ -2053,13 +2056,13 @@ export function test_equal_fold(mutable t: &testing::T) {
         {
             let out = equal_fold(tt.s as [byte], tt.t as [byte])
             if out != tt.out {
-                t.common.errorf("EqualFold(%#q, %#q) = %v, want %v", tt.s, tt.t, out, tt.out)
+                t.errorf("EqualFold(%#q, %#q) = %v, want %v", tt.s, tt.t, out, tt.out)
             }
         }
         {
             let out = equal_fold(tt.t as [byte], tt.s as [byte])
             if out != tt.out {
-                t.common.errorf("EqualFold(%#q, %#q) = %v, want %v", tt.t, tt.s, out, tt.out)
+                t.errorf("EqualFold(%#q, %#q) = %v, want %v", tt.t, tt.s, out, tt.out)
             }
         }
     }
@@ -2120,7 +2123,7 @@ export function test_cut(mutable t: &testing::T) {
         {
             let (before, after, found) = cut(tt.s as [byte], tt.sep as [byte])
             if before as string != tt.before or after as string != tt.after or found != tt.found {
-                t.common.errorf("Cut(%q, %q) = %q, %q, %v, want %q, %q, %v", tt.s, tt.sep, before, after, found, tt.before, tt.after, tt.found)
+                t.errorf("Cut(%q, %q) = %q, %q, %v, want %q, %q, %v", tt.s, tt.sep, before, after, found, tt.before, tt.after, tt.found)
             }
         }
     }
@@ -2174,7 +2177,7 @@ export function test_cut_last(mutable t: &testing::T) {
         {
             let (before, after, found) = cut_last(tt.s as [byte], tt.sep as [byte])
             if before as string != tt.before or after as string != tt.after or found != tt.found {
-                t.common.errorf("CutLast(%q, %q) = %q, %q, %v; want %q, %q, %v", tt.s, tt.sep, before, after, found, tt.before, tt.after, tt.found)
+                t.errorf("CutLast(%q, %q) = %q, %q, %v; want %q, %q, %v", tt.s, tt.sep, before, after, found, tt.before, tt.after, tt.found)
             }
         }
     }
@@ -2194,7 +2197,7 @@ export function test_cut_prefix(mutable t: &testing::T) {
         {
             let (after, found) = cut_prefix(tt.s as [byte], tt.sep as [byte])
             if after as string != tt.after or found != tt.found {
-                t.common.errorf("CutPrefix(%q, %q) = %q, %v, want %q, %v", tt.s, tt.sep, after, found, tt.after, tt.found)
+                t.errorf("CutPrefix(%q, %q) = %q, %v, want %q, %v", tt.s, tt.sep, after, found, tt.after, tt.found)
             }
         }
     }
@@ -2214,7 +2217,7 @@ export function test_cut_suffix(mutable t: &testing::T) {
         {
             let (before, found) = cut_suffix(tt.s as [byte], tt.sep as [byte])
             if before as string != tt.before or found != tt.found {
-                t.common.errorf("CutSuffix(%q, %q) = %q, %v, want %q, %v", tt.s, tt.sep, before, found, tt.before, tt.found)
+                t.errorf("CutSuffix(%q, %q) = %q, %v, want %q, %v", tt.s, tt.sep, before, found, tt.before, tt.found)
             }
         }
     }
@@ -2225,7 +2228,7 @@ export function test_buffer_grow_negative(mutable t: &testing::T) {
         {
             let err = recover()
             if err == nil {
-                t.common.fatal("Grow(-1) should have panicked")
+                t.fatal("Grow(-1) should have panicked")
             }
         }
     }()
@@ -2238,7 +2241,7 @@ export function test_buffer_truncate_negative(mutable t: &testing::T) {
         {
             let err = recover()
             if err == nil {
-                t.common.fatal("Truncate(-1) should have panicked")
+                t.fatal("Truncate(-1) should have panicked")
             }
         }
     }()
@@ -2251,7 +2254,7 @@ export function test_buffer_truncate_out_of_range(mutable t: &testing::T) {
         {
             let err = recover()
             if err == nil {
-                t.common.fatal("Truncate(20) should have panicked")
+                t.fatal("Truncate(20) should have panicked")
             }
         }
     }()
@@ -2267,7 +2270,7 @@ export function test_contains(mutable t: &testing::T) {
         {
             let got = contains(tt.b, tt.subslice)
             if got != tt.want {
-                t.common.errorf("Contains(%q, %q) = %v, want %v", tt.b, tt.subslice, got, tt.want)
+                t.errorf("Contains(%q, %q) = %v, want %v", tt.b, tt.subslice, got, tt.want)
             }
         }
     }
@@ -2290,7 +2293,7 @@ export let contains_any_tests: [struct { b: [byte], substr: string, expected: bo
 export function test_contains_any(mutable t: &testing::T) {
     for ct in contains_any_tests {
         if contains_any(ct.b, ct.substr) != ct.expected {
-            t.common.errorf("ContainsAny(%s, %s) = %v, want %v", ct.b, ct.substr, not ct.expected, ct.expected)
+            t.errorf("ContainsAny(%s, %s) = %v, want %v", ct.b, ct.substr, not ct.expected, ct.expected)
         }
     }
 }
@@ -2309,7 +2312,7 @@ export let contains_rune_tests: [struct { b: [byte], r: character, expected: boo
 export function test_contains_rune(mutable t: &testing::T) {
     for ct in contains_rune_tests {
         if contains_rune(ct.b, ct.r) != ct.expected {
-            t.common.errorf("ContainsRune(%q, %q) = %v, want %v", ct.b, ct.r, not ct.expected, ct.expected)
+            t.errorf("ContainsRune(%q, %q) = %v, want %v", ct.b, ct.r, not ct.expected, ct.expected)
         }
     }
 }
@@ -2319,7 +2322,7 @@ export function test_contains_func(mutable t: &testing::T) {
         if contains_func(ct.b, function(r: character) -> boolean {
             return ct.r == r
         }) != ct.expected {
-            t.common.errorf("ContainsFunc(%q, func(%q)) = %v, want %v", ct.b, ct.r, not ct.expected, ct.expected)
+            t.errorf("ContainsFunc(%q, func(%q)) = %v, want %v", ct.b, ct.r, not ct.expected, ct.expected)
         }
     }
 }
@@ -2447,7 +2450,7 @@ export function benchmark_to_valid_utf8(mutable b: &testing::B) {
 }
 
 function make_bench_input_hard() -> [byte] {
-    let tokens: [string; 10] = ["<a>", "<p>", "<b>", "<strong>", "</a>", "</p>", "</b>", "</strong>", "hello", "world"]
+    let tokens = ([string; 10]) { "<a>", "<p>", "<b>", "<strong>", "</a>", "</p>", "</b>", "</strong>", "hello", "world" }
     let mutable x = ([byte])::with_capacity(1 << 20)
     let mutable r = rand::new(rand::new_source(99))
     loop {
@@ -2806,7 +2809,7 @@ export function benchmark_trim_byte(b: &testing::B) {
 
 export function benchmark_index_periodic(mutable b: &testing::B) {
     let key: [byte] = [1, 1]
-    for skip in [2, 4, 8, 16, 32, 64] {
+    for skip in ([integer; 6]) { 2, 4, 8, 16, 32, 64 } {
         b.run(fmt::sprintf("IndexPeriodic%d", skip), function(b: &testing::B) {
             let mutable buf = ([byte])::with_length(1 << 16)
             {
@@ -2836,16 +2839,16 @@ export function test_clone(mutable t: &testing::T) {
     for input in clone_tests {
         let clone = clone(input)
         if not equal(clone, input) {
-            t.common.errorf("Clone(%q) = %q; want %q", input, clone, input)
+            t.errorf("Clone(%q) = %q; want %q", input, clone, input)
         }
         if input == nil and clone != nil {
-            t.common.errorf("Clone(%#v) return value should be equal to nil slice.", input)
+            t.errorf("Clone(%#v) return value should be equal to nil slice.", input)
         }
         if input != nil and clone == nil {
-            t.common.errorf("Clone(%#v) return value should not be equal to nil slice.", input)
+            t.errorf("Clone(%#v) return value should not be equal to nil slice.", input)
         }
         if input.capacity() != 0 and unsafe::slice_data(input) == unsafe::slice_data(clone) {
-            t.common.errorf("Clone(%q) return value should not reference inputs backing memory.", input)
+            t.errorf("Clone(%q) return value should not reference inputs backing memory.", input)
         }
     }
 }

@@ -9,6 +9,7 @@ import math
 import math.rand
 import runtime as .
 import testing
+import unsafe as _
 
 // turn uint64 op into float64 op
 function fop(f: (uint64, uint64) -> uint64) -> (float, float) -> float {
@@ -35,6 +36,7 @@ function div(x: float, y: float) -> float {
     return x / y
 }
 
+//go:linkname test_float64 runtime.TestFloat64
 export function test_float64(t: &testing::T) {
     let base = [
         0, math::copysign(0, -1), -1, 1, math::nan(), math::inf(+1), math::inf(-1), 0.1, 1.5,
@@ -99,14 +101,14 @@ function fromint64sw(f: float) -> float {
     return math::float64frombits(fintto64(f as int64))
 }
 
-let mutable nerr: integer = 0
+let mutable nerr: integer
 
 function err(mutable t: &testing::T, format: string, args: [any]...) {
-    t.common.errorf(format, args...)
+    t.errorf(format, args...)
     {
         nerr += 1
         if nerr >= 10 {
-            t.common.fatal("too many errors")
+            t.fatal("too many errors")
         }
     }
 }

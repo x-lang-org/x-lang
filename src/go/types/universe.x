@@ -13,25 +13,25 @@ import strings
 
 // The Universe scope contains all predeclared objects of Go.
 // It is the outermost scope of any chain of nested scopes.
-export let mutable universe: &Scope = nil
+export let mutable universe: &Scope
 
 // The Unsafe package is the package returned by an importer
 // for the import path "unsafe".
-export let mutable unsafe: &Package = nil
+export let mutable unsafe: &Package
 
-let mutable universe_iota: Object = nil
+let mutable universe_iota: Object
 
-let mutable universe_bool: Type = nil
+let mutable universe_bool: Type
 
-let mutable universe_byte: Type = nil
+let mutable universe_byte: Type
 
-let mutable universe_rune: Type = nil
+let mutable universe_rune: Type
 
-let mutable universe_error: Type = nil
+let mutable universe_error: Type
 
-let mutable universe_any: Object = nil
+let mutable universe_any: Object
 
-let mutable universe_comparable: Object = nil
+let mutable universe_comparable: Object
 
 // typ contains the predeclared *Basic types indexed by their
 // corresponding BasicKind.
@@ -39,29 +39,35 @@ let mutable universe_comparable: Object = nil
 // Use Universe.Lookup("byte").Type() to obtain the specific
 // alias basic type named "byte" (and analogous for "character").
 export let typ: [&Basic] = [
-    &Basic { INVALID, 0, "invalid type" }, &Basic { BOOL, IS_BOOLEAN, "bool" },
-    &Basic { INT, IS_INTEGER, "int" }, &Basic { INT8, IS_INTEGER, "int8" },
-    &Basic { INT16, IS_INTEGER, "int16" }, &Basic { INT32, IS_INTEGER, "int32" },
-    &Basic { INT64, IS_INTEGER, "int64" }, &Basic { UINT, IS_INTEGER | IS_UNSIGNED, "uint" },
-    &Basic { UINT8, IS_INTEGER | IS_UNSIGNED, "uint8" },
-    &Basic { UINT16, IS_INTEGER | IS_UNSIGNED, "uint16" },
-    &Basic { UINT32, IS_INTEGER | IS_UNSIGNED, "uint32" },
-    &Basic { UINT64, IS_INTEGER | IS_UNSIGNED, "uint64" },
-    &Basic { UINTPTR, IS_INTEGER | IS_UNSIGNED, "uintptr" },
-    &Basic { FLOAT32, IS_FLOAT, "float32" }, &Basic { FLOAT64, IS_FLOAT, "float64" },
-    &Basic { COMPLEX64, IS_COMPLEX, "complex64" },
-    &Basic { COMPLEX128, IS_COMPLEX, "complex128" }, &Basic { STRING, IS_STRING, "string" },
-    &Basic { UNSAFE_POINTER, 0, "Pointer" },
-    &Basic { UNTYPED_BOOL, IS_BOOLEAN | IS_UNTYPED, "untyped bool" },
-    &Basic { UNTYPED_INT, IS_INTEGER | IS_UNTYPED, "untyped int" },
-    &Basic { UNTYPED_RUNE, IS_INTEGER | IS_UNTYPED, "untyped rune" },
-    &Basic { UNTYPED_FLOAT, IS_FLOAT | IS_UNTYPED, "untyped float" },
-    &Basic { UNTYPED_COMPLEX, IS_COMPLEX | IS_UNTYPED, "untyped complex" },
-    &Basic { UNTYPED_STRING, IS_STRING | IS_UNTYPED, "untyped string" },
-    &Basic { UNTYPED_NIL, IS_UNTYPED, "untyped nil" }
+    &Basic { kind_field: INVALID, info_field: 0, name_field: "invalid type" },
+    &Basic { kind_field: BOOL, info_field: IS_BOOLEAN, name_field: "bool" },
+    &Basic { kind_field: INT, info_field: IS_INTEGER, name_field: "int" },
+    &Basic { kind_field: INT8, info_field: IS_INTEGER, name_field: "int8" },
+    &Basic { kind_field: INT16, info_field: IS_INTEGER, name_field: "int16" },
+    &Basic { kind_field: INT32, info_field: IS_INTEGER, name_field: "int32" },
+    &Basic { kind_field: INT64, info_field: IS_INTEGER, name_field: "int64" },
+    &Basic { kind_field: UINT, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "uint" },
+    &Basic { kind_field: UINT8, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "uint8" },
+    &Basic { kind_field: UINT16, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "uint16" },
+    &Basic { kind_field: UINT32, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "uint32" },
+    &Basic { kind_field: UINT64, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "uint64" },
+    &Basic { kind_field: UINTPTR, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "uintptr" },
+    &Basic { kind_field: FLOAT32, info_field: IS_FLOAT, name_field: "float32" },
+    &Basic { kind_field: FLOAT64, info_field: IS_FLOAT, name_field: "float64" },
+    &Basic { kind_field: COMPLEX64, info_field: IS_COMPLEX, name_field: "complex64" },
+    &Basic { kind_field: COMPLEX128, info_field: IS_COMPLEX, name_field: "complex128" },
+    &Basic { kind_field: STRING, info_field: IS_STRING, name_field: "string" },
+    &Basic { kind_field: UNSAFE_POINTER, info_field: 0, name_field: "Pointer" },
+    &Basic { kind_field: UNTYPED_BOOL, info_field: IS_BOOLEAN | IS_UNTYPED, name_field: "untyped bool" },
+    &Basic { kind_field: UNTYPED_INT, info_field: IS_INTEGER | IS_UNTYPED, name_field: "untyped int" },
+    &Basic { kind_field: UNTYPED_RUNE, info_field: IS_INTEGER | IS_UNTYPED, name_field: "untyped rune" },
+    &Basic { kind_field: UNTYPED_FLOAT, info_field: IS_FLOAT | IS_UNTYPED, name_field: "untyped float" },
+    &Basic { kind_field: UNTYPED_COMPLEX, info_field: IS_COMPLEX | IS_UNTYPED, name_field: "untyped complex" },
+    &Basic { kind_field: UNTYPED_STRING, info_field: IS_STRING | IS_UNTYPED, name_field: "untyped string" },
+    &Basic { kind_field: UNTYPED_NIL, info_field: IS_UNTYPED, name_field: "untyped nil" }
 ]
 
-let basic_aliases: [&Basic; 2] = [&Basic { BYTE, IS_INTEGER | IS_UNSIGNED, "byte" }, &Basic { RUNE, IS_INTEGER, "rune" }]
+let basic_aliases = ([&Basic; 2]) { &Basic { kind_field: BYTE, info_field: IS_INTEGER | IS_UNSIGNED, name_field: "byte" }, &Basic { kind_field: RUNE, info_field: IS_INTEGER, name_field: "rune" } }
 
 function def_predeclared_types() {
     for t in typ {
@@ -72,15 +78,15 @@ function def_predeclared_types() {
     }
     {
         let obj = new_type_name(nopos, nil, "error", nil)
-        let mutable typ = new_named(obj, nil, nil)
-        let recv = new_var_inner(RECV_VAR, nopos, nil, "", typ)
+        let mutable typ_1 = new_named(obj, nil, nil)
+        let recv = new_var_inner(RECV_VAR, nopos, nil, "", typ_1)
         let res = new_var_inner(RESULT_VAR, nopos, nil, "", typ[STRING])
         let sig = new_signature_type(recv, nil, nil, nil, new_tuple(res), false)
         let err = new_func(nopos, nil, "Error", sig)
         let ityp = &Interface { methods_field: [err], complete_field: true }
         compute_interface_type_set(nil, nopos, ityp)
-        typ.from_rhs = ityp
-        typ.underlying()
+        typ_1.from_rhs = ityp
+        typ_1.underlying()
         def(obj)
     }
     {
@@ -95,7 +101,7 @@ function def_predeclared_types() {
     }
 }
 
-let predeclared_consts: [struct { name: string, kind: BasicKind, val: constant::Value }; 3] = [struct { name: string, kind: BasicKind, val: constant::Value } { name: "true", kind: UNTYPED_BOOL, val: constant::make_bool(true) }, struct { name: string, kind: BasicKind, val: constant::Value } { name: "false", kind: UNTYPED_BOOL, val: constant::make_bool(false) }, struct { name: string, kind: BasicKind, val: constant::Value } { name: "iota", kind: UNTYPED_INT, val: constant::make_int64(0) }]
+let predeclared_consts = ([struct { name: string, kind: BasicKind, val: constant::Value }; 3]) { struct { name: string, kind: BasicKind, val: constant::Value } { name: "true", kind: UNTYPED_BOOL, val: constant::make_bool(true) }, struct { name: string, kind: BasicKind, val: constant::Value } { name: "false", kind: UNTYPED_BOOL, val: constant::make_bool(false) }, struct { name: string, kind: BasicKind, val: constant::Value } { name: "iota", kind: UNTYPED_INT, val: constant::make_int64(0) } }
 
 function def_predeclared_consts() {
     for c in predeclared_consts {
@@ -169,7 +175,7 @@ const ASSERT: BuiltinId = 26
 
 const TRACE: BuiltinId = 27
 
-let predeclared_funcs: [struct { name: string, nargs: integer, variadic: boolean, kind: ExprKind }; 28] = [struct { name: string, nargs: integer, variadic: boolean, kind: ExprKind } {
+let predeclared_funcs = ([struct { name: string, nargs: integer, variadic: boolean, kind: ExprKind }; 28]) { struct { name: string, nargs: integer, variadic: boolean, kind: ExprKind } {
     name: "append",
     nargs: 1,
     variadic: true,
@@ -309,7 +315,7 @@ let predeclared_funcs: [struct { name: string, nargs: integer, variadic: boolean
     nargs: 0,
     variadic: true,
     kind: STATEMENT,
-}]
+} }
 
 function def_predeclared_funcs() {
     for i in 0..<predeclared_funcs.length() {

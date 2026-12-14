@@ -33,6 +33,7 @@ struct ImportReader {
 
 let bom: [byte] = [0xef, 0xbb, 0xbf]
 
+//go:linkname new_import_reader go/build.newImportReader
 function new_import_reader(name: string, r: io::Reader) -> &ImportReader {
     let mutable b = bufio::new_reader(r)
     {
@@ -44,12 +45,15 @@ function new_import_reader(name: string, r: io::Reader) -> &ImportReader {
     return &ImportReader { b: b, pos: token::Position { filename: name, line: 1, column: 1 } }
 }
 
+//go:linkname is_ident go/build.isIdent
 function is_ident(c: byte) -> boolean {
     return ('A' <= c and c <= 'Z') or ('a' <= c and c <= 'z') or ('0' <= c and c <= '9') or c == '_' or c >= utf8::RUNE_SELF
 }
 
+//go:linkname err_syntax go/build.errSyntax
 let err_syntax = errors::new("syntax error")
 
+//go:linkname err_nul go/build.errNUL
 let err_nul = errors::new("unexpected NUL in input")
 
 // ImportReader.syntax_error records a syntax error, but only if an I/O error has not already been recorded.
@@ -243,7 +247,7 @@ function (mutable r: &ImportReader).read_import() {
 // - github.com/bazelbuild/bazel-gazelle
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname readComments
+//go:linkname read_comments go/build.readComments
 function read_comments(f: io::Reader) -> ([byte], Error) {
     let mutable r = new_import_reader("", f)
     r.peek_byte(true)
@@ -253,6 +257,7 @@ function read_comments(f: io::Reader) -> ([byte], Error) {
     return (r.buf, r.err)
 }
 
+//go:linkname read_go_info go/build.readGoInfo
 // read_go_info expects a Go file as input and reads the file up to and including the import section.
 // It records what it learned in *info.
 // If info.fset is non-nil, readGoInfo parses the file and sets info.parsed, info.parseErr,
@@ -360,6 +365,7 @@ function read_go_info(f: io::Reader, mutable info: &FileInfo) -> Error {
     return nil
 }
 
+//go:linkname is_valid_import go/build.isValidImport
 // is_valid_import checks if the import is a valid import using the more strict
 // checks allowed by the implementation restriction in https://go.dev/ref/spec#Import_declarations.
 // It was ported from the function of the same name that was removed from the
@@ -374,6 +380,7 @@ function is_valid_import(s: string) -> boolean {
     return s != ""
 }
 
+//go:linkname parse_go_embed go/build.parseGoEmbed
 // parse_go_embed parses a "//go:embed" to extract the glob patterns.
 // It accepts unquoted space-separated patterns as well as double-quoted and back-quoted Go strings.
 // This must match the behavior of cmd/compile/internal/noder.go.
@@ -393,6 +400,7 @@ function parse_go_embed(mutable fset: &token::FileSet, pos: token::Pos, comment:
     return (list, nil)
 }
 
+//go:linkname normalize_x_module_path go/build.normalizeXModulePath
 // normalize_x_module_path converts a dotted X module/import path (e.g., "std.unsafe"
 // or "std.golang.org.x.net.dns.dnsmessage") into a Go import path and package name,
 // matching cmd/compile/internal/syntax/x_parser.go.
@@ -441,6 +449,7 @@ function normalize_x_module_path(raw: string) -> (string, string) {
     return (import_path, last)
 }
 
+//go:linkname read_x_info go/build.readXInfo
 // read_x_info reads an X source file's module/import header and directive comments,
 // constructing a synthetic Go header in info.header and populating info.parsed,
 // info.imports, info.directives, and info.embeds.

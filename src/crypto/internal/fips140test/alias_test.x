@@ -8,9 +8,9 @@ module fipstest
 import crypto.internal.fips140.alias
 import testing
 
-let mutable a: [byte; 100] = ([byte; 100])::zero()
+let mutable a: [byte; 100]
 
-let mutable b: [byte; 100] = ([byte; 100])::zero()
+let mutable b: [byte; 100]
 
 let aliasing_tests: [struct { x: [byte], y: [byte], any_overlap: boolean, inexact_overlap: boolean }] = [struct { x: [byte], y: [byte], any_overlap: boolean, inexact_overlap: boolean } {
     x: a[..],
@@ -82,11 +82,11 @@ let aliasing_tests: [struct { x: [byte], y: [byte], any_overlap: boolean, inexac
 function test_aliasing_inner(mutable t: &testing::T, i: integer, x: [byte], y: [byte], any_overlap: boolean, inexact_overlap: boolean) {
     let any_val = alias::any_overlap(x, y)
     if any_val != any_overlap {
-        t.common.errorf("%d: wrong AnyOverlap result, expected %v, got %v", i, any_overlap, any_val)
+        t.errorf("%d: wrong AnyOverlap result, expected %v, got %v", i, any_overlap, any_val)
     }
     let inexact = alias::inexact_overlap(x, y)
     if inexact != inexact_overlap {
-        t.common.errorf("%d: wrong InexactOverlap result, expected %v, got %v", i, inexact_overlap, any_val)
+        t.errorf("%d: wrong InexactOverlap result, expected %v, got %v", i, inexact_overlap, any_val)
     }
 }
 

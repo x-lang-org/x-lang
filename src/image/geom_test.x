@@ -41,7 +41,7 @@ export function test_rectangle(mutable t: &testing::T) {
             let got = r.eq(s)
             let want = in(r, s) == nil and in(s, r) == nil
             if got != want {
-                t.common.errorf("Eq: r=%s, s=%s: got %t, want %t", r, s, got, want)
+                t.errorf("Eq: r=%s, s=%s: got %t, want %t", r, s, got, want)
             }
         }
     }
@@ -51,23 +51,23 @@ export function test_rectangle(mutable t: &testing::T) {
             {
                 let err = in(a, r)
                 if err != nil {
-                    t.common.errorf("Intersect: r=%s, s=%s, a=%s, a not in r: %v", r, s, a, err)
+                    t.errorf("Intersect: r=%s, s=%s, a=%s, a not in r: %v", r, s, a, err)
                 }
             }
             {
                 let err = in(a, s)
                 if err != nil {
-                    t.common.errorf("Intersect: r=%s, s=%s, a=%s, a not in s: %v", r, s, a, err)
+                    t.errorf("Intersect: r=%s, s=%s, a=%s, a not in s: %v", r, s, a, err)
                 }
             }
             {
                 let is_zero = a == Rectangle {}
                 let overlaps = r.overlaps(s)
                 if is_zero == overlaps {
-                    t.common.errorf("Intersect: r=%s, s=%s, a=%s: isZero=%t same as overlaps=%t", r, s, a, is_zero, overlaps)
+                    t.errorf("Intersect: r=%s, s=%s, a=%s: isZero=%t same as overlaps=%t", r, s, a, is_zero, overlaps)
                 }
             }
-            let mutable larger_than_a: [Rectangle; 4] = [a, a, a, a]
+            let mutable larger_than_a = ([Rectangle; 4]) { a, a, a, a }
             larger_than_a[0].min.x -= 1
             larger_than_a[1].min.y -= 1
             larger_than_a[2].max.x += 1
@@ -77,7 +77,7 @@ export function test_rectangle(mutable t: &testing::T) {
                     continue
                 }
                 if in(b, r) == nil and in(b, s) == nil {
-                    t.common.errorf("Intersect: r=%s, s=%s, a=%s, b=%s, i=%d: intersection could be larger", r, s, a, b, i)
+                    t.errorf("Intersect: r=%s, s=%s, a=%s, b=%s, i=%d: intersection could be larger", r, s, a, b, i)
                 }
             }
         }
@@ -88,26 +88,26 @@ export function test_rectangle(mutable t: &testing::T) {
             {
                 let err = in(r, a)
                 if err != nil {
-                    t.common.errorf("Union: r=%s, s=%s, a=%s, r not in a: %v", r, s, a, err)
+                    t.errorf("Union: r=%s, s=%s, a=%s, r not in a: %v", r, s, a, err)
                 }
             }
             {
                 let err = in(s, a)
                 if err != nil {
-                    t.common.errorf("Union: r=%s, s=%s, a=%s, s not in a: %v", r, s, a, err)
+                    t.errorf("Union: r=%s, s=%s, a=%s, s not in a: %v", r, s, a, err)
                 }
             }
             if a.empty() {
                 continue
             }
-            let mutable smaller_than_a: [Rectangle; 4] = [a, a, a, a]
+            let mutable smaller_than_a = ([Rectangle; 4]) { a, a, a, a }
             smaller_than_a[0].min.x += 1
             smaller_than_a[1].min.y += 1
             smaller_than_a[2].max.x -= 1
             smaller_than_a[3].max.y -= 1
             for (i, b) in smaller_than_a {
                 if in(r, b) == nil and in(s, b) == nil {
-                    t.common.errorf("Union: r=%s, s=%s, a=%s, b=%s, i=%d: union could be smaller", r, s, a, b, i)
+                    t.errorf("Union: r=%s, s=%s, a=%s, b=%s, i=%d: union could be smaller", r, s, a, b, i)
                 }
             }
         }

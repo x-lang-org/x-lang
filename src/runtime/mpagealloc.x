@@ -49,7 +49,7 @@ module runtime
 
 import internal.goarch
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import unsafe
 
 // The size of a bitmap chunk, i.e. the amount of bits (that is, pages) to consider
@@ -62,7 +62,7 @@ const PALLOC_CHUNK_BYTES = PALLOC_CHUNK_PAGES * PAGE_SIZE_inner
 
 const LOG_PALLOC_CHUNK_PAGES = 9 * (1 - goarch::IS_WASM) + 6 * goarch::IS_WASM
 
-const LOG_PALLOC_CHUNK_BYTES = LOG_PALLOC_CHUNK_PAGES + gc::PAGE_SHIFT
+const LOG_PALLOC_CHUNK_BYTES = LOG_PALLOC_CHUNK_PAGES + gc_pkg::PAGE_SHIFT
 
 // The number of radix bits for each level.
 // The value of 3 is chosen such that the block of summaries we need to scan at
@@ -86,6 +86,7 @@ const PALLOC_CHUNKS_L1_SHIFT = PALLOC_CHUNKS_L2_BITS
 
 const VMA_NAME_PAGE_ALLOC_INDEX = "page alloc index"
 
+//go:linkname max_search_addr runtime.maxSearchAddr
 // max_search_addr returns the maximum searchAddr value, which indicates
 // that the heap has no free space.
 // This function exists just to make it clear that this is the maximum address
@@ -103,17 +104,20 @@ function max_search_addr() -> OffAddr {
 // space into chunks.
 type ChunkIdx = uint
 
+//go:linkname chunk_index runtime.chunkIndex
 // chunk_index returns the global index of the palloc chunk containing the
 // pointer p.
 function chunk_index(p: uintptr) -> ChunkIdx {
     return ((p - ARENA_BASE_OFFSET) / PALLOC_CHUNK_BYTES) as ChunkIdx
 }
 
+//go:linkname chunk_base runtime.chunkBase
 // chunk_base returns the base address of the palloc chunk at index ci.
 function chunk_base(ci: ChunkIdx) -> uintptr {
     return (ci as uintptr) * PALLOC_CHUNK_BYTES + ARENA_BASE_OFFSET
 }
 
+//go:linkname chunk_page_index runtime.chunkPageIndex
 // chunk_page_index computes the index of the page that contains p,
 // relative to the chunk which contains p.
 function chunk_page_index(p: uintptr) -> uint {
@@ -138,18 +142,21 @@ function (i: ChunkIdx).l2() -> uint {
     }
 }
 
+//go:linkname off_addr_to_level_index runtime.offAddrToLevelIndex
 // off_addr_to_level_index converts an address in the offset address space
 // to the index into summary[level] containing addr.
 function off_addr_to_level_index(level: integer, addr: OffAddr) -> integer {
     return ((addr.a - ARENA_BASE_OFFSET) >> level_shift[level]) as integer
 }
 
+//go:linkname level_index_to_off_addr runtime.levelIndexToOffAddr
 // level_index_to_off_addr converts an index into summary[level] into
 // the corresponding address in the offset address space.
 function level_index_to_off_addr(level: integer, idx: integer) -> OffAddr {
     return OffAddr { a: ((idx as uintptr) << level_shift[level]) + ARENA_BASE_OFFSET }
 }
 
+//go:linkname addrs_to_summary_range runtime.addrsToSummaryRange
 // addrs_to_summary_range converts base and limit pointers into a range
 // of entries for the given summary level.
 // The returned range is inclusive on the lower bound and exclusive on
@@ -162,6 +169,7 @@ function addrs_to_summary_range(level: integer, base: uintptr, limit: uintptr) -
     return (lo, hi)
 }
 
+//go:linkname block_align_summary_range runtime.blockAlignSummaryRange
 // block_align_summary_range aligns indices into the given level to that
 // level's block width (1 << levelBits[level]). It assumes lo is inclusive
 // and hi is exclusive, and so aligns them down and up respectively.
@@ -171,8 +179,8 @@ function block_align_summary_range(level: integer, lo: integer, hi: integer) -> 
 }
 
 struct PageAlloc {
-    summary: [[PallocSum]; 5],
-    chunks: [&[PallocData; 8192]; 8192],
+    summary: [[PallocSum]; SUMMARY_LEVELS],
+    chunks: [&[PallocData; 1 << PALLOC_CHUNKS_L2_BITS]; 1 << PALLOC_CHUNKS_L1_BITS],
     search_addr: OffAddr,
     start: ChunkIdx,
     end: ChunkIdx,
@@ -490,6 +498,7 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
                     i += j
                     last_sum_idx = i
                     last_sum = sum
+                    l += 1
                     continue 'next_level
                 }
                 if size == 0 or s < 1 << log_max_pages {
@@ -689,6 +698,7 @@ const FREE_CHUNK_SUM = ((PALLOC_CHUNK_PAGES as uint64) | ((PALLOC_CHUNK_PAGES <<
 // by just setting the 64th bit.
 type PallocSum = uint64
 
+//go:linkname pack_palloc_sum runtime.packPallocSum
 // pack_palloc_sum takes a start, max, and end value and produces a pallocSum.
 function pack_palloc_sum(start: uint, max: uint, end: uint) -> PallocSum {
     if max == MAX_PACKED_VALUE {
@@ -729,6 +739,7 @@ function (p: PallocSum).unpack() -> (uint, uint, uint) {
     return (((p as uint64) & (MAX_PACKED_VALUE - 1)) as uint, (((p as uint64) >> LOG_MAX_PACKED_VALUE) & (MAX_PACKED_VALUE - 1)) as uint, (((p as uint64) >> (2 * LOG_MAX_PACKED_VALUE)) & (MAX_PACKED_VALUE - 1)) as uint)
 }
 
+//go:linkname merge_summaries runtime.mergeSummaries
 // merge_summaries merges consecutive summaries which may each represent at
 // most 1 << logMaxPagesPerSum pages each together into one.
 function merge_summaries(sums: [PallocSum], log_max_pages_per_sum: uint) -> PallocSum {

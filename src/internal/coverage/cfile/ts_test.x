@@ -28,7 +28,7 @@ function test_go_cover_dir(mutable t: &testing::T) -> string {
             }
         }
     }
-    return t.common.temp_dir()
+    return t.temp_dir()
 }
 
 // test_test_support does a basic verification of the functionality in
@@ -40,17 +40,17 @@ export function test_test_support(mutable t: &testing::T) {
         return
     }
     let tgcd = test_go_cover_dir(t)
-    t.common.logf("testing.testGoCoverDir() returns %s mode=%s\n", tgcd, testing::cover_mode())
-    let textfile = filepath::join(t.common.temp_dir(), "file.txt")
+    t.logf("testing.testGoCoverDir() returns %s mode=%s\n", tgcd, testing::cover_mode())
+    let textfile = filepath::join(t.temp_dir(), "file.txt")
     let mutable sb = strings::Builder {}
     let err = process_cover_test_dir(tgcd, textfile, testing::cover_mode(), "", &sb, nil)
     if err != nil {
-        t.common.fatalf("bad: %v", err)
+        t.fatalf("bad: %v", err)
     }
     {
         let (mutable inf, err) = os::open(textfile)
         if err != nil {
-            t.common.fatalf("problems opening text file %s: %v", textfile, err)
+            t.fatalf("problems opening text file %s: %v", textfile, err)
         } else {
             inf.close()
         }
@@ -58,8 +58,8 @@ export function test_test_support(mutable t: &testing::T) {
     let strout = sb.string()
     let want = "of statements"
     if not strings::contains(strout, want) {
-        t.common.logf("output from run: %s\n", strout)
-        t.common.fatalf("percent output missing token: %q", want)
+        t.logf("output from run: %s\n", strout)
+        t.fatalf("percent output missing token: %q", want)
     }
 }
 
@@ -84,7 +84,7 @@ export function test_coverage_snapshot(mutable t: &testing::T) {
     {
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("go test failed (%v): %s", err, b)
+            t.fatalf("go test failed (%v): %s", err, b)
         }
     }
 }
@@ -99,7 +99,7 @@ function gen_aux_meta(mutable t: &testing::T, dstdir: string) -> (string, string
     {
         let err = os::write_file(src, HELLOGO as [byte], 0o777)
         if err != nil {
-            t.common.fatalf("write failed: %v", err)
+            t.fatalf("write failed: %v", err)
         }
     }
     let args = ["run", "-covermode=" + testing::cover_mode(), src]
@@ -108,19 +108,19 @@ function gen_aux_meta(mutable t: &testing::T, dstdir: string) -> (string, string
     {
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("go run failed (%v): %s", err, b)
+            t.fatalf("go run failed (%v): %s", err, b)
         }
     }
     let (files, err) = os::read_dir(dstdir)
     if err != nil {
-        t.common.fatalf("reading %s: %v", dstdir, err)
+        t.fatalf("reading %s: %v", dstdir, err)
     }
     for f in files {
         if strings::has_prefix(f.name(), "covmeta") {
             return (filepath::join(dstdir, f.name()), "hello.go:")
         }
     }
-    t.common.fatalf("could not locate generated meta-data file")
+    t.fatalf("could not locate generated meta-data file")
     return ("", "")
 }
 
@@ -130,13 +130,13 @@ export function test_aux_meta_data_files(mutable t: &testing::T) {
     }
     testenv::must_have_go_run(t)
     let tgcd = test_go_cover_dir(t)
-    t.common.logf("testing.testGoCoverDir() returns %s mode=%s\n", tgcd, testing::cover_mode())
-    let td = t.common.temp_dir()
+    t.logf("testing.testGoCoverDir() returns %s mode=%s\n", tgcd, testing::cover_mode())
+    let td = t.temp_dir()
     let othermetadir = filepath::join(td, "othermeta")
     {
         let err = os::mkdir(othermetadir, 0o777)
         if err != nil {
-            t.common.fatalf("mkdir failed: %v", err)
+            t.fatalf("mkdir failed: %v", err)
         }
     }
     let (mfile, token) = gen_aux_meta(t, othermetadir)
@@ -144,34 +144,34 @@ export function test_aux_meta_data_files(mutable t: &testing::T) {
     let mfc = coverage::MetaFileCollection { import_paths: ["command-line-arguments"], meta_file_fragments: [mfile] }
     let (jdata, mutable err) = json::marshal(mfc)
     if err != nil {
-        t.common.fatalf("marshal MetaFileCollection: %v", err)
+        t.fatalf("marshal MetaFileCollection: %v", err)
     }
     {
         let err = os::write_file(metafiles, jdata, 0o666)
         if err != nil {
-            t.common.fatalf("write failed: %v", err)
+            t.fatalf("write failed: %v", err)
         }
     }
     let mutable sb = strings::Builder {}
     let textfile = filepath::join(td, "file2.txt")
     err = process_cover_test_dir(tgcd, textfile, testing::cover_mode(), "", &sb, nil)
     if err != nil {
-        t.common.fatalf("bad: %v", err)
+        t.fatalf("bad: %v", err)
     }
     {
         err = os::remove(metafiles)
         if err != nil {
-            t.common.fatalf("removing metafiles file: %v", err)
+            t.fatalf("removing metafiles file: %v", err)
         }
     }
     let mutable contents: [byte] = nil
     (contents, err) = os::read_file(textfile)
     let strc = contents as string
     if err != nil {
-        t.common.fatalf("problems reading text file %s: %v", textfile, err)
+        t.fatalf("problems reading text file %s: %v", textfile, err)
     }
     if not strings::contains(strc, token) {
-        t.common.logf("content: %s\n", contents as string)
-        t.common.fatalf("cov profile does not contain aux meta content %q", token)
+        t.logf("content: %s\n", contents as string)
+        t.fatalf("cov profile does not contain aux meta content %q", token)
     }
 }

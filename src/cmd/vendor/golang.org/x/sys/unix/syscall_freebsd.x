@@ -13,13 +13,15 @@
 module unix
 
 import errors
-import sync
+import sync as sync_pkg
 import unsafe
 
-let mutable osreldate_once = sync::Once {}
+//go:linkname osreldate_once golang.org/x/sys/unix.osreldateOnce
+let mutable osreldate_once: sync_pkg::Once
 
-let mutable osreldate: uint32 = 0
+let mutable osreldate: uint32
 
+//go:linkname supports_abi golang.org/x/sys/unix.supportsABI
 function supports_abi(ver: uint32) -> boolean {
     osreldate_once.do(function() {
         (osreldate, _) = sysctl_uint32("kern.osreldate")
@@ -40,6 +42,7 @@ export struct SockaddrDatalink {
     raw: RawSockaddrDatalink,
 }
 
+//go:linkname any_to_sockaddr_goos golang.org/x/sys/unix.anyToSockaddrGOOS
 function any_to_sockaddr_goos(fd: integer, rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     return (nil, EAFNOSUPPORT)
 }
@@ -49,7 +52,7 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mib: [C_int] = nil
     let mutable err: Error = nil
     const SIZ = unsafe::sizeof(mib[0])
-    let mutable buf: [C_int; 26] = ([C_int; 26])::zero()
+    let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 26])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
     let mutable bytes: [byte] = nil
@@ -66,22 +69,27 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (buf[0..<n / SIZ], nil)
 }
 
+//go:linkname dirent_ino golang.org/x/sys/unix.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
+//go:linkname dirent_reclen golang.org/x/sys/unix.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
+//go:linkname dirent_namlen golang.org/x/sys/unix.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
+//go:linkname pipe golang.org/x/sys/unix.Pipe
 export function pipe(p: [integer]) -> Error {
     return pipe2(p, 0)
 }
 
+//go:linkname pipe2 golang.org/x/sys/unix.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -95,6 +103,7 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
+//go:linkname getsockopt_ip_mreqn golang.org/x/sys/unix.GetsockoptIPMreqn
 export function getsockopt_ip_mreqn(fd: integer, level: integer, opt: integer) -> (&IPMreqn, Error) {
     let mutable value = IPMreqn {}
     let mutable vallen = SIZEOF_IP_MREQN as Socklen
@@ -102,10 +111,12 @@ export function getsockopt_ip_mreqn(fd: integer, level: integer, opt: integer) -
     return (&value, errno)
 }
 
+//go:linkname setsockopt_ip_mreqn golang.org/x/sys/unix.SetsockoptIPMreqn
 export function setsockopt_ip_mreqn(fd: integer, level: integer, opt: integer, mreq: &IPMreqn) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, unsafe::sizeof(*mreq))
 }
 
+//go:linkname getsockopt_xucred golang.org/x/sys/unix.GetsockoptXucred
 // getsockopt_xucred is a getsockopt wrapper that returns an Xucred struct.
 // The usual level and opt are SOL_LOCAL and LOCAL_PEERCRED, respectively.
 export function getsockopt_xucred(fd: integer, level: integer, opt: integer) -> (&Xucred, Error) {
@@ -115,6 +126,7 @@ export function getsockopt_xucred(fd: integer, level: integer, opt: integer) -> 
     return (x, err)
 }
 
+//go:linkname accept4 golang.org/x/sys/unix.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -136,6 +148,7 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     return (nfd, sa, err)
 }
 
+//go:linkname getfsstat golang.org/x/sys/unix.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -153,6 +166,7 @@ export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, 
     return (n, err)
 }
 
+//go:linkname uname golang.org/x/sys/unix.Uname
 export function uname(mutable uname: &Utsname) -> Error {
     let mutable mib: [C_int] = [CTL_KERN, KERN_OSTYPE]
     let mutable n = unsafe::sizeof(uname.sysname)
@@ -206,18 +220,22 @@ export function uname(mutable uname: &Utsname) -> Error {
     return nil
 }
 
+//go:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, st: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, st, 0)
 }
 
+//go:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, st: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, st, AT_SYMLINK_NOFOLLOW)
 }
 
+//go:linkname getdents golang.org/x/sys/unix.Getdents
 export function getdents(fd: integer, buf: [byte]) -> (integer, Error) {
     return getdirentries(fd, buf, nil)
 }
 
+//go:linkname getdirentries golang.org/x/sys/unix.Getdirentries
 export function getdirentries(fd: integer, buf: [byte], mutable basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -233,10 +251,12 @@ export function getdirentries(fd: integer, buf: [byte], mutable basep: &uintptr)
     return (n, err)
 }
 
+//go:linkname mknod golang.org/x/sys/unix.Mknod
 export function mknod(path: string, mode: uint32, dev: uint64) -> Error {
     return mknodat(AT_FDCWD, path, mode, dev)
 }
 
+//go:linkname sendfile golang.org/x/sys/unix.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     if RACEENABLED {
         race_release_merge((&io_sync) as unsafe::Pointer)
@@ -244,26 +264,32 @@ export function sendfile(outfd: integer, infd: integer, offset: &int64, count: i
     return sendfile_inner(outfd, infd, offset, count)
 }
 
+//go:linkname ptrace_attach golang.org/x/sys/unix.PtraceAttach
 export function ptrace_attach(pid: integer) -> Error {
     return ptrace(PT_ATTACH, pid, 0, 0)
 }
 
+//go:linkname ptrace_cont golang.org/x/sys/unix.PtraceCont
 export function ptrace_cont(pid: integer, signal: integer) -> Error {
     return ptrace(PT_CONTINUE, pid, 1, signal)
 }
 
+//go:linkname ptrace_detach golang.org/x/sys/unix.PtraceDetach
 export function ptrace_detach(pid: integer) -> Error {
     return ptrace(PT_DETACH, pid, 1, 0)
 }
 
+//go:linkname ptrace_get_fp_regs golang.org/x/sys/unix.PtraceGetFpRegs
 export function ptrace_get_fp_regs(pid: integer, fpregsout: &FpReg) -> Error {
     return ptrace_ptr(PT_GETFPREGS, pid, fpregsout as unsafe::Pointer, 0)
 }
 
+//go:linkname ptrace_get_regs golang.org/x/sys/unix.PtraceGetRegs
 export function ptrace_get_regs(pid: integer, regsout: &Reg) -> Error {
     return ptrace_ptr(PT_GETREGS, pid, regsout as unsafe::Pointer, 0)
 }
 
+//go:linkname ptrace_io golang.org/x/sys/unix.PtraceIO
 export function ptrace_io(req: integer, pid: integer, offs: uintptr, mutable out: [byte], countin: integer) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable io_desc = PtraceIoDesc { op: req as int32, offs: offs }
@@ -278,38 +304,47 @@ export function ptrace_io(req: integer, pid: integer, offs: uintptr, mutable out
     return (io_desc.len as integer, err)
 }
 
+//go:linkname ptrace_lwp_events golang.org/x/sys/unix.PtraceLwpEvents
 export function ptrace_lwp_events(pid: integer, enable: integer) -> Error {
     return ptrace(PT_LWP_EVENTS, pid, 0, enable)
 }
 
+//go:linkname ptrace_lwp_info golang.org/x/sys/unix.PtraceLwpInfo
 export function ptrace_lwp_info(pid: integer, info: &PtraceLwpInfoStruct) -> Error {
     return ptrace_ptr(PT_LWPINFO, pid, info as unsafe::Pointer, unsafe::sizeof(*info) as integer)
 }
 
+//go:linkname ptrace_peek_data golang.org/x/sys/unix.PtracePeekData
 export function ptrace_peek_data(pid: integer, addr: uintptr, out: [byte]) -> (integer, Error) {
     return ptrace_io(PIOD_READ_D, pid, addr, out, SIZEOF_LONG)
 }
 
+//go:linkname ptrace_peek_text golang.org/x/sys/unix.PtracePeekText
 export function ptrace_peek_text(pid: integer, addr: uintptr, out: [byte]) -> (integer, Error) {
     return ptrace_io(PIOD_READ_I, pid, addr, out, SIZEOF_LONG)
 }
 
+//go:linkname ptrace_poke_data golang.org/x/sys/unix.PtracePokeData
 export function ptrace_poke_data(pid: integer, addr: uintptr, data: [byte]) -> (integer, Error) {
     return ptrace_io(PIOD_WRITE_D, pid, addr, data, SIZEOF_LONG)
 }
 
+//go:linkname ptrace_poke_text golang.org/x/sys/unix.PtracePokeText
 export function ptrace_poke_text(pid: integer, addr: uintptr, data: [byte]) -> (integer, Error) {
     return ptrace_io(PIOD_WRITE_I, pid, addr, data, SIZEOF_LONG)
 }
 
+//go:linkname ptrace_set_regs golang.org/x/sys/unix.PtraceSetRegs
 export function ptrace_set_regs(pid: integer, regs: &Reg) -> Error {
     return ptrace_ptr(PT_SETREGS, pid, regs as unsafe::Pointer, 0)
 }
 
+//go:linkname ptrace_single_step golang.org/x/sys/unix.PtraceSingleStep
 export function ptrace_single_step(pid: integer) -> Error {
     return ptrace(PT_STEP, pid, 1, 0)
 }
 
+//go:linkname dup3 golang.org/x/sys/unix.Dup3
 export function dup3(oldfd: integer, newfd: integer, flags: integer) -> Error {
     if oldfd == newfd or flags & ~O_CLOEXEC != 0 {
         return EINVAL

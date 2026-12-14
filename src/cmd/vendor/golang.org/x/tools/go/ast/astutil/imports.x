@@ -377,7 +377,7 @@ export function imports(mutable fset: &token::FileSet, f: &ast::File) -> [[&ast:
         if not ok or gen_decl.tok != token::IMPORT {
             break
         }
-        let mutable group = []
+        let mutable group: [&ast::ImportSpec] = []
         let mutable last_line: integer = 0
         for spec in gen_decl.specs {
             let import_spec = assert_as<&ast::ImportSpec>(spec)

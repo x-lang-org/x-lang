@@ -124,11 +124,7 @@ export const KIND_SWITCH_DONE: BlockKind = 18
 export const KIND_SWITCH_NEXT_CASE: BlockKind = 19
 
 export function (kind: BlockKind).string() -> string {
-    return [
-        "Invalid", "Unreachable", "Body", "ForBody", "ForDone", "ForLoop", "ForPost", "IfDone",
-        "IfElse", "IfThen", "Label", "RangeBody", "RangeDone", "RangeLoop", "SelectCaseBody",
-        "SelectDone", "SelectAfterCase", "SwitchCaseBody", "SwitchDone", "SwitchNextCase"
-    ][kind]
+    return ([string; 20]) { "Invalid", "Unreachable", "Body", "ForBody", "ForDone", "ForLoop", "ForPost", "IfDone", "IfElse", "IfThen", "Label", "RangeBody", "RangeDone", "RangeLoop", "SelectCaseBody", "SelectDone", "SelectAfterCase", "SwitchCaseBody", "SwitchDone", "SwitchNextCase" }[kind]
 }
 
 // new returns a new control-flow graph for the specified function body,

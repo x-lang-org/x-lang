@@ -18,22 +18,22 @@ import strings
 import time
 
 function init_fuzz_flags() {
-    match_fuzz = flag::string("test.fuzz", "", "run the fuzz test matching `regexp`")
+    match_fuzz = flag::string_val("test.fuzz", "", "run the fuzz test matching `regexp`")
     flag::var(&fuzz_duration, "test.fuzztime", "time to spend fuzzing; default is to run indefinitely")
     flag::var(&minimize_duration, "test.fuzzminimizetime", "time to spend minimizing a value after finding a failing input")
-    fuzz_cache_dir = flag::string("test.fuzzcachedir", "", "directory where interesting fuzzing inputs are stored (for use only by cmd/go)")
-    is_fuzz_worker = flag::bool("test.fuzzworker", false, "coordinate with the parent process to fuzz random values (for use only by cmd/go)")
+    fuzz_cache_dir = flag::string_val("test.fuzzcachedir", "", "directory where interesting fuzzing inputs are stored (for use only by cmd/go)")
+    is_fuzz_worker = flag::bool_val("test.fuzzworker", false, "coordinate with the parent process to fuzz random values (for use only by cmd/go)")
 }
 
-let mutable match_fuzz: &string = nil
+let mutable match_fuzz: &string
 
-let mutable fuzz_duration = DurationOrCountFlag {}
+let mutable fuzz_duration: DurationOrCountFlag
 
 let mutable minimize_duration = DurationOrCountFlag { d: 60 * time::SECOND, allow_zero: true }
 
-let mutable fuzz_cache_dir: &string = nil
+let mutable fuzz_cache_dir: &string
 
-let mutable is_fuzz_worker: &boolean = nil
+let mutable is_fuzz_worker: &boolean
 
 // corpus_dir is the parent directory of the fuzz test's seed corpus within
 // the package.
@@ -220,14 +220,7 @@ function (self_recv: &F).set_ran() {
 // CorpusEntry is an alias to the same type as internal/fuzz.CorpusEntry.
 // We use a type alias because we don't want to export this type, and we can't
 // import internal/fuzz from testing.
-struct CorpusEntry {
-    export parent: string,
-    export path: string,
-    export data: [byte],
-    export values: [any],
-    export generation: integer,
-    export is_seed: boolean,
-}
+alias CorpusEntry = struct { export parent: string, export path: string, export data: [byte], export values: [any], export generation: integer, export is_seed: boolean }
 
 // F.helper marks the calling function as a test helper function.
 // When printing file and line information, that function will be skipped.
@@ -399,7 +392,7 @@ export function (mutable f: &F).fuzz(ff: any) {
             f.tstate.match.clear_sub_names()
         }
         let (ctx, cancel_ctx) = context::with_cancel(f.common.ctx)
-        let pc: [uintptr; 50] = ([uintptr; 50])::zero()
+        let pc: [uintptr; MAX_STACK_LEN] = ([uintptr; 50])::zero()
         let n = runtime::callers(2, pc[..])
         let mutable t = &T { common: Common {
             barrier: Channel<boolean>::new(),

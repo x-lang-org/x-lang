@@ -72,28 +72,28 @@ export function test_line_gcc_windows(t: &testing::T) {
         lf2.name = strings::replace_all(lf2.name, "/", "\\")
         return &lf2
     }
-    let file1_c = to_windows(file1_c)
-    let file1_h = to_windows(file1_h)
-    let file2_c = to_windows(file2_c)
+    let file1_c_1 = to_windows(file1_c)
+    let file1_h_1 = to_windows(file1_h)
+    let file2_c_1 = to_windows(file2_c)
     let want: [LineEntry] = [
-        dwarf::LineEntry { address: 0x401530, file: file1_h, line: 2, is_stmt: true },
-        dwarf::LineEntry { address: 0x401538, file: file1_h, line: 5, is_stmt: true },
-        dwarf::LineEntry { address: 0x401541, file: file1_h, line: 6, is_stmt: true, discriminator: 3 },
-        dwarf::LineEntry { address: 0x40154b, file: file1_h, line: 5, is_stmt: true, discriminator: 3 },
-        dwarf::LineEntry { address: 0x40154f, file: file1_h, line: 5, is_stmt: false, discriminator: 1 },
-        dwarf::LineEntry { address: 0x401555, file: file1_h, line: 7, is_stmt: true },
-        dwarf::LineEntry { address: 0x40155b, file: file1_c, line: 6, is_stmt: true },
-        dwarf::LineEntry { address: 0x401563, file: file1_c, line: 6, is_stmt: true },
-        dwarf::LineEntry { address: 0x401568, file: file1_c, line: 7, is_stmt: true },
-        dwarf::LineEntry { address: 0x40156d, file: file1_c, line: 8, is_stmt: true },
-        dwarf::LineEntry { address: 0x401572, file: file1_c, line: 9, is_stmt: true },
+        dwarf::LineEntry { address: 0x401530, file: file1_h_1, line: 2, is_stmt: true },
+        dwarf::LineEntry { address: 0x401538, file: file1_h_1, line: 5, is_stmt: true },
+        dwarf::LineEntry { address: 0x401541, file: file1_h_1, line: 6, is_stmt: true, discriminator: 3 },
+        dwarf::LineEntry { address: 0x40154b, file: file1_h_1, line: 5, is_stmt: true, discriminator: 3 },
+        dwarf::LineEntry { address: 0x40154f, file: file1_h_1, line: 5, is_stmt: false, discriminator: 1 },
+        dwarf::LineEntry { address: 0x401555, file: file1_h_1, line: 7, is_stmt: true },
+        dwarf::LineEntry { address: 0x40155b, file: file1_c_1, line: 6, is_stmt: true },
+        dwarf::LineEntry { address: 0x401563, file: file1_c_1, line: 6, is_stmt: true },
+        dwarf::LineEntry { address: 0x401568, file: file1_c_1, line: 7, is_stmt: true },
+        dwarf::LineEntry { address: 0x40156d, file: file1_c_1, line: 8, is_stmt: true },
+        dwarf::LineEntry { address: 0x401572, file: file1_c_1, line: 9, is_stmt: true },
         dwarf::LineEntry { address: 0x401578, end_sequence: true },
-        dwarf::LineEntry { address: 0x401580, file: file2_c, line: 4, is_stmt: true },
-        dwarf::LineEntry { address: 0x401588, file: file2_c, line: 5, is_stmt: true },
-        dwarf::LineEntry { address: 0x401595, file: file2_c, line: 6, is_stmt: true },
+        dwarf::LineEntry { address: 0x401580, file: file2_c_1, line: 4, is_stmt: true },
+        dwarf::LineEntry { address: 0x401588, file: file2_c_1, line: 5, is_stmt: true },
+        dwarf::LineEntry { address: 0x401595, file: file2_c_1, line: 6, is_stmt: true },
         dwarf::LineEntry { address: 0x40159b, end_sequence: true }
     ]
-    let files: [[&LineFile]] = [[nil, file1_h, file1_c], [nil, file2_c]]
+    let files: [[&LineFile]] = [[nil, file1_h_1, file1_c_1], [nil, file2_c_1]]
     test_line_table(t, want, files, pe_data(t, "testdata/line-gcc-win.bin"))
 }
 
@@ -143,12 +143,12 @@ export function test_line_seek(mutable t: &testing::T) {
     let mutable d = elf_data(t, "testdata/line-gcc.elf")
     let (cu, mutable err) = d.reader().next()
     if err != nil {
-        t.common.fatal("d.Reader().Next:", err)
+        t.fatal("d.Reader().Next:", err)
     }
     let mutable lr: &dwarf::LineReader = nil
     (lr, err) = d.line_reader(cu)
     if err != nil {
-        t.common.fatal("d.LineReader:", err)
+        t.fatal("d.LineReader:", err)
     }
     let mutable line: LineEntry = dwarf::LineEntry {}
     let mutable pos_table: [LineReaderPos] = nil
@@ -160,7 +160,7 @@ export function test_line_seek(mutable t: &testing::T) {
             if err == io::eof {
                 break
             }
-            t.common.fatal("lr.Next:", err)
+            t.fatal("lr.Next:", err)
         }
         table = table.appending(line)
     }
@@ -168,9 +168,9 @@ export function test_line_seek(mutable t: &testing::T) {
     {
         let err = lr.next(&line)
         if err != nil {
-            t.common.fatal("lr.Next after Reset failed:", err)
+            t.fatal("lr.Next after Reset failed:", err)
         } else if line != table[0] {
-            t.common.fatal("lr.Next after Reset returned", line, "instead of", table[0])
+            t.fatal("lr.Next after Reset returned", line, "instead of", table[0])
         }
     }
     {
@@ -180,12 +180,12 @@ export function test_line_seek(mutable t: &testing::T) {
             let err = lr.next(&line)
             if i == pos_table.length() - 1 {
                 if err != io::eof {
-                    t.common.fatal("expected io.EOF after seek to end, got", err)
+                    t.fatal("expected io.EOF after seek to end, got", err)
                 }
             } else if err != nil {
-                t.common.fatal("lr.Next after seek to", pos_table[i], "failed:", err)
+                t.fatal("lr.Next after seek to", pos_table[i], "failed:", err)
             } else if line != table[i] {
-                t.common.fatal("lr.Next after seek to", pos_table[i], "returned", line, "instead of", table[i])
+                t.fatal("lr.Next after seek to", pos_table[i], "returned", line, "instead of", table[i])
             }
             i -= 1
         }
@@ -193,7 +193,7 @@ export function test_line_seek(mutable t: &testing::T) {
     {
         let err = lr.seek_pc(table[0].address - 1, &line)
         if err != err_unknown_pc {
-            t.common.fatalf("lr.SeekPC to %#x returned %v instead of ErrUnknownPC", table[0].address - 1, err)
+            t.fatalf("lr.SeekPC to %#x returned %v instead of ErrUnknownPC", table[0].address - 1, err)
         }
     }
     for (i, test_line) in table {
@@ -201,7 +201,7 @@ export function test_line_seek(mutable t: &testing::T) {
             {
                 let err = lr.seek_pc(test_line.address, &line)
                 if err != err_unknown_pc {
-                    t.common.fatalf("lr.SeekPC to %#x returned %v instead of ErrUnknownPC", test_line.address, err)
+                    t.fatalf("lr.SeekPC to %#x returned %v instead of ErrUnknownPC", test_line.address, err)
                 }
             }
             continue
@@ -213,9 +213,9 @@ export function test_line_seek(mutable t: &testing::T) {
                 {
                     let err = lr.seek_pc(pc, &line)
                     if err != nil {
-                        t.common.fatalf("lr.SeekPC to %#x failed: %v", pc, err)
+                        t.fatalf("lr.SeekPC to %#x failed: %v", pc, err)
                     } else if line != test_line {
-                        t.common.fatalf("lr.SeekPC to %#x returned %v instead of %v", pc, line, test_line)
+                        t.fatalf("lr.SeekPC to %#x returned %v instead of %v", pc, line, test_line)
                     }
                 }
                 pc += 1
@@ -230,7 +230,7 @@ function test_line_table(mutable t: &testing::T, want: [LineEntry], mutable file
     loop {
         let (mutable ent, mutable err) = dr.next()
         if err != nil {
-            t.common.fatal("dr.Next:", err)
+            t.fatal("dr.Next:", err)
         } else if ent == nil {
             break
         }
@@ -243,7 +243,7 @@ function test_line_table(mutable t: &testing::T, want: [LineEntry], mutable file
         let mutable lr: &dwarf::LineReader = nil
         (lr, err) = d.line_reader(ent)
         if err != nil {
-            t.common.fatal("d.LineReader:", err)
+            t.fatal("d.LineReader:", err)
         } else if lr == nil {
             continue
         }
@@ -254,7 +254,7 @@ function test_line_table(mutable t: &testing::T, want: [LineEntry], mutable file
                 if err == io::eof {
                     break
                 }
-                t.common.fatal("lr.Next:", err)
+                t.fatal("lr.Next:", err)
             }
             if ignore {
                 continue
@@ -263,21 +263,21 @@ function test_line_table(mutable t: &testing::T, want: [LineEntry], mutable file
         }
         if not ignore {
             if not compare_files(files[0], lr.files()) {
-                t.common.log("File tables do not match. Got:")
+                t.log("File tables do not match. Got:")
                 dump_files(t, lr.files())
-                t.common.log("Want:")
+                t.log("Want:")
                 dump_files(t, files[0])
-                t.common.fail()
+                t.fail()
             }
             files = files[1..]
         }
     }
     if not compare_lines(t, got, want) {
-        t.common.log("Line tables do not match. Got:")
+        t.log("Line tables do not match. Got:")
         dump_lines(t, got)
-        t.common.log("Want:")
+        t.log("Want:")
         dump_lines(t, want)
-        t.common.fail_now()
+        t.fail_now()
     }
 }
 
@@ -303,14 +303,14 @@ function dump_files(mutable t: &testing::T, files: [&LineFile]) {
         if f != nil {
             name = f.name
         }
-        t.common.logf("  %d %s", i, name)
+        t.logf("  %d %s", i, name)
     }
 }
 
 function compare_lines(mutable t: &testing::T, a: [LineEntry], b: [LineEntry]) -> boolean {
-    t.common.helper()
+    t.helper()
     if a.length() != b.length() {
-        t.common.errorf("len(a) == %d, len(b) == %d", a.length(), b.length())
+        t.errorf("len(a) == %d, len(b) == %d", a.length(), b.length())
         return false
     }
     for i in 0..<a.length() {
@@ -320,13 +320,13 @@ function compare_lines(mutable t: &testing::T, a: [LineEntry], b: [LineEntry]) -
             continue
         }
         if al.file.name != bl.file.name {
-            t.common.errorf("%d: name %v != name %v", i, al.file.name, bl.file.name)
+            t.errorf("%d: name %v != name %v", i, al.file.name, bl.file.name)
             return false
         }
         al.file = nil
         bl.file = nil
         if al != bl {
-            t.common.errorf("%d: %#v != %#v", i, al, bl)
+            t.errorf("%d: %#v != %#v", i, al, bl)
             return false
         }
     }
@@ -335,7 +335,7 @@ function compare_lines(mutable t: &testing::T, a: [LineEntry], b: [LineEntry]) -
 
 function dump_lines(mutable t: &testing::T, lines: [LineEntry]) {
     for l in lines {
-        t.common.logf("  %+v File:%+v", l, l.file)
+        t.logf("  %+v File:%+v", l, l.file)
     }
 }
 
@@ -372,7 +372,7 @@ export function test_path_join(mutable t: &testing::T) {
     for test in join_tests {
         let got = path_join(test.dirname, test.filename)
         if test.path != got {
-            t.common.errorf("pathJoin(%q, %q) = %q, want %q", test.dirname, test.filename, got, test.path)
+            t.errorf("pathJoin(%q, %q) = %q, want %q", test.dirname, test.filename, got, test.path)
         }
     }
 }

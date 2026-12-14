@@ -14,12 +14,12 @@ export function test_html_nospace_escaper(mutable t: &testing::T) {
     let mutable want = "&#xfffd;\x01\x02\x03\x04\x05\x06\x07" + "\x08&#9;&#10;&#11;&#12;&#13;\x0E\x0F" + "\x10\x11\x12\x13\x14\x15\x16\x17" + "\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f" + "&#32;!&#34;#$%&amp;&#39;()*&#43;,-./" + "0123456789:;&lt;&#61;&gt;?" + "@ABCDEFGHIJKLMNO" + "PQRSTUVWXYZ[\\]^_" + "&#96;abcdefghijklmno" + "pqrstuvwxyz{|}~" + "\u007f" + "\u00A0\u0100\u2028\u2029\ufeff&#xfdec;\U0001D11E" + "erroneous&#xfffd;0"
     let mutable got = html_nospace_escaper(input)
     if got != want {
-        t.common.errorf("encode: want\n\t%q\nbut got\n\t%q", want, got)
+        t.errorf("encode: want\n\t%q\nbut got\n\t%q", want, got)
     }
     let mutable r = strings::new_replacer("\x00", "\ufffd", "\x96", "\ufffd")
     (got, want) = (html::unescape_string(got), r.replace(input))
     if want != got {
-        t.common.errorf("decode: want\n\t%q\nbut got\n\t%q", want, got)
+        t.errorf("decode: want\n\t%q\nbut got\n\t%q", want, got)
     }
 }
 
@@ -42,7 +42,7 @@ export function test_strip_tags(mutable t: &testing::T) {
         {
             let got = strip_tags(test.input)
             if got != test.want {
-                t.common.errorf("%q: want %q, got %q", test.input, test.want, got)
+                t.errorf("%q: want %q, got %q", test.input, test.want, got)
             }
         }
     }

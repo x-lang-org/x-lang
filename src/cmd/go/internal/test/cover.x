@@ -13,7 +13,7 @@ import os
 import path.filepath
 import sync
 
-let mutable cover_merge = struct { f: &os::File, export mutex: sync::Mutex } {}
+let mutable cover_merge: struct { f: &os::File, export mutex: sync::Mutex }
 
 // init_cover_profile initializes the test coverage profile.
 // It must be run before any calls to mergeCoverProfile or closeCoverProfile.

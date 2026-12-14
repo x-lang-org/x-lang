@@ -8,10 +8,11 @@ module syscall
 
 import unsafe
 
-let mutable libc_getpgid: LibcFunc = 0
+let mutable libc_getpgid: LibcFunc
 
-let mutable libc_getpgrp: LibcFunc = 0
+let mutable libc_getpgrp: LibcFunc
 
+//go:linkname getpgid syscall.Getpgid
 export function getpgid(pid: integer) -> (integer, Error) {
     let mutable pgid: integer = 0
     let mutable err: Error = nil
@@ -23,6 +24,7 @@ export function getpgid(pid: integer) -> (integer, Error) {
     return (pgid, err)
 }
 
+//go:linkname getpgrp syscall.Getpgrp
 export function getpgrp() -> integer {
     let mutable pgrp: integer = 0
     let (r0, _, _) = sysvicall6((&libc_getpgrp) as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0, 0, 0)
@@ -30,6 +32,7 @@ export function getpgrp() -> integer {
     return pgrp
 }
 
+//go:linkname tcgetpgrp syscall.Tcgetpgrp
 export function tcgetpgrp(fd: integer) -> (int32, Error) {
     let mutable pgid: int32 = 0
     {
@@ -41,6 +44,12 @@ export function tcgetpgrp(fd: integer) -> (int32, Error) {
     return (pgid, nil)
 }
 
+//go:linkname tcsetpgrp syscall.Tcsetpgrp
 export function tcsetpgrp(fd: integer, mutable pgid: int32) -> Error {
     return ioctl_ptr(fd as uintptr, TIOCSPGRP, (&pgid) as unsafe::Pointer)
 }
+
+//go:cgo_import_dynamic libc_Getpgid getpgid "libc.so"
+//go:cgo_import_dynamic libc_Getpgrp getpgrp "libc.so"
+//go:linkname libc_getpgid libc_Getpgid
+//go:linkname libc_getpgrp libc_Getpgrp

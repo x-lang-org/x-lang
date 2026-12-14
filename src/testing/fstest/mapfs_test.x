@@ -11,11 +11,11 @@ import strings
 import testing
 
 export function test_map_fs(mutable t: &testing::T) {
-    let m = { "hello": &MapFile { "hello, world\n" as [byte] }, "fortune/k/ken.txt": &MapFile { "If a program is too slow, it must have a loop.\n" as [byte] } }
+    let m = { "hello": &MapFile { data: "hello, world\n" as [byte] }, "fortune/k/ken.txt": &MapFile { data: "If a program is too slow, it must have a loop.\n" as [byte] } }
     {
         let err = test_fs(m, "hello", "fortune", "fortune/k", "fortune/k/ken.txt")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -35,7 +35,7 @@ export function test_map_fs_chmod_dot(mutable t: &testing::T) {
     let want = "\n.: drwxrwxrwx\na: dr-xr-xr-x\na/b.txt: -rw-rw-rw-\n"[1..]
     let got = buf.string()
     if want != got {
-        t.common.errorf("MapFS modes want:\n%s\ngot:\n%s\n", want, got)
+        t.errorf("MapFS modes want:\n%s\ngot:\n%s\n", want, got)
     }
 }
 
@@ -45,110 +45,110 @@ export function test_map_fs_file_info_name(mutable t: &testing::T) {
     let want = "b.txt"
     let got = info.name()
     if want != got {
-        t.common.errorf("MapFS FileInfo.Name want:\n%s\ngot:\n%s\n", want, got)
+        t.errorf("MapFS FileInfo.Name want:\n%s\ngot:\n%s\n", want, got)
     }
 }
 
 export function test_map_fs_symlink(mutable t: &testing::T) {
     const FILE_CONTENT = "If a program is too slow, it must have a loop.\n"
     let m = {
-        "fortune/k/ken.txt": &MapFile { FILE_CONTENT as [byte] },
-        "dirlink": &MapFile { "fortune/k" as [byte], fs::MODE_SYMLINK },
-        "linklink": &MapFile { "dirlink" as [byte], fs::MODE_SYMLINK },
-        "ken.txt": &MapFile { "dirlink/ken.txt" as [byte], fs::MODE_SYMLINK },
+        "fortune/k/ken.txt": &MapFile { data: FILE_CONTENT as [byte] },
+        "dirlink": &MapFile { data: "fortune/k" as [byte], mode: fs::MODE_SYMLINK },
+        "linklink": &MapFile { data: "dirlink" as [byte], mode: fs::MODE_SYMLINK },
+        "ken.txt": &MapFile { data: "dirlink/ken.txt" as [byte], mode: fs::MODE_SYMLINK },
     }
     {
         let err = test_fs(m, "fortune/k/ken.txt", "dirlink", "ken.txt", "linklink")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     let (got_data, mutable err) = fs::read_file(m, "ken.txt")
     if got_data as string != FILE_CONTENT or err != nil {
-        t.common.errorf("fs.ReadFile(m, \"ken.txt\") = %q, %v; want %q, <nil>", got_data, err, FILE_CONTENT)
+        t.errorf("fs.ReadFile(m, \"ken.txt\") = %q, %v; want %q, <nil>", got_data, err, FILE_CONTENT)
     }
     let mutable got_link: string = ""
     (got_link, err) = fs::read_link(m, "dirlink")
     {
         let want = "fortune/k"
         if got_link != want or err != nil {
-            t.common.errorf("fs.ReadLink(m, \"dirlink\") = %q, %v; want %q, <nil>", got_link, err, FILE_CONTENT)
+            t.errorf("fs.ReadLink(m, \"dirlink\") = %q, %v; want %q, <nil>", got_link, err, FILE_CONTENT)
         }
     }
     let mutable got_info: fs::FileInfo = nil
     (got_info, err) = fs::lstat(m, "dirlink")
     if err != nil {
-        t.common.errorf("fs.Lstat(m, \"dirlink\") = _, %v; want _, <nil>", err)
+        t.errorf("fs.Lstat(m, \"dirlink\") = _, %v; want _, <nil>", err)
     } else {
         {
             let got = got_info.name()
             let want = "dirlink"
             if got != want {
-                t.common.errorf("fs.Lstat(m, \"dirlink\").Name() = %q; want %q", got, want)
+                t.errorf("fs.Lstat(m, \"dirlink\").Name() = %q; want %q", got, want)
             }
         }
         {
             let got = got_info.mode()
             let want = fs::MODE_SYMLINK
             if got != want {
-                t.common.errorf("fs.Lstat(m, \"dirlink\").Mode() = %v; want %v", got, want)
+                t.errorf("fs.Lstat(m, \"dirlink\").Mode() = %v; want %v", got, want)
             }
         }
     }
     (got_info, err) = fs::stat(m, "dirlink")
     if err != nil {
-        t.common.errorf("fs.Stat(m, \"dirlink\") = _, %v; want _, <nil>", err)
+        t.errorf("fs.Stat(m, \"dirlink\") = _, %v; want _, <nil>", err)
     } else {
         {
             let got = got_info.name()
             let want = "dirlink"
             if got != want {
-                t.common.errorf("fs.Stat(m, \"dirlink\").Name() = %q; want %q", got, want)
+                t.errorf("fs.Stat(m, \"dirlink\").Name() = %q; want %q", got, want)
             }
         }
         {
             let got = got_info.mode()
             let want = fs::MODE_DIR | 0o555
             if got != want {
-                t.common.errorf("fs.Stat(m, \"dirlink\").Mode() = %v; want %v", got, want)
+                t.errorf("fs.Stat(m, \"dirlink\").Mode() = %v; want %v", got, want)
             }
         }
     }
     (got_info, err) = fs::lstat(m, "linklink")
     if err != nil {
-        t.common.errorf("fs.Lstat(m, \"linklink\") = _, %v; want _, <nil>", err)
+        t.errorf("fs.Lstat(m, \"linklink\") = _, %v; want _, <nil>", err)
     } else {
         {
             let got = got_info.name()
             let want = "linklink"
             if got != want {
-                t.common.errorf("fs.Lstat(m, \"linklink\").Name() = %q; want %q", got, want)
+                t.errorf("fs.Lstat(m, \"linklink\").Name() = %q; want %q", got, want)
             }
         }
         {
             let got = got_info.mode()
             let want = fs::MODE_SYMLINK
             if got != want {
-                t.common.errorf("fs.Lstat(m, \"linklink\").Mode() = %v; want %v", got, want)
+                t.errorf("fs.Lstat(m, \"linklink\").Mode() = %v; want %v", got, want)
             }
         }
     }
     (got_info, err) = fs::stat(m, "linklink")
     if err != nil {
-        t.common.errorf("fs.Stat(m, \"linklink\") = _, %v; want _, <nil>", err)
+        t.errorf("fs.Stat(m, \"linklink\") = _, %v; want _, <nil>", err)
     } else {
         {
             let got = got_info.name()
             let want = "linklink"
             if got != want {
-                t.common.errorf("fs.Stat(m, \"linklink\").Name() = %q; want %q", got, want)
+                t.errorf("fs.Stat(m, \"linklink\").Name() = %q; want %q", got, want)
             }
         }
         {
             let got = got_info.mode()
             let want = fs::MODE_DIR | 0o555
             if got != want {
-                t.common.errorf("fs.Stat(m, \"linklink\").Mode() = %v; want %v", got, want)
+                t.errorf("fs.Stat(m, \"linklink\").Mode() = %v; want %v", got, want)
             }
         }
     }

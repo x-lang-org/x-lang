@@ -10,8 +10,8 @@ import simd.archsimd
 import testing
 
 export function test_shift_all8(t: &testing::T) {
-    test_int8x16_shift_all(t, archsimd::int8x16.shift_all_left, shift_all_left_slice<int8>)
-    test_uint8x16_shift_all(t, archsimd::uint8x16.shift_all_left, shift_all_left_slice<uint8>)
-    test_int8x16_shift_all(t, archsimd::int8x16.shift_all_right, shift_all_right_slice<int8>)
-    test_uint8x16_shift_all(t, archsimd::uint8x16.shift_all_right, shift_all_right_slice<uint8>)
+    test_int8x16_shift_all(t, archsimd::Int8x16::shift_all_left, shift_all_left_slice<int8>)
+    test_uint8x16_shift_all(t, archsimd::Uint8x16::shift_all_left, shift_all_left_slice<uint8>)
+    test_int8x16_shift_all(t, archsimd::Int8x16::shift_all_right, shift_all_right_slice<int8>)
+    test_uint8x16_shift_all(t, archsimd::Uint8x16::shift_all_right, shift_all_right_slice<uint8>)
 }

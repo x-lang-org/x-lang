@@ -11,6 +11,7 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.obj
 import cmd.internal.src
+import unsafe as _
 
 // A Config holds readonly compilation information.
 // It is created once, early during compilation,
@@ -91,6 +92,7 @@ export struct Types {
     export mask: &types::Type,
 }
 
+//go:linkname new_types cmd/compile/internal/ssa.NewTypes
 // new_types creates and populates a Types.
 export function new_types() -> &Types {
     let mutable t = &Types {}
@@ -145,6 +147,7 @@ export interface Frontend extends Logger {
     function func() -> &ir::Func
 }
 
+//go:linkname new_config cmd/compile/internal/ssa.NewConfig
 // new_config returns a new configuration object for the given architecture.
 export function new_config(arch: string, types: Types, mutable ctxt: &obj::Link, optimize: boolean, softfloat: boolean) -> &Config {
     let mutable c = &Config { arch: arch, types: types }

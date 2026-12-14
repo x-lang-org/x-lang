@@ -27,7 +27,7 @@ export interface Interface {
 // That must not cause a race detector failure,
 // although it will still result in limited visibility
 // into exactly what those tasks do.
-let mutable logger_inner = atomic::Pointer<Interface> {}
+let mutable logger_inner: atomic::Pointer<Interface>
 
 // set_logger sets the test logger implementation for the current process.
 // It must be called only once, at process startup.

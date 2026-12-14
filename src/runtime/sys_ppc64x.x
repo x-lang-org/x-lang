@@ -19,4 +19,5 @@ function gostartcall(mutable buf: &Gobuf, fn: unsafe::Pointer, ctxt: unsafe::Poi
     buf.ctxt = ctxt
 }
 
+//go:linkname prep_go_exit_frame runtime.prepGoExitFrame
 extern function prep_go_exit_frame(sp: uintptr)

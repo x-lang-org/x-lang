@@ -3087,49 +3087,7 @@ export const SIGXCPU = 0x18 as Signal
 export const SIGXFSZ = 0x19 as Signal
 
 // Error table
-let errors: [string; 96] = [
-    "", "operation not permitted", "no such file or directory", "no such process",
-    "interrupted system call", "input/output error", "device not configured",
-    "argument list too long", "exec format error", "bad file descriptor", "no child processes",
-    "resource deadlock avoided", "cannot allocate memory", "permission denied", "bad address",
-    "block device required", "device busy", "file exists", "cross-device link",
-    "operation not supported by device", "not a directory", "is a directory",
-    "invalid argument", "too many open files in system", "too many open files",
-    "inappropriate ioctl for device", "text file busy", "file too large",
-    "no space left on device", "illegal seek", "read-only file system", "too many links",
-    "broken pipe", "numerical argument out of domain", "result too large",
-    "resource temporarily unavailable", "operation now in progress",
-    "operation already in progress", "socket operation on non-socket",
-    "destination address required", "message too long", "protocol wrong type for socket",
-    "protocol not available", "protocol not supported", "socket type not supported",
-    "operation not supported", "protocol family not supported",
-    "address family not supported by protocol family", "address already in use",
-    "can't assign requested address", "network is down", "network is unreachable",
-    "network dropped connection on reset", "software caused connection abort",
-    "connection reset by peer", "no buffer space available", "socket is already connected",
-    "socket is not connected", "can't send after socket shutdown",
-    "too many references: can't splice", "operation timed out", "connection refused",
-    "too many levels of symbolic links", "file name too long", "host is down",
-    "no route to host", "directory not empty", "too many processes", "too many users",
-    "disk quota exceeded", "stale NFS file handle", "too many levels of remote in path",
-    "RPC struct is bad", "RPC version wrong", "RPC program not available",
-    "program version wrong", "bad procedure for program", "no locks available",
-    "function not implemented", "inappropriate file type or format", "authentication error",
-    "need authenticator", "IPsec processing failure", "attribute not found",
-    "illegal byte sequence", "no medium found", "wrong medium type",
-    "value too large to be stored in data type", "operation canceled", "identifier removed",
-    "no message of desired type", "not supported", "bad message", "state not recoverable",
-    "previous owner died", "protocol error"
-]
+let errors = ([string; 96]) { "", "operation not permitted", "no such file or directory", "no such process", "interrupted system call", "input/output error", "device not configured", "argument list too long", "exec format error", "bad file descriptor", "no child processes", "resource deadlock avoided", "cannot allocate memory", "permission denied", "bad address", "block device required", "device busy", "file exists", "cross-device link", "operation not supported by device", "not a directory", "is a directory", "invalid argument", "too many open files in system", "too many open files", "inappropriate ioctl for device", "text file busy", "file too large", "no space left on device", "illegal seek", "read-only file system", "too many links", "broken pipe", "numerical argument out of domain", "result too large", "resource temporarily unavailable", "operation now in progress", "operation already in progress", "socket operation on non-socket", "destination address required", "message too long", "protocol wrong type for socket", "protocol not available", "protocol not supported", "socket type not supported", "operation not supported", "protocol family not supported", "address family not supported by protocol family", "address already in use", "can't assign requested address", "network is down", "network is unreachable", "network dropped connection on reset", "software caused connection abort", "connection reset by peer", "no buffer space available", "socket is already connected", "socket is not connected", "can't send after socket shutdown", "too many references: can't splice", "operation timed out", "connection refused", "too many levels of symbolic links", "file name too long", "host is down", "no route to host", "directory not empty", "too many processes", "too many users", "disk quota exceeded", "stale NFS file handle", "too many levels of remote in path", "RPC struct is bad", "RPC version wrong", "RPC program not available", "program version wrong", "bad procedure for program", "no locks available", "function not implemented", "inappropriate file type or format", "authentication error", "need authenticator", "IPsec processing failure", "attribute not found", "illegal byte sequence", "no medium found", "wrong medium type", "value too large to be stored in data type", "operation canceled", "identifier removed", "no message of desired type", "not supported", "bad message", "state not recoverable", "previous owner died", "protocol error" }
 
 // Signal table
-let signals: [string; 33] = [
-    "", "hangup", "interrupt", "quit", "illegal instruction", "trace/BPT trap", "abort trap",
-    "EMT trap", "floating point exception", "killed", "bus error", "segmentation fault",
-    "bad system call", "broken pipe", "alarm clock", "terminated", "urgent I/O condition",
-    "suspended (signal)", "suspended", "continued", "child exited", "stopped (tty input)",
-    "stopped (tty output)", "I/O possible", "cputime limit exceeded",
-    "filesize limit exceeded", "virtual timer expired", "profiling timer expired",
-    "window size changes", "information request", "user defined signal 1",
-    "user defined signal 2", "thread AST"
-]
+let signals = ([string; 33]) { "", "hangup", "interrupt", "quit", "illegal instruction", "trace/BPT trap", "abort trap", "EMT trap", "floating point exception", "killed", "bus error", "segmentation fault", "bad system call", "broken pipe", "alarm clock", "terminated", "urgent I/O condition", "suspended (signal)", "suspended", "continued", "child exited", "stopped (tty input)", "stopped (tty output)", "I/O possible", "cputime limit exceeded", "filesize limit exceeded", "virtual timer expired", "profiling timer expired", "window size changes", "information request", "user defined signal 1", "user defined signal 2", "thread AST" }

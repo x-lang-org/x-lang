@@ -26,7 +26,7 @@ export function test_level_string(mutable t: &testing::T) {
     ] {
         let got = test.in.string()
         if got != test.want {
-            t.common.errorf("%d: got %s, want %s", test.in, got, test.want)
+            t.errorf("%d: got %s, want %s", test.in, got, test.want)
         }
     }
 }
@@ -37,7 +37,7 @@ export function test_level_var(mutable t: &testing::T) {
         let got = al.level()
         let want = LEVEL_INFO
         if got != want {
-            t.common.errorf("got %v, want %v", got, want)
+            t.errorf("got %v, want %v", got, want)
         }
     }
     al.set(LEVEL_WARN)
@@ -45,7 +45,7 @@ export function test_level_var(mutable t: &testing::T) {
         let got = al.level()
         let want = LEVEL_WARN
         if got != want {
-            t.common.errorf("got %v, want %v", got, want)
+            t.errorf("got %v, want %v", got, want)
         }
     }
     al.set(LEVEL_INFO)
@@ -53,7 +53,7 @@ export function test_level_var(mutable t: &testing::T) {
         let got = al.level()
         let want = LEVEL_INFO
         if got != want {
-            t.common.errorf("got %v, want %v", got, want)
+            t.errorf("got %v, want %v", got, want)
         }
     }
 }
@@ -63,20 +63,20 @@ export function test_level_marshal_json(mutable t: &testing::T) {
     let want_data = "\"INFO+1\"" as [byte]
     let (data, err) = want.marshal_json()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(data, want_data) {
-        t.common.errorf("got %s, want %s", data as string, want_data as string)
+        t.errorf("got %s, want %s", data as string, want_data as string)
     }
     let mutable got: Level = 0
     {
         let err = got.unmarshal_json(data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if got != want {
-        t.common.errorf("got %s, want %s", got, want)
+        t.errorf("got %s, want %s", got, want)
     }
 }
 
@@ -85,20 +85,20 @@ export function test_level_marshal_text(mutable t: &testing::T) {
     let want_data = "INFO+1" as [byte]
     let (data, err) = want.marshal_text()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(data, want_data) {
-        t.common.errorf("got %s, want %s", data as string, want_data as string)
+        t.errorf("got %s, want %s", data as string, want_data as string)
     }
     let mutable got: Level = 0
     {
         let err = got.unmarshal_text(data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if got != want {
-        t.common.errorf("got %s, want %s", got, want)
+        t.errorf("got %s, want %s", got, want)
     }
 }
 
@@ -108,10 +108,10 @@ export function test_level_append_text(mutable t: &testing::T) {
     let want_data = "\x00\x00\x00\x00INFO+1" as [byte]
     let (data, err) = want.append_text(buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(data, want_data) {
-        t.common.errorf("got %s, want %s", data as string, want_data as string)
+        t.errorf("got %s, want %s", data as string, want_data as string)
     }
 }
 
@@ -131,11 +131,11 @@ export function test_level_parse(mutable t: &testing::T) {
         {
             let err = got.parse(test.in)
             if err != nil {
-                t.common.fatalf("%q: %v", test.in, err)
+                t.fatalf("%q: %v", test.in, err)
             }
         }
         if got != test.want {
-            t.common.errorf("%q: got %s, want %s", test.in, got, test.want)
+            t.errorf("%q: got %s, want %s", test.in, got, test.want)
         }
     }
 }
@@ -151,7 +151,7 @@ export function test_level_parse_error(mutable t: &testing::T) {
         let mutable l: Level = 0
         let err = l.parse(test.in)
         if err == nil or not strings::contains(err.error(), test.want) {
-            t.common.errorf("%q: got %v, want string containing %q", test.in, err, test.want)
+            t.errorf("%q: got %v, want string containing %q", test.in, err, test.want)
         }
     }
 }
@@ -162,13 +162,13 @@ export function test_level_flag(mutable t: &testing::T) {
     fs.text_var(&lf, "level", lf, "set level")
     let err = fs.parse(["-level", "WARN+3"])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = lf
         let w = LEVEL_WARN + 3
         if g != w {
-            t.common.errorf("got %v, want %v", g, w)
+            t.errorf("got %v, want %v", g, w)
         }
     }
 }
@@ -178,20 +178,20 @@ export function test_level_var_marshal_text(mutable t: &testing::T) {
     v.set(LEVEL_WARN)
     let (data, err) = v.marshal_text()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable v2 = LevelVar {}
     {
         let err = v2.unmarshal_text(data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let g = v2.level()
         let w = LEVEL_WARN
         if g != w {
-            t.common.errorf("got %s, want %s", g, w)
+            t.errorf("got %s, want %s", g, w)
         }
     }
 }
@@ -202,20 +202,20 @@ export function test_level_var_append_text(mutable t: &testing::T) {
     let buf = ([byte])::with_length_and_capacity(4, 16)
     let (data, err) = v.append_text(buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable v2 = LevelVar {}
     {
         let err = v2.unmarshal_text(data[4..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let g = v2.level()
         let w = LEVEL_WARN
         if g != w {
-            t.common.errorf("got %s, want %s", g, w)
+            t.errorf("got %s, want %s", g, w)
         }
     }
 }
@@ -227,13 +227,13 @@ export function test_level_var_flag(mutable t: &testing::T) {
     fs.text_var(v, "level", v, "set level")
     let err = fs.parse(["-level", "WARN+3"])
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = v.level()
         let w = LEVEL_WARN + 3
         if g != w {
-            t.common.errorf("got %v, want %v", g, w)
+            t.errorf("got %v, want %v", g, w)
         }
     }
 }
@@ -244,7 +244,7 @@ export function test_level_var_string(mutable t: &testing::T) {
     let got = v.string()
     let want = "LevelVar(ERROR)"
     if got != want {
-        t.common.errorf("got %q, want %q", got, want)
+        t.errorf("got %q, want %q", got, want)
     }
 }
 

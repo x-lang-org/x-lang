@@ -28,11 +28,11 @@ export function test_parse_and_next_param(mutable t: &testing::T) {
     for tc in tests {
         let (mt, mutable params, mutable err) = mediatype::parse(tc.in)
         if mt != tc.want_mt {
-            t.common.errorf("Parse(%q) mediatype = %q, want %q", tc.in, mt, tc.want_mt)
+            t.errorf("Parse(%q) mediatype = %q, want %q", tc.in, mt, tc.want_mt)
         }
         if err != nil {
             if err != tc.want_err {
-                t.common.errorf("Parse(%q) err = %v, want %v", tc.in, err, tc.want_err)
+                t.errorf("Parse(%q) err = %v, want %v", tc.in, err, tc.want_err)
             }
             continue
         }
@@ -50,10 +50,10 @@ export function test_parse_and_next_param(mutable t: &testing::T) {
             got_p = got_p.appending(Param { k: k, v: v })
         }
         if err != tc.want_err {
-            t.common.errorf("NextParam(%q) err = %v, want %v", tc.in, err, tc.want_err)
+            t.errorf("NextParam(%q) err = %v, want %v", tc.in, err, tc.want_err)
         }
         if not slices::equal(got_p, tc.want_p) {
-            t.common.errorf("Parse(%q) params = %v, want %v", tc.in, got_p, tc.want_p)
+            t.errorf("Parse(%q) params = %v, want %v", tc.in, got_p, tc.want_p)
         }
     }
 }
@@ -72,7 +72,7 @@ export function test_decode_ext_value(mutable t: &testing::T) {
     for tc in tests {
         let (got, ok) = mediatype::decode_ext_value(tc.in)
         if got != tc.want or ok != tc.want_ok {
-            t.common.errorf("DecodeExtValue(%q) = (%q, %v), want (%q, %v)", tc.in, got, ok, tc.want, tc.want_ok)
+            t.errorf("DecodeExtValue(%q) = (%q, %v), want (%q, %v)", tc.in, got, ok, tc.want, tc.want_ok)
         }
     }
 }
@@ -95,24 +95,24 @@ export function test_parse_params(mutable t: &testing::T) {
         let params: [mediatype::Param] = [mediatype::Param { name: "name" }, mediatype::Param { name: "filename", allow_ext: true }]
         let err = mediatype::parse_params(tc.in, params)
         if err != tc.want_err {
-            t.common.errorf("ParseParams(%q) err = %v, want %v", tc.in, err, tc.want_err)
+            t.errorf("ParseParams(%q) err = %v, want %v", tc.in, err, tc.want_err)
             continue
         }
         if tc.want_err != nil {
             continue
         }
         if params[0].value != tc.want_name or params[0].is_set != tc.want_name_set {
-            t.common.errorf("ParseParams(%q) name = (%q, %v), want (%q, %v)", tc.in, params[0].value, params[0].is_set, tc.want_name, tc.want_name_set)
+            t.errorf("ParseParams(%q) name = (%q, %v), want (%q, %v)", tc.in, params[0].value, params[0].is_set, tc.want_name, tc.want_name_set)
         }
         if params[1].value != tc.want_file or params[1].is_set != tc.want_file_set {
-            t.common.errorf("ParseParams(%q) filename = (%q, %v), want (%q, %v)", tc.in, params[1].value, params[1].is_set, tc.want_file, tc.want_file_set)
+            t.errorf("ParseParams(%q) filename = (%q, %v), want (%q, %v)", tc.in, params[1].value, params[1].is_set, tc.want_file, tc.want_file_set)
         }
     }
 }
 
 export function test_allocs(mutable t: &testing::T) {
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
-        t.common.skip("skipping test in race, asan, and msan modes")
+        t.skip("skipping test in race, asan, and msan modes")
     }
     testenv::skip_if_optimization_off(t)
     let inputs = ["text/event-stream; charset=utf-8", "multipart/form-data; boundary=\"abc123\"", "form-data; name=\"field\"; filename=\"file.txt\""]
@@ -120,18 +120,18 @@ export function test_allocs(mutable t: &testing::T) {
         let allocs = testing::allocs_per_run(100, function() {
             let (_, params, err) = mediatype::parse(in)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let paramset: [mediatype::Param] = [mediatype::Param { name: "name" }, mediatype::Param { name: "filename", allow_ext: true }]
             {
                 let err = mediatype::parse_params(params, paramset)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         })
         if allocs != 0 {
-            t.common.errorf("Parse+ParseParams(%q) allocs = %v, want 0", in, allocs)
+            t.errorf("Parse+ParseParams(%q) allocs = %v, want 0", in, allocs)
         }
     }
 }

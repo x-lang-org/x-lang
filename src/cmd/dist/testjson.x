@@ -12,6 +12,7 @@ import fmt
 import io
 import sync
 import time
+import unsafe as _
 
 // LockedWriter serializes Write calls to an underlying Writer.
 struct LockedWriter {
@@ -106,8 +107,10 @@ struct JsonValue {
     seq: [JsonValue],
 }
 
+//go:linkname json_pop cmd/dist.jsonPop
 let json_pop = errors::new("end of JSON sequence")
 
+//go:linkname decode_json_value cmd/dist.decodeJSONValue
 function decode_json_value(mutable dec: &json::Decoder) -> (JsonValue, Error) {
     let (t, mutable err) = dec.token()
     if err != nil {
@@ -116,25 +119,28 @@ function decode_json_value(mutable dec: &json::Decoder) -> (JsonValue, Error) {
         }
         return (JsonValue {}, err)
     }
-    when t is {
-        json::Delim as t => {
-            if t == '}' or t == ']' {
-                return (JsonValue {}, json_pop)
-            }
-            let mutable seq: [JsonValue] = nil
-            loop {
-                let (val, err) = decode_json_value(dec)
-                if err == json_pop {
-                    break
-                } else if err != nil {
-                    return (JsonValue {}, err)
+    {
+        let t = t
+        when t is {
+            json::Delim as t => {
+                if t == '}' or t == ']' {
+                    return (JsonValue {}, json_pop)
                 }
-                seq = seq.appending(val)
+                let mutable seq: [JsonValue] = nil
+                loop {
+                    let (val, err) = decode_json_value(dec)
+                    if err == json_pop {
+                        break
+                    } else if err != nil {
+                        return (JsonValue {}, err)
+                    }
+                    seq = seq.appending(val)
+                }
+                return (JsonValue { atom: t, seq: seq }, nil)
             }
-            return (JsonValue { atom: t, seq: seq }, nil)
-        }
-        _ => {
-            return (JsonValue { atom: t, seq: nil }, nil)
+            _ => {
+                return (JsonValue { atom: t, seq: nil }, nil)
+            }
         }
     }
 }
@@ -179,6 +185,7 @@ export function (v: JsonValue).marshal_json() -> ([byte], Error) {
     return (buf.bytes(), err)
 }
 
+//go:linkname synthesize_skip_event cmd/dist.synthesizeSkipEvent
 function synthesize_skip_event(mutable enc: &json::Encoder, pkg: string, msg: string) {
     struct Event {
         export time: time::Time,

@@ -11,33 +11,33 @@ import cmd.compile.internal.types
 import cmd.internal.obj
 import encoding.binary
 
-// uint8 writes an unsigned byte v into s at offset off,
+// uint8_val writes an unsigned byte v into s at offset off,
 // and returns the next unused offset (i.e., off+1).
-export function uint8(s: &obj::LSym, off: integer, v: uint8) -> integer {
+export function uint8_val(s: &obj::LSym, off: integer, v: uint8) -> integer {
     return uint_n(s, off, v as uint64, 1)
 }
 
-export function uint16(s: &obj::LSym, off: integer, v: uint16) -> integer {
+export function uint16_val(s: &obj::LSym, off: integer, v: uint16) -> integer {
     return uint_n(s, off, v as uint64, 2)
 }
 
-export function uint32(s: &obj::LSym, off: integer, v: uint32) -> integer {
+export function uint32_val(s: &obj::LSym, off: integer, v: uint32) -> integer {
     return uint_n(s, off, v as uint64, 4)
 }
 
-export function uintptr(s: &obj::LSym, off: integer, v: uint64) -> integer {
+export function uintptr_val(s: &obj::LSym, off: integer, v: uint64) -> integer {
     return uint_n(s, off, v, types::ptr_size)
 }
 
 // uvarint writes a varint v into s at offset off,
 // and returns the next unused offset.
 export function uvarint(mutable s: &obj::LSym, off: integer, v: uint64) -> integer {
-    let buf: [byte; 10] = ([byte; 10])::zero()
+    let buf: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     let n = binary::put_uvarint(buf[..], v)
     return s.write_bytes(base::ctxt, off as int64, buf[..<n]) as integer
 }
 
-export function bool(s: &obj::LSym, off: integer, v: boolean) -> integer {
+export function bool_val(s: &obj::LSym, off: integer, v: boolean) -> integer {
     let mutable w = 0
     if v {
         w = 1
@@ -96,7 +96,7 @@ export function bit_vec(s: &obj::LSym, mutable off: integer, bv: bitvec::BitVec)
         let mutable j = 0
         while j as int32 < bv.n {
             let word = bv.b[j / 32]
-            off = uint8(s, off, (word >> ((j as uint) % 32)) as uint8)
+            off = uint8_val(s, off, (word >> ((j as uint) % 32)) as uint8)
             j += 8
         }
     }

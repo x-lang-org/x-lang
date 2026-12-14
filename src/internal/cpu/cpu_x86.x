@@ -6,6 +6,8 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_x86.go
 module cpu
 
+import unsafe as _
+
 export const CACHE_LINE_PAD_SIZE = 64
 
 // cpuid is implemented in cpu_x86.s.
@@ -14,6 +16,7 @@ extern function cpuid(eax_arg: uint32, ecx_arg: uint32) -> (uint32, uint32, uint
 // xgetbv with ecx = 0 is implemented in cpu_x86.s.
 extern function xgetbv() -> (uint32, uint32)
 
+//go:linkname get_goamd64level internal/cpu.getGOAMD64level
 // get_goamd64level is implemented in cpu_x86.s. Returns number in [1,4].
 extern function get_goamd64level() -> int32
 
@@ -97,7 +100,8 @@ const CPUID_FSRM = 1 << 4
 // edx bits for CPUID 0x80000001
 const CPUID_RDTSCP = 1 << 27
 
-let mutable max_extended_function_information: uint32 = 0
+//go:linkname max_extended_function_information internal/cpu.maxExtendedFunctionInformation
+let mutable max_extended_function_information: uint32
 
 function doinit() {
     options = [
@@ -215,10 +219,12 @@ function doinit() {
     os_init()
 }
 
+//go:linkname is_set internal/cpu.isSet
 function is_set(hwc: uint32, value: uint32) -> boolean {
     return hwc & value != 0
 }
 
+//go:linkname name internal/cpu.Name
 // name returns the CPU name given by the vendor.
 // If the CPU name can not be determined an
 // empty string is returned.
@@ -249,6 +255,7 @@ export function name() -> string {
     return data as string
 }
 
+//go:linkname append_bytes internal/cpu.appendBytes
 function append_bytes(mutable b: [byte], args: [uint32]...) -> [byte] {
     for arg in args {
         b = b.appending_all([(arg >> 0) as byte, (arg >> 8) as byte, (arg >> 16) as byte, (arg >> 24) as byte])

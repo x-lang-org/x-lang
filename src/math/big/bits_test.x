@@ -11,6 +11,7 @@ module big
 import fmt
 import slices
 import testing
+import unsafe as _
 
 // A Bits value b represents a finite floating-point number x of the form
 // x = 2**b[0] + 2**b[1] + ... 2**b[b.length()-1]
@@ -35,6 +36,7 @@ function (x: Bits).mul(y: Bits) -> Bits {
     return p
 }
 
+//go:linkname test_mul_bits math/big.TestMulBits
 export function test_mul_bits(mutable t: &testing::T) {
     for test in [
         struct { x: Bits, y: Bits, want: Bits } { x: nil, y: nil, want: nil },
@@ -48,7 +50,7 @@ export function test_mul_bits(mutable t: &testing::T) {
         let got = fmt::sprintf("%v", test.x.mul(test.y))
         let want = fmt::sprintf("%v", test.want)
         if got != want {
-            t.common.errorf("%v * %v = %s; want %s", test.x, test.y, got, want)
+            t.errorf("%v * %v = %s; want %s", test.x, test.y, got, want)
         }
     }
 }
@@ -75,6 +77,7 @@ function (x: Bits).norm() -> Bits {
     return z
 }
 
+//go:linkname test_norm_bits math/big.TestNormBits
 export function test_norm_bits(mutable t: &testing::T) {
     for test in [
         struct { x: Bits, want: Bits } { x: nil, want: nil },
@@ -87,7 +90,7 @@ export function test_norm_bits(mutable t: &testing::T) {
         let got = fmt::sprintf("%v", test.x.norm())
         let want = fmt::sprintf("%v", test.want)
         if got != want {
-            t.common.errorf("normBits(%v) = %s; want %s", test.x, got, want)
+            t.errorf("normBits(%v) = %s; want %s", test.x, got, want)
         }
     }
 }
@@ -137,7 +140,7 @@ function (mutable x: Bits).round(prec: uint, mode: RoundingMode) -> &FloatValue 
     }
     if (mode == TO_NEAREST_EVEN and rbit == 1 and (sbit == 1 or (sbit == 0 and bit0 != 0))) or mode == AWAY_FROM_ZERO {
         f.set_mode(TO_ZERO).set_prec(prec)
-        f.add(f, [(r as integer) + 1].float())
+        f.add(f, Bits { (r as integer) + 1 }.float())
     }
     return f
 }
@@ -176,6 +179,7 @@ export function (bits: Bits).float() -> &FloatValue {
     return z
 }
 
+//go:linkname test_from_bits math/big.TestFromBits
 export function test_from_bits(mutable t: &testing::T) {
     for test in [
         struct { bits: Bits, want: string } { bits: nil, want: "0" },
@@ -188,13 +192,13 @@ export function test_from_bits(mutable t: &testing::T) {
         struct { bits: Bits, want: string } { bits: [0, 0], want: "0x.8p+2" },
         struct { bits: Bits, want: string } { bits: [0, 0, 0, 0], want: "0x.8p+3" },
         struct { bits: Bits, want: string } { bits: [0, 1, 0], want: "0x.8p+3" },
-        struct { bits: Bits, want: string } { bits: [2, 1, 0].extend([3, 1]), want: "0x.88p+5" }
+        struct { bits: Bits, want: string } { bits: Bits { 2, 1, 0 }.extend([3, 1]), want: "0x.88p+5" }
     ] {
         let mutable f = test.bits.float()
         {
             let got = f.text('p', 0)
             if got != test.want {
-                t.common.errorf("setBits(%v) = %s; want %s", test.bits, got, test.want)
+                t.errorf("setBits(%v) = %s; want %s", test.bits, got, test.want)
             }
         }
     }

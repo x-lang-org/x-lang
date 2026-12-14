@@ -126,11 +126,11 @@ function test_server_push_success_inner(mutable t: &testing::T) {
     for k in 0..<3 {
         wait race {
             time::after(2 * time::SECOND).receive() => {
-                t.common.errorf("timeout waiting for handler %d to finish", k)
+                t.errorf("timeout waiting for handler %d to finish", k)
             }
             let err = errc.receive() => {
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -183,26 +183,28 @@ function test_server_push_success_inner(mutable t: &testing::T) {
     let mutable expected = {
         1: [function(f: Frame) -> Error {
             return check_push_promise(f, 2, [
-                [":method", "GET"], [":scheme", "https"], [":authority", st.authority()],
-                [":path", "/pushed?get"], ["user-agent", USER_AGENT]
+                ([string; 2]) { ":method", "GET" }, ([string; 2]) { ":scheme", "https" },
+                ([string; 2]) { ":authority", st.authority() }, ([string; 2]) { ":path", "/pushed?get" },
+                ([string; 2]) { "user-agent", USER_AGENT }
             ])
         }, function(f: Frame) -> Error {
             return check_push_promise(f, 4, [
-                [":method", "HEAD"], [":scheme", "https"], [":authority", st.authority()],
-                [":path", "/pushed?head"], ["cookie", COOKIE], ["user-agent", USER_AGENT]
+                ([string; 2]) { ":method", "HEAD" }, ([string; 2]) { ":scheme", "https" },
+                ([string; 2]) { ":authority", st.authority() }, ([string; 2]) { ":path", "/pushed?head" },
+                ([string; 2]) { "cookie", COOKIE }, ([string; 2]) { "user-agent", USER_AGENT }
             ])
         }, function(f: Frame) -> Error {
-            return check_headers(f, [[":status", "200"], ["content-type", "text/html"], ["content-length", strconv::itoa(MAIN_BODY.length())]])
+            return check_headers(f, [([string; 2]) { ":status", "200" }, ([string; 2]) { "content-type", "text/html" }, ([string; 2]) { "content-length", strconv::itoa(MAIN_BODY.length()) }])
         }, function(f: Frame) -> Error {
             return check_data(f, MAIN_BODY)
         }],
         2: [function(f: Frame) -> Error {
-            return check_headers(f, [[":status", "200"], ["content-type", "text/html"], ["content-length", strconv::itoa(PUSHED_BODY.length())]])
+            return check_headers(f, [([string; 2]) { ":status", "200" }, ([string; 2]) { "content-type", "text/html" }, ([string; 2]) { "content-length", strconv::itoa(PUSHED_BODY.length()) }])
         }, function(f: Frame) -> Error {
             return check_data(f, PUSHED_BODY)
         }],
         4: [function(f: Frame) -> Error {
-            return check_headers(f, [[":status", "204"]])
+            return check_headers(f, [([string; 2]) { ":status", "204" }])
         }],
     }
     let mutable consumed = ({uint32: integer})::new()
@@ -212,14 +214,14 @@ function test_server_push_success_inner(mutable t: &testing::T) {
             let f = st.test_conn_framer.read_frame()
             if f == nil {
                 for (id, left) in expected {
-                    t.common.errorf("stream %d: missing %d frames", id, left.length())
+                    t.errorf("stream %d: missing %d frames", id, left.length())
                 }
                 break
             }
             let id = f.header().stream_id
             let label = fmt::sprintf("stream %d, frame %d", id, consumed[id])
             if expected[id].length() == 0 {
-                t.common.fatalf("%s: unexpected frame %#+v", label, f)
+                t.fatalf("%s: unexpected frame %#+v", label, f)
             }
             let check = expected[id][0]
             expected[id] = expected[id][1..]
@@ -229,7 +231,7 @@ function test_server_push_success_inner(mutable t: &testing::T) {
             {
                 let err = check(f)
                 if err != nil {
-                    t.common.fatalf("%s: %v", label, err)
+                    t.fatalf("%s: %v", label, err)
                 }
             }
             consumed[id] += 1
@@ -274,11 +276,11 @@ function test_server_push_success_no_race_inner(mutable t: &testing::T) {
     for k in 0..<2 {
         wait race {
             time::after(2 * time::SECOND).receive() => {
-                t.common.errorf("timeout waiting for handler %d to finish", k)
+                t.errorf("timeout waiting for handler %d to finish", k)
             }
             let err = errc.receive() => {
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -327,13 +329,13 @@ function test_server_push_reject_recursive_push_inner(mutable t: &testing::T) {
     {
         let err = errc.receive()
         if err != nil {
-            t.common.errorf("First request failed: %v", err)
+            t.errorf("First request failed: %v", err)
         }
     }
     {
         let err = errc.receive()
         if err != nil {
-            t.common.errorf("Second request failed: %v", err)
+            t.errorf("Second request failed: %v", err)
         }
     }
 }
@@ -354,7 +356,7 @@ function test_server_push_reject_single_request_bubble(mutable t: &testing::T, d
     {
         let err = st.test_conn_framer.fr.write_settings(settings...)
         if err != nil {
-            st.t.common.fatalf("WriteSettings: %v", err)
+            st.t.fatalf("WriteSettings: %v", err)
         }
     }
     st.test_conn_framer.want_settings_ack()
@@ -362,7 +364,7 @@ function test_server_push_reject_single_request_bubble(mutable t: &testing::T, d
     {
         let err = errc.receive()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: true })
@@ -476,7 +478,7 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
                 {
                     let err = (assert_as<http::Pusher>(w)).push("/pushed", nil)
                     if err != nil {
-                        t.common.errorf("Push error: %v", err)
+                        t.errorf("Push error: %v", err)
                     }
                 }
                 finished_push.receive()
@@ -493,13 +495,13 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
     defer st.close()
     st.greet()
     if st.stream_exists(2) {
-        t.common.fatal("stream 2 should be empty")
+        t.fatal("stream 2 should be empty")
     }
     {
         let got = st.stream_state(2)
         let want = state_idle
         if got != want {
-            t.common.fatalf("streamState(2)=%v, want %v", got, want)
+            t.fatalf("streamState(2)=%v, want %v", got, want)
         }
     }
     get_slash(st)
@@ -508,7 +510,7 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
         let got = st.stream_state(2)
         let want = state_half_closed_remote
         if got != want {
-            t.common.fatalf("streamState(2)=%v, want %v", got, want)
+            t.fatalf("streamState(2)=%v, want %v", got, want)
         }
     }
     got_promise.close()
@@ -517,7 +519,7 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
         let got = st.stream_state(2)
         let want = state_closed
         if got != want {
-            t.common.fatalf("streamState(2)=%v, want %v", got, want)
+            t.fatalf("streamState(2)=%v, want %v", got, want)
         }
     }
     finished_push.close()
@@ -550,7 +552,7 @@ function test_server_push_reject_after_go_away_inner(mutable t: &testing::T) {
     {
         let err = errc.receive()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -567,7 +569,7 @@ function test_server_push_underflow_inner(mutable t: &testing::T) {
                 {
                     let err = (assert_as<http::Pusher>(w)).push("/pushed", opt)
                     if err != nil {
-                        t.common.errorf("error pushing: %v", err)
+                        t.errorf("error pushing: %v", err)
                     }
                 }
                 w.write_header(200)
@@ -578,7 +580,7 @@ function test_server_push_underflow_inner(mutable t: &testing::T) {
                 w.write_header(200)
             }
             _ => {
-                t.common.errorf("unknown RequestURL %q", r.url.request_uri())
+                t.errorf("unknown RequestURL %q", r.url.request_uri())
             }
         }
     })
@@ -597,12 +599,12 @@ function test_server_push_underflow_inner(mutable t: &testing::T) {
     while num_headers < NUM_REQUESTS * 2 or num_push_promises < NUM_REQUESTS {
         let f = st.test_conn_framer.read_frame()
         if f == nil {
-            st.t.common.fatal("conn is idle, want frame")
+            st.t.fatal("conn is idle, want frame")
         }
         when f is {
             &HeadersFrame as f => {
                 if not f.frame_header.flags.has(FLAG_HEADERS_END_STREAM) {
-                    t.common.fatalf("got HEADERS frame with no END_STREAM, expected END_STREAM: %v", f)
+                    t.fatalf("got HEADERS frame with no END_STREAM, expected END_STREAM: %v", f)
                 }
                 num_headers += 1
             }

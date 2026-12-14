@@ -16,6 +16,7 @@ import strings
 import sync
 import unsafe as _
 
+//go:linkname err_message_too_large net/textproto.errMessageTooLarge
 // TODO: This should be a distinguishable error (ErrMessageTooLarge)
 // to allow mime/multipart and net/http to detect it.
 let err_message_too_large = errors::new("message too large")
@@ -28,6 +29,7 @@ export struct Reader {
     buf: [byte],
 }
 
+//go:linkname new_reader net/textproto.NewReader
 // new_reader returns a new `Reader` reading from r.
 // To avoid denial of service attacks, the provided `bufio::Reader`
 // should be reading from an `io::limit_reader` or similar Reader to bound
@@ -198,6 +200,7 @@ function (mutable r: &Reader).read_code_line_inner(expect_code: integer) -> (int
     return parse_code_line(line, expect_code)
 }
 
+//go:linkname parse_code_line net/textproto.parseCodeLine
 function parse_code_line(line: string, expect_code: integer) -> (integer, boolean, string, Error) {
     let mutable code: integer = 0
     let mutable continued: boolean = false
@@ -545,12 +548,14 @@ function read_mime_header(mutable r: &Reader, mutable max_memory: int64, mutable
     }
 }
 
+//go:linkname no_validation net/textproto.noValidation
 // no_validation is a no-op validation func for readContinuedLineSlice
 // that permits any lines.
 function no_validation(_: [byte]) -> Error {
     return nil
 }
 
+//go:linkname must_have_field_name_colon net/textproto.mustHaveFieldNameColon
 // must_have_field_name_colon ensures that, per RFC 7230, the
 // field-name is on a single line, so the first line must
 // contain a colon.
@@ -587,6 +592,7 @@ function (mutable r: &Reader).upcoming_header_keys() -> integer {
     return n
 }
 
+//go:linkname canonical_mime_header_key net/textproto.CanonicalMIMEHeaderKey
 // canonical_mime_header_key returns the canonical format of the
 // MIME header key s. The canonicalization converts the first
 // letter and any letter following a hyphen to upper case;
@@ -621,6 +627,7 @@ export function canonical_mime_header_key(mutable s: string) -> string {
 
 const TO_LOWER = 'a' - 'A'
 
+//go:linkname valid_header_field_byte net/textproto.validHeaderFieldByte
 // valid_header_field_byte reports whether c is a valid byte in a header
 // field name. RFC 7230 says:
 // header-field   = field-name ":" OWS field-value OWS
@@ -637,6 +644,7 @@ function valid_header_field_byte(c: byte) -> boolean {
     return (((1 as uint64) << c) & (MASK & ((1 << 64) - 1))) | (((1 as uint64) << (c - 64)) & (MASK >> 64)) != 0
 }
 
+//go:linkname valid_header_value_byte net/textproto.validHeaderValueByte
 // valid_header_value_byte reports whether c is a valid byte in a header
 // field value. RFC 7230 says:
 // field-content  = field-vchar [ 1*( SP / HTAB ) field-vchar ]
@@ -656,6 +664,7 @@ function valid_header_value_byte(c: byte) -> boolean {
     return (((1 as uint64) << c) & ~((MASK & ((1 << 64) - 1)) as uint64)) | (((1 as uint64) << (c - 64)) & ~((MASK >> 64) as uint64)) == 0
 }
 
+//go:linkname canonical_mime_header_key_inner net/textproto.canonicalMIMEHeaderKey
 // canonical_mime_header_key_inner is like CanonicalMIMEHeaderKey but is
 // allowed to mutate the provided byte slice before returning the
 // string.
@@ -702,11 +711,14 @@ function canonical_mime_header_key_inner(mutable a: [byte]) -> (string, boolean)
     return (a as string, true)
 }
 
+//go:linkname common_header net/textproto.commonHeader
 // common_header interns common header strings.
-let mutable common_header: {string: string} = nil
+let mutable common_header: {string: string}
 
-let mutable common_header_once = sync::Once {}
+//go:linkname common_header_once net/textproto.commonHeaderOnce
+let mutable common_header_once: sync::Once
 
+//go:linkname init_common_header net/textproto.initCommonHeader
 function init_common_header() {
     common_header = ({string: string})::new()
     for v in [
@@ -721,3 +733,5 @@ function init_common_header() {
         common_header[v] = v
     }
 }
+
+//go:linkname read_mime_header net/textproto.readMIMEHeader

@@ -10,8 +10,9 @@ import internal.goarch
 import unsafe
 
 // cbs stores all registered Go callbacks.
-let mutable cbs = struct { lock: Mutex, ctxt: [WinCallback; 2000], index: {WinCallbackKey: integer}, n: integer } {}
+let mutable cbs: struct { lock: Mutex, ctxt: [WinCallback; CB_MAX], index: {WinCallbackKey: integer}, n: integer }
 
+//go:linkname cbs_lock runtime.cbsLock
 function cbs_lock() {
     lock(&cbs.lock)
     if RACEENABLED and main_started {
@@ -19,6 +20,7 @@ function cbs_lock() {
     }
 }
 
+//go:linkname cbs_unlock runtime.cbsUnlock
 function cbs_unlock() {
     if RACEENABLED and main_started {
         racerelease((&cbs.lock) as unsafe::Pointer)
@@ -164,6 +166,7 @@ struct WinCallbackKey {
 
 extern function callbackasm()
 
+//go:linkname callbackasm_addr runtime.callbackasmAddr
 // callbackasm_addr returns address of runtime.callbackasm
 // function adjusted by i.
 // On x86 and amd64, runtime.callbackasm is a series of CALL instructions,
@@ -196,7 +199,7 @@ const CALLBACK_MAX_FRAME = 64 * goarch::PTR_SIZE
 // On 386, if cdecl is true, the returned C function will use the
 // cdecl calling convention; otherwise, it will use stdcall. On amd64,
 // it always uses fastcall.
-//go:linkname compileCallback syscall.compileCallback
+//go:linkname compile_callback syscall.compileCallback
 function compile_callback(mutable fn: Eface, mutable cdecl: boolean) -> uintptr {
     if GOARCH != "386" {
         cdecl = false
@@ -267,12 +270,13 @@ struct CallbackArgs {
     ret_pop: uintptr,
 }
 
+//go:linkname callback_wrap runtime.callbackWrap
 // callback_wrap is called by callbackasm to invoke a registered C callback.
 function callback_wrap(mutable a: &CallbackArgs) {
     let c = cbs.ctxt[a.index]
     a.ret_pop = c.ret_pop
     let mutable regs = abi::RegArgs {}
-    let mutable frame: [byte; 512] = ([byte; 512])::zero()
+    let mutable frame: [byte; CALLBACK_MAX_FRAME] = ([byte; 512])::zero()
     let go_args = (&frame) as unsafe::Pointer
     for part in c.abi_map.parts {
         when part.kind is {

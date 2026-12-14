@@ -416,7 +416,7 @@ export const ROTATE_RIGHT: Shift = 3
 
 export const ROTATE_RIGHT_EXT: Shift = 4
 
-let shift_name: [string; 5] = ["LSL", "LSR", "ASR", "ROR", "RRX"]
+let shift_name = ([string; 5]) { "LSL", "LSR", "ASR", "ROR", "RRX" }
 
 export function (s: Shift).string() -> string {
     if s < 5 {

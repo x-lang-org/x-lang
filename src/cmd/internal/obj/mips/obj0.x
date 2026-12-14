@@ -721,7 +721,7 @@ export struct Sch {
 }
 
 function (mutable c: &Ctxt0).sched(p0: &obj::Prog, pe: &obj::Prog) {
-    let sch: [Sch; 20] = ([Sch; 20])::zero()
+    let sch: [Sch; NSCHED] = ([Sch; 20])::zero()
     let mutable s = sch[..]
     {
         let mutable p = p0

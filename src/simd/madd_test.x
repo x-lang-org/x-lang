@@ -8,12 +8,15 @@ module simd_test
 
 import simd
 import testing
+import unsafe as _
 
+//go:linkname mul_add simd.mulAdd
 //go:noinline
 function mul_add(a: simd::Float32s, b: simd::Float32s, c: simd::Float32s) -> simd::Float32s {
     return a.mul_add(b, c)
 }
 
+//go:linkname test_mul_add simd.TestMulAdd
 export function test_mul_add(mutable t: &testing::T) {
     let a: [float32] = [2, 3, 5, 7]
     let b: [float32] = [11, 13, 17, 19]
@@ -25,6 +28,6 @@ export function test_mul_add(mutable t: &testing::T) {
     let d = ([float32])::with_length(4)
     d_1.store_part(d)
     if d[0] != a[0] * b[0] + c[0] {
-        t.common.errorf("MulAdd test failed, expected %f, got %f", a[0] * b[0] + c[0], d[0])
+        t.errorf("MulAdd test failed, expected %f, got %f", a[0] * b[0] + c[0], d[0])
     }
 }

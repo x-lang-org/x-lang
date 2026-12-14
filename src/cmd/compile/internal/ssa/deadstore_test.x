@@ -10,25 +10,28 @@ import cmd.internal.src
 import fmt
 import sort
 import testing
+import unsafe as _
 
+//go:linkname test_dead_store cmd/compile/internal/ssa.TestDeadStore
 export function test_dead_store(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
-    t.common.logf("PTRTYPE %v", ptr_type)
+    t.logf("PTRTYPE %v", ptr_type)
     let fun = c.fun("entry", bloc("entry", valu("start", OP_INIT_MEM, types::type_mem, 0, nil), valu("sb", OP_SB, c.config.types.uintptr, 0, nil), valu("v", OP_CONST_BOOL, c.config.types.bool, 1, nil), valu("addr1", OP_ADDR, ptr_type, 0, nil, "sb"), valu("addr2", OP_ADDR, ptr_type, 0, nil, "sb"), valu("addr3", OP_ADDR, ptr_type, 0, nil, "sb"), valu("zero1", OP_ZERO, types::type_mem, 1, c.config.types.bool, "addr3", "start"), valu("store1", OP_STORE, types::type_mem, 0, c.config.types.bool, "addr1", "v", "zero1"), valu("store2", OP_STORE, types::type_mem, 0, c.config.types.bool, "addr2", "v", "store1"), valu("store3", OP_STORE, types::type_mem, 0, c.config.types.bool, "addr1", "v", "store2"), valu("store4", OP_STORE, types::type_mem, 0, c.config.types.bool, "addr3", "v", "store3"), goto("exit")), bloc("exit", exit("store3")))
     check_func(fun.f)
     dse(fun.f)
     check_func(fun.f)
     let v1 = fun.values["store1"]
     if v1.op != OP_COPY {
-        t.common.errorf("dead store not removed")
+        t.errorf("dead store not removed")
     }
     let v2 = fun.values["zero1"]
     if v2.op != OP_COPY {
-        t.common.errorf("dead store (zero) not removed")
+        t.errorf("dead store (zero) not removed")
     }
 }
 
+//go:linkname test_dead_store_phi cmd/compile/internal/ssa.TestDeadStorePhi
 export function test_dead_store_phi(t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -38,6 +41,7 @@ export function test_dead_store_phi(t: &testing::T) {
     check_func(fun.f)
 }
 
+//go:linkname test_dead_store_types cmd/compile/internal/ssa.TestDeadStoreTypes
 export function test_dead_store_types(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let t1 = c.config.types.u_int64.ptr_to()
@@ -49,10 +53,11 @@ export function test_dead_store_types(mutable t: &testing::T) {
     check_func(fun.f)
     let v = fun.values["store1"]
     if v.op == OP_COPY {
-        t.common.errorf("store %s incorrectly removed", v)
+        t.errorf("store %s incorrectly removed", v)
     }
 }
 
+//go:linkname test_dead_store_unsafe cmd/compile/internal/ssa.TestDeadStoreUnsafe
 export function test_dead_store_unsafe(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.u_int64.ptr_to()
@@ -63,10 +68,11 @@ export function test_dead_store_unsafe(mutable t: &testing::T) {
     check_func(fun.f)
     let v = fun.values["store1"]
     if v.op == OP_COPY {
-        t.common.errorf("store %s incorrectly removed", v)
+        t.errorf("store %s incorrectly removed", v)
     }
 }
 
+//go:linkname test_dead_store_small_struct_init cmd/compile/internal/ssa.TestDeadStoreSmallStructInit
 export function test_dead_store_small_struct_init(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -80,14 +86,15 @@ export function test_dead_store_small_struct_init(mutable t: &testing::T) {
     check_func(fun.f)
     let v1 = fun.values["zerostore1"]
     if v1.op != OP_COPY {
-        t.common.errorf("dead store not removed")
+        t.errorf("dead store not removed")
     }
     let v2 = fun.values["zerostore2"]
     if v2.op != OP_COPY {
-        t.common.errorf("dead store not removed")
+        t.errorf("dead store not removed")
     }
 }
 
+//go:linkname test_dead_store_array_gap cmd/compile/internal/ssa.TestDeadStoreArrayGap
 export function test_dead_store_array_gap(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr = c.config.types.byte_ptr
@@ -101,61 +108,62 @@ export function test_dead_store_array_gap(mutable t: &testing::T) {
     {
         let op = fun.values["mem0"].op
         if op != OP_COPY {
-            t.common.fatalf("dead Zero not removed: got %s, want OpCopy", op)
+            t.fatalf("dead Zero not removed: got %s, want OpCopy", op)
         }
     }
 }
 
+//go:linkname test_shadow_ranges cmd/compile/internal/ssa.TestShadowRanges
 export function test_shadow_ranges(mutable t: &testing::T) {
     t.run("simple insert & contains", function(mutable t: &testing::T) {
         let mutable sr = ShadowRanges {}
         sr.add(10, 20)
-        want_ranges(t, sr.ranges, [[10, 20]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 10, 20 }])
         if not sr.contains(12, 18) or not sr.contains(10, 20) {
-            t.common.fatalf("contains failed after simple add")
+            t.fatalf("contains failed after simple add")
         }
         if sr.contains(9, 11) or sr.contains(11, 21) {
-            t.common.fatalf("contains erroneously true for non-contained range")
+            t.fatalf("contains erroneously true for non-contained range")
         }
     })
     t.run("merge overlapping", function(mutable t: &testing::T) {
         let mutable sr = ShadowRanges {}
         sr.add(10, 20)
         sr.add(15, 25)
-        want_ranges(t, sr.ranges, [[10, 25]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 10, 25 }])
         if not sr.contains(13, 24) {
-            t.common.fatalf("contains should be true after merge")
+            t.fatalf("contains should be true after merge")
         }
     })
     t.run("merge touching boundary", function(t: &testing::T) {
         let mutable sr = ShadowRanges {}
         sr.add(100, 150)
         sr.add(150, 180)
-        want_ranges(t, sr.ranges, [[100, 180]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 100, 180 }])
     })
     t.run("union across several ranges", function(t: &testing::T) {
         let mutable sr = ShadowRanges {}
         sr.add(10, 20)
         sr.add(30, 40)
         sr.add(25, 35)
-        want_ranges(t, sr.ranges, [[10, 20], [25, 40]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 10, 20 }, ([uint16; 2]) { 25, 40 }])
         sr.add(5, 50)
-        want_ranges(t, sr.ranges, [[5, 50]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 5, 50 }])
     })
     t.run("disjoint intervals stay separate", function(mutable t: &testing::T) {
         let mutable sr = ShadowRanges {}
         sr.add(10, 20)
         sr.add(22, 30)
-        want_ranges(t, sr.ranges, [[10, 20], [22, 30]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 10, 20 }, ([uint16; 2]) { 22, 30 }])
         if sr.contains(15, 25) {
-            t.common.fatalf("contains across two disjoint ranges should be false")
+            t.fatalf("contains across two disjoint ranges should be false")
         }
     })
     t.run("large uint16 offsets still work", function(mutable t: &testing::T) {
         let mutable sr = ShadowRanges {}
         sr.add(40000, 45000)
         if not sr.contains(42000, 43000) {
-            t.common.fatalf("contains failed for large uint16 values")
+            t.fatalf("contains failed for large uint16 values")
         }
     })
     t.run("out-of-bounds inserts ignored", function(t: &testing::T) {
@@ -163,10 +171,11 @@ export function test_shadow_ranges(mutable t: &testing::T) {
         sr.add(10, 20)
         sr.add(-5, 5)
         sr.add(70000, 70010)
-        want_ranges(t, sr.ranges, [[10, 20]])
+        want_ranges(t, sr.ranges, [([uint16; 2]) { 10, 20 }])
     })
 }
 
+//go:linkname sort_ranges cmd/compile/internal/ssa.sortRanges
 // canonicalise order for comparisons
 function sort_ranges(r: [ShadowRange]) {
     sort::slice(r, function(i: integer, j: integer) -> boolean {
@@ -174,20 +183,22 @@ function sort_ranges(r: [ShadowRange]) {
     })
 }
 
+//go:linkname want_ranges cmd/compile/internal/ssa.wantRanges
 // compare actual slice with expected pairs
 function want_ranges(mutable t: &testing::T, got: [ShadowRange], want: [[uint16; 2]]) {
-    t.common.helper()
+    t.helper()
     sort_ranges(got)
     if got.length() != want.length() {
-        t.common.fatalf("len(ranges)=%d, want %d (got=%v)", got.length(), want.length(), got)
+        t.fatalf("len(ranges)=%d, want %d (got=%v)", got.length(), want.length(), got)
     }
     for (i, w) in want {
         if got[i].lo != w[0] or got[i].hi != w[1] {
-            t.common.fatalf("range %d = [%d,%d], want [%d,%d] (full=%v)", i, got[i].lo, got[i].hi, w[0], w[1], got)
+            t.fatalf("range %d = [%d,%d], want [%d,%d] (full=%v)", i, got[i].lo, got[i].hi, w[0], w[1], got)
         }
     }
 }
 
+//go:linkname benchmark_dead_store cmd/compile/internal/ssa.BenchmarkDeadStore
 export function benchmark_dead_store(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.byte_ptr
@@ -197,6 +208,7 @@ export function benchmark_dead_store(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_dead_store_phi cmd/compile/internal/ssa.BenchmarkDeadStorePhi
 export function benchmark_dead_store_phi(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.byte_ptr
@@ -206,6 +218,7 @@ export function benchmark_dead_store_phi(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_dead_store_types cmd/compile/internal/ssa.BenchmarkDeadStoreTypes
 export function benchmark_dead_store_types(b: &testing::B) {
     let mutable cfg = test_config(b)
     let t1 = cfg.config.types.u_int64.ptr_to()
@@ -217,6 +230,7 @@ export function benchmark_dead_store_types(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_dead_store_unsafe cmd/compile/internal/ssa.BenchmarkDeadStoreUnsafe
 export function benchmark_dead_store_unsafe(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.u_int64.ptr_to()
@@ -227,6 +241,7 @@ export function benchmark_dead_store_unsafe(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_dead_store_small_struct_init cmd/compile/internal/ssa.BenchmarkDeadStoreSmallStructInit
 export function benchmark_dead_store_small_struct_init(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.byte_ptr
@@ -239,6 +254,7 @@ export function benchmark_dead_store_small_struct_init(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_dead_store_large_block cmd/compile/internal/ssa.BenchmarkDeadStoreLargeBlock
 export function benchmark_dead_store_large_block(b: &testing::B) {
     const ADDR_COUNT = 128
     // first 7 are dead
@@ -280,6 +296,7 @@ export function benchmark_dead_store_large_block(b: &testing::B) {
     })
 }
 
+//go:linkname run_bench cmd/compile/internal/ssa.runBench
 function run_bench(mutable b: &testing::B, build: () -> unit) {
     b.report_allocs()
     b.reset_timer()

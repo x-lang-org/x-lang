@@ -8,20 +8,26 @@ module os_test
 import internal.poll
 import os as .
 import testing
+import unsafe as _
 
+//go:linkname copy_file_tests os.copyFileTests
 let copy_file_tests: [CopyFileTestFunc] = [new_sendfile_test]
 
+//go:linkname copy_file_hooks os.copyFileHooks
 let copy_file_hooks: [CopyFileTestHook] = [hook_send_file]
 
+//go:linkname test_copy_files os.testCopyFiles
 function test_copy_files(t: &testing::T, size: int64, limit: int64) {
     test_sendfile(t, size, limit)
 }
 
+//go:linkname test_sendfile os.testSendfile
 function test_sendfile(t: &testing::T, size: int64, limit: int64) {
     let (dst, src, data, hook, name) = new_sendfile_test(t, size)
     test_copy_file_inner(t, dst, src, data, hook, limit, name)
 }
 
+//go:linkname new_sendfile_test os.newSendfileTest
 // newSendFileTest initializes a new test for sendfile over copy_file_range.
 // It hooks package os' call to poll.SendFile and returns the hook,
 // so it can be inspected.
@@ -31,17 +37,19 @@ function new_sendfile_test(mutable t: &testing::T, size: int64) -> (&File, &File
     let mutable data: [byte] = nil
     let mutable hook: &CopyFileHook = nil
     let mutable name: string = ""
-    t.common.helper()
+    t.helper()
     name = "newSendfileTest"
     (dst, src, data) = new_copy_file_test(t, size)
     (hook, _) = hook_send_file(t)
     return (dst, src, data, hook, name)
 }
 
+//go:linkname hook_send_file os.hookSendFile
 function hook_send_file(t: &testing::T) -> (&CopyFileHook, string) {
     return (hook_send_file_tb(t), "hookSendFile")
 }
 
+//go:linkname hook_send_file_tb os.hookSendFileTB
 function hook_send_file_tb(tb: testing::TB) -> &CopyFileHook {
     let mutable hook = &CopyFileHook {}
     let orig = poll::test_hook_did_send_file

@@ -7,12 +7,15 @@ module ssa
 
 import cmd.internal.src
 import fmt
+import unsafe as _
 
+//go:linkname fuse_early cmd/compile/internal/ssa.fuseEarly
 // fuse_early runs fuse(f, fuseTypePlain|fuseTypeIntInRange|fuseTypeNanCheck).
 function fuse_early(f: &Func) {
     fuse(f, FUSE_TYPE_PLAIN | FUSE_TYPE_INT_IN_RANGE | FUSE_TYPE_SINGLE_BIT_DIFFERENCE | FUSE_TYPE_NAN_CHECK)
 }
 
+//go:linkname fuse_late cmd/compile/internal/ssa.fuseLate
 // fuse_late runs fuse(f, fuseTypePlain|fuseTypeIf|fuseTypeBranchRedirect).
 function fuse_late(f: &Func) {
     fuse(f, FUSE_TYPE_PLAIN | FUSE_TYPE_IF | FUSE_TYPE_BRANCH_REDIRECT)
@@ -75,6 +78,7 @@ function fuse(mutable f: &Func, typ: FuseType) {
     }
 }
 
+//go:linkname fuse_block_if cmd/compile/internal/ssa.fuseBlockIf
 // fuse_block_if handles the following cases where s0 and s1 are empty blocks.
 // b        b           b       b
 // \ / \ /    | \  /    \ / |     | |
@@ -145,7 +149,7 @@ function fuse_block_if(mutable b: &Block) -> boolean {
     b.kind = BLOCK_PLAIN
     b.likely = BRANCH_UNKNOWN
     b.reset_controls()
-    let mutable walk_values = []
+    let mutable walk_values: [&Value] = []
     for v in b.values {
         if v.uses == 0 and v.removeable() {
             walk_values = walk_values.appending(v)
@@ -162,6 +166,7 @@ function fuse_block_if(mutable b: &Block) -> boolean {
     return true
 }
 
+//go:linkname is_empty cmd/compile/internal/ssa.isEmpty
 // is_empty reports whether b contains any live values.
 // There may be false positives.
 function is_empty(b: &Block) -> boolean {
@@ -173,6 +178,7 @@ function is_empty(b: &Block) -> boolean {
     return true
 }
 
+//go:linkname fuse_block_plain cmd/compile/internal/ssa.fuseBlockPlain
 // fuse_block_plain handles a run of blocks with length >= 2,
 // whose interior has single predecessors and successors,
 // b must be BlockPlain, allowing it to be any node except the
@@ -207,23 +213,23 @@ function fuse_block_plain(mutable b: &Block) -> boolean {
         let mutable bx = b
         while bx != c {
             b_next = bx.succs[0].b
-            if bx.pos.lico.is_stmt() == src::POS_IS_STMT {
-                let mutable l = bx.pos.lico.line()
+            if bx.pos.is_stmt() == src::POS_IS_STMT {
+                let mutable l = bx.pos.line()
                 let mutable out_of_order = false
                 for v in b_next.values {
-                    if v.pos.lico.is_stmt() == src::POS_NOT_STMT {
+                    if v.pos.is_stmt() == src::POS_NOT_STMT {
                         continue
                     }
-                    if l == v.pos.lico.line() {
+                    if l == v.pos.line() {
                         v.pos = v.pos.with_is_stmt()
                         l = 0
                         break
                     }
-                    if l < v.pos.lico.line() {
+                    if l < v.pos.line() {
                         out_of_order = true
                     }
                 }
-                if l != 0 and not out_of_order and (b_next.pos.lico.line() == l or b_next.pos.lico.is_stmt() != src::POS_IS_STMT) {
+                if l != 0 and not out_of_order and (b_next.pos.line() == l or b_next.pos.is_stmt() != src::POS_IS_STMT) {
                     b_next.pos = bx.pos.with_is_stmt()
                 }
             }

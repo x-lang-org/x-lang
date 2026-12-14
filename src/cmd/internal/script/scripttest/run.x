@@ -34,16 +34,16 @@ export struct ToolReplacement {
 export function new_engine(mutable t: &testing::T, repls: [ToolReplacement]) -> (&script::Engine, [string]) {
     testenv::must_have_go_build(t)
     if runtime::GOOS == "plan9" {
-        t.common.skipf("no symlinks on plan9")
+        t.skipf("no symlinks on plan9")
     }
     let (gotool, err) = testenv::go_tool()
     if err != nil {
-        t.common.fatalf("locating go tool: %v", err)
+        t.fatalf("locating go tool: %v", err)
     }
     let go_env = function(name: string) -> string {
         let (out, err) = exec::command(gotool, "env", name).combined_output()
         if err != nil {
-            t.common.fatalf("go env %s: %v\n%s", name, err, out)
+            t.fatalf("go env %s: %v\n%s", name, err, out)
         }
         return strings::trim_space(out as string)
     }
@@ -71,7 +71,7 @@ export function new_engine(mutable t: &testing::T, repls: [ToolReplacement]) -> 
             break
         }
         if not found {
-            t.common.fatalf("could not update PATH")
+            t.fatalf("could not update PATH")
         }
     }
     let setenv = function(mutable env: [string], varname: string, val: string) -> [string] {
@@ -97,7 +97,7 @@ export function new_engine(mutable t: &testing::T, repls: [ToolReplacement]) -> 
     let cmd_exec = script::exec(interrupt, grace_period)
     cmds["exec"] = cmd_exec
     let goroot = go_env("GOROOT")
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let tgr = setup_test_go_root(t, tmpdir, goroot)
     for repl in repls {
         replace_go_tool_in_test_go_root(t, tgr, repl.tool_name, repl.replacement_path)
@@ -117,7 +117,7 @@ export function new_engine(mutable t: &testing::T, repls: [ToolReplacement]) -> 
     for repl in repls {
         let chunks = strings::split(repl.env_var, "=")
         if chunks.length() != 2 {
-            t.common.fatalf("malformed env var setting: %s", repl.env_var)
+            t.fatalf("malformed env var setting: %s", repl.env_var)
         }
         env = env.appending(repl.env_var)
     }
@@ -133,7 +133,7 @@ export function new_engine(mutable t: &testing::T, repls: [ToolReplacement]) -> 
 export function run_tool_script_test(mutable t: &testing::T, repls: [ToolReplacement], scriptsdir: string, fix_readme: boolean) {
     let (gotool, err) = testenv::go_tool()
     if err != nil {
-        t.common.fatalf("locating go tool: %v", err)
+        t.fatalf("locating go tool: %v", err)
     }
     let (engine, env) = new_engine(t, repls)
     t.run("README", function(t: &testing::T) {
@@ -165,7 +165,7 @@ export function script_test_context(mutable t: &testing::T, mutable ctx: context
     timeout -= 2 * grace_period
     let mutable cancel: context::CancelFunc = nil
     (ctx, cancel) = context::with_timeout(ctx, timeout)
-    t.common.cleanup(cancel)
+    t.cleanup(cancel)
     return ctx
 }
 
@@ -188,41 +188,41 @@ export function run_tests(mutable t: &testing::T, mutable ctx: context::Context,
     ctx = script_test_context(t, ctx)
     let (files, _) = filepath::glob(pattern)
     if files.length() == 0 {
-        t.common.fatal("no testdata")
+        t.fatal("no testdata")
     }
     for file in files {
         let file = file
         let name = strings::trim_suffix(filepath::base(file), ".txt")
         t.run(name, function(mutable t: &testing::T) {
             t.parallel()
-            let workdir = t.common.temp_dir()
+            let workdir = t.temp_dir()
             let (mutable s, mutable err) = script::new_state(ctx, workdir, env)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer fix_permissions(t, workdir)
             let mutable a: &txtar::Archive = nil
             (a, err) = txtar::parse_file(file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             init_script_dirs(t, s)
             {
                 let err = s.extract_files(a)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
-            t.common.log(time::now().utc().format(time::RFC3339))
+            t.log(time::now().utc().format(time::RFC3339))
             let (work, _) = s.lookup_env("WORK")
-            t.common.logf("$WORK=%s", work)
+            t.logf("$WORK=%s", work)
             run(t, engine, s, file, bytes::new_reader(a.comment))
         })
     }
 }
 
 function fix_permissions(mutable t: &testing::T, dir: string) {
-    t.common.helper()
+    t.helper()
     filepath::walk_dir(dir, function(path: string, info: fs::DirEntry, err: Error) -> Error {
         if err != nil or info.is_dir() {
             os::chmod(path, 0o777)

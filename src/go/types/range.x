@@ -64,8 +64,8 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
     }
     check.open_scope(range_stmt, "range")
     defer check.close_scope()
-    let lhs: [ast::Expr; 2] = [s_key, s_value]
-    let rhs: [Type; 2] = [key, val]
+    let lhs = ([ast::Expr; 2]) { s_key, s_value }
+    let rhs = ([Type; 2]) { key, val }
     let range_over_int = is_integer(x.typ())
     if is_def {
         let mutable vars: [&Var] = nil
@@ -89,8 +89,8 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 }
             }
             assert(obj.object.typ == nil)
-            let typ = rhs[i]
-            if typ == nil or typ == typ[INVALID] {
+            let typ_1 = rhs[i]
+            if typ_1 == nil or typ_1 == typ[INVALID] {
                 obj.object.typ = typ[INVALID]
                 check.used_vars[obj] = true
                 continue
@@ -102,7 +102,7 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 let mutable y = Operand {}
                 y.mode_ = VALUE
                 y.expr = lhs
-                y.typ_ = typ
+                y.typ_ = typ_1
                 check.init_var(obj, &y, "assignment")
             }
             assert(obj.object.typ != nil)
@@ -120,8 +120,8 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
             if lhs == nil {
                 continue
             }
-            let typ = rhs[i]
-            if typ == nil or typ == typ[INVALID] {
+            let typ_1 = rhs[i]
+            if typ_1 == nil or typ_1 == typ[INVALID] {
                 continue
             }
             if range_over_int {
@@ -134,7 +134,7 @@ function (mutable check: &Checker).range_stmt(inner: StmtContext, mutable range_
                 let mutable y = Operand {}
                 y.mode_ = VALUE
                 y.expr = lhs
-                y.typ_ = typ
+                y.typ_ = typ_1
                 check.assign_var(lhs, nil, &y, "assignment")
             }
         }

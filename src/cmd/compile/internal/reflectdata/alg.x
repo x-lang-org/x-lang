@@ -79,7 +79,7 @@ function genhash_sig(mutable sig: string) -> &obj::LSym {
             }
             let mutable ot = 0
             ot = objw::sym_ptr(closure, ot, memhashvarlen, 0)
-            ot = objw::uintptr(closure, ot, n as uint64)
+            ot = objw::uintptr_val(closure, ot, n as uint64)
             objw::global(closure, ot as int32, obj::DUPOK | obj::RODATA)
             return closure
         }
@@ -297,7 +297,7 @@ function geneq_sig(mutable sig: string) -> &obj::LSym {
             }
             let mutable ot = 0
             ot = objw::sym_ptr(closure, ot, memequalvarlen, 0)
-            ot = objw::uintptr(closure, ot, n as uint64)
+            ot = objw::uintptr_val(closure, ot, n as uint64)
             objw::global(closure, ot as int32, obj::DUPOK | obj::RODATA)
             return closure
         }

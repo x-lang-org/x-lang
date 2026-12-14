@@ -10,7 +10,9 @@ import io
 import runtime.trace as .
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_start_region_long_string runtime/trace.TestStartRegionLongString
 export function test_start_region_long_string(t: &testing::T) {
     start(io::discard)
     defer stop()
@@ -18,6 +20,7 @@ export function test_start_region_long_string(t: &testing::T) {
     start_region(context::background(), big).end()
 }
 
+//go:linkname benchmark_start_region runtime/trace.BenchmarkStartRegion
 export function benchmark_start_region(mutable b: &testing::B) {
     b.report_allocs()
     let (ctx, mutable task) = new_task(context::background(), "benchmark")
@@ -29,6 +32,7 @@ export function benchmark_start_region(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_new_task runtime/trace.BenchmarkNewTask
 export function benchmark_new_task(mutable b: &testing::B) {
     b.report_allocs()
     let (pctx, mutable task) = new_task(context::background(), "benchmark")
@@ -41,6 +45,7 @@ export function benchmark_new_task(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_log runtime/trace.BenchmarkLog
 export function benchmark_log(mutable b: &testing::B) {
     b.report_allocs()
     start(io::discard)

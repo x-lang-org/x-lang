@@ -107,7 +107,7 @@ function slicescontains(pass: &analysis::Pass) -> (any, Error) {
                             return
                         }
                         let t_elem = (assert_as<&types::Slice>(typeparams::core_type(info.type_of(rng.x)))).elem()
-                        let t_param = sig.params().at(0).object.type()
+                        let t_param = sig.params().at(0).type()
                         if not types::identical(t_elem, t_param) {
                             return
                         }

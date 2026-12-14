@@ -33,7 +33,7 @@ export function test_sizeof(mutable t: &testing::T) {
         }
         let got = reflect::type_of(tt.val).size()
         if want != got {
-            t.common.errorf("unsafe.Sizeof(%T) = %d, want %d", tt.val, got, want)
+            t.errorf("unsafe.Sizeof(%T) = %d, want %d", tt.val, got, want)
         }
     }
 }

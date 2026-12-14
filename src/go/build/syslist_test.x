@@ -56,7 +56,7 @@ let tests: [GoodFileTest] = [
 export function test_good_os_arch(mutable t: &testing::T) {
     for test in tests {
         if default.good_os_arch_file(test.name, ({string: boolean})::new()) != test.result {
-            t.common.fatalf("goodOSArchFile(%q) != %v", test.name, test.result)
+            t.fatalf("goodOSArchFile(%q) != %v", test.name, test.result)
         }
     }
 }

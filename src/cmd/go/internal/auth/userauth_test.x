@@ -15,15 +15,15 @@ export function test_parse_user_auth(mutable t: &testing::T) {
     let header2 = { "Authorization": ["Basic GVuc2VzYW1lYWxhZGRpbjpvc", "Basic 1lYWxhZGRplW1lYWxhZGRpbs"], "Data": ["Test567"] }
     let (credentials, err) = parse_user_auth(data)
     if err != nil {
-        t.common.errorf("parseUserAuth(%s): %v", data, err)
+        t.errorf("parseUserAuth(%s): %v", data, err)
     }
     let (mutable got_header, mutable ok) = credentials["example.com"]
     if not ok or not reflect::deep_equal(got_header, header1) {
-        t.common.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header1)
+        t.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header1)
     }
     (got_header, ok) = credentials["hello.com"]
     if not ok or not reflect::deep_equal(got_header, header2) {
-        t.common.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header2)
+        t.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header2)
     }
 }
 
@@ -47,7 +47,7 @@ export function test_parse_user_auth_invalid(mutable t: &testing::T) {
         {
             let (credentials, err) = parse_user_auth(tc)
             if err == nil {
-                t.common.errorf("parseUserAuth(%s) should have failed, but got: %v", tc, credentials)
+                t.errorf("parseUserAuth(%s) should have failed, but got: %v", tc, credentials)
             }
         }
     }
@@ -58,11 +58,11 @@ export function test_parse_user_auth_duplicated(mutable t: &testing::T) {
     let header = { "Authorization": ["Basic GVuc2VzYW1lYWxhZGRpbjpvc", "Basic 1lYWxhZGRplW1lYWxhZGRpbs"], "Data": ["Test567"] }
     let (credentials, err) = parse_user_auth(data)
     if err != nil {
-        t.common.errorf("parseUserAuth(%s): %v", data, err)
+        t.errorf("parseUserAuth(%s): %v", data, err)
     }
     let (got_header, ok) = credentials["example.com"]
     if not ok or not reflect::deep_equal(got_header, header) {
-        t.common.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header)
+        t.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header)
     }
 }
 
@@ -71,11 +71,11 @@ export function test_parse_user_auth_empty_header(mutable t: &testing::T) {
     let header = http::Header::new()
     let (credentials, err) = parse_user_auth(data)
     if err != nil {
-        t.common.errorf("parseUserAuth(%s): %v", data, err)
+        t.errorf("parseUserAuth(%s): %v", data, err)
     }
     let (got_header, ok) = credentials["example.com"]
     if not ok or not reflect::deep_equal(got_header, header) {
-        t.common.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header)
+        t.errorf("parseUserAuth(%s):\nhave %q\nwant %q", data, got_header, header)
     }
 }
 
@@ -83,9 +83,9 @@ export function test_parse_user_auth_empty(mutable t: &testing::T) {
     let data = ""
     let (credentials, err) = parse_user_auth(data)
     if err != nil {
-        t.common.errorf("parseUserAuth(%s) should have succeeded", data)
+        t.errorf("parseUserAuth(%s) should have succeeded", data)
     }
     if credentials == nil {
-        t.common.errorf("parseUserAuth(%s) should have returned a non-nil credential map, but got %v", data, credentials)
+        t.errorf("parseUserAuth(%s) should have returned a non-nil credential map, but got %v", data, credentials)
     }
 }

@@ -99,13 +99,13 @@ export function test_eq_struct_cost(mutable t: &testing::T) {
             base::ctxt.arch.arch.can_merge_loads = true
             let mutable actual = eq_struct_cost(typ)
             if actual != want {
-                t.common.errorf("CanMergeLoads=true EqStructCost(%v) = %d, want %d", typ, actual, want)
+                t.errorf("CanMergeLoads=true EqStructCost(%v) = %d, want %d", typ, actual, want)
             }
             base::ctxt.arch.arch.can_merge_loads = false
             want = tc.non_merge_load_cost
             actual = eq_struct_cost(typ)
             if actual != want {
-                t.common.errorf("CanMergeLoads=false EqStructCost(%v) = %d, want %d", typ, actual, want)
+                t.errorf("CanMergeLoads=false EqStructCost(%v) = %d, want %d", typ, actual, want)
             }
         })
     }

@@ -8,6 +8,7 @@ module bytealg
 
 import unsafe as _
 
+//go:linkname compare internal/bytealg.Compare
 export function compare(mutable a: [byte], mutable b: [byte]) -> integer {
     let mutable l = a.length()
     if b.length() < l {
@@ -40,6 +41,7 @@ export function compare(mutable a: [byte], mutable b: [byte]) -> integer {
     return 0
 }
 
+//go:linkname compare_string internal/bytealg.CompareString
 export function compare_string(a: string, b: string) -> integer {
     return runtime_cmpstring(a, b)
 }

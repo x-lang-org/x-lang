@@ -14,11 +14,11 @@ function _() {
     _ = x[FUNC_PROP_NEVER_RETURNS - 1]
 }
 
-let func_prop_bits_value: [uint64; 1] = [0x1]
+let func_prop_bits_value = ([uint64; 1]) { 0x1 }
 
 const FUNC_PROP_BITS_NAME = "FuncPropNeverReturns"
 
-let func_prop_bits_index: [byte; 2] = [0, 20]
+let func_prop_bits_index = ([byte; 2]) { 0, 20 }
 
 export function (i: FuncPropBits).string() -> string {
     let mutable b = bytes::Buffer {}

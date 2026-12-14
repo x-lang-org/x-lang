@@ -55,11 +55,11 @@ export function test_generate_command_parse(mutable t: &testing::T) {
     for test in split_tests {
         let mutable got = g.split("//go:generate " + test.in + "\n")
         if not reflect::deep_equal(got, test.out) {
-            t.common.errorf("split(%q): got %q expected %q", test.in, got, test.out)
+            t.errorf("split(%q): got %q expected %q", test.in, got, test.out)
         }
         got = g.split("//go:generate " + test.in + "\r\n")
         if not reflect::deep_equal(got, test.out) {
-            t.common.errorf("split(%q): got %q expected %q", test.in, got, test.out)
+            t.errorf("split(%q): got %q expected %q", test.in, got, test.out)
         }
     }
 }
@@ -101,48 +101,48 @@ export function test_generate_command_shorthand(mutable t: &testing::T) {
     expected = ["-command", "CMD0", "abYcd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     in_line = "//go:generate -command CMD0 \"ab${DOLLAR}{_X}cd\""
     expected = ["-command", "CMD0", "ab${_X}cd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     g.set_shorthand(got)
     in_line = "//go:generate CMD0"
     expected = ["abYcd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     os::setenv("_X", "Z")
     in_line = "//go:generate CMD0"
     expected = ["abZcd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     os::unsetenv("_X")
     in_line = "//go:generate CMD0"
     expected = ["abcd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     os::unsetenv("_Z")
     in_line = "//go:generate -command CMD1 \"ab${_Z}cd\""
     expected = ["-command", "CMD1", "abcd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     g.set_shorthand(got)
     in_line = "//go:generate CMD1"
     expected = ["abcd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     const VAL = "someNewValue"
     os::setenv("_Z", VAL)
@@ -150,14 +150,14 @@ export function test_generate_command_shorthand(mutable t: &testing::T) {
     expected = ["-command", "CMD2", "ab${_Z}cd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
     g.set_shorthand(got)
     in_line = "//go:generate CMD2"
     expected = ["ab" + VAL + "cd"]
     got = g.split(in_line + "\n")
     if not reflect::deep_equal(got, expected) {
-        t.common.errorf("split(%q): got %q expected %q", in_line, got, expected)
+        t.errorf("split(%q): got %q expected %q", in_line, got, expected)
     }
 }
 
@@ -197,11 +197,11 @@ export function test_generate_command_short_hand2(mutable t: &testing::T) {
         }
         let mutable got = g.split("//go:generate " + test.in + "\n")
         if not reflect::deep_equal(got, test.out) {
-            t.common.errorf("split(%q): got %q expected %q", test.in, got, test.out)
+            t.errorf("split(%q): got %q expected %q", test.in, got, test.out)
         }
         got = g.split("//go:generate " + test.in + "\r\n")
         if not reflect::deep_equal(got, test.out) {
-            t.common.errorf("split(%q): got %q expected %q", test.in, got, test.out)
+            t.errorf("split(%q): got %q expected %q", test.in, got, test.out)
         }
         if got[0] == "-command" {
             g.set_shorthand(got)

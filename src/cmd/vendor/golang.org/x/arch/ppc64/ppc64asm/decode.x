@@ -266,7 +266,7 @@ let err_short = fmt::errorf("truncated instruction")
 
 let err_unknown = fmt::errorf("unknown instruction")
 
-let mutable decoder_cover: [boolean] = nil
+let mutable decoder_cover: [boolean]
 
 // decode decodes the leading bytes in src as a single instruction using
 // byte order ord.
@@ -279,7 +279,7 @@ export function decode(src: [byte], ord: binary::ByteOrder) -> (Inst, Error) {
         decoder_cover = ([boolean])::with_length(inst_formats.length())
     }
     inst.len = 4
-    let mutable ui_extn: [uint32; 2] = [ord.uint32(src[..<inst.len]), 0]
+    let mutable ui_extn = ([uint32; 2]) { ord.uint32(src[..<inst.len]), 0 }
     let mutable ui = (ui_extn[0] as uint64) << 32
     inst.enc = ui_extn[0]
     let opcode = inst.enc >> 26

@@ -27,86 +27,92 @@ import strings
 // informational only and cannot be used in an assignment.
 // See `zero_expr` for a variant that returns an `ast::Expr`.
 export function zero_string(t: types::Type, qual: types::Qualifier) -> (string, boolean) {
-    when t is {
-        &types::Basic as t => {
-            when {
-                t.info() & types::IS_BOOLEAN != 0 => {
-                    return ("false", true)
+    {
+        let t = t
+        when t is {
+            &types::Basic as t => {
+                when {
+                    t.info() & types::IS_BOOLEAN != 0 => {
+                        return ("false", true)
+                    }
+                    t.info() & types::IS_NUMERIC != 0 => {
+                        return ("0", true)
+                    }
+                    t.info() & types::IS_STRING != 0 => {
+                        return ("\"\"", true)
+                    }
+                    t.kind() == types::UNSAFE_POINTER => {
+                        return ("nil", true)
+                    }
+                    t.kind() == types::UNTYPED_NIL => {
+                        return ("nil", true)
+                    }
+                    t.kind() == types::INVALID => {
+                        return ("invalid", false)
+                    }
+                    _ => {
+                        panic(fmt::sprintf("ZeroString for unexpected type %v", t))
+                    }
                 }
-                t.info() & types::IS_NUMERIC != 0 => {
-                    return ("0", true)
-                }
-                t.info() & types::IS_STRING != 0 => {
-                    return ("\"\"", true)
-                }
-                t.kind() == types::UNSAFE_POINTER => {
-                    return ("nil", true)
-                }
-                t.kind() == types::UNTYPED_NIL => {
-                    return ("nil", true)
-                }
-                t.kind() == types::INVALID => {
+            }
+            &types::Pointer | &types::Slice | &types::Chan | &types::Map | &types::Signature => {
+                return ("nil", true)
+            }
+            &types::Interface as t => {
+                if not t.is_method_set() {
                     return ("invalid", false)
                 }
-                _ => {
-                    panic(fmt::sprintf("ZeroString for unexpected type %v", t))
+                return ("nil", true)
+            }
+            &types::Named as t => {
+                {
+                    let under = t.underlying()
+                    when under is {
+                        &types::Struct | &types::Array => {
+                            return (types::type_string(t, qual) + "{}", true)
+                        }
+                        _ => {
+                            return zero_string(under, qual)
+                        }
+                    }
                 }
             }
-        }
-        &types::Pointer | &types::Slice | &types::Chan | &types::Map | &types::Signature => {
-            return ("nil", true)
-        }
-        &types::Interface as t => {
-            if not t.is_method_set() {
-                return ("invalid", false)
-            }
-            return ("nil", true)
-        }
-        &types::Named as t => {
-            when t.underlying() is {
-                &types::Struct | &types::Array => {
-                    return (types::type_string(t, qual) + "{}", true)
-                }
-                _ => {
-                    return zero_string(under, qual)
+            &types::Alias as t => {
+                when t.underlying() is {
+                    &types::Struct | &types::Array => {
+                        return (types::type_string(t, qual) + "{}", true)
+                    }
+                    _ => {
+                        return zero_string(types::unalias(t), qual)
+                    }
                 }
             }
-        }
-        &types::Alias as t => {
-            when t.underlying() is {
-                &types::Struct | &types::Array => {
-                    return (types::type_string(t, qual) + "{}", true)
-                }
-                _ => {
-                    return zero_string(types::unalias(t), qual)
-                }
+            &types::Array | &types::Struct as t => {
+                return (types::type_string(t, qual) + "{}", true)
             }
-        }
-        &types::Array | &types::Struct as t => {
-            return (types::type_string(t, qual) + "{}", true)
-        }
-        &types::TypeParam as t => {
-            return ("*new(" + types::type_string(t, qual) + ")", true)
-        }
-        &types::Tuple as t => {
-            let mutable is_valid = true
-            let mutable components = ([string])::with_length(t.len())
-            {
-                let mutable i = 0
-                while i < t.len() {
-                    let (comp, ok) = zero_string(t.at(i).object.type(), qual)
-                    components[i] = comp
-                    is_valid = is_valid and ok
-                    i += 1
-                }
+            &types::TypeParam as t => {
+                return ("*new(" + types::type_string(t, qual) + ")", true)
             }
-            return ("(" + strings::join(components, ", ") + ")", is_valid)
-        }
-        &types::Union as t => {
-            panic(fmt::sprintf("invalid type for a variable: %v", t))
-        }
-        _ => {
-            panic(t)
+            &types::Tuple as t => {
+                let mutable is_valid = true
+                let mutable components = ([string])::with_length(t.len())
+                {
+                    let mutable i = 0
+                    while i < t.len() {
+                        let (comp, ok) = zero_string(t.at(i).type(), qual)
+                        components[i] = comp
+                        is_valid = is_valid and ok
+                        i += 1
+                    }
+                }
+                return ("(" + strings::join(components, ", ") + ")", is_valid)
+            }
+            &types::Union as t => {
+                panic(fmt::sprintf("invalid type for a variable: %v", t))
+            }
+            _ => {
+                panic(t)
+            }
         }
     }
 }
@@ -122,75 +128,81 @@ export function zero_string(t: types::Type, qual: types::Qualifier) -> (string, 
 // appropriate (optional) qualifier function.
 // See `zero_string` for a variant that returns a string.
 export function zero_expr(t: types::Type, qual: types::Qualifier) -> (ast::Expr, boolean) {
-    when t is {
-        &types::Basic as t => {
-            when {
-                t.info() & types::IS_BOOLEAN != 0 => {
-                    return (&ast::Ident { name: "false" }, true)
+    {
+        let t = t
+        when t is {
+            &types::Basic as t => {
+                when {
+                    t.info() & types::IS_BOOLEAN != 0 => {
+                        return (&ast::Ident { name: "false" }, true)
+                    }
+                    t.info() & types::IS_NUMERIC != 0 => {
+                        return (&ast::BasicLit { kind: token::INT, value: "0" }, true)
+                    }
+                    t.info() & types::IS_STRING != 0 => {
+                        return (&ast::BasicLit { kind: token::STRING, value: "\"\"" }, true)
+                    }
+                    t.kind() == types::UNSAFE_POINTER => {
+                        return (ast::new_ident("nil"), true)
+                    }
+                    t.kind() == types::UNTYPED_NIL => {
+                        return (ast::new_ident("nil"), true)
+                    }
+                    t.kind() == types::INVALID => {
+                        return (&ast::BasicLit { kind: token::STRING, value: "\"invalid\"" }, false)
+                    }
+                    _ => {
+                        panic(fmt::sprintf("ZeroExpr for unexpected type %v", t))
+                    }
                 }
-                t.info() & types::IS_NUMERIC != 0 => {
-                    return (&ast::BasicLit { kind: token::INT, value: "0" }, true)
-                }
-                t.info() & types::IS_STRING != 0 => {
-                    return (&ast::BasicLit { kind: token::STRING, value: "\"\"" }, true)
-                }
-                t.kind() == types::UNSAFE_POINTER => {
-                    return (ast::new_ident("nil"), true)
-                }
-                t.kind() == types::UNTYPED_NIL => {
-                    return (ast::new_ident("nil"), true)
-                }
-                t.kind() == types::INVALID => {
+            }
+            &types::Pointer | &types::Slice | &types::Chan | &types::Map | &types::Signature => {
+                return (ast::new_ident("nil"), true)
+            }
+            &types::Interface as t => {
+                if not t.is_method_set() {
                     return (&ast::BasicLit { kind: token::STRING, value: "\"invalid\"" }, false)
                 }
-                _ => {
-                    panic(fmt::sprintf("ZeroExpr for unexpected type %v", t))
+                return (ast::new_ident("nil"), true)
+            }
+            &types::Named as t => {
+                {
+                    let under = t.underlying()
+                    when under is {
+                        &types::Struct | &types::Array => {
+                            return (&ast::CompositeLit { type: type_expr(t, qual) }, true)
+                        }
+                        _ => {
+                            return zero_expr(under, qual)
+                        }
+                    }
                 }
             }
-        }
-        &types::Pointer | &types::Slice | &types::Chan | &types::Map | &types::Signature => {
-            return (ast::new_ident("nil"), true)
-        }
-        &types::Interface as t => {
-            if not t.is_method_set() {
-                return (&ast::BasicLit { kind: token::STRING, value: "\"invalid\"" }, false)
-            }
-            return (ast::new_ident("nil"), true)
-        }
-        &types::Named as t => {
-            when t.underlying() is {
-                &types::Struct | &types::Array => {
-                    return (&ast::CompositeLit { type: type_expr(t, qual) }, true)
-                }
-                _ => {
-                    return zero_expr(under, qual)
+            &types::Alias as t => {
+                when t.underlying() is {
+                    &types::Struct | &types::Array => {
+                        return (&ast::CompositeLit { type: type_expr(t, qual) }, true)
+                    }
+                    _ => {
+                        return zero_expr(types::unalias(t), qual)
+                    }
                 }
             }
-        }
-        &types::Alias as t => {
-            when t.underlying() is {
-                &types::Struct | &types::Array => {
-                    return (&ast::CompositeLit { type: type_expr(t, qual) }, true)
-                }
-                _ => {
-                    return zero_expr(types::unalias(t), qual)
-                }
+            &types::Array | &types::Struct as t => {
+                return (&ast::CompositeLit { type: type_expr(t, qual) }, true)
             }
-        }
-        &types::Array | &types::Struct as t => {
-            return (&ast::CompositeLit { type: type_expr(t, qual) }, true)
-        }
-        &types::TypeParam as t => {
-            return (&ast::StarExpr { x: &ast::CallExpr { fun: ast::new_ident("new"), args: [ast::new_ident(t.obj().object.name())] } }, true)
-        }
-        &types::Tuple as t => {
-            panic(fmt::sprintf("invalid type for a variable: %v", t))
-        }
-        &types::Union as t => {
-            panic(fmt::sprintf("invalid type for a variable: %v", t))
-        }
-        _ => {
-            panic(t)
+            &types::TypeParam as t => {
+                return (&ast::StarExpr { x: &ast::CallExpr { fun: ast::new_ident("new"), args: [ast::new_ident(t.obj().name())] } }, true)
+            }
+            &types::Tuple as t => {
+                panic(fmt::sprintf("invalid type for a variable: %v", t))
+            }
+            &types::Union as t => {
+                panic(fmt::sprintf("invalid type for a variable: %v", t))
+            }
+            _ => {
+                panic(t)
+            }
         }
     }
 }
@@ -234,7 +246,7 @@ export function type_expr(t: types::Type, qual: types::Qualifier) -> ast::Expr {
         &types::Signature as t => {
             let mutable params: [&ast::Field] = nil
             for v in t.params().variables() {
-                params = params.appending(&ast::Field { type: type_expr(v.object.type(), qual), names: [&ast::Ident { v.object.name() }] })
+                params = params.appending(&ast::Field { type: type_expr(v.type(), qual), names: [&ast::Ident { name: v.name() }] })
             }
             if t.variadic() {
                 let mutable last = params[params.length() - 1]
@@ -242,21 +254,21 @@ export function type_expr(t: types::Type, qual: types::Qualifier) -> ast::Expr {
             }
             let mutable returns: [&ast::Field] = nil
             for v in t.results().variables() {
-                returns = returns.appending(&ast::Field { type: type_expr(v.object.type(), qual) })
+                returns = returns.appending(&ast::Field { type: type_expr(v.type(), qual) })
             }
             return &ast::FuncType { params: &ast::FieldList { list: params }, results: &ast::FieldList { list: returns } }
         }
         &types::TypeParam as t => {
-            let pkg_name = qual(t.obj().object.pkg())
-            if pkg_name == "" or t.obj().object.pkg() == nil {
-                return ast::new_ident(t.obj().object.name())
+            let pkg_name = qual(t.obj().pkg())
+            if pkg_name == "" or t.obj().pkg() == nil {
+                return ast::new_ident(t.obj().name())
             }
-            return &ast::SelectorExpr { x: ast::new_ident(pkg_name), sel: ast::new_ident(t.obj().object.name()) }
+            return &ast::SelectorExpr { x: ast::new_ident(pkg_name), sel: ast::new_ident(t.obj().name()) }
         }
         NamedOrAlias as t => {
-            let mutable expr: ast::Expr = ast::new_ident(t.obj().object.name())
+            let mutable expr: ast::Expr = ast::new_ident(t.obj().name())
             {
-                let pkg_name = qual(t.obj().object.pkg())
+                let pkg_name = qual(t.obj().pkg())
                 if pkg_name != "." and pkg_name != "" {
                     expr = &ast::SelectorExpr { x: ast::new_ident(pkg_name), sel: assert_as<&ast::Ident>(expr) }
                 }

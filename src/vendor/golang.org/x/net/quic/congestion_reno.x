@@ -23,7 +23,7 @@ struct CcReno {
     in_recovery: boolean,
     underutilized: boolean,
     ack_last_loss: time::Time,
-    persistent_congestion: [struct { start: time::Time, end: time::Time, next: PacketNumber }; 3],
+    persistent_congestion: [struct { start: time::Time, end: time::Time, next: PacketNumber }; NUMBER_SPACE_COUNT],
 }
 
 function new_reno(max_datagram_size: integer) -> &CcReno {
@@ -177,7 +177,7 @@ function log_congestion_state_updated(mutable log: &slog::Logger, old_state: Con
     if old_state == new_state {
         return
     }
-    log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:congestion_state_updated", slog::string("old", old_state.string()), slog::string("new", new_state.string()))
+    log.log_attrs(context::background(), Q_LOG_LEVEL_PACKET, "recovery:congestion_state_updated", slog::string_val("old", old_state.string()), slog::string_val("new", new_state.string()))
 }
 
 type CongestionState = string

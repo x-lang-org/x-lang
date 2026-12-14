@@ -7,7 +7,7 @@ module http
 
 import fmt
 import io
-import io.fs
+import io.fs as fs_pkg
 
 // FileTransport implements RoundTripper for the 'file' protocol.
 struct FileTransport {
@@ -41,7 +41,7 @@ export function new_file_transport(fs: FileSystem) -> RoundTripper {
 // c := &http.Client{Transport: t}
 // res, err := c.Get("file:///etc/passwd")
 // ...
-export function new_file_transport_fs(fsys: fs::FS) -> RoundTripper {
+export function new_file_transport_fs(fsys: fs_pkg::FS) -> RoundTripper {
     return new_file_transport(fs(fsys))
 }
 

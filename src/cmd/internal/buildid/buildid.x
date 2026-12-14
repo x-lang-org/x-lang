@@ -313,7 +313,7 @@ function read_raw(name: string, data: [byte]) -> (string, Error) {
 export function hash_to_string(h: [byte; 32]) -> string {
     const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
     const CHUNKS = 5
-    let mutable dst: [byte; 20] = ([byte; 20])::zero()
+    let mutable dst: [byte; CHUNKS * 4] = ([byte; 20])::zero()
     {
         let mutable i = 0
         while i < CHUNKS {

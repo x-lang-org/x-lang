@@ -8,11 +8,13 @@ module pprof
 
 import syscall
 import time
+import unsafe as _
 
 function init() {
     diff_cpu_time_impl = diff_cpu_time_r_usage
 }
 
+//go:linkname diff_cpu_time_r_usage runtime/pprof.diffCPUTimeRUsage
 function diff_cpu_time_r_usage(f: () -> unit) -> (time::Duration, time::Duration) {
     let mutable user: time::Duration = 0
     let mutable system: time::Duration = 0

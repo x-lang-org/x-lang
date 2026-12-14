@@ -30,32 +30,32 @@ let parse_addrs_little_endian_tests: [ParseAddrsTest] = [ParseAddrsTest { attrs:
 ], as: [
     &LinkAddr { index: 0 },
     &LinkAddr { index: 2, name: "em1", addr: [0x00, 0x0c, 0x29, 0x66, 0x2c, 0xdc] },
-    &InetAddr { ip: netip::addr_from4([172, 16, 220, 180]) }, nil, nil, nil, nil,
-    &InetAddr { ip: netip::addr_from4([172, 16, 220, 255]) }
+    &InetAddr { ip: netip::addr_from4(([byte; 4]) { 172, 16, 220, 180 }) }, nil, nil, nil, nil,
+    &InetAddr { ip: netip::addr_from4(([byte; 4]) { 172, 16, 220, 255 }) }
 ] }, ParseAddrsTest { attrs: syscall::RTA_NETMASK | syscall::RTA_IFP | syscall::RTA_IFA, b: [
     0x7, 0x0, 0x0, 0x0, 0xff, 0xff, 0xff, 0x0, 0x18, 0x12, 0xa, 0x0, 0x87, 0x8, 0x0, 0x0, 0x76,
     0x6c, 0x61, 0x6e, 0x35, 0x36, 0x38, 0x32, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10,
     0x2, 0x0, 0x0, 0xa9, 0xfe, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
 ], as: [
-    nil, nil, &InetAddr { ip: netip::addr_from4([255, 255, 255, 0]) }, nil,
+    nil, nil, &InetAddr { ip: netip::addr_from4(([byte; 4]) { 255, 255, 255, 0 }) }, nil,
     &LinkAddr { index: 10, name: "vlan5682" },
-    &InetAddr { ip: netip::addr_from4([169, 254, 0, 1]) }, nil, nil
+    &InetAddr { ip: netip::addr_from4(([byte; 4]) { 169, 254, 0, 1 }) }, nil, nil
 ] }]
 
 export function test_parse_addrs(mutable t: &testing::T) {
     let tests = parse_addrs_little_endian_tests
     if native_endian != little_endian {
-        t.common.skip("no test for non-little endian machine yet")
+        t.skip("no test for non-little endian machine yet")
     }
     for (i, tt) in tests {
         let (mutable as, err) = parse_addrs(tt.attrs, tt.b)
         if err != nil {
-            t.common.error(i, err)
+            t.error(i, err)
             continue
         }
         as = as[..<8]
         if not reflect::deep_equal(as, tt.as) {
-            t.common.errorf("#%d: got %+v; want %+v", i, as, tt.as)
+            t.errorf("#%d: got %+v; want %+v", i, as, tt.as)
             continue
         }
     }

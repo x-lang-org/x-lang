@@ -24,12 +24,12 @@ import unsafe
 function touch(mutable t: &testing::T, name: string) {
     let (mutable f, err) = os::create(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -44,67 +44,70 @@ const F_OK = 0
 
 const R_OK = 4
 
+//go:linkname test_faccessat syscall.TestFaccessat
 export function test_faccessat(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     touch(t, "file1")
     let mutable err = syscall::faccessat(AT_FDCWD, "file1", R_OK, 0)
     if err != nil {
-        t.common.errorf("Faccessat: unexpected error: %v", err)
+        t.errorf("Faccessat: unexpected error: %v", err)
     }
     err = syscall::faccessat(AT_FDCWD, "file1", R_OK, 2)
     if err != syscall::EINVAL {
-        t.common.errorf("Faccessat: unexpected error: %v, want EINVAL", err)
+        t.errorf("Faccessat: unexpected error: %v, want EINVAL", err)
     }
     err = syscall::faccessat(AT_FDCWD, "file1", R_OK, AT_EACCESS)
     if err != nil {
-        t.common.errorf("Faccessat: unexpected error: %v", err)
+        t.errorf("Faccessat: unexpected error: %v", err)
     }
     err = os::symlink("file1", "symlink1")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = syscall::faccessat(AT_FDCWD, "symlink1", R_OK, AT_SYMLINK_NOFOLLOW)
     if err != nil {
-        t.common.errorf("Faccessat SYMLINK_NOFOLLOW: unexpected error %v", err)
+        t.errorf("Faccessat SYMLINK_NOFOLLOW: unexpected error %v", err)
     }
     err = syscall::fchmodat(AT_FDCWD, "file1", 0, 0)
     if err != nil {
-        t.common.errorf("Fchmodat: unexpected error %v", err)
+        t.errorf("Fchmodat: unexpected error %v", err)
     }
     err = syscall::faccessat(AT_FDCWD, "file1", F_OK, AT_SYMLINK_NOFOLLOW)
     if err != nil {
-        t.common.errorf("Faccessat: unexpected error: %v", err)
+        t.errorf("Faccessat: unexpected error: %v", err)
     }
     err = syscall::faccessat(AT_FDCWD, "file1", R_OK, AT_SYMLINK_NOFOLLOW)
     if err != syscall::EACCES {
         if syscall::getuid() != 0 {
-            t.common.errorf("Faccessat: unexpected error: %v, want EACCES", err)
+            t.errorf("Faccessat: unexpected error: %v, want EACCES", err)
         }
     }
 }
 
+//go:linkname test_fchmodat syscall.TestFchmodat
 export function test_fchmodat(mutable t: &testing::T) {
-    t.chdir(t.common.temp_dir())
+    t.chdir(t.temp_dir())
     touch(t, "file1")
     os::symlink("file1", "symlink1")
     let mutable err = syscall::fchmodat(AT_FDCWD, "symlink1", 0o444, 0)
     if err != nil {
-        t.common.fatalf("Fchmodat: unexpected error: %v", err)
+        t.fatalf("Fchmodat: unexpected error: %v", err)
     }
     let mutable fi: os::FileInfo = nil
     (fi, err) = os::stat("file1")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if fi.mode() != 0o444 {
-        t.common.errorf("Fchmodat: failed to change mode: expected %v, got %v", 0o444, fi.mode())
+        t.errorf("Fchmodat: failed to change mode: expected %v, got %v", 0o444, fi.mode())
     }
     err = syscall::fchmodat(AT_FDCWD, "symlink1", 0o444, AT_SYMLINK_NOFOLLOW)
     if err != syscall::EOPNOTSUPP {
-        t.common.fatalf("Fchmodat: unexpected error: %v, expected EOPNOTSUPP", err)
+        t.fatalf("Fchmodat: unexpected error: %v, expected EOPNOTSUPP", err)
     }
 }
 
+//go:linkname test_main syscall.TestMain
 export function test_main(mutable m: &testing::M) {
     if os::getenv("GO_DEATHSIG_PARENT") == "1" {
         death_signal_parent()
@@ -116,6 +119,7 @@ export function test_main(mutable m: &testing::M) {
     os::exit(m.run())
 }
 
+//go:linkname test_parse_netlink_message syscall.TestParseNetlinkMessage
 export function test_parse_netlink_message(mutable t: &testing::T) {
     for (i, b) in [[
         103, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2, 11, 0, 1, 0, 0, 0, 0, 5, 8,
@@ -138,79 +142,81 @@ export function test_parse_netlink_message(mutable t: &testing::T) {
     ]] {
         let (m, err) = syscall::parse_netlink_message(b)
         if err != syscall::EINVAL {
-            t.common.errorf("#%d: got %v; want EINVAL", i, err)
+            t.errorf("#%d: got %v; want EINVAL", i, err)
         }
         if m != nil {
-            t.common.errorf("#%d: got %v; want nil", i, m)
+            t.errorf("#%d: got %v; want nil", i, m)
         }
     }
 }
 
+//go:linkname test_syscall_no_error syscall.TestSyscallNoError
 export function test_syscall_no_error(mutable t: &testing::T) {
     if unsafe::sizeof(0 as uintptr) != 4 {
-        t.common.skip("skipping on non-32bit architecture")
+        t.skip("skipping on non-32bit architecture")
     }
     if runtime::GOARCH == "mips" or runtime::GOARCH == "mipsle" {
-        t.common.skipf("skipping on %s", runtime::GOARCH)
+        t.skipf("skipping on %s", runtime::GOARCH)
     }
     if os::getuid() != 0 {
-        t.common.skip("skipping root only test")
+        t.skip("skipping root only test")
     }
     if testing::short() and testenv::builder() != "" and os::getenv("USER") == "swarming" {
-        t.common.skip("skipping root only test on a non-root builder")
+        t.skip("skipping root only test on a non-root builder")
     }
     if runtime::GOOS == "android" {
-        t.common.skip("skipping on rooted android, see issue 27364")
+        t.skip("skipping on rooted android, see issue 27364")
     }
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     os::chmod(temp_dir, 0o755)
     let tmp_binary = filepath::join(temp_dir, filepath::base(os::args[0]))
     let (mutable src, mutable err) = os::open(os::args[0])
     if err != nil {
-        t.common.fatalf("cannot open binary %q, %v", os::args[0], err)
+        t.fatalf("cannot open binary %q, %v", os::args[0], err)
     }
     defer src.close()
     let mutable dst: &os::File = nil
     (dst, err) = os::open_file(tmp_binary, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o755)
     if err != nil {
-        t.common.fatalf("cannot create temporary binary %q, %v", tmp_binary, err)
+        t.fatalf("cannot create temporary binary %q, %v", tmp_binary, err)
     }
     {
         let (_, err) = io::copy(dst, src)
         if err != nil {
-            t.common.fatalf("failed to copy test binary to %q, %v", tmp_binary, err)
+            t.fatalf("failed to copy test binary to %q, %v", tmp_binary, err)
         }
     }
     err = dst.close()
     if err != nil {
-        t.common.fatalf("failed to close test binary %q, %v", tmp_binary, err)
+        t.fatalf("failed to close test binary %q, %v", tmp_binary, err)
     }
     let uid = 0xfffffffe as uint32
     err = os::chown(tmp_binary, uid as integer, -1)
     if err != nil {
-        t.common.fatalf("failed to chown test binary %q, %v", tmp_binary, err)
+        t.fatalf("failed to chown test binary %q, %v", tmp_binary, err)
     }
     err = os::chmod(tmp_binary, 0o755 | fs::MODE_SETUID)
     if err != nil {
-        t.common.fatalf("failed to set setuid bit on test binary %q, %v", tmp_binary, err)
+        t.fatalf("failed to set setuid bit on test binary %q, %v", tmp_binary, err)
     }
     let mutable cmd = exec::command(tmp_binary)
     cmd.env = os::environ().appending("GO_SYSCALL_NOERROR=1")
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("failed to start first child process: %v", err)
+        t.fatalf("failed to start first child process: %v", err)
     }
     let got = strings::trim_space(out as string)
     let want = strconv::format_uint((uid as uint64) + 1, 10) + " / " + strconv::format_uint((-uid) as uint64, 10) + " / " + strconv::format_uint(uid as uint64, 10)
     if got != want {
         if filesystem_is_no_suid(tmp_binary) {
-            t.common.skip("skipping test when temp dir is mounted nosuid")
+            t.skip("skipping test when temp dir is mounted nosuid")
         }
-        t.common.errorf("expected %s,\ngot      %s", want, got)
+        t.errorf("expected %s,\ngot      %s", want, got)
     }
 }
 
+//go:linkname filesystem_is_no_suid syscall.filesystemIsNoSUID
 // filesystem_is_no_suid reports whether the filesystem for the given
 // path is mounted nosuid.
 function filesystem_is_no_suid(path: string) -> boolean {
@@ -221,6 +227,7 @@ function filesystem_is_no_suid(path: string) -> boolean {
     return st.flags & syscall::MS_NOSUID != 0
 }
 
+//go:linkname syscall_no_error syscall.syscallNoError
 function syscall_no_error() {
     let (euid1, _, e) = syscall::raw_syscall(syscall::sys_geteuid, 0, 0, 0)
     let (euid2, _) = syscall::raw_syscall_no_error(syscall::sys_geteuid, 0, 0, 0)
@@ -232,6 +239,7 @@ export const PR_GET_KEEPCAPS: uintptr = 7
 
 export const PR_SET_KEEPCAPS = 8
 
+//go:linkname test_all_threads_syscall syscall.TestAllThreadsSyscall
 // test_all_threads_syscall tests that the go runtime can perform
 // syscalls that execute on all OSThreads - with which to support
 // POSIX semantics for security state changes.
@@ -239,7 +247,7 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
     {
         let (_, _, err) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEPCAPS, 0, 0)
         if err == syscall::ENOTSUP {
-            t.common.skip("AllThreadsSyscall disabled with cgo")
+            t.skip("AllThreadsSyscall disabled with cgo")
         }
     }
     let fns: [struct { label: string, fn: (uintptr) -> Error }] = [struct { label: string, fn: (uintptr) -> Error } { label: "prctl<3-args>", fn: function(v: uintptr) -> Error {
@@ -260,9 +268,9 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
             runtime::lock_os_thread()
             let (v, _, e) = syscall::syscall(syscall::SYS_PRCTL, PR_GET_KEEPCAPS, 0, 0)
             if e != 0 {
-                t.common.errorf("tid=%d prctl(PR_GET_KEEPCAPS) failed: %v", syscall::gettid(), e)
+                t.errorf("tid=%d prctl(PR_GET_KEEPCAPS) failed: %v", syscall::gettid(), e)
             } else if x != v {
-                t.common.errorf("tid=%d prctl(PR_GET_KEEPCAPS) mismatch: got=%d want=%d", syscall::gettid(), v, x)
+                t.errorf("tid=%d prctl(PR_GET_KEEPCAPS) mismatch: got=%d want=%d", syscall::gettid(), v, x)
             }
             r.send(v)
             if once {
@@ -288,7 +296,7 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
                 {
                     let err = v.fn(want)
                     if err != nil {
-                        t.common.errorf("[%d,%d] %s(PR_SET_KEEPCAPS, %d, ...): %v", i, j, v.label, j & 1, err)
+                        t.errorf("[%d,%d] %s(PR_SET_KEEPCAPS, %d, ...): %v", i, j, v.label, j & 1, err)
                     }
                 }
                 {
@@ -304,7 +312,7 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
                         {
                             let got = response.receive()
                             if got != want {
-                                t.common.errorf("[%d,%d,%d] waiter result got=%d, want=%d", i, j, k, got, want)
+                                t.errorf("[%d,%d,%d] waiter result got=%d, want=%d", i, j, k, got, want)
                             }
                         }
                         k += 1
@@ -317,9 +325,9 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
                 {
                     let (v, _, e) = syscall::syscall(syscall::SYS_PRCTL, PR_GET_KEEPCAPS, 0, 0)
                     if e != 0 {
-                        t.common.errorf("[%d,%d] prctl(PR_GET_KEEPCAPS) failed: %v", i, j, e)
+                        t.errorf("[%d,%d] prctl(PR_GET_KEEPCAPS) failed: %v", i, j, e)
                     } else if v != want {
-                        t.common.errorf("[%d,%d] prctl(PR_GET_KEEPCAPS) gave wrong value: got=%v, want=1", i, j, v)
+                        t.errorf("[%d,%d] prctl(PR_GET_KEEPCAPS) gave wrong value: got=%v, want=1", i, j, v)
                     }
                 }
                 j += 1
@@ -328,6 +336,7 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
     }
 }
 
+//go:linkname compare_status syscall.compareStatus
 // compare_status is used to confirm the contents of the thread
 // specific status files match expectations.
 function compare_status(filter: string, expect: string) -> Error {
@@ -377,6 +386,7 @@ function compare_status(filter: string, expect: string) -> Error {
     return nil
 }
 
+//go:linkname kill_a_thread syscall.killAThread
 // kill_a_thread locks the task to an OS thread and exits; this
 // causes an OS thread to terminate.
 function kill_a_thread(c: Channel<struct {}>) {
@@ -385,6 +395,7 @@ function kill_a_thread(c: Channel<struct {}>) {
     return
 }
 
+//go:linkname test_setuid_etc syscall.TestSetuidEtc
 // test_setuid_etc performs tests on all of the wrapped system calls
 // that mirror to the 9 glibc syscalls with POSIX semantics. The test
 // here is considered authoritative and should compile and run
@@ -397,18 +408,18 @@ function kill_a_thread(c: Channel<struct {}>) {
 // this test here in that file too.
 export function test_setuid_etc(mutable t: &testing::T) {
     if syscall::getuid() != 0 {
-        t.common.skip("skipping root only test")
+        t.skip("skipping root only test")
     }
     if syscall::getgid() != 0 {
-        t.common.skip("skipping the test when root's gid is not default value 0")
+        t.skip("skipping the test when root's gid is not default value 0")
     }
     if testing::short() and testenv::builder() != "" and os::getenv("USER") == "swarming" {
-        t.common.skip("skipping root only test on a non-root builder")
+        t.skip("skipping root only test on a non-root builder")
     }
     {
         let (_, err) = os::stat("/etc/alpine-release")
         if err == nil {
-            t.common.skip("skipping glibc test on alpine - go.dev/issue/19938")
+            t.skip("skipping glibc test on alpine - go.dev/issue/19938")
         }
     }
     let vs: [struct { call: string, fn: () -> Error, filter: string, expect: string }] = [struct { call: string, fn: () -> Error, filter: string, expect: string } {
@@ -566,31 +577,33 @@ export function test_setuid_etc(mutable t: &testing::T) {
         {
             let err = v.fn()
             if err != nil {
-                t.common.errorf("[%d] %q failed: %v", i, v.call, err)
+                t.errorf("[%d] %q failed: %v", i, v.call, err)
                 continue
             }
         }
         {
             let err = compare_status(v.filter, v.expect)
             if err != nil {
-                t.common.errorf("[%d] %q comparison: %v", i, v.call, err)
+                t.errorf("[%d] %q comparison: %v", i, v.call, err)
             }
         }
     }
 }
 
+//go:linkname test_all_threads_syscall_error syscall.TestAllThreadsSyscallError
 // test_all_threads_syscall_error verifies that errors are properly returned when
 // the syscall fails on the original thread.
 export function test_all_threads_syscall_error(mutable t: &testing::T) {
     let (r1, r2, err) = syscall::all_threads_syscall(syscall::SYS_CAPGET, 0, 0, 0)
     if err == syscall::ENOTSUP {
-        t.common.skip("AllThreadsSyscall disabled with cgo")
+        t.skip("AllThreadsSyscall disabled with cgo")
     }
     if err != syscall::EFAULT {
-        t.common.errorf("AllThreadSyscall(SYS_CAPGET) got %d, %d, %v, want err %v", r1, r2, err, syscall::EFAULT)
+        t.errorf("AllThreadSyscall(SYS_CAPGET) got %d, %d, %v, want err %v", r1, r2, err, syscall::EFAULT)
     }
 }
 
+//go:linkname test_all_threads_syscall_blocked_syscall syscall.TestAllThreadsSyscallBlockedSyscall
 // test_all_threads_syscall_blocked_syscall confirms that AllThreadsSyscall
 // can interrupt threads in long-running system calls. This test will
 // deadlock if this doesn't work correctly.
@@ -598,12 +611,12 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
     {
         let (_, _, err) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEPCAPS, 0, 0)
         if err == syscall::ENOTSUP {
-            t.common.skip("AllThreadsSyscall disabled with cgo")
+            t.skip("AllThreadsSyscall disabled with cgo")
         }
     }
     let (mutable rd, mutable wr, err) = os::pipe()
     if err != nil {
-        t.common.fatalf("unable to obtain a pipe: %v", err)
+        t.fatalf("unable to obtain a pipe: %v", err)
     }
     let mutable wg = sync::WaitGroup {}
     let ready = Channel<boolean>::new()
@@ -613,7 +626,7 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
         ready.send(true)
         let (n, err) = syscall::read(rd.fd() as integer, data)
         if not (n == 0 and err == nil) {
-            t.common.errorf("expected read to return 0, got %d, %s", n, err)
+            t.errorf("expected read to return 0, got %d, %s", n, err)
         }
         rd.close()
         wg.done()
@@ -626,9 +639,9 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
             {
                 let (id, _, e) = syscall::all_threads_syscall(syscall::SYS_GETPID, 0, 0, 0)
                 if e != 0 {
-                    t.common.errorf("[%d] getpid failed: %v", i, e)
+                    t.errorf("[%d] getpid failed: %v", i, e)
                 } else if id as integer != pid {
-                    t.common.errorf("[%d] getpid got=%d, want=%d", i, id, pid)
+                    t.errorf("[%d] getpid got=%d, want=%d", i, id, pid)
                 }
             }
             runtime::gosched()
@@ -639,6 +652,7 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
     wg.wait()
 }
 
+//go:linkname test_prlimit_self syscall.TestPrlimitSelf
 export function test_prlimit_self(mutable t: &testing::T) {
     let orig_limit = syscall::orig_rlimit_nofile()
     let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
@@ -650,21 +664,22 @@ export function test_prlimit_self(mutable t: &testing::T) {
     {
         let err = syscall::prlimit(0, syscall::RLIMIT_NOFILE, nil, &lim)
         if err != nil {
-            t.common.fatalf("Failed to get the current nofile limit: %v", err)
+            t.fatalf("Failed to get the current nofile limit: %v", err)
         }
     }
     {
         let err = syscall::prlimit(0, syscall::RLIMIT_NOFILE, &lim, nil)
         if err != nil {
-            t.common.fatalf("Prlimit self failed: %v", err)
+            t.fatalf("Prlimit self failed: %v", err)
         }
     }
     let rlim_later = orig_rlimit_nofile.load()
     if rlim_later != nil {
-        t.common.fatalf("origRlimitNofile got=%v, want=nil", rlim_later)
+        t.fatalf("origRlimitNofile got=%v, want=nil", rlim_later)
     }
 }
 
+//go:linkname test_prlimit_other_process syscall.TestPrlimitOtherProcess
 export function test_prlimit_other_process(mutable t: &testing::T) {
     let orig_limit = syscall::orig_rlimit_nofile()
     let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
@@ -683,23 +698,24 @@ export function test_prlimit_other_process(mutable t: &testing::T) {
     {
         let err = syscall::prlimit(cmd.process.pid, syscall::RLIMIT_NOFILE, nil, &lim)
         if err != nil {
-            t.common.fatalf("Failed to get the current nofile limit: %v", err)
+            t.fatalf("Failed to get the current nofile limit: %v", err)
         }
     }
     {
         let err = syscall::prlimit(cmd.process.pid, syscall::RLIMIT_NOFILE, &lim, nil)
         if err != nil {
-            t.common.fatalf("Prlimit(%d) failed: %v", cmd.process.pid, err)
+            t.fatalf("Prlimit(%d) failed: %v", cmd.process.pid, err)
         }
     }
     let rlim_later = orig_rlimit_nofile.load()
     if rlim_later != rlim_orig {
-        t.common.fatalf("origRlimitNofile got=%v, want=%v", rlim_later, rlim_orig)
+        t.fatalf("origRlimitNofile got=%v, want=%v", rlim_later, rlim_orig)
     }
 }
 
 const MAGIC_RLIMIT_VALUE = 42
 
+//go:linkname test_prlimit_file_limit syscall.TestPrlimitFileLimit
 // test_prlimit_file_limit tests that we can start a Go program, use
 // prlimit to change its NOFILE limit, and have that updated limit be
 // seen by children. See issue #66797.
@@ -720,7 +736,7 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
     {
         let err = syscall::getrlimit(syscall::RLIMIT_NOFILE, &lim)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let max = lim.max
@@ -728,18 +744,18 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
     {
         let err = syscall::setrlimit(syscall::RLIMIT_NOFILE, &lim)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (exe, mutable err) = os::executable()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable r1: &os::File = nil
     let mutable w1: &os::File = nil
     (r1, w1, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r1.close()
     defer w1.close()
@@ -747,143 +763,145 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
     let mutable w2: &os::File = nil
     (r2, w2, err) = os::pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r2.close()
     defer w2.close()
     let mutable output = strings::Builder {}
     const ARG = "-test.run=^TestPrlimitFileLimit$"
-    let mutable cmd = testenv::command_context(t, t.common.context(), exe, ARG, "-test.v")
+    let mutable cmd = testenv::command_context(t, t.context(), exe, ARG, "-test.v")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=prlimit1")
     cmd.extra_files = [r1, w2]
     cmd.stdout = &output
     cmd.stderr = &output
-    t.common.logf("running %s %s", exe, ARG)
+    t.logf("running %s %s", exe, ARG)
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let b = ([byte])::with_length(1)
     {
         let (n, err) = r2.read(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != 1 {
-            t.common.fatalf("read %d bytes, want 1", n)
+            t.fatalf("read %d bytes, want 1", n)
         }
     }
     lim = syscall::Rlimit { cur: MAGIC_RLIMIT_VALUE, max: max }
     {
         let err = syscall::prlimit(cmd.process.pid, syscall::RLIMIT_NOFILE, &lim, nil)
         if err != nil {
-            t.common.fatalf("Prlimit failed: %v", err)
+            t.fatalf("Prlimit failed: %v", err)
         }
     }
     {
         let (n, err) = w1.write(b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != 1 {
-            t.common.fatalf("wrote %d bytes, want 1", n)
+            t.fatalf("wrote %d bytes, want 1", n)
         }
     }
     err = cmd.wait()
     if output.len() > 0 {
-        t.common.logf("%s", output.string())
+        t.logf("%s", output.string())
     }
     if err != nil {
-        t.common.errorf("child failed: %v", err)
+        t.errorf("child failed: %v", err)
     }
 }
 
+//go:linkname test_prlimit_file_limit_helper1 syscall.testPrlimitFileLimitHelper1
 // test_prlimit_file_limit_helper1 is run by TestPrlimitFileLimit.
 function test_prlimit_file_limit_helper1(mutable t: &testing::T) {
     let mutable lim = syscall::Rlimit {}
     {
         let err = syscall::getrlimit(syscall::RLIMIT_NOFILE, &lim)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("helper1 rlimit is %v", lim)
-    t.common.logf("helper1 cached rlimit is %v", syscall::orig_rlimit_nofile())
+    t.logf("helper1 rlimit is %v", lim)
+    t.logf("helper1 cached rlimit is %v", syscall::orig_rlimit_nofile())
     let b: [byte] = [0]
     {
         let (n, err) = syscall::write(4, b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != 1 {
-            t.common.fatalf("wrote %d bytes, want 1", n)
+            t.fatalf("wrote %d bytes, want 1", n)
         }
     }
     {
         let (n, err) = syscall::read(3, b)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         } else if n != 1 {
-            t.common.fatalf("read %d bytes, want 1", n)
+            t.fatalf("read %d bytes, want 1", n)
         }
     }
     {
         let err = syscall::close(3)
         if err != nil {
-            t.common.errorf("Close(3): %v", err)
+            t.errorf("Close(3): %v", err)
         }
     }
     {
         let err = syscall::close(4)
         if err != nil {
-            t.common.errorf("Close(4): %v", err)
+            t.errorf("Close(4): %v", err)
         }
     }
     {
         let err = syscall::getrlimit(syscall::RLIMIT_NOFILE, &lim)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("after prlimit helper1 rlimit is %v", lim)
-    t.common.logf("after prlimit helper1 cached rlimit is %v", syscall::orig_rlimit_nofile())
+    t.logf("after prlimit helper1 rlimit is %v", lim)
+    t.logf("after prlimit helper1 cached rlimit is %v", syscall::orig_rlimit_nofile())
     let (exe, mutable err) = os::executable()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const ARG = "-test.run=^TestPrlimitFileLimit$"
-    let mutable cmd = testenv::command_context(t, t.common.context(), exe, ARG, "-test.v")
+    let mutable cmd = testenv::command_context(t, t.context(), exe, ARG, "-test.v")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=prlimit2")
-    t.common.logf("running %s %s", exe, ARG)
+    t.logf("running %s %s", exe, ARG)
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if out.length() > 0 {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     if err != nil {
-        t.common.errorf("grandchild failed: %v", err)
+        t.errorf("grandchild failed: %v", err)
     } else {
         fmt::println("OK")
     }
 }
 
+//go:linkname test_prlimit_file_limit_helper2 syscall.testPrlimitFileLimitHelper2
 // test_prlimit_file_limit_helper2 is run by testPrlimitFileLimit1.
 function test_prlimit_file_limit_helper2(mutable t: &testing::T) {
     let mutable lim = syscall::Rlimit {}
     {
         let err = syscall::getrlimit(syscall::RLIMIT_NOFILE, &lim)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("helper2 rlimit is %v", lim)
+    t.logf("helper2 rlimit is %v", lim)
     let cached = syscall::orig_rlimit_nofile()
-    t.common.logf("helper2 cached rlimit is %v", cached)
+    t.logf("helper2 cached rlimit is %v", cached)
     if cached == nil {
-        t.common.fatal("no cached rlimit")
+        t.fatal("no cached rlimit")
     } else if cached.cur != MAGIC_RLIMIT_VALUE {
-        t.common.fatalf("cached rlimit is %d, want %d", cached.cur, MAGIC_RLIMIT_VALUE)
+        t.fatalf("cached rlimit is %d, want %d", cached.cur, MAGIC_RLIMIT_VALUE)
     }
     fmt::println("OK")
 }

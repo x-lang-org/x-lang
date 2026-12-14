@@ -5,11 +5,14 @@
 // Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/zsysctl_openbsd_mips64.go
 module unix
 
+import unsafe as _
+
 struct Mibentry {
     ctlname: string,
     ctloid: [C_int],
 }
 
+//go:linkname sysctl_mib golang.org/x/sys/unix.sysctlMib
 let sysctl_mib: [Mibentry] = [
     Mibentry { ctlname: "ddb.console", ctloid: [9, 6] },
     Mibentry { ctlname: "ddb.log", ctloid: [9, 7] },

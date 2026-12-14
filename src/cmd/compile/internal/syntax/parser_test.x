@@ -18,23 +18,23 @@ import sync
 import testing
 import time
 
-let fast = flag::bool("fast", false, "parse package files in parallel")
+let fast = flag::bool_val("fast", false, "parse package files in parallel")
 
-let verify = flag::bool("verify", false, "verify idempotent printing")
+let verify = flag::bool_val("verify", false, "verify idempotent printing")
 
-let src_ = flag::string("src", "parser.go", "source file to parse")
+let src_ = flag::string_val("src", "parser.go", "source file to parse")
 
-let skip = flag::string("skip", "", "files matching this regular expression are skipped by TestStdLib")
+let skip = flag::string_val("skip", "", "files matching this regular expression are skipped by TestStdLib")
 
 export function test_parse(mutable t: &testing::T) {
     parse_file(*src_, function(err: Error) {
-        t.common.error(err)
+        t.error(err)
     }, nil, 0)
 }
 
 export function test_verify(mutable t: &testing::T) {
     let (ast, err) = parse_file(*src_, function(err: Error) {
-        t.common.error(err)
+        t.error(err)
     }, nil, 0)
     if err != nil {
         return
@@ -44,14 +44,14 @@ export function test_verify(mutable t: &testing::T) {
 
 export function test_std_lib(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in short mode")
+        t.skip("skipping test in short mode")
     }
     let mutable skip_rx: &regexp::Regexp = nil
     if *skip != "" {
         let mutable err: Error = nil
         (skip_rx, err) = regexp::compile(*skip)
         if err != nil {
-            t.common.fatalf("invalid argument for -skip (%v)", err)
+            t.fatalf("invalid argument for -skip (%v)", err)
         }
     }
     let mutable m1 = runtime::MemStats {}
@@ -90,7 +90,7 @@ export function test_std_lib(mutable t: &testing::T) {
                 }
                 let (ast, err) = parse_file(filename, nil, nil, 0)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 if *verify {
@@ -120,7 +120,7 @@ export function test_std_lib(mutable t: &testing::T) {
 function walk_dirs(mutable t: &testing::T, dir: string, action: (string) -> unit) {
     let (entries, err) = os::read_dir(dir)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable files: [string] = nil
@@ -183,21 +183,21 @@ function verify_print(mutable t: &testing::T, filename: string, ast1: &File) {
         fmt::printf("--- %s ---\n", filename)
         fmt::printf("%s\n", bytes2)
         fmt::println()
-        t.common.error("printed syntax trees do not match")
+        t.error("printed syntax trees do not match")
     }
 }
 
 export function test_issue17697(mutable t: &testing::T) {
     let (_, err) = parse(nil, bytes::new_reader(nil), nil, nil, 0)
     if err == nil {
-        t.common.errorf("no error reported")
+        t.errorf("no error reported")
     }
 }
 
 export function test_parse_file(mutable t: &testing::T) {
     let (_, mutable err) = parse_file("", nil, nil, 0)
     if err == nil {
-        t.common.error("missing io error")
+        t.error("missing io error")
     }
     let mutable first: Error = nil
     (_, err) = parse_file("", function(err: Error) {
@@ -206,10 +206,10 @@ export function test_parse_file(mutable t: &testing::T) {
         }
     }, nil, 0)
     if err == nil or first == nil {
-        t.common.error("missing io error")
+        t.error("missing io error")
     }
     if err != first {
-        t.common.errorf("got %v; want first error %v", err, first)
+        t.errorf("got %v; want first error %v", err, first)
     }
 }
 
@@ -718,37 +718,37 @@ export function test_line_directives(mutable t: &testing::T) {
         let base = new_file_base(FILENAME)
         let (_, err) = parse(base, strings::new_reader(test.src), nil, nil, 0)
         if err == nil {
-            t.common.errorf("%s: no error reported", test.src)
+            t.errorf("%s: no error reported", test.src)
             continue
         }
         let (perr, ok) = try_as<ErrorValue>(err)
         if not ok {
-            t.common.errorf("%s: got %v; want parser error", test.src, err)
+            t.errorf("%s: got %v; want parser error", test.src, err)
             continue
         }
         {
             let msg = perr.msg
             if msg != test.msg {
-                t.common.errorf("%s: got msg = %q; want %q", test.src, msg, test.msg)
+                t.errorf("%s: got msg = %q; want %q", test.src, msg, test.msg)
             }
         }
         let pos = perr.pos
         {
             let filename = pos.rel_filename()
             if filename != test.filename {
-                t.common.errorf("%s: got filename = %q; want %q", test.src, filename, test.filename)
+                t.errorf("%s: got filename = %q; want %q", test.src, filename, test.filename)
             }
         }
         {
             let line = pos.rel_line()
             if line != test.line {
-                t.common.errorf("%s: got line = %d; want %d", test.src, line, test.line)
+                t.errorf("%s: got line = %d; want %d", test.src, line, test.line)
             }
         }
         {
             let col = pos.rel_col()
             if col != test.col {
-                t.common.errorf("%s: got col = %d; want %d", test.src, col, test.col)
+                t.errorf("%s: got col = %d; want %d", test.src, col, test.col)
             }
         }
     }
@@ -779,12 +779,12 @@ export function test_line_directives_with_dir(mutable t: &testing::T) {
         let base = new_file_base(filename)
         let (mutable pkg, err) = parse(base, strings::new_reader(test.src + "package p"), nil, nil, 0)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         {
             let got = pkg.node.pos().rel_filename()
             if got != test.filename {
-                t.common.errorf("%s: got filename = %q; want %q", test.src, got, test.filename)
+                t.errorf("%s: got filename = %q; want %q", test.src, got, test.filename)
             }
         }
     }
@@ -796,13 +796,13 @@ export function test_unpack_list_expr_allocs(mutable t: &testing::T) {
     let allocs = testing::allocs_per_run(1000, function() {
         let list = unpack_list_expr(x)
         if list.length() != 1 or list[0] != x {
-            t.common.fatalf("unexpected result")
+            t.fatalf("unexpected result")
         }
     })
     if allocs > 0 {
-        let mutable errorf = t.common.errorf
+        let mutable errorf = t.errorf
         if testenv::optimization_off() {
-            errorf = t.common.logf
+            errorf = t.logf
         }
         errorf("UnpackListExpr allocated %v times", allocs)
     }

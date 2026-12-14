@@ -20,11 +20,11 @@ export function test_listen_addr(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (got, err) = listen_addr(tt.addr)
             if tt.want_err and err == nil {
-                t.common.errorf("listenAddr(%q) got nil err want non-nil", tt.addr)
+                t.errorf("listenAddr(%q) got nil err want non-nil", tt.addr)
             } else if not tt.want_err and err != nil {
-                t.common.errorf("listenAddr(%q) got err %v want nil", tt.addr, err)
+                t.errorf("listenAddr(%q) got err %v want nil", tt.addr, err)
             } else if got != tt.want_addr {
-                t.common.errorf("listenAddr(%q) = %q, want %q", tt.addr, got, tt.want_addr)
+                t.errorf("listenAddr(%q) = %q, want %q", tt.addr, got, tt.want_addr)
             }
         })
     }
@@ -61,13 +61,13 @@ export function test_addr_url(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (got_url, got_simplified, err) = addr_url(tt.addr)
             if err != nil {
-                t.common.fatalf("addrURL(%q) got err %v want nil", tt.addr, err)
+                t.fatalf("addrURL(%q) got err %v want nil", tt.addr, err)
             }
             if got_url != tt.want_url {
-                t.common.errorf("addrURL(%q) = %q, want %q", tt.addr, got_url, tt.want_url)
+                t.errorf("addrURL(%q) = %q, want %q", tt.addr, got_url, tt.want_url)
             }
             if got_simplified != tt.want_simplified {
-                t.common.errorf("addrURL(%q) simplified = %v, want %v", tt.addr, got_simplified, tt.want_simplified)
+                t.errorf("addrURL(%q) simplified = %v, want %v", tt.addr, got_simplified, tt.want_simplified)
             }
         })
     }

@@ -28,7 +28,7 @@ const CONFIG_FILE_NAME = "config.json"
 let need_no_console = function(cmd: &exec::Cmd) {
 }
 
-let mutable downloads_inner: int64 = 0
+let mutable downloads_inner: int64
 
 // downloads reports, for testing purposes, the number of times `download` has
 // been called.

@@ -391,41 +391,41 @@ const MAX_LEN = MAX_ALT_TAGLEN
 // grandfathered_map holds a mapping from legacy and grandfathered tags to
 // their base language or index to more elaborate tag.
 let grandfathered_map = {
-    ['a', 'r', 't', '-', 'l', 'o', 'j', 'b', 'a', 'n']: JBO,
-    ['i', '-', 'a', 'm', 'i']: AMI,
-    ['i', '-', 'b', 'n', 'n']: BNN,
-    ['i', '-', 'h', 'a', 'k']: HAK,
-    ['i', '-', 'k', 'l', 'i', 'n', 'g', 'o', 'n']: TLH,
-    ['i', '-', 'l', 'u', 'x']: LB,
-    ['i', '-', 'n', 'a', 'v', 'a', 'j', 'o']: NV,
-    ['i', '-', 'p', 'w', 'n']: PWN,
-    ['i', '-', 't', 'a', 'o']: TAO,
-    ['i', '-', 't', 'a', 'y']: TAY,
-    ['i', '-', 't', 's', 'u']: TSU,
-    ['n', 'o', '-', 'b', 'o', 'k']: NB,
-    ['n', 'o', '-', 'n', 'y', 'n']: NN,
-    ['s', 'g', 'n', '-', 'b', 'e', '-', 'f', 'r']: SFB,
-    ['s', 'g', 'n', '-', 'b', 'e', '-', 'n', 'l']: VGT,
-    ['s', 'g', 'n', '-', 'c', 'h', '-', 'd', 'e']: SGG,
-    ['z', 'h', '-', 'g', 'u', 'o', 'y', 'u']: CMN,
-    ['z', 'h', '-', 'h', 'a', 'k', 'k', 'a']: HAK,
-    ['z', 'h', '-', 'm', 'i', 'n', '-', 'n', 'a', 'n']: NAN,
-    ['z', 'h', '-', 'x', 'i', 'a', 'n', 'g']: HSN,
-    ['c', 'e', 'l', '-', 'g', 'a', 'u', 'l', 'i', 's', 'h']: -1,
-    ['e', 'n', '-', 'g', 'b', '-', 'o', 'e', 'd']: -2,
-    ['i', '-', 'd', 'e', 'f', 'a', 'u', 'l', 't']: -3,
-    ['i', '-', 'e', 'n', 'o', 'c', 'h', 'i', 'a', 'n']: -4,
-    ['i', '-', 'm', 'i', 'n', 'g', 'o']: -5,
-    ['z', 'h', '-', 'm', 'i', 'n']: -6,
-    ['r', 'o', 'o', 't']: 0,
-    ['e', 'n', '-', 'u', 's', '-', 'p', 'o', 's', 'i', 'x']: -7,
+    ([byte; MAX_LEN]) { 'a', 'r', 't', '-', 'l', 'o', 'j', 'b', 'a', 'n' }: JBO,
+    ([byte; MAX_LEN]) { 'i', '-', 'a', 'm', 'i' }: AMI,
+    ([byte; MAX_LEN]) { 'i', '-', 'b', 'n', 'n' }: BNN,
+    ([byte; MAX_LEN]) { 'i', '-', 'h', 'a', 'k' }: HAK,
+    ([byte; MAX_LEN]) { 'i', '-', 'k', 'l', 'i', 'n', 'g', 'o', 'n' }: TLH,
+    ([byte; MAX_LEN]) { 'i', '-', 'l', 'u', 'x' }: LB,
+    ([byte; MAX_LEN]) { 'i', '-', 'n', 'a', 'v', 'a', 'j', 'o' }: NV,
+    ([byte; MAX_LEN]) { 'i', '-', 'p', 'w', 'n' }: PWN,
+    ([byte; MAX_LEN]) { 'i', '-', 't', 'a', 'o' }: TAO,
+    ([byte; MAX_LEN]) { 'i', '-', 't', 'a', 'y' }: TAY,
+    ([byte; MAX_LEN]) { 'i', '-', 't', 's', 'u' }: TSU,
+    ([byte; MAX_LEN]) { 'n', 'o', '-', 'b', 'o', 'k' }: NB,
+    ([byte; MAX_LEN]) { 'n', 'o', '-', 'n', 'y', 'n' }: NN,
+    ([byte; MAX_LEN]) { 's', 'g', 'n', '-', 'b', 'e', '-', 'f', 'r' }: SFB,
+    ([byte; MAX_LEN]) { 's', 'g', 'n', '-', 'b', 'e', '-', 'n', 'l' }: VGT,
+    ([byte; MAX_LEN]) { 's', 'g', 'n', '-', 'c', 'h', '-', 'd', 'e' }: SGG,
+    ([byte; MAX_LEN]) { 'z', 'h', '-', 'g', 'u', 'o', 'y', 'u' }: CMN,
+    ([byte; MAX_LEN]) { 'z', 'h', '-', 'h', 'a', 'k', 'k', 'a' }: HAK,
+    ([byte; MAX_LEN]) { 'z', 'h', '-', 'm', 'i', 'n', '-', 'n', 'a', 'n' }: NAN,
+    ([byte; MAX_LEN]) { 'z', 'h', '-', 'x', 'i', 'a', 'n', 'g' }: HSN,
+    ([byte; MAX_LEN]) { 'c', 'e', 'l', '-', 'g', 'a', 'u', 'l', 'i', 's', 'h' }: -1,
+    ([byte; MAX_LEN]) { 'e', 'n', '-', 'g', 'b', '-', 'o', 'e', 'd' }: -2,
+    ([byte; MAX_LEN]) { 'i', '-', 'd', 'e', 'f', 'a', 'u', 'l', 't' }: -3,
+    ([byte; MAX_LEN]) { 'i', '-', 'e', 'n', 'o', 'c', 'h', 'i', 'a', 'n' }: -4,
+    ([byte; MAX_LEN]) { 'i', '-', 'm', 'i', 'n', 'g', 'o' }: -5,
+    ([byte; MAX_LEN]) { 'z', 'h', '-', 'm', 'i', 'n' }: -6,
+    ([byte; MAX_LEN]) { 'r', 'o', 'o', 't' }: 0,
+    ([byte; MAX_LEN]) { 'e', 'n', '-', 'u', 's', '-', 'p', 'o', 's', 'i', 'x' }: -7,
 }
 
-let alt_tag_index: [byte; 8] = [0, 17, 31, 45, 61, 74, 86, 102]
+let alt_tag_index = ([byte; 8]) { 0, 17, 31, 45, 61, 74, 86, 102 }
 
 let alt_tags = "xtg-x-cel-gaulishen-GB-oxendicten-x-i-defaultund-x-i-enochiansee-x-i-mingonan-x-zh-minen-US-u-va-posix"
 
-function grandfathered(s: [byte; 11]) -> (Tag, boolean) {
+function grandfathered(s: [byte; MAX_ALT_TAGLEN]) -> (Tag, boolean) {
     let mutable t = Tag {}
     {
         let (v, ok) = grandfathered_map[s]

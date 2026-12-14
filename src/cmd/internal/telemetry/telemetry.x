@@ -15,9 +15,9 @@ import os
 import cmd.internal.telemetry.counter
 import "golang.org/x/telemetry"
 
-let mutable open_counters_called: boolean = false
+let mutable open_counters_called: boolean
 
-let mutable maybe_child_called: boolean = false
+let mutable maybe_child_called: boolean
 
 // maybe_parent does a once a day check to see if the weekly reports are
 // ready to be processed or uploaded, and if so, starts the telemetry child to

@@ -24,12 +24,12 @@ interface FloatValue = float32 | float
 interface Number = integer | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64 | uintptr | float32 | float
 
 function check_slices<T: Number>(mutable t: &testing::T, got: [T], want: [T]) -> boolean {
-    t.common.helper()
+    t.helper()
     return test_helpers::check_slices_log_input<T>(t, got, want, 0.0, nil)
 }
 
 function check_slices_log_input<T: Number>(mutable t: &testing::T, got: [T], want: [T], flakiness: float, log_input: () -> unit) -> boolean {
-    t.common.helper()
+    t.helper()
     return test_helpers::check_slices_log_input<T>(t, got, want, flakiness, log_input)
 }
 
@@ -281,7 +281,7 @@ let bools = n_of(N, [
 ])
 
 function for_slice<T: Number>(mutable t: &testing::T, s: [T], n: integer, f: ([T]) -> boolean) {
-    t.common.helper()
+    t.helper()
     {
         let mutable i = 0
         while i < s.length() - n {
@@ -294,7 +294,7 @@ function for_slice<T: Number>(mutable t: &testing::T, s: [T], n: integer, f: ([T
 }
 
 function for_slice_pair<T: Number>(mutable t: &testing::T, s: [T], n: integer, f: ([T], [T]) -> boolean) {
-    t.common.helper()
+    t.helper()
     {
         let mutable i = 0
         while i < s.length() - n {
@@ -313,7 +313,7 @@ function for_slice_pair<T: Number>(mutable t: &testing::T, s: [T], n: integer, f
 }
 
 function for_slice_triple<T: Number>(mutable t: &testing::T, s: [T], n: integer, f: ([T], [T], [T]) -> boolean) {
-    t.common.helper()
+    t.helper()
     {
         let mutable i = 0
         while i < s.length() - n {
@@ -338,7 +338,7 @@ function for_slice_triple<T: Number>(mutable t: &testing::T, s: [T], n: integer,
 }
 
 function for_slice_mixed<D: Number, S: Number>(mutable t: &testing::T, d: [D], s: [S], n: integer, f: ([D], [S]) -> boolean) {
-    t.common.helper()
+    t.helper()
     {
         let mutable i = 0
         while i < d.length() - n {
@@ -357,7 +357,7 @@ function for_slice_mixed<D: Number, S: Number>(mutable t: &testing::T, d: [D], s
 }
 
 function for_slice_pair_masked<T: Number>(mutable t: &testing::T, s: [T], n: integer, f: ([T], [T], [boolean]) -> boolean) {
-    t.common.helper()
+    t.helper()
     let m = bools
     {
         let mutable i = 0
@@ -388,26 +388,26 @@ function hide_const<T: Number>(x: T) -> T {
 }
 
 function test_store_part_rv<T: Number, V>(mutable t: &testing::T, name: string, n: integer, val: V, store_part: (V, [T]) -> integer) {
-    t.common.helper()
+    t.helper()
     {
         let s = ([T])::with_length(0)
         let rv = store_part(val, s)
         if rv != 0 {
-            t.common.errorf("%s: StorePart on empty slice returned %d, expected 0", name, rv)
+            t.errorf("%s: StorePart on empty slice returned %d, expected 0", name, rv)
         }
     }
     {
         let s = ([T])::with_length(1)
         let rv = store_part(val, s)
         if rv != 1 {
-            t.common.errorf("%s: StorePart on 1-element slice returned %d, expected 1", name, rv)
+            t.errorf("%s: StorePart on 1-element slice returned %d, expected 1", name, rv)
         }
     }
     {
         let s = ([T])::with_length(n + 5)
         let rv = store_part(val, s)
         if rv != n {
-            t.common.errorf("%s: StorePart on %d-element slice (longer than %d) returned %d, expected %d", name, n + 5, n, rv, n)
+            t.errorf("%s: StorePart on %d-element slice (longer than %d) returned %d, expected %d", name, n + 5, n, rv, n)
         }
     }
 }
@@ -418,7 +418,7 @@ export interface HasLenAndStorePart<T: Number> {
 }
 
 function test_store_part_return_value<T: Number, V: HasLenAndStorePart<T>>(mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     let v: V = V::zero()
     let n = v.len()
     let name = reflect::type_of(v).name()
@@ -426,22 +426,22 @@ function test_store_part_return_value<T: Number, V: HasLenAndStorePart<T>>(mutab
         let s = ([T])::with_length(0)
         let rv = v.store_part(s)
         if rv != 0 {
-            t.common.errorf("%s: StorePart on empty slice returned %d, expected 0", name, rv)
+            t.errorf("%s: StorePart on empty slice returned %d, expected 0", name, rv)
         }
     }
     {
         let s = ([T])::with_length(1)
         let rv = v.store_part(s)
         if rv != 1 {
-            t.common.errorf("%s: StorePart on 1-element slice returned %d, expected 1", name, rv)
+            t.errorf("%s: StorePart on 1-element slice returned %d, expected 1", name, rv)
         }
     }
     {
         let s = ([T])::with_length(n + 5)
         let rv = v.store_part(s)
         if rv != n {
-            t.common.errorf("%s: StorePart on %d-element slice (longer than %d) returned %d, expected %d", name, n + 5, n, rv, n)
+            t.errorf("%s: StorePart on %d-element slice (longer than %d) returned %d, expected %d", name, n + 5, n, rv, n)
         }
     }
-    t.common.logf("tested %s", name)
+    t.logf("tested %s", name)
 }

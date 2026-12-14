@@ -25,7 +25,7 @@ export function test_sq_diff(mutable t: &testing::T) {
                 let got = sq_diff(x, y)
                 let want = orig(x, y)
                 if got != want {
-                    t.common.fatalf("sqDiff(%#x, %#x): got %d, want %d", x, y, got, want)
+                    t.fatalf("sqDiff(%#x, %#x): got %d, want %d", x, y, got, want)
                 }
             }
         }
@@ -33,7 +33,7 @@ export function test_sq_diff(mutable t: &testing::T) {
     {
         let err = quick::check_equal(orig, sq_diff, &quick::Config { max_count_scale: 10 })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }

@@ -8,9 +8,12 @@ module os
 import runtime
 import sync
 import syscall
+import unsafe as _
 
-let mutable getwd_cache = struct { export mutex: sync::Mutex, dir: string } {}
+//go:linkname getwd_cache os.getwdCache
+let mutable getwd_cache: struct { export mutex: sync::Mutex, dir: string }
 
+//go:linkname getwd os.Getwd
 // getwd returns an absolute path name corresponding to the
 // current directory. If the current directory can be
 // reached via multiple paths (due to symbolic links),

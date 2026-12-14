@@ -14,6 +14,7 @@ import strings
 import testing
 import unsafe
 
+//go:linkname test_implicit_map_conversion reflect.TestImplicitMapConversion
 export function test_implicit_map_conversion(mutable t: &testing::T) {
     {
         let m = ({integer: integer})::new()
@@ -21,12 +22,12 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(1), value_of(2))
         let (x, ok) = m[1]
         if x != 2 {
-            t.common.errorf("#1 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
+            t.errorf("#1 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
         }
         {
             let n = assert_as<integer>(mv.map_index(value_of(1)).interface())
             if n != 2 {
-                t.common.errorf("#1 MapIndex(1) = %d", n)
+                t.errorf("#1 MapIndex(1) = %d", n)
             }
         }
     }
@@ -36,12 +37,12 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(1), value_of(2))
         let (x, ok) = m[1]
         if x != 2 {
-            t.common.errorf("#2 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
+            t.errorf("#2 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
         }
         {
             let n = assert_as<integer>(mv.map_index(value_of(1)).interface())
             if n != 2 {
-                t.common.errorf("#2 MapIndex(1) = %d", n)
+                t.errorf("#2 MapIndex(1) = %d", n)
             }
         }
     }
@@ -51,12 +52,12 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(1), value_of(2))
         let (x, ok) = m[1]
         if x != 2 {
-            t.common.errorf("#3 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
+            t.errorf("#3 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
         }
         {
             let n = assert_as<integer>(mv.map_index(value_of(1)).interface())
             if n != 2 {
-                t.common.errorf("#3 MapIndex(1) = %d", n)
+                t.errorf("#3 MapIndex(1) = %d", n)
             }
         }
     }
@@ -66,12 +67,12 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(1), value_of(2))
         let (x, ok) = m[1]
         if x != 2 {
-            t.common.errorf("#4 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
+            t.errorf("#4 after SetMapIndex(1,2): %d, %t (map=%v)", x, ok, m)
         }
         {
             let n = assert_as<integer>(mv.map_index(value_of(1)).interface())
             if n != 2 {
-                t.common.errorf("#4 MapIndex(1) = %d", n)
+                t.errorf("#4 MapIndex(1) = %d", n)
             }
         }
     }
@@ -83,12 +84,12 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(b1), value_of(b2))
         let (x, ok) = m[b1]
         if x != b2 {
-            t.common.errorf("#5 after SetMapIndex(b1, b2): %p (!= %p), %t (map=%v)", x, b2, ok, m)
+            t.errorf("#5 after SetMapIndex(b1, b2): %p (!= %p), %t (map=%v)", x, b2, ok, m)
         }
         {
             let p = mv.map_index(value_of(b1)).elem().unsafe_pointer()
             if p != b2 as unsafe::Pointer {
-                t.common.errorf("#5 MapIndex(b1) = %#x want %p", p, b2)
+                t.errorf("#5 MapIndex(b1) = %#x want %p", p, b2)
             }
         }
     }
@@ -100,12 +101,12 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(c1), value_of(c2))
         let (x, ok) = m[c1]
         if x != c2 {
-            t.common.errorf("#6 after SetMapIndex(c1, c2): %p (!= %p), %t (map=%v)", x, c2, ok, m)
+            t.errorf("#6 after SetMapIndex(c1, c2): %p (!= %p), %t (map=%v)", x, c2, ok, m)
         }
         {
             let p = mv.map_index(value_of(c1)).unsafe_pointer()
             if p != value_of(c2).unsafe_pointer() {
-                t.common.errorf("#6 MapIndex(c1) = %#x want %p", p, c2)
+                t.errorf("#6 MapIndex(c1) = %#x want %p", p, c2)
             }
         }
     }
@@ -119,27 +120,29 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
         mv.set_map_index(value_of(b1), value_of(b2))
         let (x, ok) = m[b1]
         if x != b2 {
-            t.common.errorf("#7 after SetMapIndex(b1, b2): %p (!= %p), %t (map=%v)", x, b2, ok, m)
+            t.errorf("#7 after SetMapIndex(b1, b2): %p (!= %p), %t (map=%v)", x, b2, ok, m)
         }
         {
             let p = mv.map_index(value_of(b1)).unsafe_pointer()
             if p != b2 as unsafe::Pointer {
-                t.common.errorf("#7 MapIndex(b1) = %#x want %p", p, b2)
+                t.errorf("#7 MapIndex(b1) = %#x want %p", p, b2)
             }
         }
     }
 }
 
+//go:linkname test_implicit_set_conversion reflect.TestImplicitSetConversion
 export function test_implicit_set_conversion(mutable t: &testing::T) {
     let mutable r: io::Reader = nil
     let b = &bytes::Buffer {}
     let rv = value_of(&r).elem()
     rv.set(value_of(b))
     if r != b {
-        t.common.errorf("after Set: r=%T(%v)", r, r)
+        t.errorf("after Set: r=%T(%v)", r, r)
     }
 }
 
+//go:linkname test_implicit_send_conversion reflect.TestImplicitSendConversion
 export function test_implicit_send_conversion(mutable t: &testing::T) {
     let c = Channel<io::Reader>::new(10)
     let b = &bytes::Buffer {}
@@ -147,30 +150,33 @@ export function test_implicit_send_conversion(mutable t: &testing::T) {
     {
         let bb = c.receive()
         if bb != b {
-            t.common.errorf("Received %p != %p", bb, b)
+            t.errorf("Received %p != %p", bb, b)
         }
     }
 }
 
+//go:linkname test_implicit_call_conversion reflect.TestImplicitCallConversion
 export function test_implicit_call_conversion(mutable t: &testing::T) {
     let fv = value_of(io::write_string)
     let mutable b = &strings::Builder {}
     fv.call([value_of(b), value_of("hello world")])
     if b.string() != "hello world" {
-        t.common.errorf("After call: string=%q want %q", b.string(), "hello world")
+        t.errorf("After call: string=%q want %q", b.string(), "hello world")
     }
 }
 
+//go:linkname test_implicit_append_conversion reflect.TestImplicitAppendConversion
 export function test_implicit_append_conversion(mutable t: &testing::T) {
-    let mutable s = []
+    let mutable s: [io::Reader] = []
     let sv = value_of(&s).elem()
     let b = &bytes::Buffer {}
     sv.set(append(sv, value_of(b)))
     if s.length() != 1 or s[0] != b {
-        t.common.errorf("after append: s=%v want [%p]", s, b)
+        t.errorf("after append: s=%v want [%p]", s, b)
     }
 }
 
+//go:linkname implements_tests reflect.implementsTests
 let implements_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &(&bytes::Buffer)::zero(), t: &io::Reader::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &bytes::Buffer {}, t: &io::Reader::zero(), b: false },
@@ -199,9 +205,10 @@ function (NotAnExpr).expr_node() {
 interface NotASTExpr {
     function pos() -> token::Pos
     function end() -> token::Pos
-    function expr_node()
+    private function expr_node()
 }
 
+//go:linkname test_implements reflect.TestImplements
 export function test_implements(mutable t: &testing::T) {
     for tt in implements_tests {
         let xv = type_of(tt.x).elem()
@@ -209,12 +216,13 @@ export function test_implements(mutable t: &testing::T) {
         {
             let b = xv.implements(xt)
             if b != tt.b {
-                t.common.errorf("(%s).Implements(%s) = %v, want %v", xv.string(), xt.string(), b, tt.b)
+                t.errorf("(%s).Implements(%s) = %v, want %v", xv.string(), xt.string(), b, tt.b)
             }
         }
     }
 }
 
+//go:linkname assignable_tests reflect.assignableTests
 let assignable_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: false },
@@ -230,6 +238,7 @@ export type IntPtr1 = &integer
 
 export type Ch = Channel<any>
 
+//go:linkname test_assignable_to reflect.TestAssignableTo
 export function test_assignable_to(mutable t: &testing::T) {
     for tt in assignable_tests.extend(implements_tests) {
         let xv = type_of(tt.x).elem()
@@ -237,7 +246,7 @@ export function test_assignable_to(mutable t: &testing::T) {
         {
             let b = xv.assignable_to(xt)
             if b != tt.b {
-                t.common.errorf("(%s).AssignableTo(%s) = %v, want %v", xv.string(), xt.string(), b, tt.b)
+                t.errorf("(%s).AssignableTo(%s) = %v, want %v", xv.string(), xt.string(), b, tt.b)
             }
         }
     }

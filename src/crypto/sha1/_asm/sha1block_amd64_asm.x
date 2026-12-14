@@ -18,24 +18,24 @@ function main() {
 }
 
 export function update_hash(a: GPPhysical, tb: GPPhysical, c: GPPhysical, d: GPPhysical, e: GPPhysical) {
-    addl(Mem { r9 }, a)
-    movl(a, Mem { r9 })
-    addl(Mem { r9 }.offset(4), tb)
-    movl(tb, Mem { r9 }.offset(4))
-    addl(Mem { r9 }.offset(8), c)
-    movl(c, Mem { r9 }.offset(8))
-    addl(Mem { r9 }.offset(12), d)
-    movl(d, Mem { r9 }.offset(12))
-    addl(Mem { r9 }.offset(16), e)
-    movl(e, Mem { r9 }.offset(16))
+    addl(Mem { base: r9 }, a)
+    movl(a, Mem { base: r9 })
+    addl(Mem { base: r9 }.offset(4), tb)
+    movl(tb, Mem { base: r9 }.offset(4))
+    addl(Mem { base: r9 }.offset(8), c)
+    movl(c, Mem { base: r9 }.offset(8))
+    addl(Mem { base: r9 }.offset(12), d)
+    movl(d, Mem { base: r9 }.offset(12))
+    addl(Mem { base: r9 }.offset(16), e)
+    movl(e, Mem { base: r9 }.offset(16))
 }
 
 export function precalc_0(offset: integer) {
-    vmovdqu(Mem { r10 }.offset(offset), x0)
+    vmovdqu(Mem { base: r10 }.offset(offset), x0)
 }
 
 export function precalc_1(offset: integer) {
-    vinserti128(imm(1), Mem { r13 }.offset(offset), y0, y0)
+    vinserti128(imm(1), Mem { base: r13 }.offset(offset), y0, y0)
 }
 
 export function precalc_2(yreg: VecPhysical) {
@@ -43,11 +43,11 @@ export function precalc_2(yreg: VecPhysical) {
 }
 
 export function precalc_4(yreg: VecPhysical, k_offset: integer) {
-    vpaddd(Mem { r8 }.offset(k_offset), yreg, y0)
+    vpaddd(Mem { base: r8 }.offset(k_offset), yreg, y0)
 }
 
 export function precalc_7(offset: integer) {
-    vmovdqu(y0, Mem { r14 }.offset(offset * 2))
+    vmovdqu(y0, Mem { base: r14 }.offset(offset * 2))
 }
 
 // Message scheduling pre-compute for rounds 0-15
@@ -100,8 +100,8 @@ export function precalc_21(reg: VecPhysical) {
 
 export function precalc_23(reg: VecPhysical, k_offset: integer, offset: integer) {
     vpxor(y9, y0, reg)
-    vpaddd(Mem { r8 }.offset(k_offset), reg, y0)
-    vmovdqu(y0, Mem { r14 }.offset(offset))
+    vpaddd(Mem { base: r8 }.offset(k_offset), reg, y0)
+    vmovdqu(y0, Mem { base: r14 }.offset(offset))
 }
 
 // Message scheduling pre-compute for rounds 16-31
@@ -150,8 +150,8 @@ export function precalc_37(reg: VecPhysical) {
 }
 
 export function precalc_39(reg: VecPhysical, k_offset: integer, offset: integer) {
-    vpaddd(Mem { r8 }.offset(k_offset), reg, y0)
-    vmovdqu(y0, Mem { r14 }.offset(offset))
+    vpaddd(Mem { base: r8 }.offset(k_offset), reg, y0)
+    vmovdqu(y0, Mem { base: r14 }.offset(offset))
 }
 
 export function precalc_32_79(reg: VecPhysical, reg_sub_4: VecPhysical, reg_sub_8: VecPhysical, reg_sub_16: VecPhysical, reg_sub_28: VecPhysical, k_offset: integer, offset: integer) {
@@ -188,9 +188,9 @@ export function precalc() {
 }
 
 export function calc_f1_pre(offset: integer, reg_a: GPPhysical, reg_b: GPPhysical, reg_c: GPPhysical, reg_e: GPPhysical) {
-    addl(Mem { r15 }.offset(offset), reg_e)
+    addl(Mem { base: r15 }.offset(offset), reg_e)
     andnl(reg_c, reg_a, ebp)
-    leal(Mem { reg_e, reg_b, 1 }, reg_e)
+    leal(Mem { base: reg_e, index: reg_b, scale: 1 }, reg_e)
     rorxl(imm(0x1b), reg_a, r12_l)
     rorxl(imm(2), reg_a, reg_b)
 }
@@ -198,7 +198,7 @@ export function calc_f1_pre(offset: integer, reg_a: GPPhysical, reg_b: GPPhysica
 export function calc_f1_post(reg_a: GPPhysical, reg_b: GPPhysical, reg_e: GPPhysical) {
     andl(reg_b, reg_a)
     xorl(ebp, reg_a)
-    leal(Mem { reg_e, r12, 1 }, reg_e)
+    leal(Mem { base: reg_e, index: r12, scale: 1 }, reg_e)
 }
 
 export function calc_0() {
@@ -315,8 +315,8 @@ export function calc_18() {
 }
 
 export function calc_f2_pre(offset: integer, reg_a: GPPhysical, reg_b: GPPhysical, reg_e: GPPhysical) {
-    addl(Mem { r15 }.offset(offset), reg_e)
-    leal(Mem { reg_e, reg_b, 1 }, reg_e)
+    addl(Mem { base: r15 }.offset(offset), reg_e)
+    leal(Mem { base: reg_e, index: reg_b, scale: 1 }, reg_e)
     rorxl(imm(0x1b), reg_a, r12_l)
     rorxl(imm(2), reg_a, reg_b)
 }
@@ -441,11 +441,11 @@ export function calc_38() {
 }
 
 export function calc_f3_pre(offset: integer, reg_e: GPPhysical) {
-    addl(Mem { r15 }.offset(offset), reg_e)
+    addl(Mem { base: r15 }.offset(offset), reg_e)
 }
 
 export function calc_f3_post(reg_a: GPPhysical, reg_b: GPPhysical, reg_c: GPPhysical, reg_e: GPPhysical, reg_tb: GPPhysical) {
-    leal(Mem { reg_e, reg_tb, 1 }, reg_e)
+    leal(Mem { base: reg_e, index: reg_tb, scale: 1 }, reg_e)
     movl(reg_b, ebp)
     orl(reg_a, ebp)
     rorxl(imm(0x1b), reg_a, r12_l)
@@ -506,8 +506,8 @@ export function calc_46() {
 export function calc_47() {
     calc_f3_pre(0x16c, ecx)
     vpxor(y9, y0, y7)
-    vpaddd(Mem { r8 }.offset(0x20), y7, y0)
-    vmovdqu(y0, Mem { r14 }.offset(0xa0))
+    vpaddd(Mem { base: r8 }.offset(0x20), y7, y0)
+    vmovdqu(y0, Mem { base: r14 }.offset(0xa0))
     calc_f3_post(ebx, edi, eax, ecx, esi)
 }
 
@@ -694,8 +694,8 @@ export function calc_78() {
 }
 
 export function calc_79() {
-    addl(Mem { r15 }.offset(0x26c), eax)
-    leal(Mem { ax, cx, 1 }, eax)
+    addl(Mem { base: r15 }.offset(0x26c), eax)
+    leal(Mem { base: ax, index: cx, scale: 1 }, eax)
     rorxl(imm(0x1b), edx, r12_l)
     precalc_39(y14, 0x20, 0x120)
     addl(r12_l, eax)
@@ -1172,21 +1172,21 @@ export function calc_158() {
 }
 
 export function calc_159() {
-    addl(Mem { r15 }.offset(0x27c), esi)
-    leal(Mem { si, ax, 1 }, esi)
+    addl(Mem { base: r15 }.offset(0x27c), esi)
+    leal(Mem { base: si, index: ax, scale: 1 }, esi)
     rorxl(imm(0x1b), edi, r12_l)
     precalc_39(y12, 0x60, 0x260)
     addl(r12_l, esi)
 }
 
 export function calc() {
-    movl(Mem { r9 }, ecx)
-    movl(Mem { r9 }.offset(4), esi)
-    movl(Mem { r9 }.offset(8), edi)
-    movl(Mem { r9 }.offset(12), eax)
-    movl(Mem { r9 }.offset(16), edx)
+    movl(Mem { base: r9 }, ecx)
+    movl(Mem { base: r9 }.offset(4), esi)
+    movl(Mem { base: r9 }.offset(8), edi)
+    movl(Mem { base: r9 }.offset(12), eax)
+    movl(Mem { base: r9 }.offset(16), edx)
     movq(rsp, r14)
-    leaq(Mem { sp }.offset(2 * 4 * 80 + 32), r15)
+    leaq(Mem { base: sp }.offset(2 * 4 * 80 + 32), r15)
     precalc()
     xchgq(r15, r14)
     loop_avx2()
@@ -1397,7 +1397,7 @@ function block_avx2() {
     leaq(k_xmm_ar, r8)
     movq(rdi, r9)
     movq(rsi, r10)
-    leaq(Mem { si }.offset(64), r13)
+    leaq(Mem { base: si }.offset(64), r13)
     addq(rsi, rdx)
     addq(imm(64), rdx)
     movq(rdx, r11)
@@ -1409,9 +1409,9 @@ function block_avx2() {
 }
 
 // Pointers for memoizing Data section symbols
-export let mutable k_xmm_ar_ptr: &Mem = any::zero()
+export let mutable k_xmm_ar_ptr: &Mem
 
-export let mutable bswap_shufb_ctl_ptr: &Mem = any::zero()
+export let mutable bswap_shufb_ctl_ptr: &Mem
 
 let k: [uint32] = [0x5A827999, 0x6ED9EBA1, 0x8F1BBCDC, 0xCA62C1D6]
 
@@ -1436,7 +1436,7 @@ export function k_xmm_ar_data() -> Mem {
     return k_xmm_ar
 }
 
-export let bswap_shufb_ctl_constants: [uint32; 8] = [0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f, 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f]
+export let bswap_shufb_ctl_constants = ([uint32; 8]) { 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f, 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f }
 
 export function bswap_shufb_ctl_data() -> Mem {
     if bswap_shufb_ctl_ptr != nil {

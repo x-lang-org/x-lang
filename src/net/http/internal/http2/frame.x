@@ -49,10 +49,7 @@ export const FRAME_CONTINUATION: FrameType = 0x9
 
 export const FRAME_PRIORITY_UPDATE: FrameType = 0x10
 
-let frame_names: [string; 17] = [
-    "DATA", "HEADERS", "PRIORITY", "RST_STREAM", "SETTINGS", "PUSH_PROMISE", "PING", "GOAWAY",
-    "WINDOW_UPDATE", "CONTINUATION", "", "", "", "", "", "", "PRIORITY_UPDATE"
-]
+let frame_names = ([string; 17]) { "DATA", "HEADERS", "PRIORITY", "RST_STREAM", "SETTINGS", "PUSH_PROMISE", "PING", "GOAWAY", "WINDOW_UPDATE", "CONTINUATION", "", "", "", "", "", "", "PRIORITY_UPDATE" }
 
 export function (t: FrameType).string() -> string {
     if t as integer < frame_names.length() {
@@ -116,12 +113,7 @@ let flag_name = {
 // might be 0).
 type FrameParser = (&FrameCache, FrameHeader, (string) -> unit, [byte]) -> (Frame, Error)
 
-let frame_parsers: [FrameParser; 17] = [
-    parse_data_frame, parse_headers_frame, parse_priority_frame, parse_rst_stream_frame,
-    parse_settings_frame, parse_push_promise, parse_ping_frame, parse_go_away_frame,
-    parse_window_update_frame, parse_continuation_frame, nil, nil, nil, nil, nil, nil,
-    parse_priority_update_frame
-]
+let frame_parsers = ([FrameParser; 17]) { parse_data_frame, parse_headers_frame, parse_priority_frame, parse_rst_stream_frame, parse_settings_frame, parse_push_promise, parse_ping_frame, parse_go_away_frame, parse_window_update_frame, parse_continuation_frame, nil, nil, nil, nil, nil, nil, parse_priority_update_frame }
 
 function type_frame_parser(t: FrameType) -> FrameParser {
     if t as integer < frame_parsers.length() {
@@ -241,7 +233,7 @@ function read_frame_header_inner(buf: [byte], r: io::Reader) -> (FrameHeader, Er
 // Frames are only valid until the next call to Framer.ReadFrame.
 export interface Frame {
     function header() -> FrameHeader
-    function invalidate()
+    private function invalidate()
 }
 
 // A Framer reads and writes Frames.
@@ -253,7 +245,7 @@ export struct Framer {
     last_header_stream: uint32,
     last_frame_type: FrameType,
     max_read_size: uint32,
-    header_buf: [byte; 9],
+    header_buf: [byte; FRAME_HEADER_LEN],
     get_read_buf: (uint32) -> [byte],
     read_buf: [byte],
     max_write_size: uint32,
@@ -273,14 +265,14 @@ export struct Framer {
     frame_cache: &FrameCache,
 }
 
-function (fr: &Framer).max_header_list_size() -> uint32 {
+function (fr: &Framer).max_header_list_size_inner() -> uint32 {
     if fr.max_header_list_size == 0 {
         return 16 << 20
     }
     return fr.max_header_list_size
 }
 
-function (fr: &Framer).max_header_value_count() -> integer {
+function (fr: &Framer).max_header_value_count_inner() -> integer {
     return fr.max_header_value_count
 }
 
@@ -1773,7 +1765,7 @@ function (mutable mh: &MetaHeadersFrame).check_pseudos() -> Error {
 }
 
 function (mutable fr: &Framer).max_header_string_len() -> integer {
-    let v = fr.max_header_list_size() as integer
+    let v = fr.max_header_list_size_inner() as integer
     if v < 0 {
         return 0
     }
@@ -1792,8 +1784,8 @@ function (mutable fr: &Framer).read_meta_frame(hf: &HeadersFrame) -> (Frame, Err
         remain_size: uint32,
         count: integer,
     }
-    let mutable headers = HeaderBudget { remain_size: fr.max_header_list_size() }
-    let mutable trailers = HeaderBudget { remain_size: fr.max_header_list_size() }
+    let mutable headers = HeaderBudget { remain_size: fr.max_header_list_size_inner() }
+    let mutable trailers = HeaderBudget { remain_size: fr.max_header_list_size_inner() }
     let mutable saw_regular: boolean = false
     let mutable invalid: Error = nil
     let mutable hdec = fr.read_meta_headers
@@ -1834,7 +1826,7 @@ function (mutable fr: &Framer).read_meta_frame(hf: &HeadersFrame) -> (Frame, Err
             size = hf.size()
         }
         {
-            let count_limit = fr.max_header_value_count()
+            let count_limit = fr.max_header_value_count_inner()
             if (count_limit > 0 and budget.count > count_limit) or size > budget.remain_size {
                 hdec.set_emit_enabled(false)
                 mh.truncated = true

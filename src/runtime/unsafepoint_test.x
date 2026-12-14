@@ -17,28 +17,31 @@ import strings
 import testing
 import unsafe
 
+//go:linkname set_global_pointer runtime.setGlobalPointer
 // This is the function we'll be testing.
 // It has a simple write barrier in it.
 function set_global_pointer() {
     global_pointer = nil
 }
 
-let mutable global_pointer: &integer = nil
+//go:linkname global_pointer runtime.globalPointer
+let mutable global_pointer: &integer
 
+//go:linkname test_unsafe_point runtime.TestUnsafePoint
 export function test_unsafe_point(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
         }
         _ => {
-            t.common.skipf("test not enabled for %s", runtime::GOARCH)
+            t.skipf("test not enabled for %s", runtime::GOARCH)
         }
     }
     let mutable f = runtime::func_for_pc(reflect::value_of(set_global_pointer).pointer())
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "objdump", "-s", "setGlobalPointer", os::args[0])
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("can't objdump %v:\n%s", err, out)
+        t.fatalf("can't objdump %v:\n%s", err, out)
     }
     let lines = strings::split(out as string, "\n")[1..]
     let mutable entry: uint64 = 0
@@ -48,7 +51,7 @@ export function test_unsafe_point(mutable t: &testing::T) {
     let mutable unsafe_count = 0
     for line in lines {
         line = strings::trim_space(line)
-        t.common.logf("%s", line)
+        t.logf("%s", line)
         let parts = strings::fields(line)
         if parts.length() < 4 {
             continue
@@ -58,19 +61,19 @@ export function test_unsafe_point(mutable t: &testing::T) {
         }
         let (pc, err) = strconv::parse_uint(parts[1][2..], 16, 64)
         if err != nil {
-            t.common.fatalf("can't parse pc %s: %v", parts[1], err)
+            t.fatalf("can't parse pc %s: %v", parts[1], err)
         }
         if entry == 0 {
             entry = pc
         }
         let unsafe = runtime::unsafe_point(f.entry() + ((pc - entry) as uintptr))
-        t.common.logf("unsafe: %v\n", unsafe)
+        t.logf("unsafe: %v\n", unsafe)
         instruction_count += 1
         if unsafe {
             unsafe_count += 1
         }
         if started_wb and not done_wb and not unsafe {
-            t.common.errorf("instruction %s must be marked unsafe, but isn't", parts[1])
+            t.errorf("instruction %s must be marked unsafe, but isn't", parts[1])
         }
         when runtime::GOARCH is {
             "arm64" => {
@@ -92,10 +95,10 @@ export function test_unsafe_point(mutable t: &testing::T) {
         }
     }
     if instruction_count == 0 {
-        t.common.errorf("no instructions")
+        t.errorf("no instructions")
     }
     if unsafe_count == instruction_count {
-        t.common.errorf("no interruptible instructions")
+        t.errorf("no interruptible instructions")
     }
 }
 
@@ -125,32 +128,34 @@ export function (self_recv: TailCallOuter).m() -> integer {
     return self_recv.tail_call_inner.m()
 }
 
+//go:linkname tail_call_value runtime.tailCallValue
 let mutable tail_call_value: TailCallInner = TailCallOuter { tail_call_inner: TailCallImpl {} }
 
+//go:linkname test_unsafe_point_tail_call runtime.TestUnsafePointTailCall
 export function test_unsafe_point_tail_call(mutable t: &testing::T) {
     when runtime::GOARCH is {
         "ppc64" | "ppc64le" => {
         }
         _ => {
-            t.common.skipf("test not enabled for %s", runtime::GOARCH)
+            t.skipf("test not enabled for %s", runtime::GOARCH)
         }
     }
     testenv::must_have_exec(t)
     {
         let got = tail_call_value.m()
         if got != 42 {
-            t.common.fatalf("tailCallValue.M() = %d, want 42", got)
+            t.fatalf("tailCallValue.M() = %d, want 42", got)
         }
     }
     let iface = (&tail_call_value) as unsafe::Pointer as &struct { tab: &abi::ITab, data: unsafe::Pointer }
     let mutable f = runtime::func_for_pc(iface.tab.fun[0])
     if f == nil {
-        t.common.fatal("no func for the tailCallOuter.M wrapper")
+        t.fatal("no func for the tailCallOuter.M wrapper")
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "objdump", "-s", "^" + regexp::quote_meta(f.name()) + "$", os::args[0])
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("can't objdump %v:\n%s", err, out)
+        t.fatalf("can't objdump %v:\n%s", err, out)
     }
     let mutable entry: uint64 = 0
     let mutable branches = 0
@@ -161,21 +166,21 @@ export function test_unsafe_point_tail_call(mutable t: &testing::T) {
         }
         let (pc, err) = strconv::parse_uint(parts[1][2..], 16, 64)
         if err != nil {
-            t.common.fatalf("can't parse pc %s: %v", parts[1], err)
+            t.fatalf("can't parse pc %s: %v", parts[1], err)
         }
         if entry == 0 {
             entry = pc
         }
-        t.common.logf("%s", strings::trim_space(line))
+        t.logf("%s", strings::trim_space(line))
         if parts[3] != "BR" or parts[4] != "(CTR)" {
             continue
         }
         branches += 1
         if not runtime::unsafe_point(f.entry() + ((pc - entry) as uintptr)) {
-            t.common.errorf("%s\n\tbranch through CTR must be marked unsafe, but isn't", strings::trim_space(line))
+            t.errorf("%s\n\tbranch through CTR must be marked unsafe, but isn't", strings::trim_space(line))
         }
     }
     if branches != 1 {
-        t.common.errorf("found %d branches through CTR in %s, want 1; output:\n%s", branches, f.name(), out)
+        t.errorf("found %d branches through CTR in %s, want 1; output:\n%s", branches, f.name(), out)
     }
 }

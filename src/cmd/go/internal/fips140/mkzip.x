@@ -31,7 +31,7 @@ import "golang.org/x/mod/module" as module_val
 import "golang.org/x/mod/semver"
 import "golang.org/x/mod/zip" as modzip
 
-let flag_branch = flag::string("b", "origin/master", "branch to use")
+let flag_branch = flag::string_val("b", "origin/master", "branch to use")
 
 function usage() {
     fmt::fprintf(os::stderr, "usage: go run mkzip.go [-b branch] vX.Y.Z\n")

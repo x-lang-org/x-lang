@@ -8,6 +8,7 @@ module pprof
 
 import errors
 import os
+import unsafe as _
 
 // ProfileBuilder.read_mapping reads /proc/self/maps and writes mappings to b.pb.
 // It saves the address ranges of the mappings in b.mem for use
@@ -20,6 +21,7 @@ function (mutable b: &ProfileBuilder).read_mapping() {
     }
 }
 
+//go:linkname read_main_module_mapping runtime/pprof.readMainModuleMapping
 function read_main_module_mapping() -> (uint64, uint64, string, string, Error) {
     return (0, 0, "", "", errors::new("not implemented"))
 }

@@ -16,14 +16,17 @@ import unicode.utf16
 import unicode.utf8
 import unsafe
 
-let mutable init_err: Error = nil
+//go:linkname init_err internal/poll.initErr
+let mutable init_err: Error
 
-let mutable io_sync: uint64 = 0
+//go:linkname io_sync internal/poll.ioSync
+let mutable io_sync: uint64
 
+//go:linkname ifs_handles_only internal/poll.ifsHandlesOnly
 // ifs_handles_only returns true if the system only has IFS handles for TCP sockets.
 // See https://support.microsoft.com/kb/2568167 for details.
 let ifs_handles_only = sync::once_value(function() -> boolean {
-    let mutable protos: [int32; 2] = [syscall::IPPROTO_TCP, 0]
+    let mutable protos = ([int32; 2]) { syscall::IPPROTO_TCP, 0 }
     let mutable buf: [syscall::WSAProtocolInfo; 32] = ([syscall::WSAProtocolInfo; 32])::zero()
     let mutable len = unsafe::sizeof(buf) as uint32
     let (n, err) = syscall::wsa_enum_protocols(&protos[0], &buf[0], &len)
@@ -42,6 +45,7 @@ let ifs_handles_only = sync::once_value(function() -> boolean {
     return true
 })
 
+//go:linkname can_skip_completion_port_on_success internal/poll.canSkipCompletionPortOnSuccess
 // can_skip_completion_port_on_success returns true if we use FILE_SKIP_COMPLETION_PORT_ON_SUCCESS for the given handle.
 // See https://support.microsoft.com/kb/2568167 for details.
 function can_skip_completion_port_on_success(h: syscall::Handle, is_socket: boolean) -> boolean {
@@ -59,6 +63,7 @@ function can_skip_completion_port_on_success(h: syscall::Handle, is_socket: bool
     return info.service_flags1 & syscall::XP1_IFS_HANDLES != 0
 }
 
+//go:linkname init_wsa internal/poll.InitWSA
 // init_wsa initiates the use of the Winsock DLL by the current process.
 // It is called from the net package at init time to avoid
 // loading ws2_32.dll when net is not used.
@@ -89,15 +94,18 @@ function (fd: &FD).overlapped(mutable o: &Operation) -> &syscall::Overlapped {
     return &o.o
 }
 
+//go:linkname new_wsa_buf internal/poll.newWsaBuf
 function new_wsa_buf(b: [byte]) -> &syscall::WSABuf {
     return &syscall::WSABuf { buf: unsafe::slice_data(b), len: b.length() as uint32 }
 }
 
+//go:linkname wsa_bufs_pool internal/poll.wsaBufsPool
 let mutable wsa_bufs_pool = sync::Pool { new: function() -> any {
     let mutable buf = ([syscall::WSABuf])::with_capacity(16)
     return &buf
 } }
 
+//go:linkname new_wsa_bufs internal/poll.newWSABufs
 function new_wsa_bufs(buf: &[[byte]]) -> &[syscall::WSABuf] {
     let mutable bufs_ptr = assert_as<&[syscall::WSABuf]>(wsa_bufs_pool.get())
     *bufs_ptr = (*bufs_ptr)[..<0]
@@ -117,6 +125,7 @@ function new_wsa_bufs(buf: &[[byte]]) -> &[syscall::WSABuf] {
     return bufs_ptr
 }
 
+//go:linkname free_wsa_bufs internal/poll.freeWSABufs
 function free_wsa_bufs(mutable bufs_ptr: &[syscall::WSABuf]) {
     let mutable bufs = *bufs_ptr
     for i in 0..<bufs.length() {
@@ -128,11 +137,13 @@ function free_wsa_bufs(mutable bufs_ptr: &[syscall::WSABuf]) {
     wsa_bufs_pool.put(bufs_ptr)
 }
 
+//go:linkname wsa_msg_pool internal/poll.wsaMsgPool
 // wsa_msg_pool is a pool of WSAMsg structures that can only hold a single WSABuf.
 let mutable wsa_msg_pool = sync::Pool { new: function() -> any {
     return &windows::WSAMsg { buffers: &syscall::WSABuf {}, buffer_count: 1 }
 } }
 
+//go:linkname new_wsa_msg internal/poll.newWSAMsg
 // new_wsa_msg creates a new WSAMsg with the provided parameters.
 // Use `free_wsa_msg` to free it.
 function new_wsa_msg(p: [byte], oob: [byte], flags: integer, mutable rsa: &WsaRsa) -> &windows::WSAMsg {
@@ -150,6 +161,7 @@ function new_wsa_msg(p: [byte], oob: [byte], flags: integer, mutable rsa: &WsaRs
     return msg
 }
 
+//go:linkname free_wsa_msg internal/poll.freeWSAMsg
 function free_wsa_msg(mutable msg: &windows::WSAMsg) {
     msg.name = nil
     msg.namelen = 0
@@ -168,10 +180,12 @@ struct WsaRsa {
     namelen: int32,
 }
 
+//go:linkname wsa_rsa_pool internal/poll.wsaRsaPool
 let mutable wsa_rsa_pool = sync::Pool { new: function() -> any {
     return &WsaRsa {}
 } }
 
+//go:linkname new_wsa_rsa internal/poll.newWSARsa
 function new_wsa_rsa() -> &WsaRsa {
     let mutable rsa = assert_as<&WsaRsa>(wsa_rsa_pool.get())
     rsa.name = syscall::RawSockaddrAny {}
@@ -179,6 +193,7 @@ function new_wsa_rsa() -> &WsaRsa {
     return rsa
 }
 
+//go:linkname operation_pool internal/poll.operationPool
 let mutable operation_pool = sync::Pool { new: function() -> any {
     return &Operation {}
 } }
@@ -362,7 +377,7 @@ export function (mutable fd: &FD).init(net: string, pollable: boolean) -> Error 
     if fd.keep_file_completion_modes {
         let mutable info = windows::FILE_IO_COMPLETION_NOTIFICATION_INFORMATION {}
         {
-            let err = windows::nt_query_information_file(fd.sysfd, &windows::IO_STATUS_BLOCK {}, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32, windows::FILE_IO_COMPLETION_NOTIFICATION_INFORMATION)
+            let err = windows::nt_query_information_file(fd.sysfd, &windows::IO_STATUS_BLOCK {}, (&info) as unsafe::Pointer, unsafe::sizeof(info) as uint32, windows::FILE_IO_COMPLETION_NOTIFICATION_INFORMATION_inner)
             if err != nil {
                 fd.wait_on_success = false
                 return nil
@@ -456,6 +471,7 @@ export function (mutable fd: &FD).close() -> Error {
 // See golang.org/issue/26923.
 const MAX_RW = 1 << 30
 
+//go:linkname pin_ptrs_from_buf internal/poll.pinPtrsFromBuf
 function pin_ptrs_from_buf(buf: [byte]) -> [any] {
     if buf.length() == 0 {
         return nil
@@ -529,6 +545,7 @@ export function (mutable fd: &FD).read(mutable buf: [byte]) -> (integer, Error) 
     return (n, err)
 }
 
+//go:linkname read_console internal/poll.ReadConsole
 export let read_console = syscall::read_console
 
 // FD.read_console reads utf16 characters from console File,
@@ -1171,7 +1188,7 @@ export function (mutable fd: &FD).fchmod(mode: uint32) -> Error {
     }
     let mutable du = windows::FILE_BASIC_INFO {}
     du.file_attributes = attrs
-    return windows::set_file_information_by_handle(fd.sysfd, windows::FILE_BASIC_INFO, (&du) as unsafe::Pointer, unsafe::sizeof(du) as uint32)
+    return windows::set_file_information_by_handle(fd.sysfd, windows::FILE_BASIC_INFO_inner, (&du) as unsafe::Pointer, unsafe::sizeof(du) as uint32)
 }
 
 // FD.fchdir wraps syscall.Fchdir.
@@ -1255,6 +1272,7 @@ export function (mutable fd: &FD).raw_write(f: (uintptr) -> boolean) -> Error {
     return syscall::EWINDOWS
 }
 
+//go:linkname sockaddr_inet4_to_raw internal/poll.sockaddrInet4ToRaw
 function sockaddr_inet4_to_raw(mutable rsa: &syscall::RawSockaddrAny, sa: &syscall::SockaddrInet4) -> int32 {
     *rsa = syscall::RawSockaddrAny {}
     let mutable raw = rsa as unsafe::Pointer as &syscall::RawSockaddrInet4
@@ -1266,6 +1284,7 @@ function sockaddr_inet4_to_raw(mutable rsa: &syscall::RawSockaddrAny, sa: &sysca
     return unsafe::sizeof(*raw) as int32
 }
 
+//go:linkname sockaddr_inet6_to_raw internal/poll.sockaddrInet6ToRaw
 function sockaddr_inet6_to_raw(mutable rsa: &syscall::RawSockaddrAny, sa: &syscall::SockaddrInet6) -> int32 {
     *rsa = syscall::RawSockaddrAny {}
     let mutable raw = rsa as unsafe::Pointer as &syscall::RawSockaddrInet6
@@ -1278,6 +1297,7 @@ function sockaddr_inet6_to_raw(mutable rsa: &syscall::RawSockaddrAny, sa: &sysca
     return unsafe::sizeof(*raw) as int32
 }
 
+//go:linkname raw_to_sockaddr_inet4 internal/poll.rawToSockaddrInet4
 function raw_to_sockaddr_inet4(rsa: &syscall::RawSockaddrAny, mutable sa: &syscall::SockaddrInet4) {
     let mutable pp = rsa as unsafe::Pointer as &syscall::RawSockaddrInet4
     let p = (&pp.port) as unsafe::Pointer as &[byte; 2]
@@ -1285,6 +1305,7 @@ function raw_to_sockaddr_inet4(rsa: &syscall::RawSockaddrAny, mutable sa: &sysca
     sa.addr = pp.addr
 }
 
+//go:linkname raw_to_sockaddr_inet6 internal/poll.rawToSockaddrInet6
 function raw_to_sockaddr_inet6(rsa: &syscall::RawSockaddrAny, mutable sa: &syscall::SockaddrInet6) {
     let mutable pp = rsa as unsafe::Pointer as &syscall::RawSockaddrInet6
     let p = (&pp.port) as unsafe::Pointer as &[byte; 2]
@@ -1293,6 +1314,7 @@ function raw_to_sockaddr_inet6(rsa: &syscall::RawSockaddrAny, mutable sa: &sysca
     sa.addr = pp.addr
 }
 
+//go:linkname sockaddr_to_raw internal/poll.sockaddrToRaw
 function sockaddr_to_raw(rsa: &syscall::RawSockaddrAny, sa: syscall::Sockaddr) -> (int32, Error) {
     when sa is {
         &syscall::SockaddrInet4 as sa => {
@@ -1488,6 +1510,7 @@ export function (mutable fd: &FD).write_msg_inet6(p: [byte], oob: [byte], sa: &s
     return (n, msg.control.len as integer, err)
 }
 
+//go:linkname dup_close_on_exec internal/poll.DupCloseOnExec
 export function dup_close_on_exec(fd: integer) -> (integer, string, Error) {
     let (proc, err) = syscall::get_current_process()
     if err != nil {

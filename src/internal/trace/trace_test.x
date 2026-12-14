@@ -40,7 +40,7 @@ export function test_trace_annotations(t: &testing::T) {
         ]
         let (mutable r, err) = trace::new_reader(bytes::new_reader(tb))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         loop {
             let (ev, err) = r.read_event()
@@ -48,7 +48,7 @@ export function test_trace_annotations(t: &testing::T) {
                 break
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for (i, want_ev) in want {
                 if want_ev.kind != ev.kind() {
@@ -78,7 +78,7 @@ export function test_trace_annotations(t: &testing::T) {
         }
         if want.length() != 0 {
             for ev in want {
-                t.common.errorf("no match for %s TaskID=%d Args=%#v", ev.kind, ev.task, ev.args)
+                t.errorf("no match for %s TaskID=%d Args=%#v", ev.kind, ev.task, ev.args)
             }
         }
     })
@@ -92,7 +92,7 @@ export function test_trace_cgo_callback(mutable t: &testing::T) {
     testenv::must_have_cgo(t)
     when runtime::GOOS is {
         "plan9" | "windows" => {
-            t.common.skipf("cgo callback test requires pthreads and is not supported on %s", runtime::GOOS)
+            t.skipf("cgo callback test requires pthreads and is not supported on %s", runtime::GOOS)
         }
     }
     test_trace_prog(t, "cgo-callback.go", nil)
@@ -108,7 +108,7 @@ export function test_trace_cpu_profile(t: &testing::T) {
             let mutable samples: integer = 0
             let (_, err) = fmt::sscanf(scanner.text(), "%s\t%d", &stack, &samples)
             if err != nil {
-                t.common.fatalf("failed to parse CPU profile summary in stderr: %s\n\tfull:\n%s", scanner.text(), stderr)
+                t.fatalf("failed to parse CPU profile summary in stderr: %s\n\tfull:\n%s", scanner.text(), stderr)
             }
             pprof_stacks[stack] = samples
             pprof_samples += samples
@@ -116,18 +116,18 @@ export function test_trace_cpu_profile(t: &testing::T) {
         {
             let err = scanner.err()
             if err != nil {
-                t.common.fatalf("failed to parse CPU profile summary in stderr: %v", err)
+                t.fatalf("failed to parse CPU profile summary in stderr: %v", err)
             }
         }
         if pprof_samples == 0 {
-            t.common.skip("CPU profile did not include any samples while tracing was active")
+            t.skip("CPU profile did not include any samples while tracing was active")
         }
         let mutable total_trace_samples = 0
         let mutable trace_samples = 0
         let mutable trace_stacks = ({string: integer})::new()
         let (mutable r, err) = trace::new_reader(bytes::new_reader(tb))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         let mutable hog_region: &trace::Event = nil
         let mutable hog_region_closed: boolean = false
@@ -137,7 +137,7 @@ export function test_trace_cpu_profile(t: &testing::T) {
                 break
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if ev.kind() == trace::EVENT_REGION_BEGIN and ev.region().type == "cpuHogger" {
                 hog_region = &ev
@@ -161,39 +161,39 @@ export function test_trace_cpu_profile(t: &testing::T) {
             }
         }
         if hog_region == nil {
-            t.common.fatalf("execution trace did not identify cpuHogger goroutine")
+            t.fatalf("execution trace did not identify cpuHogger goroutine")
         } else if not hog_region_closed {
-            t.common.fatalf("execution trace did not close cpuHogger region")
+            t.fatalf("execution trace did not close cpuHogger region")
         }
         let overflowed = total_trace_samples >= 1900
         if trace_samples < pprof_samples {
-            t.common.logf("execution trace did not include all CPU profile samples; %d in profile, %d in trace", pprof_samples, trace_samples)
+            t.logf("execution trace did not include all CPU profile samples; %d in profile, %d in trace", pprof_samples, trace_samples)
             if not overflowed {
-                t.common.fail()
+                t.fail()
             }
         }
         for (stack, trace_samples) in trace_stacks {
             let pprof_samples = pprof_stacks[stack]
             pprof_stacks.remove(stack)
             if trace_samples < pprof_samples {
-                t.common.logf("execution trace did not include all CPU profile samples for stack %q; %d in profile, %d in trace", stack, pprof_samples, trace_samples)
+                t.logf("execution trace did not include all CPU profile samples for stack %q; %d in profile, %d in trace", stack, pprof_samples, trace_samples)
                 if not overflowed {
-                    t.common.fail()
+                    t.fail()
                 }
             }
         }
         for (stack, pprof_samples) in pprof_stacks {
-            t.common.logf("CPU profile included %d samples at stack %q not present in execution trace", pprof_samples, stack)
+            t.logf("CPU profile included %d samples at stack %q not present in execution trace", pprof_samples, stack)
             if not overflowed {
-                t.common.fail()
+                t.fail()
             }
         }
-        if t.common.failed() {
-            t.common.logf("execution trace CPU samples:")
+        if t.failed() {
+            t.logf("execution trace CPU samples:")
             for (stack, samples) in trace_stacks {
-                t.common.logf("%d: %q", samples, stack)
+                t.logf("%d: %q", samples, stack)
             }
-            t.common.logf("CPU profile:\n%s", stderr)
+            t.logf("CPU profile:\n%s", stderr)
         }
     })
 }
@@ -208,7 +208,7 @@ export function test_trace_futile_wakeup(t: &testing::T) {
         let mutable seen_special_goroutines = false
         let (mutable r, err) = trace::new_reader(bytes::new_reader(tb))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         loop {
             let (ev, err) = r.read_event()
@@ -216,7 +216,7 @@ export function test_trace_futile_wakeup(t: &testing::T) {
                 break
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if ev.kind() == trace::EVENT_REGION_BEGIN and ev.region().type == "special" {
                 seen_special_goroutines = true
@@ -262,7 +262,7 @@ export function test_trace_futile_wakeup(t: &testing::T) {
                 }
                 RUNNING => {
                     if new == trace::GO_WAITING {
-                        t.common.fatalf("found futile wakeup on goroutine %d", id)
+                        t.fatalf("found futile wakeup on goroutine %d", id)
                     } else {
                         state = ENTERED
                     }
@@ -271,7 +271,7 @@ export function test_trace_futile_wakeup(t: &testing::T) {
             gs[id] = state
         }
         if not seen_special_goroutines {
-            t.common.fatal("did not see a goroutine in a the region 'special'")
+            t.fatal("did not see a goroutine in a the region 'special'")
         }
     })
 }
@@ -362,7 +362,7 @@ export function test_trace_stacks(t: &testing::T) {
         }
         let (mutable r, err) = trace::new_reader(bytes::new_reader(tb))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         loop {
             let (ev, err) = r.read_event()
@@ -370,7 +370,7 @@ export function test_trace_stacks(t: &testing::T) {
                 break
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             for (i, want_ev) in want {
                 if want_ev.kind != ev.kind() {
@@ -408,7 +408,7 @@ export function test_trace_stacks(t: &testing::T) {
         }
         if want.length() != 0 {
             for ev in want {
-                t.common.errorf("no match for %s Match=%s Stack=%#v", ev.kind, ev.match, ev.frames)
+                t.errorf("no match for %s Match=%s Stack=%#v", ev.kind, ev.match, ev.frames)
             }
         }
     })
@@ -417,7 +417,7 @@ export function test_trace_stacks(t: &testing::T) {
 export function test_trace_stress(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" | "wasip1" => {
-            t.common.skip("no os.Pipe on " + runtime::GOOS)
+            t.skip("no os.Pipe on " + runtime::GOOS)
         }
     }
     test_trace_prog(t, "stress.go", check_reader_determinism)
@@ -426,7 +426,7 @@ export function test_trace_stress(mutable t: &testing::T) {
 export function test_trace_stress_start_stop(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" | "wasip1" => {
-            t.common.skip("no os.Pipe on " + runtime::GOOS)
+            t.skip("no os.Pipe on " + runtime::GOOS)
         }
     }
     test_trace_prog(t, "stress-start-stop.go", nil)
@@ -443,7 +443,7 @@ export function test_trace_wait_on_pipe(mutable t: &testing::T) {
             return
         }
     }
-    t.common.skip("no applicable syscall.Pipe on " + runtime::GOOS)
+    t.skip("no applicable syscall.Pipe on " + runtime::GOOS)
 }
 
 export function test_trace_iter_pull(t: &testing::T) {
@@ -455,7 +455,7 @@ function check_reader_determinism(mutable t: &testing::T, tb: [byte], _: [byte],
         let mutable evs: [trace::Event] = nil
         let (mutable r, err) = trace::new_reader(bytes::new_reader(tb))
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         loop {
             let (ev, err) = r.read_event()
@@ -463,7 +463,7 @@ function check_reader_determinism(mutable t: &testing::T, tb: [byte], _: [byte],
                 break
             }
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             evs = evs.appending(ev)
         }
@@ -475,7 +475,7 @@ function check_reader_determinism(mutable t: &testing::T, tb: [byte], _: [byte],
         let l1 = evs1.length()
         let l2 = evs2.length()
         if l1 != l2 {
-            t.common.fatalf("re-reading trace gives different event count (%d != %d)", l1, l2)
+            t.fatalf("re-reading trace gives different event count (%d != %d)", l1, l2)
         }
     }
     for (i, ev1) in evs1 {
@@ -484,7 +484,7 @@ function check_reader_determinism(mutable t: &testing::T, tb: [byte], _: [byte],
             let s1 = ev1.string()
             let s2 = ev2.string()
             if s1 != s2 {
-                t.common.errorf("re-reading trace gives different event %d:\n%s\n%s\n", i, s1, s2)
+                t.errorf("re-reading trace gives different event %d:\n%s\n%s\n", i, s1, s2)
                 break
             }
         }
@@ -496,21 +496,21 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
     let on_builder = testenv::builder() != ""
     let on_old_builder = not strings::contains(testenv::builder(), "gotip") and not strings::contains(testenv::builder(), "go1")
     if prog_name == "cgo-callback.go" and on_builder and not on_old_builder and runtime::GOOS == "freebsd" and runtime::GOARCH == "amd64" and race::ENABLED {
-        t.common.skip("test fails on freebsd-amd64-race in LUCI; see go.dev/issue/71556")
+        t.skip("test fails on freebsd-amd64-race in LUCI; see go.dev/issue/71556")
     }
     let test_path = filepath::join("./testdata/testprog", prog_name)
     let test_name = prog_name
     let run_test = function(mutable t: &testing::T, stress: boolean, extra_godebug: string) {
         let (mutable bin_file, mutable err) = os::create_temp("", prog_name)
         if err != nil {
-            t.common.fatalf("failed to create temporary output file: %v", err)
+            t.fatalf("failed to create temporary output file: %v", err)
         }
         let bin = bin_file.name()
         bin_file.close()
-        t.common.cleanup(function() {
+        t.cleanup(function() {
             os::remove(bin)
         })
-        let mutable build_cmd = testenv::command_context(t, t.common.context(), testenv::go_tool_path(t), "build", "-o", bin)
+        let mutable build_cmd = testenv::command_context(t, t.context(), testenv::go_tool_path(t), "build", "-o", bin)
         if race::ENABLED {
             build_cmd.args = build_cmd.args.appending("-race")
         }
@@ -518,9 +518,9 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
         let mutable build_output: [byte] = nil
         (build_output, err) = build_cmd.combined_output()
         if err != nil {
-            t.common.fatalf("failed to build %s: %v: output:\n%s", test_path, err, build_output)
+            t.fatalf("failed to build %s: %v: output:\n%s", test_path, err, build_output)
         }
-        let mutable cmd = testenv::command_context(t, t.common.context(), bin)
+        let mutable cmd = testenv::command_context(t, t.context(), bin)
         let mutable godebug = "tracecheckstackownership=1"
         if stress {
             godebug += ",traceadvanceperiod=0"
@@ -543,9 +543,9 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
             let err = cmd.run()
             if err != nil {
                 if err_buf.len() != 0 {
-                    t.common.logf("stderr: %s", err_buf.bytes() as string)
+                    t.logf("stderr: %s", err_buf.bytes() as string)
                 }
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let tb = trace_buf.bytes()
@@ -555,10 +555,10 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
             v.skip_clock_snapshot_checks()
         }
         test_reader(t, bytes::new_reader(tb), v, testtrace::expect_success())
-        if not t.common.failed() and extra != nil {
+        if not t.failed() and extra != nil {
             extra(t, tb, err_buf.bytes(), godebug)
         }
-        if t.common.failed() or *dump_traces {
+        if t.failed() or *dump_traces {
             let suffix = function(stress: boolean) -> string {
                 if stress {
                     return "stress"
@@ -573,22 +573,22 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
     })
     t.run("AsyncPreemptOff", function(mutable t: &testing::T) {
         if testing::short() and runtime::num_cpu() < 2 {
-            t.common.skip("skipping trace async preempt off tests in short mode")
+            t.skip("skipping trace async preempt off tests in short mode")
         }
         run_test(t, false, "asyncpreemptoff=1")
     })
     t.run("Stress", function(mutable t: &testing::T) {
         if testing::short() {
-            t.common.skip("skipping trace stress tests in short mode")
+            t.skip("skipping trace stress tests in short mode")
         }
         run_test(t, true, "")
     })
     t.run("AllocFree", function(mutable t: &testing::T) {
         if not (*alloc_free) {
-            t.common.skip("skipping trace alloc/free tests by default; too flaky (see go.dev/issue/70838)")
+            t.skip("skipping trace alloc/free tests by default; too flaky (see go.dev/issue/70838)")
         }
         if testing::short() {
-            t.common.skip("skipping trace alloc/free tests in short mode")
+            t.skip("skipping trace alloc/free tests in short mode")
         }
         run_test(t, false, "traceallocfree=1")
     })

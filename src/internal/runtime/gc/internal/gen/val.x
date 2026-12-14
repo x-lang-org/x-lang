@@ -7,14 +7,15 @@ module gen
 
 import sync
 import io
+import unsafe as _
 
 export interface Value {
-    function kind() -> &Kind
-    function get_op() -> &Op
+    private function kind() -> &Kind
+    private function get_op() -> &Op
 }
 
 export interface Word extends Value {
-    function is_word()
+    private function is_word()
 }
 
 // Wrap is an unfortunate necessity so that we can pass Value types around as
@@ -23,7 +24,7 @@ export interface Word extends Value {
 // but that needs to have a non-pointer receiver to satisfy the interface and
 // then it can't mutate the Value.
 interface Wrap<T: Value> extends Value {
-    function wrap(x: &Op) -> T
+    private function wrap(x: &Op) -> T
 }
 
 struct Kind {
@@ -55,6 +56,7 @@ function (self_recv: Void).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 
+//go:linkname void_kind internal/runtime/gc/internal/gen.voidKind
 let void_kind = &Kind { typ: "void", reg: REG_CLASS_NONE }
 
 function (Void).kind() -> &Kind {
@@ -65,30 +67,31 @@ export struct Ptr<T: Value> {
     val_gp: ValGP,
 }
 
-export function (self_recv: Ptr<T>).string<T: Value>() -> string {
+export function (self_recv: Ptr<T>).string() -> string {
     return self_recv.val_gp.val_any.op.string()
 }
 
-function (self_recv: Ptr<T>).equal_no_name<T: Value>(o2: &Op) -> boolean {
+function (self_recv: Ptr<T>).equal_no_name(o2: &Op) -> boolean {
     return self_recv.val_gp.val_any.op.equal_no_name(o2)
 }
 
-function (self_recv: Ptr<T>).get_op<T: Value>() -> &Op {
+function (self_recv: Ptr<T>).get_op() -> &Op {
     return self_recv.val_gp.val_any.get_op()
 }
 
-function (self_recv: &Ptr<T>).init_op<T: Value>(x: &Op) {
+function (self_recv: &Ptr<T>).init_op(x: &Op) {
     self_recv.val_gp.val_any.init_op(x)
 }
 
-function (self_recv: Ptr<T>).is_word<T: Value>() {
+function (self_recv: Ptr<T>).is_word() {
     self_recv.val_gp.is_word()
 }
 
-function (self_recv: Ptr<T>).write<T: Value>(w: io::Writer) {
+function (self_recv: Ptr<T>).write(w: io::Writer) {
     self_recv.val_gp.val_any.op.write(w)
 }
 
+//go:linkname ptr_kinds internal/runtime/gc/internal/gen.ptrKinds
 let mutable ptr_kinds = sync::Map {}
 
 function (Ptr<T>).kind() -> &Kind {
@@ -134,23 +137,23 @@ export struct Array<T: Value> {
     val_any: ValAny,
 }
 
-export function (self_recv: Array<T>).string<T: Value>() -> string {
+export function (self_recv: Array<T>).string() -> string {
     return self_recv.val_any.op.string()
 }
 
-function (self_recv: Array<T>).equal_no_name<T: Value>(o2: &Op) -> boolean {
+function (self_recv: Array<T>).equal_no_name(o2: &Op) -> boolean {
     return self_recv.val_any.op.equal_no_name(o2)
 }
 
-function (self_recv: Array<T>).get_op<T: Value>() -> &Op {
+function (self_recv: Array<T>).get_op() -> &Op {
     return self_recv.val_any.get_op()
 }
 
-function (self_recv: &Array<T>).init_op<T: Value>(x: &Op) {
+function (self_recv: &Array<T>).init_op(x: &Op) {
     self_recv.val_any.init_op(x)
 }
 
-function (self_recv: Array<T>).write<T: Value>(w: io::Writer) {
+function (self_recv: Array<T>).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 

@@ -25,7 +25,7 @@ export function benchmark_search_ints(mutable b: &testing::B) {
     {
         let r = token::search_ints(data, X)
         if r != X {
-            b.common.errorf("got index = %d; want %d", r, X)
+            b.errorf("got index = %d; want %d", r, X)
         }
     }
     b.reset_timer()
@@ -39,17 +39,17 @@ export function benchmark_search_ints(mutable b: &testing::B) {
 }
 
 export function benchmark_file_set_position(mutable b: &testing::B) {
-    let mutable rng = rand::new(rand::new_pcg(rand::uint64(), rand::uint64()))
+    let mutable rng = rand::new(rand::new_pcg(rand::uint64_val(), rand::uint64_val()))
     let mutable net_http_fset = token::new_file_set()
     let (pkg, err) = build::default.import("net/http", "", 0)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     for filename in pkg.go_files {
         filename = filepath::join(pkg.dir, filename)
         let (fi, err) = os::stat(filename)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         net_http_fset.add_file(filename, -1, fi.size() as integer)
     }
@@ -62,7 +62,8 @@ export function benchmark_file_set_position(mutable b: &testing::B) {
     })
     b.run("file", function(mutable b: &testing::B) {
         let mutable file: &token::File = nil
-        for file in net_http_fset.iterate {
+        for _range_k in net_http_fset.iterate {
+            file = _range_k
             break
         }
         let base = file.base()
@@ -85,7 +86,7 @@ export function benchmark_file_set_position(mutable b: &testing::B) {
 }
 
 export function benchmark_file_set_add_existing_files(mutable b: &testing::B) {
-    let rng = rand::new(rand::new_pcg(rand::uint64(), rand::uint64()))
+    let rng = rand::new(rand::new_pcg(rand::uint64_val(), rand::uint64_val()))
     let mutable fset = token::new_file_set()
     let mutable files: [&token::File] = nil
     for _ in 0..<25000 {

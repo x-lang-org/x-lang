@@ -26,7 +26,7 @@ function _() {
 
 const ADDR_TYPE_NAME = "TYPE_NONETYPE_BRANCHTYPE_TEXTSIZETYPE_MEMTYPE_CONSTTYPE_FCONSTTYPE_SCONSTTYPE_REGTYPE_ADDRTYPE_SHIFTTYPE_REGREGTYPE_REGREG2TYPE_INDIRTYPE_REGLISTTYPE_SPECIAL"
 
-let addr_type_index: [byte; 16] = [0, 9, 20, 33, 41, 51, 62, 73, 81, 90, 100, 111, 123, 133, 145, 157]
+let addr_type_index = ([byte; 16]) { 0, 9, 20, 33, 41, 51, 62, 73, 81, 90, 100, 111, 123, 133, 145, 157 }
 
 export function (i: AddrType).string() -> string {
     let idx = (i as integer) - 0

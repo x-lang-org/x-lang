@@ -25,20 +25,20 @@ export function test_chunk(mutable t: &testing::T) {
         let g = b.string()
         let e = "7\r\nhello, \r\n17\r\nworld! 0123456789abcdef\r\n0\r\n"
         if g != e {
-            t.common.fatalf("chunk writer wrote %q; want %q", g, e)
+            t.fatalf("chunk writer wrote %q; want %q", g, e)
         }
     }
     let r = new_chunked_reader(&b)
     let (data, err) = io::read_all(r)
     if err != nil {
-        t.common.logf("data: \"%s\"", data)
-        t.common.fatalf("ReadAll from reader: %v", err)
+        t.logf("data: \"%s\"", data)
+        t.fatalf("ReadAll from reader: %v", err)
     }
     {
         let g = data as string
         let e = CHUNK1 + CHUNK2
         if g != e {
-            t.common.errorf("chunk reader read %q; want %q", g, e)
+            t.errorf("chunk reader read %q; want %q", g, e)
         }
     }
 }
@@ -54,11 +54,11 @@ export function test_chunk_read_multiple(mutable t: &testing::T) {
         let mutable buf = ([byte])::with_length(10)
         let (n, err) = r.read(buf)
         if n != 6 or err != io::eof {
-            t.common.errorf("Read = %d, %v; want 6, EOF", n, err)
+            t.errorf("Read = %d, %v; want 6, EOF", n, err)
         }
         buf = buf[..<n]
         if buf as string != "foobar" {
-            t.common.errorf("Read = %q; want %q", buf, "foobar")
+            t.errorf("Read = %q; want %q", buf, "foobar")
         }
     }
     {
@@ -77,15 +77,15 @@ export function test_chunk_read_multiple(mutable t: &testing::T) {
         let mutable buf = ([byte])::with_length(FILL_BUF_CHUNK.length() + SHORT_CHUNK.length())
         let (mutable n, mutable err) = r.read(buf)
         if n != FILL_BUF_CHUNK.length() or err != nil {
-            t.common.errorf("Read = %d, %v; want %d, nil", n, err, FILL_BUF_CHUNK.length())
+            t.errorf("Read = %d, %v; want %d, nil", n, err, FILL_BUF_CHUNK.length())
         }
         buf = buf[..<n]
         if buf as string != FILL_BUF_CHUNK {
-            t.common.errorf("Read = %q; want %q", buf, FILL_BUF_CHUNK)
+            t.errorf("Read = %q; want %q", buf, FILL_BUF_CHUNK)
         }
         (n, err) = r.read(buf)
         if n != SHORT_CHUNK.length() or err != io::eof {
-            t.common.errorf("Read = %d, %v; want %d, EOF", n, err, SHORT_CHUNK.length())
+            t.errorf("Read = %d, %v; want %d, EOF", n, err, SHORT_CHUNK.length())
         }
     }
     {
@@ -93,17 +93,17 @@ export function test_chunk_read_multiple(mutable t: &testing::T) {
         let buf = ([byte])::with_length(3)
         let (n, err) = r.read(buf)
         if n != 3 or err != io::eof {
-            t.common.errorf("Read = %d, %v; want 3, EOF", n, err)
+            t.errorf("Read = %d, %v; want 3, EOF", n, err)
         }
         if buf as string != "foo" {
-            t.common.errorf("buf = %q; want foo", buf)
+            t.errorf("buf = %q; want foo", buf)
         }
     }
 }
 
 export function test_chunk_reader_allocs(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let mutable buf = bytes::Buffer {}
     let w = new_chunked_writer(&buf)
@@ -123,14 +123,14 @@ export function test_chunk_reader_allocs(mutable t: &testing::T) {
         let r = new_chunked_reader(bufr)
         let (n, err) = io::read_full(r, read_buf)
         if n != read_buf.length() - 1 {
-            t.common.fatalf("read %d bytes; want %d", n, read_buf.length() - 1)
+            t.fatalf("read %d bytes; want %d", n, read_buf.length() - 1)
         }
         if err != io::err_unexpected_eof {
-            t.common.fatalf("read error = %v; want ErrUnexpectedEOF", err)
+            t.fatalf("read error = %v; want ErrUnexpectedEOF", err)
         }
     })
     if mallocs > 1.5 {
-        t.common.errorf("mallocs = %v; want 1", mallocs)
+        t.errorf("mallocs = %v; want 1", mallocs)
     }
 }
 
@@ -162,11 +162,11 @@ export function test_parse_hex_uint(mutable t: &testing::T) {
         let (got, err) = parse_hex_uint(tt.in as [byte])
         if tt.want_err != "" {
             if not strings::contains(fmt::sprint(err), tt.want_err) {
-                t.common.errorf("parseHexUint(%q) = %v, %v; want error %q", tt.in, got, err, tt.want_err)
+                t.errorf("parseHexUint(%q) = %v, %v; want error %q", tt.in, got, err, tt.want_err)
             }
         } else {
             if err != nil or got != tt.want {
-                t.common.errorf("parseHexUint(%q) = %v, %v; want %v", tt.in, got, err, tt.want)
+                t.errorf("parseHexUint(%q) = %v, %v; want %v", tt.in, got, err, tt.want)
             }
         }
     }
@@ -176,13 +176,13 @@ export function test_chunk_reading_ignores_extensions(mutable t: &testing::T) {
     let in = "7;ext=\"some quoted string\"\r\n" + "hello, \r\n" + "17;someext\r\n" + "world! 0123456789abcdef\r\n" + "0;someextension=sometoken\r\n"
     let (data, err) = io::read_all(new_chunked_reader(strings::new_reader(in)))
     if err != nil {
-        t.common.fatalf("ReadAll = %q, %v", data, err)
+        t.fatalf("ReadAll = %q, %v", data, err)
     }
     {
         let g = data as string
         let e = "hello, world! 0123456789abcdef"
         if g != e {
-            t.common.errorf("read %q; want %q", g, e)
+            t.errorf("read %q; want %q", g, e)
         }
     }
 }
@@ -198,11 +198,11 @@ export function test_chunk_read_partial(mutable t: &testing::T) {
     let read_buf = ([byte])::with_length(7)
     let (n, mutable err) = cr.read(read_buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = "1234567"
     if n != 7 or read_buf as string != want {
-        t.common.fatalf("Read: %v %q; want %d, %q", n, read_buf[..<n], want.length(), want)
+        t.fatalf("Read: %v %q; want %d, %q", n, read_buf[..<n], want.length(), want)
     }
     concurrently { function() {
         pw.write("xx" as [byte])
@@ -211,7 +211,7 @@ export function test_chunk_read_partial(mutable t: &testing::T) {
     {
         let got = fmt::sprint(err)
         if not strings::contains(got, "malformed") {
-            t.common.fatalf("second read = %v; want malformed error", err)
+            t.fatalf("second read = %v; want malformed error", err)
         }
     }
 }
@@ -227,7 +227,7 @@ export function test_incomplete_chunk(mutable t: &testing::T) {
             {
                 let (_, err) = io::read_all(r)
                 if err != io::err_unexpected_eof {
-                    t.common.errorf("expected io.ErrUnexpectedEOF for %q, got %v", incomplete, err)
+                    t.errorf("expected io.ErrUnexpectedEOF for %q, got %v", incomplete, err)
                 }
             }
             i += 1
@@ -237,7 +237,7 @@ export function test_incomplete_chunk(mutable t: &testing::T) {
     {
         let (_, err) = io::read_all(r)
         if err != nil {
-            t.common.errorf("unexpected error for %q: %v", VALID, err)
+            t.errorf("unexpected error for %q: %v", VALID, err)
         }
     }
 }
@@ -248,7 +248,7 @@ export function test_chunk_end_read_error(mutable t: &testing::T) {
     {
         let (_, err) = io::read_all(r)
         if err != read_err {
-            t.common.errorf("expected %v, got %v", read_err, err)
+            t.errorf("expected %v, got %v", read_err, err)
         }
     }
 }
@@ -272,7 +272,7 @@ export function test_chunk_reader_too_much_overhead(mutable t: &testing::T) {
     } })
     let (_, err) = io::read_all(r)
     if err == nil {
-        t.common.fatalf("successfully read body with excessive overhead; want error")
+        t.fatalf("successfully read body with excessive overhead; want error")
     }
 }
 
@@ -287,10 +287,10 @@ export function test_chunk_reader_byte_at_a_time(mutable t: &testing::T) {
     } })
     let (got, err) = io::read_all(r)
     if err != nil {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
     if got.length() != BODYLEN {
-        t.common.errorf("read %v bytes, want %v", got.length(), BODYLEN)
+        t.errorf("read %v bytes, want %v", got.length(), BODYLEN)
     }
 }
 
@@ -300,7 +300,7 @@ export function test_chunk_invalid_inputs(mutable t: &testing::T) {
             let r = new_chunked_reader(strings::new_reader(test.b))
             let (got, err) = io::read_all(r)
             if err == nil {
-                t.common.fatalf("unexpectedly parsed invalid chunked data:\n%q", got)
+                t.fatalf("unexpectedly parsed invalid chunked data:\n%q", got)
             }
         })
     }

@@ -7,8 +7,10 @@ module ssa
 
 import internal.goarch
 import slices
+import unsafe as _
 
-let truth_table_values: [uint8; 3] = [0b1111_0000, 0b1100_1100, 0b1010_1010]
+//go:linkname truth_table_values cmd/compile/internal/ssa.truthTableValues
+let truth_table_values: [uint8; 3] = ([uint8; 3]) { 0b1111_0000, 0b1100_1100, 0b1010_1010 }
 
 export function (slop: SIMDLogicalOP).string() -> string {
     if slop == SLO_INTERIOR {
@@ -38,6 +40,7 @@ export function (slop: SIMDLogicalOP).string() -> string {
     return "wrong"
 }
 
+//go:linkname rewrite_tern cmd/compile/internal/ssa.rewriteTern
 function rewrite_tern(mutable f: &Func) {
     if f.max_cpu_features == CPU_NONE {
         return
@@ -169,7 +172,7 @@ function rewrite_tern(mutable f: &Func) {
     rewrite = function(v: &Value) -> [&Value; 3] {
         let slo = bool_expr_trees[v]
         if slo == SLO_INTERIOR {
-            return [v, nil, nil]
+            return ([&Value; 3]) { v, nil, nil }
         }
         let mutable vars: [&Value; 3] = ([&Value; 3])::zero()
         let has_feature = v.block.cp_ufeatures.has_feature(CP_UAVX512)
@@ -178,7 +181,7 @@ function rewrite_tern(mutable f: &Func) {
             if not has_feature {
                 if vars[2] != nil {
                     replace(v.args[0], vars)
-                    return [v, nil, nil]
+                    return ([&Value; 3]) { v, nil, nil }
                 }
                 return vars
             }
@@ -201,20 +204,20 @@ function rewrite_tern(mutable f: &Func) {
                 }
                 if vars0[2] == nil {
                     if vars1[2] == nil {
-                        return [a0, a1, nil]
+                        return ([&Value; 3]) { a0, a1, nil }
                     } else {
                         vars = add_one(vars0, a1)
                     }
                 } else if vars1[2] == nil {
                     vars = add_one(vars1, a0)
                 } else if not ok {
-                    return [a0, a1, nil]
+                    return ([&Value; 3]) { a0, a1, nil }
                 }
             }
         }
         if slo & SLO_INTERIOR == 0 and vars[2] != nil and has_feature {
             replace(v, vars)
-            return [v, nil, nil]
+            return ([&Value; 3]) { v, nil, nil }
         }
         return vars
     }

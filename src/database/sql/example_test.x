@@ -12,9 +12,9 @@ import log
 import strings
 import time
 
-let mutable ctx: context::Context = nil
+let mutable ctx: context::Context
 
-let mutable db: &sql::DB = nil
+let mutable db: &sql::DB
 
 export function example_db_query_context() {
     let age = 27
@@ -124,11 +124,11 @@ export function example_db_query_multiple_result_sets() {
 }
 
 export function example_db_ping_context() {
-    let (ctx, cancel) = context::with_timeout(ctx, 1 * time::SECOND)
+    let (ctx_1, cancel) = context::with_timeout(ctx, 1 * time::SECOND)
     defer cancel()
     let mutable status = "up"
     {
-        let err = db.ping_context(ctx)
+        let err = db.ping_context(ctx_1)
         if err != nil {
             status = "down"
         }

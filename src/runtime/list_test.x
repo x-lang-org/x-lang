@@ -15,10 +15,12 @@ struct ListedVal {
     b_node: runtime::ListNode,
 }
 
+//go:linkname new_listed_val runtime.newListedVal
 function new_listed_val(v: integer) -> &ListedVal {
     return &ListedVal { val: v }
 }
 
+//go:linkname test_list_push runtime.TestListPush
 export function test_list_push(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -31,44 +33,46 @@ export function test_list_push(mutable t: &testing::T) {
     let mutable p = head_a.pop()
     let mutable v = p as &ListedVal
     if v == nil {
-        t.common.fatalf("pop got nil want 3")
+        t.fatalf("pop got nil want 3")
     }
     if v.val != 3 {
-        t.common.errorf("pop got %d want 3", v.val)
+        t.errorf("pop got %d want 3", v.val)
     }
     p = head_a.pop()
     v = p as &ListedVal
     if v == nil {
-        t.common.fatalf("pop got nil want 2")
+        t.fatalf("pop got nil want 2")
     }
     if v.val != 2 {
-        t.common.errorf("pop got %d want 2", v.val)
+        t.errorf("pop got %d want 2", v.val)
     }
     p = head_a.pop()
     v = p as &ListedVal
     if v == nil {
-        t.common.fatalf("pop got nil want 1")
+        t.fatalf("pop got nil want 1")
     }
     if v.val != 1 {
-        t.common.errorf("pop got %d want 1", v.val)
+        t.errorf("pop got %d want 1", v.val)
     }
     p = head_a.pop()
     v = p as &ListedVal
     if v != nil {
-        t.common.fatalf("pop got %+v want nil", v)
+        t.fatalf("pop got %+v want nil", v)
     }
 }
 
+//go:linkname want_val runtime.wantVal
 function want_val(mutable t: &testing::T, v: &ListedVal, i: integer) {
-    t.common.helper()
+    t.helper()
     if v == nil {
-        t.common.fatalf("listedVal got nil want %d", i)
+        t.fatalf("listedVal got nil want %d", i)
     }
     if v.val != i {
-        t.common.errorf("pop got %d want %d", v.val, i)
+        t.errorf("pop got %d want %d", v.val, i)
     }
 }
 
+//go:linkname test_list_remove_head runtime.TestListRemoveHead
 export function test_list_remove_head(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -88,10 +92,11 @@ export function test_list_remove_head(mutable t: &testing::T) {
     p = head_a.pop()
     v = p as &ListedVal
     if v != nil {
-        t.common.fatalf("pop got %+v want nil", v)
+        t.fatalf("pop got %+v want nil", v)
     }
 }
 
+//go:linkname test_list_remove_middle runtime.TestListRemoveMiddle
 export function test_list_remove_middle(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -111,10 +116,11 @@ export function test_list_remove_middle(mutable t: &testing::T) {
     p = head_a.pop()
     v = p as &ListedVal
     if v != nil {
-        t.common.fatalf("pop got %+v want nil", v)
+        t.fatalf("pop got %+v want nil", v)
     }
 }
 
+//go:linkname test_list_remove_tail runtime.TestListRemoveTail
 export function test_list_remove_tail(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -134,10 +140,11 @@ export function test_list_remove_tail(mutable t: &testing::T) {
     p = head_a.pop()
     v = p as &ListedVal
     if v != nil {
-        t.common.fatalf("pop got %+v want nil", v)
+        t.fatalf("pop got %+v want nil", v)
     }
 }
 
+//go:linkname test_list_remove_all runtime.TestListRemoveAll
 export function test_list_remove_all(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -153,10 +160,11 @@ export function test_list_remove_all(mutable t: &testing::T) {
     let p = head_a.pop()
     let v = p as &ListedVal
     if v != nil {
-        t.common.fatalf("pop got %+v want nil", v)
+        t.fatalf("pop got %+v want nil", v)
     }
 }
 
+//go:linkname benchmark_list_push_pop runtime.BenchmarkListPushPop
 export function benchmark_list_push_pop(mutable b: &testing::B) {
     let head: runtime::ListHead = any::zero()
     head.init(unsafe::offsetof(ListedVal {}.a_node))

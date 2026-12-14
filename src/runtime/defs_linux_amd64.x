@@ -188,7 +188,7 @@ struct SiginfoFields {
 
 struct Siginfo {
     siginfo_fields: SiginfoFields,
-    _pad0: [byte; 104],
+    _pad0: [byte; SI_MAX_SIZE - unsafe::sizeof(SiginfoFields {})],
 }
 
 struct Itimerspec {
@@ -210,7 +210,7 @@ struct SigeventFields {
 
 struct Sigevent {
     sigevent_fields: SigeventFields,
-    _pad0: [byte; 40],
+    _pad0: [byte; SIGEV_MAX_SIZE - unsafe::sizeof(SigeventFields {})],
 }
 
 const O_RDONLY = 0x0

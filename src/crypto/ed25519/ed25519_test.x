@@ -40,47 +40,47 @@ export function example_ed25519ctx() {
 export function test_generate_key(mutable t: &testing::T) {
     let (public, private, mutable err) = generate_key(nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if public.length() != PUBLIC_KEY_SIZE {
-        t.common.errorf("public key has the wrong size: %d", public.length())
+        t.errorf("public key has the wrong size: %d", public.length())
     }
     if private.length() != PRIVATE_KEY_SIZE {
-        t.common.errorf("private key has the wrong size: %d", private.length())
+        t.errorf("private key has the wrong size: %d", private.length())
     }
     if not bytes::equal(assert_as<PublicKey>(private.public()), public) {
-        t.common.errorf("public key doesn't match private key")
+        t.errorf("public key doesn't match private key")
     }
     let from_seed = new_key_from_seed(private.seed())
     if not bytes::equal(private, from_seed) {
-        t.common.errorf("recreating key pair from seed gave different private key")
+        t.errorf("recreating key pair from seed gave different private key")
     }
     let mutable k2: PrivateKey = nil
     (_, k2, err) = generate_key(nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bytes::equal(private, k2) {
-        t.common.errorf("GenerateKey returned the same private key twice")
+        t.errorf("GenerateKey returned the same private key twice")
     }
     let mutable k3: PrivateKey = nil
     (_, k3, err) = generate_key(rand::reader)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bytes::equal(private, k3) {
-        t.common.errorf("GenerateKey returned the same private key twice")
+        t.errorf("GenerateKey returned the same private key twice")
     }
     let seed = ([byte])::with_length(SEED_SIZE)
     rand::read(seed)
     let mutable k4: PrivateKey = nil
     (_, k4, err) = generate_key(bytes::new_reader(seed))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let k4n = new_key_from_seed(seed)
     if not bytes::equal(k4, k4n) {
-        t.common.errorf("GenerateKey with seed gave different private key")
+        t.errorf("GenerateKey with seed gave different private key")
     }
 }
 
@@ -97,11 +97,11 @@ export function test_sign_verify(mutable t: &testing::T) {
     let message = "test message" as [byte]
     let sig = sign(private, message)
     if not verify(public, message, sig) {
-        t.common.errorf("valid signature rejected")
+        t.errorf("valid signature rejected")
     }
     let wrong_message = "wrong message" as [byte]
     if verify(public, wrong_message, sig) {
-        t.common.errorf("signature of different message accepted")
+        t.errorf("signature of different message accepted")
     }
 }
 
@@ -114,63 +114,63 @@ export function test_sign_verify_hashed(mutable t: &testing::T) {
     let hash = sha512::sum512(message)
     let (mutable sig, mutable err) = private.sign(nil, hash[..], crypto::SHA512)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(sig, expected_sig) {
-        t.common.error("signature doesn't match test vector")
+        t.error("signature doesn't match test vector")
     }
     (sig, err) = private.sign(nil, hash[..], &Options { hash: crypto::SHA512 })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(sig, expected_sig) {
-        t.common.error("signature doesn't match test vector")
+        t.error("signature doesn't match test vector")
     }
     {
         let err = verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA512 })
         if err != nil {
-            t.common.errorf("valid signature rejected: %v", err)
+            t.errorf("valid signature rejected: %v", err)
         }
     }
     {
         let err = verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA256 })
         if err == nil {
-            t.common.errorf("expected error for wrong hash")
+            t.errorf("expected error for wrong hash")
         }
     }
     let wrong_hash = sha512::sum512("wrong message" as [byte])
     if verify_with_options(public, wrong_hash[..], sig, &Options { hash: crypto::SHA512 }) == nil {
-        t.common.errorf("signature of different message accepted")
+        t.errorf("signature of different message accepted")
     }
     sig[0] ^= 0xff
     if verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA512 }) == nil {
-        t.common.errorf("invalid signature accepted")
+        t.errorf("invalid signature accepted")
     }
     sig[0] ^= 0xff
     sig[SIGNATURE_SIZE - 1] ^= 0xff
     if verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA512 }) == nil {
-        t.common.errorf("invalid signature accepted")
+        t.errorf("invalid signature accepted")
     }
     (sig, err) = private.sign(nil, hash[..], &Options { hash: crypto::SHA512, context: "123" })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA512, context: "123" })
         if err != nil {
-            t.common.errorf("valid signature rejected: %v", err)
+            t.errorf("valid signature rejected: %v", err)
         }
     }
     {
         let err = verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA512, context: "321" })
         if err == nil {
-            t.common.errorf("expected error for wrong context")
+            t.errorf("expected error for wrong context")
         }
     }
     {
         let err = verify_with_options(public, hash[..], sig, &Options { hash: crypto::SHA256, context: "123" })
         if err == nil {
-            t.common.errorf("expected error for wrong hash")
+            t.errorf("expected error for wrong hash")
         }
     }
 }
@@ -184,31 +184,31 @@ export function test_sign_verify_context(mutable t: &testing::T) {
     let public = assert_as<PublicKey>(private.public())
     let (mutable sig, err) = private.sign(nil, message, &Options { context: context })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(sig, expected_sig) {
-        t.common.error("signature doesn't match test vector")
+        t.error("signature doesn't match test vector")
     }
     {
         let err = verify_with_options(public, message, sig, &Options { context: context })
         if err != nil {
-            t.common.errorf("valid signature rejected: %v", err)
+            t.errorf("valid signature rejected: %v", err)
         }
     }
     if verify_with_options(public, "bar" as [byte], sig, &Options { context: context }) == nil {
-        t.common.errorf("signature of different message accepted")
+        t.errorf("signature of different message accepted")
     }
     if verify_with_options(public, message, sig, &Options { context: "bar" }) == nil {
-        t.common.errorf("signature with different context accepted")
+        t.errorf("signature with different context accepted")
     }
     sig[0] ^= 0xff
     if verify_with_options(public, message, sig, &Options { context: context }) == nil {
-        t.common.errorf("invalid signature accepted")
+        t.errorf("invalid signature accepted")
     }
     sig[0] ^= 0xff
     sig[SIGNATURE_SIZE - 1] ^= 0xff
     if verify_with_options(public, message, sig, &Options { context: context }) == nil {
-        t.common.errorf("invalid signature accepted")
+        t.errorf("invalid signature accepted")
     }
 }
 
@@ -219,60 +219,60 @@ export function test_crypto_signer(mutable t: &testing::T) {
     let public_interface = signer.public()
     let (public2, ok) = try_as<PublicKey>(public_interface)
     if not ok {
-        t.common.fatalf("expected PublicKey from Public() but got %T", public_interface)
+        t.fatalf("expected PublicKey from Public() but got %T", public_interface)
     }
     if not bytes::equal(public, public2) {
-        t.common.errorf("public keys do not match: original:%x vs Public():%x", public, public2)
+        t.errorf("public keys do not match: original:%x vs Public():%x", public, public2)
     }
     let message = "message" as [byte]
     let no_hash: crypto::Hash = 0
     let (signature, mutable err) = signer.sign(zero, message, no_hash)
     if err != nil {
-        t.common.fatalf("error from Sign(): %s", err)
+        t.fatalf("error from Sign(): %s", err)
     }
     let mutable signature2: [byte] = nil
     (signature2, err) = signer.sign(zero, message, &Options { hash: no_hash })
     if err != nil {
-        t.common.fatalf("error from Sign(): %s", err)
+        t.fatalf("error from Sign(): %s", err)
     }
     if not bytes::equal(signature, signature2) {
-        t.common.errorf("signatures keys do not match")
+        t.errorf("signatures keys do not match")
     }
     if not verify(public, message, signature) {
-        t.common.errorf("Verify failed on signature from Sign()")
+        t.errorf("Verify failed on signature from Sign()")
     }
 }
 
 export function test_equal(mutable t: &testing::T) {
     let (public, private, _) = generate_key(rand::reader)
     if not public.equal(public) {
-        t.common.errorf("public key is not equal to itself: %q", public)
+        t.errorf("public key is not equal to itself: %q", public)
     }
     if not public.equal((private as crypto::Signer).public()) {
-        t.common.errorf("private.Public() is not Equal to public: %q", public)
+        t.errorf("private.Public() is not Equal to public: %q", public)
     }
     if not private.equal(private) {
-        t.common.errorf("private key is not equal to itself: %q", private)
+        t.errorf("private key is not equal to itself: %q", private)
     }
     let (other_pub, other_priv, _) = generate_key(rand::reader)
     if public.equal(other_pub) {
-        t.common.errorf("different public keys are Equal")
+        t.errorf("different public keys are Equal")
     }
     if private.equal(other_priv) {
-        t.common.errorf("different private keys are Equal")
+        t.errorf("different private keys are Equal")
     }
 }
 
 export function test_golden(mutable t: &testing::T) {
     let (mutable test_data_z, mutable err) = os::open("testdata/sign.input.gz")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer test_data_z.close()
     let mutable test_data: &gzip::Reader = nil
     (test_data, err) = gzip::new_reader(test_data_z)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer test_data.close()
     let mutable scanner = bufio::new_scanner(test_data)
@@ -282,7 +282,7 @@ export function test_golden(mutable t: &testing::T) {
         let line = scanner.text()
         let parts = strings::split(line, ":")
         if parts.length() != 5 {
-            t.common.fatalf("bad number of parts on line %d", line_no)
+            t.fatalf("bad number of parts on line %d", line_no)
         }
         let (priv_bytes, _) = hex::decode_string(parts[0])
         let (pub_key, _) = hex::decode_string(parts[1])
@@ -292,40 +292,40 @@ export function test_golden(mutable t: &testing::T) {
         {
             let l = pub_key.length()
             if l != PUBLIC_KEY_SIZE {
-                t.common.fatalf("bad public key length on line %d: got %d bytes", line_no, l)
+                t.fatalf("bad public key length on line %d: got %d bytes", line_no, l)
             }
         }
-        let priv: [byte; 64] = ([byte; 64])::zero()
+        let priv: [byte; PRIVATE_KEY_SIZE] = ([byte; 64])::zero()
         priv[..].copy_from(priv_bytes)
         priv[32..].copy_from(pub_key)
         let sig2 = sign(priv[..], msg)
         if not bytes::equal(sig, sig2[..]) {
-            t.common.errorf("different signature result on line %d: %x vs %x", line_no, sig, sig2)
+            t.errorf("different signature result on line %d: %x vs %x", line_no, sig, sig2)
         }
         if not verify(pub_key, msg, sig2) {
-            t.common.errorf("signature failed to verify on line %d", line_no)
+            t.errorf("signature failed to verify on line %d", line_no)
         }
         let priv2 = new_key_from_seed(priv[..<32])
         if not bytes::equal(priv[..], priv2) {
-            t.common.errorf("recreating key pair gave different private key on line %d: %x vs %x", line_no, priv[..], priv2)
+            t.errorf("recreating key pair gave different private key on line %d: %x vs %x", line_no, priv[..], priv2)
         }
         {
             let pub_key2 = assert_as<PublicKey>(priv2.public())
             if not bytes::equal(pub_key, pub_key2) {
-                t.common.errorf("recreating key pair gave different public key on line %d: %x vs %x", line_no, pub_key, pub_key2)
+                t.errorf("recreating key pair gave different public key on line %d: %x vs %x", line_no, pub_key, pub_key2)
             }
         }
         {
             let seed = priv2.seed()
             if not bytes::equal(priv[..<32], seed) {
-                t.common.errorf("recreating key pair gave different seed on line %d: %x vs %x", line_no, priv[..<32], seed)
+                t.errorf("recreating key pair gave different seed on line %d: %x vs %x", line_no, priv[..<32], seed)
             }
         }
     }
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatalf("error reading test data: %s", err)
+            t.fatalf("error reading test data: %s", err)
         }
     }
 }
@@ -345,7 +345,7 @@ export function test_malleability(mutable t: &testing::T) {
         0x49, 0xfa
     ]
     if verify(public_key, msg, sig) {
-        t.common.fatal("non-canonical signature accepted")
+        t.fatal("non-canonical signature accepted")
     }
 }
 
@@ -359,11 +359,11 @@ export function test_allocations(mutable t: &testing::T) {
             let pub = assert_as<PublicKey>(priv.public())
             let signature = sign(priv, message)
             if not verify(pub, message, signature) {
-                t.common.fatal("signature didn't verify")
+                t.fatal("signature didn't verify")
             }
         })
         if allocs > 0 {
-            t.common.errorf("expected zero allocations, got %0.1f", allocs)
+            t.errorf("expected zero allocations, got %0.1f", allocs)
         }
     }
 }
@@ -376,7 +376,7 @@ export function benchmark_key_generation(mutable b: &testing::B) {
             {
                 let (_, _, err) = generate_key(zero)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1
@@ -399,7 +399,7 @@ export function benchmark_signing(mutable b: &testing::B) {
     let zero = ZeroReader {}
     let (_, priv, err) = generate_key(zero)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let message = "Hello, world!" as [byte]
     b.reset_timer()
@@ -416,7 +416,7 @@ export function benchmark_verification(mutable b: &testing::B) {
     let zero = ZeroReader {}
     let (pub, priv, err) = generate_key(zero)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let message = "Hello, world!" as [byte]
     let signature = sign(priv, message)

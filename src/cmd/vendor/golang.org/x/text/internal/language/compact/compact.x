@@ -50,7 +50,7 @@ export function (id: ID).tag() -> language::Tag {
     return core_tags[id].tag()
 }
 
-let mutable special_tags: [language::Tag] = nil
+let mutable special_tags: [language::Tag]
 
 function init() {
     let tags = strings::split(SPECIAL_TAGS_STR, " ")

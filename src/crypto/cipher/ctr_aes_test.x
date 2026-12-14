@@ -72,7 +72,7 @@ function test_ctr_aes_inner(mutable t: &testing::T) {
         let test = tt.name
         let (c, err) = aes::new_cipher(tt.key)
         if err != nil {
-            t.common.errorf("%s: NewCipher(%d bytes) = %s", test, tt.key.length(), err)
+            t.errorf("%s: NewCipher(%d bytes) = %s", test, tt.key.length(), err)
             continue
         }
         {
@@ -85,7 +85,7 @@ function test_ctr_aes_inner(mutable t: &testing::T) {
                 {
                     let out = tt.out[..<in.length()]
                     if not bytes::equal(out, encrypted) {
-                        t.common.errorf("%s/%d: CTR\ninpt %x\nhave %x\nwant %x", test, in.length(), in, encrypted, out)
+                        t.errorf("%s/%d: CTR\ninpt %x\nhave %x\nwant %x", test, in.length(), in, encrypted, out)
                     }
                 }
                 j += 5
@@ -101,13 +101,13 @@ function test_ctr_aes_inner(mutable t: &testing::T) {
                 {
                     let out = tt.in[..<in.length()]
                     if not bytes::equal(out, plain) {
-                        t.common.errorf("%s/%d: CTRReader\nhave %x\nwant %x", test, out.length(), plain, out)
+                        t.errorf("%s/%d: CTRReader\nhave %x\nwant %x", test, out.length(), plain, out)
                     }
                 }
                 j += 7
             }
         }
-        if t.common.failed() {
+        if t.failed() {
             break
         }
     }
@@ -124,19 +124,19 @@ export function test_ctr_aes_blocks8_fast_path_matches_generic(mutable t: &testi
     let key = ([byte])::with_length(aes::BLOCK_SIZE)
     let (block, err) = aes::new_cipher(key)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let (_, ok) = try_as<&fipsaes::Block>(block)
         if not ok {
-            t.common.skip("requires crypto/internal/fips140/aes")
+            t.skip("requires crypto/internal/fips140/aes")
         }
     }
     let keystream = ([byte])::with_length(8 * aes::BLOCK_SIZE)
     let test_cases: [struct { name: string, hi: uint64, lo: uint64 }] = [struct { name: string, hi: uint64, lo: uint64 } { name: "Zero", hi: 0, lo: 0 }, struct { name: string, hi: uint64, lo: uint64 } { name: "NearOverflowMinus7", hi: 1, lo: ~(0 as uint64) - 7 }, struct { name: string, hi: uint64, lo: uint64 } { name: "NearOverflowMinus6", hi: 2, lo: ~(0 as uint64) - 6 }, struct { name: string, hi: uint64, lo: uint64 } { name: "Overflow", hi: 0, lo: ~(0 as uint64) }]
     for tc in test_cases {
         t.run(tc.name, function(mutable t: &testing::T) {
-            let iv: [byte; 16] = ([byte; 16])::zero()
+            let iv: [byte; aes::BLOCK_SIZE] = ([byte; 16])::zero()
             binary::big_endian.put_uint64(iv[0..<8], tc.hi)
             binary::big_endian.put_uint64(iv[8..], tc.lo)
             let (generic, multiblock) = make_testing_ciphers(block, iv[..])
@@ -145,21 +145,21 @@ export function test_ctr_aes_blocks8_fast_path_matches_generic(mutable t: &testi
             generic.xor_key_stream(generic_out, keystream)
             multiblock.xor_key_stream(multiblock_out, keystream)
             if not bytes::equal(multiblock_out, generic_out) {
-                t.common.fatalf("mismatch for iv %#x:%#x\n" + "asm keystream: %x\n" + "gen keystream: %x\n" + "asm counters: %x\n" + "gen counters: %x", tc.hi, tc.lo, multiblock_out, generic_out, extract_counters(block, multiblock_out), extract_counters(block, generic_out))
+                t.fatalf("mismatch for iv %#x:%#x\n" + "asm keystream: %x\n" + "gen keystream: %x\n" + "asm counters: %x\n" + "gen counters: %x", tc.hi, tc.lo, multiblock_out, generic_out, extract_counters(block, multiblock_out), extract_counters(block, generic_out))
             }
         })
     }
 }
 
 function rand_bytes(mutable t: &testing::T, mutable r: &rand::Rand, count: integer) -> [byte] {
-    t.common.helper()
+    t.helper()
     let buf = ([byte])::with_length(count)
     let (n, err) = r.read(buf)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != count {
-        t.common.fatal("short read from Rand")
+        t.fatal("short read from Rand")
     }
     return buf
 }
@@ -182,7 +182,7 @@ export function test_ctr_aes_multiblock_random_iv(mutable t: &testing::T) {
             let key = rand_bytes(t, r, key_size)
             let (aes_block, err) = aes::new_cipher(key)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let (generic_ctr, _) = make_testing_ciphers(aes_block, iv)
             let plaintext = rand_bytes(t, r, SIZE)
@@ -202,7 +202,7 @@ export function test_ctr_aes_multiblock_random_iv(mutable t: &testing::T) {
                                     multiblock_ctr.xor_key_stream(multiblock_ciphertext[part1..<part1 + part2], plaintext[part1..<part1 + part2])
                                     multiblock_ctr.xor_key_stream(multiblock_ciphertext[part1 + part2..], plaintext[part1 + part2..])
                                     if not bytes::equal(generic_ciphertext, multiblock_ciphertext) {
-                                        t.common.fatal("multiblock CTR's output does not match generic CTR's output")
+                                        t.fatal("multiblock CTR's output does not match generic CTR's output")
                                     }
                                 })
                                 part2 += 1
@@ -249,7 +249,7 @@ export function test_ctr_aes_multiblock_overflow_iv(mutable t: &testing::T) {
                 let key = rand_bytes(t, r, key_size)
                 let (aes_block, err) = aes::new_cipher(key)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 t.run(fmt::sprintf("iv=%s", hex::encode_to_string(iv)), function(mutable t: &testing::T) {
                     for offset in [0, 1, 16, 1024] {
@@ -261,7 +261,7 @@ export function test_ctr_aes_multiblock_overflow_iv(mutable t: &testing::T) {
                             multiblock_ctr.xor_key_stream(multiblock_ciphertext, plaintext[..<offset])
                             multiblock_ctr.xor_key_stream(multiblock_ciphertext[offset..], plaintext[offset..])
                             if not bytes::equal(generic_ciphertext, multiblock_ciphertext) {
-                                t.common.fatal("multiblock CTR's output does not match generic CTR's output")
+                                t.fatal("multiblock CTR's output does not match generic CTR's output")
                             }
                         })
                     }
@@ -274,7 +274,7 @@ export function test_ctr_aes_multiblock_overflow_iv(mutable t: &testing::T) {
 // Check that method XORKeyStreamAt works correctly.
 export function test_ctr_aes_multiblock_xor_key_stream_at(mutable t: &testing::T) {
     if boring::ENABLED {
-        t.common.skip("XORKeyStreamAt is not available in boring mode")
+        t.skip("XORKeyStreamAt is not available in boring mode")
     }
     let mutable r = rand::new(rand::new_source(12345))
     const SIZE = 32 * 1024 * 1024
@@ -285,7 +285,7 @@ export function test_ctr_aes_multiblock_xor_key_stream_at(mutable t: &testing::T
             let iv = rand_bytes(t, r, AES_BLOCK_SIZE)
             let (aes_block, err) = aes::new_cipher(key)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let (generic_ctr, _) = make_testing_ciphers(aes_block, iv)
             let mutable ctr_at = fipsaes::new_ctr(assert_as<&fipsaes::Block>(aes_block), iv)
@@ -311,7 +311,7 @@ export function test_ctr_aes_multiblock_xor_key_stream_at(mutable t: &testing::T
                 ctr_at.xor_key_stream_at(multiblock_ciphertext[begin..<end], plaintext[begin..<end], begin as uint64)
             }
             if not bytes::equal(generic_ciphertext, multiblock_ciphertext) {
-                t.common.fatal("multiblock CTR's output does not match generic CTR's output")
+                t.fatal("multiblock CTR's output does not match generic CTR's output")
             }
         })
     }

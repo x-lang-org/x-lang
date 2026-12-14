@@ -10,6 +10,7 @@ import fmt
 import iter
 import math
 import math.bits
+import unsafe as _
 
 // InstEncoder represents an instruction encoder.
 struct InstEncoder {
@@ -47,6 +48,7 @@ struct Operand {
     elem_encoders: [ElemEncoder],
 }
 
+//go:linkname ops_in_prog cmd/internal/obj/arm64.opsInProg
 // ops_in_prog returns an iterator over the operands ([Addr]) of p
 function ops_in_prog(mutable p: &obj::Prog) -> iter::Seq<&obj::Addr> {
     return function(yield: (&obj::Addr) -> boolean) {
@@ -150,6 +152,7 @@ function aclass(a: &obj::Addr) -> AClass {
     panic(fmt::errorf("unknown AClass, addr = %v\n", a))
 }
 
+//go:linkname addr_component cmd/internal/obj/arm64.addrComponent
 // addr_component returns the binary (component) of the stored element in a at index, for operand
 // of type aclass.
 // For example, for operand of type AC_ARNG, it has 2 permissible components (identified by index)
@@ -426,24 +429,34 @@ function addr_component(a: &obj::Addr, acl: AClass, index: integer) -> uint32 {
     panic(fmt::errorf("unknown AClass %d", acl))
 }
 
+//go:linkname code_i1_tsz cmd/internal/obj/arm64.codeI1Tsz
 let code_i1_tsz: uint32 = 0xffffffff
 
+//go:linkname code_imm2_tsz cmd/internal/obj/arm64.codeImm2Tsz
 let code_imm2_tsz: uint32 = 0xfffffffe
 
+//go:linkname code_shift161919212223 cmd/internal/obj/arm64.codeShift161919212223
 let code_shift161919212223: uint32 = 0xfffffffd
 
+//go:linkname code_shift161919212224 cmd/internal/obj/arm64.codeShift161919212224
 let code_shift161919212224: uint32 = 0xfffffffc
 
+//go:linkname code_shift588102224 cmd/internal/obj/arm64.codeShift588102224
 let code_shift588102224: uint32 = 0xfffffffb
 
+//go:linkname code_logical_imm_arr_encoding cmd/internal/obj/arm64.codeLogicalImmArrEncoding
 let code_logical_imm_arr_encoding: uint32 = 0xfffffffa
 
+//go:linkname code_imm3_tsize1621 cmd/internal/obj/arm64.codeImm3Tsize1621
 let code_imm3_tsize1621: uint32 = 0xfffffff9
 
+//go:linkname code_shift_i1_tszh_tszl cmd/internal/obj/arm64.codeShiftI1TszhTszl
 let code_shift_i1_tszh_tszl: uint32 = 0xfffffff8
 
+//go:linkname code_no_op cmd/internal/obj/arm64.codeNoOp
 let code_no_op: uint32 = 0xfffffff7
 
+//go:linkname encode_i1_tsz cmd/internal/obj/arm64.encodeI1Tsz
 // encode_i1_tsz is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to one less than the number of elements in 128 bits, encoded in "i1:tsz".
 // bit range mappings:
@@ -490,6 +503,7 @@ function encode_i1_tsz(v: uint32, arr: uint32) -> (uint32, boolean) {
     }
 }
 
+//go:linkname encode_imm2_tsz cmd/internal/obj/arm64.encodeImm2Tsz
 // encode_imm2_tsz is the implementation of the following encoding logic:
 // Is the immediate index, in the range 0 to one less than the number of elements in 512 bits, encoded in "imm2:tsz".
 // bit range mappings:
@@ -549,6 +563,7 @@ const ARR_ALIGN_HSD: ArrAlignType = 1
 
 const ARR_ALIGN_BHS: ArrAlignType = 2
 
+//go:linkname encode_shift_triple cmd/internal/obj/arm64.encodeShiftTriple
 // encode_shift_triple encodes an shift immediate value in "tszh:tszl:imm3".
 // tszh, tszl, imm3 are in ranges, sorted by bit position.
 // These shifts are also bounded by arrangement element size.
@@ -609,6 +624,7 @@ function encode_shift_triple(v: uint32, r: [integer; 6], prev_addr: &obj::Addr, 
     return (((chunks[0] << r[0]) | (chunks[1] << r[2]) | (chunks[2] << r[4])) as uint32, true)
 }
 
+//go:linkname encode_logical_imm_arr_encoding cmd/internal/obj/arm64.encodeLogicalImmArrEncoding
 // encodeLogicalImmEncoding is the implementation of the following encoding logic:
 // Is the size specifier,
 // imm13	<T>
@@ -712,6 +728,7 @@ function encode_logical_imm_arr_encoding(v: uint64, adjacent_addr: &obj::Addr) -
     return (imm13 << 5, true)
 }
 
+//go:linkname encode_imm3_tsize1621 cmd/internal/obj/arm64.encodeImm3Tsize1621
 // encode_imm3_tsize1621 is the implementation of the following encoding logic:
 // Is the immediate shift amount, in the range 1 to number of bits per element, encoded in "tsize:imm3".
 // bit range mappings:
@@ -737,6 +754,7 @@ function encode_imm3_tsize1621(v: uint32, src_arr: uint32) -> (uint32, boolean) 
     return (((2 * size - v) & 0x1f) << 16, true)
 }
 
+//go:linkname encode_shift_i1_tszh_tszl cmd/internal/obj/arm64.encodeShiftI1TszhTszl
 // encode_shift_i1_tszh_tszl is the implementation of the following encoding logic:
 // Is the element index, in the range 0 to one less than the number of vector elements in a 128-bit vector register, encoded in "i1:tszh:tszl".
 // bit range mappings:
@@ -819,13 +837,13 @@ function (i: &InstEncoder).try_encode(p: &obj::Prog) -> (uint32, boolean) {
                                 (b, ok) = encode_imm2_tsz(val, addr_component(addr, acl, i - 1))
                             }
                             code_shift161919212223 => {
-                                (b, ok) = encode_shift_triple(val, [16, 19, 19, 21, 22, 23], addrs[op_idx + 1], p.as)
+                                (b, ok) = encode_shift_triple(val, ([integer; 6]) { 16, 19, 19, 21, 22, 23 }, addrs[op_idx + 1], p.as)
                             }
                             code_shift161919212224 => {
-                                (b, ok) = encode_shift_triple(val, [16, 19, 19, 21, 22, 24], addrs[op_idx + 1], p.as)
+                                (b, ok) = encode_shift_triple(val, ([integer; 6]) { 16, 19, 19, 21, 22, 24 }, addrs[op_idx + 1], p.as)
                             }
                             code_shift588102224 => {
-                                (b, ok) = encode_shift_triple(val, [5, 8, 8, 10, 22, 24], addrs[op_idx + 1], p.as)
+                                (b, ok) = encode_shift_triple(val, ([integer; 6]) { 5, 8, 8, 10, 22, 24 }, addrs[op_idx + 1], p.as)
                             }
                             code_logical_imm_arr_encoding => {
                                 (b, ok) = encode_logical_imm_arr_encoding(addr.offset as uint64, addrs[op_idx + 1])

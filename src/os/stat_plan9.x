@@ -7,9 +7,11 @@ module os
 
 import syscall
 import time
+import unsafe as _
 
 const BIT_SIZE16 = 2
 
+//go:linkname file_info_from_stat os.fileInfoFromStat
 function file_info_from_stat(d: &syscall::Dir) -> &FileStat {
     let mutable fs = &FileStat { name_field: d.name, size_field: d.length, mod_time_field: time::unix(d.mtime as int64, 0), sys_field: d }
     fs.mode_field = (d.mode & 0o777) as FileMode
@@ -84,6 +86,7 @@ function dirstat(arg: any) -> (&syscall::Dir, Error) {
     return (nil, &PathError { op: "stat", path: name, err: err })
 }
 
+//go:linkname stat_nolog os.statNolog
 // stat_nolog implements Stat for Plan 9.
 function stat_nolog(name: string) -> (FileInfo, Error) {
     let (d, err) = dirstat(name)
@@ -93,6 +96,7 @@ function stat_nolog(name: string) -> (FileInfo, Error) {
     return (file_info_from_stat(d), nil)
 }
 
+//go:linkname lstat_nolog os.lstatNolog
 // lstat_nolog implements Lstat for Plan 9.
 function lstat_nolog(name: string) -> (FileInfo, Error) {
     return stat_nolog(name)

@@ -25,7 +25,7 @@ import testing
 export function test_pss_golden(mutable t: &testing::T) {
     let (mutable in_file, err) = os::open("testdata/pss-vect.txt.bz2")
     if err != nil {
-        t.common.fatalf("Failed to open input file: %s", err)
+        t.fatalf("Failed to open input file: %s", err)
     }
     defer in_file.close()
     // The pss-vect.txt file contains RSA keys and then a series of
@@ -107,12 +107,12 @@ export function test_pss_golden(mutable t: &testing::T) {
                 {
                     let err = verify_pss(key, hash, hashed, sig, opts)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
             }
             _ => {
-                t.common.fatalf("unknown marker: %s", marker)
+                t.fatalf("unknown marker: %s", marker)
             }
         }
     }
@@ -136,7 +136,7 @@ export function test_pss_open_ssl(mutable t: &testing::T) {
     {
         let err = verify_pss(&test512_key.public_key, hash, hashed, sig, nil)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
     }
 }
@@ -215,7 +215,7 @@ export function test_pss_signing(mutable t: &testing::T) {
         opts.salt_length = test.sign_salt_length
         let (sig, mutable err) = sign_pss(rand::reader, rsa_private_key, hash, hashed, &opts)
         if err != nil {
-            t.common.errorf("#%d: error while signing: %s", i, err)
+            t.errorf("#%d: error while signing: %s", i, err)
             continue
         }
         opts.salt_length = test.verify_salt_length
@@ -225,7 +225,7 @@ export function test_pss_signing(mutable t: &testing::T) {
             good = test.fips_good
         }
         if (err == nil) != good {
-            t.common.errorf("#%d: bad result, wanted: %t, got: %s", i, test.good, err)
+            t.errorf("#%d: bad result, wanted: %t, got: %s", i, test.good, err)
         }
     }
 }
@@ -234,17 +234,17 @@ export function test_pss513(mutable t: &testing::T) {
     t.setenv("GODEBUG", "rsa1024min=0")
     let (mutable key, mutable err) = generate_key(rand::reader, 513)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let digest = sha256::sum256("message" as [byte])
     let mutable signature: [byte] = nil
     (signature, err) = key.sign(rand::reader, digest[..], &PSSOptions { salt_length: PSS_SALT_LENGTH_AUTO, hash: crypto::SHA256 })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = verify_pss(&key.public_key, crypto::SHA256, digest[..], signature, nil)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
 }
 
@@ -276,19 +276,19 @@ export function test_invalid_pss_salt_length(mutable t: &testing::T) {
     t.setenv("GODEBUG", "rsa1024min=0")
     let (mutable key, err) = generate_key(rand::reader, 245)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let digest = sha256::sum256("message" as [byte])
     {
         let (_, err) = sign_pss(rand::reader, key, crypto::SHA256, digest[..], &PSSOptions { salt_length: -2, hash: crypto::SHA256 })
         if err.error() != "crypto/rsa: invalid PSS salt length" {
-            t.common.fatalf("SignPSS unexpected error: got %v, want %v", err, "crypto/rsa: invalid PSS salt length")
+            t.fatalf("SignPSS unexpected error: got %v, want %v", err, "crypto/rsa: invalid PSS salt length")
         }
     }
     {
         let err = verify_pss(&key.public_key, crypto::SHA256, [1, 2, 3], ([byte])::with_length(31), &PSSOptions { salt_length: -2 })
         if err == nil {
-            t.common.fatal("VerifyPSS unexpected success")
+            t.fatal("VerifyPSS unexpected success")
         }
     }
 }
@@ -297,12 +297,12 @@ export function test_hash_override(mutable t: &testing::T) {
     let digest = sha512::sum512("message" as [byte])
     let (sig, err) = sign_pss(rand::reader, test2048_key, crypto::SHA256, digest[..], &PSSOptions { hash: crypto::SHA512 })
     if err != nil {
-        t.common.fatalf("SignPSS unexpected error: got %v, want nil", err)
+        t.fatalf("SignPSS unexpected error: got %v, want nil", err)
     }
     {
         let err = verify_pss(&test2048_key.public_key, crypto::SHA512, digest[..], sig, &PSSOptions { hash: crypto::SHA256 })
         if err != nil {
-            t.common.fatalf("VerifyPSS unexpected error: got %v, want nil", err)
+            t.fatalf("VerifyPSS unexpected error: got %v, want nil", err)
         }
     }
 }

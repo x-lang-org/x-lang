@@ -47,7 +47,7 @@ export type Args = [Arg; 5]
 // Imm_c, Imm_option, Imm_prfop, Pstatefield, Systemreg, Imm_fp
 // RegisterWithArrangement, RegisterWithArrangementAndIndex.
 export interface Arg {
-    function is_arg()
+    private function is_arg()
     function string() -> string
 }
 

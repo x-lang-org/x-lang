@@ -35,22 +35,22 @@ import cmd.internal.src
 import cmd.internal.sys
 import internal.abi as rtabi
 
-let mutable ssa_config: &ssa::Config = nil
+let mutable ssa_config: &ssa::Config
 
-let mutable ssa_caches: [ssa::Cache] = nil
+let mutable ssa_caches: [ssa::Cache]
 
-let mutable ssa_dump: string = ""
+let mutable ssa_dump: string
 
-let mutable ssa_dir: string = ""
+let mutable ssa_dir: string
 
-let mutable ssa_dump_stdout: boolean = false
+let mutable ssa_dump_stdout: boolean
 
-let mutable ssa_dump_cfg: string = ""
+let mutable ssa_dump_cfg: string
 
 const SSA_DUMP_FILE = "ssa.html"
 
 // ssa_dump_inlined holds all inlined functions when ssaDump contains a function name.
-let mutable ssa_dump_inlined: [&ir::Func] = nil
+let mutable ssa_dump_inlined: [&ir::Func]
 
 // Maximum size we will aggregate heap allocations of scalar locals.
 // Almost certainly can't hurt to be as big as the tiny allocator.
@@ -270,7 +270,7 @@ function (mutable s: &State_inner).emit_open_defer_info() {
         let have = r.closure_node.frame_offset()
         let want = first_offset + (i as int64) * (types::ptr_size as int64)
         if have != want {
-            base::fatalf_at(s.curfn.mini_node.pos(), "unexpected frame offset for open-coded defer slot #%v: have %v, want %v", i, have, want)
+            base::fatalf_at(s.curfn.pos(), "unexpected frame offset for open-coded defer slot #%v: have %v, want %v", i, have, want)
         }
     }
     let mutable x = base::ctxt.lookup(s.curfn.l_sym.name + ".opendefer")
@@ -315,7 +315,7 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
         }
     }
     let mutable s = State_inner {}
-    s.push_line(fn.mini_node.pos())
+    s.push_line(fn.pos())
     defer s.pop_line()
     s.hasdefer = fn.has_defer()
     if fn.pragma & ir::CGO_UNSAFE_ARGS != 0 {
@@ -349,7 +349,7 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
     s.panics = ({FuncLine: &ssa::Block})::new()
     s.soft_float = s.config.soft_float
     s.f.entry = s.f.new_block(ssa::BLOCK_PLAIN)
-    s.f.entry.pos = fn.mini_node.pos()
+    s.f.entry.pos = fn.pos()
     s.f.is_pgo_hot = is_pgo_hot
     if printssa {
         let mutable ssa_df = SSA_DUMP_FILE
@@ -415,10 +415,10 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
     for n in fn.dcl {
         when n.class is {
             ir::PPARAM => {
-                s.decladdrs[n] = s.entry_new_value2_a(ssa::OP_LOCAL_ADDR, types::new_ptr(n.mini_expr.type()), n, s.sp, s.startmem)
+                s.decladdrs[n] = s.entry_new_value2_a(ssa::OP_LOCAL_ADDR, types::new_ptr(n.type()), n, s.sp, s.startmem)
             }
             ir::PPARAMOUT => {
-                s.decladdrs[n] = s.entry_new_value2_a(ssa::OP_LOCAL_ADDR, types::new_ptr(n.mini_expr.type()), n, s.sp, s.startmem)
+                s.decladdrs[n] = s.entry_new_value2_a(ssa::OP_LOCAL_ADDR, types::new_ptr(n.type()), n, s.sp, s.startmem)
             }
             ir::PAUTO => {
             }
@@ -431,15 +431,15 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
     for n in fn.dcl {
         if n.class == ir::PPARAM {
             if s.can_ssa(n) {
-                let v = s.new_value0_a(ssa::OP_ARG, n.mini_expr.type(), n)
+                let v = s.new_value0_a(ssa::OP_ARG, n.type(), n)
                 s.vars[n] = v
                 s.add_named_value(n, v)
             } else {
                 let param_assignment = ssa::param_assignment_for_arg_name(s.f, n)
                 if param_assignment.registers.length() > 0 {
-                    if ssa::can_ssa(n.mini_expr.type()) {
-                        let v = s.new_value0_a(ssa::OP_ARG, n.mini_expr.type(), n)
-                        s.store(n.mini_expr.type(), s.decladdrs[n], v)
+                    if ssa::can_ssa(n.type()) {
+                        let v = s.new_value0_a(ssa::OP_ARG, n.type(), n)
+                        s.store(n.type(), s.decladdrs[n], v)
                     } else {
                         s.store_parameter_regs_to_stack(s.f.abi_self, param_assignment, n, s.decladdrs[n], false)
                     }
@@ -453,7 +453,7 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
             let sym = &types::Sym { name: ".closureptr", pkg: types::local_pkg }
             let mutable clo_slot = s.curfn.new_local(src::no_x_pos, sym, s.f.config.types.byte_ptr)
             clo_slot.set_used(true)
-            clo_slot.mini_expr.mini_node.set_esc(ir::ESC_NEVER)
+            clo_slot.set_esc(ir::ESC_NEVER)
             clo_slot.set_addrtaken(true)
             s.f.clo_slot = clo_slot
             s.vars[mem_var] = s.new_value1_apos(ssa::OP_VAR_DEF, types::type_mem, clo_slot, s.mem(), false)
@@ -468,16 +468,16 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
                 break
             }
             let mutable ptr = s.new_value1_i(ssa::OP_OFF_PTR, types::new_ptr(typ), offset, clo)
-            if n.byval() and not n.addrtaken() and ssa::can_ssa(n.mini_expr.type()) {
+            if n.byval() and not n.addrtaken() and ssa::can_ssa(n.type()) {
                 n.class = ir::PAUTO
                 fn.dcl = fn.dcl.appending(n)
-                s.assign(n, s.load(n.mini_expr.type(), ptr), false, 0)
+                s.assign(n, s.load(n.type(), ptr), false, 0)
                 continue
             }
             if not n.byval() {
                 ptr = s.load(typ, ptr)
             }
-            s.set_heapaddr(fn.mini_node.pos(), n, ptr)
+            s.set_heapaddr(fn.pos(), n, ptr)
         }
     }
     if s.instrument_enter_exit {
@@ -548,14 +548,14 @@ function (mutable s: &State_inner).zero_results() {
             continue
         }
         {
-            let mutable typ = n.mini_expr.type()
+            let mutable typ = n.type()
             if ssa::can_ssa(typ) {
                 s.assign(n, s.zero_val(typ), false, 0)
             } else {
                 if typ.has_pointers() or ssa::is_merge_candidate(n) {
                     s.vars[mem_var] = s.new_value1_a(ssa::OP_VAR_DEF, types::type_mem, n, s.mem())
                 }
-                s.zero(n.mini_expr.type(), s.decladdrs[n])
+                s.zero(n.type(), s.decladdrs[n])
             }
         }
     }
@@ -575,7 +575,7 @@ function (mutable s: &State_inner).params_to_heap() {
             }
             s.new_heapaddr(n)
             if n.class == ir::PPARAM {
-                s.move(n.mini_expr.type(), s.expr(n.heapaddr), s.decladdrs[n])
+                s.move(n.type(), s.expr(n.heapaddr), s.decladdrs[n])
             }
         }
     }
@@ -610,9 +610,9 @@ function alloc_align(t: &types::Type) -> int64 {
 
 // State.new_heapaddr allocates heap memory for n and sets its heap address.
 function (mutable s: &State_inner).new_heapaddr(mutable n: &ir::Name) {
-    let size = alloc_size(n.mini_expr.type())
-    if n.mini_expr.type().has_pointers() or size >= MAX_AGGREGATED_HEAP_ALLOCATION or size == 0 {
-        s.set_heapaddr(n.mini_expr.mini_node.pos(), n, s.new_object(n.mini_expr.type()))
+    let size = alloc_size(n.type())
+    if n.type().has_pointers() or size >= MAX_AGGREGATED_HEAP_ALLOCATION or size == 0 {
+        s.set_heapaddr(n.pos(), n, s.new_object(n.type()))
         return
     }
     let mutable used: int64 = 0
@@ -624,13 +624,13 @@ function (mutable s: &State_inner).new_heapaddr(mutable n: &ir::Name) {
     }
     let mutable alloc_call: &ssa::Value = nil
     if s.pending_heap_allocations.length() == 0 {
-        alloc_call = s.new_object_non_specialized(n.mini_expr.type(), nil)
+        alloc_call = s.new_object_non_specialized(n.type(), nil)
     } else {
         alloc_call = s.pending_heap_allocations[0].args[0]
     }
-    let v = s.new_value1_i(ssa::OP_OFF_PTR, n.mini_expr.type().ptr_to(), 0, alloc_call)
+    let v = s.new_value1_i(ssa::OP_OFF_PTR, n.type().ptr_to(), 0, alloc_call)
     s.pending_heap_allocations = s.pending_heap_allocations.appending(v)
-    s.set_heapaddr(n.mini_expr.mini_node.pos(), n, v)
+    s.set_heapaddr(n.pos(), n, v)
 }
 
 function (mutable s: &State_inner).flush_pending_heap_allocations() {
@@ -702,13 +702,13 @@ function (s: &State_inner).size_specialized_malloc_enabled() -> boolean {
 // State.set_heapaddr allocates a new PAUTO variable to store ptr (which must be non-nil)
 // and then sets it as n's heap address.
 function (mutable s: &State_inner).set_heapaddr(pos: src::XPos, mutable n: &ir::Name, mutable ptr: &ssa::Value) {
-    if not ptr.type.is_ptr() or not types::identical(n.mini_expr.type(), ptr.type.elem()) {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "setHeapaddr %L with type %v", n, ptr.type)
+    if not ptr.type.is_ptr() or not types::identical(n.type(), ptr.type.elem()) {
+        base::fatalf_at(n.pos(), "setHeapaddr %L with type %v", n, ptr.type)
     }
     let sym = &types::Sym { name: "&" + n.sym().name, pkg: types::local_pkg }
-    let mutable addr = s.curfn.new_local(pos, sym, types::new_ptr(n.mini_expr.type()))
+    let mutable addr = s.curfn.new_local(pos, sym, types::new_ptr(n.type()))
     addr.set_used(true)
-    types::calc_size(addr.mini_expr.type())
+    types::calc_size(addr.type())
     if n.class == ir::PPARAMOUT {
         addr.set_is_output_param_heap_addr(true)
     }
@@ -744,10 +744,10 @@ function (mutable s: &State_inner).new_object_non_specialized(mutable typ: &type
 }
 
 function (mutable s: &State_inner).check_ptr_alignment(mutable n: &ir::ConvExpr, v: &ssa::Value, mutable count: &ssa::Value) {
-    if not n.mini_expr.type().is_ptr() {
-        s.fatalf("expected pointer type: %v", n.mini_expr.type())
+    if not n.type().is_ptr() {
+        s.fatalf("expected pointer type: %v", n.type())
     }
-    let mutable elem = n.mini_expr.type().elem()
+    let mutable elem = n.type().elem()
     let mutable rtype_expr = n.elem_r_type
     if count != nil {
         if not elem.is_array() {
@@ -782,16 +782,16 @@ function (mutable s: &State_inner).reflect_type(typ: &types::Type) -> &ssa::Valu
 }
 
 function dump_sources_column(mutable writer: &ssa::HTMLWriter, mutable fn: &ir::Func) {
-    let fname = base::ctxt.pos_table.pos(fn.mini_node.pos()).filename()
-    let (target_fn, err) = read_func_lines(fname, fn.mini_node.pos().lico.line(), fn.endlineno.lico.line())
+    let fname = base::ctxt.pos_table.pos(fn.pos()).filename()
+    let (target_fn, err) = read_func_lines(fname, fn.pos().line(), fn.endlineno.line())
     if err != nil {
         writer.logf("cannot read sources for function %v: %v", fn, err)
     }
     let mutable inl_fns: [&ssa::FuncLines] = nil
     for fi in ssa_dump_inlined {
         let elno = fi.endlineno
-        let fname = base::ctxt.pos_table.pos(fi.mini_node.pos()).filename()
-        let (fn_lines, err) = read_func_lines(fname, fi.mini_node.pos().lico.line(), elno.lico.line())
+        let fname = base::ctxt.pos_table.pos(fi.pos()).filename()
+        let (fn_lines, err) = read_func_lines(fname, fi.pos().line(), elno.line())
         if err != nil {
             writer.logf("cannot read sources for inlined function %v: %v", fi, err)
             continue
@@ -1469,7 +1469,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
             {
                 let mutable n = assert_as<&ir::CallExpr>(n)
                 s.call_result(n, CALL_NORMAL)
-                if n.mini_expr.mini_node.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME and (assert_as<&ir::Name>(n.fun)).class == ir::PFUNC {
+                if n.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME and (assert_as<&ir::Name>(n.fun)).class == ir::PFUNC {
                     {
                         let fn = n.fun.sym().name
                         if (base::flag.compiling_runtime and fn == "throw") or (n.fun.sym().pkg == ir::pkgs.runtime and (fn == "throwinit" or fn == "gopanic" or fn == "panicwrap" or fn == "block" or fn == "panicmakeslicelen" or fn == "panicmakeslicecap" or fn == "panicunsafeslicelen" or fn == "panicunsafeslicenilptr" or fn == "panicunsafestringlen" or fn == "panicunsafestringnilptr" or fn == "panicrangestate")) {
@@ -1485,7 +1485,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
         ir::OCALLINTER => {
             let mutable n = assert_as<&ir::CallExpr>(n)
             s.call_result(n, CALL_NORMAL)
-            if n.mini_expr.mini_node.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME and (assert_as<&ir::Name>(n.fun)).class == ir::PFUNC {
+            if n.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME and (assert_as<&ir::Name>(n.fun)).class == ir::PFUNC {
                 {
                     let fn = n.fun.sym().name
                     if (base::flag.compiling_runtime and fn == "throw") or (n.fun.sym().pkg == ir::pkgs.runtime and (fn == "throwinit" or fn == "gopanic" or fn == "panicwrap" or fn == "block" or fn == "panicmakeslicelen" or fn == "panicmakeslicecap" or fn == "panicunsafeslicelen" or fn == "panicunsafeslicenilptr" or fn == "panicunsafestringlen" or fn == "panicunsafestringnilptr" or fn == "panicrangestate")) {
@@ -1503,18 +1503,18 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
                 let mutable defertype: string = ""
                 if s.has_open_defers {
                     defertype = "open-coded"
-                } else if n.mini_stmt.mini_node.esc() == ir::ESC_NEVER {
+                } else if n.esc() == ir::ESC_NEVER {
                     defertype = "stack-allocated"
                 } else {
                     defertype = "heap-allocated"
                 }
-                base::warnf_at(n.mini_stmt.mini_node.pos(), "%s defer", defertype)
+                base::warnf_at(n.pos(), "%s defer", defertype)
             }
             if s.has_open_defers {
                 s.open_defer_record(assert_as<&ir::CallExpr>(n.call))
             } else {
                 let mutable d = CALL_DEFER
-                if n.mini_stmt.mini_node.esc() == ir::ESC_NEVER and n.defer_at == nil {
+                if n.esc() == ir::ESC_NEVER and n.defer_at == nil {
                     d = CALL_DEFER_STACK
                 }
                 s.call(assert_as<&ir::CallExpr>(n.call), d, false, n.defer_at)
@@ -1566,7 +1566,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
             let n = assert_as<&ir::Decl>(n)
             {
                 let mutable v = n.x
-                if v.mini_expr.mini_node.esc() == ir::ESC_HEAP {
+                if v.esc() == ir::ESC_HEAP {
                     s.new_heapaddr(v)
                 }
             }
@@ -1627,12 +1627,12 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
                         }
                         if s.can_ssa(n.x) {
                             if base::debug.append > 0 {
-                                base::warnf_at(n.mini_stmt.mini_node.pos(), "append: len-only update (in local slice)")
+                                base::warnf_at(n.pos(), "append: len-only update (in local slice)")
                             }
                             break
                         }
                         if base::debug.append > 0 {
-                            base::warnf_at(n.mini_stmt.mini_node.pos(), "append: len-only update")
+                            base::warnf_at(n.pos(), "append: len-only update")
                         }
                         s.append(rhs, true)
                         return
@@ -1756,7 +1756,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
             let mutable n = assert_as<&ir::BranchStmt>(n)
             let mutable to: &ssa::Block = nil
             if n.label == nil {
-                when n.mini_stmt.mini_node.op() is {
+                when n.op() is {
                     ir::OCONTINUE => {
                         to = s.continue_to
                     }
@@ -1767,7 +1767,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
             } else {
                 let sym = n.label
                 let lab = s.label(sym)
-                when n.mini_stmt.mini_node.op() is {
+                when n.op() is {
                     ir::OCONTINUE => {
                         to = lab.continue_target
                     }
@@ -1787,7 +1787,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
             let mutable b_body = s.f.new_block(ssa::BLOCK_PLAIN)
             let b_incr = s.f.new_block(ssa::BLOCK_PLAIN)
             let b_end = s.f.new_block(ssa::BLOCK_PLAIN)
-            b_body.pos = n.mini_stmt.mini_node.pos()
+            b_body.pos = n.pos()
             let mutable b = s.end_block()
             b.add_edge_to(b_cond)
             s.start_block(b_cond)
@@ -1902,7 +1902,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
             b.add_edge_to(b_end)
             b.likely = ssa::BRANCH_LIKELY
             s.start_block(jt)
-            jt.pos = n.mini_stmt.mini_node.pos()
+            jt.pos = n.pos()
             if base::flag.cfg.spectre_index {
                 idx = s.new_value2(ssa::OP_SPECTRE_SLICE_INDEX, t, idx, width)
             }
@@ -2054,19 +2054,19 @@ function (mutable s: &State_inner).exit() -> &ssa::Block {
     for (i, f) in result_fields {
         let mutable n = assert_as<&ir::Name>(f.nname)
         if s.can_ssa(n) {
-            if not n.is_output_param_in_registers() and n.mini_expr.type().has_pointers() {
+            if not n.is_output_param_in_registers() and n.type().has_pointers() {
                 s.vars[mem_var] = s.new_value1_a(ssa::OP_VAR_DEF, types::type_mem, n, s.mem())
             }
-            results[i] = s.variable(n, n.mini_expr.type())
+            results[i] = s.variable(n, n.type())
         } else if not n.on_stack() {
-            if n.mini_expr.type().has_pointers() {
+            if n.type().has_pointers() {
                 s.vars[mem_var] = s.new_value1_a(ssa::OP_VAR_DEF, types::type_mem, n, s.mem())
             }
             let ha = s.expr(n.heapaddr)
-            s.instrument_fields(n.mini_expr.type(), ha, INSTRUMENT_READ)
-            results[i] = s.new_value2(ssa::OP_DEREFERENCE, n.mini_expr.type(), ha, s.mem())
+            s.instrument_fields(n.type(), ha, INSTRUMENT_READ)
+            results[i] = s.new_value2(ssa::OP_DEREFERENCE, n.type(), ha, s.mem())
         } else {
-            results[i] = s.new_value2(ssa::OP_DEREFERENCE, n.mini_expr.type(), s.addr(n), s.mem())
+            results[i] = s.new_value2(ssa::OP_DEREFERENCE, n.type(), s.addr(n), s.mem())
         }
     }
     if s.instrument_enter_exit {
@@ -2666,19 +2666,19 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             let slice = s.expr(n.x)
             let ptr = s.new_value1(ssa::OP_SLICE_PTR, s.f.config.types.byte_ptr, slice)
             let len = s.new_value1(ssa::OP_SLICE_LEN, types::types[types::TINT], slice)
-            return s.new_value2(ssa::OP_STRING_MAKE, n.mini_expr.type(), ptr, len)
+            return s.new_value2(ssa::OP_STRING_MAKE, n.type(), ptr, len)
         }
         ir::OSTR2_BYTESTMP => {
             let mutable n = assert_as<&ir::ConvExpr>(n)
             let str = s.expr(n.x)
             let mutable ptr = s.new_value1(ssa::OP_STRING_PTR, s.f.config.types.byte_ptr, str)
-            if not n.mini_expr.non_nil() {
+            if not n.non_nil() {
                 let cond = s.new_value2(ssa::OP_NEQ_PTR, types::types[types::TBOOL], ptr, s.const_nil(ptr.type))
                 let zerobase = s.new_value1_a(ssa::OP_ADDR, ptr.type, ir::syms.zerobase, s.sb)
                 ptr = s.ternary(cond, ptr, zerobase)
             }
             let len = s.new_value1(ssa::OP_STRING_LEN, types::types[types::TINT], str)
-            return s.new_value3(ssa::OP_SLICE_MAKE, n.mini_expr.type(), ptr, len, len)
+            return s.new_value3(ssa::OP_SLICE_MAKE, n.type(), ptr, len, len)
         }
         ir::OCFUNC => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
@@ -2686,26 +2686,26 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             if aux.attribute.abi() != obj::ABI_INTERNAL {
                 s.fatalf("expected ABIInternal: %v", aux.attribute.abi())
             }
-            return s.entry_new_value1_a(ssa::OP_ADDR, n.mini_expr.type(), aux, s.sb)
+            return s.entry_new_value1_a(ssa::OP_ADDR, n.type(), aux, s.sb)
         }
         ir::ONAME => {
             let mutable n = assert_as<&ir::Name>(n)
             if n.class == ir::PFUNC {
                 let sym = staticdata::func_linksym(n)
-                return s.entry_new_value1_a(ssa::OP_ADDR, types::new_ptr(n.mini_expr.type()), sym, s.sb)
+                return s.entry_new_value1_a(ssa::OP_ADDR, types::new_ptr(n.type()), sym, s.sb)
             }
             if s.can_ssa(n) {
-                return s.variable(n, n.mini_expr.type())
+                return s.variable(n, n.type())
             }
-            return s.load(n.mini_expr.type(), s.addr(n))
+            return s.load(n.type(), s.addr(n))
         }
         ir::OLINKSYMOFFSET => {
             let mutable n = assert_as<&ir::LinksymOffsetExpr>(n)
-            return s.load(n.mini_expr.type(), s.addr(n))
+            return s.load(n.type(), s.addr(n))
         }
         ir::ONIL => {
             let mutable n = assert_as<&ir::NilExpr>(n)
-            let mutable t = n.mini_expr.type()
+            let mutable t = n.type()
             when {
                 t.is_slice() => {
                     return s.const_slice(t)
@@ -2795,7 +2795,7 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
         }
         ir::OCONVNOP => {
             let mutable n = assert_as<&ir::ConvExpr>(n)
-            let mutable to = n.mini_expr.type()
+            let mutable to = n.type()
             let mutable from = n.x.type()
             let x = s.expr(n.x)
             if to == from {
@@ -2843,7 +2843,7 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
         ir::OCONV => {
             let mutable n = assert_as<&ir::ConvExpr>(n)
             let x = s.expr(n.x)
-            return s.conv(n, x, n.x.type(), n.mini_expr.type())
+            return s.conv(n, x, n.x.type(), n.type())
         }
         ir::ODOTTYPE => {
             let n = assert_as<&ir::TypeAssertExpr>(n)
@@ -2865,7 +2865,7 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                 let r = s.new_value_or_sf_call2(op, types::types[types::TBOOL], s.new_value1(ssa::OP_COMPLEX_REAL, pt, a), s.new_value1(ssa::OP_COMPLEX_REAL, pt, b))
                 let i = s.new_value_or_sf_call2(op, types::types[types::TBOOL], s.new_value1(ssa::OP_COMPLEX_IMAG, pt, a), s.new_value1(ssa::OP_COMPLEX_IMAG, pt, b))
                 let c = s.new_value2(ssa::OP_AND_B, types::types[types::TBOOL], r, i)
-                when n.mini_expr.mini_node.op() is {
+                when n.op() is {
                     ir::OEQ => {
                         return c
                     }
@@ -2873,11 +2873,11 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                         return s.new_value1(ssa::OP_NOT, types::types[types::TBOOL], c)
                     }
                     _ => {
-                        s.fatalf("ordered complex compare %v", n.mini_expr.mini_node.op())
+                        s.fatalf("ordered complex compare %v", n.op())
                     }
                 }
             }
-            let mutable op = n.mini_expr.mini_node.op()
+            let mutable op = n.op()
             when op is {
                 ir::OGE => {
                     (op, a, b) = (ir::OLE, b, a)
@@ -2895,11 +2895,11 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let a = s.expr(n.x)
             let b = s.expr(n.y)
-            if n.mini_expr.type().is_complex() {
+            if n.type().is_complex() {
                 let mulop = ssa::OP_MUL64_F
                 let addop = ssa::OP_ADD64_F
                 let subop = ssa::OP_SUB64_F
-                let pt = types::float_for_complex(n.mini_expr.type())
+                let pt = types::float_for_complex(n.type())
                 let wt = types::types[types::TFLOAT64]
                 let mutable areal = s.new_value1(ssa::OP_COMPLEX_REAL, pt, a)
                 let mutable breal = s.new_value1(ssa::OP_COMPLEX_REAL, pt, b)
@@ -2917,23 +2917,23 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                     xreal = s.new_value_or_sf_call1(ssa::OP_CVT64_FTO32_F, pt, xreal)
                     ximag = s.new_value_or_sf_call1(ssa::OP_CVT64_FTO32_F, pt, ximag)
                 }
-                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.mini_expr.type(), xreal, ximag)
+                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.type(), xreal, ximag)
             }
-            if n.mini_expr.type().is_float() {
-                return s.new_value_or_sf_call2(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a, b)
+            if n.type().is_float() {
+                return s.new_value_or_sf_call2(s.ssa_op(n.op(), n.type()), a.type, a, b)
             }
-            return s.new_value2(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a, b)
+            return s.new_value2(s.ssa_op(n.op(), n.type()), a.type, a, b)
         }
         ir::ODIV => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let a = s.expr(n.x)
             let b = s.expr(n.y)
-            if n.mini_expr.type().is_complex() {
+            if n.type().is_complex() {
                 let mulop = ssa::OP_MUL64_F
                 let addop = ssa::OP_ADD64_F
                 let subop = ssa::OP_SUB64_F
                 let divop = ssa::OP_DIV64_F
-                let pt = types::float_for_complex(n.mini_expr.type())
+                let pt = types::float_for_complex(n.type())
                 let wt = types::types[types::TFLOAT64]
                 let mutable areal = s.new_value1(ssa::OP_COMPLEX_REAL, pt, a)
                 let mutable breal = s.new_value1(ssa::OP_COMPLEX_REAL, pt, b)
@@ -2954,10 +2954,10 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                     xreal = s.new_value_or_sf_call1(ssa::OP_CVT64_FTO32_F, pt, xreal)
                     ximag = s.new_value_or_sf_call1(ssa::OP_CVT64_FTO32_F, pt, ximag)
                 }
-                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.mini_expr.type(), xreal, ximag)
+                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.type(), xreal, ximag)
             }
-            if n.mini_expr.type().is_float() {
-                return s.new_value_or_sf_call2(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a, b)
+            if n.type().is_float() {
+                return s.new_value_or_sf_call2(s.ssa_op(n.op(), n.type()), a.type, a, b)
             }
             return s.int_divide(n, a, b)
         }
@@ -2971,28 +2971,28 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let a = s.expr(n.x)
             let b = s.expr(n.y)
-            if n.mini_expr.type().is_complex() {
-                let pt = types::float_for_complex(n.mini_expr.type())
-                let op = s.ssa_op(n.mini_expr.mini_node.op(), pt)
-                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.mini_expr.type(), s.new_value_or_sf_call2(op, pt, s.new_value1(ssa::OP_COMPLEX_REAL, pt, a), s.new_value1(ssa::OP_COMPLEX_REAL, pt, b)), s.new_value_or_sf_call2(op, pt, s.new_value1(ssa::OP_COMPLEX_IMAG, pt, a), s.new_value1(ssa::OP_COMPLEX_IMAG, pt, b)))
+            if n.type().is_complex() {
+                let pt = types::float_for_complex(n.type())
+                let op = s.ssa_op(n.op(), pt)
+                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.type(), s.new_value_or_sf_call2(op, pt, s.new_value1(ssa::OP_COMPLEX_REAL, pt, a), s.new_value1(ssa::OP_COMPLEX_REAL, pt, b)), s.new_value_or_sf_call2(op, pt, s.new_value1(ssa::OP_COMPLEX_IMAG, pt, a), s.new_value1(ssa::OP_COMPLEX_IMAG, pt, b)))
             }
-            if n.mini_expr.type().is_float() {
-                return s.new_value_or_sf_call2(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a, b)
+            if n.type().is_float() {
+                return s.new_value_or_sf_call2(s.ssa_op(n.op(), n.type()), a.type, a, b)
             }
-            return s.new_value2(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a, b)
+            return s.new_value2(s.ssa_op(n.op(), n.type()), a.type, a, b)
         }
         ir::OAND | ir::OOR | ir::OXOR => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let a = s.expr(n.x)
             let b = s.expr(n.y)
-            return s.new_value2(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a, b)
+            return s.new_value2(s.ssa_op(n.op(), n.type()), a.type, a, b)
         }
         ir::OANDNOT => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let a = s.expr(n.x)
             let mutable b = s.expr(n.y)
             b = s.new_value1(s.ssa_op(ir::OBITNOT, b.type), b.type, b)
-            return s.new_value2(s.ssa_op(ir::OAND, n.mini_expr.type()), a.type, a, b)
+            return s.new_value2(s.ssa_op(ir::OAND, n.type()), a.type, a, b)
         }
         ir::OLSH | ir::ORSH => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
@@ -3004,7 +3004,7 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                 s.check(cmp, ir::syms.panicshift)
                 bt = bt.to_unsigned()
             }
-            return s.new_value2(s.ssa_shift_op(n.mini_expr.mini_node.op(), n.mini_expr.type(), bt), a.type, a, b)
+            return s.new_value2(s.ssa_shift_op(n.op(), n.type(), bt), a.type, a, b)
         }
         ir::OANDAND | ir::OOROR => {
             let mutable n = assert_as<&ir::LogicalExpr>(n)
@@ -3015,10 +3015,10 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             b.set_control(el)
             let b_right = s.f.new_block(ssa::BLOCK_PLAIN)
             let b_result = s.f.new_block(ssa::BLOCK_PLAIN)
-            if n.mini_expr.mini_node.op() == ir::OANDAND {
+            if n.op() == ir::OANDAND {
                 b.add_edge_to(b_right)
                 b.add_edge_to(b_result)
-            } else if n.mini_expr.mini_node.op() == ir::OOROR {
+            } else if n.op() == ir::OOROR {
                 b.add_edge_to(b_result)
                 b.add_edge_to(b_right)
             }
@@ -3034,27 +3034,27 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let r = s.expr(n.x)
             let i = s.expr(n.y)
-            return s.new_value2(ssa::OP_COMPLEX_MAKE, n.mini_expr.type(), r, i)
+            return s.new_value2(ssa::OP_COMPLEX_MAKE, n.type(), r, i)
         }
         ir::ONEG => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             let a = s.expr(n.x)
-            if n.mini_expr.type().is_complex() {
-                let tp = types::float_for_complex(n.mini_expr.type())
-                let negop = s.ssa_op(n.mini_expr.mini_node.op(), tp)
-                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.mini_expr.type(), s.new_value1(negop, tp, s.new_value1(ssa::OP_COMPLEX_REAL, tp, a)), s.new_value1(negop, tp, s.new_value1(ssa::OP_COMPLEX_IMAG, tp, a)))
+            if n.type().is_complex() {
+                let tp = types::float_for_complex(n.type())
+                let negop = s.ssa_op(n.op(), tp)
+                return s.new_value2(ssa::OP_COMPLEX_MAKE, n.type(), s.new_value1(negop, tp, s.new_value1(ssa::OP_COMPLEX_REAL, tp, a)), s.new_value1(negop, tp, s.new_value1(ssa::OP_COMPLEX_IMAG, tp, a)))
             }
-            return s.new_value1(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a)
+            return s.new_value1(s.ssa_op(n.op(), n.type()), a.type, a)
         }
         ir::ONOT | ir::OBITNOT => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             let a = s.expr(n.x)
-            return s.new_value1(s.ssa_op(n.mini_expr.mini_node.op(), n.mini_expr.type()), a.type, a)
+            return s.new_value1(s.ssa_op(n.op(), n.type()), a.type, a)
         }
         ir::OIMAG | ir::OREAL => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             let a = s.expr(n.x)
-            return s.new_value1(s.ssa_op(n.mini_expr.mini_node.op(), n.x.type()), n.mini_expr.type(), a)
+            return s.new_value1(s.ssa_op(n.op(), n.x.type()), n.type(), a)
         }
         ir::OPLUS => {
             let n = assert_as<&ir::UnaryExpr>(n)
@@ -3073,12 +3073,12 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             if which == -1 {
                 panic(fmt::errorf("ORESULT %v does not match call %s", n, s.prev_call))
             }
-            return s.result_of_call(s.prev_call, which, n.mini_expr.type())
+            return s.result_of_call(s.prev_call, which, n.type())
         }
         ir::ODEREF => {
             let mutable n = assert_as<&ir::StarExpr>(n)
-            let p = s.expr_ptr(n.x, n.mini_expr.bounded(), n.mini_expr.mini_node.pos())
-            return s.load(n.mini_expr.type(), p)
+            let p = s.expr_ptr(n.x, n.bounded(), n.pos())
+            return s.load(n.type(), p)
         }
         ir::ODOT => {
             let mutable n = assert_as<&ir::SelectorExpr>(n)
@@ -3086,32 +3086,32 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                 if not ir::is_zero(n.x) {
                     s.fatalf("literal with nonzero value in SSA: %v", n.x)
                 }
-                return s.zero_val(n.mini_expr.type())
+                return s.zero_val(n.type())
             }
             if ir::is_addressable(n) and not s.can_ssa(n) {
                 let p = s.addr(n)
-                return s.load(n.mini_expr.type(), p)
+                return s.load(n.type(), p)
             }
             let v = s.expr(n.x)
-            return s.new_value1_i(ssa::OP_STRUCT_SELECT, n.mini_expr.type(), field_idx(n) as int64, v)
+            return s.new_value1_i(ssa::OP_STRUCT_SELECT, n.type(), field_idx(n) as int64, v)
         }
         ir::ODOTPTR => {
             let mutable n = assert_as<&ir::SelectorExpr>(n)
-            let mutable p = s.expr_ptr(n.x, n.mini_expr.bounded(), n.mini_expr.mini_node.pos())
-            p = s.new_value1_i(ssa::OP_OFF_PTR, types::new_ptr(n.mini_expr.type()), n.offset(), p)
-            return s.load(n.mini_expr.type(), p)
+            let mutable p = s.expr_ptr(n.x, n.bounded(), n.pos())
+            p = s.new_value1_i(ssa::OP_OFF_PTR, types::new_ptr(n.type()), n.offset(), p)
+            return s.load(n.type(), p)
         }
         ir::OINDEX => {
             let mutable n = assert_as<&ir::IndexExpr>(n)
             when {
                 n.x.type().is_string() => {
-                    if n.mini_expr.bounded() and ir::is_const(n.x, constant::STRING) and ir::is_const(n.index, constant::INT) {
+                    if n.bounded() and ir::is_const(n.x, constant::STRING) and ir::is_const(n.index, constant::INT) {
                         return s.new_value0_i(ssa::OP_CONST8, types::types[types::TUINT8], ir::string_val(n.x)[ir::int64_val(n.index)] as int8 as int64)
                     }
                     let a = s.expr(n.x)
                     let mutable i = s.expr(n.index)
                     let len = s.new_value1(ssa::OP_STRING_LEN, types::types[types::TINT], a)
-                    i = s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.mini_expr.bounded())
+                    i = s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.bounded())
                     let ptrtyp = s.f.config.types.byte_ptr
                     let mutable ptr = s.new_value1(ssa::OP_STRING_PTR, ptrtyp, a)
                     if ir::is_const(n.index, constant::INT) {
@@ -3133,10 +3133,10 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                         let len = s.const_int(types::types[types::TINT], bound)
                         if bound == 0 {
                             s.bounds_check(i, len, ssa::BOUNDS_INDEX, false)
-                            return s.load(n.mini_expr.type(), s.const_nil(n.mini_expr.type().ptr_to()))
+                            return s.load(n.type(), s.const_nil(n.type().ptr_to()))
                         }
-                        s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.mini_expr.bounded())
-                        return s.new_value1_i(ssa::OP_ARRAY_SELECT, n.mini_expr.type(), 0, a)
+                        s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.bounded())
+                        return s.new_value1_i(ssa::OP_ARRAY_SELECT, n.type(), 0, a)
                     }
                     let p = s.addr(n)
                     return s.load(n.x.type().elem(), p)
@@ -3154,7 +3154,7 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             when {
                 t.is_slice() => {
                     let mutable op = ssa::OP_SLICE_LEN
-                    if n.mini_expr.mini_node.op() == ir::OCAP {
+                    if n.op() == ir::OCAP {
                         op = ssa::OP_SLICE_CAP
                     }
                     return s.new_value1(op, types::types[types::TINT], a)
@@ -3181,46 +3181,46 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             let a = s.expr(n.x)
             if n.x.type().is_slice() {
-                if n.mini_expr.bounded() {
-                    return s.new_value1(ssa::OP_SLICE_PTR, n.mini_expr.type(), a)
+                if n.bounded() {
+                    return s.new_value1(ssa::OP_SLICE_PTR, n.type(), a)
                 }
-                return s.new_value1(ssa::OP_SLICE_PTR_UNCHECKED, n.mini_expr.type(), a)
+                return s.new_value1(ssa::OP_SLICE_PTR_UNCHECKED, n.type(), a)
             } else {
-                return s.new_value1(ssa::OP_STRING_PTR, n.mini_expr.type(), a)
+                return s.new_value1(ssa::OP_STRING_PTR, n.type(), a)
             }
         }
         ir::OITAB => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             let a = s.expr(n.x)
-            return s.new_value1(ssa::OP_I_TAB, n.mini_expr.type(), a)
+            return s.new_value1(ssa::OP_I_TAB, n.type(), a)
         }
         ir::OIDATA => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             let a = s.expr(n.x)
-            return s.new_value1(ssa::OP_I_DATA, n.mini_expr.type(), a)
+            return s.new_value1(ssa::OP_I_DATA, n.type(), a)
         }
         ir::OMAKEFACE => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let tab = s.expr(n.x)
             let data = s.expr(n.y)
-            return s.new_value2(ssa::OP_I_MAKE, n.mini_expr.type(), tab, data)
+            return s.new_value2(ssa::OP_I_MAKE, n.type(), tab, data)
         }
         ir::OSLICEHEADER => {
             let mutable n = assert_as<&ir::SliceHeaderExpr>(n)
             let p = s.expr(n.ptr)
             let l = s.expr(n.len)
             let c = s.expr(n.cap)
-            return s.new_value3(ssa::OP_SLICE_MAKE, n.mini_expr.type(), p, l, c)
+            return s.new_value3(ssa::OP_SLICE_MAKE, n.type(), p, l, c)
         }
         ir::OSTRINGHEADER => {
             let mutable n = assert_as<&ir::StringHeaderExpr>(n)
             let p = s.expr(n.ptr)
             let l = s.expr(n.len)
-            return s.new_value2(ssa::OP_STRING_MAKE, n.mini_expr.type(), p, l)
+            return s.new_value2(ssa::OP_STRING_MAKE, n.type(), p, l)
         }
         ir::OSLICE | ir::OSLICEARR | ir::OSLICE3 | ir::OSLICE3_ARR => {
             let mutable n = assert_as<&ir::SliceExpr>(n)
-            let check = s.check_ptr_enabled and n.mini_expr.mini_node.op() == ir::OSLICE3_ARR and n.x.op() == ir::OCONVNOP and (assert_as<&ir::ConvExpr>(n.x)).x.type().is_unsafe_ptr()
+            let check = s.check_ptr_enabled and n.op() == ir::OSLICE3_ARR and n.x.op() == ir::OCONVNOP and (assert_as<&ir::ConvExpr>(n.x)).x.type().is_unsafe_ptr()
             let v = s.expr_check_ptr(n.x, not check)
             let mutable i: &ssa::Value = nil
             let mutable j: &ssa::Value = nil
@@ -3234,11 +3234,11 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             if n.max != nil {
                 k = s.expr(n.max)
             }
-            let (p, l, c) = s.slice(v, i, j, k, n.mini_expr.bounded())
+            let (p, l, c) = s.slice(v, i, j, k, n.bounded())
             if check {
                 s.check_ptr_alignment(assert_as<&ir::ConvExpr>(n.x), v, s.conv(n.max, k, k.type, types::types[types::TUINTPTR]))
             }
-            return s.new_value3(ssa::OP_SLICE_MAKE, n.mini_expr.type(), p, l, c)
+            return s.new_value3(ssa::OP_SLICE_MAKE, n.type(), p, l, c)
         }
         ir::OSLICESTR => {
             let mutable n = assert_as<&ir::SliceExpr>(n)
@@ -3251,13 +3251,13 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             if n.high != nil {
                 j = s.expr(n.high)
             }
-            let (p, l, _) = s.slice(v, i, j, nil, n.mini_expr.bounded())
-            return s.new_value2(ssa::OP_STRING_MAKE, n.mini_expr.type(), p, l)
+            let (p, l, _) = s.slice(v, i, j, nil, n.bounded())
+            return s.new_value2(ssa::OP_STRING_MAKE, n.type(), p, l)
         }
         ir::OSLICE2_ARRPTR => {
             let mutable n = assert_as<&ir::ConvExpr>(n)
             let v = s.expr(n.x)
-            let nelem = n.mini_expr.type().elem().num_elem()
+            let nelem = n.type().elem().num_elem()
             let arrlen = s.const_int(types::types[types::TINT], nelem)
             let cap = s.new_value1(ssa::OP_SLICE_LEN, types::types[types::TINT], v)
             s.bounds_check(arrlen, cap, ssa::BOUNDS_CONVERT, false)
@@ -3265,7 +3265,7 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             if nelem == 0 {
                 op = ssa::OP_SLICE_PTR_UNCHECKED
             }
-            return s.new_value1(op, n.mini_expr.type(), v)
+            return s.new_value1(op, n.type(), v)
         }
         ir::OCALLFUNC => {
             let n = assert_as<&ir::CallExpr>(n)
@@ -3283,11 +3283,11 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
         }
         ir::OGETG => {
             let mutable n = assert_as<&ir::CallExpr>(n)
-            return s.new_value1(ssa::OP_GET_G, n.mini_expr.type(), s.mem())
+            return s.new_value1(ssa::OP_GET_G, n.type(), s.mem())
         }
         ir::OGETCALLERSP => {
             let mutable n = assert_as<&ir::CallExpr>(n)
-            return s.new_value1(ssa::OP_GET_CALLER_SP, n.mini_expr.type(), s.mem())
+            return s.new_value1(ssa::OP_GET_CALLER_SP, n.type(), s.mem())
         }
         ir::OAPPEND => {
             return s.append(assert_as<&ir::CallExpr>(n), false)
@@ -3303,24 +3303,24 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
             if not ir::is_zero(n) {
                 s.fatalf("literal with nonzero value in SSA: %v", n)
             }
-            return s.zero_val(n.mini_expr.type())
+            return s.zero_val(n.type())
         }
         ir::ONEW => {
             let mutable n = assert_as<&ir::UnaryExpr>(n)
             {
                 let (mutable x, ok) = try_as<&ir::DynamicType>(n.x)
-                if ok and x.mini_expr.mini_node.op() == ir::ODYNAMICTYPE {
-                    return s.new_object_non_specialized(n.mini_expr.type().elem(), s.expr(x.r_type))
+                if ok and x.op() == ir::ODYNAMICTYPE {
+                    return s.new_object_non_specialized(n.type().elem(), s.expr(x.r_type))
                 }
             }
-            return s.new_object(n.mini_expr.type().elem())
+            return s.new_object(n.type().elem())
         }
         ir::OUNSAFEADD => {
             let mutable n = assert_as<&ir::BinaryExpr>(n)
             let ptr = s.expr(n.x)
             let mutable len = s.expr(n.y)
             len = s.conv(n, len, len.type, types::types[types::TUINTPTR])
-            return s.new_value2(ssa::OP_ADD_PTR, n.mini_expr.type(), ptr, len)
+            return s.new_value2(ssa::OP_ADD_PTR, n.type(), ptr, len)
         }
         _ => {
             s.fatalf("unhandled expr %v", n.op())
@@ -3353,7 +3353,7 @@ function (mutable s: &State_inner).result_addr_of_call(c: &ssa::Value, which: in
 
 // Get backing store information for an append call.
 function (mutable s: &State_inner).get_backing_store_info_for_append(mutable n: &ir::CallExpr) -> &BackingStoreInfo {
-    if n.mini_expr.mini_node.esc() != ir::ESC_NONE {
+    if n.esc() != ir::ESC_NONE {
         return nil
     }
     return s.get_backing_store_info(n.args[0])
@@ -3382,7 +3382,7 @@ function (mutable s: &State_inner).get_backing_store_info(n: ir::Node) -> &Backi
     types::calc_array_size(kt)
     let align = types::new_array(types::types[types::TUINTPTR], 0)
     types::calc_array_size(align)
-    let mutable store_typ = types::new_struct([&types::Field { types::blank_sym, align }, &types::Field { types::blank_sym, kt }])
+    let mutable store_typ = types::new_struct([&types::Field { sym: types::blank_sym, type: align }, &types::Field { sym: types::blank_sym, type: kt }])
     store_typ.set_noalg(true)
     types::calc_struct_size(store_typ)
     let mutable backing_store = typecheck::temp_at(n.pos(), s.curfn, store_typ)
@@ -3410,14 +3410,14 @@ function (mutable s: &State_inner).get_backing_store_info(n: ir::Node) -> &Backi
 // Note: this code only handles fixed-count appends. Dotdotdot appends
 // have already been rewritten at this point (by walk).
 function (mutable s: &State_inner).append(mutable n: &ir::CallExpr, inplace: boolean) -> &ssa::Value {
-    let mutable et = n.mini_expr.type().elem()
+    let mutable et = n.type().elem()
     let pt = types::new_ptr(et)
     let sn = n.args[0]
     let mutable slice: &ssa::Value = nil
     let mutable addr: &ssa::Value = nil
     if inplace {
         addr = s.addr(sn)
-        slice = s.load(n.mini_expr.type(), addr)
+        slice = s.load(n.type(), addr)
     } else {
         slice = s.expr(sn)
     }
@@ -3482,7 +3482,7 @@ function (mutable s: &State_inner).append(mutable n: &ir::CallExpr, inplace: boo
             s.vars[mem_var] = s.new_value1_a(ssa::OP_VAR_DEF, types::type_mem, info.store, s.mem())
         }
         let addr = s.addr(info.store)
-        s.zero(info.store.mini_expr.type(), addr)
+        s.zero(info.store.type(), addr)
         s.vars[ptr_var] = addr
         s.vars[len_var] = l
         s.vars[cap_var] = s.const_int(t_int, info.k)
@@ -3497,10 +3497,10 @@ function (mutable s: &State_inner).append(mutable n: &ir::CallExpr, inplace: boo
     if info != nil and n.use_buf {
         if et.has_pointers() and not info.used_static {
             let mutable mem = s.defvars[s.f.entry.id][mem_var]
-            mem = s.f.entry.new_value1_a(n.mini_expr.mini_node.pos(), ssa::OP_VAR_DEF, types::type_mem, info.store, mem)
-            let addr = s.f.entry.new_value2_a(n.mini_expr.mini_node.pos(), ssa::OP_LOCAL_ADDR, types::new_ptr(info.store.mini_expr.type()), info.store, s.sp, mem)
-            mem = s.f.entry.new_value2_i(n.mini_expr.mini_node.pos(), ssa::OP_ZERO, types::type_mem, info.store.mini_expr.type().size(), addr, mem)
-            mem.aux = info.store.mini_expr.type()
+            mem = s.f.entry.new_value1_a(n.pos(), ssa::OP_VAR_DEF, types::type_mem, info.store, mem)
+            let addr = s.f.entry.new_value2_a(n.pos(), ssa::OP_LOCAL_ADDR, types::new_ptr(info.store.type()), info.store, s.sp, mem)
+            mem = s.f.entry.new_value2_i(n.pos(), ssa::OP_ZERO, types::type_mem, info.store.type().size(), addr, mem)
+            mem.aux = info.store.type()
             s.defvars[s.f.entry.id][mem_var] = mem
             info.used_static = true
         }
@@ -3508,13 +3508,13 @@ function (mutable s: &State_inner).append(mutable n: &ir::CallExpr, inplace: boo
         if goexperiment::RUNTIME_FREEGC and n.append_no_alias and not et.has_pointers() {
             fn = ir::syms.growslice_buf_no_alias
         }
-        r = s.rtcall(fn, true, [n.mini_expr.type()], p, l, c, nargs, taddr, s.addr(info.store), s.const_int(types::types[types::TINT], info.k))
+        r = s.rtcall(fn, true, [n.type()], p, l, c, nargs, taddr, s.addr(info.store), s.const_int(types::types[types::TINT], info.k))
     } else {
         let mutable fn = ir::syms.growslice
         if goexperiment::RUNTIME_FREEGC and n.append_no_alias and not et.has_pointers() {
             fn = ir::syms.growslice_no_alias
         }
-        r = s.rtcall(fn, true, [n.mini_expr.type()], p, l, c, nargs, taddr)
+        r = s.rtcall(fn, true, [n.type()], p, l, c, nargs, taddr)
     }
     p = s.new_value1(ssa::OP_SLICE_PTR, pt, r[0])
     l = s.new_value1(ssa::OP_SLICE_LEN, types::types[types::TINT], r[0])
@@ -3577,7 +3577,7 @@ function (mutable s: &State_inner).append(mutable n: &ir::CallExpr, inplace: boo
     if inplace {
         return nil
     }
-    return s.new_value3(ssa::OP_SLICE_MAKE, n.mini_expr.type(), p, l, c)
+    return s.new_value3(ssa::OP_SLICE_MAKE, n.type(), p, l, c)
 }
 
 function (mutable s: &State_inner).move2heap(n: &ir::MoveToHeapExpr) -> &ssa::Value {
@@ -3654,7 +3654,7 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
         }
         return x
     }
-    let mutable typ = n.mini_expr.type()
+    let mutable typ = n.type()
     if typ.is_float() or typ.is_string() {
         if typ.is_float() {
             let mutable has_intrinsic = false
@@ -3671,16 +3671,16 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
             if has_intrinsic {
                 let mutable op: ssa::Op = 0
                 when {
-                    typ.kind() == types::TFLOAT64 and n.mini_expr.mini_node.op() == ir::OMIN => {
+                    typ.kind() == types::TFLOAT64 and n.op() == ir::OMIN => {
                         op = ssa::OP_MIN64_F
                     }
-                    typ.kind() == types::TFLOAT64 and n.mini_expr.mini_node.op() == ir::OMAX => {
+                    typ.kind() == types::TFLOAT64 and n.op() == ir::OMAX => {
                         op = ssa::OP_MAX64_F
                     }
-                    typ.kind() == types::TFLOAT32 and n.mini_expr.mini_node.op() == ir::OMIN => {
+                    typ.kind() == types::TFLOAT32 and n.op() == ir::OMIN => {
                         op = ssa::OP_MIN32_F
                     }
-                    typ.kind() == types::TFLOAT32 and n.mini_expr.mini_node.op() == ir::OMAX => {
+                    typ.kind() == types::TFLOAT32 and n.op() == ir::OMAX => {
                         op = ssa::OP_MAX32_F
                     }
                 }
@@ -3692,7 +3692,7 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
         let mutable name: string = ""
         when typ.kind() is {
             types::TFLOAT32 => {
-                when n.mini_expr.mini_node.op() is {
+                when n.op() is {
                     ir::OMIN => {
                         name = "fmin32"
                     }
@@ -3702,7 +3702,7 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
                 }
             }
             types::TFLOAT64 => {
-                when n.mini_expr.mini_node.op() is {
+                when n.op() is {
                     ir::OMIN => {
                         name = "fmin64"
                     }
@@ -3712,7 +3712,7 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
                 }
             }
             types::TSTRING => {
-                when n.mini_expr.mini_node.op() is {
+                when n.op() is {
                     ir::OMIN => {
                         name = "strmin"
                     }
@@ -3731,16 +3731,16 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
         if arch.link_arch.arch.family == sys::RISCV64 and buildcfg::goriscv64 >= 22 and typ.size() == 8 {
             let mutable op: ssa::Op = 0
             when {
-                typ.is_signed() and n.mini_expr.mini_node.op() == ir::OMIN => {
+                typ.is_signed() and n.op() == ir::OMIN => {
                     op = ssa::OP_MIN64
                 }
-                typ.is_signed() and n.mini_expr.mini_node.op() == ir::OMAX => {
+                typ.is_signed() and n.op() == ir::OMAX => {
                     op = ssa::OP_MAX64
                 }
-                typ.is_unsigned() and n.mini_expr.mini_node.op() == ir::OMIN => {
+                typ.is_unsigned() and n.op() == ir::OMIN => {
                     op = ssa::OP_MIN64U
                 }
-                typ.is_unsigned() and n.mini_expr.mini_node.op() == ir::OMAX => {
+                typ.is_unsigned() and n.op() == ir::OMAX => {
                     op = ssa::OP_MAX64U
                 }
             }
@@ -3751,7 +3751,7 @@ function (mutable s: &State_inner).min_max(mutable n: &ir::CallExpr) -> &ssa::Va
     }
     let lt = s.ssa_op(ir::OLT, typ)
     return fold(function(x: &ssa::Value, a: &ssa::Value) -> &ssa::Value {
-        when n.mini_expr.mini_node.op() is {
+        when n.op() is {
             ir::OMIN => {
                 return s.ternary(s.new_value2(lt, types::types[types::TBOOL], a, x), a, x)
             }
@@ -3795,7 +3795,7 @@ function (mutable s: &State_inner).cond_branch(cond: ir::Node, yes: &ssa::Block,
         ir::OANDAND => {
             let mutable cond = assert_as<&ir::LogicalExpr>(cond)
             let mid = s.f.new_block(ssa::BLOCK_PLAIN)
-            s.stmt_list(cond.mini_expr.init())
+            s.stmt_list(cond.init())
             s.cond_branch(cond.x, mid, no, max(likely, 0))
             s.start_block(mid)
             s.cond_branch(cond.y, yes, no, likely)
@@ -3804,7 +3804,7 @@ function (mutable s: &State_inner).cond_branch(cond: ir::Node, yes: &ssa::Block,
         ir::OOROR => {
             let mutable cond = assert_as<&ir::LogicalExpr>(cond)
             let mid = s.f.new_block(ssa::BLOCK_PLAIN)
-            s.stmt_list(cond.mini_expr.init())
+            s.stmt_list(cond.init())
             s.cond_branch(cond.x, yes, mid, min(likely, 0))
             s.start_block(mid)
             s.cond_branch(cond.y, yes, no, likely)
@@ -3812,13 +3812,13 @@ function (mutable s: &State_inner).cond_branch(cond: ir::Node, yes: &ssa::Block,
         }
         ir::ONOT => {
             let mutable cond = assert_as<&ir::UnaryExpr>(cond)
-            s.stmt_list(cond.mini_expr.init())
+            s.stmt_list(cond.init())
             s.cond_branch(cond.x, no, yes, -likely)
             return
         }
         ir::OCONVNOP => {
             let mutable cond = assert_as<&ir::ConvExpr>(cond)
-            s.stmt_list(cond.mini_expr.init())
+            s.stmt_list(cond.init())
             s.cond_branch(cond.x, yes, no, likely)
             return
         }
@@ -3866,7 +3866,7 @@ function (mutable s: &State_inner).assign_which_may_overlap(left: ir::Node, righ
             let nf = t.num_fields()
             let idx = field_idx(left)
             let old = s.expr(left.x)
-            if left.mini_expr.type().size() == 0 {
+            if left.type().size() == 0 {
                 return
             }
             let mutable new = s.new_value0(ssa::OP_STRUCT_MAKE, t)
@@ -3886,7 +3886,7 @@ function (mutable s: &State_inner).assign_which_may_overlap(left: ir::Node, righ
         }
         if left.op() == ir::OINDEX and (assert_as<&ir::IndexExpr>(left)).x.type().is_array() {
             let mutable left = assert_as<&ir::IndexExpr>(left)
-            s.push_line(left.mini_expr.mini_node.pos())
+            s.push_line(left.pos())
             defer s.pop_line()
             let mutable t = left.x.type()
             let n = t.num_elem()
@@ -4047,7 +4047,7 @@ struct SfRtCallDef {
     rtype: types::Kind,
 }
 
-let mutable soft_float_ops: {ssa::Op: SfRtCallDef} = nil
+let mutable soft_float_ops: {ssa::Op: SfRtCallDef}
 
 function softfloat_init() {
     soft_float_ops = {
@@ -4146,7 +4146,7 @@ function (mutable s: &State_inner).intrinsic_call(mutable n: &ir::CallExpr) -> &
         if x.op == ssa::OP_SELECT0 or x.op == ssa::OP_SELECT1 {
             x = x.args[0]
         }
-        base::warnf_at(n.mini_expr.mini_node.pos(), "intrinsic substitution for %v with %s", n.fun.sym().name, x.long_string())
+        base::warnf_at(n.pos(), "intrinsic substitution for %v with %s", n.fun.sym().name, x.long_string())
     }
     return v
 }
@@ -4167,7 +4167,7 @@ function (mutable s: &State_inner).intrinsic_args(n: &ir::CallExpr) -> [&ssa::Va
 // (as well as the deferBits variable), and this will enable us to run the proper
 // defer calls during panics.
 function (mutable s: &State_inner).open_defer_record(mutable n: &ir::CallExpr) {
-    if n.args.length() != 0 or n.mini_expr.mini_node.op() != ir::OCALLFUNC or n.fun.type().num_results() != 0 {
+    if n.args.length() != 0 or n.op() != ir::OCALLFUNC or n.fun.type().num_results() != 0 {
         s.fatalf("defer call with arguments or results: %v", n)
     }
     let mutable opendefer = &OpenDeferInfo { n: n }
@@ -4208,13 +4208,13 @@ function (mutable s: &State_inner).open_defer_save(mutable t: &types::Type, val:
             s.defvars[s.f.entry.id][mem_var] = s.f.entry.new_value1_a(src::no_x_pos, ssa::OP_VAR_DEF, types::type_mem, temp, s.defvars[s.f.entry.id][mem_var])
         }
         s.defvars[s.f.entry.id][mem_var] = s.f.entry.new_value1_a(src::no_x_pos, ssa::OP_VAR_LIVE, types::type_mem, temp, s.defvars[s.f.entry.id][mem_var])
-        addr_temp = s.f.entry.new_value2_a(src::no_x_pos, ssa::OP_LOCAL_ADDR, types::new_ptr(temp.mini_expr.type()), temp, s.sp, s.defvars[s.f.entry.id][mem_var])
+        addr_temp = s.f.entry.new_value2_a(src::no_x_pos, ssa::OP_LOCAL_ADDR, types::new_ptr(temp.type()), temp, s.sp, s.defvars[s.f.entry.id][mem_var])
     } else {
         if t.has_pointers() {
             s.vars[mem_var] = s.new_value1_apos(ssa::OP_VAR_DEF, types::type_mem, temp, s.mem(), false)
         }
         s.vars[mem_var] = s.new_value1_apos(ssa::OP_VAR_LIVE, types::type_mem, temp, s.mem(), false)
-        addr_temp = s.new_value2_apos(ssa::OP_LOCAL_ADDR, types::new_ptr(temp.mini_expr.type()), temp, s.sp, s.mem(), false)
+        addr_temp = s.new_value2_apos(ssa::OP_LOCAL_ADDR, types::new_ptr(temp.type()), temp, s.sp, s.mem(), false)
     }
     temp.set_needzero(true)
     s.store(t, addr_temp, val)
@@ -4303,11 +4303,11 @@ function (mutable s: &State_inner).call(mutable n: &ir::CallExpr, k: CallKind, r
     let mutable ac_results: [&types::Type] = nil
     let mutable call_args: [&ssa::Value] = nil
     let mutable call_abi = s.f.abi_default
-    if k != CALL_NORMAL and k != CALL_TAIL and (n.args.length() != 0 or n.mini_expr.mini_node.op() == ir::OCALLINTER or n.fun.type().num_results() != 0) {
+    if k != CALL_NORMAL and k != CALL_TAIL and (n.args.length() != 0 or n.op() == ir::OCALLINTER or n.fun.type().num_results() != 0) {
         s.fatalf("go/defer call with arguments: %v", n)
     }
     let mutable is_call_defer_range_func = false
-    when n.mini_expr.mini_node.op() is {
+    when n.op() is {
         ir::OCALLFUNC => {
             if (k == CALL_NORMAL or k == CALL_TAIL) and fn.op() == ir::ONAME and (assert_as<&ir::Name>(fn)).class == ir::PFUNC {
                 let mutable fn = assert_as<&ir::Name>(fn)
@@ -4368,7 +4368,7 @@ function (mutable s: &State_inner).call(mutable n: &ir::CallExpr, k: CallKind, r
             s.fatalf("deferprocStack with non-zero stack size %d: %v", stksize, n)
         }
         let mutable t = deferstruct()
-        let (mutable n, addr) = s.temp(n.mini_expr.mini_node.pos(), t)
+        let (mutable n, addr) = s.temp(n.pos(), t)
         n.set_non_mergeable(true)
         s.store(closure.type, s.new_value1_i(ssa::OP_OFF_PTR, closure.type.ptr_to(), t.field_off(DEFER_STRUCT_FN_FIELD), addr), closure)
         ac_args = ac_args.appending(types::types[types::TUINTPTR])
@@ -4448,7 +4448,7 @@ function (mutable s: &State_inner).call(mutable n: &ir::CallExpr, k: CallKind, r
                 }
             }
             _ => {
-                s.fatalf("bad call type %v %v", n.mini_expr.mini_node.op(), n)
+                s.fatalf("bad call type %v %v", n.op(), n)
             }
         }
         call.add_args(call_args...)
@@ -4480,7 +4480,7 @@ function (mutable s: &State_inner).call(mutable n: &ir::CallExpr, k: CallKind, r
             result = s.new_value1_i(ssa::OP_SELECT_N, fp.type, 0, call)
         }
         if n.reshape {
-            result = s.new_value1(ssa::OP_COPY, n.mini_expr.type(), result)
+            result = s.new_value1(ssa::OP_COPY, n.type(), result)
         }
     }
     if k == CALL_DEFER or k == CALL_DEFER_STACK or is_call_defer_range_func {
@@ -4592,7 +4592,7 @@ function (mutable s: &State_inner).addr(n: ir::Node) -> &ssa::Value {
         }
         ir::ORESULT => {
             let mutable n = assert_as<&ir::ResultExpr>(n)
-            return s.result_addr_of_call(s.prev_call, n.index, n.mini_expr.type())
+            return s.result_addr_of_call(s.prev_call, n.index, n.type())
         }
         ir::OINDEX => {
             let mutable n = assert_as<&ir::IndexExpr>(n)
@@ -4600,20 +4600,20 @@ function (mutable s: &State_inner).addr(n: ir::Node) -> &ssa::Value {
                 let a = s.expr(n.x)
                 let mutable i = s.expr(n.index)
                 let len = s.new_value1(ssa::OP_SLICE_LEN, types::types[types::TINT], a)
-                i = s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.mini_expr.bounded())
+                i = s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.bounded())
                 let p = s.new_value1(ssa::OP_SLICE_PTR, t, a)
                 return s.new_value2(ssa::OP_PTR_INDEX, t, p, i)
             } else {
                 let a = s.addr(n.x)
                 let mutable i = s.expr(n.index)
                 let len = s.const_int(types::types[types::TINT], n.x.type().num_elem())
-                i = s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.mini_expr.bounded())
+                i = s.bounds_check(i, len, ssa::BOUNDS_INDEX, n.bounded())
                 return s.new_value2(ssa::OP_PTR_INDEX, types::new_ptr(n.x.type().elem()), a, i)
             }
         }
         ir::ODEREF => {
             let mutable n = assert_as<&ir::StarExpr>(n)
-            return s.expr_ptr(n.x, n.mini_expr.bounded(), n.mini_expr.mini_node.pos())
+            return s.expr_ptr(n.x, n.bounded(), n.pos())
         }
         ir::ODOT => {
             let mutable n = assert_as<&ir::SelectorExpr>(n)
@@ -4622,12 +4622,12 @@ function (mutable s: &State_inner).addr(n: ir::Node) -> &ssa::Value {
         }
         ir::ODOTPTR => {
             let mutable n = assert_as<&ir::SelectorExpr>(n)
-            let p = s.expr_ptr(n.x, n.mini_expr.bounded(), n.mini_expr.mini_node.pos())
+            let p = s.expr_ptr(n.x, n.bounded(), n.pos())
             return s.new_value1_i(ssa::OP_OFF_PTR, t, n.offset(), p)
         }
         ir::OCONVNOP => {
             let mutable n = assert_as<&ir::ConvExpr>(n)
-            if n.mini_expr.type() == n.x.type() {
+            if n.type() == n.x.type() {
                 return s.addr(n.x)
             }
             let addr = s.addr(n.x)
@@ -4708,7 +4708,7 @@ function (s: &State_inner).can_ssa_name(mutable name: &ir::Name) -> boolean {
 function (mutable s: &State_inner).expr_ptr(n: ir::Node, bounded: boolean, lineno: src::XPos) -> &ssa::Value {
     let mutable p = s.expr(n)
     if bounded or n.non_nil() {
-        if s.f.frontend().debug_checknil() and lineno.lico.line() > 1 {
+        if s.f.frontend().debug_checknil() and lineno.line() > 1 {
             s.f.warnl(lineno, "removed nil check")
         }
         return p
@@ -4740,7 +4740,7 @@ function (mutable s: &State_inner).bounds_check_array_index(n: ir::Node) {
         _ = s.expr(nn.x)
         let idx = s.expr(nn.index)
         let len = s.const_int(types::types[types::TINT], typ.num_elem())
-        s.bounds_check(idx, len, ssa::BOUNDS_INDEX, nn.mini_expr.bounded())
+        s.bounds_check(idx, len, ssa::BOUNDS_INDEX, nn.bounded())
     }
 }
 
@@ -4824,7 +4824,7 @@ function (mutable s: &State_inner).check(cmp: &ssa::Value, fn: &obj::LSym) {
     let b_next = s.f.new_block(ssa::BLOCK_PLAIN)
     let line = s.peek_pos()
     let pos = base::ctxt.pos_table.pos(line)
-    let fl = FuncLine { f: fn, base: pos.base(), line: pos.lico.line() }
+    let fl = FuncLine { f: fn, base: pos.base(), line: pos.line() }
     let mutable b_panic = s.panics[fl]
     if b_panic == nil {
         b_panic = s.f.new_block(ssa::BLOCK_PLAIN)
@@ -5133,7 +5133,7 @@ let mutable u64_f64 = U642fcvtTab {
     rsh: ssa::OP_RSH64_UX64,
     or: ssa::OP_OR64,
     add: ssa::OP_ADD64_F,
-    one: &State_inner::const_int64,
+    one: (&State_inner)::const_int64,
 }
 
 let mutable u64_f32 = U642fcvtTab {
@@ -5143,7 +5143,7 @@ let mutable u64_f32 = U642fcvtTab {
     rsh: ssa::OP_RSH64_UX64,
     or: ssa::OP_OR64,
     add: ssa::OP_ADD32_F,
-    one: &State_inner::const_int64,
+    one: (&State_inner)::const_int64,
 }
 
 function (mutable s: &State_inner).uint64_tofloat64(n: ir::Node, x: &ssa::Value, ft: &types::Type, tt: &types::Type) -> &ssa::Value {
@@ -5234,16 +5234,16 @@ function (mutable s: &State_inner).reference_type_builtin(mutable n: &ir::UnaryE
     if not n.x.type().is_map() and not n.x.type().is_chan() {
         s.fatalf("node must be a map or a channel")
     }
-    if n.x.type().is_chan() and n.mini_expr.mini_node.op() == ir::OLEN {
+    if n.x.type().is_chan() and n.op() == ir::OLEN {
         s.fatalf("cannot inline len(chan)")
     }
-    if n.x.type().is_chan() and n.mini_expr.mini_node.op() == ir::OCAP {
+    if n.x.type().is_chan() and n.op() == ir::OCAP {
         s.fatalf("cannot inline cap(chan)")
     }
-    if n.x.type().is_map() and n.mini_expr.mini_node.op() == ir::OCAP {
+    if n.x.type().is_map() and n.op() == ir::OCAP {
         s.fatalf("cannot inline cap(map)")
     }
-    let mutable len_type = n.mini_expr.type()
+    let mutable len_type = n.type()
     let nil_value = s.const_nil(types::types[types::TUINTPTR])
     let cmp = s.new_value2(ssa::OP_EQ_PTR, types::types[types::TBOOL], x, nil_value)
     let mutable b = s.end_block()
@@ -5260,7 +5260,7 @@ function (mutable s: &State_inner).reference_type_builtin(mutable n: &ir::UnaryE
     b_then.add_edge_to(b_after)
     b.add_edge_to(b_else)
     s.start_block(b_else)
-    when n.mini_expr.mini_node.op() is {
+    when n.op() is {
         ir::OLEN => {
             if n.x.type().is_map() {
                 let load_type = reflectdata::map_type().field(0).type
@@ -5299,8 +5299,8 @@ let mutable f32_u64 = F2uCvtTab {
     cvt2_u: ssa::OP_CVT32_FTO64,
     subf: ssa::OP_SUB32_F,
     or: ssa::OP_OR64,
-    float_value: &State_inner::const_float32,
-    int_value: &State_inner::const_int64,
+    float_value: (&State_inner)::const_float32,
+    int_value: (&State_inner)::const_int64,
     cutoff: 1 << 63,
 }
 
@@ -5309,8 +5309,8 @@ let mutable f64_u64 = F2uCvtTab {
     cvt2_u: ssa::OP_CVT64_FTO64,
     subf: ssa::OP_SUB64_F,
     or: ssa::OP_OR64,
-    float_value: &State_inner::const_float64,
-    int_value: &State_inner::const_int64,
+    float_value: (&State_inner)::const_float64,
+    int_value: (&State_inner)::const_int64,
     cutoff: 1 << 63,
 }
 
@@ -5319,7 +5319,7 @@ let mutable f32_u32 = F2uCvtTab {
     cvt2_u: ssa::OP_CVT32_FTO32,
     subf: ssa::OP_SUB32_F,
     or: ssa::OP_OR32,
-    float_value: &State_inner::const_float32,
+    float_value: (&State_inner)::const_float32,
     int_value: function(mutable s: &State_inner, t: &types::Type, v: int64) -> &ssa::Value {
         return s.const_int32(t, v as int32)
     },
@@ -5331,7 +5331,7 @@ let mutable f64_u32 = F2uCvtTab {
     cvt2_u: ssa::OP_CVT64_FTO32,
     subf: ssa::OP_SUB64_F,
     or: ssa::OP_OR32,
-    float_value: &State_inner::const_float64,
+    float_value: (&State_inner)::const_float64,
     int_value: function(mutable s: &State_inner, t: &types::Type, v: int64) -> &ssa::Value {
         return s.const_int32(t, v as int32)
     },
@@ -5409,7 +5409,7 @@ function (mutable s: &State_inner).float_to_uint(cvttab: &F2uCvtTab, n: ir::Node
 // If commaok is false, resok will be nil.
 function (mutable s: &State_inner).dottype(mutable n: &ir::TypeAssertExpr, commaok: boolean) -> (&ssa::Value, &ssa::Value) {
     let mutable iface = s.expr(n.x)
-    let target = s.reflect_type(n.mini_expr.type())
+    let target = s.reflect_type(n.type())
     let mutable target_itab: &ssa::Value = nil
     if n.i_tab != nil {
         target_itab = s.expr(n.i_tab)
@@ -5418,13 +5418,13 @@ function (mutable s: &State_inner).dottype(mutable n: &ir::TypeAssertExpr, comma
         if commaok {
             base::fatalf("unexpected *ir.TypeAssertExpr with UseNilPanic == true && commaok == true")
         }
-        if n.mini_expr.type().is_interface() {
+        if n.type().is_interface() {
             base::fatalf("unexpected *ir.TypeAssertExpr with UseNilPanic == true && Type().IsInterface() == true")
         }
         let typs = s.f.config.types
         iface = s.new_value2(ssa::OP_I_MAKE, iface.type, s.nil_check(s.new_value1(ssa::OP_I_TAB, typs.byte_ptr, iface)), s.new_value1(ssa::OP_I_DATA, typs.byte_ptr, iface))
     }
-    return s.dottype1(n.mini_expr.mini_node.pos(), n.x.type(), n.mini_expr.type(), iface, nil, target, target_itab, commaok, n.descriptor)
+    return s.dottype1(n.pos(), n.x.type(), n.type(), iface, nil, target, target_itab, commaok, n.descriptor)
 }
 
 function (mutable s: &State_inner).dynamic_dottype(mutable n: &ir::DynamicTypeAssertExpr, commaok: boolean) -> (&ssa::Value, &ssa::Value) {
@@ -5435,14 +5435,14 @@ function (mutable s: &State_inner).dynamic_dottype(mutable n: &ir::DynamicTypeAs
     if n.src_r_type != nil {
         source = s.expr(n.src_r_type)
     }
-    if not n.x.type().is_empty_interface() and not n.mini_expr.type().is_interface() {
+    if not n.x.type().is_empty_interface() and not n.type().is_interface() {
         let byteptr = s.f.config.types.byte_ptr
         target_itab = s.expr(n.i_tab)
         target = s.load(byteptr, s.new_value1_i(ssa::OP_OFF_PTR, byteptr, rttype::i_tab.offset_of("Type"), target_itab))
     } else {
         target = s.expr(n.r_type)
     }
-    return s.dottype1(n.mini_expr.mini_node.pos(), n.x.type(), n.mini_expr.type(), iface, source, target, target_itab, commaok, nil)
+    return s.dottype1(n.pos(), n.x.type(), n.type(), iface, source, target, target_itab, commaok, nil)
 }
 
 // State.dottype1 implements a x.(T) operation. iface is the argument (x), dst is the type we're asserting to (T)
@@ -5754,7 +5754,7 @@ function (mutable s: &State_inner).add_named_value(mutable n: &ir::Name, v: &ssa
     if n.class == ir::PPARAMOUT {
         return
     }
-    let mutable loc = ssa::LocalSlot { n: n, type: n.mini_expr.type(), off: 0 }
+    let mutable loc = ssa::LocalSlot { n: n, type: n.type(), off: 0 }
     let (values, ok) = s.f.named_values[loc]
     if not ok {
         s.f.names = s.f.names.appending(&loc)
@@ -5793,9 +5793,9 @@ export function (mutable s: &State).prog(as: obj::As) -> &obj::Prog {
     if objw::loses_stmt_mark(as) {
         return p
     }
-    if s.line_run_start == nil or s.line_run_start.pos.lico.line() != p.pos.lico.line() {
+    if s.line_run_start == nil or s.line_run_start.pos.line() != p.pos.line() {
         s.line_run_start = p
-    } else if p.pos.lico.is_stmt() == src::POS_IS_STMT {
+    } else if p.pos.is_stmt() == src::POS_IS_STMT {
         s.line_run_start.pos = s.line_run_start.pos.with_is_stmt()
         p.pos = p.pos.with_not_stmt()
     }
@@ -5835,8 +5835,8 @@ export function (mutable s: &State).debug_friendly_set_pos_from(v: &ssa::Value) 
         _ => {
             let mutable p = v.pos
             if p != src::no_x_pos {
-                if p.lico.is_stmt() != src::POS_IS_STMT {
-                    if s.pp.pos.lico.is_stmt() == src::POS_IS_STMT and s.pp.pos.same_file_and_line(p) {
+                if p.is_stmt() != src::POS_IS_STMT {
+                    if s.pp.pos.is_stmt() == src::POS_IS_STMT and s.pp.pos.same_file_and_line(p) {
                         return
                     }
                     p = p.with_not_stmt()
@@ -5877,7 +5877,7 @@ export function emit_arg_info(f: &ir::Func, mutable abi_info: &abi::ABIParamResu
     let mutable w_off = 0
     let mutable n = 0
     let writebyte = function(o: uint8) {
-        w_off = objw::uint8(x, w_off, o)
+        w_off = objw::uint8_val(x, w_off, o)
     }
     let write1 = function(sz: int64, offset: int64) {
         if offset >= rtabi::TRACE_ARGS_SPECIAL {
@@ -6025,7 +6025,7 @@ function genssa(mutable f: &ssa::Func, mutable pp: &objw::Progs) {
     }
     let mutable first_pos = src::no_x_pos
     for v in f.entry.values {
-        if v.pos.lico.is_stmt() == src::POS_IS_STMT and v.op != ssa::OP_ARG and v.op != ssa::OP_ARG_INT_REG and v.op != ssa::OP_ARG_FLOAT_REG and v.op != ssa::OP_LOAD_REG and v.op != ssa::OP_STORE_REG {
+        if v.pos.is_stmt() == src::POS_IS_STMT and v.op != ssa::OP_ARG and v.op != ssa::OP_ARG_INT_REG and v.op != ssa::OP_ARG_FLOAT_REG and v.op != ssa::OP_LOAD_REG and v.op != ssa::OP_STORE_REG {
             first_pos = v.pos
             v.pos = first_pos.with_default_stmt()
             break
@@ -6228,7 +6228,7 @@ function genssa(mutable f: &ssa::Func, mutable pp: &objw::Progs) {
                     }
                     if base::ctxt.pos_table.pos(p.pos).base().inlining_index() >= 0 {
                         let mutable nop = arch.ginsnop(s.pp)
-                        nop.pos = e.curfn.mini_node.pos().with_is_stmt()
+                        nop.pos = e.curfn.pos().with_is_stmt()
                         {
                             let mutable x = s.pp.text
                             while x != nil {
@@ -6295,12 +6295,12 @@ function genssa(mutable f: &ssa::Func, mutable pp: &objw::Progs) {
     }
     for br in s.branches {
         br.p.to.set_target(s.bstart[br.b.id])
-        if br.p.pos.lico.is_stmt() != src::POS_IS_STMT {
+        if br.p.pos.is_stmt() != src::POS_IS_STMT {
             br.p.pos = br.p.pos.with_not_stmt()
         } else {
             {
                 let v0 = br.b.first_possible_stmt_value()
-                if v0 != nil and v0.pos.lico.line() == br.p.pos.lico.line() and v0.pos.lico.is_stmt() == src::POS_IS_STMT {
+                if v0 != nil and v0.pos.line() == br.p.pos.line() and v0.pos.is_stmt() == src::POS_IS_STMT {
                     br.p.pos = br.p.pos.with_not_stmt()
                 }
             }
@@ -6411,7 +6411,7 @@ function genssa(mutable f: &ssa::Func, mutable pp: &objw::Progs) {
                     if a[i].filename() != b[i].filename() {
                         return true
                     }
-                    if i != a.length() - 1 and a[i].lico.line() != b[i].lico.line() {
+                    if i != a.length() - 1 and a[i].line() != b[i].line() {
                         return true
                     }
                 }
@@ -6429,7 +6429,7 @@ function genssa(mutable f: &ssa::Func, mutable pp: &objw::Progs) {
                         })
                         if inlining_differs(all_pos, all_pos_old) {
                             for pos in all_pos {
-                                fmt::fprintf(fi, "# %s:%d\n", pos.filename(), pos.lico.line())
+                                fmt::fprintf(fi, "# %s:%d\n", pos.filename(), pos.line())
                             }
                             (all_pos, all_pos_old) = (all_pos_old, all_pos)
                         }
@@ -6489,14 +6489,14 @@ function defframe(mutable s: &State, mutable e: &Ssafn, mutable f: &ssa::Func) {
                 continue
             }
             let (mutable n, off) = ssa::auto_var(v)
-            if n.class != ir::PPARAM or n.addrtaken() or not ssa::can_ssa(n.mini_expr.type()) or not s.part_live_args[n] {
+            if n.class != ir::PPARAM or n.addrtaken() or not ssa::can_ssa(n.type()) or not s.part_live_args[n] {
                 continue
             }
             part_live_args_spilled[NameOff { n: n, off: off }] = true
         }
         for a in f.own_aux.abi_info().in_params() {
             let mutable n = a.name
-            if n == nil or n.addrtaken() or not ssa::can_ssa(n.mini_expr.type()) or not s.part_live_args[n] or a.registers.length() <= 1 {
+            if n == nil or n.addrtaken() or not ssa::can_ssa(n.type()) or not s.part_live_args[n] or a.registers.length() <= 1 {
                 continue
             }
             let (mutable rts, offs) = a.register_types_and_offsets()
@@ -6520,18 +6520,18 @@ function defframe(mutable s: &State, mutable e: &Ssafn, mutable f: &ssa::Func) {
             continue
         }
         if n.class != ir::PAUTO {
-            e.fatalf(n.mini_expr.mini_node.pos(), "needzero class %d", n.class)
+            e.fatalf(n.pos(), "needzero class %d", n.class)
         }
-        if n.mini_expr.type().size() % (types::ptr_size as int64) != 0 or n.frame_offset() % (types::ptr_size as int64) != 0 or n.mini_expr.type().size() == 0 {
-            e.fatalf(n.mini_expr.mini_node.pos(), "var %L has size %d offset %d", n, n.mini_expr.type().size(), n.offset_)
+        if n.type().size() % (types::ptr_size as int64) != 0 or n.frame_offset() % (types::ptr_size as int64) != 0 or n.type().size() == 0 {
+            e.fatalf(n.pos(), "var %L has size %d offset %d", n, n.type().size(), n.offset_)
         }
-        if lo != hi and n.frame_offset() + n.mini_expr.type().size() >= lo - ((2 * types::reg_size) as int64) {
+        if lo != hi and n.frame_offset() + n.type().size() >= lo - ((2 * types::reg_size) as int64) {
             lo = n.frame_offset()
             continue
         }
         p = arch.zero_range(pp, p, frame + lo, hi - lo, &state)
         lo = n.frame_offset()
-        hi = lo + n.mini_expr.type().size()
+        hi = lo + n.type().size()
     }
     arch.zero_range(pp, p, frame + lo, hi - lo, &state)
 }
@@ -6788,7 +6788,7 @@ export function addr_auto(mutable a: &obj::Addr, v: &ssa::Value) {
 // State.call returns a new CALL instruction for the SSA value v.
 // It uses PrepareCall to prepare the call.
 export function (mutable s: &State).call(mutable v: &ssa::Value) -> &obj::Prog {
-    let p_pos_is_stmt = s.pp.pos.lico.is_stmt()
+    let p_pos_is_stmt = s.pp.pos.is_stmt()
     s.prepare_call(v)
     let mutable p = s.prog(obj::ACALL)
     if p_pos_is_stmt == src::POS_IS_STMT {
@@ -6900,7 +6900,7 @@ export function (mutable e: &Ssafn).string_data(s: string) -> &obj::LSym {
     if e.strings == nil {
         e.strings = ({string: &obj::LSym})::new()
     }
-    let data = staticdata::string_sym(e.curfn.mini_node.pos(), s)
+    let data = staticdata::string_sym(e.curfn.pos(), s)
     e.strings[s] = data
     return data
 }
@@ -6912,9 +6912,9 @@ export function (mutable e: &Ssafn).split_slot(mutable parent: &ssa::LocalSlot, 
         return ssa::LocalSlot { n: node, type: t, off: parent.off + offset }
     }
     let sym = &types::Sym { name: node.sym().name + suffix, pkg: types::local_pkg }
-    let mutable n = e.curfn.new_local(parent.n.mini_expr.mini_node.pos(), sym, t)
+    let mutable n = e.curfn.new_local(parent.n.pos(), sym, t)
     n.set_used(true)
-    n.mini_expr.mini_node.set_esc(ir::ESC_NEVER)
+    n.set_esc(ir::ESC_NEVER)
     types::calc_size(t)
     return ssa::LocalSlot { n: n, type: t, off: 0, split_of: parent, split_offset: offset }
 }
@@ -7007,7 +7007,7 @@ function call_target_l_sym(mutable callee: &ir::Name) -> &obj::LSym {
 // DEFER_STRUCT_FN_FIELD is the field index of _defer.fn.
 const DEFER_STRUCT_FN_FIELD = 4
 
-let mutable defer_type: &types::Type = nil
+let mutable defer_type: &types::Type
 
 // deferstruct returns a type interchangeable with runtime._defer.
 // Make sure this stays in sync with runtime/runtime2.go:_defer.
@@ -7036,8 +7036,8 @@ function deferstruct() -> &types::Type {
     }
     let mutable n = ir::new_decl_name_at(src::no_x_pos, ir::OTYPE, ir::pkgs.runtime.lookup("_defer"))
     let mutable typ = types::new_named(n)
-    n.mini_expr.set_type(typ)
-    n.mini_expr.mini_node.set_typecheck(1)
+    n.set_type(typ)
+    n.set_typecheck(1)
     typ.set_underlying(types::new_struct(fields))
     types::calc_struct_size(typ)
     defer_type = typ
@@ -7056,4 +7056,4 @@ function is_struct_not_simd(mutable t: &types::Type) -> boolean {
     return t.is_struct() and not t.is_simd()
 }
 
-export let mutable bounds_check_func: [&obj::LSym; 17] = ([&obj::LSym; 17])::zero()
+export let mutable bounds_check_func: [&obj::LSym; ssa::BOUNDS_KIND_COUNT]

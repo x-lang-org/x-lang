@@ -80,20 +80,7 @@ const RUNE_ERROR_BYTE1 = TX | ((RUNE_ERROR >> 6) & MASKX)
 const RUNE_ERROR_BYTE2 = TX | (RUNE_ERROR & MASKX)
 
 // first is information about the first byte in a UTF-8 sequence.
-let first: [uint8; 256] = [
-    AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS,
-    AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS,
-    AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS,
-    AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS,
-    AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS,
-    AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX,
-    XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX,
-    XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX,
-    XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1,
-    S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S2, S3, S3, S3, S3, S3,
-    S3, S3, S3, S3, S3, S3, S3, S4, S3, S3, S5, S6, S6, S6, S7, XX, XX, XX, XX, XX, XX, XX, XX,
-    XX, XX, XX
-]
+let first = ([uint8; 256]) { AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, AS, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S1, S2, S3, S3, S3, S3, S3, S3, S3, S3, S3, S3, S3, S3, S4, S3, S3, S5, S6, S6, S6, S7, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, XX }
 
 // AcceptRange gives the range of valid values for the second byte in a UTF-8
 // sequence.
@@ -103,13 +90,7 @@ struct AcceptRange {
 }
 
 // accept_ranges has size 16 to avoid bounds checks in the code that uses it.
-let accept_ranges: [AcceptRange; 16] = [
-    AcceptRange { lo: LOCB, hi: HICB }, AcceptRange { lo: 0xA0, hi: HICB },
-    AcceptRange { lo: LOCB, hi: 0x9F }, AcceptRange { lo: 0x90, hi: HICB },
-    AcceptRange { lo: LOCB, hi: 0x8F }, AcceptRange {}, AcceptRange {}, AcceptRange {},
-    AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {},
-    AcceptRange {}, AcceptRange {}, AcceptRange {}
-]
+let accept_ranges = ([AcceptRange; 16]) { AcceptRange { lo: LOCB, hi: HICB }, AcceptRange { lo: 0xA0, hi: HICB }, AcceptRange { lo: LOCB, hi: 0x9F }, AcceptRange { lo: 0x90, hi: HICB }, AcceptRange { lo: LOCB, hi: 0x8F }, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {}, AcceptRange {} }
 
 // full_rune reports whether the bytes in p begin with a full UTF-8 encoding of a character.
 // An invalid encoding is considered a full Rune since it will convert as a width-1 error character.

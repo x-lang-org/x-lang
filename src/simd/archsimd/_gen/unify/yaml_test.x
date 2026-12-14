@@ -12,7 +12,6 @@ import log
 import strings
 import testing
 import testing.fstest
-import "gopkg.in/yaml.v3"
 
 function must_parse(expr: string) -> Closure {
     let mutable c = Closure {}
@@ -26,14 +25,15 @@ function must_parse(expr: string) -> Closure {
 }
 
 function one_value(mutable t: &testing::T, c: Closure) -> &Value {
-    t.common.helper()
-    let v: &Value = nil
+    t.helper()
+    let mutable v: &Value = nil
     let mutable i: integer = 0
-    for v in c.all() {
+    for _range_k in c.all() {
+        v = _range_k
         i += 1
     }
     if i != 1 {
-        t.common.fatalf("expected 1 value, got %d", i)
+        t.fatalf("expected 1 value, got %d", i)
     }
     return v
 }
@@ -113,7 +113,7 @@ function all_yaml_nodes(n: &Node) -> iter::Seq<&Node> {
 export function test_round_trip_string(mutable t: &testing::T) {
     // Check that we can round-trip a string with regexp meta-characters in it.
     const Y = "!string test*"
-    t.common.logf("input:\n%s", Y)
+    t.logf("input:\n%s", Y)
     let v1 = one_value(t, must_parse(Y))
     let mutable buf1 = strings::Builder {}
     let mutable enc = yaml.new_encoder(&buf1)
@@ -124,7 +124,7 @@ export function test_round_trip_string(mutable t: &testing::T) {
         }
     }
     enc.close()
-    t.common.logf("after parse 1:\n%s", buf1.string())
+    t.logf("after parse 1:\n%s", buf1.string())
     let v2 = one_value(t, must_parse(buf1.string()))
     let mutable buf2 = strings::Builder {}
     enc = yaml.new_encoder(&buf2)
@@ -135,9 +135,9 @@ export function test_round_trip_string(mutable t: &testing::T) {
         }
     }
     enc.close()
-    t.common.logf("after parse 2:\n%s", buf2.string())
+    t.logf("after parse 2:\n%s", buf2.string())
     if buf1.string() != buf2.string() {
-        t.common.fatal("parse 1 and parse 2 differ")
+        t.fatal("parse 1 and parse 2 differ")
     }
 }
 
@@ -145,19 +145,19 @@ export function test_empty_string(mutable t: &testing::T) {
     // Regression test. Make sure an empty string is parsed as an exact string,
     // not a regexp.
     const Y = "\"\""
-    t.common.logf("input:\n%s", Y)
+    t.logf("input:\n%s", Y)
     let mutable v1 = one_value(t, must_parse(Y))
     if not v1.exact() {
-        t.common.fatal("expected exact string")
+        t.fatal("expected exact string")
     }
 }
 
 export function test_import(mutable t: &testing::T) {
     let main = strings::new_reader("!import x/y.yaml")
-    let fs = { "x/y.yaml": &fstest::MapFile { "!import y/*.yaml" as [byte] }, "x/y/z.yaml": &fstest::MapFile { "42" as [byte] } }
+    let fs = { "x/y.yaml": &fstest::MapFile { data: "!import y/*.yaml" as [byte] }, "x/y/z.yaml": &fstest::MapFile { data: "42" as [byte] } }
     let (cl, err) = read(main, "x.yaml", ReadOpts { fs: fs })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable x = 42
     check_decode(t, one_value(t, cl), &x)
@@ -165,28 +165,28 @@ export function test_import(mutable t: &testing::T) {
 
 export function test_import_escape(mutable t: &testing::T) {
     let main = strings::new_reader("!import x/y.yaml")
-    let fs = { "x/y.yaml": &fstest::MapFile { "!import ../y/*.yaml" as [byte] }, "y/z.yaml": &fstest::MapFile { "42" as [byte] } }
+    let fs = { "x/y.yaml": &fstest::MapFile { data: "!import ../y/*.yaml" as [byte] }, "y/z.yaml": &fstest::MapFile { data: "42" as [byte] } }
     let (_, err) = read(main, "x.yaml", ReadOpts { fs: fs })
     if err == nil {
-        t.common.fatal("relative !import should have failed")
+        t.fatal("relative !import should have failed")
     }
     if not strings::contains(err.error(), "must not contain") {
-        t.common.fatalf("unexpected error %v", err)
+        t.fatalf("unexpected error %v", err)
     }
 }
 
 export function test_import_scope(mutable t: &testing::T) {
     let main = strings::new_reader("[!import y.yaml, !import y.yaml]")
-    let fs = { "y.yaml": &fstest::MapFile { "$v" as [byte] } }
+    let fs = { "y.yaml": &fstest::MapFile { data: "$v" as [byte] } }
     let (cl1, mutable err) = read(main, "x.yaml", ReadOpts { fs: fs })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cl2 = must_parse("[1, 2]")
     let mutable res = Closure {}
     (res, err) = unify(cl1, cl2)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_decode(t, one_value(t, res), [1, 2])
 }

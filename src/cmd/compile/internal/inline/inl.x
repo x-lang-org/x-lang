@@ -42,6 +42,7 @@ import cmd.compile.internal.types
 import cmd.internal.obj
 import cmd.internal.pgo
 import cmd.internal.src
+import unsafe as _
 
 const INLINE_MAX_BUDGET = 80
 
@@ -74,7 +75,7 @@ let mutable has_hot_call = ({&ir::Func: struct {}})::new()
 let mutable cand_hot_edge_map = ({pgoir::CallSiteInfo: struct {}})::new()
 
 // Threshold in percentage for hot callsite inlining.
-let mutable inline_hot_call_site_threshold_percent: float = 0.0
+let mutable inline_hot_call_site_threshold_percent: float
 
 // Threshold in CDF percentage for hot callsite inlining,
 // that is, for a threshold of X the hottest callsites that
@@ -191,7 +192,7 @@ function simd_credit_multiplier(mutable fn: &ir::Func) -> int32 {
         }
     }
     for v in fn.closure_vars {
-        if v.mini_expr.type().is_simd() {
+        if v.type().is_simd() {
             return 16
         }
     }
@@ -240,7 +241,7 @@ export function can_inline(mutable fn: &ir::Func, profile: &pgoir::Profile) {
                     fmt::printf("%v: cannot inline %v: %s\n", ir::line(fn), fn.nname, reason)
                 }
                 if logopt::enabled() {
-                    logopt::log_opt(fn.mini_node.pos(), "cannotInlineFunction", "inline", ir::func_name(fn), reason)
+                    logopt::log_opt(fn.pos(), "cannotInlineFunction", "inline", ir::func_name(fn), reason)
                 }
             }
         }()
@@ -249,7 +250,7 @@ export function can_inline(mutable fn: &ir::Func, profile: &pgoir::Profile) {
     if reason != "" {
         return
     }
-    if fn.mini_node.typecheck() == 0 {
+    if fn.typecheck() == 0 {
         base::fatalf("CanInline on non-typechecked function %v", fn)
     }
     let mutable n = fn.nname
@@ -303,7 +304,7 @@ function note_inlinable_func(mutable n: &ir::Name, mutable fn: &ir::Func, cost: 
         fmt::printf("%v: can inline %v\n", ir::line(fn), n.diag_name())
     }
     if logopt::enabled() {
-        logopt::log_opt(fn.mini_node.pos(), "canInlineFunction", "inline", ir::func_name(fn), fmt::sprintf("cost: %d", cost))
+        logopt::log_opt(fn.pos(), "canInlineFunction", "inline", ir::func_name(fn), fmt::sprintf("cost: %d", cost))
     }
 }
 
@@ -578,7 +579,7 @@ function (mutable v: &HairyVisitor).do_node(n: ir::Node) -> boolean {
             let n = assert_as<&ir::AddrExpr>(n)
             {
                 let (mutable dot, ok) = try_as<&ir::SelectorExpr>(n.x)
-                if ok and (dot.mini_expr.mini_node.op() == ir::ODOT or dot.mini_expr.mini_node.op() == ir::ODOTPTR) {
+                if ok and (dot.op() == ir::ODOT or dot.op() == ir::ODOTPTR) {
                     {
                         let (_, ok) = try_as<&ir::Name>(dot.x)
                         if ok and dot.selection.offset == 0 {
@@ -607,7 +608,7 @@ function (mutable v: &HairyVisitor).do_node(n: ir::Node) -> boolean {
         ir::OIF => {
             let mutable n = assert_as<&ir::IfStmt>(n)
             if ir::is_const(n.cond, constant::BOOL) {
-                if do_list(n.mini_stmt.init(), v.do) {
+                if do_list(n.init(), v.do) {
                     return true
                 }
                 if ir::bool_val(n.cond) {
@@ -679,7 +680,7 @@ export function is_big_func(fn: &ir::Func) -> boolean {
     return ir::any_val(fn, function(n: ir::Node) -> boolean {
         {
             let (mutable n, ok) = try_as<&ir::AssignListStmt>(n)
-            if ok and n.mini_stmt.mini_node.op() == ir::OAS2 and n.rhs.length() > 0 {
+            if ok and n.op() == ir::OAS2 and n.rhs.length() > 0 {
                 {
                     let init = n.rhs[0].init()
                     if init.length() == 1 {
@@ -705,7 +706,7 @@ function inline_call_check(callerfn: &ir::Func, mutable call: &ir::CallExpr) -> 
     if base::flag.lower_l == 0 {
         return (false, false)
     }
-    if call.mini_expr.mini_node.op() != ir::OCALLFUNC {
+    if call.op() != ir::OCALLFUNC {
         return (false, false)
     }
     if call.go_defer or call.no_inline {
@@ -776,7 +777,7 @@ function inl_callee(caller: &ir::Func, mutable fn: ir::Node, profile: &pgoir::Pr
         ir::OMETHEXPR => {
             let fn = assert_as<&ir::SelectorExpr>(fn)
             let mutable n = ir::method_expr_name(fn)
-            if n == nil or not types::identical(n.mini_expr.type().recv().type, fn.x.type()) {
+            if n == nil or not types::identical(n.type().recv().type, fn.x.type()) {
                 return nil
             }
             return n.func
@@ -802,7 +803,7 @@ function inl_callee(caller: &ir::Func, mutable fn: ir::Node, profile: &pgoir::Pr
     return nil
 }
 
-let mutable inlgen: integer = 0
+let mutable inlgen: integer
 
 // ssa_dump_inline gives the SSA back end a chance to dump the function
 // when producing output for debugging the compiler itself.
@@ -860,7 +861,7 @@ function inline_cost_ok(mutable n: &ir::CallExpr, caller: &ir::Func, callee: &ir
     if metric > inline_hot_max_budget {
         return (false, inline_hot_max_budget, metric, false)
     }
-    if not base::pgo_hash.match_pos_with_info(n.mini_expr.mini_node.pos(), "inline", nil) {
+    if not base::pgo_hash.match_pos_with_info(n.pos(), "inline", nil) {
         return (false, max_cost, metric, false)
     }
     if base::debug.pgo_debug > 0 {
@@ -888,45 +889,45 @@ function parse_pos(pos: src::XPos, mutable pos_tmp: [src::Pos]) -> ([src::Pos], 
 function can_inline_call_expr(callerfn: &ir::Func, mutable n: &ir::CallExpr, mutable callee: &ir::Func, big_caller: boolean, closure_called_once: boolean, log: boolean) -> (boolean, int32, boolean) {
     if callee.inl == nil {
         if log and logopt::enabled() {
-            logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("%s cannot be inlined", ir::pkg_func_name(callee)))
+            logopt::log_opt(n.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("%s cannot be inlined", ir::pkg_func_name(callee)))
         }
         return (false, 0, false)
     }
     let (ok, max_cost, call_site_score, hot) = inline_cost_ok(n, callerfn, callee, big_caller, closure_called_once)
     if not ok {
         if log and logopt::enabled() {
-            logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("cost %d of %s exceeds max caller cost %d", callee.inl.cost, ir::pkg_func_name(callee), max_cost))
+            logopt::log_opt(n.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("cost %d of %s exceeds max caller cost %d", callee.inl.cost, ir::pkg_func_name(callee), max_cost))
         }
         return (false, 0, false)
     }
-    let (callees, callee_inner) = parse_pos(n.mini_expr.mini_node.pos(), ([src::Pos])::with_capacity(10))
+    let (callees, callee_inner) = parse_pos(n.pos(), ([src::Pos])::with_capacity(10))
     for p in callees {
-        if p.lico.line() == callee_inner.lico.line() and p.lico.col() == callee_inner.lico.col() and p.abs_filename() == callee_inner.abs_filename() {
+        if p.line() == callee_inner.line() and p.col() == callee_inner.col() and p.abs_filename() == callee_inner.abs_filename() {
             if log and logopt::enabled() {
-                logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", fmt::sprintf("recursive call to %s", ir::func_name(callerfn)))
+                logopt::log_opt(n.pos(), "cannotInlineCall", "inline", fmt::sprintf("recursive call to %s", ir::func_name(callerfn)))
             }
             return (false, 0, false)
         }
     }
     if base::flag.cfg.instrumenting and types::is_no_instrument_pkg(callee.sym().pkg) {
         if log and logopt::enabled() {
-            logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("call to runtime function %s in instrumented build", ir::pkg_func_name(callee)))
+            logopt::log_opt(n.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("call to runtime function %s in instrumented build", ir::pkg_func_name(callee)))
         }
         return (false, 0, false)
     }
     if base::flag.race and types::is_no_race_pkg(callee.sym().pkg) {
         if log and logopt::enabled() {
-            logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("call to into \"no-race\" package function %s in race build", ir::pkg_func_name(callee)))
+            logopt::log_opt(n.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("call to into \"no-race\" package function %s in race build", ir::pkg_func_name(callee)))
         }
         return (false, 0, false)
     }
     if base::debug.checkptr != 0 and types::is_runtime_pkg(callee.sym().pkg) {
         if log and logopt::enabled() {
-            logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("call to into runtime package function %s in -d=checkptr build", ir::pkg_func_name(callee)))
+            logopt::log_opt(n.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("call to into runtime package function %s in -d=checkptr build", ir::pkg_func_name(callee)))
         }
         return (false, 0, false)
     }
-    let parent = base::ctxt.pos_table.pos(n.mini_expr.mini_node.pos()).base().inlining_index()
+    let parent = base::ctxt.pos_table.pos(n.pos()).base().inlining_index()
     let sym = callee.linksym()
     {
         let mutable inl_index = parent
@@ -937,7 +938,7 @@ function can_inline_call_expr(callerfn: &ir::Func, mutable n: &ir::CallExpr, mut
                         fmt::printf("%v: cannot inline %v into %v: repeated recursive cycle\n", ir::line(n), callee, ir::func_name(callerfn))
                     }
                     if logopt::enabled() {
-                        logopt::log_opt(n.mini_expr.mini_node.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("repeated recursive cycle to %s", ir::pkg_func_name(callee)))
+                        logopt::log_opt(n.pos(), "cannotInlineCall", "inline", ir::func_name(callerfn), fmt::sprintf("repeated recursive cycle to %s", ir::pkg_func_name(callee)))
                     }
                 }
                 return (false, 0, false)
@@ -962,11 +963,11 @@ function mkinlcall(callerfn: &ir::Func, mutable n: &ir::CallExpr, mutable fn: &i
         has_hot_call[callerfn] = struct {}
     }
     typecheck::assert_fixed_call(n)
-    let parent = base::ctxt.pos_table.pos(n.mini_expr.mini_node.pos()).base().inlining_index()
+    let parent = base::ctxt.pos_table.pos(n.pos()).base().inlining_index()
     let mutable sym = fn.linksym()
-    let inl_index = base::ctxt.inl_tree.add(parent, n.mini_expr.mini_node.pos(), sym, ir::func_name(fn))
+    let inl_index = base::ctxt.inl_tree.add(parent, n.pos(), sym, ir::func_name(fn))
     let closure_init_l_sym = function(mutable n: &ir::CallExpr, fn: &ir::Func) {
-        if n.mini_expr.mini_node.op() != ir::OCALLFUNC {
+        if n.op() != ir::OCALLFUNC {
             return
         }
         let mutable nf = n.fun
@@ -1001,7 +1002,7 @@ function mkinlcall(callerfn: &ir::Func, mutable n: &ir::CallExpr, mutable fn: &i
     }
     let res = inline_call(callerfn, n, fn, inl_index, profile)
     if res == nil {
-        base::fatalf_at(n.mini_expr.mini_node.pos(), "inlining call to %v failed", fn.nname.diag_name())
+        base::fatalf_at(n.pos(), "inlining call to %v failed", fn.nname.diag_name())
     }
     if base::flag.lower_m > 2 {
         fmt::printf("%v: After inlining %+v\n\n", ir::line(res), res)
@@ -1041,7 +1042,7 @@ function prune_unused_autos(ll: [&ir::Name], vis: &HairyVisitor) -> [&ir::Name] 
     for n in ll {
         if n.class == ir::PAUTO {
             if not vis.used_locals.has(n) {
-                base::fatalf_at(n.mini_expr.mini_node.pos(), "unused auto: %v", n)
+                base::fatalf_at(n.pos(), "unused auto: %v", n)
                 continue
             }
         }
@@ -1109,11 +1110,11 @@ export function post_process_call_sites(profile: &pgoir::Profile) {
 }
 
 function analyze_func_props(fn: &ir::Func, p: &pgoir::Profile) {
-    let can_inline = function(fn: &ir::Func) {
+    let can_inline_1 = function(fn: &ir::Func) {
         can_inline(fn, p)
     }
     let budget_for_func = function(fn: &ir::Func) -> int32 {
         return inline_budget(fn, p, true, false)
     }
-    inlheur::analyze_func(fn, can_inline, budget_for_func, INLINE_MAX_BUDGET)
+    inlheur::analyze_func(fn, can_inline_1, budget_for_func, INLINE_MAX_BUDGET)
 }

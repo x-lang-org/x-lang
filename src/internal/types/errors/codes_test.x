@@ -29,16 +29,16 @@ export function test_error_code_examples(mutable t: &testing::T) {
                     let example = strings::trim_space(examples[i])
                     let err = check_example(t, example)
                     if err == nil {
-                        t.common.fatalf("no error in example #%d", i)
+                        t.fatalf("no error in example #%d", i)
                     }
                     let (typerr, ok) = try_as<ErrorValue>(err)
                     if not ok {
-                        t.common.fatalf("not a types.Error: %v", err)
+                        t.fatalf("not a types.Error: %v", err)
                     }
                     {
                         let got = read_code(typerr)
                         if got != value {
-                            t.common.errorf("%s: example #%d returned code %d (%s), want %d", name, i, got, err, value)
+                            t.errorf("%s: example #%d returned code %d (%s), want %d", name, i, got, err, value)
                         }
                     }
                     i += 1
@@ -49,17 +49,17 @@ export function test_error_code_examples(mutable t: &testing::T) {
 }
 
 function walk_codes(mutable t: &testing::T, f: (string, integer, &ast::ValueSpec) -> unit) {
-    t.common.helper()
+    t.helper()
     let fset = token::new_file_set()
     let (file, mutable err) = parser::parse_file(fset, "codes.go", nil, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable conf = Config { importer: importer::default() }
     let mutable info = &Info { types: ({ast::Expr: TypeAndValue})::new(), defs: ({&ast::Ident: Object})::new(), uses: ({&ast::Ident: Object})::new() }
     (_, err) = conf.check("types", fset, [file], info)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for decl in file.decls {
         let (decl, ok) = try_as<&ast::GenDecl>(decl)
@@ -74,9 +74,9 @@ function walk_codes(mutable t: &testing::T, f: (string, integer, &ast::ValueSpec
             let obj = info.object_of(spec.names[0])
             {
                 let (mutable named, ok) = try_as<&Named>(obj.type())
-                if ok and named.obj().object.name() == "Code" {
+                if ok and named.obj().name() == "Code" {
                     if spec.names.length() != 1 {
-                        t.common.fatalf("bad Code declaration for %q: got %d names, want exactly 1", spec.names[0].name, spec.names.length())
+                        t.fatalf("bad Code declaration for %q: got %d names, want exactly 1", spec.names[0].name, spec.names.length())
                     }
                     let codename = spec.names[0].name
                     let value = assert_as<int64>(constant::val((assert_as<&Const>(obj)).val())) as integer
@@ -93,14 +93,14 @@ function read_code(err: ErrorValue) -> integer {
 }
 
 function check_example(mutable t: &testing::T, mutable example: string) -> Error {
-    t.common.helper()
+    t.helper()
     let fset = token::new_file_set()
     if not strings::has_prefix(example, "package") {
         example = "package p\n\n" + example
     }
     let (file, mutable err) = parser::parse_file(fset, "example.go", example, parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable conf = Config { fake_import_c: true, importer: importer::default() }
     (_, err) = conf.check("example", fset, [file], nil)
@@ -130,24 +130,24 @@ export function test_error_code_style(mutable t: &testing::T) {
             longest_name = name
         }
         if not token::is_exported(name) {
-            t.common.errorf("%q is not exported", name)
+            t.errorf("%q is not exported", name)
         }
         let lower = strings::to_lower(name)
         for bad in forbidden_in_ident {
             if strings::contains(lower, bad) {
-                t.common.errorf("%q contains forbidden word %q", name, bad)
+                t.errorf("%q contains forbidden word %q", name, bad)
             }
         }
         let doc = spec.doc.text()
         if doc == "" {
-            t.common.errorf("%q is undocumented", name)
+            t.errorf("%q is undocumented", name)
         } else if not strings::has_prefix(doc, name) {
-            t.common.errorf("doc for %q does not start with the error code name", name)
+            t.errorf("doc for %q does not start with the error code name", name)
         }
         let lower_comment = strings::to_lower(strings::trim_prefix(doc, name))
         for bad in forbidden_in_comment {
             if strings::contains(lower_comment, bad) {
-                t.common.errorf("doc for %q contains forbidden word %q", name, bad)
+                t.errorf("doc for %q contains forbidden word %q", name, bad)
             }
         }
     })

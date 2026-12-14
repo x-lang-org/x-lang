@@ -174,7 +174,7 @@ function (mutable check: &Checker).try_x_builtin_method_call(mutable x: &Operand
                     id = MAX
                 }
             }
-            let bname = syntax::new_name(name.expr.node.pos(), go_name)
+            let bname = syntax::new_name(name.pos(), go_name)
             let bobj = universe.lookup(go_name)
             if bobj == nil {
                 return (0, false)
@@ -216,7 +216,7 @@ function (mutable check: &Checker).try_x_builtin_method_call(mutable x: &Operand
         return (STATEMENT, true)
     }
     let run_builtin = function(id: BuiltinId, go_name: string, new_args: [syntax::Expr], keep_dots: boolean) -> (ExprKind, boolean) {
-        let bname = syntax::new_name(sel.sel.expr.node.pos(), go_name)
+        let bname = syntax::new_name(sel.sel.pos(), go_name)
         let bobj = universe.lookup(go_name)
         if bobj == nil {
             return (0, false)
@@ -265,7 +265,7 @@ function (mutable check: &Checker).try_x_builtin_method_call(mutable x: &Operand
                     when u is {
                         &Slice => {
                             let mutable zero = &syntax::BasicLit { value: "0", kind: syntax::INT_LIT }
-                            zero.expr.node.set_pos(sel.sel.expr.node.pos())
+                            zero.set_pos(sel.sel.pos())
                             return run_builtin(MAKE, "make", [sel.x, zero, call.arg_list[0]], false)
                         }
                         &Map | &Chan => {

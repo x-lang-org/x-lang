@@ -40,19 +40,19 @@ export function test_endless_write(mutable t: &testing::T) {
                     }
                     cagain += 1
                     if cagain > 20 {
-                        t.common.error("looping on EAGAIN")
+                        t.error("looping on EAGAIN")
                         return nil
                     }
                     {
                         err = ss.conn.fd.pfd.wait_write()
                         if err != nil {
-                            t.common.logf("client WaitWrite: %v", err)
+                            t.logf("client WaitWrite: %v", err)
                             return nil
                         }
                     }
                 }
                 _ => {
-                    t.common.logf("client WriteOnce: %v", err)
+                    t.logf("client WriteOnce: %v", err)
                     return nil
                 }
             }

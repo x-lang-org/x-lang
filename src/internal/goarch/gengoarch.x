@@ -12,7 +12,7 @@ import log
 import os
 import strings
 
-let mutable goarches: [string] = nil
+let mutable goarches: [string]
 
 function main() {
     let (data, err) = os::read_file("../../internal/syslist/syslist.go")

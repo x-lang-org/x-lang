@@ -15,13 +15,13 @@ import runtime
 import strings
 import testing
 
-let test_panic_test = flag::string("test_panic_test", "", "TestPanic: indicates which test should panic")
+let test_panic_test = flag::string_val("test_panic_test", "", "TestPanic: indicates which test should panic")
 
-let test_panic_parallel = flag::bool("test_panic_parallel", false, "TestPanic: run subtests in parallel")
+let test_panic_parallel = flag::bool_val("test_panic_parallel", false, "TestPanic: run subtests in parallel")
 
-let test_panic_cleanup = flag::bool("test_panic_cleanup", false, "TestPanic: indicates whether test should call Cleanup")
+let test_panic_cleanup = flag::bool_val("test_panic_cleanup", false, "TestPanic: indicates whether test should call Cleanup")
 
-let test_panic_cleanup_panic = flag::string("test_panic_cleanup_panic", "", "TestPanic: indicate whether test should call Cleanup function that panics")
+let test_panic_cleanup_panic = flag::string_val("test_panic_cleanup_panic", "", "TestPanic: indicate whether test should call Cleanup function that panics")
 
 export function test_panic(mutable t: &testing::T) {
     testenv::must_have_exec(t)
@@ -49,7 +49,7 @@ export function test_panic(mutable t: &testing::T) {
             {
                 let (ok, err) = regexp::match_string(re, got)
                 if not ok or err != nil {
-                    t.common.errorf("output:\ngot:\n%s\nwant:\n%s", got, want)
+                    t.errorf("output:\ngot:\n%s\nwant:\n%s", got, want)
                 }
             }
         })
@@ -67,19 +67,19 @@ export function test_panic_helper(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") != "1" {
         return
     }
-    t.common.log(t.common.name())
-    t.common.output().write(t.common.name() as [byte])
-    if t.common.name() == *test_panic_test {
+    t.log(t.name())
+    t.output().write(t.name() as [byte])
+    if t.name() == *test_panic_test {
         panic("panic")
     }
     when *test_panic_cleanup_panic is {
         "" | "outer" | "middle" | "inner" => {
         }
         _ => {
-            t.common.fatalf("bad -test_panic_cleanup_panic: %s", *test_panic_cleanup_panic)
+            t.fatalf("bad -test_panic_cleanup_panic: %s", *test_panic_cleanup_panic)
         }
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         fmt::println("ran outer cleanup")
         if *test_panic_cleanup_panic == "outer" {
             panic("outer cleanup")
@@ -89,9 +89,9 @@ export function test_panic_helper(mutable t: &testing::T) {
         let mutable i = 0
         while i < 3 {
             t.run(fmt::sprintf("%v", i), function(mutable t: &testing::T) {
-                let chosen = t.common.name() == *test_panic_test
+                let chosen = t.name() == *test_panic_test
                 if chosen and *test_panic_cleanup {
-                    t.common.cleanup(function() {
+                    t.cleanup(function() {
                         fmt::printf("ran middle cleanup %d\n", i)
                         if *test_panic_cleanup_panic == "middle" {
                             panic("middle cleanup")
@@ -101,11 +101,11 @@ export function test_panic_helper(mutable t: &testing::T) {
                 if chosen and *test_panic_parallel {
                     t.parallel()
                 }
-                t.common.log(t.common.name())
-                t.common.output().write(t.common.name() as [byte])
+                t.log(t.name())
+                t.output().write(t.name() as [byte])
                 if chosen {
                     if *test_panic_cleanup {
-                        t.common.cleanup(function() {
+                        t.cleanup(function() {
                             fmt::printf("ran inner cleanup %d\n", i)
                             if *test_panic_cleanup_panic == "inner" {
                                 panic("inner cleanup")
@@ -133,7 +133,7 @@ export function test_more_panic(mutable t: &testing::T) {
         {
             let (ok, err) = regexp::match_string(re, got)
             if not ok or err != nil {
-                t.common.errorf("output:\ngot:\n%s\nwant:\n%s", got, want)
+                t.errorf("output:\ngot:\n%s\nwant:\n%s", got, want)
             }
         }
     }
@@ -143,9 +143,9 @@ export function test_call_run_in_cleanup_helper(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") != "1" {
         return
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         t.run("in-cleanup", function(mutable t: &testing::T) {
-            t.common.log("must not be executed")
+            t.log("must not be executed")
         })
     })
 }
@@ -154,7 +154,7 @@ export function test_goexit_in_cleanup_after_panic_helper(mutable t: &testing::T
     if os::getenv("GO_WANT_HELPER_PROCESS") != "1" {
         return
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         runtime::goexit()
     })
     t.parallel()

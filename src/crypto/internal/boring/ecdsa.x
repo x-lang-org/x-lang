@@ -57,7 +57,7 @@ export function new_public_key_ecdsa(curve: string, x: BigInt, y: BigInt) -> (&P
         return (nil, err)
     }
     let k = &PublicKeyECDSA { key: key }
-    runtime::set_finalizer(k, &PublicKeyECDSA::finalize)
+    runtime::set_finalizer(k, (&PublicKeyECDSA)::finalize)
     return (k, nil)
 }
 
@@ -108,7 +108,7 @@ export function new_private_key_ecdsa(curve: string, x: BigInt, y: BigInt, d: Bi
         return (nil, fail("EC_KEY_set_private_key"))
     }
     let k = &PrivateKeyECDSA { key: key }
-    runtime::set_finalizer(k, &PrivateKeyECDSA::finalize)
+    runtime::set_finalizer(k, (&PrivateKeyECDSA)::finalize)
     return (k, nil)
 }
 

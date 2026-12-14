@@ -11,9 +11,12 @@ import fmt
 import log
 import os
 import os.signal
+import unsafe as _
 
+//go:linkname never_ready os/signal.neverReady
 let never_ready = Channel<struct {}>::new()
 
+//go:linkname example_notify_context os/signal.ExampleNotifyContext
 // This example passes a context with a signal to tell a blocking function that
 // it should abandon its work after a signal is received.
 export function example_notify_context() {

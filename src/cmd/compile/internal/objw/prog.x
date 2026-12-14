@@ -50,7 +50,7 @@ export function new_progs(mutable fn: &ir::Func, worker: integer) -> &Progs {
     pp.cur_func = fn
     pp.next = pp.new_prog()
     pp.clear(pp.next)
-    pp.pos = fn.mini_node.pos()
+    pp.pos = fn.pos()
     pp.set_text(fn)
     pp.prev_live = -1
     pp.next_live = pp.prev_live
@@ -140,7 +140,7 @@ export function (mutable pp: &Progs).prog(as: obj::As) -> &obj::Prog {
     }
     p.as = as
     p.pos = pp.pos
-    if pp.pos.lico.is_stmt() == src::POS_IS_STMT {
+    if pp.pos.is_stmt() == src::POS_IS_STMT {
         if loses_stmt_mark(as) {
             return p
         }

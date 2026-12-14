@@ -9,8 +9,8 @@ module flate
 // Once a match is found, when it stops it will attempt to find a match that extends further.
 struct FastEncL5 {
     fast_gen: FastGen,
-    table: [TableEntry; 32768],
-    b_table: [TableEntryPrev; 32768],
+    table: [TableEntry; TABLE_SIZE],
+    b_table: [TableEntryPrev; TABLE_SIZE],
 }
 
 function (self_recv: &FastEncL5).add_block(src: [byte]) -> int32 {

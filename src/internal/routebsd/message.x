@@ -8,7 +8,7 @@ module routebsd
 
 // A Message represents a routing message.
 export interface Message {
-    function message()
+    private function message()
 }
 
 // parse_rib parses b as a routing information base and returns a list

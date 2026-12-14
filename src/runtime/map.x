@@ -15,7 +15,7 @@ const LOAD_FACTOR_NUM = 7
 
 const LOAD_FACTOR_DEN = 8
 
-//go:linkname maps_errNilAssign internal/runtime/maps.errNilAssign
+//go:linkname maps_err_nil_assign internal/runtime/maps.errNilAssign
 let maps_err_nil_assign: Error = "assignment to entry in nil map" as PlainError
 
 function makemap64(t: &abi::MapType, mutable hint: int64, m: &maps::Map) -> &maps::Map {
@@ -34,7 +34,7 @@ function makemap64(t: &abi::MapType, mutable hint: int64, m: &maps::Map) -> &map
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname makemap_small
+//go:linkname makemap_small runtime.makemap_small
 function makemap_small() -> &maps::Map {
     return maps::new_empty_map()
 }
@@ -50,7 +50,7 @@ function makemap_small() -> &maps::Map {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname makemap
+//go:linkname makemap runtime.makemap
 function makemap(t: &abi::MapType, mutable hint: integer, m: &maps::Map) -> &maps::Map {
     if hint < 0 {
         hint = 0
@@ -65,7 +65,7 @@ function makemap(t: &abi::MapType, mutable hint: integer, m: &maps::Map) -> &map
 // hold onto it for very long.
 // mapaccess1 is pushed from internal/runtime/maps. We could just call it, but
 // we want to avoid one layer of call.
-//go:linkname mapaccess1
+//go:linkname mapaccess1 runtime.mapaccess1
 extern function mapaccess1(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> unsafe::Pointer
 
 // mapaccess2 should be an internal detail,
@@ -74,7 +74,7 @@ extern function mapaccess1(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapaccess2
+//go:linkname mapaccess2 runtime.mapaccess2
 extern function mapaccess2(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> (unsafe::Pointer, boolean)
 
 function mapaccess1_fat(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer, zero: unsafe::Pointer) -> unsafe::Pointer {
@@ -104,7 +104,7 @@ function mapaccess2_fat(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer, z
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapassign
+//go:linkname mapassign runtime.mapassign
 extern function mapassign(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> unsafe::Pointer
 
 // mapdelete should be an internal detail,
@@ -113,7 +113,7 @@ extern function mapassign(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer)
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapdelete
+//go:linkname mapdelete runtime.mapdelete
 function mapdelete(t: &abi::MapType, mutable m: &maps::Map, key: unsafe::Pointer) {
     if RACEENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -130,6 +130,7 @@ function mapdelete(t: &abi::MapType, mutable m: &maps::Map, key: unsafe::Pointer
     m.delete(t, key)
 }
 
+//go:linkname map_iter_start runtime.mapIterStart
 // map_iter_start initializes the Iter struct used for ranging over maps and
 // performs the first step of iteration. The Iter struct pointed to by 'it' is
 // allocated on the stack by the compilers order pass or on the heap by
@@ -143,6 +144,7 @@ function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter
     it.next()
 }
 
+//go:linkname map_iter_next runtime.mapIterNext
 // map_iter_next performs the next step of iteration. Afterwards, the next
 // key/elem are in it.Key()/it.Elem().
 function map_iter_next(mutable it: &maps::Iter) {

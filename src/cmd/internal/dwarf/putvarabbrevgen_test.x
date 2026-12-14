@@ -20,7 +20,7 @@ import testing
 
 const PVAGENFILE = "./putvarabbrevgen.go"
 
-let mutable pva_do_generate: boolean = false
+let mutable pva_do_generate: boolean
 
 export function test_main(mutable m: &testing::M) {
     flag::bool_var(&pva_do_generate, "generate", false, "regenerates " + PVAGENFILE)
@@ -52,19 +52,19 @@ export function test_put_var_abbrev_generator(mutable t: &testing::T) {
     if pva_do_generate {
         let err = os::write_file(PVAGENFILE, spvagenfile as [byte], 0o660)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return
     }
     let slurp = function(name: string) -> string {
         let (out, err) = os::read_file(name)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return out as string
     }
     if spvagenfile != slurp(PVAGENFILE) {
-        t.common.error(PVAGENFILE + " is out of date")
+        t.error(PVAGENFILE + " is out of date")
     }
 }
 
@@ -72,7 +72,7 @@ function pvagenerate(mutable t: &testing::T) -> string {
     let mutable fset = token::FileSet {}
     let (f, mutable err) = parser::parse_file(&fset, "./dwarf.go", nil, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cm = ast::new_comment_map(&fset, f, f.comments)
     let abbrevs = ({string: integer})::new()
@@ -106,8 +106,8 @@ function pvagenerate(mutable t: &testing::T) -> string {
     let mutable out: [byte] = nil
     (out, err) = format::source(buf.bytes())
     if err != nil {
-        t.common.log(buf.bytes() as string)
-        t.common.fatal(err)
+        t.log(buf.bytes() as string)
+        t.fatal(err)
     }
     return out as string
 }
@@ -135,45 +135,48 @@ function pvacfgbody(mutable t: &testing::T, mutable fset: &token::FileSet, cm: a
         }
     }
     for stmt in body {
-        when stmt is {
-            &ast::ExprStmt as stmt => {
-                {
-                    let (mutable x, _) = try_as<&ast::CallExpr>(stmt.x)
-                    if x != nil {
-                        let funstr = expr_to_string(x.fun)
-                        if funstr == "putattr" {
-                            let (form, _) = try_as<&ast::Ident>(x.args[3])
-                            if form == nil {
-                                t.common.fatalf("%s invalid use of putattr", fset.position(x.pos()))
-                            }
-                            let cmt = find_line_comment(cm, stmt)
-                            if cmt == nil {
-                                t.common.fatalf("%s invalid use of putattr (no comment containing the attribute name)", fset.position(x.pos()))
-                            }
-                            add(&Pvacfgnode { attr: strings::trim_space(cmt.text[2..]), form: form.name })
-                        }
-                    }
-                }
-            }
-            &ast::IfStmt as stmt => {
-                let (if_start, if_end) = pvacfgif(t, fset, cm, stmt)
-                if if_start != nil {
-                    add(if_start)
-                    end = if_end
-                }
-            }
-            _ => {
-                ast::inspect(stmt, function(n: ast::Node) -> boolean {
+        {
+            let stmt = stmt
+            when stmt is {
+                &ast::ExprStmt as stmt => {
                     {
-                        let (mutable call, _) = try_as<&ast::CallExpr>(n)
-                        if call != nil {
-                            if expr_to_string(call.fun) == "putattr" {
-                                t.common.fatalf("%s use of putattr in unsupported block", fset.position(call.pos()))
+                        let (mutable x, _) = try_as<&ast::CallExpr>(stmt.x)
+                        if x != nil {
+                            let funstr = expr_to_string(x.fun)
+                            if funstr == "putattr" {
+                                let (form, _) = try_as<&ast::Ident>(x.args[3])
+                                if form == nil {
+                                    t.fatalf("%s invalid use of putattr", fset.position(x.pos()))
+                                }
+                                let cmt = find_line_comment(cm, stmt)
+                                if cmt == nil {
+                                    t.fatalf("%s invalid use of putattr (no comment containing the attribute name)", fset.position(x.pos()))
+                                }
+                                add(&Pvacfgnode { attr: strings::trim_space(cmt.text[2..]), form: form.name })
                             }
                         }
                     }
-                    return true
-                })
+                }
+                &ast::IfStmt as stmt => {
+                    let (if_start, if_end) = pvacfgif(t, fset, cm, stmt)
+                    if if_start != nil {
+                        add(if_start)
+                        end = if_end
+                    }
+                }
+                _ => {
+                    ast::inspect(stmt, function(n: ast::Node) -> boolean {
+                        {
+                            let (mutable call, _) = try_as<&ast::CallExpr>(n)
+                            if call != nil {
+                                if expr_to_string(call.fun) == "putattr" {
+                                    t.fatalf("%s use of putattr in unsupported block", fset.position(call.pos()))
+                                }
+                            }
+                        }
+                        return true
+                    })
+                }
             }
         }
     }
@@ -187,15 +190,18 @@ function pvacfgif(mutable t: &testing::T, mutable fset: &token::FileSet, cm: ast
     let mutable else_start: &Pvacfgnode = nil
     let mutable else_end: &Pvacfgnode = nil
     if ifstmt.else != nil {
-        when ifstmt.else is {
-            &ast::IfStmt as els => {
-                (else_start, else_end) = pvacfgif(t, fset, cm, els)
-            }
-            &ast::BlockStmt as els => {
-                (else_start, else_end) = pvacfgbody(t, fset, cm, els.list)
-            }
-            _ => {
-                t.common.fatalf("%s: unexpected statement %T", fset.position(els.pos()), els)
+        {
+            let els = ifstmt.else
+            when els is {
+                &ast::IfStmt as els => {
+                    (else_start, else_end) = pvacfgif(t, fset, cm, els)
+                }
+                &ast::BlockStmt as els => {
+                    (else_start, else_end) = pvacfgbody(t, fset, cm, els.list)
+                }
+                _ => {
+                    t.fatalf("%s: unexpected statement %T", fset.position(els.pos()), els)
+                }
             }
         }
     }

@@ -188,7 +188,7 @@ function (mutable ls: &LabelScope).block_branches(parent: &Block, ctxt: Targets,
                                 fwd.target = s
                                 l.used = true
                                 if jumps_over_var_decl(fwd) {
-                                    ls.errf(fwd.label.expr.node.pos(), "goto %s jumps over declaration of %s at %s", name, string(var_name), var_pos)
+                                    ls.errf(fwd.label.expr.node.pos(), "goto %s jumps over declaration of %s at %s", name, string_val(var_name), var_pos)
                                 }
                             } else {
                                 fwd_gotos[i] = fwd

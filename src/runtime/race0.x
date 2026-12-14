@@ -11,10 +11,12 @@ import unsafe
 
 const RACEENABLED = false
 
+//go:linkname race_read_object_pc runtime.raceReadObjectPC
 function race_read_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     throw("race")
 }
 
+//go:linkname race_write_object_pc runtime.raceWriteObjectPC
 function race_write_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     throw("race")
 }

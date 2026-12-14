@@ -37,7 +37,7 @@ module runtime
 
 import internal.goarch
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.gc.scan
 import internal.runtime.sys
 import unsafe
@@ -133,10 +133,11 @@ function (mutable imb: &SpanInlineMarkBits).release() -> SpanScanOwnership {
     return atomic::xchg8((&imb.owned) as unsafe::Pointer as &uint8, SPAN_SCAN_UNOWNED as uint8) as SpanScanOwnership
 }
 
+//go:linkname span_inline_mark_bits_from_base runtime.spanInlineMarkBitsFromBase
 // span_inline_mark_bits_from_base returns the spanInlineMarkBits for a span whose start address is base.
 // The span must be gcUsesSpanInlineMarkBits(span.elemsize).
 function span_inline_mark_bits_from_base(base: uintptr) -> &SpanInlineMarkBits {
-    return (base + gc::PAGE_SIZE - unsafe::sizeof(SpanInlineMarkBits {})) as unsafe::Pointer as &SpanInlineMarkBits
+    return (base + gc_pkg::PAGE_SIZE - unsafe::sizeof(SpanInlineMarkBits {})) as unsafe::Pointer as &SpanInlineMarkBits
 }
 
 // Mspan.init_inline_mark_bits initializes the inlineMarkBits stored at the end of the span.
@@ -155,7 +156,7 @@ function (mutable s: &Mspan).move_inline_marks(mutable dst: &GcBits) {
     }
     let bytes = div_round_up(s.nelems as uintptr, 8)
     let mutable imb = s.inline_mark_bits()
-    let imb_marks = (&imb.marks) as unsafe::Pointer as &gc::ObjMask
+    let imb_marks = (&imb.marks) as unsafe::Pointer as &gc_pkg::ObjMask
     {
         let mutable i = 0 as uintptr
         while i < bytes {
@@ -207,6 +208,7 @@ function (mutable s: &Mspan).scanned_bits_for_index(obj_index: uintptr) -> MarkB
     return MarkBits { bytep: &s.inline_mark_bits().scans[obj_index / 8], mask: (1 as uint8) << (obj_index % 8), index: obj_index }
 }
 
+//go:linkname gc_uses_span_inline_mark_bits runtime.gcUsesSpanInlineMarkBits
 // gc_uses_span_inline_mark_bits returns true if a span holding objects of a certain size
 // has inline mark bits. size must be the span's elemsize.
 // nosplit because this is called from gcmarknewobject, which is nosplit.
@@ -215,6 +217,7 @@ function gc_uses_span_inline_mark_bits(size: uintptr) -> boolean {
     return heap_bits_in_span(size) and size >= 16
 }
 
+//go:linkname try_defer_to_span_scan runtime.tryDeferToSpanScan
 // try_defer_to_span_scan tries to queue p on the span it points to, if it
 // points to a small object span (gcUsesSpanQueue size).
 function try_defer_to_span_scan(p: uintptr, mutable gcw: &GcWork) -> boolean {
@@ -230,9 +233,9 @@ function try_defer_to_span_scan(p: uintptr, mutable gcw: &GcWork) -> boolean {
     if ha.page_use_span_inline_mark_bits[page_idx] & page_mask == 0 {
         return false
     }
-    let base = align_down(p, gc::PAGE_SIZE)
+    let base = align_down(p, gc_pkg::PAGE_SIZE)
     let mutable q = span_inline_mark_bits_from_base(base)
-    let obj_index = ((((p - base) as uint64) * (gc::size_class_to_div_magic[q.class.sizeclass()] as uint64)) >> 32) as uint16
+    let obj_index = ((((p - base) as uint64) * (gc_pkg::size_class_to_div_magic[q.class.sizeclass()] as uint64)) >> 32) as uint16
     let idx = obj_index / 8
     let mask = (1 as uint8) << (obj_index % 8)
     if atomic::load8(&q.marks[idx]) & mask != 0 {
@@ -240,7 +243,7 @@ function try_defer_to_span_scan(p: uintptr, mutable gcw: &GcWork) -> boolean {
     }
     atomic::or8(&q.marks[idx], mask)
     if q.class.noscan() {
-        gcw.bytes_marked += gc::size_class_to_size[q.class.sizeclass()] as uint64
+        gcw.bytes_marked += gc_pkg::size_class_to_size[q.class.sizeclass()] as uint64
         return true
     }
     if q.try_acquire() {
@@ -555,6 +558,7 @@ struct SpanSPMC {
     ring: &Objptr,
 }
 
+//go:linkname new_span_spmc runtime.newSpanSPMC
 // new_span_spmc allocates and initializes a new spmc with the provided capacity.
 // newSpanSPMC may override the capacity with a larger one if the provided one would
 // waste memory.
@@ -602,6 +606,7 @@ function (r: &SpanSPMC).slot(i: uint32) -> &Objptr {
     return unsafe::add(r.ring as unsafe::Pointer, idx * unsafe::sizeof(0 as Objptr)) as &Objptr
 }
 
+//go:linkname free_dead_span_spm_cs runtime.freeDeadSpanSPMCs
 // free_dead_span_spm_cs frees dead spanSPMCs back to the OS.
 function free_dead_span_spm_cs() {
     lock(&work.span_spm_cs.lock)
@@ -654,22 +659,24 @@ function (mutable w: &GcWork).try_steal_span() -> Objptr {
 // Objptr consists of a span base and the index of the object in the span.
 type Objptr = uintptr
 
+//go:linkname make_obj_ptr runtime.makeObjPtr
 // make_obj_ptr creates an objptr from a span base address and an object index.
 function make_obj_ptr(span_base: uintptr, obj_index: uint16) -> Objptr {
-    if DOUBLE_CHECK_GREEN_TEA and span_base & ((1 << gc::PAGE_SHIFT) - 1) != 0 {
+    if DOUBLE_CHECK_GREEN_TEA and span_base & ((1 << gc_pkg::PAGE_SHIFT) - 1) != 0 {
         throw("created objptr with address that is incorrectly aligned")
     }
     return (span_base | (obj_index as uintptr)) as Objptr
 }
 
 function (p: Objptr).span_base() -> uintptr {
-    return (p as uintptr) & ~(((1 << gc::PAGE_SHIFT) - 1) as uintptr)
+    return (p as uintptr) & ~(((1 << gc_pkg::PAGE_SHIFT) - 1) as uintptr)
 }
 
 function (p: Objptr).obj_index() -> uint16 {
-    return (p as uint16) & ((1 << gc::PAGE_SHIFT) - 1)
+    return (p as uint16) & ((1 << gc_pkg::PAGE_SHIFT) - 1)
 }
 
+//go:linkname scan_span runtime.scanSpan
 // scan_span scans objects indicated marks&^scans and then scans those objects,
 // queuing the resulting pointers into gcw.
 function scan_span(p: Objptr, mutable gcw: &GcWork) {
@@ -679,7 +686,7 @@ function scan_span(p: Objptr, mutable gcw: &GcWork) {
     if spanclass.noscan() {
         throw("noscan object in scanSpan")
     }
-    let elemsize = gc::size_class_to_size[spanclass.sizeclass()] as uintptr
+    let elemsize = gc_pkg::size_class_to_size[spanclass.sizeclass()] as uintptr
     if imb.release() == SPAN_SCAN_ONE_MARK {
         let obj_index = p.obj_index()
         let bytep = &imb.scans[obj_index / 8]
@@ -696,13 +703,13 @@ function scan_span(p: Objptr, mutable gcw: &GcWork) {
         scan_object_small(span_base, b, elemsize, gcw)
         return
     }
-    let div_magic = gc::size_class_to_div_magic[spanclass.sizeclass()] as uint64
-    let mutable usable_span_size = (gc::PAGE_SIZE - unsafe::sizeof(SpanInlineMarkBits {})) as uint64
+    let div_magic = gc_pkg::size_class_to_div_magic[spanclass.sizeclass()] as uint64
+    let mutable usable_span_size = (gc_pkg::PAGE_SIZE - unsafe::sizeof(SpanInlineMarkBits {})) as uint64
     if not spanclass.noscan() {
-        usable_span_size -= gc::PAGE_SIZE / goarch::PTR_SIZE / 8
+        usable_span_size -= gc_pkg::PAGE_SIZE / goarch::PTR_SIZE / 8
     }
     let nelems = ((usable_span_size * div_magic) >> 32) as uint16
-    let mutable to_scan: gc::ObjMask = gc::ObjMask::zero()
+    let mutable to_scan: gc_pkg::ObjMask = gc_pkg::ObjMask::zero()
     let objs_marked = span_set_scans(span_base, nelems, imb, &to_scan)
     if objs_marked == 0 {
         return
@@ -734,18 +741,19 @@ function scan_span(p: Objptr, mutable gcw: &GcWork) {
     }
 }
 
+//go:linkname span_set_scans runtime.spanSetScans
 // span_set_scans sets any unset mark bits that have their mark bits set in the inline mark bits.
 // toScan is populated with bits indicating whether a particular mark bit was set.
 // Returns the number of objects marked, which could be zero.
-function span_set_scans(span_base: uintptr, nelems: uint16, mutable imb: &SpanInlineMarkBits, mutable to_scan: &gc::ObjMask) -> integer {
+function span_set_scans(span_base: uintptr, nelems: uint16, mutable imb: &SpanInlineMarkBits, mutable to_scan: &gc_pkg::ObjMask) -> integer {
     let (mutable arena, page_idx, page_mask) = page_index_of(span_base)
     if arena.page_marks[page_idx] & page_mask == 0 {
         atomic::or8(&arena.page_marks[page_idx], page_mask)
     }
     let bytes = div_round_up(nelems as uintptr, 8)
     let mutable objs_marked = 0
-    let imb_marks = (&imb.marks) as unsafe::Pointer as &gc::ObjMask
-    let mutable imb_scans = (&imb.scans) as unsafe::Pointer as &gc::ObjMask
+    let imb_marks = (&imb.marks) as unsafe::Pointer as &gc_pkg::ObjMask
+    let mutable imb_scans = (&imb.scans) as unsafe::Pointer as &gc_pkg::ObjMask
     {
         let mutable i = 0 as uintptr
         while i < bytes {
@@ -774,8 +782,9 @@ function span_set_scans(span_base: uintptr, nelems: uint16, mutable imb: &SpanIn
     return objs_marked
 }
 
+//go:linkname scan_object_small runtime.scanObjectSmall
 function scan_object_small(span_base: uintptr, b: uintptr, obj_size: uintptr, mutable gcw: &GcWork) {
-    let (hbits_base, _) = span_heap_bits_range(span_base, gc::PAGE_SIZE, obj_size)
+    let (hbits_base, _) = span_heap_bits_range(span_base, gc_pkg::PAGE_SIZE, obj_size)
     let hbits = hbits_base as unsafe::Pointer as &byte
     let mutable ptr_bits = extract_heap_bits_small(hbits, span_base, b, obj_size)
     gcw.heap_scan_work += (sys::len64(ptr_bits as uint64) * goarch::PTR_SIZE) as int64
@@ -805,14 +814,15 @@ function scan_object_small(span_base: uintptr, b: uintptr, obj_size: uintptr, mu
     }
 }
 
-function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mutable gcw: &GcWork, scans: &gc::ObjMask) {
+//go:linkname scan_objects_small runtime.scanObjectsSmall
+function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mutable gcw: &GcWork, scans: &gc_pkg::ObjMask) {
     let mutable nptrs = 0
     for (i, bits) in scans {
         if i * goarch::PTR_SIZE * 8 > elems as integer {
             break
         }
         let n = sys::ones_count64(bits as uint64)
-        let (hbits_base, _) = span_heap_bits_range(base, gc::PAGE_SIZE, obj_size)
+        let (hbits_base, _) = span_heap_bits_range(base, gc_pkg::PAGE_SIZE, obj_size)
         let hbits = hbits_base as unsafe::Pointer as &byte
         for _ in 0..<n {
             let j = sys::trailing_zeros64(bits as uint64)
@@ -847,6 +857,7 @@ function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mut
     }
 }
 
+//go:linkname extract_heap_bits_small runtime.extractHeapBitsSmall
 function extract_heap_bits_small(hbits: &byte, span_base: uintptr, addr: uintptr, elemsize: uintptr) -> uintptr {
     let i = (addr - span_base) / goarch::PTR_SIZE / PTR_BITS
     let j = (addr - span_base) / goarch::PTR_SIZE % PTR_BITS
@@ -865,14 +876,15 @@ function extract_heap_bits_small(hbits: &byte, span_base: uintptr, addr: uintptr
     return read
 }
 
+//go:linkname span_ptr_mask_unsafe runtime.spanPtrMaskUnsafe
 // span_ptr_mask_unsafe returns the pointer mask for a span with inline mark bits.
 // The caller must ensure spanBase is the base of a span that:
 // - 1 page in size,
 // - Uses inline mark bits,
 // - Contains pointers.
-function span_ptr_mask_unsafe(span_base: uintptr) -> &gc::PtrMask {
-    let base = span_base + gc::PAGE_SIZE - unsafe::sizeof(gc::PtrMask::zero()) - unsafe::sizeof(SpanInlineMarkBits {})
-    return base as unsafe::Pointer as &gc::PtrMask
+function span_ptr_mask_unsafe(span_base: uintptr) -> &gc_pkg::PtrMask {
+    let base = span_base + gc_pkg::PAGE_SIZE - unsafe::sizeof(gc_pkg::PtrMask::zero()) - unsafe::sizeof(SpanInlineMarkBits {})
+    return base as unsafe::Pointer as &gc_pkg::PtrMask
 }
 
 struct SizeClassScanStats {
@@ -883,6 +895,7 @@ struct SizeClassScanStats {
     sparse_objs_scanned: uint64,
 }
 
+//go:linkname dump_scan_stats runtime.dumpScanStats
 function dump_scan_stats() {
     let mutable spans_dense_scanned: uint64 = 0
     let mutable span_objs_dense_scanned: uint64 = 0
@@ -909,14 +922,14 @@ function dump_scan_stats() {
         if i == 0 {
             print("scan: class L ")
         } else {
-            print("scan: class ", gc::size_class_to_size[i], "B ")
+            print("scan: class ", gc_pkg::size_class_to_size[i], "B ")
         }
         print(stats.sparse_objs_scanned, "+", stats.span_objs_sparse_scanned, "+", stats.span_objs_dense_scanned, "=", total_objs, " objs")
         print(", ", stats.spans_sparse_scanned, "+", stats.spans_dense_scanned, "=", total_spans, " spans\n")
     }
 }
 
-function (w: &GcWork).flush_scan_stats(mutable dst: &[SizeClassScanStats; 68]) {
+function (w: &GcWork).flush_scan_stats(mutable dst: &[SizeClassScanStats; gc_pkg::NUM_SIZE_CLASSES]) {
     for i in 0..<w.stats.length() {
         dst[i].spans_dense_scanned += w.stats[i].spans_dense_scanned
         dst[i].span_objs_dense_scanned += w.stats[i].span_objs_dense_scanned
@@ -927,6 +940,7 @@ function (w: &GcWork).flush_scan_stats(mutable dst: &[SizeClassScanStats; 68]) {
     w.stats[..].clear()
 }
 
+//go:linkname gc_mark_work_available runtime.gcMarkWorkAvailable
 // gc_mark_work_available reports whether there's any non-local work available to do.
 // This is a heavyweight check and must only be used for correctness, not
 // as a hint.
@@ -943,6 +957,7 @@ function gc_mark_work_available() -> boolean {
     return false
 }
 
+//go:linkname scan_object runtime.scanObject
 // scan_object scans the object starting at b, adding pointers to gcw.
 // b must point to the beginning of a heap object or an oblet.
 // scanObject consults the GC bitmap for the pointer mask and the

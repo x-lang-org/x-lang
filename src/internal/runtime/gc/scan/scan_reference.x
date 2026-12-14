@@ -9,6 +9,7 @@ import internal.goarch
 import internal.runtime.gc
 import unsafe
 
+//go:linkname scan_span_packed_reference internal/runtime/gc/scan.ScanSpanPackedReference
 // scan_span_packed_reference is the reference implementation of ScanScanPacked. It prioritizes clarity over performance.
 // Concretely, ScanScanPacked functions read pointers from mem, assumed to be gc.PageSize-aligned and gc.PageSize in size,
 // and writes them to bufp, which is large enough to guarantee that even if pointer-word of mem is a pointer, it will fit.

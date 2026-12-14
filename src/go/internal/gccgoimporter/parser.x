@@ -248,7 +248,7 @@ function (mutable p: &Parser).parse_field(pkg: &types::Package) -> (&types::Var,
                         name = typ.name()
                     }
                     &types::Named as typ => {
-                        name = typ.obj().object.name()
+                        name = typ.obj().name()
                     }
                     _ => {
                         p.error("embedded field expected")
@@ -470,28 +470,31 @@ function (mutable p: &Parser).update(t: types::Type, nlist: [any]) {
         p.errorf("internal error: update(%v) invoked on nil", nlist)
     }
     for n in nlist {
-        when n is {
-            integer as n => {
-                if p.type_list[n] == t {
-                    continue
-                }
-                if p.type_list[n] != reserved {
-                    p.errorf("internal error: update(%v): %d not reserved", nlist, n)
-                }
-                p.type_list[n] = t
-            }
-            &types::Pointer as n => {
-                if *n != types::Pointer {} {
-                    let elem = n.elem()
-                    if elem == t {
+        {
+            let n = n
+            when n is {
+                integer as n => {
+                    if p.type_list[n] == t {
                         continue
                     }
-                    p.errorf("internal error: update: pointer already set to %v, expected %v", elem, t)
+                    if p.type_list[n] != reserved {
+                        p.errorf("internal error: update(%v): %d not reserved", nlist, n)
+                    }
+                    p.type_list[n] = t
                 }
-                *n = *types::new_pointer(t)
-            }
-            _ => {
-                p.errorf("internal error: %T on nlist", n)
+                &types::Pointer as n => {
+                    if *n != types::Pointer {} {
+                        let elem = n.elem()
+                        if elem == t {
+                            continue
+                        }
+                        p.errorf("internal error: update: pointer already set to %v, expected %v", elem, t)
+                    }
+                    *n = *types::new_pointer(t)
+                }
+                _ => {
+                    p.errorf("internal error: %T on nlist", n)
+                }
             }
         }
     }
@@ -866,16 +869,7 @@ const GCCGO_BUILTIN_RUNE = 21
 const GCCGO_BUILTIN_ANY = 22
 
 function lookup_builtin_type(typ: integer) -> types::Type {
-    return [
-        nil, types::typ[types::INT8], types::typ[types::INT16], types::typ[types::INT32],
-        types::typ[types::INT64], types::typ[types::UINT8], types::typ[types::UINT16],
-        types::typ[types::UINT32], types::typ[types::UINT64], types::typ[types::FLOAT32],
-        types::typ[types::FLOAT64], types::typ[types::INT], types::typ[types::UINT],
-        types::typ[types::UINTPTR], nil, types::typ[types::BOOL], types::typ[types::STRING],
-        types::typ[types::COMPLEX64], types::typ[types::COMPLEX128],
-        types::universe.lookup("error").type(), types::universe.lookup("byte").type(),
-        types::universe.lookup("rune").type(), types::universe.lookup("any").type()
-    ][typ]
+    return ([types::Type; 23]) { nil, types::typ[types::INT8], types::typ[types::INT16], types::typ[types::INT32], types::typ[types::INT64], types::typ[types::UINT8], types::typ[types::UINT16], types::typ[types::UINT32], types::typ[types::UINT64], types::typ[types::FLOAT32], types::typ[types::FLOAT64], types::typ[types::INT], types::typ[types::UINT], types::typ[types::UINTPTR], nil, types::typ[types::BOOL], types::typ[types::STRING], types::typ[types::COMPLEX64], types::typ[types::COMPLEX128], types::universe.lookup("error").type(), types::universe.lookup("byte").type(), types::universe.lookup("rune").type(), types::universe.lookup("any").type() }[typ]
 }
 
 // Type = "<" "type" ( "-" int | int [ TypeSpec ] ) ">" .

@@ -18,12 +18,12 @@ export function test_hasher(mutable t: &testing::T) {
     let mutable conf = types::Config {}
     let (mutable pkg, err) = conf.check("", fset, [file], nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let instantiate = function(origin: types::Type, targs: [types::Type]...) -> types::Type {
         let (inst, err) = types::instantiate(nil, origin, targs, true)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return inst
     }
@@ -32,8 +32,8 @@ export function test_hasher(mutable t: &testing::T) {
     let t_string = types::typ[types::STRING]
     let mutable t1 = assert_as<&types::Named>(scope.lookup("T1").type())
     let mutable t2 = assert_as<&types::Named>(scope.lookup("T2").type())
-    let t1_m = t1.method(0).object.type()
-    let t2_m = t2.method(0).object.type()
+    let t1_m = t1.method(0).type()
+    let t2_m = t2.method(0).type()
     let g = scope.lookup("G").type()
     let g_int1 = instantiate(g, t_int)
     let g_int2 = instantiate(g, t_int)
@@ -48,17 +48,17 @@ export function test_hasher(mutable t: &testing::T) {
     let fa1_p = fa1.type_params().at(0)
     let fa2_q = fa2.type_params().at(0)
     let mutable fb1 = assert_as<&types::Signature>(scope.lookup("Fb1").type())
-    let fb1x = fb1.params().at(0).object.type()
+    let fb1x = fb1.params().at(0).type()
     let fb1y = (assert_as<&types::Func>(scope.lookup("Fb1"))).scope().lookup("y").type()
     let mutable fb2 = assert_as<&types::Signature>(scope.lookup("Fb2").type())
-    let fb2x = fb2.params().at(0).object.type()
+    let fb2x = fb2.params().at(0).type()
     let mutable g1 = assert_as<&types::Named>(scope.lookup("G1").type())
-    let g1_m = g1.method(0).object.type()
-    let g1_int_m1 = (assert_as<&types::Named>(instantiate(g1, t_int))).method(0).object.type()
-    let g1_int_m2 = (assert_as<&types::Named>(instantiate(g1, t_int))).method(0).object.type()
-    let g1_str_m = (assert_as<&types::Named>(instantiate(g1, t_string))).method(0).object.type()
+    let g1_m = g1.method(0).type()
+    let g1_int_m1 = (assert_as<&types::Named>(instantiate(g1, t_int))).method(0).type()
+    let g1_int_m2 = (assert_as<&types::Named>(instantiate(g1, t_int))).method(0).type()
+    let g1_str_m = (assert_as<&types::Named>(instantiate(g1, t_string))).method(0).type()
     let g2 = scope.lookup("G2").type()
-    let g2_int_m = (assert_as<&types::Named>(instantiate(g2, t_int))).method(0).object.type()
+    let g2_int_m = (assert_as<&types::Named>(instantiate(g2, t_int))).method(0).type()
     let me1 = scope.lookup("ME1").type()
     let me1_type = scope.lookup("ME1Type").type()
     let me2 = scope.lookup("ME2").type()
@@ -97,13 +97,13 @@ export function test_hasher(mutable t: &testing::T) {
                         let hx = hash(tx)
                         let hy = hash(ty)
                         if not eq(tx, ty) or hx != hy {
-                            t.common.fatalf("class[%d][%d] (%v, hash %x) is not equivalent to class[%d][%d] (%v, hash %x)", xi, 0, tx, hx, yi, i, ty, hy)
+                            t.fatalf("class[%d][%d] (%v, hash %x) is not equivalent to class[%d][%d] (%v, hash %x)", xi, 0, tx, hx, yi, i, ty, hy)
                         }
                     }
                 } else {
                     for (k, typ) in classes[yi] {
                         if eq(tx, typ) {
-                            t.common.fatalf("class[%d][%d] (%v) is equivalent to class[%d][%d] (%v)", xi, 0, tx, yi, k, typ)
+                            t.fatalf("class[%d][%d] (%v) is equivalent to class[%d][%d] (%v)", xi, 0, tx, yi, k, typ)
                         }
                     }
                 }

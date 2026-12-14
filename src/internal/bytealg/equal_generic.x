@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/internal/bytealg/equal_generic.go
 module bytealg
 
+import unsafe as _
+
+//go:linkname equal internal/bytealg.Equal
 // equal reports whether a and b
 // are the same length and contain the same bytes.
 // A nil argument is equivalent to an empty slice.

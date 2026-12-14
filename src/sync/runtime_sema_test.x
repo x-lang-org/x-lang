@@ -8,7 +8,9 @@ module sync_test
 import runtime
 import sync as .
 import testing
+import unsafe as _
 
+//go:linkname benchmark_sema_uncontended sync.BenchmarkSemaUncontended
 export function benchmark_sema_uncontended(mutable b: &testing::B) {
     struct PaddedSem {
         sem: uint32,
@@ -23,6 +25,7 @@ export function benchmark_sema_uncontended(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_sema sync.benchmarkSema
 function benchmark_sema(mutable b: &testing::B, block: boolean, work: boolean) {
     if b.n == 0 {
         return
@@ -65,18 +68,22 @@ function benchmark_sema(mutable b: &testing::B, block: boolean, work: boolean) {
     })
 }
 
+//go:linkname benchmark_sema_synt_nonblock sync.BenchmarkSemaSyntNonblock
 export function benchmark_sema_synt_nonblock(b: &testing::B) {
     benchmark_sema(b, false, false)
 }
 
+//go:linkname benchmark_sema_synt_block sync.BenchmarkSemaSyntBlock
 export function benchmark_sema_synt_block(b: &testing::B) {
     benchmark_sema(b, true, false)
 }
 
+//go:linkname benchmark_sema_work_nonblock sync.BenchmarkSemaWorkNonblock
 export function benchmark_sema_work_nonblock(b: &testing::B) {
     benchmark_sema(b, false, true)
 }
 
+//go:linkname benchmark_sema_work_block sync.BenchmarkSemaWorkBlock
 export function benchmark_sema_work_block(b: &testing::B) {
     benchmark_sema(b, true, true)
 }

@@ -42,6 +42,7 @@ export struct Arena {
     a: unsafe::Pointer,
 }
 
+//go:linkname new_arena arena.NewArena
 // new_arena allocates a new arena.
 export function new_arena() -> &Arena {
     return &Arena { a: runtime_arena_new_arena() }
@@ -81,24 +82,24 @@ export function clone<T>(s: T) -> T {
     return assert_as<T>(runtime_arena_heapify(s))
 }
 
-//go:linkname reflect_arena_New reflect.arena_New
+//go:linkname reflect_arena_new reflect.arena_New
 function reflect_arena_new(a: &Arena, typ: any) -> any {
     return runtime_arena_arena_new(a.a, typ)
 }
 
-//go:linkname runtime_arena_newArena
+//go:linkname runtime_arena_new_arena arena.runtime_arena_newArena
 extern function runtime_arena_new_arena() -> unsafe::Pointer
 
-//go:linkname runtime_arena_arena_New
+//go:linkname runtime_arena_arena_new arena.runtime_arena_arena_New
 extern function runtime_arena_arena_new(arena: unsafe::Pointer, typ: any) -> any
 
 // Mark as noescape to avoid escaping the slice header.
 //go:noescape
-//go:linkname runtime_arena_arena_Slice
+//go:linkname runtime_arena_arena_slice arena.runtime_arena_arena_Slice
 extern function runtime_arena_arena_slice(arena: unsafe::Pointer, slice: any, cap: integer)
 
-//go:linkname runtime_arena_arena_Free
+//go:linkname runtime_arena_arena_free arena.runtime_arena_arena_Free
 extern function runtime_arena_arena_free(arena: unsafe::Pointer)
 
-//go:linkname runtime_arena_heapify
+//go:linkname runtime_arena_heapify arena.runtime_arena_heapify
 extern function runtime_arena_heapify(_: any) -> any

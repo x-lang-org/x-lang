@@ -44,7 +44,7 @@ export function test_compare(mutable t: &testing::T) {
                 shifted_b.copy_from(tt.b)
                 let cmp = compare(tt.a, shifted_b)
                 if cmp != tt.i {
-                    t.common.errorf("Compare(%q, %q), offset %d = %v; want %v", tt.a, tt.b, offset, cmp, tt.i)
+                    t.errorf("Compare(%q, %q), offset %d = %v; want %v", tt.a, tt.b, offset, cmp, tt.i)
                 }
                 offset += 1
             }
@@ -55,10 +55,10 @@ export function test_compare(mutable t: &testing::T) {
 export function test_compare_identical_slice(mutable t: &testing::T) {
     let b = "Hello Gophers!" as [byte]
     if compare(b, b) != 0 {
-        t.common.error("b != b")
+        t.error("b != b")
     }
     if compare(b, b[..<1]) != 1 {
-        t.common.error("b > b[:1] failed")
+        t.error("b > b[:1] failed")
     }
 }
 
@@ -97,16 +97,16 @@ export function test_compare_bytes(mutable t: &testing::T) {
         }
         let mutable cmp = compare(a[..<len], b[..<len])
         if cmp != 0 {
-            t.common.errorf("CompareIdentical(%d) = %d", len, cmp)
+            t.errorf("CompareIdentical(%d) = %d", len, cmp)
         }
         if len > 0 {
             cmp = compare(a[..<len - 1], b[..<len])
             if cmp != -1 {
-                t.common.errorf("CompareAshorter(%d) = %d", len, cmp)
+                t.errorf("CompareAshorter(%d) = %d", len, cmp)
             }
             cmp = compare(a[..<len], b[..<len - 1])
             if cmp != 1 {
-                t.common.errorf("CompareBshorter(%d) = %d", len, cmp)
+                t.errorf("CompareBshorter(%d) = %d", len, cmp)
             }
         }
         {
@@ -115,12 +115,12 @@ export function test_compare_bytes(mutable t: &testing::T) {
                 b[k] = a[k] - 1
                 cmp = compare(a[..<len], b[..<len])
                 if cmp != 1 {
-                    t.common.errorf("CompareAbigger(%d,%d) = %d", len, k, cmp)
+                    t.errorf("CompareAbigger(%d,%d) = %d", len, k, cmp)
                 }
                 b[k] = a[k] + 1
                 cmp = compare(a[..<len], b[..<len])
                 if cmp != -1 {
-                    t.common.errorf("CompareBbigger(%d,%d) = %d", len, k, cmp)
+                    t.errorf("CompareBbigger(%d,%d) = %d", len, k, cmp)
                 }
                 b[k] = a[k]
                 k += 1
@@ -155,13 +155,13 @@ export function test_endian_base_compare(mutable t: &testing::T) {
                     a[j + 1] = b[j + 1] + 1
                     let mutable cmp = compare(a[..<i], b[..<i])
                     if cmp != -1 {
-                        t.common.errorf("CompareBbigger(%d,%d) = %d", i, j, cmp)
+                        t.errorf("CompareBbigger(%d,%d) = %d", i, j, cmp)
                     }
                     a[j] = b[j] + 1
                     a[j + 1] = b[j + 1] - 1
                     cmp = compare(a[..<i], b[..<i])
                     if cmp != 1 {
-                        t.common.errorf("CompareAbigger(%d,%d) = %d", i, j, cmp)
+                        t.errorf("CompareAbigger(%d,%d) = %d", i, j, cmp)
                     }
                     a[j] = b[j]
                     a[j + 1] = b[j + 1]
@@ -180,7 +180,7 @@ export function benchmark_compare_bytes_equal(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             i += 1
         }
@@ -194,7 +194,7 @@ export function benchmark_compare_bytes_to_nil(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != 1 {
-                b.common.fatal("b1 > b2 failed")
+                b.fatal("b1 > b2 failed")
             }
             i += 1
         }
@@ -208,7 +208,7 @@ export function benchmark_compare_bytes_empty(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             i += 1
         }
@@ -222,7 +222,7 @@ export function benchmark_compare_bytes_identical(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             i += 1
         }
@@ -236,7 +236,7 @@ export function benchmark_compare_bytes_same_length(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != -1 {
-                b.common.fatal("b1 < b2 failed")
+                b.fatal("b1 < b2 failed")
             }
             i += 1
         }
@@ -250,7 +250,7 @@ export function benchmark_compare_bytes_different_length(mutable b: &testing::B)
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != -1 {
-                b.common.fatal("b1 < b2 failed")
+                b.fatal("b1 < b2 failed")
             }
             i += 1
         }
@@ -269,7 +269,7 @@ function benchmark_compare_bytes_big_unaligned_inner(mutable b: &testing::B, off
         let mutable j = 0
         while j < b.n {
             if compare(b1, b2[offset..]) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             j += 1
         }
@@ -303,7 +303,7 @@ function benchmark_compare_bytes_big_both_unaligned_inner(mutable b: &testing::B
         let mutable j = 0
         while j < b.n {
             if compare(b1[offset..], b2[offset..]) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             j += 1
         }
@@ -329,13 +329,13 @@ export function benchmark_compare_bytes_big(mutable b: &testing::B) {
     while b1.length() < 1 << 20 {
         b1 = b1.extend("Hello Gophers!")
     }
-    let b2 = ([byte])::with_length(0).extend(b1)
+    let b2 = (nil as [byte]).extend(b1)
     b.start_timer()
     {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             i += 1
         }
@@ -355,7 +355,7 @@ export function benchmark_compare_bytes_big_identical(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if compare(b1, b2) != 0 {
-                b.common.fatal("b1 != b2")
+                b.fatal("b1 != b2")
             }
             i += 1
         }

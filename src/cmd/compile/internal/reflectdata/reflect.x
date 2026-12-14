@@ -32,15 +32,15 @@ struct PtabEntry {
 }
 
 // protects signatset and signatslice
-let mutable signatmu = sync::Mutex {}
+let mutable signatmu: sync::Mutex
 
 // Tracking which types need runtime type descriptor
 let mutable signatset = ({&types::Type: struct {}})::new()
 
 // Queue of types wait to be generated runtime type descriptor
-let mutable signatslice: [TypeAndStr] = nil
+let mutable signatslice: [TypeAndStr]
 
-let mutable gcsymmu = sync::Mutex {}
+let mutable gcsymmu: sync::Mutex
 
 let mutable gcsymset = ({&types::Type: struct {}})::new()
 
@@ -192,9 +192,9 @@ function dname_data(mutable s: &obj::LSym, mutable ot: integer, name: string, ta
     if tag.length() >= 1 << 29 {
         base::fatalf("tag too long: %d %s...", tag.length(), tag[..<1024])
     }
-    let name_len: [byte; 10] = ([byte; 10])::zero()
+    let name_len: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     let name_len_len = binary::put_uvarint(name_len[..], name.length() as uint64)
-    let tag_len: [byte; 10] = ([byte; 10])::zero()
+    let tag_len: [byte; binary::MAX_VARINT_LEN64] = ([byte; 10])::zero()
     let tag_len_len = binary::put_uvarint(tag_len[..], tag.length() as uint64)
     let mutable bits: byte = 0
     let mutable l = 1 + name_len_len + name.length()
@@ -229,7 +229,7 @@ function dname_data(mutable s: &obj::LSym, mutable ot: integer, name: string, ta
     return ot
 }
 
-let mutable dname_count: integer = 0
+let mutable dname_count: integer
 
 // dname creates a reflect.name for a struct field or method.
 function dname(name: string, tag: string, pkg: &types::Pkg, exported: boolean, embedded: boolean) -> &obj::LSym {
@@ -346,9 +346,9 @@ export function abi_kind_of_type(mutable t: &types::Type) -> abi::Kind {
     return kinds[t.kind()]
 }
 
-let mutable memhashvarlen: &obj::LSym = nil
+let mutable memhashvarlen: &obj::LSym
 
-let mutable memequalvarlen: &obj::LSym = nil
+let mutable memequalvarlen: &obj::LSym
 
 // dcommontype dumps the contents of a reflect.rtype (runtime._type) to c.
 function dcommontype(c: rttype::Cursor, mutable t: &types::Type) {
@@ -876,7 +876,7 @@ export function write_plugin_table() {
     let mutable ot = 0
     for p in ptabs {
         let nsym = dname(p.sym().name, "", nil, true, false)
-        let mutable t = p.mini_expr.type()
+        let mutable t = p.type()
         if p.class != ir::PFUNC {
             t = types::new_ptr(t)
         }
@@ -1017,7 +1017,7 @@ function dgcptrmask(t: &types::Type, write: boolean) -> &obj::LSym {
     let mutable lsym = base::ctxt.lookup(p)
     if write and not lsym.attribute.on_list() {
         for (i, x) in ptrmask {
-            objw::uint8(lsym, i, x)
+            objw::uint8_val(lsym, i, x)
         }
         objw::global(lsym, ptrmask.length() as int32, obj::DUPOK | obj::RODATA | obj::LOCAL)
         lsym.attribute.set(obj::ATTR_CONTENT_ADDRESSABLE, true)
@@ -1134,7 +1134,7 @@ function method_wrapper(mutable rcvr: &types::Type, method: &types::Field, for_i
     return lsym
 }
 
-export let mutable zero_size: int64 = 0
+export let mutable zero_size: int64
 
 // mark_type_used_in_interface marks that type t is converted to an interface.
 // This information is used in the linker in dead method elimination.

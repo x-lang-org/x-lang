@@ -546,15 +546,15 @@ function (mutable state: &AssignState).allocate_regs(mutable regs: [RegIndex], m
 }
 
 // synth_once ensures that we only create the synth* fake types once.
-let mutable synth_once = sync::Once {}
+let mutable synth_once: sync::Once
 
 // synthSlice, synthString, and syncIface are synthesized struct types
 // meant to capture the underlying implementations of string/slice/interface.
-let mutable synth_slice: &types::Type = nil
+let mutable synth_slice: &types::Type
 
-let mutable synth_string: &types::Type = nil
+let mutable synth_string: &types::Type
 
-let mutable synth_iface: &types::Type = nil
+let mutable synth_iface: &types::Type
 
 // setup performs setup for the register assignment utilities, manufacturing
 // a small set of synthesized types that we'll need along the way.

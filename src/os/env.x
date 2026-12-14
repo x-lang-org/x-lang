@@ -8,7 +8,9 @@ module os
 
 import internal.testlog
 import syscall
+import unsafe as _
 
+//go:linkname expand os.Expand
 // expand replaces ${var} or $var in the string based on the mapping function.
 // For example, [os.ExpandEnv](s) is equivalent to [os.Expand](s, [os.Getenv]).
 export function expand(s: string, mapping: (string) -> string) -> string {
@@ -41,6 +43,7 @@ export function expand(s: string, mapping: (string) -> string) -> string {
     return (buf as string) + s[i..]
 }
 
+//go:linkname expand_env os.ExpandEnv
 // expand_env replaces ${var} or $var in the string according to the values
 // of the current environment variables. References to undefined
 // variables are replaced by the empty string.
@@ -48,6 +51,7 @@ export function expand_env(s: string) -> string {
     return expand(s, getenv)
 }
 
+//go:linkname is_shell_special_var os.isShellSpecialVar
 // is_shell_special_var reports whether the character identifies a special
 // shell variable such as $*.
 function is_shell_special_var(c: uint8) -> boolean {
@@ -59,11 +63,13 @@ function is_shell_special_var(c: uint8) -> boolean {
     return false
 }
 
+//go:linkname is_alpha_num os.isAlphaNum
 // is_alpha_num reports whether the byte is an ASCII letter, number, or underscore.
 function is_alpha_num(c: uint8) -> boolean {
     return c == '_' or ('0' <= c and c <= '9') or ('a' <= c and c <= 'z') or ('A' <= c and c <= 'Z')
 }
 
+//go:linkname get_shell_name os.getShellName
 // get_shell_name returns the name that begins the string and the number of bytes
 // consumed to extract it. If the name is enclosed in {}, it's part of a ${}
 // expansion and two more bytes are needed than the length of the name.
@@ -101,6 +107,7 @@ function get_shell_name(s: string) -> (string, integer) {
     return (s[..<i], i)
 }
 
+//go:linkname getenv os.Getenv
 // getenv retrieves the value of the environment variable named by the key.
 // It returns the value, which will be empty if the variable is not present.
 // To distinguish between an empty value and an unset value, use `lookup_env`.
@@ -110,6 +117,7 @@ export function getenv(key: string) -> string {
     return v
 }
 
+//go:linkname lookup_env os.LookupEnv
 // lookup_env retrieves the value of the environment variable named
 // by the key. If the variable is present in the environment the
 // value (which may be empty) is returned and the boolean is true.
@@ -120,6 +128,7 @@ export function lookup_env(key: string) -> (string, boolean) {
     return syscall::getenv(key)
 }
 
+//go:linkname setenv os.Setenv
 // setenv sets the value of the environment variable named by the key.
 // It returns an error, if any.
 export function setenv(key: string, value: string) -> Error {
@@ -130,16 +139,19 @@ export function setenv(key: string, value: string) -> Error {
     return nil
 }
 
+//go:linkname unsetenv os.Unsetenv
 // unsetenv unsets a single environment variable.
 export function unsetenv(key: string) -> Error {
     return syscall::unsetenv(key)
 }
 
+//go:linkname clearenv os.Clearenv
 // clearenv deletes all environment variables.
 export function clearenv() {
     syscall::clearenv()
 }
 
+//go:linkname environ os.Environ
 // environ returns a copy of strings representing the environment,
 // in the form "key=value".
 export function environ() -> [string] {

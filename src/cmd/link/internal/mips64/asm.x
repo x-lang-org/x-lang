@@ -40,23 +40,23 @@ import debug.elf
 
 // dt_offsets contains offsets for entries within the .dynamic section.
 // These are used to fix up symbol values once they are known.
-let mutable dt_offsets: {elf::DynTag: int64} = nil
+let mutable dt_offsets: {elf::DynTag: int64}
 
 // dyn_sym_count contains the number of entries in the .dynsym section.
 // This is used to populate the DT_MIPS_SYMTABNO entry in the .dynamic
 // section.
-let mutable dyn_sym_count: uint64 = 0
+let mutable dyn_sym_count: uint64
 
 // got_local_count contains the number of local global offset table
 // entries. This is used to populate the DT_MIPS_LOCAL_GOTNO entry in
 // the .dynamic section.
-let mutable got_local_count: uint64 = 0
+let mutable got_local_count: uint64
 
 // got_sym_index contains the index of the first dynamic symbol table
 // entry that corresponds to an entry in the global offset table.
 // This is used to populate the DT_MIPS_GOTSYM entry in the .dynamic
 // section.
-let mutable got_sym_index: uint64 = 0
+let mutable got_sym_index: uint64
 
 function gentext(mutable ctxt: &ld::Link, mutable ldr: &loader::Loader) {
     if *ld::flag_d or ctxt.target.is_external() {
@@ -190,7 +190,7 @@ function addpltsym(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
     }
     ld::adddynsym(ldr, target, syms, s)
     dyn_sym_count += 1
-    if not target.is_elf() {
+    if not target.is_elf_inner() {
         ldr.errorf(s, "addpltsym: unsupported binary format")
     }
     let mutable plt = ldr.make_symbol_updater(syms.plt)

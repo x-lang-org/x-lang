@@ -17,13 +17,13 @@ export function test_comment_map(mutable t: &testing::T) {
     for (line, errlist) in m {
         for err in errlist {
             if err.pos.line() != line {
-                t.common.errorf("%v: got map line %d; want %d", err, err.pos.line(), line)
+                t.errorf("%v: got map line %d; want %d", err, err.pos.line(), line)
                 continue
             }
             let got = strings::trim_space(err.msg[" ERROR ".length()..])
             let want = fmt::sprintf("\"%d:%d\"", line, err.pos.col())
             if got != want {
-                t.common.errorf("%v: got msg %q; want %q", err, got, want)
+                t.errorf("%v: got msg %q; want %q", err, got, want)
                 continue
             }
             found += 1
@@ -31,6 +31,6 @@ export function test_comment_map(mutable t: &testing::T) {
     }
     let want = strings::count(SRC, " ERROR ")
     if found != want {
-        t.common.errorf("CommentMap got %d errors; want %d", found, want)
+        t.errorf("CommentMap got %d errors; want %d", found, want)
     }
 }

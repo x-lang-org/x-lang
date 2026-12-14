@@ -19,7 +19,7 @@ export function test_parse(mutable t: &testing::T) {
     for filename in valid_files {
         let (_, err) = parse_file(token::new_file_set(), filename, nil, DECLARATION_ERRORS)
         if err != nil {
-            t.common.fatalf("ParseFile(%s): %v", filename, err)
+            t.fatalf("ParseFile(%s): %v", filename, err)
         }
     }
 }
@@ -44,7 +44,7 @@ export function test_parse_file(mutable t: &testing::T) {
     let src = "package p\nvar _=s[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]"
     let (_, err) = parse_file(token::new_file_set(), "", src, 0)
     if err == nil {
-        t.common.errorf("ParseFile(%s) succeeded unexpectedly", src)
+        t.errorf("ParseFile(%s) succeeded unexpectedly", src)
     }
 }
 
@@ -52,7 +52,7 @@ export function test_parse_expr_from(mutable t: &testing::T) {
     let src = "s[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]"
     let (_, err) = parse_expr_from(token::new_file_set(), "", src, 0)
     if err == nil {
-        t.common.errorf("ParseExprFrom(%s) succeeded unexpectedly", src)
+        t.errorf("ParseExprFrom(%s) succeeded unexpectedly", src)
     }
 }
 
@@ -60,28 +60,28 @@ export function test_parse_dir(mutable t: &testing::T) {
     let path = "."
     let (pkgs, err) = parse_dir(token::new_file_set(), path, dir_filter, 0)
     if err != nil {
-        t.common.fatalf("ParseDir(%s): %v", path, err)
+        t.fatalf("ParseDir(%s): %v", path, err)
     }
     {
         let n = pkgs.length()
         if n != 1 {
-            t.common.errorf("got %d packages; want 1", n)
+            t.errorf("got %d packages; want 1", n)
         }
     }
     let pkg = pkgs["parser"]
     if pkg == nil {
-        t.common.errorf("package \"parser\" not found")
+        t.errorf("package \"parser\" not found")
         return
     }
     {
         let n = pkg.files.length()
         if n != 3 {
-            t.common.errorf("got %d package files; want 3", n)
+            t.errorf("got %d package files; want 3", n)
         }
     }
     for filename in pkg.files.keys() {
         if not name_filter(filename) {
-            t.common.errorf("unexpected package file: %s", filename)
+            t.errorf("unexpected package file: %s", filename)
         }
     }
 }
@@ -90,7 +90,7 @@ export function test_issue42951(mutable t: &testing::T) {
     let path = "./testdata/issue42951"
     let (_, err) = parse_dir(token::new_file_set(), path, nil, 0)
     if err != nil {
-        t.common.errorf("ParseDir(%s): %v", path, err)
+        t.errorf("ParseDir(%s): %v", path, err)
     }
 }
 
@@ -98,58 +98,58 @@ export function test_parse_expr(mutable t: &testing::T) {
     let mutable src = "a + b"
     let (mutable x, mutable err) = parse_expr(src)
     if err != nil {
-        t.common.errorf("ParseExpr(%q): %v", src, err)
+        t.errorf("ParseExpr(%q): %v", src, err)
     }
     {
         let (_, ok) = try_as<&ast::BinaryExpr>(x)
         if not ok {
-            t.common.errorf("ParseExpr(%q): got %T, want *ast.BinaryExpr", src, x)
+            t.errorf("ParseExpr(%q): got %T, want *ast.BinaryExpr", src, x)
         }
     }
     src = "struct{x *int}"
     (x, err) = parse_expr(src)
     if err != nil {
-        t.common.errorf("ParseExpr(%q): %v", src, err)
+        t.errorf("ParseExpr(%q): %v", src, err)
     }
     {
         let (_, ok) = try_as<&ast::StructType>(x)
         if not ok {
-            t.common.errorf("ParseExpr(%q): got %T, want *ast.StructType", src, x)
+            t.errorf("ParseExpr(%q): got %T, want *ast.StructType", src, x)
         }
     }
     src = "a + *"
     (x, err) = parse_expr(src)
     if err == nil {
-        t.common.errorf("ParseExpr(%q): got no error", src)
+        t.errorf("ParseExpr(%q): got no error", src)
     }
     if x == nil {
-        t.common.errorf("ParseExpr(%q): got no (partial) result", src)
+        t.errorf("ParseExpr(%q): got no (partial) result", src)
     }
     {
         let (_, ok) = try_as<&ast::BinaryExpr>(x)
         if not ok {
-            t.common.errorf("ParseExpr(%q): got %T, want *ast.BinaryExpr", src, x)
+            t.errorf("ParseExpr(%q): got %T, want *ast.BinaryExpr", src, x)
         }
     }
     src = "a[i] := x"
     {
         let (_, err) = parse_expr(src)
         if err == nil {
-            t.common.errorf("ParseExpr(%q): got no error", src)
+            t.errorf("ParseExpr(%q): got no error", src)
         }
     }
     src = "a + b\n"
     {
         let (_, err) = parse_expr(src)
         if err != nil {
-            t.common.errorf("ParseExpr(%q): got error %s", src, err)
+            t.errorf("ParseExpr(%q): got error %s", src, err)
         }
     }
     src = "a + b;"
     {
         let (_, err) = parse_expr(src)
         if err == nil {
-            t.common.errorf("ParseExpr(%q): got no error", src)
+            t.errorf("ParseExpr(%q): got no error", src)
         }
     }
     // various other stuff following a valid expression
@@ -160,7 +160,7 @@ export function test_parse_expr(mutable t: &testing::T) {
         {
             let (_, err) = parse_expr(src)
             if err == nil {
-                t.common.errorf("ParseExpr(%q): got no error", src)
+                t.errorf("ParseExpr(%q): got no error", src)
             }
         }
     }
@@ -172,19 +172,19 @@ export function test_parse_expr(mutable t: &testing::T) {
 export function test_colon_equals_scope(mutable t: &testing::T) {
     let (f, err) = parse_file(token::new_file_set(), "", "package p; func f() { x, y, z := x, y, z }", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let as = assert_as<&ast::AssignStmt>((assert_as<&ast::FuncDecl>(f.decls[0])).body.list[0])
     for v in as.rhs {
         let id = assert_as<&ast::Ident>(v)
         if id.obj != nil {
-            t.common.errorf("rhs %s has Obj, should not", id.name)
+            t.errorf("rhs %s has Obj, should not", id.name)
         }
     }
     for v in as.lhs {
         let id = assert_as<&ast::Ident>(v)
         if id.obj == nil {
-            t.common.errorf("lhs %s does not have Obj, should", id.name)
+            t.errorf("lhs %s does not have Obj, should", id.name)
         }
     }
 }
@@ -192,18 +192,18 @@ export function test_colon_equals_scope(mutable t: &testing::T) {
 export function test_var_scope(mutable t: &testing::T) {
     let (f, err) = parse_file(token::new_file_set(), "", "package p; func f() { var x, y, z = x, y, z }", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let as = assert_as<&ast::ValueSpec>((assert_as<&ast::GenDecl>((assert_as<&ast::DeclStmt>((assert_as<&ast::FuncDecl>(f.decls[0])).body.list[0])).decl)).specs[0])
     for v in as.values {
         let id = assert_as<&ast::Ident>(v)
         if id.obj != nil {
-            t.common.errorf("rhs %s has Obj, should not", id.name)
+            t.errorf("rhs %s has Obj, should not", id.name)
         }
     }
     for id in as.names {
         if id.obj == nil {
-            t.common.errorf("lhs %s does not have Obj, should", id.name)
+            t.errorf("lhs %s does not have Obj, should", id.name)
         }
     }
 }
@@ -212,7 +212,7 @@ export function test_objects(mutable t: &testing::T) {
     const SRC = "\npackage p\nimport fmt \"fmt\"\nconst pi = 3.14\ntype T struct{}\nvar x int\nfunc f() { L: }\n"
     let (f, err) = parse_file(token::new_file_set(), "", SRC, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let objects = {
         "p": ast::BAD,
@@ -231,16 +231,16 @@ export function test_objects(mutable t: &testing::T) {
                 let obj = ident.obj
                 if obj == nil {
                     if objects[ident.name] != ast::BAD {
-                        t.common.errorf("no object for %s", ident.name)
+                        t.errorf("no object for %s", ident.name)
                     }
                     return true
                 }
                 if obj.name != ident.name {
-                    t.common.errorf("names don't match: obj.Name = %s, ident.Name = %s", obj.name, ident.name)
+                    t.errorf("names don't match: obj.Name = %s, ident.Name = %s", obj.name, ident.name)
                 }
                 let kind = objects[ident.name]
                 if obj.kind != kind {
-                    t.common.errorf("%s: obj.Kind = %s; want %s", ident.name, obj.kind, kind)
+                    t.errorf("%s: obj.Kind = %s; want %s", ident.name, obj.kind, kind)
                 }
             }
         }
@@ -251,7 +251,7 @@ export function test_objects(mutable t: &testing::T) {
 export function test_unresolved(mutable t: &testing::T) {
     let (f, err) = parse_file(token::new_file_set(), "", "\npackage p\n//\nfunc f1a(int)\nfunc f2a(byte, int, float)\nfunc f3a(a, b int, c float)\nfunc f4a(...complex)\nfunc f5a(a s1a, b ...complex)\n//\nfunc f1b(*int)\nfunc f2b([]byte, (int), *float)\nfunc f3b(a, b *int, c []float)\nfunc f4b(...*complex)\nfunc f5b(a s1a, b ...[]complex)\n//\ntype s1a struct { int }\ntype s2a struct { byte; int; s1a }\ntype s3a struct { a, b int; c float }\n//\ntype s1b struct { *int }\ntype s2b struct { byte; int; *float }\ntype s3b struct { a, b *s3b; c []float }\n", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = "int " + "byte int float " + "int float " + "complex " + "complex " + "int " + "byte int float " + "int float " + "complex " + "complex " + "int " + "byte int " + "int float " + "int " + "byte int float " + "float "
     let mutable buf = strings::Builder {}
@@ -261,14 +261,14 @@ export function test_unresolved(mutable t: &testing::T) {
     }
     let got = buf.string()
     if got != want {
-        t.common.errorf("\ngot:  %s\nwant: %s", got, want)
+        t.errorf("\ngot:  %s\nwant: %s", got, want)
     }
 }
 
 export function test_comment_groups(mutable t: &testing::T) {
     let (f, err) = parse_file(token::new_file_set(), "", "\npackage p /* 1a */ /* 1b */      /* 1c */ // 1d\n/* 2a\n*/\n// 2b\nconst pi = 3.1415\n/* 3a */ // 3b\n/* 3c */ const e = 2.7182\n\n// Example from go.dev/issue/3139\nfunc ExampleCount() {\n\tfmt.Println(strings.Count(\"cheese\", \"e\"))\n\tfmt.Println(strings.Count(\"five\", \"\")) // before & after each rune\n\t// Output:\n\t// 3\n\t// 5\n}\n", PARSE_COMMENTS)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let expected: [[string]] = [
         ["/* 1a */", "/* 1b */", "/* 1c */", "// 1d"], ["/* 2a\n*/", "// 2b"],
@@ -276,18 +276,18 @@ export function test_comment_groups(mutable t: &testing::T) {
         ["// before & after each rune"], ["// Output:", "// 3", "// 5"]
     ]
     if f.comments.length() != expected.length() {
-        t.common.fatalf("got %d comment groups; expected %d", f.comments.length(), expected.length())
+        t.fatalf("got %d comment groups; expected %d", f.comments.length(), expected.length())
     }
     for (i, exp) in expected {
         let got = f.comments[i].list
         if got.length() != exp.length() {
-            t.common.errorf("got %d comments in group %d; expected %d", got.length(), i, exp.length())
+            t.errorf("got %d comments in group %d; expected %d", got.length(), i, exp.length())
             continue
         }
         for (j, exp) in exp {
             let got = got[j].text
             if got != exp {
-                t.common.errorf("got %q in group %d; expected %q", got, i, exp)
+                t.errorf("got %q in group %d; expected %q", got, i, exp)
             }
         }
     }
@@ -338,18 +338,18 @@ function comment_text(c: &ast::CommentGroup) -> string {
 function check_field_comments(mutable t: &testing::T, file: &ast::File, fieldname: string, lead: string, line: string) {
     let f = get_field(file, fieldname)
     if f == nil {
-        t.common.fatalf("field not found: %s", fieldname)
+        t.fatalf("field not found: %s", fieldname)
     }
     {
         let got = comment_text(f.doc)
         if got != lead {
-            t.common.errorf("got lead comment %q; expected %q", got, lead)
+            t.errorf("got lead comment %q; expected %q", got, lead)
         }
     }
     {
         let got = comment_text(f.comment)
         if got != line {
-            t.common.errorf("got line comment %q; expected %q", got, line)
+            t.errorf("got line comment %q; expected %q", got, line)
         }
     }
 }
@@ -357,7 +357,7 @@ function check_field_comments(mutable t: &testing::T, file: &ast::File, fieldnam
 export function test_lead_and_line_comments(mutable t: &testing::T) {
     let (f, err) = parse_file(token::new_file_set(), "", "\npackage p\ntype T struct {\n\t/* F1 lead comment */\n\t//\n\tF1 int  /* F1 */ // line comment\n\t// F2 lead\n\t// comment\n\tF2 int  // F2 line comment\n\t// f3 lead comment\n\tf3 int  // f3 line comment\n\n\tf4 int   /* not a line comment */ ;\n        f5 int ; // f5 line comment\n\tf6 int ; /* f6 line comment */\n\tf7 int ; /*f7a*/ /*f7b*/ //f7c\n}\n", PARSE_COMMENTS)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     check_field_comments(t, f, "T.F1", "/* F1 lead comment *///", "/* F1 */// line comment")
     check_field_comments(t, f, "T.F2", "// F2 lead// comment", "// F2 line comment")
@@ -370,7 +370,7 @@ export function test_lead_and_line_comments(mutable t: &testing::T) {
     check_field_comments(t, f, "T.F1", "/* F1 lead comment *///", "/* F1 */// line comment")
     check_field_comments(t, f, "T.F2", "// F2 lead// comment", "// F2 line comment")
     if get_field(f, "T.f3") != nil {
-        t.common.error("not expected to find T.f3")
+        t.error("not expected to find T.f3")
     }
 }
 
@@ -385,7 +385,7 @@ export function test_issue9979(mutable t: &testing::T) {
         let mutable fset = token::new_file_set()
         let (f, err) = parse_file(fset, "", src, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable pos: token::Pos = 0
         let mutable end: token::Pos = 0
@@ -399,7 +399,7 @@ export function test_issue9979(mutable t: &testing::T) {
                 }
                 &ast::EmptyStmt as s => {
                     if s.pos() < pos or s.end() > end {
-                        t.common.errorf("%s: %T[%d, %d] not inside [%d, %d]", src, s, s.pos(), s.end(), pos, end)
+                        t.errorf("%s: %T[%d, %d] not inside [%d, %d]", src, s, s.pos(), s.end(), pos, end)
                     }
                     let offs = fset.position(s.pos()).offset
                     {
@@ -409,7 +409,7 @@ export function test_issue9979(mutable t: &testing::T) {
                             if s.implicit {
                                 want = "but ';' is implicit"
                             }
-                            t.common.errorf("%s: found %q at offset %d; %s", src, ch, offs, want)
+                            t.errorf("%s: found %q at offset %d; %s", src, ch, offs, want)
                         }
                     }
                 }
@@ -424,20 +424,20 @@ export function test_file_start_end_pos(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let (f, err) = parse_file(fset, "file.go", SRC, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fset.position(f.file_start).string()
         let want = "file.go:1:1"
         if got != want {
-            t.common.errorf("for File.FileStart, got %s, want %s", got, want)
+            t.errorf("for File.FileStart, got %s, want %s", got, want)
         }
     }
     {
         let got = fset.position(f.file_end).string()
         let want = "file.go:10:19"
         if got != want {
-            t.common.errorf("for File.FileEnd, got %s, want %s", got, want)
+            t.errorf("for File.FileEnd, got %s, want %s", got, want)
         }
     }
 }
@@ -450,12 +450,12 @@ export function test_incomplete_selection(mutable t: &testing::T) {
         let fset = token::new_file_set()
         let (f, err) = parse_file(fset, "", src, 0)
         if err == nil {
-            t.common.errorf("ParseFile(%s) succeeded unexpectedly", src)
+            t.errorf("ParseFile(%s) succeeded unexpectedly", src)
             continue
         }
         const WANT_ERR = "expected selector or type assertion"
         if not strings::contains(err.error(), WANT_ERR) {
-            t.common.errorf("ParseFile returned wrong error %q, want %q", err, WANT_ERR)
+            t.errorf("ParseFile returned wrong error %q, want %q", err, WANT_ERR)
         }
         let mutable sel: &ast::SelectorExpr = nil
         ast::inspect(f, function(n: ast::Node) -> boolean {
@@ -468,12 +468,12 @@ export function test_incomplete_selection(mutable t: &testing::T) {
             return true
         })
         if sel == nil {
-            t.common.error("found no *ast.SelectorExpr")
+            t.error("found no *ast.SelectorExpr")
             continue
         }
         const WANT_SEL = "&{fmt _}"
         if fmt::sprint(sel) != WANT_SEL {
-            t.common.errorf("found selector %s, want %s", sel, WANT_SEL)
+            t.errorf("found selector %s, want %s", sel, WANT_SEL)
             continue
         }
     }
@@ -484,11 +484,11 @@ export function test_last_line_comment(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, err) = parse_file(fset, "", SRC, PARSE_COMMENTS)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let comment = (assert_as<&ast::TypeSpec>((assert_as<&ast::GenDecl>(f.decls[0])).specs[0])).comment.list[0].text
     if comment != "// comment" {
-        t.common.errorf("got %q, want %q", comment, "// comment")
+        t.errorf("got %q, want %q", comment, "// comment")
     }
 }
 
@@ -568,7 +568,7 @@ function split(x: string) -> (string, string, string) {
 
 export function test_parse_depth_limit(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("test requires significant memory")
+        t.skip("test requires significant memory")
     }
     for tt in parse_depth_tests {
         for size in ["small", "big"] {
@@ -592,12 +592,12 @@ export function test_parse_depth_limit(mutable t: &testing::T) {
                 let (_, err) = parse_file(fset, "", input, PARSE_COMMENTS | SKIP_OBJECT_RESOLUTION)
                 if size == "small" {
                     if err != nil {
-                        t.common.errorf("ParseFile(...): %v (want success)", err)
+                        t.errorf("ParseFile(...): %v (want success)", err)
                     }
                 } else {
                     let expected = "exceeded max nesting depth"
                     if err == nil or not strings::has_suffix(err.error(), expected) {
-                        t.common.errorf("ParseFile(...) = _, %v, want %q", err, expected)
+                        t.errorf("ParseFile(...) = _, %v, want %q", err, expected)
                     }
                 }
             })
@@ -631,12 +631,12 @@ export function test_scope_depth_limit(mutable t: &testing::T) {
                 let (_, err) = parse_file(fset, "", input, DECLARATION_ERRORS)
                 if size == "small" {
                     if err != nil {
-                        t.common.errorf("ParseFile(...): %v (want success)", err)
+                        t.errorf("ParseFile(...): %v (want success)", err)
                     }
                 } else {
                     let expected = "exceeded max scope depth during object resolution"
                     if err == nil or not strings::has_suffix(err.error(), expected) {
-                        t.common.errorf("ParseFile(...) = _, %v, want %q", err, expected)
+                        t.errorf("ParseFile(...) = _, %v, want %q", err, expected)
                     }
                 }
             })
@@ -656,14 +656,14 @@ export function test_range_pos(mutable t: &testing::T) {
         let mutable fset = token::new_file_set()
         let (f, err) = parse_file(fset, src, src, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         ast::inspect(f, function(x: ast::Node) -> boolean {
             when x is {
                 &ast::RangeStmt as s => {
                     let pos = fset.position(s.range)
                     if pos.offset != strings::index(src, "range") {
-                        t.common.errorf("%s: got offset %v, want %v", src, pos.offset, strings::index(src, "range"))
+                        t.errorf("%s: got offset %v, want %v", src, pos.offset, strings::index(src, "range"))
                     }
                 }
             }
@@ -678,7 +678,7 @@ export function test_issue59180(mutable t: &testing::T) {
     for src in testcases {
         let (_, err) = parse_file(token::new_file_set(), "", src, PARSE_COMMENTS)
         if err == nil {
-            t.common.errorf("ParseFile(%s) succeeded unexpectedly", src)
+            t.errorf("ParseFile(%s) succeeded unexpectedly", src)
         }
     }
 }
@@ -687,7 +687,7 @@ export function test_go_version(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let (pkgs, err) = parse_dir(fset, "./testdata/goversion", nil, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for p in pkgs.values() {
         let mutable want = strings::replace_all(p.name, "_", ".")
@@ -696,7 +696,7 @@ export function test_go_version(mutable t: &testing::T) {
         }
         for f in p.files.values() {
             if f.go_version != want {
-                t.common.errorf("%s: GoVersion = %q, want %q", fset.position(f.pos()), f.go_version, want)
+                t.errorf("%s: GoVersion = %q, want %q", fset.position(f.pos()), f.go_version, want)
             }
         }
     }
@@ -707,13 +707,13 @@ export function test_issue57490(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let (mutable file, err) = parse_file(fset, "", src, 0)
     if err == nil {
-        t.common.fatalf("syntax error expected, but no error reported")
+        t.fatalf("syntax error expected, but no error reported")
     }
     let func_end = file.decls[0].end()
     let mutable tok_file = fset.file(file.pos())
     let offset = tok_file.offset(func_end)
     if offset != tok_file.size() {
-        t.common.fatalf("offset = %d, want %d", offset, tok_file.size())
+        t.fatalf("offset = %d, want %d", offset, tok_file.size())
     }
 }
 
@@ -722,12 +722,12 @@ export function test_parse_type_params_as_paren_expr(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, err) = parse_file(fset, "test.go", SRC, PARSE_COMMENTS | SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let type_param = (assert_as<&ast::TypeSpec>((assert_as<&ast::GenDecl>(f.decls[0])).specs[0])).type_params.list[0].type
     let (_, ok) = try_as<&ast::ParenExpr>(type_param)
     if not ok {
-        t.common.fatalf("typeParam is a %T; want: *ast.ParenExpr", type_param)
+        t.fatalf("typeParam is a %T; want: *ast.ParenExpr", type_param)
     }
 }
 
@@ -738,7 +738,7 @@ export function test_empty_file_has_valid_start_end(mutable t: &testing::T) {
         let (mutable f, _) = parse_file(fset, "a.go", test.src, 0)
         let got = fmt::sprintf("%d %d %d", f.pos(), f.file_start, f.file_end)
         if got != test.want {
-            t.common.fatalf("src = %q: got %s, want %s", test.src, got, test.want)
+            t.fatalf("src = %q: got %s, want %s", test.src, got, test.want)
         }
     }
 }
@@ -748,15 +748,15 @@ export function test_comment_group_with_line_directive(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let (f, err) = parse_file(fset, "test.go", SRC, PARSE_COMMENTS | SKIP_OBJECT_RESOLUTION)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    let want_comment_groups: [&ast::CommentGroup] = [&ast::CommentGroup { [&ast::Comment { 28 as token::Pos, "//line a:15:1" }, &ast::Comment { 43 as token::Pos, "//" }] }]
+    let want_comment_groups: [&ast::CommentGroup] = [&ast::CommentGroup { list: [&ast::Comment { slash: 28 as token::Pos, text: "//line a:15:1" }, &ast::Comment { slash: 43 as token::Pos, text: "//" }] }]
     if not reflect::deep_equal(f.comments, want_comment_groups) {
         let mutable got = strings::Builder {}
         let mutable want = strings::Builder {}
         ast::fprint(&got, fset, f.comments, nil)
         ast::fprint(&want, fset, want_comment_groups, nil)
-        t.common.fatalf("unexpected f.Comments got:\n%v\nwant:\n%v", got.string(), want.string())
+        t.fatalf("unexpected f.Comments got:\n%v\nwant:\n%v", got.string(), want.string())
     }
 }
 
@@ -770,27 +770,27 @@ export function test_both_line_and_lead_comment(mutable t: &testing::T) {
     let line_comment = (assert_as<&ast::ValueSpec>((assert_as<&ast::GenDecl>(f.decls[0])).specs[0])).comment
     let doc_comment = (assert_as<&ast::FuncDecl>(f.decls[1])).doc
     if line_comment == nil {
-        t.common.fatal("missing line comment")
+        t.fatal("missing line comment")
     }
     if doc_comment == nil {
-        t.common.fatal("missing doc comment")
+        t.fatal("missing doc comment")
     }
     if line_comment.list[0].text != "/* line comment */" {
-        t.common.errorf("unexpected line comment got = %q; want \"/* line comment */\"", line_comment.list[0].text)
+        t.errorf("unexpected line comment got = %q; want \"/* line comment */\"", line_comment.list[0].text)
     }
     if doc_comment.list[0].text != "// Doc comment" {
-        t.common.errorf("unexpected line comment got = %q; want \"// Doc comment\"", doc_comment.list[0].text)
+        t.errorf("unexpected line comment got = %q; want \"// Doc comment\"", doc_comment.list[0].text)
     }
     let line_comment2 = (assert_as<&ast::ValueSpec>((assert_as<&ast::GenDecl>(f.decls[2])).specs[0])).comment
     if line_comment2 == nil {
-        t.common.fatal("missing line comment")
+        t.fatal("missing line comment")
     }
     if line_comment.list[0].text != "/* line comment */" {
-        t.common.errorf("unexpected line comment got = %q; want \"/* line comment */\"", line_comment.list[0].text)
+        t.errorf("unexpected line comment got = %q; want \"/* line comment */\"", line_comment.list[0].text)
     }
     let doc_comment2 = (assert_as<&ast::FuncDecl>(f.decls[3])).doc
     if doc_comment2 != nil {
-        t.common.errorf("unexpected doc comment %v", doc_comment2)
+        t.errorf("unexpected doc comment %v", doc_comment2)
     }
 }
 
@@ -819,13 +819,13 @@ export function test_basic_lit_end(mutable t: &testing::T) {
                 {
                     let want = "`abc\n`"
                     if lit.value != want {
-                        t.common.errorf("%s: BasicLit.Value = %q, want %q", fset.position(lit.pos()), lit.value, want)
+                        t.errorf("%s: BasicLit.Value = %q, want %q", fset.position(lit.pos()), lit.value, want)
                     }
                 }
                 {
                     let got = SRC[start..<end]
                     if got != STRINGLIT {
-                        t.common.errorf("%s: src[BasicLit.Pos:End] = %q, want %q", fset.position(lit.pos()), got, STRINGLIT)
+                        t.errorf("%s: src[BasicLit.Pos:End] = %q, want %q", fset.position(lit.pos()), got, STRINGLIT)
                     }
                 }
             }
@@ -833,6 +833,6 @@ export function test_basic_lit_end(mutable t: &testing::T) {
         return true
     })
     if count != 3 {
-        t.common.errorf("found %d BasicLit, want 3", count)
+        t.errorf("found %d BasicLit, want 3", count)
     }
 }

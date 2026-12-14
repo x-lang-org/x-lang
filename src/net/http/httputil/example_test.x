@@ -18,7 +18,7 @@ export function example_dump_request() {
     let mutable ts = httptest::new_server(function(w: http::ResponseWriter, r: &http::Request) {
         let (dump, err) = httputil::dump_request(r, true)
         if err != nil {
-            http::error(w, fmt::sprint(err), http::STATUS_INTERNAL_SERVER_ERROR)
+            http::error_val(w, fmt::sprint(err), http::STATUS_INTERNAL_SERVER_ERROR)
             return
         }
         fmt::fprintf(w, "%q", dump)

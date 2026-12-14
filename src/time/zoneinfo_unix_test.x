@@ -9,7 +9,9 @@ module time_test
 import os
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_env_tz_usage time.TestEnvTZUsage
 export function test_env_tz_usage(mutable t: &testing::T) {
     const ENV = "TZ"
     let (tz, ok) = os::lookup_env(ENV)
@@ -43,7 +45,7 @@ export function test_env_tz_usage(mutable t: &testing::T) {
             os::setenv(ENV, c.tz)
         }
         if time::local.string() != c.local {
-            t.common.errorf("invalid Local location name for %q: got %q want %q", c.tz, time::local, c.local)
+            t.errorf("invalid Local location name for %q: got %q want %q", c.tz, time::local, c.local)
         }
     }
     time::reset_local_once_for_test()
@@ -53,27 +55,27 @@ export function test_env_tz_usage(mutable t: &testing::T) {
         let (_, err) = os::stat(path)
         if os::is_not_exist(err) {
             if time::local.string() != "UTC" {
-                t.common.errorf("invalid path should fallback to UTC: got %q want \"UTC\"", time::local)
+                t.errorf("invalid path should fallback to UTC: got %q want \"UTC\"", time::local)
             }
             return
         }
     }
     if time::local.string() != path {
-        t.common.errorf("custom path should lead to path itself: got %q want %q", time::local, path)
+        t.errorf("custom path should lead to path itself: got %q want %q", time::local, path)
     }
     let time_in_utc = time::date(2009, 1, 1, 12, 0, 0, 0, time::utc)
     let same_time_in_shanghai = time::date(2009, 1, 1, 20, 0, 0, 0, time::local)
     if not time_in_utc.equal(same_time_in_shanghai) {
-        t.common.errorf("invalid timezone: got %q want %q", time_in_utc, same_time_in_shanghai)
+        t.errorf("invalid timezone: got %q want %q", time_in_utc, same_time_in_shanghai)
     }
     time::reset_local_once_for_test()
     os::setenv(ENV, ":" + path)
     if time::local.string() != path {
-        t.common.errorf("custom path should lead to path itself: got %q want %q", time::local, path)
+        t.errorf("custom path should lead to path itself: got %q want %q", time::local, path)
     }
     time::reset_local_once_for_test()
     os::setenv(ENV, path[..<path.length() - 1])
     if time::local.string() != "UTC" {
-        t.common.errorf("invalid path should fallback to UTC: got %q want \"UTC\"", time::local)
+        t.errorf("invalid path should fallback to UTC: got %q want \"UTC\"", time::local)
     }
 }

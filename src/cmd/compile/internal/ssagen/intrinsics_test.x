@@ -12,10 +12,10 @@ import strings
 import testing
 import cmd.internal.sys
 
-let update_intrinsics = flag::bool("update", false, "Print an updated intrinsics table")
+let update_intrinsics = flag::bool_val("update", false, "Print an updated intrinsics table")
 
 // TODO turn on after SIMD is stable.  The time burned keeping this test happy during SIMD development has already well exceeded any plausible benefit.
-let simd = flag::bool("simd", false, "Also check SIMD intrinsics; for now, it is noisy and not helpful")
+let simd = flag::bool_val("simd", false, "Also check SIMD intrinsics; for now, it is noisy and not helpful")
 
 struct TestIntrinsicKey {
     arch_name: string,
@@ -1382,7 +1382,7 @@ export function test_intrinsics(mutable t: &testing::T) {
         {
             let (_, found) = want_intrinsics[ik]
             if not found and (ik.pkg != "simd/archsimd" or *simd) {
-                t.common.errorf("Got unwanted intrinsic %v %v.%v", ik.arch_name, ik.pkg, ik.fn)
+                t.errorf("Got unwanted intrinsic %v %v.%v", ik.arch_name, ik.pkg, ik.fn)
             }
         }
     }
@@ -1390,7 +1390,7 @@ export function test_intrinsics(mutable t: &testing::T) {
         {
             let (_, found) = got_intrinsics[ik]
             if not found and (ik.pkg != "simd/archsimd" or *simd) {
-                t.common.errorf("Want missing intrinsic %v %v.%v", ik.arch_name, ik.pkg, ik.fn)
+                t.errorf("Want missing intrinsic %v %v.%v", ik.arch_name, ik.pkg, ik.fn)
             }
         }
     }
@@ -1401,31 +1401,31 @@ export function test_intrinsic_builders(mutable t: &testing::T) {
     init_intrinsics(cfg)
     for arch in sys::archs {
         if intrinsics.lookup(arch, "internal/runtime/sys", "GetCallerSP") == nil {
-            t.common.errorf("No intrinsic for internal/runtime/sys.GetCallerSP on arch %v", arch)
+            t.errorf("No intrinsic for internal/runtime/sys.GetCallerSP on arch %v", arch)
         }
     }
     if intrinsics.lookup(sys::arch_amd64, "runtime", "slicebytetostringtmp") == nil {
-        t.common.error("No intrinsic for runtime.slicebytetostringtmp")
+        t.error("No intrinsic for runtime.slicebytetostringtmp")
     }
     if intrinsics.lookup(sys::arch_riscv64, "runtime", "publicationBarrier") == nil {
-        t.common.errorf("No intrinsic for runtime.publicationBarrier on arch %v", sys::arch_riscv64)
+        t.errorf("No intrinsic for runtime.publicationBarrier on arch %v", sys::arch_riscv64)
     }
     if intrinsics.lookup(sys::arch_amd64, "internal/runtime/sys", "Bswap32") == nil {
-        t.common.errorf("No intrinsic for internal/runtime/sys.Bswap32 on arch %v", sys::arch_amd64)
+        t.errorf("No intrinsic for internal/runtime/sys.Bswap32 on arch %v", sys::arch_amd64)
     }
     if intrinsics.lookup(sys::arch_amd64, "internal/runtime/sys", "Bswap64") == nil {
-        t.common.errorf("No intrinsic for internal/runtime/sys.Bswap64 on arch %v", sys::arch_amd64)
+        t.errorf("No intrinsic for internal/runtime/sys.Bswap64 on arch %v", sys::arch_amd64)
     }
     if intrinsics.lookup(sys::arch_ppc64, "internal/runtime/sys", "Bswap64") != nil {
-        t.common.errorf("Found intrinsic for internal/runtime/sys.Bswap64 on arch %v", sys::arch_ppc64)
+        t.errorf("Found intrinsic for internal/runtime/sys.Bswap64 on arch %v", sys::arch_ppc64)
     }
     cfg.goppc64 = 10
     cfg.instrumenting = true
     init_intrinsics(cfg)
     if intrinsics.lookup(sys::arch_amd64, "runtime", "slicebytetostringtmp") != nil {
-        t.common.error("Intrinsic incorrectly exists for runtime.slicebytetostringtmp")
+        t.error("Intrinsic incorrectly exists for runtime.slicebytetostringtmp")
     }
     if intrinsics.lookup(sys::arch_ppc64, "internal/runtime/sys", "Bswap64") == nil {
-        t.common.errorf("No intrinsic for internal/runtime/sys.Bswap64 on arch %v", sys::arch_ppc64)
+        t.errorf("No intrinsic for internal/runtime/sys.Bswap64 on arch %v", sys::arch_ppc64)
     }
 }

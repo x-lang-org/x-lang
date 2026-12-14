@@ -49,7 +49,7 @@ let test_error = errors::new("fail")
 let test_event = Event { id: "abcdefgh", index: 65536, flag: true }
 
 let test_attrs: [slog::Attr] = [
-    slog::string("string", test_string), slog::int("status", test_int),
+    slog::string_val("string", test_string), slog::int_val("status", test_int),
     slog::duration("duration", test_duration), slog::time("time", test_time),
     slog::any_val("error", test_error)
 ]

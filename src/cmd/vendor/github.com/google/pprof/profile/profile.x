@@ -457,21 +457,21 @@ export function (p: &Profile).num_label_units() -> ({string: string}, {string: [
     for s in p.sample {
         for k in s.num_label.keys() {
             encountered_keys[k] = true
-            for unit in s.num_unit[k] {
-                if unit == "" {
+            for unit_val in s.num_unit[k] {
+                if unit_val == "" {
                     continue
                 }
                 {
                     let (want_unit, ok) = num_label_units[k]
                     if not ok {
-                        num_label_units[k] = unit
-                    } else if want_unit != unit {
+                        num_label_units[k] = unit_val
+                    } else if want_unit != unit_val {
                         {
                             let (mutable v, ok) = ignored_units[k]
                             if ok {
-                                v[unit] = true
+                                v[unit_val] = true
                             } else {
-                                ignored_units[k] = { unit: true }
+                                ignored_units[k] = { unit_val: true }
                             }
                         }
                     }
@@ -480,8 +480,8 @@ export function (p: &Profile).num_label_units() -> ({string: string}, {string: [
         }
     }
     for key in encountered_keys.keys() {
-        let unit = num_label_units[key]
-        if unit == "" {
+        let unit_val = num_label_units[key]
+        if unit_val == "" {
             when key is {
                 "alignment" | "request" => {
                     num_label_units[key] = "bytes"
@@ -496,8 +496,8 @@ export function (p: &Profile).num_label_units() -> ({string: string}, {string: [
     for (key, values) in ignored_units {
         let mutable units = ([string])::with_length(values.length())
         let mutable i = 0
-        for unit in values.keys() {
-            units[i] = unit
+        for unit_val in values.keys() {
+            units[i] = unit_val
             i += 1
         }
         sort::strings(units)
@@ -578,7 +578,7 @@ function (m: &Mapping).string() -> string {
 // Location.string dumps a text representation of a location. Intended mainly
 // for debugging purposes.
 function (l: &Location).string() -> string {
-    let mutable ss = []
+    let mutable ss: [string] = []
     let mutable loc_str = fmt::sprintf("%6d: %#x ", l.id, l.address)
     {
         let m = l.mapping
@@ -612,7 +612,7 @@ function (l: &Location).string() -> string {
 // Sample.string dumps a text representation of a sample. Intended mainly
 // for debugging purposes.
 function (s: &Sample).string() -> string {
-    let mutable ss = []
+    let mutable ss: [string] = []
     let mutable sv: string = ""
     for v in s.value {
         sv = fmt::sprintf("%s %10d", sv, v)
@@ -635,7 +635,7 @@ function (s: &Sample).string() -> string {
 // labels_to_string returns a string representation of a
 // map representing labels.
 function labels_to_string(labels: {string: [string]}) -> string {
-    let mutable ls = []
+    let mutable ls: [string] = []
     for (k, v) in labels {
         ls = ls.appending(fmt::sprintf("%s:%v", k, v))
     }
@@ -646,7 +646,7 @@ function labels_to_string(labels: {string: [string]}) -> string {
 // num_labels_to_string returns a string representation of a map
 // representing numeric labels.
 function num_labels_to_string(num_labels: {string: [int64]}, num_units: {string: [string]}) -> string {
-    let mutable ls = []
+    let mutable ls: [string] = []
     for (k, v) in num_labels {
         let units = num_units[k]
         let mutable label_string: string = ""
@@ -695,7 +695,7 @@ export function (s: &Sample).has_label(key: string, value: string) -> boolean {
 // of "values" is measured in (e.g. bytes or seconds).  If there is no relevant
 // unit for a given value, that member of "unit" should be the empty string.
 // "unit" must either have the same length as "value", or be nil.
-export function (p: &Profile).set_num_label(key: string, value: [int64], unit: [string]) {
+export function (p: &Profile).set_num_label(key: string, value: [int64], unit_val: [string]) {
     for sample in p.sample {
         if sample.num_label == nil {
             sample.num_label = { key: value }
@@ -703,9 +703,9 @@ export function (p: &Profile).set_num_label(key: string, value: [int64], unit: [
             sample.num_label[key] = value
         }
         if sample.num_unit == nil {
-            sample.num_unit = { key: unit }
+            sample.num_unit = { key: unit_val }
         } else {
-            sample.num_unit[key] = unit
+            sample.num_unit[key] = unit_val
         }
     }
 }

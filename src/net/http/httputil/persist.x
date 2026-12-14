@@ -221,7 +221,7 @@ export function new_client_conn(c: net::Conn, mutable r: &bufio::Reader) -> &Cli
     if r == nil {
         r = bufio::new_reader(c)
     }
-    return &ClientConn { c: c, r: r, pipereq: ({&http::Request: uint})::new(), write_req: &http::Request::write }
+    return &ClientConn { c: c, r: r, pipereq: ({&http::Request: uint})::new(), write_req: (&http::Request)::write }
 }
 
 // new_proxy_client_conn is an artifact of Go's early HTTP implementation.
@@ -230,7 +230,7 @@ export function new_client_conn(c: net::Conn, mutable r: &bufio::Reader) -> &Cli
 // Deprecated: Use the Client or Transport in package [net/http] instead.
 export function new_proxy_client_conn(c: net::Conn, r: &bufio::Reader) -> &ClientConn {
     let mutable cc = new_client_conn(c, r)
-    cc.write_req = &http::Request::write_proxy
+    cc.write_req = (&http::Request)::write_proxy
     return cc
 }
 

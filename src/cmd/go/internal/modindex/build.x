@@ -48,8 +48,8 @@ export struct Context {
     export open_file: (string) -> (io::ReadCloser, Error),
 }
 
-// Context.join_path calls ctxt.JoinPath (if not nil) or else filepath.Join.
-function (ctxt: &Context).join_path(elem: [string]...) -> string {
+// Context.join_path_inner calls ctxt.JoinPath (if not nil) or else filepath.Join.
+function (ctxt: &Context).join_path_inner(elem: [string]...) -> string {
     {
         let f = ctxt.join_path
         if f != nil {
@@ -65,9 +65,9 @@ function is_dir(path: string) -> boolean {
     return err == nil and fi.is_dir()
 }
 
-let mutable default_tool_tags: [string] = nil
+let mutable default_tool_tags: [string]
 
-let mutable default_release_tags: [string] = nil
+let mutable default_release_tags: [string]
 
 // NoGoError is the error used by Import to describe a directory
 // containing no buildable Go source files. (It may still contain
@@ -141,7 +141,7 @@ let b_star_slash = "*/" as [byte]
 
 let b_plus_build = "+build" as [byte]
 
-let mutable dummy_pkg = build::Package {}
+let mutable dummy_pkg: build::Package
 
 // FileInfo records information learned about a file included in a build.
 struct FileInfo {
@@ -523,27 +523,27 @@ function split_quoted(s: string) -> ([string], Error) {
     let mutable quoted = false
     let mutable quote = '\x00'
     let mutable i = 0
-    for rune in s {
+    for rune_val in s {
         when {
             escaped => {
                 escaped = false
             }
-            rune == '\\' => {
+            rune_val == '\\' => {
                 escaped = true
                 continue
             }
             quote != '\x00' => {
-                if rune == quote {
+                if rune_val == quote {
                     quote = '\x00'
                     continue
                 }
             }
-            rune == '"' or rune == '\'' => {
+            rune_val == '"' or rune_val == '\'' => {
                 quoted = true
-                quote = rune
+                quote = rune_val
                 continue
             }
-            unicode::is_space(rune) => {
+            unicode::is_space(rune_val) => {
                 if quoted or i > 0 {
                     quoted = false
                     args = args.appending(arg[..<i] as string)
@@ -552,7 +552,7 @@ function split_quoted(s: string) -> ([string], Error) {
                 continue
             }
         }
-        arg[i] = rune
+        arg[i] = rune_val
         i += 1
     }
     if quoted or i > 0 {

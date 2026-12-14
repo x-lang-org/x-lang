@@ -11,7 +11,7 @@ import math.big
 
 // example_int prints a single cryptographically secure pseudorandom number between 0 and 99 inclusive.
 export function example_int() {
-    let (mutable a, _) = rand::int(rand::reader, big::new_int(100))
+    let (mutable a, _) = rand::int_val(rand::reader, big::new_int(100))
     fmt::println(a.int64())
 }
 

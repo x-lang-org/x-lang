@@ -191,7 +191,7 @@ export function (mutable c: &CrossOriginProtection).handler(h: Handler) -> Handl
                         return
                     }
                 }
-                error(w, err.error(), STATUS_FORBIDDEN)
+                error_val(w, err.error(), STATUS_FORBIDDEN)
                 return
             }
         }

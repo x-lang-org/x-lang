@@ -23,7 +23,7 @@ export function test_http1_transport_test(t: &testing::T) {
         let (sent_req, _) = http::new_request("GET", "http://example.tld/request/path", nil)
         let mutable rt = tt.round_trip(sent_req)
         if rt.done() {
-            t.common.fatalf("RoundTrip unexpectedly returned before reading response")
+            t.fatalf("RoundTrip unexpectedly returned before reading response")
         }
         let mutable dial = tt.want_dial("tcp", "example.tld:80")
         let mutable conn = dial.connect()
@@ -32,7 +32,7 @@ export function test_http1_transport_test(t: &testing::T) {
             let got = req.url.path
             let want = sent_req.url.path
             if got != want {
-                t.common.fatalf("read request path %q, want %q", got, want)
+                t.fatalf("read request path %q, want %q", got, want)
             }
         }
         conn.write_message("HTTP/1.1 200 OK", "Content-Length: 0", "")
@@ -68,7 +68,7 @@ function new_test_round_trip(mutable t: &testing::T, round_tripper: http::RoundT
         (rt.resp, rt.resp_err) = round_tripper.round_trip(req)
     }() }
     synctest::wait()
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         if not rt.done() {
             return
         }
@@ -82,19 +82,19 @@ function new_test_round_trip(mutable t: &testing::T, round_tripper: http::RoundT
 
 function (mutable tt: &Http1TransportTest).new_client_conn(scheme: string, address: string) -> (&http::ClientConn, &Http1TestConn) {
     let mutable t = tt.t
-    t.common.helper()
+    t.helper()
     let mutable client_conn: &http::ClientConn = nil
     let mutable err = errors::new("still running")
     concurrently { function() {
-        (client_conn, err) = tt.tr.new_client_conn(t.common.context(), scheme, address)
+        (client_conn, err) = tt.tr.new_client_conn(t.context(), scheme, address)
     }() }
     synctest::wait()
     let mutable net_conn = tt.want_dial("tcp", address).connect()
     synctest::wait()
     if err != nil {
-        t.common.fatalf("NewClientConn: %v (want success)", err)
+        t.fatalf("NewClientConn: %v (want success)", err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         net_conn.conn.close()
         client_conn.close()
     })
@@ -102,7 +102,7 @@ function (mutable tt: &Http1TransportTest).new_client_conn(scheme: string, addre
 }
 
 function (mutable tt: &Http1TransportTest).want_dial(network: string, address: string) -> &Http1TestDial {
-    tt.t.common.helper()
+    tt.t.helper()
     synctest::wait()
     tt.dials_mu.lock()
     defer tt.dials_mu.unlock()
@@ -113,9 +113,9 @@ function (mutable tt: &Http1TransportTest).want_dial(network: string, address: s
         }
     }
     if tt.dials.length() == 0 {
-        tt.t.common.fatalf("want dial for %q, %q; got none", network, address)
+        tt.t.fatalf("want dial for %q, %q; got none", network, address)
     } else {
-        tt.t.common.fatalf("want dial for %q, %q; got %q, %q", network, address, tt.dials[0].network, tt.dials[0].address)
+        tt.t.fatalf("want dial for %q, %q; got %q, %q", network, address, tt.dials[0].network, tt.dials[0].address)
     }
     return nil
 }
@@ -134,7 +134,7 @@ struct Http1TestDial {
 
 function (mutable dial: &Http1TestDial).connect() -> &Http1TestConn {
     let (cli_conn, mutable srv_conn) = nettest::new_conn_pair()
-    dial.t.common.cleanup(function() {
+    dial.t.cleanup(function() {
         srv_conn.close()
     })
     dial.resultc.send(ConnOrError { conn: cli_conn })
@@ -153,7 +153,7 @@ function (mutable tt: &Http1TransportTestDialer).dial_context(ctx: context::Cont
         let res = dial.resultc.receive() => {
             return (res.conn, res.err)
         }
-        tt.t.common.context().done().receive() => {
+        tt.t.context().done().receive() => {
             return (nil, errors::new("test ended"))
         }
     }
@@ -184,13 +184,13 @@ function (rt: &TestRoundTrip).done() -> boolean {
 // TestRoundTrip.result returns the result of the RoundTrip.
 function (rt: &TestRoundTrip).result() -> (&http::Response, Error) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     synctest::wait()
     wait race {
         rt.donec.receive() => {
         }
         _ => {
-            t.common.fatalf("RoundTrip is not done; want it to be")
+            t.fatalf("RoundTrip is not done; want it to be")
         }
     }
     return (rt.resp, rt.resp_err)
@@ -200,13 +200,13 @@ function (rt: &TestRoundTrip).result() -> (&http::Response, Error) {
 // If the RoundTrip unexpectedly failed, it calls t.Fatal.
 function (mutable rt: &TestRoundTrip).response() -> &http::Response {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let (resp, err) = rt.result()
     if err != nil {
-        t.common.fatalf("RoundTrip returned unexpected error: %v", rt.resp_err)
+        t.fatalf("RoundTrip returned unexpected error: %v", rt.resp_err)
     }
     if resp == nil {
-        t.common.fatalf("RoundTrip returned nil *Response and nil error")
+        t.fatalf("RoundTrip returned nil *Response and nil error")
     }
     return resp
 }
@@ -214,7 +214,7 @@ function (mutable rt: &TestRoundTrip).response() -> &http::Response {
 // TestRoundTrip.err returns the (possibly nil) error result of RoundTrip.
 function (mutable rt: &TestRoundTrip).err() -> Error {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     let (_, err) = rt.result()
     return err
 }
@@ -222,11 +222,11 @@ function (mutable rt: &TestRoundTrip).err() -> Error {
 // TestRoundTrip.want_status indicates the expected response StatusCode.
 function (mutable rt: &TestRoundTrip).want_status(want: integer) {
     let mutable t = rt.t
-    t.common.helper()
+    t.helper()
     {
         let got = rt.response().status_code
         if got != want {
-            t.common.fatalf("got response status %v, want %v", got, want)
+            t.fatalf("got response status %v, want %v", got, want)
         }
     }
 }

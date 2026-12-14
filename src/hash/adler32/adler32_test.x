@@ -86,14 +86,14 @@ export function test_golden(mutable t: &testing::T) {
         {
             let got = checksum_inner(p)
             if got != g.out {
-                t.common.errorf("simple implementation: checksum(%q) = 0x%x want 0x%x", in, got, g.out)
+                t.errorf("simple implementation: checksum(%q) = 0x%x want 0x%x", in, got, g.out)
                 continue
             }
         }
         {
             let got = checksum(p)
             if got != g.out {
-                t.common.errorf("optimized implementation: Checksum(%q) = 0x%x want 0x%x", in, got, g.out)
+                t.errorf("optimized implementation: Checksum(%q) = 0x%x want 0x%x", in, got, g.out)
                 continue
             }
         }
@@ -107,35 +107,35 @@ export function test_golden_marshal(mutable t: &testing::T) {
         io::write_string(h, g.in[..<g.in.length() / 2])
         let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
         if err != nil {
-            t.common.errorf("could not marshal: %v", err)
+            t.errorf("could not marshal: %v", err)
             continue
         }
         let mutable state_append: [byte] = nil
         (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
         if err != nil {
-            t.common.errorf("could not marshal: %v", err)
+            t.errorf("could not marshal: %v", err)
             continue
         }
         state_append = state_append[4..]
         if state as string != g.half_state {
-            t.common.errorf("checksum(%q) state = %q, want %q", g.in, state, g.half_state)
+            t.errorf("checksum(%q) state = %q, want %q", g.in, state, g.half_state)
             continue
         }
         if state_append as string != g.half_state {
-            t.common.errorf("checksum(%q) state = %q, want %q", g.in, state_append, g.half_state)
+            t.errorf("checksum(%q) state = %q, want %q", g.in, state_append, g.half_state)
             continue
         }
         {
             let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
             if err != nil {
-                t.common.errorf("could not unmarshal: %v", err)
+                t.errorf("could not unmarshal: %v", err)
                 continue
             }
         }
         io::write_string(h, g.in[g.in.length() / 2..])
         io::write_string(h2, g.in[g.in.length() / 2..])
         if h.sum32() != h2.sum32() {
-            t.common.errorf("checksum(%q) = 0x%x != marshaled (0x%x)", g.in, h.sum32(), h2.sum32())
+            t.errorf("checksum(%q) = 0x%x != marshaled (0x%x)", g.in, h.sum32(), h2.sum32())
         }
     }
 }

@@ -158,14 +158,14 @@ function add_mul64(r: Uint128, i: uint64, a_x: NamedComponent, b_x: NamedCompone
         19 => {
             comment(fmt::sprintf("%s += %d×%s×%s", r, i, a_x, b_x))
             let tmp = load(a_x, gp64())
-            leaq(Mem { tmp, tmp, 8 }, rax)
-            leaq(Mem { tmp, rax, 2 }, rax)
+            leaq(Mem { base: tmp, index: tmp, scale: 8 }, rax)
+            leaq(Mem { base: tmp, index: rax, scale: 2 }, rax)
         }
         38 => {
             comment(fmt::sprintf("%s += %d×%s×%s", r, i, a_x, b_x))
             let tmp = load(a_x, gp64())
-            leaq(Mem { tmp, tmp, 8 }, rax)
-            leaq(Mem { tmp, rax, 2 }, rax)
+            leaq(Mem { base: tmp, index: tmp, scale: 8 }, rax)
+            leaq(Mem { base: tmp, index: rax, scale: 2 }, rax)
             shlq(u8(1), rax)
         }
         _ => {

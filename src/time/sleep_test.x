@@ -17,6 +17,7 @@ import testing
 import time as .
 import unsafe as _
 
+//go:linkname new_timer_func time.newTimerFunc
 // new_timer_func simulates NewTimer using AfterFunc,
 // but this version will not hit the special cases for channels
 // that are used when calling NewTimer.
@@ -31,9 +32,10 @@ function new_timer_func(d: Duration) -> &Timer {
 }
 
 // have_high_res_sleep is true if the system supports at least ~1ms sleeps.
-//go:linkname haveHighResSleep runtime.haveHighResSleep
-let mutable have_high_res_sleep: boolean = false
+//go:linkname have_high_res_sleep runtime.haveHighResSleep
+let mutable have_high_res_sleep: boolean
 
+//go:linkname adjust_delay time.adjustDelay
 // adjust_delay returns an adjusted delay based on the system sleep resolution.
 // Go runtime uses different Windows timers for time.Now and sleeping.
 // These can tick at different frequencies and can arrive out of sync.
@@ -44,18 +46,19 @@ function adjust_delay(mutable t: &testing::T, delay: Duration) -> Duration {
     if have_high_res_sleep {
         return delay
     }
-    t.common.log("adjusting delay for low resolution sleep")
+    t.log("adjusting delay for low resolution sleep")
     when runtime::GOOS is {
         "windows" => {
             return delay - 17 * MILLISECOND
         }
         _ => {
-            t.common.fatal("adjustDelay unimplemented on " + runtime::GOOS)
+            t.fatal("adjustDelay unimplemented on " + runtime::GOOS)
             return 0
         }
     }
 }
 
+//go:linkname test_sleep time.TestSleep
 export function test_sleep(mutable t: &testing::T) {
     const DELAY = 100 * MILLISECOND
     concurrently { function() {
@@ -67,10 +70,11 @@ export function test_sleep(mutable t: &testing::T) {
     let delayadj = adjust_delay(t, DELAY)
     let duration = since(start)
     if duration < delayadj {
-        t.common.fatalf("Sleep(%s) slept for only %s", DELAY, duration)
+        t.fatalf("Sleep(%s) slept for only %s", DELAY, duration)
     }
 }
 
+//go:linkname test_after_func time.TestAfterFunc
 // Test the basic function calling behavior. Correct queuing
 // behavior is tested elsewhere, since After and AfterFunc share
 // the same code.
@@ -91,6 +95,7 @@ export function test_after_func(t: &testing::T) {
     c.receive()
 }
 
+//go:linkname test_ticker_stress time.TestTickerStress
 export function test_ticker_stress(t: &testing::T) {
     let mutable stop = atomic::Bool {}
     concurrently { function() {
@@ -111,6 +116,7 @@ export function test_ticker_stress(t: &testing::T) {
     stop.store(true)
 }
 
+//go:linkname test_ticker_concurrent_stress time.TestTickerConcurrentStress
 export function test_ticker_concurrent_stress(t: &testing::T) {
     let mutable stop = atomic::Bool {}
     concurrently { function() {
@@ -143,6 +149,7 @@ export function test_ticker_concurrent_stress(t: &testing::T) {
     stop.store(true)
 }
 
+//go:linkname test_after_func_starvation time.TestAfterFuncStarvation
 export function test_after_func_starvation(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     let mutable wg = sync::WaitGroup {}
@@ -192,6 +199,7 @@ function benchmark(mutable b: &testing::B, bench: (&testing::PB) -> unit) {
     }
 }
 
+//go:linkname benchmark_after_func1000 time.BenchmarkAfterFunc1000
 export function benchmark_after_func1000(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -212,6 +220,7 @@ export function benchmark_after_func1000(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_after time.BenchmarkAfter
 export function benchmark_after(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -220,6 +229,7 @@ export function benchmark_after(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_stop time.BenchmarkStop
 export function benchmark_stop(mutable b: &testing::B) {
     b.run("impl=chan", function(b: &testing::B) {
         benchmark(b, function(mutable pb: &testing::PB) {
@@ -237,6 +247,7 @@ export function benchmark_stop(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_simultaneous_after_func1000 time.BenchmarkSimultaneousAfterFunc1000
 export function benchmark_simultaneous_after_func1000(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -251,6 +262,7 @@ export function benchmark_simultaneous_after_func1000(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_start_stop1000 time.BenchmarkStartStop1000
 export function benchmark_start_stop1000(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -266,6 +278,7 @@ export function benchmark_start_stop1000(b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_reset time.BenchmarkReset
 export function benchmark_reset(mutable b: &testing::B) {
     b.run("impl=chan", function(b: &testing::B) {
         benchmark(b, function(mutable pb: &testing::PB) {
@@ -287,6 +300,7 @@ export function benchmark_reset(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_sleep1000 time.BenchmarkSleep1000
 export function benchmark_sleep1000(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -304,6 +318,7 @@ export function benchmark_sleep1000(b: &testing::B) {
     })
 }
 
+//go:linkname test_after time.TestAfter
 export function test_after(mutable t: &testing::T) {
     const DELAY = 100 * MILLISECOND
     let start = now()
@@ -312,17 +327,18 @@ export function test_after(mutable t: &testing::T) {
     {
         let duration = since(start)
         if duration < delayadj {
-            t.common.fatalf("After(%s) slept for only %d ns", DELAY, duration)
+            t.fatalf("After(%s) slept for only %d ns", DELAY, duration)
         }
     }
     {
         let min = start.add(delayadj)
         if end.before(min) {
-            t.common.fatalf("After(%s) expect >= %s, got %s", DELAY, min, end)
+            t.fatalf("After(%s) expect >= %s, got %s", DELAY, min, end)
         }
     }
 }
 
+//go:linkname test_after_tick time.TestAfterTick
 export function test_after_tick(mutable t: &testing::T) {
     t.parallel()
     const COUNT = 10
@@ -342,13 +358,14 @@ export function test_after_tick(mutable t: &testing::T) {
     let d = t1.sub(t0)
     let target = delta * COUNT
     if d < target * 9 / 10 {
-        t.common.fatalf("%d ticks of %s too fast: took %s, expected %s", COUNT, delta, d, target)
+        t.fatalf("%d ticks of %s too fast: took %s, expected %s", COUNT, delta, d, target)
     }
     if not testing::short() and d > target * 30 / 10 {
-        t.common.fatalf("%d ticks of %s too slow: took %s, expected %s", COUNT, delta, d, target)
+        t.fatalf("%d ticks of %s too slow: took %s, expected %s", COUNT, delta, d, target)
     }
 }
 
+//go:linkname test_after_stop time.TestAfterStop
 export function test_after_stop(mutable t: &testing::T) {
     t.run("impl=chan", function(t: &testing::T) {
         test_after_stop_inner(t, new_timer)
@@ -358,11 +375,12 @@ export function test_after_stop(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_after_stop_inner time.testAfterStop
 function test_after_stop_inner(mutable t: &testing::T, new_timer: (Duration) -> &Timer) {
     let mutable errs: [string] = nil
     let log_errs = function() {
         for e in errs {
-            t.common.log(e)
+            t.log(e)
         }
     }
     {
@@ -390,10 +408,12 @@ function test_after_stop_inner(mutable t: &testing::T, new_timer: (Duration) -> 
             wait race {
                 t0.c.receive() => {
                     errs = errs.appending("event 0 was not stopped")
+                    i += 1
                     continue
                 }
                 c1.receive() => {
                     errs = errs.appending("event 1 was not stopped")
+                    i += 1
                     continue
                 }
                 _ => {
@@ -405,17 +425,18 @@ function test_after_stop_inner(mutable t: &testing::T, new_timer: (Duration) -> 
                 continue
             }
             if errs.length() > 0 {
-                t.common.logf("saw %d errors, ignoring to avoid flakiness", errs.length())
+                t.logf("saw %d errors, ignoring to avoid flakiness", errs.length())
                 log_errs()
             }
             return
             i += 1
         }
     }
-    t.common.errorf("saw %d errors", errs.length())
+    t.errorf("saw %d errors", errs.length())
     log_errs()
 }
 
+//go:linkname test_after_queuing time.TestAfterQueuing
 export function test_after_queuing(mutable t: &testing::T) {
     t.run("impl=chan", function(t: &testing::T) {
         test_after_queuing_inner(t, after)
@@ -427,6 +448,7 @@ export function test_after_queuing(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_after_queuing_inner time.testAfterQueuing
 function test_after_queuing_inner(mutable t: &testing::T, after: (Duration) -> Channel<Time>) {
     // This test flakes out on some systems,
     // so we'll try it a few times before declaring it a failure.
@@ -439,14 +461,14 @@ function test_after_queuing_inner(mutable t: &testing::T, after: (Duration) -> C
             {
                 err = test_after_queuing1(delta, after)
                 if err != nil {
-                    t.common.logf("attempt %v failed: %v", i, err)
+                    t.logf("attempt %v failed: %v", i, err)
                 }
             }
             i += 1
         }
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -457,10 +479,12 @@ struct AfterResult {
     t: Time,
 }
 
+//go:linkname await_val time.await
 function await_val(slot: integer, result: Channel<AfterResult>, ac: Channel<Time>) {
     result.send(AfterResult { slot: slot, t: ac.receive() })
 }
 
+//go:linkname test_after_queuing1 time.testAfterQueuing1
 function test_after_queuing1(delta: Duration, after: (Duration) -> Channel<Time>) -> Error {
     let result = Channel<AfterResult>::new(slots.length())
     let t0 = now()
@@ -489,6 +513,7 @@ function test_after_queuing1(delta: Duration, after: (Duration) -> Channel<Time>
     return nil
 }
 
+//go:linkname test_timer_stop_stress time.TestTimerStopStress
 export function test_timer_stop_stress(mutable t: &testing::T) {
     if testing::short() {
         return
@@ -499,7 +524,7 @@ export function test_timer_stop_stress(mutable t: &testing::T) {
         while i < 100 {
             concurrently { function(i: integer) {
                 let mutable timer = after_func(2 * SECOND, function() {
-                    t.common.errorf("timer %d was not stopped", i)
+                    t.errorf("timer %d was not stopped", i)
                 })
                 sleep(1 * SECOND)
                 timer.stop()
@@ -510,6 +535,7 @@ export function test_timer_stop_stress(mutable t: &testing::T) {
     sleep(3 * SECOND)
 }
 
+//go:linkname test_sleep_zero_deadlock time.TestSleepZeroDeadlock
 export function test_sleep_zero_deadlock(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let c = Channel<boolean>::new()
@@ -536,6 +562,7 @@ export function test_sleep_zero_deadlock(t: &testing::T) {
     c.receive()
 }
 
+//go:linkname test_reset_inner time.testReset
 function test_reset_inner(d: Duration) -> Error {
     let mutable t0 = new_timer(2 * d)
     sleep(d)
@@ -564,6 +591,7 @@ function test_reset_inner(d: Duration) -> Error {
     return nil
 }
 
+//go:linkname test_reset time.TestReset
 export function test_reset(mutable t: &testing::T) {
     let mutable d = 1 * MILLISECOND
     const MAX_DURATION = 10 * SECOND
@@ -574,12 +602,13 @@ export function test_reset(mutable t: &testing::T) {
         }
         d *= 2
         if d > MAX_DURATION {
-            t.common.error(err)
+            t.error(err)
         }
-        t.common.logf("%v; trying duration %v", err, d)
+        t.logf("%v; trying duration %v", err, d)
     }
 }
 
+//go:linkname test_overflow_sleep time.TestOverflowSleep
 // Test that sleeping (via Sleep or Timer) for an interval so large it
 // overflows does not result in a short sleep duration. Nor does it interfere
 // with execution of other timers. If it does, timers in this or subsequent
@@ -592,7 +621,7 @@ export function test_overflow_sleep(mutable t: &testing::T) {
     }() }
     wait race {
         after(BIG).receive() => {
-            t.common.fatalf("big timeout fired")
+            t.fatalf("big timeout fired")
         }
         after(25 * MILLISECOND).receive() => {
         }
@@ -603,11 +632,12 @@ export function test_overflow_sleep(mutable t: &testing::T) {
         after(NEG).receive() => {
         }
         after(1 * SECOND).receive() => {
-            t.common.fatalf("negative timeout didn't fire")
+            t.fatalf("negative timeout didn't fire")
         }
     }
 }
 
+//go:linkname test_issue5745 time.TestIssue5745
 // Test that a panic while deleting a timer does not leave
 // the timers mutex held, deadlocking a ticker.Stop in a defer.
 export function test_issue5745(mutable t: &testing::T) {
@@ -617,42 +647,47 @@ export function test_issue5745(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.error("Expected panic, but none happened.")
+                t.error("Expected panic, but none happened.")
             }
         }
     }()
     let mutable timer: &Timer = nil
     timer.stop()
-    t.common.error("Should be unreachable.")
+    t.error("Should be unreachable.")
 }
 
+//go:linkname test_overflow_period_runtime_timer time.TestOverflowPeriodRuntimeTimer
 export function test_overflow_period_runtime_timer(t: &testing::T) {
     check_runtime_timer_period_overflow()
 }
 
+//go:linkname check_zero_panic_string time.checkZeroPanicString
 function check_zero_panic_string(mutable t: &testing::T) {
     let e = recover()
     let (s, _) = try_as<string>(e)
     {
         let want = "called on uninitialized Timer"
         if not strings::contains(s, want) {
-            t.common.errorf("panic = %v; want substring %q", e, want)
+            t.errorf("panic = %v; want substring %q", e, want)
         }
     }
 }
 
+//go:linkname test_zero_timer_reset_panics time.TestZeroTimerResetPanics
 export function test_zero_timer_reset_panics(t: &testing::T) {
     defer check_zero_panic_string(t)
     let mutable tr: Timer = time::Timer {}
     tr.reset(1)
 }
 
+//go:linkname test_zero_timer_stop_panics time.TestZeroTimerStopPanics
 export function test_zero_timer_stop_panics(t: &testing::T) {
     defer check_zero_panic_string(t)
     let mutable tr: Timer = time::Timer {}
     tr.stop()
 }
 
+//go:linkname test_zero_timer time.TestZeroTimer
 // Test that zero duration timers aren't missed by the scheduler. Regression test for issue 44868.
 export function test_zero_timer(mutable t: &testing::T) {
     t.run("impl=chan", function(t: &testing::T) {
@@ -670,9 +705,10 @@ export function test_zero_timer(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_zero_timer_inner time.testZeroTimer
 function test_zero_timer_inner(mutable t: &testing::T, new_timer: (Duration) -> &Timer) {
     if testing::short() {
-        t.common.skip("-short")
+        t.skip("-short")
     }
     {
         let mutable i = 0
@@ -683,7 +719,7 @@ function test_zero_timer_inner(mutable t: &testing::T, new_timer: (Duration) -> 
             {
                 let diff = since(s)
                 if diff > 2 * SECOND {
-                    t.common.errorf("Expected time to get value from Timer channel in less than 2 sec, took %v", diff)
+                    t.errorf("Expected time to get value from Timer channel in less than 2 sec, took %v", diff)
                 }
             }
             i += 1
@@ -691,6 +727,7 @@ function test_zero_timer_inner(mutable t: &testing::T, new_timer: (Duration) -> 
     }
 }
 
+//go:linkname test_timer_modified_earlier time.TestTimerModifiedEarlier
 // Test that rapidly moving a timer earlier doesn't cause it to get dropped.
 // Issue 47329.
 export function test_timer_modified_earlier(mutable t: &testing::T) {
@@ -722,23 +759,24 @@ export function test_timer_modified_earlier(mutable t: &testing::T) {
                     {
                         let since = since(now)
                         if since > 8 * SECOND {
-                            t.common.errorf("timer took too long (%v)", since)
+                            t.errorf("timer took too long (%v)", since)
                             fail += 1
                         }
                     }
                 }
                 deadline.c.receive() => {
-                    t.common.error("deadline expired")
+                    t.error("deadline expired")
                 }
             }
             i += 1
         }
     }
     if fail > 0 {
-        t.common.errorf("%d failures", fail)
+        t.errorf("%d failures", fail)
     }
 }
 
+//go:linkname test_adjust_timers time.TestAdjustTimers
 // Test that rapidly moving timers earlier and later doesn't cause
 // some of the sleep times to be lost.
 // Issue 47762
@@ -777,13 +815,13 @@ export function test_adjust_timers(mutable t: &testing::T) {
             }
             3 | 5 | 7 => {
                 if not timer.stop() {
-                    t.common.logf("timer %d state %d Stop returned false", i, state)
+                    t.logf("timer %d state %d Stop returned false", i, state)
                     timer.c.receive()
                 }
             }
             8 => {
                 if timer.reset(0) {
-                    t.common.fatal("timer.Reset returned true")
+                    t.fatal("timer.Reset returned true")
                 }
             }
             9 => {
@@ -791,7 +829,7 @@ export function test_adjust_timers(mutable t: &testing::T) {
                 timer.c.receive()
                 let dur = since(now)
                 if dur > 750 * MILLISECOND {
-                    t.common.errorf("timer %d took %v to complete", i, dur)
+                    t.errorf("timer %d took %v to complete", i, dur)
                 }
             }
             10 => {
@@ -802,14 +840,17 @@ export function test_adjust_timers(mutable t: &testing::T) {
     }
 }
 
+//go:linkname test_stop_result time.TestStopResult
 export function test_stop_result(t: &testing::T) {
     test_stop_reset_result(t, true)
 }
 
+//go:linkname test_reset_result time.TestResetResult
 export function test_reset_result(t: &testing::T) {
     test_stop_reset_result(t, false)
 }
 
+//go:linkname test_stop_reset_result time.testStopResetResult
 // Test that when racing between running a timer and stopping a timer Stop
 // consistently indicates whether a value can be read from the channel.
 // Issue #69312.
@@ -855,11 +896,12 @@ function test_stop_reset_result(t: &testing::T, test_stop: boolean) {
     wg.wait()
 }
 
+//go:linkname test_multi_wakeup_ticker time.TestMultiWakeupTicker
 // Test having a large number of tasks wake up a ticker simultaneously.
 // This used to trigger a crash when run under x/tools/cmd/stress.
 export function test_multi_wakeup_ticker(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("-short")
+        t.skip("-short")
     }
     let goroutines = runtime::gomaxprocs(0)
     let timer = new_ticker(MICROSECOND)
@@ -881,11 +923,12 @@ export function test_multi_wakeup_ticker(mutable t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname test_multi_wakeup_timer time.TestMultiWakeupTimer
 // Test having a large number of tasks wake up a timer simultaneously.
 // This used to trigger a crash when run under x/tools/cmd/stress.
 export function test_multi_wakeup_timer(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("-short")
+        t.skip("-short")
     }
     let goroutines = runtime::gomaxprocs(0)
     let mutable timer = new_timer(NANOSECOND)
@@ -908,13 +951,14 @@ export function test_multi_wakeup_timer(mutable t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname benchmark_parallel_timer_latency time.BenchmarkParallelTimerLatency
 // Benchmark timer latency when the thread that creates the timer is busy with
 // other work and the timers must be serviced by other threads.
 // https://golang.org/issue/38860
 export function benchmark_parallel_timer_latency(mutable b: &testing::B) {
     let gmp = runtime::gomaxprocs(0)
     if gmp < 2 or runtime::num_cpu() < gmp {
-        b.common.skip("skipping with GOMAXPROCS < 2 or NumCPU < GOMAXPROCS")
+        b.skip("skipping with GOMAXPROCS < 2 or NumCPU < GOMAXPROCS")
     }
     let timer_count = gmp - 1
     let mutable stats = ([struct { sum: float, max: Duration, count: int64, _pad0: [int64; 5] }])::with_length(timer_count)
@@ -971,12 +1015,13 @@ export function benchmark_parallel_timer_latency(mutable b: &testing::B) {
     b.report_metric(maximum.nanoseconds() as float, "max-late-ns")
 }
 
+//go:linkname benchmark_staggered_ticker_latency time.BenchmarkStaggeredTickerLatency
 // Benchmark timer latency with staggered wakeup times and varying CPU bound
 // workloads. https://golang.org/issue/38860
 export function benchmark_staggered_ticker_latency(mutable b: &testing::B) {
     let gmp = runtime::gomaxprocs(0)
     if gmp < 2 or runtime::num_cpu() < gmp {
-        b.common.skip("skipping with GOMAXPROCS < 2 or NumCPU < GOMAXPROCS")
+        b.skip("skipping with GOMAXPROCS < 2 or NumCPU < GOMAXPROCS")
     }
     const DELAY = 3 * MILLISECOND
     for dur in [300 * MICROSECOND, 2 * MILLISECOND] {
@@ -1041,6 +1086,7 @@ export function benchmark_staggered_ticker_latency(mutable b: &testing::B) {
     }
 }
 
+//go:linkname warmup_scheduler time.warmupScheduler
 // warmup_scheduler ensures the scheduler has at least targetThreadCount threads
 // in its thread pool.
 function warmup_scheduler(target_thread_count: integer) {
@@ -1063,12 +1109,14 @@ function warmup_scheduler(target_thread_count: integer) {
     wg.wait()
 }
 
+//go:linkname do_work time.doWork
 function do_work(dur: Duration) {
     let start = now()
     while since(start) < dur {
     }
 }
 
+//go:linkname benchmark_adjust_timers10000 time.BenchmarkAdjustTimers10000
 export function benchmark_adjust_timers10000(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         while pb.next() {

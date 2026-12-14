@@ -10,17 +10,22 @@ import internal.runtime.sys
 import unsafe
 
 struct M0Stack {
-    _pad0: [byte; 8192],
+    _pad0: [byte; 8192 * sys::STACK_GUARD_MULTIPLIER],
 }
 
-let mutable wasm_stack = M0Stack {}
+//go:linkname wasm_stack runtime.wasmStack
+let mutable wasm_stack: M0Stack
 
+//go:linkname wasm_div runtime.wasmDiv
 extern function wasm_div()
 
+//go:linkname wasm_trunc_s runtime.wasmTruncS
 extern function wasm_trunc_s()
 
+//go:linkname wasm_trunc_u runtime.wasmTruncU
 extern function wasm_trunc_u()
 
+//go:linkname wasm_exit runtime.wasmExit
 //go:wasmimport gojs runtime.wasmExit
 extern function wasm_exit(code: int32)
 
@@ -35,8 +40,10 @@ function gostartcall(mutable buf: &Gobuf, fn: unsafe::Pointer, ctxt: unsafe::Poi
     buf.ctxt = ctxt
 }
 
+//go:linkname not_initialized runtime.notInitialized
 extern function not_initialized()
 
+//go:linkname not_initialized1 runtime.notInitialized1
 // Called if a wasmexport function is called before runtime initialization
 //go:nosplit
 function not_initialized1() {

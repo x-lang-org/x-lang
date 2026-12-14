@@ -9,13 +9,13 @@ import internal.syscall.windows
 import syscall
 import testing
 
-let mutable syscall_dot_sigchld: syscall::Signal = 0
+let mutable syscall_dot_sigchld: syscall::Signal
 
 // uses_ucrt reports whether the test is using the Windows UCRT (Universal C Runtime).
 function uses_ucrt(mutable t: &testing::T) -> boolean {
     let (name, mutable err) = syscall::utf16_ptr_from_string("ucrtbase.dll")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable h: syscall::Handle = 0
     (h, err) = windows::get_module_handle(name)

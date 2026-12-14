@@ -168,17 +168,17 @@ export function test_query(mutable t: &testing::T) {
             let (info, err) = query(ld, ctx, tt.path, tt.query, tt.current, allowed)
             if tt.err != "" {
                 if err == nil {
-                    t.common.errorf("Query(_, %q, %q, %q, %v) = %v, want error %q", tt.path, tt.query, tt.current, allow, info.version, tt.err)
+                    t.errorf("Query(_, %q, %q, %q, %v) = %v, want error %q", tt.path, tt.query, tt.current, allow, info.version, tt.err)
                 } else if err.error() != tt.err {
-                    t.common.errorf("Query(_, %q, %q, %q, %v): %v\nwant error %q", tt.path, tt.query, tt.current, allow, err, tt.err)
+                    t.errorf("Query(_, %q, %q, %q, %v): %v\nwant error %q", tt.path, tt.query, tt.current, allow, err, tt.err)
                 }
                 return
             }
             if err != nil {
-                t.common.fatalf("Query(_, %q, %q, %q, %v): %v\nwant %v", tt.path, tt.query, tt.current, allow, err, tt.vers)
+                t.fatalf("Query(_, %q, %q, %q, %v): %v\nwant %v", tt.path, tt.query, tt.current, allow, err, tt.vers)
             }
             if info.version != tt.vers {
-                t.common.errorf("Query(_, %q, %q, %q, %v) = %v, want %v", tt.path, tt.query, tt.current, allow, info.version, tt.vers)
+                t.errorf("Query(_, %q, %q, %q, %v) = %v, want %v", tt.path, tt.query, tt.current, allow, info.version, tt.vers)
             }
         })
     }

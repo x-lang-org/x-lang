@@ -9,21 +9,23 @@ import context
 import fmt
 import maps
 import testing
+import unsafe as _
 
+//go:linkname test_set_goroutine_labels runtime/pprof.TestSetGoroutineLabels
 export function test_set_goroutine_labels(mutable t: &testing::T) {
     let sync = Channel<struct {}>::new()
     let mutable want_labels = ({string: string})::new()
     {
         let got_labels = get_prof_label()
         if not maps::equal(got_labels, want_labels) {
-            t.common.errorf("Expected parent goroutine's profile labels to be empty before test, got %v", got_labels)
+            t.errorf("Expected parent goroutine's profile labels to be empty before test, got %v", got_labels)
         }
     }
     concurrently { function() {
         {
             let got_labels = get_prof_label()
             if not maps::equal(got_labels, want_labels) {
-                t.common.errorf("Expected child goroutine's profile labels to be empty before test, got %v", got_labels)
+                t.errorf("Expected child goroutine's profile labels to be empty before test, got %v", got_labels)
             }
         }
         sync.send(struct {})
@@ -35,14 +37,14 @@ export function test_set_goroutine_labels(mutable t: &testing::T) {
     {
         let got_labels = get_prof_label()
         if not maps::equal(got_labels, want_labels) {
-            t.common.errorf("parent goroutine's profile labels: got %v, want %v", got_labels, want_labels)
+            t.errorf("parent goroutine's profile labels: got %v, want %v", got_labels, want_labels)
         }
     }
     concurrently { function() {
         {
             let got_labels = get_prof_label()
             if not maps::equal(got_labels, want_labels) {
-                t.common.errorf("child goroutine's profile labels: got %v, want %v", got_labels, want_labels)
+                t.errorf("child goroutine's profile labels: got %v, want %v", got_labels, want_labels)
             }
         }
         sync.send(struct {})
@@ -54,14 +56,14 @@ export function test_set_goroutine_labels(mutable t: &testing::T) {
     {
         let got_labels = get_prof_label()
         if not maps::equal(got_labels, want_labels) {
-            t.common.errorf("Expected parent goroutine's profile labels to be empty, got %v", got_labels)
+            t.errorf("Expected parent goroutine's profile labels to be empty, got %v", got_labels)
         }
     }
     concurrently { function() {
         {
             let got_labels = get_prof_label()
             if not maps::equal(got_labels, want_labels) {
-                t.common.errorf("Expected child goroutine's profile labels to be empty, got %v", got_labels)
+                t.errorf("Expected child goroutine's profile labels to be empty, got %v", got_labels)
             }
         }
         sync.send(struct {})
@@ -69,12 +71,13 @@ export function test_set_goroutine_labels(mutable t: &testing::T) {
     sync.receive()
 }
 
+//go:linkname test_do runtime/pprof.TestDo
 export function test_do(mutable t: &testing::T) {
     let mutable want_labels = ({string: string})::new()
     {
         let got_labels = get_prof_label()
         if not maps::equal(got_labels, want_labels) {
-            t.common.errorf("Expected parent goroutine's profile labels to be empty before Do, got %v", got_labels)
+            t.errorf("Expected parent goroutine's profile labels to be empty before Do, got %v", got_labels)
         }
     }
     do(context::background(), labels("key1", "value1", "key2", "value2"), function(ctx: context::Context) {
@@ -82,7 +85,7 @@ export function test_do(mutable t: &testing::T) {
         {
             let got_labels = get_prof_label()
             if not maps::equal(got_labels, want_labels) {
-                t.common.errorf("parent goroutine's profile labels: got %v, want %v", got_labels, want_labels)
+                t.errorf("parent goroutine's profile labels: got %v, want %v", got_labels, want_labels)
             }
         }
         let sync = Channel<struct {}>::new()
@@ -91,7 +94,7 @@ export function test_do(mutable t: &testing::T) {
             {
                 let got_labels = get_prof_label()
                 if not maps::equal(got_labels, want_labels) {
-                    t.common.errorf("child goroutine's profile labels: got %v, want %v", got_labels, want_labels)
+                    t.errorf("child goroutine's profile labels: got %v, want %v", got_labels, want_labels)
                 }
             }
             sync.send(struct {})
@@ -104,11 +107,12 @@ export function test_do(mutable t: &testing::T) {
         if not maps::equal(got_labels, want_labels) {
             fmt::printf("%#v", got_labels)
             fmt::printf("%#v", want_labels)
-            t.common.errorf("Expected parent goroutine's profile labels to be empty after Do, got %v", got_labels)
+            t.errorf("Expected parent goroutine's profile labels to be empty after Do, got %v", got_labels)
         }
     }
 }
 
+//go:linkname get_prof_label runtime/pprof.getProfLabel
 function get_prof_label() -> {string: string} {
     let l = runtime_get_prof_label() as &LabelMap
     if l == nil {

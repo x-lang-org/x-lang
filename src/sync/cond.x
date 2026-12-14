@@ -34,6 +34,7 @@ export struct Cond {
     checker: CopyChecker,
 }
 
+//go:linkname new_cond sync.NewCond
 // new_cond returns a new Cond with Locker l.
 export function new_cond(l: Locker) -> &Cond {
     return &Cond { l: l }

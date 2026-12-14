@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/cmd/compile/internal/ssa/copyelim.go
 module ssa
 
+import unsafe as _
+
 // combine copyelim and phielim into a single pass.
 // copyelim removes all uses of OpCopy values from f.
 // A subsequent deadcode pass is needed to actually remove the copies.
@@ -27,6 +29,7 @@ function copyelim(f: &Func) {
     }
 }
 
+//go:linkname copy_source cmd/compile/internal/ssa.copySource
 // copy_source returns the (non-copy) op which is the
 // ultimate source of v.  v must be a copy op.
 function copy_source(mutable v: &Value) -> &Value {
@@ -52,6 +55,7 @@ function copy_source(mutable v: &Value) -> &Value {
     return w
 }
 
+//go:linkname copyelim_value cmd/compile/internal/ssa.copyelimValue
 // copyelim_value ensures that no args of v are copies.
 function copyelim_value(mutable v: &Value) {
     for (i, a) in v.args {
@@ -94,6 +98,7 @@ function phielim(f: &Func) {
     }
 }
 
+//go:linkname phielim_value cmd/compile/internal/ssa.phielimValue
 // phielim_value tries to convert the phi v to a copy.
 function phielim_value(mutable v: &Value) -> boolean {
     if v.op != OP_PHI {

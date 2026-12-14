@@ -9,16 +9,18 @@ import internal.testenv
 import os.exec
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_check_ptr runtime.TestCheckPtr
 export function test_check_ptr(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in -short mode")
+        t.skip("skipping test in -short mode")
     }
     t.parallel()
     testenv::must_have_go_run(t)
     let (exe, err) = build_test_prog(t, "testprog", "-gcflags=all=-d=checkptr=1")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let test_cases: [struct { cmd: string, want: string }] = [
         struct { cmd: string, want: string } { cmd: "CheckPtrAlignmentPtr", want: "fatal error: checkptr: misaligned pointer conversion\n" },
@@ -39,30 +41,31 @@ export function test_check_ptr(mutable t: &testing::T) {
             t.parallel()
             let (got, err) = testenv::clean_cmd_env(exec::command(exe, tc.cmd)).combined_output()
             if err != nil {
-                t.common.log(err)
+                t.log(err)
             }
             if tc.want == "" {
                 if got.length() > 0 {
-                    t.common.errorf("output:\n%s\nwant no output", got)
+                    t.errorf("output:\n%s\nwant no output", got)
                 }
                 return
             }
             if not strings::has_prefix(got as string, tc.want) {
-                t.common.errorf("output:\n%s\n\nwant output starting with: %s", got, tc.want)
+                t.errorf("output:\n%s\n\nwant output starting with: %s", got, tc.want)
             }
         })
     }
 }
 
+//go:linkname test_check_ptr2 runtime.TestCheckPtr2
 export function test_check_ptr2(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping test in -short mode")
+        t.skip("skipping test in -short mode")
     }
     t.parallel()
     testenv::must_have_go_run(t)
     let (exe, err) = build_test_prog(t, "testprog", "-gcflags=all=-d=checkptr=2")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let test_cases: [struct { cmd: string, want: string }] = [struct { cmd: string, want: string } { cmd: "CheckPtrAlignmentNested", want: "fatal error: checkptr: converted pointer straddles multiple allocations\n" }]
     for tc in test_cases {
@@ -70,16 +73,16 @@ export function test_check_ptr2(mutable t: &testing::T) {
             t.parallel()
             let (got, err) = testenv::clean_cmd_env(exec::command(exe, tc.cmd)).combined_output()
             if err != nil {
-                t.common.log(err)
+                t.log(err)
             }
             if tc.want == "" {
                 if got.length() > 0 {
-                    t.common.errorf("output:\n%s\nwant no output", got)
+                    t.errorf("output:\n%s\nwant no output", got)
                 }
                 return
             }
             if not strings::has_prefix(got as string, tc.want) {
-                t.common.errorf("output:\n%s\n\nwant output starting with: %s", got, tc.want)
+                t.errorf("output:\n%s\n\nwant output starting with: %s", got, tc.want)
             }
         })
     }

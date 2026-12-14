@@ -8,13 +8,15 @@ module runtime_test
 import internal.abi
 import runtime
 import testing
+import unsafe as _
 
 const SIZE_ = 0
 
+//go:linkname benchmark_stub_tiny runtime.benchmarkStubTiny
 function benchmark_stub_tiny(mutable b: &testing::B) {
     const SIZE = SIZE_
     struct S {
-        v: [byte; 0],
+        v: [byte; SIZE],
     }
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
@@ -31,24 +33,25 @@ function benchmark_stub_tiny(mutable b: &testing::B) {
 
 const NOSCAN_ = false
 
+//go:linkname benchmark_stub runtime.benchmarkStub
 function benchmark_stub(mutable b: &testing::B) {
     const SIZE = SIZE_
     b.run("kind=new", function(mutable b: &testing::B) {
         while b.loop() {
             if NOSCAN_ {
-                runtime::escape(&struct { v: [uint64; 0] } {})
+                runtime::escape(&struct { v: [uint64; SIZE / 8] } {})
             }
             if not NOSCAN_ {
-                runtime::escape(&struct { v: [&uint64; 0] } {})
+                runtime::escape(&struct { v: [&uint64; SIZE / 8] } {})
             }
         }
     })
     let mutable typ: &abi::Type = nil
     if NOSCAN_ {
-        typ = abi::type_of(struct { v: [uint64; 0] } {})
+        typ = abi::type_of(struct { v: [uint64; SIZE / 8] } {})
     }
     if not NOSCAN_ {
-        typ = abi::type_of(struct { v: [&uint64; 0] } {})
+        typ = abi::type_of(struct { v: [&uint64; SIZE / 8] } {})
     }
     b.run("kind=mallocgc", function(mutable b: &testing::B) {
         while b.loop() {
@@ -57,6 +60,7 @@ function benchmark_stub(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_scan_slice_stub runtime.benchmarkScanSliceStub
 function benchmark_scan_slice_stub(mutable b: &testing::B) {
     const SIZE = SIZE_
     while b.loop() {

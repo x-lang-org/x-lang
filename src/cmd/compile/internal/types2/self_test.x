@@ -18,12 +18,12 @@ export function test_self(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (files, mutable err) = pkg_files(".")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable conf = Config { importer: default_importer() }
     (_, err) = conf.check("cmd/compile/internal/types2", files, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -57,7 +57,7 @@ export function benchmark_check(mutable b: &testing::B) {
 function runbench(mutable b: &testing::B, path: string, ignore_func_bodies: boolean, write_info: boolean) {
     let (files, err) = pkg_files(path)
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     let mutable lines: uint = 0
     for f in files {
@@ -83,7 +83,7 @@ function runbench(mutable b: &testing::B, path: string, ignore_func_bodies: bool
             {
                 let (_, err) = conf.check(path, files, info)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
             i += 1

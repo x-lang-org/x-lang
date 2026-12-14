@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/os/sys_plan9.go
 module os
 
+import unsafe as _
+
+//go:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable err: Error = nil
     let mutable f: &File = nil

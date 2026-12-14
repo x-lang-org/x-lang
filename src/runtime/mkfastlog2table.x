@@ -13,6 +13,7 @@ import fmt
 import log
 import math
 import os
+import unsafe as _
 
 function main() {
     let mutable buf = bytes::Buffer {}
@@ -40,6 +41,7 @@ function main() {
 
 const FASTLOG_NUM_BITS = 5
 
+//go:linkname compute_table runtime.computeTable
 function compute_table() -> [float] {
     let mutable fastlog2_table = ([float])::with_length((1 << FASTLOG_NUM_BITS) + 1)
     {

@@ -17,11 +17,11 @@ import sync.atomic
 import syscall
 import time
 
-let mutable sockets = sync::Map {}
+let mutable sockets: sync::Map
 
-let mutable fake_ports = sync::Map {}
+let mutable fake_ports: sync::Map
 
-let mutable next_port_counter = atomic::Int32 {}
+let mutable next_port_counter: atomic::Int32
 
 const DEFAULT_BUFFER = 65535
 
@@ -166,23 +166,26 @@ function match_ip_family(family: integer, addr: Sockaddr) -> Sockaddr {
             }
         }
     }
-    when addr is {
-        &TCPAddr as addr => {
-            let ip = convert_ip(addr.ip)
-            if ip == nil or ip.length() == addr.ip.length() {
+    {
+        let addr = addr
+        when addr is {
+            &TCPAddr as addr => {
+                let ip = convert_ip(addr.ip)
+                if ip == nil or ip.length() == addr.ip.length() {
+                    return addr
+                }
+                return &TCPAddr { ip: ip, port: addr.port, zone: addr.zone }
+            }
+            &UDPAddr as addr => {
+                let ip = convert_ip(addr.ip)
+                if ip == nil or ip.length() == addr.ip.length() {
+                    return addr
+                }
+                return &UDPAddr { ip: ip, port: addr.port, zone: addr.zone }
+            }
+            _ => {
                 return addr
             }
-            return &TCPAddr { ip: ip, port: addr.port, zone: addr.zone }
-        }
-        &UDPAddr as addr => {
-            let ip = convert_ip(addr.ip)
-            if ip == nil or ip.length() == addr.ip.length() {
-                return addr
-            }
-            return &UDPAddr { ip: ip, port: addr.port, zone: addr.zone }
-        }
-        _ => {
-            return addr
         }
     }
 }
@@ -855,23 +858,26 @@ function (mutable ffd: &FakeNetFD).assign_fake_addr(addr: Sockaddr) -> Error {
         let mutable ip: IP = nil
         let mutable port: integer = 0
         let mutable zone: string = ""
-        when addr is {
-            &TCPAddr as addr => {
-                if addr != nil {
-                    ip = addr.ip
-                    port = addr.port
-                    zone = addr.zone
+        {
+            let addr = addr
+            when addr is {
+                &TCPAddr as addr => {
+                    if addr != nil {
+                        ip = addr.ip
+                        port = addr.port
+                        zone = addr.zone
+                    }
                 }
-            }
-            &UDPAddr as addr => {
-                if addr != nil {
-                    ip = addr.ip
-                    port = addr.port
-                    zone = addr.zone
+                &UDPAddr as addr => {
+                    if addr != nil {
+                        ip = addr.ip
+                        port = addr.port
+                        zone = addr.zone
+                    }
                 }
-            }
-            _ => {
-                return validate(addr)
+                _ => {
+                    return validate(addr)
+                }
             }
         }
         if ip == nil {

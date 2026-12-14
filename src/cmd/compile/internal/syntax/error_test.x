@@ -40,7 +40,7 @@ import testing
 
 const TESTDATA = "testdata"
 
-let print = flag::bool("print", false, "only print errors")
+let print = flag::bool_val("print", false, "only print errors")
 
 // A position represents a source position in the current file.
 struct Position {
@@ -74,7 +74,7 @@ function sorted_positions(m: {Position: string}) -> [Position] {
 function declared_errors(mutable t: &testing::T, filename: string) -> {Position: string} {
     let (mutable f, err) = os::open(filename)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable declared = ({Position: string})::new()
@@ -115,7 +115,7 @@ function test_syntax_errors_inner(mutable t: &testing::T, filename: string) {
     }
     let (mutable f, err) = os::open(filename)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     parse_file(filename, function(err: Error) {
@@ -137,19 +137,19 @@ function test_syntax_errors_inner(mutable t: &testing::T, filename: string) {
         if found {
             let (mutable rx, err) = regexp::compile(pattern)
             if err != nil {
-                t.common.errorf("%s:%s: %v", filename, pos, err)
+                t.errorf("%s:%s: %v", filename, pos, err)
                 return
             }
             {
                 let match = rx.match_string(e.msg)
                 if not match {
-                    t.common.errorf("%s:%s: %q does not match %q", filename, pos, e.msg, pattern)
+                    t.errorf("%s:%s: %q does not match %q", filename, pos, e.msg, pattern)
                     return
                 }
             }
             declared.remove(pos)
         } else {
-            t.common.errorf("%s:%s: unexpected error: %s", filename, orig, e.msg)
+            t.errorf("%s:%s: unexpected error: %s", filename, orig, e.msg)
         }
     }, nil, CHECK_BRANCHES)
     if *print {
@@ -157,7 +157,7 @@ function test_syntax_errors_inner(mutable t: &testing::T, filename: string) {
         return
     }
     for (pos, pattern) in declared {
-        t.common.errorf("%s:%s: missing error: %s", filename, pos, pattern)
+        t.errorf("%s:%s: missing error: %s", filename, pos, pattern)
     }
 }
 
@@ -165,7 +165,7 @@ export function test_syntax_errors(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (list, err) = os::read_dir(TESTDATA)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for fi in list {
         let name = fi.name()

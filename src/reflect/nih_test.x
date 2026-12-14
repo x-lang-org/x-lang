@@ -18,6 +18,7 @@ struct Nih {
 
 let global_nih = Nih { x: 7 }
 
+//go:linkname test_not_in_heap_deref reflect.TestNotInHeapDeref
 export function test_not_in_heap_deref(mutable t: &testing::T) {
     let mutable v = value_of(nil as &Nih)
     v.elem()
@@ -28,7 +29,7 @@ export function test_not_in_heap_deref(mutable t: &testing::T) {
     {
         let got = v.elem().field(1).int()
         if got != 7 {
-            t.common.fatalf("got %d, want 7", got)
+            t.fatalf("got %d, want 7", got)
         }
     }
     v = value_of((&integer::zero()) as unsafe::Pointer as &Nih)

@@ -23,11 +23,11 @@ import testing
 import time
 
 struct TestError {
-    error: Error,
+    error_field: Error,
 }
 
 export function (self_recv: TestError).error() -> string {
-    return self_recv.error.error()
+    return self_recv.error_field.error()
 }
 
 type FileOps = [any]
@@ -72,7 +72,7 @@ export function (mutable f: &TestFile).write(b: [byte]) -> (integer, Error) {
         return (0, errors::new("unexpected Write operation"))
     }
     if not strings::has_prefix(s, b as string) {
-        return (0, TestError { error: fmt::errorf("got Write(%q), want Write(%q)", b, s) })
+        return (0, TestError { error_field: fmt::errorf("got Write(%q), want Write(%q)", b, s) })
     }
     if s.length() > b.length() {
         f.ops[0] = s[b.length()..]
@@ -95,7 +95,7 @@ export function (mutable f: &TestFile).seek(pos: int64, whence: integer) -> (int
         return (0, errors::new("unexpected Seek operation"))
     }
     if s != pos or whence != io::SEEK_CURRENT {
-        return (0, TestError { error: fmt::errorf("got Seek(%d, %d), want Seek(%d, %d)", pos, whence, s, io::SEEK_CURRENT) })
+        return (0, TestError { error_field: fmt::errorf("got Seek(%d, %d), want Seek(%d, %d)", pos, whence, s, io::SEEK_CURRENT) })
     }
     f.pos += s
     f.ops = f.ops[1..]
@@ -177,18 +177,18 @@ export function test_sparse_entries(mutable t: &testing::T) {
     for (i, v) in vectors {
         let got_valid = validate_sparse_entries(v.in, v.size)
         if got_valid != v.want_valid {
-            t.common.errorf("test %d, validateSparseEntries() = %v, want %v", i, got_valid, v.want_valid)
+            t.errorf("test %d, validateSparseEntries() = %v, want %v", i, got_valid, v.want_valid)
         }
         if not v.want_valid {
             continue
         }
-        let got_aligned = align_sparse_entries(([SparseEntry])::with_length(0).extend(v.in), v.size)
+        let got_aligned = align_sparse_entries((nil as [SparseEntry]).extend(v.in), v.size)
         if not slices::equal(got_aligned, v.want_aligned) {
-            t.common.errorf("test %d, alignSparseEntries():\ngot  %v\nwant %v", i, got_aligned, v.want_aligned)
+            t.errorf("test %d, alignSparseEntries():\ngot  %v\nwant %v", i, got_aligned, v.want_aligned)
         }
-        let got_inverted = invert_sparse_entries(([SparseEntry])::with_length(0).extend(v.in), v.size)
+        let got_inverted = invert_sparse_entries((nil as [SparseEntry]).extend(v.in), v.size)
         if not slices::equal(got_inverted, v.want_inverted) {
-            t.common.errorf("test %d, inverseSparseEntries():\ngot  %v\nwant %v", i, got_inverted, v.want_inverted)
+            t.errorf("test %d, inverseSparseEntries():\ngot  %v\nwant %v", i, got_inverted, v.want_inverted)
         }
     }
 }
@@ -196,45 +196,45 @@ export function test_sparse_entries(mutable t: &testing::T) {
 export function test_file_info_header(mutable t: &testing::T) {
     let (fi, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable h: &Header = nil
     (h, err) = file_info_header(fi, "")
     if err != nil {
-        t.common.fatalf("FileInfoHeader: %v", err)
+        t.fatalf("FileInfoHeader: %v", err)
     }
     {
         let g = h.name
         let e = "small.txt"
         if g != e {
-            t.common.errorf("Name = %q; want %q", g, e)
+            t.errorf("Name = %q; want %q", g, e)
         }
     }
     {
         let g = h.mode
         let e = fi.mode().perm() as int64
         if g != e {
-            t.common.errorf("Mode = %#o; want %#o", g, e)
+            t.errorf("Mode = %#o; want %#o", g, e)
         }
     }
     {
         let g = h.size
         let e = 5 as int64
         if g != e {
-            t.common.errorf("Size = %v; want %v", g, e)
+            t.errorf("Size = %v; want %v", g, e)
         }
     }
     {
         let g = h.mod_time
         let e = fi.mod_time()
         if not g.equal(e) {
-            t.common.errorf("ModTime = %v; want %v", g, e)
+            t.errorf("ModTime = %v; want %v", g, e)
         }
     }
     {
         let (_, err) = file_info_header(nil, "")
         if err == nil {
-            t.common.fatalf("Expected error when passing nil to FileInfoHeader")
+            t.fatalf("Expected error when passing nil to FileInfoHeader")
         }
     }
 }
@@ -242,82 +242,82 @@ export function test_file_info_header(mutable t: &testing::T) {
 export function test_file_info_header_dir(mutable t: &testing::T) {
     let (fi, mutable err) = os::stat("testdata")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable h: &Header = nil
     (h, err) = file_info_header(fi, "")
     if err != nil {
-        t.common.fatalf("FileInfoHeader: %v", err)
+        t.fatalf("FileInfoHeader: %v", err)
     }
     {
         let g = h.name
         let e = "testdata/"
         if g != e {
-            t.common.errorf("Name = %q; want %q", g, e)
+            t.errorf("Name = %q; want %q", g, e)
         }
     }
     {
         let g = h.mode & ~C_ISGID
         let e = fi.mode().perm() as int64
         if g != e {
-            t.common.errorf("Mode = %#o; want %#o", g, e)
+            t.errorf("Mode = %#o; want %#o", g, e)
         }
     }
     {
         let g = h.size
         let e = 0 as int64
         if g != e {
-            t.common.errorf("Size = %v; want %v", g, e)
+            t.errorf("Size = %v; want %v", g, e)
         }
     }
     {
         let g = h.mod_time
         let e = fi.mod_time()
         if not g.equal(e) {
-            t.common.errorf("ModTime = %v; want %v", g, e)
+            t.errorf("ModTime = %v; want %v", g, e)
         }
     }
 }
 
 export function test_file_info_header_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let link = filepath::join(tmpdir, "link")
     let target = tmpdir
     {
         let err = os::symlink(target, link)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (fi, mutable err) = os::lstat(link)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable h: &Header = nil
     (h, err) = file_info_header(fi, target)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = h.name
         let e = fi.name()
         if g != e {
-            t.common.errorf("Name = %q; want %q", g, e)
+            t.errorf("Name = %q; want %q", g, e)
         }
     }
     {
         let g = h.linkname
         let e = target
         if g != e {
-            t.common.errorf("Linkname = %q; want %q", g, e)
+            t.errorf("Linkname = %q; want %q", g, e)
         }
     }
     {
         let g = h.typeflag
         let e = TYPE_SYMLINK as byte
         if g != e {
-            t.common.errorf("Typeflag = %v; want %v", g, e)
+            t.errorf("Typeflag = %v; want %v", g, e)
         }
     }
 }
@@ -338,36 +338,36 @@ export function test_round_trip(mutable t: &testing::T) {
     {
         let err = tw.write_header(hdr)
         if err != nil {
-            t.common.fatalf("tw.WriteHeader: %v", err)
+            t.fatalf("tw.WriteHeader: %v", err)
         }
     }
     {
         let (_, err) = tw.write(data)
         if err != nil {
-            t.common.fatalf("tw.Write: %v", err)
+            t.fatalf("tw.Write: %v", err)
         }
     }
     {
         let err = tw.close()
         if err != nil {
-            t.common.fatalf("tw.Close: %v", err)
+            t.fatalf("tw.Close: %v", err)
         }
     }
     let mutable tr = new_reader(&b)
     let (r_hdr, mutable err) = tr.next()
     if err != nil {
-        t.common.fatalf("tr.Next: %v", err)
+        t.fatalf("tr.Next: %v", err)
     }
     if not reflect::deep_equal(r_hdr, hdr) {
-        t.common.errorf("Header mismatch.\n got %+v\nwant %+v", r_hdr, hdr)
+        t.errorf("Header mismatch.\n got %+v\nwant %+v", r_hdr, hdr)
     }
     let mutable r_data: [byte] = nil
     (r_data, err) = io::read_all(tr)
     if err != nil {
-        t.common.fatalf("Read: %v", err)
+        t.fatalf("Read: %v", err)
     }
     if not bytes::equal(r_data, data) {
-        t.common.errorf("Data mismatch.\n got %q\nwant %q", r_data, data)
+        t.errorf("Data mismatch.\n got %q\nwant %q", r_data, data)
     }
 }
 
@@ -399,11 +399,11 @@ export function test_header_round_trip(mutable t: &testing::T) {
         let fi = v.h.file_info()
         let (h2, err) = file_info_header(fi, "")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         if strings::contains(fi.name(), "/") {
-            t.common.errorf("FileInfo of %q contains slash: %q", v.h.name, fi.name())
+            t.errorf("FileInfo of %q contains slash: %q", v.h.name, fi.name())
         }
         let mutable name = path::base(v.h.name)
         if fi.is_dir() {
@@ -413,98 +413,98 @@ export function test_header_round_trip(mutable t: &testing::T) {
             let got = h2.name
             let want = name
             if got != want {
-                t.common.errorf("i=%d: Name: got %v, want %v", i, got, want)
+                t.errorf("i=%d: Name: got %v, want %v", i, got, want)
             }
         }
         {
             let got = h2.size
             let want = v.h.size
             if got != want {
-                t.common.errorf("i=%d: Size: got %v, want %v", i, got, want)
+                t.errorf("i=%d: Size: got %v, want %v", i, got, want)
             }
         }
         {
             let got = h2.uid
             let want = v.h.uid
             if got != want {
-                t.common.errorf("i=%d: Uid: got %d, want %d", i, got, want)
+                t.errorf("i=%d: Uid: got %d, want %d", i, got, want)
             }
         }
         {
             let got = h2.gid
             let want = v.h.gid
             if got != want {
-                t.common.errorf("i=%d: Gid: got %d, want %d", i, got, want)
+                t.errorf("i=%d: Gid: got %d, want %d", i, got, want)
             }
         }
         {
             let got = h2.uname
             let want = v.h.uname
             if got != want {
-                t.common.errorf("i=%d: Uname: got %q, want %q", i, got, want)
+                t.errorf("i=%d: Uname: got %q, want %q", i, got, want)
             }
         }
         {
             let got = h2.gname
             let want = v.h.gname
             if got != want {
-                t.common.errorf("i=%d: Gname: got %q, want %q", i, got, want)
+                t.errorf("i=%d: Gname: got %q, want %q", i, got, want)
             }
         }
         {
             let got = h2.linkname
             let want = v.h.linkname
             if got != want {
-                t.common.errorf("i=%d: Linkname: got %v, want %v", i, got, want)
+                t.errorf("i=%d: Linkname: got %v, want %v", i, got, want)
             }
         }
         {
             let got = h2.typeflag
             let want = v.h.typeflag
             if got != want {
-                t.common.logf("%#v %#v", v.h, fi.sys())
-                t.common.errorf("i=%d: Typeflag: got %q, want %q", i, got, want)
+                t.logf("%#v %#v", v.h, fi.sys())
+                t.errorf("i=%d: Typeflag: got %q, want %q", i, got, want)
             }
         }
         {
             let got = h2.mode
             let want = v.h.mode
             if got != want {
-                t.common.errorf("i=%d: Mode: got %o, want %o", i, got, want)
+                t.errorf("i=%d: Mode: got %o, want %o", i, got, want)
             }
         }
         {
             let got = fi.mode()
             let want = v.fm
             if got != want {
-                t.common.errorf("i=%d: fi.Mode: got %o, want %o", i, got, want)
+                t.errorf("i=%d: fi.Mode: got %o, want %o", i, got, want)
             }
         }
         {
             let got = h2.access_time
             let want = v.h.access_time
             if got != want {
-                t.common.errorf("i=%d: AccessTime: got %v, want %v", i, got, want)
+                t.errorf("i=%d: AccessTime: got %v, want %v", i, got, want)
             }
         }
         {
             let got = h2.change_time
             let want = v.h.change_time
             if got != want {
-                t.common.errorf("i=%d: ChangeTime: got %v, want %v", i, got, want)
+                t.errorf("i=%d: ChangeTime: got %v, want %v", i, got, want)
             }
         }
         {
             let got = h2.mod_time
             let want = v.h.mod_time
             if got != want {
-                t.common.errorf("i=%d: ModTime: got %v, want %v", i, got, want)
+                t.errorf("i=%d: ModTime: got %v, want %v", i, got, want)
             }
         }
         {
             let (sysh, ok) = try_as<&Header>(fi.sys())
             if not ok or sysh != v.h {
-                t.common.errorf("i=%d: Sys didn't return original *Header", i)
+                t.errorf("i=%d: Sys didn't return original *Header", i)
             }
         }
     }
@@ -577,16 +577,16 @@ export function test_header_allowed_formats(mutable t: &testing::T) {
     for (i, v) in vectors {
         let (formats, pax_hdrs, err) = v.header.allowed_formats()
         if formats != v.formats {
-            t.common.errorf("test %d, allowedFormats(): got %v, want %v", i, formats, v.formats)
+            t.errorf("test %d, allowedFormats(): got %v, want %v", i, formats, v.formats)
         }
         if formats & FORMAT_PAX > 0 and not maps::equal(pax_hdrs, v.pax_hdrs) and not (pax_hdrs.length() == 0 and v.pax_hdrs.length() == 0) {
-            t.common.errorf("test %d, allowedFormats():\ngot  %v\nwant %s", i, pax_hdrs, v.pax_hdrs)
+            t.errorf("test %d, allowedFormats():\ngot  %v\nwant %s", i, pax_hdrs, v.pax_hdrs)
         }
         if formats != FORMAT_UNKNOWN and err != nil {
-            t.common.errorf("test %d, unexpected error: %v", i, err)
+            t.errorf("test %d, unexpected error: %v", i, err)
         }
         if formats == FORMAT_UNKNOWN and err == nil {
-            t.common.errorf("test %d, got nil-error, want non-nil error", i)
+            t.errorf("test %d, got nil-error, want non-nil error", i)
         }
     }
 }
@@ -609,20 +609,20 @@ export function benchmark(mutable b: &testing::B) {
                             {
                                 let err = tw.write_header(file.hdr)
                                 if err != nil {
-                                    b.common.errorf("unexpected WriteHeader error: %v", err)
+                                    b.errorf("unexpected WriteHeader error: %v", err)
                                 }
                             }
                             {
                                 let (_, err) = tw.write(file.body)
                                 if err != nil {
-                                    b.common.errorf("unexpected Write error: %v", err)
+                                    b.errorf("unexpected Write error: %v", err)
                                 }
                             }
                         }
                         {
                             let err = tw.close()
                             if err != nil {
-                                b.common.errorf("unexpected Close error: %v", err)
+                                b.errorf("unexpected Close error: %v", err)
                             }
                         }
                         i += 1
@@ -651,13 +651,13 @@ export function benchmark(mutable b: &testing::B) {
                         {
                             let (_, err) = tr.next()
                             if err != nil {
-                                b.common.errorf("unexpected Next error: %v", err)
+                                b.errorf("unexpected Next error: %v", err)
                             }
                         }
                         {
                             let (_, err) = io::copy(io::discard, tr)
                             if err != nil {
-                                b.common.errorf("unexpected Copy error : %v", err)
+                                b.errorf("unexpected Copy error : %v", err)
                             }
                         }
                         i += 1
@@ -706,12 +706,12 @@ export function test_file_info_header_use_file_info_names(mutable t: &testing::T
     let info = &FileInfoNames_inner {}
     let (header, err) = file_info_header(info, "")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if header.uname != "Uname" {
-        t.common.fatalf("header.Uname: got %s, want %s", header.uname, "Uname")
+        t.fatalf("header.Uname: got %s, want %s", header.uname, "Uname")
     }
     if header.gname != "Gname" {
-        t.common.fatalf("header.Gname: got %s, want %s", header.gname, "Gname")
+        t.fatalf("header.Gname: got %s, want %s", header.gname, "Gname")
     }
 }

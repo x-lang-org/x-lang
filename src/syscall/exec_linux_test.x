@@ -28,10 +28,11 @@ import testing
 import time
 import unsafe
 
+//go:linkname whoami_newuser syscall.whoamiNEWUSER
 // whoami_newuser returns a command that runs "whoami" with CLONE_NEWUSER,
 // mapping uid and gid 0 to the actual uid and gid of the test.
 function whoami_newuser(mutable t: &testing::T, uid: integer, gid: integer, setgroups: boolean) -> &exec::Cmd {
-    t.common.helper()
+    t.helper()
     testenv::must_have_exec_path(t, "whoami")
     let mutable cmd = testenv::command(t, "whoami")
     cmd.sys_proc_attr = &syscall::SysProcAttr {
@@ -43,6 +44,7 @@ function whoami_newuser(mutable t: &testing::T, uid: integer, gid: integer, setg
     return cmd
 }
 
+//go:linkname test_clone_newuser_and_remap syscall.TestCloneNEWUSERAndRemap
 export function test_clone_newuser_and_remap(mutable t: &testing::T) {
     for setgroups in [false, true] {
         t.run(fmt::sprintf("setgroups=%v", setgroups), function(mutable t: &testing::T) {
@@ -50,35 +52,36 @@ export function test_clone_newuser_and_remap(mutable t: &testing::T) {
             let gid = os::getgid()
             let mutable cmd = whoami_newuser(t, uid, gid, setgroups)
             let (out, err) = cmd.combined_output()
-            t.common.logf("%v: %v", cmd, err)
+            t.logf("%v: %v", cmd, err)
             if uid != 0 and setgroups {
-                t.common.logf("as non-root, expected permission error due to unprivileged gid_map")
+                t.logf("as non-root, expected permission error due to unprivileged gid_map")
                 if not os::is_permission(err) {
                     if err == nil {
-                        t.common.skipf("unexpected success: probably old kernel without security fix?")
+                        t.skipf("unexpected success: probably old kernel without security fix?")
                     }
                     if testenv::syscall_is_not_supported(err) {
-                        t.common.skipf("skipping: CLONE_NEWUSER appears to be unsupported")
+                        t.skipf("skipping: CLONE_NEWUSER appears to be unsupported")
                     }
-                    t.common.fatalf("got non-permission error")
+                    t.fatalf("got non-permission error")
                 }
                 return
             }
             if err != nil {
                 if testenv::syscall_is_not_supported(err) {
-                    t.common.skipf("skipping: CLONE_NEWUSER appears to be unsupported")
+                    t.skipf("skipping: CLONE_NEWUSER appears to be unsupported")
                 }
-                t.common.fatalf("unexpected command failure; output:\n%s", out)
+                t.fatalf("unexpected command failure; output:\n%s", out)
             }
             let sout = strings::trim_space(out as string)
             let want = "root"
             if sout != want {
-                t.common.fatalf("whoami = %q; want %q", out, want)
+                t.fatalf("whoami = %q; want %q", out, want)
             }
         })
     }
 }
 
+//go:linkname test_empty_cred_groups_disable_setgroups syscall.TestEmptyCredGroupsDisableSetgroups
 export function test_empty_cred_groups_disable_setgroups(mutable t: &testing::T) {
     let mutable cmd = whoami_newuser(t, os::getuid(), os::getgid(), false)
     cmd.sys_proc_attr.credential = &syscall::Credential {}
@@ -86,34 +89,35 @@ export function test_empty_cred_groups_disable_setgroups(mutable t: &testing::T)
         let err = cmd.run()
         if err != nil {
             if testenv::syscall_is_not_supported(err) {
-                t.common.skipf("skipping: %v: %v", cmd, err)
+                t.skipf("skipping: %v: %v", cmd, err)
             }
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
 
+//go:linkname test_unshare syscall.TestUnshare
 export function test_unshare(mutable t: &testing::T) {
     let path = "/proc/net/dev"
     {
         let (_, err) = os::stat(path)
         if err != nil {
             if os::is_not_exist(err) {
-                t.common.skip("kernel doesn't support proc filesystem")
+                t.skip("kernel doesn't support proc filesystem")
             }
             if os::is_permission(err) {
-                t.common.skip("unable to test proc filesystem due to permissions")
+                t.skip("unable to test proc filesystem due to permissions")
             }
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (b, mutable err) = os::read_file(path)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let orig = strings::trim_space(b as string)
     if strings::contains(orig, "lo:") and strings::count(orig, ":") == 1 {
-        t.common.skip("not enough network interfaces to test unshare with")
+        t.skip("not enough network interfaces to test unshare with")
     }
     let mutable cmd = testenv::command(t, "cat", path)
     cmd.sys_proc_attr = &syscall::SysProcAttr { unshareflags: syscall::CLONE_NEWNET }
@@ -121,23 +125,24 @@ export function test_unshare(mutable t: &testing::T) {
     (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping due to permission error: %v", err)
+            t.skipf("skipping due to permission error: %v", err)
         }
-        t.common.fatalf("Cmd failed with err %v, output: %s", err, out)
+        t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
     let sout = strings::trim_space(out as string)
     if not strings::contains(sout, "lo:") {
-        t.common.fatalf("Expected lo network interface to exist, got %s", sout)
+        t.fatalf("Expected lo network interface to exist, got %s", sout)
     }
     let orig_lines = strings::split(orig, "\n")
     let lines = strings::split(sout, "\n")
     if lines.length() >= orig_lines.length() {
-        t.common.logf("%s before unshare:\n%s", path, orig)
-        t.common.logf("%s after unshare:\n%s", path, sout)
-        t.common.fatalf("Got %d lines of output, want < %d", lines.length(), orig_lines.length())
+        t.logf("%s before unshare:\n%s", path, orig)
+        t.logf("%s after unshare:\n%s", path, sout)
+        t.fatalf("Got %d lines of output, want < %d", lines.length(), orig_lines.length())
     }
 }
 
+//go:linkname test_group_cleanup syscall.TestGroupCleanup
 export function test_group_cleanup(mutable t: &testing::T) {
     testenv::must_have_exec_path(t, "id")
     let mutable cmd = testenv::command(t, "id")
@@ -145,18 +150,19 @@ export function test_group_cleanup(mutable t: &testing::T) {
     let (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping: %v: %v", cmd, err)
+            t.skipf("skipping: %v: %v", cmd, err)
         }
-        t.common.fatalf("Cmd failed with err %v, output: %s", err, out)
+        t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
     let str_out = strings::trim_space(out as string)
-    t.common.logf("id: %s", str_out)
+    t.logf("id: %s", str_out)
     let expected = "uid=0(root) gid=0(root)"
     if not strings::has_prefix(str_out, expected) {
-        t.common.errorf("expected prefix: %q", expected)
+        t.errorf("expected prefix: %q", expected)
     }
 }
 
+//go:linkname test_group_cleanup_user_namespace syscall.TestGroupCleanupUserNamespace
 export function test_group_cleanup_user_namespace(mutable t: &testing::T) {
     testenv::must_have_exec_path(t, "id")
     let mutable cmd = testenv::command(t, "id")
@@ -171,18 +177,19 @@ export function test_group_cleanup_user_namespace(mutable t: &testing::T) {
     let (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping: %v: %v", cmd, err)
+            t.skipf("skipping: %v: %v", cmd, err)
         }
-        t.common.fatalf("Cmd failed with err %v, output: %s", err, out)
+        t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
     let str_out = strings::trim_space(out as string)
-    t.common.logf("id: %s", str_out)
+    t.logf("id: %s", str_out)
     let expected = "uid=0(root) gid=0(root) groups=0(root)"
     if not strings::has_prefix(str_out, expected) {
-        t.common.errorf("expected prefix: %q", expected)
+        t.errorf("expected prefix: %q", expected)
     }
 }
 
+//go:linkname test_unshare_mount_name_space syscall.TestUnshareMountNameSpace
 // Test for https://go.dev/issue/19661: unshare fails because systemd
 // has forced / to be shared
 export function test_unshare_mount_name_space(mutable t: &testing::T) {
@@ -199,8 +206,8 @@ export function test_unshare_mount_name_space(mutable t: &testing::T) {
         os::exit(0)
     }
     let exe = testenv::executable(t)
-    let d = t.common.temp_dir()
-    t.common.cleanup(function() {
+    let d = t.temp_dir()
+    t.cleanup(function() {
         {
             let (_, err) = os::stat(d)
             if err == nil {
@@ -214,23 +221,24 @@ export function test_unshare_mount_name_space(mutable t: &testing::T) {
     let (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping: could not start process with CLONE_NEWNS: %v", err)
+            t.skipf("skipping: could not start process with CLONE_NEWNS: %v", err)
         }
-        t.common.fatalf("unshare failed: %v\n%s", err, out)
+        t.fatalf("unshare failed: %v\n%s", err, out)
     } else if out.length() != 0 {
         if bytes::has_prefix(out, MOUNT_NOT_SUPPORTED as [byte]) {
-            t.common.skipf("skipping: helper process reported %s", out)
+            t.skipf("skipping: helper process reported %s", out)
         }
-        t.common.fatalf("unexpected output from helper process: %s", out)
+        t.fatalf("unexpected output from helper process: %s", out)
     }
     {
         let err = os::remove(d)
         if err != nil {
-            t.common.errorf("rmdir failed on %v: %v", d, err)
+            t.errorf("rmdir failed on %v: %v", d, err)
         }
     }
 }
 
+//go:linkname test_unshare_mount_name_space_chroot syscall.TestUnshareMountNameSpaceChroot
 // Test for Issue 20103: unshare fails when chroot is used
 export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
     const MOUNT_NOT_SUPPORTED = "mount is not supported: "
@@ -245,13 +253,13 @@ export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
         }
         os::exit(0)
     }
-    let d = t.common.temp_dir()
+    let d = t.temp_dir()
     testenv::must_have_go_build(t)
     if platform::must_link_external(runtime::GOOS, runtime::GOARCH, false) {
-        t.common.skipf("skipping: can't build static binary because %s/%s requires external linking", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping: can't build static binary because %s/%s requires external linking", runtime::GOOS, runtime::GOARCH)
     }
     let x = filepath::join(d, "syscall.test")
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         {
             let (_, err) = os::stat(d)
             if err == nil {
@@ -264,7 +272,7 @@ export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
     {
         let (o, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("%v: %v\n%s", cmd, err, o)
+            t.fatalf("%v: %v\n%s", cmd, err, o)
         }
     }
     cmd = testenv::command(t, "/syscall.test", "-test.run=^TestUnshareMountNameSpaceChroot$", "/")
@@ -273,33 +281,34 @@ export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
     let (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping: could not start process with CLONE_NEWNS and Chroot %q: %v", d, err)
+            t.skipf("skipping: could not start process with CLONE_NEWNS and Chroot %q: %v", d, err)
         }
-        t.common.fatalf("unshare failed: %v\n%s", err, out)
+        t.fatalf("unshare failed: %v\n%s", err, out)
     } else if out.length() != 0 {
         if bytes::has_prefix(out, MOUNT_NOT_SUPPORTED as [byte]) {
-            t.common.skipf("skipping: helper process reported %s", out)
+            t.skipf("skipping: helper process reported %s", out)
         }
-        t.common.fatalf("unexpected output from helper process: %s", out)
+        t.fatalf("unexpected output from helper process: %s", out)
     }
     {
         let err = os::remove(x)
         if err != nil {
-            t.common.errorf("rm failed on %v: %v", x, err)
+            t.errorf("rm failed on %v: %v", x, err)
         }
     }
     {
         let err = os::remove(d)
         if err != nil {
-            t.common.errorf("rmdir failed on %v: %v", d, err)
+            t.errorf("rmdir failed on %v: %v", d, err)
         }
     }
 }
 
+//go:linkname test_unshare_uid_gid_mapping syscall.TestUnshareUidGidMapping
 // Test for Issue 29789: unshare fails when uid/gid mapping is specified
 export function test_unshare_uid_gid_mapping(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("test fails with ASAN beause the ASAN leak checker fails finding memory regions")
+        t.skip("test fails with ASAN beause the ASAN leak checker fails finding memory regions")
     }
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         defer os::exit(0)
@@ -312,7 +321,7 @@ export function test_unshare_uid_gid_mapping(mutable t: &testing::T) {
         }
     }
     if os::getuid() == 0 {
-        t.common.skip("test exercises unprivileged user namespace, fails with privileges")
+        t.skip("test exercises unprivileged user namespace, fails with privileges")
     }
     let exe = testenv::executable(t)
     let mutable cmd = testenv::command(t, exe, "-test.run=^TestUnshareUidGidMapping$")
@@ -326,53 +335,55 @@ export function test_unshare_uid_gid_mapping(mutable t: &testing::T) {
     let (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping: could not start process with CLONE_NEWNS and CLONE_NEWUSER: %v", err)
+            t.skipf("skipping: could not start process with CLONE_NEWNS and CLONE_NEWUSER: %v", err)
         }
-        t.common.fatalf("Cmd failed with err %v, output: %s", err, out)
+        t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
 }
 
+//go:linkname prepare_cgroup_fd syscall.prepareCgroupFD
 function prepare_cgroup_fd(mutable t: &testing::T) -> (integer, string) {
-    t.common.helper()
+    t.helper()
     const O_PATH = 0x200000
     // Requires cgroup v2.
     const PREFIX = "/sys/fs/cgroup"
     let (self_cg, mutable err) = os::read_file("/proc/self/cgroup")
     if err != nil {
         if os::is_not_exist(err) or os::is_permission(err) {
-            t.common.skip(err)
+            t.skip(err)
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if bytes::count(self_cg, "\n" as [byte]) > 1 {
-        t.common.skip("cgroup v2 not available")
+        t.skip("cgroup v2 not available")
     }
     let cg = bytes::trim_prefix(self_cg, "0::" as [byte])
     if cg.length() == self_cg.length() {
-        t.common.skipf("cgroup v2 not available (/proc/self/cgroup contents: %q)", self_cg)
+        t.skipf("cgroup v2 not available (/proc/self/cgroup contents: %q)", self_cg)
     }
     let mutable sub_cgroup: string = ""
     (sub_cgroup, err) = os::mkdir_temp(PREFIX + (bytes::trim_space(cg) as string), "subcg-")
     if err != nil {
         if os::is_not_exist(err) or testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping: %v", err)
+            t.skipf("skipping: %v", err)
         }
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         syscall::rmdir(sub_cgroup)
     })
     let mutable cgroup_fd: integer = 0
     (cgroup_fd, err) = syscall::open(sub_cgroup, O_PATH, 0)
     if err != nil {
-        t.common.fatal(&os::PathError { op: "open", path: sub_cgroup, err: err })
+        t.fatal(&os::PathError { op: "open", path: sub_cgroup, err: err })
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         syscall::close(cgroup_fd)
     })
     return (cgroup_fd, "/" + path::base(sub_cgroup))
 }
 
+//go:linkname test_use_cgroup_fd syscall.TestUseCgroupFD
 export function test_use_cgroup_fd(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (self_cg, err) = os::read_file("/proc/self/cgroup")
@@ -391,15 +402,16 @@ export function test_use_cgroup_fd(mutable t: &testing::T) {
     let (out, err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) and not errors::is(err, syscall::EINVAL) {
-            t.common.skipf("clone3 with CLONE_INTO_CGROUP not available: %v", err)
+            t.skipf("clone3 with CLONE_INTO_CGROUP not available: %v", err)
         }
-        t.common.fatalf("Cmd failed with err %v, output: %s", err, out)
+        t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
     if not bytes::has_suffix(bytes::trim_space(out), suffix as [byte]) {
-        t.common.fatalf("got: %q, want: a line that ends with %q", out, suffix)
+        t.fatalf("got: %q, want: a line that ends with %q", out, suffix)
     }
 }
 
+//go:linkname test_clone_time_namespace syscall.TestCloneTimeNamespace
 export function test_clone_time_namespace(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (timens, err) = os::readlink("/proc/self/ns/time")
@@ -417,22 +429,23 @@ export function test_clone_time_namespace(mutable t: &testing::T) {
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
-            t.common.skipf("skipping, CLONE_NEWTIME not supported: %v", err)
+            t.skipf("skipping, CLONE_NEWTIME not supported: %v", err)
         }
-        t.common.fatalf("Cmd failed with err %v, output: %s", err, out)
+        t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
     let mutable timens: string = ""
     (timens, err) = os::readlink("/proc/self/ns/time")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let parent_time_ns = timens
     let child_time_ns = out as string
     if child_time_ns == parent_time_ns {
-        t.common.fatalf("expected child time namespace to be different from parent time namespace: %s", parent_time_ns)
+        t.fatalf("expected child time namespace to be different from parent time namespace: %s", parent_time_ns)
     }
 }
 
+//go:linkname test_pid_fd_inner syscall.testPidFD
 function test_pid_fd_inner(mutable t: &testing::T, userns: boolean) -> Error {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         time::sleep(time::HOUR)
@@ -455,9 +468,9 @@ function test_pid_fd_inner(mutable t: &testing::T, userns: boolean) -> Error {
         cmd.process.kill()
         cmd.wait()
     }()
-    t.common.log("got pidfd:", pidfd)
+    t.log("got pidfd:", pidfd)
     if pidfd == -1 {
-        t.common.skip("pidfd not supported")
+        t.skip("pidfd not supported")
     }
     defer syscall::close(pidfd)
     let sig = syscall::SIGINT
@@ -465,39 +478,42 @@ function test_pid_fd_inner(mutable t: &testing::T, userns: boolean) -> Error {
         let err = unix::pid_fd_send_signal(pidfd as uintptr, sig)
         if err != nil {
             if err != syscall::EINVAL and testenv::syscall_is_not_supported(err) {
-                t.common.skip("pidfd_send_signal syscall not supported:", err)
+                t.skip("pidfd_send_signal syscall not supported:", err)
             }
-            t.common.fatal("pidfd_send_signal syscall failed:", err)
+            t.fatal("pidfd_send_signal syscall failed:", err)
         }
     }
     let err = cmd.wait()
     if cmd.process_state == nil or (assert_as<syscall::WaitStatus>(cmd.process_state.sys())).signal() != sig {
-        t.common.fatal("unexpected child error:", err)
+        t.fatal("unexpected child error:", err)
     }
     return nil
 }
 
+//go:linkname test_pid_fd syscall.TestPidFD
 export function test_pid_fd(mutable t: &testing::T) {
     {
         let err = test_pid_fd_inner(t, false)
         if err != nil {
-            t.common.fatal("can't start a process:", err)
+            t.fatal("can't start a process:", err)
         }
     }
 }
 
+//go:linkname test_pid_fd_with_user_ns syscall.TestPidFDWithUserNS
 export function test_pid_fd_with_user_ns(mutable t: &testing::T) {
     {
         let err = test_pid_fd_inner(t, true)
         if err != nil {
             if testenv::syscall_is_not_supported(err) {
-                t.common.skip("userns not supported:", err)
+                t.skip("userns not supported:", err)
             }
-            t.common.fatal("can't start a process:", err)
+            t.fatal("can't start a process:", err)
         }
     }
 }
 
+//go:linkname test_pid_fd_clone3 syscall.TestPidFDClone3
 export function test_pid_fd_clone3(mutable t: &testing::T) {
     *syscall::force_clone3 = true
     defer function() {
@@ -507,9 +523,9 @@ export function test_pid_fd_clone3(mutable t: &testing::T) {
         let err = test_pid_fd_inner(t, false)
         if err != nil {
             if testenv::syscall_is_not_supported(err) {
-                t.common.skip("clone3 not supported:", err)
+                t.skip("clone3 not supported:", err)
             }
-            t.common.fatal("can't start a process:", err)
+            t.fatal("can't start a process:", err)
         }
     }
 }
@@ -534,6 +550,7 @@ struct Caps {
     data: [CapData; 2],
 }
 
+//go:linkname get_caps syscall.getCaps
 function get_caps() -> (Caps, Error) {
     let mutable c = Caps {}
     {
@@ -551,18 +568,21 @@ function get_caps() -> (Caps, Error) {
     return (c, nil)
 }
 
+//go:linkname test_ambient_caps syscall.TestAmbientCaps
 export function test_ambient_caps(t: &testing::T) {
     test_ambient_caps_inner(t, false)
 }
 
+//go:linkname test_ambient_caps_userns syscall.TestAmbientCapsUserns
 export function test_ambient_caps_userns(mutable t: &testing::T) {
     let (b, err) = os::read_file("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
     if err == nil and strings::trim_space(b as string) == "1" {
-        t.common.skip("AppArmor restriction for unprivileged user namespaces is enabled")
+        t.skip("AppArmor restriction for unprivileged user namespaces is enabled")
     }
     test_ambient_caps_inner(t, true)
 }
 
+//go:linkname test_ambient_caps_inner syscall.testAmbientCaps
 function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (caps, err) = get_caps()
@@ -581,28 +601,28 @@ function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
         os::exit(0)
     }
     if runtime::GOOS == "android" {
-        t.common.skip("skipping test on android; see Issue 27327")
+        t.skip("skipping test on android; see Issue 27327")
     }
     let (u, mutable err) = user::lookup("nobody")
     if err != nil {
-        t.common.skip("skipping: the nobody user does not exist; see Issue 71644")
+        t.skip("skipping: the nobody user does not exist; see Issue 71644")
     }
     let mutable uid: int64 = 0
     (uid, err) = strconv::parse_int(u.uid, 0, 32)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable gid: int64 = 0
     (gid, err) = strconv::parse_int(u.gid, 0, 32)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable f: &os::File = nil
     (f, err) = os::create_temp("", "gotest")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         f.close()
         os::remove(f.name())
     })
@@ -610,28 +630,28 @@ function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
     let mutable e: &os::File = nil
     (e, err) = os::open(exe)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer e.close()
     {
         let (_, err) = io::copy(f, e)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = f.chmod(0o755)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    let mutable cmd = testenv::command(t, f.name(), "-test.run=^" + t.common.name() + "$")
+    let mutable cmd = testenv::command(t, f.name(), "-test.run=^" + t.name() + "$")
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.stdout = os::stdout
     cmd.stderr = os::stderr
@@ -649,9 +669,9 @@ function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
         let err = cmd.run()
         if err != nil {
             if testenv::syscall_is_not_supported(err) {
-                t.common.skipf("skipping: %v: %v", cmd, err)
+                t.skipf("skipping: %v: %v", cmd, err)
             }
-            t.common.fatal(err.error())
+            t.fatal(err.error())
         }
     }
 }

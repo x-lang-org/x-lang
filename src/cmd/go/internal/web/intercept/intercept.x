@@ -7,7 +7,7 @@ module intercept
 
 import errors
 import net.http
-import net.url
+import net.url as url_pkg
 
 // Interceptor is used to change the host, and maybe the client,
 // for a request to point to a test host.
@@ -48,10 +48,10 @@ export function disable_test_hooks() {
 // test_hooks_enabled is true if interceptors are installed
 export let mutable test_hooks_enabled = false
 
-let mutable test_interceptors: [Interceptor] = nil
+let mutable test_interceptors: [Interceptor]
 
 // url returns the Interceptor to be used for a given URL.
-export function url(u: &url::URL) -> (&Interceptor, boolean) {
+export function url(u: &url_pkg::URL) -> (&Interceptor, boolean) {
     if not test_hooks_enabled {
         return (nil, false)
     }

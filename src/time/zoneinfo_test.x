@@ -12,6 +12,7 @@ import os
 import reflect
 import testing
 import time
+import unsafe as _
 
 function init() {
     if time::zoneinfo_for_testing() != nil {
@@ -19,6 +20,7 @@ function init() {
     }
 }
 
+//go:linkname test_env_var_usage time.TestEnvVarUsage
 export function test_env_var_usage(mutable t: &testing::T) {
     time::reset_zoneinfo_for_testing()
     const TEST_ZONEINFO = "foo.zip"
@@ -29,21 +31,23 @@ export function test_env_var_usage(mutable t: &testing::T) {
     {
         let zoneinfo = time::zoneinfo_for_testing()
         if TEST_ZONEINFO != *zoneinfo {
-            t.common.errorf("zoneinfo does not match env variable: got %q want %q", *zoneinfo, TEST_ZONEINFO)
+            t.errorf("zoneinfo does not match env variable: got %q want %q", *zoneinfo, TEST_ZONEINFO)
         }
     }
 }
 
+//go:linkname test_bad_location_err_msg time.TestBadLocationErrMsg
 export function test_bad_location_err_msg(mutable t: &testing::T) {
     time::reset_zoneinfo_for_testing()
     let loc = "Asia/SomethingNotExist"
     let want = errors::new("unknown time zone " + loc)
     let (_, err) = time::load_location(loc)
     if err.error() != want.error() {
-        t.common.errorf("LoadLocation(%q) error = %v; want %v", loc, err, want)
+        t.errorf("LoadLocation(%q) error = %v; want %v", loc, err, want)
     }
 }
 
+//go:linkname test_load_location_validates_names time.TestLoadLocationValidatesNames
 export function test_load_location_validates_names(mutable t: &testing::T) {
     time::reset_zoneinfo_for_testing()
     const ENV = "ZONEINFO"
@@ -52,20 +56,22 @@ export function test_load_location_validates_names(mutable t: &testing::T) {
     for v in bad {
         let (_, err) = time::load_location(v)
         if err != time::err_location {
-            t.common.errorf("LoadLocation(%q) error = %v; want ErrLocation", v, err)
+            t.errorf("LoadLocation(%q) error = %v; want ErrLocation", v, err)
         }
     }
 }
 
+//go:linkname test_version3 time.TestVersion3
 export function test_version3(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()
     let (_, err) = time::load_location("Asia/Jerusalem")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
+//go:linkname test_first_zone time.TestFirstZone
 // Test that we get the correct results for times before the first
 // transition time. To do this we explicitly check early dates in a
 // couple of specific timezones.
@@ -87,55 +93,58 @@ export function test_first_zone(mutable t: &testing::T) {
     for test in tests {
         let (z, err) = time::load_location(test.zone)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable s = time::unix(test.unix, 0).in(z).format(FORMAT)
         if s != test.want1 {
-            t.common.errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want1)
+            t.errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want1)
         }
         s = time::unix(test.unix + 1, 0).in(z).format(FORMAT)
         if s != test.want2 {
-            t.common.errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want2)
+            t.errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want2)
         }
     }
 }
 
+//go:linkname test_location_names time.TestLocationNames
 export function test_location_names(mutable t: &testing::T) {
     if time::local.string() != "Local" {
-        t.common.errorf("invalid Local location name: got %q want \"Local\"", time::local)
+        t.errorf("invalid Local location name: got %q want \"Local\"", time::local)
     }
     if time::utc.string() != "UTC" {
-        t.common.errorf("invalid UTC location name: got %q want \"UTC\"", time::utc)
+        t.errorf("invalid UTC location name: got %q want \"UTC\"", time::utc)
     }
 }
 
+//go:linkname test_load_location_from_tz_data time.TestLoadLocationFromTZData
 export function test_load_location_from_tz_data(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()
     const LOCATION_NAME = "Asia/Jerusalem"
     let (reference, mutable err) = time::load_location(LOCATION_NAME)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (goroot_source, ok) = time::goroot_zone_source(testenv::goroot(t))
     if not ok {
-        t.common.fatal("Failed to locate tzinfo source in GOROOT.")
+        t.fatal("Failed to locate tzinfo source in GOROOT.")
     }
     let mutable tzinfo: any = any::zero()
     (tzinfo, err) = time::load_tzinfo(LOCATION_NAME, goroot_source)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable sample: &time::Location = nil
     (sample, err) = time::load_location_from_tz_data(LOCATION_NAME, tzinfo)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not reflect::deep_equal(reference, sample) {
-        t.common.errorf("return values of LoadLocationFromTZData and LoadLocation don't match")
+        t.errorf("return values of LoadLocationFromTZData and LoadLocation don't match")
     }
 }
 
+//go:linkname test_early_location time.TestEarlyLocation
 // Issue 30099.
 export function test_early_location(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
@@ -143,32 +152,34 @@ export function test_early_location(mutable t: &testing::T) {
     const LOC_NAME = "America/New_York"
     let (loc, err) = time::load_location(LOC_NAME)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let d = time::date(1900, time::JANUARY, 1, 0, 0, 0, 0, loc)
     let (tz_name, tz_offset) = d.zone()
     {
         let want = "EST"
         if tz_name != want {
-            t.common.errorf("Zone name == %s, want %s", tz_name, want)
+            t.errorf("Zone name == %s, want %s", tz_name, want)
         }
     }
     {
         let want = -18000
         if tz_offset != want {
-            t.common.errorf("Zone offset == %d, want %d", tz_offset, want)
+            t.errorf("Zone offset == %d, want %d", tz_offset, want)
         }
     }
 }
 
+//go:linkname test_malformed_tz_data time.TestMalformedTZData
 export function test_malformed_tz_data(mutable t: &testing::T) {
     let issue29437 = "TZif\x00000000000000000\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0000"
     let (_, err) = time::load_location_from_tz_data("abc", issue29437 as [byte])
     if err == nil {
-        t.common.error("expected error, got none")
+        t.error("expected error, got none")
     }
 }
 
+//go:linkname slim_tests time.slimTests
 let slim_tests: [struct { zone_name: string, file_name: string, date: (&time::Location) -> time::Time, want_name: string, want_offset: integer }] = [struct { zone_name: string, file_name: string, date: (&time::Location) -> time::Time, want_name: string, want_offset: integer } {
     zone_name: "Europe/Berlin",
     file_name: "2020b_Europe_Berlin",
@@ -203,30 +214,32 @@ let slim_tests: [struct { zone_name: string, file_name: string, date: (&time::Lo
     want_offset: 3600,
 }]
 
+//go:linkname test_load_location_from_tz_data_slim time.TestLoadLocationFromTZDataSlim
 export function test_load_location_from_tz_data_slim(mutable t: &testing::T) {
     for test in slim_tests {
         let (tz_data, mutable err) = os::read_file("testdata/" + test.file_name)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         let mutable reference: &time::Location = nil
         (reference, err) = time::load_location_from_tz_data(test.zone_name, tz_data)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             continue
         }
         let d = test.date(reference)
         let (tz_name, tz_offset) = d.zone()
         if tz_name != test.want_name {
-            t.common.errorf("Zone name == %s, want %s", tz_name, test.want_name)
+            t.errorf("Zone name == %s, want %s", tz_name, test.want_name)
         }
         if tz_offset != test.want_offset {
-            t.common.errorf("Zone offset == %d, want %d", tz_offset, test.want_offset)
+            t.errorf("Zone offset == %d, want %d", tz_offset, test.want_offset)
         }
     }
 }
 
+//go:linkname test_tzset time.TestTzset
 export function test_tzset(mutable t: &testing::T) {
     for test in [struct { in_str: string, in_end: int64, in_sec: int64, name: string, off: integer, start: int64, end: int64, is_dst: boolean, ok: boolean } {
         in_str: "",
@@ -341,11 +354,12 @@ export function test_tzset(mutable t: &testing::T) {
     }] {
         let (name, off, start, end, is_dst, ok) = time::tzset(test.in_str, test.in_end, test.in_sec)
         if name != test.name or off != test.off or start != test.start or end != test.end or is_dst != test.is_dst or ok != test.ok {
-            t.common.errorf("tzset(%q, %d, %d) = %q, %d, %d, %d, %t, %t, want %q, %d, %d, %d, %t, %t", test.in_str, test.in_end, test.in_sec, name, off, start, end, is_dst, ok, test.name, test.off, test.start, test.end, test.is_dst, test.ok)
+            t.errorf("tzset(%q, %d, %d) = %q, %d, %d, %d, %t, %t, want %q, %d, %d, %d, %t, %t", test.in_str, test.in_end, test.in_sec, name, off, start, end, is_dst, ok, test.name, test.off, test.start, test.end, test.is_dst, test.ok)
         }
     }
 }
 
+//go:linkname test_tzset_name time.TestTzsetName
 export function test_tzset_name(mutable t: &testing::T) {
     for test in [
         struct { in: string, name: string, out: string, ok: boolean } { in: "", name: "", out: "", ok: false },
@@ -357,11 +371,12 @@ export function test_tzset_name(mutable t: &testing::T) {
     ] {
         let (name, out, ok) = time::tzset_name(test.in)
         if name != test.name or out != test.out or ok != test.ok {
-            t.common.errorf("tzsetName(%q) = %q, %q, %t, want %q, %q, %t", test.in, name, out, ok, test.name, test.out, test.ok)
+            t.errorf("tzsetName(%q) = %q, %q, %t, want %q, %q, %t", test.in, name, out, ok, test.name, test.out, test.ok)
         }
     }
 }
 
+//go:linkname test_tzset_offset time.TestTzsetOffset
 export function test_tzset_offset(mutable t: &testing::T) {
     for test in [struct { in: string, off: integer, out: string, ok: boolean } { in: "", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "X", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "+", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "+08", off: 8 * 60 * 60, out: "", ok: true }, struct { in: string, off: integer, out: string, ok: boolean } {
         in: "-01:02:03",
@@ -371,46 +386,47 @@ export function test_tzset_offset(mutable t: &testing::T) {
     }, struct { in: string, off: integer, out: string, ok: boolean } { in: "01", off: 1 * 60 * 60, out: "", ok: true }, struct { in: string, off: integer, out: string, ok: boolean } { in: "100", off: 100 * 60 * 60, out: "", ok: true }, struct { in: string, off: integer, out: string, ok: boolean } { in: "1000", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "8PDT", off: 8 * 60 * 60, out: "PDT", ok: true }] {
         let (off, out, ok) = time::tzset_offset(test.in)
         if off != test.off or out != test.out or ok != test.ok {
-            t.common.errorf("tzsetName(%q) = %d, %q, %t, want %d, %q, %t", test.in, off, out, ok, test.off, test.out, test.ok)
+            t.errorf("tzsetName(%q) = %d, %q, %t, want %d, %q, %t", test.in, off, out, ok, test.off, test.out, test.ok)
         }
     }
 }
 
+//go:linkname test_tzset_rule time.TestTzsetRule
 export function test_tzset_rule(mutable t: &testing::T) {
     for test in [struct { in: string, r: any, out: string, ok: boolean } { in: "", r: time::Rule {}, out: "", ok: false }, struct { in: string, r: any, out: string, ok: boolean } { in: "X", r: time::Rule {}, out: "", ok: false }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "J10",
-        r: time::Rule { time::rule_julian, 10, 2 * 60 * 60 },
+        r: time::Rule { kind: time::rule_julian, day: 10, time: 2 * 60 * 60 },
         out: "",
         ok: true,
     }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "20",
-        r: time::Rule { time::rule_doy, 20, 2 * 60 * 60 },
+        r: time::Rule { kind: time::rule_doy, day: 20, time: 2 * 60 * 60 },
         out: "",
         ok: true,
     }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "M1.2.3",
-        r: time::Rule { time::rule_month_week_day, 1, 2, 3, 2 * 60 * 60 },
+        r: time::Rule { kind: time::rule_month_week_day, mon: 1, week: 2, day: 3, time: 2 * 60 * 60 },
         out: "",
         ok: true,
     }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "30/03:00:00",
-        r: time::Rule { time::rule_doy, 30, 3 * 60 * 60 },
+        r: time::Rule { kind: time::rule_doy, day: 30, time: 3 * 60 * 60 },
         out: "",
         ok: true,
     }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "M4.5.6/03:00:00",
-        r: time::Rule { time::rule_month_week_day, 4, 5, 6, 3 * 60 * 60 },
+        r: time::Rule { kind: time::rule_month_week_day, mon: 4, week: 5, day: 6, time: 3 * 60 * 60 },
         out: "",
         ok: true,
     }, struct { in: string, r: any, out: string, ok: boolean } { in: "M4.5.7/03:00:00", r: time::Rule {}, out: "", ok: false }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "M4.5.6/-04",
-        r: time::Rule { time::rule_month_week_day, 4, 5, 6, -4 * 60 * 60 },
+        r: time::Rule { kind: time::rule_month_week_day, mon: 4, week: 5, day: 6, time: -4 * 60 * 60 },
         out: "",
         ok: true,
     }] {
         let (r, out, ok) = time::tzset_rule(test.in)
         if r != test.r or out != test.out or ok != test.ok {
-            t.common.errorf("tzsetName(%q) = %#v, %q, %t, want %#v, %q, %t", test.in, r, out, ok, test.r, test.out, test.ok)
+            t.errorf("tzsetName(%q) = %#v, %q, %t, want %#v, %q, %t", test.in, r, out, ok, test.r, test.out, test.ok)
         }
     }
 }

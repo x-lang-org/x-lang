@@ -8,13 +8,15 @@ module runtime_test
 import runtime
 import sync
 import testing
+import unsafe as _
 
-let mutable wg = sync::WaitGroup {}
+let mutable wg: sync::WaitGroup
 
 function init() {
     runtime::netpoll_generic_init()
 }
 
+//go:linkname benchmark_netpoll_break runtime.BenchmarkNetpollBreak
 export function benchmark_netpoll_break(mutable b: &testing::B) {
     b.start_timer()
     {

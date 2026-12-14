@@ -31,7 +31,7 @@ export function test_parse_bool(mutable t: &testing::T) {
     for test in atobtests {
         let (b, e) = parse_bool(test.in)
         if b != test.out or e != test.err {
-            t.common.errorf("ParseBool(%s) = %v, %v, want %v, %v", test.in, b, e, test.out, test.err)
+            t.errorf("ParseBool(%s) = %v, %v, want %v, %v", test.in, b, e, test.out, test.err)
         }
     }
 }
@@ -43,7 +43,7 @@ export function test_format_bool(mutable t: &testing::T) {
         {
             let f = format_bool(b)
             if f != s {
-                t.common.errorf("FormatBool(%v) = %q; want %q", b, f, s)
+                t.errorf("FormatBool(%v) = %q; want %q", b, f, s)
             }
         }
     }
@@ -61,7 +61,7 @@ export function test_append_bool(mutable t: &testing::T) {
     for test in append_bool_tests {
         let b = append_bool(test.in, test.b)
         if not bytes::equal(b, test.out) {
-            t.common.errorf("AppendBool(%q, %v) = %q; want %q", test.in, test.b, b, test.out)
+            t.errorf("AppendBool(%q, %v) = %q; want %q", test.in, test.b, b, test.out)
         }
     }
 }

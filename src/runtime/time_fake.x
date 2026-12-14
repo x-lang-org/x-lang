@@ -16,9 +16,10 @@ import unsafe
 // playground.
 let faketime: int64 = 1257894000000000000
 
-let mutable faketime_state: struct { lock: Mutex, lastfaketime: int64, lastfd: uintptr } = struct { lock: any, lastfaketime: int64, lastfd: uintptr } {}
+//go:linkname faketime_state runtime.faketimeState
+let mutable faketime_state: struct { lock: Mutex, lastfaketime: int64, lastfd: uintptr }
 
-//go:linkname nanotime
+//go:linkname nanotime runtime.nanotime
 //go:nosplit
 function nanotime() -> int64 {
     return faketime
@@ -47,7 +48,7 @@ function write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
         t = faketime
     }
     faketime_state.lastfaketime = t
-    let mutable buf: [byte; 16] = ([byte; 16])::zero()
+    let mutable buf: [byte; 4 + 8 + 4] = ([byte; 16])::zero()
     buf[2] = 'P'
     buf[3] = 'B'
     let tu = t as uint64

@@ -22,7 +22,7 @@ export function test_space(mutable t: &testing::T) {
         let mutable r = 0 as character
         while r <= utf8::MAX_RUNE {
             if is_space(r) != unicode::is_space(r) {
-                t.common.fatalf("white space property disagrees: %#U should be %t", r, unicode::is_space(r))
+                t.fatalf("white space property disagrees: %#U should be %t", r, unicode::is_space(r))
             }
             r += 1
         }
@@ -46,18 +46,18 @@ export function test_scan_byte(mutable t: &testing::T) {
                 {
                     let b = s.bytes()
                     if b.length() != 1 or b[0] != test[i] {
-                        t.common.errorf("#%d: %d: expected %q got %q", n, i, test, b)
+                        t.errorf("#%d: %d: expected %q got %q", n, i, test, b)
                     }
                 }
                 i += 1
             }
         }
         if i != test.length() {
-            t.common.errorf("#%d: termination expected at %d; got %d", n, test.length(), i)
+            t.errorf("#%d: termination expected at %d; got %d", n, test.length(), i)
         }
         let err = s.err()
         if err != nil {
-            t.common.errorf("#%d: %v", n, err)
+            t.errorf("#%d: %v", n, err)
         }
     }
 }
@@ -68,29 +68,31 @@ export function test_scan_rune(mutable t: &testing::T) {
         let buf = strings::new_reader(test)
         let mutable s = new_scanner(buf)
         s.split(scan_runes)
-        let i: integer = 0
+        let mutable i: integer = 0
         let mutable rune_count: integer = 0
-        let expect: character = '\0'
-        for (i, expect) in test {
+        let mutable expect: character = '\0'
+        for (_range_k, _range_v) in test {
+            i = _range_k
+            expect = _range_v
             if not s.scan() {
                 break
             }
             rune_count += 1
             let (got, _) = utf8::decode_rune(s.bytes())
             if got != expect {
-                t.common.errorf("#%d: %d: expected %q got %q", n, i, expect, got)
+                t.errorf("#%d: %d: expected %q got %q", n, i, expect, got)
             }
         }
         if s.scan() {
-            t.common.errorf("#%d: scan ran too long, got %q", n, s.text())
+            t.errorf("#%d: scan ran too long, got %q", n, s.text())
         }
         let test_rune_count = utf8::rune_count_in_string(test)
         if rune_count != test_rune_count {
-            t.common.errorf("#%d: termination expected at %d; got %d", n, test_rune_count, rune_count)
+            t.errorf("#%d: termination expected at %d; got %d", n, test_rune_count, rune_count)
         }
         let err = s.err()
         if err != nil {
-            t.common.errorf("#%d: %v", n, err)
+            t.errorf("#%d: %v", n, err)
         }
     }
 }
@@ -116,20 +118,20 @@ export function test_scan_words(mutable t: &testing::T) {
                 }
                 let got = s.text()
                 if got != words[word_count] {
-                    t.common.errorf("#%d: %d: expected %q got %q", n, word_count, words[word_count], got)
+                    t.errorf("#%d: %d: expected %q got %q", n, word_count, words[word_count], got)
                 }
                 word_count += 1
             }
         }
         if s.scan() {
-            t.common.errorf("#%d: scan ran too long, got %q", n, s.text())
+            t.errorf("#%d: scan ran too long, got %q", n, s.text())
         }
         if word_count != words.length() {
-            t.common.errorf("#%d: termination expected at %d; got %d", n, words.length(), word_count)
+            t.errorf("#%d: termination expected at %d; got %d", n, words.length(), word_count)
         }
         let err = s.err()
         if err != nil {
-            t.common.errorf("#%d: %v", n, err)
+            t.errorf("#%d: %v", n, err)
         }
     }
 }
@@ -211,14 +213,14 @@ export function test_scan_long_lines(mutable t: &testing::T) {
             }
             let line = tmp.string()
             if s.text() != line {
-                t.common.errorf("%d: bad line: %d %d\n%.100q\n%.100q\n", line_num, s.bytes().length(), line.length(), s.text(), line)
+                t.errorf("%d: bad line: %d %d\n%.100q\n%.100q\n", line_num, s.bytes().length(), line.length(), s.text(), line)
             }
             line_num += 1
         }
     }
     let err = s.err()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -254,14 +256,14 @@ export function test_scan_line_too_long(mutable t: &testing::T) {
             }
             let line = tmp.bytes()
             if not bytes::equal(s.bytes(), line) {
-                t.common.errorf("%d: bad line: %d %d\n%.100q\n%.100q\n", line_num, s.bytes().length(), line.length(), s.bytes(), line)
+                t.errorf("%d: bad line: %d %d\n%.100q\n%.100q\n", line_num, s.bytes().length(), line.length(), s.bytes(), line)
             }
             line_num += 1
         }
     }
     let err = s.err()
     if err != err_too_long {
-        t.common.fatalf("expected ErrTooLong; got %s", err)
+        t.fatalf("expected ErrTooLong; got %s", err)
     }
 }
 
@@ -275,14 +277,14 @@ function test_no_newline(text: string, lines: [string], mutable t: &testing::T) 
         while s.scan() {
             let line = lines[line_num]
             if s.text() != line {
-                t.common.errorf("%d: bad line: %d %d\n%.100q\n%.100q\n", line_num, s.bytes().length(), line.length(), s.bytes(), line)
+                t.errorf("%d: bad line: %d %d\n%.100q\n%.100q\n", line_num, s.bytes().length(), line.length(), s.bytes(), line)
             }
             line_num += 1
         }
     }
     let err = s.err()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -340,17 +342,17 @@ export function test_split_error(mutable t: &testing::T) {
         i = 0
         while s.scan() {
             if s.bytes().length() != 1 or TEXT[i] != s.bytes()[0] {
-                t.common.errorf("#%d: expected %q got %q", i, TEXT[i], s.bytes()[0])
+                t.errorf("#%d: expected %q got %q", i, TEXT[i], s.bytes()[0])
             }
             i += 1
         }
     }
     if i != OK_COUNT {
-        t.common.errorf("unexpected termination; expected %d tokens got %d", OK_COUNT, i)
+        t.errorf("unexpected termination; expected %d tokens got %d", OK_COUNT, i)
     }
     let err = s.err()
     if err != test_error {
-        t.common.fatalf("expected %q got %v", test_error, err)
+        t.fatalf("expected %q got %v", test_error, err)
     }
 }
 
@@ -364,7 +366,7 @@ export function test_err_at_eof(mutable t: &testing::T) {
         (advance, token, err) = scan_words(data, at_eof)
         if token.length() > 1 {
             if s.err_or_eof() != io::eof {
-                t.common.fatal("not testing EOF")
+                t.fatal("not testing EOF")
             }
             err = test_error
         }
@@ -374,7 +376,7 @@ export function test_err_at_eof(mutable t: &testing::T) {
     while s.scan() {
     }
     if s.err() != test_error {
-        t.common.fatal("wrong error:", s.err())
+        t.fatal("wrong error:", s.err())
     }
 }
 
@@ -388,11 +390,11 @@ export function (AlwaysError).read(p: [byte]) -> (integer, Error) {
 export function test_non_eof_with_empty_read(mutable t: &testing::T) {
     let mutable scanner = new_scanner(AlwaysError {})
     while scanner.scan() {
-        t.common.fatal("read should fail")
+        t.fatal("read should fail")
     }
     let err = scanner.err()
     if err != io::err_unexpected_eof {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
 }
 
@@ -406,11 +408,11 @@ export function (EndlessZeros).read(p: [byte]) -> (integer, Error) {
 export function test_bad_reader(mutable t: &testing::T) {
     let mutable scanner = new_scanner(EndlessZeros {})
     while scanner.scan() {
-        t.common.fatal("read should fail")
+        t.fatal("read should fail")
     }
     let err = scanner.err()
     if err != io::err_no_progress {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
 }
 
@@ -421,12 +423,12 @@ export function test_scan_words_excessive_white_space(mutable t: &testing::T) {
     scanner.max_token_size(SMALL_MAX_TOKEN_SIZE)
     scanner.split(scan_words)
     if not scanner.scan() {
-        t.common.fatalf("scan failed: %v", scanner.err())
+        t.fatalf("scan failed: %v", scanner.err())
     }
     {
         let token = scanner.text()
         if token != WORD {
-            t.common.fatalf("unexpected token: %v", token)
+            t.fatalf("unexpected token: %v", token)
         }
     }
 }
@@ -452,21 +454,21 @@ function test_empty_tokens_inner(mutable t: &testing::T, text: string, values: [
         i = 0
         while s.scan() {
             if i >= values.length() {
-                t.common.fatalf("got %d fields, expected %d", i + 1, values.length())
+                t.fatalf("got %d fields, expected %d", i + 1, values.length())
             }
             if s.text() != values[i] {
-                t.common.errorf("%d: expected %q got %q", i, values[i], s.text())
+                t.errorf("%d: expected %q got %q", i, values[i], s.text())
             }
             i += 1
         }
     }
     if i != values.length() {
-        t.common.fatalf("got %d fields, expected %d", i, values.length())
+        t.fatalf("got %d fields, expected %d", i, values.length())
     }
     {
         let err = s.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -492,7 +494,7 @@ export function test_dont_loop_forever(mutable t: &testing::T) {
     defer function() {
         let err = recover()
         if err == nil {
-            t.common.fatal("should have panicked")
+            t.fatal("should have panicked")
         }
         {
             let (msg, ok) = try_as<string>(err)
@@ -505,13 +507,13 @@ export function test_dont_loop_forever(mutable t: &testing::T) {
         let mutable count = 0
         while s.scan() {
             if count > 1000 {
-                t.common.fatal("looping")
+                t.fatal("looping")
             }
             count += 1
         }
     }
     if s.err() != nil {
-        t.common.fatal("after scan:", s.err())
+        t.fatal("after scan:", s.err())
     }
 }
 
@@ -521,13 +523,13 @@ export function test_blank_lines(mutable t: &testing::T) {
         let mutable count = 0
         while s.scan() {
             if count > 2000 {
-                t.common.fatal("looping")
+                t.fatal("looping")
             }
             count += 1
         }
     }
     if s.err() != nil {
-        t.common.fatal("after scan:", s.err())
+        t.fatal("after scan:", s.err())
     }
 }
 
@@ -549,10 +551,10 @@ export function test_empty_lines_ok(mutable t: &testing::T) {
     while s.scan() {
     }
     if s.err() != nil {
-        t.common.fatal("after scan:", s.err())
+        t.fatal("after scan:", s.err())
     }
     if c != 0 {
-        t.common.fatalf("stopped with %d left to process", c)
+        t.fatalf("stopped with %d left to process", c)
     }
 }
 
@@ -564,11 +566,11 @@ export function test_huge_buffer(mutable t: &testing::T) {
     while s.scan() {
         let token = s.text()
         if token != text {
-            t.common.errorf("scan got incorrect token of length %d", token.length())
+            t.errorf("scan got incorrect token of length %d", token.length())
         }
     }
     if s.err() != nil {
-        t.common.fatal("after scan:", s.err())
+        t.fatal("after scan:", s.err())
     }
 }
 
@@ -605,7 +607,7 @@ export function test_negative_eof_reader(mutable t: &testing::T) {
     while scanner.scan() {
         c += 1
         if c > 1 {
-            t.common.error("read too many lines")
+            t.error("read too many lines")
             break
         }
     }
@@ -613,7 +615,7 @@ export function test_negative_eof_reader(mutable t: &testing::T) {
         let got = scanner.err()
         let want = err_bad_read_count
         if got != want {
-            t.common.errorf("scanner.Err: got %v, want %v", got, want)
+            t.errorf("scanner.Err: got %v, want %v", got, want)
         }
     }
 }
@@ -636,7 +638,7 @@ export function test_large_reader(mutable t: &testing::T) {
         let got = scanner.err()
         let want = err_bad_read_count
         if got != want {
-            t.common.errorf("scanner.Err: got %v, want %v", got, want)
+            t.errorf("scanner.Err: got %v, want %v", got, want)
         }
     }
 }

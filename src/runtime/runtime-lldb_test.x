@@ -12,38 +12,41 @@ import path.filepath
 import runtime
 import strings
 import testing
+import unsafe as _
 
-let mutable lldb_path: string = ""
+//go:linkname lldb_path runtime.lldbPath
+let mutable lldb_path: string
 
+//go:linkname check_lldb_python runtime.checkLldbPython
 function check_lldb_python(mutable t: &testing::T) {
     let mutable cmd = exec::command("lldb", "-P")
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.skipf("skipping due to issue running lldb: %v\n%s", err, out)
+        t.skipf("skipping due to issue running lldb: %v\n%s", err, out)
     }
     lldb_path = strings::trim_space(out as string)
     cmd = exec::command("/usr/bin/python2.7", "-c", "import sys;sys.path.append(sys.argv[1]);import lldb; print('go lldb python support')", lldb_path)
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.skipf("skipping due to issue running python: %v\n%s", err, out)
+        t.skipf("skipping due to issue running python: %v\n%s", err, out)
     }
     if out as string != "go lldb python support\n" {
-        t.common.skipf("skipping due to lack of python lldb support: %s", out)
+        t.skipf("skipping due to lack of python lldb support: %s", out)
     }
     if runtime::GOOS == "darwin" {
         cmd = exec::command("/usr/sbin/DevToolsSecurity", "-status")
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.skipf("DevToolsSecurity failed: %v", err)
+            t.skipf("DevToolsSecurity failed: %v", err)
         } else if not strings::contains(out as string, "enabled") {
-            t.common.skip(out as string)
+            t.skip(out as string)
         }
         cmd = exec::command("/usr/bin/groups")
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.skipf("groups failed: %v", err)
+            t.skipf("groups failed: %v", err)
         } else if not strings::contains(out as string, "_developer") {
-            t.common.skip("Not in _developer group")
+            t.skip("Not in _developer group")
         }
     }
 }
@@ -54,20 +57,21 @@ const LLDB_SCRIPT_SOURCE = "\nimport sys\nsys.path.append(sys.argv[1])\nimport l
 
 const EXPECTED_LLDB_OUTPUT = "Created target\nCreated breakpoint\nProcess launched\nHit breakpoint\nStopped at main.go:10\nStopped in main.main\nintvar = 42\n"
 
+//go:linkname test_lldb_python runtime.TestLldbPython
 export function test_lldb_python(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::skip_flaky(t, 31188)
     check_lldb_python(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let mutable src = filepath::join(dir, "main.go")
     let mutable err = os::write_file(src, LLDB_HELLO_SOURCE as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("failed to create src file: %v", err)
+        t.fatalf("failed to create src file: %v", err)
     }
     let mod = filepath::join(dir, "go.mod")
     err = os::write_file(mod, "module lldbtest" as [byte], 0o644)
     if err != nil {
-        t.common.fatalf("failed to create mod file: %v", err)
+        t.fatalf("failed to create mod file: %v", err)
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-gcflags=all=-N -l", "-ldflags=-compressdwarf=false", "-o", "a.exe")
     cmd.dir = dir
@@ -75,20 +79,20 @@ export function test_lldb_python(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("building source %v\n%s", err, out)
+        t.fatalf("building source %v\n%s", err, out)
     }
     src = filepath::join(dir, "script.py")
     err = os::write_file(src, LLDB_SCRIPT_SOURCE as [byte], 0o755)
     if err != nil {
-        t.common.fatalf("failed to create script: %v", err)
+        t.fatalf("failed to create script: %v", err)
     }
     cmd = exec::command("/usr/bin/python2.7", "script.py", lldb_path)
     cmd.dir = dir
     let (got, _) = cmd.combined_output()
     if got as string != EXPECTED_LLDB_OUTPUT {
         if strings::contains(got as string, "Timeout launching") {
-            t.common.skip("Timeout launching")
+            t.skip("Timeout launching")
         }
-        t.common.fatalf("Unexpected lldb output:\n%s", got)
+        t.fatalf("Unexpected lldb output:\n%s", got)
     }
 }

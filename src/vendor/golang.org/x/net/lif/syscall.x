@@ -9,7 +9,7 @@ module lif
 import syscall
 import unsafe
 
-let mutable proc_ioctl: uintptr = 0
+let mutable proc_ioctl: uintptr
 
 extern function sysvicall6(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, syscall::Errno)
 
@@ -20,3 +20,6 @@ function ioctl(s: uintptr, ioc: uintptr, arg: unsafe::Pointer) -> Error {
     }
     return nil
 }
+
+//go:cgo_import_dynamic libc_ioctl ioctl "libc.so"
+//go:linkname proc_ioctl libc_ioctl

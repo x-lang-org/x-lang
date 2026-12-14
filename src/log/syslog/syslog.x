@@ -103,8 +103,8 @@ export struct Writer {
 // return a type that satisfies this interface and simply calls the C
 // library syslog function.
 interface ServerConn {
-    function write_string(p: Priority, hostname: string, tag: string, s: string, nl: string) -> Error
-    function close() -> Error
+    private function write_string(p: Priority, hostname: string, tag: string, s: string, nl: string) -> Error
+    private function close() -> Error
 }
 
 struct NetConn {

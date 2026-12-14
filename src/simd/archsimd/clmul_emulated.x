@@ -54,7 +54,7 @@ function (x: Uint64x2).carryless_multiply(y: Uint64x2) -> Uint64x2 {
     let y2 = y.and(m2)
     let y3 = y.and(m3)
     let y4 = y.and(m4)
-    let mutable z: Uint64x2 = any::zero()
+    let mutable z = Uint64x2 {}
     z = x0.mwl(y0).xor(x1.mwl(y4)).xor(x4.mwl(y1)).xor(x2.mwl(y3)).xor(x3.mwl(y2)).and(m0)
     z = x3.mwl(y3).xor(x2.mwl(y4)).xor(x4.mwl(y2)).xor(x0.mwl(y1)).xor(x1.mwl(y0)).and(m1).or(z)
     z = x1.mwl(y1).xor(x3.mwl(y4)).xor(x4.mwl(y3)).xor(x0.mwl(y2)).xor(x2.mwl(y0)).and(m2).or(z)

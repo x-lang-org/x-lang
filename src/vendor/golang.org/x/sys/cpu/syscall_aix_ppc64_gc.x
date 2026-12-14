@@ -14,10 +14,11 @@ import unsafe
 
 type SyscallFunc = uintptr
 
-let mutable libc_getsystemcfg: SyscallFunc = 0
+let mutable libc_getsystemcfg: SyscallFunc
 
 alias Errno = syscall::Errno
 
+//go:linkname raw_syscall6 golang.org/x/sys/cpu.rawSyscall6
 // Implemented in runtime/syscall_aix.go.
 extern function raw_syscall6(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
@@ -29,3 +30,6 @@ function callgetsystemcfg(label: integer) -> (uintptr, Errno) {
     (r1, _, e1) = syscall6((&libc_getsystemcfg) as unsafe::Pointer as uintptr, 1, label as uintptr, 0, 0, 0, 0, 0)
     return (r1, e1)
 }
+
+//go:cgo_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
+//go:linkname libc_getsystemcfg libc_getsystemcfg

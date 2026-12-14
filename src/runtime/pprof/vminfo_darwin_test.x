@@ -17,7 +17,9 @@ import strconv
 import strings
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_vm_info runtime/pprof.TestVMInfo
 export function test_vm_info(mutable t: &testing::T) {
     let mutable begin: uint64 = 0
     let mutable end: uint64 = 0
@@ -35,35 +37,35 @@ export function test_vm_info(mutable t: &testing::T) {
     })
     let (lo, hi, err) = use_vm_map_with_retry(t)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = begin
         let want = lo
         if got != want {
-            t.common.errorf("got %x, want %x", got, want)
+            t.errorf("got %x, want %x", got, want)
         }
     }
     {
         let got = end
         let want = hi
         if got != want {
-            t.common.errorf("got %x, want %x", got, want)
+            t.errorf("got %x, want %x", got, want)
         }
     }
     {
         let got = offset
         let want = 0 as uint64
         if got != want {
-            t.common.errorf("got %x, want %x", got, want)
+            t.errorf("got %x, want %x", got, want)
         }
     }
     if not strings::has_suffix(filename, "pprof.test") {
-        t.common.errorf("got %s, want pprof.test", filename)
+        t.errorf("got %s, want pprof.test", filename)
     }
     let addr = abi::func_pcabi_internal(test_vm_info) as uint64
     if addr < lo or addr > hi {
-        t.common.errorf("%x..%x does not contain function %p (%x)", lo, hi, test_vm_info, addr)
+        t.errorf("%x..%x does not contain function %p (%x)", lo, hi, test_vm_info, addr)
     }
 }
 
@@ -73,6 +75,7 @@ struct Mapping {
     err: Error,
 }
 
+//go:linkname use_vm_map_with_retry runtime/pprof.useVMMapWithRetry
 function use_vm_map_with_retry(mutable t: &testing::T) -> (uint64, uint64, Error) {
     let mutable hi: uint64 = 0
     let mutable lo: uint64 = 0
@@ -90,7 +93,7 @@ function use_vm_map_with_retry(mutable t: &testing::T) -> (uint64, uint64, Error
                 ch.send(Mapping { hi: 0, lo: 0, err: err })
                 return
             }
-            t.common.logf("retrying vmmap after error: %v", err)
+            t.logf("retrying vmmap after error: %v", err)
         }
     }() }
     wait race {
@@ -98,12 +101,13 @@ function use_vm_map_with_retry(mutable t: &testing::T) -> (uint64, uint64, Error
             return (m.hi, m.lo, m.err)
         }
         time::after(time::MINUTE).receive() => {
-            t.common.skip("vmmap taking too long")
+            t.skip("vmmap taking too long")
         }
     }
     return (0, 0, fmt::errorf("unreachable"))
 }
 
+//go:linkname use_vm_map runtime/pprof.useVMMap
 function use_vm_map(mutable t: &testing::T) -> (uint64, uint64, boolean, Error) {
     let mutable hi: uint64 = 0
     let mutable lo: uint64 = 0
@@ -114,18 +118,18 @@ function use_vm_map(mutable t: &testing::T) -> (uint64, uint64, boolean, Error) 
     let mutable cmd = testenv::command(t, "vmmap", pid)
     let (out, cmd_err) = cmd.output()
     if cmd_err != nil {
-        t.common.logf("vmmap output: %s", out)
+        t.logf("vmmap output: %s", out)
         {
             let (ee, ok) = try_as<&exec::ExitError>(cmd_err)
             if ok and ee.stderr.length() > 0 {
-                t.common.logf("%v: %v\n%s", cmd, cmd_err, ee.stderr)
+                t.logf("%v: %v\n%s", cmd, cmd_err, ee.stderr)
                 if testing::short() and (strings::contains(ee.stderr as string, "No process corpse slots currently available, waiting to get one") or strings::contains(ee.stderr as string, "Failed to generate corpse from the process")) {
-                    t.common.skipf("Skipping knwn flake in short test mode")
+                    t.skipf("Skipping knwn flake in short test mode")
                 }
                 retryable = bytes::contains(ee.stderr, "resource shortage" as [byte])
             }
         }
-        t.common.logf("%v: %v\n", cmd, cmd_err)
+        t.logf("%v: %v\n", cmd, cmd_err)
         if retryable {
             return (0, 0, true, cmd_err)
         }
@@ -135,12 +139,13 @@ function use_vm_map(mutable t: &testing::T) -> (uint64, uint64, boolean, Error) 
         if cmd_err != nil {
             return (0, 0, false, fmt::errorf("failed to parse vmmap output, vmmap reported an error: %v", err))
         }
-        t.common.logf("vmmap output: %s", out)
+        t.logf("vmmap output: %s", out)
         return (0, 0, false, fmt::errorf("failed to parse vmmap output, vmmap did not report an error: %v", err))
     }
     return (hi, lo, false, nil)
 }
 
+//go:linkname parse_vmmap runtime/pprof.parseVmmap
 // parse_vmmap parses the output of vmmap and calls addMapping for the first r-x TEXT segment in the output.
 function parse_vmmap(data: [byte]) -> (uint64, uint64, Error) {
     let banner = "==== Non-writable regions for process"

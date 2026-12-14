@@ -4507,12 +4507,12 @@ export function test_open(mutable t: &testing::T) {
             (f, err) = open(tt.file)
         }
         if err != nil {
-            t.common.errorf("cannot open file %s: %v", tt.file, err)
+            t.errorf("cannot open file %s: %v", tt.file, err)
             continue
         }
         defer f.close()
         if f.file_header != tt.hdr {
-            t.common.errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.file, f.file_header, tt.hdr)
+            t.errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.file, f.file_header, tt.hdr)
             continue
         }
         for (i, s) in f.sections {
@@ -4521,7 +4521,7 @@ export function test_open(mutable t: &testing::T) {
             }
             let sh = tt.sections[i]
             if s.section_header != sh {
-                t.common.errorf("open %s, section %d:\n\thave %#v\n\twant %#v\n", tt.file, i, s.section_header, sh)
+                t.errorf("open %s, section %d:\n\thave %#v\n\twant %#v\n", tt.file, i, s.section_header, sh)
             }
         }
         for (i, p) in f.progs {
@@ -4530,43 +4530,43 @@ export function test_open(mutable t: &testing::T) {
             }
             let ph = tt.progs[i]
             if p.prog_header != ph {
-                t.common.errorf("open %s, program %d:\n\thave %#v\n\twant %#v\n", tt.file, i, p.prog_header, ph)
+                t.errorf("open %s, program %d:\n\thave %#v\n\twant %#v\n", tt.file, i, p.prog_header, ph)
             }
         }
         let mutable tn = tt.sections.length()
         let mutable fn = f.sections.length()
         if tn != fn {
-            t.common.errorf("open %s: len(Sections) = %d, want %d", tt.file, fn, tn)
+            t.errorf("open %s: len(Sections) = %d, want %d", tt.file, fn, tn)
         }
         tn = tt.progs.length()
         fn = f.progs.length()
         if tn != fn {
-            t.common.errorf("open %s: len(Progs) = %d, want %d", tt.file, fn, tn)
+            t.errorf("open %s: len(Progs) = %d, want %d", tt.file, fn, tn)
         }
         let tl = tt.needed
         let mutable fl: [string] = nil
         (fl, err) = f.imported_libraries()
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         if not reflect::deep_equal(tl, fl) {
-            t.common.errorf("open %s: DT_NEEDED = %v, want %v", tt.file, tl, fl)
+            t.errorf("open %s: DT_NEEDED = %v, want %v", tt.file, tl, fl)
         }
         let mutable symbols: [Symbol] = nil
         (symbols, err) = f.symbols()
         if tt.symbols == nil {
             if not errors::is(err, err_no_symbols) {
-                t.common.errorf("open %s: Symbols() expected ErrNoSymbols, have nil", tt.file)
+                t.errorf("open %s: Symbols() expected ErrNoSymbols, have nil", tt.file)
             }
             if symbols != nil {
-                t.common.errorf("open %s: Symbols() expected no symbols, have %v", tt.file, symbols)
+                t.errorf("open %s: Symbols() expected no symbols, have %v", tt.file, symbols)
             }
         } else {
             if err != nil {
-                t.common.errorf("open %s: Symbols() unexpected error %v", tt.file, err)
+                t.errorf("open %s: Symbols() unexpected error %v", tt.file, err)
             }
             if not slices::equal(symbols, tt.symbols) {
-                t.common.errorf("open %s: Symbols() = %v, want %v", tt.file, symbols, tt.symbols)
+                t.errorf("open %s: Symbols() = %v, want %v", tt.file, symbols, tt.symbols)
             }
         }
     }
@@ -4614,7 +4614,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x6 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x6]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc441-x86.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x6 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc441-x86.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4627,7 +4627,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x5 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x5]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc424-x86-64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x5 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc424-x86-64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4640,7 +4640,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x6 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x6]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc482-aarch64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x6 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc482-aarch64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4653,7 +4653,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x24 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x24]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc492-arm.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x24 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc492-arm.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4666,7 +4666,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x28 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x28]] }] }, RelocationTest { file: "testdata/go-relocation-test-clang-arm.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x28 }] }] }, RelocationTest { file: "testdata/go-relocation-test-clang-arm.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4679,7 +4679,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_LOWPC, val: 0x0 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x30 as int64, class: dwarf::CLASS_CONSTANT }
     ],
-}, pc_ranges: [[0x0, 0x30]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc5-ppc.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x30 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc5-ppc.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4692,7 +4692,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x44 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x44]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc482-ppc64le.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x44 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc482-ppc64le.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4705,7 +4705,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x24 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x24]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc492-mips64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x24 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc492-mips64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4718,7 +4718,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x64 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x64]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc531-s390x.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x64 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc531-s390x.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4731,7 +4731,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x3a as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x3a]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc620-sparc64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x3a }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc620-sparc64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4744,7 +4744,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x2c as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x2c]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc492-mipsle.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x2c }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc492-mipsle.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4757,7 +4757,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x58 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x58]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc540-mips.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x58 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc540-mips.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4770,7 +4770,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x5c as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x5c]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc493-mips64le.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x5c }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc493-mips64le.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4783,7 +4783,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x64 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x64]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc720-riscv64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x64 }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc720-riscv64.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4796,7 +4796,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 0x2c as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x0, 0x2c]] }] }, RelocationTest { file: "testdata/go-relocation-test-clang-x86.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x0, 0x2c }] }] }, RelocationTest { file: "testdata/go-relocation-test-clang-x86.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4816,7 +4816,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_DECL_FILE, val: 7 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_DECL_LINE, val: 236 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_TYPE, val: 0xb7f as dwarf::Offset, class: dwarf::CLASS_REFERENCE },
-        dwarf::Field { attr: dwarf::ATTR_DATA_MEMBER_LOC, val: [0x23, 0x0], class: dwarf::CLASS_EXPR_LOC }
+        dwarf::Field { attr: dwarf::ATTR_DATA_MEMBER_LOC, val: ([byte]) { 0x23, 0x0 }, class: dwarf::CLASS_EXPR_LOC }
     ],
 } }, RelocationTestEntry { entry_number: 204, entry: &dwarf::Entry {
     offset: 0xc70,
@@ -4827,7 +4827,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_DECL_FILE, val: 7 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_DECL_LINE, val: 237 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_TYPE, val: 0xb7f as dwarf::Offset, class: dwarf::CLASS_REFERENCE },
-        dwarf::Field { attr: dwarf::ATTR_DATA_MEMBER_LOC, val: [0x23, 0x10], class: dwarf::CLASS_EXPR_LOC }
+        dwarf::Field { attr: dwarf::ATTR_DATA_MEMBER_LOC, val: ([byte]) { 0x23, 0x10 }, class: dwarf::CLASS_EXPR_LOC }
     ],
 } }] }, RelocationTest { file: "testdata/go-relocation-test-gcc930-ranges-no-rela-x86-64", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
@@ -4842,7 +4842,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_LOWPC, val: 0 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x765, 0x777], [0x7e1, 0x7ec]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc930-ranges-with-rela-x86-64", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x765, 0x777 }, ([uint64; 2]) { 0x7e1, 0x7ec }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc930-ranges-with-rela-x86-64", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xb,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4855,7 +4855,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_LOWPC, val: 0 as uint64, class: dwarf::CLASS_ADDRESS },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0x765, 0x777], [0x7e1, 0x7ec]] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc133-ppc.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
+}, pc_ranges: [([uint64; 2]) { 0x765, 0x777 }, ([uint64; 2]) { 0x7e1, 0x7ec }] }] }, RelocationTest { file: "testdata/go-relocation-test-gcc133-ppc.obj", entries: [RelocationTestEntry { entry: &dwarf::Entry {
     offset: 0xc,
     tag: dwarf::TAG_COMPILE_UNIT,
     children: true,
@@ -4868,7 +4868,7 @@ let relocation_tests: [RelocationTest] = [RelocationTest { file: "testdata/go-re
         dwarf::Field { attr: dwarf::ATTR_HIGHPC, val: 68 as int64, class: dwarf::CLASS_CONSTANT },
         dwarf::Field { attr: dwarf::ATTR_STMT_LIST, val: 0 as int64, class: dwarf::CLASS_LINE_PTR }
     ],
-}, pc_ranges: [[0, 0x44]] }] }]
+}, pc_ranges: [([uint64; 2]) { 0, 0x44 }] }] }]
 
 export function test_dwarf_relocations(mutable t: &testing::T) {
     for test in relocation_tests {
@@ -4876,41 +4876,41 @@ export function test_dwarf_relocations(mutable t: &testing::T) {
             t.parallel()
             let (mutable f, mutable err) = open(test.file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable dwarf: &dwarf::Data = nil
             (dwarf, err) = f.dwarf()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable reader = dwarf.reader()
             let mutable idx = 0
             for test_entry in test.entries {
                 if test_entry.entry_number < idx {
-                    t.common.fatalf("internal test error: %d < %d", test_entry.entry_number, idx)
+                    t.fatalf("internal test error: %d < %d", test_entry.entry_number, idx)
                 }
                 while idx < test_entry.entry_number {
                     let (entry, err) = reader.next()
                     if entry == nil or err != nil {
-                        t.common.fatalf("Failed to skip to entry %d: %v", test_entry.entry_number, err)
+                        t.fatalf("Failed to skip to entry %d: %v", test_entry.entry_number, err)
                     }
                     idx += 1
                 }
                 let (entry, mutable err) = reader.next()
                 idx += 1
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if not reflect::deep_equal(test_entry.entry, entry) {
-                    t.common.errorf("entry %d mismatch: got:%#v want:%#v", test_entry.entry_number, entry, test_entry.entry)
+                    t.errorf("entry %d mismatch: got:%#v want:%#v", test_entry.entry_number, entry, test_entry.entry)
                 }
                 let mutable pc_ranges: [[uint64; 2]] = nil
                 (pc_ranges, err) = dwarf.ranges(entry)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 if not reflect::deep_equal(test_entry.pc_ranges, pc_ranges) {
-                    t.common.errorf("entry %d: PC range mismatch: got:%#v want:%#v", test_entry.entry_number, pc_ranges, test_entry.pc_ranges)
+                    t.errorf("entry %d: PC range mismatch: got:%#v want:%#v", test_entry.entry_number, pc_ranges, test_entry.pc_ranges)
                 }
             }
         })
@@ -4920,19 +4920,19 @@ export function test_dwarf_relocations(mutable t: &testing::T) {
 export function test_compressed_dwarf(mutable t: &testing::T) {
     let (mutable f, mutable err) = open("testdata/zdebug-test-gcc484-x86-64.obj")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable dwarf: &dwarf::Data = nil
     (dwarf, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable reader = dwarf.reader()
     let mutable n = 0
     loop {
         let (entry, err) = reader.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if entry == nil {
             break
@@ -4940,14 +4940,14 @@ export function test_compressed_dwarf(mutable t: &testing::T) {
         n += 1
     }
     if n != 18 {
-        t.common.fatalf("want %d DWARF entries, got %d", 18, n)
+        t.fatalf("want %d DWARF entries, got %d", 18, n)
     }
 }
 
 export function test_compressed_section(mutable t: &testing::T) {
     let (mutable f, mutable err) = open("testdata/compressed-64.obj")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable sec = f.section(".debug_info")
     let want_data: [byte] = [
@@ -4962,10 +4962,10 @@ export function test_compressed_section(mutable t: &testing::T) {
     let mutable b: [byte] = nil
     (b, err) = sec.data()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not bytes::equal(want_data, b) {
-        t.common.fatalf("want data %x, got %x", want_data, b)
+        t.fatalf("want data %x, got %x", want_data, b)
     }
     let buf = ([byte])::with_length(b.length())
     let mutable have = ([boolean])::with_length(b.length())
@@ -4974,13 +4974,13 @@ export function test_compressed_section(mutable t: &testing::T) {
     {
         let (got, err) = sf.seek(0, io::SEEK_END)
         if got != b.length() as int64 or err != nil {
-            t.common.fatalf("want seek end %d, got %d error %v", b.length(), got, err)
+            t.fatalf("want seek end %d, got %d error %v", b.length(), got, err)
         }
     }
     {
         let (n, err) = sf.read(buf)
         if n != 0 or err != io::eof {
-            t.common.fatalf("want EOF with 0 bytes, got %v with %d bytes", err, n)
+            t.fatalf("want EOF with 0 bytes, got %v with %d bytes", err, n)
         }
     }
     let mutable pos = buf.length() as int64
@@ -5001,10 +5001,10 @@ export function test_compressed_section(mutable t: &testing::T) {
         }
         (pos, err) = sf.seek(offset, whence)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if pos != target {
-            t.common.fatalf("want position %d, got %d", target, pos)
+            t.fatalf("want position %d, got %d", target, pos)
         }
         let mutable end = pos + 16
         if end > buf.length() as int64 {
@@ -5012,7 +5012,7 @@ export function test_compressed_section(mutable t: &testing::T) {
         }
         let (n, err) = io::read_full(sf, buf[pos..<end])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let mutable i = 0
@@ -5027,20 +5027,20 @@ export function test_compressed_section(mutable t: &testing::T) {
         }
     }
     if not bytes::equal(want_data, buf) {
-        t.common.fatalf("want data %x, got %x", want_data, buf)
+        t.fatalf("want data %x, got %x", want_data, buf)
     }
 }
 
 export function test_no_section_overlaps(mutable t: &testing::T) {
     when runtime::GOOS is {
         "aix" | "android" | "darwin" | "ios" | "js" | "plan9" | "windows" | "wasip1" => {
-            t.common.skipf("cmd/link doesn't produce ELF binaries on %s", runtime::GOOS)
+            t.skipf("cmd/link doesn't produce ELF binaries on %s", runtime::GOOS)
         }
     }
     _ = net::resolve_ip_addr
     let (f, err) = open(os::args[0])
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     for (i, si) in f.sections {
@@ -5054,7 +5054,7 @@ export function test_no_section_overlaps(mutable t: &testing::T) {
                 continue
             }
             if sih.offset >= sjh.offset and sih.offset < sjh.offset + sjh.file_size {
-                t.common.errorf("ld produced ELF with section offset %s within %s: 0x%x <= 0x%x..0x%x < 0x%x", sih.name, sjh.name, sjh.offset, sih.offset, sih.offset + sih.file_size, sjh.offset + sjh.file_size)
+                t.errorf("ld produced ELF with section offset %s within %s: 0x%x <= 0x%x..0x%x < 0x%x", sih.name, sjh.name, sjh.offset, sih.offset, sih.offset + sih.file_size, sjh.offset + sjh.file_size)
             }
         }
         if sih.flags & SHF_ALLOC == 0 {
@@ -5066,7 +5066,7 @@ export function test_no_section_overlaps(mutable t: &testing::T) {
                 continue
             }
             if sih.addr >= sjh.addr and sih.addr < sjh.addr + sjh.size {
-                t.common.errorf("ld produced ELF with section address %s within %s: 0x%x <= 0x%x..0x%x < 0x%x", sih.name, sjh.name, sjh.addr, sih.addr, sih.addr + sih.size, sjh.addr + sjh.size)
+                t.errorf("ld produced ELF with section address %s within %s: 0x%x <= 0x%x..0x%x < 0x%x", sih.name, sjh.name, sjh.addr, sih.addr, sih.addr + sih.size, sjh.addr + sjh.size)
             }
         }
     }
@@ -5076,20 +5076,20 @@ export function test_nobits_section(mutable t: &testing::T) {
     const TESTDATA = "testdata/gcc-amd64-linux-exec"
     let (mutable f, mutable err) = open(TESTDATA)
     if err != nil {
-        t.common.fatalf("could not read %s: %v", TESTDATA, err)
+        t.fatalf("could not read %s: %v", TESTDATA, err)
     }
     defer f.close()
     let want_error = "unexpected read from SHT_NOBITS section"
     let mutable bss = f.section(".bss")
     (_, err) = bss.data()
     if err == nil or err.error() != want_error {
-        t.common.fatalf("bss.Data() got error %q, want error %q", err, want_error)
+        t.fatalf("bss.Data() got error %q, want error %q", err, want_error)
     }
     let r = bss.open()
     let p = ([byte])::with_length(1)
     (_, err) = r.read(p)
     if err == nil or err.error() != want_error {
-        t.common.fatalf("r.Read(p) got error %q, want error %q", err, want_error)
+        t.fatalf("r.Read(p) got error %q, want error %q", err, want_error)
     }
 }
 
@@ -5100,7 +5100,7 @@ export function test_large_number_of_sections(mutable t: &testing::T) {
     {
         buf.grow(0x55AF1C)
         let h = Header32 {
-            ident: [0x7F, 'E', 'L', 'F', 0x01, 0x01, 0x01],
+            ident: ([byte; 16]) { 0x7F, 'E', 'L', 'F', 0x01, 0x01, 0x01 },
             type: 1,
             machine: 3,
             version: 1,
@@ -5222,7 +5222,7 @@ export function test_large_number_of_sections(mutable t: &testing::T) {
     let data = buf.bytes()
     let (mutable f, err) = new_file(bytes::new_reader(data))
     if err != nil {
-        t.common.errorf("cannot create file from data: %v", err)
+        t.errorf("cannot create file from data: %v", err)
     }
     defer f.close()
     let want_file_header = FileHeader {
@@ -5235,11 +5235,11 @@ export function test_large_number_of_sections(mutable t: &testing::T) {
         machine: EM_386,
     }
     if f.file_header != want_file_header {
-        t.common.errorf("\nhave %#v\nwant %#v\n", f.file_header, want_file_header)
+        t.errorf("\nhave %#v\nwant %#v\n", f.file_header, want_file_header)
     }
     let want_section_num = 65298
     if f.sections.length() != want_section_num {
-        t.common.errorf("len(Sections) = %d, want %d", f.sections.length(), want_section_num)
+        t.errorf("len(Sections) = %d, want %d", f.sections.length(), want_section_num)
     }
     let want_section_header = SectionHeader {
         name: "section_0007",
@@ -5251,7 +5251,7 @@ export function test_large_number_of_sections(mutable t: &testing::T) {
         file_size: 0x4,
     }
     if f.sections[10].section_header != want_section_header {
-        t.common.errorf("\nhave %#v\nwant %#v\n", f.sections[10].section_header, want_section_header)
+        t.errorf("\nhave %#v\nwant %#v\n", f.sections[10].section_header, want_section_header)
     }
 }
 
@@ -5259,7 +5259,7 @@ export function test_issue10996(mutable t: &testing::T) {
     let data = ("\u007fELF\x02\x01\x010000000000000" + "\x010000000000000000000" + "\x00\x00\x00\x00\x00\x00\x00\x0000000000\x00\x00\x00\x00" + "0000") as [byte]
     let (_, err) = new_file(bytes::new_reader(data))
     if err == nil {
-        t.common.fatalf("opening invalid ELF file unexpectedly succeeded")
+        t.fatalf("opening invalid ELF file unexpectedly succeeded")
     }
 }
 
@@ -5267,16 +5267,16 @@ export function test_dyn_value(mutable t: &testing::T) {
     const TESTDATA = "testdata/gcc-amd64-linux-exec"
     let (mutable f, mutable err) = open(TESTDATA)
     if err != nil {
-        t.common.fatalf("could not read %s: %v", TESTDATA, err)
+        t.fatalf("could not read %s: %v", TESTDATA, err)
     }
     defer f.close()
     let mutable vals: [uint64] = nil
     (vals, err) = f.dyn_value(DT_VERNEEDNUM)
     if err != nil {
-        t.common.fatalf("DynValue(DT_VERNEEDNUM): got unexpected error %v", err)
+        t.fatalf("DynValue(DT_VERNEEDNUM): got unexpected error %v", err)
     }
     if vals.length() != 1 or vals[0] != 1 {
-        t.common.errorf("DynValue(DT_VERNEEDNUM): got %v, want [1]", vals)
+        t.errorf("DynValue(DT_VERNEEDNUM): got %v, want [1]", vals)
     }
 }
 
@@ -5285,13 +5285,13 @@ export function test_issue59208(mutable t: &testing::T) {
     const ORIG = "testdata/compressed-64.obj"
     let (mutable f, mutable err) = open(ORIG)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let sec = f.section(".debug_info")
     let mutable data: [byte] = nil
     (data, err) = os::read_file(ORIG)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let dn = ([byte])::with_length(data.length())
     let zoffset = sec.section_header.offset + (sec.compression_offset as uint64)
@@ -5309,12 +5309,12 @@ export function test_issue59208(mutable t: &testing::T) {
     let mutable nf: &File = nil
     (nf, err) = new_file(bytes::new_reader(dn))
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     const WANT = "decoding dwarf section info"
     (_, err) = nf.dwarf()
     if err == nil or not strings::contains(err.error(), WANT) {
-        t.common.errorf("DWARF = %v; want %q", err, WANT)
+        t.errorf("DWARF = %v; want %q", err, WANT)
     }
 }
 
@@ -5322,7 +5322,7 @@ export function benchmark_symbols64(mutable b: &testing::B) {
     const TESTDATA = "testdata/gcc-amd64-linux-exec"
     let (mutable f, err) = open(TESTDATA)
     if err != nil {
-        b.common.fatalf("could not read %s: %v", TESTDATA, err)
+        b.fatalf("could not read %s: %v", TESTDATA, err)
     }
     defer f.close()
     b.reset_timer()
@@ -5331,10 +5331,10 @@ export function benchmark_symbols64(mutable b: &testing::B) {
         while i < b.n {
             let (symbols, err) = f.symbols()
             if err != nil {
-                b.common.fatalf("Symbols(): got unexpected error %v", err)
+                b.fatalf("Symbols(): got unexpected error %v", err)
             }
             if symbols.length() != 73 {
-                b.common.errorf("\nhave %d symbols\nwant %d symbols\n", symbols.length(), 73)
+                b.errorf("\nhave %d symbols\nwant %d symbols\n", symbols.length(), 73)
             }
             i += 1
         }
@@ -5345,7 +5345,7 @@ export function benchmark_symbols32(mutable b: &testing::B) {
     const TESTDATA = "testdata/gcc-386-freebsd-exec"
     let (mutable f, err) = open(TESTDATA)
     if err != nil {
-        b.common.fatalf("could not read %s: %v", TESTDATA, err)
+        b.fatalf("could not read %s: %v", TESTDATA, err)
     }
     defer f.close()
     b.reset_timer()
@@ -5354,10 +5354,10 @@ export function benchmark_symbols32(mutable b: &testing::B) {
         while i < b.n {
             let (symbols, err) = f.symbols()
             if err != nil {
-                b.common.fatalf("Symbols(): got unexpected error %v", err)
+                b.fatalf("Symbols(): got unexpected error %v", err)
             }
             if symbols.length() != 74 {
-                b.common.errorf("\nhave %d symbols\nwant %d symbols\n", symbols.length(), 74)
+                b.errorf("\nhave %d symbols\nwant %d symbols\n", symbols.length(), 74)
             }
             i += 1
         }
@@ -5365,20 +5365,20 @@ export function benchmark_symbols32(mutable b: &testing::B) {
 }
 
 export function test_open_empty_file(mutable t: &testing::T) {
-    let name = filepath::join(t.common.temp_dir(), "empty")
+    let name = filepath::join(t.temp_dir(), "empty")
     {
         let err = os::write_file(name, nil, 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (_, err) = open(name)
     if err == nil {
-        t.common.fatal("Open on empty file: got nil error, want non-nil")
+        t.fatal("Open on empty file: got nil error, want non-nil")
     }
     let mutable format_err: &FormatError = nil
     if not errors::as(err, &format_err) {
-        t.common.errorf("Open on empty file: got %T (%v), want *FormatError", err, err)
+        t.errorf("Open on empty file: got %T (%v), want *FormatError", err, err)
     }
 }
 
@@ -5388,11 +5388,11 @@ export function test_new_file_short_reader(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (_, err) = new_file(bytes::new_reader(tt.data))
             if err == nil {
-                t.common.fatal("NewFile with short data: got nil error, want non-nil")
+                t.fatal("NewFile with short data: got nil error, want non-nil")
             }
             let mutable format_err: &FormatError = nil
             if not errors::as(err, &format_err) {
-                t.common.errorf("NewFile with short data: got %T (%v), want *FormatError", err, err)
+                t.errorf("NewFile with short data: got %T (%v), want *FormatError", err, err)
             }
         })
     }
@@ -5403,18 +5403,18 @@ export function test_large_number_of_segments(mutable t: &testing::T) {
         "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" | "solaris" => {
         }
         _ => {
-            t.common.skipf("ELF binaries not generated on %s", runtime::GOOS)
+            t.skipf("ELF binaries not generated on %s", runtime::GOOS)
         }
     }
     if testing::short() {
-        t.common.skip("skipping slow test in short mode")
+        t.skip("skipping slow test in short mode")
     }
     t.parallel()
-    let temp_dir = t.common.temp_dir()
+    let temp_dir = t.temp_dir()
     let script_file = filepath::join(temp_dir, "script")
     let (mutable f, mutable err) = os::create(script_file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b = bufio::new_writer(f)
     // These script segments work for GNU ld.
@@ -5429,13 +5429,13 @@ export function test_large_number_of_segments(mutable t: &testing::T) {
     {
         let err = b.flush()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = f.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     const C_CODE = "\nint main(int argc, char **argv) { return 0; }\n"
@@ -5443,7 +5443,7 @@ export function test_large_number_of_segments(mutable t: &testing::T) {
     {
         let err = os::write_file(c_file, C_CODE as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cc = os::getenv("CC")
@@ -5454,19 +5454,19 @@ export function test_large_number_of_segments(mutable t: &testing::T) {
     let mutable out: [byte] = nil
     (out, err) = exec::command(cc, "-o", o_file, "-T", script_file, c_file).combined_output()
     if out.length() > 0 {
-        t.common.logf("%s", out)
+        t.logf("%s", out)
     }
     if err != nil {
-        t.common.skipf("skipping test because generating test case failed: %v", err)
+        t.skipf("skipping test because generating test case failed: %v", err)
     }
     let mutable ef: &File = nil
     (ef, err) = open(o_file)
     if err != nil {
-        t.common.fatalf("failed to open test file: %v", err)
+        t.fatalf("failed to open test file: %v", err)
     }
     let got = ef.progs.length()
     if got < PHDR_COUNT {
-        t.common.errorf("got %d program headers, expected at least %d", got, PHDR_COUNT)
+        t.errorf("got %d program headers, expected at least %d", got, PHDR_COUNT)
     }
-    t.common.logf("output file has %d segments", got)
+    t.logf("output file has %d segments", got)
 }

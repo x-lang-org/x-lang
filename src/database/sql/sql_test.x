@@ -36,12 +36,15 @@ type RequireFeature = string
 function test_database(mutable t: &testing::T, f: (&testing::T, &DB) -> unit, opts: [any]...) {
     let mutable require: [string] = nil
     for o in opts {
-        when o is {
-            RequireFeature as o => {
-                require = require.appending(o as string)
-            }
-            _ => {
-                t.common.fatalf("unrecognized option %T", o)
+        {
+            let o = o
+            when o is {
+                RequireFeature as o => {
+                    require = require.appending(o as string)
+                }
+                _ => {
+                    t.fatalf("unrecognized option %T", o)
+                }
             }
         }
     }
@@ -58,10 +61,10 @@ function test_database(mutable t: &testing::T, f: (&testing::T, &DB) -> unit, op
                 {
                     let (_, err) = db.exec("WIPE")
                     if err != nil {
-                        t.common.fatalf("exec wipe: %v", err)
+                        t.fatalf("exec wipe: %v", err)
                     }
                 }
-                t.common.cleanup(function() {
+                t.cleanup(function() {
                     close_db(t, db)
                 })
                 f(t, db)
@@ -241,7 +244,7 @@ function test_open_db_inner(mutable t: &testing::T) {
     let mutable db = open_db(DsnConnector { dsn: FAKE_DB_NAME, driver_field: fdriver })
     defer db.close()
     if db.driver() != fdriver {
-        t.common.fatalf("OpenDB should return the driver of the Connector")
+        t.fatalf("OpenDB should return the driver of the Connector")
     }
 }
 
@@ -252,14 +255,14 @@ export function test_driver_panic(t: &testing::T) {
 function test_driver_panic_inner(mutable t: &testing::T) {
     let (mutable db, err) = open("test", FAKE_DB_NAME)
     if err != nil {
-        t.common.fatalf("Open: %v", err)
+        t.fatalf("Open: %v", err)
     }
     defer db.close()
     let expect_panic = function(name: string, f: () -> unit) {
         defer function() {
             let err = recover()
             if err == nil {
-                t.common.fatalf("%s did not panic", name)
+                t.fatalf("%s did not panic", name)
             }
         }()
         f()
@@ -288,7 +291,7 @@ function test_driver_panic_inner(mutable t: &testing::T) {
     expect_panic("Query Close", function() {
         let (mutable rows, err) = db.query("PANIC|Close|SELECT|people|age,name|")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         rows.close()
     })
@@ -363,7 +366,7 @@ function num_prepares(mutable t: &testing::T, db: &DB) -> integer {
     {
         let n = db.free_conn.length()
         if n != 1 {
-            t.common.fatalf("free conns = %d; want 1", n)
+            t.fatalf("free conns = %d; want 1", n)
         }
     }
     return get_fake_conn(db.free_conn[0].ci).num_prepare
@@ -390,13 +393,13 @@ function (mutable db: &DB).clear_all_conns(mutable t: &testing::T) {
         let g = db.num_free_conns()
         let w = 0
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 0 {
-            t.common.errorf("number of dependencies = %d; expected 0", n)
+            t.errorf("number of dependencies = %d; expected 0", n)
             db.dump_deps(t)
         }
     }
@@ -413,7 +416,7 @@ function (mutable db: &DB).dump_dep(mutable t: &testing::T, depth: integer, dep:
     let indent = strings::repeat("  ", depth)
     let ds = db.dep[dep]
     for k in ds.keys() {
-        t.common.logf("%s%T (%p) waiting for -> %T (%p)", indent, dep, dep, k, k)
+        t.logf("%s%T (%p) waiting for -> %T (%p)", indent, dep, dep, k, k)
         {
             let (fc, ok) = try_as<FinalCloser>(k)
             if ok {
@@ -434,40 +437,40 @@ function test_query_inner(mutable t: &testing::T, mutable db: &DB) {
     let prepares0 = num_prepares(t, db)
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     defer rows.close()
     struct Row {
         age: integer,
         name: string,
     }
-    let mutable got = []
+    let mutable got: [Row] = []
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)
         if err != nil {
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         got = got.appending(r)
     }
     err = rows.err()
     if err != nil {
-        t.common.fatalf("Err: %v", err)
+        t.fatalf("Err: %v", err)
     }
     let want: [Row] = [Row { age: 1, name: "Alice" }, Row { age: 2, name: "Bob" }, Row { age: 3, name: "Chris" }]
     if not slices::equal(got, want) {
-        t.common.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
+        t.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
     }
     {
         let n = db.num_free_conns()
         if n != 1 {
-            t.common.fatalf("free conns after query hitting EOF = %d; want 1", n)
+            t.fatalf("free conns after query hitting EOF = %d; want 1", n)
         }
     }
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.errorf("executed %d Prepare statements; want 1", prepares)
+            t.errorf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -484,13 +487,13 @@ function test_query_context_inner(mutable t: &testing::T, mutable db: &DB) {
     defer cancel()
     let (mutable rows, mutable err) = db.query_context(ctx, "SELECT|people|age,name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     struct Row {
         age: integer,
         name: string,
     }
-    let mutable got = []
+    let mutable got: [Row] = []
     let mutable index = 0
     while rows.next() {
         if index == 2 {
@@ -503,10 +506,10 @@ function test_query_context_inner(mutable t: &testing::T, mutable db: &DB) {
             if index == 2 {
                 break
             }
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         if index == 2 and err != context::canceled {
-            t.common.fatalf("Scan: %v; want context.Canceled", err)
+            t.fatalf("Scan: %v; want context.Canceled", err)
         }
         got = got.appending(r)
         index += 1
@@ -516,24 +519,24 @@ function test_query_context_inner(mutable t: &testing::T, mutable db: &DB) {
             {
                 let err = ctx.err()
                 if err != context::canceled {
-                    t.common.fatalf("context err = %v; want context.Canceled", err)
+                    t.fatalf("context err = %v; want context.Canceled", err)
                 }
             }
         }
         _ => {
-            t.common.fatalf("context err = nil; want context.Canceled")
+            t.fatalf("context err = nil; want context.Canceled")
         }
     }
     let want: [Row] = [Row { age: 1, name: "Alice" }, Row { age: 2, name: "Bob" }]
     if not slices::equal(got, want) {
-        t.common.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
+        t.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
     }
     wait_for_rows_close(t, rows)
     wait_for_free(t, db, 1)
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.errorf("executed %d Prepare statements; want 1", prepares)
+            t.errorf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -544,7 +547,7 @@ function wait_for_free(mutable t: &testing::T, mutable db: &DB, want: integer) {
     synctest::wait()
     let num_free = db.num_free_conns()
     if num_free != want {
-        t.common.fatalf("free conns after hitting EOF = %d; want %d", num_free, want)
+        t.fatalf("free conns after hitting EOF = %d; want %d", num_free, want)
     }
 }
 
@@ -553,7 +556,7 @@ function wait_for_rows_close(mutable t: &testing::T, mutable rows: &Rows) {
     rows.closemu.r_lock()
     defer rows.closemu.r_unlock()
     if not rows.closed {
-        t.common.fatal("failed to close rows")
+        t.fatal("failed to close rows")
     }
 }
 
@@ -570,7 +573,7 @@ function test_query_context_wait_inner(mutable t: &testing::T, mutable db: &DB) 
     defer cancel()
     let (mutable c, mutable err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     get_fake_conn(c.dc.ci).waiter = function(c: context::Context) {
         cancel()
@@ -579,13 +582,13 @@ function test_query_context_wait_inner(mutable t: &testing::T, mutable db: &DB) 
     (_, err) = c.query_context(ctx, "SELECT|people|age,name|")
     c.close()
     if err != context::canceled {
-        t.common.fatalf("expected QueryContext to error with context deadline exceeded but returned %v", err)
+        t.fatalf("expected QueryContext to error with context deadline exceeded but returned %v", err)
     }
     wait_for_free(t, db, 1)
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.fatalf("executed %d Prepare statements; want 1", prepares)
+            t.fatalf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -611,7 +614,7 @@ function test_context_wait(mutable t: &testing::T, keep_conn_on_rollback: boolea
     let (ctx, cancel) = context::with_cancel(context::background())
     let (mutable tx, mutable err) = db.begin_tx(ctx, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tx.keep_conn_on_rollback = keep_conn_on_rollback
     get_fake_conn(tx.dc.ci).waiter = function(c: context::Context) {
@@ -620,7 +623,7 @@ function test_context_wait(mutable t: &testing::T, keep_conn_on_rollback: boolea
     }
     (_, err) = tx.query_context(ctx, "SELECT|people|age,name|")
     if err != context::canceled {
-        t.common.fatalf("expected QueryContext to error with context canceled but returned %v", err)
+        t.fatalf("expected QueryContext to error with context canceled but returned %v", err)
     }
     if keep_conn_on_rollback {
         wait_for_free(t, db, 1)
@@ -640,7 +643,7 @@ function test_unsupported_options_inner(mutable t: &testing::T, mutable db: &DB)
     populate(t, db, "people")
     let (_, err) = db.begin_tx(context::background(), &TxOptions { isolation: LEVEL_SERIALIZABLE, read_only: true })
     if err == nil {
-        t.common.fatal("expected error when using unsupported options, got nil")
+        t.fatal("expected error when using unsupported options, got nil")
     }
 }
 
@@ -653,7 +656,7 @@ function test_multi_result_set_query_inner(mutable t: &testing::T, mutable db: &
     let prepares0 = num_prepares(t, db)
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|;SELECT|people|name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     struct Row1 {
         age: integer,
@@ -662,51 +665,51 @@ function test_multi_result_set_query_inner(mutable t: &testing::T, mutable db: &
     struct Row2 {
         name: string,
     }
-    let mutable got1 = []
+    let mutable got1: [Row1] = []
     while rows.next() {
         let mutable r = Row1 {}
         err = rows.scan(&r.age, &r.name)
         if err != nil {
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         got1 = got1.appending(r)
     }
     err = rows.err()
     if err != nil {
-        t.common.fatalf("Err: %v", err)
+        t.fatalf("Err: %v", err)
     }
     let want1: [Row1] = [Row1 { age: 1, name: "Alice" }, Row1 { age: 2, name: "Bob" }, Row1 { age: 3, name: "Chris" }]
     if not slices::equal(got1, want1) {
-        t.common.errorf("mismatch.\n got1: %#v\nwant: %#v", got1, want1)
+        t.errorf("mismatch.\n got1: %#v\nwant: %#v", got1, want1)
     }
     if not rows.next_result_set() {
-        t.common.errorf("expected another result set")
+        t.errorf("expected another result set")
     }
-    let mutable got2 = []
+    let mutable got2: [Row2] = []
     while rows.next() {
         let mutable r = Row2 {}
         err = rows.scan(&r.name)
         if err != nil {
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         got2 = got2.appending(r)
     }
     err = rows.err()
     if err != nil {
-        t.common.fatalf("Err: %v", err)
+        t.fatalf("Err: %v", err)
     }
     let want2: [Row2] = [Row2 { name: "Alice" }, Row2 { name: "Bob" }, Row2 { name: "Chris" }]
     if not slices::equal(got2, want2) {
-        t.common.errorf("mismatch.\n got: %#v\nwant: %#v", got2, want2)
+        t.errorf("mismatch.\n got: %#v\nwant: %#v", got2, want2)
     }
     if rows.next_result_set() {
-        t.common.errorf("expected no more result sets")
+        t.errorf("expected no more result sets")
     }
     wait_for_free(t, db, 1)
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.errorf("executed %d Prepare statements; want 1", prepares)
+            t.errorf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -720,39 +723,39 @@ function test_query_named_arg_inner(mutable t: &testing::T, mutable db: &DB) {
     let prepares0 = num_prepares(t, db)
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|name=?name,age=?age", named("age", 2), named("name", "Bob"))
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     struct Row {
         age: integer,
         name: string,
     }
-    let mutable got = []
+    let mutable got: [Row] = []
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)
         if err != nil {
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         got = got.appending(r)
     }
     err = rows.err()
     if err != nil {
-        t.common.fatalf("Err: %v", err)
+        t.fatalf("Err: %v", err)
     }
     let want: [Row] = [Row { age: 2, name: "Bob" }]
     if not slices::equal(got, want) {
-        t.common.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
+        t.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
     }
     {
         let n = db.num_free_conns()
         if n != 1 {
-            t.common.fatalf("free conns after query hitting EOF = %d; want 1", n)
+            t.fatalf("free conns after query hitting EOF = %d; want 1", n)
         }
     }
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.errorf("executed %d Prepare statements; want 1", prepares)
+            t.errorf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -795,7 +798,7 @@ function test_pool_exhaust_on_cancel_inner(mutable t: &testing::T) {
             concurrently { function() {
                 let (mutable rows, err) = db.query("SELECT|people|name,photo|")
                 if err != nil {
-                    t.common.errorf("Query: %v", err)
+                    t.errorf("Query: %v", err)
                     return
                 }
                 rows.close()
@@ -805,8 +808,8 @@ function test_pool_exhaust_on_cancel_inner(mutable t: &testing::T) {
         }
     }
     saturate.wait()
-    if t.common.failed() {
-        t.common.fail_now()
+    if t.failed() {
+        t.fail_now()
     }
     state = 2
     let (ctx, cancel) = context::with_timeout(context::background(), 2 * time::SECOND)
@@ -821,7 +824,7 @@ function test_pool_exhaust_on_cancel_inner(mutable t: &testing::T) {
             }() }
             let err = db.ping_context(ctx_req)
             if err != context::canceled {
-                t.common.fatalf("PingContext (Exhaust): %v", err)
+                t.fatalf("PingContext (Exhaust): %v", err)
             }
             i += 1
         }
@@ -830,7 +833,7 @@ function test_pool_exhaust_on_cancel_inner(mutable t: &testing::T) {
     saturate_done.wait()
     let err = db.ping_context(ctx)
     if err != nil {
-        t.common.fatalf("PingContext (Normal): %v", err)
+        t.fatalf("PingContext (Normal): %v", err)
     }
 }
 
@@ -842,21 +845,21 @@ function test_rows_columns_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     let mutable cols: [string] = nil
     (cols, err) = rows.columns()
     if err != nil {
-        t.common.fatalf("Columns: %v", err)
+        t.fatalf("Columns: %v", err)
     }
     let want = ["age", "name"]
     if not slices::equal(cols, want) {
-        t.common.errorf("got %#v; want %#v", cols, want)
+        t.errorf("got %#v; want %#v", cols, want)
     }
     {
         let err = rows.close()
         if err != nil {
-            t.common.errorf("error closing rows: %s", err)
+            t.errorf("error closing rows: %s", err)
         }
     }
 }
@@ -869,18 +872,18 @@ function test_rows_column_types_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     let mutable tt: [&ColumnType] = nil
     (tt, err) = rows.column_types()
     if err != nil {
-        t.common.fatalf("ColumnTypes: %v", err)
+        t.fatalf("ColumnTypes: %v", err)
     }
     let mutable types = ([reflect::Type])::with_length(tt.length())
     for (i, tp) in tt {
         let st = tp.scan_type()
         if st == nil {
-            t.common.errorf("scantype is null for column %q", tp.name())
+            t.errorf("scantype is null for column %q", tp.name())
             continue
         }
         types[i] = st
@@ -893,31 +896,31 @@ function test_rows_column_types_inner(mutable t: &testing::T, mutable db: &DB) {
     while rows.next() {
         err = rows.scan(values...)
         if err != nil {
-            t.common.fatalf("failed to scan values in %v", err)
+            t.fatalf("failed to scan values in %v", err)
         }
         if ct == 1 {
             {
                 let age = *assert_as<&int32>(values[0])
                 if age != 2 {
-                    t.common.errorf("Expected 2, got %v", age)
+                    t.errorf("Expected 2, got %v", age)
                 }
             }
             {
                 let name = *assert_as<&string>(values[1])
                 if name != "Bob" {
-                    t.common.errorf("Expected Bob, got %v", name)
+                    t.errorf("Expected Bob, got %v", name)
                 }
             }
         }
         ct += 1
     }
     if ct != 3 {
-        t.common.errorf("expected 3 rows, got %d", ct)
+        t.errorf("expected 3 rows, got %d", ct)
     }
     {
         let err = rows.close()
         if err != nil {
-            t.common.errorf("error closing rows: %s", err)
+            t.errorf("error closing rows: %s", err)
         }
     }
 }
@@ -933,40 +936,40 @@ function test_query_row_inner(mutable t: &testing::T, mutable db: &DB) {
     let mutable birthday = time::Time {}
     let mutable err = db.query_row("SELECT|people|age,name|age=?", 3).scan(&age)
     if err == nil or not strings::contains(err.error(), "expected 2 destination arguments") {
-        t.common.errorf("expected error from wrong number of arguments; actually got: %v", err)
+        t.errorf("expected error from wrong number of arguments; actually got: %v", err)
     }
     err = db.query_row("SELECT|people|bdate|age=?", 3).scan(&birthday)
     if err != nil or not birthday.equal(chris_birthday) {
-        t.common.errorf("chris birthday = %v, err = %v; want %v", birthday, err, chris_birthday)
+        t.errorf("chris birthday = %v, err = %v; want %v", birthday, err, chris_birthday)
     }
     err = db.query_row("SELECT|people|age,name|age=?", 2).scan(&age, &name)
     if err != nil {
-        t.common.fatalf("age QueryRow+Scan: %v", err)
+        t.fatalf("age QueryRow+Scan: %v", err)
     }
     if name != "Bob" {
-        t.common.errorf("expected name Bob, got %q", name)
+        t.errorf("expected name Bob, got %q", name)
     }
     if age != 2 {
-        t.common.errorf("expected age 2, got %d", age)
+        t.errorf("expected age 2, got %d", age)
     }
     err = db.query_row("SELECT|people|age,name|name=?", "Alice").scan(&age, &name)
     if err != nil {
-        t.common.fatalf("name QueryRow+Scan: %v", err)
+        t.fatalf("name QueryRow+Scan: %v", err)
     }
     if name != "Alice" {
-        t.common.errorf("expected name Alice, got %q", name)
+        t.errorf("expected name Alice, got %q", name)
     }
     if age != 1 {
-        t.common.errorf("expected age 1, got %d", age)
+        t.errorf("expected age 1, got %d", age)
     }
     let mutable photo: [byte] = nil
     err = db.query_row("SELECT|people|photo|name=?", "Alice").scan(&photo)
     if err != nil {
-        t.common.fatalf("photo QueryRow+Scan: %v", err)
+        t.fatalf("photo QueryRow+Scan: %v", err)
     }
     let want = "APHOTO" as [byte]
     if not slices::equal(photo, want) {
-        t.common.errorf("photo = %q; want %q", photo, want)
+        t.errorf("photo = %q; want %q", photo, want)
     }
 }
 
@@ -980,7 +983,7 @@ function test_row_err_inner(mutable t: &testing::T, mutable db: &DB) {
     {
         let err = row.err()
         if err != nil {
-            t.common.errorf("Unexpected err = %v; want %v", err, nil)
+            t.errorf("Unexpected err = %v; want %v", err, nil)
         }
     }
     row.scan()
@@ -989,7 +992,7 @@ function test_row_err_inner(mutable t: &testing::T, mutable db: &DB) {
     let err = db.query_row_context(ctx, "SELECT|people|bdate|age=?", 3).err()
     let exp = "context canceled"
     if err == nil or not strings::contains(err.error(), exp) {
-        t.common.errorf("Expected err = %v; got %v", exp, err)
+        t.errorf("Expected err = %v; got %v", exp, err)
     }
 }
 
@@ -1001,27 +1004,27 @@ function test_tx_rollback_commit_err_inner(mutable t: &testing::T, mutable db: &
     populate(t, db, "people")
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = tx.rollback()
     if err != nil {
-        t.common.errorf("expected nil error from Rollback; got %v", err)
+        t.errorf("expected nil error from Rollback; got %v", err)
     }
     err = tx.commit()
     if err != err_tx_done {
-        t.common.errorf("expected %q from Commit; got %q", err_tx_done, err)
+        t.errorf("expected %q from Commit; got %q", err_tx_done, err)
     }
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = tx.commit()
     if err != nil {
-        t.common.errorf("expected nil error from Commit; got %v", err)
+        t.errorf("expected nil error from Commit; got %v", err)
     }
     err = tx.rollback()
     if err != err_tx_done {
-        t.common.errorf("expected %q from Rollback; got %q", err_tx_done, err)
+        t.errorf("expected %q from Rollback; got %q", err_tx_done, err)
     }
 }
 
@@ -1033,16 +1036,16 @@ function test_statement_error_after_close_inner(mutable t: &testing::T, mutable 
     populate(t, db, "people")
     let (mutable stmt, mutable err) = db.prepare("SELECT|people|age|name=?")
     if err != nil {
-        t.common.fatalf("Prepare: %v", err)
+        t.fatalf("Prepare: %v", err)
     }
     err = stmt.close()
     if err != nil {
-        t.common.fatalf("Close: %v", err)
+        t.fatalf("Close: %v", err)
     }
     let mutable name: string = ""
     err = stmt.query_row("foo").scan(&name)
     if err == nil {
-        t.common.errorf("expected error from QueryRow.Scan after Stmt.Close")
+        t.errorf("expected error from QueryRow.Scan after Stmt.Close")
     }
 }
 
@@ -1054,7 +1057,7 @@ function test_statement_query_row_inner(mutable t: &testing::T, mutable db: &DB)
     populate(t, db, "people")
     let (mutable stmt, err) = db.prepare("SELECT|people|age|name=?")
     if err != nil {
-        t.common.fatalf("Prepare: %v", err)
+        t.fatalf("Prepare: %v", err)
     }
     defer stmt.close()
     let mutable age: integer = 0
@@ -1062,9 +1065,9 @@ function test_statement_query_row_inner(mutable t: &testing::T, mutable db: &DB)
         {
             let err = stmt.query_row(tt.name).scan(&age)
             if err != nil {
-                t.common.errorf("%d: on %q, QueryRow/Scan: %v", n, tt.name, err)
+                t.errorf("%d: on %q, QueryRow/Scan: %v", n, tt.name, err)
             } else if age != tt.want {
-                t.common.errorf("%d: age=%d, want %d", n, age, tt.want)
+                t.errorf("%d: age=%d, want %d", n, age, tt.want)
             }
         }
     }
@@ -1102,7 +1105,7 @@ function test_statement_close_inner(mutable t: &testing::T) {
         {
             let err = test.stmt.close()
             if err != want {
-                t.common.errorf("%s. Got stmt.Close() = %v, want = %v", test.msg, err, want)
+                t.errorf("%s. Got stmt.Close() = %v, want = %v", test.msg, err, want)
             }
         }
     }
@@ -1117,7 +1120,7 @@ function test_statement_query_row_concurrent_inner(mutable t: &testing::T, mutab
     populate(t, db, "people")
     let (mutable stmt, err) = db.prepare("SELECT|people|age|name=?")
     if err != nil {
-        t.common.fatalf("Prepare: %v", err)
+        t.fatalf("Prepare: %v", err)
     }
     defer stmt.close()
     const N = 10
@@ -1142,7 +1145,7 @@ function test_statement_query_row_concurrent_inner(mutable t: &testing::T, mutab
             {
                 let err = ch.receive()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             i += 1
@@ -1159,10 +1162,10 @@ function test_bogus_prebound_parameters_inner(mutable t: &testing::T, mutable db
     exec(t, db, "CREATE|t1|name=string,age=int32,dead=bool")
     let (_, err) = db.prepare("INSERT|t1|name=?,age=bogusconversion")
     if err == nil {
-        t.common.fatalf("expected error")
+        t.fatalf("expected error")
     }
     if err.error() != "fakedb: invalid conversion to int32 from \"bogusconversion\"" {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
 }
 
@@ -1174,7 +1177,7 @@ function test_exec_inner(mutable t: &testing::T, mutable db: &DB) {
     exec(t, db, "CREATE|t1|name=string,age=int32,dead=bool")
     let (mutable stmt, err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.errorf("Stmt, err = %v, %v", stmt, err)
+        t.errorf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     struct ExecTest {
@@ -1197,7 +1200,7 @@ function test_exec_inner(mutable t: &testing::T, mutable db: &DB) {
             err_str = err.error()
         }
         if err_str != et.want_err {
-            t.common.errorf("stmt.Execute #%d: for %v, got error %q, want error %q", n, et.args, err_str, et.want_err)
+            t.errorf("stmt.Execute #%d: for %v, got error %q, want error %q", n, et.args, err_str, et.want_err)
         }
     }
 }
@@ -1210,24 +1213,24 @@ function test_tx_prepare_inner(mutable t: &testing::T, mutable db: &DB) {
     exec(t, db, "CREATE|t1|name=string,age=int32,dead=bool")
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     let mutable stmt: &Stmt = nil
     (stmt, err) = tx.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     (_, err) = stmt.exec("Bobby", 7)
     if err != nil {
-        t.common.fatalf("Exec = %v", err)
+        t.fatalf("Exec = %v", err)
     }
     err = tx.commit()
     if err != nil {
-        t.common.fatalf("Commit = %v", err)
+        t.fatalf("Commit = %v", err)
     }
     if not stmt.closed {
-        t.common.fatal("Stmt not closed after Commit")
+        t.fatal("Stmt not closed after Commit")
     }
 }
 
@@ -1239,26 +1242,26 @@ function test_tx_stmt_inner(mutable t: &testing::T, mutable db: &DB) {
     exec(t, db, "CREATE|t1|name=string,age=int32,dead=bool")
     let (mutable stmt, mutable err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     let mutable txs = tx.stmt(stmt)
     defer txs.close()
     (_, err) = txs.exec("Bobby", 7)
     if err != nil {
-        t.common.fatalf("Exec = %v", err)
+        t.fatalf("Exec = %v", err)
     }
     err = tx.commit()
     if err != nil {
-        t.common.fatalf("Commit = %v", err)
+        t.fatalf("Commit = %v", err)
     }
     if not txs.closed {
-        t.common.fatal("Stmt not closed after Commit")
+        t.fatal("Stmt not closed after Commit")
     }
 }
 
@@ -1271,34 +1274,34 @@ function test_tx_stmt_prepared_once_inner(mutable t: &testing::T, mutable db: &D
     let prepares0 = num_prepares(t, db)
     let (mutable stmt, mutable err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     let mutable txs1 = tx.stmt(stmt)
     let mutable txs2 = tx.stmt(stmt)
     (_, err) = txs1.exec("Go", 7)
     if err != nil {
-        t.common.fatalf("Exec = %v", err)
+        t.fatalf("Exec = %v", err)
     }
     txs1.close()
     (_, err) = txs2.exec("Gopher", 8)
     if err != nil {
-        t.common.fatalf("Exec = %v", err)
+        t.fatalf("Exec = %v", err)
     }
     txs2.close()
     err = tx.commit()
     if err != nil {
-        t.common.fatalf("Commit = %v", err)
+        t.fatalf("Commit = %v", err)
     }
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.errorf("executed %d Prepare statements; want 1", prepares)
+            t.errorf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -1312,37 +1315,37 @@ function test_tx_stmt_closed_re_prepares_inner(mutable t: &testing::T, mutable d
     let prepares0 = num_prepares(t, db)
     let (mutable stmt, mutable err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     err = stmt.close()
     if err != nil {
-        t.common.fatalf("stmt.Close() = %v", err)
+        t.fatalf("stmt.Close() = %v", err)
     }
     let mutable txs = tx.stmt(stmt)
     if txs.sticky_err != nil {
-        t.common.fatal(txs.sticky_err)
+        t.fatal(txs.sticky_err)
     }
     if txs.parent_stmt != nil {
-        t.common.fatal("expected nil parentStmt")
+        t.fatal("expected nil parentStmt")
     }
     (_, err) = txs.exec("Eric", 82)
     if err != nil {
-        t.common.fatalf("txs.Exec = %v", err)
+        t.fatalf("txs.Exec = %v", err)
     }
     err = txs.close()
     if err != nil {
-        t.common.fatalf("txs.Close = %v", err)
+        t.fatalf("txs.Close = %v", err)
     }
     tx.rollback()
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 2 {
-            t.common.errorf("executed %d Prepare statements; want 2", prepares)
+            t.errorf("executed %d Prepare statements; want 2", prepares)
         }
     }
 }
@@ -1357,38 +1360,38 @@ function test_parent_stmt_outlives_tx_stmt_inner(mutable t: &testing::T, mutable
     let prepares0 = num_prepares(t, db)
     let (mutable stmt, mutable err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     let mutable txs = tx.stmt(stmt)
     if stmt.css.length() != 1 {
-        t.common.fatalf("len(stmt.css) = %v; want 1", stmt.css.length())
+        t.fatalf("len(stmt.css) = %v; want 1", stmt.css.length())
     }
     err = txs.close()
     if err != nil {
-        t.common.fatalf("txs.Close() = %v", err)
+        t.fatalf("txs.Close() = %v", err)
     }
     err = tx.rollback()
     if err != nil {
-        t.common.fatalf("tx.Rollback() = %v", err)
+        t.fatalf("tx.Rollback() = %v", err)
     }
     (_, err) = txs.exec("Suzan", 30)
     if err == nil {
-        t.common.fatalf("txs.Exec(), expected err")
+        t.fatalf("txs.Exec(), expected err")
     }
     (_, err) = stmt.exec("Janina", 25)
     if err != nil {
-        t.common.fatalf("stmt.Exec() = %v", err)
+        t.fatalf("stmt.Exec() = %v", err)
     }
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 1 {
-            t.common.errorf("executed %d Prepare statements; want 1", prepares)
+            t.errorf("executed %d Prepare statements; want 1", prepares)
         }
     }
 }
@@ -1405,42 +1408,42 @@ function test_tx_stmt_from_tx_stmt_re_prepares_inner(mutable t: &testing::T, mut
     let prepares0 = num_prepares(t, db)
     let (mutable stmt, mutable err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     let mutable txs1 = tx.stmt(stmt)
     let mutable txs2 = tx.stmt(txs1)
     if txs2.sticky_err != nil {
-        t.common.fatal(txs2.sticky_err)
+        t.fatal(txs2.sticky_err)
     }
     if txs2.parent_stmt != nil {
-        t.common.fatal("expected nil parentStmt")
+        t.fatal("expected nil parentStmt")
     }
     (_, err) = txs2.exec("Eric", 82)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = txs1.close()
     if err != nil {
-        t.common.fatalf("txs1.Close = %v", err)
+        t.fatalf("txs1.Close = %v", err)
     }
     err = txs2.close()
     if err != nil {
-        t.common.fatalf("txs1.Close = %v", err)
+        t.fatalf("txs1.Close = %v", err)
     }
     err = tx.rollback()
     if err != nil {
-        t.common.fatalf("tx.Rollback = %v", err)
+        t.fatalf("tx.Rollback = %v", err)
     }
     {
         let prepares = num_prepares(t, db) - prepares0
         if prepares != 2 {
-            t.common.errorf("executed %d Prepare statements; want 2", prepares)
+            t.errorf("executed %d Prepare statements; want 2", prepares)
         }
     }
 }
@@ -1457,25 +1460,25 @@ function test_tx_query_inner(mutable t: &testing::T, mutable db: &DB) {
     exec(t, db, "INSERT|t1|name=Alice")
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer tx.rollback()
     let mutable r: &Rows = nil
     (r, err) = tx.query("SELECT|t1|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     if not r.next() {
         if r.err() != nil {
-            t.common.fatal(r.err())
+            t.fatal(r.err())
         }
-        t.common.fatal("expected one row")
+        t.fatal("expected one row")
     }
     let mutable x: string = ""
     err = r.scan(&x)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -1487,12 +1490,12 @@ function test_tx_query_invalid_inner(mutable t: &testing::T, mutable db: &DB) {
     defer close_db(t, db)
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer tx.rollback()
     (_, err) = tx.query("SELECT|t1|name|")
     if err == nil {
-        t.common.fatal("Error expected")
+        t.fatal("Error expected")
     }
 }
 
@@ -1505,12 +1508,12 @@ export function test_tx_err_bad_conn(t: &testing::T) {
 function test_tx_err_bad_conn_inner(mutable t: &testing::T) {
     let (mutable db, mutable err) = open("test", FAKE_DB_NAME + ";badConn")
     if err != nil {
-        t.common.fatalf("Open: %v", err)
+        t.fatalf("Open: %v", err)
     }
     {
         let (_, err) = db.exec("WIPE")
         if err != nil {
-            t.common.fatalf("exec wipe: %v", err)
+            t.fatalf("exec wipe: %v", err)
         }
     }
     defer close_db(t, db)
@@ -1518,23 +1521,23 @@ function test_tx_err_bad_conn_inner(mutable t: &testing::T) {
     let mutable stmt: &Stmt = nil
     (stmt, err) = db.prepare("INSERT|t1|name=?,age=?")
     if err != nil {
-        t.common.fatalf("Stmt, err = %v, %v", stmt, err)
+        t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatalf("Begin = %v", err)
+        t.fatalf("Begin = %v", err)
     }
     let mutable txs = tx.stmt(stmt)
     defer txs.close()
     (_, err) = txs.exec("Bobby", 7)
     if err != nil {
-        t.common.fatalf("Exec = %v", err)
+        t.fatalf("Exec = %v", err)
     }
     err = tx.commit()
     if err != nil {
-        t.common.fatalf("Commit = %v", err)
+        t.fatalf("Commit = %v", err)
     }
 }
 
@@ -1544,24 +1547,24 @@ export function test_conn_query(t: &testing::T) {
 
 function test_conn_query_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
-    let ctx = t.common.context()
+    let ctx = t.context()
     let (mutable conn, mutable err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     defer conn.close()
     let mutable name: string = ""
     err = conn.query_row_context(ctx, "SELECT|people|name|age=?", 3).scan(&name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if name != "Chris" {
-        t.common.fatalf("unexpected result, got %q want Chris", name)
+        t.fatalf("unexpected result, got %q want Chris", name)
     }
     err = conn.ping_context(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -1571,10 +1574,10 @@ export function test_conn_raw(t: &testing::T) {
 
 function test_conn_raw_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
-    let ctx = t.common.context()
+    let ctx = t.context()
     let (mutable conn, mutable err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     defer conn.close()
@@ -1585,28 +1588,28 @@ function test_conn_raw_inner(mutable t: &testing::T, mutable db: &DB) {
         return nil
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not saw_func {
-        t.common.fatal("Raw func not called")
+        t.fatal("Raw func not called")
     }
     function() {
         defer function() {
             let x = recover()
             if x == nil {
-                t.common.fatal("expected panic")
+                t.fatal("expected panic")
             }
             conn.closemu.lock()
             let closed = conn.dc == nil
             conn.closemu.unlock()
             if not closed {
-                t.common.fatal("expected connection to be closed after panic")
+                t.fatal("expected connection to be closed after panic")
             }
         }()
         err = conn.raw(function(dc: any) -> Error {
             panic("Conn.Raw panic should return an error")
         })
-        t.common.fatal("expected panic from Raw func")
+        t.fatal("expected panic from Raw func")
     }()
 }
 
@@ -1622,16 +1625,16 @@ function test_cursor_fake_inner(mutable t: &testing::T, mutable db: &DB) {
     exec(t, db, "INSERT|peoplecursor|list=people!name!age")
     let (mutable rows, mutable err) = db.query_context(ctx, "SELECT|peoplecursor|list|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer rows.close()
     if not rows.next() {
-        t.common.fatal("no rows")
+        t.fatal("no rows")
     }
     let mutable cursor = &Rows {}
     err = rows.scan(cursor)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer cursor.close()
     const EXPECTED_ROWS = 3
@@ -1642,14 +1645,14 @@ function test_cursor_fake_inner(mutable t: &testing::T, mutable db: &DB) {
         current_row += 1
         err = cursor.scan(&s, &n)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if n != current_row {
-            t.common.errorf("expected number(Age)=%d, got %d", current_row, n)
+            t.errorf("expected number(Age)=%d, got %d", current_row, n)
         }
     }
     if current_row != EXPECTED_ROWS {
-        t.common.errorf("expected %d rows, got %d rows", EXPECTED_ROWS, current_row)
+        t.errorf("expected %d rows, got %d rows", EXPECTED_ROWS, current_row)
     }
 }
 
@@ -1662,37 +1665,37 @@ function test_cursor_double_rows_pointer_inner(mutable t: &testing::T, mutable d
     exec(t, db, "INSERT|table1|col=value")
     exec(t, db, "CREATE|cursor|list=table")
     exec(t, db, "INSERT|cursor|list=table1!col")
-    let (mutable rows, err) = db.query_context(t.common.context(), "SELECT|cursor|list|")
+    let (mutable rows, err) = db.query_context(t.context(), "SELECT|cursor|list|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer rows.close()
     if not rows.next() {
-        t.common.fatal("no rows")
+        t.fatal("no rows")
     }
     let mutable cursor: &Rows = nil
     {
         let err = rows.scan(&cursor)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer cursor.close()
     if not cursor.next() {
-        t.common.fatal("no child rows")
+        t.fatal("no child rows")
     }
     let mutable col: string = ""
     {
         let err = cursor.scan(&col)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = col
         let want = "value"
         if got != want {
-            t.common.errorf("read col=%q, want %q", got, want)
+            t.errorf("read col=%q, want %q", got, want)
         }
     }
 }
@@ -1704,23 +1707,23 @@ export function test_cursor_null(t: &testing::T) {
 function test_cursor_null_inner(mutable t: &testing::T, mutable db: &DB) {
     exec(t, db, "CREATE|cursor|list=nulltable")
     exec(t, db, "INSERT|cursor|list=?", nil)
-    let (mutable rows, err) = db.query_context(t.common.context(), "SELECT|cursor|list|")
+    let (mutable rows, err) = db.query_context(t.context(), "SELECT|cursor|list|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer rows.close()
     if not rows.next() {
-        t.common.fatal("no rows")
+        t.fatal("no rows")
     }
     let mutable cursor: &Rows = nil
     {
         let err = rows.scan(&cursor)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if cursor != nil {
-        t.common.errorf("Scan returned cursor, expected nil")
+        t.errorf("Scan returned cursor, expected nil")
     }
 }
 
@@ -1750,7 +1753,7 @@ function test_cursor_cancel_inner(mutable t: &testing::T, mutable db: &DB, cance
     defer cancel()
     let (mutable rows, err) = db.query_context(ctx, "SELECT|cursor|name,list|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer rows.close()
     let mutable got: [string] = nil
@@ -1760,7 +1763,7 @@ function test_cursor_cancel_inner(mutable t: &testing::T, mutable db: &DB, cance
         {
             let err = rows.scan(&name, cursor)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         got = got.appending(name)
@@ -1772,7 +1775,7 @@ function test_cursor_cancel_inner(mutable t: &testing::T, mutable db: &DB, cance
             {
                 let err = cursor.scan(&col)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             got = got.appending(col)
@@ -1782,7 +1785,7 @@ function test_cursor_cancel_inner(mutable t: &testing::T, mutable db: &DB, cance
         }
     }
     if not slices::equal(got, want) {
-        t.common.errorf("cancel after reading %q:\ngot:  %v\nwant: %v", cancel_on, got, want)
+        t.errorf("cancel after reading %q:\ngot:  %v\nwant: %v", cancel_on, got, want)
     }
 }
 
@@ -1794,23 +1797,23 @@ export function test_invalid_nil_values(t: &testing::T) {
         synctest_subtest(t, tt.name, function(mutable t: &testing::T) {
             let mutable db = new_test_db(t, "people")
             defer close_db(t, db)
-            let ctx = t.common.context()
+            let ctx = t.context()
             let (mutable conn, mutable err) = db.conn(ctx)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             get_fake_conn(conn.dc.ci).skip_dirty_session = true
             defer conn.close()
             err = conn.query_row_context(ctx, "SELECT|people|bdate|age=?", 1).scan(tt.input)
             if err == nil {
-                t.common.fatal("expected error when querying nil column, but succeeded")
+                t.fatal("expected error when querying nil column, but succeeded")
             }
             if err.error() != tt.expected_error {
-                t.common.fatalf("Expected error: %s\nReceived: %s", tt.expected_error, err.error())
+                t.fatalf("Expected error: %s\nReceived: %s", tt.expected_error, err.error())
             }
             err = conn.ping_context(ctx)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         })
     }
@@ -1822,35 +1825,35 @@ export function test_conn_tx(t: &testing::T) {
 
 function test_conn_tx_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
-    let ctx = t.common.context()
+    let ctx = t.context()
     let (mutable conn, mutable err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     defer conn.close()
     let mutable tx: &Tx = nil
     (tx, err) = conn.begin_tx(ctx, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let insert_name = "Nancy"
     let insert_age = 33
     (_, err) = tx.exec_context(ctx, "INSERT|people|name=?,age=?,photo=APHOTO", insert_name, insert_age)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = tx.commit()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable select_name: string = ""
     err = conn.query_row_context(ctx, "SELECT|people|name|age=?", insert_age).scan(&select_name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if select_name != insert_name {
-        t.common.fatalf("got %q want %q", select_name, insert_name)
+        t.fatalf("got %q want %q", select_name, insert_name)
     }
 }
 
@@ -1867,7 +1870,7 @@ function test_conn_is_valid_inner(mutable t: &testing::T, mutable db: &DB) {
     let ctx = context::background()
     let (mutable c, mutable err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = c.raw(function(raw: any) -> Error {
         let mutable dc = get_fake_conn(assert_as<driver::Conn>(raw))
@@ -1875,11 +1878,11 @@ function test_conn_is_valid_inner(mutable t: &testing::T, mutable db: &DB) {
         return nil
     })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     c.close()
     if db.free_conn.length() > 0 and get_fake_conn(db.free_conn[0].ci).sticky_bad {
-        t.common.fatal("bad connection returned to pool; expected bad connection to be discarded")
+        t.fatal("bad connection returned to pool; expected bad connection to be discarded")
     }
 }
 
@@ -1897,7 +1900,7 @@ function test_issue2542_deadlock_inner(mutable t: &testing::T, mutable db: &DB) 
         while i < 2 {
             let (_, err) = db.query("SELECT|people|age,name|")
             if err == nil {
-                t.common.fatalf("expected error")
+                t.fatalf("expected error")
             }
             i += 1
         }
@@ -1913,17 +1916,17 @@ function test_close_stmt_before_rows_inner(mutable t: &testing::T, mutable db: &
     populate(t, db, "people")
     let (mutable s, mutable err) = db.prepare("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable r: &Rows = nil
     (r, err) = s.query()
     if err != nil {
         s.close()
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = s.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     r.close()
 }
@@ -1940,18 +1943,18 @@ function test_null_byte_slice_inner(mutable t: &testing::T, mutable db: &DB) {
     let mutable name: [byte] = nil
     let mutable err = db.query_row("SELECT|t|name|id=?", 10).scan(&name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if name != nil {
-        t.common.fatalf("name []byte should be nil for null column value, got: %#v", name)
+        t.fatalf("name []byte should be nil for null column value, got: %#v", name)
     }
     exec(t, db, "INSERT|t|id=11,name=?", "bob")
     err = db.query_row("SELECT|t|name|id=?", 11).scan(&name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if name as string != "bob" {
-        t.common.fatalf("name []byte should be bob, got: %q", name as string)
+        t.fatalf("name []byte should be bob, got: %q", name as string)
     }
 }
 
@@ -1969,19 +1972,19 @@ function test_pointer_params_and_scans_inner(mutable t: &testing::T, mutable db:
     exec(t, db, "INSERT|t|id=20,name=?", name)
     let mutable err = db.query_row("SELECT|t|name|id=?", 10).scan(&name)
     if err != nil {
-        t.common.fatalf("querying id 10: %v", err)
+        t.fatalf("querying id 10: %v", err)
     }
     if name == nil {
-        t.common.errorf("id 10's name = nil; want bob")
+        t.errorf("id 10's name = nil; want bob")
     } else if *name != "bob" {
-        t.common.errorf("id 10's name = %q; want bob", *name)
+        t.errorf("id 10's name = %q; want bob", *name)
     }
     err = db.query_row("SELECT|t|name|id=?", 20).scan(&name)
     if err != nil {
-        t.common.fatalf("querying id 20: %v", err)
+        t.fatalf("querying id 20: %v", err)
     }
     if name != nil {
-        t.common.errorf("id 20 = %q; want nil", *name)
+        t.errorf("id 20 = %q; want nil", *name)
     }
 }
 
@@ -1995,22 +1998,22 @@ function test_query_row_closing_stmt_inner(mutable t: &testing::T, mutable db: &
     let mutable age: integer = 0
     let err = db.query_row("SELECT|people|age,name|age=?", 3).scan(&age, &name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if db.free_conn.length() != 1 {
-        t.common.fatalf("expected 1 free conn")
+        t.fatalf("expected 1 free conn")
     }
     let fake_conn = get_fake_conn(db.free_conn[0].ci)
     {
         let made = fake_conn.stmts_made
         let closed = fake_conn.stmts_closed
         if made != closed {
-            t.common.errorf("statement close mismatch: made %d, closed %d", made, closed)
+            t.errorf("statement close mismatch: made %d, closed %d", made, closed)
         }
     }
 }
 
-let mutable atomic_rows_close_hook = atomic::Value {}
+let mutable atomic_rows_close_hook: atomic::Value
 
 function init() {
     rows_close_hook = function() -> (&Rows, &Error) -> unit {
@@ -2044,7 +2047,7 @@ function test_issue6651_inner(mutable t: &testing::T, mutable db: &DB) {
     }()
     let mutable err = db.query_row("SELECT|people|name|").scan(&v)
     if err == nil or err.error() != want {
-        t.common.errorf("error = %q; want %q", err, want)
+        t.errorf("error = %q; want %q", err, want)
     }
     rows_cursor_next_hook = nil
     want = "error in rows.Close"
@@ -2054,7 +2057,7 @@ function test_issue6651_inner(mutable t: &testing::T, mutable db: &DB) {
     defer set_rows_close_hook(nil)
     err = db.query_row("SELECT|people|name|").scan(&v)
     if err == nil or err.error() != want {
-        t.common.errorf("error = %q; want %q", err, want)
+        t.errorf("error = %q; want %q", err, want)
     }
 }
 
@@ -2071,112 +2074,56 @@ struct NullTestSpec {
 }
 
 export function test_null_string_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullstring", not_null_type: "string", rows: [
-        NullTestRow { null_param: NullString { string: "aqua", valid: true }, not_null_param: "", scan_null_val: NullString { string: "aqua", valid: true } },
-        NullTestRow { null_param: NullString { string: "brown", valid: false }, not_null_param: "", scan_null_val: NullString { string: "", valid: false } },
-        NullTestRow { null_param: "chartreuse", not_null_param: "", scan_null_val: NullString { string: "chartreuse", valid: true } },
-        NullTestRow { null_param: NullString { string: "darkred", valid: true }, not_null_param: "", scan_null_val: NullString { string: "darkred", valid: true } },
-        NullTestRow { null_param: NullString { string: "eel", valid: false }, not_null_param: "", scan_null_val: NullString { string: "", valid: false } },
-        NullTestRow { null_param: "foo", not_null_param: NullString { string: "black", valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullstring", not_null_type: "string", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullString { string: "aqua", valid: true }, not_null_param: "", scan_null_val: NullString { string: "aqua", valid: true } }, NullTestRow { null_param: NullString { string: "brown", valid: false }, not_null_param: "", scan_null_val: NullString { string: "", valid: false } }, NullTestRow { null_param: "chartreuse", not_null_param: "", scan_null_val: NullString { string: "chartreuse", valid: true } }, NullTestRow { null_param: NullString { string: "darkred", valid: true }, not_null_param: "", scan_null_val: NullString { string: "darkred", valid: true } }, NullTestRow { null_param: NullString { string: "eel", valid: false }, not_null_param: "", scan_null_val: NullString { string: "", valid: false } }, NullTestRow { null_param: "foo", not_null_param: NullString { string: "black", valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_generic_null_string_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullstring", not_null_type: "string", rows: [
-        NullTestRow { null_param: Null<string> { v: "aqua", valid: true }, not_null_param: "", scan_null_val: Null<string> { v: "aqua", valid: true } },
-        NullTestRow { null_param: Null<string> { v: "brown", valid: false }, not_null_param: "", scan_null_val: Null<string> { v: "", valid: false } },
-        NullTestRow { null_param: "chartreuse", not_null_param: "", scan_null_val: Null<string> { v: "chartreuse", valid: true } },
-        NullTestRow { null_param: Null<string> { v: "darkred", valid: true }, not_null_param: "", scan_null_val: Null<string> { v: "darkred", valid: true } },
-        NullTestRow { null_param: Null<string> { v: "eel", valid: false }, not_null_param: "", scan_null_val: Null<string> { v: "", valid: false } },
-        NullTestRow { null_param: "foo", not_null_param: Null<string> { v: "black", valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullstring", not_null_type: "string", rows: ([NullTestRow; 6]) { NullTestRow { null_param: Null<string> { v: "aqua", valid: true }, not_null_param: "", scan_null_val: Null<string> { v: "aqua", valid: true } }, NullTestRow { null_param: Null<string> { v: "brown", valid: false }, not_null_param: "", scan_null_val: Null<string> { v: "", valid: false } }, NullTestRow { null_param: "chartreuse", not_null_param: "", scan_null_val: Null<string> { v: "chartreuse", valid: true } }, NullTestRow { null_param: Null<string> { v: "darkred", valid: true }, not_null_param: "", scan_null_val: Null<string> { v: "darkred", valid: true } }, NullTestRow { null_param: Null<string> { v: "eel", valid: false }, not_null_param: "", scan_null_val: Null<string> { v: "", valid: false } }, NullTestRow { null_param: "foo", not_null_param: Null<string> { v: "black", valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_null_int64_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullint64", not_null_type: "int64", rows: [
-        NullTestRow { null_param: NullInt64 { int64: 31, valid: true }, not_null_param: 1, scan_null_val: NullInt64 { int64: 31, valid: true } },
-        NullTestRow { null_param: NullInt64 { int64: -22, valid: false }, not_null_param: 1, scan_null_val: NullInt64 { int64: 0, valid: false } },
-        NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullInt64 { int64: 22, valid: true } },
-        NullTestRow { null_param: NullInt64 { int64: 33, valid: true }, not_null_param: 1, scan_null_val: NullInt64 { int64: 33, valid: true } },
-        NullTestRow { null_param: NullInt64 { int64: 222, valid: false }, not_null_param: 1, scan_null_val: NullInt64 { int64: 0, valid: false } },
-        NullTestRow { null_param: 0, not_null_param: NullInt64 { int64: 31, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullint64", not_null_type: "int64", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullInt64 { int64: 31, valid: true }, not_null_param: 1, scan_null_val: NullInt64 { int64: 31, valid: true } }, NullTestRow { null_param: NullInt64 { int64: -22, valid: false }, not_null_param: 1, scan_null_val: NullInt64 { int64: 0, valid: false } }, NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullInt64 { int64: 22, valid: true } }, NullTestRow { null_param: NullInt64 { int64: 33, valid: true }, not_null_param: 1, scan_null_val: NullInt64 { int64: 33, valid: true } }, NullTestRow { null_param: NullInt64 { int64: 222, valid: false }, not_null_param: 1, scan_null_val: NullInt64 { int64: 0, valid: false } }, NullTestRow { null_param: 0, not_null_param: NullInt64 { int64: 31, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_null_int32_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullint32", not_null_type: "int32", rows: [
-        NullTestRow { null_param: NullInt32 { int32: 31, valid: true }, not_null_param: 1, scan_null_val: NullInt32 { int32: 31, valid: true } },
-        NullTestRow { null_param: NullInt32 { int32: -22, valid: false }, not_null_param: 1, scan_null_val: NullInt32 { int32: 0, valid: false } },
-        NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullInt32 { int32: 22, valid: true } },
-        NullTestRow { null_param: NullInt32 { int32: 33, valid: true }, not_null_param: 1, scan_null_val: NullInt32 { int32: 33, valid: true } },
-        NullTestRow { null_param: NullInt32 { int32: 222, valid: false }, not_null_param: 1, scan_null_val: NullInt32 { int32: 0, valid: false } },
-        NullTestRow { null_param: 0, not_null_param: NullInt32 { int32: 31, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullint32", not_null_type: "int32", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullInt32 { int32: 31, valid: true }, not_null_param: 1, scan_null_val: NullInt32 { int32: 31, valid: true } }, NullTestRow { null_param: NullInt32 { int32: -22, valid: false }, not_null_param: 1, scan_null_val: NullInt32 { int32: 0, valid: false } }, NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullInt32 { int32: 22, valid: true } }, NullTestRow { null_param: NullInt32 { int32: 33, valid: true }, not_null_param: 1, scan_null_val: NullInt32 { int32: 33, valid: true } }, NullTestRow { null_param: NullInt32 { int32: 222, valid: false }, not_null_param: 1, scan_null_val: NullInt32 { int32: 0, valid: false } }, NullTestRow { null_param: 0, not_null_param: NullInt32 { int32: 31, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_null_int16_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullint16", not_null_type: "int16", rows: [
-        NullTestRow { null_param: NullInt16 { int16: 31, valid: true }, not_null_param: 1, scan_null_val: NullInt16 { int16: 31, valid: true } },
-        NullTestRow { null_param: NullInt16 { int16: -22, valid: false }, not_null_param: 1, scan_null_val: NullInt16 { int16: 0, valid: false } },
-        NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullInt16 { int16: 22, valid: true } },
-        NullTestRow { null_param: NullInt16 { int16: 33, valid: true }, not_null_param: 1, scan_null_val: NullInt16 { int16: 33, valid: true } },
-        NullTestRow { null_param: NullInt16 { int16: 222, valid: false }, not_null_param: 1, scan_null_val: NullInt16 { int16: 0, valid: false } },
-        NullTestRow { null_param: 0, not_null_param: NullInt16 { int16: 31, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullint16", not_null_type: "int16", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullInt16 { int16: 31, valid: true }, not_null_param: 1, scan_null_val: NullInt16 { int16: 31, valid: true } }, NullTestRow { null_param: NullInt16 { int16: -22, valid: false }, not_null_param: 1, scan_null_val: NullInt16 { int16: 0, valid: false } }, NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullInt16 { int16: 22, valid: true } }, NullTestRow { null_param: NullInt16 { int16: 33, valid: true }, not_null_param: 1, scan_null_val: NullInt16 { int16: 33, valid: true } }, NullTestRow { null_param: NullInt16 { int16: 222, valid: false }, not_null_param: 1, scan_null_val: NullInt16 { int16: 0, valid: false } }, NullTestRow { null_param: 0, not_null_param: NullInt16 { int16: 31, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_null_byte_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullbyte", not_null_type: "byte", rows: [
-        NullTestRow { null_param: NullByte { byte: 31, valid: true }, not_null_param: 1, scan_null_val: NullByte { byte: 31, valid: true } },
-        NullTestRow { null_param: NullByte { byte: 0, valid: false }, not_null_param: 1, scan_null_val: NullByte { byte: 0, valid: false } },
-        NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullByte { byte: 22, valid: true } },
-        NullTestRow { null_param: NullByte { byte: 33, valid: true }, not_null_param: 1, scan_null_val: NullByte { byte: 33, valid: true } },
-        NullTestRow { null_param: NullByte { byte: 222, valid: false }, not_null_param: 1, scan_null_val: NullByte { byte: 0, valid: false } },
-        NullTestRow { null_param: 0, not_null_param: NullByte { byte: 31, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullbyte", not_null_type: "byte", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullByte { byte: 31, valid: true }, not_null_param: 1, scan_null_val: NullByte { byte: 31, valid: true } }, NullTestRow { null_param: NullByte { byte: 0, valid: false }, not_null_param: 1, scan_null_val: NullByte { byte: 0, valid: false } }, NullTestRow { null_param: 22, not_null_param: 1, scan_null_val: NullByte { byte: 22, valid: true } }, NullTestRow { null_param: NullByte { byte: 33, valid: true }, not_null_param: 1, scan_null_val: NullByte { byte: 33, valid: true } }, NullTestRow { null_param: NullByte { byte: 222, valid: false }, not_null_param: 1, scan_null_val: NullByte { byte: 0, valid: false } }, NullTestRow { null_param: 0, not_null_param: NullByte { byte: 31, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_null_float64_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullfloat64", not_null_type: "float64", rows: [
-        NullTestRow { null_param: NullFloat64 { float64: 31.2, valid: true }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 31.2, valid: true } },
-        NullTestRow { null_param: NullFloat64 { float64: 13.1, valid: false }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 0, valid: false } },
-        NullTestRow { null_param: -22.9, not_null_param: 1, scan_null_val: NullFloat64 { float64: -22.9, valid: true } },
-        NullTestRow { null_param: NullFloat64 { float64: 33.81, valid: true }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 33.81, valid: true } },
-        NullTestRow { null_param: NullFloat64 { float64: 222, valid: false }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 0, valid: false } },
-        NullTestRow { null_param: 10, not_null_param: NullFloat64 { float64: 31.2, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullfloat64", not_null_type: "float64", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullFloat64 { float64: 31.2, valid: true }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 31.2, valid: true } }, NullTestRow { null_param: NullFloat64 { float64: 13.1, valid: false }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 0, valid: false } }, NullTestRow { null_param: -22.9, not_null_param: 1, scan_null_val: NullFloat64 { float64: -22.9, valid: true } }, NullTestRow { null_param: NullFloat64 { float64: 33.81, valid: true }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 33.81, valid: true } }, NullTestRow { null_param: NullFloat64 { float64: 222, valid: false }, not_null_param: 1, scan_null_val: NullFloat64 { float64: 0, valid: false } }, NullTestRow { null_param: 10, not_null_param: NullFloat64 { float64: 31.2, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
 }
 
 export function test_null_bool_param(t: &testing::T) {
-    let spec = NullTestSpec { null_type: "nullbool", not_null_type: "bool", rows: [
-        NullTestRow { null_param: NullBool { bool: false, valid: true }, not_null_param: true, scan_null_val: NullBool { bool: false, valid: true } },
-        NullTestRow { null_param: NullBool { bool: true, valid: false }, not_null_param: false, scan_null_val: NullBool { bool: false, valid: false } },
-        NullTestRow { null_param: true, not_null_param: true, scan_null_val: NullBool { bool: true, valid: true } },
-        NullTestRow { null_param: NullBool { bool: true, valid: true }, not_null_param: false, scan_null_val: NullBool { bool: true, valid: true } },
-        NullTestRow { null_param: NullBool { bool: true, valid: false }, not_null_param: true, scan_null_val: NullBool { bool: false, valid: false } },
-        NullTestRow { null_param: true, not_null_param: NullBool { bool: true, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nullbool", not_null_type: "bool", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullBool { bool: false, valid: true }, not_null_param: true, scan_null_val: NullBool { bool: false, valid: true } }, NullTestRow { null_param: NullBool { bool: true, valid: false }, not_null_param: false, scan_null_val: NullBool { bool: false, valid: false } }, NullTestRow { null_param: true, not_null_param: true, scan_null_val: NullBool { bool: true, valid: true } }, NullTestRow { null_param: NullBool { bool: true, valid: true }, not_null_param: false, scan_null_val: NullBool { bool: true, valid: true } }, NullTestRow { null_param: NullBool { bool: true, valid: false }, not_null_param: true, scan_null_val: NullBool { bool: false, valid: false } }, NullTestRow { null_param: true, not_null_param: NullBool { bool: true, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
@@ -2186,14 +2133,7 @@ export function test_null_time_param(t: &testing::T) {
     let t0 = time::Time {}
     let t1 = time::date(2000, 1, 1, 8, 9, 10, 11, time::utc)
     let t2 = time::date(2010, 1, 1, 8, 9, 10, 11, time::utc)
-    let spec = NullTestSpec { null_type: "nulldatetime", not_null_type: "datetime", rows: [
-        NullTestRow { null_param: NullTime { time: t1, valid: true }, not_null_param: t2, scan_null_val: NullTime { time: t1, valid: true } },
-        NullTestRow { null_param: NullTime { time: t1, valid: false }, not_null_param: t2, scan_null_val: NullTime { time: t0, valid: false } },
-        NullTestRow { null_param: t1, not_null_param: t2, scan_null_val: NullTime { time: t1, valid: true } },
-        NullTestRow { null_param: NullTime { time: t1, valid: true }, not_null_param: t2, scan_null_val: NullTime { time: t1, valid: true } },
-        NullTestRow { null_param: NullTime { time: t1, valid: false }, not_null_param: t2, scan_null_val: NullTime { time: t0, valid: false } },
-        NullTestRow { null_param: t2, not_null_param: NullTime { time: t1, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nulldatetime", not_null_type: "datetime", rows: ([NullTestRow; 6]) { NullTestRow { null_param: NullTime { time: t1, valid: true }, not_null_param: t2, scan_null_val: NullTime { time: t1, valid: true } }, NullTestRow { null_param: NullTime { time: t1, valid: false }, not_null_param: t2, scan_null_val: NullTime { time: t0, valid: false } }, NullTestRow { null_param: t1, not_null_param: t2, scan_null_val: NullTime { time: t1, valid: true } }, NullTestRow { null_param: NullTime { time: t1, valid: true }, not_null_param: t2, scan_null_val: NullTime { time: t1, valid: true } }, NullTestRow { null_param: NullTime { time: t1, valid: false }, not_null_param: t2, scan_null_val: NullTime { time: t0, valid: false } }, NullTestRow { null_param: t2, not_null_param: NullTime { time: t1, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
@@ -2203,14 +2143,7 @@ export function test_null_uuid_param(t: &testing::T) {
     let u0 = uuid::UUID::zero()
     let u1 = uuid::must_parse("46cd2740-6081-4289-a659-03b61ebb92f7")
     let u2 = uuid::must_parse("46cd2740-6081-4289-a659-03b61ebb92f7")
-    let spec = NullTestSpec { null_type: "nulluuid", not_null_type: "uuid", rows: [
-        NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: true }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u1, valid: true } },
-        NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: false }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u0, valid: false } },
-        NullTestRow { null_param: u1, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u1, valid: true } },
-        NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: true }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u1, valid: true } },
-        NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: false }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u0, valid: false } },
-        NullTestRow { null_param: u2, not_null_param: Null<uuid::UUID> { v: u1, valid: false }, scan_null_val: nil }
-    ] }
+    let spec = NullTestSpec { null_type: "nulluuid", not_null_type: "uuid", rows: ([NullTestRow; 6]) { NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: true }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u1, valid: true } }, NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: false }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u0, valid: false } }, NullTestRow { null_param: u1, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u1, valid: true } }, NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: true }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u1, valid: true } }, NullTestRow { null_param: Null<uuid::UUID> { v: u1, valid: false }, not_null_param: u2, scan_null_val: Null<uuid::UUID> { v: u0, valid: false } }, NullTestRow { null_param: u2, not_null_param: Null<uuid::UUID> { v: u1, valid: false }, scan_null_val: nil } } }
     test_database(t, function(t: &testing::T, db: &DB) {
         null_test_run(t, spec, db)
     })
@@ -2222,32 +2155,32 @@ function null_test_run(mutable t: &testing::T, spec: NullTestSpec, mutable db: &
     exec(t, db, "INSERT|t|id=?,name=?,nullf=?,notnullf=?", 2, "bob", spec.rows[1].null_param, spec.rows[1].not_null_param)
     let (mutable stmt, mutable err) = db.prepare("INSERT|t|id=?,name=?,nullf=?,notnullf=?")
     if err != nil {
-        t.common.fatalf("prepare: %v", err)
+        t.fatalf("prepare: %v", err)
     }
     defer stmt.close()
     {
         let (_, err) = stmt.exec(3, "chris", spec.rows[2].null_param, spec.rows[2].not_null_param)
         if err != nil {
-            t.common.errorf("exec insert chris: %v", err)
+            t.errorf("exec insert chris: %v", err)
         }
     }
     {
         let (_, err) = stmt.exec(4, "dave", spec.rows[3].null_param, spec.rows[3].not_null_param)
         if err != nil {
-            t.common.errorf("exec insert dave: %v", err)
+            t.errorf("exec insert dave: %v", err)
         }
     }
     {
         let (_, err) = stmt.exec(5, "eleanor", spec.rows[4].null_param, spec.rows[4].not_null_param)
         if err != nil {
-            t.common.errorf("exec insert eleanor: %v", err)
+            t.errorf("exec insert eleanor: %v", err)
         }
     }
     let row5 = spec.rows[5]
     {
         let (_, err) = stmt.exec(6, "bob", row5.null_param, row5.not_null_param)
         if err == nil {
-            t.common.errorf("expected error inserting nil val with prepared statement Exec: NULL=%#v, NOT-NULL=%#v", row5.null_param, row5.not_null_param)
+            t.errorf("expected error inserting nil val with prepared statement Exec: NULL=%#v, NOT-NULL=%#v", row5.null_param, row5.not_null_param)
         }
     }
     (_, err) = db.exec("INSERT|t|id=?,name=?,nullf=?", 999, nil, nil)
@@ -2262,12 +2195,12 @@ function null_test_run(mutable t: &testing::T, spec: NullTestSpec, mutable db: &
             {
                 let err = db.query_row("SELECT|t|nullf|id=?", id).scan(bind_val)
                 if err != nil {
-                    t.common.errorf("id=%d Scan: %v", id, err)
+                    t.errorf("id=%d Scan: %v", id, err)
                 }
             }
             let bind_val_deref = reflect::value_of(bind_val).elem().interface()
             if not reflect::deep_equal(bind_val_deref, spec.rows[i].scan_null_val) {
-                t.common.errorf("id=%d got %#v, want %#v", id, bind_val_deref, spec.rows[i].scan_null_val)
+                t.errorf("id=%d got %#v, want %#v", id, bind_val_deref, spec.rows[i].scan_null_val)
             }
             i += 1
         }
@@ -2285,7 +2218,7 @@ function test_query_row_nil_scan_dest_inner(mutable t: &testing::T, mutable db: 
     let err = db.query_row("SELECT|people|name|").scan(name)
     let want = "sql: Scan error on column index 0, name \"name\": destination pointer is nil"
     if err == nil or err.error() != want {
-        t.common.errorf("error = %q; want %q", err.error(), want)
+        t.errorf("error = %q; want %q", err.error(), want)
     }
 }
 
@@ -2304,21 +2237,21 @@ function test_issue4902_inner(mutable t: &testing::T, mutable db: &DB) {
         while i < 10 {
             (stmt, err) = db.prepare("SELECT|people|name|")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             err = stmt.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             i += 1
         }
     }
     let opens = driver.open_count - opens0
     if opens > 1 {
-        t.common.errorf("opens = %d; want <= 1", opens)
-        t.common.logf("db = %#v", db)
-        t.common.logf("driver = %#v", driver)
-        t.common.logf("stmt = %#v", stmt)
+        t.errorf("opens = %d; want <= 1", opens)
+        t.logf("db = %#v", db)
+        t.logf("driver = %#v", driver)
+        t.logf("stmt = %#v", stmt)
     }
 }
 
@@ -2332,19 +2265,19 @@ function test_simultaneous_queries_inner(mutable t: &testing::T, mutable db: &DB
     populate(t, db, "people")
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer tx.rollback()
     let mutable r1: &Rows = nil
     (r1, err) = tx.query("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r1.close()
     let mutable r2: &Rows = nil
     (r2, err) = tx.query("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r2.close()
 }
@@ -2357,31 +2290,31 @@ function test_max_idle_conns_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tx.commit()
     {
         let got = db.free_conn.length()
         if got != 1 {
-            t.common.errorf("freeConns = %d; want 1", got)
+            t.errorf("freeConns = %d; want 1", got)
         }
     }
     db.set_max_idle_conns(0)
     {
         let got = db.free_conn.length()
         if got != 0 {
-            t.common.errorf("freeConns after set to zero = %d; want 0", got)
+            t.errorf("freeConns after set to zero = %d; want 0", got)
         }
     }
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tx.commit()
     {
         let got = db.free_conn.length()
         if got != 0 {
-            t.common.errorf("freeConns = %d; want 0", got)
+            t.errorf("freeConns = %d; want 0", got)
         }
     }
 }
@@ -2392,12 +2325,12 @@ export function test_max_open_conns(t: &testing::T) {
 
 function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     defer set_hookpost_close_conn(nil)
     set_hookpost_close_conn(function(_: &FakeConn, err: Error) {
         if err != nil {
-            t.common.errorf("Error closing fakeConn: %v", err)
+            t.errorf("Error closing fakeConn: %v", err)
         }
     })
     populate(t, db, "magicquery")
@@ -2411,7 +2344,7 @@ function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
     db.set_max_open_conns(10)
     let (mutable stmt, err) = db.prepare("SELECT|magicquery|op|op=?,millis=?")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const NQUERY = 50
     const SLEEP_MILLIS = 25
@@ -2430,7 +2363,7 @@ function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
                         {
                             let err = stmt.query_row("sleep", SLEEP_MILLIS).scan(&op)
                             if err != nil and err != err_no_rows {
-                                t.common.error(err)
+                                t.error(err)
                             }
                         }
                     }() }
@@ -2445,13 +2378,13 @@ function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
         let g = db.num_free_conns()
         let w = 10
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 20 {
-            t.common.errorf("number of dependencies = %d; expected <= 20", n)
+            t.errorf("number of dependencies = %d; expected <= 20", n)
             db.dump_deps(t)
         }
     }
@@ -2460,28 +2393,28 @@ function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
     let closes = driver.close_count - closes0
     driver.mu.unlock()
     if opens > 10 {
-        t.common.logf("open calls = %d", opens)
-        t.common.logf("close calls = %d", closes)
-        t.common.errorf("db connections opened = %d; want <= 10", opens)
+        t.logf("open calls = %d", opens)
+        t.logf("close calls = %d", closes)
+        t.errorf("db connections opened = %d; want <= 10", opens)
         db.dump_deps(t)
     }
     {
         let err = stmt.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let g = db.num_free_conns()
         let w = 10
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 10 {
-            t.common.errorf("number of dependencies = %d; expected <= 10", n)
+            t.errorf("number of dependencies = %d; expected <= 10", n)
             db.dump_deps(t)
         }
     }
@@ -2490,13 +2423,13 @@ function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
         let g = db.num_free_conns()
         let w = 5
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 5 {
-            t.common.errorf("number of dependencies = %d; expected 0", n)
+            t.errorf("number of dependencies = %d; expected 0", n)
             db.dump_deps(t)
         }
     }
@@ -2505,13 +2438,13 @@ function test_max_open_conns_inner(mutable t: &testing::T, mutable db: &DB) {
         let g = db.num_free_conns()
         let w = 5
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 5 {
-            t.common.errorf("number of dependencies = %d; expected 0", n)
+            t.errorf("number of dependencies = %d; expected 0", n)
             db.dump_deps(t)
         }
     }
@@ -2528,7 +2461,7 @@ function test_max_open_conns_on_busy_inner(mutable t: &testing::T, mutable db: &
     defer set_hookpost_close_conn(nil)
     set_hookpost_close_conn(function(_: &FakeConn, err: Error) {
         if err != nil {
-            t.common.errorf("Error closing fakeConn: %v", err)
+            t.errorf("Error closing fakeConn: %v", err)
         }
     })
     populate(t, db, "magicquery")
@@ -2536,23 +2469,23 @@ function test_max_open_conns_on_busy_inner(mutable t: &testing::T, mutable db: &
     let ctx = context::background()
     let (mutable conn0, mutable err) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
     if err != nil {
-        t.common.fatalf("db open conn fail: %v", err)
+        t.fatalf("db open conn fail: %v", err)
     }
     let mutable conn1: &DriverConn = nil
     (conn1, err) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
     if err != nil {
-        t.common.fatalf("db open conn fail: %v", err)
+        t.fatalf("db open conn fail: %v", err)
     }
     let mutable conn2: &DriverConn = nil
     (conn2, err) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
     if err != nil {
-        t.common.fatalf("db open conn fail: %v", err)
+        t.fatalf("db open conn fail: %v", err)
     }
     {
         let g = db.num_open
         let w = 3
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     db.set_max_open_conns(2)
@@ -2560,7 +2493,7 @@ function test_max_open_conns_on_busy_inner(mutable t: &testing::T, mutable db: &
         let g = db.num_open
         let w = 3
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     conn0.release_conn(nil)
@@ -2569,7 +2502,7 @@ function test_max_open_conns_on_busy_inner(mutable t: &testing::T, mutable db: &
         let g = db.num_open
         let w = 2
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     conn2.release_conn(nil)
@@ -2577,7 +2510,7 @@ function test_max_open_conns_on_busy_inner(mutable t: &testing::T, mutable db: &
         let g = db.num_open
         let w = 2
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
 }
@@ -2593,12 +2526,12 @@ function test_pending_conns_after_err_inner(mutable t: &testing::T) {
     const TRY_OPEN = MAX_OPEN * 2 + 2
     let (mutable db, err) = open("test", FAKE_DB_NAME)
     if err != nil {
-        t.common.fatalf("Open: %v", err)
+        t.fatalf("Open: %v", err)
     }
     defer close_db(t, db)
     defer function() {
         for (k, v) in db.last_put {
-            t.common.logf("%p: %v", k, v)
+            t.logf("%p: %v", k, v)
         }
     }()
     db.set_max_open_conns(MAX_OPEN)
@@ -2638,12 +2571,12 @@ function test_pending_conns_after_err_inner(mutable t: &testing::T) {
                         let got = err
                         let want = err_offline
                         if got != want {
-                            t.common.errorf("unexpected err: got %v, want %v", got, want)
+                            t.errorf("unexpected err: got %v, want %v", got, want)
                         }
                     }
                 }
                 to.c.receive() => {
-                    t.common.fatalf("orphaned connection request(s), still waiting after %v", TIMEOUT)
+                    t.fatalf("orphaned connection request(s), still waiting after %v", TIMEOUT)
                 }
             }
             i += 1
@@ -2677,22 +2610,22 @@ function test_single_open_conn_inner(mutable t: &testing::T, mutable db: &DB) {
     db.set_max_open_conns(1)
     let (mutable rows, mutable err) = db.query("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = rows.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     (rows, err) = db.query("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = rows.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -2707,12 +2640,12 @@ function test_stats_inner(mutable t: &testing::T, mutable db: &DB) {
     {
         let got = stats.open_connections
         if got != 1 {
-            t.common.errorf("stats.OpenConnections = %d; want 1", got)
+            t.errorf("stats.OpenConnections = %d; want 1", got)
         }
     }
     let (mutable tx, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tx.commit()
     close_db(t, db)
@@ -2720,7 +2653,7 @@ function test_stats_inner(mutable t: &testing::T, mutable db: &DB) {
     {
         let got = stats.open_connections
         if got != 0 {
-            t.common.errorf("stats.OpenConnections = %d; want 0", got)
+            t.errorf("stats.OpenConnections = %d; want 0", got)
         }
     }
 }
@@ -2741,13 +2674,13 @@ function test_conn_max_lifetime_inner(mutable t: &testing::T, mutable db: &DB) {
     db.set_max_open_conns(10)
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     synctest::sleep(1 * time::SECOND)
     let mutable tx2: &Tx = nil
     (tx2, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tx.commit()
     tx2.commit()
@@ -2756,27 +2689,27 @@ function test_conn_max_lifetime_inner(mutable t: &testing::T, mutable db: &DB) {
     let mutable closes = driver.close_count - closes0
     driver.mu.unlock()
     if opens != 2 {
-        t.common.errorf("opens = %d; want 2", opens)
+        t.errorf("opens = %d; want 2", opens)
     }
     if closes != 0 {
-        t.common.errorf("closes = %d; want 0", closes)
+        t.errorf("closes = %d; want 0", closes)
     }
     {
         let g = db.num_free_conns()
         let w = 2
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     synctest::sleep(10 * time::SECOND)
     db.set_conn_max_lifetime(10 * time::SECOND)
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (tx2, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tx.commit()
     tx2.commit()
@@ -2786,15 +2719,15 @@ function test_conn_max_lifetime_inner(mutable t: &testing::T, mutable db: &DB) {
     closes = driver.close_count - closes0
     driver.mu.unlock()
     if opens != 3 {
-        t.common.errorf("opens = %d; want 3", opens)
+        t.errorf("opens = %d; want 3", opens)
     }
     if closes != 1 {
-        t.common.errorf("closes = %d; want 1", closes)
+        t.errorf("closes = %d; want 1", closes)
     }
     {
         let s = db.stats()
         if s.max_lifetime_closed != 1 {
-            t.common.errorf("MaxLifetimeClosed = %d; want 1 %#v", s.max_lifetime_closed, s)
+            t.errorf("MaxLifetimeClosed = %d; want 1 %#v", s.max_lifetime_closed, s)
         }
     }
 }
@@ -2806,12 +2739,12 @@ export function test_stmt_close_deps(t: &testing::T) {
 
 function test_stmt_close_deps_inner(mutable t: &testing::T, mutable db: &DB) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     defer set_hookpost_close_conn(nil)
     set_hookpost_close_conn(function(_: &FakeConn, err: Error) {
         if err != nil {
-            t.common.errorf("Error closing fakeConn: %v", err)
+            t.errorf("Error closing fakeConn: %v", err)
         }
     })
     populate(t, db, "magicquery")
@@ -2823,7 +2756,7 @@ function test_stmt_close_deps_inner(mutable t: &testing::T, mutable db: &DB) {
     let open_delta0 = opens0 - closes0
     let (mutable stmt, err) = db.prepare("SELECT|magicquery|op|op=?,millis=?")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const NQUERY = 50
     const SLEEP_MILLIS = 25
@@ -2842,7 +2775,7 @@ function test_stmt_close_deps_inner(mutable t: &testing::T, mutable db: &DB) {
                         {
                             let err = stmt.query_row("sleep", SLEEP_MILLIS).scan(&op)
                             if err != nil and err != err_no_rows {
-                                t.common.error(err)
+                                t.error(err)
                             }
                         }
                     }() }
@@ -2857,13 +2790,13 @@ function test_stmt_close_deps_inner(mutable t: &testing::T, mutable db: &DB) {
         let g = db.num_free_conns()
         let w = 2
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 4 {
-            t.common.errorf("number of dependencies = %d; expected <= 4", n)
+            t.errorf("number of dependencies = %d; expected <= 4", n)
             db.dump_deps(t)
         }
     }
@@ -2873,33 +2806,33 @@ function test_stmt_close_deps_inner(mutable t: &testing::T, mutable db: &DB) {
     let open_delta = driver.open_count - driver.close_count - open_delta0
     driver.mu.unlock()
     if open_delta > 2 {
-        t.common.logf("open calls = %d", opens)
-        t.common.logf("close calls = %d", closes)
-        t.common.logf("open delta = %d", open_delta)
-        t.common.errorf("db connections opened = %d; want <= 2", open_delta)
+        t.logf("open calls = %d", opens)
+        t.logf("close calls = %d", closes)
+        t.logf("open delta = %d", open_delta)
+        t.errorf("db connections opened = %d; want <= 2", open_delta)
         db.dump_deps(t)
     }
     synctest::wait()
     if stmt.css.length() > NQUERY {
-        t.common.errorf("len(stmt.css) = %d; want <= %d", stmt.css.length(), NQUERY)
+        t.errorf("len(stmt.css) = %d; want <= %d", stmt.css.length(), NQUERY)
     }
     {
         let err = stmt.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let g = db.num_free_conns()
         let w = 2
         if g != w {
-            t.common.errorf("free conns = %d; want %d", g, w)
+            t.errorf("free conns = %d; want %d", g, w)
         }
     }
     {
         let n = db.num_deps()
         if n > 2 {
-            t.common.errorf("number of dependencies = %d; expected <= 2", n)
+            t.errorf("number of dependencies = %d; expected <= 2", n)
             db.dump_deps(t)
         }
     }
@@ -2916,50 +2849,50 @@ function test_close_conn_before_stmts_inner(mutable t: &testing::T, mutable db: 
     defer set_hookpost_close_conn(nil)
     set_hookpost_close_conn(function(_: &FakeConn, err: Error) {
         if err != nil {
-            t.common.errorf("Error closing fakeConn: %v; from %s", err, stack())
+            t.errorf("Error closing fakeConn: %v; from %s", err, stack())
             db.dump_deps(t)
-            t.common.errorf("DB = %#v", db)
+            t.errorf("DB = %#v", db)
         }
     })
     let (mutable stmt, mutable err) = db.prepare("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if db.free_conn.length() != 1 {
-        t.common.fatalf("expected 1 freeConn; got %d", db.free_conn.length())
+        t.fatalf("expected 1 freeConn; got %d", db.free_conn.length())
     }
     let dc = db.free_conn[0]
     if dc.closed {
-        t.common.errorf("conn shouldn't be closed")
+        t.errorf("conn shouldn't be closed")
     }
     {
         let n = dc.open_stmt.length()
         if n != 1 {
-            t.common.errorf("driverConn num openStmt = %d; want 1", n)
+            t.errorf("driverConn num openStmt = %d; want 1", n)
         }
     }
     err = db.close()
     if err != nil {
-        t.common.errorf("db Close = %v", err)
+        t.errorf("db Close = %v", err)
     }
     if not dc.closed {
-        t.common.errorf("after db.Close, driverConn should be closed")
+        t.errorf("after db.Close, driverConn should be closed")
     }
     {
         let n = dc.open_stmt.length()
         if n != 0 {
-            t.common.errorf("driverConn num openStmt = %d; want 0", n)
+            t.errorf("driverConn num openStmt = %d; want 0", n)
         }
     }
     err = stmt.close()
     if err != nil {
-        t.common.errorf("Stmt close = %v", err)
+        t.errorf("Stmt close = %v", err)
     }
     if not dc.closed {
-        t.common.errorf("conn should be closed")
+        t.errorf("conn should be closed")
     }
     if dc.ci != nil {
-        t.common.errorf("after Stmt Close, driverConn's Conn interface should be nil")
+        t.errorf("after Stmt Close, driverConn's Conn interface should be nil")
     }
 }
 
@@ -2976,11 +2909,11 @@ function test_rows_close_order_inner(mutable t: &testing::T, mutable db: &DB) {
     defer set_strict_fake_conn_close(nil)
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = rows.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -2992,7 +2925,7 @@ function test_rows_implicit_close_inner(mutable t: &testing::T, mutable db: &DB)
     populate(t, db, "people")
     let (mutable rows, err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let want = 2
     let fail = errors::new("fail")
@@ -3003,16 +2936,16 @@ function test_rows_implicit_close_inner(mutable t: &testing::T, mutable db: &DB)
         got += 1
     }
     if got != want {
-        t.common.errorf("got %d rows, want %d", got, want)
+        t.errorf("got %d rows, want %d", got, want)
     }
     {
         let err = rows.err()
         if err != fail {
-            t.common.errorf("got error %v, want %v", err, fail)
+            t.errorf("got error %v, want %v", err, fail)
         }
     }
     if not r.closed {
-        t.common.errorf("r.closed is false, want true")
+        t.errorf("r.closed is false, want true")
     }
 }
 
@@ -3024,26 +2957,26 @@ function test_rows_close_error_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     struct Row {
         age: integer,
         name: string,
     }
-    let mutable got = []
+    let mutable got: [Row] = []
     let mutable rc = get_rows_cursor(rows)
     rc.close_err = errors::new("rowsCursor: failed to close")
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)
         if err != nil {
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         got = got.appending(r)
     }
     err = rows.err()
     if err != rc.close_err {
-        t.common.fatalf("unexpected err: got %v, want %v", err, rc.close_err)
+        t.fatalf("unexpected err: got %v, want %v", err, rc.close_err)
     }
 }
 
@@ -3058,7 +2991,7 @@ function test_stmt_close_order_inner(mutable t: &testing::T, mutable db: &DB) {
     defer set_strict_fake_conn_close(nil)
     let (_, err) = db.query("SELECT|non_existent|name|")
     if err == nil {
-        t.common.fatal("Querying non-existent table should fail")
+        t.fatal("Querying non-existent table should fail")
     }
 }
 
@@ -3083,7 +3016,7 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
                 while i < nconn {
                     let (mutable rows, err) = db.query("SELECT|people|age,name|")
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     defer rows.close()
                     i += 1
@@ -3093,9 +3026,9 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
         db.mu.lock()
         defer db.mu.unlock()
         if db.num_open != nconn {
-            t.common.fatalf("unexpected numOpen %d (was expecting %d)", db.num_open, nconn)
+            t.fatalf("unexpected numOpen %d (was expecting %d)", db.num_open, nconn)
         } else if db.free_conn.length() != nconn {
-            t.common.fatalf("unexpected len(db.freeConn) %d (was expecting %d)", db.free_conn.length(), nconn)
+            t.fatalf("unexpected len(db.freeConn) %d (was expecting %d)", db.free_conn.length(), nconn)
         }
         for conn in db.free_conn {
             conn.mutex.lock()
@@ -3108,31 +3041,31 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
     defer close_db(t, db)
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = rows.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
     (_, err) = db.exec("INSERT|people|name=Julia,age=19")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
     let mutable tx: &Tx = nil
     (tx, err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = tx.rollback()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     db = many_err_bad_conn_setup()
@@ -3140,72 +3073,72 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
     let mutable stmt: &Stmt = nil
     (stmt, err) = db.prepare("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = stmt.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     db = many_err_bad_conn_setup(function(mutable db: &DB) {
         (stmt, err) = db.prepare("INSERT|people|name=Julia,age=19")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     })
     defer close_db(t, db)
     (_, err) = stmt.exec()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = stmt.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     db = many_err_bad_conn_setup(function(mutable db: &DB) {
         (stmt, err) = db.prepare("SELECT|people|age,name|")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     })
     defer close_db(t, db)
     (rows, err) = stmt.query()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         err = rows.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         err = stmt.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
-    let ctx = t.common.context()
+    let ctx = t.context()
     let mutable conn: &Conn = nil
     (conn, err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     err = conn.close()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
     err = db.ping_context(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -3219,13 +3152,13 @@ function test_tx_cannot_commit_after_rollback_inner(mutable t: &testing::T, muta
     let mutable tx_status: string = ""
     let mutable err = db.query_row("SELECT|tx_status|tx_status|").scan(&tx_status)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = tx_status
         let w = "autocommit"
         if g != w {
-            t.common.fatalf("tx_status=%q, wanted %q", g, w)
+            t.fatalf("tx_status=%q, wanted %q", g, w)
         }
     }
     let (ctx, cancel) = context::with_cancel(context::background())
@@ -3233,19 +3166,19 @@ function test_tx_cannot_commit_after_rollback_inner(mutable t: &testing::T, muta
     let mutable tx: &Tx = nil
     (tx, err) = db.begin_tx(ctx, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (assert_as<&FakeTx>(tx.txi)).c.skip_dirty_session = true
     defer tx.rollback()
     err = tx.query_row("SELECT|tx_status|tx_status|").scan(&tx_status)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = tx_status
         let w = "transaction"
         if g != w {
-            t.common.fatalf("tx_status=%q, wanted %q", g, w)
+            t.fatalf("tx_status=%q, wanted %q", g, w)
         }
     }
     let send_query = Channel<struct {}>::new()
@@ -3264,13 +3197,13 @@ function test_tx_cannot_commit_after_rollback_inner(mutable t: &testing::T, muta
     }()
     err = tx.query_row("SELECT|tx_status|tx_status|").scan(&tx_status)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let g = tx_status
         let w = "transaction"
         if g != w {
-            t.common.fatalf("tx_status=%q, wanted %q", g, w)
+            t.fatalf("tx_status=%q, wanted %q", g, w)
         }
     }
 }
@@ -3286,12 +3219,12 @@ function test_tx_stmt_deadlock_inner(mutable t: &testing::T, mutable db: &DB) {
     defer cancel()
     let (mutable tx, mutable err) = db.begin_tx(ctx, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable stmt: &Stmt = nil
     (stmt, err) = tx.prepare("SELECT|people|name,age|age=?")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     cancel()
     {
@@ -3321,7 +3254,7 @@ export function test_conn_expires_fresh_out_of_pool(t: &testing::T) {
     for ec in exec_cases {
         let name = fmt::sprintf("expired=%t,badReset=%t", ec.expired, ec.bad_reset)
         synctest_subtest(t, name, function(mutable t: &testing::T) {
-            let ctx = t.common.context()
+            let ctx = t.context()
             let mutable db = new_test_db(t, "magicquery")
             db.set_max_open_conns(1)
             db.clear_all_conns(t)
@@ -3329,7 +3262,7 @@ export function test_conn_expires_fresh_out_of_pool(t: &testing::T) {
             db.set_conn_max_lifetime(10 * time::SECOND)
             let (conn, err) = db.conn_inner(ctx, ALWAYS_NEW_CONN)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let after_put_conn = Channel<struct {}>::new()
             concurrently { function() {
@@ -3338,11 +3271,11 @@ export function test_conn_expires_fresh_out_of_pool(t: &testing::T) {
                 if err == nil {
                     db.put_conn(conn, err, false)
                 } else {
-                    t.common.errorf("db.conn: %v", err)
+                    t.errorf("db.conn: %v", err)
                 }
             }() }
             synctest::wait()
-            if t.common.failed() {
+            if t.failed() {
                 return
             }
             synctest::sleep(11 * time::SECOND)
@@ -3363,23 +3296,23 @@ function test_issue20575_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
     let (mutable tx, mutable err) = db.begin()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let (ctx, cancel) = context::with_timeout(context::background(), 3 * time::SECOND)
     defer cancel()
     (_, err) = tx.query_context(ctx, "SELECT|people|age,name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = tx.rollback()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     wait race {
         _ => {
         }
         ctx.done().receive() => {
-            t.common.fatal("timeout: failed to rollback query without closing rows:", ctx.err())
+            t.fatal("timeout: failed to rollback query without closing rows:", ctx.err())
         }
     }
 }
@@ -3396,12 +3329,12 @@ function test_issue20622_inner(mutable t: &testing::T, mutable db: &DB) {
     defer cancel()
     let (mutable tx, mutable err) = db.begin_tx(ctx, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable rows: &Rows = nil
     (rows, err) = tx.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable count = 0
     while rows.next() {
@@ -3411,7 +3344,7 @@ function test_issue20622_inner(mutable t: &testing::T, mutable db: &DB) {
         {
             let err = rows.scan(&age, &name)
             if err != nil {
-                t.common.fatal("scan failed", err)
+                t.fatal("scan failed", err)
             }
         }
         if count == 1 {
@@ -3445,16 +3378,16 @@ function test_err_bad_conn_reconnect_inner(mutable t: &testing::T, mutable db: &
         {
             let err = op()
             if err != nil {
-                t.common.errorf(name + ": %v", err)
+                t.errorf(name + ": %v", err)
                 return
             }
         }
         if not broken or not retried {
-            t.common.error(name + ": Failed to simulate broken connection")
+            t.error(name + ": Failed to simulate broken connection")
         }
         *hook = nil
         if num_open != db.num_open {
-            t.common.errorf(name + ": leaked %d connection(s)!", db.num_open - num_open)
+            t.errorf(name + ": leaked %d connection(s)!", db.num_open - num_open)
             num_open = db.num_open
         }
     }
@@ -3486,7 +3419,7 @@ function test_err_bad_conn_reconnect_inner(mutable t: &testing::T, mutable db: &
     }
     let (mutable stmt1, mutable err) = db.prepare("INSERT|t1|name=?,age=?,dead=?")
     if err != nil {
-        t.common.fatalf("prepare: %v", err)
+        t.fatalf("prepare: %v", err)
     }
     defer stmt1.close()
     force_prepare(stmt1)
@@ -3499,7 +3432,7 @@ function test_err_bad_conn_reconnect_inner(mutable t: &testing::T, mutable db: &
     let mutable stmt2: &Stmt = nil
     (stmt2, err) = db.prepare("SELECT|t1|age,name|")
     if err != nil {
-        t.common.fatalf("prepare: %v", err)
+        t.fatalf("prepare: %v", err)
     }
     defer stmt2.close()
     force_prepare(stmt2)
@@ -3535,16 +3468,16 @@ function test_tx_end_bad_conn_inner(mutable t: &testing::T, mutable db: &DB) {
         {
             let err = op()
             if not errors::is(err, driver::err_bad_conn) {
-                t.common.errorf(name + ": %v", err)
+                t.errorf(name + ": %v", err)
                 return
             }
         }
         if not broken {
-            t.common.error(name + ": Failed to simulate broken connection")
+            t.error(name + ": Failed to simulate broken connection")
         }
         *hook = nil
         if num_open != db.num_open {
-            t.common.errorf(name + ": leaked %d connection(s)!", db.num_open - num_open)
+            t.errorf(name + ": leaked %d connection(s)!", db.num_open - num_open)
         }
     }
     let db_exec = function(end_tx: (&Tx) -> Error) -> () -> Error {
@@ -3560,8 +3493,8 @@ function test_tx_end_bad_conn_inner(mutable t: &testing::T, mutable db: &DB) {
             return end_tx(tx)
         }
     }
-    simulate_bad_conn("db.Tx.Exec commit", &hook_commit_bad_conn, db_exec(&Tx::commit))
-    simulate_bad_conn("db.Tx.Exec rollback", &hook_rollback_bad_conn, db_exec(&Tx::rollback))
+    simulate_bad_conn("db.Tx.Exec commit", &hook_commit_bad_conn, db_exec((&Tx)::commit))
+    simulate_bad_conn("db.Tx.Exec rollback", &hook_rollback_bad_conn, db_exec((&Tx)::rollback))
     let db_query = function(end_tx: (&Tx) -> Error) -> () -> Error {
         return function() -> Error {
             let (mutable tx, mutable err) = db.begin()
@@ -3578,14 +3511,14 @@ function test_tx_end_bad_conn_inner(mutable t: &testing::T, mutable db: &DB) {
             return end_tx(tx)
         }
     }
-    simulate_bad_conn("db.Tx.Query commit", &hook_commit_bad_conn, db_query(&Tx::commit))
-    simulate_bad_conn("db.Tx.Query rollback", &hook_rollback_bad_conn, db_query(&Tx::rollback))
+    simulate_bad_conn("db.Tx.Query commit", &hook_commit_bad_conn, db_query((&Tx)::commit))
+    simulate_bad_conn("db.Tx.Query rollback", &hook_rollback_bad_conn, db_query((&Tx)::rollback))
 }
 
 interface ConcurrentTest {
-    function init(t: testing::TB, db: &DB)
-    function finish(t: testing::TB)
-    function test(t: testing::TB) -> Error
+    private function init(t: testing::TB, db: &DB)
+    private function finish(t: testing::TB)
+    private function test(t: testing::TB) -> Error
 }
 
 struct ConcurrentDBQueryTest {
@@ -3934,7 +3867,7 @@ function test_issue6081_inner(mutable t: &testing::T, mutable db: &DB) {
     drv.mu.unlock()
     let (mutable stmt, err) = db.prepare("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     set_rows_close_hook(function(rows: &Rows, mutable err: &Error) {
         *err = driver::err_bad_conn
@@ -3945,7 +3878,7 @@ function test_issue6081_inner(mutable t: &testing::T, mutable db: &DB) {
         while i < 10 {
             let (mutable rows, err) = stmt.query()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             rows.close()
             i += 1
@@ -3954,14 +3887,14 @@ function test_issue6081_inner(mutable t: &testing::T, mutable db: &DB) {
     {
         let n = stmt.css.length()
         if n > 1 {
-            t.common.errorf("len(css slice) = %d; want <= 1", n)
+            t.errorf("len(css slice) = %d; want <= 1", n)
         }
     }
     stmt.close()
     {
         let n = stmt.css.length()
         if n != 0 {
-            t.common.errorf("len(css slice) after Close = %d; want 0", n)
+            t.errorf("len(css slice) after Close = %d; want 0", n)
         }
     }
     drv.mu.lock()
@@ -3969,10 +3902,10 @@ function test_issue6081_inner(mutable t: &testing::T, mutable db: &DB) {
     let closes = drv.close_count - closes0
     drv.mu.unlock()
     if opens < 9 {
-        t.common.errorf("opens = %d; want >= 9", opens)
+        t.errorf("opens = %d; want >= 9", opens)
     }
     if closes < 9 {
-        t.common.errorf("closes = %d; want >= 9", closes)
+        t.errorf("closes = %d; want >= 9", closes)
     }
 }
 
@@ -4041,7 +3974,7 @@ function test_issue20160_inner(mutable t: &testing::T, mutable db: &DB) {
     const MILLI_WAIT = 30
     let (mutable stmt, err) = db.prepare_context(ctx, "SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer stmt.close()
     {
@@ -4081,13 +4014,13 @@ function test_issue18719_inner(mutable t: &testing::T, mutable db: &DB) {
     defer cancel()
     let (mutable tx, mutable err) = db.begin_tx(ctx, nil)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     hook_tx_grab_conn = function() {
         cancel()
         synctest::wait()
         if not tx.is_done() {
-            t.common.errorf("tx is not done")
+            t.errorf("tx is not done")
         }
     }
     defer function() {
@@ -4095,7 +4028,7 @@ function test_issue18719_inner(mutable t: &testing::T, mutable db: &DB) {
     }()
     (_, err) = tx.query_context(ctx, "SELECT|people|name|")
     if err != nil {
-        t.common.fatalf("expected error %v but got %v", nil, err)
+        t.fatalf("expected error %v but got %v", nil, err)
     }
     cancel()
 }
@@ -4106,33 +4039,33 @@ export function test_issue20647(t: &testing::T) {
 
 function test_issue20647_inner(mutable t: &testing::T, mutable db: &DB) {
     populate(t, db, "people")
-    let ctx = t.common.context()
+    let ctx = t.context()
     let (mutable conn, mutable err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     defer conn.close()
     let mutable stmt: &Stmt = nil
     (stmt, err) = conn.prepare_context(ctx, "SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer stmt.close()
     let mutable rows1: &Rows = nil
     (rows1, err) = stmt.query_context(ctx)
     if err != nil {
-        t.common.fatal("rows1", err)
+        t.fatal("rows1", err)
     }
     defer rows1.close()
     let mutable rows2: &Rows = nil
     (rows2, err) = stmt.query_context(ctx)
     if err != nil {
-        t.common.fatal("rows2", err)
+        t.fatal("rows2", err)
     }
     defer rows2.close()
     if rows1.dc != rows2.dc {
-        t.common.fatal("stmt prepared on Conn does not use same connection")
+        t.fatal("stmt prepared on Conn does not use same connection")
     }
 }
 
@@ -4166,13 +4099,13 @@ function test_connection_leak_inner(mutable t: &testing::T, mutable db: &DB) {
     for ii in 0..<rows.length() {
         let (mutable r, err) = db.query("SELECT|people|name|")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         r.next()
         {
             let err = r.err()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         rows[ii] = r
@@ -4185,7 +4118,7 @@ function test_connection_leak_inner(mutable t: &testing::T, mutable db: &DB) {
     concurrently { function() {
         let (mutable r, err) = db.query("SELECT|people|name|")
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         r.close()
@@ -4214,7 +4147,7 @@ function test_stats_max_idle_closed_zero_inner(mutable t: &testing::T, mutable d
         while i < 10 {
             let (mutable rows, err) = db.query("SELECT|people|name|")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             rows.close()
             i += 1
@@ -4222,9 +4155,9 @@ function test_stats_max_idle_closed_zero_inner(mutable t: &testing::T, mutable d
     }
     let st = db.stats()
     let max_idle_closed = st.max_idle_closed - pre_max_idle_closed
-    t.common.logf("MaxIdleClosed: %d", max_idle_closed)
+    t.logf("MaxIdleClosed: %d", max_idle_closed)
     if max_idle_closed != 0 {
-        t.common.fatal("expected 0 max idle closed conns, got: ", max_idle_closed)
+        t.fatal("expected 0 max idle closed conns, got: ", max_idle_closed)
     }
 }
 
@@ -4243,7 +4176,7 @@ function test_stats_max_idle_closed_ten_inner(mutable t: &testing::T, mutable db
         while i < 10 {
             let (mutable rows, err) = db.query("SELECT|people|name|")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             rows.close()
             i += 1
@@ -4251,9 +4184,9 @@ function test_stats_max_idle_closed_ten_inner(mutable t: &testing::T, mutable db
     }
     let st = db.stats()
     let max_idle_closed = st.max_idle_closed - pre_max_idle_closed
-    t.common.logf("MaxIdleClosed: %d", max_idle_closed)
+    t.logf("MaxIdleClosed: %d", max_idle_closed)
     if max_idle_closed != 10 {
-        t.common.fatal("expected 0 max idle closed conns, got: ", max_idle_closed)
+        t.fatal("expected 0 max idle closed conns, got: ", max_idle_closed)
     }
 }
 
@@ -4265,7 +4198,7 @@ function test_use_conns(mutable t: &testing::T, count: integer, mutable db: &DB)
         time::sleep(1 * time::NANOSECOND)
         let (c, err) = db.conn(ctx)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         conns[i] = c
     }
@@ -4276,7 +4209,7 @@ function test_use_conns(mutable t: &testing::T, count: integer, mutable db: &DB)
             {
                 let err = conns[i].close()
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             i -= 1
@@ -4329,12 +4262,12 @@ export function test_max_idle_time(t: &testing::T) {
             db.mu.lock()
             let (nc, closing) = db.connection_cleaner_run_locked(time::SECOND)
             if nc != item.want_next_check {
-                t.common.errorf("got %v; want %v next check duration", nc, item.want_next_check)
+                t.errorf("got %v; want %v next check duration", nc, item.want_next_check)
             }
             let mutable last = time::Time {}
             for c in db.free_conn {
                 if last.after(c.returned_at) {
-                    t.common.error("freeConn is not ordered by returnedAt")
+                    t.error("freeConn is not ordered by returnedAt")
                     break
                 }
                 last = c.returned_at
@@ -4347,7 +4280,7 @@ export function test_max_idle_time(t: &testing::T) {
                 let g = closing.length() as int64
                 let w = item.want_idle_closed
                 if g != w {
-                    t.common.errorf("got: %d; want %d closed conns", g, w)
+                    t.errorf("got: %d; want %d closed conns", g, w)
                 }
             }
             let st = db.stats()
@@ -4356,7 +4289,7 @@ export function test_max_idle_time(t: &testing::T) {
                 let g = max_idle_closed
                 let w = item.want_max_idle_closed
                 if g != w {
-                    t.common.errorf("got: %d; want %d max idle closed conns", g, w)
+                    t.errorf("got: %d; want %d max idle closed conns", g, w)
                 }
             }
         })
@@ -4499,34 +4432,34 @@ function test_named_value_checker_inner(mutable t: &testing::T) {
     register("NamedValueCheck", &NvcDriver {})
     let (mutable db, mutable err) = open("NamedValueCheck", "")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer db.close()
-    let ctx = t.common.context()
+    let ctx = t.context()
     (_, err) = db.exec_context(ctx, "WIPE")
     if err != nil {
-        t.common.fatal("exec wipe", err)
+        t.fatal("exec wipe", err)
     }
     (_, err) = db.exec_context(ctx, "CREATE|keys|dec1=any,str1=string,out1=string,array1=any")
     if err != nil {
-        t.common.fatal("exec create", err)
+        t.fatal("exec create", err)
     }
     let mutable o1 = ""
-    (_, err) = db.exec_context(ctx, "INSERT|keys|dec1=?A,str1=?,out1=?O1,array1=?", named("A", DecimalInt { value: 123 }), "hello", named("O1", Out { dest: &o1 }), [42, 128, 707], DoNotInclude {})
+    (_, err) = db.exec_context(ctx, "INSERT|keys|dec1=?A,str1=?,out1=?O1,array1=?", named("A", DecimalInt { value: 123 }), "hello", named("O1", Out { dest: &o1 }), ([int64]) { 42, 128, 707 }, DoNotInclude {})
     if err != nil {
-        t.common.fatal("exec insert", err)
+        t.fatal("exec insert", err)
     }
     let mutable str1: string = ""
     let mutable dec1 = DecimalInt {}
     let mutable arr1: [int64] = nil
     err = db.query_row_context(ctx, "SELECT|keys|dec1,str1,array1|").scan(&dec1, &str1, &arr1)
     if err != nil {
-        t.common.fatal("select", err)
+        t.fatal("select", err)
     }
-    let list: [struct { got: any, want: any }] = [struct { got: any, want: any } { got: o1, want: "from-server" }, struct { got: any, want: any } { got: dec1, want: DecimalInt { value: 123 } }, struct { got: any, want: any } { got: str1, want: "hello" }, struct { got: any, want: any } { got: arr1, want: [42, 128, 707] }]
+    let list: [struct { got: any, want: any }] = [struct { got: any, want: any } { got: o1, want: "from-server" }, struct { got: any, want: any } { got: dec1, want: DecimalInt { value: 123 } }, struct { got: any, want: any } { got: str1, want: "hello" }, struct { got: any, want: any } { got: arr1, want: ([int64]) { 42, 128, 707 } }]
     for (index, item) in list {
         if not reflect::deep_equal(item.got, item.want) {
-            t.common.errorf("got %#v wanted %#v for index %d", item.got, item.want, index)
+            t.errorf("got %#v wanted %#v for index %d", item.got, item.want, index)
         }
     }
 }
@@ -4539,21 +4472,21 @@ function test_named_value_checker_skip_inner(mutable t: &testing::T) {
     register("NamedValueCheckSkip", &NvcDriver { skip_named_value_check: true })
     let (mutable db, mutable err) = open("NamedValueCheckSkip", "")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer db.close()
-    let ctx = t.common.context()
+    let ctx = t.context()
     (_, err) = db.exec_context(ctx, "WIPE")
     if err != nil {
-        t.common.fatal("exec wipe", err)
+        t.fatal("exec wipe", err)
     }
     (_, err) = db.exec_context(ctx, "CREATE|keys|dec1=any")
     if err != nil {
-        t.common.fatal("exec create", err)
+        t.fatal("exec create", err)
     }
     (_, err) = db.exec_context(ctx, "INSERT|keys|dec1=?A", named("A", DecimalInt { value: 123 }))
     if err == nil {
-        t.common.fatalf("expected error with bad argument, got %v", err)
+        t.fatalf("expected error with bad argument, got %v", err)
     }
 }
 
@@ -4565,21 +4498,21 @@ function test_open_connector_inner(mutable t: &testing::T) {
     register("testctx", &FakeDriverCtx {})
     let (mutable db, err) = open("testctx", "people")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer db.close()
     let (c, ok) = try_as<&FakeConnector>(db.connector)
     if not ok {
-        t.common.fatal("not using *fakeConnector")
+        t.fatal("not using *fakeConnector")
     }
     {
         let err = db.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not c.closed {
-        t.common.fatal("connector is not closed")
+        t.fatal("connector is not closed")
     }
 }
 
@@ -4644,64 +4577,64 @@ function test_query_exec_context_only_inner(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<driver::Execer>(conn_type)
         if ok {
-            t.common.fatalf("%T must not implement driver.Execer", conn_type)
+            t.fatalf("%T must not implement driver.Execer", conn_type)
         }
     }
     {
         let (_, ok) = try_as<driver::Queryer>(conn_type)
         if ok {
-            t.common.fatalf("%T must not implement driver.Queryer", conn_type)
+            t.fatalf("%T must not implement driver.Queryer", conn_type)
         }
     }
     register("ContextOnly", &CtxOnlyDriver {})
     let (mutable db, mutable err) = open("ContextOnly", "")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer db.close()
-    let ctx = t.common.context()
+    let ctx = t.context()
     let mutable conn: &Conn = nil
     (conn, err) = db.conn(ctx)
     if err != nil {
-        t.common.fatal("db.Conn", err)
+        t.fatal("db.Conn", err)
     }
     defer conn.close()
     let mutable coc = assert_as<&CtxOnlyConn>(conn.dc.ci)
     coc.fc.skip_dirty_session = true
     (_, err) = conn.exec_context(ctx, "WIPE")
     if err != nil {
-        t.common.fatal("exec wipe", err)
+        t.fatal("exec wipe", err)
     }
     (_, err) = conn.exec_context(ctx, "CREATE|keys|v1=string")
     if err != nil {
-        t.common.fatal("exec create", err)
+        t.fatal("exec create", err)
     }
     let expected_value = "value1"
     (_, err) = conn.exec_context(ctx, "INSERT|keys|v1=?", expected_value)
     if err != nil {
-        t.common.fatal("exec insert", err)
+        t.fatal("exec insert", err)
     }
     let mutable rows: &Rows = nil
     (rows, err) = conn.query_context(ctx, "SELECT|keys|v1|")
     if err != nil {
-        t.common.fatal("query select", err)
+        t.fatal("query select", err)
     }
     let mutable v1 = ""
     while rows.next() {
         err = rows.scan(&v1)
         if err != nil {
-            t.common.fatal("rows scan", err)
+            t.fatal("rows scan", err)
         }
     }
     rows.close()
     if v1 != expected_value {
-        t.common.fatalf("expected %q, got %q", expected_value, v1)
+        t.fatalf("expected %q, got %q", expected_value, v1)
     }
     if not coc.exec_ctx_called {
-        t.common.error("ExecContext not called")
+        t.error("ExecContext not called")
     }
     if not coc.query_ctx_called {
-        t.common.error("QueryContext not called")
+        t.error("QueryContext not called")
     }
 }
 
@@ -4722,19 +4655,19 @@ function test_rows_scan_properly_wraps_errors_inner(mutable t: &testing::T, muta
     populate(t, db, "people")
     let (mutable rows, mutable err) = db.query("SELECT|people|age|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     let mutable res = AlwaysErrScanner {}
     while rows.next() {
         err = rows.scan(&res)
         if err == nil {
-            t.common.fatal("expecting back an error")
+            t.fatal("expecting back an error")
         }
         if not errors::is(err, err_test_scan_wrap) {
-            t.common.fatalf("errors.Is mismatch\n%v\nWant: %v", err, err_test_scan_wrap)
+            t.fatalf("errors.Is mismatch\n%v\nWant: %v", err, err_test_scan_wrap)
         }
         if not strings::contains(err.error(), err_test_scan_wrap.error()) {
-            t.common.fatalf("Error %v does not contain %v", err, err_test_scan_wrap)
+            t.fatalf("Error %v does not contain %v", err, err_test_scan_wrap)
         }
     }
 }
@@ -4755,13 +4688,13 @@ export function test_driver_args_wraps_errors(t: &testing::T) {
         defer close_db(t, db)
         let (_, err) = db.exec("INSERT|keys|dec1=?", AlwaysErrValuer {})
         if err == nil {
-            t.common.fatal("expecting back an error")
+            t.fatal("expecting back an error")
         }
         if not errors::is(err, err_empty) {
-            t.common.fatalf("errors.Is mismatch\n%v\nWant: %v", err, err_empty)
+            t.fatalf("errors.Is mismatch\n%v\nWant: %v", err, err_empty)
         }
         if not strings::contains(err.error(), err_empty.error()) {
-            t.common.fatalf("Error %v does not contain %v", err, err_empty)
+            t.fatalf("Error %v does not contain %v", err, err_empty)
         }
     })
     synctest_subtest(t, "query", function(mutable t: &testing::T) {
@@ -4769,13 +4702,13 @@ export function test_driver_args_wraps_errors(t: &testing::T) {
         defer close_db(t, db)
         let (_, err) = db.query("INSERT|keys|dec1=?", AlwaysErrValuer {})
         if err == nil {
-            t.common.fatal("expecting back an error")
+            t.fatal("expecting back an error")
         }
         if not errors::is(err, err_empty) {
-            t.common.fatalf("errors.Is mismatch\n%v\nWant: %v", err, err_empty)
+            t.fatalf("errors.Is mismatch\n%v\nWant: %v", err, err_empty)
         }
         if not strings::contains(err.error(), err_empty.error()) {
-            t.common.fatalf("Error %v does not contain %v", err, err_empty)
+            t.fatalf("Error %v does not contain %v", err, err_empty)
         }
     })
 }
@@ -4796,7 +4729,7 @@ function test_context_cancel_during_raw_bytes_scan_inner(mutable t: &testing::T,
     defer cancel()
     let (mutable r, mutable err) = db.query_context(ctx, "SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable num_rows = 0
     let mutable sink: byte = 0
@@ -4810,17 +4743,17 @@ function test_context_cancel_during_raw_bytes_scan_inner(mutable t: &testing::T,
         err = r.scan(&s)
         if num_rows == 3 and err == context::canceled {
             if r.closemu_scan_hold {
-                t.common.errorf("expected closemu NOT to be held")
+                t.errorf("expected closemu NOT to be held")
             }
             break
         }
         if not r.closemu_scan_hold {
-            t.common.errorf("expected closemu to be held")
+            t.errorf("expected closemu to be held")
         }
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
-        t.common.logf("read %q", s)
+        t.logf("read %q", s)
         if mode == "bottom" and num_rows == 2 {
             cancel()
             synctest::wait()
@@ -4834,17 +4767,17 @@ function test_context_cancel_during_raw_bytes_scan_inner(mutable t: &testing::T,
         (_, _) = r.columns()
     }
     if r.closemu_scan_hold {
-        t.common.errorf("closemu held; should not be")
+        t.errorf("closemu held; should not be")
     }
     when num_rows is {
         0 | 1 => {
-            t.common.errorf("got %d rows; want 2+", num_rows)
+            t.errorf("got %d rows; want 2+", num_rows)
         }
         2 => {
             {
                 let err = r.err()
                 if err != context::canceled {
-                    t.common.errorf("unexpected error: %v (%T)", err, err)
+                    t.errorf("unexpected error: %v (%T)", err, err)
                 }
             }
         }
@@ -4854,7 +4787,7 @@ function test_context_cancel_during_raw_bytes_scan_inner(mutable t: &testing::T,
     {
         let err = r.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -4869,7 +4802,7 @@ function test_context_cancel_between_next_and_err_inner(mutable t: &testing::T, 
     defer cancel()
     let (mutable r, err) = db.query_context(ctx, "SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     while r.next() {
     }
@@ -4878,7 +4811,7 @@ function test_context_cancel_between_next_and_err_inner(mutable t: &testing::T, 
     {
         let err = r.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -4908,10 +4841,10 @@ function test_context_cancel_during_scan_inner(mutable t: &testing::T, mutable d
     let want = "Alice" as [byte]
     let (mutable r, err) = db.query_context(ctx, "SELECT|people|name|name=?", want as string)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not r.next() {
-        t.common.fatalf("r.Next() = false, want true")
+        t.fatalf("r.Next() = false, want true")
     }
     concurrently { function() {
         r.scan(scanner)
@@ -4920,15 +4853,15 @@ function test_context_cancel_during_scan_inner(mutable t: &testing::T, mutable d
     defer scan_end.close()
     let (got_bytes, ok) = try_as<[byte]>(got)
     if not ok {
-        t.common.fatalf("r.Scan returned %T, want []byte", got)
+        t.fatalf("r.Scan returned %T, want []byte", got)
     }
     if not bytes::equal(got_bytes, want) {
-        t.common.fatalf("before cancel: r.Scan returned %q, want %q", got_bytes, want)
+        t.fatalf("before cancel: r.Scan returned %q, want %q", got_bytes, want)
     }
     cancel()
     synctest::wait()
     if not bytes::equal(got_bytes, want) {
-        t.common.fatalf("after cancel: r.Scan result is now %q, want %q", got_bytes, want)
+        t.fatalf("after cancel: r.Scan result is now %q, want %q", got_bytes, want)
     }
 }
 
@@ -4942,19 +4875,19 @@ function test_nil_error_after_close_inner(mutable t: &testing::T, mutable db: &D
     defer cancel()
     let (mutable r, err) = db.query_context(ctx, "SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = r.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     synctest::wait()
     {
         let err = r.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -4971,7 +4904,7 @@ function test_raw_bytes_reuse_inner(mutable t: &testing::T, mutable db: &DB) {
     let mutable raw: RawBytes = nil
     let (mutable rows, mutable err) = db.query("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     rows.next()
     rows.scan(&raw)
@@ -4979,21 +4912,21 @@ function test_raw_bytes_reuse_inner(mutable t: &testing::T, mutable db: &DB) {
     rows.close()
     (rows, err) = db.query("SELECT|people|age|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     rows.next()
     rows.scan(&raw)
     rows.close()
     (rows, err) = db.query("SELECT|people|name|")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     rows.next()
     rows.scan(&raw)
     let name2 = raw as string
     rows.close()
     if name1 != name2 {
-        t.common.fatalf("Scan read name %q, want %q", name2, name1)
+        t.fatalf("Scan read name %q, want %q", name2, name1)
     }
 }
 
@@ -5033,18 +4966,18 @@ function test_bad_driver_inner(mutable t: &testing::T) {
     register("bad", BadDriver {})
     let (mutable db, err) = open("bad", "ignored")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer function() {
         {
             let r = recover()
             if r == nil {
-                t.common.error("expected panic")
+                t.error("expected panic")
             } else {
                 {
                     let want = "badConn.Exec"
                     if assert_as<string>(r) != want {
-                        t.common.errorf("panic was %v, expected %v", r, want)
+                        t.errorf("panic was %v, expected %v", r, want)
                     }
                 }
             }
@@ -5101,13 +5034,13 @@ function test_ping_inner(mutable t: &testing::T) {
     register("ping", driver)
     let (mutable db, err) = open("ping", "ignored")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer db.close()
     {
         let err = db.ping()
         if err != nil {
-            t.common.errorf("err was %#v, expected nil", err)
+            t.errorf("err was %#v, expected nil", err)
             return
         }
     }
@@ -5115,7 +5048,7 @@ function test_ping_inner(mutable t: &testing::T) {
     {
         let err = db.ping()
         if err != ping_error {
-            t.common.errorf("err was %#v, expected pingError", err)
+            t.errorf("err was %#v, expected pingError", err)
         }
     }
 }
@@ -5131,11 +5064,11 @@ function test_typed_string_inner(mutable t: &testing::T, mutable db: &DB) {
     let mutable scanned: Str = ""
     let err = db.query_row("SELECT|people|name|name=?", "Alice").scan(&scanned)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let expected = "Alice" as Str
     if scanned != expected {
-        t.common.errorf("expected %+v, got %+v", expected, scanned)
+        t.errorf("expected %+v, got %+v", expected, scanned)
     }
 }
 
@@ -5244,7 +5177,7 @@ export function benchmark_many_concurrent_queries(mutable b: &testing::B) {
     db.set_max_idle_conns(runtime::gomaxprocs(0) * PARALLELISM)
     let (mutable stmt, err) = db.prepare("SELECT|magicquery|op|op=?,millis=?")
     if err != nil {
-        b.common.fatal(err)
+        b.fatal(err)
     }
     defer stmt.close()
     b.set_parallelism(PARALLELISM)
@@ -5252,7 +5185,7 @@ export function benchmark_many_concurrent_queries(mutable b: &testing::B) {
         while pb.next() {
             let (mutable rows, err) = stmt.query("sleep", 1)
             if err != nil {
-                b.common.error(err)
+                b.error(err)
                 return
             }
             rows.close()
@@ -5267,19 +5200,19 @@ export function test_grab_conn_allocs(t: &testing::T) {
 function test_grab_conn_allocs_inner(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if race::ENABLED {
-        t.common.skip("skipping allocation test when using race detector")
+        t.skip("skipping allocation test when using race detector")
     }
     let mutable c = &Conn {}
     let ctx = context::background()
     let n = testing::allocs_per_run(1000, function() {
         let (_, release, err) = c.grab_conn(ctx)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         release(nil)
     }) as integer
     if n > 0 {
-        t.common.fatalf("Conn.grabConn allocated %v objects; want 0", n)
+        t.fatalf("Conn.grabConn allocated %v objects; want 0", n)
     }
 }
 
@@ -5292,7 +5225,7 @@ export function benchmark_grab_conn(mutable b: &testing::B) {
         while i < b.n {
             let (_, release, err) = c.grab_conn(ctx)
             if err != nil {
-                b.common.fatal(err)
+                b.fatal(err)
             }
             release(nil)
             i += 1
@@ -5303,18 +5236,18 @@ export function benchmark_grab_conn(mutable b: &testing::B) {
 export function test_conn_request_set(mutable t: &testing::T) {
     let mutable s = ConnRequestSet {}
     let want_len = function(want: integer) {
-        t.common.helper()
+        t.helper()
         {
             let got = s.len()
             if got != want {
-                t.common.errorf("Len = %d; want %d", got, want)
+                t.errorf("Len = %d; want %d", got, want)
             }
         }
-        if want == 0 and not t.common.failed() {
+        if want == 0 and not t.failed() {
             {
                 let (_, ok) = s.take_random()
                 if ok {
-                    t.common.fatalf("TakeRandom returned result when empty")
+                    t.fatalf("TakeRandom returned result when empty")
                 }
             }
         }
@@ -5328,11 +5261,11 @@ export function test_conn_request_set(mutable t: &testing::T) {
         let dh = s.add(nil)
         want_len(1)
         if not s.delete(dh) {
-            t.common.fatal("failed to delete")
+            t.fatal("failed to delete")
         }
         want_len(0)
         if s.delete(dh) {
-            t.common.error("delete worked twice")
+            t.error("delete worked twice")
         }
         want_len(0)
     })
@@ -5344,12 +5277,12 @@ export function test_conn_request_set(mutable t: &testing::T) {
         {
             let (got, ok) = s.take_random()
             if not ok or got != ch1 {
-                t.common.fatalf("wrong take; ok=%v", ok)
+                t.fatalf("wrong take; ok=%v", ok)
             }
         }
         want_len(0)
         if s.delete(dh) {
-            t.common.error("unexpected delete after take")
+            t.error("unexpected delete after take")
         }
     })
     t.run("get-take-many", function(mutable t: &testing::T) {
@@ -5365,24 +5298,24 @@ export function test_conn_request_set(mutable t: &testing::T) {
             in_order = in_order.appending(c)
         }
         if s.len() != N {
-            t.common.fatalf("Len = %v; want %v", s.len(), N)
+            t.fatalf("Len = %v; want %v", s.len(), N)
         }
         while s.len() > 0 {
             let (c, ok) = s.take_random()
             if not ok {
-                t.common.fatal("failed to take when non-empty")
+                t.fatal("failed to take when non-empty")
             }
             if not m[c] {
-                t.common.fatal("returned item not in remaining set")
+                t.fatal("returned item not in remaining set")
             }
             m.remove(c)
             back_out = back_out.appending(c)
         }
         if m.length() > 0 {
-            t.common.error("items remain in expected map")
+            t.error("items remain in expected map")
         }
         if slices::equal(in_order, back_out) {
-            t.common.error("wasn't random")
+            t.error("wasn't random")
         }
     })
     t.run("close-delete", function(mutable t: &testing::T) {
@@ -5393,7 +5326,7 @@ export function test_conn_request_set(mutable t: &testing::T) {
         s.close_and_remove_all()
         want_len(0)
         if s.delete(dh) {
-            t.common.error("unexpected delete after CloseAndRemoveAll")
+            t.error("unexpected delete after CloseAndRemoveAll")
         }
     })
 }
@@ -5408,7 +5341,7 @@ export function benchmark_conn_request_set(mutable b: &testing::B) {
             {
                 let (_, ok) = s.take_random()
                 if not ok {
-                    b.common.fatal("want ok")
+                    b.fatal("want ok")
                 }
             }
         }
@@ -5419,14 +5352,14 @@ export function benchmark_conn_request_set(mutable b: &testing::B) {
             {
                 let (_, ok) = s.take_random()
                 if not ok {
-                    b.common.fatal("want ok")
+                    b.fatal("want ok")
                 }
             }
         }
         {
             let (_, ok) = s.take_random()
             if ok {
-                b.common.fatal("unexpected ok")
+                b.fatal("unexpected ok")
             }
         }
     }
@@ -5436,14 +5369,14 @@ export function test_issue69837(mutable t: &testing::T) {
     let u = Null<uint> { v: 1, valid: true }
     let (val, err) = driver::default_parameter_converter.convert_value(u)
     if err != nil {
-        t.common.errorf("ConvertValue() error = %v, want nil", err)
+        t.errorf("ConvertValue() error = %v, want nil", err)
     }
     {
         let (v, ok) = try_as<int64>(val)
         if not ok {
-            t.common.errorf("val.(type): got %T, expected int64", val)
+            t.errorf("val.(type): got %T, expected int64", val)
         } else if v != 1 {
-            t.common.errorf("val: got %d, expected 1", v)
+            t.errorf("val: got %d, expected 1", v)
         }
     }
 }
@@ -5461,15 +5394,15 @@ export function test_issue69728(mutable t: &testing::T) {
     let for_value = Null<Issue69728Type> { valid: true, v: Issue69728Type { id: 42, name: "foobar" } }
     let (v1, mutable err) = for_value.value()
     if err != nil {
-        t.common.errorf("forValue.Value() error = %v, want nil", err)
+        t.errorf("forValue.Value() error = %v, want nil", err)
     }
     let mutable v2: driver::Value = nil
     (v2, err) = for_value.v.value()
     if err != nil {
-        t.common.errorf("forValue.V.Value() error = %v, want nil", err)
+        t.errorf("forValue.V.Value() error = %v, want nil", err)
     }
     if not reflect::deep_equal(v1, v2) {
-        t.common.errorf("not equal; v1 = %v, v2 = %v", v1, v2)
+        t.errorf("not equal; v1 = %v, v2 = %v", v1, v2)
     }
 }
 
@@ -5477,11 +5410,11 @@ export function test_column_converter_with_unknown_input_count(mutable t: &testi
     let mutable db = open_db(&UnknownInputsConnector {})
     let (mutable stmt, mutable err) = db.prepare("SELECT ?")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = stmt.exec(1)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -5594,7 +5527,7 @@ export function test_null_type_scan_error_consistency(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let err = tt.scanner.scan(tt.input)
             if (err != nil) != tt.want_err {
-                t.common.errorf("Scan() error = %v, wantErr %v", err, tt.want_err)
+                t.errorf("Scan() error = %v, wantErr %v", err, tt.want_err)
             }
             let mutable valid: boolean = false
             when tt.scanner is {
@@ -5618,10 +5551,10 @@ export function test_null_type_scan_error_consistency(mutable t: &testing::T) {
                 }
             }
             if err != nil and valid {
-                t.common.errorf("Scan() returned error but Valid=true; want Valid=false when err!=nil")
+                t.errorf("Scan() returned error but Valid=true; want Valid=false when err!=nil")
             }
             if err == nil and not valid {
-                t.common.errorf("Scan() returned nil error but Valid=false; want Valid=true when err==nil")
+                t.errorf("Scan() returned nil error but Valid=false; want Valid=true when err==nil")
             }
         })
     }
@@ -5641,7 +5574,7 @@ export function test_null_type_scan_nil(mutable t: &testing::T) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let err = tt.scanner.scan(nil)
             if err != nil {
-                t.common.errorf("Scan(nil) error = %v; want nil", err)
+                t.errorf("Scan(nil) error = %v; want nil", err)
             }
             let mutable valid: boolean = false
             when tt.scanner is {
@@ -5665,7 +5598,7 @@ export function test_null_type_scan_nil(mutable t: &testing::T) {
                 }
             }
             if valid {
-                t.common.errorf("Scan(nil) left Valid=true; want Valid=false")
+                t.errorf("Scan(nil) left Valid=true; want Valid=false")
             }
         })
     }
@@ -5683,29 +5616,29 @@ function test_query_rows_scanner_inner(mutable t: &testing::T, mutable db: &DB) 
     populate(t, db, "people")
     let (mutable rows, mutable err) = db.query("SELECT|people|age,name|")
     if err != nil {
-        t.common.fatalf("Query: %v", err)
+        t.fatalf("Query: %v", err)
     }
     defer rows.close()
     struct Row {
         age: integer,
         name: TestStringType,
     }
-    let mutable got = []
+    let mutable got: [Row] = []
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)
         if err != nil {
-            t.common.fatalf("Scan: %v", err)
+            t.fatalf("Scan: %v", err)
         }
         got = got.appending(r)
     }
     err = rows.err()
     if err != nil {
-        t.common.fatalf("Err: %v", err)
+        t.fatalf("Err: %v", err)
     }
     let want: [Row] = [Row { age: 1, name: TestStringType { s: "Alice" } }, Row { age: 2, name: TestStringType { s: "Bob" } }, Row { age: 3, name: TestStringType { s: "Chris" } }]
     if not slices::equal(got, want) {
-        t.common.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
+        t.errorf("mismatch.\n got: %#v\nwant: %#v", got, want)
     }
 }
 

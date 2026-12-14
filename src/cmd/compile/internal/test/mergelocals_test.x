@@ -37,26 +37,26 @@ export function test_merge_local_state(mutable t: &testing::T) {
     ]
     for (k, testcase) in testcases {
         let (mutable mls, err) = liveness::make_merge_locals_state(testcase.partition, testcase.vars)
-        t.common.logf("tc %d err is %v\n", k, err)
+        t.logf("tc %d err is %v\n", k, err)
         if testcase.experr and err == nil {
-            t.common.fatalf("tc:%d missing error mls %v", k, mls)
+            t.fatalf("tc:%d missing error mls %v", k, mls)
         } else if not testcase.experr and err != nil {
-            t.common.fatalf("tc:%d unexpected error mls %v", k, err)
+            t.fatalf("tc:%d unexpected error mls %v", k, err)
         }
         if mls != nil {
-            t.common.logf("tc %d: mls: %v\n", k, mls.string())
+            t.logf("tc %d: mls: %v\n", k, mls.string())
         }
     }
 }
 
 export function test_merge_locals_integration(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join("testdata", "mergelocals", "integration.go")
     let obj = filepath::join(tmpdir, "p.a")
     let (out, err) = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-p=p", "-c", "1", "-o", obj, "-d=mergelocalstrace=2,mergelocals=1", src).combined_output()
     if err != nil {
-        t.common.fatalf("failed to compile: %v\n%s", err, out)
+        t.fatalf("failed to compile: %v\n%s", err, out)
     }
     let mutable vars = ({string: string})::new()
     let lines = strings::split(out as string, "\n")
@@ -72,8 +72,8 @@ export function test_merge_locals_integration(mutable t: &testing::T) {
         let fields = strings::fields(line)
         let want_fields = 9
         if fields.length() != want_fields {
-            t.common.log(out as string)
-            t.common.fatalf("bad trace output line, wanted %d fields got %d: %s", want_fields, fields.length(), line)
+            t.log(out as string)
+            t.fatalf("bad trace output line, wanted %d fields got %d: %s", want_fields, fields.length(), line)
         }
         let vname = fields[1]
         let frameoff = fields[3]
@@ -83,11 +83,11 @@ export function test_merge_locals_integration(mutable t: &testing::T) {
     let wantvnum = 8
     let gotvnum = vars.length()
     if wantvnum != gotvnum {
-        t.common.log(out as string)
-        t.common.fatalf("expected trace output on %d vars got %d\n", wantvnum, gotvnum)
+        t.log(out as string)
+        t.fatalf("expected trace output on %d vars got %d\n", wantvnum, gotvnum)
     }
     let mutable n3 = 0
-    let mutable got = []
+    let mutable got: [integer] = []
     for v in vars_at_frame_offset.values() {
         if v > 2 {
             n3 += 1
@@ -96,7 +96,7 @@ export function test_merge_locals_integration(mutable t: &testing::T) {
     }
     sort::ints(got)
     if n3 == 0 {
-        t.common.logf("%s\n", out as string)
-        t.common.fatalf("expected at least one clump of 3, got: %+v", got)
+        t.logf("%s\n", out as string)
+        t.fatalf("expected at least one clump of 3, got: %+v", got)
     }
 }

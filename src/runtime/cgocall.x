@@ -110,7 +110,7 @@ function syscall_cgocaller(fn: unsafe::Pointer, mutable args: [uintptr]...) -> u
     return as.retval
 }
 
-let mutable ncgocall: uint64 = 0
+let mutable ncgocall: uint64
 
 // Call from Go to C.
 // This must be nosplit because it's used for syscalls on some
@@ -122,7 +122,7 @@ let mutable ncgocall: uint64 = 0
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cgocall
+//go:linkname cgocall runtime.cgocall
 //go:nosplit
 function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     if not iscgo and GOOS != "solaris" and GOOS != "illumos" and GOOS != "windows" {
@@ -166,6 +166,7 @@ function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     return errno
 }
 
+//go:linkname callback_update_system_stack runtime.callbackUpdateSystemStack
 // Set or reset the system stack bounds for a callback on sp.
 // Must be nosplit because it is called by needm prior to fully initializing
 // the M.
@@ -325,7 +326,7 @@ function cgounimpl() {
     throw("cgo not implemented")
 }
 
-let mutable racecgosync: uint64 = 0
+let mutable racecgosync: uint64
 
 // cgo_check_pointer checks if the argument contains a Go pointer that
 // points to an unpinned Go pointer, and panics if it does.
@@ -386,6 +387,7 @@ const CGO_CHECK_POINTER_FAIL: CgoErrorMsg = 0
 
 const CGO_RESULT_FAIL: CgoErrorMsg = 1
 
+//go:linkname cgo_check_arg runtime.cgoCheckArg
 // cgo_check_arg is the real work of cgoCheckPointer and cgoCheckResult.
 // The argument p is either a pointer to the value (of type t), or the value
 // itself, depending on indir. The top parameter is whether we are at the top
@@ -511,6 +513,7 @@ function cgo_check_arg(mutable t: &Type, mutable p: unsafe::Pointer, indir: bool
     }
 }
 
+//go:linkname cgo_check_unknown_pointer runtime.cgoCheckUnknownPointer
 // cgo_check_unknown_pointer is called for an arbitrary pointer into Go
 // memory. It checks whether that Go memory contains any other
 // pointer into unpinned Go memory. If it does, we panic.
@@ -548,6 +551,7 @@ function cgo_check_unknown_pointer(p: unsafe::Pointer, msg: CgoErrorMsg) -> (uin
     return (base, i)
 }
 
+//go:linkname cgo_is_go_pointer runtime.cgoIsGoPointer
 // cgo_is_go_pointer reports whether the pointer is a Go pointer--a
 // pointer to Go memory. We only care about Go memory that might
 // contain pointers.
@@ -568,6 +572,7 @@ function cgo_is_go_pointer(p: unsafe::Pointer) -> boolean {
     return false
 }
 
+//go:linkname cgo_in_range runtime.cgoInRange
 // cgo_in_range reports whether p is between start and end.
 //go:nosplit
 //go:nowritebarrierrec
@@ -590,9 +595,10 @@ function cgo_check_result(mutable val: any) {
     cgo_check_arg(t, ep.data, not t.is_direct_iface(), false, CGO_RESULT_FAIL)
 }
 
+//go:linkname cgo_format_err runtime.cgoFormatErr
 // cgo_format_err is called by cgoCheckArg and cgoCheckUnknownPointer
 // to format panic error messages.
-function cgo_format_err(error: CgoErrorMsg, kind: abi::Kind) -> ErrorString {
+function cgo_format_err(error_val: CgoErrorMsg, kind: abi::Kind) -> ErrorString {
     let mutable msg: string = ""
     let mutable kindname: string = ""
     let mutable cgo_function: string = "unknown"
@@ -630,11 +636,11 @@ function cgo_format_err(error: CgoErrorMsg, kind: abi::Kind) -> ErrorString {
             kindname = "pointer"
         }
     }
-    if error == CGO_RESULT_FAIL {
+    if error_val == CGO_RESULT_FAIL {
         offset = 21
     }
     let (pc, path, line, ok) = caller(3)
-    if ok and error == CGO_RESULT_FAIL {
+    if ok and error_val == CGO_RESULT_FAIL {
         let mutable func_val = func_for_pc(pc)
         if func_val != nil {
             if offset > func_val.name().length() {
@@ -644,7 +650,7 @@ function cgo_format_err(error: CgoErrorMsg, kind: abi::Kind) -> ErrorString {
             }
         }
     }
-    when error is {
+    when error_val is {
         CGO_RESULT_FAIL => {
             msg = path + ":" + (itoa(buf[..], line as uint64) as string)
             msg += ": result of Go function " + cgo_function + " called from cgo"

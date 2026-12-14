@@ -228,7 +228,7 @@ export function test_struct_sorts(mutable t: &testing::T) {
     })
     for i in 0..<ss.length() {
         if *ss[i] != *ss2[i] {
-            t.common.fatalf("ints2 mismatch at %d; %v != %v", i, *ss[i], *ss2[i])
+            t.fatalf("ints2 mismatch at %d; %v != %v", i, *ss[i], *ss2[i])
         }
     }
 }

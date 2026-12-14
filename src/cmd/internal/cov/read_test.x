@@ -64,22 +64,22 @@ export function (v: &Visitor).finish() {
 
 export function test_issue58411(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let d = t.common.temp_dir()
+    let d = t.temp_dir()
     let exepath = filepath::join(d, "small.exe")
     let path = filepath::join("testdata", "small.go")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exepath, "-cover", path)
     let (mutable b, mutable err) = cmd.combined_output()
     if b.length() != 0 {
-        t.common.logf("## build output:\n%s", b)
+        t.logf("## build output:\n%s", b)
     }
     if err != nil {
-        t.common.fatalf("build error: %v", err)
+        t.fatalf("build error: %v", err)
     }
     let covdir = filepath::join(d, "covdata")
     {
         err = os::mkdir(covdir, 0o777)
         if err != nil {
-            t.common.fatalf("creating covdir: %v", err)
+            t.fatalf("creating covdir: %v", err)
         }
     }
     let large = fmt::sprintf("%07999d", 0)
@@ -88,8 +88,8 @@ export function test_issue58411(mutable t: &testing::T) {
     cmd.env = os::environ().appending("GOCOVERDIR=" + covdir)
     (b, err) = cmd.combined_output()
     if err != nil {
-        t.common.logf("## run output:\n%s", b)
-        t.common.fatalf("build error: %v", err)
+        t.logf("## run output:\n%s", b)
+        t.fatalf("build error: %v", err)
     }
     let vis = &Visitor {}
     // Read resulting coverage data. Without the fix, this would
@@ -99,12 +99,12 @@ export function test_issue58411(mutable t: &testing::T) {
     let mutable cdr = cov::make_cov_data_reader(vis, [covdir], VERBOSITY_LEVEL, FLAGS, nil)
     err = cdr.visit()
     if err != nil {
-        t.common.fatalf("visit failed: %v", err)
+        t.fatalf("visit failed: %v", err)
     }
     // make sure we saw a few things just for grins
     const WANT = "{metaFileCount:1 counterFileCount:1 funcCounterData:1 metaFuncCount:1}"
     let got = fmt::sprintf("%+v", *vis)
     if WANT != got {
-        t.common.errorf("visitor contents: want %v got %v\n", WANT, got)
+        t.errorf("visitor contents: want %v got %v\n", WANT, got)
     }
 }

@@ -36,17 +36,17 @@ export function test_parse_mac(mutable t: &testing::T) {
     for (i, tt) in parse_mac_tests {
         let (out, err) = parse_mac(tt.in)
         if not reflect::deep_equal(out, tt.out) or not match(err, tt.err) {
-            t.common.errorf("ParseMAC(%q) = %v, %v, want %v, %v", tt.in, out, err, tt.out, tt.err)
+            t.errorf("ParseMAC(%q) = %v, %v, want %v, %v", tt.in, out, err, tt.out, tt.err)
         }
         if tt.err == "" {
             let s = out.string()
             let (out2, err) = parse_mac(s)
             if err != nil {
-                t.common.errorf("%d. ParseMAC(%q) = %v", i, s, err)
+                t.errorf("%d. ParseMAC(%q) = %v", i, s, err)
                 continue
             }
             if not reflect::deep_equal(out2, out) {
-                t.common.errorf("%d. ParseMAC(%q) = %v, want %v", i, s, out2, out)
+                t.errorf("%d. ParseMAC(%q) = %v, want %v", i, s, out2, out)
             }
         }
     }

@@ -18,7 +18,7 @@ export interface Curve {
     function generate_key(rand: io::Reader) -> (&PrivateKey, Error)
     function new_private_key(key: [byte]) -> (&PrivateKey, Error)
     function new_public_key(key: [byte]) -> (&PublicKey, Error)
-    function ecdh(local: &PrivateKey, remote: &PublicKey) -> ([byte], Error)
+    private function ecdh(local: &PrivateKey, remote: &PublicKey) -> ([byte], Error)
 }
 
 // PublicKey is an ECDH public key, usually a peer's ECDH share sent over the wire.

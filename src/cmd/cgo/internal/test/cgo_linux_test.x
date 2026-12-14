@@ -11,14 +11,14 @@ import testing
 
 export function test_setgid(mutable t: &testing::T) {
     if runtime::GOOS == "android" {
-        t.common.skip("unsupported on Android")
+        t.skip("unsupported on Android")
     }
     test_setgid(t)
 }
 
 export function test_setgid_stress(mutable t: &testing::T) {
     if runtime::GOOS == "android" {
-        t.common.skip("unsupported on Android")
+        t.skip("unsupported on Android")
     }
     test_setgid_stress(t)
 }

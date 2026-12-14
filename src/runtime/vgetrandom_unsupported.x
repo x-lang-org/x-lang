@@ -8,13 +8,15 @@ module runtime
 
 import unsafe as _
 
-//go:linkname vgetrandom
+//go:linkname vgetrandom runtime.vgetrandom
 function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean) {
     return (-1, false)
 }
 
+//go:linkname vgetrandom_destroy runtime.vgetrandomDestroy
 function vgetrandom_destroy(mp: &M) {
 }
 
+//go:linkname vgetrandom_init runtime.vgetrandomInit
 function vgetrandom_init() {
 }

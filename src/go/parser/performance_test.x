@@ -27,7 +27,7 @@ export function benchmark_parse(mutable b: &testing::B) {
             {
                 let (_, err) = parse_file(token::new_file_set(), "", src, PARSE_COMMENTS)
                 if err != nil {
-                    b.common.fatalf("benchmark failed due to parse error: %s", err)
+                    b.fatalf("benchmark failed due to parse error: %s", err)
                 }
             }
             i += 1
@@ -43,7 +43,7 @@ export function benchmark_parse_only(mutable b: &testing::B) {
             {
                 let (_, err) = parse_file(token::new_file_set(), "", src, PARSE_COMMENTS | SKIP_OBJECT_RESOLUTION)
                 if err != nil {
-                    b.common.fatalf("benchmark failed due to parse error: %s", err)
+                    b.fatalf("benchmark failed due to parse error: %s", err)
                 }
             }
             i += 1
@@ -60,7 +60,7 @@ export function benchmark_resolve(mutable b: &testing::B) {
             let mutable fset = token::new_file_set()
             let (file, err) = parse_file(fset, "", src, SKIP_OBJECT_RESOLUTION)
             if err != nil {
-                b.common.fatalf("benchmark failed due to parse error: %s", err)
+                b.fatalf("benchmark failed due to parse error: %s", err)
             }
             b.start_timer()
             let handle = fset.file(file.package)

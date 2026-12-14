@@ -4,6 +4,8 @@
 // Translated from go1.27.5 src/simd/archsimd/types_amd64.go
 module archsimd
 
+import unsafe as _
+
 // V128 is a tag type that tells the compiler that this is really 128-bit SIMD
 struct V128 {
     _128: [() -> unit; 0],
@@ -20,6 +22,7 @@ export function (x: Float32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_float32x4_array simd/archsimd.LoadFloat32x4Array
 // load_float32x4_array loads a Float32x4 from an array.
 //go:noescape
 export extern function load_float32x4_array(y: &[float32; 4]) -> Float32x4
@@ -45,6 +48,7 @@ export function (x: Float64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_float64x2_array simd/archsimd.LoadFloat64x2Array
 // load_float64x2_array loads a Float64x2 from an array.
 //go:noescape
 export extern function load_float64x2_array(y: &[float; 2]) -> Float64x2
@@ -70,6 +74,7 @@ export function (x: Int8x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_int8x16_array simd/archsimd.LoadInt8x16Array
 // load_int8x16_array loads an Int8x16 from an array.
 //go:noescape
 export extern function load_int8x16_array(y: &[int8; 16]) -> Int8x16
@@ -89,6 +94,7 @@ export function (x: Int16x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_int16x8_array simd/archsimd.LoadInt16x8Array
 // load_int16x8_array loads an Int16x8 from an array.
 //go:noescape
 export extern function load_int16x8_array(y: &[int16; 8]) -> Int16x8
@@ -108,6 +114,7 @@ export function (x: Int32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_int32x4_array simd/archsimd.LoadInt32x4Array
 // load_int32x4_array loads an Int32x4 from an array.
 //go:noescape
 export extern function load_int32x4_array(y: &[int32; 4]) -> Int32x4
@@ -133,6 +140,7 @@ export function (x: Int64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_int64x2_array simd/archsimd.LoadInt64x2Array
 // load_int64x2_array loads an Int64x2 from an array.
 //go:noescape
 export extern function load_int64x2_array(y: &[int64; 2]) -> Int64x2
@@ -158,6 +166,7 @@ export function (x: Uint8x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_uint8x16_array simd/archsimd.LoadUint8x16Array
 // load_uint8x16_array loads a Uint8x16 from an array.
 //go:noescape
 export extern function load_uint8x16_array(y: &[uint8; 16]) -> Uint8x16
@@ -177,6 +186,7 @@ export function (x: Uint16x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_uint16x8_array simd/archsimd.LoadUint16x8Array
 // load_uint16x8_array loads a Uint16x8 from an array.
 //go:noescape
 export extern function load_uint16x8_array(y: &[uint16; 8]) -> Uint16x8
@@ -196,6 +206,7 @@ export function (x: Uint32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_uint32x4_array simd/archsimd.LoadUint32x4Array
 // load_uint32x4_array loads a Uint32x4 from an array.
 //go:noescape
 export extern function load_uint32x4_array(y: &[uint32; 4]) -> Uint32x4
@@ -221,6 +232,7 @@ export function (x: Uint64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_uint64x2_array simd/archsimd.LoadUint64x2Array
 // load_uint64x2_array loads a Uint64x2 from an array.
 //go:noescape
 export extern function load_uint64x2_array(y: &[uint64; 2]) -> Uint64x2
@@ -241,6 +253,7 @@ export struct Mask8x16 {
     vals: [int8; 16],
 }
 
+//go:linkname mask8x16_from_bits simd/archsimd.Mask8x16FromBits
 // mask8x16_from_bits constructs a Mask8x16 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVB, CPU Feature: AVX512
 export extern function mask8x16_from_bits(y: uint16) -> Mask8x16
@@ -255,6 +268,7 @@ export struct Mask16x8 {
     vals: [int16; 8],
 }
 
+//go:linkname mask16x8_from_bits simd/archsimd.Mask16x8FromBits
 // mask16x8_from_bits constructs a Mask16x8 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVW, CPU Feature: AVX512
 export extern function mask16x8_from_bits(y: uint8) -> Mask16x8
@@ -269,6 +283,7 @@ export struct Mask32x4 {
     vals: [int32; 4],
 }
 
+//go:linkname mask32x4_from_bits simd/archsimd.Mask32x4FromBits
 // mask32x4_from_bits constructs a Mask32x4 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Only the lower 4 bits of y are used.
 // Asm: KMOVD, CPU Feature: AVX512
@@ -285,6 +300,7 @@ export struct Mask64x2 {
     vals: [int64; 2],
 }
 
+//go:linkname mask64x2_from_bits simd/archsimd.Mask64x2FromBits
 // mask64x2_from_bits constructs a Mask64x2 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Only the lower 2 bits of y are used.
 // Asm: KMOVQ, CPU Feature: AVX512
@@ -311,6 +327,7 @@ export function (x: Float32x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_float32x8_array simd/archsimd.LoadFloat32x8Array
 // load_float32x8_array loads a Float32x8 from an array.
 //go:noescape
 export extern function load_float32x8_array(y: &[float32; 8]) -> Float32x8
@@ -336,6 +353,7 @@ export function (x: Float64x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_float64x4_array simd/archsimd.LoadFloat64x4Array
 // load_float64x4_array loads a Float64x4 from an array.
 //go:noescape
 export extern function load_float64x4_array(y: &[float; 4]) -> Float64x4
@@ -361,6 +379,7 @@ export function (x: Int8x32).len() -> integer {
     return 32
 }
 
+//go:linkname load_int8x32_array simd/archsimd.LoadInt8x32Array
 // load_int8x32_array loads an Int8x32 from an array.
 //go:noescape
 export extern function load_int8x32_array(y: &[int8; 32]) -> Int8x32
@@ -380,6 +399,7 @@ export function (x: Int16x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_int16x16_array simd/archsimd.LoadInt16x16Array
 // load_int16x16_array loads an Int16x16 from an array.
 //go:noescape
 export extern function load_int16x16_array(y: &[int16; 16]) -> Int16x16
@@ -399,6 +419,7 @@ export function (x: Int32x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_int32x8_array simd/archsimd.LoadInt32x8Array
 // load_int32x8_array loads an Int32x8 from an array.
 //go:noescape
 export extern function load_int32x8_array(y: &[int32; 8]) -> Int32x8
@@ -424,6 +445,7 @@ export function (x: Int64x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_int64x4_array simd/archsimd.LoadInt64x4Array
 // load_int64x4_array loads an Int64x4 from an array.
 //go:noescape
 export extern function load_int64x4_array(y: &[int64; 4]) -> Int64x4
@@ -449,6 +471,7 @@ export function (x: Uint8x32).len() -> integer {
     return 32
 }
 
+//go:linkname load_uint8x32_array simd/archsimd.LoadUint8x32Array
 // load_uint8x32_array loads a Uint8x32 from an array.
 //go:noescape
 export extern function load_uint8x32_array(y: &[uint8; 32]) -> Uint8x32
@@ -468,6 +491,7 @@ export function (x: Uint16x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_uint16x16_array simd/archsimd.LoadUint16x16Array
 // load_uint16x16_array loads a Uint16x16 from an array.
 //go:noescape
 export extern function load_uint16x16_array(y: &[uint16; 16]) -> Uint16x16
@@ -487,6 +511,7 @@ export function (x: Uint32x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_uint32x8_array simd/archsimd.LoadUint32x8Array
 // load_uint32x8_array loads a Uint32x8 from an array.
 //go:noescape
 export extern function load_uint32x8_array(y: &[uint32; 8]) -> Uint32x8
@@ -512,6 +537,7 @@ export function (x: Uint64x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_uint64x4_array simd/archsimd.LoadUint64x4Array
 // load_uint64x4_array loads a Uint64x4 from an array.
 //go:noescape
 export extern function load_uint64x4_array(y: &[uint64; 4]) -> Uint64x4
@@ -532,6 +558,7 @@ export struct Mask8x32 {
     vals: [int8; 32],
 }
 
+//go:linkname mask8x32_from_bits simd/archsimd.Mask8x32FromBits
 // mask8x32_from_bits constructs a Mask8x32 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVB, CPU Feature: AVX512
 export extern function mask8x32_from_bits(y: uint32) -> Mask8x32
@@ -546,6 +573,7 @@ export struct Mask16x16 {
     vals: [int16; 16],
 }
 
+//go:linkname mask16x16_from_bits simd/archsimd.Mask16x16FromBits
 // mask16x16_from_bits constructs a Mask16x16 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVW, CPU Feature: AVX512
 export extern function mask16x16_from_bits(y: uint16) -> Mask16x16
@@ -560,6 +588,7 @@ export struct Mask32x8 {
     vals: [int32; 8],
 }
 
+//go:linkname mask32x8_from_bits simd/archsimd.Mask32x8FromBits
 // mask32x8_from_bits constructs a Mask32x8 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVD, CPU Feature: AVX512
 export extern function mask32x8_from_bits(y: uint8) -> Mask32x8
@@ -574,6 +603,7 @@ export struct Mask64x4 {
     vals: [int64; 4],
 }
 
+//go:linkname mask64x4_from_bits simd/archsimd.Mask64x4FromBits
 // mask64x4_from_bits constructs a Mask64x4 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Only the lower 4 bits of y are used.
 // Asm: KMOVQ, CPU Feature: AVX512
@@ -600,6 +630,7 @@ export function (x: Float32x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_float32x16_array simd/archsimd.LoadFloat32x16Array
 // load_float32x16_array loads a Float32x16 from an array.
 //go:noescape
 export extern function load_float32x16_array(y: &[float32; 16]) -> Float32x16
@@ -625,6 +656,7 @@ export function (x: Float64x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_float64x8_array simd/archsimd.LoadFloat64x8Array
 // load_float64x8_array loads a Float64x8 from an array.
 //go:noescape
 export extern function load_float64x8_array(y: &[float; 8]) -> Float64x8
@@ -650,6 +682,7 @@ export function (x: Int8x64).len() -> integer {
     return 64
 }
 
+//go:linkname load_int8x64_array simd/archsimd.LoadInt8x64Array
 // load_int8x64_array loads an Int8x64 from an array.
 //go:noescape
 export extern function load_int8x64_array(y: &[int8; 64]) -> Int8x64
@@ -675,6 +708,7 @@ export function (x: Int16x32).len() -> integer {
     return 32
 }
 
+//go:linkname load_int16x32_array simd/archsimd.LoadInt16x32Array
 // load_int16x32_array loads an Int16x32 from an array.
 //go:noescape
 export extern function load_int16x32_array(y: &[int16; 32]) -> Int16x32
@@ -700,6 +734,7 @@ export function (x: Int32x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_int32x16_array simd/archsimd.LoadInt32x16Array
 // load_int32x16_array loads an Int32x16 from an array.
 //go:noescape
 export extern function load_int32x16_array(y: &[int32; 16]) -> Int32x16
@@ -725,6 +760,7 @@ export function (x: Int64x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_int64x8_array simd/archsimd.LoadInt64x8Array
 // load_int64x8_array loads an Int64x8 from an array.
 //go:noescape
 export extern function load_int64x8_array(y: &[int64; 8]) -> Int64x8
@@ -750,6 +786,7 @@ export function (x: Uint8x64).len() -> integer {
     return 64
 }
 
+//go:linkname load_uint8x64_array simd/archsimd.LoadUint8x64Array
 // load_uint8x64_array loads a Uint8x64 from an array.
 //go:noescape
 export extern function load_uint8x64_array(y: &[uint8; 64]) -> Uint8x64
@@ -775,6 +812,7 @@ export function (x: Uint16x32).len() -> integer {
     return 32
 }
 
+//go:linkname load_uint16x32_array simd/archsimd.LoadUint16x32Array
 // load_uint16x32_array loads a Uint16x32 from an array.
 //go:noescape
 export extern function load_uint16x32_array(y: &[uint16; 32]) -> Uint16x32
@@ -800,6 +838,7 @@ export function (x: Uint32x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_uint32x16_array simd/archsimd.LoadUint32x16Array
 // load_uint32x16_array loads a Uint32x16 from an array.
 //go:noescape
 export extern function load_uint32x16_array(y: &[uint32; 16]) -> Uint32x16
@@ -825,6 +864,7 @@ export function (x: Uint64x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_uint64x8_array simd/archsimd.LoadUint64x8Array
 // load_uint64x8_array loads a Uint64x8 from an array.
 //go:noescape
 export extern function load_uint64x8_array(y: &[uint64; 8]) -> Uint64x8
@@ -845,6 +885,7 @@ export struct Mask8x64 {
     vals: [int8; 64],
 }
 
+//go:linkname mask8x64_from_bits simd/archsimd.Mask8x64FromBits
 // mask8x64_from_bits constructs a Mask8x64 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVB, CPU Feature: AVX512
 export extern function mask8x64_from_bits(y: uint64) -> Mask8x64
@@ -859,6 +900,7 @@ export struct Mask16x32 {
     vals: [int16; 32],
 }
 
+//go:linkname mask16x32_from_bits simd/archsimd.Mask16x32FromBits
 // mask16x32_from_bits constructs a Mask16x32 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVW, CPU Feature: AVX512
 export extern function mask16x32_from_bits(y: uint32) -> Mask16x32
@@ -873,6 +915,7 @@ export struct Mask32x16 {
     vals: [int32; 16],
 }
 
+//go:linkname mask32x16_from_bits simd/archsimd.Mask32x16FromBits
 // mask32x16_from_bits constructs a Mask32x16 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVD, CPU Feature: AVX512
 export extern function mask32x16_from_bits(y: uint16) -> Mask32x16
@@ -887,6 +930,7 @@ export struct Mask64x8 {
     vals: [int64; 8],
 }
 
+//go:linkname mask64x8_from_bits simd/archsimd.Mask64x8FromBits
 // mask64x8_from_bits constructs a Mask64x8 from a bitmap value, where 1 means set for the indexed element, 0 means unset.
 // Asm: KMOVQ, CPU Feature: AVX512
 export extern function mask64x8_from_bits(y: uint8) -> Mask64x8

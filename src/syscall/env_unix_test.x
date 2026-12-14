@@ -11,12 +11,14 @@ import strconv
 import strings
 import syscall
 import testing
+import unsafe as _
 
 struct Env {
     name: string,
     val: string,
 }
 
+//go:linkname gen_dummy_env syscall.genDummyEnv
 function gen_dummy_env(tb: testing::TB, size: integer) -> [Env] {
     tb.helper()
     let mutable env_list = ([Env])::with_length(size)
@@ -26,6 +28,7 @@ function gen_dummy_env(tb: testing::TB, size: integer) -> [Env] {
     return env_list
 }
 
+//go:linkname set_dummy_env syscall.setDummyEnv
 function set_dummy_env(tb: testing::TB, env_list: [Env]) {
     tb.helper()
     for env in env_list {
@@ -38,6 +41,7 @@ function set_dummy_env(tb: testing::TB, env_list: [Env]) {
     }
 }
 
+//go:linkname setup_env_cleanup syscall.setupEnvCleanup
 function setup_env_cleanup(tb: testing::TB) {
     tb.helper()
     let mutable original_env = ({string: string})::new()
@@ -60,6 +64,7 @@ function setup_env_cleanup(tb: testing::TB) {
     })
 }
 
+//go:linkname test_clearenv syscall.TestClearenv
 export function test_clearenv(mutable t: &testing::T) {
     setup_env_cleanup(t)
     t.run("DummyVars-4096", function(mutable t: &testing::T) {
@@ -68,7 +73,7 @@ export function test_clearenv(mutable t: &testing::T) {
         {
             let env = syscall::environ()
             if env.length() < 4096 {
-                t.common.fatalf("env is missing dummy variables: %v", env)
+                t.fatalf("env is missing dummy variables: %v", env)
             }
         }
         for idx in 0..<4096 {
@@ -76,7 +81,7 @@ export function test_clearenv(mutable t: &testing::T) {
             {
                 let (_, ok) = syscall::getenv(name)
                 if not ok {
-                    t.common.fatalf("env is missing dummy variable %s", name)
+                    t.fatalf("env is missing dummy variable %s", name)
                 }
             }
         }
@@ -84,7 +89,7 @@ export function test_clearenv(mutable t: &testing::T) {
         {
             let env = syscall::environ()
             if env.length() != 0 {
-                t.common.fatalf("clearenv should've cleared all variables: %v still set", env)
+                t.fatalf("clearenv should've cleared all variables: %v still set", env)
             }
         }
         for idx in 0..<4096 {
@@ -92,7 +97,7 @@ export function test_clearenv(mutable t: &testing::T) {
             {
                 let (val, ok) = syscall::getenv(name)
                 if ok {
-                    t.common.fatalf("clearenv should've cleared all variables: %s=%q still set", name, val)
+                    t.fatalf("clearenv should've cleared all variables: %s=%q still set", name, val)
                 }
             }
         }
@@ -110,33 +115,34 @@ export function test_clearenv(mutable t: &testing::T) {
         {
             let err = syscall::setenv("GODEBUG", "panicnil=1")
             if err != nil {
-                t.common.fatalf("setenv GODEBUG=panicnil=1 failed: %v", err)
+                t.fatalf("setenv GODEBUG=panicnil=1 failed: %v", err)
             }
         }
         let mutable got = do_nil_panic()
         if got != nil {
-            t.common.fatalf("GODEBUG=panicnil=1 did not allow for nil panic: got %#v", got)
+            t.fatalf("GODEBUG=panicnil=1 did not allow for nil panic: got %#v", got)
         }
         syscall::clearenv()
         {
             let env = syscall::environ()
             if env.length() != 0 {
-                t.common.fatalf("clearenv should've cleared all variables: %v still set", env)
+                t.fatalf("clearenv should've cleared all variables: %v still set", env)
             }
         }
         got = do_nil_panic()
         if got == nil {
-            t.common.fatalf("GODEBUG=panicnil=1 being unset didn't reset panicnil behaviour")
+            t.fatalf("GODEBUG=panicnil=1 being unset didn't reset panicnil behaviour")
         }
         {
             let (godebug, ok) = syscall::getenv("GODEBUG")
             if ok {
-                t.common.fatalf("GODEBUG still exists in environment despite being unset: GODEBUG=%q", godebug)
+                t.fatalf("GODEBUG still exists in environment despite being unset: GODEBUG=%q", godebug)
             }
         }
     })
 }
 
+//go:linkname benchmark_clearenv syscall.BenchmarkClearenv
 export function benchmark_clearenv(mutable b: &testing::B) {
     setup_env_cleanup(b)
     b.reset_timer()

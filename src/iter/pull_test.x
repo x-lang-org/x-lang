@@ -40,8 +40,8 @@ export function test_pull(mutable t: &testing::T) {
                     {
                         let xg = runtime::num_goroutine() - ng
                         if xg != want {
-                            t.common.helper()
-                            t.common.errorf("have %d extra goroutines, want %d", xg, want)
+                            t.helper()
+                            t.errorf("have %d extra goroutines, want %d", xg, want)
                         }
                     }
                 }
@@ -51,7 +51,7 @@ export function test_pull(mutable t: &testing::T) {
                 for i in 0..<end {
                     let (v, ok) = next()
                     if v != i or ok != true {
-                        t.common.fatalf("next() = %d, %v, want %d, %v", v, ok, i, true)
+                        t.fatalf("next() = %d, %v, want %d, %v", v, ok, i, true)
                     }
                     want_ng(1)
                 }
@@ -63,7 +63,7 @@ export function test_pull(mutable t: &testing::T) {
                 for _ in 0..<2 {
                     let (v, ok) = next()
                     if v != 0 or ok != false {
-                        t.common.fatalf("next() = %d, %v, want %d, %v", v, ok, 0, false)
+                        t.fatalf("next() = %d, %v, want %d, %v", v, ok, 0, false)
                     }
                     want_ng(0)
                 }
@@ -88,8 +88,8 @@ export function test_pull2(mutable t: &testing::T) {
                     {
                         let xg = runtime::num_goroutine() - ng
                         if xg != want {
-                            t.common.helper()
-                            t.common.errorf("have %d extra goroutines, want %d", xg, want)
+                            t.helper()
+                            t.errorf("have %d extra goroutines, want %d", xg, want)
                         }
                     }
                 }
@@ -99,7 +99,7 @@ export function test_pull2(mutable t: &testing::T) {
                 for i in 0..<end {
                     let (k, v, ok) = next()
                     if k != i or v != (i * i) as int64 or ok != true {
-                        t.common.fatalf("next() = %d, %d, %v, want %d, %d, %v", k, v, ok, i, i * i, true)
+                        t.fatalf("next() = %d, %d, %v, want %d, %d, %v", k, v, ok, i, i * i, true)
                     }
                     want_ng(1)
                 }
@@ -111,7 +111,7 @@ export function test_pull2(mutable t: &testing::T) {
                 for _ in 0..<2 {
                     let (k, v, ok) = next()
                     if v != 0 or ok != false {
-                        t.common.fatalf("next() = %d, %d, %v, want %d, %d, %v", k, v, ok, 0, 0, false)
+                        t.fatalf("next() = %d, %d, %v, want %d, %d, %v", k, v, ok, 0, 0, false)
                     }
                     want_ng(0)
                 }
@@ -157,11 +157,11 @@ export function test_pull_double_next(mutable t: &testing::T) {
     next_slot = next
     next()
     if next_slot != nil {
-        t.common.fatal("double next did not fail")
+        t.fatal("double next did not fail")
     }
 }
 
-let mutable next_slot: () -> (integer, boolean) = nil
+let mutable next_slot: () -> (integer, boolean)
 
 function do_double_next() -> Seq<integer> {
     return function(_: (integer) -> boolean) {
@@ -179,11 +179,11 @@ export function test_pull_double_next2(mutable t: &testing::T) {
     next_slot2 = next
     next()
     if next_slot2 != nil {
-        t.common.fatal("double next did not fail")
+        t.fatal("double next did not fail")
     }
 }
 
-let mutable next_slot2: () -> (integer, integer, boolean) = nil
+let mutable next_slot2: () -> (integer, integer, boolean)
 
 function do_double_next2() -> Seq2<integer, integer> {
     return function(_: (integer, integer) -> boolean) {
@@ -200,7 +200,7 @@ export function test_pull_double_yield(mutable t: &testing::T) {
     let (next, stop) = pull(store_yield())
     next()
     if yield_slot == nil {
-        t.common.fatal("yield failed")
+        t.fatal("yield failed")
     }
     defer function() {
         if recover() != nil {
@@ -210,7 +210,7 @@ export function test_pull_double_yield(mutable t: &testing::T) {
     }()
     yield_slot(5)
     if yield_slot != nil {
-        t.common.fatal("double yield did not fail")
+        t.fatal("double yield did not fail")
     }
 }
 
@@ -223,13 +223,13 @@ function store_yield() -> Seq<integer> {
     }
 }
 
-let mutable yield_slot: (integer) -> boolean = nil
+let mutable yield_slot: (integer) -> boolean
 
 export function test_pull_double_yield2(mutable t: &testing::T) {
     let (next, stop) = pull2(store_yield2())
     next()
     if yield_slot2 == nil {
-        t.common.fatal("yield failed")
+        t.fatal("yield failed")
     }
     defer function() {
         if recover() != nil {
@@ -239,7 +239,7 @@ export function test_pull_double_yield2(mutable t: &testing::T) {
     }()
     yield_slot2(23, 77)
     if yield_slot2 != nil {
-        t.common.fatal("double yield did not fail")
+        t.fatal("double yield did not fail")
     }
 }
 
@@ -252,7 +252,7 @@ function store_yield2() -> Seq2<integer, integer> {
     }
 }
 
-let mutable yield_slot2: (integer, integer) -> boolean = nil
+let mutable yield_slot2: (integer, integer) -> boolean
 
 export function test_pull_panic(mutable t: &testing::T) {
     t.run("next", function(mutable t: &testing::T) {
@@ -260,12 +260,12 @@ export function test_pull_panic(mutable t: &testing::T) {
         if not panics_with("boom", function() {
             next()
         }) {
-            t.common.fatal("failed to propagate panic on first next")
+            t.fatal("failed to propagate panic on first next")
         }
         {
             let (_, ok) = next()
             if ok {
-                t.common.fatal("next returned true after iterator panicked")
+                t.fatal("next returned true after iterator panicked")
             }
         }
         stop()
@@ -274,17 +274,17 @@ export function test_pull_panic(mutable t: &testing::T) {
         let (next, stop) = pull(panic_cleanup_seq())
         let (x, ok) = next()
         if not ok or x != 55 {
-            t.common.fatalf("expected (55, true) from next, got (%d, %t)", x, ok)
+            t.fatalf("expected (55, true) from next, got (%d, %t)", x, ok)
         }
         if not panics_with("boom", function() {
             stop()
         }) {
-            t.common.fatal("failed to propagate panic on stop")
+            t.fatal("failed to propagate panic on stop")
         }
         {
             let (_, ok) = next()
             if ok {
-                t.common.fatal("next returned true after iterator panicked")
+                t.fatal("next returned true after iterator panicked")
             }
         }
         stop()
@@ -313,12 +313,12 @@ export function test_pull2_panic(mutable t: &testing::T) {
         if not panics_with("boom", function() {
             next()
         }) {
-            t.common.fatal("failed to propagate panic on first next")
+            t.fatal("failed to propagate panic on first next")
         }
         {
             let (_, _, ok) = next()
             if ok {
-                t.common.fatal("next returned true after iterator panicked")
+                t.fatal("next returned true after iterator panicked")
             }
         }
         stop()
@@ -327,17 +327,17 @@ export function test_pull2_panic(mutable t: &testing::T) {
         let (next, stop) = pull2(panic_cleanup_seq2())
         let (x, y, ok) = next()
         if not ok or x != 55 or y != 100 {
-            t.common.fatalf("expected (55, 100, true) from next, got (%d, %d, %t)", x, y, ok)
+            t.fatalf("expected (55, 100, true) from next, got (%d, %d, %t)", x, y, ok)
         }
         if not panics_with("boom", function() {
             stop()
         }) {
-            t.common.fatal("failed to propagate panic on stop")
+            t.fatal("failed to propagate panic on stop")
         }
         {
             let (_, _, ok) = next()
             if ok {
-                t.common.fatal("next returned true after iterator panicked")
+                t.fatal("next returned true after iterator panicked")
             }
         }
         stop()
@@ -385,12 +385,12 @@ export function test_pull_goexit(mutable t: &testing::T) {
             (next, stop) = pull(goexit_seq())
             next()
         }) {
-            t.common.fatal("failed to Goexit from next")
+            t.fatal("failed to Goexit from next")
         }
         {
             let (x, ok) = next()
             if x != 0 or ok {
-                t.common.fatal("iterator returned valid value after iterator Goexited")
+                t.fatal("iterator returned valid value after iterator Goexited")
             }
         }
         stop()
@@ -399,17 +399,17 @@ export function test_pull_goexit(mutable t: &testing::T) {
         let (next, stop) = pull(goexit_cleanup_seq())
         let (x, ok) = next()
         if not ok or x != 55 {
-            t.common.fatalf("expected (55, true) from next, got (%d, %t)", x, ok)
+            t.fatalf("expected (55, true) from next, got (%d, %t)", x, ok)
         }
         if not goexits(t, function() {
             stop()
         }) {
-            t.common.fatal("failed to Goexit from stop")
+            t.fatal("failed to Goexit from stop")
         }
         {
             let (x, ok) = next()
             if x != 0 or ok {
-                t.common.fatal("next returned true or non-zero value after iterator Goexited")
+                t.fatal("next returned true or non-zero value after iterator Goexited")
             }
         }
         stop()
@@ -440,12 +440,12 @@ export function test_pull2_goexit(mutable t: &testing::T) {
             (next, stop) = pull2(goexit_seq2())
             next()
         }) {
-            t.common.fatal("failed to Goexit from next")
+            t.fatal("failed to Goexit from next")
         }
         {
             let (x, y, ok) = next()
             if x != 0 or y != 0 or ok {
-                t.common.fatal("iterator returned valid value after iterator Goexited")
+                t.fatal("iterator returned valid value after iterator Goexited")
             }
         }
         stop()
@@ -454,17 +454,17 @@ export function test_pull2_goexit(mutable t: &testing::T) {
         let (next, stop) = pull2(goexit_cleanup_seq2())
         let (x, y, ok) = next()
         if not ok or x != 55 or y != 100 {
-            t.common.fatalf("expected (55, 100, true) from next, got (%d, %d, %t)", x, y, ok)
+            t.fatalf("expected (55, 100, true) from next, got (%d, %d, %t)", x, y, ok)
         }
         if not goexits(t, function() {
             stop()
         }) {
-            t.common.fatal("failed to Goexit from stop")
+            t.fatal("failed to Goexit from stop")
         }
         {
             let (x, y, ok) = next()
             if x != 0 or y != 0 or ok {
-                t.common.fatal("next returned true or non-zero after iterator Goexited")
+                t.fatal("next returned true or non-zero after iterator Goexited")
             }
         }
         stop()
@@ -488,7 +488,7 @@ function goexit_cleanup_seq2() -> Seq2<integer, integer> {
 }
 
 function goexits(mutable t: &testing::T, f: () -> unit) -> boolean {
-    t.common.helper()
+    t.helper()
     let exit = Channel<boolean>::new()
     concurrently { function() {
         let mutable clean_exit = false
@@ -507,7 +507,7 @@ export function test_pull_immediate_stop(mutable t: &testing::T) {
     {
         let (_, ok) = next()
         if ok {
-            t.common.fatal("next returned true after iterator was stopped")
+            t.fatal("next returned true after iterator was stopped")
         }
     }
 }
@@ -518,7 +518,7 @@ export function test_pull2_immediate_stop(mutable t: &testing::T) {
     {
         let (_, _, ok) = next()
         if ok {
-            t.common.fatal("next returned true after iterator was stopped")
+            t.fatal("next returned true after iterator was stopped")
         }
     }
 }

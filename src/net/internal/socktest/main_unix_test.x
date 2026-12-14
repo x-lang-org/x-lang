@@ -8,9 +8,9 @@ module socktest_test
 
 import syscall
 
-let mutable socket_func: (integer, integer, integer) -> (integer, Error) = nil
+let mutable socket_func: (integer, integer, integer) -> (integer, Error)
 
-let mutable close_func: (integer) -> Error = nil
+let mutable close_func: (integer) -> Error
 
 function install_test_hooks() {
     socket_func = sw.socket

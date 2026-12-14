@@ -6,5 +6,8 @@
 // Translated from go1.27.5 src/runtime/sys_nonppc64x.go
 module runtime
 
+import unsafe as _
+
+//go:linkname prep_go_exit_frame runtime.prepGoExitFrame
 function prep_go_exit_frame(sp: uintptr) {
 }

@@ -16,13 +16,13 @@ import testing
 
 export function test_html_writer(mutable t: &testing::T) {
     base::ctxt = &obj::Link {}
-    let tmp_dir = t.common.temp_dir()
+    let tmp_dir = t.temp_dir()
     let mutable fn = &Func { nname: &Name { sym_field: &types::Sym { name: "TestFunc" } } }
     fn.mini_node.op_field = ODCLFUNC
     let out_file = filepath::join(tmp_dir, "test.html")
     let mutable w = new_html_writer(out_file, fn, "")
     if w == nil {
-        t.common.fatalf("Failed to create HTMLWriter")
+        t.fatalf("Failed to create HTMLWriter")
     }
     w.html_writer_base.write_phase("phase1", "Phase 1")
     let pos_base = src::new_file_base("test.go", "test.go")
@@ -39,11 +39,11 @@ export function test_html_writer(mutable t: &testing::T) {
     w.html_writer_base.close("Writing html ast output for %s to %s\n", pkg_func_name(w.func), w.html_writer_base.path_field)
     let (content, err) = os::read_file(out_file)
     if err != nil {
-        t.common.fatalf("Failed to read output file: %v", err)
+        t.fatalf("Failed to read output file: %v", err)
     }
     let s = content as string
     if s.length() == 0 {
-        t.common.errorf("Output file is empty")
+        t.errorf("Output file is empty")
     }
     let expected = [
         "<html>", "Phase 1", "Phase 2", "Phase 2", "VarX", "NAME", "&lt;Bad&gt;", "resizer",
@@ -51,7 +51,7 @@ export function test_html_writer(mutable t: &testing::T) {
     ]
     for e in expected {
         if not strings::contains(s, e) {
-            t.common.errorf("Output missing %q", e)
+            t.errorf("Output missing %q", e)
         }
     }
 }

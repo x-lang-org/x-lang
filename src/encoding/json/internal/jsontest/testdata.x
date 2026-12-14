@@ -28,7 +28,7 @@ import time
 // importable package rather than a test, to avoid breaking that case we must
 // not actually name the directory testdata.
 //go:embed _embed/*.json.zst
-let mutable testdata_fs = embed::FS {}
+let mutable testdata_fs: embed::FS
 
 export struct Entry {
     export name: string,

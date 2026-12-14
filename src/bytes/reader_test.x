@@ -49,26 +49,26 @@ export function test_reader(mutable t: &testing::T) {
     for (i, tt) in tests {
         let (pos, mutable err) = r.seek(tt.off, tt.seek)
         if err == nil and tt.seekerr != "" {
-            t.common.errorf("%d. want seek error %q", i, tt.seekerr)
+            t.errorf("%d. want seek error %q", i, tt.seekerr)
             continue
         }
         if err != nil and err.error() != tt.seekerr {
-            t.common.errorf("%d. seek error = %q; want %q", i, err.error(), tt.seekerr)
+            t.errorf("%d. seek error = %q; want %q", i, err.error(), tt.seekerr)
             continue
         }
         if tt.wantpos != 0 and tt.wantpos != pos {
-            t.common.errorf("%d. pos = %d, want %d", i, pos, tt.wantpos)
+            t.errorf("%d. pos = %d, want %d", i, pos, tt.wantpos)
         }
         let buf = ([byte])::with_length(tt.n)
         let mutable n: integer = 0
         (n, err) = r.read(buf)
         if err != tt.readerr {
-            t.common.errorf("%d. read = %v; want %v", i, err, tt.readerr)
+            t.errorf("%d. read = %v; want %v", i, err, tt.readerr)
             continue
         }
         let got = buf[..<n] as string
         if got != tt.want {
-            t.common.errorf("%d. got %q; want %q", i, got, tt.want)
+            t.errorf("%d. got %q; want %q", i, got, tt.want)
         }
     }
 }
@@ -78,13 +78,13 @@ export function test_read_after_big_seek(mutable t: &testing::T) {
     {
         let (_, err) = r.seek((1 << 31) + 5, io::SEEK_START)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (n, err) = r.read(([byte])::with_length(10))
         if n != 0 or err != io::eof {
-            t.common.errorf("Read = %d, %v; want 0, EOF", n, err)
+            t.errorf("Read = %d, %v; want 0, EOF", n, err)
         }
     }
 }
@@ -102,10 +102,10 @@ export function test_reader_at(mutable t: &testing::T) {
         let (rn, err) = r.read_at(b, tt.off)
         let got = b[..<rn] as string
         if got != tt.want {
-            t.common.errorf("%d. got %q; want %q", i, got, tt.want)
+            t.errorf("%d. got %q; want %q", i, got, tt.want)
         }
         if fmt::sprintf("%v", err) != fmt::sprintf("%v", tt.wanterr) {
-            t.common.errorf("%d. got error = %v; want %v", i, err, tt.wanterr)
+            t.errorf("%d. got error = %v; want %v", i, err, tt.wanterr)
         }
     }
 }
@@ -165,17 +165,17 @@ export function test_reader_write_to(mutable t: &testing::T) {
             {
                 let expect = s.length() as int64
                 if n != expect {
-                    t.common.errorf("got %v; want %v", n, expect)
+                    t.errorf("got %v; want %v", n, expect)
                 }
             }
             if err != nil {
-                t.common.errorf("for length %d: got error = %v; want nil", l, err)
+                t.errorf("for length %d: got error = %v; want nil", l, err)
             }
             if b.string() != s {
-                t.common.errorf("got string %q; want %q", b.string(), s)
+                t.errorf("got string %q; want %q", b.string(), s)
             }
             if r.len() != 0 {
-                t.common.errorf("reader contains %v bytes; want 0", r.len())
+                t.errorf("reader contains %v bytes; want 0", r.len())
             }
             i += 3
         }
@@ -189,33 +189,33 @@ export function test_reader_len(mutable t: &testing::T) {
         let got = r.len()
         let want = 11
         if got != want {
-            t.common.errorf("r.Len(): got %d, want %d", got, want)
+            t.errorf("r.Len(): got %d, want %d", got, want)
         }
     }
     {
         let (n, err) = r.read(([byte])::with_length(10))
         if err != nil or n != 10 {
-            t.common.errorf("Read failed: read %d %v", n, err)
+            t.errorf("Read failed: read %d %v", n, err)
         }
     }
     {
         let got = r.len()
         let want = 1
         if got != want {
-            t.common.errorf("r.Len(): got %d, want %d", got, want)
+            t.errorf("r.Len(): got %d, want %d", got, want)
         }
     }
     {
         let (n, err) = r.read(([byte])::with_length(1))
         if err != nil or n != 1 {
-            t.common.errorf("Read failed: read %d %v; want 1, nil", n, err)
+            t.errorf("Read failed: read %d %v; want 1, nil", n, err)
         }
     }
     {
         let got = r.len()
         let want = 0
         if got != want {
-            t.common.errorf("r.Len(): got %d, want %d", got, want)
+            t.errorf("r.Len(): got %d, want %d", got, want)
         }
     }
 }
@@ -238,13 +238,13 @@ export function test_unread_rune_error(mutable t: &testing::T) {
         {
             let (_, _, err) = reader.read_rune()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         tt.f(reader)
         let err = reader.unread_rune()
         if err == nil {
-            t.common.errorf("Unreading after %s: expected error", tt.name)
+            t.errorf("Unreading after %s: expected error", tt.name)
         }
     }
 }
@@ -254,19 +254,19 @@ export function test_reader_double_unread_rune(mutable t: &testing::T) {
     {
         let (_, _, err) = buf.read_rune()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = buf.unread_byte()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = buf.unread_byte()
         if err == nil {
-            t.common.fatal("UnreadByte: expected error, got nil")
+            t.fatal("UnreadByte: expected error, got nil")
         }
     }
 }
@@ -290,7 +290,7 @@ export function test_reader_copy_nothing(mutable t: &testing::T) {
     (with_val.n, with_val.err) = io::copy(discard, new_reader(nil))
     (with_out.n, with_out.err) = io::copy(discard, JustReader { reader: new_reader(nil) })
     if with_val != with_out {
-        t.common.errorf("behavior differs: with = %#v; without: %#v", with_val, with_out)
+        t.errorf("behavior differs: with = %#v; without: %#v", with_val, with_out)
     }
 }
 
@@ -299,10 +299,10 @@ export function test_reader_len_size(mutable t: &testing::T) {
     let mutable r = new_reader("abc" as [byte])
     io::copy_n(io::discard, r, 1)
     if r.len() != 2 {
-        t.common.errorf("Len = %d; want 2", r.len())
+        t.errorf("Len = %d; want 2", r.len())
     }
     if r.size() != 3 {
-        t.common.errorf("Size = %d; want 3", r.size())
+        t.errorf("Size = %d; want 3", r.size())
     }
 }
 
@@ -311,7 +311,7 @@ export function test_reader_reset(mutable t: &testing::T) {
     {
         let (_, _, err) = r.read_rune()
         if err != nil {
-            t.common.errorf("ReadRune: unexpected error: %v", err)
+            t.errorf("ReadRune: unexpected error: %v", err)
         }
     }
     const WANT = "abcdef"
@@ -319,17 +319,17 @@ export function test_reader_reset(mutable t: &testing::T) {
     {
         let err = r.unread_rune()
         if err == nil {
-            t.common.errorf("UnreadRune: expected error, got nil")
+            t.errorf("UnreadRune: expected error, got nil")
         }
     }
     let (buf, err) = io::read_all(r)
     if err != nil {
-        t.common.errorf("ReadAll: unexpected error: %v", err)
+        t.errorf("ReadAll: unexpected error: %v", err)
     }
     {
         let got = buf as string
         if got != WANT {
-            t.common.errorf("ReadAll: got %q, want %q", got, WANT)
+            t.errorf("ReadAll: got %q, want %q", got, WANT)
         }
     }
 }
@@ -338,55 +338,55 @@ export function test_reader_zero(mutable t: &testing::T) {
     {
         let l = (&Reader {}).len()
         if l != 0 {
-            t.common.errorf("Len: got %d, want 0", l)
+            t.errorf("Len: got %d, want 0", l)
         }
     }
     {
         let (n, err) = (&Reader {}).read(nil)
         if n != 0 or err != io::eof {
-            t.common.errorf("Read: got %d, %v; want 0, io.EOF", n, err)
+            t.errorf("Read: got %d, %v; want 0, io.EOF", n, err)
         }
     }
     {
         let (n, err) = (&Reader {}).read_at(nil, 11)
         if n != 0 or err != io::eof {
-            t.common.errorf("ReadAt: got %d, %v; want 0, io.EOF", n, err)
+            t.errorf("ReadAt: got %d, %v; want 0, io.EOF", n, err)
         }
     }
     {
         let (b, err) = (&Reader {}).read_byte()
         if b != 0 or err != io::eof {
-            t.common.errorf("ReadByte: got %d, %v; want 0, io.EOF", b, err)
+            t.errorf("ReadByte: got %d, %v; want 0, io.EOF", b, err)
         }
     }
     {
         let (ch, size, err) = (&Reader {}).read_rune()
         if ch != 0 or size != 0 or err != io::eof {
-            t.common.errorf("ReadRune: got %d, %d, %v; want 0, 0, io.EOF", ch, size, err)
+            t.errorf("ReadRune: got %d, %d, %v; want 0, 0, io.EOF", ch, size, err)
         }
     }
     {
         let (offset, err) = (&Reader {}).seek(11, io::SEEK_START)
         if offset != 11 or err != nil {
-            t.common.errorf("Seek: got %d, %v; want 11, nil", offset, err)
+            t.errorf("Seek: got %d, %v; want 11, nil", offset, err)
         }
     }
     {
         let s = (&Reader {}).size()
         if s != 0 {
-            t.common.errorf("Size: got %d, want 0", s)
+            t.errorf("Size: got %d, want 0", s)
         }
     }
     if (&Reader {}).unread_byte() == nil {
-        t.common.errorf("UnreadByte: got nil, want error")
+        t.errorf("UnreadByte: got nil, want error")
     }
     if (&Reader {}).unread_rune() == nil {
-        t.common.errorf("UnreadRune: got nil, want error")
+        t.errorf("UnreadRune: got nil, want error")
     }
     {
         let (n, err) = (&Reader {}).write_to(io::discard)
         if n != 0 or err != nil {
-            t.common.errorf("WriteTo: got %d, %v; want 0, nil", n, err)
+            t.errorf("WriteTo: got %d, %v; want 0, nil", n, err)
         }
     }
 }

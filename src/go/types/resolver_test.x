@@ -60,11 +60,11 @@ export function test_resolve_idents(mutable t: &testing::T) {
     let defs = ({&ast::Ident: Object})::new()
     let (_, err) = conf.check("testResolveIdents", fset, files, &Info { defs: defs, uses: uses })
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for name in pkgnames {
         if not importer.imported[name] {
-            t.common.errorf("package %s not imported", name)
+            t.errorf("package %s not imported", name)
         }
     }
     for f in files {
@@ -77,13 +77,13 @@ export function test_resolve_idents(mutable t: &testing::T) {
                         if ok {
                             let obj = uses[x]
                             if obj == nil {
-                                t.common.errorf("%s: unresolved qualified identifier %s", fset.position(x.pos()), x.name)
+                                t.errorf("%s: unresolved qualified identifier %s", fset.position(x.pos()), x.name)
                                 return false
                             }
                             {
                                 let (_, ok) = try_as<&PkgName>(obj)
                                 if ok and uses[s.sel] == nil {
-                                    t.common.errorf("%s: unresolved selector %s", fset.position(s.sel.pos()), s.sel.name)
+                                    t.errorf("%s: unresolved selector %s", fset.position(s.sel.pos()), s.sel.name)
                                     return false
                                 }
                             }
@@ -98,7 +98,7 @@ export function test_resolve_idents(mutable t: &testing::T) {
     }
     for (id, obj) in uses {
         if obj == nil {
-            t.common.errorf("%s: Uses[%s] == nil", fset.position(id.pos()), id.name)
+            t.errorf("%s: Uses[%s] == nil", fset.position(id.pos()), id.name)
         }
     }
     let mutable both: [string] = nil
@@ -123,7 +123,7 @@ export function test_resolve_idents(mutable t: &testing::T) {
                         }
                     }
                     if objects == 0 {
-                        t.common.errorf("%s: unresolved identifier %s", fset.position(x.pos()), x.name)
+                        t.errorf("%s: unresolved identifier %s", fset.position(x.pos()), x.name)
                     } else if objects == 3 {
                         both = both.appending(x.name)
                     }
@@ -138,13 +138,13 @@ export function test_resolve_idents(mutable t: &testing::T) {
         let got = fmt::sprint(both)
         let want = "[Mutex Stringer error]"
         if got != want {
-            t.common.errorf("simultaneous uses/defs = %s, want %s", got, want)
+            t.errorf("simultaneous uses/defs = %s, want %s", got, want)
         }
     }
     for x in uses.keys() {
-        t.common.errorf("%s: identifier %s not present in source", fset.position(x.pos()), x.name)
+        t.errorf("%s: identifier %s not present in source", fset.position(x.pos()), x.name)
     }
     for x in defs.keys() {
-        t.common.errorf("%s: identifier %s not present in source", fset.position(x.pos()), x.name)
+        t.errorf("%s: identifier %s not present in source", fset.position(x.pos()), x.name)
     }
 }

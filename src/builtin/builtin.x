@@ -93,7 +93,7 @@ alias Byte = uint8
 alias Rune = int32
 
 // AnyType is an alias for interface{} and is equivalent to interface{} in all ways.
-interface AnyType {}
+alias AnyType = any
 
 // Comparable is an interface that is implemented by all comparable types
 // (booleans, numbers, strings, pointers, channels, arrays of comparable types,
@@ -109,7 +109,7 @@ const IOTA = 0
 
 // nil_val is a predeclared identifier representing the zero value for a
 // pointer, channel, func, interface, map, or slice type.
-let mutable nil_val: Type = Type::zero()
+let mutable nil_val: Type
 
 // Type is here for the purposes of documentation only. It is a stand-in
 // for any Go type, but represents the same type for any given function

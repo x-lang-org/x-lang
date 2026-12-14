@@ -24,9 +24,9 @@ struct Buf {
 // Data format, other than byte order. This affects the handling of
 // certain field formats.
 interface DataFormat {
-    function version() -> integer
-    function dwarf64() -> (boolean, boolean)
-    function addrsize() -> integer
+    private function version() -> integer
+    private function dwarf64() -> (boolean, boolean)
+    private function addrsize() -> integer
 }
 
 // Some parts of DWARF have no data format, e.g., abbrevs.
@@ -130,10 +130,10 @@ function (mutable b: &Buf).varint() -> (uint64, uint) {
     {
         let mutable i = 0
         while i < b.data.length() {
-            let byte = b.data[i]
-            c |= ((byte & 0x7F) as uint64) << bits
+            let byte_val = b.data[i]
+            c |= ((byte_val & 0x7F) as uint64) << bits
             bits += 7
-            if byte & 0x80 == 0 {
+            if byte_val & 0x80 == 0 {
                 b.off += (i + 1) as Offset
                 b.data = b.data[i + 1..]
                 return (c, bits)

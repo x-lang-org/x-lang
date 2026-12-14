@@ -63,20 +63,20 @@ function test_writer_inner(mutable t: &testing::T, binary: boolean) {
         {
             let (_, err) = w.write(tt.in as [byte])
             if err != nil {
-                t.common.errorf("Write(%q): %v", tt.in, err)
+                t.errorf("Write(%q): %v", tt.in, err)
                 continue
             }
         }
         {
             let err = w.close()
             if err != nil {
-                t.common.errorf("Close(): %v", err)
+                t.errorf("Close(): %v", err)
                 continue
             }
         }
         let got = buf.string()
         if got != want {
-            t.common.errorf("Write(%q), got:\n%q\nwant:\n%q", tt.in, got, want)
+            t.errorf("Write(%q), got:\n%q\nwant:\n%q", tt.in, got, want)
         }
     }
 }
@@ -87,23 +87,23 @@ export function test_round_trip(mutable t: &testing::T) {
     {
         let (_, err) = w.write(test_msg)
         if err != nil {
-            t.common.fatalf("Write: %v", err)
+            t.fatalf("Write: %v", err)
         }
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatalf("Close: %v", err)
+            t.fatalf("Close: %v", err)
         }
     }
     let r = new_reader(buf)
     let (got_bytes, err) = io::read_all(r)
     if err != nil {
-        t.common.fatalf("Error while reading from Reader: %v", err)
+        t.fatalf("Error while reading from Reader: %v", err)
     }
     let got = got_bytes as string
     if got != test_msg as string {
-        t.common.errorf("Encoding and decoding changed the message, got:\n%s", got)
+        t.errorf("Encoding and decoding changed the message, got:\n%s", got)
     }
 }
 

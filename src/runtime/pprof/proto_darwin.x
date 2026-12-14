@@ -6,6 +6,7 @@
 module pprof
 
 import errors
+import unsafe as _
 
 // ProfileBuilder.read_mapping adds a mapping entry for the text region of the running process.
 // It uses the mach_vm_region region system call to add mapping entries for the
@@ -17,6 +18,7 @@ function (mutable b: &ProfileBuilder).read_mapping() {
     }
 }
 
+//go:linkname read_main_module_mapping runtime/pprof.readMainModuleMapping
 function read_main_module_mapping() -> (uint64, uint64, string, string, Error) {
     let mutable start: uint64 = 0
     let mutable end: uint64 = 0

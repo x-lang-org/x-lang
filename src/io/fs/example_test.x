@@ -30,7 +30,7 @@ export function example_glob() {
 }
 
 export function example_read_file() {
-    let fsys = { "hello.txt": &fstest::MapFile { "Hello, World!\n" as [byte] } }
+    let fsys = { "hello.txt": &fstest::MapFile { data: "Hello, World!\n" as [byte] } }
     let (data, err) = fs::read_file(fsys, "hello.txt")
     if err != nil {
         log::fatal(err)

@@ -13,7 +13,7 @@ import path.filepath
 import strings
 import testing
 
-let update = flag::bool("update", false, "update reference files")
+let update = flag::bool_val("update", false, "update reference files")
 
 // test_block_huff tests huffman encoding against reference files
 // to detect possible regressions.
@@ -22,7 +22,7 @@ let update = flag::bool("update", false, "update reference files")
 export function test_block_huff(mutable t: &testing::T) {
     let (match, err) = filepath::glob("testdata/huffman-*.in")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for in in match {
         let mutable out = in
@@ -38,7 +38,7 @@ export function test_block_huff(mutable t: &testing::T) {
 function test_block_huff_inner(mutable t: &testing::T, in: string, out: string) {
     let (all, mutable err) = os::read_file(in)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable buf = bytes::Buffer {}
@@ -50,50 +50,50 @@ function test_block_huff_inner(mutable t: &testing::T, in: string, out: string) 
     let mutable want: [byte] = nil
     (want, err) = os::read_file(out)
     if err != nil and not (*update) {
-        t.common.error(err)
+        t.error(err)
         return
     }
-    t.common.logf("Testing %q", in)
+    t.logf("Testing %q", in)
     if not bytes::equal(got, want) {
         if *update {
             if in != out {
-                t.common.logf("Updating %q", out)
+                t.logf("Updating %q", out)
                 {
                     let err = os::write_file(out, got, 0o666)
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
                 return
             }
-            t.common.errorf("WARNING: -update did not rewrite input file %s", in)
+            t.errorf("WARNING: -update did not rewrite input file %s", in)
         }
-        t.common.errorf("%q != %q (see %q)", in, out, in + ".got")
+        t.errorf("%q != %q (see %q)", in, out, in + ".got")
         {
             let err = os::write_file(in + ".got", got, 0o666)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         return
     }
-    t.common.log("Output ok")
+    t.log("Output ok")
     buf.reset()
     bw.reset(&buf)
     bw.write_block_huff(false, all, false)
     bw.flush()
     got = buf.bytes()
     if not bytes::equal(got, want) {
-        t.common.errorf("after reset %q != %q (see %q)", in, out, in + ".reset.got")
+        t.errorf("after reset %q != %q (see %q)", in, out, in + ".reset.got")
         {
             let err = os::write_file(in + ".reset.got", got, 0o666)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         return
     }
-    t.common.log("Reset ok")
+    t.log("Reset ok")
     test_writer_eof(t, "huff", HuffTest { input: in }, true)
 }
 
@@ -558,26 +558,26 @@ function test_block(mutable t: &testing::T, mutable test: HuffTest, ttype: strin
     let tokens = index_tokens(test.tokens)
     if *update {
         if test.input != "" {
-            t.common.logf("Updating %q", test.want)
+            t.logf("Updating %q", test.want)
             let (input, mutable err) = os::read_file(test.input)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             let mutable f: &os::File = nil
             (f, err) = os::create(test.want)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
             defer f.close()
             let bw = new_huffman_bit_writer(f)
             write_to_type(t, ttype, bw, tokens, input)
         }
-        t.common.logf("Updating %q", test.want_no_input)
+        t.logf("Updating %q", test.want_no_input)
         let (mutable f, err) = os::create(test.want_no_input)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         defer f.close()
@@ -586,16 +586,16 @@ function test_block(mutable t: &testing::T, mutable test: HuffTest, ttype: strin
         return
     }
     if test.input != "" {
-        t.common.logf("Testing %q", test.want)
+        t.logf("Testing %q", test.want)
         let (input, mutable err) = os::read_file(test.input)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         let mutable want: [byte] = nil
         (want, err) = os::read_file(test.want)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
         let mutable buf = bytes::Buffer {}
@@ -603,37 +603,37 @@ function test_block(mutable t: &testing::T, mutable test: HuffTest, ttype: strin
         write_to_type(t, ttype, bw, tokens, input)
         let mutable got = buf.bytes()
         if not bytes::equal(got, want) {
-            t.common.errorf("writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + GOT_SUFFIX)
+            t.errorf("writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + GOT_SUFFIX)
             {
                 let err = os::write_file(test.want + GOT_SUFFIX, got, 0o666)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         }
-        t.common.log("Output ok")
+        t.log("Output ok")
         buf.reset()
         bw.reset(&buf)
         write_to_type(t, ttype, bw, tokens, input)
         bw.flush()
         got = buf.bytes()
         if not bytes::equal(got, want) {
-            t.common.errorf("reset: writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + ".reset" + GOT_SUFFIX)
+            t.errorf("reset: writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + ".reset" + GOT_SUFFIX)
             {
                 let err = os::write_file(test.want + ".reset" + GOT_SUFFIX, got, 0o666)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
             return
         }
-        t.common.log("Reset ok")
+        t.log("Reset ok")
         test_writer_eof(t, "wb", test, true)
     }
-    t.common.logf("Testing %q", test.want_no_input)
+    t.logf("Testing %q", test.want_no_input)
     let (want_ni, err) = os::read_file(test.want_no_input)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
         return
     }
     let mutable buf = bytes::Buffer {}
@@ -641,34 +641,34 @@ function test_block(mutable t: &testing::T, mutable test: HuffTest, ttype: strin
     write_to_type(t, ttype, bw, tokens, nil)
     let mutable got = buf.bytes()
     if not bytes::equal(got, want_ni) {
-        t.common.errorf("writeBlock did not yield expected result for file %q with input. See %q", test.want_no_input, test.want_no_input + GOT_SUFFIX)
+        t.errorf("writeBlock did not yield expected result for file %q with input. See %q", test.want_no_input, test.want_no_input + GOT_SUFFIX)
         {
             let err = os::write_file(test.want_no_input + GOT_SUFFIX, got, 0o666)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     } else if got[0] & 1 == 1 {
-        t.common.error("got unexpected EOF")
+        t.error("got unexpected EOF")
         return
     }
-    t.common.log("Output ok")
+    t.log("Output ok")
     buf.reset()
     bw.reset(&buf)
     write_to_type(t, ttype, bw, tokens, nil)
     bw.flush()
     got = buf.bytes()
     if not bytes::equal(got, want_ni) {
-        t.common.errorf("reset: writeBlock did not yield expected result for file %q without input. See %q", test.want_no_input, test.want_no_input + ".reset" + GOT_SUFFIX)
+        t.errorf("reset: writeBlock did not yield expected result for file %q without input. See %q", test.want_no_input, test.want_no_input + ".reset" + GOT_SUFFIX)
         {
             let err = os::write_file(test.want_no_input + ".reset" + GOT_SUFFIX, got, 0o666)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         return
     }
-    t.common.log("Reset ok")
+    t.log("Reset ok")
     test_writer_eof(t, "wb", test, false)
 }
 
@@ -688,12 +688,12 @@ function write_to_type(mutable t: &testing::T, ttype: string, mutable bw: &Huffm
         }
     }
     if bw.err != nil {
-        t.common.error(bw.err)
+        t.error(bw.err)
         return
     }
     bw.flush()
     if bw.err != nil {
-        t.common.error(bw.err)
+        t.error(bw.err)
         return
     }
 }
@@ -708,7 +708,7 @@ function test_writer_eof(mutable t: &testing::T, ttype: string, test: HuffTest, 
         let mutable err: Error = nil
         (input, err) = os::read_file(test.input)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return
         }
     }
@@ -730,22 +730,22 @@ function test_writer_eof(mutable t: &testing::T, ttype: string, test: HuffTest, 
         }
     }
     if bw.err != nil {
-        t.common.error(bw.err)
+        t.error(bw.err)
         return
     }
     bw.flush()
     if bw.err != nil {
-        t.common.error(bw.err)
+        t.error(bw.err)
         return
     }
     let b = buf.bytes()
     if b.length() == 0 {
-        t.common.error("no output received")
+        t.error("no output received")
         return
     }
     if b[0] & 1 != 1 {
-        t.common.errorf("block not marked with EOF for input %q", test.input)
+        t.errorf("block not marked with EOF for input %q", test.input)
         return
     }
-    t.common.log("EOF ok")
+    t.log("EOF ok")
 }

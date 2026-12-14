@@ -63,7 +63,7 @@ function (mutable li: &FakeNetListener).connect() -> &FakeNetConn {
     }
     li.lock()
     defer li.unlock()
-    let loc_addr = netip::addr_port_from(netip::addr_from4([127, 0, 0, 1]), li.loc_port)
+    let loc_addr = netip::addr_port_from(netip::addr_from4(([byte; 4]) { 127, 0, 0, 1 }), li.loc_port)
     li.loc_port += 1
     let (mutable c0, mutable c1) = fake_net_pipe(li.addr_field, loc_addr)
     c0.on_close = li.on_close

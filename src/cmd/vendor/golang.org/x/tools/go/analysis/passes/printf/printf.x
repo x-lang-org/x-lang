@@ -33,7 +33,7 @@ function init() {
 }
 
 //go:embed doc.go
-let mutable doc: string = ""
+let mutable doc: string
 
 export let mutable analyzer = &analysis::Analyzer {
     name: "printf",
@@ -81,10 +81,10 @@ export struct Result {
 export function (r: &Result).kind(mutable fn: &types::Func) -> Kind {
     let (_, mutable ok) = is_print[fn.full_name()]
     if not ok {
-        (_, ok) = is_print[strings::to_lower(fn.object.name())]
+        (_, ok) = is_print[strings::to_lower(fn.name())]
     }
     if ok {
-        if strings::has_suffix(fn.object.name(), "f") {
+        if strings::has_suffix(fn.name(), "f") {
             return KIND_PRINTF
         } else {
             return KIND_PRINT
@@ -159,13 +159,13 @@ function format_args_params(mutable sig: &types::Signature) -> (&types::Var, &ty
     if nparams >= 2 {
         {
             let mutable p = params.at(nparams - 2)
-            if p.object.type() == types::typ[types::STRING] {
+            if p.type() == types::typ[types::STRING] {
                 format = p
             }
         }
     }
     args = params.at(nparams - 1)
-    let (mutable iface, ok) = try_as<&types::Interface>(types::unalias((assert_as<&types::Slice>(args.object.type())).elem()))
+    let (mutable iface, ok) = try_as<&types::Interface>(types::unalias((assert_as<&types::Slice>(args.type())).elem()))
     if not ok or not iface.empty() {
         return (nil, nil)
     }
@@ -312,7 +312,7 @@ function method_implementations(pass: &analysis::Pass) -> {&types::Func: {&types
                     continue
                 }
             }
-            let (impl, _, _) = types::lookup_field_or_method(assign.rhs, false, pass.pkg, imeth.object.name())
+            let (impl, _, _) = types::lookup_field_or_method(assign.rhs, false, pass.pkg, imeth.name())
             let (mutable set, ok) = impls[imeth]
             if not ok {
                 set = ({&types::Func: boolean})::new()
@@ -566,8 +566,8 @@ function is_formatter(typ: types::Type) -> boolean {
     if not ok {
         return false
     }
-    let mutable sig = assert_as<&types::Signature>(fn.object.type())
-    return sig.params().len() == 2 and sig.results().len() == 0 and typesinternal::is_type_named(sig.params().at(0).object.type(), "fmt", "State") and types::identical(sig.params().at(1).object.type(), types::typ[types::RUNE])
+    let mutable sig = assert_as<&types::Signature>(fn.type())
+    return sig.params().len() == 2 and sig.results().len() == 0 and typesinternal::is_type_named(sig.params().at(0).type(), "fmt", "State") and types::identical(sig.params().at(1).type(), types::typ[types::RUNE])
 }
 
 // check_printf checks a call to a formatted print routine such as Printf.
@@ -719,7 +719,8 @@ function ok_printf_arg(mutable pass: &analysis::Pass, file_version: string, call
     let verb = operation.verb.verb
     let mutable v = PrintVerb {}
     let mutable found = false
-    for v in print_verbs {
+    for _range_v in print_verbs {
+        v = _range_v
         if v.verb == verb {
             found = true
             break
@@ -868,7 +869,7 @@ function recursive_stringer(pass: &analysis::Pass, mutable e: ast::Expr) -> (str
     } else {
         return ("", false)
     }
-    let mutable sig = assert_as<&types::Signature>(method.object.type())
+    let mutable sig = assert_as<&types::Signature>(method.type())
     if not is_stringer(sig) {
         return ("", false)
     }
@@ -891,7 +892,7 @@ function recursive_stringer(pass: &analysis::Pass, mutable e: ast::Expr) -> (str
 
 // is_stringer reports whether the method signature matches the String() definition in fmt.Stringer.
 function is_stringer(mutable sig: &types::Signature) -> boolean {
-    return sig.params().len() == 0 and sig.results().len() == 1 and sig.results().at(0).object.type() == types::typ[types::STRING]
+    return sig.params().len() == 0 and sig.results().len() == 1 and sig.results().at(0).type() == types::typ[types::STRING]
 }
 
 // is_function_value reports whether the expression is a function as opposed to a function call.
@@ -956,7 +957,7 @@ function check_print(mutable pass: &analysis::Pass, call: &ast::CallExpr, name: 
             }
             let mutable params = sig.params()
             first_arg = params.len() - 1
-            let mutable typ = params.at(first_arg).object.type()
+            let mutable typ = params.at(first_arg).type()
             typ = (assert_as<&types::Slice>(typ)).elem()
             let (mutable it, ok) = try_as<&types::Interface>(types::unalias(typ))
             if not ok or not it.empty() {

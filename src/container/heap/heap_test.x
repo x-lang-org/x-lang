@@ -33,20 +33,20 @@ export function (mutable h: &MyHeap).push(v: any) {
 }
 
 function (mutable h: MyHeap).verify(mutable t: &testing::T, i: integer) {
-    t.common.helper()
+    t.helper()
     let n = h.len()
     let j1 = 2 * i + 1
     let j2 = 2 * i + 2
     if j1 < n {
         if h.less(j1, i) {
-            t.common.errorf("heap invariant invalidated [%d] = %d > [%d] = %d", i, h[i], j1, h[j1])
+            t.errorf("heap invariant invalidated [%d] = %d > [%d] = %d", i, h[i], j1, h[j1])
             return
         }
         h.verify(t, j1)
     }
     if j2 < n {
         if h.less(j2, i) {
-            t.common.errorf("heap invariant invalidated [%d] = %d > [%d] = %d", i, h[i], j1, h[j2])
+            t.errorf("heap invariant invalidated [%d] = %d > [%d] = %d", i, h[i], j1, h[j2])
             return
         }
         h.verify(t, j2)
@@ -70,7 +70,7 @@ export function test_init0(mutable t: &testing::T) {
             let x = assert_as<integer>(pop(h))
             h.verify(t, 0)
             if x != 0 {
-                t.common.errorf("%d.th pop got %d; want %d", i, x, 0)
+                t.errorf("%d.th pop got %d; want %d", i, x, 0)
             }
             i += 1
         }
@@ -94,7 +94,7 @@ export function test_init1(mutable t: &testing::T) {
             let x = assert_as<integer>(pop(h))
             h.verify(t, 0)
             if x != i {
-                t.common.errorf("%d.th pop got %d; want %d", i, x, i)
+                t.errorf("%d.th pop got %d; want %d", i, x, i)
             }
             i += 1
         }
@@ -130,7 +130,7 @@ export function test(mutable t: &testing::T) {
             }
             h.verify(t, 0)
             if x != i {
-                t.common.errorf("%d.th pop got %d; want %d", i, x, i)
+                t.errorf("%d.th pop got %d; want %d", i, x, i)
             }
             i += 1
         }
@@ -151,7 +151,7 @@ export function test_remove0(mutable t: &testing::T) {
         let i = h.len() - 1
         let x = assert_as<integer>(remove(h, i))
         if x != i {
-            t.common.errorf("Remove(%d) got %d; want %d", i, x, i)
+            t.errorf("Remove(%d) got %d; want %d", i, x, i)
         }
         h.verify(t, 0)
     }
@@ -172,7 +172,7 @@ export function test_remove1(mutable t: &testing::T) {
         while h.len() > 0 {
             let x = assert_as<integer>(remove(h, 0))
             if x != i {
-                t.common.errorf("Remove(0) got %d; want %d", x, i)
+                t.errorf("Remove(0) got %d; want %d", x, i)
             }
             h.verify(t, 0)
             i += 1
@@ -197,13 +197,13 @@ export function test_remove2(mutable t: &testing::T) {
         h.verify(t, 0)
     }
     if m.length() != n {
-        t.common.errorf("len(m) = %d; want %d", m.length(), n)
+        t.errorf("len(m) = %d; want %d", m.length(), n)
     }
     {
         let mutable i = 0
         while i < m.length() {
             if not m[i] {
-                t.common.errorf("m[%d] doesn't exist", i)
+                t.errorf("m[%d] doesn't exist", i)
             }
             i += 1
         }
@@ -243,7 +243,7 @@ export function test_fix(mutable t: &testing::T) {
     }
     h.verify(t, 0)
     if (*h)[0] != 10 {
-        t.common.fatalf("Expected head to be 10, was %d", (*h)[0])
+        t.fatalf("Expected head to be 10, was %d", (*h)[0])
     }
     (*h)[0] = 210
     fix(h, 0)

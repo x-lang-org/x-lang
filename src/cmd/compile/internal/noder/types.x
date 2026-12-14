@@ -8,20 +8,9 @@ module noder
 import cmd.compile.internal.types
 import cmd.compile.internal.types2
 
-let basics: [&&types::Type; 26] = [
-    &(&types::Type)::zero(), &types::types[types::TBOOL], &types::types[types::TINT],
-    &types::types[types::TINT8], &types::types[types::TINT16], &types::types[types::TINT32],
-    &types::types[types::TINT64], &types::types[types::TUINT], &types::types[types::TUINT8],
-    &types::types[types::TUINT16], &types::types[types::TUINT32],
-    &types::types[types::TUINT64], &types::types[types::TUINTPTR],
-    &types::types[types::TFLOAT32], &types::types[types::TFLOAT64],
-    &types::types[types::TCOMPLEX64], &types::types[types::TCOMPLEX128],
-    &types::types[types::TSTRING], &types::types[types::TUNSAFEPTR], &types::untyped_bool,
-    &types::untyped_int, &types::untyped_rune, &types::untyped_float, &types::untyped_complex,
-    &types::untyped_string, &types::types[types::TNIL]
-]
+let basics = ([&&types::Type; 26]) { &(&types::Type)::zero(), &types::types[types::TBOOL], &types::types[types::TINT], &types::types[types::TINT8], &types::types[types::TINT16], &types::types[types::TINT32], &types::types[types::TINT64], &types::types[types::TUINT], &types::types[types::TUINT8], &types::types[types::TUINT16], &types::types[types::TUINT32], &types::types[types::TUINT64], &types::types[types::TUINTPTR], &types::types[types::TFLOAT32], &types::types[types::TFLOAT64], &types::types[types::TCOMPLEX64], &types::types[types::TCOMPLEX128], &types::types[types::TSTRING], &types::types[types::TUNSAFEPTR], &types::untyped_bool, &types::untyped_int, &types::untyped_rune, &types::untyped_float, &types::untyped_complex, &types::untyped_string, &types::types[types::TNIL] }
 
-let dirs: [types::ChanDir; 3] = [types::CBOTH, types::CSEND, types::CRECV]
+let dirs = ([types::ChanDir; 3]) { types::CBOTH, types::CSEND, types::CRECV }
 
 // deref2 does a single deref of types2 type t, if it is a pointer type.
 function deref2(mutable t: types2::Type) -> types2::Type {

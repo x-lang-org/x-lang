@@ -36,7 +36,7 @@ import time
 
 // have_unexpected_f_ds is set at init time to report whether any file descriptors
 // were open at program start.
-let mutable have_unexpected_f_ds: boolean = false
+let mutable have_unexpected_f_ds: boolean
 
 function init() {
     let mutable godebug = os::getenv("GODEBUG")
@@ -134,7 +134,7 @@ function may_skip_helper_command(name: string) {
 
 // helper_command returns an exec.Cmd that will run the named helper command.
 function helper_command(mutable t: &testing::T, name: string, args: [string]...) -> &exec::Cmd {
-    t.common.helper()
+    t.helper()
     return helper_command_context(t, nil, name, args...)
 }
 
@@ -143,7 +143,7 @@ function helper_command(mutable t: &testing::T, name: string, args: [string]...)
 function helper_command_context(mutable t: &testing::T, ctx: context::Context, name: string, args: [string]...) -> &exec::Cmd {
     let mutable cmd: &exec::Cmd = nil
     helper_command_used.load_or_store(name, true)
-    t.common.helper()
+    t.helper()
     let exe = testenv::executable(t)
     let cs = [name].extend(args)
     if ctx != nil {
@@ -154,7 +154,7 @@ function helper_command_context(mutable t: &testing::T, ctx: context::Context, n
     return cmd
 }
 
-let mutable helper_command_used = sync::Map {}
+let mutable helper_command_used: sync::Map
 
 let mutable helper_commands = {
     "echo": cmd_echo,
@@ -170,7 +170,7 @@ let mutable helper_commands = {
 }
 
 function cmd_echo(args: [string]...) {
-    let mutable iargs = []
+    let mutable iargs: [any] = []
     for s in args {
         iargs = iargs.appending(s)
     }
@@ -274,13 +274,13 @@ export function test_echo(mutable t: &testing::T) {
     t.parallel()
     let (bs, err) = helper_command(t, "echo", "foo bar", "baz").output()
     if err != nil {
-        t.common.errorf("echo: %v", err)
+        t.errorf("echo: %v", err)
     }
     {
         let g = bs as string
         let e = "foo bar baz\n"
         if g != e {
-            t.common.errorf("echo: want %q, got %q", e, g)
+            t.errorf("echo: want %q, got %q", e, g)
         }
     }
 }
@@ -291,24 +291,24 @@ export function test_command_relative_name(mutable t: &testing::T) {
     let base = filepath::base(os::args[0])
     let dir = filepath::dir(os::args[0])
     if dir == "." {
-        t.common.skip("skipping; running test at root somehow")
+        t.skip("skipping; running test at root somehow")
     }
     let parent_dir = filepath::dir(dir)
     let dir_base = filepath::base(dir)
     if dir_base == "." {
-        t.common.skipf("skipping; unexpected shallow dir of %q", dir)
+        t.skipf("skipping; unexpected shallow dir of %q", dir)
     }
     cmd.path = filepath::join(dir_base, base)
     cmd.dir = parent_dir
     let (out, err) = cmd.output()
     if err != nil {
-        t.common.errorf("echo: %v", err)
+        t.errorf("echo: %v", err)
     }
     {
         let g = out as string
         let e = "foo\n"
         if g != e {
-            t.common.errorf("echo: want %q, got %q", e, g)
+            t.errorf("echo: want %q, got %q", e, g)
         }
     }
 }
@@ -320,11 +320,11 @@ export function test_cat_stdin(mutable t: &testing::T) {
     p.stdin = strings::new_reader(input)
     let (bs, err) = p.output()
     if err != nil {
-        t.common.errorf("cat: %v", err)
+        t.errorf("cat: %v", err)
     }
     let s = bs as string
     if s != input {
-        t.common.errorf("cat: want %q, got %q", input, s)
+        t.errorf("cat: want %q, got %q", input, s)
     }
 }
 
@@ -333,12 +333,12 @@ export function test_echo_file_race(mutable t: &testing::T) {
     let mutable cmd = helper_command(t, "echo")
     let (stdin, err) = cmd.stdin_pipe()
     if err != nil {
-        t.common.fatalf("StdinPipe: %v", err)
+        t.fatalf("StdinPipe: %v", err)
     }
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatalf("Start: %v", err)
+            t.fatalf("Start: %v", err)
         }
     }
     let wrote = Channel<boolean>::new()
@@ -349,7 +349,7 @@ export function test_echo_file_race(mutable t: &testing::T) {
     {
         let err = cmd.wait()
         if err != nil {
-            t.common.fatalf("Wait: %v", err)
+            t.fatalf("Wait: %v", err)
         }
     }
     wrote.receive()
@@ -361,18 +361,18 @@ export function test_cat_good_and_bad_file(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<&exec::ExitError>(err)
         if not ok {
-            t.common.errorf("expected *exec.ExitError from cat combined; got %T: %v", err, err)
+            t.errorf("expected *exec.ExitError from cat combined; got %T: %v", err, err)
         }
     }
     let (err_line, body, ok) = strings::cut(bs as string, "\n")
     if not ok {
-        t.common.fatalf("expected two lines from cat; got %q", bs)
+        t.fatalf("expected two lines from cat; got %q", bs)
     }
     if not strings::has_prefix(err_line, "Error: open /bogus/file.foo") {
-        t.common.errorf("expected stderr to complain about file; got %q", err_line)
+        t.errorf("expected stderr to complain about file; got %q", err_line)
     }
     if not strings::contains(body, "func TestCatGoodAndBadFile(t *testing.T)") {
-        t.common.errorf("expected test code; got %q (len %d)", body, body.length())
+        t.errorf("expected test code; got %q (len %d)", body, body.length())
     }
 }
 
@@ -380,7 +380,7 @@ export function test_no_exist_executable(mutable t: &testing::T) {
     t.parallel()
     let err = exec::command("/no-exist-executable").run()
     if err == nil {
-        t.common.error("expected error from /no-exist-executable")
+        t.error("expected error from /no-exist-executable")
     }
 }
 
@@ -400,11 +400,11 @@ export function test_exit_status(mutable t: &testing::T) {
             {
                 let s = werr.error()
                 if s != want {
-                    t.common.errorf("from exit 42 got exit %q, want %q", s, want)
+                    t.errorf("from exit 42 got exit %q, want %q", s, want)
                 }
             }
         } else {
-            t.common.fatalf("expected *exec.ExitError from exit 42; got %T: %v", err, err)
+            t.fatalf("expected *exec.ExitError from exit 42; got %T: %v", err, err)
         }
     }
 }
@@ -419,7 +419,7 @@ export function test_exit_code(mutable t: &testing::T) {
     }
     let mutable got = cmd.process_state.exit_code()
     if want != got {
-        t.common.errorf("ExitCode got %d, want %d", got, want)
+        t.errorf("ExitCode got %d, want %d", got, want)
     }
     cmd = helper_command(t, "/no-exist-executable")
     cmd.run()
@@ -429,7 +429,7 @@ export function test_exit_code(mutable t: &testing::T) {
     }
     got = cmd.process_state.exit_code()
     if want != got {
-        t.common.errorf("ExitCode got %d, want %d", got, want)
+        t.errorf("ExitCode got %d, want %d", got, want)
     }
     cmd = helper_command(t, "exit", "255")
     cmd.run()
@@ -439,20 +439,20 @@ export function test_exit_code(mutable t: &testing::T) {
     }
     got = cmd.process_state.exit_code()
     if want != got {
-        t.common.errorf("ExitCode got %d, want %d", got, want)
+        t.errorf("ExitCode got %d, want %d", got, want)
     }
     cmd = helper_command(t, "cat")
     cmd.run()
     want = 0
     got = cmd.process_state.exit_code()
     if want != got {
-        t.common.errorf("ExitCode got %d, want %d", got, want)
+        t.errorf("ExitCode got %d, want %d", got, want)
     }
     cmd = helper_command(t, "cat")
     want = -1
     got = cmd.process_state.exit_code()
     if want != got {
-        t.common.errorf("ExitCode got %d, want %d", got, want)
+        t.errorf("ExitCode got %d, want %d", got, want)
     }
 }
 
@@ -460,7 +460,7 @@ export function test_pipes(mutable t: &testing::T) {
     t.parallel()
     let check = function(what: string, err: Error) {
         if err != nil {
-            t.common.fatalf("%s: %v", what, err)
+            t.fatalf("%s: %v", what, err)
         }
     }
     let mutable c = helper_command(t, "pipetest")
@@ -477,7 +477,7 @@ export function test_pipes(mutable t: &testing::T) {
     let line = function(what: string, mutable br: &bufio::Reader) -> string {
         let (line, _, err) = br.read_line()
         if err != nil {
-            t.common.fatalf("%s: %v", what, err)
+            t.fatalf("%s: %v", what, err)
         }
         return line as string
     }
@@ -489,7 +489,7 @@ export function test_pipes(mutable t: &testing::T) {
         let g = line("first output line", outbr)
         let e = "O:I am output"
         if g != e {
-            t.common.errorf("got %q, want %q", g, e)
+            t.errorf("got %q, want %q", g, e)
         }
     }
     (_, err) = stdin.write("E:I am error\n" as [byte])
@@ -498,7 +498,7 @@ export function test_pipes(mutable t: &testing::T) {
         let g = line("first error line", errbr)
         let e = "E:I am error"
         if g != e {
-            t.common.errorf("got %q, want %q", g, e)
+            t.errorf("got %q, want %q", g, e)
         }
     }
     (_, err) = stdin.write("O:I am output2\n" as [byte])
@@ -507,7 +507,7 @@ export function test_pipes(mutable t: &testing::T) {
         let g = line("second output line", outbr)
         let e = "O:I am output2"
         if g != e {
-            t.common.errorf("got %q, want %q", g, e)
+            t.errorf("got %q, want %q", g, e)
         }
     }
     stdin.close()
@@ -522,7 +522,7 @@ export function test_stdin_close(mutable t: &testing::T) {
     t.parallel()
     let check = function(what: string, err: Error) {
         if err != nil {
-            t.common.fatalf("%s: %v", what, err)
+            t.fatalf("%s: %v", what, err)
         }
     }
     let mutable cmd = helper_command(t, "stdinClose")
@@ -531,7 +531,7 @@ export function test_stdin_close(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<interface { function fd() -> uintptr }>(stdin)
         if not ok {
-            t.common.error("can't access methods of underlying *os.File")
+            t.error("can't access methods of underlying *os.File")
         }
     }
     check("Start", cmd.start())
@@ -545,7 +545,7 @@ export function test_stdin_close(mutable t: &testing::T) {
         {
             let err = stdin.close()
             if err != nil and not errors::is(err, os::err_closed) {
-                t.common.errorf("Close: %v", err)
+                t.errorf("Close: %v", err)
             }
         }
     }() }
@@ -563,12 +563,12 @@ export function test_stdin_close_race(mutable t: &testing::T) {
     let mutable cmd = helper_command(t, "stdinClose")
     let (stdin, err) = cmd.stdin_pipe()
     if err != nil {
-        t.common.fatalf("StdinPipe: %v", err)
+        t.fatalf("StdinPipe: %v", err)
     }
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatalf("Start: %v", err)
+            t.fatalf("Start: %v", err)
         }
     }
     let mutable wg = sync::WaitGroup {}
@@ -584,14 +584,14 @@ export function test_stdin_close_race(mutable t: &testing::T) {
         {
             let err = stdin.close()
             if err != nil and not errors::is(err, os::err_closed) {
-                t.common.errorf("stdin.Close: %v", err)
+                t.errorf("stdin.Close: %v", err)
             }
         }
     }() }
     {
         let err = cmd.wait()
         if err == nil {
-            t.common.fatalf("Wait: succeeded unexpectedly")
+            t.fatalf("Wait: succeeded unexpectedly")
         }
     }
 }
@@ -599,7 +599,7 @@ export function test_stdin_close_race(mutable t: &testing::T) {
 // Issue 5071
 export function test_pipe_look_path_leak(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
-        t.common.skip("we don't currently suppore counting open handles on windows")
+        t.skip("we don't currently suppore counting open handles on windows")
     }
     let open_f_ds = function() -> [uintptr] {
         let mutable fds: [uintptr] = nil
@@ -628,7 +628,7 @@ export function test_pipe_look_path_leak(mutable t: &testing::T) {
             {
                 let err = cmd.run()
                 if err == nil {
-                    t.common.fatal("unexpected success")
+                    t.fatal("unexpected success")
                 }
             }
             i += 1
@@ -636,39 +636,39 @@ export function test_pipe_look_path_leak(mutable t: &testing::T) {
     }
     for fd in open_f_ds() {
         if not old[fd] {
-            t.common.errorf("leaked file descriptor %v", fd)
+            t.errorf("leaked file descriptor %v", fd)
         }
     }
 }
 
 export function test_extra_files(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test in short mode that would build a helper binary")
+        t.skipf("skipping test in short mode that would build a helper binary")
     }
     if have_unexpected_f_ds {
-        t.common.skip("skipping test because test was run with FDs open")
+        t.skip("skipping test because test was run with FDs open")
     }
     testenv::must_have_exec(t)
     testenv::must_have_go_build(t)
     testenv::must_internal_link(t, testenv::no_special_build_types)
     if runtime::GOOS == "windows" {
-        t.common.skipf("skipping test on %q", runtime::GOOS)
+        t.skipf("skipping test on %q", runtime::GOOS)
     }
     let (ln, mutable err) = net::listen("tcp", "127.0.0.1:0")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln.close()
     let mutable f: &os::File = nil
     (f, err) = (assert_as<&net::TCPListener>(ln)).file()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
     let mutable ln2: net::Listener = nil
     (ln2, err) = net::file_listener(f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ln2.close()
     let mutable ts = httptest::new_unstarted_server(function(w: http::ResponseWriter, r: &http::Request) {
@@ -678,33 +678,33 @@ export function test_extra_files(mutable t: &testing::T) {
     defer ts.close()
     (_, err) = http::get(ts.url)
     if err == nil {
-        t.common.errorf("success trying to fetch %s; want an error", ts.url)
+        t.errorf("success trying to fetch %s; want an error", ts.url)
     }
     let mutable tf: &os::File = nil
     (tf, err) = os::create_temp("", "")
     if err != nil {
-        t.common.fatalf("TempFile: %v", err)
+        t.fatalf("TempFile: %v", err)
     }
     defer os::remove(tf.name())
     defer tf.close()
     const TEXT = "Hello, fd 3!"
     (_, err) = tf.write(TEXT as [byte])
     if err != nil {
-        t.common.fatalf("Write: %v", err)
+        t.fatalf("Write: %v", err)
     }
     (_, err) = tf.seek(0, io::SEEK_START)
     if err != nil {
-        t.common.fatalf("Seek: %v", err)
+        t.fatalf("Seek: %v", err)
     }
-    let tempdir = t.common.temp_dir()
+    let tempdir = t.temp_dir()
     let exe = filepath::join(tempdir, "read3.exe")
     let mutable c = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, "read3.go")
     c.env = os::environ().appending("CGO_ENABLED=0")
     {
         let (output, err) = c.combined_output()
         if err != nil {
-            t.common.logf("go build -o %s read3.go\n%s", exe, output)
-            t.common.fatalf("go build failed: %v", err)
+            t.logf("go build -o %s read3.go\n%s", exe, output)
+            t.fatalf("go build failed: %v", err)
         }
     }
     let mutable ctx = context::background()
@@ -728,30 +728,30 @@ export function test_extra_files(mutable t: &testing::T) {
     }
     err = c.run()
     if err != nil {
-        t.common.fatalf("Run: %v\n--- stdout:\n%s--- stderr:\n%s", err, stdout.string(), stderr.string())
+        t.fatalf("Run: %v\n--- stdout:\n%s--- stderr:\n%s", err, stdout.string(), stderr.string())
     }
     if stdout.string() != TEXT {
-        t.common.errorf("got stdout %q, stderr %q; want %q on stdout", stdout.string(), stderr.string(), TEXT)
+        t.errorf("got stdout %q, stderr %q; want %q on stdout", stdout.string(), stderr.string(), TEXT)
     }
 }
 
 export function test_extra_files_race(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         may_skip_helper_command("describefiles")
-        t.common.skip("no operating system support; skipping")
+        t.skip("no operating system support; skipping")
     }
     t.parallel()
     let listen = function() -> net::Listener {
         let (ln, err) = net::listen("tcp", "127.0.0.1:0")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return ln
     }
     let listener_file = function(ln: net::Listener) -> &os::File {
         let (f, err) = (assert_as<&net::TCPListener>(ln)).file()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return f
     }
@@ -783,14 +783,14 @@ export function test_extra_files_race(mutable t: &testing::T) {
                 let got = ares.receive()
                 let want = fmt::sprintf("fd3: listener %s\n", la.addr())
                 if got != want {
-                    t.common.errorf("iteration %d, process A got:\n%s\nwant:\n%s\n", i, got, want)
+                    t.errorf("iteration %d, process A got:\n%s\nwant:\n%s\n", i, got, want)
                 }
             }
             {
                 let got = bres.receive()
                 let want = fmt::sprintf("fd3: listener %s\n", lb.addr())
                 if got != want {
-                    t.common.errorf("iteration %d, process B got:\n%s\nwant:\n%s\n", i, got, want)
+                    t.errorf("iteration %d, process B got:\n%s\nwant:\n%s\n", i, got, want)
                 }
             }
             la.close()
@@ -829,14 +829,14 @@ export function test_ignore_pipe_error_on_success(mutable t: &testing::T) {
             {
                 let err = cmd.run()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let got = out.string()
                 let want = "foo\n"
                 if got != want {
-                    t.common.errorf("output = %q; want %q", got, want)
+                    t.errorf("output = %q; want %q", got, want)
                 }
             }
         }
@@ -857,7 +857,7 @@ export function test_close_pipe_on_copy_error(mutable t: &testing::T) {
     cmd.stdout = &BadWriter {}
     let err = cmd.run()
     if err == nil {
-        t.common.errorf("yes unexpectedly completed successfully")
+        t.errorf("yes unexpectedly completed successfully")
     }
 }
 
@@ -867,12 +867,12 @@ export function test_output_stderr_capture(mutable t: &testing::T) {
     let (_, err) = cmd.output()
     let (ee, ok) = try_as<&exec::ExitError>(err)
     if not ok {
-        t.common.fatalf("Output error type = %T; want ExitError", err)
+        t.fatalf("Output error type = %T; want ExitError", err)
     }
     let got = ee.stderr as string
     let want = "some stderr text\n"
     if got != want {
-        t.common.errorf("ExitError.Stderr = %q; want %q", got, want)
+        t.errorf("ExitError.Stderr = %q; want %q", got, want)
     }
 }
 
@@ -882,36 +882,36 @@ export function test_context(mutable t: &testing::T) {
     let mutable c = helper_command_context(t, ctx, "pipetest")
     let (stdin, mutable err) = c.stdin_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable stdout: io::ReadCloser = nil
     (stdout, err) = c.stdout_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = c.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = stdin.write("O:hi\n" as [byte])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let buf = ([byte])::with_length(5)
     let mutable n: integer = 0
     (n, err) = io::read_full(stdout, buf)
     if n != buf.length() or err != nil or buf as string != "O:hi\n" {
-        t.common.fatalf("ReadFull = %d, %v, %q", n, err, buf[..<n])
+        t.fatalf("ReadFull = %d, %v, %q", n, err, buf[..<n])
     }
     concurrently { cancel() }
     {
         let err = c.wait()
         if err == nil {
-            t.common.fatal("expected Wait failure")
+            t.fatal("expected Wait failure")
         }
     }
 }
@@ -927,19 +927,19 @@ export function test_context_cancel(mutable t: &testing::T) {
     let mutable c = helper_command_context(t, ctx, "cat")
     let (stdin, err) = c.stdin_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer stdin.close()
     {
         let err = c.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let (_, err) = io::write_string(stdin, "echo")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     cancel()
@@ -965,9 +965,9 @@ export function test_context_cancel(mutable t: &testing::T) {
     {
         let err = c.wait()
         if err == nil {
-            t.common.error("program unexpectedly exited successfully")
+            t.error("program unexpectedly exited successfully")
         } else {
-            t.common.logf("exit status: %v", err)
+            t.logf("exit status: %v", err)
         }
     }
 }
@@ -979,26 +979,26 @@ export function test_dedup_env_echo(mutable t: &testing::T) {
     cmd.env = cmd.environ().appending_all(["FOO=bad", "FOO=good"])
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = strings::trim_space(out as string)
         let want = "good"
         if got != want {
-            t.common.errorf("output = %q; want %q", got, want)
+            t.errorf("output = %q; want %q", got, want)
         }
     }
 }
 
 export function test_env_nul_character(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
-        t.common.skip("plan9 explicitly allows NUL in the environment")
+        t.skip("plan9 explicitly allows NUL in the environment")
     }
     let mutable cmd = helper_command(t, "echoenv", "FOO", "BAR")
     cmd.env = cmd.environ().appending("FOO=foo\x00BAR=bar")
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.errorf("output = %q; want error", out as string)
+        t.errorf("output = %q; want error", out as string)
     }
 }
 
@@ -1006,15 +1006,15 @@ export function test_string(mutable t: &testing::T) {
     t.parallel()
     let (echo_path, err) = exec::look_path("echo")
     if err != nil {
-        t.common.skip(err)
+        t.skip(err)
     }
-    let tests: [struct { path: string, args: [string], want: string }; 3] = [struct { path: string, args: [string], want: string } { path: "echo", args: nil, want: echo_path }, struct { path: string, args: [string], want: string } { path: "echo", args: ["a"], want: echo_path + " a" }, struct { path: string, args: [string], want: string } { path: "echo", args: ["a", "b"], want: echo_path + " a b" }]
+    let tests = ([struct { path: string, args: [string], want: string }; 3]) { struct { path: string, args: [string], want: string } { path: "echo", args: nil, want: echo_path }, struct { path: string, args: [string], want: string } { path: "echo", args: ["a"], want: echo_path + " a" }, struct { path: string, args: [string], want: string } { path: "echo", args: ["a", "b"], want: echo_path + " a b" } }
     for test in tests {
         let mutable cmd = exec::command(test.path, test.args...)
         {
             let got = cmd.string()
             if got != test.want {
-                t.common.errorf("String(%q, %q) = %q, want %q", test.path, test.args, got, test.want)
+                t.errorf("String(%q, %q) = %q, want %q", test.path, test.args, got, test.want)
             }
         }
     }
@@ -1024,14 +1024,14 @@ export function test_string_path_not_resolved(mutable t: &testing::T) {
     t.parallel()
     let (_, err) = exec::look_path("makemeasandwich")
     if err == nil {
-        t.common.skip("wow, thanks")
+        t.skip("wow, thanks")
     }
     let mutable cmd = exec::command("makemeasandwich", "-lettuce")
     let want = "makemeasandwich -lettuce"
     {
         let got = cmd.string()
         if got != want {
-            t.common.errorf("String(%q, %q) = %q, want %q", "makemeasandwich", "-lettuce", got, want)
+            t.errorf("String(%q, %q) = %q, want %q", "makemeasandwich", "-lettuce", got, want)
         }
     }
 }
@@ -1040,7 +1040,7 @@ export function test_no_path(mutable t: &testing::T) {
     let err = (&exec::Cmd {}).start()
     let want = "exec: no command"
     if err == nil or err.error() != want {
-        t.common.errorf("new(Cmd).Start() = %v, want %q", err, want)
+        t.errorf("new(Cmd).Start() = %v, want %q", err, want)
     }
 }
 
@@ -1052,50 +1052,50 @@ export function test_double_start_leaves_pipes_open(mutable t: &testing::T) {
     let mutable cmd = helper_command(t, "pipetest")
     let (in, mutable err) = cmd.stdin_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable out: io::ReadCloser = nil
     (out, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         {
             let err = cmd.wait()
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
     })
     {
         let err = cmd.start()
         if err == nil or not strings::has_suffix(err.error(), "already started") {
-            t.common.fatalf("second call to Start returned a nil; want an 'already started' error")
+            t.fatalf("second call to Start returned a nil; want an 'already started' error")
         }
     }
     let outc = Channel<[byte]>::new(1)
     concurrently { function() {
         let (b, err) = io::read_all(out)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
         }
         outc.send(b)
     }() }
     const MSG = "O:Hello, pipe!\n"
     (_, err) = io::write_string(in, MSG)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     in.close()
     let b = outc.receive()
     if not bytes::equal(b, MSG as [byte]) {
-        t.common.fatalf("read %q from stdout pipe; want %q", b, MSG)
+        t.fatalf("read %q from stdout pipe; want %q", b, MSG)
     }
 }
 
@@ -1211,7 +1211,7 @@ export function (mutable r: &TickReader).read(p: [byte]) -> (integer, Error) {
 }
 
 function start_hang(mutable t: &testing::T, ctx: context::Context, hang_time: time::Duration, interrupt: os::Signal, wait_delay: time::Duration, flags: [string]...) -> &exec::Cmd {
-    t.common.helper()
+    t.helper()
     let args = [hang_time.string()].extend(flags)
     let mutable cmd = helper_command_context(t, ctx, "hang", args...)
     cmd.stdin = new_tick_reader(1 * time::MILLISECOND)
@@ -1226,27 +1226,27 @@ function start_hang(mutable t: &testing::T, ctx: context::Context, hang_time: ti
     cmd.wait_delay = wait_delay
     let (out, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
-    t.common.log(cmd)
+    t.log(cmd)
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable buf = &strings::Builder {}
     {
         let (_, err) = io::copy(buf, out)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             cmd.process.kill()
             cmd.wait()
-            t.common.fail_now()
+            t.fail_now()
         }
     }
     if buf.len() > 0 {
-        t.common.logf("stdout %v:\n%s", cmd.args, buf)
+        t.logf("stdout %v:\n%s", cmd.args, buf)
     }
     return cmd
 }
@@ -1261,20 +1261,20 @@ export function test_wait_interrupt(mutable t: &testing::T) {
         t.parallel()
         let mutable cmd = start_hang(t, context::background(), 1 * time::MILLISECOND, os::kill, 0)
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if err != nil {
-            t.common.errorf("Wait: %v; want <nil>", err)
+            t.errorf("Wait: %v; want <nil>", err)
         }
         {
             let mutable ps = cmd.process_state
             if not ps.exited() {
-                t.common.errorf("cmd did not exit: %v", ps)
+                t.errorf("cmd did not exit: %v", ps)
             } else {
                 {
                     let code = ps.exit_code()
                     if code != 0 {
-                        t.common.errorf("cmd.ProcessState.ExitCode() = %v; want 0", code)
+                        t.errorf("cmd.ProcessState.ExitCode() = %v; want 0", code)
                     }
                 }
             }
@@ -1282,7 +1282,7 @@ export function test_wait_interrupt(mutable t: &testing::T) {
     })
     t.run("WaitDelay", function(mutable t: &testing::T) {
         if runtime::GOOS == "windows" {
-            t.common.skipf("skipping: os.Interrupt is not implemented on Windows")
+            t.skipf("skipping: os.Interrupt is not implemented on Windows")
         }
         t.parallel()
         let (ctx, cancel) = context::with_cancel(context::background())
@@ -1292,24 +1292,24 @@ export function test_wait_interrupt(mutable t: &testing::T) {
         {
             let err = cmd.process.signal(os::interrupt)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
             }
         }
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if err != nil {
-            t.common.errorf("Wait: %v; want nil", err)
+            t.errorf("Wait: %v; want nil", err)
         }
         {
             let mutable ps = cmd.process_state
             if not ps.exited() {
-                t.common.errorf("cmd did not exit: %v", ps)
+                t.errorf("cmd did not exit: %v", ps)
             } else {
                 {
                     let code = ps.exit_code()
                     if code != 0 {
-                        t.common.errorf("cmd.ProcessState.ExitCode() = %v; want 0", code)
+                        t.errorf("cmd.ProcessState.ExitCode() = %v; want 0", code)
                     }
                 }
             }
@@ -1321,12 +1321,12 @@ export function test_wait_interrupt(mutable t: &testing::T) {
         let mutable cmd = start_hang(t, ctx, TOO_LONG, os::kill, 10 * time::MILLISECOND, "-subsleep=10m", "-probe=1ms")
         cancel()
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         {
             let (ee, ok) = errors::as_type<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("Wait error = %v; want %T", err, ee)
+                t.errorf("Wait error = %v; want %T", err, ee)
             }
         }
     })
@@ -1334,53 +1334,53 @@ export function test_wait_interrupt(mutable t: &testing::T) {
         t.parallel()
         let mutable cmd = start_hang(t, context::background(), 1 * time::MILLISECOND, nil, 10 * time::MILLISECOND, "-subsleep=10m", "-probe=1ms")
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if not errors::is(err, exec::err_wait_delay) {
-            t.common.errorf("Wait error = %v; want %T", err, exec::err_wait_delay)
+            t.errorf("Wait error = %v; want %T", err, exec::err_wait_delay)
         }
     })
     t.run("SIGINT-ignored", function(mutable t: &testing::T) {
         if runtime::GOOS == "windows" {
-            t.common.skipf("skipping: os.Interrupt is not implemented on Windows")
+            t.skipf("skipping: os.Interrupt is not implemented on Windows")
         }
         t.parallel()
         let (ctx, cancel) = context::with_cancel(context::background())
         let mutable cmd = start_hang(t, ctx, TOO_LONG, os::interrupt, 10 * time::MILLISECOND, "-interrupt=false")
         cancel()
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         {
             let (ee, ok) = errors::as_type<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("Wait error = %v; want %T", err, ee)
+                t.errorf("Wait error = %v; want %T", err, ee)
             }
         }
     })
     t.run("SIGINT-handled", function(mutable t: &testing::T) {
         if runtime::GOOS == "windows" {
-            t.common.skipf("skipping: os.Interrupt is not implemented on Windows")
+            t.skipf("skipping: os.Interrupt is not implemented on Windows")
         }
         t.parallel()
         let (ctx, cancel) = context::with_cancel(context::background())
         let mutable cmd = start_hang(t, ctx, TOO_LONG, os::interrupt, 0, "-interrupt=true")
         cancel()
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if not errors::is(err, ctx.err()) {
-            t.common.errorf("Wait error = %v; want %v", err, ctx.err())
+            t.errorf("Wait error = %v; want %v", err, ctx.err())
         }
         {
             let mutable ps = cmd.process_state
             if not ps.exited() {
-                t.common.errorf("cmd did not exit: %v", ps)
+                t.errorf("cmd did not exit: %v", ps)
             } else {
                 {
                     let code = ps.exit_code()
                     if code != 0 {
-                        t.common.errorf("cmd.ProcessState.ExitCode() = %v; want 0", code)
+                        t.errorf("cmd.ProcessState.ExitCode() = %v; want 0", code)
                     }
                 }
             }
@@ -1388,36 +1388,36 @@ export function test_wait_interrupt(mutable t: &testing::T) {
     })
     t.run("SIGQUIT", function(mutable t: &testing::T) {
         if quit_signal == nil {
-            t.common.skipf("skipping: SIGQUIT is not supported on %v", runtime::GOOS)
+            t.skipf("skipping: SIGQUIT is not supported on %v", runtime::GOOS)
         }
         t.parallel()
         let (ctx, cancel) = context::with_cancel(context::background())
         let mutable cmd = start_hang(t, ctx, TOO_LONG, quit_signal, 0)
         cancel()
         let err = cmd.wait()
-        t.common.logf("stderr:\n%s", cmd.stderr)
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("stderr:\n%s", cmd.stderr)
+        t.logf("[%d] %v", cmd.process.pid, err)
         {
             let (_, ok) = errors::as_type<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("Wait error = %v; want %v", err, ctx.err())
+                t.errorf("Wait error = %v; want %v", err, ctx.err())
             }
         }
         {
             let mutable ps = cmd.process_state
             if not ps.exited() {
-                t.common.errorf("cmd did not exit: %v", ps)
+                t.errorf("cmd did not exit: %v", ps)
             } else {
                 {
                     let code = ps.exit_code()
                     if code != 2 {
-                        t.common.errorf("cmd.ProcessState.ExitCode() = %v; want 2", code)
+                        t.errorf("cmd.ProcessState.ExitCode() = %v; want 2", code)
                     }
                 }
             }
         }
         if not strings::contains(fmt::sprint(cmd.stderr), "\n\ngoroutine ") {
-            t.common.errorf("cmd.Stderr does not contain a goroutine dump")
+            t.errorf("cmd.Stderr does not contain a goroutine dump")
         }
     })
 }
@@ -1431,25 +1431,25 @@ export function test_cancel_errors(mutable t: &testing::T) {
         let mutable cmd = helper_command_context(t, ctx, "pipetest")
         let (stdin, mutable err) = cmd.stdin_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let err_arbitrary = errors::new("arbitrary error")
         cmd.cancel = function() -> Error {
             stdin.close()
-            t.common.logf("Cancel returning %v", err_arbitrary)
+            t.logf("Cancel returning %v", err_arbitrary)
             return err_arbitrary
         }
         {
             let err = cmd.start()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cancel()
         err = cmd.wait()
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if not errors::is(err, err_arbitrary) or err == err_arbitrary {
-            t.common.errorf("Wait error = %v; want an error wrapping %v", err, err_arbitrary)
+            t.errorf("Wait error = %v; want an error wrapping %v", err, err_arbitrary)
         }
     })
     t.run("success after ErrProcessDone", function(mutable t: &testing::T) {
@@ -1459,25 +1459,25 @@ export function test_cancel_errors(mutable t: &testing::T) {
         let mutable cmd = helper_command_context(t, ctx, "pipetest")
         let (stdin, mutable err) = cmd.stdin_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let mutable stdout: io::ReadCloser = nil
         (stdout, err) = cmd.stdout_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let interrupt_called = Channel<struct {}>::new()
         let done = Channel<struct {}>::new()
         cmd.cancel = function() -> Error {
             interrupt_called.close()
             done.receive()
-            t.common.logf("Cancel returning an error wrapping ErrProcessDone")
+            t.logf("Cancel returning an error wrapping ErrProcessDone")
             return fmt::errorf("%w: stdout closed", os::err_process_done)
         }
         {
             let err = cmd.start()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cancel()
@@ -1486,9 +1486,9 @@ export function test_cancel_errors(mutable t: &testing::T) {
         io::copy(io::discard, stdout)
         done.close()
         err = cmd.wait()
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if err != nil {
-            t.common.errorf("Wait error = %v; want nil", err)
+            t.errorf("Wait error = %v; want nil", err)
         }
     })
     t.run("killed after error", function(mutable t: &testing::T) {
@@ -1498,13 +1498,13 @@ export function test_cancel_errors(mutable t: &testing::T) {
         let mutable cmd = helper_command_context(t, ctx, "pipetest")
         let (stdin, mutable err) = cmd.stdin_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer stdin.close()
         let err_arbitrary = errors::new("arbitrary error")
         let mutable interrupt_called = atomic::Bool {}
         cmd.cancel = function() -> Error {
-            t.common.logf("Cancel called")
+            t.logf("Cancel called")
             interrupt_called.store(true)
             return err_arbitrary
         }
@@ -1512,19 +1512,19 @@ export function test_cancel_errors(mutable t: &testing::T) {
         {
             let err = cmd.start()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cancel()
         err = cmd.wait()
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if not interrupt_called.load() {
-            t.common.errorf("Cancel was not called when the context was canceled")
+            t.errorf("Cancel was not called when the context was canceled")
         }
         {
             let (_, ok) = try_as<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("Wait error = %v; want *exec.ExitError", err)
+                t.errorf("Wait error = %v; want *exec.ExitError", err)
             }
         }
     })
@@ -1535,12 +1535,12 @@ export function test_cancel_errors(mutable t: &testing::T) {
         let mutable cmd = helper_command_context(t, ctx, "pipetest")
         let (stdin, mutable err) = cmd.stdin_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer stdin.close()
         let mutable interrupt_called = atomic::Bool {}
         cmd.cancel = function() -> Error {
-            t.common.logf("Cancel returning an error wrapping ErrProcessDone")
+            t.logf("Cancel returning an error wrapping ErrProcessDone")
             interrupt_called.store(true)
             return fmt::errorf("%w: stdout closed", os::err_process_done)
         }
@@ -1548,19 +1548,19 @@ export function test_cancel_errors(mutable t: &testing::T) {
         {
             let err = cmd.start()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cancel()
         err = cmd.wait()
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("[%d] %v", cmd.process.pid, err)
         if not interrupt_called.load() {
-            t.common.errorf("Cancel was not called when the context was canceled")
+            t.errorf("Cancel was not called when the context was canceled")
         }
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
             if not ok {
-                t.common.errorf("Wait error of type %T; want %T", err, ee)
+                t.errorf("Wait error of type %T; want %T", err, ee)
             }
         }
     })
@@ -1571,7 +1571,7 @@ export function test_cancel_errors(mutable t: &testing::T) {
         let mutable cmd = helper_command_context(t, ctx, "stderrfail")
         let (stderr, mutable err) = cmd.stderr_pipe()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         let err_arbitrary = errors::new("arbitrary error")
         let interrupted = Channel<struct {}>::new()
@@ -1582,18 +1582,18 @@ export function test_cancel_errors(mutable t: &testing::T) {
         {
             let err = cmd.start()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         cancel()
         interrupted.receive()
         io::copy(io::discard, stderr)
         err = cmd.wait()
-        t.common.logf("[%d] %v", cmd.process.pid, err)
+        t.logf("[%d] %v", cmd.process.pid, err)
         {
             let (mutable ee, ok) = try_as<&exec::ExitError>(err)
             if not ok or ee.process_state.exit_code() != 1 {
-                t.common.errorf("Wait error = %v; want exit status 1", err)
+                t.errorf("Wait error = %v; want exit status 1", err)
             }
         }
     })
@@ -1621,7 +1621,7 @@ export function test_concurrent_exec(mutable t: &testing::T) {
                 let (stdin, err) = cmd.stdin_pipe()
                 if err != nil {
                     ready.done()
-                    t.common.error(err)
+                    t.error(err)
                     return
                 }
                 cmd.cancel = stdin.close
@@ -1631,7 +1631,7 @@ export function test_concurrent_exec(mutable t: &testing::T) {
                     let err = cmd.start()
                     if err != nil {
                         if not errors::is(err, context::canceled) {
-                            t.common.error(err)
+                            t.error(err)
                         }
                         return
                     }
@@ -1652,7 +1652,7 @@ export function test_concurrent_exec(mutable t: &testing::T) {
                 {
                     let err = cmd.run()
                     if err != nil {
-                        t.common.error(err)
+                        t.error(err)
                     }
                 }
             }() }
@@ -1671,10 +1671,10 @@ export function test_path_race(mutable t: &testing::T) {
     let done = Channel<struct {}>::new()
     concurrently { function() {
         let (out, err) = cmd.combined_output()
-        t.common.logf("%v: %v\n%s", cmd, err, out)
+        t.logf("%v: %v\n%s", cmd, err, out)
         done.close()
     }() }
-    t.common.logf("running in background: %v", cmd)
+    t.logf("running in background: %v", cmd)
     done.receive()
 }
 
@@ -1684,25 +1684,25 @@ export function test_abs_path_exec(mutable t: &testing::T) {
     let exe = filepath::join(testenv::goroot(t), "bin/gofmt")
     let mutable cmd = exec::command(exe)
     if cmd.path != exe {
-        t.common.errorf("exec.Command(%#q) set Path=%#q", exe, cmd.path)
+        t.errorf("exec.Command(%#q) set Path=%#q", exe, cmd.path)
     }
     let mutable err = cmd.run()
     if err != nil {
-        t.common.errorf("using exec.Command(%#q): %v", exe, err)
+        t.errorf("using exec.Command(%#q): %v", exe, err)
     }
     cmd = &exec::Cmd { path: exe }
     err = cmd.run()
     if err != nil {
-        t.common.errorf("using exec.Cmd{Path: %#q}: %v", cmd.path, err)
+        t.errorf("using exec.Cmd{Path: %#q}: %v", cmd.path, err)
     }
     cmd = &exec::Cmd { path: "gofmt", dir: "/" }
     err = cmd.run()
     if err == nil {
-        t.common.errorf("using exec.Cmd{Path: %#q}: unexpected success", cmd.path)
+        t.errorf("using exec.Cmd{Path: %#q}: unexpected success", cmd.path)
     }
     t.run("modified", function(mutable t: &testing::T) {
         if exec::command(filepath::join(testenv::goroot(t), "bin/go")).run() == nil {
-            t.common.fatal("test case needs updating to verify fix for go.dev/issue/68314")
+            t.fatal("test case needs updating to verify fix for go.dev/issue/68314")
         }
         let exe1 = filepath::join(testenv::goroot(t), "bin/go")
         let exe2 = filepath::join(testenv::goroot(t), "bin/gofmt")
@@ -1711,7 +1711,7 @@ export function test_abs_path_exec(mutable t: &testing::T) {
         cmd.args = [cmd.path]
         let err = cmd.run()
         if err != nil {
-            t.common.error("ran wrong binary")
+            t.error("ran wrong binary")
         }
     })
 }
@@ -1723,14 +1723,14 @@ export function test_start_twice(mutable t: &testing::T) {
     {
         let err = cmd.start()
         if err == nil {
-            t.common.fatalf("running invalid command succeeded")
+            t.fatalf("running invalid command succeeded")
         }
     }
     let err = cmd.start()
     let got = fmt::sprint(err)
     let want = "exec: already started"
     if got != want {
-        t.common.fatalf("Start call returned err %q, want %q", got, want)
+        t.fatalf("Start call returned err %q, want %q", got, want)
     }
 }
 
@@ -1738,7 +1738,7 @@ export function test_no_string_panic(mutable t: &testing::T) {
     {
         let s = fmt::sprintf("%v", &exec::Cmd {})
         if strings::contains(s, "PANIC") {
-            t.common.fatalf("got %q, want no panic", s)
+            t.fatalf("got %q, want no panic", s)
         }
     }
 }

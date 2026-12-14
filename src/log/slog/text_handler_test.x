@@ -14,9 +14,9 @@ import io
 import strconv
 import strings
 import testing
-import time
+import time as time_pkg
 
-let test_time = time::date(2000, 1, 2, 3, 4, 5, 0, time::utc)
+let test_time = time_pkg::date(2000, 1, 2, 3, 4, 5, 0, time_pkg::utc)
 
 let marshaler_ascii = function() -> string {
     let mutable b = ([byte])::with_length(128)
@@ -29,12 +29,12 @@ let marshaler_ascii = function() -> string {
 export function test_text_handler(mutable t: &testing::T) {
     for test in [struct { name: string, attr: Attr, want_key: string, want_val: string } {
         name: "unquoted",
-        attr: int("a", 1),
+        attr: int_val("a", 1),
         want_key: "a",
         want_val: "1",
     }, struct { name: string, attr: Attr, want_key: string, want_val: string } {
         name: "quoted",
-        attr: string("x = y", "qu\"o"),
+        attr: string_val("x = y", "qu\"o"),
         want_key: "\"x = y\"",
         want_val: "\"qu\\\"o\"",
     }, struct { name: string, attr: Attr, want_key: string, want_val: string } {
@@ -100,14 +100,14 @@ export function test_text_handler(mutable t: &testing::T) {
                     {
                         let err = h.handle(context::background(), r)
                         if err != nil {
-                            t.common.fatal(err)
+                            t.fatal(err)
                         }
                     }
                     let mutable got = buf.string()
                     got = got[..<got.length() - 1]
                     let want = opts.want_prefix + " " + opts.mod_key(test.want_key) + "=" + test.want_val
                     if got != want {
-                        t.common.errorf("\ngot  %s\nwant %s", got, want)
+                        t.errorf("\ngot  %s\nwant %s", got, want)
                     }
                 })
             }
@@ -167,29 +167,29 @@ export function (t: TextAppend).append_text(mutable b: [byte]) -> ([byte], Error
 export function test_text_handler_preformatted(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let mutable h: Handler = new_text_handler(&buf, nil)
-    h = h.with_attrs([duration("dur", time::MINUTE), bool("b", true)])
-    let mutable r = new_record(time::Time {}, 0, "m", 0)
-    r.add_attrs(int("a", 1))
+    h = h.with_attrs([duration("dur", time_pkg::MINUTE), bool_val("b", true)])
+    let mutable r = new_record(time_pkg::Time {}, 0, "m", 0)
+    r.add_attrs(int_val("a", 1))
     {
         let err = h.handle(context::background(), r)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let got = strings::trim_suffix(buf.string(), "\n")
     let want = "level=INFO msg=m dur=1m0s b=true a=1"
     if got != want {
-        t.common.errorf("got %s, want %s", got, want)
+        t.errorf("got %s, want %s", got, want)
     }
 }
 
 export function test_text_handler_alloc(t: &testing::T) {
     testenv::skip_if_optimization_off(t)
-    let mutable r = new_record(time::now(), LEVEL_INFO, "msg", 0)
+    let mutable r = new_record(time_pkg::now(), LEVEL_INFO, "msg", 0)
     {
         let mutable i = 0
         while i < 10 {
-            r.add_attrs(int("x = y", i))
+            r.add_attrs(int_val("x = y", i))
             i += 1
         }
     }
@@ -198,7 +198,7 @@ export function test_text_handler_alloc(t: &testing::T) {
         h.handle(context::background(), r)
     })
     h = h.with_group("s")
-    r.add_attrs(group("g", int("a", 1)))
+    r.add_attrs(group("g", int_val("a", 1)))
     want_allocs(t, 0, function() {
         h.handle(context::background(), r)
     })
@@ -218,7 +218,7 @@ export function test_needs_quoting(mutable t: &testing::T) {
     ] {
         let got = needs_quoting(test.in)
         if got != test.want {
-            t.common.errorf("%q: got %t, want %t", test.in, got, test.want)
+            t.errorf("%q: got %t, want %t", test.in, got, test.want)
         }
     }
 }

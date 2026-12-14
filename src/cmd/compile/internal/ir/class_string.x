@@ -19,7 +19,7 @@ function _() {
 
 const CLASS_NAME = "PxxxPEXTERNPAUTOPAUTOHEAPPPARAMPPARAMOUTPTYPEPARAMPFUNC"
 
-let class_index: [byte; 9] = [0, 4, 11, 16, 25, 31, 40, 50, 55]
+let class_index = ([byte; 9]) { 0, 4, 11, 16, 25, 31, 40, 50, 55 }
 
 export function (i: Class).string() -> string {
     let idx = (i as integer) - 0

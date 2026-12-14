@@ -9,6 +9,7 @@ import internal.syscall.unix
 import runtime
 import sync
 import syscall
+import unsafe as _
 
 // SPLICE_NONBLOCK doesn't make the splice itself necessarily nonblocking
 // (because the actual file descriptors that are spliced from/to may block
@@ -22,6 +23,7 @@ const SPLICE_NONBLOCK = 0x2
 // which is determined by /proc/sys/fs/pipe-max-size.
 const MAX_SPLICE_SIZE = 1 << 20
 
+//go:linkname splice internal/poll.Splice
 // splice transfers at most remain bytes of data from src to dst, using the
 // splice system call to minimize copies of data from and to userspace.
 // Splice gets a pipe buffer from the pool or creates a new one if needed, to serve as a buffer for the data transfer.
@@ -62,6 +64,7 @@ export function splice(dst: &FD, src: &FD, mutable remain: int64) -> (int64, boo
     return (written, true, nil)
 }
 
+//go:linkname splice_drain internal/poll.spliceDrain
 // splice_drain moves data from a socket to a pipe.
 // Invariant: when entering spliceDrain, the pipe is empty. It is either in its
 // initial state, or splicePump has emptied it previously.
@@ -102,6 +105,7 @@ function splice_drain(pipefd: integer, mutable sock: &FD, max: integer) -> (inte
     }
 }
 
+//go:linkname splice_pump internal/poll.splicePump
 // splice_pump moves all the buffered data from a pipe to a socket.
 // Invariant: when entering splicePump, there are exactly inPipe
 // bytes of data in the pipe, from a previous call to spliceDrain.
@@ -152,6 +156,7 @@ function splice_pump(mutable sock: &FD, pipefd: integer, mutable in_pipe: intege
     return (written, nil)
 }
 
+//go:linkname splice_inner internal/poll.splice
 // splice_inner wraps the splice system call. Since the current implementation
 // only uses splice on sockets and pipes, the offset arguments are unused.
 // splice returns int instead of int64, because callers never ask it to
@@ -172,11 +177,13 @@ struct SplicePipe {
     cleanup: runtime::Cleanup,
 }
 
+//go:linkname splice_pipe_pool internal/poll.splicePipePool
 // splice_pipe_pool caches pipes to avoid high-frequency construction and destruction of pipe buffers.
 // The garbage collector will free all pipes in the sync.Pool periodically, thus we need to set up
 // a finalizer for each pipe to close its file descriptors before the actual GC.
 let mutable splice_pipe_pool = sync::Pool { new: new_pool_pipe }
 
+//go:linkname new_pool_pipe internal/poll.newPoolPipe
 function new_pool_pipe() -> any {
     let mutable p = new_pipe()
     if p == nil {
@@ -188,6 +195,7 @@ function new_pool_pipe() -> any {
     return p
 }
 
+//go:linkname get_pipe internal/poll.getPipe
 // get_pipe tries to acquire a pipe buffer from the pool or create a new one with newPipe() if it gets nil from the cache.
 function get_pipe() -> (&SplicePipe, Error) {
     let v = splice_pipe_pool.get()
@@ -197,6 +205,7 @@ function get_pipe() -> (&SplicePipe, Error) {
     return (assert_as<&SplicePipe>(v), nil)
 }
 
+//go:linkname put_pipe internal/poll.putPipe
 function put_pipe(p: &SplicePipe) {
     if p.splice_pipe_fields.data != 0 {
         p.cleanup.stop()
@@ -206,6 +215,7 @@ function put_pipe(p: &SplicePipe) {
     splice_pipe_pool.put(p)
 }
 
+//go:linkname new_pipe internal/poll.newPipe
 // new_pipe sets up a pipe for a splice operation.
 function new_pipe() -> &SplicePipe {
     let fds: [integer; 2] = ([integer; 2])::zero()
@@ -219,6 +229,7 @@ function new_pipe() -> &SplicePipe {
     return &SplicePipe { rfd: fds[0], wfd: fds[1] }
 }
 
+//go:linkname destroy_pipe internal/poll.destroyPipe
 // destroy_pipe destroys a pipe.
 function destroy_pipe(p: &SplicePipe) {
     close_func(p.splice_pipe_fields.rfd)

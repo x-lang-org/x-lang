@@ -21,7 +21,7 @@ const TRACEBACK_SHIFT = 2
 
 let mutable traceback_cache: uint32 = 2 << TRACEBACK_SHIFT
 
-let mutable traceback_env: uint32 = 0
+let mutable traceback_env: uint32
 
 // gotraceback returns the current traceback settings.
 // If level is 0, suppress all tracebacks.
@@ -48,9 +48,9 @@ function gotraceback() -> (int32, boolean, boolean) {
     return (level, all, crash)
 }
 
-let mutable argc: int32 = 0
+let mutable argc: int32
 
-let mutable argv: &&byte = nil
+let mutable argv: &&byte
 
 // nosplit for use in linux startup sysargs.
 //go:nosplit
@@ -99,10 +99,11 @@ function environ() -> [string] {
 
 // TODO: These should be locals in testAtomic64, but we don't 8-byte
 // align stack variables on 386.
-let mutable test_z64: uint64 = 0
+let mutable test_z64: uint64
 
-let mutable test_x64: uint64 = 0
+let mutable test_x64: uint64
 
+//go:linkname test_atomic64 runtime.testAtomic64
 function test_atomic64() {
     test_z64 = 42
     test_x64 = 0
@@ -232,12 +233,12 @@ function check() {
     if z != 0xfffffffe {
         throw("cas6")
     }
-    m = [1, 1, 1, 1]
+    m = ([byte; 4]) { 1, 1, 1, 1 }
     atomic::or8(&m[1], 0xf0)
     if m[0] != 1 or m[1] != 0xf1 or m[2] != 1 or m[3] != 1 {
         throw("atomicor8")
     }
-    m = [0xff, 0xff, 0xff, 0xff]
+    m = ([byte; 4]) { 0xff, 0xff, 0xff, 0xff }
     atomic::and8(&m[1], 0x1)
     if m[0] != 0xff or m[1] != 0x1 or m[2] != 0xff or m[3] != 0xff {
         throw("atomicand8")
@@ -287,37 +288,45 @@ struct DbgVar {
 // except for "memprofilerate" since there is an
 // existing int var for that value, which may
 // already have an initial value.
-let mutable debug = struct { cgocheck: int32, clobberfree: int32, containermaxprocs: int32, decoratemappings: int32, disablethp: int32, dontfreezetheworld: int32, efence: int32, gccheckmark: int32, gcpacertrace: int32, gcshrinkstackoff: int32, gcstoptheworld: int32, gctrace: int32, invalidptr: int32, madvdontneed: int32, scavtrace: int32, scheddetail: int32, schedtrace: int32, tracebackancestors: int32, updatemaxprocs: int32, asyncpreemptoff: int32, harddecommit: int32, adaptivestackstart: int32, tracefpunwindoff: int32, traceadvanceperiod: int32, trace_check_stack_ownership: int32, profstackdepth: int32, dataindependenttiming: int32, malloc: boolean, inittrace: int32, sbrk: int32, checkfinalizers: int32, traceallocfree: atomic::Int32, panicnil: atomic::Int32, tracebacklabels: atomic::Int32 } {}
+let mutable debug: struct { cgocheck: int32, clobberfree: int32, containermaxprocs: int32, decoratemappings: int32, disablethp: int32, dontfreezetheworld: int32, efence: int32, gccheckmark: int32, gcpacertrace: int32, gcshrinkstackoff: int32, gcstoptheworld: int32, gctrace: int32, invalidptr: int32, madvdontneed: int32, scavtrace: int32, scheddetail: int32, schedtrace: int32, tracebackancestors: int32, updatemaxprocs: int32, asyncpreemptoff: int32, harddecommit: int32, adaptivestackstart: int32, tracefpunwindoff: int32, traceadvanceperiod: int32, trace_check_stack_ownership: int32, profstackdepth: int32, dataindependenttiming: int32, malloc: boolean, inittrace: int32, sbrk: int32, checkfinalizers: int32, traceallocfree: atomic::Int32, panicnil: atomic::Int32, tracebacklabels: atomic::Int32 }
 
 let dbgvars: [&DbgVar] = [
-    &DbgVar { "adaptivestackstart", &debug.adaptivestackstart },
-    &DbgVar { "asyncpreemptoff", &debug.asyncpreemptoff },
-    &DbgVar { "cgocheck", &debug.cgocheck }, &DbgVar { "clobberfree", &debug.clobberfree },
-    &DbgVar { "containermaxprocs", &debug.containermaxprocs, 1 },
-    &DbgVar { "dataindependenttiming", &debug.dataindependenttiming },
-    &DbgVar { "decoratemappings", &debug.decoratemappings, 1 },
-    &DbgVar { "disablethp", &debug.disablethp },
-    &DbgVar { "dontfreezetheworld", &debug.dontfreezetheworld },
-    &DbgVar { "checkfinalizers", &debug.checkfinalizers }, &DbgVar { "efence", &debug.efence },
-    &DbgVar { "gccheckmark", &debug.gccheckmark },
-    &DbgVar { "gcpacertrace", &debug.gcpacertrace },
-    &DbgVar { "gcshrinkstackoff", &debug.gcshrinkstackoff },
-    &DbgVar { "gcstoptheworld", &debug.gcstoptheworld }, &DbgVar { "gctrace", &debug.gctrace },
-    &DbgVar { "harddecommit", &debug.harddecommit }, &DbgVar { "inittrace", &debug.inittrace },
-    &DbgVar { "invalidptr", &debug.invalidptr },
-    &DbgVar { "madvdontneed", &debug.madvdontneed }, &DbgVar { "panicnil", &debug.panicnil },
-    &DbgVar { "profstackdepth", &debug.profstackdepth, 128 }, &DbgVar { "sbrk", &debug.sbrk },
-    &DbgVar { "scavtrace", &debug.scavtrace }, &DbgVar { "scheddetail", &debug.scheddetail },
-    &DbgVar { "schedtrace", &debug.schedtrace },
-    &DbgVar { "traceadvanceperiod", &debug.traceadvanceperiod },
-    &DbgVar { "traceallocfree", &debug.traceallocfree },
-    &DbgVar { "tracecheckstackownership", &debug.trace_check_stack_ownership },
-    &DbgVar { "tracebackancestors", &debug.tracebackancestors },
-    &DbgVar { "tracebacklabels", &debug.tracebacklabels, 1 },
-    &DbgVar { "tracefpunwindoff", &debug.tracefpunwindoff },
-    &DbgVar { "updatemaxprocs", &debug.updatemaxprocs, 1 }
+    &DbgVar { name: "adaptivestackstart", value: &debug.adaptivestackstart },
+    &DbgVar { name: "asyncpreemptoff", value: &debug.asyncpreemptoff },
+    &DbgVar { name: "cgocheck", value: &debug.cgocheck },
+    &DbgVar { name: "clobberfree", value: &debug.clobberfree },
+    &DbgVar { name: "containermaxprocs", value: &debug.containermaxprocs, def: 1 },
+    &DbgVar { name: "dataindependenttiming", value: &debug.dataindependenttiming },
+    &DbgVar { name: "decoratemappings", value: &debug.decoratemappings, def: 1 },
+    &DbgVar { name: "disablethp", value: &debug.disablethp },
+    &DbgVar { name: "dontfreezetheworld", value: &debug.dontfreezetheworld },
+    &DbgVar { name: "checkfinalizers", value: &debug.checkfinalizers },
+    &DbgVar { name: "efence", value: &debug.efence },
+    &DbgVar { name: "gccheckmark", value: &debug.gccheckmark },
+    &DbgVar { name: "gcpacertrace", value: &debug.gcpacertrace },
+    &DbgVar { name: "gcshrinkstackoff", value: &debug.gcshrinkstackoff },
+    &DbgVar { name: "gcstoptheworld", value: &debug.gcstoptheworld },
+    &DbgVar { name: "gctrace", value: &debug.gctrace },
+    &DbgVar { name: "harddecommit", value: &debug.harddecommit },
+    &DbgVar { name: "inittrace", value: &debug.inittrace },
+    &DbgVar { name: "invalidptr", value: &debug.invalidptr },
+    &DbgVar { name: "madvdontneed", value: &debug.madvdontneed },
+    &DbgVar { name: "panicnil", atomic: &debug.panicnil },
+    &DbgVar { name: "profstackdepth", value: &debug.profstackdepth, def: 128 },
+    &DbgVar { name: "sbrk", value: &debug.sbrk },
+    &DbgVar { name: "scavtrace", value: &debug.scavtrace },
+    &DbgVar { name: "scheddetail", value: &debug.scheddetail },
+    &DbgVar { name: "schedtrace", value: &debug.schedtrace },
+    &DbgVar { name: "traceadvanceperiod", value: &debug.traceadvanceperiod },
+    &DbgVar { name: "traceallocfree", atomic: &debug.traceallocfree },
+    &DbgVar { name: "tracecheckstackownership", value: &debug.trace_check_stack_ownership },
+    &DbgVar { name: "tracebackancestors", value: &debug.tracebackancestors },
+    &DbgVar { name: "tracebacklabels", atomic: &debug.tracebacklabels, def: 1 },
+    &DbgVar { name: "tracefpunwindoff", value: &debug.tracefpunwindoff },
+    &DbgVar { name: "updatemaxprocs", value: &debug.updatemaxprocs, def: 1 }
 ]
 
+//go:linkname parse_runtime_debug_vars runtime.parseRuntimeDebugVars
 function parse_runtime_debug_vars(godebug: string) {
     debug.cgocheck = 1
     debug.invalidptr = 1
@@ -344,6 +353,7 @@ function parse_runtime_debug_vars(godebug: string) {
     }
 }
 
+//go:linkname finish_debug_vars_setup runtime.finishDebugVarsSetup
 function finish_debug_vars_setup() {
     let mutable p = &string::zero()
     *p = gogetenv("GODEBUG")
@@ -365,10 +375,11 @@ function reparsedebugvars(env: string) {
     }
 }
 
+//go:linkname invalid_godebug runtime.invalidGODEBUG
 // If an invalid GODEBUG setting is found during startup time,
 // invalidGODEBUG is set to that setting so it can be reported
 // when initialization has progressed sufficiently.
-let mutable invalid_godebug = struct { key: string, value: string, removed: integer } {}
+let mutable invalid_godebug: struct { key: string, value: string, removed: integer }
 
 // parsegodebug parses the godebug string, updating variables listed in dbgvars.
 // If seen == nil, this is startup time and we process the string left to right
@@ -458,7 +469,7 @@ function parsegodebug(godebug: string, mutable seen: {string: boolean}) {
     }
 }
 
-//go:linkname setTraceback runtime/debug.SetTraceback
+//go:linkname set_traceback runtime/debug.SetTraceback
 function set_traceback(level: string) {
     let mutable t: uint32 = 0
     when level is {
@@ -565,7 +576,7 @@ function reflect_typelinks() -> ([unsafe::Pointer], [[int32]]) {
 // The normal case is a single module, so this returns one
 // slice for the main module, and a slice of slices, normally nil,
 // for other modules.
-//go:linknamestd reflect_compiledTypelinks reflect.compiledTypelinks
+//go:linknamestd reflect_compiled_typelinks reflect.compiledTypelinks
 function reflect_compiled_typelinks() -> ([&abi::Type], [[&abi::Type]]) {
     let modules = active_modules()
     let first_types = module_typelinks(modules[0])
@@ -583,7 +594,7 @@ function reflect_compiled_typelinks() -> ([&abi::Type], [[&abi::Type]]) {
 // - github.com/agiledragon/gomonkey/v2
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_resolveNameOff reflect.resolveNameOff
+//go:linkname reflect_resolve_name_off reflect.resolveNameOff
 function reflect_resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return resolve_name_off(ptr_in_module, off as NameOff).bytes as unsafe::Pointer
 }
@@ -598,7 +609,7 @@ function reflect_resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) ->
 // - github.com/timandy/routine
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_resolveTypeOff reflect.resolveTypeOff
+//go:linkname reflect_resolve_type_off reflect.resolveTypeOff
 function reflect_resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return to_r_type(rtype as &Type).type_off(off as TypeOff) as unsafe::Pointer
 }
@@ -610,25 +621,25 @@ function reflect_resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe:
 // - github.com/agiledragon/gomonkey/v2
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_resolveTextOff reflect.resolveTextOff
+//go:linkname reflect_resolve_text_off reflect.resolveTextOff
 function reflect_resolve_text_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return to_r_type(rtype as &Type).text_off(off as TextOff)
 }
 
 // reflectlite_resolve_name_off resolves a name offset from a base pointer.
-//go:linkname reflectlite_resolveNameOff internal/reflectlite.resolveNameOff
+//go:linkname reflectlite_resolve_name_off internal/reflectlite.resolveNameOff
 function reflectlite_resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return resolve_name_off(ptr_in_module, off as NameOff).bytes as unsafe::Pointer
 }
 
 // reflectlite_resolve_type_off resolves an *rtype offset from a base type.
-//go:linkname reflectlite_resolveTypeOff internal/reflectlite.resolveTypeOff
+//go:linkname reflectlite_resolve_type_off internal/reflectlite.resolveTypeOff
 function reflectlite_resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return to_r_type(rtype as &Type).type_off(off as TypeOff) as unsafe::Pointer
 }
 
 // reflect_add_reflect_off adds a pointer to the reflection offset lookup map.
-//go:linkname reflect_addReflectOff reflect.addReflectOff
+//go:linkname reflect_add_reflect_off reflect.addReflectOff
 function reflect_add_reflect_off(ptr: unsafe::Pointer) -> int32 {
     reflect_offs_lock()
     if reflect_offs.m == nil {
@@ -650,17 +661,17 @@ function reflect_add_reflect_off(ptr: unsafe::Pointer) -> int32 {
 // reflect_adjust_aixgc_data_for_runtime takes a type.GCData address and returns
 // the new address to use. This is only called on AIX.
 // See getGCMaskOnDemand.
-//go:linknamestd reflect_adjustAIXGCDataForRuntime reflect.adjustAIXGCDataForRuntime
+//go:linknamestd reflect_adjust_aixgc_data_for_runtime reflect.adjustAIXGCDataForRuntime
 function reflect_adjust_aixgc_data_for_runtime(addr: &byte) -> &byte {
     return add(addr as unsafe::Pointer, aix_static_data_base - firstmoduledata.data) as &byte
 }
 
-//go:linkname fips_getIndicator crypto/internal/fips140.getIndicator
+//go:linkname fips_get_indicator crypto/internal/fips140.getIndicator
 function fips_get_indicator() -> uint8 {
     return getg().fips_indicator
 }
 
-//go:linkname fips_setIndicator crypto/internal/fips140.setIndicator
+//go:linkname fips_set_indicator crypto/internal/fips140.setIndicator
 function fips_set_indicator(indicator: uint8) {
     getg().fips_indicator = indicator
 }

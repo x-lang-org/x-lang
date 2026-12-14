@@ -361,7 +361,7 @@ export function (self_recv: &EncodeState).write_to(w: io::Writer) -> (int64, Err
 
 const START_DETECTING_CYCLES_AFTER = 1000
 
-let mutable encode_state_pool = sync::Pool {}
+let mutable encode_state_pool: sync::Pool
 
 function new_encode_state() -> &EncodeState {
     {
@@ -383,15 +383,16 @@ function new_encode_state() -> &EncodeState {
 // Panics with errors are wrapped in jsonError so that the top-level recover
 // can distinguish intentional panics from this package.
 struct JsonError {
-    error: Error,
+    error_field: Error,
 }
 
 export function (self_recv: JsonError).error() -> string {
-    return self_recv.error.error()
+    return self_recv.error_field.error()
 }
 
 function (mutable e: &EncodeState).marshal(v: any, opts: EncOpts) -> Error {
     let mutable err: Error = nil
+    _ = err
     defer function() {
         {
             let r = recover()
@@ -399,7 +400,7 @@ function (mutable e: &EncodeState).marshal(v: any, opts: EncOpts) -> Error {
                 {
                     let (je, ok) = try_as<JsonError>(r)
                     if ok {
-                        err = je.error
+                        err = je.error_field
                     } else {
                         panic(r)
                     }
@@ -413,7 +414,7 @@ function (mutable e: &EncodeState).marshal(v: any, opts: EncOpts) -> Error {
 
 // EncodeState.error aborts the encoding by panicking with err wrapped in jsonError.
 function (e: &EncodeState).error(err: Error) {
-    panic(JsonError { error: err })
+    panic(JsonError { error_field: err })
 }
 
 function is_empty_value(v: reflect::Value) -> boolean {
@@ -439,7 +440,7 @@ struct EncOpts {
 
 type EncoderFunc = (&EncodeState, reflect::Value, EncOpts) -> unit
 
-let mutable encoder_cache = sync::Map {}
+let mutable encoder_cache: sync::Map
 
 function value_encoder(v: reflect::Value) -> EncoderFunc {
     if not v.is_valid() {
@@ -1137,7 +1138,7 @@ interface IsZeroer {
 let is_zeroer_type = reflect::type_for<IsZeroer>()
 
 function type_fields(t: reflect::Type) -> StructFields {
-    let mutable current = []
+    let mutable current: [Field] = []
     let mutable next: [Field] = [Field { typ: t }]
     let mutable count: {reflect::Type: integer} = nil
     let mutable next_count: {reflect::Type: integer} = nil
@@ -1342,7 +1343,7 @@ function dominant_field(fields: [Field]) -> (Field, boolean) {
     return (fields[0], true)
 }
 
-let mutable field_cache = sync::Map {}
+let mutable field_cache: sync::Map
 
 // cached_type_fields is like typeFields but uses a cache to avoid repeated work.
 function cached_type_fields(t: reflect::Type) -> StructFields {

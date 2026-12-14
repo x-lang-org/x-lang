@@ -7,11 +7,15 @@
 module plan9
 
 import errors
+import unsafe as _
 
+//go:linkname err_short_stat golang.org/x/sys/plan9.ErrShortStat
 export let err_short_stat = errors::new("stat buffer too short")
 
+//go:linkname err_bad_stat golang.org/x/sys/plan9.ErrBadStat
 export let err_bad_stat = errors::new("malformed stat buffer")
 
+//go:linkname err_bad_name golang.org/x/sys/plan9.ErrBadName
 export let err_bad_name = errors::new("bad character in file name")
 
 // A Qid represents a 9P server's unique identification for a file.
@@ -36,6 +40,7 @@ export struct Dir {
     export muid: string,
 }
 
+//go:linkname null_dir golang.org/x/sys/plan9.nullDir
 let null_dir = Dir {
     type: ~(0 as uint16),
     dev: ~(0 as uint32),
@@ -82,6 +87,7 @@ export function (d: &Dir).marshal(mutable b: [byte]) -> (integer, Error) {
     return (n, nil)
 }
 
+//go:linkname unmarshal_dir golang.org/x/sys/plan9.UnmarshalDir
 // unmarshal_dir decodes a single 9P stat message from b and returns the resulting Dir.
 // If b is too small to hold a valid stat message, ErrShortStat is returned.
 // If the stat message itself is invalid, ErrBadStat is returned.

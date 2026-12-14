@@ -65,7 +65,7 @@ function (u: Uint128).add_one() -> Uint128 {
 // Logically, think of it as returning two uint64s.
 // It only returns pointers for inlining reasons on 32-bit platforms.
 function (mutable u: &Uint128).halves() -> [&uint64; 2] {
-    return [&u.hi, &u.lo]
+    return ([&uint64; 2]) { &u.hi, &u.lo }
 }
 
 // Uint128.bits_set_from returns a copy of u with the given bit

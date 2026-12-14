@@ -87,7 +87,7 @@ function (mutable cst: CallSiteTab).merge(other: CallSiteTab) -> Error {
         {
             let (mutable prev, ok) = cst[k]
             if ok {
-                return fmt::errorf("internal error: collision during call site table merge, fn=%s callsite=%s", prev.callee.sym().name, fmt_full_pos(prev.call.mini_expr.mini_node.pos()))
+                return fmt::errorf("internal error: collision during call site table merge, fn=%s callsite=%s", prev.callee.sym().name, fmt_full_pos(prev.call.pos()))
             }
         }
         cst[k] = v
@@ -102,14 +102,14 @@ function fmt_full_pos(p: src::XPos) -> string {
         sb.write_string(sep)
         sep = "|"
         let file = filepath::base(pos.filename())
-        fmt::fprintf(&sb, "%s:%d:%d", file, pos.lico.line(), pos.lico.col())
+        fmt::fprintf(&sb, "%s:%d:%d", file, pos.line(), pos.col())
     })
     return sb.string()
 }
 
 export function encode_call_site_key(mutable cs: &CallSite) -> string {
     let mutable sb = strings::Builder {}
-    sb.write_string(fmt_full_pos(cs.call.mini_expr.mini_node.pos()))
+    sb.write_string(fmt_full_pos(cs.call.pos()))
     fmt::fprintf(&sb, "|%d", cs.id)
     return sb.string()
 }

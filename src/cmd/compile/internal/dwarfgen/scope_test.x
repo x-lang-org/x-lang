@@ -43,26 +43,26 @@ export function test_scope_ranges(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
-    let (mutable src, mutable f) = gobuild(t, t.common.temp_dir(), false, testfile)
+    let (mutable src, mutable f) = gobuild(t, t.temp_dir(), false, testfile)
     defer f.close()
     src = strings::replace_all(src, "\\", "/")
     let (pcln, mutable err) = f.pc_line_table()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable dwarf_data: &dwarf::Data = nil
     (dwarf_data, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable dwarf_reader = dwarf_data.reader()
     let lines = ({Line: [&Lexblock]})::new()
     loop {
         let (mutable entry, err) = dwarf_reader.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if entry == nil {
             break
@@ -84,24 +84,24 @@ export function test_scope_ranges(mutable t: &testing::T) {
         let tgt = testfile[i].scopes
         let out = lines[Line { file: src, lineno: i + 1 }]
         if DETAIL_OUTPUT {
-            t.common.logf("%s // %v", testfile[i].line, out)
+            t.logf("%s // %v", testfile[i].line, out)
         }
         let scopesok = check_scopes(tgt, out)
         if not scopesok {
-            t.common.logf("mismatch at line %d %q: expected: %v got: %v\n", i, testfile[i].line, tgt, scopes_to_string(out))
+            t.logf("mismatch at line %d %q: expected: %v got: %v\n", i, testfile[i].line, tgt, scopes_to_string(out))
         }
         let mutable varsok = true
         if testfile[i].vars != nil {
             if out.length() > 0 {
                 varsok = check_vars(testfile[i].vars, out[out.length() - 1].vars)
                 if not varsok {
-                    t.common.logf("variable mismatch at line %d %q for scope %d: expected: %v got: %v\n", i + 1, testfile[i].line, out[out.length() - 1].id, testfile[i].vars, out[out.length() - 1].vars)
+                    t.logf("variable mismatch at line %d %q for scope %d: expected: %v got: %v\n", i + 1, testfile[i].line, out[out.length() - 1].id, testfile[i].vars, out[out.length() - 1].vars)
                 }
                 for j in 0..<testfile[i].decl.length() {
                     {
                         let line = decl_line_for_var(out[out.length() - 1].vars, testfile[i].decl[j])
                         if line != i + 1 {
-                            t.common.errorf("wrong declaration line for variable %s, expected %d got: %d", testfile[i].decl[j], i + 1, line)
+                            t.errorf("wrong declaration line for variable %s, expected %d got: %d", testfile[i].decl[j], i + 1, line)
                         }
                     }
                 }
@@ -109,7 +109,7 @@ export function test_scope_ranges(mutable t: &testing::T) {
                     {
                         let line = decl_line_for_var(out[out.length() - 1].vars, testfile[i].decl_before[j])
                         if line > i + 1 {
-                            t.common.errorf("wrong declaration line for variable %s, expected %d (or less) got: %d", testfile[i].decl_before[j], i + 1, line)
+                            t.errorf("wrong declaration line for variable %s, expected %d (or less) got: %d", testfile[i].decl_before[j], i + 1, line)
                         }
                     }
                 }
@@ -118,7 +118,7 @@ export function test_scope_ranges(mutable t: &testing::T) {
         anyerror = anyerror or not scopesok or not varsok
     }
     if anyerror {
-        t.common.fatalf("mismatched output")
+        t.fatalf("mismatched output")
     }
 }
 
@@ -267,7 +267,7 @@ function gobuild(mutable t: &testing::T, dir: string, optimized: boolean, testfi
     let dst = filepath::join(dir, "out.o")
     let (mutable f, mutable err) = os::create(src)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for i in 0..<testfile.length() {
         f.write(testfile[i].line as [byte])
@@ -283,14 +283,14 @@ function gobuild(mutable t: &testing::T, dir: string, optimized: boolean, testfi
     {
         let (b, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("build: %s\n", b as string)
-            t.common.fatal(err)
+            t.logf("build: %s\n", b as string)
+            t.fatal(err)
         }
     }
     let mutable pkg: &objfile::File = nil
     (pkg, err) = objfile::open(dst)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     return (src, pkg)
 }
@@ -301,19 +301,19 @@ export function test_empty_dwarf_ranges(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     t.parallel()
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
-        t.common.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
+        t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
-    let (_, mutable f) = gobuild(t, t.common.temp_dir(), true, [Testline { line: "package main" }, Testline { line: "func main(){ println(\"hello\") }" }])
+    let (_, mutable f) = gobuild(t, t.temp_dir(), true, [Testline { line: "package main" }, Testline { line: "func main(){ println(\"hello\") }" }])
     defer f.close()
     let (mutable dwarf_data, err) = f.dwarf()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable dwarf_reader = dwarf_data.reader()
     loop {
         let (entry, mutable err) = dwarf_reader.next()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if entry == nil {
             break
@@ -321,14 +321,14 @@ export function test_empty_dwarf_ranges(mutable t: &testing::T) {
         let mutable ranges: [[uint64; 2]] = nil
         (ranges, err) = dwarf_data.ranges(entry)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         if ranges == nil {
             continue
         }
         for rng in ranges {
             if rng[0] == rng[1] {
-                t.common.errorf("range entry with start == end: %v", rng)
+                t.errorf("range entry with start == end: %v", rng)
             }
         }
     }

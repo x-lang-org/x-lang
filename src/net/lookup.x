@@ -45,12 +45,12 @@ let mutable services = { "udp": { "domain": 53 }, "tcp": {
 
 // dns_wait_group can be used by tests to wait for all DNS tasks to
 // complete. This avoids races on the test hooks.
-let mutable dns_wait_group = sync::WaitGroup {}
+let mutable dns_wait_group: sync::WaitGroup
 
 const MAX_PROTO_LENGTH = "RSVP-E2E-IGNORE".length() + 10
 
 function lookup_protocol_map(name: string) -> (integer, Error) {
-    let lower_protocol: [byte; 25] = ([byte; 25])::zero()
+    let lower_protocol: [byte; MAX_PROTO_LENGTH] = ([byte; 25])::zero()
     let n = lower_protocol[..].copy_from(name)
     lower_ascii_bytes(lower_protocol[..<n])
     let (proto, found) = protocols[lower_protocol[..<n] as string]
@@ -92,7 +92,7 @@ function lookup_port_map_with_network(network: string, err_network: string, serv
     {
         let (m, ok) = services[network]
         if ok {
-            let lower_service: [byte; 25] = ([byte; 25])::zero()
+            let lower_service: [byte; MAX_PORT_BUF_SIZE] = ([byte; 25])::zero()
             let n = lower_service[..].copy_from(service)
             lower_ascii_bytes(lower_service[..<n])
             {
@@ -133,11 +133,11 @@ export struct Resolver {
     lookup_group: singleflight::Group,
 }
 
-function (r: &Resolver).prefer_go() -> boolean {
+function (r: &Resolver).prefer_go_inner() -> boolean {
     return r != nil and r.prefer_go
 }
 
-function (r: &Resolver).strict_errors() -> boolean {
+function (r: &Resolver).strict_errors_inner() -> boolean {
     return r != nil and r.strict_errors
 }
 
@@ -648,10 +648,10 @@ export function (mutable r: &Resolver).lookup_addr(ctx: context::Context, addr: 
 // results which have had the malformed records filtered out.
 let err_malformed_dns_records_detail = "DNS response contained records which contain invalid names"
 
-// Resolver.dial makes a new connection to the provided server (which must be
+// Resolver.dial_inner makes a new connection to the provided server (which must be
 // an IP address) with the provided network type, using either r.Dial
 // (if both r and r.Dial are non-nil) or else Dialer.DialContext.
-function (r: &Resolver).dial(ctx: context::Context, network: string, server: string) -> (Conn, Error) {
+function (r: &Resolver).dial_inner(ctx: context::Context, network: string, server: string) -> (Conn, Error) {
     let mutable c: Conn = nil
     let mutable err: Error = nil
     if r != nil and r.dial != nil {

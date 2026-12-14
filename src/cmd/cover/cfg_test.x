@@ -18,7 +18,7 @@ function write_file(mutable t: &testing::T, path: string, contents: [byte]) {
     {
         let err = os::write_file(path, contents, 0o666)
         if err != nil {
-            t.common.fatalf("os.WriteFile(%s) failed: %v", path, err)
+            t.fatalf("os.WriteFile(%s) failed: %v", path, err)
         }
     }
 }
@@ -35,7 +35,7 @@ function write_pkg_config(mutable t: &testing::T, outdir: string, tag: string, p
     }
     let (data, err) = json::marshal(p)
     if err != nil {
-        t.common.fatalf("json.Marshal failed: %v", err)
+        t.fatalf("json.Marshal failed: %v", err)
     }
     write_file(t, incfg, data)
     return incfg
@@ -56,7 +56,7 @@ function write_out_file_list(mutable t: &testing::T, infiles: [string], outdir: 
     {
         let err = os::write_file(outfilelist, sb.string() as [byte], 0o666)
         if err != nil {
-            t.common.fatalf("writing %s: %v", outfilelist, err)
+            t.fatalf("writing %s: %v", outfilelist, err)
         }
     }
     return (outfs, outfilelist)
@@ -86,7 +86,7 @@ export function test_cover_with_cfg(mutable t: &testing::T) {
     {
         let err = os::mkdir(instdira, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let scenarios: [struct { mode: string, gran: string }] = [struct { mode: string, gran: string } { mode: "count", gran: "perblock" }, struct { mode: string, gran: string } { mode: "set", gran: "perfunc" }, struct { mode: string, gran: string } { mode: "regonly", gran: "perblock" }]
@@ -100,7 +100,7 @@ export function test_cover_with_cfg(mutable t: &testing::T) {
         let tag = mode + "_" + gran
         incfg = write_pkg_config(t, instdira, tag, ppath, pname, gran, "")
         let (ofs, outcfg, _) = run_pkg_cover(t, instdira, tag, incfg, mode, apkgfiles, false)
-        t.common.logf("outfiles: %+v\n", ofs)
+        t.logf("outfiles: %+v\n", ofs)
         let mutable bargs = ["tool", "compile", "-p", "a", "-coveragecfg", outcfg]
         bargs = bargs.extend(ofs)
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), bargs...)
@@ -113,20 +113,20 @@ export function test_cover_with_cfg(mutable t: &testing::T) {
     let (_, _, mutable errmsg) = run_pkg_cover(t, instdira, tag, "/not/a/file", mode, apkgfiles, err_expected)
     let mutable want = "error reading pkgconfig file"
     if not strings::contains(errmsg, want) {
-        t.common.errorf("'bad config file' test: wanted %s got %s", want, errmsg)
+        t.errorf("'bad config file' test: wanted %s got %s", want, errmsg)
     }
-    t.common.logf("mangling in config")
+    t.logf("mangling in config")
     write_file(t, incfg, "blah=foo\n" as [byte])
     (_, _, errmsg) = run_pkg_cover(t, instdira, tag, incfg, mode, apkgfiles, err_expected)
     want = "error reading pkgconfig file"
     if not strings::contains(errmsg, want) {
-        t.common.errorf("'bad config file' test: wanted %s got %s", want, errmsg)
+        t.errorf("'bad config file' test: wanted %s got %s", want, errmsg)
     }
-    t.common.logf("writing empty config")
+    t.logf("writing empty config")
     write_file(t, incfg, "\n" as [byte])
     (_, _, errmsg) = run_pkg_cover(t, instdira, tag, incfg, mode, apkgfiles, err_expected)
     if not strings::contains(errmsg, want) {
-        t.common.errorf("'bad config file' test: wanted %s got %s", want, errmsg)
+        t.errorf("'bad config file' test: wanted %s got %s", want, errmsg)
     }
 }
 
@@ -154,26 +154,26 @@ function test_cover_no_tests_yes_funcs(mutable t: &testing::T) {
     {
         let err = os::mkdir(instdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mdir = filepath::join(dir, "meta")
     {
         let err = os::mkdir(mdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mpath = filepath::join(mdir, "covmeta.xxx")
     let incfg = write_pkg_config(t, instdir, tag, ppath, pname, gran, mpath)
     let (_, _, errmsg) = run_pkg_cover(t, instdir, tag, incfg, mode, pkg1files, false)
     if errmsg != "" {
-        t.common.fatalf("runPkgCover err: %q", errmsg)
+        t.fatalf("runPkgCover err: %q", errmsg)
     }
     {
         let (mutable inf, err) = os::open(mpath)
         if err != nil {
-            t.common.fatalf("meta-data file not created: %v", err)
+            t.fatalf("meta-data file not created: %v", err)
         } else {
             inf.close()
         }
@@ -197,34 +197,34 @@ function test_cover_no_tests_no_funcs(mutable t: &testing::T) {
     {
         let err = os::mkdir(instdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mdir = filepath::join(dir, "meta2")
     {
         let err = os::mkdir(mdir, 0o777)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mpath = filepath::join(mdir, "covmeta.yyy")
     let incfg = write_pkg_config(t, instdir, tag, ppath, pname, gran, mpath)
     let (_, _, errmsg) = run_pkg_cover(t, instdir, tag, incfg, mode, pkgfiles, false)
     if errmsg != "" {
-        t.common.fatalf("runPkgCover err: %q", errmsg)
+        t.fatalf("runPkgCover err: %q", errmsg)
     }
     {
         let (mutable inf, err) = os::open(mpath)
         if err != nil {
-            t.common.fatalf("opening meta-data file: error %v", err)
+            t.fatalf("opening meta-data file: error %v", err)
         } else {
             defer inf.close()
             let (fi, err) = inf.stat()
             if err != nil {
-                t.common.fatalf("stat meta-data file: %v", err)
+                t.fatalf("stat meta-data file: %v", err)
             }
             if fi.size() != 0 {
-                t.common.fatalf("want zero-sized meta-data file got size %d", fi.size())
+                t.fatalf("want zero-sized meta-data file got size %d", fi.size())
             }
         }
     }

@@ -27,7 +27,7 @@ function find_struct_type_config(mutable t: &testing::T, src: string, conf: &typ
             }
         }
     }
-    t.common.fatalf("failed to find a struct type in src:\n%s\n", src)
+    t.fatalf("failed to find a struct type in src:\n%s\n", src)
     return nil
 }
 
@@ -39,14 +39,14 @@ export function test_multiple_size_use(mutable t: &testing::T) {
     {
         let got = sizes.sizeof(ts)
         if got != 20 {
-            t.common.errorf("Sizeof(%v) with WordSize 4 = %d want 20", ts, got)
+            t.errorf("Sizeof(%v) with WordSize 4 = %d want 20", ts, got)
         }
     }
     sizes = types2::StdSizes { word_size: 8, max_align: 8 }
     {
         let got = sizes.sizeof(ts)
         if got != 40 {
-            t.common.errorf("Sizeof(%v) with WordSize 8 = %d want 40", ts, got)
+            t.errorf("Sizeof(%v) with WordSize 8 = %d want 40", ts, got)
         }
     }
 }
@@ -66,7 +66,7 @@ export function test_alignof_nacl_slice(mutable t: &testing::T) {
     }
     let offsets = sizes.offsetsof(fields)
     if offsets[0] != 0 or offsets[1] != 4 {
-        t.common.errorf("OffsetsOf(%v) = %v want %v", ts, offsets, [0, 4])
+        t.errorf("OffsetsOf(%v) = %v want %v", ts, offsets, ([integer]) { 0, 4 })
     }
 }
 
@@ -100,7 +100,7 @@ export function test_atomic_align(mutable t: &testing::T) {
             }
             let offsets = conf.sizes.offsetsof(fields)
             if offsets[0] != want[0] or offsets[1] != want[1] or offsets[2] != want[2] {
-                t.common.errorf("OffsetsOf(%v) = %v want %v", ts, offsets, want)
+                t.errorf("OffsetsOf(%v) = %v want %v", ts, offsets, want)
             }
         })
     }

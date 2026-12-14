@@ -15,7 +15,7 @@ function _() {
 
 const DELIM_NAME = "delimNonedelimDoubleQuotedelimSingleQuotedelimSpaceOrTagEnd"
 
-let delim_index: [byte; 5] = [0, 9, 25, 41, 59]
+let delim_index = ([byte; 5]) { 0, 9, 25, 41, 59 }
 
 export function (i: Delim).string() -> string {
     let idx = (i as integer) - 0

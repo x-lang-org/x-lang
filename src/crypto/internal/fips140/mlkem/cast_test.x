@@ -12,26 +12,26 @@ export function test_cast_rejection_paths(mutable t: &testing::T) {
     let mutable not_rejected: boolean = false
     testing_only_rejection_outcome = function(compare: integer) {
         if compare == 1 {
-            t.common.log("non-rejection path hit")
+            t.log("non-rejection path hit")
             not_rejected = true
         } else {
-            t.common.log("rejection path hit")
+            t.log("rejection path hit")
             rejected = true
         }
     }
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         testing_only_rejection_outcome = nil
     })
     {
         let err = fips140_cast()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     if not rejected {
-        t.common.error("rejection path not hit")
+        t.error("rejection path not hit")
     }
     if not not_rejected {
-        t.common.error("non-rejection path not hit")
+        t.error("non-rejection path not hit")
     }
 }

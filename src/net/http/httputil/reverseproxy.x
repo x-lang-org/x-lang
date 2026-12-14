@@ -213,9 +213,9 @@ function (p: &ReverseProxy).get_error_handler() -> (http::ResponseWriter, &http:
     return p.default_error_handler
 }
 
-// ReverseProxy.modify_response conditionally runs the optional ModifyResponse hook
+// ReverseProxy.modify_response_inner conditionally runs the optional ModifyResponse hook
 // and reports whether the request should proceed.
-function (mutable p: &ReverseProxy).modify_response(rw: http::ResponseWriter, res: &http::Response, req: &http::Request) -> boolean {
+function (mutable p: &ReverseProxy).modify_response_inner(rw: http::ResponseWriter, res: &http::Response, req: &http::Request) -> boolean {
     if p.modify_response == nil {
         return true
     }
@@ -355,14 +355,14 @@ export function (mutable p: &ReverseProxy).serve_http(rw: http::ResponseWriter, 
         return
     }
     if res.status_code == http::STATUS_SWITCHING_PROTOCOLS {
-        if not p.modify_response(rw, res, outreq) {
+        if not p.modify_response_inner(rw, res, outreq) {
             return
         }
         p.handle_upgrade_response(rw, outreq, res)
         return
     }
     remove_hop_by_hop_headers(res.header)
-    if not p.modify_response(rw, res, outreq) {
+    if not p.modify_response_inner(rw, res, outreq) {
         return
     }
     copy_header(rw.header(), res.header)
@@ -375,7 +375,7 @@ export function (mutable p: &ReverseProxy).serve_http(rw: http::ResponseWriter, 
         rw.header().add("Trailer", strings::join(trailer_keys, ", "))
     }
     rw.write_header(res.status_code)
-    err = p.copy_response(rw, res.body, p.flush_interval(res))
+    err = p.copy_response(rw, res.body, p.flush_interval_inner(res))
     if err != nil {
         defer res.body.close()
         if not should_panic_on_copy_error(req) {
@@ -400,7 +400,7 @@ export function (mutable p: &ReverseProxy).serve_http(rw: http::ResponseWriter, 
     }
 }
 
-let mutable in_our_tests: boolean = false
+let mutable in_our_tests: boolean
 
 // should_panic_on_copy_error reports whether the reverse proxy should
 // panic with http.ErrAbortHandler. This is the right thing to do by
@@ -434,9 +434,9 @@ function remove_hop_by_hop_headers(h: http::Header) {
     }
 }
 
-// ReverseProxy.flush_interval returns the p.FlushInterval value, conditionally
+// ReverseProxy.flush_interval_inner returns the p.FlushInterval value, conditionally
 // overriding its value for a specific request/response.
-function (p: &ReverseProxy).flush_interval(res: &http::Response) -> time::Duration {
+function (p: &ReverseProxy).flush_interval_inner(res: &http::Response) -> time::Duration {
     let res_ct = res.header.get("Content-Type")
     {
         let (base_ct, _, _) = mediatype::parse(res_ct)

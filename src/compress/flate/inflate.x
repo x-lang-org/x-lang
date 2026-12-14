@@ -26,9 +26,9 @@ const MAX_NUM_DIST = 30
 const NUM_CODES = 19
 
 // Initialize the fixedHuffmanDecoder only once upon first use.
-let mutable fixed_once = sync::Once {}
+let mutable fixed_once: sync::Once
 
-let mutable fixed_huffman_decoder = HuffmanDecoder {}
+let mutable fixed_huffman_decoder: HuffmanDecoder
 
 // A CorruptInputError reports the presence of corrupt input at a given offset.
 export type CorruptInputError = int64
@@ -83,7 +83,7 @@ const HUFFMAN_VALUE_SHIFT = 4
 
 struct HuffmanDecoder {
     min: integer,
-    chunks: [uint32; 512],
+    chunks: [uint32; HUFFMAN_NUM_CHUNKS],
     links: [[uint32]],
     link_mask: uint32,
 }
@@ -101,7 +101,7 @@ function (mutable h: &HuffmanDecoder).init(lengths: [integer]) -> boolean {
     if h.min != 0 {
         *h = HuffmanDecoder {}
     }
-    let mutable count: [integer; 16] = ([integer; 16])::zero()
+    let mutable count: [integer; MAX_CODE_LEN] = ([integer; 16])::zero()
     let mutable min: integer = 0
     let mutable max: integer = 0
     for n in lengths {
@@ -120,7 +120,7 @@ function (mutable h: &HuffmanDecoder).init(lengths: [integer]) -> boolean {
         return true
     }
     let mutable code = 0
-    let mutable nextcode: [integer; 16] = ([integer; 16])::zero()
+    let mutable nextcode: [integer; MAX_CODE_LEN] = ([integer; 16])::zero()
     {
         let mutable i = min
         while i <= max {
@@ -228,8 +228,8 @@ struct Decompressor {
     nb: uint,
     h1: HuffmanDecoder,
     h2: HuffmanDecoder,
-    bits: &[integer; 316],
-    codebits: &[integer; 19],
+    bits: &[integer; MAX_NUM_LIT + MAX_NUM_DIST],
+    codebits: &[integer; NUM_CODES],
     dict: DictDecoder,
     buf: [byte; 4],
     step: (&Decompressor) -> unit,
@@ -310,7 +310,7 @@ export function (f: &Decompressor).close() -> Error {
     return f.err
 }
 
-let code_order: [integer; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+let code_order = ([integer; 19]) { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 }
 
 function (mutable f: &Decompressor).read_huffman() -> Error {
     while f.nb < 5 + 5 + 4 {
@@ -462,7 +462,7 @@ function (mutable f: &Decompressor).huffman_block() {
                 f.dict.write_byte(v as byte)
                 if f.dict.avail_write() == 0 {
                     f.to_read = f.dict.read_flush()
-                    f.step = &Decompressor::huffman_block
+                    f.step = (&Decompressor)::huffman_block
                     f.step_state = STATE_INIT
                     return
                 }
@@ -584,7 +584,7 @@ function (mutable f: &Decompressor).huffman_block() {
         f.copy_len -= cnt
         if f.dict.avail_write() == 0 or f.copy_len > 0 {
             f.to_read = f.dict.read_flush()
-            f.step = &Decompressor::huffman_block
+            f.step = (&Decompressor)::huffman_block
             f.step_state = STATE_DICT
             return
         }
@@ -634,7 +634,7 @@ function (mutable f: &Decompressor).copy_data() {
     }
     if f.dict.avail_write() == 0 or f.copy_len > 0 {
         f.to_read = f.dict.read_flush()
-        f.step = &Decompressor::copy_data
+        f.step = (&Decompressor)::copy_data
         return
     }
     f.finish_block()
@@ -647,7 +647,7 @@ function (mutable f: &Decompressor).finish_block() {
         }
         f.err = io::eof
     }
-    f.step = &Decompressor::next_block
+    f.step = (&Decompressor)::next_block
 }
 
 // no_eof returns err, unless err == io.EOF, in which case it returns io.ErrUnexpectedEOF.
@@ -759,7 +759,7 @@ function fixed_huffman_decoder_init() {
 }
 
 export function (mutable f: &Decompressor).reset(r: io::Reader, dict: [byte]) -> Error {
-    *f = Decompressor { r_buf: f.r_buf, bits: f.bits, codebits: f.codebits, dict: f.dict, step: &Decompressor::next_block }
+    *f = Decompressor { r_buf: f.r_buf, bits: f.bits, codebits: f.codebits, dict: f.dict, step: (&Decompressor)::next_block }
     f.make_reader(r)
     f.dict.init(MAX_MATCH_OFFSET, dict)
     return nil
@@ -776,9 +776,9 @@ export function new_reader(r: io::Reader) -> io::ReadCloser {
     fixed_huffman_decoder_init()
     let mutable f = Decompressor {}
     f.make_reader(r)
-    f.bits = &([integer; 316])::zero()
-    f.codebits = &([integer; 19])::zero()
-    f.step = &Decompressor::next_block
+    f.bits = &([integer; MAX_NUM_LIT + MAX_NUM_DIST])::zero()
+    f.codebits = &([integer; NUM_CODES])::zero()
+    f.step = (&Decompressor)::next_block
     f.dict.init(MAX_MATCH_OFFSET, nil)
     return &f
 }
@@ -793,9 +793,9 @@ export function new_reader_dict(r: io::Reader, dict: [byte]) -> io::ReadCloser {
     fixed_huffman_decoder_init()
     let mutable f = Decompressor {}
     f.make_reader(r)
-    f.bits = &([integer; 316])::zero()
-    f.codebits = &([integer; 19])::zero()
-    f.step = &Decompressor::next_block
+    f.bits = &([integer; MAX_NUM_LIT + MAX_NUM_DIST])::zero()
+    f.codebits = &([integer; NUM_CODES])::zero()
+    f.step = (&Decompressor)::next_block
     f.dict.init(MAX_MATCH_OFFSET, dict)
     return &f
 }

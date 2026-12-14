@@ -56,20 +56,20 @@ export function test_itoa(mutable t: &testing::T) {
     for test in itob64tests {
         let s = format_int(test.in, test.base)
         if s != test.out {
-            t.common.errorf("FormatInt(%v, %v) = %v want %v", test.in, test.base, s, test.out)
+            t.errorf("FormatInt(%v, %v) = %v want %v", test.in, test.base, s, test.out)
         }
         let x = append_int("abc" as [byte], test.in, test.base)
         if x as string != "abc" + test.out {
-            t.common.errorf("AppendInt(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
+            t.errorf("AppendInt(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
         }
         if test.in >= 0 {
             let s = format_uint(test.in as uint64, test.base)
             if s != test.out {
-                t.common.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
+                t.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
             }
             let x = append_uint(nil, test.in as uint64, test.base)
             if x as string != test.out {
-                t.common.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in as uint64, test.base, x, test.out)
+                t.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in as uint64, test.base, x, test.out)
             }
         }
         if test.base == 10 and test.in >= 0 {
@@ -77,13 +77,13 @@ export function test_itoa(mutable t: &testing::T) {
             let i = runtime_format_base10(buf[..], test.in as uint64)
             let s = buf[i..] as string
             if s != test.out {
-                t.common.errorf("RuntimeFormatBase10(%d) = %q, want %q", test.in, s, test.out)
+                t.errorf("RuntimeFormatBase10(%d) = %q, want %q", test.in, s, test.out)
             }
         }
         if test.base == 10 and test.in as integer as int64 == test.in {
             let s = itoa(test.in as integer)
             if s != test.out {
-                t.common.errorf("Itoa(%v) = %v want %v", test.in, s, test.out)
+                t.errorf("Itoa(%v) = %v want %v", test.in, s, test.out)
             }
         }
     }
@@ -91,7 +91,7 @@ export function test_itoa(mutable t: &testing::T) {
         {
             let r = recover()
             if r == nil {
-                t.common.fatalf("expected panic due to illegal base")
+                t.fatalf("expected panic due to illegal base")
             }
         }
     }()
@@ -117,18 +117,18 @@ export function test_uitoa(mutable t: &testing::T) {
     for test in uitob64tests {
         let s = format_uint(test.in, test.base)
         if s != test.out {
-            t.common.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
+            t.errorf("FormatUint(%v, %v) = %v want %v", test.in, test.base, s, test.out)
         }
         let x = append_uint("abc" as [byte], test.in, test.base)
         if x as string != "abc" + test.out {
-            t.common.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
+            t.errorf("AppendUint(%q, %v, %v) = %q want %v", "abc", test.in, test.base, x, test.out)
         }
         if test.base == 10 {
             let buf = ([byte])::with_length(32)
             let i = runtime_format_base10(buf[..], test.in)
             let s = buf[i..] as string
             if s != test.out {
-                t.common.errorf("RuntimeFormatBase10(%d) = %q, want %q", test.in, s, test.out)
+                t.errorf("RuntimeFormatBase10(%d) = %q, want %q", test.in, s, test.out)
             }
         }
     }
@@ -161,7 +161,7 @@ export function test_format_uint_varlen(mutable t: &testing::T) {
     for test in varlen_uints {
         let s = format_uint(test.in, 10)
         if s != test.out {
-            t.common.errorf("FormatUint(%v, 10) = %v want %v", test.in, s, test.out)
+            t.errorf("FormatUint(%v, 10) = %v want %v", test.in, s, test.out)
         }
     }
 }
@@ -265,4 +265,4 @@ export function benchmark_append_uint_varlen(mutable b: &testing::B) {
     }
 }
 
-export let mutable bench_sink: integer = 0
+export let mutable bench_sink: integer

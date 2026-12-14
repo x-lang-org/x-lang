@@ -18,17 +18,17 @@ import "golang.org/x/mod/modfile"
 import "golang.org/x/mod/module" as module_val
 import "golang.org/x/mod/semver"
 
-let mutable vendor_once = sync::Once {}
+let mutable vendor_once: sync::Once
 
-let mutable vendor_list: [module_val::Version] = nil
+let mutable vendor_list: [module_val::Version]
 
-let mutable vendor_replaced: [module_val::Version] = nil
+let mutable vendor_replaced: [module_val::Version]
 
-let mutable vendor_version: {string: string} = nil
+let mutable vendor_version: {string: string}
 
-let mutable vendor_pkg_module: {string: module_val::Version} = nil
+let mutable vendor_pkg_module: {string: module_val::Version}
 
-let mutable vendor_meta: {module_val::Version: VendorMetadata} = nil
+let mutable vendor_meta: {module_val::Version: VendorMetadata}
 
 struct VendorMetadata {
     export explicit: boolean,

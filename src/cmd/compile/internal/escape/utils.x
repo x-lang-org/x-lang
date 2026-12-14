@@ -166,7 +166,7 @@ export function heap_alloc_reason(n: ir::Node) -> string {
         if n.cap == nil {
             r = n.len
         }
-        let mutable elem = n.mini_expr.type().elem()
+        let mutable elem = n.type().elem()
         if elem.size() == 0 {
             return "zero-sized element"
         }

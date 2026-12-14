@@ -8,7 +8,7 @@ module runtime
 import internal.goarch
 import internal.goexperiment
 import internal.runtime.atomic
-import internal.runtime.gc
+import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import unsafe
 
@@ -42,12 +42,12 @@ struct GcWork {
     wbuf1: &Workbuf,
     wbuf2: &Workbuf,
     spanq: SpanQueue,
-    ptr_buf: &[uintptr; 1024],
+    ptr_buf: &[uintptr; PAGE_SIZE_inner / goarch::PTR_SIZE],
     bytes_marked: uint64,
     heap_scan_work: int64,
     flushed_work: boolean,
     may_need_worker: boolean,
-    stats: [SizeClassScanStats; 68],
+    stats: [SizeClassScanStats; gc_pkg::NUM_SIZE_CLASSES],
 }
 
 function (mutable w: &GcWork).init() {
@@ -270,7 +270,7 @@ struct Workbufhdr {
 struct Workbuf {
     _not_in_heap: sys::NotInHeap,
     workbufhdr: Workbufhdr,
-    obj: [uintptr; 253],
+    obj: [uintptr; (WORKBUF_SIZE - unsafe::sizeof(Workbufhdr {})) / goarch::PTR_SIZE],
 }
 
 function (b: &Workbuf).checknonempty() {
@@ -378,6 +378,7 @@ function handoff(mutable b: &Workbuf) -> &Workbuf {
     return b1
 }
 
+//go:linkname prepare_free_workbufs runtime.prepareFreeWorkbufs
 // prepare_free_workbufs moves busy workbuf spans to free list so they
 // can be freed to the heap. This must only be called when all
 // workbufs are on the empty list.
@@ -391,6 +392,7 @@ function prepare_free_workbufs() {
     unlock(&work.wbuf_spans.lock)
 }
 
+//go:linkname free_some_wbufs runtime.freeSomeWbufs
 // free_some_wbufs frees some workbufs back to the heap and returns
 // true if it should be called again to free more.
 function free_some_wbufs(preemptible: boolean) -> boolean {

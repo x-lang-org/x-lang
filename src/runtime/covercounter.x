@@ -8,9 +8,9 @@ module runtime
 import internal.coverage.rtcov
 import unsafe
 
-//go:linkname coverage_getCovCounterList internal/coverage/cfile.getCovCounterList
+//go:linkname coverage_get_cov_counter_list internal/coverage/cfile.getCovCounterList
 function coverage_get_cov_counter_list() -> [rtcov::CovCounterBlob] {
-    let mutable res = []
+    let mutable res: [rtcov::CovCounterBlob] = []
     let u32sz = unsafe::sizeof(0 as uint32)
     {
         let mutable datap = &firstmoduledata

@@ -10,36 +10,38 @@ import internal.syscall.unix
 import os
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_fchmodat_symlink_nofollow internal/syscall/unix.TestFchmodatSymlinkNofollow
 // TestFchmodAtSymlinkNofollow verifies that Fchmodat honors the AT_SYMLINK_NOFOLLOW flag.
 export function test_fchmodat_symlink_nofollow(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
-        t.common.skip("wasip1 doesn't support chmod")
+        t.skip("wasip1 doesn't support chmod")
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let filename = dir + "/file"
     let linkname = dir + "/symlink"
     {
         let err = os::write_file(filename, nil, 0o100)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let err = os::symlink(filename, linkname)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (mutable parent, err) = os::open(dir)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer parent.close()
     let lstat_mode = function(path: string) -> os::FileMode {
         let (st, err) = os::lstat(path)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         return st.mode()
     }
@@ -48,14 +50,14 @@ export function test_fchmodat_symlink_nofollow(mutable t: &testing::T) {
     {
         let err = unix::fchmodat(parent.fd() as integer, "symlink", MODE1, 0)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = lstat_mode(filename)
         let want = MODE1 as os::FileMode
         if got != want {
-            t.common.errorf("after Fchmodat(parent, symlink, %v, 0); mode = %v, want %v", MODE1, got, want)
+            t.errorf("after Fchmodat(parent, symlink, %v, 0); mode = %v, want %v", MODE1, got, want)
         }
     }
     // Fchmodat with AT_SYMLINK_NOFOLLOW does not follow symlinks.
@@ -66,7 +68,7 @@ export function test_fchmodat_symlink_nofollow(mutable t: &testing::T) {
         let got = lstat_mode(filename)
         let want = MODE1 as os::FileMode
         if got != want {
-            t.common.errorf("after Fchmodat(parent, symlink, %v, AT_SYMLINK_NOFOLLOW); mode = %v, want %v", MODE1, got, want)
+            t.errorf("after Fchmodat(parent, symlink, %v, AT_SYMLINK_NOFOLLOW); mode = %v, want %v", MODE1, got, want)
         }
     }
 }

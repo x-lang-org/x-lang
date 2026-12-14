@@ -7,27 +7,33 @@ module ssa
 
 import cmd.compile.internal.types
 import testing
+import unsafe as _
 
+//go:linkname arm64_lt cmd/compile/internal/ssa.ARM64Lt
 // arm64_lt specifies BlockARM64LT
 export function arm64_lt(cond: string, sub: string, alt: string) -> Ctrl {
     return Ctrl { kind: BLOCK_ARM64_LT, control: cond, succs: [sub, alt] }
 }
 
+//go:linkname arm64_gt cmd/compile/internal/ssa.ARM64Gt
 // arm64_gt specifies BlockARM64GT
 export function arm64_gt(cond: string, sub: string, alt: string) -> Ctrl {
     return Ctrl { kind: BLOCK_ARM64_GT, control: cond, succs: [sub, alt] }
 }
 
+//go:linkname arm64_ne cmd/compile/internal/ssa.ARM64Ne
 // arm64_ne specifies BlockARM64NE
 export function arm64_ne(cond: string, sub: string, alt: string) -> Ctrl {
     return Ctrl { kind: BLOCK_ARM64_NE, control: cond, succs: [sub, alt] }
 }
 
+//go:linkname arm64_eq cmd/compile/internal/ssa.ARM64Eq
 // arm64_eq specifies BlockARM64EQ
 export function arm64_eq(cond: string, sub: string, alt: string) -> Ctrl {
     return Ctrl { kind: BLOCK_ARM64_EQ, control: cond, succs: [sub, alt] }
 }
 
+//go:linkname is_new_condition_correct cmd/compile/internal/ssa.isNewConditionCorrect
 // is_new_condition_correct verifies that a block has been correctly transformed
 // to use conditional comparison (CCMP) with the expected parameters.
 // It checks:
@@ -61,6 +67,7 @@ function is_new_condition_correct(b: &Block) -> boolean {
     return true
 }
 
+//go:linkname contains_op_arm64_ccmp cmd/compile/internal/ssa.containsOpARM64CCMP
 // contains_op_arm64_ccmp checks if a block contains any ARM64 conditional comparison
 // operations (CCMP or CCMPconst). This is used in tests to verify that the
 // if-conversion optimization successfully generated conditional comparison
@@ -74,6 +81,7 @@ function contains_op_arm64_ccmp(b: &Block) -> boolean {
     return false
 }
 
+//go:linkname test_merge_conditional_branches_without_pointers cmd/compile/internal/ssa.TestMergeConditionalBranchesWithoutPointers
 // test_merge_conditional_branches_without_pointers tests the if-conversion optimization
 // on a simple case of logical AND (cond1 && cond2) without pointer operations.
 // The test verifies that:
@@ -91,19 +99,20 @@ export function test_merge_conditional_branches_without_pointers(mutable t: &tes
         merge_conditional_branches(fun.f)
         check_func(fun.f)
         if fun.blocks.length() != 4 {
-            t.common.errorf("Important block was deleted")
+            t.errorf("Important block was deleted")
         }
         let entry_block = fun.blocks["entry"]
         let second_block = fun.blocks["second_comparison"]
         if second_block.kind != BLOCK_PLAIN or second_block.values.length() != 0 {
-            t.common.errorf("Block with second condition wasn't cleaned")
+            t.errorf("Block with second condition wasn't cleaned")
         }
         if not is_new_condition_correct(entry_block) {
-            t.common.errorf("Entry block doesn't contain CCMP opertation")
+            t.errorf("Entry block doesn't contain CCMP opertation")
         }
     })
 }
 
+//go:linkname test_no_ccmp_with_pointer_and_memory_load cmd/compile/internal/ssa.TestNoCCMPWithPointerAndMemoryLoad
 // Test that pointer comparison with memory load doesn't generate CCMP
 export function test_no_ccmp_with_pointer_and_memory_load(mutable t: &testing::T) {
     t.run("arm64", function(mutable t: &testing::T) {
@@ -115,12 +124,12 @@ export function test_no_ccmp_with_pointer_and_memory_load(mutable t: &testing::T
         merge_conditional_branches(fun.f)
         check_func(fun.f)
         if fun.blocks["second_comparison"] == nil {
-            t.common.errorf("Second comparison block was incorrectly removed")
+            t.errorf("Second comparison block was incorrectly removed")
         }
         let entry_block = fun.blocks["entry"]
         let second_block = fun.blocks["second_comparison"]
         if contains_op_arm64_ccmp(entry_block) {
-            t.common.errorf("Entry block contains CCMP operation, but shouldn't due to memory load")
+            t.errorf("Entry block contains CCMP operation, but shouldn't due to memory load")
         }
         let mutable has_load = false
         for v in second_block.values {
@@ -130,10 +139,10 @@ export function test_no_ccmp_with_pointer_and_memory_load(mutable t: &testing::T
             }
         }
         if not has_load {
-            t.common.errorf("Second comparison block should contain load operation")
+            t.errorf("Second comparison block should contain load operation")
         }
         if second_block.kind == BLOCK_PLAIN {
-            t.common.errorf("Block with memory load was incorrectly cleaned")
+            t.errorf("Block with memory load was incorrectly cleaned")
         }
     })
 }

@@ -49,7 +49,7 @@ function walk_assign(mutable init: &ir::Nodes, mutable n: ir::Node) -> ir::Node 
     }
     let mutable as = assert_as<&ir::AssignStmt>(n)
     if oaslit(as, init) {
-        return ir::new_block_stmt(as.mini_stmt.mini_node.pos(), nil)
+        return ir::new_block_stmt(as.pos(), nil)
     }
     if as.y == nil {
         return as
@@ -67,8 +67,8 @@ function walk_assign(mutable init: &ir::Nodes, mutable n: ir::Node) -> ir::Node 
         }
         ir::OAPPEND => {
             let mutable call = assert_as<&ir::CallExpr>(as.y)
-            if call.mini_expr.type().elem().not_in_heap() {
-                base::errorf("%v can't be allocated in Go; it is incomplete (or unallocatable)", call.mini_expr.type().elem())
+            if call.type().elem().not_in_heap() {
+                base::errorf("%v can't be allocated in Go; it is incomplete (or unallocatable)", call.type().elem())
             }
             let mutable r: ir::Node = nil
             when {
@@ -104,10 +104,10 @@ function walk_assign_dot_type(mutable n: &ir::AssignListStmt, mutable init: &ir:
     walk_expr_list_safe(n.lhs, init)
     {
         let (mutable r, ok) = try_as<&ir::TypeAssertExpr>(n.rhs[0])
-        if ok and r.mini_expr.mini_node.op() == ir::ODOTTYPE2 and not r.mini_expr.type().is_interface() {
-            if shape_type_assert_impossible(r.x, r.mini_expr.type()) {
+        if ok and r.op() == ir::ODOTTYPE2 and not r.type().is_interface() {
+            if shape_type_assert_impossible(r.x, r.type()) {
                 init.append(typecheck::stmt(ir::new_assign_stmt(base::pos, ir::blank_node, walk_expr(r.x, init))))
-                init.append(typecheck::stmt(ir::new_assign_stmt(base::pos, n.lhs[0], ir::new_zero(base::pos, r.mini_expr.type()))))
+                init.append(typecheck::stmt(ir::new_assign_stmt(base::pos, n.lhs[0], ir::new_zero(base::pos, r.type()))))
                 init.append(typecheck::stmt(ir::new_assign_stmt(base::pos, n.lhs[1], ir::new_bool(base::pos, false))))
                 return ir::new_block_stmt(base::pos, nil)
             }
@@ -164,7 +164,7 @@ function walk_assign_map_read(mutable init: &ir::Nodes, mutable n: &ir::AssignLi
     {
         let ok = n.lhs[1]
         if not ir::is_blank(ok) and ok.type().is_boolean() {
-            call.mini_expr.type().field(1).type = ok.type()
+            call.type().field(1).type = ok.type()
         }
     }
     n.rhs = [call]
@@ -173,8 +173,8 @@ function walk_assign_map_read(mutable init: &ir::Nodes, mutable n: &ir::AssignLi
         return walk_expr(typecheck::stmt(n), init)
     }
     let mutable var_ = typecheck::temp_at(base::pos, ir::cur_func, types::new_ptr(t.elem()))
-    var_.mini_expr.mini_node.set_typecheck(1)
-    var_.mini_expr.mark_non_nil()
+    var_.set_typecheck(1)
+    var_.mark_non_nil()
     n.lhs[0] = var_
     init.append(walk_expr(n, init))
     let as = ir::new_assign_stmt(base::pos, a, ir::new_star_expr(base::pos, var_))
@@ -211,7 +211,7 @@ function walk_return(mutable n: &ir::ReturnStmt) -> ir::Node {
     for (i, v) in results {
         dsts[i] = typecheck::assign_expr(assert_as<&ir::Name>(v.nname))
     }
-    n.results = ascompatee(n.mini_stmt.mini_node.op(), dsts, n.results)
+    n.results = ascompatee(n.op(), dsts, n.results)
     return n
 }
 
@@ -230,14 +230,14 @@ function ascompatet(nl: ir::Nodes, mutable nr: &types::Type) -> [ir::Node] {
         let r = nr.field(i)
         {
             let (mutable tmp, ok) = try_as<&ir::Name>(l)
-            if not ok or not tmp.auto_temp() or not types::identical(tmp.mini_expr.type(), r.type) {
+            if not ok or not tmp.auto_temp() or not types::identical(tmp.type(), r.type) {
                 base::fatalf_at(l.pos(), "assigning %v to %+v", r.type, l)
             }
         }
         let mutable res = ir::new_result_expr(base::pos, nil, types::BADWIDTH)
         res.index = i as int64
-        res.mini_expr.set_type(r.type)
-        res.mini_expr.mini_node.set_typecheck(1)
+        res.set_type(r.type)
+        res.set_typecheck(1)
         nn.append(ir::new_assign_stmt(base::pos, l, res))
     }
     return nn
@@ -300,7 +300,7 @@ function ascompatee(op: ir::Op, nl: [ir::Node], nr: [ir::Node]) -> [ir::Node] {
                     continue
                 }
                 &ir::SelectorExpr as ll => {
-                    if ll.mini_expr.mini_node.op() == ir::ODOT {
+                    if ll.op() == ir::ODOT {
                         l = ll.x
                         continue
                     }
@@ -394,7 +394,7 @@ function append_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     let mutable nodes: ir::Nodes = nil
     let mutable s = typecheck::temp_at(base::pos, ir::cur_func, l1.type())
     nodes.append(ir::new_assign_stmt(base::pos, s, l1))
-    let mutable elemtype = s.mini_expr.type().elem()
+    let mutable elemtype = s.type().elem()
     let old_ptr = ir::new_unary_expr(base::pos, ir::OSPTR, s)
     let old_len = ir::new_unary_expr(base::pos, ir::OLEN, s)
     let old_cap = ir::new_unary_expr(base::pos, ir::OCAP, s)
@@ -407,33 +407,33 @@ function append_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     nif.cond = ir::new_binary_expr(base::pos, ir::OLE, nuint, scapuint)
     nif.likely = true
     let mutable slice = ir::new_slice_expr(base::pos, ir::OSLICE, s, nil, new_len, nil)
-    slice.mini_expr.set_bounded(true)
+    slice.set_bounded(true)
     nif.body = [ir::new_assign_stmt(base::pos, s, slice)]
-    let call = walk_growslice(s, nif.mini_stmt.ptr_init(), old_ptr, new_len, old_cap, num)
+    let call = walk_growslice(s, nif.ptr_init(), old_ptr, new_len, old_cap, num)
     nif.else = [ir::new_assign_stmt(base::pos, s, call)]
     nodes.append(nif)
     let idx = ir::new_binary_expr(base::pos, ir::OSUB, new_len, ir::new_unary_expr(base::pos, ir::OLEN, l2))
     let mutable ncopy: ir::Node = nil
     if elemtype.has_pointers() {
         let mutable slice = ir::new_slice_expr(base::pos, ir::OSLICE, s, idx, nil, nil)
-        slice.mini_expr.set_type(s.mini_expr.type())
-        slice.mini_expr.set_bounded(true)
-        ir::cur_func.set_wb_pos(n.mini_expr.mini_node.pos())
+        slice.set_type(s.type())
+        slice.set_bounded(true)
+        ir::cur_func.set_wb_pos(n.pos())
         let fn = typecheck::lookup_runtime("typedslicecopy", l1.type().elem(), l2.type().elem())
         let (ptr1, len1) = backing_array_ptr_len(cheap_expr(slice, &nodes))
         let (ptr2, len2) = backing_array_ptr_len(l2)
         ncopy = mkcall1(fn, types::types[types::TINT], &nodes, reflectdata::append_elem_r_type(base::pos, n), ptr1, len1, ptr2, len2)
     } else if base::flag.cfg.instrumenting and not base::flag.compiling_runtime {
         let mutable slice = ir::new_slice_expr(base::pos, ir::OSLICE, s, idx, nil, nil)
-        slice.mini_expr.set_type(s.mini_expr.type())
-        slice.mini_expr.set_bounded(true)
+        slice.set_type(s.type())
+        slice.set_bounded(true)
         let (ptr1, len1) = backing_array_ptr_len(cheap_expr(slice, &nodes))
         let (ptr2, len2) = backing_array_ptr_len(l2)
         let fn = typecheck::lookup_runtime("slicecopy", ptr1.type().elem(), ptr2.type().elem())
         ncopy = mkcall1(fn, types::types[types::TINT], &nodes, ptr1, len1, ptr2, len2, ir::new_int(base::pos, elemtype.size()))
     } else {
         let mutable ix = ir::new_index_expr(base::pos, s, idx)
-        ix.mini_expr.set_bounded(true)
+        ix.set_bounded(true)
         let addr = typecheck::nod_addr(ix)
         let sptr = ir::new_unary_expr(base::pos, ir::OSPTR, l2)
         let mutable nwid = cheap_expr(typecheck::conv(ir::new_unary_expr(base::pos, ir::OLEN, l2), types::types[types::TUINTPTR]), &nodes)
@@ -492,7 +492,7 @@ function extend_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     let mutable nifnz = ir::new_if_stmt(base::pos, ir::new_binary_expr(base::pos, ir::ONE, l2, ir::new_int(base::pos, 0)), nil, nil)
     nifnz.likely = true
     nodes = nodes.appending(nifnz)
-    let mutable elemtype = s.mini_expr.type().elem()
+    let mutable elemtype = s.type().elem()
     let nn = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TINT])
     nifnz.body = nifnz.body.appending(ir::new_assign_stmt(base::pos, nn, ir::new_binary_expr(base::pos, ir::OADD, ir::new_unary_expr(base::pos, ir::OLEN, s), l2)))
     let nuint = typecheck::conv(nn, types::types[types::TUINT])
@@ -500,19 +500,19 @@ function extend_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     let mutable nif = ir::new_if_stmt(base::pos, ir::new_binary_expr(base::pos, ir::OLE, nuint, capuint), nil, nil)
     nif.likely = true
     let mutable nt = ir::new_slice_expr(base::pos, ir::OSLICE, s, nil, nn, nil)
-    nt.mini_expr.set_bounded(true)
+    nt.set_bounded(true)
     nif.body = [ir::new_assign_stmt(base::pos, s, nt)]
-    nif.else = [ir::new_assign_stmt(base::pos, s, walk_growslice(s, nif.mini_stmt.ptr_init(), ir::new_unary_expr(base::pos, ir::OSPTR, s), nn, ir::new_unary_expr(base::pos, ir::OCAP, s), l2))]
+    nif.else = [ir::new_assign_stmt(base::pos, s, walk_growslice(s, nif.ptr_init(), ir::new_unary_expr(base::pos, ir::OSPTR, s), nn, ir::new_unary_expr(base::pos, ir::OCAP, s), l2))]
     nifnz.body = nifnz.body.appending(nif)
     let mutable ix = ir::new_index_expr(base::pos, s, ir::new_binary_expr(base::pos, ir::OSUB, ir::new_unary_expr(base::pos, ir::OLEN, s), l2))
-    ix.mini_expr.set_bounded(true)
+    ix.set_bounded(true)
     let hp = typecheck::conv_nop(typecheck::nod_addr(ix), types::types[types::TUNSAFEPTR])
     let hn = typecheck::conv(ir::new_binary_expr(base::pos, ir::OMUL, l2, ir::new_int(base::pos, elemtype.size())), types::types[types::TUINTPTR])
     let mutable clrname = "memclrNoHeapPointers"
     let has_pointers = elemtype.has_pointers()
     if has_pointers {
         clrname = "memclrHasPointers"
-        ir::cur_func.set_wb_pos(n.mini_expr.mini_node.pos())
+        ir::cur_func.set_wb_pos(n.pos())
     }
     let mutable clr: ir::Nodes = nil
     let clrfn = mkcall(clrname, nil, &clr, hp, hn)

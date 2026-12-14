@@ -113,7 +113,7 @@ export function (m: UnifyMode).string() -> string {
         EXACT => {
             return "exact"
         }
-        ASSIGN | EXACT => {
+        (ASSIGN | EXACT) => {
             return "assign, exact"
         }
     }

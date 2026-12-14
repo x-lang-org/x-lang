@@ -117,14 +117,14 @@ function (k: HeaderKey).unprotect(mutable pkt: [byte], pnum_off: integer, pnum_m
 // and returns a 5-byte mask which will be applied to the
 // protected portions of the packet header.
 interface HeaderProtection {
-    function header_protection(sample: [byte]) -> [byte; 5]
+    private function header_protection(sample: [byte]) -> [byte; 5]
 }
 
 // AES-based header protection.
 // https://www.rfc-editor.org/rfc/rfc9001#section-5.4.3
 struct AesHeaderProtection {
     cipher: cipher::Block,
-    scratch: [byte; 16],
+    scratch: [byte; aes::BLOCK_SIZE],
 }
 
 function (hp: &AesHeaderProtection).header_protection(sample: [byte]) -> [byte; 5] {

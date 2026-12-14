@@ -376,7 +376,7 @@ function (mutable p: &Printer).is_one_line_field_list(list: [&ast::Field]) -> bo
 }
 
 function (mutable p: &Printer).set_line_comment(text: string) {
-    p.set_comment(&ast::CommentGroup { list: [&ast::Comment { token::NO_POS, text }] })
+    p.set_comment(&ast::CommentGroup { list: [&ast::Comment { slash: token::NO_POS, text: text }] })
 }
 
 function (mutable p: &Printer).field_list(fields: &ast::FieldList, is_struct: boolean, is_incomplete: boolean) {
@@ -899,7 +899,7 @@ function (mutable p: &Printer).expr1(expr: ast::Expr, prec1: integer, mutable de
         }
         &ast::ChanType as x => {
             when x.dir is {
-                ast::SEND | ast::RECV => {
+                (ast::SEND | ast::RECV) => {
                     p.print(token::CHAN)
                 }
                 ast::RECV => {

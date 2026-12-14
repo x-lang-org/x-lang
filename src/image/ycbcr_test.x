@@ -37,7 +37,7 @@ function test_y_cb_cr_inner(mutable t: &testing::T, r: Rectangle, subsample_rati
     let r1 = r.add(delta)
     let mutable m = new_y_cb_cr(r1, subsample_ratio)
     if m.y.length() > 100 * 100 {
-        t.common.errorf("r=%v, subsampleRatio=%v, delta=%v: image buffer is too large", r, subsample_ratio, delta)
+        t.errorf("r=%v, subsampleRatio=%v, delta=%v: image buffer is too large", r, subsample_ratio, delta)
         return
     }
     {
@@ -80,7 +80,7 @@ function test_y_cb_cr_inner(mutable t: &testing::T, r: Rectangle, subsample_rati
                                                     let color0 = assert_as<color::YCbCr>(m.at(x, y))
                                                     let color1 = assert_as<color::YCbCr>(sub.at(x, y))
                                                     if color0 != color1 {
-                                                        t.common.errorf("r=%v, subsampleRatio=%v, delta=%v, x=%d, y=%d, color0=%v, color1=%v", r, subsample_ratio, delta, x, y, color0, color1)
+                                                        t.errorf("r=%v, subsampleRatio=%v, delta=%v, x=%d, y=%d, color0=%v, color1=%v", r, subsample_ratio, delta, x, y, color0, color1)
                                                         return
                                                     }
                                                     x += 1
@@ -117,7 +117,7 @@ export function test_y_cb_cr_slices_dont_overlap(mutable t: &testing::T) {
         let want = (10 + i) as uint8
         for (j, got) in slice {
             if got != want {
-                t.common.fatalf("m.%s[%d]: got %d, want %d", names[i], j, got, want)
+                t.fatalf("m.%s[%d]: got %d, want %d", names[i], j, got, want)
             }
         }
     }

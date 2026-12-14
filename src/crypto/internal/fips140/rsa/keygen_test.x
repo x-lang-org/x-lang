@@ -17,7 +17,7 @@ import testing
 export function test_miller_rabin(mutable t: &testing::T) {
     let (f, err) = os::open("testdata/miller_rabin_tests.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable expected: boolean = false
     let mutable w_1: string = ""
@@ -41,7 +41,7 @@ export function test_miller_rabin(mutable t: &testing::T) {
                         expected = MILLER_RABIN_POSSIBLYPRIME
                     }
                     _ => {
-                        t.common.fatalf("unknown result %q on line %d", v, line_num)
+                        t.fatalf("unknown result %q on line %d", v, line_num)
                     }
                 }
             }
@@ -59,37 +59,37 @@ export function test_miller_rabin(mutable t: &testing::T) {
                     }
                     let w = decode_hex(t, w_1)
                     if w.length() == 0 or w[w.length() - 1] % 4 != 3 {
-                        t.common.skip("skipping test with W not congruent to 3 mod 4")
+                        t.skip("skipping test with W not congruent to 3 mod 4")
                     }
                     let (mr, mutable err) = miller_rabin_setup(w)
                     if err != nil {
-                        t.common.logf("W = %s", w_1)
-                        t.common.logf("B = %s", b)
-                        t.common.fatalf("failed to set up Miller-Rabin test: %v", err)
+                        t.logf("W = %s", w_1)
+                        t.logf("B = %s", b)
+                        t.fatalf("failed to set up Miller-Rabin test: %v", err)
                     }
                     let mutable result: boolean = false
                     (result, err) = miller_rabin_iteration(mr, decode_hex(t, b))
                     if err != nil {
-                        t.common.logf("W = %s", w_1)
-                        t.common.logf("B = %s", b)
-                        t.common.fatalf("failed to run Miller-Rabin test: %v", err)
+                        t.logf("W = %s", w_1)
+                        t.logf("B = %s", b)
+                        t.fatalf("failed to run Miller-Rabin test: %v", err)
                     }
                     if result != expected {
-                        t.common.logf("W = %s", w_1)
-                        t.common.logf("B = %s", b)
-                        t.common.fatalf("unexpected result: got %v, want %v", result, expected)
+                        t.logf("W = %s", w_1)
+                        t.logf("B = %s", b)
+                        t.fatalf("unexpected result: got %v, want %v", result, expected)
                     }
                 })
             }
             _ => {
-                t.common.fatalf("unknown key %q on line %d", k, line_num)
+                t.fatalf("unknown key %q on line %d", k, line_num)
             }
         }
     }
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -97,7 +97,7 @@ export function test_miller_rabin(mutable t: &testing::T) {
 export function test_totient(mutable t: &testing::T) {
     let (f, err) = os::open("testdata/gcd_lcm_tests.txt")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable gcd_1: string = ""
     let mutable a_1: string = ""
@@ -126,10 +126,10 @@ export function test_totient(mutable t: &testing::T) {
                 lcm_1 = v
                 t.run(fmt::sprintf("line %d", line_num), function(mutable t: &testing::T) {
                     if a_1 == "0" or b_1 == "0" {
-                        t.common.skip("skipping test with zero input")
+                        t.skip("skipping test with zero input")
                     }
                     if lcm_1 == "1" {
-                        t.common.skip("skipping test with LCM=1")
+                        t.skip("skipping test with LCM=1")
                     }
                     let (p, _) = bigmod::new_modulus(add_one(decode_hex(t, a_1)))
                     let (mutable a, _) = bigmod::new_nat().set_bytes(decode_hex(t, a_1), p)
@@ -140,41 +140,41 @@ export function test_totient(mutable t: &testing::T) {
                         {
                             let got = strings::trim_left(hex::encode_to_string(gcd.bytes(p)), "0")
                             if got != gcd_1 {
-                                t.common.fatalf("unexpected GCD: got %s, want %s", got, gcd_1)
+                                t.fatalf("unexpected GCD: got %s, want %s", got, gcd_1)
                             }
                         }
                     }
                     if a.bits()[0] % 4 != 2 or b.bits()[0] % 4 != 2 {
-                        t.common.skip("skipping test with invalid input for totient")
+                        t.skip("skipping test with invalid input for totient")
                     }
                     let mutable lcm: &bigmod::Modulus = nil
                     (lcm, err) = totient(p, q)
                     if (&big::Int {}).set_bytes(decode_hex(t, gcd_1)).bit_len() > 32 {
                         if err != err_divisor_too_large {
-                            t.common.fatalf("expected divisor too large error, got %v", err)
+                            t.fatalf("expected divisor too large error, got %v", err)
                         }
-                        t.common.skip("GCD too large")
+                        t.skip("GCD too large")
                     }
                     if err != nil {
-                        t.common.fatalf("failed to calculate totient: %v", err)
+                        t.fatalf("failed to calculate totient: %v", err)
                     }
                     {
                         let got = strings::trim_left(hex::encode_to_string(lcm.nat().bytes(lcm)), "0")
                         if got != lcm_1 {
-                            t.common.fatalf("unexpected LCM: got %s, want %s", got, lcm_1)
+                            t.fatalf("unexpected LCM: got %s, want %s", got, lcm_1)
                         }
                     }
                 })
             }
             _ => {
-                t.common.fatalf("unknown key %q on line %d", k, line_num)
+                t.fatalf("unknown key %q on line %d", k, line_num)
             }
         }
     }
     {
         let err = scanner.err()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -186,13 +186,13 @@ function add_one(b: [byte]) -> [byte] {
 }
 
 function decode_hex(mutable t: &testing::T, mutable s: string) -> [byte] {
-    t.common.helper()
+    t.helper()
     if s.length() % 2 != 0 {
         s = "0" + s
     }
     let (b, err) = hex::decode_string(s)
     if err != nil {
-        t.common.fatalf("failed to decode hex %q: %v", s, err)
+        t.fatalf("failed to decode hex %q: %v", s, err)
     }
     return b
 }

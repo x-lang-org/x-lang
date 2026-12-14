@@ -5,6 +5,7 @@
 //go:build libfuzzer
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Based on race_loong64.s; see commentary there.

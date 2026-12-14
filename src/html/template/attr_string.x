@@ -18,7 +18,7 @@ function _() {
 
 const ATTR_NAME = "attrNoneattrScriptattrScriptTypeattrStyleattrURLattrSrcsetattrMetaContent"
 
-let attr_index: [byte; 8] = [0, 8, 18, 32, 41, 48, 58, 73]
+let attr_index = ([byte; 8]) { 0, 8, 18, 32, 41, 48, 58, 73 }
 
 export function (i: Attr).string() -> string {
     let idx = (i as integer) - 0

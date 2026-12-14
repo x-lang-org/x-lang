@@ -22,3 +22,11 @@ extern function syscall_raw_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: u
 extern function syscall_raw_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
 extern function syscall_syscall_ptr(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
+
+//go:linkname syscall_syscall syscall.syscall
+//go:linkname syscall_syscall6 syscall.syscall6
+//go:linkname syscall_syscall6_x syscall.syscall6X
+//go:linkname syscall_syscall9 syscall.syscall9
+//go:linkname syscall_raw_syscall syscall.rawSyscall
+//go:linkname syscall_raw_syscall6 syscall.rawSyscall6
+//go:linkname syscall_syscall_ptr syscall.syscallPtr

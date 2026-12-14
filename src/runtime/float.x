@@ -15,16 +15,19 @@ const FLOAT64_BIAS = 1023
 
 let inf = float64frombits(0x7FF0000000000000)
 
+//go:linkname is_nan runtime.isNaN
 // is_nan reports whether f is an IEEE 754 “not-a-number” value.
 function is_nan(f: float) -> boolean {
     return f != f
 }
 
+//go:linkname is_finite runtime.isFinite
 // is_finite reports whether f is neither NaN nor an infinity.
 function is_finite(f: float) -> boolean {
     return not is_nan(f - f)
 }
 
+//go:linkname is_inf runtime.isInf
 // is_inf reports whether f is an infinity.
 function is_inf(f: float) -> boolean {
     return not is_nan(f) and not is_finite(f)
@@ -98,13 +101,13 @@ function ceil(x: float) -> float {
 // N.B. Portable modf copied from math. math also has optimized arch-specific
 // implementations.
 function modf(f: float) -> (float, float) {
-    let mutable int: float = 0.0
+    let mutable int_val: float = 0.0
     let mutable frac: float = 0.0
     if f < 1 {
         when {
             f < 0 => {
-                (int, frac) = modf(-f)
-                return (-int, -frac)
+                (int_val, frac) = modf(-f)
+                return (-int_val, -frac)
             }
             f == 0 => {
                 return (f, f)
@@ -117,7 +120,7 @@ function modf(f: float) -> (float, float) {
     if e < 64 - 12 {
         x &= ~((1 << (64 - 12 - e)) - 1)
     }
-    int = float64frombits(x)
-    frac = f - int
-    return (int, frac)
+    int_val = float64frombits(x)
+    frac = f - int_val
+    return (int_val, frac)
 }

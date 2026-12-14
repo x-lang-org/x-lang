@@ -43,13 +43,13 @@ import cmd.internal.disasm
 import cmd.internal.objfile
 import cmd.internal.telemetry.counter
 
-let print_code = flag::bool("S", false, "print Go code alongside assembly")
+let print_code = flag::bool_val("S", false, "print Go code alongside assembly")
 
-let symregexp = flag::string("s", "", "only dump symbols matching this regexp")
+let symregexp = flag::string_val("s", "", "only dump symbols matching this regexp")
 
-let gnu_asm = flag::bool("gnu", false, "print GNU assembly next to Go assembly (where supported)")
+let gnu_asm = flag::bool_val("gnu", false, "print GNU assembly next to Go assembly (where supported)")
 
-let mutable sym_re: &regexp::Regexp = nil
+let mutable sym_re: &regexp::Regexp
 
 function usage() {
     fmt::fprintf(os::stderr, "usage: go tool objdump [-S] [-gnu] [-s symregexp] binary [start end]\n\n")

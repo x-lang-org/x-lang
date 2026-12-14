@@ -10,76 +10,77 @@ import internal.goarch
 import internal.runtime.atomic
 import unsafe
 
-let mutable libc_errno: LibcFunc = 0
+let mutable libc_errno: LibcFunc
 
-let mutable libc_clock_gettime: LibcFunc = 0
+let mutable libc_clock_gettime: LibcFunc
 
-let mutable libc_exit: LibcFunc = 0
+let mutable libc_exit: LibcFunc
 
-let mutable libc_getcontext: LibcFunc = 0
+let mutable libc_getcontext: LibcFunc
 
-let mutable libc_kill: LibcFunc = 0
+let mutable libc_kill: LibcFunc
 
-let mutable libc_madvise: LibcFunc = 0
+let mutable libc_madvise: LibcFunc
 
-let mutable libc_malloc: LibcFunc = 0
+let mutable libc_malloc: LibcFunc
 
-let mutable libc_mmap: LibcFunc = 0
+let mutable libc_mmap: LibcFunc
 
-let mutable libc_munmap: LibcFunc = 0
+let mutable libc_munmap: LibcFunc
 
-let mutable libc_open: LibcFunc = 0
+let mutable libc_open: LibcFunc
 
-let mutable libc_pthread_attr_destroy: LibcFunc = 0
+let mutable libc_pthread_attr_destroy: LibcFunc
 
-let mutable libc_pthread_attr_getstack: LibcFunc = 0
+let mutable libc_pthread_attr_getstack: LibcFunc
 
-let mutable libc_pthread_attr_init: LibcFunc = 0
+let mutable libc_pthread_attr_init: LibcFunc
 
-let mutable libc_pthread_attr_setdetachstate: LibcFunc = 0
+let mutable libc_pthread_attr_setdetachstate: LibcFunc
 
-let mutable libc_pthread_attr_setstack: LibcFunc = 0
+let mutable libc_pthread_attr_setstack: LibcFunc
 
-let mutable libc_pthread_create: LibcFunc = 0
+let mutable libc_pthread_create: LibcFunc
 
-let mutable libc_pthread_self: LibcFunc = 0
+let mutable libc_pthread_self: LibcFunc
 
-let mutable libc_pthread_kill: LibcFunc = 0
+let mutable libc_pthread_kill: LibcFunc
 
-let mutable libc_raise: LibcFunc = 0
+let mutable libc_raise: LibcFunc
 
-let mutable libc_read: LibcFunc = 0
+let mutable libc_read: LibcFunc
 
-let mutable libc_sched_yield: LibcFunc = 0
+let mutable libc_sched_yield: LibcFunc
 
-let mutable libc_select: LibcFunc = 0
+let mutable libc_select: LibcFunc
 
-let mutable libc_sem_init: LibcFunc = 0
+let mutable libc_sem_init: LibcFunc
 
-let mutable libc_sem_post: LibcFunc = 0
+let mutable libc_sem_post: LibcFunc
 
-let mutable libc_sem_reltimedwait_np: LibcFunc = 0
+let mutable libc_sem_reltimedwait_np: LibcFunc
 
-let mutable libc_sem_wait: LibcFunc = 0
+let mutable libc_sem_wait: LibcFunc
 
-let mutable libc_setitimer: LibcFunc = 0
+let mutable libc_setitimer: LibcFunc
 
-let mutable libc_sigaction: LibcFunc = 0
+let mutable libc_sigaction: LibcFunc
 
-let mutable libc_sigaltstack: LibcFunc = 0
+let mutable libc_sigaltstack: LibcFunc
 
-let mutable libc_sigprocmask: LibcFunc = 0
+let mutable libc_sigprocmask: LibcFunc
 
-let mutable libc_sysconf: LibcFunc = 0
+let mutable libc_sysconf: LibcFunc
 
-let mutable libc_usleep: LibcFunc = 0
+let mutable libc_usleep: LibcFunc
 
-let mutable libc_write: LibcFunc = 0
+let mutable libc_write: LibcFunc
 
-let mutable libc_pipe2: LibcFunc = 0
+let mutable libc_pipe2: LibcFunc
 
-let mutable sigset_all = Sigset { sigbits: [~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32)] }
+let mutable sigset_all = Sigset { sigbits: ([uint32; 4]) { ~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32) } }
 
+//go:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
     let n = sysconf(SC_PAGESIZE) as int32
     if n <= 0 {
@@ -133,12 +134,14 @@ function newosproc(mutable mp: &M) {
     }
 }
 
+//go:linkname exit_thread runtime.exitThread
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
+//go:linkname read_random runtime.readRandom
 //go:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
@@ -216,6 +219,7 @@ function getsig(i: uint32) -> uintptr {
     return *((&sa.funcptr) as unsafe::Pointer as &uintptr)
 }
 
+//go:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
 //go:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
@@ -236,14 +240,17 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
 function (c: &Sigctxt).fixsigcode(sig: uint32) {
 }
 
+//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
+//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
+//go:linkname valid_sigprof runtime.validSIGPROF
 //go:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
@@ -343,6 +350,7 @@ function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: 
     return (p as unsafe::Pointer, 0)
 }
 
+//go:linkname do_mmap runtime.doMmap
 //go:nosplit
 //go:cgo_unsafe_args
 function do_mmap(mutable addr: uintptr, n: uintptr, prot: uintptr, flags: uintptr, fd: uintptr, off: uintptr) -> (uintptr, uintptr) {
@@ -403,6 +411,7 @@ function pthread_self() -> Pthread {
     return sysvicall0(&libc_pthread_self) as Pthread
 }
 
+//go:linkname signal_m runtime.signalM
 function signal_m(mp: &M, sig: integer) {
     sysvicall2(&libc_pthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
 }
@@ -531,8 +540,8 @@ function osyield() {
     sysvicall0(&libc_sched_yield)
 }
 
-//go:linkname executablePath os.executablePath
-let mutable executable_path: string = ""
+//go:linkname executable_path os.executablePath
+let mutable executable_path: string
 
 function sysargs(argc: int32, argv: &&byte) {
     let mutable n = argc + 1
@@ -540,7 +549,7 @@ function sysargs(argc: int32, argv: &&byte) {
         n += 1
     }
     n += 1
-    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 268435456]
+    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 1 << 28]
     let pairs = sysauxv(auxvp[..])
     auxv = auxvp[..<pairs * 2].clip()
 }
@@ -576,6 +585,7 @@ function sysauxv(auxv: [uintptr]) -> integer {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
+//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
 //go:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")
@@ -591,3 +601,75 @@ function libpreinit() {
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     throw("bad newosproc0")
 }
+
+//go:cgo_export_dynamic runtime.end _end
+//go:cgo_export_dynamic runtime.etext _etext
+//go:cgo_export_dynamic runtime.edata _edata
+//go:cgo_import_dynamic libc____errno ___errno "libc.so"
+//go:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.so"
+//go:cgo_import_dynamic libc_exit _exit "libc.so"
+//go:cgo_import_dynamic libc_getcontext getcontext "libc.so"
+//go:cgo_import_dynamic libc_kill kill "libc.so"
+//go:cgo_import_dynamic libc_madvise madvise "libc.so"
+//go:cgo_import_dynamic libc_malloc malloc "libc.so"
+//go:cgo_import_dynamic libc_mmap mmap "libc.so"
+//go:cgo_import_dynamic libc_munmap munmap "libc.so"
+//go:cgo_import_dynamic libc_open open "libc.so"
+//go:cgo_import_dynamic libc_pthread_attr_destroy pthread_attr_destroy "libc.so"
+//go:cgo_import_dynamic libc_pthread_attr_getstack pthread_attr_getstack "libc.so"
+//go:cgo_import_dynamic libc_pthread_attr_init pthread_attr_init "libc.so"
+//go:cgo_import_dynamic libc_pthread_attr_setdetachstate pthread_attr_setdetachstate "libc.so"
+//go:cgo_import_dynamic libc_pthread_attr_setstack pthread_attr_setstack "libc.so"
+//go:cgo_import_dynamic libc_pthread_create pthread_create "libc.so"
+//go:cgo_import_dynamic libc_pthread_self pthread_self "libc.so"
+//go:cgo_import_dynamic libc_pthread_kill pthread_kill "libc.so"
+//go:cgo_import_dynamic libc_raise raise "libc.so"
+//go:cgo_import_dynamic libc_read read "libc.so"
+//go:cgo_import_dynamic libc_select select "libc.so"
+//go:cgo_import_dynamic libc_sched_yield sched_yield "libc.so"
+//go:cgo_import_dynamic libc_sem_init sem_init "libc.so"
+//go:cgo_import_dynamic libc_sem_post sem_post "libc.so"
+//go:cgo_import_dynamic libc_sem_reltimedwait_np sem_reltimedwait_np "libc.so"
+//go:cgo_import_dynamic libc_sem_wait sem_wait "libc.so"
+//go:cgo_import_dynamic libc_setitimer setitimer "libc.so"
+//go:cgo_import_dynamic libc_sigaction sigaction "libc.so"
+//go:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.so"
+//go:cgo_import_dynamic libc_sigprocmask sigprocmask "libc.so"
+//go:cgo_import_dynamic libc_sysconf sysconf "libc.so"
+//go:cgo_import_dynamic libc_usleep usleep "libc.so"
+//go:cgo_import_dynamic libc_write write "libc.so"
+//go:cgo_import_dynamic libc_pipe2 pipe2 "libc.so"
+//go:linkname libc_errno libc____errno
+//go:linkname libc_clock_gettime libc_clock_gettime
+//go:linkname libc_exit libc_exit
+//go:linkname libc_getcontext libc_getcontext
+//go:linkname libc_kill libc_kill
+//go:linkname libc_madvise libc_madvise
+//go:linkname libc_malloc libc_malloc
+//go:linkname libc_mmap libc_mmap
+//go:linkname libc_munmap libc_munmap
+//go:linkname libc_open libc_open
+//go:linkname libc_pthread_attr_destroy libc_pthread_attr_destroy
+//go:linkname libc_pthread_attr_getstack libc_pthread_attr_getstack
+//go:linkname libc_pthread_attr_init libc_pthread_attr_init
+//go:linkname libc_pthread_attr_setdetachstate libc_pthread_attr_setdetachstate
+//go:linkname libc_pthread_attr_setstack libc_pthread_attr_setstack
+//go:linkname libc_pthread_create libc_pthread_create
+//go:linkname libc_pthread_self libc_pthread_self
+//go:linkname libc_pthread_kill libc_pthread_kill
+//go:linkname libc_raise libc_raise
+//go:linkname libc_read libc_read
+//go:linkname libc_select libc_select
+//go:linkname libc_sched_yield libc_sched_yield
+//go:linkname libc_sem_init libc_sem_init
+//go:linkname libc_sem_post libc_sem_post
+//go:linkname libc_sem_reltimedwait_np libc_sem_reltimedwait_np
+//go:linkname libc_sem_wait libc_sem_wait
+//go:linkname libc_setitimer libc_setitimer
+//go:linkname libc_sigaction libc_sigaction
+//go:linkname libc_sigaltstack libc_sigaltstack
+//go:linkname libc_sigprocmask libc_sigprocmask
+//go:linkname libc_sysconf libc_sysconf
+//go:linkname libc_usleep libc_usleep
+//go:linkname libc_write libc_write
+//go:linkname libc_pipe2 libc_pipe2

@@ -166,9 +166,9 @@ function block_padding(offset: int64) -> int64 {
     return -offset & (BLOCK_SIZE - 1)
 }
 
-let mutable zero_block: Block = Block::zero()
+let mutable zero_block: Block
 
-type Block = [byte; 512]
+type Block = [byte; BLOCK_SIZE]
 
 // Convert block to any number of formats.
 function (b: &Block).to_v7() -> &HeaderV7 {
@@ -272,7 +272,7 @@ function (mutable b: &Block).reset() {
     *b = Block::zero()
 }
 
-type HeaderV7 = [byte; 512]
+type HeaderV7 = [byte; BLOCK_SIZE]
 
 function (h: &HeaderV7).name() -> [byte] {
     return h[0o00..][..<100]
@@ -310,7 +310,7 @@ function (h: &HeaderV7).link_name() -> [byte] {
     return h[157..][..<100]
 }
 
-type HeaderGNU = [byte; 512]
+type HeaderGNU = [byte; BLOCK_SIZE]
 
 function (h: &HeaderGNU).v7() -> &HeaderV7 {
     return h as &HeaderV7
@@ -356,7 +356,7 @@ function (h: &HeaderGNU).real_size() -> [byte] {
     return h[483..][..<12]
 }
 
-type HeaderSTAR = [byte; 512]
+type HeaderSTAR = [byte; BLOCK_SIZE]
 
 function (h: &HeaderSTAR).v7() -> &HeaderV7 {
     return h as &HeaderV7
@@ -402,7 +402,7 @@ function (h: &HeaderSTAR).trailer() -> [byte] {
     return h[508..][..<4]
 }
 
-type HeaderUSTAR = [byte; 512]
+type HeaderUSTAR = [byte; BLOCK_SIZE]
 
 function (h: &HeaderUSTAR).v7() -> &HeaderV7 {
     return h as &HeaderV7

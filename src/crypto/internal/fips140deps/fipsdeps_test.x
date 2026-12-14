@@ -26,7 +26,7 @@ export function test_imports(mutable t: &testing::T) {
     let cmd = testenv::command(t, testenv::go_tool_path(t), "list", "-f", "{{$path := .ImportPath -}}\n{{range .Imports -}}\n{{$path}} {{.}}\n{{end -}}\n{{range .TestImports -}}\n{{$path}} {{.}}\n{{end -}}\n{{range .XTestImports -}}\n{{$path}} {{.}}\n{{end -}}", "crypto/internal/fips140/...")
     let (bout, err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
-        t.common.fatalf("go list: %v\n%s", err, bout)
+        t.fatalf("go list: %v\n%s", err, bout)
     }
     let mutable out = bout as string
     let (_, mutable v, _) = strings::cut(out, "crypto/internal/fips140/")
@@ -53,7 +53,7 @@ export function test_imports(mutable t: &testing::T) {
             continue
         }
         if strings::contains(imported_pkg, "internal") {
-            t.common.errorf("unexpected import of internal package: %s -> %s", pkg, imported_pkg)
+            t.errorf("unexpected import of internal package: %s -> %s", pkg, imported_pkg)
         }
     }
     for pkg in all_packages.keys() {
@@ -76,7 +76,7 @@ export function test_imports(mutable t: &testing::T) {
             }
             _ => {
                 if not import_check[pkg] {
-                    t.common.errorf("package %s does not import crypto/internal/fips140/check", pkg)
+                    t.errorf("package %s does not import crypto/internal/fips140/check", pkg)
                 }
             }
         }

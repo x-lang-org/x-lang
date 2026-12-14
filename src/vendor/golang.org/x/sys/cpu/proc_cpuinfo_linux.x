@@ -10,14 +10,16 @@ import errors
 import io
 import os
 import strings
+import unsafe as _
 
+//go:linkname read_linux_proc_cpu_info golang.org/x/sys/cpu.readLinuxProcCPUInfo
 function read_linux_proc_cpu_info() -> Error {
     let (mutable f, mutable err) = os::open("/proc/cpuinfo")
     if err != nil {
         return err
     }
     defer f.close()
-    let buf: [byte; 1024] = ([byte; 1024])::zero()
+    let buf: [byte; 1 << 10] = ([byte; 1024])::zero()
     let mutable n: integer = 0
     (n, err) = io::read_full(f, buf[..])
     if err != nil and err != io::err_unexpected_eof {

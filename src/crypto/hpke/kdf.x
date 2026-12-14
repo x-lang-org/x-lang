@@ -18,11 +18,11 @@ import internal.byteorder
 // key derivation.
 export interface KDF {
     function id() -> uint16
-    function one_stage() -> boolean
-    function size() -> integer
-    function labeled_derive(suite_id: [byte], input_key: [byte], label: string, context: [byte], length: uint16) -> ([byte], Error)
-    function labeled_extract(suite_id: [byte], salt: [byte], label: string, input_key: [byte]) -> ([byte], Error)
-    function labeled_expand(suite_id: [byte], random_key: [byte], label: string, info: [byte], length: uint16) -> ([byte], Error)
+    private function one_stage() -> boolean
+    private function size() -> integer
+    private function labeled_derive(suite_id: [byte], input_key: [byte], label: string, context: [byte], length: uint16) -> ([byte], Error)
+    private function labeled_extract(suite_id: [byte], salt: [byte], label: string, input_key: [byte]) -> ([byte], Error)
+    private function labeled_expand(suite_id: [byte], random_key: [byte], label: string, info: [byte], length: uint16) -> ([byte], Error)
 }
 
 // new_kdf returns the KDF implementation for the given KDF ID.

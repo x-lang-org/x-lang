@@ -4,6 +4,9 @@
 // Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/field/fe_amd64.go
 module field
 
+import unsafe as _
+
+//go:linkname fe_mul crypto/internal/fips140/edwards25519/field.feMul
 // fe_mul sets out = a * b. It works like feMulGeneric.
 //go:noescape
 extern function fe_mul(out: &Element, a: &Element, b: &Element)

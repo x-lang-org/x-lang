@@ -24,7 +24,7 @@ export function generate_key_rsa(bits: integer) -> (BigInt, BigInt, BigInt, BigI
         return bad(fail("RSA_new"))
     }
     defer c::goboringcrypto_rsa_free(key)
-    if c::goboringcrypto_rsa_generate_key_fips(key, c::int(bits), nil) == 0 {
+    if c::goboringcrypto_rsa_generate_key_fips(key, c::int_val(bits), nil) == 0 {
         return bad(fail("RSA_generate_key_fips"))
     }
     let mutable n: &c::GO_BIGNUM = any::zero()
@@ -54,7 +54,7 @@ export function new_public_key_rsa(n: BigInt, e: BigInt) -> (&PublicKeyRSA, Erro
         return (nil, fail("BN_bin2bn"))
     }
     let k = &PublicKeyRSA { key: key }
-    runtime::set_finalizer(k, &PublicKeyRSA::finalize)
+    runtime::set_finalizer(k, (&PublicKeyRSA)::finalize)
     return (k, nil)
 }
 
@@ -80,7 +80,7 @@ export function new_private_key_rsa(n: BigInt, e: BigInt, d: BigInt, p: BigInt, 
         return (nil, fail("BN_bin2bn"))
     }
     let k = &PrivateKeyRSA { key: key }
-    runtime::set_finalizer(k, &PrivateKeyRSA::finalize)
+    runtime::set_finalizer(k, (&PrivateKeyRSA)::finalize)
     return (k, nil)
 }
 
@@ -147,14 +147,14 @@ function setup_rsa(with_key: ((&c::GO_RSA) -> c::Int) -> c::Int, padding: c::Int
         if clabel == nil {
             return (pkey, ctx, fail("OPENSSL_malloc"))
         }
-        (clabel as unsafe::Pointer as &[byte; 1073741824])[..<label.length()].copy_from(label)
+        (clabel as unsafe::Pointer as &[byte; 1 << 30])[..<label.length()].copy_from(label)
         if c::goboringcrypto_evp_pkey_ctx_set0_rsa_oaep_label(ctx, clabel, c::size_t(label.length())) == 0 {
             return (pkey, ctx, fail("EVP_PKEY_CTX_set0_rsa_oaep_label"))
         }
     }
     if padding == c::go_rsa_pkcs1_pss_padding {
         if salt_len != 0 {
-            if c::goboringcrypto_evp_pkey_ctx_set_rsa_pss_saltlen(ctx, c::int(salt_len)) == 0 {
+            if c::goboringcrypto_evp_pkey_ctx_set_rsa_pss_saltlen(ctx, c::int_val(salt_len)) == 0 {
                 return (pkey, ctx, fail("EVP_PKEY_set_rsa_pss_saltlen"))
             }
         }
@@ -244,7 +244,7 @@ export function sign_rsapss(mutable priv: &PrivateKeyRSA, h: crypto::Hash, hashe
     let mutable out_len: c::Size_t = any::zero()
     if priv.with_key(function(key: &c::GO_RSA) -> c::Int {
         out = ([byte])::with_length(c::goboringcrypto_rsa_size(key))
-        return c::goboringcrypto_rsa_sign_pss_mgf1(key, &out_len, base(out), c::size_t(out.length()), base(hashed), c::size_t(hashed.length()), md, nil, c::int(salt_len))
+        return c::goboringcrypto_rsa_sign_pss_mgf1(key, &out_len, base(out), c::size_t(out.length()), base(hashed), c::size_t(hashed.length()), md, nil, c::int_val(salt_len))
     }) == 0 {
         return (nil, fail("RSA_sign_pss_mgf1"))
     }
@@ -263,7 +263,7 @@ export function verify_rsapss(mutable pub: &PublicKeyRSA, h: crypto::Hash, hashe
         salt_len = -2
     }
     if pub.with_key(function(key: &c::GO_RSA) -> c::Int {
-        return c::goboringcrypto_rsa_verify_pss_mgf1(key, base(hashed), c::size_t(hashed.length()), md, nil, c::int(salt_len), base(sig), c::size_t(sig.length()))
+        return c::goboringcrypto_rsa_verify_pss_mgf1(key, base(hashed), c::size_t(hashed.length()), md, nil, c::int_val(salt_len), base(sig), c::size_t(sig.length()))
     }) == 0 {
         return fail("RSA_verify_pss_mgf1")
     }
@@ -291,7 +291,7 @@ export function sign_rsapkcs1v15(mutable priv: &PrivateKeyRSA, h: crypto::Hash, 
     let mutable out_len: c::Uint = any::zero()
     if priv.with_key(function(key: &c::GO_RSA) -> c::Int {
         out = ([byte])::with_length(c::goboringcrypto_rsa_size(key))
-        return c::goboringcrypto_rsa_sign(nid, base(hashed), c::uint(hashed.length()), base(out), &out_len, key)
+        return c::goboringcrypto_rsa_sign(nid, base(hashed), c::uint_val(hashed.length()), base(out), &out_len, key)
     }) == 0 {
         return (nil, fail("RSA_sign"))
     }

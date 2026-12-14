@@ -413,7 +413,7 @@ struct Decoder {
     buf: [byte; 1024],
     nbuf: integer,
     out: [byte],
-    outbuf: [byte; 768],
+    outbuf: [byte; 1024 / 4 * 3],
 }
 
 export function (mutable d: &Decoder).read(p: [byte]) -> (integer, Error) {

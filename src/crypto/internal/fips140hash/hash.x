@@ -10,9 +10,10 @@ import crypto.sha3
 import hash
 import unsafe as _
 
-//go:linkname sha3Unwrap
+//go:linkname sha3_unwrap crypto/internal/fips140hash.sha3Unwrap
 extern function sha3_unwrap(_: &sha3::SHA3) -> &fsha3::Digest
 
+//go:linkname unwrap crypto/internal/fips140hash.Unwrap
 // unwrap returns h, or a crypto/internal/fips140 inner implementation of h.
 // The return value can be type asserted to one of
 // [crypto/internal/fips140/sha256.Digest],

@@ -40,12 +40,12 @@ export function test_decode_eof(mutable t: &testing::T) {
                 let mutable d = new_token_decoder(&Toks { early_eof: eof, t: tc.tokens })
                 let err = d.decode(&struct { export xml_name: Name } {})
                 if tc.ok and err != nil {
-                    t.common.fatalf("d.Decode: expected nil error, got %v", err)
+                    t.fatalf("d.Decode: expected nil error, got %v", err)
                 }
                 {
                     let (_, ok) = try_as<&SyntaxError>(err)
                     if not tc.ok and not ok {
-                        t.common.errorf("d.Decode: expected syntax error, got %v", err)
+                        t.errorf("d.Decode: expected syntax error, got %v", err)
                     }
                 }
             })
@@ -83,7 +83,7 @@ export function test_decode_nil_token(mutable t: &testing::T) {
             {
                 let (_, ok) = try_as<&SyntaxError>(err)
                 if not ok {
-                    t.common.errorf("d.Decode: expected syntax error, got %v", err)
+                    t.errorf("d.Decode: expected syntax error, got %v", err)
                 }
             }
         })
@@ -213,7 +213,7 @@ export function (d: &DownCaser).read_byte() -> (byte, Error) {
 }
 
 export function (mutable d: &DownCaser).read(p: [byte]) -> (integer, Error) {
-    d.t.common.fatalf("unexpected Read call on downCaser reader")
+    d.t.fatalf("unexpected Read call on downCaser reader")
     panic("unreachable")
 }
 
@@ -221,7 +221,7 @@ export function test_raw_token_alt_encoding(mutable t: &testing::T) {
     let mutable d = new_decoder(strings::new_reader(TEST_INPUT_ALT_ENCODING))
     d.charset_reader = function(charset: string, input: io::Reader) -> (io::Reader, Error) {
         if charset != "x-testing-uppercase" {
-            t.common.fatalf("unexpected charset %q", charset)
+            t.fatalf("unexpected charset %q", charset)
         }
         return (&DownCaser { t: t, r: assert_as<io::ByteReader>(input) }, nil)
     }
@@ -232,21 +232,21 @@ export function test_raw_token_alt_encoding_no_converter(mutable t: &testing::T)
     let mutable d = new_decoder(strings::new_reader(TEST_INPUT_ALT_ENCODING))
     let (mutable token, mutable err) = d.raw_token()
     if token == nil {
-        t.common.fatalf("expected a token on first RawToken call")
+        t.fatalf("expected a token on first RawToken call")
     }
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (token, err) = d.raw_token()
     if token != nil {
-        t.common.errorf("expected a nil token; got %#v", token)
+        t.errorf("expected a nil token; got %#v", token)
     }
     if err == nil {
-        t.common.fatalf("expected an error on second RawToken call")
+        t.fatalf("expected an error on second RawToken call")
     }
     const ENCODING = "x-testing-uppercase"
     if not strings::contains(err.error(), ENCODING) {
-        t.common.errorf("expected error to contain %q; got error: %v", ENCODING, err)
+        t.errorf("expected error to contain %q; got error: %v", ENCODING, err)
     }
 }
 
@@ -257,7 +257,7 @@ function test_raw_token_inner(mutable t: &testing::T, mutable d: &Decoder, raw: 
         let (have, err) = d.raw_token()
         let end = d.input_offset()
         if err != nil {
-            t.common.fatalf("token %d: unexpected error: %s", i, err)
+            t.fatalf("token %d: unexpected error: %s", i, err)
         }
         if not reflect::deep_equal(have, want) {
             let mutable shave: string = ""
@@ -278,25 +278,25 @@ function test_raw_token_inner(mutable t: &testing::T, mutable d: &Decoder, raw: 
                     swant = fmt::sprintf("%#v", want)
                 }
             }
-            t.common.errorf("token %d = %s, want %s", i, shave, swant)
+            t.errorf("token %d = %s, want %s", i, shave, swant)
         }
         when {
             start < last_end => {
-                t.common.errorf("token %d: position [%d,%d) for %T is before previous token", i, start, end, have)
+                t.errorf("token %d: position [%d,%d) for %T is before previous token", i, start, end, have)
             }
             start >= end => {
                 if start == end and end == last_end {
                     break
                 }
-                t.common.errorf("token %d: position [%d,%d) for %T is empty", i, start, end, have)
+                t.errorf("token %d: position [%d,%d) for %T is empty", i, start, end, have)
             }
             end > raw.length() as int64 => {
-                t.common.errorf("token %d: position [%d,%d) for %T extends beyond input", i, start, end, have)
+                t.errorf("token %d: position [%d,%d) for %T extends beyond input", i, start, end, have)
             }
             _ => {
                 let text = raw[start..<end]
                 if strings::contains_any(text, "<>") and (not strings::has_prefix(text, "<") or not strings::has_suffix(text, ">")) {
-                    t.common.errorf("token %d: misaligned raw token %#q for %T", i, text, have)
+                    t.errorf("token %d: misaligned raw token %#q for %T", i, text, have)
                 }
             }
         }
@@ -322,10 +322,10 @@ export function test_nested_directives(mutable t: &testing::T) {
     for (i, want) in nested_directives_tokens {
         let (have, err) = d.token()
         if err != nil {
-            t.common.fatalf("token %d: unexpected error: %s", i, err)
+            t.fatalf("token %d: unexpected error: %s", i, err)
         }
         if not reflect::deep_equal(have, want) {
-            t.common.errorf("token %d = %#v want %#v", i, have, want)
+            t.errorf("token %d = %#v want %#v", i, have, want)
         }
     }
 }
@@ -336,10 +336,10 @@ export function test_token(mutable t: &testing::T) {
     for (i, want) in cooked_tokens {
         let (have, err) = d.token()
         if err != nil {
-            t.common.fatalf("token %d: unexpected error: %s", i, err)
+            t.fatalf("token %d: unexpected error: %s", i, err)
         }
         if not reflect::deep_equal(have, want) {
-            t.common.errorf("token %d = %#v want %#v", i, have, want)
+            t.errorf("token %d = %#v want %#v", i, have, want)
         }
     }
 }
@@ -357,7 +357,7 @@ export function test_syntax(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&SyntaxError>(err)
             if not ok {
-                t.common.fatalf("xmlInput \"%s\": expected SyntaxError not received", xml_input[i])
+                t.fatalf("xmlInput \"%s\": expected SyntaxError not received", xml_input[i])
             }
         }
     }
@@ -371,13 +371,13 @@ export function test_input_line_pos(mutable t: &testing::T) {
         {
             let (_, err) = dec.token()
             if err != nil {
-                t.common.errorf("Unexpected error: %v", err)
+                t.errorf("Unexpected error: %v", err)
                 continue
             }
         }
         let (got_line, got_col) = dec.input_pos()
         if got_line != want[0] or got_col != want[1] {
-            t.common.errorf("dec.InputPos() = %d,%d, want %d,%d", got_line, got_col, want[0], want[1])
+            t.errorf("dec.InputPos() = %d,%d, want %d,%d", got_line, got_col, want[0], want[1])
         }
     }
 }
@@ -434,10 +434,10 @@ export function test_all_scalars(mutable t: &testing::T) {
     let mutable a = AllScalars {}
     let err = unmarshal(TEST_SCALARS_INPUT as [byte], &a)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if not reflect::deep_equal(a, all) {
-        t.common.errorf("have %+v want %+v", a, all)
+        t.errorf("have %+v want %+v", a, all)
     }
 }
 
@@ -455,28 +455,28 @@ export function test_issue68387(mutable t: &testing::T) {
     {
         (tok1, err) = dec.raw_token()
         if err != nil {
-            t.common.fatalf("RawToken() failed: %v", err)
+            t.fatalf("RawToken() failed: %v", err)
         }
     }
     {
         (tok2, err) = dec.raw_token()
         if err != nil {
-            t.common.fatalf("RawToken() failed: %v", err)
+            t.fatalf("RawToken() failed: %v", err)
         }
     }
     {
         (tok3, err) = dec.raw_token()
         if err != io::eof or tok3 != nil {
-            t.common.fatalf("Missed EOF")
+            t.fatalf("Missed EOF")
         }
     }
     let s = StartElement { name: Name { space: "", local: "item" }, attr: [Attr { name: Name { space: "", local: "b" }, value: "]]>" }] }
     if not reflect::deep_equal(assert_as<StartElement>(tok1), s) {
-        t.common.error("Wrong start element")
+        t.error("Wrong start element")
     }
     let e = EndElement { name: Name { space: "", local: "item" } }
     if assert_as<EndElement>(tok2) != e {
-        t.common.error("Wrong end element")
+        t.error("Wrong end element")
     }
 }
 
@@ -485,7 +485,7 @@ export function test_issue569(mutable t: &testing::T) {
     let mutable i = Item {}
     let err = unmarshal(data as [byte], &i)
     if err != nil or i.field_a != "abcd" {
-        t.common.fatal("Expecting abcd")
+        t.fatal("Expecting abcd")
     }
 }
 
@@ -497,23 +497,23 @@ export function test_unquoted_attrs(mutable t: &testing::T) {
     {
         let (_, ok) = try_as<&SyntaxError>(err)
         if ok {
-            t.common.errorf("Unexpected error: %v", err)
+            t.errorf("Unexpected error: %v", err)
         }
     }
     if (assert_as<StartElement>(token)).name.local != "tag" {
-        t.common.errorf("Unexpected tag name: %v", (assert_as<StartElement>(token)).name.local)
+        t.errorf("Unexpected tag name: %v", (assert_as<StartElement>(token)).name.local)
     }
     let attr = (assert_as<StartElement>(token)).attr[0]
     if attr.value != "azAZ09:-_" {
-        t.common.errorf("Unexpected attribute value: %v", attr.value)
+        t.errorf("Unexpected attribute value: %v", attr.value)
     }
     if attr.name.local != "attr" {
-        t.common.errorf("Unexpected attribute name: %v", attr.name.local)
+        t.errorf("Unexpected attribute name: %v", attr.name.local)
     }
 }
 
 export function test_valueless_attrs(mutable t: &testing::T) {
-    let tests: [[string; 3]] = [["<p nowrap>", "p", "nowrap"], ["<p nowrap >", "p", "nowrap"], ["<input checked/>", "input", "checked"], ["<input checked />", "input", "checked"]]
+    let tests: [[string; 3]] = [([string; 3]) { "<p nowrap>", "p", "nowrap" }, ([string; 3]) { "<p nowrap >", "p", "nowrap" }, ([string; 3]) { "<input checked/>", "input", "checked" }, ([string; 3]) { "<input checked />", "input", "checked" }]
     for test in tests {
         let mutable d = new_decoder(strings::new_reader(test[0]))
         d.strict = false
@@ -521,18 +521,18 @@ export function test_valueless_attrs(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&SyntaxError>(err)
             if ok {
-                t.common.errorf("Unexpected error: %v", err)
+                t.errorf("Unexpected error: %v", err)
             }
         }
         if (assert_as<StartElement>(token)).name.local != test[1] {
-            t.common.errorf("Unexpected tag name: %v", (assert_as<StartElement>(token)).name.local)
+            t.errorf("Unexpected tag name: %v", (assert_as<StartElement>(token)).name.local)
         }
         let attr = (assert_as<StartElement>(token)).attr[0]
         if attr.value != test[2] {
-            t.common.errorf("Unexpected attribute value: %v", attr.value)
+            t.errorf("Unexpected attribute value: %v", attr.value)
         }
         if attr.name.local != test[2] {
-            t.common.errorf("Unexpected attribute name: %v", attr.name.local)
+            t.errorf("Unexpected attribute name: %v", attr.name.local)
         }
     }
 }
@@ -542,11 +542,11 @@ export function test_copy_token_char_data(mutable t: &testing::T) {
     let tok1: Token = data as CharData
     let tok2 = copy_token(tok1)
     if not reflect::deep_equal(tok1, tok2) {
-        t.common.error("CopyToken(CharData) != CharData")
+        t.error("CopyToken(CharData) != CharData")
     }
     data[1] = 'o'
     if reflect::deep_equal(tok1, tok2) {
-        t.common.error("CopyToken(CharData) uses same buffer.")
+        t.error("CopyToken(CharData) uses same buffer.")
     }
 }
 
@@ -555,14 +555,14 @@ export function test_copy_token_start_element(mutable t: &testing::T) {
     let tok1: Token = elt
     let tok2 = copy_token(tok1)
     if (assert_as<StartElement>(tok1)).attr[0].value != "en" {
-        t.common.error("CopyToken overwrote Attr[0]")
+        t.error("CopyToken overwrote Attr[0]")
     }
     if not reflect::deep_equal(tok1, tok2) {
-        t.common.error("CopyToken(StartElement) != StartElement")
+        t.error("CopyToken(StartElement) != StartElement")
     }
     (assert_as<StartElement>(tok1)).attr[0] = Attr { name: Name { space: "", local: "lang" }, value: "de" }
     if reflect::deep_equal(tok1, tok2) {
-        t.common.error("CopyToken(CharData) uses same buffer.")
+        t.error("CopyToken(CharData) uses same buffer.")
     }
 }
 
@@ -571,11 +571,11 @@ export function test_copy_token_comment(mutable t: &testing::T) {
     let tok1: Token = data as Comment
     let tok2 = copy_token(tok1)
     if not reflect::deep_equal(tok1, tok2) {
-        t.common.error("CopyToken(Comment) != Comment")
+        t.error("CopyToken(Comment) != Comment")
     }
     data[1] = 'o'
     if reflect::deep_equal(tok1, tok2) {
-        t.common.error("CopyToken(Comment) uses same buffer.")
+        t.error("CopyToken(Comment) uses same buffer.")
     }
 }
 
@@ -591,10 +591,10 @@ export function test_syntax_error_line_num(mutable t: &testing::T) {
     }
     let (synerr, ok) = try_as<&SyntaxError>(err)
     if not ok {
-        t.common.error("Expected SyntaxError.")
+        t.error("Expected SyntaxError.")
     }
     if synerr.line != 3 {
-        t.common.error("SyntaxError didn't have correct line number.")
+        t.error("SyntaxError didn't have correct line number.")
     }
 }
 
@@ -609,7 +609,7 @@ export function test_trailing_raw_token(mutable t: &testing::T) {
         }
     }
     if err != io::eof {
-        t.common.fatalf("d.RawToken() = _, %v, want _, io.EOF", err)
+        t.fatalf("d.RawToken() = _, %v, want _, io.EOF", err)
     }
 }
 
@@ -624,7 +624,7 @@ export function test_trailing_token(mutable t: &testing::T) {
         }
     }
     if err != io::eof {
-        t.common.fatalf("d.Token() = _, %v, want _, io.EOF", err)
+        t.fatalf("d.Token() = _, %v, want _, io.EOF", err)
     }
 }
 
@@ -639,7 +639,7 @@ export function test_entity_inside_cdata(mutable t: &testing::T) {
         }
     }
     if err != io::eof {
-        t.common.fatalf("d.Token() = _, %v, want _, io.EOF", err)
+        t.fatalf("d.Token() = _, %v, want _, io.EOF", err)
     }
 }
 
@@ -664,10 +664,10 @@ export function test_disallowed_characters(mutable t: &testing::T) {
         }
         let (synerr, ok) = try_as<&SyntaxError>(err)
         if not ok {
-            t.common.fatalf("input %d d.Token() = _, %v, want _, *SyntaxError", i, err)
+            t.fatalf("input %d d.Token() = _, %v, want _, *SyntaxError", i, err)
         }
         if synerr.msg != tt.err {
-            t.common.fatalf("input %d synerr.Msg wrong: want %q, got %q", i, tt.err, synerr.msg)
+            t.fatalf("input %d synerr.Msg wrong: want %q, got %q", i, tt.err, synerr.msg)
         }
     }
 }
@@ -676,23 +676,23 @@ export function test_is_in_character_range(mutable t: &testing::T) {
     let invalid: [character] = [utf8::MAX_RUNE + 1, 0xD800, 0xDFFF, -1]
     for r in invalid {
         if is_in_character_range(r) {
-            t.common.errorf("rune %U considered valid", r)
+            t.errorf("rune %U considered valid", r)
         }
     }
 }
 
 let proc_inst_tests: [struct { input: string, expect: [string; 2] }] = [
-    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding=\"utf-8\"", expect: ["1.0", "utf-8"] },
-    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding='utf-8'", expect: ["1.0", "utf-8"] },
-    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding='utf-8' ", expect: ["1.0", "utf-8"] },
-    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding=utf-8", expect: ["1.0", ""] },
-    struct { input: string, expect: [string; 2] } { input: "encoding=\"FOO\" ", expect: ["", "FOO"] },
-    struct { input: string, expect: [string; 2] } { input: "version=2.0 version=\"1.0\" encoding=utf-7 encoding='utf-8'", expect: ["1.0", "utf-8"] },
-    struct { input: string, expect: [string; 2] } { input: "version= encoding=", expect: ["", ""] },
-    struct { input: string, expect: [string; 2] } { input: "encoding=\"version=1.0\"", expect: ["", "version=1.0"] },
-    struct { input: string, expect: [string; 2] } { input: "", expect: ["", ""] },
-    struct { input: string, expect: [string; 2] } { input: "encoding=\"version='1.0'\"", expect: ["1.0", "version='1.0'"] },
-    struct { input: string, expect: [string; 2] } { input: "version=\"encoding='utf-8'\"", expect: ["encoding='utf-8'", "utf-8"] }
+    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding=\"utf-8\"", expect: ([string; 2]) { "1.0", "utf-8" } },
+    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding='utf-8'", expect: ([string; 2]) { "1.0", "utf-8" } },
+    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding='utf-8' ", expect: ([string; 2]) { "1.0", "utf-8" } },
+    struct { input: string, expect: [string; 2] } { input: "version=\"1.0\" encoding=utf-8", expect: ([string; 2]) { "1.0", "" } },
+    struct { input: string, expect: [string; 2] } { input: "encoding=\"FOO\" ", expect: ([string; 2]) { "", "FOO" } },
+    struct { input: string, expect: [string; 2] } { input: "version=2.0 version=\"1.0\" encoding=utf-7 encoding='utf-8'", expect: ([string; 2]) { "1.0", "utf-8" } },
+    struct { input: string, expect: [string; 2] } { input: "version= encoding=", expect: ([string; 2]) { "", "" } },
+    struct { input: string, expect: [string; 2] } { input: "encoding=\"version=1.0\"", expect: ([string; 2]) { "", "version=1.0" } },
+    struct { input: string, expect: [string; 2] } { input: "", expect: ([string; 2]) { "", "" } },
+    struct { input: string, expect: [string; 2] } { input: "encoding=\"version='1.0'\"", expect: ([string; 2]) { "1.0", "version='1.0'" } },
+    struct { input: string, expect: [string; 2] } { input: "version=\"encoding='utf-8'\"", expect: ([string; 2]) { "encoding='utf-8'", "utf-8" } }
 ]
 
 export function test_proc_inst_encoding(mutable t: &testing::T) {
@@ -700,13 +700,13 @@ export function test_proc_inst_encoding(mutable t: &testing::T) {
         {
             let got = proc_inst("version", test.input)
             if got != test.expect[0] {
-                t.common.errorf("procInst(version, %q) = %q; want %q", test.input, got, test.expect[0])
+                t.errorf("procInst(version, %q) = %q; want %q", test.input, got, test.expect[0])
             }
         }
         {
             let got = proc_inst("encoding", test.input)
             if got != test.expect[1] {
-                t.common.errorf("procInst(encoding, %q) = %q; want %q", test.input, got, test.expect[1])
+                t.errorf("procInst(encoding, %q) = %q; want %q", test.input, got, test.expect[1])
             }
         }
     }
@@ -726,10 +726,10 @@ export function test_directives_with_comments(mutable t: &testing::T) {
     for (i, want) in directives_with_comments_tokens {
         let (have, err) = d.token()
         if err != nil {
-            t.common.fatalf("token %d: unexpected error: %s", i, err)
+            t.fatalf("token %d: unexpected error: %s", i, err)
         }
         if not reflect::deep_equal(have, want) {
-            t.common.errorf("token %d = %#v want %#v", i, have, want)
+            t.errorf("token %d = %#v want %#v", i, have, want)
         }
     }
 }
@@ -745,7 +745,7 @@ export function test_escape_text_io_errors(mutable t: &testing::T) {
     let expect_err = "unwritable"
     let err = escape_text(ErrWriter {}, ['A'])
     if err == nil or err.error() != expect_err {
-        t.common.errorf("have %v, want %v", err, expect_err)
+        t.errorf("have %v, want %v", err, expect_err)
     }
 }
 
@@ -756,23 +756,23 @@ export function test_escape_text_invalid_char(mutable t: &testing::T) {
     {
         let err = escape_text(buff, input)
         if err != nil {
-            t.common.fatalf("have %v, want nil", err)
+            t.fatalf("have %v, want nil", err)
         }
     }
     let text = buff.string()
     if text != expected {
-        t.common.errorf("have %v, want %v", text, expected)
+        t.errorf("have %v, want %v", text, expected)
     }
 }
 
 export function test_issue5880(mutable t: &testing::T) {
     type T = [byte]
-    let (data, err) = marshal([192, 168, 0, 1])
+    let (data, err) = marshal(T { 192, 168, 0, 1 })
     if err != nil {
-        t.common.errorf("Marshal error: %v", err)
+        t.errorf("Marshal error: %v", err)
     }
     if not utf8::valid(data) {
-        t.common.errorf("Marshal generated invalid UTF-8: %x", data)
+        t.errorf("Marshal generated invalid UTF-8: %x", data)
     }
 }
 
@@ -788,7 +788,7 @@ export function test_issue8535(mutable t: &testing::T) {
     {
         let err = d.decode(&dest)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -803,11 +803,11 @@ export function test_encode_xmlns(mutable t: &testing::T) {
                     let got = b as string
                     let want = tc.want
                     if got != want {
-                        t.common.errorf("%d: got %s, want %s \n", i, got, want)
+                        t.errorf("%d: got %s, want %s \n", i, got, want)
                     }
                 }
             } else {
-                t.common.errorf("%d: marshal failed with %s", i, err)
+                t.errorf("%d: marshal failed with %s", i, err)
             }
         }
     }
@@ -863,7 +863,7 @@ export function test_issue11405(mutable t: &testing::T) {
         {
             let (_, ok) = try_as<&SyntaxError>(err)
             if not ok {
-                t.common.errorf("%s: Token: Got error %v, want SyntaxError", tc, err)
+                t.errorf("%s: Token: Got error %v, want SyntaxError", tc, err)
             }
         }
     }
@@ -884,11 +884,11 @@ export function test_issue12417(mutable t: &testing::T) {
             }
         }
         if err != nil and tc.ok {
-            t.common.errorf("%q: Encoding charset: expected no error, got %s", tc.s, err)
+            t.errorf("%q: Encoding charset: expected no error, got %s", tc.s, err)
             continue
         }
         if err == nil and not tc.ok {
-            t.common.errorf("%q: Encoding charset: expected error, got nil", tc.s)
+            t.errorf("%q: Encoding charset: expected error, got nil", tc.s)
         }
     }
 }
@@ -908,38 +908,38 @@ export function test_issue7113(mutable t: &testing::T) {
     let mutable a = A {}
     let struct_space = "b"
     let xml_test = "<A xmlns=\"" + struct_space + "\"><C xmlns=\"\"></C><d></d></A>"
-    t.common.log(xml_test)
+    t.log(xml_test)
     let mutable err = unmarshal(xml_test as [byte], &a)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if a.xml_name.space != struct_space {
-        t.common.errorf("overidding with empty namespace: unmarshaling, got %s, want %s\n", a.xml_name.space, struct_space)
+        t.errorf("overidding with empty namespace: unmarshaling, got %s, want %s\n", a.xml_name.space, struct_space)
     }
     if a.c.xml_name.space.length() != 0 {
-        t.common.fatalf("overidding with empty namespace: unmarshaling, got %s, want empty\n", a.c.xml_name.space)
+        t.fatalf("overidding with empty namespace: unmarshaling, got %s, want empty\n", a.c.xml_name.space)
     }
     let mutable b: [byte] = nil
     (b, err) = marshal(&a)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if a.c.xml_name.space.length() != 0 {
-        t.common.errorf("overidding with empty namespace: marshaling, got %s in C tag which should be empty\n", a.c.xml_name.space)
+        t.errorf("overidding with empty namespace: marshaling, got %s in C tag which should be empty\n", a.c.xml_name.space)
     }
     if b as string != xml_test {
-        t.common.fatalf("overidding with empty namespace: marshaling, got %s, want %s\n", b, xml_test)
+        t.fatalf("overidding with empty namespace: marshaling, got %s, want %s\n", b, xml_test)
     }
     let mutable c = A {}
     err = unmarshal(b, &c)
     if err != nil {
-        t.common.fatalf("second Unmarshal failed: %s", err)
+        t.fatalf("second Unmarshal failed: %s", err)
     }
     if c.xml_name.space != "b" {
-        t.common.errorf("overidding with empty namespace: after marshaling & unmarshaling, XML name space: got %s, want %s\n", a.xml_name.space, struct_space)
+        t.errorf("overidding with empty namespace: after marshaling & unmarshaling, XML name space: got %s, want %s\n", a.xml_name.space, struct_space)
     }
     if c.c.xml_name.space.length() != 0 {
-        t.common.errorf("overidding with empty namespace: after marshaling & unmarshaling, got %s, want empty\n", a.c.xml_name.space)
+        t.errorf("overidding with empty namespace: after marshaling & unmarshaling, got %s, want empty\n", a.c.xml_name.space)
     }
 }
 
@@ -962,11 +962,11 @@ export function test_issue20396(mutable t: &testing::T) {
             let want = tc.want_err
             if got != want {
                 if got == nil {
-                    t.common.errorf("%s: Unexpected success, want %v", tc.s, want)
+                    t.errorf("%s: Unexpected success, want %v", tc.s, want)
                 } else if want == nil {
-                    t.common.errorf("%s: Unexpected error, got %v", tc.s, got)
+                    t.errorf("%s: Unexpected error, got %v", tc.s, got)
                 } else if got.error() != want.error() {
-                    t.common.errorf("%s: got %v, want %v", tc.s, got, want)
+                    t.errorf("%s: got %v, want %v", tc.s, got, want)
                 }
             }
         }
@@ -996,11 +996,11 @@ export function test_issue20685(mutable t: &testing::T) {
             }
         }
         if err != nil and tc.ok {
-            t.common.errorf("%q: Closing tag with namespace : expected no error, got %s", tc.s, err)
+            t.errorf("%q: Closing tag with namespace : expected no error, got %s", tc.s, err)
             continue
         }
         if err == nil and not tc.ok {
-            t.common.errorf("%q: Closing tag with namespace : expected error, got nil", tc.s)
+            t.errorf("%q: Closing tag with namespace : expected error, got nil", tc.s)
         }
     }
 }
@@ -1028,7 +1028,7 @@ export function test_new_token_decoder_idempotent(mutable t: &testing::T) {
     let d = new_decoder(strings::new_reader("<br>"))
     let d2 = new_token_decoder(d)
     if d != d2 {
-        t.common.error("NewTokenDecoder did not detect underlying Decoder")
+        t.error("NewTokenDecoder did not detect underlying Decoder")
     }
 }
 
@@ -1056,11 +1056,11 @@ export function test_wrap_decoder(mutable t: &testing::T) {
     {
         let err = d.decode(&o)
         if err != nil {
-            t.common.fatal("Got unexpected error while decoding:", err)
+            t.fatal("Got unexpected error while decoding:", err)
         }
     }
     if o.chardata != "[Re-enter Clown with a letter, and FABIAN]" {
-        t.common.fatalf("Got unexpected chardata: `%s`\n", o.chardata)
+        t.fatalf("Got unexpected chardata: `%s`\n", o.chardata)
     }
 }
 
@@ -1081,7 +1081,7 @@ export function test_token_unmarshaler(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.error("Unexpected panic using custom token unmarshaler")
+                t.error("Unexpected panic using custom token unmarshaler")
             }
         }
     }()
@@ -1100,12 +1100,12 @@ function test_round_trip_inner(mutable t: &testing::T, input: string) {
             break
         }
         if err != nil {
-            t.common.fatalf("invalid input: %v", err)
+            t.fatalf("invalid input: %v", err)
         }
         {
             let err = e.encode_token(tok)
             if err != nil {
-                t.common.fatalf("failed to re-encode input: %v", err)
+                t.fatalf("failed to re-encode input: %v", err)
             }
         }
         tokens = tokens.appending(copy_token(tok))
@@ -1113,7 +1113,7 @@ function test_round_trip_inner(mutable t: &testing::T, input: string) {
     {
         let err = e.flush()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     d = new_decoder(&buf)
@@ -1123,20 +1123,20 @@ function test_round_trip_inner(mutable t: &testing::T, input: string) {
             break
         }
         if err != nil {
-            t.common.fatalf("failed to decode output: %v", err)
+            t.fatalf("failed to decode output: %v", err)
         }
         if tokens.length() == 0 {
-            t.common.fatalf("unexpected token: %#v", tok)
+            t.fatalf("unexpected token: %#v", tok)
         }
         let a = tokens[0]
         let b = tok
         if not reflect::deep_equal(a, b) {
-            t.common.fatalf("token mismatch: %#v vs %#v", a, b)
+            t.fatalf("token mismatch: %#v vs %#v", a, b)
         }
         tokens = tokens[1..]
     }
     if tokens.length() > 0 {
-        t.common.fatalf("lost tokens: %#v", tokens)
+        t.fatalf("lost tokens: %#v", tokens)
     }
 }
 
@@ -1177,16 +1177,16 @@ export function test_parse_errors(mutable t: &testing::T) {
         }
         if test.err == "" {
             if err != io::eof {
-                t.common.errorf("parse %s: have %q error, expected none", test.src, err)
+                t.errorf("parse %s: have %q error, expected none", test.src, err)
             }
             continue
         }
         if err == io::eof {
-            t.common.errorf("parse %s: unexpected EOF", test.src)
+            t.errorf("parse %s: unexpected EOF", test.src)
             continue
         }
         if not strings::contains(err.error(), test.err) {
-            t.common.errorf("parse %s: can't find %q error substring\nerror: %q", test.src, test.err, err)
+            t.errorf("parse %s: can't find %q error substring\nerror: %q", test.src, test.err, err)
             continue
         }
     }
@@ -1207,7 +1207,7 @@ export function benchmark_html_auto_close(mutable b: &testing::B) {
                     if err == io::eof {
                         break
                     }
-                    b.common.fatalf("unexpected error: %v", err)
+                    b.fatalf("unexpected error: %v", err)
                 }
             }
         }
@@ -1257,20 +1257,20 @@ export function test_html_auto_close(mutable t: &testing::T) {
             if err == io::eof {
                 break
             }
-            t.common.fatalf("unexpected error: %v", err)
+            t.fatalf("unexpected error: %v", err)
         }
         have_tokens = have_tokens.appending(copy_token(tok))
     }
     if have_tokens.length() != want_tokens.length() {
-        t.common.errorf("tokens count mismatch: have %d, want %d", have_tokens.length(), want_tokens.length())
+        t.errorf("tokens count mismatch: have %d, want %d", have_tokens.length(), want_tokens.length())
     }
     for (i, want) in want_tokens {
         if i >= have_tokens.length() {
-            t.common.errorf("token[%d] expected %#v, have no token", i, want)
+            t.errorf("token[%d] expected %#v, have no token", i, want)
         } else {
             let have = have_tokens[i]
             if not reflect::deep_equal(have, want) {
-                t.common.errorf("token[%d] mismatch:\nhave: %#v\nwant: %#v", i, have, want)
+                t.errorf("token[%d] mismatch:\nhave: %#v\nwant: %#v", i, have, want)
             }
         }
     }

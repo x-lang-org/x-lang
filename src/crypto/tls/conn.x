@@ -893,7 +893,7 @@ function (mutable c: &Conn).write_record_locked(typ: RecordType, mutable data: [
         out_buf[3] = (m >> 8) as byte
         out_buf[4] = m as byte
         let mutable err: Error = nil
-        (out_buf, err) = c.out.encrypt(out_buf, data[..<m], c.config.rand())
+        (out_buf, err) = c.out.encrypt(out_buf, data[..<m], c.config.rand_inner())
         if err != nil {
             return (n, err)
         }
@@ -1354,6 +1354,7 @@ export function (mutable c: &Conn).handshake_context(ctx: context::Context) -> E
 
 function (mutable c: &Conn).handshake_context_inner(ctx: context::Context) -> Error {
     let mutable ret: Error = nil
+    _ = ret
     if c.is_handshake_complete.load() {
         return nil
     }

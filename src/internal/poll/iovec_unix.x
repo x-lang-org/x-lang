@@ -7,7 +7,9 @@
 module poll
 
 import syscall
+import unsafe as _
 
+//go:linkname new_iovec_with_base internal/poll.newIovecWithBase
 function new_iovec_with_base(base: &byte) -> syscall::Iovec {
     return syscall::Iovec { base: base }
 }

@@ -89,9 +89,9 @@ struct AdvancedState {
     hash_offset: int32,
     literal_counter: uint16,
     index: int32,
-    hash_match: [uint32; 262],
-    hash_head: [int32; 131072],
-    hash_prev: [int32; 32768],
+    hash_match: [uint32; MAX_MATCH_LENGTH + MIN_MATCH_LENGTH],
+    hash_head: [int32; HASH_SIZE],
+    hash_prev: [int32; WINDOW_SIZE],
 }
 
 struct Compressor {
@@ -693,14 +693,14 @@ function (mutable d: &Compressor).init(w: io::Writer, mutable level: integer) ->
     when {
         level == NO_COMPRESSION => {
             d.window = ([byte])::with_length(MAX_STORE_BLOCK_SIZE)
-            d.fill = &Compressor::fill_block
-            d.step = &Compressor::store
+            d.fill = (&Compressor)::fill_block
+            d.step = (&Compressor)::store
         }
         level == HUFFMAN_ONLY => {
             d.w.log_new_table_penalty = 10
             d.window = ([byte])::with_length(32 << 10)
-            d.fill = &Compressor::fill_block
-            d.step = &Compressor::deflate_huff
+            d.fill = (&Compressor)::fill_block
+            d.step = (&Compressor)::deflate_huff
         }
         level == DEFAULT_COMPRESSION => {
             level = 6
@@ -708,24 +708,24 @@ function (mutable d: &Compressor).init(w: io::Writer, mutable level: integer) ->
                 d.w.log_new_table_penalty = 7
                 d.fast = new_fast_enc(level)
                 d.window = ([byte])::with_length(MAX_STORE_BLOCK_SIZE)
-                d.fill = &Compressor::fill_block
-                d.step = &Compressor::deflate_fast
+                d.fill = (&Compressor)::fill_block
+                d.step = (&Compressor)::deflate_fast
             }
         }
         1 <= level and level <= 6 => {
             d.w.log_new_table_penalty = 7
             d.fast = new_fast_enc(level)
             d.window = ([byte])::with_length(MAX_STORE_BLOCK_SIZE)
-            d.fill = &Compressor::fill_block
-            d.step = &Compressor::deflate_fast
+            d.fill = (&Compressor)::fill_block
+            d.step = (&Compressor)::deflate_fast
         }
         7 <= level and level <= 9 => {
             d.w.log_new_table_penalty = 8
             d.state = &AdvancedState {}
             d.compression_level = levels[level]
             d.init_deflate()
-            d.fill = &Compressor::fill_deflate
-            d.step = &Compressor::deflate_lazy
+            d.fill = (&Compressor)::fill_deflate
+            d.step = (&Compressor)::deflate_lazy
         }
         _ => {
             return fmt::errorf("flate: invalid compression level %d: want value in range [-2, 9]", level)

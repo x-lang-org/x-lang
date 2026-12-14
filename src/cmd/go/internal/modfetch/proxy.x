@@ -26,7 +26,7 @@ import "golang.org/x/mod/semver"
 
 export let help_goproxy = &base::Command { usage_line: "goproxy", short: "module proxy protocol", long: "\nA Go module proxy is any web server that can respond to GET requests for\nURLs of a specified form. The requests have no query parameters, so even\na site serving from a fixed file system (including a file:/// URL)\ncan be a module proxy.\n\nFor details on the GOPROXY protocol, see\nhttps://go.dev/ref/mod#goproxy-protocol.\n" }
 
-let mutable proxy_once = struct { export once: sync::Once, list: [ProxySpec], err: Error } {}
+let mutable proxy_once: struct { export once: sync::Once, list: [ProxySpec], err: Error }
 
 struct ProxySpec {
     url: string,

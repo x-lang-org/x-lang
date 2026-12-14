@@ -93,8 +93,8 @@ function falcon(logf: (string, [any]) -> unit, fset: &token::FileSet, params: {&
     st.int = st.typename(types::typ[types::INT])
     st.any = "interface{}"
     for (obj, info) in st.params {
-        if is_basic(obj.object.type(), types::IS_CONST_TYPE) {
-            info.falcon_type = st.typename(obj.object.type())
+        if is_basic(obj.type(), types::IS_CONST_TYPE) {
+            info.falcon_type = st.typename(obj.type())
         }
     }
     st.stmt(st.decl.body)
@@ -297,7 +297,7 @@ function (mutable st: &FalconState).expr(e: ast::Expr) -> any {
                 if ok {
                     {
                         let (_, ok) = st.params[v]
-                        if ok and is_basic(v.object.type(), types::IS_CONST_TYPE) {
+                        if ok and is_basic(v.type(), types::IS_CONST_TYPE) {
                             return e
                         }
                     }
@@ -488,7 +488,7 @@ function (mutable st: &FalconState).expr(e: ast::Expr) -> any {
                     {
                         let (mutable builtin, ok) = try_as<&types::Builtin>(st.info.uses[id])
                         if ok {
-                            when builtin.object.name() is {
+                            when builtin.name() is {
                                 "len" | "imag" | "real" | "complex" | "min" | "max" => {
                                     return &ast::CallExpr { fun: id, args: k_args, ellipsis: e.ellipsis }
                                 }
@@ -590,22 +590,25 @@ function (mutable st: &FalconState).expr(e: ast::Expr) -> any {
 // (We don't do this in visitExpr as we first need to discriminate
 // constants from maybe-constants.)
 function (mutable st: &FalconState).to_expr(x: any) -> ast::Expr {
-    when x is {
-        nil => {
-            return nil
-        }
-        types::TypeAndValue as x => {
-            let mutable lit = make_literal(x.value)
-            if not is_basic(x.type, types::IS_UNTYPED) {
-                lit = &ast::CallExpr { fun: make_ident(st.typename(x.type)), args: [lit] }
+    {
+        let x = x
+        when x is {
+            nil => {
+                return nil
             }
-            return lit
-        }
-        ast::Expr as x => {
-            return x
-        }
-        _ => {
-            panic(x)
+            types::TypeAndValue as x => {
+                let mutable lit = make_literal(x.value)
+                if not is_basic(x.type, types::IS_UNTYPED) {
+                    lit = &ast::CallExpr { fun: make_ident(st.typename(x.type)), args: [lit] }
+                }
+                return lit
+            }
+            ast::Expr as x => {
+                return x
+            }
+            _ => {
+                panic(x)
+            }
         }
     }
 }

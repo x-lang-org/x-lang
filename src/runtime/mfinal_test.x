@@ -19,14 +19,15 @@ function (t: &Tint).m() {
 }
 
 export interface Tinter {
-    function m()
+    private function m()
 }
 
+//go:linkname test_finalizer_type runtime.TestFinalizerType
 export function test_finalizer_type(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(10)
     let finalize = function(x: &integer) {
         if *x != 97531 {
-            t.common.errorf("finalizer %d, want %d", *x, 97531)
+            t.errorf("finalizer %d, want %d", *x, 97531)
         }
         ch.send(true)
     }
@@ -85,6 +86,7 @@ struct BigValue {
     up: string,
 }
 
+//go:linkname test_finalizer_interface_big runtime.TestFinalizerInterfaceBig
 export function test_finalizer_interface_big(mutable t: &testing::T) {
     let ch = Channel<boolean>::new()
     let done = Channel<boolean>::new(1)
@@ -94,10 +96,10 @@ export function test_finalizer_interface_big(mutable t: &testing::T) {
         runtime::set_finalizer(v, function(v: any) {
             let (i, ok) = try_as<&BigValue>(v)
             if not ok {
-                t.common.errorf("finalizer called with type %T, want *bigValue", v)
+                t.errorf("finalizer called with type %T, want *bigValue", v)
             }
             if *i != old {
-                t.common.errorf("finalizer called with %+v, want %+v", *i, old)
+                t.errorf("finalizer called with %+v, want %+v", *i, old)
             }
             ch.close()
         })
@@ -112,6 +114,7 @@ export function test_finalizer_interface_big(mutable t: &testing::T) {
 function fin(v: &integer) {
 }
 
+//go:linkname test_finalizer_zero_sized_struct runtime.TestFinalizerZeroSizedStruct
 // Verify we don't crash at least. golang.org/issue/6857
 export function test_finalizer_zero_sized_struct(t: &testing::T) {
     struct Z {}
@@ -120,10 +123,11 @@ export function test_finalizer_zero_sized_struct(t: &testing::T) {
     })
 }
 
+//go:linkname benchmark_finalizer runtime.BenchmarkFinalizer
 export function benchmark_finalizer(mutable b: &testing::B) {
     const BATCH = 1000
     b.run_parallel(function(mutable pb: &testing::PB) {
-        let mutable data: [&integer; 1000] = ([&integer; 1000])::zero()
+        let mutable data: [&integer; BATCH] = ([&integer; 1000])::zero()
         {
             let mutable i = 0
             while i < BATCH {
@@ -150,6 +154,7 @@ export function benchmark_finalizer(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_finalizer_run runtime.BenchmarkFinalizerRun
 export function benchmark_finalizer_run(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -165,8 +170,9 @@ export function benchmark_finalizer_run(mutable b: &testing::B) {
 // size class 19: 320 byte objects, 25 per page, 1 page alloc at a time
 const OBJSIZE = 320
 
-type Objtype = [byte; 320]
+type Objtype = [byte; OBJSIZE]
 
+//go:linkname adj_chunks runtime.adjChunks
 function adj_chunks() -> (&Objtype, &Objtype) {
     let mutable s: [&Objtype] = nil
     loop {
@@ -183,10 +189,11 @@ function adj_chunks() -> (&Objtype, &Objtype) {
     }
 }
 
+//go:linkname test_empty_slice runtime.TestEmptySlice
 // Make sure an empty slice on the stack doesn't pin the next object in memory.
 export function test_empty_slice(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("skipping with -asan: test assumes exact size class alignment, but asan redzone breaks that assumption")
+        t.skip("skipping with -asan: test assumes exact size class alignment, but asan redzone breaks that assumption")
     }
     let (x, y) = adj_chunks()
     let xs = x[OBJSIZE..]
@@ -199,8 +206,9 @@ export function test_empty_slice(mutable t: &testing::T) {
     xsglobal = xs
 }
 
-let mutable xsglobal: [byte] = nil
+let mutable xsglobal: [byte]
 
+//go:linkname adj_string_chunk runtime.adjStringChunk
 function adj_string_chunk() -> (string, &Objtype) {
     let b = ([byte])::with_length(OBJSIZE)
     loop {
@@ -214,10 +222,11 @@ function adj_string_chunk() -> (string, &Objtype) {
     }
 }
 
+//go:linkname test_empty_string runtime.TestEmptyString
 // Make sure an empty string on the stack doesn't pin the next object in memory.
 export function test_empty_string(mutable t: &testing::T) {
     if asan::ENABLED {
-        t.common.skip("skipping with -asan: test assumes exact size class alignment, but asan redzone breaks that assumption")
+        t.skip("skipping with -asan: test assumes exact size class alignment, but asan redzone breaks that assumption")
     }
     let (x, y) = adj_string_chunk()
     let ss = x[OBJSIZE..]
@@ -230,8 +239,9 @@ export function test_empty_string(mutable t: &testing::T) {
     ssglobal = ss
 }
 
-let mutable ssglobal: string = ""
+let mutable ssglobal: string
 
+//go:linkname test_finalizer_on_global runtime.TestFinalizerOnGlobal
 // Test for issue 7656.
 export function test_finalizer_on_global(t: &testing::T) {
     runtime::set_finalizer(foo1, function(p: &Object1) {
@@ -250,13 +260,16 @@ export struct Object2 {
     export something: byte,
 }
 
+//go:linkname foo2 runtime.Foo2
 export let foo2 = &Object2 {}
 
+//go:linkname foo1 runtime.Foo1
 export let foo1 = &Object1 {}
 
+//go:linkname test_defer_keep_alive runtime.TestDeferKeepAlive
 export function test_defer_keep_alive(mutable t: &testing::T) {
     if *flag_quick {
-        t.common.skip("-quick")
+        t.skip("-quick")
     }
     t.parallel()
     type T = &integer
@@ -269,6 +282,6 @@ export function test_defer_keep_alive(mutable t: &testing::T) {
     runtime::gc()
     time::sleep(time::SECOND)
     if fin_run {
-        t.common.errorf("finalizer ran prematurely")
+        t.errorf("finalizer ran prematurely")
     }
 }

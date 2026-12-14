@@ -37,3 +37,14 @@ function libfuzzer_hook_str_cmp(arg0: string, arg1: string, fake_pc: uint) {
 
 function libfuzzer_hook_equal_fold(arg0: string, arg1: string, fake_pc: uint) {
 }
+
+//go:linkname libfuzzer_trace_cmp1 runtime.libfuzzerTraceCmp1
+//go:linkname libfuzzer_trace_cmp2 runtime.libfuzzerTraceCmp2
+//go:linkname libfuzzer_trace_cmp4 runtime.libfuzzerTraceCmp4
+//go:linkname libfuzzer_trace_cmp8 runtime.libfuzzerTraceCmp8
+//go:linkname libfuzzer_trace_const_cmp1 runtime.libfuzzerTraceConstCmp1
+//go:linkname libfuzzer_trace_const_cmp2 runtime.libfuzzerTraceConstCmp2
+//go:linkname libfuzzer_trace_const_cmp4 runtime.libfuzzerTraceConstCmp4
+//go:linkname libfuzzer_trace_const_cmp8 runtime.libfuzzerTraceConstCmp8
+//go:linkname libfuzzer_hook_str_cmp runtime.libfuzzerHookStrCmp
+//go:linkname libfuzzer_hook_equal_fold runtime.libfuzzerHookEqualFold

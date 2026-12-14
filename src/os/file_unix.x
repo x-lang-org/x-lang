@@ -16,11 +16,13 @@ import unsafe as _
 
 const UTIME_OMIT = unix::UTIME_OMIT
 
+//go:linkname fix_long_path os.fixLongPath
 // fix_long_path is a noop on non-Windows platforms.
 function fix_long_path(path: string) -> string {
     return path
 }
 
+//go:linkname rename_inner os.rename
 function rename_inner(oldname: string, newname: string) -> Error {
     let (fi, mutable err) = lstat(newname)
     if err == nil and fi.is_dir() {
@@ -73,6 +75,7 @@ function (mutable f: &File).fd_inner() -> uintptr {
     return f.file.pfd.sysfd as uintptr
 }
 
+//go:linkname new_file_from_new_file os.newFileFromNewFile
 // new_file_from_new_file is called by `new_file`.
 function new_file_from_new_file(fd: uintptr, name: string) -> &File {
     let fdi = fd as integer
@@ -96,7 +99,7 @@ function new_file_from_new_file(fd: uintptr, name: string) -> &File {
 // the call to NewFile is hidden from the user. Historically in that case
 // the Fd method has returned a blocking descriptor, and we want to
 // retain that behavior because existing code expects it and depends on it.
-//go:linkname net_newUnixFile net.newUnixFile
+//go:linkname net_new_unix_file net.newUnixFile
 function net_new_unix_file(fd: integer, name: string) -> &File {
     if fd < 0 {
         panic("invalid FD")
@@ -126,6 +129,7 @@ const KIND_SOCK: NewFileKind = 3
 // Used by openDirAt and openDirNolog for directories.
 const KIND_NO_POLL: NewFileKind = 4
 
+//go:linkname new_file_inner os.newFile
 // new_file_inner is like NewFile, but if called from OpenFile or Pipe
 // (as passed in the kind parameter) it tries to add the file to
 // the runtime poller.
@@ -178,7 +182,7 @@ function new_file_inner(fd: integer, name: string, kind: NewFileKind, non_blocki
             }
         }
     }
-    runtime::set_finalizer(f.file, &File_inner::close)
+    runtime::set_finalizer(f.file, (&File_inner)::close)
     return f
 }
 
@@ -197,6 +201,7 @@ function epipecheck(file: &File, e: Error) {
 // On Unix-like systems, it is "/dev/null"; on Windows, "NUL".
 export const DEV_NULL = "/dev/null"
 
+//go:linkname open_file_nolog os.openFileNolog
 // open_file_nolog is the Unix implementation of OpenFile.
 // Changes here should be reflected in openDirAt and openDirNolog, if relevant.
 function open_file_nolog(name: string, flag: integer, perm: FileMode) -> (&File, Error) {
@@ -230,6 +235,7 @@ function open_file_nolog(name: string, flag: integer, perm: FileMode) -> (&File,
     return (f, nil)
 }
 
+//go:linkname open_dir_nolog os.openDirNolog
 function open_dir_nolog(name: string) -> (&File, Error) {
     let mutable r: integer = 0
     let mutable s = poll::SysFile {}
@@ -291,6 +297,7 @@ function (mutable f: &File).seek_inner(offset: int64, whence: integer) -> (int64
     return (ret, err)
 }
 
+//go:linkname truncate os.Truncate
 // truncate changes the size of the named file.
 // If the file is a symbolic link, it changes the size of the link's target.
 // If there is an error, it will be of type `&PathError`.
@@ -304,6 +311,7 @@ export function truncate(name: string, size: int64) -> Error {
     return nil
 }
 
+//go:linkname remove os.Remove
 // remove removes the named file or (empty) directory.
 // If there is an error, it will be of type `&PathError`.
 export function remove(name: string) -> Error {
@@ -325,6 +333,7 @@ export function remove(name: string) -> Error {
     return &PathError { op: "remove", path: name, err: e }
 }
 
+//go:linkname temp_dir_inner os.tempDir
 function temp_dir_inner() -> string {
     let mutable dir = getenv("TMPDIR")
     if dir == "" {
@@ -337,6 +346,7 @@ function temp_dir_inner() -> string {
     return dir
 }
 
+//go:linkname link os.Link
 // link creates newname as a hard link to the oldname file.
 // If there is an error, it will be of type *LinkError.
 export function link(oldname: string, newname: string) -> Error {
@@ -349,6 +359,7 @@ export function link(oldname: string, newname: string) -> Error {
     return nil
 }
 
+//go:linkname symlink os.Symlink
 // symlink creates newname as a symbolic link to oldname.
 // On Windows, a symlink to a non-existent oldname creates a file symlink;
 // if oldname is later created as a directory the symlink will not work.
@@ -363,6 +374,7 @@ export function symlink(oldname: string, newname: string) -> Error {
     return nil
 }
 
+//go:linkname readlink_inner os.readlink
 function readlink_inner(name: string) -> (string, Error) {
     {
         let mutable len = 128
@@ -416,6 +428,7 @@ export function (d: &UnixDirent).string() -> string {
     return fs::format_dir_entry(d)
 }
 
+//go:linkname new_unix_dirent os.newUnixDirent
 function new_unix_dirent(mutable parent: &File, name: string, typ: FileMode) -> (DirEntry, Error) {
     let mutable ude = &UnixDirent { parent: parent.file.name, name_field: name, typ: typ }
     if typ != ~(0 as FileMode) and not parent.file.in_root {

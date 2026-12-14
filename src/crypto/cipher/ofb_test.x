@@ -68,7 +68,7 @@ export function test_ofb(mutable t: &testing::T) {
         let test = tt.name
         let (c, err) = aes::new_cipher(tt.key)
         if err != nil {
-            t.common.errorf("%s: NewCipher(%d bytes) = %s", test, tt.key.length(), err)
+            t.errorf("%s: NewCipher(%d bytes) = %s", test, tt.key.length(), err)
             continue
         }
         {
@@ -79,7 +79,7 @@ export function test_ofb(mutable t: &testing::T) {
                 let ciphertext = ([byte])::with_length(plaintext.length())
                 ofb.xor_key_stream(ciphertext, plaintext)
                 if not bytes::equal(ciphertext, tt.out[..<plaintext.length()]) {
-                    t.common.errorf("%s/%d: encrypting\ninput % x\nhave % x\nwant % x", test, plaintext.length(), plaintext, ciphertext, tt.out)
+                    t.errorf("%s/%d: encrypting\ninput % x\nhave % x\nwant % x", test, plaintext.length(), plaintext, ciphertext, tt.out)
                 }
                 j += 5
             }
@@ -92,12 +92,12 @@ export function test_ofb(mutable t: &testing::T) {
                 let plaintext = ([byte])::with_length(ciphertext.length())
                 ofb.xor_key_stream(plaintext, ciphertext)
                 if not bytes::equal(plaintext, tt.in[..<ciphertext.length()]) {
-                    t.common.errorf("%s/%d: decrypting\nhave % x\nwant % x", test, ciphertext.length(), plaintext, tt.in)
+                    t.errorf("%s/%d: decrypting\nhave % x\nwant % x", test, ciphertext.length(), plaintext, tt.in)
                 }
                 j += 5
             }
         }
-        if t.common.failed() {
+        if t.failed() {
             break
         }
     }

@@ -44,6 +44,7 @@ function (mutable m: &ProfMap).lookup(stk: [uint64], tag: unsafe::Pointer) -> &P
         }
         for j in 0..<stk.length() {
             if e.stk[j] != stk[j] as uintptr {
+                (last, e) = (e, e.next_hash)
                 continue 'search
             }
         }

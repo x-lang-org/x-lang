@@ -22,13 +22,13 @@ export function test_prefix_suffix_saver(mutable t: &testing::T) {
         for s in tt.writes {
             let (n, err) = io::write_string(w, s)
             if err != nil or n != s.length() {
-                t.common.errorf("%d. WriteString(%q) = %v, %v; want %v, %v", i, s, n, err, s.length(), nil)
+                t.errorf("%d. WriteString(%q) = %v, %v; want %v, %v", i, s, n, err, s.length(), nil)
             }
         }
         {
             let got = w.bytes() as string
             if got != tt.want {
-                t.common.errorf("%d. Bytes = %q; want %q", i, got, tt.want)
+                t.errorf("%d. Bytes = %q; want %q", i, got, tt.want)
             }
         }
     }

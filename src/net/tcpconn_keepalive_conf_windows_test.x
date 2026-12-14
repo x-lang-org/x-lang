@@ -20,6 +20,6 @@ alias FdType = syscall::Handle
 
 function maybe_skip_keep_alive_test(mutable t: &testing::T) {
     if not windows::support_tcp_keep_alive_idle() or not windows::support_tcp_keep_alive_interval() or not windows::support_tcp_keep_alive_count() {
-        t.common.skip("skipping on windows")
+        t.skip("skipping on windows")
     }
 }

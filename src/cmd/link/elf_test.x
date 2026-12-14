@@ -30,7 +30,7 @@ function get_cc_and_ccflags(mutable t: &testing::T, env: [string]) -> (string, [
     cmd.env = env
     let (ccb, mutable err) = cmd.output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cc = strings::trim_space(ccb as string)
     cmd = testenv::command(t, go_tool, "env", "GOGCCFLAGS")
@@ -38,7 +38,7 @@ function get_cc_and_ccflags(mutable t: &testing::T, env: [string]) -> (string, [
     let mutable cflagsb: [byte] = nil
     (cflagsb, err) = cmd.output()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let cflags = strings::fields(cflagsb as string)
     return (cc, cflags)
@@ -58,49 +58,49 @@ export function test_sections_with_same_name(mutable t: &testing::T) {
     t.parallel()
     let (objcopy, err) = exec::look_path("objcopy")
     if err != nil {
-        t.common.skipf("can't find objcopy: %v", err)
+        t.skipf("can't find objcopy: %v", err)
     }
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let gopath = filepath::join(dir, "GOPATH")
     let gopath_env = "GOPATH=" + gopath
     let env = os::environ().appending(gopath_env)
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), "module elf_test\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let asm_file = filepath::join(dir, "x.s")
     {
         let err = os::write_file(asm_file, asm_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (cc, cflags) = get_cc_and_ccflags(t, env)
     let asm_obj = filepath::join(dir, "x.o")
-    t.common.logf("%s %v -c -o %s %s", cc, cflags, asm_obj, asm_file)
+    t.logf("%s %v -c -o %s %s", cc, cflags, asm_obj, asm_file)
     {
         let (out, err) = testenv::command(t, cc, cflags.appending_all(["-c", "-o", asm_obj, asm_file])...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let asm2_obj = filepath::join(dir, "x2.syso")
-    t.common.logf("%s --rename-section .text2=.text1 %s %s", objcopy, asm_obj, asm2_obj)
+    t.logf("%s --rename-section .text2=.text1 %s %s", objcopy, asm_obj, asm2_obj)
     {
         let (out, err) = testenv::command(t, objcopy, "--rename-section", ".text2=.text1", asm_obj, asm2_obj).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     for s in [asm_file, asm_obj] {
         {
             let err = os::remove(s)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -108,18 +108,18 @@ export function test_sections_with_same_name(mutable t: &testing::T) {
     {
         let err = os::write_file(go_file, go_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = go_cmd(t, "build")
     cmd.dir = dir
     cmd.env = cmd.env.appending(gopath_env)
-    t.common.logf("%s build", testenv::go_tool_path(t))
+    t.logf("%s build", testenv::go_tool_path(t))
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
 }
@@ -134,46 +134,46 @@ export function test_minus_r_syms_with_same_name(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     t.parallel()
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let gopath = filepath::join(dir, "GOPATH")
     let gopath_env = "GOPATH=" + gopath
     let env = os::environ().appending(gopath_env)
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), "module elf_test\n" as [byte], 0o666)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let (cc, cflags) = get_cc_and_ccflags(t, env)
-    let mutable objs = []
-    let mutable csrcs = []
+    let mutable objs: [string] = []
+    let mutable csrcs: [string] = []
     for (i, content) in c_sources35779 {
         let csrc_file = filepath::join(dir, fmt::sprintf("x%d.c", i))
         csrcs = csrcs.appending(csrc_file)
         {
             let err = os::write_file(csrc_file, content as [byte], 0o444)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         let obj = filepath::join(dir, fmt::sprintf("x%d.o", i))
         objs = objs.appending(obj)
-        t.common.logf("%s %v -c -o %s %s", cc, cflags, obj, csrc_file)
+        t.logf("%s %v -c -o %s %s", cc, cflags, obj, csrc_file)
         {
             let (out, err) = testenv::command(t, cc, cflags.appending_all(["-c", "-o", obj, csrc_file])...).combined_output()
             if err != nil {
-                t.common.logf("%s", out)
-                t.common.fatal(err)
+                t.logf("%s", out)
+                t.fatal(err)
             }
         }
     }
     let syso_obj = filepath::join(dir, "ldr.syso")
-    t.common.logf("%s %v -nostdlib -r -o %s %v", cc, cflags, syso_obj, objs)
+    t.logf("%s %v -nostdlib -r -o %s %v", cc, cflags, syso_obj, objs)
     {
         let (out, err) = testenv::command(t, cc, cflags.appending_all(["-nostdlib", "-r", "-o", syso_obj, objs[0], objs[1]])...).combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let cruft: [[string]] = [objs, csrcs]
@@ -182,7 +182,7 @@ export function test_minus_r_syms_with_same_name(mutable t: &testing::T) {
             {
                 let err = os::remove(s)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -191,18 +191,18 @@ export function test_minus_r_syms_with_same_name(mutable t: &testing::T) {
     {
         let err = os::write_file(go_file, go_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    t.common.logf("%s build", testenv::go_tool_path(t))
+    t.logf("%s build", testenv::go_tool_path(t))
     let mutable cmd = go_cmd(t, "build")
     cmd.dir = dir
     cmd.env = cmd.env.appending(gopath_env)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
 }
@@ -210,12 +210,12 @@ export function test_minus_r_syms_with_same_name(mutable t: &testing::T) {
 export function test_gnu_build_id(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let go_file = filepath::join(tmpdir, "notes.go")
     {
         let err = os::write_file(go_file, go_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     // Use a specific Go buildid for testing.
@@ -238,15 +238,15 @@ export function test_gnu_build_id(mutable t: &testing::T) {
             {
                 let (out, err) = cmd.combined_output()
                 if err != nil {
-                    t.common.fatalf("%v: %v:\n%s", cmd.args, err, out)
+                    t.fatalf("%v: %v:\n%s", cmd.args, err, out)
                 }
             }
             let (gnu_build_id, err) = buildid::read_elf_note(exe, ld::elf_note_buildinfo_name as string, ld::ELF_NOTE_BUILDINFO_TAG)
             if err != nil {
-                t.common.fatalf("can't read GNU build ID")
+                t.fatalf("can't read GNU build ID")
             }
             if gnu_build_id as string != test.expect {
-                t.common.errorf("build id mismatch: got %x, want %x", gnu_build_id, test.expect)
+                t.errorf("build id mismatch: got %x, want %x", gnu_build_id, test.expect)
             }
         })
     }
@@ -262,40 +262,40 @@ export function test_merge_note_sections(mutable t: &testing::T) {
             expected = 2
         }
         _ => {
-            t.common.skip("We should only test on elf output.")
+            t.skip("We should only test on elf output.")
         }
     }
     t.parallel()
-    let go_file = filepath::join(t.common.temp_dir(), "notes.go")
+    let go_file = filepath::join(t.temp_dir(), "notes.go")
     {
         let err = os::write_file(go_file, go_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
-    let out_file = filepath::join(t.common.temp_dir(), "notes.exe")
+    let out_file = filepath::join(t.temp_dir(), "notes.exe")
     let id = "0xf4e8cd51ce8bae2996dc3b74639cdeaa1f7fee5f"
     let mutable cmd = go_cmd(t, "build", "-o", out_file, "-ldflags", "-B " + id, go_file)
-    cmd.dir = t.common.temp_dir()
+    cmd.dir = t.temp_dir()
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let (mutable ef, err) = elf::open(out_file)
     if err != nil {
-        t.common.fatalf("open elf file failed:%v", err)
+        t.fatalf("open elf file failed:%v", err)
     }
     defer ef.close()
     let mutable sec = ef.section(".note.gnu.build-id")
     if sec == nil {
-        t.common.fatalf("can't find gnu build id")
+        t.fatalf("can't find gnu build id")
     }
     sec = ef.section(".note.go.buildid")
     if sec == nil {
-        t.common.fatalf("can't find go build id")
+        t.fatalf("can't find go build id")
     }
     let mutable cnt = 0
     for ph in ef.progs {
@@ -304,7 +304,7 @@ export function test_merge_note_sections(mutable t: &testing::T) {
         }
     }
     if cnt != expected {
-        t.common.fatalf("want %d PT_NOTE segment, got %d", expected, cnt)
+        t.fatalf("want %d PT_NOTE segment, got %d", expected, cnt)
     }
 }
 
@@ -314,25 +314,25 @@ export function test_pie_size(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
     if not platform::build_mode_supported(runtime::COMPILER, "pie", runtime::GOOS, runtime::GOARCH) {
-        t.common.skip("-buildmode=pie not supported")
+        t.skip("-buildmode=pie not supported")
     }
     t.parallel()
     let mutable tmpl = template::must(template::new("pie").parse(PIE_SOURCE_TEMPLATE))
     let write_go = function(mutable t: &testing::T, dir: string) {
         let (mutable f, err) = os::create(filepath::join(dir, "pie.go"))
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         {
             let err = tmpl.execute(f, ([byte])::with_length(100))
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         {
             let err = f.close()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
     }
@@ -344,7 +344,7 @@ export function test_pie_size(mutable t: &testing::T) {
     for linkmode in linkmodes {
         t.run(fmt::sprintf("TestPieSize-%v", linkmode), function(mutable t: &testing::T) {
             t.parallel()
-            let dir = t.common.temp_dir()
+            let dir = t.temp_dir()
             write_go(t, dir)
             let mutable binexe = filepath::join(dir, "exe")
             let mutable binpie = filepath::join(dir, "pie")
@@ -354,13 +354,13 @@ export function test_pie_size(mutable t: &testing::T) {
                 let mutable cmd = go_cmd(t, "build", "-o", bin, "-buildmode=" + mode, "-ldflags=-linkmode=" + linkmode)
                 cmd.args = cmd.args.appending("pie.go")
                 cmd.dir = dir
-                t.common.logf("%v", cmd.args)
+                t.logf("%v", cmd.args)
                 let (out, err) = cmd.combined_output()
                 if out.length() > 0 {
-                    t.common.logf("%s", out)
+                    t.logf("%s", out)
                 }
                 if err != nil {
-                    t.common.log(err)
+                    t.log(err)
                 }
                 return err
             }
@@ -381,14 +381,14 @@ export function test_pie_size(mutable t: &testing::T) {
                 if runtime::GOOS == "android" and runtime::GOARCH == "arm64" {
                     testenv::skip_flaky(t, 58806)
                 }
-                t.common.fatal("link failed")
+                t.fatal("link failed")
             }
             let mutable sizeexe: uint64 = 0
             let mutable sizepie: uint64 = 0
             {
                 let (fi, err) = os::stat(binexe)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 } else {
                     sizeexe = fi.size() as uint64
                 }
@@ -396,20 +396,20 @@ export function test_pie_size(mutable t: &testing::T) {
             {
                 let (fi, err) = os::stat(binpie)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 } else {
                     sizepie = fi.size() as uint64
                 }
             }
             let (mutable elfexe, mutable err) = elf::open(binexe)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer elfexe.close()
             let mutable elfpie: &elf::File = nil
             (elfpie, err) = elf::open(binpie)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer elfpie.close()
             let textsize = function(ef: &elf::File, name: string) -> uint64 {
@@ -418,7 +418,7 @@ export function test_pie_size(mutable t: &testing::T) {
                         return s.section_header.size
                     }
                 }
-                t.common.fatalf("%s: no .text section", name)
+                t.fatalf("%s: no .text section", name)
                 return 0
             }
             let textexe = textsize(elfexe, binexe)
@@ -468,9 +468,9 @@ export function test_pie_size(mutable t: &testing::T) {
             }
             let diff_real = sizepie - extrapie - (sizeexe - extraexe)
             let diff_expected = textpie + dynpie - (textexe + dynexe)
-            t.common.logf("real size difference %#x, expected %#x", diff_real, diff_expected)
+            t.logf("real size difference %#x, expected %#x", diff_real, diff_expected)
             if diff_real > diff_expected + diff_expected / 10 {
-                t.common.errorf("PIE unexpectedly large: got difference of %d (%d - %d), expected difference %d", diff_real, sizepie, sizeexe, diff_expected)
+                t.errorf("PIE unexpectedly large: got difference of %d (%d - %d), expected difference %d", diff_real, sizepie, sizeexe, diff_expected)
             }
         })
     }
@@ -479,12 +479,12 @@ export function test_pie_size(mutable t: &testing::T) {
 export function test_issue51939(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let td = t.common.temp_dir()
+    let td = t.temp_dir()
     let go_file = filepath::join(td, "issue51939.go")
     {
         let err = os::write_file(go_file, go_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let out_file = filepath::join(td, "issue51939.exe")
@@ -492,17 +492,17 @@ export function test_issue51939(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.logf("%s", out)
-            t.common.fatal(err)
+            t.logf("%s", out)
+            t.fatal(err)
         }
     }
     let (ef, err) = elf::open(out_file)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for s in ef.sections {
         if s.section_header.flags & elf::SHF_ALLOC == 0 and s.section_header.addr != 0 {
-            t.common.errorf("section %s should not allocated with addr %x", s.section_header.name, s.section_header.addr)
+            t.errorf("section %s should not allocated with addr %x", s.section_header.name, s.section_header.addr)
         }
     }
 }
@@ -510,12 +510,12 @@ export function test_issue51939(mutable t: &testing::T) {
 export function test_flag_r(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, go_source as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -523,14 +523,14 @@ export function test_flag_r(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed: %v, output:\n%s", err, out)
+            t.fatalf("build failed: %v, output:\n%s", err, out)
         }
     }
     cmd = testenv::command(t, exe)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("executable failed to run: %v\n%s", err, out)
+            t.errorf("executable failed to run: %v\n%s", err, out)
         }
     }
 }
@@ -552,12 +552,12 @@ export function test_flag_d_with_r(mutable t: &testing::T) {
 
 function test_flag_d_inner(mutable t: &testing::T, data_addr: string, round_quantum: string, expected_addr: uint64) {
     testenv::must_have_go_build(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, go_source_with_data as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -569,19 +569,19 @@ function test_flag_d_inner(mutable t: &testing::T, data_addr: string, round_quan
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed: %v, output:\n%s", err, out)
+            t.fatalf("build failed: %v, output:\n%s", err, out)
         }
     }
     cmd = testenv::command(t, exe)
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("executable failed to run: %v\n%s", err, out)
+            t.errorf("executable failed to run: %v\n%s", err, out)
         }
     }
     let (mutable ef, err) = elf::open(exe)
     if err != nil {
-        t.common.fatalf("open elf file failed: %v", err)
+        t.fatalf("open elf file failed: %v", err)
     }
     defer ef.close()
     let mutable first_data_section: &elf::Section = nil
@@ -599,21 +599,21 @@ function test_flag_d_inner(mutable t: &testing::T, data_addr: string, round_quan
         }
     }
     if first_data_section == nil {
-        t.common.fatalf("can't find any writable data sections")
+        t.fatalf("can't find any writable data sections")
     }
     if first_data_section.section_header.addr != expected_addr {
-        t.common.errorf("data section starts at 0x%x for section %s, expected 0x%x", first_data_section.section_header.addr, first_data_section.section_header.name, expected_addr)
+        t.errorf("data section starts at 0x%x for section %s, expected 0x%x", first_data_section.section_header.addr, first_data_section.section_header.name, expected_addr)
     }
 }
 
 function test_flag_d_error(mutable t: &testing::T, data_addr: string, round_quantum: string, expected_error: string) {
     testenv::must_have_go_build(t)
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, go_source_with_data as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -624,10 +624,10 @@ function test_flag_d_error(mutable t: &testing::T, data_addr: string, round_quan
     let mutable cmd = go_cmd(t, "build", "-ldflags=" + ldflags, "-o", exe, src)
     let (out, err) = cmd.combined_output()
     if err == nil {
-        t.common.fatalf("expected build to fail with unaligned data address, but it succeeded")
+        t.fatalf("expected build to fail with unaligned data address, but it succeeded")
     }
     if not strings::contains(out as string, expected_error) {
-        t.common.errorf("expected error message to contain %q, got:\n%s", expected_error, out)
+        t.errorf("expected error message to contain %q, got:\n%s", expected_error, out)
     }
 }
 
@@ -646,12 +646,12 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
         testenv::must_internal_link_pie(t)
     }
     t.parallel()
-    let tmpdir = t.common.temp_dir()
+    let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
         let err = os::write_file(src, go_source_with_data as [byte], 0o444)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let exe = filepath::join(tmpdir, "x.exe")
@@ -659,19 +659,19 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.fatalf("build failed: %v, output:\n%s", err, out)
+            t.fatalf("build failed: %v, output:\n%s", err, out)
         }
     }
     let (mutable f, mutable err) = os::open(exe)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer f.close()
-    let ident: [byte; 16] = ([byte; 16])::zero()
+    let ident: [byte; elf::EI_NIDENT] = ([byte; 16])::zero()
     {
         let (_, err) = f.read(ident[..])
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable bo: binary::ByteOrder = nil
@@ -683,7 +683,7 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
             bo = binary::big_endian
         }
         _ => {
-            t.common.fatalf("unrecognized data encoding %d", ident[elf::EI_DATA])
+            t.fatalf("unrecognized data encoding %d", ident[elf::EI_DATA])
         }
     }
     let mutable shoff: int64 = 0
@@ -695,7 +695,7 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
             {
                 let (_, err) = f.read_at(data, 0)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             shoff = bo.uint32(data[unsafe::offsetof(hdr.shoff)..]) as int64
@@ -707,14 +707,14 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
             {
                 let (_, err) = f.read_at(data, 0)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             shoff = bo.uint64(data[unsafe::offsetof(hdr.shoff)..]) as int64
             shsize = unsafe::sizeof(elf::Section64 {}) as integer
         }
         _ => {
-            t.common.fatalf("unrecognized class %d", ident[elf::EI_CLASS])
+            t.fatalf("unrecognized class %d", ident[elf::EI_CLASS])
         }
     }
     if shoff > 0 {
@@ -722,19 +722,19 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
         {
             let (_, err) = f.read_at(data, shoff)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         for (i, c) in data {
             if c != 0 {
-                t.common.errorf("section header 0 byte %d is %d, should be zero", i, c)
+                t.errorf("section header 0 byte %d is %d, should be zero", i, c)
             }
         }
     }
     let mutable ef: &elf::File = nil
     (ef, err) = elf::new_file(f)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer ef.close()
     let mutable i = 1
@@ -745,7 +745,7 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
             break
         }
         if sec.section_header.addr < last_addr {
-            t.common.errorf("section %d %q address %#x less than previous address %#x", i, sec.section_header.name, sec.section_header.addr, last_addr)
+            t.errorf("section %d %q address %#x less than previous address %#x", i, sec.section_header.name, sec.section_header.addr, last_addr)
         }
         last_addr = sec.section_header.addr
         i += 1
@@ -754,7 +754,7 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
     while i < ef.sections.length() {
         let sec = ef.sections[i]
         if sec.section_header.flags & elf::SHF_ALLOC != 0 {
-            t.common.errorf("allocated section %d %q follows first unallocated section %d %q", i, sec.section_header.name, first_unalc, ef.sections[first_unalc].section_header.name)
+            t.errorf("allocated section %d %q follows first unallocated section %d %q", i, sec.section_header.name, first_unalc, ef.sections[first_unalc].section_header.name)
         }
         i += 1
     }

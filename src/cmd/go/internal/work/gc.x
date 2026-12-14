@@ -190,15 +190,15 @@ function compiler_concurrency() -> (integer, () -> unit) {
 
 let max_compiler_concurrency = runtime::gomaxprocs(0)
 
-let mutable tokens_mu = sync::Mutex {}
+let mutable tokens_mu: sync::Mutex
 
-let mutable total_tokens: integer = 0
+let mutable total_tokens: integer
 
-let mutable tokens: integer = 0
+let mutable tokens: integer
 
-let mutable concurrent_processes: integer = 0
+let mutable concurrent_processes: integer
 
-let mutable min_tokens: integer = 0
+let mutable min_tokens: integer
 
 // init_compiler_concurrency_pool sets the number of tokens in the pool. It needs
 // to be run after init, so that it can use the value of cfg.BuildP.

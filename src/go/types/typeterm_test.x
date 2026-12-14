@@ -18,11 +18,11 @@ let my_int = function() -> Type {
 let test_terms = {
     "∅": nil,
     "𝓤": &Term_inner {},
-    "int": &Term_inner { false, typ[INT] },
-    "~int": &Term_inner { true, typ[INT] },
-    "string": &Term_inner { false, typ[STRING] },
-    "~string": &Term_inner { true, typ[STRING] },
-    "myInt": &Term_inner { false, my_int },
+    "int": &Term_inner { tilde_field: false, typ: typ[INT] },
+    "~int": &Term_inner { tilde_field: true, typ: typ[INT] },
+    "string": &Term_inner { tilde_field: false, typ: typ[STRING] },
+    "~string": &Term_inner { tilde_field: true, typ: typ[STRING] },
+    "myInt": &Term_inner { tilde_field: false, typ: my_int },
 }
 
 export function test_term_string(mutable t: &testing::T) {
@@ -30,7 +30,7 @@ export function test_term_string(mutable t: &testing::T) {
         {
             let got = x.string()
             if got != want {
-                t.common.errorf("%v.String() == %v; want %v", x, got, want)
+                t.errorf("%v.String() == %v; want %v", x, got, want)
             }
         }
     }
@@ -65,14 +65,14 @@ export function test_term_equal(mutable t: &testing::T) {
         {
             let got = x.equal(y)
             if got != want {
-                t.common.errorf("%v.equal(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.equal(%v) = %v; want %v", x, y, got, want)
             }
         }
         (x, y) = (y, x)
         {
             let got = x.equal(y)
             if got != want {
-                t.common.errorf("%v.equal(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.equal(%v) = %v; want %v", x, y, got, want)
             }
         }
     }
@@ -97,7 +97,7 @@ export function test_term_union(mutable t: &testing::T) {
         {
             let (mutable got1, mutable got2) = x.union(y)
             if not got1.equal(want1) or not got2.equal(want2) {
-                t.common.errorf("%v.union(%v) = %v, %v; want %v, %v", x, y, got1, got2, want1, want2)
+                t.errorf("%v.union(%v) = %v, %v; want %v, %v", x, y, got1, got2, want1, want2)
             }
         }
     }
@@ -117,14 +117,14 @@ export function test_term_intersection(mutable t: &testing::T) {
         {
             let mutable got = x.intersect(y)
             if not got.equal(want) {
-                t.common.errorf("%v.intersect(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.intersect(%v) = %v; want %v", x, y, got, want)
             }
         }
         (x, y) = (y, x)
         {
             let mutable got = x.intersect(y)
             if not got.equal(want) {
-                t.common.errorf("%v.intersect(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.intersect(%v) = %v; want %v", x, y, got, want)
             }
         }
     }
@@ -142,7 +142,7 @@ export function test_term_includes(mutable t: &testing::T) {
         {
             let got = x.includes(y)
             if got != want {
-                t.common.errorf("%v.includes(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.includes(%v) = %v; want %v", x, y, got, want)
             }
         }
     }
@@ -161,7 +161,7 @@ export function test_term_subset_of(mutable t: &testing::T) {
         {
             let got = x.subset_of(y)
             if got != want {
-                t.common.errorf("%v.subsetOf(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.subsetOf(%v) = %v; want %v", x, y, got, want)
             }
         }
     }
@@ -179,14 +179,14 @@ export function test_term_disjoint(mutable t: &testing::T) {
         {
             let got = x.disjoint(y)
             if got != want {
-                t.common.errorf("%v.disjoint(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.disjoint(%v) = %v; want %v", x, y, got, want)
             }
         }
         (x, y) = (y, x)
         {
             let got = x.disjoint(y)
             if got != want {
-                t.common.errorf("%v.disjoint(%v) = %v; want %v", x, y, got, want)
+                t.errorf("%v.disjoint(%v) = %v; want %v", x, y, got, want)
             }
         }
     }

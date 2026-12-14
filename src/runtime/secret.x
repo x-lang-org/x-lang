@@ -26,7 +26,7 @@ function secret_dec() {
     gp.secret -= 1
 }
 
-//go:linkname secret_eraseSecrets runtime/secret.eraseSecrets
+//go:linkname secret_erase_secrets runtime/secret.eraseSecrets
 function secret_erase_secrets() {
     let lo = getg().stack.lo
     systemstack(function() {
@@ -38,6 +38,7 @@ function secret_erase_secrets() {
     })
 }
 
+//go:linkname add_secret runtime.addSecret
 // add_secret records the fact that we need to zero p immediately
 // when it is freed.
 function add_secret(p: unsafe::Pointer, size: uintptr) {
@@ -55,12 +56,13 @@ function add_secret(p: unsafe::Pointer, size: uintptr) {
 // Note that this is kind of tricky, as the task can
 // be copied and/or exit before the result is used, at which
 // point it may no longer be valid.
-//go:linkname secret_getStack runtime/secret.getStack
+//go:linkname secret_get_stack runtime/secret.getStack
 function secret_get_stack() -> (uintptr, uintptr) {
     let gp = getg()
     return (gp.stack.lo, gp.stack.hi)
 }
 
+//go:linkname erase_secrets_signal_stk runtime.eraseSecretsSignalStk
 // erase any secrets that may have been spilled onto the signal stack during
 // signal handling. Must be called on g0 or inside STW to make sure we don't
 // get rescheduled onto a different M.
@@ -76,7 +78,7 @@ function erase_secrets_signal_stk() {
 
 // return a slice of all Ms signal stacks
 // For testing only.
-//go:linkname secret_appendSignalStacks runtime/secret.appendSignalStacks
+//go:linkname secret_append_signal_stacks runtime/secret.appendSignalStacks
 function secret_append_signal_stacks(mutable sigstacks: [Stack]) -> [Stack] {
     let stw = stop_the_world(STW_ALL_THREADS_SYSCALL)
     allocm_lock.lock()

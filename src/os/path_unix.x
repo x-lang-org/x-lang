@@ -6,15 +6,19 @@
 // Translated from go1.27.5 src/os/path_unix.go
 module os
 
+import unsafe as _
+
 export const PATH_SEPARATOR = '/'
 
 export const PATH_LIST_SEPARATOR = ':'
 
+//go:linkname is_path_separator os.IsPathSeparator
 // is_path_separator reports whether c is a directory separator character.
 export function is_path_separator(c: uint8) -> boolean {
     return PATH_SEPARATOR == c
 }
 
+//go:linkname split_path os.splitPath
 // split_path returns the base name and parent directory.
 function split_path(mutable path: string) -> (string, string) {
     let mutable dirname = "."

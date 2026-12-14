@@ -12,7 +12,7 @@ const L2_TABLE_SIZE = 1 << L2_TABLE_BITS
 // Level 2 uses a similar algorithm to level 1, but with a larger table.
 struct FastEncL2 {
     fast_gen: FastGen,
-    table: [TableEntry; 131072],
+    table: [TableEntry; L2_TABLE_SIZE],
 }
 
 function (self_recv: &FastEncL2).add_block(src: [byte]) -> int32 {

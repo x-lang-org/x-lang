@@ -20,6 +20,7 @@ function gogetenv(key: string) -> string {
     return ""
 }
 
+//go:linkname env_key_equal runtime.envKeyEqual
 // env_key_equal reports whether a == b, with ASCII-only case insensitivity
 // on Windows. The two strings must have the same length.
 function env_key_equal(a: string, b: string) -> boolean {
@@ -42,6 +43,7 @@ function env_key_equal(a: string, b: string) -> boolean {
     return a == b
 }
 
+//go:linkname lower_ascii runtime.lowerASCII
 function lower_ascii(c: byte) -> byte {
     if 'A' <= c and c <= 'Z' {
         return c + 'a' - 'A'
@@ -55,8 +57,8 @@ function lower_ascii(c: byte) -> byte {
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname _cgo_setenv
-let mutable cgo_setenv: unsafe::Pointer = nil
+//go:linkname cgo_setenv runtime._cgo_setenv
+let mutable cgo_setenv: unsafe::Pointer
 
 // cgo_unsetenv should be an internal detail,
 // but widely used packages access it using linkname.
@@ -64,15 +66,15 @@ let mutable cgo_setenv: unsafe::Pointer = nil
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname _cgo_unsetenv
-let mutable cgo_unsetenv: unsafe::Pointer = nil
+//go:linkname cgo_unsetenv runtime._cgo_unsetenv
+let mutable cgo_unsetenv: unsafe::Pointer
 
 // Update the C environment if cgo is loaded.
 function setenv_c(k: string, v: string) {
     if cgo_setenv == nil {
         return
     }
-    let mutable arg: [unsafe::Pointer; 2] = [cstring(k), cstring(v)]
+    let mutable arg = ([unsafe::Pointer; 2]) { cstring(k), cstring(v) }
     asmcgocall(cgo_setenv, (&arg) as unsafe::Pointer)
 }
 
@@ -81,7 +83,7 @@ function unsetenv_c(k: string) {
     if cgo_unsetenv == nil {
         return
     }
-    let mutable arg: [unsafe::Pointer; 1] = [cstring(k)]
+    let mutable arg = ([unsafe::Pointer; 1]) { cstring(k) }
     asmcgocall(cgo_unsetenv, (&arg) as unsafe::Pointer)
 }
 

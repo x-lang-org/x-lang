@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/os/sys.go
 module os
 
+import unsafe as _
+
+//go:linkname hostname os.Hostname
 // hostname returns the host name reported by the kernel.
 export function hostname() -> (string, Error) {
     return hostname_inner()

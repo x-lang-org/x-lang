@@ -7,6 +7,7 @@
 module poll
 
 import syscall
+import unsafe as _
 
 export struct SysFile {
     iovecs: &[syscall::Iovec],
@@ -19,6 +20,7 @@ function (s: &SysFile).destroy(fd: integer) -> Error {
     return close_func(fd)
 }
 
+//go:linkname dup_close_on_exec_old internal/poll.dupCloseOnExecOld
 // dup_close_on_exec_old is the traditional way to dup an fd and
 // set its O_CLOEXEC bit, using two system calls.
 function dup_close_on_exec_old(fd: integer) -> (integer, string, Error) {

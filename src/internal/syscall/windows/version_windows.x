@@ -25,6 +25,7 @@ struct OSVERSIONINFOEXW {
     reserved: byte,
 }
 
+//go:linkname get_version_info internal/syscall/windows.getVersionInfo
 // Retrieves version information of the current Windows OS
 // from the RtlGetVersion API.
 function get_version_info() -> &OSVERSIONINFOEXW {
@@ -34,6 +35,7 @@ function get_version_info() -> &OSVERSIONINFOEXW {
     return &info
 }
 
+//go:linkname version internal/syscall/windows.Version
 // version retrieves the major, minor, and build version numbers
 // of the current Windows OS from the RtlGetVersion API.
 export function version() -> (uint32, uint32, uint32) {
@@ -41,6 +43,7 @@ export function version() -> (uint32, uint32, uint32) {
     return (info.major_version, info.minor_version, info.build_number)
 }
 
+//go:linkname support_unlimited_transmit_file internal/syscall/windows.SupportUnlimitedTransmitFile
 // support_unlimited_transmit_file indicates whether the current
 // Windows version's TransmitFile function imposes any
 // concurrent operation limits.
@@ -54,12 +57,16 @@ export let support_unlimited_transmit_file = sync::once_value(function() -> bool
     return info.product_type != VER_NT_WORKSTATION
 })
 
-let mutable support_tcp_keep_alive_idle_inner: boolean = false
+//go:linkname support_tcp_keep_alive_idle_inner internal/syscall/windows.supportTCPKeepAliveIdle
+let mutable support_tcp_keep_alive_idle_inner: boolean
 
-let mutable support_tcp_keep_alive_interval_inner: boolean = false
+//go:linkname support_tcp_keep_alive_interval_inner internal/syscall/windows.supportTCPKeepAliveInterval
+let mutable support_tcp_keep_alive_interval_inner: boolean
 
-let mutable support_tcp_keep_alive_count_inner: boolean = false
+//go:linkname support_tcp_keep_alive_count_inner internal/syscall/windows.supportTCPKeepAliveCount
+let mutable support_tcp_keep_alive_count_inner: boolean
 
+//go:linkname init_tcp_keep_alive internal/syscall/windows.initTCPKeepAlive
 let init_tcp_keep_alive = sync::once_func(function() {
     let (s, err) = wsa_socket(syscall::AF_INET, syscall::SOCK_STREAM, syscall::IPPROTO_TCP, nil, 0, WSA_FLAG_NO_HANDLE_INHERIT)
     if err != nil {
@@ -79,6 +86,7 @@ let init_tcp_keep_alive = sync::once_func(function() {
     support_tcp_keep_alive_count_inner = opt_supported(TCP_KEEPCNT)
 })
 
+//go:linkname support_tcp_keep_alive_idle internal/syscall/windows.SupportTCPKeepAliveIdle
 // support_tcp_keep_alive_idle indicates whether TCP_KEEPIDLE is supported.
 // The minimal requirement is Windows 10.0.16299.
 export function support_tcp_keep_alive_idle() -> boolean {
@@ -86,6 +94,7 @@ export function support_tcp_keep_alive_idle() -> boolean {
     return support_tcp_keep_alive_idle_inner
 }
 
+//go:linkname support_tcp_keep_alive_interval internal/syscall/windows.SupportTCPKeepAliveInterval
 // support_tcp_keep_alive_interval indicates whether TCP_KEEPINTVL is supported.
 // The minimal requirement is Windows 10.0.16299.
 export function support_tcp_keep_alive_interval() -> boolean {
@@ -93,6 +102,7 @@ export function support_tcp_keep_alive_interval() -> boolean {
     return support_tcp_keep_alive_interval_inner
 }
 
+//go:linkname support_tcp_keep_alive_count internal/syscall/windows.SupportTCPKeepAliveCount
 // support_tcp_keep_alive_count indicates whether TCP_KEEPCNT is supported.
 // supports TCP_KEEPCNT.
 // The minimal requirement is Windows 10.0.15063.
@@ -101,6 +111,7 @@ export function support_tcp_keep_alive_count() -> boolean {
     return support_tcp_keep_alive_count_inner
 }
 
+//go:linkname support_tcp_initial_rto_no_syn_retransmissions internal/syscall/windows.SupportTCPInitialRTONoSYNRetransmissions
 // support_tcp_initial_rto_no_syn_retransmissions indicates whether the current
 // Windows version supports the TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS.
 // The minimal requirement is Windows 10.0.16299.
@@ -109,6 +120,7 @@ export let support_tcp_initial_rto_no_syn_retransmissions = sync::once_value(fun
     return major >= 10 and build >= 16299
 })
 
+//go:linkname support_unix_socket internal/syscall/windows.SupportUnixSocket
 // support_unix_socket indicates whether the current Windows version supports
 // Unix Domain Sockets.
 // The minimal requirement is Windows 10.0.17063.

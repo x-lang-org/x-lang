@@ -107,8 +107,8 @@ export function (mutable h: &Hash).write(b: [byte]) -> (integer, Error) {
 }
 
 // Hash.sum returns the hash of the data written previously.
-export function (mutable h: &Hash).sum() -> [byte; 32] {
-    let out: [byte; 32] = ([byte; 32])::zero()
+export function (mutable h: &Hash).sum() -> [byte; HASH_SIZE] {
+    let out: [byte; HASH_SIZE] = ([byte; 32])::zero()
     h.h.sum(out[..<0])
     if debug_hash {
         fmt::fprintf(os::stderr, "HASH[%s]: %x\n", h.name, out)
@@ -116,7 +116,7 @@ export function (mutable h: &Hash).sum() -> [byte; 32] {
     if h.buf != nil {
         hash_debug.mutex.lock()
         if hash_debug.m == nil {
-            hash_debug.m = ({[byte; 32]: string})::new()
+            hash_debug.m = ({[byte; HASH_SIZE]: string})::new()
         }
         hash_debug.m[out] = h.buf.string()
         hash_debug.mutex.unlock()
@@ -128,17 +128,17 @@ export function (mutable h: &Hash).sum() -> [byte; 32] {
 // hashDebug holds the input to every computed hash ID,
 // so that we can work backward from the ID involved in a
 // cache entry mismatch to a description of what should be there.
-let mutable hash_debug = struct { export mutex: sync::Mutex, m: {[byte; 32]: string} } {}
+let mutable hash_debug: struct { export mutex: sync::Mutex, m: {[byte; HASH_SIZE]: string} }
 
 // reverse_hash returns the input used to compute the hash id.
-function reverse_hash(id: [byte; 32]) -> string {
+function reverse_hash(id: [byte; HASH_SIZE]) -> string {
     hash_debug.mutex.lock()
     let s = hash_debug.m[id]
     hash_debug.mutex.unlock()
     return s
 }
 
-let mutable hash_file_cache = struct { export mutex: sync::Mutex, m: {string: [byte; 32]} } {}
+let mutable hash_file_cache: struct { export mutex: sync::Mutex, m: {string: [byte; HASH_SIZE]} }
 
 // file_hash returns the hash of the named file.
 // It caches repeated lookups for a given file,
@@ -146,7 +146,7 @@ let mutable hash_file_cache = struct { export mutex: sync::Mutex, m: {string: [b
 // using SetFileHash.
 // The hash used by FileHash is not the same as
 // the hash used by NewHash.
-export function file_hash(file: string) -> ([byte; 32], Error) {
+export function file_hash(file: string) -> ([byte; HASH_SIZE], Error) {
     hash_file_cache.mutex.lock()
     let (out, ok) = hash_file_cache.m[file]
     hash_file_cache.mutex.unlock()
@@ -159,7 +159,7 @@ export function file_hash(file: string) -> ([byte; 32], Error) {
         if debug_hash {
             fmt::fprintf(os::stderr, "HASH %s: %v\n", file, err)
         }
-        return (([byte; 32])::zero(), err)
+        return (([byte; HASH_SIZE])::zero(), err)
     }
     (_, err) = io::copy(h, f)
     f.close()
@@ -167,7 +167,7 @@ export function file_hash(file: string) -> ([byte; 32], Error) {
         if debug_hash {
             fmt::fprintf(os::stderr, "HASH %s: %v\n", file, err)
         }
-        return (([byte; 32])::zero(), err)
+        return (([byte; HASH_SIZE])::zero(), err)
     }
     h.sum(out[..<0])
     if debug_hash {
@@ -178,10 +178,10 @@ export function file_hash(file: string) -> ([byte; 32], Error) {
 }
 
 // set_file_hash sets the hash returned by FileHash for file.
-export function set_file_hash(file: string, sum: [byte; 32]) {
+export function set_file_hash(file: string, sum: [byte; HASH_SIZE]) {
     hash_file_cache.mutex.lock()
     if hash_file_cache.m == nil {
-        hash_file_cache.m = ({string: [byte; 32]})::new()
+        hash_file_cache.m = ({string: [byte; HASH_SIZE]})::new()
     }
     hash_file_cache.m[file] = sum
     hash_file_cache.mutex.unlock()

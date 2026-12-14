@@ -9,6 +9,7 @@ module unix
 import syscall
 import unsafe
 
+//go:linkname copy_file_range internal/syscall/unix.CopyFileRange
 export function copy_file_range(rfd: integer, roff: &int64, wfd: integer, woff: &int64, len: integer, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil

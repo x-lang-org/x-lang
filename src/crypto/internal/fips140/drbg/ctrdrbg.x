@@ -37,7 +37,7 @@ const RESEED_INTERVAL = 1 << 48
 
 const MAX_REQUEST_SIZE = (1 << 19) / 8
 
-export function new_counter(entropy: &[byte; 48]) -> &Counter {
+export function new_counter(entropy: &[byte; SEED_SIZE]) -> &Counter {
     fips140::record_approved()
     let k = ([byte])::with_length(KEY_SIZE)
     let mutable v = ([byte])::with_length(aes::BLOCK_SIZE)
@@ -53,12 +53,12 @@ export function new_counter(entropy: &[byte; 48]) -> &Counter {
     return c
 }
 
-function (mutable c: &Counter).update(seed: &[byte; 48]) {
+function (mutable c: &Counter).update(seed: &[byte; SEED_SIZE]) {
     let temp = ([byte])::with_length(SEED_SIZE)
     c.c.xor_key_stream(temp, seed[..])
     let k = temp[..<KEY_SIZE]
     let v = temp[KEY_SIZE..]
-    increment(v as &[byte; 16])
+    increment(v as &[byte; aes::BLOCK_SIZE])
     let (cipher, err) = aes::new(k)
     if err != nil {
         panic(err)
@@ -66,7 +66,7 @@ function (mutable c: &Counter).update(seed: &[byte; 48]) {
     c.c = *aes::new_ctr(cipher, v)
 }
 
-function increment(v: &[byte; 16]) {
+function increment(v: &[byte; aes::BLOCK_SIZE]) {
     let mutable hi = byteorder::be_uint64(v[..<8])
     let mutable lo = byteorder::be_uint64(v[8..])
     let mutable c: uint64 = 0
@@ -76,16 +76,16 @@ function increment(v: &[byte; 16]) {
     byteorder::be_put_uint64(v[8..], lo)
 }
 
-export function (mutable c: &Counter).reseed(entropy: &[byte; 48], additional_input: &[byte; 48]) {
+export function (mutable c: &Counter).reseed(entropy: &[byte; SEED_SIZE], additional_input: &[byte; SEED_SIZE]) {
     fips140::record_approved()
-    let mutable seed: [byte; 48] = ([byte; 48])::zero()
+    let mutable seed: [byte; SEED_SIZE] = ([byte; 48])::zero()
     subtle::xor_bytes(seed[..], entropy[..], additional_input[..])
     c.update(&seed)
     c.reseed_counter = 1
 }
 
 // Counter.generate produces at most maxRequestSize bytes of random data in out.
-export function (mutable c: &Counter).generate(out: [byte], mutable additional_input: &[byte; 48]) -> boolean {
+export function (mutable c: &Counter).generate(out: [byte], mutable additional_input: &[byte; SEED_SIZE]) -> boolean {
     fips140::record_approved()
     if out.length() > MAX_REQUEST_SIZE {
         panic("crypto/drbg: internal error: request size exceeds maximum")
@@ -96,7 +96,7 @@ export function (mutable c: &Counter).generate(out: [byte], mutable additional_i
     if additional_input != nil {
         c.update(additional_input)
     } else {
-        additional_input = &([byte; 48])::zero()
+        additional_input = &([byte; SEED_SIZE])::zero()
     }
     out.clear()
     c.c.xor_key_stream(out, out)

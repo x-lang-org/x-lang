@@ -73,7 +73,7 @@ export function test_join(mutable t: &testing::T) {
     for (i, tt) in tests {
         got.join(tt.in)
         if not reflect::deep_equal(got, tt.want) {
-            t.common.fatalf("%d: Join:\n\tgot:  %+v\n\twant: %+v", i, got, tt.want)
+            t.fatalf("%d: Join:\n\tgot:  %+v\n\twant: %+v", i, got, tt.want)
         }
     }
 }
@@ -83,114 +83,114 @@ export function test_get(mutable t: &testing::T) {
     {
         let (v, ok) = json::get_option(nil, jsontext::allow_duplicate_names)
         if v or ok {
-            t.common.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
+            t.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(jsonflags::ALLOW_INVALID_UTF8 | 0, jsontext::allow_duplicate_names)
         if v or ok {
-            t.common.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
+            t.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(jsonflags::ALLOW_DUPLICATE_NAMES | 0, jsontext::allow_duplicate_names)
         if v or not ok {
-            t.common.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, true)", v, ok)
+            t.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(jsonflags::ALLOW_DUPLICATE_NAMES | 1, jsontext::allow_duplicate_names)
         if not v or not ok {
-            t.common.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (true, true)", v, ok)
+            t.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (true, true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option("" as Indent, jsontext::allow_duplicate_names)
         if v or ok {
-            t.common.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
+            t.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(" " as Indent, jsontext::with_indent)
         if v != " " or not ok {
-            t.common.errorf("GetOption(..., WithIndent) = (%q, %v), want (\" \", true)", v, ok)
+            t.errorf("GetOption(..., WithIndent) = (%q, %v), want (\" \", true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(jsonflags::ALLOW_DUPLICATE_NAMES | 1, jsontext::with_indent)
         if v != "" or ok {
-            t.common.errorf("GetOption(..., WithIndent) = (%q, %v), want (\"\", false)", v, ok)
+            t.errorf("GetOption(..., WithIndent) = (%q, %v), want (\"\", false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, jsontext::allow_duplicate_names)
         if v or ok {
-            t.common.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
+            t.errorf("GetOption(..., AllowDuplicateNames) = (%v, %v), want (false, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, json::deterministic)
         if not v or not ok {
-            t.common.errorf("GetOption(..., Deterministic) = (%v, %v), want (true, true)", v, ok)
+            t.errorf("GetOption(..., Deterministic) = (%v, %v), want (true, true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, jsontext::multiline)
         if v or not ok {
-            t.common.errorf("GetOption(..., Multiline) = (%v, %v), want (false, true)", v, ok)
+            t.errorf("GetOption(..., Multiline) = (%v, %v), want (false, true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, jsontext::allow_invalid_utf8)
         if v or ok {
-            t.common.errorf("GetOption(..., AllowInvalidUTF8) = (%v, %v), want (false, false)", v, ok)
+            t.errorf("GetOption(..., AllowInvalidUTF8) = (%v, %v), want (false, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, jsontext::with_indent)
         if v != "\t" or not ok {
-            t.common.errorf("GetOption(..., WithIndent) = (%q, %v), want (\"\\t\", true)", v, ok)
+            t.errorf("GetOption(..., WithIndent) = (%q, %v), want (\"\\t\", true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, jsontext::with_indent_prefix)
         if v != "" or ok {
-            t.common.errorf("GetOption(..., WithIndentPrefix) = (%q, %v), want (\"\", false)", v, ok)
+            t.errorf("GetOption(..., WithIndentPrefix) = (%q, %v), want (\"\", false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, json::with_marshalers)
         if v == nil or not ok {
-            t.common.errorf("GetOption(..., WithMarshalers) = (%v, %v), want (non-nil, true)", v, ok)
+            t.errorf("GetOption(..., WithMarshalers) = (%v, %v), want (non-nil, true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, json::with_unmarshalers)
         if v != nil or ok {
-            t.common.errorf("GetOption(..., WithUnmarshalers) = (%v, %v), want (nil, false)", v, ok)
+            t.errorf("GetOption(..., WithUnmarshalers) = (%v, %v), want (nil, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(json::default_options_v2(), json::with_marshalers)
         if v != nil or ok {
-            t.common.errorf("GetOption(..., WithMarshalers) = (%v, %v), want (nil, false)", v, ok)
+            t.errorf("GetOption(..., WithMarshalers) = (%v, %v), want (nil, false)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(opts, experimental_support_format_tag)
         if not v or not ok {
-            t.common.errorf("GetOption(..., ExperimentalSupportFormatTag) = (%v, %v), want (true, true)", v, ok)
+            t.errorf("GetOption(..., ExperimentalSupportFormatTag) = (%v, %v), want (true, true)", v, ok)
         }
     }
     {
         let (v, ok) = json::get_option(json::default_options_v2(), experimental_support_format_tag)
         if v or ok {
-            t.common.errorf("GetOption(..., ExperimentalSupportFormatTag) = (%v, %v), want (false, false)", v, ok)
+            t.errorf("GetOption(..., ExperimentalSupportFormatTag) = (%v, %v), want (false, false)", v, ok)
         }
     }
 }
 
-let mutable sink = struct { export bool: boolean, export string: string, export marshalers: &json::Marshalers } {}
+let mutable sink: struct { export bool: boolean, export string: string, export marshalers: &json::Marshalers }
 
 export function benchmark_get_bool(mutable b: &testing::B) {
     b.report_allocs()

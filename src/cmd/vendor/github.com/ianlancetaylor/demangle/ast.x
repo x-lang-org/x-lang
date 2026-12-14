@@ -12,11 +12,11 @@ import strings
 // This is sufficient for the demangler but is by no means a general C++ AST.
 // This abstract syntax tree is only used for C++ symbols, not Rust symbols.
 export interface AST {
-    function print(_: &PrintState)
+    private function print(_: &PrintState)
     function traverse(_: (AST) -> boolean)
     function copy(copy: (AST) -> AST, skip: (AST) -> boolean) -> AST
     function go_string() -> string
-    function go_string(indent: integer, field: string) -> string
+    private function go_string(indent: integer, field: string) -> string
 }
 
 // ast_to_string returns the demangled name of the AST.
@@ -189,7 +189,7 @@ const PREC_DEFAULT: Precedence = 19
 // HasPrec matches the AST nodes that have a prec method that returns
 // the node's precedence.
 interface HasPrec {
-    function prec() -> Precedence
+    private function prec() -> Precedence
 }
 
 // Name is an unqualified name.
@@ -5248,7 +5248,7 @@ function (mutable ps: &PrintState).print_inner(prefix_only: boolean) -> [AST] {
 // InnerPrinter is an interface for types that can print themselves as
 // inner types.
 interface InnerPrinter {
-    function print_inner(_: &PrintState)
+    private function print_inner(_: &PrintState)
 }
 
 // Print the most recent inner type.  If save is not nil, only print

@@ -16,10 +16,10 @@ import time
 function check_write(mutable t: &testing::T, w: Writer, data: [byte], c: Channel<integer>) {
     let (n, err) = w.write(data)
     if err != nil {
-        t.common.errorf("write: %v", err)
+        t.errorf("write: %v", err)
     }
     if n != data.length() {
-        t.common.errorf("short write: %d != %d", n, data.length())
+        t.errorf("short write: %d != %d", n, data.length())
     }
     c.send(0)
 }
@@ -32,9 +32,9 @@ export function test_pipe1(mutable t: &testing::T) {
     concurrently { check_write(t, w, "hello, world" as [byte], c) }
     let (n, err) = r.read(buf)
     if err != nil {
-        t.common.errorf("read: %v", err)
+        t.errorf("read: %v", err)
     } else if n != 12 or buf[0..<12] as string != "hello, world" {
-        t.common.errorf("bad read: got %q", buf[0..<n])
+        t.errorf("bad read: got %q", buf[0..<n])
     }
     c.receive()
     r.close()
@@ -50,7 +50,7 @@ function reader(mutable t: &testing::T, r: Reader, c: Channel<integer>) {
             break
         }
         if err != nil {
-            t.common.errorf("read: %v", err)
+            t.errorf("read: %v", err)
         }
         c.send(n)
     }
@@ -68,14 +68,14 @@ export function test_pipe2(mutable t: &testing::T) {
             let p = buf[0..<5 + i * 10]
             let (n, err) = w.write(p)
             if n != p.length() {
-                t.common.errorf("wrote %d, got %d", p.length(), n)
+                t.errorf("wrote %d, got %d", p.length(), n)
             }
             if err != nil {
-                t.common.errorf("write: %v", err)
+                t.errorf("write: %v", err)
             }
             let nn = c.receive()
             if nn != n {
-                t.common.errorf("wrote %d, read got %d", n, nn)
+                t.errorf("wrote %d, read got %d", n, nn)
             }
             i += 1
         }
@@ -83,7 +83,7 @@ export function test_pipe2(mutable t: &testing::T) {
     w.close()
     let nn = c.receive()
     if nn != 0 {
-        t.common.errorf("final read got %d", nn)
+        t.errorf("final read got %d", nn)
     }
 }
 
@@ -118,7 +118,7 @@ export function test_pipe3(mutable t: &testing::T) {
         while n <= 256 {
             let (nn, err) = r.read(rdat[tot..<tot + n])
             if err != nil and err != eof {
-                t.common.fatalf("read: %v", err)
+                t.fatalf("read: %v", err)
             }
             let mutable expect = n
             if n == 128 {
@@ -126,11 +126,11 @@ export function test_pipe3(mutable t: &testing::T) {
             } else if n == 256 {
                 expect = 0
                 if err != eof {
-                    t.common.fatalf("read at end: %v", err)
+                    t.fatalf("read at end: %v", err)
                 }
             }
             if nn != expect {
-                t.common.fatalf("read %d, expected %d, got %d", n, expect, nn)
+                t.fatalf("read %d, expected %d, got %d", n, expect, nn)
             }
             tot += nn
             n *= 2
@@ -138,23 +138,23 @@ export function test_pipe3(mutable t: &testing::T) {
     }
     let pr = c.receive()
     if pr.n != 128 or pr.err != nil {
-        t.common.fatalf("write 128: %d, %v", pr.n, pr.err)
+        t.fatalf("write 128: %d, %v", pr.n, pr.err)
     }
     if tot != 128 {
-        t.common.fatalf("total read %d != 128", tot)
+        t.fatalf("total read %d != 128", tot)
     }
     {
         let mutable i = 0
         while i < 128 {
             if rdat[i] != i as byte {
-                t.common.fatalf("rdat[%d] = %d", i, rdat[i])
+                t.fatalf("rdat[%d] = %d", i, rdat[i])
             }
             i += 1
         }
     }
 }
 
-interface Closer {
+interface Closer_local {
     function close_with_error(_: Error) -> Error
     function close() -> Error
 }
@@ -178,7 +178,7 @@ let pipe_tests: [PipeTest] = [
     PipeTest { async: false, err: err_short_write, close_with_error: true }
 ]
 
-function delay_close(mutable t: &testing::T, cl: Closer, ch: Channel<integer>, tt: PipeTest) {
+function delay_close(mutable t: &testing::T, cl: Closer_local, ch: Channel<integer>, tt: PipeTest) {
     time::sleep(1 * time::MILLISECOND)
     let mutable err: Error = nil
     if tt.close_with_error {
@@ -187,7 +187,7 @@ function delay_close(mutable t: &testing::T, cl: Closer, ch: Channel<integer>, t
         err = cl.close()
     }
     if err != nil {
-        t.common.errorf("delayClose: %v", err)
+        t.errorf("delayClose: %v", err)
     }
     ch.send(0)
 }
@@ -209,15 +209,15 @@ export function test_pipe_read_close(mutable t: &testing::T) {
             want = eof
         }
         if err != want {
-            t.common.errorf("read from closed pipe: %v want %v", err, want)
+            t.errorf("read from closed pipe: %v want %v", err, want)
         }
         if n != 0 {
-            t.common.errorf("read on closed pipe returned %d", n)
+            t.errorf("read on closed pipe returned %d", n)
         }
         {
             err = r.close()
             if err != nil {
-                t.common.errorf("r.Close: %v", err)
+                t.errorf("r.Close: %v", err)
             }
         }
     }
@@ -231,7 +231,7 @@ export function test_pipe_read_close2(mutable t: &testing::T) {
     let (n, err) = r.read(([byte])::with_length(64))
     c.receive()
     if n != 0 or err != err_closed_pipe {
-        t.common.errorf("read from closed pipe: %v, %v want %v, %v", n, err, 0, err_closed_pipe)
+        t.errorf("read from closed pipe: %v, %v want %v, %v", n, err, 0, err_closed_pipe)
     }
 }
 
@@ -251,15 +251,15 @@ export function test_pipe_write_close(mutable t: &testing::T) {
             expect = err_closed_pipe
         }
         if err != expect {
-            t.common.errorf("write on closed pipe: %v want %v", err, expect)
+            t.errorf("write on closed pipe: %v want %v", err, expect)
         }
         if n != 0 {
-            t.common.errorf("write on closed pipe returned %d", n)
+            t.errorf("write on closed pipe returned %d", n)
         }
         {
             err = w.close()
             if err != nil {
-                t.common.errorf("w.Close: %v", err)
+                t.errorf("w.Close: %v", err)
             }
         }
     }
@@ -273,7 +273,7 @@ export function test_pipe_write_close2(mutable t: &testing::T) {
     let (n, err) = w.write(([byte])::with_length(64))
     c.receive()
     if n != 0 or err != err_closed_pipe {
-        t.common.errorf("write to closed pipe: %v, %v want %v, %v", n, err, 0, err_closed_pipe)
+        t.errorf("write to closed pipe: %v, %v want %v, %v", n, err, 0, err_closed_pipe)
     }
 }
 
@@ -307,7 +307,7 @@ export function test_write_after_writer_close(mutable t: &testing::T) {
     concurrently { function() {
         let (_, err) = w.write("hello" as [byte])
         if err != nil {
-            t.common.errorf("got error: %q; expected none", err)
+            t.errorf("got error: %q; expected none", err)
         }
         w.close()
         (_, write_err) = w.write("world" as [byte])
@@ -317,15 +317,15 @@ export function test_write_after_writer_close(mutable t: &testing::T) {
     let mutable result: string = ""
     let (n, err) = read_full(r, buf)
     if err != nil and err != err_unexpected_eof {
-        t.common.fatalf("got: %q; want: %q", err, err_unexpected_eof)
+        t.fatalf("got: %q; want: %q", err, err_unexpected_eof)
     }
     result = buf[0..<n] as string
     done.receive()
     if result != "hello" {
-        t.common.errorf("got: %q; want: %q", result, "hello")
+        t.errorf("got: %q; want: %q", result, "hello")
     }
     if write_err != err_closed_pipe {
-        t.common.errorf("got: %q; want: %q", write_err, err_closed_pipe)
+        t.errorf("got: %q; want: %q", write_err, err_closed_pipe)
     }
 }
 
@@ -341,14 +341,14 @@ export function test_pipe_close_error(mutable t: &testing::T) {
     {
         let (_, err) = w.write(nil)
         if err != TestError1 {} {
-            t.common.errorf("Write error: got %T, want testError1", err)
+            t.errorf("Write error: got %T, want testError1", err)
         }
     }
     r.close_with_error(TestError2 {})
     {
         let (_, err) = w.write(nil)
         if err != TestError1 {} {
-            t.common.errorf("Write error: got %T, want testError1", err)
+            t.errorf("Write error: got %T, want testError1", err)
         }
     }
     (r, w) = pipe()
@@ -356,14 +356,14 @@ export function test_pipe_close_error(mutable t: &testing::T) {
     {
         let (_, err) = r.read(nil)
         if err != TestError1 {} {
-            t.common.errorf("Read error: got %T, want testError1", err)
+            t.errorf("Read error: got %T, want testError1", err)
         }
     }
     w.close_with_error(TestError2 {})
     {
         let (_, err) = r.read(nil)
         if err != TestError1 {} {
-            t.common.errorf("Read error: got %T, want testError1", err)
+            t.errorf("Read error: got %T, want testError1", err)
         }
     }
 }
@@ -382,7 +382,7 @@ export function test_pipe_concurrent(mutable t: &testing::T) {
                     {
                         let (n, err) = w.write(INPUT as [byte])
                         if n != INPUT.length() or err != nil {
-                            t.common.errorf("Write() = (%d, %v); want (%d, nil)", n, err, INPUT.length())
+                            t.errorf("Write() = (%d, %v); want (%d, nil)", n, err, INPUT.length())
                         }
                     }
                 }() }
@@ -396,7 +396,7 @@ export function test_pipe_concurrent(mutable t: &testing::T) {
                 {
                     let (n, err) = r.read(buf[i..<i + READ_SIZE])
                     if n != READ_SIZE or err != nil {
-                        t.common.errorf("Read() = (%d, %v); want (%d, nil)", n, err, READ_SIZE)
+                        t.errorf("Read() = (%d, %v); want (%d, nil)", n, err, READ_SIZE)
                     }
                 }
                 i += READ_SIZE
@@ -405,7 +405,7 @@ export function test_pipe_concurrent(mutable t: &testing::T) {
         let got = buf as string
         let want = strings::repeat(INPUT, COUNT)
         if got != want {
-            t.common.errorf("got: %q; want: %q", got, want)
+            t.errorf("got: %q; want: %q", got, want)
         }
     })
     t.run("Read", function(mutable t: &testing::T) {
@@ -420,7 +420,7 @@ export function test_pipe_concurrent(mutable t: &testing::T) {
                     {
                         let (n, err) = r.read(buf)
                         if n != READ_SIZE or err != nil {
-                            t.common.errorf("Read() = (%d, %v); want (%d, nil)", n, err, READ_SIZE)
+                            t.errorf("Read() = (%d, %v); want (%d, nil)", n, err, READ_SIZE)
                         }
                     }
                     c.send(buf)
@@ -434,7 +434,7 @@ export function test_pipe_concurrent(mutable t: &testing::T) {
                 {
                     let (n, err) = w.write(INPUT as [byte])
                     if n != INPUT.length() or err != nil {
-                        t.common.errorf("Write() = (%d, %v); want (%d, nil)", n, err, INPUT.length())
+                        t.errorf("Write() = (%d, %v); want (%d, nil)", n, err, INPUT.length())
                     }
                 }
                 i += 1
@@ -452,7 +452,7 @@ export function test_pipe_concurrent(mutable t: &testing::T) {
         let mutable want = bytes::repeat(INPUT as [byte], COUNT)
         want = sort_bytes_in_groups(want, READ_SIZE)
         if got as string != want as string {
-            t.common.errorf("got: %q; want: %q", got, want)
+            t.errorf("got: %q; want: %q", got, want)
         }
     })
 }
@@ -467,9 +467,9 @@ function sort_bytes_in_groups(mutable b: [byte], n: integer) -> [byte] {
     return bytes::join(groups, nil)
 }
 
-let mutable r_sink: &PipeReader = nil
+let mutable r_sink: &PipeReader
 
-let mutable w_sink: &PipeWriter = nil
+let mutable w_sink: &PipeWriter
 
 export function test_pipe_allocations(mutable t: &testing::T) {
     let num_allocs = testing::allocs_per_run(10, function() {
@@ -477,6 +477,6 @@ export function test_pipe_allocations(mutable t: &testing::T) {
     })
     let expected_allocs = 4
     if num_allocs as integer > expected_allocs {
-        t.common.fatalf("too many allocations for io.Pipe() call: %f", num_allocs)
+        t.fatalf("too many allocations for io.Pipe() call: %f", num_allocs)
     }
 }

@@ -8,7 +8,7 @@ module test
 import encoding.binary
 import testing
 
-let gv: [byte; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+let gv = ([byte; 16]) { 0, 1, 2, 3, 4, 5, 6, 7, 8 }
 
 //go:noinline
 function read_global_unaligned() -> uint64 {
@@ -20,7 +20,7 @@ export function test_unaligned_global(mutable t: &testing::T) {
         let got = read_global_unaligned()
         let want = 0x0807060504030201 as uint64
         if got != want {
-            t.common.errorf("read global %x, want %x", got, want)
+            t.errorf("read global %x, want %x", got, want)
         }
     }
 }
@@ -32,7 +32,7 @@ export function test_spill_of_extended_endian_loads(mutable t: &testing::T) {
         {
             let got = test.fn(b)
             if got != test.want {
-                t.common.errorf("got %x, want %x", got, test.want)
+                t.errorf("got %x, want %x", got, test.want)
             }
         }
     }
@@ -153,14 +153,14 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t32.big_endian_load()
         let want = ((1 << 32) + 2) as uint64
         if got != want {
-            t.common.errorf("T32.bigEndianLoad got %x want %x\n", got, want)
+            t.errorf("T32.bigEndianLoad got %x want %x\n", got, want)
         }
     }
     {
         let got = t32.little_endian_load()
         let want = (1 + (2 << 32)) as uint64
         if got != want {
-            t.common.errorf("T32.littleEndianLoad got %x want %x\n", got, want)
+            t.errorf("T32.littleEndianLoad got %x want %x\n", got, want)
         }
     }
     let mutable t16 = T16 { a: 1, b: 2 }
@@ -168,14 +168,14 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t16.big_endian_load()
         let want = ((1 << 16) + 2) as uint32
         if got != want {
-            t.common.errorf("T16.bigEndianLoad got %x want %x\n", got, want)
+            t.errorf("T16.bigEndianLoad got %x want %x\n", got, want)
         }
     }
     {
         let got = t16.little_endian_load()
         let want = (1 + (2 << 16)) as uint32
         if got != want {
-            t.common.errorf("T16.littleEndianLoad got %x want %x\n", got, want)
+            t.errorf("T16.littleEndianLoad got %x want %x\n", got, want)
         }
     }
     let mutable t8 = T8 { a: 1, b: 2 }
@@ -183,14 +183,14 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t8.big_endian_load()
         let want = ((1 << 8) + 2) as uint16
         if got != want {
-            t.common.errorf("T8.bigEndianLoad got %x want %x\n", got, want)
+            t.errorf("T8.bigEndianLoad got %x want %x\n", got, want)
         }
     }
     {
         let got = t8.little_endian_load()
         let want = (1 + (2 << 8)) as uint16
         if got != want {
-            t.common.errorf("T8.littleEndianLoad got %x want %x\n", got, want)
+            t.errorf("T8.littleEndianLoad got %x want %x\n", got, want)
         }
     }
     t32.big_endian_store((1 << 32) + 2)
@@ -198,7 +198,7 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t32
         let want = T32 { a: 1, b: 2 }
         if got != want {
-            t.common.errorf("T32.bigEndianStore got %x want %x\n", got, want)
+            t.errorf("T32.bigEndianStore got %x want %x\n", got, want)
         }
     }
     t32.little_endian_store((1 << 32) + 2)
@@ -206,7 +206,7 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t32
         let want = T32 { a: 2, b: 1 }
         if got != want {
-            t.common.errorf("T32.littleEndianStore got %x want %x\n", got, want)
+            t.errorf("T32.littleEndianStore got %x want %x\n", got, want)
         }
     }
     t16.big_endian_store((1 << 16) + 2)
@@ -214,7 +214,7 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t16
         let want = T16 { a: 1, b: 2 }
         if got != want {
-            t.common.errorf("T16.bigEndianStore got %x want %x\n", got, want)
+            t.errorf("T16.bigEndianStore got %x want %x\n", got, want)
         }
     }
     t16.little_endian_store((1 << 16) + 2)
@@ -222,7 +222,7 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t16
         let want = T16 { a: 2, b: 1 }
         if got != want {
-            t.common.errorf("T16.littleEndianStore got %x want %x\n", got, want)
+            t.errorf("T16.littleEndianStore got %x want %x\n", got, want)
         }
     }
     t8.big_endian_store((1 << 8) + 2)
@@ -230,7 +230,7 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t8
         let want = T8 { a: 1, b: 2 }
         if got != want {
-            t.common.errorf("T8.bigEndianStore got %x want %x\n", got, want)
+            t.errorf("T8.bigEndianStore got %x want %x\n", got, want)
         }
     }
     t8.little_endian_store((1 << 8) + 2)
@@ -238,7 +238,7 @@ export function test_issue64468(mutable t: &testing::T) {
         let got = t8
         let want = T8 { a: 2, b: 1 }
         if got != want {
-            t.common.errorf("T8.littleEndianStore got %x want %x\n", got, want)
+            t.errorf("T8.littleEndianStore got %x want %x\n", got, want)
         }
     }
 }

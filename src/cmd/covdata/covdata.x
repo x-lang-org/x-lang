@@ -15,25 +15,25 @@ import runtime
 import runtime.pprof
 import strings
 
-let verbflag = flag::int("v", 0, "Verbose trace output level")
+let verbflag = flag::int_val("v", 0, "Verbose trace output level")
 
-let hflag = flag::bool("h", false, "Panic on fatal errors (for stack trace)")
+let hflag = flag::bool_val("h", false, "Panic on fatal errors (for stack trace)")
 
-let hwflag = flag::bool("hw", false, "Panic on warnings (for stack trace)")
+let hwflag = flag::bool_val("hw", false, "Panic on warnings (for stack trace)")
 
-let indirsflag = flag::string("i", "", "Input dirs to examine (comma separated)")
+let indirsflag = flag::string_val("i", "", "Input dirs to examine (comma separated)")
 
-let pkgpatflag = flag::string("pkg", "", "Restrict output to package(s) matching specified package pattern.")
+let pkgpatflag = flag::string_val("pkg", "", "Restrict output to package(s) matching specified package pattern.")
 
-let cpuprofileflag = flag::string("cpuprofile", "", "Write CPU profile to specified file")
+let cpuprofileflag = flag::string_val("cpuprofile", "", "Write CPU profile to specified file")
 
-let memprofileflag = flag::string("memprofile", "", "Write memory profile to specified file")
+let memprofileflag = flag::string_val("memprofile", "", "Write memory profile to specified file")
 
-let memprofilerateflag = flag::int("memprofilerate", 0, "Set memprofile sampling rate to value")
+let memprofilerateflag = flag::int_val("memprofilerate", 0, "Set memprofile sampling rate to value")
 
-let mutable matchpkg: (string) -> boolean = nil
+let mutable matchpkg: (string) -> boolean
 
-let mutable at_exit_funcs: [() -> unit] = nil
+let mutable at_exit_funcs: [() -> unit]
 
 function at_exit(f: () -> unit) {
     at_exit_funcs = at_exit_funcs.appending(f)
@@ -159,7 +159,7 @@ function main() {
     }
     if *pkgpatflag != "" {
         let pats = strings::split(*pkgpatflag, ",")
-        let mutable matchers = []
+        let mutable matchers: [(string) -> boolean] = []
         for p in pats {
             if p == "" {
                 continue

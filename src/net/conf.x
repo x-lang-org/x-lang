@@ -33,7 +33,7 @@ const MDNS_ASSUME_EXISTS: MdnsTest = 1
 
 const MDNS_ASSUME_DOES_NOT_EXIST: MdnsTest = 2
 
-let mutable conf_once = sync::Once {}
+let mutable conf_once: sync::Once
 
 let mutable conf_val = &Conf { goos: runtime::GOOS }
 
@@ -140,7 +140,7 @@ function (c: &Conf).must_use_go_resolver(mutable r: &Resolver) -> boolean {
             return false
         }
     }
-    return c.net_go or r.prefer_go()
+    return c.net_go or r.prefer_go_inner()
 }
 
 // Conf.addr_lookup_order determines which strategy to use to resolve addresses.

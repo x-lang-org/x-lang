@@ -55,18 +55,18 @@ export function test_parse_range(mutable t: &testing::T) {
         let r = test.r
         let (ranges, err) = parse_range(test.s, test.length)
         if err != nil and r != nil {
-            t.common.errorf("parseRange(%q) returned error %q", test.s, err)
+            t.errorf("parseRange(%q) returned error %q", test.s, err)
         }
         if ranges.length() != r.length() {
-            t.common.errorf("len(parseRange(%q)) = %d, want %d", test.s, ranges.length(), r.length())
+            t.errorf("len(parseRange(%q)) = %d, want %d", test.s, ranges.length(), r.length())
             continue
         }
         for i in 0..<r.length() {
             if ranges[i].start != r[i].start {
-                t.common.errorf("parseRange(%q)[%d].start = %d, want %d", test.s, i, ranges[i].start, r[i].start)
+                t.errorf("parseRange(%q)[%d].start = %d, want %d", test.s, i, ranges[i].start, r[i].start)
             }
             if ranges[i].length != r[i].length {
-                t.common.errorf("parseRange(%q)[%d].length = %d, want %d", test.s, i, ranges[i].length, r[i].length)
+                t.errorf("parseRange(%q)[%d].length = %d, want %d", test.s, i, ranges[i].length, r[i].length)
             }
         }
     }
@@ -126,20 +126,20 @@ export function test_parse_range_limit(mutable t: &testing::T) {
             let range_header = "bytes=" + strings::repeat("0-0,", tc.num_ranges - 1) + "0-0"
             let (ranges, err) = parse_range(range_header, 10_000_000)
             if err != nil {
-                t.common.fatalf("parseRange(%q): %v", range_header, err)
+                t.fatalf("parseRange(%q): %v", range_header, err)
             }
             {
                 let got = ranges.length()
                 if got != tc.want {
-                    t.common.errorf("len(ranges) = %v, want %v", got, tc.want)
+                    t.errorf("len(ranges) = %v, want %v", got, tc.want)
                 }
             }
             metrics::read(m[..])
             let after = m[0].value.uint64()
             if tc.want_non_def and after <= before {
-                t.common.errorf("metric did not increment: before=%d, after=%d", before, after)
+                t.errorf("metric did not increment: before=%d, after=%d", before, after)
             } else if not tc.want_non_def and after != before {
-                t.common.errorf("metric unexpectedly incremented: before=%d, after=%d", before, after)
+                t.errorf("metric unexpectedly incremented: before=%d, after=%d", before, after)
             }
         })
     }

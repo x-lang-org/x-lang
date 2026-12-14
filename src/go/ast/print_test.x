@@ -19,10 +19,10 @@ let tests: [struct { x: any, s: string }] = [
     struct { x: any, s: string } { x: { "a": 1 }, s: "0  map[string]int (len = 1) {\n\t\t1  .  \"a\": 1\n\t\t2  }" },
     struct { x: any, s: string } { x: &integer::zero(), s: "0  *0" },
     struct { x: any, s: string } { x: ([integer; 0])::zero(), s: "0  [0]int {}" },
-    struct { x: any, s: string } { x: [1, 2, 3], s: "0  [3]int {\n\t\t1  .  0: 1\n\t\t2  .  1: 2\n\t\t3  .  2: 3\n\t\t4  }" },
-    struct { x: any, s: string } { x: [42], s: "0  [1]int {\n\t\t1  .  0: 42\n\t\t2  }" },
-    struct { x: any, s: string } { x: [], s: "0  []int (len = 0) {}" },
-    struct { x: any, s: string } { x: [1, 2, 3], s: "0  []int (len = 3) {\n\t\t1  .  0: 1\n\t\t2  .  1: 2\n\t\t3  .  2: 3\n\t\t4  }" },
+    struct { x: any, s: string } { x: ([integer; 3]) { 1, 2, 3 }, s: "0  [3]int {\n\t\t1  .  0: 1\n\t\t2  .  1: 2\n\t\t3  .  2: 3\n\t\t4  }" },
+    struct { x: any, s: string } { x: ([integer; 1]) { 42 }, s: "0  [1]int {\n\t\t1  .  0: 42\n\t\t2  }" },
+    struct { x: any, s: string } { x: nil as [integer], s: "0  []int (len = 0) {}" },
+    struct { x: any, s: string } { x: ([integer]) { 1, 2, 3 }, s: "0  []int (len = 3) {\n\t\t1  .  0: 1\n\t\t2  .  1: 2\n\t\t3  .  2: 3\n\t\t4  }" },
     struct { x: any, s: string } { x: struct {}, s: "0  struct {} {}" },
     struct { x: any, s: string } { x: struct { x: integer } { x: 0o07 }, s: "0  struct { x int } {}" },
     struct { x: any, s: string } { x: struct { export x: integer, y: integer } { x: 42, y: 991 }, s: "0  struct { X int; y int } {\n\t\t1  .  X: 42\n\t\t2  }" },
@@ -51,14 +51,14 @@ export function test_print(mutable t: &testing::T) {
         {
             let err = fprint(&buf, nil, test.x, nil)
             if err != nil {
-                t.common.errorf("Fprint failed: %s", err)
+                t.errorf("Fprint failed: %s", err)
             }
         }
         {
             let s = trim(buf.string())
             let ts = trim(test.s)
             if s != ts {
-                t.common.errorf("got:\n%s\nexpected:\n%s\n", s, ts)
+                t.errorf("got:\n%s\nexpected:\n%s\n", s, ts)
             }
         }
     }

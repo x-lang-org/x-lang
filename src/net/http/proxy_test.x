@@ -37,7 +37,7 @@ export function test_cache_keys(mutable t: &testing::T) {
         if tt.proxy != "" {
             let (u, err) = url::parse(tt.proxy)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             proxy = u
         }
@@ -45,7 +45,7 @@ export function test_cache_keys(mutable t: &testing::T) {
         {
             let got = cm.key().string()
             if got != tt.key {
-                t.common.fatalf("{%q, %q, %q} cache key = %q; want %q", tt.proxy, tt.scheme, tt.addr, got, tt.key)
+                t.fatalf("{%q, %q, %q} cache key = %q; want %q", tt.proxy, tt.scheme, tt.addr, got, tt.key)
             }
         }
     }
@@ -66,7 +66,7 @@ export function test_proxy_auth_keys(mutable t: &testing::T) {
         if tt.proxy != "" {
             let (u, err) = url::parse(tt.proxy)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             proxy = u
         }
@@ -74,7 +74,7 @@ export function test_proxy_auth_keys(mutable t: &testing::T) {
         {
             let got = cm.proxy_auth()
             if got != tt.key {
-                t.common.fatalf("{%q} proxyAuth key = %q; want %q", tt.proxy, got, tt.key)
+                t.fatalf("{%q} proxyAuth key = %q; want %q", tt.proxy, got, tt.key)
             }
         }
     }

@@ -128,7 +128,7 @@ export struct Dialer {
     mptcp_status: MptcpStatusDial,
 }
 
-function (d: &Dialer).dual_stack() -> boolean {
+function (d: &Dialer).dual_stack_inner() -> boolean {
     return d.fallback_delay >= 0
 }
 
@@ -142,12 +142,12 @@ function min_nonzero_time(a: time::Time, b: time::Time) -> time::Time {
     return b
 }
 
-// Dialer.deadline returns the earliest of:
+// Dialer.deadline_inner returns the earliest of:
 // - now+Timeout
 // - d.Deadline
 // - the context's deadline
 // Or zero, if none of Timeout, Deadline, or context's deadline is set.
-function (d: &Dialer).deadline(ctx: context::Context, now: time::Time) -> time::Time {
+function (d: &Dialer).deadline_inner(ctx: context::Context, now: time::Time) -> time::Time {
     let mutable earliest = time::Time {}
     if d.timeout != 0 {
         earliest = now.add(d.timeout)
@@ -161,7 +161,7 @@ function (d: &Dialer).deadline(ctx: context::Context, now: time::Time) -> time::
     return min_nonzero_time(earliest, d.deadline)
 }
 
-function (d: &Dialer).resolver() -> &Resolver {
+function (d: &Dialer).resolver_inner() -> &Resolver {
     if d.resolver != nil {
         return d.resolver
     }
@@ -191,7 +191,7 @@ function partial_deadline(now: time::Time, deadline: time::Time, addrs_remaining
     return (now.add(timeout), nil)
 }
 
-function (d: &Dialer).fallback_delay() -> time::Duration {
+function (d: &Dialer).fallback_delay_inner() -> time::Duration {
     if d.fallback_delay > 0 {
         return d.fallback_delay
     } else {
@@ -414,24 +414,24 @@ export function (self_recv: &SysDialer).set_multipath_tcp(use: boolean) {
     self_recv.dialer.set_multipath_tcp(use)
 }
 
-function (self_recv: &SysDialer).deadline(ctx: context::Context, now: time::Time) -> time::Time {
-    return self_recv.dialer.deadline(ctx, now)
+function (self_recv: &SysDialer).deadline_inner(ctx: context::Context, now: time::Time) -> time::Time {
+    return self_recv.dialer.deadline_inner(ctx, now)
 }
 
 function (self_recv: &SysDialer).dial_ctx(ctx: context::Context) -> (context::Context, context::CancelFunc) {
     return self_recv.dialer.dial_ctx(ctx)
 }
 
-function (self_recv: &SysDialer).dual_stack() -> boolean {
-    return self_recv.dialer.dual_stack()
+function (self_recv: &SysDialer).dual_stack_inner() -> boolean {
+    return self_recv.dialer.dual_stack_inner()
 }
 
-function (self_recv: &SysDialer).fallback_delay() -> time::Duration {
-    return self_recv.dialer.fallback_delay()
+function (self_recv: &SysDialer).fallback_delay_inner() -> time::Duration {
+    return self_recv.dialer.fallback_delay_inner()
 }
 
-function (self_recv: &SysDialer).resolver() -> &Resolver {
-    return self_recv.dialer.resolver()
+function (self_recv: &SysDialer).resolver_inner() -> &Resolver {
+    return self_recv.dialer.resolver_inner()
 }
 
 // Dialer.dial connects to the address on the named network.
@@ -472,14 +472,14 @@ export function (mutable d: &Dialer).dial_context(mutable ctx: context::Context,
             resolve_ctx = context::with_value(resolve_ctx, nettrace::TraceKey {}, &shadow)
         }
     }
-    let (addrs, err) = d.resolver().resolve_addr_list(resolve_ctx, "dial", network, address, d.local_addr)
+    let (addrs, err) = d.resolver_inner().resolve_addr_list(resolve_ctx, "dial", network, address, d.local_addr)
     if err != nil {
         return (nil, &OpError { op: "dial", net: network, source: nil, addr: nil, err: err })
     }
     let mutable sd = &SysDialer { dialer: *d, network: network, address: address }
     let mutable primaries: AddrList = nil
     let mutable fallbacks: AddrList = nil
-    if d.dual_stack() and network == "tcp" {
+    if d.dual_stack_inner() and network == "tcp" {
         (primaries, fallbacks) = addrs.partition(is_i_pv4)
     } else {
         primaries = addrs
@@ -491,7 +491,7 @@ function (mutable d: &Dialer).dial_ctx(mutable ctx: context::Context) -> (contex
     if ctx == nil {
         panic("nil context")
     }
-    let deadline = d.deadline(ctx, time::now())
+    let deadline = d.deadline_inner(ctx, time::now())
     let mutable cancel1: context::CancelFunc = nil
     let mutable cancel2: context::CancelFunc = nil
     if not deadline.is_zero() {
@@ -646,7 +646,7 @@ function (mutable sd: &SysDialer).dial_parallel(ctx: context::Context, primaries
     let (primary_ctx, primary_cancel) = context::with_cancel(ctx)
     defer primary_cancel()
     concurrently { start_racer(primary_ctx, true) }
-    let mutable fallback_timer = time::new_timer(sd.dialer.fallback_delay())
+    let mutable fallback_timer = time::new_timer(sd.dialer.fallback_delay_inner())
     defer fallback_timer.stop()
     loop {
         wait race {
@@ -691,16 +691,16 @@ function (mutable sd: &SysDialer).dial_serial(ctx: context::Context, ras: AddrLi
         {
             let (deadline, has_deadline) = ctx.deadline()
             if has_deadline {
-                let (partial_deadline, err) = partial_deadline(time::now(), deadline, ras.length() - i)
+                let (partial_deadline_1, err) = partial_deadline(time::now(), deadline, ras.length() - i)
                 if err != nil {
                     if first_err == nil {
                         first_err = &OpError { op: "dial", net: sd.network, source: sd.dialer.local_addr, addr: ra, err: err }
                     }
                     break
                 }
-                if partial_deadline.before(deadline) {
+                if partial_deadline_1.before(deadline) {
                     let mutable cancel: context::CancelFunc = nil
-                    (dial_ctx, cancel) = context::with_deadline(ctx, partial_deadline)
+                    (dial_ctx, cancel) = context::with_deadline(ctx, partial_deadline_1)
                     defer cancel()
                 }
             }
@@ -737,35 +737,38 @@ function (mutable sd: &SysDialer).dial_single(ctx: context::Context, ra: Addr) -
         }
     }
     let la = sd.dialer.local_addr
-    when ra is {
-        &TCPAddr as ra => {
-            let (la, _) = try_as<&TCPAddr>(la)
-            if sd.dialer.multipath_tcp() {
-                (c, err) = sd.dial_mptcp(ctx, la, ra)
-            } else {
-                (c, err) = sd.dial_tcp(ctx, la, ra)
+    {
+        let ra = ra
+        when ra is {
+            &TCPAddr as ra => {
+                let (la, _) = try_as<&TCPAddr>(la)
+                if sd.dialer.multipath_tcp() {
+                    (c, err) = sd.dial_mptcp(ctx, la, ra)
+                } else {
+                    (c, err) = sd.dial_tcp(ctx, la, ra)
+                }
             }
-        }
-        &UDPAddr as ra => {
-            let (la, _) = try_as<&UDPAddr>(la)
-            (c, err) = sd.dial_udp(ctx, la, ra)
-        }
-        &IPAddr as ra => {
-            let (la, _) = try_as<&IPAddr>(la)
-            (c, err) = sd.dial_ip(ctx, la, ra)
-        }
-        &UnixAddr as ra => {
-            let (la, _) = try_as<&UnixAddr>(la)
-            (c, err) = sd.dial_unix(ctx, la, ra)
-        }
-        _ => {
-            return (nil, &OpError {
-                op: "dial",
-                net: sd.network,
-                source: la,
-                addr: ra,
-                err: &AddrError { err: "unexpected address type", addr: sd.address },
-            })
+            &UDPAddr as ra => {
+                let (la, _) = try_as<&UDPAddr>(la)
+                (c, err) = sd.dial_udp(ctx, la, ra)
+            }
+            &IPAddr as ra => {
+                let (la, _) = try_as<&IPAddr>(la)
+                (c, err) = sd.dial_ip(ctx, la, ra)
+            }
+            &UnixAddr as ra => {
+                let (la, _) = try_as<&UnixAddr>(la)
+                (c, err) = sd.dial_unix(ctx, la, ra)
+            }
+            _ => {
+                return (nil, &OpError {
+                    op: "dial",
+                    net: sd.network,
+                    source: la,
+                    addr: ra,
+                    err: &AddrError { err: "unexpected address type", addr: sd.address },
+                })
+            }
         }
     }
     if err != nil {
@@ -811,25 +814,28 @@ export function (lc: &ListenConfig).listen(ctx: context::Context, network: strin
     let mutable sl = &SysListener { listen_config: *lc, network: network, address: address }
     let mutable l: Listener = nil
     let la = addrs.first(is_i_pv4)
-    when la is {
-        &TCPAddr as la => {
-            if sl.listen_config.multipath_tcp() {
-                (l, err) = sl.listen_mptcp(ctx, la)
-            } else {
-                (l, err) = sl.listen_tcp(ctx, la)
+    {
+        let la = la
+        when la is {
+            &TCPAddr as la => {
+                if sl.listen_config.multipath_tcp() {
+                    (l, err) = sl.listen_mptcp(ctx, la)
+                } else {
+                    (l, err) = sl.listen_tcp(ctx, la)
+                }
             }
-        }
-        &UnixAddr as la => {
-            (l, err) = sl.listen_unix(ctx, la)
-        }
-        _ => {
-            return (nil, &OpError {
-                op: "listen",
-                net: sl.network,
-                source: nil,
-                addr: la,
-                err: &AddrError { err: "unexpected address type", addr: address },
-            })
+            &UnixAddr as la => {
+                (l, err) = sl.listen_unix(ctx, la)
+            }
+            _ => {
+                return (nil, &OpError {
+                    op: "listen",
+                    net: sl.network,
+                    source: nil,
+                    addr: la,
+                    err: &AddrError { err: "unexpected address type", addr: address },
+                })
+            }
         }
     }
     if err != nil {
@@ -851,24 +857,27 @@ export function (lc: &ListenConfig).listen_packet(ctx: context::Context, network
     let mutable sl = &SysListener { listen_config: *lc, network: network, address: address }
     let mutable c: PacketConn = nil
     let la = addrs.first(is_i_pv4)
-    when la is {
-        &UDPAddr as la => {
-            (c, err) = sl.listen_udp(ctx, la)
-        }
-        &IPAddr as la => {
-            (c, err) = sl.listen_ip(ctx, la)
-        }
-        &UnixAddr as la => {
-            (c, err) = sl.listen_unixgram(ctx, la)
-        }
-        _ => {
-            return (nil, &OpError {
-                op: "listen",
-                net: sl.network,
-                source: nil,
-                addr: la,
-                err: &AddrError { err: "unexpected address type", addr: address },
-            })
+    {
+        let la = la
+        when la is {
+            &UDPAddr as la => {
+                (c, err) = sl.listen_udp(ctx, la)
+            }
+            &IPAddr as la => {
+                (c, err) = sl.listen_ip(ctx, la)
+            }
+            &UnixAddr as la => {
+                (c, err) = sl.listen_unixgram(ctx, la)
+            }
+            _ => {
+                return (nil, &OpError {
+                    op: "listen",
+                    net: sl.network,
+                    source: nil,
+                    addr: la,
+                    err: &AddrError { err: "unexpected address type", addr: address },
+                })
+            }
         }
     }
     if err != nil {

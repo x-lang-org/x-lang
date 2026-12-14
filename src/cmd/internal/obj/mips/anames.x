@@ -3,8 +3,6 @@
 // Translated from go1.27.5 src/cmd/internal/obj/mips/anames.go
 module mips
 
-import cmd.internal.obj
-
 export let anames = [
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "ABSD", "ABSF", "ABSW", "ADD",
     "ADDD", "ADDF", "ADDU", "ADDW", "AND", "BEQ", "BFPF", "BFPT", "BGEZ", "BGEZAL", "BGTZ",

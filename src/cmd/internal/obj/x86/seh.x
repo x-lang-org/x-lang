@@ -54,7 +54,7 @@ function populate_seh(mutable ctxt: &obj::Link, mutable s: &obj::LSym) -> &obj::
                 pushbp = p
                 break
             }
-            if p.pos.lico.xlogue() == src::POS_PROLOGUE_END {
+            if p.pos.xlogue() == src::POS_PROLOGUE_END {
                 break
             }
             p = p.link

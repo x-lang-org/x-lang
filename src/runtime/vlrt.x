@@ -79,6 +79,7 @@ function uint64tofloat32(y: uint64) -> float32 {
     return (top as float32) * (1 << 46) + (mid as float32) * (1 << 23)
 }
 
+//go:linkname d2v runtime._d2v
 function d2v(mutable y: &uint64, mutable d: float) {
     let x = *((&d) as unsafe::Pointer as &uint64)
     let xhi = (((x >> 32) as uint32) & 0xfffff) | 0x100000
@@ -194,9 +195,11 @@ function int64mod(mutable n: int64, mutable d: int64) -> int64 {
     return r
 }
 
+//go:linkname mul64by32 runtime._mul64by32
 //go:noescape
 extern function mul64by32(lo64: &uint64, a: uint64, b: uint32) -> uint32
 
+//go:linkname div64by32 runtime._div64by32
 //go:noescape
 extern function div64by32(a: uint64, b: uint32, r: &uint32) -> uint32
 
@@ -262,6 +265,8 @@ function slowdodiv(mutable n: uint64, mutable d: uint64) -> (uint64, uint64) {
     return (q, n)
 }
 
+//go:linkname control_word64 runtime.controlWord64
 let control_word64: uint16 = 0x3f + (2 << 8) + (0 << 10)
 
+//go:linkname control_word64trunc runtime.controlWord64trunc
 let control_word64trunc: uint16 = 0x3f + (2 << 8) + (3 << 10)

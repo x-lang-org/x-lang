@@ -75,16 +75,16 @@ function compare_status(filter: string, expect: string) -> Error {
 // should be mirrored here.
 function test1435(mutable t: &testing::T) {
     if syscall::getuid() != 0 {
-        t.common.skip("skipping root only test")
+        t.skip("skipping root only test")
     }
     if testing::short() and testenv::builder() != "" and os::getenv("USER") == "swarming" {
-        t.common.skip("skipping root only test on a non-root builder")
+        t.skip("skipping root only test on a non-root builder")
     }
     if runtime::GOOS == "linux" {
         {
             let (_, err) = os::stat("/etc/alpine-release")
             if err == nil {
-                t.common.skip("skipping failing test on alpine - go.dev/issue/19938")
+                t.skip("skipping failing test on alpine - go.dev/issue/19938")
             }
         }
     }
@@ -244,14 +244,14 @@ function test1435(mutable t: &testing::T) {
         {
             let err = v.fn()
             if err != nil {
-                t.common.errorf("[%d] %q failed: %v", i, v.call, err)
+                t.errorf("[%d] %q failed: %v", i, v.call, err)
                 continue
             }
         }
         {
             let err = compare_status(v.filter, v.expect)
             if err != nil {
-                t.common.errorf("[%d] %q comparison: %v", i, v.call, err)
+                t.errorf("[%d] %q comparison: %v", i, v.call, err)
             }
         }
     }

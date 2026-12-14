@@ -42,9 +42,9 @@ const DEBUG_TRACE_SCORING = 64
 // setResults so that the analyzer can transfer its results into the
 // final properties object.
 interface PropAnalyzer {
-    function node_visit_pre(n: ir::Node)
-    function node_visit_post(n: ir::Node)
-    function set_results(func_props: &FuncProps)
+    private function node_visit_pre(n: ir::Node)
+    private function node_visit_post(n: ir::Node)
+    private function set_results(func_props: &FuncProps)
 }
 
 // FnInlHeur contains inline heuristics state information about a
@@ -202,8 +202,8 @@ function props_for_func(fn: &ir::Func) -> &FuncProps {
 }
 
 function fn_file_line(mutable fn: &ir::Func) -> (string, uint) {
-    let p = base::ctxt.innermost_pos(fn.mini_node.pos())
-    return (filepath::base(p.filename()), p.lico.line())
+    let p = base::ctxt.innermost_pos(fn.pos())
+    return (filepath::base(p.filename()), p.line())
 }
 
 export function enabled() -> boolean {
@@ -363,4 +363,4 @@ const CS_DELIMITER = "<endcallsites>"
 
 // dump_buffer stores up function properties dumps when
 // "-d=dumpinlfuncprops=..." is in effect.
-let mutable dump_buffer: {&ir::Func: FnInlHeur} = nil
+let mutable dump_buffer: {&ir::Func: FnInlHeur}

@@ -23,7 +23,7 @@ import internal.trace.traceviewer.format
 export function test_json_trace_handler(mutable t: &testing::T) {
     let (test_paths, err) = filepath::glob("./testdata/*.test")
     if err != nil {
-        t.common.fatalf("discovering tests: %v", err)
+        t.fatalf("discovering tests: %v", err)
     }
     for test_path in test_paths {
         t.run(filepath::base(test_path), function(t: &testing::T) {
@@ -43,11 +43,11 @@ export function test_json_trace_handler(mutable t: &testing::T) {
 function check_syscalls(mutable t: &testing::T, mutable data: format::Data) {
     data = filter_viewer_trace(data, filter_event_name("syscall"), filter_stack_root_func("main.blockingSyscall"))
     if data.events.length() <= 1 {
-        t.common.errorf("got %d events, want > 1", data.events.length())
+        t.errorf("got %d events, want > 1", data.events.length())
     }
     data = filter_viewer_trace(data, filter_blocked("yes"))
     if data.events.length() != 1 {
-        t.common.errorf("got %d events, want 1", data.events.length())
+        t.errorf("got %d events, want 1", data.events.length())
     }
 }
 
@@ -134,13 +134,13 @@ function check_proc_start_stop(mutable t: &testing::T, data: format::Data) {
     for e in data.events {
         if e.name == "proc start" {
             if proc_started[e.tid] == true {
-                t.common.errorf("proc started twice: %d", e.tid)
+                t.errorf("proc started twice: %d", e.tid)
             }
             proc_started[e.tid] = true
         }
         if e.name == "proc stop" {
             if proc_started[e.tid] == false {
-                t.common.errorf("proc stopped twice: %d", e.tid)
+                t.errorf("proc stopped twice: %d", e.tid)
             }
             proc_started[e.tid] = false
         }
@@ -149,7 +149,7 @@ function check_proc_start_stop(mutable t: &testing::T, data: format::Data) {
         let got = proc_started.length()
         let want = 8
         if got != want {
-            t.common.errorf("wrong number of procs started/stopped got=%d want=%d", got, want)
+            t.errorf("wrong number of procs started/stopped got=%d want=%d", got, want)
         }
     }
 }
@@ -164,10 +164,10 @@ function check_network_unblock(mutable t: &testing::T, data: format::Data) {
         }
     }
     if net_block_ev == nil {
-        t.common.error("failed to find a network unblock")
+        t.error("failed to find a network unblock")
     }
     if count == 0 {
-        t.common.errorf("found zero network block events, want at least one")
+        t.errorf("found zero network block events, want at least one")
     }
 }
 
@@ -175,16 +175,16 @@ function check_execution_times(mutable t: &testing::T, data: format::Data) {
     let cpu10 = sum_execution_time(filter_viewer_trace(data, filter_go_routine_name("main.cpu10")))
     let cpu20 = sum_execution_time(filter_viewer_trace(data, filter_go_routine_name("main.cpu20")))
     if cpu10 <= 0 or cpu20 <= 0 or cpu10 >= cpu20 {
-        t.common.errorf("bad execution times: cpu10=%v, cpu20=%v", cpu10, cpu20)
+        t.errorf("bad execution times: cpu10=%v, cpu20=%v", cpu10, cpu20)
     }
 }
 
 function check_meta_names_emitted(mutable t: &testing::T, data: format::Data, category: string, want: [string]) {
-    t.common.helper()
+    t.helper()
     let names = meta_event_name_args(category, data)
     for want_name in want {
         if not slices::contains(names, want_name) {
-            t.common.errorf("%s: names=%v, want %q", category, names, want_name)
+            t.errorf("%s: names=%v, want %q", category, names, want_name)
         }
     }
 }
@@ -212,10 +212,10 @@ function check_plausible_heap_metrics(mutable t: &testing::T, data: format::Data
         }
     }
     if not non_zero_allocated {
-        t.common.errorf("nonZeroAllocated=%v, want true", non_zero_allocated)
+        t.errorf("nonZeroAllocated=%v, want true", non_zero_allocated)
     }
     if not non_zero_next_gc {
-        t.common.errorf("nonZeroNextGC=%v, want true", non_zero_next_gc)
+        t.errorf("nonZeroNextGC=%v, want true", non_zero_next_gc)
     }
 }
 
@@ -241,7 +241,7 @@ function record_json_trace_handler_response(mutable t: &testing::T, parsed: &Par
     {
         let err = json::unmarshal(recorder.body.bytes(), &data)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     return data
@@ -256,21 +256,21 @@ function sum_execution_time(data: format::Data) -> time::Duration {
 }
 
 function get_test_trace(mutable t: &testing::T, test_path: string) -> &ParsedTrace {
-    t.common.helper()
+    t.helper()
     let (f, mutable err) = os::open(test_path)
     if err != nil {
-        t.common.fatalf("failed to open test %s: %v", test_path, err)
+        t.fatalf("failed to open test %s: %v", test_path, err)
     }
     let mutable r: &raw::TextReader = nil
     (r, err) = raw::new_text_reader(f)
     if err != nil {
-        t.common.fatalf("failed to read test %s: %v", test_path, err)
+        t.fatalf("failed to read test %s: %v", test_path, err)
     }
     let mutable trace = bytes::Buffer {}
     let mutable w: &raw::Writer = nil
     (w, err) = raw::new_writer(&trace, r.version())
     if err != nil {
-        t.common.fatalf("failed to write out test %s: %v", test_path, err)
+        t.fatalf("failed to write out test %s: %v", test_path, err)
     }
     loop {
         let (ev, err) = r.read_event()
@@ -278,19 +278,19 @@ function get_test_trace(mutable t: &testing::T, test_path: string) -> &ParsedTra
             break
         }
         if err != nil {
-            t.common.fatalf("failed to read test %s: %v", test_path, err)
+            t.fatalf("failed to read test %s: %v", test_path, err)
         }
         {
             let err = w.write_event(ev)
             if err != nil {
-                t.common.fatalf("failed to write out test %s: %v", test_path, err)
+                t.fatalf("failed to write out test %s: %v", test_path, err)
             }
         }
     }
     let mutable parsed: &ParsedTrace = nil
     (parsed, err) = parse_trace(&trace, trace.len() as int64)
     if err != nil {
-        t.common.fatalf("failed to parse trace: %v", err)
+        t.fatalf("failed to parse trace: %v", err)
     }
     return parsed
 }

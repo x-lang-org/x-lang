@@ -61,7 +61,7 @@ export struct SyntacticError {
 // It takes a where that specifies how the JSON pointer is derived.
 // If the underlying error is a `PointerSuffixError`,
 // then the suffix is appended to the derived pointer.
-function wrap_syntactic_error(state: interface { function options() -> &jsonopts::Struct; function offset_at(pos: integer) -> int64; function append_stack_pointer(b: [byte], where: integer) -> [byte] }, mutable err: Error, pos: integer, where: integer) -> Error {
+function wrap_syntactic_error(state: interface { private function options() -> &jsonopts::Struct; private function offset_at(pos: integer) -> int64; function append_stack_pointer(b: [byte], where: integer) -> [byte] }, mutable err: Error, pos: integer, where: integer) -> Error {
     {
         let (_, ok) = try_as<&IoError>(err)
         if err == io::eof or ok {
@@ -74,7 +74,7 @@ function wrap_syntactic_error(state: interface { function options() -> &jsonopts
         let (mutable serr, ok) = try_as<&PointerSuffixError>(err)
         if ok {
             ptr = serr.append_pointer(ptr)
-            err = serr.error
+            err = serr.error_field
         }
     }
     {
@@ -160,12 +160,12 @@ export function (e: &SyntacticError).unwrap() -> Error {
 // These tokens are reversed and concatenated to "/alpha/bravo/charlie"
 // to form the full pointer.
 struct PointerSuffixError {
-    error: Error,
+    error_field: Error,
     reverse_pointer: [byte],
 }
 
 export function (self_recv: PointerSuffixError).error() -> string {
-    return self_recv.error.error()
+    return self_recv.error_field.error()
 }
 
 // wrap_with_object_name wraps err with a JSON object name access,
@@ -173,7 +173,7 @@ export function (self_recv: PointerSuffixError).error() -> string {
 function wrap_with_object_name(err: Error, quoted_name: [byte]) -> Error {
     let (mutable serr, _) = try_as<&PointerSuffixError>(err)
     if serr == nil {
-        serr = &PointerSuffixError { error: err }
+        serr = &PointerSuffixError { error_field: err }
     }
     let name = jsonwire::unquote_may_copy(quoted_name, false)
     serr.reverse_pointer = append_escape_pointer_name(serr.reverse_pointer.appending('/'), name)
@@ -184,7 +184,7 @@ function wrap_with_object_name(err: Error, quoted_name: [byte]) -> Error {
 function wrap_with_array_index(err: Error, index: int64) -> Error {
     let (mutable serr, _) = try_as<&PointerSuffixError>(err)
     if serr == nil {
-        serr = &PointerSuffixError { error: err }
+        serr = &PointerSuffixError { error_field: err }
     }
     serr.reverse_pointer = strconv::append_uint(serr.reverse_pointer.appending('/'), index as uint64, 10)
     return serr

@@ -13,8 +13,10 @@ import unsafe
 //go:noescape
 extern function vgetrandom1(buf: &byte, length: uintptr, flags: uint32, state: uintptr, state_size: uintptr) -> integer
 
-let mutable vgetrandom_alloc = struct { states: [uintptr], states_lock: Mutex, state_size: uintptr, mmap_prot: int32, mmap_flags: int32 } {}
+//go:linkname vgetrandom_alloc runtime.vgetrandomAlloc
+let mutable vgetrandom_alloc: struct { states: [uintptr], states_lock: Mutex, state_size: uintptr, mmap_prot: int32, mmap_flags: int32 }
 
+//go:linkname vgetrandom_init runtime.vgetrandomInit
 function vgetrandom_init() {
     if vdso_getrandom_sym == 0 {
         return
@@ -29,6 +31,7 @@ function vgetrandom_init() {
     lock_init(&vgetrandom_alloc.states_lock, LOCK_RANK_VGETRANDOM)
 }
 
+//go:linkname vgetrandom_get_state runtime.vgetrandomGetState
 function vgetrandom_get_state() -> uintptr {
     lock(&vgetrandom_alloc.states_lock)
     if vgetrandom_alloc.states.length() == 0 {
@@ -64,6 +67,7 @@ function vgetrandom_get_state() -> uintptr {
     return state
 }
 
+//go:linkname vgetrandom_destroy runtime.vgetrandomDestroy
 // Free vgetrandom state from the M (if any) prior to destroying the M.
 // This may allocate, so it must have a P.
 function vgetrandom_destroy(mp: &M) {
@@ -76,7 +80,7 @@ function vgetrandom_destroy(mp: &M) {
 }
 
 // This is exported for use in internal/syscall/unix as well as x/sys/unix.
-//go:linkname vgetrandom
+//go:linkname vgetrandom runtime.vgetrandom
 function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean) {
     if vgetrandom_alloc.state_size == 0 {
         return (-1, false)

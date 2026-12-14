@@ -11,10 +11,10 @@ import syscall
 // A sockaddr represents a TCP, UDP, IP or Unix network endpoint
 // address that can be converted into a syscall.Sockaddr.
 interface Sockaddr extends Addr {
-    function family() -> integer
-    function is_wildcard() -> boolean
-    function sockaddr(family: integer) -> (syscall::Sockaddr, Error)
-    function to_local(net: string) -> Sockaddr
+    private function family() -> integer
+    private function is_wildcard() -> boolean
+    private function sockaddr(family: integer) -> (syscall::Sockaddr, Error)
+    private function to_local(net: string) -> Sockaddr
 }
 
 function (fd: &NetFD).addr_func() -> (syscall::Sockaddr) -> Addr {

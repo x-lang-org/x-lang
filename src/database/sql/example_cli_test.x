@@ -13,11 +13,11 @@ import os
 import os.signal
 import time
 
-let mutable pool: &sql::DB = nil
+let mutable pool: &sql::DB
 
 export function example_open_dbcli() {
-    let id = flag::int64("id", 0, "person ID to find")
-    let dsn = flag::string("dsn", os::getenv("DSN"), "connection data source name")
+    let id = flag::int64_val("id", 0, "person ID to find")
+    let dsn = flag::string_val("dsn", os::getenv("DSN"), "connection data source name")
     flag::parse()
     if (*dsn).length() == 0 {
         log::fatal("missing dsn flag")

@@ -22,13 +22,13 @@ import cmd.internal.pkgpath
 
 struct GccgoToolchain {}
 
-export let mutable gccgo_name: string = ""
+export let mutable gccgo_name: string
 
-export let mutable gccgo_bin: string = ""
+export let mutable gccgo_bin: string
 
-export let mutable gccgo_changed: boolean = false
+export let mutable gccgo_changed: boolean
 
-let mutable gccgo_err: Error = nil
+let mutable gccgo_err: Error
 
 function init() {
     gccgo_name = cfg::getenv("GCCGO")
@@ -282,10 +282,10 @@ function (tools: GccgoToolchain).pack(mutable b: &Builder, a: &Action, afile: st
 
 function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutable out: string, importcfg: string, allactions: [&Action], buildmode: string, desc: string) -> Error {
     let mutable sh = b.shell(root)
-    let mutable afiles = []
-    let mutable shlibs = []
+    let mutable afiles: [string] = []
+    let mutable shlibs: [string] = []
     let mutable ldflags = b.gcc_arch_args()
-    let mutable cgoldflags = []
+    let mutable cgoldflags: [string] = []
     let mutable uses_cgo = false
     let mutable cxx = false
     let mutable objc = false
@@ -567,9 +567,9 @@ function gccgo_pkgpath(mutable p: &load::Package) -> string {
     return p.package_public.import_path
 }
 
-let mutable gccgo_to_symbol_func_once = sync::Once {}
+let mutable gccgo_to_symbol_func_once: sync::Once
 
-let mutable gccgo_to_symbol_func: (string) -> string = nil
+let mutable gccgo_to_symbol_func: (string) -> string
 
 function (tools: GccgoToolchain).gccgo_clean_pkgpath(b: &Builder, p: &load::Package) -> string {
     gccgo_to_symbol_func_once.do(function() {
@@ -588,9 +588,9 @@ function (tools: GccgoToolchain).gccgo_clean_pkgpath(b: &Builder, p: &load::Pack
     return gccgo_to_symbol_func(gccgo_pkgpath(p))
 }
 
-let mutable gccgo_supports_cgo_incomplete_once = sync::Once {}
+let mutable gccgo_supports_cgo_incomplete_once: sync::Once
 
-let mutable gccgo_supports_cgo_incomplete: boolean = false
+let mutable gccgo_supports_cgo_incomplete: boolean
 
 const GCCGO_SUPPORTS_CGO_INCOMPLETE_CODE = "\npackage p\n\nimport \"runtime/cgo\"\n\ntype I cgo.Incomplete\n"
 

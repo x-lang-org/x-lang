@@ -39,8 +39,8 @@ struct Encoder_inner {
     err: Error,
     header: [byte; 8],
     footer: [byte; 4],
-    tmp: [byte; 1024],
-    cr: [[uint8]; 5],
+    tmp: [byte; 4 * 256],
+    cr: [[uint8]; N_FILTER],
     pr: [uint8],
     zw: &zlib::Writer,
     zw_level: integer,
@@ -216,7 +216,7 @@ export function (mutable e: &Encoder_inner).write(b: [byte]) -> (integer, Error)
 
 // Chooses the filter to use for encoding the current row, and applies it.
 // The return value is the index of the filter and also of the row in cr that has had it applied.
-function filter(cr: &[[byte]; 5], pr: [byte], bpp: integer) -> integer {
+function filter(cr: &[[byte]; N_FILTER], pr: [byte], bpp: integer) -> integer {
     let cdat0 = cr[0][1..]
     let mutable cdat1 = cr[1][1..]
     let mutable cdat2 = cr[2][1..]

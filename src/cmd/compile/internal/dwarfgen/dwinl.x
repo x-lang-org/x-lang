@@ -159,7 +159,7 @@ function make_preinline_dcl_map(fnsym: &obj::LSym) -> {VarPos: integer} {
     let dcl = pre_inlining_dcls(fnsym)
     let mutable m = ({VarPos: integer})::new()
     for (i, n) in dcl {
-        let pos = base::ctxt.innermost_pos(n.mini_expr.mini_node.pos())
+        let pos = base::ctxt.innermost_pos(n.pos())
         let vp = VarPos { decl_name: n.sym().name, decl_file: pos.rel_filename(), decl_line: pos.rel_line(), decl_col: pos.rel_col() }
         {
             let (_, found) = m[vp]

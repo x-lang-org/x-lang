@@ -20,6 +20,7 @@ function (mutable s: &Mspan).mark_bits_for_base() -> MarkBits {
     return MarkBits { &s.gcmark_bits.x, 1 as uint8, 0 }
 }
 
+//go:linkname try_defer_to_span_scan runtime.tryDeferToSpanScan
 function try_defer_to_span_scan(p: uintptr, gcw: &GcWork) -> boolean {
     return false
 }
@@ -31,6 +32,7 @@ function (s: &Mspan).move_inline_marks(to: &GcBits) {
     throw("unimplemented")
 }
 
+//go:linkname gc_uses_span_inline_mark_bits runtime.gcUsesSpanInlineMarkBits
 function gc_uses_span_inline_mark_bits(_: uintptr) -> boolean {
     return false
 }
@@ -67,6 +69,7 @@ struct SpanSPMC {
     allnode: ListNodeManual,
 }
 
+//go:linkname free_dead_span_spm_cs runtime.freeDeadSpanSPMCs
 function free_dead_span_spm_cs() {
     return
 }
@@ -85,6 +88,7 @@ function (w: &GcWork).try_steal_span() -> Objptr {
     return 0
 }
 
+//go:linkname scan_span runtime.scanSpan
 function scan_span(p: Objptr, gcw: &GcWork) {
     throw("unimplemented")
 }
@@ -93,6 +97,7 @@ struct SizeClassScanStats {
     sparse_objs_scanned: uint64,
 }
 
+//go:linkname dump_scan_stats runtime.dumpScanStats
 function dump_scan_stats() {
     let mutable sparse_objs_scanned: uint64 = 0
     for (_, stats) in memstats.last_scan_stats {
@@ -112,13 +117,14 @@ function dump_scan_stats() {
     }
 }
 
-function (w: &GcWork).flush_scan_stats(mutable dst: &[SizeClassScanStats; 68]) {
+function (w: &GcWork).flush_scan_stats(mutable dst: &[SizeClassScanStats; gc::NUM_SIZE_CLASSES]) {
     for i in w.stats {
         dst[i].sparse_objs_scanned += w.stats[i].sparse_objs_scanned
     }
     w.stats[..].clear()
 }
 
+//go:linkname gc_mark_work_available runtime.gcMarkWorkAvailable
 // gc_mark_work_available reports whether there's any non-local work available to do.
 function gc_mark_work_available() -> boolean {
     if not work.full.empty() {
@@ -130,6 +136,7 @@ function gc_mark_work_available() -> boolean {
     return false
 }
 
+//go:linkname scan_object runtime.scanObject
 // scan_object scans the object starting at b, adding pointers to gcw.
 // b must point to the beginning of a heap object or an oblet.
 // scanObject consults the GC bitmap for the pointer mask and the

@@ -514,17 +514,20 @@ function (mutable r: &Resolver).walk_recv(recv: &ast::FieldList) {
     }
     let mutable declare_exprs: [ast::Expr] = nil
     let mutable resolve_exprs: [ast::Expr] = nil
-    when typ is {
-        &ast::IndexExpr as typ => {
-            declare_exprs = [typ.index]
-            resolve_exprs = resolve_exprs.appending(typ.x)
-        }
-        &ast::IndexListExpr as typ => {
-            declare_exprs = typ.indices
-            resolve_exprs = resolve_exprs.appending(typ.x)
-        }
-        _ => {
-            resolve_exprs = resolve_exprs.appending(typ)
+    {
+        let typ = typ
+        when typ is {
+            &ast::IndexExpr as typ => {
+                declare_exprs = [typ.index]
+                resolve_exprs = resolve_exprs.appending(typ.x)
+            }
+            &ast::IndexListExpr as typ => {
+                declare_exprs = typ.indices
+                resolve_exprs = resolve_exprs.appending(typ.x)
+            }
+            _ => {
+                resolve_exprs = resolve_exprs.appending(typ)
+            }
         }
     }
     for expr in declare_exprs {

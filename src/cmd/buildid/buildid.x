@@ -19,7 +19,7 @@ function usage() {
     os::exit(2)
 }
 
-let wflag = flag::bool("w", false, "write build ID")
+let wflag = flag::bool_val("w", false, "write build ID")
 
 function main() {
     log::set_prefix("buildid: ")

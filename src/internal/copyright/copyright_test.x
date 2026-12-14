@@ -41,14 +41,14 @@ export function test_copyright(mutable t: &testing::T) {
         let mutable f: &os::File = nil
         (f, err) = os::open(path)
         if err != nil {
-            t.common.error(err)
+            t.error(err)
             return nil
         }
         defer f.close()
         let mutable n: integer = 0
         (n, err) = f.read(buf)
         if err != nil and err != io::eof {
-            t.common.error(err)
+            t.error(err)
             return nil
         }
         let b = buf[..<n]
@@ -60,8 +60,8 @@ export function test_copyright(mutable t: &testing::T) {
                 return nil
             }
         }
-        t.common.logf("%.100s %s", b, path)
-        t.common.errorf("%s: missing copyright notice", path)
+        t.logf("%.100s %s", b, path)
+        t.errorf("%s: missing copyright notice", path)
         return nil
     })
 }

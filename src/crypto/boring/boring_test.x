@@ -13,8 +13,8 @@ import testing
 export function test_enabled(mutable t: &testing::T) {
     let supported_platform = runtime::GOOS == "linux" and (runtime::GOARCH == "amd64" or runtime::GOARCH == "arm64")
     if supported_platform and not boring::enabled() {
-        t.common.error("Enabled returned false on a supported platform")
+        t.error("Enabled returned false on a supported platform")
     } else if not supported_platform and boring::enabled() {
-        t.common.error("Enabled returned true on an unsupported platform")
+        t.error("Enabled returned true on an unsupported platform")
     }
 }

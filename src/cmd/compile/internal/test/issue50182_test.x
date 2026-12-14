@@ -32,7 +32,7 @@ export function test_generic_sorted(mutable t: &testing::T) {
     {
         let n = testing::allocs_per_run(10, f)
         if n > 0 {
-            t.common.errorf("got %f allocs, want 0", n)
+            t.errorf("got %f allocs, want 0", n)
         }
     }
 }
@@ -40,7 +40,7 @@ export function test_generic_sorted(mutable t: &testing::T) {
 // Test that escape analysis correctly tracks escaping inside of methods
 // called on generic types.
 interface Fooer {
-    function foo()
+    private function foo()
 }
 
 export struct P {
@@ -48,7 +48,7 @@ export struct P {
     q: integer,
 }
 
-let mutable esc: [&integer] = nil
+let mutable esc: [&integer]
 
 function (p: P).foo() {
     esc = esc.appending(p.p)

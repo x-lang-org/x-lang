@@ -14,7 +14,7 @@ import os
 import strings
 
 // nopos indicates an unknown position
-let mutable nopos = syntax::Pos {}
+let mutable nopos: syntax::Pos
 
 // debugging/development support
 const DEBUG = false
@@ -241,7 +241,7 @@ function (mutable check: &Checker).pop() {
 }
 
 interface Cleaner {
-    function cleanup()
+    private function cleanup()
 }
 
 // Checker.needs_cleanup records objects/types that implement the cleanup method
@@ -330,7 +330,7 @@ function (mutable check: &Checker).init_files(files: [&syntax::File]) {
                 }
             }
         }
-        versions[file.node.pos().file_base()] = v
+        versions[file.pos().file_base()] = v
     }
 }
 
@@ -355,31 +355,34 @@ function (mutable check: &Checker).pop_pos() {
 struct Bailout {}
 
 function (check: &Checker).handle_bailout(mutable err: &Error) {
-    when recover() is {
-        nil | Bailout => {
-            *err = check.first_err
-        }
-        _ => {
-            if check.pos_stack.length() > 0 {
-                let do_print = function(ps: [syntax::Pos]) {
-                    {
-                        let mutable i = ps.length() - 1
-                        while i >= 0 {
-                            fmt::fprintf(os::stderr, "\t%v\n", ps[i])
-                            i -= 1
+    {
+        let p = recover()
+        when p is {
+            nil | Bailout => {
+                *err = check.first_err
+            }
+            _ => {
+                if check.pos_stack.length() > 0 {
+                    let do_print = function(ps: [syntax::Pos]) {
+                        {
+                            let mutable i = ps.length() - 1
+                            while i >= 0 {
+                                fmt::fprintf(os::stderr, "\t%v\n", ps[i])
+                                i -= 1
+                            }
                         }
                     }
+                    fmt::fprintln(os::stderr, "The following panic happened checking types near:")
+                    if check.pos_stack.length() <= 10 {
+                        do_print(check.pos_stack)
+                    } else {
+                        do_print(check.pos_stack[check.pos_stack.length() - 5..])
+                        fmt::fprintln(os::stderr, "\t...")
+                        do_print(check.pos_stack[..<5])
+                    }
                 }
-                fmt::fprintln(os::stderr, "The following panic happened checking types near:")
-                if check.pos_stack.length() <= 10 {
-                    do_print(check.pos_stack)
-                } else {
-                    do_print(check.pos_stack[check.pos_stack.length() - 5..])
-                    fmt::fprintln(os::stderr, "\t...")
-                    do_print(check.pos_stack[..<5])
-                }
+                panic(p)
             }
-            panic(p)
         }
     }
 }
@@ -489,28 +492,28 @@ function (check: &Checker).record_type_and_value_in_syntax(x: syntax::Expr, mode
         let tv = TypeAndValue { mode: mode, type: typ, value: val }
         let mutable stv = syntax::TypeAndValue { type: typ, value: val }
         if tv.is_void() {
-            stv.expr_flags.set_is_void()
+            stv.set_is_void()
         }
         if tv.is_type() {
-            stv.expr_flags.set_is_type()
+            stv.set_is_type()
         }
         if tv.is_builtin() {
-            stv.expr_flags.set_is_builtin()
+            stv.set_is_builtin()
         }
         if tv.is_value() {
-            stv.expr_flags.set_is_value()
+            stv.set_is_value()
         }
         if tv.is_nil() {
-            stv.expr_flags.set_is_nil()
+            stv.set_is_nil()
         }
         if tv.addressable() {
-            stv.expr_flags.set_addressable()
+            stv.set_addressable()
         }
         if tv.assignable() {
-            stv.expr_flags.set_assignable()
+            stv.set_assignable()
         }
         if tv.has_ok() {
-            stv.expr_flags.set_has_ok()
+            stv.set_has_ok()
         }
         x.set_type_info(stv)
     }

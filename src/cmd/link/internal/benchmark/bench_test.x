@@ -13,7 +13,7 @@ export function test_make_bench_string(mutable t: &testing::T) {
         {
             let v = make_bench_string(test.have)
             if test.want != v {
-                t.common.errorf("test[%d] makeBenchString(%q) == %q, want %q", i, test.have, v, test.want)
+                t.errorf("test[%d] makeBenchString(%q) == %q, want %q", i, test.have, v, test.want)
             }
         }
     }
@@ -26,7 +26,7 @@ export function test_p_prof_flag(mutable t: &testing::T) {
         {
             let v = b.should_p_prof()
             if test.want != v {
-                t.common.errorf("test[%d] shouldPProf() == %v, want %v", i, v, test.want)
+                t.errorf("test[%d] shouldPProf() == %v, want %v", i, v, test.want)
             }
         }
     }
@@ -37,7 +37,7 @@ export function test_p_prof_names(mutable t: &testing::T) {
     {
         let v = make_p_prof_filename("foo", "test", "cpuprof")
         if v != want {
-            t.common.errorf("makePProfFilename() == %q, want %q", v, want)
+            t.errorf("makePProfFilename() == %q, want %q", v, want)
         }
     }
 }

@@ -31,14 +31,14 @@ export function test_multi_reader(mutable t: &testing::T) {
         nread += 1
         let (n, gerr) = mr.read(buf[0..<size])
         if n != expected.length() {
-            t.common.errorf("#%d, expected %d bytes; got %d", nread, expected.length(), n)
+            t.errorf("#%d, expected %d bytes; got %d", nread, expected.length(), n)
         }
         let got = buf[0..<n] as string
         if got != expected {
-            t.common.errorf("#%d, expected %q; got %q", nread, expected, got)
+            t.errorf("#%d, expected %q; got %q", nread, expected, got)
         }
         if gerr != eerr {
-            t.common.errorf("#%d, expected error %v; got %v", nread, eerr, gerr)
+            t.errorf("#%d, expected error %v; got %v", nread, eerr, gerr)
         }
         buf = buf[n..]
     }
@@ -63,27 +63,27 @@ export function test_multi_reader_as_writer_to(mutable t: &testing::T) {
     let mr = multi_reader(strings::new_reader("foo "), multi_reader(strings::new_reader(""), strings::new_reader("bar")))
     let (mr_as_writer_to, ok) = try_as<WriterTo>(mr)
     if not ok {
-        t.common.fatalf("expected cast to WriterTo to succeed")
+        t.fatalf("expected cast to WriterTo to succeed")
     }
     let mutable sink = &strings::Builder {}
     let (n, err) = mr_as_writer_to.write_to(sink)
     if err != nil {
-        t.common.fatalf("expected no error; got %v", err)
+        t.fatalf("expected no error; got %v", err)
     }
     if n != 7 {
-        t.common.errorf("expected read 7 bytes; got %d", n)
+        t.errorf("expected read 7 bytes; got %d", n)
     }
     {
         let result = sink.string()
         if result != "foo bar" {
-            t.common.errorf("expected \"foo bar\"; got %q", result)
+            t.errorf("expected \"foo bar\"; got %q", result)
         }
     }
 }
 
 export function test_multi_writer(t: &testing::T) {
     let sink = &bytes::Buffer {}
-    test_multi_writer_inner(t, struct { export writer: Writer, export stringer: fmt::Stringer } { writer: sink, stringer: sink })
+    test_multi_writer_inner(t, Anon_multi_test_0 { writer: sink, stringer: sink })
 }
 
 export function test_multi_writer_string(t: &testing::T) {
@@ -103,7 +103,7 @@ export function test_multi_writer_write_string_single_alloc(mutable t: &testing:
         write_string(mw, "foo")
     }) as integer
     if allocs != 1 {
-        t.common.errorf("num allocations = %d; want 1", allocs)
+        t.errorf("num allocations = %d; want 1", allocs)
     }
 }
 
@@ -125,28 +125,28 @@ export function test_multi_writer_string_check_call(mutable t: &testing::T) {
     let mw = multi_writer(&c)
     write_string(mw, "foo")
     if not c.called {
-        t.common.error("did not see WriteString call to writeStringChecker")
+        t.error("did not see WriteString call to writeStringChecker")
     }
 }
 
-function test_multi_writer_inner(mutable t: &testing::T, sink: any) {
+function test_multi_writer_inner(mutable t: &testing::T, sink: interface { Writer; fmt::Stringer }) {
     let sha1 = sha1::new()
     let mw = multi_writer(sha1, sink)
     let source_string = "My input text."
     let source = strings::new_reader(source_string)
     let (written, err) = copy(mw, source)
     if written != source_string.length() as int64 {
-        t.common.errorf("short write of %d, not %d", written, source_string.length())
+        t.errorf("short write of %d, not %d", written, source_string.length())
     }
     if err != nil {
-        t.common.errorf("unexpected error: %v", err)
+        t.errorf("unexpected error: %v", err)
     }
     let sha1hex = fmt::sprintf("%x", sha1.sum(nil))
     if sha1hex != "01cb303fa8c30a64123067c5aa6284ba7ec2d31b" {
-        t.common.error("incorrect sha1 value")
+        t.error("incorrect sha1 value")
     }
     if sink.string() != source_string {
-        t.common.errorf("expected %q; got %q", source_string, sink.string())
+        t.errorf("expected %q; got %q", source_string, sink.string())
     }
 }
 
@@ -179,7 +179,7 @@ export function test_multi_writer_single_chain_flatten(mutable t: &testing::T) {
     mw = multi_writer(w, mw, w, mw)
     mw.write(nil)
     if write_depth != 4 * (my_depth + 2) {
-        t.common.errorf("multiWriter did not flatten chained multiWriters: expected writeDepth %d, got %d", 4 * (my_depth + 2), write_depth)
+        t.errorf("multiWriter did not flatten chained multiWriters: expected writeDepth %d, got %d", 4 * (my_depth + 2), write_depth)
     }
 }
 
@@ -188,13 +188,13 @@ export function test_multi_writer_error(mutable t: &testing::T) {
         return (p.length() / 2, err_short_write)
     } as WriterFunc
     let f2 = function(p: [byte]) -> (integer, Error) {
-        t.common.errorf("MultiWriter called f2.Write")
+        t.errorf("MultiWriter called f2.Write")
         return (p.length(), nil)
     } as WriterFunc
     let w = multi_writer(f1, f2)
     let (n, err) = w.write(([byte])::with_length(100))
     if n != 50 or err != err_short_write {
-        t.common.errorf("Write = %d, %v, want 50, ErrShortWrite", n, err)
+        t.errorf("Write = %d, %v, want 50, ErrShortWrite", n, err)
     }
 }
 
@@ -205,7 +205,7 @@ export function test_multi_reader_copy(mutable t: &testing::T) {
     slice[0] = nil
     let (data, err) = read_all(r)
     if err != nil or data as string != "hello world" {
-        t.common.errorf("ReadAll() = %q, %v, want %q, nil", data, err, "hello world")
+        t.errorf("ReadAll() = %q, %v, want %q, nil", data, err, "hello world")
     }
 }
 
@@ -217,10 +217,10 @@ export function test_multi_writer_copy(mutable t: &testing::T) {
     slice[0] = nil
     let (n, err) = w.write("hello world" as [byte])
     if err != nil or n != 11 {
-        t.common.errorf("Write(`hello world`) = %d, %v, want 11, nil", n, err)
+        t.errorf("Write(`hello world`) = %d, %v, want 11, nil", n, err)
     }
     if buf.string() != "hello world" {
-        t.common.errorf("buf.String() = %q, want %q", buf.string(), "hello world")
+        t.errorf("buf.String() = %q, want %q", buf.string(), "hello world")
     }
 }
 
@@ -263,7 +263,7 @@ export function test_multi_reader_flatten(mutable t: &testing::T) {
     }
     r.read(nil)
     if read_depth != my_depth + 2 {
-        t.common.errorf("multiReader did not flatten chained multiReaders: expected readDepth %d, got %d", my_depth + 2, read_depth)
+        t.errorf("multiReader did not flatten chained multiReaders: expected readDepth %d, got %d", my_depth + 2, read_depth)
     }
 }
 
@@ -283,11 +283,11 @@ export function (b: ByteAndEOFReader).read(mutable p: [byte]) -> (integer, Error
 export function test_multi_reader_single_byte_with_eof(mutable t: &testing::T) {
     let (got, err) = read_all(limit_reader(multi_reader('a' as ByteAndEOFReader, 'b' as ByteAndEOFReader), 10))
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const WANT = "ab"
     if got as string != WANT {
-        t.common.errorf("got %q; want %q", got, WANT)
+        t.errorf("got %q; want %q", got, WANT)
     }
 }
 
@@ -299,7 +299,7 @@ export function test_multi_reader_final_eof(mutable t: &testing::T) {
     let buf = ([byte])::with_length(2)
     let (n, err) = r.read(buf)
     if n != 1 or err != eof {
-        t.common.errorf("got %v, %v; want 1, EOF", n, err)
+        t.errorf("got %v, %v; want 1, EOF", n, err)
     }
 }
 
@@ -318,7 +318,7 @@ export function test_multi_reader_frees_exhausted_readers(mutable t: &testing::T
     {
         let (n, err) = read_full(mr, buf)
         if err != nil or buf as string != "foob" {
-            t.common.fatalf("ReadFull = %d (%q), %v; want 3, \"foo\", nil", n, buf[..<n], err)
+            t.fatalf("ReadFull = %d (%q), %v; want 3, \"foo\", nil", n, buf[..<n], err)
         }
     }
     runtime::gc()
@@ -326,13 +326,13 @@ export function test_multi_reader_frees_exhausted_readers(mutable t: &testing::T
         closed.receive() => {
         }
         time::after(5 * time::SECOND).receive() => {
-            t.common.fatal("timeout waiting for collection of buf1")
+            t.fatal("timeout waiting for collection of buf1")
         }
     }
     {
         let (n, err) = read_full(mr, buf[..<2])
         if err != nil or buf[..<2] as string != "ar" {
-            t.common.fatalf("ReadFull = %d (%q), %v; want 2, \"ar\", nil", n, buf[..<n], err)
+            t.fatalf("ReadFull = %d (%q), %v; want 2, \"ar\", nil", n, buf[..<n], err)
         }
     }
 }
@@ -347,14 +347,27 @@ export function test_interleaved_multi_reader(mutable t: &testing::T) {
     {
         let got = buf[..<n] as string
         if got != "1234" or err != nil {
-            t.common.errorf("ReadFull(mr2) = (%q, %v), want (\"1234\", nil)", got, err)
+            t.errorf("ReadFull(mr2) = (%q, %v), want (\"1234\", nil)", got, err)
         }
     }
     (n, err) = read_full(mr1, buf)
     {
         let got = buf[..<n] as string
         if got != "5678" or err != nil {
-            t.common.errorf("ReadFull(mr1) = (%q, %v), want (\"5678\", nil)", got, err)
+            t.errorf("ReadFull(mr1) = (%q, %v), want (\"5678\", nil)", got, err)
         }
     }
+}
+
+struct Anon_multi_test_0 {
+    export writer: Writer,
+    export stringer: fmt::Stringer,
+}
+
+export function (self_recv: Anon_multi_test_0).string() -> string {
+    return self_recv.stringer.string()
+}
+
+export function (self_recv: Anon_multi_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

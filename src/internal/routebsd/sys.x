@@ -9,13 +9,13 @@ module routebsd
 import syscall
 import unsafe
 
-let mutable native_endian: BinaryByteOrder = nil
+let mutable native_endian: BinaryByteOrder
 
-let mutable kernel_align: integer = 0
+let mutable kernel_align: integer
 
-let mutable rtm_version: byte = 0
+let mutable rtm_version: byte
 
-let mutable wire_formats: {integer: &WireFormat} = nil
+let mutable wire_formats: {integer: &WireFormat}
 
 function init() {
     let mutable i = 1 as uint32

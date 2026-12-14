@@ -11,9 +11,9 @@ import testing
 import time
 import unsafe
 
-let mutable pid: integer = 0
+let mutable pid: integer
 
-let mutable tid: integer = 0
+let mutable tid: integer
 
 function init() {
     (pid, tid) = (syscall::getpid(), syscall::gettid())
@@ -31,12 +31,14 @@ function init() {
     }
 }
 
+//go:linkname test_lock_os_thread runtime.TestLockOSThread
 export function test_lock_os_thread(mutable t: &testing::T) {
     if pid != tid {
-        t.common.fatalf("pid=%d but tid=%d", pid, tid)
+        t.fatalf("pid=%d but tid=%d", pid, tid)
     }
 }
 
+//go:linkname test_mincore_error_sign runtime.TestMincoreErrorSign
 // Test that error values are negative.
 // Use a misaligned pointer to get -EINVAL.
 export function test_mincore_error_sign(mutable t: &testing::T) {
@@ -44,10 +46,11 @@ export function test_mincore_error_sign(mutable t: &testing::T) {
     let v = mincore(unsafe::add((&int32::zero()) as unsafe::Pointer, 1), 1, &dst)
     const EINVAL = 0x16
     if v != -EINVAL {
-        t.common.errorf("mincore = %v, want %v", v, -EINVAL)
+        t.errorf("mincore = %v, want %v", v, -EINVAL)
     }
 }
 
+//go:linkname test_parse_release runtime.TestParseRelease
 export function test_parse_release(mutable t: &testing::T) {
     let tests: [struct { in: string, major: integer, minor: integer, patch: integer, ok: boolean }] = [struct { in: string, major: integer, minor: integer, patch: integer, ok: boolean } {
         in: "6.1.0",
@@ -119,24 +122,25 @@ export function test_parse_release(mutable t: &testing::T) {
     for tt in tests {
         let (major, minor, patch, ok) = parse_release(tt.in)
         if major != tt.major or minor != tt.minor or patch != tt.patch or ok != tt.ok {
-            t.common.errorf("ParseRelease(%q) = (%d, %d, %d, %v); want (%d, %d, %d, %v)", tt.in, major, minor, patch, ok, tt.major, tt.minor, tt.patch, tt.ok)
+            t.errorf("ParseRelease(%q) = (%d, %d, %d, %v); want (%d, %d, %d, %v)", tt.in, major, minor, patch, ok, tt.major, tt.minor, tt.patch, tt.ok)
         }
     }
 }
 
+//go:linkname test_kernel_struct_size runtime.TestKernelStructSize
 export function test_kernel_struct_size(mutable t: &testing::T) {
     {
         let have = unsafe::sizeof(Siginfo {})
         let want = siginfo_max_size as uintptr
         if have != want {
-            t.common.errorf("Go's siginfo struct is %d bytes long; kernel expects %d", have, want)
+            t.errorf("Go's siginfo struct is %d bytes long; kernel expects %d", have, want)
         }
     }
     {
         let have = unsafe::sizeof(Sigevent {})
         let want = sigevent_max_size as uintptr
         if have != want {
-            t.common.errorf("Go's sigevent struct is %d bytes long; kernel expects %d", have, want)
+            t.errorf("Go's sigevent struct is %d bytes long; kernel expects %d", have, want)
         }
     }
 }

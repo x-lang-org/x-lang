@@ -17,6 +17,7 @@ import unsafe
 // pcBuf[1:] after inline expansion.
 const LOGICAL_STACK_SENTINEL = ~(0 as uintptr)
 
+//go:linkname trace_stack runtime.traceStack
 // trace_stack captures a stack trace from a task and registers it in the trace
 // stack table. It then returns its unique ID. If gp == nil, then traceStack will
 // attempt to use the current execution context.
@@ -126,6 +127,7 @@ function (mutable t: &TraceStackTable).dump(gen: uintptr) {
     t.tab.reset()
 }
 
+//go:linkname dump_stacks_rec runtime.dumpStacksRec
 function dump_stacks_rec(mutable node: &TraceMapNode, mutable w: TraceWriter, stack_buf: [uintptr]) -> TraceWriter {
     let stack = unsafe::slice((&node.data[0]) as unsafe::Pointer as &uintptr, (node.data.length() as uintptr) / unsafe::sizeof(0 as uintptr))
     let n = fpunwind_expand(stack_buf, stack)
@@ -155,6 +157,7 @@ function dump_stacks_rec(mutable node: &TraceMapNode, mutable w: TraceWriter, st
     return w
 }
 
+//go:linkname make_trace_frames runtime.makeTraceFrames
 // make_trace_frames returns the frames corresponding to pcs. It may
 // allocate and may emit trace events.
 function make_trace_frames(gen: uintptr, pcs: [uintptr]) -> [TraceFrame] {
@@ -176,6 +179,7 @@ struct TraceFrame {
     line: uint64,
 }
 
+//go:linkname make_trace_frame runtime.makeTraceFrame
 // make_trace_frame sets up a traceFrame for a frame.
 function make_trace_frame(gen: uintptr, f: Frame) -> TraceFrame {
     let mutable frame = TraceFrame {}
@@ -201,6 +205,7 @@ function tracefpunwindoff() -> boolean {
     return debug.tracefpunwindoff != 0 or (goarch::ARCH_FAMILY != goarch::AMD64 and goarch::ARCH_FAMILY != goarch::ARM64)
 }
 
+//go:linkname fp_traceback_p_cs runtime.fpTracebackPCs
 // fp_traceback_p_cs populates pcBuf with the return addresses for each frame and
 // returns the number of PCs written to pcBuf. The returned PCs correspond to
 // "physical frames" rather than "logical frames"; that is if A is inlined into
@@ -218,11 +223,12 @@ function fp_traceback_p_cs(mutable fp: unsafe::Pointer, mutable pc_buf: [uintptr
     return i
 }
 
-//go:linkname pprof_fpunwindExpand
+//go:linkname pprof_fpunwind_expand runtime.pprof_fpunwindExpand
 function pprof_fpunwind_expand(dst: [uintptr], src: [uintptr]) -> integer {
     return fpunwind_expand(dst, src)
 }
 
+//go:linkname fpunwind_expand runtime.fpunwindExpand
 // fpunwind_expand expands a call stack from pcBuf into dst,
 // returning the number of PCs written to dst.
 // pcBuf and dst should not overlap.
@@ -281,6 +287,7 @@ function fpunwind_expand(mutable dst: [uintptr], pc_buf: [uintptr]) -> integer {
     return n
 }
 
+//go:linkname start_pc_for_trace runtime.startPCForTrace
 // start_pc_for_trace returns the start PC of a task for tracing purposes.
 // If pc is a wrapper, it returns the PC of the wrapped function. Otherwise it
 // returns pc.

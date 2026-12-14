@@ -39,79 +39,79 @@ export struct ScanfMultiTest {
     err: string,
 }
 
-let mutable bool_val: boolean = false
+let mutable bool_val: boolean
 
-let mutable int_val: integer = 0
+let mutable int_val: integer
 
-let mutable int8_val: int8 = 0
+let mutable int8_val: int8
 
-let mutable int16_val: int16 = 0
+let mutable int16_val: int16
 
-let mutable int32_val: int32 = 0
+let mutable int32_val: int32
 
-let mutable int64_val: int64 = 0
+let mutable int64_val: int64
 
-let mutable uint_val: uint = 0
+let mutable uint_val: uint
 
-let mutable uint8_val: uint8 = 0
+let mutable uint8_val: uint8
 
-let mutable uint16_val: uint16 = 0
+let mutable uint16_val: uint16
 
-let mutable uint32_val: uint32 = 0
+let mutable uint32_val: uint32
 
-let mutable uint64_val: uint64 = 0
+let mutable uint64_val: uint64
 
-let mutable uintptr_val: uintptr = 0
+let mutable uintptr_val: uintptr
 
-let mutable float32_val: float32 = 0.0
+let mutable float32_val: float32
 
-let mutable float64_val: float = 0.0
+let mutable float64_val: float
 
-let mutable string_val: string = ""
+let mutable string_val: string
 
-let mutable bytes_val: [byte] = nil
+let mutable bytes_val: [byte]
 
-let mutable rune_val: character = '\0'
+let mutable rune_val: character
 
-let mutable complex64_val: complex32 = 0.0
+let mutable complex64_val: complex32
 
-let mutable complex128_val: complex64 = 0.0
+let mutable complex128_val: complex64
 
-let mutable renamed_bool_val: RenamedBool = false
+let mutable renamed_bool_val: RenamedBool
 
-let mutable renamed_int_val: RenamedInt = 0
+let mutable renamed_int_val: RenamedInt
 
-let mutable renamed_int8_val: RenamedInt8 = 0
+let mutable renamed_int8_val: RenamedInt8
 
-let mutable renamed_int16_val: RenamedInt16 = 0
+let mutable renamed_int16_val: RenamedInt16
 
-let mutable renamed_int32_val: RenamedInt32 = 0
+let mutable renamed_int32_val: RenamedInt32
 
-let mutable renamed_int64_val: RenamedInt64 = 0
+let mutable renamed_int64_val: RenamedInt64
 
-let mutable renamed_uint_val: RenamedUint = 0
+let mutable renamed_uint_val: RenamedUint
 
-let mutable renamed_uint8_val: RenamedUint8 = 0
+let mutable renamed_uint8_val: RenamedUint8
 
-let mutable renamed_uint16_val: RenamedUint16 = 0
+let mutable renamed_uint16_val: RenamedUint16
 
-let mutable renamed_uint32_val: RenamedUint32 = 0
+let mutable renamed_uint32_val: RenamedUint32
 
-let mutable renamed_uint64_val: RenamedUint64 = 0
+let mutable renamed_uint64_val: RenamedUint64
 
-let mutable renamed_uintptr_val: RenamedUintptr = 0
+let mutable renamed_uintptr_val: RenamedUintptr
 
-let mutable renamed_string_val: RenamedString = ""
+let mutable renamed_string_val: RenamedString
 
-let mutable renamed_bytes_val: RenamedBytes = nil
+let mutable renamed_bytes_val: RenamedBytes
 
-let mutable renamed_float32_val: RenamedFloat32 = 0.0
+let mutable renamed_float32_val: RenamedFloat32
 
-let mutable renamed_float64_val: RenamedFloat64 = 0.0
+let mutable renamed_float64_val: RenamedFloat64
 
-let mutable renamed_complex64_val: RenamedComplex64 = 0.0
+let mutable renamed_complex64_val: RenamedComplex64
 
-let mutable renamed_complex128_val: RenamedComplex128 = 0.0
+let mutable renamed_complex128_val: RenamedComplex128
 
 // Xs accepts any non-empty run of the verb character
 export type Xs = string
@@ -131,7 +131,7 @@ export function (mutable x: &Xs).scan(state: ScanState, verb: character) -> Erro
     return nil
 }
 
-let mutable x_val: Xs = ""
+let mutable x_val: Xs
 
 // IntString accepts an integer followed immediately by a string.
 // It tests the embedding of a scan within a scan.
@@ -155,7 +155,7 @@ export function (mutable s: &IntString).scan(state: ScanState, verb: character) 
     return nil
 }
 
-let mutable int_string_val = IntString {}
+let mutable int_string_val: IntString
 
 let scan_tests: [ScanTest] = [
     ScanTest { text: "T\n", in: &bool_val, out: true },
@@ -272,33 +272,33 @@ let overflow_tests: [ScanTest] = [
     ScanTest { text: "(1-1e500i)", in: &complex128_val, out: 0 }
 ]
 
-let mutable truth: boolean = false
+let mutable truth: boolean
 
-let mutable i: integer = 0
+let mutable i: integer
 
-let mutable j: integer = 0
+let mutable j: integer
 
-let mutable k: integer = 0
+let mutable k: integer
 
-let mutable f: float = 0.0
+let mutable f: float
 
-let mutable s: string = ""
+let mutable s: string
 
-let mutable t: string = ""
+let mutable t: string
 
-let mutable c: complex64 = 0.0
+let mutable c: complex64
 
-let mutable x: Xs = ""
+let mutable x: Xs
 
-let mutable y: Xs = ""
+let mutable y: Xs
 
-let mutable z = IntString {}
+let mutable z: IntString
 
-let mutable r1: character = '\0'
+let mutable r1: character
 
-let mutable r2: character = '\0'
+let mutable r2: character
 
-let mutable r3: character = '\0'
+let mutable r3: character
 
 let multi_tests: [ScanfMultiTest] = [ScanfMultiTest { format: "", text: "", in: [], out: [], err: "" }, ScanfMultiTest { format: "%d", text: "23", in: args(&i), out: args(23), err: "" }, ScanfMultiTest { format: "%2s%3s", text: "22333", in: args(&s, &t), out: args("22", "333"), err: "" }, ScanfMultiTest { format: "%2d%3d", text: "44555", in: args(&i, &j), out: args(44, 555), err: "" }, ScanfMultiTest { format: "%2d.%3d", text: "66.777", in: args(&i, &j), out: args(66, 777), err: "" }, ScanfMultiTest { format: "%d, %d", text: "23, 18", in: args(&i, &j), out: args(23, 18), err: "" }, ScanfMultiTest { format: "%3d22%3d", text: "33322333", in: args(&i, &j), out: args(333, 333), err: "" }, ScanfMultiTest { format: "%6vX=%3fY", text: "3+2iX=2.5Y", in: args(&c, &f), out: args(3 + 2i, 2.5), err: "" }, ScanfMultiTest { format: "%d%s", text: "123abc", in: args(&i, &s), out: args(123, "abc"), err: "" }, ScanfMultiTest { format: "%c%c%c", text: "2\u50c2X", in: args(&r1, &r2, &r3), out: args('2', '\u50c2', 'X'), err: "" }, ScanfMultiTest { format: "%5s%d", text: " 1234567 ", in: args(&s, &i), out: args("12345", 67), err: "" }, ScanfMultiTest { format: "%5s%d", text: " 12 34 567 ", in: args(&s, &i), out: args("12", 34), err: "" }, ScanfMultiTest { format: "%e%f", text: "eefffff", in: args(&x, &y), out: args("ee" as Xs, "fffff" as Xs), err: "" }, ScanfMultiTest {
     format: "%4v%s",
@@ -329,7 +329,7 @@ let multi_tests: [ScanfMultiTest] = [ScanfMultiTest { format: "", text: "", in: 
 let readers: [struct { name: string, f: (string) -> io::Reader }] = [struct { name: string, f: (string) -> io::Reader } { name: "StringReader", f: function(s: string) -> io::Reader {
     return strings::new_reader(s)
 } }, struct { name: string, f: (string) -> io::Reader } { name: "ReaderOnly", f: function(s: string) -> io::Reader {
-    return struct { export reader: io::Reader } { reader: strings::new_reader(s) }
+    return Anon_scan_test_0 { reader: strings::new_reader(s) }
 } }, struct { name: string, f: (string) -> io::Reader } { name: "OneByteReader", f: function(s: string) -> io::Reader {
     return iotest::one_byte_reader(strings::new_reader(s))
 } }, struct { name: string, f: (string) -> io::Reader } { name: "DataErrReader", f: function(s: string) -> io::Reader {
@@ -345,11 +345,11 @@ function test_scan_inner(mutable t: &testing::T, f: (string) -> io::Reader, scan
             if n > 0 {
                 m = sprintf(" (%d fields ok)", n)
             }
-            t.common.errorf("got error scanning %q: %s%s", test.text, err, m)
+            t.errorf("got error scanning %q: %s%s", test.text, err, m)
             continue
         }
         if n != 1 {
-            t.common.errorf("count error on entry %q: got %d", test.text, n)
+            t.errorf("count error on entry %q: got %d", test.text, n)
             continue
         }
         let mutable v = reflect::value_of(test.in)
@@ -361,7 +361,7 @@ function test_scan_inner(mutable t: &testing::T, f: (string) -> io::Reader, scan
         }
         let val = v.interface()
         if not reflect::deep_equal(val, test.out) {
-            t.common.errorf("scanning %q: expected %#v got %#v, type %T", test.text, test.out, val, val)
+            t.errorf("scanning %q: expected %#v got %#v, type %T", test.text, test.out, val, val)
         }
     }
 }
@@ -387,16 +387,16 @@ export function test_scanf(mutable t: &testing::T) {
         let (n, err) = sscanf(test.text, test.format, test.in)
         if err != nil {
             if test.out != nil {
-                t.common.errorf("Sscanf(%q, %q): unexpected error: %v", test.text, test.format, err)
+                t.errorf("Sscanf(%q, %q): unexpected error: %v", test.text, test.format, err)
             }
             continue
         }
         if test.out == nil {
-            t.common.errorf("Sscanf(%q, %q): unexpected success", test.text, test.format)
+            t.errorf("Sscanf(%q, %q): unexpected success", test.text, test.format)
             continue
         }
         if n != 1 {
-            t.common.errorf("Sscanf(%q, %q): parsed %d field, want 1", test.text, test.format, n)
+            t.errorf("Sscanf(%q, %q): parsed %d field, want 1", test.text, test.format, n)
             continue
         }
         let mutable v = reflect::value_of(test.in)
@@ -408,7 +408,7 @@ export function test_scanf(mutable t: &testing::T) {
         }
         let val = v.interface()
         if not reflect::deep_equal(val, test.out) {
-            t.common.errorf("Sscanf(%q, %q): parsed value %T(%#v), want %T(%#v)", test.text, test.format, val, val, test.out, test.out)
+            t.errorf("Sscanf(%q, %q): parsed value %T(%#v), want %T(%#v)", test.text, test.format, val, val, test.out, test.out)
         }
     }
 }
@@ -418,11 +418,11 @@ export function test_scan_overflow(mutable t: &testing::T) {
     for test in overflow_tests {
         let (_, err) = sscan(test.text, test.in)
         if err == nil {
-            t.common.errorf("expected overflow scanning %q", test.text)
+            t.errorf("expected overflow scanning %q", test.text)
             continue
         }
         if not re.match_string(err.error()) {
-            t.common.errorf("expected overflow error scanning %q: %s", test.text, err)
+            t.errorf("expected overflow error scanning %q: %s", test.text, err)
         }
     }
 }
@@ -434,13 +434,13 @@ function verify_nan(str: string, mutable t: &testing::T) {
     let text = str + " " + str + " " + str
     let (n, err) = fscan(strings::new_reader(text), &f, &f32, &f64)
     if err != nil {
-        t.common.errorf("got error scanning %q: %s", text, err)
+        t.errorf("got error scanning %q: %s", text, err)
     }
     if n != 3 {
-        t.common.errorf("count error scanning %q: got %d", text, n)
+        t.errorf("count error scanning %q: got %d", text, n)
     }
     if not math::is_nan(f as float) or not math::is_nan(f32 as float) or not math::is_nan(f64) {
-        t.common.errorf("didn't get NaNs scanning %q: got %g %g %g", text, f, f32, f64)
+        t.errorf("didn't get NaNs scanning %q: got %g %g %g", text, f, f32, f64)
     }
 }
 
@@ -457,17 +457,17 @@ function verify_inf(str: string, mutable t: &testing::T) {
     let text = str + " " + str + " " + str
     let (n, err) = fscan(strings::new_reader(text), &f, &f32, &f64)
     if err != nil {
-        t.common.errorf("got error scanning %q: %s", text, err)
+        t.errorf("got error scanning %q: %s", text, err)
     }
     if n != 3 {
-        t.common.errorf("count error scanning %q: got %d", text, n)
+        t.errorf("count error scanning %q: got %d", text, n)
     }
     let mutable sign = 1
     if str[0] == '-' {
         sign = -1
     }
     if not math::is_inf(f as float, sign) or not math::is_inf(f32 as float, sign) or not math::is_inf(f64, sign) {
-        t.common.errorf("didn't get right Infs scanning %q: got %g %g %g", text, f, f32, f64)
+        t.errorf("didn't get right Infs scanning %q: got %g %g %g", text, f, f32, f64)
     }
 }
 
@@ -484,17 +484,17 @@ function test_scanf_multi_inner(mutable t: &testing::T, f: (string) -> io::Reade
         let (n, err) = fscanf(r, test.format, test.in...)
         if err != nil {
             if test.err == "" {
-                t.common.errorf("got error scanning (%q, %q): %q", test.format, test.text, err)
+                t.errorf("got error scanning (%q, %q): %q", test.format, test.text, err)
             } else if not strings::contains(err.error(), test.err) {
-                t.common.errorf("got wrong error scanning (%q, %q): %q; expected %q", test.format, test.text, err, test.err)
+                t.errorf("got wrong error scanning (%q, %q): %q; expected %q", test.format, test.text, err, test.err)
             }
             continue
         }
         if test.err != "" {
-            t.common.errorf("expected error %q error scanning (%q, %q)", test.err, test.format, test.text)
+            t.errorf("expected error %q error scanning (%q, %q)", test.err, test.format, test.text)
         }
         if n != test.out.length() {
-            t.common.errorf("count error on entry (%q, %q): expected %d got %d", test.format, test.text, test.out.length(), n)
+            t.errorf("count error on entry (%q, %q): expected %d got %d", test.format, test.text, test.out.length(), n)
             continue
         }
         let result_val = reflect::make_slice(slice_type, n, n)
@@ -508,7 +508,7 @@ function test_scanf_multi_inner(mutable t: &testing::T, f: (string) -> io::Reade
         }
         let result = result_val.interface()
         if not reflect::deep_equal(result, test.out) {
-            t.common.errorf("scanning (%q, %q): expected %#v got %#v", test.format, test.text, test.out, result)
+            t.errorf("scanning (%q, %q): expected %#v got %#v", test.format, test.text, test.out, result)
         }
     }
 }
@@ -526,23 +526,23 @@ export function test_scan_multiple(mutable t: &testing::T) {
     let mutable s: string = ""
     let (mutable n, mutable err) = sscan("123abc", &a, &s)
     if n != 2 {
-        t.common.errorf("Sscan count error: expected 2: got %d", n)
+        t.errorf("Sscan count error: expected 2: got %d", n)
     }
     if err != nil {
-        t.common.errorf("Sscan expected no error; got %s", err)
+        t.errorf("Sscan expected no error; got %s", err)
     }
     if a != 123 or s != "abc" {
-        t.common.errorf("Sscan wrong values: got (%d %q) expected (123 \"abc\")", a, s)
+        t.errorf("Sscan wrong values: got (%d %q) expected (123 \"abc\")", a, s)
     }
     (n, err) = sscan("asdf", &s, &a)
     if n != 1 {
-        t.common.errorf("Sscan count error: expected 1: got %d", n)
+        t.errorf("Sscan count error: expected 1: got %d", n)
     }
     if err == nil {
-        t.common.errorf("Sscan expected error; got none: %s", err)
+        t.errorf("Sscan expected error; got none: %s", err)
     }
     if s != "asdf" {
-        t.common.errorf("Sscan wrong values: got %q expected \"asdf\"", s)
+        t.errorf("Sscan wrong values: got %q expected \"asdf\"", s)
     }
 }
 
@@ -552,27 +552,27 @@ export function test_scan_empty(mutable t: &testing::T) {
     let mutable s2: string = ""
     let (mutable n, mutable err) = sscan("abc", &s1, &s2)
     if n != 1 {
-        t.common.errorf("Sscan count error: expected 1: got %d", n)
+        t.errorf("Sscan count error: expected 1: got %d", n)
     }
     if err == nil {
-        t.common.error("Sscan <one item> expected error; got none")
+        t.error("Sscan <one item> expected error; got none")
     }
     if s1 != "abc" {
-        t.common.errorf("Sscan wrong values: got %q expected \"abc\"", s1)
+        t.errorf("Sscan wrong values: got %q expected \"abc\"", s1)
     }
     (n, err) = sscan("", &s1, &s2)
     if n != 0 {
-        t.common.errorf("Sscan count error: expected 0: got %d", n)
+        t.errorf("Sscan count error: expected 0: got %d", n)
     }
     if err == nil {
-        t.common.error("Sscan <empty> expected error; got none")
+        t.error("Sscan <empty> expected error; got none")
     }
     (n, err) = sscanf("\"\"", "%q", &s1)
     if n != 1 {
-        t.common.errorf("Sscanf count error: expected 1: got %d", n)
+        t.errorf("Sscanf count error: expected 1: got %d", n)
     }
     if err != nil {
-        t.common.errorf("Sscanf <empty> expected no error with quoted string; got %s", err)
+        t.errorf("Sscanf <empty> expected no error with quoted string; got %s", err)
     }
 }
 
@@ -581,9 +581,9 @@ export function test_scan_not_pointer(mutable t: &testing::T) {
     let a: integer = 0
     let (_, err) = fscan(r, a)
     if err == nil {
-        t.common.error("expected error scanning non-pointer")
+        t.error("expected error scanning non-pointer")
     } else if not strings::contains(err.error(), "pointer") {
-        t.common.errorf("expected pointer error scanning non-pointer, got: %s", err)
+        t.errorf("expected pointer error scanning non-pointer, got: %s", err)
     }
 }
 
@@ -591,9 +591,9 @@ export function test_scanln_no_newline(mutable t: &testing::T) {
     let mutable a: integer = 0
     let (_, err) = sscanln("1 x\n", &a)
     if err == nil {
-        t.common.error("expected error scanning string missing newline")
+        t.error("expected error scanning string missing newline")
     } else if not strings::contains(err.error(), "newline") {
-        t.common.errorf("expected newline error scanning string missing newline, got: %s", err)
+        t.errorf("expected newline error scanning string missing newline, got: %s", err)
     }
 }
 
@@ -603,9 +603,9 @@ export function test_scanln_with_middle_newline(mutable t: &testing::T) {
     let mutable b: integer = 0
     let (_, err) = fscanln(r, &a, &b)
     if err == nil {
-        t.common.error("expected error scanning string with extra newline")
+        t.error("expected error scanning string with extra newline")
     } else if not strings::contains(err.error(), "newline") {
-        t.common.errorf("expected newline error scanning string with extra newline, got: %s", err)
+        t.errorf("expected newline error scanning string with extra newline, got: %s", err)
     }
 }
 
@@ -632,24 +632,24 @@ export function test_eof(mutable t: &testing::T) {
     let mutable a: integer = 0
     let (mutable n, mutable err) = fscanln(ec, &a)
     if err != nil {
-        t.common.error("unexpected error", err)
+        t.error("unexpected error", err)
     }
     if n != 1 {
-        t.common.error("expected to scan one item, got", n)
+        t.error("expected to scan one item, got", n)
     }
     if ec.eof_count != 0 {
-        t.common.error("expected zero EOFs", ec.eof_count)
+        t.error("expected zero EOFs", ec.eof_count)
         ec.eof_count = 0
     }
     (n, err) = fscanln(ec, &a)
     if err == nil {
-        t.common.error("expected error scanning empty string")
+        t.error("expected error scanning empty string")
     }
     if n != 0 {
-        t.common.error("expected to scan zero items, got", n)
+        t.error("expected to scan zero items, got", n)
     }
     if ec.eof_count != 1 {
-        t.common.error("expected one EOF, got", ec.eof_count)
+        t.error("expected one EOF, got", ec.eof_count)
     }
 }
 
@@ -660,24 +660,24 @@ export function test_eof_at_end_of_input(mutable t: &testing::T) {
     let mutable j: integer = 0
     let (mutable n, mutable err) = sscanf("23", "%d %d", &i, &j)
     if n != 1 or i != 23 {
-        t.common.errorf("Sscanf expected one value of 23; got %d %d", n, i)
+        t.errorf("Sscanf expected one value of 23; got %d %d", n, i)
     }
     if err != io::eof {
-        t.common.errorf("Sscanf expected EOF; got %q", err)
+        t.errorf("Sscanf expected EOF; got %q", err)
     }
     (n, err) = sscan("234", &i, &j)
     if n != 1 or i != 234 {
-        t.common.errorf("Sscan expected one value of 234; got %d %d", n, i)
+        t.errorf("Sscan expected one value of 234; got %d %d", n, i)
     }
     if err != io::eof {
-        t.common.errorf("Sscan expected EOF; got %q", err)
+        t.errorf("Sscan expected EOF; got %q", err)
     }
     (n, err) = sscan("234 ", &i, &j)
     if n != 1 or i != 234 {
-        t.common.errorf("Sscan expected one value of 234; got %d %d", n, i)
+        t.errorf("Sscan expected one value of 234; got %d %d", n, i)
     }
     if err != io::eof {
-        t.common.errorf("Sscan expected EOF; got %q", err)
+        t.errorf("Sscan expected EOF; got %q", err)
     }
 }
 
@@ -706,13 +706,13 @@ export function test_eof_all_types(mutable t: &testing::T) {
         {
             let (_, err) = sscanf("", test.format, test.v)
             if err != io::eof {
-                t.common.errorf("#%d: %s %T not eof on empty string: %s", i, test.format, test.v, err)
+                t.errorf("#%d: %s %T not eof on empty string: %s", i, test.format, test.v, err)
             }
         }
         {
             let (_, err) = sscanf("   ", test.format, test.v)
             if err != io::eof {
-                t.common.errorf("#%d: %s %T not eof on trailing blanks: %s", i, test.format, test.v, err)
+                t.errorf("#%d: %s %T not eof on trailing blanks: %s", i, test.format, test.v, err)
             }
         }
     }
@@ -726,17 +726,17 @@ export function test_unread_rune_with_bufio(mutable t: &testing::T) {
     let mutable a: string = ""
     let (mutable n, mutable err) = fscanf(r, "%d", &i)
     if n != 1 or err != nil {
-        t.common.errorf("reading int expected one item, no errors; got %d %q", n, err)
+        t.errorf("reading int expected one item, no errors; got %d %q", n, err)
     }
     if i != 123 {
-        t.common.errorf("expected 123; got %d", i)
+        t.errorf("expected 123; got %d", i)
     }
     (n, err) = fscanf(r, "%s", &a)
     if n != 1 or err != nil {
-        t.common.errorf("reading string expected one item, no errors; got %d %q", n, err)
+        t.errorf("reading string expected one item, no errors; got %d %q", n, err)
     }
     if a != "αb" {
-        t.common.errorf("expected αb; got %q", a)
+        t.errorf("expected αb; got %q", a)
     }
 }
 
@@ -768,34 +768,34 @@ export function test_multi_line(mutable t: &testing::T) {
     let mutable tscan: TwoLines = ""
     let (mutable n, mutable err) = sscan(input, &tscan)
     if n != 1 {
-        t.common.errorf("Sscan: expected 1 item; got %d", n)
+        t.errorf("Sscan: expected 1 item; got %d", n)
     }
     if err != nil {
-        t.common.errorf("Sscan: expected no error; got %s", err)
+        t.errorf("Sscan: expected no error; got %s", err)
     }
     if tscan as string != input {
-        t.common.errorf("Sscan: expected %q; got %q", input, tscan)
+        t.errorf("Sscan: expected %q; got %q", input, tscan)
     }
     let mutable tscanf: TwoLines = ""
     (n, err) = sscanf(input, "%s", &tscanf)
     if n != 1 {
-        t.common.errorf("Sscanf: expected 1 item; got %d", n)
+        t.errorf("Sscanf: expected 1 item; got %d", n)
     }
     if err != nil {
-        t.common.errorf("Sscanf: expected no error; got %s", err)
+        t.errorf("Sscanf: expected no error; got %s", err)
     }
     if tscanf as string != input {
-        t.common.errorf("Sscanf: expected %q; got %q", input, tscanf)
+        t.errorf("Sscanf: expected %q; got %q", input, tscanf)
     }
     let mutable tscanln: TwoLines = ""
     (n, err) = sscanln(input, &tscanln)
     if n != 0 {
-        t.common.errorf("Sscanln: expected 0 items; got %d: %q", n, tscanln)
+        t.errorf("Sscanln: expected 0 items; got %d: %q", n, tscanln)
     }
     if err == nil {
-        t.common.error("Sscanln: expected error; got none")
+        t.error("Sscanln: expected error; got none")
     } else if err != io::err_unexpected_eof {
-        t.common.errorf("Sscanln: expected io.ErrUnexpectedEOF (ha!); got %s", err)
+        t.errorf("Sscanln: expected io.ErrUnexpectedEOF (ha!); got %s", err)
     }
 }
 
@@ -807,14 +807,14 @@ export function test_line_by_line_fscanf(mutable t: &testing::T) {
     let mutable j: integer = 0
     let (mutable n, mutable err) = fscanf(r, "%v\n", &i)
     if n != 1 or err != nil {
-        t.common.fatalf("first read: %d %q", n, err)
+        t.fatalf("first read: %d %q", n, err)
     }
     (n, err) = fscanf(r, "%v\n", &j)
     if n != 1 or err != nil {
-        t.common.fatalf("second read: %d %q", n, err)
+        t.fatalf("second read: %d %q", n, err)
     }
     if i != 1 or j != 2 {
-        t.common.errorf("wrong values; wanted 1 2 got %d %d", i, j)
+        t.errorf("wrong values; wanted 1 2 got %d %d", i, j)
     }
 }
 
@@ -837,16 +837,16 @@ export function test_scan_state_count(mutable t: &testing::T) {
     let mutable c = RuneScanner {}
     let (n, err) = sscanf("12➂", "%c%c%c", &a, &b, &c)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != 3 {
-        t.common.fatalf("expected 3 items consumed, got %d", n)
+        t.fatalf("expected 3 items consumed, got %d", n)
     }
     if a.rune != '1' or b.rune != '2' or c.rune != '➂' {
-        t.common.errorf("bad scan rune: %q %q %q should be '1' '2' '➂'", a.rune, b.rune, c.rune)
+        t.errorf("bad scan rune: %q %q %q should be '1' '2' '➂'", a.rune, b.rune, c.rune)
     }
     if a.size != 1 or b.size != 1 or c.size != 3 {
-        t.common.errorf("bad scan size: %d %d %d should be 1 1 3", a.size, b.size, c.size)
+        t.errorf("bad scan size: %d %d %d should be 1 1 3", a.size, b.size, c.size)
     }
 }
 
@@ -937,18 +937,18 @@ function test_scan_ints_inner(mutable t: &testing::T, scan: (&RecursiveInt, &byt
     let buf = bytes::new_buffer(ints)
     let err = scan(r, buf)
     if err != nil {
-        t.common.error("unexpected error", err)
+        t.error("unexpected error", err)
     }
     let mutable i = 1
     while r != nil {
         if r.i != i {
-            t.common.fatalf("bad scan: expected %d got %d", i, r.i)
+            t.fatalf("bad scan: expected %d got %d", i, r.i)
         }
         i += 1
         r = r.next
     }
     if i - 1 != INT_COUNT {
-        t.common.fatalf("bad scan count: expected %d got %d", INT_COUNT, i - 1)
+        t.fatalf("bad scan count: expected %d got %d", INT_COUNT, i - 1)
     }
 }
 
@@ -1007,15 +1007,15 @@ export function test_hex_bytes(mutable t: &testing::T) {
     let mutable b: [byte] = nil
     let (mutable n, mutable err) = sscanf("00010203", "%x", &a)
     if n != 1 or err != nil {
-        t.common.errorf("simple: got count, err = %d, %v; expected 1, nil", n, err)
+        t.errorf("simple: got count, err = %d, %v; expected 1, nil", n, err)
     }
     let check = function(msg: string, x: [byte]) {
         if x.length() != 4 {
-            t.common.errorf("%s: bad length %d", msg, x.length())
+            t.errorf("%s: bad length %d", msg, x.length())
         }
         for (i, b) in x {
             if b as integer != i {
-                t.common.errorf("%s: bad x[%d] = %x", msg, i, x[i])
+                t.errorf("%s: bad x[%d] = %x", msg, i, x[i])
             }
         }
     }
@@ -1023,7 +1023,7 @@ export function test_hex_bytes(mutable t: &testing::T) {
     a = nil
     (n, err) = sscanf("00010203 00010203", "%x %x", &a, &b)
     if n != 2 or err != nil {
-        t.common.errorf("simple pair: got count, err = %d, %v; expected 2, nil", n, err)
+        t.errorf("simple pair: got count, err = %d, %v; expected 2, nil", n, err)
     }
     check("simple pair a", a)
     check("simple pair b", b)
@@ -1031,13 +1031,13 @@ export function test_hex_bytes(mutable t: &testing::T) {
     b = nil
     (n, err) = sscanf("00010203:", "%x", &a)
     if n != 1 or err != nil {
-        t.common.errorf("colon: got count, err = %d, %v; expected 1, nil", n, err)
+        t.errorf("colon: got count, err = %d, %v; expected 1, nil", n, err)
     }
     check("colon", a)
     a = nil
     (n, err) = sscanf("00010203:00010203", "%x:%x", &a, &b)
     if n != 2 or err != nil {
-        t.common.errorf("colon pair: got count, err = %d, %v; expected 2, nil", n, err)
+        t.errorf("colon pair: got count, err = %d, %v; expected 2, nil", n, err)
     }
     check("colon pair a", a)
     check("colon pair b", b)
@@ -1045,7 +1045,7 @@ export function test_hex_bytes(mutable t: &testing::T) {
     b = nil
     (n, err) = sscanf("000102034:", "%x", &a)
     if n != 0 or err == nil {
-        t.common.errorf("odd count: got count, err = %d, %v; expected 0, error", n, err)
+        t.errorf("odd count: got count, err = %d, %v; expected 0, error", n, err)
     }
 }
 
@@ -1056,10 +1056,10 @@ export function test_scan_newlines_are_spaces(mutable t: &testing::T) {
     for test in tests {
         let (n, err) = sscan(test.text, &a, &b)
         if n != test.count {
-            t.common.errorf("%s: expected to scan %d item(s), scanned %d", test.name, test.count, n)
+            t.errorf("%s: expected to scan %d item(s), scanned %d", test.name, test.count, n)
         }
         if err != nil {
-            t.common.errorf("%s: unexpected error: %s", test.name, err)
+            t.errorf("%s: unexpected error: %s", test.name, err)
         }
     }
 }
@@ -1091,13 +1091,13 @@ export function test_scanln_newlines_terminate(mutable t: &testing::T) {
     for test in tests {
         let (n, err) = sscanln(test.text, &a, &b)
         if n != test.count {
-            t.common.errorf("%s: expected to scan %d item(s), scanned %d", test.name, test.count, n)
+            t.errorf("%s: expected to scan %d item(s), scanned %d", test.name, test.count, n)
         }
         if test.ok and err != nil {
-            t.common.errorf("%s: unexpected error: %s", test.name, err)
+            t.errorf("%s: unexpected error: %s", test.name, err)
         }
         if not test.ok and err == nil {
-            t.common.errorf("%s: expected error; got none", test.name)
+            t.errorf("%s: expected error; got none", test.name)
         }
     }
 }
@@ -1355,13 +1355,13 @@ export function test_scanf_newline_match_format(mutable t: &testing::T) {
             (n, err) = sscanf(test.text, test.format)
         }
         if n != test.count {
-            t.common.errorf("%s: expected to scan %d item(s), scanned %d", test.name, test.count, n)
+            t.errorf("%s: expected to scan %d item(s), scanned %d", test.name, test.count, n)
         }
         if test.ok and err != nil {
-            t.common.errorf("%s: unexpected error: %s", test.name, err)
+            t.errorf("%s: unexpected error: %s", test.name, err)
         }
         if not test.ok and err == nil {
-            t.common.errorf("%s: expected error; got none", test.name)
+            t.errorf("%s: expected error; got none", test.name)
         }
     }
 }
@@ -1382,12 +1382,20 @@ export function test_hex_byte(mutable t: &testing::T) {
     let mutable h: HexBytes = HexBytes::zero()
     let (n, err) = sscanln("0123\n", &h)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     if n != 1 {
-        t.common.fatalf("expected 1 item; scanned %d", n)
+        t.fatalf("expected 1 item; scanned %d", n)
     }
     if h[0] != 0x01 or h[1] != 0x23 {
-        t.common.fatalf("expected 0123 got %x", h)
+        t.fatalf("expected 0123 got %x", h)
     }
+}
+
+struct Anon_scan_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_scan_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

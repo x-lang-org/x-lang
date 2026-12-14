@@ -8,7 +8,7 @@ module cpu
 
 import unsafe as _
 
-//go:linkname runtime_getAuxv runtime.getAuxv
+//go:linkname runtime_get_auxv runtime.getAuxv
 extern function runtime_get_auxv() -> [uintptr]
 
 function init() {

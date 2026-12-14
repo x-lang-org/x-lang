@@ -9,5 +9,5 @@ module boring_test
 import testing
 
 export function test_not_boring(mutable t: &testing::T) {
-    t.common.error("goexperiment.boringcrypto and boringcrypto should be equivalent build tags")
+    t.error("goexperiment.boringcrypto and boringcrypto should be equivalent build tags")
 }

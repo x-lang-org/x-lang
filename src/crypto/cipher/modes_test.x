@@ -9,19 +9,19 @@ import crypto.cipher as .
 import reflect
 import testing
 
-struct Block {
+struct Block_local {
     export block: Block,
 }
 
-export function (self_recv: Block).decrypt(dst: [byte], src: [byte]) {
+export function (self_recv: Block_local).decrypt(dst: [byte], src: [byte]) {
     self_recv.block.decrypt(dst, src)
 }
 
-export function (self_recv: Block).encrypt(dst: [byte], src: [byte]) {
+export function (self_recv: Block_local).encrypt(dst: [byte], src: [byte]) {
     self_recv.block.encrypt(dst, src)
 }
 
-export function (Block).block_size() -> integer {
+export function (Block_local).block_size() -> integer {
     return 16
 }
 
@@ -33,17 +33,17 @@ export function (self_recv: SpecialCTR).xor_key_stream(dst: [byte], src: [byte])
     self_recv.stream.xor_key_stream(dst, src)
 }
 
-export function (Block).new_ctr(iv: [byte]) -> Stream {
+export function (Block_local).new_ctr(iv: [byte]) -> Stream {
     return SpecialCTR {}
 }
 
 export function test_ctr_able(mutable t: &testing::T) {
-    let b = Block {}
+    let b = Block_local {}
     let s = new_ctr(b, ([byte])::with_length(16))
     {
         let (_, ok) = try_as<SpecialCTR>(s)
         if not ok {
-            t.common.errorf("NewCTR did not return specialCTR")
+            t.errorf("NewCTR did not return specialCTR")
         }
     }
 }
@@ -60,28 +60,28 @@ export function (self_recv: SpecialCBC).crypt_blocks(dst: [byte], src: [byte]) {
     self_recv.block_mode.crypt_blocks(dst, src)
 }
 
-export function (Block).new_cbc_encrypter(iv: [byte]) -> BlockMode {
+export function (Block_local).new_cbc_encrypter(iv: [byte]) -> BlockMode {
     return SpecialCBC {}
 }
 
-export function (Block).new_cbc_decrypter(iv: [byte]) -> BlockMode {
+export function (Block_local).new_cbc_decrypter(iv: [byte]) -> BlockMode {
     return SpecialCBC {}
 }
 
 export function test_cbc_able(mutable t: &testing::T) {
-    let b = Block {}
+    let b = Block_local {}
     let mutable s = new_cbc_encrypter(b, ([byte])::with_length(16))
     {
         let (_, ok) = try_as<SpecialCBC>(s)
         if not ok {
-            t.common.errorf("NewCBCEncrypter did not return specialCBC")
+            t.errorf("NewCBCEncrypter did not return specialCBC")
         }
     }
     s = new_cbc_decrypter(b, ([byte])::with_length(16))
     {
         let (_, ok) = try_as<SpecialCBC>(s)
         if not ok {
-            t.common.errorf("NewCBCDecrypter did not return specialCBC")
+            t.errorf("NewCBCDecrypter did not return specialCBC")
         }
     }
 }
@@ -106,20 +106,20 @@ export function (self_recv: SpecialGCM).seal(dst: [byte], nonce: [byte], plainte
     return self_recv.aead.seal(dst, nonce, plaintext, additional_data)
 }
 
-export function (Block).new_gcm(nonce_size: integer, tag_size: integer) -> (AEAD, Error) {
+export function (Block_local).new_gcm(nonce_size: integer, tag_size: integer) -> (AEAD, Error) {
     return (SpecialGCM {}, nil)
 }
 
 export function test_gcm(mutable t: &testing::T) {
-    let b = Block {}
+    let b = Block_local {}
     let (s, err) = new_gcm(b)
     if err != nil {
-        t.common.errorf("NewGCM failed: %v", err)
+        t.errorf("NewGCM failed: %v", err)
     }
     {
         let (_, ok) = try_as<SpecialGCM>(s)
         if not ok {
-            t.common.errorf("NewGCM did not return specialGCM")
+            t.errorf("NewGCM did not return specialGCM")
         }
     }
 }
@@ -137,7 +137,7 @@ function test_no_extra_methods_inner(mutable t: &testing::T, new_block: ([byte])
     {
         let got = exported_methods(ctr)
         if not reflect::deep_equal(got, ctr_expected) {
-            t.common.errorf("CTR: got %v, want %v", got, ctr_expected)
+            t.errorf("CTR: got %v, want %v", got, ctr_expected)
         }
     }
     let mutable cbc = new_cbc_encrypter(b, ([byte])::with_length(16))
@@ -145,14 +145,14 @@ function test_no_extra_methods_inner(mutable t: &testing::T, new_block: ([byte])
     {
         let got = exported_methods(cbc)
         if not reflect::deep_equal(got, cbc_expected) {
-            t.common.errorf("CBC: got %v, want %v", got, cbc_expected)
+            t.errorf("CBC: got %v, want %v", got, cbc_expected)
         }
     }
     cbc = new_cbc_decrypter(b, ([byte])::with_length(16))
     {
         let got = exported_methods(cbc)
         if not reflect::deep_equal(got, cbc_expected) {
-            t.common.errorf("CBC: got %v, want %v", got, cbc_expected)
+            t.errorf("CBC: got %v, want %v", got, cbc_expected)
         }
     }
     let (gcm, _) = new_gcm(b)
@@ -160,7 +160,7 @@ function test_no_extra_methods_inner(mutable t: &testing::T, new_block: ([byte])
     {
         let got = exported_methods(gcm)
         if not reflect::deep_equal(got, gcm_expected) {
-            t.common.errorf("GCM: got %v, want %v", got, gcm_expected)
+            t.errorf("GCM: got %v, want %v", got, gcm_expected)
         }
     }
 }

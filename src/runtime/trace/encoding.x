@@ -6,14 +6,18 @@
 module trace
 
 import errors
+import unsafe as _
 
 // maxVarintLenN is the maximum length of a varint-encoded N-bit integer.
 const MAX_VARINT_LEN64 = 10
 
+//go:linkname err_overflow runtime/trace.errOverflow
 let err_overflow = errors::new("binary: varint overflows a 64-bit integer")
 
+//go:linkname err_eob runtime/trace.errEOB
 let err_eob = errors::new("binary: end of buffer")
 
+//go:linkname read_uvarint runtime/trace.readUvarint
 // TODO deduplicate this function.
 function read_uvarint(b: [byte]) -> (uint64, integer, Error) {
     let mutable x: uint64 = 0
@@ -37,6 +41,7 @@ function read_uvarint(b: [byte]) -> (uint64, integer, Error) {
     return (x, b.length(), err_overflow)
 }
 
+//go:linkname put_uvarint runtime/trace.putUvarint
 // put_uvarint encodes a uint64 into buf and returns the number of bytes written.
 // If the buffer is too small, PutUvarint will panic.
 // TODO deduplicate this function.

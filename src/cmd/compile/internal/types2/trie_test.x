@@ -15,7 +15,7 @@ export function test_trie(mutable t: &testing::T) {
         {
             let (p, n) = strie.insert(index, s)
             if n != 0 {
-                t.common.errorf("%s collided with %s (n = %d)", s, p, n)
+                t.errorf("%s collided with %s (n = %d)", s, p, n)
             }
         }
     }
@@ -24,9 +24,9 @@ export function test_trie(mutable t: &testing::T) {
         {
             let (p, n) = strie.insert(index, s)
             if n == 0 {
-                t.common.errorf("%s did not collide", s)
+                t.errorf("%s did not collide", s)
             } else if p != collision {
-                t.common.errorf("%s collided with %s (n == %d), want %s", s, p, n, collision)
+                t.errorf("%s collided with %s (n == %d), want %s", s, p, n, collision)
             }
         }
     }
@@ -61,16 +61,16 @@ export function test_any_value(mutable t: &testing::T) {
     let val = &integer::zero()
     let (mutable alt, mutable n) = atrie.insert([0], val)
     if n != 0 {
-        t.common.errorf("unexpected collision (n = %d)", n)
+        t.errorf("unexpected collision (n = %d)", n)
     }
     if alt != val {
-        t.common.errorf("unexpected result (alt = %#x, val = %#x)", alt, val)
+        t.errorf("unexpected result (alt = %#x, val = %#x)", alt, val)
     }
     (alt, n) = atrie.insert([0], val)
     if n == 0 {
-        t.common.errorf("expected collision")
+        t.errorf("expected collision")
     }
     if alt != val {
-        t.common.errorf("unexpected result (alt = %#x, val = %#x)", alt, val)
+        t.errorf("unexpected result (alt = %#x, val = %#x)", alt, val)
     }
 }

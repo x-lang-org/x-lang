@@ -14,57 +14,59 @@ import sync
 import syscall
 import testing
 import time
+import unsafe as _
 
+//go:linkname test_remove_all_with_executed_process os.TestRemoveAllWithExecutedProcess
 export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("slow test; skipping")
+        t.skip("slow test; skipping")
     }
     testenv::must_have_exec(t)
     let (name, mutable err) = executable()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable r: &os::File = nil
     (r, err) = open(name)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer r.close()
     const N = 100
-    let mutable execs: [string; 100] = ([string; 100])::zero()
+    let mutable execs: [string; N] = ([string; 100])::zero()
     {
         let mutable i = 0
         while i < N {
             {
                 let (_, err) = r.seek(0, io::SEEK_START)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
-            let name = filepath::join(t.common.temp_dir(), "test.exe")
+            let name = filepath::join(t.temp_dir(), "test.exe")
             execs[i] = name
             let (mutable w, mutable err) = create(name)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             {
                 (_, err) = io::copy(w, r)
                 if err != nil {
                     w.close()
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let err = w.sync()
                 if err != nil {
                     w.close()
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 err = w.close()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             i += 1
@@ -83,12 +85,12 @@ export function test_remove_all_with_executed_process(mutable t: &testing::T) {
                 {
                     let err = cmd.run()
                     if err != nil {
-                        t.common.errorf("exec failed: %v", err)
+                        t.errorf("exec failed: %v", err)
                     }
                 }
                 err = remove_all(dir)
                 if err != nil {
-                    t.common.errorf("RemoveAll failed: %v", err)
+                    t.errorf("RemoveAll failed: %v", err)
                 }
             }(i) }
             i += 1
@@ -97,19 +99,20 @@ export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     wg.wait()
 }
 
+//go:linkname test_process_with_handle_windows os.TestProcessWithHandleWindows
 export function test_process_with_handle_windows(mutable t: &testing::T) {
     const ENV_VAR = "OSTEST_PROCESS_WITH_HANDLE"
     if getenv(ENV_VAR) != "" {
         time::sleep(1 * time::MINUTE)
         return
     }
-    let mutable cmd = testenv::command_context(t, t.common.context(), testenv::executable(t), "-test.run=^" + t.common.name() + "$")
+    let mutable cmd = testenv::command_context(t, t.context(), testenv::executable(t), "-test.run=^" + t.name() + "$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending(ENV_VAR + "=1")
     {
         let err = cmd.start()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     defer function() {
@@ -122,13 +125,13 @@ export function test_process_with_handle_windows(mutable t: &testing::T) {
         let mutable u = syscall::Rusage {}
         let e = syscall::get_process_times(handle as syscall::Handle, &u.creation_time, &u.exit_time, &u.kernel_time, &u.user_time)
         if e != nil {
-            t.common.errorf("Using process handle failed: %v", new_syscall_error("GetProcessTimes", e))
+            t.errorf("Using process handle failed: %v", new_syscall_error("GetProcessTimes", e))
         }
     })
     if err != nil {
-        t.common.fatalf("WithHandle: got error %v, want nil", err)
+        t.fatalf("WithHandle: got error %v, want nil", err)
     }
     if not called {
-        t.common.fatal("WithHandle did not call the callback function")
+        t.fatal("WithHandle did not call the callback function")
     }
 }

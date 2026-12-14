@@ -7,3 +7,11 @@
 module syscall
 
 import unsafe as _
+
+//go:linkname ioctl_ptr syscall.ioctlPtr
+//go:linkname sysctl_inner syscall.sysctl
+//go:linkname syscall syscall.Syscall
+//go:linkname syscall6 syscall.Syscall6
+//go:linkname syscall9 syscall.Syscall9
+//go:linkname raw_syscall syscall.RawSyscall
+//go:linkname raw_syscall6 syscall.RawSyscall6

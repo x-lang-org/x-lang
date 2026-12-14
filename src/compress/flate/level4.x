@@ -8,8 +8,8 @@ module flate
 // Level 4 uses two tables, one for short (4 bytes) and one for long (7 bytes) matches.
 struct FastEncL4 {
     fast_gen: FastGen,
-    table: [TableEntry; 32768],
-    b_table: [TableEntry; 32768],
+    table: [TableEntry; TABLE_SIZE],
+    b_table: [TableEntry; TABLE_SIZE],
 }
 
 function (self_recv: &FastEncL4).add_block(src: [byte]) -> int32 {

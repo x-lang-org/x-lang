@@ -8,7 +8,9 @@ module unix
 
 import internal.strconv
 import syscall
+import unsafe as _
 
+//go:linkname fchmodat internal/syscall/unix.Fchmodat
 export function fchmodat(dirfd: integer, path: string, mode: uint32, flags: integer) -> Error {
     {
         let err = syscall::fchmodat(dirfd, path, mode, flags)

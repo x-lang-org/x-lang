@@ -66,7 +66,7 @@ export function (mutable ctr: &Counter).serve_http(w: http::ResponseWriter, req:
 }
 
 // simple flag server
-let booleanflag = flag::bool("boolean", true, "another flag for testing")
+let booleanflag = flag::bool_val("boolean", true, "another flag for testing")
 
 export function flag_server(w: http::ResponseWriter, req: &http::Request) {
     w.header().set("Content-Type", "text/plain; charset=utf-8")
@@ -113,7 +113,7 @@ export function date_server(rw: http::ResponseWriter, req: &http::Request) {
     rw.header().set("Content-Type", "text/plain; charset=utf-8")
     let (date, err) = exec::command("/bin/date").output()
     if err != nil {
-        http::error(rw, err.error(), http::status_internal_server_error)
+        http::error_val(rw, err.error(), http::status_internal_server_error)
         return
     }
     rw.write(date)
@@ -121,10 +121,10 @@ export function date_server(rw: http::ResponseWriter, req: &http::Request) {
 
 export function logger(w: http::ResponseWriter, req: &http::Request) {
     log::print(req.url)
-    http::error(w, "oops", http::status_not_found)
+    http::error_val(w, "oops", http::status_not_found)
 }
 
-let webroot = flag::string("root", "", "web root directory")
+let webroot = flag::string_val("root", "", "web root directory")
 
 function main() {
     flag::parse()

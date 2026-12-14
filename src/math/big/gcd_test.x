@@ -9,7 +9,9 @@ module big
 
 import math.rand
 import testing
+import unsafe as _
 
+//go:linkname rand_int math/big.randInt
 // rand_int returns a pseudo-random Int in the range [1<<(size-1), (1<<size) - 1]
 function rand_int(r: &rand::Rand, size: uint) -> &Int {
     let n = (&Int {}).lsh(int_one, size - 1)
@@ -17,9 +19,10 @@ function rand_int(r: &rand::Rand, size: uint) -> &Int {
     return x.add(x, n)
 }
 
+//go:linkname run_gcd math/big.runGCD
 function run_gcd(mutable b: &testing::B, a_size: uint, b_size: uint) {
     if is_race_builder and (a_size > 1000 or b_size > 1000) {
-        b.common.skip("skipping on race builder")
+        b.skip("skipping on race builder")
     }
     b.run("WithoutXY", function(b: &testing::B) {
         run_gcd_ext(b, a_size, b_size, false)
@@ -29,6 +32,7 @@ function run_gcd(mutable b: &testing::B, a_size: uint, b_size: uint) {
     })
 }
 
+//go:linkname run_gcd_ext math/big.runGCDExt
 function run_gcd_ext(mutable b: &testing::B, a_size: uint, b_size: uint, calc_xy: boolean) {
     b.stop_timer()
     let r = rand::new(rand::new_source(1234))
@@ -50,62 +54,77 @@ function run_gcd_ext(mutable b: &testing::B, a_size: uint, b_size: uint, calc_xy
     }
 }
 
+//go:linkname benchmark_gcd10x10 math/big.BenchmarkGCD10x10
 export function benchmark_gcd10x10(b: &testing::B) {
     run_gcd(b, 10, 10)
 }
 
+//go:linkname benchmark_gcd10x100 math/big.BenchmarkGCD10x100
 export function benchmark_gcd10x100(b: &testing::B) {
     run_gcd(b, 10, 100)
 }
 
+//go:linkname benchmark_gcd10x1000 math/big.BenchmarkGCD10x1000
 export function benchmark_gcd10x1000(b: &testing::B) {
     run_gcd(b, 10, 1000)
 }
 
+//go:linkname benchmark_gcd10x10000 math/big.BenchmarkGCD10x10000
 export function benchmark_gcd10x10000(b: &testing::B) {
     run_gcd(b, 10, 10000)
 }
 
+//go:linkname benchmark_gcd10x100000 math/big.BenchmarkGCD10x100000
 export function benchmark_gcd10x100000(b: &testing::B) {
     run_gcd(b, 10, 100000)
 }
 
+//go:linkname benchmark_gcd100x100 math/big.BenchmarkGCD100x100
 export function benchmark_gcd100x100(b: &testing::B) {
     run_gcd(b, 100, 100)
 }
 
+//go:linkname benchmark_gcd100x1000 math/big.BenchmarkGCD100x1000
 export function benchmark_gcd100x1000(b: &testing::B) {
     run_gcd(b, 100, 1000)
 }
 
+//go:linkname benchmark_gcd100x10000 math/big.BenchmarkGCD100x10000
 export function benchmark_gcd100x10000(b: &testing::B) {
     run_gcd(b, 100, 10000)
 }
 
+//go:linkname benchmark_gcd100x100000 math/big.BenchmarkGCD100x100000
 export function benchmark_gcd100x100000(b: &testing::B) {
     run_gcd(b, 100, 100000)
 }
 
+//go:linkname benchmark_gcd1000x1000 math/big.BenchmarkGCD1000x1000
 export function benchmark_gcd1000x1000(b: &testing::B) {
     run_gcd(b, 1000, 1000)
 }
 
+//go:linkname benchmark_gcd1000x10000 math/big.BenchmarkGCD1000x10000
 export function benchmark_gcd1000x10000(b: &testing::B) {
     run_gcd(b, 1000, 10000)
 }
 
+//go:linkname benchmark_gcd1000x100000 math/big.BenchmarkGCD1000x100000
 export function benchmark_gcd1000x100000(b: &testing::B) {
     run_gcd(b, 1000, 100000)
 }
 
+//go:linkname benchmark_gcd10000x10000 math/big.BenchmarkGCD10000x10000
 export function benchmark_gcd10000x10000(b: &testing::B) {
     run_gcd(b, 10000, 10000)
 }
 
+//go:linkname benchmark_gcd10000x100000 math/big.BenchmarkGCD10000x100000
 export function benchmark_gcd10000x100000(b: &testing::B) {
     run_gcd(b, 10000, 100000)
 }
 
+//go:linkname benchmark_gcd100000x100000 math/big.BenchmarkGCD100000x100000
 export function benchmark_gcd100000x100000(b: &testing::B) {
     run_gcd(b, 100000, 100000)
 }

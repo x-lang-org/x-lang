@@ -9,7 +9,9 @@ import os as .
 import slices
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_getenv os.testGetenv
 // test_getenv gives us a controlled set of variables for testing Expand.
 function test_getenv(s: string) -> string {
     when s is {
@@ -41,6 +43,7 @@ function test_getenv(s: string) -> string {
     return ""
 }
 
+//go:linkname expand_tests os.expandTests
 let expand_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "", out: "" },
     struct { in: string, out: string } { in: "$*", out: "all the args" },
@@ -62,17 +65,19 @@ let expand_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "${}", out: "" }
 ]
 
+//go:linkname test_expand os.TestExpand
 export function test_expand(mutable t: &testing::T) {
     for test in expand_tests {
         let result = expand(test.in, test_getenv)
         if result != test.out {
-            t.common.errorf("Expand(%q)=%q; expected %q", test.in, result, test.out)
+            t.errorf("Expand(%q)=%q; expected %q", test.in, result, test.out)
         }
     }
 }
 
-let mutable global: any = nil
+let mutable global: any
 
+//go:linkname benchmark_expand os.BenchmarkExpand
 export function benchmark_expand(mutable b: &testing::B) {
     b.run("noop", function(mutable b: &testing::B) {
         let mutable s: string = ""
@@ -104,6 +109,7 @@ export function benchmark_expand(mutable b: &testing::B) {
     })
 }
 
+//go:linkname test_consistent_environ os.TestConsistentEnviron
 export function test_consistent_environ(mutable t: &testing::T) {
     let e0 = environ()
     {
@@ -111,13 +117,14 @@ export function test_consistent_environ(mutable t: &testing::T) {
         while i < 10 {
             let e1 = environ()
             if not slices::equal(e0, e1) {
-                t.common.fatalf("environment changed")
+                t.fatalf("environment changed")
             }
             i += 1
         }
     }
 }
 
+//go:linkname test_unsetenv os.TestUnsetenv
 export function test_unsetenv(mutable t: &testing::T) {
     const TEST_KEY = "GO_TEST_UNSETENV"
     let set = function() -> boolean {
@@ -132,23 +139,24 @@ export function test_unsetenv(mutable t: &testing::T) {
     {
         let err = setenv(TEST_KEY, "1")
         if err != nil {
-            t.common.fatalf("Setenv: %v", err)
+            t.fatalf("Setenv: %v", err)
         }
     }
     if not set() {
-        t.common.error("Setenv didn't set TestUnsetenv")
+        t.error("Setenv didn't set TestUnsetenv")
     }
     {
         let err = unsetenv(TEST_KEY)
         if err != nil {
-            t.common.fatalf("Unsetenv: %v", err)
+            t.fatalf("Unsetenv: %v", err)
         }
     }
     if set() {
-        t.common.fatal("Unsetenv didn't clear TestUnsetenv")
+        t.fatal("Unsetenv didn't clear TestUnsetenv")
     }
 }
 
+//go:linkname test_clearenv os.TestClearenv
 export function test_clearenv(mutable t: &testing::T) {
     const TEST_KEY = "GO_TEST_CLEARENV"
     const TEST_VALUE = "1"
@@ -158,7 +166,7 @@ export function test_clearenv(mutable t: &testing::T) {
             {
                 let err = setenv(pair[..<i], pair[i + 1..])
                 if err != nil {
-                    t.common.errorf("Setenv(%q, %q) failed during reset: %v", pair[..<i], pair[i + 1..], err)
+                    t.errorf("Setenv(%q, %q) failed during reset: %v", pair[..<i], pair[i + 1..], err)
                 }
             }
         }
@@ -166,41 +174,43 @@ export function test_clearenv(mutable t: &testing::T) {
     {
         let err = setenv(TEST_KEY, TEST_VALUE)
         if err != nil {
-            t.common.fatalf("Setenv(%q, %q) failed: %v", TEST_KEY, TEST_VALUE, err)
+            t.fatalf("Setenv(%q, %q) failed: %v", TEST_KEY, TEST_VALUE, err)
         }
     }
     {
         let (_, ok) = lookup_env(TEST_KEY)
         if not ok {
-            t.common.errorf("Setenv(%q, %q) didn't set $%s", TEST_KEY, TEST_VALUE, TEST_KEY)
+            t.errorf("Setenv(%q, %q) didn't set $%s", TEST_KEY, TEST_VALUE, TEST_KEY)
         }
     }
     clearenv()
     {
         let (val, ok) = lookup_env(TEST_KEY)
         if ok {
-            t.common.errorf("Clearenv() didn't clear $%s, remained with value %q", TEST_KEY, val)
+            t.errorf("Clearenv() didn't clear $%s, remained with value %q", TEST_KEY, val)
         }
     }
 }
 
+//go:linkname test_lookup_env os.TestLookupEnv
 export function test_lookup_env(mutable t: &testing::T) {
     const SMALLPOX = "SMALLPOX"
     let (value, mutable ok) = lookup_env(SMALLPOX)
     if ok or value != "" {
-        t.common.fatalf("%s=%q", SMALLPOX, value)
+        t.fatalf("%s=%q", SMALLPOX, value)
     }
     defer unsetenv(SMALLPOX)
     let err = setenv(SMALLPOX, "virus")
     if err != nil {
-        t.common.fatalf("failed to release smallpox virus")
+        t.fatalf("failed to release smallpox virus")
     }
     (_, ok) = lookup_env(SMALLPOX)
     if not ok {
-        t.common.errorf("smallpox release failed; world remains safe but LookupEnv is broken")
+        t.errorf("smallpox release failed; world remains safe but LookupEnv is broken")
     }
 }
 
+//go:linkname test_environ_consistency os.TestEnvironConsistency
 // On Windows, Environ was observed to report keys with a single leading "=".
 // Check that they are properly reported by LookupEnv and can be set by SetEnv.
 // See https://golang.org/issue/49886.
@@ -212,18 +222,18 @@ export function test_environ_consistency(mutable t: &testing::T) {
             i = strings::index(kv[1..], "=") + 1
         }
         if i < 0 {
-            t.common.errorf("Environ entry missing '=': %q", kv)
+            t.errorf("Environ entry missing '=': %q", kv)
         }
         let k = kv[..<i]
         let v = kv[i + 1..]
         let (v2, ok) = lookup_env(k)
         if not ok or v != v2 {
-            t.common.errorf("Environ contains %q, but LookupEnv(%q) = %q, %t", kv, k, v2, ok)
+            t.errorf("Environ contains %q, but LookupEnv(%q) = %q, %t", kv, k, v2, ok)
         }
         {
             let err = setenv(k, v)
             if err != nil {
-                t.common.errorf("Environ contains %q, but SetEnv(%q, %q) = %q", kv, k, v, err)
+                t.errorf("Environ contains %q, but SetEnv(%q, %q) = %q", kv, k, v, err)
             }
         }
     }

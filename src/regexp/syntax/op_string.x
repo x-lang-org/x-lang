@@ -33,7 +33,7 @@ const OP_NAME_0 = "NoMatchEmptyMatchLiteralCharClassAnyCharNotNLAnyCharBeginLine
 
 const OP_NAME_1 = "opPseudo"
 
-let op_index_0: [byte; 20] = [0, 7, 17, 24, 33, 45, 52, 61, 68, 77, 84, 96, 110, 117, 121, 125, 130, 136, 142, 151]
+let op_index_0 = ([byte; 20]) { 0, 7, 17, 24, 33, 45, 52, 61, 68, 77, 84, 96, 110, 117, 121, 125, 130, 136, 142, 151 }
 
 export function (mutable i: Op).string() -> string {
     when {

@@ -8,15 +8,20 @@ module sha1
 
 import crypto.internal.impl
 import internal.cpu
+import unsafe as _
 
+//go:linkname block_avx2 crypto/sha1.blockAVX2
 //go:noescape
 extern function block_avx2(dig: &Digest, p: [byte])
 
+//go:linkname block_shani crypto/sha1.blockSHANI
 //go:noescape
 extern function block_shani(dig: &Digest, p: [byte])
 
+//go:linkname use_avx2 crypto/sha1.useAVX2
 let mutable use_avx2 = cpu::x86.has_avx and cpu::x86.has_avx2 and cpu::x86.has_bmi1 and cpu::x86.has_bmi2
 
+//go:linkname use_shani crypto/sha1.useSHANI
 let mutable use_shani = cpu::x86.has_avx and cpu::x86.has_sha and cpu::x86.has_sse41 and cpu::x86.has_ssse3
 
 function init() {

@@ -45,23 +45,23 @@ function run_doc(ctx: context::Context, cmd: &base::Command, args: [string]) {
     }
 }
 
-let mutable unexported: boolean = false
+let mutable unexported: boolean
 
-let mutable match_case: boolean = false
+let mutable match_case: boolean
 
-let mutable chdir: string = ""
+let mutable chdir: string
 
-let mutable show_all: boolean = false
+let mutable show_all: boolean
 
-let mutable show_cmd: boolean = false
+let mutable show_cmd: boolean
 
-let mutable show_ex: boolean = false
+let mutable show_ex: boolean
 
-let mutable show_src: boolean = false
+let mutable show_src: boolean
 
-let mutable short: boolean = false
+let mutable short: boolean
 
-let mutable serve_http: boolean = false
+let mutable serve_http: boolean
 
 // usage is a replacement usage function for the flags package.
 function usage(flag_set: &flag::FlagSet) {
@@ -80,6 +80,7 @@ function usage(flag_set: &flag::FlagSet) {
 // do is the workhorse, broken out of runDoc to make testing easier.
 function do(ctx: context::Context, mutable writer: io::Writer, mutable flag_set: &flag::FlagSet, args: [string]) -> Error {
     let mutable err: Error = nil
+    _ = err
     flag_set.usage = function() {
         usage(flag_set)
     }

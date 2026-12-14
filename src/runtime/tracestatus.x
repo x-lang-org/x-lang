@@ -8,6 +8,7 @@ module runtime
 
 import internal.runtime.atomic
 import internal.trace.tracev2
+import unsafe as _
 
 // TraceWriter.write_go_status emits a GoStatus event as well as any active ranges on the task.
 // nosplit because it's part of writing an event for an M, which must not
@@ -79,6 +80,7 @@ function (mutable w: TraceWriter).write_proc_status(pid: uint64, status: tracev2
     return w
 }
 
+//go:linkname go_status_to_trace_go_status runtime.goStatusToTraceGoStatus
 // go_status_to_trace_go_status translates the internal status to tracGoStatus.
 // status must not be _Gdead or any status whose name has the suffix "_unused."
 // nosplit because it's part of writing an event for an M, which must not

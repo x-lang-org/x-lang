@@ -23,13 +23,15 @@ import unsafe
 // allocation.
 struct CheckmarksMap {
     _not_in_heap: sys::NotInHeap,
-    b: [uint8; 1048576],
+    b: [uint8; HEAP_ARENA_BYTES / goarch::PTR_SIZE / 8],
 }
 
+//go:linkname use_checkmark runtime.useCheckmark
 // If useCheckmark is true, marking of an object uses the checkmark
 // bits instead of the standard mark bits.
 let mutable use_checkmark = false
 
+//go:linkname start_checkmarks runtime.startCheckmarks
 // start_checkmarks prepares for the checkmarks phase.
 // The world must be stopped.
 function start_checkmarks() {
@@ -56,6 +58,7 @@ function start_checkmarks() {
     use_checkmark = true
 }
 
+//go:linkname end_checkmarks runtime.endCheckmarks
 // end_checkmarks ends the checkmarks phase.
 function end_checkmarks() {
     if not gc_is_mark_done() {
@@ -64,6 +67,7 @@ function end_checkmarks() {
     use_checkmark = false
 }
 
+//go:linkname set_checkmark runtime.setCheckmark
 // set_checkmark throws if marking object is a checkmarks violation,
 // and otherwise sets obj's checkmark. It returns true if obj was
 // already checkmarked.
@@ -88,6 +92,7 @@ function set_checkmark(obj: uintptr, base: uintptr, off: uintptr, mbits: MarkBit
     return false
 }
 
+//go:linkname get_checkmark runtime.getCheckmark
 function get_checkmark(obj: uintptr) -> (&byte, uint8) {
     let mutable bytep: &byte = nil
     let mutable mask: uint8 = 0
@@ -103,6 +108,7 @@ function get_checkmark(obj: uintptr) -> (&byte, uint8) {
     return (bytep, mask)
 }
 
+//go:linkname run_checkmark runtime.runCheckmark
 // run_checkmark runs a full non-parallel, stop-the-world mark using
 // checkmark bits, to check that we didn't forget to mark anything
 // during the concurrent mark process.
@@ -121,6 +127,7 @@ function run_checkmark(prepare_root_set: (&GcWork) -> unit) {
     sched.gcwaiting.store(true)
 }
 
+//go:linkname check_finalizers_and_cleanups runtime.checkFinalizersAndCleanups
 // check_finalizers_and_cleanups uses checkmarks to check for potential issues
 // with the program's use of cleanups and finalizers.
 function check_finalizers_and_cleanups() {
@@ -248,6 +255,7 @@ function check_finalizers_and_cleanups() {
     }
 }
 
+//go:linkname for_each_special runtime.forEachSpecial
 // for_each_special is an iterator over all specials.
 // Used by debug.checkfinalizers.
 // The world must be stopped.

@@ -23,21 +23,21 @@ export function test_sshacvp_vector(mutable t: &testing::T) {
     let (got_iv_client, got_key_client, got_integrity_client) = ssh::keys(sha256::new, ssh::client_keys, k, h, session_id, 16, 16, 32)
     let (got_iv_server, got_key_server, got_integrity_server) = ssh::keys(sha256::new, ssh::server_keys, k, h, session_id, 16, 16, 32)
     if not bytes::equal(got_iv_client, initial_iv_client) {
-        t.common.errorf("got IV client %x, want %x", got_iv_client, initial_iv_client)
+        t.errorf("got IV client %x, want %x", got_iv_client, initial_iv_client)
     }
     if not bytes::equal(got_key_client, encryption_key_client) {
-        t.common.errorf("got key client %x, want %x", got_key_client, encryption_key_client)
+        t.errorf("got key client %x, want %x", got_key_client, encryption_key_client)
     }
     if not bytes::equal(got_integrity_client, integrity_key_client) {
-        t.common.errorf("got integrity key client %x, want %x", got_integrity_client, integrity_key_client)
+        t.errorf("got integrity key client %x, want %x", got_integrity_client, integrity_key_client)
     }
     if not bytes::equal(got_iv_server, initial_iv_server) {
-        t.common.errorf("got IV server %x, want %x", got_iv_server, initial_iv_server)
+        t.errorf("got IV server %x, want %x", got_iv_server, initial_iv_server)
     }
     if not bytes::equal(got_key_server, encryption_key_server) {
-        t.common.errorf("got key server %x, want %x", got_key_server, encryption_key_server)
+        t.errorf("got key server %x, want %x", got_key_server, encryption_key_server)
     }
     if not bytes::equal(got_integrity_server, integrity_key_server) {
-        t.common.errorf("got integrity key server %x, want %x", got_integrity_server, integrity_key_server)
+        t.errorf("got integrity key server %x, want %x", got_integrity_server, integrity_key_server)
     }
 }

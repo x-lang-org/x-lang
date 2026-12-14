@@ -19,6 +19,8 @@
 // Translated from go1.27.5 src/math/big/decimal.go
 module big
 
+import unsafe as _
+
 // A decimal represents an unsigned floating-point number in decimal representation.
 // The value of a non-zero decimal d is d.mant * 10**d.exp with 0.1 <= d.mant < 1,
 // with the most-significant mantissa digit at index 0. For the zero decimal, the
@@ -151,6 +153,7 @@ export function (x: &Decimal).string() -> string {
     return buf as string
 }
 
+//go:linkname append_zeros math/big.appendZeros
 // append_zeros appends n 0 digits to buf and returns buf.
 function append_zeros(mutable buf: [byte], mutable n: integer) -> [byte] {
     while n > 0 {
@@ -160,6 +163,7 @@ function append_zeros(mutable buf: [byte], mutable n: integer) -> [byte] {
     return buf
 }
 
+//go:linkname should_round_up math/big.shouldRoundUp
 // should_round_up reports if x should be rounded up
 // if shortened to n digits. n must be a valid index
 // for x.mant.

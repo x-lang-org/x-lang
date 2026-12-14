@@ -28,22 +28,22 @@ export function (self_recv: MdPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
-function (self_recv: MdPrinter).doc_link_url(link: &DocLink) -> string {
-    return self_recv.printer.doc_link_url(link)
+function (self_recv: MdPrinter).doc_link_url_inner(link: &DocLink) -> string {
+    return self_recv.printer.doc_link_url_inner(link)
 }
 
-function (self_recv: MdPrinter).heading_id(h: &Heading) -> string {
-    return self_recv.printer.heading_id(h)
+function (self_recv: MdPrinter).heading_id_inner(h: &Heading) -> string {
+    return self_recv.printer.heading_id_inner(h)
 }
 
-function (self_recv: MdPrinter).heading_level() -> integer {
-    return self_recv.printer.heading_level()
+function (self_recv: MdPrinter).heading_level_inner() -> integer {
+    return self_recv.printer.heading_level_inner()
 }
 
 // Printer.markdown returns a Markdown formatting of the Doc.
 // See the `Printer` documentation for ways to customize the Markdown output.
 export function (mutable p: &Printer).markdown(d: &Doc) -> [byte] {
-    let mutable mp = &MdPrinter { printer: p, heading_prefix: strings::repeat("#", p.heading_level()) + " " }
+    let mutable mp = &MdPrinter { printer: p, heading_prefix: strings::repeat("#", p.heading_level_inner()) + " " }
     let mutable out = bytes::Buffer {}
     for (i, x) in d.content {
         if i > 0 {
@@ -56,62 +56,65 @@ export function (mutable p: &Printer).markdown(d: &Doc) -> [byte] {
 
 // MdPrinter.block prints the block x to out.
 function (mutable p: &MdPrinter).block(mutable out: &bytes::Buffer, x: Block) {
-    when x is {
-        _ => {
-            fmt::fprintf(out, "?%T", x)
-        }
-        &Paragraph as x => {
-            p.text(out, x.text)
-            out.write_string("\n")
-        }
-        &Heading as x => {
-            out.write_string(p.heading_prefix)
-            p.text(out, x.text)
-            {
-                let id = p.printer.heading_id(x)
-                if id != "" {
-                    out.write_string(" {#")
-                    out.write_string(id)
-                    out.write_string("}")
-                }
+    {
+        let x = x
+        when x is {
+            _ => {
+                fmt::fprintf(out, "?%T", x)
             }
-            out.write_string("\n")
-        }
-        &Code as x => {
-            let mutable md = x.text
-            while md != "" {
-                let mutable line: string = ""
-                (line, md, _) = strings::cut(md, "\n")
-                if line != "" {
-                    out.write_string("\t")
-                    out.write_string(line)
+            &Paragraph as x => {
+                p.text(out, x.text)
+                out.write_string("\n")
+            }
+            &Heading as x => {
+                out.write_string(p.heading_prefix)
+                p.text(out, x.text)
+                {
+                    let id = p.printer.heading_id_inner(x)
+                    if id != "" {
+                        out.write_string(" {#")
+                        out.write_string(id)
+                        out.write_string("}")
+                    }
                 }
                 out.write_string("\n")
             }
-        }
-        &List as x => {
-            let loose = x.blank_between()
-            for (i, item) in x.items {
-                if i > 0 and loose {
+            &Code as x => {
+                let mutable md = x.text
+                while md != "" {
+                    let mutable line: string = ""
+                    (line, md, _) = strings::cut(md, "\n")
+                    if line != "" {
+                        out.write_string("\t")
+                        out.write_string(line)
+                    }
                     out.write_string("\n")
                 }
-                {
-                    let n = item.number
-                    if n != "" {
-                        out.write_string(" ")
-                        out.write_string(n)
-                        out.write_string(". ")
-                    } else {
-                        out.write_string("  - ")
+            }
+            &List as x => {
+                let loose = x.blank_between()
+                for (i, item) in x.items {
+                    if i > 0 and loose {
+                        out.write_string("\n")
                     }
-                }
-                for (i, blk) in item.content {
-                    const FOUR_SPACE = "    "
-                    if i > 0 {
-                        out.write_string("\n" + FOUR_SPACE)
+                    {
+                        let n = item.number
+                        if n != "" {
+                            out.write_string(" ")
+                            out.write_string(n)
+                            out.write_string(". ")
+                        } else {
+                            out.write_string("  - ")
+                        }
                     }
-                    p.text(out, (assert_as<&Paragraph>(blk)).text)
-                    out.write_string("\n")
+                    for (i, blk) in item.content {
+                        const FOUR_SPACE = "    "
+                        if i > 0 {
+                            out.write_string("\n" + FOUR_SPACE)
+                        }
+                        p.text(out, (assert_as<&Paragraph>(blk)).text)
+                        out.write_string("\n")
+                    }
                 }
             }
         }
@@ -167,7 +170,7 @@ function (mutable p: &MdPrinter).raw_text(mutable out: &bytes::Buffer, x: [Text]
                 out.write_string(")")
             }
             &DocLink as t => {
-                let mutable url = p.printer.doc_link_url(t)
+                let mutable url = p.printer.doc_link_url_inner(t)
                 if url != "" {
                     out.write_string("[")
                 }

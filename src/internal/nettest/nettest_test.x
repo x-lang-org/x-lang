@@ -6,8 +6,6 @@
 module nettest_test
 
 import errors
-import internal.nettest
-import net
 import os
 import sync.atomic
 import testing
@@ -40,7 +38,7 @@ function test_deadline(t: &testing::T, setup: () -> DeadlineTest) {
         {
             let err = test.block()
             if errors::is(err, os::err_deadline_exceeded) {
-                t.common.errorf("%v: %v, want not deadline exceeded", test.what, err)
+                t.errorf("%v: %v, want not deadline exceeded", test.what, err)
             }
         }
     })
@@ -52,7 +50,7 @@ function test_deadline(t: &testing::T, setup: () -> DeadlineTest) {
         {
             let err = test.block()
             if errors::is(err, os::err_deadline_exceeded) {
-                t.common.errorf("%v: %v, want not deadline exceeded", test.what, err)
+                t.errorf("%v: %v, want not deadline exceeded", test.what, err)
             }
         }
     })
@@ -64,19 +62,19 @@ function test_deadline(t: &testing::T, setup: () -> DeadlineTest) {
             {
                 let err = test.block()
                 if errors::is(err, os::err_deadline_exceeded) {
-                    t.common.errorf("%v: %v, want not deadline exceeded", test.what, err)
+                    t.errorf("%v: %v, want not deadline exceeded", test.what, err)
                 }
             }
             done = true
         }() }
         synctest::wait()
         if done {
-            t.common.fatalf("%v: unexpectedly returned before unblocking", test.what)
+            t.fatalf("%v: unexpectedly returned before unblocking", test.what)
         }
         test.unblock()
         synctest::wait()
         if not done {
-            t.common.fatalf("%v: did not return after unblocking", test.what)
+            t.fatalf("%v: did not return after unblocking", test.what)
         }
     })
     synctest_subtest(t, "deadline expires", function(mutable t: &testing::T) {
@@ -89,26 +87,26 @@ function test_deadline(t: &testing::T, setup: () -> DeadlineTest) {
             {
                 let err = test.block()
                 if not errors::is(err, os::err_deadline_exceeded) {
-                    t.common.errorf("%v: %v, want os.ErrDeadlineExceeded", test.what, err)
+                    t.errorf("%v: %v, want os.ErrDeadlineExceeded", test.what, err)
                 }
             }
             {
                 let got = time::since(start)
                 let want = DELAY
                 if got != want {
-                    t.common.errorf("%v: returned after %v, want %v", test.what, got, want)
+                    t.errorf("%v: returned after %v, want %v", test.what, got, want)
                 }
             }
             done.store(true)
         }() }
         synctest::wait()
         if done.load() {
-            t.common.fatalf("%v: unexpectedly returned before unblocking", test.what)
+            t.fatalf("%v: unexpectedly returned before unblocking", test.what)
         }
         time::sleep(DELAY)
         synctest::wait()
         if not done.load() {
-            t.common.fatalf("%v: did not return after deadline", test.what)
+            t.fatalf("%v: did not return after deadline", test.what)
         }
     })
     synctest_subtest(t, "deadline already expired", function(mutable t: &testing::T) {
@@ -119,7 +117,7 @@ function test_deadline(t: &testing::T, setup: () -> DeadlineTest) {
         {
             let err = test.block()
             if not errors::is(err, os::err_deadline_exceeded) {
-                t.common.errorf("%v: %v, want os.ErrDeadlineExceeded", test.what, err)
+                t.errorf("%v: %v, want os.ErrDeadlineExceeded", test.what, err)
             }
         }
     })
@@ -131,19 +129,19 @@ function test_deadline(t: &testing::T, setup: () -> DeadlineTest) {
             {
                 let err = test.block()
                 if not errors::is(err, os::err_deadline_exceeded) {
-                    t.common.errorf("%v: %v, want os.ErrDeadlineExceeded", test.what, err)
+                    t.errorf("%v: %v, want os.ErrDeadlineExceeded", test.what, err)
                 }
             }
             done = true
         }() }
         synctest::wait()
         if done {
-            t.common.fatalf("%v: unexpectedly returned before reducing deadline", test.what)
+            t.fatalf("%v: unexpectedly returned before reducing deadline", test.what)
         }
         test.set_deadline(-1 * time::SECOND)
         synctest::wait()
         if not done {
-            t.common.fatalf("%v: did not return after deadline", test.what)
+            t.fatalf("%v: did not return after deadline", test.what)
         }
     })
 }

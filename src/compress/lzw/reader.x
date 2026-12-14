@@ -52,9 +52,9 @@ export struct Reader {
     hi: uint16,
     overflow: uint16,
     last: uint16,
-    suffix: [uint8; 4096],
-    prefix: [uint16; 4096],
-    output: [byte; 8192],
+    suffix: [uint8; 1 << MAX_WIDTH],
+    prefix: [uint16; 1 << MAX_WIDTH],
+    output: [byte; 2 * 1 << MAX_WIDTH],
     o: integer,
     to_read: [byte],
 }
@@ -230,10 +230,10 @@ function new_reader_inner(src: io::Reader, order: Order, lit_width: integer) -> 
 function (mutable r: &Reader).init(src: io::Reader, order: Order, lit_width: integer) {
     when order is {
         LSB => {
-            r.read_field = &Reader::read_lsb
+            r.read_field = (&Reader)::read_lsb
         }
         MSB => {
-            r.read_field = &Reader::read_msb
+            r.read_field = (&Reader)::read_msb
         }
         _ => {
             r.err = errors::new("lzw: unknown order")

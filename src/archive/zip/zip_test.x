@@ -21,7 +21,7 @@ import time
 
 export function test_over65k_files(mutable t: &testing::T) {
     if testing::short() and testenv::builder() == "" {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     let mutable buf = &strings::Builder {}
     let mutable w = new_writer(buf)
@@ -31,7 +31,7 @@ export function test_over65k_files(mutable t: &testing::T) {
         while i < N_FILES {
             let (_, err) = w.create_header(&FileHeader { name: fmt::sprintf("%d.dat", i), method: STORE })
             if err != nil {
-                t.common.fatalf("creating file %d: %v", i, err)
+                t.fatalf("creating file %d: %v", i, err)
             }
             i += 1
         }
@@ -39,18 +39,18 @@ export function test_over65k_files(mutable t: &testing::T) {
     {
         let err = w.close()
         if err != nil {
-            t.common.fatalf("Writer.Close: %v", err)
+            t.fatalf("Writer.Close: %v", err)
         }
     }
     let s = buf.string()
     let (zr, err) = new_reader(strings::new_reader(s), s.length() as int64)
     if err != nil {
-        t.common.fatalf("NewReader: %v", err)
+        t.fatalf("NewReader: %v", err)
     }
     {
         let got = zr.file.length()
         if got != N_FILES {
-            t.common.fatalf("File contains %d files, want %d", got, N_FILES)
+            t.fatalf("File contains %d files, want %d", got, N_FILES)
         }
     }
     {
@@ -58,7 +58,7 @@ export function test_over65k_files(mutable t: &testing::T) {
         while i < N_FILES {
             let want = fmt::sprintf("%d.dat", i)
             if zr.file[i].file_header.name != want {
-                t.common.fatalf("File(%d) = %q, want %q", i, zr.file[i].file_header.name, want)
+                t.fatalf("File(%d) = %q, want %q", i, zr.file[i].file_header.name, want)
             }
             i += 1
         }
@@ -71,7 +71,7 @@ export function test_mod_time(mutable t: &testing::T) {
     fh.set_mod_time(test_time)
     let out_time = fh.mod_time()
     if not out_time.equal(test_time) {
-        t.common.errorf("times don't match: got %s, want %s", out_time, test_time)
+        t.errorf("times don't match: got %s, want %s", out_time, test_time)
     }
 }
 
@@ -79,47 +79,47 @@ function test_header_round_trip(mutable fh: &FileHeader, want_uncompressed_size:
     let fi = fh.file_info()
     let (fh2, err) = file_info_header(fi)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fh2.name
         let want = fh.name
         if got != want {
-            t.common.errorf("Name: got %s, want %s\n", got, want)
+            t.errorf("Name: got %s, want %s\n", got, want)
         }
     }
     {
         let got = fh2.uncompressed_size
         let want = want_uncompressed_size
         if got != want {
-            t.common.errorf("UncompressedSize: got %d, want %d\n", got, want)
+            t.errorf("UncompressedSize: got %d, want %d\n", got, want)
         }
     }
     {
         let got = fh2.uncompressed_size64
         let want = want_uncompressed_size64
         if got != want {
-            t.common.errorf("UncompressedSize64: got %d, want %d\n", got, want)
+            t.errorf("UncompressedSize64: got %d, want %d\n", got, want)
         }
     }
     {
         let got = fh2.modified_time
         let want = fh.modified_time
         if got != want {
-            t.common.errorf("ModifiedTime: got %d, want %d\n", got, want)
+            t.errorf("ModifiedTime: got %d, want %d\n", got, want)
         }
     }
     {
         let got = fh2.modified_date
         let want = fh.modified_date
         if got != want {
-            t.common.errorf("ModifiedDate: got %d, want %d\n", got, want)
+            t.errorf("ModifiedDate: got %d, want %d\n", got, want)
         }
     }
     {
         let (sysfh, ok) = try_as<&FileHeader>(fi.sys())
         if not ok and sysfh != fh {
-            t.common.errorf("Sys didn't return original *FileHeader")
+            t.errorf("Sys didn't return original *FileHeader")
         }
     }
 }
@@ -145,20 +145,20 @@ export function test_file_header_round_trip_modified(mutable t: &testing::T) {
     let fi = fh.file_info()
     let (fh2, err) = file_info_header(fi)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fh2.modified
         let want = fh.modified.utc()
         if got != want {
-            t.common.errorf("Modified: got %s, want %s\n", got, want)
+            t.errorf("Modified: got %s, want %s\n", got, want)
         }
     }
     {
         let got = fi.mod_time()
         let want = fh.modified.utc()
         if got != want {
-            t.common.errorf("Modified: got %s, want %s\n", got, want)
+            t.errorf("Modified: got %s, want %s\n", got, want)
         }
     }
 }
@@ -168,20 +168,20 @@ export function test_file_header_round_trip_without_modified(mutable t: &testing
     let fi = fh.file_info()
     let (mutable fh2, err) = file_info_header(fi)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let got = fh2.mod_time()
         let want = fh.mod_time()
         if got != want {
-            t.common.errorf("Modified: got %s, want %s\n", got, want)
+            t.errorf("Modified: got %s, want %s\n", got, want)
         }
     }
     {
         let got = fi.mod_time()
         let want = fh.mod_time()
         if got != want {
-            t.common.errorf("Modified: got %s, want %s\n", got, want)
+            t.errorf("Modified: got %s, want %s\n", got, want)
         }
     }
 }
@@ -285,7 +285,7 @@ export function test_rle_buffer(mutable t: &testing::T) {
         all = all.extend(w)
     }
     if b.buf.length() != 10 {
-        t.common.fatalf("len(b.buf) = %d; want 10", b.buf.length())
+        t.fatalf("len(b.buf) = %d; want 10", b.buf.length())
     }
     {
         let mutable i = 0
@@ -296,10 +296,10 @@ export function test_rle_buffer(mutable t: &testing::T) {
                     let buf = ([byte])::with_length(j)
                     let (n, err) = b.read_at(buf, i as int64)
                     if err != nil or n != buf.length() {
-                        t.common.errorf("ReadAt(%d, %d) = %d, %v; want %d, nil", i, j, n, err, buf.length())
+                        t.errorf("ReadAt(%d, %d) = %d, %v; want %d, nil", i, j, n, err, buf.length())
                     }
                     if not bytes::equal(buf, all[i..<i + j]) {
-                        t.common.errorf("ReadAt(%d, %d) = %q; want %q", i, j, buf, all[i..<i + j])
+                        t.errorf("ReadAt(%d, %d) = %q; want %q", i, j, buf, all[i..<i + j])
                     }
                     j += 1
                 }
@@ -340,7 +340,7 @@ export function (FakeHash32).sum32() -> uint32 {
 
 export function test_zip64(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("slow test; skipping")
+        t.skip("slow test; skipping")
     }
     t.parallel()
     const SIZE = 1 << 32
@@ -350,7 +350,7 @@ export function test_zip64(mutable t: &testing::T) {
 
 export function test_zip64_edge_case(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("slow test; skipping")
+        t.skip("slow test; skipping")
     }
     t.parallel()
     // Test a zip file with uncompressed size 0xFFFFFFFF.
@@ -367,7 +367,7 @@ export function test_zip64_edge_case(mutable t: &testing::T) {
 // 0xFFFFFFFF, but not before.
 export function test_zip64_directory_offset(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     t.parallel()
     const FILENAME = "huge.txt"
@@ -375,25 +375,25 @@ export function test_zip64_directory_offset(mutable t: &testing::T) {
         return function(mutable w: &Writer) {
             w.test_hook_close_size_offset = function(size: uint64, off: uint64) {
                 if off != want_off {
-                    t.common.errorf("central directory offset = %d (%x); want %d", off, off, want_off)
+                    t.errorf("central directory offset = %d (%x); want %d", off, off, want_off)
                 }
             }
             let (f, err) = w.create_header(&FileHeader { name: FILENAME, method: STORE })
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             (assert_as<&FileWriter>(f)).crc32 = FakeHash32 {}
             let size = want_off - FILE_HEADER_LEN - (FILENAME.length() as uint64) - DATA_DESCRIPTOR_LEN
             {
                 let (_, err) = io::copy_n(f, Zeros {}, size as int64)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
             {
                 let err = w.close()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -401,13 +401,13 @@ export function test_zip64_directory_offset(mutable t: &testing::T) {
     t.run("uint32max-2_NoZip64", function(mutable t: &testing::T) {
         t.parallel()
         if generates_zip64(t, gen(0xfffffffe)) {
-            t.common.error("unexpected zip64")
+            t.error("unexpected zip64")
         }
     })
     t.run("uint32max-1_Zip64", function(mutable t: &testing::T) {
         t.parallel()
         if not generates_zip64(t, gen(0xffffffff)) {
-            t.common.error("expected zip64")
+            t.error("expected zip64")
         }
     })
 }
@@ -415,7 +415,7 @@ export function test_zip64_directory_offset(mutable t: &testing::T) {
 // At 16k records, we need to generate a zip64 file.
 export function test_zip64_many_records(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     t.parallel()
     let gen = function(num_rec: integer) -> (&Writer) -> unit {
@@ -425,7 +425,7 @@ export function test_zip64_many_records(mutable t: &testing::T) {
                 while i < num_rec {
                     let (_, err) = w.create_header(&FileHeader { name: "a.txt", method: STORE })
                     if err != nil {
-                        t.common.fatal(err)
+                        t.fatal(err)
                     }
                     i += 1
                 }
@@ -433,7 +433,7 @@ export function test_zip64_many_records(mutable t: &testing::T) {
             {
                 let err = w.close()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
             }
         }
@@ -441,13 +441,13 @@ export function test_zip64_many_records(mutable t: &testing::T) {
     t.run("uint16max-1_NoZip64", function(mutable t: &testing::T) {
         t.parallel()
         if generates_zip64(t, gen(0xfffe)) {
-            t.common.error("unexpected zip64")
+            t.error("unexpected zip64")
         }
     })
     t.run("uint16max_Zip64", function(mutable t: &testing::T) {
         t.parallel()
         if not generates_zip64(t, gen(0xffff)) {
-            t.common.error("expected zip64")
+            t.error("expected zip64")
         }
     })
 }
@@ -536,17 +536,17 @@ function suffix_is_zip64(mutable t: &testing::T, zip: SizedReaderAt) -> boolean 
     {
         let (_, err) = zip.read_at(d, zip.size() - (d.length() as int64))
         if err != nil {
-            t.common.fatalf("ReadAt: %v", err)
+            t.fatalf("ReadAt: %v", err)
         }
     }
     let sig_off = find_signature_in_block(d)
     if sig_off == -1 {
-        t.common.errorf("failed to find signature in block")
+        t.errorf("failed to find signature in block")
         return false
     }
     let (dir_off, err) = find_directory64_end(zip, zip.size() - (d.length() as int64) + (sig_off as int64))
     if err != nil {
-        t.common.fatalf("findDirectory64End: %v", err)
+        t.fatalf("findDirectory64End: %v", err)
     }
     if dir_off == -1 {
         return false
@@ -555,7 +555,7 @@ function suffix_is_zip64(mutable t: &testing::T, zip: SizedReaderAt) -> boolean 
     {
         let (_, err) = zip.read_at(d, dir_off)
         if err != nil {
-            t.common.fatalf("ReadAt(off=%d): %v", dir_off, err)
+            t.fatalf("ReadAt(off=%d): %v", dir_off, err)
         }
     }
     let mutable b = d as ReadBuf
@@ -567,7 +567,7 @@ function suffix_is_zip64(mutable t: &testing::T, zip: SizedReaderAt) -> boolean 
     }
     let size = b.uint64()
     if size != DIRECTORY64_END_LEN - 12 {
-        t.common.errorf("expected length of %d, got %d", DIRECTORY64_END_LEN - 12, size)
+        t.errorf("expected length of %d, got %d", DIRECTORY64_END_LEN - 12, size)
     }
     return true
 }
@@ -575,20 +575,20 @@ function suffix_is_zip64(mutable t: &testing::T, zip: SizedReaderAt) -> boolean 
 // Zip64 is required if the total size of the records is uint32max.
 export function test_zip64_large_directory(mutable t: &testing::T) {
     if testenv::cpu_is_slow() {
-        t.common.skip("too slow")
+        t.skip("too slow")
     }
     if testing::short() {
-        t.common.skip("skipping in short mode")
+        t.skip("skipping in short mode")
     }
     if bits::UINT_SIZE == 32 {
-        t.common.skip("skipping on 32-bit platforms")
+        t.skip("skipping on 32-bit platforms")
     }
     t.parallel()
     let gen = function(want_len: int64) -> (&Writer) -> unit {
         return function(mutable w: &Writer) {
             w.test_hook_close_size_offset = function(size: uint64, off: uint64) {
                 if size != want_len as uint64 {
-                    t.common.errorf("Close central directory size = %d; want %d", size, want_len)
+                    t.errorf("Close central directory size = %d; want %d", size, want_len)
                 }
             }
             let uint16string = strings::repeat(".", UINT16MAX)
@@ -604,14 +604,14 @@ export function test_zip64_large_directory(mutable t: &testing::T) {
                 remain -= this_rec_len as int64
                 let (f, err) = w.create_header(&FileHeader { name: uint16string, comment: uint16string[..<comment_len] })
                 if err != nil {
-                    t.common.fatalf("CreateHeader: %v", err)
+                    t.fatalf("CreateHeader: %v", err)
                 }
                 (assert_as<&FileWriter>(f)).crc32 = FakeHash32 {}
             }
             {
                 let err = w.close()
                 if err != nil {
-                    t.common.fatalf("Close: %v", err)
+                    t.fatalf("Close: %v", err)
                 }
             }
         }
@@ -622,12 +622,12 @@ export function test_zip64_large_directory(mutable t: &testing::T) {
         let w = new_writer(buf)
         gen(UINT32MAX - 1)(w)
         if suffix_is_zip64(t, buf) {
-            t.common.error("unexpected zip64")
+            t.error("unexpected zip64")
         }
         {
             let (_, err) = new_reader(buf, buf.size())
             if err != nil {
-                t.common.errorf("NewReader: %v", err)
+                t.errorf("NewReader: %v", err)
             }
         }
     })
@@ -637,12 +637,12 @@ export function test_zip64_large_directory(mutable t: &testing::T) {
         let w = new_writer(buf)
         gen(UINT32MAX)(w)
         if not suffix_is_zip64(t, buf) {
-            t.common.error("expected zip64")
+            t.error("expected zip64")
         }
         {
             let (_, err) = new_reader(buf, buf.size())
             if err != nil {
-                t.common.errorf("NewReader: %v", err)
+                t.errorf("NewReader: %v", err)
             }
         }
     })
@@ -757,7 +757,7 @@ function test_zip64_inner(t: testing::TB, size: int64) -> &RleBuffer {
 // Issue 9857
 function test_zip64_directory_record_length(buf: &RleBuffer, mutable t: &testing::T) {
     if not suffix_is_zip64(t, buf) {
-        t.common.fatal("not a zip64")
+        t.fatal("not a zip64")
     }
 }
 
@@ -766,29 +766,29 @@ function test_valid_header(h: &FileHeader, mutable t: &testing::T) {
     let mutable z = new_writer(&buf)
     let (f, mutable err) = z.create_header(h)
     if err != nil {
-        t.common.fatalf("error creating header: %v", err)
+        t.fatalf("error creating header: %v", err)
     }
     {
         let (_, err) = f.write("hi" as [byte])
         if err != nil {
-            t.common.fatalf("error writing content: %v", err)
+            t.fatalf("error writing content: %v", err)
         }
     }
     {
         let err = z.close()
         if err != nil {
-            t.common.fatalf("error closing zip writer: %v", err)
+            t.fatalf("error closing zip writer: %v", err)
         }
     }
     let b = buf.bytes()
     let mutable zf: &Reader = nil
     (zf, err) = new_reader(bytes::new_reader(b), b.length() as int64)
     if err != nil {
-        t.common.fatalf("got %v, expected nil", err)
+        t.fatalf("got %v, expected nil", err)
     }
     let zh = zf.file[0].file_header
     if zh.name != h.name or zh.method != h.method or zh.uncompressed_size64 != "hi".length() as uint64 {
-        t.common.fatalf("got %q/%d/%d expected %q/%d/%d", zh.name, zh.method, zh.uncompressed_size64, h.name, h.method, "hi".length())
+        t.fatalf("got %q/%d/%d expected %q/%d/%d", zh.name, zh.method, zh.uncompressed_size64, h.name, h.method, "hi".length())
     }
 }
 
@@ -815,13 +815,13 @@ export function test_header_too_long_err(mutable t: &testing::T) {
         let h = &FileHeader { name: test.name, extra: test.extra }
         let (_, err) = w.create_header(h)
         if err != test.wanterr {
-            t.common.errorf("error=%v, want %v", err, test.wanterr)
+            t.errorf("error=%v, want %v", err, test.wanterr)
         }
     }
     {
         let err = w.close()
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -872,21 +872,21 @@ export function test_suffix_saver(mutable t: &testing::T) {
     {
         let got = ss.suffix() as string
         if got != "abc" {
-            t.common.errorf("got = %q; want abc", got)
+            t.errorf("got = %q; want abc", got)
         }
     }
     ss.write("defghijklmno" as [byte])
     {
         let got = ss.suffix() as string
         if got != "fghijklmno" {
-            t.common.errorf("got = %q; want fghijklmno", got)
+            t.errorf("got = %q; want fghijklmno", got)
         }
     }
     {
         let got = ss.size()
         let want = ("abc".length() + "defghijklmno".length()) as int64
         if got != want {
-            t.common.errorf("Size = %d; want %d", got, want)
+            t.errorf("Size = %d; want %d", got, want)
         }
     }
     let buf = ([byte])::with_length(ss.size())
@@ -900,7 +900,7 @@ export function test_suffix_saver(mutable t: &testing::T) {
                     let (n, err) = ss.read_at(read_buf, off)
                     if off < ss.size() - KEEP {
                         if err != err_discarded_bytes {
-                            t.common.errorf("off %d, size %d = %v, %v (%q); want errDiscardedBytes", off, size, n, err, read_buf[..<n])
+                            t.errorf("off %d, size %d = %v, %v (%q); want errDiscardedBytes", off, size, n, err, read_buf[..<n])
                         }
                         size += 1
                         continue
@@ -908,7 +908,7 @@ export function test_suffix_saver(mutable t: &testing::T) {
                     let want = "abcdefghijklmno"[off..<off + (size as int64)]
                     let got = read_buf[..<n] as string
                     if err != nil or got != want {
-                        t.common.errorf("off %d, size %d = %v, %v (%q); want %q", off, size, n, err, got, want)
+                        t.errorf("off %d, size %d = %v, %v (%q); want %q", off, size, n, err, got, want)
                     }
                     size += 1
                 }

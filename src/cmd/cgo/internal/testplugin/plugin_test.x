@@ -26,7 +26,7 @@ let mutable global_skip = function(t: &testing::T) {
 
 let gcflags: string = os::getenv("GO_GCFLAGS")
 
-let mutable goroot: string = ""
+let mutable goroot: string
 
 export function test_main(m: &testing::M) {
     flag::parse()
@@ -35,7 +35,7 @@ export function test_main(m: &testing::M) {
 }
 
 // tmp_dir is used to cleanup logged commands -- s/tmpDir/$TMPDIR/
-let mutable tmp_dir: string = ""
+let mutable tmp_dir: string
 
 // pretty_printf prints lines with tmpDir sanitized.
 function pretty_printf(format: string, args: [any]...) {
@@ -49,19 +49,19 @@ function pretty_printf(format: string, args: [any]...) {
 function test_main_inner(mutable m: &testing::M) -> integer {
     if testing::short() and testenv::builder() == "" {
         global_skip = function(mutable t: &testing::T) {
-            t.common.skip("short mode and $GO_BUILDER_NAME not set")
+            t.skip("short mode and $GO_BUILDER_NAME not set")
         }
         return m.run()
     }
     if not platform::build_mode_supported(runtime::COMPILER, "plugin", runtime::GOOS, runtime::GOARCH) {
         global_skip = function(mutable t: &testing::T) {
-            t.common.skip("plugin build mode not supported")
+            t.skip("plugin build mode not supported")
         }
         return m.run()
     }
     if not testenv::has_cgo() {
         global_skip = function(mutable t: &testing::T) {
-            t.common.skip("cgo not supported")
+            t.skip("cgo not supported")
         }
         return m.run()
     }
@@ -142,7 +142,7 @@ function test_main_inner(mutable m: &testing::M) -> integer {
 
 function go_cmd(mutable t: &testing::T, op: string, args: [string]...) -> string {
     if t != nil {
-        t.common.helper()
+        t.helper()
     }
     let mutable flags: [string] = nil
     if op != "tool" {
@@ -197,8 +197,8 @@ function run(mutable t: &testing::T, bin: string, args: [string]...) -> string {
         if t == nil {
             log::panicf("%#q: %v\n%s", cmd, err, cmd.stderr)
         } else {
-            t.common.helper()
-            t.common.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
+            t.helper()
+            t.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
         }
     }
     return bytes::trim_space(out) as string
@@ -214,7 +214,7 @@ export function test_build_id(mutable t: &testing::T) {
     global_skip(t)
     let b = go_cmd(t, "tool", "buildid", "plugin1.so")
     if b.length() == 0 {
-        t.common.errorf("build id not found")
+        t.errorf("build id not found")
     }
 }
 
@@ -240,7 +240,7 @@ export function test_issue18676(mutable t: &testing::T) {
     let mutable cmd = exec::command_context(ctx, "./issue18676.exe")
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.fatalf("%#q: %v\n%s", cmd, err, out)
+        t.fatalf("%#q: %v\n%s", cmd, err, out)
     }
 }
 
@@ -370,10 +370,10 @@ export function test_fork_exec(mutable t: &testing::T) {
                 {
                     let (ee, ok) = try_as<&exec::ExitError>(err)
                     if ok and ee.stderr.length() > 0 {
-                        t.common.logf("stderr:\n%s", ee.stderr)
+                        t.logf("stderr:\n%s", ee.stderr)
                     }
                 }
-                t.common.errorf("running command failed: %v", err)
+                t.errorf("running command failed: %v", err)
                 break
             }
             i += 1
@@ -396,13 +396,13 @@ export function test_issue62430(t: &testing::T) {
 export function test_text_section_split(mutable t: &testing::T) {
     global_skip(t)
     if runtime::GOOS != "darwin" or runtime::GOARCH != "arm64" {
-        t.common.skipf("text section splitting is not done in %s/%s", runtime::GOOS, runtime::GOARCH)
+        t.skipf("text section splitting is not done in %s/%s", runtime::GOOS, runtime::GOARCH)
     }
     go_cmd(nil, "build", "-ldflags=-debugtextsize=262144", "-o", "host-split.exe", "./host")
     run(t, "./host-split.exe")
     let syms = go_cmd(nil, "tool", "nm", "host-split.exe")
     if not strings::contains(syms, "runtime.text.1") {
-        t.common.errorf("runtime.text.1 not found, text section not split?")
+        t.errorf("runtime.text.1 not found, text section not split?")
     }
 }
 

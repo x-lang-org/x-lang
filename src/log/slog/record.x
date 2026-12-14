@@ -7,7 +7,7 @@ module slog
 
 import runtime
 import slices
-import time
+import time as time_pkg
 
 const N_ATTRS_INLINE = 5
 
@@ -17,11 +17,11 @@ const N_ATTRS_INLINE = 5
 // Call `new_record` to create a new Record.
 // Use `Record.clone` to create a copy with no shared state.
 export struct Record {
-    export time: time::Time,
+    export time: time_pkg::Time,
     export message: string,
     export level: Level,
     export pc: uintptr,
-    front: [Attr; 5],
+    front: [Attr; N_ATTRS_INLINE],
     n_front: integer,
     back: [Attr],
 }
@@ -30,7 +30,7 @@ export struct Record {
 // Use `Record.add_attrs` to add attributes to the Record.
 // NewRecord is intended for logging APIs that want to support a `Handler` as
 // a backend.
-export function new_record(t: time::Time, level: Level, msg: string, pc: uintptr) -> Record {
+export function new_record(t: time_pkg::Time, level: Level, msg: string, pc: uintptr) -> Record {
     return Record { time: t, message: msg, level: level, pc: pc }
 }
 
@@ -87,7 +87,7 @@ export function (mutable r: &Record).add_attrs(attrs: [Attr]...) {
         let end = r.back[..<r.back.length() + 1][r.back.length()]
         if not end.is_empty() {
             r.back = slices::clip(r.back)
-            r.back = r.back.appending(string("!BUG", "AddAttrs unsafely called on copy of Record made without using Record.Clone"))
+            r.back = r.back.appending(string_val("!BUG", "AddAttrs unsafely called on copy of Record made without using Record.Clone"))
         }
     }
     let ne = count_empty_groups(attrs[i..])
@@ -149,18 +149,21 @@ const BAD_KEY = "!BADKEY"
 // a key-value pair.
 // Otherwise, it treats args[0] as a value with a missing key.
 function args_to_attr(args: [any]) -> (Attr, [any]) {
-    when args[0] is {
-        string as x => {
-            if args.length() == 1 {
-                return (string(BAD_KEY, x), nil)
+    {
+        let x = args[0]
+        when x is {
+            string as x => {
+                if args.length() == 1 {
+                    return (string_val(BAD_KEY, x), nil)
+                }
+                return (any_val(x, args[1]), args[2..])
             }
-            return (any_val(x, args[1]), args[2..])
-        }
-        Attr as x => {
-            return (x, args[1..])
-        }
-        _ => {
-            return (any_val(BAD_KEY, x), args[1..])
+            Attr as x => {
+                return (x, args[1..])
+            }
+            _ => {
+                return (any_val(BAD_KEY, x), args[1..])
+            }
         }
     }
 }
@@ -179,13 +182,13 @@ export struct Source {
 function (s: &Source).group() -> Value {
     let mutable as: [Attr] = nil
     if s.function != "" {
-        as = as.appending(string("function", s.function))
+        as = as.appending(string_val("function", s.function))
     }
     if s.file != "" {
-        as = as.appending(string("file", s.file))
+        as = as.appending(string_val("file", s.file))
     }
     if s.line != 0 {
-        as = as.appending(int("line", s.line))
+        as = as.appending(int_val("line", s.line))
     }
     return group_value(as...)
 }

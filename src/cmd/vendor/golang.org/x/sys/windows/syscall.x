@@ -87,7 +87,7 @@ export function byte_ptr_to_string(p: &byte) -> string {
 
 // Single-word zero for use when we need a valid pointer to 0 bytes.
 // See mksyscall.pl.
-let mutable zero: uintptr = 0
+let mutable zero: uintptr
 
 export function (ts: &Timespec).unix() -> (int64, int64) {
     return (ts.sec as int64, ts.nsec as int64)

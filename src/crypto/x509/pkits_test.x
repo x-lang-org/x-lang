@@ -24,12 +24,12 @@ export function test_nistpkits_policy(mutable t: &testing::T) {
     let mutable testcases: [struct { export name: string, export cert_path: [string], export initial_policy_set: [string], export initial_policy_mapping_inhibit: boolean, export initial_explicit_policy: boolean, export initial_any_policy_inhibit: boolean, export should_validate: boolean, export skipped: boolean }] = nil
     let (b, err) = os::read_file("testdata/nist-pkits/vectors.json")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = json::unmarshal(b, &testcases)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let policy_tests = {
@@ -131,12 +131,12 @@ export function test_nistpkits_policy(mutable t: &testing::T) {
             for c in tc.cert_path {
                 let (cert_der, mutable err) = os::read_file(filepath::join(cert_dir, c))
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 let mutable cert: &Certificate = nil
                 (cert, err) = parse_certificate(cert_der)
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 chain = chain.appending(cert)
             }
@@ -145,7 +145,7 @@ export function test_nistpkits_policy(mutable t: &testing::T) {
             for pstr in tc.initial_policy_set {
                 let (policy, ok) = nist_test_policies[pstr]
                 if not ok {
-                    t.common.fatalf("unknown test policy: %s", pstr)
+                    t.fatalf("unknown test policy: %s", pstr)
                 }
                 initial_policies = initial_policies.appending(policy)
             }
@@ -159,10 +159,10 @@ export function test_nistpkits_policy(mutable t: &testing::T) {
                 if not tc.should_validate {
                     return
                 }
-                t.common.fatalf("Failed to validate: %s", err)
+                t.fatalf("Failed to validate: %s", err)
             }
             if not tc.should_validate {
-                t.common.fatal("Expected path validation to fail")
+                t.fatal("Expected path validation to fail")
             }
         })
     }

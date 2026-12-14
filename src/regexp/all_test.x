@@ -38,15 +38,15 @@ let bad_re: [StringError] = [
     StringError { re: strings::repeat("\\pL", 27000), err: "expression too large" }
 ]
 
-function compile_test(mutable t: &testing::T, expr: string, error: string) -> &Regexp {
+function compile_test(mutable t: &testing::T, expr: string, error_val: string) -> &Regexp {
     let (re, err) = compile(expr)
-    if error == "" and err != nil {
-        t.common.error("compiling `", expr, "`; unexpected error: ", err.error())
+    if error_val == "" and err != nil {
+        t.error("compiling `", expr, "`; unexpected error: ", err.error())
     }
-    if error != "" and err == nil {
-        t.common.error("compiling `", expr, "`; missing error")
-    } else if error != "" and not strings::contains(err.error(), error) {
-        t.common.error("compiling `", expr, "`; wrong error: ", err.error(), "; want ", error)
+    if error_val != "" and err == nil {
+        t.error("compiling `", expr, "`; missing error")
+    } else if error_val != "" and not strings::contains(err.error(), error_val) {
+        t.error("compiling `", expr, "`; wrong error: ", err.error(), "; want ", error_val)
     }
     return re
 }
@@ -81,11 +81,11 @@ function match_test(mutable t: &testing::T, test: &FindTest) {
     }
     let mutable m = re.match_string(test.text)
     if m != (test.matches.length() > 0) {
-        t.common.errorf("MatchString failure on %s: %t should be %t", test, m, test.matches.length() > 0)
+        t.errorf("MatchString failure on %s: %t should be %t", test, m, test.matches.length() > 0)
     }
     m = re.match(test.text as [byte])
     if m != (test.matches.length() > 0) {
-        t.common.errorf("Match failure on %s: %t should be %t", test, m, test.matches.length() > 0)
+        t.errorf("Match failure on %s: %t should be %t", test, m, test.matches.length() > 0)
     }
 }
 
@@ -101,7 +101,7 @@ function match_function_test(mutable t: &testing::T, test: &FindTest) {
         return
     }
     if m != (test.matches.length() > 0) {
-        t.common.errorf("Match failure on %s: %t should be %t", test, m, test.matches.length() > 0)
+        t.errorf("Match failure on %s: %t should be %t", test, m, test.matches.length() > 0)
     }
 }
 
@@ -119,7 +119,7 @@ function copy_match_test(mutable t: &testing::T, test: &FindTest) {
     let m1 = re.match_string(test.text)
     let m2 = re.copy().match_string(test.text)
     if m1 != m2 {
-        t.common.errorf("Copied Regexp match failure on %s: original gave %t; copy gave %t; should be %t", test, m1, m2, test.matches.length() > 0)
+        t.errorf("Copied Regexp match failure on %s: original gave %t; copy gave %t; should be %t", test, m1, m2, test.matches.length() > 0)
     }
 }
 
@@ -209,16 +209,16 @@ export function test_replace_all(mutable t: &testing::T) {
     for tc in replace_tests {
         let (mutable re, err) = compile(tc.pattern)
         if err != nil {
-            t.common.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
+            t.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
             continue
         }
         let mutable actual = re.replace_all_string(tc.input, tc.replacement)
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceAllString(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
+            t.errorf("%q.ReplaceAllString(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
         }
         actual = re.replace_all(tc.input as [byte], tc.replacement as [byte]) as string
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceAll(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
+            t.errorf("%q.ReplaceAll(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
         }
     }
 }
@@ -230,31 +230,31 @@ export function test_replace_all_literal(mutable t: &testing::T) {
         }
         let (mutable re, err) = compile(tc.pattern)
         if err != nil {
-            t.common.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
+            t.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
             continue
         }
         let mutable actual = re.replace_all_literal_string(tc.input, tc.replacement)
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceAllLiteralString(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
+            t.errorf("%q.ReplaceAllLiteralString(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
         }
         actual = re.replace_all_literal(tc.input as [byte], tc.replacement as [byte]) as string
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceAllLiteral(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
+            t.errorf("%q.ReplaceAllLiteral(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
         }
     }
     for tc in replace_literal_tests {
         let (mutable re, err) = compile(tc.pattern)
         if err != nil {
-            t.common.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
+            t.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
             continue
         }
         let mutable actual = re.replace_all_literal_string(tc.input, tc.replacement)
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceAllLiteralString(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
+            t.errorf("%q.ReplaceAllLiteralString(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
         }
         actual = re.replace_all_literal(tc.input as [byte], tc.replacement as [byte]) as string
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceAllLiteral(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
+            t.errorf("%q.ReplaceAllLiteral(%q,%q) = %q; want %q", tc.pattern, tc.input, tc.replacement, actual, tc.output)
         }
     }
 }
@@ -263,18 +263,18 @@ export function test_replace_all_func(mutable t: &testing::T) {
     for tc in replace_func_tests {
         let (mutable re, err) = compile(tc.pattern)
         if err != nil {
-            t.common.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
+            t.errorf("Unexpected error compiling %q: %v", tc.pattern, err)
             continue
         }
         let mutable actual = re.replace_all_string_func(tc.input, tc.replacement)
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceFunc(%q,fn) = %q; want %q", tc.pattern, tc.input, actual, tc.output)
+            t.errorf("%q.ReplaceFunc(%q,fn) = %q; want %q", tc.pattern, tc.input, actual, tc.output)
         }
         actual = re.replace_all_func(tc.input as [byte], function(s: [byte]) -> [byte] {
             return tc.replacement(s as string) as [byte]
         }) as string
         if actual != tc.output {
-            t.common.errorf("%q.ReplaceFunc(%q,fn) = %q; want %q", tc.pattern, tc.input, actual, tc.output)
+            t.errorf("%q.ReplaceFunc(%q,fn) = %q; want %q", tc.pattern, tc.input, actual, tc.output)
         }
     }
 }
@@ -311,13 +311,13 @@ export function test_quote_meta(mutable t: &testing::T) {
     for tc in meta_tests {
         let quoted = quote_meta(tc.pattern)
         if quoted != tc.output {
-            t.common.errorf("QuoteMeta(`%s`) = `%s`; want `%s`", tc.pattern, quoted, tc.output)
+            t.errorf("QuoteMeta(`%s`) = `%s`; want `%s`", tc.pattern, quoted, tc.output)
             continue
         }
         if tc.pattern != "" {
             let (mutable re, err) = compile(quoted)
             if err != nil {
-                t.common.errorf("Unexpected error compiling QuoteMeta(`%s`): %v", tc.pattern, err)
+                t.errorf("Unexpected error compiling QuoteMeta(`%s`): %v", tc.pattern, err)
                 continue
             }
             let src = "abc" + tc.pattern + "def"
@@ -325,7 +325,7 @@ export function test_quote_meta(mutable t: &testing::T) {
             let replaced = re.replace_all_string(src, repl)
             let expected = "abcxyzdef"
             if replaced != expected {
-                t.common.errorf("QuoteMeta(`%s`).Replace(`%s`,`%s`) = `%s`; want `%s`", tc.pattern, src, repl, replaced, expected)
+                t.errorf("QuoteMeta(`%s`).Replace(`%s`,`%s`) = `%s`; want `%s`", tc.pattern, src, repl, replaced, expected)
             }
         }
     }
@@ -336,10 +336,10 @@ export function test_literal_prefix(mutable t: &testing::T) {
         let mutable re = must_compile(tc.pattern)
         let (str, complete) = re.literal_prefix()
         if complete != tc.is_literal {
-            t.common.errorf("LiteralPrefix(`%s`) = %t; want %t", tc.pattern, complete, tc.is_literal)
+            t.errorf("LiteralPrefix(`%s`) = %t; want %t", tc.pattern, complete, tc.is_literal)
         }
         if str != tc.literal {
-            t.common.errorf("LiteralPrefix(`%s`) = `%s`; want `%s`", tc.pattern, str, tc.literal)
+            t.errorf("LiteralPrefix(`%s`) = `%s`; want `%s`", tc.pattern, str, tc.literal)
         }
     }
 }
@@ -370,12 +370,12 @@ export function test_subexp(mutable t: &testing::T) {
         let mutable re = must_compile(c.input)
         let n = re.num_subexp()
         if n != c.num {
-            t.common.errorf("%q: NumSubexp = %d, want %d", c.input, n, c.num)
+            t.errorf("%q: NumSubexp = %d, want %d", c.input, n, c.num)
             continue
         }
         let names = re.subexp_names()
         if names.length() != 1 + n {
-            t.common.errorf("%q: len(SubexpNames) = %d, want %d", c.input, names.length(), n)
+            t.errorf("%q: len(SubexpNames) = %d, want %d", c.input, names.length(), n)
             continue
         }
         if c.names != nil {
@@ -383,7 +383,7 @@ export function test_subexp(mutable t: &testing::T) {
                 let mutable i = 0
                 while i < 1 + n {
                     if names[i] != c.names[i] {
-                        t.common.errorf("%q: SubexpNames[%d] = %q, want %q", c.input, i, names[i], c.names[i])
+                        t.errorf("%q: SubexpNames[%d] = %q, want %q", c.input, i, names[i], c.names[i])
                     }
                     i += 1
                 }
@@ -392,7 +392,7 @@ export function test_subexp(mutable t: &testing::T) {
         for subexp in c.indices {
             let index = re.subexp_index(subexp.name)
             if index != subexp.index {
-                t.common.errorf("%q: SubexpIndex(%q) = %d, want %d", c.input, subexp.name, index, subexp.index)
+                t.errorf("%q: SubexpIndex(%q) = %d, want %d", c.input, subexp.name, index, subexp.index)
             }
         }
     }
@@ -434,17 +434,17 @@ export function test_split(mutable t: &testing::T) {
     for (i, test) in split_tests {
         let (mutable re, err) = compile(test.r)
         if err != nil {
-            t.common.errorf("#%d: %q: compile error: %s", i, test.r, err.error())
+            t.errorf("#%d: %q: compile error: %s", i, test.r, err.error())
             continue
         }
         let split = re.split(test.s, test.n)
         if not slices::equal(split, test.out) {
-            t.common.errorf("#%d: %q: got %q; want %q", i, test.r, split, test.out)
+            t.errorf("#%d: %q: got %q; want %q", i, test.r, split, test.out)
         }
         if quote_meta(test.r) == test.r {
             let strsplit = strings::split_n(test.s, test.r, test.n)
             if not slices::equal(split, strsplit) {
-                t.common.errorf("#%d: Split(%q, %q, %d): regexp vs strings mismatch\nregexp=%q\nstrings=%q", i, test.s, test.r, test.n, split, strsplit)
+                t.errorf("#%d: Split(%q, %q, %d): regexp vs strings mismatch\nregexp=%q\nstrings=%q", i, test.s, test.r, test.n, split, strsplit)
             }
         }
     }
@@ -457,17 +457,17 @@ export function test_parse_and_compile(mutable t: &testing::T) {
     for (i, tc) in [struct { re_flags: syntax::Flags, exp_match: boolean } { re_flags: syntax::PERL | syntax::ONE_LINE, exp_match: false }, struct { re_flags: syntax::Flags, exp_match: boolean } { re_flags: syntax::PERL & ~(syntax::ONE_LINE as syntax::Flags), exp_match: true }] {
         let (mutable parsed, mutable err) = syntax::parse(expr, tc.re_flags)
         if err != nil {
-            t.common.fatalf("%d: parse: %v", i, err)
+            t.fatalf("%d: parse: %v", i, err)
         }
         let mutable re: &Regexp = nil
         (re, err) = compile(parsed.string())
         if err != nil {
-            t.common.fatalf("%d: compile: %v", i, err)
+            t.fatalf("%d: compile: %v", i, err)
         }
         {
             let match = re.match_string(s)
             if match != tc.exp_match {
-                t.common.errorf("%d: %q.MatchString(%q)=%t; expected=%t", i, re, s, match, tc.exp_match)
+                t.errorf("%d: %q.MatchString(%q)=%t; expected=%t", i, re, s, match, tc.exp_match)
             }
         }
     }
@@ -477,15 +477,15 @@ export function test_parse_and_compile(mutable t: &testing::T) {
 export function test_one_pass_cutoff(mutable t: &testing::T) {
     let (mutable re, mutable err) = syntax::parse("^x{1,1000}y{1,1000}$", syntax::PERL)
     if err != nil {
-        t.common.fatalf("parse: %v", err)
+        t.fatalf("parse: %v", err)
     }
     let mutable p: &syntax::Prog = nil
     (p, err) = syntax::compile(re.simplify())
     if err != nil {
-        t.common.fatalf("compile: %v", err)
+        t.fatalf("compile: %v", err)
     }
     if compile_one_pass(p) != nil {
-        t.common.fatalf("makeOnePass succeeded; wanted nil")
+        t.fatalf("makeOnePass succeeded; wanted nil")
     }
 }
 
@@ -510,7 +510,7 @@ export function benchmark_find(mutable b: &testing::B) {
         while i < b.n {
             let subs = re.find(s)
             if subs as string != want_subs {
-                b.common.fatalf("Find(%q) = %q; want %q", s, subs, want_subs)
+                b.fatalf("Find(%q) = %q; want %q", s, subs, want_subs)
             }
             i += 1
         }
@@ -527,7 +527,7 @@ export function benchmark_find_all_no_matches(mutable b: &testing::B) {
         while i < b.n {
             let all = re.find_all(s, -1)
             if all != nil {
-                b.common.fatalf("FindAll(%q) = %q; want nil", s, all)
+                b.fatalf("FindAll(%q) = %q; want nil", s, all)
             }
             i += 1
         }
@@ -544,7 +544,7 @@ export function benchmark_find_all_ten_matches(mutable b: &testing::B) {
         while i < b.n {
             let all = re.find_all(s, -1)
             if all.length() != 10 {
-                b.common.fatalf("FindAll(%q) = %q; want 10 matches", s, all)
+                b.fatalf("FindAll(%q) = %q; want 10 matches", s, all)
             }
             i += 1
         }
@@ -563,7 +563,7 @@ export function benchmark_find_string(mutable b: &testing::B) {
         while i < b.n {
             let subs = re.find_string(s)
             if subs != want_subs {
-                b.common.fatalf("FindString(%q) = %q; want %q", s, subs, want_subs)
+                b.fatalf("FindString(%q) = %q; want %q", s, subs, want_subs)
             }
             i += 1
         }
@@ -582,10 +582,10 @@ export function benchmark_find_submatch(mutable b: &testing::B) {
         while i < b.n {
             let subs = re.find_submatch(s)
             if subs[0] as string != want_subs {
-                b.common.fatalf("FindSubmatch(%q)[0] = %q; want %q", s, subs[0], want_subs)
+                b.fatalf("FindSubmatch(%q)[0] = %q; want %q", s, subs[0], want_subs)
             }
             if subs[1] as string != "aab" {
-                b.common.fatalf("FindSubmatch(%q)[1] = %q; want %q", s, subs[1], "aab")
+                b.fatalf("FindSubmatch(%q)[1] = %q; want %q", s, subs[1], "aab")
             }
             i += 1
         }
@@ -604,10 +604,10 @@ export function benchmark_find_string_submatch(mutable b: &testing::B) {
         while i < b.n {
             let subs = re.find_string_submatch(s)
             if subs[0] != want_subs {
-                b.common.fatalf("FindStringSubmatch(%q)[0] = %q; want %q", s, subs[0], want_subs)
+                b.fatalf("FindStringSubmatch(%q)[0] = %q; want %q", s, subs[0], want_subs)
             }
             if subs[1] != "aab" {
-                b.common.fatalf("FindStringSubmatch(%q)[1] = %q; want %q", s, subs[1], "aab")
+                b.fatalf("FindStringSubmatch(%q)[1] = %q; want %q", s, subs[1], "aab")
             }
             i += 1
         }
@@ -623,7 +623,7 @@ export function benchmark_literal(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if not re.match_string(x) {
-                b.common.fatalf("no match!")
+                b.fatalf("no match!")
             }
             i += 1
         }
@@ -639,7 +639,7 @@ export function benchmark_not_literal(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if not re.match_string(x) {
-                b.common.fatalf("no match!")
+                b.fatalf("no match!")
             }
             i += 1
         }
@@ -655,7 +655,7 @@ export function benchmark_match_class(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if not re.match_string(x) {
-                b.common.fatalf("no match!")
+                b.fatalf("no match!")
             }
             i += 1
         }
@@ -671,7 +671,7 @@ export function benchmark_match_class_in_range(mutable b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             if not re.match_string(x) {
-                b.common.fatalf("no match!")
+                b.fatalf("no match!")
             }
             i += 1
         }
@@ -869,7 +869,7 @@ export function benchmark_match_parallel_copied(mutable b: &testing::B) {
     })
 }
 
-let mutable sink: string = ""
+let mutable sink: string
 
 export function benchmark_quote_meta_all(mutable b: &testing::B) {
     let mutable specials = ([byte])::with_length(0)
@@ -919,7 +919,7 @@ export function benchmark_compile(mutable b: &testing::B) {
                     {
                         let (_, err) = compile(data.re)
                         if err != nil {
-                            b.common.fatal(err)
+                            b.fatal(err)
                         }
                     }
                     i += 1
@@ -933,19 +933,19 @@ export function test_deep_equal(mutable t: &testing::T) {
     let mutable re1 = must_compile("a.*b.*c.*d")
     let mutable re2 = must_compile("a.*b.*c.*d")
     if not reflect::deep_equal(re1, re2) {
-        t.common.errorf("DeepEqual(re1, re2) = false, want true")
+        t.errorf("DeepEqual(re1, re2) = false, want true")
     }
     re1.match_string("abcdefghijklmn")
     if not reflect::deep_equal(re1, re2) {
-        t.common.errorf("DeepEqual(re1, re2) = false, want true")
+        t.errorf("DeepEqual(re1, re2) = false, want true")
     }
     re2.match_string("abcdefghijklmn")
     if not reflect::deep_equal(re1, re2) {
-        t.common.errorf("DeepEqual(re1, re2) = false, want true")
+        t.errorf("DeepEqual(re1, re2) = false, want true")
     }
     re2.match_string(strings::repeat("abcdefghijklmn", 100))
     if not reflect::deep_equal(re1, re2) {
-        t.common.errorf("DeepEqual(re1, re2) = false, want true")
+        t.errorf("DeepEqual(re1, re2) = false, want true")
     }
 }
 
@@ -969,7 +969,7 @@ export function test_min_input_len(mutable t: &testing::T) {
         let (re, _) = syntax::parse(tt.regexp, syntax::PERL)
         let m = min_input_len(re)
         if m != tt.min {
-            t.common.errorf("regexp %#q has minInputLen %d, should be %d", tt.regexp, m, tt.min)
+            t.errorf("regexp %#q has minInputLen %d, should be %d", tt.regexp, m, tt.min)
         }
     }
 }
@@ -980,43 +980,43 @@ export function test_unmarshal_text(mutable t: &testing::T) {
         let mutable re = compile_test(t, good_re[i], "")
         let (marshaled, mutable err) = re.marshal_text()
         if err != nil {
-            t.common.errorf("regexp %#q failed to marshal: %s", re, err)
+            t.errorf("regexp %#q failed to marshal: %s", re, err)
             continue
         }
         {
             let err = unmarshaled.unmarshal_text(marshaled)
             if err != nil {
-                t.common.errorf("regexp %#q failed to unmarshal: %s", re, err)
+                t.errorf("regexp %#q failed to unmarshal: %s", re, err)
                 continue
             }
         }
         if unmarshaled.string() != good_re[i] {
-            t.common.errorf("UnmarshalText returned unexpected value: %s", unmarshaled.string())
+            t.errorf("UnmarshalText returned unexpected value: %s", unmarshaled.string())
         }
         let buf = ([byte])::with_length_and_capacity(4, 32)
         let mutable marshal_append: [byte] = nil
         (marshal_append, err) = re.append_text(buf)
         if err != nil {
-            t.common.errorf("regexp %#q failed to marshal: %s", re, err)
+            t.errorf("regexp %#q failed to marshal: %s", re, err)
             continue
         }
         marshal_append = marshal_append[4..]
         {
             let err = unmarshaled.unmarshal_text(marshal_append)
             if err != nil {
-                t.common.errorf("regexp %#q failed to unmarshal: %s", re, err)
+                t.errorf("regexp %#q failed to unmarshal: %s", re, err)
                 continue
             }
         }
         if unmarshaled.string() != good_re[i] {
-            t.common.errorf("UnmarshalText returned unexpected value: %s", unmarshaled.string())
+            t.errorf("UnmarshalText returned unexpected value: %s", unmarshaled.string())
         }
     }
     t.run("invalid pattern", function(mutable t: &testing::T) {
         let mutable re = &Regexp {}
         let err = re.unmarshal_text("\\" as [byte])
         if err == nil {
-            t.common.error("unexpected success")
+            t.error("unexpected success")
         }
     })
 }

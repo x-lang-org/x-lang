@@ -43,96 +43,99 @@ struct Hasher_inner {
 }
 
 function (mutable hr: Hasher_inner).hash(mutable h: &maphash::Hash, t: Type) {
-    when t is {
-        &Alias as t => {
-            hr.hash(h, unalias(t))
-        }
-        &Array as t => {
-            h.write_byte('A')
-            maphash::write_comparable(h, t.len())
-            hr.hash(h, t.elem())
-        }
-        &Basic as t => {
-            h.write_byte('B')
-            h.write_byte(t.kind() as byte)
-        }
-        &Chan as t => {
-            h.write_byte('C')
-            h.write_byte(t.dir() as byte)
-            hr.hash(h, t.elem())
-        }
-        &Interface as t => {
-            h.write_byte('I')
-            h.write_byte(t.num_methods() as byte)
-            let mutable hash: uint64 = 0
-            for m in t.methods() {
-                let mutable subh = maphash::Hash {}
-                subh.set_seed(h.seed())
-                subh.write_string(m.object.name())
-                hr.shallow_hash(&subh, m.object.type())
-                hash ^= subh.sum64()
+    {
+        let t = t
+        when t is {
+            &Alias as t => {
+                hr.hash(h, unalias(t))
             }
-            maphash::write_comparable(h, hash)
-        }
-        &Map as t => {
-            h.write_byte('M')
-            hr.hash(h, t.key())
-            hr.hash(h, t.elem())
-        }
-        &Named as t => {
-            h.write_byte('N')
-            hr.hash_type_name(h, t.obj())
-            for targ in t.type_args().types() {
-                hr.hash(h, targ)
+            &Array as t => {
+                h.write_byte('A')
+                maphash::write_comparable(h, t.len())
+                hr.hash(h, t.elem())
             }
-        }
-        &Pointer as t => {
-            h.write_byte('P')
-            hr.hash(h, t.elem())
-        }
-        &Signature as t => {
-            h.write_byte('F')
-            maphash::write_comparable(h, t.variadic())
-            let mutable tparams = t.type_params()
-            {
-                let n = tparams.len()
-                if n > 0 {
-                    hr.in_generic_sig = true
-                    maphash::write_comparable(h, n)
-                    for tparam in tparams.type_params() {
-                        hr.hash(h, tparam.constraint())
-                    }
+            &Basic as t => {
+                h.write_byte('B')
+                h.write_byte(t.kind() as byte)
+            }
+            &Chan as t => {
+                h.write_byte('C')
+                h.write_byte(t.dir() as byte)
+                hr.hash(h, t.elem())
+            }
+            &Interface as t => {
+                h.write_byte('I')
+                h.write_byte(t.num_methods() as byte)
+                let mutable hash: uint64 = 0
+                for m in t.methods() {
+                    let mutable subh = maphash::Hash {}
+                    subh.set_seed(h.seed())
+                    subh.write_string(m.object.name())
+                    hr.shallow_hash(&subh, m.object.type())
+                    hash ^= subh.sum64()
+                }
+                maphash::write_comparable(h, hash)
+            }
+            &Map as t => {
+                h.write_byte('M')
+                hr.hash(h, t.key())
+                hr.hash(h, t.elem())
+            }
+            &Named as t => {
+                h.write_byte('N')
+                hr.hash_type_name(h, t.obj())
+                for targ in t.type_args().types() {
+                    hr.hash(h, targ)
                 }
             }
-            hr.hash_tuple(h, t.params())
-            hr.hash_tuple(h, t.results())
-        }
-        &Slice as t => {
-            h.write_byte('S')
-            hr.hash(h, t.elem())
-        }
-        &Struct as t => {
-            h.write_byte('R')
-            let n = t.num_fields()
-            h.write_byte(n as byte)
-            for i in 0..<n {
-                let mutable f = t.field(i)
-                maphash::write_comparable(h, f.anonymous())
-                h.write_string(f.object.name())
-                hr.hash(h, f.object.type())
+            &Pointer as t => {
+                h.write_byte('P')
+                hr.hash(h, t.elem())
             }
-        }
-        &Tuple as t => {
-            hr.hash_tuple(h, t)
-        }
-        &TypeParam as t => {
-            hr.hash_type_param(h, t)
-        }
-        &Union => {
-            h.write_byte('U')
-        }
-        _ => {
-            panic(fmt::sprintf("%T: %v", t, t))
+            &Signature as t => {
+                h.write_byte('F')
+                maphash::write_comparable(h, t.variadic())
+                let mutable tparams = t.type_params()
+                {
+                    let n = tparams.len()
+                    if n > 0 {
+                        hr.in_generic_sig = true
+                        maphash::write_comparable(h, n)
+                        for tparam in tparams.type_params() {
+                            hr.hash(h, tparam.constraint())
+                        }
+                    }
+                }
+                hr.hash_tuple(h, t.params())
+                hr.hash_tuple(h, t.results())
+            }
+            &Slice as t => {
+                h.write_byte('S')
+                hr.hash(h, t.elem())
+            }
+            &Struct as t => {
+                h.write_byte('R')
+                let n = t.num_fields()
+                h.write_byte(n as byte)
+                for i in 0..<n {
+                    let mutable f = t.field(i)
+                    maphash::write_comparable(h, f.anonymous())
+                    h.write_string(f.object.name())
+                    hr.hash(h, f.object.type())
+                }
+            }
+            &Tuple as t => {
+                hr.hash_tuple(h, t)
+            }
+            &TypeParam as t => {
+                hr.hash_type_param(h, t)
+            }
+            &Union => {
+                h.write_byte('U')
+            }
+            _ => {
+                panic(fmt::sprintf("%T: %v", t, t))
+            }
         }
     }
 }
@@ -173,60 +176,63 @@ function (Hasher_inner).hash_type_name(mutable h: &maphash::Hash, tname: &TypeNa
 // might help us break the cycle.
 // (See comment in `identical`, case *Interface, for more.)
 function (hr: Hasher_inner).shallow_hash(mutable h: &maphash::Hash, t: Type) {
-    when t is {
-        &Alias as t => {
-            hr.shallow_hash(h, unalias(t))
-        }
-        &Array as t => {
-            h.write_byte('A')
-            maphash::write_comparable(h, t.len())
-        }
-        &Basic as t => {
-            h.write_byte('B')
-            h.write_byte(t.kind() as byte)
-        }
-        &Chan => {
-            h.write_byte('C')
-        }
-        &Interface => {
-            h.write_byte('I')
-        }
-        &Map => {
-            h.write_byte('M')
-        }
-        &Named as t => {
-            hr.hash_type_name(h, t.obj())
-        }
-        &Pointer => {
-            h.write_byte('P')
-        }
-        &Signature as t => {
-            h.write_byte(btoi(t.variadic()) as byte)
-            hr.shallow_hash(h, t.params())
-            hr.shallow_hash(h, t.results())
-        }
-        &Slice => {
-            h.write_byte('S')
-        }
-        &Struct as t => {
-            h.write_byte('R')
-            h.write_byte(t.num_fields() as byte)
-        }
-        &Tuple as t => {
-            h.write_byte('T')
-            h.write_byte(t.len() as byte)
-            for v in t.variables() {
-                hr.shallow_hash(h, v.object.type())
+    {
+        let t = t
+        when t is {
+            &Alias as t => {
+                hr.shallow_hash(h, unalias(t))
             }
-        }
-        &TypeParam as t => {
-            hr.hash_type_param(h, t)
-        }
-        &Union => {
-            h.write_byte('U')
-        }
-        _ => {
-            panic(fmt::sprintf("shallowHash: %T: %v", t, t))
+            &Array as t => {
+                h.write_byte('A')
+                maphash::write_comparable(h, t.len())
+            }
+            &Basic as t => {
+                h.write_byte('B')
+                h.write_byte(t.kind() as byte)
+            }
+            &Chan => {
+                h.write_byte('C')
+            }
+            &Interface => {
+                h.write_byte('I')
+            }
+            &Map => {
+                h.write_byte('M')
+            }
+            &Named as t => {
+                hr.hash_type_name(h, t.obj())
+            }
+            &Pointer => {
+                h.write_byte('P')
+            }
+            &Signature as t => {
+                h.write_byte(btoi(t.variadic()) as byte)
+                hr.shallow_hash(h, t.params())
+                hr.shallow_hash(h, t.results())
+            }
+            &Slice => {
+                h.write_byte('S')
+            }
+            &Struct as t => {
+                h.write_byte('R')
+                h.write_byte(t.num_fields() as byte)
+            }
+            &Tuple as t => {
+                h.write_byte('T')
+                h.write_byte(t.len() as byte)
+                for v in t.variables() {
+                    hr.shallow_hash(h, v.object.type())
+                }
+            }
+            &TypeParam as t => {
+                hr.hash_type_param(h, t)
+            }
+            &Union => {
+                h.write_byte('U')
+            }
+            _ => {
+                panic(fmt::sprintf("shallowHash: %T: %v", t, t))
+            }
         }
     }
 }

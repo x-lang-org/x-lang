@@ -10,8 +10,9 @@ import os
 import syscall
 import unsafe as _
 
+//go:linkname file_listener_inner net.fileListener
 function file_listener_inner(mutable f: &os::File) -> (Listener, Error) {
-    let (filetype, mutable err) = fd_fdstat_get_type(f.file.poll_fd().sysfd)
+    let (filetype, mutable err) = fd_fdstat_get_type(f.poll_fd().sysfd)
     if err != nil {
         return (nil, err)
     }
@@ -20,7 +21,7 @@ function file_listener_inner(mutable f: &os::File) -> (Listener, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable pfd = f.file.poll_fd().copy()
+    let mutable pfd = f.poll_fd().copy()
     let mutable fd = new_poll_fd(net, pfd)
     {
         let err = fd.init()
@@ -32,8 +33,9 @@ function file_listener_inner(mutable f: &os::File) -> (Listener, Error) {
     return (new_file_listener(fd), nil)
 }
 
+//go:linkname file_conn_inner net.fileConn
 function file_conn_inner(mutable f: &os::File) -> (Conn, Error) {
-    let (filetype, mutable err) = fd_fdstat_get_type(f.file.poll_fd().sysfd)
+    let (filetype, mutable err) = fd_fdstat_get_type(f.poll_fd().sysfd)
     if err != nil {
         return (nil, err)
     }
@@ -42,7 +44,7 @@ function file_conn_inner(mutable f: &os::File) -> (Conn, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable pfd = f.file.poll_fd().copy()
+    let mutable pfd = f.poll_fd().copy()
     let mutable fd = new_poll_fd(net, pfd)
     {
         let err = fd.init()
@@ -54,10 +56,12 @@ function file_conn_inner(mutable f: &os::File) -> (Conn, Error) {
     return (new_file_conn(fd), nil)
 }
 
+//go:linkname file_packet_conn_inner net.filePacketConn
 function file_packet_conn_inner(f: &os::File) -> (PacketConn, Error) {
     return (nil, syscall::ENOPROTOOPT)
 }
 
+//go:linkname file_listen_net net.fileListenNet
 function file_listen_net(filetype: syscall::Filetype) -> (string, Error) {
     when filetype is {
         syscall::FILETYPE_SOCKET_STREAM => {
@@ -72,6 +76,7 @@ function file_listen_net(filetype: syscall::Filetype) -> (string, Error) {
     }
 }
 
+//go:linkname file_conn_net net.fileConnNet
 function file_conn_net(filetype: syscall::Filetype) -> (string, Error) {
     when filetype is {
         syscall::FILETYPE_SOCKET_STREAM => {
@@ -86,6 +91,7 @@ function file_conn_net(filetype: syscall::Filetype) -> (string, Error) {
     }
 }
 
+//go:linkname new_file_listener net.newFileListener
 function new_file_listener(fd: &NetFD) -> Listener {
     when fd.net is {
         "tcp" => {
@@ -97,6 +103,7 @@ function new_file_listener(fd: &NetFD) -> Listener {
     }
 }
 
+//go:linkname new_file_conn net.newFileConn
 function new_file_conn(fd: &NetFD) -> Conn {
     when fd.net is {
         "tcp" => {

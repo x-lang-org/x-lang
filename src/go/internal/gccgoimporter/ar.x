@@ -65,7 +65,7 @@ function ar_export_data(archive: io::ReadSeeker) -> (io::ReadSeeker, Error) {
             return (nil, err)
         }
     }
-    let buf: [byte; 8] = ([byte; 8])::zero()
+    let buf: [byte; ARMAG.length()] = ([byte; 8])::zero()
     {
         let (_, err) = archive.read(buf[..])
         if err != nil {
@@ -92,7 +92,7 @@ function ar_export_data(archive: io::ReadSeeker) -> (io::ReadSeeker, Error) {
 function standard_ar_export_data(archive: io::ReadSeeker) -> (io::ReadSeeker, Error) {
     let mutable off = ARMAG.length() as int64
     loop {
-        let hdr_buf: [byte; 60] = ([byte; 60])::zero()
+        let hdr_buf: [byte; AR_HDR_SIZE] = ([byte; 60])::zero()
         {
             let (_, err) = archive.read(hdr_buf[..])
             if err != nil {

@@ -30,7 +30,7 @@ import unsafe
 // - github.com/segmentio/encoding
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname typedmemmove
+//go:linkname typedmemmove runtime.typedmemmove
 //go:nosplit
 function typedmemmove(mutable typ: &abi::Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     if dst == src {
@@ -45,6 +45,7 @@ function typedmemmove(mutable typ: &abi::Type, dst: unsafe::Pointer, src: unsafe
     }
 }
 
+//go:linkname wb_zero runtime.wbZero
 // wb_zero performs the write barrier operations necessary before
 // zeroing a region of memory at address dst of type typ.
 // Does not actually do the zeroing.
@@ -54,6 +55,7 @@ function wb_zero(typ: &Type, dst: unsafe::Pointer) {
     bulk_barrier_pre_write(dst as uintptr, 0, typ.ptr_bytes, typ)
 }
 
+//go:linkname wb_move runtime.wbMove
 // wb_move performs the write barrier operations necessary before
 // copying a region of memory from src to dst of type typ.
 // Does not actually do the copying.
@@ -126,7 +128,7 @@ function reflectcallmove(mutable typ: &Type, dst: unsafe::Pointer, src: unsafe::
 // - github.com/segmentio/encoding
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname typedslicecopy
+//go:linkname typedslicecopy runtime.typedslicecopy
 //go:nosplit
 function typedslicecopy(typ: &Type, dst_ptr: unsafe::Pointer, dst_len: integer, src_ptr: unsafe::Pointer, src_len: integer) -> integer {
     let mutable n = dst_len
@@ -241,7 +243,7 @@ function reflect_typedarrayclear(mutable typ: &Type, ptr: unsafe::Pointer, len: 
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname memclrHasPointers
+//go:linkname memclr_has_pointers runtime.memclrHasPointers
 //go:nosplit
 function memclr_has_pointers(ptr: unsafe::Pointer, n: uintptr) {
     bulk_barrier_pre_write(ptr as uintptr, 0, n, nil)

@@ -26,18 +26,22 @@ const PAGE_ALLOC64_BIT = 0
 // there should this number change.
 const PALLOC_CHUNKS_L1_BITS = 0
 
+//go:linkname level_bits runtime.levelBits
 // See comment in mpagealloc_64bit.go.
-let level_bits: [uint; 4] = [SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS]
+let level_bits = ([uint; SUMMARY_LEVELS]) { SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS }
 
+//go:linkname level_shift runtime.levelShift
 // See comment in mpagealloc_64bit.go.
-let level_shift: [uint; 4] = [HEAP_ADDR_BITS - SUMMARY_L0_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 1 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 2 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 3 * SUMMARY_LEVEL_BITS]
+let level_shift = ([uint; SUMMARY_LEVELS]) { HEAP_ADDR_BITS - SUMMARY_L0_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 1 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 2 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 3 * SUMMARY_LEVEL_BITS }
 
+//go:linkname level_log_pages runtime.levelLogPages
 // See comment in mpagealloc_64bit.go.
-let level_log_pages: [uint; 4] = [LOG_PALLOC_CHUNK_PAGES + 3 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 2 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 1 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES]
+let level_log_pages = ([uint; SUMMARY_LEVELS]) { LOG_PALLOC_CHUNK_PAGES + 3 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 2 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 1 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES }
 
+//go:linkname scavenge_index_array runtime.scavengeIndexArray
 // scavenge_index_array is the backing store for p.scav.index.chunks.
 // On 32-bit platforms, it's small enough to just be a global.
-let mutable scavenge_index_array: [AtomicScavChunkData; 67108864] = ([AtomicScavChunkData; 67108864])::zero()
+let mutable scavenge_index_array: [AtomicScavChunkData; (1 << HEAP_ADDR_BITS) / PALLOC_CHUNK_BYTES]
 
 // See mpagealloc_64bit.go for details.
 function (mutable p: &PageAlloc).sys_init(test: boolean) {
@@ -90,7 +94,7 @@ function (mutable s: &ScavengeIndex).sys_init(test: boolean, sys_stat: &SysMemSt
     let mutable mapped_ready: uintptr = 0
     if test {
         let scav_index_size = (scavenge_index_array.length() as uintptr) * unsafe::sizeof(AtomicScavChunkData {})
-        s.chunks = (sys_alloc(scav_index_size, sys_stat, VMA_NAME_PAGE_ALLOC_INDEX) as &[AtomicScavChunkData; 67108864])[..]
+        s.chunks = (sys_alloc(scav_index_size, sys_stat, VMA_NAME_PAGE_ALLOC_INDEX) as &[AtomicScavChunkData; (1 << HEAP_ADDR_BITS) / PALLOC_CHUNK_BYTES])[..]
         mapped_ready = scav_index_size
     } else {
         s.chunks = scavenge_index_array[..]

@@ -34,9 +34,10 @@ import "golang.org/x/tools/go/ast/inspector"
 // var x int     => IsAssignedOrAddressTaken(x) = false
 // x := 1        => IsAssignedOrAddressTaken(x) = false
 // TODO(adonovan): revisit the surprising behavior for declarations.
-export function is_assigned_or_address_taken(mutable info: &types::Info, cur: inspector::Cursor) -> boolean {
+export function is_assigned_or_address_taken(mutable info: &types::Info, mutable cur: inspector::Cursor) -> boolean {
     label 'outer:
-    for cur in cur.enclosing() {
+    for _range_k in cur.enclosing() {
+        cur = _range_k
         when cur.parent_edge_kind() is {
             edge::PAREN_EXPR_X => {
             }
@@ -50,10 +51,10 @@ export function is_assigned_or_address_taken(mutable info: &types::Info, cur: in
                         }
                         if seln.kind() == types::METHOD_VAL {
                             let mutable sig = assert_as<&types::Signature>(seln.obj().type())
-                            if is<&types::Pointer>(sig.recv().object.type().underlying()) {
+                            if is<&types::Pointer>(sig.recv().type().underlying()) {
                                 let mutable t = seln.recv()
                                 for idx in seln.index()[..<seln.index().length() - 1] {
-                                    t = (assert_as<&types::Struct>(t.underlying())).field(idx).object.type()
+                                    t = (assert_as<&types::Struct>(t.underlying())).field(idx).type()
                                 }
                                 if not is<&types::Pointer>(t.underlying()) {
                                     return true

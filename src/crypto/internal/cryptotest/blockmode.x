@@ -35,7 +35,7 @@ function test_block_mode_pair(mutable t: &testing::T, b: cipher::Block, enc: Mak
         {
             let dec_block_size = dec(b, iv).block_size()
             if dec_block_size != block_size {
-                t.common.errorf("decryption blocksize different than encryption's; got %d, want %d", dec_block_size, block_size)
+                t.errorf("decryption blocksize different than encryption's; got %d, want %d", dec_block_size, block_size)
             }
         }
         let before = ([byte])::with_length(block_size * 2)
@@ -45,7 +45,7 @@ function test_block_mode_pair(mutable t: &testing::T, b: cipher::Block, enc: Mak
         enc(b, iv).crypt_blocks(dst, before)
         dec(b, iv).crypt_blocks(after, dst)
         if not bytes::equal(after, before) {
-            t.common.errorf("plaintext is different after an encrypt/decrypt cycle; got %x, want %x", after, before)
+            t.errorf("plaintext is different after an encrypt/decrypt cycle; got %x, want %x", after, before)
         }
     })
 }
@@ -66,7 +66,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         let before = bytes::clone(dst)
         bm(b, iv).crypt_blocks(dst, src[..<0])
         if not bytes::equal(dst, before) {
-            t.common.errorf("CryptBlocks modified dst on empty input; got %x, want %x", dst, before)
+            t.errorf("CryptBlocks modified dst on empty input; got %x, want %x", dst, before)
         }
     })
     t.run("AlterInput", function(mutable t: &testing::T) {
@@ -79,7 +79,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
             before.copy_from(src)
             bm(b, iv).crypt_blocks(dst[..<length], src[..<length])
             if not bytes::equal(src, before) {
-                t.common.errorf("CryptBlocks modified src; got %x, want %x", src, before)
+                t.errorf("CryptBlocks modified src; got %x, want %x", src, before)
             }
         }
     })
@@ -92,7 +92,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
             bm(b, iv).crypt_blocks(expected_output[..<length], buff[..<length])
             bm(b, iv).crypt_blocks(buff[..<length], buff[..<length])
             if not bytes::equal(buff[..<length], expected_output[..<length]) {
-                t.common.errorf("block cipher produced different output when dst = src; got %x, want %x", buff[..<length], expected_output[..<length])
+                t.errorf("block cipher produced different output when dst = src; got %x, want %x", buff[..<length], expected_output[..<length])
             }
         }
     })
@@ -112,15 +112,15 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         init_suffix.copy_from(buff[start_of_suffix..])
         bm(b, iv).crypt_blocks(dst, src)
         if not bytes::equal(buff[start_of_suffix..], init_suffix) {
-            t.common.errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff[start_of_suffix..], init_suffix)
+            t.errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff[start_of_suffix..], init_suffix)
         }
         if not bytes::equal(buff[..<end_of_prefix], init_prefix) {
-            t.common.errorf("block cipher did out of bounds write before beginning of dst slice; got %x, want %x", buff[..<end_of_prefix], init_prefix)
+            t.errorf("block cipher did out of bounds write before beginning of dst slice; got %x, want %x", buff[..<end_of_prefix], init_prefix)
         }
         dst = buff[end_of_prefix..]
         bm(b, iv).crypt_blocks(dst, src)
         if not bytes::equal(buff[start_of_suffix..], init_suffix) {
-            t.common.errorf("CryptBlocks modified dst past len(src); got %x, want %x", buff[start_of_suffix..], init_suffix)
+            t.errorf("CryptBlocks modified dst past len(src); got %x, want %x", buff[start_of_suffix..], init_suffix)
         }
         src = ([byte])::with_length(block_size * 3)
         rng.read(src)
@@ -128,10 +128,10 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
             bm(b, iv).crypt_blocks(dst, src)
         })
         if not bytes::equal(buff[start_of_suffix..], init_suffix) {
-            t.common.errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff[start_of_suffix..], init_suffix)
+            t.errorf("block cipher did out of bounds write after end of dst slice; got %x, want %x", buff[start_of_suffix..], init_suffix)
         }
         if not bytes::equal(buff[..<end_of_prefix], init_prefix) {
-            t.common.errorf("block cipher did out of bounds write before beginning of dst slice; got %x, want %x", buff[..<end_of_prefix], init_prefix)
+            t.errorf("block cipher did out of bounds write before beginning of dst slice; got %x, want %x", buff[..<end_of_prefix], init_prefix)
         }
     })
     t.run("OutOfBoundsRead", function(mutable t: &testing::T) {
@@ -149,7 +149,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         let test_dst = ([byte])::with_length(block_size)
         bm(b, iv).crypt_blocks(test_dst, buff[end_of_prefix..<start_of_suffix])
         if not bytes::equal(test_dst, expected_dst) {
-            t.common.errorf("CryptBlocks affected by data outside of src slice bounds; got %x, want %x", test_dst, expected_dst)
+            t.errorf("CryptBlocks affected by data outside of src slice bounds; got %x, want %x", test_dst, expected_dst)
         }
     })
     t.run("BufferOverlap", function(t: &testing::T) {
@@ -193,7 +193,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         block.crypt_blocks(serial_dst[length..], src[length..])
         bm(b, iv).crypt_blocks(composite_dst, src)
         if not bytes::equal(serial_dst, composite_dst) {
-            t.common.errorf("two successive CryptBlocks calls returned a different result than a single one; got %x, want %x", serial_dst, composite_dst)
+            t.errorf("two successive CryptBlocks calls returned a different result than a single one; got %x, want %x", serial_dst, composite_dst)
         }
     })
 }

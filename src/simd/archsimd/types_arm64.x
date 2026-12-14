@@ -4,6 +4,8 @@
 // Translated from go1.27.5 src/simd/archsimd/types_arm64.go
 module archsimd
 
+import unsafe as _
+
 // V128 is a tag type that tells the compiler that this is really 128-bit SIMD
 struct V128 {
     _128: [() -> unit; 0],
@@ -20,6 +22,7 @@ export function (x: Float32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_float32x4_array simd/archsimd.LoadFloat32x4Array
 // load_float32x4_array loads a Float32x4 from an array.
 //go:noescape
 export extern function load_float32x4_array(y: &[float32; 4]) -> Float32x4
@@ -39,6 +42,7 @@ export function (x: Float64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_float64x2_array simd/archsimd.LoadFloat64x2Array
 // load_float64x2_array loads a Float64x2 from an array.
 //go:noescape
 export extern function load_float64x2_array(y: &[float; 2]) -> Float64x2
@@ -58,6 +62,7 @@ export function (x: Int8x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_int8x16_array simd/archsimd.LoadInt8x16Array
 // load_int8x16_array loads an Int8x16 from an array.
 //go:noescape
 export extern function load_int8x16_array(y: &[int8; 16]) -> Int8x16
@@ -77,6 +82,7 @@ export function (x: Int16x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_int16x8_array simd/archsimd.LoadInt16x8Array
 // load_int16x8_array loads an Int16x8 from an array.
 //go:noescape
 export extern function load_int16x8_array(y: &[int16; 8]) -> Int16x8
@@ -96,6 +102,7 @@ export function (x: Int32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_int32x4_array simd/archsimd.LoadInt32x4Array
 // load_int32x4_array loads an Int32x4 from an array.
 //go:noescape
 export extern function load_int32x4_array(y: &[int32; 4]) -> Int32x4
@@ -115,6 +122,7 @@ export function (x: Int64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_int64x2_array simd/archsimd.LoadInt64x2Array
 // load_int64x2_array loads an Int64x2 from an array.
 //go:noescape
 export extern function load_int64x2_array(y: &[int64; 2]) -> Int64x2
@@ -134,6 +142,7 @@ export function (x: Uint8x16).len() -> integer {
     return 16
 }
 
+//go:linkname load_uint8x16_array simd/archsimd.LoadUint8x16Array
 // load_uint8x16_array loads a Uint8x16 from an array.
 //go:noescape
 export extern function load_uint8x16_array(y: &[uint8; 16]) -> Uint8x16
@@ -153,6 +162,7 @@ export function (x: Uint16x8).len() -> integer {
     return 8
 }
 
+//go:linkname load_uint16x8_array simd/archsimd.LoadUint16x8Array
 // load_uint16x8_array loads a Uint16x8 from an array.
 //go:noescape
 export extern function load_uint16x8_array(y: &[uint16; 8]) -> Uint16x8
@@ -172,6 +182,7 @@ export function (x: Uint32x4).len() -> integer {
     return 4
 }
 
+//go:linkname load_uint32x4_array simd/archsimd.LoadUint32x4Array
 // load_uint32x4_array loads a Uint32x4 from an array.
 //go:noescape
 export extern function load_uint32x4_array(y: &[uint32; 4]) -> Uint32x4
@@ -191,6 +202,7 @@ export function (x: Uint64x2).len() -> integer {
     return 2
 }
 
+//go:linkname load_uint64x2_array simd/archsimd.LoadUint64x2Array
 // load_uint64x2_array loads a Uint64x2 from an array.
 //go:noescape
 export extern function load_uint64x2_array(y: &[uint64; 2]) -> Uint64x2

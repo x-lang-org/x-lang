@@ -11,8 +11,10 @@ import sync
 import sync.atomic
 import testing
 import time
+import unsafe as _
 
-let mutable close_hook = atomic::Value {}
+//go:linkname close_hook internal/poll.closeHook
+let mutable close_hook: atomic::Value
 
 function init() {
     let close_func = poll::close_func
@@ -32,6 +34,7 @@ function init() {
     }
 }
 
+//go:linkname test_splice_pipe_pool internal/poll.TestSplicePipePool
 export function test_splice_pipe_pool(mutable t: &testing::T) {
     const N = 64
     let mutable p: &poll::SplicePipe = any::zero()
@@ -42,7 +45,7 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
     close_hook.store(function(fd: integer) {
         pending_f_ds.delete(fd)
     })
-    t.common.cleanup(function() {
+    t.cleanup(function() {
         close_hook.store(nil as (integer) -> unit)
     })
     {
@@ -50,7 +53,7 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
         while i < N {
             (p, err) = poll::get_pipe()
             if err != nil {
-                t.common.skipf("failed to create pipe due to error(%v), skip this test", err)
+                t.skipf("failed to create pipe due to error(%v), skip this test", err)
             }
             let (_, pwfd) = poll::get_pipe_fds(p)
             all_f_ds = all_f_ds.appending(pwfd)
@@ -59,7 +62,8 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
             i += 1
         }
     }
-    for p in ps {
+    for _range_v in ps {
+        p = _range_v
         poll::put_pipe(p)
     }
     ps = nil
@@ -87,8 +91,8 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
         }
         wait race {
             expired_time.c.receive() => {
-                t.common.logf("all descriptors: %v", all_f_ds)
-                t.common.fatalf("leaked descriptors: %v", leaked_f_ds)
+                t.logf("all descriptors: %v", all_f_ds)
+                t.fatalf("leaked descriptors: %v", leaked_f_ds)
             }
             _ => {
             }
@@ -96,6 +100,7 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_splice_pipe internal/poll.BenchmarkSplicePipe
 export function benchmark_splice_pipe(mutable b: &testing::B) {
     b.run("SplicePipeWithPool", function(b: &testing::B) {
         {
@@ -117,7 +122,7 @@ export function benchmark_splice_pipe(mutable b: &testing::B) {
             while i < b.n {
                 let p = poll::new_pipe()
                 if p == nil {
-                    b.common.skip("newPipe returned nil")
+                    b.skip("newPipe returned nil")
                 }
                 poll::destroy_pipe(p)
                 i += 1
@@ -126,6 +131,7 @@ export function benchmark_splice_pipe(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_splice_pipe_pool_parallel internal/poll.BenchmarkSplicePipePoolParallel
 export function benchmark_splice_pipe_pool_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -138,12 +144,13 @@ export function benchmark_splice_pipe_pool_parallel(mutable b: &testing::B) {
     })
 }
 
+//go:linkname benchmark_splice_pipe_native_parallel internal/poll.BenchmarkSplicePipeNativeParallel
 export function benchmark_splice_pipe_native_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
             let p = poll::new_pipe()
             if p == nil {
-                b.common.skip("newPipe returned nil")
+                b.skip("newPipe returned nil")
             }
             poll::destroy_pipe(p)
         }

@@ -5,10 +5,12 @@
 module archsimd
 
 import internal.cpu
+import unsafe as _
 
 export struct X86Features {}
 
-export let mutable x86 = X86Features {}
+//go:linkname x86 simd/archsimd.X86
+export let mutable x86: X86Features
 
 // X86Features.avx returns whether the CPU supports the AVX feature.
 // AVX is defined on all GOARCHes, but will only return true on

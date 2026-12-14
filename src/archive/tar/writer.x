@@ -481,7 +481,7 @@ export function (mutable fw: &RegFileWriter).write(mutable b: [byte]) -> (intege
 }
 
 export function (fw: &RegFileWriter).read_from(r: io::Reader) -> (int64, Error) {
-    return io::copy(struct { export writer: io::Writer } { writer: fw }, r)
+    return io::copy(Anon_writer_0 { writer: fw }, r)
 }
 
 // RegFileWriter.logical_remaining implements fileState.logicalRemaining.
@@ -560,7 +560,7 @@ export function (mutable sw: &SparseFileWriter).read_from(r: io::Reader) -> (int
         }
     }
     if not ok {
-        return io::copy(struct { export writer: io::Writer } { writer: sw }, r)
+        return io::copy(Anon_writer_1 { writer: sw }, r)
     }
     let mutable read_last_byte: boolean = false
     let pos0 = sw.pos
@@ -642,4 +642,20 @@ function ensure_eof(r: io::Reader) -> Error {
             return err
         }
     }
+}
+
+struct Anon_writer_0 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_writer_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}
+
+struct Anon_writer_1 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_writer_1).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

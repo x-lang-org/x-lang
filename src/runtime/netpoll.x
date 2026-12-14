@@ -140,19 +140,22 @@ struct PollCache {
     first: &PollDesc,
 }
 
-let mutable netpoll_init_lock = Mutex {}
+//go:linkname netpoll_init_lock runtime.netpollInitLock
+let mutable netpoll_init_lock: Mutex
 
-let mutable netpoll_inited = atomic::Uint32 {}
+//go:linkname netpoll_inited runtime.netpollInited
+let mutable netpoll_inited: atomic::Uint32
 
-let mutable pollcache = PollCache {}
+let mutable pollcache: PollCache
 
-let mutable netpoll_waiters = atomic::Uint32 {}
+let mutable netpoll_waiters: atomic::Uint32
 
-//go:linkname poll_runtime_pollServerInit internal/poll.runtime_pollServerInit
+//go:linkname poll_runtime_poll_server_init internal/poll.runtime_pollServerInit
 function poll_runtime_poll_server_init() {
     netpoll_generic_init()
 }
 
+//go:linkname netpoll_generic_init runtime.netpollGenericInit
 function netpoll_generic_init() {
     if netpoll_inited.load() == 0 {
         lock_init(&netpoll_init_lock, LOCK_RANK_NETPOLL_INIT)
@@ -176,7 +179,7 @@ function poll_runtime_is_poll_server_descriptor(fd: uintptr) -> boolean {
     return netpoll_is_poll_descriptor(fd)
 }
 
-//go:linkname poll_runtime_pollOpen internal/poll.runtime_pollOpen
+//go:linkname poll_runtime_poll_open internal/poll.runtime_pollOpen
 function poll_runtime_poll_open(fd: uintptr) -> (&PollDesc, integer) {
     let mutable pd = pollcache.alloc()
     lock(&pd.lock)
@@ -211,7 +214,7 @@ function poll_runtime_poll_open(fd: uintptr) -> (&PollDesc, integer) {
     return (pd, 0)
 }
 
-//go:linkname poll_runtime_pollClose internal/poll.runtime_pollClose
+//go:linkname poll_runtime_poll_close internal/poll.runtime_pollClose
 function poll_runtime_poll_close(mutable pd: &PollDesc) {
     if not pd.closing {
         throw("runtime: close polldesc w/o unblock")
@@ -244,7 +247,7 @@ function (mutable c: &PollCache).free(mutable pd: &PollDesc) {
 // poll_runtime_pollReset, which is internal/poll.runtime_pollReset,
 // prepares a descriptor for polling in mode, which is 'r' or 'w'.
 // This returns an error code; the codes are defined above.
-//go:linkname poll_runtime_pollReset internal/poll.runtime_pollReset
+//go:linkname poll_runtime_poll_reset internal/poll.runtime_pollReset
 function poll_runtime_poll_reset(mutable pd: &PollDesc, mode: integer) -> integer {
     let errcode = netpollcheckerr(pd, mode as int32)
     if errcode != POLL_NO_ERROR {
@@ -262,7 +265,7 @@ function poll_runtime_poll_reset(mutable pd: &PollDesc, mode: integer) -> intege
 // waits for a descriptor to be ready for reading or writing,
 // according to mode, which is 'r' or 'w'.
 // This returns an error code; the codes are defined above.
-//go:linkname poll_runtime_pollWait internal/poll.runtime_pollWait
+//go:linkname poll_runtime_poll_wait internal/poll.runtime_pollWait
 function poll_runtime_poll_wait(pd: &PollDesc, mode: integer) -> integer {
     let mutable errcode = netpollcheckerr(pd, mode as int32)
     if errcode != POLL_NO_ERROR {
@@ -280,13 +283,13 @@ function poll_runtime_poll_wait(pd: &PollDesc, mode: integer) -> integer {
     return POLL_NO_ERROR
 }
 
-//go:linkname poll_runtime_pollWaitCanceled internal/poll.runtime_pollWaitCanceled
+//go:linkname poll_runtime_poll_wait_canceled internal/poll.runtime_pollWaitCanceled
 function poll_runtime_poll_wait_canceled(pd: &PollDesc, mode: integer) {
     while not netpollblock(pd, mode as int32, true) {
     }
 }
 
-//go:linkname poll_runtime_pollSetDeadline internal/poll.runtime_pollSetDeadline
+//go:linkname poll_runtime_poll_set_deadline internal/poll.runtime_pollSetDeadline
 function poll_runtime_poll_set_deadline(mutable pd: &PollDesc, mutable d: int64, mode: integer) {
     lock(&pd.lock)
     if pd.closing {
@@ -361,7 +364,7 @@ function poll_runtime_poll_set_deadline(mutable pd: &PollDesc, mutable d: int64,
     netpoll_adjust_waiters(delta)
 }
 
-//go:linkname poll_runtime_pollUnblock internal/poll.runtime_pollUnblock
+//go:linkname poll_runtime_poll_unblock internal/poll.runtime_pollUnblock
 function poll_runtime_poll_unblock(mutable pd: &PollDesc) {
     lock(&pd.lock)
     if pd.closing {
@@ -553,23 +556,28 @@ function netpolldeadlineimpl(mutable pd: &PollDesc, seq: uintptr, read: boolean,
     netpoll_adjust_waiters(delta)
 }
 
+//go:linkname netpoll_deadline runtime.netpollDeadline
 function netpoll_deadline(arg: any, seq: uintptr, delta: int64) {
     netpolldeadlineimpl(assert_as<&PollDesc>(arg), seq, true, true)
 }
 
+//go:linkname netpoll_read_deadline runtime.netpollReadDeadline
 function netpoll_read_deadline(arg: any, seq: uintptr, delta: int64) {
     netpolldeadlineimpl(assert_as<&PollDesc>(arg), seq, true, false)
 }
 
+//go:linkname netpoll_write_deadline runtime.netpollWriteDeadline
 function netpoll_write_deadline(arg: any, seq: uintptr, delta: int64) {
     netpolldeadlineimpl(assert_as<&PollDesc>(arg), seq, false, true)
 }
 
+//go:linkname netpoll_any_waiters runtime.netpollAnyWaiters
 // netpoll_any_waiters reports whether any tasks are waiting for I/O.
 function netpoll_any_waiters() -> boolean {
     return netpoll_waiters.load() > 0
 }
 
+//go:linkname netpoll_adjust_waiters runtime.netpollAdjustWaiters
 // netpoll_adjust_waiters adds delta to netpollWaiters.
 function netpoll_adjust_waiters(delta: int32) {
     if delta != 0 {
@@ -582,7 +590,7 @@ function (mutable c: &PollCache).alloc() -> &PollDesc {
     if c.first == nil {
         struct PollDescPadded {
             poll_desc: PollDesc,
-            pad: [byte; 216],
+            pad: [byte; TAG_ALIGN - unsafe::sizeof(PollDesc {})],
         }
         const PD_SIZE = unsafe::sizeof(PollDescPadded {})
         let mutable n = POLL_BLOCK_SIZE / PD_SIZE
@@ -622,6 +630,11 @@ function (mutable pd: &PollDesc).make_arg() -> any {
     return i
 }
 
+//go:linkname pd_eface runtime.pdEface
 let mutable pd_eface: any = nil as &PollDesc
 
+//go:linkname pd_type runtime.pdType
 let pd_type: &Type = eface_of(&pd_eface).type
+
+//go:linkname netpoll_waiters runtime.netpollWaiters
+//go:linkname poll_runtime_is_poll_server_descriptor internal/poll.runtime_isPollServerDescriptor

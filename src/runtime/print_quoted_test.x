@@ -7,7 +7,9 @@ module runtime_test
 
 import runtime
 import testing
+import unsafe as _
 
+//go:linkname test_print_quoted runtime.TestPrintQuoted
 export function test_print_quoted(mutable t: &testing::T) {
     for tbl in [
         struct { in: string, expected: string } { in: "baz", expected: "\"baz\"" },
@@ -27,7 +29,7 @@ export function test_print_quoted(mutable t: &testing::T) {
         t.run(tbl.in, function(mutable t: &testing::T) {
             let out = runtime::dump_print_quoted(tbl.in)
             if out != tbl.expected {
-                t.common.errorf("unexpected output for print(escaped(%q));\n got: %s\nwant: %s", tbl.in, out, tbl.expected)
+                t.errorf("unexpected output for print(escaped(%q));\n got: %s\nwant: %s", tbl.in, out, tbl.expected)
             }
         })
     }

@@ -252,17 +252,20 @@ function init() {
         }
     }
     jsonopts::join_unknown_option = function(mutable dst: jsonopts::Struct, src: jsonopts::Options) -> jsonopts::Struct {
-        when src is {
-            &MarshalersOption as src => {
-                dst.flags.set(jsonflags::MARSHALERS | 1)
-                dst.arshal_values.marshalers = src as &Marshalers
-            }
-            &UnmarshalersOption as src => {
-                dst.flags.set(jsonflags::UNMARSHALERS | 1)
-                dst.arshal_values.unmarshalers = src as &Unmarshalers
-            }
-            _ => {
-                panic(fmt::sprintf("unknown option %T", src))
+        {
+            let src = src
+            when src is {
+                &MarshalersOption as src => {
+                    dst.flags.set(jsonflags::MARSHALERS | 1)
+                    dst.arshal_values.marshalers = src as &Marshalers
+                }
+                &UnmarshalersOption as src => {
+                    dst.flags.set(jsonflags::UNMARSHALERS | 1)
+                    dst.arshal_values.unmarshalers = src as &Unmarshalers
+                }
+                _ => {
+                    panic(fmt::sprintf("unknown option %T", src))
+                }
             }
         }
         return dst

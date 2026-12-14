@@ -70,7 +70,7 @@ export function test_less(mutable t: &testing::T) {
             }
         }
         if b != (test.compare < 0) {
-            t.common.errorf("Less(%v, %v) == %t, want %t", test.x, test.y, b, test.compare < 0)
+            t.errorf("Less(%v, %v) == %t, want %t", test.x, test.y, b, test.compare < 0)
         }
     }
 }
@@ -93,7 +93,7 @@ export function test_compare(mutable t: &testing::T) {
             }
         }
         if c != test.compare {
-            t.common.errorf("Compare(%v, %v) == %d, want %d", test.x, test.y, c, test.compare)
+            t.errorf("Compare(%v, %v) == %d, want %d", test.x, test.y, c, test.compare)
         }
     }
 }
@@ -105,10 +105,10 @@ export function test_sort(mutable t: &testing::T) {
         let mutable i = 0
         while i < input.length() - 1 {
             if cmp::less(input[i + 1], input[i]) {
-                t.common.errorf("Less sort mismatch at %d in %v", i, input)
+                t.errorf("Less sort mismatch at %d in %v", i, input)
             }
             if cmp::compare(input[i], input[i + 1]) > 0 {
-                t.common.errorf("Compare sort mismatch at %d in %v", i, input)
+                t.errorf("Compare sort mismatch at %d in %v", i, input)
             }
             i += 1
         }
@@ -129,7 +129,7 @@ export function test_or(mutable t: &testing::T) {
         {
             let got = cmp::or_else(tc.in...)
             if got != tc.want {
-                t.common.errorf("cmp.Or(%v) = %v; want %v", tc.in, got, tc.want)
+                t.errorf("cmp.Or(%v) = %v; want %v", tc.in, got, tc.want)
             }
         }
     }

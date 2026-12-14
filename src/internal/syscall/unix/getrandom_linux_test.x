@@ -7,7 +7,9 @@ module unix_test
 
 import internal.syscall.unix
 import testing
+import unsafe as _
 
+//go:linkname benchmark_parallel_get_random internal/syscall/unix.BenchmarkParallelGetRandom
 export function benchmark_parallel_get_random(mutable b: &testing::B) {
     b.set_bytes(4)
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -16,7 +18,7 @@ export function benchmark_parallel_get_random(mutable b: &testing::B) {
             {
                 let (_, err) = unix::get_random(buf[..], 0)
                 if err != nil {
-                    b.common.fatal(err)
+                    b.fatal(err)
                 }
             }
         }

@@ -97,10 +97,10 @@ export function (mutable h: &BoringHMAC).reset() {
         c::goboringcrypto_hmac_ctx_cleanup(&h.ctx)
     } else {
         h.need_cleanup = true
-        runtime::set_finalizer(h, &BoringHMAC::finalize)
+        runtime::set_finalizer(h, (&BoringHMAC)::finalize)
     }
     c::goboringcrypto_hmac_ctx_init(&h.ctx)
-    if c::goboringcrypto_hmac_init(&h.ctx, base(h.key) as unsafe::Pointer, c::int(h.key.length()), h.md) == 0 {
+    if c::goboringcrypto_hmac_init(&h.ctx, base(h.key) as unsafe::Pointer, c::int_val(h.key.length()), h.md) == 0 {
         panic("boringcrypto: HMAC_Init failed")
     }
     if c::goboringcrypto_hmac_size(&h.ctx) as integer != h.size_field {

@@ -8,7 +8,9 @@ module sha1
 
 import crypto.internal.impl
 import internal.cpu
+import unsafe as _
 
+//go:linkname use_sha1 crypto/sha1.useSHA1
 let mutable use_sha1 = cpu::arm64.has_sha1
 
 function init() {

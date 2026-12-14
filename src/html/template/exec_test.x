@@ -17,7 +17,7 @@ import sync
 import testing
 import text.template
 
-let debug = flag::bool("debug", false, "show the errors produced by the tests")
+let debug = flag::bool_val("debug", false, "show the errors produced by the tests")
 
 // T has lots of interesting pieces to use to test execution.
 export struct T {
@@ -109,7 +109,7 @@ export function (w: &W).error() -> string {
     return fmt::sprintf("[%d]", w.k)
 }
 
-let mutable si_val = ["a", "b"] as I
+let mutable si_val = S { "a", "b" } as I
 
 let t_val = &T {
     true_val: true,
@@ -124,7 +124,7 @@ let t_val = &T {
     w1: &W { k: 999 },
     si: [3, 4, 5],
     si_cap: ([integer])::with_length_and_capacity(5, 10),
-    ai: [3, 4, 5],
+    ai: ([integer; 3]) { 3, 4, 5 },
     sb: [true, false],
     msi: { "one": 1, "two": 2, "three": 3 },
     ms_ione: { "one": 1 },
@@ -139,7 +139,7 @@ let t_val = &T {
     smsi: [{ "one": 1, "two": 2 }, { "eleven": 11, "twelve": 12 }],
     empty1: 3,
     empty2: "empty2",
-    empty3: [7, 8],
+    empty3: ([integer]) { 7, 8 },
     empty4: &U { v: "UinEmpty" },
     non_empty_interface: &T { x: "x" },
     non_empty_interface_pt_s: &si_val,
@@ -229,8 +229,8 @@ export function (t: &T).m_add(a: integer, b: [integer]) -> [integer] {
 let my_error = errors::new("my error")
 
 // T.my_error returns a value and an error according to its argument.
-export function (t: &T).my_error(error: boolean) -> (boolean, Error) {
-    if error {
+export function (t: &T).my_error(error_val: boolean) -> (boolean, Error) {
+    if error_val {
         return (true, my_error)
     }
     return (false, nil)
@@ -264,7 +264,7 @@ let big_int = fmt::sprintf("0x%x", ((1 << ((reflect::type_for<integer>().bits() 
 
 let big_uint = fmt::sprintf("0x%x", (1 << ((reflect::type_for<integer>().bits() - 1) as uint)) as uint)
 
-let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "nil action", input: "{{nil}}", output: "", data: nil, ok: false }, ExecTest { name: "ideal int", input: "{{typeOf 3}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal float", input: "{{typeOf 1.0}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal exp float", input: "{{typeOf 1e1}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal complex", input: "{{typeOf 1i}}", output: "complex128", data: 0, ok: true }, ExecTest { name: "ideal int", input: "{{typeOf " + big_int + "}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal too big", input: "{{typeOf " + big_uint + "}}", output: "", data: 0, ok: false }, ExecTest { name: "ideal nil without type", input: "{{nil}}", output: "", data: 0, ok: false }, ExecTest { name: ".X", input: "-{{.X}}-", output: "-x-", data: t_val, ok: true }, ExecTest { name: ".U.V", input: "-{{.U.V}}-", output: "-v-", data: t_val, ok: true }, ExecTest { name: ".unexported", input: "{{.unexported}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .one", input: "{{.MSI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .two", input: "{{.MSI.two}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map .NO", input: "{{.MSI.NO}}", output: "", data: t_val, ok: true }, ExecTest { name: "map .one interface", input: "{{.MXI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .WRONG args", input: "{{.MSI.one 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .WRONG type", input: "{{.MII.one}}", output: "", data: t_val, ok: false }, ExecTest { name: "dot int", input: "<{{.}}>", output: "&lt;13>", data: 13, ok: true }, ExecTest { name: "dot uint", input: "<{{.}}>", output: "&lt;14>", data: 14 as uint, ok: true }, ExecTest { name: "dot float", input: "<{{.}}>", output: "&lt;15.1>", data: 15.1, ok: true }, ExecTest { name: "dot bool", input: "<{{.}}>", output: "&lt;true>", data: true, ok: true }, ExecTest { name: "dot complex", input: "<{{.}}>", output: "&lt;(16.2-17i)>", data: 16.2 - 17i, ok: true }, ExecTest { name: "dot string", input: "<{{.}}>", output: "&lt;hello>", data: "hello", ok: true }, ExecTest { name: "dot slice", input: "<{{.}}>", output: "&lt;[-1 -2 -3]>", data: [-1, -2, -3], ok: true }, ExecTest { name: "dot map", input: "<{{.}}>", output: "&lt;map[two:22]>", data: { "two": 22 }, ok: true }, ExecTest {
+let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "nil action", input: "{{nil}}", output: "", data: nil, ok: false }, ExecTest { name: "ideal int", input: "{{typeOf 3}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal float", input: "{{typeOf 1.0}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal exp float", input: "{{typeOf 1e1}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal complex", input: "{{typeOf 1i}}", output: "complex128", data: 0, ok: true }, ExecTest { name: "ideal int", input: "{{typeOf " + big_int + "}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal too big", input: "{{typeOf " + big_uint + "}}", output: "", data: 0, ok: false }, ExecTest { name: "ideal nil without type", input: "{{nil}}", output: "", data: 0, ok: false }, ExecTest { name: ".X", input: "-{{.X}}-", output: "-x-", data: t_val, ok: true }, ExecTest { name: ".U.V", input: "-{{.U.V}}-", output: "-v-", data: t_val, ok: true }, ExecTest { name: ".unexported", input: "{{.unexported}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .one", input: "{{.MSI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .two", input: "{{.MSI.two}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map .NO", input: "{{.MSI.NO}}", output: "", data: t_val, ok: true }, ExecTest { name: "map .one interface", input: "{{.MXI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .WRONG args", input: "{{.MSI.one 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .WRONG type", input: "{{.MII.one}}", output: "", data: t_val, ok: false }, ExecTest { name: "dot int", input: "<{{.}}>", output: "&lt;13>", data: 13, ok: true }, ExecTest { name: "dot uint", input: "<{{.}}>", output: "&lt;14>", data: 14 as uint, ok: true }, ExecTest { name: "dot float", input: "<{{.}}>", output: "&lt;15.1>", data: 15.1, ok: true }, ExecTest { name: "dot bool", input: "<{{.}}>", output: "&lt;true>", data: true, ok: true }, ExecTest { name: "dot complex", input: "<{{.}}>", output: "&lt;(16.2-17i)>", data: 16.2 - 17i, ok: true }, ExecTest { name: "dot string", input: "<{{.}}>", output: "&lt;hello>", data: "hello", ok: true }, ExecTest { name: "dot slice", input: "<{{.}}>", output: "&lt;[-1 -2 -3]>", data: ([integer]) { -1, -2, -3 }, ok: true }, ExecTest { name: "dot map", input: "<{{.}}>", output: "&lt;map[two:22]>", data: { "two": 22 }, ok: true }, ExecTest {
     name: "dot struct",
     input: "<{{.}}>",
     output: "&lt;{7 seven}>",
@@ -881,24 +881,24 @@ function test_execute_inner(exec_tests: [ExecTest], mutable template: &Template,
         } else {
             (tmpl, err) = template.clone()
             if err != nil {
-                t.common.errorf("%s: clone error: %s", test.name, err)
+                t.errorf("%s: clone error: %s", test.name, err)
                 continue
             }
             (tmpl, err) = tmpl.new(test.name).funcs(funcs).parse(test.input)
         }
         if err != nil {
-            t.common.errorf("%s: parse error: %s", test.name, err)
+            t.errorf("%s: parse error: %s", test.name, err)
             continue
         }
         b.reset()
         err = tmpl.execute(b, test.data)
         when {
             not test.ok and err == nil => {
-                t.common.errorf("%s: expected error; got none", test.name)
+                t.errorf("%s: expected error; got none", test.name)
                 continue
             }
             test.ok and err != nil => {
-                t.common.errorf("%s: unexpected execute error: %s", test.name, err)
+                t.errorf("%s: unexpected execute error: %s", test.name, err)
                 continue
             }
             not test.ok and err != nil => {
@@ -909,7 +909,7 @@ function test_execute_inner(exec_tests: [ExecTest], mutable template: &Template,
         }
         let result = b.string()
         if result != test.output {
-            t.common.errorf("%s: expected\n\t%q\ngot\n\t%q", test.name, test.output, result)
+            t.errorf("%s: expected\n\t%q\ngot\n\t%q", test.name, test.output, result)
         }
     }
 }
@@ -942,15 +942,15 @@ export function test_delims(mutable t: &testing::T) {
             text += true_left + "\"" + true_left + "\"" + true_right
             let (mutable tmpl, mutable err) = new("delims").delims(left, right).parse(text)
             if err != nil {
-                t.common.fatalf("delim %q text %q parse err %s", left, text, err)
+                t.fatalf("delim %q text %q parse err %s", left, text, err)
             }
             let mutable b = &strings::Builder {}
             err = tmpl.execute(b, value)
             if err != nil {
-                t.common.fatalf("delim %q exec err %s", left, err)
+                t.fatalf("delim %q exec err %s", left, err)
             }
             if b.string() != HELLO + true_left {
-                t.common.errorf("expected %q got %q", HELLO + true_left, b.string())
+                t.errorf("expected %q got %q", HELLO + true_left, b.string())
             }
             i += 2
         }
@@ -963,16 +963,16 @@ export function test_execute_error(mutable t: &testing::T) {
     let mutable tmpl = new("error")
     let (_, mutable err) = tmpl.parse("{{.MyError true}}")
     if err != nil {
-        t.common.fatalf("parse error: %s", err)
+        t.fatalf("parse error: %s", err)
     }
     err = tmpl.execute(b, t_val)
     if err == nil {
-        t.common.errorf("expected error; got none")
+        t.errorf("expected error; got none")
     } else if not strings::contains(err.error(), my_error.error()) {
         if *debug {
             fmt::printf("test execute error: %s\n", err)
         }
-        t.common.errorf("expected myError; got %s", err)
+        t.errorf("expected myError; got %s", err)
     }
 }
 
@@ -982,17 +982,17 @@ const EXEC_ERROR_TEXT = "line 1\nline 2\nline 3\n{{template \"one\" .}}\n{{defin
 export function test_exec_error(mutable t: &testing::T) {
     let (mutable tmpl, mutable err) = new("top").parse(EXEC_ERROR_TEXT)
     if err != nil {
-        t.common.fatal("parse error:", err)
+        t.fatal("parse error:", err)
     }
     let mutable b = bytes::Buffer {}
     err = tmpl.execute(&b, 5)
     if err == nil {
-        t.common.fatal("expected error")
+        t.fatal("expected error")
     }
     const WANT = "template: top:7:20: executing \"three\" at <index \"hi\" $>: error calling index: index out of range: 5"
     let got = err.error()
     if got != WANT {
-        t.common.errorf("expected\n%q\ngot\n%q", WANT, got)
+        t.errorf("expected\n%q\ngot\n%q", WANT, got)
     }
 }
 
@@ -1010,7 +1010,7 @@ export function test_js_escaping(mutable t: &testing::T) {
     for tc in test_cases {
         let s = js_escape_string(tc.in)
         if s != tc.exp {
-            t.common.errorf("JS escaping [%s] got [%s] want [%s]", tc.in, s, tc.exp)
+            t.errorf("JS escaping [%s] got [%s] want [%s]", tc.in, s, tc.exp)
         }
     }
 }
@@ -1029,26 +1029,26 @@ export function test_tree(mutable t: &testing::T) {
     let tree = &Tree { val: 1, left: &Tree { val: 2, left: &Tree { val: 3, left: &Tree { val: 4, left: nil, right: nil }, right: nil }, right: &Tree { val: 5, left: &Tree { val: 6, left: nil, right: nil }, right: nil } }, right: &Tree { val: 7, left: &Tree { val: 8, left: &Tree { val: 9, left: nil, right: nil }, right: nil }, right: &Tree { val: 10, left: &Tree { val: 11, left: nil, right: nil }, right: nil } } }
     let (mutable tmpl, mutable err) = new("root").delims("(", ")").parse(TREE_TEMPLATE)
     if err != nil {
-        t.common.fatal("parse error:", err)
+        t.fatal("parse error:", err)
     }
     let mutable b = strings::Builder {}
     const EXPECT = "[1[2[3[4]][5[6]]][7[8[9]][10[11]]]]"
     err = tmpl.lookup("tree").execute(&b, tree)
     if err != nil {
-        t.common.fatal("exec error:", err)
+        t.fatal("exec error:", err)
     }
     let mutable result = b.string()
     if result != EXPECT {
-        t.common.errorf("expected %q got %q", EXPECT, result)
+        t.errorf("expected %q got %q", EXPECT, result)
     }
     b.reset()
     err = tmpl.execute_template(&b, "tree", tree)
     if err != nil {
-        t.common.fatal("exec error:", err)
+        t.fatal("exec error:", err)
     }
     result = b.string()
     if result != EXPECT {
-        t.common.errorf("expected %q got %q", EXPECT, result)
+        t.errorf("expected %q got %q", EXPECT, result)
     }
 }
 
@@ -1063,43 +1063,43 @@ export function test_message_for_execute_empty(mutable t: &testing::T) {
     let mutable b = bytes::Buffer {}
     let mutable err = tmpl.execute(&b, 0)
     if err == nil {
-        t.common.fatal("expected initial error")
+        t.fatal("expected initial error")
     }
     let mutable got = err.error()
     let want = "template: \"empty\" is an incomplete or empty template"
     if got != want {
-        t.common.errorf("expected error %s got %s", want, got)
+        t.errorf("expected error %s got %s", want, got)
     }
     tmpl = new("empty")
     let mutable tests: &Template = nil
     (tests, err) = new("").parse(TEST_TEMPLATES)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     tmpl.add_parse_tree("secondary", tests.tree)
     err = tmpl.execute(&b, 0)
     if err == nil {
-        t.common.fatal("expected second error")
+        t.fatal("expected second error")
     }
     got = err.error()
     if got != want {
-        t.common.errorf("expected error %s got %s", want, got)
+        t.errorf("expected error %s got %s", want, got)
     }
     err = tmpl.execute_template(&b, "secondary", 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
 export function test_final_for_printf(mutable t: &testing::T) {
     let (mutable tmpl, mutable err) = new("").parse("{{\"x\" | printf}}")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b = bytes::Buffer {}
     err = tmpl.execute(&b, 0)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -1241,20 +1241,20 @@ export function test_comparison(mutable t: &testing::T) {
         let text = fmt::sprintf("{{if %s}}true{{else}}false{{end}}", test.expr)
         let (mutable tmpl, mutable err) = new("empty").parse(text)
         if err != nil {
-            t.common.fatalf("%q: %s", test.expr, err)
+            t.fatalf("%q: %s", test.expr, err)
         }
         b.reset()
         err = tmpl.execute(b, &cmp_struct)
         if test.ok and err != nil {
-            t.common.errorf("%s errored incorrectly: %s", test.expr, err)
+            t.errorf("%s errored incorrectly: %s", test.expr, err)
             continue
         }
         if not test.ok and err == nil {
-            t.common.errorf("%s did not error", test.expr)
+            t.errorf("%s did not error", test.expr)
             continue
         }
         if b.string() != test.truth {
-            t.common.errorf("%s: want %s; got %s", test.expr, test.truth, b.string())
+            t.errorf("%s: want %s; got %s", test.expr, test.truth, b.string())
         }
     }
 }
@@ -1263,48 +1263,48 @@ export function test_missing_map_key(mutable t: &testing::T) {
     let data = { "x": 99 }
     let (mutable tmpl, mutable err) = new("t1").parse("{{.x}} {{.y}}")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable b = strings::Builder {}
     err = tmpl.execute(&b, data)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable want = "99 "
     let mutable got = b.string()
     if got != want {
-        t.common.errorf("got %q; expected %q", got, want)
+        t.errorf("got %q; expected %q", got, want)
     }
     tmpl.option("missingkey=default")
     b.reset()
     err = tmpl.execute(&b, data)
     if err != nil {
-        t.common.fatal("default:", err)
+        t.fatal("default:", err)
     }
     got = b.string()
     if got != want {
-        t.common.errorf("got %q; expected %q", got, want)
+        t.errorf("got %q; expected %q", got, want)
     }
     tmpl.option("missingkey=zero")
     b.reset()
     err = tmpl.execute(&b, data)
     if err != nil {
-        t.common.fatal("zero:", err)
+        t.fatal("zero:", err)
     }
     want = "99 0"
     got = b.string()
     if got != want {
-        t.common.errorf("got %q; expected %q", got, want)
+        t.errorf("got %q; expected %q", got, want)
     }
     tmpl.option("missingkey=error")
     err = tmpl.execute(&b, data)
     if err == nil {
-        t.common.errorf("expected error; got none")
+        t.errorf("expected error; got none")
     }
     err = tmpl.execute(&b, nil)
-    t.common.log(err)
+    t.log(err)
     if err == nil {
-        t.common.errorf("expected error for nil-interface; got none")
+        t.errorf("expected error for nil-interface; got none")
     }
 }
 
@@ -1313,11 +1313,11 @@ export function test_missing_map_key(mutable t: &testing::T) {
 export function test_unterminated_string_error(mutable t: &testing::T) {
     let (_, err) = new("X").parse("hello\n\n{{`unterminated\n\n\n\n}}\n some more\n\n")
     if err == nil {
-        t.common.fatal("expected error")
+        t.fatal("expected error")
     }
     let str = err.error()
     if not strings::contains(str, "X:3: unterminated raw quoted string") {
-        t.common.fatalf("unexpected error: %s", str)
+        t.fatalf("unexpected error: %s", str)
     }
 }
 
@@ -1334,30 +1334,30 @@ export function (e: ErrorWriter).write(p: [byte]) -> (integer, Error) {
 export function test_execute_gives_exec_error(mutable t: &testing::T) {
     let (mutable tmpl, mutable err) = new("X").parse("hello")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = tmpl.execute(0 as ErrorWriter, 0)
     if err == nil {
-        t.common.fatal("expected error; got none")
+        t.fatal("expected error; got none")
     }
     if err.error() != ALWAYS_ERROR_TEXT {
-        t.common.errorf("expected %q error; got %q", ALWAYS_ERROR_TEXT, err)
+        t.errorf("expected %q error; got %q", ALWAYS_ERROR_TEXT, err)
     }
     (tmpl, err) = new("X").parse("hello, {{.X.Y}}")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     err = tmpl.execute(io::discard, 0)
     if err == nil {
-        t.common.fatal("expected error; got none")
+        t.fatal("expected error; got none")
     }
     let (eerr, ok) = try_as<template::ExecError>(err)
     if not ok {
-        t.common.fatalf("did not expect ExecError %s", eerr)
+        t.fatalf("did not expect ExecError %s", eerr)
     }
     let expect = "field X in type int"
     if not strings::contains(err.error(), expect) {
-        t.common.errorf("expected %q; got %q", expect, err)
+        t.errorf("expected %q; got %q", expect, err)
     }
 }
 
@@ -1370,7 +1370,7 @@ export function test_good_func_names(mutable t: &testing::T) {
     for name in names {
         let tmpl = new("X").funcs({ name: func_name_test_func })
         if tmpl == nil {
-            t.common.fatalf("nil result for %q", name)
+            t.fatalf("nil result for %q", name)
         }
     }
 }
@@ -1383,12 +1383,12 @@ export function test_bad_func_names(t: &testing::T) {
 }
 
 function test_bad_func_name(name: string, mutable t: &testing::T) {
-    t.common.helper()
+    t.helper()
     defer function() {
         recover()
     }()
     new("X").funcs({ name: func_name_test_func })
-    t.common.errorf("%q succeeded incorrectly as function name", name)
+    t.errorf("%q succeeded incorrectly as function name", name)
 }
 
 export function test_block(mutable t: &testing::T) {
@@ -1398,37 +1398,37 @@ export function test_block(mutable t: &testing::T) {
     const WANT2 = "a(foo(goodbye)bar)b"
     let (mutable tmpl, mutable err) = new("outer").parse(INPUT)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable tmpl2: &Template = nil
     (tmpl2, err) = must(tmpl.clone()).parse(OVERLAY)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable buf = strings::Builder {}
     {
         let err = tmpl.execute(&buf, "hello")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = buf.string()
         if got != WANT {
-            t.common.errorf("got %q, want %q", got, WANT)
+            t.errorf("got %q, want %q", got, WANT)
         }
     }
     buf.reset()
     {
         let err = tmpl2.execute(&buf, "goodbye")
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = buf.string()
         if got != WANT2 {
-            t.common.errorf("got %q, want %q", got, WANT2)
+            t.errorf("got %q, want %q", got, WANT2)
         }
     }
 }
@@ -1474,7 +1474,7 @@ export function test_eval_field_errors(mutable t: &testing::T) {
                 got = err.error()
             }
             if not strings::has_suffix(got, tc.want) {
-                t.common.fatalf("got error %q, want %q", got, tc.want)
+                t.fatalf("got error %q, want %q", got, tc.want)
             }
         })
     }
@@ -1482,7 +1482,7 @@ export function test_eval_field_errors(mutable t: &testing::T) {
 
 export function test_max_exec_depth(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("skipping in -short mode")
+        t.skip("skipping in -short mode")
     }
     let mutable tmpl = must(new("tmpl").parse("{{template \"tmpl\" .}}"))
     let err = tmpl.execute(io::discard, nil)
@@ -1492,7 +1492,7 @@ export function test_max_exec_depth(mutable t: &testing::T) {
     }
     const WANT = "exceeded maximum template depth"
     if not strings::contains(got, WANT) {
-        t.common.errorf("got error %q; want %q", got, WANT)
+        t.errorf("got error %q; want %q", got, WANT)
     }
 }
 
@@ -1501,12 +1501,12 @@ export function test_addr_of_index(mutable t: &testing::T) {
     for text in texts {
         let mutable tmpl = must(new("tmpl").parse(text))
         let mutable buf = strings::Builder {}
-        let err = tmpl.execute(&buf, reflect::value_of([V { j: 1 }]))
+        let err = tmpl.execute(&buf, reflect::value_of(([V]) { V { j: 1 } }))
         if err != nil {
-            t.common.fatalf("%s: Execute: %v", text, err)
+            t.fatalf("%s: Execute: %v", text, err)
         }
         if buf.string() != "&lt;1&gt;" {
-            t.common.fatalf("%s: template output = %q, want %q", text, &buf, "&lt;1&gt;")
+            t.fatalf("%s: template output = %q, want %q", text, &buf, "&lt;1&gt;")
         }
     }
 }
@@ -1551,7 +1551,7 @@ export function test_interface_values(mutable t: &testing::T) {
             "PlusOne": function(n: integer) -> integer {
                 return n + 1
             },
-            "Slice": [0, 1, 2, 3],
+            "Slice": ([integer]) { 0, 1, 2, 3 },
             "One": 1,
             "Two": 2,
             "Nil": nil,
@@ -1560,16 +1560,16 @@ export function test_interface_values(mutable t: &testing::T) {
         if strings::has_prefix(tt.out, "ERROR:") {
             let e = strings::trim_space(strings::trim_prefix(tt.out, "ERROR:"))
             if err == nil or not strings::contains(err.error(), e) {
-                t.common.errorf("%s: Execute: %v, want error %q", tt.text, err, e)
+                t.errorf("%s: Execute: %v, want error %q", tt.text, err, e)
             }
             continue
         }
         if err != nil {
-            t.common.errorf("%s: Execute: %v", tt.text, err)
+            t.errorf("%s: Execute: %v", tt.text, err)
             continue
         }
         if buf.string() != tt.out {
-            t.common.errorf("%s: template output = %q, want %q", tt.text, &buf, tt.out)
+            t.errorf("%s: template output = %q, want %q", tt.text, &buf, tt.out)
         }
     }
 }
@@ -1614,35 +1614,35 @@ export function test_execute_panic_during_call(mutable t: &testing::T) {
         let b = &bytes::Buffer {}
         let (mutable tmpl, mutable err) = new("t").funcs(funcs).parse(tc.input)
         if err != nil {
-            t.common.fatalf("parse error: %s", err)
+            t.fatalf("parse error: %s", err)
         }
         err = tmpl.execute(b, tc.data)
         if err == nil {
-            t.common.errorf("%s: expected error; got none", tc.name)
+            t.errorf("%s: expected error; got none", tc.name)
         } else if not strings::contains(err.error(), tc.want_err) {
             if *debug {
                 fmt::printf("%s: test execute error: %s\n", tc.name, err)
             }
-            t.common.errorf("%s: expected error:\n%s\ngot:\n%s", tc.name, tc.want_err, err)
+            t.errorf("%s: expected error:\n%s\ngot:\n%s", tc.name, tc.want_err, err)
         }
     }
 }
 
 // Issue 31810. Check that a parenthesized first argument behaves properly.
 export function test_issue31810(mutable t: &testing::T) {
-    t.common.skip("broken in html/template")
+    t.skip("broken in html/template")
     let mutable b = strings::Builder {}
     const TEXT = "{{ (.)  }}"
     let (mutable tmpl, mutable err) = new("").parse(TEXT)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     err = tmpl.execute(&b, "result")
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if b.string() != "result" {
-        t.common.errorf("%s got %q, expected %q", TEXT, b.string(), "result")
+        t.errorf("%s got %q, expected %q", TEXT, b.string(), "result")
     }
     let f = function() -> string {
         return "result"
@@ -1650,7 +1650,7 @@ export function test_issue31810(mutable t: &testing::T) {
     b.reset()
     err = tmpl.execute(&b, f)
     if err == nil {
-        t.common.error("expected error with no call, got none")
+        t.error("expected error with no call, got none")
     }
     // Works if the function is explicitly called.
     const TEXT_CALL = "{{ (call .)  }}"
@@ -1658,10 +1658,10 @@ export function test_issue31810(mutable t: &testing::T) {
     b.reset()
     err = tmpl.execute(&b, f)
     if err != nil {
-        t.common.error(err)
+        t.error(err)
     }
     if b.string() != "result" {
-        t.common.errorf("%s got %q, expected %q", TEXT_CALL, b.string(), "result")
+        t.errorf("%s got %q, expected %q", TEXT_CALL, b.string(), "result")
     }
 }
 
@@ -1671,7 +1671,7 @@ export function test_escape_race(mutable t: &testing::T) {
     let mutable tmpl = new("")
     let (_, err) = tmpl.new("templ.html").parse(RACE_TEXT)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     const COUNT = 20
     {
@@ -1679,7 +1679,7 @@ export function test_escape_race(mutable t: &testing::T) {
         while i < COUNT {
             let (_, err) = tmpl.new(fmt::sprintf("x%d.html", i)).parse("{{ template \"templ.html\" .}}")
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             i += 1
         }
@@ -1698,7 +1698,7 @@ export function test_escape_race(mutable t: &testing::T) {
                         {
                             let err = sub.execute(io::discard, nil)
                             if err != nil {
-                                t.common.error(err)
+                                t.error(err)
                             }
                         }
                         j += 1
@@ -1718,7 +1718,7 @@ export function test_recursive_execute(mutable t: &testing::T) {
         {
             let err = tmpl.execute_template(&sb, "subroutine", nil)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
         }
         return (sb.string() as HTML, nil)
@@ -1726,16 +1726,16 @@ export function test_recursive_execute(mutable t: &testing::T) {
     let m = { "recur": recur }
     let (mutable top, mutable err) = tmpl.new("x.html").funcs(m).parse("{{recur}}")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = tmpl.new("subroutine").parse("<a href=\"/x?p={{\"'a<b'\"}}\">")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = top.execute(io::discard, nil)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -1751,7 +1751,7 @@ export function (mutable r: &RecursiveInvoker).recur() -> (string, Error) {
     {
         let err = r.tmpl.execute_template(&sb, "subroutine", nil)
         if err != nil {
-            r.t.common.fatal(err)
+            r.t.fatal(err)
         }
     }
     return (sb.string(), nil)
@@ -1761,17 +1761,17 @@ export function test_recursive_execute_via_method(mutable t: &testing::T) {
     let mutable tmpl = new("")
     let (mutable top, mutable err) = tmpl.new("x.html").parse("{{.Recur}}")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = tmpl.new("subroutine").parse("<a href=\"/x?p={{\"'a<b'\"}}\">")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let r = &RecursiveInvoker { t: t, tmpl: tmpl }
     {
         let err = top.execute(io::discard, r)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -1788,13 +1788,13 @@ export function test_template_funcs_after_clone(mutable t: &testing::T) {
     {
         let err = overview_tmpl.execute(&out, want)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     {
         let got = out.string()
         if got != want {
-            t.common.fatalf("got %q; want %q", got, want)
+            t.fatalf("got %q; want %q", got, want)
         }
     }
 }

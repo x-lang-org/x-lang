@@ -7,19 +7,23 @@ module main
 
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_json_filter_rewrite_package cmd/dist.TestJSONFilterRewritePackage
 export function test_json_filter_rewrite_package(t: &testing::T) {
     const IN = "{\"Package\":\"abc\"}\n{\"Field1\":\"1\",\"Package\":\"abc\",\"Field3\":\"3\"}\n{\"Package\":123}\n{}\n{\"Package\":\"abc\",\"Unexpected\":[null,true,false,99999999999999999999]}\n"
     let want = strings::replace_all(IN, "\"Package\":\"abc\"", "\"Package\":\"abc:variant\"")
     check_json_filter(t, IN, want)
 }
 
+//go:linkname test_json_filter_malformed cmd/dist.TestJSONFilterMalformed
 export function test_json_filter_malformed(t: &testing::T) {
     const IN = "unexpected text\n{\"Package\":\"abc\"}\nmore text\n{\"Package\":\"abc\"}trailing text\n{not json}\nno newline"
     const WANT = "unexpected text\n{\"Package\":\"abc:variant\"}\nmore text\n{\"Package\":\"abc:variant\"}trailing text\n{not json}\nno newline"
     check_json_filter(t, IN, WANT)
 }
 
+//go:linkname test_json_filter_boundaries cmd/dist.TestJSONFilterBoundaries
 export function test_json_filter_boundaries(mutable t: &testing::T) {
     const IN = "{\"Package\":\"abc\"}\n{\"Package\":\"def\"}\n{\"Package\":\"ghi\"}\n"
     let want = strings::replace_all(IN, "\"}", ":variant\"}")
@@ -45,21 +49,23 @@ export function test_json_filter_boundaries(mutable t: &testing::T) {
     })
 }
 
+//go:linkname check_json_filter cmd/dist.checkJSONFilter
 function check_json_filter(mutable t: &testing::T, in: string, want: string) {
-    t.common.helper()
+    t.helper()
     check_json_filter_with(t, want, function(mutable f: &TestJSONFilter) {
         f.write(in as [byte])
     })
 }
 
+//go:linkname check_json_filter_with cmd/dist.checkJSONFilterWith
 function check_json_filter_with(mutable t: &testing::T, want: string, write: (&TestJSONFilter) -> unit) {
-    t.common.helper()
+    t.helper()
     let mutable out = &strings::Builder {}
     let mutable f = &TestJSONFilter { w: out, variant: "variant" }
     write(f)
     f.flush()
     let got = out.string()
     if want != got {
-        t.common.errorf("want:\n%s\ngot:\n%s", want, got)
+        t.errorf("want:\n%s\ngot:\n%s", want, got)
     }
 }

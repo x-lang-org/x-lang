@@ -5,6 +5,8 @@
 // Translated from go1.27.5 src/math/erfinv.go
 module math
 
+import unsafe as _
+
 // Coefficients for approximation to erf in |x| <= 0.85
 const A0 = 1.1975323115670912564578e0
 
@@ -104,6 +106,7 @@ const F6 = 2.010321207683943062279931e-7
 
 const F7 = 2.891024605872965461538222e-15
 
+//go:linkname erfinv math.Erfinv
 // erfinv returns the inverse error function of x.
 // Special cases are:
 // Erfinv(1) = +Inf
@@ -149,6 +152,7 @@ export function erfinv(mutable x: float) -> float {
     return ans
 }
 
+//go:linkname erfcinv math.Erfcinv
 // erfcinv returns the inverse of [Erfc](x).
 // Special cases are:
 // Erfcinv(0) = +Inf

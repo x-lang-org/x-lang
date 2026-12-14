@@ -14,7 +14,7 @@ import unicode.utf8
 export interface Inline {
     function print_html(_: &bytes::Buffer)
     function print_text(_: &bytes::Buffer)
-    function print_markdown(_: &bytes::Buffer)
+    private function print_markdown(_: &bytes::Buffer)
 }
 
 export struct Plain {
@@ -376,7 +376,7 @@ function (mutable p: &ParseState).inline(mutable s: string) -> [Inline] {
 
 function (ps: &ParseState).emph(mutable dst: [Inline], src: [Inline]) -> [Inline] {
     const CHARS = "_*~\"'"
-    let mutable stack: [[&EmphPlain]; 5] = ([[&EmphPlain]; 5])::zero()
+    let mutable stack: [[&EmphPlain]; CHARS.length()] = ([[&EmphPlain]; 5])::zero()
     let stack_of = function(c: byte) -> integer {
         return strings::index_byte(CHARS, c)
     }
@@ -426,6 +426,7 @@ function (ps: &ParseState).emph(mutable dst: [Inline], src: [Inline]) -> [Inline
                             p.plain.text = "”"
                             dst = dst.appending(p)
                             *stk = (*stk)[..<i]
+                            i += 1
                             continue 'src
                         }
                         if p.plain.text[0] == '\'' {
@@ -433,6 +434,7 @@ function (ps: &ParseState).emph(mutable dst: [Inline], src: [Inline]) -> [Inline
                             p.plain.text = "’"
                             dst = dst.appending(p)
                             *stk = (*stk)[..<i]
+                            i += 1
                             continue 'src
                         }
                         let mutable d: integer = 0
@@ -575,7 +577,7 @@ function parse_dash(p: &ParseState, s: string, i: integer) -> (Inline, integer, 
 const MAX_BACKTICKS = 80
 
 struct BacktickParser {
-    last: [integer; 80],
+    last: [integer; MAX_BACKTICKS],
     scanned: boolean,
 }
 

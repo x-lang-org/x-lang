@@ -83,12 +83,12 @@ function (mutable check: &Checker).index_expr(mutable x: &Operand, e: &IndexedEx
         }
         &Pointer as typ => {
             {
-                let (typ, _) = try_as<&Array>(typ.base.underlying())
-                if typ != nil {
+                let (typ_1, _) = try_as<&Array>(typ.base.underlying())
+                if typ_1 != nil {
                     valid = true
-                    length = typ.len_field
+                    length = typ_1.len_field
                     x.mode_ = VARIABLE
-                    x.typ_ = typ.elem_field
+                    x.typ_ = typ_1.elem_field
                 }
             }
         }
@@ -373,26 +373,26 @@ function (mutable check: &Checker).single_index(expr: &IndexedExpr) -> ast::Expr
 // If the result typ is != Typ`INVALID`, index is valid and typ is its (possibly named) integer type.
 // If the result val >= 0, index is valid and val is its constant int value.
 function (mutable check: &Checker).index(index: ast::Expr, max: int64) -> (Type, int64) {
-    let mutable typ: Type = nil
+    let mutable typ_1: Type = nil
     let mutable val: int64 = 0
-    typ = typ[INVALID]
+    typ_1 = typ[INVALID]
     val = -1
     let mutable x = Operand {}
     check.expr(nil, &x, index)
     if not check.is_valid_index(&x, INVALID_INDEX, "index", false) {
-        return (typ, val)
+        return (typ_1, val)
     }
     if x.mode() != CONSTANT_ {
         return (x.typ(), -1)
     }
     if x.val.kind() == constant::UNKNOWN {
-        return (typ, val)
+        return (typ_1, val)
     }
     let (v, ok) = constant::int64_val(x.val)
     assert(ok)
     if max >= 0 and v >= max {
         check.errorf(&x, INVALID_INDEX, INVALID_ARG + "index %s out of bounds [0:%d]", x.val.string(), max)
-        return (typ, val)
+        return (typ_1, val)
     }
     return (x.typ(), v)
 }

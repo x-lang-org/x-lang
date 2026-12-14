@@ -25,8 +25,8 @@ export type MakeStream = () -> cipher::Stream
 // checking the documented requirements of XORKeyStream.
 export function test_stream(mutable t: &testing::T, ms: MakeStream) {
     t.run("XORSemantics", function(mutable t: &testing::T) {
-        if strings::contains(t.common.name(), "TestCFBStream") {
-            t.common.skip("CFB implements cipher.Stream but does not follow XOR semantics")
+        if strings::contains(t.name(), "TestCFBStream") {
+            t.skip("CFB implements cipher.Stream but does not follow XOR semantics")
         }
         t.run("Roundtrip", function(mutable t: &testing::T) {
             for length in buf_lens {
@@ -39,7 +39,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
                     ms().xor_key_stream(ciphertext, plaintext)
                     ms().xor_key_stream(decrypted, ciphertext)
                     if not bytes::equal(decrypted, plaintext) {
-                        t.common.errorf("plaintext is different after an encrypt/decrypt cycle; got %s, want %s", truncate_hex(decrypted), truncate_hex(plaintext))
+                        t.errorf("plaintext is different after an encrypt/decrypt cycle; got %s, want %s", truncate_hex(decrypted), truncate_hex(plaintext))
                     }
                 })
             }
@@ -57,7 +57,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
                     let ciphertext = ([byte])::with_length(length)
                     ms().xor_key_stream(ciphertext, plaintext)
                     if not bytes::equal(ciphertext, direct_xor) {
-                        t.common.errorf("xor semantics were not preserved; got %s, want %s", truncate_hex(ciphertext), truncate_hex(direct_xor))
+                        t.errorf("xor semantics were not preserved; got %s, want %s", truncate_hex(ciphertext), truncate_hex(direct_xor))
                     }
                 })
             }
@@ -71,7 +71,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
         let before = bytes::clone(dst)
         ms().xor_key_stream(dst, src[..<0])
         if not bytes::equal(dst, before) {
-            t.common.errorf("XORKeyStream modified dst on empty input; got %s, want %s", truncate_hex(dst), truncate_hex(before))
+            t.errorf("XORKeyStream modified dst on empty input; got %s, want %s", truncate_hex(dst), truncate_hex(before))
         }
     })
     t.run("AlterInput", function(mutable t: &testing::T) {
@@ -85,7 +85,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
                 before.copy_from(src)
                 ms().xor_key_stream(dst[..<length], src[..<length])
                 if not bytes::equal(src, before) {
-                    t.common.errorf("XORKeyStream modified src; got %s, want %s", truncate_hex(src), truncate_hex(before))
+                    t.errorf("XORKeyStream modified src; got %s, want %s", truncate_hex(src), truncate_hex(before))
                 }
             })
         }
@@ -99,7 +99,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
             ms().xor_key_stream(expected_output[..<length], buff[..<length])
             ms().xor_key_stream(buff[..<length], buff[..<length])
             if not bytes::equal(buff[..<length], expected_output[..<length]) {
-                t.common.errorf("block cipher produced different output when dst = src; got %x, want %x", buff[..<length], expected_output[..<length])
+                t.errorf("block cipher produced different output when dst = src; got %x, want %x", buff[..<length], expected_output[..<length])
             }
         }
     })
@@ -115,7 +115,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
                     ms().xor_key_stream(ciphertext[..<length], plaintext)
                 })
                 if not bytes::equal(ciphertext[length..], plaintext[length..]) {
-                    t.common.errorf("XORKeyStream did out of bounds write; got %s, want %s", truncate_hex(ciphertext[length..]), truncate_hex(plaintext[length..]))
+                    t.errorf("XORKeyStream did out of bounds write; got %s, want %s", truncate_hex(ciphertext[length..]), truncate_hex(plaintext[length..]))
                 }
             })
         }
@@ -167,7 +167,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
             }
             stream.xor_key_stream(dst[i..], plaintext[i..])
             if not bytes::equal(dst, ciphertext) {
-                t.common.errorf(step_msg + "successive XORKeyStream calls returned a different result than a single one; got %s, want %s", truncate_hex(dst), truncate_hex(ciphertext))
+                t.errorf(step_msg + "successive XORKeyStream calls returned a different result than a single one; got %s, want %s", truncate_hex(dst), truncate_hex(ciphertext))
             }
         }
     })
@@ -179,7 +179,7 @@ export function test_stream(mutable t: &testing::T, ms: MakeStream) {
 // For a valid IV, it also runs all TestStream tests on the resulting stream.
 export function test_stream_from_block(mutable t: &testing::T, block: cipher::Block, block_mode: (cipher::Block, [byte]) -> cipher::Stream) {
     t.run("WrongIVLen", function(mutable t: &testing::T) {
-        t.common.skip("see Issue 68377")
+        t.skip("see Issue 68377")
         let rng = new_rand_reader(t)
         let iv = ([byte])::with_length(block.block_size() + 1)
         rng.read(iv)

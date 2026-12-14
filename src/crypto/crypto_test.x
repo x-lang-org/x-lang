@@ -51,22 +51,22 @@ export function test_sign_message(mutable t: &testing::T) {
     let digest = h.sum(nil)
     let (mutable sig, mutable err) = crypto::sign_message(k, rand::reader, msg, &rsa::PSSOptions { hash: crypto::SHA256 })
     if err != nil {
-        t.common.fatalf("SignMessage failed with Signer: %s", err)
+        t.fatalf("SignMessage failed with Signer: %s", err)
     }
     {
         let err = rsa::verify_pss(&k.public_key, crypto::SHA256, digest, sig, nil)
         if err != nil {
-            t.common.errorf("VerifyPSS failed for Signer signature: %s", err)
+            t.errorf("VerifyPSS failed for Signer signature: %s", err)
         }
     }
     (sig, err) = crypto::sign_message(&MessageSignerOnly { k: k }, rand::reader, msg, &rsa::PSSOptions { hash: crypto::SHA256 })
     if err != nil {
-        t.common.fatalf("SignMessage failed with MessageSigner: %s", err)
+        t.fatalf("SignMessage failed with MessageSigner: %s", err)
     }
     {
         let err = rsa::verify_pss(&k.public_key, crypto::SHA256, digest, sig, nil)
         if err != nil {
-            t.common.errorf("VerifyPSS failed for MessageSigner signature: %s", err)
+            t.errorf("VerifyPSS failed for MessageSigner signature: %s", err)
         }
     }
 }
@@ -75,12 +75,12 @@ export function test_disallowed_assembly_instructions(mutable t: &testing::T) {
     let boring_sig_path = filepath::join("internal", "boring", "sig")
     let (mutable matcher, err) = regexp::compile("(^|;)\\s(BYTE|WORD)\\s")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     {
         let err = filepath::walk_dir(filepath::join(testenv::goroot(t), "src/crypto"), function(path: string, d: fs::DirEntry, mutable err: Error) -> Error {
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             if d.is_dir() or not strings::has_suffix(path, ".s") {
                 return nil
@@ -91,19 +91,19 @@ export function test_disallowed_assembly_instructions(mutable t: &testing::T) {
             let mutable f: [byte] = nil
             (f, err) = os::read_file(path)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable i = 1
             for line in bytes::lines(f) {
                 if matcher.match(line) {
-                    t.common.errorf("%s:%d assembly contains BYTE or WORD instruction (%q)", path, i, line as string)
+                    t.errorf("%s:%d assembly contains BYTE or WORD instruction (%q)", path, i, line as string)
                 }
                 i += 1
             }
             return nil
         })
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
 }
@@ -115,7 +115,7 @@ export function test_register_hash_limits(mutable t: &testing::T) {
                 {
                     let r = recover()
                     if r == nil {
-                        t.common.errorf("RegisterHash did not panic for %v", h)
+                        t.errorf("RegisterHash did not panic for %v", h)
                     }
                 }
             }()
@@ -129,22 +129,22 @@ export function test_mldsa_mu(mutable t: &testing::T) {
     {
         let got = h.size()
         if got != 64 {
-            t.common.errorf("MLDSAMu.Size() = %d, want 64", got)
+            t.errorf("MLDSAMu.Size() = %d, want 64", got)
         }
     }
     {
         let got = h.string()
         if got != "ML-DSA μ message representative" {
-            t.common.errorf("MLDSAMu.String() = %q", got)
+            t.errorf("MLDSAMu.String() = %q", got)
         }
     }
     if h.available() {
-        t.common.errorf("MLDSAMu.Available() = true, want false")
+        t.errorf("MLDSAMu.Available() = true, want false")
     }
     {
         let got = h.hash_func()
         if got != h {
-            t.common.errorf("MLDSAMu.HashFunc() = %v, want itself", got)
+            t.errorf("MLDSAMu.HashFunc() = %v, want itself", got)
         }
     }
     function() {
@@ -152,7 +152,7 @@ export function test_mldsa_mu(mutable t: &testing::T) {
             {
                 let r = recover()
                 if r == nil {
-                    t.common.errorf("MLDSAMu.New() did not panic")
+                    t.errorf("MLDSAMu.New() did not panic")
                 }
             }
         }()

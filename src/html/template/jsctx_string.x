@@ -14,7 +14,7 @@ function _() {
 
 const JS_CTX_NAME = "jsCtxRegexpjsCtxDivOpjsCtxUnknown"
 
-let js_ctx_index: [byte; 4] = [0, 11, 21, 33]
+let js_ctx_index = ([byte; 4]) { 0, 11, 21, 33 }
 
 export function (i: JsCtx).string() -> string {
     let idx = (i as integer) - 0

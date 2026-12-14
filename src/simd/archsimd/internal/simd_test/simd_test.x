@@ -10,7 +10,7 @@ import reflect
 import simd.archsimd
 import testing
 
-let mutable sink: any = nil
+let mutable sink: any
 
 export function test_type(t: &testing::T) {
     // Testing:
@@ -27,22 +27,22 @@ export function test_type(t: &testing::T) {
         y: &archsimd::Int32x4,
         z: VecT,
     }
-    let mutable vals: [int32; 4] = [1, 2, 3, 4]
+    let mutable vals = ([int32; 4]) { 1, 2, 3, 4 }
     let mutable v = MyStruct { x: archsimd::load_int32x4_array(&vals) }
     let want: [int32] = [12, 24, 36, 48]
     let mutable y = archsimd::load_int32x4_array(&vals)
     v.y = &y
     sink = y
-    v.z = archsimd::load_int32x4_array(&[10, 20, 30, 40]) as VecT
-    *v.y = v.y.add(v.x).add(archsimd::int32x4(v.z))
+    v.z = archsimd::load_int32x4_array(&([int32; 4]) { 10, 20, 30, 40 }) as VecT
+    *v.y = v.y.add(v.x).add(v.z as archsimd::Int32x4)
     let mutable got = ([int32; 4])::zero()
     v.y.store_array(&got)
     check_slices(t, got[..], want)
 }
 
 export function test_uncomparable(t: &testing::T) {
-    let x: any = archsimd::load_uint32x4_array(&[1, 2, 3, 4])
-    let y: any = archsimd::load_uint32x4_array(&[5, 6, 7, 8])
+    let x: any = archsimd::load_uint32x4_array(&([uint32; 4]) { 1, 2, 3, 4 })
+    let y: any = archsimd::load_uint32x4_array(&([uint32; 4]) { 5, 6, 7, 8 })
     let should_panic = function(fn: () -> unit) {
         defer function() {
             if recover() == nil {
@@ -57,12 +57,12 @@ export function test_uncomparable(t: &testing::T) {
 }
 
 export function test_func_value(t: &testing::T) {
-    let mutable xv: [int32; 4] = [1, 2, 3, 4]
-    let mutable yv: [int32; 4] = [5, 6, 7, 8]
+    let mutable xv = ([int32; 4]) { 1, 2, 3, 4 }
+    let mutable yv = ([int32; 4]) { 5, 6, 7, 8 }
     let want: [int32] = [6, 8, 10, 12]
     let mutable x = archsimd::load_int32x4_array(&xv)
     let y = archsimd::load_int32x4_array(&yv)
-    let fn = archsimd::int32x4.add
+    let fn = archsimd::Int32x4::add
     sink = fn
     x = fn(x, y)
     let mutable got = ([int32; 4])::zero()
@@ -71,14 +71,14 @@ export function test_func_value(t: &testing::T) {
 }
 
 export function test_reflect_method(mutable t: &testing::T) {
-    let mutable xv: [int32; 4] = [1, 2, 3, 4]
-    let mutable yv: [int32; 4] = [5, 6, 7, 8]
+    let mutable xv = ([int32; 4]) { 1, 2, 3, 4 }
+    let mutable yv = ([int32; 4]) { 5, 6, 7, 8 }
     let want: [int32] = [6, 8, 10, 12]
     let mutable x = archsimd::load_int32x4_array(&xv)
     let y = archsimd::load_int32x4_array(&yv)
     let (m, ok) = reflect::type_of(x).method_by_name("Add")
     if not ok {
-        t.common.fatal("Add method not found")
+        t.fatal("Add method not found")
     }
     let fn = assert_as<(archsimd::Int32x4, archsimd::Int32x4) -> archsimd::Int32x4>(m.func.interface())
     x = fn(x, y)
@@ -88,7 +88,7 @@ export function test_reflect_method(mutable t: &testing::T) {
 }
 
 export function test_vector_conversion(mutable t: &testing::T) {
-    let mutable xv: [int32; 4] = [1, 2, 3, 4]
+    let mutable xv = ([int32; 4]) { 1, 2, 3, 4 }
     let x = archsimd::load_int32x4_array(&xv)
     let x_promoted = x.to_bits().reshape_to_uint64s().bits_to_int64()
     let x_promoted_demoted = x_promoted.to_bits().reshape_to_uint32s().bits_to_int32()
@@ -96,7 +96,7 @@ export function test_vector_conversion(mutable t: &testing::T) {
     x_promoted_demoted.store_array(&got)
     for i in 0..<4 {
         if xv[i] != got[i] {
-            t.common.errorf("Result at %d incorrect: want %d, got %d", i, xv[i], got[i])
+            t.errorf("Result at %d incorrect: want %d, got %d", i, xv[i], got[i])
         }
     }
 }
@@ -105,7 +105,7 @@ export function test_mask_conversion(t: &testing::T) {
     let x = archsimd::load_int32x4([5, 0, 7, 0])
     let mask = archsimd::Int32x4 {}.sub(x).to_mask()
     let y = archsimd::load_int32x4([1, 2, 3, 4]).add(x).masked(mask)
-    let want: [int32; 4] = [6, 0, 10, 0]
+    let want = ([int32; 4]) { 6, 0, 10, 0 }
     let got = ([int32])::with_length(4)
     y.store(got)
     check_slices(t, got[..], want[..])
@@ -181,21 +181,21 @@ export function test_string(mutable t: &testing::T) {
     let sz = "{0.5,1.5,-2.5,3.5e+09}"
     let sw = "{-2.5,3.5e+09}"
     if x.string() != sx {
-        t.common.errorf("x=%s wanted %s", x, sx)
+        t.errorf("x=%s wanted %s", x, sx)
     }
     if y.string() != sy {
-        t.common.errorf("y=%s wanted %s", y, sy)
+        t.errorf("y=%s wanted %s", y, sy)
     }
     if z.string() != sz {
-        t.common.errorf("z=%s wanted %s", z, sz)
+        t.errorf("z=%s wanted %s", z, sz)
     }
     if w.string() != sw {
-        t.common.errorf("w=%s wanted %s", w, sw)
+        t.errorf("w=%s wanted %s", w, sw)
     }
-    t.common.logf("w=%s", w)
-    t.common.logf("x=%s", x)
-    t.common.logf("y=%s", y)
-    t.common.logf("z=%s", z)
+    t.logf("w=%s", w)
+    t.logf("x=%s", x)
+    t.logf("y=%s", y)
+    t.logf("z=%s", z)
 }
 
 function stringy<T: interface { function string() -> string }>(v: T) -> string {
@@ -213,7 +213,7 @@ export function test_type_param(mutable t: &testing::T) {
     {
         let got = stringy(x)
         if got != y.string() {
-            t.common.fatalf("string(x) = %q, want %q", got, y.string())
+            t.fatalf("string(x) = %q, want %q", got, y.string())
         }
     }
     let mutable want: [int64; 2] = ([int64; 2])::zero()
@@ -221,7 +221,7 @@ export function test_type_param(mutable t: &testing::T) {
     y.add(y).store_array(&want)
     double(x).store_array(&got)
     if got != want {
-        t.common.fatalf("double(x) = %v, want %v", got, want)
+        t.fatalf("double(x) = %v, want %v", got, want)
     }
 }
 
@@ -229,7 +229,7 @@ export function test_many_floats(t: &testing::T) {
     test_many_floats_inner(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
 }
 
-let mutable float64_sink: float = 0.0
+let mutable float64_sink: float
 
 //go:noinline
 function test_many_floats_inner(a1: float, a2: float, a3: float, a4: float, a5: float, a6: float, a7: float, a8: float, a9: float, a10: float, a11: float, a12: float, a13: float, a14: float, a15: float, a16: float, a17: float, a18: float, a19: float, a20: float, a21: float, a22: float, a23: float, a24: float, a25: float, a26: float, a27: float, a28: float, a29: float, a30: float, a31: float, a32: float) {
@@ -288,7 +288,7 @@ export function test_slices_int8_get_elem(mutable t: &testing::T) {
     let v = archsimd::load_int8x16(a)
     let e = v.get_elem(2)
     if e != a[2] {
-        t.common.errorf("GetElem(2) = %d != a[2] = %d", e, a[2])
+        t.errorf("GetElem(2) = %d != a[2] = %d", e, a[2])
     }
 }
 
@@ -299,16 +299,16 @@ export function test_slices_int8_get_elem16(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw EXPECTED panic %v", r)
+                t.logf("Saw EXPECTED panic %v", r)
             } else {
-                t.common.errorf("Did not see expected panic")
+                t.errorf("Did not see expected panic")
             }
         }
     }()
     let a: [int8] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     let v = archsimd::load_int8x16(a)
     let e = v.get_elem(seventeen - 1)
-    t.common.errorf("Should have panicked, e=%v", e)
+    t.errorf("Should have panicked, e=%v", e)
 }
 
 export function test_slices_int8_get_elem16const(mutable t: &testing::T) {
@@ -316,16 +316,16 @@ export function test_slices_int8_get_elem16const(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw EXPECTED panic %v", r)
+                t.logf("Saw EXPECTED panic %v", r)
             } else {
-                t.common.errorf("Did not see expected panic")
+                t.errorf("Did not see expected panic")
             }
         }
     }()
     let a: [int8] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     let v = archsimd::load_int8x16(a)
     let e = v.get_elem(16)
-    t.common.errorf("Should have panicked, e=%v", e)
+    t.errorf("Should have panicked, e=%v", e)
 }
 
 export function test_slices_int8_get_elem15(mutable t: &testing::T) {
@@ -333,7 +333,7 @@ export function test_slices_int8_get_elem15(mutable t: &testing::T) {
     let v = archsimd::load_int8x16(a)
     let e = v.get_elem(seventeen - 2)
     if e != a[15] {
-        t.common.errorf("GetElem(15) = %d != a[15] = %d", e, a[15])
+        t.errorf("GetElem(15) = %d != a[15] = %d", e, a[15])
     }
 }
 
@@ -342,7 +342,7 @@ export function test_slices_int8_get_elem15const(mutable t: &testing::T) {
     let v = archsimd::load_int8x16(a)
     let e = v.get_elem(15)
     if e != a[15] {
-        t.common.errorf("GetElem(15) = %d != a[15] = %d", e, a[15])
+        t.errorf("GetElem(15) = %d != a[15] = %d", e, a[15])
     }
 }
 
@@ -351,16 +351,16 @@ export function test_slices_int8_set_elem17(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw EXPECTED panic %v", r)
+                t.logf("Saw EXPECTED panic %v", r)
             } else {
-                t.common.errorf("Did not see expected panic")
+                t.errorf("Did not see expected panic")
             }
         }
     }()
     let a: [int8] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     let v = archsimd::load_int8x16(a)
     let e = v.set_elem(seventeen, 18).get_elem(2)
-    t.common.errorf("Should have panicked, e=%v", e)
+    t.errorf("Should have panicked, e=%v", e)
 }
 
 export function test_slices_int8_set_elem17const(mutable t: &testing::T) {
@@ -368,14 +368,14 @@ export function test_slices_int8_set_elem17const(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.logf("Saw EXPECTED panic %v", r)
+                t.logf("Saw EXPECTED panic %v", r)
             } else {
-                t.common.errorf("Did not see expected panic")
+                t.errorf("Did not see expected panic")
             }
         }
     }()
     let a: [int8] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     let v = archsimd::load_int8x16(a)
     let e = v.set_elem(17, 18).get_elem(2)
-    t.common.errorf("Should have panicked, e=%v", e)
+    t.errorf("Should have panicked, e=%v", e)
 }

@@ -23,9 +23,14 @@ import "github.com/c2sp/wycheproof"
 
 function main() {
     let output_name = "schema.go"
-    let cfg = generator::Config { "wycheproof", output_name, ["json"], function(message: string) {
-        log::printf("go-jsonschema: %s", message)
-    } }
+    let cfg = generator::Config {
+        default_package_name: "wycheproof",
+        default_output_name: output_name,
+        tags: ["json"],
+        warner: function(message: string) {
+            log::printf("go-jsonschema: %s", message)
+        },
+    }
     let (gen, mutable err) = generator::new(cfg)
     if err != nil {
         log::fatal(err)

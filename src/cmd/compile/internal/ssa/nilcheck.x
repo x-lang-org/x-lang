@@ -8,6 +8,7 @@ module ssa
 import cmd.compile.internal.ir
 import cmd.internal.src
 import internal.buildcfg
+import unsafe as _
 
 // nilcheckelim eliminates unnecessary nil checks.
 // runs on machine-independent code.
@@ -87,7 +88,7 @@ function nilcheckelim(mutable f: &Func) {
                         OP_IS_NON_NIL => {
                             let ptr = v.args[0]
                             if non_nil_values[ptr.id] != nil {
-                                if v.pos.lico.is_stmt() == src::POS_IS_STMT {
+                                if v.pos.is_stmt() == src::POS_IS_STMT {
                                     pending_lines.add(v.pos)
                                     v.pos = v.pos.with_not_stmt()
                                 }
@@ -100,10 +101,10 @@ function nilcheckelim(mutable f: &Func) {
                             {
                                 let nil_check = non_nil_values[ptr.id]
                                 if nil_check != nil {
-                                    if f.fe.debug_checknil() and v.pos.lico.line() > 1 {
+                                    if f.fe.debug_checknil() and v.pos.line() > 1 {
                                         f.warnl(v.pos, "removed nil check")
                                     }
-                                    if v.pos.lico.is_stmt() == src::POS_IS_STMT {
+                                    if v.pos.is_stmt() == src::POS_IS_STMT {
                                         pending_lines.add(v.pos)
                                     }
                                     v.op = OP_COPY
@@ -114,14 +115,14 @@ function nilcheckelim(mutable f: &Func) {
                             non_nil_values[ptr.id] = v
                             work = work.appending(Bp { op: CLEAR_PTR, ptr: ptr })
                             {
-                                if v.pos.lico.is_stmt() != src::POS_NOT_STMT and not is_poor_statement_op(v.op) and pending_lines.contains(v.pos) {
+                                if v.pos.is_stmt() != src::POS_NOT_STMT and not is_poor_statement_op(v.op) and pending_lines.contains(v.pos) {
                                     v.pos = v.pos.with_is_stmt()
                                     pending_lines.remove(v.pos)
                                 }
                             }
                         }
                         _ => {
-                            if v.pos.lico.is_stmt() != src::POS_NOT_STMT and not is_poor_statement_op(v.op) and pending_lines.contains(v.pos) {
+                            if v.pos.is_stmt() != src::POS_NOT_STMT and not is_poor_statement_op(v.op) and pending_lines.contains(v.pos) {
                                 v.pos = v.pos.with_is_stmt()
                                 pending_lines.remove(v.pos)
                             }
@@ -130,7 +131,7 @@ function nilcheckelim(mutable f: &Func) {
                 }
                 for j in 0..<b.values.length() {
                     let mutable v = b.values[j]
-                    if v.pos.lico.is_stmt() != src::POS_NOT_STMT and not is_poor_statement_op(v.op) and pending_lines.contains(v.pos) {
+                    if v.pos.is_stmt() != src::POS_NOT_STMT and not is_poor_statement_op(v.op) and pending_lines.contains(v.pos) {
                         v.pos = v.pos.with_is_stmt()
                         pending_lines.remove(v.pos)
                     }
@@ -159,6 +160,7 @@ function nilcheckelim(mutable f: &Func) {
 // This should agree with minLegalPointer in the runtime.
 const MIN_ZERO_PAGE = 4096
 
+//go:linkname fault_on_load cmd/compile/internal/ssa.faultOnLoad
 // fault_on_load is true if a load to an address below minZeroPage will trigger a SIGSEGV.
 let fault_on_load = buildcfg::goos != "aix"
 
@@ -177,17 +179,17 @@ function nilcheckelim2(mutable f: &Func) {
             while i >= 0 {
                 let mutable v = b.values[i]
                 if opcode_table[v.op].nil_check and unnecessary.contains(v.args[0].id) {
-                    if f.fe.debug_checknil() and v.pos.lico.line() > 1 {
+                    if f.fe.debug_checknil() and v.pos.line() > 1 {
                         f.warnl(v.pos, "removed nil check")
                     }
                     let (uid, _) = unnecessary.get(v.args[0].id)
                     let mutable u = b.values[uid]
                     if not u.pos.same_file_and_line(v.pos) {
-                        if u.pos.lico.is_stmt() == src::POS_IS_STMT {
+                        if u.pos.is_stmt() == src::POS_IS_STMT {
                             pending_lines.add(u.pos)
                         }
                         u.pos = v.pos
-                    } else if v.pos.lico.is_stmt() == src::POS_IS_STMT {
+                    } else if v.pos.is_stmt() == src::POS_IS_STMT {
                         pending_lines.add(v.pos)
                     }
                     v.reset(OP_UNKNOWN)
@@ -196,7 +198,7 @@ function nilcheckelim2(mutable f: &Func) {
                     continue
                 }
                 if v.type.is_memory() or (v.type.is_tuple() and v.type.field_type(1).is_memory()) {
-                    if v.op == OP_VAR_LIVE or (v.op == OP_VAR_DEF and not (assert_as<&ir::Name>(v.aux)).mini_expr.type().has_pointers()) {
+                    if v.op == OP_VAR_LIVE or (v.op == OP_VAR_DEF and not (assert_as<&ir::Name>(v.aux)).type().has_pointers()) {
                         i -= 1
                         continue
                     }

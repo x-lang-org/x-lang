@@ -69,7 +69,7 @@ export function valid_type_for_const(mutable t: &types::Type, v: constant::Value
     panic("unreachable")
 }
 
-export let mutable ok_for_const: [boolean; 37] = ([boolean; 37])::zero()
+export let mutable ok_for_const: [boolean; types::NTYPE]
 
 // int64_val returns n as an int64.
 // n must be an integer or character constant.

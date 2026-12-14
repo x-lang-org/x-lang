@@ -20,9 +20,9 @@ let bigtest = Testpair { decoded: "Man is distinguished, not only by his reason,
 let pairs: [Testpair] = [Testpair { decoded: "", encoded: "" }, bigtest, Testpair { decoded: "\000\000\000\000", encoded: "z" }]
 
 function test_equal(mutable t: &testing::T, msg: string, args: [any]...) -> boolean {
-    t.common.helper()
+    t.helper()
     if args[args.length() - 2] != args[args.length() - 1] {
-        t.common.errorf(msg, args...)
+        t.errorf(msg, args...)
         return false
     }
     return true
@@ -108,7 +108,7 @@ export function test_decoder(mutable t: &testing::T) {
         let decoder = new_decoder(strings::new_reader(p.encoded))
         let (dbuf, err) = io::read_all(decoder)
         if err != nil {
-            t.common.fatalf("Read from %q = %v, want nil", p.encoded, err)
+            t.fatalf("Read from %q = %v, want nil", p.encoded, err)
         }
         test_equal(t, "Read from %q = length %v, want %v", p.encoded, dbuf.length(), p.decoded.length())
         test_equal(t, "Decoding of %q = %q, want %q", p.encoded, dbuf as string, p.decoded)
@@ -132,7 +132,7 @@ export function test_decoder_buffering(mutable t: &testing::T) {
                 }
             }
             if err != nil and err != io::eof {
-                t.common.errorf("Read from %q at pos %d = %d, unexpected error %v", bigtest.encoded, total, n, err)
+                t.errorf("Read from %q at pos %d = %d, unexpected error %v", bigtest.encoded, total, n, err)
             }
             test_equal(t, "Decoding/%d of %q = %q, want %q", bs, bigtest.encoded, buf[0..<total] as string, bigtest.decoded)
             bs += 1
@@ -154,7 +154,7 @@ export function test_decode_corrupt(mutable t: &testing::T) {
                 test_equal(t, "Corruption in %q at offset %v, want %v", e.e, err as integer, e.p)
             }
             _ => {
-                t.common.error("Decoder failed to detect corruption in", e)
+                t.error("Decoder failed to detect corruption in", e)
             }
         }
     }
@@ -175,16 +175,16 @@ export function test_big(mutable t: &testing::T) {
     let w = new_encoder(encoded)
     let (nn, mutable err) = w.write(raw)
     if nn != n or err != nil {
-        t.common.fatalf("Encoder.Write(raw) = %d, %v want %d, nil", nn, err, n)
+        t.fatalf("Encoder.Write(raw) = %d, %v want %d, nil", nn, err, n)
     }
     err = w.close()
     if err != nil {
-        t.common.fatalf("Encoder.Close() = %v want nil", err)
+        t.fatalf("Encoder.Close() = %v want nil", err)
     }
     let mutable decoded: [byte] = nil
     (decoded, err) = io::read_all(new_decoder(encoded))
     if err != nil {
-        t.common.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
+        t.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
     }
     if not bytes::equal(raw, decoded) {
         let mutable i: integer = 0
@@ -197,7 +197,7 @@ export function test_big(mutable t: &testing::T) {
                 i += 1
             }
         }
-        t.common.errorf("Decode(Encode(%d-byte string)) failed at offset %d", n, i)
+        t.errorf("Decode(Encode(%d-byte string)) failed at offset %d", n, i)
     }
 }
 
@@ -205,12 +205,12 @@ export function test_decoder_internal_whitespace(mutable t: &testing::T) {
     let s = strings::repeat(" ", 2048) + "z"
     let (decoded, err) = io::read_all(new_decoder(strings::new_reader(s)))
     if err != nil {
-        t.common.errorf("Decode gave error %v", err)
+        t.errorf("Decode gave error %v", err)
     }
     {
         let want = "\000\000\000\000" as [byte]
         if not bytes::equal(want, decoded) {
-            t.common.errorf("Decode failed: got %v, want %v", decoded, want)
+            t.errorf("Decode failed: got %v, want %v", decoded, want)
         }
     }
 }

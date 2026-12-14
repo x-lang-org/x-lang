@@ -14,37 +14,37 @@ export function test_clash(mutable t: &testing::T) {
     let mutable m = &cmerge::Merger {}
     let mutable err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_SET, coverage::CTR_GRANULARITY_PER_BLOCK)
     if err != nil {
-        t.common.fatalf("unexpected clash: %v", err)
+        t.fatalf("unexpected clash: %v", err)
     }
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_SET, coverage::CTR_GRANULARITY_PER_BLOCK)
     if err != nil {
-        t.common.fatalf("unexpected clash: %v", err)
+        t.fatalf("unexpected clash: %v", err)
     }
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_COUNT, coverage::CTR_GRANULARITY_PER_BLOCK)
     if err == nil {
-        t.common.fatalf("expected mode clash, not found")
+        t.fatalf("expected mode clash, not found")
     }
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_SET, coverage::CTR_GRANULARITY_PER_FUNC)
     if err == nil {
-        t.common.fatalf("expected granularity clash, not found")
+        t.fatalf("expected granularity clash, not found")
     }
     m.set_mode_merge_policy(cmerge::MODE_MERGE_RELAXED)
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_COUNT, coverage::CTR_GRANULARITY_PER_BLOCK)
     if err != nil {
-        t.common.fatalf("unexpected clash: %v", err)
+        t.fatalf("unexpected clash: %v", err)
     }
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_SET, coverage::CTR_GRANULARITY_PER_BLOCK)
     if err != nil {
-        t.common.fatalf("unexpected clash: %v", err)
+        t.fatalf("unexpected clash: %v", err)
     }
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_ATOMIC, coverage::CTR_GRANULARITY_PER_BLOCK)
     if err != nil {
-        t.common.fatalf("unexpected clash: %v", err)
+        t.fatalf("unexpected clash: %v", err)
     }
     m.reset_mode_and_granularity()
     err = m.set_mode_and_granularity("mdf1.data", coverage::CTR_MODE_COUNT, coverage::CTR_GRANULARITY_PER_FUNC)
     if err != nil {
-        t.common.fatalf("unexpected clash after reset: %v", err)
+        t.fatalf("unexpected clash after reset: %v", err)
     }
 }
 
@@ -81,24 +81,24 @@ export function test_basic(mutable t: &testing::T) {
         let mdf = fmt::sprintf("file%d", k)
         err = m.set_mode_and_granularity(mdf, scenario.cmode, scenario.cgran)
         if err != nil {
-            t.common.fatalf("case %d SetModeAndGranularity failed: %v", k, err)
+            t.fatalf("case %d SetModeAndGranularity failed: %v", k, err)
         }
         {
             let mutable i = 0
             while i < scenario.iters {
                 (err, ovf) = m.merge_counters(scenario.dst, scenario.src)
                 if ovf != scenario.overflow {
-                    t.common.fatalf("case %d overflow mismatch: got %v want %v", k, ovf, scenario.overflow)
+                    t.fatalf("case %d overflow mismatch: got %v want %v", k, ovf, scenario.overflow)
                 }
                 if not scenario.merr and err != nil {
-                    t.common.fatalf("case %d unexpected err %v", k, err)
+                    t.fatalf("case %d unexpected err %v", k, err)
                 }
                 if scenario.merr and err == nil {
-                    t.common.fatalf("case %d expected err, not received", k)
+                    t.fatalf("case %d expected err, not received", k)
                 }
                 for i in 0..<scenario.dst.length() {
                     if scenario.dst[i] != scenario.res[i] {
-                        t.common.fatalf("case %d: bad merge at %d got %d want %d", k, i, scenario.dst[i], scenario.res[i])
+                        t.fatalf("case %d: bad merge at %d got %d want %d", k, i, scenario.dst[i], scenario.res[i])
                     }
                 }
                 i += 1

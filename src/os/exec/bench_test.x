@@ -11,7 +11,7 @@ export function benchmark_exec_hostname(mutable b: &testing::B) {
     b.report_allocs()
     let (path, err) = look_path("hostname")
     if err != nil {
-        b.common.fatalf("could not find hostname: %v", err)
+        b.fatalf("could not find hostname: %v", err)
     }
     b.reset_timer()
     {
@@ -20,7 +20,7 @@ export function benchmark_exec_hostname(mutable b: &testing::B) {
             {
                 let err = command(path).run()
                 if err != nil {
-                    b.common.fatalf("hostname: %v", err)
+                    b.fatalf("hostname: %v", err)
                 }
             }
             i += 1

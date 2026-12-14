@@ -322,7 +322,7 @@ function read_test_zip(mutable t: &testing::T, zt: ZipTest) {
         {
             let (_, err) = rat.read_at(raw, 0)
             if err != nil {
-                t.common.errorf("ReadAt error=%v", err)
+                t.errorf("ReadAt error=%v", err)
                 return
             }
         }
@@ -331,7 +331,7 @@ function read_test_zip(mutable t: &testing::T, zt: ZipTest) {
         if zt.obscured {
             let (tf, err) = obscuretestdata::decode_to_temp_file(path)
             if err != nil {
-                t.common.errorf("obscuretestdata.DecodeToTempFile(%s): %v", path, err)
+                t.errorf("obscuretestdata.DecodeToTempFile(%s): %v", path, err)
                 return
             }
             defer os::remove(tf)
@@ -346,12 +346,12 @@ function read_test_zip(mutable t: &testing::T, zt: ZipTest) {
         let mutable err2: Error = nil
         (raw, err2) = os::read_file(path)
         if err2 != nil {
-            t.common.errorf("ReadFile(%s) error=%v", path, err2)
+            t.errorf("ReadFile(%s) error=%v", path, err2)
             return
         }
     }
     if err != zt.error {
-        t.common.errorf("error=%v, want %v", err, zt.error)
+        t.errorf("error=%v, want %v", err, zt.error)
         return
     }
     if err == err_format {
@@ -361,15 +361,15 @@ function read_test_zip(mutable t: &testing::T, zt: ZipTest) {
         return
     }
     if z.comment != zt.comment {
-        t.common.errorf("comment=%q, want %q", z.comment, zt.comment)
+        t.errorf("comment=%q, want %q", z.comment, zt.comment)
     }
     if z.file.length() != zt.file.length() {
-        t.common.fatalf("file count=%d, want %d", z.file.length(), zt.file.length())
+        t.fatalf("file count=%d, want %d", z.file.length(), zt.file.length())
     }
     for (i, ft) in zt.file {
         read_test_file(t, zt, ft, z.file[i], raw)
     }
-    if t.common.failed() {
+    if t.failed() {
         return
     }
     let mutable n = 0
@@ -401,55 +401,55 @@ function equal_time_and_zone(t1: time::Time, t2: time::Time) -> boolean {
 
 function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mutable f: &File, raw: [byte]) {
     if f.file_header.name != ft.name {
-        t.common.errorf("name=%q, want %q", f.file_header.name, ft.name)
+        t.errorf("name=%q, want %q", f.file_header.name, ft.name)
     }
     if not ft.modified.is_zero() and not equal_time_and_zone(f.file_header.modified, ft.modified) {
-        t.common.errorf("%s: Modified=%s, want %s", f.file_header.name, f.file_header.modified, ft.modified)
+        t.errorf("%s: Modified=%s, want %s", f.file_header.name, f.file_header.modified, ft.modified)
     }
     if not ft.mod_time.is_zero() and not equal_time_and_zone(f.file_header.mod_time(), ft.mod_time) {
-        t.common.errorf("%s: ModTime=%s, want %s", f.file_header.name, f.file_header.mod_time(), ft.mod_time)
+        t.errorf("%s: ModTime=%s, want %s", f.file_header.name, f.file_header.mod_time(), ft.mod_time)
     }
     test_file_mode(t, f, ft.mode)
     let mutable size = f.file_header.uncompressed_size as uint64
     if size == UINT32MAX {
         size = f.file_header.uncompressed_size64
     } else if size != f.file_header.uncompressed_size64 {
-        t.common.errorf("%v: UncompressedSize=%#x does not match UncompressedSize64=%#x", f.file_header.name, size, f.file_header.uncompressed_size64)
+        t.errorf("%v: UncompressedSize=%#x does not match UncompressedSize64=%#x", f.file_header.name, size, f.file_header.uncompressed_size64)
     }
     let (rw, mutable err) = f.open_raw()
     if err != nil {
-        t.common.errorf("%v: OpenRaw error=%v", f.file_header.name, err)
+        t.errorf("%v: OpenRaw error=%v", f.file_header.name, err)
         return
     }
     let mutable start: int64 = 0
     (start, err) = f.data_offset()
     if err != nil {
-        t.common.errorf("%v: DataOffset error=%v", f.file_header.name, err)
+        t.errorf("%v: DataOffset error=%v", f.file_header.name, err)
         return
     }
     let mutable got: [byte] = nil
     (got, err) = io::read_all(rw)
     if err != nil {
-        t.common.errorf("%v: OpenRaw ReadAll error=%v", f.file_header.name, err)
+        t.errorf("%v: OpenRaw ReadAll error=%v", f.file_header.name, err)
         return
     }
     let end = (start as uint64) + f.file_header.compressed_size64
     let want = raw[start..<end]
     if not bytes::equal(got, want) {
-        t.common.logf("got %q", got)
-        t.common.logf("want %q", want)
-        t.common.errorf("%v: OpenRaw returned unexpected bytes", f.file_header.name)
+        t.logf("got %q", got)
+        t.logf("want %q", want)
+        t.errorf("%v: OpenRaw returned unexpected bytes", f.file_header.name)
         return
     }
     let mutable r: io::ReadCloser = nil
     (r, err) = f.open()
     if err != nil {
-        t.common.errorf("%v", err)
+        t.errorf("%v", err)
         return
     }
     if ft.content == nil and ft.file == "" and ft.size > 0 {
         if size != ft.size {
-            t.common.errorf("%v: uncompressed size %#x, want %#x", ft.name, size, ft.size)
+            t.errorf("%v: uncompressed size %#x, want %#x", ft.name, size, ft.size)
         }
         r.close()
         return
@@ -457,7 +457,7 @@ function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mu
     let mutable b = bytes::Buffer {}
     (_, err) = io::copy(&b, r)
     if err != ft.content_err {
-        t.common.errorf("copying contents: %v (want %v)", err, ft.content_err)
+        t.errorf("copying contents: %v (want %v)", err, ft.content_err)
     }
     if err != nil {
         return
@@ -466,7 +466,7 @@ function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mu
     {
         let g = b.len() as uint64
         if g != size {
-            t.common.errorf("%v: read %v bytes but f.UncompressedSize == %v", f.file_header.name, g, size)
+            t.errorf("%v: read %v bytes but f.UncompressedSize == %v", f.file_header.name, g, size)
         }
     }
     let mutable c: [byte] = nil
@@ -476,18 +476,18 @@ function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mu
         {
             (c, err) = os::read_file("testdata/" + ft.file)
             if err != nil {
-                t.common.error(err)
+                t.error(err)
                 return
             }
         }
     }
     if b.len() != c.length() {
-        t.common.errorf("%s: len=%d, want %d", f.file_header.name, b.len(), c.length())
+        t.errorf("%s: len=%d, want %d", f.file_header.name, b.len(), c.length())
         return
     }
     for (i, b) in b.bytes() {
         if b != c[i] {
-            t.common.errorf("%s: content[%d]=%q want %q", f.file_header.name, i, b, c[i])
+            t.errorf("%s: content[%d]=%q want %q", f.file_header.name, i, b, c[i])
             return
         }
     }
@@ -496,9 +496,9 @@ function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mu
 function test_file_mode(mutable t: &testing::T, mutable f: &File, want: fs::FileMode) {
     let mode = f.file_header.mode()
     if want == 0 {
-        t.common.errorf("%s mode: got %v, want none", f.file_header.name, mode)
+        t.errorf("%s mode: got %v, want none", f.file_header.name, mode)
     } else if mode != want {
-        t.common.errorf("%s mode: want %v, got %v", f.file_header.name, want, mode)
+        t.errorf("%s mode: want %v, got %v", f.file_header.name, want, mode)
     }
 }
 
@@ -507,7 +507,7 @@ export function test_invalid_files(mutable t: &testing::T) {
     let b = ([byte])::with_length(SIZE)
     let (_, mutable err) = new_reader(bytes::new_reader(b), SIZE)
     if err != err_format {
-        t.common.errorf("zeroes: error=%v, want %v", err, err_format)
+        t.errorf("zeroes: error=%v, want %v", err, err_format)
     }
     let sig = ([byte])::with_length(4)
     binary::little_endian.put_uint32(sig, DIRECTORY_END_SIGNATURE)
@@ -520,11 +520,11 @@ export function test_invalid_files(mutable t: &testing::T) {
     }
     (_, err) = new_reader(bytes::new_reader(b), SIZE)
     if err != err_format {
-        t.common.errorf("sigs: error=%v, want %v", err, err_format)
+        t.errorf("sigs: error=%v, want %v", err, err_format)
     }
     (_, err) = new_reader(bytes::new_reader("foobar" as [byte]), -1)
     if err == nil {
-        t.common.errorf("archive/zip.NewReader: expected error when negative size is passed")
+        t.errorf("archive/zip.NewReader: expected error when negative size is passed")
     }
 }
 
@@ -672,7 +672,7 @@ export function test_issue8186(mutable t: &testing::T) {
         let mutable f = File {}
         let err = read_directory_header(&f, strings::new_reader(s))
         if err != nil {
-            t.common.errorf("error reading #%d: %v", i, err)
+            t.errorf("error reading #%d: %v", i, err)
         }
     }
 }
@@ -682,7 +682,7 @@ export function test_issue10957(mutable t: &testing::T) {
     let data = ("PK\x03\x040000000PK\x01\x0200000" + "0000000000000000000\x00" + "\x00\x00\x00\x00\x00000000000000PK\x01" + "\x020000000000000000000" + "00000\v\x00\x00\x00\x00\x00000000000" + "00000000000000PK\x01\x0200" + "00000000000000000000" + "00\v\x00\x00\x00\x00\x00000000000000" + "00000000000PK\x01\x020000<" + "0\x00\x0000000000000000\v\x00\v" + "\x00\x00\x00\x00\x0000000000\x00\x00\x00\x00000" + "00000000PK\x01\x0200000000" + "0000000000000000\v\x00\x00\x00" + "\x00\x0000PK\x05\x06000000\x05\x00\xfd\x00\x00\x00" + "\v\x00\x00\x00\x00\x00") as [byte]
     let (z, err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     for (i, f) in z.file {
         let (r, err) = f.open()
@@ -692,10 +692,10 @@ export function test_issue10957(mutable t: &testing::T) {
         if f.file_header.uncompressed_size64 < 1e6 {
             let (n, err) = io::copy(io::discard, r)
             if i == 3 and err != io::err_unexpected_eof {
-                t.common.errorf("File[3] error = %v; want io.ErrUnexpectedEOF", err)
+                t.errorf("File[3] error = %v; want io.ErrUnexpectedEOF", err)
             }
             if err == nil and n as uint64 != f.file_header.uncompressed_size64 {
-                t.common.errorf("file %d: bad size: copied=%d; want=%d", i, n, f.file_header.uncompressed_size64)
+                t.errorf("file %d: bad size: copied=%d; want=%d", i, n, f.file_header.uncompressed_size64)
             }
         }
         r.close()
@@ -707,10 +707,10 @@ export function test_issue10956(mutable t: &testing::T) {
     let data = ("PK\x06\x06PK\x06\a0000\x00\x00\x00\x00\x00\x00\x00\x00" + "0000PK\x05\x06000000000000" + "0000\v\x00000\x00\x00\x00\x00\x00\x00\x000") as [byte]
     let (r, err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err == nil {
-        t.common.errorf("got nil error, want ErrFormat")
+        t.errorf("got nil error, want ErrFormat")
     }
     if r != nil {
-        t.common.errorf("got non-nil Reader, want nil")
+        t.errorf("got non-nil Reader, want nil")
     }
 }
 
@@ -719,16 +719,16 @@ export function test_issue11146(mutable t: &testing::T) {
     let data = ("PK\x03\x040000000000000000" + "000000\x01\x00\x00\x000\x01\x00\x00\xff\xff0000" + "0000000000000000PK\x01\x02" + "0000\b0\b\x00000000000000" + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x000000PK\x05\x06\x00\x00" + "\x00\x0000\x01\x00\x26\x00\x00\x008\x00\x00\x00\x00\x00") as [byte]
     let (mutable z, mutable err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable r: io::ReadCloser = nil
     (r, err) = z.file[0].open()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     (_, err) = io::read_all(r)
     if err != io::err_unexpected_eof {
-        t.common.errorf("File[0] error = %v; want io.ErrUnexpectedEOF", err)
+        t.errorf("File[0] error = %v; want io.ErrUnexpectedEOF", err)
     }
     r.close()
 }
@@ -753,7 +753,7 @@ export function test_issue12449(mutable t: &testing::T) {
     ]
     let (_, err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != nil {
-        t.common.errorf("Error reading the archive: %v", err)
+        t.errorf("Error reading the archive: %v", err)
     }
 }
 
@@ -763,13 +763,13 @@ export function test_fs(mutable t: &testing::T) {
             t.parallel()
             let (mutable z, err) = open_reader(test.file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer z.close()
             {
                 let err = fstest::test_fs(z, test.want...)
                 if err != nil {
-                    t.common.error(err)
+                    t.error(err)
                 }
             }
         })
@@ -782,14 +782,14 @@ export function test_fs_walk(mutable t: &testing::T) {
             t.parallel()
             let (z, mutable err) = open_reader(test.file)
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             let mutable files: [string] = nil
             let mutable saw_err = false
             err = fs::walk_dir(z, ".", function(path: string, d: fs::DirEntry, err: Error) -> Error {
                 if err != nil {
                     if not test.want_err {
-                        t.common.errorf("%s: %v", path, err)
+                        t.errorf("%s: %v", path, err)
                     }
                     saw_err = true
                     return nil
@@ -798,15 +798,15 @@ export function test_fs_walk(mutable t: &testing::T) {
                 return nil
             })
             if err != nil {
-                t.common.errorf("fs.WalkDir error: %v", err)
+                t.errorf("fs.WalkDir error: %v", err)
             }
             if test.want_err and not saw_err {
-                t.common.error("succeeded but want error")
+                t.error("succeeded but want error")
             } else if not test.want_err and saw_err {
-                t.common.error("unexpected error")
+                t.error("unexpected error")
             }
             if test.want != nil and not slices::equal(files, test.want) {
-                t.common.errorf("got %v want %v", files, test.want)
+                t.errorf("got %v want %v", files, test.want)
             }
         })
     }
@@ -820,20 +820,20 @@ export function test_fs_walk_bad_file(mutable t: &testing::T) {
     hdr.set_mode(fs::MODE_DIR | 0o755)
     let (w, mutable err) = zw.create_header(hdr)
     if err != nil {
-        t.common.fatalf("create zip header: %v", err)
+        t.fatalf("create zip header: %v", err)
     }
     (_, err) = w.write("some data" as [byte])
     if err != nil {
-        t.common.fatalf("write zip contents: %v", err)
+        t.fatalf("write zip contents: %v", err)
     }
     err = zw.close()
     if err != nil {
-        t.common.fatalf("close zip writer: %v", err)
+        t.fatalf("close zip writer: %v", err)
     }
     let mutable zr: &Reader = nil
     (zr, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
     if err != nil {
-        t.common.fatalf("create zip reader: %v", err)
+        t.fatalf("create zip reader: %v", err)
     }
     let mutable count: integer = 0
     let err_repeat = errors::new("repeated call to path")
@@ -845,9 +845,9 @@ export function test_fs_walk_bad_file(mutable t: &testing::T) {
         return err
     })
     if err == nil {
-        t.common.fatalf("expected error from invalid file name")
+        t.fatalf("expected error from invalid file name")
     } else if errors::is(err, err_repeat) {
-        t.common.fatal(err)
+        t.fatal(err)
     }
 }
 
@@ -855,19 +855,19 @@ export function test_fs_mod_time(mutable t: &testing::T) {
     t.parallel()
     let (mutable z, err) = open_reader("testdata/subdir.zip")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer z.close()
     for test in [struct { name: string, want: time::Time } { name: "a", want: time::date(2021, 4, 19, 12, 29, 56, 0, time_zone(-7 * time::HOUR)).utc() }, struct { name: string, want: time::Time } { name: "a/b/c", want: time::date(2021, 4, 19, 12, 29, 59, 0, time_zone(-7 * time::HOUR)).utc() }] {
         let (fi, err) = fs::stat(z, test.name)
         if err != nil {
-            t.common.errorf("%s: %v", test.name, err)
+            t.errorf("%s: %v", test.name, err)
             continue
         }
         {
             let got = fi.mod_time()
             if not got.equal(test.want) {
-                t.common.errorf("%s: got modtime %v, want %v", test.name, got, test.want)
+                t.errorf("%s: got modtime %v, want %v", test.name, got, test.want)
             }
         }
     }
@@ -891,22 +891,22 @@ export function test_cve202127919(mutable t: &testing::T) {
     ]
     let (mutable r, mutable err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != err_insecure_path {
-        t.common.fatalf("Error reading the archive: %v", err)
+        t.fatalf("Error reading the archive: %v", err)
     }
     (_, err) = r.open("test.txt")
     if err != nil {
-        t.common.errorf("Error reading file: %v", err)
+        t.errorf("Error reading file: %v", err)
     }
     if r.file.length() != 1 {
-        t.common.fatalf("No entries in the file list")
+        t.fatalf("No entries in the file list")
     }
     if r.file[0].file_header.name != "../test.txt" {
-        t.common.errorf("Unexpected entry name: %s", r.file[0].file_header.name)
+        t.errorf("Unexpected entry name: %s", r.file[0].file_header.name)
     }
     {
         let (_, err) = r.file[0].open()
         if err != nil {
-            t.common.errorf("Error opening file: %v", err)
+            t.errorf("Error opening file: %v", err)
         }
     }
 }
@@ -927,10 +927,10 @@ export function test_open_reader_insecure_path(mutable t: &testing::T) {
         0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x39, 0x00, 0x00, 0x00, 0x59, 0x00, 0x00,
         0x00, 0x00, 0x00
     ]
-    let name = filepath::join(t.common.temp_dir(), "test.zip")
+    let name = filepath::join(t.temp_dir(), "test.zip")
     let mutable err = os::write_file(name, data, 0o644)
     if err != nil {
-        t.common.fatalf("Unable to write out the bugos zip entry")
+        t.fatalf("Unable to write out the bugos zip entry")
     }
     let mutable r: &ReadCloser = nil
     (r, err) = open_reader(name)
@@ -938,22 +938,22 @@ export function test_open_reader_insecure_path(mutable t: &testing::T) {
         defer r.close()
     }
     if err != err_insecure_path {
-        t.common.fatalf("Error reading the archive, we expected ErrInsecurePath but got: %v", err)
+        t.fatalf("Error reading the archive, we expected ErrInsecurePath but got: %v", err)
     }
     (_, err) = r.reader.open("test.txt")
     if err != nil {
-        t.common.errorf("Error reading file: %v", err)
+        t.errorf("Error reading file: %v", err)
     }
     if r.reader.file.length() != 1 {
-        t.common.fatalf("No entries in the file list")
+        t.fatalf("No entries in the file list")
     }
     if r.reader.file[0].file_header.name != "../test.txt" {
-        t.common.errorf("Unexpected entry name: %s", r.reader.file[0].file_header.name)
+        t.errorf("Unexpected entry name: %s", r.reader.file[0].file_header.name)
     }
     {
         let (_, err) = r.reader.file[0].open()
         if err != nil {
-            t.common.errorf("Error opening file: %v", err)
+            t.errorf("Error opening file: %v", err)
         }
     }
 }
@@ -977,7 +977,7 @@ export function test_cve202133196(mutable t: &testing::T) {
     ]
     let (_, mutable err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != err_format {
-        t.common.fatalf("unexpected error, got: %v, want: %v", err, err_format)
+        t.fatalf("unexpected error, got: %v, want: %v", err, err_format)
     }
     let mutable b = bytes::new_buffer(nil)
     let mutable w = new_writer(b)
@@ -986,7 +986,7 @@ export function test_cve202133196(mutable t: &testing::T) {
         while i < 5 {
             let (_, err) = w.create("")
             if err != nil {
-                t.common.fatalf("Writer.Create failed: %s", err)
+                t.fatalf("Writer.Create failed: %s", err)
             }
             i += 1
         }
@@ -994,16 +994,16 @@ export function test_cve202133196(mutable t: &testing::T) {
     {
         let err = w.close()
         if err != nil {
-            t.common.fatalf("Writer.Close failed: %s", err)
+            t.fatalf("Writer.Close failed: %s", err)
         }
     }
     let mutable r: &Reader = nil
     (r, err) = new_reader(bytes::new_reader(b.bytes()), b.len() as int64)
     if err != nil {
-        t.common.fatalf("NewReader failed: %s", err)
+        t.fatalf("NewReader failed: %s", err)
     }
     if r.file.length() != 5 {
-        t.common.errorf("Archive has unexpected number of files, got %d, want 5", r.file.length())
+        t.errorf("Archive has unexpected number of files, got %d, want 5", r.file.length())
     }
 }
 
@@ -1018,7 +1018,7 @@ export function test_cve202139293(mutable t: &testing::T) {
     ]
     let (_, err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != err_format {
-        t.common.fatalf("unexpected error, got: %v, want: %v", err, err_format)
+        t.fatalf("unexpected error, got: %v, want: %v", err, err_format)
     }
 }
 
@@ -1060,7 +1060,7 @@ export function test_cve202141772(mutable t: &testing::T) {
     ]
     let (mutable r, mutable err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != err_insecure_path {
-        t.common.fatalf("Error reading the archive: %v", err)
+        t.fatalf("Error reading the archive: %v", err)
     }
     let entry_names = ["/", "//", "\\", "/test.txt"]
     let mutable names: [string] = nil
@@ -1069,53 +1069,53 @@ export function test_cve202141772(mutable t: &testing::T) {
         {
             let (_, err) = f.open()
             if err != nil {
-                t.common.errorf("Error opening %q: %v", f.file_header.name, err)
+                t.errorf("Error opening %q: %v", f.file_header.name, err)
             }
         }
         {
             let (_, err) = r.open(f.file_header.name)
             if err == nil {
-                t.common.errorf("Opening %q with fs.FS API succeeded", f.file_header.name)
+                t.errorf("Opening %q with fs.FS API succeeded", f.file_header.name)
             }
         }
     }
     if not slices::equal(names, entry_names) {
-        t.common.errorf("Unexpected file entries: %q", names)
+        t.errorf("Unexpected file entries: %q", names)
     }
     {
         let (_, err) = r.open("")
         if err == nil {
-            t.common.errorf("Opening %q with fs.FS API succeeded", "")
+            t.errorf("Opening %q with fs.FS API succeeded", "")
         }
     }
     {
         let (_, err) = r.open("test.txt")
         if err != nil {
-            t.common.errorf("Error opening %q with fs.FS API: %v", "test.txt", err)
+            t.errorf("Error opening %q with fs.FS API: %v", "test.txt", err)
         }
     }
     let mutable dir_entries: [fs::DirEntry] = nil
     (dir_entries, err) = fs::read_dir(r, ".")
     if err != nil {
-        t.common.fatalf("Error reading the root directory: %v", err)
+        t.fatalf("Error reading the root directory: %v", err)
     }
     if dir_entries.length() != 1 or dir_entries[0].name() != "test.txt" {
-        t.common.errorf("Unexpected directory entries")
+        t.errorf("Unexpected directory entries")
         for dir_entry in dir_entries {
             let (_, err) = r.open(dir_entry.name())
-            t.common.logf("%q (Open error: %v)", dir_entry.name(), err)
+            t.logf("%q (Open error: %v)", dir_entry.name(), err)
         }
-        t.common.fail_now()
+        t.fail_now()
     }
     let mutable info: fs::FileInfo = nil
     (info, err) = dir_entries[0].info()
     if err != nil {
-        t.common.fatalf("Error reading info entry: %v", err)
+        t.fatalf("Error reading info entry: %v", err)
     }
     {
         let name = info.name()
         if name != "test.txt" {
-            t.common.errorf("Inconsistent name in info entry: %v", name)
+            t.errorf("Inconsistent name in info entry: %v", name)
         }
     }
 }
@@ -1123,7 +1123,7 @@ export function test_cve202141772(mutable t: &testing::T) {
 export function test_under_size(mutable t: &testing::T) {
     let (mutable z, err) = open_reader("testdata/readme.zip")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     defer z.close()
     for f in z.reader.file {
@@ -1133,12 +1133,12 @@ export function test_under_size(mutable t: &testing::T) {
         t.run(f.file_header.name, function(mutable t: &testing::T) {
             let (rd, mutable err) = f.open()
             if err != nil {
-                t.common.fatal(err)
+                t.fatal(err)
             }
             defer rd.close()
             (_, err) = io::copy(io::discard, rd)
             if err != err_format {
-                t.common.fatalf("Error mismatch\n\tGot:  %v\n\tWant: %v", err, err_format)
+                t.fatalf("Error mismatch\n\tGot:  %v\n\tWant: %v", err, err_format)
             }
         })
     }
@@ -1148,21 +1148,21 @@ export function test_issue54801(mutable t: &testing::T) {
     for input in ["testdata/readme.zip", "testdata/dd.zip"] {
         let (mutable z, err) = open_reader(input)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
         defer z.close()
         for f in z.reader.file {
             f.file_header.name += "/"
             t.run(f.file_header.name, function(mutable t: &testing::T) {
-                t.common.logf("CompressedSize64: %d, Flags: %#x", f.file_header.compressed_size64, f.file_header.flags)
+                t.logf("CompressedSize64: %d, Flags: %#x", f.file_header.compressed_size64, f.file_header.flags)
                 let (rd, err) = f.open()
                 if err != nil {
-                    t.common.fatal(err)
+                    t.fatal(err)
                 }
                 defer rd.close()
                 let (n, got) = io::copy(io::discard, rd)
                 if n != 0 or got != err_format {
-                    t.common.fatalf("Error mismatch, got: %d, %v, want: %v", n, got, err_format)
+                    t.fatalf("Error mismatch, got: %d, %v, want: %v", n, got, err_format)
                 }
             })
         }
@@ -1176,14 +1176,14 @@ export function test_insecure_paths(mutable t: &testing::T) {
         let mutable zw = new_writer(&buf)
         let (_, mutable err) = zw.create(path)
         if err != nil {
-            t.common.errorf("zw.Create(%q) = %v", path, err)
+            t.errorf("zw.Create(%q) = %v", path, err)
             continue
         }
         zw.close()
         let mutable zr: &Reader = nil
         (zr, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
         if err != err_insecure_path {
-            t.common.errorf("NewReader for archive with file %q: got err %v, want ErrInsecurePath", path, err)
+            t.errorf("NewReader for archive with file %q: got err %v, want ErrInsecurePath", path, err)
             continue
         }
         let mutable got_paths: [string] = nil
@@ -1191,7 +1191,7 @@ export function test_insecure_paths(mutable t: &testing::T) {
             got_paths = got_paths.appending(f.file_header.name)
         }
         if not slices::equal(got_paths, [path]) {
-            t.common.errorf("NewReader for archive with file %q: got files %q", path, got_paths)
+            t.errorf("NewReader for archive with file %q: got files %q", path, got_paths)
             continue
         }
     }
@@ -1204,13 +1204,13 @@ export function test_disable_insecure_path_check(mutable t: &testing::T) {
     const NAME = "/foo"
     let (_, mutable err) = zw.create(NAME)
     if err != nil {
-        t.common.fatalf("zw.Create(%q) = %v", NAME, err)
+        t.fatalf("zw.Create(%q) = %v", NAME, err)
     }
     zw.close()
     let mutable zr: &Reader = nil
     (zr, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
     if err != nil {
-        t.common.fatalf("NewReader with zipinsecurepath=1: got err %v, want nil", err)
+        t.fatalf("NewReader with zipinsecurepath=1: got err %v, want nil", err)
     }
     let mutable got_paths: [string] = nil
     for f in zr.file {
@@ -1219,7 +1219,7 @@ export function test_disable_insecure_path_check(mutable t: &testing::T) {
     {
         let want = [NAME]
         if not slices::equal(got_paths, want) {
-            t.common.errorf("NewReader with zipinsecurepath=1: got files %q, want %q", got_paths, want)
+            t.errorf("NewReader with zipinsecurepath=1: got files %q, want %q", got_paths, want)
         }
     }
 }
@@ -1252,17 +1252,17 @@ export function test_compressed_directory(mutable t: &testing::T) {
     ]
     let (r, err) = new_reader(bytes::new_reader(data), data.length() as int64)
     if err != nil {
-        t.common.fatalf("unexpected error: %v", err)
+        t.fatalf("unexpected error: %v", err)
     }
     for f in r.file {
         let (r, err) = f.open()
         if err != nil {
-            t.common.fatalf("unexpected error: %v", err)
+            t.fatalf("unexpected error: %v", err)
         }
         {
             let (_, err) = io::copy(io::discard, r)
             if err != nil {
-                t.common.fatalf("unexpected error: %v", err)
+                t.fatalf("unexpected error: %v", err)
             }
         }
     }
@@ -1289,7 +1289,7 @@ export function test_base_offset_plus_overflow(mutable t: &testing::T) {
         {
             let r = recover()
             if r != nil {
-                t.common.fatalf("NewReader panicked: %s", r)
+                t.fatalf("NewReader panicked: %s", r)
             }
         }
     }()
@@ -1306,14 +1306,14 @@ export function benchmark_reader_one_deep_dir(mutable b: &testing::B) {
     {
         let err = zw.close()
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
     let data = buf.bytes()
     while b.loop() {
         let (mutable zr, err) = new_reader(bytes::new_reader(data), data.length() as int64)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         zr.open("does-not-exist")
     }
@@ -1330,14 +1330,14 @@ export function benchmark_reader_many_deep_dirs(mutable b: &testing::B) {
     {
         let err = zw.close()
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
     let data = buf.bytes()
     while b.loop() {
         let (mutable zr, err) = new_reader(bytes::new_reader(data), data.length() as int64)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         zr.open("does-not-exist")
     }
@@ -1353,14 +1353,14 @@ export function benchmark_reader_many_shallow_files(mutable b: &testing::B) {
     {
         let err = zw.close()
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
     }
     let data = buf.bytes()
     while b.loop() {
         let (mutable zr, err) = new_reader(bytes::new_reader(data), data.length() as int64)
         if err != nil {
-            b.common.fatal(err)
+            b.fatal(err)
         }
         zr.open("does-not-exist")
     }

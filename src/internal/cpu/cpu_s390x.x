@@ -5,10 +5,14 @@
 // Translated from go1.27.5 src/internal/cpu/cpu_s390x.go
 module cpu
 
+import unsafe as _
+
 export const CACHE_LINE_PAD_SIZE = 256
 
-export let mutable hw_cap: uint = 0
+//go:linkname hw_cap internal/cpu.HWCap
+export let mutable hw_cap: uint
 
+//go:linkname bit_is_set internal/cpu.bitIsSet
 // bit_is_set reports whether the bit at index is set. The bit index
 // is in big endian order, so bit index 0 is the leftmost bit.
 function bit_is_set(bits: [uint64], index: uint) -> boolean {
@@ -147,18 +151,25 @@ export function (s: &FacilityList).has(fs: [Facility]...) -> boolean {
 // They are likely to be expensive to call so the results should be cached.
 extern function stfle() -> FacilityList
 
+//go:linkname km_query internal/cpu.kmQuery
 extern function km_query() -> QueryResult
 
+//go:linkname kmc_query internal/cpu.kmcQuery
 extern function kmc_query() -> QueryResult
 
+//go:linkname kmctr_query internal/cpu.kmctrQuery
 extern function kmctr_query() -> QueryResult
 
+//go:linkname kma_query internal/cpu.kmaQuery
 extern function kma_query() -> QueryResult
 
+//go:linkname kimd_query internal/cpu.kimdQuery
 extern function kimd_query() -> QueryResult
 
+//go:linkname klmd_query internal/cpu.klmdQuery
 extern function klmd_query() -> QueryResult
 
+//go:linkname kdsa_query internal/cpu.kdsaQuery
 extern function kdsa_query() -> QueryResult
 
 function doinit() {
@@ -217,6 +228,7 @@ function doinit() {
     }
 }
 
+//go:linkname is_set internal/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

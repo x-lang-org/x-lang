@@ -5,6 +5,7 @@
 //go:build gc && !purego
 
 #include "go_asm.h"
+#include "go_asm_compat.h"
 #include "textflag.h"
 
 // This is an implementation of the ChaCha20 encryption algorithm as

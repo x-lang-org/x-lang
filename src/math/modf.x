@@ -5,6 +5,9 @@
 // Translated from go1.27.5 src/math/modf.go
 module math
 
+import unsafe as _
+
+//go:linkname modf math.Modf
 // modf returns integer and fractional floating-point numbers
 // that sum to f. Both values have the same sign as f.
 // Special cases are:

@@ -7,7 +7,9 @@ module atomic_test
 
 import internal.runtime.atomic
 import testing
+import unsafe as _
 
+//go:linkname test_xchg8 internal/runtime/atomic.TestXchg8
 export function test_xchg8(mutable t: &testing::T) {
     let mutable a: [uint8; 16] = ([byte; 16])::zero()
     for i in 0..<a.length() {
@@ -21,17 +23,18 @@ export function test_xchg8(mutable t: &testing::T) {
         let pb = b[i]
         b[i] = next
         if pa != pb {
-            t.common.errorf("atomic.Xchg8(a[%d]); %d != %d", i, pa, pb)
+            t.errorf("atomic.Xchg8(a[%d]); %d != %d", i, pa, pb)
         }
         if a != b {
-            t.common.errorf("after atomic.Xchg8(a[%d]); %d != %d", i, a, b)
+            t.errorf("after atomic.Xchg8(a[%d]); %d != %d", i, a, b)
         }
-        if t.common.failed() {
+        if t.failed() {
             break
         }
     }
 }
 
+//go:linkname benchmark_xchg8 internal/runtime/atomic.BenchmarkXchg8
 export function benchmark_xchg8(b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x
@@ -44,6 +47,7 @@ export function benchmark_xchg8(b: &testing::B) {
     }
 }
 
+//go:linkname benchmark_xchg8_parallel internal/runtime/atomic.BenchmarkXchg8Parallel
 export function benchmark_xchg8_parallel(mutable b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x

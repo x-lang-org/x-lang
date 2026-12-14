@@ -13,7 +13,9 @@ import io
 import math.rand
 import strings
 import testing
+import unsafe as _
 
+//go:linkname test_castagnoli_race hash/crc32.TestCastagnoliRace
 // First test, so that it can be the one to initialize castagnoliTable.
 export function test_castagnoli_race(t: &testing::T) {
     let ieee = new_ieee()
@@ -21,6 +23,7 @@ export function test_castagnoli_race(t: &testing::T) {
     ieee.write("hello" as [byte])
 }
 
+//go:linkname test_hash_interface hash/crc32.TestHashInterface
 export function test_hash_interface(t: &testing::T) {
     testhash::test_hash(t, function() -> hash::Hash {
         return new_ieee()
@@ -235,6 +238,7 @@ let golden: [Test] = [Test {
     half_state_castagnoli: "crc\x01wB\x84\x81\x95B\xa9(",
 }]
 
+//go:linkname test_golden_ieee hash/crc32.testGoldenIEEE
 // test_golden_ieee verifies that the given function returns
 // correct IEEE checksums.
 function test_golden_ieee(mutable t: &testing::T, crc_func: ([byte]) -> uint32) {
@@ -242,12 +246,13 @@ function test_golden_ieee(mutable t: &testing::T, crc_func: ([byte]) -> uint32) 
         {
             let crc = crc_func(g.in as [byte])
             if crc != g.ieee {
-                t.common.errorf("IEEE(%s) = 0x%x want 0x%x", g.in, crc, g.ieee)
+                t.errorf("IEEE(%s) = 0x%x want 0x%x", g.in, crc, g.ieee)
             }
         }
     }
 }
 
+//go:linkname test_golden_castagnoli hash/crc32.testGoldenCastagnoli
 // test_golden_castagnoli verifies that the given function returns
 // correct IEEE checksums.
 function test_golden_castagnoli(mutable t: &testing::T, crc_func: ([byte]) -> uint32) {
@@ -255,12 +260,13 @@ function test_golden_castagnoli(mutable t: &testing::T, crc_func: ([byte]) -> ui
         {
             let crc = crc_func(g.in as [byte])
             if crc != g.castagnoli {
-                t.common.errorf("Castagnoli(%s) = 0x%x want 0x%x", g.in, crc, g.castagnoli)
+                t.errorf("Castagnoli(%s) = 0x%x want 0x%x", g.in, crc, g.castagnoli)
             }
         }
     }
 }
 
+//go:linkname test_cross_check hash/crc32.testCrossCheck
 // test_cross_check generates random buffers of various lengths and verifies that
 // the two "update" functions return the same result.
 function test_cross_check(mutable t: &testing::T, crc_func1: (uint32, [byte]) -> uint32, crc_func2: (uint32, [byte]) -> uint32) {
@@ -276,11 +282,12 @@ function test_cross_check(mutable t: &testing::T, crc_func1: (uint32, [byte]) ->
         let crc1 = crc_func1(crc_init, p)
         let crc2 = crc_func2(crc_init, p)
         if crc1 != crc2 {
-            t.common.errorf("mismatch: 0x%x vs 0x%x (buffer length %d)", crc1, crc2, length)
+            t.errorf("mismatch: 0x%x vs 0x%x (buffer length %d)", crc1, crc2, length)
         }
     }
 }
 
+//go:linkname test_simple hash/crc32.TestSimple
 // test_simple tests the simple generic algorithm.
 export function test_simple(t: &testing::T) {
     let mutable tab = simple_make_table(IEEE)
@@ -293,6 +300,7 @@ export function test_simple(t: &testing::T) {
     })
 }
 
+//go:linkname test_golden_marshal hash/crc32.TestGoldenMarshal
 export function test_golden_marshal(mutable t: &testing::T) {
     t.run("IEEE", function(mutable t: &testing::T) {
         for g in golden {
@@ -301,35 +309,35 @@ export function test_golden_marshal(mutable t: &testing::T) {
             io::write_string(h, g.in[..<g.in.length() / 2])
             let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             let mutable state_append: [byte] = nil
             (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             state_append = state_append[4..]
             if state as string != g.half_state_ieee {
-                t.common.errorf("IEEE(%q) state = %q, want %q", g.in, state, g.half_state_ieee)
+                t.errorf("IEEE(%q) state = %q, want %q", g.in, state, g.half_state_ieee)
                 continue
             }
             if state_append as string != g.half_state_ieee {
-                t.common.errorf("IEEE(%q) state = %q, want %q", g.in, state_append, g.half_state_ieee)
+                t.errorf("IEEE(%q) state = %q, want %q", g.in, state_append, g.half_state_ieee)
                 continue
             }
             {
                 let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                 if err != nil {
-                    t.common.errorf("could not unmarshal: %v", err)
+                    t.errorf("could not unmarshal: %v", err)
                     continue
                 }
             }
             io::write_string(h, g.in[g.in.length() / 2..])
             io::write_string(h2, g.in[g.in.length() / 2..])
             if h.sum32() != h2.sum32() {
-                t.common.errorf("IEEE(%s) = 0x%x != marshaled 0x%x", g.in, h.sum32(), h2.sum32())
+                t.errorf("IEEE(%s) = 0x%x != marshaled 0x%x", g.in, h.sum32(), h2.sum32())
             }
         }
     })
@@ -341,55 +349,57 @@ export function test_golden_marshal(mutable t: &testing::T) {
             io::write_string(h, g.in[..<g.in.length() / 2])
             let (state, mutable err) = (assert_as<encoding::BinaryMarshaler>(h)).marshal_binary()
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             let mutable state_append: [byte] = nil
             (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
             if err != nil {
-                t.common.errorf("could not marshal: %v", err)
+                t.errorf("could not marshal: %v", err)
                 continue
             }
             state_append = state_append[4..]
             if state as string != g.half_state_castagnoli {
-                t.common.errorf("Castagnoli(%q) state = %q, want %q", g.in, state, g.half_state_castagnoli)
+                t.errorf("Castagnoli(%q) state = %q, want %q", g.in, state, g.half_state_castagnoli)
                 continue
             }
             if state_append as string != g.half_state_castagnoli {
-                t.common.errorf("Castagnoli(%q) state = %q, want %q", g.in, state_append, g.half_state_castagnoli)
+                t.errorf("Castagnoli(%q) state = %q, want %q", g.in, state_append, g.half_state_castagnoli)
                 continue
             }
             {
                 let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state)
                 if err != nil {
-                    t.common.errorf("could not unmarshal: %v", err)
+                    t.errorf("could not unmarshal: %v", err)
                     continue
                 }
             }
             io::write_string(h, g.in[g.in.length() / 2..])
             io::write_string(h2, g.in[g.in.length() / 2..])
             if h.sum32() != h2.sum32() {
-                t.common.errorf("Castagnoli(%s) = 0x%x != marshaled 0x%x", g.in, h.sum32(), h2.sum32())
+                t.errorf("Castagnoli(%s) = 0x%x != marshaled 0x%x", g.in, h.sum32(), h2.sum32())
             }
         }
     })
 }
 
+//go:linkname test_marshal_table_mismatch hash/crc32.TestMarshalTableMismatch
 export function test_marshal_table_mismatch(mutable t: &testing::T) {
     let h1 = new(ieee_table)
     let h2 = new(make_table(CASTAGNOLI))
     let (state1, err) = (assert_as<encoding::BinaryMarshaler>(h1)).marshal_binary()
     if err != nil {
-        t.common.errorf("could not marshal: %v", err)
+        t.errorf("could not marshal: %v", err)
     }
     {
         let err = (assert_as<encoding::BinaryUnmarshaler>(h2)).unmarshal_binary(state1)
         if err == nil {
-            t.common.errorf("no error when one was expected")
+            t.errorf("no error when one was expected")
         }
     }
 }
 
+//go:linkname test_slicing hash/crc32.TestSlicing
 // test_slicing tests the slicing-by-8 algorithm.
 export function test_slicing(t: &testing::T) {
     let mutable tab = slicing_make_table(IEEE)
@@ -413,9 +423,10 @@ export function test_slicing(t: &testing::T) {
     }
 }
 
+//go:linkname test_arch_ieee hash/crc32.TestArchIEEE
 export function test_arch_ieee(mutable t: &testing::T) {
     if not arch_available_ieee() {
-        t.common.skip("Arch-specific IEEE not available.")
+        t.skip("Arch-specific IEEE not available.")
     }
     arch_init_ieee()
     let slicing_table = slicing_make_table(IEEE)
@@ -424,9 +435,10 @@ export function test_arch_ieee(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_arch_castagnoli hash/crc32.TestArchCastagnoli
 export function test_arch_castagnoli(mutable t: &testing::T) {
     if not arch_available_castagnoli() {
-        t.common.skip("Arch-specific Castagnoli not available.")
+        t.skip("Arch-specific Castagnoli not available.")
     }
     arch_init_castagnoli()
     let slicing_table = slicing_make_table(CASTAGNOLI)
@@ -435,6 +447,7 @@ export function test_arch_castagnoli(mutable t: &testing::T) {
     })
 }
 
+//go:linkname test_golden hash/crc32.TestGolden
 export function test_golden(mutable t: &testing::T) {
     test_golden_ieee(t, checksum_ieee)
     {
@@ -455,7 +468,7 @@ export function test_golden(mutable t: &testing::T) {
     }
     let castagnoli_tab = make_table(CASTAGNOLI)
     if castagnoli_tab == nil {
-        t.common.errorf("nil Castagnoli Table")
+        t.errorf("nil Castagnoli Table")
     }
     test_golden_castagnoli(t, function(b: [byte]) -> uint32 {
         let castagnoli = new(castagnoli_tab)
@@ -480,12 +493,14 @@ export function test_golden(mutable t: &testing::T) {
     }
 }
 
+//go:linkname benchmark_crc32 hash/crc32.BenchmarkCRC32
 export function benchmark_crc32(mutable b: &testing::B) {
     b.run("poly=IEEE", benchmark_all(new_ieee()))
     b.run("poly=Castagnoli", benchmark_all(new(make_table(CASTAGNOLI))))
     b.run("poly=Koopman", benchmark_all(new(make_table(KOOPMAN))))
 }
 
+//go:linkname benchmark_all hash/crc32.benchmarkAll
 function benchmark_all(h: hash::Hash32) -> (&testing::B) -> unit {
     return function(mutable b: &testing::B) {
         for size in [15, 40, 512, 1 << 10, 4 << 10, 32 << 10] {

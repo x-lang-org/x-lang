@@ -14,13 +14,13 @@ import internal.coverage.decodemeta
 import internal.coverage.pods
 import os
 
-let mutable outdirflag: &string = nil
+let mutable outdirflag: &string
 
-let mutable pcombineflag: &boolean = nil
+let mutable pcombineflag: &boolean
 
 function make_merge_op() -> CovOperation {
-    outdirflag = flag::string("o", "", "Output directory to write")
-    pcombineflag = flag::bool("pcombine", false, "Combine profiles derived from distinct program executables")
+    outdirflag = flag::string_val("o", "", "Output directory to write")
+    pcombineflag = flag::bool_val("pcombine", false, "Combine profiles derived from distinct program executables")
     let m = &Mstate { mm: new_meta_merge() }
     return m
 }

@@ -12,7 +12,7 @@ import testing
 
 export function test_fake_port_exhaustion(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skipf("skipping test that opens 1<<16 connections")
+        t.skipf("skipping test that opens 1<<16 connections")
     }
     let ln = new_local_listener(t, "tcp")
     let done = Channel<struct {}>::new()
@@ -43,22 +43,22 @@ export function test_fake_port_exhaustion(mutable t: &testing::T) {
     while dialed.length() < (1 << 16) - 2 {
         let (c, err) = dial(ln.addr().network(), ln.addr().string())
         if err != nil {
-            t.common.fatalf("unexpected error from Dial with %v connections: %v", dialed.length(), err)
+            t.fatalf("unexpected error from Dial with %v connections: %v", dialed.length(), err)
         }
         dialed = dialed.appending(c)
         if testing::verbose() and dialed.length() % (1 << 12) == 0 {
-            t.common.logf("dialed %d connections", dialed.length())
+            t.logf("dialed %d connections", dialed.length())
         }
     }
-    t.common.logf("dialed %d connections", dialed.length())
+    t.logf("dialed %d connections", dialed.length())
     let (mutable c, mutable err) = dial(ln.addr().network(), ln.addr().string())
     if err == nil {
         c.close()
     }
     if errors::is(err, syscall::EADDRINUSE) {
-        t.common.logf("Dial returned expected error: %v", err)
+        t.logf("Dial returned expected error: %v", err)
     } else {
-        t.common.errorf("unexpected error from Dial: %v\nwant: %v", err, syscall::EADDRINUSE)
+        t.errorf("unexpected error from Dial: %v\nwant: %v", err, syscall::EADDRINUSE)
     }
     let mutable ln2: Listener = nil
     (ln2, err) = listen("tcp", "localhost:0")
@@ -66,18 +66,18 @@ export function test_fake_port_exhaustion(mutable t: &testing::T) {
         ln2.close()
     }
     if errors::is(err, syscall::EADDRINUSE) {
-        t.common.logf("Listen returned expected error: %v", err)
+        t.logf("Listen returned expected error: %v", err)
     } else {
-        t.common.errorf("unexpected error from Listen: %v\nwant: %v", err, syscall::EADDRINUSE)
+        t.errorf("unexpected error from Listen: %v\nwant: %v", err, syscall::EADDRINUSE)
     }
     dialed[0].close()
     dialed = dialed[1..]
-    t.common.logf("closed one connection")
+    t.logf("closed one connection")
     (c, err) = dial(ln.addr().network(), ln.addr().string())
     if err == nil {
         c.close()
-        t.common.logf("Dial succeeded")
+        t.logf("Dial succeeded")
     } else {
-        t.common.errorf("unexpected error from Dial: %v", err)
+        t.errorf("unexpected error from Dial: %v", err)
     }
 }

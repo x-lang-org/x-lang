@@ -71,7 +71,7 @@ function (mutable client: &Client).send(mutable call: &Call) {
     if client.shutdown or client.closing {
         client.mutex.unlock()
         call.error = err_shutdown
-        call.done()
+        call.done_inner()
         return
     }
     let seq = client.seq
@@ -88,7 +88,7 @@ function (mutable client: &Client).send(mutable call: &Call) {
         client.mutex.unlock()
         if call != nil {
             call.error = err
-            call.done()
+            call.done_inner()
         }
     }
 }
@@ -120,14 +120,14 @@ function (mutable client: &Client).input() {
                 if err != nil {
                     err = errors::new("reading error body: " + err.error())
                 }
-                call.done()
+                call.done_inner()
             }
             _ => {
                 err = client.codec.read_response_body(call.reply)
                 if err != nil {
                     call.error = errors::new("reading body " + err.error())
                 }
-                call.done()
+                call.done_inner()
             }
         }
     }
@@ -144,7 +144,7 @@ function (mutable client: &Client).input() {
     }
     for call in client.pending.values() {
         call.error = err
-        call.done()
+        call.done_inner()
     }
     client.mutex.unlock()
     client.req_mutex.unlock()
@@ -153,7 +153,7 @@ function (mutable client: &Client).input() {
     }
 }
 
-function (call: &Call).done() {
+function (call: &Call).done_inner() {
     wait race {
         call.done.send(call) => {
         }

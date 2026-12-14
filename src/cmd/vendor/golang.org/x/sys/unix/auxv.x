@@ -9,9 +9,10 @@ module unix
 import syscall
 import unsafe
 
-//go:linkname runtime_getAuxv runtime.getAuxv
+//go:linkname runtime_get_auxv runtime.getAuxv
 extern function runtime_get_auxv() -> [uintptr]
 
+//go:linkname auxv golang.org/x/sys/unix.Auxv
 // auxv returns the ELF auxiliary vector as a sequence of key/value pairs.
 // The returned slice is always a fresh copy, owned by the caller.
 // It returns an error on non-ELF platforms, or if the auxiliary vector cannot be accessed,

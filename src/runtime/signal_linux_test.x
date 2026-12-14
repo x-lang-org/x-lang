@@ -15,7 +15,9 @@ import os.exec
 import strings
 import syscall
 import testing
+import unsafe as _
 
+//go:linkname test_signal_pid1 runtime.TestSignalPid1
 // test_signal_pid1 verifies that a Go program running as PID 1 with no
 // SIGTERM handler provides a sane exit code upon receiving SIGTERM.
 // The test is Linux-specific because it uses CLONE_NEWPID to run as PID 1.
@@ -23,21 +25,21 @@ export function test_signal_pid1(mutable t: &testing::T) {
     t.parallel()
     let (exe, mutable err) = build_test_prog(t, "testprog")
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable cmd = testenv::command(t, exe, "SignalPid1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { cloneflags: syscall::CLONE_NEWPID | syscall::CLONE_NEWUSER, uid_mappings: [syscall::SysProcIDMap { container_id: 0, host_id: os::getuid(), size: 1 }], gid_mappings: [syscall::SysProcIDMap { container_id: 0, host_id: os::getgid(), size: 1 }] }
     let mutable stdout: io::ReadCloser = nil
     (stdout, err) = cmd.stdout_pipe()
     if err != nil {
-        t.common.fatal(err)
+        t.fatal(err)
     }
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr
     {
         let err = cmd.start()
         if err != nil {
-            t.common.skipf("cannot create PID namespace (may require unprivileged user namespaces): %v", err)
+            t.skipf("cannot create PID namespace (may require unprivileged user namespaces): %v", err)
         }
     }
     let mutable waited = false
@@ -51,10 +53,10 @@ export function test_signal_pid1(mutable t: &testing::T) {
     let mutable line: string = ""
     (line, err) = r.read_string('\n')
     if err != nil {
-        t.common.fatalf("reading from child: %v", err)
+        t.fatalf("reading from child: %v", err)
     }
     if strings::trim_right(line, "\n") != "ready" {
-        t.common.fatalf("unexpected output from child: %q", line)
+        t.fatalf("unexpected output from child: %q", line)
     }
     concurrently { io::copy(io::discard, r) }
     const SIGNAL = syscall::SIGTERM
@@ -62,16 +64,16 @@ export function test_signal_pid1(mutable t: &testing::T) {
     {
         let err = cmd.process.signal(SIGNAL)
         if err != nil {
-            t.common.fatalf("sending signal %d (%q): %v", SIGNAL, SIGNAL, err)
+            t.fatalf("sending signal %d (%q): %v", SIGNAL, SIGNAL, err)
         }
     }
     err = cmd.wait()
     waited = true
-    t.common.logf("child: %v", err)
+    t.logf("child: %v", err)
     {
         let s = stderr.string()
         if s != "" {
-            t.common.fatalf("child stderr: %s", s)
+            t.fatalf("child stderr: %s", s)
         }
     }
     {
@@ -90,5 +92,5 @@ export function test_signal_pid1(mutable t: &testing::T) {
             }
         }
     }
-    t.common.errorf("Want child exited with %d, got: %+v", EXP_EXIT_CODE, err)
+    t.errorf("Want child exited with %d, got: %+v", EXP_EXIT_CODE, err)
 }

@@ -20,21 +20,21 @@ import testing
 // inverting the branch and using a jump to reach the target.
 export function test_large_branch(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping test in short mode")
+        t.skip("Skipping test in short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), "module largecall" as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let main = "package main\n\nimport \"fmt\"\n\nfunc main() {\n        fmt.Print(x())\n}\n\nfunc x() uint64\n"
     {
         let err = os::write_file(filepath::join(dir, "x.go"), main as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("failed to write main: %v\n", err)
+            t.fatalf("failed to write main: %v\n", err)
         }
     }
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(7000000))
@@ -43,34 +43,34 @@ export function test_large_branch(mutable t: &testing::T) {
     {
         let err = os::write_file(tmpfile, buf.bytes(), 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v", err)
+            t.fatalf("Failed to write file: %v", err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Failed to assemble: %v\n%s", err, out)
+        t.errorf("Failed to assemble: %v\n%s", err, out)
     }
     let mutable want = regexp::must_compile("\\sBNEZ\\s.*\\s.*\\n.*\\n.*AUIPC\\s\\$\\d+, X31.*\\n.*JALR\\sX0, \\$\\d+, ?X31")
     if not want.match(out) {
-        t.common.error("Missing assembly instructions")
+        t.error("Missing assembly instructions")
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", "x.exe", "-ldflags=-linkmode=internal")
     cmd.dir = dir
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Build failed: %v, output: %s", err, out)
+        t.errorf("Build failed: %v, output: %s", err, out)
     }
     if runtime::GOARCH == "riscv64" and runtime::GOOS == "linux" {
         cmd = testenv::command(t, filepath::join(dir, "x.exe"))
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("Failed to run test binary: %v", err)
+            t.errorf("Failed to run test binary: %v", err)
         }
         if out as string != "1" {
-            t.common.errorf("Got test output %q, want \"2\"", out as string)
+            t.errorf("Got test output %q, want \"2\"", out as string)
         }
     }
 }
@@ -99,21 +99,21 @@ function gen_large_branch(buf: &bytes::Buffer) {
 // which are fixed up by the linker.
 export function test_large_call(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping test in short mode")
+        t.skip("Skipping test in short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), "module largecall" as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let main = "package main\n\nimport \"fmt\"\n\nfunc main() {\n        fmt.Print(x())\n}\n\nfunc x() uint64\nfunc y() uint64\n"
     {
         let err = os::write_file(filepath::join(dir, "x.go"), main as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("failed to write main: %v\n", err)
+            t.fatalf("failed to write main: %v\n", err)
         }
     }
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(7000000))
@@ -122,34 +122,34 @@ export function test_large_call(mutable t: &testing::T) {
     {
         let err = os::write_file(tmpfile, buf.bytes(), 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Failed to assemble: %v\n%s", err, out)
+        t.errorf("Failed to assemble: %v\n%s", err, out)
     }
     let mutable want = regexp::must_compile("\\sAUIPC\\s\\$0, \\$0, X31.*\\n.*\\sJALR\\sX.*, X31")
     if not want.match(out) {
-        t.common.error("Missing assembly instructions")
+        t.error("Missing assembly instructions")
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", "x.exe", "-ldflags=-linkmode=internal")
     cmd.dir = dir
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Build failed: %v, output: %s", err, out)
+        t.errorf("Build failed: %v, output: %s", err, out)
     }
     if runtime::GOARCH == "riscv64" and runtime::GOOS == "linux" {
         cmd = testenv::command(t, filepath::join(dir, "x.exe"))
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("Failed to run test binary: %v", err)
+            t.errorf("Failed to run test binary: %v", err)
         }
         if out as string != "2" {
-            t.common.errorf("Got test output %q, want \"2\"", out as string)
+            t.errorf("Got test output %q, want \"2\"", out as string)
         }
     }
     if runtime::GOARCH == "riscv64" and testenv::has_cgo() {
@@ -158,16 +158,16 @@ export function test_large_call(mutable t: &testing::T) {
         cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
         let (mutable out, mutable err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("Build failed: %v, output: %s", err, out)
+            t.errorf("Build failed: %v, output: %s", err, out)
         }
         if runtime::GOARCH == "riscv64" and runtime::GOOS == "linux" {
             cmd = testenv::command(t, filepath::join(dir, "x.exe"))
             (out, err) = cmd.combined_output()
             if err != nil {
-                t.common.errorf("Failed to run test binary: %v", err)
+                t.errorf("Failed to run test binary: %v", err)
             }
             if out as string != "2" {
-                t.common.errorf("Got test output %q, want \"2\"", out as string)
+                t.errorf("Got test output %q, want \"2\"", out as string)
             }
         }
     }
@@ -199,21 +199,21 @@ function gen_large_call(buf: &bytes::Buffer) {
 // This requires the use of AUIPC+JALR instruction sequences.
 export function test_large_jump(mutable t: &testing::T) {
     if testing::short() {
-        t.common.skip("Skipping test in short mode")
+        t.skip("Skipping test in short mode")
     }
     testenv::must_have_go_build(t)
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     {
         let err = os::write_file(filepath::join(dir, "go.mod"), "module largejump" as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let main = "package main\n\nimport \"fmt\"\n\nfunc main() {\n        fmt.Print(x())\n}\n\nfunc x() uint64\n"
     {
         let err = os::write_file(filepath::join(dir, "x.go"), main as [byte], 0o644)
         if err != nil {
-            t.common.fatalf("failed to write main: %v\n", err)
+            t.fatalf("failed to write main: %v\n", err)
         }
     }
     let mutable buf = bytes::new_buffer(([byte])::with_capacity(7000000))
@@ -222,35 +222,35 @@ export function test_large_jump(mutable t: &testing::T) {
     {
         let err = os::write_file(tmpfile, buf.bytes(), 0o644)
         if err != nil {
-            t.common.fatalf("Failed to write file: %v\n", err)
+            t.fatalf("Failed to write file: %v\n", err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     let (mutable out, mutable err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Failed to assemble: %v\n%s", err, out)
+        t.errorf("Failed to assemble: %v\n%s", err, out)
     }
     let mutable want = regexp::must_compile("\\sAUIPC\\s\\$\\d+, X31.*\\n.*\\sJALR\\sX0, \\$\\d+, ?X31")
     if not want.match(out) {
-        t.common.error("Missing assembly instructions")
-        t.common.errorf("%s", out)
+        t.error("Missing assembly instructions")
+        t.errorf("%s", out)
     }
     cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", "x.exe")
     cmd.dir = dir
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Build failed: %v, output: %s", err, out)
+        t.errorf("Build failed: %v, output: %s", err, out)
     }
     if runtime::GOARCH == "riscv64" and runtime::GOOS == "linux" {
         cmd = testenv::command(t, filepath::join(dir, "x.exe"))
         (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("Failed to run test binary: %v", err)
+            t.errorf("Failed to run test binary: %v", err)
         }
         if out as string != "1" {
-            t.common.errorf("Got test output %q, want \"1\"", out as string)
+            t.errorf("Got test output %q, want \"1\"", out as string)
         }
     }
 }
@@ -275,12 +275,12 @@ function gen_large_jump(buf: &bytes::Buffer) {
 
 // Issue 20348.
 export function test_no_ret(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tmpfile = filepath::join(dir, "x.s")
     {
         let err = os::write_file(tmpfile, "TEXT ·stub(SB),$0-0\nNOP\n" as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), tmpfile)
@@ -288,19 +288,19 @@ export function test_no_ret(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("%v\n%s", err, out)
+            t.errorf("%v\n%s", err, out)
         }
     }
 }
 
 export function test_immediate_splitting(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tmpfile = filepath::join(dir, "x.s")
     let asm = "\nTEXT _stub(SB),$0-0\n\tLB\t4096(X5), X6\n\tLH\t4096(X5), X6\n\tLW\t4096(X5), X6\n\tLD\t4096(X5), X6\n\tLBU\t4096(X5), X6\n\tLHU\t4096(X5), X6\n\tLWU\t4096(X5), X6\n\tSB\tX6, 4096(X5)\n\tSH\tX6, 4096(X5)\n\tSW\tX6, 4096(X5)\n\tSD\tX6, 4096(X5)\n\n\tFLW\t4096(X5), F6\n\tFLD\t4096(X5), F6\n\tFSW\tF6, 4096(X5)\n\tFSD\tF6, 4096(X5)\n\n\tMOVB\t4096(X5), X6\n\tMOVH\t4096(X5), X6\n\tMOVW\t4096(X5), X6\n\tMOV\t4096(X5), X6\n\tMOVBU\t4096(X5), X6\n\tMOVHU\t4096(X5), X6\n\tMOVWU\t4096(X5), X6\n\n\tMOVB\tX6, 4096(X5)\n\tMOVH\tX6, 4096(X5)\n\tMOVW\tX6, 4096(X5)\n\tMOV\tX6, 4096(X5)\n\n\tMOVF\t4096(X5), F6\n\tMOVD\t4096(X5), F6\n\tMOVF\tF6, 4096(X5)\n\tMOVD\tF6, 4096(X5)\n"
     {
         let err = os::write_file(tmpfile, asm as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), tmpfile)
@@ -308,14 +308,14 @@ export function test_immediate_splitting(mutable t: &testing::T) {
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
-            t.common.errorf("%v\n%s", err, out)
+            t.errorf("%v\n%s", err, out)
         }
     }
 }
 
 export function test_branch(mutable t: &testing::T) {
     if runtime::GOARCH != "riscv64" {
-        t.common.skip("Requires riscv64 to run")
+        t.skip("Requires riscv64 to run")
     }
     testenv::must_have_go_build(t)
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test")
@@ -323,14 +323,14 @@ export function test_branch(mutable t: &testing::T) {
     {
         let (out, err) = testenv::clean_cmd_env(cmd).combined_output()
         if err != nil {
-            t.common.errorf("Branch test failed: %v\n%s", err, out)
+            t.errorf("Branch test failed: %v\n%s", err, out)
         }
     }
 }
 
 export function test_min_max(mutable t: &testing::T) {
     if runtime::GOARCH != "riscv64" {
-        t.common.skip("Requires riscv64 to run")
+        t.skip("Requires riscv64 to run")
     }
     testenv::must_have_go_build(t)
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test")
@@ -338,29 +338,29 @@ export function test_min_max(mutable t: &testing::T) {
     {
         let (out, err) = testenv::clean_cmd_env(cmd).combined_output()
         if err != nil {
-            t.common.errorf("Min max test failed: %v\n%s", err, out)
+            t.errorf("Min max test failed: %v\n%s", err, out)
         }
     }
 }
 
 export function test_pc_align(mutable t: &testing::T) {
-    let dir = t.common.temp_dir()
+    let dir = t.temp_dir()
     let tmpfile = filepath::join(dir, "x.s")
     let asm = "\nTEXT _stub(SB),$0-0\n\tFENCE\n\tPCALIGN\t$8\n\tFENCE\n\tRET\n"
     {
         let err = os::write_file(tmpfile, asm as [byte], 0o644)
         if err != nil {
-            t.common.fatal(err)
+            t.fatal(err)
         }
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])
     let (out, err) = cmd.combined_output()
     if err != nil {
-        t.common.errorf("Failed to assemble: %v\n%s", err, out)
+        t.errorf("Failed to assemble: %v\n%s", err, out)
     }
     let mutable want = regexp::must_compile("0x0000 0f 00 f0 0f 13 00 00 00 0f 00 f0 0f (82 80|67 80 00 00) ")
     if not want.match(out) {
-        t.common.errorf("PCALIGN test failed - got %s\nwant %s", out, want)
+        t.errorf("PCALIGN test failed - got %s\nwant %s", out, want)
     }
 }

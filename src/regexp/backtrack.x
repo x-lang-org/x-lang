@@ -41,7 +41,7 @@ struct BitState {
     inputs: Inputs,
 }
 
-let mutable bit_state_pool = sync::Pool {}
+let mutable bit_state_pool: sync::Pool
 
 function new_bit_state() -> &BitState {
     let (mutable b, ok) = try_as<&BitState>(bit_state_pool.get())

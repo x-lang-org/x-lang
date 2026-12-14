@@ -818,7 +818,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
             if logopt::enabled() {
                 logopt::log_opt(v.pos, "nilcheck", "genssa", v.block.func.name)
             }
-            if base::debug.nil_val != 0 and v.pos.lico.line() > 1 {
+            if base::debug.nil_val != 0 and v.pos.line() > 1 {
                 base::warnf_at(v.pos, "generated nil check")
             }
         }
@@ -965,10 +965,10 @@ let block_jump = {
 }
 
 // To model a 'LEnoov' ('<=' without overflow checking) branching.
-let mutable le_jumps: [[ssagen::IndexJump; 2]; 2] = [[ssagen::IndexJump { jump: arm::ABEQ, index: 0 }, ssagen::IndexJump { jump: arm::ABPL, index: 1 }], [ssagen::IndexJump { jump: arm::ABMI, index: 0 }, ssagen::IndexJump { jump: arm::ABEQ, index: 0 }]]
+let mutable le_jumps = ([[ssagen::IndexJump; 2]; 2]) { ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: arm::ABEQ, index: 0 }, ssagen::IndexJump { jump: arm::ABPL, index: 1 } }, ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: arm::ABMI, index: 0 }, ssagen::IndexJump { jump: arm::ABEQ, index: 0 } } }
 
 // To model a 'GTnoov' ('>' without overflow checking) branching.
-let mutable gt_jumps: [[ssagen::IndexJump; 2]; 2] = [[ssagen::IndexJump { jump: arm::ABMI, index: 1 }, ssagen::IndexJump { jump: arm::ABEQ, index: 1 }], [ssagen::IndexJump { jump: arm::ABEQ, index: 1 }, ssagen::IndexJump { jump: arm::ABPL, index: 0 }]]
+let mutable gt_jumps = ([[ssagen::IndexJump; 2]; 2]) { ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: arm::ABMI, index: 1 }, ssagen::IndexJump { jump: arm::ABEQ, index: 1 } }, ([ssagen::IndexJump; 2]) { ssagen::IndexJump { jump: arm::ABEQ, index: 1 }, ssagen::IndexJump { jump: arm::ABPL, index: 0 } } }
 
 function ssa_gen_block(mutable s: &ssagen::State, mutable b: &ssa::Block, next: &ssa::Block) {
     when b.kind is {
